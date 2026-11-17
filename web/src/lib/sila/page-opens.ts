@@ -29,6 +29,7 @@ import { opens, type PageBlock } from "./page";
 import type { Shipment, State } from "./types";
 import { askerOpened, docIn, rowAskedBy, rowDoc, rowDocId, sentBack } from "./rows";
 import { brokerAwaited } from "./stage";
+import { advanceReceivedOf, cancelOutcome, creditCancelOf, financingOf } from "./money";
 
 /**
  * What a party's page on a file shows outside the cards its blocks carry (page.ts): the head of its page, the dialogs and
@@ -154,10 +155,10 @@ export function pageOpens(st: State, s: Shipment, org: string, a: Actor): PageBl
   // the cards for single acts: a surrender asked of this party, the credit's cancellation, the financing, the advance
   for (const doc of s.docs.map((id) => st.docs[id]).filter((d) => !!d && canAnswerSurrender(st, a, d))) add("answering the eBL's holder", surrenderAnswerWords(st, s, doc));
   // (the importer's own file; a party's page carries these in its model: file-page.ts partyFilePage)
-  if (onImporterSide(s, org) && s.creditCancel && !s.creditCancel.outcome && org === s.importer) add("the credit's cancellation", creditCancelWords(st, s, org));
-  if (s.financing && org === s.importer) add("the financing", financingWords(st, s, org));
+  if (onImporterSide(s, org) && creditCancelOf(s) && !cancelOutcome(s) && org === s.importer) add("the credit's cancellation", creditCancelWords(st, s, org));
+  if (financingOf(s) && org === s.importer) add("the financing", financingWords(st, s, org));
   // (as advance-payment.tsx shows it: the importer its line on paying, the seller its payment's state)
-  if (s.payment === "advance" && (org === s.importer || org === s.exporter)) { const aw = advanceWords(st, s); add("the payment in advance", org === s.importer ? [aw.paid] : s.advanceReceived ? [aw.confirmed] : [aw.title, aw.where]); }
+  if (s.payment === "advance" && (org === s.importer || org === s.exporter)) { const aw = advanceWords(st, s); add("the payment in advance", org === s.importer ? [aw.paid] : advanceReceivedOf(s) ? [aw.confirmed] : [aw.title, aw.where]); }
   // (the broker's declaration sheet carries its card in its page model: declaration-page.ts)
   // an eBL's title, its steps and what its holder may do (paper.tsx EblTitle), and each document's details (DocModal)
   for (const doc of s.docs.map((id) => st.docs[id]).filter((d) => !!d && seesDoc(st, s, org, d.id))) {

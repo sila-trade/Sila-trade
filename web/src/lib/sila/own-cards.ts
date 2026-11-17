@@ -12,6 +12,7 @@ import { aboutDocWords, declarationCardWords, heldByWords, nowWords, versionNote
 import { type Actor, canAskFinancing, canMarkPaid, financeable } from "./policy";
 import type { Shipment, State } from "./types";
 import { newerIn, questionOpen, rowAskedAt, rowDoc, rowDocId } from "./rows";
+import { advanceReceivedOf, advanceSentOf, financingOf } from "./money";
 
 // The own file's other cards (file-view.tsx and its parts), as one reader on the importer's side sees them: each one's
 // words, said where the card says them. The screens lay them out with their forms and decide nothing; the walks read
@@ -22,7 +23,7 @@ const b = (en: string, ar: string): Bi => ({ en, ar });
 /** Paid in advance, the importer's "I have paid" (advance-payment.tsx): only where the file's next step isn't already
  * the payment (`inStep`), and until it has said so. */
 export function advanceCard(st: State, s: Shipment, a: Actor, inStep: boolean) {
-  if (s.payment !== "advance" || a.org !== s.importer || s.advanceReceived || s.advanceSent || !canMarkPaid(st, s, a) || inStep) return undefined;
+  if (s.payment !== "advance" || a.org !== s.importer || advanceReceivedOf(s) || advanceSentOf(s) || !canMarkPaid(st, s, a) || inStep) return undefined;
   const w = advanceWords(st, s);
   return { title: b("Your payment", "دفعتكم"), line: w.paid, ask: w.askPaid };
 }
@@ -93,7 +94,7 @@ export type CreditRequestCard = NonNullable<ReturnType<typeof creditRequestCard>
 
 /** The importer's financing (financing.tsx FinancingCard): where it stands and what follows (its key fact is the facts'). */
 export function ownFinancingCard(st: State, s: Shipment, a: Actor) {
-  if (!financeable(s) || (!s.financing && !canAskFinancing(st, s, a))) return undefined;
+  if (!financeable(s) || (!financingOf(s) && !canAskFinancing(st, s, a))) return undefined;
   return { ...financingWords(st, s, a.org), fact: undefined };
 }
 

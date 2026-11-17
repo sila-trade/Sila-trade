@@ -27,6 +27,7 @@ import { UI } from "@/lib/sila/ui-words";
 import { sentByWords, versionWords } from "@/lib/sila/doc-words";
 import { guaranteeGivenBack, guaranteeOf } from "@/lib/sila/bills";
 import { docIn, rowDocId } from "@/lib/sila/rows";
+import { financingAnswer, financingKind, financingOf } from "@/lib/sila/money";
 
 const isEmail = (x: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x.trim());
 
@@ -209,7 +210,7 @@ export function NameBank({ s, me, open, onClose }: { s: Shipment; me: Me; open: 
       <div className="space-y-3">
         <p className="text-[13px] text-muted">{say(nb.body)}</p>
         {/* financing chosen with the file: the bank named is asked for it at the same time, and decides it first */}
-        {s.financing && !s.financing.answer && <p className="text-[13px] text-muted">{s.financing.kind === "murabaha" ? say(BANK_SPACE_UI.itIsAskedForMurabaha) : say(BANK_SPACE_UI.itIsAskedForThe)}</p>}
+        {financingOf(s) && !financingAnswer(s) && <p className="text-[13px] text-muted">{financingKind(s) === "murabaha" ? say(BANK_SPACE_UI.itIsAskedForMurabaha) : say(BANK_SPACE_UI.itIsAskedForThe)}</p>}
         {nb.permitsOut && <p className="text-[13px] text-muted">{say(nb.permitsOut)}</p>}
         <BankChoice id="nb" known={known} me={me} bank={bank} setBank={setBank} name={name} setName={setName} email={email} setEmail={setEmail} />
       </div>

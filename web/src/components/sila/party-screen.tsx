@@ -28,7 +28,7 @@ import { fmtDate, kwDay, kwDayOf } from "@/lib/format";
 import { docOn, isBill, travelsBy } from "@/lib/sila/catalog";
 import { useTariff } from "@/components/sila/tariff-codes";
 import { NewCompanyFields, newCompany, newCompanyOk } from "@/components/sila/new-company";
-import { collectingOf, isOpen, openedSinceAsked } from "@/lib/sila/engine";
+import { isOpen, openedSinceAsked } from "@/lib/sila/engine";
 import { HandOver } from "@/components/sila/hand-over";
 import { FinancingCard } from "@/components/sila/financing";
 import { type Sheet } from "@/lib/sila/guide";
@@ -66,6 +66,7 @@ import { versionWords } from "@/lib/sila/doc-words";
 import { draftBill, eblHolderOf, eblStage, holdsActiveEbl, surrenderAsk } from "@/lib/sila/bills";
 import { docIn, rowDoc, rowDocId } from "@/lib/sila/rows";
 import { openedShipped, turnedDownOf } from "@/lib/sila/stage";
+import { collectingAnswer } from "@/lib/sila/money";
 
 /**
  * What a party is asked for on one file, and everything it does there: a supplier, a forwarder, a shipping agent or a
@@ -184,7 +185,7 @@ export function PartyScreen({ token, seat, onDeclined }: { token: string; seat?:
   // the file's eBL passes through this party: it registers before it issues, holds or passes the eBL (policy:
   // mustRegister, decided on the whole file, which this party's own view of it doesn't show); its documents it sends now
   // (a collecting bank registers for the eBL once it has taken the collection on: until then it may still decline it)
-  const register = seat || (s.payment === "cad" && org.id === s.bank && collectingOf(s)?.answer !== "accepted") ? false : LIVE ? linkMustRegister() : mustRegister(all, s, org.id);
+  const register = seat || (s.payment === "cad" && org.id === s.bank && collectingAnswer(s) !== "accepted") ? false : LIVE ? linkMustRegister() : mustRegister(all, s, org.id);
   // the supplier reads the order and answers it before anything it sends (its documents are asked once it accepts)
   const ordering = org.id === s.exporter && canAcceptOrder(s, me.actor);
   // a further supplier on the file sells its own goods: its own invoice's number and itself as the seller, never the

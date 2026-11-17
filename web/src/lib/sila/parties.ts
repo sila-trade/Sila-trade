@@ -4,6 +4,7 @@ import { HOME, isHome } from "./home";
 import { type Cite, cite } from "./law";
 import type { DocType, Ebl, Org, Shipment, State } from "./types";
 import { brokerAwaited, turnedDownBy } from "./stage";
+import { financingGranted, financingOf, holdingBank } from "./money";
 
 // The parties to an electronic bill of lading and its payment (research/26, docs/adr/0026): who each is in law, what it
 // does with the bill, the papers it gives Sila to be verified, and how title moves between them. Every rule here cites
@@ -252,7 +253,7 @@ export function titleNext(st: Pick<State, "orgs">, s: Shipment, e: { form: "to_o
         { org: s.importer, why: b("The buyer, on payment or acceptance", "المشتري، عند الدفع أو القبول"), cite: [...urc("7"), ...mar("178")] }]
       : [{ org: s.importer, why: b("The buyer", "المشتري"), cite: mar("178") }];
   // a bill to the order of a bank: only that bank passes it to the buyer, so it is on the path before the buyer
-  const held = s.bankHold?.bank;
+  const held = holdingBank(s);
   if (held && !path.some((p) => p.org === held))
     path.splice(path.length - 1, 0, { org: held, why: b("The bank the goods are consigned to, which releases them to the buyer", "البنك المرسلة إليه البضاعة، الذي يفرج عنها للمشتري"), cite: [...urc("10"), ...mar("178")] });
   let steps = path.filter((p) => !!p.org);
@@ -267,7 +268,7 @@ export function titleNext(st: Pick<State, "orgs">, s: Shipment, e: { form: "to_o
     if (held && holder !== held && p.org === s.importer) continue;
     // financed by the bank (asked, or granted): the bank buys the goods or holds them as security, so the shipper
     // never passes title to the buyer ahead of it
-    if (s.financing && s.financing.answer?.granted !== false && (credit || collection) && !isBank && p.org === s.importer) continue;
+    if (financingOf(s) && financingGranted(s) !== false && (credit || collection) && !isBank && p.org === s.importer) continue;
     // the shipper passing it straight to the buyer when the payment runs through banks: title before payment or
     // acceptance, its own risk, never the step put forward (the banks it goes through come first, once named)
     const ahead = (credit || collection) && !isBank && p.org === s.importer;

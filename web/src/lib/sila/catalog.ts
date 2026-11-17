@@ -96,7 +96,7 @@ export function docOn(s: OnFile, t: DocType, form: "name" | "short" = "name"): B
   // the bank, having paid under its credit, sells the goods to the importer under the Murabaha it granted, or releases
   // them against its trust receipt: that is the document it sends (bank.ts requestName)
   // (as bank.ts financedBy: under a credit, or a collection against payment)
-  const fin = t === "BANKADV" && s && (s.payment === "lc" || (s.payment === "cad" && s.collection !== "da")) && s.financing?.answer?.granted ? s.financing.kind : undefined;
+  const fin = t === "BANKADV" && s && (s.payment === "lc" || (s.payment === "cad" && s.collection !== "da")) && financingGranted(s) ? financingKind(s) : undefined;
   if (fin === "murabaha") return { en: "Murabaha contract", ar: "عقد المرابحة" };
   if (fin === "trust_receipt") return { en: "Trust receipt", ar: "إيصال الأمانة" };
   // the bank's request to the importer is for acceptance of the draft under documents against acceptance
@@ -304,6 +304,7 @@ export { BUYER_CARRIES, INCOTERM_RULES, INCOTERMS, incotermOf, insuranceInPrice,
 import { BUYER_CARRIES, INCOTERM_RULES, INCOTERMS, incotermOf } from "./incoterms";
 import { fromQuestion, questionAnswer, questionThread } from "./rows";
 import { declStage, releaseOf } from "./declared";
+import { financingGranted, financingKind } from "./money";
 
 /** Kuwait's customs posts: how goods arrive at each, and (a land border) the neighbour it faces. */
 // (`customs`: customs at the post as a party, its one name in every list and sentence)

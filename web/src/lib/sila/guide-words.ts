@@ -4,7 +4,7 @@ import { fmtDate } from "../format";
 import { actName, actTo, adviceTotal, collectionDue, financedBy, presentationDue, presentBy, refIn, requestName } from "./bank";
 import { toBank, toBankYou } from "./bank-words";
 import { originalsLine } from "./bills";
-import { availableFrom, collectingOf, customsQuestions, dueOf, isLater, isOpen } from "./engine";
+import { availableFrom, customsQuestions, dueOf, isLater, isOpen } from "./engine";
 import { DUTY_BASIS } from "./exemptions";
 import { CUSTOMS } from "./gov";
 import { laterWords, notYet } from "./item-words";
@@ -14,6 +14,7 @@ import { UNNAMED_AGENT, type Step } from "./process";
 import type { ChecklistItem, Shipment, State } from "./types";
 import { docIn, fromQuestion, rowQuestion, toAskOf } from "./rows";
 import { brokerAwaited } from "./stage";
+import { actsOf, adviceOf, bankReleaseOf, collectingAnswer, maturityAnswer, presentedOn, replacementOf } from "./money";
 
 // What the file's guide says at each step of the import (guide.tsx): where the money stands, where the goods and the
 // original bills are, the declaration, and each document's line, as functions of the file and of who reads it (the owner,
@@ -93,11 +94,11 @@ export function paymentStepWords(st: State, s: Shipment, org: string, nowIso: st
   const seller = short(st, s.exporter), bank = short(st, s.bank, org === s.importer ? b("your bank", "بنككم") : b("the importer's bank", "بنك المستورد"));
   const importer = short(st, s.importer, b("the importer", "المستورد"));
   // released by a bank not on Sila, in its own system: the bank's act, as the importer recorded it with its reference
-  const r = s.bankRelease;
+  const r = bankReleaseOf(s);
   if (r) return { text: org === s.importer
     ? fragment(msg("guide.paymentStepWords.1", { bank: { text: bank }, on: { date: r.on }, ref: { code: `${refIn(r.ref)}` } }))
     : fragment(msg("guide.paymentStepWords.2", { bank: { text: bank }, on: { date: r.on }, ref: { code: `${refIn(r.ref)}` }, importer: { text: importer } })) };
-  const presented = (st.bankSets ?? []).filter((x) => x.shipment === s.id && !!x.to && !!x.presentedAt && !x.replacedBy).sort((a, c) => a.presentedAt!.localeCompare(c.presentedAt!));
+  const presented = (st.bankSets ?? []).filter((x) => x.shipment === s.id && !!x.to && !!presentedOn(x) && !replacementOf(x)).sort((a, c) => presentedOn(a)!.localeCompare(presentedOn(c)!));
   const last = presented.at(-1);
   if (!last) {
     const by = s.payment === "lc" ? presentBy(st, s) : undefined;
@@ -105,17 +106,17 @@ export function paymentStepWords(st: State, s: Shipment, org: string, nowIso: st
     if (due?.held.length) return { text: renderBi(msg("guide.paymentStepWords.3", { bank: { text: bank }, seller: { text: seller } })) };
     if (due) return { text: fragment(msg("guide.paymentStepWords.4", { seller: { text: seller, owns: true }, bank: { text: bank } })) };
     // a collection: the bank takes it on first, and the documents go to it with the last of them (URC 522 Art. 1(c))
-    if (s.payment === "cad") return { text: collectingOf(s)?.answer === "accepted"
+    if (s.payment === "cad") return { text: collectingAnswer(s) === "accepted"
       ? b(`${owns(seller.en)} documents go to ${bank.en} with the last one in. The bank then presents them to ${org === s.importer ? "you" : importer.en}`, `تُرسل مستندات ${seller.ar} إلى ${bank.ar} مع آخرها، ثم يقدّمها البنك ${org === s.importer ? "إليكم" : `إلى ${importer.ar}`}`)
       : b(`${bank.en} agrees to handle the collection first. ${upperFirst(owns(seller.en))} documents then go to it with the last one in`, `يقبل ${bank.ar} التحصيل أولاً، ثم تُرسل إليه مستندات ${seller.ar} مع آخرها`) };
     return { text: renderBi(msg("guide.paymentStepWords.5", { bank: { text: bank }, by: { date: by } })) };
   }
-  const act = last.acts?.at(-1);
+  const act = actsOf(last)?.at(-1);
   // a credit's complying documents, or an accepted draft falling due: to the importer, what it pays and where it stands
   if (act && org === s.importer && ((s.payment === "lc" && act.kind === "complying") || (s.payment === "cad" && s.collection === "da" && act.kind === "accepted"))) {
-    const lc = s.payment === "lc", said = lc ? last.drawee : last.atMaturity;
+    const lc = s.payment === "lc", said = lc ? last.drawee : maturityAnswer(last);
     if (said?.pay) return { text: financedWords(s, bank, said) ?? b(`You marked it paid. ${upperFirst(bank.en)} confirms it${lc ? " and releases the documents" : ""}`, `علّمتموه مسدّداً، ويؤكّده ${bank.ar}${lc ? " ويفرج عن المستندات" : ""}`) };
-    if (!last.advice && lc) return { text: renderBi(msg("guide.paymentStepWords.6", { bank: { text: bank, owns: true }, requestName: { text: requestName(s) } })) };
+    if (!adviceOf(last) && lc) return { text: renderBi(msg("guide.paymentStepWords.6", { bank: { text: bank, owns: true }, requestName: { text: requestName(s) } })) };
     if (said) return { text: renderBi(msg("guide.paymentStepWords.7", { bank: { text: bank } })) };
     return { open: last.id };
   }
@@ -124,16 +125,16 @@ export function paymentStepWords(st: State, s: Shipment, org: string, nowIso: st
     const da = s.collection === "da", said = last.drawee;
     if (said?.pay) return { text: (da ? undefined : financedWords(s, bank, said)) ?? (da ? b(`You marked the draft accepted on ${fmtDate(said.on ?? said.at, "en")}. ${upperFirst(bank.en)} releases the documents`, `علّمتم الكمبيالة مقبولة في ${fmtDate(said.on ?? said.at, "ar")}، ويفرج ${bank.ar} عن المستندات`)
       : b(`You marked it paid on ${fmtDate(said.on ?? said.at, "en")}. ${upperFirst(bank.en)} releases the documents once it has the funds`, `علّمتموه مسدّداً في ${fmtDate(said.on ?? said.at, "ar")}، ويفرج ${bank.ar} عن المستندات بعد وصول المبلغ`)) };
-    if (!last.advice && act.kind === "presented") return { text: renderBi(msg("guide.paymentStepWords.8", { bank: { text: bank, owns: true }, requestName: { text: requestName(s) } })) };
+    if (!adviceOf(last) && act.kind === "presented") return { text: renderBi(msg("guide.paymentStepWords.8", { bank: { text: bank, owns: true }, requestName: { text: requestName(s) } })) };
     if (act.kind === "unpaid") { const n = actTo(actName(s, act.kind), "importer"); return { text: fragment(msg("guide.paymentStepWords.9", { bank: { text: bank }, n: { text: n }, ref: { code: `${refIn(act.ref)}` } })) }; }
     if (said) return { text: da ? b("You refused to accept the draft", "رفضتم قبول الكمبيالة") : b("You refused the documents", "رفضتم المستندات") };
     // what the bank asks, and for how much, once: here unless the step at the top of the file says it
-    const due = last.advice ? adviceTotal(last.advice) : collectionDue(st, last);
+    const due = adviceOf(last) ? adviceTotal(adviceOf(last)!) : collectionDue(st, last);
     return { ask: last.id, text: da ? fragment(msg("guide.paymentStepWords.10", { bank: { text: bank }, due: { code: due ? `${due}` : "" } })) : fragment(msg("guide.paymentStepWords.12", { due: { key: due ? "yes" : "no" }, bank: { text: bank }, due2: { code: due ? `${due}` : "" } })) };
   }
   // (the bank reading it is "you": its own acts need no name; and the importer or the seller its act names reads "you")
   const mine = org === s.bank, reader = org === s.importer ? "importer" as const : org === s.exporter ? "seller" as const : undefined;
-  if (act) { const n = actTo(actName(s, act.kind, last.acts), reader); return { text: fragment(msg("guide.paymentStepWords.13", { mine: { key: mine ? "yes" : "no" }, bank: { text: bank }, n: { text: n }, ref: { code: `${refIn(act.ref)}` } })) }; }
+  if (act) { const n = actTo(actName(s, act.kind, actsOf(last)), reader); return { text: fragment(msg("guide.paymentStepWords.13", { mine: { key: mine ? "yes" : "no" }, bank: { text: bank }, n: { text: n }, ref: { code: `${refIn(act.ref)}` } })) }; }
   const w = mine ? toBankYou(s) : toBank(s, bank);
-  return { text: fragment(msg("guide.paymentStepWords.11", { w: { text: w }, presentedAt: { date: last.presentedAt! } })) };
+  return { text: fragment(msg("guide.paymentStepWords.11", { w: { text: w }, presentedAt: { date: presentedOn(last)! } })) };
 }

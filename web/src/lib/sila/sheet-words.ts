@@ -15,6 +15,7 @@ import { telexRelease } from "./bills";
 import { docIn, rowChecked, rowDoc, sentBack, awaitsConfirm } from "./rows";
 import { brokerAwaited } from "./stage";
 import { departurePassed } from "./arrival";
+import { bankHoldOf, holdingBank, holdReleased } from "./money";
 
 // A document's requirement sheet (sheet.tsx): how whoever owes it gets it, who uses it next and for what, where it stands
 // now for the reader, and the broker's appointment at its stage, as functions of the file and of who reads it (the owner,
@@ -31,7 +32,7 @@ export type SheetStepState = "done" | "now" | "next" | "problem";
  * consigned to the collecting bank, whose release was on the file (the review of 10 November).
  */
 export function issueDeliveryWords(st: Pick<State, "orgs" | "docs">, s: Shipment): Bi {
-  const hold = s.bankHold, r = hold?.released, bank = hold ? st.orgs[hold.bank]?.short : undefined;
+  const hold = bankHoldOf(s), r = holdReleased(s), bank = hold ? st.orgs[holdingBank(s)!]?.short : undefined;
   if (s.mode !== "sea" && hold && r && bank) {
     // (to the importer the step's title names: "the importer" here, never its name again; manual runs M1-M11)
     const to = r.to ? partyNamed(st, r.to) : b("the importer", "المستورد"), ref = r.ref ? ` (${r.ref})` : "";

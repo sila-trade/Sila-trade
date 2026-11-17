@@ -13,6 +13,7 @@ import type { Me } from "@/lib/sila/me";
 import type { Financing, Shipment } from "@/lib/sila/types";
 import { FINANCING_UI } from "@/lib/sila/bank-ui";
 import { UI } from "@/lib/sila/ui-words";
+import { financingAnswer, financingGranted, financingKind, financingOf } from "@/lib/sila/money";
 
 /**
  * The bank's financing of the goods (types.ts FINANCING): chosen once, as the file opens (the owner, 3 November); the
@@ -32,7 +33,7 @@ export function FinancingCard({ s, me, className, card }: { s: Shipment; me: Me;
   const [due, setDue] = useState("");
   const [why, setWhy] = useState("");
   const [typed, setSale] = useState<string | null>(null);
-  const f = s.financing, bankOrg = s.bank ? me.st.orgs[s.bank] : undefined, fw = (card as ReturnType<typeof financingWords> | undefined) ?? financingWords(me.st, s, me.org.id);
+  const f = financingOf(s), bankOrg = s.bank ? me.st.orgs[s.bank] : undefined, fw = (card as ReturnType<typeof financingWords> | undefined) ?? financingWords(me.st, s, me.org.id);
   const bank = L(bankOrg?.short ?? { en: "your bank", ar: "بنككم" });
   const isBank = me.org.id === s.bank;
   // (the sale is recorded under the number of the Murabaha contract the bank uploaded, unless changed)
@@ -41,12 +42,12 @@ export function FinancingCard({ s, me, className, card }: { s: Shipment; me: Me;
   if (!financeable(s) || (!f && !canAskFinancing(me.st, s, me.actor))) return null;
   const kinds: [Financing, string][] = [["trust_receipt", say(FINANCING_UI.importLoanAgainstATrust)], ["murabaha", say(FINANCING_UI.murabaha)]];
   const name = (k: Financing) => kinds.find(([x]) => x === k)![1];
-  const a = f?.answer;
+  const a = financingAnswer(s);
   // the bank's letter granting it, added by the importer (where the bank doesn't work on Sila)
   const hasLetter = s.docs.some((id) => me.st.docs[id]?.type === "FINLETTER" && me.st.docs[id].submittedBy === me.org.id);
   return (
     <Card className={className}>
-      <CardHeader title={say(FINANCING_UI.financing)} sub={!f ? say(FINANCING_UI.notFinanced) : name(f.kind)} />
+      <CardHeader title={say(FINANCING_UI.financing)} sub={!f ? say(FINANCING_UI.notFinanced) : name(financingKind(s)!)} />
       <div className="space-y-3 px-5 pb-4 text-[12.5px]">
         {/* where it stands, said once */}
         {f && <p className="text-muted">{say(fw.where)}</p>}
@@ -58,10 +59,10 @@ export function FinancingCard({ s, me, className, card }: { s: Shipment; me: Me;
         {/* declined: another bank is asked afresh, or (Murabaha) a new file */}
         {/* (asked afresh while the first bank's credit request is out; named where none is bound; never once a credit is
             issued, which binds its bank) */}
-        {!isBank && f && a && !a.granted && me.org.id === s.importer && other && (
+        {!isBank && f && a && !financingGranted(s) && me.org.id === s.importer && other && (
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             <button onClick={() => other === "ask" ? setAsking(true) : setNaming(true)} className={cx(btn.secondary, "px-3 py-1.5")}>{say(FINANCING_UI.nameAnotherBank)}</button>
-            {f.kind === "murabaha" && <span className="text-muted">{say(FINANCING_UI.orCloseThisFileAnd)}</span>}
+            {financingKind(s) === "murabaha" && <span className="text-muted">{say(FINANCING_UI.orCloseThisFileAnd)}</span>}
           </div>)}
         {/* the bank's decision: by the bank, or by the importer from the bank's letter */}
         {canAnswerFinancing(me.st, s, me.actor) && (
@@ -78,7 +79,7 @@ export function FinancingCard({ s, me, className, card }: { s: Shipment; me: Me;
             </div>}
             {deciding === "grant" && (isBank || hasLetter) && <div className="flex flex-wrap items-end gap-3">
               <div className="w-48"><label htmlFor="fin-ref" className={label}>{say(FINANCING_UI.bankSReference)}</label><input id="fin-ref" value={ref} onChange={(e) => setRef(e.target.value)} maxLength={80} className={field} /></div>
-              <div className="w-44"><label htmlFor="fin-due" className={label}>{f?.kind === "murabaha" ? say(FINANCING_UI.pricePayableByOptional) : say(FINANCING_UI.repaidByOptional)}</label><input id="fin-due" type="date" value={due} onChange={(e) => setDue(e.target.value)} className={field} /></div>
+              <div className="w-44"><label htmlFor="fin-due" className={label}>{financingKind(s) === "murabaha" ? say(FINANCING_UI.pricePayableByOptional) : say(FINANCING_UI.repaidByOptional)}</label><input id="fin-due" type="date" value={due} onChange={(e) => setDue(e.target.value)} className={field} /></div>
               <button disabled={!ref.trim()} onClick={() => { answerFinancing(me.actor, s.id, true, ref, due || undefined); setDeciding(""); }} className={btn.primary}>{say(FINANCING_UI.recordIt)}</button>
             </div>}
             {deciding === "decline" && <div className="flex flex-wrap items-end gap-3">

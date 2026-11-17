@@ -33,6 +33,7 @@ import { usersOf } from "./view";
 import { leftToSay } from "./workflow/text-props";
 import { amendmentAsked, creditCalls, customsAsked, docIn, fromQuestion, keptByImporter, replacedIn, rowAskedBy, rowDoc, rowDocId, sentBack } from "./rows";
 import { openedShipped, orderChange } from "./stage";
+import { bankHoldOf, bankSettledAt, cancelOutcome, creditCancelOf, financingOf } from "./money";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
@@ -109,7 +110,7 @@ export function partyFilePage(st: State, s: Shipment, org: string, a: Actor, lea
   // (a card its model alone decides: shown only where the model has it)
   const only = (id: string, shown: boolean, model: () => unknown): PageBlock => { const m = shown ? model() : undefined; return { id, shown: m !== undefined, ...(m !== undefined ? { card: m } : {}) }; };
   // (the credit's cancellation to answer, to whoever answers it: the importer, the seller, the bank that issued it)
-  const cancelling = !!s.creditCancel && !s.creditCancel.outcome && (org === s.importer || org === s.exporter || org === st.docs[creditOf(st, s)?.doc ?? ""]?.submittedBy);
+  const cancelling = !!creditCancelOf(s) && !cancelOutcome(s) && (org === s.importer || org === s.exporter || org === st.docs[creditOf(st, s)?.doc ?? ""]?.submittedBy);
   const blocks: PageBlock[] = [
     // (the supplier with the order unanswered reads the order itself in its place: party-screen.tsx draws it on top)
     { id: "the step leading the page", shown: !!lead && !led && !ordering, title: lead?.title, line: lead?.body },
@@ -130,7 +131,7 @@ export function partyFilePage(st: State, s: Shipment, org: string, a: Actor, lea
     amendmentBlock(st, s, org, a),
     only("the advance payment", !own && (org === s.exporter || org === s.importer), () => partyAdvanceCard(st, s, a, !!lead?.pays)),
     ...(first ? [present] : []),
-    card("the financing", !own && bank && org === s.bank && !!s.financing, () => financingWords(st, s, org)),
+    card("the financing", !own && bank && org === s.bank && !!financingOf(s), () => financingWords(st, s, org)),
     handOverBlock(st, s, org, a),
     // (its links to a set's documents, as the page reads them: the step leading it already opens them)
     { id: "how this import goes", shown: own, steps: own ? guideStepList(st, s, org, a, now, lead) : undefined },
@@ -187,7 +188,7 @@ export const GOODS_CONSIGNED = { title: b("Goods consigned to you", "بضاعة 
  * releases them, and the release itself where the bank may give it (said once under the step leading its page: page.ts
  * onePage; "Goods consigned to you" said by the step and again by the card, D487). */
 export function goodsAtBankCard(st: State, s: Shipment, org: string, a: Actor) {
-  const m = s.bankHold ? goodsCard(st, s, org, a) : undefined;
+  const m = bankHoldOf(s) ? goodsCard(st, s, org, a) : undefined;
   if (!m) return undefined;
   return { m, title: GOODS_CONSIGNED.title, sub: m.released ? undefined : GOODS_CONSIGNED.sub, line: m.released ? m.words.released : m.words.body };
 }
@@ -520,7 +521,7 @@ export function askedRowCard(st: State, s: Shipment, org: string, a: Actor, it: 
     : handed ? { kind: "handed" as const, line: handedRowWords(st, handed.to) }
     : open ? { kind: "send" as const, label: sentBack(it) ? ASKED.correction : ASKED.upload, primary: !usually, usually, declineCredit: it.type === "LC" && bank }
     // the credit's bank amends the credit it issued: a new version, accepted or rejected by the beneficiary
-    : it.type === "LC" && bank && it.owner === org && !s.bankSettled ? { kind: "amend" as const, label: ASKED.amendment, primary: !!amendmentAsked(it) }
+    : it.type === "LC" && bank && it.owner === org && !bankSettledAt(s) ? { kind: "amend" as const, label: ASKED.amendment, primary: !!amendmentAsked(it) }
     // its own document, corrected of its own accord while it can change (or refused, or returned, by the bank, or held
     // by Sila's check before it): a corrected version, the earlier one kept
     : correctable(st, s, a, it) ? { kind: "corrected" as const, label: ASKED.corrected }

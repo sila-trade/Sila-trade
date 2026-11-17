@@ -9,6 +9,7 @@ import { withVersion } from "./doc-words";
 import { onePage, pageNames, pageThings, type PageBlock } from "./page";
 import type { Actor } from "./policy";
 import type { BankSet, Shipment, State } from "./types";
+import { actsOf, adviceOf, instructionOf, maturityAnswer, paperInOf, presentedOn, receivedOf, replacementOf, setOriginalsSent, shortIn, shortOf, shortSent, waiverOf } from "./money";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
@@ -27,21 +28,21 @@ function atBankRows(st: State, s: Shipment, set: BankSet, org: string, a: Actor)
   if (!m || !set.to) return [];
   const w = m.words, bank = st.orgs[set.to]?.short, person = (id: string) => st.people[id]?.name;
   const out: Row[] = [];
-  out.push({ kind: "presented", heading: w.presentedTo, meta: { who: w.presentedBy, at: set.presentedAt } });
-  if (set.originalsSent) out.push({ kind: "originals sent", heading: w.originalsSent!, meta: { who: st.orgs[s.exporter]?.short, ref: set.originalsSent.ref || undefined, at: set.originalsSent.at } });
+  out.push({ kind: "presented", heading: w.presentedTo, meta: { who: w.presentedBy, at: presentedOn(set) } });
+  if (setOriginalsSent(set)) out.push({ kind: "originals sent", heading: w.originalsSent!, meta: { who: st.orgs[s.exporter]?.short, ref: setOriginalsSent(set)!.ref || undefined, at: setOriginalsSent(set)!.at } });
   // (under eUCP the presentation in Sila is received at once: the paper, if sent beside it, is its own row)
-  if (set.received) out.push({ kind: "received", heading: w.received!, meta: { who: bank, ref: (!(eucp(st, s) && set.paperIn) && set.received.ref) || undefined, at: set.received.at } });
-  if (eucp(st, s) && set.paperIn) out.push({ kind: "received", heading: b("Paper originals received", "استُلمت الأصول الورقية"), meta: { who: bank, ref: set.paperIn.ref || undefined, at: set.paperIn.at } });
-  if (set.short) out.push({ kind: "short", heading: b("Advised: not as the collection instruction lists them", "أُبلغ: ليست كما تذكرها تعليمات التحصيل"), meta: { who: bank, at: set.short.at },
+  if (receivedOf(set)) out.push({ kind: "received", heading: w.received!, meta: { who: bank, ref: (!(eucp(st, s) && paperInOf(set)) && receivedOf(set)!.ref) || undefined, at: receivedOf(set)!.at } });
+  if (eucp(st, s) && paperInOf(set)) out.push({ kind: "received", heading: b("Paper originals received", "استُلمت الأصول الورقية"), meta: { who: bank, ref: paperInOf(set)!.ref || undefined, at: paperInOf(set)!.at } });
+  if (shortOf(set)) out.push({ kind: "short", heading: b("Advised: not as the collection instruction lists them", "أُبلغ: ليست كما تذكرها تعليمات التحصيل"), meta: { who: bank, at: shortOf(set)!.at },
     more: [shortList(st, s, set),
-      set.short.sent && b(`${w.shortSent!.en}${set.short.sent.ref ? ` ${set.short.sent.ref}` : ""} · ${fmtDate(set.short.sent.at, "en", true)}`, `${w.shortSent!.ar}${set.short.sent.ref ? ` ${set.short.sent.ref}` : ""} · ${fmtDate(set.short.sent.at, "ar", true)}`),
-      set.short.in && b(`Received${set.short.in.ref ? ` ${set.short.in.ref}` : ""} · ${fmtDate(set.short.in.at, "en", true)}`, `استُلمت${set.short.in.ref ? ` ${set.short.in.ref}` : ""} · ${fmtDate(set.short.in.at, "ar", true)}`)].filter((t): t is Bi => !!t) });
+      shortSent(set) && b(`${w.shortSent!.en}${shortSent(set)!.ref ? ` ${shortSent(set)!.ref}` : ""} · ${fmtDate(shortSent(set)!.at, "en", true)}`, `${w.shortSent!.ar}${shortSent(set)!.ref ? ` ${shortSent(set)!.ref}` : ""} · ${fmtDate(shortSent(set)!.at, "ar", true)}`),
+      shortIn(set) && b(`Received${shortIn(set)!.ref ? ` ${shortIn(set)!.ref}` : ""} · ${fmtDate(shortIn(set)!.at, "en", true)}`, `استُلمت${shortIn(set)!.ref ? ` ${shortIn(set)!.ref}` : ""} · ${fmtDate(shortIn(set)!.at, "ar", true)}`)].filter((t): t is Bi => !!t) });
   const adv = m.seesAdvice ? adviceWords(st, s, set) : undefined;
-  const adviceRow = (): Row => ({ kind: "advice", heading: adv!.title, line: adv!.asks, meta: { ref: set.advice!.ref || undefined, at: set.advice!.at } });
-  const waiverRow = (): Row => ({ kind: "waiver", heading: w.waiver!, meta: { who: person(set.waiver!.by), at: set.waiver!.at } });
-  const draweeRow = (due: boolean): Row => { const d = (due ? set.atMaturity : set.drawee)!;
+  const adviceRow = (): Row => ({ kind: "advice", heading: adv!.title, line: adv!.asks, meta: { ref: adviceOf(set)!.ref || undefined, at: adviceOf(set)!.at } });
+  const waiverRow = (): Row => ({ kind: "waiver", heading: w.waiver!, meta: { who: person(waiverOf(set)!.by), at: waiverOf(set)!.at } });
+  const draweeRow = (due: boolean): Row => { const d = (due ? maturityAnswer(set) : set.drawee)!;
     return { kind: "drawee", heading: draweeSaidWords(st, s, set, due, org)!, meta: { who: person(d.by), at: d.at }, more: d.reason ? [b(d.reason, d.reason)] : undefined }; };
-  const acts = set.acts ?? [];
+  const acts = actsOf(set) ?? [];
   // (an event shows after the last act recorded before it)
   const after = (i: number, at: string) => at >= acts[i].at && (i === acts.length - 1 || acts[i + 1].at > at);
   acts.forEach((x, i) => {
@@ -51,13 +52,13 @@ function atBankRows(st: State, s: Shipment, set: BankSet, org: string, a: Actor)
     const kind = x.kind === "discrepant" ? "refused" : x.kind === "released" || x.kind === "accepted" ? "released" : "act";
     out.push({ kind: inline ? `${kind} with advice` : kind, heading: w.acts[i], meta: { who: bank, ref: x.ref || undefined, at: x.at },
       more: [x.note ? b(x.note, x.note) : undefined, returned && renderBi(msg("setPage.atBankRows.1", { returned: { text: returned } })), inline ? adv!.inline : undefined].filter((t): t is Bi => !!t) });
-    if (adv && m.advisedBy === -1 && after(i, set.advice!.at)) out.push(adviceRow());
-    if (m.waiverAfter === i && set.waiver) out.push(waiverRow());
+    if (adv && m.advisedBy === -1 && after(i, adviceOf(set)!.at)) out.push(adviceRow());
+    if (m.waiverAfter === i && waiverOf(set)) out.push(waiverRow());
     if (set.drawee && after(i, set.drawee.at)) out.push(draweeRow(false));
-    if (set.atMaturity && after(i, set.atMaturity.at)) out.push(draweeRow(true));
+    if (maturityAnswer(set) && after(i, maturityAnswer(set)!.at)) out.push(draweeRow(true));
   });
-  if (set.waiver && m.waiverAfter === -1) out.push(waiverRow());
-  if (set.replacedBy) out.push({ kind: "replaced", heading: w.replaced! });
+  if (waiverOf(set) && m.waiverAfter === -1) out.push(waiverRow());
+  if (replacementOf(set)) out.push({ kind: "replaced", heading: w.replaced! });
   return out;
 }
 
@@ -71,7 +72,7 @@ export function bankSetPage(st: State, s: Shipment, set: BankSet, org: string, a
   const rows: Row[] = [...atBankRows(st, s, set, org, a),
     // the seller's instruction is for its bank: the importer sees what it is asked (the amount, the charges, the tenor)
     ...(terms ? [{ kind: "terms", heading: b("Collection instruction", "تعليمات التحصيل"), line: terms }] : []),
-    ...(set.instruction && w?.instructionBy ? [{ kind: "instruction", heading: w.instructionBy, line: w.instruction!, meta: { at: set.instruction.at } }] : [])];
+    ...(instructionOf(set) && w?.instructionBy ? [{ kind: "instruction", heading: w.instructionBy, line: w.instruction, meta: { at: instructionOf(set)!.at } }] : [])];
   const blocks: PageBlock[] = [
     { id: "the set's heading", shown: true, title: page.words.title, line: page.words.sub, act: true },
     { id: "at the bank", shown: !!m, title: b("At the bank", "لدى البنك"), line: w?.sub, rows: rows.length ? rows : undefined,

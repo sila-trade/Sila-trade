@@ -12,6 +12,7 @@ import { customsValue } from "./value";
 import { seesGovSide } from "./view";
 import { docIn } from "./rows";
 import { brokerAskedOn, brokerAwaited, orderAnswer, orderChange } from "./stage";
+import { financingOf } from "./money";
 
 // The file's facts (file-view.tsx Facts), as one reader on the importer's side sees them: the order's answer and a change
 // put to the supplier, the broker this file waits for, and the key facts that say where it stands. The screen lays them
@@ -52,7 +53,7 @@ export function factsCard(st: State, s: Shipment, org: string, a: Actor) {
     terms: termsWords(s),
     payment: pay?.name,
     // the financing chosen with the file: the importer's and its bank's only (a party's view never carries another's)
-    financing: s.financing && (org === s.importer || org === s.bank) ? financingWords(st, s).fact : undefined,
+    financing: financingOf(s) && (org === s.importer || org === s.bank) ? financingWords(st, s).fact : undefined,
     credit: creditOf(st, s) ? { expires: ov.creditExpires } : undefined,
     originals: ov.originals,
     // by sea, the form agreed until the bill is in, then its number

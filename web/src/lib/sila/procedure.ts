@@ -17,6 +17,7 @@ import { arFem, lowerFirst, owns, upperFirst, listIn } from "../i18n";
 import { partAr } from "./parties";
 import { askingBank, awaitsConfirm, docIn, fromQuestion, keptByImporter, optionalAsked, refusingBank, rowChecked, rowDoc, rowDocId, rowReason, sentBack, toSend } from "./rows";
 import { isCancelled, orderAnswer, wentAheadOf } from "./stage";
+import { actsOf, bankHoldOf, bankSettledAt, docsInBankSets, holdingBank, replacementOf } from "./money";
 
 // The import's procedure as far as Sila goes, in one place: what each step of a file waits for, in the order Kuwait's
 // procedure has it (research/07, research/20). Two kinds of blocker (refuse.ts): a refusal is who may act and what the
@@ -49,8 +50,8 @@ const cancelled = (s: Shipment): Blocker[] => (isCancelled(s) ? [blocker("cancel
  * paid or accepted under the credit or the collection.
  */
 const bankHolds = (st: Pick<State, "orgs">, s: Shipment): Blocker[] => {
-  if (!s.bankHold || !heldByBank(s)) return [];
-  const bank = short(st, s.bankHold.bank, { en: "the bank", ar: "البنك" }), imp = short(st, s.importer, { en: "the importer", ar: "المستورد" });
+  if (!bankHoldOf(s) || !heldByBank(s)) return [];
+  const bank = short(st, holdingBank(s), { en: "the bank", ar: "البنك" }), imp = short(st, s.importer, { en: "the importer", ar: "المستورد" });
   // by road there is no delivery order: the carrier hands the goods over on the bank's release
   return [s.mode === "land"
     ? flag("bank_release", `The goods are consigned to ${bank.en}: the carrier hands them over on its release to ${imp.en}`, `البضاعة مرسلة إلى ${bank.ar}: يسلّمها الناقل بعد إفراجه عنها إلى ${imp.ar}`)
@@ -66,7 +67,7 @@ const bankHolds = (st: Pick<State, "orgs">, s: Shipment): Blocker[] => {
 export const billAtBank = (st: St, s: Shipment): Blocker[] => {
   // (issued against the bank's shipping guarantee instead, as the importer recorded)
   // (and consigned to the bank, which gives its release instead: bankHolds)
-  if (s.mode !== "sea" || (s.billKind ?? "paper") !== "paper" || telexRelease(s) || s.bankHold || guaranteeOf(s)) return [];
+  if (s.mode !== "sea" || (s.billKind ?? "paper") !== "paper" || telexRelease(s) || bankHoldOf(s) || guaranteeOf(s)) return [];
   const w = docsWithBank(st, s);
   if (!w) return [];
   const imp = short(st, s.importer, { en: "the importer", ar: "المستورد" });
@@ -112,7 +113,7 @@ export const addsFor = (st: Pick<State, "orgs">, s: Shipment, a: Actor, it: Chec
  */
 /** A document of the file that went to a bank in a set (as the sets show it, or the view says where they aren't seen). */
 const inBankSet = (st: St, s: Shipment, id: string) =>
-  (st.bankSets ?? []).some((x) => x.shipment === s.id && x.docs.includes(id)) || !!s.inBankSets?.includes(id);
+  (st.bankSets ?? []).some((x) => x.shipment === s.id && x.docs.includes(id)) || docsInBankSets(s).includes(id);
 const correctsOwn = (st: St, s: Shipment, a: Actor, it: ChecklistItem) => {
   const doc = rowDoc(st, it);
   if (!doc || isOpen(it) || it.fromPapers || it.type === "LC" || it.type === "MANDATE" || isEbl(doc) || issuedBillDoc(st, s) === doc) return false;
@@ -131,11 +132,11 @@ export function submitBlockers(st: St, s: Shipment, a: Actor, it: ChecklistItem)
   // (a credit's issuing bank sends its amendments, or corrects its upload, as a new version at any time, until it took
   // up the documents under it and released them: the credit is used)
   const amending = it.type === "LC" && it.owner === a.org && st.orgs[a.org]?.kind === "bank";
-  if (it.type === "LC" && docIn(it) && s.bankSettled) out.push(blocker("credit_used", "The credit is used: its bank took up the documents and released them", "استُخدم الاعتماد: تسلّم بنكه المستندات وأفرج عنها"));
+  if (it.type === "LC" && docIn(it) && bankSettledAt(s)) out.push(blocker("credit_used", "The credit is used: its bank took up the documents and released them", "استُخدم الاعتماد: تسلّم بنكه المستندات وأفرج عنها"));
   // (a credit's documents the bank refused, or returned, are corrected as new versions and presented again, whether or
   // not the refusal named them: UCP 600 Art. 16)
-  const refused = s.payment === "lc" && docIn(it) && it.owner === a.org && (st.bankSets ?? []).some((x) => x.shipment === s.id && x.to === s.bank && !x.replacedBy
-    && x.docs.includes(rowDocId(it)!) && ["discrepant", "returned"].includes(x.acts?.at(-1)?.kind ?? ""));
+  const refused = s.payment === "lc" && docIn(it) && it.owner === a.org && (st.bankSets ?? []).some((x) => x.shipment === s.id && x.to === s.bank && !replacementOf(x)
+    && x.docs.includes(rowDocId(it)!) && ["discrepant", "returned"].includes(actsOf(x)?.at(-1)?.kind ?? ""));
   // (before they are presented, a document Sila's check against the credit holds them on is the sender's to correct: a
   // new version takes its place, and they go to the bank once nothing holds them)
   const toCorrect = s.payment === "lc" && docIn(it) && it.owner === a.org && !inBankSet(st, s, rowDocId(it)!)
@@ -407,8 +408,8 @@ function docsAtBank(st: St, s: Shipment): Blocker[] {
  * representative declares them (GCC Common Customs Law, Art. 1 and 108–110), and until then the bank owns them.
  */
 function ownedByBank(st: Pick<State, "orgs">, s: Shipment): Blocker[] {
-  if (s.mode !== "land" || !s.bankHold || !heldByBank(s)) return [];
-  const bank = short(st, s.bankHold.bank, { en: "the bank", ar: "البنك" }), imp = short(st, s.importer, { en: "the importer", ar: "المستورد" });
+  if (s.mode !== "land" || !bankHoldOf(s) || !heldByBank(s)) return [];
+  const bank = short(st, holdingBank(s), { en: "the bank", ar: "البنك" }), imp = short(st, s.importer, { en: "the importer", ar: "المستورد" });
   return [blocker("bank_release", `The goods are consigned to ${bank.en}, so they are declared in ${owns(imp.en)} name once ${bank.en} releases them`,
     `البضاعة مرسلة إلى ${bank.ar}، فيُصرَّح بها باسم ${imp.ar} بعد أن يُفرج عنها ${bank.ar}`)];
 }
@@ -525,7 +526,7 @@ export function outOfOrder(st: Pick<State, "shipments" | "docs" | "orgs">): OutO
 
     // goods consigned to a bank: the delivery order follows the bank's release
     const orderDoc = rowDoc(st, order);
-    if (s.bankHold && orderDoc && orderDoc.submittedBy === s.agent) {
+    if (bankHoldOf(s) && orderDoc && orderDoc.submittedBy === s.agent) {
       const rel = bankReleasedAt(s);
       if (!rel || early(orderDoc.at, rel)) past(["submit:DO"], blocker("order_before_bank", "The delivery order issued before the bank the goods are consigned to released them", "صدر إذن التسليم قبل أن يفرج البنك المرسلة إليه البضاعة عنها"));
     }

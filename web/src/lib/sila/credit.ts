@@ -5,6 +5,7 @@ import { COUNTRY, docOn, POSTS, CARRIAGE_TYPES, travelsBy } from "./catalog";
 import { creditCallsFor, docOf, paperOf } from "./engine";
 import { incotermOf, termsOf } from "./incoterms";
 import type { DocType, Shipment, State } from "./types";
+import { financingKind } from "./money";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 /** The transport documents a credit calls for, one per mode. */
@@ -62,7 +63,7 @@ export function creditDetails(st: Pick<State, "docs" | "orgs" | "papers">, s: Sh
     // goods are the bank's while it owns them, insured for it (AAOIFI SS 8, 3/2/6–3/2/7; the owner, 3 November)
     : (() => {
       const who = b(imp?.short.en ?? "the applicant", imp?.short.ar ?? "طالب الاعتماد"), bk = s.bank ? st.orgs[s.bank]?.short : undefined;
-      if (s.financing?.kind === "murabaha") return bk
+      if (financingKind(s) === "murabaha") return bk
         ? renderBi(msg("credit.creditDetails.4", { who: { text: who }, bk: { text: bk } }))
         : renderBi(msg("credit.creditDetails.5", { who: { text: who } }));
       return bk ? renderBi(msg("credit.creditDetails.6", { who: { text: who }, bk: { text: bk } }))

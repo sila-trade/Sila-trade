@@ -11,6 +11,7 @@ import { useSay } from "./bits";
 import { creditCancelWords } from "@/lib/sila/acts-words";
 import { DOC } from "@/lib/sila/catalog";
 import { T_CREDIT_CANCEL_UI } from "@/lib/sila/trade-ui";
+import { cancelAccepted, cancelOutcome, creditCancelOf } from "@/lib/sila/money";
 
 const signer = (me: Me) => ({ name: me.person.name, role: me.person.role, org: me.org.name, unnamed: me.person.unnamed });
 
@@ -24,8 +25,8 @@ export function CreditCancel({ s, me, card }: { s: Shipment; me: Me; card?: unkn
   const [ref, setRef] = useState("");
   const [why, setWhy] = useState("");
   const [act, setAct] = useState<null | { kind: "send" } | { kind: "answer"; accept: boolean } | { kind: "record"; cancelled: boolean }>(null);
-  const st = me.st, cc = s.creditCancel, k = creditOf(st, s), cw = ((card as ReturnType<typeof creditCancelWords>) ?? creditCancelWords(st, s, me.org.id))!;
-  if (!cc || cc.outcome || !k) return null;
+  const st = me.st, cc = creditCancelOf(s), k = creditOf(st, s), cw = ((card as ReturnType<typeof creditCancelWords>) ?? creditCancelWords(st, s, me.org.id))!;
+  if (!cc || cancelOutcome(s) || !k) return null;
   const send = canSendCreditCancel(st, s, me.actor), answer = canAnswerCreditCancel(st, s, me.actor);
   const cancel = canRecordCreditCancel(st, s, me.actor, true), stand = canRecordCreditCancel(st, s, me.actor, false);
   if (!send && !answer && !cancel && !stand) return null;
@@ -42,8 +43,8 @@ export function CreditCancel({ s, me, card }: { s: Shipment; me: Me; card?: unkn
           <button onClick={() => setAct({ kind: "answer", accept: false })} className={btn.secondary}>{say(T_CREDIT_CANCEL_UI.keepTheCredit)}</button>
         </>}
         {/* the outcome it has from the beneficiary, here or through its bank: what the beneficiary said here leads */}
-        {cancel && <button onClick={() => setAct({ kind: "record", cancelled: true })} className={cc.answer?.accept ? btn.primary : btn.secondary}>{say(T_CREDIT_CANCEL_UI.recordItCancelled)}</button>}
-        {stand && <button onClick={() => setAct({ kind: "record", cancelled: false })} className={cc.answer?.accept === false ? btn.primary : btn.secondary}>{say(T_CREDIT_CANCEL_UI.recordItStanding)}</button>}
+        {cancel && <button onClick={() => setAct({ kind: "record", cancelled: true })} className={cancelAccepted(s) ? btn.primary : btn.secondary}>{say(T_CREDIT_CANCEL_UI.recordItCancelled)}</button>}
+        {stand && <button onClick={() => setAct({ kind: "record", cancelled: false })} className={cancelAccepted(s) === false ? btn.primary : btn.secondary}>{say(T_CREDIT_CANCEL_UI.recordItStanding)}</button>}
       </div>
       <SignDrawer open={!!act} onClose={() => setAct(null)} tone="company" signer={signer(me)}
         act={{ name: act?.kind === "send" ? "sendCreditCancel" : act?.kind === "answer" ? "answerCreditCancel" : "recordCreditCancel", subject: s.id }}

@@ -73,6 +73,7 @@ import { versionWords } from "@/lib/sila/doc-words";
 import { billStage, telexRelease } from "@/lib/sila/bills";
 import { docIn, questionOpen, rowDoc, rowDocId } from "@/lib/sila/rows";
 import { brokerAskedOn, brokerAwaited, clearanceOf, namedBroker, openedShipped, orderAnswer, turnedDownBy } from "@/lib/sila/stage";
+import { cancelOutcome, creditCancelOf } from "@/lib/sila/money";
 
 /** The file's identity: back link, number, goods, stage and route, then the stage tracker. Kept short so the tabs sit high. */
 export function FileHeader({ s, me, back, actions }: { s: Shipment; me?: Me; back?: { href: string; label: React.ReactNode }; actions?: React.ReactNode }) {
@@ -442,7 +443,7 @@ function Facts({ s, me, card }: { s: Shipment; me: Me; card?: FactsCard }) {
           <div className="flex flex-wrap gap-x-4 gap-y-1 border-t border-line px-5 py-3 text-[12.5px]">
             <button onClick={() => setFix("details")} className="inline-flex items-center gap-1.5 font-medium text-fg hover:text-accent-text"><PencilLine className="size-3.5" />{say(FILE_UI.correctTheDetails)}</button>
             {/* (asked of the credit's bank, the cancellation is its to record: the file closes then) */}
-            {!(s.creditCancel && !s.creditCancel.outcome) && canClose(me.st, s, me.actor) && <button onClick={() => setFix("close")} className="inline-flex items-center gap-1.5 font-medium text-muted hover:text-bad"><XCircle className="size-3.5" />{say(FILE_UI.closeThisFile)}</button>}
+            {!(creditCancelOf(s) && !cancelOutcome(s)) && canClose(me.st, s, me.actor) && <button onClick={() => setFix("close")} className="inline-flex items-center gap-1.5 font-medium text-muted hover:text-bad"><XCircle className="size-3.5" />{say(FILE_UI.closeThisFile)}</button>}
           </div>
         )}
       </Card>

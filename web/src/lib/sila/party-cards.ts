@@ -16,6 +16,7 @@ import { type Actor, canAnswerOrderChange, canConfirmPayment, canSetCollectionTe
 import type { Org, Shipment, State } from "./types";
 import { docIn } from "./rows";
 import { orderChange } from "./stage";
+import { advanceReceivedOf } from "./money";
 
 // A party's page cards (party-screen.tsx and its parts) that say where the file stands, as one reader sees them. The
 // screens lay them out with their forms and decide nothing; the walks read the same with the page (file-page.ts).
@@ -30,7 +31,7 @@ export function partyAdvanceCard(st: State, s: Shipment, a: Actor, inStep: boole
   if (a.org !== s.exporter) return undefined;
   const w = advanceWords(st, s);
   // (once confirmed, one line)
-  if (s.advanceReceived) return { line: w.confirmed! };
+  if (advanceReceivedOf(s)) return { line: w.confirmed! };
   if (!canConfirmPayment(st, s, a) || inStep) return undefined;
   const sent = s.checklist.find((i) => i.type === "SETTLE" && i.rule === "P-SETTLE" && docIn(i));
   // (the importer pays against the proforma: until it is in, that is what the seller sends first)

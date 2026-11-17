@@ -15,6 +15,7 @@ import { bookedOn } from "./desk-card";
 import type { ChecklistItem, Doc, Org, Shipment, State } from "./types";
 import { creditCalls, fromQuestion, refusingBank, rowAskedAt, rowDoc, rowDocId, rowQuestion, sentBack, sentBackBy, toSend } from "./rows";
 import { cancellationOf, clearanceNaming, clearanceParty, isCancelled, namedBroker, openedShipped, orderAnswer } from "./stage";
+import { amendmentOf, financingGranted, financingKind } from "./money";
 
 // What a party's page on a file says (party-screen.tsx), as functions of the file and of the party reading it: the
 // screen lays these out and composes none of its own (the owner, 5 November). The walks call them for every party at
@@ -148,7 +149,7 @@ export function askedItemLine(st: Pick<State, "orgs" | "docs">, s: Shipment, it:
     ? renderBi(msg("link.askedItemLine.2", { fem: { key: fem ? "yes" : "no" }, submittedBy: { text: short(st, d.submittedBy) }, at: { date: d.at } }))
     // (the verb agrees with the document's Arabic name: «الفاتورة التجارية · أُرسلت»)
     // a credit's new version that amends it, by its bank: amended, not corrected (UCP 600 Art. 10)
-    : d.amendment ? renderBi(msg("link.askedItemLine.3", { fem: { key: fem ? "yes" : "no" }, at: { date: d.at }, number: { code: d.number ? `${d.number}` : "" } }))
+    : amendmentOf(d) ? renderBi(msg("link.askedItemLine.3", { fem: { key: fem ? "yes" : "no" }, at: { date: d.at }, number: { code: d.number ? `${d.number}` : "" } }))
     : d.version > 1 ? renderBi(msg("link.askedItemLine.4", { fem: { key: fem ? "yes" : "no" }, at: { date: d.at }, number: { code: d.number ? `${d.number}` : "" } }))
     : renderBi(msg("link.askedItemLine.5", { fem: { key: fem ? "yes" : "no" }, at: { date: d.at }, number: { code: d.number ? `${d.number}` : "" } }));
   // one the letter of credit calls for: presented to the bank, by the last day to present
@@ -237,7 +238,7 @@ export function orderAnswerWords(st: Pick<State, "orgs">, s: Shipment) {
     shipped: renderBi(msg("link.orderAnswerWords.1", { buyer: { text: buyer } })),
     title: fragment(msg("link.orderAnswerWords.2", { buyer: { text: buyer, owns: true } })),
     // under Murabaha the buyer's bank buys: accepted subject to its financing, firm once it agrees (the owner, 3 November)
-    murabaha: s.financing?.kind === "murabaha" && !s.financing.answer?.granted ? fragment(msg("link.orderAnswerWords.3", { buyer: { text: buyer } })) : undefined,
+    murabaha: financingKind(s) === "murabaha" && !financingGranted(s) ? fragment(msg("link.orderAnswerWords.3", { buyer: { text: buyer } })) : undefined,
     route: b(`${travelsBy(s).en}${from("en") ? ` from ${from("en")}` : ""} to ${post("en")}${made("en") ? ` · goods made in ${made("en")}` : ""}`, `${travelsBy(s).ar}${from("ar") ? ` من ${from("ar")}` : ""} إلى ${post("ar")}${made("ar") ? ` · بضاعة منشؤها ${made("ar")}` : ""}`),
     why: renderBi(msg("link.orderAnswerWords.4", { buyer: { text: buyer } })),
   };

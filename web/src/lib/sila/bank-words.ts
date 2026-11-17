@@ -2,10 +2,10 @@ import { countOf, msg, renderBi, fragment, counted, edged } from "./msg";
 import { type Bi, arFor, lowerFirst, owns, upperFirst, listIn } from "../i18n";
 import { fmtDate, fmtMoney, kwDay } from "../format";
 import { clock } from "./env";
-import { goodsInstructionWhat, remitsInFull, eblWithPresentation, presentationDue, titleBankStep, titleNextNow, actName, actTo, adviceTotal, callsOnFile, creditNames, creditOf, dueFrom, eucp, financedBy, importerAsk, instructionWhat, maturityOf, nextActs, payByOf, presentBy, protestOnReturn, requestName, shortDue, shortList, shortOwed, tenorText, unpaidAdvice, unpaidInstruction } from "./bank";
+import { actName, actTo, adviceTotal, callsOnFile, creditNames, creditOf, dueFrom, eblWithPresentation, eucp, financedBy, goodsInstructionWhat, importerAsk, instructionWhat, maturityOf, nextActs, payByOf, presentationDue, presentBy, protestOnReturn, remitsInFull, requestName, shortDue, shortList, shortOwed, tenorText, titleBankStep, titleNextNow, unpaidAdvice, unpaidInstruction, unpaidInstructionKind } from "./bank";
 import { billAmendingDoc, billIssuer, eblActive, eblHolderOf, eblOf, eblOnFile, eblStage, guaranteeBank, guaranteeGivenBack, guaranteeLine, guaranteeOf, guaranteeStage, holdsActiveEbl, surrenderAsk } from "./bills";
 import { docAs, docOn, billOfTitle, CARRIAGE_TYPES, itemsNamed } from "./catalog";
-import { agentOf, collectingOf, isOpen, orderBill, transportDoc } from "./engine";
+import { agentOf, isOpen, orderBill, transportDoc } from "./engine";
 import { certsToBank } from "./originals";
 import { bankJoined, billNotHeld, canPresentNow, mustRegister, saleBeforeRelease, unpaidEnded, type Actor } from "./policy";
 import { eblReady } from "./kyb";
@@ -15,6 +15,7 @@ import { PERIODS, periodText } from "./periods";
 import { permitsFirst } from "./process";
 import { bankRole, bankSpace, currentDocs, released } from "./view";
 import { awaitsConfirm, docIn, keptByImporter, requestUntil, sentBack } from "./rows";
+import { actsOf, adviceOf, amendmentOf, autoPresented, bankDeclined, bankHoldOf, bankSettledAt, collectingAnswer, financingAnswer, financingGranted, financingKind, holdingBank, holdInstruction, holdReleased, instructionOf, maturityAnswer, presentedOn, receivedOf, replacementOf, setOriginalsSent, shortSent, waiverOf, waives } from "./money";
 
 // What the bank's screens say, as functions of the file and of the bank reading it: the screens lay these out and
 // compose none of their own (the owner, 5 November: every sentence about a file is a function in the rules core). The
@@ -29,8 +30,8 @@ const short = (st: Pick<State, "orgs">, id: string | undefined): Bi => (id && st
  * it releases them to, where the seller named another after the collection ended unpaid (the importer otherwise).
  */
 export function goodsAtBankWords(st: Pick<State, "orgs" | "docs"> & Partial<Pick<State, "bankSets" | "papers">>, s: Shipment, org: string, { can, to }: { can: boolean; to?: string }) {
-  const hold = s.bankHold;
-  if (!hold || hold.bank !== org) return undefined;
+  const hold = bankHoldOf(s);
+  if (!hold || holdingBank(s) !== org) return undefined;
   const ended = unpaidEnded({ bankSets: st.bankSets ?? [] }, s, org);
   const imp0 = short(st, s.importer), imp = to?.trim() ? b(to.trim(), to.trim()) : imp0, seller = short(st, s.exporter);
   // a bill of lading to order is endorsed; a waybill or a road or air consignment note takes the bank's release
@@ -39,7 +40,7 @@ export function goodsAtBankWords(st: Pick<State, "orgs" | "docs"> & Partial<Pick
   // the goods taken first against this bank's own shipping guarantee: where it stands, said once (bills.ts)
   const guar = guaranteeBank(s) === org && !!guaranteeStage(s) ? guaranteeLine(st, s, org) : undefined;
   const agent = (s.agent && st.orgs[s.agent]?.short) || agentOf(st, s);
-  const body = hold.released ? undefined
+  const body = holdReleased(s) ? undefined
     // (under Murabaha the goods are the bank's until it sells them: released once sold)
     : !saleBeforeRelease(s) && !ended ? renderBi(msg("bank.goodsAtBankWords.1", { imp0: { text: imp0 } }))
     // (a paper bill is endorsed by the bank that holds it: once the originals presented to it are in; a shipping guarantee
@@ -48,10 +49,10 @@ export function goodsAtBankWords(st: Pick<State, "orgs" | "docs"> & Partial<Pick
       `أصول سندات الشحن ليست لديكم بعد: تظهّرون السند إلى ${imp0.ar} بعد تسجيل استلامها. ${guar ? guar.ar : `وإن وصلت البضاعة قبلها فقد تطلب منكم ${imp0.ar} خطاب ضمان ملاحي تستلمها بموجبه.`}`)
     : !can ? undefined
     // (the seller's instruction on the goods, once given: said with its day, the release form set to it; owner, 13 November)
-    : ended && hold.instruction ? (hold.instruction.kind === "release"
-      ? b(`${upperFirst(seller.en)} instructed you on ${fmtDate(hold.instruction.at, "en")} to release the goods to ${hold.instruction.to}. ${endorse ? "You endorse the bill of lading to it" : "You give the carrier your release for it"}, and record it here under your reference.`,
-        `طلب منكم ${seller.ar} في ${fmtDate(hold.instruction.at, "ar")} الإفراج عن البضاعة إلى ${hold.instruction.to}. ${endorse ? "تظهّرون سند الشحن إليه" : "تعطون الناقل إفراجكم لصالحه"}، وتسجّلون ذلك هنا برقم مرجعكم.`)
-      : renderBi(msg("bank.goodsAtBankWords.2", { seller: { text: seller }, at: { date: hold.instruction.at } })))
+    : ended && holdInstruction(s) ? (holdInstruction(s)!.kind === "release"
+      ? b(`${upperFirst(seller.en)} instructed you on ${fmtDate(holdInstruction(s)!.at, "en")} to release the goods to ${holdInstruction(s)!.to}. ${endorse ? "You endorse the bill of lading to it" : "You give the carrier your release for it"}, and record it here under your reference.`,
+        `طلب منكم ${seller.ar} في ${fmtDate(holdInstruction(s)!.at, "ar")} الإفراج عن البضاعة إلى ${holdInstruction(s)!.to}. ${endorse ? "تظهّرون سند الشحن إليه" : "تعطون الناقل إفراجكم لصالحه"}، وتسجّلون ذلك هنا برقم مرجعكم.`)
+      : renderBi(msg("bank.goodsAtBankWords.2", { seller: { text: seller }, at: { date: holdInstruction(s)!.at } })))
     : ended ? b(`The collection ended unpaid and the goods are at your disposal. Release them where ${seller.en} instructs you: to ${imp0.en} if it pays after all, or to another party it names. ${endorse ? "You endorse the bill of lading" : "You give the carrier your release"}. ${s.mode === "land" ? "The carrier delivers on it" : "The carrier's agent issues the delivery order on it"}.`,
       `انتهى التحصيل دون سداد والبضاعة تحت تصرّفكم. أفرجوا عنها وفق تعليمات ${seller.ar}: إلى ${imp0.ar} إن سدّدت لاحقاً، أو إلى طرف آخر تسمّيه. ${endorse ? "تظهّرون سند الشحن" : "تعطون الناقل إفراجكم"}، ${s.mode === "land" ? "ويسلّم الناقل بناءً عليه" : "ويصدر وكيل الناقل إذن التسليم بناءً عليه"}.`)
     // (under the credit or the collection, releasing the documents releases the goods in the same act: until then the
@@ -59,7 +60,7 @@ export function goodsAtBankWords(st: Pick<State, "orgs" | "docs"> & Partial<Pick
     // the importer has settled, earlier against a trust receipt, say: the owner, 31 October, Sila makes no judgement for
     // the parties)
     : (() => {
-      const fin = s.financing?.answer?.granted ? s.financing.kind : undefined;
+      const fin = financingGranted(s) ? financingKind(s) : undefined;
       const once = s.payment === "lc" ? (fin === "trust_receipt" ? b("signed your trust receipt", "توقيعها إيصال الأمانة لديكم") : fin === "murabaha" ? b("agreed your Murabaha sale", "موافقتها على بيع المرابحة") : b("settled under the credit", "تسويتها بموجب الاعتماد"))
         : s.collection === "da" ? b("accepted the draft", "قبولها الكمبيالة") : b("paid", "سدادها");
       return b(`They go to ${imp.en} with the documents, usually once it has ${once.en}. When is your call. ${endorse ? "You endorse the bill of lading to it" : "You give the carrier your release"}, and ${guar ? `it hands an original to ${agent.en}. ${guar.en}` : `${s.mode === "land" ? "the carrier delivers on it" : "the carrier's agent issues the delivery order on it"}.`}`,
@@ -69,8 +70,8 @@ export function goodsAtBankWords(st: Pick<State, "orgs" | "docs"> & Partial<Pick
     ended, endorse,
     body,
     // the party the seller named for the goods, which the release form is set to
-    instructedTo: ended && hold.instruction?.kind === "release" ? hold.instruction.to : undefined,
-    released: hold.released ? ((to: Bi) => renderBi(msg("bank.goodsAtBankWords.3", { to: { text: to } })))(hold.released.to ? partyNamed(st, hold.released.to) : imp0) : undefined,
+    instructedTo: ended && holdInstruction(s)?.kind === "release" ? holdInstruction(s)!.to : undefined,
+    released: holdReleased(s) ? ((to: Bi) => renderBi(msg("bank.goodsAtBankWords.3", { to: { text: to } })))(holdReleased(s)!.to ? partyNamed(st, holdReleased(s)!.to!) : imp0) : undefined,
     toImporter: renderBi(msg("bank.goodsAtBankWords.4", { imp0: { text: imp0 } })),
     button: endorse ? renderBi(msg("bank.goodsAtBankWords.5", { imp: { text: imp } })) : renderBi(msg("bank.goodsAtBankWords.6", { imp: { text: imp } })),
     signTitle: endorse ? renderBi(msg("bank.goodsAtBankWords.7", { bill: { docType: "BL" }, id: { code: `${s.id}` }, imp: { text: imp } }), { st, s }) : renderBi(msg("bank.goodsAtBankWords.8", { id: { code: `${s.id}` }, imp: { text: imp } })),
@@ -86,23 +87,23 @@ function originalsWords(st: Pick<State, "docs">, s: Shipment, set: BankSet, you:
   // (an eBL on the register with no certificate on paper: the eBL reaching the bank is the set received; the bank reads
   // it of itself, and not at all beside a status that already says it waits for it: run L12, D476)
   const onReg = eblOnFile(st, s) && !certsToBank(st, s, set.docs).length;
-  return set.received ? b("", "") : onReg ? waitSaid ? b("", "") : you ? b(". Received once the eBL reaches you", "، وتُعدّ مستلمة حين يصلكم سند الشحن الإلكتروني") : b(". Received once the eBL reaches it", "، وتُعدّ مستلمة حين يصله سند الشحن الإلكتروني")
-    : set.originalsSent ? fragment(msg("bank.originalsWords.1", { courier: { code: `${set.originalsSent.courier ?? ""}` }, at: { date: set.originalsSent.at } }))
+  return receivedOf(set) ? b("", "") : onReg ? waitSaid ? b("", "") : you ? b(". Received once the eBL reaches you", "، وتُعدّ مستلمة حين يصلكم سند الشحن الإلكتروني") : b(". Received once the eBL reaches it", "، وتُعدّ مستلمة حين يصله سند الشحن الإلكتروني")
+    : setOriginalsSent(set) ? fragment(msg("bank.originalsWords.1", { courier: { code: `${setOriginalsSent(set)!.courier ?? ""}` }, at: { date: setOriginalsSent(set)!.at } }))
     : waitSaid ? b("", "") : b(". Originals not sent yet", "، ولم تُرسل الأصول بعد");
 }
 
 /** Where a presented set stands, in one line: the bank, and its latest act with its reference (bank-acts.tsx setStanding). */
 export function setStandingWords(st: Pick<State, "orgs" | "docs">, s: Shipment, set: BankSet, org: string, waitSaid = false): Bi {
   if (!set.to) return b("", "");
-  if (set.replacedBy) return renderBi(msg("bank.setStandingWords.1", { replacedBy: { code: `${set.replacedBy}` } }));
+  if (replacementOf(set)) return renderBi(msg("bank.setStandingWords.1", { replacedBy: { code: `${replacementOf(set)}` } }));
   const bank = short(st, set.to);
-  const last = set.acts?.[set.acts.length - 1];
+  const last = actsOf(set)?.[actsOf(set)!.length - 1];
   // before the bank holds the originals: where they are
   // (an eBL on the register with no certificate on paper: the eBL reaching the bank is the set received)
   const orig = originalsWords(st, s, set, set.to === org, waitSaid);
-  if (!last) { const w = set.to === org ? toBankYou(s) : toBank(s, bank); return renderBi(msg("bank.setStandingWords.2", { w: { text: w }, presentedAt: { date: set.presentedAt }, orig: { text: orig } })); }
+  if (!last) { const w = set.to === org ? toBankYou(s) : toBank(s, bank); return renderBi(msg("bank.setStandingWords.2", { w: { text: w }, presentedAt: { date: presentedOn(set) }, orig: { text: orig } })); }
   const reader = org === s.importer ? "importer" as const : org === s.exporter ? "seller" as const : undefined;
-  const act = actTo(actName(s, last.kind, set.acts), reader);
+  const act = actTo(actName(s, last.kind, actsOf(set)), reader);
   return both((l) => `${set.to === org ? "" : `${bank[l]}: `}${act[l]}${last.ref ? ` · ${last.ref}` : ""}`);
 }
 
@@ -146,11 +147,11 @@ export function setAtBankWords(st: Readable, s: Shipment, set: BankSet, org: str
       : renderBi(msg("bank.setAtBankWords.unnamed", { named: { key: s.importer && st.orgs[s.importer] ? "yes" : "no" }, imp: { text: imp }, credit: { key: credit ? "yes" : "no" } })),
     presentedTo: toBank(s, to),
     presentedBy: both((l) => `${short(st, set.org)[l]}${set.through ? (l === "en" ? `, through ${set.through}` : `، عبر ${set.through}`) : ""}`),
-    originalsSent: set.originalsSent ? renderBi(msg("bank.setAtBankWords.9", { courier: { code: `${set.originalsSent.courier ?? ""}` } })) : undefined,
+    originalsSent: setOriginalsSent(set) ? renderBi(msg("bank.setAtBankWords.9", { courier: { code: `${setOriginalsSent(set)!.courier ?? ""}` } })) : undefined,
     // (under eUCP the presentation in Sila is received at once: the paper, if sent beside it, is its own step)
-    received: set.received ? (onReg ? b("eBL received", "استُلمت سند الشحن الإلكتروني") : eucp(st, s) ? b("Presentation received", "استُلم التقديم") : b("Originals received", "استُلمت الأصول")) : undefined,
+    received: receivedOf(set) ? (onReg ? b("eBL received", "استُلمت سند الشحن الإلكتروني") : eucp(st, s) ? b("Presentation received", "استُلم التقديم") : b("Originals received", "استُلمت الأصول")) : undefined,
     // (each act as the reader reads it: the importer is presented to, the others read the bank's record)
-    acts: (set.acts ?? []).map((x, i, all) => x.kind === "presented" && org === s.importer
+    acts: (actsOf(set) ?? []).map((x, i, all) => x.kind === "presented" && org === s.importer
       ? s.collection === "da" ? b("Presented to you for acceptance", "قُدّمت إليكم للقبول")
         : financedBy(s) === "murabaha" ? b("Presented to you with the bank's Murabaha contract", "قُدّمت إليكم مع عقد المرابحة من البنك")
         : financedBy(s) === "trust_receipt" ? b("Presented to you against a trust receipt", "قُدّمت إليكم مقابل إيصال الأمانة") : b("Presented to you for payment", "قُدّمت إليكم للسداد")
@@ -158,13 +159,13 @@ export function setAtBankWords(st: Readable, s: Shipment, set: BankSet, org: str
       // e-mail says it; the importer's page read "released to the importer", audit of 15 November)
       : actTo(actName(s, x.kind, all.slice(0, i + 1)), org === s.importer ? "importer" : org === set.org ? "seller" : undefined)),
     // (the applicant's own answer, read by it, is its own: "You waive", the full walks of 10 November)
-    waiver: set.waiver ? (org === s.importer
-      ? set.waiver.waive ? b("You waive the discrepancies", "تتنازلون عن أوجه عدم المطابقة") : b("You don't waive the discrepancies", "لا تتنازلون عن أوجه عدم المطابقة")
-      : set.waiver.waive ? renderBi(msg("bank.setAtBankWords.3", { imp: { text: imp } })) : renderBi(msg("bank.setAtBankWords.4", { imp: { text: imp } }))) : undefined,
-    shortSent: set.short?.sent ? renderBi(msg("bank.setAtBankWords.5", { courier: { code: `${set.short.sent.courier}` } })) : undefined,
-    replaced: set.replacedBy ? renderBi(msg("bank.setAtBankWords.6", { replacedBy: { code: `${set.replacedBy}` } })) : undefined,
-    instructionBy: set.instruction ? renderBi(msg("bank.setAtBankWords.7", { seller: { text: seller, owns: true } })) : undefined,
-    instruction: set.instruction ? both((l) => `${upperFirst(instructionWhat(st, s, set, set.instruction!)[l])}${set.instruction!.note ? ` · ${set.instruction!.note}` : ""}`) : undefined,
+    waiver: waiverOf(set) ? (org === s.importer
+      ? waives(set) ? b("You waive the discrepancies", "تتنازلون عن أوجه عدم المطابقة") : b("You don't waive the discrepancies", "لا تتنازلون عن أوجه عدم المطابقة")
+      : waives(set) ? renderBi(msg("bank.setAtBankWords.3", { imp: { text: imp } })) : renderBi(msg("bank.setAtBankWords.4", { imp: { text: imp } }))) : undefined,
+    shortSent: shortSent(set) ? renderBi(msg("bank.setAtBankWords.5", { courier: { code: `${shortSent(set)!.courier}` } })) : undefined,
+    replaced: replacementOf(set) ? renderBi(msg("bank.setAtBankWords.6", { replacedBy: { code: `${replacementOf(set)}` } })) : undefined,
+    instructionBy: instructionOf(set) ? renderBi(msg("bank.setAtBankWords.7", { seller: { text: seller, owns: true } })) : undefined,
+    instruction: instructionOf(set) ? both((l) => `${upperFirst(instructionWhat(st, s, set, instructionOf(set)!)[l])}${instructionOf(set)!.note ? ` · ${instructionOf(set)!.note}` : ""}`) : undefined,
     // (with an eBL on the file the documents are released by endorsing it to the importer)
     toEndorse: renderBi(msg("bank.setAtBankWords.8", { imp: { text: imp } })),
     standing: setStandingWords(st, s, set, org),
@@ -177,10 +178,10 @@ export const actMatures = (x: Pick<BankAct, "maturity"> | undefined): Bi | undef
 
 /** The set the collecting bank works on: the latest presented to it, neither replaced nor declined. */
 export const collectionSetOf = (st: Partial<Pick<State, "bankSets">>, s: Shipment, bank: string) =>
-  (st.bankSets ?? []).filter((x) => x.shipment === s.id && x.to === bank && !x.replacedBy && !x.declined).sort((a, z) => (z.presentedAt ?? "").localeCompare(a.presentedAt ?? ""))[0];
+  (st.bankSets ?? []).filter((x) => x.shipment === s.id && x.to === bank && !replacementOf(x) && !bankDeclined(x)).sort((a, z) => (presentedOn(z) ?? "").localeCompare(presentedOn(a) ?? ""))[0];
 
 /** Sila presented the set for the seller, its documents signed and the last listed one in (bank.ts autoPresent). */
-export const presentedBySila = (s: Shipment, set: BankSet) => !!set.auto || s.events.some((e) => e.actor.en === "Sila" && e.action.en.includes(`(set ${set.id})`));
+export const presentedBySila = (s: Shipment, set: BankSet) => autoPresented(set) || s.events.some((e) => e.actor.en === "Sila" && e.action.en.includes(`(set ${set.id})`));
 
 /**
  * The collecting bank's steps under a documentary collection (bank-acts.tsx CollectionSteps, URC 522): take it on, the
@@ -191,7 +192,7 @@ export function collectionStepsWords(st: Readable & Partial<Pick<State, "bankSet
   if (s.payment !== "cad" || s.bank !== bank) return undefined;
   const imp = short(st, s.importer), sel = short(st, s.exporter);
   const set = collectionSetOf(st, s, bank);
-  const act = (k: BankActKind) => set?.acts?.find((x) => x.kind === k);
+  const act = (k: BankActKind) => actsOf(set)?.find((x) => x.kind === k);
   const da = s.collection === "da";
   // the documents the collection lists, each as it stands on the file (bank.ts callsOnFile)
   const listed = callsOnFile(st, s);
@@ -199,7 +200,7 @@ export function collectionStepsWords(st: Readable & Partial<Pick<State, "bankSet
   const inCount = listed.filter((c) => c.in).length;
   // a waybill (or a bill made out straight to the importer) gives the bank no hold on the goods: the carrier delivers to the consignee
   const tr = set ? set.docs.map((id) => st.docs[id]).find((d) => !!d && CARRIAGE_TYPES.includes(d.type)) : transportDoc(st, s);
-  const noHold = !!tr && !orderBill(tr, s) && (!tr.consignee || tr.consignee === s.importer) && s.bankHold?.bank !== bank;
+  const noHold = !!tr && !orderBill(tr, s) && (!tr.consignee || tr.consignee === s.importer) && holdingBank(s) !== bank;
   const toPay = da ? b("for acceptance of the draft", "لقبول الكمبيالة") : b("for payment", "للسداد");
   // the seller's instruction once it went unpaid (the importer's own answer, paid or refused, is the bank's step that
   // leads the file: said there once, never again on this card, run K3 on Test, 10 November)
@@ -211,11 +212,11 @@ export function collectionStepsWords(st: Readable & Partial<Pick<State, "bankSet
   const instructed = ins && set ? renderBi(msg("bank.collectionStepsWords.1", { at: { date: ins.at }, ins: { text: instructionWhat(st, s, set, ins) }, note: { code: `${note}` } })) : undefined;
   // financed by the bank: its Murabaha sale, or the importer's trust receipt, in place of the payment
   const fin = financedBy(s);
-  const due = set?.atMaturity;
+  const due = maturityAnswer(set);
   const maturity = set ? maturityOf(set) : undefined;
   // what ended the collection, said on the step it ended: the documents returned unpaid, or the accepted draft unpaid
   // at maturity and what went back (actName: protested, where it was)
-  const take = da ? "accepted" : "released", back = act("returned"), acts = set?.acts ?? [];
+  const take = da ? "accepted" : "released", back = act("returned"), acts = actsOf(set) ?? [];
   const settleEnded = !act(take) && back ? actName(s, "returned", acts) : undefined;
   const draftEnded = !act("dishonoured") ? undefined : back
     ? renderBi(msg("bank.collectionStepsWords.2", { dishonoured: { text: actName(s, "dishonoured") }, acts: { text: actName(s, "returned", acts) } }))
@@ -227,9 +228,9 @@ export function collectionStepsWords(st: Readable & Partial<Pick<State, "bankSet
     // (each signed by the company that sent it into Sila: the seller's own, the carrier's bill its carrier's; manual run
     // M5 F33, 12 November: "the seller signed each" over a bill its carrier signed)
     sentBy: !set ? undefined : presentedBySila(s, set) ? set.docs.every((id) => st.docs[id]?.submittedBy === s.exporter)
-      ? renderBi(msg("bank.collectionStepsWords.3", { presentedAt: { date: set.presentedAt } }))
-      : renderBi(msg("bank.collectionStepsWords.4", { presentedAt: { date: set.presentedAt } }))
-      : renderBi(msg("bank.collectionStepsWords.27", { presentedAt: { date: set.presentedAt }, through: { code: set.through ? `${set.through}` : "" } })),
+      ? renderBi(msg("bank.collectionStepsWords.3", { presentedAt: { date: presentedOn(set) } }))
+      : renderBi(msg("bank.collectionStepsWords.4", { presentedAt: { date: presentedOn(set) } }))
+      : renderBi(msg("bank.collectionStepsWords.27", { presentedAt: { date: presentedOn(set) }, through: { code: set.through ? `${set.through}` : "" } })),
     printSet: set ? renderBi(msg("bank.collectionStepsWords.5", { id: { code: `${set.id}` } })) : undefined,
     noHold: noHold ? renderBi(msg("bank.collectionStepsWords.6", { type: { docType: tr!.type }, imp: { text: imp } }), { st, s }) : undefined,
     matures: (["accepted"] as const).map((k) => actMatures(act(k))),
@@ -319,7 +320,7 @@ export function receiveOriginalsWords(st: Pick<State, "docs">, s: Shipment, set:
  * accepted draft's maturity. Read by the importer, it is its own act ("You marked the draft accepted"): its set's page
  * named it in the third person while its file said "You" (the review of 10 November). */
 export function draweeSaidWords(st: Pick<State, "orgs">, s: Shipment, set: BankSet, due?: boolean, org?: string): Bi | undefined {
-  const d = due ? set.atMaturity : set.drawee;
+  const d = due ? maturityAnswer(set) : set.drawee;
   if (!d) return undefined;
   const imp = short(st, s.importer), da = s.collection === "da" && !due, lc = s.payment === "lc", fin = financedBy(s);
   // the day it says it did it, only where that isn't the day it marked it: its row's line gives who marked it and when
@@ -344,7 +345,7 @@ export function draweeSaidWords(st: Pick<State, "orgs">, s: Shipment, set: BankS
 
 /** The bank's advice on a set, as a line among its acts: what it asks and by when, and the document to open. */
 export function adviceWords(st: Pick<State, "orgs">, s: Shipment, set: BankSet) {
-  const adv = set.advice;
+  const adv = adviceOf(set);
   if (!adv) return undefined;
   const bank = short(st, set.to), da = s.payment === "cad" && s.collection === "da", fin = financedBy(s), total = adviceTotal(adv), what = requestName(s);
   const asks = both((l) => `${da ? (l === "en" ? `Draft for ${total}` : `كمبيالة بمبلغ ${total}`) : total}${!adv.payBy ? ""
@@ -367,19 +368,19 @@ export function adviceWords(st: Pick<State, "orgs">, s: Shipment, set: BankSet) 
 export function sendAdviceWords(st: Pick<State, "orgs" | "bankSets">, s: Shipment, set: BankSet) {
   const buyer = short(st, s.importer);
   const presenting = s.payment === "cad" && nextActs(s, set, st.bankSets).includes("presented");
-  const again = presenting && (set.acts ?? []).some((x) => x.kind === "unpaid");
+  const again = presenting && (actsOf(set) ?? []).some((x) => x.kind === "unpaid");
   const da = s.payment === "cad" && s.collection === "da", lc = s.payment === "lc";
   // (financed by the bank: what it sends is the trust receipt the importer signs, or the Murabaha contract it agrees)
-  const fin = financedBy(s), what = requestName(s), anew = !!set.advice && !presenting;
+  const fin = financedBy(s), what = requestName(s), anew = !!adviceOf(set) && !presenting;
   return {
     // (in a step list the form says no title, and its line only when a new one would take the last one's place)
     anew,
     title: presenting ? again ? renderBi(msg("bank.sendAdviceWords.1", { buyer: { text: buyer } })) : renderBi(msg("bank.sendAdviceWords.2", { buyer: { text: buyer } }))
-      : set.advice ? (fin ? renderBi(msg("bank.sendAdviceWords.3", { what: { text: what } })) : b("Send a new request", "أرسلوا طلباً جديداً")) : renderBi(msg("bank.sendAdviceWords.4", { buyer: { text: buyer }, what: { text: what } })),
+      : adviceOf(set) ? (fin ? renderBi(msg("bank.sendAdviceWords.3", { what: { text: what } })) : b("Send a new request", "أرسلوا طلباً جديداً")) : renderBi(msg("bank.sendAdviceWords.4", { buyer: { text: buyer }, what: { text: what } })),
     sub: presenting ? renderBi(msg("bank.sendAdviceWords.5", { what: { text: what } }))
       // (until the importer answers it, a new one can replace the last)
-      : set.advice ? b(`Until the importer answers ${set.advice.ref ?? `your ${fin ? what.en : "request"}`}, you can send a new ${fin ? what.en : "request"} in its place.`,
-        `إلى أن يجيب المستورد على ${set.advice.ref ?? (fin ? what.ar : "طلبكم")}، يمكنكم إرسال ${fin ? what.ar : "طلب جديد"} بديلاً عنه.`)
+      : adviceOf(set) ? b(`Until the importer answers ${adviceOf(set)!.ref ?? `your ${fin ? what.en : "request"}`}, you can send a new ${fin ? what.en : "request"} in its place.`,
+        `إلى أن يجيب المستورد على ${adviceOf(set)!.ref ?? (fin ? what.ar : "طلبكم")}، يمكنكم إرسال ${fin ? what.ar : "طلب جديد"} بديلاً عنه.`)
       : fin === "trust_receipt" ? b("Upload it as your system issues it. The importer signs it with you and marks it here, then you release the documents against it.", `ارفعوه كما يصدره نظامكم. يوقّعه المستورد لديكم ويعلّمه هنا، ثم تفرجون عن المستندات مقابله.`)
       : fin === "murabaha" ? b("Upload it as your system issues it. The importer agrees it with you here, then you record the sale and release the documents.", `ارفعوه كما يصدره نظامكم. يوافق عليه المستورد معكم هنا، ثم تسجّلون البيع وتفرجون عن المستندات.`)
       : b(`Upload it as your system issues it. The importer ${lc ? "settles" : da ? "accepts the draft" : "pays"} on it through you, and marks it here.`, `ارفعوه كما يصدره نظامكم. ${lc ? "يسوّي" : da ? "يقبل" : "يسدّد"} المستورد${da ? " الكمبيالة" : ""} بناءً عليه عبركم، ويعلّم ذلك هنا.`),
@@ -403,14 +404,14 @@ export function presentationAnswerWords(st: Pick<State, "orgs">, s: Shipment, se
   const ask = importerAsk(s, set);
   if (!ask) return undefined;
   const bank = short(st, set.to), seller = short(st, s.exporter);
-  const adv = set.advice, matures = maturityOf(set), total = adv ? adviceTotal(adv) : "";
-  const said = ask === "maturity" ? set.atMaturity : set.drawee;
+  const adv = adviceOf(set), matures = maturityOf(set), total = adv ? adviceTotal(adv) : "";
+  const said = ask === "maturity" ? maturityAnswer(set) : set.drawee;
   const fin0 = ask === "settle" || ask === "pay" ? financedBy(s) : undefined;
   // financed by the bank: the importer signs its trust receipt, or agrees its Murabaha sale, and pays nothing now
   const fin = ask !== "accept" ? financedBy(s) : undefined;
   const by = (l: "en" | "ar") => payByOf(adv?.payBy)[l];
   // (under financing, the day on the bank's document is the day the loan, or the Murabaha price, is repaid: never a day to sign by)
-  const repaid = adv?.payBy ?? s.financing?.answer?.due, rb = (l: "en" | "ar") => (repaid ? (l === "en" ? ` by ${fmtDate(repaid, "en")}` : ` بحلول ${fmtDate(repaid, "ar")}`) : "");
+  const repaid = adv?.payBy ?? financingAnswer(s)?.due, rb = (l: "en" | "ar") => (repaid ? (l === "en" ? ` by ${fmtDate(repaid, "en")}` : ` بحلول ${fmtDate(repaid, "ar")}`) : "");
   return {
     refuse: ask === "maturity" ? b("Tell the bank you won't pay", "أبلغوا البنك أنكم لن تسدّدوا") : ask === "accept" ? b("Refuse to accept", "ارفضوا القبول") : b("Refuse the documents", "ارفضوا المستندات"),
     mark: fin0 === "murabaha" ? b("Mark it agreed", "علّموه موافقاً عليه") : fin0 === "trust_receipt" ? b("Mark it signed", "علّموه موقّعاً")
@@ -485,7 +486,7 @@ export function collectionTermsWords(st: Pick<State, "orgs">, s: Shipment, { can
 /** The seller's instruction on goods consigned to its collecting bank, once the collection ended unpaid (actions.ts
  * instructBankOnGoods): what the dialog says and the instruction in words, as the bank acts on it. */
 export function goodsInstructionWords(st: Pick<State, "orgs">, s: Shipment) {
-  const bank = short(st, s.bankHold?.bank), imp = short(st, s.importer);
+  const bank = short(st, holdingBank(s)), imp = short(st, s.importer);
   return {
     title: renderBi(msg("bank.goodsInstructionWords.1", { bank: { text: bank } })),
     sub: renderBi(msg("bank.goodsInstructionWords.2", { bank: { text: bank } })),
@@ -557,14 +558,14 @@ export function presentSetWords(st: Pick<State, "orgs" | "docs">, s: Shipment, s
 export function recordActWords(st: Pick<State, "orgs" | "docs">, s: Shipment, set: BankSet, pick: BankActKind) {
   const ins = unpaidInstruction(set), seller = short(st, s.exporter);
   // (a collection's documents returned where the seller called for the draft to be protested: the bank signs to both)
-  const name = actName(s, pick, set.acts, pick === "returned" && protestOnReturn(s, set));
+  const name = actName(s, pick, actsOf(set), pick === "returned" && protestOnReturn(s, set));
   return {
     name,
-    instruction: ins && (pick === "delivered" || (pick === "presented" && ins.kind === "amend")) ? both((l) => `${l === "en" ? `${owns(seller.en)} instruction` : `تعليمات ${seller.ar}`}: ${instructionWhat(st, s, set, ins)[l]}.`) : undefined,
+    instruction: ins && (pick === "delivered" || (pick === "presented" && unpaidInstructionKind(set) === "amend")) ? both((l) => `${l === "en" ? `${owns(seller.en)} instruction` : `تعليمات ${seller.ar}`}: ${instructionWhat(st, s, set, ins)[l]}.`) : undefined,
     // (goods consigned to this bank go to the importer with the documents' release: what it signs says so, as the act
     // does it; manual run 16, M164: "Documents released to the importer" released the air cargo consigned to it too)
     signTitle: renderBi(msg("bank.recordActWords.1", { v: { text: name }, id: { code: `${set.id}` },
-      goods: { key: (pick === "released" || pick === "accepted") && !!s.bankHold && !s.bankHold.released && s.bankHold.bank === set.to ? "yes" : "no" } })),
+      goods: { key: (pick === "released" || pick === "accepted") && !!bankHoldOf(s) && !holdReleased(s) && holdingBank(s) === set.to ? "yes" : "no" } })),
   };
 }
 
@@ -615,7 +616,7 @@ export function creditChanges(was: Doc, now: Doc): { label: Bi; was: Bi; now: Bi
 
 /** The beneficiary answers an amendment to its credit (bank-acts.tsx AmendmentAnswer, UCP 600 Art. 10). */
 export function amendmentWords(st: Pick<State, "orgs">, d: Doc) {
-  const bank = short(st, d.submittedBy), no = d.amendment?.no ?? "";
+  const bank = short(st, d.submittedBy), no = amendmentOf(d)?.no ?? "";
   return {
     title: renderBi(msg("bank.amendmentWords.title", { no: { code: `${no}` }, lc: { docType: "LC", short: true }, number: { code: d.number ?? "" } })),
     body: renderBi(msg("bank.amendmentWords.1", { bank: { text: bank } })),
@@ -652,8 +653,8 @@ export function callStatus(st: Pick<State, "orgs">, c: { item?: ChecklistItem; i
 }
 
 /** The latest set presented to the file's bank, not replaced by a later one. */
-export const presentedSetOf = (st: Partial<Pick<State, "bankSets">>, s: Shipment) => (st.bankSets ?? []).filter((x) => x.shipment === s.id && !!x.to && x.to === s.bank && !x.replacedBy)
-  .sort((a, z) => (a.presentedAt ?? "").localeCompare(z.presentedAt ?? "")).at(-1);
+export const presentedSetOf = (st: Partial<Pick<State, "bankSets">>, s: Shipment) => (st.bankSets ?? []).filter((x) => x.shipment === s.id && !!x.to && x.to === s.bank && !replacementOf(x))
+  .sort((a, z) => (presentedOn(a) ?? "").localeCompare(presentedOn(z) ?? "")).at(-1);
 
 /**
  * The seller's card for its presentation to the buyer's bank (bank-present.tsx PresentToBank): the documents go to the
@@ -672,7 +673,7 @@ export function presentToBankWords(st: Pick<State, "orgs" | "docs" | "bankSets">
       title: toBank(s, bank),
       // (when they went to it: the title says where, and the step above where they stand, the originals and the bank's
       // acts; the line said both again, run K3 on Test, 11 November)
-      sub: set.presentedAt && !set.replacedBy ? renderBi(msg("bank.presentToBankWords.1", { presentedAt: { date: set.presentedAt } })) : standing,
+      sub: presentedOn(set) && !replacementOf(set) ? renderBi(msg("bank.presentToBankWords.1", { presentedAt: { date: presentedOn(set) } })) : standing,
     };
   }
   const held = due?.held ?? [];
@@ -683,7 +684,7 @@ export function presentToBankWords(st: Pick<State, "orgs" | "docs" | "bankSets">
       // (held: the step leading the page says what Sila found, the rows each finding: D475)
       : held.length ? undefined
       : due ? b("All in.", "اكتملت.")
-      : !lc && collectingOf(s)?.answer !== "accepted" ? b("They go to the bank once it agrees to handle the collection.", "تُرسل إلى البنك بعد أن يقبل التحصيل.")
+      : !lc && collectingAnswer(s) !== "accepted" ? b("They go to the bank once it agrees to handle the collection.", "تُرسل إلى البنك بعد أن يقبل التحصيل.")
       // (a collection's documents go with the seller's instruction, URC 522 Art. 4)
       : !lc && !s.collectionTerms ? b("They go to the bank with your collection instruction, once you give it.", "تُرسل إلى البنك مع تعليمات التحصيل بعد أن تعطوها.")
       : b(`Each goes to the bank as it comes in. With the last one they are ${lc ? `presented under ${ref ?? "the credit"}` : "sent for collection"}, and ${lc ? "it checks them" : "it presents them to the buyer"}.${last ? ` Last day: ${fmtDate(last, "en")}.` : ""}`,
@@ -745,7 +746,7 @@ const docsEn = (n: number) => countOf("document", n).en;
 export function setPageWords(st: Pick<State, "orgs">, s: Shipment, set: BankSet, docs: number, org: string) {
   const name = (id?: string) => (id && st.orgs[id]?.short) || b("—", "—");
   // to the importer, a collection's documents its bank presented to it, to pay for
-  const toDrawee = s.payment === "cad" && org === s.importer && set.to === s.bank ? set.acts?.find((x) => x.kind === "presented") : undefined;
+  const toDrawee = s.payment === "cad" && org === s.importer && set.to === s.bank ? actsOf(set)?.find((x) => x.kind === "presented") : undefined;
   return {
     // (the act whole in the title, the line what it adds: the line said "presented" again, the walks' heading check)
     title: toDrawee ? b(`${name(set.to).en} presented ${docsEn(docs)} to you`, `قدّم ${name(set.to).ar} إليكم ${countOf("document", docs).ar}`) : b("Document set for the bank", "مجموعة مستندات للبنك"),
@@ -784,13 +785,13 @@ export function importerBanksSub(st: Pick<State, "orgs">, s: Shipment, unnamed: 
 /** One bank's row in the importer's card: whether its space is open, what went to it and what it is waiting for. */
 export function importerBankRow(st: Pick<State, "orgs" | "docs" | "requests">, s: Shipment, bank: string) {
   const space = bankSpace(st, s, bank);
-  const finished = bank === s.bank && !!s.bankSettled;
+  const finished = bank === s.bank && !!bankSettledAt(s);
   const last = st.requests.filter((r) => r.shipment === s.id && r.to === bank).sort((a, z) => z.at.localeCompare(a.at))[0];
   const shared = currentDocs(st, s).filter((d) => released(s, bank, d)).length;
   const owed = itemsNamed(s, s.checklist.filter((i) => i.owner === bank && isOpen(i)), "short");
   const parts = [shared ? renderBi(msg("bank.importerBankRow.1", { shared: { code: `${shared}` } })) : undefined, owed.length ? b(`Waiting for the ${listIn(owed.map((x) => lowerFirst(x.en)), "en")}`, `بانتظار ${listIn(owed.map((x) => x.ar), "ar")}`) : undefined].filter((x): x is Bi => !!x);
   return {
-    state: finished ? renderBi(msg("bank.importerBankRow.2", { bankSettled: { date: s.bankSettled } })) : !space ? b("Closed", "مغلقة")
+    state: finished ? renderBi(msg("bank.importerBankRow.2", { bankSettled: { date: bankSettledAt(s) } })) : !space ? b("Closed", "مغلقة")
       : requestUntil(space) && !bankRole(s, space.to) ? renderBi(msg("bank.importerBankRow.3", { until: { date: requestUntil(space) } })) : b("Open", "مفتوحة"),
     what: parts.length ? b(parts.map((x) => x.en).join(" · "), parts.map((x) => x.ar).join(" · ")) : b("Nothing waiting", "لا شيء بالانتظار"),
     closed: !space && requestUntil(last) ? both((l) => (l === "en" ? `Closed ${fmtDate(requestUntil(last), "en")}` : `أُغلقت ${fmtDate(requestUntil(last), "ar")}`)) : undefined,
@@ -938,7 +939,7 @@ export const toActOn = (n: number): Bi => renderBi(msg("bank.titleStepWords.14",
 
 /** A file's line for a bank (titles.tsx BankLine): the credit with its expiry, the goods it released. */
 export function bankFileLine(st: Pick<State, "orgs" | "docs">, s: Shipment, org: string) {
-  const k = creditOf(st, s), imp = short(st, s.importer), rel = s.bankHold?.bank === org ? s.bankHold.released : undefined;
+  const k = creditOf(st, s), imp = short(st, s.importer), rel = holdingBank(s) === org ? holdReleased(s) : undefined;
   return {
     expires: k?.expiry ? edged(fragment(msg("bank.bankFileLine.2", { expiry: { date: k.expiry } })), " ", "") : undefined,
     released: rel ? renderBi(msg("bank.bankFileLine.1", { imp: { text: imp }, ref: { code: rel.ref ? `${rel.ref}` : "" } })) : undefined,
@@ -961,7 +962,7 @@ export function eblGoesTo(st: State, s: Shipment, a: Actor, nowIso: string): str
 export function eblCardWords(st: Pick<State, "orgs"> & Partial<Pick<State, "bankSets">>, s: Shipment, doc: Doc, org: string, goesTo?: string) {
   const e = eblOf(doc), stage = eblStage(doc), holderId = eblHolderOf(doc);
   if (!e) return undefined;
-  const named = [s.sellerBank, s.bank, s.bankHold?.bank].includes(org);
+  const named = [s.sellerBank, s.bank, holdingBank(s)].includes(org);
   if (org !== s.exporter && !named && !e.steps.some((x) => x.to === org || x.by === org)) return undefined;
   const n = (id?: string) => short(st, id), imp = n(s.importer), holder = n(holderId);
   const bank = st.orgs[org]?.kind === "bank";

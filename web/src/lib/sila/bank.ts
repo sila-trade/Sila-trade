@@ -1,13 +1,14 @@
 import { counted, msg, renderBi, fragment, edged } from "./msg";
 import { type Bi, lowerFirst, listIn } from "../i18n";
 import { CARRIAGE_TYPES, DOC_GROUPS, docOn, incotermOf, ORIGINAL_CERTS, PAPER_TYPES, POSTS, sellerCarries, TRANSPORT_ITEMS } from "./catalog";
-import { addDays, shippedOn, bankDocsFor, creditCallsFor, collectingOf, creditBank, creditDoc, DAY, docOf, drawnElsewhere, insuranceAgainst, insuranceDoc, isDeclared, land, leavesFrom, madeOutTo, orderBill, CHECK, meant } from "./engine";
+import { addDays, shippedOn, bankDocsFor, creditCallsFor, creditBank, creditDoc, DAY, docOf, drawnElsewhere, insuranceAgainst, insuranceDoc, isDeclared, land, leavesFrom, madeOutTo, orderBill, CHECK, meant } from "./engine";
 import type { Advice, BankActKind, BankSet, ChecklistItem, Disposal, Doc, DocType, Shipment, Short, State } from "./types";
 import { fmtAmount, fmtDate, fmtMoney, kwDay, kwDays } from "../format";
 import { nowIso } from "./env";
 import { PERIODS } from "./periods";
 import { HOME } from "./home";
 import { byHand, titleNext, type TitleStep } from "./parties";
+import { collectingAnswer } from "./money";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 /** The transport documents a file's carriage is shown by, any of which a credit's call for one accepts (UCP 600, Art. 19–25). */
@@ -278,7 +279,7 @@ export function presentation(st: Pick<State, "docs">, s: Shipment, at: string): 
 export function presentationDue(st: Pick<State, "docs" | "orgs" | "bankSets">, s: Shipment, at: string) {
   if (s.cancelled || s.bankSettled || !(s.payment === "lc" ? creditConfirmed(st, s) : s.payment === "cad") || !s.bank || !st.orgs[s.bank]) return undefined;
   // a collection's documents go to the bank once it has taken the collection on (URC 522, Art. 1(c))
-  if (s.payment === "cad" && collectingOf(s)?.answer !== "accepted") return undefined;
+  if (s.payment === "cad" && collectingAnswer(s) !== "accepted") return undefined;
   // and with the seller's collection instruction: documents never go for collection without one (URC 522 Art. 4(a))
   if (s.payment === "cad" && !s.collectionTerms) return undefined;
   const p = presentation(st, s, at);
@@ -631,6 +632,8 @@ export const UNPAID_WAIT_DAYS = 60;
 /** The bank's latest advice that the importer didn't pay (or accept), or didn't pay the accepted draft at maturity. */
 export const unpaidAdvice = (set: Pick<BankSet, "acts">) => [...(set.acts ?? [])].reverse().find((x) => x.kind === "unpaid" || x.kind === "dishonoured");
 /** The seller's instruction given since that advice, if any (URC 522 Art. 26(c)(iii)). */
+/** What the seller's instruction on unpaid documents asks, once it answers the bank's advice (none: undefined). */
+export const unpaidInstructionKind = (set: Pick<BankSet, "acts" | "instruction">) => unpaidInstruction(set)?.kind;
 export function unpaidInstruction(set: Pick<BankSet, "acts" | "instruction">) {
   const advised = unpaidAdvice(set);
   if (!advised || !set.instruction) return undefined;

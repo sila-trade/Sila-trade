@@ -6,6 +6,7 @@ import { fragment, msg, renderBi } from "./msg";
 import type { Check, ChecklistItem, Doc, DocType, Mode, Shipment, State } from "./types";
 import { eblOf, isEbl } from "./bills";
 import { docIn, previousVersion, rowDocId, rowReason, sentBack } from "./rows";
+import { amendmentOf, amendmentState } from "./money";
 
 // What a document says of itself on its page (paper.tsx): who signed it and where, how it reached the file, its version,
 // what Sila waits for its sender to confirm, and its figures, as functions of the document (the owner, 5 November: every
@@ -59,11 +60,11 @@ export const verifyAtWords = (host: string): Bi => renderBi(msg("docWords.verify
 /** Where a credit's latest amendment stands with the beneficiary (`you`, when it is the one reading): until accepted, the
  * credit stands as it was (UCP 600, Art. 10). */
 export function amendmentNote(d: Doc | undefined, you = false): Bi | undefined {
-  const am = d?.type === "LC" ? d.amendment : undefined;
+  const am = d?.type === "LC" ? amendmentOf(d) : undefined;
   if (!am) return undefined;
   const p = { no: { code: `${am.no}` }, you: { key: you ? "yes" : "no" } };
-  if (am.state === "pending") return renderBi(msg("docWords.amendment.pending", p));
-  return renderBi(msg(am.state === "accepted" ? "docWords.amendment.accepted" : "docWords.amendment.rejected", { ...p, at: { date: am.at } }));
+  if (amendmentState(d) === "pending") return renderBi(msg("docWords.amendment.pending", p));
+  return renderBi(msg(amendmentState(d) === "accepted" ? "docWords.amendment.accepted" : "docWords.amendment.rejected", { ...p, at: { date: am.at } }));
 }
 
 /**

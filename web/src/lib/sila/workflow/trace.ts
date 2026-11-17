@@ -7,6 +7,7 @@ import { guaranteeOf, originalsReceived, telexRelease } from "../bills";
 import { amendmentAsked, docIn, rowDocId } from "../rows";
 import { declStage } from "../engine";
 import { isCancelled } from "../stage";
+import { actsOf, advanceReceivedOf, advanceSentOf, amendmentOf, amendmentState, bankReleaseOf, cancelAnswer, cancelOutcome, cancelSent, collectingAnswer, creditCancelOf, presentedOn, receivedOf } from "../money";
 
 /**
  * What a file shows has happened, as the events the orders (flows.ts) are written in. Read from the state at a moment;
@@ -56,39 +57,39 @@ export function observe(st: Pick<State, "requests" | "notices" | "bankSets" | "d
   if (s.checklist.some((i) => transport(i.type) && docIn(i))) e.add("in:transport");
   if (permitsFirst(s).every((i) => docIn(i))) e.add("in:permits-first");
   if (s.bank) e.add("bank:named");
-  if (s.collecting?.answer === "accepted" && s.collecting.org === s.bank) e.add("bank:taken");
+  if (collectingAnswer(s) === "accepted") e.add("bank:taken");
   if (s.checklist.some((i) => i.type === "LC" && i.owner !== s.importer)) e.add("credit:asked");
   if (s.checklist.some((i) => i.type === "LC" && docIn(i))) e.add("credit:in");
-  if (s.advanceReceived) e.add("advance:received");
+  if (advanceReceivedOf(s)) e.add("advance:received");
   // the buyer has paid, by its own word: its bank's transfer confirmation may never come (the owner, 1 November)
-  if (s.advanceSent) e.add("advance:said");
+  if (advanceSentOf(s)) e.add("advance:said");
   // an original bill in the importer's hands outside the banks (or released by telex)
   if (originalsReceived(s) || (telexRelease(s) && e.has("in:transport"))) e.add("bill:in");
   if (s.collectionTerms) e.add("terms:given");
   for (const x of (st.bankSets ?? []).filter((y) => y.shipment === s.id && !!y.to && y.to === s.bank)) {
-    if (x.presentedAt) e.add("set:sent");
-    if (x.received) e.add("bank:received");
+    if (presentedOn(x)) e.add("set:sent");
+    if (receivedOf(x)) e.add("bank:received");
     // the importer's answer to the presentation: it paid, accepted the draft, or settled with its bank
     if (x.drawee?.pay) e.add("importer:honoured");
-    for (const a of x.acts ?? []) e.add(`bank:${a.kind}`);
+    for (const a of actsOf(x) ?? []) e.add(`bank:${a.kind}`);
   }
   // a bank not on Sila released the documents in its own system, as the importer recorded: what that release follows
   // happened there too (the documents reached it, a credit's were taken up, the importer paid, accepted or settled)
-  if (s.bankRelease) {
+  if (bankReleaseOf(s)) {
     for (const x of ["set:sent", "importer:honoured", ...(s.payment === "lc" ? ["bank:complying"] : [])]) e.add(x);
     e.add(s.payment === "cad" && s.collection === "da" ? "bank:accepted" : "bank:released");
   }
   // the goods taken against the bank's shipping guarantee, before the original bills were released
   if (guaranteeOf(s)) e.add("guarantee");
-  const amendments = s.docs.map((d) => st.docs[d]).filter((d) => d?.type === "LC" && !!d.amendment);
+  const amendments = s.docs.map((d) => st.docs[d]).filter((d) => d?.type === "LC" && !!amendmentOf(d));
   if (amendments.length || s.checklist.some((i) => i.type === "LC" && !!amendmentAsked(i))) e.add("amend:asked");
   if (amendments.length) e.add("amend:issued");
-  if (amendments.some((d) => d.amendment!.state !== "pending")) e.add("amend:answered");
-  const cc = s.creditCancel;
+  if (amendments.some((d) => amendmentState(d) !== "pending")) e.add("amend:answered");
+  const cc = creditCancelOf(s);
   if (cc) e.add("cancel:asked");
-  if (cc?.sent) e.add("cancel:sent");
-  if (cc?.answer) e.add("cancel:answered");
-  if (cc?.outcome) e.add("cancel:recorded");
+  if (cancelSent(s)) e.add("cancel:sent");
+  if (cancelAnswer(s)) e.add("cancel:answered");
+  if (cancelOutcome(s)) e.add("cancel:recorded");
   if (isCancelled(s)) e.add("cancelled");
   if (isCancelled(s) && cc) e.add("cancelled:credit");
   if (s.etd && now >= Date.parse(s.etd)) e.add("loaded");

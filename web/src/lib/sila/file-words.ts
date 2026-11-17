@@ -14,6 +14,7 @@ import { commercialSet, seesDoc, usersOf } from "./view";
 import type { ChecklistItem, Doc, DocType, Shipment, State } from "./types";
 import { fileTitle } from "./titles";
 import { brokerAwaited, clearanceNaming, clearanceOf, clearanceParty, namedBroker, orderAnswer, orderChange } from "./stage";
+import { amendmentOf, amendmentState, cancelOutcome, creditCancelled, holdingBank } from "./money";
 
 // What the importer's (and its broker's) view of a file says (file-view.tsx), as functions of the file and of who reads
 // it: the screen lays these out and composes none of its own (the owner, 5 November). The walks call them at every step
@@ -25,9 +26,9 @@ const short = (st: Pick<State, "orgs">, id: string | undefined, or: Bi = b("", "
 /** An earlier version among the file's other documents: what replaced it, or the credit it stays in force as. A credit
  * stays in force until the beneficiary accepts its amendment (UCP 600, Art. 10 (c)). */
 export function versionNote(n: Doc): Bi {
-  const am = n.type === "LC" ? n.amendment : undefined;
-  return am?.state === "rejected" ? renderBi(msg("fileWords.versionNote.1", { no: { code: `${am.no}` }, version: { code: `${n.version}` } }))
-    : am?.state === "pending" ? renderBi(msg("fileWords.versionNote.2", { no: { code: `${am.no}` }, version: { code: `${n.version}` } }))
+  const am = n.type === "LC" ? amendmentOf(n) : undefined;
+  return am && amendmentState(n) === "rejected" ? renderBi(msg("fileWords.versionNote.1", { no: { code: `${am.no}` }, version: { code: `${n.version}` } }))
+    : am && amendmentState(n) === "pending" ? renderBi(msg("fileWords.versionNote.2", { no: { code: `${am.no}` }, version: { code: `${n.version}` } }))
     : renderBi(msg("fileWords.versionNote.3", { version: { code: `${n.version}` } }));
 }
 
@@ -135,7 +136,7 @@ export function overviewWords(st: Pick<State, "orgs" | "docs">, s: Shipment, org
   return {
     // (a credit the bank recorded cancelled says so: the cancelled file's key facts still read "Expires 15 Dec 2026",
     // audit of 15 November)
-    creditExpires: s.creditCancel?.outcome?.cancelled ? renderBi(msg("fileWords.overviewWords.1", { at: { date: s.creditCancel.outcome.at } }))
+    creditExpires: creditCancelled(s) ? renderBi(msg("fileWords.overviewWords.1", { at: { date: cancelOutcome(s)!.at } }))
       : k?.expiry ? renderBi(msg("fileWords.overviewWords.2", { expiry: { date: k.expiry } })) : undefined,
     originals: !o ? undefined : o.how === "telex" ? b("Telex release: none needed", "الإفراج البرقي: لا حاجة إليه")
       : b(`${where?.en ?? (o.how === "bank" ? "Through the banks" : "By courier")}${o.issued ? ` · ${o.issued} issued` : ""}${track ? ` · ${track}` : ""}`, `${where?.ar ?? (o.how === "bank" ? "عبر البنوك" : "بالبريد السريع")}${o.issued ? ` · ${o.issued} صادرة` : ""}${track ? ` · ${track}` : ""}`),
@@ -224,7 +225,7 @@ export function closeOf(st: State, s: Shipment, a: Actor) {
   const bank = !deletes && bankHolds(st, s) ? s.bank : undefined;
   // (goods consigned to a bank it hasn't released: it holds them for the seller, the file stays open until it records
   // them released; owner, 13 November)
-  const goods = !deletes && !bank && bankKeepsGoods(st, s) ? s.bankHold!.bank : undefined;
+  const goods = !deletes && !bank && bankKeepsGoods(st, s) ? holdingBank(s) : undefined;
   const live = !deletes && !bank && !goods ? eblLive(st, s) : undefined;
   const credit = !deletes && !bank && !goods && creditStands(st, s) ? creditOf(st, s) : undefined;
   return { deletes, bank, goods, holder: eblHolderOf(live), credit, byImporter: a.org === s.importer };

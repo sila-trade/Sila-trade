@@ -180,7 +180,7 @@ export const closedAt = (s: Pick<Shipment, "declaration" | "cancelled">) =>
   !s.cancelled && isDeclared(s) ? s.declaration.approvedAt ?? s.declaration.filedAt : undefined;
 
 /** The answer the file's collecting bank gave to the collection (one a bank no longer on the file gave doesn't count). */
-export const collectingOf = (s: Pick<Shipment, "collecting" | "bank">) => (s.collecting && s.collecting.org === s.bank ? s.collecting : undefined);
+export { collectingOf } from "./money";
 
 /**
  * What a party never hands to another company: its own word or signature, its payment, or a bank's. The proforma (the

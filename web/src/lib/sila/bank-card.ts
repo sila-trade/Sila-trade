@@ -12,6 +12,7 @@ import { bankAtWork, bankSpace } from "./view";
 import { BANK_ACTS_UI } from "./bank-ui";
 import { newerIn, previousVersion, requestOpen } from "./rows";
 import { isCancelled } from "./stage";
+import { actsOf, adviceOf, amendmentOf, amendmentState, bankHoldOf, bankSettledAt, collectingAnswer, holdingBank, holdReleased, instructionOf, maturityAnswer, presentedOn, receivedOf, setOriginalsSent, waiverOf } from "./money";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
@@ -30,7 +31,7 @@ export function setCard(st: State, s: Shipment, set: BankSet, org: string, a: Ac
   // bank's until it sells the goods, released once sold
   const viaEbl = eblActive(st, s), acting = canActOnSet(st, a, set), next = acting ? nextActs(s, set, st.bankSets) : [];
   const acts = next.filter((k) => (k !== "released" || !viaEbl) && (k !== "presented" || s.payment !== "cad") && ((k !== "released" && k !== "accepted") || saleBeforeRelease(s)));
-  const seesAdvice = !!set.advice && (org === s.importer || org === set.to);
+  const seesAdvice = !!adviceOf(set) && (org === s.importer || org === set.to);
   return {
     present,
     /** the acts the bank may record here */
@@ -39,13 +40,13 @@ export function setCard(st: State, s: Shipment, set: BankSet, org: string, a: Ac
     toEndorse: viaEbl && acting && next.includes("released"),
     /** the bank's advice: shown, and with which presentation it went (its number is the act's), or on its own line */
     seesAdvice,
-    advisedBy: set.advice?.ref ? (set.acts ?? []).findLastIndex((x) => x.kind === "presented" && x.ref === set.advice!.ref) : -1,
+    advisedBy: adviceOf(set)?.ref ? (actsOf(set) ?? []).findLastIndex((x) => x.kind === "presented" && x.ref === adviceOf(set)!.ref) : -1,
     /** the applicant's answer to a refusal, in its place: after the act it answers */
-    waiverAfter: set.waiver ? (set.acts ?? []).findLastIndex((x) => x.at <= set.waiver!.at) : -1,
+    waiverAfter: waiverOf(set) ? (actsOf(set) ?? []).findLastIndex((x) => x.at <= waiverOf(set)!.at) : -1,
     words: setAtBankWords(st, s, set, org),
     presentWords: present ? presentSetWords(st, s, set) : undefined,
     drawee: set.drawee ? draweeSaidWords(st, s, set, false, org) : undefined,
-    atMaturity: set.atMaturity ? draweeSaidWords(st, s, set, true, org) : undefined,
+    atMaturity: maturityAnswer(set) ? draweeSaidWords(st, s, set, true, org) : undefined,
     advice: seesAdvice ? adviceWords(st, s, set) : undefined,
     // the seller's instruction is for its bank: the importer sees what it is asked (the amount, the charges, the tenor)
     terms: set.to && s.payment === "cad" && s.collectionTerms && org !== s.importer ? collectionTermsLine(s) : undefined,
@@ -100,7 +101,7 @@ export function importerBanksCard(st: State, s: Shipment, org: string, a: Actor)
   const unnamed = canNameBank(st, s, a) && !s.bank;
   // the bank's part on the file done (the documents released under the credit, the collection settled): its space
   // shows as finished, nothing more to send it (the owner, 3 November)
-  const done = (bank: string) => bank === s.bank && !!s.bankSettled;
+  const done = (bank: string) => bank === s.bank && !!bankSettledAt(s);
   return {
     unnamed, allDone: banks.length > 0 && banks.every(done),
     sub: importerBanksSub(st, s, unnamed),
@@ -128,13 +129,13 @@ export function sellerBankCard(st: State, s: Shipment, org: string) {
 
 /** The goods consigned to the bank, on its link (bank-acts.tsx GoodsAtBank); undefined where it doesn't show. */
 export function goodsCard(st: State, s: Shipment, org: string, a: Actor) {
-  const hold = s.bankHold;
+  const hold = bankHoldOf(s);
   // with an eBL, the bank releases the goods by endorsing it to the importer (its own card): nothing here till then
-  if (!hold || hold.bank !== org || (!hold.released && eblActive(st, s))) return undefined;
+  if (!hold || holdingBank(s) !== org || (!holdReleased(s) && eblActive(st, s))) return undefined;
   const can = canReleaseGoods(st, s, a), words = goodsAtBankWords(st, s, org, { can })!;
   // released; or what it says while the bank can't release them yet; or the release itself
-  const form = !hold.released && can && (saleBeforeRelease(s) || !!words.ended) && !billNotHeld(st, s, org);
-  return { released: !!hold.released, form, words };
+  const form = !holdReleased(s) && can && (saleBeforeRelease(s) || !!words.ended) && !billNotHeld(st, s, org);
+  return { released: !!holdReleased(s), form, words };
 }
 
 /** An amendment to the credit, on the seller's link, to accept or reject (bank-acts.tsx AmendmentAnswer). */
@@ -143,14 +144,14 @@ export function amendmentCard(st: State, s: Shipment, a: Actor) {
   if (!d) return undefined;
   // what it changes, against the credit in force: an amendment the beneficiary rejected never changed it (UCP 600, Art. 10)
   let was = previousVersion(st, d);
-  while (was?.amendment && was.amendment.state !== "accepted") was = previousVersion(st, was);
+  while (amendmentOf(was) && amendmentState(was) !== "accepted") was = previousVersion(st, was);
   return { doc: d, was, words: amendmentWords(st, d), changes: was ? creditChanges(was, d) : [] };
 }
 
 /** On the bank's link: the sets presented to it, or (the seller's bank) those that went through it (bank-acts.tsx
  * PresentedToYou); undefined where there are none. */
 export function presentedCard(st: State, s: Shipment, org: string) {
-  const sets = (st.bankSets ?? []).filter((x) => x.shipment === s.id && (x.to === org || x.via === org)).sort((x, y) => (y.presentedAt ?? "").localeCompare(x.presentedAt ?? ""));
+  const sets = (st.bankSets ?? []).filter((x) => x.shipment === s.id && (x.to === org || x.via === org)).sort((x, y) => (presentedOn(y) ?? "").localeCompare(presentedOn(x) ?? ""));
   if (!sets.length) return undefined;
   const through = sets.every((x) => x.via === org);
   return {
@@ -173,22 +174,22 @@ export function presentedCard(st: State, s: Shipment, org: string) {
 export function collectionCard(st: State, s: Shipment, org: string, a: Actor) {
   const words = collectionStepsWords(st, s, org);
   if (!words) return undefined;
-  const answer = collectingOf(s), set = collectionSetOf(st, s, org), acts = set?.acts ?? [];
+  const set = collectionSetOf(st, s, org), acts = actsOf(set) ?? [];
   const act = (k: BankActKind) => acts.find((x) => x.kind === k);
   const next = set && canActOnSet(st, a, set) ? nextActs(s, set, st.bankSets) : [];
   const take = s.collection === "da" ? "accepted" as const : "released" as const;
-  const ended = act("returned") ?? act("dishonoured") ?? (act("delivered") && !set?.instruction?.against ? act("delivered") : undefined);
+  const ended = act("returned") ?? act("dishonoured") ?? (act("delivered") && !instructionOf(set)?.against ? act("delivered") : undefined);
   // with an eBL on the file, endorsing it to the importer is the release (and records the acceptance): never apart from it
   const viaEbl = eblActive(st, s), said = set?.drawee;
   // (a bank already acting on documents presented before banks answered a collection took it on by acting)
-  const tookOn = answer?.answer === "accepted" || acts.length > 0;
+  const tookOn = collectingAnswer(s) === "accepted" || acts.length > 0;
   const state = (done: boolean, now: boolean) => (done ? "done" as const : tookOn && now ? "current" as const : ended ? "skipped" as const : "later" as const);
   const remit = state(!!act("remitted"), next.includes("remitted"));
   return {
     words, set, take, ended, tookOn,
     /** the importer answers the bank's request: nothing to record before it is sent (a presentation recorded before the
      * request was uploaded shows the upload first) */
-    answering: !!set && (!!set.advice || !!said || !!act("unpaid")),
+    answering: !!set && (!!adviceOf(set) || !!said || !!act("unpaid")),
     /** what the importer said it did, to start the bank's record from */
     pointed: said && !(said.pay && viaEbl) ? { kind: said.pay ? take : "unpaid" as const, note: said.pay ? "" : said.reason ?? "" } : undefined,
     answerActs: next.filter((k) => k !== "presented" && !(viaEbl && (k === "accepted" || k === "released"))),
@@ -229,8 +230,8 @@ export const collectionTermsRows = (s: Shipment): { heading: Bi; line?: Bi }[] =
  * they came by courier apart from the documents sent through Sila (run L5 on Test, 11 November: the step said when Sila
  * sent the scans and never the receipt the bank recorded under STB-RCV-L5; D450). */
 export const receiptOf = (set: BankSet): Pick<Meta, "ref" | "at"> => ({
-  ...(set.received?.ref ? { ref: set.received.ref } : {}),
-  ...(set.originalsSent && set.received ? { at: set.received.at } : {}),
+  ...(receivedOf(set)?.ref ? { ref: receivedOf(set)!.ref } : {}),
+  ...(setOriginalsSent(set) && receivedOf(set) ? { at: receivedOf(set)!.at } : {}),
 });
 
 /**
@@ -241,7 +242,7 @@ export const receiptOf = (set: BankSet): Pick<Meta, "ref" | "at"> => ({
 export function collectionStepList(st: State, s: Shipment, org: string, a: Actor): PageStep[] | undefined {
   const m = collectionCard(st, s, org, a);
   if (!m) return undefined;
-  const { words: w, set, take, ended } = m, acts = set?.acts ?? [], answer = collectingOf(s);
+  const { words: w, set, take, ended } = m, acts = actsOf(set) ?? [], answer = collectingOf(s);
   const act = (k: BankActKind) => acts.find((x) => x.kind === k);
   const meta = (x?: BankAct, extra?: Bi): Meta | undefined => x ? { ref: x.ref, at: x.at, extra: extra ?? (x.note || actMatures(x) ? b(`${actMatures(x)?.en ?? ""}${x.note ? ` · ${x.note}` : ""}`.replace(/^ · /, ""), `${actMatures(x)?.ar ?? ""}${x.note ? ` · ${x.note}` : ""}`.replace(/^ · /, "")) : undefined) } : undefined;
   const docNames = set ? listBi(set.docs.map((id) => docAs(s, st.docs[id])), { things: true, and: false }) : undefined;

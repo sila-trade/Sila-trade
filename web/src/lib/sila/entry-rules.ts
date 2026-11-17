@@ -10,6 +10,7 @@ import { validIban } from "./parties";
 import { lowerFirst } from "../i18n";
 import { overLimit } from "./limits";
 import { ENTERED_MAX, LINE_MAX, type Doc, type DocType, type Line, type Payment, type Shipment, type State } from "./types";
+import { amendmentOf, amendmentState } from "./money";
 
 export const { commercial: COMMERCIAL, packing: PACKING, sea: SEA, air: AIR, road: ROAD, certificate: CERTIFICATE, paper: PAPER, coversGoods: COVERS_GOODS, charges: CHARGES } = DOC_GROUPS as Record<string, DocType[]>;
 /** What a certificate's form asks of what it covers (entry.tsx): the goods' packages, net weight and batches; a
@@ -118,7 +119,7 @@ export function fromPrevious(e: Entered, prev: Doc): Entered {
   for (const k of ["issuingBody", "pol", "pod"] as const) if (prev[k]?.en) out[k] = prev[k]!.en;
   // a new version of a credit says whether it amends it (the bank's amendment number) or corrects the upload; an
   // amendment that waits for the beneficiary is corrected by sending it again, under its own number (D438)
-  if (prev.type === "LC") out.amendment = prev.amendment?.state === "pending" ? prev.amendment.no : "";
+  if (prev.type === "LC") out.amendment = amendmentState(prev) === "pending" ? amendmentOf(prev)!.no : "";
   return out as Entered;
 }
 

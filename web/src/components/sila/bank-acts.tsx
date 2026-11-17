@@ -31,6 +31,7 @@ import { AddDocument } from "./add-document";
 import { BANK_ACTS_UI } from "@/lib/sila/bank-ui";
 import { UI } from "@/lib/sila/ui-words";
 import { rowDocId } from "@/lib/sila/rows";
+import { actsOf, adviceOf, amendmentOf, bankHoldOf, holdingBank, holdInstruction, holdReleased, maturityAnswer, paysAtMaturity } from "@/lib/sila/money";
 
 const signer = (me: Me) => ({ name: me.person.name, role: me.person.role, org: me.org.name, unnamed: me.person.unnamed });
 
@@ -160,7 +161,7 @@ function ReceiveOriginalsForm({ s, me, set, bare }: { s: Shipment; me: Me; set: 
 function AdviceOpen({ s, me, set }: { s: Shipment; me: Me; set: BankSet }) {
   const [view, setView] = useState(false);
   const say = useSay();
-  const adv = set.advice, w = adviceWords(me.st, s, set);
+  const adv = adviceOf(set), w = adviceWords(me.st, s, set);
   if (!adv?.doc || !w || !me.st.docs[adv.doc]) return null;
   return <>
     <button onClick={() => setView(true)} className={cx(btn.secondary, "shrink-0 px-3 py-1.5 text-[12.5px]")}>{say(w.open)}</button>
@@ -184,7 +185,7 @@ function SendAdvice({ s, me, set, bare }: { s: Shipment; me: Me; set: BankSet; b
     <div id={bare ? undefined : "advice"} className={bare ? "mt-2" : "border-t border-line px-5 py-4"}>
       {!bare && <h3 className="text-[13.5px] font-semibold">{say(w.title)}</h3>}
       {(!bare || w.anew) && <p className="mt-0.5 text-[12.5px] text-muted">{say(w.sub)}</p>}
-      <button onClick={() => setOpen(true)} className={cx(set.advice && !presenting ? btn.secondary : btn.primary, bare ? "mt-2" : "mt-3")}><FileUp className="size-4" />{say(w.button)}</button>
+      <button onClick={() => setOpen(true)} className={cx(adviceOf(set) && !presenting ? btn.secondary : btn.primary, bare ? "mt-2" : "mt-3")}><FileUp className="size-4" />{say(w.button)}</button>
       <AddDocument s={s} me={me} open={open} onClose={() => setOpen(false)} send={{
         type: "BANKADV", act: "sendAdvice", title: say(w.sheetTitle),
         // (named as what it is: a request for payment or for acceptance, the trust receipt, the Murabaha contract)
@@ -209,7 +210,7 @@ function PresentationAnswer({ s, me, set }: { s: Shipment; me: Me; set: BankSet 
   const [why, setWhy] = useState("");
   const w = presentationAnswerWords(st, s, set);
   if (!ask || !w) return null;
-  const said = ask === "maturity" ? set.atMaturity : set.drawee;
+  const said = ask === "maturity" ? maturityAnswer(set) : set.drawee;
   const refusable = ask !== "settle" && !said;
   const refuse = say(w.refuse), mark = say(w.mark);
   const refuseBox = mode === "refuse" && <div className="mt-3"><label className={label} htmlFor={`why-${set.id}`}>{say(w.why)}</label><textarea id={`why-${set.id}`} rows={3} value={why} onChange={(e) => setWhy(e.target.value)} className={field} /></div>;
@@ -336,7 +337,7 @@ function InstructBank({ s, me, set }: { s: Shipment; me: Me; set: BankSet }) {
 export function InstructGoods({ s, me, open, onClose }: { s: Shipment; me: Me; open: boolean; onClose: () => void }) {
   const say = useSay();
   const w = goodsInstructionWords(me.st, s);
-  const ins = s.bankHold?.instruction;
+  const ins = holdInstruction(s);
   const [kind, setKind] = useState<"release" | "keep">(ins?.kind ?? "release");
   const [to, setTo] = useState(ins?.to ?? say(w.importer));
   const [signing, setSigning] = useState(false);
@@ -458,8 +459,8 @@ function WaiverAnswer({ s, me, set }: { s: Shipment; me: Me; set: BankSet }) {
           { label: say(BANK_ACTS_UI.set), value: set.id, mono: true },
           { label: say(BANK_ACTS_UI.bank), value: bank },
           // what the applicant waives: the discrepancies as the bank's notice states them, and its reference
-          { label: say(BANK_ACTS_UI.discrepancies), value: set.acts?.[set.acts.length - 1]?.note ?? "" },
-          ...(set.acts?.[set.acts.length - 1]?.ref ? [{ label: say(BANK_ACTS_UI.bankSReference), value: set.acts[set.acts.length - 1].ref!, mono: true }] : []),
+          { label: say(BANK_ACTS_UI.discrepancies), value: actsOf(set)?.[actsOf(set)!.length - 1]?.note ?? "" },
+          ...(actsOf(set)?.[actsOf(set)!.length - 1]?.ref ? [{ label: say(BANK_ACTS_UI.bankSReference), value: actsOf(set)![actsOf(set)!.length - 1].ref!, mono: true }] : []),
           { label: say(BANK_ACTS_UI.yourAnswer), value: waive ? say(BANK_ACTS_UI.waiveTheDiscrepanciesAnswer) : say(BANK_ACTS_UI.donTWaiveAnswer) },
         ]}
         confirmLabel={say(BANK_ACTS_UI.signAndSend)}
@@ -525,7 +526,7 @@ function RecordAct({ s, me, set, acts, bare, initial }: { s: Shipment; me: Me; s
   const [disposal, setDisposal] = useState<Disposal | null>(null);
   const chosen = kind && acts.includes(kind) ? kind : choose ? undefined : acts[0], pick = chosen ?? acts[0];
   // (a collection's documents returned where the seller called for the draft to be protested: the bank signs to both)
-  const nameOf = (k: BankActKind) => actName(s, k, set.acts, k === "returned" && protestOnReturn(s, set));
+  const nameOf = (k: BankActKind) => actName(s, k, actsOf(set), k === "returned" && protestOnReturn(s, set));
   const ok = !!chosen && (pick !== "discrepant" || (!!note.trim() && !!disposal)) && (pick !== "accepted" || !!maturity);
   const said = note.trim();
   // the last day to examine, the seller's instruction it acts on, what it signs (bank-words.ts)
@@ -647,7 +648,7 @@ export function GoodsAtBank({ s, me, block }: { s: Shipment; me: Me; block?: Pag
   const preset = goodsAtBankWords(me.st, s, me.org.id, { can: false })?.instructedTo ?? "";
   const [other, setOther] = useState(preset);
   const [elsewhere, setElsewhere] = useState(!!preset);
-  const hold = s.bankHold;
+  const hold = bankHoldOf(s);
   // whether it shows, and whether the release is offered: the rules core decides (file-page.ts goodsAtBankCard)
   const card = (block?.card as ReturnType<typeof goodsAtBankCard> | undefined) ?? goodsAtBankCard(me.st, s, me.org.id, me.actor);
   if (!card || !hold) return null;
@@ -663,9 +664,9 @@ export function GoodsAtBank({ s, me, block }: { s: Shipment; me: Me; block?: Pag
   const body = elsewhere && other.trim() ? w.body : said.line;
   return (
     <Card className="mt-6">
-      <BlockHeader title={said.title} sub={said.text?.[0]} action={hold.released ? <Badge tone="ok">{say(BANK_ACTS_UI.released)}</Badge> : undefined} />
-      {hold.released ? (
-        <p className="flex items-start gap-3 px-5 py-3.5 text-[13px] text-muted"><PackageCheck className="mt-0.5 size-4 shrink-0 text-faint" /><span className="min-w-0">{say(said.line ?? w.released!)} · {hold.released.ref && <><span className="ltr whitespace-nowrap font-mono">{hold.released.ref}</span> · </>}{fmtDate(hold.released.at, lang)}</span></p>
+      <BlockHeader title={said.title} sub={said.text?.[0]} action={holdReleased(s) ? <Badge tone="ok">{say(BANK_ACTS_UI.released)}</Badge> : undefined} />
+      {holdReleased(s) ? (
+        <p className="flex items-start gap-3 px-5 py-3.5 text-[13px] text-muted"><PackageCheck className="mt-0.5 size-4 shrink-0 text-faint" /><span className="min-w-0">{say(said.line ?? w.released!)} · {holdReleased(s)!.ref && <><span className="ltr whitespace-nowrap font-mono">{holdReleased(s)!.ref}</span> · </>}{fmtDate(holdReleased(s)!.at, lang)}</span></p>
       ) : !m.form ? (
         body ? <p className="px-5 py-3.5 text-[13px] text-muted">{say(body)}</p> : null
       ) : (
@@ -722,7 +723,7 @@ export function AmendmentAnswer({ s, me, block }: { s: Shipment; me: Me; block?:
         title={say(accept ? w.accept : w.reject)}
         fields={[
           { label: say(DOC.LC.name), value: d.number, mono: true },
-          { label: say(BANK_ACTS_UI.amendment), value: d.amendment!.no, mono: true },
+          { label: say(BANK_ACTS_UI.amendment), value: amendmentOf(d)!.no, mono: true },
           { label: say(BANK_ACTS_UI.from), value: bank },
           { label: say(BANK_ACTS_UI.yourAnswer), value: accept ? say(BANK_ACTS_UI.accept) : say(BANK_ACTS_UI.reject) },
         ]}
@@ -821,7 +822,7 @@ export function CollectionSteps({ s, me, token, lead }: { s: Shipment; me: Me; t
   const at = (k: string) => list.find((x) => x.key === k)!;
   const head = (k: string) => { const x = at(k); return { name: say(x.name), done: say(x.done), state: x.state, ...(x.hint ? { hint: say(x.hint) } : {}) }; };
   const { words: w, set, answering, pointed, answerActs, next } = m;
-  const act = (k: BankActKind) => (set?.acts ?? []).find((x) => x.kind === k);
+  const act = (k: BankActKind) => (actsOf(set) ?? []).find((x) => x.kind === k);
   const line = (x?: BankAct) => x && <>{x.ref && <><span className="ltr font-mono">{x.ref}</span> · </>}{fmtDate(x.at, lang)}{say(actMatures(x))}{x.note ? ` · ${x.note}` : ""}</>;
   // the documents the collection lists, each as it stands on the file (bank.ts callsOnFile)
   const listed = callsOnFile(st, s);
@@ -863,7 +864,7 @@ export function CollectionSteps({ s, me, token, lead }: { s: Shipment; me: Me; t
     ...(w.draft ? [{ ...head("draft"), meta: <MetaLine m={at("draft").meta} />,
       body: set && <>{act("dishonoured") ? <p className="text-muted">{say(w.draft.recorded)} · {line(act("dishonoured"))}</p> : w.draft.body ? under("draft", w.draft.body) && <p className="text-fg">{say(under("draft", w.draft.body)!)}</p>
         : w.draft.fallsDue ? under("draft", w.draft.fallsDue) && <p className="text-muted">{say(under("draft", w.draft.fallsDue)!)}</p> : null}
-        <RecordAct key={`${set.atMaturity?.at ?? "-"}${act("dishonoured")?.at ?? ""}`} s={s} me={me} set={set} acts={next} bare initial={set.atMaturity && !act("dishonoured") ? { kind: set.atMaturity.pay ? "paid" : "dishonoured", note: set.atMaturity.pay ? "" : set.atMaturity.reason ?? "" } : undefined} /></> }] : []),
+        <RecordAct key={`${maturityAnswer(set)?.at ?? "-"}${act("dishonoured")?.at ?? ""}`} s={s} me={me} set={set} acts={next} bare initial={maturityAnswer(set) && !act("dishonoured") ? { kind: paysAtMaturity(set) ? "paid" : "dishonoured", note: paysAtMaturity(set) ? "" : maturityAnswer(set)!.reason ?? "" } : undefined} /></> }] : []),
     ...(m.steps.remit ? [{ ...head("remit"), meta: <MetaLine m={at("remit").meta} />,
       body: set && <RecordAct s={s} me={me} set={set} acts={["remitted"]} bare /> }] : []),
   ];
@@ -907,7 +908,7 @@ function AnswerCollection({ s, me }: { s: Shipment; me: Me }) {
   return (
     <div className="space-y-3">
       <p className="text-muted">{say(w.body)}</p>
-      {s.bankHold?.bank === me.org.id && <p className="text-fg">{say(BANK_ACTS_UI.theGoodsAreConsignedTo)}</p>}
+      {holdingBank(s) === me.org.id && <p className="text-fg">{say(BANK_ACTS_UI.theGoodsAreConsignedTo)}</p>}
       {/* its own reference for the collection, as its system numbers it: the parties quote it to it */}
       {/* (declining too: a bank gives its reference either way, manual run M9) */}
       {<div className="max-w-xs"><label className={label} htmlFor="col-ref">{say(BANK_ACTS_UI.yourReferenceForTheCollection)}</label><input id="col-ref" value={ref} onChange={(e) => setRef(e.target.value)} className={cx(field, "ltr")} /></div>}

@@ -11,6 +11,7 @@ import { choicesOf, holds, ORDERS } from "./workflow/flows";
 import { telexRelease } from "./bills";
 import { askedByBank, isRequested, rowDocId } from "./rows";
 import { brokerAskedOn, brokerAwaited, clearanceOf, clearanceRole, openedShipped, orderAnswer } from "./stage";
+import { actsOf, advanceReceivedOf, bankReleaseOf, financingKind, financingOf, presentedOn, replacementOf } from "./money";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
@@ -148,7 +149,7 @@ export function stepsOf(s: Shipment, now: number, creditIn = true, sets: Pick<Ba
   const bankAsk = (i: ChecklistItem) => askedByBank(i);
   // paid in advance (files opened with the proforma first): the proforma and the product's own papers, the importer's
   // transfer against it, and the seller's word that the money arrived
-  const prepaid = s.payment === "advance" && (s.checklist.some((i) => i.rule === "P-PROFORMA" || i.rule === "P-SETTLE") || !!s.advanceReceived);
+  const prepaid = s.payment === "advance" && (s.checklist.some((i) => i.rule === "P-PROFORMA" || i.rule === "P-SETTLE") || !!advanceReceivedOf(s));
   const advance = prepaid ? items((i) => !bankAsk(i) && (i.type === "SETTLE" || (i.owner === s.exporter && BEFORE_PAYMENT.includes(i.type)))) : [];
   const credit = items((i) => (CREDIT.includes(i.type) && !advance.includes(i)) || bankAsk(i));
   // (the freight invoice is the carriage's, issued with the booking: it goes with the transport document; so does the
@@ -210,14 +211,14 @@ export function stepsOf(s: Shipment, now: number, creditIn = true, sets: Pick<Ba
   // under a credit or a collection, the money: the supplier presents the documents to the importer's bank once they are
   // in and the goods have shipped, and the bank decides (its own decision, recorded with its reference)
   if (s.payment === "lc" || s.payment === "cad") {
-    const presented = sets.filter((x) => x.shipment === s.id && !!x.to && !!x.presentedAt && !x.replacedBy).sort((a, c) => a.presentedAt!.localeCompare(c.presentedAt!));
+    const presented = sets.filter((x) => x.shipment === s.id && !!x.to && !!presentedOn(x) && !replacementOf(x)).sort((a, c) => presentedOn(a)!.localeCompare(presentedOn(c)!));
     const last = presented.at(-1);
     const due = docState(supplier) === "done" && docState(shipping) === "done";
     // (a bank not on Sila released the documents in its own system, and the importer recorded it with the bank's reference)
-    const state: StepState = s.bankRelease ? "done" : last ? (bankOpen(s, last, presented) ? "now" : "done") : due ? "now" : "upcoming";
+    const state: StepState = bankReleaseOf(s) ? "done" : last ? (bankOpen(s, last, presented) ? "now" : "done") : due ? "now" : "upcoming";
     // (dated by what is next on it: the presentation, or the accepted draft's maturity; finished, the bank's last act)
-    const acts = last?.acts ?? [], maturity = acts.find((x) => x.kind === "accepted")?.maturity;
-    const when = state === "done" ? s.bankRelease?.on ?? acts.at(-1)?.at ?? last?.presentedAt : maturity ?? last?.presentedAt;
+    const acts = actsOf(last) ?? [], maturity = acts.find((x) => x.kind === "accepted")?.maturity;
+    const when = state === "done" ? bankReleaseOf(s)?.on ?? acts.at(-1)?.at ?? presentedOn(last) : maturity ?? presentedOn(last);
     const out = acts.some((x) => x.kind === "released" || x.kind === "accepted");
     // (the supplier presents, the bank decides, and the importer settles, pays or accepts: all three are the step's, run
     // F, 10 November: "By Ningbo Kaida and Sila Test Bank" while the importer's step was to settle)
@@ -478,7 +479,7 @@ export function stepDetail(s: Pick<Shipment, "mode" | "billKind" | "originals" |
     || (k === "supplier" && openedShipped(s) && SUPPLIER_SHIPPED) || (k === "supplier" && s.payment === "lc" && SUPPLIER_CREDIT)
     || (s.mode === "sea" && k === "arrival" && ((s.billKind === "swb" && STEP[k].swb) || (telexRelease(s) && STEP[k].telex) || (s.billKind === "paper" && (banks ? ARRIVAL_BANKS : ARRIVAL_COURIER)) || (s.billKind === "ebl" && STEP[k].ebl)))
     || STEP[k].detailBy?.[s.mode] || STEP[k].detail;
-  const financed = k === "payment" && s.financing ? FINANCED[s.financing.kind] : undefined;
+  const financed = k === "payment" && financingOf(s) ? FINANCED[financingKind(s)!] : undefined;
   // (the agent that issues the delivery order as the file's bill makes it, where it isn't the carrier's: under a
   // forwarder's house bill, the forwarder's agent at the port; run I, D388)
   const by = modeTerms(s.mode).theAgent, said = agent && agent.en !== by.en ? { en: base.en.split(by.en).join(agent.en), ar: base.ar.split(by.ar).join(agent.ar) } : base;

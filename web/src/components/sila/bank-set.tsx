@@ -33,6 +33,7 @@ import { BlockHeader } from "./page-block";
 import { BANK_SET_UI } from "@/lib/sila/bank-ui";
 import { withVersion } from "@/lib/sila/doc-words";
 import { newerIn } from "@/lib/sila/rows";
+import { actsOf } from "@/lib/sila/money";
 export { bankSetHref };
 
 // (who sees a set, and the sets one company sees: the rules core's, bank-card.ts)
@@ -63,7 +64,7 @@ export function BankSetCard({ s, me, token, className, card }: { s: Shipment; me
                 <span className="ltr block truncate text-start font-mono text-[12.5px] font-medium">{x.id}</span>
                 <span className="block truncate text-[12px] text-muted">{say(count)} · {L(me.st.orgs[x.org]?.short ?? { en: "", ar: "" })} · {standing ? say(standing) : fmtDate(x.at, lang)}</span>
                 {/* the bank's own words with its latest decision: what was found, so the seller knows what to correct */}
-                {x.acts?.at(-1)?.note && <span className="mt-0.5 block text-[12px] text-fg">{x.acts.at(-1)!.note}</span>}
+                {actsOf(x)?.at(-1)?.note && <span className="mt-0.5 block text-[12px] text-fg">{actsOf(x)!.at(-1)!.note}</span>}
               </span>
             </Link>
           </li>
@@ -198,7 +199,7 @@ export function BankSetPrint({ s, me, set, token, back }: { s: Shipment; me: Me;
   const printed = page.find((b) => b.id === "the set as printed")?.card as ReturnType<typeof setPage> | undefined;
   const replaced = (d: { id: string }, i: number) => printed?.replaced[i] ?? (newer(d.id) ? replacedSince(newer(d.id)!.version) : undefined);
   // a collection's reference is the collecting bank's own: given when it took it on, or with its presentation
-  const colRef = s.payment === "cad" && set.to === s.bank ? (collectingOf(s)?.ref || set.acts?.find((x) => x.kind === "presented")?.ref) : undefined;
+  const colRef = s.payment === "cad" && set.to === s.bank ? (collectingOf(s)?.ref || actsOf(set)?.find((x) => x.kind === "presented")?.ref) : undefined;
   const facts: [string, React.ReactNode][] = [
     [lc ? say(DOC.LC.name) : say(BANK_SET_UI.collectionReference), (k?.ref ?? (set.ref || colRef)) ? <span key="r" className="ltr font-mono">{k?.ref ?? (set.ref || colRef)}</span> : "—"],
     ...(k?.bank ? [[say(BANK_SET_UI.issuingBank), L(k.bank)] as [string, React.ReactNode]] : []),

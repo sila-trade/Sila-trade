@@ -1,6 +1,6 @@
 import { agencyScope, forAgency } from "./agency";
 import { isHome } from "./home";
-import { advancePending, adviceDue, awaitingOriginals, creditConfirmed, creditOf, docsWithBank, eucp, importerAsk, proformaPending, shortDue, shortOwed, unpaidInstruction } from "./bank";
+import { advancePending, adviceDue, awaitingOriginals, creditConfirmed, creditOf, docsWithBank, eucp, importerAsk, proformaPending, shortDue, shortOwed, unpaidInstruction, unpaidInstructionKind } from "./bank";
 import { DOC_GROUPS, hasAgent, PAPER_TYPES, papersFor, sellerCarries, TRANSPORT_ITEMS, billRow } from "./catalog";
 import { LIBRARY } from "./library";
 import { lineOf } from "./tariff";
@@ -17,6 +17,7 @@ import { bankAtWork, bankSpace, CUSTOMS, docsOn, seesDoc, sentFromFile, getsLate
 import { listIn } from "../i18n";
 import { askerOpened, docIn, fromQuestion, replacedIn, requestOpened, rowAskedBy, rowDoc, rowDocId, rowSharedWith, sentBack, toAskOf, toSend } from "./rows";
 import { brokerAskedOn, brokerAwaited, clearanceNaming, clearanceOf, clearanceParty, isCancelled, openedShipped, orderAnswer, orderAnswered, orderChange, sentOutOfView } from "./stage";
+import { actsOf, advanceSentOf, adviceOf, bankDeclined, bankHoldOf, bankReleaseOf, bankSettledAt, cancelAccepted, cancelAnswer, cancelOutcome, cancelSent, collectingAnswer, collectionAnsweredBy, creditCancelled, creditCancelOf, financingAnswer, financingGranted, financingKind, financingOf, financingSold, holdingBank, holdReleased, instructionOf, paperInOf, presentedOn, receivedOf, replacementOf, setOriginalsSent } from "./money";
 
 /** A party in the trade chain outside the importer's side and the government: a supplier, forwarder, line, agent or bank. */
 export const inChain = (st: Pick<State, "orgs">, org: string) => {
@@ -53,7 +54,7 @@ const person = (st: St, a: Actor) => {
 /** A file its bank may finance: paid through a credit, or a collection against payment (types.ts FINANCING). */
 export const financeable = (s: Pick<Shipment, "payment" | "collection">) => s.payment === "lc" || (s.payment === "cad" && s.collection !== "da");
 /** Still with the bank: the documents not released yet. */
-const notReleased = (s: Shipment) => !s.bankSettled && !s.bankRelease && !s.bankHold?.released;
+const notReleased = (s: Shipment) => !bankSettledAt(s) && !bankReleaseOf(s) && !holdReleased(s);
 /** The importer asks its bank to finance the goods, or changes or withdraws it, while the bank hasn't granted it. */
 /**
  * The financing is chosen once, with the file's set-up, and stays fixed (the owner, 3 November): the importer picks it on
@@ -62,16 +63,16 @@ const notReleased = (s: Shipment) => !s.bankSettled && !s.bankRelease && !s.bank
  * which it can't once they are bought.
  */
 export const canAskFinancing = (st: St, s: Shipment, a: Actor) => !isCancelled(s) && !isClosed(s) && a.org === s.importer && !!person(st, a)
-  && financeable(s) && notReleased(s) && !s.financing && s.createdBy !== s.importer && !orderAnswer(s);
+  && financeable(s) && notReleased(s) && !financingOf(s) && s.createdBy !== s.importer && !orderAnswer(s);
 /** The bank's decision on it: by the bank itself, or by the importer from the bank's letter, under the bank's reference. */
-export const canAnswerFinancing = (st: St, s: Shipment, a: Actor) => !isCancelled(s) && !!s.financing && !s.financing.answer && !!s.bank && notReleased(s)
+export const canAnswerFinancing = (st: St, s: Shipment, a: Actor) => !isCancelled(s) && !!financingOf(s) && !financingAnswer(s) && !!s.bank && notReleased(s)
   && !!person(st, a) && (a.org === s.bank || a.org === s.importer);
 /**
  * Under Murabaha, the goods arrived before the original bills and the importer took delivery against the bank's shipping
  * guarantee, as the bank's agent: the bank holds them through its agent, and its sale to the importer is due at once,
  * before the importer uses or sells them (AAOIFI Shari'ah Standard No. 8, 3/1/3; the owner, 3 November).
  */
-export const collectedForBank = (s: Shipment) => s.financing?.kind === "murabaha" && !!s.financing.answer?.granted && !s.financing.sold
+export const collectedForBank = (s: Shipment) => financingKind(s) === "murabaha" && !!financingGranted(s) && !financingSold(s)
   && deliveredOnGuarantee(s);
 /**
  * Under Murabaha, the bank holds the goods it sells (AAOIFI Shari'ah Standard No. 8, 3/1/1 and 3/2/4: the institution
@@ -84,17 +85,17 @@ export const bankHoldsGoods = (st: Pick<State, "orgs" | "requests" | "docs"> & P
   if (!bankJoined(st, s, s.bank)) return true;
   // (or the importer took delivery against its shipping guarantee as its agent: the bank holds them through it)
   if (collectedForBank(s)) return true;
-  const sets = (st.bankSets ?? []).filter((x) => x.shipment === s.id && x.to === s.bank && !x.replacedBy && !x.declined);
-  if (sets.some((x) => !!x.received || !!x.acts?.some((y) => y.kind === "complying" || y.kind === "paid" || y.kind === "accepted"))) return true;
+  const sets = (st.bankSets ?? []).filter((x) => x.shipment === s.id && x.to === s.bank && !replacementOf(x) && !bankDeclined(x));
+  if (sets.some((x) => !!receivedOf(x) || !!actsOf(x)?.some((y) => y.kind === "complying" || y.kind === "paid" || y.kind === "accepted"))) return true;
   return eblHeldBy(st, s, s.bank);
 };
 /** Under Murabaha, the bank's sale of the goods it bought to the importer: once it holds them (`bankHoldsGoods`), and
  * before it releases the documents. The bank records it, or the importer from the contract. */
-export const canRecordSale = (st: St & Pick<State, "requests"> & Partial<Pick<State, "bankSets">>, s: Shipment, a: Actor) => !isCancelled(s) && s.financing?.kind === "murabaha" && !!s.financing.answer?.granted && !s.financing.sold
+export const canRecordSale = (st: St & Pick<State, "requests"> & Partial<Pick<State, "bankSets">>, s: Shipment, a: Actor) => !isCancelled(s) && financingKind(s) === "murabaha" && !!financingGranted(s) && !financingSold(s)
   && notReleased(s) && !!person(st, a) && (a.org === s.bank || a.org === s.importer) && s.checklist.some((i) => TRANSPORT_TYPES.includes(i.type) && docIn(i))
   && bankHoldsGoods(st, s);
 /** Under Murabaha, the documents go to the importer only once the bank sold it the goods. */
-export const saleBeforeRelease = (s: Shipment) => !(s.financing?.kind === "murabaha" && s.financing.answer?.granted && !s.financing.sold);
+export const saleBeforeRelease = (s: Shipment) => !(financingKind(s) === "murabaha" && financingGranted(s) && !financingSold(s));
 
 /**
  * The importer or its broker adds another supplier's invoice to the file: goods bought from several suppliers, loaded
@@ -237,7 +238,7 @@ export const partDone = (s: Shipment, org: string) => {
   const order = orderOf(s);
   if ((!order && !openedShipped(s) && !s.checklist.some((i) => i.owner === org && docIn(i))) || !!orderChange(s)) return false;
   if (s.payment === "advance" && advancePending(s)) return false;
-  return !((s.payment === "lc" || s.payment === "cad") && !s.bankSettled);
+  return !((s.payment === "lc" || s.payment === "cad") && !bankSettledAt(s));
 };
 /** The file's broker, acting through a licensed broker (approving a declaration). */
 export const isLicensedOn = (st: St, a: Actor, s: Shipment) => a.org === s.broker && isLicensed(person(st, a));
@@ -356,7 +357,7 @@ export const isLive = (s: Shipment) => !isCancelled(s) && !isClosed(s);
  * The banks' side of the file: open while its credit or collection runs, past the goods' declaration (the credit is
  * separate from the clearance, UCP 600 Art. 4), until the importer's bank releases the documents.
  */
-export const bankingLive = (s: Shipment) => !isCancelled(s) && !s.bankSettled;
+export const bankingLive = (s: Shipment) => !isCancelled(s) && !bankSettledAt(s);
 /** The sale's parties and their banks on a file paid through the banks, while its credit or collection runs: they go on
  *  exchanging its documents past the declaration. */
 export const onBanksSide = (s: Shipment, org: string) =>
@@ -553,8 +554,8 @@ export const takesDelivery = (st: Pick<State, "orgs"> & Partial<Pick<State, "ban
   if (st.orgs[org]?.kind !== "bank") return true;
   if (s.payment === "cad") return false;
   if (s.payment !== "lc") return true;
-  return (st.bankSets ?? []).some((x) => x.shipment === s.id && x.to === org && !x.replacedBy && !x.declined
-    && (x.acts ?? []).map((y) => y.kind).lastIndexOf("complying") > (x.acts ?? []).map((y) => y.kind).lastIndexOf("discrepant"));
+  return (st.bankSets ?? []).some((x) => x.shipment === s.id && x.to === org && !replacementOf(x) && !bankDeclined(x)
+    && (actsOf(x) ?? []).map((y) => y.kind).lastIndexOf("complying") > (actsOf(x) ?? []).map((y) => y.kind).lastIndexOf("discrepant"));
 };
 /** Deleting the file (opened by mistake or twice, a test): who changes it, while nothing on it has gone to anyone else,
  * and never with an eBL's title on it (the title lives on the registry, with whoever holds it). A cancelled file may go too. */
@@ -579,8 +580,8 @@ export const canClose = (st: Pick<State, "mandates" | "docs" | "bankSets">, s: S
  * documents returned): goods whose documents went elsewhere are the seller's to deal with, and the importer's file closes.
  */
 export const goodsHere = (st: Pick<State, "bankSets">, s: Shipment) => hasArrived(s) && s.checklist.some((i) => TRANSPORT_ITEMS.includes(i.type) && docIn(i))
-  && !(st.bankSets ?? []).some((x) => x.shipment === s.id && x.to === s.bank && !x.replacedBy
-    && ((x.acts?.at(-1)?.kind === "returned" && !x.acts.some((y) => y.kind === "accepted")) || (s.payment === "cad" && !!x.acts?.some((y) => y.kind === "delivered") && !x.instruction?.drawee)));
+  && !(st.bankSets ?? []).some((x) => x.shipment === s.id && x.to === s.bank && !replacementOf(x)
+    && ((actsOf(x)?.at(-1)?.kind === "returned" && !actsOf(x)!.some((y) => y.kind === "accepted")) || (s.payment === "cad" && !!actsOf(x)?.some((y) => y.kind === "delivered") && !instructionOf(x)?.drawee)));
 export const closeDeletes = (st: Pick<State, "mandates" | "docs" | "bankSets">, s: Shipment, a: Actor) =>
   canDelete(st, s, a) && !isCancelled(s) && !orderAnswered(s) && !docsOn(s).some((id) => {
     const d = st.docs[id];
@@ -674,10 +675,10 @@ export const canAnswerSurrender = (st: St, a: Actor, doc: { ebl?: { state: strin
   doc.ebl?.state === "surrendering" && doc.ebl.ask?.to === a.org && !!person(st, a);
 /** Presenting a set to the buyer's bank: the seller that made it (the beneficiary, or the drawer), once the buyer named its bank. */
 export const canPresentSet = (st: St, s: Shipment, a: Actor, set: { org: string; to?: string }) =>
-  bankingLive(s) && (s.payment === "lc" || (s.payment === "cad" && collectingOf(s)?.answer === "accepted")) && a.org === s.exporter && set.org === a.org && !!s.bank && !set.to && !!person(st, a);
+  bankingLive(s) && (s.payment === "lc" || (s.payment === "cad" && collectingAnswer(s) === "accepted")) && a.org === s.exporter && set.org === a.org && !!s.bank && !set.to && !!person(st, a);
 /** Presenting the documents as they are, when Sila's pre-check found something in them: the seller, once its bank is named. */
 export const canPresentNow = (st: St, s: Shipment, a: Actor) =>
-  bankingLive(s) && (s.payment === "lc" || (s.payment === "cad" && collectingOf(s)?.answer === "accepted")) && a.org === s.exporter && !!s.bank && !!person(st, a);
+  bankingLive(s) && (s.payment === "lc" || (s.payment === "cad" && collectingAnswer(s) === "accepted")) && a.org === s.exporter && !!s.bank && !!person(st, a);
 /** Recording what was done with a presented set: the bank it was presented to, its own people or its desk on the link. */
 export const canActOnSet = (st: St, a: Actor, set: { to?: string }) => !!set.to && set.to === a.org && kind(st, a) === "bank" && !!person(st, a);
 type OriginalsSet = Pick<BankSet, "to" | "received" | "acts" | "replacedBy" | "declined" | "originalsSent" | "paperIn" | "short"> & { docs?: string[] };
@@ -686,24 +687,24 @@ type OriginalsSet = Pick<BankSet, "to" | "received" | "acts" | "replacedBy" | "d
  * once, while it holds the documents (URC 522 Art. 12(a)). */
 export const canSendSetOriginals = (st: St, s: Shipment, a: Actor, set: OriginalsSet) =>
   bankingLive(s) && a.org === s.exporter && !!person(st, a)
-  && ((awaitingOriginals(set) && !set.originalsSent && (!onRegister(st, s) || certsToBank(st, s, set.docs ?? []).length > 0) && !(s.payment === "lc" && eucp(st, s))) || shortOwed(set)
-    || (paperOptional(st, s, set) && !set.originalsSent));
+  && ((awaitingOriginals(set) && !setOriginalsSent(set) && (!onRegister(st, s) || certsToBank(st, s, set.docs ?? []).length > 0) && !(s.payment === "lc" && eucp(st, s))) || shortOwed(set)
+    || (paperOptional(st, s, set) && !setOriginalsSent(set)));
 /**
  * Under an eUCP credit the documents in Sila are the presentation, and the bank examines them without waiting for paper.
  * A presentation may still be partly on paper (eUCP 2.1 Art. e5): the seller may send paper originals to the bank and
  * record it, and the bank record them received, while the bank hasn't released or returned the documents (the owner,
  * 5 November: hybrid allowed, nothing waits on it).
  */
-const paperOptional = (st: St, s: Shipment, set: OriginalsSet) => s.payment === "lc" && eucp(st, s) && !!set.to && !set.replacedBy && !set.declined
-  && !(set.acts ?? []).some((k) => k.kind === "released" || k.kind === "returned");
+const paperOptional = (st: St, s: Shipment, set: OriginalsSet) => s.payment === "lc" && eucp(st, s) && !!set.to && !replacementOf(set) && !bankDeclined(set)
+  && !(actsOf(set) ?? []).some((k) => k.kind === "released" || k.kind === "returned");
 /** The file's bill is an eBL issued in Sila: it reaches the bank on the register, and that is the set received, but
  * for the certificates an agency takes only on paper, which still go by courier. */
 const onRegister = (st: St, s: Shipment) => eblOnFile(st, s);
 /** The bank the set went to records its originals received, under its own reference, before it examines or presents them;
  * and the ones it advised missing or other than listed, once the seller sent them. */
 export const canReceiveOriginals = (st: St, s: Shipment, a: Actor, set: OriginalsSet) => bankingLive(s) && canActOnSet(st, a, set)
-  && ((awaitingOriginals(set) && !set.paperIn && (!onRegister(st, s) || certsToBank(st, s, set.docs ?? []).length > 0) && !(s.payment === "lc" && eucp(st, s))) || shortDue(set)
-    || (paperOptional(st, s, set) && !!set.originalsSent && !set.paperIn));
+  && ((awaitingOriginals(set) && !paperInOf(set) && (!onRegister(st, s) || certsToBank(st, s, set.docs ?? []).length > 0) && !(s.payment === "lc" && eucp(st, s))) || shortDue(set)
+    || (paperOptional(st, s, set) && !!setOriginalsSent(set) && !paperInOf(set)));
 /** The importer's bank sends its advice, by its own people, on documents it holds for the importer (adviceDue). */
 export const canSendAdvice = (st: St & { bankSets?: BankSet[] }, s: Shipment, a: Actor, set: BankSet) => bankingLive(s) && canActOnSet(st, a, set) && adviceDue(s, set, st.bankSets ?? []);
 /** An amendment to the credit binds its beneficiary once it accepts it: the seller answers it (UCP 600, Art. 10), as it
@@ -725,7 +726,7 @@ export const canAnswerPresentation = (st: St, s: Shipment, a: Actor, set: Parame
  * them: it acts on them as UCP 600 or its instructions under URC 522 require, so the file isn't cancelled from under it.
  */
 export const bankHolds = (st: { bankSets?: { shipment: string; to?: string; replacedBy?: string }[] }, s: Pick<Shipment, "id" | "bank" | "bankSettled">) =>
-  !!s.bank && !s.bankSettled && (st.bankSets ?? []).some((x) => x.shipment === s.id && x.to === s.bank && !x.replacedBy);
+  !!s.bank && !bankSettledAt(s) && (st.bankSets ?? []).some((x) => x.shipment === s.id && x.to === s.bank && !x.replacedBy);
 /**
  * The file's credit stands: issued by its bank, not expired (a Kuwait day past its expiry, nothing more can be presented
  * under it), and not cancelled by agreement. While it does, the file is cancelled only through the credit's own
@@ -734,26 +735,26 @@ export const bankHolds = (st: { bankSets?: { shipment: string; to?: string; repl
 export const creditStands = (st: St, s: Shipment, at = clock()) => {
   const k = creditOf(st, s), d = k ? st.docs[k.doc] : undefined;
   // (drawn and settled, it is used: nothing is left under it to cancel)
-  return !!k && !!d && fromBank(st, k.doc) && !s.creditCancel?.outcome?.cancelled && !s.bankSettled
+  return !!k && !!d && fromBank(st, k.doc) && !creditCancelled(s) && !bankSettledAt(s)
     && (!k.expiry || kwDay(k.expiry) >= kwDay(new Date(at).toISOString()));
 };
 /** The bank that issued the file's credit (its last version in force). */
 const issuer = (st: St, s: Shipment) => { const k = creditOf(st, s); return k ? st.docs[k.doc]?.submittedBy : undefined; };
 /** A cancellation of the credit asked of its bank, and no outcome recorded yet. */
-const cancelling = (s: Shipment) => !!s.creditCancel && !s.creditCancel.outcome;
+const cancelling = (s: Shipment) => !!creditCancelOf(s) && !cancelOutcome(s);
 /** The credit's bank sends the cancellation the applicant asked for to the beneficiary, under its reference (MT707, a cancellation request). */
 export const canSendCreditCancel = (st: St, s: Shipment, a: Actor) =>
-  bankingLive(s) && s.payment === "lc" && cancelling(s) && !s.creditCancel!.sent && a.org === issuer(st, s) && !!person(st, a);
+  bankingLive(s) && s.payment === "lc" && cancelling(s) && !cancelSent(s) && a.org === issuer(st, s) && !!person(st, a);
 /** The beneficiary agrees to the credit's cancellation, or keeps the credit: once, after its bank sent it. */
 export const canAnswerCreditCancel = (st: St, s: Shipment, a: Actor) =>
-  bankingLive(s) && s.payment === "lc" && cancelling(s) && !!s.creditCancel!.sent && !s.creditCancel!.answer && a.org === s.exporter && !!person(st, a);
+  bankingLive(s) && s.payment === "lc" && cancelling(s) && !!cancelSent(s) && !cancelAnswer(s) && a.org === s.exporter && !!person(st, a);
 /**
  * The credit's bank records the outcome under its reference: cancelled with the beneficiary's agreement (given here, or
  * through its bank), or standing. A beneficiary that kept the credit here isn't recorded as agreeing.
  */
 export const canRecordCreditCancel = (st: St, s: Shipment, a: Actor, cancelled = true) =>
-  bankingLive(s) && s.payment === "lc" && cancelling(s) && !!s.creditCancel!.sent && a.org === issuer(st, s) && !!person(st, a)
-  && !(cancelled && s.creditCancel!.answer?.accept === false);
+  bankingLive(s) && s.payment === "lc" && cancelling(s) && !!cancelSent(s) && a.org === issuer(st, s) && !!person(st, a)
+  && !(cancelled && cancelAccepted(s) === false);
 /** The bank asked for the credit decides whether to issue it: it may decline, with its reference and its reason (not a credit it issued). */
 export const canDeclineCredit = (st: St, s: Shipment, a: Actor) =>
   isLive(s) && s.payment === "lc" && kind(st, a) === "bank" && !!person(st, a) && s.checklist.some((i) => i.type === "LC" && i.owner === a.org && isOpen(i) && !docIn(i));
@@ -763,7 +764,7 @@ export const canDeclineCredit = (st: St, s: Shipment, a: Actor) =>
  */
 export const canAnswerCollection = (st: Pick<State, "orgs" | "people" | "mandates" | "docs" | "bankSets">, s: Shipment, a: Actor) =>
   bankingLive(s) && s.payment === "cad" && s.bank === a.org && kind(st, a) === "bank" && !!person(st, a) && !collectingOf(s)
-  && !(st.bankSets ?? []).some((x) => x.shipment === s.id && x.to === a.org && !!x.acts?.length);
+  && !(st.bankSets ?? []).some((x) => x.shipment === s.id && x.to === a.org && !!actsOf(x)?.length);
 /** Releasing goods consigned to a bank: that bank, once, by its own people or its desk on the link. */
 /** The bank the goods are consigned to releases them apart only without an eBL: with one, endorsing it to the importer releases them. */
 /** The credit's bank declines an amendment the applicant asked of it (amending is its decision, UCP 600 Art. 10(a)). */
@@ -787,10 +788,10 @@ export const canSetCollectionTerms = (st: St & { bankSets?: { shipment: string; 
 /** The seller instructs the collecting bank once the importer didn't pay (or accept), or the accepted draft went unpaid at
  * maturity: once for each (URC 522 Art. 26(c)). */
 export const canInstructCollection = (st: St, s: Shipment, a: Actor, set: Pick<BankSet, "to" | "acts" | "instruction">) => {
-  const last = set.acts?.at(-1), given = unpaidInstruction(set);
+  const last = actsOf(set)?.at(-1), given = unpaidInstruction(set);
   // one instruction on each advice of non-payment; holding is "pending further instructions", so another may follow it
   return s.payment === "cad" && !isCancelled(s) && a.org === s.exporter && !!person(st, a) && !!set.to && set.to === s.bank && !!last
-    && (last.kind === "unpaid" || last.kind === "dishonoured") && !(given && given.kind !== "hold");
+    && (last.kind === "unpaid" || last.kind === "dishonoured") && !(given && unpaidInstructionKind(set) !== "hold");
 };
 /**
  * The importer's bank not on Sila (on its link, or not on the file at all) works in its own system: once it has released
@@ -805,8 +806,8 @@ export const canInstructCollection = (st: St, s: Shipment, a: Actor, set: Pick<B
  */
 export const bankJoined = (st: Pick<State, "orgs" | "requests"> & Partial<Pick<State, "bankSets" | "docs">>, s: Pick<Shipment, "id" | "collecting" | "docs">, bank: string) =>
   !!st.orgs[bank]?.member || st.requests.some((r) => r.shipment === s.id && r.to === bank && !!requestOpened(r))
-  || (s.collecting?.org === bank && !!s.collecting.answer)
-  || (st.bankSets ?? []).some((x) => x.shipment === s.id && x.to === bank && (!!x.received || !!x.acts?.length || !!x.advice))
+  || collectionAnsweredBy(s, bank)
+  || (st.bankSets ?? []).some((x) => x.shipment === s.id && x.to === bank && (!!receivedOf(x) || !!actsOf(x)?.length || !!adviceOf(x)))
   // (a document it sent, the credit it issued; an eBL it took and passed on)
   || s.docs.some((id) => { const d = st.docs?.[id]; return d?.submittedBy === bank || eblActedBy(d, bank); });
 /** Whom Sila may remind by e-mail on a file: anyone but a bank that hasn't joined it. */
@@ -822,9 +823,9 @@ export const canRecordBankRelease = (st: St & Partial<Pick<State, "bankSets">>, 
  * released by the bank endorsing it.
  */
 export const canRecordBankReleaseFromNotice = (st: St & Partial<Pick<State, "bankSets">>, s: Shipment, a: Actor) =>
-  bankReleaseOpen(st, s, a) && (!bankWorksHere(st, s) || (st.bankSets ?? []).some((x) => x.shipment === s.id && x.to === s.bank && !!x.presentedAt && !x.replacedBy && !awaitingOriginals(x)));
+  bankReleaseOpen(st, s, a) && (!bankWorksHere(st, s) || (st.bankSets ?? []).some((x) => x.shipment === s.id && x.to === s.bank && !!presentedOn(x) && !replacementOf(x) && !awaitingOriginals(x)));
 const bankReleaseOpen = (st: St & Partial<Pick<State, "bankSets">>, s: Shipment, a: Actor) => {
-  if (isCancelled(s) || isClosed(s) || a.org !== s.importer || !person(st, a) || !s.bank || s.bankRelease || eblActive(st, s)) return false;
+  if (isCancelled(s) || isClosed(s) || a.org !== s.importer || !person(st, a) || !s.bank || bankReleaseOf(s) || eblActive(st, s)) return false;
   // an eBL's title passes in Sila, the bank endorsing it to the importer: nothing to record. A bank releases the
   // documents presented to it, the transport document among them: none in yet, nothing is released
   if (s.billKind === "ebl" || !s.checklist.some((i) => TRANSPORT_TYPES.includes(i.type) && docIn(i))) return false;
@@ -832,8 +833,8 @@ const bankReleaseOpen = (st: St & Partial<Pick<State, "bankSets">>, s: Shipment,
   return !!w && w.bank === s.bank && !w.ended;
 };
 /** The importer's bank works on the file in Sila: it has an account, took the collection on there, or acted on its link. */
-const bankWorksHere = (st: St & Partial<Pick<State, "bankSets">>, s: Shipment) => !!st.orgs[s.bank ?? ""]?.member || collectingOf(s)?.answer === "accepted"
-  || (st.bankSets ?? []).some((x) => x.shipment === s.id && x.to === s.bank && (!!x.received || !!x.acts?.length || !!x.advice));
+const bankWorksHere = (st: St & Partial<Pick<State, "bankSets">>, s: Shipment) => !!st.orgs[s.bank ?? ""]?.member || collectingAnswer(s) === "accepted"
+  || (st.bankSets ?? []).some((x) => x.shipment === s.id && x.to === s.bank && (!!receivedOf(x) || !!actsOf(x)?.length || !!adviceOf(x)));
 /** Releasing the goods consigned to it: the bank, once, while it holds them (after a collection ended unpaid too: they
  * stay at its disposal until it releases them). */
 /**
@@ -846,11 +847,11 @@ export const billNotHeld = (st: Pick<State, "docs"> & Partial<Pick<State, "bankS
   if (s.mode !== "sea" || eblActive(st, s)) return false;
   const tr = docOf(st, s, "BL");
   if (tr && !orderBill(tr, s)) return false;
-  const sets = (st.bankSets ?? []).filter((x) => x.shipment === s.id && x.to === bank && !x.replacedBy && !x.declined);
-  return sets.length > 0 && !sets.some((x) => !!x.received);
+  const sets = (st.bankSets ?? []).filter((x) => x.shipment === s.id && x.to === bank && !replacementOf(x) && !bankDeclined(x));
+  return sets.length > 0 && !sets.some((x) => !!receivedOf(x));
 };
 export const canReleaseGoods = (st: St, s: Shipment, a: Actor) =>
-  !isCancelled(s) && !!s.bankHold && !s.bankHold.released && s.bankHold.bank === a.org && kind(st, a) === "bank" && !!person(st, a)
+  !isCancelled(s) && !!bankHoldOf(s) && !holdReleased(s) && holdingBank(s) === a.org && kind(st, a) === "bank" && !!person(st, a)
   && !billNotHeld(st, s, a.org)
   // (under Murabaha the goods are the bank's until it sells them to the importer: released once sold)
   && saleBeforeRelease(s)
@@ -956,7 +957,7 @@ export const canOpenAsked = (st: St, s: Shipment, a: Actor, key: string) =>
 export const canConfirmPriceChange = (st: St, s: Shipment, a: Actor) =>
   a.org === s.importer && !!person(st, a) && !isClosed(s) && !isCancelled(s) && !!priceDecision(s);
 export const canMarkPaid = (st: St, s: Shipment, a: Actor) =>
-  a.org === s.importer && !!person(st, a) && !isClosed(s) && s.payment === "advance" && advancePending(s) && !s.advanceSent
+  a.org === s.importer && !!person(st, a) && !isClosed(s) && s.payment === "advance" && advancePending(s) && !advanceSentOf(s)
   // (it pays against the proforma: until that is in there is nothing to have paid against)
   && !s.checklist.some((i) => i.rule === "P-PROFORMA" && !docIn(i))
   && s.checklist.some((i) => i.type === "SETTLE" && i.rule === "P-SETTLE" && isOpen(i) && !docIn(i));
@@ -964,13 +965,13 @@ export const canMarkPaid = (st: St, s: Shipment, a: Actor) =>
  * to its bank stay at the bank's disposal, released where the seller instructs (URC 522 Art. 10). */
 export const unpaidEnded = (st: Pick<State, "bankSets">, s: Shipment, bank: string) => {
   const sets = (st.bankSets ?? []).filter((x) => x.shipment === s.id && x.to === bank);
-  return s.payment === "cad" && sets.some((x) => x.acts?.some((y) => y.kind === "returned")) && !sets.some((x) => x.acts?.some((y) => y.kind === "released" || y.kind === "accepted" || y.kind === "paid"));
+  return s.payment === "cad" && sets.some((x) => actsOf(x)?.some((y) => y.kind === "returned")) && !sets.some((x) => actsOf(x)?.some((y) => y.kind === "released" || y.kind === "accepted" || y.kind === "paid"));
 };
 /** Goods consigned to the collecting bank, its collection ended unpaid and the documents back with the seller, not yet
  * released: the bank holds them at the seller's disposal, and the file stays open until it records them released (URC 522
  * Art. 10; owner, 13 November). (While the collection runs, the bank holds the documents: bankHolds.) */
 export const bankKeepsGoods = (st: Partial<Pick<State, "bankSets">>, s: Shipment) =>
-  !!s.bankHold && !s.bankHold.released && unpaidEnded({ bankSets: st.bankSets ?? [] }, s, s.bankHold.bank);
+  !!bankHoldOf(s) && !holdReleased(s) && unpaidEnded({ bankSets: st.bankSets ?? [] }, s, holdingBank(s)!);
 /** The seller instructs that bank on the goods: release them to a party it names, or keep them (owner, 13 November).
  * Any person of the seller's, on its link or its account. */
 export const instructsBankOnGoods = (st: St & Partial<Pick<State, "bankSets">>, s: Shipment, a: Actor) =>

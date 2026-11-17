@@ -5,6 +5,7 @@ import type { Mail, Notice, Shipment, State } from "../types";
 import { billIssuer, eblConcerns, handedToParties } from "../bills";
 import { isRequested, rowDocId } from "../rows";
 import { brokerAwaited, clearanceParty } from "../stage";
+import { holdingBank } from "../money";
 
 // What Sila tells the parties as a file runs, checked as each step's notices and e-mails go (docs/build/TRADE-FLOWS.md
 // says who takes part in each step): each goes once, only to a company with a part in the file, never as a per-file
@@ -15,7 +16,7 @@ export function partOf(st: Pick<State, "orgs" | "docs">, s: Shipment, org: strin
   const o = st.orgs[org];
   if (!o) return false;
   if (o.kind === "operator" || org === CUSTOMS || o.kind === "agency") return true;
-  return [s.importer, s.broker, brokerAwaited(s), s.exporter, ...(s.suppliers ?? []), s.forwarder, ...handedToParties(s), s.bank, s.sellerBank, s.bankHold?.bank, s.line, s.agent, billIssuer(s), clearanceParty(s)].includes(org)
+  return [s.importer, s.broker, brokerAwaited(s), s.exporter, ...(s.suppliers ?? []), s.forwarder, ...handedToParties(s), s.bank, s.sellerBank, holdingBank(s), s.line, s.agent, billIssuer(s), clearanceParty(s)].includes(org)
     || docsOn(s).some((d) => eblConcerns(st.docs[d], org))
     // (a company asked for a document on the file, named by its e-mail: on it by that)
     || s.checklist.some((i) => isRequested(i) && i.owner === org);

@@ -19,6 +19,7 @@ import type { Me, Shipment } from "./types";
 import { docsOn } from "./view";
 import { billIssuer, eblConcerns } from "./bills";
 import { isCancelled } from "./stage";
+import { actsOf, holdingBank, replacementOf } from "./money";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
@@ -44,14 +45,14 @@ function papersBlock(me: Me): PageBlock {
 
 /** What a bank is on a file: by how the goods are paid for and to whom they are consigned. */
 export function bankRoleWords(s: Shipment, org: string): Bi | undefined {
-  if (s.bankHold?.bank === org) return b("The goods are consigned to you", "البضاعة مرسلة إليكم");
+  if (holdingBank(s) === org) return b("The goods are consigned to you", "البضاعة مرسلة إليكم");
   if (s.sellerBank === org) return s.payment === "lc" ? b("Nominated bank", "البنك المسمّى") : b("Remitting bank", "البنك المرسِل");
   if (s.bank === org) return s.payment === "lc" ? b("Issuing bank", "البنك المُصدِر") : s.payment === "cad" ? b("Collecting bank", "البنك المحصِّل") : b("Buyer's bank", "بنك المشتري");
   return undefined;
 }
 
 /** Whose file it is for the bank: the importer, for its own bank; the seller, for the bank it presents through. */
-export const clientOf = (s: Shipment, org: string) => (s.sellerBank === org && s.bank !== org && s.bankHold?.bank !== org ? s.exporter : s.importer);
+export const clientOf = (s: Shipment, org: string) => (s.sellerBank === org && s.bank !== org && holdingBank(s) !== org ? s.exporter : s.importer);
 
 /** The bank's desk: its files under each client, the clients with something to do first; each file its role, its step
  * when it is the bank's to take, its credit and the sets presented to it or through it. */
@@ -69,12 +70,12 @@ function bankBlocks(me: Me, now: number): PageBlock[] {
     return { id: "a client's files", key: c, shown: true, title: st.orgs[c]?.short, line: n ? toActOn(n) : undefined,
       rows: files.map(({ s, step }): Row => {
         const k = creditOf(st, s), line = bankFileLine(st, s, org);
-        const sets = (st.bankSets ?? []).filter((x) => x.shipment === s.id && (x.to === org || x.via === org) && !x.replacedBy);
+        const sets = (st.bankSets ?? []).filter((x) => x.shipment === s.id && (x.to === org || x.via === org) && !replacementOf(x));
         return { kind: step ? "to act on" : "file", key: s.id, heading: s.goods, line: bankRoleWords(s, org)!, meta: { ref: s.id },
           more: [step,
             k ? b(`Credit ${k.ref ?? ""}${k.amount !== undefined ? ` · ${fmtMoney(k.amount, k.currency, "en")}` : ""}${line.expires?.en ?? ""}`, `الاعتماد ${k.ref ?? ""}${k.amount !== undefined ? ` · ${fmtMoney(k.amount, k.currency, "en")}` : ""}${line.expires?.ar ?? ""}`) : undefined,
             ...sets.map((x) => { const how = s.payment === "lc" ? (x.to === org ? b("Presented to you", "مقدّمة إليكم") : b("Presented through you", "مقدّمة عبركم")) : x.to === org ? b("Sent to you for collection", "مرسلة إليكم للتحصيل") : b("Sent for collection through you", "مرسلة للتحصيل عبركم");
-              const standing = x.acts?.length ? setStandingWords(st, s, x, org) : undefined;
+              const standing = actsOf(x)?.length ? setStandingWords(st, s, x, org) : undefined;
               return fragment(msg("deskPage.bankBlocks.1", { how: { text: how }, id: { code: `${x.id}` }, standing: { text: standing ?? { en: "", ar: "" } }, standing2: { key: standing ? "yes" : "no" } })); }),
             line.released].filter((t): t is Bi => !!t) };
       }) };
