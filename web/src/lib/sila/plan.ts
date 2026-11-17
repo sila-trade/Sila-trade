@@ -7,7 +7,7 @@ import { fmtDate, fmtWhen, kwDay, relDays, sentences } from "../format";
 import { billForm, customsAt, CARRIAGE_TYPES, DOC, docOn, docsNamed, dueWords, hasAgent, incotermOf, readField, sellerCarries, TRANSPORT_ITEMS, isBill, billRow, transportRowType } from "./catalog";
 import { sheetAs, whoTo } from "./guide";
 import { askVsInvoiceWords, comingAsReadyWords } from "./bank-words";
-import { agentOf, agentRoleOf, amendmentWaiting, arrivalCome, askedOnly, askedRecently, askersOf, asksCorrected, beingPrepared, billsAwaited, CHECK, cmpDate, collectingOf, customsQuestions, DAY, declarationOf, declStage, deliveredAgainst, disposalOf, dueOf, fileParties, handable, handOf, hasArrived, heldByBank, isActionable, isClosed, isDeclared, isDueSoon, isLater, isOpen, isOverdue, issuerOf, openedSinceAsked, orderOf, preparable, releaseOf, remindedToday as askedToday, reusedHere, ruleNote, sharedWithCustoms, shipped as transportIn, suppliersOf, underHouseBill, UNNAMED_AGENT, waitsFor } from "./engine";
+import { agentOf, agentRoleOf, amendmentWaiting, arrivalCome, askedOnly, askedRecently, askersOf, beingPrepared, billsAwaited, CHECK, cmpDate, collectingOf, customsQuestions, DAY, declarationOf, declStage, deliveredAgainst, disposalOf, dueOf, fileParties, handable, handOf, hasArrived, heldByBank, isActionable, isClosed, isDeclared, isDueSoon, isLater, isOpen, isOverdue, issuerOf, openedSinceAsked, orderOf, preparable, releaseOf, remindedToday as askedToday, reusedHere, ruleNote, sharedWithCustoms, shipped as transportIn, suppliersOf, underHouseBill, UNNAMED_AGENT, waitsFor } from "./engine";
 import { byDue, permitsFirst, stepRank } from "./process";
 import { addsFor, approveBlockers, billAtBank, correctionsOpen, eblHeld, flags, prepareBlockers, refusals, sendsFor, submitBlockers } from "./procedure";
 import type { Blocker } from "./refuse";
@@ -32,6 +32,8 @@ import { amendmentAsked, askedByBank, askingBank, customsAsked, docIn, fromQuest
 import { brokerAskedOn, brokerAwaited, brokerDeclinedOf, cancellationOf, clearanceParty, isCancelled, lastTurnedDown, namedBroker, openedShipped, orderAnswer, orderChange } from "./stage";
 import { datesInOrder, departureAhead, departureCome, departurePassed } from "./arrival";
 import { actsOf, advanceReceivedOf, advanceSentOf, adviceOf, amendmentOf, bankDeclined, bankHoldOf, bankReleaseOf, bankSettledAt, cancelAccepted, cancelAnswer, cancelOutcome, cancelSent, collectingAnswer, collectionDeclined, collectionDeclinedBy, creditCancelled, creditCancelOf, creditDeclinedOf, financingAnswer, financingGranted, financingKind, financingOf, financingSold, holdingBank, holdInstruction, holdReleased, instructionKind, instructionOf, keptOf, maturityAnswer, paperInOf, paysAtMaturity, presentedOn, receivedOf, replacementOf, setOriginalsSent, shortSent, waiverOf, waives } from "./money";
+import { flagsFor } from "./open";
+import { flagLine } from "./flag-words";
 
 // Every party's next step on a file, worked out from the file alone: the screens show it, the e-mails and lists can use
 // it, and the server tests it for every party at every stage.
@@ -361,7 +363,9 @@ export function planFor(s: Shipment, me: Me, now: number, words: Words): Plan {
   // the invoice's prices against the proforma, the importer's to settle (engine.ts proformaCheck, never a hold): where it
   // would only wait, its decision leads, what it waits on under it; with a step of its own, a line under that (C1 by hand
   // on Test, 8 November: the decision sat in the checks alone, and Documents said "nothing for you to do")
-  const priced = canConfirmPriceChange(me.st, s, me.actor) ? s.checks.find((c) => c.key === CHECK.proforma) : undefined;
+  // (what the file's checks leave this party to settle, one list for every reader: open.ts flagsOnFile)
+  const flags = flagsFor(me.st, s, me.org.id);
+  const priced = canConfirmPriceChange(me.st, s, me.actor) ? flags.find((f) => f.kind === "price")?.check : undefined;
   if (priced) {
     const sup = words.L(me.st.orgs[s.exporter]?.short ?? { en: "the supplier", ar: "المورد" });
     const title = words.tx("The invoice's prices differ from the proforma", "أسعار الفاتورة تختلف عن الفاتورة المبدئية");
@@ -370,11 +374,12 @@ export function planFor(s: Shipment, me: Me, now: number, words: Words): Plan {
       ? { tone: "do", title, body: `${noStop(words.L(priced.detail))}. ${ask}`, primary: { kind: "link", href: "#documents", label: words.tx("Review the prices", "راجعوا الأسعار") }, also: [read(p.title), ...(p.also ?? [])] }
       : { ...p, also: [...(p.also ?? []), read(`${title}: ${noStop(words.L(priced.detail))}. ${ask}`)] };
   }
-  // the invoice's origin against where the file was opened as made (engine.ts originOpened, never a hold): said under the
-  // importer's step as the prices are, since it alone knows which is right and puts the file right (manual run E1: the
-  // difference sat in the checks alone)
-  const origin = me.org.id === s.importer ? s.checks.find((c) => c.key === CHECK.origin && asksCorrected(me.st, c)) : undefined;
-  if (origin) p = { ...p, also: [...(p.also ?? []), read(inLang(words.tx, msg("lead.originOpened", { detail: { text: origin.detail }, inv: { docType: "INV" } }), { st: me.st, s }))] };
+  // the rest of what the checks leave this party to settle, never a hold: said under its step as the prices are (manual
+  // run E1: the invoice's origin sat in the checks alone, and the codes that differ from the file's still did)
+  for (const f of flags) {
+    const line = f.kind === "price" ? undefined : flagLine(f);
+    if (line) p = { ...p, also: [...(p.also ?? []), read(inLang(words.tx, line, { st: me.st, s }))] };
+  }
   // under Murabaha the importer took delivery against the bank's shipping guarantee as its agent: whatever it does next
   // (the delivery order to customs, the declaration), the goods are the bank's until it sells them (the owner, 3 November)
   if (me.org.id === s.importer && collectedForBank(s) && p.tone === "do" && !/Murabaha/.test(unnamed(me.st, s, en.title))) {

@@ -39,6 +39,8 @@ import { originalsFor, originalsOwed, originalsSentBy, originalsWhat, certsToBan
 import type { Request, DutyBasis, AgencyPath, BankActKind, Financing, BankSet, BlForm, ClearanceBy, Disposal, DdCheck, DdKey, KybGiven, BlKind, ChecklistItem, Doc, DocFile, DocType, Ebl, EblElsewhere, EblStep, Goods, LedgerEvent, Org, KybCheck, KybKey, Line, Measure, Message, Mode, Notice, OtherPlatformParty, Outcome, Question, PaperFinding, Payment, Person, RegChange, Rule, SanctionMatch, Shipment, State, Verification, Ws, Collection, CollectionInstruction, Short, UnpaidInstruction, OrderTerms } from "./types";
 import { fileLine, fileTitle, readyTitle } from "./titles";
 import { countOf, counted, fragment, isMessage, type Msg, msg, type Ref, type RefOf, renderBi, type Words, wordsOf, edged } from "./msg";
+import { flagsFor } from "./open";
+import { flagTitle } from "./flag-words";
 
 // Every change Sila makes, as a pure function of the state: `(st, actor, ...args)`. Each checks who may act (policy.ts)
 // and what has to happen first (procedure.ts) before it changes anything, and refuses with the reason when it can't
@@ -7032,6 +7034,8 @@ export function sendDigests(st: State, _a: Actor) {
       for (const { s, i } of owed) due.push(kwDay(i.dueAt!) < today
         ? fileTitle(s, renderBi(msg("title.sendDigests.1", { dueAt: { date: i.dueAt }, label: { text: i.label } })))
         : fileTitle(s, renderBi(msg("title.sendDigests.2", { label: { text: i.label } }))));
+      // what the file's checks leave the company to settle (open.ts flagsOnFile): a decision the importer's step asks too
+      for (const s of files) for (const f of flagsFor(st, s, p.org)) if (!f.holds) due.push(fileTitle(s, flagTitle(f)));
       for (const s of files.filter((x) => !!x.eta && kwDay(x.eta) === today && (x.importer === p.org || x.broker === p.org)))
         due.push(renderBi(msg("act.sendDigests.2", { id: { code: `${s.id}` }, goods: { text: s.goods } })));
     }

@@ -3659,6 +3659,13 @@ export const MESSAGES = {
   // (manual run 29: "1 cartons", "1 كراتين")
   "filing.packagesOfKind": { en: "{count} ({kind})", ar: "{count} ({kind})", p: { count: "msg", kind: "text" } },
   "lead.originOpened": { en: "The invoice's origin differs from the file: {detail}. If the invoice is right, correct the file's origin; if not, ask for a corrected {inv}.", ar: "منشأ الفاتورة يختلف عن الملف: {detail}. إن كانت الفاتورة صحيحة فصحّحوا منشأ الملف، وإلا فاطلبوا نسخة مصحّحة من {inv}.", p: { detail: "text", inv: "docType" } },
+  // what the file's checks leave open, as a line in a list or an e-mail and under its settler's step (open.ts flagsOnFile)
+  "flags.price": { en: "The invoice's prices differ from the proforma", ar: "أسعار الفاتورة تختلف عن الفاتورة المبدئية" },
+  "flags.origin": { en: "The invoice's origin differs from the file", ar: "منشأ الفاتورة يختلف عن الملف" },
+  "flags.codes": { en: "The documents' codes differ from the file's", ar: "رموز المستندات تختلف عن رموز الملف" },
+  "flags.reference": { en: "A transport reference fails its check digit", ar: "مرجع نقل لا يوافق رقم التحقق" },
+  "lead.codesDiffer": { en: "The codes on the documents differ from the file's: {detail}. The goods' classification is yours and your broker's: if a document's code is right, correct the file's, since the declaration states the file's.", ar: "رموز البضائع في المستندات تختلف عن رموز الملف: {detail}. تصنيف البضائع قراركم وقرار مخلّصكم: إن كان رمز المستند صحيحاً فصحّحوا رمز الملف، لأن البيان يذكر رموز الملف.", p: { detail: "text" } },
+  "lead.referenceFails": { en: "{detail}. Check it against your own copy, and send the document corrected if it was mistyped.", ar: "{detail}. راجعوه على نسختكم، وأرسلوا المستند مصحّحاً إن كان فيه خطأ في الكتابة.", p: { detail: "text" } },
   "engine.originOpened": { en: "{said} on the invoice, {file} when the file was opened", ar: "{said} في الفاتورة، و{file} عند فتح الملف", p: { said: "text", file: "text" } },
   "filing.sheetRows.4": { en: "Commercial samples, value up to SAR {uS} (GCC Common Customs Law Art. 104 bis)", ar: "عينات تجارية لا تتجاوز قيمتها {uS} ريال سعودي (قانون الجمارك الموحد، المادة 104 مكرر)", p: { uS: "code" }, moved: true },
 

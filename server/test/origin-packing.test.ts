@@ -8,6 +8,8 @@ import { dueOn } from "@core/desk-card";
 import { guideItemLine } from "@core/guide-words";
 import { sheetWords } from "@core/sheet-words";
 import { approveBlockers } from "@core/procedure";
+import { flagsOnFile } from "@core/open";
+import { checklistCard } from "@core/checklist-card";
 import { releasePlan, viewFor } from "@core/view";
 import { asksCorrected, goodToAdd, itemFor, recarry, runChecks } from "@core/engine";
 import { resetEnv, setEnv } from "@core/env";
@@ -360,5 +362,35 @@ describe("a document sent back after its deadline is late on no screen (manual r
     const w = sheetWords(st, file(id), item(id, "INV")!, broker, Date.parse(AT));
     expect(JSON.stringify(w)).not.toMatch(old);
     expect(dueOn(st, file(id), "ningbo", seller, Date.parse(AT)).flatMap((g) => g.data.items.map((i) => i.key))).not.toContain(inv.key);
+  });
+});
+
+describe("what the file's checks leave open reaches every reader from one list (docs/build/FACTS-PLAN.md step 3, D797, D798)", () => {
+  it("a code on the invoice that differs from the file's: under the importer's step, under the broker's signing step, on what it has to do and in its morning e-mail, until the file is put right", () => {
+    const id = open();
+    invoice(id, [fans({ ...weighed, hs: "841459200000" })]);
+    const c = file(id).checks.find((x) => x.key === "declared")!;
+    // flagged only: the classification is the importer's and its broker's, nothing goes back to the supplier (the owner, 8 November)
+    expect(c.state).toBe("warn");
+    expect(item(id, "INV")!.state).toBe("checked");
+    expect(flagsOnFile(st, file(id)).map((f) => [f.kind, f.check.key, f.settles, f.holds])).toContainEqual(["difference", "declared", "gulf", false]);
+    // the importer's step says it, with what to do (plan.ts, from open.ts)
+    const lead = () => importerLead(id);
+    expect(lead()).toContain("The codes on the documents differ from the file's: ");
+    // the licensed broker sees it under the signing step, never holding it
+    const signing = () => approveBlockers(st, { ...file(id), declaration: { ...file(id).declaration, state: "draft" } }, broker);
+    expect(signing().filter((x) => x.code === "flagged").map((x) => x.check)).toContain("declared");
+    // the importer has something to do on the file
+    expect(checklistCard(st, file(id), "gulf", Date.parse(AT)).nothingForYou).toBe(false);
+    // and its morning e-mail says it
+    const n = st.mails.length;
+    COMMANDS.sendDigests(st, sila);
+    const mail = st.mails.slice(0, st.mails.length - n).find((m) => m.to === "gulf" && m.kind === "digest");
+    expect((mail?.lines ?? []).map((l) => l.en).join("\n")).toContain("The documents' codes differ from the file's");
+    // the importer takes the invoice's code: nothing left open
+    COMMANDS.correctDetails(st, imp, id, { codes: ["841459200000"] });
+    expect(flagsOnFile(st, file(id)).some((f) => f.check.key === "declared")).toBe(false);
+    expect(lead()).not.toContain("codes on the documents differ");
+    expect(signing().some((x) => x.check === "declared")).toBe(false);
   });
 });

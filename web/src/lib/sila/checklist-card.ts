@@ -1,6 +1,7 @@
 import { billRow } from "./catalog";
 import { appointStage, askEachForWords, checklistHeadWords } from "./checklist-words";
-import { cmpDate, dueOf, goodToAdd, goodToAddFrom, isActionable, isOpen, priceDecision } from "./engine";
+import { cmpDate, dueOf, goodToAdd, goodToAddFrom, isActionable, isOpen } from "./engine";
+import { flagsFor } from "./open";
 import { notYet } from "./item-words";
 import { clearanceOpen, onImporterSide } from "./policy";
 import type { ChecklistItem, Shipment, State } from "./types";
@@ -43,8 +44,9 @@ export function checklistCard(st: State, s: Shipment, org: string, now: number, 
     ownerOf,
     words: checklistHeadWords(st, s, { in: done.length + held.length, open: open.length, toConfirm: toConfirm.length, mineNow: mineNow.length }),
     // nothing waits on the reader (the importer with goods to release has that to do, on its own card)
-    // (the importer's decision on an invoice priced off its proforma is its to do too: plan.ts)
-    nothingForYou: party && !mineNow.length && !(org === s.importer && releasePlan(st, s)) && !(org === s.importer && !!priceDecision(s)),
+    // (and what the file's checks leave it to settle is its to do too, the importer's decision on an invoice priced off
+    // its proforma among them: open.ts flagsOnFile, said under its step, plan.ts)
+    nothingForYou: party && !mineNow.length && !(org === s.importer && releasePlan(st, s)) && !flagsFor(st, s, org).length,
     // who each document good to add is asked of: the reader adds it itself, or asks its owner for it
     // (on a file of several suppliers, each whose goods call for it: goodToAddFrom)
     asks: extra.map((r) => { const by = goodToAddFrom(st, s, r); return by.includes(org) ? undefined : askEachForWords(st, by); }),

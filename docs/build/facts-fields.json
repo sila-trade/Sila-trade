@@ -13,6 +13,7 @@
     "web/src/lib/sila/declared.ts",
     "web/src/lib/sila/stage.ts",
     "web/src/lib/sila/money.ts",
+    "web/src/lib/sila/open.ts",
     "web/src/lib/sila/bills.ts",
     "web/src/lib/sila/originals.ts",
     "web/src/lib/sila/ending.ts",

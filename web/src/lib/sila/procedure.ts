@@ -1,9 +1,10 @@
+import { flagsOnFile } from "./open";
 import type { Bi } from "../i18n";
 import { HOME } from "./home";
 import { finalFor, outcomeName } from "./agency";
 import { againstTerms, docsWithBank, heldForAdvance, heldForCredit, heldForProforma } from "./bank";
 import { eblHeldByView, eblHolderOf, eblInHand, eblSurrenderedTo, guaranteeOf, isEbl, issuedBillDoc, originalsLine, originalsSentOut, originalsToReturn, telexRelease } from "./bills";
-import { arrivalCome, askedOfImporter, asksCorrected, bankReleasedAt, beingPrepared, CHECK, datesInOrder, declarationOf, declStage, filedInCustoms, fromFiling, gateOf, goodsLines, handable, handOf, hasArrived, heldByBank, holdsApproval, isAsk, isDeclared, isOpen, meant, ON_ARRIVAL, plainError, priceDecision, waitsFor } from "./engine";
+import { arrivalCome, askedOfImporter, bankReleasedAt, beingPrepared, datesInOrder, declarationOf, declStage, filedInCustoms, fromFiling, gateOf, goodsLines, handable, handOf, hasArrived, heldByBank, holdsApproval, isAsk, isDeclared, isOpen, meant, ON_ARRIVAL, waitsFor } from "./engine";
 import { inChain, isLicensedOn, type Actor } from "./policy";
 import { blocker, flag, refusals, flags, type Blocker } from "./refuse";
 import type { ChecklistItem, Shipment, State } from "./types";
@@ -316,7 +317,8 @@ export function approveBlockers(st: St, s: Shipment, a: Actor): Blocker[] {
     }
     // a plain error a check found (the invoice doesn't add up, another consignee, a document used on another file, a
     // code not in the tariff or prohibited goods): approved once it is put right
-    const plain = s.checks.filter(plainError);
+    // (what the checks leave open, one list for every reader: open.ts flagsOnFile)
+    const flags = flagsOnFile(st, s), plain = flags.filter((f) => f.holds).map((f) => f.check);
     for (const c of plain) {
       const back = outForCorrection(st, s, a.org).find((it) => docIn(it) && c.docs.includes(rowDocId(it)!));
       const owner = short(st, back?.owner, { en: "its sender", ar: "مرسله" });
@@ -344,16 +346,13 @@ export function approveBlockers(st: St, s: Shipment, a: Actor): Blocker[] {
       // (about the document sent back: a page that lists it says it there, once: declaration-card.ts, D436)
       out.push({ ...flag("flagged", `${why.en.replace(/\.?$/, ".")} Sila asked ${owner.en} for a corrected ${lower(it.label.en)}`, `${why.ar.replace(/\.?$/, ".")} وطلبت صلة من ${owner.ar} تصحيح ${it.label.ar}`), on: it.key });
     }
-    // an invoice whose prices differ from the seller's proforma, unconfirmed by the importer: the value it declares
-    for (const c of [priceDecision(s)].filter((x): x is NonNullable<typeof x> => !!x)) out.push({ ...flag("flagged", c.detail.en, c.detail.ar), check: c.key });
-    // an invoice's origin that differs from where the file was opened as made (engine.ts originOpened): the origin it
-    // declares, seen before signing as the prices are (manual run E1)
-    for (const c of s.checks.filter((x) => x.key === CHECK.origin && asksCorrected(st, x)))
-      if (!asked.some((it) => docIn(it) && c.docs.includes(rowDocId(it)!))) out.push({ ...flag("flagged", c.detail.en, c.detail.ar), check: c.key });
-    // a reference the declaration carries that fails its own check digit (the air waybill's, a container's): keyed into
-    // MicroClear as it stands it won't match the carrier's manifest, so the licensed broker sees it before signing
-    for (const c of s.checks.filter((x) => x.key === CHECK.references && x.state === "warn"))
-      if (!asked.some((it) => docIn(it) && c.docs.includes(rowDocId(it)!))) out.push({ ...flag("flagged", c.detail.en, c.detail.ar), check: c.key });
+    // what else the checks leave open, seen before signing and never holding it: the invoice's prices against the
+    // proforma, unconfirmed by the importer (the value it declares); a document that differs from the file where the
+    // importer says which is right (the invoice's origin, a code: what it declares, manual run E1); a reference that
+    // fails its own check digit (keyed into MicroClear as it stands it won't match the carrier's manifest). One already
+    // asked for correction is said with its row above (the prices are the importer's to confirm whatever the invoice)
+    for (const f of flags.filter((x) => !x.holds))
+      if (f.kind === "price" || !asked.some((it) => docIn(it) && f.check.docs.includes(rowDocId(it)!))) out.push({ ...flag("flagged", f.check.detail.en, f.check.detail.ar), check: f.check.key });
   }
   // MicroClear takes a declaration against the carrier's manifest, which carries the arrival: not before it's known. The
   // arrival comes with the transport document, from whoever books the carriage under the terms
