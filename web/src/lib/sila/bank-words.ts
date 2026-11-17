@@ -636,7 +636,7 @@ export function answerCollectionWords(st: Pick<State, "orgs">, s: Shipment) {
 
 /** Where one document the credit (or the collection) calls for stands, as `org` reads it: in, being corrected or
  * confirmed, still to send, or from whom it comes (bank-present.tsx Calls). */
-export function callStatus(st: Pick<State, "orgs">, c: { item?: ChecklistItem; in: boolean }, org: string, named?: string): Bi {
+export function callStatus(st: Pick<State, "orgs">, c: { item?: ChecklistItem; in: boolean }, org: string, named?: string, held = false): Bi {
   const it = c.item, who = it ? short(st, it.owner) : b("", "");
   // the reader's own documents: what it still does, not its own name
   const mine = !!it && it.owner === org;
@@ -646,7 +646,8 @@ export function callStatus(st: Pick<State, "orgs">, c: { item?: ChecklistItem; i
     : it?.state === "in_review" ? (mine ? b("To confirm", "للتأكيد") : renderBi(msg("bank.callStatus.2", { who: { text: who } })))
     // (from the company the block over the rows names already, `named`: the row says only that it isn't in; manual run
     // M1, F8: "Marmara Boru Sanayi's documents reach you …" over four rows "From Marmara Boru Sanayi")
-    : mine ? b("To send", "للإرسال") : it && it.owner === named ? b("Not in yet", "لم يصل بعد") : it && who.en ? renderBi(msg("bank.callStatus.3", { who: { text: who } })) : b("Not asked yet", "لم يُطلب بعد");
+    // (its own, held until the order, the deal or the payment it waits for: not asked of it yet, manual run 26)
+    : mine ? (held ? b("Not asked yet", "لم يُطلب بعد") : b("To send", "للإرسال")) : it && it.owner === named ? b("Not in yet", "لم يصل بعد") : it && who.en ? renderBi(msg("bank.callStatus.3", { who: { text: who } })) : b("Not asked yet", "لم يُطلب بعد");
 }
 
 /** The latest set presented to the file's bank, not replaced by a later one. */

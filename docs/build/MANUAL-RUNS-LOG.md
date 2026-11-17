@@ -1332,3 +1332,76 @@ Logged, not changed:
   ticked until the importer marks it paid or not?
 - Arabic: the packages read "2,600 كراتين"; after a number above ten the noun is singular ("2,600 كرتونة").
 
+## Run 25: documentary collection, documents against acceptance (URC 522) at 60 days after the bill of lading's date, sea, eBL to the shipper's order, CFR Shuwaikh, frozen boneless beef from Brazil, supplier new by link, collecting bank by link
+File SF-26-01018 on the local copy. Bayan Foods Trading buys 1,250 cartons (25,000 kg) of frozen halal boneless beef
+(HS 0202.30.90, duty 5%) from Frigorífico Serra Dourada S.A. (new, by link), CFR Shuwaikh, USD 121,250, documents
+against acceptance through Warba Bank (WB-IC-26-0719). Warba agreed on its link; to hold the eBL it needs an account,
+which its page says Sila's team opens: the admin added its head of trade finance, who set a password. The supplier
+accepted, sent its proforma, invoice, packing list, health and halal certificates and the bill of exchange, gave its
+instruction (charges ours, return if not accepted, no protest, 60 days after the transport document's date), named
+Southern Cross as the line, registered for the eBL and gave its registry extract and signatory (the admin verified
+both). The line drafted the eBL (SCRL-SSZ-118E-06044, SOUTHERN CROSS VEGA 118E, Santos), the supplier approved it and
+the line issued it to the shipper's order; the supplier set its password, endorsed the eBL to Warba and sent the paper
+draft and certificates by FedEx. Warba recorded them received and presented with its request for acceptance; the
+importer marked the draft accepted; Warba endorsed the eBL to the importer with the maturity (24 Dec 2026). The importer
+surrendered the eBL; the line accepted it and sent the delivery order and the temperature record. Khalid approved
+(customs value KWD 37,442.485, checked by hand: 121,250 × 0.308804; duty KWD 1,872.124) and filed (SWK-26-121402);
+the importer marked the goods released. The draft stays to pay at maturity, which leads the importer's page. Importer,
+broker, supplier, bank and line read in Arabic at phone width (390 px, no overflow).
+
+Reader misses (typed or chosen by hand):
+- the registry extract: none of its fields read (number, registry, date, signatory); typed by hand.
+- the health certificate: the reference to verify it with the issuer left empty, as in run 24; its number typed.
+- the temperature record: no number of its own (as in runs 15, 16, 21, 24).
+- goods search: "frozen boneless beef" lists minced sheep and goat meat before bovine.
+
+Seen on the local build, already right in the current code (no change):
+- the eBL issue form said the collecting bank endorses it to the buyer "on payment"; the code says "on acceptance of
+  the draft" under D/A (parties.ts eblOrderHint).
+- the bank's step on the accepted draft showed its form open with only the refusal to record; the code keeps it behind
+  its link once the importer accepted with an eBL on the file (D780, checked for D/A with a test run).
+
+Logged, not changed:
+- Arabic: package counts above ten take the plural ("1,250 طرد" on the line's eBL card, "2,600 كراتين" in run 24);
+  after a number above ten the noun is singular and accusative ("1,250 طرداً").
+
+
+## Run 26: documentary collection, documents against acceptance (URC 522) at 90 days after the air waybill's date, air, air waybill consigned to the collecting bank, CPT Kuwait International Airport, mechanical seals and pump impellers from Germany, supplier new by link
+File SF-26-01019 on the local copy. Bayan Foods Trading buys 120 mechanical seals (HS 8484.20, duty 5%, the Ministry
+of Health's radiation protection approval) and 60 pump impellers (HS 8413.91, duty 5%) from Rheinberg Pumpentechnik
+GmbH (new, by link, Duisburg), CPT Kuwait International Airport, EUR 90,000, documents against acceptance through Gulf
+Bank (GB-IC-26-3455). The importer named Gulf Bank before the supplier answered the order; Gulf Bank agreed on its
+account. The supplier accepted, sent its proforma, gave its instruction (charges ours, hold if not accepted, no protest,
+90 days after the transport document's date), gave its registry extract and signatory (the admin verified both), sent
+the invoice (which stood in for the packing list and the certificate of origin), Nordlicht Air Cargo's air waybill
+487-53109276 consigned to Gulf Bank (flight NL 731 Frankfurt to Kuwait, 14 to 15 November), naming Dasman Air Cargo
+Services as cargo agent, and the bill of exchange, and recorded the originals sent by DHL. Gulf Bank recorded them
+received and presented with its request for acceptance; the importer marked the draft accepted; Gulf Bank recorded the
+acceptance with the maturity (12 Feb 2027), which released the goods consigned to it (GB-IC-26-3455/A). Dasman issued
+the delivery order on that release (DAS/KWI/DO/26-4502). The importer submitted the Ministry of Health's clearance
+(RPD/IMP/26/7714) and sent the documents on; Khalid approved (customs value KWD 30,609.090, checked by hand: 90,000 ×
+0.340101; duty KWD 1,530.454) and filed (TD-KWI-26-0119344); the desk saw no signals; the importer marked the goods
+released. The draft stays to pay at maturity. Importer, broker, supplier, bank and agent read in Arabic at phone width
+(390 px, no overflow).
+
+Defects fixed (each with its test, proven failing without the fix):
+- M261 / D784: Gulf Bank named before the supplier answered the order, the supplier's e-mail read "Send your proforma
+  invoice first", though its link asks it to accept or decline the order first. It now reads that the proforma comes
+  once it accepts the order.
+- M262 / D785: on the supplier's link, before the order was answered, "Your documents for Gulf Bank" listed each
+  document as "To send" under the order card's "Your documents are asked once you accept". A document of its own not
+  asked yet (held for the order, the proforma, the credit or the payment) now reads "Not asked yet".
+- M263 / D786: Dasman, named on an air waybill consigned to Gulf Bank after the goods had arrived, was e-mailed to issue
+  the delivery order "once its charges are paid", with no word of the bank's release (run 22 sent the same to Dasman
+  on Warba's file). It now hears the delivery order goes out on that bank's release, once its charges are paid.
+
+Reader misses (typed by hand):
+- the registry extract: the register number (HRB 28417) and the signatory not read; the registry and date were.
+- the air waybill: the expected arrival not read from the flight line, and the cargo agent named in its handling
+  information not picked (as in runs 16 and 22).
+- the Ministry of Health's clearance: its number ("Clearance no. RPD/IMP/26/7714") not read.
+- goods search: "impellers for pumps" finds fuel pumps and air conditioners, not 8413.91; "pump parts" does.
+
+Logged, not changed:
+- The bank's form for the importer's acceptance opens with "Draft accepted, documents released" ticked, the same preset
+  as the owner question from run 24 on "Draft paid".

@@ -122,6 +122,16 @@ describe("goods consigned to the bank", () => {
     expect(() => COMMANDS.releaseGoods(st, bank, FILE, "QB-REL-78")).toThrow(/once/);
   });
 
+  it("the agent asked for the delivery order after arrival hears it goes out on the bank's release (manual run 26)", () => {
+    consignToBank();
+    file().eta = new Date(Date.parse(AT) - 86_400_000).toISOString();
+    setEnv({ fabricate: false, now: () => Date.parse(AT) });
+    COMMANDS.askForOrder(st, imp, FILE, { name: "Harbour Line Agencies", email: "do@harbour-agencies.example", country: "KW" });
+    // (an agent not on Sila hears it by its link's e-mail)
+    const told = st.mails.filter((m) => m.to === file().agent && m.body).at(-1)!;
+    expect(told.body!.en).toMatch(/^The goods are in: issue the delivery order into this file on the release of Qibla Bank, the consignee, once its charges are paid/);
+    expect(told.body!.ar).toMatch(/بعد إفراج/);
+  });
   it("by a paper bill to its order, are released by the bank's endorsement only once it holds the originals presented to it", () => {
     consignToBank();
     const set = COMMANDS.makeBankSet(st, seller, FILE, [itemOf("INV").doc!, itemOf("BL").doc!], { bank: "Siam Commercial Bank", ref: "" })!;

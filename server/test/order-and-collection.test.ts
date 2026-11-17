@@ -6,6 +6,7 @@ import { resetEnv, setEnv } from "@core/env";
 import { collectingOf, isOpen, orderOf } from "@core/engine";
 import { askRefusal, bankJoined, canAnswerCollection, canAnswerPresentation, canRecordBankRelease } from "@core/policy";
 import { bankSpace, seesDoc, viewFor } from "@core/view";
+import { presentCard } from "@core/bank-card";
 import { approveBlockers, submitBlockers } from "@core/procedure";
 import { planFor } from "@core/plan";
 import { onSilaWords, presentationAnswerWords, presentToBankWords, setStandingWords } from "@core/bank-words";
@@ -102,6 +103,34 @@ describe("the supplier's answer to the order", () => {
     COMMANDS.correctDetails(st, imp, id, { exporter: other });
     expect(file(id).exporter).toBe(other);
     expect(orderOf(file(id))).toBeUndefined();
+  });
+});
+
+describe("the collecting bank named before the supplier answered the order (manual run 26)", () => {
+  it("the supplier hears its proforma comes once it accepts, never to send it before it has", () => {
+    const id = open({ payment: "cad", collection: "da" });
+    bankFor(id);
+    const told = st.notices.filter((n) => n.org === "ningbo" && /bank/.test(n.title.en)).at(-1)!;
+    expect(told.body.en).toMatch(/^Once you accept the order, your proforma invoice comes first/);
+    expect(told.body.en).not.toMatch(/Send your proforma/);
+    expect(told.body.ar).toMatch(/^بعد قبولكم الطلب/);
+  });
+  it("its documents for the bank read as not asked yet until its proforma is in, then as to send", () => {
+    const id = open({ payment: "cad", collection: "da" });
+    bankFor(id);
+    const rows = () => presentCard(st, file(id), "ningbo", supplier, AT)!.calls!.map((c) => c.status.en);
+    expect(rows().length).toBeGreaterThan(0);
+    expect(rows().every((x) => x === "Not asked yet")).toBe(true);
+    COMMANDS.answerOrder(st, supplier, id, true);
+    proforma(id);
+    expect(rows().every((x) => x === "To send")).toBe(true);
+  });
+  it("named once it accepted, before its proforma: it is told to send the proforma first", () => {
+    const id = open({ payment: "cad", collection: "da" });
+    COMMANDS.answerOrder(st, supplier, id, true);
+    bankFor(id);
+    const told = st.notices.filter((n) => n.org === "ningbo" && /bank/.test(n.title.en)).at(-1)!;
+    expect(told.body.en).toMatch(/^Send your proforma invoice first/);
   });
 });
 

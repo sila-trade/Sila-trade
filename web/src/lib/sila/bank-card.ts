@@ -1,7 +1,7 @@
 import { type Bi, listBi } from "../i18n";
 import { docAs } from "./catalog";
 import type { Meta, PageStep } from "./page";
-import { awaitingOriginals, bankOpen, bankSetDocs, callsOnFile, creditConfirmed, eblWithPresentation, nextActs, presentationDue, setFooter, setTransport } from "./bank";
+import { awaitingOriginals, bankOpen, heldBack, bankSetDocs, callsOnFile, creditConfirmed, eblWithPresentation, nextActs, presentationDue, setFooter, setTransport } from "./bank";
 import { actMatures, adviceWords, amendmentWords, creditChanges, answerCollectionWords, callStatus, collectionSetOf, collectionStepsWords, collectionTermsLine, comingToBankWords, docsCount, draweeSaidWords, goodsAtBankWords, importerBankRow, importerBanksSub, instructBankWords, presentationAnswerWords, presentedSetOf, presentSetWords, presentToBankWords, receiveOriginalsWords, recordActWords, replacedSince, sellerBankWords, setCardSub, setPageWords, sendAdviceWords, sendOriginalsWords, setAtBankWords, setStandingWords, waiverAnswerWords } from "./bank-words";
 import { amendmentWaiting, collectingOf, isOpen } from "./engine";
 import { eblReady } from "./kyb";
@@ -58,7 +58,7 @@ export function setCard(st: State, s: Shipment, set: BankSet, org: string, a: Ac
 export type SetCard = NonNullable<ReturnType<typeof setCard>>;
 
 /** Each document called for, in or still to come, and where it stands as the reader reads it. */
-const callsOf = (st: State, s: Shipment, org: string, named?: string) => callsOnFile(st, s).map((c) => ({ call: { type: c.type, doc: c.doc, in: c.in }, status: callStatus(st, c, org, named) }));
+const callsOf = (st: State, s: Shipment, org: string, named?: string) => callsOnFile(st, s).map((c) => ({ call: { type: c.type, doc: c.doc, in: c.in }, status: callStatus(st, c, org, named, !!c.item && heldBack(st, s, c.item)) }));
 export type CardCall = ReturnType<typeof callsOf>[number];
 
 /** The seller's card for presenting to the buyer's bank (bank-present.tsx PresentToBank), for one reader; undefined where it
