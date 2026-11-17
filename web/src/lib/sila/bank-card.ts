@@ -189,6 +189,10 @@ export function collectionCard(st: State, s: Shipment, org: string, a: Actor) {
     /** what the importer said it did, to start the bank's record from */
     pointed: said && !(said.pay && viaEbl) ? { kind: said.pay ? take : "unpaid" as const, note: said.pay ? "" : said.reason ?? "" } : undefined,
     answerActs: next.filter((k) => k !== "presented" && !(viaEbl && (k === "accepted" || k === "released"))),
+    /** the form to record the importer's answer, open at once: it answered with something for the bank to record, or the
+     * documents were recorded unpaid. Paid with an eBL on the file, the bank releases by endorsing the eBL: the refusal
+     * left to record stays behind its link, never open (and chosen) under the payment (manual run 21) */
+    answerOpen: !!act("unpaid") || (!!said && !(said.pay && viaEbl)),
     next,
     steps: {
       agree: tookOn ? "done" as const : "current" as const,

@@ -121,3 +121,32 @@ describe("the accepted draft's maturity against the tenor in the seller's instru
     expect(told.ar).toMatch(/فله إعادة الكمبيالة المقبولة\.$/);
   });
 });
+
+describe("the importer marked a collection paid, the eBL on the file (manual run 21)", () => {
+  it("the bank's form to record a refusal stays behind its link: paid, it releases by endorsing the eBL; refused, the form opens on it", () => {
+    Object.assign(file(), { payment: "cad", collection: "dp", collecting: undefined, order: { org: "siam", answer: "accepted", at: AT, by: "p-somchai" } });
+    for (const r of st.reviews) if (r.shipment === FILE) r.state = "done" as never;
+    COMMANDS.answerCollection(st, bank, FILE, true, "QB-COL");
+    COMMANDS.setCollectionTerms(st, seller, FILE, { account: "TH12", charges: "drawer", protest: false, onUnpaid: "hold" });
+    const bl = itemOf("BL").doc!;
+    st.docs[bl].ebl = { state: "active", holder: "qibla", form: "order", carrier: "pearl", steps: [] } as never;
+    const set = COMMANDS.makeBankSet(st, seller, FILE, [itemOf("INV").doc!, bl], { bank: "Siam Commercial Bank", ref: "" })!;
+    COMMANDS.presentBankSet(st, seller, FILE, set, "");
+    // (the eBL with the bank, the set is in: nothing on paper to receive)
+    const x = (st.bankSets ?? []).find((y) => y.id === set)!, d = dueFrom(st, x);
+    expect(x.received).toBeTruthy();
+    COMMANDS.sendAdvice(st, bank, FILE, set, undefined, { number: "PAY-1", currency: (d?.currency ?? "USD").toUpperCase(), total: d?.total ?? 1000 });
+    const imp = { org: "kap", person: Object.values(st.people).find((p) => p.org === "kap")!.id };
+    COMMANDS.honourCollection(st, imp, FILE, set);
+    const paid = collectionCard(st, file(), "qibla", bank)!;
+    // (the refusal is all the form may record: its release is the eBL's endorsement, never apart from it)
+    expect(paid.answerActs).toEqual(["unpaid"]);
+    expect(paid.pointed).toBeUndefined();
+    expect(paid.answerOpen).toBe(false);
+    // the importer refused instead: the form opens on it
+    x.drawee = { pay: false, at: AT, by: imp.person, reason: "Goods short" };
+    const refused = collectionCard(st, file(), "qibla", bank)!;
+    expect(refused.answerOpen).toBe(true);
+    expect(refused.pointed).toMatchObject({ kind: "unpaid" });
+  });
+});

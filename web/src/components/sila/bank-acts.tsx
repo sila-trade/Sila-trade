@@ -838,7 +838,7 @@ export function CollectionSteps({ s, me, token, lead }: { s: Shipment; me: Me; t
       <Link href={bankSetHref(me, s, set.id, token)} className="inline-flex items-center gap-1 font-medium text-accent-text"><Printer className="size-3.5" />{say(w.printSet)}</Link></div>
     {w.noHold && <div className="text-fg">{say(w.noHold)}</div>}
   </div>;
-  const answerStep = (recorded: BankActKind) => set && <>{act(recorded) && <p className="text-muted">{say(w.settle.recorded)} · {line(act(recorded))}</p>}{act("presented") && m.sendAdvice && <SendAdvice s={s} me={me} set={set} bare />}{instructed}{answering && <><RecordAnswer key={`${said?.at ?? "-"}${ins?.at ?? ""}`} s={s} me={me} set={set} acts={answerActs} initial={act(recorded) ? undefined : pointed} answered={!!said || !!act(recorded)} label={say(w.settle.record)} /></>}</>;
+  const answerStep = (recorded: BankActKind) => set && <>{act(recorded) && <p className="text-muted">{say(w.settle.recorded)} · {line(act(recorded))}</p>}{act("presented") && m.sendAdvice && <SendAdvice s={s} me={me} set={set} bare />}{instructed}{answering && <><RecordAnswer key={`${said?.at ?? "-"}${ins?.at ?? ""}`} s={s} me={me} set={set} acts={answerActs} initial={act(recorded) ? undefined : pointed} answered={m.answerOpen || !!act(recorded)} label={say(w.settle.record)} /></>}</>;
   // (in the order of the page model's list, step for step: `list[i]` is the model of `steps[i]`)
   const steps: Step[] = [
     { ...head("agree"), meta: <MetaLine m={at("agree").meta} />,

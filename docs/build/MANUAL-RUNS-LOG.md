@@ -1190,3 +1190,41 @@ Logged, not changed:
   examination or after a refusal or an unpaid collection); here the importer had marked it paid and the bank records it.
 - Burgan's signing code goes to the address Burgan was first reached at on an earlier file, whoever opens the link now.
 - The importer's key facts don't name the collecting bank or the collection's reference.
+
+## Run 21: documentary collection, documents against payment (URC 522), sea, eBL to the shipper's order, DPU Shuwaikh container terminal, frozen chicken leg quarters from Brazil, supplier on Sila
+
+File SF-26-01014 on the local copy. Bayan Foods Trading buys 3,600 cartons (54 t net) of frozen halal chicken leg
+quarters (HS 0207.14.00.0016, duty 5%) from Avícola Campos Verdes S.A. (on Sila), DPU Shuwaikh Port container terminal,
+USD 87,480, documents against payment through Gulf Bank as collecting bank (GB-IC-26-3317); Southern Cross Reefer Lines
+S.A.'s eBL to the shipper's order, endorsed through the banks. The supplier accepted, sent its proforma, invoice, packing
+list, health and halal certificates and gave its collection instruction. The line drafted the eBL (SCRL-PNG-114E-05128,
+SOUTHERN CROSS LYRA 114E, two reefers with seals), the supplier approved the draft and the line issued it; the supplier
+endorsed it to Gulf Bank and recorded the original certificates sent by DHL. Gulf Bank recorded them received and
+presented with its request for payment (USD 87,480 by 24 November); the importer marked it paid; Gulf Bank endorsed the
+eBL to the importer (the release, GB-IC-26-3317/REL) and recorded the proceeds remitted (GB-OUT-26-55120). The importer
+surrendered the eBL; the line accepted it and sent the delivery order (its agent's, GRSA/SWK/DO/26-1260) and the
+temperature records. Khalid approved (customs value KWD 27,014.174, checked by hand: 87,480 × 0.308804; duty KWD
+1,350.709 at 5%) and filed (TD-SWK-26-118842); the importer marked the goods released (REL-SWK-26-118842). Importer,
+broker, supplier, bank, line and desk read in Arabic at phone width (390 px, no overflow).
+
+Reader misses (typed by hand):
+- the temperature records have no number of their own; the bill's number was typed as their reference, as in runs 15
+  and 16.
+
+Defects:
+- M211 (D780): after the importer marked Gulf Bank's request paid, the bank's step "Confirm the payment and release the
+  documents" showed its reference and note open with "Review and sign", and signing recorded "Not paid by the importer".
+  With the eBL on the file the release is the eBL's endorsement, so the form's one act left is the refusal, chosen and
+  hidden. Fixed: the form opens on the importer's answer only when it is the bank's to record there; paid with an eBL,
+  the refusal stays behind its "Record … refusal" link (bank-card.ts answerOpen; collection-dishonour.test.ts).
+
+Logged, not changed:
+- The eBL draft's notify party starts on the broker (Al-Waha), not the buyer.
+- Searching the goods by "leg quarters" ranks whole broilers first and thighs fourth.
+- The mail telling the bank of the collection says "5 documents, as scans to check ahead", the eBL among them.
+- The temperature records ask "Due within the free time after arrival", as in run 16.
+
+For the owner:
+- DPU: the invoice says its price includes unloading at Shuwaikh and shows it apart (USD 640, about KWD 197.6). The
+  customs value keeps it in (KWD 27,014.174). Should unloading at the port of import the invoice shows apart come off,
+  as D-term duty and delivery after import do (value.ts afterImport)?
