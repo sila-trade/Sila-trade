@@ -4,6 +4,7 @@ import { FORM } from "./form";
 import { RULES } from "@core/catalog";
 import { extrasFor } from "@core/library";
 import { planFor } from "@core/plan";
+import { approveBlockers } from "@core/procedure";
 import { viewFor } from "@core/view";
 import { asksCorrected, goodToAdd, itemFor, recarry, runChecks } from "@core/engine";
 import { resetEnv, setEnv } from "@core/env";
@@ -99,9 +100,14 @@ describe("the certificate of origin under Customs Instruction 43/2024", () => {
       return [plan.title, plan.body, ...(plan.also ?? [])].join(" | ");
     };
     expect(lead()).toContain("The invoice's origin differs from the file: Vietnam on the invoice, China when the file was opened. If the invoice is right, correct the file's origin; if not, ask for a corrected commercial invoice.");
+    // and the licensed broker sees it under the signing step, as a price difference, before declaring the origin
+    // (on signing, the declaration taken as prepared: declaration-card.ts aheadAll)
+    const signing = () => approveBlockers(st, { ...file(id), declaration: { ...file(id).declaration, state: "draft" } }, broker).filter((x) => x.code === "flagged").map((x) => x.reason.en);
+    expect(signing()).toContain("Vietnam on the invoice, China when the file was opened");
     // the importer puts the file right: the invoice agrees
     COMMANDS.correctDetails(st, imp, id, { origin: "VN" });
     expect(lead()).not.toContain("origin differs");
+    expect(signing()).not.toContain("Vietnam on the invoice, China when the file was opened");
     expect(runChecks(st, file(id)).find((x) => x.key === "origin")).toMatchObject({ state: "pass", detail: { en: "Vietnam on the file and the invoice" } });
     // goods of several origins on one invoice weren't one country's to say at opening: nothing flagged for it
     const mixed = open();

@@ -3,7 +3,7 @@ import { HOME } from "./home";
 import { finalFor, outcomeName } from "./agency";
 import { againstTerms, docsWithBank, heldForAdvance, heldForCredit, heldForProforma } from "./bank";
 import { originalsLine } from "./bills";
-import { askedOfImporter, bankReleasedAt, fromFiling, gateOf, goodsLines, handable, handOf, hasArrived, ON_ARRIVAL, heldByBank, holdsApproval, isAsk, isOpen, orderOf, plainError, waitsFor, priceDecision, CHECK, arrivalCome, datesInOrder, meant } from "./engine";
+import { asksCorrected, askedOfImporter, bankReleasedAt, fromFiling, gateOf, goodsLines, handable, handOf, hasArrived, ON_ARRIVAL, heldByBank, holdsApproval, isAsk, isOpen, orderOf, plainError, waitsFor, priceDecision, CHECK, arrivalCome, datesInOrder, meant } from "./engine";
 import { inChain, isLicensedOn, type Actor } from "./policy";
 import { blocker, flag, refusals, flags, type Blocker } from "./refuse";
 import type { ChecklistItem, Shipment, State } from "./types";
@@ -342,6 +342,10 @@ export function approveBlockers(st: St, s: Shipment, a: Actor): Blocker[] {
     }
     // an invoice whose prices differ from the seller's proforma, unconfirmed by the importer: the value it declares
     for (const c of [priceDecision(s)].filter((x): x is NonNullable<typeof x> => !!x)) out.push({ ...flag("flagged", c.detail.en, c.detail.ar), check: c.key });
+    // an invoice's origin that differs from where the file was opened as made (engine.ts originOpened): the origin it
+    // declares, seen before signing as the prices are (manual run E1)
+    for (const c of s.checks.filter((x) => x.key === CHECK.origin && asksCorrected(st, x)))
+      if (!asked.some((it) => !!it.doc && c.docs.includes(it.doc))) out.push({ ...flag("flagged", c.detail.en, c.detail.ar), check: c.key });
     // a reference the declaration carries that fails its own check digit (the air waybill's, a container's): keyed into
     // MicroClear as it stands it won't match the carrier's manifest, so the licensed broker sees it before signing
     for (const c of s.checks.filter((x) => x.key === CHECK.references && x.state === "warn"))
