@@ -367,6 +367,9 @@ export const T_TITLES_UI = {
   sentForCollectionThroughYou: b("Sent for collection through you", "مرسلة للتحصيل عبركم"),
   sentToYouForCollection: b("Sent to you for collection", "مرسلة إليكم للتحصيل"),
   surrenderItToTheCarrier: b("Surrender it to the carrier's agent for delivery", "سلّموها لوكيل الناقل لاستلام البضاعة"),
+  // (a bank holding the eBL under its credit or collection passes it on, or returns it, once it decides on the documents:
+  // never to the carrier for delivery itself; manual run 15)
+  decideOnTheDocumentsFirst: b("Passed on or returned once you decide on the documents", "تُنقل أو تُعاد بعد قراركم في المستندات"),
 } as const;
 
 export const T_ON_CHAIN_UI = {

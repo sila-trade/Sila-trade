@@ -1713,7 +1713,7 @@ function askBack(st: State, s: Shipment, a: Actor, doc: Doc & { ebl: Ebl }, why:
   const what = paper ? renderBi(msg("act.askBack.1", { them: { text: them } }))
     : fragment(msg("act.askBack.2", { them: { text: them } }));
   addEvent(s, t, what, nameOf(st, a));
-  notify(st, wsOf(st, to), to, paper ? fileTitle(s, b(`Paper originals asked of you`, `طُلبت منكم أصول ورقية`)) : fileTitle(s, b(`eBL surrendered to you for delivery`, `سُلّمت إليكم سند الشحن لاستلام البضاعة`)),
+  notify(st, wsOf(st, to), to, paper ? fileTitle(s, b(`Paper originals asked of you`, `طُلبت منكم أصول ورقية`)) : fileTitle(s, b(`eBL surrendered to you for delivery`, `سُلّم إليكم سند الشحن الإلكتروني لاستلام البضاعة`)),
     paper ? msg("notice.askBack.2", { holder: { text: holder } })
       : msg("notice.askBack.3", { holder: { text: holder }, order: { docType: "DO" } }), fileHref(wsOf(st, to), s.id), { mail: "ebl" });
   tellParties(st, s, [a.org, to], paper ? fileTitle(s, b(`Paper originals asked`, `طُلبت أصول ورقية`)) : fileTitle(s, b(`eBL surrendered for delivery`, `سُلّم سند الشحن لاستلام البضاعة`)), msg("notice.askBack.1", { them: { text: them } }));

@@ -92,6 +92,9 @@ export const PAPER_UI = {
   exporterSeller: b("Exporter / seller", "المصدّر / البائع"),
   for: b("For", "لـ"),
   fromTo: b("From → to", "من / إلى"),
+  // (the date of shipment a bank examines against the credit's latest shipment date and presentation period, where the
+  // bill's on-board notation states it: UCP 600 Art. 20(a)(ii), 14(c); manual run 15)
+  shippedOnBoard: b("Shipped on board", "تاريخ الشحن على متن السفينة"),
   grossKg: b("Gross kg", "القائم كغ"),
   grossWeight: b("Gross weight", "الوزن القائم"),
   holder: b("Holder", "صاحب المستند"),

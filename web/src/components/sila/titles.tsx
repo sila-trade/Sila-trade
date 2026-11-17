@@ -135,7 +135,7 @@ export function TitlesDesk({ me }: { me: Me }) {
                           again; audit 15 November, N16) */}
                     </div>
                     {next.length > 0 && <button onClick={() => setOpen(open === key ? null : key)} className={cx(open === key ? btn.ghost : btn.primary, "px-3 py-1.5")}>{open === key ? say(T_TITLES_UI.close) : say(T_TITLES_UI.passOn)}</button>}
-                    {!next.length && <span className="text-[12.5px] text-muted">{e.form === "straight" ? say(T_TITLES_UI.aStraightBillItsConsignee) : say(T_TITLES_UI.surrenderItToTheCarrier)}</span>}
+                    {!next.length && <span className="text-[12.5px] text-muted">{e.form === "straight" ? say(T_TITLES_UI.aStraightBillItsConsignee) : me.org.kind === "bank" ? say(T_TITLES_UI.decideOnTheDocumentsFirst) : say(T_TITLES_UI.surrenderItToTheCarrier)}</span>}
                   </div>
                   {open === key && <div className="mt-3"><TitlePass s={s} doc={d} me={me} /></div>}
                 </li>

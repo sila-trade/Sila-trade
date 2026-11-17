@@ -4288,7 +4288,7 @@
   },
   {
    "en": "eBL surrendered to you for delivery · {file}",
-   "ar": "سُلّمت إليكم سند الشحن لاستلام البضاعة · {file}",
+   "ar": "سُلّم إليكم سند الشحن الإلكتروني لاستلام البضاعة · {file}",
    "to": [
     "agent",
     "forwarder",

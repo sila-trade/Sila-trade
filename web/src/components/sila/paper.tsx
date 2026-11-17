@@ -112,6 +112,7 @@ export function Paper({ doc, st }: { doc: Doc; st: State }) {
           <Box label={say(PAPER_UI.consignee)}>{L(consigneeBox(st, doc) ?? { en: "—", ar: "—" })}</Box>
           <Box label={say(craftField(leg))}><span className="ltr">{doc.vessel ?? doc.flight ?? doc.plate ?? "—"}</span></Box>
           <Box label={say(PAPER_UI.fromTo)}>{L(doc.pol ?? { en: "—", ar: "—" })} <span className="inline-block rtl:-scale-x-100">→</span> {ship ? L(POSTS[ship.post].name) : "—"}</Box>
+          {doc.onBoard && <Box label={say(PAPER_UI.shippedOnBoard)}>{fmtDate(doc.onBoard, lang)}</Box>}
           {doc.container && <Box label={say(PAPER_UI.containers)} className="@md:col-span-2"><span className="ltr font-mono text-[12px]">{doc.container}</span></Box>}
           {/* (what the document doesn't state shows as not stated, never as 0: audit 15 November, N11) */}
           <Box label={say(PAPER_UI.packages)}>{doc.packages !== undefined ? n(doc.packages) : "—"}</Box>
