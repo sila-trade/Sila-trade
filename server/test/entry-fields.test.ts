@@ -73,3 +73,14 @@ describe("a packing list read onto its form", () => {
     expect(r.entered.netKg).toBe(5_000_000);
   });
 });
+
+// the owner, 17 November: what Sila reads, its form shows; an invoice's issuer is the supplier already on the file
+describe("an invoice read onto its form", () => {
+  it("keeps no issuer read from it: the seller is the supplier on the file", () => {
+    for (const type of ["INV", "PROFORMA"] as const) {
+      const r = withReading({}, { mode: "prefill", type, entered: { number: "CAZ-1", issuingBody: "Cerámica Azahar S.L.", total: 100 } as never }, [])!;
+      expect(r.entered.issuingBody).toBeUndefined();
+      expect(r.entered.total).toBe(100);
+    }
+  });
+});
