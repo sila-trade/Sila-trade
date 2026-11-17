@@ -3,6 +3,7 @@ import { CARRIAGE_TYPES } from "../catalog";
 import { permitsFirst } from "../process";
 import { BANK_ACTS, type Shipment, type State } from "../types";
 import { readyTitle } from "../titles";
+import { originalsReceived, telexRelease } from "../bills";
 
 /**
  * What a file shows has happened, as the events the orders (flows.ts) are written in. Read from the state at a moment;
@@ -59,7 +60,7 @@ export function observe(st: Pick<State, "requests" | "notices" | "bankSets" | "d
   // the buyer has paid, by its own word: its bank's transfer confirmation may never come (the owner, 1 November)
   if (s.advanceSent) e.add("advance:said");
   // an original bill in the importer's hands outside the banks (or released by telex)
-  if (s.originals?.receivedAt || (s.originals?.how === "telex" && e.has("in:transport"))) e.add("bill:in");
+  if (originalsReceived(s) || (telexRelease(s) && e.has("in:transport"))) e.add("bill:in");
   if (s.collectionTerms) e.add("terms:given");
   for (const x of (st.bankSets ?? []).filter((y) => y.shipment === s.id && !!y.to && y.to === s.bank)) {
     if (x.presentedAt) e.add("set:sent");

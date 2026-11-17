@@ -4,6 +4,7 @@ import { fmtAmount, fmtDate, fmtNum, fmtPrice } from "../format";
 import { docOn, readField } from "./catalog";
 import { fragment, msg, renderBi } from "./msg";
 import type { Check, ChecklistItem, Doc, DocType, Mode, Shipment, State } from "./types";
+import { eblOf, isEbl } from "./bills";
 
 // What a document says of itself on its page (paper.tsx): who signed it and where, how it reached the file, its version,
 // what Sila waits for its sender to confirm, and its figures, as functions of the document (the owner, 5 November: every
@@ -31,16 +32,16 @@ export function docDetailsWords(st: Pick<State, "orgs" | "docs" | "people">, doc
   // (a contact known only by its e-mail is named by the name it signs with: until then, its company)
   const signer = person && !person.unnamed ? person.name : st.orgs[doc.submittedBy]?.name ?? person?.name ?? b("—", "—");
   return {
-    signedBy: doc.ebl ? renderBi(msg("docWords.docDetailsWords.1", { platform: { text: doc.ebl.platform } })) : undefined,
+    signedBy: isEbl(doc) ? renderBi(msg("docWords.docDetailsWords.1", { platform: { text: eblOf(doc)!.platform } })) : undefined,
     // a file's copy of a broker's appointment signed before Sila recorded who signed it (8 November): the importer signed it
     signedFor: doc.type === "MANDATE" && !person ? st.orgs[doc.issuer]?.name : undefined,
     arrived: doc.addedFor ? renderBi(msg("docWords.docDetailsWords.2", { issuer: { text: issuer }, from: { text: from } }))
-      : doc.ebl ? (doc.ebl.steps[0]?.kind === "issued" ? b("Issued in Sila by the carrier, as an eBL", "أصدره الناقل في صلة سندَ شحن إلكترونياً") : renderBi(msg("docWords.docDetailsWords.3", { platform: { text: doc.ebl.platform } })))
+      : isEbl(doc) ? (eblOf(doc)!.steps[0]?.kind === "issued" ? b("Issued in Sila by the carrier, as an eBL", "أصدره الناقل في صلة سندَ شحن إلكترونياً") : renderBi(msg("docWords.docDetailsWords.3", { platform: { text: eblOf(doc)!.platform } })))
       : doc.source === "papers" ? b("From company papers", "من أوراق الشركة") : doc.source === "link" ? b("Request link (sender not yet a member)", "رابط طلب (المرسل ليس عضواً بعد)") : b("Inside Sila, from a verified account", "داخل صلة من حساب موثّق"),
     version: prev ? renderBi(msg("doc.versionReplaces", { n: { code: String(doc.version) }, was: { code: String(prev.version) } })) : versionWords(doc.version),
     // only the sender confirms or corrects what Sila read with low confidence (research/21_AI_SCOPE.md)
     waiting: low ? renderBi(msg("docWords.docDetailsWords.4", { from: { text: from }, field: { text: readField(low.field) }, read: { code: `${low.read}` }, confidence: { code: `${low.confidence}` } })) : undefined,
-    signature: elsewhere && doc.ebl ? renderBi(msg("docWords.docDetailsWords.5", { platform: { text: doc.ebl.platform } })) : renderBi(msg("docWords.docDetailsWords.6", { signer: { text: signer } })),
+    signature: elsewhere && isEbl(doc) ? renderBi(msg("docWords.docDetailsWords.5", { platform: { text: eblOf(doc)!.platform } })) : renderBi(msg("docWords.docDetailsWords.6", { signer: { text: signer } })),
   };
 }
 

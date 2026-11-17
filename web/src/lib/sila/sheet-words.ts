@@ -11,6 +11,7 @@ import type { ChecklistItem, Shipment, State } from "./types";
 import { modeTerms } from "./mode-words";
 import { fragment, msg, renderBi } from "./msg";
 import { partyNamed } from "./parties";
+import { telexRelease } from "./bills";
 
 // A document's requirement sheet (sheet.tsx): how whoever owes it gets it, who uses it next and for what, where it stands
 // now for the reader, and the broker's appointment at its stage, as functions of the file and of who reads it (the owner,
@@ -118,7 +119,7 @@ export function sheetWords(st: State, s: Shipment, it: ChecklistItem, a: Actor, 
     // the origin office's word
     // (to the agent the file names, or the one its bill makes it: the forwarder's at the port under its house bill, run I)
     BL: eblHere ? renderBi(msg("sheetWords.sheetWords.2", { doc: { docType: "DO" }, agentIs: { text: agentIs } }))
-      : s.billKind === "swb" || s.originals?.how === "telex" ? renderBi(msg("sheetWords.sheetWords.3", { doc: { docType: "DO" }, agentIs: { text: agentIs }, against: { text: against } }))
+      : s.billKind === "swb" || telexRelease(s) ? renderBi(msg("sheetWords.sheetWords.3", { doc: { docType: "DO" }, agentIs: { text: agentIs }, against: { text: against } }))
       : brokerIsMe ? renderBi(msg("sheetWords.sheetWords.4", { doc: { docType: "DO" }, agentIs: { text: agentIs } })) : fragment(msg("sheetWords.sheetWords.5", { doc: { docType: "DO" }, brokerName: { text: brokerName }, agentIs: { text: agentIs } })),
     EBL: renderBi(msg("sheetWords.sheetWords.2", { doc: { docType: "DO" }, agentIs: { text: agentIs } })),
     DO: fragment(msg("sheetWords.sheetWords.7", { declares: { text: declares }, arrivalAt: { text: modeTerms(s.mode).arrivalAt } })),

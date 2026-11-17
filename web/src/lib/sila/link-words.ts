@@ -1,5 +1,5 @@
 import { type Bi, arFem, listBi, lowerFirst, upperFirst, listIn } from "../i18n";
-import { eblIssuerOf } from "./bills";
+import { billIssuedOnce, billIssuer, billShipper, billStage, draftBill, eblIssuerOf, originalsRecord, telexRelease } from "./bills";
 import { fmtDate, kwDay, relDays } from "../format";
 import { msg, renderBi, fragment, edged } from "./msg";
 import { billOn, COUNTRY, docOn, dueWords, MILESTONE, POSTS, TRANSPORT_ITEMS, travelsBy } from "./catalog";
@@ -33,7 +33,7 @@ export function eblRegisterWords(s: Shipment, org: string): Bi {
     "سند شحن هذه الشحنة إلكتروني: لا يُصدر ولا يُحمل ولا ينتقل إلا بين شركات مسجّلة في صلة. سجّلوا قبل أن تصدروا سند الشحن.");
   const lead = b("This shipment's transport document is an electronic bill of lading (eBL): it is issued, held and passed only between companies registered on Sila. Send your documents here now.",
     "سند شحن هذه الشحنة إلكتروني: لا يُصدر ولا يُحمل ولا ينتقل إلا بين شركات مسجّلة في صلة. أرسلوا مستنداتكم هنا الآن،");
-  const act = org === (s.bl?.shipper ?? s.exporter) ? b("Register before the eBL is issued to you.", "وسجّلوا قبل أن يصدر سند الشحن إليكم.")
+  const act = org === (billShipper(s) ?? s.exporter) ? b("Register before the eBL is issued to you.", "وسجّلوا قبل أن يصدر سند الشحن إليكم.")
     : b("Register before the eBL reaches you.", "وسجّلوا قبل أن يصل إليكم سند الشحن.");
   return fragment(msg("link.eblRegisterWords.1", { lead: { text: lead }, act: { text: act } }));
 }
@@ -74,7 +74,7 @@ const agentOnly = (s: Shipment, org: string) => {
  */
 export function linkHeadWords(st: Pick<State, "orgs">, s: Shipment, org: Org, { from, space, now }: { from?: string; space?: { from?: string; until?: string }; now: number }) {
   const buyer = short(st, s.importer), bank = org.kind === "bank", order = orderOf(s);
-  const issuer = (or: string) => short(st, s.bl?.issuer, b(or, "المُصدِر"));
+  const issuer = (or: string) => short(st, billIssuer(s), b(or, "المُصدِر"));
   const day = (iso: string) => kwDay(iso) <= kwDay(now);
   return {
     preview: renderBi(msg("link.linkHeadWords.1", { v: { text: org.short }, id: { code: `${s.id}` } })),
@@ -97,7 +97,7 @@ export function linkHeadWords(st: Pick<State, "orgs">, s: Shipment, org: Org, { 
       : s.etd ? day(s.etd) ? renderBi(msg("link.linkHeadWords.12", { etd: { date: s.etd } })) : renderBi(msg("link.linkHeadWords.13", { etd: { date: s.etd } }))
       : bookedOn(s) ?? b("Not booked yet", "لم تُحجز بعد"),
     // the shipper answered the draft bill: where it stands until it is issued
-    draft: s.bl?.shipper === org.id && !s.bl.doc && (s.bl.state === "changes" || s.bl.state === "approved") ? s.bl.state === "changes"
+    draft: billShipper(s) === org.id && !billIssuedOnce(s) && (billStage(s) === "changes" || billStage(s) === "approved") ? billStage(s) === "changes"
       // (a draft in Sila is an eBL's, said so as the lead says it; the eBL issued is masculine in Arabic, D463, D473)
       ? { title: b("You asked for a change to the draft eBL", "طلبتم تعديلاً على مسودة سند الشحن الإلكتروني"), sub: b(`${issuer("The issuer").en} sends a new draft for you to check.`, `يرسل ${issuer("المُصدِر").ar} مسودة جديدة لتراجعوها.`) }
       : { title: b("You approved the draft eBL", "اعتمدتم مسودة سند الشحن الإلكتروني"), sub: b(`${issuer("The issuer").en} issues the eBL next.`, `يصدر ${issuer("المُصدِر").ar} سند الشحن الإلكتروني تالياً.`) } : undefined,
@@ -335,8 +335,8 @@ export const datesNowWords = (saved: boolean): Bi | undefined => saved ? b("Save
 export function originalsCardWords(st: Pick<State, "orgs" | "docs" | "bankSets">, s: Shipment, org: string) {
   // surrendered at origin and released by telex: the shipper's card says so, with the carrier's reference, where it had
   // simply gone (B4, 8 November)
-  if (s.originals?.how === "telex" && org === s.exporter) return { telex: true as const, title: b("The original bills of lading", "أصول سندات الشحن"),
-    sent: b(`Surrendered at origin and released by telex${refIn(s.originals.ref)}. ${upperFirst(agentOf(st, s).en)} releases the goods without them.`, `سُلّمت في بلد الشحن وأُفرج عنها برقياً${refIn(s.originals.ref)}، ويسلّم ${agentOf(st, s).ar} البضاعة دونها.`),
+  if (telexRelease(s) && org === s.exporter) return { telex: true as const, title: b("The original bills of lading", "أصول سندات الشحن"),
+    sent: b(`Surrendered at origin and released by telex${refIn(originalsRecord(s)?.ref)}. ${upperFirst(agentOf(st, s).en)} releases the goods without them.`, `سُلّمت في بلد الشحن وأُفرج عنها برقياً${refIn(originalsRecord(s)?.ref)}، ويسلّم ${agentOf(st, s).ar} البضاعة دونها.`),
     how: b("", "") };
   const owed = originalsFor(st, s, org);
   if (!owed || owed.from !== org || owed.how === "bank") return undefined;
@@ -362,8 +362,9 @@ export const DRAFT_EBL: Bi = b("The draft eBL", "مسودة سند الشحن ا
 /** The shipper checks the draft eBL (party-screen.tsx DraftCheck): what to check, and where the draft's packages or
  * gross weight differ from what the shipper's own packing list and invoice state (from whom the lead says). */
 export function draftCheckWords(st: State, s: Shipment, org: string) {
-  if (!s.bl) return undefined;
-  const bill = { packages: s.bl.goods.reduce((n, g) => n + (g.packages || 0), 0), grossKg: s.bl.goods.reduce((n, g) => n + (g.grossKg || 0), 0) };
+  const f = draftBill(s);
+  if (!f) return undefined;
+  const bill = { packages: f.goods.reduce((n, g) => n + (g.packages || 0), 0), grossKg: f.goods.reduce((n, g) => n + (g.grossKg || 0), 0) };
   const own = (["PL", "INV"] as const).map((t) => docOf(st, s, t)).filter((d): d is NonNullable<typeof d> => !!d && (d.addedFor ?? d.submittedBy) === org);
   const sum = (d: (typeof own)[number], k: "packages" | "grossKg") => d[k] || (d.lines ?? []).reduce((n, l) => n + (l[k] || 0), 0);
   const n = (x: number) => x.toLocaleString("en-GB");

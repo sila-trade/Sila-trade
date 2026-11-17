@@ -31,6 +31,7 @@ import { TitlePass } from "./title-pass";
 import { SurrenderAnswer } from "./surrender";
 import { PAPER_UI } from "@/lib/sila/doc-ui";
 import { UI } from "@/lib/sila/ui-words";
+import { billAmendAsked, billAmendingDoc, eblOf, isActiveEbl, isEbl, isSilaBill, surrenderAsk } from "@/lib/sila/bills";
 
 
 function Seal({ text, initials }: { text: string; initials: string }) {
@@ -73,7 +74,7 @@ export function Paper({ doc, st }: { doc: Doc; st: State }) {
   // (the leg its carrier box names, from what the document states: a multimodal bill names its vessel)
   const leg = doc.vessel ? "sea" : doc.flight ? "air" : doc.plate ? "land" : ship?.mode;
   /** an eBL that came from another platform: its issuer signed there, not in Sila */
-  const elsewhere = !!doc.ebl?.dcsa?.td && ship?.bl?.doc !== doc.id;
+  const elsewhere = !!eblOf(doc)?.dcsa?.td && !isSilaBill(ship, doc.id);
   const n = (x: number) => fmtNum(x, lang), say = useSay(), dw = docDetailsWords(st, doc, elsewhere);
   // packages and weights, each figure kept on one line when they wrap
   const weights = (pk: number, net: number, gross: number) => weightsWords(pk, net, gross).map(say)
@@ -108,7 +109,7 @@ export function Paper({ doc, st }: { doc: Doc; st: State }) {
           {doc.type === "PL" && <><Box label={say(PAPER_UI.invoiceReference)}><span className="ltr font-mono">{ship?.refs.invoice}</span></Box><Box label={say(PAPER_UI.packagesGross)}>{doc.packages !== undefined ? n(doc.packages) : "—"} · {doc.grossKg !== undefined ? kgIn(n(doc.grossKg), lang) : "—"}</Box></>}
         </>}
         {isTransport && <>
-          <Box label={say(PAPER_UI.shipper)}>{doc.ebl?.dcsa?.shipper ?? L(st.orgs[ship?.exporter ?? doc.issuer]?.name ?? { en: "—", ar: "—" })}</Box>
+          <Box label={say(PAPER_UI.shipper)}>{eblOf(doc)?.dcsa?.shipper ?? L(st.orgs[ship?.exporter ?? doc.issuer]?.name ?? { en: "—", ar: "—" })}</Box>
           <Box label={say(PAPER_UI.consignee)}>{L(consigneeBox(st, doc) ?? { en: "—", ar: "—" })}</Box>
           <Box label={say(craftField(leg))}><span className="ltr">{doc.vessel ?? doc.flight ?? doc.plate ?? "—"}</span></Box>
           <Box label={say(PAPER_UI.fromTo)}>{L(doc.pol ?? { en: "—", ar: "—" })} <span className="inline-block rtl:-scale-x-100">→</span> {ship ? L(POSTS[ship.post].name) : "—"}</Box>
@@ -217,16 +218,16 @@ export function EblTitle({ doc, st, me }: { doc: Doc; st: State; me?: Me }) {
   const { L, lang } = useT();
   const [act, setAct] = useState<"surrender" | "paper" | null>(null);
   const [amend, setAmend] = useState<string | null>(null);
-  const e = doc.ebl!;
+  const e = eblOf(doc)!;
   const name = (id: string) => L(st.orgs[id]?.short ?? { en: id, ar: id });
   /** issued on another platform: surrender goes to the carrier there (when Sila is connected to that platform); issued
    * into Sila by a connected carrier: surrender and paper are asked of that carrier, who decides in its own system */
-  const elsewhere = !!e.dcsa?.td && !e.dcsa.api && st.shipments.find((s) => s.id === doc.shipment)?.bl?.doc !== doc.id;
+  const elsewhere = !!e.dcsa?.td && !e.dcsa.api && !isSilaBill(st.shipments.find((s) => s.id === doc.shipment), doc.id);
   const platforms = usePlatforms();
   const reach = elsewhere && e.dcsa?.carrier && platforms.some((p) => p.platform === e.dcsa!.carrier!.platform) ? e.dcsa.carrier : undefined;
   // the holder of an active eBL (policy.ts holdsEbl); one sent back to its carrier on another platform, or asked of a
   // carrier that issued it into Sila, needs its holder verified on Sila too, as the action does (canSendEblAway)
-  const holder = me && e.state === "active" && holdsEbl(doc, me.actor) && (!(e.dcsa?.api || reach) || canSendEblAway(st, me.actor, doc));
+  const holder = me && isActiveEbl(doc) && holdsEbl(doc, me.actor) && (!(e.dcsa?.api || reach) || canSendEblAway(st, me.actor, doc));
   const ship = st.shipments.find((s) => s.id === doc.shipment);
   /** whom a surrender goes to: the carrier's agent in Kuwait, which accepts it and issues the delivery order; with no
    * agent on the file, the line that issued it */
@@ -266,14 +267,14 @@ export function EblTitle({ doc, st, me }: { doc: Doc; st: State; me?: Me }) {
           {me.org.id !== ship.importer && <TitlePass s={ship} doc={doc} me={me} />}
           {/* (only the holder entitled to the goods surrenders it for delivery: a straight bill's consignee, one to a named
               party's order once it reached that party; and not while an amendment it asked waits for the issuer) */}
-          {entitledHolder(e, doc.consignee) && takesDelivery(st, ship, me.org.id) && !(ship.bl?.amend && ship.bl.doc === doc.id) && <>
+          {entitledHolder(e, doc.consignee) && takesDelivery(st, ship, me.org.id) && !billAmendingDoc(ship, doc.id) && <>
           <button disabled={!agent && !e.dcsa?.api} onClick={() => setAct("surrender")} className={cx(me.org.id === ship.importer ? btn.primary : btn.secondary, "w-full")}><PackageCheck className="size-4" />{say(PAPER_UI.surrenderForDelivery)}</button>
           <p className="text-[12px] text-muted">{say(hw!.surrender)}</p></>}
           <button onClick={() => setAct("paper")} className={cx(btn.ghost, "w-full")}>{say(PAPER_UI.askForPaperOriginalsInstead)}</button>
           <p className="text-[12px] text-muted">{say(hw!.paper)}</p></>}
           {me.org.id === ship.importer && <TitlePass s={ship} doc={doc} me={me} />}
           <SendElsewhere doc={doc} ship={ship} me={me} />
-          {ship.bl?.doc === doc.id && (ship.bl.amend
+          {isSilaBill(ship, doc.id) && (billAmendAsked(ship)
             ? <div className="flex items-start justify-between gap-3 text-[12px] text-muted"><span>{say(hw!.amendAsked)}</span>
                 {canWithdrawBlAmendment(st, ship, me.actor) && <button onClick={() => endBlAmendment(me.actor, ship.id)} className="shrink-0 font-medium text-accent-text">{say(UI.withdraw)}</button>}</div>
             : !asksBillAmendment(st, ship, me.actor) ? null : amend === null
@@ -283,7 +284,7 @@ export function EblTitle({ doc, st, me }: { doc: Doc; st: State; me?: Me }) {
         </div>
       )}
       {/* asked of this agent or line: its answer */}
-      {me && ship && e.ask?.to === me.org.id && <div className="border-t border-line px-4 py-3"><SurrenderAnswer s={ship} me={me} doc={doc} /></div>}
+      {me && ship && surrenderAsk(doc)?.to === me.org.id && <div className="border-t border-line px-4 py-3"><SurrenderAnswer s={ship} me={me} doc={doc} /></div>}
       {me && ship && (
         <SignDrawer open={!!act} onClose={() => setAct(null)} tone="company"
           act={{ name: reach ? "surrenderElsewhere" : e.dcsa?.api ? "askSurrender" : act === "surrender" ? "surrenderEbl" : "eblToPaper", subject: ship.id }}
@@ -381,7 +382,7 @@ export function DocModal({ docId, st, onClose, me }: { docId: string | null; st:
           <dl className="mt-4 divide-y divide-line rounded-xl border border-line bg-surface-solid/80 text-[12.5px]">
             {rows.map(([k, v]) => <div key={k} className="flex justify-between gap-3 px-4 py-2.5"><dt className="text-muted">{k}</dt><dd className="text-end font-medium">{v}</dd></div>)}
           </dl>
-          {doc.ebl && <EblTitle doc={doc} st={st} me={me} />}
+          {isEbl(doc) && <EblTitle doc={doc} st={st} me={me} />}
           <div className="mt-4 rounded-xl border border-line bg-surface-solid/80 p-4">
             <div className="flex items-center gap-2 text-[12.5px] font-semibold text-ok"><ShieldCheck className="size-4" />{say(PAPER_UI.unchangedSinceItWasSubmitted)}</div>
             <button onClick={() => { navigator.clipboard?.writeText(doc.fingerprint).catch(() => {}); setCopied(true); setTimeout(() => setCopied(false), 1400); }}

@@ -8,6 +8,7 @@ import { suggestKind } from "./engine";
 import { eblOn } from "./env";
 import { eblReady } from "./kyb";
 import type { BlKind, Shipment, State } from "./types";
+import { billAmending, billShipper, billStage, draftBill } from "./bills";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
@@ -35,7 +36,7 @@ export function blKinds(s: Pick<Shipment, "payment" | "collection" | "sellerBank
  * its shipper, a straight eBL too, which hands it to the consignee it names).
  */
 export function blForms(st: Pick<State, "orgs">, s: Shipment & { bl: NonNullable<Shipment["bl"]> }, org: string): { offered: BlKind[]; suggested: BlKind } {
-  const eblOpen = eblOn() && eblReady(st, org) && eblReady(st, s.bl.shipper);
+  const eblOpen = eblOn() && eblReady(st, org) && eblReady(st, billShipper(s)!);
   const kindFor = suggestKind(s, (x) => eblReady(st, x));
   return {
     suggested: s.billKind ?? (kindFor === "ebl" && !eblOpen ? (s.payment === "cad" || s.payment === "lc" ? "paper" : "swb") : kindFor),
@@ -49,12 +50,12 @@ export function blForms(st: Pick<State, "orgs">, s: Shipment & { bl: NonNullable
  * out from who can hold an eBL); `o.pay`: how the goods are paid, as the suggestion names it.
  */
 export function blIssuePage(st: State, s: Shipment & { bl: NonNullable<Shipment["bl"]> }, org: string, o: { early: boolean; offered: BlKind[]; suggested: BlKind; pay?: string }): PageBlock[] {
-  const bl = s.bl, bw = blIssueWords(st, s, org), amending = !!bl.doc && bl.state === "draft";
+  const bl = draftBill(s)!, bw = blIssueWords(st, s, org), amending = billAmending(s), stage = billStage(s);
   const kinds = blKinds(s, !!bl.toOrder, bl.consignee), blocked = bw.eblBlocked;
-  const issuing = bl.state === "approved" || (bl.state === "checking" && o.early);
+  const issuing = stage === "approved" || (stage === "checking" && o.early);
   const blocks: PageBlock[] = [
     { id: "the heading", shown: true, title: amending ? bw.amendTitle : docOn(s, "BL"), key: bl.number },
-    { id: "where it stands", shown: true, line: bw.status, act: bl.state === "checking" || amending ? true : undefined },
+    { id: "where it stands", shown: true, line: bw.status, act: stage === "checking" || amending ? true : undefined },
     { id: "issue it", shown: issuing, title: b("Issue it", "أصدروها"), act: true,
       line: s.billKind ? b("The form the buyer and seller agreed, as the file records it.", "النوع الذي اتفق عليه المشتري والبائع كما يسجّله الملف.") : o.pay ? bw.suggested(o.pay, o.suggested) : undefined,
       rows: o.offered.map((k) => {
@@ -63,8 +64,8 @@ export function blIssuePage(st: State, s: Shipment & { bl: NonNullable<Shipment[
           line: off ? b(`${blocked!.en}.${s.billKind ? "" : " Issue a sea waybill or paper meanwhile."}`, `${blocked!.ar}.${s.billKind ? "" : " أصدروا مستند شحن بحرياً غير قابل للتداول، أو سند شحن ورقياً، في الأثناء."}`) : kinds[k].hint };
       }) },
     // once issued, the bill is the record: the form behind it goes away
-    { id: "the form", shown: !(bl.state === "issued" && !amending), act: true },
-    { id: "the bill as issued", shown: true, title: bl.state === "issued" && !amending ? b("As issued", "كما صدر") : b("As it will be issued", "كما سيصدر") },
+    { id: "the form", shown: !(stage === "issued" && !amending), act: true },
+    { id: "the bill as issued", shown: true, title: stage === "issued" && !amending ? b("As issued", "كما صدر") : b("As it will be issued", "كما سيصدر") },
   ];
   return onePage(blocks, pageNames(st, s), pageThings(s));
 }

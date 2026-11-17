@@ -13,6 +13,7 @@ import { createRequire } from "node:module";
 //   node server/scripts/check-reads.mjs --update     record the counts once they fell (never raises one)
 //   node server/scripts/check-reads.mjs --file F     each state read left in F, by line, with its field and area
 //   node server/scripts/check-reads.mjs --field X.y  every place that reads X.y
+//   node server/scripts/check-reads.mjs --area A     each state read of area A left, by file and line
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "../..");
 const web = path.join(root, "web");
 const ts = createRequire(path.join(web, "package.json"))("typescript");
@@ -93,6 +94,14 @@ for (const sf of program.getSourceFiles()) {
 
 if (arg("--field")) {
   for (const [file, lines] of Object.entries(all[arg("--field")] ?? {}).sort()) console.log(`${file}: ${lines.join(", ")}`);
+  process.exit(0);
+}
+if (arg("--area")) {
+  const seen = new Set();
+  for (const r of reads.filter((x) => x.area === arg("--area")).sort((a, b) => a.file.localeCompare(b.file) || a.line - b.line)) {
+    const k = `${r.file}:${r.line}`;
+    if (!seen.has(k)) { seen.add(k); console.log(`${k}\t${r.field}`); }
+  }
   process.exit(0);
 }
 if (arg("--file")) {

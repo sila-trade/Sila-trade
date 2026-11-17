@@ -22,7 +22,7 @@ import { canConfirmPriceChange, messageable, amends, releaseDue, onImporterSide,
 import { dutyOnFiling } from "./filing";
 import { type Bi, listBi, lowerFirst, noStop, owns, tidy, upperFirst, arFor, listIn } from "../i18n";
 import { type ChecklistItem, type Org, type Shipment, type State, type Me } from "./types";
-import { billAmendAsked, billAmending, billAmendingDoc, billAmendText, billStage, billVersion, draftBill, billIssuer, doAgainstWords, eblActiveHolder, eblBackOnPaper, eblHeldBy, eblHeldByView, eblHeldDoc, eblHolderOf, eblLive, eblOf, eblOnFile, eblPassed, eblReached, guaranteeBank, guaranteeGivenBack, guaranteeLine, guaranteeOf, guaranteeReturned, guaranteeStage, guaranteeStanding, handOverBy, holdsActiveEbl, isActiveEbl, isEbl, isSurrenderingEbl, issuedBillDoc, lastEblStep, originalsAt, originalsReceived, originalsRecord, originalsSending, originalsSentOut, originalsToReturn, surrenderAsk } from "./bills";
+import { billAmendAsked, billAmending, billAmendingDoc, billAmendText, billIssuer, billStage, billVersion, doAgainstWords, draftBill, eblActiveHolder, eblBackOnPaper, eblHeldBy, eblHeldByView, eblHeldDoc, eblHolderOf, eblLive, eblOf, eblOnFile, eblPassed, eblReached, guaranteeBank, guaranteeGivenBack, guaranteeLine, guaranteeOf, guaranteeReturned, guaranteeStage, guaranteeStanding, handOverBy, holdsActiveEbl, isActiveEbl, isEbl, issuedBillDoc, isSurrenderingEbl, lastEblStep, originalsAt, originalsReceived, originalsRecord, originalsSending, originalsSentOut, originalsToReturn, surrenderAsk, telexRelease } from "./bills";
 import type { Term } from "./terms";
 import { issueDeliveryWords } from "./sheet-words";
 import { underLead } from "./file-page";
@@ -1880,7 +1880,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
       body: inLang(tx, msg("lead.planOf.544", { order: { docType: "DO" }, name: { text: { en: name(titleAsk.by), ar: whoAr(titleAsk.by) } }, day: { text: { en: day(titleAsk.at, "en"), ar: day(titleAsk.at, "ar") } } }), { s }), primary: message(titleAsk.to) };
     // a sea waybill, like a telex release, needs no original
     // (an eBL switched to paper is a paper bill from then on: an original is handed in for the delivery order, R22b)
-    const paper = !!bl && (!isEbl(bl) || eblBackOnPaper(bl)) && bl.type !== "SWB" && s.billKind !== "swb" && originalsRecord(s)?.how !== "telex";
+    const paper = !!bl && (!isEbl(bl) || eblBackOnPaper(bl)) && bl.type !== "SWB" && s.billKind !== "swb" && !telexRelease(s);
     const prepared = isBroker && d.state === "draft" ? tx(" The declaration is prepared, and is approved and filed against the delivery order.", " البيان مُعدّ، ويُعتمد ويُقدَّم مقابل إذن التسليم.") : "";
     // the delivery order is collected at the agent's counter: whoever clears the goods (the broker, else the importer)
     // settles the agent's charges and, against a bill of lading, hands in an original endorsed by the importer
@@ -2622,7 +2622,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
   const blf = draftBill(s);
   if ((isImporter || isBroker) && blf && billStage(s) !== "issued" && othersNow.every((i) => isBill(i.type))) {
     const issuer = name(blf.issuer), shipper = name(blf.shipper);
-    const amending = !!issuedBillDoc(st, s);
+    const amending = billAmending(s);
     // (nothing goes by courier but the certificates an agency takes as originals)
     const unpapered = !s.checklist.some((x) => ORIGINAL_CERTS.includes(x.type));
     // (when the eBL is issued: once the goods are loaded, around its day; that day passed, no day: the title names who)

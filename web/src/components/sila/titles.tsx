@@ -21,6 +21,7 @@ import { docsOn } from "@/lib/sila/view";
 import type { Me } from "@/lib/sila/me";
 import type { Doc } from "@/lib/sila/types";
 import { T_TITLES_UI } from "@/lib/sila/trade-ui";
+import { draftBill, eblConcerns, eblOf, holdsActiveEbl, isEbl, surrenderAsk } from "@/lib/sila/bills";
 
 
 /**
@@ -68,11 +69,11 @@ export function TitlesDesk({ me }: { me: Me }) {
   const [past, setPast] = useState(false);
   const st = me.st, org = me.org.id;
   const name = (id: string) => L(st.orgs[id]?.short ?? { en: id, ar: id });
-  const rows = st.shipments.flatMap((s) => docsOn(s).map((id) => st.docs[id]).filter((d): d is Doc => !!d?.ebl).map((d) => ({ s, d })))
-    .filter(({ d }) => { const e = d.ebl!; return e.holder === org || e.carrier === org || e.steps.some((x) => x.by === org || x.to === org); });
-  const held = rows.filter(({ d }) => d.ebl!.state === "active" && d.ebl!.holder === org);
+  const rows = st.shipments.flatMap((s) => docsOn(s).map((id) => st.docs[id]).filter((d): d is Doc => isEbl(d)).map((d) => ({ s, d })))
+    .filter(({ d }) => eblConcerns(d, org));
+  const held = rows.filter(({ d }) => holdsActiveEbl(d, org));
   // surrendered to it for delivery, or paper originals asked of it: its answer
-  const asked = rows.filter(({ d }) => d.ebl!.state === "surrendering" && d.ebl!.ask?.to === org);
+  const asked = rows.filter(({ d }) => surrenderAsk(d)?.to === org);
   const rest = rows.filter((r) => !held.includes(r) && !asked.includes(r));
   // a carrier asked for a file's bill of lading, from its link to the file: an eBL it issues in Sila (drafted there,
   // checked by the shipper), a paper bill or a sea waybill it uploads as it issued it
@@ -97,7 +98,7 @@ export function TitlesDesk({ me }: { me: Me }) {
                 {/* (the step opens the file, which leads with it and its own button; else the eBL drafted or issued, or
                     the file: "Open the file" opened the bill's page) */}
                 {token && (() => { const step = deskStep(s, me, now, { L, lang, tx });
-                  const bl = !step && s.billKind === "ebl" && !!s.bl;
+                  const bl = !step && s.billKind === "ebl" && !!draftBill(s);
                   const href = bl ? `/trade/bl/?id=${encodeURIComponent(s.id)}` : fileHref(me.ws, s.id);
                   return <Link href={href} className={cx(step ? btn.primary : btn.secondary, "px-3 py-1.5")}>{step ?? (bl ? say(T_TITLES_UI.openTheEbl) : say(T_TITLES_UI.openTheFile))}</Link>; })()}
               </li>
@@ -124,7 +125,7 @@ export function TitlesDesk({ me }: { me: Me }) {
         {!held.length ? <Empty icon="archive" title={say(T_TITLES_UI.noEblWithYouNow)} /> : (
           <ul className="divide-y divide-line">
             {held.map(({ s, d }) => {
-              const e = d.ebl!, last = e.steps.at(-1), next = titleNextNow(st, s, e, d.consignee), key = d.id;
+              const e = eblOf(d)!, last = e.steps.at(-1), next = titleNextNow(st, s, e, d.consignee), key = d.id;
               return (
                 <li key={key} className="px-5 py-4">
                   <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
@@ -153,8 +154,7 @@ export function TitlesDesk({ me }: { me: Me }) {
           {past && (
             <ul className="divide-y divide-line border-t border-line">
               {rest.map(({ s, d }) => {
-                const e = d.ebl!;
-                const where = say(eblWhereWords(st, e));
+                const where = say(eblWhereWords(st, d));
                 return <li key={d.id} className="px-5 py-3 text-[13px]"><span className="ltr font-medium">{d.number}</span> · {s.id} · <span className="text-muted">{where}</span></li>;
               })}
             </ul>

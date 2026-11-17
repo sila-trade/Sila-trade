@@ -8,6 +8,7 @@ import { fileMeets } from "./regulation/trigger";
 import { tariffLines } from "./tariff";
 import { CHARTER_BILL_ISSUER } from "./mode-words";
 import type { DocType, Shipment, State } from "./types";
+import { telexRelease } from "./bills";
 /** where PAI's standards and conformity services are, as the corpus records it */
 const KSM_SITE = (BODY["pai-ksm"].site ?? "").replace(/^https?:\/\//, "");
 
@@ -431,11 +432,11 @@ export function sheetAs(s: (Pick<Shipment, "mode" | "billKind" | "originals" | "
   if (type === "BL" && sea && s.billKind) {
     // the form is agreed: no advice on the others
     g.tip = undefined;
-    if (s.billKind === "paper") g.when = s.originals?.how === "telex"
+    if (s.billKind === "paper") g.when = telexRelease(s)
       ? b("When the goods are loaded. It is surrendered at origin (telex release): no originals travel.", "عند تحميل البضاعة، وتُسلَّم في بلد الشحن (إفراج برقي) فلا أصول تُرسل.")
       : b("When the goods are loaded. The originals then travel to the buyer by courier or through the banks.", "عند تحميل البضاعة، ثم تُرسل الأصول إلى المشتري بالبريد السريع أو عبر البنوك.");
   }
-  if (type === "DO" && sea && s.billKind) Object.assign(g, RELEASE[s.billKind === "paper" && s.originals?.how === "telex" ? "telex" : s.billKind]);
+  if (type === "DO" && sea && s.billKind) Object.assign(g, RELEASE[s.billKind === "paper" && telexRelease(s) ? "telex" : s.billKind]);
   const variants = BY_REQUIREMENT[type];
   if (variants && s.lines && s.origin) {
     const rule = RULES.find((r) => r.layer === "goods" && r.type === type && r.law && r.law.length > 1);

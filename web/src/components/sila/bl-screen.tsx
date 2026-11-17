@@ -36,6 +36,7 @@ import { isHome } from "@/lib/sila/home";
 import { T_BL_SCREEN_UI } from "@/lib/sila/trade-ui";
 import { UI } from "@/lib/sila/ui-words";
 import { SEA_BILL_SCREEN, SEA_BILL_FIELDS } from "@/lib/sila/mode-words";
+import { billAmendAsked, billAmending, billDraftOpen, billIssuedOnce, billIssuer, billStage, billVersion, draftBill } from "@/lib/sila/bills";
 
 /**
  * The eBL's page for its issuer (research/13): the shipping line, or the forwarder for its house bill. It starts from
@@ -90,10 +91,10 @@ export function BlScreen({ token, seat }: { token: string; seat?: Me }) {
   if (link.failed === "link_declined") { const w = declinedLinkWords(); return frame(<Card><Empty icon="inbox" title={say(w.title)} sub={say(w.sub)} /></Card>); }
   if (link.failed === "link_closed") return frame(<Card><Empty icon="inbox" title={say(T_BL_SCREEN_UI.thisLinkNoLongerWorks)} sub={say(T_BL_SCREEN_UI.youAreNoLongerOn)} /></Card>);
 
-  if (!req || !s || !org || !person || !item || item.owner !== org.id && s.bl?.issuer !== org.id) return frame(<Card><Empty icon="inbox" title={say(T_BL_SCREEN_UI.thisLinkIsNotValid)} sub={say(T_BL_SCREEN_UI.itMayHaveExpiredOr)} /></Card>);
+  if (!req || !s || !org || !person || !item || item.owner !== org.id && billIssuer(s) !== org.id) return frame(<Card><Empty icon="inbox" title={say(T_BL_SCREEN_UI.thisLinkIsNotValid)} sub={say(T_BL_SCREEN_UI.itMayHaveExpiredOr)} /></Card>);
   return frame(<>
     <Link href={back.href} className="-mt-2 mb-2 inline-flex items-center gap-1.5 py-2 text-[13px] text-muted hover:text-fg"><ArrowLeft className="size-4 rtl:-scale-x-100" />{back.label}</Link>
-    {s.bl && (s.bl.doc || s.billKind === "ebl") ? <Editor key={`${s.bl.state}-${s.bl.version}`} s={s} st={st} org={org.id} person={person} />
+    {draftBill(s) && (billIssuedOnce(s) || s.billKind === "ebl") ? <Editor key={`${billStage(s)}-${billVersion(s)}`} s={s} st={st} org={org.id} person={person} />
       : s.billKind === "ebl" ? <Start s={s} st={st} org={org.id} person={person.id} /> : <ToRequest href={back.href} />}
   </>);
 }
@@ -127,7 +128,7 @@ function ToRequest({ href }: { href: string }) {
 function Editor({ s, st, org, person }: { s: Shipment; st: State; org: string; person: Me["person"] }) {
   const { L } = useT();
   const tx = useTx(), say = useSay();
-  const bl = s.bl!;
+  const bl = draftBill(s)!, stage = billStage(s);
   // the forms it may be issued in, with what each means (bl-page.ts blKinds)
   const kinds = blKinds(s, !!bl.toOrder, bl.consignee);
   const [f, setF] = useState<BlForm>(bl);
@@ -158,8 +159,8 @@ function Editor({ s, st, org, person }: { s: Shipment; st: State; org: string; p
   const actor = { org, person: person.id };
   const set = (p: Partial<BlForm>) => { edited.current = true; setF((x) => ({ ...x, ...p })); setSaved(false); };
   const bw = blIssueWords(st, { ...s, bl }, org);
-  const amending = !!bl.doc && bl.state === "draft";
-  const editable = issuesTheBill(s, actor) && (bl.state === "draft" || bl.state === "changes");
+  const amending = billAmending(s);
+  const editable = issuesTheBill(s, actor) && billDraftOpen(s);
   // the approved draft as it will be issued: with the day on board the issuer states at issue
   const shown = !editable && !amending && boarded !== bl.onBoard ? { ...f, onBoard: boarded ?? f.onBoard } : f;
   const ok = blComplete(f);
@@ -177,9 +178,9 @@ function Editor({ s, st, org, person }: { s: Shipment; st: State; org: string; p
         <p className="mt-1 text-[13.5px] text-muted"><span className="ltr font-mono">{s.id}</span> · {L(s.goods)}</p>
       </>);
       case "where it stands": return (<>
-        {b.line && <Card className={cx("px-5 py-4 text-[13.5px]", bl.state === "changes" ? "border-warn/40" : bl.state === "approved" ? "border-ok/40" : "")}>{tidy(say(b.line))}</Card>}
-        {bl.state === "checking" && !early && <button onClick={() => setEarly(true)} className={btn.secondary}>{say(bw.early)}</button>}
-        {amending && bl.amend && (decline === null
+        {b.line && <Card className={cx("px-5 py-4 text-[13.5px]", stage === "changes" ? "border-warn/40" : stage === "approved" ? "border-ok/40" : "")}>{tidy(say(b.line))}</Card>}
+        {stage === "checking" && !early && <button onClick={() => setEarly(true)} className={btn.secondary}>{say(bw.early)}</button>}
+        {amending && billAmendAsked(s) && (decline === null
           ? <button onClick={() => setDecline("")} className={btn.secondary}>{say(T_BL_SCREEN_UI.declineTheAmendment)}</button>
           : <Card className="space-y-2 px-5 py-4">
               <label htmlFor="bl-decline" className="block text-[13px] font-medium">{say(T_BL_SCREEN_UI.whyYouDeclineIt)}</label>
@@ -227,7 +228,7 @@ function Editor({ s, st, org, person }: { s: Shipment; st: State; org: string; p
       );
       case "the bill as issued": return (<>
         {b.title && <div className="mb-2 text-[13px] font-semibold">{say(b.title)}</div>}
-        <BlPaper f={shown} st={st} kind={bl.state === "approved" || early ? kind : bl.kind ?? kind} />
+        <BlPaper f={shown} st={st} kind={stage === "approved" || early ? kind : bl.kind ?? kind} />
       </>);
     }
   };
@@ -244,7 +245,7 @@ function Editor({ s, st, org, person }: { s: Shipment; st: State; org: string; p
       <SignDrawer open={sign} onClose={() => setSign(false)} tone="company" act={{ name: "issueBl", subject: s.id }}
         signer={{ name: person.name, role: person.role, org: st.orgs[org].name, unnamed: person.unnamed }}
         title={say(bw.signTitle(kind))}
-        fields={[{ label: say(T_BL_SCREEN_UI.number), value: bl.number, mono: true }, { label: say(T_BL_SCREEN_UI.shipment), value: s.id, mono: true }, { label: say(T_BL_SCREEN_UI.issuedAs), value: kindOf(amending ? bl.kind ?? kind : kind).name }, ...(!amending && bl.state !== "approved" ? [{ label: say(T_BL_SCREEN_UI.draft), value: say(bw.notApproved) }] : []), { label: say(T_BL_SCREEN_UI.to), value: L(st.orgs[bl.shipper]?.name ?? { en: "", ar: "" }) }, { label: say(SEA_BILL_FIELDS.vessel), value: `${f.vessel} · ${f.voyage}` }, ...(!amending && boarded ? [{ label: say(T_BL_SCREEN_UI.shippedOnBoard), value: tx(fmtDate(boarded, "en"), fmtDate(boarded, "ar")) }] : []), ...(kind === "ebl" ? rulebookField : [])]}
+        fields={[{ label: say(T_BL_SCREEN_UI.number), value: bl.number, mono: true }, { label: say(T_BL_SCREEN_UI.shipment), value: s.id, mono: true }, { label: say(T_BL_SCREEN_UI.issuedAs), value: kindOf(amending ? bl.kind ?? kind : kind).name }, ...(!amending && stage !== "approved" ? [{ label: say(T_BL_SCREEN_UI.draft), value: say(bw.notApproved) }] : []), { label: say(T_BL_SCREEN_UI.to), value: L(st.orgs[bl.shipper]?.name ?? { en: "", ar: "" }) }, { label: say(SEA_BILL_FIELDS.vessel), value: `${f.vessel} · ${f.voyage}` }, ...(!amending && boarded ? [{ label: say(T_BL_SCREEN_UI.shippedOnBoard), value: tx(fmtDate(boarded, "en"), fmtDate(boarded, "ar")) }] : []), ...(kind === "ebl" ? rulebookField : [])]}
         confirmLabel={amending ? say(T_BL_SCREEN_UI.reissue) : say(T_BL_SCREEN_UI.issue)}
         onSigned={() => issueBl(actor, s.id, amending ? bl.kind ?? kind : kind, needsRulebook, asksAgent ? agent : undefined, !amending && boarded !== bl.onBoard ? boarded : undefined)} />
     </>

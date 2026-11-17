@@ -4,7 +4,7 @@ import { sentForSeller, canAnswerSurrender, brokerAsked, canAmend, canShare, onI
 import { creditPending,  titleNextNow } from "./bank";
 import { bankRole, CUSTOMS, seesDoc } from "./view";
 import { nowIso } from "./env";
-import { guaranteeLine, originalsLine } from "./bills";
+import { billIssuer, draftBill, eblOf, guaranteeLine, holdsActiveEbl, isEbl, originalsLine } from "./bills";
 import { fileParties, hasArrived, isDone, isOpen } from "./engine";
 import { askedByWords, askedItemLine, askedWords, cameInWords, forwarderSendsLine, originalsCardWords, requestedLine, declineAskedWords, linkClosedWords, linkHeadWords } from "./link-words";
 import { laterWords, notYet, usuallyWords } from "./item-words";
@@ -84,14 +84,14 @@ export function pageOpens(st: State, s: Shipment, org: string, a: Actor): PageBl
   if (canCancelGuarantee(st, s, a)) add("recording the shipping guarantee cancelled", returnGuaranteeWords(st, s, org));
   if (canAskAnotherBank(st, s, a)) add("asking another bank for the credit", anotherBankWords(st, s));
   // the eBL its holder passes on, each step it may take (title-pass.tsx), and a bank's desk and line (titles.tsx)
-  for (const doc of s.docs.map((id) => st.docs[id]).filter((d) => d?.ebl?.state === "active" && d.ebl.holder === org)) {
+  for (const doc of s.docs.map((id) => st.docs[id]).filter((d) => holdsActiveEbl(d, org))) {
     add("the eBL's next holder", titlePassWords(st, s, doc, org, eblGoesTo(st, s, a, nowIso())));
-    add("the eBL's next holder", titleNextNow(st, s, doc.ebl!, doc.consignee).map((x) => titleStepWords(st, doc, x, org, s)));
+    add("the eBL's next holder", titleNextNow(st, s, eblOf(doc)!, doc.consignee).map((x) => titleStepWords(st, doc, x, org, s)));
   }
   if (bankRole(s, org)) add("the bank's desk", [bankFileLine(st, s, org)]);
   // the eBL's card on the file, for every party it concerns (party-screen.tsx EblHeld)
   const bill = s.checklist.find((i) => isBill(i.type) && i.doc), eblDoc = bill?.doc ? st.docs[bill.doc] : undefined;
-  if (eblDoc?.ebl && onImporterSide(s, org)) add("card for the eBL", eblCardWords(st, s, eblDoc, org, eblGoesTo(st, s, a, nowIso())));
+  if (isEbl(eblDoc) && onImporterSide(s, org)) add("card for the eBL", eblCardWords(st, s, eblDoc, org, eblGoesTo(st, s, a, nowIso())));
   // a party's own page on the file (party-screen.tsx): its head, and each document asked of it with its line
   const o = st.orgs[org], now = Date.parse(nowIso());
   if (o && org !== s.importer) {
@@ -131,8 +131,8 @@ export function pageOpens(st: State, s: Shipment, org: string, a: Actor): PageBl
     if (org === s.importer && !s.broker) add("the overview", brokerLineWords(st, s, brokerAsked(st, s)));
     if (canAmend(st, s, a)) add("closing the file", closeWords(st, s, a));
     // the checklist (checklist.tsx): each row under its document's name, and what Sila waits for its sender to confirm
-    const blDoc = billRow(s)?.doc, e = blDoc ? st.docs[blDoc]?.ebl : undefined;
-    const surrender = e?.state === "active" && e.holder === org ? blDoc : undefined;
+    const blDoc = billRow(s)?.doc;
+    const surrender = blDoc && holdsActiveEbl(st.docs[blDoc], org) ? blDoc : undefined;
     const list = checklistCard(st, s, org, now);
     // (and its "good to add" rows: each a rule, a record the gathering skips, its line what the row shows; an air file's
     // read "inspecting them at the port", 10 November)
@@ -147,9 +147,10 @@ export function pageOpens(st: State, s: Shipment, org: string, a: Actor): PageBl
     add("the guide", stepsOf(s, now, !creditPending(st, s), st.bankSets ?? [], st.docs).flatMap((step) => step.items.map((i) => guideItemLine(st, s, i, org, step, now))));
   }
   // the bill prepared in Sila, to its issuer (bl-screen.tsx)
-  if (s.bl && s.bl.issuer === org) add("the bill's issue screen", blIssueWords(st, { ...s, bl: s.bl }, org));
+  const draft = draftBill(s);
+  if (draft && billIssuer(s) === org) add("the bill's issue screen", blIssueWords(st, { ...s, bl: draft }, org));
   // the cards for single acts: a surrender asked of this party, the credit's cancellation, the financing, the advance
-  for (const doc of s.docs.map((id) => st.docs[id]).filter((d) => d?.ebl?.ask && canAnswerSurrender(st, a, d))) add("answering the eBL's holder", surrenderAnswerWords(st, s, doc));
+  for (const doc of s.docs.map((id) => st.docs[id]).filter((d) => !!d && canAnswerSurrender(st, a, d))) add("answering the eBL's holder", surrenderAnswerWords(st, s, doc));
   // (the importer's own file; a party's page carries these in its model: file-page.ts partyFilePage)
   if (onImporterSide(s, org) && s.creditCancel && !s.creditCancel.outcome && org === s.importer) add("the credit's cancellation", creditCancelWords(st, s, org));
   if (s.financing && org === s.importer) add("the financing", financingWords(st, s, org));
@@ -159,11 +160,11 @@ export function pageOpens(st: State, s: Shipment, org: string, a: Actor): PageBl
   // an eBL's title, its steps and what its holder may do (paper.tsx EblTitle), and each document's details (DocModal)
   for (const doc of s.docs.map((id) => st.docs[id]).filter((d) => !!d && seesDoc(st, s, org, d.id))) {
     add("a document's details", docDetailsWords(st, doc));
-    if (!doc.ebl) continue;
+    if (!isEbl(doc)) continue;
     add("the eBL's title", eblTitleWords(st, doc, s));
     // (its chain of title is the document's own record, printed with it: every holder by name, the reader too)
-    add("the eBL's chain of title", doc.ebl.steps.map((x, i) => eblStepWords(st, doc, x, i)));
-    if (doc.ebl.state === "active" && doc.ebl.holder === org) add("the eBL's title", eblHolderWords(st, doc, s, { agent: surrenderee(st, s, doc.ebl) }));
+    add("the eBL's chain of title", eblOf(doc)!.steps.map((x, i) => eblStepWords(st, doc, x, i)));
+    if (holdsActiveEbl(doc, org)) add("the eBL's title", eblHolderWords(st, doc, s, { agent: surrenderee(st, s, eblOf(doc)!) }));
   }
   // when a document not due yet can be sent, on the importer's checklist and the broker's sheet (item-words.ts)
   if (org === s.importer || org === s.broker) add("documents not due yet", s.checklist.filter((i) => notYet(st, s, i, now)).map((i) => [laterWords(i, s, st), laterWords(i, s, st, true)]));

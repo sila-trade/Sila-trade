@@ -4,6 +4,7 @@ import { refusal } from "./actions";
 import { heldBy } from "./bank";
 import { byHand } from "./parties";
 import type { Doc, EblElsewhere, EblStep, OtherPlatformParty, Shipment, State } from "./types";
+import { billAmendAsked, billAmendText, billIssuedOnce, billShipper, billStage, eblHolderOf, eblOf, eblStage, eblSurrender } from "./bills";
 
 // What an eBL's title says (paper.tsx EblTitle): who holds it, every step it passed through, and what its holder can do,
 // as functions of the eBL and of the file (the owner, 5 November: every sentence about a file is a function in the core,
@@ -16,14 +17,14 @@ const nameOf = (st: Pick<State, "orgs">, id: string): Bi => st.orgs[id]?.short ?
  * (as on the draft the shipper approved, bill.tsx); a straight bill the consignee itself (R22b). */
 export function consigneeBox(st: Pick<State, "orgs">, doc: Pick<Doc, "consignee" | "ebl">): Bi | undefined {
   const o = doc.consignee ? st.orgs[doc.consignee]?.name ?? b(doc.consignee, doc.consignee) : undefined;
-  if (doc.ebl?.form === "to_order") return o ? renderBi(msg("ebl.consigneeBox.1", { o: { text: o } })) : b("To order", "لأمر");
+  if (eblOf(doc)?.form === "to_order") return o ? renderBi(msg("ebl.consigneeBox.1", { o: { text: o } })) : b("To order", "لأمر");
   return o;
 }
 
 /** One step of the eBL's chain, in words. `i`: its place in the chain (a bill to a named party's order goes to that party by
  * hand, unendorsed, and is endorsed from there on: parties.ts byHand, as the step was taken). */
 export function eblStepWords(st: Pick<State, "orgs">, doc: Doc, x: EblStep, i: number): Bi {
-  const e = doc.ebl!, by = nameOf(st, x.by), to = nameOf(st, x.to), ref = x.ref ? ` (${x.ref})` : "", note = x.note ? `: ${x.note}` : "";
+  const e = eblOf(doc)!, by = nameOf(st, x.by), to = nameOf(st, x.to), ref = x.ref ? ` (${x.ref})` : "", note = x.note ? `: ${x.note}` : "";
   switch (x.kind) {
     case "issued": return renderBi(msg("ebl.eblStepWords.1", { by: { text: by }, to: { text: to } }));
     // (a straight eBL passes to the consignee it names unendorsed: transferred)
@@ -66,16 +67,16 @@ export function eblElsewhereWords(h: EblElsewhere): Bi {
  * platform, switched to paper), its form, where it was issued, and the steps before Sila.
  */
 export function eblTitleWords(st: Pick<State, "orgs" | "bankSets">, doc: Doc, ship?: Shipment) {
-  const e = doc.ebl!, name = (id: string) => nameOf(st, id);
+  const e = eblOf(doc)!, name = (id: string) => nameOf(st, id), stage = eblStage(doc), holder = eblHolderOf(doc)!;
   // what the holder asked, and of whom (an eBL issued into Sila by the carrier's system: that carrier)
-  const asked = e.ask ? { why: e.ask.why, to: e.ask.to } : { why: e.dcsa?.asked ?? "delivery", to: e.carrier };
+  const asked = eblSurrender(doc);
   const to = e.dcsa?.to;
   return {
-    state: e.state === "active" ? (ship ? heldBy(st, ship, e.holder) : renderBi(msg("ebl.eblTitleWords.1", { holder: { text: name(e.holder) } })))
-      : e.state === "surrendered" ? renderBi(msg("ebl.eblTitleWords.2", { holder: { text: name(e.holder) } }))
-      : e.state === "surrendering" ? (asked.why === "paper" ? renderBi(msg("ebl.eblTitleWords.3", { to: { text: name(asked.to) } })) : renderBi(msg("ebl.eblTitleWords.4", { to: { text: name(asked.to) } })))
-      : e.state === "transferring" ? b(`On its way to ${to?.name ?? ""} on ${to?.platform ?? ""}`, `في طريقها إلى ${to?.name ?? ""} على ${to?.platform ?? ""}`)
-      : e.state === "elsewhere" ? b(`Held by ${to?.name ?? ""} on ${to?.platform ?? "another platform"}`, `لدى ${to?.name ?? ""} على ${to?.platform ?? "منصة أخرى"}`)
+    state: stage === "active" ? (ship ? heldBy(st, ship, holder) : renderBi(msg("ebl.eblTitleWords.1", { holder: { text: name(holder) } })))
+      : stage === "surrendered" ? renderBi(msg("ebl.eblTitleWords.2", { holder: { text: name(holder) } }))
+      : asked ? (asked.why === "paper" ? renderBi(msg("ebl.eblTitleWords.3", { to: { text: name(asked.to) } })) : renderBi(msg("ebl.eblTitleWords.4", { to: { text: name(asked.to) } })))
+      : stage === "transferring" ? b(`On its way to ${to?.name ?? ""} on ${to?.platform ?? ""}`, `في طريقها إلى ${to?.name ?? ""} على ${to?.platform ?? ""}`)
+      : stage === "elsewhere" ? b(`Held by ${to?.name ?? ""} on ${to?.platform ?? "another platform"}`, `لدى ${to?.name ?? ""} على ${to?.platform ?? "منصة أخرى"}`)
       : b("Switched to paper", "حُوّلت إلى ورقية"),
     form: e.form === "to_order" ? b("to order", "لأمر") : b("straight", "لاسم محدد"),
     issuedOn: renderBi(msg("ebl.eblTitleWords.5", { platform: { text: e.platform } })),
@@ -91,7 +92,7 @@ export function eblTitleWords(st: Pick<State, "orgs" | "bankSets">, doc: Doc, sh
  * `agent`: whom a surrender goes to (parties.ts surrenderee); `reach`: the carrier on another platform Sila reaches.
  */
 export function eblHolderWords(st: Pick<State, "orgs">, doc: Doc, ship: Shipment, { agent, reach }: { agent?: string; reach?: OtherPlatformParty }) {
-  const e = doc.ebl!, name = (id: string) => nameOf(st, id);
+  const e = eblOf(doc)!, name = (id: string) => nameOf(st, id);
   // an eBL passes only between companies on Sila: with the file's agent not on it, the surrender goes to the line
   const unregistered = !!ship.agent && !st.orgs[ship.agent]?.member;
   return {
@@ -103,7 +104,7 @@ export function eblHolderWords(st: Pick<State, "orgs">, doc: Doc, ship: Shipment
       : agent ? fragment(msg("ebl.eblHolderWords.7", { doc: { docType: "DO" }, agent: { text: name(agent) } }))
       : b("Name the carrier's agent in Kuwait on this file first.", "أضيفوا وكيل الناقل في الكويت إلى هذا الملف أولاً."),
     paper: fragment(msg("ebl.eblHolderWords.8", { carrier: { text: name(e.carrier) } })),
-    amendAsked: ship.bl?.amend ? renderBi(msg("ebl.eblHolderWords.9", { text: { code: `${ship.bl.amend.text}` } })) : undefined,
+    amendAsked: billAmendAsked(ship) ? renderBi(msg("ebl.eblHolderWords.9", { text: { code: `${billAmendText(ship)}` } })) : undefined,
     signTitle: (act: "surrender" | "paper") => act === "surrender" ? renderBi(msg("ebl.eblHolderWords.10", { id: { code: `${ship.id}` } })) : renderBi(msg("ebl.eblHolderWords.11", { id: { code: `${ship.id}` } })),
   };
 }
@@ -118,20 +119,19 @@ export const sendEblTitleWords = (id: string, party: string, platform: string): 
 
 /** A bill the carrier is to issue, in one line: the shipper, an eBL, and where its draft stands. */
 export function toIssueWords(st: Pick<State, "orgs">, s: Pick<Shipment, "exporter" | "billKind" | "bl">): Bi {
-  const shipper = nameOf(st, s.bl?.shipper ?? s.exporter);
+  const shipper = nameOf(st, billShipper(s) ?? s.exporter), stage = billStage(s);
   const ebl = s.billKind === "ebl" ? b(" · eBL", " · سند شحن إلكتروني") : b("", "");
-  const st8 = s.bl?.state && !s.bl.doc ? (s.bl.state === "approved" ? b("draft approved", "المسودة معتمدة") : s.bl.state === "checking" ? b("draft with the shipper", "المسودة لدى الشاحن")
-    : s.bl.state === "changes" ? b("changes asked by the shipper", "طلب الشاحن تعديلات") : b("draft", "مسودة")) : undefined;
+  const st8 = stage && !billIssuedOnce(s) ? (stage === "approved" ? b("draft approved", "المسودة معتمدة") : stage === "checking" ? b("draft with the shipper", "المسودة لدى الشاحن")
+    : stage === "changes" ? b("changes asked by the shipper", "طلب الشاحن تعديلات") : b("draft", "مسودة")) : undefined;
   return renderBi(msg("ebl.toIssueWords.1", { shipper: { text: shipper }, ebl: { text: ebl }, st8: { text: st8 ?? { en: "", ar: "" } }, st82: { key: st8 ? "yes" : "no" } }));
 }
 /** Where an issued eBL is now: with its holder, being surrendered, surrendered, switched to paper, or on another platform. */
-export function eblWhereWords(st: Pick<State, "orgs">, e: NonNullable<Doc["ebl"]>): Bi {
-  const n = (id?: string) => nameOf(st, id ?? "");
-  if (e.state === "active") return fragment(msg("ebl.eblWhereWords.1", { holder: { text: n(e.holder) } }));
-  if (e.state === "surrendering") { const to = n(e.ask?.to ?? e.carrier), paper = e.ask?.why === "paper";
-    return fragment(msg("ebl.eblWhereWords.3", { paper: { key: paper ? "yes" : "no" }, holder: { text: n(e.holder) }, to: { text: to } })); }
-  if (e.state === "surrendered") return fragment(msg("ebl.eblWhereWords.2", { holder: { text: n(e.holder) } }));
-  return e.state === "paper" ? b("switched to paper", "حُوّلت إلى ورقية") : b("on another platform", "على منصة أخرى");
+export function eblWhereWords(st: Pick<State, "orgs">, d: Pick<Doc, "ebl">): Bi {
+  const n = (id?: string) => nameOf(st, id ?? ""), stage = eblStage(d), holder = eblHolderOf(d), asked = eblSurrender(d);
+  if (stage === "active") return fragment(msg("ebl.eblWhereWords.1", { holder: { text: n(holder) } }));
+  if (asked) return fragment(msg("ebl.eblWhereWords.3", { paper: { key: asked.why === "paper" ? "yes" : "no" }, holder: { text: n(holder) }, to: { text: n(asked.to) } }));
+  if (stage === "surrendered") return fragment(msg("ebl.eblWhereWords.2", { holder: { text: n(holder) } }));
+  return stage === "paper" ? b("switched to paper", "حُوّلت إلى ورقية") : b("on another platform", "على منصة أخرى");
 }
 /** An eBL in the importer's documents: who issued it (or the platform it came from), and the vessel. */
 export const issuedByVesselWords = (issuer: string, vessel?: string): Bi => renderBi(msg("ebl.issuedByVesselWords.1", { issuer: { code: `${issuer}` }, vessel: { code: `${vessel ?? ""}` } }));

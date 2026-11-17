@@ -195,7 +195,7 @@ export const eblDocsOf = (st: Pick<State, "docs">, s: Pick<Shipment, "docs"> & P
 /** The file has an eBL, in whatever state. */
 export const eblOnFile = (st: Pick<State, "docs">, s: Pick<Shipment, "docs"> & Partial<Pick<Shipment, "checklist">>) => eblDocsOf(st, s).length > 0;
 /** A document is an eBL. */
-export const isEbl = (d: Pick<Doc, "ebl"> | undefined) => !!d?.ebl;
+export const isEbl = <T extends Pick<Doc, "ebl">>(d: T | undefined): d is T & { ebl: NonNullable<Doc["ebl"]> } => !!d?.ebl;
 /** The company acted on the file's eBL at some step (endorsed, took, passed it on). */
 export const eblActedBy = (d: Pick<Doc, "ebl"> | undefined, org: string) => !!d?.ebl?.steps.some((x) => x.by === org);
 /** Who issues the bill of lading drafted in Sila, and the shipper who checks its draft. */
@@ -275,6 +275,26 @@ export function eblParties(s: Shipment): string[] {
 // ---- the records behind the originals' facts: a reader takes the record from here for what it states (a guarantee's
 // reference, a courier's tracking number, an eBL's carrier), and whether it applies from the facts around them
 
+/** The originals are released by telex: the origin office surrenders the bill, nothing travels. */
+export const telexRelease = (s: Pick<Shipment, "originals">) => s.originals?.how === "telex";
+/** The file's eBL in hand: active with its holder, or being surrendered. */
+export const eblInHand = (st: Pick<State, "docs">, s: Pick<Shipment, "docs"> & Partial<Pick<Shipment, "checklist">>) =>
+  eblDocsOf(st, s).find((d) => d.ebl.state === "active" || d.ebl.state === "surrendering");
+/** Where an eBL stands: active with its holder, being surrendered, surrendered, on its way to or held on another platform,
+ * or switched to paper. */
+export const eblStage = (d: Pick<Doc, "ebl"> | undefined) => d?.ebl?.state;
+/** The surrender asked of an eBL being surrendered: for the goods or for paper in its place, and to whom (the one asked
+ * in Sila, or the carrier that issued it into Sila over DCSA, deciding in its own system). */
+export const eblSurrender = (d: Pick<Doc, "ebl"> | undefined) => {
+  const e = d?.ebl;
+  if (e?.state !== "surrendering") return undefined;
+  return e.ask ? { why: e.ask.why, to: e.ask.to } : { why: e.dcsa?.asked, to: e.carrier };
+};
+/** Who an eBL being surrendered for delivery goes to, to accept it: the line's agent asked in Sila, or the carrier over DCSA. */
+export const eblSurrenderedTo = (d: Pick<Doc, "ebl"> | undefined) => {
+  const x = eblSurrender(d);
+  return x?.why === "delivery" ? x.to : undefined;
+};
 /** The eBL record of a document, for what it states (its carrier, form, platform, the request made of it). */
 export const eblOf = (d: Pick<Doc, "ebl"> | undefined) => d?.ebl;
 /** A document's eBL is active: title passes by its endorsement. */
@@ -302,8 +322,20 @@ export const lastEblStep = (d: Pick<Doc, "ebl"> | undefined, kind: string) => [.
 /** The draft bill of lading in Sila, for what it states (its shipper, issuer, notes), and where its drafting stands. */
 export const draftBill = (s: Pick<Shipment, "bl">) => s.bl;
 export const billStage = (s: Pick<Shipment, "bl">) => s.bl?.state;
-/** The issued bill in Sila is being amended: an amendment asked of it, its draft reopened until it is reissued. */
-export const billAmending = (s: Pick<Shipment, "bl">) => !!s.bl?.amend && !!s.bl.doc;
+/** The issued bill in Sila is being amended: an amendment asked of it reopened its draft, until it is reissued (or the
+ * amendment withdrawn). Its draft may go to the shipper again meanwhile. */
+export const billAmending = (s: Pick<Shipment, "bl">) => !!s.bl?.doc && s.bl.state !== "issued";
+/** The bill drafted in Sila was issued at least once (its draft stages after that are an amendment's). */
+export const billIssuedOnce = (s: Pick<Shipment, "bl">) => !!s.bl?.doc;
+/** The document is the bill drafted and issued in Sila (not one uploaded, nor issued on another platform). */
+export const isSilaBill = (s: Pick<Shipment, "bl"> | undefined, docId: string | undefined) => !!docId && s?.bl?.doc === docId;
+/** The draft bill takes changes: a draft, or a change the shipper asked (checking with the shipper, or approved, it is locked). */
+export const billDraftOpen = (s: Pick<Shipment, "bl">) => s.bl?.state === "draft" || s.bl?.state === "changes";
+/** The bill prepared in Sila while it isn't issued (drafted, with the shipper, approved, or reopened for an amendment). */
+export const billInDraft = (s: Pick<Shipment, "bl">) => (s.bl && s.bl.state !== "issued" ? s.bl : undefined);
+/** An eBL concerns a company: it holds it, issued it, or took or passed it at some step. */
+export const eblConcerns = (d: Pick<Doc, "ebl"> | undefined, org: string) =>
+  !!d?.ebl && (d.ebl.holder === org || d.ebl.carrier === org || d.ebl.steps.some((x) => x.by === org || x.to === org));
 /** How many times the bill in Sila was reissued (its next version is one more). */
 export const billVersion = (s: Pick<Shipment, "bl">) => s.bl?.version ?? 0;
 /** The amendment asked of the issued bill: what it asks. */

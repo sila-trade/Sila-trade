@@ -321,7 +321,8 @@
         "ask.by": "recorded",
         "ask.to": "recorded",
         "ask.at": "recorded",
-        "ask.why": "recorded"
+        "ask.why": "recorded",
+        "steps": "recorded"
       }
     },
     "EblStep": {

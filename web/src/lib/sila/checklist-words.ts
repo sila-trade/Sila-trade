@@ -11,6 +11,7 @@ import { clearanceOpen, isLive, releaseTargets, type Actor } from "./policy";
 import { agencyOf } from "./process";
 import { seesDoc } from "./view";
 import type { ChecklistItem, Shipment, State } from "./types";
+import { billAmending, billInDraft, billStage, eblHolderOf, eblOf, eblStage } from "./bills";
 
 // What the file's checklist says (checklist.tsx), as functions of the file and of who reads it: the screen lays these out
 // and composes none of its own (the owner, 5 November). The walks call them at every step and hold them to what the file
@@ -63,17 +64,17 @@ export function checklistRowWords(st: State, s: Shipment, it: ChecklistItem, a: 
     : stage === "sign" ? (isImporter ? fragment(msg("checklist.checklistRowWords.5", { awaited: { text: awaited } })) : renderBi(msg("checklist.checklistRowWords.6", { importer: { text: importer } })))
     : stage === "asked" ? fragment(msg("checklist.checklistRowWords.7", { signedOn: { date: signedOn }, awaited: { text: awaited } }))
     : later ? laterWords(it, s, st) : undefined;
-  const e = doc?.ebl, holder = e ? (e.holder === org ? undefined : short(st, e.holder)) : undefined, platform = e?.dcsa?.to?.platform;
-  const ebl = !e ? undefined : e.state === "active" ? b(`eBL · title held by ${holder ? holder.en : "you"}`, `سند شحن إلكتروني · الملكية ${holder ? `لدى ${holder.ar}` : "لديكم"}`)
-    : e.state === "surrendered" ? b("eBL · surrendered for delivery", "سند شحن إلكتروني · سُلّم لاستلام البضاعة")
-    : e.state === "transferring" ? b(`eBL · on its way to ${platform ?? "another platform"}`, `سند شحن إلكتروني · في طريقه إلى ${platform ?? "منصة أخرى"}`)
-    : e.state === "elsewhere" ? b(`eBL · held on ${platform ?? "another platform"}`, `سند شحن إلكتروني · على ${platform ?? "منصة أخرى"}`)
+  const e = eblOf(doc), eStage = eblStage(doc), held = eblHolderOf(doc), holder = e ? (held === org ? undefined : short(st, held)) : undefined, platform = e?.dcsa?.to?.platform;
+  const ebl = !e ? undefined : eStage === "active" ? b(`eBL · title held by ${holder ? holder.en : "you"}`, `سند شحن إلكتروني · الملكية ${holder ? `لدى ${holder.ar}` : "لديكم"}`)
+    : eStage === "surrendered" ? b("eBL · surrendered for delivery", "سند شحن إلكتروني · سُلّم لاستلام البضاعة")
+    : eStage === "transferring" ? b(`eBL · on its way to ${platform ?? "another platform"}`, `سند شحن إلكتروني · في طريقه إلى ${platform ?? "منصة أخرى"}`)
+    : eStage === "elsewhere" ? b(`eBL · held on ${platform ?? "another platform"}`, `سند شحن إلكتروني · على ${platform ?? "منصة أخرى"}`)
     : b("eBL · switched to paper", "سند شحن إلكتروني · حُوّل إلى سند ورقي");
   // who else sees it: the importer sends each document on to the parties, while the file is live (a finished or
   // cancelled file sends nothing on, and its documents say nothing of it)
   const seen = doc && isImporter && !isOpen(it) && isLive(s) ? seenByOrgs(st, s, a, doc.id).map((o) => partyLabel(st, s, o)) : undefined;
   // the bill prepared in Sila, where it stands: drafted, with the shipper, approved, or being amended by its issuer
-  const bl = isBill(it.type) && s.bl && s.bl.state !== "issued" ? s.bl : undefined;
+  const bl = isBill(it.type) ? billInDraft(s) : undefined;
   const who = (id: string) => (id === org ? b("you", "أنتم") : short(st, id));
   const owner = short(st, it.owner);
   return {
@@ -83,10 +84,10 @@ export function checklistRowWords(st: State, s: Shipment, it: ChecklistItem, a: 
     status,
     ebl,
     seenBy: seen ? (seen.length ? b(`Seen by ${listIn(seen.map((x) => x.en), "en")}`, `يطّلع عليه ${listIn(seen.map((x) => x.ar), "ar")}`) : b("Not sent on yet", "لم يُرسل بعد")) : undefined,
-    draft: !bl ? undefined : bl.doc ? renderBi(msg("checklist.checklistRowWords.9", { issuer: { text: who(bl.issuer) } }))
-      : bl.state === "checking" ? renderBi(msg("checklist.checklistRowWords.10", { shipper: { text: who(bl.shipper) } }))
-      : bl.state === "changes" ? renderBi(msg("checklist.checklistRowWords.11", { shipper: { text: who(bl.shipper) } }))
-      : bl.state === "approved" ? b(`Draft approved. ${upperFirst(who(bl.issuer).en)} issues it next`, `اعتُمدت المسودة ويصدره ${who(bl.issuer).ar} تالياً`)
+    draft: !bl ? undefined : billAmending(s) ? renderBi(msg("checklist.checklistRowWords.9", { issuer: { text: who(bl.issuer) } }))
+      : billStage(s) === "checking" ? renderBi(msg("checklist.checklistRowWords.10", { shipper: { text: who(bl.shipper) } }))
+      : billStage(s) === "changes" ? renderBi(msg("checklist.checklistRowWords.11", { shipper: { text: who(bl.shipper) } }))
+      : billStage(s) === "approved" ? b(`Draft approved. ${upperFirst(who(bl.issuer).en)} issues it next`, `اعتُمدت المسودة ويصدره ${who(bl.issuer).ar} تالياً`)
       : renderBi(msg("checklist.checklistRowWords.12", { issuer: { text: who(bl.issuer) } })),
     surrender: surrender && isOpen(it) ? b(`${owner.en} issues it into the file once you surrender the eBL and its charges are paid.`, `يصدره ${partAr(s, it.owner, st.orgs[it.owner]?.kind)} ${owner.ar} في الملف بعد تسليمكم سند الشحن الإلكتروني ودفع رسومها.`) : undefined,
   };

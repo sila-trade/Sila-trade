@@ -2,7 +2,7 @@ import type { Bi } from "../i18n";
 import { HOME } from "./home";
 import { finalFor, outcomeName } from "./agency";
 import { againstTerms, docsWithBank, heldForAdvance, heldForCredit, heldForProforma } from "./bank";
-import { originalsLine } from "./bills";
+import { eblHeldByView, eblHolderOf, eblInHand, eblSurrenderedTo, guaranteeOf, isEbl, issuedBillDoc, originalsLine, originalsSentOut, originalsToReturn, telexRelease } from "./bills";
 import { asksCorrected, askedOfImporter, bankReleasedAt, fromFiling, gateOf, goodsLines, handable, handOf, hasArrived, ON_ARRIVAL, heldByBank, holdsApproval, isAsk, isOpen, orderOf, plainError, waitsFor, priceDecision, CHECK, arrivalCome, datesInOrder, meant } from "./engine";
 import { inChain, isLicensedOn, type Actor } from "./policy";
 import { blocker, flag, refusals, flags, type Blocker } from "./refuse";
@@ -64,7 +64,7 @@ const bankHolds = (st: Pick<State, "orgs">, s: Shipment): Blocker[] => {
 export const billAtBank = (st: St, s: Shipment): Blocker[] => {
   // (issued against the bank's shipping guarantee instead, as the importer recorded)
   // (and consigned to the bank, which gives its release instead: bankHolds)
-  if (s.mode !== "sea" || (s.billKind ?? "paper") !== "paper" || s.originals?.how === "telex" || s.bankHold || s.guarantee) return [];
+  if (s.mode !== "sea" || (s.billKind ?? "paper") !== "paper" || telexRelease(s) || s.bankHold || guaranteeOf(s)) return [];
   const w = docsWithBank(st, s);
   if (!w) return [];
   const imp = short(st, s.importer, { en: "the importer", ar: "المستورد" });
@@ -113,11 +113,11 @@ const inBankSet = (st: St, s: Shipment, id: string) =>
   (st.bankSets ?? []).some((x) => x.shipment === s.id && x.docs.includes(id)) || !!s.inBankSets?.includes(id);
 const correctsOwn = (st: St, s: Shipment, a: Actor, it: ChecklistItem) => {
   const doc = it.doc ? st.docs[it.doc] : undefined;
-  if (!doc || isOpen(it) || it.fromPapers || it.type === "LC" || it.type === "MANDATE" || doc.ebl || s.bl?.doc === doc.id) return false;
+  if (!doc || isOpen(it) || it.fromPapers || it.type === "LC" || it.type === "MANDATE" || isEbl(doc) || issuedBillDoc(st, s) === doc) return false;
   if (it.owner !== a.org && !((addsFor(st, s, a, it) || sendsFor(s, a, it)) && doc.addedFor === it.owner)) return false;
   if (inBankSet(st, s, doc.id)) return false;
   if (["approved", "filed", "audited", "released"].includes(s.declaration.state)) return false;
-  return !(it.type === "BL" && s.originalsSent);
+  return !(it.type === "BL" && originalsSentOut(s));
 };
 
 /** What stands before a document can go into its checklist slot (its owner sending it, or one adding it for the owner). */
@@ -141,9 +141,10 @@ export function submitBlockers(st: St, s: Shipment, a: Actor, it: ChecklistItem)
   if (!isOpen(it) && !amending && !refused && !toCorrect && !correctsOwn(st, s, a, it)) out.push(blocker("already_in", `The ${lower(it.label.en)} is already in`, `${it.label.ar} ${arFem(it.label.ar) ? "مقدّمة" : "مقدّم"} بالفعل`));
   // a paper bill sent back once its originals were out: the corrected one is issued against the full set, which comes back
   // first from whoever holds it
-  if (it.type === "BL" && s.originalsBack && !s.originalsBack.sent) out.push(blocker("originals_out",
-    `The corrected bill is issued against the full set of originals: ${short(st, s.originalsBack.from, { en: "the importer", ar: "المستورد" }).en} sends them back first`,
-    `يصدر سند الشحن المصحح مقابل المجموعة الكاملة من الأصول: يعيدها ${partAr(s, s.originalsBack.from, st.orgs[s.originalsBack.from]?.kind)} ${short(st, s.originalsBack.from, { en: "", ar: "" }).ar} أولاً`));
+  const back = originalsToReturn(s);
+  if (it.type === "BL" && back) out.push(blocker("originals_out",
+    `The corrected bill is issued against the full set of originals: ${short(st, back.from, { en: "the importer", ar: "المستورد" }).en} sends them back first`,
+    `يصدر سند الشحن المصحح مقابل المجموعة الكاملة من الأصول: يعيدها ${partAr(s, back.from, st.orgs[back.from]?.kind)} ${short(st, back.from, { en: "", ar: "" }).ar} أولاً`));
   // an eBL is issued in Sila by the line or forwarder, and its title passes on Sila's register: never uploaded (a bill
   // the line won't issue in Sila is paper or a sea waybill: the importer changes the form on the file)
   if (isBill(it.type) && s.billKind === "ebl") out.push(s.forwarder
@@ -203,11 +204,11 @@ export function submitBlockers(st: St, s: Shipment, a: Actor, it: ChecklistItem)
  */
 export const eblHeld = (st: Pick<State, "orgs" | "docs">, s: Shipment, org?: string): Blocker[] => {
   // (to the agent, before it is surrendered to it, as its view names the holder)
-  const e = s.docs.map((id) => st.docs[id]?.ebl).find((x) => !!x && (x.state === "active" || x.state === "surrendering"));
-  const by = e?.holder ?? s.eblHeldBy;
+  const e = eblInHand(st, s);
+  const by = eblHolderOf(e) ?? eblHeldByView(s);
   if (!by) return [];
   // surrendered, for the line or its agent to accept
-  const to = e?.state !== "surrendering" ? undefined : e.ask ? (e.ask.why === "delivery" ? e.ask.to : undefined) : e.dcsa?.asked === "delivery" ? e.carrier : undefined;
+  const to = eblSurrenderedTo(e);
   // (to the one that accepts it, its own act: "you")
   if (to && to === org) return [blocker("ebl_not_surrendered", "The delivery order is issued once you accept the eBL's surrender for delivery",
     "يصدر إذن التسليم بعد أن تقبلوا تسلّم سند الشحن الإلكتروني لاستلام البضاعة")];
@@ -386,7 +387,7 @@ function docsAtBank(st: St, s: Shipment): Blocker[] {
   // against a guarantee or undertaking). Customs' to accept: Sila only says so
   // (where the originals are, said once for every screen: bills.ts)
   const where = originalsLine(st, s, "") ?? { en: `the original documents come through ${bank.en}`, ar: `تأتي المستندات الأصلية عبر ${bank.ar}` };
-  if (s.guarantee) return [flag("originals_later", `${upperFirst(where.en)}. Customs takes the copies against ${owns(imp.en)} undertaking to produce the originals, the invoice within 90 days`,
+  if (guaranteeOf(s)) return [flag("originals_later", `${upperFirst(where.en)}. Customs takes the copies against ${owns(imp.en)} undertaking to produce the originals, the invoice within 90 days`,
     `${where.ar}. وتقبل الجمارك النسخ مقابل تعهد ${imp.ar} بتقديم الأصول، والفاتورة خلال 90 يوماً`)];
   // (before the bank is named, or after the one named declined, the documents still come through the importer's bank)
   return [blocker("bank_documents", w.ask === "settle"

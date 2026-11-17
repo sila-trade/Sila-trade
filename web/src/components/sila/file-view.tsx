@@ -70,6 +70,7 @@ import { FILE_UI } from "@/lib/sila/file-ui";
 import { UI, APPOINTMENT } from "@/lib/sila/ui-words";
 import { listIn } from "@/lib/i18n";
 import { versionWords } from "@/lib/sila/doc-words";
+import { telexRelease } from "@/lib/sila/bills";
 
 /** The file's identity: back link, number, goods, stage and route, then the stage tracker. Kept short so the tabs sit high. */
 export function FileHeader({ s, me, back, actions }: { s: Shipment; me?: Me; back?: { href: string; label: React.ReactNode }; actions?: React.ReactNode }) {
@@ -375,7 +376,7 @@ function Facts({ s, me, card }: { s: Shipment; me: Me; card?: FactsCard }) {
     [sent(...BILLS) ? L(docOn(s, "BL")) : say(FILE_UI.transportDocument), sent(...BILLS) ? mono(s.refs.bl) : f.bill && say(f.bill)],
     [say(DOC.AWB.name), sent("AWB") && mono(s.refs.awb)],
     [say(DOC.CMR.short), sent("CMR") && mono(s.refs.cmr)],
-    [<>{say(FILE_UI.originals)}<TermHelp term={s.originals?.how === "telex" ? "telex" : "originals"} className="ms-1" /></>, f.originals && say(f.originals)],
+    [<>{say(FILE_UI.originals)}<TermHelp term={telexRelease(s) ? "telex" : "originals"} className="ms-1" /></>, f.originals && say(f.originals)],
     [say(SEA_BILL_FIELDS.vessel), blDoc?.vessel && `${blDoc.vessel}${blDoc.voyage ? ` · ${blDoc.voyage}` : ""}`],
     [say(FILE_UI.containers), sent(...BILLS) && mono(s.refs.container)],
     // the declaration's number in the customs system, for the importer and its broker: filed, then released (the owner, 2 November)
@@ -712,7 +713,7 @@ function DetailsModal({ s, me, onClose, only }: { s: Shipment; me: Me; onClose: 
   // where the goods come from, as the supplier's invoice states it
   const [origin, setOrigin] = useState(s.origin.country);
   // a paper bill no bank holds title through: its originals by courier, or released by telex at origin, until it is in
-  const [telex, setTelex] = useState(s.originals?.how === "telex");
+  const [telex, setTelex] = useState(telexRelease(s));
   const telexOpen = way.mode === "sea" && (bill || "paper") === "paper" && !!f.payment && f.payment !== "lc" && f.payment !== "cad" && !billFixed;
   // under a letter of credit, a further shipment under one already issued to this supplier, while this file's own isn't in
   const draws = !s.drawnUnder && !s.checklist.some((i) => i.type === "LC" && !!i.doc) && me.org.id === s.importer ? creditsToDraw(st, s.importer, s.exporter).filter((x) => x.file !== s.id) : [];
@@ -731,7 +732,7 @@ function DetailsModal({ s, me, onClose, only }: { s: Shipment; me: Me; onClose: 
     correctDetails(me.actor, s.id, { codes: recoded ? f.codes : undefined, payment: f.payment || undefined, exporter, forwarder: forwarder === (s.forwarder ?? "") ? undefined : forwarder || null, broker: f.broker || undefined,
       ...(termsChanged ? { terms: { rule: terms.rule, ...(terms.place ? { place: terms.place.name, code: terms.place.code } : {}) } } : {}),
       ...(agentChanged ? { agent } : {}), ...(bill && bill !== s.billKind && !billFixed && way.mode === "sea" ? { billKind: bill } : {}),
-      ...(origin !== s.origin.country ? { origin } : {}), ...(telexOpen && telex !== (s.originals?.how === "telex") ? { telex } : {}),
+      ...(origin !== s.origin.country ? { origin } : {}), ...(telexOpen && telex !== (telexRelease(s)) ? { telex } : {}),
       ...(f.payment === "lc" && credit && draws.some((x) => x.file === credit) ? { credit } : {}) });
     onClose();
   };

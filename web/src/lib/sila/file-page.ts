@@ -6,7 +6,7 @@ import { creditConfirmed, creditOf, creditPending, heldForAdvance, heldForProfor
 import { creditCancelWords, financingWords } from "./acts-words";
 import { kybStatus } from "./kyb";
 import { amendmentCard, collectionStepList, collectionTermsRows, comingCard, goodsCard, presentCard, presentedCard } from "./bank-card";
-import { guaranteeLine } from "./bills";
+import { billIssuedOnce, billIssuer, billShipper, billStage, draftBill, guaranteeLine, guaranteeOf, handOverBy, isEbl } from "./bills";
 import { askedAgain, billRow, DOC_GROUPS, docAs, docOn, isBill, sellerCarries, TRANSPORT_ITEMS } from "./catalog";
 import { agentOf, dueOf, handable, handOf, hasArrived, isDeclared, isOpen, orderOf, ruleNote, verifyAsk } from "./engine";
 import { partAr } from "./parties";
@@ -159,7 +159,7 @@ export function partyFilePage(st: State, s: Shipment, org: string, a: Actor, lea
  * it, and, for an eBL, the seller's bank named ahead (its own line, a form). */
 function billBlock(st: State, s: Shipment, org: string): PageBlock {
   const it = billRow(s);
-  const shown = org === s.exporter && !(s.bl && !s.bl.doc && s.bl.state !== "draft") && !!it && isOpen(it) && it.owner !== org;
+  const shown = org === s.exporter && !(draftBill(s) && !billIssuedOnce(s) && billStage(s) !== "draft") && !!it && isOpen(it) && it.owner !== org;
   return { id: "the bill the line issues", shown, title: shown ? docOn(s, "BL") : undefined, line: shown ? lineIssuesWords(st, s, it!.owner) : undefined, act: s.billKind === "ebl" || undefined };
 }
 
@@ -200,7 +200,7 @@ export const handedBackShown = (s: Shipment, org: string) => s.checklist.some((i
 /** The party's documents handed to another company to send for it (hand-over.tsx HandOver): who sends them, or the
  * offer to hand them over. */
 export function handOverCard(st: State, s: Shipment, org: string, a: Actor, back = handedBackShown(s, org)): { handed: boolean; line: Bi } | undefined {
-  const mine = s.handedTo?.find((h) => h.from === org);
+  const mine = handOverBy(s, org);
   if (mine) {
     if (!back) return undefined;
     const them = st.orgs[mine.to]?.short ?? b("", "");
@@ -261,7 +261,7 @@ export const orderChangeToAnswer = (s: Shipment, a: Actor) => { const ch = order
 export function eblHeldCard(st: State, s: Shipment, org: string, a: Actor, now = clock()): { doc: Doc; words: NonNullable<ReturnType<typeof eblCardWords>> } | undefined {
   const it = s.checklist.find((i) => isBill(i.type) && i.doc);
   const doc = it?.doc ? st.docs[it.doc] : undefined;
-  if (!doc?.ebl) return undefined;
+  if (!isEbl(doc)) return undefined;
   const words = eblCardWords(st, s, doc, org, eblGoesTo(st, s, a, new Date(now).toISOString()));
   return words ? { doc, words } : undefined;
 }
@@ -299,7 +299,7 @@ function comingBlock(st: State, s: Shipment, org: string): PageBlock {
 /** The draft eBL its shipper checks (party-screen.tsx DraftCheck): the draft itself, and where it differs from the
  * shipper's own packing list or invoice (the lead says to check it and from whom: D473). */
 function draftBlock(st: State, s: Shipment, org: string): PageBlock {
-  const w = s.bl?.shipper === org && s.bl.state === "checking" ? draftCheckWords(st, s, org) : undefined;
+  const w = billShipper(s) === org && billStage(s) === "checking" ? draftCheckWords(st, s, org) : undefined;
   return { id: "the draft eBL to check", shown: !!w, title: w?.title, line: w?.sub, text: w?.differs.length ? w.differs : undefined, act: true, card: w };
 }
 
@@ -429,7 +429,7 @@ function stepStatus(st: State, s: Shipment, org: string, a: Actor, x: Step, now:
     if (w.ask && leadLinks(w.ask)) return undefined;
     return w.text;
   }
-  if (x.key === "arrival" && s.guarantee) return guaranteeLine(st, s, org);
+  if (x.key === "arrival" && guaranteeOf(s)) return guaranteeLine(st, s, org);
   if (x.key === "arrival" && canRecordGuarantee(st, s, a)) return arrivedWords(st, s, org);
   if (x.key !== "declaration") return undefined;
   const d = s.declaration, isBroker = org === s.broker;
@@ -508,7 +508,7 @@ export function askedRowCard(st: State, s: Shipment, org: string, a: Actor, it: 
   const handed = open && !it.doc && it.owner === org && handable(s, it) ? handOf(s, it) : undefined;
   // an eBL is issued in Sila, by the line or by the forwarder for its house bill; a bill issued in Sila is amended there
   const issuesEbl = s.billKind === "ebl" && org !== s.exporter && (o?.kind === "carrier" || o?.profile === "forwarder");
-  const amendsBl = org !== s.exporter && s.bl?.issuer === org && !!s.bl.doc;
+  const amendsBl = org !== s.exporter && billIssuer(s) === org && billIssuedOnce(s);
   // what refuses sending it (the file cancelled), and what is usually done first, said beside it
   const refused = submitBlockers(st, s, a, it).filter((x) => x.code !== "already_in").find((x) => !x.flag);
   const usually = usuallyWords(st, s, a, it, now);

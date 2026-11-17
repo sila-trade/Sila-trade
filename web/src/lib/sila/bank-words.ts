@@ -3,7 +3,7 @@ import { type Bi, arFor, lowerFirst, owns, upperFirst, listIn } from "../i18n";
 import { fmtDate, fmtMoney, kwDay } from "../format";
 import { clock } from "./env";
 import { goodsInstructionWhat, remitsInFull, eblWithPresentation, presentationDue, titleBankStep, titleNextNow, actName, actTo, adviceTotal, callsOnFile, creditNames, creditOf, dueFrom, eucp, financedBy, importerAsk, instructionWhat, maturityOf, nextActs, payByOf, presentBy, protestOnReturn, requestName, shortDue, shortList, shortOwed, tenorText, unpaidAdvice, unpaidInstruction } from "./bank";
-import { eblActive, guaranteeLine, guaranteeStage } from "./bills";
+import { billAmendingDoc, billIssuer, eblActive, eblHolderOf, eblOf, eblOnFile, eblStage, guaranteeBank, guaranteeGivenBack, guaranteeLine, guaranteeOf, guaranteeStage, holdsActiveEbl, surrenderAsk } from "./bills";
 import { docAs, docOn, billOfTitle, CARRIAGE_TYPES, itemsNamed } from "./catalog";
 import { agentOf, collectingOf, isOpen, orderBill, transportDoc } from "./engine";
 import { certsToBank } from "./originals";
@@ -36,7 +36,7 @@ export function goodsAtBankWords(st: Pick<State, "orgs" | "docs"> & Partial<Pick
   const tr = transportDoc(st, s);
   const endorse = tr ? orderBill(tr, s) : billOfTitle(s);
   // the goods taken first against this bank's own shipping guarantee: where it stands, said once (bills.ts)
-  const guar = s.guarantee?.bank === org && !!guaranteeStage(s) ? guaranteeLine(st, s, org) : undefined;
+  const guar = guaranteeBank(s) === org && !!guaranteeStage(s) ? guaranteeLine(st, s, org) : undefined;
   const agent = (s.agent && st.orgs[s.agent]?.short) || agentOf(st, s);
   const body = hold.released ? undefined
     // (under Murabaha the goods are the bank's until it sells them: released once sold)
@@ -84,7 +84,7 @@ const both = (f: (l: "en" | "ar") => string): Bi => ({ en: f("en"), ar: f("ar") 
 function originalsWords(st: Pick<State, "docs">, s: Shipment, set: BankSet, you: boolean, waitSaid: boolean): Bi {
   // (an eBL on the register with no certificate on paper: the eBL reaching the bank is the set received; the bank reads
   // it of itself, and not at all beside a status that already says it waits for it: run L12, D476)
-  const onReg = s.docs.some((id) => !!st.docs[id]?.ebl) && !certsToBank(st, s, set.docs).length;
+  const onReg = eblOnFile(st, s) && !certsToBank(st, s, set.docs).length;
   return set.received ? b("", "") : onReg ? waitSaid ? b("", "") : you ? b(". Received once the eBL reaches you", "، وتُعدّ مستلمة حين يصلكم سند الشحن الإلكتروني") : b(". Received once the eBL reaches it", "، وتُعدّ مستلمة حين يصله سند الشحن الإلكتروني")
     : set.originalsSent ? fragment(msg("bank.originalsWords.1", { courier: { code: `${set.originalsSent.courier ?? ""}` }, at: { date: set.originalsSent.at } }))
     : waitSaid ? b("", "") : b(". Originals not sent yet", "، ولم تُرسل الأصول بعد");
@@ -137,7 +137,7 @@ export const toBankYou = (s: Pick<Shipment, "payment">): Bi =>
 export function setAtBankWords(st: Readable, s: Shipment, set: BankSet, org: string) {
   const imp = short(st, s.importer), bank = short(st, s.bank), seller = short(st, s.exporter), to = short(st, set.to);
   const credit = s.payment === "lc";
-  const onReg = s.docs.some((id) => !!st.docs[id]?.ebl) && !certsToBank(st, s, set.docs).length;
+  const onReg = eblOnFile(st, s) && !certsToBank(st, s, set.docs).length;
   return {
     // (before it is presented: where it goes)
     sub: set.to ? undefined : s.bank ? credit ? renderBi(msg("bank.setAtBankWords.1", { bank: { text: bank }, imp: { text: imp, owns: true } }))
@@ -841,14 +841,14 @@ export function recordGuaranteeWords(st: Pick<State, "orgs" | "docs">, s: Shipme
  * by the importer or the agent; the guarantee returned to the bank, by the importer; cancelled, by the bank.
  */
 export function returnGuaranteeWords(st: Pick<State, "orgs" | "docs">, s: Shipment, org: string): { title: Bi; body: Bi } | undefined {
-  const g = s.guarantee;
+  const g = guaranteeOf(s);
   if (!g) return undefined;
   const bank = (g.bank && st.orgs[g.bank]?.short) || b("the bank", "البنك");
   const agent = (s.agent && st.orgs[s.agent]?.short) || agentOf(st, s);
   const imp = st.orgs[s.importer]?.short ?? b("the importer", "المستورد");
-  if (g.back && org === g.bank) return { title: b("Record the shipping guarantee cancelled", "سجّلوا إلغاء الضمان الملاحي"),
+  if (guaranteeGivenBack(s) && org === g.bank) return { title: b("Record the shipping guarantee cancelled", "سجّلوا إلغاء الضمان الملاحي"),
     body: renderBi(msg("bank.returnGuaranteeWords.1", { ref: { code: `${g.ref}` } })) };
-  if (g.back) return { title: b("Record the shipping guarantee returned", "سجّلوا إعادة الضمان الملاحي"),
+  if (guaranteeGivenBack(s)) return { title: b("Record the shipping guarantee returned", "سجّلوا إعادة الضمان الملاحي"),
     body: renderBi(msg("bank.returnGuaranteeWords.2", { ref: { code: `${g.ref}` }, bank: { text: bank } })) };
   return org === s.agent ? { title: b("Record the original bill of lading taken", "سجّلوا تسلّم أصل سند الشحن"),
     body: renderBi(msg("bank.returnGuaranteeWords.3", { bill: { docType: "BL" }, imp: { text: imp }, bank: { text: bank, owns: true }, ref: { code: `${g.ref}` } }), { st, s }) }
@@ -891,7 +891,7 @@ export function titlePassWords(st: Pick<State, "orgs"> & Partial<Pick<State, "ba
   const coll = s.payment === "cad", { set, decided } = titleBankStep(st, s, org);
   const to = withDocsTo ? short(st, withDocsTo) : undefined;
   return {
-    amendAsked: s.bl?.amend && s.bl.doc === doc.id ? renderBi(msg("bank.titlePassWords.1", { issuer: { text: short(st, s.bl.issuer) } })) : undefined,
+    amendAsked: billAmendingDoc(s, doc.id) ? renderBi(msg("bank.titlePassWords.1", { issuer: { text: short(st, billIssuer(s)) } })) : undefined,
     withDocs: to ? renderBi(msg("bank.titlePassWords.2", { to: { text: to } })) : undefined,
     // (until the bank has recorded its step on the documents, no step on the eBL is put forward)
     first: !set || decided ? undefined : coll
@@ -906,7 +906,7 @@ export function titlePassWords(st: Pick<State, "orgs"> & Partial<Pick<State, "ba
 /** One step on an eBL's title, in the words of its form (parties.ts byHand): returned, transferred (a straight eBL),
  * handed over (to the party a bill to order names), or endorsed. Its button, its heading and what is signed. */
 export function titleStepWords(st: Pick<State, "orgs" | "docs">, doc: Doc, x: { kind: string; to: string }, holder?: string, s?: Shipment, claimSent?: boolean) {
-  const e = doc.ebl, n = (st.orgs[x.to]?.short) || b(x.to, x.to);
+  const e = eblOf(doc), n = (st.orgs[x.to]?.short) || b(x.to, x.to);
   const how = x.kind === "return" ? "return" : e?.form === "straight" ? "transfer" : e && byHand(e, doc.consignee) ? "hand" : "endorse";
   const W = {
     return: [renderBi(msg("bank.titleStepWords.1", { n: { text: n } })), renderBi(msg("bank.titleStepWords.2", { n: { text: n } })), renderBi(msg("bank.titleStepWords.3", { number: { code: `${doc.number}` }, n: { text: n } }))],
@@ -958,16 +958,16 @@ export function eblGoesTo(st: State, s: Shipment, a: Actor, nowIso: string): str
  * it never concerned.
  */
 export function eblCardWords(st: Pick<State, "orgs"> & Partial<Pick<State, "bankSets">>, s: Shipment, doc: Doc, org: string, goesTo?: string) {
-  const e = doc.ebl;
+  const e = eblOf(doc), stage = eblStage(doc), holderId = eblHolderOf(doc);
   if (!e) return undefined;
   const named = [s.sellerBank, s.bank, s.bankHold?.bank].includes(org);
   if (org !== s.exporter && !named && !e.steps.some((x) => x.to === org || x.by === org)) return undefined;
-  const n = (id?: string) => short(st, id), imp = n(s.importer), holder = n(e.holder);
+  const n = (id?: string) => short(st, id), imp = n(s.importer), holder = n(holderId);
   const bank = st.orgs[org]?.kind === "bank";
-  const held = e.holder === org && e.state === "active";
+  const held = holdsActiveEbl(doc, org);
   const had = e.steps.some((x) => x.to === org);
   // the holder asked this agent or line to take it back: for delivery, or for paper originals in its place
-  const ask = e.state === "surrendering" ? e.ask : undefined;
+  const ask = surrenderAsk(doc);
   const askedMe = ask?.to === org;
   // the surrender to this agent (its acceptance is the next step)
   const given = e.steps.findLast((x) => x.kind === "surrendered" && x.to === org);
@@ -990,17 +990,17 @@ export function eblCardWords(st: Pick<State, "orgs"> & Partial<Pick<State, "bank
       : byHand(e, doc.consignee) ? renderBi(msg("bank.eblCardWords.3", { imp: { text: imp } }))
       : s.payment === "advance" ? renderBi(msg("bank.eblCardWords.4", { imp: { text: imp } }))
       : renderBi(msg("bank.eblCardWords.5", { imp: { text: imp } }))
-    : e.state === "surrendered" ? (e.holder === org
+    : stage === "surrendered" ? (holderId === org
       ? b(`Surrendered to you for delivery by ${n(given?.by).en}, ${fmtDate(given?.at, "en")}.`, `سلّمه إليكم ${n(given?.by).ar} لاستلام البضاعة، ${fmtDate(given?.at, "ar")}.`)
       : renderBi(msg("bank.eblCardWords.6", { holder: { text: holder } })))
     : askedMe ? undefined
     : ask ? (ask.why === "paper" ? renderBi(msg("bank.eblCardWords.7", { to: { text: n(ask.to) } })) : renderBi(msg("bank.eblCardWords.8", { to: { text: n(ask.to) } })))
     // switched to paper: who issues the originals, and to whom (its last holder, R22b)
-    : e.state === "paper" && paperBy ? (paperBy.to === org
+    : stage === "paper" && paperBy ? (paperBy.to === org
       ? renderBi(msg("bank.eblCardWords.9", { at: { date: paperBy.at }, by: { text: n(paperBy.by) } }))
       : paperBy.by === org ? renderBi(msg("bank.eblCardWords.10", { at: { date: paperBy.at }, to: { text: n(paperBy.to) } }))
       : renderBi(msg("bank.eblCardWords.11", { at: { date: paperBy.at }, by: { text: n(paperBy.by) }, to: { text: n(paperBy.to) } })))
-    : e.state !== "active" ? b("No longer active on Sila.", "لم يعد سارياً في صلة.")
+    : stage !== "active" ? b("No longer active on Sila.", "لم يعد سارياً في صلة.")
     : had || org === s.exporter ? renderBi(msg("bank.eblCardWords.12", { holder: { text: holder } }))
     // (its issuer: it comes back to it only on surrender, when no agent of its is on Sila to take it)
     : org === e.carrier ? (surrenderee(st, s, e) === org
