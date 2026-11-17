@@ -44,7 +44,7 @@ export function blIssueWords(st: Pick<State, "orgs" | "docs">, s: Shipment & { b
     eblBlocked: !eblReady(st, org) ? b("Sila is still verifying your company", "ما زالت صلة تتحقق من شركتكم")
       : holder && !eblReady(st, holder) ? fragment(msg("blWords.blIssueWords.1", { holder: { text: short(st, holder) } })) : undefined,
     status: bl.state === "checking" ? renderBi(msg("blWords.blIssueWords.2", { shipper: { text: shipper } }))
-      : bl.state === "changes" ? fragment(msg("blWords.blIssueWords.3", { shipper: { text: shipper }, text: { code: `${lastNote.text}` }, lastNote: { key: lastNote ? "yes" : "no" } }))
+      : bl.state === "changes" ? fragment(msg("blWords.blIssueWords.3", { shipper: { text: shipper }, text: { code: `${lastNote?.text ?? ""}` }, lastNote: { key: lastNote ? "yes" : "no" } }))
       : bl.state === "approved" ? fragment(msg("blWords.blIssueWords.4", { shipper: { text: shipper } }))
       : bl.state === "issued" ? b(`Issued ${issuedAs} on ${fmtDate(issued?.at ?? "", "en")}.${holderNow ? (issued!.ebl!.state === "surrendered" ? ` Surrendered to ${holderNow.en} for delivery.` : ` Held by ${holderNow.en}.`) : ""}`,
         `صدر ${blKindName(bl.kind ?? "ebl", bl.toOrder).ar} في ${fmtDate(issued?.at ?? "", "ar")}.${holderNow ? (issued!.ebl!.state === "surrendered" ? ` وسُلّم إلى ${holderNow.ar} لاستلام البضاعة.` : ` وهو لدى ${holderNow.ar}.`) : ""}`)

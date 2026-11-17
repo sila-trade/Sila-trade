@@ -203,13 +203,16 @@ const FOOTWEAR = ["6402", "6403", "6404"];
 // refined sunflower, soya, palm and corn oil, then the crude
 const COOKING_OIL = ["151219", "150790", "151190", "151529", "1512", "1507", "1511", "1515"];
 const TABLEWARE = ["691110", "6912", "392410", "7013"];
+const CHICKEN = ["020711", "020712", "020713", "020714", "010511", "010594"];
 const TRADE_NAMES: Record<string, string[]> = {
   basmati: ["100630"], sella: ["100630"], jasmine: ["100630"], parboiled: ["100630"],
   smartphone: ["851713"], smartphones: ["851713"], mobile: ["851713"], iphone: ["851713"],
   laptop: ["847130"], laptops: ["847130"], notebook: ["847130"],
   tyre: ["4011"], tyres: ["4011"], tire: ["4011"], tires: ["4011"],
   ghee: ["040590"], fridge: ["8418"], refrigerator: ["8418"], conditioner: ["8415"], conditioners: ["8415"],
-  solar: ["854143"], chicken: ["0207", "0105"], chickens: ["0207", "0105"],
+  // chicken is the fowl of the species Gallus domesticus: its meat (0207.11 to .14) and the live birds (0105.11, 0105.94),
+  // not the turkeys, ducks and geese of the rest of 02.07 ("whole chicken" found only those, manual run 15, M157)
+  solar: ["854143"], chicken: CHICKEN, chickens: CHICKEN, broiler: CHICKEN, broilers: CHICKEN, griller: CHICKEN, grillers: CHICKEN,
   vitrified: ["690721"],
   // medicines by their form and kind: in measured doses (3004), antibiotics among them (3004.20, 3003.20 in bulk)
   tablets: ["3004"], capsules: ["3004"], antibiotic: ["300420", "300320"], antibiotics: ["300420", "300320"],
@@ -267,6 +270,8 @@ const TRADE_PHRASES: Record<string, string[]> = {
   "smart tv": ["852872"], "led tv": ["852872"], "computer monitor": ["852852"],
   // a Wi-Fi router or access point is network apparatus of 8517.62 (manual run 4, M37): not the Wi-Fi watches or remotes
   "wifi router": ["851762200004"], "wireless router": ["851762200004"], "wifi access point": ["851762200005"], "wireless access point": ["851762200005"],
+  // a whole chicken is the bird not cut in pieces (0207.11 fresh or chilled, 0207.12 frozen)
+  "whole chicken": ["020711", "020712"], "whole chickens": ["020711", "020712"], "frozen whole chicken": ["020712"], "whole frozen chicken": ["020712"],
   "bed sheet": ["6302"], "bed linen": ["6302"], "duvet cover": ["6302"],
   "light bulb": ["853952", "8539"], "led bulb": ["853952"], "led lamp": ["853952"], "led light": ["853952", "9405"],
   // a panel light is a ceiling (or wall) lighting fitting: for LED light sources only, 9405.11; other LED fittings 9405.42
@@ -309,7 +314,7 @@ const AR_NAMES: Record<string, string[]> = {
   فنجان: ["691110", "6912"], فناجين: ["691110", "6912"], ملاعق: ["8215", "392410"], ملعقة: ["8215", "392410"], سكاكين: ["8211", "8215"],
   شراشف: ["6302", "940440"], شرشف: ["6302", "940440"], ملاءات: ["6302"], ثلاجة: ["8418"], ثلاجات: ["8418"], براد: ["8418"],
   مكيف: ["8415"], مكيفات: ["8415"], جوال: ["851713"], جوالات: ["851713"], موبايل: ["851713"], لابتوب: ["847130"],
-  رز: ["100630"], أرز: ["100630"], بسمتي: ["100630"], سكر: ["170199"], تمر: ["080410"], تمور: ["080410"], دجاج: ["0207", "0105"],
+  رز: ["100630"], أرز: ["100630"], بسمتي: ["100630"], سكر: ["170199"], تمر: ["080410"], تمور: ["080410"], دجاج: CHICKEN,
   تيشيرت: ["6109"], تيشرت: ["6109"], جينز: ["620342", "620462"], بنطلون: ["6203", "6204"], بناطيل: ["6203", "6204"],
   أثاث: ["9403", "9401"], كرسي: ["9401"], كراسي: ["9401"], كنب: ["940161", "940171"], كنبة: ["940161", "940171"], أريكة: ["940161", "940171"],
   طاولة: ["9403"], طاولات: ["9403"], بطارية: ["8506", "8507"], بطاريات: ["8506", "8507"], لمبة: ["853952", "8539"], لمبات: ["853952", "8539"],
@@ -349,7 +354,7 @@ const AR_PHRASES: Record<string, string[]> = {
   "قطع غيار": ["8708"], "قطع غيار سيارات": ["8708"], "علب بلاستيك": ["392410", "392310"], "حافظات طعام": ["392410"],
   "مكنسة كهربائية": ["8508"], "غسالة صحون": ["842211"], "غسالات صحون": ["842211"], "نشافة ملابس": ["845121"],
   "ألواح شمسية": ["854143"], "سجائر إلكترونية": ["240412", "854340"], "سجائر الكترونية": ["240412", "854340"], "مضادات حيوية": ["300420", "300320"],
-  "مضخة ماء": ["841370", "841381"], "مضخة مياه": ["841370", "841381"], "مضخات مياه": ["841370", "841381"], "فلفل أحمر": ["09042"], "سكاكين مطبخ": ["821192", "821490"], "دجاج مجمد": ["020712", "020714"],
+  "مضخة ماء": ["841370", "841381"], "مضخة مياه": ["841370", "841381"], "مضخات مياه": ["841370", "841381"], "فلفل أحمر": ["09042"], "سكاكين مطبخ": ["821192", "821490"], "دجاج مجمد": ["020712", "020714"], "دجاج كامل": ["020711", "020712"],
 };
 
 /**
@@ -453,7 +458,9 @@ export function searchTariff(q: string, limit = 8): KwLine[] {
   // a trade phrase in the query names its line outright: those lines alone
   const said = words.join(" ");
   // (at a word's start: "glass cup" is not in "fibreglass cups")
-  const phrased = Object.entries(PHRASES).filter(([n]) => ` ${said}`.includes(` ${n}`)).flatMap(([, codes]) => codes);
+  // (a longer phrase says more than one inside it: "frozen whole chicken" is the frozen bird, not "whole chicken"'s two)
+  const hits = Object.entries(PHRASES).filter(([n]) => ` ${said}`.includes(` ${n}`));
+  const phrased = hits.filter(([n]) => !hits.some(([m]) => m !== n && m.includes(n))).flatMap(([, codes]) => codes);
   if (phrased.length) return linesUnderAny(phrased, limit);
   if (!known.length) return [];
   const scored: { i: number; score: number; matched: number }[] = [];

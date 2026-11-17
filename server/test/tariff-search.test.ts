@@ -87,6 +87,14 @@ describe("the tariff search", () => {
     expect(codes("fibreglass cups").some((c) => c.startsWith("7013"))).toBe(false);
   });
 
+  it("finds chicken among the fowls of Gallus domesticus, never the turkeys, ducks or geese (manual run 15, M157)", () => {
+    for (const q of ["whole chicken", "frozen whole chicken", "chicken", "frozen chicken", "chicken breasts", "broilers", "دجاج", "دجاج مجمد", "دجاج كامل"])
+      expect(codes(q).filter((c) => /^02072|^02074|^02075|^02076/.test(c)), q).toEqual([]);
+    expect(codes("frozen whole chicken")[0]).toMatch(/^020712/);
+    expect(codes("whole chicken").every((c) => /^02071[12]/.test(c))).toBe(true);
+    expect(codes("frozen chicken breasts")[0]).toBe("020714000015");
+  });
+
   it("finds towels, filing cabinets and shelving where the HS notes put them (B6, Y1 by hand on Test, 8 November)", () => {
     // terry bath towels, the common kind, are 6302.60; Kuwait's "ordinary towels and bath towels" (6302.91.20) are the other weaves
     expect(codes("bath towels").slice(0, 2)).toEqual(["630260000000", "630291200000"]);

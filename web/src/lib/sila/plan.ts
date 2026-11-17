@@ -1450,7 +1450,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
       if (said?.pay && !saleBeforeRelease(s)) { const space = bankSpace(st, s, me.org.id);
         return { step: "settle", tone: "do", title: inLang(tx, msg("lead.planOf.328", { buyer: { code: `${buyer}` } })),
           // (a bill of lading to the bank's order; an air waybill or a road consignment note names it consignee)
-          body: inLang(tx, msg("lead.planOf.364", { refIn: { code: `${refIn(s.financing!.answer!.ref)}` }, part2: { text: { en: `${held ? "with the eBL, endorsed to you" : s.mode === "sea" ? "under the bill of lading made out to your order" : `as consignee on the ${s.mode === "air" ? "air waybill" : "road consignment note"}`}`, ar: `${held ? "بسند الشحن الإلكتروني المظهَّر إليكم" : s.mode === "sea" ? "بسند الشحن لأمركم" : `مرسلةً إليكم ${s.mode === "air" ? "بوثيقة الشحن الجوي" : "بسند النقل البري"}`}` } } })),
+          body: inLang(tx, msg("lead.planOf.364", { refIn: { code: `${refIn(s.financing!.answer!.ref)}` }, part2: { text: { en: `${held ? "with the eBL, endorsed to you" : s.mode === "sea" && s.billKind !== "swb" ? "under the bill of lading made out to your order" : `as consignee on the ${s.mode === "sea" ? lowerFirst(docOn(s, "BL").en) : s.mode === "air" ? "air waybill" : "road consignment note"}`}`, ar: `${held ? "بسند الشحن الإلكتروني المظهَّر إليكم" : s.mode === "sea" && s.billKind !== "swb" ? "بسند الشحن لأمركم" : `مرسلةً إليكم ${s.mode === "sea" ? `ب${docOn(s, "BL").ar}` : s.mode === "air" ? "بوثيقة الشحن الجوي" : "بسند النقل البري"}`}` } } })),
           primary: { kind: "link" as const, href: space ? `/request/?t=${space.token}#financing` : `/trade/shipment/?id=${s.id}#financing`, label: inLang(tx, msg("lead.planOf.120")) } }; }
       // (financed by the bank: the importer signed its trust receipt, or agreed its Murabaha sale, and pays nothing now)
       const tr = financedBy(s) === "trust_receipt";
@@ -2421,7 +2421,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
         ...page("/request/bl/", f ? { en: "Open the draft", ar: "افتحوا المسودة" } : { en: "Draft the eBL", ar: "أعدّوا سند الشحن" }) };
       if (f.state === "changes") { const asked = f.notes[f.notes.length - 1]?.text;
         return { tone: "fix", title: inLang(tx, msg("lead.planOf.724", { name: { code: `${name(shipper)}` } })),
-          body: inLang(tx, msg("lead.planOf.725", { replace: { code: `${asked.replace(/[.\s]+$/, "")}` }, asked: { key: asked ? "yes" : "no" } })),
+          body: inLang(tx, msg("lead.planOf.725", { replace: { code: `${(asked ?? "").replace(/[.\s]+$/, "")}` }, asked: { key: asked ? "yes" : "no" } })),
           ...page("/request/bl/", { en: "Make the change", ar: "أجروا التعديل" }), secondary: message(shipper) }; }
       if (f.state === "checking") return { tone: "wait", title: inLang(tx, msg("lead.planOf.726", { name: { code: `${name(shipper)}` } })),
         body: inLang(tx, msg("lead.planOf.727")), primary: message(shipper) };
@@ -2645,7 +2645,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
   // paid in advance and the transfer sent: the seller confirms once the money is in its account
   // (what it still owes before the order, its product papers, said with it)
   if (paymentWait && isImporter && !!transferSent && othersNow.every((i) => i.owner === s.exporter)) return { tone: "wait", title: inLang(tx, msg("lead.asksOf.30", { name: { code: `${name(s.exporter)}` } })),
-    body: `${differs}${transferOff ? `${inLang(tx, msg("lead.transferOff.do", { name: { code: `${name(s.exporter)}` }, proforma: { docType: "PROFORMA" } }), { s })} ` : ""}${inLang(tx, msg("lead.planOf.775"))}${othersNow.length ? (" " + inLang(tx, msg("lead.planOf.876", { othersNow: { code: `${list(othersNow)}` } }))) : ""}`,
+    body: `${differs}${transferOff ? `${inLang(tx, msg("lead.transferOff.do", { proforma: { docType: "PROFORMA" } }), { s })} ` : ""}${inLang(tx, msg("lead.planOf.775"))}${othersNow.length ? (" " + inLang(tx, msg("lead.planOf.876", { othersNow: { code: `${list(othersNow)}` } }))) : ""}`,
     // (and the new transfer's confirmation sent from here, as a corrected version of the one that differs)
     primary: message(s.exporter), ...(transferOff && correctable(st, s, me.actor, transferSent) ? { secondary: { kind: "submit" as const, key: transferSent.key, label: inLang(tx, msg("lead.transferOff.send")) } } : {}) };
   if (paymentWait && !isImporter && !othersNow.length) return { tone: "wait",
