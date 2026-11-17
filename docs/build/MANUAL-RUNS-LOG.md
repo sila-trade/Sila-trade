@@ -1228,3 +1228,37 @@ For the owner:
 - DPU: the invoice says its price includes unloading at Shuwaikh and shows it apart (USD 640, about KWD 197.6). The
   customs value keeps it in (KWD 27,014.174). Should unloading at the port of import the invoice shows apart come off,
   as D-term duty and delivery after import do (value.ts afterImport)?
+
+## Run 22: documentary collection, documents against payment (URC 522), air, air waybill consigned to the collecting bank, DDP the buyer's warehouse in Al-Rai, steel wristwatches from Switzerland, supplier and cargo agent new by link, the supplier names the broker
+
+File SF-26-01015 on the local copy. Bayan Foods Trading buys 600 quartz and 180 automatic steel wristwatches (HS
+9102.11, 9102.21, duty 5%) from Valmont Horlogerie SA (new, by link, Biel), DDP its warehouse in Al-Rai, USD 126,960,
+the invoice showing apart the Kuwait duty and the delivery after import it includes (USD 6,410); documents against
+payment through Warba Bank (by link) as collecting bank; Alpine Gulf Air Cargo's air waybill 818-64022136 consigned to
+Warba Bank, flight AG 571 Zurich to Kuwait; Dasman Air Cargo Services (new, by link) as the airline's cargo agent. At
+opening the importer left the clearance to the supplier under DDP and had documents sent on automatically. The importer
+named Warba Bank and sent it the link; Warba took on the collection (WB-IC-26-0912). The supplier accepted, named
+Al-Waha as broker (already appointed by the importer; Al-Waha accepted from its requests), sent its proforma, gave its
+collection instruction (proceeds to its account, charges for the seller, return if unpaid), sent the invoice and the
+air waybill (the invoice stood in for the packing list and the certificate of origin), with the flight dates, and
+recorded the originals sent by DHL. Warba recorded them received, presented with its request for payment (USD 126,960
+by 24 November); the importer marked it paid; Warba recorded the payment and the release, which released the goods
+consigned to it (WB-IC-26-0912/R), and the proceeds remitted (WB-OUT-26-7713). Dasman issued the delivery order on
+that release (DAS/KWI/DO/26-4471). Khalid approved (customs value KWD 37,226.322, checked by hand: (126,960 - 6,410)
+× 0.308804; duty KWD 1,861.316) and filed (TD-KWI-26-0118907); the desk saw no signals and PAI's inspection and
+sample test; the importer marked the goods released. Importer, broker, supplier, bank, agent and desk read in Arabic at
+phone width (390 px, no overflow).
+
+Reader misses (typed by hand):
+- the invoice: the duty and delivery after import a DDP price shows apart (USD 6,410) not read into its field.
+- the air waybill: the cargo agent named in its handling information not picked, as in run 16.
+- goods search: "quartz wristwatch stainless steel" finds stainless steel scrap and pipes, no watches; "wrist watch"
+  lists the precious-metal lines of 9101 first. "wristwatch" and "watches" find 9102.
+
+Defects: none fixed in this run.
+
+Logged, not changed:
+- "Name your bank" opens on Burgan Bank, the first in the list, rather than on no bank.
+- The tariff's English reads "automatic display" for 9101.11 and "mechanical display" for 9102.11, both آلية.
+- The supplier's and the cargo agent's links close once the declaration is approved; a remittance recorded after that
+  reaches the supplier by e-mail only.
