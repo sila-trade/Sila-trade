@@ -85,6 +85,7 @@ Done means: every area's count at zero, the walks passing with step 4's rules, a
 |---|---|---|
 | 17 Nov | Step 0: the scan and its baseline in `scripts/check.sh` and CI | 3,725 |
 | 17 Nov | Originals and title at zero: every rule, sentence, page and screen asks bills.ts (where the originals are, the guarantee, the draft bill, the eBL). Found on the way: "the bill is being amended" answered three ways, now one (billAmending, the action's answer). The scan widened to the server (its routes, e-mails, jobs, the eBL exchange); its reads of the other areas entered the baseline once | 2,901 (money 1,028, rows 780, stage 569, declaration 524) |
+| 17 Nov | Document rows at zero: rows.ts holds where a row stands, its document, where it came from, its versions, its records, and customs' questions and the requests. Found on the way: every screen but two read a row's stored deadline, not the deadline as it stands (D800's class, still live on the step lists, desks, sheet and guide lines); plan.ts had its own "late" rule; file-page.ts re-derived "the reason while it applies" twice; the newer version of a document was found by hand in nine places | 2,099 (money 1,028, stage 558, declaration 513) |
 
 ## Pace
 

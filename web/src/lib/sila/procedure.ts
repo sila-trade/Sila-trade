@@ -15,7 +15,7 @@ import { permitsFirst } from "./process";
 import { declarationGaps, gapsSaid } from "./filing";
 import { arFem, lowerFirst, owns, upperFirst, listIn } from "../i18n";
 import { partAr } from "./parties";
-import { askingBank, awaitsConfirm, docIn, fromQuestion, keptByImporter, refusingBank, rowChecked, rowDoc, rowDocId, rowReason, sentBack, toSend } from "./rows";
+import { askingBank, awaitsConfirm, docIn, fromQuestion, keptByImporter, optionalAsked, refusingBank, rowChecked, rowDoc, rowDocId, rowReason, sentBack, toSend } from "./rows";
 
 // The import's procedure as far as Sila goes, in one place: what each step of a file waits for, in the order Kuwait's
 // procedure has it (research/07, research/20). Two kinds of blocker (refuse.ts): a refusal is who may act and what the
@@ -300,7 +300,7 @@ export function approveBlockers(st: St, s: Shipment, a: Actor): Blocker[] {
       if (sentBack(it) || gateOf(it) === "release" || fromFiling(it)) continue;
       const owner = short(st, it.owner, { en: "its sender", ar: "مرسله" }), n = out.length;
       // a document no rule requires, that the importer chose to add, flags only
-      const optional = !!it.rule && !!s.asked?.includes(it.rule);
+      const optional = optionalAsked(s, it.rule);
       // (what stands, and what to do about it where it holds the approval: a document only flagged never says to wait for
       // it, under "Signing doesn't wait for these", D466)
       const held = (code: string, fact: Bi, then: Bi) => out.push(optional ? { ...flag(code, fact.en, fact.ar), fact }

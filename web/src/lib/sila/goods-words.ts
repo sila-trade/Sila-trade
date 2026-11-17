@@ -5,7 +5,7 @@ import { partAr } from "./parties";
 import type { BlKind, Financing, Mode, Payment, Shipment, State } from "./types";
 import { buyerCarries } from "./incoterms";
 import { dueOf } from "./engine";
-import { keptByImporter, sentBack } from "./rows";
+import { codesConfirmed, keptByImporter, sentBack } from "./rows";
 
 // What the goods and duty card says (goods.tsx): the invoice it waits for, each line's code and duty, the duty-free claim,
 // the customs system's figure against the estimate, and the codes confirmed, as functions of the file (the owner,
@@ -50,9 +50,10 @@ export const dutyGapWords = (gap: number): Bi => { const pct = Math.round(Math.a
 
 /** The codes the broker confirmed, by whom and when. */
 export function codesConfirmedWords(st: Pick<State, "people">, s: Shipment): Bi | undefined {
-  if (!s.codes) return undefined;
-  const by = st.people[s.codes.by]?.name ?? b("the broker", "المخلّص");
-  return renderBi(msg("goods.codesConfirmedWords.1", { by: { text: by }, at: { date: s.codes.at } }));
+  const c = codesConfirmed(s);
+  if (!c) return undefined;
+  const by = st.people[c.by]?.name ?? b("the broker", "المخلّص");
+  return renderBi(msg("goods.codesConfirmedWords.1", { by: { text: by }, at: { date: c.at } }));
 }
 /** The exchange rates the estimate uses: the Central Bank of Kuwait's of a day. */
 export const ratesWords = (date: string): Bi => renderBi(msg("goods.codesConfirmedWords.2", { date: { date: date } }));

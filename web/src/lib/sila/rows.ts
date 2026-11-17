@@ -1,4 +1,4 @@
-import type { ChecklistItem, Doc, ItemState, Question, Request, State } from "./types";
+import type { ChecklistItem, Doc, ItemState, Question, Request, Shipment, State } from "./types";
 
 // The document rows' facts (docs/build/FACTS-PLAN.md): where a row stands and the document filed in it. Only these, the
 // actions that write a row and the projection of who sees what read a row's state or its document; every rule, sentence,
@@ -90,3 +90,9 @@ export const requestUntil = (r: Pick<Request, "until"> | undefined) => r?.until;
 export const requestWithdrawn = (r: Pick<Request, "withdrawn"> | undefined) => r?.withdrawn;
 export const requestDeclined = (r: Pick<Request, "declined"> | undefined) => r?.declined;
 export const requestTakenBack = (r: Pick<Request, "takenBack"> | undefined) => r?.takenBack;
+
+// what the file asks beyond its rows
+/** The broker confirmed the goods' codes: its record (who, when). */
+export const codesConfirmed = (s: Pick<Shipment, "codes">) => s.codes;
+/** A document the rules make optional was asked for on this file all the same. */
+export const optionalAsked = (s: Pick<Shipment, "asked">, rule: string | undefined) => !!rule && !!s.asked?.includes(rule);

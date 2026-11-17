@@ -1,11 +1,10 @@
 {
  "note": "Reads of a state field outside the fact functions (server/scripts/check-reads.mjs, docs/build/FACTS-PLAN.md), per file and area: each count may only fall, to zero.",
- "total": 2106,
+ "total": 2099,
  "areas": {
   "declaration": 513,
   "stage": 558,
-  "money": 1028,
-  "rows": 7
+  "money": 1028
  },
  "files": {
   "server/src/chain/chain.ts": {
@@ -214,11 +213,7 @@
    "stage": 4
   },
   "web/src/lib/sila/goods-card.ts": {
-   "declaration": 9,
-   "rows": 1
-  },
-  "web/src/lib/sila/goods-words.ts": {
-   "rows": 5
+   "declaration": 9
   },
   "web/src/lib/sila/gov.ts": {
    "declaration": 6
@@ -301,8 +296,7 @@
   "web/src/lib/sila/procedure.ts": {
    "stage": 18,
    "money": 12,
-   "declaration": 23,
-   "rows": 1
+   "declaration": 23
   },
   "web/src/lib/sila/process.ts": {
    "declaration": 4,

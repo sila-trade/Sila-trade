@@ -5,7 +5,7 @@ import { antiDumpingSaid } from "./regulation/antidumping";
 import { isFileBroker } from "./policy";
 import { dutyGap, postponedSaid } from "./tariff";
 import type { Shipment, State } from "./types";
-import { rowDoc, rowDocId } from "./rows";
+import { codesConfirmed, rowDoc, rowDocId } from "./rows";
 
 // The goods and duty card on the importer's and the broker's file (goods.tsx GoodsCard), as one reader sees it: whether
 // the invoice's lines are in, each line's notes, the duty-free claim, the customs system's figure against the estimate,
@@ -35,7 +35,7 @@ export function dutyCard(st: State, s: Shipment, org: string, ws?: string, ready
     gap: s.declaration.duty && gap !== undefined ? dutyGapWords(gap) : undefined,
     // the codes: confirmed (by whom, when); the file's broker confirms them; or the importer waits for it to. Once the
     // declaration is approved (its codes signed off with it), filed, or the file closed, nothing is left to confirm
-    codes: s.codes ? { confirmed: codesConfirmedWords(st, s) }
+    codes: codesConfirmed(s) ? { confirmed: codesConfirmedWords(st, s) }
       : isClosed(s) || s.declaration.state === "approved" ? undefined
       : ws === "broker" && isFileBroker(s, { org, person: "" }) ? { confirm: true, blocked: lines.some((l) => l.hs.length !== 12) || (ready && est.unknown > 0) || est.each.some((x) => x.prohibited.length > 0) }
       : { byBroker: true },
