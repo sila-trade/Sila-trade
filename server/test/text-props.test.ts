@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { leftToSay, repeatedSentence, saidTwiceOnPage, strangersNamed, tenseSlips } from "@core/workflow/text-props";
+import { changedToItself, leftToSay, repeatedSentence, saidTwiceOnPage, strangersNamed, tenseSlips } from "@core/workflow/text-props";
 import { workflowMail } from "../src/mail/templates";
 import { MAIL } from "@core/mail";
 import { sentencesOf } from "@core/workflow/text-props";
@@ -145,5 +145,18 @@ describe("a page says each thing once, measured alike in both languages", () => 
       leftToSay(items[2].lines[0], items[3].lines[0], [...names], [...things]);
     } finally { Array.prototype.sort = sort; }
     expect(long).toBe(0);
+  });
+});
+
+describe("a change said only where the value changed (docs/build/FACTS-PLAN.md step 4, D803)", () => {
+  it("finds a value said to change to itself, and nothing in a real change", () => {
+    expect(changedToItself("- Goods: Flags and paving, hearth or wall tiles → Flags and paving, hearth or wall tiles\n- Tariff code: 690721 → 690722")).toBe("Flags and paving, hearth or wall tiles → Flags and paving, hearth or wall tiles");
+    // (goods are listed with semicolons: a line added is a change)
+    expect(changedToItself("Goods: Luminaires and lighting fittings → Luminaires and lighting fittings; meat of bovine animals")).toBeUndefined();
+    expect(changedToItself("Payment: Letter of credit → Open account.")).toBeUndefined();
+    expect(changedToItself("Code: 690721 → 690722")).toBeUndefined();
+    expect(changedToItself("Changed from Open account → Open account")).toBe("Open account → Open account");
+    expect(changedToItself("البضاعة: بلاط → بلاط")).toBe("بلاط → بلاط");
+    expect(changedToItself("No arrow here.")).toBeUndefined();
   });
 });

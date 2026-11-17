@@ -158,3 +158,14 @@ describe("a change to the order the supplier accepted", () => {
     expect(code(() => COMMANDS.withdrawOrderChange(st, seller, id))).toBe("not_importer");
   });
 });
+
+describe("a change said only where the value changed (docs/build/FACTS-PLAN.md step 4)", () => {
+  it("a line added under the same heading says the codes, never the goods' name changed to itself", () => {
+    const id = accepted();
+    const goods = file(id).goods.en;
+    COMMANDS.correctDetails(st, imp, id, { codes: ["940542000000", "940541000000"] });
+    const lines = orderOf(file(id))?.change?.lines.map((l) => l.en) ?? [];
+    expect(lines.some((l) => l === `Goods: ${goods} → ${goods}`)).toBe(false);
+    expect(lines.join("\n")).toMatch(/940542000000 → 940542000000, 940541000000|Goods: /);
+  });
+});

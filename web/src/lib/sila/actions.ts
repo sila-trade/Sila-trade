@@ -3244,13 +3244,23 @@ function termsNamed(s: Shipment, t: NonNullable<Correction["terms"]>) {
 }
 
 /**
+ * A change from one value to another, said once for every notice, e-mail and history line: none where the value didn't
+ * change ("Goods: Flags and paving, hearth or wall tiles → Flags and paving, hearth or wall tiles", manual run E1, D803).
+ * The correction's notices and the change put to the supplier each had their own builder; the walks hold every text to
+ * it (workflow/text-props.ts changedToItself).
+ */
+function changeLine(what: Bi, from: Bi, to: Bi): Bi | undefined {
+  return from.en === to.en && from.ar === to.ar ? undefined : b(`${what.en}: ${from.en} → ${to.en}`, `${what.ar}: ${side(from.ar)} ← ${side(to.ar)}`);
+}
+
+/**
  * What a correction changes of the order the buyer and the seller agreed (`OrderTerms`), each term from what to what;
  * nothing when it changes none of them. Checked as it would be applied, so a change put to the supplier is one it can
  * accept.
  */
 function orderChanges(st: State, s: Shipment, c: Correction): { c: OrderTerms; lines: Bi[] } | undefined {
   const out: OrderTerms = {}, lines: Bi[] = [];
-  const line = (what: Bi, from: Bi, to: Bi) => lines.push(b(`${what.en}: ${from.en} → ${to.en}`, `${what.ar}: ${side(from.ar)} ← ${side(to.ar)}`));
+  const line = (what: Bi, from: Bi, to: Bi) => { const said = changeLine(what, from, to); if (said) lines.push(said); return !!said; };
   const unset = b("not set", "غير محدد");
   // (the goods ordered, while they are the file's own lines; once the supplier's invoice lists them, new codes classify
   // the same goods again: the importer's and its broker's to decide for customs, not a change to the order)
@@ -3258,7 +3268,10 @@ function orderChanges(st: State, s: Shipment, c: Correction): { c: OrderTerms; l
   if (codes?.length && codes.join() !== s.lines.map((l) => l.hs).join() && !docOf(st, s, "INV")?.lines?.length) {
     const { kw } = codesNamed(st, s, codes);
     out.codes = codes;
-    line(b("Goods", "البضاعة"), s.goods, kw ? goodsName(kw) : b(listIn(codes, "en", { and: false }), listIn(codes, "ar", { and: false })));
+    // (a line added under the same heading keeps the goods' name: the codes say the change)
+    const was = s.lines.map((l) => l.hs), many = codes.length > 1 || was.length > 1;
+    if (!line(b("Goods", "البضاعة"), s.goods, kw ? goodsName(kw) : b(listIn(codes, "en", { and: false }), listIn(codes, "ar", { and: false }))))
+      line(b(many ? "Tariff codes" : "Tariff code", many ? "رموز التعرفة" : "رمز التعرفة"), b(listIn(was, "en", { and: false }), listIn(was, "ar", { and: false })), b(listIn(codes, "en", { and: false }), listIn(codes, "ar", { and: false })));
   }
   if ((c.payment && c.payment !== s.payment) || (c.collection && c.collection !== s.collection)) {
     need(!s.bank || !bankAtWork(st, s, s.bank), "bank_at_work", "The bank is acting on this file's credit or collection: the payment stays as it is", "يعمل البنك على اعتماد هذا الملف أو تحصيله: يبقى الدفع كما هو");
@@ -3561,8 +3574,7 @@ export function correctDetails(st: State, a: Actor, shipId: string, c: Correctio
   const billName = (k?: BlKind) => BILL_KINDS.find((x) => x.k === k)?.name ?? b("not set", "غير محدد");
   // (a line from a value to the same value isn't a change: a code changed under the same heading keeps the goods' name,
   // and read "Goods: Flags and paving, hearth or wall tiles → Flags and paving, hearth or wall tiles"; manual run E1)
-  const line = (what: Bi, from: Bi, to: Bi) => (from.en === to.en && from.ar === to.ar ? undefined
-    : b(`${what.en}: ${from.en} → ${to.en}`, `${what.ar}: ${side(from.ar)} ← ${side(to.ar)}`));
+  const line = changeLine;
   const lines = (which: "shared" | "all") => [
     changed.some((x) => x.en === "goods") && line(b("Goods", "البضاعة"), before.goods, s.goods),
     recoded.length > 0 && line(b(recoded.length > 1 ? "Tariff codes" : "Tariff code", recoded.length > 1 ? "رموز التعرفة" : "رمز التعرفة"), b(codesWas, codesWas), b(codesNow, codesNow)),

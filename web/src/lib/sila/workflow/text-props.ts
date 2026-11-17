@@ -281,6 +281,25 @@ const AR_DONE = new RegExp(`(?:^|\\s)(وصلت|وصل|شُحنت|شُحن|أبح
  * A day said in the wrong tense for today: "arrives 10 Nov" once the tenth has come, "arrived 28 Nov" before it
  * (the dates card and the e-mail's arrival line read "Arrives" on the day the goods came in, run K, 10 November).
  */
+/**
+ * A change said where nothing changed: "Goods: Flags and paving tiles → Flags and paving tiles" above the code's change
+ * (manual run E1, D803). A change is said only where its value changed (docs/build/FACTS-PLAN.md, step 4): the first
+ * "a → a" in the text, or none.
+ */
+export function changedToItself(text: string): string | undefined {
+  // (a value runs to the end of its sentence or line: goods are listed with semicolons, "A → A; meat of bovine animals")
+  for (const m of text.matchAll(/([^:;.\n(؛]+?)\s*→\s*([^.\n)→]+)/g)) {
+    const was = m[1].trim(), is = m[2].trim();
+    if (!was || !is) continue;
+    // (the value before the arrow closes the phrase before it: "from A → A")
+    const same = (x: string) => x === is;
+    if (same(was)) return `${was} → ${was}`;
+    const tail = was.split(/\s+/);
+    for (let i = 1; i < tail.length; i++) { const x = tail.slice(i).join(" "); if (same(x)) return `${x} → ${x}`; }
+  }
+  return undefined;
+}
+
 export function tenseSlips(text: string, now: number): string[] {
   const out: string[] = [], today = kuwaitDay(now), year = Number(today.slice(0, 4));
   // (a text with no day in it says no day too early or too late)

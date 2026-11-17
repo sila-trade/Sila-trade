@@ -58,7 +58,8 @@ import { choicesOf, observe } from "@core/workflow/trace";
 import { type Combo, type Valid, complete, every, pairwise, unmet } from "@core/workflow/combos";
 import { leaks } from "@core/workflow/sees";
 import { messageProblems } from "@core/workflow/messages";
-import { dayRepeated, dayTwice, eblCalledBill, lowerStart, namedAgain, repeatedSentence, saidTwiceOnPage, strangersNamed, tenseSlips } from "@core/workflow/text-props";
+import { changedToItself, dayRepeated, dayTwice, eblCalledBill, lowerStart, namedAgain, repeatedSentence, saidTwiceOnPage, strangersNamed, tenseSlips } from "@core/workflow/text-props";
+import { flagsOnFile } from "@core/open";
 import { signableSheetFault } from "@core/workflow/sheet-props";
 import { mailKind } from "@core/mail";
 import { workflowMail } from "../src/mail/templates";
@@ -1130,6 +1131,9 @@ function screenProps(where: string, who: string, words: { screen: string; words:
     for (const o of named) for (const n of [o.name.en, o.short.en].filter((x) => x.length >= 6 && !/[\u0600-\u06FF]/.test(x)))
       if (w.words.ar.includes(n) && !w.words.ar.includes(o.name.ar) && !w.words.ar.includes(o.short.ar)) problems.push(`${where}: ${at(w)} names ${n} in English on its Arabic screen, where it has an Arabic name: "${w.words.ar.slice(0, 200)}"`);
     for (const lang of ["en", "ar"] as const) { const d = twice(w.words[lang]); if (d) problems.push(`${where}: ${at(w)} lists "${d}" twice running: "${w.words[lang].slice(0, 200)}"`); }
+    // a change is said only where the value changed (docs/build/FACTS-PLAN.md step 4: "Goods: tiles → tiles" in the
+    // importer's e-mail above a code's change, manual run E1, D803)
+    for (const lang of ["en", "ar"] as const) { const same = changedToItself(w.words[lang]); if (same) problems.push(`${where}: ${at(w)} says a change where nothing changed, "${same}": "${w.words[lang].slice(0, 200)}"`); }
     // an eBL file's bill is the eBL in any one text, never a bill of lading as well (run L12, 11 November: the supplier read
     // "… issues its bill of lading, Sila sends them to the bank. Then you pass the eBL to the bank", D474)
     if (s.billKind === "ebl" && eblCalledBill(w.words.en))
@@ -1232,8 +1236,34 @@ function deskFaults(where: string) {
 // the companies a page may name, in both languages: a heading that names one says "it" under it (namedAgain)
 // (customs by the word the trade uses for it, "customs releases the goods" under "Customs release": a common noun, no name)
 const companies = () => Object.values(st.orgs).filter((o) => o.kind !== "operator" && o.kind !== "customs").flatMap((o) => [o.name.en, o.short.en, o.name.ar, o.short.ar]);
+/**
+ * What the file's checks leave the importer to settle (open.ts flagsOnFile) is in its step and in the licensed broker's
+ * signing step, whatever the finding (docs/build/FACTS-PLAN.md step 4: the invoice's origin reached the checks alone in
+ * manual run E1, D797 and D798, and a code that differs from the file's reached nothing, D805). One a document already
+ * asked for correction carries is said with that document's row.
+ */
+function openFlags(where: string) {
+  const s = file();
+  if (s.cancelled || isDeclared(s) || !s.importer) return;
+  const out = new Set(s.checklist.filter((i) => i.state === "needs_correction" && !!i.doc).map((i) => i.doc!));
+  const flags = flagsOnFile(st, s).filter((f) => !f.holds && f.settles === s.importer && !f.check.docs.some((d) => out.has(d)));
+  if (!flags.length) return;
+  const p = planOf(s.importer), said = p ? [p.title, typeof p.body === "string" ? p.body : "", ...(p.also ?? []).map((x) => (typeof x === "string" ? x : ""))].join("\n") : "";
+  const MARK: Record<string, RegExp> = { price: /prices differ from the proforma/, reference: /check digit|should be \d/, origin: /origin differs from the file/, codes: /codes on the documents differ/ };
+  for (const f of flags) {
+    const mark = MARK[f.kind === "difference" ? (f.check.key === "origin" ? "origin" : "codes") : f.kind];
+    if (mark && !mark.test(said)) problems.push(`${where}: the importer's step leaves out what the checks leave it to settle (${f.kind}, ${f.check.key}): "${f.check.detail.en.slice(0, 160)}"`);
+  }
+  const broker = s.broker && st.orgs[s.broker] ? licensed(s.broker) : undefined;
+  if (broker && (s.declaration.state === "not_ready" || s.declaration.state === "draft")) {
+    const flagged = new Set(approveBlockers(st, { ...s, declaration: { ...s.declaration, state: "draft" } }, broker).map((x) => x.check).filter(Boolean));
+    for (const f of flags) if (!flagged.has(f.check.key)) problems.push(`${where}: the broker's signing step leaves out what the checks flag (${f.kind}, ${f.check.key}): "${f.check.detail.en.slice(0, 160)}"`);
+  }
+}
+
 function screens(where: string, notices: State["notices"], mails: State["mails"]) {
   if (OFFERED) offered(where);
+  openFlags(where);
   const s = file();
   // a document the checks send back is one a failing check names: never a supplier's for what is the file's own to
   // correct (run E on Test, D350: the invoice sent back for the file's goods line)
