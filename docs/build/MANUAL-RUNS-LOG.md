@@ -969,3 +969,51 @@ Defects:
 - Question for the owner: the credit application's "Documents to call for" leaves out the health and halal
   certificates the file asks for, while the bank's credit form lists them. Should the application suggest every
   document the file needs from the supplier (health, halal, origin), or only the ones a credit usually calls for?
+
+## Run 16: letter of credit under UCP 600, air, air waybill consigned to the issuing bank, CPT Kuwait International Airport, fresh salmon from Norway, supplier and cargo agent new by link
+
+File SF-26-01008 on the local copy. Bayan Foods Trading buys 4,200 kg of fresh whole Atlantic salmon and 1,800 kg of
+fresh fillets (HS 0302.14, 0304.41) from Nordvik Sjømat AS (new, by link, Ålesund), USD 66,120 CPT Kuwait International
+Airport, under Gulf Bank's credit GB-ILC-26-11893 (UCP 600, five documents, the air waybill consigned to Gulf Bank), on
+flight PC 341 from Oslo. PAAF's import permit, a health certificate, and the cargo agent's temperature records at
+arrival. Done on 17 November: the supplier accepted the order by link and sent its proforma; Al-Waha accepted the file;
+the importer sent PAAF's permit and applied for the credit; Gulf Bank issued it. The supplier recorded the flight
+(shipped 16 November, arrived 17 November), sent its documents, chose Al-Sahra Air Cargo Handling as the airline's cargo
+agent and presented to Gulf Bank with its last document, the originals by courier. Gulf Bank recorded the originals,
+honoured, sent its request for payment (GB-ILC-26-11893/P1); on the importer's settlement it released the documents and
+the goods consigned to it (GB-ILC-26-11893/R1). Al-Sahra, asked by link, issued the delivery order against that release
+(ASC/KWI/DO/26-7912) and the temperature records. Khalid approved the declaration and recorded it filed
+(IM-KWI-26-0114093; customs value KWD 20,418.120, duty about KWD 411.327, the whole fish at 0%, the fillets at 5%); the
+pre-arrival desk at the airport saw it with no signals, one check noted and PAFN's sampling; the importer marked the
+goods released. Importer, broker, cargo agent and bank read in Arabic at phone width (390 px, no overflow); the cargo
+agent's e-mails read.
+
+Reader misses (typed by hand, as a sender would; not fixed one by one, on the owner's word of 16 November):
+- the proforma's account number (IBAN) was not read, as in runs 14 and 15.
+- the credit (MT700): 41A, 44C, 43P, 46A, 48 and the documents called for were empty, as in runs 14 and 15.
+- the packing list's harvest date ("Produced") was not read; batch and best-before were.
+- the air waybill's cargo agent, in its handling information, was not picked; chosen by hand.
+- the temperature records have no number of their own; the logger's number was typed as their reference.
+
+Defects:
+- M161 (minor, goods search): 0304.41 (fresh or chilled salmon fillets) and 0304.81 (frozen fillets) listed with the
+  same words, neither saying fresh, frozen or fillets; 0302.14 and 0303.13 (whole, fresh and frozen) likewise. Lines
+  shown together are told apart by the first level whose words differ, the heading included (D771).
+- M163 (minor, wording): the air waybill, already presented to Gulf Bank, read "its last digit should be 4. If it's a
+  mistake, send a corrected version" with no way to send one. The finding alone where the sender can't correct now
+  (UCP 600 Art. 16: only once the bank refuses or returns the set) (D772). The check digit was the pack's mistake, not
+  Sila's: the warning was right.
+- M164 (minor, signed act): Gulf Bank signed "Documents released to the importer", and the act also released the air
+  cargo consigned to it. The signature now reads "…, with the goods consigned to you" (D773).
+- M162 (logged, not changed): the file's goods read "Atlantic salmon and Danube salmon; pacific salmon": the fillets'
+  line is named by the first species its tariff text lists, in lower case, and the fillets are lost. In Arabic the title
+  is both lines' published words whole, about 280 characters with every species' Latin name, as the naming rule keeps
+  them (each line's government words, never cut). The declaration sheet's rows carry the right words.
+- Logged, not changed: before any dates were in, the air waybill's row read "Before arrival · 20 Nov". The cargo agent's
+  page heads "Documents for Bayan Foods Trading". The temperature records ask "Due within the free time after arrival"
+  where the delivery order states no free time. The customs desk shows the open air waybill finding twice ("Approved with
+  these still open" and "One check notes"). The broker's sheet reads "390 صناديق" (the Arabic count takes the singular
+  after 390). The broker's "Bayan Foods Trading sent you" (the importer's own documents passed on) and the supplier's
+  "Last day 30 Nov" (the credit's expiry before the bill was in) are as designed.
+- Question for the owner (as in run 15): the credit application's "Documents to call for" leaves out the health
+  certificate the file asks for. Should the application suggest every document the file needs from the supplier?
