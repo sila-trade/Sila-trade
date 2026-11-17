@@ -2089,7 +2089,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
   }
   // a company whose documents all wait for the seller's payment or its proforma (bank.ts heldOn): the importer's
   // forwarder and the buyer's own carrier, for their own; a company the seller handed its documents to, for those
-  const docsWait = me.org.id !== s.exporter && !isImporter && !isBroker && me.org.kind !== "bank" ? heldOn(s, me.org.id) : undefined;
+  const docsWait = me.org.id !== s.exporter && !isImporter && !isBroker && me.org.kind !== "bank" ? heldOn(st, s, me.org.id) : undefined;
   const handedOnly = !!docsWait && !s.checklist.some((i) => i.owner === me.org.id && isOpen(i));
   // (who handed them over: "it" where that is the seller the heading names, else by its name; manual run E2, and the
   // walks: an agent at origin the forwarder handed its bill to read that the seller had)

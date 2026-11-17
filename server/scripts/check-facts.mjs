@@ -98,7 +98,10 @@ const reachOf = () => {
     for (const m of s.matchAll(/^(?:export )?function ([a-zA-Z0-9_]+)\([^\n]*\n([\s\S]*?)^\}$/gm)) bodies.set(m[1], (bodies.get(m[1]) ?? "") + m[2]);
   }
   const names = [...bodies.keys()], re = new Map(names.map((n) => [n, new RegExp(`\\b${n}\\b`)]));
-  const calls = new Map(names.map((n) => [n, names.filter((m) => m !== n && re.get(m).test(bodies.get(n)))]));
+  // (a name inside a quoted string is no call: a message's id names the action that says it, "notice.handOver.1", read
+  // by the function that asks for documents handed over, which never takes that action)
+  const code = new Map(names.map((n) => [n, bodies.get(n).replace(/"(?:[^"\\\n]|\\.)*"/g, '""')]));
+  const calls = new Map(names.map((n) => [n, names.filter((m) => m !== n && re.get(m).test(code.get(n)))]));
   // every rule a function reaches, however deep (walked in full each time: a cut at a cycle would remember too little)
   const policy = new Set(POLICY), memo = new Map();
   const go = (n) => {

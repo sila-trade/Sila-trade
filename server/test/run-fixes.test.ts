@@ -940,6 +940,23 @@ describe("a forwarder the supplier handed its documents to, while they wait for 
     const p = planFor(me.st.shipments.find((x) => x.id === id)!, me, Date.parse(AT), words as never);
     expect([p.tone, p.title]).toEqual(["wait", "Waiting for Ningbo Everbright Lighting's proforma invoice"]);
     expect(p.body).toBe("The deal comes first. You are then asked for the documents it handed you to send for it.");
-    expect(heldOn(s, fwd)).toBe("proforma");
+    expect(heldOn(st, s, fwd)).toBe("proforma");
+  });
+  it("its e-mails: told what they wait for, then asked for them once the proforma is in; the supplier told it sends them", () => {
+    const id = open();
+    COMMANDS.answerOrder(st, supplier, id, true);
+    st.mails.length = 0;
+    COMMANDS.handOver(st, supplier, id, { name: "Ningbo Harbour Forwarding", email: "ops@ningbo-harbour.example", country: "CN" });
+    const fwd = file(id).handedTo![0].to;
+    const to = (org: string) => st.mails.filter((m) => m.shipment === id && m.to === org).map((m) => [m.kind, m.subject.en, m.body?.en, (m.lines ?? []).map((l) => l.en)]);
+    // (it read "0 documents to send for it", with the goods it names below said again)
+    expect(to(fwd)).toEqual([["update", `Ningbo Everbright Lighting asks you to send its documents · ${id}`, "You are asked for them once its proforma invoice is in.", []]]);
+    st.mails.length = 0;
+    const pi = file(id).checklist.find((i) => i.type === "PROFORMA")!;
+    FORM.submitDocument(st, supplier, id, pi.key, { name: "pi.pdf", size: 1000, sha256: "c".repeat(64) }, "link", undefined, PI_LAMPS());
+    // (it heard nothing, and the supplier was asked for the three it handed over)
+    const docs = ["Commercial invoice", "Sea waybill", "Insurance certificate"];
+    expect(to(fwd)).toEqual([["documents_asked", `Ningbo Everbright Lighting asks you to send its documents · ${id}`, "3 documents to send for it, as it gives them to you.", docs]]);
+    expect([...new Set(to("ningbo").map((m) => JSON.stringify(m)))].map((m) => JSON.parse(m))).toEqual([["update", `Gulf Horizon Trading has your proforma · ${id}`, "Ningbo Harbour Forwarding sends 3 documents for you, as you give them to it.", docs]]);
   });
 });

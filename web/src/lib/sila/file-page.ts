@@ -2,7 +2,7 @@ import { msg, renderBi, fragment } from "./msg";
 import { listBi, type Bi } from "../i18n";
 import { pageOpens } from "./page-opens";
 import { accountLineCard, carriageCard, collectionInstructionCard, eblAccountCard, messagesCard, orderAnswerCard, orderChangeCard, ownChecksCard, partyAdvanceCard, verifyCard } from "./party-cards";
-import { creditConfirmed, creditOf, creditPending, heldForAdvance, heldForProforma, heldOn } from "./bank";
+import { creditConfirmed, creditOf, creditPending, heldBack, heldOn } from "./bank";
 import { creditCancelWords, financingWords } from "./acts-words";
 import { kybStatus } from "./kyb";
 import { amendmentCard, collectionStepList, collectionTermsRows, comingCard, goodsCard, presentCard, presentedCard } from "./bank-card";
@@ -462,12 +462,13 @@ export const preparedWords: Bi = b("Prepared, waiting for the licensed broker's 
  */
 export function askedList(st: State, s: Shipment, org: string, now: number) {
   const o = st.orgs[org];
-  const creditWait = org === s.exporter && s.payment === "lc" && !creditConfirmed(st, s);
   const first = (i: ChecklistItem) => (i.type === "PROFORMA" ? 0 : i.type === "INV" ? 1 : 2);
   const owed = s.checklist.filter((i) => owedBy(s, org, i));
-  const items = owed.filter((i) => (!creditWait || i.type === "PROFORMA") && !heldForAdvance(s, i) && !heldForProforma(s, i)).sort((a, b) => first(a) - first(b) || byDue(a, b));
-  // nothing asked yet: what its documents wait for (the payment, or the supplier's proforma invoice)
-  const held = items.length ? undefined : heldOn(s, org);
+  // (what waits for the credit, the payment or the proforma isn't asked yet, bank.ts heldBack: the seller's own and those
+  // another company sends for it alike; a forwarder handed them under a credit still to come listed them as asked)
+  const items = owed.filter((i) => !heldBack(st, s, i)).sort((a, b) => first(a) - first(b) || byDue(a, b));
+  // nothing asked yet: what its documents wait for (the credit, the payment, or the supplier's proforma invoice)
+  const held = items.length ? undefined : heldOn(st, s, org);
   const left = items.filter(isOpen).length, fixes = items.filter((i) => isOpen(i) && sentBack(i)).length;
   const counts = new Map<string, number>();
   for (const i of items) { const due = dueOf(i); if (isOpen(i) && due && !creditCalls(i)) counts.set(due, (counts.get(due) ?? 0) + 1); }

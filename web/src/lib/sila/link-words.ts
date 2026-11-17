@@ -117,13 +117,14 @@ export function lineIssuesWords(st: Pick<State, "orgs">, s: Shipment, owner: str
 }
 
 /** The list of what is asked of this party: its title, and how much is left (one due day said once when most share it). */
-export function askedWords(st: Pick<State, "orgs">, s: Shipment, org: Org, { space, items, held, left, fixes, oneDue, dueCount, now }: { space?: { from?: string }; items: number; held?: "advance" | "proforma"; left: number; fixes: number; oneDue?: string; dueCount?: number; now: number }) {
+export function askedWords(st: Pick<State, "orgs">, s: Shipment, org: Org, { space, items, held, left, fixes, oneDue, dueCount, now }: { space?: { from?: string }; items: number; held?: "credit" | "advance" | "proforma"; left: number; fixes: number; oneDue?: string; dueCount?: number; now: number }) {
   const by = short(st, space?.from ?? s.importer);
   return {
     title: org.kind === "bank" ? renderBi(msg("link.askedWords.1", { by: { text: by } })) : b("Asked of you", "المطلوب منكم"),
     // nothing asked yet: its documents wait for the payment or the supplier's proforma invoice
     sub: org.kind === "bank" ? undefined : !items ? held === "advance" ? b("Nothing yet. Your documents are asked once the supplier confirms the payment reached it.", "لا شيء بعد. تُطلب مستنداتكم بعد أن يؤكّد المورد وصول الدفعة إليه.")
       : held === "proforma" ? b("Nothing yet. Your documents are asked once the supplier's proforma invoice is in.", "لا شيء بعد. تُطلب مستنداتكم بعد ورود الفاتورة المبدئية من المورد.")
+      : held === "credit" ? renderBi(msg("link.askedWords.heldCredit", { credit: { docType: "LC" } }))
       // (the list holds documents: a party asked only to act, as an agent naming the broker, read "Nothing asked of
       // you yet" under a lead asking it to, and again once it had; manual run 4, M52)
       : b("No documents asked of you", "لا مستندات مطلوبة منكم")

@@ -443,7 +443,8 @@
     "supplier's agent"
    ],
    "mail": [
-    "documents_asked"
+    "documents_asked",
+    "update"
    ]
   },
   {
@@ -930,7 +931,8 @@
     "supplier"
    ],
    "mail": [
-    "documents_asked"
+    "documents_asked",
+    "update"
    ]
   },
   {
@@ -1344,7 +1346,8 @@
     "supplier"
    ],
    "mail": [
-    "documents_asked"
+    "documents_asked",
+    "update"
    ]
   },
   {
@@ -1454,7 +1457,8 @@
     "supplier"
    ],
    "mail": [
-    "documents_asked"
+    "documents_asked",
+    "update"
    ]
   },
   {
@@ -5150,6 +5154,16 @@
    ]
   },
   {
+   "en": "Packing list added · {file}",
+   "ar": "أُضيفت قائمة التعبئة · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "received"
+   ]
+  },
+  {
    "en": "Packing list corrected · {file}",
    "ar": "صُحّحت قائمة التعبئة · {file}",
    "to": [
@@ -5777,16 +5791,6 @@
     "importer"
    ],
    "mail": []
-  },
-  {
-   "en": "Packing list added · {file}",
-   "ar": "أُضيفت قائمة التعبئة · {file}",
-   "to": [
-    "importer"
-   ],
-   "mail": [
-    "received"
-   ]
   },
   {
    "en": "Weight certificate added · {file}",

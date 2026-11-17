@@ -56,7 +56,7 @@ for the file's particulars.
 | eBL handed over · {file} | سُلّم سند الشحن الإلكتروني · {file} | notice only |
 | eBL not taken by WAVE · {file} | لم تقبل WAVE سند الشحن الإلكتروني · {file} | notice only |
 | eBL now held on WAVE · {file} | سند الشحن الإلكتروني الآن على WAVE · {file} | notice only |
-| eBL surrendered to you for delivery · {file} | سُلّمت إليكم سند الشحن لاستلام البضاعة · {file} | ebl |
+| eBL surrendered to you for delivery · {file} | سُلّم إليكم سند الشحن الإلكتروني لاستلام البضاعة · {file} | ebl |
 | eBL switched to paper · {file} | حُوّل سند الشحن الإلكتروني إلى سند ورقي · {file} | bank |
 | eBL transferred · {file} | نُقل سند الشحن الإلكتروني · {file} | notice only |
 | Original bill of lading handed in · {file} | سُلّم أصل سند الشحن · {file} | update |
@@ -309,7 +309,7 @@ for the file's particulars.
 | {name} is waiting for {n} document | {name} بانتظار مستند واحد | notice only |
 | {name} is waiting for {n} document · {file} | {name} بانتظار مستند واحد · {file} | reminder |
 | {name} needs {n} document | {name} تطلب مستنداً واحداً | notice only |
-| {name} needs {n} document · {file} | {name} تطلب مستنداً واحداً · {file} | documents_asked |
+| {name} needs {n} document · {file} | {name} تطلب مستنداً واحداً · {file} | documents_asked, update |
 | {name} needs {n} documents | {name} تطلب مستندين | notice only |
 | {name} needs {n} documents · {file} | {name} تطلب مستندين · {file} | documents_asked |
 | {name} needs your freight invoice | {name} تطلب فاتورة الشحن | notice only |
@@ -342,7 +342,7 @@ for the file's particulars.
 | eBL now held on WAVE · {file} | سند الشحن الإلكتروني الآن على WAVE · {file} | notice only |
 | eBL surrender accepted · {file} | قُبل تسلّم سند الشحن · {file} | ebl |
 | eBL surrendered for delivery · {file} | سُلّم سند الشحن لاستلام البضاعة · {file} | notice only |
-| eBL surrendered to you for delivery · {file} | سُلّمت إليكم سند الشحن لاستلام البضاعة · {file} | ebl |
+| eBL surrendered to you for delivery · {file} | سُلّم إليكم سند الشحن الإلكتروني لاستلام البضاعة · {file} | ebl |
 | eBL switched to paper · {file} | حُوّل سند الشحن الإلكتروني إلى سند ورقي · {file} | bank |
 | eBL transferred · {file} | نُقل سند الشحن الإلكتروني · {file} | notice only |
 | Freight invoice needs correction · {file} | فاتورة الشحن بحاجة إلى تصحيح · {file} | correction |
@@ -364,9 +364,9 @@ for the file's particulars.
 
 | English | Arabic | E-mail |
 |---|---|---|
-| {name} asks you to send its documents · {file} | تطلب منكم {name} إرسال مستنداتها · {file} | documents_asked |
+| {name} asks you to send its documents · {file} | تطلب منكم {name} إرسال مستنداتها · {file} | documents_asked, update |
 
-## To the importer (266)
+## To the importer (267)
 
 | English | Arabic | E-mail |
 |---|---|---|
@@ -587,6 +587,7 @@ for the file's particulars.
 | National Council for Culture, Arts and Letters (NCCAL): Released · {file} | المجلس الوطني للثقافة والفنون والآداب: أُفرج عنها · {file} | update |
 | New dates · {file} | مواعيد جديدة · {file} | update |
 | Original bill of lading handed in · {file} | سُلّم أصل سند الشحن · {file} | update |
+| Packing list added · {file} | أُضيفت قائمة التعبئة · {file} | received |
 | Packing list corrected · {file} | صُحّحت قائمة التعبئة · {file} | update |
 | Packing list needs correction · {file} | قائمة التعبئة بحاجة إلى تصحيح · {file} | correction, update |
 | Packing list sent back to {name} · {file} | إعادة قائمة التعبئة إلى {name} للتصحيح · {file} | notice only |
@@ -605,7 +606,7 @@ for the file's particulars.
 | Proforma invoice (no commercial value) corrected · {file} | صُحّحت فاتورة مبدئية (بدون قيمة تجارية) · {file} | update |
 | Proforma invoice (no commercial value) needs correction · {file} | فاتورة مبدئية (بدون قيمة تجارية) بحاجة إلى تصحيح · {file} | update |
 | Proforma invoice (no commercial value) submitted · {file} | قُدّمت فاتورة مبدئية (بدون قيمة تجارية) · {file} | received |
-| Proforma invoice added · {file} | أُضيف الفاتورة المبدئية · {file} | received |
+| Proforma invoice added · {file} | أُضيفت الفاتورة المبدئية · {file} | received |
 | Proforma invoice corrected · {file} | صُحّحت الفاتورة المبدئية · {file} | update |
 | Proforma invoice sent back to {name} · {file} | إعادة الفاتورة المبدئية إلى {name} للتصحيح · {file} | notice only |
 | Proforma invoice submitted · {file} | قُدّمت الفاتورة المبدئية · {file} | received |
@@ -633,7 +634,7 @@ for the file's particulars.
 | The road consignment note consigns the goods to {name} · {file} | يذكر سند النقل البري {name} مرسلاً إليه البضاعة · {file} | update |
 | The sea waybill consigns the goods to {name} · {file} | يذكر مستند الشحن البحري {name} مرسلاً إليه البضاعة · {file} | update |
 | Veterinary certificate submitted · {file} | قُدّمت الشهادة البيطرية · {file} | notice only |
-| Weight certificate added · {file} | أُضيف شهادة الوزن · {file} | received |
+| Weight certificate added · {file} | أُضيفت شهادة الوزن · {file} | received |
 | Weight certificate submitted · {file} | قُدّمت شهادة الوزن · {file} | received |
 | You hold the eBL · {file} | لديكم سند الشحن الإلكتروني · {file} | bank, ebl |
 
@@ -712,7 +713,7 @@ for the file's particulars.
 | B/L needs correction · {file} | سند الشحن بحاجة إلى تصحيح · {file} | correction |
 | Cancelled · {file} | أُلغي · {file} | update |
 | Draft eBL approved · {file} | اعتُمدت مسودة سند الشحن الإلكتروني · {file} | bill_of_lading |
-| eBL surrendered to you for delivery · {file} | سُلّمت إليكم سند الشحن لاستلام البضاعة · {file} | ebl |
+| eBL surrendered to you for delivery · {file} | سُلّم إليكم سند الشحن الإلكتروني لاستلام البضاعة · {file} | ebl |
 | eBL switched to paper · {file} | حُوّل سند الشحن الإلكتروني إلى سند ورقي · {file} | bank |
 | Paper originals asked · {file} | طُلبت أصول ورقية · {file} | bank |
 | Paper originals asked of you · {file} | طُلبت منكم أصول ورقية · {file} | ebl |
@@ -743,12 +744,12 @@ for the file's particulars.
 | {name} declined the sea waybill · {file} | اعتذر الخط الملاحي {name} عن مستند الشحن البحري غير القابل للتداول · {file} | declined |
 | {name} declined to clear shipment {file} | اعتذر {name} عن تخليص الشحنة {file} | update |
 | {name} doesn't waive the discrepancies · {file} | لا يتنازل المستورد {name} عن أوجه عدم المطابقة · {file} | bank_act, decision |
-| {name} has your proforma · {file} | وصلت فاتورتكم المبدئية إلى {name} · {file} | documents_asked |
+| {name} has your proforma · {file} | وصلت فاتورتكم المبدئية إلى {name} · {file} | documents_asked, update |
 | {name} is waiting for {n} document | {name} بانتظار مستند واحد | notice only |
 | {name} is waiting for {n} document · {file} | {name} بانتظار مستند واحد · {file} | reminder |
 | {name} is waiting for {n} documents | {name} بانتظار مستندين | notice only |
 | {name} is waiting for {n} documents · {file} | {name} بانتظار مستندين · {file} | reminder |
-| {name} needs {n} document · {file} | {name} تطلب مستنداً واحداً · {file} | documents_asked |
+| {name} needs {n} document · {file} | {name} تطلب مستنداً واحداً · {file} | documents_asked, update |
 | {name} needs {n} document, {n} of them called for by letter of credit {ref} | {name} تطلب مستنداً واحداً، يطلب الاعتماد {ref} {n} منها | notice only |
 | {name} needs {n} document, {n} of them called for by letter of credit {ref} · {file} | {name} تطلب مستنداً واحداً، يطلب الاعتماد {ref} {n} منها · {file} | documents_asked |
 | {name} needs {n} document, called for by letter of credit {ref} | {name} تطلب مستنداً واحداً، يطلبها الاعتماد {ref} | notice only |
@@ -760,7 +761,7 @@ for the file's particulars.
 | {name} needs {n} documents, {n} of them called for by letter of credit {ref} | {name} تطلب {n} مستندات، يطلب الاعتماد {ref} {n} منها | notice only |
 | {name} needs {n} documents, {n} of them called for by letter of credit {ref} · {file} | {name} تطلب {n} مستندات، يطلب الاعتماد {ref} {n} منها · {file} | documents_asked |
 | {name} needs {n} documents, called for by letter of credit {ref} | {name} تطلب {n} مستندات، يطلبها الاعتماد {ref} | notice only |
-| {name} needs {n} documents, called for by letter of credit {ref} · {file} | {name} تطلب {n} مستندات، يطلبها الاعتماد {ref} · {file} | documents_asked |
+| {name} needs {n} documents, called for by letter of credit {ref} · {file} | {name} تطلب {n} مستندات، يطلبها الاعتماد {ref} · {file} | documents_asked, update |
 | {name} needs {n} documents, under letter of credit {ref} | {name} تطلب {n} مستندات، بموجب الاعتماد {ref} | notice only |
 | {name} needs {n} documents, under letter of credit {ref} · {file} | {name} تطلب {n} مستندات، بموجب الاعتماد {ref} · {file} | documents_asked |
 | {name} needs your commercial invoice | {name} تطلب فاتورتكم التجارية | documents_asked |
@@ -889,7 +890,7 @@ for the file's particulars.
 
 | English | Arabic | E-mail |
 |---|---|---|
-| {name} asks you to send its documents · {file} | تطلب منكم {name} إرسال مستنداتها · {file} | documents_asked |
+| {name} asks you to send its documents · {file} | تطلب منكم {name} إرسال مستنداتها · {file} | documents_asked, update |
 
 ## To the supplier's bank (15)
 
