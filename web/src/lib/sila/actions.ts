@@ -4,8 +4,8 @@ import { CONTACT, HOME, isHome } from "./home";
 import { type Bi, listBi, lowerFirst, arFem, arFor, arN, noStop, owns, side, termsIn, upperFirst, listIn } from "../i18n";
 import { CONSIGNMENT_NOTES, customsAt, itemsNamed, ruleName, nthOf, openingPlace, termsWords, originGroup, isBill, billRow, transportRow, transportRowType, transportDocType, LADING_DOCS, ORIGINALS_BILLS, billOfTitle, CARRIAGE_TYPES, againName, AGENT_NAME, BILL_KINDS, WAYBILLS, COUNTRY, DOC, DOC_GROUPS, billOn, docAs, docNamed, docOn, FROM_ABROAD, hasAgent, incotermOf, PAPER_TYPES, papersFor, PAYMENTS, POSTS, readField, RULES, sellerCarries, TRANSPORT_ITEMS, paymentOf, givesSailing } from "./catalog";
 import { INCOTERM_RULES } from "./incoterms";
-import { agentAtOpening, forwarderAsks, openedSinceAsked, partLabel, goodsBySupplier, agentOf, agentRoleOf, codesAt, isActionable, isAsk, isDone, isReleased, joinBi, packingKept, packingListOwed, repack, reorigin, ruleApplies, wanted, ruleDueAt, hasArrived, invoiceCurrency, originalsHow, inParts, partDocs, shippedInvoice, barredOrigin, addDays, canonRule, paperOf, addEvent, ruleNote, orderOf, kybNeed, containerList, creditDoc, isClosed, isDeclared, blComplete, blDraft, buildChecklist, exemptible, goodToAdd, itemFor, DAY, docOf, dueAt, owedFrom, strangersOn, goodsOf, isOpen, ownerOf, RELEASED_BY, partiesOf, fileParties, namedParties, readDocument, goodsCallFor, recheck, repay, rerule, reterms, retariff, recarry, nameItems, handable, suppliersOf, land, shipped, rulesAt, stage, standInLines, uid, creditBank, orderBill, postNotice, transportDoc, priceDecision, arrivalCome, datesInOrder } from "./engine";
-import { barredBy, dotted, goodsName, type KwLine, lineOf, linesUnder, nameFileGoods, tariffLines, tariffReady } from "./tariff";
+import { agentAtOpening, forwarderAsks, openedSinceAsked, partLabel, goodsBySupplier, agentOf, agentRoleOf, codesAt, fileCodeAt, isActionable, isAsk, isDone, isReleased, joinBi, packingKept, packingListOwed, repack, reorigin, ruleApplies, wanted, ruleDueAt, hasArrived, invoiceCurrency, originalsHow, inParts, partDocs, shippedInvoice, barredOrigin, addDays, canonRule, paperOf, addEvent, ruleNote, orderOf, kybNeed, containerList, creditDoc, isClosed, isDeclared, blComplete, blDraft, buildChecklist, exemptible, goodToAdd, itemFor, DAY, docOf, dueAt, owedFrom, strangersOn, goodsOf, isOpen, ownerOf, RELEASED_BY, partiesOf, fileParties, namedParties, readDocument, goodsCallFor, recheck, repay, rerule, reterms, retariff, recarry, nameItems, handable, suppliersOf, land, shipped, rulesAt, stage, standInLines, uid, creditBank, orderBill, postNotice, transportDoc, priceDecision, arrivalCome, datesInOrder } from "./engine";
+import { barredBy, dotted, goodsName, type KwLine, linesUnder, nameFileGoods, tariffLines, tariffReady } from "./tariff";
 import { filesUnder } from "./regulation/impact";
 import { type CircularReading, proposes, readCircular } from "./regulation/circular";
 import { placeCheck, placeOf, placeOn } from "./places";
@@ -2603,14 +2603,13 @@ function keepFileCodes(st: State, s: Shipment, doc: ReturnType<typeof readDocume
   const codes = codesAt(st, s, doc.type, part);
   if (part > 1 && !codes.length && doc.type !== "INV") return;
   // (a line with no goods line of the file at its place, coded under the heading of one the file has: that line's code,
-  // where the file codes the heading one way only: a further invoice of the same goods)
-  const under = (hs: string) => { const f = [...new Set(s.lines.map((x) => x.hs).filter((x) => /^\d{12}$/.test(x) && x.slice(0, 6) === hs.slice(0, 6)))]; return f.length === 1 ? f[0] : undefined; };
-  // (a supplier's code that isn't one of Kuwait's lines, shorter or its own country's twelve digits, classifies nothing:
-  // the file's code under its heading, never the supplier's on the file's goods; run E, 9403.20.90.00.00 printed by a
-  // Chinese supplier for a second kind of shelving, D349)
-  const kuwaits = (hs: string) => /^\d{12}$/.test(hs) && (!tariffReady() || !!lineOf(hs));
+  // where the file codes the heading one way only: a further invoice of the same goods. A supplier's code that isn't one
+  // of Kuwait's lines, shorter or its own country's twelve digits, classifies nothing: the file's code under its heading,
+  // never the supplier's on the file's goods; run E, 9403.20.90.00.00 printed by a Chinese supplier for a second kind of
+  // shelving, D349. One rule with the form's, engine.ts fileCodeAt)
+  const fileCodes = s.lines.map((x) => x.hs);
   doc.lines = doc.lines.map((l, i) => {
-    const f = codes[i] || (/^\d{6,12}$/.test(l.hs) && !kuwaits(l.hs) ? under(l.hs) : undefined);
+    const f = fileCodeAt(fileCodes, codes, i, l.hs);
     return f && (!l.hs || l.hs.slice(0, 6) === f.slice(0, 6)) ? { ...l, hs: f } : l;
   });
 }

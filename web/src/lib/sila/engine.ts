@@ -1023,6 +1023,20 @@ export function codesAt(st: Pick<State, "docs">, s: Shipment | undefined, type: 
   return (s.lines.length && s.lines.every((l) => l.part === part) ? s.lines : s.lines.slice(partStart(st, s, part))).map((l) => l.hs);
 }
 
+/**
+ * The file's code a document's line takes (actions.ts keepFileCodes; the form says it under the line): the file's goods
+ * line at its place; else, for a code that isn't one of Kuwait's lines (shorter, or the supplier's own country's twelve
+ * digits), the one code the file has under its heading. Manual run E1: the form named the file's code under line 1 and
+ * asked line 2, the same tiles, for Kuwait's twelve digits, though the server gave it the file's code.
+ */
+export function fileCodeAt(fileCodes: string[], codes: string[], i: number, hs: string): string | undefined {
+  if (codes[i]) return codes[i];
+  const kuwaits = /^\d{12}$/.test(hs) && (!tariffReady() || !!lineOf(hs));
+  if (!/^\d{6,12}$/.test(hs) || kuwaits) return undefined;
+  const under = [...new Set(fileCodes.filter((x) => /^\d{12}$/.test(x) && x.slice(0, 6) === hs.slice(0, 6)))];
+  return under.length === 1 ? under[0] : undefined;
+}
+
 /** Each invoice (or packing list) on the file in sent order: the first, then each further part, as sent last. */
 export function partDocs(st: Pick<State, "docs"> & Partial<Pick<State, "papers">>, s: Shipment, type: DocType): Doc[] {
   const first = oneDocOf(st, s, type);

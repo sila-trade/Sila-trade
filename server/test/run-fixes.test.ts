@@ -10,7 +10,7 @@ import { dutyCard } from "@core/goods-card";
 import { goodsWaitingWords } from "@core/goods-words";
 import { resetEnv, setEnv } from "@core/env";
 import { askedItemLine, declineAskedWords, declinedWords, emailCorrectedWords, handOverAskWords, leftWords } from "@core/link-words";
-import { asksCorrected, byArrival, proformaCheck, reasonNow, weightMismatch } from "@core/engine";
+import { asksCorrected, byArrival, fileCodeAt, proformaCheck, reasonNow, weightMismatch } from "@core/engine";
 import { askedBriefWords, askedDeskLine, askedLine } from "@core/requests-words";
 import { shipmentsAskedOf } from "@core/requests-card";
 import { dueAcross } from "@core/desk-card";
@@ -837,5 +837,22 @@ describe("a document's verb agrees with it in Arabic (manual run E1)", () => {
     const shows = (t: DocType) => renderBi(msg("bankRules.shipped.latest", { type: { docType: t }, shipped: { date: "2026-10-28" }, latest: { date: "2026-10-31" } }), { st, s }).ar;
     expect(shows("AWB")).toMatch(/^تُظهر وثيقة الشحن الجوي/);
     expect(shows("BL")).toMatch(/^يُظهر سند الشحن/);
+  });
+});
+
+describe("the file's code a document's line takes, one rule for the form and the server (manual run E1)", () => {
+  it("a further line printed under the heading the file codes one way only takes that code; a line of Kuwait's own, or another heading, none", () => {
+    // (manual run E1: the file had one line of tiles, 690721000000; the invoice two, both printed 690721. The form named
+    // the file's code under line 1 and asked line 2 for Kuwait's twelve digits, though the server gave it the file's)
+    expect(fileCodeAt(["690721000000"], ["690721000000"], 1, "690721")).toBe("690721000000");
+    expect(fileCodeAt(["690721000000"], ["690721000000"], 0, "690721")).toBe("690721000000");
+    expect(fileCodeAt(["690721000000"], ["690721000000"], 1, "690722")).toBeUndefined();
+    // (two codes under the heading: the file doesn't code it one way, so none)
+    expect(fileCodeAt(["690721000000", "690721000010"], ["690721000000"], 1, "690721")).toBeUndefined();
+    // the form and the server read it from the one function
+    const form = fs.readFileSync(path.join(import.meta.dirname, "../../web/src/components/sila/entry.tsx"), "utf8");
+    const server = fs.readFileSync(path.join(import.meta.dirname, "../../web/src/lib/sila/actions.ts"), "utf8");
+    expect(form).toMatch(/fileCodeAt\(fileCodes, codes, i, l\.hs\)/);
+    expect(server).toMatch(/fileCodeAt\(fileCodes, codes, i, l\.hs\)/);
   });
 });

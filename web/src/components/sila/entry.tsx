@@ -6,7 +6,7 @@ import { APPROVED_BODIES } from "@/lib/sila/agency";
 import { BANK_TYPES, creditCallsUsual, financedBy } from "@/lib/sila/bank";
 import { countriesBy, COUNTRY, DOC, GCC, INCOTERMS, incotermOf, onList, PACKAGE_KINDS, POSTS, TRANSPORT_ITEMS, VEHICLES } from "@/lib/sila/catalog";
 import { orderIssuerField, craftField, SEA_BILL_FIELDS, BORDER_OF_ENTRY } from "@/lib/sila/mode-words";
-import { amendmentWaiting, asksBank, codesAt } from "@/lib/sila/engine";
+import { amendmentWaiting, asksBank, codesAt, fileCodeAt } from "@/lib/sila/engine";
 import { currencies, lineName, lineOf, tariffReady } from "@/lib/sila/tariff";
 import { type Bi, listIn } from "@/lib/i18n";
 import { type DocType, type Line, type Mode, type Shipment, type State } from "@/lib/sila/types";
@@ -370,7 +370,7 @@ function Fields({ type, value, onChange, s, st, doubt, filled, by, part }: { typ
         </div>
       )}
       {k && <LinesEditor kind={k} type={type} lines={value.lines ?? []} onChange={(lines) => set({ lines })} origin={s?.origin.country ?? "CN"} currency={value.currency ?? s?.currency ?? "USD"}
-        codes={codesAt(st, s, type, part)} foodGoods={!!s?.lines.some((l) => isFoodBy(lineOf(l.hs)?.agencies ?? []))} />}
+        codes={codesAt(st, s, type, part)} fileCodes={s?.lines.map((l) => l.hs) ?? []} foodGoods={!!s?.lines.some((l) => isFoodBy(lineOf(l.hs)?.agencies ?? []))} />}
       {/* the marks printed on the packages: with each line's packages and weights, the invoice stands for the packing list
           (Customs Instruction 43/2024), and they are the declaration's "marks and numbers" */}
       {type === "INV" && <div className="mt-3">{text("marks", say(ENTRY_UI.shippingMarksAsPrintedOn), { ltr: true, placeholder: "AL-SANABEL / KUWAIT / 1-900" })}</div>}
@@ -380,7 +380,7 @@ function Fields({ type, value, onChange, s, st, doubt, filled, by, part }: { typ
 }
 
 /** The goods lines a document lists: one card per line, each code looked up in Kuwait's tariff as it is typed. */
-function LinesEditor({ kind, type, lines, onChange, origin, currency, codes, foodGoods }: { kind: Kind; type: DocType; lines: Line[]; onChange: (l: Line[]) => void; origin: string; currency: string; codes: string[]; foodGoods: boolean }) {
+function LinesEditor({ kind, type, lines, onChange, origin, currency, codes, fileCodes, foodGoods }: { kind: Kind; type: DocType; lines: Line[]; onChange: (l: Line[]) => void; origin: string; currency: string; codes: string[]; fileCodes: string[]; foodGoods: boolean }) {
   const tx = useTx(), say = useSay();
   const doubt = useContext(Doubt), filled = useContext(Filled), missing = useContext(Missing), law = useContext(Law);
   const mark = (k: string) => (missing.includes(k) ? required : doubt.includes(k) ? doubtful : filled.includes(k) && autofilled);
@@ -419,7 +419,8 @@ function LinesEditor({ kind, type, lines, onChange, origin, currency, codes, foo
         {lines.map((l, i) => {
           // the line's goods as the file has them (picked from Kuwait's tariff): its code isn't asked again, only shown
           // where the document prints a different one; and origin where a document states it (not a packing list)
-          const code = codes[i] || l.hs;
+          // (the file's code the line takes, as the server lays it: engine.ts fileCodeAt)
+          const fc = fileCodeAt(fileCodes, codes, i, l.hs), code = fc || l.hs;
           const kw = /^\d{12}$/.test(code) ? lineOf(code) : undefined;
           const askCode = asksLineCode(type, codes, lines, i), askOrigin = kind !== "packing" && !bareLine(type);
           const span = askCode && askOrigin ? "sm:col-span-2" : askCode || askOrigin ? "sm:col-span-3" : "sm:col-span-4";
@@ -442,9 +443,9 @@ function LinesEditor({ kind, type, lines, onChange, origin, currency, codes, foo
                   {type === "INV" && !l.origin && <p className="mt-1 text-[12px] text-muted">{say(ENTRY_UI.requiredUnlessYouSendA)}</p>}</div>}
               </div>
               {/* a code that differs from the file's: the sender sees what the file declares before signing */}
-              {codes[i] && askCode && l.hs.length >= 6 && <p className="mt-1.5 text-[12px] text-muted">{(() => { const f = lineOf(codes[i]), n = f ? lineName(f) : undefined;
-                return say(fileDeclaresWords(codes[i], n)); })()}</p>}
-              {!codes[i] && l.hs.length >= 6 && <p className="mt-1.5 text-[12px] text-muted">{kw ? L(lineName(kw)) : l.hs.length === 12 && tariffReady() ? say(ENTRY_UI.notALineOfKuwait) : say(ENTRY_UI.kuwaitSTariffUses12)}</p>}
+              {fc && askCode && l.hs.length >= 6 && <p className="mt-1.5 text-[12px] text-muted">{(() => { const f = lineOf(fc), n = f ? lineName(f) : undefined;
+                return say(fileDeclaresWords(fc, n)); })()}</p>}
+              {!fc && l.hs.length >= 6 && <p className="mt-1.5 text-[12px] text-muted">{kw ? L(lineName(kw)) : l.hs.length === 12 && tariffReady() ? say(ENTRY_UI.notALineOfKuwait) : say(ENTRY_UI.kuwaitSTariffUses12)}</p>}
               {kind === "invoice" && <div className="mt-3 grid gap-3 sm:grid-cols-4">
                 {numIn(i, "qty", say(ENTRY_UI.quantity))}
                 <div><label htmlFor={`l${i}-unit`} className={label}>{say(ENTRY_UI.unit)}</label><input id={`l${i}-unit`} value={l.unit} onChange={(e) => put(i, { unit: e.target.value })} className={cx(field, "ltr", mark(`lines.${i}.unit`))} /><Check k={`lines.${i}.unit`} /></div>
