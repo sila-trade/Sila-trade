@@ -9,7 +9,7 @@ import { EBL_RULEBOOK_VERSION } from "@core/parties";
 import { entryKind } from "@core/catalog";
 import { extrasFor } from "@core/library";
 import { kindOf } from "@core/entry-rules";
-import { askedOnly, collectingOf, deadlineLapsed, importersAsk, meant, plainError, containerDigit, docOf, fileParties, goodToAdd, handable, hasArrived, isActionable, isDeclared, isOpen, isReleased, partiesOf, shippedOn as boardedOn } from "@core/engine";
+import { askedOnly, collectingOf, importersAsk, meant, plainError, containerDigit, docOf, fileParties, goodToAdd, handable, hasArrived, isActionable, isDeclared, isOpen, isReleased, partiesOf, shippedOn as boardedOn } from "@core/engine";
 import { fileMeets, REQUIREMENTS } from "@core/regulation";
 import { lineOf, setTariff, tariffLines, type TariffData } from "@core/tariff";
 import { agenciesAct, resetEnv, setEnv, withEnv } from "@core/env";
@@ -59,7 +59,7 @@ import { type Combo, type Valid, complete, every, pairwise, unmet } from "@core/
 import { leaks } from "@core/workflow/sees";
 import { messageProblems } from "@core/workflow/messages";
 import { changedToItself, dayRepeated, dayTwice, eblCalledBill, lowerStart, namedAgain, repeatedSentence, saidTwiceOnPage, strangersNamed, tenseSlips } from "@core/workflow/text-props";
-import { flagsOnFile } from "@core/open";
+import { flagsFor, flagsOnFile } from "@core/open";
 import { signableSheetFault } from "@core/workflow/sheet-props";
 import { mailKind } from "@core/mail";
 import { workflowMail } from "../src/mail/templates";
@@ -107,6 +107,9 @@ const GOODS: Record<string, string[]> = { lamps: ["940542000000"], rice: ["10063
  * (no plant quarantine then), the lamps are glass parts of lamps (no conformity scheme), the beef frozen, the lipstick an
  * eye make-up */
 const RECLASS: Record<string, string> = { "070200000000": "200210000000", "940542000000": "940591000000", "020130000000": "020230900000", "330410000000": "330420000000" };
+/** each goods line as its supplier's invoice may classify it, under the same goods' name: another subheading of the same
+ * heading (the code-differs turn; manual run E1, D803: the matt tiles moved from 6907.21 to 6907.22) */
+const SIBLING: Record<string, string> = { "940542000000": "940541000000", "100630000000": "100640000000", "020130000000": "020120000000", "190531000000": "190532000000", "851762100000": "851769100000" };
 /** the turn's accounts: the one the proforma names, and the one the importer's transfer went to instead */
 // (a Chinese account in its plain form, China using no IBAN; the other one an IBAN whose check digits hold, as a sender
 // can only type one: entry-rules.ts validIban)
@@ -175,7 +178,9 @@ const MORE_TURNS: Pace[] = ["line-declines", "agent-declines", "appointment-decl
   "corrects-codes", "broker-removed", "line-removed", "agent-removed", "importer-removed", "release-adds-rule", "tariff-adds", "unshared-early", "resent", "prepares-early", "transfer-currency", "transfer-account", "invoice-differs", "unappointed-waiting", "insurance-late", "invoice-other-buyer",
   "unpaid-held", "unpaid-lapsed", "unpaid-delivered", "refused-returning", "returning-named", "refused-instructions", "maturity-differs", "flawed",
   "waiver-declined", "not-waived-returned", "instructions-honoured", "refused-twice", "waived-holding",
-  "unpaid-returned", "unpaid-protested", "unpaid-delivered-free", "held-returned", "unpaid-again-refused", "dishonoured-held", "named-bill", "two-invoices", "shipping-guarantee", "industry-exemption", "duty-exempt", "drawn-under-credit", "bulk", "multimodal", "seller-forwarder", "carriage-stated", "mode-moved", "telex-agreed", "telex-released", "draws-later", "corrects-origin", "arranges-later", "asks-extra", "origin-uncertified", "invoice-undetailed", "asks-around", "hands-some", "forwarder-hands", "shared-container", "two-suppliers", "trust-receipt", "murabaha", "opened-arrived", "opened-shipped", "presents-late", "broker-after-docs", "broker-at-arrival", "broker-after-release", "broker-ended-prepared"];
+  "unpaid-returned", "unpaid-protested", "unpaid-delivered-free", "held-returned", "unpaid-again-refused", "dishonoured-held", "named-bill", "two-invoices", "shipping-guarantee", "industry-exemption", "duty-exempt", "drawn-under-credit", "bulk", "multimodal", "seller-forwarder", "carriage-stated", "mode-moved", "telex-agreed", "telex-released", "draws-later", "corrects-origin", "arranges-later", "asks-extra", "origin-uncertified", "invoice-undetailed", "asks-around", "hands-some", "forwarder-hands", "shared-container", "two-suppliers", "trust-receipt", "murabaha", "opened-arrived", "opened-shipped", "presents-late", "broker-after-docs", "broker-at-arrival", "broker-after-release", "broker-ended-prepared",
+  // (docs/build/FACTS-PLAN.md step 5: the exceptions manual run E1 met by hand, each now met by every payment and carriage)
+  "origin-differs", "price-differs", "code-differs", "wrong-slot", "returned-late"];
 /**
  * Who books the carriage and sends its document: the party that books it (the importer under E and F terms, the
  * supplier under C and D) through its forwarder, through its shipping line (the supplier, by sea: Sila's screens give the
@@ -270,6 +275,11 @@ const pacesOf = (pay: string): Pace[] => ([...timingsOf(pay), "returns-invoice",
   // asked of it; or giving no line's packages and weights, so the packing list stays. The parties asking each other for
   // what each holds, and the importer a company not on the file by its e-mail: an inspection company, the owner, 31 October)
   "origin-uncertified" as Pace, "invoice-undetailed" as Pace, "asks-around" as Pace,
+  // (docs/build/FACTS-PLAN.md step 5, the exceptions manual run E1 met by hand: the invoice's origin, or its codes, other
+  // than the file's; the supplier's packing list sent in the invoice's place; a document sent back once its deadline had
+  // passed; and where the sale has a proforma, the invoice's prices other than the proforma's)
+  "origin-differs" as Pace, "code-differs" as Pace, "wrong-slot" as Pace, "returned-late" as Pace,
+  ...(pay === "open" || pay === "advance" || pay === "dp" || pay === "da" ? ["price-differs"] as Pace[] : []),
   ...(pay === "open" || pay === "advance" || pay === "ncv" ? ["telex-agreed", "telex-released"] as Pace[] : []),
   ...(pay === "lc" ? ["draws-later"] as Pace[] : []),
   // (paid in advance, the importer's transfer in another currency than the proforma asks, or short of it)
@@ -405,6 +415,8 @@ const VALID: [string[], (c: Combo) => boolean][] = [
   // start, a line the supplier named, an agent apart from the importer's forwarder, the importer before a bank holds
   // anything of its file
   [["pace", "goods"], (c) => c.pace !== "corrects-codes" || Object.keys(GOODS).filter((g) => GOODS[g].some((x) => !!RECLASS[x])).includes(c.goods)],
+  // (the supplier's invoice classifies the goods under another subheading of their heading, the goods' name the same)
+  [["pace", "goods"], (c) => c.pace !== "code-differs" || Object.keys(GOODS).filter((g) => GOODS[g].some((x) => !!SIBLING[x])).includes(c.goods)],
   [["pace", "broker"], (c) => c.pace !== "broker-removed" || c.broker === "api" || c.broker === "signed"],
   [["pace", "books"], (c) => c.pace !== "line-removed" || c.books === "line"],
   [["pace", "carriage", "books"], (c) => c.pace !== "agent-removed" || (c.carriage !== "land" && (c.books === "self" || c.books === "line"))],
@@ -676,6 +688,7 @@ type Pace = "as-told" | "bank-late" | "takes-late" | "pays-late" | "returns-invo
   | "unpaid-returned" | "unpaid-protested" | "unpaid-delivered-free" | "held-returned" | "unpaid-again-refused" | "dishonoured-held" | "named-bill" | "two-invoices" | "shipping-guarantee" | "industry-exemption" | "duty-exempt" | "drawn-under-credit" | "bulk" | "multimodal" | "seller-forwarder"
   | "carriage-stated" | "mode-moved" | "telex-agreed" | "telex-released" | "draws-later" | "corrects-origin" | "arranges-later" | "broker-after-docs" | "broker-at-arrival" | "broker-after-release" | "broker-ended-prepared" | "asks-extra"
   | "origin-uncertified" | "invoice-undetailed" | "asks-around"
+  | "origin-differs" | "price-differs" | "code-differs" | "wrong-slot" | "returned-late"
   | "hands-some" | "forwarder-hands" | "shared-container" | "two-suppliers" | "trust-receipt" | "murabaha" | "opened-arrived" | "opened-shipped" | "presents-late" | "says-paid";
 /** Kuwait's tariff changed by a walk, put back before the next */
 let tariffMoved = false;
@@ -1045,14 +1058,12 @@ function offered(where: string) {
     if (footprint(c) === before) problems.push(`${where}: ${owns(nm(org))} screen offers ${what}, which changes nothing on the file`);
   }
 }
-/** What a step leaves on the file, its history and the news of it aside: the file, its documents, requests and sets, the
- * appointments and the companies and people Sila knows. */
+/** What a step leaves, its history and the news of it aside: the whole state, but the file's events, the notices, the
+ * e-mails and the audit trail (a message a party writes is a step: it is kept in the messages), and what no party on a
+ * file changes (the rules, the tariff's figures and the benchmarks). */
 function footprint(c: State): string {
-  const s = c.shipments.find((x) => x.id === id);
-  if (!s) return "";
-  const { events: _e, ...rest } = s;
-  return JSON.stringify([rest, Object.values(c.docs).filter((d) => d.shipment === id), c.requests.filter((r) => r.shipment === id), (c.bankSets ?? []).filter((x) => x.shipment === id),
-    c.mandates, Object.keys(c.orgs).length, Object.keys(c.people).length]);
+  const { notices: _n, mails: _m, audit: _a, rules: _r, benchmarks: _b, benchmarkStates: _bs, regulation: _g, fx: _f, countryRisk: _c, regChanges: _rc, ...rest } = c;
+  return JSON.stringify({ ...rest, shipments: rest.shipments.map(({ events: _e, ...x }) => x) });
 }
 /**
  * What holds on any screen, whatever the file and whatever its state, held to every sentence a party's screens say (not
@@ -1136,11 +1147,21 @@ function screenProps(where: string, who: string, words: { screen: string; words:
   const at = (w: { screen: string }) => [who, w.screen].filter(Boolean).join(" ");
   // (docs/build/FACTS-PLAN.md step 4: a deadline that no longer applies, a row sent back after it, D800; and a document
   // the file never asked, called needed, D802)
-  const lapsed = s.checklist.filter((i) => deadlineLapsed(i)).map((i) => ({ label: i.label.en.toLowerCase(), day: fmtDate(i.dueAt, "en").replace(/,?\s*\d{4}$/, "") }));
+  // (the oracle restated from the record, not the fact function it checks: a document sent back for correction after
+  // the day it was due; the day as the screens write it, "11 Oct 2026", where no other open row is still due that day)
+  const backLate = (i: (typeof s.checklist)[number]) => i.state === "needs_correction" && !!i.returnedAt && !!i.dueAt && kwDay(Date.parse(i.returnedAt)) > kwDay(Date.parse(i.dueAt));
+  const inForce = new Set(s.checklist.filter((i) => isOpen(i) && !!i.dueAt && !backLate(i)).map((i) => fmtDate(i.dueAt, "en")));
+  const lapsed = s.checklist.filter(backLate).map((i) => ({ label: i.label.en.toLowerCase(), day: fmtDate(i.dueAt, "en") })).filter((x) => !inForce.has(x.day));
+  // (nor is the file late for it: "overdue" on every party's desk, D800's other face, while no deadline in force has passed)
+  const lateFor = s.checklist.some(backLate) && !s.checklist.some((i) => isOpen(i) && !!i.dueAt && !backLate(i) && kwDay(Date.parse(i.dueAt)) < kwDay(now))
+    ? s.checklist.filter(backLate).map((i) => i.label.en.toLowerCase()).join(", ") : undefined;
   const unasked = [...new Set(Object.values(st.docs).filter((d) => d.shipment === s.id && !s.checklist.some((i) => i.type === d.type)).map((d) => docAs(s, d).en.toLowerCase()))];
   for (const w of words) {
+    // (said as a deadline, however worded: "Due 28 Oct 2026 · 20 days ago", "Before shipping · 28 Oct 2026 (20 days ago)",
+    // "Needed by", "Present by", "overdue", "late"; a day said of what happened then is no deadline)
     for (const sentence of w.words.en.split(/(?<=[.!?])\s+/)) for (const x of lapsed)
-      if (sentence.toLowerCase().includes(x.label) && sentence.includes(x.day) && /\b(due|by|late|overdue)\b/i.test(sentence)) problems.push(`${where}: ${at(w)} gives the ${x.label} a deadline that no longer applies (${x.day}, sent back after it): "${sentence.slice(0, 200)}"`);
+      if (new RegExp(`\\b(due|due by|overdue|late|needed by|present by)\\b\\W{0,3}${x.day}|\\bbefore (shipping|arrival|loading) · ${x.day}|${x.day}[^.\\n]{0,40}\\b(overdue|late)\\b`, "i").test(sentence)) problems.push(`${where}: ${at(w)} gives the ${x.label} a deadline that no longer applies (${x.day}, sent back after it): "${sentence.slice(0, 200)}"`);
+    if (lateFor && /\boverdue\b/i.test(w.words.en)) problems.push(`${where}: ${at(w)} says the file is overdue, though the ${lateFor} was sent back after its deadline and nothing else is late: "${w.words.en.slice(0, 160)}"`);
     { const lower = w.words.en.toLowerCase(), i = lower.indexOf("needed for this shipment");
       if (i > 0) for (const name of unasked) if (lower.slice(Math.max(0, i - 160), i).includes(name)) problems.push(`${where}: ${at(w)} calls the ${name} needed, which the file doesn't ask: "${w.words.en.slice(Math.max(0, i - 160), i + 30)}"`); }
     // what every text must hold (workflow/text-props.ts): nothing said twice, a day in its tense, no stranger named
@@ -1787,7 +1808,15 @@ function entered(type: string, part?: number): Entered {
   // (each line's batch and its production and expiry dates on the invoice: the Ministry of Health releases medical,
   // health and cosmetic products on an invoice that gives them, Resolution 340/2025 Art. 3)
   const dated = type === "INV" ? lines.map((l) => ({ ...l, batch: "B-1", produced: iso(now - 30 * DAY).slice(0, 10), expires: iso(now + 365 * DAY).slice(0, 10) })) : lines;
-  const stated = off ? dated.map((l, i) => (i ? l : { ...l, qty: 90, value: 900 })).slice(0, Math.max(1, dated.length - 1)) : dated;
+  // (the exceptions, docs/build/FACTS-PLAN.md step 5: the supplier's first invoice puts all the goods in another country
+  // than the file, or classifies them elsewhere in their heading, or prices them under the proforma's. What the checks
+  // leave open is the importer's to settle: it takes the invoice's, or asks for a corrected one, which states the file's)
+  const first = (k: string, when = true) => { const yes = type === "INV" && pace === k && when && !once.has(k); if (yes) once.add(k); return yes; };
+  const elsewhere = first("origin-differs") ? (s.origin.country === "VN" ? "TH" : "VN") : undefined;
+  const recoded = first("code-differs", s.lines.some((l) => !!SIBLING[l.hs ?? ""]));
+  const cheaper = first("price-differs", !!s.checklist.find((i) => i.type === "PROFORMA" && !!i.doc));
+  const stated = (off ? dated.map((l, i) => (i ? l : { ...l, qty: 90, value: 900 })).slice(0, Math.max(1, dated.length - 1)) : dated)
+    .map((l) => ({ ...l, ...(elsewhere ? { origin: elsewhere } : {}), ...(recoded && SIBLING[l.hs ?? ""] ? { hs: SIBLING[l.hs!] } : {}), ...(cheaper ? { unitPrice: 9, value: l.qty * 9 } : {}) }));
   // (under a credit, the invoice made out to the importer by its legal name; or, the turn, to another buyer until corrected)
   const buyerName = type === "INV" && s.payment === "lc" ? (pace === "invoice-other-buyer" && !once.has("buyer-corrected") ? "Al Rawdah Foods Co." : `${st.orgs[s.importer].name.en} W.L.L.`) : undefined;
   // (flawed: the first line's amount isn't its quantity times its price, its code is no line of Kuwait's tariff (a code
@@ -2689,6 +2718,28 @@ function moveOnce(): boolean {
   }
   // it sends the supplier's invoice back for correction, once it is in
   const inv = s.checklist.find((i) => i.type === "INV");
+  // ---- the exceptions (docs/build/FACTS-PLAN.md step 5): what the checks leave the importer to settle, settled by it once
+  // the invoice is in, while the declaration isn't prepared: the invoice's origin or codes taken onto the file, or a
+  // corrected invoice asked of the supplier (always for prices other than the proforma's)
+  const settles = !turned && inv?.doc && inv.state !== "needs_correction" && s.declaration.state === "not_ready"
+    ? flagsFor(st, s, imp).find((f) => (pace === "origin-differs" && f.kind === "difference" && f.check.key === "origin")
+      || (pace === "code-differs" && f.kind === "difference" && f.check.key === "declared") || (pace === "price-differs" && f.kind === "price")) : undefined;
+  if (settles && inv?.doc) {
+    // (by sea it takes the invoice's, by air and road it asks for a corrected invoice: every payment meets both)
+    const takes = pace !== "price-differs" && s.mode === "sea", sent = st.docs[inv.doc];
+    if (takes && pace === "origin-differs") { taking(imp, "takes the invoice's country of origin onto the file", () => COMMANDS.correctDetails(st, actor(imp), id, { origin: sent.lines![0].origin! })); return true; }
+    if (takes) { taking(imp, "takes the invoice's codes onto the file", () => COMMANDS.correctDetails(st, actor(imp), id, { codes: s.lines.map((l) => SIBLING[l.hs!] ?? l.hs!) })); return true; }
+    if (rules.canReturn(st, actor(imp), s, inv)) { taking(imp, "asks the supplier for a corrected commercial invoice", () => COMMANDS.returnItem(st, actor(imp), id, inv.key, settles.check.detail)); return true; }
+  }
+  // the supplier's packing list sent in the invoice's place (the form warned of its title, and the supplier signed it):
+  // the importer, opening it, sends it back
+  if (pace === "wrong-slot" && !turned && inv?.doc && inv.state !== "needs_correction" && rules.canReturn(st, actor(imp), s, inv)) {
+    taking(imp, "sends back the packing list sent as the commercial invoice", () => COMMANDS.returnItem(st, actor(imp), id, inv.key, { en: "The file sent is the packing list, not the commercial invoice", ar: "الملف المرسل قائمة التعبئة لا الفاتورة التجارية" })); return true;
+  }
+  // a document sent back once its deadline had passed: its deadline no longer applies (D800)
+  const lateBack = pace === "returned-late" && !turned ? s.checklist.find((i) => !!i.doc && !!i.dueAt && kwDay(now) > kwDay(Date.parse(i.dueAt)) && i.state !== "needs_correction"
+    && !["MANDATE", "LC"].includes(i.type) && st.orgs[i.owner]?.kind !== "bank" && i.owner !== imp && rules.canReturn(st, actor(imp), s, i)) : undefined;
+  if (lateBack) { taking(imp, `sends the ${lateBack.label.en} back for correction after its deadline`, () => COMMANDS.returnItem(st, actor(imp), id, lateBack.key, { en: "The marks and numbers differ from the packing list", ar: "العلامات والأرقام تختلف عن قائمة التعبئة" })); return true; }
   if (pace === "returns-invoice" && !turned && inv?.doc && inv.state === "checked") { taking(imp, "sends the commercial invoice back for correction", () => COMMANDS.returnItem(st, actor(imp), id, inv.key, { en: "The unit price differs from the proforma", ar: "سعر الوحدة يختلف عن الفاتورة المبدئية" })); return true; }
   // customs asks a question on the file sent to it before arrival
   if (pace === "customs-asks" && !turned && atCustoms(s) && s.declaration.state === "not_ready") { taking(CUSTOMS, "asks the importer a question", () => COMMANDS.askQuestion(st, actor(CUSTOMS), id, { en: "What is the unit price before the discount?", ar: "ما سعر الوحدة قبل الخصم؟" })); return true; }
@@ -3296,6 +3347,14 @@ function walk(name: string, opening: Partial<NewShipment>, p: Pace, setup: Setup
   if (s.billKind === "ebl" && !s.cancelled && (!e?.ebl || e.ebl.state !== "surrendered")) problems.push(`the eBL ended ${e?.ebl ? `${e.ebl.state}, held by ${nm(e.ebl.holder)}` : "never issued"}`);
   if (pace !== "as-told" && (TURNS.includes(pace) || MORE_TURNS.includes(pace)) && !turned) problems.push(`the walk never took its turn (${pace})`);
   // (the invoice that differed from the file: sent back by Sila's check, and in as the file declares by the end)
+  // (the exceptions, docs/build/FACTS-PLAN.md step 5: what the importer settled is settled by the end; the documents sent
+  // back are back in)
+  if (["origin-differs", "code-differs", "price-differs"].includes(pace) && !s.cancelled && turned) {
+    const open = flagsOnFile(st, s).filter((f) => (pace === "price-differs" ? f.kind === "price" : f.kind === "difference" && f.check.key === (pace === "origin-differs" ? "origin" : "declared")));
+    if (open.length) problems.push(`what the importer settled is still open at the end: ${open.map((f) => f.check.detail.en).join("; ")}`);
+  }
+  if ((pace === "wrong-slot" || pace === "returned-late") && !s.cancelled && turned) for (const i of s.checklist.filter((x) => x.state === "needs_correction" && !x.question))
+    problems.push(`the ${i.label.en} sent back is still to be corrected at the end`);
   if (pace === "invoice-differs" && s.checks.find((x) => x.key === "declared")?.state !== "pass") problems.push(`the documents still differ from what the file declares: ${s.checks.find((x) => x.key === "declared")?.detail.en}`);
   // (two invoices: both in by the end, and the documents read together agree)
   if (pace === "two-invoices" && turned && !s.cancelled) {

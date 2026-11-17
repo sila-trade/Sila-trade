@@ -64,6 +64,9 @@ const sentenceCase = (x: string) => x.replace(/\b([A-Z])([a-z]+)\b/g, (w, a: str
  * the word before, a space after. Typography only: no word of the law's text changes, and a Latin comma stays as
  * published. Read here once, for every reader of the tariff. */
 const arStops = (x: string) => x
+  // (a word the copy runs into the next, "أجزاءأجهزة إنارة" for "أجزاء أجهزة إنارة": "أجزاء" never takes a word opening
+  // on a hamza after it, only its pronoun, "أجزاؤها"; four lines of the copy, D811)
+  .replace(/أجزاء(?=[أآإ])/g, "أجزاء ")
   .replace(/،(\s*،)+/g, "،")
   .replace(/\s*([،؛])\s*/g, "$1 ")
   // and its brackets: a space before one that follows a word, none inside one against a word ("راوترز(موجه مسارات)",
@@ -701,12 +704,23 @@ export function nameFileGoods(s: { goods: Bi; goodsWhole?: Bi }, kw: KwLine[]) {
   else delete s.goodsWhole;
 }
 const named = new Map<string, Bi>();
+/**
+ * A word the tariff's lines open on that only qualifies their goods, never names them: alone it is no name of the goods
+ * (D809). The tariff's own, found by reading every line named by a single word (goods-names.test.ts holds every line to it).
+ */
+const QUALIFIERS = "Photovoltaic|Halogenated|Cyclanic|Shelled|Powered|Adjustable|Expansible|Agricultural|Scientific|Thermionic|Animal";
+export const LONE_QUALIFIER = new RegExp(`^(${QUALIFIERS})\\.?$`);
+/** Nor does a name end on one, cut from the list of qualifiers it opens: "Acyclic alcohols", never "Acyclic alcohols and
+ * their halogenated" of "… and their halogenated, sulphonated, nitrated or nitrosated derivatives". */
+export const QUALIFIER_TAIL = new RegExp(` and (their|its) (${QUALIFIERS})$`, "i");
 function nameOf(kw: KwLine[], whole = false): Bi {
   // a name's first clause ("Long life milk", not its containers and fat content), without a botanical name in
   // brackets or a qualifier that only narrows it; a long clause to its first comma
   // (the Arabic as the English: a clause that excludes or qualifies goes, "(including …)" stays; a list whose first
   // item is the English name keeps that item, "تمر" of "تمر وتين وأناناس…" as "Dates" of "Dates, figs, pineapples…")
-  const short = (x: string, first = 0) => {
+  // (`heading`: a heading's name, which nothing above it can stand in for: one opening on a word that only qualifies its
+  // goods keeps its clause, "Thermionic, cold cathode or photo-cathode…", never "Thermionic"; D809)
+  const short = (x: string, first = 0, heading = false) => {
     // (an Arabic "و" written apart from its word, "اسفنجات و وسيدات" as the tariff spells it, joined to it)
     x = x.replace(/(^|\s)و\s+(?=[\u0621-\u064A])/g, "$1و");
     // ("n.e.s." / "n.e.c.", the tariff's "not elsewhere specified", only narrows the name: "Metal furniture", never
@@ -729,7 +743,7 @@ function nameOf(kw: KwLine[], whole = false): Bi {
     const andList = /^([A-Z][a-z]+(?:, [a-z]+){1,2},? (?:and|&) [a-z]+(?: [a-z]+)?)(?=,|$)/.exec(t);
     if (t.length > 48 && !qualifiers && ofNoun) t = ofNoun[1];
     else if (t.length > 48 && !qualifiers && andList && andList[1].length <= 40) t = andList[1].replace(/ & /g, " and ");
-    else if (t.length > 48 && !qualifiers) { const first = t.split(/(?<!\d)،(?!\d)\s?|,\s/)[0]; if ((first.match(/[A-Za-z\u0621-\u064A]/g) ?? []).length >= 3 && !/^(parts?|أجزاء)$/i.test(first.trim())) t = first; }
+    else if (t.length > 48 && !qualifiers) { const first = t.split(/(?<!\d)،(?!\d)\s?|,\s/)[0]; if ((first.match(/[A-Za-z\u0621-\u064A]/g) ?? []).length >= 3 && !/^(parts?|أجزاء)$/i.test(first.trim()) && !(heading && LONE_QUALIFIER.test(first.trim()))) t = first.replace(QUALIFIER_TAIL, ""); }
     if (first && t.length > 48 && /[\u0600-\u06ff]/.test(t)) t = firstItem(t, first);
     t = t.replace(/[.:،؛,;]\s*$/, "").trim() || x.trim();
     if (whole) return t;
@@ -761,7 +775,7 @@ function nameOf(kw: KwLine[], whole = false): Bi {
   // ("Parts" alone, its heading's parts: "أجزاء عنفات (توربينات) هيدروليكية…"; a heading of parts by its own words, "Parts
   // suitable for use solely…", never "Parts of parts suitable…")
   // ("Parts and accessories" alone too: "Parts and accessories of drawing, marking-out or mathematical…")
-  const partsOf = (l: KwLine, words = "Parts") => { const h = sentence(short(l.heading.en)); return /^parts?\b/i.test(h) ? h : `${words} of ${lowerFirst(h)}`; };
+  const partsOf = (l: KwLine, words = "Parts") => { const h = sentence(short(l.heading.en, 0, true)); return /^parts?\b/i.test(h) ? h : `${words} of ${lowerFirst(h)}`; };
   // a line's English name: lineName's, without what is only about the lines beside it ("Other", "other than …")
   const named = (l: KwLine): string => {
     const n = lineName(l, false, whole);
@@ -776,7 +790,9 @@ function nameOf(kw: KwLine[], whole = false): Bi {
     const own = said.replace(/\s+(of|for|in|with|from|by)\s+(other than|whether|weither)\b.*$/i, "").replace(/\s+(other than|whether|weither)\b.*$/i, "").replace(/^others?,?\s+(?:of\s+(?=(?:\S+\s+){2}\S))?([a-z])/i, (_, c: string) => c.toUpperCase());
     // a line that is only "Other" names nothing: its heading names the goods; one that is only "Parts", the heading's parts
     const parts = /^parts?\.?$/i.test(own);
-    const en = /^(others?|solid|liquid|in aqueous solution.*)\.?$/i.test(own) ? sentence(short(l.heading.en)) : parts ? partsOf(l) : own;
+    // (nor does a word that only qualifies the goods: "Photovoltaic" of "Photovoltaic, designed for use solely with LED
+    // light sources" names no goods, its heading does; the facts plan's exceptions in the walks, D809)
+    const en = /^(others?|solid|liquid|in aqueous solution.*)\.?$/i.test(own) || LONE_QUALIFIER.test(own) ? sentence(short(l.heading.en, 0, true)) : parts ? partsOf(l) : own;
     const d = noStop(l.desc.en.trim());
     // a line naming its own goods under a heading that lists different ones ("Other electric heating appliances", under 8516's water heaters; lineName's listHead): those goods, not the
     // heading's first item
@@ -801,7 +817,7 @@ function nameOf(kw: KwLine[], whole = false): Bi {
     if (back && !/\bparts?\b/i.test(en)) en = `${back[2][0].toUpperCase()}${back[2].slice(1)} of ${lowerFirst(en.replace(/…$/, ""))}`;
     const pa = /^(parts?)( and accessories)?$/i.exec(en);
     // (the Arabic: the government's own words for the line, never reworded: officialAr)
-    return { en: pa ? partsOf(l, en) : (en.match(/[A-Za-z]/g) ?? []).length >= 3 ? en : sentence(short(l.heading.en)), ar: officialAr(l) };
+    return { en: pa ? partsOf(l, en) : (en.match(/[A-Za-z]/g) ?? []).length >= 3 ? en : sentence(short(l.heading.en, 0, true)), ar: officialAr(l) };
   };
 
   // one name for lines one of whose names takes in the other's ("Cinnamon" in "Cinnamon and cinnamon-tree flowers")

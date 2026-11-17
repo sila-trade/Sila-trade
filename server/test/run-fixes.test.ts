@@ -353,9 +353,12 @@ describe("a check the broker's sheet notes says what it found (W4)", () => {
     const s = file(id);
     s.checks = [...s.checks.filter((c) => c.key !== "references"), { key: "references", state: "warn", label: b("Transport references are well formed"),
       detail: b("Container ASLU2611612 on the bill of lading: its check digit should be 4"), docs: [] }];
-    const n = declarationCard(st, s, actor(s.broker!)).notes.find((x) => x.key === "references");
-    expect(n?.found.en).toBe("Container ASLU2611612 on the bill of lading: its check digit should be 4");
-    expect(declarationCard(st, s, actor(s.broker!)).notes.every((x) => x.state !== "pass")).toBe(true);
+    // (said once on the sheet: under the signing step, where the licensed broker decides whether to sign past it, and
+    // not again among the filing package's notes; to a colleague without the licence, in the notes. D807)
+    const c = declarationCard(st, s, actor(s.broker!));
+    const said = [...c.notes.filter((x) => x.key === "references").map((x) => x.found.en), ...(c.sign?.flagged ?? []).map((x) => x.en)];
+    expect(said.filter((x) => x.includes("ASLU2611612"))).toEqual(["Container ASLU2611612 on the bill of lading: its check digit should be 4"]);
+    expect(c.notes.every((x) => x.state !== "pass")).toBe(true);
   });
 });
 

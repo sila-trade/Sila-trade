@@ -3250,7 +3250,10 @@ function termsNamed(s: Shipment, t: NonNullable<Correction["terms"]>) {
  * it (workflow/text-props.ts changedToItself).
  */
 function changeLine(what: Bi, from: Bi, to: Bi): Bi | undefined {
-  return from.en === to.en && from.ar === to.ar ? undefined : b(`${what.en}: ${from.en} → ${to.en}`, `${what.ar}: ${side(from.ar)} ← ${side(to.ar)}`);
+  // (in either language: a code taken onto another line of the same heading, its English name the heading's both times
+  // and its Arabic the line's own words, read "Luminaires and lighting fittings → Luminaires and lighting fittings";
+  // the code's own line says the change. The facts plan's exceptions in the walks, D811)
+  return from.en === to.en || from.ar === to.ar ? undefined : b(`${what.en}: ${from.en} → ${to.en}`, `${what.ar}: ${side(from.ar)} ← ${side(to.ar)}`);
 }
 
 /**

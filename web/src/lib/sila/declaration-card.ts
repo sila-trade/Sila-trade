@@ -57,6 +57,7 @@ export function declarationCard(st: State, s: Shipment, a: Actor) {
   const holding = new Set(held.map((x) => x.on).filter(Boolean)), holdingChecks = new Set(held.map((x) => x.check).filter(Boolean));
   const listedHold = toPrepare.some((x) => (!!x.on && holding.has(x.on)) || (!!x.check && holdingChecks.has(x.check)));
   const saidAbove = (x: { on?: string; check?: string }) => (!!x.on && listed.has(x.on)) || (!!x.check && listedChecks.has(x.check));
+  const flaggedChecks = new Set(flagged.filter((x) => !saidAbove(x)).map((x) => x.check).filter(Boolean));
   return {
     data: { toPrepare, held, flagged },
     licensed,
@@ -88,6 +89,8 @@ export function declarationCard(st: State, s: Shipment, a: Actor) {
     // each check to note with what it found: its name alone reads as passed ("Transport references are well formed"
     // beside a container whose check digit fails)
     // (a check the sheet already names as still open, or as holding the signing, is said there: D433)
-    notes: checks.filter((c) => c.state !== "pass" && !listedChecks.has(c.key) && !(licensed && holdingChecks.has(c.key))).map((c) => ({ key: c.key, state: c.state, label: c.label, found: c.detail })),
+    // (nor one the signing step flags, the licensed broker deciding there whether to sign past it: the exceptions in the
+    // walks, an invoice's origin or codes other than the file's said under both, D807)
+    notes: checks.filter((c) => c.state !== "pass" && !listedChecks.has(c.key) && !(licensed && (holdingChecks.has(c.key) || flaggedChecks.has(c.key)))).map((c) => ({ key: c.key, state: c.state, label: c.label, found: c.detail })),
   };
 }

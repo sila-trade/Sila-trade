@@ -98,3 +98,33 @@ describe("a line whose words give only a use, not the goods (manual run 18)", ()
     expect(lineName(lineOf("100390000000")!).en).toBe("Barley other than seed");
   });
 });
+
+describe("a name names the goods, never only a word that qualifies them (D809)", () => {
+  it("every line of the tariff, named alone: no lone qualifier, nor a name ending on one", async () => {
+    const fs = await import("node:fs");
+    const { LONE_QUALIFIER, QUALIFIER_TAIL } = await import("@core/tariff");
+    const off: string[] = [];
+    for (const [c] of JSON.parse(fs.readFileSync(tariffPath(), "utf8")).lines as [string][]) {
+      const n = goodsName([lineOf(c)!]).en.replace(/…$/, "");
+      if (LONE_QUALIFIER.test(n) || QUALIFIER_TAIL.test(n)) off.push(`${c}: ${n}`);
+    }
+    expect(off).toEqual([]);
+  });
+  it("names by the heading the line a qualifier opens, and keeps a heading's clause a qualifier opens", () => {
+    // (the facts plan's exceptions in the walks: lamps taken onto 9405.41 read "Photovoltaic")
+    expect(goodsName([lineOf("940541000000")!]).en).toBe("Luminaires and lighting fittings");
+    expect(goodsName([lineOf("843311000000")!]).en).toBe("Harvesting or threshing machinery");
+    expect(goodsName([lineOf("854089000000")!]).en).toMatch(/^Thermionic, cold cathode or photo-cathode/);
+    expect(goodsName([lineOf("290559009999")!]).en).toBe("Acyclic alcohols");
+  });
+});
+
+describe("the Arabic reads word by word as published, a word the copy runs into the next set apart (D811)", () => {
+  it("every line of the tariff: no \"أجزاء\" run into the word after it", async () => {
+    const fs = await import("node:fs");
+    const off: string[] = [];
+    for (const [c] of JSON.parse(fs.readFileSync(tariffPath(), "utf8")).lines as [string][]) { const n = goodsName([lineOf(c)!]).ar; if (/أجزاء[أآإ]/.test(n)) off.push(`${c}: ${n}`); }
+    expect(off).toEqual([]);
+    expect(goodsName([lineOf("940591000000")!]).ar).toMatch(/^أجزاء أجهزة إنارة/);
+  });
+});

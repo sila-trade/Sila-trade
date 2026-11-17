@@ -292,7 +292,10 @@ export function autoGov(st: St, s: Shipment): boolean {
 export function hadEarlier(st: St, s: Shipment, id: string): string[] {
   const d = st.docs[id];
   if (!d?.supersedes) return [];
-  const sent = new Set((s.releases ?? []).filter((r) => r.docs.includes(d.supersedes!)).flatMap((r) => r.to));
+  // (a set presented to a bank isn't one: a bank takes documents only as the seller presents them, and a corrected one
+  // reaches it in the set presented again, never on its own, however late; the exceptions in the walks, an invoice sent
+  // back once the collection was paid, D808)
+  const sent = new Set((s.releases ?? []).filter((r) => r.docs.includes(d.supersedes!) && !r.set).flatMap((r) => r.to));
   return [...sent].filter((o) => seesDoc(st, s, o, d.supersedes!));
 }
 
