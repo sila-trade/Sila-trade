@@ -21,7 +21,7 @@ import { HOME } from "@/lib/sila/home";
 import { roleOn } from "@/lib/sila/parties-card";
 import { journeySteps } from "@/lib/sila/journey";
 import { BITS_UI } from "@/lib/sila/shell-ui";
-import { rowChecked, rowStage, sentBack, toSend } from "@/lib/sila/rows";
+import { amendmentAsked, rowChecked, rowStage, sentBack, sentBackBy, toSend } from "@/lib/sila/rows";
 
 // A clock that ticks once a minute, so renders stay pure (React compiler) and "overdue" stays current.
 const minute = () => Math.floor(Date.now() / 60_000) * 60_000;
@@ -188,10 +188,10 @@ export function ItemBadge({ it, arrives, quiet }: { it: ChecklistItem; arrives?:
   // `quiet`: where a heading or the row's own button already says it's still to come, only a real status shows
   if (quiet && toSend(it)) return null;
   // a credit in force with an amendment asked of its bank: it stands as issued until an amendment is accepted
-  if (it.amendAsked) return <Badge tone="warn">{say(BITS_UI.amendmentAsked)}</Badge>;
+  if (amendmentAsked(it)) return <Badge tone="warn">{say(BITS_UI.amendmentAsked)}</Badge>;
   // sent back by someone (the importer, the broker, the bank) rather than flagged by a check: say so (a credit is
   // amended, never corrected)
-  if (sentBack(it) && it.returnedBy) return it.type === "LC" ? <Badge tone="warn">{say(BITS_UI.amendmentAsked)}</Badge> : <Badge tone="bad">{say(BITS_UI.returnedForCorrection)}</Badge>;
+  if (sentBack(it) && sentBackBy(it)) return it.type === "LC" ? <Badge tone="warn">{say(BITS_UI.amendmentAsked)}</Badge> : <Badge tone="bad">{say(BITS_UI.returnedForCorrection)}</Badge>;
   // a bank's own paper (the credit it issued) isn't Sila's to check: it is in, as the bank issued it
   if (rowChecked(it) && BANK_DOCS.includes(it.type)) return <span className="text-[12px] text-muted">{say(BITS_UI.in)}</span>;
   // nor a document asked beyond the checklist: no check reads it, it is received (the owner, 9 November)

@@ -16,7 +16,7 @@ import { laterWords } from "@/lib/sila/item-words";
 const TONE = { neutral: "text-muted", warn: "text-warn", bad: "text-bad", ok: "text-ok", mark: "text-mark" } as const;
 import { pastFile as past } from "@/lib/sila/broker-words";
 import { T_CLIENT_UI } from "@/lib/sila/trade-ui";
-import { sentBack } from "@/lib/sila/rows";
+import { rowReason, sentBack, toAskOf } from "@/lib/sila/rows";
 
 /** A client's files: the open ones with what each still needs, and the past ones folded away (open when nothing else is). */
 export function ClientFiles({ me, files, onSubmit }: { me: Me; files: Shipment[]; onSubmit: (file: string, key: string) => void }) {
@@ -81,11 +81,11 @@ function FileRow({ me, s, onSubmit }: { me: Me; s: Shipment; onSubmit: (file: st
                       const late = isOverdue(it, now), fix = sentBack(it), wait = notYet(st, s, it, now);
                       return (
                         <li key={it.key} className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                          <span className="min-w-0 text-fg">{L(it.label)}{it.from && st.orgs[it.from] && <span className="text-muted"> · {say(issuedByWords(st.orgs[it.from].short))}</span>}</span>
+                          <span className="min-w-0 text-fg">{L(it.label)}{toAskOf(it) && st.orgs[toAskOf(it)!] && <span className="text-muted"> · {say(issuedByWords(st.orgs[toAskOf(it)!].short))}</span>}</span>
                           {fix && <span className="inline-flex items-center gap-1 rounded-md bg-bad-soft px-1.5 py-0.5 text-[12px] font-medium text-bad"><Wrench className="size-3" />{say(T_CLIENT_UI.toCorrect)}</span>}
                           {(wait || late || dueOf(it)) && <span className={cx(late ? "font-medium text-warn" : "text-faint")}>{wait ? laterWords(it, s, st, true)[lang] : late ? say(T_CLIENT_UI.overdue) : say(dueWords({ en: rel(dueOf(it), "en"), ar: rel(dueOf(it), "ar") }))}</span>}
                           {mine && !wait && !submitWhy(st, s, me.actor, it) && <button onClick={() => onSubmit(s.id, it.key)} className={cx(btn.primary, "ms-auto px-2.5 py-1 text-[12px]")}><FileUp className="size-3.5" />{fix ? say(T_CLIENT_UI.sendACorrection) : say(T_CLIENT_UI.submit)}</button>}
-                          {fix && it.reason && <span className="basis-full text-[12px] text-bad">{L(it.reason)}</span>}
+                          {fix && rowReason(it) && <span className="basis-full text-[12px] text-bad">{L(rowReason(it)!)}</span>}
                         </li>
                       );
                     })}

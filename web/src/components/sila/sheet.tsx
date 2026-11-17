@@ -18,7 +18,7 @@ import { sheetWords } from "@/lib/sila/sheet-words";
 import { askForWords } from "@/lib/sila/checklist-words";
 import { SHEET_UI } from "@/lib/sila/broker-ui";
 import { UI } from "@/lib/sila/ui-words";
-import { rowDoc, sentBack } from "@/lib/sila/rows";
+import { keptByImporter, rowDoc, rowReason, sentBack, toAskOf } from "@/lib/sila/rows";
 
 
 /**
@@ -56,7 +56,7 @@ export function RequirementSheet({ s, me, itemKey, onClose, onSubmit, onRemind, 
   const canChase = !mine && open && !later && (me.ws === "broker" || me.org.id === s.importer);
   // another party's document the reader has from it outside Sila (the supplier's pro-forma by e-mail): added for it, as
   // on the file's list (procedure.ts addsFor), recorded as added by the reader and not signed by its sender
-  const forThem = !mine && open && !it.held && addsFor(me.st, s, me.actor, it) && !why;
+  const forThem = !mine && open && !keptByImporter(it) && addsFor(me.st, s, me.actor, it) && !why;
   // what it says, from the rules core (sheet-words.ts): how it is got, who uses it, where it stands for the reader
   const sw = sheetWords(me.st, s, it, me.actor, now);
   // the delivery order still to come: the broker or the importer asks the agent at arrival for it, or another in place of
@@ -75,11 +75,11 @@ export function RequirementSheet({ s, me, itemKey, onClose, onSubmit, onRemind, 
         <div className={cx("rounded-xl border px-4 py-3.5", tone)}>
           <div className="flex flex-wrap items-center gap-2">{!(appoint && open) && <ItemBadge it={it} />}<span className="inline-flex items-center gap-1.5 text-[12.5px] text-muted">{appoint && isImporter && sw.appointLine ? L(sw.appointLine) : mine ? say(SHEET_UI.yoursToProvide) : <>{say(SHEET_UI.from)} <OrgLine org={owner} className="font-medium text-fg" /></>}</span></div>
           <p className="mt-2 text-[14px] font-medium leading-snug text-fg">{nowText}</p>
-          {sentBack(it) && it.reason && <p className="mt-2 flex items-start gap-2 text-[13px] text-bad"><Wrench className="mt-0.5 size-4 shrink-0" />{L(it.reason)}</p>}
+          {sentBack(it) && rowReason(it) && <p className="mt-2 flex items-start gap-2 text-[13px] text-bad"><Wrench className="mt-0.5 size-4 shrink-0" />{L(rowReason(it)!)}</p>}
           <div className="mt-3 flex flex-wrap gap-2">
             {!appoint && mine && open && (why ?? still?.reason) && <p className="w-full text-[12.5px] text-muted">{L((why ?? still?.reason)!)}</p>}
             {appointing && <button onClick={() => { onClose(); onBroker!(); }} className={btn.primary}><Handshake className="size-4" />{appoint === "sign" ? say(SHEET_UI.signTheAppointment) : say(SHEET_UI.chooseTheBroker)}</button>}
-            {canPassOn(s, me.actor, it) && <button onClick={() => { passOn(me.actor, s.id, [it.key]); onClose(); }} className={btn.primary}><Send className="size-4 rtl:-scale-x-100" />{say(askForWords(me.st, it.from))}</button>}
+            {canPassOn(s, me.actor, it) && <button onClick={() => { passOn(me.actor, s.id, [it.key]); onClose(); }} className={btn.primary}><Send className="size-4 rtl:-scale-x-100" />{say(askForWords(me.st, toAskOf(it)))}</button>}
             {askable && !asking && <button onClick={() => setAsking(true)} className={btn.primary}><Send className="size-4 rtl:-scale-x-100" />{say(sw.askAgent!)}</button>}
             {!appoint && mine && open && !why && <button onClick={() => { onClose(); onSubmit(it.key); }} className={later || canPassOn(s, me.actor, it) || askable ? btn.secondary : btn.primary}>{sentBack(it) ? <><Wrench className="size-4" />{say(SHEET_UI.sendACorrection)}</> : <><FileUp className="size-4" />{say(SHEET_UI.submit)}</>}</button>}
             {/* its sender corrects a document already in, of its own accord: a new version, the earlier one kept */}

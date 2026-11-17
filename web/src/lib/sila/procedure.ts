@@ -15,7 +15,7 @@ import { permitsFirst } from "./process";
 import { declarationGaps, gapsSaid } from "./filing";
 import { arFem, lowerFirst, owns, upperFirst, listIn } from "../i18n";
 import { partAr } from "./parties";
-import { awaitsConfirm, docIn, fromQuestion, rowChecked, rowDoc, rowDocId, sentBack, toSend } from "./rows";
+import { askingBank, awaitsConfirm, docIn, fromQuestion, keptByImporter, refusingBank, rowChecked, rowDoc, rowDocId, rowReason, sentBack, toSend } from "./rows";
 
 // The import's procedure as far as Sila goes, in one place: what each step of a file waits for, in the order Kuwait's
 // procedure has it (research/07, research/20). Two kinds of blocker (refuse.ts): a refusal is who may act and what the
@@ -237,7 +237,7 @@ export const eblHeld = (st: Pick<State, "orgs" | "docs">, s: Shipment, org?: str
  * Sila, approveBlockers).
  */
 const declaredFrom = (st: St, s: Shipment, broker: string) => s.checklist.filter((it) => (it.owner === broker || usersOf(st, s, it.type).includes(broker))
-  && !it.askedBy && !isAsk(it) && (it.type !== "DO" || it.state === "needs_correction") && !(it.bankReturn && it.state === "needs_correction") && it.type !== "MANDATE");
+  && !askingBank(it) && !isAsk(it) && (it.type !== "DO" || sentBack(it)) && !(refusingBank(it) && sentBack(it)) && it.type !== "MANDATE");
 
 export function prepareBlockers(st: St, s: Shipment, a: Actor): Blocker[] {
   const out = cancelled(s);
@@ -251,14 +251,14 @@ export function prepareBlockers(st: St, s: Shipment, a: Actor): Blocker[] {
     if (it.owner !== a.org && !usersOf(st, s, it.type).includes(a.org)) continue;
     // what the importer's bank asked the importer for is between them: the broker doesn't see it; nor what a party asked
     // for beyond the law's (between it and the company it asked)
-    if (it.askedBy || isAsk(it)) continue;
+    if (askingBank(it) || isAsk(it)) continue;
     // the delivery order is what the declaration is filed against, after arrival: it is prepared without it (the
     // approval waits for it, beforeGoods)
     if (it.type === "DO" && !sentBack(it)) continue;
-    if (it.bankReturn && it.state === "needs_correction") continue;
+    if (refusingBank(it) && sentBack(it)) continue;
     if (sentBack(it)) out.push(flag("correction", `The ${lower(it.label.en)} was sent back for correction (${owner.en})`, `أُعيدت ${it.label.ar} للتصحيح (${owner.ar})`));
     else if (gateOf(it) === "release" || fromFiling(it)) continue; // follows the declaration, outside Sila (files from before)
-    else if (it.held || (it.doc && !seesDoc(st, s, a.org, it.doc))) out.push(flag("not_released", `The ${lower(it.label.en)} is in, with ${short(st, s.importer, { en: "the importer", ar: "المستورد" }).en} to send to you`, `${it.label.ar} مقدّمة، وتنتظر أن يرسلها ${short(st, s.importer, { en: "", ar: "المستورد" }).ar} إليكم`));
+    else if (keptByImporter(it) || (rowDocId(it) && !seesDoc(st, s, a.org, rowDocId(it)!))) out.push(flag("not_released", `The ${lower(it.label.en)} is in, with ${short(st, s.importer, { en: "the importer", ar: "المستورد" }).en} to send to you`, `${it.label.ar} مقدّمة، وتنتظر أن يرسلها ${short(st, s.importer, { en: "", ar: "المستورد" }).ar} إليكم`));
     else if (awaitsConfirm(it)) out.push(flag("to_confirm", `The ${lower(it.label.en)} waits for ${owner.en} to confirm what Sila read`, `${it.label.ar} بانتظار أن يؤكد ${owner.ar} ما قرأته صلة`));
     else if (!rowChecked(it)) out.push(flag("missing", `The ${lower(it.label.en)} isn't in yet (${owner.en})`, `${it.label.ar} لم تُقدَّم بعد (${owner.ar})`));
     for (const x of out.slice(n)) x.on = it.key;
@@ -273,7 +273,7 @@ export function prepareBlockers(st: St, s: Shipment, a: Actor): Blocker[] {
  * importer's bank's own asks and a bank's refusal of the seller's presentation are the sale's matter, not customs').
  * `flagged`: those a check sent back (not a person), which hold the approval only on a plain error (engine.ts). */
 const outForCorrection = (st: St, s: Shipment, broker: string) =>
-  s.checklist.filter((it) => sentBack(it) && !it.askedBy && !isAsk(it) && !it.bankReturn && (it.owner === broker || usersOf(st, s, it.type).includes(broker)));
+  s.checklist.filter((it) => sentBack(it) && !askingBank(it) && !isAsk(it) && !refusingBank(it) && (it.owner === broker || usersOf(st, s, it.type).includes(broker)));
 export const correctionsOpen = (st: St, s: Shipment, broker: string) => outForCorrection(st, s, broker).filter(holdsApproval);
 const flaggedOpen = (st: St, s: Shipment, broker: string) => outForCorrection(st, s, broker).filter((it) => !holdsApproval(it));
 
@@ -305,7 +305,7 @@ export function approveBlockers(st: St, s: Shipment, a: Actor): Blocker[] {
       // it, under "Signing doesn't wait for these", D466)
       const held = (code: string, fact: Bi, then: Bi) => out.push(optional ? { ...flag(code, fact.en, fact.ar), fact }
         : { ...blocker(code, `${fact.en}. ${then.en}`, `${fact.ar}. ${then.ar}`), fact });
-      if (it.held || (it.doc && !seesDoc(st, s, a.org, it.doc))) held("not_released", { en: `The ${lower(it.label.en)} is in, and ${short(st, s.importer, { en: "the importer", ar: "المستورد" }).en} still has to send it to you`, ar: `${it.label.ar} مقدّمة، وما زال على ${short(st, s.importer, { en: "", ar: "المستورد" }).ar} إرسالها إليكم` },
+      if (keptByImporter(it) || (rowDocId(it) && !seesDoc(st, s, a.org, rowDocId(it)!))) held("not_released", { en: `The ${lower(it.label.en)} is in, and ${short(st, s.importer, { en: "the importer", ar: "المستورد" }).en} still has to send it to you`, ar: `${it.label.ar} مقدّمة، وما زال على ${short(st, s.importer, { en: "", ar: "المستورد" }).ar} إرسالها إليكم` },
         { en: "Approve the declaration once you have it", ar: "ويُعتمد البيان بعد وصولها" });
       else if (awaitsConfirm(it)) out.push(flag("to_confirm", `The ${lower(it.label.en)} waits for ${owner.en} to confirm what Sila read`, `${it.label.ar} بانتظار أن يؤكد ${owner.ar} ما قرأته صلة`));
       else if (!rowChecked(it)) held("missing", { en: `${it.owner === a.org ? "You haven't" : `${upperFirst(owner.en)} hasn't`} sent the ${lower(it.label.en)} yet`, ar: `${it.owner === a.org ? "لم ترسلوا" : `لم يرسل ${owner.ar}`} ${it.label.ar} بعد` },
@@ -338,7 +338,7 @@ export function approveBlockers(st: St, s: Shipment, a: Actor): Blocker[] {
     for (const it of asked) {
       if (plain.some((c) => docIn(it) && c.docs.includes(rowDocId(it)!))) continue;
       const owner = short(st, it.owner, { en: "its sender", ar: "مرسله" });
-      const why = it.reason ?? { en: `The ${lower(it.label.en)} differs from the other documents`, ar: `${it.label.ar} تختلف عن المستندات الأخرى` };
+      const why = rowReason(it) ?? { en: `The ${lower(it.label.en)} differs from the other documents`, ar: `${it.label.ar} تختلف عن المستندات الأخرى` };
       // (about the document sent back: a page that lists it says it there, once: declaration-card.ts, D436)
       out.push({ ...flag("flagged", `${why.en.replace(/\.?$/, ".")} Sila asked ${owner.en} for a corrected ${lower(it.label.en)}`, `${why.ar.replace(/\.?$/, ".")} وطلبت صلة من ${owner.ar} تصحيح ${it.label.ar}`), on: it.key });
     }
@@ -511,7 +511,7 @@ export function outOfOrder(st: Pick<State, "shipments" | "docs" | "orgs">): OutO
 
     // the declaration: prepared (past what was open, at the broker's call), then approved by a licensed broker
     if (d.state === "draft" || d.state === "approved")
-      for (const it of s.checklist) if (gateOf(it) === "declaration" && !fromFiling(it) && !fromQuestion(it) && it.type !== "DO" && it.state === "to_submit")
+      for (const it of s.checklist) if (gateOf(it) === "declaration" && !fromFiling(it) && !fromQuestion(it) && it.type !== "DO" && toSend(it))
         past(["prepare"], blocker("prepared_without", `Prepared while the ${lower(it.label.en)} wasn't in`, `أُعدّ البيان قبل تقديم ${it.label.ar}`));
     if (d.state === "approved" && !d.approvedBy) bad(blocker("approved_unsigned", "Approved without a licensed broker", "اعتُمد دون مخلّص مرخّص"));
     if (early(d.approvedAt, d.preparedAt)) bad(blocker("approved_before_prepared", "Approved before it was prepared", "اعتُمد قبل إعداده"));

@@ -367,7 +367,7 @@ export function declarationGaps(st: Pick<State, "docs"> & Partial<Pick<State, "p
   if (!inv) return [];
   const lines = goodsLines(st, s), packed = packedLines(st, s, lines);
   // (a document still owed that would state it: the missing document holds the declaration, not its figures)
-  const owed = (t: DocType) => s.checklist.some((i) => i.type === t && !fromQuestion(i) && !isAsk(i) && !i.doc);
+  const owed = (t: DocType) => s.checklist.some((i) => i.type === t && !fromQuestion(i) && !isAsk(i) && !docIn(i));
   const weighed = !owed("PL") && !(s.bulk && owed("WEIGHT"));
   const out: DeclarationGap[] = [];
   lines.forEach((l, i) => {
@@ -476,7 +476,7 @@ export function filingDocs(st: State, s: Shipment): Doc[] {
     const d = rowDoc(st, i);
     if (!d || seen.has(d.id) || d.type === "DECL" || d.type === "CHECKREP" || !govNeeds(st, s, CUSTOMS, d.id)) continue;
     const newest = !fromQuestion(i) ? docOf(st, s, d.type) : undefined;
-    if (newest && newest.id !== d.id && s.checklist.some((x) => fromQuestion(x) && x.doc === newest.id)) continue;
+    if (newest && newest.id !== d.id && s.checklist.some((x) => fromQuestion(x) && rowDocId(x) === newest.id)) continue;
     seen.add(d.id);
     out.push(d);
   }

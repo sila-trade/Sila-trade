@@ -13,6 +13,7 @@ import { usePages } from "@/components/sila/pages";
 import { found, SearchBox } from "@/components/sila/search";
 import { useT } from "@/components/i18n-provider";
 import { CUSTOMS_QUESTIONS_UI } from "@/lib/sila/customs-ui";
+import { questionAnswer, questionOpen } from "@/lib/sila/rows";
 
 /** Questions this post sent to the importer's side, open first. Answers come back inside Sila, often with the document. */
 export default function CustomsQuestions() {
@@ -25,7 +26,7 @@ export default function CustomsQuestions() {
   const { tab, go, bar } = useHashTab(["open", "answered"] as const, list.data.first);
   const [find, setFind] = useState("");
   // (a question found by its file, the goods, the invoice, the document asked, or its words, answer and replies)
-  const inTab = all.filter(({ q }) => (q.state === "open") === (tab === "open")), tabRows = list.rows(tab);
+  const inTab = all.filter(({ q }) => (questionOpen(q)) === (tab === "open")), tabRows = list.rows(tab);
   const rows = inTab.map((x, i) => ({ ...x, row: tabRows[i] })).filter(({ s, q }) => found(find, ...questionTexts(s, q)));
   const { shown, top, pager } = usePages(rows, `${tab}|${find}`);
   if (!me) return null;
@@ -49,7 +50,7 @@ export default function CustomsQuestions() {
                     <span>· {L(st.people[q.by]?.name ?? { en: "", ar: "" })} · {fmtDate(q.at, lang, true)}</span>
                   </div>
                   <p className="mt-1.5 text-[13.5px] text-fg">{L(q.text)}</p>
-                  {q.answer && <p className="mt-1.5 rounded-xl bg-ok-soft px-3 py-2 text-[12.5px]"><span className="font-medium text-ok">{L(st.people[q.answer.by]?.name ?? { en: "", ar: "" })}:</span> {L(q.answer.text)}</p>}
+                  {questionAnswer(q) && <p className="mt-1.5 rounded-xl bg-ok-soft px-3 py-2 text-[12.5px]"><span className="font-medium text-ok">{L(st.people[questionAnswer(q)!.by]?.name ?? { en: "", ar: "" })}:</span> {L(questionAnswer(q)!.text)}</p>}
                 </Link>
               </li>
             ))}

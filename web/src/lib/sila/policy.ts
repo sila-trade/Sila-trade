@@ -15,7 +15,7 @@ import { isAdmin, isLicensed } from "./roles";
 import type { BankSet, ChecklistItem, Doc, DocType, DutyBasis, JoinAsk, JoinLink, Org, Person, Shipment, State, Verification } from "./types";
 import { bankAtWork, bankSpace, CUSTOMS, docsOn, seesDoc, sentFromFile, getsLater, usersOf } from "./view";
 import { listIn } from "../i18n";
-import { docIn, fromQuestion, replacedIn, rowAskedBy, rowDoc, rowDocId, sentBack, toSend } from "./rows";
+import { askerOpened, docIn, fromQuestion, replacedIn, requestOpened, rowAskedBy, rowDoc, rowDocId, rowSharedWith, sentBack, toAskOf, toSend } from "./rows";
 
 /** A party in the trade chain outside the importer's side and the government: a supplier, forwarder, line, agent or bank. */
 export const inChain = (st: Pick<State, "orgs">, org: string) => {
@@ -106,7 +106,7 @@ export const canAddSupplier = (st: St, a: Actor, s: Shipment) => !s.cancelled &&
  * certificate, an inspection), or the weight certificate. Not an invoice's own papers, which each supplier sends with its
  * invoice, nor what covers the whole shipment (the transport document, the insurance), the file's supplier's.
  */
-export const senderChoosable = (s: Shipment, it: ChecklistItem) => !it.part && !fromQuestion(it) && isOpen(it) && !it.doc
+export const senderChoosable = (s: Shipment, it: ChecklistItem) => !it.part && !fromQuestion(it) && isOpen(it) && !docIn(it)
   && [s.exporter, ...(s.suppliers ?? [])].includes(it.owner) && (CERTIFICATES.has(it.type) || it.type === "WEIGHT");
 const CERTIFICATES = new Set(LIBRARY.filter((e) => e.family === "certificates").map((e) => e.type));
 /** With several suppliers on the file, the importer or its broker says which of them sends a document still to send. */
@@ -161,7 +161,7 @@ export const canEndMandate = (m: { importer: string; broker: string }, a: Actor)
 /** Shares a document asked of a company: whoever sends it, or whoever asked for it once it is in. */
 export const canShareAsk = (it: Pick<ChecklistItem, "owner" | "asker" | "doc">, a: Actor) => a.org === it.owner || (a.org === it.asker && docIn(it));
 /** Withdraws a document it asked of a company: whoever asked, while it isn't sent. */
-export const canWithdrawAsk = (it: Pick<ChecklistItem, "addedBy" | "asker" | "doc" | "state">, a: Actor) => rowAskedBy(it, a.org) && !it.doc && isOpen(it as ChecklistItem);
+export const canWithdrawAsk = (it: Pick<ChecklistItem, "addedBy" | "asker" | "doc" | "state">, a: Actor) => rowAskedBy(it, a.org) && !docIn(it) && isOpen(it as ChecklistItem);
 /** A document a bank put on the file: a credit its bank issued, an advice, a guarantee. */
 export const fromBank = (st: Pick<State, "orgs" | "docs">, docId?: string) => !!docId && st.orgs[st.docs[docId]?.submittedBy ?? ""]?.kind === "bank";
 /** A credit its bank issued: what the applicant asks of it is an amendment, never a correction (UCP 600, Art. 10). */
@@ -464,7 +464,7 @@ export function shareTargets(st: St, s: Shipment, a: Actor, it: Pick<ChecklistIt
   if (!isAsk(it) || s.cancelled || askedOnly(s, a.org) || !(a.org === it.owner || (a.org === it.asker && docIn(it)))) return [];
   // (never a supplier its sender is a stranger to: one supplier's documents aren't another's (strangersOn); the importer's
   // own goes to customs and the broker as it sends its documents on, not by sharing: view.ts usersOf; the owner, 13 November)
-  return fileParties(s).filter((o) => o !== it.asker && o !== it.owner && !it.sharedWith?.includes(o) && !!st.orgs[o] && !st.orgs[o].removed && !gov(st, o)).filter(known(s, a.org)).filter(known(s, it.owner));
+  return fileParties(s).filter((o) => o !== it.asker && o !== it.owner && !rowSharedWith(it)?.includes(o) && !!st.orgs[o] && !st.orgs[o].removed && !gov(st, o)).filter(known(s, a.org)).filter(known(s, it.owner));
 }
 /**
  * Sending a document on (the owner, 8 November: "anyone should be able to send any document or request any document from
@@ -636,7 +636,7 @@ export const canMakeBankSet = (st: St, s: Shipment, a: Actor) =>
  * another way, an inspection in Kuwait): the importer's side passes it on to whoever issues the document.
  */
 export const canPassOn = (s: Shipment, a: Actor, it: ChecklistItem) =>
-  onImporterSide(s, a.org) && fromQuestion(it) && !!it.from && onImporterSide(s, it.owner) && isOpen(it) && !s.cancelled;
+  onImporterSide(s, a.org) && fromQuestion(it) && !!toAskOf(it) && onImporterSide(s, it.owner) && isOpen(it) && !s.cancelled;
 export const canReplyQuestion = (st: St, a: Actor, s: Shipment, q: { org?: string }) =>
   !!person(st, a) && !s.cancelled && (onImporterSide(s, a.org) || (q.org ? a.org === q.org && agencyActs(st, a, s) : customsSees(st, a, s)));
 /** Naming the bank a credit or a collection goes through: the importer, on a file paid through the banks. */
@@ -803,7 +803,7 @@ export const canInstructCollection = (st: St, s: Shipment, a: Actor, set: Pick<B
  * the link the way they already talk.
  */
 export const bankJoined = (st: Pick<State, "orgs" | "requests"> & Partial<Pick<State, "bankSets" | "docs">>, s: Pick<Shipment, "id" | "collecting" | "docs">, bank: string) =>
-  !!st.orgs[bank]?.member || st.requests.some((r) => r.shipment === s.id && r.to === bank && !!r.opened)
+  !!st.orgs[bank]?.member || st.requests.some((r) => r.shipment === s.id && r.to === bank && !!requestOpened(r))
   || (s.collecting?.org === bank && !!s.collecting.answer)
   || (st.bankSets ?? []).some((x) => x.shipment === s.id && x.to === bank && (!!x.received || !!x.acts?.length || !!x.advice))
   // (a document it sent, the credit it issued; an eBL it took and passed on)
@@ -949,7 +949,7 @@ export const canConfirmPayment = (st: St, s: Shipment, a: Actor) =>
  */
 /** Whoever asked for a document opens what was sent for it: once, to say it has seen it. */
 export const canOpenAsked = (st: St, s: Shipment, a: Actor, key: string) =>
-  !!person(st, a) && s.checklist.some((i) => i.key === key && rowAskedBy(i, a.org) && !!i.doc && !i.opened);
+  !!person(st, a) && s.checklist.some((i) => i.key === key && rowAskedBy(i, a.org) && docIn(i) && !askerOpened(i));
 /** The importer says the invoice's prices differ from its seller's proforma by agreement: while the check against the
  * proforma flags them (engine.ts proformaCheck), on a file still being worked. */
 export const canConfirmPriceChange = (st: St, s: Shipment, a: Actor) =>

@@ -11,7 +11,7 @@ import { creditTermsCard } from "./file-page";
 import { aboutDocWords, declarationCardWords, heldByWords, nowWords, versionNote } from "./file-words";
 import { type Actor, canAskFinancing, canMarkPaid, financeable } from "./policy";
 import type { Shipment, State } from "./types";
-import { newerIn, rowDoc, rowDocId } from "./rows";
+import { newerIn, questionOpen, rowAskedAt, rowDoc, rowDocId } from "./rows";
 
 // The own file's other cards (file-view.tsx and its parts), as one reader on the importer's side sees them: each one's
 // words, said where the card says them. The screens lay them out with their forms and decide nothing; the walks read
@@ -84,7 +84,7 @@ export function creditRequestCard(st: State, s: Shipment, org: string) {
       rows: asked.map((i) => {
         const d = rowDoc(st, i);
         return { data: { key: i.key, open: isOpen(i) }, name: docOn(s, i.type),
-          line: isOpen(i) || !d ? (i.askedAt ? askedOnWords(i.askedAt) : b("Asked", "مطلوب")) : renderBi(msg("ownCards.creditRequestCard.1", { at: { date: d.at }, number: { code: d.number ? `${d.number}` : "" } })) };
+          line: isOpen(i) || !d ? (rowAskedAt(i) ? askedOnWords(rowAskedAt(i)!) : b("Asked", "مطلوب")) : renderBi(msg("ownCards.creditRequestCard.1", { at: { date: d.at }, number: { code: d.number ? `${d.number}` : "" } })) };
       }),
     } : undefined,
   };
@@ -102,7 +102,7 @@ export function ownFinancingCard(st: State, s: Shipment, a: Actor) {
 export function questionsCard(st: State, s: Shipment, org: string, ws?: string) {
   const gov = ws === "customs" || ws === "agency";
   const qs = s.customs.questions.filter((q) => (ws === "customs" ? !q.org : ws === "agency" ? q.org === org : true)).reverse();
-  const open = qs.filter((q) => q.state === "open").length;
+  const open = qs.filter((q) => questionOpen(q)).length;
   return {
     title: ws === "customs" ? b("Customs questions", "أسئلة الجمارك") : ws === "agency" ? b("Questions", "الأسئلة") : b("Government questions", "أسئلة الجهات الحكومية"),
     count: qs.length ? openOfWords(open, qs.length) : undefined,
@@ -110,7 +110,7 @@ export function questionsCard(st: State, s: Shipment, org: string, ws?: string) 
       data: { id: q.id },
       asker: gov ? undefined : q.org ? st.orgs[q.org]?.short : b("Customs", "الجمارك"),
       about: q.type ? aboutDocWords(docOn(s, q.type)) : undefined,
-      state: q.state === "open" ? b("Open", "مفتوح") : b("Answered", "تمت الإجابة"),
+      state: questionOpen(q) ? b("Open", "مفتوح") : b("Answered", "تمت الإجابة"),
     })),
   };
 }

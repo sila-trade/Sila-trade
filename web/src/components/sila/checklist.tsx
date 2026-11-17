@@ -34,7 +34,7 @@ import { askForWords,  checklistRowWords, dropInvoiceWords, exemptionLine, exemp
 import { CHECKLIST_UI } from "@/lib/sila/doc-ui";
 import { UI } from "@/lib/sila/ui-words";
 import { NewCompanyFields, newCompany, newCompanyOk } from "./new-company";
-import { awaitsConfirm, creditCalls, customsAsked, docIn, fromQuestion, isRequested, rowChecked, rowDoc, rowDocId, sentBack, toSend } from "@/lib/sila/rows";
+import { amendmentAsked, awaitsConfirm, creditCalls, customsAsked, docIn, fromQuestion, isRequested, keptByImporter, rowChecked, rowDoc, rowDocId, rowReason, sentBack, toAskOf, toSend } from "@/lib/sila/rows";
 
 type Props = {
   s: Shipment;
@@ -351,7 +351,7 @@ function Row({ it, s, me, rule, onSubmit, onReturn, onView, onOpen, onBroker, re
   const mine = it.owner === me.org.id && !waitsOnBroker;
   // a party that won't use its link: the importer or its broker adds its document as received outside Sila
   // (never one that is with the importer, not sent on to this party yet: it is the importer's and its sender's)
-  const forThem = !readOnly && !mine && isOpen(it) && !it.held && !!onSubmit && addsFor(me.st, s, me.actor, it);
+  const forThem = !readOnly && !mine && isOpen(it) && !keptByImporter(it) && !!onSubmit && addsFor(me.st, s, me.actor, it);
   const choosing = !readOnly && canChooseSender(me.st, me.actor, s) && senderChoosable(s, it);
   // asked for by customs or an agency, with the importer's side to decide: ask whoever issues it, or answer it yourselves
   const passable = !readOnly && canPassOn(s, me.actor, it);
@@ -397,7 +397,7 @@ function Row({ it, s, me, rule, onSubmit, onReturn, onView, onOpen, onBroker, re
             {rw.requested && <span>{say(rw.requested)}</span>}
             {rw.status ? <span>{say(rw.status)}</span>
                 // (with the importer, not sent on yet: nothing of its deadline to a party it isn't sent to)
-                : it.held ? null
+                : keptByImporter(it) ? null
                 // no deadline until the dates that set it are known
                 : dueOf(it) ? <span className={cx(overdue && "font-medium text-warn")}>{say(CHECKLIST_UI.due)} {fmtDate(dueOf(it), lang)} · {rel(dueOf(it)!, lang)}</span> : null}
             {doc && <span className="ltr font-mono text-[12px] text-faint">{doc.number}</span>}
@@ -411,22 +411,22 @@ function Row({ it, s, me, rule, onSubmit, onReturn, onView, onOpen, onBroker, re
           {awaitsConfirm(it) && <ReadToConfirm it={it} s={s} me={me} readOnly={readOnly} />}
           {isOpen(it) && <AgencyNote s={s} st={me.st} it={it} />}
           {rw.surrender && <div className="mt-0.5 text-[12px] text-muted">{say(rw.surrender)}</div>}
-          {it.amendAsked && <div className="mt-2 flex items-start gap-2 rounded-lg bg-mark-soft px-3 py-2 text-[12.5px] text-mark"><Wrench className="mt-px size-3.5 shrink-0" /><span>{L(it.amendAsked.reason)}</span></div>}
-          {it.reason && (it.state === "needs_correction" || it.addedBy === "customs") && (
+          {amendmentAsked(it) && <div className="mt-2 flex items-start gap-2 rounded-lg bg-mark-soft px-3 py-2 text-[12.5px] text-mark"><Wrench className="mt-px size-3.5 shrink-0" /><span>{L(amendmentAsked(it)!.reason)}</span></div>}
+          {rowReason(it) && (sentBack(it) || customsAsked(it)) && (
             <div className={cx("mt-2 flex items-start gap-2 rounded-lg px-3 py-2 text-[12.5px]", customsAsked(it) ? "bg-mark-soft text-mark" : "bg-bad-soft text-bad")}>
               {customsAsked(it) ? <ShieldQuestion className="mt-px size-3.5 shrink-0" /> : <Wrench className="mt-px size-3.5 shrink-0" />}
-              <span>{L(it.reason)}</span>
+              <span>{L(rowReason(it)!)}</span>
             </div>
           )}
         </div>
         <div className="flex shrink-0 items-center gap-1">
           {correcting ? <span className="px-1 text-[12px] text-muted">{L(askedAgain(it.type))}</span>
             // (one being corrected before it was sent on: the line under its name says so, no problem badge for this party)
-            : !waitsOnBroker && !(it.held && it.state === "needs_correction") && <ItemBadge it={it} arrives={readOnly ? s.eta : undefined} quiet />}
+            : !waitsOnBroker && !(keptByImporter(it) && sentBack(it)) && <ItemBadge it={it} arrives={readOnly ? s.eta : undefined} quiet />}
           {doc && <button onClick={() => onView(doc.id)} className={cx(btn.ghost, "px-2 py-1.5")} aria-label={say(UI.view)}><Eye className="size-4" /><span className="hidden sm:inline">{say(UI.view)}</span></button>}
           {/* a document asked for beyond the law's: whoever asked withdraws it while it isn't sent */}
           {/* a document asked for and in: its asker, or its sender, shares it with another company on the file */}
-          {!readOnly && isRequested(it) && !!it.doc && <ShareAsked s={s} me={me} it={it} />}
+          {!readOnly && isRequested(it) && docIn(it) && <ShareAsked s={s} me={me} it={it} />}
           {!readOnly && canWithdrawAsk(it, me.actor) && <button onClick={() => withdrawAsk(me.actor, s.id, it.key)} className={cx(btn.ghost, "px-2 py-1.5 text-[12.5px]")}>{say(UI.withdraw)}</button>}
           {/* its sender corrects a document already in, of its own accord: a new version, the earlier one kept */}
           {!readOnly && !!onSubmit && !correcting && correctable(me.st, s, me.actor, it) && <button onClick={() => onSubmit(it.key)} className={cx(btn.ghost, "px-2 py-1.5")} title={say(CHECKLIST_UI.sendACorrectedVersion)} aria-label={say(CHECKLIST_UI.sendACorrectedVersion)}><FileUp className="size-4" /><span className="hidden sm:inline">{say(CHECKLIST_UI.correct)}</span></button>}
@@ -447,7 +447,7 @@ function Row({ it, s, me, rule, onSubmit, onReturn, onView, onOpen, onBroker, re
       {askAgent && <NameAgent s={s} me={me} />}
       {!readOnly && isOpen(it) && it.type !== "MANDATE" && ((surrender && !later) || (mine && onSubmit) || forThem || passable) && (
         <div className="mt-2 flex flex-wrap gap-2">
-          {passable && <button onClick={() => passOn(me.actor, s.id, [it.key])} className={cx(btn.primary, "px-3 py-1.5")}><Send className="size-4 rtl:-scale-x-100" />{say(askForWords(me.st, it.from))}</button>}
+          {passable && <button onClick={() => passOn(me.actor, s.id, [it.key])} className={cx(btn.primary, "px-3 py-1.5")}><Send className="size-4 rtl:-scale-x-100" />{say(askForWords(me.st, toAskOf(it)))}</button>}
           {forThem && (why ? !whySaid && <span className="text-[12.5px] text-muted">{L(why)}</span> : <button onClick={() => onSubmit!(it.key)} className={cx(btn.ghost, "px-2.5 py-1 text-[12.5px] text-muted")}><FileUp className="size-3.5" />{say(CHECKLIST_UI.uploadAsReceivedOutsideSila)}</button>)}
           {surrender && !later && <button onClick={() => setSigning(surrender)} className={cx(btn.primary, "px-3 py-1.5")}><ArrowRightLeft className="size-4" />{say(CHECKLIST_UI.surrenderTheEbl)}</button>}
           {mine && onSubmit && (why

@@ -5,6 +5,7 @@ import { partAr } from "./parties";
 import type { BlKind, Financing, Mode, Payment, Shipment, State } from "./types";
 import { buyerCarries } from "./incoterms";
 import { dueOf } from "./engine";
+import { keptByImporter, sentBack } from "./rows";
 
 // What the goods and duty card says (goods.tsx): the invoice it waits for, each line's code and duty, the duty-free claim,
 // the customs system's figure against the estimate, and the codes confirmed, as functions of the file (the owner,
@@ -17,7 +18,7 @@ const short = (st: Pick<State, "orgs">, id: string | undefined, or: Bi): Bi => (
 export function goodsWaitingWords(st: Pick<State, "orgs">, s: Shipment) {
   const it = s.checklist.find((i) => i.type === "INV");
   // in, but with the importer until it releases it (docs/adr/0014)
-  if (it?.held && it.state !== "needs_correction") {
+  if (keptByImporter(it) && !sentBack(it)) {
     const imp = short(st, s.importer, b("the importer", "المستورد"));
     return { title: renderBi(msg("goods.goodsWaitingWords.1", { imp: { text: imp } })), sub: renderBi(msg("goods.goodsWaitingWords.2", { imp: { text: imp } })) };
   }

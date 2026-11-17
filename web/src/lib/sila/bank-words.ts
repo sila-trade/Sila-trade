@@ -14,7 +14,7 @@ import type { BankAct, BankActKind, BankSet, ChecklistItem, Doc, DocType, Shipme
 import { PERIODS, periodText } from "./periods";
 import { permitsFirst } from "./process";
 import { bankRole, bankSpace, currentDocs, released } from "./view";
-import { docIn, sentBack, awaitsConfirm } from "./rows";
+import { awaitsConfirm, docIn, keptByImporter, requestUntil, sentBack } from "./rows";
 
 // What the bank's screens say, as functions of the file and of the bank reading it: the screens lay these out and
 // compose none of their own (the owner, 5 November: every sentence about a file is a function in the rules core). The
@@ -735,7 +735,7 @@ export const calledForBy = (ref: string): Bi => renderBi(msg("bank.setCardSub.2"
 /** Making a set: a document called for that isn't among the seller's to pick (on the file, the importer holding it back, or not in yet). */
 export function notToPick(st: Pick<State, "orgs">, s: Shipment, t: DocType): Bi {
   const buyer = s.importer && st.orgs[s.importer] ? short(st, s.importer) : b("the buyer", "المشتري");
-  return s.checklist.some((i) => i.type === t && i.held && i.state !== "needs_correction")
+  return s.checklist.some((i) => i.type === t && keptByImporter(i) && !sentBack(i))
     ? b(`In the file. ${upperFirst(buyer.en)} hasn't sent it to you yet`, `في الملف، لم يرسله ${buyer.ar} إليكم بعد`)
     : b("Not in the file yet", "لم يصل إلى الملف بعد");
 }
@@ -791,9 +791,9 @@ export function importerBankRow(st: Pick<State, "orgs" | "docs" | "requests">, s
   const parts = [shared ? renderBi(msg("bank.importerBankRow.1", { shared: { code: `${shared}` } })) : undefined, owed.length ? b(`Waiting for the ${listIn(owed.map((x) => lowerFirst(x.en)), "en")}`, `بانتظار ${listIn(owed.map((x) => x.ar), "ar")}`) : undefined].filter((x): x is Bi => !!x);
   return {
     state: finished ? renderBi(msg("bank.importerBankRow.2", { bankSettled: { date: s.bankSettled } })) : !space ? b("Closed", "مغلقة")
-      : space.until && !bankRole(s, space.to) ? renderBi(msg("bank.importerBankRow.3", { until: { date: space.until } })) : b("Open", "مفتوحة"),
+      : requestUntil(space) && !bankRole(s, space.to) ? renderBi(msg("bank.importerBankRow.3", { until: { date: requestUntil(space) } })) : b("Open", "مفتوحة"),
     what: parts.length ? b(parts.map((x) => x.en).join(" · "), parts.map((x) => x.ar).join(" · ")) : b("Nothing waiting", "لا شيء بالانتظار"),
-    closed: !space && last?.until ? both((l) => (l === "en" ? `Closed ${fmtDate(last.until, "en")}` : `أُغلقت ${fmtDate(last.until, "ar")}`)) : undefined,
+    closed: !space && requestUntil(last) ? both((l) => (l === "en" ? `Closed ${fmtDate(requestUntil(last), "en")}` : `أُغلقت ${fmtDate(requestUntil(last), "ar")}`)) : undefined,
   };
 }
 

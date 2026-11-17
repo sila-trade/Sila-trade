@@ -71,7 +71,7 @@ import { UI, APPOINTMENT } from "@/lib/sila/ui-words";
 import { listIn } from "@/lib/i18n";
 import { versionWords } from "@/lib/sila/doc-words";
 import { billStage, telexRelease } from "@/lib/sila/bills";
-import { docIn, rowDoc, rowDocId } from "@/lib/sila/rows";
+import { docIn, questionOpen, rowDoc, rowDocId } from "@/lib/sila/rows";
 
 /** The file's identity: back link, number, goods, stage and route, then the stage tracker. Kept short so the tabs sit high. */
 export function FileHeader({ s, me, back, actions }: { s: Shipment; me?: Me; back?: { href: string; label: React.ReactNode }; actions?: React.ReactNode }) {
@@ -160,7 +160,7 @@ export function CustomsCard({ s, me, card }: { s: Shipment; me: Me; card?: unkno
         {/* an agency gets the file at its own milestone, later than the post: when, for each one it hasn't reached */}
         {w.agencyWhen.map((x) => <p key={x.en} className="text-muted">{say(x)}</p>)}
         {w.alsoSeen && <div className="text-muted">{say(w.alsoSeen)}</div>}
-        {s.customs.questions.length > 0 && <div className="text-muted">{say(FILE_UI.questions)}: {s.customs.questions.filter((q) => q.state === "open").length} {say(FILE_UI.open)} / {s.customs.questions.length}</div>}
+        {s.customs.questions.length > 0 && <div className="text-muted">{say(FILE_UI.questions)}: {s.customs.questions.filter((q) => questionOpen(q)).length} {say(FILE_UI.open)} / {s.customs.questions.length}</div>}
         {/* what goes with it: the documents in now that the post and the agencies use */}
         {w.theySee && <p className="text-[12px] text-muted">{say(w.theySee)}</p>}
       </div>
@@ -899,7 +899,7 @@ export function FileView({ s, me, back, actions }: { s: Shipment; me: Me; back?:
   const open = s.checklist.filter(isOpen);
   const mine = open.filter((i) => i.owner === me.org.id).length;
   const fails = s.checks.filter((c) => c.state === "fail").length;
-  const openQs = s.customs.questions.filter((q) => q.state === "open").length;
+  const openQs = s.customs.questions.filter((q) => questionOpen(q)).length;
   const unreadMsgs = unreadFor(me.st, me.org.id, s.id);
   // invoice lines whose code is short, isn't a line of Kuwait's tariff, or is prohibited
   const invLines = docOf(me.st, s, "INV")?.lines ?? [];

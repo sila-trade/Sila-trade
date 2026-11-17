@@ -20,6 +20,7 @@ import { AddDocument } from "./add-document";
 import { questionsCard, type QuestionsCard } from "@/lib/sila/own-cards";
 import { QUESTIONS_UI } from "@/lib/sila/customs-ui";
 import { UI } from "@/lib/sila/ui-words";
+import { questionAnswer, questionOpen, questionThread, rowQuestion } from "@/lib/sila/rows";
 
 /**
  * Questions from customs and the agencies on a file, each a conversation: the officer asks, the importer or its broker
@@ -86,15 +87,15 @@ export function Questions({ s, me, card }: { s: Shipment; me: Me; card?: Questio
         {qs.map((q, n) => {
           const row = c.rows[n];
           // the conversation: the question, then each reply (an answer from before the conversation counts as the first)
-          const said: { by: string; gov: boolean; at: string; text: typeof q.text; doc?: string }[] = [{ by: q.by, gov: true, at: q.at, text: q.text }, ...(q.thread?.length ? q.thread.map((x) => ({ by: x.by, gov: !onImporterSide(s, x.org), at: x.at, text: x.text, doc: x.doc }))
-            : q.answer ? [{ by: q.answer.by, gov: false, at: q.answer.at, text: q.answer.text }] : [])];
+          const said: { by: string; gov: boolean; at: string; text: typeof q.text; doc?: string }[] = [{ by: q.by, gov: true, at: q.at, text: q.text }, ...(questionThread(q)?.length ? questionThread(q).map((x) => ({ by: x.by, gov: !onImporterSide(s, x.org), at: x.at, text: x.text, doc: x.doc }))
+            : questionAnswer(q) ? [{ by: questionAnswer(q)!.by, gov: false, at: questionAnswer(q)!.at, text: questionAnswer(q)!.text }] : [])];
           return (
             <li key={q.id} className="px-5 py-3.5">
               <div className="flex flex-wrap items-center gap-2 text-[12px] text-muted">
                 <ShieldQuestion className="size-4 text-mark" />
                 {row.asker && <span className="font-medium text-fg">{L(row.asker)}</span>}
                 {row.about && <span>{gov ? "" : "· "}{say(row.about)}</span>}
-                <Badge tone={q.state === "open" ? "warn" : "ok"} className="ms-auto">{say(row.state)}</Badge>
+                <Badge tone={questionOpen(q) ? "warn" : "ok"} className="ms-auto">{say(row.state)}</Badge>
               </div>
               <ol className="mt-2 space-y-1.5">
                 {said.map((m, i) => (
@@ -105,9 +106,9 @@ export function Questions({ s, me, card }: { s: Shipment; me: Me; card?: Questio
                   </li>
                 ))}
                 {/* answered with a document: its number, and the document itself */}
-                {q.answer?.doc && me.st.docs[q.answer.doc] && !q.thread?.some((x) => x.doc === q.answer!.doc) && (
+                {questionAnswer(q)?.doc && me.st.docs[questionAnswer(q)!.doc!] && !questionThread(q)?.some((x) => x.doc === questionAnswer(q)!.doc) && (
                   <li className="ms-auto max-w-[92%] rounded-lg bg-ok-soft px-3 py-2 text-[12.5px]">
-                    {L(docOn(s, me.st.docs[q.answer.doc].type))} <span className="ltr font-mono text-muted">{me.st.docs[q.answer.doc].number}</span> <button onClick={() => setViewing(q.answer!.doc!)} className="font-medium text-sea-600 hover:underline">{say(UI.view)}</button>
+                    {L(docOn(s, me.st.docs[questionAnswer(q)!.doc!].type))} <span className="ltr font-mono text-muted">{me.st.docs[questionAnswer(q)!.doc!].number}</span> <button onClick={() => setViewing(questionAnswer(q)!.doc!)} className="font-medium text-sea-600 hover:underline">{say(UI.view)}</button>
                   </li>
                 )}
               </ol>
@@ -118,7 +119,7 @@ export function Questions({ s, me, card }: { s: Shipment; me: Me; card?: Questio
                   {!gov && <AttachDoc s={s} st={me.st} org={me.org.id} value={picked(q.id)} onChange={(id) => { setAttach({ ...attach, [q.id]: id }); if (upload?.qid === q.id) setUpload(null); }} />}
                   {!gov && <button type="button" onClick={() => setUpload({ qid: q.id, had: seen, open: true })} title={L(uploadForAnswerWords.hint)} className={cx(btn.secondary, "shrink-0 py-2")}><Paperclip className="size-4" />{L(uploadForAnswerWords.button)}</button>}
                   <button disabled={!reply[q.id]?.trim()} className={cx(btn.primary, "py-2")}><Send className="size-4 rtl:-scale-x-100" />{say(QUESTIONS_UI.send)}</button>
-                  {!gov && q.state === "open" && s.checklist.some((i) => i.question === q.id && isOpen(i)) && (
+                  {!gov && questionOpen(q) && s.checklist.some((i) => rowQuestion(i) === q.id && isOpen(i)) && (
                     <button type="button" disabled={!reply[q.id]?.trim()} onClick={() => answer(q.id)} className={cx(btn.secondary, "shrink-0 py-2")}>{say(QUESTIONS_UI.answerWithoutIt)}</button>
                   )}
                 </form>

@@ -34,6 +34,7 @@ import type { Shipment } from "@/lib/sila/types";
 import { useFileById } from "@/lib/live/state";
 import { TermHelp } from "@/components/sila/explain";
 import { PACK_UI } from "@/lib/sila/customs-ui";
+import { questionOpen } from "@/lib/sila/rows";
 
 type Tab = "review" | "documents" | "goods" | "checks" | "questions" | "history";
 const TABS: Tab[] = ["review", "documents", "goods", "checks", "questions", "history"];
@@ -66,7 +67,7 @@ function Inner() {
   };
   const open = s.checklist.filter(isOpen).length;
   const fails = govChecks(s).filter((c) => c.state === "fail").length;
-  const openQs = s.customs.questions.filter((q) => q.state === "open" && !q.org).length;
+  const openQs = s.customs.questions.filter((q) => questionOpen(q) && !q.org).length;
   const tabs: { value: Tab; label: React.ReactNode; count?: number; tone?: "warn" | "bad" | "mark" }[] = [
     { value: "review", label: say(PACK_UI.review) },
     { value: "documents", label: say(PACK_UI.documents), count: open || undefined },

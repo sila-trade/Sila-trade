@@ -28,7 +28,11 @@
     "web/src/lib/sila/agency-ui.ts": "out: the agencies' side",
     "server/src/core/slice.ts": "loads the stored data each request needs",
     "server/src/core/projection.ts": "what each party sees of the stored data, on the server",
-    "server/src/core/rows.ts": "writes the stored data to its tables, with the columns queried"
+    "server/src/core/rows.ts": "writes the stored data to its tables, with the columns queried",
+    "web/src/app/agency/file/page.tsx": "out: the agencies' side",
+    "web/src/app/agency/page.tsx": "out: the agencies' side",
+    "web/src/app/agency/questions/page.tsx": "out: the agencies' side",
+    "web/src/components/sila/agency.tsx": "out: the agencies' side"
   },
   "types": {
     "Shipment": {
@@ -183,7 +187,12 @@
         "bankReturn": "rows",
         "amendAsked": "rows",
         "held": "rows",
-        "remindedAt": "rows"
+        "remindedAt": "rows",
+        "amendAsked.reason": "recorded",
+        "amendAsked.at": "recorded",
+        "amendAsked.by": "recorded",
+        "opened.by": "recorded",
+        "opened.at": "recorded"
       }
     },
     "Doc": {
@@ -372,7 +381,16 @@
       "fields": {
         "state": "rows",
         "answer": "rows",
-        "thread": "rows"
+        "thread": "rows",
+        "answer.text": "recorded",
+        "answer.by": "recorded",
+        "answer.at": "recorded",
+        "answer.doc": "recorded",
+        "thread.by": "recorded",
+        "thread.org": "recorded",
+        "thread.at": "recorded",
+        "thread.text": "recorded",
+        "thread.doc": "recorded"
       }
     }
   }

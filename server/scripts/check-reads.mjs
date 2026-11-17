@@ -106,8 +106,8 @@ if (arg("--field")) {
 if (arg("--area")) {
   const seen = new Set();
   for (const r of reads.filter((x) => x.area === arg("--area")).sort((a, b) => a.file.localeCompare(b.file) || a.line - b.line)) {
-    const k = `${r.file}:${r.line}`;
-    if (!seen.has(k)) { seen.add(k); console.log(`${k}\t${r.field}`); }
+    const k = `${r.file}:${r.line}\t${r.field}`;
+    if (!seen.has(k)) { seen.add(k); console.log(k); }
   }
   process.exit(0);
 }

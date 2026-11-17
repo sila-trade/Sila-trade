@@ -12,7 +12,7 @@ import { govName } from "./law";
 import { type Actor, atCustoms, canUndoReview } from "./policy";
 import { attentionOf, dutyAtStake, signalsOf, valueReview } from "./signals";
 import type { DocType, Shipment, State, Me } from "./types";
-import { fromQuestion, rowQuestion } from "./rows";
+import { fromQuestion, questionOpen, rowQuestion } from "./rows";
 
 // Customs' cards on a shared file (customs.tsx, customs/pack/page.tsx), each as customs reads it: whether it shows, what
 // it holds and what it says. The screens lay them out and decide nothing; the walks read the same with the page that draws it (page.ts), so
@@ -97,7 +97,7 @@ export function originCard(st: State, s: Shipment) {
  * reader (`ws`). */
 export function exportCard(st: State, s: Shipment, ws?: string) {
   const g = exportGaps(st, s), check = s.checks.find((c) => c.key === CHECK.export);
-  const asked = s.customs.questions.find((q) => q.type === "EXPORTDECL" && q.state === "open");
+  const asked = s.customs.questions.find((q) => q.type === "EXPORTDECL" && questionOpen(q));
   // customs asks the importer's side, which passes the request to the supplier who filed it
   const passed = !!asked && s.checklist.some((i) => rowQuestion(i) === asked.id && i.owner === s.exporter);
   const where = land(s.origin.from ?? s.origin.country);

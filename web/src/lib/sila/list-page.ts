@@ -12,7 +12,7 @@ import { guaranteeKeeps, onImporterSide, partDone } from "./policy";
 import type { Doc, Me, Shipment, Stage, State } from "./types";
 import { stepTone } from "./plan";
 import { eblHolderOf, eblOf } from "./bills";
-import { rowQuestion, sentBack } from "./rows";
+import { keptByImporter, questionOpen, refusingBank, rowQuestion, sentBack } from "./rows";
 
 // A list of the reader's shipment files (table.tsx ShipmentTable), as data: which are still open and which in the
 // archive, the tabs by stage with their counts, and the order. The list lays it out, searches it and decides nothing.
@@ -89,7 +89,7 @@ export function fileRow(st: Pick<State, "orgs" | "docs" | "bankSets">, s: Shipme
     from: { org: from || undefined, place: leavesFrom(s) }, to: { org: s.importer, place: POSTS[s.post].name },
     // (as the file's stage counts it: a document with the importer this party wasn't sent, or one a bank refused in
     // the seller's presentation, isn't this file's problem here)
-    checked: { done, total, bad: s.checklist.some((i) => sentBack(i) && !i.held && !i.bankReturn) },
+    checked: { done, total, bad: s.checklist.some((i) => sentBack(i) && !keptByImporter(i) && !refusingBank(i)) },
     at: s.eta,
   };
 }
@@ -103,10 +103,10 @@ function questionRow(st: State, { s, q }: Asked, org: string, gov: boolean) {
   // a document asked for: the document answers it; words here are a reply to the officer
   const owed = !!item && isOpen(item);
   return {
-    data: { file: s.id, question: q.id, owed, open: q.state === "open" },
+    data: { file: s.id, question: q.id, owed, open: questionOpen(q) },
     about: q.type ? docOn(s, q.type, "short") : undefined,
     asker: gov ? undefined : q.org ? st.orgs[q.org]?.short : b("Customs", "الجمارك"),
-    state: gov ? undefined : q.state === "open" ? b("Open", "مفتوح") : b("Answered", "تمت الإجابة"),
+    state: gov ? undefined : questionOpen(q) ? b("Open", "مفتوح") : b("Answered", "تمت الإجابة"),
     waiting: gov || !owed ? undefined : item!.owner === org ? b("From you", "منكم") : b(waitingOnWords(st.orgs[item!.owner]?.short.en ?? "").en, waitingOnWords(st.orgs[item!.owner]?.short.ar ?? "").ar),
     due: gov || !owed || !dueOf(item!) ? undefined : dueOnWords(dueOf(item!)!),
   };
@@ -116,7 +116,7 @@ export type QuestionRow = ReturnType<typeof questionRow>;
 /** The broker's questions across its files (broker/questions): open first, then the latest. */
 export function brokerQuestions(st: State, org: string) {
   const all: Asked[] = st.shipments.filter((s) => s.broker === org).flatMap((s) => s.customs.questions.map((q) => ({ s, q })))
-    .sort((x, y) => Number(y.q.state === "open") - Number(x.q.state === "open") || y.q.at.localeCompare(x.q.at));
+    .sort((x, y) => Number(questionOpen(y.q)) - Number(questionOpen(x.q)) || y.q.at.localeCompare(x.q.at));
   return {
     data: { all },
     title: agenciesOn() ? b("Government questions", "أسئلة الجهات الحكومية") : b("Customs questions", "أسئلة الجمارك"),
@@ -128,7 +128,7 @@ export function brokerQuestions(st: State, org: string) {
 /** Customs' questions to the importer's side (customs/questions): those still waiting, and those answered. */
 export function customsQuestions(st: State, files: Shipment[]) {
   const all: Asked[] = files.flatMap((s) => s.customs.questions.filter((q) => !q.org).map((q) => ({ s, q }))).sort((x, y) => y.q.at.localeCompare(x.q.at));
-  const waiting = all.filter(({ q }) => q.state === "open");
+  const waiting = all.filter(({ q }) => questionOpen(q));
   return {
     data: { all, first: (waiting.length || !all.length ? "open" : "answered") as "open" | "answered" },
     title: b("Questions", "الأسئلة"),
@@ -136,7 +136,7 @@ export function customsQuestions(st: State, files: Shipment[]) {
       { value: "open" as const, label: b("Waiting on the importer's side", "بانتظار المستورد ومخلّصه"), count: waiting.length, warn: waiting.length > 0 },
       { value: "answered" as const, label: b("Answered", "تمت الإجابة"), count: all.length - waiting.length, warn: false },
     ],
-    rows: (tab: "open" | "answered") => all.filter(({ q }) => (q.state === "open") === (tab === "open")).map((x) => questionRow(st, x, "", true)),
+    rows: (tab: "open" | "answered") => all.filter(({ q }) => (questionOpen(q)) === (tab === "open")).map((x) => questionRow(st, x, "", true)),
     empty: (tab: "open" | "answered") => tab === "open" ? b("Nothing waiting on a broker", "لا شيء بانتظار المخلّصين") : b("No answers yet", "لا إجابات بعد"),
     hint: b("Ask from a file's Questions tab.", "اسألوا من تبويب الأسئلة في الملف."),
   };

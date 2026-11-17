@@ -1,4 +1,4 @@
-import type { ChecklistItem, Doc, ItemState, State } from "./types";
+import type { ChecklistItem, Doc, ItemState, Question, Request, State } from "./types";
 
 // The document rows' facts (docs/build/FACTS-PLAN.md): where a row stands and the document filed in it. Only these, the
 // actions that write a row and the projection of who sees what read a row's state or its document; every rule, sentence,
@@ -50,3 +50,43 @@ export const newerIn = <D extends Pick<Doc, "supersedes">>(docs: Iterable<D | un
 };
 /** A corrected version of it is among `docs`. */
 export const replacedIn = (docs: Iterable<Pick<Doc, "supersedes"> | undefined>, id: string) => !!newerIn(docs, id);
+
+// customs' questions and the requests sent for documents
+/** A question customs asked that isn't answered yet. */
+export const questionOpen = (q: Pick<Question, "state"> | undefined) => q?.state === "open";
+/** A request for documents still open (its documents not all in, nor withdrawn), or done. */
+export const requestOpen = (r: Pick<Request, "state"> | undefined) => r?.state === "open";
+export const requestDone = (r: Pick<Request, "state"> | undefined) => r?.state === "done";
+
+// a row's own records: read here, so whether one applies is decided in one place
+/** Why the row's document was sent back (or the customs question it answers). */
+export const rowReason = (it: Pick<ChecklistItem, "reason"> | undefined) => it?.reason;
+/** Who sent it back for correction, by hand, and when (a bank's refusal too). */
+export const sentBackBy = (it: Pick<ChecklistItem, "returnedBy"> | undefined) => it?.returnedBy;
+export const sentBackAt = (it: Pick<ChecklistItem, "returnedAt"> | undefined) => it?.returnedAt;
+/** The bank that refused it in a presented set. */
+export const refusingBank = (it: Pick<ChecklistItem, "bankReturn"> | undefined) => it?.bankReturn;
+/** In this party's view: the document is in, with the importer, and not released to it. */
+export const keptByImporter = (it: Pick<ChecklistItem, "held"> | undefined) => !!it?.held;
+/** The amendment of a credit its applicant asked the bank for, until the bank sends one: its record. */
+export const amendmentAsked = (it: Pick<ChecklistItem, "amendAsked"> | undefined) => it?.amendAsked;
+/** The bank that asked for it, and when it was asked of its sender. */
+export const askingBank = (it: Pick<ChecklistItem, "askedBy"> | undefined) => it?.askedBy;
+export const rowAskedAt = (it: Pick<ChecklistItem, "askedAt"> | undefined) => it?.askedAt;
+/** Asked by customs with the importer to decide: who issues it, until the importer's side asks them. */
+export const toAskOf = (it: Pick<ChecklistItem, "from"> | undefined) => it?.from;
+/** Its asker opened what was sent for it: the record. */
+export const askerOpened = (it: Pick<ChecklistItem, "opened"> | undefined) => it?.opened;
+/** The other companies its asker or sender shared it with. */
+export const rowSharedWith = (it: Pick<ChecklistItem, "sharedWith"> | undefined) => it?.sharedWith ?? [];
+/** A question's answer and the conversation after it: their records. */
+export const questionAnswer = (q: Pick<Question, "answer"> | undefined) => q?.answer;
+export const questionThread = (q: Pick<Question, "thread"> | undefined) => q?.thread ?? [];
+/** A request's link: e-mailed, opened, reminded, open until, and whether it was withdrawn, declined or taken back. */
+export const requestSent = (r: Pick<Request, "sent"> | undefined) => r?.sent;
+export const requestOpened = (r: Pick<Request, "opened"> | undefined) => r?.opened;
+export const requestReminded = (r: Pick<Request, "reminded"> | undefined) => r?.reminded;
+export const requestUntil = (r: Pick<Request, "until"> | undefined) => r?.until;
+export const requestWithdrawn = (r: Pick<Request, "withdrawn"> | undefined) => r?.withdrawn;
+export const requestDeclined = (r: Pick<Request, "declined"> | undefined) => r?.declined;
+export const requestTakenBack = (r: Pick<Request, "takenBack"> | undefined) => r?.takenBack;

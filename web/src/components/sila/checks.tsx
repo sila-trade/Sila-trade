@@ -18,7 +18,7 @@ import { askCorrectedWords } from "@/lib/sila/goods-words";
 import { DocInline } from "./doc-inline";
 import { Cites } from "./law";
 import { CHECKS_UI } from "@/lib/sila/broker-ui";
-import { docIn, fromQuestion, rowChecked, rowDocId, sentBack } from "@/lib/sila/rows";
+import { docIn, fromQuestion, rowChecked, rowDocId, rowReason, sentBack } from "@/lib/sila/rows";
 
 const ICON: Record<CheckState, typeof CircleCheck> = { pass: CircleCheck, warn: TriangleAlert, fail: CircleX, pending: CircleDashed };
 const TONE: Record<CheckState, string> = { pass: "text-ok", warn: "text-warn", fail: "text-bad", pending: "text-faint" };
@@ -91,7 +91,7 @@ function Explain({ c, s, st, me }: { c: Check; s: Shipment; st: State; me?: Me }
   const { L } = useT();
   const say = useSay();
   // who has to act: the checklist items this check sent back
-  const owners = [...new Set(s.checklist.filter((i) => sentBack(i) && (i.reason?.en === c.detail.en || (docIn(i) && c.why?.[rowDocId(i)!]?.en === i.reason?.en))).map((i) => i.owner))];
+  const owners = [...new Set(s.checklist.filter((i) => sentBack(i) && (rowReason(i)?.en === c.detail.en || (docIn(i) && c.why?.[rowDocId(i)!]?.en === rowReason(i)?.en))).map((i) => i.owner))];
   const other = c.key === CHECK.duplicate ? reusedOn(st, s)[0]?.other : undefined;
   const returned = c.state === "fail" && owners.length > 0;
   const [by, setBy] = useState("");

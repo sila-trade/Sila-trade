@@ -6,7 +6,7 @@ import { clearanceOpen, onImporterSide } from "./policy";
 import type { ChecklistItem, Shipment, State } from "./types";
 import { releasePlan } from "./view";
 import { holdsActiveEbl } from "./bills";
-import { rowDoc, rowDocId, sentBack, awaitsConfirm } from "./rows";
+import { awaitsConfirm, keptByImporter, rowDoc, rowDocId, sentBack } from "./rows";
 
 // The file's checklist (checklist.tsx Checklist), as one reader sees it: which documents are its to do now, which wait
 // on others and on whom, which come later, which are in with the importer, which are done, and what the headings say.
@@ -19,9 +19,9 @@ export const brokerTurn = (st: Pick<State, "orgs" | "mandates">, s: Shipment, it
 /** The checklist for one reader (`org`). `party`: a party working the file (not a read-only view). `now`: the day. */
 export function checklistCard(st: State, s: Shipment, org: string, now: number, party = true) {
   const open = s.checklist.filter(isOpen);
-  const done = s.checklist.filter((i) => !isOpen(i) && !awaitsConfirm(i) && !i.held);
+  const done = s.checklist.filter((i) => !isOpen(i) && !awaitsConfirm(i) && !keptByImporter(i));
   // in, and with the importer until it releases them to this party (docs/adr/0014)
-  const held = s.checklist.filter((i) => i.held && !isOpen(i));
+  const held = s.checklist.filter((i) => keptByImporter(i) && !isOpen(i));
   // a field Sila read with low confidence: the company that uploaded the document confirms it
   const uploader = (i: ChecklistItem) => (rowDocId(i) ? rowDoc(st, i)?.submittedBy : undefined);
   const confirming = s.checklist.filter((i) => awaitsConfirm(i));

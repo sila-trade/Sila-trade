@@ -7,6 +7,7 @@ import { partyLabel } from "./plan";
 import { type Actor, byLink, releaseTargets } from "./policy";
 import type { Shipment, State } from "./types";
 import { CUSTOMS, currentDocs, releasePlan, seesDoc, toRelease, usersOf } from "./view";
+import { requestDone, requestOpen, requestOpened, requestReminded } from "./rows";
 
 // The file's parties card (file-view.tsx PartiesCard), as one reader on the importer's side sees it: everyone on the
 // file, each one's role and where it stands, what it still owes, its link and its reminder, and how many documents the
@@ -50,8 +51,8 @@ export function partiesCard(st: State, s: Shipment, org: string, a: Actor, ws: s
   const count = (o: string) => ({ n: docs.filter((d) => seesDoc(st, s, o, d)).length, of: docs.filter((d) => seesDoc(st, s, o, d) || uses(o, d)).length });
   // the requests for documents (a bank's are on its own exchange space): the importer's side sees them all
   const asker = ws === "broker" || org === s.importer;
-  const reqs = st.requests.filter((r) => r.shipment === s.id && (r.state === "open" || r.state === "done") && st.orgs[r.to]?.kind !== "bank" && (r.from === org || asker));
-  const reqOf = (o: string) => reqs.filter((r) => r.to === o).sort((x, y) => (x.state === "open" ? 0 : 1) - (y.state === "open" ? 0 : 1))[0];
+  const reqs = st.requests.filter((r) => r.shipment === s.id && (requestOpen(r) || requestDone(r)) && st.orgs[r.to]?.kind !== "bank" && (r.from === org || asker));
+  const reqOf = (o: string) => reqs.filter((r) => r.to === o).sort((x, y) => (requestOpen(x) ? 0 : 1) - (requestOpen(y) ? 0 : 1))[0];
   // the importer's bank, under a credit or a collection
   const bank = s.payment === "lc" || s.payment === "cad" ? s.bank : undefined;
   const ids = [...new Set([s.exporter, s.forwarder, s.line, s.agent, s.importer, s.broker, bank, ...targets, ...reqs.map((r) => r.to)])]
@@ -64,7 +65,7 @@ export function partiesCard(st: State, s: Shipment, org: string, a: Actor, ws: s
     waiting, sub: waitingWords(waiting),
     rows: ids.map((o) => {
       const r = reqOf(o), link = !!r && byLink(st, o), sent = targets.includes(o) ? count(o) : undefined;
-      const keys = r?.state === "open" && asker ? chase(o) : [], lw = r ? partyLinkWords(st, r, now) : undefined;
+      const keys = requestOpen(r) && asker ? chase(o) : [], lw = r ? partyLinkWords(st, r, now) : undefined;
       return {
         data: { org: o, request: r, keys },
         you: o === org,
@@ -72,16 +73,16 @@ export function partiesCard(st: State, s: Shipment, org: string, a: Actor, ws: s
         label: o !== org && (o === CUSTOMS || !st.orgs[o]) ? partyLabel(st, s, o) : undefined,
         role: roleOn(st, s, o),
         // where it stands: its link opened or not, on Sila, or how many of its documents it has
-        status: link ? { words: lw!.opened, opened: !!r!.opened } : r ? { words: b("On Sila", "في صلة") } : sent && sent.of > 0 ? { words: sentCountWords(sent.n, sent.of) } : undefined,
+        status: link ? { words: lw!.opened, opened: !!requestOpened(r!) } : r ? { words: b("On Sila", "في صلة") } : sent && sent.of > 0 ? { words: sentCountWords(sent.n, sent.of) } : undefined,
         // the e-mail its link went to, which the importer's side may correct
         email: link && asker && !!st.orgs[o],
         // the supplier's documents wait on its answer to the order until it gives it
         unanswered: !!r && o === s.exporter && !orderOf(s) ? b("Hasn't answered the order yet", "لم يُجب على الطلب بعد") : undefined,
         owes: r ? partyOwesWords(st, s, o) : undefined,
-        link: link && r!.state === "open" ? { emailed: lw!.emailed, seesWhat: lw!.seesWhat } : undefined,
+        link: link && requestOpen(r!) ? { emailed: lw!.emailed, seesWhat: lw!.seesWhat } : undefined,
         // (as the documents' list: a party asked or reminded today isn't reminded again that day)
-        remind: !keys.length ? undefined : today(r!.reminded) ? b("Reminded today", "ذُكّر اليوم") : today(r!.at) ? b("Asked today", "طُلب اليوم") : undefined,
-        canRemind: keys.length > 0 && !today(r!.reminded) && !today(r!.at),
+        remind: !keys.length ? undefined : today(requestReminded(r!)) ? b("Reminded today", "ذُكّر اليوم") : today(r!.at) ? b("Asked today", "طُلب اليوم") : undefined,
+        canRemind: keys.length > 0 && !today(requestReminded(r!)) && !today(r!.at),
       };
     }),
   };

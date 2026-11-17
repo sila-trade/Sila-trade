@@ -12,7 +12,7 @@ import { agencyOf } from "./process";
 import { seesDoc } from "./view";
 import type { ChecklistItem, Shipment, State } from "./types";
 import { billAmending, billInDraft, billStage, eblHolderOf, eblOf, eblStage } from "./bills";
-import { isRequested, rowDoc } from "./rows";
+import { isRequested, keptByImporter, rowDoc, sentBack } from "./rows";
 
 // What the file's checklist says (checklist.tsx), as functions of the file and of who reads it: the screen lays these out
 // and composes none of its own (the owner, 5 November). The walks call them at every step and hold them to what the file
@@ -55,7 +55,7 @@ export function checklistRowWords(st: State, s: Shipment, it: ChecklistItem, a: 
   // row read "قُدّم" for every document, audit of 15 November)
   const status = doc && !isOpen(it) ? b(`${it.type === "MANDATE" ? "Signed" : "Submitted"} ${fmtDate(it.type === "MANDATE" ? doc.date : doc.at, "en")}`, `${it.type === "MANDATE" ? "وُقّع" : arFem(docOn(s, it.type).ar) ? "قُدّمت" : "قُدّم"} ${fmtDate(it.type === "MANDATE" ? doc.date : doc.at, "ar")}`)
     // with the importer, not sent on yet: a party it isn't sent to sees only that its sender is correcting it
-    : it.held ? (it.state === "needs_correction" ? b("Being corrected by its sender", "يصحّحه مرسله") : undefined)
+    : keptByImporter(it) ? (sentBack(it) ? b("Being corrected by its sender", "يصحّحه مرسله") : undefined)
     // (left to another party until it names the brokerage: the importer may still choose one itself)
     : stage === "choose" && clearanceOpen(s) ? (org === s.clearance!.by ? b("Name the customs broker for this shipment", "سمّوا المخلّص الجمركي لهذه الشحنة")
       : isImporter ? renderBi(msg("checklist.checklistRowWords.1", { arranger: { text: arranger } }))

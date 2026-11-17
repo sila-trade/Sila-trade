@@ -8,7 +8,7 @@ import { kybStatus } from "./kyb";
 import { amendmentCard, collectionStepList, collectionTermsRows, comingCard, goodsCard, presentCard, presentedCard } from "./bank-card";
 import { billIssuedOnce, billIssuer, billShipper, billStage, draftBill, guaranteeLine, guaranteeOf, handOverBy, isEbl } from "./bills";
 import { askedAgain, billRow, DOC_GROUPS, docAs, docOn, isBill, sellerCarries, TRANSPORT_ITEMS } from "./catalog";
-import { agentOf, dueOf, handable, handOf, hasArrived, isDeclared, isOpen, orderOf, ruleNote, verifyAsk } from "./engine";
+import { agentOf, dueOf, handable, handOf, hasArrived, isDeclared, isOpen, orderOf, reasonNow, ruleNote, verifyAsk } from "./engine";
 import { partAr } from "./parties";
 import { sendsForYouWords } from "./file-words";
 import { clock } from "./env";
@@ -31,7 +31,7 @@ import { creditDetails } from "./credit";
 import { bankSpace } from "./view";
 import { usersOf } from "./view";
 import { leftToSay } from "./workflow/text-props";
-import { creditCalls, docIn, fromQuestion, replacedIn, rowAskedBy, rowDoc, rowDocId, sentBack } from "./rows";
+import { amendmentAsked, creditCalls, customsAsked, docIn, fromQuestion, keptByImporter, replacedIn, rowAskedBy, rowDoc, rowDocId, sentBack } from "./rows";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
@@ -267,7 +267,7 @@ export function eblHeldCard(st: State, s: Shipment, org: string, a: Actor, now =
   return words ? { doc, words } : undefined;
 }
 /** What the party asked another for on the file (party-screen.tsx RequestedByYou): in, or still to come. */
-export const requestedBy = (s: Shipment, org: string) => s.checklist.filter((i) => rowAskedBy(i, org) && (!!i.doc || isOpen(i)));
+export const requestedBy = (s: Shipment, org: string) => s.checklist.filter((i) => rowAskedBy(i, org) && (docIn(i) || isOpen(i)));
 /** What the party sent of its own, beyond what it is asked for (party-screen.tsx SentByYou): its latest versions, latest first. */
 export const sentOfOwn = (st: Pick<State, "docs">, s: Shipment, org: string): Doc[] => s.docs.map((id) => st.docs[id]).filter((d): d is Doc => !!d && d.submittedBy === org
   && !s.checklist.some((i) => rowDocId(i) === d.id) && !replacedIn(s.docs.map((x) => st.docs[x]), d.id)).sort((a, z) => z.at.localeCompare(a.at));
@@ -323,8 +323,8 @@ function askedBlock(st: State, s: Shipment, org: string, a: Actor, now: number, 
  * party's own document, and why a document is sent back or what customs or an agency asks of it. */
 export function rowNotes(st: State, s: Shipment, it: ChecklistItem, org: string, a: Actor): Bi[] {
   const q = askedByWords(st, s, it, org);
-  const reason = it.reason && (it.state === "needs_correction" || (it.addedBy === "customs" && isOpen(it))) ? (q ? fragment(msg("filePage.rowNotes.1", { q: { text: q }, reason: { text: it.reason } })) : it.reason) : undefined;
-  return [...(it.amendAsked ? [it.amendAsked.reason] : []), ...ownWarnings(s, it, org, correctable(st, s, a, it)), ...(reason ? [reason] : [])];
+  const why = reasonNow(it), reason = why ? (q ? fragment(msg("filePage.rowNotes.1", { q: { text: q }, reason: { text: why } })) : why) : undefined;
+  return [...(amendmentAsked(it) ? [amendmentAsked(it)!.reason] : []), ...ownWarnings(s, it, org, correctable(st, s, a, it)), ...(reason ? [reason] : [])];
 }
 
 /** The sets presented to a bank, or through it (bank-acts.tsx PresentedToYou): each by its number, its documents and
@@ -434,7 +434,7 @@ function stepStatus(st: State, s: Shipment, org: string, a: Actor, x: Step, now:
   if (x.key === "arrival" && canRecordGuarantee(st, s, a)) return arrivedWords(st, s, org);
   if (x.key !== "declaration") return undefined;
   const d = s.declaration, isBroker = org === s.broker;
-  const held = s.checklist.filter((i) => i.held && i.state !== "needs_correction" && (!s.broker || usersOf(st, s, i.type).includes(s.broker)));
+  const held = s.checklist.filter((i) => keptByImporter(i) && !sentBack(i) && (!s.broker || usersOf(st, s, i.type).includes(s.broker)));
   const base = d.state === "draft" ? (isBroker ? undefined : preparedWords)
     : d.state === "approved" || isDeclared(s) ? undefined
     : x.state === "now" && isBroker && held.length ? brokerWaitsWords(st, s) : undefined;
@@ -519,7 +519,7 @@ export function askedRowCard(st: State, s: Shipment, org: string, a: Actor, it: 
     : handed ? { kind: "handed" as const, line: handedRowWords(st, handed.to) }
     : open ? { kind: "send" as const, label: sentBack(it) ? ASKED.correction : ASKED.upload, primary: !usually, usually, declineCredit: it.type === "LC" && bank }
     // the credit's bank amends the credit it issued: a new version, accepted or rejected by the beneficiary
-    : it.type === "LC" && bank && it.owner === org && !s.bankSettled ? { kind: "amend" as const, label: ASKED.amendment, primary: !!it.amendAsked }
+    : it.type === "LC" && bank && it.owner === org && !s.bankSettled ? { kind: "amend" as const, label: ASKED.amendment, primary: !!amendmentAsked(it) }
     // its own document, corrected of its own accord while it can change (or refused, or returned, by the bank, or held
     // by Sila's check before it): a corrected version, the earlier one kept
     : correctable(st, s, a, it) ? { kind: "corrected" as const, label: ASKED.corrected }
@@ -538,10 +538,10 @@ export function askedRowCard(st: State, s: Shipment, org: string, a: Actor, it: 
     // the supplier names the shipping line, which sends the bill from its own link; or names its forwarder
     whoSends: open && !handed && CARRIAGE_DOCS.includes(it.type) && ((isBill(it.type) && org === s.exporter && it.owner === org) || canNameForwarder(s, a))
       ? { line: isBill(it.type) && org === s.exporter && it.owner === org, forwarder: canNameForwarder(s, a) } : undefined,
-    amend: it.amendAsked?.reason,
+    amend: amendmentAsked(it)?.reason,
     // a warning on its own document: said to it, the one that corrects a mistake (doc-words.ts ownWarnings)
     warnings: ownWarnings(s, it, org, correctable(st, s, a, it)),
-    reason: it.reason && (it.state === "needs_correction" || (it.addedBy === "customs" && open)) ? { by: askedByWords(st, s, it, org), text: it.reason, customs: it.addedBy === "customs" } : undefined,
+    reason: reasonNow(it) ? { by: askedByWords(st, s, it, org), text: reasonNow(it)!, customs: customsAsked(it) } : undefined,
     // an amended or replacement copy asked for: its own row carries the status
     status: correcting ? askedAgain(it.type) : undefined,
     act,

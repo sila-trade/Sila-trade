@@ -13,7 +13,7 @@ import { agentOf, deadlineLapsed, docOf, dueAt, dueOf, houseBillExpected, orderO
 import { CUSTOMS } from "./gov";
 import { bookedOn } from "./desk-card";
 import type { ChecklistItem, Doc, Org, Shipment, State } from "./types";
-import { creditCalls, fromQuestion, rowDoc, rowDocId, rowQuestion, sentBack, toSend } from "./rows";
+import { creditCalls, fromQuestion, refusingBank, rowAskedAt, rowDoc, rowDocId, rowQuestion, sentBack, sentBackBy, toSend } from "./rows";
 
 // What a party's page on a file says (party-screen.tsx), as functions of the file and of the party reading it: the
 // screen lays these out and composes none of its own (the owner, 5 November). The walks call them for every party at
@@ -151,13 +151,13 @@ export function askedItemLine(st: Pick<State, "orgs" | "docs">, s: Shipment, it:
     : d.version > 1 ? renderBi(msg("link.askedItemLine.4", { fem: { key: fem ? "yes" : "no" }, at: { date: d.at }, number: { code: d.number ? `${d.number}` : "" } }))
     : renderBi(msg("link.askedItemLine.5", { fem: { key: fem ? "yes" : "no" }, at: { date: d.at }, number: { code: d.number ? `${d.number}` : "" } }));
   // one the letter of credit calls for: presented to the bank, by the last day to present
-  if (creditCalls(it)) return b(`For the letter of credit ${creditOf(st, s)?.ref ?? ""}${it.dueAt ? ` · present by ${fmtDate(it.dueAt, "en")} (${relDays(it.dueAt, "en", now)})` : ""}`, `للاعتماد المستندي ${creditOf(st, s)?.ref ?? ""}${it.dueAt ? ` · يُقدَّم بحلول ${fmtDate(it.dueAt, "ar")} (${relDays(it.dueAt, "ar", now)})` : ""}`);
+  if (creditCalls(it)) return b(`For the letter of credit ${creditOf(st, s)?.ref ?? ""}${dueOf(it) ? ` · present by ${fmtDate(dueOf(it), "en")} (${relDays(dueOf(it), "en", now)})` : ""}`, `للاعتماد المستندي ${creditOf(st, s)?.ref ?? ""}${dueOf(it) ? ` · يُقدَّم بحلول ${fmtDate(dueOf(it), "ar")} (${relDays(dueOf(it), "ar", now)})` : ""}`);
   // asked of a bank: when, not the importer's own milestone
   if (org.kind === "bank" && space && open) return renderBi(msg("link.askedItemLine.1", { at: { date: space.at } }));
   // returned by the bank as refused: who returned it, and the last day to present again under the credit (not its first
   // milestone, long past: the owner, 3 November)
-  if (it.bankReturn && it.state === "needs_correction") {
-    const by = short(st, it.bankReturn, b("the bank", "البنك")), last = presentBy(st, s);
+  if (refusingBank(it) && sentBack(it)) {
+    const by = short(st, refusingBank(it), b("the bank", "البنك")), last = presentBy(st, s);
     return b(`Returned by ${by.en}${last ? ` · present again by ${fmtDate(last, "en")} (${relDays(last, "en", now)})` : ""}`,
       `${fem ? "أعادها" : "أعاده"} ${by.ar}${last ? ` · ${fem ? "تُقدَّم" : "يُقدَّم"} مجدداً بحلول ${fmtDate(last, "ar")} (${relDays(last, "ar", now)})` : ""}`);
   }
@@ -261,8 +261,8 @@ export function orderChangeWords(st: Pick<State, "orgs">, s: Shipment) {
  */
 export function askedByWords(st: Pick<State, "orgs" | "people">, s: Shipment, it: ChecklistItem, org: string): Bi | undefined {
   const q = questionByWords(st, s, it);
-  if (q || !sentBack(it) || !it.returnedBy || it.bankReturn) return q;
-  const o = st.people[it.returnedBy]?.org, n = o ? st.orgs[o]?.short : undefined;
+  if (q || !sentBack(it) || !sentBackBy(it) || refusingBank(it)) return q;
+  const o = st.people[sentBackBy(it)!]?.org, n = o ? st.orgs[o]?.short : undefined;
   return !o ? undefined : o === org ? b("You asked for the correction: ", "طلبتم التصحيح: ") : n ? edged(fragment(msg("link.askedByWords.1", { n: { text: n } })), "", " ") : undefined;
 }
 export function questionByWords(st: Pick<State, "orgs">, s: Shipment, it: ChecklistItem): Bi | undefined {
@@ -306,7 +306,7 @@ export function requestedLine(st: Pick<State, "orgs" | "docs">, it: ChecklistIte
  * company they came from, what this bank asked the importer for, and each document's line.
  */
 export const sentFromTitle = (st: Pick<State, "orgs">, from: string): Bi => { const n = short(st, from); return renderBi(msg("link.requestedLine.3", { n: { text: n } })); };
-export const youAskedLine = (it: ChecklistItem): Bi => (it.askedAt ? renderBi(msg("link.requestedLine.4", { askedAt: { date: it.askedAt } })) : b("You asked for it", "طلبتموه"));
+export const youAskedLine = (it: ChecklistItem): Bi => (rowAskedAt(it) ? renderBi(msg("link.requestedLine.4", { askedAt: { date: rowAskedAt(it) } })) : b("You asked for it", "طلبتموه"));
 export function releasedDocWords(st: Pick<State, "orgs">, s: Shipment, d: Doc, from: string, at: string) {
   // issued by another company than the one that sent it here (a supplier's pro-forma the importer sent on)
   const by = d.issuer && d.issuer !== from && st.orgs[d.issuer] ? short(st, d.issuer) : undefined;

@@ -5,7 +5,7 @@ import { docOn, readField } from "./catalog";
 import { fragment, msg, renderBi } from "./msg";
 import type { Check, ChecklistItem, Doc, DocType, Mode, Shipment, State } from "./types";
 import { eblOf, isEbl } from "./bills";
-import { docIn, previousVersion, rowDocId, sentBack } from "./rows";
+import { docIn, previousVersion, rowDocId, rowReason, sentBack } from "./rows";
 
 // What a document says of itself on its page (paper.tsx): who signed it and where, how it reached the file, its version,
 // what Sila waits for its sender to confirm, and its figures, as functions of the document (the owner, 5 November: every
@@ -167,7 +167,7 @@ export function ownWarnings(s: Pick<Shipment, "checks" | "checklist">, it: Pick<
   // (a warning the document was sent back for is said once, as the reason it went back: manual run E1, "Italy on the
   // invoice, Spain when the file was opened" over "Al-Waha Customs Clearance asked for the correction: Italy on the
   // invoice, Spain when the file was opened")
-  const sentBackFor = (c: Check) => sentBack(it) && !!it.reason && it.reason.en.includes(c.detail.en.trim().replace(/\.$/, ""));
+  const sentBackFor = (c: Check) => sentBack(it) && !!rowReason(it) && rowReason(it)!.en.includes(c.detail.en.trim().replace(/\.$/, ""));
   const found = s.checks.filter((c) => c.state === "warn" && c.docs.includes(rowDocId(it)!) && c.docs.every(mine) && !NOT_THE_SENDERS.includes(c.key) && !sentBackFor(c));
   // (what to do if one is a mistake is said once, after the last: under each it read twice on one row; manual run E1)
   return found.map((c, i) => ({ c, fix: fix && i === found.length - 1 }))

@@ -142,9 +142,9 @@ export function itemsNamed(s: Parameters<typeof docOn>[0], items: Pick<Checklist
  * invoice, the document asked about, the question, its answer and the conversation after it, in both languages.
  */
 export const questionTexts = (s: Pick<Shipment, "id" | "goods" | "refs" | "mode" | "billKind" | "collection" | "payment">, q: Question): (string | undefined)[] => [
-  s.id, s.goods.en, s.goods.ar, s.refs.invoice, q.text.en, q.text.ar, q.answer?.text.en, q.answer?.text.ar,
+  s.id, s.goods.en, s.goods.ar, s.refs.invoice, q.text.en, q.text.ar, questionAnswer(q)?.text.en, questionAnswer(q)?.text.ar,
   ...(q.type ? [docOn(s, q.type, "short").en, docOn(s, q.type, "short").ar, docOn(s, q.type).en, docOn(s, q.type).ar] : []),
-  ...(q.thread ?? []).flatMap((m) => [m.text.en, m.text.ar]),
+  ...(questionThread(q) ?? []).flatMap((m) => [m.text.en, m.text.ar]),
 ];
 /** The file's bill as a sentence names it (lower case in English, definite in Arabic): a sea waybill when that is what was agreed. */
 export const billOn = (s: (Pick<Shipment, "mode" | "billKind"> & { bulk?: true; multimodal?: true }) | null | undefined): Bi =>
@@ -302,7 +302,7 @@ export const PROFILE: Record<Profile, Bi> = {
 
 export { BUYER_CARRIES, INCOTERM_RULES, INCOTERMS, incotermOf, insuranceInPrice, sellerCarries, termsOf } from "./incoterms";
 import { BUYER_CARRIES, INCOTERM_RULES, INCOTERMS, incotermOf } from "./incoterms";
-import { fromQuestion } from "./rows";
+import { fromQuestion, questionAnswer, questionThread } from "./rows";
 
 /** Kuwait's customs posts: how goods arrive at each, and (a land border) the neighbour it faces. */
 // (`customs`: customs at the post as a party, its one name in every list and sentence)

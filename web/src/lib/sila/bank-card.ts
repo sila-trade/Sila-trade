@@ -10,7 +10,7 @@ import { type Actor, bankJoined, billNotHeld, canAskAnotherBank, canActOnSet, ca
 import type { BankAct, BankActKind, BankSet, Doc, Shipment, State } from "./types";
 import { bankAtWork, bankSpace } from "./view";
 import { BANK_ACTS_UI } from "./bank-ui";
-import { newerIn, previousVersion } from "./rows";
+import { newerIn, previousVersion, requestOpen } from "./rows";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
@@ -121,7 +121,7 @@ export function importerBanksCard(st: State, s: Shipment, org: string, a: Actor)
 export function sellerBankCard(st: State, s: Shipment, org: string) {
   if (org !== s.exporter || (s.payment !== "lc" && s.payment !== "cad")) return undefined;
   const named = s.sellerBank ? st.orgs[s.sellerBank] : undefined;
-  const link = named && !bankJoined(st, s, named.id) ? st.requests.find((r) => r.shipment === s.id && r.to === named.id && r.from === s.exporter && r.state === "open") : undefined;
+  const link = named && !bankJoined(st, s, named.id) ? st.requests.find((r) => r.shipment === s.id && r.to === named.id && r.from === s.exporter && requestOpen(r)) : undefined;
   return { named, link, words: sellerBankWords(st, s) };
 }
 

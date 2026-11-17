@@ -12,7 +12,7 @@ import { govName } from "./law";
 import { partAr } from "./parties";
 import { UNNAMED_AGENT, type Step } from "./process";
 import type { ChecklistItem, Shipment, State } from "./types";
-import { docIn, fromQuestion, rowQuestion } from "./rows";
+import { docIn, fromQuestion, rowQuestion, toAskOf } from "./rows";
 
 // What the file's guide says at each step of the import (guide.tsx): where the money stands, where the goods and the
 // original bills are, the declaration, and each document's line, as functions of the file and of who reads it (the owner,
@@ -65,7 +65,7 @@ export function guideItemLine(st: State, s: Shipment, it: ChecklistItem, org: st
   // asked for by customs or an agency: who asked
   if (fromQuestion(it) && isOpen(it)) { const o = st.orgs[s.customs.questions.find((q) => q.id === rowQuestion(it))?.org ?? CUSTOMS]; if (o) { const n = govName(o); parts.push(renderBi(msg("guide.guideItemLine.2", { n: { text: n } }))); } }
   // a request the importer holds names who issues it; the step names who sends, a row only when it is someone else
-  if (it.from && it.owner === org && st.orgs[it.from]) parts.push(b(`Issued by ${st.orgs[it.from].short.en}`, `يصدره ${partAr(s, it.from, st.orgs[it.from].kind)} ${st.orgs[it.from].short.ar}`));
+  if (toAskOf(it) && it.owner === org && st.orgs[toAskOf(it)!]) parts.push(b(`Issued by ${st.orgs[toAskOf(it)!].short.en}`, `يصدره ${partAr(s, toAskOf(it), st.orgs[toAskOf(it)!].kind)} ${st.orgs[toAskOf(it)!].short.ar}`));
   else if (!(step.who.length === 1 && (step.who[0] === it.owner || step.who[0] === UNNAMED_AGENT))) parts.push(it.owner === org ? b("From you", "منكم") : short(st, it.owner));
   // (the step's date is the row's unless it has its own)
   if (isOpen(it) && (wait || dueOf(it)) && !(!wait && dueOf(it) === step.when))

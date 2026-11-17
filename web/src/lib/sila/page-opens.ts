@@ -27,7 +27,7 @@ import { stepsOf } from "./process";
 import { journeySteps } from "./journey";
 import { opens, type PageBlock } from "./page";
 import type { Shipment, State } from "./types";
-import { rowAskedBy, rowDoc, rowDocId, sentBack } from "./rows";
+import { askerOpened, docIn, rowAskedBy, rowDoc, rowDocId, sentBack } from "./rows";
 
 /**
  * What a party's page on a file shows outside the cards its blocks carry (page.ts): the head of its page, the dialogs and
@@ -120,9 +120,9 @@ export function pageOpens(st: State, s: Shipment, org: string, a: Actor): PageBl
     for (const x of [...r.shipments, ...r.appointments.flatMap((m) => m.files)]) add("a shipment asked of the broker, in brief", briefCard(st, x.data.x, now));
   }
   // what this party asked of another company: in, or still asked (party-screen.tsx CameIn, RequestedByYou)
-  for (const i of s.checklist.filter((x) => rowAskedBy(x, org) && (!!x.doc || isOpen(x)))) {
+  for (const i of s.checklist.filter((x) => rowAskedBy(x, org) && (docIn(x) || isOpen(x)))) {
     add("documents requested by the party", requestedLine(st, i));
-    if (rowDocId(i) && !i.opened && !sentBack(i) && rowDoc(st, i)) add("documents requested by the party", cameInWords(st, s, i));
+    if (rowDocId(i) && !askerOpened(i) && !sentBack(i) && rowDoc(st, i)) add("documents requested by the party", cameInWords(st, s, i));
   }
   // the importer's (and its broker's) view of the file (file-view.tsx): the customs card's switch, the overview, the
   // broker, closing the file (its cards, the originals sent back among them, in its page model: own-page.ts)

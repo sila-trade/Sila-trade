@@ -45,6 +45,7 @@ import { papersTurnedWords } from "@/lib/sila/org-words";
 import { SHELL_UI } from "@/lib/sila/shell-ui";
 import { useSay } from "@/components/sila/bits";
 import { SHELL_NAV_UI } from "@/lib/sila/shell-ui";
+import { questionOpen } from "@/lib/sila/rows";
 
 /** `also`: other paths this item stands for (a client's profile belongs to the desk) */
 type Item = { href: string; label: Bi | ((me: Me) => Bi); icon: LucideIcon; count?: (me: Me, w: Words) => number; exact?: boolean; also?: string[]; show?: (me: Me) => boolean };
@@ -81,7 +82,7 @@ const NAV: Record<Ws, Group[]> = {
       { href: "/broker/requests", label: SHELL_NAV_UI.requests, icon: Inbox, count: (me) => requestsOf(me.st, me.org.id).length + shipmentsAskedOf(me.st, me.org.id).length },
       { href: "/broker/messages", label: SHELL_NAV_UI.messages, icon: MessagesSquare, count: (me) => unreadFor(me.st, me.org.id) },
       // (customs only in the MVP: no agency asks on Sila)
-      { href: "/broker/questions", label: agenciesOn() ? SHELL_NAV_UI.governmentQuestions : SHELL_NAV_UI.customsQuestions, icon: MessageSquareText, count: (me) => me.st.shipments.filter((s) => s.broker === me.org.id).reduce((n, s) => n + s.customs.questions.filter((q) => q.state === "open").length, 0) },
+      { href: "/broker/questions", label: agenciesOn() ? SHELL_NAV_UI.governmentQuestions : SHELL_NAV_UI.customsQuestions, icon: MessageSquareText, count: (me) => me.st.shipments.filter((s) => s.broker === me.org.id).reduce((n, s) => n + s.customs.questions.filter((q) => questionOpen(q)).length, 0) },
     ] },
     { title: SHELL_NAV_UI.office, items: [
       { href: "/broker/team", label: SHELL_NAV_UI.team, icon: UsersRound },
