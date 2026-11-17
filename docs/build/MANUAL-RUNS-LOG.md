@@ -1017,3 +1017,41 @@ Defects:
   "Last day 30 Nov" (the credit's expiry before the bill was in) are as designed.
 - Question for the owner (as in run 15): the credit application's "Documents to call for" leaves out the health
   certificate the file asks for. Should the application suggest every document the file needs from the supplier?
+
+## Run 17: letter of credit under UCP 600, road CMR consigned to the importer, DAP Al-Rai through Salmi, UHT milk and laban from a Saudi dairy new by link
+
+File SF-26-01009 on the local copy. Bayan Foods Trading buys 14,400 litres of UHT full cream milk and 7,200 litres of
+full fat laban (HS 0401.20.91, 0403.90.21) from Al-Kharj Valley Dairy Company (new, by link, Saudi Arabia, made in
+Saudi Arabia), SAR 74,880 DAP Al-Rai, under Gulf Bank's credit GB-ILC-26-11921 (UCP 600, sight payment with Gulf Bank,
+7 days to present, the CMR consigned to the applicant), in one reefer truck through Salmi border. GCC certificate of
+origin, SFDA health certificate. The importer chose "send them on automatically". Done on 17 November: the supplier
+accepted the order and sent its proforma; Al-Waha accepted the file; the importer named Gulf Bank and Gulf Bank issued
+the credit. The supplier recorded the truck (left 15 November, at the border 17 November), sent the CMR, invoice, packing
+list, GCC certificate and health certificate, and with the last presented to Gulf Bank; it recorded the originals sent
+by SMSA Express. Gulf Bank recorded them received, honoured, sent its request for payment (GB-ILC-26-11921/P1); the
+importer marked it settled and Gulf Bank released the documents (GB-ILC-26-11921/R1; no goods consigned to it, so its
+signed act names the documents only). Khalid approved the declaration and recorded it filed (IM-SLM-26-0045217;
+customs value KWD 6,166.158, no duty: GCC origin under the certificate, "0% GCC" on each line); the pre-arrival desk saw
+it at Salmi with no signals and PAFN's sampling; the importer marked the goods released. Importer, broker, supplier and
+bank read in Arabic at phone width (390 px, no overflow); the supplier's order e-mail read.
+
+Reader misses (typed by hand, as a sender would; not fixed one by one, on the owner's word of 16 November):
+- the credit (MT700): the issuing bank (read from 46A's text), 41A, 44C, 43P, 46A, 48 and the documents called for, as
+  in runs 14 to 16. The proforma's account (IBAN), missed in runs 14 to 16, was read here.
+
+Defects:
+- M165 (minor, goods search): "UHT milk" listed dairy cattle first and "full cream milk" only yoghurt, labneh and laban,
+  never milk: the tariff says "long-life milk" and gives the fat content. UHT is long-life milk (0401); full cream, full
+  fat and whole milk are 0401.20 (D774).
+- Logged, not changed: the file's Arabic title is each line's published words whole, the first with its heading's
+  ("ألبان وقشدة، غير مركزة ولا محتوية على سكر مضاف… - لبن (حليب) طويل الأجل…؛ مخيض اللبن كامل الدسم", about 230
+  characters), as in run 16 (M162). The goods picker shows each line's 5% rate on goods made in Saudi Arabia; the file
+  and the sheet then read no duty under the GCC certificate. Before the CMR was in, the supplier's last day read the
+  credit's expiry (4 Dec); with the CMR it read 22 Nov (taken over 15 Nov plus 7 days), as designed. Gulf Bank's "Record
+  what you did" has its one act ("Documents released to the importer") ticked before the importer settles.
+- Question for the owner: the credit application's "Documents to call for" left out the health certificate again (runs
+  15, 16), and suggested the CMR consigned to Gulf Bank, where this credit consigned it to the importer. Both are the
+  bank's choice in its credit; the question of run 15 stands.
+- Question for the owner: the declaration sheet asks for the Ministry of Foreign Affairs' electronic attestation of the
+  invoice and the certificate of origin (Customs Instruction 24/2024) on goods of GCC origin under a GCC certificate.
+  Does the instruction reach intra-GCC trade, or should the note leave GCC-origin files?

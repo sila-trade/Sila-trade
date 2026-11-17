@@ -95,6 +95,12 @@ describe("the tariff search", () => {
     expect(codes("frozen chicken breasts")[0]).toBe("020714000015");
   });
 
+  it("finds milk by the names on its carton: UHT and full cream (manual run 17)", () => {
+    expect(codes("UHT milk")[0]).toMatch(/^0401/);
+    expect(codes("UHT milk").slice(0, 10).some((c) => /^0102|^0104/.test(c))).toBe(false);
+    for (const q of ["full cream milk", "full fat milk", "UHT full cream milk", "whole milk"]) expect(codes(q)[0], q).toMatch(/^040120/);
+  });
+
   it("finds towels, filing cabinets and shelving where the HS notes put them (B6, Y1 by hand on Test, 8 November)", () => {
     // terry bath towels, the common kind, are 6302.60; Kuwait's "ordinary towels and bath towels" (6302.91.20) are the other weaves
     expect(codes("bath towels").slice(0, 2)).toEqual(["630260000000", "630291200000"]);

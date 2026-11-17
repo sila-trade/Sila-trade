@@ -2824,10 +2824,12 @@ export const asksBank = (type: DocType, payment?: Payment) => (type === "PROFORM
  * transport document, the insurance certificate under CIF and CIP; a certificate of origin only for a duty-free origin
  * (the GCC's, the Arab one), a packing list only for food, each owed whatever the invoice gives (the owner, 31 October).
  */
-export function creditCallsFor(st: Pick<State, "docs"> | undefined, s: Pick<Shipment, "mode" | "incoterm" | "origin" | "billKind" | "payment" | "collection" | "lines" | "checklist" | "category" | "id"> & { multimodal?: true }): DocType[] {
+export function creditCallsFor(st: Pick<State, "docs"> | undefined, s: Pick<Shipment, "mode" | "incoterm" | "origin" | "billKind" | "payment" | "collection" | "lines" | "checklist" | "category" | "id"> & { multimodal?: true; bulk?: boolean }): DocType[] {
   const transport = transportDocType(s);
   const food = st ? foodOnFile(st, s as Shipment) : s.category === "food" || s.category === "meat";
-  return ["INV", ...(food ? ["PL" as DocType] : []), ...(originGroup(s.origin.country) !== "other" ? ["COO" as DocType] : []), transport, ...(termsOf(s.incoterm)?.insures === "seller" ? ["INSCERT" as DocType] : [])];
+  // in bulk, the weight certificate stands where the packing list would (the file asks it in its place, B-WEIGHT): the
+  // credit calls for it, never for packages a bulk cargo hasn't (manual run 18)
+  return ["INV", ...(s.bulk ? ["WEIGHT" as DocType] : food ? ["PL" as DocType] : []), ...(originGroup(s.origin.country) !== "other" ? ["COO" as DocType] : []), transport, ...(termsOf(s.incoterm)?.insures === "seller" ? ["INSCERT" as DocType] : [])];
 }
 /** The documents a collection usually lists, or a credit may call for: the commercial set and the transport document. */
 export function bankDocsFor(s: Pick<Shipment, "mode" | "incoterm" | "origin" | "billKind" | "payment" | "collection"> & { multimodal?: true }): DocType[] {

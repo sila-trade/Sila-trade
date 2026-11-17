@@ -242,6 +242,9 @@ const TRADE_NAMES: Record<string, string[]> = {
   shoe: FOOTWEAR, shoes: FOOTWEAR, footwear: FOOTWEAR, sneakers: ["640411", "640219"], trainers: ["640411", "640219"],
   sandals: ["640220", "640299", "640399", "640419", "6405"], slippers: ["640419", "640299", "640220", "6405"], handbag: ["42022"], handbags: ["42022"],
   watches: ["9102"], wristwatch: ["9102"], wristwatches: ["9102"], sunglasses: ["900410"],
+  // milk by the names on its carton: UHT is long-life milk (0401), full cream milk the 1 to 6 % fat of 0401.20 (a
+  // dairy's "UHT milk" listed dairy cattle first and "full cream milk" only yoghurt, manual run 17)
+  uht: ["0401"],
   tiles: ["6907"], cement: ["252329", "252321"], paint: ["3208", "3209"], paints: ["3208", "3209"], rebar: ["721420"], rebars: ["721420"],
   sugar: ["170199"], rice: ["100630"], juice: ["2009"], juices: ["2009"],
   tableware: TABLEWARE, dinnerware: TABLEWARE, crockery: TABLEWARE, mug: ["691110", "6912"], mugs: ["691110", "6912"],
@@ -258,6 +261,7 @@ const TRADE_PHRASES: Record<string, string[]> = {
   "test strips": ["382219"], "test strip": ["382219"], "glucose strips": ["382219"], "reagent strips": ["382219"], "diagnostic strips": ["382219"],
   // 3D printers are machines for additive manufacturing (84.85, HS 2022); e-liquids are nicotine products for inhalation
   "3d printer": ["8485"], "3d printers": ["8485"], "3d printing": ["8485"],
+  "full cream milk": ["040120"], "full fat milk": ["040120"], "whole milk": ["040120"],
   "vape liquid": ["240412", "240419"], "vape juice": ["240412", "240419"], "fish powder": ["030910"],
   // everyday goods (TRADE_NAMES); a phrase matches at a word's start, its plural too ("frying pans")
   "frying pan": COOKWARE, "cooking pot": COOKWARE, "cooking pan": COOKWARE, "pots and pans": COOKWARE, "non stick": COOKWARE,
@@ -554,7 +558,9 @@ const lowerFragment = (x: string) => /^[(\d]/.test(x) || /^[a-z][a-z-]*(?:ed|ous
  * parts": a radiator's parts read "Their parts", run K). The goods are named from the level above; the Arabic too
  * (nameOf), whatever its own words.
  */
-const vagueWords = (x?: string) => !x || /^others?\b/i.test(x) || lowerFragment(x) || /^(of|in|for|with|not|neither|containing|weighing|measuring|exceeding|having|put up)\b/i.test(x) || /^(their|its)\s/i.test(x) || /^\S+-type\b/i.test(x) || onlyState(x) || fittedOnly(x)
+// (a use without the goods, "Seed" of 1003.10 under "Barley": every cereal's seed line read "Seed" alone, manual run 18)
+const onlyUse = (x: string) => /^seeds?(\s+for\s+sowing)?$/i.test(x.trim());
+const vagueWords = (x?: string) => !x || /^others?\b/i.test(x) || onlyUse(x) || lowerFragment(x) || /^(of|in|for|with|not|neither|containing|weighing|measuring|exceeding|having|put up)\b/i.test(x) || /^(their|its)\s/i.test(x) || /^\S+-type\b/i.test(x) || onlyState(x) || fittedOnly(x)
   || participial(x);
 // in Arabic, words that only qualify the level above ("غيرها", "من قطن", "بنسج تويل", "يزن…") or give a state
 // ("مجففة"، "طازجة أو مبردة"، "مجروشه أو مسحوقة", as the tariff spells it): they don't say what the goods are

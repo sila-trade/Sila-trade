@@ -85,3 +85,16 @@ describe("a line that names its own goods under a heading listing different ones
     expect(lineName(lineOf("020120000000")!).en).toMatch(/^Meat of bovine animals/);
   });
 });
+
+describe("a line whose words give only a use, not the goods (manual run 18)", () => {
+  it("says which cereal a seed line is", async () => {
+    const { lineOf, lineName, goodsName } = await import("@core/tariff");
+    for (const [code, word] of [["100310000000", /barley/i], ["100210000000", /rye/i], ["100410000000", /oats/i], ["100111000000", /wheat/i], ["100510000000", /maize/i], ["100821000000", /millet/i]] as const) {
+      const l = lineOf(code)!;
+      expect(lineName(l).en, code).toMatch(word);
+      expect(goodsName([l]).en, code).not.toBe("Seed");
+    }
+    // the grain itself keeps its own words
+    expect(lineName(lineOf("100390000000")!).en).toBe("Barley other than seed");
+  });
+});

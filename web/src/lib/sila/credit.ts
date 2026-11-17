@@ -81,7 +81,9 @@ export function creditDetails(st: Pick<State, "docs" | "orgs" | "papers">, s: Sh
     // (ISBP 821 E25-E26; B1, 8 Nov: the line gave neither)
     if (TRANSPORT.includes(d) && bank) return bill
       ? (() => {
-        const paid = term ? (termsOf(term)?.carriage === "seller" ? b("marked freight prepaid", "مؤشراً عليه أن أجرة الشحن مدفوعة مقدماً") : b("marked freight collect", "مؤشراً عليه أن أجرة الشحن تُدفع عند الوصول")) : undefined;
+        // (a charter party bill marks its freight as the charter party says: "freight payable as per charter party")
+        const paid = s.bulk && termsOf(term)?.carriage !== "seller" ? b("marked freight payable as per charter party", "مؤشراً عليه أن أجرة الشحن تُدفع وفق مشارطة الإيجار")
+          : term ? (termsOf(term)?.carriage === "seller" ? b("marked freight prepaid", "مؤشراً عليه أن أجرة الشحن مدفوعة مقدماً") : b("marked freight collect", "مؤشراً عليه أن أجرة الشحن تُدفع عند الوصول")) : undefined;
         const notify = b(`notify ${imp?.short.en ?? "the applicant"}`, `مع إخطار ${imp?.short.ar ?? "طالب الاعتماد"}`);
         return b(listIn([`${name.en} to the order of ${bank.en}`, paid?.en, notify.en].filter(Boolean), "en", { and: false }), listIn([`${name.ar} لأمر ${bank.ar}`, paid?.ar, notify.ar].filter(Boolean), "ar", { and: false }));
       })()
@@ -91,7 +93,7 @@ export function creditDetails(st: Pick<State, "docs" | "orgs" | "papers">, s: Sh
     // Instruction 43/2024), but what the credit calls for itself
     if (d === "INV") {
       const own = creditCallsFor(st, s), what = [...(own.includes("COO") ? [] : [b("each line's origin", "منشأ كل بند")]),
-        ...(own.includes("PL") ? [] : [b("each line's packages, net and gross weight, and the shipping marks", "طرود كل بند ووزنه الصافي والقائم، وعلامات الشحن")])];
+        ...(own.includes("PL") || own.includes("WEIGHT") ? [] : [b("each line's packages, net and gross weight, and the shipping marks", "طرود كل بند ووزنه الصافي والقائم، وعلامات الشحن")])];
       return what.length ? b(`${name.en} stating ${listIn(what.map((x) => x.en), "en")}`, `${name.ar} تذكر ${listIn(what.map((x) => x.ar), "ar")}`) : name;
     }
     return name;

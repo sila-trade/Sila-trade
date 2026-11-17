@@ -135,6 +135,18 @@ describe("the request for a credit", () => {
     expect(creditDetails(st, file(id)).find((r) => r.k.en === "Beneficiary's bank (advising bank)")?.v.en ?? "").toBe("");
   });
 
+  it("in bulk, calls for the weight certificate and the charter party bill's freight marking, never packages or marks (manual run 18)", () => {
+    const id = take(COMMANDS.createShipment(st, imp, {
+      mode: "sea", country: "IN", post: "shuaiba", exporter: "ningbo", currency: "USD", incoterm: "FOB Kandla",
+      codes: ["100390000000"], share: true, broker: "mirqab", payment: "lc", billKind: "paper", bulk: true,
+    } as never) as string);
+    FORM.submitDocument(st, supplier, id, item(id, "PROFORMA")!.key, pdf("pf"), "link", undefined, { number: "PI-B", currency: "USD", total: 684000, incoterm: "FOB Kandla" });
+    COMMANDS.shareWithBank(st, imp, id, { name: "Sila Test Bank", email: "tester@example.com", country: "KW" }, [item(id, "PROFORMA")!.doc!], [item(id, "LC")!.key]);
+    const calls = creditDetails(st, file(id)).find((r) => r.k.en === "Documents to call for")?.v.en ?? "";
+    expect(calls).not.toMatch(/packages|shipping marks|freight collect/);
+    expect(calls).toMatch(/Commercial invoice stating each line's origin; weight certificate; charter party bill of lading to the order of Sila Test Bank, marked freight payable as per charter party, notify Gulf Horizon Trading$/);
+  });
+
   it("lists the goods the pro-forma offers, with the file's codes and origin, and says an eBL is presented electronically", () => {
     const id = open();
     FORM.submitDocument(st, supplier, id, item(id, "PROFORMA")!.key, pdf("pf"), "link", undefined, { number: "PI-2", currency: "USD", total: 30000,
