@@ -1055,3 +1055,45 @@ Defects:
 - Question for the owner: the declaration sheet asks for the Ministry of Foreign Affairs' electronic attestation of the
   invoice and the certificate of origin (Customs Instruction 24/2024) on goods of GCC origin under a GCC certificate.
   Does the instruction reach intra-GCC trade, or should the note leave GCC-origin files?
+
+## Run 18: letter of credit under UCP 600 with 5% tolerance, bulk on a chartered vessel, charter party bill to the issuing bank's order, FOB Constanța, feed barley from Romania, supplier new by link
+
+File SF-26-01010 on the local copy. Bayan Foods Trading buys 3,000 metric tons of feed barley in bulk, 5% more or less
+(HS 1003.90), from Dobrogea Cereal Trading S.R.L. (new, by link, Romania), FOB Constanța, under Gulf Bank's credit
+GB-ILC-26-11602 (USD 684,000, 5% either way, sight payment with Gulf Bank, 21 days, charter party bills acceptable),
+on MV AEGEAN DAWN, chartered by Bayan, discharged at Shuaiba. PAAF's import permit, phytosanitary certificate, weight
+by draft survey, certificate of origin (called for by the credit only). Done on 17 November: the supplier accepted the
+order and sent its proforma; Al-Waha accepted the file; the importer sent PAAF's permit, named Gulf Bank, and Gulf Bank
+issued the credit, adding the certificate of origin to its documents. The importer added the voyage's dates (sailed
+28 October, arriving 17 November). The supplier sent the charter party bill (3,048.500 t, to the order of Gulf Bank),
+the invoice (USD 695,058, within the tolerance), the weight certificate, the phytosanitary certificate and the
+certificate of origin, presented them with the last, and recorded the originals sent by DHL. Gulf Bank recorded them
+received, honoured, sent its request for payment (GB-ILC-26-11602/P1); the importer settled and Gulf Bank released the
+documents (GB-ILC-26-11602/R1), the 3 originals then with the importer. The importer sent the documents on to the broker
+and customs and added the owners' freight invoice (USD 103,649). Khalid collected the delivery order from the owners'
+agent (GASA/SHU/DO/26-1244), approved the declaration (customs value about KWD 246,643.917, duty-free) and recorded it
+filed (IM-SHU-26-0228714); the pre-arrival desk saw it with no signals; the importer marked the goods released.
+Importer, broker, supplier, bank and the customs desk read in Arabic at phone width (390 px, no overflow).
+
+Reader misses (typed by hand, as a sender would; not fixed one by one, on the owner's word of 16 November):
+- the proforma's and the invoice's unit (read "metric" and "pcs" for "metric ton").
+- the credit (MT700): 41A, 44C, 39A, 43P, 46A, 48 and the documents called for, as in runs 14 to 17 (the issuing bank
+  was read this time).
+- PAAF's permit: the quantity it covers.
+- the charter party bill: the vessel cut at "voyage AD-" and the voyage left empty.
+- the weight certificate: its line (in metric tons, not kg) not read.
+- the phytosanitary certificate: its certifying text taken for the batches (Sila's length check caught it).
+
+Defects:
+- M166 (minor, names): every cereal's seed line (1001.11 to 1008.21) read "Seed" alone in the goods search, and a file
+  of seed barley would be titled "Seed". A line that gives only a use takes its level's words: "Barley: seed" (D775).
+- M167 (minor, the credit Sila drafts): for bulk barley under FOB it asked the invoice to state "each line's packages
+  … and the shipping marks", left out the weight certificate the file asks in place of the packing list, and marked the
+  charter party bill "freight collect". It now calls for the weight certificate, the invoice for its origin only, and
+  the bill "marked freight payable as per charter party" (D776).
+- Logged, not changed: "feed barley" lists barley flour, groats, straw and roasted barley before the grain (6th). The
+  FOB step asks the importer for "the vessel, the cut-off" on a chartered vessel. The declaration sheet's item row reads
+  "0" packages for bulk, and a "Containers —" row with nothing. The bank's other documents offer both "Charter party
+  bill of lading" and "BIMCO bill of lading (CONGENBILL)", which is a charter party bill. The set shows the credit's
+  face amount (USD 684,000) beside a USD 695,058 drawing; within the 5% tolerance, rightly no check flags it.
+- My pack's IBAN had wrong check digits; Sila's IBAN check stopped the proforma until it was corrected.
