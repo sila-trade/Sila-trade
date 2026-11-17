@@ -1405,3 +1405,65 @@ Reader misses (typed by hand):
 Logged, not changed:
 - The bank's form for the importer's acceptance opens with "Draft accepted, documents released" ticked, the same preset
   as the owner question from run 24 on "Draft paid".
+
+## Run 27: documentary collection, documents against acceptance (URC 522) at 60 days after sight, road (CMR consigned to the importer), DAP Al-Rai through Salmi, aluminium profiles and windows from Jordan (Arab certificate of origin, GAFTA), supplier new by link, collecting bank on its account
+File SF-26-01020 on the local copy. Bayan Foods Trading buys 14,000 kg of aluminium alloy profiles (HS 7604.29) and 240
+aluminium windows (HS 7610.10.90.00.02) made in Jordan from Petra Aluminium Extrusion Co. (new, by link, Sahab), DAP
+Al-Rai, USD 104,300, documents against acceptance through Warba Bank on its account (WB-IC-26-1047). The supplier
+accepted, sent its proforma and invoice (which stood in for the packing list), the Amman Chamber of Industry's Arab
+certificate of origin, the Saudi transit declaration from Al-Haditha (first GCC point of entry, goods in transit, duty
+not paid there), Wadi Rum Overland's CMR consigned to the importer and the bill of exchange, gave its instruction
+(charges the importer's, return if not accepted, no protest, 60 days after sight) and recorded the originals sent by
+Aramex. Its first certificate named no producer; Sila marked the GAFTA claim not met, and the corrected certificate
+cleared it. Warba agreed, recorded the originals, presented with its request for acceptance; the importer marked the
+draft accepted; Warba recorded the acceptance with the maturity (16 Jan 2027). Its page said rightly that the CMR
+consigned to the importer gives it no hold on the goods. Khalid approved (customs value KWD 32,208.257, checked by
+hand: 104,300 × 0.308804; no duty, Arab origin under GAFTA) and filed (SLM-26-208815); the desk saw no signals; the
+importer marked the goods released. Importer, broker, supplier and bank read in Arabic at phone width (390 px, no
+overflow).
+
+Defects fixed (each with its test):
+- M271 / D787: on a road file, the new-shipment page and the file's broker card offered the importer's forwarder as the
+  one that "collects the delivery order"; a road import has none. By road it now has the goods cleared and delivered.
+- M272 / D788: the road consignment note's form asked for the border post under "Place of delivery", which on a CMR
+  (box 3) is the consignee's premises (here Al-Rai, which the reader read and found in no option). It now reads
+  "Border post of entry".
+
+Reader misses (typed or chosen by hand):
+- the transit declaration: the customs office (Al-Haditha) and the regime (in transit, duty not paid) not read.
+- the CMR: the tractor and trailer plates read whole (46 characters) where the form takes 40; shortened by hand.
+
+Logged, not changed:
+- The collecting bank sees the seller's documents as they come in, before it agrees to handle the collection, while
+  the seller's page says they go to the bank once it agrees (the bank decides with them before it, URC 522 Art. 1(c);
+  the set is presented to it only once it agrees).
+- The tariff's Arabic for 7604.29 and 7610.10 reads "خاصة)من" and "للأبوابعدا" without spaces, as published.
+
+## Run 28: no commercial value, air, the importer's own machine returned after repair abroad, duty on the value the repair added, CPT Kuwait International Airport, repairer new by link, the importer collects the delivery order itself
+File SF-26-01021 on the local copy. Bayan Foods Trading's vacuum packing machine (HS 8422.40, duty 5%), exported for
+repair to Officine Meccaniche Brianza S.r.l. (new, by link, Monza) on export declaration EX-KWI-26-0044817 of 20
+August, comes back by air (Aerocargo Lombarda, AWB 377-44871131, Malpensa to Kuwait, 14 to 15 November) on a proforma
+of no commercial value stating EUR 38,000 for customs; the repair, EUR 4,800, is invoiced apart. The repairer accepted,
+sent the proforma (which stood in for the packing list) and the air waybill. Its waybill first read 377-44871136; Sila
+flagged that the last digit should be 1 (the check digit), and the corrected waybill cleared it. The importer recorded
+the exemption as goods returned after repair (the export declaration's number and day, value added EUR 4,800): the
+duty fell from KWD 646.192 to KWD 81.624 (4,800 × 0.340101 × 5%, checked by hand), with the customs value KWD
+12,923.838 (38,000 × 0.340101). The importer added Dasman's delivery order itself (DAS/KWI/DO/26-4519) and sent the
+documents on; Khalid approved and filed (TD-KWI-26-0119501); the importer marked the goods released. Importer, broker
+and repairer read in Arabic at phone width (390 px, no overflow).
+
+Defects: none in this run.
+
+Reader misses (typed by hand):
+- the proforma: the shipping marks (printed in its closing note, not in a labelled box), the unit price and the model
+  (in the description) not read.
+- the delivery order: its number under "DO no." not read (run 26's, from the same agent, was).
+
+Owner question:
+- Goods returned after repair: Sila takes the export declaration's number and the value the repair added as the
+  importer types them, and the filing package carries neither the export declaration nor the repairer's invoice that
+  shows the value added. Ask the repairer for its repair invoice and the importer for the export declaration on such a
+  file, so the broker attaches them?
+
+Logged, not changed:
+- The exemption form's "Exported on" opens on today's date, for an export that was necessarily earlier.

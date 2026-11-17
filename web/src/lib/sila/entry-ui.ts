@@ -106,7 +106,6 @@ export const ENTRY_UI = {
   partialShipmentsField43p: b("Partial shipments (field 43P)", "الشحن الجزئي (الحقل 43P)"),
   place: b("Place", "المكان"),
   placeAsOnTheDocument: b("Place, as on the document", "المكان كما في المستند"),
-  placeOfDelivery: b("Place of delivery", "مكان التسليم"),
   premiumPaidIfItStates: b("Premium paid, if it states it", "قسط التأمين المدفوع، إن ذكره"),
   pricePayableByIfIt: b("Price payable by, if it says", "سداد الثمن بحلول، إن ذكره"),
   produced: b("Produced", "تاريخ الإنتاج"),

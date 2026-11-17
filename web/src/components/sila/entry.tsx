@@ -5,7 +5,7 @@ import type { Entered } from "@/lib/sila/actions";
 import { APPROVED_BODIES } from "@/lib/sila/agency";
 import { BANK_TYPES, creditCallsUsual, financedBy } from "@/lib/sila/bank";
 import { countriesBy, COUNTRY, DOC, GCC, INCOTERMS, incotermOf, onList, PACKAGE_KINDS, POSTS, TRANSPORT_ITEMS, VEHICLES } from "@/lib/sila/catalog";
-import { orderIssuerField, craftField, SEA_BILL_FIELDS } from "@/lib/sila/mode-words";
+import { orderIssuerField, craftField, SEA_BILL_FIELDS, BORDER_OF_ENTRY } from "@/lib/sila/mode-words";
 import { amendmentWaiting, asksBank, codesAt } from "@/lib/sila/engine";
 import { currencies, lineName, lineOf, tariffReady } from "@/lib/sila/tariff";
 import { type Bi, listIn } from "@/lib/i18n";
@@ -180,7 +180,7 @@ function Fields({ type, value, onChange, s, st, doubt, filled, by, part }: { typ
           <div><PortPicker id="e-pol" label={say(ENTRY_UI.loadedAt)} mode={carriedBy} from={s?.origin.from ?? s?.origin.country ?? ""} also={s?.origin.country}
             code={value.polCode} name={value.pol} onChange={(p) => set({ pol: p?.name ?? "", polCode: p?.code })} onType={(q) => set({ pol: q, polCode: undefined })} /><Check k="pol" /></div>
           {/* where the goods come in: the ports by sea, the airport by air, the border posts by land */}
-          <div><label htmlFor="e-pod" className={label}>{carriedBy === "land" ? say(ENTRY_UI.placeOfDelivery) : carriedBy === "air" ? say(ENTRY_UI.arrivesAt) : say(ENTRY_UI.dischargedAt)}</label>
+          <div><label htmlFor="e-pod" className={label}>{carriedBy === "land" ? say(BORDER_OF_ENTRY) : carriedBy === "air" ? say(ENTRY_UI.arrivesAt) : say(ENTRY_UI.dischargedAt)}</label>
             <select id="e-pod" value={Object.keys(POSTS).find((k) => (value.podCode && POSTS[k].locode === value.podCode) || POSTS[k].name.en === value.pod) ?? ""}
               onChange={(e) => { const p = POSTS[e.target.value]; set({ pod: p?.name.en ?? "", podCode: p?.locode }); }} className={cx(field, d("pod"))}>
               <option value="">—</option>

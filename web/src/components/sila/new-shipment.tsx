@@ -1,6 +1,6 @@
 "use client";
 import { agenciesOn } from "@/lib/sila/env";
-import { knownLaterWords, BULK_CARGO } from "@/lib/sila/mode-words";
+import { knownLaterWords, BULK_CARGO, forwarderArrangesWords } from "@/lib/sila/mode-words";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, ArrowRight, Check, ChevronDown, FilePlus2, Plane, Ship, Truck } from "lucide-react";
@@ -469,7 +469,7 @@ function Wizard() {
                 </div>
                 <h3 className="mt-5 text-[13px] font-semibold text-muted">{say(WIZARD_UI.orAnotherPartyArrangesIt)}</h3>
                 <div className="mt-2 grid gap-2 sm:grid-cols-2">
-                  <button onClick={() => set({ broker: "arr:forwarder", clrOrg: "" })} aria-pressed={arranging === "forwarder"} className={choice(arranging === "forwarder")}><span className="block font-medium text-fg">{say(WIZARD_UI.yourForwarder)}</span><span className="mt-0.5 block text-[12px] text-muted">{say(WIZARD_UI.itCollectsTheDeliveryOrder)}</span></button>
+                  <button onClick={() => set({ broker: "arr:forwarder", clrOrg: "" })} aria-pressed={arranging === "forwarder"} className={choice(arranging === "forwarder")}><span className="block font-medium text-fg">{say(WIZARD_UI.yourForwarder)}</span><span className="mt-0.5 block text-[12px] text-muted">{say(forwarderArrangesWords(mode))}</span></button>
                   {mode === "sea" && <button onClick={() => set({ broker: "arr:line", clrOrg: "" })} aria-pressed={arranging === "line"} className={choice(arranging === "line")}><span className="block font-medium text-fg">{say(WIZARD_UI.theShippingLineOrIts)}</span><span className="mt-0.5 block text-[12px] text-muted">{say(WIZARD_UI.doorDeliveryTheLineHas)}</span></button>}
                   {/^D/.test(incoterm) && <button onClick={() => set({ broker: "arr:supplier" })} aria-pressed={arranging === "supplier"} className={choice(arranging === "supplier")}><span className="block font-medium text-fg">{say(WIZARD_UI.theSupplier)}</span><span className="mt-0.5 block text-[12px] text-muted">{L(supplierClearsWords(incoterm))}</span></button>}
                 </div>

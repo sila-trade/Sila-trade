@@ -6,7 +6,7 @@ import { planBi } from "@/lib/sila/plan";
 import { wordsOf } from "./page-block";
 import type { PageBlock } from "@/lib/sila/page";
 import { agenciesOn } from "@/lib/sila/env";
-import { agentFieldFor, SEA_BILL_FIELDS, BULK_CARGO } from "@/lib/sila/mode-words";
+import { agentFieldFor, SEA_BILL_FIELDS, BULK_CARGO, forwarderArrangesWords } from "@/lib/sila/mode-words";
 import { openingWords } from "@/lib/sila/goods-words";
 import { isGov } from "@/lib/sila/gov";
 import { AgenciesCard } from "./agency";
@@ -599,7 +599,7 @@ function BrokerModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => v
         )}
         {arranges && <>
           <h3 className="pt-3 text-[13px] font-semibold text-muted">{say(FILE_UI.orAnotherPartyArrangesIt)}</h3>
-          <button onClick={() => setArr("forwarder")} aria-pressed={arr === "forwarder"} className={choice(arr === "forwarder")}><span className="block font-medium text-fg">{say(FILE_UI.yourForwarder)}</span><span className="mt-0.5 block text-[12px] text-muted">{say(FILE_UI.itCollectsTheDeliveryOrder)}</span></button>
+          <button onClick={() => setArr("forwarder")} aria-pressed={arr === "forwarder"} className={choice(arr === "forwarder")}><span className="block font-medium text-fg">{say(FILE_UI.yourForwarder)}</span><span className="mt-0.5 block text-[12px] text-muted">{say(forwarderArrangesWords(s.mode))}</span></button>
           {s.mode === "sea" && <button onClick={() => setArr("line")} aria-pressed={arr === "line"} className={choice(arr === "line")}><span className="block font-medium text-fg">{say(FILE_UI.theShippingLineOrIts)}</span><span className="mt-0.5 block text-[12px] text-muted">{say(FILE_UI.doorDeliveryTheLineHas)}</span></button>}
           {/^D/.test(incotermOf(s.incoterm).rule) && <button onClick={() => setArr("supplier")} aria-pressed={arr === "supplier"} className={choice(arr === "supplier")}><span className="block font-medium text-fg">{say(FILE_UI.theSupplier)}</span><span className="mt-0.5 block text-[12px] text-muted">{say(bw.supplier)}</span></button>}
           {(arr === "forwarder" || arr === "line") && (

@@ -60,7 +60,6 @@ export const WIZARD_UI = {
   importLoanAgainstATrust: b("Import loan against a trust receipt", "قرض استيراد مقابل إيصال أمانة"),
   inContainers: b("In containers", "في حاويات"),
   invitedNotOnSilaYet: b("Invited, not on Sila yet: the file waits for it", "مدعو ولم يسجّل في صلة بعد: ينتظره الملف"),
-  itCollectsTheDeliveryOrder: b("It collects the delivery order and has the goods cleared and delivered: it names the broker", "يستلم إذن التسليم ويتولى تخليص البضاعة وتوصيلها: يسمّي المخلّص"),
   itDecidesWhenTheSupplier: b("It decides when the supplier is paid and how the original documents reach you.", "يحدد متى يُدفع للمورد وكيف تصلكم المستندات الأصلية."),
   itGetsASecureLink: b("It gets a secure link. No account needed", "يصله رابط آمن دون حاجة إلى حساب"),
   itGetsItsOwnLink: b("It gets its own link to name the broker. No account needed.", "يصلها رابط خاص لتسمية المخلّص دون حاجة إلى حساب."),

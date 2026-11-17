@@ -12,7 +12,8 @@ import { planFor } from "@core/plan";
 import { tariffQty, tariffUnitWord } from "@core/filing";
 import { overviewWords } from "@core/file-words";
 import { lineOf } from "@core/tariff";
-import { agentFieldFor, modeTerms, OTHER_MODES_WORDS, orderIssuerField } from "@core/mode-words";
+import { ENTRY_UI } from "@core/entry-ui";
+import { BORDER_OF_ENTRY, agentFieldFor, forwarderArrangesWords, modeTerms, OTHER_MODES_WORDS, orderIssuerField } from "@core/mode-words";
 import { sheetWords } from "@core/sheet-words";
 import { releasePlan, viewFor } from "@core/view";
 import { isLicensed, titleOf } from "@core/roles";
@@ -131,6 +132,17 @@ describe("run I", () => {
     // (nor a form's agent field by the mode alone: agentFieldFor, run J)
     const by = files(root).filter((p) => !own.test(p) && /\.(theAgent|agentField)\b|\bagentRole\(s\.mode\)/.test(readFileSync(p, "utf8")));
     expect(by.map((p) => p.slice(root.length + 1))).toEqual([]);
+  });
+
+  it("a road consignment note's border post is asked as the border post of entry, never as the CMR's place of delivery (manual run 27)", () => {
+    expect(BORDER_OF_ENTRY.en).toBe("Border post of entry");
+    expect(Object.values(ENTRY_UI).some((x) => /^Place of delivery$/.test(x.en))).toBe(false);
+  });
+
+  it("the importer's forwarder arranging the clearance collects a delivery order by sea and air only (manual run 27)", () => {
+    expect(forwarderArrangesWords("land").en).not.toMatch(/delivery order/);
+    expect(forwarderArrangesWords("land").ar).not.toMatch(/إذن التسليم/);
+    for (const m of ["sea", "air"] as const) expect(forwarderArrangesWords(m).en).toMatch(/collects the delivery order/);
   });
 
   it("the delivery order form's \"Issued by\" speaks the file's mode, the forwarder's agent among them: never the airline on a sea file", () => {

@@ -85,6 +85,17 @@ export const carriageWords = (sea: boolean, bulk: boolean, multimodal: boolean):
     : { now: b("By road, under the truck's consignment note.", "براً، بموجب إشعار شحن الشاحنة."), ask: b("One multimodal bill of lading from origin?", "سند شحن واحد متعدد الوسائط من بلد الشحن؟"), then: b("By sea to a GCC port and on by truck, on one bill in place of the road consignment note.", "بحراً إلى ميناء خليجي ثم بالشاحنة، بسند شحن واحد بدلاً من إشعار الشحن البري.") };
 
 /** An eBL's vessel and voyage, as its card lays them out (an eBL is a sea document: party-words.ts PARTY_UI.ebl). */
+/** What the importer's forwarder does when it arranges the clearance: by sea or air it collects the delivery order from
+ * the carrier's agent too; by road there is none (manual run 27: a road file offered the forwarder "It collects the
+ * delivery order"). */
+export const forwarderArrangesWords = (m?: Mode): Bi => m === "land"
+  ? b("It has the goods cleared and delivered: it names the broker", "يتولى تخليص البضاعة وتوصيلها: يسمّي المخلّص")
+  : b("It collects the delivery order and has the goods cleared and delivered: it names the broker", "يستلم إذن التسليم ويتولى تخليص البضاعة وتوصيلها: يسمّي المخلّص");
+
+/** The road consignment note's arrival field: the border post the truck enters Kuwait at. A CMR's "place of delivery"
+ * (box 3) is the consignee's premises (manual run 27 read Al-Rai there and found it nowhere in the list). */
+export const BORDER_OF_ENTRY = b("Border post of entry", "منفذ الوصول");
+
 export const VESSEL_VOYAGE = b("Vessel and voyage", "السفينة والرحلة");
 
 /** What carries the goods, as a paper document's field: the vessel, the flight or the truck's plate. */

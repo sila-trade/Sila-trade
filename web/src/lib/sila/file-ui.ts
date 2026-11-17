@@ -73,7 +73,6 @@ export const FILE_UI = {
   invitedNotOnSilaYet2: b("Invited, not on Sila yet. This shipment waits until it registers and you sign its appointment.", "مدعو ولم يسجّل بعد. تنتظر هذه الشحنة حتى يسجّل وتوقّعوا تفويضه."),
   invitedNotOnSilaYet3: b("Invited, not on Sila yet. This shipment can wait for it.", "مدعو ولم يسجّل بعد. يمكن أن تنتظره هذه الشحنة."),
   invoices: b("Invoices", "الفواتير"),
-  itCollectsTheDeliveryOrder: b("It collects the delivery order and has the goods cleared and delivered: it names the broker", "يستلم إذن التسليم ويتولى تخليص البضاعة وتوصيلها: يسمّي المخلّص"),
   itGetsItsOwnLink: b("It gets its own link to name the broker. No account needed.", "يصلها رابط خاص لتسمية المخلّص دون حاجة إلى حساب."),
   itInvitedYouSignIts: b("It invited you: sign its appointment. This shipment goes to it once it accepts", "دعاكم: وقّعوا تفويضه، وتُسلَّم إليه هذه الشحنة عند قبوله"),
   itSInTheFile: b("It's in the file, so it stays as issued.", "وصلت إلى الملف، فتبقى كما صدرت."),
