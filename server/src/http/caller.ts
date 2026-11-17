@@ -17,6 +17,7 @@ import type { Config } from "../config";
 import { HttpError, type Caller } from "../core/execute";
 import type { Viewer } from "../core/projection";
 import { randomUUID } from "node:crypto";
+import { rowDocId } from "@core/rows";
 
 // Who is calling: a signed-in person in a seat, a person through one of their API keys (`Authorization: Bearer`), or a
 // request link (`x-sila-link`). Writes from a session also carry the CSRF header the session's /me answer gave out; a
@@ -48,7 +49,7 @@ export async function liveLink(pool: Pool, token: string) {
   if (suspended) throw new HttpError(403, "company_suspended");
   // a party that still sends the originals once the file is declared (the seller's courier under open account): its file's
   // documents, to tell what it holds (originals.ts owesOriginals)
-  const fileDocs = r.file && isDeclared(r.file) ? r.file.checklist.map((i) => i.doc).filter((d): d is string => !!d) : [];
+  const fileDocs = r.file && isDeclared(r.file) ? r.file.checklist.map((i) => rowDocId(i)).filter((d): d is string => !!d) : [];
   const papers = fileDocs.length ? Object.fromEntries((await pool.query<{ id: string; data: Doc }>("select id, data from docs where id = any($1)", [fileDocs])).rows.map((x) => [x.id, x.data])) : {};
   const sends = !!r.file && fileDocs.length > 0 && owesOriginals({ docs: papers }, r.file, r.data.to);
   const live = r.file ? linkLive(r.file, { to: r.data.to, state: r.state, until: r.data.until, withdrawn: r.data.withdrawn, declined: r.data.declined, takenBack: r.data.takenBack }, undefined, holds, sends) : "closed";

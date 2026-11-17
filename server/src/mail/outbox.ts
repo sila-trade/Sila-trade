@@ -17,6 +17,7 @@ import { gmailLink, gmailSender, type Out as GmailOut } from "./gmail";
 import { Later, laterUntil, MaybeSent, sendOnce } from "./once";
 import { fileTopic, TEMPLATES, workflowMail, type Rendered, type Template } from "./templates";
 import { openRow } from "../core/sealed";
+import { rowDocId } from "@core/rows";
 
 // The outbox: every e-mail is a row written in the same transaction as the change that caused it, then sent here,
 // once: claimed before it goes and marked as soon as it went, each in its own step, so a stop, a restart or a lost
@@ -129,7 +130,7 @@ async function renderMails(pool: Pool | PoolClient, c: Config, ms: Mail[]): Prom
     // (a brokerage invited by its e-mail alone goes by it until it registers: greeted without a name)
     const to = person && !person.data.unnamed && !asOrg ? person.data.name : org && org.name.en !== org.email ? org.short : { en: "there", ar: "" };
     // (a supplier of several reads its own goods, as on its screen: its invoices' lines once sent)
-    const own = ship?.suppliers?.length ? ship.checklist.filter((i) => i.type === "INV" && i.owner === m.to && i.doc).map((i) => i.doc!) : [];
+    const own = ship?.suppliers?.length ? ship.checklist.filter((i) => i.type === "INV" && i.owner === m.to && rowDocId(i)).map((i) => rowDocId(i)!) : [];
     const docs = own.length ? Object.fromEntries((await pool.query<{ id: string; data: Doc }>("select id, data from docs where id = any($1)", [own])).rows.map((r) => [r.id, r.data])) : {};
     const file = ship ? { id: ship.id, goods: goodsSeenBy({ docs }, ship, m.to), arrives: POSTS[ship.post]?.name,
       // the arrival day as the app shows it, in each language (Arabic months, Western digits)
