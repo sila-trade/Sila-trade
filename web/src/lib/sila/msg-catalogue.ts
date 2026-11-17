@@ -1782,6 +1782,7 @@ export const MESSAGES = {
   "audit.addPaper.1": { en: "Added {name} {number}", ar: "أضاف {name} {number}", p: { name: "text", number: "code" }, moved: true },
   "audit.endMandate.1": { en: "Withdrew the unsigned appointment of {broker}", ar: "سحب التفويض غير الموقّع لـ{broker}", p: { broker: "org" } },
   "audit.endMandate.2": { en: "Ended mandate {id}", ar: "أنهى التفويض {id}", p: { id: "code" } },
+  "history.brokerOff.asked": { en: "{broker} is no longer asked to clear the file: its appointment ended", ar: "لم يعد {broker} مطلوباً لتخليص الملف: انتهى تفويضه", p: { broker: "org" } },
   "history.brokerOff.1": { en: "{broker} is no longer the file's broker: its appointment ended", ar: "لم يعد {broker} مخلّص الملف: انتهى تفويضه", p: { broker: "org" } },
   "history.brokerOff.2": { en: "The declaration sheet {broker} prepared is withdrawn: the next broker prepares its own", ar: "سُحبت ورقة البيان التي أعدّها {broker}، ويُعدّ المخلّص التالي ورقته", p: { broker: "org" } },
   "audit.inviteOrg.1": { en: "Invited {name} ({email})", ar: "دعا {name} ({email})", p: { name: "code", email: "code" } },

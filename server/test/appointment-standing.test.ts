@@ -161,6 +161,20 @@ describe("a broker's appointment, signed once for every shipment", () => {
     expect(isOpen(appointment(a))).toBe(true);
   });
 
+  it("a brokerage ends its appointment while a file waits for its answer: the file waits for another, and the importer is told (manual run E2)", () => {
+    const a = COMMANDS.createShipment(st, imp, { ...FILE, broker: "mirqab" }) as string;
+    expect(file(a).awaitingBroker).toBe("mirqab");
+    const m = st.mandates.find((x) => x.importer === "gulf" && x.broker === "mirqab")!;
+    st.mails.length = 0;
+    COMMANDS.endMandate(st, broker, m.id);
+    expect(file(a).awaitingBroker).toBeUndefined();
+    // (the file lost its broker with nothing on it, nor to the importer)
+    expect(file(a).events.some((e) => /is no longer asked to clear the file: its appointment ended/.test(e.action.en))).toBe(true);
+    const told = st.mails.filter((x) => x.to === "gulf");
+    expect(told.some((x) => x.shipment === a && x.subject.en === `Choose a broker for ${a}`)).toBe(true);
+    expect(told.some((x) => x.kind === "appointment_answered" && /ended its appointment as your customs broker/.test(x.subject.en))).toBe(true);
+  });
+
   it("a broker doesn't open shipments: it invites its client, which opens its own and names it (the owner, 3 November)", () => {
     const { exporter: _e, ...rest } = FILE;
     expect(() => COMMANDS.createShipment(st, broker, { ...FILE, importer: "gulf", broker: "mirqab" })).toThrow(expect.objectContaining({ code: "client_opens" }));

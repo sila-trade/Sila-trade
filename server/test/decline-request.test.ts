@@ -68,6 +68,24 @@ describe("a forwarder, line or agent declines what it was asked for", () => {
     expect(planOf(id, "gulf").title).not.toMatch(/declined/);
   });
 
+  it("the forwarder named after another declined is asked for what the first was, its freight invoice still after the loading (manual run E2)", () => {
+    const id = open({ incoterm: "FOB Ningbo", forwarder: "wafra", codes: ["100630000000"] });
+    COMMANDS.answerOrder(st, supplier, id, true);
+    const pi = item(id, "PROFORMA");
+    FORM.submitDocument(st, supplier, id, pi.key, { name: "pi.pdf", size: 1000, sha256: "c".repeat(64) }, "link", undefined,
+      { number: "PI-1", currency: "USD", total: 100, lines: [{ desc: { en: "Rice", ar: "أرز" }, hs: "", qty: 10, unit: "kg", unitPrice: 10, value: 100, netKg: 0, grossKg: 0, packages: 0, origin: "" }] });
+    const asked = () => st.requests.filter((r) => r.shipment === id && r.to === "wafra" && r.state === "open").flatMap((r) => r.keys.map((k) => file(id).checklist.find((i) => i.key === k)!.type)).sort();
+    const first = asked();
+    expect(first).not.toContain("FREIGHT");
+    COMMANDS.declineRequest(st, actor("wafra"), id, "No space on Ningbo sailings this month");
+    st.mails.length = 0;
+    COMMANDS.correctDetails(st, imp, id, { forwarder: "wafra" });
+    // (it was asked for 3 documents, its freight invoice among them, where the first was asked for 2)
+    expect(asked()).toEqual(first);
+    const mail = st.mails.find((m) => m.shipment === id && m.to === "wafra" && m.kind === "documents_asked")!;
+    expect(mail.subject.en).toMatch(new RegExp(`needs ${first.length} documents`));
+  });
+
   it("the supplier declining the order is news to the importer, e-mailed at once: there is nothing to correct", () => {
     const id = open();
     COMMANDS.answerOrder(st, supplier, id, false, "We can't make the goods by the date asked");

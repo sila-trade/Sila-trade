@@ -853,7 +853,16 @@ export const rowDueWords = (s: Shipment, it: ChecklistItem, now: number = clock(
  * sentence (manual run 2, 15 November: the wizard named the freight invoice, the ask named the delivery order).
  */
 export const forwarderAsks = (s: Pick<Shipment, "checklist" | "exporter"> & Partial<Pick<Shipment, "forwarder">>): ChecklistItem[] =>
-  s.forwarder && s.forwarder !== s.exporter ? s.checklist.filter((i) => i.owner === s.forwarder && isOpen(i) && i.type !== "FREIGHT") : [];
+  s.forwarder && s.forwarder !== s.exporter ? asksOf(s, s.forwarder) : [];
+/**
+ * What a company is asked for when it is asked, of the rows it owns: open, nothing sent, and a freight invoice only once
+ * the goods are loaded (actions.ts askFreight). What waits for the credit, the payment or the proforma is bank.ts
+ * askedNow's to leave out. Every ask of a company named, or named again, reads it (manual run E2: the forwarder named
+ * after another declined was asked for its freight invoice, which the first was not; M4 F42 the same, fixed in one
+ * caller only).
+ */
+export const asksOf = (s: Pick<Shipment, "checklist">, org: string): ChecklistItem[] =>
+  s.checklist.filter((i) => i.owner === org && isOpen(i) && !i.doc && (i.type !== "FREIGHT" || shipped(s as Shipment)));
 /**
  * Why an item is back with its sender, while it is: a correction asked, or what customs asked it for while it is still
  * to come. A corrected one keeps its old reason on record, never shown as if it still stood (R21: a CMR whose weights

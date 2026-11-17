@@ -21,7 +21,7 @@ import { isGov, OPERATOR } from "./gov";
 import { handChecks, highOn, reviewOf, reviewSummary } from "./review";
 import { PERIODS } from "./periods";
 import { dutyOnFiling } from "./filing";
-import { actName, actTo, advancePending, adviceLine, adviceTotal, againstTerms, awaitingOriginals, BANK_DOCS, bankCalls, bankSetDocs, BEFORE_PAYMENT, collectionDue, creditAsks, creditConfirmed, creditOf, DISPOSAL, docsWithBank, dueFrom, eblWithPresentation, eucp, financedBy, goodsInstructionWhat, heldBack, heldForAdvance, heldForCredit, heldForProforma, heldOn, importerAsk, inDue, instructionWhat, maturityDiffers, maturityOf, nextActs, notForBank, presentationDue, presentBy, proformaPending, protestOnReturn, refIn, requestName, returnFreeFrom, shortDue, shortList, shortOwed, tenorText, titleNextNow, UNPAID_WAIT_DAYS, unpaidAdvice, unpaidCalls, unpaidInstruction } from "./bank";
+import { actName, actTo, advancePending, adviceLine, adviceTotal, againstTerms, askedNow, awaitingOriginals, BANK_DOCS, bankCalls, bankSetDocs, BEFORE_PAYMENT, collectionDue, creditAsks, creditConfirmed, creditOf, DISPOSAL, docsWithBank, dueFrom, eblWithPresentation, eucp, financedBy, goodsInstructionWhat, heldBack, heldForAdvance, heldForCredit, heldForProforma, heldOn, importerAsk, inDue, instructionWhat, maturityDiffers, maturityOf, nextActs, notForBank, presentationDue, presentBy, proformaPending, protestOnReturn, refIn, requestName, returnFreeFrom, shortDue, shortList, shortOwed, tenorText, titleNextNow, UNPAID_WAIT_DAYS, unpaidAdvice, unpaidCalls, unpaidInstruction } from "./bank";
 import { bankEmailDomain, kwBank } from "./banks";
 import { type BriefFigures, monthName } from "./brief";
 import { isAdmin, isLicensed } from "./roles";
@@ -349,7 +349,7 @@ function requestsFollow(st: State, s: Shipment, from: string, moved: { added: Ch
   const declined = orderOf(s)?.answer === "declined";
   for (const o of new Set([s.exporter, s.forwarder])) {
     if (!o || !st.orgs[o] || (o === s.exporter && declined)) continue;
-    const keys = s.checklist.filter((i) => i.owner === o && isOpen(i) && !i.doc && !heldBack(st, s, i) && i.type !== "FREIGHT").map((i) => i.key);
+    const keys = askedNow(st, s, o).map((i) => i.key);
     if (keys.length) requestOf(st, s, o, from, keys);
   }
 }
@@ -2157,7 +2157,7 @@ export function nameForwarder(st: State, a: Actor, shipId: string, fwd: string |
   for (const r of st.requests) if (r.shipment === s.id && r.to === a.org && r.state === "open") r.keys = r.keys.filter((k) => s.checklist.find((i) => i.key === k)?.owner === a.org);
   // (its freight invoice follows the loading, as for the first forwarder: askFreight; manual run M4 F42, the second
   // forwarder asked for 3 documents where the first was asked for 1)
-  const keys = s.checklist.filter((i) => i.owner === id && isOpen(i) && (i.type !== "FREIGHT" || shipped(s))).map((i) => i.key);
+  const keys = askedNow(st, s, id).map((i) => i.key);
   if (keys.length) {
     requestOf(st, s, id, a.org, keys);
     notify(st, wsOf(st, id), id, msg("notice.nameForwarder.1", { org: { org: a.org }, count: counted("document", keys.length, "obj") }), fileLine(s), fileHref(wsOf(st, id), s.id), { mail: "documents_asked", asks: keys });
@@ -3405,8 +3405,8 @@ export function correctDetails(st: State, a: Actor, shipId: string, c: Correctio
   const fresh = new Set<string>();
   const ask = (to: string) => {
     fresh.add(to);
-    // (not what waits for the credit or, paid in advance, for the payment: that is asked when it comes)
-    const keys = s.checklist.filter((i) => i.owner === to && isOpen(i) && !heldBack(st, s, i)).map((i) => i.key);
+    // (not what waits for the credit, the payment or the proforma, nor a freight invoice before the loading: bank.ts askedNow)
+    const keys = askedNow(st, s, to).map((i) => i.key);
     if (!keys.length) return;
     requestOf(st, s, to, a.org, keys);
     // a supplier named in place of another reads the order first, as the first one did: its documents follow its acceptance
@@ -5847,10 +5847,10 @@ export function endMandate(st: State, a: Actor, id: string) {
   need(m, "no_appointment", "There is no such appointment", "لا يوجد هذا التفويض");
   need(canEndMandate(m, a), "not_party", "Only the importer or the broker ends an appointment", "لا ينهي التفويض إلا المستورد أو المخلّص");
   if (m.state === "ended") return;
-  // the shipments waiting for this brokerage (to answer, or to register first) wait for another broker
-  for (const s of st.shipments) if (s.importer === m.importer && s.awaitingBroker === m.broker && s.broker !== m.broker) { delete s.awaitingBroker; delete s.brokerAskedAt; }
-  // one nobody signed yet is withdrawn: it never appointed anyone
+  // one nobody signed yet is withdrawn: it never appointed anyone (the files waiting for the brokerage to register and
+  // accept them wait for another broker, brokerOff)
   if (m.state === "pending") {
+    brokerOff(st, m.importer, m.broker);
     st.mandates = st.mandates.filter((x) => x.id !== id);
     audit(st, a, wsOf(st, a.org), renderBi(msg("audit.endMandate.1", { broker: { org: m.broker } }), { st }));
     return;
@@ -5858,12 +5858,13 @@ export function endMandate(st: State, a: Actor, id: string) {
   m.state = "ended";
   brokerOff(st, m.importer, m.broker);
   audit(st, a, wsOf(st, a.org), renderBi(msg("audit.endMandate.2", { id: { code: `${id}` } })));
-  // the other side is told: an importer, to name another broker for its files not yet declared
+  // the other side is told, by e-mail too: an importer, to name another broker for its files not yet declared (manual
+  // run E2: the brokerage ended it, the importer's files lost their broker, and the importer heard of it only in Sila)
   const by = orgName(st, a.org);
   if (a.org === m.broker) notify(st, "trade", m.importer, msg("notice.endMandate.1", { by: { text: by } }),
-    msg("notice.endMandate.2"), "/trade/partners/");
+    msg("notice.endMandate.2"), "/trade/partners/", { mail: "appointment_answered" });
   else notify(st, "broker", m.broker, msg("notice.endMandate.3", { by: { text: by } }),
-    msg("notice.endMandate.4"), "/broker/");
+    msg("notice.endMandate.4"), "/broker/", { mail: "appointment_answered" });
 }
 
 /**
@@ -5871,6 +5872,15 @@ export function endMandate(st: State, a: Actor, id: string) {
  * files not yet declared, what it held goes back to the importer, and each file waits for a broker again.
  */
 function brokerOff(st: State, importer: string, broker: string) {
+  // (and the files that asked it and wait for its answer, or for it to register: each waits for another broker, told so
+  // as the files it took are; manual run E2, the brokerage ended it while a file waited for it, which lost its broker
+  // with nothing on the file or to the importer)
+  for (const s of st.shipments.filter((x) => x.importer === importer && x.awaitingBroker === broker && x.broker !== broker && !x.cancelled && !isDeclared(x))) {
+    delete s.awaitingBroker; delete s.brokerAskedAt;
+    addEvent(s, now(), renderBi(msg("history.brokerOff.asked", { broker: { org: broker } }), { st }), b("Sila", "صلة"));
+    notify(st, "trade", importer, msg("notice.brokerOff.1", { file: { code: `${s.id}` } }),
+      msg("notice.brokerOff.2", { broker: { org: broker, owns: true } }), fileHref("trade", s.id), { mail: "update" });
+  }
   for (const s of st.shipments.filter((x) => x.importer === importer && x.broker === broker && !x.cancelled && !isDeclared(x))) {
     for (const it of s.checklist) {
       if (it.type === "MANDATE") { it.state = "to_submit"; delete it.doc; }

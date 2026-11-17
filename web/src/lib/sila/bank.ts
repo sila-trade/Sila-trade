@@ -1,7 +1,7 @@
 import { counted, msg, renderBi, fragment, edged } from "./msg";
 import { type Bi, lowerFirst, listIn } from "../i18n";
 import { CARRIAGE_TYPES, DOC_GROUPS, docOn, incotermOf, ORIGINAL_CERTS, PAPER_TYPES, POSTS, sellerCarries, TRANSPORT_ITEMS } from "./catalog";
-import { addDays, bankDocsFor, CHECK, creditBank, creditCallsFor, creditDoc, DAY, docOf, drawnElsewhere, insuranceAgainst, insuranceDoc, isDeclared, land, leavesFrom, madeOutTo, meant, orderBill, owedBy, shippedOn } from "./engine";
+import { addDays, asksOf, bankDocsFor, CHECK, creditBank, creditCallsFor, creditDoc, DAY, docOf, drawnElsewhere, insuranceAgainst, insuranceDoc, isDeclared, land, leavesFrom, madeOutTo, meant, orderBill, owedBy, shippedOn } from "./engine";
 import type { Advice, BankActKind, BankSet, ChecklistItem, Disposal, Doc, DocType, Shipment, Short, State } from "./types";
 import { fmtAmount, fmtDate, fmtMoney, kwDay, kwDays } from "../format";
 import { nowIso } from "./env";
@@ -147,6 +147,8 @@ export const heldOn = (st: Pick<State, "docs" | "orgs">, s: Shipment, org: strin
   if (!owed.length || owed.some((i) => !heldBack(st, s, i))) return undefined;
   return owed.some((i) => heldForCredit(st, s, i)) ? "credit" : owed.some((i) => heldForAdvance(s, i)) ? "advance" : "proforma";
 };
+/** What a company is asked for now (engine.ts asksOf), but what waits for the credit, the payment or the proforma (heldBack). */
+export const askedNow = (st: Pick<State, "docs" | "orgs">, s: Shipment, org: string) => asksOf(s, org).filter((i) => !heldBack(st, s, i));
 /** What the seller (or the importer's forwarder) isn't asked for yet: it waits for the proforma, the credit, or the payment. */
 export const heldBack = (st: Pick<State, "docs" | "orgs">, s: Shipment, i: { owner: string; type: string }) => heldForCredit(st, s, i) || heldForAdvance(s, i) || heldForProforma(s, i);
 
