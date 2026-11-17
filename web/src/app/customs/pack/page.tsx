@@ -26,7 +26,7 @@ import { AgenciesCard } from "@/components/sila/agency";
 import { Questions } from "@/components/sila/questions";
 import { Badge, btn, Card, CardHeader, cx, Empty, TabBar, useHashTab } from "@/components/ui";
 import { fmtDate } from "@/lib/format";
-import {     isOpen } from "@/lib/sila/engine";
+import { customsQuestions, customsSide, isOpen } from "@/lib/sila/engine";
 import { useMe } from "@/lib/sila/me";
 import { markReviewed, undoReview, viewPack } from "@/lib/sila/store";
 import type { Me } from "@/lib/sila/me";
@@ -67,7 +67,7 @@ function Inner() {
   };
   const open = s.checklist.filter(isOpen).length;
   const fails = govChecks(s).filter((c) => c.state === "fail").length;
-  const openQs = s.customs.questions.filter((q) => questionOpen(q) && !q.org).length;
+  const openQs = customsQuestions(s).filter((q) => questionOpen(q) && !q.org).length;
   const tabs: { value: Tab; label: React.ReactNode; count?: number; tone?: "warn" | "bad" | "mark" }[] = [
     { value: "review", label: say(PACK_UI.review) },
     { value: "documents", label: say(PACK_UI.documents), count: open || undefined },
@@ -207,9 +207,9 @@ function AccessLog({ s, me }: { s: Shipment; me: Me }) {
   const say = useSay();
   return (
     <Card>
-      <CardHeader title={say(PACK_UI.accessLog)} count={s.customs.views.length} sub={say(PACK_UI.visibleToTheTrader)} action={<Eye className="size-4 text-faint" />} />
+      <CardHeader title={say(PACK_UI.accessLog)} count={customsSide(s).views.length} sub={say(PACK_UI.visibleToTheTrader)} action={<Eye className="size-4 text-faint" />} />
       <ul className="divide-y divide-line text-[12.5px]">
-        {[...s.customs.views].reverse().slice(0, 12).map((v, i) => <li key={i} className="flex justify-between gap-3 px-5 py-2.5"><span>{L(me.st.people[v.by]?.name ?? { en: "", ar: "" })}</span><span className="text-faint">{fmtDate(v.at, lang, true)}</span></li>)}
+        {[...customsSide(s).views].reverse().slice(0, 12).map((v, i) => <li key={i} className="flex justify-between gap-3 px-5 py-2.5"><span>{L(me.st.people[v.by]?.name ?? { en: "", ar: "" })}</span><span className="text-faint">{fmtDate(v.at, lang, true)}</span></li>)}
       </ul>
     </Card>
   );

@@ -1,6 +1,6 @@
 import { type Bi } from "../i18n";
 import { atCustoms } from "./policy";
-import { docOf, noticeDays, isDone, stage, arrivalAhead } from "./engine";
+import { arrivalAhead, customsReview, customsSide, docOf, isDone, noticeDays, reachedCustomsAt, stage } from "./engine";
 import { kybStatus } from "./kyb";
 import { dutyAtStake, signalsOf } from "./signals";
 import type { Shipment, Stage, State } from "./types";
@@ -80,7 +80,7 @@ export function briefOf(st: State, files: Shipment[], now: number): BriefFigures
   const count = (x: Stage) => files.filter((s) => stage(s) === x).length;
   return {
     files: files.length,
-    reviewed: files.filter((s) => s.customs.reviewed).length,
+    reviewed: files.filter((s) => customsReview(s)).length,
     noticeDays: Math.round(notice.reduce((a, x) => a + x, 0) / Math.max(1, notice.length)),
     problems, caught: Object.values(problems).reduce((a, n) => a + n, 0),
     signals,
@@ -121,4 +121,4 @@ export const monthName = (month: string, lang: "en" | "ar" = "en") =>
 
 /** The files shared with the post during the month, in Kuwait time (not cancelled). */
 export const sharedIn = (st: State, post: string, month: string) =>
-  sharedAt(st, post).filter((s) => !s.cancelled && monthOf(s.customs.reachedAt ?? s.customs.sharedAt ?? s.createdAt) === month);
+  sharedAt(st, post).filter((s) => !s.cancelled && monthOf(reachedCustomsAt(s) ?? customsSide(s).sharedAt ?? s.createdAt) === month);

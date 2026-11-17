@@ -3,7 +3,7 @@ import { agenciesOn } from "@/lib/sila/env";
 import { CircleCheck, TriangleAlert } from "lucide-react";
 import { fmtFils, fmtMoney } from "@/lib/format";
 import { DOC } from "@/lib/sila/catalog";
-import { isClosed } from "@/lib/sila/engine";
+import { declStage, dutyOf, isClosed } from "@/lib/sila/engine";
 import { ownDuty } from "@/lib/sila/filing";
 import { customsValue, type ValuePart } from "@/lib/sila/value";
 import type { Me } from "@/lib/sila/me";
@@ -112,12 +112,12 @@ export function GoodsCard({ s, me, card }: { s: Shipment; me: Me; card?: unknown
         })}
       </ul>
       <div className="border-t border-line px-5 py-3.5 text-[12.5px]">
-        <ValueAndDuty v={v} est={est} trader={!isClosed(s) && s.declaration.state !== "approved"} said={said} />
+        <ValueAndDuty v={v} est={est} trader={!isClosed(s) && declStage(s) !== "approved"} said={said} />
         {m.claim && (m.claim.fails
           ? <p className="mt-1.5 flex items-start gap-1.5 text-bad"><TriangleAlert className="mt-0.5 size-3.5 shrink-0" />{say(m.claim.words)}</p>
           : <p className="mt-1.5 text-muted">{say(m.claim.words)}</p>)}
-        {s.declaration.duty && (
-          <div className="mt-2 flex items-baseline justify-between gap-3"><span className="text-muted">{say(GOODS_UI.theCustomsSystemSFigure)}</span><span className="tabular-nums text-fg">{fmtFils(s.declaration.duty.amount, lang)}</span></div>
+        {dutyOf(s) && (
+          <div className="mt-2 flex items-baseline justify-between gap-3"><span className="text-muted">{say(GOODS_UI.theCustomsSystemSFigure)}</span><span className="tabular-nums text-fg">{fmtFils(dutyOf(s)!.amount, lang)}</span></div>
         )}
         {m.gap && (
           <p className="mt-1.5 flex items-start gap-1.5 text-warn"><TriangleAlert className="mt-0.5 size-3.5 shrink-0" />{say(m.gap)}</p>

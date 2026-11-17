@@ -9,7 +9,7 @@ import { originalsFor, originalsSentBy, originalsWhat, sentSet } from "./origina
 import { partAr } from "./parties";
 import { declinableAs } from "./policy";
 import { creditOf, presentBy, refIn } from "./bank";
-import { agentOf, deadlineLapsed, docOf, dueAt, dueOf, houseBillExpected, orderOf, ruleDueAt, underHouseBill } from "./engine";
+import { agentOf, customsQuestions, deadlineLapsed, docOf, dueAt, dueOf, houseBillExpected, orderOf, ruleDueAt, underHouseBill } from "./engine";
 import { CUSTOMS } from "./gov";
 import { bookedOn } from "./desk-card";
 import type { ChecklistItem, Doc, Org, Shipment, State } from "./types";
@@ -267,7 +267,7 @@ export function askedByWords(st: Pick<State, "orgs" | "people">, s: Shipment, it
 }
 export function questionByWords(st: Pick<State, "orgs">, s: Shipment, it: ChecklistItem): Bi | undefined {
   if (!fromQuestion(it)) return undefined;
-  const o = st.orgs[s.customs.questions.find((q) => q.id === rowQuestion(it))?.org ?? CUSTOMS];
+  const o = st.orgs[customsQuestions(s).find((q) => q.id === rowQuestion(it))?.org ?? CUSTOMS];
   if (!o) return undefined;
   const n = govName(o);
   return edged(renderBi(msg("link.questionByWords.1", { n: { text: n } })), "", " ");

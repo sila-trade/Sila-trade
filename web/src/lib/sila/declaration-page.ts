@@ -5,6 +5,7 @@ import { dutySaid } from "./filing";
 import { onePage, pageNames, pageThings, type PageBlock, type PageStep } from "./page";
 import { canRecordRelease, type Actor } from "./policy";
 import type { Shipment, State } from "./types";
+import { declarationOf, declStage, releaseOf } from "./engine";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
@@ -21,11 +22,11 @@ const dutyBi = (st: State, s: Shipment): Bi | undefined => {
 
 /** The sheet's steps: approve and sign, file in the customs system, the release; each as the step list lays it out. */
 export function declarationSteps(st: State, s: Shipment, a: Actor): PageStep[] {
-  const c = declarationCard(st, s, a), d = s.declaration;
+  const c = declarationCard(st, s, a), d = declarationOf(s);
   // (a file recorded further along before Sila stopped at the approval: every step done; filed, the release is the step
   // in hand until the importer or the broker marks it)
-  const order = ["draft", "approved"] as const, stateAt = d.state === "not_ready" ? "draft" : d.state;
-  const at = d.release ? order.length + 1 : order.indexOf(stateAt as (typeof order)[number]) < 0 ? order.length : order.indexOf(stateAt as (typeof order)[number]);
+  const order = ["draft", "approved"] as const, stateAt = declStage(s) === "not_ready" ? "draft" : declStage(s);
+  const at = releaseOf(s) ? order.length + 1 : order.indexOf(stateAt as (typeof order)[number]) < 0 ? order.length : order.indexOf(stateAt as (typeof order)[number]);
   const state = (i: number): PageStep["state"] => (i < at ? "done" : i === at ? "current" : "later");
   const duty = dutyBi(st, s), hasCoo = s.checklist.some((i) => i.type === "COO");
   const who = (p?: string) => (p ? st.people[p]?.name : undefined);
@@ -54,9 +55,9 @@ export function declarationSteps(st: State, s: Shipment, a: Actor): PageStep[] {
     // them, as recorded, a day, never a time)
     { key: "release", name: b("Released by customs", "إفراج الجمارك"), done: b("Released by customs", "أفرجت الجمارك عن البضاعة"), state: state(2),
       hint: releaseByImporterWords(),
-      meta: d.release ? { who: st.orgs[d.release.org]?.short, at: d.release.on } : undefined,
+      meta: releaseOf(s) ? { who: st.orgs[releaseOf(s)!.org]?.short, at: releaseOf(s)!.on } : undefined,
       // (the broker's, while it waits: who marks it, as the hint says before it is the step in hand)
-      text: canRecordRelease(st, a, s) || d.release ? [] : [releaseByImporterWords()] },
+      text: canRecordRelease(st, a, s) || releaseOf(s) ? [] : [releaseByImporterWords()] },
   ];
 }
 

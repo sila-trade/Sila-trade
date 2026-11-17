@@ -1,6 +1,6 @@
 import type { Bi } from "../i18n";
 import { declarationStatusWords, deliveryOrderFirstWords, filingPackageWords, onlyLicensedWords, orderOnly } from "./broker-words";
-import { hasArrived, isOpen } from "./engine";
+import { declarationOf, declStage, hasArrived, isOpen } from "./engine";
 import { agenciesOn } from "./env";
 import { filingDocs, govChecks } from "./filing";
 import type { Actor } from "./policy";
@@ -27,25 +27,25 @@ export function heldWords(held: Blocker[], todoSaid = false): Bi[] {
     : held.map((x) => x.reason);
 }
 export function declarationCard(st: State, s: Shipment, a: Actor) {
-  const d = s.declaration, person = st.people[a.person];
+  const d = declarationOf(s), person = st.people[a.person];
   const licensed = a.org === s.broker && isLicensed(person);
   // what the procedure still has open before preparing (procedure.ts): the broker may go ahead past it, and the file
   // records what was open
-  const toPrepare = d.state === "not_ready" ? prepareBlockers(st, s, a) : [];
+  const toPrepare = declStage(s) === "not_ready" ? prepareBlockers(st, s, a) : [];
   const approver = licensed || !person ? undefined : teamOf(st, person).find(isLicensed);
   // what holds the approval: the client's appointment for this shipment, a required document not in, a plain error a
   // check found, a document back for correction, the arrival date the transport document brings
-  const toApprove = d.state === "draft" ? approveBlockers(st, s, a) : [];
+  const toApprove = declStage(s) === "draft" ? approveBlockers(st, s, a) : [];
   // (a licensed broker's signing prepares and approves in one go: what would hold the approval holds the signing, the
   // delivery order by sea and air)
-  const aheadAll = d.state === "not_ready" && licensed && !refusals(toPrepare).length ? approveBlockers(st, { ...s, declaration: { ...d, state: "draft" } }, a) : [];
+  const aheadAll = declStage(s) === "not_ready" && licensed && !refusals(toPrepare).length ? approveBlockers(st, { ...s, declaration: { ...d, state: "draft" } }, a) : [];
   const ahead = refusals(aheadAll);
   const held = [...refusals(toApprove), ...ahead].filter((x) => x.code !== "not_licensed");
   // a difference a check only flags: the licensed broker sees it before signing, and may approve past it, on the one-go
   // signing too (run G, 10 November: a container whose check digit fails, never shown before the broker signed)
   const flagged = [...toApprove, ...aheadAll].filter((x) => x.code === "flagged" || x.code === "to_confirm" || ((x.code === "missing" || x.code === "not_released") && !held.includes(x)));
   // by sea and air the customs system files it against the delivery order, which the shipping agent issues after arrival
-  const noOrder = (d.state === "draft" || d.state === "not_ready") && s.mode !== "land" && s.checklist.some((i) => i.type === "DO" && isOpen(i));
+  const noOrder = (declStage(s) === "draft" || declStage(s) === "not_ready") && s.mode !== "land" && s.checklist.some((i) => i.type === "DO" && isOpen(i));
   const refused = refusals(toPrepare);
   const checks = govChecks(s);
   // the documents the sheet lists as still open, and those of them that hold the signing: each said once, there (run I,
@@ -82,7 +82,7 @@ export function declarationCard(st: State, s: Shipment, a: Actor) {
       held: heldWords(held.filter((x) => !saidAbove(x)), orderOnly(held.map((x) => x.code))), flagged: flagged.filter((x) => !saidAbove(x)).map((x) => x.fact ?? x.reason),
       orderFirst: !held.length && noOrder ? deliveryOrderFirstWords(st, s, hasArrived(s)) : undefined,
     } : undefined,
-    unlicensed: licensed ? undefined : d.state === "draft" ? onlyLicensedWords(approver?.name) : b("Only a licensed broker approves and signs it.", "لا يعتمده ويوقّعه إلا مخلّص مرخّص."),
+    unlicensed: licensed ? undefined : declStage(s) === "draft" ? onlyLicensedWords(approver?.name) : b("Only a licensed broker approves and signs it.", "لا يعتمده ويوقّعه إلا مخلّص مرخّص."),
     // the filing package: the documents attached, the checks that pass and those to note
     package: filingPackageWords(st, s, { attached: filingDocs(st, s).length, passed: checks.filter((c) => c.state === "pass").length, toNote: checks.filter((c) => c.state !== "pass").length }),
     // each check to note with what it found: its name alone reads as passed ("Transport references are well formed"

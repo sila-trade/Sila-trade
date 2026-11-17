@@ -1,7 +1,7 @@
 import type { Bi } from "../i18n";
 import { kwDay } from "../format";
 import { heldBack } from "./bank";
-import { agentRoleOf, isActionable, isOpen, orderOf } from "./engine";
+import { agentRoleOf, isActionable, isOpen, orderOf, sharedWithCustoms } from "./engine";
 import { partyLinkWords, partyOwesWords, sentCountWords, waitingWords } from "./file-words";
 import { partyLabel } from "./plan";
 import { type Actor, byLink, releaseTargets } from "./policy";
@@ -44,7 +44,7 @@ export function roleOn(st: Pick<State, "orgs" | "docs">, s: Shipment, org: strin
 /** The parties card for one reader (`org`, working as `ws`: "broker" or the trade). `now`: the moment it is read. */
 export function partiesCard(st: State, s: Shipment, org: string, a: Actor, ws: string | undefined, now: number) {
   // sending documents on: to whom this party sends, and what is waiting (one returned for correction waits for it)
-  const targets = releaseTargets(st, a, s).filter((o) => o !== CUSTOMS || s.customs.shared);
+  const targets = releaseTargets(st, a, s).filter((o) => o !== CUSTOMS || sharedWithCustoms(s));
   const docs = currentDocs(st, s);
   const waiting = targets.length ? (s.autoRelease ? (releasePlan(st, s)?.docs.length ?? 0) : toRelease(st, s).length) : 0;
   const uses = (o: string, d: string) => !!st.docs[d] && usersOf(st, s, st.docs[d].type, d).includes(o);

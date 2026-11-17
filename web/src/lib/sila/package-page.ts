@@ -4,6 +4,7 @@ import { fmtDate } from "../format";
 import { COUNTRY, MODE, POSTS } from "./catalog";
 import { filingChecks, filingDocs, filingLeftOut, reportIdOf } from "./filing";
 import type { Org, Shipment, State } from "./types";
+import { declarationOf } from "./engine";
 
 // The filing package (broker/package), as data: the check report's facts and cross-checks, what it leaves out, and the
 // documents attached. The page prints it with the declaration's values and items, and decides nothing.
@@ -16,7 +17,7 @@ export const CHECK_STATE: Record<"pass" | "fail" | "warn" | "pending", Bi> = {
 };
 
 export function packagePage(st: State, s: Shipment, broker: Org) {
-  const d = s.declaration, imp = st.orgs[s.importer];
+  const d = declarationOf(s), imp = st.orgs[s.importer];
   const who = (p?: string) => (p ? st.people[p]?.name ?? b("—", "—") : b("—", "—"));
   const at = (iso?: string) => (iso ? b(` · ${fmtDate(iso, "en", true)}`, ` · ${fmtDate(iso, "ar", true)}`) : b("", ""));
   const join = (...xs: Bi[]): Bi => b(xs.map((x) => x.en).join(""), xs.map((x) => x.ar).join(""));

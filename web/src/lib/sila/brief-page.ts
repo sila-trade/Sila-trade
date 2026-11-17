@@ -1,7 +1,7 @@
 import type { Bi } from "../i18n";
 import { briefOf, PROBLEMS, type Problem, SIGNALS, type SignalKind } from "./brief";
 import { briefSummaryWords, reviewedOfWords, stakeOnWords, thisWeekWords } from "./brief-words";
-import { DAY } from "./engine";
+import { customsSide, DAY, reachedCustomsAt } from "./engine";
 import type { Shipment, State } from "./types";
 
 // The integrity brief for the head of a post (customs/brief), as data: every figure counted from the files shared with
@@ -13,7 +13,7 @@ export function briefPage(st: State, files: Shipment[], now: number) {
   const g = briefOf(st, files, now);
   // files shared with the post in each of the last eight weeks, oldest first, this week last
   const weekly = Array.from({ length: 8 }, (_, i) => files.filter((s) => {
-    const ago = Math.floor((now - new Date(s.customs.reachedAt ?? s.customs.sharedAt ?? s.createdAt).getTime()) / (7 * DAY));
+    const ago = Math.floor((now - new Date(reachedCustomsAt(s) ?? customsSide(s).sharedAt ?? s.createdAt).getTime()) / (7 * DAY));
     return ago === 7 - i;
   }).length);
   const problems = (Object.keys(PROBLEMS) as Problem[]).map((k) => ({ data: { key: k, n: g.problems[k] }, label: PROBLEMS[k] }));

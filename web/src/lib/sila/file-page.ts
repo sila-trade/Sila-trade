@@ -8,7 +8,7 @@ import { kybStatus } from "./kyb";
 import { amendmentCard, collectionStepList, collectionTermsRows, comingCard, goodsCard, presentCard, presentedCard } from "./bank-card";
 import { billIssuedOnce, billIssuer, billShipper, billStage, draftBill, guaranteeLine, guaranteeOf, handOverBy, isEbl } from "./bills";
 import { askedAgain, billRow, DOC_GROUPS, docAs, docOn, isBill, sellerCarries, TRANSPORT_ITEMS } from "./catalog";
-import { agentOf, dueOf, handable, handOf, hasArrived, isDeclared, isOpen, orderOf, reasonNow, ruleNote, verifyAsk } from "./engine";
+import { agentOf, declStage, dueOf, handable, handOf, hasArrived, isDeclared, isOpen, orderOf, reasonNow, ruleNote, verifyAsk } from "./engine";
 import { partAr } from "./parties";
 import { sendsForYouWords } from "./file-words";
 import { clock } from "./env";
@@ -433,10 +433,10 @@ function stepStatus(st: State, s: Shipment, org: string, a: Actor, x: Step, now:
   if (x.key === "arrival" && guaranteeOf(s)) return guaranteeLine(st, s, org);
   if (x.key === "arrival" && canRecordGuarantee(st, s, a)) return arrivedWords(st, s, org);
   if (x.key !== "declaration") return undefined;
-  const d = s.declaration, isBroker = org === s.broker;
+  const isBroker = org === s.broker;
   const held = s.checklist.filter((i) => keptByImporter(i) && !sentBack(i) && (!s.broker || usersOf(st, s, i.type).includes(s.broker)));
-  const base = d.state === "draft" ? (isBroker ? undefined : preparedWords)
-    : d.state === "approved" || isDeclared(s) ? undefined
+  const base = declStage(s) === "draft" ? (isBroker ? undefined : preparedWords)
+    : declStage(s) === "approved" || isDeclared(s) ? undefined
     : x.state === "now" && isBroker && held.length ? brokerWaitsWords(st, s) : undefined;
   const ind = s.dutyExempt && (org === s.importer || isBroker) ? dutyExemptWords(s)
     : canRecordIndustry(st, s, a) ? industryCoverWords(s.lines.filter((l) => industryLines(st, s).includes(l.hs)).length) : undefined;

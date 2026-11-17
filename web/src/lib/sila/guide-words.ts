@@ -4,7 +4,7 @@ import { fmtDate } from "../format";
 import { actName, actTo, adviceTotal, collectionDue, financedBy, presentationDue, presentBy, refIn, requestName } from "./bank";
 import { toBank, toBankYou } from "./bank-words";
 import { originalsLine } from "./bills";
-import { availableFrom, collectingOf, dueOf, isLater, isOpen } from "./engine";
+import { availableFrom, collectingOf, customsQuestions, dueOf, isLater, isOpen } from "./engine";
 import { DUTY_BASIS } from "./exemptions";
 import { CUSTOMS } from "./gov";
 import { laterWords, notYet } from "./item-words";
@@ -63,7 +63,7 @@ export function guideItemLine(st: State, s: Shipment, it: ChecklistItem, org: st
   if (standing) return renderBi(msg("guide.guideItemLine.1", { broker: { text: short(st, broker!) } }));
   const parts: Bi[] = [];
   // asked for by customs or an agency: who asked
-  if (fromQuestion(it) && isOpen(it)) { const o = st.orgs[s.customs.questions.find((q) => q.id === rowQuestion(it))?.org ?? CUSTOMS]; if (o) { const n = govName(o); parts.push(renderBi(msg("guide.guideItemLine.2", { n: { text: n } }))); } }
+  if (fromQuestion(it) && isOpen(it)) { const o = st.orgs[customsQuestions(s).find((q) => q.id === rowQuestion(it))?.org ?? CUSTOMS]; if (o) { const n = govName(o); parts.push(renderBi(msg("guide.guideItemLine.2", { n: { text: n } }))); } }
   // a request the importer holds names who issues it; the step names who sends, a row only when it is someone else
   if (toAskOf(it) && it.owner === org && st.orgs[toAskOf(it)!]) parts.push(b(`Issued by ${st.orgs[toAskOf(it)!].short.en}`, `يصدره ${partAr(s, toAskOf(it), st.orgs[toAskOf(it)!].kind)} ${st.orgs[toAskOf(it)!].short.ar}`));
   else if (!(step.who.length === 1 && (step.who[0] === it.owner || step.who[0] === UNNAMED_AGENT))) parts.push(it.owner === org ? b("From you", "منكم") : short(st, it.owner));

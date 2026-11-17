@@ -4,7 +4,7 @@ import { fmtFils, relDays } from "../format";
 import { agencyWhen, forAgency } from "./agency";
 import { answersCall, bankCalls, creditConfirmed, creditOf } from "./bank";
 import { customsAt, DECL_STATE, incotermOf, itemsNamed, POSTS } from "./catalog";
-import { agentOf, hasArrived, isOpen, orderOf, postNotice, preparable } from "./engine";
+import { agentOf, customsSide, declarationOf, declStage, hasArrived, isOpen, orderOf, postNotice, preparable, releaseOf, sharedWithCustoms, sharesOnAccept } from "./engine";
 import { eblHolderOf, eblLive, originalsRecord, originalsToReturn, originalsTracking, originalsWhere } from "./bills";
 import { govName } from "./law";
 import { partAr } from "./parties";
@@ -39,17 +39,17 @@ const agenciesFor = (st: Pick<State, "orgs" | "docs">, s: Shipment) => Object.va
  * `share`: the documents in now that go with sharing it.
  */
 export function customsCardWords(st: Pick<State, "orgs" | "docs">, s: Shipment, { canShare, share, now }: { canShare: boolean; share?: { docs: string[] }; now: number }) {
-  const post = POSTS[s.post], views = s.customs.views, agencies = agenciesFor(st, s), set = commercialSet(s), arrived = hasArrived(s);
+  const post = POSTS[s.post], views = customsSide(s).views, agencies = agenciesFor(st, s), set = commercialSet(s), arrived = hasArrived(s);
   const last = views[views.length - 1]?.at;
   // what turning it on sends, while it is off (on, or on once the broker accepts, the switch says what customs sees)
-  const sends = s.customs.shareOnAccept ? [] : [...new Set((share?.docs ?? []).map((d) => st.docs[d].type))];
+  const sends = sharesOnAccept(s) ? [] : [...new Set((share?.docs ?? []).map((d) => st.docs[d].type))];
   return {
-    status: canShare ? undefined : atCustoms(s) ? b("Sent to customs", "أُرسل إلى الجمارك") : s.customs.shared ? renderBi(msg("fileWords.customsCardWords.1", { set: { text: set } })) : b("Not sent to customs", "لم يُرسل إلى الجمارك"),
+    status: canShare ? undefined : atCustoms(s) ? b("Sent to customs", "أُرسل إلى الجمارك") : sharedWithCustoms(s) ? renderBi(msg("fileWords.customsCardWords.1", { set: { text: set } })) : b("Not sent to customs", "لم يُرسل إلى الجمارك"),
     // (the review before arrival said while it can still come)
     post: post.pilot && !arrived ? fragment(msg("fileWords.customsCardWords.2", { post: { text: post.name } })) : post.name,
     viewed: last ? b(`${countOf("time", views.length).en}, last ${relDays(last, "en", now)}`, `${countOf("time", views.length).ar}، آخرها ${relDays(last, "ar", now)}`) : b("not yet", "ليس بعد"),
     // an agency gets the file at its own milestone, later than the post: when, for each one it hasn't reached
-    agencyWhen: s.customs.shared ? agencies.filter((o) => !s.customs.agencies?.includes(o.id)).map(agencyWhen) : [],
+    agencyWhen: sharedWithCustoms(s) ? agencies.filter((o) => !customsSide(s).agencies?.includes(o.id)).map(agencyWhen) : [],
     alsoSeen: atCustoms(s) && agencies.length && !canShare ? b(`Also seen${arrived ? "" : " before arrival"} by ${listIn(agencies.map((o) => govName(o).en), "en")}, for ${agencies.length > 1 ? "their" : "its"} release of the goods`, `تطّلع عليه أيضاً${arrived ? "" : " قبل الوصول"} ${listIn(agencies.map((o) => govName(o).ar), "ar")} لإفراجها عن البضاعة`) : undefined,
     // what goes with it: the documents in now that the post and the agencies use
     theySee: sends.length ? renderBi(msg("file.switchSends", { docs: { list: sends.map((t) => ({ docType: t })) }, how: { key: s.autoRelease ? "auto" : "other" } }), { s, st }) : undefined };
@@ -63,7 +63,7 @@ export const noticeAskedWords = (post: Bi, n: number): Bi => renderBi(msg("file.
 
 export function customsSwitchWords(st: Pick<State, "orgs" | "docs" | "posts">, s: Shipment, org: string) {
   // consented as the file opened, with its broker still to accept: it goes to customs as they do
-  const pending = !s.customs.shared && !!s.customs.shareOnAccept, arrived = hasArrived(s);
+  const pending = !sharedWithCustoms(s) && !!sharesOnAccept(s), arrived = hasArrived(s);
   const post = POSTS[s.post].name, agencies = agenciesFor(st, s).map(govName);
   // the declaration the broker files: the importer's broker's, or, to the broker, its own
   const decl = org === s.importer ? b("your broker's declaration", "بيان مخلّصكم") : org === s.broker ? b("your declaration", "بيانكم") : b("the broker's declaration", "بيان المخلّص");
@@ -76,12 +76,12 @@ export function customsSwitchWords(st: Pick<State, "orgs" | "docs" | "posts">, s
   const days = postNotice(st, s.post);
   return {
     pending,
-    notice: days && !arrived && (s.customs.shared || pending) ? noticeAskedWords(post, days) : undefined,
-    state: s.customs.shared && !atCustoms(s)
+    notice: days && !arrived && (sharedWithCustoms(s) || pending) ? noticeAskedWords(post, days) : undefined,
+    state: sharedWithCustoms(s) && !atCustoms(s)
       // (documents the importer sends itself reach them when it sends them, not as they come in)
       ? s.autoRelease ? b(`${who.en} ${see} it from the supplier's invoice, with the documents ${they}. Turn off to stop.`, `${who.ar} تطّلع عليه ابتداءً من فاتورة المورد، مع المستندات التي تستخدمها. أوقفوه لإنهاء ذلك.`)
       : b(`${who.en} ${see} it once you send ${them} the documents ${they}. Turn off to stop.`, `${who.ar} تطّلع عليه حين ترسلون إليها المستندات التي تستخدمها. أوقفوه لإنهاء ذلك.`)
-      : s.customs.shared ? b(`${who.en} ${see} it and the documents ${they}. Turn off to stop.`, `${who.ar} تطّلع عليه وعلى المستندات التي تستخدمها. أوقفوه لإنهاء ذلك.`)
+      : sharedWithCustoms(s) ? b(`${who.en} ${see} it and the documents ${they}. Turn off to stop.`, `${who.ar} تطّلع عليه وعلى المستندات التي تستخدمها. أوقفوه لإنهاء ذلك.`)
       : pending ? s.autoRelease ? b(`Once the broker accepts, ${who.en} ${see} it from the supplier's invoice, with the documents ${they}. Turn off to stop.`, `بعد قبول المخلّص، تطّلع ${who.ar} عليه ابتداءً من فاتورة المورد، مع المستندات التي تستخدمها. أوقفوه لإنهاء ذلك.`)
       : b(`Once the broker accepts, ${who.en} ${see} it when you send ${them} the documents ${they}. Turn off to stop.`, `بعد قبول المخلّص، تطّلع ${who.ar} عليه حين ترسلون إليها المستندات التي تستخدمها. أوقفوه لإنهاء ذلك.`)
       : renderBi(msg("fileWords.customsSwitchWords.1", { decl: { text: decl } })),
@@ -126,7 +126,7 @@ export function originalsBackWords(st: Pick<State, "orgs">, s: Shipment) {
 
 /** The file's overview rows that say something of where it stands (file-view.tsx Overview). */
 export function overviewWords(st: Pick<State, "orgs" | "docs">, s: Shipment, org?: string) {
-  const k = creditOf(st, s), o = originalsRecord(s), d = s.declaration, order = orderOf(s), seller = short(st, s.exporter);
+  const k = creditOf(st, s), o = originalsRecord(s), d = declarationOf(s), order = orderOf(s), seller = short(st, s.exporter);
   // where the originals are, as the one answer every screen reads (bills.ts originalsAt), else how they travel
   const where = org ? originalsWhere(st as Parameters<typeof originalsWhere>[0], s, org) : undefined;
   // the courier and its tracking number while they are on their way (bills.ts originalsTracking)
@@ -140,7 +140,7 @@ export function overviewWords(st: Pick<State, "orgs" | "docs">, s: Shipment, org
       : b(`${where?.en ?? (o.how === "bank" ? "Through the banks" : "By courier")}${o.issued ? ` · ${o.issued} issued` : ""}${track ? ` · ${track}` : ""}`, `${where?.ar ?? (o.how === "bank" ? "عبر البنوك" : "بالبريد السريع")}${o.issued ? ` · ${o.issued} صادرة` : ""}${track ? ` · ${track}` : ""}`),
     // the declaration's number in the customs system: filed, then released (the owner, 2 November)
     // (under the row "البيان الجمركي": the goods released, said as such, never a feminine "it" beside the declaration; run I)
-    declaration: d.release ? renderBi(msg("fileWords.overviewWords.3", { on: { date: d.release.on } }))
+    declaration: releaseOf(s) ? renderBi(msg("fileWords.overviewWords.3", { on: { date: releaseOf(s)!.on } }))
       : !d.tempNo ? undefined : renderBi(msg("fileWords.overviewWords.7", { filedAt: { date: d.filedAt } })),
     accepted: order?.answer === "accepted" ? order.sent
       ? fragment(msg("fileWords.overviewWords.4", { seller: { text: seller }, at: { date: order.at } }))
@@ -263,8 +263,7 @@ export function returnReasonWords(st: Pick<State, "orgs">, it: ChecklistItem, or
  * Nov: it kept saying it starts when every item is checked, every item being checked).
  */
 export function declarationCardWords(s: Shipment): { label: Bi; note?: Bi } {
-  const d = s.declaration;
-  if (d.state !== "not_ready") return { label: DECL_STATE[d.state].label };
+  if (declStage(s) !== "not_ready") return { label: DECL_STATE[declStage(s)].label };
   return preparable(s)
     ? { label: { en: "Ready to prepare", ar: "جاهز للإعداد" }, note: { en: "Every document it is made from is in and checked: the broker prepares it from the sheet.", ar: "وصلت كل المستندات التي يُعدّ منها وتم التحقق منها: يُعدّه المخلّص من ورقة البيان." } }
     : { label: DECL_STATE.not_ready.label, note: { en: "Starts when every checklist item is checked.", ar: "يبدأ عند التحقق من جميع بنود القائمة." } };

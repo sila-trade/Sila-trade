@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { Check, CircleAlert, CircleCheck, CircleDashed, CircleX, FileSearch, FileText, Scale, ShieldAlert, ShieldCheck } from "lucide-react";
 import { fmtAmount, fmtDate, fmtMoney, fmtNum } from "@/lib/format";
 import { DOC, POSTS } from "@/lib/sila/catalog";
-import { docOf, land, shippedInvoice } from "@/lib/sila/engine";
+import { customsReview, docOf, land, shippedInvoice } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
 import { askDocuments, askQuestion } from "@/lib/sila/store";
 import {    type ValueFinding } from "@/lib/sila/signals";
@@ -88,7 +88,7 @@ export function PackRow({ s, st, ranked }: { s: Shipment; st: State; ranked?: bo
   const now = useNow();
   // its level, first signal and notes: the rules core decides (customs-card.ts packRowCard)
   const m = packRowCard(st, s, now), level = m.level;
-  const reviewer = s.customs.reviewed ? st.people[s.customs.reviewed.by] : undefined;
+  const reviewer = customsReview(s) ? st.people[customsReview(s)!.by] : undefined;
   const exp = st.orgs[s.exporter], imp = st.orgs[s.importer];
   const notes = [...m.agencies.map((x) => L(x)), ...m.docs.map(say)].filter(Boolean);
   return (
@@ -105,8 +105,8 @@ export function PackRow({ s, st, ranked }: { s: Shipment; st: State; ranked?: bo
         {/* under its level's heading the row doesn't say the level again */}
         {!ranked && <Badge tone={level === "high" ? "bad" : level === "medium" ? "warn" : level === "low" ? "neutral" : "ok"}>{level === "high" ? say(CUSTOMS_UI.lookClosely) : level === "medium" ? say(CUSTOMS_UI.worthACheck) : level === "low" ? say(CUSTOMS_UI.minorSignals) : say(CUSTOMS_UI.noSignals)}{m.count > 1 ? ` · ${m.count}` : ""}</Badge>}
         {/* reviewed by a colleague: a tick, who and when, so nobody reviews it twice */}
-        {s.customs.reviewed && <><Badge tone="ok"><Check className="size-3.5" />{say(CUSTOMS_UI.reviewed)}</Badge>
-          <span className="shrink-0 text-faint">{reviewer ? `${L(reviewer.name)} · ` : ""}{rel(s.customs.reviewed.at, lang, now)}</span></>}
+        {customsReview(s) && <><Badge tone="ok"><Check className="size-3.5" />{say(CUSTOMS_UI.reviewed)}</Badge>
+          <span className="shrink-0 text-faint">{reviewer ? `${L(reviewer.name)} · ` : ""}{rel(customsReview(s)!.at, lang, now)}</span></>}
         {m.top && <span className="min-w-0 truncate text-muted">{L(m.top.text)}{m.top.stake ? say(m.top.stake) : ""}</span>}
       </div>
       {notes.length > 0 && <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-[12px] text-muted">

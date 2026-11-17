@@ -3,7 +3,7 @@ import { fmtDate } from "../format";
 import { financingWords } from "./acts-words";
 import { creditOf } from "./bank";
 import { BILL_KINDS, BILLS, DOC, docOn, paymentOf, POSTS, termsWords } from "./catalog";
-import { docOf, goodsLines, hasArrived, orderOf } from "./engine";
+import { beingPrepared, declarationOf, docOf, goodsLines, hasArrived, orderOf, releaseOf } from "./engine";
 import { brokerLineWords, brokerMovingWords, dutyAboutWords, overviewWords } from "./file-words";
 import { dutySaid, ownDuty, sheetDuty } from "./filing";
 import { type Actor, brokerAsked, canAmend, onImporterSide } from "./policy";
@@ -24,7 +24,7 @@ export function factsCard(st: State, s: Shipment, org: string, a: Actor) {
   const ov = overviewWords(st, s, org), order = orderOf(s), importerSide = onImporterSide(s, org), amend = canAmend(st, s, a);
   const awaited = s.awaitingBroker ? st.orgs[s.awaitingBroker] : undefined, asked = brokerAsked(st, s);
   // a broker on the file is changed to another appointed one until the declaration is approved
-  const change = !!s.broker && org === s.importer && amend && (s.declaration.state === "not_ready" || s.declaration.state === "draft")
+  const change = !!s.broker && org === s.importer && amend && (beingPrepared(s))
     && st.mandates.some((m) => m.importer === s.importer && m.broker !== s.broker && m.state === "active" && st.orgs[m.broker] && !st.orgs[m.broker].suspended);
   const sent = (...types: string[]) => s.checklist.some((i) => types.includes(i.type) && docIn(i));
   const pay = paymentOf(s), billAgreed = BILL_KINDS.find((k) => k.k === s.billKind);
@@ -58,7 +58,7 @@ export function factsCard(st: State, s: Shipment, org: string, a: Actor) {
     // (a paper bill for bulk on a chartered vessel is the charter party bill of lading: named as the file names it)
     bill: !sent(...BILLS) && s.mode === "sea" ? (s.bulk && s.billKind === "paper" ? docOn(s, "BL") : billAgreed?.name) : undefined,
     // the declaration's number in the customs system, for the importer and its broker: filed, then released (the owner, 2 November)
-    declaration: importerSide && (s.declaration.tempNo || s.declaration.release) ? { name: DOC.DECL.name, line: ov.declaration } : undefined,
+    declaration: importerSide && (declarationOf(s).tempNo || releaseOf(s)) ? { name: DOC.DECL.name, line: ov.declaration } : undefined,
     duty: gov && (est?.rated || said) ? said ?? (est!.kwd > 0 ? dutyAboutWords({ kwd: est!.kwd, inPrice: !!customsValue(st, s).dutyInPrice }) : undefined) : undefined,
   };
 }

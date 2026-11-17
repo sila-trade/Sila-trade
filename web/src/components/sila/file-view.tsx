@@ -35,7 +35,7 @@ import { Badge, btn, Card, CardHeader, cx, field, label, Modal, Switch, TabBar }
 import { EmailLine } from "./change-email";
 import { PartyModal } from "./party";
 import { DocIcon, Journey, OrgLine, Parties, RouteLine, StageBadge,  useNow, useSay, useTx } from "./bits";
-import { addDays, DAY, docOf, houseBillExpected, hasArrived, shipped, inParts, isOpen, orderOf, partDocs, partnersOf } from "@/lib/sila/engine";
+import { addDays, customsDeclined, customsQuestions, customsReview, DAY, declarationOf, docOf, hasArrived, houseBillExpected, inParts, isOpen, orderOf, partDocs, partnersOf, sharedWithCustoms, shipped } from "@/lib/sila/engine";
 import { approvalsOf, lineOf, tariffLines, tariffReady } from "@/lib/sila/tariff";
 import { dotted, GoodsPicker, useTariff } from "./tariff-codes";
 import { BankSetCard } from "./bank-set";
@@ -135,7 +135,7 @@ export function CustomsCard({ s, me, card }: { s: Shipment; me: Me; card?: unkno
   const { L, lang } = useT();
   const canShare = mayShare(me.st, me.actor, s);
   // sharing is one step: the documents in now that the post and the agencies use go with it
-  const share = canShare && !s.customs.shared ? govShare(me.st, s, me.org.id) : undefined;
+  const share = canShare && !sharedWithCustoms(s) ? govShare(me.st, s, me.org.id) : undefined;
   const now = useNow(), say = useSay();
   const w = (card as ReturnType<typeof customsCardWords> | undefined) ?? customsCardWords(me.st, s, { canShare, share, now });
   return (
@@ -143,14 +143,14 @@ export function CustomsCard({ s, me, card }: { s: Shipment; me: Me; card?: unkno
       {/* whoever has the switch reads where things stand on it; anyone else in the header and the card */}
       <CardHeader title={say(FILE_UI.customs)} sub={<>{w.status && <>{say(w.status)} · </>}{say(w.post)}</>} action={atCustoms(s) ? <ShieldCheck className="size-5 text-sea-500" /> : <ShieldOff className="size-5 text-faint" />} />
       <div className="space-y-2.5 px-5 py-4 text-[12.5px] empty:hidden">
-        {s.customs.reviewed ? (
-          <div className="flex items-start gap-2 rounded-xl bg-ok-soft px-3 py-2 text-ok"><Check className="mt-0.5 size-4 shrink-0" /><span>{say(FILE_UI.reviewedBeforeArrivalBy)} {L(me.st.people[s.customs.reviewed.by]?.name ?? { en: "", ar: "" })} · {fmtDate(s.customs.reviewed.at, lang)}</span></div>
+        {customsReview(s) ? (
+          <div className="flex items-start gap-2 rounded-xl bg-ok-soft px-3 py-2 text-ok"><Check className="mt-0.5 size-4 shrink-0" /><span>{say(FILE_UI.reviewedBeforeArrivalBy)} {L(me.st.people[customsReview(s)!.by]?.name ?? { en: "", ar: "" })} · {fmtDate(customsReview(s)!.at, lang)}</span></div>
         ) : canShare ? null : atCustoms(s) ? (
           <p className="text-muted">{hasArrived(s) ? (agenciesOn() ? say(FILE_UI.customsAndTheAgenciesThat)
             : say(FILE_UI.customsSeesThisFileWith))
             : agenciesOn() ? say(FILE_UI.customsAndTheAgenciesThat2)
             : say(FILE_UI.customsSeesThisFileBefore)}</p>
-        ) : s.customs.shared ? (
+        ) : sharedWithCustoms(s) ? (
           <p className="text-muted">{commercialSet(s).many ? say(FILE_UI.thePostSeesItBefore)
             : say(FILE_UI.thePostSeesItBefore2)}</p>
         ) : (
@@ -160,7 +160,7 @@ export function CustomsCard({ s, me, card }: { s: Shipment; me: Me; card?: unkno
         {/* an agency gets the file at its own milestone, later than the post: when, for each one it hasn't reached */}
         {w.agencyWhen.map((x) => <p key={x.en} className="text-muted">{say(x)}</p>)}
         {w.alsoSeen && <div className="text-muted">{say(w.alsoSeen)}</div>}
-        {s.customs.questions.length > 0 && <div className="text-muted">{say(FILE_UI.questions)}: {s.customs.questions.filter((q) => questionOpen(q)).length} {say(FILE_UI.open)} / {s.customs.questions.length}</div>}
+        {customsQuestions(s).length > 0 && <div className="text-muted">{say(FILE_UI.questions)}: {customsQuestions(s).filter((q) => questionOpen(q)).length} {say(FILE_UI.open)} / {customsQuestions(s).length}</div>}
         {/* what goes with it: the documents in now that the post and the agencies use */}
         {w.theySee && <p className="text-[12px] text-muted">{say(w.theySee)}</p>}
       </div>
@@ -190,7 +190,7 @@ export function CustomsSwitch({ s, me }: { s: Shipment; me: Me }) {
         <div className="text-muted">{say(w.state)}</div>
         {w.notice && <div className="mt-1 text-muted">{say(w.notice)}</div>}
       </div>
-      <Switch checked={s.customs.shared || pending} onChange={(on) => (on ? turnOn() : setAsking(true))} label={hasArrived(s) ? say(FILE_UI.customsSeesThisFile) : say(FILE_UI.customsSeesThisFileBefore2)} />
+      <Switch checked={sharedWithCustoms(s) || pending} onChange={(on) => (on ? turnOn() : setAsking(true))} label={hasArrived(s) ? say(FILE_UI.customsSeesThisFile) : say(FILE_UI.customsSeesThisFileBefore2)} />
       <Modal open={asking} onClose={() => setAsking(false)} title={say(FILE_UI.stopCustomsSeeingThisFile)}
         footer={<>
           <button onClick={() => setAsking(false)} className={btn.ghost}>{say(FILE_UI.keepItOn)}</button>
@@ -381,7 +381,7 @@ function Facts({ s, me, card }: { s: Shipment; me: Me; card?: FactsCard }) {
     [say(SEA_BILL_FIELDS.vessel), blDoc?.vessel && `${blDoc.vessel}${blDoc.voyage ? ` · ${blDoc.voyage}` : ""}`],
     [say(FILE_UI.containers), sent(...BILLS) && mono(s.refs.container)],
     // the declaration's number in the customs system, for the importer and its broker: filed, then released (the owner, 2 November)
-    [say(DOC.DECL.name), f.declaration && <>{s.declaration.tempNo && <>{mono(s.declaration.tempNo)} · </>}{f.declaration.line && say(f.declaration.line)}</>],
+    [say(DOC.DECL.name), f.declaration && <>{declarationOf(s).tempNo && <>{mono(declarationOf(s).tempNo)} · </>}{f.declaration.line && say(f.declaration.line)}</>],
     [say(FILE_UI.truckPlate), sent("CMR") && mono(s.refs.plate)],
     [<>{say(DOC.DO.name)}<TermHelp term="deliveryOrder" className="ms-1" /></>, sent("DO") && mono(s.refs.do)],
     [<>{say(FILE_UI.duty)}{f.data.estimate && <TermHelp term="dutyEstimate" className="ms-1" />}</>, f.duty && <a href="#customs" className="text-accent-text hover:underline">{say(f.duty)}</a>],
@@ -509,7 +509,7 @@ function BrokerModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => v
     ? { how: toSign.includes(s.awaitingBroker) ? "sign" : s.awaitingBroker === namedBy && appointed.includes(namedBy) ? "give" : "wait", id: s.awaitingBroker }
     : appointed[0] ? { how: "give", id: appointed[0] } : null);
   // (the importer's answer on this file, where it gave one: ticked unless it said no)
-  const [share, setShare] = useState(!s.customs.declined);
+  const [share, setShare] = useState(!customsDeclined(s));
   const [sign, setSign] = useState(false);
   const [invite, setInvite] = useState("");
   const [invited_, setInvited] = useState("");
@@ -617,7 +617,7 @@ function BrokerModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => v
             </div>
           )}
         </>}
-        {!arr && (pick?.how === "sign" || pick?.how === "give" || byEmail) && !s.customs.shared && (
+        {!arr && (pick?.how === "sign" || pick?.how === "give" || byEmail) && !sharedWithCustoms(s) && (
           <label className="flex items-center gap-2 pt-2 text-[12.5px] text-muted"><input type="checkbox" checked={share} onChange={(e) => setShare(e.target.checked)} className="size-4 accent-[#0e2a4f]" />{pick?.how === "give" ? say(FILE_UI.sendThisShipmentToCustoms) : say(FILE_UI.sendMyFilesToCustoms)}</label>
         )}
       </div>
@@ -625,7 +625,7 @@ function BrokerModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => v
       <SignDrawer open={sign} onClose={() => setSign(false)} act={byEmail ? { name: "appointBrokerByEmail", subject: byEmail } : { name: "appointBroker", subject: signing }} title={say(FILE_UI.customsBrokerAppointment)}
         fields={[{ label: say(FILE_UI.customsBroker), value: signing ? L(st.orgs[signing].name) : at?.member ? L(at.name) : byEmail },
           { label: say(FILE_UI.licence), value: signing ? st.orgs[signing].ids.brokerLicence ?? "" : at?.member ? at.ids.brokerLicence ?? "" : say(FILE_UI.checkedBySilaAsIt) },
-          { label: say(APPOINTMENT.covers), value: say(APPOINTMENT.everyShipment) }, { label: say(FILE_UI.thisShipment), value: `${s.id} · ${L(s.goods)}` }, ...(s.customs.shared ? [] : [{ label: say(FILE_UI.sendToCustomsBeforeArrival), value: share ? say(FILE_UI.yes) : say(FILE_UI.no) }])]}
+          { label: say(APPOINTMENT.covers), value: say(APPOINTMENT.everyShipment) }, { label: say(FILE_UI.thisShipment), value: `${s.id} · ${L(s.goods)}` }, ...(sharedWithCustoms(s) ? [] : [{ label: say(FILE_UI.sendToCustomsBeforeArrival), value: share ? say(FILE_UI.yes) : say(FILE_UI.no) }])]}
         confirmLabel={say(FILE_UI.signAppointment)} onSigned={async () => {
           if (!byEmail) { appointBroker(me.actor, signing, share, s.id); onClose(); return; }
           const r = await appointBrokerByEmail(me.actor, byEmail, share, s.id);
@@ -899,7 +899,7 @@ export function FileView({ s, me, back, actions }: { s: Shipment; me: Me; back?:
   const open = s.checklist.filter(isOpen);
   const mine = open.filter((i) => i.owner === me.org.id).length;
   const fails = s.checks.filter((c) => c.state === "fail").length;
-  const openQs = s.customs.questions.filter((q) => questionOpen(q)).length;
+  const openQs = customsQuestions(s).filter((q) => questionOpen(q)).length;
   const unreadMsgs = unreadFor(me.st, me.org.id, s.id);
   // invoice lines whose code is short, isn't a line of Kuwait's tariff, or is prohibited
   const invLines = docOf(me.st, s, "INV")?.lines ?? [];

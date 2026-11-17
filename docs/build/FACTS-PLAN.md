@@ -44,7 +44,7 @@ the order's answer): it means something only by a rule, and is read only by its 
 |---|---|---|
 | Document rows | engine.ts, rows.ts (new) | a row's state, document, deadline, who asked, who sent it back and why, held, amendment asked; a document's version; requests and questions |
 | Originals and title | bills.ts | the originals, their sending, return and holder; the shipping guarantee; who the goods were handed to; the eBL's holder |
-| Declaration | ending.ts | the declaration's stage, approval, filing, numbers, release, disposal; releases |
+| Declaration | declared.ts (new) | the declaration's stage, approval, filing, numbers, release, disposal, examination, duty; customs' side of the file; releases |
 | Money and banks | bank.ts | the bank's hold, settlement and release; financing; the collection; the credit's cancellation; the advance; a bank set's acts, receipt, waiver and shortfall |
 | The file's stage | arrival.ts, stage.ts (new) | cancelled; the order's answer; turned down; the broker asked or declined; dates; what was sent and asked; clearance |
 
@@ -86,6 +86,7 @@ Done means: every area's count at zero, the walks passing with step 4's rules, a
 | 17 Nov | Step 0: the scan and its baseline in `scripts/check.sh` and CI | 3,725 |
 | 17 Nov | Originals and title at zero: every rule, sentence, page and screen asks bills.ts (where the originals are, the guarantee, the draft bill, the eBL). Found on the way: "the bill is being amended" answered three ways, now one (billAmending, the action's answer). The scan widened to the server (its routes, e-mails, jobs, the eBL exchange); its reads of the other areas entered the baseline once | 2,901 (money 1,028, rows 780, stage 569, declaration 524) |
 | 17 Nov | Document rows at zero: rows.ts holds where a row stands, its document, where it came from, its versions, its records, and customs' questions and the requests. Found on the way: every screen but two read a row's stored deadline, not the deadline as it stands (D800's class, still live on the step lists, desks, sheet and guide lines); plan.ts had its own "late" rule; file-page.ts re-derived "the reason while it applies" twice; the newer version of a document was found by hand in nine places | 2,099 (money 1,028, stage 558, declaration 513) |
+| 17 Nov | Declaration at zero: declared.ts holds where the declaration stands (being prepared, approved, filed in customs), its release, disposal, examination and duty, and customs' side of the file (shared before arrival, declined, reached the post, reviewed, questions). It sits in its own module because the catalogue's stage names read it and engine.ts reads the catalogue | 1,586 (money 1,028, stage 558) |
 
 ## Pace
 

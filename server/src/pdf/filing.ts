@@ -1,6 +1,6 @@
 import { PDFDocument } from "pdf-lib";
 import { COUNTRY, docNamed, MODE, POSTS } from "@core/catalog";
-import { docOf, goodsLines, shippedInvoice } from "@core/engine";
+import { declarationOf, docOf, goodsLines, shippedInvoice } from "@core/engine";
 import { filingChecks, filingDocs, filingLeftOut, gccClaimUnmet, packedLines, reportIdOf, SHEET_GROUPS, sheetDuty, sheetRows, tariffQty, tariffUnitWord } from "@core/filing";
 import { HOME } from "@core/home";
 import type { Line, Org, Shipment, State } from "@core/types";
@@ -16,7 +16,7 @@ const en = { L: (b: { en: string }) => b.en, tx: (x: string) => x, lang: "en" as
 const num = (x: number) => x.toLocaleString("en-GB", { maximumFractionDigits: 3 });
 
 function leadPages(pdf: PDFDocument, f: Fonts, st: State, s: Shipment, broker: Org, starts: number[], publicUrl: string) {
-  const docs = filingDocs(st, s), d = s.declaration, imp = st.orgs[s.importer];
+  const docs = filingDocs(st, s), d = declarationOf(s), imp = st.orgs[s.importer];
   const who = (p?: string) => (p ? st.people[p]?.name.en ?? "-" : "-");
   const report = reportIdOf(s);
 
@@ -111,7 +111,7 @@ export async function filingPdf(st: State, s: Shipment, broker: Org, bytes: Byte
   leadPages(out, f, st, s, broker, starts, publicUrl);
   (await out.copyPages(body, body.getPageIndices())).forEach((p) => out.addPage(p));
   const total = stamp(out, f, report);
-  const when = new Date(s.declaration.approvedAt ?? s.declaration.preparedAt ?? s.createdAt);
+  const when = new Date(declarationOf(s).approvedAt ?? declarationOf(s).preparedAt ?? s.createdAt);
   out.setTitle(`${report} · ${s.id}`); out.setAuthor("Sila"); out.setCreator("Sila"); out.setProducer("Sila");
   out.setSubject("Filing package: check report, declaration values and attached documents");
   out.setCreationDate(when); out.setModificationDate(when);

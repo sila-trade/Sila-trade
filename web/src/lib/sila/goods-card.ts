@@ -1,4 +1,4 @@
-import { goodsLines, isClosed, originClaim } from "./engine";
+import { declStage, dutyOf, goodsLines, isClosed, originClaim } from "./engine";
 import { govChecks, sheetDuty } from "./filing";
 import { checksCountWords, claimWords, codesConfirmedWords, dutyGapWords, goodsWaitingWords, moreChecksWords, shortCodeWords, specificDutyWords } from "./goods-words";
 import { antiDumpingSaid } from "./regulation/antidumping";
@@ -21,7 +21,7 @@ export function dutyCard(st: State, s: Shipment, org: string, ws?: string, ready
   // the duty as the declaration sheet estimates it; duty-free on a GCC or Arab origin only once its certificate backs it
   const est = sheetDuty(st, s), claim = est.kwd === 0 ? originClaim(st, s) : undefined;
   const unbacked = claim && claim.state !== "pass" && claim.state !== "warn" && claim.stake > 0 ? claim.stake : 0;
-  const gap = s.declaration.duty && est.rated ? dutyGap(s.declaration.duty.amount, est.kwd) : undefined;
+  const gap = dutyOf(s) && est.rated ? dutyGap(dutyOf(s)!.amount, est.kwd) : undefined;
   return {
     waiting: undefined,
     data: { lines, est },
@@ -32,11 +32,11 @@ export function dutyCard(st: State, s: Shipment, org: string, ws?: string, ready
       antiDumping: x.antiDumping ? antiDumpingSaid(x.antiDumping) : undefined,
     })),
     claim: unbacked > 0 ? { fails: claim!.state === "fail", words: claim!.state === "fail" ? claimWords(unbacked, claim!.problems) : claimWords(unbacked) } : undefined,
-    gap: s.declaration.duty && gap !== undefined ? dutyGapWords(gap) : undefined,
+    gap: dutyOf(s) && gap !== undefined ? dutyGapWords(gap) : undefined,
     // the codes: confirmed (by whom, when); the file's broker confirms them; or the importer waits for it to. Once the
     // declaration is approved (its codes signed off with it), filed, or the file closed, nothing is left to confirm
     codes: codesConfirmed(s) ? { confirmed: codesConfirmedWords(st, s) }
-      : isClosed(s) || s.declaration.state === "approved" ? undefined
+      : isClosed(s) || declStage(s) === "approved" ? undefined
       : ws === "broker" && isFileBroker(s, { org, person: "" }) ? { confirm: true, blocked: lines.some((l) => l.hs.length !== 12) || (ready && est.unknown > 0) || est.each.some((x) => x.prohibited.length > 0) }
       : { byBroker: true },
   };

@@ -8,6 +8,7 @@ import type { Shipment } from "@/lib/sila/types";
 import { btn, cx, field, label, Modal } from "../ui";
 import { RELEASED_MARK_UI } from "@/lib/sila/broker-ui";
 import { useSay } from "@/components/sila/bits";
+import { declarationOf } from "@/lib/sila/engine";
 
 /**
  * Marking the goods released by customs, confirmed: the day customs released them and, where the importer has it, the
@@ -16,7 +17,7 @@ import { useSay } from "@/components/sila/bits";
  */
 export function MarkReleased({ s, me, open, onClose }: { s: Shipment; me: Me; open: boolean; onClose: () => void }) {
   const say = useSay();
-  const today = kwDayOf(new Date().toISOString()), from = kwDayOf(s.declaration.approvedAt);
+  const today = kwDayOf(new Date().toISOString()), from = kwDayOf(declarationOf(s).approvedAt);
   const [on, setOn] = useState(today);
   const [ref, setRef] = useState("");
   const okRef = !ref.trim() || /^[A-Za-z0-9][A-Za-z0-9/.-]{2,39}$/.test(ref.trim());

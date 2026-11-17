@@ -38,6 +38,7 @@ import { systemCaller } from "../core/execute";
 import { OPERATOR } from "@core/gov";
 import { POSTS } from "@core/catalog";
 import { storageFull } from "../ops/storage";
+import { declarationOf } from "@core/engine";
 
 // The product's API: the viewer's state, every change as a command, live notice of changes, uploads, and Kuwait's
 // tariff for look-ups.
@@ -548,7 +549,8 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
     const held = await projection(pool, { kind: "seat", ws: "broker", org: seen.broker, person: v.kind === "seat" && !admin ? v.person : "system" }, { files: [id] });
     const s = held.shipments.find((x) => x.id === id)!;
     const report = reportIdOf(s);
-    let sha = s.declaration.package?.report === report ? s.declaration.package.sha256 : undefined;
+    const pkg = declarationOf(s).package;
+    let sha = pkg?.report === report ? pkg.sha256 : undefined;
     if (!sha) sha = await building(`pkg:${id}:${report}`, async () => {
       await joinable(s.docs);
       const made = await filingPdf(held, s, held.orgs[s.broker!], (h) => readBlob(pool, h), config.PUBLIC_URL, seal);

@@ -4,6 +4,7 @@ import type { Bi } from "../i18n";
 import { sellerCarries, termsOf } from "./incoterms";
 import type { DocType, Goods, Mode, Shipment } from "./types";
 import { kwDays } from "../format";
+import { declarationOf } from "./declared";
 
 // initials of a body spelled out the first time a text uses them (spell.ts)
 const b = (en: string, ar: string): Bi => ({ en: spellOut(en), ar });
@@ -371,7 +372,7 @@ export const GENERAL: DocType[] = ["COVER", "NOTE", "VCOPY", "OTHER"];
 
 /** Where the file stands decides some documents: customs papers once declared, damage and claims once the goods are in. */
 function inTime(t: DocType, s: Shipment, role: FileRole, now: number) {
-  const d = s.declaration;
+  const d = declarationOf(s);
   if (t === "DECL" || t === "DUTY") return !!d.tempNo;
   if (t === "RELEASE" || t === "GATE") return !!(d.releasedAt || d.finalNo);
   if (t === "DMG" || t === "SURVEY" || t === "CLAIM") return arrivalCome(s.eta, now);

@@ -13,6 +13,7 @@ import { pageOpens } from "./page-opens";
 import { canReturnOriginals, canShare, type Actor } from "./policy";
 import type { Shipment, State } from "./types";
 import { govShare, seesGovSide } from "./view";
+import { customsQuestions, sharedWithCustoms } from "./engine";
 
 // The file's own page (file-view.tsx FileView), the importer's and its broker's, as data, tab by tab: every card of each
 // tab in its order, each shown or not by the rule the page follows, the page drawing each tab's list as it stands and the
@@ -61,11 +62,11 @@ export function ownFilePage(st: State, s: Shipment, org: string, a: Actor, lead?
   const customs: PageBlock[] = gov ? [
     card("goods and duty", true, dutyCard(st, s, org, side)),
     card("the declaration", true, declarationCard(st, s)),
-    card("customs", true, customsCardWords(st, s, { canShare: mayShare, share: mayShare && !s.customs.shared ? govShare(st, s, org) : undefined, now })),
+    card("customs", true, customsCardWords(st, s, { canShare: mayShare, share: mayShare && !sharedWithCustoms(s) ? govShare(st, s, org) : undefined, now })),
     card("the agencies", true),
     (() => { const m = endingCard(st, s, now); return card("how the file ends", !!m, m); })(),
     // (its card keeps its own id, drawn on customs', the agencies' and the broker's pages too: questions.tsx)
-    { ...card("customs' questions", ws === "broker" || s.customs.questions.length > 0, questionsCard(st, s, org, ws)), places: ["questions"] },
+    { ...card("customs' questions", ws === "broker" || customsQuestions(s).length > 0, questionsCard(st, s, org, ws)), places: ["questions"] },
   ] : [];
   const names = pageNames(st, s), things = pageThings(s);
   const at = (bs: PageBlock[]) => onePage(bs.map((b) => (OWN_ANCHORS[b.id] ? { ...b, anchor: OWN_ANCHORS[b.id] } : b)), names, things);

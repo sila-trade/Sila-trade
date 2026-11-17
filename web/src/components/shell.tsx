@@ -19,7 +19,7 @@ import { fmtDate } from "@/lib/format";
 import type { Bi } from "@/lib/i18n";
 import { POSTS } from "@/lib/sila/catalog";
 import { isHome } from "@/lib/sila/home";
-import { DAY } from "@/lib/sila/engine";
+import { customsQuestions, customsReview, DAY } from "@/lib/sila/engine";
 import { agenciesAct, agenciesOn, helpOn, inSandbox } from "@/lib/sila/env";
 import { type Me } from "@/lib/sila/me";
 import { partnersName, teamOf, titleOf } from "@/lib/sila/roles";
@@ -82,7 +82,7 @@ const NAV: Record<Ws, Group[]> = {
       { href: "/broker/requests", label: SHELL_NAV_UI.requests, icon: Inbox, count: (me) => requestsOf(me.st, me.org.id).length + shipmentsAskedOf(me.st, me.org.id).length },
       { href: "/broker/messages", label: SHELL_NAV_UI.messages, icon: MessagesSquare, count: (me) => unreadFor(me.st, me.org.id) },
       // (customs only in the MVP: no agency asks on Sila)
-      { href: "/broker/questions", label: agenciesOn() ? SHELL_NAV_UI.governmentQuestions : SHELL_NAV_UI.customsQuestions, icon: MessageSquareText, count: (me) => me.st.shipments.filter((s) => s.broker === me.org.id).reduce((n, s) => n + s.customs.questions.filter((q) => questionOpen(q)).length, 0) },
+      { href: "/broker/questions", label: agenciesOn() ? SHELL_NAV_UI.governmentQuestions : SHELL_NAV_UI.customsQuestions, icon: MessageSquareText, count: (me) => me.st.shipments.filter((s) => s.broker === me.org.id).reduce((n, s) => n + customsQuestions(s).filter((q) => questionOpen(q)).length, 0) },
     ] },
     { title: SHELL_NAV_UI.office, items: [
       { href: "/broker/team", label: SHELL_NAV_UI.team, icon: UsersRound },
@@ -94,7 +94,7 @@ const NAV: Record<Ws, Group[]> = {
     { items: [
       // the files still to review before they arrive at the officer's own post (every post for the pre-arrival desk)
       { href: "/customs", label: SHELL_NAV_UI.preArrival, icon: LayoutDashboard, exact: true, also: ["/customs/arrivals", "/customs/pack"],
-        count: (me) => me.st.shipments.filter((s) => atCustoms(s) && ownPosts(me).includes(s.post) && !s.customs.reviewed && isOpenForCustoms(s)).length },
+        count: (me) => me.st.shipments.filter((s) => atCustoms(s) && ownPosts(me).includes(s.post) && !customsReview(s) && isOpenForCustoms(s)).length },
       { href: "/customs/lookup", label: SHELL_NAV_UI.lookUpAndVerify, icon: ScanSearch },
       { href: "/customs/questions", label: SHELL_NAV_UI.questions, icon: MessageSquareText },
       { href: "/customs/library", label: SHELL_NAV_UI.library, icon: BookOpen },

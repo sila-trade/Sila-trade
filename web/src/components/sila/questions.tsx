@@ -6,7 +6,7 @@ import { docOn } from "@/lib/sila/catalog";
 import { currentDocs, seesDoc } from "@/lib/sila/view";
 import type { Me } from "@/lib/sila/me";
 import { answerQuestion, askDocuments, askQuestion, replyQuestion } from "@/lib/sila/store";
-import { isOpen } from "@/lib/sila/engine";
+import { customsQuestions, isOpen } from "@/lib/sila/engine";
 import { canReplyQuestion, onImporterSide } from "@/lib/sila/policy";
 import type { DocType, Shipment, State } from "@/lib/sila/types";
 import { askableDocs } from "@/lib/sila/customs-card";
@@ -67,7 +67,7 @@ export function Questions({ s, me, card }: { s: Shipment; me: Me; card?: Questio
   const gov = me.ws === "customs" || me.ws === "agency";
   // (the card as the page model has it: own-cards.ts questionsCard)
   const c = card ?? questionsCard(me.st, s, me.org.id, me.ws);
-  const byId = new Map(s.customs.questions.map((q) => [q.id, q]));
+  const byId = new Map(customsQuestions(s).map((q) => [q.id, q]));
   const qs = c.rows.map((r) => byId.get(r.data.id)!);
   const person = (id: string) => L(me.st.people[id]?.name ?? { en: "—", ar: "—" });
   const asker = (q: (typeof qs)[number]) => (q.org ? L(me.st.orgs[q.org]?.short ?? { en: "", ar: "" }) : say(QUESTIONS_UI.customs));

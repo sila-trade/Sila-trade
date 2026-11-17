@@ -3,7 +3,7 @@ import { HOME } from "./home";
 import { finalFor, outcomeName } from "./agency";
 import { againstTerms, docsWithBank, heldForAdvance, heldForCredit, heldForProforma } from "./bank";
 import { eblHeldByView, eblHolderOf, eblInHand, eblSurrenderedTo, guaranteeOf, isEbl, issuedBillDoc, originalsLine, originalsSentOut, originalsToReturn, telexRelease } from "./bills";
-import { asksCorrected, askedOfImporter, bankReleasedAt, fromFiling, gateOf, goodsLines, handable, handOf, hasArrived, ON_ARRIVAL, heldByBank, holdsApproval, isAsk, isOpen, orderOf, plainError, waitsFor, priceDecision, CHECK, arrivalCome, datesInOrder, meant } from "./engine";
+import { arrivalCome, askedOfImporter, asksCorrected, bankReleasedAt, beingPrepared, CHECK, datesInOrder, declarationOf, declStage, filedInCustoms, fromFiling, gateOf, goodsLines, handable, handOf, hasArrived, heldByBank, holdsApproval, isAsk, isDeclared, isOpen, meant, ON_ARRIVAL, orderOf, plainError, priceDecision, waitsFor } from "./engine";
 import { inChain, isLicensedOn, type Actor } from "./policy";
 import { blocker, flag, refusals, flags, type Blocker } from "./refuse";
 import type { ChecklistItem, Shipment, State } from "./types";
@@ -117,7 +117,7 @@ const correctsOwn = (st: St, s: Shipment, a: Actor, it: ChecklistItem) => {
   if (!doc || isOpen(it) || it.fromPapers || it.type === "LC" || it.type === "MANDATE" || isEbl(doc) || issuedBillDoc(st, s) === doc) return false;
   if (it.owner !== a.org && !((addsFor(st, s, a, it) || sendsFor(s, a, it)) && doc.addedFor === it.owner)) return false;
   if (inBankSet(st, s, doc.id)) return false;
-  if (["approved", "filed", "audited", "released"].includes(s.declaration.state)) return false;
+  if (isDeclared(s)) return false;
   return !(it.type === "BL" && originalsSentOut(s));
 };
 
@@ -243,7 +243,7 @@ export function prepareBlockers(st: St, s: Shipment, a: Actor): Blocker[] {
   const out = cancelled(s);
   if (a.org !== s.broker) return [...out, blocker("not_the_broker", "Only the file's broker prepares its declaration", "لا يُعدّ البيان إلا مخلّص الملف")];
   if (!inForce(st, s.importer, a.org)) return [...out, NOT_APPOINTED];
-  if (s.declaration.state !== "not_ready") return [...out, blocker("already_prepared", "The declaration is already prepared", "البيان مُعدّ بالفعل")];
+  if (declStage(s) !== "not_ready") return [...out, blocker("already_prepared", "The declaration is already prepared", "البيان مُعدّ بالفعل")];
   for (const it of s.checklist) {
     const owner = short(st, it.owner, { en: "its sender", ar: "المرسل" }), n = out.length;
     // only what the broker declares from: a document it has no use for (the letter of credit, the bank's papers) never
@@ -283,8 +283,8 @@ export function approveBlockers(st: St, s: Shipment, a: Actor): Blocker[] {
   if (a.org !== s.broker) return [...out, blocker("not_the_broker", "Only the file's broker approves its declaration", "لا يعتمد البيان إلا مخلّص الملف")];
   if (!inForce(st, s.importer, a.org)) return [...out, NOT_APPOINTED];
   if (!isLicensedOn(st, a, s)) out.push(blocker("not_licensed", "Only a licensed broker approves a declaration", "لا يعتمد البيان إلا مخلّص مرخّص"));
-  if (s.declaration.state === "not_ready") out.push(blocker("not_prepared", "The declaration isn't prepared yet", "لم يُعدّ البيان بعد"));
-  else if (s.declaration.state !== "draft") out.push(blocker("already_approved", "The declaration is already approved", "البيان معتمد بالفعل"));
+  if (declStage(s) === "not_ready") out.push(blocker("not_prepared", "The declaration isn't prepared yet", "لم يُعدّ البيان بعد"));
+  else if (declStage(s) !== "draft") out.push(blocker("already_approved", "The declaration is already approved", "البيان معتمد بالفعل"));
   else {
     // (the importer's appointment in force is the owner's authorisation the broker declares on, GCC Common Customs Law
     // Art. 111: checked above, and on the file as its copy since the broker took it)
@@ -443,8 +443,8 @@ export function fileBlockers(st: St, s: Shipment, a: Actor, number: string): Blo
   // the appointment counts when the declaration was approved under it: one that lapses before MicroClear's number is
   // keyed in doesn't undo the approval
   out.push(...beforeGoods(s), ...ownedByBank(st, s));
-  if (s.declaration.state === "not_ready" || s.declaration.state === "draft") out.push(blocker("not_approved", "The licensed broker approves the declaration first", "يعتمد المخلّص المرخّص البيان أولاً"));
-  else if (s.declaration.state !== "approved") out.push(blocker("already_filed", "The filing is already recorded", "تقديم البيان مسجّل بالفعل"));
+  if (beingPrepared(s)) out.push(blocker("not_approved", "The licensed broker approves the declaration first", "يعتمد المخلّص المرخّص البيان أولاً"));
+  else if (declStage(s) !== "approved") out.push(blocker("already_filed", "The filing is already recorded", "تقديم البيان مسجّل بالفعل"));
   if (!/^[A-Za-z0-9][A-Za-z0-9/.-]{2,39}$/.test(number.trim())) out.push(blocker("bad_number", "Give the temporary declaration number the customs system shows", "أدخلوا رقم البيان كما يظهر في النظام الجمركي"));
   return out;
 }
@@ -469,7 +469,7 @@ export function outcomeBlockers(st: Pick<State, "orgs">, s: Shipment, org: strin
   if (!hasArrived(s)) { const d = s.eta ? day(s.eta) : undefined; out.push(d ? flag("not_arrived", `The goods aren't here yet: they arrive on ${d.en}`, `لم تصل البضاعة بعد: تصل في ${d.ar}`) : flag("not_arrived", "The goods aren't here yet: their arrival date isn't known", "لم تصل البضاعة بعد: موعد وصولها غير معروف")); }
   // an agency decides on the broker's declaration, in its own system: not before MicroClear has it (the broker's approval
   // in Sila comes first, its filing after)
-  if (!["filed", "audited", "released"].includes(s.declaration.state)) out.push(flag("not_declared", "Not filed in the customs system yet: the decision is on the filed declaration", "لم يُقدَّم البيان في النظام الجمركي بعد: يكون القرار على البيان المقدَّم"));
+  if (!filedInCustoms(s)) out.push(flag("not_declared", "Not filed in the customs system yet: the decision is on the filed declaration", "لم يُقدَّم البيان في النظام الجمركي بعد: يكون القرار على البيان المقدَّم"));
   const o = s.agencies?.[org]?.outcome;
   if (o && finalFor(st.orgs[org], o.kind)) out.push(blocker("already_decided", `The outcome is already recorded: ${outcomeName(st.orgs[org], o.kind).en} (ref ${o.ref})`, `النتيجة مسجّلة بالفعل: ${outcomeName(st.orgs[org], o.kind).ar} (المرجع ${o.ref})`));
   if (!ref.trim()) out.push(blocker("no_reference", "Give the reference the decision has in the agency's own system", "أدخلوا مرجع القرار في نظام الجهة"));
@@ -499,7 +499,7 @@ export function outOfOrder(st: Pick<State, "shipments" | "docs" | "orgs">): OutO
     const bad = (b: Blocker) => out.push({ shipment: s.id, code: b.code, reason: b.reason, steps: [] });
     /** a step taken past a flag: covered by the record of any of `steps` */
     const past = (steps: string[], b: Blocker) => out.push({ shipment: s.id, code: b.code, reason: b.reason, steps });
-    const d = s.declaration;
+    const d = declarationOf(s);
     const docAt = (it?: ChecklistItem) => (rowDocId(it) ? rowDoc(st, it)?.at : undefined);
     const order = s.checklist.find((i) => i.type === "DO");
     /** the goods were here at `when`: their delivery order was in, or their arrival date had come */
@@ -510,10 +510,10 @@ export function outOfOrder(st: Pick<State, "shipments" | "docs" | "orgs">): OutO
     if (!datesInOrder(s.etd, s.eta)) bad(blocker("dates_order", "The goods arrive before they leave", "تصل البضاعة قبل مغادرتها"));
 
     // the declaration: prepared (past what was open, at the broker's call), then approved by a licensed broker
-    if (d.state === "draft" || d.state === "approved")
+    if (declStage(s) === "draft" || declStage(s) === "approved")
       for (const it of s.checklist) if (gateOf(it) === "declaration" && !fromFiling(it) && !fromQuestion(it) && it.type !== "DO" && toSend(it))
         past(["prepare"], blocker("prepared_without", `Prepared while the ${lower(it.label.en)} wasn't in`, `أُعدّ البيان قبل تقديم ${it.label.ar}`));
-    if (d.state === "approved" && !d.approvedBy) bad(blocker("approved_unsigned", "Approved without a licensed broker", "اعتُمد دون مخلّص مرخّص"));
+    if (declStage(s) === "approved" && !d.approvedBy) bad(blocker("approved_unsigned", "Approved without a licensed broker", "اعتُمد دون مخلّص مرخّص"));
     if (early(d.approvedAt, d.preparedAt)) bad(blocker("approved_before_prepared", "Approved before it was prepared", "اعتُمد قبل إعداده"));
 
     // an agency records the outcome it gave, in its own system, once the goods are here

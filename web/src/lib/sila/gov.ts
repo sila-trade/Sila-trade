@@ -5,7 +5,7 @@ import { lineOf } from "./tariff";
 import type { DocType, Org, Shipment, State } from "./types";
 import { valuationUses } from "./value";
 import { CARRIAGE_TYPES, originGroup, PERMIT_DOCS } from "./catalog";
-import { askerOfDoc, creditOnly, importersAsk } from "./engine";
+import { askerOfDoc, creditOnly, customsQuestions, importersAsk } from "./engine";
 import { agenciesOn } from "./env";
 import { fromQuestion, questionThread, rowDocId, rowQuestion } from "./rows";
 
@@ -102,12 +102,12 @@ export function govNeeds(st: Pick<State, "docs" | "orgs">, s: Shipment, org: str
 /** The document was sent in answer to this government party's own question (a freight invoice for the CIF value, a
  * remittance proving the price paid, a laboratory report). */
 export const answersFor = (s: Shipment, org: string, id: string) =>
-  s.checklist.some((i) => fromQuestion(i) && rowDocId(i) === id && (s.customs.questions.find((q) => q.id === rowQuestion(i))?.org ?? CUSTOMS) === org)
+  s.checklist.some((i) => fromQuestion(i) && rowDocId(i) === id && (customsQuestions(s).find((q) => q.id === rowQuestion(i))?.org ?? CUSTOMS) === org)
   // or sent with a reply to its question (actions.ts replyQuestion)
-  || s.customs.questions.some((q) => (q.org ?? CUSTOMS) === org && !!questionThread(q)?.some((x) => x.doc === id));
+  || customsQuestions(s).some((q) => (q.org ?? CUSTOMS) === org && !!questionThread(q)?.some((x) => x.doc === id));
 
 /** A checklist item of a kind this government party has no use for, or another party's question: not shown to it at all. */
 export function govSkips(st: Pick<State, "orgs" | "docs">, s: Shipment, org: string, type: DocType, question?: string): boolean {
   if (!isGov(st, org) || (usesHere(st, s, org, type) && valuationUses(st, s, type))) return false;
-  return !question || (s.customs.questions.find((q) => q.id === question)?.org ?? CUSTOMS) !== org;
+  return !question || (customsQuestions(s).find((q) => q.id === question)?.org ?? CUSTOMS) !== org;
 }

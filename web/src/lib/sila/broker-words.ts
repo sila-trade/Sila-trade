@@ -2,7 +2,7 @@ import { countOf, msg, renderBi, fragment, counted } from "./msg";
 import { type Bi, arN, listIn } from "../i18n";
 import { HOME } from "./home";
 import { ARCHIVED, docOn, itemsNamed } from "./catalog";
-import { agentOf, cmpDate, isActionable, isOpen, owedNow, stage } from "./engine";
+import { agentOf, beingPrepared, cmpDate, declarationOf, declStage, isActionable, isOpen, owedNow, releaseOf, stage } from "./engine";
 import { docsWithBank } from "./bank";
 import type { Mandate, Me, Shipment, Stage, State } from "./types";
 import { sentBack } from "./rows";
@@ -22,8 +22,7 @@ export const orderOnly = (held: string[]) => held.length > 0 && held.every((x) =
  * brokerage's licensed broker, to an unlicensed reader.
  */
 export function declarationStatusWords(s: Shipment, { licensed, held, toPrepare, approver }: { licensed: boolean; held: string[]; toPrepare: number; approver?: Bi }): Bi | undefined {
-  const d = s.declaration;
-  if (d.state === "not_ready" || d.state === "draft") {
+  if (beingPrepared(s)) {
     if (!licensed) { const n = approver ?? b("a licensed broker", "مخلّص مرخّص"); return renderBi(msg("broker.declarationStatusWords.1", { n: { text: n } })); }
     // (the delivery order named only when nothing else holds it: never "once the delivery order is in" while documents
     // are still to come, run I)
@@ -32,7 +31,7 @@ export function declarationStatusWords(s: Shipment, { licensed, held, toPrepare,
       : !toPrepare ? b("Ready for you to approve and sign", "جاهز لاعتمادكم وتوقيعكم") : renderBi(msg("broker.declarationStatusWords.2", { toPrepare: { key: (toPrepare === 1) ? "yes" : "no" }, toPrepare2: { code: `${toPrepare}` } }));
   }
   // filed: the last step says so, with the customs system's number
-  return d.state === "approved" ? b("Approved. File it in the customs system, then record its number here", "معتمد. قدّموه في النظام الجمركي ثم سجّلوا رقمه هنا") : undefined;
+  return declStage(s) === "approved" ? b("Approved. File it in the customs system, then record its number here", "معتمد. قدّموه في النظام الجمركي ثم سجّلوا رقمه هنا") : undefined;
 }
 
 /** By sea and air the customs system files it against the delivery order, which the agent at arrival issues. */
@@ -94,17 +93,17 @@ export const preparedApprovedWords = (prepared: number, approved: number): Bi =>
 /** The broker's next step on a file, in plain words (shown on the desk cards). */
 export function brokerNextStep(s: Shipment, st: State, me: string, now = Date.now()): { text: Bi; tone: "neutral" | "warn" | "bad" | "ok" | "mark" } {
   const k = stage(s);
-  const d = s.declaration;
-  if (k === "declared") return d.release ? { text: b("Released by customs", "أفرجت الجمارك عن البضاعة"), tone: "ok" }
+  const d = declarationOf(s);
+  if (k === "declared") return releaseOf(s) ? { text: b("Released by customs", "أفرجت الجمارك عن البضاعة"), tone: "ok" }
     : d.tempNo ? { text: renderBi(msg("broker.brokerNextStep.1", { tempNo: { code: `${d.tempNo}` } })), tone: "mark" }
     : { text: b("Approved · file it in the customs system and record its number", "معتمد · قدّموه في النظام الجمركي وسجّلوا رقمه"), tone: "mark" };
   if (k === "ready") {
     // paid for through the banks: approved once the importer's bank releases the documents to it
     const bank = docsWithBank(st, s);
     const bn = bank?.bank ? st.orgs[bank.bank]?.short : undefined;
-    if (d.state === "draft" && bank) return { text: b(`Approve once ${bn?.en ?? "the bank"} releases the documents`, `يُعتمد بعد أن يُفرج ${bn?.ar ?? "البنك"} عن المستندات`), tone: "neutral" };
-    if (d.state === "draft") return { text: b("Approve the declaration", "اعتمدوا البيان"), tone: "ok" };
-    if (d.state === "approved") return { text: b("Key into the customs system, record the number", "أدخلوه في النظام الجمركي وسجّلوا الرقم"), tone: "ok" };
+    if (declStage(s) === "draft" && bank) return { text: b(`Approve once ${bn?.en ?? "the bank"} releases the documents`, `يُعتمد بعد أن يُفرج ${bn?.ar ?? "البنك"} عن المستندات`), tone: "neutral" };
+    if (declStage(s) === "draft") return { text: b("Approve the declaration", "اعتمدوا البيان"), tone: "ok" };
+    if (declStage(s) === "approved") return { text: b("Key into the customs system, record the number", "أدخلوه في النظام الجمركي وسجّلوا الرقم"), tone: "ok" };
     return { text: b("Approve and sign the declaration", "اعتمدوا البيان ووقّعوه"), tone: "ok" };
   }
   // (held by a body's ban: that body lifts it, nothing on the file to fix)
@@ -134,7 +133,7 @@ export const brokerFiles = (st: State, broker: string) => st.shipments.filter((s
 /** A client's past files, declared (Sila's part done) or cancelled: folded away under the open ones. */
 const DONE: Stage[] = ARCHIVED;
 /** Past: cancelled, or declared and filed (an approved declaration is still the broker's to file in MicroClear). */
-export const pastFile = (s: Shipment) => DONE.includes(stage(s)) && s.declaration.state !== "approved";
+export const pastFile = (s: Shipment) => DONE.includes(stage(s)) && declStage(s) !== "approved";
 const RANK = { problems: 0, held: 0, ready: 2, collecting: 3, declared: 4, cancelled: 7 } as const;
 
 export type Client = { id: string; files: Shipment[]; open: Shipment[]; urgent: boolean; mandate?: Mandate };

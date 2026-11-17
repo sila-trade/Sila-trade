@@ -10,6 +10,7 @@
   "facts": [
     "web/src/lib/sila/engine.ts",
     "web/src/lib/sila/rows.ts",
+    "web/src/lib/sila/declared.ts",
     "web/src/lib/sila/bills.ts",
     "web/src/lib/sila/originals.ts",
     "web/src/lib/sila/ending.ts",
@@ -102,7 +103,7 @@
         "bl": "originals",
         "declaration": "declaration",
         "releases": "declaration",
-        "autoRelease": "declaration",
+        "autoRelease": "recorded",
         "after": "declaration",
         "customs": "declaration",
         "financing": "money",
@@ -285,12 +286,43 @@
       }
     },
     "Declaration": {
-      "default": "declaration"
+      "default": "recorded",
+      "fields": {
+        "state": "declaration",
+        "release": "declaration",
+        "disposal": "declaration",
+        "examination": "declaration",
+        "duty.paidAt": "declaration",
+        "inspection": "declaration",
+        "release.ref": "recorded",
+        "release.on": "recorded",
+        "release.by": "recorded",
+        "release.org": "recorded",
+        "release.at": "recorded",
+        "disposal.how": "recorded",
+        "disposal.ref": "recorded",
+        "disposal.on": "recorded",
+        "disposal.by": "recorded",
+        "disposal.org": "recorded",
+        "disposal.at": "recorded",
+        "examination.result": "recorded",
+        "examination.note": "recorded",
+        "examination.on": "recorded",
+        "examination.by": "recorded",
+        "examination.org": "recorded",
+        "examination.at": "recorded"
+      }
     },
     "CustomsSide": {
       "default": "declaration",
       "fields": {
-        "agencies": "out"
+        "agencies": "out",
+        "sharedAt": "recorded",
+        "sharedBy": "recorded",
+        "reviewed.by": "recorded",
+        "reviewed.at": "recorded",
+        "notes": "recorded",
+        "views": "recorded"
       }
     },
     "Release": {

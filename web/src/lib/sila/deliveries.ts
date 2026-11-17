@@ -1,6 +1,7 @@
 import type { EblStep, Shipment, State } from "./types";
 import { docsOn, seesDoc } from "./view";
 import { eblOf, eblStage } from "./bills";
+import { releasesOf } from "./engine";
 
 // Which company sent which document to which, on a file (docs/adr/0022): each delivery goes on the public chain as a
 // token held by the recipient, signed by the sender, the way CargoX records its document transfers. One rule decides it,
@@ -34,7 +35,7 @@ export function deliveryActs(st: St, s: Shipment): DeliveryAct[] {
     acts.set(act.id, a);
   };
   // released: whatever happened since (a bank's space closed, a newer version), the release delivered it
-  for (const r of s.releases ?? []) for (const doc of r.docs) for (const to of r.to) add({ id: r.id, from: r.org, by: r.by, at: r.at }, doc, to);
+  for (const r of releasesOf(s)) for (const doc of r.docs) for (const to of r.to) add({ id: r.id, from: r.org, by: r.by, at: r.at }, doc, to);
   // by the rules of the step: from the company that sent it into Sila
   const ruled = { ...s, releases: [] };
   for (const doc of docsOn(s)) {

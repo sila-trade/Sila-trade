@@ -5,7 +5,7 @@ import { docsWithBank } from "./bank";
 import type { Tone } from "../labels";
 import { BITS_UI } from "./shell-ui";
 import { dueOnWords } from "./count-words";
-import { byArrival, dueOf, isDone, isOpen, isReleased, leavesFrom, partiesOf, progress, stage } from "./engine";
+import { beingPrepared, byArrival, customsQuestions as questionsOnFile, dueOf, isDone, isOpen, isReleased, leavesFrom, partiesOf, progress, stage } from "./engine";
 import { fromPlatformVesselWords, issuedByVesselWords } from "./ebl-words";
 import { agenciesOn, clock } from "./env";
 import { guaranteeKeeps, onImporterSide, partDone } from "./policy";
@@ -73,7 +73,7 @@ export function fileBadge(st: Pick<State, "orgs" | "docs" | "bankSets">, s: Ship
     return partDone(s, part.org.id) ? { tone: "ok", text: BITS_UI.documentsSent } : { tone: "neutral", text: BITS_UI.nothingNeededNow };
   }
   const k = stage(s);
-  if (k === "ready" && (s.declaration.state === "not_ready" || s.declaration.state === "draft") && docsWithBank(st as State, s)) return { tone: "info", text: BITS_UI.documentsAtTheBank };
+  if (k === "ready" && (beingPrepared(s)) && docsWithBank(st as State, s)) return { tone: "info", text: BITS_UI.documentsAtTheBank };
   return { tone: STAGE[k].tone as Tone, text: stageName(s, k) };
 }
 
@@ -115,7 +115,7 @@ export type QuestionRow = ReturnType<typeof questionRow>;
 
 /** The broker's questions across its files (broker/questions): open first, then the latest. */
 export function brokerQuestions(st: State, org: string) {
-  const all: Asked[] = st.shipments.filter((s) => s.broker === org).flatMap((s) => s.customs.questions.map((q) => ({ s, q })))
+  const all: Asked[] = st.shipments.filter((s) => s.broker === org).flatMap((s) => questionsOnFile(s).map((q) => ({ s, q })))
     .sort((x, y) => Number(questionOpen(y.q)) - Number(questionOpen(x.q)) || y.q.at.localeCompare(x.q.at));
   return {
     data: { all },
@@ -127,7 +127,7 @@ export function brokerQuestions(st: State, org: string) {
 
 /** Customs' questions to the importer's side (customs/questions): those still waiting, and those answered. */
 export function customsQuestions(st: State, files: Shipment[]) {
-  const all: Asked[] = files.flatMap((s) => s.customs.questions.filter((q) => !q.org).map((q) => ({ s, q }))).sort((x, y) => y.q.at.localeCompare(x.q.at));
+  const all: Asked[] = files.flatMap((s) => questionsOnFile(s).filter((q) => !q.org).map((q) => ({ s, q }))).sort((x, y) => y.q.at.localeCompare(x.q.at));
   const waiting = all.filter(({ q }) => questionOpen(q));
   return {
     data: { all, first: (waiting.length || !all.length ? "open" : "answered") as "open" | "answered" },

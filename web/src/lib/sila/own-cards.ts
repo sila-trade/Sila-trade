@@ -6,7 +6,7 @@ import { askedByWords, askedOnWords } from "./bank-words";
 import { docOn } from "./catalog";
 import { openOfWords } from "./count-words";
 import { endingOf, stepNow } from "./ending";
-import { askedOfImporter, isOpen, partDocs, partiesOf } from "./engine";
+import { askedOfImporter, customsQuestions, declarationOf, isOpen, partDocs, partiesOf } from "./engine";
 import { creditTermsCard } from "./file-page";
 import { aboutDocWords, declarationCardWords, heldByWords, nowWords, versionNote } from "./file-words";
 import { type Actor, canAskFinancing, canMarkPaid, financeable } from "./policy";
@@ -30,7 +30,7 @@ export type AdvanceCard = NonNullable<ReturnType<typeof advanceCard>>;
 
 /** The declaration card (file-view.tsx DeclarationCard): its state, who files it, who prepared and approved it. */
 export function declarationCard(st: State, s: Shipment) {
-  const d = s.declaration, w = declarationCardWords(s), name = (p?: string) => (p ? st.people[p]?.name : undefined);
+  const d = declarationOf(s), w = declarationCardWords(s), name = (p?: string) => (p ? st.people[p]?.name : undefined);
   return {
     data: { prepared: name(d.preparedBy), approved: name(d.approvedBy) },
     title: b("Declaration", "البيان الجمركي"),
@@ -101,7 +101,7 @@ export function ownFinancingCard(st: State, s: Shipment, a: Actor) {
  * reader's workspace, customs' own seeing only its own. */
 export function questionsCard(st: State, s: Shipment, org: string, ws?: string) {
   const gov = ws === "customs" || ws === "agency";
-  const qs = s.customs.questions.filter((q) => (ws === "customs" ? !q.org : ws === "agency" ? q.org === org : true)).reverse();
+  const qs = customsQuestions(s).filter((q) => (ws === "customs" ? !q.org : ws === "agency" ? q.org === org : true)).reverse();
   const open = qs.filter((q) => questionOpen(q)).length;
   return {
     title: ws === "customs" ? b("Customs questions", "أسئلة الجمارك") : ws === "agency" ? b("Questions", "الأسئلة") : b("Government questions", "أسئلة الجهات الحكومية"),

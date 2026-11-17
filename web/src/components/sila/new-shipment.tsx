@@ -11,7 +11,7 @@ import { GoodsPicker, useTariff } from "./tariff-codes";
 import { btn, Card, CardHeader, cx, field, label, PageHeader } from "../ui";
 import { type Bi, lowerFirst, listBi } from "@/lib/i18n";
 import { billChoices, billHint, countriesBy, COUNTRY, DOC, docOn, dueWords, MODE, MODE_WAY, originGroup, PAYMENTS, RULES } from "@/lib/sila/catalog";
-import { packingKept } from "@/lib/sila/engine";
+import { customsSide, packingKept } from "@/lib/sila/engine";
 import { citeText } from "@/lib/sila/law";
 import { buyerCarries } from "@/lib/sila/incoterms";
 import { currencies } from "@/lib/sila/tariff";
@@ -155,7 +155,7 @@ function Wizard() {
     ...(f.exporter === "__new" ? stand("__new_supplier", f.newName.trim() || WIZARD_UI.yourSupplier.en, f.newName.trim() || WIZARD_UI.yourSupplier.ar, "trading") : {}),
     ...(fwdPick === "__new" ? stand("__new_forwarder", f.fwdName.trim() || say(WIZARD_UI.yourForwarder), f.fwdName.trim() || "وكيل الشحن", "trading") : {}),
   } } as State;
-  const pv: Shipment = { ...draft, broker: pick && pick !== "later" ? "__broker" : undefined, checklist, customs: { ...draft.customs, shared: willShare } };
+  const pv: Shipment = { ...draft, broker: pick && pick !== "later" ? "__broker" : undefined, checklist, customs: { ...customsSide(draft), shared: willShare } };
   // customs and the agencies are decided once, by letting customs see the file: they get what they use either way
   const sendsTo = autoRoute(pst, pv, [pv.broker, pv.exporter, pv.forwarder].filter((o): o is string => !!o));
   const brokerName = signing ? L(st.orgs[signing]?.short ?? { en: "", ar: "" }) : byEmail ? mail : broker || awaited ? L(st.orgs[broker || awaited]?.short ?? { en: "", ar: "" }) : "";

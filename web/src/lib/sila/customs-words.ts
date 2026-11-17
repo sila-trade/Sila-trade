@@ -1,7 +1,7 @@
 import { countOf, msg, renderBi, fragment, edged } from "./msg";
 import { type Bi, arN, lowerFirst, noStop } from "../i18n";
 import { fmtDate, fmtNum } from "../format";
-import { isDeclared, land, landIn, progress } from "./engine";
+import { declarationOf, declStage, isDeclared, land, landIn, progress, releaseOf } from "./engine";
 import { HOME } from "./home";
 import type { Shipment, State } from "./types";
 import { sentBack } from "./rows";
@@ -20,7 +20,7 @@ export function customsNotesWords(s: Shipment): Bi[] {
   // what is in has passed Sila's checks, or how many are back with their senders
   if (fixing) out.push(renderBi(msg("customs.docsChecked", { done: { n: done }, total: { n: total }, fixing: { n: fixing } })));
   else if (done < total) out.push(renderBi(msg("customs.docsIn", { done: { n: done }, total: { n: total } })));
-  if (isDeclared(s)) out.push(s.declaration.tempNo ? renderBi(msg("customs.customsNotesWords.1", { tempNo: { code: `${s.declaration.tempNo}` } })) : b("Declaration approved", "البيان معتمد"));
+  if (isDeclared(s)) out.push(declarationOf(s).tempNo ? renderBi(msg("customs.customsNotesWords.1", { tempNo: { code: `${declarationOf(s).tempNo}` } })) : b("Declaration approved", "البيان معتمد"));
   return out;
 }
 
@@ -53,12 +53,12 @@ export function exportDeclWords(st: Pick<State, "orgs">, s: Shipment, asked?: { 
 
 /** The customs pack's head (customs/pack/page.tsx): where the file stands in one line, and what the broker does next. */
 export function packWords(st: Pick<State, "orgs">, s: Shipment, { arrived, reviewed, open }: { arrived: boolean; reviewed: boolean; open: number }) {
-  const d = s.declaration, broker = st.orgs[s.broker ?? ""]?.short ?? b("the broker", "المخلّص");
+  const d = declarationOf(s), broker = st.orgs[s.broker ?? ""]?.short ?? b("the broker", "المخلّص");
   return {
-    title: d.release ? (d.release.ref ? renderBi(msg("customs.packWords.1", { ref: { code: `${d.release.ref}` } })) : renderBi(msg("customs.packWords.2", { on: { date: d.release.on } })))
+    title: releaseOf(s) ? (releaseOf(s)!.ref ? renderBi(msg("customs.packWords.1", { ref: { code: `${releaseOf(s)!.ref}` } })) : renderBi(msg("customs.packWords.2", { on: { date: releaseOf(s)!.on } })))
       : d.tempNo ? renderBi(msg("customs.packWords.3", { tempNo: { code: `${d.tempNo}` } }))
-      : d.state === "approved" ? b("Declaration approved, to be filed in the customs system", "البيان معتمد، ويُقدَّم في النظام الجمركي")
-      : d.state === "draft" ? b("Declaration prepared, waiting for the licensed broker's approval", "البيان مُعدّ، بانتظار اعتماد المخلّص المرخّص")
+      : declStage(s) === "approved" ? b("Declaration approved, to be filed in the customs system", "البيان معتمد، ويُقدَّم في النظام الجمركي")
+      : declStage(s) === "draft" ? b("Declaration prepared, waiting for the licensed broker's approval", "البيان مُعدّ، بانتظار اعتماد المخلّص المرخّص")
       : arrived ? b("Arrived, not declared yet", "وصلت، ولم يُقدَّم البيان بعد")
       : reviewed ? b("Reviewed before arrival", "رُوجع قبل الوصول") : b("Pre-arrival review", "المراجعة قبل الوصول"),
     preparing: open ? renderBi(msg("desk.preparing", { broker: { text: broker }, n: { n: open } })) : renderBi(msg("customs.packWords.4", { broker: { text: broker } })),

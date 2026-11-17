@@ -29,6 +29,7 @@ import { ReceiveBills } from "./bills-in";
 import { sentOnToWords } from "@/lib/sila/file-words";
 import { T_NEXT_STEP_UI } from "@/lib/sila/trade-ui";
 import { UI } from "@/lib/sila/ui-words";
+import { sharedWithCustoms } from "@/lib/sila/engine";
 
 /**
  * What to do now on this file, for the person looking at it: where it stands, the one thing to do (or that there is
@@ -180,7 +181,7 @@ function AutoSend({ s, me }: { s: Shipment; me: Me }) {
   const on = !!s.autoRelease;
   const route = autoRoute(me.st, s, releaseTargets(me.st, me.actor, s));
   const who = route.map((x) => L(partyLabel(me.st, s, x.org)));
-  const gov = !autoGov(me.st, s) ? "" : !s.customs.shared ? "share" : !invoiceIn(s) ? "invoice" : "";
+  const gov = !autoGov(me.st, s) ? "" : !sharedWithCustoms(s) ? "share" : !invoiceIn(s) ? "invoice" : "";
   const label = on ? say(T_NEXT_STEP_UI.sentOnAutomaticallyAsThey) : say(T_NEXT_STEP_UI.sendThemOnAutomaticallyAs);
   return (
     <div className="mt-3 rounded-lg border border-line bg-surface-2/60 px-3 py-2.5 text-[12.5px]">

@@ -4,7 +4,7 @@ import { advancePending, adviceDue, awaitingOriginals, creditConfirmed, creditOf
 import { DOC_GROUPS, hasAgent, PAPER_TYPES, papersFor, sellerCarries, TRANSPORT_ITEMS, billRow } from "./catalog";
 import { LIBRARY } from "./library";
 import { lineOf } from "./tariff";
-import { amendmentWaiting, askedOnly, askersOf, strangersOn, billsOut, handedBy, paperBills, isAsk, collectingOf, docOf, exemptible, fileParties, namedParties, handable, hasArrived, isClosed, isDeclared, isDone, isOpen, isReleased, orderBill, orderOf, partiesOf, priceDecision } from "./engine";
+import { amendmentWaiting, askedOnly, askersOf, beingPrepared, billsOut, collectingOf, customsReview, customsSide, declarationOf, declStage, docOf, exemptible, filedInCustoms, fileParties, handable, handedBy, hasArrived, isAsk, isClosed, isDeclared, isDone, isOpen, isReleased, namedParties, orderBill, orderOf, paperBills, partiesOf, priceDecision, reachedCustomsAt, releaseOf, sharedWithCustoms, strangersOn } from "./engine";
 import { afterFilingOn, agenciesAct, clock, inSandbox } from "./env";
 import { kwDay } from "../format";
 import type { Bi } from "../i18n";
@@ -99,7 +99,7 @@ export const saleBeforeRelease = (s: Shipment) => !(s.financing?.kind === "murab
  * The importer or its broker adds another supplier's invoice to the file: goods bought from several suppliers, loaded
  * together. Not under a credit or a collection (one beneficiary, one drawer), and before the declaration is approved.
  */
-export const canAddSupplier = (st: St, a: Actor, s: Shipment) => !s.cancelled && !isClosed(s) && ["not_ready", "draft"].includes(s.declaration.state)
+export const canAddSupplier = (st: St, a: Actor, s: Shipment) => !s.cancelled && !isClosed(s) && beingPrepared(s)
   && onImporterSide(s, a.org) && !!person(st, a) && !!s.exporter && ["open", "advance", "ncv"].includes(s.payment ?? "");
 /**
  * What the importer may have another supplier send: a certificate its goods need (a conformity, health or analysis
@@ -111,14 +111,14 @@ export const senderChoosable = (s: Shipment, it: ChecklistItem) => !it.part && !
 const CERTIFICATES = new Set(LIBRARY.filter((e) => e.family === "certificates").map((e) => e.type));
 /** With several suppliers on the file, the importer or its broker says which of them sends a document still to send. */
 export const canChooseSender = (st: St, a: Actor, s: Shipment) => !s.cancelled && !isClosed(s) && onImporterSide(s, a.org) && !!person(st, a) && (s.suppliers?.length ?? 0) > 0;
-export const canAddInvoice = (st: St, a: Actor, s: Shipment) => !s.cancelled && !isClosed(s) && ["not_ready", "draft"].includes(s.declaration.state)
+export const canAddInvoice = (st: St, a: Actor, s: Shipment) => !s.cancelled && !isClosed(s) && beingPrepared(s)
   && [s.importer, s.broker, s.exporter].includes(a.org) && (!!person(st, a) || a.org === s.exporter);
 /** An added invoice taken off: by the importer's side, or by the supplier its own (never another supplier's: engine.ts
  * strangersOn), while nothing is sent for it (actions.ts dropInvoice). */
 export const canDropInvoice = (st: St, a: Actor, s: Shipment, part: number) => canAddInvoice(st, a, s)
   && (a.org !== s.exporter || s.checklist.filter((i) => i.part === part).every((i) => i.owner === a.org));
-export const canRecordStep = (st: St, a: Actor, s: Shipment) => afterFilingOn() && s.declaration.state !== "approved" && isDeclaredState(s) && !s.cancelled && !!person(st, a) && (a.org === s.importer || a.org === s.broker);
-const isDeclaredState = (s: Shipment) => ["filed", "audited", "released"].includes(s.declaration.state);
+export const canRecordStep = (st: St, a: Actor, s: Shipment) => afterFilingOn() && declStage(s) !== "approved" && isDeclaredState(s) && !s.cancelled && !!person(st, a) && (a.org === s.importer || a.org === s.broker);
+const isDeclaredState = (s: Shipment) => filedInCustoms(s);
 
 /** The head of an agency's desk: an admin of the agency. */
 export const canSetBackstop = (st: St, a: Actor) => agenciesAct() && kind(st, a) === "agency" && isAdmin(person(st, a));
@@ -206,10 +206,10 @@ export const canNameBroker = (s: Shipment, a: Actor) => clearanceOpen(s) && s.cl
 export const onImporterSide = (s: Shipment, org: string) => org === s.importer || org === s.broker;
 /** The officer who marked a file reviewed before arrival takes the mark back, the same day in Kuwait (a slip; the owner, 1 November). */
 export const canUndoReview = (s: Shipment, a: Actor) =>
-  !!s.customs.reviewed && s.customs.reviewed.by === a.person && !s.cancelled && kwDay(s.customs.reviewed.at) === kwDay(new Date(clock()).toISOString())
+  !!customsReview(s) && customsReview(s)!.by === a.person && !s.cancelled && kwDay(customsReview(s)!.at) === kwDay(new Date(clock()).toISOString())
   // (a review before arrival, taken back only while the declaration isn't filed: manual runs M5 and M10, the mark still
   // offered back beside "Released")
-  && !s.declaration.tempNo && !s.declaration.release;
+  && !declarationOf(s).tempNo && !releaseOf(s);
 /**
  * A company off the importer's side (the supplier, the forwarder, the line, the agent) is done with a file once nothing
  * is asked of it: every document it owes is in, the order and any change to it are answered, and the seller has no
@@ -245,9 +245,9 @@ export const isLicensedOn = (st: St, a: Actor, s: Shipment) => a.org === s.broke
  * The file reached the post: the importer consents to customs seeing it before arrival, and customs was sent the
  * documents it uses. Consent alone puts nothing on a government desk.
  */
-export const atCustoms = (s: Shipment) => s.customs.shared && !!s.customs.reachedAt;
+export const atCustoms = (s: Shipment) => sharedWithCustoms(s) && !!reachedCustomsAt(s);
 /** The file reached this agency: consented, and the documents it uses were sent to it. */
-export const atAgency = (s: Shipment, org: string) => s.customs.shared && !!s.customs.agencies?.includes(org);
+export const atAgency = (s: Shipment, org: string) => sharedWithCustoms(s) && !!customsSide(s).agencies?.includes(org);
 /** Customs sees a file that reached it: every officer, at whichever post it arrives (their own post is where they start). */
 export function customsSees(st: St, a: Actor, s: Shipment) {
   return kind(st, a) === "customs" && !!person(st, a) && atCustoms(s);
@@ -261,11 +261,11 @@ export function customsSees(st: St, a: Actor, s: Shipment) {
  * broker approved the declaration, which is filed in the customs system from there; the number that system gives is the
  * broker's to record if it wants, and nothing waits on it.
  */
-export const releaseDue = (st: St, a: Actor, s: Shipment) => (s.declaration.state === "approved" || s.declaration.state === "filed") && !s.declaration.release && !s.cancelled
+export const releaseDue = (st: St, a: Actor, s: Shipment) => (declStage(s) === "approved" || declStage(s) === "filed") && !releaseOf(s) && !s.cancelled
   && a.org === s.importer && !!person(st, a);
 /** Marked once the goods have arrived: customs releases goods that are here (the owner, 6 November). */
 export const canRecordRelease = (st: St, a: Actor, s: Shipment) => releaseDue(st, a, s) && hasArrived(s);
-export const canRecordAfterFiling = (st: St, a: Actor, s: Shipment) => afterFilingOn() && s.declaration.state === "filed" && !s.cancelled
+export const canRecordAfterFiling = (st: St, a: Actor, s: Shipment) => afterFilingOn() && declStage(s) === "filed" && !s.cancelled
   && (customsSees(st, a, s) || (a.org === s.broker && !!person(st, a)));
 /** An agency sees a file that reached it, while its goods are the agency's. */
 export const agencySees = (st: St, a: Actor, s: Shipment) =>
@@ -523,20 +523,20 @@ export function messageable(st: Pick<State, "shipments" | "mandates" | "orgs" | 
 export const amends = (st: Pick<State, "mandates">, s: Shipment, a: Actor) =>
   a.org === s.importer || (a.org === s.createdBy && a.org === s.broker && st.mandates.some((m) => m.importer === s.importer && m.broker === a.org && m.state === "active"));
 export const canAmend = (st: Pick<State, "mandates">, s: Shipment, a: Actor) =>
-  amends(st, s, a) && !s.cancelled && (s.declaration.state === "not_ready" || s.declaration.state === "draft");
+  amends(st, s, a) && !s.cancelled && (beingPrepared(s));
 /**
  * Gives a goods line of the file its line of Kuwait's tariff: whoever corrects the file, and the file's broker, who
  * classifies the goods it declares (the owner, 10 November: "they can change when they file"), once the supplier's
  * invoice lists them, so that it is a classification and never a change to the order; until the declaration is approved.
  */
 export const canReclassify = (st: Pick<State, "mandates" | "docs">, s: Shipment, a: Actor) => canAmend(st, s, a)
-  || (isFileBroker(s, a) && !s.cancelled && (s.declaration.state === "not_ready" || s.declaration.state === "draft") && !!docOf(st, s, "INV")?.lines?.length);
+  || (isFileBroker(s, a) && !s.cancelled && (beingPrepared(s)) && !!docOf(st, s, "INV")?.lines?.length);
 /**
  * Something on the file reached another party: a document sent on (by hand or automatically), a set presented to a bank,
  * or the file shared with customs or an agency. Their records of it stay: the file can be cancelled, never deleted.
  */
 export const leftFile = (st: Pick<State, "bankSets" | "docs">, s: Shipment) =>
-  sentFromFile(st, s) || !!s.sentAway || atCustoms(s) || !!s.customs.agencies?.length;
+  sentFromFile(st, s) || !!s.sentAway || atCustoms(s) || !!customsSide(s).agencies?.length;
 /**
  * Whether a holder of the file's eBL may surrender it for delivery, the holder being entitled to the goods
  * (parties.ts entitledHolder): never a bank holding it for a collection. That bank only hands the documents to the buyer
@@ -558,7 +558,7 @@ export const takesDelivery = (st: Pick<State, "orgs"> & Partial<Pick<State, "ban
 /** Deleting the file (opened by mistake or twice, a test): who changes it, while nothing on it has gone to anyone else,
  * and never with an eBL's title on it (the title lives on the registry, with whoever holds it). A cancelled file may go too. */
 export const canDelete = (st: Pick<State, "mandates" | "docs" | "bankSets">, s: Shipment, a: Actor) =>
-  amends(st, s, a) && (s.declaration.state === "not_ready" || s.declaration.state === "draft") && !eblOnFile(st, s) && !leftFile(st, s);
+  amends(st, s, a) && (beingPrepared(s)) && !eblOnFile(st, s) && !leftFile(st, s);
 /**
  * Closing the file, one action (the owner, 1 November): while nobody else has touched it, it is deleted with everything
  * on it; once someone has, it is cancelled with a reason and stays in everyone's records. Touched: something on it went

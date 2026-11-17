@@ -2,7 +2,7 @@ import { msg, renderBi, fragment } from "./msg";
 import { type Bi } from "../i18n";
 
 import { heldBack, heldForCredit, heldForProforma } from "./bank";
-import { availableFrom, billsAwaited, fromFiling, gateOf, hasArrived, heldByBank, isLater, isOpen, ON_ARRIVAL, waitsFor } from "./engine";
+import { availableFrom, billsAwaited, customsQuestions, fromFiling, gateOf, hasArrived, heldByBank, isLater, isOpen, ON_ARRIVAL, waitsFor } from "./engine";
 import { docOn, TRANSPORT_ITEMS } from "./catalog";
 import type { Actor } from "./policy";
 import { submitBlockers } from "./procedure";
@@ -67,7 +67,7 @@ export function usuallyWords(st: State, s: Shipment, a: Actor, it: ChecklistItem
 
 /** The tag on a document customs or an agency asked for: "Requested by customs", or by the agency ("Requested by PAFN"). */
 export function questionTag(s: Pick<Shipment, "customs">, st: Pick<State, "orgs">, it: Pick<ChecklistItem, "question">): Bi {
-  const org = s.customs.questions.find((q) => q.id === rowQuestion(it))?.org;
+  const org = customsQuestions(s).find((q) => q.id === rowQuestion(it))?.org;
   const a = org ? st.orgs[org]?.short : undefined;
   return a ? { en: `Requested by ${a.en}`, ar: `بطلب من ${a.ar}` } : { en: "Requested by customs", ar: "بطلب من الجمارك" };
 }

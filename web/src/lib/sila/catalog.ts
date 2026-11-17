@@ -208,8 +208,8 @@ export const STAGES: Stage[] = ["collecting", "problems", "ready"];
 /** A stage by its name, the declaration's by what has happened: approved by the licensed broker until it is filed in
  * MicroClear, declared once it is. */
 export const stageName = (s: Pick<Shipment, "declaration">, k: Stage): Bi =>
-  k === "declared" && s.declaration.release ? b("Released", "أُفرج عنها")
-    : k === "declared" && s.declaration.state !== "approved" ? b("Declared", "قُدّم البيان") : STAGE[k].label;
+  k === "declared" && releaseOf(s) ? b("Released", "أُفرج عنها")
+    : k === "declared" && declStage(s) !== "approved" ? b("Declared", "قُدّم البيان") : STAGE[k].label;
 /** The archive: files declared (Sila's part done) or cancelled, kept as they are and out of the working lists. */
 export const ARCHIVED: Stage[] = ["declared", "cancelled"];
 
@@ -303,6 +303,7 @@ export const PROFILE: Record<Profile, Bi> = {
 export { BUYER_CARRIES, INCOTERM_RULES, INCOTERMS, incotermOf, insuranceInPrice, sellerCarries, termsOf } from "./incoterms";
 import { BUYER_CARRIES, INCOTERM_RULES, INCOTERMS, incotermOf } from "./incoterms";
 import { fromQuestion, questionAnswer, questionThread } from "./rows";
+import { declStage, releaseOf } from "./declared";
 
 /** Kuwait's customs posts: how goods arrive at each, and (a land border) the neighbour it faces. */
 // (`customs`: customs at the post as a party, its one name in every list and sentence)

@@ -7,7 +7,7 @@ import { atStakeWords, claimStakeWords, customsNotesWords, docsInWords, dutyAtSt
 import { testsOwed } from "./conformity";
 import { afterFilingOn } from "./env";
 import { govChecks } from "./filing";
-import { docOf, exportGaps, noticeDays, fromFiling, gateOf, hasArrived, isDeclared, isOpen, land, originClaim, originWaitWords, progress, statesOrigin, CHECK } from "./engine";
+import { CHECK, customsQuestions, customsReview, customsSide, declarationOf, declStage, docOf, exportGaps, fromFiling, gateOf, hasArrived, isDeclared, isOpen, land, noticeDays, originClaim, originWaitWords, progress, reachedCustomsAt, releaseOf, statesOrigin } from "./engine";
 import { govName } from "./law";
 import { type Actor, atCustoms, canUndoReview } from "./policy";
 import { attentionOf, dutyAtStake, signalsOf, valueReview } from "./signals";
@@ -54,12 +54,12 @@ export function valueCard(st: State, s: Shipment, ws?: string) {
   if (!docOf(st, s, "INV")) return { waiting: true as const };
   const review = valueReview(st, s);
   // customs' own request for proof of the price paid, as its questions hold it
-  const asked = s.customs.questions.filter((q) => q.type === "REMIT" && !q.org).pop();
+  const asked = customsQuestions(s).filter((q) => q.type === "REMIT" && !q.org).pop();
   return {
     waiting: false as const, data: { review },
     stake: review?.stake ? dutyAtStakeWords(review.stake) : undefined,
     remit: review?.stake && ws === "customs" ? { asked: asked ? remitAskedWords(asked) : undefined } : undefined,
-    notDeclared: !(s.declaration.tempNo || s.declaration.finalNo),
+    notDeclared: !(declarationOf(s).tempNo || declarationOf(s).finalNo),
   };
 }
 
@@ -97,7 +97,7 @@ export function originCard(st: State, s: Shipment) {
  * reader (`ws`). */
 export function exportCard(st: State, s: Shipment, ws?: string) {
   const g = exportGaps(st, s), check = s.checks.find((c) => c.key === CHECK.export);
-  const asked = s.customs.questions.find((q) => q.type === "EXPORTDECL" && questionOpen(q));
+  const asked = customsQuestions(s).find((q) => q.type === "EXPORTDECL" && questionOpen(q));
   // customs asks the importer's side, which passes the request to the supplier who filed it
   const passed = !!asked && s.checklist.some((i) => rowQuestion(i) === asked.id && i.owner === s.exporter);
   const where = land(s.origin.from ?? s.origin.country);
@@ -114,7 +114,7 @@ export function exportCard(st: State, s: Shipment, ws?: string) {
  * pre-arrival review; then the declaration as the broker's office prepared, approved and filed it, with what the
  * licensed broker approved it past. What customs decides after the filing is decided in its own system (docs/adr/0028). */
 export function standsCard(st: State, s: Shipment, a: Actor) {
-  const r = s.customs.reviewed, arrived = hasArrived(s), declared = isDeclared(s), d = s.declaration;
+  const r = customsReview(s), arrived = hasArrived(s), declared = isDeclared(s), d = declarationOf(s);
   const person = (id?: string): Bi => (id ? st.people[id]?.name ?? b("", "") : b("", ""));
   const broker = st.orgs[s.broker ?? ""]?.short ?? b("the broker", "المخلّص");
   const open = s.checklist.filter((i) => isOpen(i) && gateOf(i) !== "release" && !fromFiling(i)).length;
@@ -133,13 +133,13 @@ export function standsCard(st: State, s: Shipment, a: Actor) {
     title: pw.title, before: !declared && !arrived,
     sub: r && !arrived && !declared && !d.preparedAt ? byOn(person(r.by), r.at) : undefined,
     canReview: !r && !arrived && !declared, canUndo: !!r && canUndoReview(s, a),
-    preparing: d.state === "not_ready" ? pw.preparing : undefined,
+    preparing: declStage(s) === "not_ready" ? pw.preparing : undefined,
     rows,
     // what the licensed broker signed it past: what to weigh against the declaration in the customs system
     past: (s.wentAhead ?? []).filter((w) => w.step === "approve").flatMap((w) => w.open).map((x) => x.reason),
     // (in the MVP the file's part ends at the filing: what customs decides after it is the customs system's)
     // (and once released, nothing more: the title says it, with customs' reference)
-    after: declared && !d.release && (!d.tempNo || afterFilingOn()) ? (d.tempNo ? b("Customs decides in its own system and the agencies in theirs. What they decide can be recorded here, by choice, for the importer and its broker to see.", "تقرّر الجمارك في نظامها والجهات في أنظمتها. ويمكن تسجيل ما تقرّره هنا اختيارياً، ليراه المستورد ومخلّصه.") : pw.files) : undefined,
+    after: declared && !releaseOf(s) && (!d.tempNo || afterFilingOn()) ? (d.tempNo ? b("Customs decides in its own system and the agencies in theirs. What they decide can be recorded here, by choice, for the importer and its broker to see.", "تقرّر الجمارك في نظامها والجهات في أنظمتها. ويمكن تسجيل ما تقرّره هنا اختيارياً، ليراه المستورد ومخلّصه.") : pw.files) : undefined,
   };
 }
 
@@ -149,7 +149,7 @@ export function packFactsCard(st: State, s: Shipment, now: number) {
   const { done, total } = progress(s);
   // (counted in Kuwait days, as every rule on dates is: a file that reached the post at 02:00 on the day the goods
   // landed had "None" beside "sent" that day, from hours between the two moments)
-  const at = s.customs.reachedAt ?? s.customs.sharedAt ?? s.createdAt;
+  const at = reachedCustomsAt(s) ?? customsSide(s).sharedAt ?? s.createdAt;
   const notice = noticeDays(s);
   const arrived = hasArrived(s, now);
   const when = s.eta ? b(fmtDate(s.eta, "en"), fmtDate(s.eta, "ar")) : b("", "");
@@ -161,7 +161,7 @@ export function packFactsCard(st: State, s: Shipment, now: number) {
       // (none: said once, with the day it reached the post, rather than "None: sent on or after arrival · sent 10 Nov")
       : notice <= 0 ? renderBi(msg("customsCard.packFactsCard.1", { notice: { key: (notice === 0) ? "yes" : "no" }, at: { date: at } }))
       : notice === 1 ? b("1 day", "يوم واحد") : notice === 2 ? b("2 days", "يومان") : noticeDaysWords(notice),
-    sent: s.customs.sharedAt && (notice === undefined || notice > 0) ? fragment(msg("customsCard.packFactsCard.2", { at: { date: at } })) : undefined,
+    sent: customsSide(s).sharedAt && (notice === undefined || notice > 0) ? fragment(msg("customsCard.packFactsCard.2", { at: { date: at } })) : undefined,
     // (the terms of sale as the contract gives them, a foreign place as written: data, as a name is)
     data: { terms: termsWords(s) },
     // the tests an agency still makes in Kuwait that no document on the file answers, while the agencies aren't on Sila

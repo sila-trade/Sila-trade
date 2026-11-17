@@ -1,6 +1,6 @@
 import { docOn } from "./catalog";
 import { amendmentNote } from "./doc-words";
-import { askedOfImporter, isOpen } from "./engine";
+import { askedOfImporter, isOpen, releasesOf } from "./engine";
 import { releasedDocWords, sentFromTitle, youAskedLine } from "./link-words";
 import type { Doc, Shipment, State } from "./types";
 import { isEbl } from "./bills";
@@ -23,7 +23,7 @@ export function releasedCard(st: State, s: Shipment, org: string) {
   const docs = all.filter((d) => !replacedIn(all, d.id)).sort((x, y) => y.at.localeCompare(x.at));
   // who sent it here, and when
   const sent = (d: Doc) => {
-    const r = (s.releases ?? []).filter((x) => x.to.includes(org) && x.docs.includes(d.id)).sort((x, y) => x.at.localeCompare(y.at))[0];
+    const r = releasesOf(s).filter((x) => x.to.includes(org) && x.docs.includes(d.id)).sort((x, y) => x.at.localeCompare(y.at))[0];
     return r ? { org: r.org, at: r.at } : { org: d.submittedBy, at: d.at };
   };
   const asks = kind === "bank" ? askedOfImporter(s, org).filter(isOpen) : [];

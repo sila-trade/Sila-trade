@@ -3,7 +3,7 @@ import type { Actor } from "../policy";
 import { approveBlockers } from "../procedure";
 import { refusals } from "../refuse";
 import { declarationGaps, gapsSaid, sheetRows } from "../filing";
-import { goodsLines, isAsk } from "../engine";
+import { declarationOf, declStage, goodsLines, isAsk } from "../engine";
 import type { Shipment, State } from "../types";
 import { docIn, rowDoc } from "../rows";
 
@@ -18,8 +18,8 @@ const W = { L: (b: Bi) => b.en, tx: (en: string) => en, lang: "en" as const };
  * sheet at 0 kg (D507), and a two-supplier sheet naming one exporter and one invoice (D509).
  */
 export function signableSheetFault(st: State, s: Shipment, v: State, seen: Shipment, a: Actor): string | undefined {
-  const d = s.declaration;
-  if (!s.broker || a.org !== s.broker || (d.state !== "not_ready" && d.state !== "draft")) return undefined;
+  const d = declarationOf(s);
+  if (!s.broker || a.org !== s.broker || (declStage(s) !== "not_ready" && declStage(s) !== "draft")) return undefined;
   const asDraft = { ...s, declaration: { ...d, state: "draft" as const } };
   if (refusals(approveBlockers(st, asDraft, a)).some((x) => x.code !== "not_licensed")) return undefined;
   const gaps = declarationGaps(v, seen);

@@ -1,7 +1,7 @@
 import type { Bi } from "../i18n";
 import { kwDay } from "../format";
 import { stageName } from "./catalog";
-import { isDeclared, shippedBy, hasArrived } from "./engine";
+import { declarationOf, declStage, hasArrived, isDeclared, releaseOf, shippedBy } from "./engine";
 import type { Shipment, State } from "./types";
 import { rowDoc } from "./rows";
 
@@ -17,7 +17,7 @@ export type JourneyStep = { label: Bi; at?: string; done: boolean; late?: boolea
  * Dates are the moments the screen formats: a day the importer recorded (customs' release) stays a day.
  */
 export function journeySteps(st: Pick<State, "docs">, s: Shipment, now: number): JourneyStep[] {
-  const d = s.declaration;
+  const d = declarationOf(s);
   const past = (iso?: string) => !!iso && Date.parse(iso) <= now;
   const declared = isDeclared(s);
   // declared isn't arrived: a declaration can go in before the ship does
@@ -32,7 +32,7 @@ export function journeySteps(st: Pick<State, "docs">, s: Shipment, now: number):
     { label: arrived ? b("Arrived", "وصلت") : b("Arrives", "تصل"), at: arrivedOn, done: arrived },
     // (named as a step until it happens, so it never reads as a status the file hasn't reached)
     { label: declared ? stageName(s, "declared") : b("Declaration", "البيان الجمركي"),
-      at: declared ? (d.release ? d.release.on : d.state === "approved" ? d.approvedAt : d.filedAt ?? d.approvedAt) : undefined, done: declared },
+      at: declared ? (releaseOf(s) ? releaseOf(s)!.on : declStage(s) === "approved" ? d.approvedAt : d.filedAt ?? d.approvedAt) : undefined, done: declared },
   ];
   // a file opened once the goods had left, or arrived, has those stages before its opening: in the order they happened
   const day = (iso?: string) => (iso ? kwDay(iso) : "");

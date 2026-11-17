@@ -11,6 +11,7 @@ import { anchoringFrom, clients, LOCK, type Anchoring } from "../ledger/anchor";
 import { DELIVERIES_TYPES, ISSUE_TYPES, MOVE_TYPES, SILA_DOCUMENTS_ABI, SILA_TITLES_ABI } from "./abi";
 import { OPERATOR } from "@core/gov";
 import { isEbl } from "@core/bills";
+import { releasesOf } from "@core/engine";
 
 // Every delivery of a document, and every move of an eBL's title, on the public chain (docs/adr/0022), the way CargoX
 // records its own: one token per document per recipient (SilaDocuments), one per eBL moved only by its holder
@@ -128,7 +129,7 @@ async function queue(pool: Pool, ch: Records): Promise<number> {
     await sl.loadFiles([f.id]);
     const s = sl.st.shipments.find((x) => x.id === f.id) as Shipment;
     // the companies a release names may not be on the file's own list (customs, an agency, a bank)
-    await sl.orgs((s.releases ?? []).flatMap((r) => r.to));
+    await sl.orgs(releasesOf(s).flatMap((r) => r.to));
     const st = sl.st;
     const client = await pool.connect();
     try {

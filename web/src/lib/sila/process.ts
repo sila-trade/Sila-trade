@@ -1,7 +1,7 @@
 import { type Bi, lowerFirst, listIn } from "../i18n";
 import { homeAt, kwDay } from "../format";
 import { triggerText } from "./regulation/words";
-import { AGENT_ISSUES, cmpDate, dueOf, fromFiling, hasArrived, isActionable, isDeclared, isOpen, issuerOf, orderOf, preparable, UNNAMED_AGENT } from "./engine";
+import { AGENT_ISSUES, cmpDate, declarationOf, declStage, dueOf, fromFiling, hasArrived, isActionable, isDeclared, isOpen, issuerOf, orderOf, preparable, UNNAMED_AGENT } from "./engine";
 import { agencyNames, agencyRef } from "./tariff";
 import { GOODS, MODE, PERMIT_DOCS, TRANSPORT_ITEMS } from "./catalog";
 import { modeTerms } from "./mode-words";
@@ -131,7 +131,7 @@ export const permitsFirst = (s: Pick<Shipment, "payment" | "checklist">) =>
  * approval, say). With the file's documents (`docs`), a finished step is dated by when it finished.
  */
 export function stepsOf(s: Shipment, now: number, creditIn = true, sets: Pick<BankSet, "id" | "shipment" | "to" | "acts" | "replacedBy" | "presentedAt">[] = [], docs?: Record<string, Pick<Doc, "at">>): Step[] {
-  const d = s.declaration;
+  const d = declarationOf(s);
   const filed = isDeclared(s);
   // a document customs or an agency asks for is in the step of the document, with whoever owes it
   // (a document a company on the file asked another for, of anyone but the supplier: a step of its own, in no other)
@@ -247,7 +247,7 @@ export function stepsOf(s: Shipment, now: number, creditIn = true, sets: Pick<Ba
   // may prepare it from the copies on the file meanwhile
   const atBank = !!docsWithBank({ bankSets: sets }, s);
   arranged.push(
-    { key: "declaration", who: s.broker ? [s.broker] : [], items: preclear, state: filed ? "done" : d.state !== "not_ready" || (!atBank && (docsDone || preparable(s))) ? "now" : "upcoming", when: d.approvedAt ?? d.filedAt },
+    { key: "declaration", who: s.broker ? [s.broker] : [], items: preclear, state: filed ? "done" : declStage(s) !== "not_ready" || (!atBank && (docsDone || preparable(s))) ? "now" : "upcoming", when: d.approvedAt ?? d.filedAt },
   );
   return arranged;
 }
