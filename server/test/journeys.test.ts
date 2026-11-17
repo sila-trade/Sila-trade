@@ -9,7 +9,7 @@ import { EBL_RULEBOOK_VERSION } from "@core/parties";
 import { entryKind } from "@core/catalog";
 import { extrasFor } from "@core/library";
 import { kindOf } from "@core/entry-rules";
-import { askedOnly, collectingOf, importersAsk, meant, plainError, containerDigit, docOf, fileParties, goodToAdd, handable, hasArrived, isActionable, isDeclared, isOpen, isReleased, partiesOf, shippedOn as boardedOn } from "@core/engine";
+import { askedOnly, collectingOf, deadlineLapsed, importersAsk, meant, plainError, containerDigit, docOf, fileParties, goodToAdd, handable, hasArrived, isActionable, isDeclared, isOpen, isReleased, partiesOf, shippedOn as boardedOn } from "@core/engine";
 import { fileMeets, REQUIREMENTS } from "@core/regulation";
 import { lineOf, setTariff, tariffLines, type TariffData } from "@core/tariff";
 import { agenciesAct, resetEnv, setEnv, withEnv } from "@core/env";
@@ -1036,10 +1036,23 @@ function offeredTries(s: Shipment): [string, string, (c: State, a: { org: string
 function offered(where: string) {
   const s = file();
   if (!s || s.cancelled) return;
+  const before = footprint(st);
   for (const [org, what, f] of offeredTries(s)) {
     const c = structuredClone(st);
-    try { f(c, actor(org)); } catch (e) { problems.push(`${where}: ${owns(nm(org))} screen offers ${what} and Sila refuses it: ${(e as Error).message}`); }
+    try { f(c, actor(org)); } catch (e) { problems.push(`${where}: ${owns(nm(org))} screen offers ${what} and Sila refuses it: ${(e as Error).message}`); continue; }
+    // nothing is offered that the facts make pointless: taken, it changes something on the file beyond its history
+    // (docs/build/FACTS-PLAN.md step 4: "Record the originals received" offered with one already handed to the agent, D804)
+    if (footprint(c) === before) problems.push(`${where}: ${owns(nm(org))} screen offers ${what}, which changes nothing on the file`);
   }
+}
+/** What a step leaves on the file, its history and the news of it aside: the file, its documents, requests and sets, the
+ * appointments and the companies and people Sila knows. */
+function footprint(c: State): string {
+  const s = c.shipments.find((x) => x.id === id);
+  if (!s) return "";
+  const { events: _e, ...rest } = s;
+  return JSON.stringify([rest, Object.values(c.docs).filter((d) => d.shipment === id), c.requests.filter((r) => r.shipment === id), (c.bankSets ?? []).filter((x) => x.shipment === id),
+    c.mandates, Object.keys(c.orgs).length, Object.keys(c.people).length]);
 }
 /**
  * What holds on any screen, whatever the file and whatever its state, held to every sentence a party's screens say (not
@@ -1121,7 +1134,15 @@ function screenProps(where: string, who: string, words: { screen: string; words:
   const names = Object.values(st.orgs).filter((o) => o.kind !== "operator").flatMap((o) => [o.name.en, o.short.en]);
   // (who reads it and where, as one phrase: "customs' its file's overview tab", "a notice to Rawabi")
   const at = (w: { screen: string }) => [who, w.screen].filter(Boolean).join(" ");
+  // (docs/build/FACTS-PLAN.md step 4: a deadline that no longer applies, a row sent back after it, D800; and a document
+  // the file never asked, called needed, D802)
+  const lapsed = s.checklist.filter((i) => deadlineLapsed(i)).map((i) => ({ label: i.label.en.toLowerCase(), day: fmtDate(i.dueAt, "en").replace(/,?\s*\d{4}$/, "") }));
+  const unasked = [...new Set(Object.values(st.docs).filter((d) => d.shipment === s.id && !s.checklist.some((i) => i.type === d.type)).map((d) => docAs(s, d).en.toLowerCase()))];
   for (const w of words) {
+    for (const sentence of w.words.en.split(/(?<=[.!?])\s+/)) for (const x of lapsed)
+      if (sentence.toLowerCase().includes(x.label) && sentence.includes(x.day) && /\b(due|by|late|overdue)\b/i.test(sentence)) problems.push(`${where}: ${at(w)} gives the ${x.label} a deadline that no longer applies (${x.day}, sent back after it): "${sentence.slice(0, 200)}"`);
+    { const lower = w.words.en.toLowerCase(), i = lower.indexOf("needed for this shipment");
+      if (i > 0) for (const name of unasked) if (lower.slice(Math.max(0, i - 160), i).includes(name)) problems.push(`${where}: ${at(w)} calls the ${name} needed, which the file doesn't ask: "${w.words.en.slice(Math.max(0, i - 160), i + 30)}"`); }
     // what every text must hold (workflow/text-props.ts): nothing said twice, a day in its tense, no stranger named
     // (a company's name and a document's each one word, as the page checks count them: page.ts pageThings)
     const again = repeatedSentence(w.words.en, [...names, ...pageThings(s)], w.screen.endsWith(", its heading and line"));
