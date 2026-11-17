@@ -5,7 +5,7 @@ const batchWord = (n: number) => fragment(msg("word.batch", { n: { n } }));
 import type { Bi } from "../i18n";
 import { HOME } from "./home";
 import { clock, demoHash, digest, eblOn, fabricating, newId } from "./env";
-import { ORIGINALS_BILLS, agentName, agentRole, docRef, hasAgent, eblBill, HOUSE_BILLS, approvedBody, APPROVED_BODIES, CARRIAGE_TYPES, TITLE_BILLS, SEA_BILLS, LADING_DOCS, transportRow, transportRowType, transportDocType, COUNTRY, DOC, docOn, entryKind, GCC, GMARK_LIST2, GOODS, incotermOf, MEAT_HS, nthOf, onList, originGroup, PAPER_TYPES, POSTS, RULES, sellerCarries, termsOf, TRANSPORT_ITEMS } from "./catalog";
+import { ORIGINALS_BILLS, dueWords, agentName, agentRole, docRef, hasAgent, eblBill, HOUSE_BILLS, approvedBody, APPROVED_BODIES, CARRIAGE_TYPES, TITLE_BILLS, SEA_BILLS, LADING_DOCS, transportRow, transportRowType, transportDocType, COUNTRY, DOC, docOn, entryKind, GCC, GMARK_LIST2, GOODS, incotermOf, MEAT_HS, nthOf, onList, originGroup, PAPER_TYPES, POSTS, RULES, sellerCarries, termsOf, TRANSPORT_ITEMS } from "./catalog";
 import { agencyName, agencyRef, barredBy, dutyLine, hasRate, type KwLine, lineName, lineOf, nameFileGoods, tariffLines, tariffReady, toKwd } from "./tariff";
 import type { BlForm, BlKind, Check, ChecklistItem, Collection, Doc, DocType, Goods, ItemState, LedgerEvent, Line, Measure, Milestone, Mode, Org, Originals, Payment, Request, Rule, Shipment, Stage, State } from "./types";
 import { listBi, lowerFirst, noStop, listIn, unitIn } from "../i18n";
@@ -825,6 +825,16 @@ export const dueOf = (it: Pick<ChecklistItem, "dueAt" | "state" | "returnedAt"> 
 export const deadlineLapsed = (it: Pick<ChecklistItem, "dueAt" | "state" | "returnedAt">) => !!it.dueAt && !dueOf(it);
 export const isOverdue = (it: ChecklistItem, now: number) => { const due = dueOf(it); return (it.state === "to_submit" || it.state === "needs_correction") && !!due && kwDay(due) < kwDay(now); };
 export const isOpen = (it: ChecklistItem) => it.state === "to_submit" || it.state === "needs_correction";
+/**
+ * The moment a document is due by has passed while it is still owed, with no day of its own: a document a party asked for
+ * once the goods had arrived is needed now, never "before arrival" (manual run E1 again: a broker's request for a packing
+ * list, the day the goods arrived, read "Due before the goods arrive" and "Before arrival" on the supplier's link).
+ */
+export const momentPassed = (s: Shipment, m: Milestone | undefined, now: number = clock()) =>
+  m === "before_shipping" ? shippedBy(s, now) : m === "before_arrival" ? hasArrived(s, now) : m === "before_declaration" ? isDeclared(s) : m === "before_release" ? isReleased(s) : false;
+/** A row's deadline as a label: its milestone, or "Needed now" once that moment passed with the document still owed. */
+export const rowDueWords = (s: Shipment, it: ChecklistItem, now: number = clock()): Bi | undefined =>
+  isOpen(it) && !dueOf(it) && momentPassed(s, it.due, now) ? b("Needed now", "مطلوب الآن") : dueWords(it);
 /**
  * What the importer's forwarder is asked for when it books: what it issues that is still open, all but its freight
  * invoice, asked once the goods are loaded (actions.ts askFreight). One rule for every ask and for the new-file wizard's
@@ -1932,10 +1942,12 @@ export function proformaCheck(st: Pick<State, "docs"> & Partial<Pick<State, "pap
   // (both prices written alike, each with its currency: "USD 1.25 on the invoice, USD 1.10 on the proforma")
   const price = (n: number, c: string) => fmtPrice(n, c, "en"), money = (n: number, c: string) => fmtAmount(n, c, "en");
   const cur = (pf.currency ?? "").trim().toUpperCase();
-  const said: Bi[] = [];
+  // (each difference as words, and as the fact the importer's agreement to it binds to: the prices, never the invoice's
+  // version, so a corrected invoice at the same prices keeps it; manual run E1 again)
+  const said: Bi[] = [], keys: string[] = [];
   for (const inv of invs) {
     const ic = (inv.currency ?? cur).trim().toUpperCase();
-    if (cur && ic && cur !== ic) { said.push(fragment(msg("engine.proformaCheck.1", { ic: { code: `${ic}` }, cur: { code: `${cur}` } }))); continue; }
+    if (cur && ic && cur !== ic) { said.push(fragment(msg("engine.proformaCheck.1", { ic: { code: `${ic}` }, cur: { code: `${cur}` } }))); keys.push(`currency ${ic} ${cur}`); continue; }
     const pl = (pf.lines ?? []).filter((l) => l.unitPrice > 0), il = (inv.lines ?? []).filter((l) => l.unitPrice > 0);
     // each proforma line answers one invoice line: the one in the same place with the same code, else the first left with
     // the same code, then with the same six digits (two models under one code keep their own prices)
@@ -1951,15 +1963,20 @@ export function proformaCheck(st: Pick<State, "docs"> & Partial<Pick<State, "pap
         const n = il.length > 1 ? `line ${i + 1}: ` : "", na = il.length > 1 ? `البند ${i + 1}: ` : "";
         said.push(b(`${n}unit price ${ic} ${price(l.unitPrice, ic)} on the invoice, ${ic} ${price(p.unitPrice, ic)} on the proforma`,
           `${na}سعر الوحدة ${ic} ${price(l.unitPrice, ic)} في الفاتورة، و${ic} ${price(p.unitPrice, ic)} في الفاتورة المبدئية`));
+        keys.push(`price ${l.hs ?? ""} ${ic} ${l.unitPrice} ${p.unitPrice}`);
       }
     });
     // (nothing to match line by line: the totals, the one figure both give)
-    if (!matched && pf.total && inv.total && Math.abs(pf.total - inv.total) > Math.max(0.01, pf.total * 0.0001))
+    if (!matched && pf.total && inv.total && Math.abs(pf.total - inv.total) > Math.max(0.01, pf.total * 0.0001)) {
       said.push(fragment(msg("engine.proformaCheck.2", { ic: { code: `${ic}` }, ic2: { code: `${money(inv.total, ic)}` }, ic3: { code: `${cur || ic}` }, ic4: { code: `${money(pf.total, cur || ic)}` } })));
+      keys.push(`total ${ic} ${inv.total} ${pf.total}`);
+    }
   }
   const ids = invs.map((d) => d.id);
-  const agreed = s.priceAgreed && ids.every((id) => s.priceAgreed!.invoices.includes(id)) ? s.priceAgreed : undefined;
-  if (said.length && !agreed) return { key: "proforma", label, state: "warn", docs: ids,
+  // (an agreement recorded before 17 November names the invoices it was given on)
+  const pa = s.priceAgreed;
+  const agreed = pa && (pa.prices ? keys.every((k) => pa.prices!.includes(k)) : ids.every((id) => pa.invoices.includes(id))) ? pa : undefined;
+  if (said.length && !agreed) return { key: "proforma", label, state: "warn", docs: ids, about: keys,
     detail: renderBi(msg("said.items", { items: { list: said.map((x) => ({ text: x })), join: "semi" } })) };
   if (said.length) return { key: "proforma", label, state: "pass", docs: ids,
     detail: renderBi(msg("engine.proforma.agreed", { items: { list: said.map((x) => ({ text: x })), join: "semi" }, at: { date: agreed!.at } })) };

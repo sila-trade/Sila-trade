@@ -1,11 +1,12 @@
 import { countOf, msg, renderBi, fragment, counted } from "./msg";
 import { type Bi, arN, listIn } from "../i18n";
 import { HOME } from "./home";
-import { ARCHIVED, docOn, itemsNamed } from "./catalog";
+import { docOn, itemsNamed } from "./catalog";
 import { agentOf, beingPrepared, cmpDate, declarationOf, declStage, isActionable, isOpen, owedNow, releaseOf, stage } from "./engine";
 import { docsWithBank } from "./bank";
-import type { Mandate, Me, Shipment, Stage, State } from "./types";
+import type { Mandate, Me, Shipment, State } from "./types";
 import { sentBack } from "./rows";
+import { openFor } from "./policy";
 
 // What the broker's declaration sheet says (broker/declaration/page.tsx): where the declaration stands and who acts next,
 // what holds it, and the filing package, as functions of the file and of who reads it (the owner, 5 November: every
@@ -130,10 +131,6 @@ export function brokerNextStep(s: Shipment, st: State, me: string, now = Date.no
 export const brokerFiles = (st: State, broker: string) => st.shipments.filter((s) => s.broker === broker);
 
 /** Files that need someone first: problems, then the broker's own documents, then ready, collecting, declared. */
-/** A client's past files, declared (Sila's part done) or cancelled: folded away under the open ones. */
-const DONE: Stage[] = ARCHIVED;
-/** Past: cancelled, or declared and filed (an approved declaration is still the broker's to file in MicroClear). */
-export const pastFile = (s: Shipment) => DONE.includes(stage(s)) && declStage(s) !== "approved";
 const RANK = { problems: 0, held: 0, ready: 2, collecting: 3, declared: 4, cancelled: 7 } as const;
 
 export type Client = { id: string; files: Shipment[]; open: Shipment[]; urgent: boolean; mandate?: Mandate };
@@ -149,6 +146,6 @@ export function clientsOf(me: Pick<Me, "st" | "org">, now = Date.now()): Client[
   const ids = [...new Set([...files.map((s) => s.importer), ...mandates.map((m) => m.importer)])];
   return ids.map((id) => {
     const mine = files.filter((s) => s.importer === id).sort((a, b) => rank(a) - rank(b) || cmpDate(a.eta, b.eta));
-    return { id, files: mine, open: mine.filter((s) => !pastFile(s)), urgent: mine.some((s) => rank(s) <= 1), mandate: mandates.find((m) => m.importer === id) };
+    return { id, files: mine, open: mine.filter((s) => openFor(st, s, me.org.id)), urgent: mine.some((s) => rank(s) <= 1), mandate: mandates.find((m) => m.importer === id) };
   }).sort((a, b) => Number(b.urgent) - Number(a.urgent) || b.open.length - a.open.length);
 }

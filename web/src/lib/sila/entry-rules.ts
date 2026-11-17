@@ -1,6 +1,6 @@
 // The document form's rules, apart from its screen (components/sila/entry.tsx): where a form starts, what it asks and
 // refuses, and what it sends. In the core, so the rules are tested where they are kept.
-import { countOf } from "./msg";
+import { countOf, msg, renderBi } from "./msg";
 import { homeAt, kwDay } from "../format";
 import type { Entered } from "./actions";
 import { DOC_GROUPS, incotermOf, isBill, POSTS, TRANSPORT_ITEMS } from "./catalog";
@@ -179,6 +179,10 @@ export function entryProblem(type: DocType, e: Entered, tx: (en: string, ar: str
     // (a weight certificate weighs goods in bulk, which come in no packages: its weight, net as a draft survey gives it or gross)
     if (weighsOnly(type) && lines.some((l) => !(l.grossKg > 0) && !(l.netKg > 0))) return tx("Each line needs its weight.", "يحتاج كل بند إلى وزنه.");
     if (k === "packing" && !weighsOnly(type) && lines.some((l) => !(l.packages > 0) || !(l.grossKg > 0))) return tx("Each line needs its packages and gross weight.", "يحتاج كل بند إلى عدد الطرود والوزن القائم.");
+    // the gross weight is the goods and their packing: never less than the net (manual run E1 again: a packing list read
+    // as printed, 13,976 kg gross against 14,400 net on one line, was signed into the file)
+    const light = lines.findIndex((l) => l.grossKg > 0 && l.netKg > 0 && l.grossKg < l.netKg);
+    if (light >= 0) { const m = renderBi(msg("entry.grossBelowNet", { n: { code: `${light + 1}` } })); return tx(m.en, m.ar); }
   }
   if (e.incoterm?.trim() && !incotermOf(e.incoterm).rule) return tx("Pick the Incoterm the document names.", "اختاروا شرط التسليم الوارد في المستند.");
   if (TRANSPORT.includes(type) && e.consignee === undefined) return tx("Pick the consignee the document names.", "اختاروا المرسل إليه المذكور في المستند.");

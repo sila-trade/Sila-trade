@@ -8,7 +8,7 @@ import { kybStatus } from "./kyb";
 import { amendmentCard, collectionStepList, collectionTermsRows, comingCard, goodsCard, presentCard, presentedCard } from "./bank-card";
 import { billIssuedOnce, billIssuer, billShipper, billStage, draftBill, guaranteeLine, guaranteeOf, handOverBy, isEbl } from "./bills";
 import { askedAgain, billRow, DOC_GROUPS, docAs, docOn, isBill, sellerCarries, TRANSPORT_ITEMS } from "./catalog";
-import { agentOf, declStage, dueOf, handable, handOf, hasArrived, isDeclared, isOpen, reasonNow, ruleNote, verifyAsk } from "./engine";
+import { agentOf, declStage, dueOf, handable, handOf, hasArrived, isAsk, isDeclared, isOpen, reasonNow, ruleNote, verifyAsk } from "./engine";
 import { partAr } from "./parties";
 import { sendsForYouWords } from "./file-words";
 import { clock } from "./env";
@@ -326,7 +326,11 @@ function askedBlock(st: State, s: Shipment, org: string, a: Actor, now: number, 
 export function rowNotes(st: State, s: Shipment, it: ChecklistItem, org: string, a: Actor): Bi[] {
   const q = askedByWords(st, s, it, org);
   const why = reasonNow(it), reason = why ? (q ? fragment(msg("filePage.rowNotes.1", { q: { text: q }, reason: { text: why } })) : why) : undefined;
-  return [...(amendmentAsked(it) ? [amendmentAsked(it)!.reason] : []), ...ownWarnings(s, it, org, correctable(st, s, a, it)), ...(reason ? [reason] : [])];
+  // a document another company on the file asked of it: who asked (manual run E1 again: the broker's request for a
+  // packing list reached the supplier as "Submit the packing list", no word of who wanted it)
+  const asker = isAsk(it) && isOpen(it) && !!it.asker && it.asker !== org ? st.orgs[it.asker]?.short : undefined;
+  const askedBy = asker ? renderBi(msg("filePage.rowNotes.asked", { n: { text: asker } })) : undefined;
+  return [...(askedBy ? [askedBy] : []), ...(amendmentAsked(it) ? [amendmentAsked(it)!.reason] : []), ...ownWarnings(s, it, org, correctable(st, s, a, it)), ...(reason ? [reason] : [])];
 }
 
 /** The sets presented to a bank, or through it (bank-acts.tsx PresentedToYou): each by its number, its documents and

@@ -103,6 +103,18 @@ describe("a whole read kept for a company's desk", () => {
     expect((await read(a)).state.orgs.ningbo.name.en).toBe("Ningbo Renamed Again Co.");
   });
 
+  it("is read again at once by a company the change takes off a file: the brokerage that declined it (manual run E2)", async () => {
+    const [imp] = seats.filter((s) => s.org === "gulf"), brk = seats.find((s) => s.org === "mirqab")!;
+    // the importer gives its appointed broker a new shipment, and the broker's desk lists it among its requests
+    await act(imp, "createShipment", [{ mode: "sea", country: "CN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "FOB Ningbo", codes: ["940330100000"], share: false, payment: "open", broker: "mirqab" }]);
+    const id = (await pool.query<{ id: string }>("select id from shipments where awaiting_broker = 'mirqab' and importer = 'gulf' order by created_at desc limit 1")).rows[0]?.id;
+    expect(id).toBeDefined();
+    expect((await read(brk)).state.asked?.some((x) => x.id === id)).toBe(true);
+    // it declines: the next read of its desk no longer offers it, kept read or not
+    await act(brk, "declineShipment", [id, "No capacity this month"]);
+    expect((await read(brk)).state.asked?.some((x) => x.id === id)).toBe(false);
+  });
+
   it("is kept when a person marks their own notices read, which they then read as read", async () => {
     const [a, b] = seats.filter((s) => s.org === "gulf");
     await read(a);

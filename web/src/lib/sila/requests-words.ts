@@ -22,6 +22,14 @@ export function brokerAnsweredWords(st: Pick<State, "orgs">, a: { importer: stri
 /** Declining a shipment, or an importer's appointment. */
 export const brokerDeclineTitle = (st: Pick<State, "orgs">, d: { importer: string; file?: string }): Bi => { const n = short(st, d.importer); return d.file ? renderBi(msg("requests.brokerDeclineTitle.1", { file: { code: `${d.file}` } })) : renderBi(msg("requests.brokerDeclineTitle.2", { n: { text: n, owns: true } })); };
 
+/**
+ * What declining does, under its title: the importer is told and chooses another broker. A shipment's title names only
+ * the file, so the line names the importer (manual run E2: "It is told, and chooses another broker for it." under
+ * "Decline shipment SF-26-01025", "it" with no company before it); an appointment's title names the importer already.
+ */
+export const brokerDeclineLine = (st: Pick<State, "orgs">, d: { importer: string; file?: string }): Bi =>
+  d.file ? renderBi(msg("requests.brokerDeclineLine.1", { n: { text: short(st, d.importer) } })) : renderBi(msg("requests.brokerDeclineLine.2"));
+
 /** An importer's appointment asked of the broker, signed on its day. */
 export const appointmentAskedWords = (from: string): Bi => renderBi(msg("requests.appointmentAskedWords.1", { from: { date: from } }));
 

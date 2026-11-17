@@ -11,12 +11,12 @@ import { nowMinute } from "@/components/sila/bits";
 import { Arriving, DueSoon, NeedsYou } from "@/components/sila/overview";
 import { deskPage } from "@/lib/sila/desk-page";
 import { btn, Card, cx, Empty, field, label, Modal, PageHeader, TabBar } from "@/components/ui";
-import { dueOf, isActionable, isDone, isOpen, owedNow, stage } from "@/lib/sila/engine";
+import { dueOf, isActionable, isOpen, owedNow, stage } from "@/lib/sila/engine";
 import { useMe, type Me } from "@/lib/sila/me";
 import { usePages } from "@/components/sila/pages";
 import { found, SearchBox } from "@/components/sila/search";
 import { inviteClient } from "@/lib/sila/store";
-import { invitesClients } from "@/lib/sila/policy";
+import { invitesClients, openFor } from "@/lib/sila/policy";
 import { InvitationLink } from "@/components/sila/share-link";
 import { heldBack } from "@/lib/sila/bank";
 import { BROKER_DESK_UI } from "@/lib/sila/broker-ui";
@@ -38,7 +38,7 @@ export default function Desk() {
   const close = () => { setInviting(false); setSent(null); setInv({ name: "", email: "" }); };
   if (!me) return null;
   // still moving, and an approved declaration until its MicroClear number is recorded (filing it is the broker's step)
-  const live = brokerFiles(me.st, me.org.id).filter((s) => !isDone(s));
+  const live = brokerFiles(me.st, me.org.id).filter((s) => openFor(me.st, s, me.org.id));
   const clients = clientsOf(me, nowMinute());
   // the desk's lists as its model lays them out (desk-page.ts deskPage): what needs the broker, the files by arrival, the
   // documents due; the clients' cards between them

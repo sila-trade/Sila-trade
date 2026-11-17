@@ -1,11 +1,11 @@
 import { isBill, billRow } from "./catalog";
 import { eblCardWords, eblGoesTo, bankFileLine, bankReleaseWords, titlePassWords, titleStepWords,     recordGuaranteeWords, returnGuaranteeWords, anotherBankWords } from "./bank-words";
-import { sentForSeller, canAnswerSurrender, brokerAsked, canAmend, canShare, onImporterSide,   canRecordBankRelease, canRecordGuarantee,  canReturnGuarantee, canReturnGuaranteeToBank, canCancelGuarantee, canAskAnotherBank, guaranteeKeeps, type Actor } from "./policy";
+import { sentForSeller, canAnswerSurrender, brokerAsked, canAmend, canShare, onImporterSide,   canRecordBankRelease, canRecordGuarantee,  canReturnGuarantee, canReturnGuaranteeToBank, canCancelGuarantee, canAskAnotherBank, openFor, type Actor } from "./policy";
 import { creditPending,  titleNextNow } from "./bank";
 import { bankRole, CUSTOMS, seesDoc } from "./view";
 import { nowIso } from "./env";
 import { billIssuer, draftBill, eblOf, guaranteeLine, holdsActiveEbl, isEbl, originalsLine } from "./bills";
-import { fileParties, hasArrived, isDone, isOpen } from "./engine";
+import { fileParties, hasArrived, isOpen } from "./engine";
 import { askedByWords, askedItemLine, askedWords, cameInWords, forwarderSendsLine, originalsCardWords, requestedLine, declineAskedWords, linkClosedWords, linkHeadWords } from "./link-words";
 import { laterWords, notYet, usuallyWords } from "./item-words";
 import { brokerLineWords, closeWords, customsSwitchWords, overviewWords } from "./file-words";
@@ -111,7 +111,7 @@ export function pageOpens(st: State, s: Shipment, org: string, a: Actor): PageBl
   }
   // the file on the reader's desk: where the goods are, and the documents due on it, by who owes them (overview.tsx
   // Arriving, DueSoon; desk-card.ts). A shipping line or agent sees only its own deadlines.
-  if (o && o.kind !== "bank" && o.kind !== "agency" && fileParties(s).includes(org) && (!isDone(s) || guaranteeKeeps(st, s, org))) add("the file on the desk", [whereNow(s, now), dueOn(st, s, org, a, now, o.kind === "carrier")]);
+  if (o && o.kind !== "bank" && o.kind !== "agency" && fileParties(s).includes(org) && openFor(st, s, org)) add("the file on the desk", [whereNow(s, now), dueOn(st, s, org, a, now, o.kind === "carrier")]);
   // the documents sent to a party on its own page, by who sent them (party-screen.tsx ReleasedToYou; link-card.ts)
   // (the documents sent to a party ride on their blocks of its page: file-page.ts releasedBlocks)
   // the brokerage's requests: the shipments and appointments waiting for its answer, each shipment in brief

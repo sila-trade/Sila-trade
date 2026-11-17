@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Fragment, useState } from "react";
 import { Check, X } from "lucide-react";
 import { MODE_ICON, OrgLine, useNow, useSay } from "@/components/sila/bits";
-import {    brokerAnsweredWords, brokerDeclineTitle } from "@/lib/sila/requests-words";
+import { brokerAnsweredWords, brokerDeclineLine, brokerDeclineTitle } from "@/lib/sila/requests-words";
 import type { State } from "@/lib/sila/types";
 import { askedOf, briefCard, requestsPage } from "@/lib/sila/requests-card";
 import type { PageBlock } from "@/lib/sila/page";
@@ -142,7 +142,7 @@ export default function Requests() {
         onAccept={(x) => { setBrief(null); void (brief?.appointment ? accept(x.importer) : take(x.importer, x.id)); }} />
       <Modal open={!!declining} onClose={() => { setDeclining(null); setReason(""); }} title={declining ? say(brokerDeclineTitle(st, declining)) : ""}
         footer={<><button onClick={() => { setDeclining(null); setReason(""); }} className={btn.ghost}>{say(UI.cancel)}</button><button onClick={() => void decline()} className={btn.primary}>{say(BROKER_REQUESTS_UI.decline)}</button></>}>
-        <p className="text-[13px] text-muted">{declining?.file ? say(BROKER_REQUESTS_UI.itIsToldAndChooses) : say(BROKER_REQUESTS_UI.itIsToldAndChooses2)}</p>
+        <p className="text-[13px] text-muted">{declining ? say(brokerDeclineLine(st, declining)) : ""}</p>
         <label className={cx(label, "mt-4")} htmlFor="decline-why">{say(BROKER_REQUESTS_UI.reasonOptional)}</label>
         <textarea id="decline-why" rows={3} maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} className={field} />
       </Modal>

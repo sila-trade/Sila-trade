@@ -601,6 +601,9 @@ function releasedTo(st: State, org: string): State {
       // order the whole file gave, never one worked out from the party's part of it: manual run 7, M113)
       stepOrder: s.stepOrder ?? stepOrderOf(s, clock(), !creditPending(st, s), st.bankSets ?? [], st.docs),
       docs: s.docs.filter(ok),
+      // the number of a document it isn't sent stays with the document: the commercial invoice's is the sale's (manual
+      // run E1 again: the shipping agent's link read "SF-26-01024 · CAZ-EXP-26-0818")
+      refs: invoice && hide.has(invoice) ? { ...s.refs, invoice: undefined } : s.refs,
       creditCancel: cancelHidden ? undefined : s.creditCancel,
       // what it sent and was sent, never what others sent each other
       sent: s.sent?.some((x) => x.org === org || x.to === org) ? s.sent.filter((x) => x.org === org || x.to === org) : undefined,

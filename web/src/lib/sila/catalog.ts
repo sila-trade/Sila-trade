@@ -210,8 +210,6 @@ export const STAGES: Stage[] = ["collecting", "problems", "ready"];
 export const stageName = (s: Pick<Shipment, "declaration">, k: Stage): Bi =>
   k === "declared" && releaseOf(s) ? b("Released", "أُفرج عنها")
     : k === "declared" && declStage(s) !== "approved" ? b("Declared", "قُدّم البيان") : STAGE[k].label;
-/** The archive: files declared (Sila's part done) or cancelled, kept as they are and out of the working lists. */
-export const ARCHIVED: Stage[] = ["declared", "cancelled"];
 
 export const CHECK_STATE: Record<CheckState, { label: Bi; tone: Tone }> = {
   pass: { label: b("Pass", "ناجح"), tone: "ok" },

@@ -3150,6 +3150,8 @@ export const MESSAGES = {
   "requests.brokerAnsweredWords.2": { en: "You declined {n} appointment. It was told.", ar: "اعتذرتم عن تفويض {n}، وأُبلغ بذلك.", p: { n: "text" }, moved: true },
   "requests.brokerDeclineTitle.1": { en: "Decline shipment {file}", ar: "الاعتذار عن الشحنة {file}", p: { file: "code" }, moved: true },
   "requests.brokerDeclineTitle.2": { en: "Decline {n} appointment", ar: "الاعتذار عن تفويض {n}", p: { n: "text" }, moved: true },
+  "requests.brokerDeclineLine.1": { en: "{n} is told, and chooses another broker for it.", ar: "يُبلَّغ {n} بذلك، ويختار مخلّصاً آخر لها.", p: { n: "text" } },
+  "requests.brokerDeclineLine.2": { en: "It is told, and chooses another broker for its shipments.", ar: "يُبلَّغ بذلك، ويختار مخلّصاً آخر لشحناته." },
   "requests.appointmentAskedWords.1": { en: "Asks you to be its customs broker · signed {from}", ar: "تطلب أن تكونوا مخلّصها الجمركي · وُقّع {from}", p: { from: "date" } },
   "requests.arrivalWords.1": { en: "arrived {eta}", ar: "وصلت {eta}", p: { eta: "date" } },
   "requests.arrivalWords.2": { en: "arrives {eta}", ar: "تصل {eta}", p: { eta: "date" } },
@@ -3351,6 +3353,7 @@ export const MESSAGES = {
   "entry.toShipperOrderWords.1": { en: "To order of the shipper, {shipper}", ar: "لأمر الشاحن، {shipper}", p: { shipper: "text" }, moved: true },
   "entry.presentationDaysWords.1": { en: "Days after shipment to present the documents ({presentationDays} if it doesn't say)", ar: "أيام تقديم المستندات بعد الشحن ({presentationDays} إن لم يذكرها)", p: { presentationDays: "code" }, moved: true },
   "entry.lineNoWords.1": { en: "Line {n}", ar: "البند {n}", p: { n: "code" } },
+  "entry.grossBelowNet": { en: "Line {n}: the gross weight is less than the net weight. Check both against the document; if the document states them so, its issuer corrects it.", ar: "البند {n}: الوزن القائم أقل من الوزن الصافي. راجعوا الوزنين في المستند؛ وإن ذكرهما المستند هكذا فمُصدره يصحّحه.", p: { n: "code" } },
   "entry.removeLineWords.1": { en: "Remove line {n}", ar: "احذفوا البند {n}", p: { n: "code" } },
   "entry.fileDeclaresWords.1": { en: "The file declares {code}{v2, select, yes {, {v}} other {}}. A different code here is flagged on the file.", ar: "يصرّح الملف بالرمز {code}{v2, select, yes {، {v}} other {}}. ويُنبَّه في الملف إلى أي رمز مختلف هنا.", p: { code: "code", v: "text", v2: "key" }, moved: true },
   "entry.standsInBlock.1": { en: "{kept}.", ar: "{kept}.", p: { kept: "text" }, moved: true },
@@ -3468,6 +3471,7 @@ export const MESSAGES = {
   // ---------------------------------------------------------------- file-page.ts, more as it says each
   "filePage.amendmentBlock.1": { en: "{was} → {now}", ar: "{was} → {now}", p: { was: "text", now: "text" }, moved: true },
   "filePage.rowNotes.1": { en: "{q}{reason}", ar: "{q}{reason}", p: { q: "text", reason: "text" }, moved: true },
+  "filePage.rowNotes.asked": { en: "{n} asked for it.", ar: "طلبه {n}.", p: { n: "text" } },
   "filePage.presentedBlock.1": { en: "{count} · {standing}", ar: "{count} · {standing}", p: { count: "text", standing: "text" }, moved: true },
   "filePage.guideBy.1": { en: "By {l}", ar: "المسؤول: {l}", p: { l: "text" }, moved: true },
   "filePage.stepStatus.1": { en: "{base} {ind}", ar: "{base} {ind}", p: { base: "text", ind: "text" }, moved: true },
@@ -3686,6 +3690,7 @@ export const MESSAGES = {
   "lead.planOf.889": { en: "{start, select, yes {Due} other {due}} before the goods ship", ar: "الموعد قبل شحن البضاعة", p: { start: "key" } },
   "lead.planOf.890": { en: "{start, select, yes {Due} other {due}} before the goods arrive", ar: "الموعد قبل وصول البضاعة", p: { start: "key" } },
   "lead.planOf.891": { en: "{start, select, yes {Due} other {due}} within the free time after arrival", ar: "الموعد خلال المهلة المجانية بعد الوصول", p: { start: "key" } },
+  "lead.planOf.892": { en: "{start, select, yes {Needed} other {needed}} now{m, select, ship {: the goods have shipped} arrive {: the goods have arrived} other {}}", ar: "مطلوب الآن{m, select, ship {: شُحنت البضاعة} arrive {: وصلت البضاعة} other {}}", p: { start: "key", m: "key" } },
 } as const satisfies Record<string, MsgEntry>;
 
 export type MsgId = keyof typeof MESSAGES;

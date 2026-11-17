@@ -244,6 +244,19 @@ describe("the broker's declaration sheet as data", () => {
   });
 });
 
+describe("the declaration sheet once the goods are released (manual run E1 again)", () => {
+  it("the release says who marked it, the day and the customs reference on one line, as finished work does", () => {
+    const s = st.shipments.find((x) => !!x.broker && x.declaration.state === "approved" && !!x.declaration.approvedBy)!;
+    const who = Object.values(st.people).find((p) => p.org === s.broker && isLicensed(p))!;
+    s.declaration = { ...s.declaration, state: "filed", tempNo: "TD-2026-0458213", filedAt: "2026-11-17T09:00:00.000Z",
+      release: { ref: "RL-26-0458213", on: "2026-11-17", by: who.id, org: s.importer, at: "2026-11-17T10:00:00.000Z" } };
+    const steps = declarationSheetPage(st, s, { org: s.broker!, person: who.id }).find((x) => x.id === "the declaration's steps")!.steps!;
+    const release = steps.find((x) => x.key === "release")!;
+    expect(release.state).toBe("done");
+    expect(metaLine(release.meta!, "en", (iso) => iso.slice(0, 10))).toBe(`${st.orgs[s.importer].short.en} · RL-26-0458213 · 2026-11-17`);
+  });
+});
+
 describe("a failing check on the declaration sheet", () => {
   it("is said once, in what is still open: never again under the signing step or in the filing package (D433)", () => {
     const s = st.shipments.find((x) => !!x.broker && x.declaration.state === "not_ready" && Object.values(st.people).some((p) => p.org === x.broker && isLicensed(p)))!;

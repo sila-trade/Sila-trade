@@ -14,15 +14,15 @@ import { brokerNextStep } from "@/lib/sila/broker-words";
 import { laterWords } from "@/lib/sila/item-words";
 
 const TONE = { neutral: "text-muted", warn: "text-warn", bad: "text-bad", ok: "text-ok", mark: "text-mark" } as const;
-import { pastFile as past } from "@/lib/sila/broker-words";
+import { openFor } from "@/lib/sila/policy";
 import { T_CLIENT_UI } from "@/lib/sila/trade-ui";
 import { rowReason, sentBack, toAskOf } from "@/lib/sila/rows";
 
 /** A client's files: the open ones with what each still needs, and the past ones folded away (open when nothing else is). */
 export function ClientFiles({ me, files, onSubmit }: { me: Me; files: Shipment[]; onSubmit: (file: string, key: string) => void }) {
   const say = useSay();
-  const open = files.filter((s) => !past(s));
-  const done = files.filter(past);
+  const open = files.filter((s) => openFor(me.st, s, me.org.id));
+  const done = files.filter((s) => !openFor(me.st, s, me.org.id));
   const [showDone, setShowDone] = useState(open.length === 0);
   return (
     <>

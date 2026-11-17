@@ -9,14 +9,17 @@ const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "
 const kuwaitDay = (t: number) => new Date(t + 3 * 3_600_000).toISOString().slice(0, 10);
 
 /** A text's sentences, each line and each sentence on its own; list lines ("- …") and facts ("File: …") left out. */
+/** A line the measure doesn't read as sentences: a bullet, or a label and its value ("Last day: 12 Oct 2026"). */
+const unread = (l: string) => /^\s*[-•]\s/.test(l) || /^\s*[\p{L} ]{2,24}:\s/u.test(l);
+/** One line's sentences (never inside brackets: "(Decree 24. Stockholm Convention)" is one sentence's reference, not two). */
+function splitLine(l: string): string[] {
+  const out: string[] = []; let depth = 0, from = 0;
+  for (let i = 0; i < l.length; i++) { const c = l[i]; depth += c === "(" ? 1 : c === ")" && depth > 0 ? -1 : 0;
+    if (!depth && /[.!?؟]/.test(c) && /\s/.test(l[i + 1] ?? "")) { out.push(l.slice(from, i + 1)); from = i + 1; } }
+  return [...out, l.slice(from)].map((x) => x.trim()).filter(Boolean);
+}
 function sentences(text: string): string[] {
-  // (never inside brackets: "(Decree 24. Stockholm Convention)" is one sentence's reference, not two sentences)
-  const split = (l: string) => { const out: string[] = []; let depth = 0, from = 0;
-    for (let i = 0; i < l.length; i++) { const c = l[i]; depth += c === "(" ? 1 : c === ")" && depth > 0 ? -1 : 0;
-      if (!depth && /[.!?؟]/.test(c) && /\s/.test(l[i + 1] ?? "")) { out.push(l.slice(from, i + 1)); from = i + 1; } }
-    return [...out, l.slice(from)]; };
-  return text.split(/\n+/).filter((l) => !/^\s*[-•]\s/.test(l) && !/^\s*[\p{L} ]{2,24}:\s/u.test(l))
-    .flatMap(split).map((x) => x.trim()).filter(Boolean);
+  return text.split(/\n+/).filter((l) => !unread(l)).flatMap(splitLine);
 }
 // (words that carry nothing alone: a sentence is the same as another by what it says, not by its names, dates and stops)
 const LIGHT = new Set(["co", "a", "an", "to", "of", "on", "in", "at", "for", "by", "and", "or", "it", "its", "is", "was", "are", "be", "you", "your", "once", "with", "from", "this", "that", "has", "have", "then",
@@ -103,14 +106,17 @@ export function leftToSay(line: string, said: string, rawNames: string[] = [], r
   const { text, names, things } = shielded(said, rawNames, rawThings);
   const them = sentences(text).map((x) => ({ w: wordsOf(x, names, things), n: numbersOf(x) }));
   const own = shielded(line, rawNames, rawThings);
-  return sentences(own.text).filter((x) => {
+  // (a line the measure doesn't read is kept as it is, never dropped unread: the seller's lead under a credit, "Needed
+  // now: the goods have shipped. Under credit …, the documents were due at …", lost the credit's last day with it)
+  return own.text.split(/\n+/).flatMap((l) => (unread(l) ? [{ x: l.trim(), keep: true }] : splitLine(l).map((x) => ({ x, keep: false })))).filter(({ x, keep }) => {
+    if (keep) return !!x;
     const w = wordsOf(x, own.names, own.things), n = numbersOf(x);
     // (the same, by the page check's measure; or nothing more than one sentence said already, its words and its figures
     // all in it: "Bayan Foods Trading marked it paid on 17 Nov 2026. Once the funds are with you, record the payment."
     // under a lead saying both and then whom to remit to, two words each once the names are set aside, so the measure
     // kept them: manual run 24)
     return !them.some((y) => (w.length >= 3 && y.w.length >= 3 && sameOnPage(w, y.w)) || (w.length >= 2 && w.every((z) => y.w.includes(z)) && n.every((z) => y.n.includes(z))));
-  }).join(" ").replace(/\u2024/g, ".").trim();
+  }).map(({ x }) => x).join(" ").replace(/\u2024/g, ".").trim();
 }
 /** A sentence's figures, each as it is written: "17 Nov 2026" holds 17 and 2026, "USD 1,000" holds 1 and 000. */
 const numbersOf = (x: string): string[] => x.match(/\d+/g) ?? [];

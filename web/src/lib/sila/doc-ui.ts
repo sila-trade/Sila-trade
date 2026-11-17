@@ -170,7 +170,9 @@ export const ADD_DOC_UI = {
 
 export const SUBMIT_UI = {
   aPdfOrPhotosOf: b("A PDF, or photos of its pages. Sila fingerprints it and checks it against the rest of the file.", "ملف PDF، أو صور صفحاته. تأخذ صلة بصمته وتطابقه مع بقية الملف."),
+  aPdfOrPhotosAsked: b("A PDF, or photos of its pages. Sila fingerprints it.", "ملف PDF أو صور صفحاته. يسجّل Sila بصمته."),
   afterYouSignTheChecks: b("After you sign, the checks run straight away. Everyone on the file sees the result.", "بعد التوقيع تُشغَّل الفحوصات فوراً ويرى الجميع النتيجة."),
+  afterYouSignAsked: b("After you sign, it goes to the company that asked for it and to any you tick above.", "بعد التوقيع يذهب إلى الشركة التي طلبته وإلى من تختارونهم أعلاه."),
   chooseAnotherFile: b("Choose another file", "اختاروا ملفاً آخر"),
   chooseTheFile: b("Choose the file", "اختاروا الملف"),
   chooseTheFileFirst: b("Choose the file first.", "اختاروا الملف أولاً."),

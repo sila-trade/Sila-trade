@@ -4,6 +4,7 @@ import { FORM } from "./form";
 import { exportGaps, recheck, runChecks } from "@core/engine";
 import { briefOf } from "@core/brief";
 import { correctionsOpen } from "@core/procedure";
+import { sentBack } from "@core/rows";
 import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
 import type { Doc, State } from "@core/types";
@@ -39,8 +40,9 @@ const INV: Entered = { number: "NB-INV-26-0091", currency: "USD", incoterm: "CFR
 const PL: Entered = { number: "NB-PL-26-0091", lines: GOODS.map((g) => line(g, { qty: 0, unitPrice: 0, value: 0 })) };
 const COO: Entered = { number: "CCPIT-NB-26-44120", issuedIn: "CN", issuingBody: "CCPIT Ningbo", lines: GOODS.map((g) => line(g, { hs: g.hs.slice(0, 6), qty: 0, unitPrice: 0, value: 0, netKg: 0, grossKg: 0, packages: 0 })) };
 const send = (type: string, e: Entered) => FORM.submitDocument(st, supplier, FILE, itemOf(type).key, { name: `${type}.pdf`, size: 1000 }, "link", undefined, structuredClone(e));
-// a correction, as in the product: the importer sends the document back and its sender sends a new version
-const resend = (type: string, e: Entered) => { COMMANDS.returnItem(st, importer, FILE, itemOf(type).key, { en: "Check it", ar: "راجعها" }); send(type, e); };
+// a correction, as in the product: the importer sends the document back and its sender sends a new version (one the
+// checks sent back already is only sent again: it isn't sent back twice, policy.ts canReturn)
+const resend = (type: string, e: Entered) => { if (!sentBack(itemOf(type))) COMMANDS.returnItem(st, importer, FILE, itemOf(type).key, { en: "Check it", ar: "راجعها" }); send(type, e); };
 const copy = (d: Doc) => JSON.parse(JSON.stringify(d));
 const askCoo = () => rulesCoo(st, FILE);
 

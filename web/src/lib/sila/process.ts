@@ -191,10 +191,11 @@ export function stepsOf(s: Shipment, now: number, creditIn = true, sets: Pick<Ba
   const held = unnamed || (s.payment === "lc" && !filed && (credit.some((i) => !bankAsk(i) && isOpen(i)) || !creditIn)) || paying || dealFirst;
   // the importer's purchase order, which the supplier accepts before anything of its own (TRADE-FLOWS S2–S3; the owner,
   // 31 October): by its answer, or by its first document (orderOf). A file opened once the goods had shipped stands on
-  // an order long accepted; declined, it stays open until the importer names another supplier
+  // an order long accepted; declined, it stays open until the importer names another supplier, with no day of its own
+  // (the day is the acceptance's: a declined order's read as if accepted on it, manual run E2)
   const answer = orderOf(s);
   const steps: Step[] = [
-    ...(s.exporter && !openedShipped(s) ? [{ key: "order" as const, who: [s.exporter], items: [], state: filed || orderAnswer(s) === "accepted" ? "done" as const : "now" as const, when: answer?.at, since: s.createdAt }] : []),
+    ...(s.exporter && !openedShipped(s) ? [{ key: "order" as const, who: [s.exporter], items: [], state: filed || orderAnswer(s) === "accepted" ? "done" as const : "now" as const, when: orderAnswer(s) === "accepted" ? answer?.at : undefined, since: s.createdAt }] : []),
     ...(proforma.length ? [{ key: "proforma" as const, who: owners(proforma), items: proforma, state: unnamed ? "upcoming" as const : docState(proforma), when: firstDue(proforma) }] : []),
     ...(permitsBefore ? [approvalsStep] : []),
     // (the importer applies for the credit, with the supplier's proforma, and its bank issues it)

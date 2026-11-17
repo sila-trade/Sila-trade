@@ -1,14 +1,14 @@
 import type { Bi } from "../i18n";
 import { waitingOnWords } from "./broker-words";
-import { ARCHIVED, docOn, POSTS, STAGE, STAGES, stageName } from "./catalog";
+import { docOn, POSTS, STAGE, STAGES, stageName } from "./catalog";
 import { docsWithBank } from "./bank";
 import type { Tone } from "../labels";
 import { BITS_UI } from "./shell-ui";
 import { dueOnWords } from "./count-words";
-import { beingPrepared, byArrival, customsQuestions as questionsOnFile, dueOf, isDone, isOpen, isReleased, leavesFrom, partiesOf, progress, stage } from "./engine";
+import { beingPrepared, byArrival, customsQuestions as questionsOnFile, dueOf, isOpen, isReleased, leavesFrom, partiesOf, progress, stage } from "./engine";
 import { fromPlatformVesselWords, issuedByVesselWords } from "./ebl-words";
 import { agenciesOn, clock } from "./env";
-import { guaranteeKeeps, onImporterSide, partDone } from "./policy";
+import { onImporterSide, openFor, partDone } from "./policy";
 import type { Doc, Me, Shipment, Stage, State } from "./types";
 import { stepTone } from "./plan";
 import { eblHolderOf, eblOf } from "./bills";
@@ -29,8 +29,8 @@ export function fileList(st: State, rows: Shipment[], me?: Me, now = clock()) {
   // a file where the reader is off the importer's side (its supplier, the carrier's side): open until the goods are
   // released, in case more is asked of it, then in the archive; it reads its own part, never the importer's stages
   const away = (s: Shipment) => !!self && !onImporterSide(s, self) && self !== s.bank && self !== s.sellerBank;
-  // (the bank's shipping guarantee still out keeps it open for whoever has a step on it: policy.ts guaranteeKeeps)
-  const archived = (s: Shipment) => (away(s) ? isDone(s) : ARCHIVED.includes(stage(s))) && !(self && guaranteeKeeps(st, s, self));
+  // the archive: the files that aren't open for the reader any more (policy.ts openFor), whichever side it is on
+  const archived = (s: Shipment) => !openFor(st, s, self);
   const kept = rows.filter(archived).length;
   const stages = [...STAGES, ...(rows.some((s) => stage(s) === "held") ? ["held" as const] : [])];
   const tabs: { value: ListTab; label: Bi; count: number }[] = [

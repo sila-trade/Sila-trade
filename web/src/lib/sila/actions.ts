@@ -41,6 +41,7 @@ import { fileLine, fileTitle, readyTitle } from "./titles";
 import { countOf, counted, fragment, isMessage, type Msg, msg, type Ref, type RefOf, renderBi, type Words, wordsOf, edged } from "./msg";
 import { flagsFor } from "./open";
 import { flagTitle } from "./flag-words";
+import { sentBack } from "./rows";
 
 // Every change Sila makes, as a pure function of the state: `(st, actor, ...args)`. Each checks who may act (policy.ts)
 // and what has to happen first (procedure.ts) before it changes anything, and refuses with the reason when it can't
@@ -2701,7 +2702,7 @@ function lawStated(st: State, s: Shipment, type: DocType, e?: Entered) {
     `ناقص: ${listIn(what.map((x) => x.ar), "ar")}${lines.length ? ` في البند ${listIn(lines, "ar", { and: false })}` : ""}. ${why.map((x) => x.ar).join(". ")}`);
 }
 
-export function addDocument(st: State, a: Actor, shipId: string, type: DocType, file?: DocFile, entered?: Entered, replaces?: string) {
+export function addDocument(st: State, a: Actor, shipId: string, type: DocType, file?: DocFile, entered?: Entered, replaces?: string, via: "member" | "link" = "member") {
   const s = ship(st, shipId);
   // past the declaration only the banks' side adds to the file, for the credit or collection it still runs
   if (!onBanksSide(s, a.org)) stillOpen(s);
@@ -2715,7 +2716,9 @@ export function addDocument(st: State, a: Actor, shipId: string, type: DocType, 
   need(!replaces || (!!old && canReplace(st, s, a, old) && old.type === type), "not_replaceable",
     "Only a document your company added to this file, at its latest version, takes a new version", "لا يأخذ إصداراً جديداً إلا مستند أضافته شركتكم إلى هذا الملف، بآخر إصدار له");
   const t = now();
-  const doc = readDocument(s, type, a.org, a.person, t, { source: "member", ...(type === "FINLETTER" && s.bank ? { issuer: s.bank } : {}) });
+  // (how it came in, as the server says: from a link or from an account; manual run E1 again, a packing list added from
+  // the supplier's link read "from a verified account")
+  const doc = readDocument(s, type, a.org, a.person, t, { source: via, ...(type === "FINLETTER" && s.bank ? { issuer: s.bank } : {}) });
   applyEntered(doc, entered);
   keepFileCodes(st, s, doc, entered);
   if (file) { doc.fingerprint = file.sha256 ?? digest(`${file.name}|${file.size}|${doc.id}`); doc.file = file; }
@@ -4795,7 +4798,7 @@ export function confirmPriceChange(st: State, a: Actor, shipId: string) {
   need(canConfirmPriceChange(st, s, a), "not_now", "Only the importer confirms a price change it agreed with its seller, while the invoice's prices differ from the proforma's",
     "لا يؤكد تغيير السعر المتفق عليه إلا المستورد، ما دامت أسعار الفاتورة تختلف عن الفاتورة المبدئية");
   const c = priceDecision(s)!;
-  s.priceAgreed = { at: now(), by: a.person, invoices: [...c.docs] };
+  s.priceAgreed = { at: now(), by: a.person, invoices: [...c.docs], prices: [...(c.about ?? [])] };
   addEvent(s, now(), renderBi(msg("history.confirmPriceChange.1", { exporter: { org: s.exporter } }), { st }), nameOf(st, a), "applicant");
   recheck(st, s);
 }
@@ -6518,6 +6521,7 @@ export function returnItem(st: State, a: Actor, shipId: string, key: string, rea
   need(it.doc, "nothing_sent", "Nothing was sent yet to send back", "لم يُرسل شيء بعد لإعادته");
   need(a.org === s.importer || a.org === s.broker, "not_importer_side", "Only the importer, or the broker it released the document to, sends a document back", "لا يعيد المستند إلا المستورد أو المخلّص الذي أُفرج له عنه");
   need(it.owner !== a.org, "own_document", "A document isn't sent back by its own sender: send the corrected one", "لا يعيد المرسل مستنده: أرسلوا النسخة المصححة");
+  need(!sentBack(it), "already_returned", "It is already back with its sender for correction", "أُعيد بالفعل إلى مرسله لتصحيحه");
   need(canReturn(st, a, s, it), "not_released", "The document hasn't been sent to you", "لم يُرسل إليكم هذا المستند");
   need(reason.en.trim(), "no_reason", "Say what to correct", "اذكروا ما يجب تصحيحه");
   // a credit its bank issued is amended, never corrected: the applicant asks its bank for an amendment, and the credit

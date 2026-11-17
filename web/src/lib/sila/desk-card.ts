@@ -3,9 +3,9 @@ import { type Bi, lowerFirst, listIn } from "../i18n";
 import { kwDay, relDays } from "../format";
 import { heldBack } from "./bank";
 import { itemsNamed } from "./catalog";
-import { cmpDate, dueOf, fileParties, hasArrived, isActionable, isDone, isOverdue, shippedBy } from "./engine";
+import { cmpDate, dueOf, fileParties, hasArrived, isActionable, isOverdue, shippedBy } from "./engine";
 import { planFor, type Words } from "./plan";
-import { type Actor, canAcceptOrder, guaranteeKeeps } from "./policy";
+import { type Actor, canAcceptOrder, openFor } from "./policy";
 import type { ChecklistItem, Me, Shipment, State } from "./types";
 import { billIssuedOnce, draftBill } from "./bills";
 import { departurePassed } from "./arrival";
@@ -65,8 +65,8 @@ export const dueAcross = (st: State, files: Shipment[], org: string, a: Actor, n
 /** The files this organisation is on that aren't done: until they are cancelled or their goods released (engine.ts isDone). */
 // (a company off the importer's side keeps a file too until the goods are released, in case more is asked of it: the
 // owner, 1 November; it reads its own part on it, never the clearance: bits.tsx PartBadge)
-// (the bank's shipping guarantee still out keeps it, released or not: policy.ts guaranteeKeeps)
-export const liveFiles = (me: Pick<Me, "st" | "org">) => me.st.shipments.filter((s) => fileParties(s).includes(me.org.id) && (!isDone(s) || guaranteeKeeps(me.st, s, me.org.id)));
+// (the bank's shipping guarantee still out keeps it, released or not: policy.ts openFor)
+export const liveFiles = (me: Pick<Me, "st" | "org">) => me.st.shipments.filter((s) => fileParties(s).includes(me.org.id) && openFor(me.st, s, me.org.id));
 
 /**
  * What needs this person now, across every file: the next step of each file where it is theirs to take, one line

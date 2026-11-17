@@ -55,7 +55,9 @@ export function declarationSteps(st: State, s: Shipment, a: Actor): PageStep[] {
     // them, as recorded, a day, never a time)
     { key: "release", name: b("Released by customs", "إفراج الجمارك"), done: b("Released by customs", "أفرجت الجمارك عن البضاعة"), state: state(2),
       hint: releaseByImporterWords(),
-      meta: releaseOf(s) ? { who: st.orgs[releaseOf(s)!.org]?.short, at: releaseOf(s)!.on } : undefined,
+      // (finished work in one line, who, when and the customs reference: manual run E1 again, the broker's sheet left
+      // the reference out)
+      meta: releaseOf(s) ? { who: st.orgs[releaseOf(s)!.org]?.short, at: releaseOf(s)!.on, ref: releaseOf(s)!.ref } : undefined,
       // (the broker's, while it waits: who marks it, as the hint says before it is the step in hand)
       text: canRecordRelease(st, a, s) || releaseOf(s) ? [] : [releaseByImporterWords()] },
   ];

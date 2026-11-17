@@ -9,6 +9,21 @@ import { tdFields, type DcsaCtx } from "../src/dcsa/pint";
 const seat: Caller = { kind: "seat", userId: "00000000-0000-0000-0000-000000000000", sessionId: "t", ws: "trade", actor: { org: "gulf", person: "p-fatima" } };
 const SYSTEM: Caller = { kind: "system", actor: { org: "sila", person: "" } };
 
+describe("how a document came in is the server's to say (manual run E1 again)", () => {
+  // a packing list the supplier added from its link was recorded as from an account, and its record read "Inside Sila,
+  // from a verified account" beside the same supplier's invoice, "Request link (sender not yet a member)"
+  const link: Caller = { kind: "link", requestId: "r", shipment: "SF-26-01024", actor: { org: "azahar", person: "p-lucia" } } as unknown as Caller;
+  const added = (via?: string) => ["SF-26-01024", "PL", { name: "pl.pdf", size: 9000 }, { number: "CAZ-PL-26-0818" }, undefined, ...(via ? [via] : [])];
+  it("an added document is from the link it came by, whatever the sender says", () => {
+    expect(parseArgs("addDocument", added(), link).args[5]).toBe("link");
+    expect(parseArgs("addDocument", added("member"), link).args[5]).toBe("link");
+    expect(parseArgs("addDocument", added("link"), seat).args[5]).toBe("member");
+  });
+  it("as a submitted one is", () => {
+    expect(parseArgs("submitDocument", ["SF-26-01024", "PL", { name: "pl.pdf", size: 9000 }, "member", undefined, { number: "CAZ-PL-26-0818" }], link).args[3]).toBe("link");
+  });
+});
+
 describe("the server takes what is sent to it", () => {
   it("an invoice's car line with its year of manufacture, as the invoice form asks it (MOCI Resolution 59/2010)", () => {
     const line = (year: number) => ({ desc: { en: "Passenger car, 1.6 l petrol", ar: "سيارة ركاب، بنزين 1.6 لتر" }, hs: "870323000000", qty: 1, unit: "pcs", unitPrice: 14500, value: 14500,

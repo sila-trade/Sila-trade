@@ -634,7 +634,9 @@ export type Check = { key: string; label: Bi; state: CheckState; detail: Bi; doc
   /** What customs' signal weighs when it fails, and why, where the check's own words say more than a failure. */
   weighs?: { level: "high" | "medium"; why: Bi };
   /** Its warning is a signal to customs too (an origin no certificate covers). */
-  warnSignals?: true };
+  warnSignals?: true;
+  /** What it found, as the facts a decision on it binds to (the price differences the importer agrees to). */
+  about?: string[] };
 
 export type DeclState = "not_ready" | "draft" | "approved" | "filed" | "audited" | "released";
 export type Declaration = {
@@ -930,7 +932,9 @@ export type Shipment = {
   caught?: Record<string, string>;
   /** the importer's word that the invoice's prices differ from the proforma's by agreement, for the invoices it saw
    * (actions.ts confirmPriceChange): the check against the proforma passes on it */
-  priceAgreed?: { at: string; by: string; invoices: string[] };
+  /** The importer's word that the invoice's prices, where they differ from the proforma's, were agreed: the differences it
+   * agreed to (engine.ts proformaCheck), and the invoices it was given on. */
+  priceAgreed?: { at: string; by: string; invoices: string[]; prices?: string[] };
   declaration: Declaration;
   /** What follows the declaration, recorded by the broker or the importer with the reference the body or system gave
    * it (ending.ts): the duty paid, a body's decision from its notice (`decision:<body>`), the gate pass, the goods

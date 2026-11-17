@@ -7,7 +7,7 @@ import { fmtDate, fmtWhen, kwDay, relDays, sentences } from "../format";
 import { billForm, customsAt, CARRIAGE_TYPES, DOC, docOn, docsNamed, dueWords, hasAgent, incotermOf, readField, sellerCarries, TRANSPORT_ITEMS, isBill, billRow, transportRowType } from "./catalog";
 import { sheetAs, whoTo } from "./guide";
 import { askVsInvoiceWords, comingAsReadyWords } from "./bank-words";
-import { agentOf, agentRoleOf, amendmentWaiting, arrivalCome, askedOnly, askedRecently, askersOf, beingPrepared, billsAwaited, CHECK, cmpDate, collectingOf, customsQuestions, DAY, declarationOf, declStage, deliveredAgainst, disposalOf, dueOf, fileParties, handable, handOf, hasArrived, heldByBank, isActionable, isClosed, isDeclared, isDueSoon, isLater, isOpen, isOverdue, issuerOf, openedSinceAsked, orderOf, preparable, releaseOf, remindedToday as askedToday, reusedHere, ruleNote, sharedWithCustoms, shipped as transportIn, suppliersOf, underHouseBill, UNNAMED_AGENT, waitsFor } from "./engine";
+import { agentOf, agentRoleOf, amendmentWaiting, arrivalCome, askedOnly, askedRecently, askersOf, beingPrepared, billsAwaited, CHECK, cmpDate, collectingOf, customsQuestions, DAY, declarationOf, declStage, deliveredAgainst, disposalOf, dueOf, fileParties, handable, handOf, hasArrived, heldByBank, isActionable, isClosed, isDeclared, isDueSoon, isLater, isOpen, isOverdue, issuerOf, momentPassed, openedSinceAsked, orderOf, preparable, releaseOf, remindedToday as askedToday, reusedHere, ruleNote, sharedWithCustoms, shipped as transportIn, suppliersOf, underHouseBill, UNNAMED_AGENT, waitsFor } from "./engine";
 import { byDue, permitsFirst, stepRank } from "./process";
 import { addsFor, approveBlockers, billAtBank, correctionsOpen, eblHeld, flags, prepareBlockers, refusals, sendsFor, submitBlockers } from "./procedure";
 import type { Blocker } from "./refuse";
@@ -455,7 +455,9 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
   // (a document due before the goods ship, while the day they ship isn't known, is due before they ship: the free time
   // counts only for what the declaration is made from)
   const due = (iso: string | undefined, start = false, m?: ChecklistItem["due"]) => !iso
-    ? m === "before_shipping" ? inLang(tx, msg("lead.planOf.889", { start: { key: start ? "yes" : "no" } }))
+    // (the moment it was due by already past: needed now, never "before" it; engine.ts momentPassed)
+    ? momentPassed(s, m, now) ? inLang(tx, msg("lead.planOf.892", { start: { key: start ? "yes" : "no" }, m: { key: m === "before_shipping" ? "ship" : m === "before_arrival" ? "arrive" : "other" } }))
+    : m === "before_shipping" ? inLang(tx, msg("lead.planOf.889", { start: { key: start ? "yes" : "no" } }))
     // (with the arrival known, a document due before it with no day of its own is one a party asked for beyond the law's:
     // before the goods arrive, as it was asked, not within the free time after)
     : m === "before_arrival" && s.eta ? inLang(tx, msg("lead.planOf.890", { start: { key: start ? "yes" : "no" } }))
@@ -2722,7 +2724,8 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
     // (an overdue group says the day it was due: "the invoice and packing list, which were due on 30 Sept 2026")
     const late = (x: ChecklistItem) => isOverdue(x, now);
     // (a group with no day of its own: "the bill of lading before the goods arrive", "the invoice, with no due date yet")
-    const when = (m: ChecklistItem["due"]) => m === "before_shipping" ? inLang(tx, msg("lead.planOf.786"))
+    const when = (m: ChecklistItem["due"]) => momentPassed(s, m, now) ? inLang(tx, msg("lead.planOf.892", { start: { key: "no" }, m: { key: m === "before_shipping" ? "ship" : m === "before_arrival" ? "arrive" : "other" } }))
+      : m === "before_shipping" ? inLang(tx, msg("lead.planOf.786"))
       : m === "before_arrival" && s.eta ? inLang(tx, msg("lead.planOf.787"))
       : s.eta ? inLang(tx, msg("lead.planOf.788")) : inLang(tx, msg("lead.planOf.789"));
     const groups = [...days].map(([k, xs]) => `${lang === "en" ? `the ${lowerFirst(list(xs))}` : list(xs)}${!k ? "" : late(xs[0]) ? inLang(tx, msg("lead.planOf.881", { length: { key: (xs.length > 1) ? "yes" : "no" }, dueAt: { date: dueOf(xs[0]) } })) : by(xs[0]).replace(/^(?![,،])/, " ")}`);

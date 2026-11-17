@@ -149,7 +149,7 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
               <button onClick={() => input.current?.click()} className="flex w-full flex-col items-center gap-2 rounded-xl border-2 border-dashed border-line-strong bg-surface-solid/60 px-6 py-8 text-center hover:border-sea-400">
                 <FileUp className="size-7 text-sea-500" strokeWidth={1.5} />
                 <span className="text-[13.5px] font-semibold">{say(SUBMIT_UI.chooseTheFile)}</span>
-                <span className="text-[12px] text-muted">{say(SUBMIT_UI.aPdfOrPhotosOf)}</span>
+                <span className="text-[12px] text-muted">{say(isRequested(it) ? SUBMIT_UI.aPdfOrPhotosAsked : SUBMIT_UI.aPdfOrPhotosOf)}</span>
               </button>
               <input ref={input} type="file" multiple className="hidden" accept=".pdf,image/*" onChange={async (e) => {
                 const fs = Array.from(e.target.files ?? []);
@@ -212,7 +212,9 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
                 </div>
               )}
               {isRequested(it) && <ShareAsked s={s} me={me} it={it} pick={{ value: shareTo, onChange: setShareTo }} />}
-              <p className="mt-3 text-[12px] text-muted">{say(SUBMIT_UI.afterYouSignTheChecks)}</p>
+              {/* (a document a party asked for isn't checked, and goes only to its asker and those ticked above: manual run E1
+                  again, the form said both "Nobody else sees it" and "Everyone on the file sees the result") */}
+              <p className="mt-3 text-[12px] text-muted">{say(isRequested(it) ? SUBMIT_UI.afterYouSignAsked : SUBMIT_UI.afterYouSignTheChecks)}</p>
             </div>
           )}
         </div>

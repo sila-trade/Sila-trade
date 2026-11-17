@@ -740,11 +740,16 @@ function DetailsModal({ s, me, onClose, only }: { s: Shipment; me: Me; onClose: 
       ...(f.payment === "lc" && credit && draws.some((x) => x.file === credit) ? { credit } : {}) });
     onClose();
   };
-  const sel = (id: string, lab: string, value: string, on: (v: string) => void, opts: { v: string; l: string }[], fixed?: string) => (
+  // (a value the choices don't hold reads as unset, never as the first choice: the broker that declined the shipment read
+  // as the file's broker, the form's value empty, manual run E2)
+  const sel = (id: string, lab: string, value: string, on: (v: string) => void, choices: { v: string; l: string }[], fixed?: string) => {
+    const opts = choices.some((o) => o.v === value) ? choices : [{ v: value, l: "—" }, ...choices];
+    return (
     <div><label className={label} htmlFor={id}>{lab}</label>
-      <select id={id} value={value} disabled={!!fixed} onChange={(e) => on(e.target.value)} className={field}>{opts.map((o) => <option key={o.v} value={o.v}>{o.l}</option>)}</select>
+      <select id={id} value={value} disabled={!!fixed} onChange={(e) => on(e.target.value)} className={field}>{opts.map((o) => <option key={o.v} value={o.v} disabled={o.l === "—" && o.v === value && !choices.some((c) => c.v === value)}>{o.l}</option>)}</select>
       {fixed && <p className="mt-1 text-[12px] text-faint">{fixed}</p>}</div>
-  );
+    );
+  };
   return (
     only === "forwarder" ? <Modal open onClose={onClose} title={say(FILE_UI.nameAnotherForwarder)}
       footer={<><button onClick={onClose} className={btn.secondary}>{say(UI.cancel)}</button><button disabled={!f.forwarder || f.forwarder === (s.forwarder ?? "") || !newOk} onClick={save} className={btn.primary}>{say(FILE_UI.nameAnotherForwarder)}</button></>}>

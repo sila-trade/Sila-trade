@@ -11,9 +11,11 @@ import { goodsWaitingWords } from "@core/goods-words";
 import { resetEnv, setEnv } from "@core/env";
 import { askedItemLine, declineAskedWords, declinedWords, emailCorrectedWords, handOverAskWords, leftWords } from "@core/link-words";
 import { asksCorrected, byArrival, dueOf, fileCodeAt, isDueSoon, isOverdue, proformaCheck, reasonNow, weightMismatch } from "@core/engine";
-import { askedBriefWords, askedDeskLine, askedLine } from "@core/requests-words";
+import { askedBriefWords, askedDeskLine, askedLine, brokerDeclineLine, brokerDeclineTitle } from "@core/requests-words";
 import { shipmentsAskedOf } from "@core/requests-card";
 import { dueAcross } from "@core/desk-card";
+import { stepsOf } from "@core/process";
+import { canAskDocument } from "@core/policy";
 import { deskPage } from "@core/desk-page";
 import { declarationCard } from "@core/declaration-card";
 import { ownWarnings, packingAskedWords, versionChanges, wrongTitleWords } from "@core/doc-words";
@@ -501,6 +503,10 @@ describe("the invoice against the proforma (owner, 7 Nov)", () => {
     expect(check(id)?.state).toBe("pass");
     expect(check(id)?.detail.en).toMatch(/the importer confirmed the change was agreed/);
     expect(() => COMMANDS.confirmPriceChange(st, imp, id)).toThrow();
+    // a corrected invoice at the prices agreed keeps the agreement: it is to the prices, not to a version (manual run E1
+    // again: an invoice corrected for its origin alone asked the importer to agree its prices again)
+    send(0.80, "g");
+    expect(check(id)?.state).toBe("pass");
     send(0.70, "f");
     expect(check(id)?.state).toBe("warn");
   });
@@ -886,5 +892,36 @@ describe("a document sent back for correction after its deadline isn't late on t
     expect(ownWarnings({ checks, checklist }, sent, "ningbo").map((w) => w.en)).toEqual(["Italy on the invoice, Spain when the file was opened. If it's a mistake, send a corrected version"]);
     const back = { ...sent, state: "needs_correction" as const, reason: detail };
     expect(ownWarnings({ checks, checklist }, back, "ningbo")).toEqual([]);
+  });
+});
+
+describe("declining a shipment says whom it tells (manual run E2)", () => {
+  beforeEach(() => { resetEnv(); setEnv({ sandbox: true, now: () => Date.parse(AT) }); st = seed(AT); });
+  it("under a title that names only the file, the line names the importer; under an appointment's, which names it, \"it\"", () => {
+    const shipment = { importer: "gulf", file: "SF-26-01025" }, appointment = { importer: "gulf" };
+    const gulf = st.orgs.gulf.short;
+    for (const lang of ["en", "ar"] as const) {
+      expect(brokerDeclineTitle(st, shipment)[lang]).not.toContain(gulf[lang]);
+      expect(brokerDeclineLine(st, shipment)[lang]).toContain(gulf[lang]);
+      expect(brokerDeclineTitle(st, appointment)[lang]).toContain(gulf[lang]);
+    }
+    expect(brokerDeclineLine(st, shipment).en).toBe(`${gulf.en} is told, and chooses another broker for it.`);
+  });
+});
+
+describe("an order the supplier declined (manual run E2)", () => {
+  beforeEach(() => { resetEnv(); setEnv({ sandbox: true, now: () => Date.parse(AT) }); st = seed(AT); });
+  it("its step stays open with no day of its own: the day is the acceptance's, never the decline's", async () => {
+    const id = COMMANDS.createShipment(st, imp, { mode: "sea", country: "CN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "CIF Shuwaikh",
+      codes: ["841451100001"], share: false, payment: "open", billKind: "swb" }) as string;
+    const order = () => stepsOf(st.shipments.find((x) => x.id === id)!, Date.parse(AT)).find((x) => x.key === "order")!;
+    COMMANDS.answerOrder(st, supplier, id, false, "Our line is booked until February");
+    expect(order().state).toBe("now");
+    expect(order().when).toBeUndefined();
+    // and the supplier, out of the deal, asks no one for a document on the file (its link offered "Request a document")
+    const s = st.shipments.find((x) => x.id === id)!;
+    expect(canAskDocument(st, s, supplier)).toBe(false);
+    expect(canAskDocument(st, s, imp)).toBe(true);
+    expect(() => COMMANDS.askDocument(st, supplier, id, "PL", "gulf")).toThrow(/Only a company on the file/);
   });
 });

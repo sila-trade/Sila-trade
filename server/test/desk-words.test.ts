@@ -1,6 +1,7 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
-import { brokerFiles, brokerNextStep, clientsOf, pastFile } from "@core/broker-words";
+import { brokerFiles, brokerNextStep, clientsOf } from "@core/broker-words";
+import { fileList } from "@core/list-page";
 import { liveFiles } from "@core/desk-card";
 import { seenByOf, sharedWithWords } from "@core/file-words";
 import { isOpen } from "@core/engine";
@@ -11,7 +12,7 @@ import { originalsRoute } from "@core/originals";
 import { nthOf } from "@core/catalog";
 import { buyerCarries, INCOTERMS } from "@core/incoterms";
 import { seatWords } from "@core/org-words";
-import { bankCredit, fromBank } from "@core/policy";
+import { bankCredit, fromBank, openFor } from "@core/policy";
 import { seed } from "@core/seed";
 import type { Me, State } from "@core/types";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
@@ -40,13 +41,39 @@ describe("the broker's desk", () => {
     // the importer is the brokerage's client, its file open on the client's card; and the file is live for both
     const client = clientsOf({ st, org: st.orgs.mirqab }, Date.parse(AT)).find((c) => c.id === "gulf")!;
     expect(client.open.map((x) => x.id)).toContain(id);
-    expect(pastFile(file(id))).toBe(false);
+    expect(openFor(st, file(id), "mirqab")).toBe(true);
     expect(liveFiles({ st, org: st.orgs.gulf }).map((x) => x.id)).toContain(id);
     expect(liveFiles({ st, org: st.orgs.mirqab }).map((x) => x.id)).toContain(id);
     const next = brokerNextStep(file(id), st, "mirqab", Date.parse(AT));
     const others = file(id).checklist.filter((i) => i.owner !== "mirqab" && isOpen(i));
     expect(next.tone).toBe(others.length ? "neutral" : "warn");
     if (others.length) expect(next.text.en).toMatch(/^Waiting for \d+ documents? from \S/);
+  });
+
+  // manual run E1 again: the importer's file list archived a file whose declaration was approved and filed while its home
+  // asked it to mark the goods released, and the broker's client card counted the same file past. Every reader of
+  // whether a file is still open takes policy.ts openFor: the home lists, the file list, the client cards.
+  it("holds a file open on every reader until its goods are released or it is cancelled", () => {
+    const ids = ["approved", "filed", "released", "cancelled", "moving"].map((k) => {
+      const id = COMMANDS.createShipment(st, imp, { ...OPEN, share: false, broker: "mirqab" }) as string;
+      const s = file(id);
+      if (s.awaitingBroker) COMMANDS.acceptShipment(st, { org: "mirqab", person: "p-khalid" }, id);
+      if (k === "approved" || k === "filed" || k === "released") Object.assign(s.declaration, { state: k === "approved" ? "approved" : "filed", approvedAt: AT, ...(k !== "approved" ? { filedAt: AT, ref: "KWI-26-123" } : {}) });
+      if (k === "released") s.declaration.release = { ref: "R-1", on: AT.slice(0, 10), by: "p-fatima", org: "gulf", at: AT };
+      if (k === "cancelled") s.cancelled = { at: AT, by: "p-fatima", reason: { en: "Opened by mistake", ar: "فُتح خطأً" } };
+      return [k, id] as const;
+    });
+    const want = (k: string) => k !== "released" && k !== "cancelled";
+    const me = { st, org: st.orgs.gulf, person: st.people["p-fatima"], ws: "trade" } as unknown as Me;
+    const list = fileList(st, st.shipments.filter((s) => s.importer === "gulf"), me);
+    const card = clientsOf({ st, org: st.orgs.mirqab }, Date.parse(AT)).find((c) => c.id === "gulf")!;
+    for (const [k, id] of ids) {
+      expect([k, openFor(st, file(id), "gulf")]).toEqual([k, want(k)]);
+      expect([k, liveFiles({ st, org: st.orgs.gulf }).some((x) => x.id === id)]).toEqual([k, want(k)]);
+      expect([k, liveFiles({ st, org: st.orgs.mirqab }).some((x) => x.id === id)]).toEqual([k, want(k)]);
+      expect([k, list.data.archived.has(id)]).toEqual([k, !want(k)]);
+      expect([k, card.open.some((x) => x.id === id)]).toEqual([k, want(k)]);
+    }
   });
 
   it("says what to fix and from whom, or that a body's ban holds the goods with nothing on the file to fix", () => {

@@ -2,14 +2,14 @@ import { type Bi, arFem, listBi, lowerFirst, upperFirst, listIn } from "../i18n"
 import { billIssuedOnce, billIssuer, billShipper, billStage, draftBill, eblIssuerOf, originalsRecord, telexRelease } from "./bills";
 import { fmtDate, kwDay, relDays } from "../format";
 import { msg, renderBi, fragment, edged } from "./msg";
-import { billOn, COUNTRY, docOn, dueWords, MILESTONE, POSTS, TRANSPORT_ITEMS, travelsBy } from "./catalog";
+import { billOn, COUNTRY, docOn, MILESTONE, POSTS, TRANSPORT_ITEMS, travelsBy } from "./catalog";
 import { sellerCarries } from "./incoterms";
 import { govName } from "./law";
 import { originalsFor, originalsSentBy, originalsWhat, sentSet } from "./originals";
 import { partAr } from "./parties";
 import { declinableAs } from "./policy";
 import { creditOf, presentBy, refIn } from "./bank";
-import { agentOf, customsQuestions, deadlineLapsed, docOf, dueAt, dueOf, houseBillExpected, orderOf, ruleDueAt, underHouseBill } from "./engine";
+import { agentOf, customsQuestions, deadlineLapsed, docOf, dueAt, dueOf, houseBillExpected, orderOf, rowDueWords, ruleDueAt, underHouseBill } from "./engine";
 import { CUSTOMS } from "./gov";
 import { bookedOn } from "./desk-card";
 import type { ChecklistItem, Doc, Org, Shipment, State } from "./types";
@@ -185,7 +185,7 @@ export function askedDueWords(st: Pick<State, "docs">, s: Shipment, it: Checklis
   // before arrival (actions.ts creditDue), so it reads "Before arrival" there, never "Before shipping" beside a day after
   // the goods shipped (manual run 14, M153); a day after both is said alone
   const own = ruleDueAt(it, s), before = dueAt("before_arrival", s);
-  const m = !at || !own || kwDay(at) <= kwDay(own) ? dueWords(it) : before && kwDay(at) <= kwDay(before) ? MILESTONE.before_arrival.label : undefined;
+  const m = !at || !own || kwDay(at) <= kwDay(own) ? rowDueWords(s, it, now) : before && kwDay(at) <= kwDay(before) ? MILESTONE.before_arrival.label : undefined;
   const parts = (l: "en" | "ar") => [m?.[l] ?? "", day(l)].filter(Boolean).join(" · ");
   return m || at ? b(parts("en"), parts("ar")) : undefined;
 }

@@ -71,6 +71,7 @@ export function parseArgs(name: string, raw: unknown, caller: Caller): { name: C
   const args = [...parsed.data];
   // how a document came in is the server's to say, not the sender's
   if (name === "submitDocument") { while (args.length < 4) args.push(undefined); args[3] = caller.kind === "link" ? "link" : "member"; }
+  if (name === "addDocument") { while (args.length < 6) args.push(undefined); args[5] = caller.kind === "link" ? "link" : "member"; }
   return { name: name as CommandName, args };
 }
 

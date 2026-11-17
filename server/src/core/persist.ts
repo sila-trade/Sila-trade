@@ -35,7 +35,8 @@ export function diff(before: State, after: State, slice: Slice): Change[] {
       if (coll.appendOnly) throw new Error(`${coll.table} is append-only: ${id} changed`);
       if (slice.readonly.has(`${coll.table}:${id}`)) throw new Error(`${coll.table}:${id} was loaded to read only, and the command changed it`);
       const append = coll.table === "orgs" ? partnersAdded(prev, row) : undefined;
-      out.push({ table: coll.table, id, op: "update", row, ...(append ? { append } : {}) });
+      // (with the row as it was: whoever saw it hears it changed, a company the change takes off it too, heardBy)
+      out.push({ table: coll.table, id, op: "update", row, was: prev, ...(append ? { append } : {}) });
     }
     for (const id of a.keys()) {
       if (b.has(id)) continue;
@@ -58,7 +59,7 @@ export async function write(q: Q, changes: Change[], slice: Slice, after: State)
       const r = await q.query(`delete from ${ch.table} where id = $1 and version = $2`, [ch.id, version]);
       if (r.rowCount !== 1) throw new Conflict(`${ch.table}:${ch.id} changed since it was read`);
       // whoever saw the row hears it is gone (a deleted file leaves its parties' screens)
-      touched({ ...ch, row: ch.was }, orgs, shipments);
+      heard(ch, orgs, shipments);
       continue;
     }
     const cols = coll.cols(ch.row as never, ctx);
@@ -82,13 +83,29 @@ export async function write(q: Q, changes: Change[], slice: Slice, after: State)
       const r = await q.query(`update ${ch.table} set data = $3, version = version + 1, updated_at = now()${set ? `, ${set}` : ""} where id = $1 and version = $2`, [ch.id, version, sealRow(ch.table, ch.row), ...Object.values(cols)]);
       if (r.rowCount !== 1) throw new Conflict(`${ch.table}:${ch.id} changed since it was read`);
     }
-    touched(ch, orgs, shipments);
+    heard(ch, orgs, shipments);
     if (ch.table === "mails" && ch.op === "insert") mails.push(ch.id);
   }
   return { changes, orgs: [...orgs], shipments: [...shipments], mails };
 }
 
-/** Who should hear that something changed: the companies whose screens show the row. */
+/**
+ * Who hears that a row changed: the companies whose screens showed it before the change and those that show it after,
+ * and the files it belongs to. A company the change takes off a row hears it too, so its screens let it go at once: the
+ * brokerage that declined a shipment still listed it among its requests, offering Accept and Decline, until its kept
+ * read ran out (manual run E2; http/kept.ts reads a desk again only on a change it hears of).
+ */
+export function heardBy(ch: Change): { orgs: string[]; shipments: string[] } {
+  const orgs = new Set<string>(), shipments = new Set<string>();
+  heard(ch, orgs, shipments);
+  return { orgs: [...orgs], shipments: [...shipments] };
+}
+function heard(ch: Change, orgs: Set<string>, shipments: Set<string>) {
+  touched(ch, orgs, shipments);
+  if (ch.was !== undefined) touched({ ...ch, row: ch.was }, orgs, shipments);
+}
+
+/** The companies whose screens show the row. */
 function touched(ch: Change, orgs: Set<string>, shipments: Set<string>) {
   const r = ch.row as Record<string, unknown> | undefined;
   if (!r) return;
@@ -98,6 +115,8 @@ function touched(ch: Change, orgs: Set<string>, shipments: Set<string>) {
       shipments.add(ch.id);
       // the companies the file is shown to, the banks among them (one list with the index: rows.ts)
       for (const o of fileParties(r as unknown as Shipment)) add(o);
+      // (and the brokerage the file waits for: it lists the shipment among its requests, projection.ts)
+      add(r.awaitingBroker);
       if ((r.customs as { shared?: boolean } | undefined)?.shared) orgs.add(CUSTOMS);
       for (const k of Object.keys((r.agencies as object) ?? {})) add(k);
       // whoever a release names (customs is the file's post, added above once shared)

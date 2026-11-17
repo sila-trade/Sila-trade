@@ -5,13 +5,13 @@ import { paperExpiresWords, papersNeededWords, renewPaperWords } from "./account
 import { creditOf } from "./bank";
 import { bankFileLine, setStandingWords, toActOn } from "./bank-words";
 import { DOC, POSTS } from "./catalog";
-import { DAY, cmpDate, isDone } from "./engine";
+import { DAY, cmpDate } from "./engine";
 import { dueAcross, liveFiles, whereNow, yours } from "./desk-card";
 import { signAppointmentWords } from "./org-words";
 import type { PageBlock } from "./page";
 import { PERIODS } from "./periods";
 import { planBi, planFor } from "./plan";
-import { papersMissing, papersWhy, holdsEbl } from "./policy";
+import { holdsEbl, openFor, papersMissing, papersWhy } from "./policy";
 import { requestsOf, shipmentsAskedOf, toAppointAlone } from "./requests-card";
 import { appointmentAskWords, askedDeskLine, askedFilesWords, clearAskWords } from "./requests-words";
 import { brokerFiles } from "./broker-words";
@@ -99,7 +99,7 @@ export function deskPage(me: Me, now: number): PageBlock[] {
       || st.shipments.some((s) => docsOn(s).some((id) => eblConcerns(st.docs[id], org.id)))
     : !importer && st.shipments.some((s) => docsOn(s).some((id) => !!st.docs[id] && holdsEbl(st.docs[id], me.actor)));
   // (a broker's: its files still moving, and an approved declaration until its number is recorded)
-  const files = broker ? brokerFiles(st, org.id).filter((s) => !isDone(s)) : liveFiles(me);
+  const files = broker ? brokerFiles(st, org.id).filter((s) => openFor(st, s, org.id)) : liveFiles(me);
   const plans = new Map(files.map((s) => { const pe = planEn(s, me, now); return [s.id, { mine: yours(pe), fix: pe.tone === "fix", done: pe.tone === "done", p: stepOf(s, me, now) }]; }));
   // a broker the importer invited has registered: its appointment, on its own (under each file waiting for it otherwise)
   // a broker: the appointments and the clearances its clients ask of it, to answer

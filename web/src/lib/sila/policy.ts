@@ -438,7 +438,8 @@ const gov = (st: St, o: string) => o === CUSTOMS || st.orgs[o]?.kind === "custom
  * Asking for a document beyond what the rules ask (the owner's decision, 29 October): any company on the file asks any
  * other, at any stage while the file is live. Customs and the agencies ask through their own questions.
  */
-export const canAskDocument = (st: St, s: Shipment, a: Actor) => !!person(st, a) && isLive(s) && fileParties(s).includes(a.org) && !gov(st, a.org);
+// (a supplier that declined the order is out of the deal: it asks no one for anything on the file, manual run E2)
+export const canAskDocument = (st: St, s: Shipment, a: Actor) => !!person(st, a) && isLive(s) && fileParties(s).includes(a.org) && !gov(st, a.org) && !declinedOrder(s, a);
 /** The companies on the file `a` may ask for a document: every other one, customs and the agencies aside. */
 /**
  * Why the file's payment can't change now, in its words; undefined where it can. The correction form shows the payment
@@ -622,7 +623,8 @@ export const canSetDistribution = (st: St, a: Actor, s: Shipment) => isLive(s) &
 export const canReturnOriginals = (st: St, a: Actor, s: Shipment) =>
   isLive(s) && !!originalsBackFrom(s) && a.org === originalsBackFrom(s) && !!person(st, a);
 export const canReturn = (st: St, a: Actor, s: Shipment, it: ChecklistItem) =>
-  isLive(s) && docIn(it) && it.owner !== a.org && (a.org === s.importer || a.org === s.broker) && !!person(st, a) && seesDoc(st, s, a.org, rowDocId(it)!)
+  // (not one already back with its sender for correction: manual run E1 again, the checks card asked again)
+  isLive(s) && docIn(it) && !sentBack(it) && it.owner !== a.org && (a.org === s.importer || a.org === s.broker) && !!person(st, a) && seesDoc(st, s, a.org, rowDocId(it)!)
   // an eBL is corrected as the carrier's amendment, which only the one holding it asks
   && (!isEbl(rowDoc(st, it)) || holdsActiveEbl(rowDoc(st, it), a.org));
 
@@ -927,6 +929,14 @@ export const guaranteeKeeps = (st: Pick<State, "orgs" | "requests"> & Partial<Pi
   if (org === s.importer) return g !== "returned" || (!!bank && bankJoined(st, s, bank));
   return false;
 };
+/**
+ * The file is open for this company: not done (engine.ts isDone: cancelled, or its goods released), or the bank's
+ * shipping guarantee still out keeps it open for whoever has a step on it. The one test every reader takes: the home
+ * screens' lists, the file list's Open and Archive, the broker's client cards and its past files (manual run E1 again:
+ * the importer's file list archived a file whose declaration was approved and filed, while its home asked it to mark
+ * the goods released, and the broker's client card counted the same file past).
+ */
+export const openFor = (st: Parameters<typeof guaranteeKeeps>[0], s: Shipment, org: string | undefined) => !isDone(s) || (!!org && guaranteeKeeps(st, s, org));
 /** The guarantee given back to the importer: it records it returned to its bank, once, while the bank hasn't recorded it
  * cancelled. */
 export const canReturnGuaranteeToBank = (st: St, s: Shipment, a: Actor) =>

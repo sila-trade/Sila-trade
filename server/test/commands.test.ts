@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Pool } from "pg";
 import { COMMANDS, type CommandName, noteWork } from "@core/actions";
 import { setEnv } from "@core/env";
-import { leftFile, type Actor } from "@core/policy";
+import { canReturn, leftFile, type Actor } from "@core/policy";
 import type { State, Ws } from "@core/types";
 import { execute, parseArgs, type Caller } from "../src/core/execute";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
@@ -171,9 +171,13 @@ describe("commands on a slice match the whole state", () => {
     expect(set.docs.length > 0 && set.docs.every((d) => mine.includes(d))).toBe(true);
   });
   it("importer sends a document back to the supplier", async () => {
-    const it = world.shipments.find((x) => x.id === "SF-26-0412")!.checklist.find((i) => i.type === "PL" && i.doc)!;
-    await both(seat("trade", "gulf", "p-fatima"), "returnItem", ["SF-26-0412", it.key, { en: "Weights don't match the invoice", ar: "الأوزان لا تطابق الفاتورة" }]);
-    expect(world.shipments.find((x) => x.id === "SF-26-0412")!.checklist.find((i) => i.key === it.key)!.state).toBe("needs_correction");
+    // (a document the importer may send back, by the rule its button reads: one already back with its sender, the
+    // packing list the checks sent back on SF-26-0412, isn't sent back twice, policy.ts canReturn)
+    const a = { org: "gulf", person: "p-fatima" };
+    const s = world.shipments.find((x) => x.importer === "gulf" && x.checklist.some((i) => canReturn(world, a, x, i)))!;
+    const it = s.checklist.find((i) => canReturn(world, a, s, i))!;
+    await both(seat("trade", "gulf", "p-fatima"), "returnItem", [s.id, it.key, { en: "Weights don't match the invoice", ar: "الأوزان لا تطابق الفاتورة" }]);
+    expect(world.shipments.find((x) => x.id === s.id)!.checklist.find((i) => i.key === it.key)!.state).toBe("needs_correction");
   });
   it("parties named by e-mail are found, not made twice", async () => {
     // a bank the importer shares a file with, named by its e-mail twice

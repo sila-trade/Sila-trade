@@ -2,13 +2,14 @@ import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS, type NewShipment } from "@core/actions";
 import { FORM } from "./form";
 import { proformaPending } from "@core/bank";
-import { docOf, fileParties, namedParties, stage } from "@core/engine";
+import { docOf, fileParties, momentPassed, namedParties, rowDueWords, stage } from "@core/engine";
 import { askableOf, askRefusal, handTargets, paymentFixed, releaseTargets, shareTargets } from "@core/policy";
 import { fileContacts } from "@core/plan";
+import { rowNotes } from "@core/file-page";
 import { stepsOf } from "@core/process";
 import { resetEnv, setEnv } from "@core/env";
 import { originalsOwed } from "@core/originals";
-import { originalsCardWords } from "@core/link-words";
+import { askedDueWords, originalsCardWords } from "@core/link-words";
 import { Refused } from "@core/refuse";
 import { seed } from "@core/seed";
 import { DOC_TYPES, type DocType, type State } from "@core/types";
@@ -285,6 +286,40 @@ describe("found walking every configuration against practice (WORKFLOW-GAPS §7)
 });
 
 describe("documents beyond the law's", () => {
+  it("a document asked once the goods have arrived is needed now, never \"before arrival\" (manual run E1 again)", () => {
+    const id = open();
+    proforma(id);
+    file(id).eta = "2026-11-17T06:00:00.000Z";
+    COMMANDS.askDocument(st, imp, id, "INSPECTION", "ningbo");
+    const it = file(id).checklist.find((i) => i.addedBy === "asked")!;
+    expect(it.due).toBe("before_arrival");
+    const before = Date.parse("2026-11-10T09:00:00.000Z"), after = Date.parse("2026-11-17T12:00:00.000Z");
+    expect(rowDueWords(file(id), it, before)?.en).toBe("Before arrival");
+    expect(rowDueWords(file(id), it, after)?.en).toBe("Needed now");
+    expect(askedDueWords(st, file(id), it, after)?.en).toBe("Needed now");
+    expect(momentPassed(file(id), "before_arrival", after)).toBe(true);
+    // and its row says who asked for it, to the company asked, not to the asker
+    expect(rowNotes(st, file(id), it, "ningbo", sup).map((x) => x.en)).toContain(`${st.orgs.gulf.short.en} asked for it.`);
+    expect(rowNotes(st, file(id), it, "gulf", imp).map((x) => x.en).some((x) => /asked for it/.test(x))).toBe(false);
+    // in, it is no longer owed: its milestone as it was
+    FORM.submitDocument(st, sup, id, it.key, pdf("insp"), "link", undefined, { number: "INSP-1", date: "2026-09-30" });
+    expect(rowDueWords(file(id), file(id).checklist.find((i) => i.key === it.key)!, after)?.en).toBe("Before arrival");
+  });
+
+  it("a company never reads the number of a document it isn't sent: the invoice's is the sale's (manual run E1 again)", () => {
+    const id = open();
+    proforma(id);
+    FORM.submitDocument(st, sup, id, keyOf(id, "INV"), pdf("inv"), "link", undefined, { number: "NB-INV-26-0818", currency: "USD", total: 9000 });
+    expect(file(id).refs.invoice).toBe("NB-INV-26-0818");
+    // an inspection company asked by its e-mail: on the file by what it is asked, never sent the invoice
+    COMMANDS.askDocument(st, imp, id, "INSPECTION", { name: "Gulf Inspection Services", email: "ops@gulf-inspection.example", country: "KW" });
+    const insp = file(id).checklist.find((i) => i.type === "INSPECTION")!.owner;
+    const seen = (org: string) => viewFor(st, org).shipments.find((x) => x.id === id)!;
+    expect(seen(insp).refs.invoice).toBeUndefined();
+    expect(seen("gulf").refs.invoice).toBe("NB-INV-26-0818");
+    expect(seen("ningbo").refs.invoice).toBe("NB-INV-26-0818");
+  });
+
   it("the importer asks a party for a document the law doesn't require: on the list as asked by it, never holding up the declaration", () => {
     const id = open();
     proforma(id);

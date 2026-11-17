@@ -108,6 +108,10 @@ describe("a page says each thing once, measured alike in both languages", () => 
     expect(leftToSay("Bayan Foods Trading marked it paid on 17 Nov 2026. Once the funds are with you, record the payment.", lead, names)).toBe("");
     // (another day, or a word the lead doesn't say, is something more)
     expect(leftToSay("Bayan Foods Trading marked it paid on 18 Nov 2026.", lead, names)).toBe("Bayan Foods Trading marked it paid on 18 Nov 2026.");
+    // a line the measure doesn't read as sentences (it opens as a label does) is kept, never dropped unread: the seller's
+    // lead under a credit, "Needed now: the goods have shipped. Under credit …", lost the credit's last day with it
+    const credit = "Needed now: the goods have shipped. Under credit LC-26-QB-01188, the documents were due at Qibla Bank by 12 Oct 2026.";
+    expect(leftToSay(credit, "Each goes to the bank as it comes in. Last day: 12 Oct 2026.", ["Qibla Bank"])).toBe(credit);
     expect(leftToSay("Bayan Foods Trading marked it unpaid.", lead, names)).toBe("Bayan Foods Trading marked it unpaid.");
   });
   it("a company's name ending a sentence ends it: what the card under a lead says is left out in English as in Arabic (D467)", () => {

@@ -9,6 +9,7 @@ import { guideItemLine } from "@core/guide-words";
 import { sheetWords } from "@core/sheet-words";
 import { approveBlockers } from "@core/procedure";
 import { flagsOnFile } from "@core/open";
+import { canReturn } from "@core/policy";
 import { checklistCard } from "@core/checklist-card";
 import { releasePlan, viewFor } from "@core/view";
 import { asksCorrected, goodToAdd, itemFor, recarry, runChecks } from "@core/engine";
@@ -392,5 +393,37 @@ describe("what the file's checks leave open reaches every reader from one list (
     expect(flagsOnFile(st, file(id)).some((f) => f.check.key === "declared")).toBe(false);
     expect(lead()).not.toContain("codes on the documents differ");
     expect(signing().some((x) => x.check === "declared")).toBe(false);
+  });
+
+  it("a difference is decided once the licensed broker approves the declaration: nothing asks to correct the file's codes after (manual run E1 again)", () => {
+    const id = open();
+    invoice(id, [fans({ ...weighed, hs: "841459200000" })]);
+    expect(importerLead(id)).toContain("The codes on the documents differ from the file's: ");
+    // the broker approves the declaration with the file's code: it states it, and the file's codes no longer change
+    file(id).declaration = { ...file(id).declaration, state: "approved", approvedAt: AT } as never;
+    expect(() => COMMANDS.correctDetails(st, imp, id, { codes: ["841459200000"] })).toThrow();
+    expect(flagsOnFile(st, file(id)).filter((f) => f.kind === "difference")).toEqual([]);
+    expect(importerLead(id)).not.toContain("codes on the documents differ");
+    // the check itself still says what the invoice states, on the record
+    expect(file(id).checks.find((x) => x.key === "declared")!.state).toBe("warn");
+  });
+
+  it("a decision on a document back with its sender waits for the corrected version (manual run E1 again)", () => {
+    // the invoice's code differs from the file's, and the invoice goes back to its supplier for another reason: the
+    // importer reads that it waits, not a decision on a document about to be replaced; the corrected one's checks say
+    // the difference again if it is still there
+    const id = open();
+    invoice(id, [fans({ ...weighed, hs: "841459200000" })]);
+    const inv = item(id, "INV")!;
+    COMMANDS.returnItem(st, imp, id, inv.key, { en: "Wrong consignee", ar: "المرسل إليه خطأ" });
+    expect(flagsOnFile(st, file(id)).filter((f) => !f.holds)).toEqual([]);
+    expect(importerLead(id)).not.toContain("codes on the documents differ");
+    // and it isn't sent back again while it is back: no button offers it, and the command refuses (the checks card asked
+    // for a corrected invoice already asked for)
+    expect(canReturn(st, imp, file(id), item(id, "INV")!)).toBe(false);
+    expect(() => COMMANDS.returnItem(st, imp, id, inv.key, { en: "Wrong origin", ar: "المنشأ خطأ" })).toThrow(/already back with its sender/);
+    invoice(id, [fans({ ...weighed, hs: "841459200000" })]);
+    expect(flagsOnFile(st, file(id)).map((f) => [f.kind, f.check.key])).toContainEqual(["difference", "declared"]);
+    expect(canReturn(st, imp, file(id), item(id, "INV")!)).toBe(true);
   });
 });

@@ -272,8 +272,6 @@ export const BROKER_REQUESTS_UI = {
   declineTheAppointment: b("Decline the appointment", "اعتذروا عن التفويض"),
   documentsAndWhoSendsThem: b("Documents, and who sends them", "المستندات ومن يرسلها"),
   goods: b("Goods", "البضاعة"),
-  itIsToldAndChooses: b("It is told, and chooses another broker for it.", "يُبلَّغ بذلك، ويختار مخلّصاً آخر لها."),
-  itIsToldAndChooses2: b("It is told, and chooses another broker for its shipments.", "يُبلَّغ بذلك، ويختار مخلّصاً آخر لشحناته."),
   nothingFound: b("Nothing found", "لم يُعثر على شيء"),
   openTheClient: b("Open the client", "افتحوا العميل"),
   openTheFile: b("Open the file", "افتحوا الملف"),
