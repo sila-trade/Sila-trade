@@ -1097,3 +1097,60 @@ Defects:
   bill of lading" and "BIMCO bill of lading (CONGENBILL)", which is a charter party bill. The set shows the credit's
   face amount (USD 684,000) beside a USD 695,058 drawing; within the 5% tolerance, rightly no check flags it.
 - My pack's IBAN had wrong check digits; Sila's IBAN check stopped the proforma until it was corrected.
+
+## Run 19: letters of credit financed by the issuing bank, paper bills to the bank's order: Murabaha (Warba Bank) and an import loan against a trust receipt (Gulf Bank), refined sunflower oil from Türkiye, CFR Shuwaikh
+
+Two files on the local copy, the same goods from Ege Ticaret Ihracat A.S. (by link), HS 1512.19, CFR Shuwaikh, health
+certificate, paper bill of lading to the issuing bank's order, Gulf Anchor Shipping Agency (by link) as delivery agent.
+
+File A, SF-26-01011, Murabaha under Warba Bank's credit WB-LC-26-0771 (USD 49,280, 3,200 cartons, two containers).
+Warba (by link) granted the Murabaha (WB-MUR-26-0771, price payable by 17 May 2027) and issued the credit; the supplier
+sent its documents and the originals by DHL; Warba recorded them received (D1), honoured (H1) and uploaded its Murabaha
+contract (WB-MUR-26-0771: cost USD 49,280 plus 4.5%, sale price USD 51,497.60). The importer agreed the sale on the
+set; Warba recorded the sale under the contract and endorsed the bill to the importer (R1). The importer sent the
+documents on by hand; Gulf Anchor issued the delivery order (GASA/SWK/DO/26-6311) against an original; Khalid approved
+the declaration (duty about KWD 760.893) and recorded it filed (I/SWK/26/118734); the desk saw it with one minor signal
+(notice under 3 days); the importer marked the goods released.
+
+File B, SF-26-01012, import loan against a trust receipt under Gulf Bank's credit GB-ILC-26-11706 (USD 46,800, 1,500
+cartons, one container), opened with documents sent on automatically. Gulf Bank granted the loan (GB-TR-26-0412, repaid
+by 15 February 2027) and issued the credit; the supplier sent the bill first, then the invoice, packing list and health
+certificate, presented with the last, and sent the originals by DHL. Gulf Bank recorded them received, honoured and
+sent its trust receipt (GB-ILC-26-11706/TR1); the importer marked it signed; Gulf Bank released the documents (R1),
+which endorsed the bill. Gulf Anchor issued the delivery order (GASA/SWK/DO/26-6318); Khalid approved (duty about KWD
+722.601, checked by hand: 46,800 × 0.308804 × 5%) and filed (I/SWK/26/118790); the importer marked the goods released.
+Importer, broker, supplier, both banks, the agent and the desk read in Arabic at phone width (390 px, no overflow).
+
+Reader misses (typed by hand, as a sender would; not fixed one by one):
+- the credit (MT700): 41A read as "..." (the label's own dots), 44C, 43P, 46A, 48 and the documents called for, as in
+  runs 14 to 18.
+- the bill of lading: the delivery agent it prints (Gulf Anchor Shipping Agency) not picked, on both files; the
+  expected arrival, which the bill doesn't state, left to type.
+- the health certificate: the reference to verify it with, which this certificate gives only as its number.
+- the Murabaha contract: its number left empty, the currency read "MUR" (from the contract's number), and the cost
+  (USD 49,280) taken for the sale price (USD 51,497.60).
+- the trust receipt: the repayment date it states (15 February 2027) not read.
+
+Defects:
+- M191 (the bank's link): after the importer agreed the Murabaha sale and the bank sold the goods and released the
+  documents, the bank's link still offered "New version" on its Murabaha contract (headed "Bank's request for
+  payment"), which the server refused; the same on file B's trust receipt. "New version" is now offered only to a party
+  on the file, as the server rules; a bank replaces its request, trust receipt or Murabaha contract in its own step
+  until the importer answers (D777).
+- M192 (the bank's link): recording the Murabaha sale asked the bank to type the contract's reference again. The field
+  now starts with the number of the contract it uploaded (D778).
+- M193 (the importer's lead): under bank financing the lead told the acts out of order, "Agree the sale and it releases
+  the documents. Then mark it agreed on the contract" (and the same for a trust receipt). It now reads: agree the sale
+  (or sign the trust receipt) at the bank, mark it here, and the bank releases (D779).
+- Logged, not changed: "sunflower oil" lists 1512.11 "Crude oil" second, without saying sunflower. The bank's grant of
+  the financing (both banks) is recorded with "Record it" and no signature, where its other acts are signed. Warba's
+  step tells it to send the importer the link itself (by design: Sila doesn't e-mail a bank's link). The file title is
+  the line's full published text, cut on the bank's set. The bank's link repeats "record the sale, then release" in the
+  lead, the goods block and the financing block. The agent who acted on the importer's last file by link isn't offered
+  when the next bill names it. A bank's released set shows "Documents released to the importer" and a "Released" badge
+  on one row.
+
+For the owner:
+- Customs sees "PAFN takes samples from this shipment and holds the food until the results"; the importer and its
+  broker are never told. Show them the same line on their file?
+- Still open from runs 15 to 17: the health certificate is left out of the credit Sila drafts for food.
