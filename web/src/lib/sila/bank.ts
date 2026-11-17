@@ -759,6 +759,15 @@ export function adviceDue(s: Shipment, set: BankSet, all: BankSet[] = []): boole
 }
 
 /**
+ * The number of the Murabaha contract the file's bank uploaded (its advice under Murabaha): the reference its sale to
+ * the importer is recorded under, so neither the bank nor the importer types it again (manual run 19).
+ */
+export function murabahaContractRef(st: { bankSets?: Pick<BankSet, "shipment" | "to" | "replacedBy" | "advice">[] }, s: Pick<Shipment, "id" | "bank" | "financing">): string | undefined {
+  if (s.financing?.kind !== "murabaha") return undefined;
+  return (st.bankSets ?? []).filter((x) => x.shipment === s.id && x.to === s.bank && !x.replacedBy && x.advice?.ref).at(-1)?.advice?.ref;
+}
+
+/**
  * The importer's bank holding the documents the goods are cleared with: under a collection the collecting bank hands
  * them to the importer against payment, or against acceptance of the draft (URC 522 Art. 7); under a credit the issuing
  * bank releases them to the applicant once it has settled. The broker declares from them, so the declaration is

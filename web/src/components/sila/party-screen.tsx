@@ -692,8 +692,7 @@ function SentByYou({ s, me, block }: { s: Shipment; me: Me; block?: PageBlock })
               </span>
               <span className="text-[12.5px] font-medium text-accent-text">{say(UI.view)}</span>
             </button>
-            {/* (a collecting bank replaces its request in its step for the importer's answer) */}
-            {canReplace(me.st, s, me.actor, d) && !(d.type === "BANKADV" && s.payment === "cad" && s.bank === me.org.id) && <button onClick={() => setReplacing(d)} className="shrink-0 pe-5 text-[12.5px] font-medium text-accent-text">{say(PARTY_UI.newVersion)}</button>}
+            {canReplace(me.st, s, me.actor, d) && <button onClick={() => setReplacing(d)} className="shrink-0 pe-5 text-[12.5px] font-medium text-accent-text">{say(PARTY_UI.newVersion)}</button>}
           </li>
         ))}
       </ul>

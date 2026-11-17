@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS, type NewShipment } from "@core/actions";
 import { FORM } from "./form";
-import { dueFrom, heldBy } from "@core/bank";
+import { dueFrom, heldBy, murabahaContractRef } from "@core/bank";
 import { financingWords } from "@core/acts-words";
-import { anotherBankFor } from "@core/policy";
+import { anotherBankFor, canReplace } from "@core/policy";
 import { originalsOwed } from "@core/originals";
 import { docOn } from "@core/catalog";
 import { resetEnv, setEnv } from "@core/env";
@@ -96,6 +96,19 @@ describe("financing by the importer's bank", () => {
     expect(file().financing?.sold).toMatchObject({ ref: "QB-MRB-77-S", recordedBy: "qibla" });
     COMMANDS.recordBankAct(st, bank, FILE, set, "released", "QB-REL-1");
     expect(file().bankSettled).toBeTruthy();
+  });
+
+  it("Murabaha: the contract, once the importer agreed it, is never replaced; the sale is recorded under its number (manual run 19)", () => {
+    financed("murabaha");
+    COMMANDS.answerFinancing(st, bank, FILE, true, "QB-MRB-77", "2027-03-31");
+    takenUp();
+    const contract = st.docs[(st.bankSets ?? []).find((x) => x.shipment === FILE)!.advice!.doc!];
+    expect(contract.type).toBe("BANKADV");
+    // the importer agreed it: no "New version" for the bank, and the server refuses one
+    expect(canReplace(st, file(), bank, contract)).toBe(false);
+    expect(code(() => COMMANDS.addDocument(st, bank, FILE, "BANKADV", undefined, { number: "ADV-2", currency: "USD", total: 1000 }, contract.id))).not.toBe("none");
+    // the sale's reference is the contract's own number, offered so nobody types it again
+    expect(murabahaContractRef(st, file())).toBe("ADV-1");
   });
 
   it("Murabaha: the bank sells only once it holds the bill, and nothing goes to the importer before (AAOIFI SS 8 3/1/1, 3/2/4)", () => {
@@ -285,7 +298,8 @@ describe("financing by the importer's bank", () => {
     expect(p?.body).not.toMatch(/\bPay\b|pay Qibla/);
     // (the title names the bank: its line says "the bank's Murabaha", once; D570)
     expect(p?.body.match(/Under the bank's Murabaha/g)).toHaveLength(1);
-    expect(p?.body).toMatch(/Then mark it agreed on the contract\.$/);
+    // (in the order the acts come: agree, mark it agreed, then the bank releases; manual run 19)
+    expect(p?.body).toMatch(/payable by 31 Mar 2027\. Agree the sale with the bank, then mark it agreed on the contract, and it releases the documents\.$/);
     COMMANDS.honourCollection(st, imp, FILE, set, undefined, "MRB-AGREED");
     expect(planOf("kap")).toMatchObject({ tone: "wait", title: "Qibla Bank releases the documents to you" });
     expect(planOf("kap")?.body).toMatch(/^You marked its Murabaha sale agreed on .*\. The bank records its sale to you, then releases the documents\.$/);

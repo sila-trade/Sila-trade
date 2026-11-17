@@ -607,7 +607,10 @@ export function releaseTargets(st: St, a: Actor, s: Shipment): string[] {
  */
 export const canReplace = (st: St, s: Shipment, a: Actor, d: Pick<Doc, "id" | "submittedBy">) =>
   isLive(s) && d.submittedBy === a.org && s.docs.includes(d.id) && !s.checklist.some((i) => i.doc === d.id)
-  && !s.docs.some((x) => st.docs[x]?.supersedes === d.id);
+  && !s.docs.some((x) => st.docs[x]?.supersedes === d.id)
+  // only a party on the file adds to it (actions.ts addDocument): a bank replaces its request (its trust receipt, its
+  // Murabaha contract) in its own step, until the importer has answered it (canSendAdvice; manual run 19)
+  && isParty(s, a.org);
 /** Whether the file's documents go out automatically or wait to be released: the importer's to decide, on a live file. */
 export const canSetDistribution = (st: St, a: Actor, s: Shipment) => isLive(s) && a.org === s.importer && !!person(st, a);
 /** Sending a document back for correction: the importer, or the broker once the document is released to it. */
