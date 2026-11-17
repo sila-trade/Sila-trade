@@ -7,7 +7,7 @@ import { fmtDate, fmtWhen, kwDay, relDays, sentences } from "../format";
 import { billForm, customsAt, CARRIAGE_TYPES, DOC, docOn, docsNamed, dueWords, hasAgent, incotermOf, readField, sellerCarries, TRANSPORT_ITEMS, isBill, billRow, transportRowType } from "./catalog";
 import { sheetAs, whoTo } from "./guide";
 import { askVsInvoiceWords, comingAsReadyWords } from "./bank-words";
-import { openedSinceAsked, suppliersOf, agentOf, agentRoleOf, issuerOf, UNNAMED_AGENT, amendmentWaiting, underHouseBill, fileParties, askedOnly, askersOf, cmpDate, billsAwaited, DAY, collectingOf, handable, handOf, deliveredAgainst, hasArrived, heldByBank, isActionable, isClosed, isDeclared, isDueSoon, isLater, isOpen, isOverdue, askedRecently, orderOf, preparable, reusedHere, remindedToday as askedToday, ruleNote, waitsFor, shipped as transportIn, CHECK, arrivalCome } from "./engine";
+import { asksCorrected, openedSinceAsked, suppliersOf, agentOf, agentRoleOf, issuerOf, UNNAMED_AGENT, amendmentWaiting, underHouseBill, fileParties, askedOnly, askersOf, cmpDate, billsAwaited, DAY, collectingOf, handable, handOf, deliveredAgainst, hasArrived, heldByBank, isActionable, isClosed, isDeclared, isDueSoon, isLater, isOpen, isOverdue, askedRecently, orderOf, preparable, reusedHere, remindedToday as askedToday, ruleNote, waitsFor, shipped as transportIn, CHECK, arrivalCome } from "./engine";
 import { byDue, permitsFirst, stepRank } from "./process";
 import { addsFor, approveBlockers, billAtBank, correctionsOpen, eblHeld, flags, prepareBlockers, refusals, sendsFor, submitBlockers } from "./procedure";
 import type { Blocker } from "./refuse";
@@ -367,6 +367,11 @@ export function planFor(s: Shipment, me: Me, now: number, words: Words): Plan {
       ? { tone: "do", title, body: `${noStop(words.L(priced.detail))}. ${ask}`, primary: { kind: "link", href: "#documents", label: words.tx("Review the prices", "راجعوا الأسعار") }, also: [read(p.title), ...(p.also ?? [])] }
       : { ...p, also: [...(p.also ?? []), read(`${title}: ${noStop(words.L(priced.detail))}. ${ask}`)] };
   }
+  // the invoice's origin against where the file was opened as made (engine.ts originOpened, never a hold): said under the
+  // importer's step as the prices are, since it alone knows which is right and puts the file right (manual run E1: the
+  // difference sat in the checks alone)
+  const origin = me.org.id === s.importer ? s.checks.find((c) => c.key === CHECK.origin && asksCorrected(me.st, c)) : undefined;
+  if (origin) p = { ...p, also: [...(p.also ?? []), read(inLang(words.tx, msg("lead.originOpened", { detail: { text: origin.detail }, inv: { docType: "INV" } }), { st: me.st, s }))] };
   // under Murabaha the importer took delivery against the bank's shipping guarantee as its agent: whatever it does next
   // (the delivery order to customs, the declaration), the goods are the bank's until it sells them (the owner, 3 November)
   if (me.org.id === s.importer && collectedForBank(s) && p.tone === "do" && !/Murabaha/.test(unnamed(me.st, s, en.title))) {

@@ -3658,6 +3658,7 @@ export const MESSAGES = {
   // a number of packages and their kind, as the packing list gives it: the count said by the catalogue, the kind after it
   // (manual run 29: "1 cartons", "1 كراتين")
   "filing.packagesOfKind": { en: "{count} ({kind})", ar: "{count} ({kind})", p: { count: "msg", kind: "text" } },
+  "lead.originOpened": { en: "The invoice's origin differs from the file: {detail}. If the invoice is right, correct the file's origin; if not, ask for a corrected {inv}.", ar: "منشأ الفاتورة يختلف عن الملف: {detail}. إن كانت الفاتورة صحيحة فصحّحوا منشأ الملف، وإلا فاطلبوا نسخة مصحّحة من {inv}.", p: { detail: "text", inv: "docType" } },
   "engine.originOpened": { en: "{said} on the invoice, {file} when the file was opened", ar: "{said} في الفاتورة، و{file} عند فتح الملف", p: { said: "text", file: "text" } },
   "filing.sheetRows.4": { en: "Commercial samples, value up to SAR {uS} (GCC Common Customs Law Art. 104 bis)", ar: "عينات تجارية لا تتجاوز قيمتها {uS} ريال سعودي (قانون الجمارك الموحد، المادة 104 مكرر)", p: { uS: "code" }, moved: true },
 

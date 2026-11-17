@@ -3,6 +3,8 @@ import { COMMANDS, type Entered } from "@core/actions";
 import { FORM } from "./form";
 import { RULES } from "@core/catalog";
 import { extrasFor } from "@core/library";
+import { planFor } from "@core/plan";
+import { viewFor } from "@core/view";
 import { asksCorrected, goodToAdd, itemFor, recarry, runChecks } from "@core/engine";
 import { resetEnv, setEnv } from "@core/env";
 import { sheetRows } from "@core/filing";
@@ -90,8 +92,16 @@ describe("the certificate of origin under Customs Instruction 43/2024", () => {
     expect(item(id, "INV")!.state).toBe("checked");
     // the importer or its broker may ask for a corrected invoice from the flag (checks.tsx)
     expect(asksCorrected(st, c)).toBe(true);
+    // and the importer's file says it under its step, as a price difference is (plan.ts)
+    const lead = () => {
+      const v = viewFor(st, "gulf"), s = v.shipments.find((x) => x.id === id)!, p = Object.values(v.people).find((x) => x.org === "gulf" && !x.left)!;
+      const plan = planFor(s, { ws: "trade", org: v.orgs.gulf, person: p, actor: { org: "gulf", person: p.id }, admin: true, licensed: true, st: v } as never, Date.parse(AT), words as never);
+      return [plan.title, plan.body, ...(plan.also ?? [])].join(" | ");
+    };
+    expect(lead()).toContain("The invoice's origin differs from the file: Vietnam on the invoice, China when the file was opened. If the invoice is right, correct the file's origin; if not, ask for a corrected commercial invoice.");
     // the importer puts the file right: the invoice agrees
     COMMANDS.correctDetails(st, imp, id, { origin: "VN" });
+    expect(lead()).not.toContain("origin differs");
     expect(runChecks(st, file(id)).find((x) => x.key === "origin")).toMatchObject({ state: "pass", detail: { en: "Vietnam on the file and the invoice" } });
     // goods of several origins on one invoice weren't one country's to say at opening: nothing flagged for it
     const mixed = open();
