@@ -819,7 +819,14 @@ export const cmpDate = (a?: string, b?: string) => (a === b ? 0 : a === undefine
  * of thirty, newest file first, put one whose goods arrived that day on its second page). */
 export const byArrival = <T extends { eta?: string }>(files: T[]) => [...files].sort((a, b) => cmpDate(a.eta ? kwDay(a.eta) : undefined, b.eta ? kwDay(b.eta) : undefined));
 /** Overdue from the day after it was due, in Kuwait: due today is due all day. */
-export const isOverdue = (it: ChecklistItem, now: number) => (it.state === "to_submit" || it.state === "needs_correction") && !!it.dueAt && kwDay(it.dueAt) < kwDay(now);
+/**
+ * An item's deadline as it stands: a document sent back for correction once its deadline had passed has none of it left,
+ * the correction being asked from that day (manual run E1: "Due 28 Oct 2026 · 20 days ago" under an invoice the broker
+ * returned that day, read as twenty days late).
+ */
+export const dueOf = (it: Pick<ChecklistItem, "dueAt" | "state" | "returnedAt">) =>
+  it.state === "needs_correction" && it.returnedAt && it.dueAt && kwDay(it.returnedAt) > kwDay(it.dueAt) ? undefined : it.dueAt;
+export const isOverdue = (it: ChecklistItem, now: number) => { const due = dueOf(it); return (it.state === "to_submit" || it.state === "needs_correction") && !!due && kwDay(due) < kwDay(now); };
 export const isOpen = (it: ChecklistItem) => it.state === "to_submit" || it.state === "needs_correction";
 /**
  * What the importer's forwarder is asked for when it books: what it issues that is still open, all but its freight
@@ -914,7 +921,7 @@ export const isLater = (it: ChecklistItem, s: When, now: number) => isOpen(it) &
  * that day" (the review of 10 November). */
 export const noticeDays = (s: Pick<Shipment, "eta" | "customs" | "createdAt">): number | undefined =>
   s.eta ? kwDays(s.eta, s.customs.reachedAt ?? s.customs.sharedAt ?? s.createdAt) : undefined;
-export const isDueSoon = (it: ChecklistItem, now: number) => !!it.dueAt && kwDays(it.dueAt, now) < PERIODS.remindWithinDays;
+export const isDueSoon = (it: ChecklistItem, now: number) => { const due = dueOf(it); return !!due && kwDays(due, now) < PERIODS.remindWithinDays; };
 /** Everything this organisation can act on now, across every file. */
 export const owedNow = (shipments: Shipment[], org: string, now: number) =>
   shipments.flatMap((s) => s.checklist.filter((i) => i.owner === org && isActionable(i, s, now)).map((it) => ({ s, it })));

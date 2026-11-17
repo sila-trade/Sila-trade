@@ -10,13 +10,14 @@ import { dutyCard } from "@core/goods-card";
 import { goodsWaitingWords } from "@core/goods-words";
 import { resetEnv, setEnv } from "@core/env";
 import { askedItemLine, declineAskedWords, declinedWords, emailCorrectedWords, handOverAskWords, leftWords } from "@core/link-words";
-import { asksCorrected, byArrival, fileCodeAt, proformaCheck, reasonNow, weightMismatch } from "@core/engine";
+import { asksCorrected, byArrival, dueOf, fileCodeAt, isDueSoon, isOverdue, proformaCheck, reasonNow, weightMismatch } from "@core/engine";
 import { askedBriefWords, askedDeskLine, askedLine } from "@core/requests-words";
 import { shipmentsAskedOf } from "@core/requests-card";
 import { dueAcross } from "@core/desk-card";
 import { deskPage } from "@core/desk-page";
 import { declarationCard } from "@core/declaration-card";
 import { ownWarnings, packingAskedWords, versionChanges, wrongTitleWords } from "@core/doc-words";
+import { askedDueWords } from "@core/link-words";
 import { askedRowCard } from "@core/file-page";
 import { askVsInvoice, presetAct, setGoods } from "@core/bank";
 import { askVsInvoiceWords } from "@core/bank-words";
@@ -28,7 +29,7 @@ import { decisionWords, recordActWords } from "@core/bank-words";
 import { linesFor } from "@core/parties";
 import { planFor } from "@core/plan";
 import { seed } from "@core/seed";
-import type { DocType, Line, Org, State } from "@core/types";
+import type { ChecklistItem, DocType, Line, Org, State } from "@core/types";
 import { msg, renderBi } from "@core/msg";
 import { viewFor } from "@core/view";
 import { checklistCard } from "@core/checklist-card";
@@ -854,5 +855,33 @@ describe("the file's code a document's line takes, one rule for the form and the
     const server = fs.readFileSync(path.join(import.meta.dirname, "../../web/src/lib/sila/actions.ts"), "utf8");
     expect(form).toMatch(/fileCodeAt\(fileCodes, codes, i, l\.hs\)/);
     expect(server).toMatch(/fileCodeAt\(fileCodes, codes, i, l\.hs\)/);
+  });
+});
+
+describe("a document sent back for correction after its deadline isn't late on that deadline (manual run E1)", () => {
+  it("returned after it fell due: no deadline left, neither overdue nor due soon; returned before: its deadline stands", () => {
+    const now = Date.parse("2026-11-17T09:00:00.000Z");
+    const it = { key: "INV", type: "INV", state: "needs_correction", dueAt: "2026-10-28T20:59:00.000Z", returnedAt: "2026-11-17T08:00:00.000Z" } as never as ChecklistItem;
+    // (manual run E1: "Due 28 Oct 2026 · 20 days ago" under the invoice the broker returned that morning)
+    expect([dueOf(it), isOverdue(it, now), isDueSoon(it, now)]).toEqual([undefined, false, false]);
+    const early = { ...it, returnedAt: "2026-10-20T08:00:00.000Z" } as ChecklistItem;
+    expect([dueOf(early), isOverdue(early, now)]).toEqual(["2026-10-28T20:59:00.000Z", true]);
+    // (one still to send keeps it, as ever)
+    expect(isOverdue({ ...it, state: "to_submit", returnedAt: undefined } as ChecklistItem, now)).toBe(true);
+    // the row on the file reads it from there, and the sender's own row says no deadline for it
+    const row = fs.readFileSync(path.join(import.meta.dirname, "../../web/src/components/sila/checklist.tsx"), "utf8");
+    expect(row).toMatch(/: dueOf\(it\) \? <span/);
+    expect(askedDueWords(st, st.shipments[0], it, now)).toBeUndefined();
+  });
+  it("a warning its document was sent back for is said once, as the reason (manual run E1)", () => {
+    // (the supplier's row read "Italy on the invoice, Spain when the file was opened" and, under it, "Al-Waha Customs
+    // Clearance asked for the correction: Italy on the invoice, Spain when the file was opened")
+    const detail = { en: "Italy on the invoice, Spain when the file was opened", ar: "إيطاليا في الفاتورة، وإسبانيا عند فتح الملف" };
+    const checks = [{ key: "origin", label: { en: "Origin agrees", ar: "المنشأ متطابق" }, state: "warn" as const, docs: ["D1"], detail }];
+    const checklist = [{ key: "INV", type: "INV", owner: "ningbo", doc: "D1" }] as never as ChecklistItem[];
+    const sent = { doc: "D1", owner: "ningbo", state: "checked" as const, reason: undefined };
+    expect(ownWarnings({ checks, checklist }, sent, "ningbo").map((w) => w.en)).toEqual(["Italy on the invoice, Spain when the file was opened. If it's a mistake, send a corrected version"]);
+    const back = { ...sent, state: "needs_correction" as const, reason: detail };
+    expect(ownWarnings({ checks, checklist }, back, "ningbo")).toEqual([]);
   });
 });

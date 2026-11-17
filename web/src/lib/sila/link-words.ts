@@ -8,7 +8,7 @@ import { originalsFor, originalsSentBy, originalsWhat, sentSet } from "./origina
 import { partAr } from "./parties";
 import { declinableAs, eblIssuerOf } from "./policy";
 import { creditOf, presentBy, refIn } from "./bank";
-import { agentOf, docOf, dueAt, houseBillExpected, orderOf, ruleDueAt, underHouseBill } from "./engine";
+import { agentOf, docOf, dueAt, dueOf, houseBillExpected, orderOf, ruleDueAt, underHouseBill } from "./engine";
 import { CUSTOMS } from "./gov";
 import { bookedOn } from "./desk-card";
 import type { ChecklistItem, Doc, Org, Shipment, State } from "./types";
@@ -168,6 +168,8 @@ export function askedItemLine(st: Pick<State, "orgs" | "docs">, s: Shipment, it:
  * certificate read "Before shipping · 21 Jan 2027" under a credit to ship by 31 Dec); any other by its milestone and day.
  */
 export function askedDueWords(st: Pick<State, "docs">, s: Shipment, it: ChecklistItem, now: number): Bi | undefined {
+  // (sent back for correction once its deadline had passed: none of it left to say, engine.ts dueOf; manual run E1)
+  if (it.dueAt && !dueOf(it)) return undefined;
   const at = it.dueAt, by = s.payment === "lc" ? presentBy(st, s) : undefined;
   const day = (l: "en" | "ar") => (at ? `${fmtDate(at, l)} (${relDays(at, l, now)})` : "");
   // (the seller presents it; a line or forwarder issuing it for the seller has it ready by then, never "Before arrival"

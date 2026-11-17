@@ -3,7 +3,7 @@ import { useState } from "react";
 import { ArrowRightLeft, BellRing, Check, ChevronDown, Eye, FilePlus, FileUp, Handshake, Plus, RotateCcw, ScanText, Send, Share2, ShieldQuestion, Wrench } from "lucide-react";
 import { fmtDate } from "@/lib/format";
 import { askedAgain, DOC } from "@/lib/sila/catalog";
-import { exemptible, isDueSoon, isOpen, isOverdue, askedRecently, remindedToday, ruleNote } from "@/lib/sila/engine";
+import { dueOf, exemptible, isDueSoon, isOpen, isOverdue, askedRecently, remindedToday, ruleNote } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
 import { addInvoice, askDocument, askOptional, chooseSender, correctDetails, dropInvoice, passOn, recordExemption, resolveReview, shareAsk, withdrawAsk } from "@/lib/sila/store";
 import { LIBRARY } from "@/lib/sila/library";
@@ -398,7 +398,7 @@ function Row({ it, s, me, rule, onSubmit, onReturn, onView, onOpen, onBroker, re
                 // (with the importer, not sent on yet: nothing of its deadline to a party it isn't sent to)
                 : it.held ? null
                 // no deadline until the dates that set it are known
-                : it.dueAt ? <span className={cx(overdue && "font-medium text-warn")}>{say(CHECKLIST_UI.due)} {fmtDate(it.dueAt, lang)} · {rel(it.dueAt, lang)}</span> : null}
+                : dueOf(it) ? <span className={cx(overdue && "font-medium text-warn")}>{say(CHECKLIST_UI.due)} {fmtDate(dueOf(it), lang)} · {rel(dueOf(it)!, lang)}</span> : null}
             {doc && <span className="ltr font-mono text-[12px] text-faint">{doc.number}</span>}
             {doc && doc.version > 1 && <span className="text-[12px] text-faint">{say(versionWords(doc.version))}</span>}
             {rw.ebl && <span className="font-medium text-sea-600">{say(rw.ebl)}</span>}

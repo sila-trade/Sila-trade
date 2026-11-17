@@ -8,7 +8,7 @@ import { kybStatus } from "./kyb";
 import { amendmentCard, collectionStepList, collectionTermsRows, comingCard, goodsCard, presentCard, presentedCard } from "./bank-card";
 import { guaranteeLine } from "./bills";
 import { askedAgain, billRow, DOC_GROUPS, docAs, docOn, isBill, sellerCarries, TRANSPORT_ITEMS } from "./catalog";
-import { agentOf, handable, handOf, hasArrived, isDeclared, isOpen, orderOf, ruleNote, verifyAsk } from "./engine";
+import { agentOf, dueOf, handable, handOf, hasArrived, isDeclared, isOpen, orderOf, ruleNote, verifyAsk } from "./engine";
 import { partAr } from "./parties";
 import { sendsForYouWords } from "./file-words";
 import { clock } from "./env";
@@ -463,7 +463,7 @@ export function askedList(st: State, s: Shipment, org: string, now: number) {
   const held = items.length ? undefined : owed.some((i) => heldForAdvance(s, i)) ? "advance" as const : owed.some((i) => heldForProforma(s, i)) ? "proforma" as const : undefined;
   const left = items.filter(isOpen).length, fixes = items.filter((i) => isOpen(i) && i.state === "needs_correction").length;
   const counts = new Map<string, number>();
-  for (const i of items) if (isOpen(i) && i.dueAt && i.addedBy !== "credit") counts.set(i.dueAt, (counts.get(i.dueAt) ?? 0) + 1);
+  for (const i of items) { const due = dueOf(i); if (isOpen(i) && due && i.addedBy !== "credit") counts.set(due, (counts.get(due) ?? 0) + 1); }
   // (two days with as many: the sooner leads, so a document due today is never under a later date)
   const oneDue = [...counts].filter(([, n]) => n > 1).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0]?.[0];
   const space = bankSpace(st, s, org);
@@ -476,7 +476,7 @@ export function askedList(st: State, s: Shipment, org: string, now: number) {
   // (sent, with where a credit's amendment stands for whoever didn't add it)
   const rowLine = (it: ChecklistItem): Bi | undefined => {
     const l = line(it);
-    if (!l) return oneDue && it.dueAt === oneDue ? undefined : askedDueWords(st, s, it, now);
+    if (!l) return oneDue && dueOf(it) === oneDue ? undefined : askedDueWords(st, s, it, now);
     const d = !isOpen(it) && it.doc ? st.docs[it.doc] : undefined, am = d && d.addedFor !== org ? amendmentNote(d) : undefined;
     return am ? fragment(msg("filePage.askedList.1", { l: { text: l }, am: { text: am } })) : l;
   };
