@@ -1,0 +1,85 @@
+# Facts layer: one function per fact, and nothing else reads the state (17 November 2026)
+
+The owner, 9 November: "everything should be part of functions so it adjusts automatically and doesn't grow stale or
+wrong". The owner, 17 November: fix it at the level of the architecture, not by patching, and say why it isn't done.
+
+## Why it isn't done
+
+The consolidation of 9 to 15 November took the facts the audit of 9 November had found (the transport document,
+shipped, arrived, the checks by name, who may act) and guarded those patterns (server/scripts/check-facts.mjs). Every
+other fact stayed where it was: read straight from the stored data, separately in each place that needs it. The guard
+never looks at those reads, so they passed, and the consolidation was marked done when its own counters reached zero.
+
+Measured on 17 November with a type-aware scan (server/scripts/check-reads.mjs, the fields classified in
+docs/build/facts-fields.json): **3,725 reads of state fields outside the fact functions, in 125 files**
+(docs/build/reads-baseline.json; a chain such as `s.bankHold.released.to` counts once per link, so the places are
+fewer). The largest: plan.ts 1,072 (each party's next step), policy.ts 375 (who may act), bank-words.ts 173,
+procedure.ts 135, link-words.ts 107. By area: money and banks 1,032, originals and title 853, document rows 777, the
+file's stage 565, the declaration and customs 498.
+
+Every defect of manual run E1 sits in those reads: the origin compared with itself (D793), a flag that reached the
+checks but not the importer's step or the broker's signing (D797, D798), the form and the server each deciding a line's
+code (D799), a passed deadline shown on a document sent back (D800), "needed" said of a document the file never asked
+(D802), and "Record the originals received" offered while the key facts, rightly, have one original with the agent:
+policy.ts reads the stored "received" field, the key facts ask bills.ts originalsAt.
+
+## The architecture
+
+Four layers, each reading only the one below it.
+
+1. **Stored data** (types.ts). Written by the actions (actions.ts) only, as now.
+2. **Facts.** One function per fact, in its area's home module. Only these, the actions (which write the data) and the
+   projection of who sees what (view.ts) read a state field.
+3. **Rules.** Who may act and what each step waits for (policy.ts, procedure.ts, process.ts): they read facts, never the
+   stored state, so a button and the line beside it can't disagree.
+4. **Words and pages.** Each party's next step (plan.ts), the sentences (*-words.ts), the page models (*-page.ts,
+   *-card.ts, file-page.ts), the e-mails, the screens (components, app): facts and rules only.
+
+A **recorded value** needs no rule and is read freely: a document's number, date, vessel or lines as printed, the file's
+goods, terms, mode and the parties named on it. A **state field** says where something stands (a row's state, its
+deadline, who sent it back, where the originals are, the declaration's stage, a bank's hold, a credit's cancellation,
+the order's answer): it means something only by a rule, and is read only by its fact function.
+
+| Area | Home (facts) | State fields (first list) |
+|---|---|---|
+| Document rows | engine.ts, rows.ts (new) | a row's state, document, deadline, who asked, who sent it back and why, held, amendment asked; a document's version; requests and questions |
+| Originals and title | bills.ts | the originals, their sending, return and holder; the shipping guarantee; who the goods were handed to; the eBL's holder |
+| Declaration | ending.ts | the declaration's stage, approval, filing, numbers, release, disposal; releases |
+| Money and banks | bank.ts | the bank's hold, settlement and release; financing; the collection; the credit's cancellation; the advance; a bank set's acts, receipt, waiver and shortfall |
+| The file's stage | arrival.ts, stage.ts (new) | cancelled; the order's answer; turned down; the broker asked or declined; dates; what was sent and asked; clearance |
+
+The agencies' side is out of this work (the owner, 17 November).
+
+## Steps
+
+0. **Inventory and guard.** The scan runs in `scripts/check.sh` beside the other guards. Every field of the file's types
+   is classified, state (with its area) or recorded (docs/build/facts-fields.json); a field added to types.ts and not
+   classified fails the check, so nothing new escapes. The reads of state fields outside the homes are counted per file
+   (docs/build/reads-baseline.json): a count may fall, never rise.
+1. **The facts, area by area.** From the reads, the questions the readers ask; each answered once, in its home, with a
+   test of its rule. Where a fact function exists already (originalsAt, dueOf, isOpen, hasArrived), it becomes the only
+   answer; where two exist, one goes.
+2. **The readers onto the facts.** Area by area, document rows and originals first (E1's defects), then the declaration,
+   money and the file's stage. In each area: the rules first (policy.ts, procedure.ts, process.ts), so every button reads
+   the facts; then plan.ts; then the words and pages; then the screens. Each area ends with its count at zero,
+   `scripts/check.sh` passing and the walks passing.
+3. **One list of what is open on a file.** The flags, asks, corrections and waits, each with who acts on it, from one
+   function; each party's next step, the broker's signing step, the checks card and the e-mails read it. A new flag then
+   reaches every one of them by itself (D797, D798).
+4. **Rules that hold at every step of every walk**, for every party, checked by the walks:
+   - nothing is offered that the facts make pointless (no "record the originals received" once one is with the agent);
+   - nothing is called needed that the file doesn't ask;
+   - no deadline is shown that no longer applies;
+   - a change is said only where the value changed;
+   - an open flag the importer can act on is in its next step and in the broker's signing step.
+5. **Exceptions in the walk generator**, so every configuration meets them by machine: the wrong document in a slot,
+   the wrong origin, a changed price, a corrected version, a document the file didn't ask, a changed code, a document
+   sent back after its deadline.
+6. **Then:** E1 run again by hand; E2 to E12 as a sample, no longer the net; a release to Test on the owner's word.
+
+Done means: every area's count at zero, the walks passing with step 4's rules, and E1 run again with nothing found.
+
+## Pace
+
+About a week of work alone, reported daily with the count. Steps 0 and 1 for document rows and originals come first;
+E1's open defect (the originals button) is fixed by step 2, not before.

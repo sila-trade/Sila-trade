@@ -33,8 +33,10 @@ types() {
   node server/scripts/check-facts.mjs > "$log/facts" 2>&1 & g=$!
   # (every defect the runs found names what now catches its class: docs/build/RUN-PLAN.md)
   node server/scripts/check-runplan.mjs > "$log/runplan" 2>&1 & h=$!
-  local r=0; wait $a || r=1; wait $b || r=1; wait $c || r=1; wait $d || r=1; wait $e || r=1; wait $g || r=1; wait $h || r=1
-  cat "$log/web-tsc" "$log/server-tsc"; grep -v "core boundary ok" "$log/boundary"; grep -E "error|✖" "$log/eslint"; sed 's/^/   /' "$log/wording" "$log/facts" "$log/runplan"; return $r
+  # (a state field is read by its fact function only: the reads left elsewhere may fall, never grow; docs/build/FACTS-PLAN.md)
+  node server/scripts/check-reads.mjs > "$log/reads" 2>&1 & i=$!
+  local r=0; wait $a || r=1; wait $b || r=1; wait $c || r=1; wait $d || r=1; wait $e || r=1; wait $g || r=1; wait $h || r=1; wait $i || r=1
+  cat "$log/web-tsc" "$log/server-tsc"; grep -v "core boundary ok" "$log/boundary"; grep -E "error|✖" "$log/eslint"; sed 's/^/   /' "$log/wording" "$log/facts" "$log/runplan" "$log/reads"; return $r
 }
 tests() { node server/scripts/test.mjs "$([ $db -eq 1 ] && echo both || echo core)"; }
 # CI's gates after the tests: the mechanics of what each party is told, and what the core tests reach in the rules core

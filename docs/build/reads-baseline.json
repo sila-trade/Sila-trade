@@ -1,0 +1,526 @@
+{
+ "note": "Reads of a state field outside the fact functions (server/scripts/check-reads.mjs, docs/build/FACTS-PLAN.md), per file and area: each count may only fall, to zero.",
+ "total": 3725,
+ "areas": {
+  "stage": 565,
+  "declaration": 498,
+  "rows": 777,
+  "money": 1032,
+  "originals": 853
+ },
+ "files": {
+  "web/src/app/admin/reset/page.tsx": {
+   "stage": 1
+  },
+  "web/src/app/agency/file/page.tsx": {
+   "stage": 1,
+   "declaration": 2,
+   "rows": 1
+  },
+  "web/src/app/agency/page.tsx": {
+   "stage": 2
+  },
+  "web/src/app/agency/questions/page.tsx": {
+   "declaration": 2,
+   "rows": 9
+  },
+  "web/src/app/broker/declaration/page.tsx": {
+   "declaration": 5,
+   "rows": 2
+  },
+  "web/src/app/broker/package/page.tsx": {
+   "rows": 1
+  },
+  "web/src/app/broker/page.tsx": {
+   "rows": 1
+  },
+  "web/src/app/broker/questions/page.tsx": {
+   "rows": 14
+  },
+  "web/src/app/customs/pack/page.tsx": {
+   "stage": 1,
+   "declaration": 8,
+   "rows": 1
+  },
+  "web/src/app/customs/page.tsx": {
+   "stage": 3
+  },
+  "web/src/app/customs/questions/page.tsx": {
+   "rows": 6
+  },
+  "web/src/app/trade/bank-set/page.tsx": {
+   "money": 2
+  },
+  "web/src/app/trade/documents/page.tsx": {
+   "rows": 4
+  },
+  "web/src/app/trade/shipment/page.tsx": {
+   "rows": 1
+  },
+  "web/src/app/verify/verify-box.tsx": {
+   "rows": 7,
+   "originals": 14
+  },
+  "web/src/components/shell.tsx": {
+   "declaration": 4,
+   "rows": 1
+  },
+  "web/src/components/sila/add-document.tsx": {
+   "rows": 6
+  },
+  "web/src/components/sila/after-filing.tsx": {
+   "declaration": 39
+  },
+  "web/src/components/sila/agency.tsx": {
+   "stage": 4,
+   "rows": 5,
+   "declaration": 2
+  },
+  "web/src/components/sila/bank-acts.tsx": {
+   "money": 34,
+   "rows": 1
+  },
+  "web/src/components/sila/bank-set.tsx": {
+   "money": 4,
+   "rows": 4
+  },
+  "web/src/components/sila/bank-space.tsx": {
+   "rows": 4,
+   "money": 5,
+   "originals": 4
+  },
+  "web/src/components/sila/bill.tsx": {
+   "originals": 5,
+   "rows": 1,
+   "stage": 2
+  },
+  "web/src/components/sila/bills-in.tsx": {
+   "originals": 1
+  },
+  "web/src/components/sila/bits.tsx": {
+   "stage": 4,
+   "rows": 10
+  },
+  "web/src/components/sila/bl-screen.tsx": {
+   "originals": 19,
+   "stage": 1
+  },
+  "web/src/components/sila/checklist.tsx": {
+   "rows": 35,
+   "stage": 1
+  },
+  "web/src/components/sila/checks.tsx": {
+   "rows": 15
+  },
+  "web/src/components/sila/client.tsx": {
+   "stage": 2,
+   "rows": 9
+  },
+  "web/src/components/sila/close-account.tsx": {
+   "stage": 2
+  },
+  "web/src/components/sila/credit-cancel.tsx": {
+   "money": 6
+  },
+  "web/src/components/sila/customs.tsx": {
+   "declaration": 10,
+   "stage": 4
+  },
+  "web/src/components/sila/doc-inline.tsx": {
+   "rows": 2
+  },
+  "web/src/components/sila/file-view.tsx": {
+   "rows": 10,
+   "declaration": 33,
+   "stage": 33,
+   "originals": 10,
+   "money": 3
+  },
+  "web/src/components/sila/financing.tsx": {
+   "money": 6
+  },
+  "web/src/components/sila/goods.tsx": {
+   "declaration": 7
+  },
+  "web/src/components/sila/guide.tsx": {
+   "originals": 1,
+   "rows": 3
+  },
+  "web/src/components/sila/hand-over.tsx": {
+   "originals": 2,
+   "rows": 1
+  },
+  "web/src/components/sila/new-shipment.tsx": {
+   "declaration": 1
+  },
+  "web/src/components/sila/next-step.tsx": {
+   "declaration": 3
+  },
+  "web/src/components/sila/overview.tsx": {
+   "stage": 6
+  },
+  "web/src/components/sila/paper.tsx": {
+   "originals": 21,
+   "rows": 2
+  },
+  "web/src/components/sila/party-screen.tsx": {
+   "stage": 19,
+   "money": 1,
+   "rows": 11,
+   "originals": 10
+  },
+  "web/src/components/sila/questions.tsx": {
+   "declaration": 2,
+   "rows": 31
+  },
+  "web/src/components/sila/release.tsx": {
+   "rows": 4
+  },
+  "web/src/components/sila/released-mark.tsx": {
+   "declaration": 2
+  },
+  "web/src/components/sila/sheet.tsx": {
+   "rows": 9
+  },
+  "web/src/components/sila/submit.tsx": {
+   "stage": 6,
+   "originals": 4,
+   "rows": 8
+  },
+  "web/src/components/sila/surrender.tsx": {
+   "originals": 8
+  },
+  "web/src/components/sila/table.tsx": {
+   "stage": 5
+  },
+  "web/src/components/sila/title-pass.tsx": {
+   "originals": 3
+  },
+  "web/src/components/sila/titles.tsx": {
+   "originals": 17,
+   "stage": 1,
+   "rows": 1
+  },
+  "web/src/lib/scene-prep.ts": {
+   "rows": 2
+  },
+  "web/src/lib/sila/acts-words.ts": {
+   "originals": 6,
+   "money": 81,
+   "rows": 2
+  },
+  "web/src/lib/sila/bank-card.ts": {
+   "money": 36,
+   "stage": 1,
+   "rows": 7,
+   "originals": 1
+  },
+  "web/src/lib/sila/bank-words.ts": {
+   "money": 124,
+   "originals": 39,
+   "rows": 10
+  },
+  "web/src/lib/sila/bl-page.ts": {
+   "originals": 9
+  },
+  "web/src/lib/sila/bl-words.ts": {
+   "originals": 30
+  },
+  "web/src/lib/sila/brief-page.ts": {
+   "declaration": 4
+  },
+  "web/src/lib/sila/brief.ts": {
+   "declaration": 6,
+   "stage": 3
+  },
+  "web/src/lib/sila/broker-words.ts": {
+   "declaration": 13,
+   "rows": 1,
+   "stage": 2
+  },
+  "web/src/lib/sila/catalog.ts": {
+   "money": 3,
+   "rows": 8,
+   "declaration": 4
+  },
+  "web/src/lib/sila/checklist-card.ts": {
+   "rows": 17,
+   "originals": 3,
+   "stage": 3
+  },
+  "web/src/lib/sila/checklist-words.ts": {
+   "stage": 8,
+   "rows": 5,
+   "originals": 15
+  },
+  "web/src/lib/sila/client-page.ts": {
+   "rows": 2
+  },
+  "web/src/lib/sila/conformity.ts": {
+   "stage": 1
+  },
+  "web/src/lib/sila/credit.ts": {
+   "stage": 1,
+   "money": 2
+  },
+  "web/src/lib/sila/customs-card.ts": {
+   "declaration": 36,
+   "rows": 4,
+   "stage": 7
+  },
+  "web/src/lib/sila/customs-words.ts": {
+   "rows": 1,
+   "declaration": 16
+  },
+  "web/src/lib/sila/declaration-card.ts": {
+   "declaration": 7
+  },
+  "web/src/lib/sila/declaration-page.ts": {
+   "declaration": 16
+  },
+  "web/src/lib/sila/deliveries.ts": {
+   "declaration": 1,
+   "originals": 4
+  },
+  "web/src/lib/sila/desk-card.ts": {
+   "originals": 4,
+   "stage": 7,
+   "rows": 6
+  },
+  "web/src/lib/sila/desk-groups.ts": {
+   "stage": 9,
+   "declaration": 8
+  },
+  "web/src/lib/sila/desk-page.ts": {
+   "money": 6,
+   "stage": 7,
+   "originals": 7
+  },
+  "web/src/lib/sila/doc-words.ts": {
+   "rows": 11,
+   "originals": 8,
+   "money": 5
+  },
+  "web/src/lib/sila/ebl-words.ts": {
+   "originals": 45
+  },
+  "web/src/lib/sila/entry-rules.ts": {
+   "money": 4
+  },
+  "web/src/lib/sila/entry-words.ts": {
+   "rows": 4
+  },
+  "web/src/lib/sila/facts-card.ts": {
+   "stage": 12,
+   "declaration": 8,
+   "rows": 1,
+   "money": 1
+  },
+  "web/src/lib/sila/file-page.ts": {
+   "money": 6,
+   "originals": 21,
+   "rows": 38,
+   "stage": 4,
+   "declaration": 3
+  },
+  "web/src/lib/sila/file-words.ts": {
+   "money": 13,
+   "rows": 3,
+   "declaration": 32,
+   "stage": 27,
+   "originals": 15
+  },
+  "web/src/lib/sila/filing.ts": {
+   "rows": 13,
+   "originals": 8,
+   "stage": 4
+  },
+  "web/src/lib/sila/goods-card.ts": {
+   "rows": 3,
+   "declaration": 9
+  },
+  "web/src/lib/sila/goods-words.ts": {
+   "rows": 11
+  },
+  "web/src/lib/sila/gov.ts": {
+   "rows": 5,
+   "declaration": 6
+  },
+  "web/src/lib/sila/guide-words.ts": {
+   "stage": 1,
+   "rows": 12,
+   "declaration": 2,
+   "money": 18
+  },
+  "web/src/lib/sila/guide.ts": {
+   "originals": 4
+  },
+  "web/src/lib/sila/inbox.ts": {
+   "stage": 3
+  },
+  "web/src/lib/sila/item-words.ts": {
+   "rows": 2,
+   "stage": 5,
+   "declaration": 2
+  },
+  "web/src/lib/sila/journey.ts": {
+   "declaration": 8,
+   "stage": 6,
+   "rows": 1
+  },
+  "web/src/lib/sila/library.ts": {
+   "declaration": 4,
+   "stage": 3
+  },
+  "web/src/lib/sila/link-card.ts": {
+   "originals": 1,
+   "rows": 1,
+   "declaration": 1
+  },
+  "web/src/lib/sila/link-words.ts": {
+   "originals": 28,
+   "stage": 38,
+   "rows": 33,
+   "money": 6,
+   "declaration": 2
+  },
+  "web/src/lib/sila/list-page.ts": {
+   "stage": 3,
+   "rows": 13,
+   "declaration": 8,
+   "originals": 6
+  },
+  "web/src/lib/sila/lookup.ts": {
+   "declaration": 4
+  },
+  "web/src/lib/sila/merge.ts": {
+   "rows": 1
+  },
+  "web/src/lib/sila/originals.ts": {
+   "rows": 9,
+   "originals": 25,
+   "money": 2
+  },
+  "web/src/lib/sila/own-cards.ts": {
+   "money": 3,
+   "declaration": 5,
+   "rows": 9
+  },
+  "web/src/lib/sila/own-page.ts": {
+   "stage": 2,
+   "declaration": 4
+  },
+  "web/src/lib/sila/package-page.ts": {
+   "declaration": 10
+  },
+  "web/src/lib/sila/page-opens.ts": {
+   "originals": 22,
+   "rows": 11,
+   "stage": 1,
+   "money": 5
+  },
+  "web/src/lib/sila/papers-page.ts": {
+   "stage": 1
+  },
+  "web/src/lib/sila/parties-card.ts": {
+   "stage": 3,
+   "declaration": 3,
+   "rows": 9
+  },
+  "web/src/lib/sila/parties.ts": {
+   "money": 6,
+   "stage": 4
+  },
+  "web/src/lib/sila/party-cards.ts": {
+   "money": 1,
+   "rows": 2,
+   "stage": 3
+  },
+  "web/src/lib/sila/party-words.ts": {
+   "originals": 5
+  },
+  "web/src/lib/sila/plan.ts": {
+   "stage": 173,
+   "rows": 148,
+   "originals": 277,
+   "money": 410,
+   "declaration": 64
+  },
+  "web/src/lib/sila/policy.ts": {
+   "money": 109,
+   "stage": 69,
+   "originals": 104,
+   "rows": 45,
+   "declaration": 48
+  },
+  "web/src/lib/sila/procedure.ts": {
+   "stage": 18,
+   "money": 12,
+   "originals": 31,
+   "rows": 51,
+   "declaration": 23
+  },
+  "web/src/lib/sila/process.ts": {
+   "rows": 8,
+   "declaration": 4,
+   "money": 14,
+   "stage": 17,
+   "originals": 2
+  },
+  "web/src/lib/sila/regulation/impact.ts": {
+   "stage": 1
+  },
+  "web/src/lib/sila/request-message.ts": {
+   "rows": 4
+  },
+  "web/src/lib/sila/requests-card.ts": {
+   "stage": 5
+  },
+  "web/src/lib/sila/set-page.ts": {
+   "money": 77,
+   "rows": 1
+  },
+  "web/src/lib/sila/sheet-words.ts": {
+   "money": 8,
+   "rows": 25,
+   "stage": 3,
+   "originals": 2
+  },
+  "web/src/lib/sila/signals.ts": {
+   "stage": 2
+  },
+  "web/src/lib/sila/team-page.ts": {
+   "declaration": 12
+  },
+  "web/src/lib/sila/wco.ts": {
+   "rows": 3
+  },
+  "web/src/lib/sila/wizard-page.ts": {
+   "rows": 2
+  },
+  "web/src/lib/sila/workflow/flows.ts": {
+   "originals": 1,
+   "stage": 1
+  },
+  "web/src/lib/sila/workflow/messages.ts": {
+   "stage": 3,
+   "originals": 6,
+   "money": 2,
+   "rows": 2
+  },
+  "web/src/lib/sila/workflow/sees.ts": {
+   "rows": 2
+  },
+  "web/src/lib/sila/workflow/sheet-props.ts": {
+   "declaration": 3,
+   "rows": 2
+  },
+  "web/src/lib/sila/workflow/trace.ts": {
+   "rows": 7,
+   "money": 17,
+   "originals": 5,
+   "stage": 6,
+   "declaration": 2
+  }
+ }
+}
