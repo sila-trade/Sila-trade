@@ -4,7 +4,7 @@ import { fmtDate } from "../format";
 import { actName, actTo, adviceTotal, collectionDue, financedBy, presentationDue, presentBy, refIn, requestName } from "./bank";
 import { toBank, toBankYou } from "./bank-words";
 import { originalsLine } from "./bills";
-import { availableFrom, collectingOf, isLater, isOpen } from "./engine";
+import { availableFrom, collectingOf, dueOf, isLater, isOpen } from "./engine";
 import { DUTY_BASIS } from "./exemptions";
 import { CUSTOMS } from "./gov";
 import { laterWords, notYet } from "./item-words";
@@ -68,8 +68,8 @@ export function guideItemLine(st: State, s: Shipment, it: ChecklistItem, org: st
   if (it.from && it.owner === org && st.orgs[it.from]) parts.push(b(`Issued by ${st.orgs[it.from].short.en}`, `يصدره ${partAr(s, it.from, st.orgs[it.from].kind)} ${st.orgs[it.from].short.ar}`));
   else if (!(step.who.length === 1 && (step.who[0] === it.owner || step.who[0] === UNNAMED_AGENT))) parts.push(it.owner === org ? b("From you", "منكم") : short(st, it.owner));
   // (the step's date is the row's unless it has its own)
-  if (isOpen(it) && (wait || it.dueAt) && !(!wait && it.dueAt === step.when))
-    parts.push(wait && from ? fragment(msg("guide.guideItemLine.3", { from: { date: from } })) : wait ? laterWords(it, s, st, true) : fragment(msg("guide.guideItemLine.4", { dueAt: { date: it.dueAt } })));
+  if (isOpen(it) && (wait || dueOf(it)) && !(!wait && dueOf(it) === step.when))
+    parts.push(wait && from ? fragment(msg("guide.guideItemLine.3", { from: { date: from } })) : wait ? laterWords(it, s, st, true) : fragment(msg("guide.guideItemLine.4", { dueAt: { date: dueOf(it) } })));
   const shown = parts.filter((x) => x.en);
   return shown.length ? b(shown.map((x) => x.en).join(" · "), shown.map((x) => x.ar).join(" · ")) : undefined;
 }

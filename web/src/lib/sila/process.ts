@@ -1,7 +1,7 @@
 import { type Bi, lowerFirst, listIn } from "../i18n";
 import { homeAt, kwDay } from "../format";
 import { triggerText } from "./regulation/words";
-import { AGENT_ISSUES, cmpDate, fromFiling, isActionable, isDeclared, isOpen, issuerOf, orderOf, preparable, hasArrived, UNNAMED_AGENT } from "./engine";
+import { AGENT_ISSUES, cmpDate, dueOf, fromFiling, hasArrived, isActionable, isDeclared, isOpen, issuerOf, orderOf, preparable, UNNAMED_AGENT } from "./engine";
 import { agencyNames, agencyRef } from "./tariff";
 import { GOODS, MODE, PERMIT_DOCS, TRANSPORT_ITEMS } from "./catalog";
 import { modeTerms } from "./mode-words";
@@ -115,7 +115,7 @@ export const stepRank = (i: Pick<ChecklistItem, "type"> & Partial<Pick<Checklist
  * A list that put the CMR, due before arrival, among documents due before shipping read apart from the step above it
  * (manual run 6, M84).
  */
-export const byDue = (a: ChecklistItem, b: ChecklistItem) => cmpDate(a.dueAt, b.dueAt) || stepRank(a) - stepRank(b) || Number(b.type === "INV") - Number(a.type === "INV");
+export const byDue = (a: ChecklistItem, b: ChecklistItem) => cmpDate(dueOf(a), dueOf(b)) || stepRank(a) - stepRank(b) || Number(b.type === "INV") - Number(a.type === "INV");
 /**
  * Under a credit or paid in advance, the permits the goods need before they ship: the importer gets them, with the
  * seller's proforma, before it asks its bank for the credit or sends the money.
@@ -140,7 +140,7 @@ export function stepsOf(s: Shipment, now: number, creditIn = true, sets: Pick<Ba
   const docState = (its: ChecklistItem[]): StepState =>
     filed || its.every((i) => !isOpen(i)) ? "done" : its.some((i) => isActionable(i, s, now)) ? "now" : "upcoming";
   const owners = (its: ChecklistItem[]) => [...new Set(its.map((i) => i.owner))];
-  const firstDue = (its: ChecklistItem[]) => its.map((i) => i.dueAt).sort()[0];
+  const firstDue = (its: ChecklistItem[]) => its.map((i) => dueOf(i)).sort()[0];
 
   const papers = items(PAPERS);
   // the credit: the pro-forma it is applied for with, the credit itself, and what its bank asked the importer for

@@ -824,8 +824,10 @@ export const byArrival = <T extends { eta?: string }>(files: T[]) => [...files].
  * the correction being asked from that day (manual run E1: "Due 28 Oct 2026 · 20 days ago" under an invoice the broker
  * returned that day, read as twenty days late).
  */
-export const dueOf = (it: Pick<ChecklistItem, "dueAt" | "state" | "returnedAt">) =>
-  it.state === "needs_correction" && it.returnedAt && it.dueAt && kwDay(it.returnedAt) > kwDay(it.dueAt) ? undefined : it.dueAt;
+export const dueOf = (it: Pick<ChecklistItem, "dueAt" | "state" | "returnedAt"> | undefined) =>
+  !it || (it.state === "needs_correction" && it.returnedAt && it.dueAt && kwDay(it.returnedAt) > kwDay(it.dueAt)) ? undefined : it.dueAt;
+/** It had a deadline, which no longer applies: sent back for correction once it had passed. */
+export const deadlineLapsed = (it: Pick<ChecklistItem, "dueAt" | "state" | "returnedAt">) => !!it.dueAt && !dueOf(it);
 export const isOverdue = (it: ChecklistItem, now: number) => { const due = dueOf(it); return (it.state === "to_submit" || it.state === "needs_correction") && !!due && kwDay(due) < kwDay(now); };
 export const isOpen = (it: ChecklistItem) => it.state === "to_submit" || it.state === "needs_correction";
 /**

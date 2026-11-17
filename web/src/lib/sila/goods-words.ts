@@ -4,6 +4,7 @@ import { fmtDate, fmtFils, fmtMoney } from "../format";
 import { partAr } from "./parties";
 import type { BlKind, Financing, Mode, Payment, Shipment, State } from "./types";
 import { buyerCarries } from "./incoterms";
+import { dueOf } from "./engine";
 
 // What the goods and duty card says (goods.tsx): the invoice it waits for, each line's code and duty, the duty-free claim,
 // the customs system's figure against the estimate, and the codes confirmed, as functions of the file (the owner,
@@ -23,7 +24,7 @@ export function goodsWaitingWords(st: Pick<State, "orgs">, s: Shipment) {
   const by = it?.owner ?? s.exporter, who = short(st, by, b("the supplier", "المورد"));
   return { title: b("Waiting for the supplier's invoice", "بانتظار فاتورة المورد"),
     // (its due day once the dates set it: before then, none is said)
-    sub: b(`Each line's code, duty and approvals show here once ${who.en} sends it${it?.dueAt ? `, due ${fmtDate(it.dueAt, "en")}` : ""}.`, `يظهر هنا رمز كل بند ورسومه وموافقاته بعد أن يرسلها ${partAr(s, by, st.orgs[by]?.kind)} ${who.ar}${it?.dueAt ? `، والموعد ${fmtDate(it.dueAt, "ar")}` : ""}.`) };
+    sub: b(`Each line's code, duty and approvals show here once ${who.en} sends it${dueOf(it) ? `, due ${fmtDate(dueOf(it), "en")}` : ""}.`, `يظهر هنا رمز كل بند ورسومه وموافقاته بعد أن يرسلها ${partAr(s, by, st.orgs[by]?.kind)} ${who.ar}${dueOf(it) ? `، والموعد ${fmtDate(dueOf(it), "ar")}` : ""}.`) };
 }
 
 /** A part of the customs value the delivery terms already include. */

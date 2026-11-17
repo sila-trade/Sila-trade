@@ -11,7 +11,7 @@ import { nowMinute } from "@/components/sila/bits";
 import { Arriving, DueSoon, NeedsYou } from "@/components/sila/overview";
 import { deskPage } from "@/lib/sila/desk-page";
 import { btn, Card, cx, Empty, field, label, Modal, PageHeader, TabBar } from "@/components/ui";
-import { isActionable, isDone, isOpen, owedNow, stage } from "@/lib/sila/engine";
+import { dueOf, isActionable, isDone, isOpen, owedNow, stage } from "@/lib/sila/engine";
 import { useMe, type Me } from "@/lib/sila/me";
 import { usePages } from "@/components/sila/pages";
 import { found, SearchBox } from "@/components/sila/search";
@@ -46,7 +46,7 @@ export default function Desk() {
   const needs = block("needs you"), arriving = block("arriving"), due = block("documents due");
   const count = (k: ReturnType<typeof stage>) => live.filter((s) => stage(s) === k).length;
   const myItems = owedNow(live, me.org.id, now).length;
-  const dueCount = live.flatMap((s) => s.checklist.filter((i) => isActionable(i, s, now) && !heldBack(me.st, s, i) && !!i.dueAt)).length;
+  const dueCount = live.flatMap((s) => s.checklist.filter((i) => isActionable(i, s, now) && !heldBack(me.st, s, i) && !!dueOf(i))).length;
   const summary: [number, string, string][] = [
     [count("problems"), say(BROKER_DESK_UI.toFix), "text-bad"],
     [myItems, say(oweLabel(myItems)), "text-warn"],

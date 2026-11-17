@@ -3,7 +3,7 @@ import { type Bi, lowerFirst, listIn } from "../i18n";
 import { kwDay, relDays } from "../format";
 import { heldBack } from "./bank";
 import { itemsNamed } from "./catalog";
-import { cmpDate, fileParties, isActionable, isDone, isOverdue, shippedBy, hasArrived } from "./engine";
+import { cmpDate, dueOf, fileParties, hasArrived, isActionable, isDone, isOverdue, shippedBy } from "./engine";
 import { planFor, type Words } from "./plan";
 import { type Actor, canAcceptOrder, guaranteeKeeps } from "./policy";
 import type { ChecklistItem, Me, Shipment, State } from "./types";
@@ -37,7 +37,7 @@ export function whereNow(s: Shipment, now: number): Bi {
 export function dueOn(st: State, s: Shipment, org: string, a: Actor, now: number, own = false) {
   // (a supplier owes nothing on an order it hasn't accepted yet: the order comes first)
   if (s.exporter === org && canAcceptOrder(s, a)) return [];
-  const items = s.checklist.filter((i) => (!own || i.owner === org) && isActionable(i, s, now) && !heldBack(st, s, i) && !!i.dueAt).sort((x, y) => cmpDate(x.dueAt, y.dueAt));
+  const items = s.checklist.filter((i) => (!own || i.owner === org) && isActionable(i, s, now) && !heldBack(st, s, i) && !!dueOf(i)).sort((x, y) => cmpDate(dueOf(x), dueOf(y)));
   const groups: { owner: string; items: ChecklistItem[] }[] = [];
   for (const i of items) { const g = groups.find((x) => x.owner === i.owner); if (g) g.items.push(i); else groups.push({ owner: i.owner, items: [i] }); }
   return groups.map((g) => {
@@ -45,10 +45,10 @@ export function dueOn(st: State, s: Shipment, org: string, a: Actor, now: number
     const named = g.items.length > 1 ? itemsNamed(s, g.items, "short") : [g.items[0].label];
     const late = g.items.some((i) => isOverdue(i, now));
     return {
-      data: { owner: g.owner, items: g.items, at: g.items[0].dueAt },
+      data: { owner: g.owner, items: g.items, at: dueOf(g.items[0]) },
       who: g.owner === org ? b("You", "أنتم") : st.orgs[g.owner]?.short ?? b("", ""),
       names: b(listIn(named.map((x, n) => (n > 0 ? lowerFirst(x.en) : x.en)), "en", { and: false }), listIn(named.map((x) => x.ar), "ar", { and: false })),
-      late, when: late ? b("overdue", "متأخر") : b(relDays(g.items[0].dueAt, "en", now), relDays(g.items[0].dueAt, "ar", now)),
+      late, when: late ? b("overdue", "متأخر") : b(relDays(dueOf(g.items[0]), "en", now), relDays(dueOf(g.items[0]), "ar", now)),
     };
   });
 }

@@ -3,7 +3,7 @@ import { fmtDate, kwDay } from "../format";
 import { APPROVED_BODIES } from "./agency";
 import { eblBill, originGroup } from "./catalog";
 import { appointStage } from "./checklist-words";
-import { agentOf, availableFrom, deliveredAgainst, isAsk, isDeclared, isLater, isOpen, isOverdue, reusedHere, waitsFor } from "./engine";
+import { agentOf, availableFrom, deliveredAgainst, dueOf, isAsk, isDeclared, isLater, isOpen, isOverdue, reusedHere, waitsFor } from "./engine";
 import { laterWords, notYet } from "./item-words";
 import { type Actor, canAskForOrder } from "./policy";
 import { agencyOf, isApproval } from "./process";
@@ -172,7 +172,7 @@ export function sheetWords(st: State, s: Shipment, it: ChecklistItem, a: Actor, 
     {
       text: it.fromPapers ? b("Attached from company papers", "أُرفقت من أوراق الشركة") : mine ? b(`You ${how.you.en}${submit.you}`, `${how.you.ar}${submit.youAr}`) : b(`${ownerName.en} ${how.they.en}${submit.they}`, `${ownerName.ar} ${how.they.ar}${submit.theyAr}`),
       when: doc ? day(doc.at) : later && after ? after : later && from ? fragment(msg("sheetWords.sheetWords.18", { from: { text: day(from) } }))
-        : it.dueAt && isOverdue(it, now) ? fragment(msg("sheet.wasDue", { dueAt: { date: it.dueAt } })) : it.dueAt ? fragment(msg("sheetWords.sheetWords.19", { dueAt: { text: day(it.dueAt) } })) : undefined,
+        : dueOf(it) && isOverdue(it, now) ? fragment(msg("sheet.wasDue", { dueAt: { date: dueOf(it) } })) : dueOf(it) ? fragment(msg("sheetWords.sheetWords.19", { dueAt: { text: day(dueOf(it)) } })) : undefined,
       state: doc ? "done" : later ? "next" : "now",
     },
     {
@@ -183,7 +183,7 @@ export function sheetWords(st: State, s: Shipment, it: ChecklistItem, a: Actor, 
   ];
 
   // the deadline, once the file's dates give it one
-  const by = it.dueAt ? { en: ` by ${day(it.dueAt).en}`, ar: ` بحلول ${day(it.dueAt).ar}` } : { en: "", ar: "" };
+  const by = dueOf(it) ? { en: ` by ${day(dueOf(it)).en}`, ar: ` بحلول ${day(dueOf(it)).ar}` } : { en: "", ar: "" };
   const youDo = { en: `${how.you.en}${submit.you.replace(" here", "")}`, ar: `${how.you.ar}${submit.youAr.replace(" هنا", "")}` };
   // what happens now, for the person reading; closed, only when it came (or what's left to confirm)
   const fem = arFem(it.label.ar), sent = fem ? "أُرسلت" : "أُرسل";
@@ -193,13 +193,13 @@ export function sheetWords(st: State, s: Shipment, it: ChecklistItem, a: Actor, 
     : mine
       ? sentBack(it) ? reusedHere(s, it) ? b("Returned to you: it is on another file. Send the one issued for this shipment.", "أُعيد إليكم لأنه في ملف آخر. أرسلوا المستند الصادر لهذه الشحنة.") : b("Returned to you. Send a corrected version.", "أُعيد إليكم. أرسلوا نسخة مصحّحة.")
         : later && after ? renderBi(msg("sheetWords.sheetWords.20", { after: { text: after }, youDo: { text: youDo }, by: { text: by } }))
-        : later ? b(`Your step, from ${from ? day(from).en : day(it.dueAt).en}: ${youDo.en}.`, `خطوتكم، من ${from ? day(from).ar : day(it.dueAt).ar}: ${youDo.ar}.`)
-          : it.dueAt && isOverdue(it, now) ? renderBi(msg("sheet.yourStepDue", { act: { text: youDo }, dueAt: { date: it.dueAt } }))
+        : later ? b(`Your step, from ${from ? day(from).en : day(dueOf(it)).en}: ${youDo.en}.`, `خطوتكم، من ${from ? day(from).ar : day(dueOf(it)).ar}: ${youDo.ar}.`)
+          : dueOf(it) && isOverdue(it, now) ? renderBi(msg("sheet.yourStepDue", { act: { text: youDo }, dueAt: { date: dueOf(it) } }))
           : renderBi(msg("sheetWords.sheetWords.21", { youDo: { text: youDo }, by: { text: by } }))
       : sentBack(it) ? renderBi(msg("sheetWords.sheetWords.22", { ownerName: { text: ownerName } }))
         : later ? b(`${ownerName.en} submits it ${after?.en ?? (from ? `from ${day(from).en}` : by.en.trim() || "once the dates are known")}. There is nothing for you to do until then.`, `يقدّم ${ownerName.ar} المستند ${after?.ar ?? (from ? `من ${day(from).ar}` : by.ar.trim() || "عند تحديد المواعيد")}. لا شيء مطلوب منكم حتى ذلك الحين.`)
-          : isOverdue(it, now) ? renderBi(msg("sheetWords.sheetWords.23", { ownerName: { text: ownerName }, dueAt: { text: day(it.dueAt) } }))
-            : renderBi(msg("sheetWords.sheetWords.28", { ownerName: { text: ownerName }, dueAt: { text: day(it.dueAt) }, dueAt2: { key: it.dueAt ? "yes" : "no" } }));
+          : isOverdue(it, now) ? renderBi(msg("sheetWords.sheetWords.23", { ownerName: { text: ownerName }, dueAt: { text: day(dueOf(it)) } }))
+            : renderBi(msg("sheetWords.sheetWords.28", { ownerName: { text: ownerName }, dueAt: { text: day(dueOf(it)) }, dueAt2: { key: dueOf(it) ? "yes" : "no" } }));
   // the appointment's line to the importer: signed once it is, waiting on the broker's acceptance as much as after it
   // (a first-time run read "Yours to sign" over "Signed 7 Nov 2026. Waiting for … to accept it", 7 November)
   const appointLine = appoint ? (open && appoint === "choose" ? b("Yours: choose the broker", "عليكم اختيار المخلّص") : open && appoint !== "asked" ? b("Yours to sign", "عليكم توقيعه") : b("Signed by you", "وقّعتموه")) : undefined;

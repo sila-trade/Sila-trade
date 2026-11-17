@@ -3,7 +3,7 @@ import { useRef, useState } from "react";
 import { ArrowLeft, ChevronRight, FileUp, Sparkles } from "lucide-react";
 import { fmtDate, fmtMoney } from "@/lib/format";
 import { docOn } from "@/lib/sila/catalog";
-import { isOpen, partiesOf, cmpDate } from "@/lib/sila/engine";
+import { cmpDate, dueOf, isOpen, partiesOf } from "@/lib/sila/engine";
 import { extrasFor, fileRoleOf, GENERAL, LIBRARY } from "@/lib/sila/library";
 import type { Me } from "@/lib/sila/me";
 import { addDocument } from "@/lib/sila/store";
@@ -39,7 +39,7 @@ export function AddDocument({ s, me, open, onClose, onSubmit, replace, send }: {
   const tx = useTx(), say = useSay();
   const now = useNow();
   const role = fileRoleOf(s, me.org.id, me.ws);
-  const owed = s.checklist.filter((i) => i.owner === me.org.id && isOpen(i)).sort((a, c) => cmpDate(a.dueAt, c.dueAt));
+  const owed = s.checklist.filter((i) => i.owner === me.org.id && isOpen(i)).sort((a, c) => cmpDate(dueOf(a), dueOf(c)));
   const extras = role ? extrasFor(s, role, now) : [];
   const general = LIBRARY.filter((e) => GENERAL.includes(e.type));
   const [type, setType] = useState<DocType | "">(replace?.type ?? send?.type ?? "");
@@ -80,7 +80,7 @@ export function AddDocument({ s, me, open, onClose, onSubmit, replace, send }: {
                       <li key={it.key} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3.5 py-2.5">
                         <span className="min-w-0 flex-1 basis-44">
                           <span className="block text-[13px] font-medium">{L(it.label)}</span>
-                          <span className="block text-[12px] text-muted">{say(ADD_DOC_UI.due)} {fmtDate(it.dueAt, lang)} · {rel(it.dueAt, lang)}</span>
+                          <span className="block text-[12px] text-muted">{say(ADD_DOC_UI.due)} {fmtDate(dueOf(it), lang)} · {rel(dueOf(it), lang)}</span>
                         </span>
                         <ItemBadge it={it} />
                         {submitWhy(me.st, s, me.actor, it)

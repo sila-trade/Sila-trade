@@ -1,6 +1,6 @@
 import { billRow } from "./catalog";
 import { appointStage, askEachForWords, checklistHeadWords } from "./checklist-words";
-import { cmpDate, goodToAdd, goodToAddFrom, isActionable, isOpen, priceDecision } from "./engine";
+import { cmpDate, dueOf, goodToAdd, goodToAddFrom, isActionable, isOpen, priceDecision } from "./engine";
 import { notYet } from "./item-words";
 import { clearanceOpen, onImporterSide } from "./policy";
 import type { ChecklistItem, Shipment, State } from "./types";
@@ -32,9 +32,9 @@ export function checklistCard(st: State, s: Shipment, org: string, now: number, 
   // (left to another party, the forwarder, the line or the supplier, the appointment waits on it to name the brokerage)
   const ownerOf = (i: ChecklistItem) => (brokerTurn(st, s, i) ? s.awaitingBroker! : i.type === "MANDATE" && isOpen(i) && clearanceOpen(s) ? s.clearance!.by ?? i.owner : i.owner);
   const mine = (i: ChecklistItem) => ownerOf(i) === org || (!!surrender && i.type === "DO" && i.owner === s.agent);
-  const mineNow = party ? open.filter((i) => mine(i) && isActionable(i, s, now) && !notYet(st, s, i, now)).sort((x, y) => Number(sentBack(y)) - Number(sentBack(x)) || cmpDate(x.dueAt, y.dueAt) || Number(y.type === "INV") - Number(x.type === "INV")) : [];
-  const othersNow = [...open.filter((i) => !mineNow.includes(i) && isActionable(i, s, now) && !notYet(st, s, i, now)), ...confirming.filter((i) => !toConfirm.includes(i))].sort((x, y) => cmpDate(x.dueAt, y.dueAt) || Number(y.type === "INV") - Number(x.type === "INV"));
-  const later = open.filter((i) => notYet(st, s, i, now)).sort((x, y) => cmpDate(x.dueAt, y.dueAt));
+  const mineNow = party ? open.filter((i) => mine(i) && isActionable(i, s, now) && !notYet(st, s, i, now)).sort((x, y) => Number(sentBack(y)) - Number(sentBack(x)) || cmpDate(dueOf(x), dueOf(y)) || Number(y.type === "INV") - Number(x.type === "INV")) : [];
+  const othersNow = [...open.filter((i) => !mineNow.includes(i) && isActionable(i, s, now) && !notYet(st, s, i, now)), ...confirming.filter((i) => !toConfirm.includes(i))].sort((x, y) => cmpDate(dueOf(x), dueOf(y)) || Number(y.type === "INV") - Number(x.type === "INV"));
+  const later = open.filter((i) => notYet(st, s, i, now)).sort((x, y) => cmpDate(dueOf(x), dueOf(y)));
   // documents no rule requires that would help the goods through: the importer's side may ask for them
   const extra = party && onImporterSide(s, org) ? goodToAdd(st, s) : [];
   return {

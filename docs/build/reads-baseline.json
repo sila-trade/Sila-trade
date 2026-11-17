@@ -1,10 +1,10 @@
 {
  "note": "Reads of a state field outside the fact functions (server/scripts/check-reads.mjs, docs/build/FACTS-PLAN.md), per file and area: each count may only fall, to zero.",
- "total": 2617,
+ "total": 2539,
  "areas": {
   "declaration": 524,
   "stage": 569,
-  "rows": 496,
+  "rows": 418,
   "money": 1028
  },
  "files": {
@@ -65,9 +65,6 @@
   "web/src/app/broker/package/page.tsx": {
    "rows": 1
   },
-  "web/src/app/broker/page.tsx": {
-   "rows": 1
-  },
   "web/src/app/broker/questions/page.tsx": {
    "rows": 14
   },
@@ -99,7 +96,7 @@
    "rows": 1
   },
   "web/src/components/sila/add-document.tsx": {
-   "rows": 5
+   "rows": 1
   },
   "web/src/components/sila/after-filing.tsx": {
    "declaration": 39
@@ -139,7 +136,7 @@
   },
   "web/src/components/sila/client.tsx": {
    "stage": 2,
-   "rows": 8
+   "rows": 5
   },
   "web/src/components/sila/close-account.tsx": {
    "stage": 2
@@ -239,7 +236,7 @@
    "declaration": 4
   },
   "web/src/lib/sila/checklist-card.ts": {
-   "rows": 8,
+   "rows": 2,
    "stage": 3
   },
   "web/src/lib/sila/checklist-words.ts": {
@@ -271,8 +268,7 @@
    "declaration": 1
   },
   "web/src/lib/sila/desk-card.ts": {
-   "stage": 7,
-   "rows": 6
+   "stage": 7
   },
   "web/src/lib/sila/desk-groups.ts": {
    "stage": 9,
@@ -318,7 +314,7 @@
    "rows": 1
   },
   "web/src/lib/sila/goods-words.ts": {
-   "rows": 11
+   "rows": 7
   },
   "web/src/lib/sila/gov.ts": {
    "rows": 5,
@@ -326,7 +322,7 @@
   },
   "web/src/lib/sila/guide-words.ts": {
    "stage": 1,
-   "rows": 11,
+   "rows": 8,
    "declaration": 2,
    "money": 18
   },
@@ -353,13 +349,13 @@
   "web/src/lib/sila/link-words.ts": {
    "stage": 32,
    "money": 6,
-   "rows": 20,
+   "rows": 18,
    "declaration": 2
   },
   "web/src/lib/sila/list-page.ts": {
    "stage": 3,
    "declaration": 8,
-   "rows": 11
+   "rows": 9
   },
   "web/src/lib/sila/lookup.ts": {
    "declaration": 4
@@ -399,7 +395,7 @@
   },
   "web/src/lib/sila/plan.ts": {
    "stage": 170,
-   "rows": 100,
+   "rows": 74,
    "money": 410,
    "declaration": 64
   },
@@ -416,16 +412,13 @@
    "rows": 19
   },
   "web/src/lib/sila/process.ts": {
-   "rows": 6,
+   "rows": 3,
    "declaration": 4,
    "money": 14,
    "stage": 17
   },
   "web/src/lib/sila/regulation/impact.ts": {
    "stage": 1
-  },
-  "web/src/lib/sila/request-message.ts": {
-   "rows": 4
   },
   "web/src/lib/sila/requests-card.ts": {
    "stage": 5
@@ -437,7 +430,7 @@
   "web/src/lib/sila/sheet-words.ts": {
    "money": 8,
    "stage": 3,
-   "rows": 15
+   "rows": 1
   },
   "web/src/lib/sila/signals.ts": {
    "stage": 2

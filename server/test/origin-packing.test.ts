@@ -4,6 +4,9 @@ import { FORM } from "./form";
 import { RULES } from "@core/catalog";
 import { extrasFor } from "@core/library";
 import { planFor } from "@core/plan";
+import { dueOn } from "@core/desk-card";
+import { guideItemLine } from "@core/guide-words";
+import { sheetWords } from "@core/sheet-words";
 import { approveBlockers } from "@core/procedure";
 import { releasePlan, viewFor } from "@core/view";
 import { asksCorrected, goodToAdd, itemFor, recarry, runChecks } from "@core/engine";
@@ -340,5 +343,22 @@ describe("an invoice that doesn't give each line's origin, under Customs Instruc
     expect(item(id, "PL")).toBeUndefined();
     expect(st.notices.slice(0, st.notices.length - told).filter((x) => x.title.en.endsWith(id))).toEqual([]);
     expect(file(id).events.length).toBe(events);
+  });
+});
+
+describe("a document sent back after its deadline is late on no screen (manual run E1, D800)", () => {
+  // (the deadline as it stands is engine.ts dueOf: the overview's step lines and the broker's sheet once read the stored
+  // day, "Due 20 Sept 2026", under a correction asked long after it)
+  it("no step line, sheet row or desk group gives the correction the deadline it was sent back after", () => {
+    const id = open();
+    invoice(id, [fans(weighed)]);
+    const inv = item(id, "INV")!;
+    inv.dueAt = "2026-09-20T20:59:00.000Z";
+    COMMANDS.returnItem(st, imp, id, inv.key, { en: "Wrong consignee", ar: "المرسل إليه خطأ" });
+    const old = /20 Sept|20 Sep |overdue/i, said = (x: { en: string } | undefined) => x?.en ?? "";
+    expect(said(guideItemLine(st, file(id), item(id, "INV")!, "gulf", { who: ["ningbo"], when: undefined }, Date.parse(AT)))).not.toMatch(old);
+    const w = sheetWords(st, file(id), item(id, "INV")!, broker, Date.parse(AT));
+    expect(JSON.stringify(w)).not.toMatch(old);
+    expect(dueOn(st, file(id), "ningbo", seller, Date.parse(AT)).flatMap((g) => g.data.items.map((i) => i.key))).not.toContain(inv.key);
   });
 });

@@ -5,7 +5,7 @@ import { docsWithBank } from "./bank";
 import type { Tone } from "../labels";
 import { BITS_UI } from "./shell-ui";
 import { dueOnWords } from "./count-words";
-import { byArrival, isDone, isOpen, isReleased, leavesFrom, partiesOf, progress, stage } from "./engine";
+import { byArrival, dueOf, isDone, isOpen, isReleased, leavesFrom, partiesOf, progress, stage } from "./engine";
 import { fromPlatformVesselWords, issuedByVesselWords } from "./ebl-words";
 import { agenciesOn, clock } from "./env";
 import { guaranteeKeeps, onImporterSide, partDone } from "./policy";
@@ -108,7 +108,7 @@ function questionRow(st: State, { s, q }: Asked, org: string, gov: boolean) {
     asker: gov ? undefined : q.org ? st.orgs[q.org]?.short : b("Customs", "الجمارك"),
     state: gov ? undefined : q.state === "open" ? b("Open", "مفتوح") : b("Answered", "تمت الإجابة"),
     waiting: gov || !owed ? undefined : item!.owner === org ? b("From you", "منكم") : b(waitingOnWords(st.orgs[item!.owner]?.short.en ?? "").en, waitingOnWords(st.orgs[item!.owner]?.short.ar ?? "").ar),
-    due: gov || !owed || !item!.dueAt ? undefined : dueOnWords(item!.dueAt),
+    due: gov || !owed || !dueOf(item!) ? undefined : dueOnWords(dueOf(item!)!),
   };
 }
 export type QuestionRow = ReturnType<typeof questionRow>;
