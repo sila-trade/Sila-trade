@@ -7,7 +7,7 @@ import { docOn, TRANSPORT_ITEMS } from "./catalog";
 import type { Actor } from "./policy";
 import { submitBlockers } from "./procedure";
 import type { ChecklistItem, Shipment, State } from "./types";
-import { docIn } from "./rows";
+import { docIn, rowQuestion } from "./rows";
 
 // What a document asked on a file says about when it can be sent, as a function of the file (the owner, 5 November:
 // every sentence about a file is a function in the core, the screens lay it out). The checklist, the declaration sheet,
@@ -67,7 +67,7 @@ export function usuallyWords(st: State, s: Shipment, a: Actor, it: ChecklistItem
 
 /** The tag on a document customs or an agency asked for: "Requested by customs", or by the agency ("Requested by PAFN"). */
 export function questionTag(s: Pick<Shipment, "customs">, st: Pick<State, "orgs">, it: Pick<ChecklistItem, "question">): Bi {
-  const org = s.customs.questions.find((q) => q.id === it.question)?.org;
+  const org = s.customs.questions.find((q) => q.id === rowQuestion(it))?.org;
   const a = org ? st.orgs[org]?.short : undefined;
   return a ? { en: `Requested by ${a.en}`, ar: `بطلب من ${a.ar}` } : { en: "Requested by customs", ar: "بطلب من الجمارك" };
 }

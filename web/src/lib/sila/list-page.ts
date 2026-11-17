@@ -12,7 +12,7 @@ import { guaranteeKeeps, onImporterSide, partDone } from "./policy";
 import type { Doc, Me, Shipment, Stage, State } from "./types";
 import { stepTone } from "./plan";
 import { eblHolderOf, eblOf } from "./bills";
-import { sentBack } from "./rows";
+import { rowQuestion, sentBack } from "./rows";
 
 // A list of the reader's shipment files (table.tsx ShipmentTable), as data: which are still open and which in the
 // archive, the tabs by stage with their counts, and the order. The list lays it out, searches it and decides nothing.
@@ -99,7 +99,7 @@ type Asked = { s: Shipment; q: Shipment["customs"]["questions"][number] };
 /** One question on a list of them (broker/questions, customs/questions): about which document, who asked, where it
  * stands, and for the broker what it still waits on. */
 function questionRow(st: State, { s, q }: Asked, org: string, gov: boolean) {
-  const item = s.checklist.find((i) => i.question === q.id);
+  const item = s.checklist.find((i) => rowQuestion(i) === q.id);
   // a document asked for: the document answers it; words here are a reply to the officer
   const owed = !!item && isOpen(item);
   return {

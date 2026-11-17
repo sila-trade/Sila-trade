@@ -15,7 +15,7 @@ import type { Doc, DocType, Line, Org, Shipment, State } from "./types";
 import { dutyEstimate, FX_CBK, hasRate, lineOf, ratesAsOf, toKwd, type Who } from "./tariff";
 import { customsValue, valueUplift, type ValuePart } from "./value";
 import { draftBill, isSilaBill } from "./bills";
-import { docIn, rowDoc, rowDocId } from "./rows";
+import { docIn, fromQuestion, rowDoc, rowDocId } from "./rows";
 
 /** One value of the declaration, with the checked document it comes from. `id` marks real identifiers (set in mono). */
 export type SheetRow = { k: string; v: string; from?: Doc; id?: boolean; group: SheetGroup };
@@ -76,12 +76,12 @@ export function makers(st: State, s: Shipment): (l: Pick<Line, "part">, at?: num
   const one = suppliersOf(s).length < 2;
   // (a line's invoice: its part where it carries one, an importer's line standing in for an invoice not in yet; else by
   // its place among the invoices' lines, each further invoice's after the earlier ones', engine.ts partStart)
-  const invs = s.checklist.filter((i) => i.type === "INV" && !!i.part && i.part > 1 && !i.question).sort((a, b) => a.part! - b.part!);
+  const invs = s.checklist.filter((i) => i.type === "INV" && !!i.part && i.part > 1 && !fromQuestion(i)).sort((a, b) => a.part! - b.part!);
   const partAt = (at?: number) => (at === undefined ? undefined : [...invs].reverse().find((i) => at >= partStart(st, s, i.part!))?.part);
   return (l, at) => {
     const part = l.part && l.part > 1 ? l.part : partAt(at);
     const seller = part ? invs.find((i) => i.part === part)?.owner ?? s.exporter : s.exporter;
-    const row = s.checklist.find((i) => i.type === "COO" && (i.part ?? 1) === (part ?? 1) && docIn(i) && !i.question && !isAsk(i));
+    const row = s.checklist.find((i) => i.type === "COO" && (i.part ?? 1) === (part ?? 1) && docIn(i) && !fromQuestion(i) && !isAsk(i));
     const coo = (row ? rowDoc(st, row) : undefined) ?? certs.find((d) => d.submittedBy === seller) ?? (one ? certs[0] : undefined);
     return { names: [coo?.producer ? name(coo.producer) : coo?.producerName, name(seller)].filter((x): x is string => !!x), day };
   };
@@ -367,7 +367,7 @@ export function declarationGaps(st: Pick<State, "docs"> & Partial<Pick<State, "p
   if (!inv) return [];
   const lines = goodsLines(st, s), packed = packedLines(st, s, lines);
   // (a document still owed that would state it: the missing document holds the declaration, not its figures)
-  const owed = (t: DocType) => s.checklist.some((i) => i.type === t && !i.question && !isAsk(i) && !i.doc);
+  const owed = (t: DocType) => s.checklist.some((i) => i.type === t && !fromQuestion(i) && !isAsk(i) && !i.doc);
   const weighed = !owed("PL") && !(s.bulk && owed("WEIGHT"));
   const out: DeclarationGap[] = [];
   lines.forEach((l, i) => {
@@ -475,8 +475,8 @@ export function filingDocs(st: State, s: Shipment): Doc[] {
   for (const i of s.checklist) {
     const d = rowDoc(st, i);
     if (!d || seen.has(d.id) || d.type === "DECL" || d.type === "CHECKREP" || !govNeeds(st, s, CUSTOMS, d.id)) continue;
-    const newest = !i.question ? docOf(st, s, d.type) : undefined;
-    if (newest && newest.id !== d.id && s.checklist.some((x) => x.question && x.doc === newest.id)) continue;
+    const newest = !fromQuestion(i) ? docOf(st, s, d.type) : undefined;
+    if (newest && newest.id !== d.id && s.checklist.some((x) => fromQuestion(x) && x.doc === newest.id)) continue;
     seen.add(d.id);
     out.push(d);
   }

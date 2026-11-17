@@ -4,7 +4,7 @@ import { nowIso } from "./env";
 import { docOf, exportDeclOf, leavesFrom, linesOf, shippedInvoice, withOrigin } from "./engine";
 import { marksDoc, packedLines, tariffQty } from "./filing";
 import type { Doc, DocType, Shipment, State } from "./types";
-import { rowDocId } from "./rows";
+import { replacedIn, rowDocId } from "./rows";
 
 /**
  * A file as a goods declaration for import, laid out on the WCO Data Model (the classes customs systems built on it
@@ -31,7 +31,7 @@ export function wcoDataset(st: State, s: Shipment) {
     return o ? { Name: o.name.en, ID: o.ids.cr ?? o.ids.brokerLicence ?? o.kyb?.checks.registry.ref ?? o.id, Address: { Line: o.city.en, CountryCode: o.country } } : undefined;
   };
   const docs = [...new Set([...s.checklist.map((i) => rowDocId(i)), ...s.docs])].filter(Boolean).map((id) => st.docs[id!]).filter((d): d is Doc => !!d)
-    .filter((d) => !Object.values(st.docs).some((x) => x.supersedes === d.id));
+    .filter((d) => !replacedIn(Object.values(st.docs), d.id));
   const exported = exportDeclOf(st, s);
   return {
     dataModel: "WCO Data Model, goods declaration for import",

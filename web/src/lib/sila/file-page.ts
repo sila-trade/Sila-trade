@@ -31,7 +31,7 @@ import { creditDetails } from "./credit";
 import { bankSpace } from "./view";
 import { usersOf } from "./view";
 import { leftToSay } from "./workflow/text-props";
-import { docIn, rowDoc, rowDocId, sentBack } from "./rows";
+import { creditCalls, docIn, fromQuestion, replacedIn, rowAskedBy, rowDoc, rowDocId, sentBack } from "./rows";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
@@ -267,10 +267,10 @@ export function eblHeldCard(st: State, s: Shipment, org: string, a: Actor, now =
   return words ? { doc, words } : undefined;
 }
 /** What the party asked another for on the file (party-screen.tsx RequestedByYou): in, or still to come. */
-export const requestedBy = (s: Shipment, org: string) => s.checklist.filter((i) => i.addedBy === "asked" && i.asker === org && (!!i.doc || isOpen(i)));
+export const requestedBy = (s: Shipment, org: string) => s.checklist.filter((i) => rowAskedBy(i, org) && (!!i.doc || isOpen(i)));
 /** What the party sent of its own, beyond what it is asked for (party-screen.tsx SentByYou): its latest versions, latest first. */
 export const sentOfOwn = (st: Pick<State, "docs">, s: Shipment, org: string): Doc[] => s.docs.map((id) => st.docs[id]).filter((d): d is Doc => !!d && d.submittedBy === org
-  && !s.checklist.some((i) => rowDocId(i) === d.id) && !s.docs.some((x) => st.docs[x]?.supersedes === d.id)).sort((a, z) => z.at.localeCompare(a.at));
+  && !s.checklist.some((i) => rowDocId(i) === d.id) && !replacedIn(s.docs.map((x) => st.docs[x]), d.id)).sort((a, z) => z.at.localeCompare(a.at));
 export const REQUESTED_BY_YOU: Bi = b("Requested by you", "طلبتموه");
 export const ALSO_SENT_BY_YOU: Bi = b("Also sent by you", "أرسلتموه أيضاً");
 
@@ -464,7 +464,7 @@ export function askedList(st: State, s: Shipment, org: string, now: number) {
   const held = items.length ? undefined : owed.some((i) => heldForAdvance(s, i)) ? "advance" as const : owed.some((i) => heldForProforma(s, i)) ? "proforma" as const : undefined;
   const left = items.filter(isOpen).length, fixes = items.filter((i) => isOpen(i) && sentBack(i)).length;
   const counts = new Map<string, number>();
-  for (const i of items) { const due = dueOf(i); if (isOpen(i) && due && i.addedBy !== "credit") counts.set(due, (counts.get(due) ?? 0) + 1); }
+  for (const i of items) { const due = dueOf(i); if (isOpen(i) && due && !creditCalls(i)) counts.set(due, (counts.get(due) ?? 0) + 1); }
   // (two days with as many: the sooner leads, so a document due today is never under a later date)
   const oneDue = [...counts].filter(([, n]) => n > 1).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0]?.[0];
   const space = bankSpace(st, s, org);
@@ -504,7 +504,7 @@ export function askedRowCard(st: State, s: Shipment, org: string, a: Actor, it: 
   const o = st.orgs[org], bank = o?.kind === "bank", open = isOpen(it);
   const rule = st.rules.find((r) => r.id === it.rule), sheet = sheetOn(st, s, it.type);
   // a document in that customs or an agency asked for again, amended or replaced: its new row carries the status
-  const correcting = !it.question && !open && s.checklist.some((y) => y.question && y.type === it.type && isOpen(y));
+  const correcting = !fromQuestion(it) && !open && s.checklist.some((y) => fromQuestion(y) && y.type === it.type && isOpen(y));
   // its own document it handed to another company, still to send: that company sends it (audit C2)
   const handed = open && !docIn(it) && it.owner === org && handable(s, it) ? handOf(s, it) : undefined;
   // an eBL is issued in Sila, by the line or by the forwarder for its house bill; a bill issued in Sila is amended there

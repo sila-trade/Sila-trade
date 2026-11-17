@@ -10,6 +10,7 @@ import { type Actor, bankJoined, billNotHeld, canAskAnotherBank, canActOnSet, ca
 import type { BankAct, BankActKind, BankSet, Doc, Shipment, State } from "./types";
 import { bankAtWork, bankSpace } from "./view";
 import { BANK_ACTS_UI } from "./bank-ui";
+import { newerIn, previousVersion } from "./rows";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
@@ -140,8 +141,8 @@ export function amendmentCard(st: State, s: Shipment, a: Actor) {
   const w = amendmentWaiting(st, s), d = w && canAnswerAmendment(st, s, a, w.id) ? w : undefined;
   if (!d) return undefined;
   // what it changes, against the credit in force: an amendment the beneficiary rejected never changed it (UCP 600, Art. 10)
-  let was = d.supersedes ? st.docs[d.supersedes] : undefined;
-  while (was?.amendment && was.amendment.state !== "accepted") was = was.supersedes ? st.docs[was.supersedes] : undefined;
+  let was = previousVersion(st, d);
+  while (was?.amendment && was.amendment.state !== "accepted") was = previousVersion(st, was);
   return { doc: d, was, words: amendmentWords(st, d), changes: was ? creditChanges(was, d) : [] };
 }
 
@@ -282,7 +283,7 @@ export function bankSetsCard(st: State, s: Shipment, org: string, a: Actor) {
 export function setPage(st: State, s: Shipment, set: BankSet, org: string) {
   if (!seesSet(s, set, org)) return undefined;
   const docs = set.docs.map((id) => st.docs[id]).filter(Boolean), all = Object.values(st.docs);
-  return { words: setPageWords(st, s, set, docs.length, org), replaced: docs.map((d) => { const n = all.find((x) => x.supersedes === d.id); return n ? replacedSince(n.version) : undefined; }),
+  return { words: setPageWords(st, s, set, docs.length, org), replaced: docs.map((d) => { const n = newerIn(all, d.id); return n ? replacedSince(n.version) : undefined; }),
     // (its footer, as the page and the PDF print it: the walks read it with the rest, D479)
     footer: (verifyAt: string) => setFooter(s, setTransport(docs as Doc[]), set.id, verifyAt) };
 }

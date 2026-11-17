@@ -23,3 +23,30 @@ export const docIn = (it: Pick<ChecklistItem, "doc"> | undefined) => !!it?.doc;
 export const rowDocId = (it: Pick<ChecklistItem, "doc"> | undefined) => it?.doc;
 /** The document filed in the row. */
 export const rowDoc = (st: Pick<State, "docs">, it: Pick<ChecklistItem, "doc"> | undefined): Doc | undefined => (it?.doc ? st.docs[it.doc] : undefined);
+
+// where a row came from (engine.ts isAsk: a document a company on the file requested, not one a question created)
+type From = Partial<Pick<ChecklistItem, "addedBy">>;
+/** A company on the file requested the document (beyond what the rules ask). */
+export const isRequested = (it: From) => it.addedBy === "asked";
+/** This company requested it. */
+export const rowAskedBy = (it: From & Pick<ChecklistItem, "asker">, org: string | undefined) => it.addedBy === "asked" && !!org && it.asker === org;
+/** Customs asked for it (a question at the declaration). */
+export const customsAsked = (it: From) => it.addedBy === "customs";
+/** The letter of credit calls for it. */
+export const creditCalls = (it: From) => it.addedBy === "credit";
+/** A bank asked for it (its own ask on the file). */
+export const askedByBank = (it: From) => it.addedBy === "bank";
+/** A customs question created the row, and which. */
+export const fromQuestion = (it: Pick<ChecklistItem, "question"> | undefined) => !!it?.question;
+export const rowQuestion = (it: Pick<ChecklistItem, "question"> | undefined) => it?.question;
+
+// a document's versions: a corrected one supersedes the one before it
+/** The version a corrected document replaced. */
+export const previousVersion = (st: Pick<State, "docs">, d: Pick<Doc, "supersedes"> | undefined) => (d?.supersedes ? st.docs[d.supersedes] : undefined);
+/** The document among `docs` that replaced the one with this id (its corrected version), if any. */
+export const newerIn = <D extends Pick<Doc, "supersedes">>(docs: Iterable<D | undefined>, id: string): D | undefined => {
+  for (const x of docs) if (x?.supersedes === id) return x;
+  return undefined;
+};
+/** A corrected version of it is among `docs`. */
+export const replacedIn = (docs: Iterable<Pick<Doc, "supersedes"> | undefined>, id: string) => !!newerIn(docs, id);

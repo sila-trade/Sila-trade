@@ -126,7 +126,7 @@ export function docsNamed(s: Parameters<typeof docOn>[0], t: DocType, n: number,
  * kind, keeps its own name. Every list of a file's documents in a sentence or a row takes its names from here.
  */
 export function itemsNamed(s: Parameters<typeof docOn>[0], items: Pick<ChecklistItem, "type" | "label" | "question">[], form: "name" | "short" = "name"): Bi[] {
-  const own = (i: (typeof items)[number]) => i.type === "OTHER" || !!i.question || !DOC[i.type];
+  const own = (i: (typeof items)[number]) => i.type === "OTHER" || fromQuestion(i) || !DOC[i.type];
   const out: Bi[] = [], done = new Set<DocType>();
   for (const i of items) {
     if (own(i)) { if (!out.some((x) => x.en === i.label.en)) out.push(i.label); continue; }
@@ -302,6 +302,7 @@ export const PROFILE: Record<Profile, Bi> = {
 
 export { BUYER_CARRIES, INCOTERM_RULES, INCOTERMS, incotermOf, insuranceInPrice, sellerCarries, termsOf } from "./incoterms";
 import { BUYER_CARRIES, INCOTERM_RULES, INCOTERMS, incotermOf } from "./incoterms";
+import { fromQuestion } from "./rows";
 
 /** Kuwait's customs posts: how goods arrive at each, and (a land border) the neighbour it faces. */
 // (`customs`: customs at the post as a party, its one name in every list and sentence)

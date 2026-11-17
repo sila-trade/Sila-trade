@@ -34,7 +34,7 @@ import { askForWords,  checklistRowWords, dropInvoiceWords, exemptionLine, exemp
 import { CHECKLIST_UI } from "@/lib/sila/doc-ui";
 import { UI } from "@/lib/sila/ui-words";
 import { NewCompanyFields, newCompany, newCompanyOk } from "./new-company";
-import { docIn, rowChecked, rowDoc, rowDocId, sentBack, awaitsConfirm, toSend } from "@/lib/sila/rows";
+import { awaitsConfirm, creditCalls, customsAsked, docIn, fromQuestion, isRequested, rowChecked, rowDoc, rowDocId, sentBack, toSend } from "@/lib/sila/rows";
 
 type Props = {
   s: Shipment;
@@ -366,7 +366,7 @@ function Row({ it, s, me, rule, onSubmit, onReturn, onView, onOpen, onBroker, re
   const overdue = isOverdue(it, useNow());
   const doc = rowDoc(me.st, it);
   // an amended or replacement copy asked for by customs or an agency: the request's own row carries the status
-  const correcting = !!doc && !it.question && s.checklist.some((x) => x.question && x.type === it.type && isOpen(x));
+  const correcting = !!doc && !fromQuestion(it) && s.checklist.some((x) => fromQuestion(x) && x.type === it.type && isOpen(x));
   const [signing, setSigning] = useState<string | null>(null);
   // the delivery order with no agent named yet: the importer's side names the line's agent at arrival, who gets its own
   // link and issues it there; uploading it themselves stays the fallback
@@ -379,9 +379,9 @@ function Row({ it, s, me, rule, onSubmit, onReturn, onView, onOpen, onBroker, re
             {onOpen
               ? <button onClick={() => onOpen(it.key)} className="-my-1 py-1 text-start text-[13.5px] font-semibold text-fg underline decoration-line-strong decoration-1 underline-offset-[3px] hover:decoration-fg">{L(it.label)}</button>
               : <span className="text-[13.5px] font-semibold text-fg">{L(it.label)}</span>}
-            {it.addedBy === "customs" && <Badge tone="mark">{L(questionTag(s, me.st, it))}</Badge>}
+            {customsAsked(it) && <Badge tone="mark">{L(questionTag(s, me.st, it))}</Badge>}
             {/* what the document is, and the rule that asks for it on this file */}
-            <Explain title={it.label} body={[...(docHelp(it.type, s)?.body ?? []), ...(rule ? [ruleNote(rule, s, me.st)] : []), ...(it.addedBy === "credit" ? [{ en: "The letter of credit calls for it: the supplier presents it to the bank to be paid.", ar: "يطلبه الاعتماد المستندي: يقدّمه المورد إلى البنك ليُدفع له." }] : [])]} className="-ms-1" />
+            <Explain title={it.label} body={[...(docHelp(it.type, s)?.body ?? []), ...(rule ? [ruleNote(rule, s, me.st)] : []), ...(creditCalls(it) ? [{ en: "The letter of credit calls for it: the supplier presents it to the bank to be paid.", ar: "يطلبه الاعتماد المستندي: يقدّمه المورد إلى البنك ليُدفع له." }] : [])]} className="-ms-1" />
           </div>
           <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-muted">
             {(owner || choosing) && (choosing
@@ -391,7 +391,7 @@ function Row({ it, s, me, rule, onSubmit, onReturn, onView, onOpen, onBroker, re
                   {suppliersOf(s).map((o) => <option key={o} value={o}>{L(me.st.orgs[o]?.short ?? { en: o, ar: o })}</option>)}
                 </select>
               : <span className="inline-flex items-center gap-1">{mine ? <span className="font-medium text-navy-800">{say(CHECKLIST_UI.you)}</span> : <OrgLine org={me.st.orgs[it.owner]} />}</span>)}
-            {it.addedBy === "credit" && <span>{say(CHECKLIST_UI.forTheLetterOfCredit)}</span>}
+            {creditCalls(it) && <span>{say(CHECKLIST_UI.forTheLetterOfCredit)}</span>}
             {/* while the agencies aren't on Sila, customs gets the goods' own documents: the agency each is for */}
             {me.ws === "customs" && it.layer === "goods" && !agenciesOn() && rw.requiredBy && <span>{say(rw.requiredBy)}</span>}
             {rw.requested && <span>{say(rw.requested)}</span>}
@@ -413,8 +413,8 @@ function Row({ it, s, me, rule, onSubmit, onReturn, onView, onOpen, onBroker, re
           {rw.surrender && <div className="mt-0.5 text-[12px] text-muted">{say(rw.surrender)}</div>}
           {it.amendAsked && <div className="mt-2 flex items-start gap-2 rounded-lg bg-mark-soft px-3 py-2 text-[12.5px] text-mark"><Wrench className="mt-px size-3.5 shrink-0" /><span>{L(it.amendAsked.reason)}</span></div>}
           {it.reason && (it.state === "needs_correction" || it.addedBy === "customs") && (
-            <div className={cx("mt-2 flex items-start gap-2 rounded-lg px-3 py-2 text-[12.5px]", it.addedBy === "customs" ? "bg-mark-soft text-mark" : "bg-bad-soft text-bad")}>
-              {it.addedBy === "customs" ? <ShieldQuestion className="mt-px size-3.5 shrink-0" /> : <Wrench className="mt-px size-3.5 shrink-0" />}
+            <div className={cx("mt-2 flex items-start gap-2 rounded-lg px-3 py-2 text-[12.5px]", customsAsked(it) ? "bg-mark-soft text-mark" : "bg-bad-soft text-bad")}>
+              {customsAsked(it) ? <ShieldQuestion className="mt-px size-3.5 shrink-0" /> : <Wrench className="mt-px size-3.5 shrink-0" />}
               <span>{L(it.reason)}</span>
             </div>
           )}
@@ -426,7 +426,7 @@ function Row({ it, s, me, rule, onSubmit, onReturn, onView, onOpen, onBroker, re
           {doc && <button onClick={() => onView(doc.id)} className={cx(btn.ghost, "px-2 py-1.5")} aria-label={say(UI.view)}><Eye className="size-4" /><span className="hidden sm:inline">{say(UI.view)}</span></button>}
           {/* a document asked for beyond the law's: whoever asked withdraws it while it isn't sent */}
           {/* a document asked for and in: its asker, or its sender, shares it with another company on the file */}
-          {!readOnly && it.addedBy === "asked" && !!it.doc && <ShareAsked s={s} me={me} it={it} />}
+          {!readOnly && isRequested(it) && !!it.doc && <ShareAsked s={s} me={me} it={it} />}
           {!readOnly && canWithdrawAsk(it, me.actor) && <button onClick={() => withdrawAsk(me.actor, s.id, it.key)} className={cx(btn.ghost, "px-2 py-1.5 text-[12.5px]")}>{say(UI.withdraw)}</button>}
           {/* its sender corrects a document already in, of its own accord: a new version, the earlier one kept */}
           {!readOnly && !!onSubmit && !correcting && correctable(me.st, s, me.actor, it) && <button onClick={() => onSubmit(it.key)} className={cx(btn.ghost, "px-2 py-1.5")} title={say(CHECKLIST_UI.sendACorrectedVersion)} aria-label={say(CHECKLIST_UI.sendACorrectedVersion)}><FileUp className="size-4" /><span className="hidden sm:inline">{say(CHECKLIST_UI.correct)}</span></button>}

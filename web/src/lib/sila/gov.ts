@@ -7,6 +7,7 @@ import { valuationUses } from "./value";
 import { CARRIAGE_TYPES, originGroup, PERMIT_DOCS } from "./catalog";
 import { askerOfDoc, creditOnly, importersAsk } from "./engine";
 import { agenciesOn } from "./env";
+import { fromQuestion, rowQuestion } from "./rows";
 
 // What customs and each agency use from a file, by Kuwait's import procedure. Customs clears the goods on the
 // commercial invoice, the packing list, the certificate of origin, the transport document and the shipping agent's
@@ -101,7 +102,7 @@ export function govNeeds(st: Pick<State, "docs" | "orgs">, s: Shipment, org: str
 /** The document was sent in answer to this government party's own question (a freight invoice for the CIF value, a
  * remittance proving the price paid, a laboratory report). */
 export const answersFor = (s: Shipment, org: string, id: string) =>
-  s.checklist.some((i) => !!i.question && i.doc === id && (s.customs.questions.find((q) => q.id === i.question)?.org ?? CUSTOMS) === org)
+  s.checklist.some((i) => fromQuestion(i) && i.doc === id && (s.customs.questions.find((q) => q.id === rowQuestion(i))?.org ?? CUSTOMS) === org)
   // or sent with a reply to its question (actions.ts replyQuestion)
   || s.customs.questions.some((q) => (q.org ?? CUSTOMS) === org && !!q.thread?.some((x) => x.doc === id));
 

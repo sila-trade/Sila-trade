@@ -9,7 +9,7 @@ import type { BankSet, ChecklistItem, ClearanceBy, Doc, DocType, Financing, Mode
 import { advancePending, BEFORE_PAYMENT, bankOpen, docsWithBank, proformaPending } from "./bank";
 import { choicesOf, holds, ORDERS } from "./workflow/flows";
 import { telexRelease } from "./bills";
-import { rowDocId } from "./rows";
+import { askedByBank, isRequested, rowDocId } from "./rows";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
@@ -107,7 +107,7 @@ const ARRIVAL: DocType[] = AGENT_ISSUES;
  */
 export const stepRank = (i: Pick<ChecklistItem, "type"> & Partial<Pick<ChecklistItem, "addedBy" | "due">>): number =>
   PAPERS.includes(i.type) ? 8 : i.type === "PROFORMA" ? 1 : APPROVALS.includes(i.type) && i.due === "before_shipping" ? 2
-    : CREDIT.includes(i.type) || i.addedBy === "bank" ? 3 : APPROVALS.includes(i.type) ? 5 : TRANSPORT.includes(i.type) || i.type === "FREIGHT" ? 6 : i.type === "BOE" ? 6.5 : ARRIVAL.includes(i.type) ? 7 : 4;
+    : CREDIT.includes(i.type) || askedByBank(i) ? 3 : APPROVALS.includes(i.type) ? 5 : TRANSPORT.includes(i.type) || i.type === "FREIGHT" ? 6 : i.type === "BOE" ? 6.5 : ARRIVAL.includes(i.type) ? 7 : 4;
 /**
  * The order a party sends its documents in, the one its next step and its list both follow: the earliest deadline
  * first, one not known yet (its dates aren't) last; at the same date, by step; at the same step, the commercial invoice
@@ -135,7 +135,7 @@ export function stepsOf(s: Shipment, now: number, creditIn = true, sets: Pick<Ba
   const filed = isDeclared(s);
   // a document customs or an agency asks for is in the step of the document, with whoever owes it
   // (a document a company on the file asked another for, of anyone but the supplier: a step of its own, in no other)
-  const askedElse = (i: ChecklistItem) => i.addedBy === "asked" && i.owner !== s.exporter && !(s.suppliers ?? []).includes(i.owner);
+  const askedElse = (i: ChecklistItem) => isRequested(i) && i.owner !== s.exporter && !(s.suppliers ?? []).includes(i.owner);
   const items = (types: DocType[] | ((i: ChecklistItem) => boolean)) => s.checklist.filter((i) => !askedElse(i) && (typeof types === "function" ? types(i) : types.includes(i.type)));
   const docState = (its: ChecklistItem[]): StepState =>
     filed || its.every((i) => !isOpen(i)) ? "done" : its.some((i) => isActionable(i, s, now)) ? "now" : "upcoming";
@@ -144,7 +144,7 @@ export function stepsOf(s: Shipment, now: number, creditIn = true, sets: Pick<Ba
 
   const papers = items(PAPERS);
   // the credit: the pro-forma it is applied for with, the credit itself, and what its bank asked the importer for
-  const bankAsk = (i: ChecklistItem) => i.addedBy === "bank";
+  const bankAsk = (i: ChecklistItem) => askedByBank(i);
   // paid in advance (files opened with the proforma first): the proforma and the product's own papers, the importer's
   // transfer against it, and the seller's word that the money arrived
   const prepaid = s.payment === "advance" && (s.checklist.some((i) => i.rule === "P-PROFORMA" || i.rule === "P-SETTLE") || !!s.advanceReceived);

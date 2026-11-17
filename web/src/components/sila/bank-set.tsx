@@ -32,6 +32,7 @@ import type { PageBlock } from "@/lib/sila/page";
 import { BlockHeader } from "./page-block";
 import { BANK_SET_UI } from "@/lib/sila/bank-ui";
 import { withVersion } from "@/lib/sila/doc-words";
+import { newerIn } from "@/lib/sila/rows";
 export { bankSetHref };
 
 // (who sees a set, and the sets one company sees: the rules core's, bank-card.ts)
@@ -182,7 +183,7 @@ export function BankSetPrint({ s, me, set, token, back }: { s: Shipment; me: Me;
   const lc = s.payment === "lc";
   const docs = set.docs.map((id) => st.docs[id]).filter(Boolean);
   const all = Object.values(st.docs);
-  const newer = (id: string) => all.find((x) => x.supersedes === id);
+  const newer = (id: string) => newerIn(all, id);
   const maker = st.orgs[set.org];
   const inv = docs.find((d) => d.type === "INV") ?? docOf(st, s, "INV");
   const short = (org?: string) => L(st.orgs[org ?? ""]?.short ?? { en: "—", ar: "—" });

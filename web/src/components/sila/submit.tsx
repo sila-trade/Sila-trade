@@ -29,7 +29,7 @@ import { SUBMIT_UI } from "@/lib/sila/doc-ui";
 import { UI } from "@/lib/sila/ui-words";
 import { kgIn, listIn } from "@/lib/i18n";
 import { originalsRecord } from "@/lib/sila/bills";
-import { rowDoc, rowDocId, sentBack } from "@/lib/sila/rows";
+import { fromQuestion, isRequested, rowDoc, rowDocId, sentBack } from "@/lib/sila/rows";
 
 const FLAW: Record<string, string> = { INV: "hs", PL: "weight" };
 
@@ -163,7 +163,7 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
                   // (an amendment starts from the credit in force, never from an amendment not accepted; while one
                   // waits for the beneficiary, its correction starts from it, D438)
                   // (a corrected version, asked for or of the sender's own accord, starts from the one it replaces)
-                  const was = it.type === "LC" && !isOpen(it) && rowDocId(it) ? amendmentWaiting(me.st, s) ?? creditDoc(me.st, s) ?? rowDoc(me.st, it) : (sentBack(it) || !isOpen(it)) && rowDocId(it) ? rowDoc(me.st, it) : it.question && it.type !== "OTHER" ? docOf(me.st, s, it.type) : undefined;
+                  const was = it.type === "LC" && !isOpen(it) && rowDocId(it) ? amendmentWaiting(me.st, s) ?? creditDoc(me.st, s) ?? rowDoc(me.st, it) : (sentBack(it) || !isOpen(it)) && rowDocId(it) ? rowDoc(me.st, it) : fromQuestion(it) && it.type !== "OTHER" ? docOf(me.st, s, it.type) : undefined;
                   const { file: f, up } = await uploadChosen(fs), start = was ? fromPrevious(startEntry(it.type, s, me.st, me.org.id, it.rule), was) : startEntry(it.type, s, me.st, me.org.id, it.rule);
                   auto.begin(f, up.sha256, it.type);
                   setFile(up); setEntered(start); setPhase("read");
@@ -211,7 +211,7 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
                     <div><div className={label}>{say(SUBMIT_UI.theOriginalBills)}</div><p className="py-2 text-[13px] text-fg">{L(originalsRoute(s))}</p></div></div>}
                 </div>
               )}
-              {it.addedBy === "asked" && <ShareAsked s={s} me={me} it={it} pick={{ value: shareTo, onChange: setShareTo }} />}
+              {isRequested(it) && <ShareAsked s={s} me={me} it={it} pick={{ value: shareTo, onChange: setShareTo }} />}
               <p className="mt-3 text-[12px] text-muted">{say(SUBMIT_UI.afterYouSignTheChecks)}</p>
             </div>
           )}

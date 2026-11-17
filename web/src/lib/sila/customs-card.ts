@@ -12,6 +12,7 @@ import { govName } from "./law";
 import { type Actor, atCustoms, canUndoReview } from "./policy";
 import { attentionOf, dutyAtStake, signalsOf, valueReview } from "./signals";
 import type { DocType, Shipment, State, Me } from "./types";
+import { fromQuestion, rowQuestion } from "./rows";
 
 // Customs' cards on a shared file (customs.tsx, customs/pack/page.tsx), each as customs reads it: whether it shows, what
 // it holds and what it says. The screens lay them out and decide nothing; the walks read the same with the page that draws it (page.ts), so
@@ -71,7 +72,7 @@ export function originCard(st: State, s: Shipment) {
   const file = s.lines.length ? s.lines : inv?.lines ?? [];
   const mismatch = file.some((l, i) => [inv?.lines?.[i]?.origin, coo?.lines?.[i]?.origin].some((x) => x && x !== l.origin));
   // the certificate's column only where the file has one or asks it: under Customs Instruction 43/2024 most don't
-  const certified = !!coo || s.checklist.some((i) => i.type === "COO" && !i.question);
+  const certified = !!coo || s.checklist.some((i) => i.type === "COO" && !fromQuestion(i));
   const producer = coo?.producer ? st.orgs[coo.producer] : undefined;
   const failing = !!claim && (claim.state === "fail" || claim.state === "warn") && !mismatch;
   return {
@@ -98,7 +99,7 @@ export function exportCard(st: State, s: Shipment, ws?: string) {
   const g = exportGaps(st, s), check = s.checks.find((c) => c.key === CHECK.export);
   const asked = s.customs.questions.find((q) => q.type === "EXPORTDECL" && q.state === "open");
   // customs asks the importer's side, which passes the request to the supplier who filed it
-  const passed = !!asked && s.checklist.some((i) => i.question === asked.id && i.owner === s.exporter);
+  const passed = !!asked && s.checklist.some((i) => rowQuestion(i) === asked.id && i.owner === s.exporter);
   const where = land(s.origin.from ?? s.origin.country);
   return {
     data: { gaps: g },
@@ -177,7 +178,7 @@ export function packFactsCard(st: State, s: Shipment, now: number) {
  */
 export const GOV_ASKS: DocType[] = ["CONTRACT", "PO", "PL", "COO", "FREIGHT", "INSCERT", "REMIT", "INSPECTION", "COA", "SDS"];
 export const askableDocs = (s: Pick<Shipment, "checklist">): DocType[] =>
-  [...new Set([...s.checklist.filter((i) => !i.question && i.type !== "OTHER").map((i) => i.type), ...GOV_ASKS])];
+  [...new Set([...s.checklist.filter((i) => !fromQuestion(i) && i.type !== "OTHER").map((i) => i.type), ...GOV_ASKS])];
 
 /** Sila's signals on the file for customs, most serious first, each with where its evidence is (customs/pack/page.tsx
  * SignalsCard). Advisory. */

@@ -7,6 +7,7 @@ import { incotermChoices } from "./incoterm-words";
 import { goodsName, tariffLines } from "./tariff";
 import { openingWords, SUPPLIERS_SHOWN, supplierPickWords, wizardWords } from "./goods-words";
 import type { BlKind, ChecklistItem, Financing, Goods, Layer, Mode, Payment, Shipment, State } from "./types";
+import { fromQuestion } from "./rows";
 
 // The new-file form (components/sila/new-shipment.tsx), as data: from the importer's answers so far, what each step
 // asks, whether it is answered, who takes the file, and the documents the file will need. The form lays the steps out
@@ -205,7 +206,7 @@ export function wizardModel(st: State, importer: string, f: WizardForm, supQuery
   const firstList = buildChecklist(draft, rulesAt(st)).filter((i) => !i.layer || known[i.layer]);
   // (each its own commercial invoice, and packing list where the first supplier's is listed, by their plain names: they
   // are that supplier's own; manual run M8 F76)
-  const inv1 = firstList.find((i) => i.type === "INV" && !i.question), pl1 = firstList.find((i) => i.type === "PL" && !i.question);
+  const inv1 = firstList.find((i) => i.type === "INV" && !fromQuestion(i)), pl1 = firstList.find((i) => i.type === "PL" && !fromQuestion(i));
   const theirs = (k: number) => [inv1, pl1].filter((i): i is ChecklistItem => !!i).map((i) => ({ ...i, key: `${i.key}-${k + 2}`, owner: `__other_${k}`, part: k + 2 }));
   const checklist = [...firstList, ...(inv1 ? others.flatMap((_, k) => theirs(k)) : [])];
   // documents no rule requires that would help these goods through: the importer ticks the ones to ask for too

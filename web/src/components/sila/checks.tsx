@@ -18,7 +18,7 @@ import { askCorrectedWords } from "@/lib/sila/goods-words";
 import { DocInline } from "./doc-inline";
 import { Cites } from "./law";
 import { CHECKS_UI } from "@/lib/sila/broker-ui";
-import { docIn, rowChecked, rowDocId, sentBack } from "@/lib/sila/rows";
+import { docIn, fromQuestion, rowChecked, rowDocId, sentBack } from "@/lib/sila/rows";
 
 const ICON: Record<CheckState, typeof CircleCheck> = { pass: CircleCheck, warn: TriangleAlert, fail: CircleX, pending: CircleDashed };
 const TONE: Record<CheckState, string> = { pass: "text-ok", warn: "text-warn", fail: "text-bad", pending: "text-faint" };
@@ -99,7 +99,7 @@ function Explain({ c, s, st, me }: { c: Check; s: Shipment; st: State; me?: Me }
   // already back with its sender for correction (the status says so), nor the export declaration, which the exporting
   // country's customs recorded on departure and no one corrects on request
   const askable = c.state === "fail" ? [...new Set(c.docs.map((d) => st.docs[d]?.type).filter((t): t is NonNullable<typeof t> => !!t))]
-    .filter((t) => t !== "EXPORTDECL" && !s.checklist.some((i) => i.type === t && (sentBack(i) || (!!i.question && !rowChecked(i) && !docIn(i))))) : [];
+    .filter((t) => t !== "EXPORTDECL" && !s.checklist.some((i) => i.type === t && (sentBack(i) || (fromQuestion(i) && !rowChecked(i) && !docIn(i))))) : [];
   return (
     <div className={cx("mt-3 overflow-hidden rounded-xl border bg-white/70 text-[12.5px]", c.state === "fail" ? "border-bad/20" : "border-warn/25")}>
       {other && <OtherFile s={s} other={other} st={st} me={me} />}

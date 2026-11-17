@@ -11,7 +11,7 @@ import { creditTermsCard } from "./file-page";
 import { aboutDocWords, declarationCardWords, heldByWords, nowWords, versionNote } from "./file-words";
 import { type Actor, canAskFinancing, canMarkPaid, financeable } from "./policy";
 import type { Shipment, State } from "./types";
-import { rowDoc, rowDocId } from "./rows";
+import { newerIn, rowDoc, rowDocId } from "./rows";
 
 // The own file's other cards (file-view.tsx and its parts), as one reader on the importer's side sees them: each one's
 // words, said where the card says them. The screens lay them out with their forms and decide nothing; the walks read
@@ -62,7 +62,7 @@ export function otherDocsCard(st: State, s: Shipment, org: string, ws?: string) 
   const canAdd = ws === "broker" || partiesOf(s).includes(org);
   if (!docs.length && !canAdd) return undefined;
   // an earlier version says which version replaced it
-  const newer = (id: string) => s.docs.map((x) => st.docs[x]).find((x) => x?.supersedes === id);
+  const newer = (id: string) => newerIn(s.docs.map((x) => st.docs[x]), id);
   return {
     data: { canAdd },
     title: b("Other documents", "مستندات أخرى"), sub: b("Added beyond the checklist, and earlier versions.", "ما أُضيف خارج القائمة، والإصدارات السابقة."),

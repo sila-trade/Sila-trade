@@ -27,7 +27,7 @@ import { stepsOf } from "./process";
 import { journeySteps } from "./journey";
 import { opens, type PageBlock } from "./page";
 import type { Shipment, State } from "./types";
-import { rowDoc, rowDocId, sentBack } from "./rows";
+import { rowAskedBy, rowDoc, rowDocId, sentBack } from "./rows";
 
 /**
  * What a party's page on a file shows outside the cards its blocks carry (page.ts): the head of its page, the dialogs and
@@ -120,7 +120,7 @@ export function pageOpens(st: State, s: Shipment, org: string, a: Actor): PageBl
     for (const x of [...r.shipments, ...r.appointments.flatMap((m) => m.files)]) add("a shipment asked of the broker, in brief", briefCard(st, x.data.x, now));
   }
   // what this party asked of another company: in, or still asked (party-screen.tsx CameIn, RequestedByYou)
-  for (const i of s.checklist.filter((x) => x.addedBy === "asked" && x.asker === org && (!!x.doc || isOpen(x)))) {
+  for (const i of s.checklist.filter((x) => rowAskedBy(x, org) && (!!x.doc || isOpen(x)))) {
     add("documents requested by the party", requestedLine(st, i));
     if (rowDocId(i) && !i.opened && !sentBack(i) && rowDoc(st, i)) add("documents requested by the party", cameInWords(st, s, i));
   }

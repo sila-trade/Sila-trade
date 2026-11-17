@@ -13,7 +13,7 @@ import { agentOf, deadlineLapsed, docOf, dueAt, dueOf, houseBillExpected, orderO
 import { CUSTOMS } from "./gov";
 import { bookedOn } from "./desk-card";
 import type { ChecklistItem, Doc, Org, Shipment, State } from "./types";
-import { rowDoc, rowDocId, sentBack, toSend } from "./rows";
+import { creditCalls, fromQuestion, rowDoc, rowDocId, rowQuestion, sentBack, toSend } from "./rows";
 
 // What a party's page on a file says (party-screen.tsx), as functions of the file and of the party reading it: the
 // screen lays these out and composes none of its own (the owner, 5 November). The walks call them for every party at
@@ -151,7 +151,7 @@ export function askedItemLine(st: Pick<State, "orgs" | "docs">, s: Shipment, it:
     : d.version > 1 ? renderBi(msg("link.askedItemLine.4", { fem: { key: fem ? "yes" : "no" }, at: { date: d.at }, number: { code: d.number ? `${d.number}` : "" } }))
     : renderBi(msg("link.askedItemLine.5", { fem: { key: fem ? "yes" : "no" }, at: { date: d.at }, number: { code: d.number ? `${d.number}` : "" } }));
   // one the letter of credit calls for: presented to the bank, by the last day to present
-  if (it.addedBy === "credit") return b(`For the letter of credit ${creditOf(st, s)?.ref ?? ""}${it.dueAt ? ` · present by ${fmtDate(it.dueAt, "en")} (${relDays(it.dueAt, "en", now)})` : ""}`, `للاعتماد المستندي ${creditOf(st, s)?.ref ?? ""}${it.dueAt ? ` · يُقدَّم بحلول ${fmtDate(it.dueAt, "ar")} (${relDays(it.dueAt, "ar", now)})` : ""}`);
+  if (creditCalls(it)) return b(`For the letter of credit ${creditOf(st, s)?.ref ?? ""}${it.dueAt ? ` · present by ${fmtDate(it.dueAt, "en")} (${relDays(it.dueAt, "en", now)})` : ""}`, `للاعتماد المستندي ${creditOf(st, s)?.ref ?? ""}${it.dueAt ? ` · يُقدَّم بحلول ${fmtDate(it.dueAt, "ar")} (${relDays(it.dueAt, "ar", now)})` : ""}`);
   // asked of a bank: when, not the importer's own milestone
   if (org.kind === "bank" && space && open) return renderBi(msg("link.askedItemLine.1", { at: { date: space.at } }));
   // returned by the bank as refused: who returned it, and the last day to present again under the credit (not its first
@@ -266,8 +266,8 @@ export function askedByWords(st: Pick<State, "orgs" | "people">, s: Shipment, it
   return !o ? undefined : o === org ? b("You asked for the correction: ", "طلبتم التصحيح: ") : n ? edged(fragment(msg("link.askedByWords.1", { n: { text: n } })), "", " ") : undefined;
 }
 export function questionByWords(st: Pick<State, "orgs">, s: Shipment, it: ChecklistItem): Bi | undefined {
-  if (!it.question) return undefined;
-  const o = st.orgs[s.customs.questions.find((q) => q.id === it.question)?.org ?? CUSTOMS];
+  if (!fromQuestion(it)) return undefined;
+  const o = st.orgs[s.customs.questions.find((q) => q.id === rowQuestion(it))?.org ?? CUSTOMS];
   if (!o) return undefined;
   const n = govName(o);
   return edged(renderBi(msg("link.questionByWords.1", { n: { text: n } })), "", " ");

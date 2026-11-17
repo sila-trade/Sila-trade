@@ -5,7 +5,7 @@ import { docOn, readField } from "./catalog";
 import { fragment, msg, renderBi } from "./msg";
 import type { Check, ChecklistItem, Doc, DocType, Mode, Shipment, State } from "./types";
 import { eblOf, isEbl } from "./bills";
-import { docIn, rowDocId, sentBack } from "./rows";
+import { docIn, previousVersion, rowDocId, sentBack } from "./rows";
 
 // What a document says of itself on its page (paper.tsx): who signed it and where, how it reached the file, its version,
 // what Sila waits for its sender to confirm, and its figures, as functions of the document (the owner, 5 November: every
@@ -29,7 +29,7 @@ export const sentByWords = (st: Pick<State, "orgs">, d: Pick<Doc, "submittedBy">
  * came from another platform, its issuer signed there. */
 export function docDetailsWords(st: Pick<State, "orgs" | "docs" | "people">, doc: Doc, elsewhere = false) {
   const from = st.orgs[doc.submittedBy]?.short ?? b("", ""), issuer = (doc.addedFor && st.orgs[doc.addedFor]?.short) || b("its issuer", "مُصدره");
-  const prev = doc.supersedes ? st.docs[doc.supersedes] : undefined, low = doc.lowConfidence, person = st.people[doc.person];
+  const prev = previousVersion(st, doc), low = doc.lowConfidence, person = st.people[doc.person];
   // (a contact known only by its e-mail is named by the name it signs with: until then, its company)
   const signer = person && !person.unnamed ? person.name : st.orgs[doc.submittedBy]?.name ?? person?.name ?? b("—", "—");
   return {

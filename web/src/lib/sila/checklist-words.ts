@@ -12,7 +12,7 @@ import { agencyOf } from "./process";
 import { seesDoc } from "./view";
 import type { ChecklistItem, Shipment, State } from "./types";
 import { billAmending, billInDraft, billStage, eblHolderOf, eblOf, eblStage } from "./bills";
-import { rowDoc } from "./rows";
+import { isRequested, rowDoc } from "./rows";
 
 // What the file's checklist says (checklist.tsx), as functions of the file and of who reads it: the screen lays these out
 // and composes none of its own (the owner, 5 November). The walks call them at every step and hold them to what the file
@@ -79,7 +79,7 @@ export function checklistRowWords(st: State, s: Shipment, it: ChecklistItem, a: 
   const who = (id: string) => (id === org ? b("you", "أنتم") : short(st, id));
   const owner = short(st, it.owner);
   return {
-    requested: it.addedBy === "asked" && it.asker ? (it.asker === org ? b("Requested by you", "طلبتموه") : renderBi(msg("checklist.checklistRowWords.8", { asker: { text: partyLabel(st, s, it.asker) } }))) : undefined,
+    requested: isRequested(it) && it.asker ? (it.asker === org ? b("Requested by you", "طلبتموه") : renderBi(msg("checklist.checklistRowWords.8", { asker: { text: partyLabel(st, s, it.asker) } }))) : undefined,
     // while the agencies aren't on Sila, customs gets the goods' own documents: the agency each is for
     requiredBy: agencyOf(it) ? b(`Required by ${agencyOf(it)!.en}`, `الجهة المختصة: ${agencyOf(it)!.ar}`) : undefined,
     status,

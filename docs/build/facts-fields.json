@@ -27,7 +27,8 @@
     "web/src/lib/sila/agency-page.ts": "out: the agencies' side",
     "web/src/lib/sila/agency-ui.ts": "out: the agencies' side",
     "server/src/core/slice.ts": "loads the stored data each request needs",
-    "server/src/core/projection.ts": "what each party sees of the stored data, on the server"
+    "server/src/core/projection.ts": "what each party sees of the stored data, on the server",
+    "server/src/core/rows.ts": "writes the stored data to its tables, with the columns queried"
   },
   "types": {
     "Shipment": {
@@ -266,7 +267,7 @@
         "producerName": "recorded",
         "dutyPaid": "recorded",
         "entitlement": "recorded",
-        "version": "rows",
+        "version": "recorded",
         "supersedes": "rows",
         "amendment": "money",
         "ebl": "originals"

@@ -4,6 +4,7 @@ import { askedOfImporter, isOpen } from "./engine";
 import { releasedDocWords, sentFromTitle, youAskedLine } from "./link-words";
 import type { Doc, Shipment, State } from "./types";
 import { isEbl } from "./bills";
+import { replacedIn } from "./rows";
 
 // The cards on a party's own page on the file (party-screen.tsx), as that party reads them: whether each shows, what it
 // holds and what it says. The screen lays them out and decides nothing; the walks read the same with the page that draws it (page.ts), so the
@@ -19,7 +20,7 @@ export function releasedCard(st: State, s: Shipment, org: string) {
   // an eBL this party is on has its own card (EblHeld): it isn't something the importer sent
   const all = s.docs.map((id) => st.docs[id]).filter((d): d is Doc => !!d && d.submittedBy !== org && d.issuer !== org && !presented.has(d.id) && !isEbl(d));
   // each document at its latest version released to this party: one replaced since isn't listed
-  const docs = all.filter((d) => !all.some((x) => x.supersedes === d.id)).sort((x, y) => y.at.localeCompare(x.at));
+  const docs = all.filter((d) => !replacedIn(all, d.id)).sort((x, y) => y.at.localeCompare(x.at));
   // who sent it here, and when
   const sent = (d: Doc) => {
     const r = (s.releases ?? []).filter((x) => x.to.includes(org) && x.docs.includes(d.id)).sort((x, y) => x.at.localeCompare(y.at))[0];

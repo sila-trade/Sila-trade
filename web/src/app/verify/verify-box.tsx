@@ -12,6 +12,7 @@ import { eblHandedWords, onPlatformWords, replacedByWords, setMadeByWords, setRe
 import { L_VERIFY_BOX_UI } from "@/lib/sila/library-ui";
 import { withVersion } from "@/lib/sila/doc-words";
 import { eblHolderOf, eblOf, eblStage, isEbl } from "@/lib/sila/bills";
+import { newerIn, replacedIn } from "@/lib/sila/rows";
 
 async function sha256(file: File) {
   const buf = await crypto.subtle.digest("SHA-256", await file.arrayBuffer());
@@ -50,7 +51,7 @@ export function VerifyBox({ initial = "" }: { initial?: string }) {
   }, []);
 
   const issuer = hit ? st.orgs[hit.submittedBy] : undefined;
-  const newer = hit ? Object.values(st.docs).find((d) => d.supersedes === hit.id) : undefined;
+  const newer = hit ? newerIn(Object.values(st.docs), hit.id) : undefined;
   // only a matching fingerprint proves the copy in hand is unchanged; a number only proves the document is registered
   const byPrint = !!hit && hit.fingerprint === asked.trim().toLowerCase();
 
@@ -132,7 +133,7 @@ function SetResult({ set }: { set: BankSet }) {
   const tx = (en: string, ar: string) => (lang === "ar" ? ar : en), say = (w: { en: string; ar: string }) => tx(w.en, w.ar);
   const all = Object.values(st.docs);
   const docs = set.docs.map((id) => st.docs[id]).filter(Boolean);
-  const replaced = docs.filter((d) => all.some((x) => x.supersedes === d.id)).length;
+  const replaced = docs.filter((d) => replacedIn(all, d.id)).length;
   return (
     <div className="rise">
       <div className={cx("flex items-center gap-2 text-[13px] font-semibold", replaced ? "text-warn" : "text-ok")}>
@@ -143,7 +144,7 @@ function SetResult({ set }: { set: BankSet }) {
       <div className="mt-1 text-[12px] text-muted"><span className="ltr font-mono">{set.id}</span> · {say(setMadeByWords(L(st.orgs[set.org]?.short ?? { en: "—", ar: "—" })))} · {fmtDate(set.at, lang, true)}</div>
       <ul className="mt-5 divide-y divide-line rounded-xl border border-line bg-white text-[12.5px]">
         {docs.map((d) => {
-          const newer = all.find((x) => x.supersedes === d.id);
+          const newer = newerIn(all, d.id);
           const by = st.orgs[d.submittedBy];
           return (
             <li key={d.id} className="px-4 py-2.5">

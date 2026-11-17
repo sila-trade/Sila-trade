@@ -6,6 +6,7 @@ import { ENTRY_UI } from "./entry-ui";
 import { PERIODS } from "./periods";
 import type { Shipment, State } from "./types";
 import { msg, renderBi, fragment } from "./msg";
+import { fromQuestion } from "./rows";
 
 // What the form for a document's fields says (components/sila/entry.tsx): a bill made out to the shipper's order, the
 // producer a certificate names, the credit's presentation period and the documents it calls for, and a line's code
@@ -30,8 +31,8 @@ export const callsForWords = (seller?: Bi): Bi => b(`What ${seller?.en ?? "the b
 
 /** Another certificate of origin the file asks (a duty-free origin's, PAAF's, the credit's), or one already sent for the
  * invoice; a party's own ask stands for none (engine.ts isAsk). */
-const packingIn = (s: Shipment) => s.checklist.some((i) => i.type === "PL" && !i.question && !!i.doc);
-const otherOrigin = (s: Shipment) => s.checklist.some((i) => i.type === "COO" && !i.question && !isAsk(i) && (i.rule !== "O-COO-INV" || !!i.doc));
+const packingIn = (s: Shipment) => s.checklist.some((i) => i.type === "PL" && !fromQuestion(i) && !!i.doc);
+const otherOrigin = (s: Shipment) => s.checklist.some((i) => i.type === "COO" && !fromQuestion(i) && !isAsk(i) && (i.rule !== "O-COO-INV" || !!i.doc));
 
 /**
  * On the commercial invoice: the certificate of origin and the packing list it can stand in for (Customs Instruction

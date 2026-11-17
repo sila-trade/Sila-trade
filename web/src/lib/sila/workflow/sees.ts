@@ -2,7 +2,7 @@ import { CARRIAGE_TYPES } from "../catalog";
 import { authority } from "../law";
 import { CUSTOMS, docsOn, seesDoc } from "../view";
 import type { DocType, Shipment, State } from "../types";
-import { rowDocId } from "../rows";
+import { fromQuestion, rowDocId } from "../rows";
 
 // Who must never see a document, as the trade has it (docs/build/TRADE-FLOWS.md §7, the document routing matrix, and
 // §8, what never goes to customs or the agencies): the hard rules ("Never"), checked at every step of every walk against
@@ -59,7 +59,7 @@ export function leaks(st: State, s: Shipment): Leak[] {
     const d = st.docs[id];
     if (!d) continue;
     // a document answering a question customs or an agency asked: the importer chose to give it (a valuation query)
-    if (s.checklist.some((i) => rowDocId(i) === id && !!i.question)) continue;
+    if (s.checklist.some((i) => rowDocId(i) === id && fromQuestion(i))) continue;
     for (const org of orgs) {
       if (org === d.issuer || org === d.submittedBy) continue;
       const roles = rolesOn(st, s, org);

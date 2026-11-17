@@ -23,7 +23,7 @@ import { guideBy, guideStatus, guideSteps } from "@/lib/sila/file-page";
 import { guideItemLine, paymentStepWords, stepDocsWords } from "@/lib/sila/guide-words";
 import { L_GUIDE_UI } from "@/lib/sila/library-ui";
 import { guaranteeOf } from "@/lib/sila/bills";
-import { docIn } from "@/lib/sila/rows";
+import { docIn, fromQuestion } from "@/lib/sila/rows";
 
 /**
  * The import, step by step, for this file: what has happened, what is happening now and what comes next, who does
@@ -148,7 +148,7 @@ export function Guide({ s, me, onOpen }: { s: Shipment; me: Me; onOpen: (key: st
                     <ul className="mt-2.5 overflow-hidden rounded-xl border border-line bg-white">
                       {st.items.map((it) => {
                         const wait = notYet(me.st, s, it, now), line = guideItemLine(me.st, s, it, me.org.id, st, now);
-                        const correcting = !it.question && !isOpen(it) && s.checklist.some((x) => x.question && x.type === it.type && isOpen(x));
+                        const correcting = !fromQuestion(it) && !isOpen(it) && s.checklist.some((x) => fromQuestion(x) && x.type === it.type && isOpen(x));
                         return (
                           <li key={it.key} className="border-b border-line last:border-b-0">
                             <button onClick={() => onOpen(it.key)} className="flex w-full items-center gap-3 px-3.5 py-2.5 text-start hover:bg-surface-2">

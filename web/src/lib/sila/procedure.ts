@@ -15,7 +15,7 @@ import { permitsFirst } from "./process";
 import { declarationGaps, gapsSaid } from "./filing";
 import { arFem, lowerFirst, owns, upperFirst, listIn } from "../i18n";
 import { partAr } from "./parties";
-import { docIn, rowChecked, rowDoc, rowDocId, sentBack, awaitsConfirm, toSend } from "./rows";
+import { awaitsConfirm, docIn, fromQuestion, rowChecked, rowDoc, rowDocId, sentBack, toSend } from "./rows";
 
 // The import's procedure as far as Sila goes, in one place: what each step of a file waits for, in the order Kuwait's
 // procedure has it (research/07, research/20). Two kinds of blocker (refuse.ts): a refusal is who may act and what the
@@ -511,7 +511,7 @@ export function outOfOrder(st: Pick<State, "shipments" | "docs" | "orgs">): OutO
 
     // the declaration: prepared (past what was open, at the broker's call), then approved by a licensed broker
     if (d.state === "draft" || d.state === "approved")
-      for (const it of s.checklist) if (gateOf(it) === "declaration" && !fromFiling(it) && !it.question && it.type !== "DO" && it.state === "to_submit")
+      for (const it of s.checklist) if (gateOf(it) === "declaration" && !fromFiling(it) && !fromQuestion(it) && it.type !== "DO" && it.state === "to_submit")
         past(["prepare"], blocker("prepared_without", `Prepared while the ${lower(it.label.en)} wasn't in`, `أُعدّ البيان قبل تقديم ${it.label.ar}`));
     if (d.state === "approved" && !d.approvedBy) bad(blocker("approved_unsigned", "Approved without a licensed broker", "اعتُمد دون مخلّص مرخّص"));
     if (early(d.approvedAt, d.preparedAt)) bad(blocker("approved_before_prepared", "Approved before it was prepared", "اعتُمد قبل إعداده"));

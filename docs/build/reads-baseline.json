@@ -1,10 +1,10 @@
 {
  "note": "Reads of a state field outside the fact functions (server/scripts/check-reads.mjs, docs/build/FACTS-PLAN.md), per file and area: each count may only fall, to zero.",
- "total": 2539,
+ "total": 2400,
  "areas": {
-  "declaration": 524,
-  "stage": 569,
-  "rows": 418,
+  "declaration": 519,
+  "stage": 565,
+  "rows": 288,
   "money": 1028
  },
  "files": {
@@ -13,11 +13,6 @@
   },
   "server/src/core/execute.ts": {
    "stage": 1
-  },
-  "server/src/core/rows.ts": {
-   "declaration": 5,
-   "rows": 2,
-   "stage": 4
   },
   "server/src/dcsa/td.ts": {
    "stage": 4
@@ -31,18 +26,11 @@
   "server/src/ops/remove-companies.ts": {
    "stage": 1
   },
-  "server/src/pdf/bank-set.ts": {
-   "rows": 2
-  },
   "server/src/pdf/filing.ts": {
-   "declaration": 14,
-   "rows": 2
+   "declaration": 14
   },
   "server/src/routes/api.ts": {
    "declaration": 6
-  },
-  "server/src/routes/verify.ts": {
-   "rows": 2
   },
   "web/src/app/admin/reset/page.tsx": {
    "stage": 1
@@ -62,9 +50,6 @@
   "web/src/app/broker/declaration/page.tsx": {
    "declaration": 5
   },
-  "web/src/app/broker/package/page.tsx": {
-   "rows": 1
-  },
   "web/src/app/broker/questions/page.tsx": {
    "rows": 14
   },
@@ -82,20 +67,11 @@
   "web/src/app/trade/bank-set/page.tsx": {
    "money": 2
   },
-  "web/src/app/trade/documents/page.tsx": {
-   "rows": 4
-  },
   "web/src/app/trade/shipment/page.tsx": {
    "rows": 1
   },
-  "web/src/app/verify/verify-box.tsx": {
-   "rows": 7
-  },
   "web/src/components/shell.tsx": {
    "declaration": 4,
-   "rows": 1
-  },
-  "web/src/components/sila/add-document.tsx": {
    "rows": 1
   },
   "web/src/components/sila/after-filing.tsx": {
@@ -110,11 +86,9 @@
    "money": 34
   },
   "web/src/components/sila/bank-set.tsx": {
-   "money": 4,
-   "rows": 4
+   "money": 4
   },
   "web/src/components/sila/bank-space.tsx": {
-   "rows": 2,
    "money": 5
   },
   "web/src/components/sila/bill.tsx": {
@@ -128,11 +102,11 @@
    "stage": 1
   },
   "web/src/components/sila/checklist.tsx": {
-   "rows": 23,
+   "rows": 13,
    "stage": 1
   },
   "web/src/components/sila/checks.tsx": {
-   "rows": 3
+   "rows": 2
   },
   "web/src/components/sila/client.tsx": {
    "stage": 2,
@@ -148,12 +122,9 @@
    "declaration": 10,
    "stage": 4
   },
-  "web/src/components/sila/doc-inline.tsx": {
-   "rows": 2
-  },
   "web/src/components/sila/file-view.tsx": {
-   "rows": 3,
    "declaration": 33,
+   "rows": 2,
    "stage": 33,
    "money": 3
   },
@@ -162,9 +133,6 @@
   },
   "web/src/components/sila/goods.tsx": {
    "declaration": 7
-  },
-  "web/src/components/sila/guide.tsx": {
-   "rows": 2
   },
   "web/src/components/sila/new-shipment.tsx": {
    "declaration": 1
@@ -175,20 +143,13 @@
   "web/src/components/sila/overview.tsx": {
    "stage": 6
   },
-  "web/src/components/sila/paper.tsx": {
-   "rows": 2
-  },
   "web/src/components/sila/party-screen.tsx": {
    "stage": 19,
-   "money": 1,
-   "rows": 4
+   "money": 1
   },
   "web/src/components/sila/questions.tsx": {
    "declaration": 2,
    "rows": 31
-  },
-  "web/src/components/sila/release.tsx": {
-   "rows": 4
   },
   "web/src/components/sila/released-mark.tsx": {
    "declaration": 2
@@ -197,8 +158,7 @@
    "rows": 4
   },
   "web/src/components/sila/submit.tsx": {
-   "stage": 6,
-   "rows": 2
+   "stage": 6
   },
   "web/src/components/sila/table.tsx": {
    "stage": 5
@@ -213,7 +173,7 @@
   "web/src/lib/sila/bank-card.ts": {
    "money": 36,
    "stage": 1,
-   "rows": 7
+   "rows": 1
   },
   "web/src/lib/sila/bank-words.ts": {
    "money": 124,
@@ -232,7 +192,7 @@
   },
   "web/src/lib/sila/catalog.ts": {
    "money": 3,
-   "rows": 8,
+   "rows": 7,
    "declaration": 4
   },
   "web/src/lib/sila/checklist-card.ts": {
@@ -241,7 +201,7 @@
   },
   "web/src/lib/sila/checklist-words.ts": {
    "stage": 8,
-   "rows": 3
+   "rows": 2
   },
   "web/src/lib/sila/conformity.ts": {
    "stage": 1
@@ -252,7 +212,7 @@
   },
   "web/src/lib/sila/customs-card.ts": {
    "declaration": 36,
-   "rows": 4,
+   "rows": 1,
    "stage": 7
   },
   "web/src/lib/sila/customs-words.ts": {
@@ -279,14 +239,14 @@
    "stage": 7
   },
   "web/src/lib/sila/doc-words.ts": {
-   "rows": 7,
-   "money": 5
+   "money": 5,
+   "rows": 2
   },
   "web/src/lib/sila/entry-rules.ts": {
    "money": 4
   },
   "web/src/lib/sila/entry-words.ts": {
-   "rows": 4
+   "rows": 2
   },
   "web/src/lib/sila/facts-card.ts": {
    "stage": 12,
@@ -296,18 +256,17 @@
   "web/src/lib/sila/file-page.ts": {
    "money": 6,
    "stage": 4,
-   "rows": 24,
+   "rows": 19,
    "declaration": 3
   },
   "web/src/lib/sila/file-words.ts": {
    "money": 13,
-   "rows": 3,
    "declaration": 32,
    "stage": 27
   },
   "web/src/lib/sila/filing.ts": {
-   "rows": 8,
-   "stage": 4
+   "stage": 4,
+   "rows": 2
   },
   "web/src/lib/sila/goods-card.ts": {
    "declaration": 9,
@@ -317,13 +276,13 @@
    "rows": 7
   },
   "web/src/lib/sila/gov.ts": {
-   "rows": 5,
+   "rows": 3,
    "declaration": 6
   },
   "web/src/lib/sila/guide-words.ts": {
    "stage": 1,
-   "rows": 8,
    "declaration": 2,
+   "rows": 6,
    "money": 18
   },
   "web/src/lib/sila/inbox.ts": {
@@ -331,8 +290,7 @@
   },
   "web/src/lib/sila/item-words.ts": {
    "stage": 5,
-   "declaration": 2,
-   "rows": 1
+   "declaration": 2
   },
   "web/src/lib/sila/journey.ts": {
    "declaration": 8,
@@ -343,19 +301,18 @@
    "stage": 3
   },
   "web/src/lib/sila/link-card.ts": {
-   "rows": 1,
    "declaration": 1
   },
   "web/src/lib/sila/link-words.ts": {
    "stage": 32,
    "money": 6,
-   "rows": 18,
+   "rows": 14,
    "declaration": 2
   },
   "web/src/lib/sila/list-page.ts": {
    "stage": 3,
    "declaration": 8,
-   "rows": 9
+   "rows": 8
   },
   "web/src/lib/sila/lookup.ts": {
    "declaration": 4
@@ -363,7 +320,7 @@
   "web/src/lib/sila/own-cards.ts": {
    "money": 3,
    "declaration": 5,
-   "rows": 6
+   "rows": 4
   },
   "web/src/lib/sila/own-page.ts": {
    "stage": 2,
@@ -374,7 +331,7 @@
   },
   "web/src/lib/sila/page-opens.ts": {
    "stage": 1,
-   "rows": 3,
+   "rows": 2,
    "money": 5
   },
   "web/src/lib/sila/papers-page.ts": {
@@ -395,7 +352,7 @@
   },
   "web/src/lib/sila/plan.ts": {
    "stage": 170,
-   "rows": 74,
+   "rows": 63,
    "money": 410,
    "declaration": 64
   },
@@ -403,16 +360,15 @@
    "money": 107,
    "stage": 69,
    "declaration": 48,
-   "rows": 13
+   "rows": 7
   },
   "web/src/lib/sila/procedure.ts": {
    "stage": 18,
    "money": 12,
    "declaration": 23,
-   "rows": 19
+   "rows": 18
   },
   "web/src/lib/sila/process.ts": {
-   "rows": 3,
    "declaration": 4,
    "money": 14,
    "stage": 17
@@ -424,13 +380,11 @@
    "stage": 5
   },
   "web/src/lib/sila/set-page.ts": {
-   "money": 77,
-   "rows": 1
+   "money": 77
   },
   "web/src/lib/sila/sheet-words.ts": {
    "money": 8,
-   "stage": 3,
-   "rows": 1
+   "stage": 3
   },
   "web/src/lib/sila/signals.ts": {
    "stage": 2
@@ -438,22 +392,12 @@
   "web/src/lib/sila/team-page.ts": {
    "declaration": 12
   },
-  "web/src/lib/sila/wco.ts": {
-   "rows": 2
-  },
-  "web/src/lib/sila/wizard-page.ts": {
-   "rows": 2
-  },
   "web/src/lib/sila/workflow/flows.ts": {
    "stage": 1
   },
   "web/src/lib/sila/workflow/messages.ts": {
    "stage": 3,
-   "money": 2,
-   "rows": 1
-  },
-  "web/src/lib/sila/workflow/sees.ts": {
-   "rows": 1
+   "money": 2
   },
   "web/src/lib/sila/workflow/sheet-props.ts": {
    "declaration": 3
