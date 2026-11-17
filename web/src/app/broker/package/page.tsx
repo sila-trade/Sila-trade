@@ -7,7 +7,7 @@ import { unitIn } from "@/lib/i18n";
 import { useT } from "@/components/i18n-provider";
 import { Logo } from "@/components/logo";
 import { useSay, useTx } from "@/components/sila/bits";
-import { packedLines, SHEET_GROUPS, sheetDuty, sheetRows, sheetSource, tariffQty, tariffUnitWord } from "@/lib/sila/filing";
+import { packagesIn, packedLines, SHEET_GROUPS, sheetDuty, sheetRows, sheetSource, tariffQty, tariffUnitWord } from "@/lib/sila/filing";
 import { packagePage } from "@/lib/sila/package-page";
 import { useTariff } from "@/components/sila/tariff-codes";
 import { Original } from "@/components/live/original";
@@ -15,7 +15,7 @@ import { Paper } from "@/components/sila/paper";
 import { btn, Card, cx, Empty } from "@/components/ui";
 import { HasOwnBack } from "@/components/shell";
 import { fmtNum, short } from "@/lib/format";
-import { DOC, docOn, packagesIn } from "@/lib/sila/catalog";
+import { DOC, docOn } from "@/lib/sila/catalog";
 import { docOf } from "@/lib/sila/engine";
 import { useMe } from "@/lib/sila/me";
 import { useFileById } from "@/lib/live/state";
@@ -181,7 +181,7 @@ function Inner() {
                     <td className="py-1.5 pe-2">{L(l.desc)}</td>
                     <td className="ltr py-1.5 pe-2 text-start font-mono">{l.hs}</td>
                     <td className="py-1.5 pe-2">{l.origin}</td>
-                    <td className="py-1.5 pe-2 text-end tabular-nums">{packagesIn(n(packed.lines[i].packages), packed.lines[i].kind, L, lang)}</td>
+                    <td className="py-1.5 pe-2 text-end tabular-nums">{packagesIn(packed.lines[i].packages, packed.lines[i].kind, lang)}</td>
                     <td className="py-1.5 pe-2 text-end tabular-nums">{n(l.qty)} {unitIn(l.unit, lang)}{(() => { const tq = tariffQty(l, packed.lines[i]); return tq && tq.unit.en !== "kg" && tq.qty !== l.qty && <div className="text-muted">= {n(tq.qty)} {L(tariffUnitWord(tq.qty, tq.unit))}</div>; })()}</td>
                     <td className="py-1.5 pe-2 text-end tabular-nums">{n(packed.lines[i].netKg)}</td>
                     <td className="py-1.5 pe-2 text-end tabular-nums">{n(packed.lines[i].grossKg)}</td>

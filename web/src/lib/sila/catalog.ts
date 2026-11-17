@@ -293,8 +293,6 @@ export function packageKindOf(word: string): string | undefined {
 }
 
 /** "900 cartons": a count of packages, with their kind when known. */
-export const packagesIn = (n: string, kind: string | undefined, L: (b: Bi) => string, lang: "en" | "ar") =>
-  kind && PACKAGE_KINDS[kind] ? `${n} ${lang === "en" ? L(PACKAGE_KINDS[kind].name).toLowerCase() : L(PACKAGE_KINDS[kind].name)}` : n;
 
 export const PROFILE: Record<Profile, Bi> = {
   importer: b("Importer", "مستورد"),

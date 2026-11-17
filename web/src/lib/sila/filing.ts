@@ -1,10 +1,10 @@
-import { msg, renderBi, inLang } from "./msg";
+import { counted, msg, renderBi, inLang } from "./msg";
 import { fmtAmount, fmtDate, fmtFils, fmtMoney, fmtNum } from "../format";
 import { HOME } from "./home";
 import { withVersion } from "./doc-words";
 import { listBi, termsIn, unitIn, type Bi, type Lang, listIn } from "../i18n";
 import { DUTY_BASIS, inSentence } from "./exemptions";
-import { CARRIAGE_TYPES, COUNTRY, docNamed, docOn, MODE, packagesIn, paymentOf, POSTS, termsOf, TRANSPORT_ITEMS } from "./catalog";
+import { CARRIAGE_TYPES, COUNTRY, docNamed, docOn, MODE, PACKAGE_KINDS, paymentOf, POSTS, termsOf, TRANSPORT_ITEMS } from "./catalog";
 import { agentRoleOf, docOf, goodsLines, hash, inParts, invoiceCurrency, isAsk, originClaim, paidAtEntry, partDocs, partStart, shippedInvoice, suppliersOf } from "./engine";
 export { paidAtEntry } from "./engine";
 import { CUSTOMS, govNeeds, govUses } from "./gov";
@@ -255,7 +255,7 @@ export function sheetRows(st: State, s: Shipment, broker: Org, { L, tx, lang }: 
       // (goods of more than one origin: each item's is on its line)
       { k: tx("Country of origin", "بلد المنشأ"), v: (() => { const cs = [...new Set(s.lines.map((l) => l.origin).filter(Boolean))]; return cs.length > 1 ? tx(`By item: ${listIn(cs.map(country), "en", { and: false })}`, `حسب البند: ${listIn(cs.map(country), "ar", { and: false })}`) : country(cs[0] ?? s.origin.country); })(), from: coo ?? inv },
       { k: tx("Packages · gross · net", "الطرود · القائم · الصافي"), v: s.bulk && packedAll.total.grossKg ? `${tx("In bulk", "سائبة")} · ${n(packedAll.total.grossKg)} ${unitIn("kg", lang)} · ${packedAll.total.netKg ? `${n(packedAll.total.netKg)} ${unitIn("kg", lang)}` : "—"}`
-        : packedAll.total.packages || packedAll.total.grossKg ? `${packagesIn(n(packedAll.total.packages ?? 0), kind, L, lang)} · ${n(packedAll.total.grossKg ?? 0)} ${unitIn("kg", lang)} · ${n(packedAll.total.netKg ?? 0)} ${unitIn("kg", lang)}` : "—", from: packed ?? bulkWeight?.doc },
+        : packedAll.total.packages || packedAll.total.grossKg ? `${packagesIn(packedAll.total.packages ?? 0, kind, lang)} · ${n(packedAll.total.grossKg ?? 0)} ${unitIn("kg", lang)} · ${n(packedAll.total.netKg ?? 0)} ${unitIn("kg", lang)}` : "—", from: packed ?? bulkWeight?.doc },
       { k: tx("Marks and numbers", "العلامات والأرقام"), v: marked?.marks || "—", from: marked, id: !!marked },
       { k: tx("Lines", "البنود"), v: String((shippedInvoice(st, s) ?? inv)?.lines?.length ?? 0), from: inv },
     ],
@@ -314,6 +314,17 @@ const COUNTED: Record<string, RegExp> = {
  * and the declaration data (manual run M10, 13 November: bulk cement at 0 kg on every line while the sheet's header read
  * 25,012,400 kg from the weight certificate).
  */
+/**
+ * A number of packages and, where the packing list gives it, their kind: the count as the catalogue says it ("1 package",
+ * "طرد واحد"), the kind named after it ("(cartons)"); the number alone where no kind is given. Manual run 29: the kind's
+ * plural name after any number read "1 cartons", "1 كراتين".
+ */
+export const packagesIn = (count: number, kind: string | undefined, lang: Lang): string => {
+  const k = kind ? PACKAGE_KINDS[kind] : undefined;
+  if (!k) return fmtNum(count, lang);
+  return renderBi(msg("filing.packagesOfKind", { count: counted("package", count), kind: { text: { en: k.name.en.toLowerCase(), ar: k.name.ar } } }))[lang];
+};
+
 export type Packed = Pick<Line, "packages" | "netKg" | "grossKg" | "kind">;
 export function packedLines(st: Pick<State, "docs"> & Partial<Pick<State, "papers">>, s: Shipment, lines: Line[]): { lines: Packed[]; total: Omit<Packed, "kind"> } {
   const pl = docOf(st, s, "PL");

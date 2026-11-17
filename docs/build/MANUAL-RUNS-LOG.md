@@ -1467,3 +1467,42 @@ Owner question:
 
 Logged, not changed:
 - The exemption form's "Exported on" opens on today's date, for an export that was necessarily earlier.
+
+## Run 29: no commercial value, air, food samples (chocolate) from Belgium, CPT Kuwait International Airport, supplier new by link, the airline's cargo agent named by the importer and issuing the delivery order by link
+File SF-26-01022 on the local copy. Chocolaterie Van Daele NV (new, by link, Gent) sends Bayan Foods Trading two cartons
+of chocolate samples (120 bars, HS 1806.32; 40 boxes of pralines, HS 1806.31) on a proforma of no commercial value
+stating EUR 640 (VD-SMP-26-0144), with its packing list (batches and best-before dates), the FASFC health certificate
+(BE-AFSCA-26-0874412, with its verification code) and the air waybill (Flandria Air Freight, 318-66029176, Brussels to
+Kuwait, 14 to 15 November). The supplier accepted the order and sent all four. Its first proforma went in without unit
+prices (the reader left them empty and I signed): Sila caught each line's quantity times price against its amount, and
+the corrected proforma cleared it. The packing list then flagged 1 package against the proforma's and the waybill's 2
+(D789), which the supplier could not correct until the fix; on the rebuilt local copy its correction cleared. The
+supplier recorded the original health certificate sent by courier (DHL). The importer named Dasman Air Cargo Services as
+the airline's cargo agent; Dasman issued its delivery order (DAS-DO-26-11873, free storage to 20 November) from its link.
+The importer sent the documents on; Khalid approved and filed (TD-KWI-26-0119688). The sheet: customs value KWD 217.665
+(640 × 0.340101), duty none if customs grants the commercial samples exemption, KWD 10.883 otherwise (5%, checked by
+hand); customs' desk showed the file filed, no signals, PAFN sampling noted. The importer marked the goods released.
+Importer, broker, supplier and agent read in Arabic at phone width (390 px, no overflow).
+
+Defects:
+- D789: a packing list's total read apart from its lines ("1 of 2" read as 1 package) stood unseen over the lines the
+  supplier confirmed, with no field to correct it; the invoice's stated total was likewise read and never shown.
+- D790: the weight mismatch said "1 packages", in Arabic "1 طرداً".
+- D791: the declaration sheet and filing package gave each line's packages as "1 cartons", in Arabic "1 كراتين".
+
+Reader misses (typed by hand):
+- the proforma: both lines' unit prices (twice, on the first upload and the correction).
+- the packing list: line 2's description cut before "boxes"; line 2's packages read as 2 from "2 of 2"; line 2's dates on
+  the first read.
+
+Pack gaps (mine, fixed in the generator): no packing list for food, a health certificate without its verification
+code, no delivery order for the agent.
+
+Owner questions:
+- The broker's filing step asks it to send the invoice for the Ministry of Foreign Affairs' electronic attestation
+  (Customs Instruction 24/2024). On a proforma of no commercial value for samples, does that apply, or should Sila leave
+  it out on such a file?
+- The original health certificate travels by courier to the importer (the supplier recorded DHL and its tracking
+  number). Neither the importer's file nor the broker's sheet shows where it is, and the broker signed and filed without
+  it recorded as arrived. Show the courier and tracking number on the broker's sheet and ask the importer to record its
+  arrival?

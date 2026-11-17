@@ -22,7 +22,7 @@ import { askVsInvoice, presetAct, setGoods } from "@core/bank";
 import { askVsInvoiceWords } from "@core/bank-words";
 import { customsValue } from "@core/value";
 import { declarationCardWords, supplierClearsWords } from "@core/file-words";
-import { govChecks } from "@core/filing";
+import { govChecks, packagesIn } from "@core/filing";
 import { billCarrier } from "@core/carrier";
 import { decisionWords, recordActWords } from "@core/bank-words";
 import { linesFor } from "@core/parties";
@@ -804,5 +804,16 @@ describe("a package count in a weight mismatch, as a count (manual run 29)", () 
     expect(said.en).not.toMatch(/\b1 packages/);
     expect(said.ar).toMatch(/طرد واحد/);
     expect(said.ar).not.toMatch(/1 طرداً/);
+  });
+});
+
+describe("packages and their kind, as a count (manual run 29)", () => {
+  it("says one carton as one package, the kind named after the count, in English and in Arabic", () => {
+    expect(packagesIn(1, "CT", "en")).toBe("1 package (cartons)");
+    expect(packagesIn(2, "CT", "en")).toBe("2 packages (cartons)");
+    expect(packagesIn(1, "CT", "ar")).toBe("طرد واحد (كراتين)");
+    expect(packagesIn(2, "CT", "ar")).not.toMatch(/^2 /);
+    // (no kind on the packing list: the number alone, under its column's heading)
+    expect(packagesIn(2, undefined, "en")).toBe("2");
   });
 });

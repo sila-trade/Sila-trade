@@ -3655,6 +3655,9 @@ export const MESSAGES = {
   "filing.sheetRows.1": { en: "In the {rule} price", ar: "ضمن سعر {rule}", p: { rule: "code" }, moved: true },
   "filing.sheetRows.2": { en: "({source}, {date})", ar: "({source}، {date})", p: { source: "code", date: "date" }, moved: true },
   "filing.sheetRows.3": { en: "certificate {cert}", ar: "الشهادة {cert}", p: { cert: "code" }, moved: true },
+  // a number of packages and their kind, as the packing list gives it: the count said by the catalogue, the kind after it
+  // (manual run 29: "1 cartons", "1 كراتين")
+  "filing.packagesOfKind": { en: "{count} ({kind})", ar: "{count} ({kind})", p: { count: "msg", kind: "text" } },
   "filing.sheetRows.4": { en: "Commercial samples, value up to SAR {uS} (GCC Common Customs Law Art. 104 bis)", ar: "عينات تجارية لا تتجاوز قيمتها {uS} ريال سعودي (قانون الجمارك الموحد، المادة 104 مكرر)", p: { uS: "code" }, moved: true },
 
   // ---------------------------------------------------------------- limits.ts, more as it says each
