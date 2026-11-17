@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { eblFile, eblParties, mustRegister } from "@core/policy";
+import { eblFile, eblParties } from "@core/bills";
+import { mustRegister } from "@core/policy";
 import type { Shipment, State } from "@core/types";
 
 // Who registers from its link before it takes part (research/26 §6): every company an eBL on the file passes through,

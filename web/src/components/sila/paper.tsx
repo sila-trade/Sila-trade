@@ -12,7 +12,7 @@ import { leavesFrom, statesOrigin } from "@/lib/sila/engine";
 import { LIVE } from "@/lib/mode";
 import { AGENT, askAmendment, askSurrender, endBlAmendment, eblToPaper, surrenderElsewhere, surrenderEbl } from "@/lib/sila/store";
 import {  entitledHolder, surrenderee } from "@/lib/sila/parties";
-import { asksBillAmendment, canSendEblAway, canWithdrawBlAmendment, holdsEbl, takesDelivery } from "@/lib/sila/policy";
+import { asksBillAmendment, canSendEblAway, canWithdrawBlAmendment, takesDelivery, holdsEbl } from "@/lib/sila/policy";
 import type { Doc,   State } from "@/lib/sila/types";
 import { SignDrawer } from "../sign-drawer";
 import { useT } from "../i18n-provider";

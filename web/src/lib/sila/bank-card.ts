@@ -1,11 +1,12 @@
 import { type Bi, listBi } from "../i18n";
+import { eblActive } from "./bills";
 import { docAs } from "./catalog";
 import type { Meta, PageStep } from "./page";
 import { awaitingOriginals, bankOpen, heldBack, bankSetDocs, callsOnFile, creditConfirmed, eblWithPresentation, nextActs, presentationDue, setFooter, setTransport } from "./bank";
 import { actMatures, adviceWords, amendmentWords, creditChanges, answerCollectionWords, callStatus, collectionSetOf, collectionStepsWords, collectionTermsLine, comingToBankWords, docsCount, draweeSaidWords, goodsAtBankWords, importerBankRow, importerBanksSub, instructBankWords, presentationAnswerWords, presentedSetOf, presentSetWords, presentToBankWords, receiveOriginalsWords, recordActWords, replacedSince, sellerBankWords, setCardSub, setPageWords, sendAdviceWords, sendOriginalsWords, setAtBankWords, setStandingWords, waiverAnswerWords } from "./bank-words";
 import { amendmentWaiting, collectingOf, isOpen } from "./engine";
 import { eblReady } from "./kyb";
-import { type Actor, bankJoined, billNotHeld, canAskAnotherBank, canActOnSet, canAnswerAmendment, canAnswerCollection, canMakeBankSet, onImporterSide, canAnswerPresentation, canAnswerWaiver, canInstructCollection, canNameBank, canPresentNow, canPresentSet, canReceiveOriginals, canReleaseGoods, canSendAdvice, canSendSetOriginals, eblActive, saleBeforeRelease } from "./policy";
+import { type Actor, bankJoined, billNotHeld, canAskAnotherBank, canActOnSet, canAnswerAmendment, canAnswerCollection, canMakeBankSet, onImporterSide, canAnswerPresentation, canAnswerWaiver, canInstructCollection, canNameBank, canPresentNow, canPresentSet, canReceiveOriginals, canReleaseGoods, canSendAdvice, canSendSetOriginals, saleBeforeRelease } from "./policy";
 import type { BankAct, BankActKind, BankSet, Doc, Shipment, State } from "./types";
 import { bankAtWork, bankSpace } from "./view";
 import { BANK_ACTS_UI } from "./bank-ui";

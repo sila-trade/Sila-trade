@@ -795,7 +795,8 @@ describe("a company's registry extract given on its link is read into the verifi
 
 describe("a file whose eBL Sila issued is an eBL file whether or not its documents are read (M47, manual run 4)", () => {
   it("its holder, on its link, is never told it needs no account", async () => {
-    const { eblFile, worksWithoutAccount } = await import("@core/policy");
+    const { worksWithoutAccount } = await import("@core/policy");
+    const { eblFile } = await import("@core/bills");
     const id = open({ billKind: "ebl" });
     const sup = actor("ningbo"), line = actor("pearl");
     if (!file(id).order) COMMANDS.answerOrder(st, sup, id, true);

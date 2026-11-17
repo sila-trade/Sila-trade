@@ -2,6 +2,7 @@ import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
 import { FORM } from "./form";
 import { billsAwaited, isActionable } from "@core/engine";
+import { originalsAt } from "@core/bills";
 import { resetEnv, setEnv } from "@core/env";
 import { planFor } from "@core/plan";
 import { billsOnTheWay, canReceiveBills, canRecordGuarantee, canReturnGuarantee } from "@core/policy";
@@ -94,6 +95,31 @@ describe("the original bills outside the banks", () => {
     const p = planOf("gulf", id);
     expect(p.primary?.kind).toBe("guaranteeBack");
     expect(p.body).toMatch(/Now that the original bills have reached you/);
+  });
+
+  it("the delivery order issued against one, an original is with the agent: nobody is asked to record them received (manual run E1)", () => {
+    const id = open();
+    shipped(id);
+    const s = file(id), dlv = item(id, "DO");
+    COMMANDS.sendOriginals(st, by(s.exporter), id, "DHL", "DHL-3");
+    expect(canReceiveBills(st, s, imp)).toBe(true);
+    // (the agent issued its delivery order: an original was handed in to it, so the importer had them)
+    dlv.doc = "doc-do"; dlv.state = "checked";
+    expect(originalsAt(st, s)).toBe("agent");
+    expect(billsOnTheWay(s)).toBe(false);
+    expect(canReceiveBills(st, s, imp)).toBe(false);
+    const p = planOf("gulf", id);
+    expect([p.primary?.kind, p.secondary?.kind]).not.toContain("billsIn");
+  });
+
+  it("one answer for where the originals are: with the agent, they are never on their way too, on any seeded file", () => {
+    for (const s of st.shipments) for (const handed of [false, true]) {
+      const dlv = s.checklist.find((i) => i.type === "DO");
+      if (handed && dlv && !dlv.doc) { dlv.doc = "doc-do"; dlv.state = "checked"; }
+      const at = originalsAt(st, s);
+      if (at === "agent") expect([s.id, billsOnTheWay(s), canReceiveBills(st, s, { org: s.importer, person: by(s.importer).person })]).toEqual([s.id, false, false]);
+      if (billsOnTheWay(s)) expect([s.id, at]).toEqual([s.id, "toImporter"]);
+    }
   });
 
   it("released by telex, no original is needed for the delivery order", () => {

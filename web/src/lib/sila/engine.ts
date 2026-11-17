@@ -2679,9 +2679,17 @@ export const bankReleasedAt = (s: Partial<Pick<Shipment, "bankHold" | "bankRelea
  * goods are delivered at the border against an original (manual run 8, M128: the supplier was asked to courier them, and
  * the importer had no step to record them in). (What the shipment's own fields tell: originalsOwed reads the bill itself.)
  */
-export const billsOut = (s: Pick<Shipment, "mode"> & Partial<Pick<Shipment, "billKind" | "payment" | "originals" | "multimodal">> & { checklist?: ChecklistItem[] }) =>
+export const billsOut = (s: Pick<Shipment, "mode"> & Partial<Pick<Shipment, "billKind" | "payment" | "originals" | "multimodal" | "guarantee">> & { checklist?: ChecklistItem[] }) =>
   paperBills(s) && s.payment !== "lc" && s.payment !== "cad"
-  && !s.originals?.receivedAt && !!s.checklist?.some((i) => ORIGINALS_BILLS.includes(i.type) && (!!i.doc || !!i.held));
+  && !s.originals?.receivedAt && !originalsHandedIn(s) && !!s.checklist?.some((i) => ORIGINALS_BILLS.includes(i.type) && (!!i.doc || !!i.held));
+/**
+ * An original bill was handed in to the line's agent: the delivery order is issued against one (whoever handed it in had
+ * the originals by then), or the agent gave the bank's shipping guarantee back for one. The one answer for where the
+ * originals are (bills.ts originalsAt) and whether they are still on their way (billsOut): manual run E1, the importer
+ * was asked to "Record the originals received" while the key facts, rightly, had one with the agent.
+ */
+export const originalsHandedIn = (s: Partial<Pick<Shipment, "guarantee">> & { checklist?: ChecklistItem[] }) =>
+  !!s.guarantee?.back || (!s.guarantee && !!s.checklist?.some((i) => i.type === "DO" && !!i.doc));
 /**
  * Whether the file's bill travels as paper originals, a full set handed in to take delivery: a paper bill by sea (an eBL
  * switched to paper included), or one multimodal bill from origin by sea and land; never released by telex. One answer

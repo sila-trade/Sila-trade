@@ -11,7 +11,7 @@ import { signAppointmentWords } from "./org-words";
 import type { PageBlock } from "./page";
 import { PERIODS } from "./periods";
 import { planBi, planFor } from "./plan";
-import { holdsEbl, papersMissing, papersWhy } from "./policy";
+import { papersMissing, papersWhy, holdsEbl } from "./policy";
 import { requestsOf, shipmentsAskedOf, toAppointAlone } from "./requests-card";
 import { appointmentAskWords, askedDeskLine, askedFilesWords, clearAskWords } from "./requests-words";
 import { brokerFiles } from "./broker-words";

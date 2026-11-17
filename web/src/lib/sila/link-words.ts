@@ -1,4 +1,5 @@
 import { type Bi, arFem, listBi, lowerFirst, upperFirst, listIn } from "../i18n";
+import { eblIssuerOf } from "./bills";
 import { fmtDate, kwDay, relDays } from "../format";
 import { msg, renderBi, fragment, edged } from "./msg";
 import { billOn, COUNTRY, docOn, dueWords, MILESTONE, POSTS, TRANSPORT_ITEMS, travelsBy } from "./catalog";
@@ -6,7 +7,7 @@ import { sellerCarries } from "./incoterms";
 import { govName } from "./law";
 import { originalsFor, originalsSentBy, originalsWhat, sentSet } from "./originals";
 import { partAr } from "./parties";
-import { declinableAs, eblIssuerOf } from "./policy";
+import { declinableAs } from "./policy";
 import { creditOf, presentBy, refIn } from "./bank";
 import { agentOf, docOf, dueAt, dueOf, houseBillExpected, orderOf, ruleDueAt, underHouseBill } from "./engine";
 import { CUSTOMS } from "./gov";

@@ -1,12 +1,12 @@
 {
  "note": "Reads of a state field outside the fact functions (server/scripts/check-reads.mjs, docs/build/FACTS-PLAN.md), per file and area: each count may only fall, to zero.",
- "total": 3725,
+ "total": 3632,
  "areas": {
   "stage": 565,
   "declaration": 498,
-  "rows": 777,
-  "money": 1032,
-  "originals": 853
+  "rows": 772,
+  "money": 1030,
+  "originals": 767
  },
  "files": {
   "web/src/app/admin/reset/page.tsx": {
@@ -447,11 +447,11 @@
    "declaration": 64
   },
   "web/src/lib/sila/policy.ts": {
-   "money": 109,
+   "money": 107,
    "stage": 69,
-   "originals": 104,
-   "rows": 45,
-   "declaration": 48
+   "rows": 40,
+   "declaration": 48,
+   "originals": 18
   },
   "web/src/lib/sila/procedure.ts": {
    "stage": 18,

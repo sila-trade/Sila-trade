@@ -1,4 +1,5 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { eblIssuerOf } from "@core/bills";
 import { resetEnv, setEnv } from "@core/env";
 import { askedDueWords, eblRegisterWords } from "@core/link-words";
 import { presentBy } from "@core/bank";
@@ -9,7 +10,7 @@ import { deliveredAgainst, dueAt } from "@core/engine";
 import { goodsName, lineOf, officialAr } from "@core/tariff";
 import { DOC } from "@core/catalog";
 import { kwDay } from "../../web/src/lib/format";
-import { eblIssuerOf } from "@core/policy";
+
 import { STEP, stepsOf } from "@core/process";
 import { seed } from "@core/seed";
 import type { Shipment, State } from "@core/types";

@@ -2,9 +2,9 @@ import { msg, renderBi, fragment } from "./msg";
 import { type Bi, owns } from "../i18n";
 import { fmtDate } from "../format";
 import { docsWithBank } from "./bank";
-import { agentOf, billsOut, paperBills } from "./engine";
-import { billOn } from "./catalog";
-import type { BankSet, Shipment, State } from "./types";
+import { agentOf, billsOut, originalsHandedIn, paperBills } from "./engine";
+import { billOn, billRow } from "./catalog";
+import type { BankSet, Doc, Shipment, State } from "./types";
 
 // Where the original bills of lading stand, and where the bank's shipping guarantee in their place stands: one answer
 // each, that every screen, form, notice and check reads. The run of 5 November found the two told seven ways, each from
@@ -22,10 +22,9 @@ const b = (en: string, ar: string): Bi => ({ en, ar });
 export type OriginalsAt = "seller" | "toBank" | "bank" | "viaBank" | "toImporter" | "importer" | "agent";
 export function originalsAt(st: { bankSets?: BankSet[] }, s: Shipment): OriginalsAt | undefined {
   if (!paperBills(s)) return undefined;
-  if (s.guarantee?.back) return "agent";
   // (the delivery order is issued against an original bill handed in to the line's agent: one is there once it is in, the
   // guarantee aside; manual run M9, 13 November: "Through the banks" before, with and after the delivery order)
-  if (!s.guarantee && s.checklist?.some((i) => i.type === "DO" && !!i.doc)) return "agent";
+  if (originalsHandedIn(s)) return "agent";
   if (s.payment === "lc" || s.payment === "cad") {
     const w = docsWithBank(st, s);
     if (!w) return "importer";
@@ -136,6 +135,12 @@ export type GuaranteeStage = "recorded" | "delivered" | "handedIn" | "returned" 
 export const guaranteeStage = (s: Pick<Shipment, "guarantee" | "checklist">): GuaranteeStage | undefined =>
   !s.guarantee ? undefined : s.guarantee.cancelled ? "cancelled" : s.guarantee.returned ? "returned" : s.guarantee.back ? "handedIn"
     : s.guarantee.delivered || s.checklist.some((i) => i.type === "DO" && !!i.doc) ? "delivered" : "recorded";
+/** The guarantee is out with the shipping agent: recorded or delivered against, no original handed in for it yet. */
+export const guaranteeOut = (s: Pick<Shipment, "guarantee" | "checklist">) => { const g = guaranteeStage(s); return g === "recorded" || g === "delivered"; };
+/** The goods were delivered against the guarantee (whatever became of it since). */
+export const deliveredOnGuarantee = (s: Pick<Shipment, "guarantee" | "checklist">) => { const g = guaranteeStage(s); return !!g && g !== "recorded"; };
+/** The bank that issued the guarantee. */
+export const guaranteeBank = (s: Pick<Shipment, "guarantee">) => s.guarantee?.bank;
 
 /** The guarantee where it stands, as `org` reads it: one whole sentence. The broker's view doesn't carry the bank. */
 export function guaranteeLine(st: Pick<State, "orgs" | "docs">, s: Shipment, org: string): Bi | undefined {
@@ -176,4 +181,79 @@ export function guaranteeLine(st: Pick<State, "orgs" | "docs">, s: Shipment, org
   return r === "bank" ? b(`Your shipping guarantee ${g.ref} of ${on.en} stands in for an original ${bill.en}: ${agent.en} issues the delivery order against it.`, `يقوم ضمانكم الملاحي ${g.ref} المؤرخ ${on.ar} مقام أصل سند الشحن: ويصدر ${agent.ar} إذن التسليم مقابله.`)
     : r === "agent" ? b(`${owns(bank.en)} shipping guarantee ${g.ref} of ${on.en} stands in for an original ${bill.en}.`, `يقوم الضمان الملاحي ${g.ref} من ${bank.ar} المؤرخ ${on.ar} مقام أصل سند الشحن.`)
     : fragment(msg("bills.guaranteeLine.14", { doc: { docType: "DO" }, agent: { text: agent }, bank: { text: bank, owns: true }, ref: { code: `${g.ref}` }, on: { text: on }, bill: { text: bill } }));
+}
+
+// ---- the eBL: whether the file has one, where it stands and who holds it, one answer each (docs/build/FACTS-PLAN.md;
+// these lived in policy.ts, which read the documents' eBL fields three ways beside them: the file's own list in two, the
+// list with its rows' documents in the third)
+
+/** The file's documents that are eBLs: the file's own list, with the documents its rows hold. */
+export const eblDocsOf = (st: Pick<State, "docs">, s: Pick<Shipment, "docs"> & Partial<Pick<Shipment, "checklist">>) =>
+  [...new Set([...s.docs, ...(s.checklist ?? []).map((i) => i.doc).filter((x): x is string => !!x)])]
+    .map((id) => st.docs[id]).filter((d): d is Doc & { ebl: NonNullable<Doc["ebl"]> } => !!d?.ebl);
+
+/** The file has an eBL, in whatever state. */
+export const eblOnFile = (st: Pick<State, "docs">, s: Pick<Shipment, "docs"> & Partial<Pick<Shipment, "checklist">>) => eblDocsOf(st, s).length > 0;
+/** A document is an eBL. */
+export const isEbl = (d: Pick<Doc, "ebl"> | undefined) => !!d?.ebl;
+/** The company acted on the file's eBL at some step (endorsed, took, passed it on). */
+export const eblActedBy = (d: Pick<Doc, "ebl"> | undefined, org: string) => !!d?.ebl?.steps.some((x) => x.by === org);
+/** The bill of lading drafted and issued in Sila, its document. */
+export const issuedBillDoc = (st: Pick<State, "docs">, s: Pick<Shipment, "bl">) => (s.bl?.doc ? st.docs[s.bl.doc] : undefined);
+
+/** Who holds an eBL (the rule of who acts on it is policy.ts holdsEbl). */
+export const eblHolderOf = (d: Pick<Doc, "ebl"> | undefined) => d?.ebl?.holder;
+
+/** Holds the eBL while it is active (title passes by its endorsement only then): asks the carrier for an amendment of it,
+ * sends it back for correction, releases the goods a straight one names it for. */
+export const holdsActiveEbl = (d: Pick<Doc, "ebl"> | undefined, org: string) => d?.ebl?.state === "active" && d.ebl.holder === org;
+
+/**
+ * The file's eBL while it is live on Sila (with its holder, or being surrendered, or on its way out over DCSA): title to
+ * goods already on board, which a sale falling through doesn't end. The file stays open until it ends: surrendered to
+ * the line for the goods, or replaced by paper originals from the line (the owner, 5 November).
+ */
+export const eblLive = (st: Pick<State, "docs">, s: Pick<Shipment, "docs"> & Partial<Pick<Shipment, "checklist">>) =>
+  eblDocsOf(st, s).find((d) => ["active", "surrendering", "transferring"].includes(d.ebl.state));
+
+/** An eBL active on the file: title, and with it the goods, passes only by its endorsement (Maritime Commercial Law Art. 178). */
+export const eblActive = (st: Pick<State, "docs">, s: Pick<Shipment, "docs"> & Partial<Pick<Shipment, "checklist">>) =>
+  eblDocsOf(st, s).some((d) => d.ebl.state === "active");
+/** A company holds the file's eBL while it is active. */
+export const eblHeldBy = (st: Pick<State, "docs">, s: Pick<Shipment, "docs"> & Partial<Pick<Shipment, "checklist">>, org: string | undefined) =>
+  !!org && eblDocsOf(st, s).some((d) => holdsActiveEbl(d, org));
+
+/**
+ * A file whose bill of lading is an eBL: by sea, when the buyer and seller agreed on one (the importer records the form
+ * on the file; paper and a sea waybill need nobody on Sila). An eBL on the file settles it; a bill that came in another
+ * way (paper, a sea waybill, one issued outside Sila) settles it too.
+ */
+export function eblFile(st: Pick<State, "docs">, s: Shipment): boolean {
+  if (eblDocsOf(st, s).length) return true;
+  if (s.mode !== "sea" || s.billKind !== "ebl") return false;
+  const bill = billRow(s);
+  // (the row's document is the eBL itself when the file's bill was issued as one in Sila: an eBL file still, its
+  // documents unread; manual run 4, M47: its holder's e-mail said "you need no account")
+  const issuedEbl = s.bl?.state === "issued" && s.bl.kind === "ebl" && (!bill?.doc || s.bl.doc === bill.doc);
+  if ((bill?.doc && !issuedEbl) || (s.bl?.state === "issued" && s.bl.kind !== "ebl")) return false;
+  return true;
+}
+
+/** Who issues the file's eBL: the shipping line, or the forwarder for its own house bill (undefined until it is named). */
+export function eblIssuerOf(s: Shipment): string | undefined {
+  const bill = billRow(s);
+  return s.bl?.issuer ?? (bill && bill.owner !== s.exporter && bill.owner !== s.importer ? bill.owner : undefined);
+}
+
+/**
+ * The companies an eBL on the file passes through, besides the importer and its broker (on Sila already): who issues it
+ * (the shipping line, or the forwarder for its own house bill), the shipper it is issued to (a straight eBL too), the banks a
+ * credit or a collection takes it through, and the shipping agent it is surrendered to for delivery (research/26).
+ */
+export function eblParties(s: Shipment): string[] {
+  const issuer = eblIssuerOf(s);
+  // (the shipper it is issued to: a straight eBL's too, which it transfers to the consignee it names, R22b)
+  const shipper = s.bl?.shipper ?? s.exporter;
+  const banks = s.payment === "lc" || s.payment === "cad" ? [s.sellerBank, s.bank, s.bankHold?.bank] : [];
+  return [...new Set([issuer, shipper, ...banks, s.agent].filter((x): x is string => !!x && x !== s.importer && x !== s.broker))];
 }
