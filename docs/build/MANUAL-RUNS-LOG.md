@@ -919,17 +919,18 @@ Defects:
   government's words, never reworded: tariff.ts officialAr). Customs' value has no insurance: none is on the file under
   FOB, the importer's own cover being optional to add. The agent's link closed once the declaration was approved.
 
-## Run 15: letter of credit, sea, eBL to the issuing bank's order, CFR Shuwaikh Port, frozen halal chicken from Brazil in reefers, supplier, bank and line new by link
+## Run 15: letter of credit under eUCP, sea, eBL to the issuing bank's order, CFR Shuwaikh Port, frozen halal chicken from Brazil in reefers, supplier, bank and line new by link
 
 File SF-26-01007 on the local copy. Bayan Foods Trading buys 27,000 kg of frozen whole chicken (griller) and 26,000 kg
 of frozen boneless breasts (HS 0207.12, 0207.14) from Avícola Campos Verdes S.A. (new, by link, Cascavel), USD 141,050
-CFR Shuwaikh Port, under Gulf Bank's credit GB-ILC-26-11807 (latest shipment 31 October, 25 days to present, expiry 30
+CFR Shuwaikh Port, under Gulf Bank's credit GB-ILC-26-11807 subject to eUCP (latest shipment 31 October, 25 days to present, expiry 30
 November), in two reefer containers on Southern Cross Reefer Lines S.A.'s eBL to the order of Gulf Bank. Health, halal
 and origin certificates; the line gives the temperature records at arrival. Done on 17 November: the supplier accepted
 the order and opened an account (verified with its registry extract); Gulf Bank was asked by link, joined, was verified
 by the admin, and issued the credit; the line was asked by link, opened an account, drafted the eBL, the supplier
 approved the draft and the line issued it (shipped on board 27 October). The supplier sent its documents and presented
-them to Gulf Bank, recording the health and halal originals sent to the importer by DHL. Gulf Bank found them complying,
+them to Gulf Bank electronically (no paper to the bank under eUCP), recording the health and halal originals sent to
+the importer by DHL. Gulf Bank found them complying,
 honoured at sight and sent its request for payment (GB-ILC-26-11807/P1, USD 141,462.50 with its charges); on the
 importer's settlement it endorsed the eBL to Bayan Foods Trading (GB-ILC-26-11807/R1). Al-Waha accepted the file. The
 line moved arrival to 17 November; the importer surrendered the eBL to the line, which accepted it, issued the delivery
