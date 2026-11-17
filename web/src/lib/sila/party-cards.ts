@@ -6,7 +6,7 @@ import { UI } from "./ui-words";
 import { advanceWords } from "./acts-words";
 import { creditOf } from "./bank";
 import { collectionTermsWords } from "./bank-words";
-import { isOpen, orderOf, shipped, verifyAsk } from "./engine";
+import { isOpen, shipped, verifyAsk } from "./engine";
 import { carriageWords } from "./mode-words";
 import { KYB_NAME, KYB_STATUS, kybKeysOf, kybStatus, verifyOfferWords } from "./kyb";
 import { eblRegisterWords, orderAnswerWords, orderChangeWords } from "./link-words";
@@ -15,6 +15,7 @@ import { advanceCard } from "./own-cards";
 import { type Actor, canAnswerOrderChange, canConfirmPayment, canSetCollectionTerms, messageable, verifiedAsSupplier } from "./policy";
 import type { Org, Shipment, State } from "./types";
 import { docIn } from "./rows";
+import { orderChange } from "./stage";
 
 // A party's page cards (party-screen.tsx and its parts) that say where the file stands, as one reader sees them. The
 // screens lay them out with their forms and decide nothing; the walks read the same with the page (file-page.ts).
@@ -174,7 +175,7 @@ export type OrderAnswerCard = ReturnType<typeof orderAnswerCard>;
 
 /** A change to the accepted order, put to the supplier (party-screen.tsx OrderChange): what changed, and how it answers. */
 export function orderChangeCard(st: State, s: Shipment, a: Actor) {
-  const ch = orderOf(s)?.change && canAnswerOrderChange(s, a) ? orderOf(s)!.change : undefined;
+  const ch = orderChange(s) && canAnswerOrderChange(s, a) ? orderChange(s) : undefined;
   return {
     ...orderChangeWords(st, s),
     lines: ch?.lines ?? [],

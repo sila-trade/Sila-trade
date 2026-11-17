@@ -14,6 +14,7 @@ import { CUSTOMS } from "./gov";
 import { bookedOn } from "./desk-card";
 import type { ChecklistItem, Doc, Org, Shipment, State } from "./types";
 import { creditCalls, fromQuestion, refusingBank, rowAskedAt, rowDoc, rowDocId, rowQuestion, sentBack, sentBackBy, toSend } from "./rows";
+import { cancellationOf, clearanceNaming, clearanceParty, isCancelled, namedBroker, openedShipped, orderAnswer } from "./stage";
 
 // What a party's page on a file says (party-screen.tsx), as functions of the file and of the party reading it: the
 // screen lays these out and composes none of its own (the owner, 5 November). The walks call them for every party at
@@ -42,17 +43,17 @@ const short = (st: Pick<State, "orgs">, id: string | undefined, or: Bi = b("", "
 
 /** A cancelled file's link: who cancelled it, when, and why, as the server answers the link (http/caller.ts liveLink;
  * manual run M8 F111, 13 November: the link said only "This shipment was cancelled"). */
-export const cancelledLinkSub = (buyer: Bi, s: Pick<Shipment, "cancelled">): Bi | undefined => !s.cancelled ? undefined
-  : b(`${buyer.en} cancelled this shipment on ${fmtDate(s.cancelled.at, "en")}: ${s.cancelled.reason.en.replace(/[.\s]+$/, "")}. Nothing more is needed from you for it.`,
-    `ألغى ${buyer.ar} هذه الشحنة في ${fmtDate(s.cancelled.at, "ar")}: ${s.cancelled.reason.ar.replace(/[.\s]+$/, "")}. لا شيء مطلوب منكم بعد الآن لهذه الشحنة.`);
+export const cancelledLinkSub = (buyer: Bi, s: Pick<Shipment, "cancelled">): Bi | undefined => !isCancelled(s) ? undefined
+  : b(`${buyer.en} cancelled this shipment on ${fmtDate(cancellationOf(s)!.at, "en")}: ${cancellationOf(s)!.reason.en.replace(/[.\s]+$/, "")}. Nothing more is needed from you for it.`,
+    `ألغى ${buyer.ar} هذه الشحنة في ${fmtDate(cancellationOf(s)!.at, "ar")}: ${cancellationOf(s)!.reason.ar.replace(/[.\s]+$/, "")}. لا شيء مطلوب منكم بعد الآن لهذه الشحنة.`);
 
 /** The page when it can't open on the file: the company suspended, the file cancelled, or the company signed out. */
 export function linkClosedWords(st: Pick<State, "orgs">, s: Shipment, org: Org) {
-  const buyer = short(st, s.importer), why = (l: "en" | "ar") => (s.cancelled ? s.cancelled.reason[l].replace(/[.\s]+$/, "") : "");
+  const buyer = short(st, s.importer), why = (l: "en" | "ar") => (isCancelled(s) ? cancellationOf(s)!.reason[l].replace(/[.\s]+$/, "") : "");
   return {
     suspended: org.suspended ? fragment(msg("link.linkClosedWords.1", { reason: { code: `${org.suspended.reason}` } })) : undefined,
-    cancelled: s.cancelled ? {
-      title: renderBi(msg("link.linkClosedWords.2", { at: { date: s.cancelled.at } })),
+    cancelled: isCancelled(s) ? {
+      title: renderBi(msg("link.linkClosedWords.2", { at: { date: cancellationOf(s)!.at } })),
       sub: b(`${buyer.en} cancelled this shipment: ${why("en")}. Nothing more is needed from you for it.`, `ألغى المستورد ${buyer.ar} هذه الشحنة: ${why("ar")}. لا شيء مطلوب منكم بعد الآن لهذه الشحنة.`),
     } : undefined,
     // not signed in: the company's account, where this file is
@@ -90,10 +91,10 @@ export function linkHeadWords(st: Pick<State, "orgs">, s: Shipment, org: Org, { 
       : agentOnly(s, org.id) ? b("The delivery order", "إذن التسليم")
       : renderBi(msg("link.linkHeadWords.documentsFor", { org: { text: short(st, from && st.orgs[from] ? from : s.importer) } })),
     openUntil: space?.until ? renderBi(msg("link.linkHeadWords.6", { until: { date: space.until } })) : undefined,
-    accepted: org.id === s.exporter && order?.answer === "accepted" ? order.sent ? renderBi(msg("link.linkHeadWords.7", { at: { date: order.at } }))
+    accepted: org.id === s.exporter && order && orderAnswer(s) === "accepted" ? order.sent ? renderBi(msg("link.linkHeadWords.7", { at: { date: order.at } }))
       : renderBi(msg("link.linkHeadWords.8", { at: { date: order.at } })) : undefined,
     // the broker it named, where the importer left the clearance to it (manual run M5 F51: no line said so)
-    named: s.clearance?.by === org.id && s.clearance.named ? renderBi(msg("link.linkHeadWords.9", { broker: { text: short(st, s.clearance.named.broker) }, at: { date: s.clearance.named.at } })) : undefined,
+    named: clearanceParty(s) === org.id && clearanceNaming(s) ? renderBi(msg("link.linkHeadWords.9", { broker: { text: short(st, namedBroker(s)) }, at: { date: clearanceNaming(s)!.at } })) : undefined,
     when: s.eta ? day(s.eta) ? renderBi(msg("link.linkHeadWords.10", { eta: { date: s.eta } })) : renderBi(msg("link.linkHeadWords.11", { eta: { date: s.eta } }))
       : s.etd ? day(s.etd) ? renderBi(msg("link.linkHeadWords.12", { etd: { date: s.etd } })) : renderBi(msg("link.linkHeadWords.13", { etd: { date: s.etd } }))
       : bookedOn(s) ?? b("Not booked yet", "لم تُحجز بعد"),
@@ -474,5 +475,5 @@ export function withdrawnWords(): { title: Bi; sub: Bi } {
  * its acceptance, so nothing more is offered to send; undefined where the order isn't what waits.
  */
 export function emailCorrectedWords(s: Shipment | undefined, org: string): Bi | undefined {
-  return s && s.exporter === org && !orderOf(s) && !s.shippedAtOpening ? b("The order went to the new address.", "أُرسل الطلب إلى العنوان الجديد.") : undefined;
+  return s && s.exporter === org && !orderOf(s) && !openedShipped(s) ? b("The order went to the new address.", "أُرسل الطلب إلى العنوان الجديد.") : undefined;
 }

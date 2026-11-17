@@ -1,5 +1,4 @@
 "use client";
-import { kwDays } from "@/lib/format";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Search } from "lucide-react";
@@ -15,6 +14,7 @@ import { setDigest } from "@/lib/sila/store";
 import type { Shipment } from "@/lib/sila/types";
 import { morningMailWords } from "@/lib/sila/org-words";
 import { CUSTOMS_DESK_UI } from "@/lib/sila/customs-ui";
+import { arrivalAhead, arrivesWithin } from "@/lib/sila/arrival";
 
 /** Look up any number. */
 function QuickLookup() {
@@ -37,7 +37,6 @@ function QuickLookup() {
 }
 
 /** The day in Kuwait, as a number of days from today: 0 today, 1 tomorrow. */
-const dayOffset = (iso: string, now: number) => kwDays(iso, now);
 
 type Window = "all" | "3" | "7";
 const WINDOW = "sila:customs-window";
@@ -65,7 +64,7 @@ export default function CustomsDesk() {
   const [post, setPost] = useLocation(me);
   const [win, setWin] = useWindow();
   // (today to that many days ahead: a file whose goods are in has left the desk already)
-  const within = (x: Shipment) => win === "all" || (!!x.eta && dayOffset(x.eta, now) >= 0 && dayOffset(x.eta, now) <= Number(win));
+  const within = (x: Shipment) => win === "all" || (arrivalAhead(x.eta, now) && arrivesWithin(x.eta, Number(win), now));
   const files = me ? sharedAt(me.st, post === "all" ? ALL_POSTS : post).filter(isOpenForCustoms).filter(within) : [];
   // the desk as its model lays it out (desk-groups.ts customsDesk): every file ranked by its signals, a colleague's
   // reviewed ones after those still to review; a tab by arrival day

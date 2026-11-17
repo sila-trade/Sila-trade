@@ -16,8 +16,9 @@ import path from "node:path";
 //   check-picks  a check of the file picked by a name written out, or a list of names, outside the engine that makes
 //                it (engine.ts): what a kind of check means is the check's to say (types.ts Check), and a reader of one
 //                check's own panel names it from engine.ts CHECK, so a check renamed or gone fails to compile
-//   arrival      the goods' arrival compared from the expected date outside arrival.ts (hasArrived, arrivalCome,
-//                arrivalAhead, datesInOrder)
+//   arrival      the goods' arrival or sailing compared from the expected dates outside arrival.ts (hasArrived,
+//                arrivalCome, arrivalAhead, daysToArrival, arrivesWithin, departureCome, departureAhead,
+//                departurePassed, datesInOrder)
 //   local-facts  "shipped", "arrived" or "landed" worked out on the spot rather than by the engine's function
 //   who-inline   in the actions (actions.ts), a refusal of who may act written on the spot ("not_yours", "not_party"...)
 //                rather than by a rule of the policy (policy.ts can*, the one its button reads too)
@@ -51,6 +52,8 @@ import path from "node:path";
 //   BUTTONS=1 node server/scripts/check-facts.mjs  list each screen and action button-rule counts
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "../..");
 const BASELINE = path.join(root, "docs/build/facts-baseline.json");
+// the files the facts work leaves aside (docs/build/facts-fields.json: the actions, the views, the agencies' side)
+const EXEMPT = new Set(Object.keys(JSON.parse(fs.readFileSync(path.join(root, "docs/build/facts-fields.json"), "utf8")).exempt));
 const DIRS = ["web/src/lib", "web/src/components", "web/src/app"];
 const CATALOG = "web/src/lib/sila/catalog.ts", TYPES = "web/src/lib/sila/types.ts", ENGINE = "web/src/lib/sila/engine.ts", ARRIVAL = "web/src/lib/sila/arrival.ts", ACTIONS = "web/src/lib/sila/actions.ts";
 
@@ -128,7 +131,10 @@ const rules = {
   "doc-lists": (src, f) => f === CATALOG || f === TYPES ? 0 : src.split("\n").filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l) && new Set([...l.matchAll(TRANSPORT)].map((m) => m[1])).size >= 2).length,
   "check-picks": (src, f) => f === ENGINE ? 0 : [...src.matchAll(/\.key [!=]== "([a-z][a-z0-9-]*)"/g)].filter((m) => CHECK_KEYS.has(m[1])).length
     + [...src.matchAll(/\[("[a-z][a-z0-9-]*"(?:, "[a-z][a-z0-9-]*")+)\]/g)].filter((m) => m[1].split(", ").every((k) => CHECK_KEYS.has(k.slice(1, -1)))).length,
-  arrival: (src, f) => f === ENGINE || f === ARRIVAL ? 0 : [...src.matchAll(/kwDays?\([^()\n]*\)\s*(<=|>=|<|>)\s*kwDays?\([^()\n]*\beta\b[^()\n]*\)|kwDays?\([^()\n]*\beta\b[^()\n]*\)\s*(<=|>=|<|>)\s*kwDays?\(/g)].length,
+  // (and the planned sailing date the same way, a number of days to either worked out by hand, or either compared
+  // with the clock: "Due to ship" from the moment, "Due to have shipped" from the next day, run E1)
+  arrival: (src, f) => f === ENGINE || f === ARRIVAL || EXEMPT.has(f) ? 0 : src.split("\n").filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l))
+    .map((l) => [...l.matchAll(/kwDays?\((?:[^()\n]|\((?:[^()\n]|\([^()\n]*\))*\))*\)\s*(<=|>=|<|>)\s*kwDays?\([^()\n]*\bet[ad]\b[^()\n]*\)|kwDays?\([^()\n]*\bet[ad]\b[^()\n]*\)\s*(<=|>=|<|>)\s*kwDays?\(|\bkwDays\([^()\n]*\bet[ad]\b|\bpast\([\w.?!]*\bet[ad]\)|Date\.parse\([\w.?!]*\bet[ad]\)\s*(<=|>=|<|>)/g)].length).reduce((a, b) => a + b, 0),
   "who-inline": (src, f) => f !== ACTIONS ? 0 : [...src.matchAll(/need\(([^\n]*?), "([a-z_]+)"/g)].filter((m) => WHO.test(m[2]) && !callsPolicy(m[1])).length,
   "no-policy": (src, f) => { if (f !== ACTIONS) return 0; const ok = covered(src); return actionBodies(src).filter((x) => !SYSTEM.has(x.name) && !ok(x.body)).length; },
   "button-rule": buttonRule,

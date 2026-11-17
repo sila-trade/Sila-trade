@@ -23,6 +23,7 @@ import type { Doc } from "@/lib/sila/types";
 import { T_TITLES_UI } from "@/lib/sila/trade-ui";
 import { draftBill, eblConcerns, eblOf, holdsActiveEbl, isEbl, surrenderAsk } from "@/lib/sila/bills";
 import { requestOpen } from "@/lib/sila/rows";
+import { isCancelled } from "@/lib/sila/stage";
 
 
 /**
@@ -79,7 +80,7 @@ export function TitlesDesk({ me }: { me: Me }) {
   // a carrier asked for a file's bill of lading, from its link to the file: an eBL it issues in Sila (drafted there,
   // checked by the shipper), a paper bill or a sea waybill it uploads as it issued it
   const toIssue = me.org.kind === "carrier"
-    ? st.shipments.filter((s) => !s.cancelled && s.checklist.some((i) => isBill(i.type) && i.owner === org && isOpen(i)))
+    ? st.shipments.filter((s) => !isCancelled(s) && s.checklist.some((i) => isBill(i.type) && i.owner === org && isOpen(i)))
       .map((s) => ({ s, token: st.requests.find((r) => r.shipment === s.id && r.to === org && requestOpen(r))?.token }))
     : [];
   return (

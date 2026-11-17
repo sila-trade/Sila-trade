@@ -10,6 +10,7 @@ import { askedBrief } from "./view";
 import type { PageBlock } from "./page";
 import { listBi } from "../i18n";
 import { msg, renderBi, fragment } from "./msg";
+import { brokerAskedOn, brokerAwaited, isCancelled } from "./stage";
 
 // The broker's requests (broker/requests/page.tsx), as the brokerage reads them: the shipments its clients asked it to
 // take on, the appointments importers signed with the shipments each was signed for, and the importers that invited it
@@ -19,7 +20,7 @@ import { msg, renderBi, fragment } from "./msg";
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
 /** The shipments asked of a brokerage that aren't its own yet (the real product hands them over as `asked`). */
-export const askedOf = (st: State, broker: string): Asked[] => st.asked ?? st.shipments.filter((s) => s.awaitingBroker === broker && s.broker !== broker && !s.cancelled && (!!s.brokerAskedAt || !s.broker)).map((s) => askedBrief(st, s));
+export const askedOf = (st: State, broker: string): Asked[] => st.asked ?? st.shipments.filter((s) => brokerAwaited(s) === broker && s.broker !== broker && !isCancelled(s) && (!!brokerAskedOn(s) || !s.broker)).map((s) => askedBrief(st, s));
 /** A brokerage's requests: the appointments importers signed that it hasn't answered, each with the shipments it was
  * signed for. */
 export function requestsOf(st: State, broker: string): { m: Mandate; files: Asked[] }[] {
@@ -88,7 +89,7 @@ export function briefCard(st: State, x: Asked, now: number) {
  */
 export const toAppoint = (me: Pick<Me, "st" | "org">) => me.org.profile !== "importer" ? [] : me.st.mandates.filter((m) => m.importer === me.org.id && m.state === "pending" && me.st.orgs[m.broker]?.member);
 /** The files waiting for a brokerage the importer invited. */
-export const waitingFor = (me: Pick<Me, "st" | "org">, broker: string) => me.st.shipments.filter((s) => s.importer === me.org.id && s.awaitingBroker === broker && !s.broker && !s.cancelled);
+export const waitingFor = (me: Pick<Me, "st" | "org">, broker: string) => me.st.shipments.filter((s) => s.importer === me.org.id && brokerAwaited(s) === broker && !s.broker && !isCancelled(s));
 /** Brokerages to sign with no file waiting for them (one waiting for a file shows under that file instead). */
 export const toAppointAlone = (me: Pick<Me, "st" | "org">) => toAppoint(me).filter((m) => !waitingFor(me, m.broker).length);
 

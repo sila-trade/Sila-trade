@@ -3,6 +3,7 @@ import type { Bi } from "../i18n";
 import { HOME, isHome } from "./home";
 import { type Cite, cite } from "./law";
 import type { DocType, Ebl, Org, Shipment, State } from "./types";
+import { brokerAwaited, turnedDownBy } from "./stage";
 
 // The parties to an electronic bill of lading and its payment (research/26, docs/adr/0026): who each is in law, what it
 // does with the bill, the papers it gives Sila to be verified, and how title moves between them. Every rule here cites
@@ -319,7 +320,7 @@ export function partAr(s: Partial<Pick<Shipment, "mode" | "importer" | "exporter
   if (s && org) {
     if (org === s.importer) return "المستورد";
     if (org === s.exporter || s.suppliers?.includes(org)) return "المورد";
-    if (org === s.broker || org === s.awaitingBroker) return "المخلّص";
+    if (org === s.broker || org === brokerAwaited(s)) return "المخلّص";
     if (org === s.forwarder) return "وكيل الشحن";
     // (a line acting as its own agent at the port of discharge is the line: run L10, D463)
     if (org === s.agent && org !== s.line) return s.mode === "air" ? "وكيل الشحن لشركة الطيران" : "الوكيل الملاحي";
@@ -334,4 +335,4 @@ export function partAr(s: Partial<Pick<Shipment, "mode" | "importer" | "exporter
  *  file (it was offered again right after it declined, 9 November). */
 export const linesFor = (st: Pick<State, "orgs">, s: Pick<Shipment, "mode" | "turnedDown">): Org[] =>
   Object.values(st.orgs).filter((o) => o.kind === "carrier" && !o.removed && !isHome(o.country) && (!o.modes || o.modes.includes(s.mode))
-    && !s.turnedDown?.some((t) => t.org === o.id && t.as === "line"));
+    && !turnedDownBy(s, o.id, "line"));

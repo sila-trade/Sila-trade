@@ -3,7 +3,7 @@ import { HOME } from "./home";
 import { finalFor, outcomeName } from "./agency";
 import { againstTerms, docsWithBank, heldForAdvance, heldForCredit, heldForProforma } from "./bank";
 import { eblHeldByView, eblHolderOf, eblInHand, eblSurrenderedTo, guaranteeOf, isEbl, issuedBillDoc, originalsLine, originalsSentOut, originalsToReturn, telexRelease } from "./bills";
-import { arrivalCome, askedOfImporter, asksCorrected, bankReleasedAt, beingPrepared, CHECK, datesInOrder, declarationOf, declStage, filedInCustoms, fromFiling, gateOf, goodsLines, handable, handOf, hasArrived, heldByBank, holdsApproval, isAsk, isDeclared, isOpen, meant, ON_ARRIVAL, orderOf, plainError, priceDecision, waitsFor } from "./engine";
+import { arrivalCome, askedOfImporter, asksCorrected, bankReleasedAt, beingPrepared, CHECK, datesInOrder, declarationOf, declStage, filedInCustoms, fromFiling, gateOf, goodsLines, handable, handOf, hasArrived, heldByBank, holdsApproval, isAsk, isDeclared, isOpen, meant, ON_ARRIVAL, plainError, priceDecision, waitsFor } from "./engine";
 import { inChain, isLicensedOn, type Actor } from "./policy";
 import { blocker, flag, refusals, flags, type Blocker } from "./refuse";
 import type { ChecklistItem, Shipment, State } from "./types";
@@ -16,6 +16,7 @@ import { declarationGaps, gapsSaid } from "./filing";
 import { arFem, lowerFirst, owns, upperFirst, listIn } from "../i18n";
 import { partAr } from "./parties";
 import { askingBank, awaitsConfirm, docIn, fromQuestion, keptByImporter, optionalAsked, refusingBank, rowChecked, rowDoc, rowDocId, rowReason, sentBack, toSend } from "./rows";
+import { isCancelled, orderAnswer, wentAheadOf } from "./stage";
 
 // The import's procedure as far as Sila goes, in one place: what each step of a file waits for, in the order Kuwait's
 // procedure has it (research/07, research/20). Two kinds of blocker (refuse.ts): a refusal is who may act and what the
@@ -40,7 +41,7 @@ const short = (st: Pick<State, "orgs">, org: string | undefined, fallback: Bi): 
 /** A label mid-sentence: "Packing list" → "packing list", but "GCC certificate" stays. */
 const lower = lowerFirst;
 
-const cancelled = (s: Shipment): Blocker[] => (s.cancelled ? [blocker("cancelled", "The file was cancelled", "أُلغي الملف")] : []);
+const cancelled = (s: Shipment): Blocker[] => (isCancelled(s) ? [blocker("cancelled", "The file was cancelled", "أُلغي الملف")] : []);
 
 /**
  * Goods consigned to a bank and not released by it yet: the carrier gives them to the importer only on the bank's
@@ -125,7 +126,7 @@ const correctsOwn = (st: St, s: Shipment, a: Actor, it: ChecklistItem) => {
 export function submitBlockers(st: St, s: Shipment, a: Actor, it: ChecklistItem): Blocker[] {
   const out = cancelled(s);
   // a supplier that declined the order sends nothing more on it
-  if (a.org === s.exporter && orderOf(s)?.answer === "declined") out.push(blocker("order_declined", "You declined this order", "اعتذرتم عن هذا الطلب"));
+  if (a.org === s.exporter && orderAnswer(s) === "declined") out.push(blocker("order_declined", "You declined this order", "اعتذرتم عن هذا الطلب"));
   if (it.owner !== a.org && !addsFor(st, s, a, it) && !sendsFor(s, a, it)) out.push(blocker("not_yours", `The ${lower(it.label.en)} is ${owns(short(st, it.owner, { en: "another party", ar: "طرف آخر" }).en)} to send`, `${it.label.ar} يرسلها ${short(st, it.owner, { en: "", ar: "طرف آخر" }).ar}`));
   // (a credit's issuing bank sends its amendments, or corrects its upload, as a new version at any time, until it took
   // up the documents under it and released them: the credit is used)
@@ -460,7 +461,7 @@ export { flags, refusals };
  */
 export function agencyDecides(s: Shipment, org?: string, st?: Pick<State, "orgs">) {
   const o = org ? s.agencies?.[org]?.outcome : undefined;
-  return !s.cancelled && !(o && finalFor(org ? st?.orgs[org] : undefined, o.kind));
+  return !isCancelled(s) && !(o && finalFor(org ? st?.orgs[org] : undefined, o.kind));
 }
 
 /** An agency recording, on its own desk, the outcome it gave in its own system: once the goods are here. */
@@ -539,5 +540,5 @@ export function outOfOrder(st: Pick<State, "shipments" | "docs" | "orgs">): OutO
  */
 export function unrecorded(st: Pick<State, "shipments" | "docs" | "orgs">): OutOfOrder[] {
   const files = new Map(st.shipments.map((s) => [s.id, s]));
-  return outOfOrder(st).filter((x) => !x.steps.length || !files.get(x.shipment)?.wentAhead?.some((w) => x.steps.includes(w.step)));
+  return outOfOrder(st).filter((x) => !x.steps.length || !wentAheadOf(files.get(x.shipment) ?? {}).some((w) => x.steps.includes(w.step)));
 }

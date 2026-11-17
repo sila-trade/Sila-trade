@@ -28,6 +28,7 @@ import { journeySteps } from "./journey";
 import { opens, type PageBlock } from "./page";
 import type { Shipment, State } from "./types";
 import { askerOpened, docIn, rowAskedBy, rowDoc, rowDocId, sentBack } from "./rows";
+import { brokerAwaited } from "./stage";
 
 /**
  * What a party's page on a file shows outside the cards its blocks carry (page.ts): the head of its page, the dialogs and
@@ -114,7 +115,7 @@ export function pageOpens(st: State, s: Shipment, org: string, a: Actor): PageBl
   // (the documents sent to a party ride on their blocks of its page: file-page.ts releasedBlocks)
   // the brokerage's requests: the shipments and appointments waiting for its answer, each shipment in brief
   // (broker/requests/page.tsx; requests-card.ts)
-  if (s.awaitingBroker === org) {
+  if (brokerAwaited(s) === org) {
     const r = requestsCard(st, org);
     add("the broker's requests", r);
     for (const x of [...r.shipments, ...r.appointments.flatMap((m) => m.files)]) add("a shipment asked of the broker, in brief", briefCard(st, x.data.x, now));

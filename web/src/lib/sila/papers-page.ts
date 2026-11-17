@@ -11,6 +11,7 @@ import { PAPER_BASIS } from "./parties";
 import { PERIODS } from "./periods";
 import { papersWhy, registersPapers } from "./policy";
 import type { DocType, Org, State } from "./types";
+import { isCancelled } from "./stage";
 
 // A company's papers (trade/papers, broker/papers), as data: those on its account and where each stands, those still
 // to add with the rule that asks for them, how Sila verified the company, and who uses them. The page lays them out
@@ -34,7 +35,7 @@ export function papersPage(st: State, o: Org, ws: string | undefined, now: numbe
       : turned?.why ? b(`${turned.why.map((x) => x.en).join(" ")} ${turned.banner.en}`, `${turned.why.map((x) => x.ar).join(" ")} ${turned.banner.ar}`)
         : !verified ? b("Sila's reviewer checks each paper with its issuer before verifying the company.", "يتحقق مراجع صلة من كل ورقة لدى الجهة المصدرة لها قبل توثيق الشركة.")
           : decided?.handChecked && Object.keys(decided.handChecked).length ? b("Sila's reviewer checked each paper with its issuer.", "تحقّق مراجع صلة من كل ورقة لدى الجهة المصدرة لها.") : b("Verified by Sila's reviewer from these papers.", "وثّقها مراجع صلة من هذه الأوراق.");
-  const used = st.shipments.filter((s) => s.importer === o.id && !s.cancelled).length;
+  const used = st.shipments.filter((s) => s.importer === o.id && !isCancelled(s)).length;
   return {
     title: broker ? b("Office papers", "أوراق المكتب") : b("Company papers", "أوراق الشركة"),
     sub: titles ? (why === "ebl" ? b("Sila verifies your company from them: an eBL passes only between verified companies.", "توثّق صلة شركتكم منها: لا ينتقل سند الشحن الإلكتروني إلا بين شركات موثّقة.")

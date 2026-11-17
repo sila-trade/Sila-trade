@@ -13,6 +13,7 @@ import { seesDoc } from "./view";
 import type { ChecklistItem, Shipment, State } from "./types";
 import { billAmending, billInDraft, billStage, eblHolderOf, eblOf, eblStage } from "./bills";
 import { isRequested, keptByImporter, rowDoc, sentBack } from "./rows";
+import { brokerAskedOn, brokerAwaited, clearanceParty } from "./stage";
 
 // What the file's checklist says (checklist.tsx), as functions of the file and of who reads it: the screen lays these out
 // and composes none of its own (the owner, 5 November). The walks call them at every step and hold them to what the file
@@ -29,9 +30,9 @@ const short = (st: Pick<State, "orgs">, id: string | undefined, or: Bi = b("", "
 export type AppointStage = "choose" | "invited" | "sign" | "asked" | "in";
 export function appointStage(st: Pick<State, "orgs" | "mandates">, s: Shipment): AppointStage {
   if (s.broker) return "in";
-  const br = s.awaitingBroker;
+  const br = brokerAwaited(s);
   if (!br) return "choose";
-  if (s.brokerAskedAt || st.mandates.some((m) => m.importer === s.importer && m.broker === br && m.state === "requested")) return "asked";
+  if (brokerAskedOn(s) || st.mandates.some((m) => m.importer === s.importer && m.broker === br && m.state === "requested")) return "asked";
   return st.orgs[br]?.member ? "sign" : "invited";
 }
 
@@ -45,11 +46,11 @@ export const seenByOrgs = (st: State, s: Shipment, a: Actor, doc: string) => rel
  */
 export function checklistRowWords(st: State, s: Shipment, it: ChecklistItem, a: Actor, { later, surrender }: { later?: boolean; surrender?: string } = {}) {
   const org = a.org, doc = rowDoc(st, it), isImporter = org === s.importer;
-  const importer = short(st, s.importer, b("the importer", "المستورد")), awaited = short(st, s.awaitingBroker, b("the broker", "المخلّص"));
-  const arranger = short(st, s.clearance?.by, b("the party arranging the clearance", "الجهة التي تتولى التخليص"));
+  const importer = short(st, s.importer, b("the importer", "المستورد")), awaited = short(st, brokerAwaited(s), b("the broker", "المخلّص"));
+  const arranger = short(st, clearanceParty(s), b("the party arranging the clearance", "الجهة التي تتولى التخليص"));
   // the broker's appointment is signed in Sila, never uploaded: where it stands, and the importer's step on it
   const stage = it.type === "MANDATE" && isOpen(it) ? appointStage(st, s) : undefined;
-  const signedOn = stage === "asked" ? st.mandates.find((m) => m.importer === s.importer && m.broker === s.awaitingBroker && m.state === "requested")?.from : undefined;
+  const signedOn = stage === "asked" ? st.mandates.find((m) => m.importer === s.importer && m.broker === brokerAwaited(s) && m.state === "requested")?.from : undefined;
   // (the appointment's copy on the file is dated as the appointment was signed)
   // (the Arabic verb agrees with the document's name, as in its notices, D80: "قُدّمت" under "الفاتورة التجارية"; the
   // row read "قُدّم" for every document, audit of 15 November)
@@ -57,7 +58,7 @@ export function checklistRowWords(st: State, s: Shipment, it: ChecklistItem, a: 
     // with the importer, not sent on yet: a party it isn't sent to sees only that its sender is correcting it
     : keptByImporter(it) ? (sentBack(it) ? b("Being corrected by its sender", "يصحّحه مرسله") : undefined)
     // (left to another party until it names the brokerage: the importer may still choose one itself)
-    : stage === "choose" && clearanceOpen(s) ? (org === s.clearance!.by ? b("Name the customs broker for this shipment", "سمّوا المخلّص الجمركي لهذه الشحنة")
+    : stage === "choose" && clearanceOpen(s) ? (org === clearanceParty(s) ? b("Name the customs broker for this shipment", "سمّوا المخلّص الجمركي لهذه الشحنة")
       : isImporter ? renderBi(msg("checklist.checklistRowWords.1", { arranger: { text: arranger } }))
       : renderBi(msg("checklist.checklistRowWords.2", { arranger: { text: arranger } })))
     : stage === "choose" ? (isImporter ? b("Your appointment of the broker you choose covers it", "يغطّيه تفويضكم للمخلّص الذي تختارونه") : renderBi(msg("checklist.checklistRowWords.3", { importer: { text: importer } })))

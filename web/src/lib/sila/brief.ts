@@ -6,6 +6,7 @@ import { dutyAtStake, signalsOf } from "./signals";
 import type { Shipment, Stage, State } from "./types";
 import { HOME } from "./home";
 import { kwDay } from "../format";
+import { isCancelled } from "./stage";
 
 // The integrity brief for the head of a post (07 §8.2): what the files shared with the post show, counted from the
 // files themselves. The head's page counts the post's current files; each month Sila keeps the month's brief, counted
@@ -98,7 +99,7 @@ export function briefOf(st: State, files: Shipment[], now: number): BriefFigures
 export const sharedAt = (st: State, posts: string | string[]) => {
   const set = new Set(Array.isArray(posts) ? posts : [posts]);
   // (a file its importer cancelled leaves customs' desk: the owner, 31 October)
-  return st.shipments.filter((s) => atCustoms(s) && !s.cancelled && set.has(s.post));
+  return st.shipments.filter((s) => atCustoms(s) && !isCancelled(s) && set.has(s.post));
 };
 
 /**
@@ -121,4 +122,4 @@ export const monthName = (month: string, lang: "en" | "ar" = "en") =>
 
 /** The files shared with the post during the month, in Kuwait time (not cancelled). */
 export const sharedIn = (st: State, post: string, month: string) =>
-  sharedAt(st, post).filter((s) => !s.cancelled && monthOf(reachedCustomsAt(s) ?? customsSide(s).sharedAt ?? s.createdAt) === month);
+  sharedAt(st, post).filter((s) => !isCancelled(s) && monthOf(reachedCustomsAt(s) ?? customsSide(s).sharedAt ?? s.createdAt) === month);

@@ -3,7 +3,7 @@ import { kwDay } from "../format";
 import { stageName } from "./catalog";
 import { declarationOf, declStage, hasArrived, isDeclared, releaseOf, shippedBy } from "./engine";
 import type { Shipment, State } from "./types";
-import { rowDoc } from "./rows";
+import { arrivalDayOf, departurePassed } from "./arrival";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
@@ -18,17 +18,14 @@ export type JourneyStep = { label: Bi; at?: string; done: boolean; late?: boolea
  */
 export function journeySteps(st: Pick<State, "docs">, s: Shipment, now: number): JourneyStep[] {
   const d = declarationOf(s);
-  const past = (iso?: string) => !!iso && Date.parse(iso) <= now;
   const declared = isDeclared(s);
   // declared isn't arrived: a declaration can go in before the ship does
   const arrived = hasArrived(s, now);
   const shipped = shippedBy(s, now);
-  // here before the arrival date: the day on the delivery order, issued once the goods are in (the day it came into the
-  // file when it states none)
-  const arrivedOn = arrived && !past(s.eta) ? (() => { const o = rowDoc(st, s.checklist.find((i) => i.type === "DO")); return o?.date || o?.at || s.eta; })() : s.eta;
+  const arrivedOn = arrivalDayOf(st, s, now);
   const steps: JourneyStep[] = [
     { label: b("Opened", "فُتح الملف"), at: s.createdAt, done: true },
-    { label: shipped ? b("Shipped", "شُحنت") : past(s.etd) ? b("Due to ship", "موعد الشحن") : b("Ships", "تُشحن"), at: s.etd, done: shipped, late: !shipped && past(s.etd) },
+    { label: shipped ? b("Shipped", "شُحنت") : departurePassed(s.etd, now) ? b("Due to ship", "موعد الشحن") : b("Ships", "تُشحن"), at: s.etd, done: shipped, late: !shipped && departurePassed(s.etd, now) },
     { label: arrived ? b("Arrived", "وصلت") : b("Arrives", "تصل"), at: arrivedOn, done: arrived },
     // (named as a step until it happens, so it never reads as a status the file hasn't reached)
     { label: declared ? stageName(s, "declared") : b("Declaration", "البيان الجمركي"),

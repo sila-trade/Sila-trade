@@ -14,6 +14,7 @@ import { canReturnOriginals, canShare, type Actor } from "./policy";
 import type { Shipment, State } from "./types";
 import { govShare, seesGovSide } from "./view";
 import { customsQuestions, sharedWithCustoms } from "./engine";
+import { isCancelled } from "./stage";
 
 // The file's own page (file-view.tsx FileView), the importer's and its broker's, as data, tab by tab: every card of each
 // tab in its order, each shown or not by the rule the page follows, the page drawing each tab's list as it stands and the
@@ -41,7 +42,7 @@ export function ownFilePage(st: State, s: Shipment, org: string, a: Actor, lead?
     // (paid in advance: the importer's "I have paid", where the step leading the page isn't already the payment)
     (() => { const m = importer ? advanceCard(st, s, a, !!lead?.pays) : undefined; return card("the advance payment", !!m, m); })(),
     // (a cancelled file has no steps to come: its lead says it was cancelled, by whom and why; manual run M8 F111)
-    { id: "how this import goes", shown: !s.cancelled, steps: s.cancelled ? undefined : guideStepList(st, s, org, a, now, lead) },
+    { id: "how this import goes", shown: !isCancelled(s), steps: isCancelled(s) ? undefined : guideStepList(st, s, org, a, now, lead) },
     card("the file's facts", true, factsCard(st, s, org, a)),
     // (what the page shows outside its cards, the dialogs and sheets it opens with them: page-opens.ts)
     ...pageOpens(st, s, org, a),

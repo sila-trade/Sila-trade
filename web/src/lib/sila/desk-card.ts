@@ -8,6 +8,7 @@ import { planFor, type Words } from "./plan";
 import { type Actor, canAcceptOrder, guaranteeKeeps } from "./policy";
 import type { ChecklistItem, Me, Shipment, State } from "./types";
 import { billIssuedOnce, draftBill } from "./bills";
+import { departurePassed } from "./arrival";
 
 // A file's lines on a desk's lists (overview.tsx Arriving, DueSoon), as one reader sees them: where the goods are, and
 // the documents still owed on it with a due date, by who owes them. The lists lay them out and decide nothing; the walks
@@ -29,7 +30,7 @@ export function whereNow(s: Shipment, now: number): Bi {
   if (hasArrived(s, now)) return b("Arrived", "وصلت");
   if (shipped) return s.mode === "sea" ? b("At sea", "في البحر") : s.mode === "air" ? b("In the air", "في الجو") : b("On the road", "على الطريق");
   if (!s.etd) return bookedOn(s) ?? b("Not booked yet", "لم تُحجز بعد");
-  return kwDay(s.etd) < kwDay(now) ? b("Due to have shipped", "كان يُفترض أن تُشحن") : renderBi(msg("deskCard.whereNow.1", { etd: { date: s.etd } }));
+  return departurePassed(s.etd, now) ? b("Due to have shipped", "كان يُفترض أن تُشحن") : renderBi(msg("deskCard.whereNow.1", { etd: { date: s.etd } }));
 }
 
 /** The documents still owed on a file with a due date, one line per party that owes them, soonest first: who, which,

@@ -1,9 +1,8 @@
-import { arrivalCome } from "./arrival";
+import { arrivalCome, arrivesWithin } from "./arrival";
 import { spellOut } from "./spell";
 import type { Bi } from "../i18n";
 import { sellerCarries, termsOf } from "./incoterms";
 import type { DocType, Goods, Mode, Shipment } from "./types";
-import { kwDays } from "../format";
 import { declarationOf } from "./declared";
 
 // initials of a body spelled out the first time a text uses them (spell.ts)
@@ -383,7 +382,7 @@ function inTime(t: DocType, s: Shipment, role: FileRole, now: number) {
   if (t === "FREIGHT") return !sellerCarries(s.incoterm);
   if (t === "REMIT") return s.payment === "advance";
   // an indemnity to the carrier stands in for an original bill of lading that hasn't reached Kuwait by arrival
-  if (t === "LOI") return !!s.eta && kwDays(s.eta, now) <= 7;
+  if (t === "LOI") return arrivesWithin(s.eta, 7, now);
   if (t === "PAYREQ") return s.payment === "advance" || s.payment === "open";
   // a sight draft goes with a collection against payment where the seller draws one (URC 522 Art. 2(b), 7): under D/A
   // the draft is asked on every file (P-BOE)

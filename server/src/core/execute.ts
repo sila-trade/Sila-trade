@@ -20,6 +20,7 @@ import { QUIET, REGISTRY } from "./registry";
 import { Slice } from "./slice";
 import { HOME } from "@core/home";
 import { OPERATOR } from "@core/gov";
+import { brokerAwaited } from "@core/stage";
 
 // A command, end to end (docs/architecture/ARCHITECTURE.md §3).
 
@@ -87,7 +88,7 @@ function checkActor(st: State, caller: Caller) {
 /** A file the seat has a part in: a party to it, the broker it waits for, its bank, Sila, or customs or an agency it is shared with. */
 function seesFile(st: State, a: Actor, s: State["shipments"][number]) {
   const k = st.orgs[a.org]?.kind;
-  return k === "operator" || isParty(s, a.org) || s.awaitingBroker === a.org || s.bank === a.org || customsSees(st, a, s) || agencySees(st, a, s);
+  return k === "operator" || isParty(s, a.org) || brokerAwaited(s) === a.org || s.bank === a.org || customsSees(st, a, s) || agencySees(st, a, s);
 }
 
 function checkLinkScope(slice: Slice, caller: Caller) {

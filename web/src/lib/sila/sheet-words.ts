@@ -1,5 +1,5 @@
 import { type Bi, arFem, listIn } from "../i18n";
-import { fmtDate, kwDay } from "../format";
+import { fmtDate } from "../format";
 import { APPROVED_BODIES } from "./agency";
 import { eblBill, originGroup } from "./catalog";
 import { appointStage } from "./checklist-words";
@@ -13,6 +13,8 @@ import { fragment, msg, renderBi } from "./msg";
 import { partyNamed } from "./parties";
 import { telexRelease } from "./bills";
 import { docIn, rowChecked, rowDoc, sentBack, awaitsConfirm } from "./rows";
+import { brokerAwaited } from "./stage";
+import { departurePassed } from "./arrival";
 
 // A document's requirement sheet (sheet.tsx): how whoever owes it gets it, who uses it next and for what, where it stands
 // now for the reader, and the broker's appointment at its stage, as functions of the file and of who reads it (the owner,
@@ -58,7 +60,7 @@ export function sheetWords(st: State, s: Shipment, it: ChecklistItem, a: Actor, 
   const agentName = agentOf(st, s);
   const issuer = it.owner === s.agent;
   // the goods on board a day or more ago (the file's ship date): what follows their loading is no longer to come
-  const loaded = !!s.etd && kwDay(new Date(now).toISOString()) > kwDay(s.etd);
+  const loaded = departurePassed(s.etd, now);
   const bodies = { en: listIn(APPROVED_BODIES, "en", { or: true }), ar: listIn(APPROVED_BODIES, "ar", { or: true }) };
   const GETS: Partial<Record<string, { you: Bi; they: Bi }>> = {
     INV: v("issue and sign it", "أصدروها ووقّعوها", "issues and signs it", "يصدرها ويوقّعها"),
@@ -140,7 +142,7 @@ export function sheetWords(st: State, s: Shipment, it: ChecklistItem, a: Actor, 
   // the broker's appointment is never uploaded: the importer signs it in Sila once per broker, and it covers every
   // shipment the importer gives that broker, who accepts each (the owner, 7 November)
   const appoint = it.type === "MANDATE" ? appointStage(st, s) : undefined;
-  const named = s.broker ?? s.awaitingBroker;
+  const named = s.broker ?? brokerAwaited(s);
   const bName = st.orgs[named ?? ""]?.short ?? b("the broker", "المخلّص");
   const impName = st.orgs[s.importer]?.short ?? b("the importer", "المستورد");
   const mandate = named ? st.mandates.find((m) => m.importer === s.importer && m.broker === named && m.state !== "ended") : undefined;

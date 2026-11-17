@@ -65,6 +65,7 @@ import { consigneeBox } from "@/lib/sila/ebl-words";
 import { versionWords } from "@/lib/sila/doc-words";
 import { draftBill, eblHolderOf, eblStage, holdsActiveEbl, surrenderAsk } from "@/lib/sila/bills";
 import { docIn, rowDoc, rowDocId } from "@/lib/sila/rows";
+import { openedShipped, turnedDownOf } from "@/lib/sila/stage";
 
 /**
  * What a party is asked for on one file, and everything it does there: a supplier, a forwarder, a shipping agent or a
@@ -142,7 +143,7 @@ export function PartyScreen({ token, seat, onDeclined }: { token: string; seat?:
   // declined from here just now: the file left this party's view at once, and the page says what it declined (from the
   // file's record, which outlives the screen's own state)
   const gone = !s && req0 ? all.shipments.find((x) => x.id === req0.shipment) : undefined;
-  const down = gone?.turnedDown?.filter((d) => d.org === req0!.to).at(-1);
+  const down = (gone ? turnedDownOf(gone) : []).filter((d) => d.org === req0!.to).at(-1);
   if (gone && down) { const w = declinedWords(all, gone, down.as); return frame(<Card><Empty icon="inbox" title={say(w.title)} sub={say(w.sub)} /></Card>); }
   if (!req || !s || !org || !person) return frame(<Card><Empty icon="inbox" title={say(PARTY_UI.fail.invalid)} sub={say(PARTY_UI.fail.invalidSub)} /></Card>);
   if (org.suspended) return frame(<Card><Empty icon="inbox" title={say(PARTY_UI.fail.suspended)} sub={say(linkClosedWords(st, s, org).suspended)} /></Card>);
@@ -421,7 +422,7 @@ function OrderAnswer({ s, me, card }: { s: Shipment; me: Me; card?: unknown }) {
   const [declining, setDeclining] = useState(false);
   const [why, setWhy] = useState("");
   // goods shipped before the order: the supplier can only decline it
-  const shippedFirst = !!s.shippedAtOpening;
+  const shippedFirst = openedShipped(s);
   if (shippedFirst ? !canDeclineOrder(s, me.actor) : !canAcceptOrder(s, me.actor)) return null;
   const w = (card as OrderAnswerCard | undefined) ?? orderAnswerCard(me.st, s);
   return (

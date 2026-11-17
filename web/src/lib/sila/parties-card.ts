@@ -8,6 +8,7 @@ import { type Actor, byLink, releaseTargets } from "./policy";
 import type { Shipment, State } from "./types";
 import { CUSTOMS, currentDocs, releasePlan, seesDoc, toRelease, usersOf } from "./view";
 import { requestDone, requestOpen, requestOpened, requestReminded } from "./rows";
+import { brokerAwaited, clearanceParty } from "./stage";
 
 // The file's parties card (file-view.tsx PartiesCard), as one reader on the importer's side sees it: everyone on the
 // file, each one's role and where it stands, what it still owes, its link and its reminder, and how many documents the
@@ -24,7 +25,7 @@ const b = (en: string, ar: string): Bi => ({ en, ar });
 export function roleOn(st: Pick<State, "orgs" | "docs">, s: Shipment, org: string): Bi {
   if (org === CUSTOMS) return b("", "");
   if (org === s.importer) return b("Importer", "المستورد");
-  if (org === s.broker || org === s.awaitingBroker) return b("Customs broker", "المخلّص الجمركي");
+  if (org === s.broker || org === brokerAwaited(s)) return b("Customs broker", "المخلّص الجمركي");
   // the importer's bank, under a credit or a collection
   if (org === s.bank && (s.payment === "lc" || s.payment === "cad")) return s.payment === "lc" ? b("Issuing bank", "البنك المُصدِر") : b("Collecting bank", "البنك المحصِّل");
   // (any of the file's suppliers: manual run M8 F82, "Request a document" listed the second without its part)
@@ -36,7 +37,7 @@ export function roleOn(st: Pick<State, "orgs" | "docs">, s: Shipment, org: strin
   if (org === s.line) return b("Shipping line", "الخط الملاحي");
   if (org === s.agent) return agentRoleOf(st, s);
   // the party the importer left the customs clearance to (only that, where it has no other part on the file)
-  if (org === s.clearance?.by) return b("Arranges the customs clearance", "يرتّب التخليص الجمركي");
+  if (org === clearanceParty(s)) return b("Arranges the customs clearance", "يرتّب التخليص الجمركي");
   if (st.orgs[org]?.kind === "agency") return b("Approves the goods", "تعتمد البضاعة");
   return b("", "");
 }

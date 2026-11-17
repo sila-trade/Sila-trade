@@ -18,6 +18,7 @@ import { brokerFiles } from "./broker-words";
 import type { Me, Shipment } from "./types";
 import { docsOn } from "./view";
 import { billIssuer, eblConcerns } from "./bills";
+import { isCancelled } from "./stage";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
@@ -56,7 +57,7 @@ export const clientOf = (s: Shipment, org: string) => (s.sellerBank === org && s
  * when it is the bank's to take, its credit and the sets presented to it or through it. */
 function bankBlocks(me: Me, now: number): PageBlock[] {
   const st = me.st, org = me.org.id;
-  const files = st.shipments.filter((s) => !s.cancelled && !!bankRoleWords(s, org))
+  const files = st.shipments.filter((s) => !isCancelled(s) && !!bankRoleWords(s, org))
     .map((s) => ({ s, step: isYours(s, me, now) ? stepOf(s, me, now).title : undefined }))
     .sort((a, z) => Number(!!z.step) - Number(!!a.step));
   const clients = [...new Set(files.map((f) => clientOf(f.s, org)))]
@@ -93,7 +94,7 @@ export function deskPage(me: Me, now: number): PageBlock[] {
     return [papersBlock(me), ...bankBlocks(me, now), titles];
   }
   const carrier = org.kind === "carrier", importer = org.profile === "importer", broker = org.kind === "broker";
-  titles.shown = carrier ? st.shipments.some((s) => (s.line === org.id || billIssuer(s) === org.id) && !s.cancelled)
+  titles.shown = carrier ? st.shipments.some((s) => (s.line === org.id || billIssuer(s) === org.id) && !isCancelled(s))
       || st.shipments.some((s) => docsOn(s).some((id) => eblConcerns(st.docs[id], org.id)))
     : !importer && st.shipments.some((s) => docsOn(s).some((id) => !!st.docs[id] && holdsEbl(st.docs[id], me.actor)));
   // (a broker's: its files still moving, and an approved declaration until its number is recorded)

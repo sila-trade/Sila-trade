@@ -13,6 +13,7 @@ import type { Doc, Me, Shipment, Stage, State } from "./types";
 import { stepTone } from "./plan";
 import { eblHolderOf, eblOf } from "./bills";
 import { keptByImporter, questionOpen, refusingBank, rowQuestion, sentBack } from "./rows";
+import { isCancelled } from "./stage";
 
 // A list of the reader's shipment files (table.tsx ShipmentTable), as data: which are still open and which in the
 // archive, the tabs by stage with their counts, and the order. The list lays it out, searches it and decides nothing.
@@ -64,7 +65,7 @@ export type FileList = ReturnType<typeof fileList>;
  */
 export function fileBadge(st: Pick<State, "orgs" | "docs" | "bankSets">, s: Shipment, part?: Me, now = clock()): { tone: Tone; text: Bi } {
   if (part) {
-    if (s.cancelled) return { tone: "neutral", text: BITS_UI.cancelled };
+    if (isCancelled(s)) return { tone: "neutral", text: BITS_UI.cancelled };
     // (its step first: a draft dishonoured at maturity is the seller's to act on after the goods are released)
     const tone = stepTone(s, part, now);
     if (tone === "fix") return { tone: "bad", text: s.checklist.some((i) => i.owner === part.org.id && sentBack(i)) ? BITS_UI.toCorrect : BITS_UI.needsYou };
@@ -163,7 +164,7 @@ export function documentsPage(st: State, org: string) {
       rows: loose.map((d) => ({ data: { doc: d.id },
         // its carrier issued it into Sila from its own system, or it came from another platform
         line: eblOf(d)!.dcsa?.api ? biOf((l) => issuedByVesselWords((st.orgs[eblOf(d)!.carrier]?.name ?? eblOf(d)!.platform)[l], d.vessel)) : biOf((l) => fromPlatformVesselWords(eblOf(d)!.platform[l], d.vessel)) })),
-      files: files.filter((s) => !s.cancelled && s.mode === "sea").map((s) => s.id),
+      files: files.filter((s) => !isCancelled(s) && s.mode === "sea").map((s) => s.id),
     } : undefined,
     empty: b("Nothing here yet", "لا شيء بعد"),
   };

@@ -7,6 +7,7 @@ import type { ChecklistItem, Shipment, State } from "./types";
 import { releasePlan } from "./view";
 import { holdsActiveEbl } from "./bills";
 import { awaitsConfirm, keptByImporter, rowDoc, rowDocId, sentBack } from "./rows";
+import { brokerAwaited, clearanceParty } from "./stage";
 
 // The file's checklist (checklist.tsx Checklist), as one reader sees it: which documents are its to do now, which wait
 // on others and on whom, which come later, which are in with the importer, which are done, and what the headings say.
@@ -30,7 +31,7 @@ export function checklistCard(st: State, s: Shipment, org: string, now: number, 
   const blItem = billRow(s);
   const surrender = party && rowDocId(blItem) && holdsActiveEbl(rowDoc(st, blItem), org) ? rowDocId(blItem) : undefined;
   // (left to another party, the forwarder, the line or the supplier, the appointment waits on it to name the brokerage)
-  const ownerOf = (i: ChecklistItem) => (brokerTurn(st, s, i) ? s.awaitingBroker! : i.type === "MANDATE" && isOpen(i) && clearanceOpen(s) ? s.clearance!.by ?? i.owner : i.owner);
+  const ownerOf = (i: ChecklistItem) => (brokerTurn(st, s, i) ? brokerAwaited(s)! : i.type === "MANDATE" && isOpen(i) && clearanceOpen(s) ? clearanceParty(s) ?? i.owner : i.owner);
   const mine = (i: ChecklistItem) => ownerOf(i) === org || (!!surrender && i.type === "DO" && i.owner === s.agent);
   const mineNow = party ? open.filter((i) => mine(i) && isActionable(i, s, now) && !notYet(st, s, i, now)).sort((x, y) => Number(sentBack(y)) - Number(sentBack(x)) || cmpDate(dueOf(x), dueOf(y)) || Number(y.type === "INV") - Number(x.type === "INV")) : [];
   const othersNow = [...open.filter((i) => !mineNow.includes(i) && isActionable(i, s, now) && !notYet(st, s, i, now)), ...confirming.filter((i) => !toConfirm.includes(i))].sort((x, y) => cmpDate(dueOf(x), dueOf(y)) || Number(y.type === "INV") - Number(x.type === "INV"));

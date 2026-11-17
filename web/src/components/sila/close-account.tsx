@@ -16,6 +16,7 @@ import { closeAccountWords, closeTitleWords } from "@/lib/sila/org-words";
 import { andMoreWords } from "@/lib/sila/count-words";
 import { T_CLOSE_ACCOUNT_UI } from "@/lib/sila/trade-ui";
 import { UI } from "@/lib/sila/ui-words";
+import { brokerAwaited, isCancelled } from "@/lib/sila/stage";
 
 // Closing what is one's own on Sila: a company's admin closes the company's account (actions.ts closeCompany), and a
 // person deletes their own account (server: auth/account-deletion.ts). Names stay on the files' records; addresses and
@@ -28,7 +29,7 @@ export function CloseCompanyCard({ me }: { me: Me }) {
   const router = useRouter();
   const [sign, setSign] = useState(false);
   if (!canCloseCompany(me.st, me.actor)) return null;
-  const open = me.st.shipments.filter((s) => !s.cancelled && !isDeclared(s) && (partiesOf(s).includes(me.org.id) || s.line === me.org.id || s.awaitingBroker === me.org.id));
+  const open = me.st.shipments.filter((s) => !isCancelled(s) && !isDeclared(s) && (partiesOf(s).includes(me.org.id) || s.line === me.org.id || brokerAwaited(s) === me.org.id));
   return (
     <Card className="p-5">
       <h2 className="text-[15px] font-semibold">{say(T_CLOSE_ACCOUNT_UI.closeTheCompanySAccount)}</h2>

@@ -1,6 +1,6 @@
 import { countOf, msg, renderBi, fragment } from "./msg";
 import { type Bi, listBi, noStop } from "../i18n";
-import { fmtDate, kwDays } from "../format";
+import { fmtDate } from "../format";
 import { HOME } from "./home";
 import { atCustoms } from "./policy";
 import { clock } from "./env";
@@ -14,6 +14,7 @@ import { FAR_ABOVE, LOOK_CLOSELY, lineKg, priceStand, valuationOf, valuationText
 import { makers, sheetDuty } from "./filing";
 import { antiDumpingSaid, measureSaid } from "./regulation/antidumping";
 import { customsValue, valueUplift } from "./value";
+import { daysToArrival } from "./arrival";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
@@ -241,7 +242,7 @@ export function signalsOf(st: State, s: Shipment, now = clock()): Signal[] {
   }
   // an approval still missing close to arrival
   // (only once the arrival date is known)
-  const days = s.eta ? kwDays(s.eta, now) : Infinity;
+  const days = daysToArrival(s.eta, now) ?? Infinity;
   const when = days < 0 ? b("the goods were due already", "وقد حلّ موعد وصول البضاعة") : days === 0 ? b("the goods arrive today", "والبضاعة تصل اليوم") : days === 1 ? b("the goods arrive tomorrow", "والبضاعة تصل غداً") : fragment(msg("signals.signalsOf.7", { days: { text: count(days) } }));
   // (not when the agency has booked its inspection or sampling: the approval follows that, after arrival; nor an agency's
   // release, which it gives on the filed declaration, after arrival)

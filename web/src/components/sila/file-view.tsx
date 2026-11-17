@@ -35,7 +35,7 @@ import { Badge, btn, Card, CardHeader, cx, field, label, Modal, Switch, TabBar }
 import { EmailLine } from "./change-email";
 import { PartyModal } from "./party";
 import { DocIcon, Journey, OrgLine, Parties, RouteLine, StageBadge,  useNow, useSay, useTx } from "./bits";
-import { addDays, customsDeclined, customsQuestions, customsReview, DAY, declarationOf, docOf, hasArrived, houseBillExpected, inParts, isOpen, orderOf, partDocs, partnersOf, sharedWithCustoms, shipped } from "@/lib/sila/engine";
+import { addDays, customsDeclined, customsQuestions, customsReview, DAY, declarationOf, docOf, hasArrived, houseBillExpected, inParts, isOpen, partDocs, partnersOf, sharedWithCustoms, shipped } from "@/lib/sila/engine";
 import { approvalsOf, lineOf, tariffLines, tariffReady } from "@/lib/sila/tariff";
 import { dotted, GoodsPicker, useTariff } from "./tariff-codes";
 import { BankSetCard } from "./bank-set";
@@ -72,6 +72,7 @@ import { listIn } from "@/lib/i18n";
 import { versionWords } from "@/lib/sila/doc-words";
 import { billStage, telexRelease } from "@/lib/sila/bills";
 import { docIn, questionOpen, rowDoc, rowDocId } from "@/lib/sila/rows";
+import { brokerAskedOn, brokerAwaited, clearanceOf, namedBroker, openedShipped, orderAnswer, turnedDownBy } from "@/lib/sila/stage";
 
 /** The file's identity: back link, number, goods, stage and route, then the stage tracker. Kept short so the tabs sit high. */
 export function FileHeader({ s, me, back, actions }: { s: Shipment; me?: Me; back?: { href: string; label: React.ReactNode }; actions?: React.ReactNode }) {
@@ -349,7 +350,7 @@ function Facts({ s, me, card }: { s: Shipment; me: Me; card?: FactsCard }) {
   const [fix, setFix] = useState<"details" | "close" | "broker" | null>(null);
   // a party on the file, opened to its profile
   const [party, setParty] = useState<string | null>(null);
-  const awaited = s.awaitingBroker ? me.st.orgs[s.awaitingBroker] : undefined;
+  const awaited = brokerAwaited(s) ? me.st.orgs[brokerAwaited(s)!] : undefined;
   const canDate = mayDate(s, me.actor);
   // the importer (or the broker who opened it) corrects or closes the file until it is declared
   const canAmend = f.data.amend;
@@ -503,10 +504,11 @@ function BrokerModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => v
   const invited = changing ? [] : [...new Set(mine.filter((m) => m.state === "pending" && !broker(m.broker)?.member).map((m) => m.broker))].filter((id) => !!broker(id));
   const known = new Set([...appointed, ...asked, ...toSign, ...invited]);
   // the brokerage the party arranging the clearance named, for the importer to sign
-  const namedBy = s.clearance?.named?.broker === s.awaitingBroker && !s.brokerAskedAt ? s.awaitingBroker : "";
+  const awaitedId = brokerAwaited(s);
+  const namedBy = awaitedId && namedBroker(s) === awaitedId && !brokerAskedOn(s) ? awaitedId : "";
   type Pick = { how: "give" | "sign" | "wait"; id: string } | { how: "invite" };
-  const [pick, setPick] = useState<Pick | null>(() => s.awaitingBroker && known.has(s.awaitingBroker)
-    ? { how: toSign.includes(s.awaitingBroker) ? "sign" : s.awaitingBroker === namedBy && appointed.includes(namedBy) ? "give" : "wait", id: s.awaitingBroker }
+  const [pick, setPick] = useState<Pick | null>(() => awaitedId && known.has(awaitedId)
+    ? { how: toSign.includes(awaitedId) ? "sign" : awaitedId === namedBy && appointed.includes(namedBy) ? "give" : "wait", id: awaitedId }
     : appointed[0] ? { how: "give", id: appointed[0] } : null);
   // (the importer's answer on this file, where it gave one: ticked unless it said no)
   const [share, setShare] = useState(!customsDeclined(s));
@@ -521,7 +523,7 @@ function BrokerModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => v
   const [arr, setArr] = useState<"forwarder" | "line" | "supplier" | null>(null);
   const [arrOrg, setArrOrg] = useState("");
   const [arrNew, setArrNew] = useState(newCompany());
-  const arranges = !changing && !s.awaitingBroker && !s.clearance && me.org.id === s.importer;
+  const arranges = !changing && !brokerAwaited(s) && !clearanceOf(s) && me.org.id === s.importer;
   const fwds = Object.values(st.orgs).filter((o) => o.kind === "trading" && o.profile === "forwarder" && !o.removed);
   const lines = Object.values(st.orgs).filter((o) => o.kind === "carrier" && !o.removed && (!o.modes || o.modes.includes("sea")));
   const arrPick = arr === "forwarder" ? arrOrg || s.forwarder || "" : arrOrg;
@@ -544,7 +546,7 @@ function BrokerModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => v
   // added by its e-mail: appointed by it, signed (one not on Sila yet is invited, and this shipment waits for it)
   const byEmail = pick?.how === "invite" && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(invite.trim()) ? invite.trim().toLowerCase() : "";
   const at = byEmail ? brokerageAt(st, byEmail) : undefined;
-  const waitingNow = pick?.how === "wait" && pick.id === s.awaitingBroker;
+  const waitingNow = pick?.how === "wait" && pick.id === brokerAwaited(s);
   const go = () => {
     if (!pick) return;
     if (pick.how === "give") { chooseBroker(me.actor, s.id, pick.id, share); onClose(); }
@@ -571,7 +573,7 @@ function BrokerModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => v
         <p className="mb-3 text-[12.5px] text-muted">{L(s.goods)} {say(FILE_UI.from)} {L(st.orgs[s.exporter]?.short ?? { en: "", ar: "" })}</p>
         {[
           ...appointed.map((id) => ({ p: { how: "give" as const, id }, note: id === namedBy ? namedYours : say(APPOINTMENT.coveredNote) })),
-          ...asked.map((id) => ({ p: { how: "wait" as const, id }, note: id === s.awaitingBroker
+          ...asked.map((id) => ({ p: { how: "wait" as const, id }, note: id === brokerAwaited(s)
             ? say(FILE_UI.askedThisShipmentGoesTo)
             : say(FILE_UI.askedThisShipmentCanWait) })),
           ...toSign.map((id) => ({ p: { how: "sign" as const, id }, note: id === namedBy ? namedNote : mine.some((m) => m.broker === id && m.state === "pending" && m.invitedBy === id)
@@ -579,13 +581,13 @@ function BrokerModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => v
             : mine.some((m) => m.broker === id && m.state === "pending")
             ? say(FILE_UI.registeredOnSilaSignIts)
             : say(FILE_UI.yourBrokerBeforeSignA) })),
-          ...invited.map((id) => ({ p: { how: "wait" as const, id }, note: id === s.awaitingBroker
+          ...invited.map((id) => ({ p: { how: "wait" as const, id }, note: id === brokerAwaited(s)
             ? mine.some((m) => m.broker === id && m.state === "requested")
               ? say(FILE_UI.invitedNotOnSilaYet)
               : say(FILE_UI.invitedNotOnSilaYet2)
             : say(FILE_UI.invitedNotOnSilaYet3) })),
         // the one this shipment waits for, first
-        ].sort((a, b) => Number(b.p.id === s.awaitingBroker) - Number(a.p.id === s.awaitingBroker)).map(({ p, note }) => card(p, note))}
+        ].sort((a, b) => Number(b.p.id === brokerAwaited(s)) - Number(a.p.id === brokerAwaited(s))).map(({ p, note }) => card(p, note))}
         {!changing && (
         <div className={choice(on({ how: "invite" }))}>
           <button onClick={() => { setPick({ how: "invite" }); setArr(null); }} className="w-full text-start">
@@ -678,7 +680,7 @@ function DetailsModal({ s, me, onClose, only }: { s: Shipment; me: Me; onClose: 
   const exporters = Object.values(st.orgs).filter((o) => o.kind === "trading" && o.profile === "exporter" && !o.removed && (usual.has(o.id) || o.id === s.exporter));
   const ownSupplier = me.org.id === s.importer && !!s.exporter;
   // (not one that declined this file's booking)
-  const forwarders = Object.values(st.orgs).filter((o) => o.kind === "trading" && o.profile === "forwarder" && !o.removed && !s.turnedDown?.some((t) => t.org === o.id && t.as === "forwarder"));
+  const forwarders = Object.values(st.orgs).filter((o) => o.kind === "trading" && o.profile === "forwarder" && !o.removed && !turnedDownBy(s, o.id, "forwarder"));
   // a supplier or forwarder new to the importer, named by its e-mail: it gets its own link
   const [fresh, setFresh] = useState<Fresh>({ sup: newCompany(), fwd: newCompany() });
   const freshOk = (k: "sup" | "fwd") => !!fresh[k].name.trim() && isEmail(fresh[k].email) && !!fresh[k].country;
@@ -754,7 +756,7 @@ function DetailsModal({ s, me, onClose, only }: { s: Shipment; me: Me; onClose: 
       footer={<><button onClick={onClose} className={btn.secondary}>{say(UI.cancel)}</button><button disabled={!goodsOk || !partyOk(agent) || !newOk || (codesOnly && !recoded)} onClick={save} className={btn.primary}>{say(FILE_UI.saveTheCorrections)}</button></>}>
       <div className="space-y-4">
         {/* the order the supplier accepted changes only as it agrees */}
-        {!codesOnly && orderOf(s)?.answer === "accepted" && !s.shippedAtOpening && <p className="text-[13px] text-muted">{say(aw.toSupplier)}</p>}
+        {!codesOnly && orderAnswer(s) === "accepted" && !openedShipped(s) && <p className="text-[13px] text-muted">{say(aw.toSupplier)}</p>}
         {fromInvoice
           ? <div className="space-y-2">
               <p className="text-[13px] text-muted">{say(FILE_UI.theGoodsAsTheSupplier)}</p>

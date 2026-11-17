@@ -1,10 +1,10 @@
 import type { Bi } from "../i18n";
-import { kwDays } from "../format";
 import { cmpDate, customsReview } from "./engine";
 import type { PageBlock } from "./page";
 import { agencyChecks, checkSummary, deskTab } from "./agency";
 import { attentionOf, signalsOf } from "./signals";
 import type { Org, Shipment, State } from "./types";
+import { daysToArrival } from "./arrival";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
@@ -13,13 +13,12 @@ const b = (en: string, ar: string): Bi => ({ en, ar });
 // in, and in what order, is here.
 
 /** The day in Kuwait, as a number of days from today: 0 today, 1 tomorrow. */
-const dayOffset = (iso: string, now: number) => kwDays(iso, now);
 const rowsOf = (files: Shipment[]): PageBlock["rows"] => files.map((s) => ({ key: s.id, heading: s.goods }));
 
 /** Files by the day they arrive: today, tomorrow, this week, later, not known yet; with those already in first where the
  * desk keeps them (`past`). Within a day, in the order given. */
 export function arrivalGroups(files: Shipment[], now: number, past = false): PageBlock[] {
-  const at = (x: Shipment) => (x.eta ? dayOffset(x.eta, now) : undefined);
+  const at = (x: Shipment) => daysToArrival(x.eta, now);
   return [
     ...(past ? [{ key: "past", title: b("Arrived", "وصلت"), files: files.filter((s) => at(s) !== undefined && at(s)! < 0) }] : []),
     { key: "today", title: b("Today", "اليوم"), files: files.filter((s) => at(s) === 0) },

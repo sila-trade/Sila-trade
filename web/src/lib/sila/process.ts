@@ -10,6 +10,7 @@ import { advancePending, BEFORE_PAYMENT, bankOpen, docsWithBank, proformaPending
 import { choicesOf, holds, ORDERS } from "./workflow/flows";
 import { telexRelease } from "./bills";
 import { askedByBank, isRequested, rowDocId } from "./rows";
+import { brokerAskedOn, brokerAwaited, clearanceOf, clearanceRole, openedShipped, orderAnswer } from "./stage";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
@@ -192,7 +193,7 @@ export function stepsOf(s: Shipment, now: number, creditIn = true, sets: Pick<Ba
   // an order long accepted; declined, it stays open until the importer names another supplier
   const answer = orderOf(s);
   const steps: Step[] = [
-    ...(s.exporter && !s.shippedAtOpening ? [{ key: "order" as const, who: [s.exporter], items: [], state: filed || answer?.answer === "accepted" ? "done" as const : "now" as const, when: answer?.at, since: s.createdAt }] : []),
+    ...(s.exporter && !openedShipped(s) ? [{ key: "order" as const, who: [s.exporter], items: [], state: filed || orderAnswer(s) === "accepted" ? "done" as const : "now" as const, when: answer?.at, since: s.createdAt }] : []),
     ...(proforma.length ? [{ key: "proforma" as const, who: owners(proforma), items: proforma, state: unnamed ? "upcoming" as const : docState(proforma), when: firstDue(proforma) }] : []),
     ...(permitsBefore ? [approvalsStep] : []),
     // (the importer applies for the credit, with the supplier's proforma, and its bank issues it)
@@ -230,7 +231,7 @@ export function stepsOf(s: Shipment, now: number, creditIn = true, sets: Pick<Ba
   // the broker's appointment: any time once the broker is named, and before it declares (where it was signed at
   // opening, the file's first step; not signed yet, where it is due)
   // (signed and waiting on the broker named to accept it, the step is the broker's: a first-time run read "By you", 7 November)
-  steps.push({ key: "papers", who: !s.broker && s.awaitingBroker && s.brokerAskedAt ? [s.awaitingBroker] : [s.importer], items: papers, state: docState(papers), when: firstDue(papers) });
+  steps.push({ key: "papers", who: !s.broker && brokerAwaited(s) && brokerAskedOn(s) ? [brokerAwaited(s)!] : [s.importer], items: papers, state: docState(papers), when: firstDue(papers) });
   // a finished step is dated by when it finished: its last document in (to a party that doesn't hold the documents, the
   // broker before the importer sends them on, when their senders sent them, as the file's history has it: never the day
   // they were due, which put the order after the documents it came before; review after batch AC, D312)
@@ -473,8 +474,8 @@ export const stepTitle = (s: Pick<Shipment, "mode" | "billKind" | "payment"> & P
 export function stepDetail(s: Pick<Shipment, "mode" | "billKind" | "originals" | "payment"> & Partial<Pick<Shipment, "financing" | "clearance" | "shippedAtOpening" | "collection" | "multimodal">>, k: StepKey, agent?: Bi): Bi {
   const banks = s.payment === "lc" || s.payment === "cad";
   const base = (k === "payment" && s.payment === "cad" && ((s.collection && COLLECTION[s.collection]) || COLLECTION.detail)) || (k === "proforma" && s.payment === "advance" && PROFORMA_ADVANCE) || (k === "proforma" && s.payment === "cad" && PROFORMA_COLLECTION) || (k === "proforma" && s.payment === "open" && PROFORMA_DEAL)
-    || (k === "papers" && s.clearance && PAPERS_ARRANGED[s.clearance.as]) || (k === "shipping" && s.multimodal && MULTIMODAL.detail)
-    || (k === "supplier" && s.shippedAtOpening && SUPPLIER_SHIPPED) || (k === "supplier" && s.payment === "lc" && SUPPLIER_CREDIT)
+    || (k === "papers" && clearanceOf(s) && PAPERS_ARRANGED[clearanceRole(s)!]) || (k === "shipping" && s.multimodal && MULTIMODAL.detail)
+    || (k === "supplier" && openedShipped(s) && SUPPLIER_SHIPPED) || (k === "supplier" && s.payment === "lc" && SUPPLIER_CREDIT)
     || (s.mode === "sea" && k === "arrival" && ((s.billKind === "swb" && STEP[k].swb) || (telexRelease(s) && STEP[k].telex) || (s.billKind === "paper" && (banks ? ARRIVAL_BANKS : ARRIVAL_COURIER)) || (s.billKind === "ebl" && STEP[k].ebl)))
     || STEP[k].detailBy?.[s.mode] || STEP[k].detail;
   const financed = k === "payment" && s.financing ? FINANCED[s.financing.kind] : undefined;

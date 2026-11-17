@@ -3,7 +3,7 @@ import { fmtDate } from "../format";
 import { financingWords } from "./acts-words";
 import { creditOf } from "./bank";
 import { BILL_KINDS, BILLS, DOC, docOn, paymentOf, POSTS, termsWords } from "./catalog";
-import { beingPrepared, declarationOf, docOf, goodsLines, hasArrived, orderOf, releaseOf } from "./engine";
+import { beingPrepared, declarationOf, docOf, goodsLines, hasArrived, releaseOf } from "./engine";
 import { brokerLineWords, brokerMovingWords, dutyAboutWords, overviewWords } from "./file-words";
 import { dutySaid, ownDuty, sheetDuty } from "./filing";
 import { type Actor, brokerAsked, canAmend, onImporterSide } from "./policy";
@@ -11,6 +11,7 @@ import type { Shipment, State } from "./types";
 import { customsValue } from "./value";
 import { seesGovSide } from "./view";
 import { docIn } from "./rows";
+import { brokerAskedOn, brokerAwaited, orderAnswer, orderChange } from "./stage";
 
 // The file's facts (file-view.tsx Facts), as one reader on the importer's side sees them: the order's answer and a change
 // put to the supplier, the broker this file waits for, and the key facts that say where it stands. The screen lays them
@@ -21,8 +22,8 @@ const bi = (f: (lang: "en" | "ar") => string | undefined): Bi | undefined => { c
 
 /** The facts card for one reader (`org`, acting as `a`). */
 export function factsCard(st: State, s: Shipment, org: string, a: Actor) {
-  const ov = overviewWords(st, s, org), order = orderOf(s), importerSide = onImporterSide(s, org), amend = canAmend(st, s, a);
-  const awaited = s.awaitingBroker ? st.orgs[s.awaitingBroker] : undefined, asked = brokerAsked(st, s);
+  const ov = overviewWords(st, s, org), importerSide = onImporterSide(s, org), amend = canAmend(st, s, a);
+  const awaited = brokerAwaited(s) ? st.orgs[brokerAwaited(s)!] : undefined, asked = brokerAsked(st, s);
   // a broker on the file is changed to another appointed one until the declaration is approved
   const change = !!s.broker && org === s.importer && amend && (beingPrepared(s))
     && st.mandates.some((m) => m.importer === s.importer && m.broker !== s.broker && m.state === "active" && st.orgs[m.broker] && !st.orgs[m.broker].suspended);
@@ -38,14 +39,14 @@ export function factsCard(st: State, s: Shipment, org: string, a: Actor) {
   return {
     data: { importerSide, amend, estimate: gov && !!est?.rated },
     // the supplier's answer to the order, and a change put to it: the order stands as accepted until it answers
-    accepted: importerSide && order?.answer === "accepted" ? ov.accepted : undefined,
-    change: importerSide && order?.change ? { line: ov.change!, lines: order.change.lines } : undefined,
+    accepted: importerSide && orderAnswer(s) === "accepted" ? ov.accepted : undefined,
+    change: importerSide && orderChange(s) ? { line: ov.change!, lines: orderChange(s)!.lines } : undefined,
     // the broker this file waits for: invited, registered (its appointment to sign) or asked (its answer to come)
     broker: !s.broker && org === s.importer && amend ? {
       line: brokerLineWords(st, s, asked), invite: !!awaited && !awaited.member && !asked,
       act: asked ? b("Change the broker", "غيّروا المخلّص") : awaited?.member ? b("Confirm the broker", "أكّدوا المخلّص") : b("Choose the broker", "اختاروا المخلّص"),
     } : undefined,
-    changeBroker: change ? { moving: s.brokerAskedAt && awaited ? brokerMovingWords(awaited.short) : undefined } : undefined,
+    changeBroker: change ? { moving: brokerAskedOn(s) && awaited ? brokerMovingWords(awaited.short) : undefined } : undefined,
     arrives: { label: s.eta && hasArrived(s) ? b("Arrived", "الوصول") : b("Arrives", "الوصول"), value: b(`${s.eta ? fmtDate(s.eta, "en") : "With the booking"} · ${POSTS[s.post].name.en}`, `${s.eta ? fmtDate(s.eta, "ar") : "مع الحجز"} · ${POSTS[s.post].name.ar}`) },
     freeUntil: s.freeUntil ? bi((lang) => fmtDate(s.freeUntil, lang)) : undefined,
     terms: termsWords(s),

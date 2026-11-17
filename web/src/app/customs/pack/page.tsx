@@ -35,6 +35,7 @@ import { useFileById } from "@/lib/live/state";
 import { TermHelp } from "@/components/sila/explain";
 import { PACK_UI } from "@/lib/sila/customs-ui";
 import { questionOpen } from "@/lib/sila/rows";
+import { isCancelled } from "@/lib/sila/stage";
 
 type Tab = "review" | "documents" | "goods" | "checks" | "questions" | "history";
 const TABS: Tab[] = ["review", "documents", "goods", "checks", "questions", "history"];
@@ -55,7 +56,7 @@ function Inner() {
   const [view, setView] = useState<string | null>(null);
   const { tab, go: pick, bar } = useHashTab(TABS);
   // (a file its importer cancelled has left customs' desk)
-  const s = me?.st.shipments.find((x) => x.id === id && atCustoms(x) && !x.cancelled);
+  const s = me?.st.shipments.find((x) => x.id === id && atCustoms(x) && !isCancelled(x));
   const meId = me?.person.id;
   useEffect(() => { if (s && me) viewPack(me.actor, s.id); }, [s?.id, meId]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!me) return null;

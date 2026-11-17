@@ -11,6 +11,7 @@ import type { BankAct, BankActKind, BankSet, Doc, Shipment, State } from "./type
 import { bankAtWork, bankSpace } from "./view";
 import { BANK_ACTS_UI } from "./bank-ui";
 import { newerIn, previousVersion, requestOpen } from "./rows";
+import { isCancelled } from "./stage";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
@@ -91,7 +92,7 @@ export function comingCard(st: State, s: Shipment, org: string) {
 
 /** The importer's card for its banks on the file (bank-space.tsx BankSpaceCard); undefined where it doesn't show. */
 export function importerBanksCard(st: State, s: Shipment, org: string, a: Actor) {
-  if (org !== s.importer || s.cancelled) return undefined;
+  if (org !== s.importer || isCancelled(s)) return undefined;
   // the importer's own banks: the seller's bank has its link from the seller, never the importer's to manage
   const banks = [...new Set(st.requests.filter((r) => r.shipment === s.id && r.from === s.importer && st.orgs[r.to]?.kind === "bank").map((r) => r.to))];
   if (!banks.length && s.payment !== "lc" && s.payment !== "cad") return undefined;

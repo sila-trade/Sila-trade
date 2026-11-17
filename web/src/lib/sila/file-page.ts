@@ -8,7 +8,7 @@ import { kybStatus } from "./kyb";
 import { amendmentCard, collectionStepList, collectionTermsRows, comingCard, goodsCard, presentCard, presentedCard } from "./bank-card";
 import { billIssuedOnce, billIssuer, billShipper, billStage, draftBill, guaranteeLine, guaranteeOf, handOverBy, isEbl } from "./bills";
 import { askedAgain, billRow, DOC_GROUPS, docAs, docOn, isBill, sellerCarries, TRANSPORT_ITEMS } from "./catalog";
-import { agentOf, declStage, dueOf, handable, handOf, hasArrived, isDeclared, isOpen, orderOf, reasonNow, ruleNote, verifyAsk } from "./engine";
+import { agentOf, declStage, dueOf, handable, handOf, hasArrived, isDeclared, isOpen, reasonNow, ruleNote, verifyAsk } from "./engine";
 import { partAr } from "./parties";
 import { sendsForYouWords } from "./file-words";
 import { clock } from "./env";
@@ -32,6 +32,7 @@ import { bankSpace } from "./view";
 import { usersOf } from "./view";
 import { leftToSay } from "./workflow/text-props";
 import { amendmentAsked, creditCalls, customsAsked, docIn, fromQuestion, keptByImporter, replacedIn, rowAskedBy, rowDoc, rowDocId, sentBack } from "./rows";
+import { openedShipped, orderChange } from "./stage";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
@@ -220,7 +221,7 @@ function handOverBlock(st: State, s: Shipment, org: string, a: Actor): PageBlock
  * forwarder). Not while the supplier's order waits on its answer. */
 export function datesCard(s: Shipment, org: string, a: Actor) {
   const ship = (org === s.forwarder || (org === s.exporter && sellerCarries(s.incoterm))) && !s.checklist.some((i) => TRANSPORT_ITEMS.includes(i.type) && docIn(i))
-    && !s.shippedAtOpening && !hasArrived(s);
+    && !openedShipped(s) && !hasArrived(s);
   const arrive = org === s.forwarder || org === s.agent || (org === s.exporter && !s.forwarder && sellerCarries(s.incoterm));
   if (!(ship || arrive) || !canDate(s, a) || (org === s.exporter && canAcceptOrder(s, a))) return undefined;
   const title = !s.etd && !s.eta ? b("When does it ship and arrive?", "متى تُشحن وتصل؟") : ship && arrive ? b("The dates changed?", "تغيّرت المواعيد؟")
@@ -256,7 +257,7 @@ function releasedBlocks(st: State, s: Shipment, org: string): PageBlock[] {
 }
 
 /** The supplier's order changed after it accepted it, for it to answer (party-screen.tsx OrderChange). */
-export const orderChangeToAnswer = (s: Shipment, a: Actor) => { const ch = orderOf(s)?.change; return ch && canAnswerOrderChange(s, a) ? ch : undefined; };
+export const orderChangeToAnswer = (s: Shipment, a: Actor) => { const ch = orderChange(s); return ch && canAnswerOrderChange(s, a) ? ch : undefined; };
 /** The file's eBL as this party's card shows it (party-screen.tsx EblHeld): the bill issued, and what it says to this
  * party, or nothing where the party has no part in it. */
 export function eblHeldCard(st: State, s: Shipment, org: string, a: Actor, now = clock()): { doc: Doc; words: NonNullable<ReturnType<typeof eblCardWords>> } | undefined {

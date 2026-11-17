@@ -81,7 +81,7 @@ export async function removeCompanies(pool: Pool, config: Config, o: { orgs: str
       // another company's file waiting on one of them as its broker waits on none
       const waiting = (await q.query<{ id: string; data: Shipment }>(
         "select id, data from shipments where id not in (select id from gone_files) and awaiting_broker in (select id from gone_orgs)")).rows;
-      const changes: Change[] = waiting.map((x) => { const { awaitingBroker: _, ...row } = x.data; return { table: "shipments", id: x.id, op: "update" as const, row, was: x.data }; });
+      const changes: Change[] = waiting.map((x) => { const row = { ...x.data }; delete row.awaitingBroker; return { table: "shipments", id: x.id, op: "update" as const, row, was: x.data }; });
       r.released = waiting.map((x) => x.id);
 
       // the ledger first: one event per history, each row removed or changed recorded as such

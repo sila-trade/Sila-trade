@@ -13,6 +13,7 @@ import { partyLabel } from "./plan";
 import { commercialSet, seesDoc, usersOf } from "./view";
 import type { ChecklistItem, Doc, DocType, Shipment, State } from "./types";
 import { fileTitle } from "./titles";
+import { brokerAwaited, clearanceNaming, clearanceOf, clearanceParty, namedBroker, orderAnswer, orderChange } from "./stage";
 
 // What the importer's (and its broker's) view of a file says (file-view.tsx), as functions of the file and of who reads
 // it: the screen lays these out and composes none of its own (the owner, 5 November). The walks call them at every step
@@ -96,9 +97,9 @@ export function partyOwesWords(st: Pick<State, "orgs">, s: Shipment, o: string):
   const owed = s.checklist.filter((i) => i.owner === o && isOpen(i));
   if (owed.length) { const names = itemsNamed(s, owed); return b(names.map((x) => x.en).join(" · "), names.map((x) => x.ar).join(" · ")); }
   // (the party arranging the clearance owes the broker's name, not a document)
-  if (o === s.clearance?.by) {
-    if (s.clearance.named) { const n = short(st, s.clearance.named.broker); return renderBi(msg("fileWords.partyOwesWords.1", { n: { text: n } })); }
-    return s.broker || s.awaitingBroker ? b("Nothing to name: the shipment has its broker", "لا شيء لتسميته: للشحنة مخلّصها") : b("Names the customs broker", "يسمّي المخلّص الجمركي");
+  if (o === clearanceParty(s)) {
+    if (clearanceNaming(s)) { const n = short(st, namedBroker(s)); return renderBi(msg("fileWords.partyOwesWords.1", { n: { text: n } })); }
+    return s.broker || brokerAwaited(s) ? b("Nothing to name: the shipment has its broker", "لا شيء لتسميته: للشحنة مخلّصها") : b("Names the customs broker", "يسمّي المخلّص الجمركي");
   }
   return b("All in", "اكتملت كلها");
 }
@@ -142,11 +143,11 @@ export function overviewWords(st: Pick<State, "orgs" | "docs">, s: Shipment, org
     // (under the row "البيان الجمركي": the goods released, said as such, never a feminine "it" beside the declaration; run I)
     declaration: releaseOf(s) ? renderBi(msg("fileWords.overviewWords.3", { on: { date: releaseOf(s)!.on } }))
       : !d.tempNo ? undefined : renderBi(msg("fileWords.overviewWords.7", { filedAt: { date: d.filedAt } })),
-    accepted: order?.answer === "accepted" ? order.sent
+    accepted: order && orderAnswer(s) === "accepted" ? order.sent
       ? fragment(msg("fileWords.overviewWords.4", { seller: { text: seller }, at: { date: order.at } }))
       : fragment(msg("fileWords.overviewWords.5", { seller: { text: seller }, at: { date: order.at } })) : undefined,
     // a change to the order put to the supplier: the order stands as accepted until it answers
-    change: order?.change ? renderBi(msg("fileWords.overviewWords.6", { seller: { text: seller }, at: { date: order.change.at } })) : undefined };
+    change: orderChange(s) ? renderBi(msg("fileWords.overviewWords.6", { seller: { text: seller }, at: { date: orderChange(s)!.at } })) : undefined };
 }
 
 /** The duty as the file's estimate has it, where there is some: paid by the supplier under DDP, or the figure. None is
@@ -162,16 +163,16 @@ export function dutyAboutWords({ kwd, inPrice }: { kwd: number; inPrice: boolean
  * `asked`: the broker was asked and its answer is to come (policy.ts brokerAsked).
  */
 export function brokerLineWords(st: Pick<State, "orgs">, s: Shipment, asked: boolean): Bi {
-  const awaited = s.awaitingBroker ? st.orgs[s.awaitingBroker] : undefined, by = s.clearance?.by, byName = short(st, by);
+  const awaited = brokerAwaited(s) ? st.orgs[brokerAwaited(s)!] : undefined, by = clearanceParty(s), byName = short(st, by);
   const byAr = by ? `${partAr(s, by, st.orgs[by]?.kind)} ${byName.ar}` : "";
   if (awaited) {
     // (the answer still to come is the page's lead: "Waiting for … to accept the file", plan.ts; said once)
     if (asked) return fragment(msg("fileWords.brokerLineWords.1", { awaited: { text: awaited.short } }));
-    if (awaited.member && s.clearance?.named?.broker === awaited.id) return b(`${awaited.short.en}, named by ${byName.en}: sign its appointment`, `${awaited.short.ar}، سمّاه ${byAr}: وقّعوا تفويضه`);
+    if (awaited.member && namedBroker(s) === awaited.id) return b(`${awaited.short.en}, named by ${byName.en}: sign its appointment`, `${awaited.short.ar}، سمّاه ${byAr}: وقّعوا تفويضه`);
     return awaited.member ? fragment(msg("fileWords.brokerLineWords.2", { awaited: { text: awaited.short } })) : fragment(msg("fileWords.brokerLineWords.3", { awaited: { text: awaited.short } }));
   }
   // the clearance left to another party, which names the broker
-  if (s.clearance && !s.clearance.named) return b(`${byName.en} names it`, `يسمّيه ${byAr}`);
+  if (clearanceOf(s) && !clearanceNaming(s)) return b(`${byName.en} names it`, `يسمّيه ${byAr}`);
   return b("Not chosen yet", "لم يُختر بعد");
 }
 /** Another broker asked to take the file on: it goes to that one once it accepts. */
@@ -180,7 +181,7 @@ export const brokerMovingWords = (n: Bi): Bi => fragment(msg("fileWords.brokerLi
 /** The broker window (file-view.tsx BrokerModal): its title, the brokerage the party arranging the clearance named, the
  * invitation sent by e-mail, and the supplier delivering under a D term. */
 export function brokerModalWords(st: Pick<State, "orgs">, s: Shipment, { changing, named, invited }: { changing: boolean; named: boolean; invited?: string }) {
-  const by = s.clearance?.by, byName = short(st, by), rule = incotermOf(s.incoterm).rule;
+  const by = clearanceParty(s), byName = short(st, by), rule = incotermOf(s.incoterm).rule;
   return {
     title: changing ? renderBi(msg("fileWords.brokerModalWords.1", { id: { code: `${s.id}` } })) : renderBi(msg("fileWords.brokerModalWords.2", { id: { code: `${s.id}` } })),
     named: named && by ? b(`Named by ${byName.en}: sign its appointment. This shipment goes to it once it accepts`, `سمّاه ${partAr(s, by, st.orgs[by]?.kind)} ${byName.ar}: وقّعوا تفويضه، وتُسلَّم إليه هذه الشحنة عند قبوله`) : undefined,

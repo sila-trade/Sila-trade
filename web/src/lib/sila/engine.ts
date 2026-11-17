@@ -93,6 +93,7 @@ export const fromFiling = (it: Pick<ChecklistItem, "type">) => it.type === "PRE"
  */
 export const isDeclared = (s: Pick<Shipment, "declaration">) => ["approved", "filed", "audited", "released"].includes(s.declaration.state);
 export { declarationOf, declStage, beingPrepared, filedInCustoms, releaseOf, disposalOf, examinationOf, dutyOf, dutyPaid, customsSide, sharedWithCustoms, customsDeclined, sharesOnAccept, reachedCustomsAt, customsReview, customsQuestions, releasesOf } from "./declared";
+export { orderOf } from "./stage";
 
 /** A rule about the goods: it reads the tariff once the codes are known, the type of goods until then. */
 const aboutGoods = (r: Rule) => !!(r.when.goods || r.when.trigger || r.when.agencies || r.when.hs || r.when.conformity);
@@ -178,13 +179,6 @@ export const awaitingRelease = (s: Pick<Shipment, "declaration" | "cancelled">) 
 export const closedAt = (s: Pick<Shipment, "declaration" | "cancelled">) =>
   !s.cancelled && isDeclared(s) ? s.declaration.approvedAt ?? s.declaration.filedAt : undefined;
 
-/** The answer the file's supplier gave to the order (one given by a supplier no longer on the file doesn't count). */
-export const orderOf = (s: Pick<Shipment, "order" | "exporter" | "events" | "createdAt">): Shipment["order"] => {
-  if (s.order?.org === s.exporter) return s.order;
-  // a supplier that acted on the file before suppliers answered orders took it on then
-  const first = s.events.find((e) => e.by === s.exporter);
-  return first ? { org: s.exporter, answer: "accepted", at: first.at, by: "", sent: true } : undefined;
-};
 /** The answer the file's collecting bank gave to the collection (one a bank no longer on the file gave doesn't count). */
 export const collectingOf = (s: Pick<Shipment, "collecting" | "bank">) => (s.collecting && s.collecting.org === s.bank ? s.collecting : undefined);
 
