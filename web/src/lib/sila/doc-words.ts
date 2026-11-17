@@ -162,8 +162,10 @@ const NOT_THE_SENDERS = ["issuer", "credit", "transfer"];
 export function ownWarnings(s: Pick<Shipment, "checks" | "checklist">, it: Pick<ChecklistItem, "doc" | "owner">, org: string, fix = true): Bi[] {
   if (!it.doc || it.owner !== org) return [];
   const mine = (id: string) => s.checklist.some((i) => i.doc === id && i.owner === org);
-  return s.checks.filter((c) => c.state === "warn" && c.docs.includes(it.doc!) && c.docs.every(mine) && !NOT_THE_SENDERS.includes(c.key))
-    .map((c) => c.key === CHECK.proforma ? proformaDiffWords(c, fix)
+  const found = s.checks.filter((c) => c.state === "warn" && c.docs.includes(it.doc!) && c.docs.every(mine) && !NOT_THE_SENDERS.includes(c.key));
+  // (what to do if one is a mistake is said once, after the last: under each it read twice on one row; manual run E1)
+  return found.map((c, i) => ({ c, fix: fix && i === found.length - 1 }))
+    .map(({ c, fix }) => c.key === CHECK.proforma ? proformaDiffWords(c, fix)
       : fix ? b(`${upperFirst(c.detail.en.trim().replace(/\.$/, ""))}. If it's a mistake, send a corrected version`, `${c.detail.ar.trim().replace(/\.$/, "")}. إن كان ذلك خطأ، أرسلوا نسخة مصححة`)
       : b(upperFirst(c.detail.en.trim().replace(/\.$/, "")), c.detail.ar.trim().replace(/\.$/, "")));
 }

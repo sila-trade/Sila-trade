@@ -1972,7 +1972,7 @@ export const MESSAGES = {
   "title.askLine.2": { en: "{billOn}: {id} sends it", ar: "{billOn}: يرسلها {id}", p: { billOn: "text", id: "org" }, moved: true },
   "title.issueBl.1": { en: "{ebl} issued", ar: "صدر {ebl}", p: { ebl: "docType" } },
   "title.addDocument.1": { en: "New version of the {type}", ar: "إصدار جديد من {type}", p: { type: "docType" } },
-  "title.addDocument.2": { en: "{type} added", ar: "أُضيف {type}", p: { type: "docType" } },
+  "title.addDocument.2": { en: "{type} added", ar: "{type, select, f {أُضيفت} other {أُضيف}} {type}", p: { type: "docType" } },
   "title.answerOrder.1": { en: "{sup} accepted the order", ar: "قبل المورد {sup} الطلب", p: { sup: "text" }, moved: true },
   "title.answerOrder.2": { en: "{sup} declined the order", ar: "اعتذر المورد {sup} عن الطلب", p: { sup: "text" }, moved: true },
   "title.answerOrderChange.1": { en: "{sup} accepted the change to the order", ar: "قبل المورد {sup} التغيير في الطلب", p: { sup: "text" }, moved: true },
@@ -2862,7 +2862,7 @@ export const MESSAGES = {
   "engine.hs.banned": { en: "{codes}: import prohibited ({by})", ar: "{codes}: الاستيراد ممنوع ({by})", p: { codes: "list", by: "list" } },
   "engine.credit.drawn": { en: "the invoice is {ic} {total}, while {cur} {drawn} of the credit's {cur} {credit}{tol, select, none {} other { (±{tol}%)}} is drawn on {on}, leaving {cur} {left}", ar: "الفاتورة {ic} {total}؛ سُحب {cur} {drawn} من مبلغ الاعتماد {cur} {credit}{tol, select, none {} other { (±{tol}٪)}} على {on}، ويبقى {cur} {left}", p: { ic: "code", total: "code", cur: "code", drawn: "code", credit: "code", tol: "code", on: "code", left: "code" } },
   "engine.credit.over": { en: "the invoice is {ic} {total}, but the credit is for {cur} {credit}{tol, select, none {} other { (±{tol}%)}}", ar: "الفاتورة {ic} {total} والاعتماد بمبلغ {cur} {credit}{tol, select, none {} other { (±{tol}٪)}}", p: { ic: "code", total: "code", cur: "code", credit: "code", tol: "code" } },
-  "engine.credit.late": { en: "the {type} shows the goods shipped on {shipped}, after the latest shipment date {latest}", ar: "يُظهر {type} شحن البضاعة في {shipped}، بعد آخر موعد للشحن {latest}", p: { type: "docType", shipped: "date", latest: "date" } },
+  "engine.credit.late": { en: "the {type} shows the goods shipped on {shipped}, after the latest shipment date {latest}", ar: "{type, select, f {تُظهر} other {يُظهر}} {type} شحن البضاعة في {shipped}، بعد آخر موعد للشحن {latest}", p: { type: "docType", shipped: "date", latest: "date" } },
   "engine.credit.shipped": { en: "shipped {shipped}, by {latest}", ar: "شُحنت {shipped}، قبل {latest}", p: { shipped: "date", latest: "date" } },
   "engine.origin.issuedNeed": { en: "Issued in {at}, the State the goods are of", ar: "صادرة في {at}، الدولة التي منها البضاعة", p: { at: "text" } },
   "engine.origin.issuedIn": { en: "Issued in {at}", ar: "صادرة في {at}", p: { at: "text" } },
@@ -2918,12 +2918,12 @@ export const MESSAGES = {
   "bankRules.amount.within": { en: "Invoice {ic} {total}; credit {cur} {amount}{tol, select, none {} other { (±{tol}%)}}", ar: "الفاتورة {ic} {total}؛ الاعتماد {cur} {amount}{tol, select, none {} other { (±{tol}٪)}}", p: { ic: "code", total: "code", cur: "code", amount: "code", tol: "code" } },
   "bankRules.amount.drawn": { en: "Invoice {ic} {total}; credit {cur} {amount}{tol, select, none {} other { (±{tol}%)}}, {cur} {drawn} drawn on {on}: {cur} {left} left", ar: "الفاتورة {ic} {total}؛ الاعتماد {cur} {amount}{tol, select, none {} other { (±{tol}٪)}}، سُحب منه {cur} {drawn} على {on}: يبقى {cur} {left}", p: { ic: "code", total: "code", cur: "code", amount: "code", tol: "code", drawn: "code", on: "code", left: "code" } },
   "bankRules.partials.allowed": { en: "{ref} allows partial shipments: also drawn on {files}", ar: "يجيز {ref} الشحن الجزئي: ويُسحب منه أيضاً على {files}", p: { ref: "code", files: "list" } },
-  "bankRules.shipped.latest": { en: "The {type} shows shipment on {shipped}, and the latest shipment date is {latest}", ar: "يُظهر {type} الشحن في {shipped}، وآخر موعد للشحن {latest}", p: { type: "docType", shipped: "date", latest: "date" } },
+  "bankRules.shipped.latest": { en: "The {type} shows shipment on {shipped}, and the latest shipment date is {latest}", ar: "{type, select, f {تُظهر} other {يُظهر}} {type} الشحن في {shipped}، وآخر موعد للشحن {latest}", p: { type: "docType", shipped: "date", latest: "date" } },
   "bankRules.shipped.waiting": { en: "The latest shipment date is {latest}. Waiting for the transport document", ar: "آخر موعد للشحن {latest}. بانتظار مستند النقل", p: { latest: "date" } },
   "bankRules.expiry.presented": { en: "Set made {at}; the credit expires {expiry}", ar: "أُعدّت المجموعة في {at}؛ ينتهي الاعتماد في {expiry}", p: { at: "date", expiry: "date" } },
   "bankRules.expiry.only": { en: "The credit expires {expiry}", ar: "ينتهي الاعتماد في {expiry}", p: { expiry: "date" } },
   "bankRules.period.label": { en: "Within {count} of shipment", ar: "خلال {count} من الشحن", p: { count: "msg" } },
-  "bankRules.period.detail": { en: "The {type} shows shipment on {shipped}, and the documents are presented {count} later", ar: "يُظهر {type} الشحن في {shipped}، وتُقدَّم المستندات بعد {count}", p: { type: "docType", shipped: "date", count: "msg" } },
+  "bankRules.period.detail": { en: "The {type} shows shipment on {shipped}, and the documents are presented {count} later", ar: "{type, select, f {تُظهر} other {يُظهر}} {type} الشحن في {shipped}، وتُقدَّم المستندات بعد {count}", p: { type: "docType", shipped: "date", count: "msg" } },
   "bankRules.tenor": { en: "{count} after {from, select, bl {the transport document's date} other {sight}}", ar: "{count} من {from, select, bl {تاريخ مستند النقل} other {الاطلاع}}", p: { count: "msg", from: "key" } },
   // (doc-words.ts and goods-words.ts, D765)
   "docWords.amendment.pending": { en: "{you, select, yes {Amendment {no} waits for your answer} other {Amendment {no} with the beneficiary to accept or reject}}", ar: "{you, select, yes {التعديل {no} بانتظار ردكم} other {التعديل {no} لدى المستفيد ليقبله أو يرفضه}}", p: { no: "code", you: "key" } },
@@ -3658,6 +3658,7 @@ export const MESSAGES = {
   // a number of packages and their kind, as the packing list gives it: the count said by the catalogue, the kind after it
   // (manual run 29: "1 cartons", "1 كراتين")
   "filing.packagesOfKind": { en: "{count} ({kind})", ar: "{count} ({kind})", p: { count: "msg", kind: "text" } },
+  "engine.originOpened": { en: "{said} on the invoice, {file} when the file was opened", ar: "{said} في الفاتورة، و{file} عند فتح الملف", p: { said: "text", file: "text" } },
   "filing.sheetRows.4": { en: "Commercial samples, value up to SAR {uS} (GCC Common Customs Law Art. 104 bis)", ar: "عينات تجارية لا تتجاوز قيمتها {uS} ريال سعودي (قانون الجمارك الموحد، المادة 104 مكرر)", p: { uS: "code" }, moved: true },
 
   // ---------------------------------------------------------------- limits.ts, more as it says each

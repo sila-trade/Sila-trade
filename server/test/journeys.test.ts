@@ -8,6 +8,7 @@ import { creditPending, actName, docsWithBank, againstTerms, bankSetDocs, credit
 import { EBL_RULEBOOK_VERSION } from "@core/parties";
 import { entryKind } from "@core/catalog";
 import { extrasFor } from "@core/library";
+import { kindOf } from "@core/entry-rules";
 import { askedOnly, collectingOf, importersAsk, meant, plainError, containerDigit, docOf, fileParties, goodToAdd, handable, hasArrived, isActionable, isDeclared, isOpen, isReleased, partiesOf, shippedOn as boardedOn } from "@core/engine";
 import { fileMeets, REQUIREMENTS } from "@core/regulation";
 import { lineOf, setTariff, tariffLines, type TariffData } from "@core/tariff";
@@ -2475,11 +2476,13 @@ function moveOnce(): boolean {
   const lift = pace === "exemption" ? s.checklist.find((i) => rules.canRecordExemption(st, s, actor(imp), i)) : undefined;
   if (lift) { taking(imp, `records PAAF's exemption from the ${lift.label.en}`, () => COMMANDS.recordExemption(st, actor(imp), id, lift.key, `PAAF-EX-${step}`, iso(now))); return true; }
   if (pace === "adds-document" && started) {
+    // (a document whose form lists the goods, a packing list the file doesn't ask: its lines as the file has them)
+    const linesFor = (t: DocType) => kindOf(t) ? { lines: s.lines.map((l) => ({ ...l, packages: l.packages || 1, grossKg: l.grossKg || 1 })), marks: "SILA / KWI" } : {};
     for (const [org, role] of [[imp, "importer"], [s.exporter, "exporter"]] as const) {
       const x = st.orgs[org]?.member ? extrasFor(s, role, now)[0] : undefined;
       if (!x || once.has(`added ${org}`)) continue;
       once.add(`added ${org}`);
-      taking(org, `adds the ${x.name.en} beyond the checklist`, () => { const before = new Set(s.docs); FORM.addDocument(st, actor(org), id, x.type, PDF(`${x.type}.pdf`), { number: `${x.type}-X${step}`, date: iso(now).slice(0, 10) } as Entered); if (org === imp) extra = file().docs.find((d) => !before.has(d)) ?? ""; });
+      taking(org, `adds the ${x.name.en} beyond the checklist`, () => { const before = new Set(s.docs); FORM.addDocument(st, actor(org), id, x.type, PDF(`${x.type}.pdf`), { number: `${x.type}-X${step}`, date: iso(now).slice(0, 10), ...linesFor(x.type) } as Entered); if (org === imp) extra = file().docs.find((d) => !before.has(d)) ?? ""; });
       return true;
     }
     if (extra && st.docs[extra] && !once.has("new version")) { once.add("new version"); const was = st.docs[extra]; ofItsOwn(imp, `adds a new version of the ${was.type}`, () => FORM.addDocument(st, actor(imp), id, was.type, PDF(`${was.type}-2.pdf`), { number: `${was.number}-2`, date: iso(now).slice(0, 10) } as Entered, was.id)); return true; }

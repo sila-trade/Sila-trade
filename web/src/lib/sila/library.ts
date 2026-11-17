@@ -339,11 +339,14 @@ export type FileRole = "importer" | "exporter" | "forwarder" | "broker";
  * Who adds each document to a file themselves, beyond its checklist. A document no role adds here reaches the file
  * from whoever issues it: through its checklist item, a request link, or a transfer.
  */
+// (a packing list the file doesn't ask, its invoice standing in for it under Customs Instruction 43/2024, is still the
+// supplier's to send with its documents, received as any document added: manual run E1, where the supplier had one and
+// no way to send it)
 const ADDED_BY: Partial<Record<DocType, FileRole[]>> = {
   PO: ["importer"], CONTRACT: ["importer", "exporter"], INTENT: ["importer", "exporter"],
   INSCERT: ["importer", "exporter"], FREIGHT: ["importer", "forwarder", "broker"], REMIT: ["importer"], LOI: ["importer"],
   INSPECTION: ["importer", "exporter"], SURVEY: ["importer", "forwarder"], DMG: ["importer", "broker", "forwarder"], CLAIM: ["importer"],
-  PROFORMA: ["exporter"], COO: ["exporter"], ORSP: ["exporter"], WEIGHT: ["exporter"], BOM: ["exporter"], COA: ["exporter"], FUMIGATION: ["exporter"],
+  PROFORMA: ["exporter"], COO: ["exporter"], PL: ["exporter"], ORSP: ["exporter"], WEIGHT: ["exporter"], BOM: ["exporter"], COA: ["exporter"], FUMIGATION: ["exporter"],
   DUALUSE: ["exporter"], FREESALE: ["exporter"], SDS: ["exporter"], WARRANTY: ["exporter"], DGD: ["exporter"], PAYREQ: ["exporter"], BOE: ["exporter"],
   BKRQ: ["exporter"], SI: ["exporter"], EXPORTDECL: ["exporter", "forwarder"], ENTRYDECL: ["forwarder", "exporter"], VGM: ["exporter", "forwarder"],
   BKCF: ["forwarder"], MATE: ["forwarder"], MANIFEST: ["forwarder"], HAWB: ["forwarder"], DN: ["forwarder"], TIR: ["forwarder"],

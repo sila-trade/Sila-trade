@@ -10,7 +10,7 @@ import { dutyCard } from "@core/goods-card";
 import { goodsWaitingWords } from "@core/goods-words";
 import { resetEnv, setEnv } from "@core/env";
 import { askedItemLine, declineAskedWords, declinedWords, emailCorrectedWords, handOverAskWords, leftWords } from "@core/link-words";
-import { byArrival, proformaCheck, reasonNow, weightMismatch } from "@core/engine";
+import { asksCorrected, byArrival, proformaCheck, reasonNow, weightMismatch } from "@core/engine";
 import { askedBriefWords, askedDeskLine, askedLine } from "@core/requests-words";
 import { shipmentsAskedOf } from "@core/requests-card";
 import { dueAcross } from "@core/desk-card";
@@ -28,7 +28,8 @@ import { decisionWords, recordActWords } from "@core/bank-words";
 import { linesFor } from "@core/parties";
 import { planFor } from "@core/plan";
 import { seed } from "@core/seed";
-import type { Line, Org, State } from "@core/types";
+import type { DocType, Line, Org, State } from "@core/types";
+import { msg, renderBi } from "@core/msg";
 import { viewFor } from "@core/view";
 import { checklistCard } from "@core/checklist-card";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
@@ -532,6 +533,10 @@ describe("the invoice against the proforma (owner, 7 Nov)", () => {
     const words = ownWarnings({ ...s, checks: [...s.checks, terms, signed, mixed] }, inv, "ningbo").map((w) => w.en);
     expect(words).toContain("The invoice doesn't state its delivery terms, so the file's CIF Shuwaikh applies. If it's a mistake, send a corrected version");
     expect(words).toHaveLength(2);
+    // what to do is said once, after the last of them (manual run E1: under each, it read twice on the invoice's row)
+    expect(words[0]).toBe("Differs from your proforma: unit price USD 0.58 on the invoice, USD 0.85 on the proforma");
+    const ar = ownWarnings({ ...s, checks: [...s.checks, terms] }, inv, "ningbo").map((w) => w.ar);
+    expect(ar.filter((w) => /نسخة مصححة/.test(w))).toHaveLength(1);
     // nothing for another company reading the same row
     expect(ownWarnings(s, inv, "gulf")).toEqual([]);
     // the supplier's page (by link and in its account) says them on the row: its asked row's card carries them
@@ -609,7 +614,10 @@ describe("a code on the invoice that differs from the file's (owner, 8 Nov)", ()
     COMMANDS.returnItem(st, imp, id, inv.key, declared(id).detail);
     expect(file(id).checklist.find((i) => i.key === inv.key)).toMatchObject({ state: "needs_correction", reason: { en: expect.stringMatching(/HS 940542 on the file, 940549/) } });
     const screen = fs.readFileSync(path.join(import.meta.dirname, "../../web/src/components/sila/checks.tsx"), "utf8");
-    expect(screen).toMatch(/c\.key === CHECK\.declared && c\.state === "warn" && me && me\.ws !== "customs"[^\n]*canReturn/);
+    // (one rule for the flags that ask for a corrected copy, engine.ts asksCorrected: a code's, and since manual run E1
+    // an invoice's origin)
+    expect(asksCorrected(st, declared(id))).toBe(true);
+    expect(screen).toMatch(/asksCorrected\(st, c\) && me && me\.ws !== "customs"[^\n]*canReturn/);
   });
 
   it("a quantity that differs still goes back, told its own error and not the code", () => {
@@ -815,5 +823,19 @@ describe("packages and their kind, as a count (manual run 29)", () => {
     expect(packagesIn(2, "CT", "ar")).not.toMatch(/^2 /);
     // (no kind on the packing list: the number alone, under its column's heading)
     expect(packagesIn(2, undefined, "en")).toBe("2");
+  });
+});
+
+describe("a document's verb agrees with it in Arabic (manual run E1)", () => {
+  it("\"added\" for a packing list or proforma, feminine; for a bill of lading, masculine; \"shows\" for an air waybill, feminine", () => {
+    const s = st.shipments[0];
+    const added = (t: DocType) => renderBi(msg("title.addDocument.2", { type: { docType: t } }), { st, s }).ar;
+    // (manual run E1: "أُضيف قائمة التعبئة", the verb masculine before a feminine document)
+    expect(added("PL")).toBe("أُضيفت قائمة التعبئة");
+    expect(added("PROFORMA")).toBe("أُضيفت الفاتورة المبدئية");
+    expect(added("BL")).toMatch(/^أُضيف سند الشحن/);
+    const shows = (t: DocType) => renderBi(msg("bankRules.shipped.latest", { type: { docType: t }, shipped: { date: "2026-10-28" }, latest: { date: "2026-10-31" } }), { st, s }).ar;
+    expect(shows("AWB")).toMatch(/^تُظهر وثيقة الشحن الجوي/);
+    expect(shows("BL")).toMatch(/^يُظهر سند الشحن/);
   });
 });

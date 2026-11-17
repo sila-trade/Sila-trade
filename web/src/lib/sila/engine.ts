@@ -2332,6 +2332,28 @@ export function originWaitWords(s: Parameters<typeof docOn>[0], invoice: boolean
     : certificate ? renderBi(msg("engine.originWaitWords.2", { c: { text: c, noun: true } })) : b("Waiting for the invoice", "بانتظار الفاتورة");
 }
 
+/**
+ * Where the importer said its supplier's goods are made, opening the file (correctDetails changes it), when the invoice
+ * puts all of them in one other country: flagged to both, never sent back, as a difference from the proforma is (the
+ * owner, 7 November), since either the invoice or the file is to be put right. Goods of several origins on one invoice
+ * weren't one country's to say. Without it the file took the invoice's origin and the check read "Italy on the file and
+ * the invoice" of tiles the file was opened as made in Spain (manual run E1).
+ */
+function originOpened(s: Shipment, inv: Doc): Check | undefined {
+  const said = [...new Set((inv.lines ?? []).filter((l) => (l.part ?? 1) === 1).map((l) => l.origin).filter(Boolean))];
+  if (said.length !== 1 || !COUNTRY[s.origin.country] || said[0] === s.origin.country) return undefined;
+  return { key: "origin", label: b("Origin agrees", "المنشأ متطابق"), state: "warn", docs: [inv.id],
+    detail: renderBi(msg("engine.originOpened", { said: { text: land(said[0]) }, file: { text: land(s.origin.country) } })) };
+}
+
+/**
+ * A flag that sends nothing back on its own, where the importer or its broker asks for a corrected copy if the document is
+ * wrong, or puts the file right if it is: a code on a document that differs from the file's (the owner, 8 November), and
+ * an invoice's origin that differs from where the file was opened as made (originOpened).
+ */
+export const asksCorrected = (st: Pick<State, "docs">, c: Check) => c.state === "warn"
+  && (c.key === CHECK.declared || (c.key === CHECK.origin && c.docs.some((id) => st.docs[id]?.type === "INV")));
+
 /** Each line's origin on the file, the invoice and the certificate of origin; the documents that differ from the file. */
 function originCheck(st: Pick<State, "docs" | "orgs">, s: Shipment, inv?: Doc): Check {
   const coo = docOf(st, s, "COO");
@@ -2373,7 +2395,7 @@ function originCheck(st: Pick<State, "docs" | "orgs">, s: Shipment, inv?: Doc): 
     const unstated = (inv.lines ?? []).filter((l) => !l.origin);
     if (unstated.length) return { key: "origin", label, state: "warn", docs: [inv.id],
       detail: b(`The invoice doesn't state the origin of ${listIn(unstated.slice(0, 2).map((l) => l.desc?.en ? lowerFirst(noStop(l.desc.en)) : l.hs), "en", { and: false })}${unstated.length > 2 ? ` and ${unstated.length - 2} more` : ""} (Customs Instruction 43/2024)`, `لا تذكر الفاتورة منشأ ${listIn(unstated.slice(0, 2).map((l) => (l.desc?.ar ? noStop(l.desc.ar) : l.hs)), "ar", { and: false })}${unstated.length > 2 ? ` و${unstated.length - 2} أخرى` : ""} (التعليمات الجمركية 43/2024)`) };
-    return { key: "origin", label, state: "pass", docs: [inv.id], detail: fragment(msg("engine.originCheck.2", { where: { text: where } })) };
+    return originOpened(s, inv) ?? { key: "origin", label, state: "pass", docs: [inv.id], detail: fragment(msg("engine.originCheck.2", { where: { text: where } })) };
   }
   const claim = originClaim(st, s);
   // goods a GCC or Arab certificate leaves out, of another origin: no certificate on the file covers them
@@ -2400,6 +2422,8 @@ function originCheck(st: Pick<State, "docs" | "orgs">, s: Shipment, inv?: Doc): 
   const via = s.origin.from && s.origin.from !== s.origin.country ? s.origin.freeZone ? b(`, shipped from a free zone in ${landIn(s.origin.from).en}`, `، شُحنت من منطقة حرة في ${land(s.origin.from).ar}`)
     : b(`, shipped from ${landIn(s.origin.from).en}`, `، شُحنت من ${land(s.origin.from).ar}`) : b("", "");
   const free = claim?.producer ? renderBi(msg("engine.originCheck.3", { producer: { text: claim.producer.short } })) : b("", "");
+  const opened = originOpened(s, inv);
+  if (opened) return { ...opened, label };
   return { key: "origin", label, state: "pass", docs: [inv.id, coo.id],
     detail: fragment(msg("engine.originCheck.4", { where: { text: where }, form: { text: form }, body: { text: body }, free: { text: free }, via: { text: via } })) };
 }

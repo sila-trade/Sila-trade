@@ -2,7 +2,8 @@ import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS, type Entered } from "@core/actions";
 import { FORM } from "./form";
 import { RULES } from "@core/catalog";
-import { goodToAdd, itemFor, recarry, runChecks } from "@core/engine";
+import { extrasFor } from "@core/library";
+import { asksCorrected, goodToAdd, itemFor, recarry, runChecks } from "@core/engine";
 import { resetEnv, setEnv } from "@core/env";
 import { sheetRows } from "@core/filing";
 import { seed } from "@core/seed";
@@ -79,6 +80,24 @@ describe("the certificate of origin under Customs Instruction 43/2024", () => {
     invoice(id, [fans({ origin: "" })]);
     expect(runChecks(st, file(id)).find((c) => c.key === "origin")).toMatchObject({ state: "pending", detail: { en: "Waiting for the certificate of origin" } });
   });
+
+  it("is checked against where the file was opened as made: flagged, not sent back, until the invoice or the file is put right (manual run E1)", () => {
+    // (manual run E1: tiles opened as made in Spain, invoiced as Italian; the check read "Italy on the file and the invoice")
+    const id = open();
+    invoice(id, [fans({ ...weighed, origin: "VN" })]);
+    const c = runChecks(st, file(id)).find((x) => x.key === "origin")!;
+    expect([c.state, c.detail?.en, c.detail?.ar]).toEqual(["warn", "Vietnam on the invoice, China when the file was opened", "فيتنام في الفاتورة، والصين عند فتح الملف"]);
+    expect(item(id, "INV")!.state).toBe("checked");
+    // the importer or its broker may ask for a corrected invoice from the flag (checks.tsx)
+    expect(asksCorrected(st, c)).toBe(true);
+    // the importer puts the file right: the invoice agrees
+    COMMANDS.correctDetails(st, imp, id, { origin: "VN" });
+    expect(runChecks(st, file(id)).find((x) => x.key === "origin")).toMatchObject({ state: "pass", detail: { en: "Vietnam on the file and the invoice" } });
+    // goods of several origins on one invoice weren't one country's to say at opening: nothing flagged for it
+    const mixed = open();
+    invoice(mixed, [fans({ ...weighed }), fans({ ...weighed, desc: { en: "Desk fans", ar: "مراوح مكتب" }, origin: "VN" })]);
+    expect(runChecks(st, file(mixed)).find((x) => x.key === "origin")?.state).toBe("pass");
+  });
 });
 
 describe("the packing list under Customs Instruction 43/2024", () => {
@@ -102,6 +121,20 @@ describe("the packing list under Customs Instruction 43/2024", () => {
     const notice = supplierTold(id).slice(0, supplierTold(id).length - told).find((x) => x.title.en.startsWith("Also needed: Packing list"));
     expect(notice?.body.en).toBe("The invoice doesn't give each line's packages and gross and net weight");
     expect(file(id).events.some((e) => e.action.en === "Also needed: Packing list; the invoice doesn't give each line's packages and gross and net weight")).toBe(true);
+  });
+
+  it("not asked, is still the supplier's to send: offered among the documents it adds, received like them (manual run E1)", () => {
+    const id = open();
+    invoice(id, [fans(weighed)]);
+    expect(item(id, "PL")).toBeUndefined();
+    expect(extrasFor(file(id), "exporter", Date.parse(AT)).map((e) => e.type)).toContain("PL");
+    expect(extrasFor(file(id), "importer", Date.parse(AT)).map((e) => e.type)).not.toContain("PL");
+    COMMANDS.addDocument(st, seller, id, "PL", pdf(`PL-${id}`), { number: `PL-${id}`, marks: "GULF / KUWAIT / 1-100", lines: [fans(weighed)] } as unknown as Entered);
+    expect(file(id).docs.map((d) => st.docs[d]?.type)).toContain("PL");
+    // asked, it is sent in its own place on the list and not offered twice
+    correct(id, [fans()]);
+    expect(item(id, "PL")?.state).toBe("to_submit");
+    expect(extrasFor(file(id), "exporter", Date.parse(AT)).map((e) => e.type)).not.toContain("PL");
   });
 
   it("stays where the invoice gives every line's packages and weights but not the shipping marks (the owner, 31 October)", () => {

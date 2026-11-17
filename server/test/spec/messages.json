@@ -5365,7 +5365,7 @@
   },
   {
    "en": "Proforma invoice added · {file}",
-   "ar": "أُضيف الفاتورة المبدئية · {file}",
+   "ar": "أُضيفت الفاتورة المبدئية · {file}",
    "to": [
     "importer"
    ],
@@ -5779,8 +5779,18 @@
    "mail": []
   },
   {
+   "en": "Packing list added · {file}",
+   "ar": "أُضيفت قائمة التعبئة · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "received"
+   ]
+  },
+  {
    "en": "Weight certificate added · {file}",
-   "ar": "أُضيف شهادة الوزن · {file}",
+   "ar": "أُضيفت شهادة الوزن · {file}",
    "to": [
     "importer"
    ],
