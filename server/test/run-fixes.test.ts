@@ -24,7 +24,7 @@ import { customsValue } from "@core/value";
 import { declarationCardWords, supplierClearsWords } from "@core/file-words";
 import { govChecks } from "@core/filing";
 import { billCarrier } from "@core/carrier";
-import { decisionWords } from "@core/bank-words";
+import { decisionWords, recordActWords } from "@core/bank-words";
 import { linesFor } from "@core/parties";
 import { planFor } from "@core/plan";
 import { seed } from "@core/seed";
@@ -520,6 +520,10 @@ describe("the invoice against the proforma (owner, 7 Nov)", () => {
     const s = viewFor(st, "ningbo").shipments.find((x) => x.id === id)!;
     const inv = s.checklist.find((i) => i.type === "INV")!;
     expect(ownWarnings(s, inv, "ningbo").map((w) => w.en)).toEqual(["Differs from your proforma: unit price USD 0.58 on the invoice, USD 0.85 on the proforma. If it's a mistake, send a corrected version"]);
+    // one it can't correct now (presented to the bank, which alone sends it back): the warning, never "send a corrected
+    // version" with no way to send one (manual run 16, M163)
+    expect(ownWarnings(s, inv, "ningbo", false).map((w) => w.en)).toEqual(["Differs from your proforma: unit price USD 0.58 on the invoice, USD 0.85 on the proforma"]);
+    expect(ownWarnings(s, inv, "ningbo", false)[0].ar).not.toMatch(/نسخة مصححة/);
     // any other warning on its own document, said the same way; none on another's, none on who signed
     const terms = { key: "terms", label: { en: "x", ar: "x" }, state: "warn" as const, docs: [inv.doc!], detail: { en: "The invoice doesn't state its delivery terms, so the file's CIF Shuwaikh applies", ar: "لا تذكر الفاتورة شرط التسليم" } };
     const signed = { ...terms, key: "issuer", detail: { en: "Verification still pending", ar: "لم يكتمل" } };
@@ -773,5 +777,21 @@ describe("A button named after a company wraps on a phone (phone pass, 9 Nov)", 
     expect(src("party-screen.tsx")).toMatch(/setOpen\(true\)\} className=\{cx\(btn\.secondary, "max-w-full [^"]*"\)\}>\{title\}/);
     expect(src("checklist.tsx")).not.toMatch(/askOptional\(me\.actor, s\.id, r\.id\)\} className=\{cx\(btn\.secondary, "shrink-0/);
     expect(src("party-screen.tsx")).not.toMatch(/className=\{cx\(btn\.secondary, "shrink-0[^"]*"\)\}>\{title\}/);
+  });
+});
+
+describe("a bank releasing the documents signs to the goods consigned to it too (manual run 16, M164)", () => {
+  it("says the goods go with the documents while they are held for it, and only then", () => {
+    const s = structuredClone(file(open({ payment: "lc", bank: "qibla" })));
+    const set = { id: "BDS-T", shipment: s.id, to: "qibla", docs: [], acts: [] } as unknown as Parameters<typeof recordActWords>[2];
+    const title = (x: typeof s, pick: Parameters<typeof recordActWords>[3]) => recordActWords(st, x, set, pick).signTitle;
+    const held = { ...s, bankHold: { bank: "qibla" } };
+    expect(title(held, "released").en).toMatch(/^.+, with the goods consigned to you: set BDS-T$/);
+    expect(title(held, "released").ar).toMatch(/ومعها البضاعة المرسلة إليكم/);
+    // (released already, held for another bank, nothing held, or another act: the act alone)
+    expect(title({ ...held, bankHold: { bank: "qibla", released: { at: AT, ref: "R1", by: "p-x" } } }, "released").en).not.toMatch(/goods/);
+    expect(title({ ...s, bankHold: { bank: "other" } }, "released").en).not.toMatch(/goods/);
+    expect(title(s, "released").en).not.toMatch(/goods/);
+    expect(title(held, "complying").en).not.toMatch(/goods/);
   });
 });

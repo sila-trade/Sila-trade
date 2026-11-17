@@ -2166,7 +2166,7 @@ export const MESSAGES = {
   "bank.presentSetWords.10": { en: "Through {bank}.", ar: "عبر {bank}.", p: { bank: "code" }, moved: true },
   "bank.presentSetWords.11": { en: "Present document set {id} to {bank}", ar: "تقديم مجموعة المستندات {id} إلى {bank}", p: { id: "code", bank: "text" }, moved: true },
   "bank.presentSetWords.12": { en: "Send document set {id} for collection to {bank}", ar: "إرسال مجموعة المستندات {id} للتحصيل إلى {bank}", p: { id: "code", bank: "text" }, moved: true },
-  "bank.recordActWords.1": { en: "{v}: set {id}", ar: "{v}: المجموعة {id}", p: { v: "text", id: "code" }, moved: true },
+  "bank.recordActWords.1": { en: "{v}{goods, select, yes {, with the goods consigned to you} other {}}: set {id}", ar: "{v}{goods, select, yes {، ومعها البضاعة المرسلة إليكم} other {}}: المجموعة {id}", p: { v: "text", id: "code", goods: "key" }, moved: true },
   "bank.decisionWords.1": { en: "You pay or accept as the credit provides, and {imp} reimburses you.", ar: "تسدّدون أو تقبلون وفق الاعتماد، ويعوّضكم المستورد {imp}.", p: { imp: "text" }, moved: true },
   "bank.amendmentWords.1": { en: "From {bank}. Accept it and your documents follow the amended credit. Reject it and the credit stands as it was.", ar: "من {bank}. إن قبلتموه تتبع مستنداتكم الاعتماد المعدّل، وإن رفضتموه يبقى الاعتماد كما كان.", p: { bank: "text" }, moved: true },
   "bank.amendmentWords.2": { en: "Accept amendment {no}", ar: "قبول التعديل {no}", p: { no: "code" }, moved: true },
@@ -3096,7 +3096,7 @@ export const MESSAGES = {
   "docWords.verifyAtWords.1": { en: "Verify at {host}", ar: "تحققوا عبر {host}", p: { host: "code" }, moved: true },
   "docWords.versionChanges.1": { en: "lines {length} → {length2}", ar: "البنود من {length} إلى {length2}", p: { length: "code", length2: "code" }, moved: true },
   "docWords.wrongTitleWords.1": { en: "This file is titled \"{r}\", but this is for the {w}. Check you chose the right file.", ar: "عنوان هذا الملف «{r}»، وهذا الموضع لـ{w}. تأكدوا من اختيار الملف الصحيح.", p: { r: "text", w: "text" }, moved: true },
-  "docWords.proformaDiffWords.1": { en: "Differs from your proforma: {detail}. If it's a mistake, send a corrected version", ar: "تختلف عن فاتورتكم المبدئية: {detail}. إن كان ذلك خطأ، أرسلوا نسخة مصححة", p: { detail: "text" } },
+  "docWords.proformaDiffWords.1": { en: "Differs from your proforma: {detail}{fix, select, yes {. If it's a mistake, send a corrected version} other {}}", ar: "تختلف عن فاتورتكم المبدئية: {detail}{fix, select, yes {. إن كان ذلك خطأ، أرسلوا نسخة مصححة} other {}}", p: { detail: "text", fix: "key" } },
 
   // ---------------------------------------------------------------- guide-words.ts, as it says each
   "guide.arrivedWords.1": { en: "The goods are in, and {line}.", ar: "وصلت البضاعة، و{line}.", p: { line: "text" }, moved: true },

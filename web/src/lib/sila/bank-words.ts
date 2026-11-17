@@ -557,7 +557,10 @@ export function recordActWords(st: Pick<State, "orgs" | "docs">, s: Shipment, se
   return {
     name,
     instruction: ins && (pick === "delivered" || (pick === "presented" && ins.kind === "amend")) ? both((l) => `${l === "en" ? `${owns(seller.en)} instruction` : `تعليمات ${seller.ar}`}: ${instructionWhat(st, s, set, ins)[l]}.`) : undefined,
-    signTitle: renderBi(msg("bank.recordActWords.1", { v: { text: name }, id: { code: `${set.id}` } })),
+    // (goods consigned to this bank go to the importer with the documents' release: what it signs says so, as the act
+    // does it; manual run 16, M164: "Documents released to the importer" released the air cargo consigned to it too)
+    signTitle: renderBi(msg("bank.recordActWords.1", { v: { text: name }, id: { code: `${set.id}` },
+      goods: { key: (pick === "released" || pick === "accepted") && !!s.bankHold && !s.bankHold.released && s.bankHold.bank === set.to ? "yes" : "no" } })),
   };
 }
 

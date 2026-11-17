@@ -146,7 +146,7 @@ export const packingAskedWords = (s: { payment?: Shipment["payment"] }): Bi => s
   : b("Asked only if the commercial invoice doesn't give each line's packages and weights, and the shipping marks", "تُطلب فقط إذا لم تذكر الفاتورة التجارية طرود كل بند ووزنه، وعلامات الشحن");
 
 /** An invoice's prices that differ from its proforma's (engine.ts proformaCheck), said to the supplier that sent both. */
-export const proformaDiffWords = (c: Check): Bi => renderBi(msg("docWords.proformaDiffWords.1", { detail: { text: c.detail, noun: true } }));
+export const proformaDiffWords = (c: Check, fix = true): Bi => renderBi(msg("docWords.proformaDiffWords.1", { detail: { text: c.detail, noun: true }, fix: { key: fix ? "yes" : "no" } }));
 
 /** Checks that warn of what the sender can't put right with a corrected copy: who signed the documents, and the credit's
  * and the transfer's (the presentation shows a credit's own). */
@@ -155,13 +155,17 @@ const NOT_THE_SENDERS = ["issuer", "credit", "transfer"];
  * The warnings on a document `org` sent itself, said to it on the document's row (the owner, 7 November: a supplier sees
  * the warnings on its own documents, so it can send a corrected one before the importer has to ask). Only where the
  * correction is in its hands: every document the check names is its own. The sender decides; nothing is sent back.
+ * `fix`: whether it can send a corrected version now (plan.ts correctable); a document presented to a bank is corrected
+ * only once the bank refuses or returns it (UCP 600 Art. 16), so the warning says what it is and no more (manual run 16:
+ * "send a corrected version" under an air waybill in Gulf Bank's hands, with no way to send one).
  */
-export function ownWarnings(s: Pick<Shipment, "checks" | "checklist">, it: Pick<ChecklistItem, "doc" | "owner">, org: string): Bi[] {
+export function ownWarnings(s: Pick<Shipment, "checks" | "checklist">, it: Pick<ChecklistItem, "doc" | "owner">, org: string, fix = true): Bi[] {
   if (!it.doc || it.owner !== org) return [];
   const mine = (id: string) => s.checklist.some((i) => i.doc === id && i.owner === org);
   return s.checks.filter((c) => c.state === "warn" && c.docs.includes(it.doc!) && c.docs.every(mine) && !NOT_THE_SENDERS.includes(c.key))
-    .map((c) => c.key === CHECK.proforma ? proformaDiffWords(c)
-      : b(`${upperFirst(c.detail.en.trim().replace(/\.$/, ""))}. If it's a mistake, send a corrected version`, `${c.detail.ar.trim().replace(/\.$/, "")}. إن كان ذلك خطأ، أرسلوا نسخة مصححة`));
+    .map((c) => c.key === CHECK.proforma ? proformaDiffWords(c, fix)
+      : fix ? b(`${upperFirst(c.detail.en.trim().replace(/\.$/, ""))}. If it's a mistake, send a corrected version`, `${c.detail.ar.trim().replace(/\.$/, "")}. إن كان ذلك خطأ، أرسلوا نسخة مصححة`)
+      : b(upperFirst(c.detail.en.trim().replace(/\.$/, "")), c.detail.ar.trim().replace(/\.$/, "")));
 }
 
 /**

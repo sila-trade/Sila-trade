@@ -313,17 +313,17 @@ function eblBlock(st: State, s: Shipment, org: string, a: Actor, now: number): P
 function askedBlock(st: State, s: Shipment, org: string, a: Actor, now: number, asked = fileViewHere(s, org) ? undefined : askedList(st, s, org, now)): PageBlock {
   const bank = st.orgs[org]?.kind === "bank";
   return { id: "what it is asked for", shown: !!asked && (!bank || asked.items.length > 0) && !declinedOrder(s, a) && !(org === s.exporter && canAcceptOrder(s, a)), act: true,
-    title: asked?.words.title, line: asked?.words.sub, rows: asked?.items.map((it) => ({ heading: it.label, line: asked.rowLine(it), more: rowNotes(st, s, it, org) })),
+    title: asked?.words.title, line: asked?.words.sub, rows: asked?.items.map((it) => ({ heading: it.label, line: asked.rowLine(it), more: rowNotes(st, s, it, org, a) })),
     // (the row where it names the line or its forwarder, the place its step's link names: party-screen.tsx WhoSends)
     ...(asked?.items.some((it) => askedRowCard(st, s, org, a, it, now, asked.rowLine).whoSends) ? { places: ["line"] } : {}) };
 }
 
 /** What a row of "Asked of you" says under its line (party-screen.tsx): the amendment asked of a credit, a warning on the
  * party's own document, and why a document is sent back or what customs or an agency asks of it. */
-export function rowNotes(st: State, s: Shipment, it: ChecklistItem, org: string): Bi[] {
+export function rowNotes(st: State, s: Shipment, it: ChecklistItem, org: string, a: Actor): Bi[] {
   const q = askedByWords(st, s, it, org);
   const reason = it.reason && (it.state === "needs_correction" || (it.addedBy === "customs" && isOpen(it))) ? (q ? fragment(msg("filePage.rowNotes.1", { q: { text: q }, reason: { text: it.reason } })) : it.reason) : undefined;
-  return [...(it.amendAsked ? [it.amendAsked.reason] : []), ...ownWarnings(s, it, org), ...(reason ? [reason] : [])];
+  return [...(it.amendAsked ? [it.amendAsked.reason] : []), ...ownWarnings(s, it, org, correctable(st, s, a, it)), ...(reason ? [reason] : [])];
 }
 
 /** The sets presented to a bank, or through it (bank-acts.tsx PresentedToYou): each by its number, its documents and
@@ -539,7 +539,7 @@ export function askedRowCard(st: State, s: Shipment, org: string, a: Actor, it: 
       ? { line: isBill(it.type) && org === s.exporter && it.owner === org, forwarder: canNameForwarder(s, a) } : undefined,
     amend: it.amendAsked?.reason,
     // a warning on its own document: said to it, the one that corrects a mistake (doc-words.ts ownWarnings)
-    warnings: ownWarnings(s, it, org),
+    warnings: ownWarnings(s, it, org, correctable(st, s, a, it)),
     reason: it.reason && (it.state === "needs_correction" || (it.addedBy === "customs" && open)) ? { by: askedByWords(st, s, it, org), text: it.reason, customs: it.addedBy === "customs" } : undefined,
     // an amended or replacement copy asked for: its own row carries the status
     status: correcting ? askedAgain(it.type) : undefined,

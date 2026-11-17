@@ -9,6 +9,15 @@ import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); });
 
 describe("lines shown together read apart", () => {
+  it("fresh and frozen salmon read apart, whatever the tariff's spacing (manual run 16, M161)", () => {
+    const fillets = namesOf(["030441000000", "030481000000"].map((c) => lineOf(c)!)).map((n) => n.en);
+    expect(fillets[0]).toMatch(/^Fresh or chilled fillets of other fish: /);
+    expect(fillets[1]).toMatch(/^Frozen fillets of other fish: /);
+    const whole = namesOf(["030214000000", "030313000000"].map((c) => lineOf(c)!)).map((n) => n.en);
+    expect(whole).toEqual(["Fish, fresh or chilled: atlantic salmon (Salmo salar) and Danube salmon (Hucho hucho)", "Fish, frozen: atlantic salmon (Salmo salar) and Danube salmon (Hucho hucho)"]);
+    // (one line alone keeps its own words)
+    expect(namesOf([lineOf("030214000000")!])[0].en).toBe("Atlantic salmon (Salmo salar) and Danube salmon (Hucho hucho)");
+  });
   it("a name the tariff repeats under one heading takes its subheading's words", () => {
     // (in the WCO's HS 2022 words; the line the copy names "Other" by the GCC tariff's description, without the brackets that
     // point at the lines beside it)

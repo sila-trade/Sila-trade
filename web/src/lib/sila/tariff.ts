@@ -642,21 +642,28 @@ export function lineName(l: KwLine, underHeading = false, uncut = false): Bi {
  * silico-manganese steel), each takes its subheading's words: "Rods of high-speed steel".
  */
 export function namesOf(ls: KwLine[], underHeading = false): Bi[] {
+  // (a level's first clause, without the exclusions that only point at other lines: "Salmonidae, excluding edible fish
+  // offal of subheadings 0302.91 to 0302.99", "Fish, frozen, excluding fish fillets…")
   const first = (x?: string) => {
-    const t = x?.split(";")[0].replace(/[.;:,]\s*$/, "").trim();
+    const t = x?.split(";")[0].replace(/,\s*(excluding|other than|except)\b.*$/i, "").replace(/[.;:,]\s*$/, "").trim();
     return t && t.length > 60 ? `${t.slice(0, 60).replace(/[\s,]+\S*$/, "")}…` : t;
   };
   const lower = lowerFirst;
   // "Rods" + "Of high-speed steel" → "Rods of high-speed steel"; "Frozen" + "Turkeys" → "Turkeys: frozen"
   const qualify = (n: string, ctx: string) => /^(of|in|for|with|containing|not|whether)\b/i.test(ctx) ? `${n}${n.includes(",") ? "," : ""} ${lower(ctx)}` : `${ctx}: ${lower(n)}`;
+  // two names read the same where their letters do: the tariff's own spacing slips ("Oncorhynchuskisutch" of 0304.81
+  // beside 0304.41's "Oncorhynchus kisutch") hid that one line is fresh fillets and the other frozen (manual run 16)
+  const same = (x: string) => x.toLowerCase().replace(/[^a-z]/g, "");
   let names = ls.map((l) => lineName(l, underHeading));
-  // the subheading first, then the group above it, and only where those words tell the lines apart
-  for (const level of [(l: KwLine) => l.sub, (l: KwLine) => l.group]) {
+  // the subheading first, then the group above it, then the heading, and only where those words tell the lines apart
+  // (fresh 0302.14 and frozen 0303.13 share their subheading's and group's words: only "Fish, fresh or chilled" and
+  // "Fish, frozen" tell them apart)
+  for (const level of [(l: KwLine) => l.sub, (l: KwLine) => l.group, (l: KwLine) => (underHeading ? undefined : l.heading.en)]) {
     const ctxs = new Map<string, Set<string>>();
-    names.forEach((n, i) => ctxs.set(n.en, (ctxs.get(n.en) ?? new Set()).add(first(level(ls[i])) ?? "")));
+    names.forEach((n, i) => ctxs.set(same(n.en), (ctxs.get(same(n.en)) ?? new Set()).add(first(level(ls[i])) ?? "")));
     names = names.map((n, i) => {
       const ctx = first(level(ls[i]));
-      const apart = names.filter((m) => m.en === n.en).length > 1 && ctxs.get(n.en)!.size > 1;
+      const apart = names.filter((m) => same(m.en) === same(n.en)).length > 1 && ctxs.get(same(n.en))!.size > 1;
       return apart && ctx && !/^other\b/i.test(ctx) && !n.en.toLowerCase().includes(ctx.toLowerCase().replace(/…$/, "")) ? { ...n, en: qualify(n.en, ctx) } : n;
     });
   }
