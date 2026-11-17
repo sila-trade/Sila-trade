@@ -14,6 +14,7 @@ import type { Doc, Shipment } from "@/lib/sila/types";
 import { SURRENDER_UI } from "@/lib/sila/bill-ui";
 import { UI } from "@/lib/sila/ui-words";
 import { useSay } from "@/components/sila/bits";
+import { eblOf, surrenderAsk } from "@/lib/sila/bills";
 
 /** Surrendering an eBL for delivery: the holder's request, signed, which the agent at the port (or the line) answers. */
 export function SurrenderSign({ s, me, doc, onClose }: { s: Shipment; me: Me; doc: string | null; onClose: () => void }) {
@@ -21,11 +22,11 @@ export function SurrenderSign({ s, me, doc, onClose }: { s: Shipment; me: Me; do
   const { L } = useT();
   const d = doc ? me.st.docs[doc] : undefined;
   const name = (org?: string) => L(me.st.orgs[org ?? ""]?.name ?? { en: "", ar: "" });
-  const to = d?.ebl ? (!s.agent && !LIVE ? AGENT : surrenderee(me.st, s, d.ebl)) : undefined;
+  const e = eblOf(d), to = e ? (!s.agent && !LIVE ? AGENT : surrenderee(me.st, s, e)) : undefined;
   return (
-    <SignDrawer open={!!d?.ebl} onClose={onClose} tone="company" act={{ name: "surrenderEbl", subject: s.id }}
+    <SignDrawer open={!!e} onClose={onClose} tone="company" act={{ name: "surrenderEbl", subject: s.id }}
       title={L(surrenderTitle(d))}
-      fields={[{ label: say(SURRENDER_UI.ebl), value: d?.number ?? "", mono: true }, { label: say(SURRENDER_UI.carrier), value: name(d?.ebl?.carrier) }, { label: say(SURRENDER_UI.surrenderTo), value: name(to) }]}
+      fields={[{ label: say(SURRENDER_UI.ebl), value: d?.number ?? "", mono: true }, { label: say(SURRENDER_UI.carrier), value: name(e?.carrier) }, { label: say(SURRENDER_UI.surrenderTo), value: name(to) }]}
       confirmLabel={say(SURRENDER_UI.surrenderForDelivery)}
       onSigned={() => { if (d) surrenderEbl(me.actor, s.id, d.id); onClose(); }} />
   );
@@ -41,7 +42,7 @@ export function SurrenderAnswer({ s, me, doc, bare }: { s: Shipment; me: Me; doc
   const [answer, setAnswer] = useState<"accept" | "refuse" | null>(null);
   const [refusing, setRefusing] = useState(false);
   const [why, setWhy] = useState("");
-  const ask = doc.ebl?.ask;
+  const ask = surrenderAsk(doc);
   if (!ask || !canAnswerSurrender(me.st, me.actor, doc)) return null;
   const name = (org: string) => L(me.st.orgs[org]?.short ?? { en: "", ar: "" });
   const paper = ask.why === "paper", sw = surrenderAnswerWords(me.st, s, doc)!;

@@ -25,7 +25,9 @@
     "web/src/lib/sila/agency.ts": "out: the agencies' side",
     "web/src/lib/sila/agency-words.ts": "out: the agencies' side",
     "web/src/lib/sila/agency-page.ts": "out: the agencies' side",
-    "web/src/lib/sila/agency-ui.ts": "out: the agencies' side"
+    "web/src/lib/sila/agency-ui.ts": "out: the agencies' side",
+    "server/src/core/slice.ts": "loads the stored data each request needs",
+    "server/src/core/projection.ts": "what each party sees of the stored data, on the server"
   },
   "types": {
     "Shipment": {
@@ -302,8 +304,8 @@
       "default": "recorded",
       "fields": {
         "state": "originals",
-        "shared": "originals",
-        "version": "originals",
+        "shared": "recorded",
+        "version": "recorded",
         "doc": "originals",
         "amend": "originals",
         "amend.text": "recorded",

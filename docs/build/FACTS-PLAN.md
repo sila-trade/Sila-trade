@@ -79,6 +79,13 @@ The agencies' side is out of this work (the owner, 17 November).
 
 Done means: every area's count at zero, the walks passing with step 4's rules, and E1 run again with nothing found.
 
+## Progress
+
+| Day | Done | Reads left |
+|---|---|---|
+| 17 Nov | Step 0: the scan and its baseline in `scripts/check.sh` and CI | 3,725 |
+| 17 Nov | Originals and title at zero: every rule, sentence, page and screen asks bills.ts (where the originals are, the guarantee, the draft bill, the eBL). Found on the way: "the bill is being amended" answered three ways, now one (billAmending, the action's answer). The scan widened to the server (its routes, e-mails, jobs, the eBL exchange); its reads of the other areas entered the baseline once | 2,901 (money 1,028, rows 780, stage 569, declaration 524) |
+
 ## Pace
 
 About a week of work alone, reported daily with the count. Steps 0 and 1 for document rows and originals come first;

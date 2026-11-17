@@ -3,6 +3,7 @@ import type { Bi } from "../i18n";
 import type { Shipment } from "./types";
 import { VESSEL_VOYAGE } from "./mode-words";
 import { CONTACT } from "./home";
+import { billIssuedOnce, billStage, draftBill } from "./bills";
 
 // The fixed words of a party's page on a file (party-screen.tsx and its forms), said here once: the screen holds none of
 // its own (the owner's consolidation plan, step 2). What depends on the file is a function of it.
@@ -57,11 +58,11 @@ export const PARTY_UI = {
 
 /** The issuer's way into the eBL, and where it stands: started, with the shipper, approved, or being amended. */
 export function blActionWords(s: Pick<Shipment, "bl">): { checking?: Bi; label: Bi } {
-  const state = s.bl?.state;
+  const state = billStage(s);
   if (state === "checking") return { checking: b("With the shipper to check", "لدى الشاحن للمراجعة"), label: b("", "") };
   return {
-    label: !s.bl ? b("Issue the eBL in Sila", "أصدروا سند الشحن الإلكتروني في صلة")
-      : s.bl.doc ? (state === "changes" ? b("Make the change", "أجروا التعديل") : b("Amend it", "عدّلوها"))
+    label: !draftBill(s) ? b("Issue the eBL in Sila", "أصدروا سند الشحن الإلكتروني في صلة")
+      : billIssuedOnce(s) ? (state === "changes" ? b("Make the change", "أجروا التعديل") : b("Amend it", "عدّلوها"))
       : state === "approved" ? b("Issue it", "أصدروها") : state === "changes" ? b("Make the change", "أجروا التعديل") : b("Continue", "تابعوا"),
   };
 }

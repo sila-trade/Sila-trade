@@ -63,6 +63,7 @@ import { CONTACT } from "@/lib/sila/home";
 import { linesFor } from "@/lib/sila/parties";
 import { consigneeBox } from "@/lib/sila/ebl-words";
 import { versionWords } from "@/lib/sila/doc-words";
+import { draftBill, eblHolderOf, eblStage, holdsActiveEbl, surrenderAsk } from "@/lib/sila/bills";
 
 /**
  * What a party is asked for on one file, and everything it does there: a supplier, a forwarder, a shipping agent or a
@@ -883,7 +884,7 @@ function DraftCheck({ s, me, block }: { s: Shipment; me: Me; block?: PageBlock }
       {(() => { const x = wordsOf(block, { title: w.title, line: w.sub, text: w.differs.length ? w.differs : undefined }); return <>
         <BlockHeader title={x.title} sub={x.line} />
         {!!x.text?.length && <ul className="space-y-1 border-b border-line bg-warn-soft px-5 py-3 text-[12.5px] text-warn">{x.text.map((t) => <li key={t.en}>{say(t)}</li>)}</ul>}</>; })()}
-      <div className="px-5 py-4"><BlPaper f={s.bl!} st={me.st} /></div>
+      <div className="px-5 py-4"><BlPaper f={draftBill(s)!} st={me.st} /></div>
       <div className="space-y-2 border-t border-line px-5 py-4">
         {change ? <>
           <label className={label} htmlFor="bl-change">{say(PARTY_UI.draft.whatChange)}</label>
@@ -979,11 +980,11 @@ function EblHeld({ s, me, block }: { s: Shipment; me: Me; block?: PageBlock }) {
   // who holds it now and what this party does with it, from the rules core (file-page.ts eblHeldCard, what the walks read)
   const card = (block?.card as ReturnType<typeof eblHeldCard> | undefined) ?? eblHeldCard(me.st, s, me.org.id, me.actor);
   if (!card) return null;
-  const { doc, words: w } = card, e = doc.ebl!, org = me.org.id;
+  const { doc, words: w } = card, org = me.org.id;
   const name = (id: string) => L(me.st.orgs[id]?.short ?? { en: "", ar: "" });
-  const held = e.holder === org && e.state === "active";
+  const held = holdsActiveEbl(doc, org);
   // the holder asked this agent or line to take it back: for delivery, or for paper originals in its place
-  const ask = e.state === "surrendering" ? e.ask : undefined;
+  const ask = surrenderAsk(doc);
   const askedMe = ask?.to === org;
   return (
     <Card className={cx("mt-6", (held || askedMe) && "border-sea-300")}>
@@ -992,7 +993,7 @@ function EblHeld({ s, me, block }: { s: Shipment; me: Me; block?: PageBlock }) {
       {held && <div className="px-5 py-4"><TitlePass s={s} doc={doc} me={me} /></div>}
       {askedMe && <div className="px-5 py-4"><SurrenderAnswer s={s} me={me} doc={doc} bare /></div>}
       {/* surrendered to this agent: the bill's particulars it issues the delivery order against */}
-      {((e.state === "surrendered" && e.holder === org) || (askedMe && ask!.why === "delivery")) && (
+      {((eblStage(doc) === "surrendered" && eblHolderOf(doc) === org) || (askedMe && ask!.why === "delivery")) && (
         <dl className="grid grid-cols-1 gap-x-6 gap-y-2 border-t border-line px-5 py-4 text-[12.5px] sm:grid-cols-2">
           {([
             [say(PARTY_UI.ebl.number), doc.number, true],

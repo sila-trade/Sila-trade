@@ -11,6 +11,7 @@ import { agenciesOn, clock } from "./env";
 import { guaranteeKeeps, onImporterSide, partDone } from "./policy";
 import type { Doc, Me, Shipment, Stage, State } from "./types";
 import { stepTone } from "./plan";
+import { eblHolderOf, eblOf } from "./bills";
 
 // A list of the reader's shipment files (table.tsx ShipmentTable), as data: which are still open and which in the
 // archive, the tabs by stage with their counts, and the order. The list lays it out, searches it and decides nothing.
@@ -151,7 +152,7 @@ export function documentsPage(st: State, org: string) {
     data: { s, d, other: tab === "sent" ? s.importer : d.submittedBy }, name: docOn(s, d.type),
   });
   const sent = all.filter(({ d }) => d.submittedBy === org).map(row("sent")), received = all.filter(({ d }) => d.submittedBy !== org).map(row("received"));
-  const loose = Object.values(st.docs).filter((d) => d.type === "EBL" && !d.shipment && d.ebl?.holder === org);
+  const loose = Object.values(st.docs).filter((d) => d.type === "EBL" && !d.shipment && eblHolderOf(d) === org);
   return {
     title: b("Sent and received", "المرسلة والمستلمة"), sub: b("Every document across your shipment files.", "كل المستندات في ملفات شحناتكم."),
     tabs: [{ value: "received" as const, label: b("Received", "المستلمة"), count: received.length }, { value: "sent" as const, label: b("Sent", "المرسلة"), count: sent.length }],
@@ -160,7 +161,7 @@ export function documentsPage(st: State, org: string) {
       title: b("eBLs to attach", "سندات شحن إلكترونية بانتظار الإرفاق"),
       rows: loose.map((d) => ({ data: { doc: d.id },
         // its carrier issued it into Sila from its own system, or it came from another platform
-        line: d.ebl!.dcsa?.api ? biOf((l) => issuedByVesselWords((st.orgs[d.ebl!.carrier]?.name ?? d.ebl!.platform)[l], d.vessel)) : biOf((l) => fromPlatformVesselWords(d.ebl!.platform[l], d.vessel)) })),
+        line: eblOf(d)!.dcsa?.api ? biOf((l) => issuedByVesselWords((st.orgs[eblOf(d)!.carrier]?.name ?? eblOf(d)!.platform)[l], d.vessel)) : biOf((l) => fromPlatformVesselWords(eblOf(d)!.platform[l], d.vessel)) })),
       files: files.filter((s) => !s.cancelled && s.mode === "sea").map((s) => s.id),
     } : undefined,
     empty: b("Nothing here yet", "لا شيء بعد"),

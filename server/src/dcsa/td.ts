@@ -2,6 +2,7 @@ import type { Doc, Org, Shipment, State } from "@core/types";
 import { POSTS } from "@core/catalog";
 import { check, type Problem } from "./schema";
 import { HOME } from "@core/home";
+import { draftBill, eblHolderOf, isSilaBill } from "@core/bills";
 
 // A bill of lading issued in Sila as a DCSA 3.0 transport document. Only what the bill and the companies' records
 // hold goes in; anything DCSA requires that isn't there comes back as a problem in plain words (a missing booking
@@ -35,10 +36,10 @@ export function lines(text: string, width = 35, most = 150): string[] {
 }
 
 export function transportDocument(st: State, s: Shipment, doc: Doc, platform?: string): { td: TD; problems: Problem[] } {
-  const bl = s.bl;
+  const bl = draftBill(s);
   const missing: Problem[] = [];
   const need = (ok: unknown, what: string) => { if (!ok) missing.push({ path: "sila", message: what }); };
-  if (!bl || bl.doc !== doc.id) return { td: {}, problems: [{ path: "sila", message: "this document isn't a bill of lading issued in Sila" }] };
+  if (!bl || !isSilaBill(s, doc.id)) return { td: {}, problems: [{ path: "sila", message: "this document isn't a bill of lading issued in Sila" }] };
   const issuer = st.orgs[bl.issuer], shipper = st.orgs[bl.shipper], consignee = st.orgs[bl.consignee], notify = st.orgs[bl.notify];
   const person = st.people[doc.person];
   need(issuer?.carrier?.code, "the issuer's carrier code");
@@ -59,7 +60,7 @@ export function transportDocument(st: State, s: Shipment, doc: Doc, platform?: s
   need(bl.containers.length, "the container numbers (cargo in a shared container needs the consolidator's container)");
   const post = POSTS[bl.pod];
   const kind = doc.type === "SWB" ? "SWB" : "BOL";
-  const holderEndorsed = doc.ebl && bl.toOrder && doc.ebl.holder !== bl.shipper ? st.orgs[doc.ebl.holder] : undefined;
+  const holder = eblHolderOf(doc), holderEndorsed = holder && bl.toOrder && holder !== bl.shipper ? st.orgs[holder] : undefined;
 
   const td: TD = {
     transportDocumentReference: clip(bl.number, 20),

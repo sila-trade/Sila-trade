@@ -4,6 +4,7 @@ import { fmtDate } from "../format";
 import { creditOf } from "./bank";
 import { partAr } from "./parties";
 import type { Doc, Shipment, State } from "./types";
+import { surrenderAsk } from "./bills";
 
 // What the cards for a file's single acts say (surrender.tsx, credit-cancel.tsx, financing.tsx, advance-payment.tsx):
 // where each stands and the act's title, as functions of the file and of who reads it (the owner, 5 November: every
@@ -20,7 +21,7 @@ export const surrenderTitle = (d: { number?: string } | undefined): Bi => b(`Sur
 /** What the eBL's holder asked of this agent or line (surrender.tsx SurrenderAnswer): a surrender for delivery, or paper
  * originals in its place, and the act's title for the answer given. */
 export function surrenderAnswerWords(st: Pick<State, "orgs">, s: Shipment, doc: Doc) {
-  const ask = doc.ebl?.ask;
+  const ask = surrenderAsk(doc);
   if (!ask) return undefined;
   const by = short(st, ask.by), byAr = `${partAr(s, ask.by, st.orgs[ask.by]?.kind)} ${by.ar}`;
   const paper = ask.why === "paper";

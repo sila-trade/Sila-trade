@@ -25,6 +25,7 @@ import { HOME } from "@/lib/sila/home";
 import { BANK_SPACE_UI, bankEmailHint } from "@/lib/sila/bank-ui";
 import { UI } from "@/lib/sila/ui-words";
 import { sentByWords, versionWords } from "@/lib/sila/doc-words";
+import { guaranteeGivenBack, guaranteeOf } from "@/lib/sila/bills";
 
 const isEmail = (x: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x.trim());
 
@@ -361,9 +362,9 @@ export function RecordGuarantee({ s, me, open, onClose }: { s: Shipment; me: Me;
 export function ReturnGuarantee({ s, me, open, onClose }: { s: Shipment; me: Me; open: boolean; onClose: () => void }) {
   const say = useSay();
   const w = returnGuaranteeWords(me.st, s, me.org.id);
-  if (!s.guarantee || !w) return null;
-  const g = s.guarantee;
-  const record = () => (!g.back ? returnGuarantee : g.bank === me.org.id ? cancelGuarantee : returnGuaranteeToBank)(me.actor, s.id);
+  const g = guaranteeOf(s);
+  if (!g || !w) return null;
+  const record = () => (!guaranteeGivenBack(s) ? returnGuarantee : g.bank === me.org.id ? cancelGuarantee : returnGuaranteeToBank)(me.actor, s.id);
   return (
     <Modal open={open} onClose={onClose} title={say(w.title)}
       footer={<>

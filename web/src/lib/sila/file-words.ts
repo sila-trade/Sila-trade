@@ -5,7 +5,7 @@ import { agencyWhen, forAgency } from "./agency";
 import { answersCall, bankCalls, creditConfirmed, creditOf } from "./bank";
 import { customsAt, DECL_STATE, incotermOf, itemsNamed, POSTS } from "./catalog";
 import { agentOf, hasArrived, isOpen, orderOf, postNotice, preparable } from "./engine";
-import { eblLive, originalsTracking, originalsWhere } from "./bills";
+import { eblHolderOf, eblLive, originalsRecord, originalsToReturn, originalsTracking, originalsWhere } from "./bills";
 import { govName } from "./law";
 import { partAr } from "./parties";
 import { atCustoms, bankHolds, bankKeepsGoods, closeDeletes, creditStands, releaseTargets, type Actor } from "./policy";
@@ -116,8 +116,9 @@ export const sentCountWords = (n: number, of: number): Bi => fragment(msg("fileW
 
 /** A paper bill sent back for correction once its originals were out (file-view.tsx OriginalsBackCard). */
 export function originalsBackWords(st: Pick<State, "orgs">, s: Shipment) {
-  if (!s.originalsBack) return undefined;
-  const to = short(st, s.originalsBack.to), n = s.originals?.issued;
+  const back = originalsToReturn(s);
+  if (!back) return undefined;
+  const to = short(st, back.to), n = originalsRecord(s)?.issued;
   return {
     title: renderBi(msg("fileWords.originalsBackWords.1", { to: { text: to } })),
     body: renderBi(msg("fileWords.originalsBackWords.2", { n: { code: n ? `${n}` : "" } })) };
@@ -125,7 +126,7 @@ export function originalsBackWords(st: Pick<State, "orgs">, s: Shipment) {
 
 /** The file's overview rows that say something of where it stands (file-view.tsx Overview). */
 export function overviewWords(st: Pick<State, "orgs" | "docs">, s: Shipment, org?: string) {
-  const k = creditOf(st, s), o = s.originals, d = s.declaration, order = orderOf(s), seller = short(st, s.exporter);
+  const k = creditOf(st, s), o = originalsRecord(s), d = s.declaration, order = orderOf(s), seller = short(st, s.exporter);
   // where the originals are, as the one answer every screen reads (bills.ts originalsAt), else how they travel
   const where = org ? originalsWhere(st as Parameters<typeof originalsWhere>[0], s, org) : undefined;
   // the courier and its tracking number while they are on their way (bills.ts originalsTracking)
@@ -225,7 +226,7 @@ export function closeOf(st: State, s: Shipment, a: Actor) {
   const goods = !deletes && !bank && bankKeepsGoods(st, s) ? s.bankHold!.bank : undefined;
   const live = !deletes && !bank && !goods ? eblLive(st, s) : undefined;
   const credit = !deletes && !bank && !goods && creditStands(st, s) ? creditOf(st, s) : undefined;
-  return { deletes, bank, goods, holder: live ? live.ebl!.holder : undefined, credit, byImporter: a.org === s.importer };
+  return { deletes, bank, goods, holder: eblHolderOf(live), credit, byImporter: a.org === s.importer };
 }
 export function closeWords(st: State, s: Shipment, a: Actor) {
   const c = closeOf(st, s, a), k = c.credit, seller = short(st, s.exporter, b("the supplier", "المورد"));

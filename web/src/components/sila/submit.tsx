@@ -28,6 +28,7 @@ import { sharedWithWords } from "@/lib/sila/file-words";
 import { SUBMIT_UI } from "@/lib/sila/doc-ui";
 import { UI } from "@/lib/sila/ui-words";
 import { kgIn, listIn } from "@/lib/i18n";
+import { originalsRecord } from "@/lib/sila/bills";
 
 const FLAW: Record<string, string> = { INV: "hs", PL: "weight" };
 
@@ -54,7 +55,7 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
   // a paper bill's originals: how many were issued (a corrected bill starts from the one it replaces); how they travel is
   // the file's, as the importer opened it: through the banks under a credit or a collection, else by courier or, as it
   // agreed with the supplier, surrendered at origin (a telex release)
-  const [issued, setIssued] = useState<number | undefined>(s.originals?.issued);
+  const [issued, setIssued] = useState<number | undefined>(originalsRecord(s)?.issued);
   const paperBill = it?.type === "BL" && s.billKind !== "swb";
   const input = useRef<HTMLInputElement>(null);
   const rule = me.st.rules.find((r) => r.id === it?.rule);
@@ -68,7 +69,7 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
   // closed and opened again, or for another document: from the start, with no file chosen
   // (a document a party asked for: who else on the file its sender shares it with as it sends it, ShareAsked)
   const [shareTo, setShareTo] = useState<string[]>([]);
-  const restart = () => { setFile(null); setEntered(null); setPhase("choose"); setUploadProblem(null); auto.reset(); setShareTo([]); setSail(sailingStart()); setIssued(s.originals?.issued); };
+  const restart = () => { setFile(null); setEntered(null); setPhase("choose"); setUploadProblem(null); auto.reset(); setShareTo([]); setSail(sailingStart()); setIssued(originalsRecord(s)?.issued); };
   const [openFor, setOpenFor] = useState(itemKey);
   if (openFor !== itemKey) { setOpenFor(itemKey); restart(); setSign(false); }
 

@@ -5,6 +5,7 @@ import { notYet } from "./item-words";
 import { clearanceOpen, onImporterSide } from "./policy";
 import type { ChecklistItem, Shipment, State } from "./types";
 import { releasePlan } from "./view";
+import { holdsActiveEbl } from "./bills";
 
 // The file's checklist (checklist.tsx Checklist), as one reader sees it: which documents are its to do now, which wait
 // on others and on whom, which come later, which are in with the importer, which are done, and what the headings say.
@@ -26,8 +27,7 @@ export function checklistCard(st: State, s: Shipment, org: string, now: number, 
   const toConfirm = party ? confirming.filter((i) => uploader(i) === org) : [];
   // the delivery order waits on the eBL its holder has to surrender: that makes it the holder's turn
   const blItem = billRow(s);
-  const ebl = blItem?.doc ? st.docs[blItem.doc]?.ebl : undefined;
-  const surrender = party && ebl?.state === "active" && ebl.holder === org ? blItem!.doc : undefined;
+  const surrender = party && blItem?.doc && holdsActiveEbl(st.docs[blItem.doc], org) ? blItem.doc : undefined;
   // (left to another party, the forwarder, the line or the supplier, the appointment waits on it to name the brokerage)
   const ownerOf = (i: ChecklistItem) => (brokerTurn(st, s, i) ? s.awaitingBroker! : i.type === "MANDATE" && isOpen(i) && clearanceOpen(s) ? s.clearance!.by ?? i.owner : i.owner);
   const mine = (i: ChecklistItem) => ownerOf(i) === org || (!!surrender && i.type === "DO" && i.owner === s.agent);

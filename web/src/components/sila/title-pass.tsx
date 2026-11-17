@@ -19,6 +19,7 @@ import type { Doc, Shipment } from "@/lib/sila/types";
 import { fmtDate } from "@/lib/format";
 import { TITLE_PASS_UI } from "@/lib/sila/bill-ui";
 import { UI } from "@/lib/sila/ui-words";
+import { eblOf, holdsActiveEbl } from "@/lib/sila/bills";
 
 /**
  * The holder of an active eBL passes title on: to the party the bill's form and the payment name next (or a later one,
@@ -28,7 +29,7 @@ import { UI } from "@/lib/sila/ui-words";
 export function TitlePass({ s, doc, me }: { s: Shipment; doc: Doc; me: Me }) {
   const { L, lang } = useT();
   const say = useSay();
-  const e = doc.ebl!;
+  const e = eblOf(doc)!;
   // a straight eBL names its consignee and isn't to order: it passes unendorsed, transferred
   const straight = e.form === "straight";
   // a bill to the order of a named party goes to that party by hand; from there on it is endorsed (parties.ts byHand)
@@ -45,7 +46,7 @@ export function TitlePass({ s, doc, me }: { s: Shipment; doc: Doc; me: Me }) {
   const rulebookField = useRulebookField(me.org);
   const [sign, setSign] = useState(false);
   const [maturity, setMaturity] = useState("");
-  if (e.state !== "active" || e.holder !== me.org.id) return null;
+  if (!holdsActiveEbl(doc, me.org.id)) return null;
   // what the holder reads over its steps, from the rules core (bank-words.ts)
   const w = titlePassWords(me.st, s, doc, me.org.id, goesTo);
   // asked to be amended, it stays with its holder until its issuer answers (transferEbl refuses meanwhile)

@@ -336,6 +336,8 @@ export const billInDraft = (s: Pick<Shipment, "bl">) => (s.bl && s.bl.state !== 
 /** An eBL concerns a company: it holds it, issued it, or took or passed it at some step. */
 export const eblConcerns = (d: Pick<Doc, "ebl"> | undefined, org: string) =>
   !!d?.ebl && (d.ebl.holder === org || d.ebl.carrier === org || d.ebl.steps.some((x) => x.by === org || x.to === org));
+/** The companies the sending of documents on the file was handed to. */
+export const handedToParties = (s: Pick<Shipment, "handedTo">) => (s.handedTo ?? []).map((h) => h.to);
 /** How many times the bill in Sila was reissued (its next version is one more). */
 export const billVersion = (s: Pick<Shipment, "bl">) => s.bl?.version ?? 0;
 /** The amendment asked of the issued bill: what it asks. */

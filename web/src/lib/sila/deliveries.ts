@@ -1,5 +1,6 @@
 import type { EblStep, Shipment, State } from "./types";
 import { docsOn, seesDoc } from "./view";
+import { eblOf, eblStage } from "./bills";
 
 // Which company sent which document to which, on a file (docs/adr/0022): each delivery goes on the public chain as a
 // token held by the recipient, signed by the sender, the way CargoX records its document transfers. One rule decides it,
@@ -62,7 +63,7 @@ export type TitleAction = "TRANSFER_POSSESSION" | "REQUEST_SURRENDER_FOR_DELIVER
 
 /** The chain's moves for an eBL on a file, in order, as far as Sila's register has gone. */
 export function titleMoves(st: Pick<State, "docs">, s: Shipment, docId: string): TitleMove[] {
-  const ebl = st.docs[docId]?.ebl;
+  const doc = st.docs[docId], ebl = eblOf(doc), stage = eblStage(doc);
   if (!ebl) return [];
   const out: TitleMove[] = [];
   let stay = "";
@@ -75,7 +76,7 @@ export function titleMoves(st: Pick<State, "docs">, s: Shipment, docId: string):
     if (x.kind === "received") { stay = `${docId}:${i}`; out.push({ key, stay, kind: "arrive", carrier: ebl.carrier, to: x.to, platform: x.platform ?? "" }); return; }
     if (!stay) return;
     // a move to another platform is final once that platform took it: the next step (or the eBL's state) says so
-    const gone = (j: number) => steps[j + 1]?.kind === "received" || (j === steps.length - 1 && (ebl.state === "elsewhere" || (ebl.state === "surrendered" && !!x.platform)));
+    const gone = (j: number) => steps[j + 1]?.kind === "received" || (j === steps.length - 1 && (stage === "elsewhere" || (stage === "surrendered" && !!x.platform)));
     switch (x.kind) {
       // a bank returning documents it refused gives possession back the same way
       case "endorsed": case "returned": out.push({ key, stay, kind: "move", action: "TRANSFER_POSSESSION", by: x.by, to: x.to, ...who }); break;

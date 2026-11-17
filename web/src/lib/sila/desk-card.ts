@@ -7,6 +7,7 @@ import { cmpDate, fileParties, isActionable, isDone, isOverdue, shippedBy, hasAr
 import { planFor, type Words } from "./plan";
 import { type Actor, canAcceptOrder, guaranteeKeeps } from "./policy";
 import type { ChecklistItem, Me, Shipment, State } from "./types";
+import { billIssuedOnce, draftBill } from "./bills";
 
 // A file's lines on a desk's lists (overview.tsx Arriving, DueSoon), as one reader sees them: where the goods are, and
 // the documents still owed on it with a due date, by who owes them. The lists lay them out and decide nothing; the walks
@@ -17,7 +18,7 @@ const b = (en: string, ar: string): Bi => ({ en, ar });
 /** A file with no sailing date yet whose bill the carrier is drafting on a vessel it named: booked, on that vessel (the
  * draft carries the carrier's booking; the sailing date comes with the bill as issued). */
 export function bookedOn(s: Shipment): Bi | undefined {
-  const v = s.bl && !s.bl.doc ? s.bl.vessel.trim() : "";
+  const f = draftBill(s), v = f && !billIssuedOnce(s) ? f.vessel.trim() : "";
   return v ? renderBi(msg("deskCard.bookedOn.1", { v: { code: `${v}` } })) : undefined;
 }
 

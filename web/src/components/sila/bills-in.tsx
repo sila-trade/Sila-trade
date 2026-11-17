@@ -9,6 +9,7 @@ import { useSay } from "./bits";
 import { billsReachedWords } from "@/lib/sila/file-words";
 import { BILLS_IN_UI } from "@/lib/sila/bank-ui";
 import { UI } from "@/lib/sila/ui-words";
+import { originalsSending } from "@/lib/sila/bills";
 
 /**
  * Outside the banks, the importer records the original bills of lading received, by courier (or with the truck): the
@@ -19,7 +20,7 @@ export function ReceiveBills({ s, me, open, onClose }: { s: Shipment; me: Me; op
   const say = useSay();
   const owed = originalsOwed(me.st, s);
   if (!owed) return null;
-  const what = originalsWhat(s, owed), sent = s.originalsSent;
+  const what = originalsWhat(s, owed), sent = originalsSending(s);
   return (
     <Modal open={open} onClose={onClose} title={say(BILLS_IN_UI.recordTheOriginalBillsOf)}
       footer={<>

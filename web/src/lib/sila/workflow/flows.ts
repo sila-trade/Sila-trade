@@ -1,5 +1,6 @@
 import { sellerCarries } from "../incoterms";
 import type { Mode, Payment, Shipment } from "../types";
+import { guaranteeOf } from "../bills";
 
 /**
  * The order an import runs in, as the trade runs it (docs/build/TRADE-FLOWS.md): for each step, what must have
@@ -238,7 +239,7 @@ export const eventWords = (ev: string) => ev.split("|").map((x) => EVENTS[x] ?? 
 export const choicesOf = (s: Shipment): Choices => ({
   payment: s.payment, collection: s.payment === "cad" ? s.collection ?? "dp" : undefined, mode: s.mode,
   bill: s.mode === "sea" ? (s.billKind ?? "paper") as Choices["bill"] : undefined, books: sellerCarries(s.incoterm) ? "seller" : "buyer",
-  ...(s.guarantee ? { guarantee: true } : {}),
+  ...(guaranteeOf(s) ? { guarantee: true } : {}),
   ...(s.drawnUnder ? { drawn: true } : {}),
   ...(s.shippedAtOpening ? { late: true } : {}),
   ...(s.multimodal ? { multimodal: true } : {}),

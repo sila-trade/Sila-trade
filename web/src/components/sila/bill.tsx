@@ -13,6 +13,7 @@ import { billVersionWords, eblClauseWords, freightByTermsWords, originalsWords, 
 import { PortPicker } from "./place-picker";
 import { onDay } from "./sailing";
 import { BILL_UI } from "@/lib/sila/bill-ui";
+import { billIssuedOnce } from "@/lib/sila/bills";
 
 // the originals issued, in words as a bill states them
 
@@ -149,7 +150,7 @@ export function BlFields({ f, set, s, st, readOnly, titleFixed }: { f: BlForm; s
       ))}
       {sec(say(BILL_UI.transport), (
         <div className="grid gap-3 sm:grid-cols-2">
-          <div className="sm:col-span-2 sm:max-w-[50%] sm:pe-1.5">{inp("bl-number", (f.kind ?? s.billKind) === "swb" ? say(BILL_UI.seaWaybillNumber) : say(BILL_UI.billOfLadingNumber), f.number, (v) => set({ number: v.toUpperCase().replace(/\s+/g, "") }), { ltr: true, disabled: !!f.doc })}</div>
+          <div className="sm:col-span-2 sm:max-w-[50%] sm:pe-1.5">{inp("bl-number", (f.kind ?? s.billKind) === "swb" ? say(BILL_UI.seaWaybillNumber) : say(BILL_UI.billOfLadingNumber), f.number, (v) => set({ number: v.toUpperCase().replace(/\s+/g, "") }), { ltr: true, disabled: billIssuedOnce(s) })}</div>
           {inp("bl-vessel", say(SEA_BILL_FIELDS.vessel), f.vessel, (v) => set({ vessel: v }))}
           {inp("bl-voyage", say(SEA_BILL_FIELDS.voyage), f.voyage, (v) => set({ voyage: v.toUpperCase() }), { ltr: true })}
           {readOnly ? inp("bl-pol", say(SEA_BILL_FIELDS.portOfLoading), f.pol, () => {})

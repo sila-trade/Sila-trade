@@ -11,6 +11,7 @@ import { checksum, publicKeyFrom, sha256, verify, type Alg } from "./jws";
 import { ours, Retry, SYSTEM, tdFields, type DcsaCtx, type Partner, type Reply } from "./pint";
 import { queueJob } from "./queue";
 import { check } from "./schema";
+import { eblOf, isSurrenderingEbl } from "@core/bills";
 
 // DCSA's Issuance and Surrender APIs 3.0.2 (spec/ebl-issuance-3.0.2.json, spec/ebl-surrender-3.0.2.json), for a
 // carrier connected to Sila directly: it issues an eBL into Sila for a company here (its issuance manifest signed with
@@ -119,11 +120,12 @@ async function loadDoc(pool: Pool, docId: string) {
   const slice = new Slice(pool as unknown as Q);
   await slice.load({ docs: [docId] }, null);
   const doc = slice.st.docs[docId];
-  if (!doc?.ebl) return null;
-  await slice.orgs(doc.ebl.steps.flatMap((x) => [x.by, x.to]));
+  const e = eblOf(doc);
+  if (!e) return null;
+  await slice.orgs(e.steps.flatMap((x) => [x.by, x.to]));
   return { st: slice.st, doc };
 }
-const chainOf = (ctx: DcsaCtx, st: State, doc: Doc) => doc.ebl!.steps.filter((x) => x.kind === "issued" || x.kind === "endorsed" || x.kind === "returned").map((x) => {
+const chainOf = (ctx: DcsaCtx, st: State, doc: Doc) => eblOf(doc)!.steps.filter((x) => x.kind === "issued" || x.kind === "endorsed" || x.kind === "returned").map((x) => {
   const p = (org: string) => ({ partyName: (st.orgs[org]?.name.en ?? org).slice(0, 70), eblPlatform: ctx.platform, identifyingCodes: [{ codeListProvider: ctx.platform, partyCode: org }] });
   return { actionDateTime: new Date(x.at).toISOString(), actionCode: x.kind === "issued" ? "ISSUE" : "ENDORSE_TO_ORDER", actor: p(x.by), recipient: p(x.to) };
 });
@@ -132,18 +134,18 @@ const chainOf = (ctx: DcsaCtx, st: State, doc: Doc) => doc.ebl!.steps.filter((x)
 async function surrender(pool: Pool, ctx: DcsaCtx, docId: string, fetcher: typeof fetch): Promise<string> {
   const got = await loadDoc(pool, docId);
   const doc = got?.doc;
-  if (!got || !doc?.ebl || doc.ebl.state !== "surrendering") return "SKIP";
-  const step = doc.ebl.steps.length;
+  if (!got || !doc || !isSurrenderingEbl(doc)) return "SKIP";
+  const e = eblOf(doc)!, step = e.steps.length;
   const refuse = async (why: string) => {
     const out = await execute(pool, SYSTEM, "surrenderAnswered", [doc.id, false, why], `dcsa-sur-fail:${doc.id}:${step}`);
     if (out.changed) ctx.publish?.({ orgs: out.orgs, shipments: out.shipments });
     return "REFUSED";
   };
-  const partner = (await pool.query("select * from dcsa_partners where kind = 'carrier' and org = $1 and base_url is not null and outbound_sealed is not null order by created_at limit 1", [doc.ebl.carrier])).rows[0];
+  const partner = (await pool.query("select * from dcsa_partners where kind = 'carrier' and org = $1 and base_url is not null and outbound_sealed is not null order by created_at limit 1", [e.carrier])).rows[0];
   if (!partner) return refuse("Sila can't reach this carrier");
   let row = (await pool.query<{ id: string; body: Record<string, unknown> }>("select id, body from dcsa_requests where kind = 'surrender' and direction = 'out' and doc = $1 and state = 'sending' order by created_at desc limit 1", [doc.id])).rows[0];
   if (!row) {
-    const paper = doc.ebl.dcsa?.asked === "paper";
+    const paper = e.dcsa?.asked === "paper";
     const body = {
       surrenderRequestReference: randomUUID(), transportDocumentReference: doc.number.slice(0, 20), surrenderRequestCode: paper ? "AREQ" : "SREQ",
       ...(paper ? { reasonCode: "SWTP" } : {}), endorsementChain: chainOf(ctx, got.st, doc),
@@ -152,7 +154,7 @@ async function surrender(pool: Pool, ctx: DcsaCtx, docId: string, fetcher: typeo
     if (problems.length) return refuse(`the request isn't DCSA's: ${problems[0].path} ${problems[0].message}`);
     row = { id: randomUUID(), body };
     await pool.query("insert into dcsa_requests (id, kind, direction, partner, reference, td_checksum, body, state, doc) values ($1, 'surrender', 'out', $2, $3, $4, $5, 'sending', $6)",
-      [row.id, partner.id, body.surrenderRequestReference, doc.ebl.dcsa?.td ?? null, body, doc.id]);
+      [row.id, partner.id, body.surrenderRequestReference, e.dcsa?.td ?? null, body, doc.id]);
   }
   const { base, token } = outbound(ctx, { baseUrl: partner.base_url, outboundSealed: partner.outbound_sealed } as Partner);
   const res = await post(fetcher, `${base}/v3/ebl-surrender-requests`, token, row.body);

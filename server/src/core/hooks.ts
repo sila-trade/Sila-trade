@@ -10,6 +10,7 @@ import { queueJob, queueTransfer } from "../dcsa/queue";
 import { bump, INVITES_DAILY } from "../mail/burst";
 import { queueMail } from "../mail/outbox";
 import { HttpError, type Caller } from "./execute";
+import { eblStage } from "@core/bills";
 
 // What the server does beside the rules when a command lands, in the same transaction: invitations become one-time
 // links by e-mail, a client's invitation to register carries a token instead of the company's id, and an eBL sent to
@@ -131,7 +132,7 @@ const seatEnded = (person: (c: HookCtx) => string) => async (c: HookCtx) => {
 
 async function transfer({ q, st, args }: HookCtx) {
   const doc = st.docs[args[1] as string];
-  if (doc?.ebl?.state === "transferring") await queueTransfer(q, doc.id);
+  if (eblStage(doc) === "transferring") await queueTransfer(q, doc.id);
 }
 
 /**
@@ -177,7 +178,7 @@ export const HOOKS: Partial<Record<CommandName, Hook>> = {
   surrenderElsewhere: transfer,
   askSurrender: async ({ q, st, args }) => {
     const doc = st.docs[args[1] as string];
-    if (doc?.ebl?.state === "surrendering") await queueJob(q, "surrender", doc.id);
+    if (eblStage(doc) === "surrendering") await queueJob(q, "surrender", doc.id);
   },
   addMember: (c) => invitePerson(c),
   addPersonAt: (c) => invitePerson(c),

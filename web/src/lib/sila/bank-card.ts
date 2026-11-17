@@ -1,5 +1,5 @@
 import { type Bi, listBi } from "../i18n";
-import { eblActive } from "./bills";
+import { eblActive, isEbl } from "./bills";
 import { docAs } from "./catalog";
 import type { Meta, PageStep } from "./page";
 import { awaitingOriginals, bankOpen, heldBack, bankSetDocs, callsOnFile, creditConfirmed, eblWithPresentation, nextActs, presentationDue, setFooter, setTransport } from "./bank";
@@ -159,7 +159,7 @@ export function presentedCard(st: State, s: Shipment, org: string) {
       // the examination's deadline while the decision is to make; after it, the set to open (what to do next is the
       // bank's banner's: an act's name is its record, never an order to act)
       const todoLabel = !todo ? undefined
-        : !deciding && next.length ? b("Open", "افتحوا") : awaitingOriginals(x) ? (x.docs.some((id) => !!st.docs[id]?.ebl) ? b("Waiting for the eBL", "بانتظار سند الشحن الإلكتروني") : b("Waiting for the originals", "بانتظار الأصول")) : b("Record your decision", "سجّلوا قراركم");
+        : !deciding && next.length ? b("Open", "افتحوا") : awaitingOriginals(x) ? (x.docs.some((id) => isEbl(st.docs[id])) ? b("Waiting for the eBL", "بانتظار سند الشحن الإلكتروني") : b("Waiting for the originals", "بانتظار الأصول")) : b("Record your decision", "سجّلوا قراركم");
       // (its status beside it says what it waits for: the line says where the documents are, D476)
       return { set: x, count: docsCount(x.docs.length), standing: setStandingWords(st, s, x, org, !!todoLabel && awaitingOriginals(x)), todo: todoLabel, waiting };
     }),

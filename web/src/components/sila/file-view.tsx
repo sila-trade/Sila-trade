@@ -70,7 +70,7 @@ import { FILE_UI } from "@/lib/sila/file-ui";
 import { UI, APPOINTMENT } from "@/lib/sila/ui-words";
 import { listIn } from "@/lib/i18n";
 import { versionWords } from "@/lib/sila/doc-words";
-import { telexRelease } from "@/lib/sila/bills";
+import { billStage, telexRelease } from "@/lib/sila/bills";
 
 /** The file's identity: back link, number, goods, stage and route, then the stage tracker. Kept short so the tabs sit high. */
 export function FileHeader({ s, me, back, actions }: { s: Shipment; me?: Me; back?: { href: string; label: React.ReactNode }; actions?: React.ReactNode }) {
@@ -697,10 +697,10 @@ function DetailsModal({ s, me, onClose, only }: { s: Shipment; me: Me; onClose: 
   const termsChanged = !!terms.rule && (terms.rule !== was.rule || (!!terms.place && terms.place.code !== s.termsCode));
   // by sea, the bill of lading the buyer and seller agreed, until it is issued
   const [bill, setBill] = useState<BlKind | "">(s.billKind ?? "");
-  const billFixed = !!billRow(s)?.doc || s.bl?.state === "issued";
+  const billFixed = !!billRow(s)?.doc || billStage(s) === "issued";
   // how the goods travel, until the transport document is in (under a credit already in, the credit states it)
   const [way, setWay] = useState({ mode: s.mode as Mode, post: s.post, bulk: !!s.bulk, multimodal: !!s.multimodal });
-  const wayFixed = shipped(s) || s.bl?.state === "issued" ? say(FILE_UI.theTransportDocumentIsIn)
+  const wayFixed = shipped(s) || billStage(s) === "issued" ? say(FILE_UI.theTransportDocumentIsIn)
     : s.payment === "lc" && creditOf(st, s) ? say(FILE_UI.theLetterOfCreditStates) : undefined;
   // (the payment, while a bank acts on it; the way, while the terms are for sea only: each fixed with its reason, as Sila holds it)
   const payFixed = paymentFixed(st, s);

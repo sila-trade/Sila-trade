@@ -3,7 +3,7 @@ import { CARRIAGE_TYPES } from "../catalog";
 import { permitsFirst } from "../process";
 import { BANK_ACTS, type Shipment, type State } from "../types";
 import { readyTitle } from "../titles";
-import { originalsReceived, telexRelease } from "../bills";
+import { guaranteeOf, originalsReceived, telexRelease } from "../bills";
 
 /**
  * What a file shows has happened, as the events the orders (flows.ts) are written in. Read from the state at a moment;
@@ -76,7 +76,7 @@ export function observe(st: Pick<State, "requests" | "notices" | "bankSets" | "d
     e.add(s.payment === "cad" && s.collection === "da" ? "bank:accepted" : "bank:released");
   }
   // the goods taken against the bank's shipping guarantee, before the original bills were released
-  if (s.guarantee) e.add("guarantee");
+  if (guaranteeOf(s)) e.add("guarantee");
   const amendments = s.docs.map((d) => st.docs[d]).filter((d) => d?.type === "LC" && !!d.amendment);
   if (amendments.length || s.checklist.some((i) => i.type === "LC" && !!i.amendAsked)) e.add("amend:asked");
   if (amendments.length) e.add("amend:issued");

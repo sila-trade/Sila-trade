@@ -11,6 +11,8 @@ import { createRequire } from "node:module";
 // of the file, a row or a document that isn't classified fails, so a new state field can't slip past.
 //   node server/scripts/check-reads.mjs              fail if a file reads more state than it did, or a field is unclassified
 //   node server/scripts/check-reads.mjs --update     record the counts once they fell (never raises one)
+//   node server/scripts/check-reads.mjs --update --admit DIR   also record the files under DIR the scan didn't reach
+//                                                              before, as they are (once, when the scan widens)
 //   node server/scripts/check-reads.mjs --file F     each state read left in F, by line, with its field and area
 //   node server/scripts/check-reads.mjs --field X.y  every place that reads X.y
 //   node server/scripts/check-reads.mjs --area A     each state read of area A left, by file and line
@@ -22,13 +24,18 @@ const CONFIG = JSON.parse(fs.readFileSync(path.join(root, "docs/build/facts-fiel
 const BASELINE = path.join(root, "docs/build/reads-baseline.json");
 const arg = (k) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : undefined; };
 
-const cfg = ts.getParsedCommandLineOfConfigFile(path.join(web, "tsconfig.json"), {}, { ...ts.sys, onUnRecoverableConfigFileDiagnostic: () => {} });
-const files = cfg.fileNames.filter((f) => f.startsWith(path.join(web, "src")) && !f.endsWith(".d.ts") && !/\.test\.tsx?$/.test(f));
-const program = ts.createProgram(files, { ...cfg.options, noEmit: true, incremental: false });
-const checker = program.getTypeChecker();
+// the web app (its core, pages and screens) and the server (its routes, e-mails, jobs), each with its own compiler settings
+const projects = [["web", "src"], ["server", "src"]].map(([dir, src]) => {
+  const at = path.join(root, dir);
+  const cfg = ts.getParsedCommandLineOfConfigFile(path.join(at, "tsconfig.json"), {}, { ...ts.sys, onUnRecoverableConfigFileDiagnostic: () => {} });
+  const files = cfg.fileNames.filter((f) => f.startsWith(path.join(at, src) + path.sep) && !f.endsWith(".d.ts") && !/\.test\.tsx?$/.test(f));
+  return { files, program: ts.createProgram(files, { ...cfg.options, noEmit: true, incremental: false }) };
+});
+const program = projects[0].program;
 const problems = [];
 
 // every field of the types that list each one must be classified
+for (const p of projects) p.checker = p.program.getTypeChecker(); // (binding sets the parents the text of a node is read through)
 const typesFile = program.getSourceFile(TYPES);
 for (const st of typesFile.statements) {
   const conf = (ts.isTypeAliasDeclaration(st) || ts.isInterfaceDeclaration(st)) && CONFIG.types[st.name.text];
@@ -72,7 +79,7 @@ const isWrite = (n) => {
 const facts = new Set(CONFIG.facts), exempt = new Set(Object.keys(CONFIG.exempt));
 const reads = []; // { file, line, field, area }
 const all = {}; // field -> file -> count (every read, for --field)
-for (const sf of program.getSourceFiles()) {
+for (const { files, program: prog, checker } of projects) for (const sf of prog.getSourceFiles()) {
   if (!files.includes(sf.fileName)) continue;
   const rel = path.relative(root, sf.fileName);
   const guarded = !facts.has(rel) && !exempt.has(rel);
@@ -114,18 +121,20 @@ const now = {};
 for (const r of reads) { const f = (now[r.file] ??= {}); f[r.area] = (f[r.area] ?? 0) + 1; }
 const byArea = (counts) => { const t = {}; for (const f of Object.values(counts)) for (const [a, n] of Object.entries(f)) t[a] = (t[a] ?? 0) + n; return t; };
 const sum = (o) => Object.values(o).reduce((a, b) => a + b, 0);
-const base = fs.existsSync(BASELINE) ? JSON.parse(fs.readFileSync(BASELINE, "utf8")).files : undefined;
+let base = fs.existsSync(BASELINE) ? JSON.parse(fs.readFileSync(BASELINE, "utf8")).files : undefined;
 
 if (process.argv.includes("--update") || !base) {
   const kept = {};
   for (const [file, f] of Object.entries(now)) for (const [a, n] of Object.entries(f)) {
     const was = base?.[file]?.[a];
-    if (base && was === undefined) continue; // never adds what the baseline didn't have
-    (kept[file] ??= {})[a] = base ? Math.min(n, was) : n;
+    // (never adds what the baseline didn't have, but for the files a widened scan reaches for the first time)
+    if (base && was === undefined && !(arg("--admit") && file.startsWith(arg("--admit")) && !base[file])) continue;
+    (kept[file] ??= {})[a] = base && was !== undefined ? Math.min(n, was) : n;
   }
   const sorted = Object.fromEntries(Object.entries(kept).sort());
   fs.writeFileSync(BASELINE, `${JSON.stringify({ note: "Reads of a state field outside the fact functions (server/scripts/check-reads.mjs, docs/build/FACTS-PLAN.md), per file and area: each count may only fall, to zero.", total: sum(byArea(sorted)), areas: byArea(sorted), files: sorted }, null, 1)}\n`);
   console.log(`reads baseline ${base ? "updated" : "written"}: ${sum(byArea(sorted))} reads of state outside the fact functions`);
+  base = sorted;
 }
 
 for (const [file, f] of Object.entries(now)) for (const [a, n] of Object.entries(f)) {

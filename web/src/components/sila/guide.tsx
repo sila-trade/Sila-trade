@@ -22,6 +22,7 @@ import { anotherBankWords } from "@/lib/sila/bank-words";
 import { guideBy, guideStatus, guideSteps } from "@/lib/sila/file-page";
 import { guideItemLine, paymentStepWords, stepDocsWords } from "@/lib/sila/guide-words";
 import { L_GUIDE_UI } from "@/lib/sila/library-ui";
+import { guaranteeOf } from "@/lib/sila/bills";
 
 /**
  * The import, step by step, for this file: what has happened, what is happening now and what comes next, who does
@@ -55,7 +56,7 @@ export function Guide({ s, me, onOpen }: { s: Shipment; me: Me; onOpen: (key: st
     if (st.key === "payment") return paying(st);
     // the credit asked of a bank and not issued yet: the importer may ask another instead, from the step itself
     if (st.key === "credit") return canAskAnotherBank(me.st, s, me.actor) ? <button onClick={() => setAsking(true)} className="font-medium text-sea-700 underline-offset-2 hover:underline">{say(anotherBankWords(me.st, s).title)}</button> : null;
-    if (st.key === "arrival" && s.guarantee) return guaranteed(st);
+    if (st.key === "arrival" && guaranteeOf(s)) return guaranteed(st);
     // the goods in, the original bills still with the bank: the importer may take them against its bank's guarantee
     if (st.key === "arrival" && canRecordGuarantee(me.st, s, me.actor)) return <>{said(st)} <button onClick={() => setGuaranteeing(true)} className="font-medium text-sea-700 underline-offset-2 hover:underline">{say(L_GUIDE_UI.recordAShippingGuarantee)}</button></>;
     if (st.key !== "declaration") return null;

@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useT } from "../i18n-provider";
 import { btn, cx, field } from "../ui";
 import { useSay } from "./bits";
-import { handable, isOpen } from "@/lib/sila/engine";
+import { handable, handedBy, isOpen } from "@/lib/sila/engine";
 import { handTargets, takesBack } from "@/lib/sila/policy";
 import { handOverCard } from "@/lib/sila/file-page";
 import type { PageBlock } from "@/lib/sila/page";
@@ -35,7 +35,7 @@ export function HandOver({ s, me, back, className, block }: { s: Shipment; me: M
       {takesBack(me.st, s, me.actor) && <button onClick={() => takeBack(me.actor, s.id)} className="font-medium text-accent-text">{say(HAND_OVER_UI.takeThemBack)}</button>}
     </div>
   );
-  if (s.handedTo?.some((h) => h.from === me.org.id)) return null;
+  if (handedBy(s, me.org.id)) return null;
   if (!card) return null;
   const targets = handTargets(me.st, s, me.actor).filter((o) => !!me.st.orgs[o]);
   const own = s.checklist.filter((i) => i.owner === me.org.id && handable(s, i) && isOpen(i) && !i.doc);

@@ -17,6 +17,7 @@ import { appointmentAskWords, askedDeskLine, askedFilesWords, clearAskWords } fr
 import { brokerFiles } from "./broker-words";
 import type { Me, Shipment } from "./types";
 import { docsOn } from "./view";
+import { billIssuer, eblConcerns } from "./bills";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
@@ -88,12 +89,12 @@ export function deskPage(me: Me, now: number): PageBlock[] {
   const st = me.st, org = me.org;
   const titles: PageBlock = { id: "the eBLs", shown: false };
   if (org.kind === "bank") {
-    titles.shown = st.shipments.some((s) => docsOn(s).some((id) => { const e = st.docs[id]?.ebl; return !!e && (e.holder === org.id || e.steps.some((x) => x.by === org.id || x.to === org.id)); }));
+    titles.shown = st.shipments.some((s) => docsOn(s).some((id) => eblConcerns(st.docs[id], org.id)));
     return [papersBlock(me), ...bankBlocks(me, now), titles];
   }
   const carrier = org.kind === "carrier", importer = org.profile === "importer", broker = org.kind === "broker";
-  titles.shown = carrier ? st.shipments.some((s) => (s.line === org.id || s.bl?.issuer === org.id) && !s.cancelled)
-      || st.shipments.some((s) => docsOn(s).some((id) => { const e = st.docs[id]?.ebl; return !!e && (e.holder === org.id || e.carrier === org.id || e.steps.some((x) => x.by === org.id || x.to === org.id)); }))
+  titles.shown = carrier ? st.shipments.some((s) => (s.line === org.id || billIssuer(s) === org.id) && !s.cancelled)
+      || st.shipments.some((s) => docsOn(s).some((id) => eblConcerns(st.docs[id], org.id)))
     : !importer && st.shipments.some((s) => docsOn(s).some((id) => !!st.docs[id] && holdsEbl(st.docs[id], me.actor)));
   // (a broker's: its files still moving, and an approved declaration until its number is recorded)
   const files = broker ? brokerFiles(st, org.id).filter((s) => !isDone(s)) : liveFiles(me);
