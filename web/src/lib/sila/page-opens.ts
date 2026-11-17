@@ -5,7 +5,7 @@ import { creditPending,  titleNextNow } from "./bank";
 import { bankRole, CUSTOMS, seesDoc } from "./view";
 import { nowIso } from "./env";
 import { billIssuer, draftBill, eblOf, guaranteeLine, holdsActiveEbl, isEbl, originalsLine } from "./bills";
-import { fileParties, hasArrived, isOpen } from "./engine";
+import { fileParties, hasArrived, isOpen, owedBy } from "./engine";
 import { askedByWords, askedItemLine, askedWords, cameInWords, forwarderSendsLine, originalsCardWords, requestedLine, declineAskedWords, linkClosedWords, linkHeadWords } from "./link-words";
 import { laterWords, notYet, usuallyWords } from "./item-words";
 import { brokerLineWords, closeWords, customsSwitchWords, overviewWords } from "./file-words";
@@ -98,7 +98,7 @@ export function pageOpens(st: State, s: Shipment, org: string, a: Actor): PageBl
   // a party's own page on the file (party-screen.tsx): its head, and each document asked of it with its line
   const o = st.orgs[org], now = Date.parse(nowIso());
   if (o && org !== s.importer) {
-    const mine = s.checklist.filter((i) => i.owner === org);
+    const mine = s.checklist.filter((i) => owedBy(s, org, i));
     add("the party's page on the file", [linkHeadWords(st, s, o, { now }), linkClosedWords(st, s, o)]);
     // (a party's page carries what it declines and its order to answer in its model: file-page.ts partyFilePage)
     if (onImporterSide(s, org)) add("the party's page on the file", declineAskedWords(st, s, org));

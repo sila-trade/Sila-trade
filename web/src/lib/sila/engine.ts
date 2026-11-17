@@ -195,6 +195,17 @@ export const handable = (s: Pick<Shipment, "billKind">, it: Pick<ChecklistItem, 
 /** The hand-over a document falls under: its owner's, covering all it owes or this one. */
 export const handOf = (s: Pick<Shipment, "handedTo">, it: Pick<ChecklistItem, "owner" | "key">) =>
   s.handedTo?.find((h) => h.from === it.owner && (!h.keys || h.keys.includes(it.key)));
+/** The company that sends a row: the one its owner handed it to, else its owner. */
+export const rowSender = (s: Pick<Shipment, "handedTo" | "billKind">, it: Pick<ChecklistItem, "owner" | "key" | "type" | "question">) =>
+  (handable(s, it) && handOf(s, it)?.to) || it.owner;
+/**
+ * A row a company owes on the file: its own, handed on or not (it still sees it through), or one a party handed to it
+ * to send. What it is asked, whether its part is done and whether its link still opens the file read the same rows
+ * (manual run E2: the forwarder a supplier handed its documents to read "Everything asked of you is in" while its list
+ * said they are asked once the supplier's proforma invoice is in).
+ */
+export const owedBy = (s: Pick<Shipment, "handedTo" | "billKind">, org: string, it: Pick<ChecklistItem, "owner" | "key" | "type" | "question">) =>
+  it.owner === org || rowSender(s, it) === org;
 /** Everyone on the file, in the order the goods meet them. */
 export const partiesOf = (s: Pick<Shipment, "importer" | "exporter" | "forwarder" | "agent" | "broker"> & Partial<Pick<Shipment, "handedTo" | "suppliers">>) =>
   // (a company sending a party's documents for it is on the file too)

@@ -464,10 +464,12 @@ describe("request links", () => {
     const s = new Browser();
     s.link = await linkOf(first);
     expect((await s.call("GET", "/api/state")).statusCode).toBe(200);
-    // the importer changes supplier: the first one's link opens nothing
+    // the importer changes supplier: the first one's link opens nothing, and says it is no longer on the shipment
+    // (manual run E2: a new token made it read "not valid, may have expired")
     expect((await imp.cmd("correctDetails", [file, { exporter: next }])).json().changed).toBe(true);
-    expect((await s.call("GET", "/api/state")).statusCode).toBe(404);
-    expect((await new Browser().call("POST", "/api/auth/claim", { link: s.link, name: "Someone" })).statusCode).toBe(404);
+    const gone = await s.call("GET", "/api/state");
+    expect([gone.statusCode, gone.json().error]).toEqual([410, "link_closed"]);
+    expect((await new Browser().call("POST", "/api/auth/claim", { link: s.link, name: "Someone" })).statusCode).toBe(410);
     // the new supplier's works until the file is cancelled
     s.link = await linkOf(next);
     expect((await s.call("GET", "/api/state")).statusCode).toBe(200);

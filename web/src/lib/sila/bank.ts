@@ -1,7 +1,7 @@
 import { counted, msg, renderBi, fragment, edged } from "./msg";
 import { type Bi, lowerFirst, listIn } from "../i18n";
 import { CARRIAGE_TYPES, DOC_GROUPS, docOn, incotermOf, ORIGINAL_CERTS, PAPER_TYPES, POSTS, sellerCarries, TRANSPORT_ITEMS } from "./catalog";
-import { addDays, shippedOn, bankDocsFor, creditCallsFor, creditBank, creditDoc, DAY, docOf, drawnElsewhere, insuranceAgainst, insuranceDoc, isDeclared, land, leavesFrom, madeOutTo, orderBill, CHECK, meant } from "./engine";
+import { addDays, bankDocsFor, CHECK, creditBank, creditCallsFor, creditDoc, DAY, docOf, drawnElsewhere, insuranceAgainst, insuranceDoc, isDeclared, land, leavesFrom, madeOutTo, meant, orderBill, owedBy, shippedOn } from "./engine";
 import type { Advice, BankActKind, BankSet, ChecklistItem, Disposal, Doc, DocType, Shipment, Short, State } from "./types";
 import { fmtAmount, fmtDate, fmtMoney, kwDay, kwDays } from "../format";
 import { nowIso } from "./env";
@@ -135,6 +135,17 @@ export const proformaPending = (s: Shipment) => s.proformaPending
   ?? ((s.payment === "cad" || s.payment === "open") && !isDeclared(s) && !s.shippedAtOpening && s.checklist.some((x) => x.rule === "P-PROFORMA" && !x.doc));
 export const heldForProforma = (s: Shipment, i: { owner: string; type: string }) =>
   ((i.owner === s.exporter && i.type !== "PROFORMA") || (!!s.forwarder && s.forwarder !== s.exporter && i.owner === s.forwarder) || buyersCarriage(s, i)) && proformaPending(s);
+/**
+ * What a company's documents on the file wait for before any is asked of it: the seller's payment in advance, or its
+ * proforma invoice (none: something is asked of it, or nothing waits). Its list of what is asked and its lead read it
+ * (manual run E2: the forwarder the supplier handed its documents to read "Your documents are in" over a list that said
+ * they are asked once the proforma is in).
+ */
+export const heldOn = (s: Shipment, org: string): "advance" | "proforma" | undefined => {
+  const owed = s.checklist.filter((i) => owedBy(s, org, i));
+  if (owed.some((i) => !heldForAdvance(s, i) && !heldForProforma(s, i))) return undefined;
+  return owed.some((i) => heldForAdvance(s, i)) ? "advance" : owed.some((i) => heldForProforma(s, i)) ? "proforma" : undefined;
+};
 /** What the seller (or the importer's forwarder) isn't asked for yet: it waits for the proforma, the credit, or the payment. */
 export const heldBack = (st: Pick<State, "docs" | "orgs">, s: Shipment, i: { owner: string; type: string }) => heldForCredit(st, s, i) || heldForAdvance(s, i) || heldForProforma(s, i);
 

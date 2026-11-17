@@ -2,7 +2,7 @@ import { CARRIAGE_TYPES, isBill } from "./catalog";
 import { stepOrderOf } from "./process";
 import { agencyDue, bodyOf, forAgency } from "./agency";
 import { authority } from "./law";
-import { agentRoleOf, askedOnly, askerOfDoc, askersOf, askOfDoc, creditOnly, importersAsk, inAsk, isAsk, issuerOf, fileParties, fromFiling, gateOf, isDeclared, isOpen, isReleased, partiesOf, RELEASED_BY, strangersOn, CHECK, UNNAMED_AGENT } from "./engine";
+import { agentRoleOf, askedOnly, askerOfDoc, askersOf, askOfDoc, CHECK, creditOnly, fileParties, fromFiling, gateOf, importersAsk, inAsk, isAsk, isDeclared, isOpen, isReleased, issuerOf, owedBy, partiesOf, RELEASED_BY, strangersOn, UNNAMED_AGENT } from "./engine";
 import { answersFor, CUSTOMS, govNeeds, govSkips, isGov } from "./gov";
 import { valuationUses } from "./value";
 import { clock } from "./env";
@@ -59,7 +59,7 @@ export function linkLive(s: Shipment, r: Pick<Request, "to" | "state" | "until" 
   // still on the file that owes nothing more is told its part is done, not that it is off the file)
   // (and a party that still sends the originals, the seller by courier under open account, until it records them sent:
   // originals.ts owesOriginals; manual run 8, M126, closed the supplier's link with the original bills still to go)
-  if (isDeclared(s)) return holdsTitle || sendsOriginals || s.checklist.some((i) => i.owner === r.to && isOpen(i)) || (r.to === s.exporter && (s.payment === "lc" || s.payment === "cad") && !!s.bank && !s.bankSettled) ? "live" : on.includes(r.to) ? "done" : "closed";
+  if (isDeclared(s)) return holdsTitle || sendsOriginals || s.checklist.some((i) => owedBy(s, r.to, i) && isOpen(i)) || (r.to === s.exporter && (s.payment === "lc" || s.payment === "cad") && !!s.bank && !s.bankSettled) ? "live" : on.includes(r.to) ? "done" : "closed";
   return on.includes(r.to) ? "live" : "closed";
 }
 

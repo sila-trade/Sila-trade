@@ -1,7 +1,7 @@
 import type { Bi } from "../i18n";
 import { kwDay } from "../format";
 import { heldBack } from "./bank";
-import { agentRoleOf, isActionable, isOpen, orderOf, sharedWithCustoms } from "./engine";
+import { agentRoleOf, isActionable, isOpen, orderOf, rowSender, sharedWithCustoms } from "./engine";
 import { partyLinkWords, partyOwesWords, sentCountWords, waitingWords } from "./file-words";
 import { partyLabel } from "./plan";
 import { type Actor, byLink, releaseTargets } from "./policy";
@@ -59,7 +59,7 @@ export function partiesCard(st: State, s: Shipment, org: string, a: Actor, ws: s
   const ids = [...new Set([s.exporter, s.forwarder, s.line, s.agent, s.importer, s.broker, bank, ...targets, ...reqs.map((r) => r.to)])]
     .filter((o): o is string => !!o && (o === CUSTOMS || !!st.orgs[o]));
   // a reminder for what it can send now (not what waits on a credit, a payment or the goods' arrival)
-  const chase = (o: string) => s.checklist.filter((i) => i.owner === o && isOpen(i) && isActionable(i, s, now) && !heldBack(st, s, i)).map((i) => i.key);
+  const chase = (o: string) => s.checklist.filter((i) => rowSender(s, i) === o && isOpen(i) && isActionable(i, s, now) && !heldBack(st, s, i)).map((i) => i.key);
   const today = (iso?: string) => !!iso && kwDay(iso) === kwDay(new Date(now).toISOString());
   return {
     data: { targets, ids },

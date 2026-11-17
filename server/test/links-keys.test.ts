@@ -34,9 +34,11 @@ describe("a party taken off a file", () => {
     const next = Object.values(st.orgs).find((o) => o.email === "sales@xiamen-lighting.example")!.id;
     for (const i of s.checklist) if (i.owner === "ningbo") delete i.doc;
     COMMANDS.correctDetails(st, imp, FILE, { exporter: next });
-    expect(req.token).not.toBe(token);
+    // (its link keeps its token: opened, it says the company is no longer on the shipment, not that it isn't valid; manual
+    // run E2)
+    expect(req.token).toBe(token);
     expect(req.state).toBe("done");
-    expect(linkLive(file(), { to: "ningbo", state: "done" })).toBe("closed");
+    expect(linkLive(file(), req)).toBe("closed");
     if (doc) {
       expect(released(file(), "ningbo", doc)).toBe(false);
       // the broker that had it with the supplier still has it

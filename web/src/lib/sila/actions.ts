@@ -5,7 +5,7 @@ import { CONTACT, HOME, isHome } from "./home";
 import { type Bi, listBi, lowerFirst, arFem, arFor, arN, noStop, owns, side, termsIn, upperFirst, listIn } from "../i18n";
 import { CONSIGNMENT_NOTES, customsAt, itemsNamed, ruleName, nthOf, openingPlace, termsWords, originGroup, isBill, billRow, transportRow, transportRowType, transportDocType, LADING_DOCS, ORIGINALS_BILLS, billOfTitle, CARRIAGE_TYPES, againName, AGENT_NAME, BILL_KINDS, WAYBILLS, COUNTRY, DOC, DOC_GROUPS, billOn, docAs, docNamed, docOn, FROM_ABROAD, hasAgent, incotermOf, PAPER_TYPES, papersFor, PAYMENTS, POSTS, readField, RULES, sellerCarries, TRANSPORT_ITEMS, paymentOf, givesSailing } from "./catalog";
 import { INCOTERM_RULES } from "./incoterms";
-import { agentAtOpening, forwarderAsks, openedSinceAsked, partLabel, goodsBySupplier, agentOf, agentRoleOf, codesAt, fileCodeAt, isActionable, isAsk, isDone, isReleased, joinBi, packingKept, packingListOwed, repack, reorigin, ruleApplies, wanted, ruleDueAt, hasArrived, invoiceCurrency, originalsHow, inParts, partDocs, shippedInvoice, barredOrigin, addDays, canonRule, paperOf, addEvent, ruleNote, orderOf, kybNeed, containerList, creditDoc, isClosed, isDeclared, blComplete, blDraft, buildChecklist, exemptible, goodToAdd, itemFor, DAY, docOf, dueAt, owedFrom, strangersOn, goodsOf, isOpen, ownerOf, RELEASED_BY, partiesOf, fileParties, namedParties, readDocument, goodsCallFor, recheck, repay, rerule, reterms, retariff, recarry, nameItems, handable, suppliersOf, land, shipped, rulesAt, stage, standInLines, uid, creditBank, orderBill, postNotice, transportDoc, priceDecision, arrivalCome, datesInOrder } from "./engine";
+import { addDays, addEvent, agentAtOpening, agentOf, agentRoleOf, arrivalCome, barredOrigin, blComplete, blDraft, buildChecklist, canonRule, codesAt, containerList, creditBank, creditDoc, datesInOrder, DAY, docOf, dueAt, exemptible, fileCodeAt, fileParties, forwarderAsks, goodsBySupplier, goodsCallFor, goodsOf, goodToAdd, handable, hasArrived, inParts, invoiceCurrency, isActionable, isAsk, isClosed, isDeclared, isDone, isOpen, isReleased, itemFor, joinBi, kybNeed, land, namedParties, nameItems, openedSinceAsked, orderBill, orderOf, originalsHow, owedBy, owedFrom, ownerOf, packingKept, packingListOwed, paperOf, partDocs, partiesOf, partLabel, postNotice, priceDecision, readDocument, recarry, recheck, RELEASED_BY, reorigin, repack, repay, rerule, retariff, reterms, rowSender, ruleApplies, ruleDueAt, ruleNote, rulesAt, shipped, shippedInvoice, stage, standInLines, strangersOn, suppliersOf, transportDoc, uid, wanted } from "./engine";
 import { barredBy, dotted, goodsName, type KwLine, linesUnder, nameFileGoods, tariffLines, tariffReady } from "./tariff";
 import { filesUnder } from "./regulation/impact";
 import { type CircularReading, proposes, readCircular } from "./regulation/circular";
@@ -829,7 +829,7 @@ function tellParties(st: State, s: Shipment, except: string | string[], title: W
 }
 
 /** A party on a link with nothing left to send on the file (for a link party every notice is an e-mail). */
-const doneOnLink = (st: State, s: Shipment, org: string) => byLink(st, org) && !s.checklist.some((i) => i.owner === org && isOpen(i));
+const doneOnLink = (st: State, s: Shipment, org: string) => byLink(st, org) && !s.checklist.some((i) => owedBy(s, org, i) && isOpen(i));
 
 /** The declaration, its duty and customs' check before release concern only the importer and its broker. */
 function tellDeclarant(st: State, s: Shipment, except: string, title: Words, body: Words, mail?: Exclude<MailKind, "documents_asked">) {
@@ -2100,7 +2100,7 @@ export function takeBack(st: State, a: Actor, shipId: string) {
   if (!s.handedTo.length) delete s.handedTo;
   // the company's request keeps what is its own to send, or another party's it still sends for
   for (const r of st.requests) if (r.shipment === s.id && r.to === h!.to && r.state === "open") {
-    r.keys = r.keys.filter((k) => { const i = s.checklist.find((x) => x.key === k); return !!i && (i.owner === h!.to || sendsFor(s, { org: h!.to, person: "" }, i)); });
+    r.keys = r.keys.filter((k) => { const i = s.checklist.find((x) => x.key === k); return !!i && owedBy(s, h!.to, i); });
     if (!r.keys.length) { r.state = "done"; r.takenBack = now(); }
   }
   notify(st, wsOf(st, h!.to), h!.to, msg("notice.takeBack.1", { from: { org: a.org, role: true }, file: { code: s.id } }), msg("notice.takeBack.2"), fileHref(wsOf(st, h!.to), s.id), { mail: "update" });
@@ -5596,8 +5596,9 @@ function swapParty(st: State, s: Shipment, from: string, to: string) {
   for (const it of s.checklist) if (it.owner === from) it.owner = to;
   // a hand-over it made, or took, ends with it
   if (s.handedTo) { s.handedTo = s.handedTo.filter((h) => h.from !== from && h.to !== from); if (!s.handedTo.length) delete s.handedTo; }
-  // the links sent to the party that left stop working (a new token: the old one opens nothing)
-  for (const r of st.requests) if (r.shipment === s.id && r.to === from) { r.state = "done"; r.token = newToken(); delete r.opened; delete r.sent; }
+  // the links sent to the party that left stop working: opened, each says it is no longer on the shipment (view.ts
+  // linkLive "closed"; manual run E2: a new token made the replaced supplier's link read "not valid, may have expired")
+  for (const r of st.requests) if (r.shipment === s.id && r.to === from) { r.state = "done"; delete r.opened; delete r.sent; }
   // and what was sent to it ends there: it sees no more of it, and later versions don't follow it
   const t = now();
   for (const r of [...(s.releases ?? [])]) {
@@ -7048,7 +7049,7 @@ export function sendDigests(st: State, _a: Actor) {
     const due: Bi[] = [];
     if ((ws === "trade" || ws === "broker") && (!p.digestAt || kwDay(p.digestAt) < today)) {
       const files = st.shipments.filter((s) => !s.cancelled && !isDeclared(s) && partiesOf(s).includes(p.org) && own(s));
-      const owed = files.flatMap((s) => s.checklist.filter((i) => i.owner === p.org && isOpen(i) && !!i.dueAt && kwDay(i.dueAt) <= today && isActionable(i, s, day) && !heldBack(st, s, i)).map((i) => ({ s, i })))
+      const owed = files.flatMap((s) => s.checklist.filter((i) => rowSender(s, i) === p.org && isOpen(i) && !!i.dueAt && kwDay(i.dueAt) <= today && isActionable(i, s, day) && !heldBack(st, s, i)).map((i) => ({ s, i })))
         .sort((x, y) => x.i.dueAt!.localeCompare(y.i.dueAt!));
       for (const { s, i } of owed) due.push(kwDay(i.dueAt!) < today
         ? fileTitle(s, renderBi(msg("title.sendDigests.1", { dueAt: { date: i.dueAt }, label: { text: i.label } })))

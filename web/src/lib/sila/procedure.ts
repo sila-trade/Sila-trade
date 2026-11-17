@@ -4,7 +4,7 @@ import { HOME } from "./home";
 import { finalFor, outcomeName } from "./agency";
 import { againstTerms, docsWithBank, heldForAdvance, heldForCredit, heldForProforma } from "./bank";
 import { eblHeldByView, eblHolderOf, eblInHand, eblSurrenderedTo, guaranteeOf, isEbl, issuedBillDoc, originalsLine, originalsSentOut, originalsToReturn, telexRelease } from "./bills";
-import { arrivalCome, askedOfImporter, bankReleasedAt, beingPrepared, datesInOrder, declarationOf, declStage, filedInCustoms, fromFiling, gateOf, goodsLines, handable, handOf, hasArrived, heldByBank, holdsApproval, isAsk, isDeclared, isOpen, meant, ON_ARRIVAL, waitsFor } from "./engine";
+import { arrivalCome, askedOfImporter, bankReleasedAt, beingPrepared, datesInOrder, declarationOf, declStage, filedInCustoms, fromFiling, gateOf, goodsLines, hasArrived, heldByBank, holdsApproval, isAsk, isDeclared, isOpen, meant, ON_ARRIVAL, rowSender, waitsFor } from "./engine";
 import { inChain, isLicensedOn, type Actor } from "./policy";
 import { blocker, flag, refusals, flags, type Blocker } from "./refuse";
 import type { ChecklistItem, Shipment, State } from "./types";
@@ -99,7 +99,7 @@ export const billAtBank = (st: St, s: Shipment): Blocker[] => {
  */
 /** The company a party handed its documents to sends them for it, as received from it. */
 export const sendsFor = (s: Pick<Shipment, "handedTo" | "billKind">, a: Actor, it: Pick<ChecklistItem, "owner" | "key" | "type" | "question">) =>
-  it.owner !== a.org && handable(s, it) && handOf(s, it)?.to === a.org;
+  it.owner !== a.org && rowSender(s, it) === a.org;
 export const addsFor = (st: Pick<State, "orgs">, s: Shipment, a: Actor, it: ChecklistItem) =>
   (a.org === s.importer || (!!s.broker && a.org === s.broker)) && it.owner !== a.org && it.owner !== s.importer && it.owner !== s.broker
   && inChain(st, it.owner) && it.type !== "MANDATE" && !eblBill(s, it.type);

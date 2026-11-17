@@ -4,7 +4,7 @@ import { fmtFils, relDays } from "../format";
 import { agencyWhen, forAgency } from "./agency";
 import { answersCall, bankCalls, creditConfirmed, creditOf } from "./bank";
 import { customsAt, DECL_STATE, incotermOf, itemsNamed, POSTS } from "./catalog";
-import { agentOf, customsSide, declarationOf, declStage, hasArrived, isOpen, orderOf, postNotice, preparable, releaseOf, sharedWithCustoms, sharesOnAccept } from "./engine";
+import { agentOf, customsSide, declarationOf, declStage, hasArrived, isOpen, orderOf, postNotice, preparable, releaseOf, rowSender, sharedWithCustoms, sharesOnAccept } from "./engine";
 import { eblHolderOf, eblLive, originalsRecord, originalsToReturn, originalsTracking, originalsWhere } from "./bills";
 import { govName } from "./law";
 import { partAr } from "./parties";
@@ -95,7 +95,7 @@ export function customsSwitchWords(st: Pick<State, "orgs" | "docs" | "posts">, s
 /** The parties card (file-view.tsx PartiesCard): what is waiting to be sent on, and what each party still owes. */
 export const waitingWords = (n: number): Bi | undefined => (n ? fragment(msg("fileWords.customsSwitchWords.2", { count: counted("document", n) })) : undefined);
 export function partyOwesWords(st: Pick<State, "orgs">, s: Shipment, o: string): Bi {
-  const owed = s.checklist.filter((i) => i.owner === o && isOpen(i));
+  const owed = s.checklist.filter((i) => rowSender(s, i) === o && isOpen(i));
   if (owed.length) { const names = itemsNamed(s, owed); return b(names.map((x) => x.en).join(" · "), names.map((x) => x.ar).join(" · ")); }
   // (the party arranging the clearance owes the broker's name, not a document)
   if (o === clearanceParty(s)) {

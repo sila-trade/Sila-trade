@@ -2,13 +2,13 @@ import { msg, renderBi, fragment } from "./msg";
 import { listBi, type Bi } from "../i18n";
 import { pageOpens } from "./page-opens";
 import { accountLineCard, carriageCard, collectionInstructionCard, eblAccountCard, messagesCard, orderAnswerCard, orderChangeCard, ownChecksCard, partyAdvanceCard, verifyCard } from "./party-cards";
-import { creditConfirmed, creditOf, creditPending, heldForAdvance, heldForProforma } from "./bank";
+import { creditConfirmed, creditOf, creditPending, heldForAdvance, heldForProforma, heldOn } from "./bank";
 import { creditCancelWords, financingWords } from "./acts-words";
 import { kybStatus } from "./kyb";
 import { amendmentCard, collectionStepList, collectionTermsRows, comingCard, goodsCard, presentCard, presentedCard } from "./bank-card";
 import { billIssuedOnce, billIssuer, billShipper, billStage, draftBill, guaranteeLine, guaranteeOf, handOverBy, isEbl } from "./bills";
 import { askedAgain, billRow, DOC_GROUPS, docAs, docOn, isBill, sellerCarries, TRANSPORT_ITEMS } from "./catalog";
-import { agentOf, declStage, dueOf, handable, handOf, hasArrived, isAsk, isDeclared, isOpen, reasonNow, ruleNote, verifyAsk } from "./engine";
+import { agentOf, declStage, dueOf, handable, handOf, hasArrived, isAsk, isDeclared, isOpen, owedBy, reasonNow, ruleNote, verifyAsk } from "./engine";
 import { partAr } from "./parties";
 import { sendsForYouWords } from "./file-words";
 import { clock } from "./env";
@@ -21,7 +21,7 @@ import { amendmentNote, ownWarnings } from "./doc-words";
 import { askedByWords, askedDueWords, askedItemLine, askedWords, cameInWords, handedRowWords, declineAskedWords, handOverAskWords, draftCheckWords, lineIssuesWords, linkHeadWords, originalsCardWords } from "./link-words";
 import { releasedCard } from "./link-card";
 import { originalsFor, originalsSentBy } from "./originals";
-import { sendsFor, submitBlockers } from "./procedure";
+import { submitBlockers } from "./procedure";
 import { usuallyWords } from "./item-words";
 import { correctable } from "./plan";
 import { blPreference, sheetOn, sheetTo } from "./guide";
@@ -464,10 +464,10 @@ export function askedList(st: State, s: Shipment, org: string, now: number) {
   const o = st.orgs[org];
   const creditWait = org === s.exporter && s.payment === "lc" && !creditConfirmed(st, s);
   const first = (i: ChecklistItem) => (i.type === "PROFORMA" ? 0 : i.type === "INV" ? 1 : 2);
-  const owed = s.checklist.filter((i) => i.owner === org || sendsFor(s, { org, person: "" }, i));
+  const owed = s.checklist.filter((i) => owedBy(s, org, i));
   const items = owed.filter((i) => (!creditWait || i.type === "PROFORMA") && !heldForAdvance(s, i) && !heldForProforma(s, i)).sort((a, b) => first(a) - first(b) || byDue(a, b));
   // nothing asked yet: what its documents wait for (the payment, or the supplier's proforma invoice)
-  const held = items.length ? undefined : owed.some((i) => heldForAdvance(s, i)) ? "advance" as const : owed.some((i) => heldForProforma(s, i)) ? "proforma" as const : undefined;
+  const held = items.length ? undefined : heldOn(s, org);
   const left = items.filter(isOpen).length, fixes = items.filter((i) => isOpen(i) && sentBack(i)).length;
   const counts = new Map<string, number>();
   for (const i of items) { const due = dueOf(i); if (isOpen(i) && due && !creditCalls(i)) counts.set(due, (counts.get(due) ?? 0) + 1); }

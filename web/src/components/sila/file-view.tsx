@@ -65,6 +65,7 @@ import { Explain, IncotermHelp, TermHelp } from "./explain";
 import { TERM } from "@/lib/sila/terms";
 import { HOME } from "@/lib/sila/home";
 import { FinancingCard } from "./financing";
+import { brokerChoices } from "@/lib/sila/broker-window";
 import { amendWords, brokerModalWords, closeOf, closeWords, creditDrawWords, customsCardWords, customsSwitchWords, historyTitle, originalsBackWords, returnReasonWords } from "@/lib/sila/file-words";
 import { FILE_UI } from "@/lib/sila/file-ui";
 import { UI, APPOINTMENT } from "@/lib/sila/ui-words";
@@ -72,7 +73,7 @@ import { listIn } from "@/lib/i18n";
 import { versionWords } from "@/lib/sila/doc-words";
 import { billStage, telexRelease } from "@/lib/sila/bills";
 import { docIn, questionOpen, rowDoc, rowDocId } from "@/lib/sila/rows";
-import { brokerAskedOn, brokerAwaited, clearanceOf, namedBroker, openedShipped, orderAnswer, turnedDownBy } from "@/lib/sila/stage";
+import { brokerAwaited, clearanceOf, openedShipped, orderAnswer, turnedDownBy } from "@/lib/sila/stage";
 import { cancelOutcome, creditCancelOf } from "@/lib/sila/money";
 
 /** The file's identity: back link, number, goods, stage and route, then the stage tracker. Kept short so the tabs sit high. */
@@ -491,32 +492,17 @@ function BrokerModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => v
   const { L } = useT();
   const say = useSay();
   const st = me.st;
-  const mine = st.mandates.filter((m) => m.importer === s.importer);
   const broker = (id: string) => st.orgs[id];
-  const usable = (id: string) => !!broker(id) && !broker(id).suspended;
-  // a file with its broker goes to another appointed broker; one without may also wait for, or sign, another
-  const changing = !!s.broker;
-  const appointed = [...new Set(mine.filter((m) => m.state === "active").map((m) => m.broker))].filter((id) => usable(id) && id !== s.broker);
-  // registered and waiting for the importer's signature, or its broker before: signed again here
-  // asked: signed, waiting for the broker's answer
-  const asked = changing ? [] : [...new Set(mine.filter((m) => m.state === "requested").map((m) => m.broker))].filter(usable);
-  // (one that declined is no broker before: it is on Sila's list, to ask again)
-  const toSign = changing ? [] : [...new Set(mine.filter((m) => (m.state === "pending" || (m.state === "ended" && !m.declined)) && broker(m.broker)?.member).map((m) => m.broker))].filter((id) => usable(id) && !appointed.includes(id) && !asked.includes(id));
-  const invited = changing ? [] : [...new Set(mine.filter((m) => m.state === "pending" && !broker(m.broker)?.member).map((m) => m.broker))].filter((id) => !!broker(id));
-  const known = new Set([...appointed, ...asked, ...toSign, ...invited]);
-  // the brokerage the party arranging the clearance named, for the importer to sign
-  const awaitedId = brokerAwaited(s);
-  const namedBy = awaitedId && namedBroker(s) === awaitedId && !brokerAskedOn(s) ? awaitedId : "";
+  // the brokerages to choose from, each with what choosing it does, and the one chosen as it opens (broker-window.ts)
+  const { changing, namedBy, choices, known, first } = brokerChoices(st, s);
   type Pick = { how: "give" | "sign" | "wait"; id: string } | { how: "invite" };
-  const [pick, setPick] = useState<Pick | null>(() => awaitedId && known.has(awaitedId)
-    ? { how: toSign.includes(awaitedId) ? "sign" : awaitedId === namedBy && appointed.includes(namedBy) ? "give" : "wait", id: awaitedId }
-    : appointed[0] ? { how: "give", id: appointed[0] } : null);
+  const [pick, setPick] = useState<Pick | null>(() => (first ? { how: first.how, id: first.id } : null));
   // (the importer's answer on this file, where it gave one: ticked unless it said no)
   const [share, setShare] = useState(!customsDeclined(s));
   const [sign, setSign] = useState(false);
   const [invite, setInvite] = useState("");
   const [invited_, setInvited] = useState("");
-  const bw = brokerModalWords(st, s, { changing, named: !!namedBy, invited: invited_ || undefined }), namedNote = say(bw.named), namedYours = say(bw.namedYours);
+  const bw = brokerModalWords(st, s, { changing, named: !!namedBy, invited: invited_ || undefined });
   const [invitedOrg, setInvitedOrg] = useState("");
   const on = (p: Pick) => !arr && !!pick && pick.how === p.how && (!("id" in p) || ("id" in pick && pick.id === p.id));
   // or the clearance left to another party, which names the broker: the importer's forwarder, the shipping line (by
@@ -572,23 +558,7 @@ function BrokerModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => v
       ) : (
       <div className="space-y-2">
         <p className="mb-3 text-[12.5px] text-muted">{L(s.goods)} {say(FILE_UI.from)} {L(st.orgs[s.exporter]?.short ?? { en: "", ar: "" })}</p>
-        {[
-          ...appointed.map((id) => ({ p: { how: "give" as const, id }, note: id === namedBy ? namedYours : say(APPOINTMENT.coveredNote) })),
-          ...asked.map((id) => ({ p: { how: "wait" as const, id }, note: id === brokerAwaited(s)
-            ? say(FILE_UI.askedThisShipmentGoesTo)
-            : say(FILE_UI.askedThisShipmentCanWait) })),
-          ...toSign.map((id) => ({ p: { how: "sign" as const, id }, note: id === namedBy ? namedNote : mine.some((m) => m.broker === id && m.state === "pending" && m.invitedBy === id)
-            ? say(FILE_UI.itInvitedYouSignIts)
-            : mine.some((m) => m.broker === id && m.state === "pending")
-            ? say(FILE_UI.registeredOnSilaSignIts)
-            : say(FILE_UI.yourBrokerBeforeSignA) })),
-          ...invited.map((id) => ({ p: { how: "wait" as const, id }, note: id === brokerAwaited(s)
-            ? mine.some((m) => m.broker === id && m.state === "requested")
-              ? say(FILE_UI.invitedNotOnSilaYet)
-              : say(FILE_UI.invitedNotOnSilaYet2)
-            : say(FILE_UI.invitedNotOnSilaYet3) })),
-        // the one this shipment waits for, first
-        ].sort((a, b) => Number(b.p.id === brokerAwaited(s)) - Number(a.p.id === brokerAwaited(s))).map(({ p, note }) => card(p, note))}
+        {choices.map((c) => card({ how: c.how, id: c.id }, say(c.note)))}
         {!changing && (
         <div className={choice(on({ how: "invite" }))}>
           <button onClick={() => { setPick({ how: "invite" }); setArr(null); }} className="w-full text-start">

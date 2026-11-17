@@ -10,18 +10,18 @@ import { dutyCard } from "@core/goods-card";
 import { goodsWaitingWords } from "@core/goods-words";
 import { resetEnv, setEnv } from "@core/env";
 import { askedItemLine, declineAskedWords, declinedWords, emailCorrectedWords, handOverAskWords, leftWords } from "@core/link-words";
-import { asksCorrected, byArrival, dueOf, fileCodeAt, isDueSoon, isOverdue, proformaCheck, reasonNow, weightMismatch } from "@core/engine";
+import { asksCorrected, byArrival, dueOf, fileCodeAt, handOf, isDueSoon, isOverdue, proformaCheck, reasonNow, weightMismatch } from "@core/engine";
 import { askedBriefWords, askedDeskLine, askedLine, brokerDeclineLine, brokerDeclineTitle } from "@core/requests-words";
 import { shipmentsAskedOf } from "@core/requests-card";
 import { dueAcross } from "@core/desk-card";
 import { stepsOf } from "@core/process";
-import { canAskDocument } from "@core/policy";
+import { canAskDocument, partDone } from "@core/policy";
 import { deskPage } from "@core/desk-page";
 import { declarationCard } from "@core/declaration-card";
 import { ownWarnings, packingAskedWords, versionChanges, wrongTitleWords } from "@core/doc-words";
 import { askedDueWords } from "@core/link-words";
 import { askedRowCard } from "@core/file-page";
-import { askVsInvoice, presetAct, setGoods } from "@core/bank";
+import { askVsInvoice, heldForProforma, heldOn, presetAct, setGoods } from "@core/bank";
 import { askVsInvoiceWords } from "@core/bank-words";
 import { customsValue } from "@core/value";
 import { declarationCardWords, supplierClearsWords } from "@core/file-words";
@@ -923,5 +923,23 @@ describe("an order the supplier declined (manual run E2)", () => {
     expect(canAskDocument(st, s, supplier)).toBe(false);
     expect(canAskDocument(st, s, imp)).toBe(true);
     expect(() => COMMANDS.askDocument(st, supplier, id, "PL", "gulf")).toThrow(/Only a company on the file/);
+  });
+});
+
+describe("a forwarder the supplier handed its documents to, while they wait for its proforma invoice (manual run E2)", () => {
+  beforeEach(() => { resetEnv(); setEnv({ sandbox: true, now: () => Date.parse(AT) }); st = seed(AT); });
+  it("its part isn't done: it reads that its documents are asked once the proforma is in, never that everything asked of it is in", () => {
+    const id = open();
+    COMMANDS.answerOrder(st, supplier, id, true);
+    COMMANDS.handOver(st, supplier, id, { name: "Ningbo Harbour Forwarding", email: "ops@ningbo-harbour.example", country: "CN" });
+    const s = file(id), fwd = s.handedTo![0].to;
+    // (open account: the supplier's documents but the proforma wait for it, bank.ts proformaPending)
+    expect(s.checklist.some((i) => handOf(s, i)?.to === fwd && heldForProforma(s, i))).toBe(true);
+    expect(partDone(s, fwd)).toBe(false);
+    const me = meOf(fwd) as unknown as Parameters<typeof planFor>[1];
+    const p = planFor(me.st.shipments.find((x) => x.id === id)!, me, Date.parse(AT), words as never);
+    expect([p.tone, p.title]).toEqual(["wait", "Waiting for Ningbo Everbright Lighting's proforma invoice"]);
+    expect(p.body).toBe("The deal comes first. You are then asked for the documents it handed you to send for it.");
+    expect(heldOn(s, fwd)).toBe("proforma");
   });
 });

@@ -8,6 +8,7 @@ import { canDeclineRequest, canNameBroker } from "@core/policy";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
 import { askedBrief, linkLive, viewFor } from "@core/view";
+import { brokerChoices } from "@core/broker-window";
 import { declinedLinkWords } from "@core/link-words";
 import { AT_ONCE, MAIL } from "@core/mail";
 import { linesFor } from "@core/parties";
@@ -197,5 +198,17 @@ describe("a forwarder, line or agent declines what it was asked for", () => {
     expect(p.title).toMatch(/declined shipment/);
     expect(p.body).toMatch(/No capacity this week/);
     expect(p.primary?.kind).toBe("broker");
+  });
+
+  it("the broker window says the brokerage declined this shipment, puts it last and doesn't choose it (manual run E2)", () => {
+    const id = COMMANDS.createShipment(st, imp, { mode: "sea", country: "CN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "CIF Shuwaikh", codes: ["940542000000"], share: false, payment: "open", billKind: "swb" }) as string;
+    COMMANDS.appointBroker(st, imp, "mirqab", false, id);
+    COMMANDS.declineShipment(st, actor("mirqab"), id, "No capacity this week.");
+    const w = brokerChoices(st, file(id));
+    const c = w.choices.find((x) => x.id === "mirqab")!;
+    expect(c.note.en).toMatch(/^Declined this shipment on .+: "No capacity this week\."$/);
+    expect(c.note.ar).toMatch(/^اعتذر عن هذه الشحنة في .+: «No capacity this week»\.$/);
+    expect(w.choices.at(-1)!.id).toBe("mirqab");
+    expect(w.first?.id).not.toBe("mirqab");
   });
 });

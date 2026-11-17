@@ -4,7 +4,7 @@ import { advancePending, adviceDue, awaitingOriginals, creditConfirmed, creditOf
 import { DOC_GROUPS, hasAgent, PAPER_TYPES, papersFor, sellerCarries, TRANSPORT_ITEMS, billRow } from "./catalog";
 import { LIBRARY } from "./library";
 import { lineOf } from "./tariff";
-import { amendmentWaiting, askedOnly, askersOf, beingPrepared, billsOut, collectingOf, customsReview, customsSide, declarationOf, declStage, docOf, exemptible, filedInCustoms, fileParties, handable, handedBy, hasArrived, isAsk, isClosed, isDeclared, isDone, isOpen, isReleased, namedParties, orderBill, orderOf, paperBills, partiesOf, priceDecision, reachedCustomsAt, releaseOf, sharedWithCustoms, strangersOn } from "./engine";
+import { amendmentWaiting, askedOnly, askersOf, beingPrepared, billsOut, collectingOf, customsReview, customsSide, declarationOf, declStage, docOf, exemptible, filedInCustoms, fileParties, handable, handedBy, hasArrived, isAsk, isClosed, isDeclared, isDone, isOpen, isReleased, namedParties, orderBill, orderOf, owedBy, paperBills, partiesOf, priceDecision, reachedCustomsAt, releaseOf, sharedWithCustoms, strangersOn } from "./engine";
 import { afterFilingOn, agenciesAct, clock, inSandbox } from "./env";
 import { kwDay } from "../format";
 import type { Bi } from "../i18n";
@@ -227,7 +227,7 @@ export const sentForSeller = (s: Pick<Shipment, "exporter" | "forwarder" | "inco
   org === s.exporter && !!s.forwarder && sellerCarries(s.incoterm) && i.owner === s.forwarder && !fromQuestion(i);
 export const partDone = (s: Shipment, org: string) => {
   if (onImporterSide(s, org) || isDone(s)) return isDone(s);
-  if (s.checklist.some((i) => i.owner === org && isOpen(i))) return false;
+  if (s.checklist.some((i) => owedBy(s, org, i) && isOpen(i))) return false;
   // (the agent that delivered against the bank's shipping guarantee holds it until an original bill is handed in)
   if (org === s.agent && guaranteeOut(s)) return false;
   if (org !== s.exporter) return true;
