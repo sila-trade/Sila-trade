@@ -5,7 +5,7 @@ import { RULES } from "@core/catalog";
 import { extrasFor } from "@core/library";
 import { planFor } from "@core/plan";
 import { approveBlockers } from "@core/procedure";
-import { viewFor } from "@core/view";
+import { releasePlan, viewFor } from "@core/view";
 import { asksCorrected, goodToAdd, itemFor, recarry, runChecks } from "@core/engine";
 import { resetEnv, setEnv } from "@core/env";
 import { sheetRows } from "@core/filing";
@@ -38,6 +38,12 @@ const open = (o: { country?: string; codes?: string[] } = {}) => {
 const fans = (o: Record<string, unknown> = {}) => ({ hs: "841451100001", desc: { en: "Table fans", ar: "مراوح طاولة" }, qty: 1000, unit: "PCE", unitPrice: 10, value: 10000, origin: "CN", ...o });
 // each line's packages and its gross and net weight, as Instruction 43/2024 asks of the invoice
 const weighed = { packages: 100, grossKg: 2000, netKg: 1800 };
+// the importer's file: its step's title, its line and what it adds under them (plan.ts)
+const importerLead = (id: string) => {
+  const v = viewFor(st, "gulf"), s = v.shipments.find((x) => x.id === id)!, p = Object.values(v.people).find((x) => x.org === "gulf" && !x.left)!;
+  const plan = planFor(s, { ws: "trade", org: v.orgs.gulf, person: p, actor: { org: "gulf", person: p.id }, admin: true, licensed: true, st: v } as never, Date.parse(AT), words as never);
+  return [plan.title, plan.body, ...(plan.also ?? [])].join(" | ");
+};
 let n = 0;
 const invoice = (id: string, lines: Record<string, unknown>[], more: Record<string, unknown> = {}) =>
   FORM.submitDocument(st, seller, id, item(id, "INV")!.key, pdf(`INV-${id}-${n++}`), "link", undefined, { number: `INV-${id}-${n}`, currency: "USD", incoterm: "CIF Shuwaikh", total: 10000, marks: "GULF / KUWAIT / 1-100", lines, ...more } as unknown as Entered);
@@ -94,11 +100,7 @@ describe("the certificate of origin under Customs Instruction 43/2024", () => {
     // the importer or its broker may ask for a corrected invoice from the flag (checks.tsx)
     expect(asksCorrected(st, c)).toBe(true);
     // and the importer's file says it under its step, as a price difference is (plan.ts)
-    const lead = () => {
-      const v = viewFor(st, "gulf"), s = v.shipments.find((x) => x.id === id)!, p = Object.values(v.people).find((x) => x.org === "gulf" && !x.left)!;
-      const plan = planFor(s, { ws: "trade", org: v.orgs.gulf, person: p, actor: { org: "gulf", person: p.id }, admin: true, licensed: true, st: v } as never, Date.parse(AT), words as never);
-      return [plan.title, plan.body, ...(plan.also ?? [])].join(" | ");
-    };
+    const lead = () => importerLead(id);
     expect(lead()).toContain("The invoice's origin differs from the file: Vietnam on the invoice, China when the file was opened. If the invoice is right, correct the file's origin; if not, ask for a corrected commercial invoice.");
     // and the licensed broker sees it under the signing step, as a price difference, before declaring the origin
     // (on signing, the declaration taken as prepared: declaration-card.ts aheadAll)
@@ -145,8 +147,14 @@ describe("the packing list under Customs Instruction 43/2024", () => {
     expect(item(id, "PL")).toBeUndefined();
     expect(extrasFor(file(id), "exporter", Date.parse(AT)).map((e) => e.type)).toContain("PL");
     expect(extrasFor(file(id), "importer", Date.parse(AT)).map((e) => e.type)).not.toContain("PL");
+    const sent = releasePlan(st, file(id))!;
+    COMMANDS.releaseDocuments(st, imp, id, sent.to, sent.docs, sent.plan);
     COMMANDS.addDocument(st, seller, id, "PL", pdf(`PL-${id}`), { number: `PL-${id}`, marks: "GULF / KUWAIT / 1-100", lines: [fans(weighed)] } as unknown as Entered);
     expect(file(id).docs.map((d) => st.docs[d]?.type)).toContain("PL");
+    // the importer sends it on to those that use it, never told the file needs it: the invoice stood in for it (manual
+    // run E1, "The packing list from Cerámica Azahar S.L. is in. It is needed for this shipment.")
+    expect(importerLead(id)).toMatch(/^Send the packing list to /);
+    expect(importerLead(id)).not.toContain("needed");
     // asked, it is sent in its own place on the list and not offered twice
     correct(id, [fans()]);
     expect(item(id, "PL")?.state).toBe("to_submit");

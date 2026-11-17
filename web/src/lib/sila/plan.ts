@@ -1019,10 +1019,14 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
       // who gets them: the parties that use them, and those that had an earlier version, users or not (a new version
       // replaces theirs: a broker or customs sent the CMR before the truck changed reads that, not that it needs it)
       // (the step's title names who gets them: the line says why, never naming them again; manual runs M1-M11, F8)
+      // (needed only where the file asks for each: one added beyond its list goes to those that use it, the title
+      // says who, and no line calls it needed; manual run E1, the supplier's own packing list "needed for this
+      // shipment" where the invoice stood in for it under Customs Instruction 43/2024)
+      const asked = group.docs.every((id) => s.checklist.some((i) => i.doc === id));
       const sendTo = (to: string[], them: string) => {
         const had = to.filter((o) => group.docs.every((id) => hadEarlier(st, s, id).includes(o)));
         const use = to.filter((o) => !had.includes(o));
-        return [use.length ? inLang(tx, msg("lead.planOf.202", { part2: { text: { en: them === "them" ? "They are" : "It is", ar: them === "them" ? "وهذه المستندات مطلوبة" : "وهذا المستند مطلوب" } } })) : "",
+        return [use.length && asked ? inLang(tx, msg("lead.planOf.202", { part2: { text: { en: them === "them" ? "They are" : "It is", ar: them === "them" ? "وهذه المستندات مطلوبة" : "وهذا المستند مطلوب" } } })) : "",
           had.length ? inLang(tx, msg("lead.planOf.203", { part2: { text: { en: them === "them" ? "They replace" : "It replaces", ar: them === "them" ? "وهي تحل" : "وهو يحل" } } })) : ""].filter(Boolean).join(" ");
       };
       // what the bank asks of it next, with its date, so a dated payment isn't hidden behind a one-click send

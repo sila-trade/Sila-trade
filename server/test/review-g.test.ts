@@ -40,6 +40,22 @@ describe("run G", () => {
     expect(st.mails.some((m) => m.to === s.exporter && m.shipment === s.id && /corrected the shipment.s details · /.test(m.subject.en))).toBe(false);
   });
 
+  it("a code changed under the same goods' name says the code alone, no goods line from a name to itself (manual run E1)", () => {
+    const s = st.shipments.find((x) => !!x.broker && !isDeclared(x) && x.checklist.some((i) => i.type === "INV" && !!i.doc) && !x.checklist.some((i) => i.state === "needs_correction") && runChecks(st, x).every((c) => c.state !== "fail"))!;
+    const inv = st.docs[s.checklist.find((i) => i.type === "INV" && !!i.doc)!.doc!];
+    inv.lines ??= s.lines.map((l) => ({ ...l }));
+    const broker = { org: s.broker!, person: Object.values(st.people).find((p) => p.org === s.broker && !p.left)!.id };
+    const rest = s.lines.slice(1).map((l) => l.hs);
+    COMMANDS.correctDetails(st, broker, s.id, { codes: ["690721000000", ...rest] });
+    const goods = st.shipments.find((x) => x.id === s.id)!.goods.en;
+    const mails = st.mails.length;
+    COMMANDS.correctDetails(st, broker, s.id, { codes: ["690722000000", ...rest] });
+    expect(st.shipments.find((x) => x.id === s.id)!.goods.en).toBe(goods);
+    // (the newest first: notify puts each new e-mail at the head)
+    const told = st.mails.slice(0, st.mails.length - mails).filter((m) => m.to === s.importer && m.shipment === s.id);
+    expect(told.map((m) => [m.subject.en, m.lines?.map((l) => l.en)])).toEqual([[expect.stringMatching(/corrected the shipment.s details/), ["Tariff code: 6907.21.00.00.00 → 6907.22.00.00.00"]]]);
+  });
+
   it("a licensed broker signing in one go sees what the checks only flag before it signs: a container whose check digit fails", () => {
     const s = st.shipments.find((x) => x.mode === "sea" && !!x.broker && x.declaration.state === "not_ready" && x.checklist.some((i) => ["BL", "SWB"].includes(i.type) && !!i.doc)
       && Object.values(st.people).some((p) => p.org === x.broker && isLicensed(p)))!;
