@@ -413,6 +413,22 @@ describe("a document's fields and goods, read where they are printed", () => {
     expect((await readWithRules("BANKADV", bytes)).reading).toMatchObject({ number: { value: "STB-IC-26-0930" }, total: { value: 59000 }, currency: { value: "USD" }, validUntil: { value: "2026-11-12" } });
   });
 
+  it("a bank's request for payment: the amount it labels to pay, the collection's and the charges, never the collection's alone (manual run E6, F4)", async () => {
+    // the run's advice of documents: "Amount USD 45,500" in its head, the table's foot "To pay against release of the
+    // documents" over USD 45,585 with the charges for the drawee's account
+    const bytes = await pdf([
+      { x: 48, y: 50, s: "Advice of documents received for collection", size: 12 },
+      ...row(90, [[48, "Our reference"], [250, "Date"], [420, "Amount"]]),
+      ...row(104, [[48, "GB-IC-26-3640"], [250, "2026-11-18"], [420, "USD 45,500"]]),
+      ...row(140, [[48, "Item"], [420, "Amount"]]),
+      ...row(154, [[48, "Collection under invoice SKN/EXP/26/0621, at sight"], [420, "USD 45,500"]]),
+      ...row(166, [[48, "Collection charges (for the drawee's account)"], [420, "USD 85"]]),
+      ...row(180, [[48, "To pay against release of the documents"], [420, "USD 45,585"]]),
+      { x: 48, y: 210, s: "Please pay by 2026-11-25 at our counter or through your online banking.", size: 9 },
+    ]);
+    expect((await readWithRules("BANKADV", bytes)).reading).toMatchObject({ number: { value: "GB-IC-26-3640" }, total: { value: 45585 }, currency: { value: "USD" } });
+  });
+
   it("a transfer printed as its SWIFT MT103: reference, value date, amount and the beneficiary's account (R10, 5 Nov)", async () => {
     const swift = ["{1:F01KITBKWKWAXXX0000000000}{2:O1031015261105BHBKDEBBXXXX}", ":20:KITB-MT103-26-1135", ":23B:CRED", ":32A:261105EUR13000,00", ":33B:EUR13000,00",
       ":50K:/KW81KITB0000000000001234567890", "HAWALLY TEST IMPORTS P102923", ":57A:BHBKDEBB", ":59:/DE89370400440532013000", "SCHREIBWAREN BERLIN R10", ":70:ADVANCE PAYMENT SB-PI-26-1135", ":71A:SHA"];
