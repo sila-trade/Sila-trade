@@ -6,7 +6,7 @@ import { setCard, setPage } from "./bank-card";
 import { actMeta, adviceWords, calledForBy, collectionTermsLine, draweeSaidWords, notToPick, toBankLabel } from "./bank-words";
 import { DOC, docAs, docOn } from "./catalog";
 import { withVersion } from "./doc-words";
-import { onePage, pageNames, pageThings, type PageBlock } from "./page";
+import { metaLine, onePage, pageNames, pageThings, type Meta, type PageBlock } from "./page";
 import type { Actor } from "./policy";
 import type { BankSet, Shipment, State } from "./types";
 import { actsOf, adviceOf, instructionOf, maturityAnswer, paperInOf, presentedOn, receivedOf, replacementOf, setOriginalsSent, shortIn, shortOf, shortSent, waiverOf } from "./money";
@@ -20,6 +20,8 @@ const b = (en: string, ar: string): Bi => ({ en, ar });
 
 type Row = NonNullable<PageBlock["rows"]>[number];
 
+/** A finished line in both languages, as the page lays out every other (page.ts metaLine). */
+const lineOf = (m: Meta): Bi => b(metaLine(m, "en", (x) => fmtDate(x, "en")), metaLine(m, "ar", (x) => fmtDate(x, "ar")));
 /** Where the set stands at the bank, row by row as the card lists it: presented, the originals sent and received, what the
  * collecting bank advised it lacks, each act the bank recorded (its advice, the applicant's waiver and the drawee's answer
  * after the act they follow), and the set that replaced it; then the seller's instruction to its bank. */
@@ -35,8 +37,9 @@ function atBankRows(st: State, s: Shipment, set: BankSet, org: string, a: Actor)
   if (eucp(st, s) && paperInOf(set)) out.push({ kind: "received", heading: b("Paper originals received", "استُلمت الأصول الورقية"), meta: { who: bank, ref: paperInOf(set)!.ref || undefined, at: paperInOf(set)!.at } });
   if (shortOf(set)) out.push({ kind: "short", heading: b("Advised: not as the collection instruction lists them", "أُبلغ: ليست كما تذكرها تعليمات التحصيل"), meta: { who: bank, at: shortOf(set)!.at },
     more: [shortList(st, s, set),
-      shortSent(set) && b(`${w.shortSent!.en}${shortSent(set)!.ref ? ` ${shortSent(set)!.ref}` : ""} · ${fmtDate(shortSent(set)!.at, "en", true)}`, `${w.shortSent!.ar}${shortSent(set)!.ref ? ` ${shortSent(set)!.ref}` : ""} · ${fmtDate(shortSent(set)!.at, "ar", true)}`),
-      shortIn(set) && b(`Received${shortIn(set)!.ref ? ` ${shortIn(set)!.ref}` : ""} · ${fmtDate(shortIn(set)!.at, "en", true)}`, `استُلمت${shortIn(set)!.ref ? ` ${shortIn(set)!.ref}` : ""} · ${fmtDate(shortIn(set)!.at, "ar", true)}`)].filter((t): t is Bi => !!t) });
+      // (each a finished line as every other lays it out, who · reference · day: never a time where the rest give a day)
+      shortSent(set) && lineOf({ status: w.shortSent!, ref: shortSent(set)!.ref || undefined, at: shortSent(set)!.at }),
+      shortIn(set) && lineOf({ status: b("Received", "استُلمت"), ref: shortIn(set)!.ref || undefined, at: shortIn(set)!.at })].filter((t): t is Bi => !!t) });
   const adv = m.seesAdvice ? adviceWords(st, s, set) : undefined;
   const adviceRow = (): Row => ({ kind: "advice", heading: adv!.title, line: adv!.asks, meta: { ref: adviceOf(set)!.ref || undefined, at: adviceOf(set)!.at } });
   const waiverRow = (): Row => ({ kind: "waiver", heading: w.waiver!, meta: { who: person(waiverOf(set)!.by), at: waiverOf(set)!.at } });

@@ -3,6 +3,7 @@ import { COMMANDS } from "@core/actions";
 import { FORM } from "./form";
 import { againstTerms, creditOf, examineBy, nextActs, presentBy, presentation, dueFrom, shortAdviceOk } from "@core/bank";
 import { collectionStepList } from "@core/bank-card";
+import { bankSetPage } from "@core/set-page";
 import { blDraft, runChecks } from "@core/engine";
 import { sameCompany } from "@core/parties";
 import { planFor } from "@core/plan";
@@ -363,6 +364,13 @@ describe("a collection's documents not as its instruction lists them", () => {
     expect((docs.text ?? []).map((x) => x.en).join(" | ")).toMatch(/other than listed: 2 of the 3 original bills/);
     advise(bank, FILE, id, "QB-P-5");
     expect(st.notices.some((n) => n.org === f.importer && /other than listed: 2 of the 3 original bills/.test(n.body.en))).toBe(true);
+    // the seller sends it, the bank records it in: the set's page gives each on its line as the rest, its day, never a time
+    COMMANDS.sendSetOriginals(st, seller, FILE, id, "DHL", "DHL-88");
+    COMMANDS.receiveOriginals(st, bank, FILE, id, "QB-IN-6");
+    const row = JSON.stringify(bankSetPage(st, f, set(), f.importer, { org: f.importer, person: Object.keys(st.people).find((id) => (st.people[id] as { org?: string }).org === f.importer) ?? "p-x" }));
+    expect(row).toMatch(/other than listed: 2 of the 3 original bills/);
+    expect(row).toMatch(/Received · QB-IN-6 · \d{1,2} \w{3} 20\d\d/);
+    expect(row).not.toMatch(/\(UTC\)/);
   });
 
   it("are advised to the seller at once, presented as received, and those owed recorded as they come (URC 522 Art. 12(a))", () => {
