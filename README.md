@@ -6,6 +6,8 @@ for customs. What it is for and how it grows: `CLAUDE.md` and `research/05_NORTH
 `docs/architecture/ARCHITECTURE.md` and the decisions in `docs/adr/`. Where the build stands and what waits on the
 owner: `docs/build/STATUS.md`.
 
+**Adapting Sila for Russia:** start with `docs/russia/README.md`; what each release carries is in `docs/releases/`.
+
 This file is the runbook: how to run Sila, what each setting turns on, what runs on its own, how to watch it, deploy it
 and test it.
 
