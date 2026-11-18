@@ -622,7 +622,7 @@ export function adviceLine(a: Advice, bank: Bi): Bi {
  * bank examines no amounts (URC 522 Art. 12), and a draft below the invoice can be right (a part paid in advance, a
  * discount) or a slip, which only the parties can say. The seller's new terms ask their own amount, so none then.
  */
-export function askVsInvoice(st: Pick<State, "docs">, set: Pick<BankSet, "docs"> & { amended?: BankSet["amended"]; advice?: BankSet["advice"] }): { asked: string; invoiced: string } | undefined {
+export function askVsInvoice(st: Pick<State, "docs">, s: Pick<Shipment, "collectionTerms">, set: Pick<BankSet, "docs"> & { amended?: BankSet["amended"]; advice?: BankSet["advice"] }): { asked: string; invoiced: string } | undefined {
   if (set.amended) return undefined;
   const docs = set.docs.map((id) => st.docs[id]).filter((d): d is Doc => !!d);
   const invs = docs.filter((d) => d.type === "INV" && d.total !== undefined);
@@ -632,6 +632,9 @@ export function askVsInvoice(st: Pick<State, "docs">, set: Pick<BankSet, "docs">
   const draft = docs.find((d) => d.type === "BOE" && d.total !== undefined);
   const ask = set.advice ? { currency: set.advice.currency, amount: set.advice.amount } : draft ? { currency: draft.currency ?? cur, amount: draft.total! } : undefined;
   if (!ask || ask.currency.trim().toUpperCase() !== cur || Math.abs(ask.amount - invoiced) < 0.005) return undefined;
+  // more than the invoice where the charges are the importer's: the bank's charges, which its request states, not a
+  // difference to settle with the seller (manual run E6, F5)
+  if (set.advice && ask.amount > invoiced && chargesOnImporter(s, set)) return undefined;
   return { asked: money(cur, ask.amount), invoiced: money(cur, invoiced) };
 }
 
@@ -713,10 +716,12 @@ export const protestOnReturn = (s: Pick<Shipment, "payment"> & { collectionTerms
  * unpaid collection; the one act it can record otherwise.
  */
 /**
- * The collecting bank remits the proceeds in full: the seller's instruction puts the collection charges on the importer,
- * and they weren't waived when it went unpaid (URC 522, Art. 21). Otherwise it remits less its charges.
+ * Whether the importer bears the collection charges on this presentation: the seller's instruction puts them on it, and
+ * the seller didn't waive them when the documents went unpaid (URC 522, Art. 21). The bank's request then adds them,
+ * and it remits the proceeds in full; otherwise it remits less its charges. The one rule every party's words read
+ * (manual run E6, F18: the importer was still told the charges were its after the seller waived them).
  */
-export function remitsInFull(s: Pick<Shipment, "collectionTerms">, set?: Pick<BankSet, "amended">): boolean {
+export function chargesOnImporter(s: Pick<Shipment, "collectionTerms">, set?: Pick<BankSet, "amended">): boolean {
   return s.collectionTerms?.charges === "drawee" && !set?.amended?.waiveCharges;
 }
 

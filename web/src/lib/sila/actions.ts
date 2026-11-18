@@ -21,7 +21,7 @@ import { isGov, OPERATOR } from "./gov";
 import { handChecks, highOn, reviewOf, reviewSummary } from "./review";
 import { PERIODS } from "./periods";
 import { dutyOnFiling } from "./filing";
-import { actName, actTo, advancePending, adviceLine, adviceTotal, againstTerms, askedNow, awaitingOriginals, BANK_DOCS, bankCalls, bankSetDocs, BEFORE_PAYMENT, collectionDue, creditAsks, creditConfirmed, creditOf, DISPOSAL, docsWithBank, dueFrom, eblWithPresentation, eucp, financedBy, goodsInstructionWhat, heldBack, heldForAdvance, heldForCredit, heldForProforma, heldOn, importerAsk, inDue, instructionWhat, maturityDiffers, maturityOf, nextActs, notForBank, presentationDue, presentBy, proformaPending, protestOnReturn, refIn, requestName, returnFreeFrom, shortDue, shortList, shortOwed, tenorText, titleNextNow, UNPAID_WAIT_DAYS, unpaidAdvice, unpaidCalls, unpaidInstruction } from "./bank";
+import { actName, actTo, advancePending, chargesOnImporter, adviceLine, adviceTotal, againstTerms, askedNow, awaitingOriginals, BANK_DOCS, bankCalls, bankSetDocs, BEFORE_PAYMENT, collectionDue, creditAsks, creditConfirmed, creditOf, DISPOSAL, docsWithBank, dueFrom, eblWithPresentation, eucp, financedBy, goodsInstructionWhat, heldBack, heldForAdvance, heldForCredit, heldForProforma, heldOn, importerAsk, inDue, instructionWhat, maturityDiffers, maturityOf, nextActs, notForBank, presentationDue, presentBy, proformaPending, protestOnReturn, refIn, requestName, returnFreeFrom, shortDue, shortList, shortOwed, tenorText, titleNextNow, UNPAID_WAIT_DAYS, unpaidAdvice, unpaidCalls, unpaidInstruction } from "./bank";
 import { bankEmailDomain, kwBank } from "./banks";
 import { type BriefFigures, monthName } from "./brief";
 import { isAdmin, isLicensed } from "./roles";
@@ -4960,7 +4960,7 @@ export function instructCollection(st: State, a: Actor, shipId: string, setId: s
   if (kind === "amend") {
     need(amount !== undefined || !!terms.waiveCharges, "no_terms", "Give the new amount, or waive the charges", "أدخلوا المبلغ الجديد، أو تنازلوا عن الرسوم");
     need(amount === undefined || (amount > 0 && (full?.total === undefined || amount <= full.total)), "bad_amount", "The new amount is more than nothing, and not more than the documents ask", "المبلغ الجديد أكبر من صفر ولا يزيد على ما تطلبه المستندات");
-    need(!terms.waiveCharges || s.collectionTerms?.charges === "drawee", "not_charges", "The collection charges are yours already", "رسوم التحصيل عليكم أصلاً");
+    need(!terms.waiveCharges || chargesOnImporter(s, set), "not_charges", "The collection charges are yours already", "رسوم التحصيل عليكم أصلاً");
   }
   // released to the importer itself, the drawee: it is named as the file names it
   const drawee = kind === "deliver" && !!terms.drawee;

@@ -21,7 +21,7 @@ import { declarationCard } from "@core/declaration-card";
 import { ownWarnings, packingAskedWords, versionChanges, wrongTitleWords } from "@core/doc-words";
 import { askedDueWords } from "@core/link-words";
 import { askedRowCard } from "@core/file-page";
-import { askVsInvoice, heldForProforma, heldOn, nextActs, presetAct, setGoods } from "@core/bank";
+import { askVsInvoice, chargesOnImporter, heldForProforma, heldOn, nextActs, presetAct, setGoods } from "@core/bank";
 import { askVsInvoiceWords } from "@core/bank-words";
 import { customsValue } from "@core/value";
 import { declarationCardWords, supplierClearsWords } from "@core/file-words";
@@ -787,12 +787,28 @@ describe("a collection asking another amount than the invoice is noted for the i
   } as never;
   const advice = (amount: number, currency = "USD") => ({ amount, currency, at: "2026-11-08T08:00:00.000Z", by: "p" });
   it("the bank's request, else the draft, against the set's invoices: noted when it differs, silent when it agrees", () => {
-    expect(askVsInvoice({ docs }, { docs: ["inv", "boe"], advice: advice(29600) })).toEqual({ asked: "USD 29,600", invoiced: "USD 29,800" });
-    expect(askVsInvoice({ docs }, { docs: ["inv", "boe"] })).toEqual({ asked: "USD 29,600", invoiced: "USD 29,800" });
-    expect(askVsInvoice({ docs }, { docs: ["inv", "boeSame"], advice: advice(29800) })).toBeUndefined();
+    expect(askVsInvoice({ docs }, {}, { docs: ["inv", "boe"], advice: advice(29600) })).toEqual({ asked: "USD 29,600", invoiced: "USD 29,800" });
+    expect(askVsInvoice({ docs }, {}, { docs: ["inv", "boe"] })).toEqual({ asked: "USD 29,600", invoiced: "USD 29,800" });
+    expect(askVsInvoice({ docs }, {}, { docs: ["inv", "boeSame"], advice: advice(29800) })).toBeUndefined();
     // (another currency, or the seller's new terms, is not a difference this note can state)
-    expect(askVsInvoice({ docs }, { docs: ["invEur", "boe"], advice: advice(29600) })).toBeUndefined();
-    expect(askVsInvoice({ docs }, { docs: ["inv", "boe"], advice: advice(29600), amended: { amount: 29600 } as never })).toBeUndefined();
+    expect(askVsInvoice({ docs }, {}, { docs: ["invEur", "boe"], advice: advice(29600) })).toBeUndefined();
+    expect(askVsInvoice({ docs }, {}, { docs: ["inv", "boe"], advice: advice(29600), amended: { amount: 29600 } as never })).toBeUndefined();
+  });
+  it("a request above the invoice where the charges are the importer's is the bank's charges, not a difference with the seller (manual run E6, F5)", () => {
+    // (file A: invoice USD 45,500, the bank's request USD 45,585 with its charges, which the seller's instruction put on
+    // the importer; the importer was told to check the difference with the seller)
+    const dp = { inv: { id: "inv", type: "INV", total: 45500, currency: "USD" } } as never;
+    const drawee = { collectionTerms: { charges: "drawee" } } as never, drawer = { collectionTerms: { charges: "drawer" } } as never;
+    expect(askVsInvoice({ docs: dp }, drawee, { docs: ["inv"], advice: advice(45585) })).toBeUndefined();
+    // the seller's charges, or less than the invoice: a difference to settle with the seller, as before
+    expect(askVsInvoice({ docs: dp }, drawer, { docs: ["inv"], advice: advice(45585) })).toEqual({ asked: "USD 45,585", invoiced: "USD 45,500" });
+    expect(askVsInvoice({ docs: dp }, drawee, { docs: ["inv"], advice: advice(45000) })).toEqual({ asked: "USD 45,000", invoiced: "USD 45,500" });
+  });
+  it("whose the charges are on a presentation: the seller's instruction, less a waiver on its new terms (manual run E6, F18)", () => {
+    const drawee = { collectionTerms: { charges: "drawee" } } as never;
+    expect(chargesOnImporter(drawee)).toBe(true);
+    expect(chargesOnImporter(drawee, { amended: { waiveCharges: true, at: "2026-11-18T06:00:00.000Z", by: "p" } })).toBe(false);
+    expect(chargesOnImporter({ collectionTerms: { charges: "drawer" } } as never)).toBe(false);
   });
   it("the importer is told to settle the difference with its seller before accepting; the seller, what its buyer is asked", () => {
     const d = { asked: "USD 29,600", invoiced: "USD 29,800" }, req = { en: "request for acceptance", ar: "طلب القبول" };

@@ -2,7 +2,7 @@ import { fragment, msg, countOf, inLang } from "./msg";
 import { agencyDecides, deciders, isRefusal, outcomeName } from "./agency";
 import { endingOf, stepNow } from "./ending";
 import { afterFilingOn } from "./env";
-import { actName, advancePending, adviceDue, adviceLine, adviceTotal, askVsInvoice, bankCalls, bankOpen, collectionDue, creditConfirmed, creditNames, creditOf, DISPOSAL, financedBy, heldBack, heldForAdvance, heldForCredit, heldForProforma, heldOn, instructionWhat, maturityOf, money, nextActs, payByOf, presentationDue, presentBy, proformaPending, refIn, remitsInFull, requestName, returnFreeFrom, shortDue, shortList, shortOwed, tenorText, titleNextNow, unpaidCalls, unpaidInstruction, unpaidInstructionKind } from "./bank";
+import { actName, advancePending, adviceDue, adviceLine, adviceTotal, askVsInvoice, bankCalls, bankOpen, collectionDue, creditConfirmed, creditNames, creditOf, DISPOSAL, financedBy, heldBack, heldForAdvance, heldForCredit, heldForProforma, heldOn, instructionWhat, maturityOf, money, nextActs, payByOf, presentationDue, presentBy, proformaPending, refIn, chargesOnImporter, requestName, returnFreeFrom, shortDue, shortList, shortOwed, tenorText, titleNextNow, unpaidCalls, unpaidInstruction, unpaidInstructionKind } from "./bank";
 import { fmtDate, fmtWhen, kwDay, relDays, sentences } from "../format";
 import { billForm, customsAt, CARRIAGE_TYPES, DOC, docOn, docsNamed, dueWords, hasAgent, incotermOf, readField, sellerCarries, TRANSPORT_ITEMS, isBill, billRow, transportRowType } from "./catalog";
 import { sheetAs, whoTo } from "./guide";
@@ -1014,10 +1014,10 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
       body: `${anew}${inLang(tx, msg("lead.planOf.195", { docsOf: { code: `${docsOf}` }, day: { text: { en: day(lastAct.at, "en"), ar: day(lastAct.at, "ar") } }, requestName: { text: requestName(s) }, no: { code: `${no}` } }))} ${financedLine()} ${fin === "murabaha" ? inLang(tx, msg("lead.planOf.172")) : inLang(tx, msg("lead.planOf.173"))}`,
       primary: { ...openDocs, label: fin === "murabaha" ? inLang(tx, msg("lead.planOf.175")) : inLang(tx, msg("lead.planOf.176")) }, secondary: message(s.bank) };
     // a request for another amount than the invoice: the importer settles the difference with its seller first (Y7)
-    const vs = askVsInvoice(st, atBank), vsNote = vs ? ` ${L(askVsInvoiceWords(vs, requestName(s), seller, "importer", da))}` : "";
+    const vs = askVsInvoice(st, s, atBank), vsNote = vs ? ` ${L(askVsInvoiceWords(vs, requestName(s), seller, "importer", da))}` : "";
     // (the charges the seller's collection instruction puts on the importer, which the bank's request adds: URC 522
     // Art. 21; manual run M9 F95, 13 November)
-    const charges = s.payment === "cad" && s.collectionTerms?.charges === "drawee" ? ` ${inLang(tx, msg("lead.planOf.196", { owns: { text: { en: owns(seller), ar: seller } } }))}` : "";
+    const charges = s.payment === "cad" && chargesOnImporter(s, atBank) ? ` ${inLang(tx, msg("lead.planOf.196", { owns: { text: { en: owns(seller), ar: seller } } }))}` : "";
     return { tone: "do", title: da ? inLang(tx, msg("lead.planOf.197", { money: { code: `${money(adv.currency, adv.amount)}` }, bankName: { code: `${bankName}` } })) : inLang(tx, msg("lead.planOf.198", { bankName: { text: { en: bankName, ar: arFor(bankName) } }, adviceTotal: { code: `${adviceTotal(adv)}` } })),
       body: `${anew}${inLang(tx, msg("lead.planOf.199", { docsOf: { code: `${docsOf}` }, day: { text: { en: day(lastAct.at, "en"), ar: day(lastAct.at, "ar") } }, requestName: { text: requestName(s) }, no: { code: `${no}` }, part2: { text: { en: `${da && s.collectionTerms?.tenor ? `, the draft at ${tenorText(s.collectionTerms.tenor).en}` : ""}`, ar: `${da && s.collectionTerms?.tenor ? `، والكمبيالة لأجل ${tenorText(s.collectionTerms.tenor).ar}` : ""}` } } }))} ${da
         ? inLang(tx, msg("lead.planOf.200", { payByOf: { text: payByOf(adv.payBy) }, ebl: { code: `${ebl}` } }))
@@ -1348,7 +1348,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
       // the collection's last act: the proceeds remitted to the seller, under the bank's reference
       if (last.kind === "remitted") return { tone: "done", title: inLang(tx, msg("lead.planOf.306")), body: inLang(tx, msg("lead.planOf.307", { at: { code: `${at}` }, ref: { code: `${ref}` }, day: { text: { en: day(last.at, "en"), ar: day(last.at, "ar") } } })), primary: open };
       // (its buyer asked another amount than its invoice: the seller sees it too, Y7)
-      const vs = s.payment === "cad" ? askVsInvoice(st, mySet) : undefined, vsNote = vs ? ` ${L(askVsInvoiceWords(vs, requestName(s), at, "seller", s.collection === "da"))}` : "";
+      const vs = s.payment === "cad" ? askVsInvoice(st, s, mySet) : undefined, vsNote = vs ? ` ${L(askVsInvoiceWords(vs, requestName(s), at, "seller", s.collection === "da"))}` : "";
       if (last.kind !== "released" && last.kind !== "paid" && last.kind !== "complying") return { tone: "wait", title: L(actName(s, last.kind)), body: `${s.collection === "da"
         ? inLang(tx, msg("lead.planOf.308", { at: { code: `${at}` }, ref: { code: `${ref}` }, name: { code: `${name(s.importer)}` } }))
         : inLang(tx, msg("lead.planOf.309", { at: { code: `${at}` }, ref: { code: `${ref}` }, name: { code: `${name(s.importer)}` } }))}${vsNote}`, primary: open };
@@ -1436,8 +1436,8 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
       const fin = last?.kind === "delivered" ? undefined : financedBy(s), r = last?.ref ? `${refIn(last.ref)}` : "";
       const head = fin === "murabaha" ? (inLang(tx, msg("lead.planOf.848", { buyer: { code: `${buyer}` }, r: { code: `${r}` } })) + " ")
         : fin === "trust_receipt" ? (inLang(tx, msg("lead.planOf.849", { buyer: { code: `${buyer}` }, r: { code: `${r}` } })) + " ") : undefined;
-      if (head) return { step: "remit", tone: "do", title: inLang(tx, msg("lead.planOf.333", { seller: { code: `${seller}` } })), body: `${head}${inLang(tx, msg("lead.planOf.334", { trim: { code: `${to.trim()}` }, to: { key: to ? "yes" : "no" }, part3: { text: { en: remitsInFull(s, set) ? "in full, as the collection charges are the importer's" : "less your charges", ar: remitsInFull(s, set) ? " كاملةً لأن رسوم التحصيل على المستورد" : " بعد خصم رسومكم" } } }))}`, primary: open };
-      return { step: "remit", tone: "do", title: inLang(tx, msg("lead.planOf.333", { seller: { code: `${seller}` } })), body: inLang(tx, msg("lead.planOf.335", { payer: { code: `${payer}` }, trim: { code: `${to.trim()}` }, to: { key: to ? "yes" : "no" }, part3: { text: { en: remitsInFull(s, set) ? "in full, as the collection charges are the importer's" : "less your charges", ar: remitsInFull(s, set) ? " كاملةً لأن رسوم التحصيل على المستورد" : " بعد خصم رسومكم" } } })), primary: open }; }
+      if (head) return { step: "remit", tone: "do", title: inLang(tx, msg("lead.planOf.333", { seller: { code: `${seller}` } })), body: `${head}${inLang(tx, msg("lead.planOf.334", { trim: { code: `${to.trim()}` }, to: { key: to ? "yes" : "no" }, part3: { text: { en: chargesOnImporter(s, set) ? "in full, as the collection charges are the importer's" : "less your charges", ar: chargesOnImporter(s, set) ? " كاملةً لأن رسوم التحصيل على المستورد" : " بعد خصم رسومكم" } } }))}`, primary: open };
+      return { step: "remit", tone: "do", title: inLang(tx, msg("lead.planOf.333", { seller: { code: `${seller}` } })), body: inLang(tx, msg("lead.planOf.335", { payer: { code: `${payer}` }, trim: { code: `${to.trim()}` }, to: { key: to ? "yes" : "no" }, part3: { text: { en: chargesOnImporter(s, set) ? "in full, as the collection charges are the importer's" : "less your charges", ar: chargesOnImporter(s, set) ? " كاملةً لأن رسوم التحصيل على المستورد" : " بعد خصم رسومكم" } } })), primary: open }; }
     // the originals first: the scans let it check ahead; it examines or presents once it holds them, and records them
     // received under its own reference (the bill's or the collection's number)
     if (set && !last && !receivedOf(set)) { const sent = setOriginalsSent(set);

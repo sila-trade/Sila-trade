@@ -3773,6 +3773,25 @@ on("paths")("the paths that go wrong", () => {
     expect(rules.takesDelivery(st, file(), "gulf")).toBe(true);
   });
 
+  it("presented again with the charges waived, the importer is no longer told they are its (manual run E6, F18)", () => {
+    openFile("dp", "paper");
+    upTo(() => sets()[0]?.acts?.at(-1)?.kind === "presented");
+    const set = sets()[0];
+    file().collectionTerms!.charges = "drawee";
+    expect(bodyOf("gulf")).toMatch(asRe(/The collection charges are yours under .+ collection instruction: the request states them\./));
+    COMMANDS.refuseCollection(st, actor("gulf"), id, set.id, "The price is under discussion");
+    COMMANDS.recordBankAct(st, actor("qibla"), id, set.id, "unpaid", "QB-U");
+    COMMANDS.instructCollection(st, actor("ningbo"), id, set.id, "amend", "", { waiveCharges: true });
+    const due = dueFrom(st, set)!;
+    COMMANDS.sendAdvice(st, actor("qibla"), id, set.id, { name: "b.pdf", size: 10 }, { number: "QB-ADV-2", currency: (due.currency ?? "USD").toUpperCase(), total: due.total! });
+    expect(bodyOf("gulf")).toMatch(/^Presented again on .* new terms\./);
+    expect(bodyOf("gulf")).not.toMatch(/collection charges are yours/);
+    // refused again: waived once, there is nothing left to waive
+    COMMANDS.refuseCollection(st, actor("gulf"), id, set.id, "Still under discussion");
+    COMMANDS.recordBankAct(st, actor("qibla"), id, set.id, "unpaid", "QB-U2");
+    expect(() => COMMANDS.instructCollection(st, actor("ningbo"), id, set.id, "amend", "", { waiveCharges: true })).toThrow(expect.objectContaining({ code: "not_charges" }));
+  });
+
   it("a collection unpaid: the seller instructs the bank to return the documents, and the file says the collection ended", () => {
     openFile("dp", "paper");
     upTo(() => sets()[0]?.acts?.at(-1)?.kind === "presented");
