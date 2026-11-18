@@ -95,10 +95,12 @@ describe("the importer's cards name each party once, as what it is to the docume
 
   it("the broker collecting the agent's delivery order: the title names the agent, the body the charges, and the step is marked outside Sila", () => {
     const id = arrived();
+    // (one sentence whoever collects it, the broker or the importer itself: the consignee as the transport document names
+    // it, never someone the reader pays for; manual run E7, file C, D889)
     COMMANDS.askForOrder(st, as("mirqab"), id, "gma");
     const c = planOf("mirqab", id)!;
     expect(c.title).toBe("Collect the delivery order from Gulf Maritime Agencies");
-    expect(c.body).toMatch(/^Settle the charges for the consignee the transport document names, and the delivery order is issued into this file\./);
+    expect(c.body).toMatch(/^Settle the charges, and the delivery order is issued into this file in the name of the consignee the transport document names\./);
     expect(c.body).not.toContain("Gulf Maritime");
     expect(c.offline).toBe(true);
   });
