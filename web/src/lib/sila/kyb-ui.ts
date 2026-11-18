@@ -26,7 +26,6 @@ export const KYB_UI = {
   silaChecksTheLetterThe: b("Sila checks the letter. The account is used once it stands, beside any account you gave before.", "تتحقق صلة من الخطاب، ويُستخدم الحساب بعد ثبوته، إلى جانب أي حساب قدّمتموه من قبل."),
   silaIsVerifyingIt: b("Sila is verifying it", "تتحقق صلة منها"),
   suspendedBySila: b("Suspended by Sila", "علّقتها صلة"),
-  theFileDidnTUpload: b("The file didn't upload. Try again.", "لم يُرفع الملف. حاولوا مرة أخرى."),
   theSameWord: b(", the same word", "، الكلمة نفسها"),
   thisFileSPaymentsGo: b("This file's payments go to", "تُدفع مدفوعات هذا الملف إلى"),
   verifiedBySila: b("Verified by Sila", "وثّقتها صلة"),

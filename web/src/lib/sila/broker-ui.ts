@@ -50,7 +50,7 @@ export const DECLARATION_UI = {
   tariff: b("Tariff", "التعرفة"),
   tariffQuantity: b("Tariff quantity", "الكمية بوحدة التعرفة"),
   temporaryDeclarationNumberInThe: b("Temporary declaration number in the customs system", "رقم البيان المؤقت في النظام الجمركي"),
-  thePrintoutCouldnTBe: b("The printout couldn't be uploaded. Type the number instead.", "تعذّر رفع المطبوع. اكتبوا الرقم بدلاً من ذلك."),
+  silaCouldnTReadThePrintout: b("Sila couldn't read the printout. Type the number instead.", "تعذّرت قراءة المطبوع. اكتبوا الرقم بدلاً من ذلك."),
   total: b("Total", "الإجمالي"),
   value: b("Value", "القيمة"),
   valuesForTheCustomsSystem: b("Values for the customs system", "القيم للنظام الجمركي"),
