@@ -9,6 +9,7 @@ import { goodsRules } from "./regulation/checklist";
 import { modeTerms } from "./mode-words";
 import { ANTI_DUMPING, namedOrigins } from "./regulation/antidumping";
 import type { BlKind, CheckState, ChecklistItem, DeclState, DocType, Goods, ItemState, Layer, Milestone, Mode, Org, Payment, Profile, Question, Rule, Shipment, Stage } from "./types";
+import { financeable } from "./types";
 
 // initials of a body spelled out the first time a text uses them (spell.ts)
 const b = (en: string, ar: string): Bi => ({ en: spellOut(en), ar });
@@ -96,7 +97,7 @@ export function docOn(s: OnFile, t: DocType, form: "name" | "short" = "name"): B
   // the bank, having paid under its credit, sells the goods to the importer under the Murabaha it granted, or releases
   // them against its trust receipt: that is the document it sends (bank.ts requestName)
   // (as bank.ts financedBy: under a credit, or a collection against payment)
-  const fin = t === "BANKADV" && s && (s.payment === "lc" || (s.payment === "cad" && s.collection !== "da")) && financingGranted(s) ? financingKind(s) : undefined;
+  const fin = t === "BANKADV" && s && financeable(s) && financingGranted(s) ? financingKind(s) : undefined;
   if (fin === "murabaha") return { en: "Murabaha contract", ar: "عقد المرابحة" };
   if (fin === "trust_receipt") return { en: "Trust receipt", ar: "إيصال الأمانة" };
   // the bank's request to the importer is for acceptance of the draft under documents against acceptance

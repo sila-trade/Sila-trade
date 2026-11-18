@@ -8,6 +8,7 @@ import { fileMeets } from "./regulation/trigger";
 import { tariffLines } from "./tariff";
 import { CHARTER_BILL_ISSUER } from "./mode-words";
 import type { DocType, Shipment, State } from "./types";
+import { throughBanks } from "./types";
 import { telexRelease } from "./bills";
 /** where PAI's standards and conformity services are, as the corpus records it */
 const KSM_SITE = (BODY["pai-ksm"].site ?? "").replace(/^https?:\/\//, "");
@@ -359,7 +360,7 @@ export function blPreference(s: { mode: string; payment?: string; billKind?: str
   if (s.billKind === "swb") return b("Agreed as a sea waybill: no originals to send.", "اتُّفق على مستند شحن بحري غير قابل للتداول: لا أصول تُرسل.");
   return s.payment === "advance"
     ? b("As the goods are paid in advance, a sea waybill is enough: no originals to courier.", "بما أن البضاعة مدفوعة مقدماً تكفي مستند شحن بحري غير قابل للتداول: لا أصول تُرسل بالبريد.")
-    : s.payment === "cad" || s.payment === "lc"
+    : throughBanks(s)
       ? b("Paid through the banks: the line or forwarder issues a paper bill of lading, and the originals go through the banks.", "الدفع عبر البنوك: يصدر الخط أو وكيل الشحن سند شحن ورقي، وتمر الأصول عبر البنوك.")
       : b("On open account, ask the line or forwarder to issue an eBL in Sila: you hold title until paid, then transfer it to the buyer, with nothing to courier.", "بالحساب المفتوح اطلبوا من الخط أو وكيل الشحن إصدار سند شحن إلكتروني في صلة: تحتفظون بالملكية حتى الدفع ثم تنقلونها إلى المشتري دون بريد.");
 }

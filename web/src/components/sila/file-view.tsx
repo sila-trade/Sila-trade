@@ -27,7 +27,7 @@ import { SignDrawer } from "../sign-drawer";
 import { problemText } from "@/components/live/auth";
 import { paymentFixed, atCustoms, creditsToDraw, canReturnOriginals, canWithdrawOrderChange, canSetDistribution, canAmend as mayAmend, canReclassify, canClose, canDate as mayDate, canReplace, canShare as mayShare } from "@/lib/sila/policy";
 import { INCOTERM_RULES } from "@/lib/sila/incoterms";
-import { MODES, type BlKind, type Doc, type DocType, type Mode, type Payment, type Shipment } from "@/lib/sila/types";
+import { throughBanks, MODES, type BlKind, type Doc, type DocType, type Mode, type Payment, type Shipment } from "@/lib/sila/types";
 import { LedgerTimeline } from "../ledger";
 import { OnChain } from "./on-chain";
 import { useT } from "../i18n-provider";
@@ -688,7 +688,7 @@ function DetailsModal({ s, me, onClose, only }: { s: Shipment; me: Me; onClose: 
   const [origin, setOrigin] = useState(s.origin.country);
   // a paper bill no bank holds title through: its originals by courier, or released by telex at origin, until it is in
   const [telex, setTelex] = useState(telexRelease(s));
-  const telexOpen = way.mode === "sea" && (bill || "paper") === "paper" && !!f.payment && f.payment !== "lc" && f.payment !== "cad" && !billFixed;
+  const telexOpen = way.mode === "sea" && (bill || "paper") === "paper" && !!f.payment && !throughBanks(f) && !billFixed;
   // under a letter of credit, a further shipment under one already issued to this supplier, while this file's own isn't in
   const draws = !s.drawnUnder && !s.checklist.some((i) => i.type === "LC" && docIn(i)) && me.org.id === s.importer ? creditsToDraw(st, s.importer, s.exporter).filter((x) => x.file !== s.id) : [];
   const [credit, setCredit] = useState("");

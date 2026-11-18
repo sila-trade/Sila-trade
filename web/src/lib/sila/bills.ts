@@ -5,6 +5,7 @@ import { docsWithBank } from "./bank";
 import { agentOf, billsOut, originalsHandedIn, paperBills } from "./engine";
 import { billOn, billRow } from "./catalog";
 import type { BankSet, Doc, Shipment, State } from "./types";
+import { throughBanks } from "./types";
 
 // Where the original bills of lading stand, and where the bank's shipping guarantee in their place stands: one answer
 // each, that every screen, form, notice and check reads. The run of 5 November found the two told seven ways, each from
@@ -25,7 +26,7 @@ export function originalsAt(st: { bankSets?: BankSet[] }, s: Shipment): Original
   // (the delivery order is issued against an original bill handed in to the line's agent: one is there once it is in, the
   // guarantee aside; manual run M9, 13 November: "Through the banks" before, with and after the delivery order)
   if (originalsHandedIn(s)) return "agent";
-  if (s.payment === "lc" || s.payment === "cad") {
+  if (throughBanks(s)) {
     const w = docsWithBank(st, s);
     if (!w) return "importer";
     if (w.ended || !w.bank) return w.ended ? undefined : "viaBank";
@@ -268,7 +269,7 @@ export function eblParties(s: Shipment): string[] {
   const issuer = eblIssuerOf(s);
   // (the shipper it is issued to: a straight eBL's too, which it transfers to the consignee it names, R22b)
   const shipper = s.bl?.shipper ?? s.exporter;
-  const banks = s.payment === "lc" || s.payment === "cad" ? [s.sellerBank, s.bank, s.bankHold?.bank] : [];
+  const banks = throughBanks(s) ? [s.sellerBank, s.bank, s.bankHold?.bank] : [];
   return [...new Set([issuer, shipper, ...banks, s.agent].filter((x): x is string => !!x && x !== s.importer && x !== s.broker))];
 }
 

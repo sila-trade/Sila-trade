@@ -268,6 +268,14 @@ export type DutyBasis = (typeof DUTY_BASES)[number];
 export const PAYMENT_KINDS = ["advance", "open", "cad", "lc", "ncv"] as const;
 export type Payment = (typeof PAYMENT_KINDS)[number];
 /**
+ * Paid through the banks: a letter of credit (UCP 600) or a documentary collection (URC 522), where the documents, and
+ * with a bill to order the title to the goods, pass from the seller's bank to the buyer's. Advance payment, open account
+ * and goods of no commercial value send them directly. The one test of it: every reader calls this.
+ */
+export const throughBanks = (s: { payment?: string }) => s.payment === "lc" || s.payment === "cad";
+/** A file its bank may finance: paid through a credit, or a collection against payment (FINANCING below). */
+export const financeable = (s: { payment?: string; collection?: string }) => s.payment === "lc" || (s.payment === "cad" && s.collection !== "da");
+/**
  * How the importer's bank finances the goods, where it pays for them through a credit or a collection against payment:
  * an import loan against a trust receipt (the bank pays, and releases the documents against the importer's trust
  * receipt, repaid later), or Murabaha (the bank buys the goods, the transport document made out to its order, and sells

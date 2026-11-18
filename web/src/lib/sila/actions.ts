@@ -27,11 +27,11 @@ import { type BriefFigures, monthName } from "./brief";
 import { isAdmin, isLicensed } from "./roles";
 import { sendsFor, addsFor, approveBlockers, fileBlockers, outcomeBlockers, prepareBlockers, submitBlockers } from "./procedure";
 import { flag, need, needNone, type Blocker } from "./refuse";
-import { bankActFrom, exemptionFrom, bankKeepsGoods, instructsBankOnGoods, bankCredit, fromBank, namesCompany, issuesTheBill, checksDraftBill, asksBillAmendment, isFileBroker, takesBack, isTeamAdmin, onTeam, changesAccess, headsPost, confirmsReading, verifiedAsSupplier, actsAsImporter, actsAsSeller, ownsBill, issuesEbl, canSendOriginals, appointsBroker, invitesBroker, invitesClients, canSetMandateSharing, canEndMandate, canShareAsk, canWithdrawAsk, canSendDoc, messageable, canWithdrawBlAmendment, askRefusal, canUndoReview, shareTargets, canAskDocument, canAddSupplier, canChooseSender, senderChoosable, canAskFinancing, canAnswerFinancing, canRecordSale, financeable, saleBeforeRelease, canHandOver, handTargets, canReleaseByTelex, canSetCarriage, bankJoined, creditsToDraw, remindable, canRecordGuarantee, canAskAnotherBank, canReturnGuarantee, canReturnGuaranteeToBank, canCancelGuarantee, canReceiveBills, canRecordDutyExempt, exemptLines, canReturnOriginals, canRecordAfterFiling, canConfirmPayment, canMarkPaid, canConfirmPriceChange, releaseDue, goodsHere, takesDelivery, canOpenAsked, canSendAdvice, canSendSetOriginals, canReceiveOriginals, unpaidEnded, byLink, agencySees, onBanksSide, canPlanAgency, amends, atCustoms, eblReady, isLive, canNameForwarder, canAskForOrder, canAddOrg, claimsAccount, canClearFiles, canRecordExemption, canRemoveOrg, canRemovePersonAt, canRenamePersonAt, canCloseCompany, seatEndBlock, canReplace, canSetDistribution, canDelete, leftFile, applicationComplete, canCheckByHand, canAddPersonAt, canChangeEmail, canAnswerAppointment, canAnswerShipment, canKeepPapers, canSetContact, canSetCustomsCode, canSetOwnEmail, canMakeBankSet, papersMissing, canAddToCorrection, canAnswerBrokerAsk, canAskImporter, canAskSellerFor, canReturn, canReviewRegulation, canSendEblAway, canAnswerSurrender, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canNameSellerBank, canTransferEbl, canPresentSet, canPresentNow, canActOnSet, canAnswerAmendment, canAnswerWaiver, canAnswerPresentation, canDeclineCredit, canAcceptOrder, canDeclineOrder, canAnswerOrderChange, canWithdrawOrderChange, canAnswerCollection, canReleaseGoods, billNotHeld, canReplyQuestion, canPassOn, awaitsVerification, givesPapers, canSetCollectionTerms, canInstructCollection, canDeclineAmendment, declinableAs, bankHolds, creditStands, canSendCreditCancel, canAnswerCreditCancel, canRecordCreditCancel, canRecordBankReleaseFromNotice, canSetBackstop, canRecordStep, canAddInvoice, canDropInvoice, canNameBroker, canOpenJoinLink, canCloseJoinLink, canDecideJoin, joinLinkOpen, sendRecipients, canReclassify, holdsEbl } from "./policy";
+import { bankActFrom, exemptionFrom, bankKeepsGoods, instructsBankOnGoods, bankCredit, fromBank, namesCompany, issuesTheBill, checksDraftBill, asksBillAmendment, isFileBroker, takesBack, isTeamAdmin, onTeam, changesAccess, headsPost, confirmsReading, verifiedAsSupplier, actsAsImporter, actsAsSeller, ownsBill, issuesEbl, canSendOriginals, appointsBroker, invitesBroker, invitesClients, canSetMandateSharing, canEndMandate, canShareAsk, canWithdrawAsk, canSendDoc, messageable, canWithdrawBlAmendment, askRefusal, canUndoReview, shareTargets, canAskDocument, canAddSupplier, canChooseSender, senderChoosable, canAskFinancing, canAnswerFinancing, canRecordSale, saleBeforeRelease, canHandOver, handTargets, canReleaseByTelex, canSetCarriage, bankJoined, creditsToDraw, remindable, canRecordGuarantee, canAskAnotherBank, canReturnGuarantee, canReturnGuaranteeToBank, canCancelGuarantee, canReceiveBills, canRecordDutyExempt, exemptLines, canReturnOriginals, canRecordAfterFiling, canConfirmPayment, canMarkPaid, canConfirmPriceChange, releaseDue, goodsHere, takesDelivery, canOpenAsked, canSendAdvice, canSendSetOriginals, canReceiveOriginals, unpaidEnded, byLink, agencySees, onBanksSide, canPlanAgency, amends, atCustoms, eblReady, isLive, canNameForwarder, canAskForOrder, canAddOrg, claimsAccount, canClearFiles, canRecordExemption, canRemoveOrg, canRemovePersonAt, canRenamePersonAt, canCloseCompany, seatEndBlock, canReplace, canSetDistribution, canDelete, leftFile, applicationComplete, canCheckByHand, canAddPersonAt, canChangeEmail, canAnswerAppointment, canAnswerShipment, canKeepPapers, canSetContact, canSetCustomsCode, canSetOwnEmail, canMakeBankSet, papersMissing, canAddToCorrection, canAnswerBrokerAsk, canAskImporter, canAskSellerFor, canReturn, canReviewRegulation, canSendEblAway, canAnswerSurrender, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canNameSellerBank, canTransferEbl, canPresentSet, canPresentNow, canActOnSet, canAnswerAmendment, canAnswerWaiver, canAnswerPresentation, canDeclineCredit, canAcceptOrder, canDeclineOrder, canAnswerOrderChange, canWithdrawOrderChange, canAnswerCollection, canReleaseGoods, billNotHeld, canReplyQuestion, canPassOn, awaitsVerification, givesPapers, canSetCollectionTerms, canInstructCollection, canDeclineAmendment, declinableAs, bankHolds, creditStands, canSendCreditCancel, canAnswerCreditCancel, canRecordCreditCancel, canRecordBankReleaseFromNotice, canSetBackstop, canRecordStep, canAddInvoice, canDropInvoice, canNameBroker, canOpenJoinLink, canCloseJoinLink, canDecideJoin, joinLinkOpen, sendRecipients, canReclassify, holdsEbl } from "./policy";
 import { acceptRulebook, byHand, entitledHolder, NAMES_SIGNERS, rulebookAccepted, namedAs, partAr, surrenderee, validBic, validCarrierCode, validLei } from "./parties";
 import { BANK_PAPERS, bankAtWork, bankSpace, commercialSet, CUSTOMS, docsOn, goodsSeenBy, inForce, needsDoc, releasePlan, seesChecklist, seesDoc, toRelease, usersOf, getsLater } from "./view";
 import type { MailKind } from "./mail";
-import { DUTY_BASES, MODES, SHORTS } from "./types";
+import { financeable, throughBanks, DUTY_BASES, MODES, SHORTS } from "./types";
 import { DUTY_BASIS, RETURNED } from "./exemptions";
 import { checkLabel } from "./monitoring";
 import { endingOf, type Recorded, recordable } from "./ending";
@@ -1057,7 +1057,7 @@ export function createShipment(st: State, a: Actor, d: NewShipment): string {
   need(!d.multimodal || d.mode === "land", "multimodal_road", "A multimodal bill of lading carries the goods by sea to a GCC port and on by road: the file arrives by road", "تنقل سند الشحن متعدد الوسائط البضاعة بحراً إلى ميناء خليجي ثم براً: يصل الملف براً");
   need(!d.bulk || (d.mode === "sea" && (d.billKind ?? "paper") === "paper"), "bulk_paper", "Bulk on a chartered vessel goes by sea, under a charter party bill of lading on paper", "تُنقل البضاعة السائبة على سفينة مستأجرة بحراً، بسند شحن ورقي صادر بموجب مشارطة إيجار");
   // a telex release surrenders the originals at origin: for a paper bill no bank holds title through
-  need(!d.telex || (d.mode === "sea" && (d.billKind ?? "paper") === "paper" && d.payment !== "lc" && d.payment !== "cad"), "telex_banks",
+  need(!d.telex || (d.mode === "sea" && (d.billKind ?? "paper") === "paper" && !throughBanks(d)), "telex_banks",
     "A telex release is for a paper bill of lading no bank holds title through: not under a letter of credit or a collection", "الإفراج البرقي لسند شحن ورقي لا يحمله بنك: لا بموجب اعتماد مستندي أو تحصيل");
   // the post is one the goods can arrive at: a port by sea, the airport by air, and by land the border facing the
   // neighbour the truck comes from (Saudi Arabia at Nuwaiseeb and Salmi, Iraq at Abdali)
@@ -1099,7 +1099,7 @@ export function createShipment(st: State, a: Actor, d: NewShipment): string {
     ...(d.telex ? { originals: { how: "telex" as const } } : {}),
     // (opened once the goods had left: the deal and its payment are behind it)
     ...((d.etd && kwDay(d.etd) < kwDay(now())) || arrivalCome(d.eta, now()) ? { shippedAtOpening: true as const } : {}),
-    ...(d.financing && importer === a.org && (d.payment === "lc" || (d.payment === "cad" && d.collection !== "da")) ? { financing: { kind: d.financing, at: now(), by: a.person } } : {}),
+    ...(d.financing && importer === a.org && financeable(d) ? { financing: { kind: d.financing, at: now(), by: a.person } } : {}),
     ...(d.bulk && d.mode === "sea" ? { bulk: true as const } : {}),
     ...(d.multimodal && d.mode === "land" ? { multimodal: true as const } : {}),
     // only documents that are optional and apply to these goods stay asked for
@@ -1575,7 +1575,7 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
   }
   // a waybill carries no title: one naming the importer as consignee lets the goods go to it whatever the banks hold
   // (URC 522, Art. 10(a)): kept on the file for the sale's parties and banks, like a telex release
-  if (WAYBILLS.includes(type) && (s.payment === "lc" || s.payment === "cad") && !!doc.consignee && doc.consignee === s.importer)
+  if (WAYBILLS.includes(type) && throughBanks(s) && !!doc.consignee && doc.consignee === s.importer)
     goneAhead(st, s, a, "consigned", [flag("consigned_to_buyer", `The ${lowerFirst(docOn(s, type).en)} names ${orgName(st, s.importer).en} as consignee: the goods are delivered to it without the banks`, `يذكر ${docOn(s, type).ar} ${orgName(st, s.importer).ar} مرسلاً إليه: تُسلَّم إليه البضاعة دون البنوك`)], type);
   if (!s.docs.includes(doc.id)) s.docs.push(doc.id);
   // a bank's paper, or one only the credit calls for, is the sale's and its banks': marked so, and with its kind
@@ -1755,7 +1755,7 @@ function askBack(st: State, s: Shipment, a: Actor, doc: Doc & { ebl: Ebl }, why:
  * and the delivery order is issued against one handed in. */
 function onPaper(s: Shipment, holder: string) {
   s.billKind = "paper";
-  s.originals = { how: (s.payment === "lc" || s.payment === "cad") && holder !== s.importer ? "bank" : "courier" };
+  s.originals = { how: throughBanks(s) && holder !== s.importer ? "bank" : "courier" };
 }
 
 /**
@@ -3370,7 +3370,7 @@ export function correctDetails(st: State, a: Actor, shipId: string, c: Correctio
   // the telex release is the buyer's and the seller's to agree, for a paper bill no bank holds title through
   let telexNow = c.telex !== undefined && c.telex !== (s.originals?.how === "telex");
   need(!telexNow || (!bill?.doc && s.bl?.state !== "issued"), "bill_in", `The ${billOn(s).en} is in already: its holder has it released by telex, in place of sending its originals`, `وصلت ${billOn(s).ar} بالفعل: يطلب حاملها الإفراج البرقي عنها بدلاً من إرسال أصولها`);
-  need(!c.telex || !telexNow || (s.mode === "sea" && (c.billKind ?? s.billKind ?? "paper") === "paper" && !["lc", "cad"].includes(c.payment ?? s.payment ?? "")), "telex_banks",
+  need(!c.telex || !telexNow || (s.mode === "sea" && (c.billKind ?? s.billKind ?? "paper") === "paper" && !throughBanks({ payment: c.payment ?? s.payment })), "telex_banks",
     "A telex release is for a paper bill of lading no bank holds title through: not under a letter of credit or a collection", "الإفراج البرقي لسند شحن ورقي لا يحمله بنك: لا بموجب اعتماد مستندي أو تحصيل");
   // goods of no commercial value turned into a sale: the deal's proforma comes first, so only while the supplier has sent
   // nothing (once it has, the sale is a file of its own)
@@ -3502,7 +3502,7 @@ export function correctDetails(st: State, a: Actor, shipId: string, c: Correctio
     changed.push(b("originals", "الأصول"));
   }
   // a telex release agreed at opening lapses with a bank holding title through the bill, or with another kind of bill
-  if (s.originals?.how === "telex" && !bill?.doc && (s.payment === "lc" || s.payment === "cad" || (s.billKind ?? "paper") !== "paper")) delete s.originals;
+  if (s.originals?.how === "telex" && !bill?.doc && (throughBanks(s) || (s.billKind ?? "paper") !== "paper")) delete s.originals;
   if (c.origin && c.origin !== s.origin.country) {
     // the importer's own lines take it (the supplier's invoice states each line's own); the goods still leave from where
     // they did
@@ -3999,7 +3999,7 @@ export function shareWithBank(st: State, a: Actor, shipId: string, bank: string 
   const permits = lcAsk ? permitsFirst(s) : [];
   for (const it of permits) if (it.doc && !isOpen(it) && !ids.includes(it.doc)) ids.push(it.doc);
   const id = named(st, bank, "bank");
-  if ((s.payment === "lc" || s.payment === "cad") && !s.bank) s.bank = id;
+  if (throughBanks(s) && !s.bank) s.bank = id;
   // one space per bank on the file, open for SPACE_DAYS from when it opened
   let space = bankSpace(st, s, id);
   if (!space) {
@@ -6904,7 +6904,7 @@ export function recordBrief(st: State, _a: Actor | null, post: string, month: st
 export function makeBankSet(st: State, a: Actor, shipId: string, docs: string[], other?: { bank: string; ref: string }): string | undefined {
   const s = ship(st, shipId);
   need(!s.cancelled, "cancelled", "The file was cancelled", "أُلغي الملف");
-  need(s.payment === "lc" || s.payment === "cad", "not_through_banks", "A document set is for a file paid through the banks", "مجموعة المستندات لملف يُدفع عبر البنوك");
+  need(throughBanks(s), "not_through_banks", "A document set is for a file paid through the banks", "مجموعة المستندات لملف يُدفع عبر البنوك");
   need(s.payment !== "lc" || creditConfirmed(st, s), "no_credit", "The letter of credit isn't in yet: the set follows its terms", "لم يرد الاعتماد المستندي بعد: المجموعة تتبع شروطه");
   need(canMakeBankSet(st, s, a), "not_party", "Only the seller makes the document set it presents to the banks", "لا يُعدّ مجموعة المستندات التي تُقدَّم إلى البنوك إلا البائع");
   const allowed = new Set(bankSetDocs(st, s).map((d) => d.id).filter((d) => seesDoc(st, s, a.org, d)));
@@ -8624,7 +8624,7 @@ const BEFORE_VERIFIED = new Set<string>(["openedLink", "claimAccount", "register
  * is left as it is: on the server it may be one the command only reads.
  */
 /** A file whose changes a command is followed by: one sending its documents automatically, or paid through a bank. */
-const banked = (s: Shipment) => !!s.bank && (s.payment === "lc" || s.payment === "cad");
+const banked = (s: Shipment) => !!s.bank && throughBanks(s);
 /** The companies that keep each other on their accounts once they share a file (customs, the agencies and Sila aside). */
 const TRADE_KINDS = ["trading", "broker", "bank", "carrier"];
 /**

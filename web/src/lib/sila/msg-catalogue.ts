@@ -3172,6 +3172,8 @@ export const MESSAGES = {
   "blWords.blIssueWords.12": { en: "Not approved by {shipper}", ar: "لم يعتمدها {shipper}", p: { shipper: "text" }, moved: true },
   "blWords.eblClauseWords.1": { en: "Issued electronically in Sila under Sila's eBL Rulebook, version {version}. Not valid on paper unless switched to paper by the carrier.", ar: "صدر إلكترونياً في صلة وفق قواعد صلة لسند الشحن الإلكتروني، الإصدار {version}، ولا يصح ورقياً ما لم يحوّله الناقل.", p: { version: "code" } },
   "blWords.shipperOrderWords.1": { en: "To the shipper's order ({shipper})", ar: "لأمر الشاحن ({shipper})", p: { shipper: "text" }, moved: true },
+  "blWords.shipperOrderPath.1": { en: "Endorsed by the shipper through the banks to the importer.", ar: "يظهّرها الشاحن عبر البنوك إلى المستورد." },
+  "blWords.shipperOrderPath.2": { en: "Endorsed by the shipper to the importer.", ar: "يظهّرها الشاحن إلى المستورد." },
   "blWords.freightByTermsWords.1": { en: "Under {incoterm} the seller pays the carriage: freight prepaid", ar: "بموجب {incoterm} يدفع البائع أجرة النقل: الأجرة مدفوعة مسبقاً", p: { incoterm: "code" } },
   "blWords.freightByTermsWords.2": { en: "From the terms: {incoterm}", ar: "من شرط التسليم: {incoterm}", p: { incoterm: "code" } },
 

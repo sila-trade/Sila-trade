@@ -1,5 +1,5 @@
 import { sellerCarries } from "../incoterms";
-import type { Mode, Payment, Shipment } from "../types";
+import { PAYMENT_KINDS, throughBanks, type Mode, type Payment, type Shipment } from "../types";
 import { guaranteeOf } from "../bills";
 import { openedShipped } from "../stage";
 
@@ -26,7 +26,8 @@ export type When = { payment?: Payment[]; collection?: ("dp" | "da")[]; mode?: M
  */
 export type Order = { id: string; step: string; does: string; after: string[]; when?: When; why: string; rule: string };
 
-const BANKS: Payment[] = ["lc", "cad"];
+/** The payments that go through the banks (types.ts throughBanks). */
+const BANKS: Payment[] = PAYMENT_KINDS.filter((p) => throughBanks({ payment: p }));
 /** The documents released to the importer: by the bank, or under a collection against acceptance, as the draft is accepted (URC 522 Art. 7). */
 const RELEASED = "bank:released|bank:accepted";
 const ALL: Payment[] = ["advance", "open", "cad", "lc"];
