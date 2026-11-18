@@ -5,16 +5,16 @@ import { MessageSquareReply, ShieldQuestion } from "lucide-react";
 import { Badge, btn, Card, cx, Empty, field, PageHeader } from "@/components/ui";
 import { useSay } from "@/components/sila/bits";
 import { fmtDate } from "@/lib/format";
-import { docOn, questionTexts } from "@/lib/sila/catalog";
+import { questionTexts } from "@/lib/sila/catalog";
 import { brokerQuestions } from "@/lib/sila/list-page";
 import { useMe, type Me } from "@/lib/sila/me";
 import { usePages } from "@/components/sila/pages";
 import { found, SearchBox } from "@/components/sila/search";
-import { AttachDoc } from "@/components/sila/questions";
+import { AttachDoc, QuestionReplies } from "@/components/sila/questions";
 import { replyQuestion } from "@/lib/sila/store";
 import { useT } from "@/components/i18n-provider";
 import { BROKER_QUESTIONS_UI } from "@/lib/sila/broker-ui";
-import { questionAnswer, questionOpen } from "@/lib/sila/rows";
+import { questionOpen } from "@/lib/sila/rows";
 
 /** Questions from customs officers and the agencies across this brokerage's files. Answer in words, or the owner submits the document. */
 export default function BrokerQuestions() {
@@ -55,7 +55,7 @@ function Questions({ me }: { me: Me }) {
                   </div>
                   <p className="mt-1.5 text-[13.5px]">{L(q.text)}</p>
                   {row.waiting && <p className="mt-1 text-[12px] text-muted">{say(row.waiting)}{row.due && <> · {say(row.due)}</>}</p>}
-                  {questionAnswer(q) && <p className="mt-2 rounded-xl bg-ok-soft px-3 py-2 text-[12.5px]"><span className="font-medium text-ok">{L(st.people[questionAnswer(q)!.by]?.name ?? { en: "", ar: "" })}:</span> {L(questionAnswer(q)!.text)}{questionAnswer(q)!.doc && st.docs[questionAnswer(q)!.doc!] && <span className="text-muted"> · {L(docOn(s, st.docs[questionAnswer(q)!.doc!].type))} <span className="ltr font-mono">{st.docs[questionAnswer(q)!.doc!].number}</span></span>}</p>}
+                  <QuestionReplies q={q} st={st} s={s} />
                   {questionOpen(q) && (
                     <div className="mt-2 flex gap-2">
                       <input value={reply[q.id] ?? ""} onChange={(e) => setReply({ ...reply, [q.id]: e.target.value })} placeholder={owed ? say(BROKER_QUESTIONS_UI.reply) : say(BROKER_QUESTIONS_UI.answerInWords)} className={cx(field, "py-2")} />

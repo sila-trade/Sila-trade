@@ -6848,7 +6848,10 @@ export function answerQuestion(st: State, a: Actor, shipId: string, qid: string,
   need(q.state === "open", "already_answered", "The question is already answered", "أُجيب على السؤال بالفعل");
   need(text.en.trim(), "no_text", "Write the answer", "اكتبوا الإجابة");
   q.state = "answered";
-  q.answer = { text, by: a.person, at: now() };
+  // (answered again after the officer followed up: the answer joins the conversation, the first stays as given; manual
+  // run E3, the importer's second answer replaced its first)
+  if (q.answer || q.thread?.length) q.thread = [...(q.thread ?? []), { by: a.person, org: a.org, at: now(), text }];
+  else q.answer = { text, by: a.person, at: now() };
   const it = s.checklist.find((i) => i.question === qid);
   if (it && isOpen(it)) s.checklist = s.checklist.filter((i) => i !== it); // answered in words: the extra item is no longer needed
   const by = q.org ? st.orgs[q.org]?.short : undefined;
@@ -7242,8 +7245,11 @@ export function askDocuments(st: State, a: Actor, shipId: string, asks: { type: 
   });
   // one line per document (the notice and the e-mail end each with a full stop)
   const bare = (x: string) => x.trim().replace(/[.。]+$/, "");
-  const line = (it: ChecklistItem): Bi => b(`${it.label.en}: ${bare(it.reason!.en)}`, `${it.label.ar}: ${bare(it.reason!.ar)}`);
-  const what = (its: ChecklistItem[]): Bi => its.length === 1 ? b(`the ${lowerFirst(its[0].label.en)}`, its[0].label.ar) : b(`${countOf("document", its.length).en}`, countOf("document", its.length, "obj").ar);
+  // (each document by its name: its row's label adds who asked, which the notice says already; manual run E3, "Kuwait
+  // General Administration of Customs asks for the sales contract, asked by customs")
+  const named = (it: ChecklistItem): Bi => (s.checklist.some((i) => i.type === it.type && !i.question && !!i.doc) ? againName(it.type) : docOn(s, it.type));
+  const line = (it: ChecklistItem): Bi => b(`${named(it).en}: ${bare(it.reason!.en)}`, `${named(it).ar}: ${bare(it.reason!.ar)}`);
+  const what = (its: ChecklistItem[]): Bi => its.length === 1 ? b(`the ${lowerFirst(named(its[0]).en)}`, named(its[0]).ar) : b(`${countOf("document", its.length).en}`, countOf("document", its.length, "obj").ar);
   const due = answerBy ? fmtDate(answerBy, "en") : "", dueAr = answerBy ? fmtDate(answerBy, "ar") : "";
   // the importer and its broker, only: what was asked and by when; the supplier hears once the importer passes it on
   const issuers = [...new Set(items.map((i) => i.from).filter((x): x is string => !!x))].map((o) => orgName(st, o));

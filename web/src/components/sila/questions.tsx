@@ -7,7 +7,7 @@ import { currentDocs, seesDoc } from "@/lib/sila/view";
 import type { Me } from "@/lib/sila/me";
 import { answerQuestion, askDocuments, askQuestion, replyQuestion } from "@/lib/sila/store";
 import { customsQuestions, isOpen } from "@/lib/sila/engine";
-import { canReplyQuestion, onImporterSide } from "@/lib/sila/policy";
+import { canReplyQuestion } from "@/lib/sila/policy";
 import type { DocType, Shipment, State } from "@/lib/sila/types";
 import { askableDocs } from "@/lib/sila/customs-card";
 import { askSendWords } from "@/lib/sila/customs-words";
@@ -20,7 +20,7 @@ import { AddDocument } from "./add-document";
 import { questionsCard, type QuestionsCard } from "@/lib/sila/own-cards";
 import { QUESTIONS_UI } from "@/lib/sila/customs-ui";
 import { UI } from "@/lib/sila/ui-words";
-import { questionAnswer, questionOpen, questionThread, rowQuestion } from "@/lib/sila/rows";
+import { questionMessages, questionOpen, rowQuestion } from "@/lib/sila/rows";
 
 /**
  * Questions from customs and the agencies on a file, each a conversation: the officer asks, the importer or its broker
@@ -87,8 +87,7 @@ export function Questions({ s, me, card }: { s: Shipment; me: Me; card?: Questio
         {qs.map((q, n) => {
           const row = c.rows[n];
           // the conversation: the question, then each reply (an answer from before the conversation counts as the first)
-          const said: { by: string; gov: boolean; at: string; text: typeof q.text; doc?: string }[] = [{ by: q.by, gov: true, at: q.at, text: q.text }, ...(questionThread(q)?.length ? questionThread(q).map((x) => ({ by: x.by, gov: !onImporterSide(s, x.org), at: x.at, text: x.text, doc: x.doc }))
-            : questionAnswer(q) ? [{ by: questionAnswer(q)!.by, gov: false, at: questionAnswer(q)!.at, text: questionAnswer(q)!.text }] : [])];
+          const said = questionMessages(q).map((m) => ({ ...m, gov: m.asker }));
           return (
             <li key={q.id} className="px-5 py-3.5">
               <div className="flex flex-wrap items-center gap-2 text-[12px] text-muted">
@@ -105,12 +104,6 @@ export function Questions({ s, me, card }: { s: Shipment; me: Me; card?: Questio
                     {m.doc && me.st.docs[m.doc] && <p className="mt-1 text-[12.5px]">{L(docOn(s, me.st.docs[m.doc].type))} <span className="ltr font-mono text-muted">{me.st.docs[m.doc].number}</span> <button type="button" onClick={() => setViewing(m.doc!)} className="font-medium text-sea-600 hover:underline">{say(UI.view)}</button></p>}
                   </li>
                 ))}
-                {/* answered with a document: its number, and the document itself */}
-                {questionAnswer(q)?.doc && me.st.docs[questionAnswer(q)!.doc!] && !questionThread(q)?.some((x) => x.doc === questionAnswer(q)!.doc) && (
-                  <li className="ms-auto max-w-[92%] rounded-lg bg-ok-soft px-3 py-2 text-[12.5px]">
-                    {L(docOn(s, me.st.docs[questionAnswer(q)!.doc!].type))} <span className="ltr font-mono text-muted">{me.st.docs[questionAnswer(q)!.doc!].number}</span> <button onClick={() => setViewing(questionAnswer(q)!.doc!)} className="font-medium text-sea-600 hover:underline">{say(UI.view)}</button>
-                  </li>
-                )}
               </ol>
               {canReplyQuestion(me.st, me.actor, s, q) && (
                 <form onSubmit={(e) => { e.preventDefault(); send(q.id); }} className="mt-2.5 flex gap-2">
@@ -156,4 +149,14 @@ export function Questions({ s, me, card }: { s: Shipment; me: Me; card?: Questio
       )}
     </Card>
   );
+}
+
+/** The replies to a question, in order, as the question lists show them under it (rows.ts questionMessages). */
+export function QuestionReplies({ q, st, s }: { q: Parameters<typeof questionMessages>[0]; st: { people: Record<string, { name: { en: string; ar: string } }>; docs: Record<string, { type: DocType; number?: string }> }; s: Shipment }) {
+  const { L } = useT();
+  return (<>{questionMessages(q).slice(1).map((m, i) => (
+    <p key={i} className={cx("mt-1.5 rounded-xl px-3 py-2 text-[12.5px]", m.asker ? "bg-mark-soft/60" : "bg-ok-soft")}>
+      <span className={cx("font-medium", m.asker ? "text-fg" : "text-ok")}>{L(st.people[m.by]?.name ?? { en: "", ar: "" })}:</span> {L(m.text)}
+      {m.doc && st.docs[m.doc] && <span className="text-muted"> · {L(docOn(s, st.docs[m.doc].type))} <span className="ltr font-mono">{st.docs[m.doc].number}</span></span>}
+    </p>))}</>);
 }

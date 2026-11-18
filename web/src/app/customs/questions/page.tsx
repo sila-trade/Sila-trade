@@ -12,8 +12,9 @@ import { useMe } from "@/lib/sila/me";
 import { usePages } from "@/components/sila/pages";
 import { found, SearchBox } from "@/components/sila/search";
 import { useT } from "@/components/i18n-provider";
+import { QuestionReplies } from "@/components/sila/questions";
 import { CUSTOMS_QUESTIONS_UI } from "@/lib/sila/customs-ui";
-import { questionAnswer, questionOpen } from "@/lib/sila/rows";
+import { questionOpen } from "@/lib/sila/rows";
 
 /** Questions this post sent to the importer's side, open first. Answers come back inside Sila, often with the document. */
 export default function CustomsQuestions() {
@@ -50,7 +51,7 @@ export default function CustomsQuestions() {
                     <span>· {L(st.people[q.by]?.name ?? { en: "", ar: "" })} · {fmtDate(q.at, lang, true)}</span>
                   </div>
                   <p className="mt-1.5 text-[13.5px] text-fg">{L(q.text)}</p>
-                  {questionAnswer(q) && <p className="mt-1.5 rounded-xl bg-ok-soft px-3 py-2 text-[12.5px]"><span className="font-medium text-ok">{L(st.people[questionAnswer(q)!.by]?.name ?? { en: "", ar: "" })}:</span> {L(questionAnswer(q)!.text)}</p>}
+                  <QuestionReplies q={q} st={st} s={s} />
                 </Link>
               </li>
             ))}

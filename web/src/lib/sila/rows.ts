@@ -87,6 +87,19 @@ export const rowSharedWith = (it: Pick<ChecklistItem, "sharedWith"> | undefined)
 /** A question's answer and the conversation after it: their records. */
 export const questionAnswer = (q: Pick<Question, "answer"> | undefined) => q?.answer;
 export const questionThread = (q: Pick<Question, "thread"> | undefined) => q?.thread ?? [];
+/**
+ * A question's conversation, in order: the question, then each reply, the asker's (the officer who asked, the only one
+ * of its side who replies, policy.ts canReplyQuestion) or the importer's side's. An answer given before any reply
+ * (answerQuestion) is a reply like the others, and one recorded with a reply (replyQuestion) is that reply, said once.
+ * Every screen showing a question reads it (manual run E3: customs followed an answer up, and the answer went from the
+ * conversation on the file, and the question lists showed the answer alone, never the follow-up).
+ */
+export const questionMessages = (q: Pick<Question, "by" | "at" | "text" | "answer" | "thread">) => {
+  const thread = q.thread ?? [], a = q.answer;
+  const answer = a && !thread.some((x) => x.at === a.at && x.by === a.by && x.text.en === a.text.en) ? [{ by: a.by, at: a.at, text: a.text, doc: a.doc, asker: false }] : [];
+  const replies = [...answer, ...thread.map((x) => ({ by: x.by, at: x.at, text: x.text, doc: x.doc, asker: x.by === q.by }))].sort((x, y) => x.at.localeCompare(y.at));
+  return [{ by: q.by, at: q.at, text: q.text, doc: undefined as string | undefined, asker: true }, ...replies];
+};
 /** A request's link: e-mailed, opened, reminded, open until, and whether it was withdrawn, declined or taken back. */
 export const requestSent = (r: Pick<Request, "sent"> | undefined) => r?.sent;
 export const requestOpened = (r: Pick<Request, "opened"> | undefined) => r?.opened;

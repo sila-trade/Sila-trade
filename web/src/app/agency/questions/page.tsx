@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { ShieldQuestion } from "lucide-react";
 import { useT } from "@/components/i18n-provider";
+import { QuestionReplies } from "@/components/sila/questions";
 import { Badge, Card, Empty, PageHeader } from "@/components/ui";
 import { fmtDate } from "@/lib/format";
 import { agencyFiles } from "@/lib/sila/agency";
@@ -51,7 +52,7 @@ function Questions({ me }: { me: Me }) {
                   <Badge tone={q.state === "open" ? "warn" : "ok"} className="ms-auto">{q.state === "open" ? say(AG_QUESTIONS_UI.open) : say(AG_QUESTIONS_UI.answered)}</Badge>
                 </div>
                 <p className="mt-1.5 text-[13.5px]">{L(q.text)}</p>
-                {q.answer && <p className="mt-2 rounded-xl bg-ok-soft px-3 py-2 text-[12.5px]"><span className="font-medium text-ok">{L(st.people[q.answer.by]?.name ?? { en: "", ar: "" })}:</span> {L(q.answer.text)}</p>}
+                <QuestionReplies q={q} st={st} s={s} />
               </li>
             ))}
           </ul></div>{pager}</>
