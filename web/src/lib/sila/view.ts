@@ -10,6 +10,7 @@ import { sellerCarries } from "./incoterms";
 import { advancePending, bankSetDefault, creditConfirmed, creditOf, creditPending, docsWithBank, notForBank, proformaPending } from "./bank";
 import { goodsName, tariffLines } from "./tariff";
 import type { Asked, ChecklistItem, DocType, LedgerEvent, Request, Shipment, State } from "./types";
+import { wentAheadAudience } from "./went-ahead";
 
 // Who sees which document on a file (docs/adr/0014). A document reaches the importer first; everyone else sees it once
 // the importer releases it to them, unless the rules of the step give it to them (its sender, its issuer, an eBL's
@@ -451,6 +452,14 @@ const inBankSetsOf = (st: Pick<State, "bankSets">, s: Shipment) => {
 const BANK_FLAGS = ["bill_at_bank"];
 /** Steps taken past a flag that are the sale's and its banks' (a telex release under the banks, a credit asked for). */
 const BANK_STEPS = ["telex", "consigned", "bank:lc", "bank:permit", "credit:early", "payment:early", "bank:present", "bank:examined", "bank:received", "bank:maturity"];
+/** Whether `org` reads a step taken past something open, by its kind's audience (went-ahead.ts): the declaration's, the
+ * importer's side and customs (seesGovSide); a credit's asks or one asked for early, the applicant and its bank. */
+const readsWent = (st: Pick<State, "orgs">, s: Shipment, org: string, w: { step: string; org: string }) => {
+  const aud = wentAheadAudience(w.step), sila = st.orgs[org]?.kind === "operator";
+  return aud === "gov" ? seesGovSide(st, s, org)
+    : aud === "applicant" ? sila || org === s.importer || (st.orgs[org]?.kind === "bank" && (org === s.bank || org === w.org))
+    : true;
+};
 /** Documents sent for the credit itself: the sale's and its banks', whatever was open when they went. */
 const CREDIT_STEPS = ["submit:LC", "submit:PROFORMA", "submit:BOE"];
 /** A document a bank refused in a presented set (marked, or, before the mark, sent back by a bank's person). */
@@ -677,8 +686,11 @@ function releasedTo(st: State, org: string): State {
       // a telex release under the banks is the sale's and its banks' to know
       // (and a credit asked for without the proforma, the applicant's and its bank's)
       // (and what a step went past that tells of the banks: the original bills still with the importer's bank)
-      wentAhead: s.wentAhead?.some((w) => bankWent(w, org) || (outside && w.open.some((o) => BANK_FLAGS.includes(o.code))))
-        ? s.wentAhead.filter((w) => !bankWent(w, org)).map((w) => (outside ? { ...w, open: w.open.filter((o) => !BANK_FLAGS.includes(o.code)) } : w)).filter((w) => w.open.length) : s.wentAhead,
+      // (and each to whom its kind is said, as its history line: the declaration's to the importer's side and customs, a
+      // credit's asks to the applicant and its bank; went-ahead.ts WENT_AHEAD)
+      wentAhead: (s.wentAhead?.some((w) => bankWent(w, org) || (outside && w.open.some((o) => BANK_FLAGS.includes(o.code))))
+        ? s.wentAhead.filter((w) => !bankWent(w, org)).map((w) => (outside ? { ...w, open: w.open.filter((o) => !BANK_FLAGS.includes(o.code)) } : w)).filter((w) => w.open.length) : s.wentAhead)
+        ?.filter((w) => readsWent(st, s, org, w)),
       // which banks the sale goes through, and on what terms they collect, is the sale's: the carrier's side knows the
       // importer's bank as the transport document may name it (consigned to it, or to its order); the shipping agent and
       // the broker know the bank the goods are consigned to, which gives its release; customs and the agencies, none

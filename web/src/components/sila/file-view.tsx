@@ -35,6 +35,7 @@ import { Badge, btn, Card, CardHeader, cx, field, label, Modal, Select, Switch, 
 import { EmailLine } from "./change-email";
 import { PartyModal } from "./party";
 import { DocIcon, Journey, OrgLine, Parties, RouteLine, StageBadge,  useNow, useSay, useTx } from "./bits";
+import { WentAheadCard } from "./went-ahead";
 import { addDays, customsDeclined, customsQuestions, customsReview, DAY, declarationOf, docOf, hasArrived, houseBillExpected, inParts, isOpen, partDocs, partnersOf, sharedWithCustoms, shipped } from "@/lib/sila/engine";
 import { approvalsOf, lineOf, tariffLines, tariffReady } from "@/lib/sila/tariff";
 import { dotted, GoodsPicker, useTariff } from "./tariff-codes";
@@ -910,6 +911,7 @@ export function FileView({ s, me, back, actions }: { s: Shipment; me: Me; back?:
       case "the file's facts": return <Facts s={s} me={me} card={b.card as FactsCard} />;
       case "the originals back": return <OriginalsBackCard s={s} me={me} block={b} />;
       case "the checklist": return <Checklist s={s} me={me} card={b.card} initial="open" onSubmit={setSubmitKey} onView={setViewDoc} onOpen={setSheetKey} onBroker={choosable ? () => setChoosing(true) : undefined} onReturn={me.ws === "broker" || me.org.id === s.importer ? setReturnKey : undefined} onRemind={remind} />;
+      case "steps taken with something open": return <WentAheadCard block={b} />;
       case "the checks": return <Checks s={s} st={me.st} me={me} onView={setViewDoc} card={b.card} />;
       case "who is on the file": return <PartiesCard s={s} me={me} card={b.card} />;
       case "other documents": return <DocumentsCard s={s} me={me} onView={setViewDoc} onSubmit={setSubmitKey} card={b.card as OtherDocsCard} />;

@@ -36,12 +36,13 @@ import { DUTY_BASIS, RETURNED } from "./exemptions";
 import { checkLabel } from "./monitoring";
 import { endingOf, type Recorded, recordable } from "./ending";
 import { originalsFor, originalsOwed, originalsSentBy, originalsWhat, certsToBank, sentSet } from "./originals";
-import type { Request, DutyBasis, AgencyPath, BankActKind, Financing, BankSet, BlForm, ClearanceBy, Disposal, DdCheck, DdKey, KybGiven, BlKind, ChecklistItem, Doc, DocFile, DocType, Ebl, EblElsewhere, EblStep, Goods, LedgerEvent, Org, KybCheck, KybKey, Line, Measure, Message, Mode, Notice, OtherPlatformParty, Outcome, Question, PaperFinding, Payment, Person, RegChange, Rule, SanctionMatch, Shipment, State, Verification, Ws, Collection, CollectionInstruction, Short, UnpaidInstruction, OrderTerms } from "./types";
+import type { Request, DutyBasis, AgencyPath, BankActKind, Financing, BankSet, BlForm, ClearanceBy, Disposal, DdCheck, DdKey, KybGiven, BlKind, ChecklistItem, Doc, DocFile, DocType, Ebl, EblElsewhere, EblStep, Goods, Org, KybCheck, KybKey, Line, Measure, Message, Mode, Notice, OtherPlatformParty, Outcome, Question, PaperFinding, Payment, Person, RegChange, Rule, SanctionMatch, Shipment, State, Verification, Ws, Collection, CollectionInstruction, Short, UnpaidInstruction, OrderTerms } from "./types";
 import { fileLine, fileTitle, readyTitle } from "./titles";
 import { countOf, counted, fragment, isMessage, type Msg, msg, type Ref, type RefOf, renderBi, type Words, wordsOf, edged } from "./msg";
 import { flagsFor } from "./open";
 import { flagTitle } from "./flag-words";
 import { amendmentAsked, brokerAskOpen, brokerRequest, sentBack } from "./rows";
+import { wentAheadAudience, wentAheadSaid } from "./went-ahead";
 
 // Every change Sila makes, as a pure function of the state: `(st, actor, ...args)`. Each checks who may act (policy.ts)
 // and what has to happen first (procedure.ts) before it changes anything, and refuses with the reason when it can't
@@ -646,10 +647,14 @@ const nameOf = (st: State, a: Actor): Bi & { org: string } => ({ ...((st.people[
  * A step taken past what the procedure still had open (its flags), at the discretion of whoever took it: kept on the
  * file and in its history, so everyone who sees the file sees what was open when it went ahead (docs/adr/0018).
  */
-function goneAhead(st: State, s: Shipment, a: Actor, step: string, open: readonly Blocker[], audience?: LedgerEvent["audience"]) {
+function goneAhead(st: State, s: Shipment, a: Actor, step: string, open: readonly Blocker[], type?: DocType) {
   if (!open.length) return;
-  (s.wentAhead ??= []).push({ step, at: now(), org: a.org, by: a.person, open: open.map(({ code, reason }) => ({ code, reason })) });
-  addEvent(s, now(), renderBi(msg("history.goneAhead.1", { open: { list: open.map((x) => ({ text: x.reason })), join: "semi" } })), nameOf(st, a), audience);
+  // (who reads it, and its history line, is its kind's: went-ahead.ts WENT_AHEAD)
+  const audience = wentAheadAudience(step);
+  // (what was open as the file keeps it, for anyone who reads it: its record, never the words said to the one going ahead)
+  const kept = open.map(({ code, reason, record }) => ({ code, reason: record ?? reason }));
+  (s.wentAhead ??= []).push({ step, at: now(), org: a.org, by: a.person, open: kept, ...(type ? { type } : {}) });
+  addEvent(s, now(), renderBi(wentAheadSaid(kept)), nameOf(st, a), audience);
 }
 const orgName = (st: State, id?: string): Bi & { org?: string } => (id && st.orgs[id] ? { ...st.orgs[id].short, org: id } : b("—", "—"));
 /** A company as the subject of an Arabic sentence: the part it plays on the file, then its name (parties.ts partAr) */
@@ -1571,7 +1576,7 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
   // a waybill carries no title: one naming the importer as consignee lets the goods go to it whatever the banks hold
   // (URC 522, Art. 10(a)): kept on the file for the sale's parties and banks, like a telex release
   if (WAYBILLS.includes(type) && (s.payment === "lc" || s.payment === "cad") && !!doc.consignee && doc.consignee === s.importer)
-    goneAhead(st, s, a, "consigned", [flag("consigned_to_buyer", `The ${lowerFirst(docOn(s, type).en)} names ${orgName(st, s.importer).en} as consignee: the goods are delivered to it without the banks`, `يذكر ${docOn(s, type).ar} ${orgName(st, s.importer).ar} مرسلاً إليه: تُسلَّم إليه البضاعة دون البنوك`)], "banks");
+    goneAhead(st, s, a, "consigned", [flag("consigned_to_buyer", `The ${lowerFirst(docOn(s, type).en)} names ${orgName(st, s.importer).en} as consignee: the goods are delivered to it without the banks`, `يذكر ${docOn(s, type).ar} ${orgName(st, s.importer).ar} مرسلاً إليه: تُسلَّم إليه البضاعة دون البنوك`)], type);
   if (!s.docs.includes(doc.id)) s.docs.push(doc.id);
   // a bank's paper, or one only the credit calls for, is the sale's and its banks': marked so, and with its kind
   const banks = BANK_DOCS.includes(type) || type === "BOE" || it.addedBy === "credit" ? "banks" as const : undefined;
@@ -1579,11 +1584,11 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
   // (an amendment to the credit says so in its own event below, not as a resubmission)
   else if (!doc.amendment) addEvent(s, doc.at, renderBi(doc.version > 1 ? msg("history.submitDocument.resubmitted", { type: { docType: type }, version: { code: String(doc.version) } }) : msg("history.submitDocument.submitted", { type: { docType: type } }), { st, s }), nameOf(st, a), banks, type);
   // (sending before the credit is in is the seller's and its buyer's matter: kept with the banks' steps)
-  goneAhead(st, s, a, `submit:${type}`, open.filter((x) => x.code !== "before_credit" && x.code !== "before_payment" && x.code !== "asks_open"));
-  goneAhead(st, s, a, "credit:early", open.filter((x) => x.code === "before_credit"), "banks");
-  goneAhead(st, s, a, "payment:early", open.filter((x) => x.code === "before_payment"), "banks");
+  goneAhead(st, s, a, `submit:${type}`, open.filter((x) => x.code !== "before_credit" && x.code !== "before_payment" && x.code !== "asks_open"), type);
+  goneAhead(st, s, a, "credit:early", open.filter((x) => x.code === "before_credit"), type);
+  goneAhead(st, s, a, "payment:early", open.filter((x) => x.code === "before_payment"), type);
   // the bank issued its credit before what it asked the importer for was in: between them
-  goneAhead(st, s, a, "credit:asks", open.filter((x) => x.code === "asks_open"), "applicant");
+  goneAhead(st, s, a, "credit:asks", open.filter((x) => x.code === "asks_open"), type);
   recheck(st, s);
   // the credit's documents go on the seller's list, due by the last day to present
   applyCredit(st, s);
@@ -2415,7 +2420,7 @@ export function issueBl(st: State, a: Actor, shipId: string, kind: BlKind, accep
   const toAgent = ownOrder ? a.org : lineAgent;
   if (s.mode === "sea" && toAgent && (!s.agent || (s.agent === s.line && toAgent !== s.line))) moveAgent(st, s, toAgent, s.importer, a.org);
   addEvent(s, t, renderBi(msg("history.issueBl.1", { number: { code: `${bl.number}` }, holder: { org: holder } }), { st }), nameOf(st, a));
-  goneAhead(st, s, a, "bl:issue", open);
+  goneAhead(st, s, a, "bl:issue", open, type);
   recheck(st, s);
   applyCredit(st, s);
   closeRequest(st, s, a.org);
@@ -4012,9 +4017,9 @@ export function shareWithBank(st: State, a: Actor, shipId: string, bank: string 
   const lower = (x: Bi) => { const ns = x.en.split(", ").map((n) => `the ${lowerFirst(n)}`); return { en: listIn(ns, "en"), ar: x.ar }; };
   addEvent(s, now(), b([ids.length && `Sent ${lower(shared).en} to ${bankName.en}`, keys.length && (ids.length ? `asked it for ${lower(asked).en}` : `Asked ${bankName.en} for ${lower(asked).en}`)].filter(Boolean).join("; "),
     [ids.length && `أرسل ${shared.ar} إلى ${bankName.ar}`, keys.length && `طلب من ${bankName.ar} ${asked.ar}`].filter(Boolean).join("؛ ")), nameOf(st, a), "applicant");
-  if (lcAsk && !proforma) goneAhead(st, s, a, "bank:lc", [flag("no_proforma", "The credit was asked for without the supplier's proforma invoice", "طُلب الاعتماد دون فاتورة المورد المبدئية")], "applicant");
+  if (lcAsk && !proforma) goneAhead(st, s, a, "bank:lc", [flag("no_proforma", "The credit was asked for without the supplier's proforma invoice", "طُلب الاعتماد دون فاتورة المورد المبدئية")]);
   const missing = permits.filter(isOpen);
-  if (missing.length) goneAhead(st, s, a, "bank:permit", [flag("no_permit", `The credit was asked for before ${listIn(itemsNamed(s, missing).map((x) => `the ${lowerFirst(x.en)}`), "en")} ${missing.length > 1 ? "were" : "was"} in`, `طُلب الاعتماد قبل ورود ${listIn(itemsNamed(s, missing).map((x) => x.ar), "ar")}`)], "applicant");
+  if (missing.length) goneAhead(st, s, a, "bank:permit", [flag("no_permit", `The credit was asked for before ${listIn(itemsNamed(s, missing).map((x) => `the ${lowerFirst(x.en)}`), "en")} ${missing.length > 1 ? "were" : "was"} in`, `طُلب الاعتماد قبل ورود ${listIn(itemsNamed(s, missing).map((x) => x.ar), "ar")}`)]);
   const against = lcAsk && proforma ? b(`, against proforma invoice ${proforma.number}`, `، مقابل الفاتورة المبدئية ${proforma.number}`) : b("", "");
   notify(st, "trade", id, keys.length ? b(`${orgName(st, a.org).en} asks you for ${listIn(items.map((i) => `the ${lowerFirst(i!.label.en)}`), "en")}${against.en}`, `${orgName(st, a.org).ar} تطلب منكم ${asked.ar}${against.ar}`) : msg("notice.shareWithBank.1", { actor: { org: a.org } }),
     ids.length ? shared : asked, `/trade/shipment/?id=${s.id}`, { mail: "bank" });
@@ -4290,7 +4295,7 @@ export function presentBankSet(st: State, a: Actor, shipId: string, setId: strin
   // a set without every document called for, or one Sila's pre-check found something in: the seller's call, on the
   // file, and the bank examines it as it would any presentation (UCP 600 Art. 14, 16; URC 522 Art. 12)
   const held = againstTerms(st, s, { docs: set.docs, at: now() }).filter((r) => r.ok === false);
-  if (held.length) goneAhead(st, s, a, "bank:present", held.map((r, i) => flag(`precheck_${i}`, `${r.label.en}: ${r.detail.en}`, `${r.label.ar}: ${r.detail.ar}`)), "banks");
+  if (held.length) goneAhead(st, s, a, "bank:present", held.map((r, i) => flag(`precheck_${i}`, `${r.label.en}: ${r.detail.en}`, `${r.label.ar}: ${r.detail.ar}`)));
   presentSet(st, a, s, set, through);
 }
 
@@ -4315,7 +4320,7 @@ function presentSet(st: State, a: Actor, s: Shipment, set: BankSet, through: str
   // presented after the last day to present, or the credit's expiry: the seller's call, on the file (UCP 600 Art. 14 c, 6 d)
   const last = presentBy(st, s);
   if (s.payment === "lc" && last && kwDay(t) > kwDay(last))
-    goneAhead(st, s, a, "bank:present", [flag("presented_late", `Presented after ${fmtDate(last, "en")}, the last day to present under the credit`, `قُدّمت بعد ${fmtDate(last, "ar")}، آخر يوم للتقديم بموجب الاعتماد`)], "banks");
+    goneAhead(st, s, a, "bank:present", [flag("presented_late", `Presented after ${fmtDate(last, "en")}, the last day to present under the credit`, `قُدّمت بعد ${fmtDate(last, "ar")}، آخر يوم للتقديم بموجب الاعتماد`)]);
   const space = spaceFor(st, s, s.importer, bank);
   // a presentation is examined over days: the bank keeps its link for at least SPACE_DAYS from now
   if (space.until && Date.parse(space.until) < Date.parse(addDays(t, SPACE_DAYS))) space.until = addDays(t, SPACE_DAYS);
@@ -4418,7 +4423,7 @@ export function presentAsTheyAre(st: State, a: Actor, shipId: string, withEbl = 
     need(eblReady(st, a.org) && eblReady(st, ebl.to), "not_verified", "An eBL passes only between companies Sila has verified", "لا ينتقل سند الشحن الإلكتروني إلا بين شركات وثّقتها صلة");
     need(acceptTerms || rulebookAccepted(st.orgs[a.org]), "no_terms", "Accept Sila's eBL Rulebook first: your signature accepts it", "اقبلوا قواعد صلة لسند الشحن الإلكتروني أولاً: يقبلها توقيعكم");
   }
-  if (due.held.length) goneAhead(st, s, a, "bank:present", due.held.map((r, i) => flag(`precheck_${i}`, `${r.label.en}: ${r.detail.en}`, `${r.label.ar}: ${r.detail.ar}`)), "banks");
+  if (due.held.length) goneAhead(st, s, a, "bank:present", due.held.map((r, i) => flag(`precheck_${i}`, `${r.label.en}: ${r.detail.en}`, `${r.label.ar}: ${r.detail.ar}`)));
   presentDocs(st, a, s, due.docs, false);
   if (ebl) transferEbl(st, a, shipId, ebl.doc, ebl.to, "", "", acceptTerms);
 }
@@ -4440,7 +4445,7 @@ function acceptedMaturity(st: State, s: Shipment, a: Actor, t: string, maturity?
   need(maturity, "no_maturity", "Give the accepted draft's maturity date", "أدخلوا تاريخ استحقاق الكمبيالة المقبولة");
   need(kwDay(maturity) >= kwDay(t), "maturity_past", "The draft matures on or after the day it is accepted", "تستحق الكمبيالة في يوم قبولها أو بعده");
   const differs = maturityDiffers(st, s, maturity, t);
-  if (differs) goneAhead(st, s, a, "bank:maturity", [flag("maturity_differs", differs.en, differs.ar)], "banks");
+  if (differs) goneAhead(st, s, a, "bank:maturity", [flag("maturity_differs", differs.en, differs.ar)]);
   // (kept on the act it is recorded with: every line that gives the maturity says the tenor's beside it)
   return differs ? { tenorDue: maturityFrom(st, s, t) } : {};
 }
@@ -4764,7 +4769,7 @@ export function receiveOriginals(st: State, a: Actor, shipId: string, setId: str
   set.received = { at: t, by: a.person, ...(yours ? { ref: yours } : {}) };
   const by = s.payment === "lc" ? presentBy(st, s) : undefined;
   if (by && !set.through && kwDay(t) > kwDay(by))
-    goneAhead(st, s, a, "bank:received", [flag("received_late", `Received after ${fmtDate(by, "en")}, the last day for presenting under the credit`, `استُلمت بعد ${fmtDate(by, "ar")}، آخر يوم للتقديم بموجب الاعتماد`)], "banks");
+    goneAhead(st, s, a, "bank:received", [flag("received_late", `Received after ${fmtDate(by, "en")}, the last day for presenting under the credit`, `استُلمت بعد ${fmtDate(by, "ar")}، آخر يوم للتقديم بموجب الاعتماد`)]);
   addEvent(s, t, renderBi(msg("history.receiveOriginals.6", { bank: { text: bank }, id: { code: `${set.id}` }, yours: { code: `${refIn(yours)}` } })), bank, "banks");
   advise();
   // (the importer reads that they are presented to it)
@@ -6689,7 +6694,7 @@ export function approveDeclaration(st: State, a: Actor, shipId: string) {
   addEvent(s, now(), b("Declaration approved by the licensed broker", "اعتمد المخلّص المرخّص البيان"), nameOf(st, a), "gov");
   // approved past what only flags (a difference a check found, a reading its sender hasn't confirmed, a document the
   // importer chose to add): the file records it, for customs to read beside the declaration
-  goneAhead(st, s, a, "approve", open.filter((x) => !["not_arrived", "no_delivery_order"].includes(x.code)), "gov");
+  goneAhead(st, s, a, "approve", open.filter((x) => !["not_arrived", "no_delivery_order"].includes(x.code)));
   // Sila's last step on the file: the broker files it in MicroClear from the sheet, and the rest is that system's
   const broker = orgName(st, a.org);
   // what follows is recorded on the file as it happens, to the goods free to sell (ending.ts)

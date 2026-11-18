@@ -15,6 +15,7 @@ import { docOn, eblBill, TRANSPORT_ITEMS, isBill } from "./catalog";
 import { permitsFirst } from "./process";
 import { declarationGaps, gapsSaid } from "./filing";
 import { arFem, lowerFirst, owns, upperFirst, listIn } from "../i18n";
+import { msg, renderBi } from "./msg";
 import { partAr } from "./parties";
 import { askingBank, awaitsConfirm, docIn, fromQuestion, keptByImporter, optionalAsked, refusingBank, rowChecked, rowDoc, rowDocId, rowReason, sentBack, toSend } from "./rows";
 import { isCancelled, orderAnswer, wentAheadOf } from "./stage";
@@ -154,20 +155,24 @@ export function submitBlockers(st: St, s: Shipment, a: Actor, it: ChecklistItem)
   // the broker's appointment is signed in Sila as the importer chooses its broker, and the broker accepts it: never uploaded
   if (it.type === "MANDATE") out.push(blocker("signed_in_sila", "The broker's appointment is signed in Sila as you choose your broker, not uploaded", "يوقَّع تفويض المخلّص في صلة عند اختيار مخلّصكم، ولا يُرفع"));
   // under a credit still to count the supplier isn't asked for these yet: sending them is its call
-  if ((a.org === s.exporter || a.org === s.forwarder) && heldForCredit(st, s, it)) out.push(flag("before_credit", "The letter of credit isn't in yet: what you present under it follows its terms", "لم يرد الاعتماد المستندي بعد: ما تقدّمونه بموجبه يتبع شروطه"));
+  if ((a.org === s.exporter || a.org === s.forwarder) && heldForCredit(st, s, it)) out.push(flag("before_credit", "The letter of credit isn't in yet: what you present under it follows its terms", "لم يرد الاعتماد المستندي بعد: ما تقدّمونه بموجبه يتبع شروطه",
+    { en: "The letter of credit isn't in yet", ar: "لم يرد الاعتماد المستندي بعد" }));
   // paid in advance, the seller ships once the money is in its account: sending before it confirms that is its call
   if ((a.org === s.exporter || a.org === s.forwarder) && heldForAdvance(s, it)) out.push(flag("before_payment", a.org === s.exporter
     ? "You haven't confirmed the payment reached you yet: you're asked for this once you do" : "The seller hasn't confirmed the importer's payment yet: you're asked for this once it does",
-    a.org === s.exporter ? "لم تؤكّدوا بعد وصول الدفعة إليكم: يُطلب منكم هذا بعد تأكيدها" : "لم يؤكّد البائع بعد وصول دفعة المستورد: يُطلب منكم هذا بعد تأكيده"));
+    a.org === s.exporter ? "لم تؤكّدوا بعد وصول الدفعة إليكم: يُطلب منكم هذا بعد تأكيدها" : "لم يؤكّد البائع بعد وصول دفعة المستورد: يُطلب منكم هذا بعد تأكيده",
+    { en: "The seller hasn't confirmed the importer's payment yet", ar: "لم يؤكّد البائع بعد وصول دفعة المستورد" }));
   // by collection or on open account, the deal comes first: sending before the proforma is in is the sender's call
   if ((a.org === s.exporter || a.org === s.forwarder) && heldForProforma(s, it)) out.push(flag("before_proforma", a.org === s.exporter
     ? "Your proforma invoice isn't in yet: you're asked for this once it is" : "The seller's proforma invoice isn't in yet: you're asked for this once it is",
-    a.org === s.exporter ? "لم ترد فاتورتكم المبدئية بعد: يُطلب منكم هذا بعد ورودها" : "لم ترد الفاتورة المبدئية من البائع بعد: يُطلب منكم هذا بعد ورودها"));
+    a.org === s.exporter ? "لم ترد فاتورتكم المبدئية بعد: يُطلب منكم هذا بعد ورودها" : "لم ترد الفاتورة المبدئية من البائع بعد: يُطلب منكم هذا بعد ورودها",
+    { en: "The seller's proforma invoice isn't in yet", ar: "لم ترد الفاتورة المبدئية من البائع بعد" }));
   // the bank issues its credit when it decides: what it asked the importer for and is still out is said, not enforced
   if (it.type === "LC" && it.owner === a.org && st.orgs[a.org]?.kind === "bank" && isOpen(it)) {
     const asked = askedOfImporter(s, a.org).filter(isOpen);
     if (asked.length) out.push(flag("asks_open", `You asked ${short(st, s.importer, { en: "the importer", ar: "" }).en} for ${listIn(asked.map((x) => `the ${lower(docOn(s, x.type).en)}`), "en", { and: false })}: not in yet`,
-      `طلبتم من ${short(st, s.importer, { en: "", ar: "المستورد" }).ar} ${listIn(asked.map((x) => docOn(s, x.type).ar), "ar", { and: false })}: لم تصل بعد`));
+      `طلبتم من ${short(st, s.importer, { en: "", ar: "المستورد" }).ar} ${listIn(asked.map((x) => docOn(s, x.type).ar), "ar", { and: false })}: لم تصل بعد`,
+      renderBi(msg("wentAhead.record.asksOpen", { bank: { org: a.org }, importer: { org: s.importer }, what: { list: asked.map((x) => ({ docType: x.type })) } }), { st, s })));
   }
   // paid in advance, the money goes before the permits the goods need are in: the importer's call, said
   if (it.type === "SETTLE" && it.owner === a.org) {
@@ -179,7 +184,8 @@ export function submitBlockers(st: St, s: Shipment, a: Actor, it: ChecklistItem)
   }
   const pre = waitsFor(it, s);
   // (a transfer is paid against the proforma; a certificate or a credit is issued from what it is made from)
-  if (pre) out.push(it.type === "SETTLE" ? flag("made_from", `You pay against the ${lower(pre.label.en)}, which isn't in yet`, `تدفعون بموجب ${pre.label.ar}، ولم تُقدَّم بعد`)
+  if (pre) out.push(it.type === "SETTLE" ? flag("made_from", `You pay against the ${lower(pre.label.en)}, which isn't in yet`, `تدفعون بموجب ${pre.label.ar}، ولم تُقدَّم بعد`,
+      renderBi(msg("wentAhead.record.paidAgainst", { doc: { text: pre.label, noun: true } })))
     : it.type === "PAAF" || it.type === "CHEM" ? flag("made_from", `The ${lower(it.label.en)} is applied for with the ${lower(pre.label.en)}, which isn't in yet`, `يُطلب ${it.label.ar} بموجب ${pre.label.ar}، ولم تُقدَّم بعد`)
     : flag("made_from", `The ${lower(it.label.en)} is made from the ${lower(pre.label.en)}, which isn't in yet`, `تُصدر ${it.label.ar} بناءً على ${pre.label.ar}، ولم تُقدَّم بعد`));
   // what the carrier gives with the goods comes once they have arrived: the delivery order (the shipping agent's to give,
@@ -258,7 +264,8 @@ export function prepareBlockers(st: St, s: Shipment, a: Actor): Blocker[] {
     if (refusingBank(it) && sentBack(it)) continue;
     if (sentBack(it)) out.push(flag("correction", `The ${lower(it.label.en)} was sent back for correction (${owner.en})`, `أُعيدت ${it.label.ar} للتصحيح (${owner.ar})`));
     else if (gateOf(it) === "release" || fromFiling(it)) continue; // follows the declaration, outside Sila (files from before)
-    else if (keptByImporter(it) || (rowDocId(it) && !seesDoc(st, s, a.org, rowDocId(it)!))) out.push(flag("not_released", `The ${lower(it.label.en)} is in, with ${short(st, s.importer, { en: "the importer", ar: "المستورد" }).en} to send to you`, `${it.label.ar} مقدّمة، وتنتظر أن يرسلها ${short(st, s.importer, { en: "", ar: "المستورد" }).ar} إليكم`));
+    else if (keptByImporter(it) || (rowDocId(it) && !seesDoc(st, s, a.org, rowDocId(it)!))) out.push(flag("not_released", `The ${lower(it.label.en)} is in, with ${short(st, s.importer, { en: "the importer", ar: "المستورد" }).en} to send to you`, `${it.label.ar} مقدّمة، وتنتظر أن يرسلها ${short(st, s.importer, { en: "", ar: "المستورد" }).ar} إليكم`,
+      renderBi(msg("wentAhead.record.withImporter", { doc: { text: it.label, noun: true }, importer: { org: s.importer }, to: { org: a.org } }), { st, s })));
     else if (awaitsConfirm(it)) out.push(flag("to_confirm", `The ${lower(it.label.en)} waits for ${owner.en} to confirm what Sila read`, `${it.label.ar} بانتظار أن يؤكد ${owner.ar} ما قرأته صلة`));
     else if (!rowChecked(it)) out.push(flag("missing", `The ${lower(it.label.en)} isn't in yet (${owner.en})`, `${it.label.ar} لم تُقدَّم بعد (${owner.ar})`));
     for (const x of out.slice(n)) x.on = it.key;

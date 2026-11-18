@@ -15,6 +15,7 @@ import type { Shipment, State } from "./types";
 import { govShare, seesGovSide } from "./view";
 import { customsQuestions, sharedWithCustoms } from "./engine";
 import { isCancelled } from "./stage";
+import { wentAheadBlock } from "./went-ahead";
 
 // The file's own page (file-view.tsx FileView), the importer's and its broker's, as data, tab by tab: every card of each
 // tab in its order, each shown or not by the rule the page follows, the page drawing each tab's list as it stands and the
@@ -51,6 +52,8 @@ export function ownFilePage(st: State, s: Shipment, org: string, a: Actor, lead?
     { id: "the originals back", shown: !!back, title: back?.title, line: back?.body, act: true },
     card("the checklist", true, checklistCard(st, s, org, now)),
     card("the checks", s.checks.length > 0, s.checks.length ? checksCard(s, side) : undefined),
+    // (what was still open as someone on the file took a step: went-ahead.ts)
+    wentAheadBlock(st, s),
     card("who is on the file", true, partiesCard(st, s, org, a, side, now)),
     (() => { const m = otherDocsCard(st, s, org, ws); return card("other documents", !!m, m); })(),
     card("its bank", true, importerBanksCard(st, s, org, a)),

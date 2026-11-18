@@ -35,6 +35,7 @@ import { leftToSay } from "./workflow/text-props";
 import { amendmentAsked, creditCalls, customsAsked, docIn, fromQuestion, keptByImporter, replacedIn, rowAskedBy, rowDoc, rowDocId, sentBack } from "./rows";
 import { openedShipped, orderChange } from "./stage";
 import { bankHoldOf, bankSettledAt, cancelOutcome, creditCancelOf, financingOf } from "./money";
+import { wentAheadBlock } from "./went-ahead";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
@@ -148,6 +149,8 @@ export function partyFilePage(st: State, s: Shipment, org: string, a: Actor, lea
     card("its account for the eBL", !own && register, () => eblAccountCard(s, o)),
     card("its verification", !own && !o?.kyb?.refused, () => verifyCard(st, a)),
     ...releasedBlocks(st, s, org),
+    // (what was still open as someone on the file took a step, as this party reads it: went-ahead.ts)
+    wentAheadBlock(st, s),
     ...(first ? [] : [present]),
     card("its messages", !own, () => messagesCard(st, s, org, opts.from)),
     card("its own checks", !own && !!o?.member && kybStatus(o) === "verified", () => ownChecksCard(st, org)),

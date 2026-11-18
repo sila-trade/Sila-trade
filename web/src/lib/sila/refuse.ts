@@ -27,9 +27,12 @@ export type Blocker = { code: string; reason: Bi; flag?: true; on?: string;
   check?: string;
   /** what stands, without what to do about it ("The importer hasn't sent the delivery order yet"): a page listing several
    * says each one's fact and what to do once (declaration-card.ts, D466) */
-  fact?: Bi };
+  fact?: Bi;
+  /** what the file keeps of it once someone went past it, for anyone who reads the file: said of the parties by name,
+   * never to the one taking the step ("you"). Its reason where that is already so (went-ahead.test.ts holds it). */
+  record?: Bi };
 export const blocker = (code: string, en: string, ar: string): Blocker => ({ code, reason: { en, ar } });
-export const flag = (code: string, en: string, ar: string): Blocker => ({ code, reason: { en, ar }, flag: true });
+export const flag = (code: string, en: string, ar: string, record?: Bi): Blocker => ({ code, reason: { en, ar }, flag: true, ...(record ? { record } : {}) });
 
 /** The ones that stop the step. */
 export const refusals = (bs: readonly Blocker[]) => bs.filter((x) => !x.flag);

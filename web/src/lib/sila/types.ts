@@ -1135,7 +1135,9 @@ export type Shipment = {
  * A step taken past what was still open (procedure.ts flags): which step, who took it and when, and what was open. It
  * stays on the file for everyone who sees it, and the record check (procedure.ts outOfOrder) counts on it.
  */
-export type WentAhead = { step: string; at: string; org: string; by: string; open: { code: string; reason: Bi }[] };
+export type WentAhead = { step: string; at: string; org: string; by: string; open: { code: string; reason: Bi }[];
+  /** the document it was taken with, where the step sends one (its name heads the step: went-ahead.ts) */
+  type?: DocType };
 
 /**
  * Documents released on a file (docs/adr/0014): the importer's act (or its broker's, to customs and the agencies, where

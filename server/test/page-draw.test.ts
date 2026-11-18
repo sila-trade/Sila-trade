@@ -11,6 +11,14 @@ import { seatsPage } from "@core/seats-page";
 
 const web = (p: string) => readFileSync(fileURLToPath(new URL(`../../web/src/${p}`, import.meta.url)), "utf8");
 const b = (en: string, ar = en) => ({ en, ar });
+/** The id a block function lays out: written in the page's own model, or in the module it imports it from
+ *  (went-ahead.ts wentAheadBlock, which two pages share). */
+function blockIdOf(model: string, fn: string): string | undefined {
+  const from = new RegExp(`import \\{[^}]*\\b${fn}\\b[^}]*\\} from "\\./([\\w-]+)"`).exec(model)?.[1];
+  const text = model.includes(`function ${fn}(`) ? model : from ? web(`lib/sila/${from}.ts`) : "";
+  const at = text.indexOf(`function ${fn}(`);
+  return at < 0 ? undefined : /id: "([^"]+)"/.exec(text.slice(at))?.[1];
+}
 
 describe("the party's page is drawn from its model", () => {
   const model = web("lib/sila/file-page.ts"), screen = web("components/sila/party-screen.tsx");
@@ -18,8 +26,7 @@ describe("the party's page is drawn from its model", () => {
   // the block ids the model lays out: written in the list, made by a card() placeholder, or by a block function
   const ids = new Set([...fn.matchAll(/(?:\{ id: |card\(|only\()"([^"]+)"/g)].map((m) => m[1]));
   for (const m of fn.matchAll(/\b([a-z][A-Za-z]*Blocks?)\(/g)) {
-    const body = model.slice(model.indexOf(`function ${m[1]}(`));
-    const id = /id: "([^"]+)"/.exec(body)?.[1];
+    const id = blockIdOf(model, m[1]);
     if (id) ids.add(id);
   }
   // the blocks the screen draws: its cases, and the ones above the file's own card
@@ -68,6 +75,8 @@ describe("the party's page is drawn from its model", () => {
 describe("the importer's and its broker's file is drawn from its model", () => {
   const model = web("lib/sila/own-page.ts"), screen = web("components/sila/file-view.tsx");
   const ids = new Set([...model.matchAll(/(?:\{ id: |card\()"([^"]+)"/g)].map((m) => m[1]));
+  // (and the blocks a function it imports lays out: went-ahead.ts wentAheadBlock)
+  for (const m of model.matchAll(/\b([a-z][A-Za-z]*Block)\(st/g)) { const id = blockIdOf(model, m[1]); if (id) ids.add(id); }
   const fn = screen.slice(screen.indexOf("const draw = (b: PageBlock)"), screen.indexOf("const drawn = (b: PageBlock)"));
   const drawn = new Set([...fn.matchAll(/case "([^"]+)":/g)].map((m) => m[1]));
   it("every card of each tab has its card on the screen, and the screen draws none the model doesn't lay out", () => {

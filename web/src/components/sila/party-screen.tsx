@@ -57,6 +57,7 @@ import { NextStep } from "@/components/sila/next-step";
 import { ALSO_SENT_BY_YOU, ASKED_ADD, askedList, askedRowCard, cameIn, datesCard, handedBackShown, partyFilePage, eblHeldCard, originalsCard, REQUESTED_BY_YOU, requestedBy, sentOfOwn, stepsLead } from "@/lib/sila/file-page";
 import { planBi, planFor } from "@/lib/sila/plan";
 import { BlockHeader, wordsOf } from "./page-block";
+import { WentAheadCard } from "./went-ahead";
 import type { PageBlock } from "@/lib/sila/page";
 import { CreditCancel } from "@/components/sila/credit-cancel";
 import { CONTACT } from "@/lib/sila/home";
@@ -319,6 +320,7 @@ export function PartyScreen({ token, seat, onDeclined }: { token: string; seat?:
       case "its account for the eBL": return <AccountCard s={s} org={org} token={token} card={b.card} />;
       case "its verification": return <VerifyCompany me={me} className="mt-6" onLink card={b.card} footer={!org.member && !register && org.kyb?.given ? <AccountLine org={org} token={token} /> : undefined} />;
       case "the documents sent to it": return <ReleasedToYou s={s} me={me} block={b} />;
+      case "steps taken with something open": return <WentAheadCard block={b} />;
       case "its messages": return <PartyMessages s={s} me={me} asker={req.from} talk={talk} card={b.card} />;
       // (in the account the company changes its own details; on a link it signs in to do it; its verified accounts)
       case "its own checks": return <OwnChecks me={me} onLink={!seat} s={s} card={b.card} />;

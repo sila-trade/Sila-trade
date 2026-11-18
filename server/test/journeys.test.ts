@@ -33,6 +33,7 @@ import { agencyDesk, customsDesk } from "@core/desk-groups";
 import { ALL_POSTS, packRowCard } from "@core/customs-card";
 import { isOpenForCustoms, sharedAt } from "@core/brief";
 import { cardWords, pageSeen, pageWords, type PageBlock } from "@core/page";
+import { wentKind } from "@core/went-ahead";
 import { fmtDate, kwDay, kwStart } from "../../web/src/lib/format";
 import { OTHER_MODES_WORDS } from "@core/mode-words";
 import { creditCancelWords } from "@core/acts-words";
@@ -1364,6 +1365,12 @@ function screens(where: string, notices: State["notices"], mails: State["mails"]
         const own = fileViewHere(seen, org) ? pageOf(`own|${org}`, () => ownFilePage(v, seen, org, actor(org), lead, undefined, org === seen.broker ? "broker" : "trade")) : undefined;
         // (each tab a page of its own: what one tab says, another may say again)
         const pages = own ? [own.overview, own.documents, own.customs] : [pageOf(`party|${org}`, () => partyFilePage(v, seen, org, actor(org), lead))];
+        // every step taken past something still open that this party reads is on its pages, with what was open
+        // (went-ahead.ts; docs/build/FACTS-PLAN.md step 3: eleven of the twelve kinds were kept and said in the history
+        // alone, manual run E6, D877)
+        { const all = pages.flatMap((pg) => pageWords(pg, "")).map((w) => w.words.en).join("\n");
+          for (const w of seen.wentAhead ?? []) if (!wentKind(w.step)?.withAct) for (const o of w.open)
+            if (!all.includes(o.reason.en)) problems.push(`${where}: ${owns(nm(org))} pages don't say what was still open as it went ahead (${w.step}): "${o.reason.en}"`); }
         // every link the step leading it gives to a place on this same page lands on a block the page shows (D593): the
         // step's button takes the party to the act it names, never to a card that isn't there
         { const placesOn = (pg: PageBlock[]) => new Set(pg.filter((b) => b.shown).flatMap((b) => [...(b.anchor ? [b.anchor] : []), ...(b.places ?? [])]));
