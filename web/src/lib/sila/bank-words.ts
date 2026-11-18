@@ -406,6 +406,12 @@ export function sendAdviceWords(st: Pick<State, "orgs" | "bankSets">, s: Shipmen
  * What the importer's bank asks of it, as the bank's advice states it (bank-acts.tsx PresentationAnswer): the bill to
  * pay, the draft to accept, the trust receipt to sign or the Murabaha sale to agree; or, under a collection, refuse.
  */
+/** The line over the importer's answer to its bank's request, as it answers: what it is asked, or, marking it done, the
+ * question it confirms; refusing, none: the reason box is the whole of it (manual run E6, F16: "Pay USD 45,585 by ...
+ * Then mark it paid" stood over the refusal). */
+export const answerLine = (w: { what: Bi; confirm: Bi }, mode: "" | "done" | "refuse"): Bi | undefined =>
+  mode === "refuse" ? undefined : mode === "done" ? w.confirm : w.what;
+
 export function presentationAnswerWords(st: Pick<State, "orgs">, s: Shipment, set: BankSet) {
   const ask = importerAsk(s, set);
   if (!ask) return undefined;

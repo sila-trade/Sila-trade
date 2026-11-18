@@ -6,7 +6,7 @@ import { Fragment, useState } from "react";
 import { Check, Circle, FileStack, FileText, FileUp, Landmark, PackageCheck, Printer, Send } from "lucide-react";
 import { fmtDate } from "@/lib/format";
 import { clock } from "@/lib/sila/env";
-import { actMatures, adviceWords,  answerCollectionWords,   collectionTermsLine, collectionTermsWords, decisionWords,  goodsAtBankWords, goodsInstructionWords, instructBankWords, instructionLine, presentationAnswerWords, presentSetWords, receiveOriginalsWords, recordActWords, sendAdviceWords, sendOriginalsWords,  toBankLabel, unpaidDo, waiverAnswerWords } from "@/lib/sila/bank-words";
+import { actMatures, adviceWords, answerLine,  answerCollectionWords,   collectionTermsLine, collectionTermsWords, decisionWords,  goodsAtBankWords, goodsInstructionWords, instructBankWords, instructionLine, presentationAnswerWords, presentSetWords, receiveOriginalsWords, recordActWords, sendAdviceWords, sendOriginalsWords,  toBankLabel, unpaidDo, waiverAnswerWords } from "@/lib/sila/bank-words";
 import { actName, chargesOnImporter, instructionChoices, protestOnReturn, callsOnFile, DISPOSAL, dueFrom, importerAsk, maturityDiffers, nextActs, presetAct, SHORT, shortDue, shortOwed, tenorText, unpaidInstruction, eucp } from "@/lib/sila/bank";
 import { DOC, docAs, paymentOf } from "@/lib/sila/catalog";
 import type { Me } from "@/lib/sila/me";
@@ -232,7 +232,7 @@ function PresentationAnswer({ s, me, set }: { s: Shipment; me: Me; set: BankSet 
   return (
     <div className="border-t border-line px-5 py-4">
       {w.refused && <p className="mb-2 text-[13px] font-medium">{say(w.refused)}</p>}
-      <p className="text-[13px]">{say(mode === "done" ? w.confirm : w.what)}</p>
+      {answerLine(w, mode) && <p className="text-[13px]">{say(answerLine(w, mode)!)}</p>}
       {refuseBox}
       <div className="mt-3 flex flex-wrap gap-2">
         {mode === "" ? <>

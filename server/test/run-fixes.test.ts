@@ -22,7 +22,7 @@ import { ownWarnings, packingAskedWords, versionChanges, wrongTitleWords } from 
 import { askedDueWords } from "@core/link-words";
 import { askedRowCard } from "@core/file-page";
 import { askVsInvoice, chargesOnImporter, heldForProforma, heldOn, instructionChoices, nextActs, presetAct, setGoods } from "@core/bank";
-import { askVsInvoiceWords } from "@core/bank-words";
+import { askVsInvoiceWords, answerLine } from "@core/bank-words";
 import { customsValue } from "@core/value";
 import { declarationCardWords, supplierClearsWords } from "@core/file-words";
 import { govChecks, packagesIn } from "@core/filing";
@@ -444,6 +444,15 @@ describe("the seller's instruction once its collection went unpaid starts with n
     const dishonoured = instructionChoices({ docs }, { docs: ["inv"], acts: [{ kind: "accepted", at: AT, by: "x" }, { kind: "dishonoured", at: AT, by: "x" }] } as never);
     expect(dishonoured.kinds).toEqual(["hold", "protest", "return"]);
     expect(dishonoured.start).toBeUndefined();
+  });
+});
+
+describe("refusing its bank's request, the importer reads only the reason box (manual run E6, F16)", () => {
+  it("what it is asked over its answer, the question when it marks it done, nothing when it refuses", () => {
+    const w = { what: { en: "Pay USD 45,585 by 25 Nov 2026 ... Then mark it paid", ar: "x" }, confirm: { en: "Have you paid?", ar: "y" } };
+    expect(answerLine(w, "")).toBe(w.what);
+    expect(answerLine(w, "done")).toBe(w.confirm);
+    expect(answerLine(w, "refuse")).toBeUndefined();
   });
 });
 
