@@ -51,7 +51,7 @@ export const linkWorksUntilWords = (until: string): Bi => renderBi(msg("orgWords
 export const joinLinkWords = (where: string, link?: { until: string; domain?: string }): Bi => link
   ? renderBi(msg("orgWords.joinLinkWords.1", { where: { code: `${where}` }, until: { text: day(link.until) }, domain: { code: link.domain ? `${link.domain}` : "" } }))
   : renderBi(msg("orgWords.top.14", { where: { code: `${where}` } }));
-export const joinShareWords = (where: string, url: string) => ({ title: renderBi(msg("orgWords.top.15", { where: { code: `${where}` } })), chat: renderBi(msg("orgWords.top.16", { where: { code: `${where}` }, url: { code: `${url}` } })) });
+export const joinShareWords = (where: string, url: string) => ({ title: renderBi(msg("orgWords.top.7", { same: { code: `${where}` } })), chat: renderBi(msg("orgWords.top.16", { where: { code: `${where}` }, url: { code: `${url}` } })) });
 /** Someone who asked to join: when, and from whose link. */
 export const askedJoinWords = (at: string, from?: "you" | string): Bi => {
   const by = from === "you" ? b(" · from your link", " · من رابطكم") : from ? edged(fragment(msg("orgWords.askedJoinWords.1", { from: { code: `${from}` } })), " ", "") : b("", "");
@@ -117,7 +117,7 @@ export const domainOnlyWords = (detail: string): Bi => b(`${detail}.`, "لا ي�
 /** Naming the broker for a shipment: one appointed already takes it on accepting; one new is appointed first. */
 /** A brokerage in the supplier's list that the importer appointed already (name-broker.tsx). */
 export const appointedByWords = (importer: string): Bi => fragment(msg("orgWords.top.44", { importer: { code: `${importer}` } }));
-export const nameBrokerForWords = (id: string): Bi => renderBi(msg("orgWords.top.45", { id: { code: `${id}` } }));
+export const nameBrokerForWords = (id: string): Bi => renderBi(msg("lead.planOf.71", { file: { code: `${id}` } }));
 export const brokerageTakesWords = (importer: string): Bi => renderBi(msg("orgWords.top.46", { importer: { code: `${importer}` } }));
 
 /** What a seat is, under its company's name in the workspace's header (components/shell.tsx): an importer and whether

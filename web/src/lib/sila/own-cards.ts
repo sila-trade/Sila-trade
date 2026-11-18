@@ -1,5 +1,5 @@
 import { msg, renderBi } from "./msg";
-import type { Bi } from "../i18n";
+import { arFem, type Bi } from "../i18n";
 import { fmtDate } from "../format";
 import { advanceWords, financingWords } from "./acts-words";
 import { askedByWords, askedOnWords } from "./bank-words";
@@ -84,7 +84,7 @@ export function creditRequestCard(st: State, s: Shipment, org: string) {
       rows: asked.map((i) => {
         const d = rowDoc(st, i);
         return { data: { key: i.key, open: isOpen(i) }, name: docOn(s, i.type),
-          line: isOpen(i) || !d ? (rowAskedAt(i) ? askedOnWords(rowAskedAt(i)!) : b("Asked", "مطلوب")) : renderBi(msg("ownCards.creditRequestCard.1", { at: { date: d.at }, number: { code: d.number ? `${d.number}` : "" } })) };
+          line: isOpen(i) || !d ? (rowAskedAt(i) ? askedOnWords(rowAskedAt(i)!) : b("Asked", "مطلوب")) : renderBi(msg("link.askedItemLine.5", { fem: { key: arFem(i.label.ar) ? "yes" : "no" }, at: { date: d.at }, number: { code: d.number ? `${d.number}` : "" } })) };
       }),
     } : undefined,
   };

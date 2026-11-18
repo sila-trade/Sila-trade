@@ -97,7 +97,7 @@ export function linkHeadWords(st: Pick<State, "orgs">, s: Shipment, org: Org, { 
     // the broker it named, where the importer left the clearance to it (manual run M5 F51: no line said so)
     named: clearanceParty(s) === org.id && clearanceNaming(s) ? renderBi(msg("link.linkHeadWords.9", { broker: { text: short(st, namedBroker(s)) }, at: { date: clearanceNaming(s)!.at } })) : undefined,
     when: s.eta ? day(s.eta) ? renderBi(msg("link.linkHeadWords.10", { eta: { date: s.eta } })) : renderBi(msg("link.linkHeadWords.11", { eta: { date: s.eta } }))
-      : s.etd ? day(s.etd) ? renderBi(msg("link.linkHeadWords.12", { etd: { date: s.etd } })) : renderBi(msg("link.linkHeadWords.13", { etd: { date: s.etd } }))
+      : s.etd ? day(s.etd) ? renderBi(msg("link.linkHeadWords.12", { etd: { date: s.etd } })) : renderBi(msg("deskCard.whereNow.1", { etd: { date: s.etd } }))
       : bookedOn(s) ?? b("Not booked yet", "لم تُحجز بعد"),
     // the shipper answered the draft bill: where it stands until it is issued
     draft: billShipper(s) === org.id && !billIssuedOnce(s) && (billStage(s) === "changes" || billStage(s) === "approved") ? billStage(s) === "changes"
@@ -156,7 +156,7 @@ export function askedItemLine(st: Pick<State, "orgs" | "docs">, s: Shipment, it:
   // one the letter of credit calls for: presented to the bank, by the last day to present
   if (creditCalls(it)) return b(`For the letter of credit ${creditOf(st, s)?.ref ?? ""}${dueOf(it) ? ` · present by ${fmtDate(dueOf(it), "en")} (${relDays(dueOf(it), "en", now)})` : ""}`, `للاعتماد المستندي ${creditOf(st, s)?.ref ?? ""}${dueOf(it) ? ` · يُقدَّم بحلول ${fmtDate(dueOf(it), "ar")} (${relDays(dueOf(it), "ar", now)})` : ""}`);
   // asked of a bank: when, not the importer's own milestone
-  if (org.kind === "bank" && space && open) return renderBi(msg("link.askedItemLine.1", { at: { date: space.at } }));
+  if (org.kind === "bank" && space && open) return renderBi(msg("bank.askVsInvoiceWords.2", { at: { date: space.at } }));
   // returned by the bank as refused: who returned it, and the last day to present again under the credit (not its first
   // milestone, long past: the owner, 3 November)
   if (refusingBank(it) && sentBack(it)) {
@@ -237,11 +237,11 @@ export function orderAnswerWords(st: Pick<State, "orgs">, s: Shipment) {
   const post = (l: "en" | "ar") => (POSTS[s.post] ? POSTS[s.post].name[l] : s.post);
   return {
     shipped: renderBi(msg("link.orderAnswerWords.1", { buyer: { text: buyer } })),
-    title: fragment(msg("link.orderAnswerWords.2", { buyer: { text: buyer, owns: true } })),
+    title: fragment(msg("lead.planOf.658", { owns: { text: buyer, owns: true } })),
     // under Murabaha the buyer's bank buys: accepted subject to its financing, firm once it agrees (the owner, 3 November)
     murabaha: financingKind(s) === "murabaha" && !financingGranted(s) ? fragment(msg("link.orderAnswerWords.3", { buyer: { text: buyer } })) : undefined,
     route: b(`${travelsBy(s).en}${from("en") ? ` from ${from("en")}` : ""} to ${post("en")}${made("en") ? ` · goods made in ${made("en")}` : ""}`, `${travelsBy(s).ar}${from("ar") ? ` من ${from("ar")}` : ""} إلى ${post("ar")}${made("ar") ? ` · بضاعة منشؤها ${made("ar")}` : ""}`),
-    why: renderBi(msg("link.orderAnswerWords.4", { buyer: { text: buyer } })),
+    why: renderBi(msg("bank.answerCollectionWords.1", { imp: { text: buyer } })),
   };
 }
 
@@ -250,7 +250,7 @@ export function orderChangeWords(st: Pick<State, "orgs">, s: Shipment) {
   const buyer = short(st, s.importer);
   return {
     title: fragment(msg("link.orderChangeWords.1", { buyer: { text: buyer } })),
-    why: renderBi(msg("link.orderAnswerWords.4", { buyer: { text: buyer } })),
+    why: renderBi(msg("bank.answerCollectionWords.1", { imp: { text: buyer } })),
   };
 }
 
@@ -281,7 +281,7 @@ export function questionByWords(st: Pick<State, "orgs">, s: Shipment, it: Checkl
  *  item's: the document itself may be one the seller doesn't see. */
 export function forwarderSendsLine(st: Pick<State, "orgs" | "docs">, s: Shipment, it: ChecklistItem): Bi {
   const fwd = short(st, s.forwarder), d = rowDoc(st, it);
-  if (sentBack(it)) return renderBi(msg("row.fwdCorrecting", { name: { text: fwd } }));
+  if (sentBack(it)) return renderBi(msg("bank.callStatus.1", { who: { text: fwd } }));
   // (sent, where the seller may not open it, its view holding the row's state without the document: the declaration at
   // the first point of entry is the broker's and customs'; manual run 8, M125, read "Asked of your forwarder" for one in)
   if (!d && !toSend(it)) return renderBi(msg("row.fwdSent", { name: { text: fwd } }));
@@ -308,7 +308,7 @@ export function requestedLine(st: Pick<State, "orgs" | "docs">, it: ChecklistIte
  * The documents released to this party by another company on the file (party-screen.tsx ReleasedToYou): the card for the
  * company they came from, what this bank asked the importer for, and each document's line.
  */
-export const sentFromTitle = (st: Pick<State, "orgs">, from: string): Bi => { const n = short(st, from); return renderBi(msg("link.requestedLine.3", { n: { text: n } })); };
+export const sentFromTitle = (st: Pick<State, "orgs">, from: string): Bi => { const n = short(st, from); return renderBi(msg("bank.callStatus.3", { who: { text: n } })); };
 export const youAskedLine = (it: ChecklistItem): Bi => (rowAskedAt(it) ? renderBi(msg("link.requestedLine.4", { askedAt: { date: rowAskedAt(it) } })) : b("You asked for it", "طلبتموه"));
 export function releasedDocWords(st: Pick<State, "orgs">, s: Shipment, d: Doc, from: string, at: string) {
   // issued by another company than the one that sent it here (a supplier's pro-forma the importer sent on)

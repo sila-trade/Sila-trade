@@ -20,7 +20,7 @@ export function customsNotesWords(s: Shipment): Bi[] {
   // what is in has passed Sila's checks, or how many are back with their senders
   if (fixing) out.push(renderBi(msg("customs.docsChecked", { done: { n: done }, total: { n: total }, fixing: { n: fixing } })));
   else if (done < total) out.push(renderBi(msg("customs.docsIn", { done: { n: done }, total: { n: total } })));
-  if (isDeclared(s)) out.push(declarationOf(s).tempNo ? renderBi(msg("customs.customsNotesWords.1", { tempNo: { code: `${declarationOf(s).tempNo}` } })) : b("Declaration approved", "البيان معتمد"));
+  if (isDeclared(s)) out.push(declarationOf(s).tempNo ? renderBi(msg("notice.recordFiled.2", { file: { code: `${declarationOf(s).tempNo}` } })) : b("Declaration approved", "البيان معتمد"));
   return out;
 }
 
@@ -56,7 +56,7 @@ export function packWords(st: Pick<State, "orgs">, s: Shipment, { arrived, revie
   const d = declarationOf(s), broker = st.orgs[s.broker ?? ""]?.short ?? b("the broker", "المخلّص");
   return {
     title: releaseOf(s) ? (releaseOf(s)!.ref ? renderBi(msg("customs.packWords.1", { ref: { code: `${releaseOf(s)!.ref}` } })) : renderBi(msg("customs.packWords.2", { on: { date: releaseOf(s)!.on } })))
-      : d.tempNo ? renderBi(msg("customs.packWords.3", { tempNo: { code: `${d.tempNo}` } }))
+      : d.tempNo ? renderBi(msg("notice.recordFiled.2", { file: { code: `${d.tempNo}` } }))
       : declStage(s) === "approved" ? b("Declaration approved, to be filed in the customs system", "البيان معتمد، ويُقدَّم في النظام الجمركي")
       : declStage(s) === "draft" ? b("Declaration prepared, waiting for the licensed broker's approval", "البيان مُعدّ، بانتظار اعتماد المخلّص المرخّص")
       : arrived ? b("Arrived, not declared yet", "وصلت، ولم يُقدَّم البيان بعد")
@@ -66,7 +66,7 @@ export function packWords(st: Pick<State, "orgs">, s: Shipment, { arrived, revie
   };
 }
 /** How many of the file's documents are in. */
-export const docsInWords = (done: number, total: number): Bi => fragment(msg("customs.docsInWords.1", { done: { code: `${done}` }, total: { code: `${total}` } }));
+export const docsInWords = (done: number, total: number): Bi => fragment(msg("fileWords.partyLinkWords.2", { n: { code: `${done}` }, same: { code: `${total}` } }));
 /** The officer's ask (questions.tsx): a question in words, or with it the documents picked (askDocuments). */
 export const askSendWords = (n: number): Bi => (n === 0 ? b("Send", "أرسلوا") : n === 1 ? b("Ask for this document", "اطلبوا هذا المستند")
   : b(`Ask for these ${countOf("document", n).en}`, `اطلبوا هذه المستندات (${n})`));

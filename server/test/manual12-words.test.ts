@@ -783,7 +783,7 @@ describe("a transport document naming another port of entry than the file's goes
     const fwd = file(id).forwarder!;
     FORM.submitDocument(st, actor(fwd), id, item(id, "FBL").key, pdf(`FBL-${id}`), "link", undefined, { number: "HMLSZX2611038", date: "2026-09-30", pod: "Nuwaiseeb border" } as never);
     expect(item(id, "FBL").state).toBe("needs_correction");
-    expect(forwarderSendsLine(st, file(id), item(id, "FBL"))).toEqual({ en: "Being corrected by Harbourline Multimodal Logistics Co., Ltd.", ar: "يصحّحه Harbourline Multimodal Logistics Co., Ltd." });
+    expect(forwarderSendsLine(st, file(id), item(id, "FBL"))).toEqual({ en: "Being corrected by Harbourline Multimodal Logistics Co., Ltd.", ar: "قيد التصحيح لدى Harbourline Multimodal Logistics Co., Ltd." });
   });
   it("the seller reads its forwarder's declaration at the first point of entry as sent, though it may not open it (M125)", async () => {
     const { forwarderSendsLine } = await import("@core/link-words");

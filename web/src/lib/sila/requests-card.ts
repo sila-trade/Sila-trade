@@ -41,7 +41,7 @@ export const invitationsOf = (st: State, broker: string) =>
 
 /** The brokerage's requests page for `broker`. */
 export function requestsCard(st: State, broker: string) {
-  const row = (x: Asked, client: boolean) => ({ data: { x }, title: fragment(msg("requestsCard.requestsCard.1", { id: { code: `${x.id}` }, goods: { text: x.goods } })), line: askedLine(st, x, client) });
+  const row = (x: Asked, client: boolean) => ({ data: { x }, title: fragment(msg("notice.createShipment.2", { file: { code: `${x.id}` }, goods: { text: x.goods } })), line: askedLine(st, x, client) });
   return {
     shipments: shipmentsAskedOf(st, broker).map((x) => row(x, true)),
     appointments: requestsOf(st, broker).map(({ m, files }) => ({

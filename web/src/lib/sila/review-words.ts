@@ -19,7 +19,7 @@ export const stillToGiveWords = (supplier: boolean, papersLeft: number): Bi => s
 /** A broker's own licence, confirmed for the person. */
 export const brokerLicenceWords = (person: Bi): Bi => fragment(msg("reviewWords.brokerLicenceWords.1", { person: { text: person, owns: true } }));
 /** Another company on Sila by the same name: the same one twice, or one passing as another. */
-export const sameNameWords = (other: Bi): Bi => fragment(msg("reviewWords.sameNameWords.1", { other: { text: other } }));
+export const sameNameWords = (other: Bi): Bi => fragment(msg("review.sameNameLine.1", { v: { text: other } }));
 /** A paper Sila can't check with its issuer, checked by the reviewer: who, and when. */
 export const checkedWithIssuerWords = (st: Pick<State, "people">, done: { by: string; at: string }): Bi => {
   const who = st.people[done.by]?.name;
@@ -41,4 +41,4 @@ export function reviewLineWords(n: ReturnType<typeof reviewSummary>): Bi {
   return b(`Sila's checks: ${parts.map((p) => p.en).join(" · ")}`, `فحوص صلة: ${parts.map((p) => p.ar).join(" · ")}`);
 }
 /** The checks that passed, on demand. */
-export const passedWords = (n: number): Bi => fragment(msg("reviewWords.passedWords.1", { n: { code: `${n}` } }));
+export const passedWords = (n: number): Bi => fragment(msg("goods.checksCountWords.3", { passed: { code: `${n}` } }));

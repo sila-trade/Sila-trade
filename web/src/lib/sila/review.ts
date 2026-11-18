@@ -75,7 +75,7 @@ function registrationLines(st: State, o: Org, today: string, v?: Verification): 
     const who = ISSUER[type] ?? b("its issuer", "الجهة المصدرة"), done = v?.handChecked?.[key];
     const by = done ? st.people[done.by]?.name ?? b("Sila's reviewer", "مراجع صلة") : undefined;
     const checkedNote = done && by ? renderBi(msg("review.registrationLines.2", { who: { text: who }, by: { text: by }, at: { date: done.at } })) : undefined;
-    const found_ = (line: ReviewCheck): number => out.push({ ...line, ...(checkedNote && line.state === "issue" ? { note: fragment(msg("review.registrationLines.3", { note: { text: line.note }, checkedNote: { text: checkedNote } })) } : {}), byHand: done ?? {} });
+    const found_ = (line: ReviewCheck): number => out.push({ ...line, ...(checkedNote && line.state === "issue" ? { note: fragment(msg("bank.collectionStepsWords.2", { dishonoured: { text: line.note }, acts: { text: checkedNote } })) } : {}), byHand: done ?? {} });
     // what the files Sila holds say about it: one Sila made itself, or another company gave first (unless the reviewer
     // found that not relevant)
     const file = papers && !(papers.review && !papers.review.relevant) ? papers.items?.find((i) => i.paper === type && (i.finding === "made" || i.finding === "copied")) : undefined;
@@ -225,7 +225,7 @@ function supplierLines(st: State, o: Org, now: number, v?: Verification): Review
   if (papers && !(papers.review && !papers.review.relevant)) for (const it of papers.items ?? []) if (it.finding && it.paper) {
     const bare = (x: string) => x.replace(/\s*\([^)]*\)/g, ""), n = DOC[it.paper]?.name ?? b(it.paper, it.paper), name = b(bare(n.en), bare(n.ar));
     out.push(issue(`paper-${it.paper}-${it.finding}`, b("Company papers", "أوراق الشركة"), it.finding === "old" ? "medium" : "high",
-      fragment(msg("review.supplierLines.2", { v: { text: name }, finding: { text: paperNote(it.finding), noun: true } })), it.paper === "EXTRACT" ? k.given?.extract : it.paper === "BANKREF" ? k.given?.letter : undefined));
+      fragment(msg("check.place.same", { doc: { text: name }, here: { text: paperNote(it.finding), noun: true } })), it.paper === "EXTRACT" ? k.given?.extract : it.paper === "BANKREF" ? k.given?.letter : undefined));
   }
   out.push(sanctionsLine(st, o, undefined, now));
   for (const x of diligenceLines(o)) if (!out.some((y) => y.note.en === x.note.en)) out.push(x);

@@ -154,7 +154,7 @@ export function sheetWords(st: State, s: Shipment, it: ChecklistItem, a: Actor, 
       when: signedOn ? day(signedOn) : undefined, state: signedOn ? "done" : appoint === "invited" ? "next" : "now" },
     // the broker accepts each shipment
     ...(appoint === "in" ? [] : [{ text: named ? fragment(msg("sheetWords.sheetWords.11", { bName: { text: bName } })) : b("The broker accepts this shipment", "يقبل المخلّص هذه الشحنة"), state: appoint === "asked" ? "now" as const : "next" as const }]),
-    { text: named ? (brokerIsMe ? b("You declare with it in the customs system", "تقدّمون البيان بموجبه في النظام الجمركي") : fragment(msg("sheetWords.sheetWords.12", { bName: { text: bName } }))) : b("The broker declares with it in the customs system", "يقدّم المخلّص البيان بموجبه في النظام الجمركي"), state: isDeclared(s) ? "done" : "next" },
+    { text: named ? (brokerIsMe ? b("You declare with it in the customs system", "تقدّمون البيان بموجبه في النظام الجمركي") : fragment(msg("sheetWords.sheetWords.1", { brokerName: { text: bName } }))) : b("The broker declares with it in the customs system", "يقدّم المخلّص البيان بموجبه في النظام الجمركي"), state: isDeclared(s) ? "done" : "next" },
   ];
   const appointNow = appoint === "in" ? renderBi(msg("sheetWords.sheetWords.13", { signedOn: { text: day(signedOn) }, bName: { text: bName } }))
     : appoint === "asked" ? mandate?.state === "requested"
@@ -174,7 +174,7 @@ export function sheetWords(st: State, s: Shipment, it: ChecklistItem, a: Actor, 
   const steps: { text: Bi; when?: Bi; state: SheetStepState }[] = appoint ? appointSteps : [
     {
       text: it.fromPapers ? b("Attached from company papers", "أُرفقت من أوراق الشركة") : mine ? b(`You ${how.you.en}${submit.you}`, `${how.you.ar}${submit.youAr}`) : b(`${ownerName.en} ${how.they.en}${submit.they}`, `${ownerName.ar} ${how.they.ar}${submit.theyAr}`),
-      when: doc ? day(doc.at) : later && after ? after : later && from ? fragment(msg("sheetWords.sheetWords.18", { from: { text: day(from) } }))
+      when: doc ? day(doc.at) : later && after ? after : later && from ? fragment(msg("bank.collectionStepsWords.9", { owner: { text: day(from) } }))
         : dueOf(it) && isOverdue(it, now) ? fragment(msg("sheet.wasDue", { dueAt: { date: dueOf(it) } })) : dueOf(it) ? fragment(msg("sheetWords.sheetWords.19", { dueAt: { text: day(dueOf(it)) } })) : undefined,
       state: doc ? "done" : later ? "next" : "now",
     },

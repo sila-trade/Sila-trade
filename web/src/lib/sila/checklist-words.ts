@@ -105,7 +105,7 @@ export function checklistHeadWords(st: Pick<State, "orgs">, s: Shipment, { in: n
     toConfirm: fragment(msg("checklist.checklistHeadWords.2", { toConfirm: { code: `${toConfirm}` } })),
     mineNow: listBi([...(sends ? [fragment(msg("checklist.checklistHeadWords.3", { mineNow: { code: `${sends}` } }))] : []),
       ...(answering ? [fragment(msg("checklist.checklistHeadWords.5", { n: { code: `${answering}` } }))] : [])]),
-    withImporter: renderBi(msg("checklist.checklistHeadWords.4", { importer: { text: importer } })),
+    withImporter: renderBi(msg("bills.originalsWhere.2", { bank: { text: importer } })),
   };
 }
 
@@ -136,7 +136,7 @@ export function readToConfirmWords(st: Pick<State, "orgs" | "docs">, r: { field:
     waiting: renderBi(msg("checklist.readToConfirmWords.1", { uploader: { text: uploader }, f: { text: f } })),
     read: renderBi(msg("checklist.readToConfirmWords.2", { f: { text: f }, read: { code: `${r.read}` }, confidence: { code: `${r.confidence}` } })),
     field: renderBi(msg("checklist.readToConfirmWords.3", { f: { text: f } })),
-    itSays: renderBi(msg("checklist.readToConfirmWords.4", { read: { code: `${r.read}` } })),
+    itSays: renderBi(msg("lead.planOf.93", { read: { code: `${r.read}` } })),
   };
 }
 

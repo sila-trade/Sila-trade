@@ -59,7 +59,7 @@ export function standsInBlock(st: Pick<State, "docs">, s: Shipment, value: Enter
     ...(origin ? [{ name: DOC.COO.name, needless: stated, says: stated ? ENTRY_UI.notNeededEveryLineGives : ENTRY_UI.neededUnlessEveryLineAbove, standsIn: true }] : []),
     ...(packing ? [{
       name: DOC.PL.name, needless: !kept && weighed, standsIn: !kept,
-      says: kept ? fragment(msg("entry.standsInBlock.1", { kept: { text: kept } })) : weighed ? ENTRY_UI.notNeededEveryLineGives2 : ENTRY_UI.neededUnlessEveryLineAbove2,
+      says: kept ? fragment(msg("notice.applyRules.2", { note: { text: kept } })) : weighed ? ENTRY_UI.notNeededEveryLineGives2 : ENTRY_UI.neededUnlessEveryLineAbove2,
     }] : []),
   ];
   const can = rows.filter((r) => r.standsIn);

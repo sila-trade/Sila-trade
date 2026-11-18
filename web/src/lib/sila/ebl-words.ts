@@ -34,7 +34,7 @@ export function eblStepWords(st: Pick<State, "orgs">, doc: Doc, x: EblStep, i: n
     case "returned": return renderBi(msg("ebl.eblStepWords.5", { by: { text: by }, to: { text: to }, ref: { code: `${ref}` }, note: { code: `${note}` } }));
     case "surrendered": return x.platform
       ? !x.code ? renderBi(msg("ebl.eblStepWords.16", { by: { text: by }, party: { code: `${x.party ?? ""}` }, platform: { code: `${x.platform}` } }))
-        : x.code === "RECE" || x.code === "DUPE" ? renderBi(msg("ebl.eblStepWords.17", { party: { code: `${x.party ?? ""}` }, platform: { code: `${x.platform}` } }))
+        : x.code === "RECE" || x.code === "DUPE" ? renderBi(msg("history.eblAnswered.surrendered", { name: { code: `${x.party ?? ""}` }, platform: { code: `${x.platform}` } }))
         : renderBi(msg("ebl.eblStepWords.6", { platform: { code: `${x.platform}` }, code: { text: refusal(x.code) }, to: { text: to } }))
       : x.code === "SREQ" ? renderBi(msg("ebl.eblStepWords.7", { to: { text: to } }))
       : x.code === "SURR" ? fragment(msg("ebl.eblStepWords.8", { by: { text: by } }))
@@ -104,7 +104,7 @@ export function eblHolderWords(st: Pick<State, "orgs">, doc: Doc, ship: Shipment
       : agent ? fragment(msg("ebl.eblHolderWords.7", { doc: { docType: "DO" }, agent: { text: name(agent) } }))
       : b("Name the carrier's agent in Kuwait on this file first.", "أضيفوا وكيل الناقل في الكويت إلى هذا الملف أولاً."),
     paper: fragment(msg("ebl.eblHolderWords.8", { carrier: { text: name(e.carrier) } })),
-    amendAsked: billAmendAsked(ship) ? renderBi(msg("ebl.eblHolderWords.9", { text: { code: `${billAmendText(ship)}` } })) : undefined,
+    amendAsked: billAmendAsked(ship) ? renderBi(msg("history.askAmendment.1", { trim: { code: `${billAmendText(ship)}` } })) : undefined,
     signTitle: (act: "surrender" | "paper") => act === "surrender" ? renderBi(msg("ebl.eblHolderWords.10", { id: { code: `${ship.id}` } })) : renderBi(msg("ebl.eblHolderWords.11", { id: { code: `${ship.id}` } })),
   };
 }

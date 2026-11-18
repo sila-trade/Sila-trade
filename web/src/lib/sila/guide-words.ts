@@ -71,7 +71,7 @@ export function guideItemLine(st: State, s: Shipment, it: ChecklistItem, org: st
   else if (!(step.who.length === 1 && (step.who[0] === it.owner || step.who[0] === UNNAMED_AGENT))) parts.push(it.owner === org ? b("From you", "منكم") : short(st, it.owner));
   // (the step's date is the row's unless it has its own)
   if (isOpen(it) && (wait || dueOf(it)) && !(!wait && dueOf(it) === step.when))
-    parts.push(wait && from ? fragment(msg("guide.guideItemLine.3", { from: { date: from } })) : wait ? laterWords(it, s, st, true) : fragment(msg("guide.guideItemLine.4", { dueAt: { date: dueOf(it) } })));
+    parts.push(wait && from ? fragment(msg("regulation.triggerText.2", { from: { date: from } })) : wait ? laterWords(it, s, st, true) : fragment(msg("guide.guideItemLine.4", { dueAt: { date: dueOf(it) } })));
   const shown = parts.filter((x) => x.en);
   return shown.length ? b(shown.map((x) => x.en).join(" · "), shown.map((x) => x.ar).join(" · ")) : undefined;
 }
@@ -116,7 +116,7 @@ export function paymentStepWords(st: State, s: Shipment, org: string, nowIso: st
   if (act && org === s.importer && ((s.payment === "lc" && act.kind === "complying") || (s.payment === "cad" && s.collection === "da" && act.kind === "accepted"))) {
     const lc = s.payment === "lc", said = lc ? last.drawee : maturityAnswer(last);
     if (said?.pay) return { text: financedWords(s, bank, said) ?? b(`You marked it paid. ${upperFirst(bank.en)} confirms it${lc ? " and releases the documents" : ""}`, `علّمتموه مسدّداً، ويؤكّده ${bank.ar}${lc ? " ويفرج عن المستندات" : ""}`) };
-    if (!adviceOf(last) && lc) return { text: renderBi(msg("guide.paymentStepWords.6", { bank: { text: bank, owns: true }, requestName: { text: requestName(s) } })) };
+    if (!adviceOf(last) && lc) return { text: renderBi(msg("lead.planOf.164", { owns: { text: bank, owns: true }, requestName: { text: requestName(s) } })) };
     if (said) return { text: renderBi(msg("guide.paymentStepWords.7", { bank: { text: bank } })) };
     return { open: last.id };
   }
@@ -125,7 +125,7 @@ export function paymentStepWords(st: State, s: Shipment, org: string, nowIso: st
     const da = s.collection === "da", said = last.drawee;
     if (said?.pay) return { text: (da ? undefined : financedWords(s, bank, said)) ?? (da ? b(`You marked the draft accepted on ${fmtDate(said.on ?? said.at, "en")}. ${upperFirst(bank.en)} releases the documents`, `علّمتم الكمبيالة مقبولة في ${fmtDate(said.on ?? said.at, "ar")}، ويفرج ${bank.ar} عن المستندات`)
       : b(`You marked it paid on ${fmtDate(said.on ?? said.at, "en")}. ${upperFirst(bank.en)} releases the documents once it has the funds`, `علّمتموه مسدّداً في ${fmtDate(said.on ?? said.at, "ar")}، ويفرج ${bank.ar} عن المستندات بعد وصول المبلغ`)) };
-    if (!adviceOf(last) && act.kind === "presented") return { text: renderBi(msg("guide.paymentStepWords.8", { bank: { text: bank, owns: true }, requestName: { text: requestName(s) } })) };
+    if (!adviceOf(last) && act.kind === "presented") return { text: renderBi(msg("lead.planOf.164", { owns: { text: bank, owns: true }, requestName: { text: requestName(s) } })) };
     if (act.kind === "unpaid") { const n = actTo(actName(s, act.kind), "importer"); return { text: fragment(msg("guide.paymentStepWords.9", { bank: { text: bank }, n: { text: n }, ref: { code: `${refIn(act.ref)}` } })) }; }
     if (said) return { text: da ? b("You refused to accept the draft", "رفضتم قبول الكمبيالة") : b("You refused the documents", "رفضتم المستندات") };
     // what the bank asks, and for how much, once: here unless the step at the top of the file says it

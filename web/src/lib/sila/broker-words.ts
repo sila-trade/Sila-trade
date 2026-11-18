@@ -52,7 +52,7 @@ export const onlyLicensedWords = (approver?: Bi): Bi => renderBi(msg("broker.onl
 /** The filing package: one PDF to attach in the customs system, its checks, and each document on its own. */
 export const filingPackageWords = (st: Pick<State, "orgs" | "docs">, s: Shipment, { attached, passed, toNote }: { attached: number; passed: number; toNote: number }) => ({
   sub: renderBi(msg("broker.filingPackageWords.4", { attached: { key: (attached === 1) ? "yes" : "no" }, attached2: { code: `${attached}` } })),
-  passed: toNote ? fragment(msg("broker.filingPackageWords.1", { passed: { code: `${passed}` } })) : renderBi(msg("broker.filingPackageWords.2", { passed: { code: `${passed}` } })),
+  passed: toNote ? fragment(msg("goods.checksCountWords.3", { passed: { code: `${passed}` } })) : renderBi(msg("broker.filingPackageWords.2", { passed: { code: `${passed}` } })),
   each: renderBi(msg("broker.filingPackageWords.3", { attached: { code: `${attached}` } })),
   // (the document by its id, named as the file names it, in its place in the sentence: "Save the commercial invoice",
   // never "Save Commercial invoice"; manual run 6, M97)

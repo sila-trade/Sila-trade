@@ -2,7 +2,7 @@ import { countOf, msg, renderBi, fragment, counted } from "./msg";
 import { spellOut, spelled } from "./spell";
 import { fmtDate, kwDay, kwDays } from "../format";
 import { agenciesAct, agenciesOn, clock } from "./env";
-import { type Bi, arN, lowerFirst, listIn } from "../i18n";
+import { type Bi, arFem, arN, lowerFirst, listIn } from "../i18n";
 import { docOf, hasArrived, isDeclared, isOpen, landIn, measuresOn, RELEASED_BY, shipped, CHECK } from "./engine";
 import { PERIODS } from "./periods";
 import { DESK, type Desk, type DeskCheck, GERMPLASM, MEDICAL_DEVICES, PLAN_RULES, type Step, VET_POSTS } from "./desk";
@@ -425,7 +425,7 @@ function paiChecks(st: State, s: Shipment, o: Org): AgencyCheck[] {
   const name = b("Technical inspection report", "تقرير الفحص الفني");
   out.push({ key: "tir", doc: "KTIR", ...by(ks("1", "3")), label: b("Inspection report from a PAI-approved body", "تقرير فحص من جهة معتمدة لدى الهيئة العامة للصناعة"),
     ...(!r ? { state: "pending" as const, detail: waiting(name) }
-      : approvedBody(r.body) ? { state: "pass" as const, detail: spelled(fragment(msg("agencyRules.paiChecks.1", { body: { code: `${r.body}` }, number: { code: `${r.number}` } }))) }
+      : approvedBody(r.body) ? { state: "pass" as const, detail: spelled(fragment(msg("settingsPage.settingsPage.1", { platform: { code: `${r.body}` }, id: { code: `${r.number}` } }))) }
         : { state: "fail" as const, detail: b(`Issued by ${r.body ?? "a body"} , which isn't on the list of inspection bodies the Public Authority for Industry (PAI) approves`, `صادر عن ${r.body ?? "جهة"} ليست في قائمة جهات الفحص المعتمدة لدى الهيئة`) }) });
   // one report per consignment: the same report on another file
   const other = r && st.shipments.find((x) => x.id !== s.id && x.createdAt < s.createdAt && docOf(st, x, "KTIR")?.number === r.number);
@@ -436,7 +436,7 @@ function paiChecks(st: State, s: Shipment, o: Org): AgencyCheck[] {
   out.push({ key: "tir-covers", doc: "KTIR", ...by(ks("3", "4")), label: b("Report covers this consignment: its models and quantity", "التقرير يشمل هذه الشحنة: طرازاتها وكميتها"),
     ...(!r ? { state: "pending" as const, detail: waiting(name) }
       : other ? { state: "fail" as const, detail: b(`${r.number} was already used on ${forAgency(st, other, o) ? other.id : "another consignment"}${otherDoc?.covers?.qty ? ` (${otherDoc.covers.qty.toLocaleString("en")} ${lines[0]?.unit ?? ""})` : ""}`, `${r.number} استُخدم سابقاً في ${forAgency(st, other, o) ? other.id : "شحنة أخرى"}${otherDoc?.covers?.qty ? ` (${otherDoc.covers.qty.toLocaleString("en")} ${lines[0]?.unit ?? ""})` : ""}`) }
-        : notCovered.length ? { state: "fail" as const, detail: spelled(renderBi(msg("agencyRules.modelsNotCoveredM", { models: { list: notCovered.map((x) => ({ code: x })), join: "bare" } }))) }
+        : notCovered.length ? { state: "fail" as const, detail: spelled(renderBi(msg("agencyRules.modelsNotCovered", { fem: { key: arFem(DOC.KTIR.name.ar) ? "yes" : "no" }, models: { list: notCovered.map((x) => ({ code: x })), join: "bare" } }))) }
           : r.covers?.qty !== undefined && r.covers.qty < qty ? { state: "fail" as const, detail: spelled(renderBi(msg("agencyRules.coversQty", { covered: { code: r.covers.qty.toLocaleString("en") }, qty: { code: qty.toLocaleString("en") } }))) }
             : { state: "pass" as const, detail: b(`${models.length ? listIn(models, "en", { and: false }) : "All lines"} · ${qty.toLocaleString("en")} ${lines[0]?.unit ?? ""}`, `${models.length ? listIn(models, "ar", { and: false }) : "كل البنود"} · ${qty.toLocaleString("en")}`) }) });
   // the technical evaluation behind it, or an exemption
@@ -458,7 +458,7 @@ function paiChecks(st: State, s: Shipment, o: Org): AgencyCheck[] {
     const lapsed = g?.validUntil && kwDay(g.validUntil) < kwDay(s.eta ?? new Date(clock()).toISOString());
     out.push({ key: "gmark", doc: "GTEC", ...by(cite("gso-lvd")), label: b("G-mark: a notified body's certificate for the models, in force on arrival", "علامة G: شهادة جهة مُخطَرة للطرازات، سارية عند الوصول"),
       ...(!g ? { state: "pending" as const, detail: waiting(certName) }
-        : lapsed ? { state: "fail" as const, detail: spelled(renderBi(msg("agencyRules.runsOutF", { number: { code: `${g.number}` }, until: { date: g.validUntil! } }))) }
+        : lapsed ? { state: "fail" as const, detail: spelled(renderBi(msg("agencyRules.runsOut", { fem: { key: arFem(DOC.GTEC.name.ar) ? "yes" : "no" }, number: { code: `${g.number}` }, until: { date: g.validUntil! } }))) }
           : gMissing.length ? { state: "fail" as const, detail: spelled(renderBi(msg("agencyRules.modelsNotCoveredShort", { models: { list: gMissing.map((x) => ({ code: x })), join: "bare" } }))) }
             : { state: "pass" as const, detail: spelled(renderBi(msg("agencyRules.gmarkPass", { number: { code: `${g.number}` }, hasBody: { key: g.issuingBody ? "yes" : "no" }, body: { text: g.issuingBody ?? { en: "", ar: "" } }, until: { date: g.validUntil } }))) }) });
   }
@@ -498,8 +498,8 @@ const CHECKS: Record<DeskCheck["kind"], (st: State, s: Shipment, o: Org, c: Desk
     const d = docOf(st, s, c.doc!), name = DOC[c.doc!].name;
     return [check(c, !d ? { state: "pending", detail: waiting(name) }
       : !d.validUntil ? { state: "warn", detail: b("Gives no date it runs to, so it can't be checked against the arrival", "لا تذكر تاريخ انتهاء، فلا يمكن مطابقتها بموعد الوصول") }
-        : kwDay(d.validUntil) < kwDay(arrival(s)) ? { state: "fail", detail: spelled(renderBi(msg("agencyRules.runsOutM", { number: { code: `${d.number}` }, until: { date: d.validUntil } }))) }
-          : { state: "pass", detail: spelled(renderBi(msg("agencyRules.validToM", { number: { code: `${d.number}` }, until: { date: d.validUntil } }))) })];
+        : kwDay(d.validUntil) < kwDay(arrival(s)) ? { state: "fail", detail: spelled(renderBi(msg("agencyRules.runsOut", { fem: { key: arFem(name.ar) ? "yes" : "no" }, number: { code: `${d.number}` }, until: { date: d.validUntil } }))) }
+          : { state: "pass", detail: spelled(renderBi(msg("agencyRules.validTo", { fem: { key: arFem(name.ar) ? "yes" : "no" }, number: { code: `${d.number}` }, until: { date: d.validUntil } }))) })];
   },
   // a certificate issued before the goods shipped
   "before-shipping": (st, s, _o, c) => {
@@ -538,7 +538,7 @@ const CHECKS: Record<DeskCheck["kind"], (st: State, s: Shipment, o: Org, c: Desk
     const notCovered = d?.covers?.models?.length ? models.filter((m) => !d.covers!.models!.includes(m)) : [];
     return [check(c, !d ? { state: "pending", detail: waiting(name) }
       : models.length && !d.covers?.models?.length ? { state: "warn", detail: b("Lists no models, so it can't be matched to the invoice", "لا تذكر طرازات، فلا يمكن مطابقتها بالفاتورة") }
-        : notCovered.length ? { state: "fail", detail: spelled(renderBi(msg("agencyRules.modelsNotCoveredF", { models: { list: notCovered.map((x) => ({ code: x })), join: "bare" } }))) }
+        : notCovered.length ? { state: "fail", detail: spelled(renderBi(msg("agencyRules.modelsNotCovered", { fem: { key: arFem(name.ar) ? "yes" : "no" }, models: { list: notCovered.map((x) => ({ code: x })), join: "bare" } }))) }
           : { state: "pass", detail: spelled(renderBi(msg("agencyRules.numberWith", { number: { code: `${d.number}` }, has: { key: models.length ? "yes" : "no" }, items: { list: models.map((x) => ({ code: x })), join: "bare" } }))) })];
   },
   // a document its law asks is on the file
@@ -642,7 +642,7 @@ const stepCall = (x: Ctx, step: Step, triggers: Reason[]): PlanCall => ({
   why: triggers[0]?.text ?? step.rule.when, basis: step.rule.basis, cite: step.rule.cite, required: step.required ?? step.rule.then, triggers, always: x.d.always,
 });
 const lineAs = (l: Line, what: Bi): Bi => spelled(fragment(msg("agencyRules.lineAs.1", { desc: { text: l.desc }, hs: { code: `${dotted(l.hs)}` }, what: { text: what, noun: true } })));
-const measureReason = (st: State, m: Measure, cs: Cite[]): Reason => ({ text: spelled(fragment(msg("agencyRules.measureReason.1", { ref: { code: `${m.ref}` }, m: { text: measureText(st, m) } }))), cite: cs });
+const measureReason = (st: State, m: Measure, cs: Cite[]): Reason => ({ text: spelled(fragment(msg("notice.answerQuestion.1", { id: { code: `${m.ref}` }, text: { text: measureText(st, m) } }))), cite: cs });
 
 const STEPS: Record<string, (x: Ctx, step: Step) => PlanCall | undefined> = {
   // ---- any desk: its circulars' measures, and the plan its law gives otherwise
@@ -739,7 +739,7 @@ const PAI_LOCAL = b("Technical inspection at the point of entry by the Conformit
 function pafnFacts(x: Ctx) {
   const { st, s, o, lines } = x;
   const ms = measuresFor(st, s, o.id);
-  const text = (m: Measure) => spelled(fragment(msg("agencyRules.pafnFacts.1", { ref: { code: `${m.ref}` }, m: { text: measureText(st, m) } })));
+  const text = (m: Measure) => spelled(fragment(msg("notice.answerQuestion.1", { id: { code: `${m.ref}` }, text: { text: measureText(st, m) } })));
   // what PAFN does on every consignment, whatever the path
   const chilled = lines.some((l) => /^(0201|0204|02071|02072|02074|02075|02076)/.test(hs6(l.hs)));
   const always: Reason[] = [

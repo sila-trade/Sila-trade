@@ -76,7 +76,7 @@ const waitingForWords = (n: number): Bi => b(`Waiting for ${countOf("document", 
 export const checkedCountWords = (n: number): Bi => renderBi(msg("agency.checkedCountWords.1", { n: { code: `${n}` } }));
 /** When the agency asked for a document (or for proof) and is still owed it. */
 export const requestedOnWords = (at: string): Bi => renderBi(msg("agency.requestedOnWords.1", { at: { date: at } }));
-export const askedOnWords = (at: string): Bi => renderBi(msg("agency.askedOnWords.1", { at: { date: at } }));
+export const askedOnWords = (at: string): Bi => renderBi(msg("bank.askVsInvoiceWords.2", { at: { date: at } }));
 /** The documents a body whose rules Sila doesn't check has on the file: to check in its own terms, or only to read. */
 export const yoursToCheckWords = (docs: Bi[]): Bi => b(`Yours to check, under Documents: ${listIn(docs.map((x) => x.en), "en", { and: false })}.`, `للمراجعة، في المستندات: ${listIn(docs.map((x) => x.ar), "ar", { and: false })}.`);
 export const onFileWords = (docs: Bi[]): Bi => b(`On the file: ${listIn(docs.map((x) => x.en), "en", { and: false })}.`, `في الملف: ${listIn(docs.map((x) => x.ar), "ar", { and: false })}.`);
@@ -154,9 +154,9 @@ export const recordedByWords = (st: Pick<State, "people" | "orgs">, by: string, 
 /** On an approval, for the importer and the broker: what the agency plans, the day expected, and its documents checked. */
 export function agencyNoteWords(o: Pick<Org, "id" | "agencies" | "short">, side: AgencySide): Bi | undefined {
   const parts: Bi[] = [];
-  if (side.plan) { const p = pathShort(o, side.plan.path); parts.push(fragment(msg("agency.agencyNoteWords.1", { o: { text: o.short }, p: { text: p } }))); }
+  if (side.plan) { const p = pathShort(o, side.plan.path); parts.push(fragment(msg("check.place.same", { doc: { text: o.short }, here: { text: p } }))); }
   if (side.booked) parts.push(b(`${BOOKING[side.booked.kind].en} expected ${fmtDate(side.booked.on, "en")}, ${side.booked.place.en}`, `${BOOKING[side.booked.kind].ar} متوقعة ${fmtDate(side.booked.on, "ar")}، ${side.booked.place.ar}`));
-  if (side.checked) parts.push(fragment(msg("agency.agencyNoteWords.2", { o: { text: o.short } })));
+  if (side.checked) parts.push(fragment(msg("title.markAgencyChecked.1", { o: { text: o.short } })));
   return parts.length ? b(parts.map((x) => x.en).join(" · "), parts.map((x) => x.ar).join(" · ")) : undefined;
 }
 

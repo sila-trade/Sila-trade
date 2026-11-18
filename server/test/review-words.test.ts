@@ -6,7 +6,7 @@ import { brokerLicenceWords, checkPapersWords, highFindingsWords, reviewLineWord
 
 describe("the reviewer's words", () => {
   it("puts Sila's checks in one line, what weighs high first, and only what there is", () => {
-    expect(reviewLineWords({ high: 1, medium: 0, pass: 6, manual: 2, waiting: 0 })).toEqual({ en: "Sila's checks: 1 high · 2 to check by hand · 6 passed", ar: "فحوص صلة: 1 عالية · 2 للتحقق يدوياً · 6 اجتاز" });
+    expect(reviewLineWords({ high: 1, medium: 0, pass: 6, manual: 2, waiting: 0 })).toEqual({ en: "Sila's checks: 1 high · 2 to check by hand · 6 passed", ar: "فحوص صلة: 1 عالية · 2 للتحقق يدوياً · 6 اجتازت" });
     expect(reviewLineWords({ high: 0, medium: 0, pass: 0, manual: 0, waiting: 3 }).en).toBe("Sila's checks: 3 still coming in");
   });
 

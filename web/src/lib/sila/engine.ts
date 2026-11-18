@@ -1666,7 +1666,7 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
       if (early) { const w = it(); bad.push(fragment(msg("engine.runChecks.14", { w: { text: w }, date: { date: hc.date! }, made: { date: made! }, w2: { key: w.ar ? "yes" : "no" } }))); }
       if (leftOut.length) { const w = it(); bad.push(b(`${w.en} doesn't name ${batchWord(leftOut.length).en} ${listIn(leftOut, "en", { and: false })} on ${batched.en}`, `${w.ar ? `${w.ar} ` : ""}لا تذكر ${batchWord(leftOut.length).ar} ${listIn(leftOut, "ar", { and: false })} المذكورة في ${batched.ar}`)); }
       if (packed.length && named.length || left || early) checks.push({ key: "certificate-goods", label: b("Health certificate is for these goods", "الشهادة الصحية لهذه البضاعة"), state: bad.length ? "fail" : "pass",
-        detail: bad.length ? fragment(msg("said.items", { items: { list: bad.map((x) => ({ text: x })), join: "semi" } }))
+        detail: bad.length ? fragment(msg("check.validity.pass", { certs: { list: bad.map((x) => ({ text: x })), join: "semi" } }))
           : fragment(msg("engine.health.pass", { number: { code: hc.number ?? "" }, has: { key: named.length ? "yes" : "no" }, batches: { list: named.map((x) => ({ code: x })), join: "bare" }, left: { key: left ? "yes" : "no" } })),
         docs: [hc.id] });
     }
@@ -1688,7 +1688,7 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
         ...(other.length ? [b(`the certificate of analysis names ${batchWord(other.length).en} ${list(other, "en")}, not on ${batched.en}`, `تذكر شهادة التحليل ${batchWord(other.length).ar} ${list(other, "ar")}، وليست في ${batched.ar}`)] : []),
       ];
       checks.push({ key: "analysis-batches", label: b("A certificate of analysis for each batch", "شهادة تحليل لكل تشغيلة"), state: bad.length ? "fail" : "pass",
-        detail: bad.length ? renderBi(msg("said.items", { items: { list: bad.map((x) => ({ text: x })), join: "semi" } })) : renderBi(msg("engine.batches", { batches: { list: packed.map((x) => ({ code: x })), join: "bare" } })),
+        detail: bad.length ? renderBi(msg("check.validity.pass", { certs: { list: bad.map((x) => ({ text: x })), join: "semi" } })) : renderBi(msg("engine.batches", { batches: { list: packed.map((x) => ({ code: x })), join: "bare" } })),
         docs: coas.map((d) => d.id) });
     }
   }
@@ -1708,7 +1708,7 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
       if (cur && sent && cur !== sent) bad.push(fragment(msg("engine.runChecks.8", { sent: { code: `${sent}` }, cur: { code: `${cur}` } })));
       if (acct(tf.payAccount) && acct(pf.payAccount) && acct(tf.payAccount) !== acct(pf.payAccount)) bad.push(fragment(msg("engine.runChecks.9", { payAccount: { code: `${tf.payAccount}` }, payAccount2: { code: `${pf.payAccount}` } })));
       checks.push({ key, label, state: bad.length ? "warn" : "pass",
-        detail: bad.length ? renderBi(msg("said.items", { items: { list: bad.map((x) => ({ text: x })), join: "semi" } }))
+        detail: bad.length ? renderBi(msg("check.validity.pass", { certs: { list: bad.map((x) => ({ text: x })), join: "semi" } }))
           : fragment(msg("engine.transfer.sent", { cur: { code: sent }, total: { code: fmt(tf.total ?? 0) }, account: { code: tf.payAccount ?? "" } })),
         docs: [tf.id, pf.id] });
     };
@@ -1752,7 +1752,7 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
         `لا تذكر قائمة التعبئة تاريخ انتهاء الصلاحية لـ${listIn(undated.map((l) => l.desc.ar), "ar", { and: false })}، وعليها أن تذكره لكل صنف غذائي (${art15.ar})`) : undefined;
       const wrong = [lapsed, missing].filter((x): x is Bi => !!x);
       checks.push({ key: "shelf-life", label: b("Food in date when it arrives", "الأغذية صالحة عند وصولها"), state: wrong.length ? "fail" : "pass",
-        detail: wrong.length ? fragment(msg("said.items", { items: { list: wrong.map((x) => ({ text: x })), join: "stop" } }))
+        detail: wrong.length ? fragment(msg("check.validity.pass", { certs: { list: wrong.map((x) => ({ text: x })), join: "stop" } }))
           : renderBi(msg("engine.runChecks.11", { desc: { text: soonest.desc }, expires: { date: soonest.expires! } })),
         docs: [pl.id] });
     }
@@ -2015,7 +2015,7 @@ export function proformaCheck(st: Pick<State, "docs"> & Partial<Pick<State, "pap
   const pa = s.priceAgreed;
   const agreed = pa && (pa.prices ? keys.every((k) => pa.prices!.includes(k)) : ids.every((id) => pa.invoices.includes(id))) ? pa : undefined;
   if (said.length && !agreed) return { key: "proforma", label, state: "warn", docs: ids, about: keys,
-    detail: renderBi(msg("said.items", { items: { list: said.map((x) => ({ text: x })), join: "semi" } })) };
+    detail: renderBi(msg("check.validity.pass", { certs: { list: said.map((x) => ({ text: x })), join: "semi" } })) };
   if (said.length) return { key: "proforma", label, state: "pass", docs: ids,
     detail: renderBi(msg("engine.proforma.agreed", { items: { list: said.map((x) => ({ text: x })), join: "semi" }, at: { date: agreed!.at } })) };
   return { key: "proforma", label, state: "pass", docs: ids, detail: renderBi(msg("engine.proforma.same", { number: { code: pf.number ?? "" } })) };
@@ -2246,7 +2246,7 @@ function creditCheck(st: Pick<State, "docs" | "orgs" | "shipments">, s: Shipment
     if (kwDay(shippedOn(tr)) > kwDay(lc.latestShipment)) bad.push({ m: fragment(msg("engine.credit.late", { type: { docType: tr.type, short: true }, ...on }), { st, s }), doc: tr.id });
     else good.push(fragment(msg("engine.credit.shipped", on)));
   }
-  if (bad.length) return { key: "credit", label, state: "fail", detail: renderBi(msg("said.items", { items: { list: bad.map((x) => ({ text: x.m })), join: "semi" } })), docs: [...new Set([...bad.map((x) => x.doc), lc.id])] };
+  if (bad.length) return { key: "credit", label, state: "fail", detail: renderBi(msg("check.validity.pass", { certs: { list: bad.map((x) => ({ text: x.m })), join: "semi" } })), docs: [...new Set([...bad.map((x) => x.doc), lc.id])] };
   return { key: "credit", label, state: !inv || !tr ? "pending" : "pass", detail: renderBi(msg("engine.credit.good", { items: { list: good.map((x) => ({ text: x })), join: "bare" }, waiting: { key: !inv ? "invoice" : !tr ? "transport" : "none" } })), docs: [inv?.id, tr?.id, lc.id].filter((x): x is string => !!x) };
 }
 
@@ -2363,7 +2363,7 @@ export function originClaim(st: Pick<State, "docs" | "orgs">, s: Shipment) {
       : exp?.freeZone && producer ? { state: "open" as const, detail: fragment(msg("engine.originClaim.3", { exp: { text: exp.short }, freeZone: { text: exp.freeZone }, producer: { text: producer.short, owns: true } })) }
         : { state: "ok" as const }) });
   const bad = proofs.filter((p) => p.state === "fails"), unsure = proofs.filter((p) => p.state === "open" || (p.state === "missing" && p.key !== "form"));
-  const said = (p: OriginProof): Bi => (p.detail ? fragment(msg("engine.originClaim.4", { need: { text: p.need, noun: true }, detail: { text: p.detail } })) : p.need);
+  const said = (p: OriginProof): Bi => (p.detail ? fragment(msg("check.place.same", { doc: { text: p.need, noun: true }, here: { text: p.detail } })) : p.need);
   return { country, group, lines, goods, stake, producer, proofs, rule,
     problems: bad.map(said), cautions: unsure.map(said),
     state: !coo ? ("pending" as const) : bad.length ? ("fail" as const) : unsure.length ? ("warn" as const) : ("pass" as const) };

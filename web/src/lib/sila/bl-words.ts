@@ -67,7 +67,7 @@ export function blIssueWords(st: Pick<State, "orgs" | "docs">, s: Shipment & { b
 // The bill as the carrier drafts and shows it (bill.tsx): its version, totals, originals and the clause it carries.
 const COUNT = { en: ["One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine"], ar: ["واحد", "اثنان", "ثلاثة", "أربعة", "خمسة", "ستة", "سبعة", "ثمانية", "تسعة"] };
 /** A bill's version, past the first. */
-export const billVersionWords = (v: number): Bi => renderBi(msg("blWords.billVersionWords.1", { v: { code: `${v}` } }));
+export const billVersionWords = (v: number): Bi => renderBi(msg("notice.issueBl.2", { version: { code: `${v}` } }));
 /** The packages the bill covers, in total (the figure as the bill prints it). */
 export const packagesWords = (n: number): Bi => countOf("package", n);
 /** The originals of a paper bill, in words and figures as bills state them ("Three (3)"). */

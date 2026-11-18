@@ -437,12 +437,12 @@ export function againstTerms(st: Pick<State, "docs"> & Partial<Pick<State, "orgs
     const order = orderBill(tr, s) && (tr.ebl ? tr.ebl.form === "to_order" : s.bl?.doc === tr.id ? s.bl.toOrder !== false : true);
     const want = k.consignee === "order_issuing_bank" ? fragment(msg("bankRules.againstTerms.10", { bankName: { text: bankName } }))
       : k.consignee === "issuing_bank" ? fragment(msg("bankRules.againstTerms.11", { bankName: { text: bankName } }))
-      : k.consignee === "order_shipper" ? b("made out to the shipper's order and endorsed", "لأمر الشاحن ومظهَّراً") : fragment(msg("bankRules.againstTerms.12", { imp: { text: imp } }));
+      : k.consignee === "order_shipper" ? b("made out to the shipper's order and endorsed", "لأمر الشاحن ومظهَّراً") : fragment(msg("bankRules.againstTerms.11", { bankName: { text: imp } }));
     const ok = !tr.consignee ? null : k.consignee === "applicant" ? tr.consignee === s.importer
       : k.consignee === "order_shipper" ? tr.consignee === s.exporter && order
       : !bank ? null : tr.consignee === bank && (k.consignee !== "order_issuing_bank" || order);
     const named = nm(tr.consignee) ?? (tr.consignee ? b(tr.consignee, tr.consignee) : undefined);
-    const has = named ? (order ? fragment(msg("bankRules.againstTerms.13", { named: { text: named } })) : fragment(msg("bankRules.againstTerms.14", { named: { text: named } }))) : undefined;
+    const has = named ? (order ? fragment(msg("bankRules.againstTerms.13", { named: { text: named } })) : fragment(msg("bankRules.againstTerms.11", { bankName: { text: named } }))) : undefined;
     const doc = docOn(s, tr.type);
     rows.push({ label: b("Consignee the credit asks for", "المرسل إليه الذي يطلبه الاعتماد"), ok,
       detail: ok ? renderBi(msg("bankRules.againstTerms.15", { want: { text: want }, ref: { code: `${k.ref}` } }))
@@ -475,7 +475,7 @@ export function heldBy(st: Pick<State, "orgs" | "bankSets">, s: Shipment, holder
     // (financed, it releases them against the trust receipt or the Murabaha sale, before it is repaid; B6, 8 November)
     return financedBy(s) ? renderBi(msg("bankRules.heldBy.2", { h: { text: h }, importer: { text: n(s.importer) } }))
       : renderBi(msg("bankRules.heldBy.3", { h: { text: h }, importer: { text: n(s.importer) } }));
-  return renderBi(msg("bankRules.heldBy.4", { h: { text: h } }));
+  return renderBi(msg("ebl.eblTitleWords.1", { holder: { text: h } }));
 }
 
 /** What a bank records on a set presented to it, by what the file is paid under (the decision is the bank's). */
@@ -611,7 +611,7 @@ export const requestName = (s: Pick<Shipment, "payment" | "collection"> & Partia
  */
 export const payByOf = (iso?: string): Bi => !iso ? b("", "") : kwDay(iso) < kwDay(nowIso())
   ? edged(fragment(msg("bankRules.payByOf.1", { iso: { date: iso } })), " ", "")
-  : edged(fragment(msg("bankRules.payByOf.2", { iso: { date: iso } })), " ", "");
+  : edged(fragment(msg("lead.planOf.785", { dueAt: { date: iso } })), " ", "");
 /** What the bank's request asks, in one line: "USD 50,000". */
 export const adviceTotal = (a: Advice): string => money(a.currency, a.amount);
 /** The advice in one sentence, for the importer: what it asks, by when, and that it is paid through the bank itself (in

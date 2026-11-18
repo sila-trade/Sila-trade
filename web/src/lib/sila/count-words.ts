@@ -10,7 +10,7 @@ const b = (en: string, ar: string): Bi => ({ en, ar });
 export const filesWords = (n: number): Bi => countOf("file", n);
 export const openFilesWords = (n: number): Bi => countOf("openFile", n);
 export const sinceWords = (at: string): Bi => fragment(msg("countWords.sinceWords.1", { at: { date: at } }));
-export const dueOnWords = (at: string): Bi => fragment(msg("countWords.dueOnWords.1", { at: { date: at } }));
+export const dueOnWords = (at: string): Bi => fragment(msg("guide.guideItemLine.4", { dueAt: { date: at } }));
 /** A page of a long list: which rows, of how many. */
 export const pageRangeWords = (from: number, to: number, total: number): Bi => fragment(msg("countWords.pageRangeWords.1", { from: { code: `${from}` }, to: { code: `${to}` }, total: { code: `${total}` } }));
 /** A search's results. */
@@ -26,4 +26,4 @@ export const openOfWords = (open: number, total: number): Bi => fragment(msg("co
 /** Checks that found nothing, folded (after others, or alone). */
 export const quietChecksWords = (n: number, more: boolean): Bi => more
   ? fragment(msg("countWords.quietChecksWords.1", { count: counted("moreCheck", n) }))
-  : fragment(msg("countWords.quietChecksWords.2", { count: counted("check", n) }));
+  : fragment(msg("countWords.quietChecksWords.1", { count: counted("check", n) }));

@@ -231,4 +231,31 @@ describe("every count from the catalogue", () => {
   it("has a message for every counted noun in each case", () => {
     for (const noun of COUNTED) for (const id of [`n.${noun}`, `n.${noun}.of`, `n.${noun}.obj`]) expect(MESSAGES, id).toHaveProperty([id]);
   });
+
+  // One sentence, one entry (the owner, 18 November: "Why if it should be by now all part of a function"). The same
+  // words with the same kinds of value were written under 243 keys, a sentence each time a screen needed it: their
+  // Arabic drifted apart ("Send it" أرسلوه and أرسلوا المستند; "Ships" الشحن and تُشحن), a document's gender was fixed
+  // by hand for each copy ("runs out" ينتهي for every document on the agency's in-force row), and one key's words served
+  // two acts (an agency viewing a file "Opened" it, as its importer did creating it).
+  it("says each sentence once: one entry for the same words with the same kinds of value", () => {
+    /** the sentence, each value by its kind, not its name */
+    const said = (e: MsgEntry) => e.en.replace(/\{(\w+)(?=[,}])/g, (_, n: string) => `{${e.p?.[n] ?? n}`);
+    // (a count in Arabic's three cases is one noun, n.<noun>, .of and .obj; and the same English words that mean two
+    // things, as their Arabic says: two values side by side, joined in Arabic by what they are to each other; "By" who
+    // sent it and who has the step; a document "from" its seller and the importer's own; "Message" a party, and a
+    // message to it; a tariff's lines and a table's)
+    const TWO_MEANINGS = [
+      ["lead.asksOf.2", "bank.adviceWords.2", "link.eblRegisterWords.1", "filePage.stepStatus.1"],
+      ["notice.submitDocument.8", "filePage.guideBy.1"],
+      ["lead.planOf.612", "lead.planOf.779"],
+      ["lead.planOf.3", "talkWords.messageToWords.1"],
+      ["n.tariffLine", "n.row"],
+    ];
+    const noun = (id: string) => id.replace(/\.(of|obj)$/, "");
+    const by = new Map<string, string[]>();
+    for (const [id, e] of entries) by.set(said(e), [...(by.get(said(e)) ?? []), id]);
+    const twice = [...by.entries()].map(([s, ids]) => [s, [...new Set(ids.map((id) => (id.startsWith("n.") ? noun(id) : id)))]] as const)
+      .filter(([, ids]) => ids.length > 1 && !TWO_MEANINGS.some((t) => ids.every((id) => t.includes(id))));
+    expect(twice).toEqual([]);
+  });
 });

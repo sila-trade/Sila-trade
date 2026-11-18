@@ -90,7 +90,7 @@ export function originalsLine(st: Pick<State, "orgs" | "docs"> & { bankSets?: Ba
   // (the file's bill by its own name: a charter party bill of lading on a bulk file, never "bill of lading" alone)
   const bill = billOn(s), bills = { en: bill.en.replace(/bill of lading$/, "bills of lading") };
   // (the importer reads "your bank"; another party, the importer's bank by name where its view keeps it)
-  const bank = r === "importer" ? b("your bank", "بنككم") : nameOf(st, s.bank, fragment(msg("bills.originalsLine.1", { imp: { text: imp, owns: true } })));
+  const bank = r === "importer" ? b("your bank", "بنككم") : nameOf(st, s.bank, fragment(msg("lead.planOf.89", { owns: { text: imp, owns: true } })));
   const to = r === "importer" ? b("you", "إليكم") : imp;
   const agent = nameOf(st, s.agent, agentOf(st, s));
   switch (at) {
@@ -119,9 +119,9 @@ export function originalsWhere(st: Pick<State, "orgs" | "docs"> & { bankSets?: B
     case "toBank": return r === "bank" ? b("On their way to you", "في طريقها إليكم") : renderBi(msg("bills.originalsWhere.1", { bank: { text: bank } }));
     case "bank": return r === "bank" ? b("With you", "لديكم") : renderBi(msg("bills.originalsWhere.2", { bank: { text: bank } }));
     case "viaBank": return b("Through the banks", "عبر البنوك");
-    case "toImporter": return s.originalsSent ? (r === "importer" ? b("On their way to you", "في طريقها إليكم") : renderBi(msg("bills.originalsWhere.3", { imp: { text: imp } })))
+    case "toImporter": return s.originalsSent ? (r === "importer" ? b("On their way to you", "في طريقها إليكم") : renderBi(msg("bills.originalsWhere.1", { bank: { text: imp } })))
       : r === "importer" ? b("Coming to you by courier", "تصلكم بالبريد السريع") : renderBi(msg("bills.originalsWhere.4", { imp: { text: imp } }));
-    case "importer": return r === "importer" ? b("With you", "لديكم") : renderBi(msg("bills.originalsWhere.5", { imp: { text: imp } }));
+    case "importer": return r === "importer" ? b("With you", "لديكم") : renderBi(msg("bills.originalsWhere.2", { bank: { text: imp } }));
     case "agent": return r === "agent" ? b("One handed in to you", "سُلّم إليكم أصل منها") : renderBi(msg("bills.originalsWhere.6", { agent: { text: agent } }));
   }
 }
@@ -148,7 +148,7 @@ export function guaranteeLine(st: Pick<State, "orgs" | "docs">, s: Shipment, org
   if (!g || !stage) return undefined;
   const bill = billOn(s);
   const r = readerOf(s, org), imp = nameOf(st, s.importer, b("the importer", "المستورد"));
-  const bank = r === "importer" ? (g.bank ? nameOf(st, g.bank, b("your bank", "بنككم")) : b("your bank", "بنككم")) : nameOf(st, g.bank, fragment(msg("bills.originalsLine.1", { imp: { text: imp, owns: true } })));
+  const bank = r === "importer" ? (g.bank ? nameOf(st, g.bank, b("your bank", "بنككم")) : b("your bank", "بنككم")) : nameOf(st, g.bank, fragment(msg("lead.planOf.89", { owns: { text: imp, owns: true } })));
   const agent = nameOf(st, s.agent, agentOf(st, s));
   const on = { en: fmtDate(g.on, "en"), ar: fmtDate(g.on, "ar") };
   const dated = (at: string) => ({ en: fmtDate(at, "en"), ar: fmtDate(at, "ar") });
