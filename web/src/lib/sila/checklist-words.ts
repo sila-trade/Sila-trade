@@ -96,12 +96,15 @@ export function checklistRowWords(st: State, s: Shipment, it: ChecklistItem, a: 
 }
 
 /** The checklist's head: how many are in, what waits for the reader, and what is with the importer, not sent on yet. */
-export function checklistHeadWords(st: Pick<State, "orgs">, s: Shipment, { in: n, open, toConfirm, mineNow }: { in: number; open: number; toConfirm: number; mineNow: number }) {
+export function checklistHeadWords(st: Pick<State, "orgs">, s: Shipment, { in: n, open, toConfirm, mineNow, answering = 0 }: { in: number; open: number; toConfirm: number; mineNow: number; answering?: number }) {
   const importer = short(st, s.importer, b("the importer", "المستورد"));
+  // (the documents to send, and those the broker asked about that wait on the importer's answer: checklist-card.ts)
+  const sends = mineNow - answering;
   return {
     count: open ? fragment(msg("checklist.checklistHeadWords.1", { n: { code: `${n}` }, length: { code: `${s.checklist.length}` } })) : b("All in", "كلها مقدّمة"),
     toConfirm: fragment(msg("checklist.checklistHeadWords.2", { toConfirm: { code: `${toConfirm}` } })),
-    mineNow: fragment(msg("checklist.checklistHeadWords.3", { mineNow: { code: `${mineNow}` } })),
+    mineNow: listBi([...(sends ? [fragment(msg("checklist.checklistHeadWords.3", { mineNow: { code: `${sends}` } }))] : []),
+      ...(answering ? [fragment(msg("checklist.checklistHeadWords.5", { n: { code: `${answering}` } }))] : [])]),
     withImporter: renderBi(msg("checklist.checklistHeadWords.4", { importer: { text: importer } })),
   };
 }

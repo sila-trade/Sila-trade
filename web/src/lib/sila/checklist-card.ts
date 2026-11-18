@@ -7,7 +7,7 @@ import { clearanceOpen, onImporterSide } from "./policy";
 import type { ChecklistItem, Shipment, State } from "./types";
 import { releasePlan } from "./view";
 import { holdsActiveEbl } from "./bills";
-import { awaitsConfirm, keptByImporter, rowDoc, rowDocId, sentBack } from "./rows";
+import { awaitsConfirm, brokerAskOpen, keptByImporter, rowDoc, rowDocId, sentBack } from "./rows";
 import { brokerAwaited, clearanceParty } from "./stage";
 
 // The file's checklist (checklist.tsx Checklist), as one reader sees it: which documents are its to do now, which wait
@@ -21,7 +21,10 @@ export const brokerTurn = (st: Pick<State, "orgs" | "mandates">, s: Shipment, it
 /** The checklist for one reader (`org`). `party`: a party working the file (not a read-only view). `now`: the day. */
 export function checklistCard(st: State, s: Shipment, org: string, now: number, party = true) {
   const open = s.checklist.filter(isOpen);
-  const done = s.checklist.filter((i) => !isOpen(i) && !awaitsConfirm(i) && !keptByImporter(i));
+  // a document in that the broker asked the importer to have corrected (policy.ts canAskImporter) waits on the
+  // importer's answer: its turn, on top, never folded away with what is done (release run 391, live turns)
+  const answering = party && org === s.importer ? s.checklist.filter((i) => !isOpen(i) && brokerAskOpen(i)) : [];
+  const done = s.checklist.filter((i) => !isOpen(i) && !awaitsConfirm(i) && !keptByImporter(i) && !answering.includes(i));
   // in, and with the importer until it releases them to this party (docs/adr/0014)
   const held = s.checklist.filter((i) => keptByImporter(i) && !isOpen(i));
   // a field Sila read with low confidence: the company that uploaded the document confirms it
@@ -34,7 +37,7 @@ export function checklistCard(st: State, s: Shipment, org: string, now: number, 
   // (left to another party, the forwarder, the line or the supplier, the appointment waits on it to name the brokerage)
   const ownerOf = (i: ChecklistItem) => (brokerTurn(st, s, i) ? brokerAwaited(s)! : i.type === "MANDATE" && isOpen(i) && clearanceOpen(s) ? clearanceParty(s) ?? i.owner : i.owner);
   const mine = (i: ChecklistItem) => ownerOf(i) === org || (!!surrender && i.type === "DO" && i.owner === s.agent);
-  const mineNow = party ? open.filter((i) => mine(i) && isActionable(i, s, now) && !notYet(st, s, i, now)).sort((x, y) => Number(sentBack(y)) - Number(sentBack(x)) || cmpDate(dueOf(x), dueOf(y)) || Number(y.type === "INV") - Number(x.type === "INV")) : [];
+  const mineNow = party ? [...answering, ...open.filter((i) => mine(i) && isActionable(i, s, now) && !notYet(st, s, i, now)).sort((x, y) => Number(sentBack(y)) - Number(sentBack(x)) || cmpDate(dueOf(x), dueOf(y)) || Number(y.type === "INV") - Number(x.type === "INV"))] : [];
   const othersNow = [...open.filter((i) => !mineNow.includes(i) && isActionable(i, s, now) && !notYet(st, s, i, now)), ...confirming.filter((i) => !toConfirm.includes(i))].sort((x, y) => cmpDate(dueOf(x), dueOf(y)) || Number(y.type === "INV") - Number(x.type === "INV"));
   const later = open.filter((i) => notYet(st, s, i, now)).sort((x, y) => cmpDate(dueOf(x), dueOf(y)));
   // documents no rule requires that would help the goods through: the importer's side may ask for them
@@ -42,7 +45,7 @@ export function checklistCard(st: State, s: Shipment, org: string, now: number, 
   return {
     data: { open, done, held, toConfirm, mineNow, othersNow, later, extra, owners: [...new Set(othersNow.map(ownerOf))], surrender },
     ownerOf,
-    words: checklistHeadWords(st, s, { in: done.length + held.length, open: open.length, toConfirm: toConfirm.length, mineNow: mineNow.length }),
+    words: checklistHeadWords(st, s, { in: done.length + held.length, open: open.length, toConfirm: toConfirm.length, mineNow: mineNow.length, answering: answering.length }),
     // nothing waits on the reader (the importer with goods to release has that to do, on its own card)
     // (and what the file's checks leave it to settle is its to do too, the importer's decision on an invoice priced off
     // its proforma among them: open.ts flagsOnFile, said under its step, plan.ts)

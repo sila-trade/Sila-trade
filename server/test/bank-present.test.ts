@@ -11,6 +11,7 @@ import { heldFound, presentToBankWords } from "@core/bank-words";
 import { saidTwiceOnPage } from "@core/workflow/text-props";
 import { canAskImporter, canAskSellerFor, canRecordBankReleaseFromNotice, canReturn } from "@core/policy";
 import { brokerAskWords } from "@core/checklist-words";
+import { checklistCard } from "@core/checklist-card";
 
 // the bank's advice to the importer: its own document, uploaded with what it asks (the documents' amount)
 const advise = (a: Parameters<typeof COMMANDS.sendAdvice>[1], file: string, setId: string, number: string) => {
@@ -229,6 +230,10 @@ describe("the documents under a credit", () => {
     const b = viewFor(st, broker.org), bs = b.shipments.find((x) => x.id === FILE)!, bit = bs.checklist.find((i) => i.type === "INV")!;
     expect([canReturn(b, broker, bs, bit), canAskImporter(b, broker, bs, bit)]).toEqual([false, true]);
     COMMANDS.askImporter(st, broker, FILE, itemOf("INV").key, { en: "The marks differ from the packing list", ar: "العلامات تختلف عن قائمة التعبئة" });
+    // the request waits on the importer: its turn on top of its list, never folded under what is done (release run 391,
+    // the importer found no way to answer: the row sat under "Done")
+    { const v = viewFor(st, importer.org), card = checklistCard(v, v.shipments.find((x) => x.id === FILE)!, importer.org, Date.now());
+      expect([card.data.mineNow.map((i) => i.type), card.data.done.some((i) => i.type === "INV"), card.words.mineNow.en]).toEqual([["INV"], false, "1 to answer"]); }
     COMMANDS.answerBrokerAsk(st, importer, FILE, itemOf("INV").key, { seller: true });
     expect([itemOf("INV").state, itemOf("INV").reason?.en]).toEqual(["needs_correction", "The marks differ from the packing list"]);
     // the seller's corrected copy takes its place
@@ -236,6 +241,23 @@ describe("the documents under a credit", () => {
     FORM.submitDocument(st, seller, FILE, itemOf("INV").key, pdf("inv-v2"), "member");
     expect(itemOf("INV").doc).not.toBe(was);
     expect(itemOf("INV").state).not.toBe("needs_correction");
+  });
+
+  it("a view of the view is the view: every company's screen reads the state the server made for it, the broker asked to ask the importer, not offered a send back the server refuses (release runs 389 and 391, live turns)", () => {
+    confirmCoo();
+    expect(sets().length).toBe(1);
+    const s0 = file(), people = Object.values(st.people);
+    for (const org of [s0.importer, s0.exporter, s0.broker!, s0.bank!, s0.forwarder, s0.agent].filter((o): o is string => !!o)) {
+      // (the server's view of the state, and the screen's reading of it through viewFor again: me.ts)
+      const server = viewFor(st, org), screen = viewFor(server, org);
+      expect(JSON.stringify(screen), org).toBe(JSON.stringify(server));
+    }
+    const broker = { org: s0.broker!, person: people.find((x) => x.org === s0.broker)!.id };
+    const screen = viewFor(viewFor(st, broker.org), broker.org), bs = screen.shipments.find((x) => x.id === FILE)!;
+    for (const type of ["INV", "BL"]) {
+      const it = bs.checklist.find((i) => i.type === type)!;
+      expect([type, canReturn(screen, broker, bs, it), canAskImporter(screen, broker, bs, it)]).toEqual([type, false, true]);
+    }
   });
 
   it("the discrepancies in several documents are said as a list: 'the commercial invoice and …', never a comma alone (D501)", () => {

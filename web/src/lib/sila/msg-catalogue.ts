@@ -3054,6 +3054,7 @@ export const MESSAGES = {
   "checklist.checklistHeadWords.2": { en: "{toConfirm} on your documents", ar: "{toConfirm} في مستنداتكم", p: { toConfirm: "code" }, moved: true },
   "checklist.checklistHeadWords.3": { en: "{mineNow} to send", ar: "{mineNow} للإرسال", p: { mineNow: "code" }, moved: true },
   "checklist.checklistHeadWords.4": { en: "With {importer}", ar: "لدى {importer}", p: { importer: "text" }, moved: true },
+  "checklist.checklistHeadWords.5": { en: "{n} to answer", ar: "{n} للرد عليها", p: { n: "code" } },
   "checklist.askEachForWords.1": { en: "Ask {names} for it, each for its own goods", ar: "اطلبوه من {names}، كلٌّ لبضاعته", p: { names: "text" }, moved: true },
   "checklist.dropInvoiceWords.1": { en: "Take invoice {n} off", ar: "احذفوا الفاتورة {n}", p: { n: "code" } },
   "checklist.shareTitle.1": { en: "Share the {v}", ar: "شاركوا {v}", p: { v: "text" } },

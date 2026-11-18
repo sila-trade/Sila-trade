@@ -385,8 +385,13 @@ export const SALE_CHECKS = ["proforma"];
  */
 export function viewFor(st: State, org: string): State {
   if (!org || st.orgs[org]?.kind === "operator") return st;
+  // a view of the view is the view: the screen holds the server's view of the state and reads it through viewFor again
+  // (me.ts), where what the view worked out from what it leaves out would be worked out again from nothing (the broker
+  // read a credit's documents presented to the bank as not, and was offered a send back the server refused: release
+  // runs 389 and 391)
+  if (st.viewedFor === org) return st;
   // what the regulation watcher found is Sila's to review (ADR 0016)
-  return releasedTo(withoutRefusals(ownWorkers(st.regChanges || st.regulation ? { ...st, regChanges: undefined, regulation: undefined } : st, org), org), org);
+  return { ...releasedTo(withoutRefusals(ownWorkers(st.regChanges || st.regulation ? { ...st, regChanges: undefined, regulation: undefined } : st, org), org), org), viewedFor: org };
 }
 
 /** Who works a file at another company is that company's own (actions.ts noteWork): each sees its own people on it. */

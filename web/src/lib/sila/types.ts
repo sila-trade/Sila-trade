@@ -1347,6 +1347,9 @@ export type State = {
   regChanges?: RegChange[];
   /** the sources the watcher reads and how each stood at its last check (the real product, Sila's own view) */
   regulation?: { every: number; sources: RegSource[] };
+  /** the company this state was made for by the view (view.ts viewFor): what the view works out from what it then leaves
+   * out (which documents went to a bank, whether the bank still holds them) is said once, where it was worked out */
+  viewedFor?: string;
 };
 
 /**
