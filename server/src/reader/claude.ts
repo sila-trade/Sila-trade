@@ -11,7 +11,9 @@ export type ReaderConfig = { apiKey: string; model: string; baseUrl: string; ver
 export type Read = { reading: Reading; model: string; ms: number; tokens?: { input: number; output: number } };
 export class Unreadable extends Error {}
 
-const ajv = new Ajv({ strict: false, allErrors: false });
+// (a value for a field the form doesn't have is dropped, as the form drops one, and the rest of the answer stands; a
+// value of the wrong kind for a field it has still fails the answer)
+const ajv = new Ajv({ strict: false, allErrors: false, removeAdditional: true });
 const MEDIA: Record<string, "document" | "image"> = { "application/pdf": "document", "image/png": "image", "image/jpeg": "image", "image/webp": "image" };
 
 export async function readWithClaude(cfg: ReaderConfig, type: DocType, bytes: Buffer, mime: string, fetcher: typeof fetch = fetch): Promise<Read> {

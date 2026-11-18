@@ -47,7 +47,7 @@ let t;
   { const step = await col.getByLabel("Next step").innerText().catch(() => "");
     ok(/Pay Zhongshan Brightway.* against its proforma invoice/.test(step) && /Pay what the proforma asks before shipment/.test(step) && !/USD [\d,]+/.test(step)
       // (the transfer confirmation is wanted, never the gate: the buyer may simply say it has paid)
-      && /or mark it paid here\./.test(step) && /^I have paid$/m.test(step),
+      && /or mark it paid\./.test(step) && /^I have paid$/m.test(step),
       `the importer's step: pay what the proforma asks, no figure of Sila's, and it may say it has paid (${step.split("\n").slice(0, 3).join(" / ")})`); }
   // (its "I have paid" is said in the step itself, with a confirm, and no second card repeats it: D154, then W3)
   { await col.getByLabel("Next step").getByRole("button", { name: /^I have paid$/ }).click(); await col.waitForTimeout(600);

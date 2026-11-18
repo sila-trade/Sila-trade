@@ -8,7 +8,7 @@ import { buildApp } from "../src/app";
 import { loadConfig } from "../src/config";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 import { loadScenario } from "../src/core/fixtures";
-import { compare, prefill, toolFor, type Reading } from "../src/reader/fields";
+import { compare, prefill, scalarsOf, toolFor, type Reading } from "../src/reader/fields";
 import { drainReads, stats, type ReaderCtx } from "../src/reader/reader";
 import { allKcUsers, deleteKcUser } from "../src/auth/kc-admin";
 import { browsers } from "./browser";
@@ -59,8 +59,12 @@ const v = <T>(value: T, confidence = 0.97) => ({ value, confidence, page: 1 });
 describe("what a reader reads", () => {
   it("asks only for the type's own fields, each with its confidence", () => {
     const t = toolFor("INV")!;
+    // (the type's rows in the one table, doc-fields.ts: the form's fields and nothing else, its lines after them; the
+    // invoice's issuer is its seller, which its form doesn't ask, D880)
+    expect(Object.keys(t.input_schema.properties)).toEqual([...scalarsOf("INV"), "lines"]);
     // (and the goods' maker, which the Ministry of Health releases cosmetics on: manual run 5, D664)
-    expect(Object.keys(t.input_schema.properties)).toEqual(["number", "date", "currency", "incoterm", "total", "issuingBody", "creditRef", "buyerName", "payBank", "payBic", "payAccount", "marks", "producerName", "lines"]);
+    expect(Object.keys(t.input_schema.properties)).toContain("producerName");
+    expect(Object.keys(t.input_schema.properties)).not.toContain("issuingBody");
     // an insurance certificate: its charges, and the voyage it covers and the day its cover takes effect
     expect(Object.keys(toolFor("INSCERT")!.input_schema.properties)).toEqual(["number", "date", "issuingBody", "currency", "total", "premium", "pol", "pod", "effective"]);
     expect(toolFor("NOTE")).toBeNull();
@@ -120,10 +124,11 @@ describe("the reader in Sila", () => {
     // on again: no accuracy bar to clear first
     expect((await turn("prefill")).statusCode).toBe(200);
 
-    answer = () => ({ number: v("NB-PL-0004"), date: v("2026-10-01"), packages: v(40, 0.62), grossKg: v(700), lines: [{ desc: v("LED lamps"), hs: v("940542000000"), packages: v(42), grossKg: v(700) }] });
+    // (a packing list's totals are its lines': the value read with low confidence is a line's, D880)
+    answer = () => ({ number: v("NB-PL-0004"), date: v("2026-10-01"), lines: [{ desc: v("LED lamps"), hs: v("940542000000"), packages: v(42, 0.62), grossKg: v(700) }] });
     const f4 = await sup.upload(pdf("pl-4"));
     const read = (await sup.call("POST", "/api/reader/read", { sha256: f4.sha256, type: "PL" })).json();
-    expect(read).toMatchObject({ mode: "prefill", entered: { number: "NB-PL-0004", packages: 40, grossKg: 700 }, doubt: ["packages"] });
+    expect(read).toMatchObject({ mode: "prefill", entered: { number: "NB-PL-0004", lines: [{ packages: 42, grossKg: 700 }] }, doubt: ["lines.0.packages"] });
     // read once: stating the document later compares the same reading, without asking the model again
     const before = asked.length;
     await sup.signed("addDocument", ["SF-26-0412", "PL", { name: "pl4.pdf", size: f4.size, sha256: f4.sha256 }, { number: "NB-PL-0004", date: "2026-10-01T06:00:00.000Z", packages: 42, grossKg: 700, lines: [{ desc: { en: "LED lamps", ar: "مصابيح LED" }, hs: "940542000000", qty: 0, unit: "pcs", unitPrice: 0, value: 0, netKg: 0, grossKg: 700, packages: 42, origin: "" }] }]);

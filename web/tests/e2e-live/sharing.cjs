@@ -110,7 +110,9 @@ let t;
   // (the bank's decision needs its bank named on the file: the importer names Burgan Bank, asking it for the credit)
   await t.shareWithBank(col, PW.colleague, desks, { name: "Burgan Bank", email: "tradefinance@burgan.example", ask: ["Letter of credit"] });
   await until(col, (x) => !!fileOf(x, desks)?.bank);
-  await col.goto("about:blank"); await col.goto(`${B}/trade/shipment/?id=${desks}#documents`); await col.waitForTimeout(1800);
+  // (the financing sits under the step leading the page while it carries the importer's act, on its Documents tab
+  // after: own-page.ts ownFilePage, D867)
+  await col.goto("about:blank"); await col.goto(`${B}/trade/shipment/?id=${desks}`); await col.waitForTimeout(1800);
   const card = col.locator("#financing");
   await card.getByRole("button", { name: /^Granted$/ }).click(); await col.waitForTimeout(200);
   // the grant is recorded from the bank's letter, added first and seen by the importer and the bank only (owner, 3 Nov)
@@ -121,12 +123,13 @@ let t;
   await signHere(col, PW.colleague, /^Sign and send$/);
   st = await until(col, (x) => Object.values(x.docs ?? {}).some((d) => d.type === "FINLETTER" && d.shipment === desks));
   ok(Object.values(st.docs ?? {}).some((d) => d.type === "FINLETTER" && d.shipment === desks), "the importer adds Burgan Bank's letter granting the Murabaha, signed");
-  await col.goto("about:blank"); await col.goto(`${B}/trade/shipment/?id=${desks}#documents`); await col.waitForTimeout(1800);
+  await col.goto("about:blank"); await col.goto(`${B}/trade/shipment/?id=${desks}`); await col.waitForTimeout(1800);
   await card.getByRole("button", { name: /^Granted$/ }).click(); await col.waitForTimeout(200);
   await col.fill("#fin-ref", "BRG-MRB-26-0412");
   await card.getByRole("button", { name: /^Record it$/ }).click(); await col.waitForTimeout(1500);
   st = await until(col, (x) => !!fileOf(x, desks)?.financing?.answer);
   ok(fileOf(st, desks)?.financing?.answer?.granted && fileOf(st, desks)?.financing?.answer?.ref === "BRG-MRB-26-0412", "the importer records the bank's Murabaha from its letter, under the bank's reference");
+  await col.goto("about:blank"); await col.goto(`${B}/trade/shipment/?id=${desks}#documents`); await col.waitForTimeout(1800);
   ok(/Granted by/.test(await card.innerText().catch(() => "")), "the file says the financing is granted, once");
   await col.screenshot({ path: `${t.OUT}/sharing-3-financing.png`, fullPage: true });
 

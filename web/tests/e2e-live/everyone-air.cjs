@@ -213,7 +213,8 @@ let t;
     return ok(await send(who, pw, name), `${base.startsWith("/broker") ? "the broker" : "the importer"} submits the ${name.toLowerCase()}, signed`);
   };
   const papersFill = (number, body, valid) => async (w) => { await w.fill("#e-number", number); for (const [id, v] of [["#e-issuingBody", body], ["#e-validUntil", valid], ["#e-date", day(0)]]) if (await w.locator(id).count()) await w.fill(id, v); };
-  await submitOwn(col, PW.colleague, "/trade/shipment/", "Type approval", papersFill("CITRA-TA-26-04117", "CITRA", day(700)));
+  // (a type approval names the models it approves, and is refused at signing without them: doc-fields.ts, D880)
+  await submitOwn(col, PW.colleague, "/trade/shipment/", "Type approval", async (w) => { await papersFill("CITRA-TA-26-04117", "CITRA", day(700))(w); await w.fill("#c-models", "LW-AX3000"); });
   await submitOwn(col, PW.colleague, "/trade/shipment/", "Approval from the Ministry of Information", papersFill("MOI-EA-26-30917", "Ministry of Information, Engineering Affairs Sector", day(180)));
   // PAI's conformity clearance comes on the declaration (core procedure.ts): nothing to upload for it yet
 
