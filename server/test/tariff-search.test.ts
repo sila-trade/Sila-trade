@@ -79,6 +79,7 @@ describe("the tariff search", () => {
       ["baby wipes", /^(340111|330790)/], ["lipstick", /^330410/], ["soap", /^3401/], ["washing powder", /^340250/], ["toilet paper", /^481810/], ["facial tissues", /^481820/],
       ["t-shirts", /^6109/], ["jeans", /^62(03|04)/], ["shoes", /^640[2-4]/], ["sneakers", /^640(411|219)/], ["sandals", /^640/], ["handbags", /^42022/], ["watches", /^9102/],
       ["tiles", /^6907/], ["cement", /^2523/], ["paint", /^320[89]/], ["rebar", /^721420/], ["pvc pipes", /^3917/], ["car parts", /^8708/],
+      ["copy paper", /^(480256|481019000002)/], ["photocopy paper", /^(480256|481019000002)/], ["A4 copy paper", /^(480256|481019000002)/],
       ["rice", /^100630/], ["sugar", /^1701/], ["cooking oil", /^15(07|11|12|15)/], ["juice", /^2009/], ["canned tuna", /^160414/],
     ];
     expect(first.filter(([q, want]) => !want.test(codes(q)[0] ?? "")).map(([q]) => `${q}: ${codes(q)[0] ?? "nothing"}`)).toEqual([]);

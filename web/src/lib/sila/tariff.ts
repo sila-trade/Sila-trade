@@ -280,6 +280,10 @@ const TRADE_PHRASES: Record<string, string[]> = {
   // a whole chicken is the bird not cut in pieces (0207.11 fresh or chilled, 0207.12 frozen)
   "whole chicken": ["020711", "020712"], "whole chickens": ["020711", "020712"], "frozen whole chicken": ["020712"], "whole frozen chicken": ["020712"],
   "bed sheet": ["6302"], "bed linen": ["6302"], "duvet cover": ["6302"],
+  // copy paper: uncoated, 40 to 150 g/m², in sheets of A4 and smaller (4802.56), and Kuwait's own line for paper for
+  // copying machines (4810.19.00.00.02); "copy" alone reaches neither (manual run E6, F1)
+  "copy paper": ["480256", "481019000002"], "photocopy paper": ["480256", "481019000002"], "photocopier paper": ["480256", "481019000002"],
+  "printer paper": ["480256"], "a4 paper": ["480256", "481019000002"],
   "light bulb": ["853952", "8539"], "led bulb": ["853952"], "led lamp": ["853952"], "led light": ["853952", "9405"],
   // a panel light is a ceiling (or wall) lighting fitting: for LED light sources only, 9405.11; other LED fittings 9405.42
   // ("LED panel light" found indicator panels and photovoltaic cells, run 1 of the manual runs, 15 November)
