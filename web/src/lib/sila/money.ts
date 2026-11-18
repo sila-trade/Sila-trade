@@ -1,4 +1,4 @@
-import type { BankSet, Doc, Shipment } from "./types";
+import type { BankAct, BankSet, Doc, Shipment } from "./types";
 
 // ---- money and the banks (docs/build/FACTS-PLAN.md): the goods consigned to a bank and their release, the banks'
 // part settled, a release recorded from outside Sila, the financing, the credit's cancellation, the collecting bank's
@@ -73,6 +73,10 @@ export const presentedOn = (set: Pick<BankSet, "presentedAt"> | undefined) => se
 export const replacementOf = (set: Pick<BankSet, "replacedBy"> | undefined) => set?.replacedBy;
 /** The bank's acts on the set, in order, each with its reference (the decision is the bank's). */
 export const actsOf = (set: Pick<BankSet, "acts"> | undefined) => set?.acts;
+/** The bank's latest act of a kind on a set: a collection is presented, and goes unpaid, again on the seller's new terms,
+ * and its page says where it stands now (manual run E6, F20: the first "unpaid" and the first request showed after the
+ * second). */
+export const lastAct = <K extends BankAct["kind"]>(set: Pick<BankSet, "acts"> | undefined, kind: K) => set?.acts?.findLast((x) => x.kind === kind);
 /** The bank's advice to the importer (the amount it asks, the day to pay by). */
 export const adviceOf = (set: Pick<BankSet, "advice"> | undefined) => set?.advice;
 /** The drawee's answer at the draft's maturity under D/A: the record. */

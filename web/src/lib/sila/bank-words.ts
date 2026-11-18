@@ -15,7 +15,7 @@ import { PERIODS, periodText } from "./periods";
 import { permitsFirst } from "./process";
 import { bankRole, bankSpace, currentDocs, released } from "./view";
 import { awaitsConfirm, docIn, keptByImporter, requestUntil, sentBack } from "./rows";
-import { actsOf, adviceOf, amendmentOf, autoPresented, bankDeclined, bankHoldOf, bankSettledAt, collectingAnswer, financingAnswer, financingGranted, financingKind, holdingBank, holdInstruction, holdReleased, instructionOf, maturityAnswer, presentedOn, receivedOf, replacementOf, setOriginalsSent, shortSent, waiverOf, waives } from "./money";
+import { actsOf, lastAct, adviceOf, amendmentOf, autoPresented, bankDeclined, bankHoldOf, bankSettledAt, collectingAnswer, financingAnswer, financingGranted, financingKind, holdingBank, holdInstruction, holdReleased, instructionOf, maturityAnswer, presentedOn, receivedOf, replacementOf, setOriginalsSent, shortSent, waiverOf, waives } from "./money";
 
 // What the bank's screens say, as functions of the file and of the bank reading it: the screens lay these out and
 // compose none of their own (the owner, 5 November: every sentence about a file is a function in the rules core). The
@@ -192,7 +192,7 @@ export function collectionStepsWords(st: Readable & Partial<Pick<State, "bankSet
   if (s.payment !== "cad" || s.bank !== bank) return undefined;
   const imp = short(st, s.importer), sel = short(st, s.exporter);
   const set = collectionSetOf(st, s, bank);
-  const act = (k: BankActKind) => actsOf(set)?.find((x) => x.kind === k);
+  const act = (k: BankActKind) => lastAct(set, k);
   const da = s.collection === "da";
   // the documents the collection lists, each as it stands on the file (bank.ts callsOnFile)
   const listed = callsOnFile(st, s);
@@ -757,7 +757,7 @@ const docsEn = (n: number) => countOf("document", n).en;
 export function setPageWords(st: Pick<State, "orgs">, s: Shipment, set: BankSet, docs: number, org: string) {
   const name = (id?: string) => (id && st.orgs[id]?.short) || b("—", "—");
   // to the importer, a collection's documents its bank presented to it, to pay for
-  const toDrawee = s.payment === "cad" && org === s.importer && set.to === s.bank ? actsOf(set)?.find((x) => x.kind === "presented") : undefined;
+  const toDrawee = s.payment === "cad" && org === s.importer && set.to === s.bank ? lastAct(set, "presented") : undefined;
   return {
     // (the act whole in the title, the line what it adds: the line said "presented" again, the walks' heading check)
     title: toDrawee ? b(`${name(set.to).en} presented ${docsEn(docs)} to you`, `قدّم ${name(set.to).ar} إليكم ${countOf("document", docs).ar}`) : b("Document set for the bank", "مجموعة مستندات للبنك"),

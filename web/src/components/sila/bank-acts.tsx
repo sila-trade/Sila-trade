@@ -31,7 +31,7 @@ import { AddDocument } from "./add-document";
 import { BANK_ACTS_UI } from "@/lib/sila/bank-ui";
 import { UI } from "@/lib/sila/ui-words";
 import { rowDocId } from "@/lib/sila/rows";
-import { actsOf, adviceOf, amendmentOf, bankHoldOf, holdingBank, holdInstruction, holdReleased, maturityAnswer } from "@/lib/sila/money";
+import { actsOf, lastAct, adviceOf, amendmentOf, bankHoldOf, holdingBank, holdInstruction, holdReleased, maturityAnswer } from "@/lib/sila/money";
 
 const signer = (me: Me) => ({ name: me.person.name, role: me.person.role, org: me.org.name, unnamed: me.person.unnamed });
 
@@ -824,7 +824,7 @@ export function CollectionSteps({ s, me, token, lead }: { s: Shipment; me: Me; t
   const at = (k: string) => list.find((x) => x.key === k)!;
   const head = (k: string) => { const x = at(k); return { name: say(x.name), done: say(x.done), state: x.state, ...(x.hint ? { hint: say(x.hint) } : {}) }; };
   const { words: w, set, answering, answerActs, next } = m;
-  const act = (k: BankActKind) => (actsOf(set) ?? []).find((x) => x.kind === k);
+  const act = (k: BankActKind) => lastAct(set, k);
   const line = (x?: BankAct) => x && <>{x.ref && <><span className="ltr font-mono">{x.ref}</span> · </>}{fmtDate(x.at, lang)}{say(actMatures(x))}{x.note ? ` · ${x.note}` : ""}</>;
   // the documents the collection lists, each as it stands on the file (bank.ts callsOnFile)
   const listed = callsOnFile(st, s);

@@ -5,6 +5,7 @@ import { COMMANDS as ACTS, isSigned, type Entered, type NewParty, type NewShipme
 import { formOf } from "./form";
 import { type EndStep, endingOf, stepNow } from "@core/ending";
 import { creditPending, actName, docsWithBank, againstTerms, bankSetDocs, creditOf, dueFrom, heldBack, importerAsk, maturityFrom, maturityOf, nextActs, notIn, presentationDue, presentBy, eblWithPresentation, returnFreeFrom, setFooter, setTransport, titleNextNow, unpaidInstruction } from "@core/bank";
+import { collectionStepList } from "@core/bank-card";
 import { EBL_RULEBOOK_VERSION } from "@core/parties";
 import { entryKind } from "@core/catalog";
 import { extrasFor } from "@core/library";
@@ -3786,6 +3787,8 @@ on("paths")("the paths that go wrong", () => {
     COMMANDS.sendAdvice(st, actor("qibla"), id, set.id, { name: "b.pdf", size: 10 }, { number: "QB-ADV-2", currency: (due.currency ?? "USD").toUpperCase(), total: due.total! });
     expect(bodyOf("gulf")).toMatch(/^Presented again on .* new terms\./);
     expect(bodyOf("gulf")).not.toMatch(/collection charges are yours/);
+    // the bank's page says where it stands now: the request it presented last, not the first (F20)
+    expect(collectionStepList(st, file(), "qibla", actor("qibla"))?.find((x) => x.key === "present")?.meta?.ref).toBe("QB-ADV-2");
     // refused again: waived once, there is nothing left to waive
     COMMANDS.refuseCollection(st, actor("gulf"), id, set.id, "Still under discussion");
     COMMANDS.recordBankAct(st, actor("qibla"), id, set.id, "unpaid", "QB-U2");

@@ -12,7 +12,7 @@ import { bankAtWork, bankSpace } from "./view";
 import { BANK_ACTS_UI } from "./bank-ui";
 import { newerIn, previousVersion, requestOpen } from "./rows";
 import { isCancelled } from "./stage";
-import { actsOf, adviceOf, amendmentOf, amendmentState, bankHoldOf, bankSettledAt, collectingAnswer, holdingBank, holdReleased, instructionOf, maturityAnswer, presentedOn, receivedOf, setOriginalsSent, waiverOf } from "./money";
+import { actsOf, lastAct, adviceOf, amendmentOf, amendmentState, bankHoldOf, bankSettledAt, collectingAnswer, holdingBank, holdReleased, instructionOf, maturityAnswer, presentedOn, receivedOf, setOriginalsSent, waiverOf } from "./money";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
@@ -175,7 +175,7 @@ export function collectionCard(st: State, s: Shipment, org: string, a: Actor) {
   const words = collectionStepsWords(st, s, org);
   if (!words) return undefined;
   const set = collectionSetOf(st, s, org), acts = actsOf(set) ?? [];
-  const act = (k: BankActKind) => acts.find((x) => x.kind === k);
+  const act = (k: BankActKind) => lastAct(set, k);
   const next = set && canActOnSet(st, a, set) ? nextActs(s, set, st.bankSets) : [];
   const take = s.collection === "da" ? "accepted" as const : "released" as const;
   const ended = act("returned") ?? act("dishonoured") ?? (act("delivered") && !instructionOf(set)?.against ? act("delivered") : undefined);
@@ -240,8 +240,8 @@ export const receiptOf = (set: BankSet): Pick<Meta, "ref" | "at"> => ({
 export function collectionStepList(st: State, s: Shipment, org: string, a: Actor): PageStep[] | undefined {
   const m = collectionCard(st, s, org, a);
   if (!m) return undefined;
-  const { words: w, set, take, ended } = m, acts = actsOf(set) ?? [], answer = collectingOf(s);
-  const act = (k: BankActKind) => acts.find((x) => x.kind === k);
+  const { words: w, set, take, ended } = m, answer = collectingOf(s);
+  const act = (k: BankActKind) => lastAct(set, k);
   const meta = (x?: BankAct, extra?: Bi): Meta | undefined => x ? { ref: x.ref, at: x.at, extra: extra ?? (x.note || actMatures(x) ? b(`${actMatures(x)?.en ?? ""}${x.note ? ` · ${x.note}` : ""}`.replace(/^ · /, ""), `${actMatures(x)?.ar ?? ""}${x.note ? ` · ${x.note}` : ""}`.replace(/^ · /, "")) : undefined) } : undefined;
   const docNames = set ? listBi(set.docs.map((id) => docAs(s, st.docs[id])), { things: true, and: false }) : undefined;
   const setInfo = set ? [docNames!, ...(w.sentBy ? [w.sentBy] : []), ...(w.noHold ? [w.noHold] : [])] : [];
