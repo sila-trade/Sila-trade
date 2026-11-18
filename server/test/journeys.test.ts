@@ -3789,6 +3789,19 @@ on("paths")("the paths that go wrong", () => {
     // the bank's step reads as the release it recorded, not as the importer's payment that never came (F10)
     const settle = collectionStepList(st, file(), "qibla", actor("qibla"))?.find((x) => x.key === "settle");
     expect(settle).toMatchObject({ state: "done", done: { en: "Released on the seller's instruction" } });
+    // the set's page lists the seller's instruction in its place: after the refusal it answers, before the release (F19)
+    const rows = (bankSetPage(st, file(), sets()[0], "qibla", actor("qibla")) ?? []).flatMap((x) => x.rows ?? []).map((r) => r.kind);
+    expect(rows.indexOf("instruction")).toBeGreaterThan(-1);
+    expect(rows.indexOf("instruction")).toBeLessThan(rows.lastIndexOf("act"));
+  });
+
+  it("an accepted draft's maturity shows on the set's page, as on the bank's steps (manual run E6, F14)", () => {
+    openFile("da", "paper");
+    upTo(() => sets()[0]?.acts?.at(-1)?.kind === "presented");
+    const set = sets()[0];
+    COMMANDS.recordBankAct(st, actor("qibla"), id, set.id, "accepted", "QB-ACC", "", [], { maturity: "2027-01-10T00:00:00.000Z" });
+    const row = (bankSetPage(st, file(), sets()[0], "qibla", actor("qibla")) ?? []).flatMap((x) => x.rows ?? []).find((r) => r.meta?.ref === "QB-ACC");
+    expect(row?.meta?.extra?.en).toMatch(/matures 10 Jan 2027/);
   });
 
   it("presented again with the charges waived, the importer is no longer told they are its (manual run E6, F18)", () => {
@@ -3884,7 +3897,9 @@ on("paths")("the paths that go wrong", () => {
     expect(titleOf("gulf")).toMatch(asRe(/^Pay Qibla Bank USD [\d,]+ for the documents$/));
     expect(bodyOf("gulf")).toContain(`with its request for payment ${adv.ref}.`);
     // (the title names the bank: the line says "the bank", D570)
-    expect(bodyOf("gulf")).toContain("through the bank, at the branch or in its online banking, as its request says. Then mark it paid here");
+    expect(bodyOf("gulf")).toContain("through the bank, at the branch or in its online banking, as its request says. Then mark it paid on the request");
+    // (the lead links to the request, where the act is: it never says "here" for a button it doesn't carry; manual run E6, F13)
+    expect(planOf("gulf")?.primary).toMatchObject({ kind: "link", label: "Open the request" });
     expect(bodyOf("gulf")).not.toMatch(/debit|transfer|IBAN|account/i);
     expect(st.mails.some((m) => m.to === "gulf" && m.kind === "presented" && /asks you to pay USD/.test(m.subject.en) && new RegExp(`documents with its request for payment ${adv.ref}\\.`).test(m.body?.en ?? "") && /Then mark it paid in Sila/.test(m.body?.en ?? ""))).toBe(true);
     // not a day ahead, nor before the bank asked

@@ -3,7 +3,7 @@ import { type Bi, listBi } from "../i18n";
 import { fmtDate, fmtMoney } from "../format";
 import { answersCall, bankCalls, bankSetDocs, creditCurrency, creditOf, eucp, notIn, shortList } from "./bank";
 import { setCard, setPage } from "./bank-card";
-import { adviceWords, calledForBy, collectionTermsLine, draweeSaidWords, notToPick, toBankLabel } from "./bank-words";
+import { actMeta, adviceWords, calledForBy, collectionTermsLine, draweeSaidWords, notToPick, toBankLabel } from "./bank-words";
 import { DOC, docAs, docOn } from "./catalog";
 import { withVersion } from "./doc-words";
 import { onePage, pageNames, pageThings, type PageBlock } from "./page";
@@ -43,6 +43,9 @@ function atBankRows(st: State, s: Shipment, set: BankSet, org: string, a: Actor)
   const draweeRow = (due: boolean): Row => { const d = (due ? maturityAnswer(set) : set.drawee)!;
     return { kind: "drawee", heading: draweeSaidWords(st, s, set, due, org)!, meta: { who: person(d.by), at: d.at }, more: d.reason ? [b(d.reason, d.reason)] : undefined }; };
   const acts = actsOf(set) ?? [];
+  // the seller's instruction to its bank, once it went unpaid: in its place, after the acts recorded when it was given and
+  // before the one the bank recorded on it (manual run E6, F19: it showed under the second refusal it came before)
+  const ins = instructionOf(set), instructionRow: Row | undefined = ins && w.instructionBy ? { kind: "instruction", heading: w.instructionBy, line: w.instruction, meta: { at: ins.at } } : undefined;
   // (an event shows after the last act recorded before it)
   const after = (i: number, at: string) => at >= acts[i].at && (i === acts.length - 1 || acts[i + 1].at > at);
   acts.forEach((x, i) => {
@@ -50,12 +53,13 @@ function atBankRows(st: State, s: Shipment, set: BankSet, org: string, a: Actor)
     const inline = adv && m.advisedBy === i;
     // (its badge where it refused or released the documents; the advice that went with it, to open)
     const kind = x.kind === "discrepant" ? "refused" : x.kind === "released" || x.kind === "accepted" ? "released" : "act";
-    out.push({ kind: inline ? `${kind} with advice` : kind, heading: w.acts[i], meta: { who: bank, ref: x.ref || undefined, at: x.at },
+    out.push({ kind: inline ? `${kind} with advice` : kind, heading: w.acts[i], meta: actMeta(x, bank),
       more: [x.note ? b(x.note, x.note) : undefined, returned && renderBi(msg("setPage.atBankRows.1", { returned: { text: returned } })), inline ? adv!.inline : undefined].filter((t): t is Bi => !!t) });
     if (adv && m.advisedBy === -1 && after(i, adviceOf(set)!.at)) out.push(adviceRow());
     if (m.waiverAfter === i && waiverOf(set)) out.push(waiverRow());
     if (set.drawee && after(i, set.drawee.at)) out.push(draweeRow(false));
     if (maturityAnswer(set) && after(i, maturityAnswer(set)!.at)) out.push(draweeRow(true));
+    if (instructionRow && ins && i === (ins.after ?? acts.length) - 1) out.push(instructionRow);
   });
   if (waiverOf(set) && m.waiverAfter === -1) out.push(waiverRow());
   if (replacementOf(set)) out.push({ kind: "replaced", heading: w.replaced! });
@@ -71,8 +75,7 @@ export function bankSetPage(st: State, s: Shipment, set: BankSet, org: string, a
   const terms = m?.terms ? collectionTermsLine(s) : undefined;
   const rows: Row[] = [...atBankRows(st, s, set, org, a),
     // the seller's instruction is for its bank: the importer sees what it is asked (the amount, the charges, the tenor)
-    ...(terms ? [{ kind: "terms", heading: b("Collection instruction", "تعليمات التحصيل"), line: terms }] : []),
-    ...(instructionOf(set) && w?.instructionBy ? [{ kind: "instruction", heading: w.instructionBy, line: w.instruction, meta: { at: instructionOf(set)!.at } }] : [])];
+    ...(terms ? [{ kind: "terms", heading: b("Collection instruction", "تعليمات التحصيل"), line: terms }] : [])];
   const blocks: PageBlock[] = [
     { id: "the set's heading", shown: true, title: page.words.title, line: page.words.sub, act: true },
     { id: "at the bank", shown: !!m, title: b("At the bank", "لدى البنك"), line: w?.sub, rows: rows.length ? rows : undefined,
