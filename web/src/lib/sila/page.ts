@@ -100,19 +100,25 @@ export function pageSeen(blocks: PageBlock[], lang: "en" | "ar"): { where: strin
  * The names a page's sentences hold, as the page's own measure of two sentences saying the same reads them (text-props.ts
  * saidTwiceOnPage, leftToSay): the companies' (one word, the same for each), and the documents' (pageThings).
  */
-export function pageNames(st: Pick<State, "orgs">, s: Pick<Shipment, "checklist">): string[] {
+export function pageNames(st: Pick<State, "orgs">, s: Pick<Shipment, "checklist" | "lines">): string[] {
   const orgs = Object.values(st.orgs).filter((o) => o.kind !== "operator").flatMap((o) => [o.name.en, o.short.en, o.name.ar, o.short.ar]);
   return kept(`${orgs.join("\u0000")}\u0001${thingsKey(s)}`, () => [...orgs, ...pageThings(s)]);
 }
-/** The documents a page may name, each one word of its own as the page measures it (text-props.ts wordsOf): two
- * sentences naming two documents say two things. */
-export function pageThings(s: Pick<Shipment, "checklist">): string[] {
-  return kept(`\u0002${thingsKey(s)}`, () => [...catalogThings(), ...spellings(s.checklist.map((i) => i.label))]);
+/** The documents a page may name, and the goods the file declares, each one word of its own as the page measures it
+ * (text-props.ts wordsOf): two sentences naming two documents say two things, and two sentences about the same goods
+ * (its code on the invoice, its duty-free claim) say two things about them. (Release run 389: the Arabic name of
+ * lamps, the tariff's description of 300 characters, made the two read as one.) */
+export function pageThings(s: Pick<Shipment, "checklist" | "lines">): string[] {
+  return kept(`\u0002${thingsKey(s)}`, () => [...catalogThings(), ...spellings(s.checklist.map((i) => i.label)), ...goodsNames(s)]);
 }
+/** The goods' names as a page writes them, with or without the full stop a description may end on. */
+const goodsNames = (s: Pick<Shipment, "lines">) => [...new Set((s.lines ?? []).flatMap((l) => [l.desc.en, l.desc.ar])
+  .flatMap((x) => [x.trim(), x.trim().replace(/[.\s]+$/, "")]).filter((x) => x.length > 3))];
 const spellings = (xs: Bi[]) => xs.flatMap((x) => [x.en, x.en.charAt(0).toLowerCase() + x.en.slice(1), x.ar]);
 let catalog: string[] | undefined;
 const catalogThings = () => (catalog ??= spellings(Object.values(DOC).flatMap((d) => [d.name, d.short])));
-const thingsKey = (s: Pick<Shipment, "checklist">) => s.checklist.map((i) => `${i.label.en}\u0003${i.label.ar}`).join("\u0000");
+const thingsKey = (s: Pick<Shipment, "checklist" | "lines">) =>
+  [...s.checklist.map((i) => `${i.label.en}\u0003${i.label.ar}`), ...(s.lines ?? []).map((l) => `${l.desc.en}\u0003${l.desc.ar}`)].join("\u0000");
 /**
  * The same list for the same names, made once: every page and every plan asks for them, and the page's measure keeps
  * what it works out by the list (text-props.ts), so a new list each time worked it all out again (the walks, 11

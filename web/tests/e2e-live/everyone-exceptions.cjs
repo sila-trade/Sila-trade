@@ -136,17 +136,27 @@ let t;
   await until(col, (st) => !!fileOf(st)?.checklist.find((i) => i.type === "BL")?.doc);
   await release(col, PW.colleague, fileId);
   await until(brk, (st) => !fileOf(st)?.checklist.find((i) => i.type === "BL")?.held);
-  // the broker reads it against the booking and sends it back
+  // the broker reads it against the booking. Sila presented the credit's documents to the bank with the last of them, so
+  // the bill is the bank's to examine: the broker asks the importer for the correction (no send back of its own), and
+  // the importer asks the forwarder that issued it (manual run E5, D854)
   await brk.goto("about:blank"); await brk.goto(`${B}/broker/file/?id=${fileId}#documents`); await brk.waitForTimeout(2000);
   { const doneRows = brk.getByRole("button", { name: /^Done/ }); if (await doneRows.count()) { await doneRows.first().click(); await brk.waitForTimeout(400); } }
-  const backBl = brk.locator("li").filter({ hasText: "Bill of lading" }).getByRole("button", { name: "Return for correction" });
-  if (await backBl.count()) {
-    await backBl.first().click(); await brk.waitForTimeout(400);
+  const blRow = brk.locator("li").filter({ hasText: "Bill of lading" });
+  ok(await blRow.getByRole("button", { name: "Return for correction" }).count() === 0, "presented to the bank, the bill has no send back for the broker");
+  const askBl = blRow.getByRole("button", { name: /^Ask .+ for a correction$/ });
+  if (await askBl.count()) {
+    await askBl.first().click(); await brk.waitForTimeout(400);
     await brk.locator("[role=dialog] textarea").fill("The voyage should read 072W, as on the booking confirmation.");
-    await brk.getByRole("button", { name: "Send back" }).click(); await brk.waitForTimeout(800);
-  } else ok(false, `the broker has no way to send the bill back: ${(await main(brk)).split("\n").slice(0, 20).join(" / ")}`);
+    await brk.getByRole("button", { name: "Ask for it" }).click(); await brk.waitForTimeout(800);
+  } else ok(false, `the broker has no way to ask for the bill's correction: ${(await main(brk)).split("\n").slice(0, 20).join(" / ")}`);
+  const brokerAsked = await until(col, (st) => !!fileOf(st)?.checklist.find((i) => i.type === "BL")?.brokerAsk);
+  ok(/voyage should read 072W/.test(fileOf(brokerAsked)?.checklist.find((i) => i.type === "BL")?.brokerAsk?.reason?.en ?? ""), "the broker asks the importer for the bill's correction, with the reason");
+  await col.goto("about:blank"); await col.goto(`${B}/trade/shipment/?id=${fileId}#documents`); await col.waitForTimeout(1800);
+  const askFw = col.locator("li").filter({ hasText: "Bill of lading" }).getByRole("button", { name: /^Ask .+ for the correction$/ });
+  if (await askFw.count()) { await askFw.first().click(); await col.waitForTimeout(800); }
+  else ok(false, `the importer has no way to ask the forwarder: ${(await main(col)).split("\n").slice(0, 20).join(" / ")}`);
   const asked = await until(col, (st) => fileOf(st)?.checklist.find((i) => i.type === "BL")?.state === "needs_correction");
-  ok(/voyage should read 072W/.test(fileOf(asked)?.checklist.find((i) => i.type === "BL")?.reason?.en ?? ""), "the broker sends the bill of lading back for correction, with the reason");
+  ok(/voyage should read 072W/.test(fileOf(asked)?.checklist.find((i) => i.type === "BL")?.reason?.en ?? ""), "the importer asks the forwarder for the correction, with the broker's reason");
   await fw.goto("about:blank"); await fw.goto(`${B}/request/?t=${fw.link}`); await fw.waitForTimeout(1800);
   ok(/voyage should read 072W/.test(await main(fw)), "the forwarder sees what to correct on its link");
   ok(await bill("072W"), "the forwarder sends the corrected bill, signed");

@@ -2745,8 +2745,15 @@ function moveOnce(): boolean {
     taking(imp, "sends back the packing list sent as the commercial invoice", () => COMMANDS.returnItem(st, actor(imp), id, inv.key, { en: "The file sent is the packing list, not the commercial invoice", ar: "الملف المرسل قائمة التعبئة لا الفاتورة التجارية" })); return true;
   }
   // a document sent back once its deadline had passed: its deadline no longer applies (D800)
-  const lateBack = pace === "returned-late" && !turned ? s.checklist.find((i) => !!i.doc && !!i.dueAt && kwDay(now) > kwDay(Date.parse(i.dueAt)) && i.state !== "needs_correction"
-    && !["MANDATE", "LC"].includes(i.type) && st.orgs[i.owner]?.kind !== "bank" && i.owner !== imp && rules.canReturn(st, actor(imp), s, i)) : undefined;
+  // (where every document came in on its last day and could be filed at once, the importer reads one the day after its
+  // deadline: the turn is taken late, never skipped; release run 389, Saudi lamps by road with the broker filing at once)
+  const lateable = (i: (typeof s.checklist)[number]) => !!i.doc && !!i.dueAt && i.state !== "needs_correction"
+    && !["MANDATE", "LC"].includes(i.type) && st.orgs[i.owner]?.kind !== "bank" && i.owner !== imp && rules.canReturn(st, actor(imp), s, i);
+  if (pace === "returned-late" && !turned && !s.checklist.some((i) => lateable(i) && kwDay(now) > kwDay(Date.parse(i.dueAt!)))) {
+    const first = s.checklist.filter(lateable).sort((x, y) => x.dueAt!.localeCompare(y.dueAt!))[0];
+    if (first) { now = Math.max(now, Date.parse(first.dueAt!) + DAY); dailyRound(`the day after the ${first.label.en.toLowerCase()} was due`); }
+  }
+  const lateBack = pace === "returned-late" && !turned ? s.checklist.find((i) => lateable(i) && kwDay(now) > kwDay(Date.parse(i.dueAt!))) : undefined;
   if (lateBack) { taking(imp, `sends the ${lateBack.label.en} back for correction after its deadline`, () => COMMANDS.returnItem(st, actor(imp), id, lateBack.key, { en: "The marks and numbers differ from the packing list", ar: "العلامات والأرقام تختلف عن قائمة التعبئة" })); return true; }
   if (pace === "returns-invoice" && !turned && inv?.doc && inv.state === "checked") { taking(imp, "sends the commercial invoice back for correction", () => COMMANDS.returnItem(st, actor(imp), id, inv.key, { en: "The unit price differs from the proforma", ar: "سعر الوحدة يختلف عن الفاتورة المبدئية" })); return true; }
   // customs asks a question on the file sent to it before arrival

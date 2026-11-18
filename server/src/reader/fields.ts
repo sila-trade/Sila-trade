@@ -1,5 +1,6 @@
 import type { Entered } from "@core/actions";
 import { DOC, entryKind, packageKindOf, type EntryKind } from "@core/catalog";
+import { notOnForm } from "@core/entry-rules";
 import type { DocType, Line } from "@core/types";
 
 // What a reader reads from a document: the same fields a sender types (web/src/components/sila/entry.tsx), each with
@@ -208,8 +209,11 @@ export function compare(type: DocType, r: Reading, stated: Entered & { consignee
     if (!has) { if (read) fields[k] = "extra"; return; }
     fields[k] = !read ? "missed" : same(k.split(".").pop()!, read.value, s) ? "agreed" : "corrected";
   };
+  // (nor what the form has no field for: a packing list's totals are its lines' added up, so one line the sender
+  // corrected would count twice; entry-rules.ts notOnForm)
+  const unseen = notOnForm(type, !!stated.lines?.length);
   for (const k of scalarsOf(type, kind)) {
-    if (k === "consigneeName" || k === "producerName" || k === "calls") continue;
+    if (k === "consigneeName" || k === "producerName" || k === "calls" || unseen.includes(k)) continue;
     put(k, r[k], (stated as Record<string, unknown>)[k]);
   }
   const lines = lineAsked.size ? stated.lines ?? [] : [];

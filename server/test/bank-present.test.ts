@@ -221,6 +221,23 @@ describe("the documents under a credit", () => {
     expect(said).not.toMatch(/bank|refus|discrepan/i);
   });
 
+  it("presented and not yet examined, a document the broker reads wrong goes back to its sender only through the importer: the broker asks, the importer sends it back with the broker's reason, the sender corrects it (release run 389, live turns)", () => {
+    confirmCoo();
+    expect(sets().length).toBe(1);
+    const s0 = file(), actorOf = (org: string) => ({ org, person: Object.values(st.people).find((x) => x.org === org)!.id });
+    const broker = actorOf(s0.broker!), importer = actorOf(s0.importer);
+    const b = viewFor(st, broker.org), bs = b.shipments.find((x) => x.id === FILE)!, bit = bs.checklist.find((i) => i.type === "INV")!;
+    expect([canReturn(b, broker, bs, bit), canAskImporter(b, broker, bs, bit)]).toEqual([false, true]);
+    COMMANDS.askImporter(st, broker, FILE, itemOf("INV").key, { en: "The marks differ from the packing list", ar: "العلامات تختلف عن قائمة التعبئة" });
+    COMMANDS.answerBrokerAsk(st, importer, FILE, itemOf("INV").key, { seller: true });
+    expect([itemOf("INV").state, itemOf("INV").reason?.en]).toEqual(["needs_correction", "The marks differ from the packing list"]);
+    // the seller's corrected copy takes its place
+    const was = itemOf("INV").doc;
+    FORM.submitDocument(st, seller, FILE, itemOf("INV").key, pdf("inv-v2"), "member");
+    expect(itemOf("INV").doc).not.toBe(was);
+    expect(itemOf("INV").state).not.toBe("needs_correction");
+  });
+
   it("the discrepancies in several documents are said as a list: 'the commercial invoice and …', never a comma alone (D501)", () => {
     confirmCoo();
     const first = sets()[0];

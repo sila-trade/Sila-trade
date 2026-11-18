@@ -38,6 +38,15 @@ export type Kind = "invoice" | "packing" | "origin";
  * D245). */
 export const weighsOnly = (t: DocType) => t === "WEIGHT";
 export const kindOf = (t: DocType): Kind | undefined => (COMMERCIAL.includes(t) || t === "EXPORTDECL" ? "invoice" : PACKING.includes(t) ? "packing" : t === "COO" ? "origin" : undefined);
+/**
+ * What a document's form has no field for, whatever its file says: a packing list's totals, its packages and weights
+ * being its lines', as its sender confirms them, added up on signing (actions.ts; manual run 29: "1 of 2" read as the
+ * list's 1 package over its two lines of one package each); a weight certificate's weight is read from its text and
+ * kept. And a commercial invoice's issuer, the seller already on the file (the owner, 17 November). A reading of them is
+ * neither laid over the form (form-reading.ts) nor measured against what the sender signed (server reader/fields.ts).
+ */
+export const notOnForm = (t: DocType, lines: boolean): string[] =>
+  kindOf(t) === "packing" && !weighsOnly(t) && lines ? ["packages", "grossKg", "netKg"] : COMMERCIAL.includes(t) ? ["issuingBody"] : [];
 /** A proforma's line asks what the offer is: the goods, how many, at what price; their code and origin are the commercial invoice's. */
 export const bareLine = (type: DocType) => type === "PROFORMA";
 /**
