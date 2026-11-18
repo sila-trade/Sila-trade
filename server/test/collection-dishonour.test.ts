@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
-import { dueFrom, maturityDiffers } from "@core/bank";
+import { dueFrom, maturityDiffers, presetAct } from "@core/bank";
 import { collectionCard } from "@core/bank-card";
 import { fmtDate } from "../../web/src/lib/format";
 import { resetEnv, setEnv } from "@core/env";
@@ -141,13 +141,13 @@ describe("the importer marked a collection paid, the eBL on the file (manual run
     const paid = collectionCard(st, file(), "qibla", bank)!;
     // (the refusal is all the form may record: its release is the eBL's endorsement, never apart from it)
     expect(paid.answerActs).toEqual(["unpaid"]);
-    expect(paid.pointed).toBeUndefined();
     expect(paid.answerOpen).toBe(false);
-    // the importer refused instead: the form opens on it
+    // the importer refused instead: the form opens on it, the one act the bank can record there (not because the
+    // importer said so: with more than one, none would be chosen, D862)
     x.drawee = { pay: false, at: AT, by: imp.person, reason: "Goods short" };
     const refused = collectionCard(st, file(), "qibla", bank)!;
     expect(refused.answerOpen).toBe(true);
-    expect(refused.pointed).toMatchObject({ kind: "unpaid" });
+    expect(presetAct(refused.answerActs)).toBe("unpaid");
   });
 });
 

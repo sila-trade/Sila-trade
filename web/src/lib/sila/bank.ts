@@ -720,9 +720,15 @@ export function remitsInFull(s: Pick<Shipment, "collectionTerms">, set?: Pick<Ba
   return s.collectionTerms?.charges === "drawee" && !set?.amended?.waiveCharges;
 }
 
-export function presetAct(acts: BankActKind[], set: Pick<BankSet, "acts">): BankActKind | undefined {
-  const decides = (acts.includes("complying") && acts.includes("discrepant")) || !!set.acts?.some((x) => x.kind === "discrepant" || x.kind === "unpaid" || x.kind === "dishonoured");
-  return acts.length > 1 && decides ? undefined : acts[0];
+/**
+ * The act a bank's record form starts on: the one act it can record, or none where it has more than one to choose
+ * from. Every choice among them is the bank's own decision (honour or refuse, paid or not paid, accepted or not, the
+ * draft paid or dishonoured, released or returned), taken in its own system: none is chosen for it, not from the
+ * importer's word either (the owner, 7 November; manual run E6, F6 and F7: "Paid, documents released" was chosen on the
+ * set page after the importer refused, and the importer's refusal on the file page).
+ */
+export function presetAct(acts: BankActKind[]): BankActKind | undefined {
+  return acts.length === 1 ? acts[0] : undefined;
 }
 
 export function nextActs(s: Pick<Shipment, "payment" | "collection"> & { collectionTerms?: Shipment["collectionTerms"] }, set: Pick<BankSet, "id" | "shipment" | "to" | "acts" | "replacedBy" | "presentedAt" | "declined" | "received"> & { instruction?: BankSet["instruction"]; waiver?: BankSet["waiver"] }, all: Pick<BankSet, "id" | "shipment" | "to" | "presentedAt">[] = [], at = nowIso()): BankActKind[] {

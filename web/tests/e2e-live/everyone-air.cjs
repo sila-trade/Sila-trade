@@ -179,6 +179,10 @@ let t;
     await openBankFile();
     const bt2 = await main(bk);
     ok(/marked your request as paid/.test(bt2) && /record the payment/i.test(bt2), "the bank sees the request marked paid, and its step is to confirm and release");
+    // (the importer's word is not the bank's record: it confirms the funds in its own system and chooses what it records,
+    // nothing chosen for it; manual run E6, F6)
+    ok(!(await bk.locator("input[name^=act-]:checked").count()), "the importer marked it paid: the bank's record still starts with nothing chosen for it");
+    await bk.locator("label").filter({ hasText: /^Paid, documents released to the importer$/ }).first().click();
     await bk.locator("input[id^=ref-]").first().fill("BB-R-1");
     await bk.getByRole("button", { name: /^Review and sign$/ }).first().click();
     await signHere(bk, "Mona Al-Fadhli");

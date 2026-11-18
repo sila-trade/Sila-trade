@@ -182,6 +182,7 @@ let t;
   await col.getByRole("button", { name: /^Confirm$/ }).click();
   await until(col, (x) => x.bankSets?.some((y) => y.shipment === fileId && y.drawee?.pay));
   await openBankFile();
+  await bk.locator("label").filter({ hasText: /^Paid, documents released to the importer$/ }).first().click();
   await bk.locator("input[id^=ref-]").first().fill("BB-R-0417");
   await bk.getByRole("button", { name: /^Review and sign$/ }).first().click();
   await signHere(bk, "Mona Al-Fadhli");

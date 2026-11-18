@@ -608,6 +608,10 @@ function matrix(k) {
       // (the act recorded under the bank's own reference, and an accepted draft's maturity date: the button waits for them)
       const ref = p.locator('input[id^="ref-"]');
       if (await ref.count() && !(await ref.first().inputValue())) await ref.first().fill(`${R.f.key.toUpperCase()}-ACC-${R.n}`);
+      // (more than one act to record is the bank's own decision, nothing chosen for it: the run's bank takes the first,
+      // the documents honoured, paid, accepted or released)
+      const acts = p.locator('input[type=radio][name^="act-"]');
+      if (await acts.count() && !(await p.locator('input[type=radio][name^="act-"]:checked').count())) await acts.first().check();
       const mat = p.locator('input[id^="mat-"]');
       if (await mat.count()) await mat.first().fill(day(90));
       if (!(await rec.first().isEnabled())) return false;

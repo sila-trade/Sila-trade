@@ -195,6 +195,7 @@ stage("breakers", async (k) => {
     await until(fan, (st) => st.bankSets?.some((x) => x.shipment === id && x.drawee?.pay));
     await openBank();
     ok(/marked your request as paid/.test(await main(bk)), "the bank sees its request marked paid, and its step is to confirm and release");
+    await bk.locator("label").filter({ hasText: /^Paid, documents released to the importer$/ }).first().click();
     await bk.locator("input[id^=ref-]").first().fill("CBK-REL-26-30418");
     await bk.getByRole("button", { name: /^Review and sign$/ }).first().click();
     await signHere(bk, SB.officer);

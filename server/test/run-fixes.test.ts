@@ -21,7 +21,7 @@ import { declarationCard } from "@core/declaration-card";
 import { ownWarnings, packingAskedWords, versionChanges, wrongTitleWords } from "@core/doc-words";
 import { askedDueWords } from "@core/link-words";
 import { askedRowCard } from "@core/file-page";
-import { askVsInvoice, heldForProforma, heldOn, presetAct, setGoods } from "@core/bank";
+import { askVsInvoice, heldForProforma, heldOn, nextActs, presetAct, setGoods } from "@core/bank";
 import { askVsInvoiceWords } from "@core/bank-words";
 import { customsValue } from "@core/value";
 import { declarationCardWords, supplierClearsWords } from "@core/file-words";
@@ -409,14 +409,39 @@ describe("the same invoice sent twice (W5)", () => {
   });
 });
 
+describe("a collecting bank's decision starts with nothing chosen (manual run E6, F6 and F7)", () => {
+  // file B (D/P): the importer refused the documents, and the bank's set page opened on "Paid, documents released to the
+  // importer"; on file A its file page opened on "Not paid by the importer" with the importer's reason as the bank's own
+  // note. Each is the bank's decision, recorded from its own system: every list of more than one act it can record, as
+  // nextActs gives it at each point of a collection, starts on none
+  it("paid or not, accepted or not, paid or dishonoured, released or returned: none chosen; one act: that one", () => {
+    const at = (kind: string) => ({ kind, at: AT, by: "x" });
+    const lists: string[][] = [];
+    for (const collection of ["dp", "da"] as const) {
+      const s = { payment: "cad", collection } as never;
+      const base = { id: "S1", shipment: "F1", to: "B1", received: { at: AT, by: "x" }, presentedAt: AT } as never as Record<string, unknown>;
+      for (const acts of [[at("presented")], [at("presented"), at("unpaid")], [at("presented"), at("accepted")], [at("presented"), at("accepted"), at("dishonoured")], [at("presented"), at("released")]]) {
+        const set = { ...base, acts } as never;
+        lists.push(nextActs(s, set, [], "2027-06-01T09:00:00.000Z") as string[]);
+        lists.push(nextActs(s, { ...(set as object), instruction: { kind: "return", at: AT } } as never, [], "2027-06-01T09:00:00.000Z") as string[]);
+      }
+    }
+    const several = lists.filter((l) => l.length > 1);
+    expect(several.some((l) => l.includes("released") && l.includes("unpaid"))).toBe(true);
+    expect(several.some((l) => l.includes("paid") && l.includes("dishonoured"))).toBe(true);
+    for (const l of several) expect(presetAct(l as never), l.join(", ")).toBeUndefined();
+    for (const l of lists.filter((x) => x.length === 1)) expect(presetAct(l as never)).toBe(l[0]);
+  });
+});
+
 describe("the issuing bank's decision on a presentation (owner, 7 Nov)", () => {
   // the form opened on "Complying presentation, honoured", under "Record what you did": one click from paying, and the
   // decision read as a record of something done elsewhere
   it("starts with nothing chosen, in the trade's words", () => {
-    expect(presetAct(["complying", "discrepant"], { acts: [] })).toBeUndefined();
+    expect(presetAct(["complying", "discrepant"])).toBeUndefined();
     // after a refusal, and an act the bank only records, as before
-    expect(presetAct(["complying", "returned"], { acts: [{ kind: "discrepant", at: AT, by: "x" }] as never })).toBeUndefined();
-    expect(presetAct(["released"], { acts: [] })).toBe("released");
+    expect(presetAct(["complying", "returned"])).toBeUndefined();
+    expect(presetAct(["released"])).toBe("released");
     const id = open({ payment: "lc" });
     const w = decisionWords(st, file(id), ["complying", "discrepant"])!;
     expect(w.title.en).toBe("Your decision on the documents");

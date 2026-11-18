@@ -31,7 +31,7 @@ import { AddDocument } from "./add-document";
 import { BANK_ACTS_UI } from "@/lib/sila/bank-ui";
 import { UI } from "@/lib/sila/ui-words";
 import { rowDocId } from "@/lib/sila/rows";
-import { actsOf, adviceOf, amendmentOf, bankHoldOf, holdingBank, holdInstruction, holdReleased, maturityAnswer, paysAtMaturity } from "@/lib/sila/money";
+import { actsOf, adviceOf, amendmentOf, bankHoldOf, holdingBank, holdInstruction, holdReleased, maturityAnswer } from "@/lib/sila/money";
 
 const signer = (me: Me) => ({ name: me.person.name, role: me.person.role, org: me.org.name, unnamed: me.person.unnamed });
 
@@ -512,16 +512,16 @@ function PresentButton({ s, me, set }: { s: Shipment; me: Me; set: BankSet }) {
 
 /** The bank records what it did with the set: its decision, its own reference, and (refused) the discrepancies. `bare`:
  * inside a step of its own, which names it. */
-function RecordAct({ s, me, set, acts, bare, initial }: { s: Shipment; me: Me; set: BankSet; acts: BankActKind[]; bare?: boolean; initial?: { kind: BankActKind; note?: string } }) {
+function RecordAct({ s, me, set, acts, bare }: { s: Shipment; me: Me; set: BankSet; acts: BankActKind[]; bare?: boolean }) {
   const { L, lang } = useT();
   const say = useSay();
-  // its decision on a presentation (honour or refuse), after a refusal (honour or return), after a collection goes unpaid
-  // (the seller's instruction): nothing is chosen for it (bank.ts presetAct)
-  const preset = presetAct(acts, set), choose = !preset;
+  // its own decision whenever it has more than one act to record, whatever the importer said: nothing is chosen for it
+  // (bank.ts presetAct)
+  const preset = presetAct(acts), choose = !preset;
   const decision = decisionWords(me.st, s, acts);
-  const [kind, setKind] = useState<BankActKind | undefined>(initial && acts.includes(initial.kind) ? initial.kind : preset);
+  const [kind, setKind] = useState<BankActKind | undefined>(preset);
   const [ref, setRef] = useState("");
-  const [note, setNote] = useState(initial?.note ?? "");
+  const [note, setNote] = useState("");
   const [back, setBack] = useState<string[]>([]);
   const [signing, setSigning] = useState(false);
   const [maturity, setMaturity] = useState("");
@@ -823,7 +823,7 @@ export function CollectionSteps({ s, me, token, lead }: { s: Shipment; me: Me; t
   if (!m || !list) return null;
   const at = (k: string) => list.find((x) => x.key === k)!;
   const head = (k: string) => { const x = at(k); return { name: say(x.name), done: say(x.done), state: x.state, ...(x.hint ? { hint: say(x.hint) } : {}) }; };
-  const { words: w, set, answering, pointed, answerActs, next } = m;
+  const { words: w, set, answering, answerActs, next } = m;
   const act = (k: BankActKind) => (actsOf(set) ?? []).find((x) => x.kind === k);
   const line = (x?: BankAct) => x && <>{x.ref && <><span className="ltr font-mono">{x.ref}</span> · </>}{fmtDate(x.at, lang)}{say(actMatures(x))}{x.note ? ` · ${x.note}` : ""}</>;
   // the documents the collection lists, each as it stands on the file (bank.ts callsOnFile)
@@ -842,7 +842,7 @@ export function CollectionSteps({ s, me, token, lead }: { s: Shipment; me: Me; t
       <Link href={bankSetHref(me, s, set.id, token)} className="inline-flex items-center gap-1 font-medium text-accent-text"><Printer className="size-3.5" />{say(w.printSet)}</Link></div>
     {w.noHold && <div className="text-fg">{say(w.noHold)}</div>}
   </div>;
-  const answerStep = (recorded: BankActKind) => set && <>{act(recorded) && <p className="text-muted">{say(w.settle.recorded)} · {line(act(recorded))}</p>}{act("presented") && m.sendAdvice && <SendAdvice s={s} me={me} set={set} bare />}{instructed}{answering && <><RecordAnswer key={`${said?.at ?? "-"}${ins?.at ?? ""}`} s={s} me={me} set={set} acts={answerActs} initial={act(recorded) ? undefined : pointed} answered={m.answerOpen || !!act(recorded)} label={say(w.settle.record)} /></>}</>;
+  const answerStep = (recorded: BankActKind) => set && <>{act(recorded) && <p className="text-muted">{say(w.settle.recorded)} · {line(act(recorded))}</p>}{act("presented") && m.sendAdvice && <SendAdvice s={s} me={me} set={set} bare />}{instructed}{answering && <><RecordAnswer key={`${said?.at ?? "-"}${ins?.at ?? ""}`} s={s} me={me} set={set} acts={answerActs} answered={m.answerOpen || !!act(recorded)} label={say(w.settle.record)} /></>}</>;
   // (in the order of the page model's list, step for step: `list[i]` is the model of `steps[i]`)
   const steps: Step[] = [
     { ...head("agree"), meta: <MetaLine m={at("agree").meta} />,
@@ -866,7 +866,7 @@ export function CollectionSteps({ s, me, token, lead }: { s: Shipment; me: Me; t
     ...(w.draft ? [{ ...head("draft"), meta: <MetaLine m={at("draft").meta} />,
       body: set && <>{act("dishonoured") ? <p className="text-muted">{say(w.draft.recorded)} · {line(act("dishonoured"))}</p> : w.draft.body ? under("draft", w.draft.body) && <p className="text-fg">{say(under("draft", w.draft.body)!)}</p>
         : w.draft.fallsDue ? under("draft", w.draft.fallsDue) && <p className="text-muted">{say(under("draft", w.draft.fallsDue)!)}</p> : null}
-        <RecordAct key={`${maturityAnswer(set)?.at ?? "-"}${act("dishonoured")?.at ?? ""}`} s={s} me={me} set={set} acts={next} bare initial={maturityAnswer(set) && !act("dishonoured") ? { kind: paysAtMaturity(set) ? "paid" : "dishonoured", note: paysAtMaturity(set) ? "" : maturityAnswer(set)!.reason ?? "" } : undefined} /></> }] : []),
+        <RecordAct key={`${maturityAnswer(set)?.at ?? "-"}${act("dishonoured")?.at ?? ""}`} s={s} me={me} set={set} acts={next} bare /></> }] : []),
     ...(m.steps.remit ? [{ ...head("remit"), meta: <MetaLine m={at("remit").meta} />,
       body: set && <RecordAct s={s} me={me} set={set} acts={["remitted"]} bare /> }] : []),
   ];
@@ -892,11 +892,11 @@ export function CollectionSteps({ s, me, token, lead }: { s: Shipment; me: Me; t
  * What the importer did at the bank, recorded by the bank with its reference: open once the importer has answered in
  * Sila; before that behind a link, the bank seeing the money (or the refusal) in its own system first.
  */
-function RecordAnswer({ s, me, set, acts, initial, answered, label }: { s: Shipment; me: Me; set: BankSet; acts: BankActKind[]; initial?: Parameters<typeof RecordAct>[0]["initial"]; answered: boolean; label: string }) {
+function RecordAnswer({ s, me, set, acts, answered, label }: { s: Shipment; me: Me; set: BankSet; acts: BankActKind[]; answered: boolean; label: string }) {
   const [open, setOpen] = useState(answered);
   if (!acts.length) return null;
   if (!open) return <button onClick={() => setOpen(true)} className="mt-2 text-[13px] font-medium text-accent-text hover:underline">{label}</button>;
-  return <RecordAct s={s} me={me} set={set} acts={acts} bare initial={initial} />;
+  return <RecordAct s={s} me={me} set={set} acts={acts} bare />;
 }
 
 /** The bank named for a collection takes it on, under its reference, or declines it with its reason. */
