@@ -1511,6 +1511,9 @@ export type BankAct = {
   disposal?: Disposal;
   /** a draft accepted: the day it falls due */
   maturity?: string;
+  /** and the day the tenor in the seller's collection instruction gives, where the one recorded is another: the presenting
+   * bank answers for the acceptance appearing complete and correct (URC 522 Art. 22), the drawer reads it (E6 file D) */
+  tenorDue?: string;
   /** returned under a collection: the draft protested first, as the seller called for (URC 522 Art. 24) */
   protested?: true;
 };

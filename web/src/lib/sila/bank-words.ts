@@ -173,11 +173,14 @@ export function setAtBankWords(st: Readable, s: Shipment, set: BankSet, org: str
 }
 
 /** A draft's maturity, after the act that records it (the bank's step rows). */
-export const actMatures = (x: Pick<BankAct, "maturity"> | undefined): Bi | undefined =>
-  x?.maturity ? edged(fragment(msg("bank.actMatures.1", { maturity: { date: x.maturity } })), " ", "") : undefined;
+export const actMatures = (x: Pick<BankAct, "maturity" | "tenorDue"> | undefined): Bi | undefined =>
+  x?.maturity ? edged(fragment(msg("bank.actMatures.1", { maturity: { date: x.maturity } })), " ", tenorOff(x)) : undefined;
+/** Beside an accepted draft's maturity, wherever it shows: the day the tenor in the seller's instruction gives, where the
+ * bank recorded another (" (the tenor in the collection instruction gives 10 Jan 2027)"; manual run E6, file D). */
+export const tenorOff = (x: Pick<BankAct, "tenorDue"> | undefined): Bi => x?.tenorDue ? edged(fragment(msg("bank.tenorOff", { due: { date: x.tenorDue } })), " ", "") : b("", "");
 /** A bank act's finished line wherever it shows (the bank's steps, a set's page): who, its reference, its day, and an
  * accepted draft's maturity (manual run E6, F14: the set page left the maturity off the acceptance the bank recorded). */
-export const actMeta = (x: Pick<BankAct, "ref" | "at" | "maturity">, who?: Bi): { who?: Bi; ref?: string; at: string; extra?: Bi } =>
+export const actMeta = (x: Pick<BankAct, "ref" | "at" | "maturity" | "tenorDue">, who?: Bi): { who?: Bi; ref?: string; at: string; extra?: Bi } =>
   ({ ...(who ? { who } : {}), ref: x.ref || undefined, at: x.at, ...(actMatures(x) ? { extra: actMatures(x) } : {}) });
 
 /** The set the collecting bank works on: the latest presented to it, neither replaced nor declined. */

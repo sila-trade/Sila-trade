@@ -94,6 +94,29 @@ describe("the accepted draft's maturity against the tenor in the seller's instru
     // the bank may still record the date on the draft: the same words are flagged on the file as it signs
     COMMANDS.recordBankAct(st, bank, FILE, set, "accepted", "QB-ACC", "", [], { maturity: today });
     expect(file().wentAhead?.find((w) => w.step === "bank:maturity")?.open).toEqual([{ code: "maturity_differs", reason: shown }]);
+    // and every line that gives the maturity says the tenor's beside it: the seller's (the drawer reads it), the bank's
+    // own step, the importer's (manual run E6, file D: 15 Jan 2027 recorded, the tenor giving 10 Jan, and no one told)
+    const off = `(the tenor in the collection instruction gives ${fmtDate(tenor, "en")})`;
+    expect(x.acts?.find((a) => a.kind === "accepted")?.tenorDue?.slice(0, 10)).toBe(tenor.slice(0, 10));
+    expect(planOf("siam").body).toContain(off);
+    expect(collectionCard(st, file(), "qibla", bank)?.words.matures?.map((m) => m?.en ?? "").join(" ")).toContain(off);
+  });
+
+  it("the importer, waiting for the draft to fall due, reads the tenor's date beside the one recorded (manual run E6, file D)", () => {
+    Object.assign(file(), { payment: "cad", collection: "da", collecting: undefined, order: { org: "siam", answer: "accepted", at: AT, by: "p-somchai" } });
+    for (const r of st.reviews) if (r.shipment === FILE) r.state = "done" as never;
+    COMMANDS.answerCollection(st, bank, FILE, true, "QB-COL");
+    COMMANDS.setCollectionTerms(st, seller, FILE, { account: "TH12", charges: "drawee", protest: false, onUnpaid: "hold", tenor: { days: 60, from: "sight" } });
+    const set = COMMANDS.makeBankSet(st, seller, FILE, [itemOf("INV").doc!, itemOf("BL").doc!], { bank: "Siam Commercial Bank", ref: "" })!;
+    COMMANDS.presentBankSet(st, seller, FILE, set, "");
+    COMMANDS.receiveOriginals(st, bank, FILE, set, "QB-IN");
+    const x = (st.bankSets ?? []).find((y) => y.id === set)!, d = dueFrom(st, x);
+    COMMANDS.sendAdvice(st, bank, FILE, set, undefined, { number: "ACC-1", currency: (d?.currency ?? "USD").toUpperCase(), total: d?.total ?? 1000 });
+    // five days past what the tenor gives (60 days after sight)
+    const tenor = new Date(now + 60 * 864e5).toISOString(), late = new Date(now + 65 * 864e5).toISOString();
+    COMMANDS.recordBankAct(st, bank, FILE, set, "accepted", "QB-ACC", "", [], { maturity: late });
+    const lead = JSON.stringify(planOf(file().importer));
+    expect(lead).toContain(`due ${fmtDate(late, "en")} (the tenor in the collection instruction gives ${fmtDate(tenor, "en")})`);
   });
 
   it("unpaid at maturity, the seller reads the instruction for the accepted draft (its protest), not the one for non-acceptance: the documents went to the importer on its acceptance (B3 by hand on Test, 8 November)", () => {

@@ -6,7 +6,7 @@ import { actName, advancePending, adviceDue, adviceLine, adviceTotal, askVsInvoi
 import { fmtDate, fmtWhen, kwDay, relDays, sentences } from "../format";
 import { billForm, customsAt, CARRIAGE_TYPES, DOC, docOn, docsNamed, dueWords, hasAgent, incotermOf, readField, sellerCarries, TRANSPORT_ITEMS, isBill, billRow, transportRowType } from "./catalog";
 import { sheetAs, whoTo } from "./guide";
-import { askVsInvoiceWords, comingAsReadyWords, creditRequestGoes, heldNext } from "./bank-words";
+import { askVsInvoiceWords, comingAsReadyWords, creditRequestGoes, heldNext, tenorOff } from "./bank-words";
 import { agentOf, agentRoleOf, amendmentWaiting, arrivalCome, askedOnly, askedRecently, askersOf, beingPrepared, billsAwaited, CHECK, cmpDate, collectingOf, customsQuestions, DAY, declarationOf, declStage, deliveredAgainst, disposalOf, dueOf, fileParties, hasArrived, heldByBank, isActionable, isClosed, isDeclared, isDueSoon, isLater, isOpen, isOverdue, issuerOf, momentPassed, openedSinceAsked, orderOf, preparable, releaseOf, remindedToday as askedToday, reusedHere, rowSender, ruleNote, sharedWithCustoms, shipped as transportIn, shippedOn, suppliersOf, transportDoc, underHouseBill, UNNAMED_AGENT, waitsFor } from "./engine";
 import { byDue, permitsFirst, stepRank } from "./process";
 import { addsFor, approveBlockers, billAtBank, correctionsOpen, eblHeld, flags, prepareBlockers, refusals, sendsFor, submitBlockers } from "./procedure";
@@ -21,7 +21,7 @@ import { isLicensed, teamOf } from "./roles";
 import { canConfirmPriceChange, messageable, amends, releaseDue, onImporterSide, partDone, bankJoined, collectedForBank, canRecordSale, canAcceptOrder, canAnswerOrderChange, remindable, canAnswerFinancing, saleBeforeRelease, awaitsVerification, canNameBroker, canRecordGuarantee, canReturnGuarantee, canReturnGuaranteeToBank, canCancelGuarantee, clearanceOpen, brokerAsked, byLink, papersMissing, canRecordBankRelease, canRecordBankReleaseFromNotice, canAnswerAmendment, canReceiveBills, canConfirmPayment, canMarkPaid, canRecordRelease, canAnswerCollection, canAnswerWaiver, canNameBank, canNameSupplier, canPresentSet, canSetCollectionTerms, canShare, canReclassify } from "./policy";
 import { dutyOnFiling } from "./filing";
 import { type Bi, listBi, lowerFirst, noStop, owns, tidy, upperFirst, arFor, listIn } from "../i18n";
-import { type ChecklistItem, type Org, type Shipment, type State, type Me } from "./types";
+import { type BankSet, type ChecklistItem, type Org, type Shipment, type State, type Me } from "./types";
 import { billAmendAsked, billAmending, billAmendingDoc, billAmendText, billIssuer, billStage, billVersion, doAgainstWords, draftBill, eblActiveHolder, eblBackOnPaper, eblHeldBy, eblHeldByView, eblHeldDoc, eblHolderOf, eblLive, eblOf, eblOnFile, eblPassed, eblReached, guaranteeBank, guaranteeGivenBack, guaranteeLine, guaranteeOf, guaranteeReturned, guaranteeStage, guaranteeStanding, handOverBy, holdsActiveEbl, isActiveEbl, isEbl, issuedBillDoc, isSurrenderingEbl, lastEblStep, originalsAt, originalsReceived, originalsRecord, originalsSending, originalsSentOut, originalsToReturn, surrenderAsk, telexRelease } from "./bills";
 import type { Term } from "./terms";
 import { issueDeliveryWords } from "./sheet-words";
@@ -31,7 +31,7 @@ import { leftToSay } from "./workflow/text-props";
 import { amendmentAsked, askedByBank, brokerAskOpen, brokerRequest, askingBank, customsAsked, docIn, fromQuestion, keptByImporter, questionOpen, questionThread, refusingBank, requestOpen, requestSent, rowAskedAt, rowAskedBy, rowDoc, rowDocId, rowQuestion, rowReason, sentBack, sentBackAt, sentBackBy, toAskOf, toSend } from "./rows";
 import { brokerAskedOn, brokerAwaited, brokerDeclinedOf, cancellationOf, clearanceParty, isCancelled, lastTurnedDown, namedBroker, openedShipped, orderAnswer, orderChange } from "./stage";
 import { datesInOrder, departureAhead, departureCome, departurePassed } from "./arrival";
-import { actsOf, releasedToImporter, advanceReceivedOf, advanceSentOf, adviceOf, amendmentOf, bankDeclined, bankHoldOf, bankReleaseOf, bankSettledAt, cancelAccepted, cancelAnswer, cancelOutcome, cancelSent, collectingAnswer, collectionDeclined, collectionDeclinedBy, creditCancelled, creditCancelOf, creditDeclinedOf, financingAnswer, financingGranted, financingKind, financingOf, financingSold, holdingBank, holdInstruction, holdReleased, instructionKind, instructionOf, keptOf, maturityAnswer, paperInOf, paysAtMaturity, presentedOn, receivedOf, replacementOf, setOriginalsSent, shortSent, waiverOf, waives } from "./money";
+import { actsOf, lastAct as lastActOf, releasedToImporter, advanceReceivedOf, advanceSentOf, adviceOf, amendmentOf, bankDeclined, bankHoldOf, bankReleaseOf, bankSettledAt, cancelAccepted, cancelAnswer, cancelOutcome, cancelSent, collectingAnswer, collectionDeclined, collectionDeclinedBy, creditCancelled, creditCancelOf, creditDeclinedOf, financingAnswer, financingGranted, financingKind, financingOf, financingSold, holdingBank, holdInstruction, holdReleased, instructionKind, instructionOf, keptOf, maturityAnswer, paperInOf, paysAtMaturity, presentedOn, receivedOf, replacementOf, setOriginalsSent, shortSent, waiverOf, waives } from "./money";
 import { flagsFor } from "./open";
 import { flagLine } from "./flag-words";
 
@@ -201,6 +201,13 @@ const brokerWait = (tx: Words["tx"], broker: string, joined: boolean) => joined
   ? inLang(tx, msg("lead.brokerWait.1", { broker: { code: `${broker}` } })) : inLang(tx, msg("lead.brokerWait.2", { broker: { code: `${broker}` } }));
 const brokerInvited = (tx: Words["tx"]) => inLang(tx, msg("lead.brokerInvited.1"));
 
+/** The accepted draft as the importer reads it, wherever it does (its lead, the line under another): its amount and the
+ * day it falls due, with the day the tenor gives where the bank recorded another (manual run E6, file D: the same line was
+ * built twice by hand, and neither said the maturity was off the tenor). */
+function draftAccepted(tx: Words["tx"], amount: string | undefined, set: BankSet): string {
+  const matures = maturityOf(set), off = tenorOff(lastActOf(set, "accepted"));
+  return inLang(tx, msg("lead.asksOf.24", { part2: { code: `${amount ? `: ${amount}` : ""}` }, part3: { text: { en: `${matures ? `, due ${fmtDate(matures, "en")}${off.en}` : ""}`, ar: `${matures ? `، تستحق في ${fmtDate(matures, "ar")}${off.ar}` : ""}` } } }));
+}
 function asksOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Ask[] {
   const st = me.st, mine = me.org.id;
   if (isCancelled(s)) return [];
@@ -295,8 +302,8 @@ function asksOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Ask[]
     const daSet = s.payment === "cad" && s.collection === "da" && s.bank ? (st.bankSets ?? []).filter((x) => x.shipment === s.id && x.to === s.bank && !replacementOf(x)).sort((a, c) => (presentedOn(c) ?? "").localeCompare(presentedOn(a) ?? ""))[0] : undefined;
     const accepted = actsOf(daSet)?.[actsOf(daSet)!.length - 1]?.kind === "accepted" && !maturityAnswer(daSet) ? daSet : undefined;
     if (accepted) {
-      const amount = collectionDue(st, accepted), matures = maturityOf(accepted), bank = name(s.bank);
-      add(undefined, inLang(tx, msg("lead.asksOf.24", { part2: { code: `${amount ? `: ${amount}` : ""}` }, part3: { text: { en: `${matures ? `, due ${fmtDate(matures, "en")}` : ""}`, ar: `${matures ? `، تستحق في ${fmtDate(matures, "ar")}` : ""}` } } })),
+      const bank = name(s.bank);
+      add(undefined, draftAccepted(tx, collectionDue(st, accepted), accepted),
         inLang(tx, msg("lead.asksOf.25", { bank: { code: `${bank}` } })),
         "", s.bank, (t) => /draft|الكمبيالة/i.test(t));
     }
@@ -980,7 +987,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
       if (said) return { tone: "wait", title: inLang(tx, msg("lead.planOf.179")), body: `${sentence(said.reason ?? "")}${inLang(tx, msg("lead.planOf.180", { bankName: { code: `${bankName}` }, name: { code: `${name(s.exporter)}` } }))}`, primary: openDocs, secondary: message(s.bank) };
       const soon = !!matures && Date.parse(matures) - now <= 7 * DAY;
       return { tone: soon ? "do" : "wait", title: soon ? inLang(tx, msg("lead.planOf.181", { due: { code: due ? `${due}` : "" }, matures: { date: matures } }))
-        : inLang(tx, msg("lead.asksOf.24", { part2: { code: `${due ? `: ${due}` : ""}` }, part3: { text: { en: `${matures ? `, due ${day(matures, "en")}` : ""}`, ar: `${matures ? `، تستحق في ${day(matures, "ar")}` : ""}` } } })),
+        : draftAccepted(tx, due, atBank!),
         body: inLang(tx, msg("lead.planOf.182", { bankName: { code: `${bankName}` }, ref: { code: `${ref}` } })), primary: openDocs, secondary: message(s.bank) };
     }
     // a collection presented to the importer (URC 522): what the bank asks of it, for which documents. It pays at the
@@ -1295,7 +1302,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
           body: `${what}${inLang(tx, msg("lead.planOf.191", { part2: { text: { en: `${last.ref ? `Reference ${last.ref}. ` : ""}`, ar: `${last.ref ? `المرجع ${last.ref}. ` : ""}` } } }))}${late ? ended : `${correct}${waivable ? (" " + inLang(tx, msg("lead.planOf.843", { importer: { code: `${name(s.importer)}` } }))) : ""}`}`,
           primary: open, secondary: message(counterpart) };
       }
-      if (last.kind === "accepted") return { tone: "wait", title: L(actName(s, last.kind)), body: inLang(tx, msg("lead.planOf.282", { at: { code: `${at}` }, ref: { code: `${ref}` }, maturity: { date: last.maturity } })), primary: open };
+      if (last.kind === "accepted") return { tone: "wait", title: L(actName(s, last.kind)), body: inLang(tx, msg("lead.planOf.282", { at: { code: `${at}` }, ref: { code: `${ref}` }, maturity: { date: last.maturity }, off: { text: tenorOff(last) } })), primary: open };
       // a collection unpaid (or the draft not accepted), or the accepted draft unpaid at maturity: the bank holds them for
       // the seller's instruction, or acts on the one its collection instruction gave (URC 522 Art. 26(c)(iii))
       if (s.payment === "cad" && (last.kind === "unpaid" || last.kind === "dishonoured")) {

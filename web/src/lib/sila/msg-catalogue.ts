@@ -956,7 +956,7 @@ export const MESSAGES = {
   "lead.planOf.279": { en: "{name} waived the discrepancies", ar: "تنازل المستورد {name} عن أوجه عدم المطابقة", p: { name: "code" }, moved: true },
   "lead.planOf.280": { en: "On {day}. {at} decides whether to take up the documents, and records it here.", ar: "في {day}. ويقرّر {at} قبول المستندات ويسجّل ذلك هنا.", p: { day: "text", at: "code" }, moved: true },
   "lead.planOf.281": { en: "{name} doesn't waive the discrepancies", ar: "لا يتنازل المستورد {name} عن أوجه عدم المطابقة", p: { name: "code" }, moved: true },
-  "lead.planOf.282": { en: "{at}{ref}{maturity, select, none {} other {. The draft matures on {maturity}}}, and payment reaches you through your bank then.", ar: "{at}{ref}{maturity, select, none {} other {. تستحق الكمبيالة في {maturity}}}، ويصلكم السداد عبر بنككم عندها.", p: { at: "code", ref: "code", maturity: "date" }, moved: true },
+  "lead.planOf.282": { en: "{at}{ref}{maturity, select, none {} other {. The draft matures on {maturity}{off}}}, and payment reaches you through your bank then.", ar: "{at}{ref}{maturity, select, none {} other {. تستحق الكمبيالة في {maturity}{off}}}، ويصلكم السداد عبر بنككم عندها.", p: { at: "code", ref: "code", maturity: "date", off: "text" }, moved: true },
   "lead.planOf.283": { en: "{name} didn't pay the draft at maturity", ar: "لم يسدّد المستورد {name} الكمبيالة عند الاستحقاق", p: { name: "code" }, moved: true },
   "lead.planOf.284": { en: "{name} didn't accept the draft", ar: "لم يقبل المستورد {name} الكمبيالة", p: { name: "code" }, moved: true },
   "lead.planOf.285": { en: "{name} didn't pay", ar: "لم يسدّد المستورد {name}", p: { name: "code" }, moved: true },
@@ -3441,6 +3441,7 @@ export const MESSAGES = {
 
   // ---------------------------------------------------------------- bank-words.ts, more as it says each
   "bank.actMatures.1": { en: "· matures {maturity}", ar: "· تستحق في {maturity}", p: { maturity: "date" } },
+  "bank.tenorOff": { en: "(the tenor in the collection instruction gives {due})", ar: "(يعطي أجلها في تعليمات التحصيل {due})", p: { due: "date" } },
   "bank.collectionStepsWords.29": { en: "{length, select, yes {The document is in} other {All {count} are in}}. They reach you as the seller presents them.", ar: "وصلت المستندات كلها ({count}). وتصلكم حين يقدّمها البائع.", p: { length: "key", count: "msg" } },
   "bank.collectionStepsWords.30": { en: "{length, select, yes {The document is in} other {All {count} are in}}. They reach you with the seller's collection instruction (the amount, the account it is paid to, who bears the charges, what you do if the importer doesn't {da, select, yes {accept} other {pay}}), which the seller gives on its file next. Nothing is yours to do until then: you're told when they arrive.", ar: "وصلت المستندات كلها ({count}). وتصلكم مع تعليمات التحصيل من البائع (المبلغ والحساب الذي يُحوَّل إليه ومن يتحمّل الرسوم وما تفعلونه إن لم {da, select, yes {يقبل} other {يسدّد}} المستورد)، ويعطيها البائع في ملفه تالياً. لا شيء عليكم حتى ذلك الحين: ويصلكم إشعار عند وصولها.", p: { length: "key", da: "key", count: "msg" } },
   "bank.bankFileLine.2": { en: "· expires {expiry}", ar: "· ينتهي {expiry}", p: { expiry: "date" } },

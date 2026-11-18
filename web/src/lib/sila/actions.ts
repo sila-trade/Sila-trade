@@ -21,7 +21,7 @@ import { isGov, OPERATOR } from "./gov";
 import { handChecks, highOn, reviewOf, reviewSummary } from "./review";
 import { PERIODS } from "./periods";
 import { dutyOnFiling } from "./filing";
-import { actName, actTo, advancePending, chargesOnImporter, shortAdviceOk, adviceLine, adviceTotal, againstTerms, askedNow, awaitingOriginals, BANK_DOCS, bankCalls, bankSetDocs, BEFORE_PAYMENT, collectionDue, creditAsks, creditConfirmed, creditOf, DISPOSAL, docsWithBank, dueFrom, eblWithPresentation, eucp, financedBy, goodsInstructionWhat, heldBack, heldForAdvance, heldForCredit, heldForProforma, heldOn, importerAsk, inDue, instructionWhat, maturityDiffers, maturityOf, nextActs, notForBank, presentationDue, presentBy, proformaPending, protestOnReturn, refIn, requestName, returnFreeFrom, shortDue, shortList, shortOwed, tenorText, titleNextNow, UNPAID_WAIT_DAYS, unpaidAdvice, unpaidCalls, unpaidInstruction } from "./bank";
+import { actName, actTo, advancePending, chargesOnImporter, shortAdviceOk, maturityFrom, adviceLine, adviceTotal, againstTerms, askedNow, awaitingOriginals, BANK_DOCS, bankCalls, bankSetDocs, BEFORE_PAYMENT, collectionDue, creditAsks, creditConfirmed, creditOf, DISPOSAL, docsWithBank, dueFrom, eblWithPresentation, eucp, financedBy, goodsInstructionWhat, heldBack, heldForAdvance, heldForCredit, heldForProforma, heldOn, importerAsk, inDue, instructionWhat, maturityDiffers, maturityOf, nextActs, notForBank, presentationDue, presentBy, proformaPending, protestOnReturn, refIn, requestName, returnFreeFrom, shortDue, shortList, shortOwed, tenorText, titleNextNow, UNPAID_WAIT_DAYS, unpaidAdvice, unpaidCalls, unpaidInstruction } from "./bank";
 import { bankEmailDomain, kwBank } from "./banks";
 import { type BriefFigures, monthName } from "./brief";
 import { isAdmin, isLicensed } from "./roles";
@@ -2459,7 +2459,7 @@ export function transferEbl(st: State, a: Actor, shipId: string, docId: string, 
   const t = now();
   // against acceptance, the bank endorsing it to the importer records the draft accepted, with its maturity
   const accepting = to === s.importer && st.orgs[a.org]?.kind === "bank" && (st.bankSets ?? []).some((x) => x.shipment === s.id && x.to === a.org && nextActs(s, x, st.bankSets).includes("accepted"));
-  if (accepting) acceptedMaturity(st, s, a, t, maturity);
+  const off = accepting ? acceptedMaturity(st, s, a, t, maturity) : {};
   // (a bill to the order of a named party goes to that party by hand, unendorsed; it is endorsed from there on)
   const hand = step.kind !== "return" && byHand(doc.ebl, doc.consignee);
   doc.ebl.steps.push({ at: t, kind: step.kind === "return" ? "returned" : "endorsed", by: a.org, to, person: a.person, ...(ref.trim() ? { ref: ref.trim() } : {}), ...(note.trim() ? { note: note.trim() } : {}) });
@@ -2486,7 +2486,7 @@ export function transferEbl(st: State, a: Actor, shipId: string, docId: string, 
     if (a.org === s.bank && s.payment === "lc") s.bankSettled = t;
     if (st.orgs[a.org]?.kind === "bank") for (const set of (st.bankSets ?? []).filter((x) => x.shipment === s.id && x.to === a.org && nextActs(s, x, st.bankSets).some((k) => k === "released" || k === "accepted"))) {
       const kind = nextActs(s, set, st.bankSets).includes("accepted") ? "accepted" as const : "released" as const;
-      set.acts = [...(set.acts ?? []), { kind, ref: ref.trim() || doc.number, at: t, by: a.person, ...(kind === "accepted" ? { maturity } : {}) }];
+      set.acts = [...(set.acts ?? []), { kind, ref: ref.trim() || doc.number, at: t, by: a.person, ...(kind === "accepted" ? { maturity, ...off } : {}) }];
       addEvent(s, t, kind === "accepted"
         ? renderBi(msg("history.transferEbl.3", { actor: { org: a.org }, maturity: { date: maturity! }, id: { code: `${set.id}` }, importer: { org: s.importer }, number: { code: `${ref.trim() || doc.number}` } }), { st })
         : renderBi(msg("history.transferEbl.1", { org: { org: a.org }, id: { code: `${set.id}` }, importer: { org: s.importer }, number: { code: `${ref.trim() || doc.number}` } }), { st }), orgName(st, a.org), "banks");
@@ -4436,11 +4436,13 @@ export function recordBankAct(st: State, a: Actor, shipId: string, setId: string
 /** The accepted draft's maturity, the bank's to record on paper or as it endorses the eBL: given, and on or after the day
  * it is accepted, the draft being dishonoured only if unpaid at maturity (URC 522, Art. 26(c)(iii)); one other than the
  * tenor in the seller's instruction gives is flagged. */
-function acceptedMaturity(st: State, s: Shipment, a: Actor, t: string, maturity?: string) {
+function acceptedMaturity(st: State, s: Shipment, a: Actor, t: string, maturity?: string): { tenorDue?: string } {
   need(maturity, "no_maturity", "Give the accepted draft's maturity date", "أدخلوا تاريخ استحقاق الكمبيالة المقبولة");
   need(kwDay(maturity) >= kwDay(t), "maturity_past", "The draft matures on or after the day it is accepted", "تستحق الكمبيالة في يوم قبولها أو بعده");
   const differs = maturityDiffers(st, s, maturity, t);
   if (differs) goneAhead(st, s, a, "bank:maturity", [flag("maturity_differs", differs.en, differs.ar)], "banks");
+  // (kept on the act it is recorded with: every line that gives the maturity says the tenor's beside it)
+  return differs ? { tenorDue: maturityFrom(st, s, t) } : {};
 }
 function bankAct(st: State, a: Actor, s: Shipment, setId: string, kind: BankActKind, ref: string, note = "", docs: string[] = [], extra: { disposal?: Disposal; maturity?: string } = {}) {
   const set = (st.bankSets ?? []).find((x) => x.id === setId && x.shipment === s.id);
@@ -4461,12 +4463,12 @@ function bankAct(st: State, a: Actor, s: Shipment, setId: string, kind: BankActK
   need(kind === "discrepant" || !docs.length, "not_refused", "Documents go back for correction only with a refusal", "لا تُعاد المستندات للتصحيح إلا مع الرفض");
   const t = now();
   // (how long the bank takes to examine is the bank's to answer for under its credit, not Sila's to time: the owner, 6 November)
-  if (kind === "accepted") acceptedMaturity(st, s, a, t, extra.maturity);
+  const off = kind === "accepted" ? acceptedMaturity(st, s, a, t, extra.maturity) : {};
   // presented again on the seller's new terms: the importer answers afresh
   const again = kind === "presented" && (set.acts ?? []).some((x) => x.kind === "unpaid");
   if (again) delete set.drawee;
   set.acts = [...(set.acts ?? []), { kind, ref: ref.trim(), at: t, by: a.person, ...(note.trim() ? { note: note.trim() } : {}), ...(returned.length ? { docs: returned.map((i) => i.doc!) } : {}),
-    ...(kind === "discrepant" && extra.disposal ? { disposal: extra.disposal } : {}), ...(kind === "accepted" && extra.maturity ? { maturity: extra.maturity } : {}),
+    ...(kind === "discrepant" && extra.disposal ? { disposal: extra.disposal } : {}), ...(kind === "accepted" && extra.maturity ? { maturity: extra.maturity, ...off } : {}),
     // (returned where the seller called for the draft to be protested: the bank records it protested, URC 522 Art. 24)
     ...(kind === "returned" && protestOnReturn(s, set) ? { protested: true as const } : {}) }];
   const what = actName(s, kind, set.acts), bank = orgName(st, a.org);
