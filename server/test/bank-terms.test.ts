@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
 import { FORM } from "./form";
-import { againstTerms, creditOf, examineBy, nextActs, presentBy, presentation, dueFrom } from "@core/bank";
+import { againstTerms, creditOf, examineBy, nextActs, presentBy, presentation, dueFrom, shortAdviceOk } from "@core/bank";
+import { collectionStepList } from "@core/bank-card";
 import { blDraft, runChecks } from "@core/engine";
 import { sameCompany } from "@core/parties";
 import { planFor } from "@core/plan";
@@ -340,6 +341,30 @@ describe("a collection against acceptance", () => {
 });
 
 describe("a collection's documents not as its instruction lists them", () => {
+  it("one other than listed is advised with how it differs, in the bank's words, to the seller, the importer and its own step (manual run E6, file D)", () => {
+    const f = file();
+    f.payment = "cad"; f.collection = "dp";
+    COMMANDS.resolveReview(st, seller, "RV-0415-COO");
+    COMMANDS.answerCollection(st, bank, FILE, true, "QB-COL-3");
+    const inv = itemOf("INV").doc!, bl = itemOf("BL").doc!;
+    const id = COMMANDS.makeBankSet(st, seller, FILE, [inv, bl], { bank: "Siam Commercial Bank", ref: "" })!;
+    COMMANDS.presentBankSet(st, seller, FILE, id, "");
+    const set = () => st.bankSets!.find((x) => x.id === id)!;
+    // a bill of lading in 2 of the 3 originals it states: "other than listed", and how; without the how, nothing to act on
+    expect(shortAdviceOk(set().docs, [{ doc: bl, how: "other" }])).toBe(false);
+    expect(() => COMMANDS.receiveOriginals(st, bank, FILE, id, "QB-IN-5", [{ doc: bl, how: "other" }])).toThrow(expect.objectContaining({ code: "short_how" }));
+    expect(set().received).toBeUndefined();
+    COMMANDS.receiveOriginals(st, bank, FILE, id, "QB-IN-5", [{ doc: bl, how: "other", note: "2 of the 3 original bills" }]);
+    expect(set().short?.docs).toEqual([{ doc: bl, how: "other", note: "2 of the 3 original bills" }]);
+    // the seller hears what to send, the bank's own step keeps what it advised, and the importer's request says it
+    expect(st.notices.some((n) => n.org === "siam" && /\(other than listed: 2 of the 3 original bills\)/.test(n.body.en))).toBe(true);
+    expect(planOf("siam").body).toMatch(/other than listed: 2 of the 3 original bills/);
+    const docs = collectionStepList(st, f, "qibla", bank)!.find((x) => x.key === "docs")!;
+    expect((docs.text ?? []).map((x) => x.en).join(" | ")).toMatch(/other than listed: 2 of the 3 original bills/);
+    advise(bank, FILE, id, "QB-P-5");
+    expect(st.notices.some((n) => n.org === f.importer && /other than listed: 2 of the 3 original bills/.test(n.body.en))).toBe(true);
+  });
+
   it("are advised to the seller at once, presented as received, and those owed recorded as they come (URC 522 Art. 12(a))", () => {
     const f = file();
     f.payment = "cad"; f.collection = "dp";

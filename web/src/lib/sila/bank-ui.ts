@@ -13,6 +13,7 @@ export const BANK_ACTS_UI = {
   amendment: b("Amendment", "التعديل"),
   anotherParty: b("Another party", "طرف آخر"),
   asListed: b("As listed", "كما في القائمة"),
+  howItDiffers: b("How it differs, as you advise it", "وجه الاختلاف، كما تبلغون به"),
   bank: b("Bank", "البنك"),
   bankSReference: b("Bank's reference", "مرجع البنك"),
   change: b("Change", "غيّروا"),

@@ -2,7 +2,7 @@ import { counted, msg, renderBi, fragment, edged } from "./msg";
 import { type Bi, lowerFirst, listIn } from "../i18n";
 import { CARRIAGE_TYPES, DOC_GROUPS, docOn, incotermOf, ORIGINAL_CERTS, PAPER_TYPES, POSTS, sellerCarries, TRANSPORT_ITEMS } from "./catalog";
 import { addDays, asksOf, bankDocsFor, CHECK, creditBank, creditCallsFor, creditDoc, DAY, docOf, drawnElsewhere, insuranceAgainst, insuranceDoc, isDeclared, land, leavesFrom, madeOutTo, meant, orderBill, owedBy, shippedOn } from "./engine";
-import type { Advice, BankActKind, BankSet, ChecklistItem, Disposal, Doc, DocType, Shipment, Short, State, UnpaidInstruction } from "./types";
+import { SHORTS, type Advice, type BankActKind, type BankSet, type ChecklistItem, type Disposal, type Doc, type DocType, type Shipment, type Short, type State, type UnpaidInstruction } from "./types";
 import { fmtAmount, fmtDate, fmtMoney, kwDay, kwDays } from "../format";
 import { nowIso } from "./env";
 import { PERIODS } from "./periods";
@@ -519,6 +519,11 @@ export const SHORT: Record<Short, Bi> = {
   missing: b("Missing", "ناقص"),
   other: b("Other than listed", "غير ما تذكره التعليمات"),
 };
+/** A collecting bank's advice on what it received (URC 522 Art. 12(a)): each document it names is of this set, and one
+ * other than listed says how, in the bank's own words ("2 of the 3 original bills of lading"), so the seller knows what to
+ * send and the importer what it is asked to accept against (manual run E6, file D). The action and its button read it. */
+export const shortAdviceOk = (docs: readonly string[], short: readonly { doc: string; how: Short; note?: string }[]) =>
+  short.every((x) => docs.includes(x.doc) && SHORTS.includes(x.how) && (x.how !== "other" || !!x.note?.trim()));
 /** The documents the bank advised missing or other than listed, still to send it: while it holds the documents. */
 export const shortOwed = (set: Pick<BankSet, "short" | "acts" | "replacedBy" | "declined">) => !!set.short?.docs.length && !set.short.sent && !set.replacedBy && !set.declined
   && !(set.acts ?? []).some((x) => x.kind === "released" || x.kind === "accepted" || x.kind === "returned" || x.kind === "delivered");
@@ -526,9 +531,10 @@ export const shortOwed = (set: Pick<BankSet, "short" | "acts" | "replacedBy" | "
 export const shortDue = (set: Pick<BankSet, "short">) => !!set.short?.sent && !set.short.in;
 /** The documents the bank advised of, each with what it said ("commercial invoice INV-1 (missing)"), or, once sent, as named. */
 export function shortList(st: Pick<State, "docs">, s: Shipment, set: Pick<BankSet, "short">, said = true): Bi {
-  const each = (set.short?.docs ?? []).map((x) => ({ d: st.docs[x.doc], how: SHORT[x.how] }));
-  return b(listIn(each.map(({ d, how }, i) => `${i ? lowerFirst(docOn(s, d?.type ?? "OTHER").en) : docOn(s, d?.type ?? "OTHER").en}${d?.number ? ` ${d.number}` : ""}${said ? ` (${lowerFirst(how.en)})` : ""}`), "en", { and: false }),
-    listIn(each.map(({ d, how }) => `${docOn(s, d?.type ?? "OTHER").ar}${d?.number ? ` ${d.number}` : ""}${said ? ` (${how.ar})` : ""}`), "ar", { and: false }));
+  // (with how it differs, in the bank's words: "bill of lading BL-1 (other than listed: 2 of the 3 original bills)")
+  const each = (set.short?.docs ?? []).map((x) => ({ d: st.docs[x.doc], how: SHORT[x.how], note: x.note?.trim() ? `: ${x.note.trim()}` : "" }));
+  return b(listIn(each.map(({ d, how, note }, i) => `${i ? lowerFirst(docOn(s, d?.type ?? "OTHER").en) : docOn(s, d?.type ?? "OTHER").en}${d?.number ? ` ${d.number}` : ""}${said ? ` (${lowerFirst(how.en)}${note})` : ""}`), "en", { and: false }),
+    listIn(each.map(({ d, how, note }) => `${docOn(s, d?.type ?? "OTHER").ar}${d?.number ? ` ${d.number}` : ""}${said ? ` (${how.ar}${note})` : ""}`), "ar", { and: false }));
 }
 /**
  * What the importer is asked to answer on the documents its bank holds for it: under a collection, to pay (or accept the

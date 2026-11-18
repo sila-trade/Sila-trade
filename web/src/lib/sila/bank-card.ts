@@ -2,7 +2,7 @@ import { type Bi, listBi } from "../i18n";
 import { eblActive, isEbl } from "./bills";
 import { docAs } from "./catalog";
 import type { Meta, PageStep } from "./page";
-import { awaitingOriginals, bankOpen, heldBack, bankSetDocs, callsOnFile, creditConfirmed, eblWithPresentation, nextActs, presentationDue, setFooter, setTransport } from "./bank";
+import { awaitingOriginals, bankOpen, shortList, heldBack, bankSetDocs, callsOnFile, creditConfirmed, eblWithPresentation, nextActs, presentationDue, setFooter, setTransport } from "./bank";
 import { actMatures, adviceWords, amendmentWords, creditChanges, answerCollectionWords, callStatus, collectionSetOf, collectionStepsWords, collectionTermsLine, comingToBankWords, docsCount, draweeSaidWords, goodsAtBankWords, importerBankRow, importerBanksSub, instructBankWords, presentationAnswerWords, presentedSetOf, presentSetWords, presentToBankWords, receiveOriginalsWords, recordActWords, replacedSince, sellerBankWords, setCardSub, setPageWords, sendAdviceWords, sendOriginalsWords, setAtBankWords, setStandingWords, waiverAnswerWords } from "./bank-words";
 import { amendmentWaiting, collectingOf, isOpen } from "./engine";
 import { eblReady } from "./kyb";
@@ -12,7 +12,7 @@ import { bankAtWork, bankSpace } from "./view";
 import { BANK_ACTS_UI } from "./bank-ui";
 import { newerIn, previousVersion, requestOpen } from "./rows";
 import { isCancelled } from "./stage";
-import { actsOf, lastAct, adviceOf, amendmentOf, amendmentState, bankHoldOf, bankSettledAt, collectingAnswer, holdingBank, holdReleased, instructionOf, maturityAnswer, presentedOn, receivedOf, setOriginalsSent, waiverOf } from "./money";
+import { actsOf, lastAct, shortOf, adviceOf, amendmentOf, amendmentState, bankHoldOf, bankSettledAt, collectingAnswer, holdingBank, holdReleased, instructionOf, maturityAnswer, presentedOn, receivedOf, setOriginalsSent, waiverOf } from "./money";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
@@ -244,7 +244,8 @@ export function collectionStepList(st: State, s: Shipment, org: string, a: Actor
   const act = (k: BankActKind) => lastAct(set, k);
   const meta = (x?: BankAct, extra?: Bi): Meta | undefined => x ? { ref: x.ref, at: x.at, extra: extra ?? (x.note || actMatures(x) ? b(`${actMatures(x)?.en ?? ""}${x.note ? ` · ${x.note}` : ""}`.replace(/^ · /, ""), `${actMatures(x)?.ar ?? ""}${x.note ? ` · ${x.note}` : ""}`.replace(/^ · /, "")) : undefined) } : undefined;
   const docNames = set ? listBi(set.docs.map((id) => docAs(s, st.docs[id])), { things: true, and: false }) : undefined;
-  const setInfo = set ? [docNames!, ...(w.sentBy ? [w.sentBy] : []), ...(w.noHold ? [w.noHold] : [])] : [];
+  // (and what it advised of them, as the set's page has it: a short set otherwise vanishes from its own step; E6 file D)
+  const setInfo = set ? [docNames!, ...(shortOf(set) ? [shortList(st, s, set)] : []), ...(w.sentBy ? [w.sentBy] : []), ...(w.noHold ? [w.noHold] : [])] : [];
   // (the form bare in the list: no title, its line only for a new one in the last one's place; bank-acts.tsx SendAdvice)
   const advice = m.sendAdvice?.anew ? [m.sendAdvice.sub] : [];
   const settleEnd = !act(take) && !!w.settle.ended && !!ended;

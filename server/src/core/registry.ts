@@ -236,7 +236,7 @@ export const TYPED = {
   returnOriginals: spec(t(id, text(80), text(80).optional()), onFile),
   sendSetOriginals: spec(t(id, id, text(80), text(80).optional()), onFile, { link: true }),
   // (a collection's documents found missing or other than listed, advised at once: URC 522 Art. 12(a))
-  receiveOriginals: spec(t(id, id, text(80).optional(), z.array(z.object({ doc: id, how: z.enum(SHORTS) }).strict()).max(60).optional()), onFile, { link: true }),
+  receiveOriginals: spec(t(id, id, text(80).optional(), z.array(z.object({ doc: id, how: z.enum(SHORTS), note: text(200).optional() }).strict()).max(60).optional()), onFile, { link: true }),
   setCollectionTerms: spec(t(id, z.object({ account: text(80), remitting: text(120).optional(), charges: z.enum(["drawee", "drawer"]), protest: z.boolean(), onUnpaid: z.enum(["hold", "return", "protest"]),
     tenor: z.object({ days: z.number().int().min(1).max(360), from: z.enum(["sight", "bl"]) }).strict().optional(), other: text(500).optional() }).strict()), onFile, { link: true }),
   instructCollection: spec(t(id, id, z.enum(["hold", "return", "protest", "amend", "deliver"]), text(1000).optional(),

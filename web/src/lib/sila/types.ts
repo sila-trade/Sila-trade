@@ -1437,7 +1437,7 @@ export type BankSet = {
    * it advises at once to the seller (URC 522 Art. 12(a)); it presents the documents in the form received (Art. 5).
    * Then the seller's record of sending the ones owed, and the bank's of receiving them, under its reference
    */
-  short?: { docs: { doc: string; how: Short }[]; at: string; by: string; sent?: { at: string; by: string; courier: string; ref?: string }; in?: { at: string; by: string; ref?: string } };
+  short?: { docs: { doc: string; how: Short; note?: string }[]; at: string; by: string; sent?: { at: string; by: string; courier: string; ref?: string }; in?: { at: string; by: string; ref?: string } };
   /** what that bank recorded on it, each with the bank's own reference */
   acts?: BankAct[];
   /** a later set the seller presented in its place (corrected after a refusal): this one is closed */

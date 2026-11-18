@@ -7,7 +7,7 @@ import { Check, Circle, FileStack, FileText, FileUp, Landmark, PackageCheck, Pri
 import { fmtDate } from "@/lib/format";
 import { clock } from "@/lib/sila/env";
 import { actMatures, adviceWords, answerLine,  answerCollectionWords,   collectionTermsLine, collectionTermsWords, decisionWords,  goodsAtBankWords, goodsInstructionWords, instructBankWords, instructionLine, presentationAnswerWords, presentSetWords, receiveOriginalsWords, recordActWords, sendAdviceWords, sendOriginalsWords,  toBankLabel, unpaidDo, waiverAnswerWords } from "@/lib/sila/bank-words";
-import { actName, chargesOnImporter, instructionChoices, protestOnReturn, callsOnFile, DISPOSAL, dueFrom, importerAsk, maturityDiffers, nextActs, presetAct, SHORT, shortDue, shortOwed, tenorText, unpaidInstruction, eucp } from "@/lib/sila/bank";
+import { actName, chargesOnImporter, instructionChoices, protestOnReturn, callsOnFile, DISPOSAL, dueFrom, importerAsk, maturityDiffers, nextActs, presetAct, SHORT, shortAdviceOk, shortDue, shortOwed, tenorText, unpaidInstruction, eucp } from "@/lib/sila/bank";
 import { DOC, docAs, paymentOf } from "@/lib/sila/catalog";
 import type { Me } from "@/lib/sila/me";
 import {      canAnswerCollection,   canDeclineAmendment, canDeclineCredit,   canReleaseGoods } from "@/lib/sila/policy";
@@ -131,8 +131,9 @@ function ReceiveOriginalsForm({ s, me, set, bare }: { s: Shipment; me: Me; set: 
   // a collecting bank checks the documents against the collection instruction's list, and names any missing or other
   // than listed (URC 522 Art. 12(a)); the rest are received as listed
   const [how, setHow] = useState<Record<string, Short | "">>({});
+  const [note, setNote] = useState<Record<string, string>>({});
   const later = shortDue(set), listing = s.payment === "cad" && !later, w = receiveOriginalsWords(me.st, s, set, bare);
-  const short = Object.entries(how).filter(([, v]) => !!v).map(([doc, v]) => ({ doc, how: v as Short }));
+  const short = Object.entries(how).filter(([, v]) => !!v).map(([doc, v]) => ({ doc, how: v as Short, ...(v === "other" ? { note: (note[doc] ?? "").trim() } : {}) }));
   return (
     <div className={bare ? "" : "border-t border-line px-5 py-4"}>
       {w.title && <h3 className="text-[13.5px] font-semibold">{L(w.title)}</h3>}
@@ -147,12 +148,14 @@ function ReceiveOriginalsForm({ s, me, set, bare }: { s: Shipment; me: Me; set: 
                 <option value="">{say(BANK_ACTS_UI.asListed)}</option>
                 {SHORTS.map((k) => <option key={k} value={k}>{L(SHORT[k])}</option>)}
               </Select>
+              {/* (other than listed: how, in the bank's words, as it advises it) */}
+              {how[id] === "other" && <input aria-label={say(BANK_ACTS_UI.howItDiffers)} placeholder={say(BANK_ACTS_UI.howItDiffers)} value={note[id] ?? ""} maxLength={200} onChange={(e) => setNote({ ...note, [id]: e.target.value })} className={cx(field, "basis-full py-1 text-[12.5px]")} />}
             </li>) : null; })}
         </ul>
         <p className="mt-1.5 text-[12px] text-muted">{say(BANK_ACTS_UI.theSellerHearsItAt)}</p>
       </details>}
       <div className="mt-3 max-w-sm"><label className={label} htmlFor={`or-${set.id}`}>{say(BANK_ACTS_UI.yourReferenceOptional)}</label><input id={`or-${set.id}`} value={ref} maxLength={80} onChange={(e) => setRef(e.target.value)} className={cx(field, "ltr")} /></div>
-      <button onClick={() => receiveOriginals(me.actor, s.id, set.id, ref.trim(), short)} className={cx(btn.primary, "mt-3")}>{short.length ? say(BANK_ACTS_UI.recordThemReceivedAndAdvise) : say(BANK_ACTS_UI.recordThemReceived)}</button>
+      <button disabled={!shortAdviceOk(set.docs, short)} onClick={() => receiveOriginals(me.actor, s.id, set.id, ref.trim(), short)} className={cx(btn.primary, "mt-3")}>{short.length ? say(BANK_ACTS_UI.recordThemReceivedAndAdvise) : say(BANK_ACTS_UI.recordThemReceived)}</button>
     </div>
   );
 }

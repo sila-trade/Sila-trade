@@ -21,7 +21,7 @@ import { isGov, OPERATOR } from "./gov";
 import { handChecks, highOn, reviewOf, reviewSummary } from "./review";
 import { PERIODS } from "./periods";
 import { dutyOnFiling } from "./filing";
-import { actName, actTo, advancePending, chargesOnImporter, adviceLine, adviceTotal, againstTerms, askedNow, awaitingOriginals, BANK_DOCS, bankCalls, bankSetDocs, BEFORE_PAYMENT, collectionDue, creditAsks, creditConfirmed, creditOf, DISPOSAL, docsWithBank, dueFrom, eblWithPresentation, eucp, financedBy, goodsInstructionWhat, heldBack, heldForAdvance, heldForCredit, heldForProforma, heldOn, importerAsk, inDue, instructionWhat, maturityDiffers, maturityOf, nextActs, notForBank, presentationDue, presentBy, proformaPending, protestOnReturn, refIn, requestName, returnFreeFrom, shortDue, shortList, shortOwed, tenorText, titleNextNow, UNPAID_WAIT_DAYS, unpaidAdvice, unpaidCalls, unpaidInstruction } from "./bank";
+import { actName, actTo, advancePending, chargesOnImporter, shortAdviceOk, adviceLine, adviceTotal, againstTerms, askedNow, awaitingOriginals, BANK_DOCS, bankCalls, bankSetDocs, BEFORE_PAYMENT, collectionDue, creditAsks, creditConfirmed, creditOf, DISPOSAL, docsWithBank, dueFrom, eblWithPresentation, eucp, financedBy, goodsInstructionWhat, heldBack, heldForAdvance, heldForCredit, heldForProforma, heldOn, importerAsk, inDue, instructionWhat, maturityDiffers, maturityOf, nextActs, notForBank, presentationDue, presentBy, proformaPending, protestOnReturn, refIn, requestName, returnFreeFrom, shortDue, shortList, shortOwed, tenorText, titleNextNow, UNPAID_WAIT_DAYS, unpaidAdvice, unpaidCalls, unpaidInstruction } from "./bank";
 import { bankEmailDomain, kwBank } from "./banks";
 import { type BriefFigures, monthName } from "./brief";
 import { isAdmin, isLicensed } from "./roles";
@@ -4705,7 +4705,7 @@ export function sendSetOriginals(st: State, a: Actor, shipId: string, setId: str
  * the instruction lists them, which the seller hears at once (URC 522 Art. 12(a)); then it records those received, once
  * the seller sent them.
  */
-export function receiveOriginals(st: State, a: Actor, shipId: string, setId: string, ref = "", short: { doc: string; how: Short }[] = []) {
+export function receiveOriginals(st: State, a: Actor, shipId: string, setId: string, ref = "", short: { doc: string; how: Short; note?: string }[] = []) {
   const s = ship(st, shipId);
   const set = (st.bankSets ?? []).find((x) => x.id === setId && x.shipment === s.id);
   need(set, "no_set", "There is no such document set on the file", "لا توجد هذه المجموعة في الملف");
@@ -4724,9 +4724,10 @@ export function receiveOriginals(st: State, a: Actor, shipId: string, setId: str
   // a collecting bank checks that the documents appear as the collection instruction lists them, and advises at once
   // any missing or other than listed (URC 522 Art. 12(a)); under a credit, a document not presented is the bank's to
   // raise when it examines the presentation (UCP 600 Art. 14, 16)
-  const listed = [...new Map(short.map((x) => [x.doc, x])).values()];
+  const listed = [...new Map(short.map((x) => [x.doc, { doc: x.doc, how: x.how, ...(x.how === "other" && x.note?.trim() ? { note: x.note.trim().slice(0, 200) } : {}) }])).values()];
   need(!listed.length || s.payment === "cad", "not_collection", "Under a credit, raise a document not presented when you examine the documents", "في الاعتماد المستندي، اذكروا المستند غير المقدَّم عند فحص المستندات");
   need(listed.every((x) => set.docs.includes(x.doc) && SHORTS.includes(x.how)), "bad_short", "Name documents of this set, each missing or other than listed", "اختاروا مستندات من هذه المجموعة، كلٌّ منها ناقص أو غير ما تذكره التعليمات");
+  need(shortAdviceOk(set.docs, listed), "short_how", "Say how each document other than listed differs, as you advise it", "اذكروا كيف يختلف كل مستند عمّا تذكره التعليمات، كما تبلغون به");
   need(listed.filter((x) => x.how === "missing").length < set.docs.length, "nothing_received", "None of the documents reached you: record them received once they do", "لم يصلكم أيٌّ من المستندات: سجّلوا استلامها عند وصولها");
   const advise = () => {
     if (!listed.length) return;
