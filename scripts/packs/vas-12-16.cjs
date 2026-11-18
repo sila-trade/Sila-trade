@@ -539,7 +539,8 @@ const shipments = [
   ] },
 ];
 
-module.exports = { SUPPLIER, OTHER_ACCOUNT, S12, S13, S14, S15, S16 };
+module.exports = { SUPPLIER, OTHER_ACCOUNT, S12, S13, S14, S15, S16, IMPORTER, BANK, SELLER_BANK, COUNTRY, OPEN, ADVANCE, AIR_AGENT, SEA_AGENT,
+  proforma, invoice, billOfLading, consignmentNote, deliveryOrder, gccOrigin, deal, linesRows };
 if (require.main === module) {
   const OUT = path.resolve(process.argv[2] ?? "Sila-run-pack-Vas-12-16");
   writePack({ out: OUT, readme: README, shipments }).then((zip) => console.log(zip)).catch((e) => { console.error(e.message ?? e); process.exit(1); });
