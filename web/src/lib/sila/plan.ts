@@ -22,7 +22,7 @@ import { canConfirmPriceChange, messageable, amends, releaseDue, onImporterSide,
 import { dutyOnFiling } from "./filing";
 import { type Bi, listBi, lowerFirst, noStop, owns, tidy, upperFirst, arFor, listIn } from "../i18n";
 import { type BankSet, type ChecklistItem, type Org, type Shipment, type State, type Me } from "./types";
-import { billAmendAsked, billAmending, billAmendingDoc, billAmendText, billIssuer, billStage, billVersion, doAgainstWords, draftBill, eblActiveHolder, eblBackOnPaper, eblHeldBy, eblHeldByView, eblHeldDoc, eblHolderOf, eblLive, eblOf, eblOnFile, eblPassed, eblReached, guaranteeBank, guaranteeGivenBack, guaranteeLine, guaranteeOf, guaranteeReturned, guaranteeOut, guaranteeStage, guaranteeStanding, handOverBy, holdsActiveEbl, isActiveEbl, isEbl, issuedBillDoc, isSurrenderingEbl, lastEblStep, originalsAt, originalsReceived, originalsRecord, originalsSending, originalsSentOut, originalsToReturn, surrenderAsk, telexRelease } from "./bills";
+import { billAmendAsked, billAmending, billAmendingDoc, billAmendText, billIssuer, billStage, billVersion, doAgainstWords, draftBill, eblActiveHolder, eblBackOnPaper, eblHeldBy, eblHeldByView, eblHeldDoc, eblHolderOf, eblLive, eblOf, eblOnFile, eblPassed, eblReached, guaranteeBank, guaranteeGivenBack, guaranteeLine, guaranteeOf, guaranteeReturned, guaranteeOut, guaranteeStage, guaranteeStanding, handOverBy, holdsActiveEbl, isActiveEbl, isEbl, issuedBillDoc, isSurrenderingEbl, lastEblStep, originalsAt, originalsLine, originalsReceived, originalsRecord, originalsSending, originalsSentOut, originalsToReturn, surrenderAsk, telexRelease } from "./bills";
 import type { Term } from "./terms";
 import { issueDeliveryWords } from "./sheet-words";
 import { underLead } from "./file-page";
@@ -2642,7 +2642,8 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
   // the shipping agent, the goods in, outside the banks: the delivery order is collected with an original, still on its way
   if (me.org.id === s.agent && later.some((i) => i.owner === me.org.id && i.type === "DO") && billsAwaited(s) && hasArrived(s, now)) return { tone: "wait",
     title: inLang(tx, msg("lead.planOf.453", { anOriginal: { text: anOriginal(s) } })),
-    body: inLang(tx, msg("lead.planOf.756", { order: { docType: "DO" }, name: { code: `${name(s.importer)}` }, part2: { text: { en: `${originalsSending(s)?.courier ? ` by ${originalsSending(s)!.courier}` : ""}`, ar: `${originalsSending(s)?.courier ? ` عبر ${originalsSending(s)!.courier}` : ""}` } }, name2: { text: { en: name(s.broker ?? s.importer), ar: whoAr(s.broker ?? s.importer) } }, name3: { code: `${name(s.importer)}` } }), { s }),
+    // (where the originals are is bills.ts originalsLine's: to come until whoever holds them records sending them)
+    body: inLang(tx, msg("lead.planOf.756", { order: { docType: "DO" }, where: { text: (({ en, ar }) => ({ en: upperFirst(en), ar }))(originalsLine(me.st, s, me.org.id)!) }, part2: { text: { en: `${originalsSending(s)?.courier ? ` by ${originalsSending(s)!.courier}` : ""}`, ar: `${originalsSending(s)?.courier ? ` عبر ${originalsSending(s)!.courier}` : ""}` } }, name2: { text: { en: name(s.broker ?? s.importer), ar: whoAr(s.broker ?? s.importer) } }, name3: { code: `${name(s.importer)}` } }), { s }),
     primary: message(s.broker ?? s.importer) };
   { const p = agentGuarantee(); if (p) return p; }
   // the seller contracting the carriage, its own documents in, while the forwarder it named still owes what it sends for

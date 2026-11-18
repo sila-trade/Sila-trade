@@ -58,8 +58,12 @@ describe("the original bills outside the banks", () => {
     now += 25 * DAY;
     expect(isActionable(dlv, s, now)).toBe(false);
     expect(planOf("gma", id).title).toBe("Waiting for an original bill of lading");
+    // where the originals are, as bills.ts originalsLine says it to the agent: to come until the supplier records sending
+    // them (manual run E7, file B: the agent read "on their way" before the supplier had sent them)
+    expect(planOf("gma", id).body).toMatch(/^The original bills of lading come to .+ by courier\. .+ collects the delivery order from you against one of them, endorsed by .+\.$/);
     // sent by courier, the importer records them received
     COMMANDS.sendOriginals(st, by(s.exporter), id, "DHL", "DHL-1");
+    expect(planOf("gma", id).body).toMatch(/^The original bills of lading are on their way to .+ by DHL\. /);
     expect(canReceiveBills(st, s, imp)).toBe(true);
     expect(canReceiveBills(st, s, by("mirqab"))).toBe(false);
     const p = planOf("gulf", id);

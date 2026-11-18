@@ -1407,7 +1407,7 @@ export const MESSAGES = {
   "lead.planOf.753": { en: "Every document {part2} calls for is in.", ar: "اكتملت كل المستندات التي يطلبها {part2}.", p: { part2: "text" }, moved: true },
   "lead.planOf.754": { en: "Amendment {openAmendment} is still open, and presenting documents that follow it counts as accepting it.", ar: "التعديل {openAmendment} ما زال مفتوحاً، وتقديم المستندات وفقه يُعدّ قبولاً له.", p: { openAmendment: "code" }, moved: true },
   "lead.planOf.755": { en: "Present them", ar: "قدّموها", moved: true },
-  "lead.planOf.756": { en: "The original bills of lading are on their way to {name}{part2}. {name2} collects the {order} from you against one of them, endorsed by {name3}.", ar: "أصول سند الشحن في طريقها إلى {name}{part2}. ويستلم {name2} {order} منكم مقابل أحدها مظهّراً من {name3}.", p: { name: "code", part2: "text", name2: "text", name3: "code", order: "docType" }, moved: true },
+  "lead.planOf.756": { en: "{where}{part2}. {name2} collects the {order} from you against one of them, endorsed by {name3}.", ar: "{where}{part2}. ويستلم {name2} {order} منكم مقابل أحدها مظهّراً من {name3}.", p: { where: "text", part2: "text", name2: "text", name3: "code", order: "docType" }, moved: true },
   "lead.planOf.757": { en: "Nothing needed from you right now", ar: "لا شيء مطلوب منكم الآن", moved: true },
   "lead.planOf.758": { en: "Your next document is {doc}, once the goods arrive.", ar: "مستندكم التالي {doc}، بعد وصول البضاعة.", p: { doc: "code" }, moved: true },
   "lead.planOf.759": { en: "Your next document is {doc}, once {doc2} is in.", ar: "مستندكم التالي {doc}، بعد ورود {doc2}.", p: { doc: "code", doc2: "code" }, moved: true },
