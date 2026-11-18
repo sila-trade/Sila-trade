@@ -254,6 +254,15 @@ describe("a document's fields and goods, read where they are printed", () => {
     expect(r.number?.value).toBe("TUVR-KR-KUCAS-26-31087");
   });
 
+  it("an inspection report's day of inspection, which its form asks and the check against shipment reads", async () => {
+    const bytes = await pdf([
+      { x: 48, y: 50, s: "KUCAS inspection report", size: 14 },
+      ...row(100, [[48, "Report no."], [250, "Date of inspection"], [420, "Date"]]),
+      ...row(114, [[48, "TUVR-KR-KUCAS-26-31087"], [250, "2 October 2026"], [420, "7 October 2026"]]),
+    ]);
+    expect((await readWithRules("KTIR", bytes)).reading).toMatchObject({ inspectedAt: { value: "2026-10-02" }, date: { value: "2026-10-07" } });
+  });
+
   it("shipping marks running on under a spaced slash keep the space; a reference broken at its slash joins up", async () => {
     const bytes = await pdf([
       { x: 48, y: 50, s: "Packing list", size: 14 },
@@ -385,6 +394,25 @@ describe("a document's fields and goods, read where they are printed", () => {
       ...row(154, [[48, "Hawally Test Imports"], [250, "USD 59,000.00"]]),
     ]);
     expect((await readWithRules("BOE", bytes)).reading).toMatchObject({ number: { value: "FWZ-BOE-26-0930" }, date: { value: "2026-10-10" } });
+  });
+
+  it("a bill of exchange's sum, under its \"Amount\" or in its words: the amount a collection asks is taken from it (manual run E6, F12)", async () => {
+    const boxed = await pdf([
+      { x: 48, y: 50, s: "Bill of exchange", size: 14 },
+      ...row(100, [[48, "Bill of exchange no."], [250, "Date"]]),
+      ...row(114, [[48, "FWZ-BOE-26-0930"], [250, "2026-10-10"]]),
+      ...row(140, [[48, "Drawee"], [250, "Amount"]]),
+      ...row(154, [[48, "Hawally Test Imports"], [250, "USD 59,000.00"]]),
+    ]);
+    expect((await readWithRules("BOE", boxed)).reading).toMatchObject({ total: { value: 59000 }, currency: { value: "USD" } });
+    // the run's draft: its sum in the order to pay, the words the trade prints it in
+    const prose = await pdf([
+      { x: 48, y: 50, s: "Bill of exchange", size: 14 },
+      ...row(100, [[48, "No."], [250, "Date"]]),
+      ...row(114, [[48, "SKN-BOE-26-0621"], [250, "2026-11-12"]]),
+      { x: 48, y: 150, s: "At 60 days after sight pay to the order of Gulf Bank K.S.C.P. USD 45,500.00, drawn on Qibla Test Imports.", size: 10 },
+    ]);
+    expect((await readWithRules("BOE", prose)).reading).toMatchObject({ number: { value: "SKN-BOE-26-0621" }, total: { value: 45500 }, currency: { value: "USD" } });
   });
 
   it("a proforma invoice's number under its own label (the run's \"Proforma no.\", \"PI No.\")", async () => {

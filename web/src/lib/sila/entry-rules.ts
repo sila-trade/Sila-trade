@@ -107,8 +107,23 @@ export function startEntry(type: DocType, s: Shipment, st: Pick<State, "docs" | 
   if (type === "LC") Object.assign(e, { issuingBody: "", currency: "", latestShipment: "", validUntil: "", availableWith: "", calls: [] });
   // the bank's advice states what it asks and by when
   if (type === "BANKADV") Object.assign(e, { currency: "", validUntil: "" });
+  if (STATES_AMOUNT[type]) e.currency ??= "";
   return e;
 }
+
+/**
+ * The documents whose form asks the amount they state, and its currency, each with what signing asks for while either is
+ * missing: a credit's amount (MT700 field 32B), the freight's, a bank's request's (what it asks), a bill of exchange's (an
+ * order to pay a sum certain in money: Geneva Uniform Law on Bills of Exchange, Art. 1(2)), which the amount a
+ * collection asks is taken from (bank.ts dueFrom, askVsInvoice; manual run E6, F12). The blank form, its marks, the sign
+ * check and the form read this one list.
+ */
+export const STATES_AMOUNT: Partial<Record<DocType, [string, string]>> = {
+  LC: ["Enter the credit's currency and amount.", "أدخلوا عملة الاعتماد ومبلغه."],
+  FREIGHT: ["Enter the freight's currency and amount.", "أدخلوا عملة أجور الشحن ومبلغها."],
+  BANKADV: ["Enter the amount the request asks, and its currency.", "أدخلوا المبلغ المطلوب في الطلب وعملته."],
+  BOE: ["Enter the bill of exchange's currency and amount.", "أدخلوا عملة الكمبيالة ومبلغها."],
+};
 
 /** A correction starts from the version it replaces, as its sender stated it: they change what was wrong, not all of it. */
 export function fromPrevious(e: Entered, prev: Doc): Entered {
@@ -215,9 +230,8 @@ export function entryProblem(type: DocType, e: Entered, tx: (en: string, ar: str
   if (type === "DOCONF" && e.basis !== "ce" && !e.body?.trim()) return e.basis === "lab" ? tx("Name the laboratory that tested the equipment.", "اذكروا المختبر الذي فحص الجهاز.") : tx("Name the certification body.", "اذكروا جهة الاعتماد.");
   if (type === "DOCONF" && e.basis !== "ce" && !e.ter?.number?.trim()) return e.basis === "lab" ? tx("Enter the test report's number.", "أدخلوا رقم تقرير الفحص.") : tx("Enter the certificate's number.", "أدخلوا رقم الشهادة.");
   if (type === "DOCONF" && e.ter?.number?.trim() && !e.ter.tested) return e.basis === "mra" ? tx("Enter the date the certificate was issued.", "أدخلوا تاريخ إصدار الشهادة.") : tx("Enter the date of the test report.", "أدخلوا تاريخ تقرير الفحص.");
-  if (type === "LC" && (!e.currency || !(Number(e.total) > 0))) return tx("Enter the credit's currency and amount.", "أدخلوا عملة الاعتماد ومبلغه.");
-  if (type === "FREIGHT" && (!e.currency || !(Number(e.total) > 0))) return tx("Enter the freight's currency and amount.", "أدخلوا عملة أجور الشحن ومبلغها.");
-  if (type === "BANKADV" && (!e.currency || !(Number(e.total) > 0))) return tx("Enter the amount the request asks, and its currency.", "أدخلوا المبلغ المطلوب في الطلب وعملته.");
+  const amount = STATES_AMOUNT[type];
+  if (amount && (!e.currency || !(Number(e.total) > 0))) return tx(...amount);
   if ((type === "INSCERT" || type === "INSPOL") && (e.total !== undefined || e.premium !== undefined) && !e.currency) return tx("Enter the currency of the amounts.", "أدخلوا عملة المبالغ.");
   if ((type === "INSCERT" || type === "INSPOL") && e.premium !== undefined && !(Number(e.premium) >= 0)) return tx("Enter the premium's amount.", "أدخلوا مبلغ قسط التأمين.");
   if (type === "LC" && !e.validUntil) return tx("Enter the credit's expiry date.", "أدخلوا تاريخ انتهاء الاعتماد.");
@@ -245,8 +259,8 @@ export function entryMissing(type: DocType, e: Entered, codes: string[] = [], pa
     if (weighsOnly(type)) { if (!(l.grossKg > 0) && !(l.netKg > 0)) out.push(`lines.${i}.netKg`); }
     else if (k === "packing") { if (!(l.packages > 0)) out.push(`lines.${i}.packages`); if (!(l.grossKg > 0)) out.push(`lines.${i}.grossKg`); }
   });
-  if ((k === "invoice" || type === "LC" || type === "FREIGHT" || type === "BANKADV") && !e.currency) out.push("currency");
-  if ((type === "LC" || type === "FREIGHT" || type === "BANKADV") && !(Number(e.total) > 0)) out.push("total");
+  if ((k === "invoice" || STATES_AMOUNT[type]) && !e.currency) out.push("currency");
+  if (STATES_AMOUNT[type] && !(Number(e.total) > 0)) out.push("total");
   if (type === "LC" && !e.validUntil) out.push("validUntil");
   if (TRANSPORT.includes(type) && e.consignee === undefined) out.push("consignee");
   if (type === "ENTRYDECL" && e.dutyPaid === undefined) out.push("dutyPaid");

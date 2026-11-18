@@ -140,6 +140,8 @@ const LABEL: Partial<Record<Scalar, RegExp>> = {
   // (as insurers print it: "Premium paid", "Premium amount", "Net premium"; R19, D257)
   premium: /^(premium|insurance premium|premium paid|premium amount|premium charged|net premium|total premium|قسط التأمين|القسط)$/,
   verifyRef: /^(verification code|verification no\.?|security code)$/,
+  // (the day an inspection report's goods were inspected: KUCAS)
+  inspectedAt: /^(date of inspection|inspection date|inspected on|date inspected|inspection carried out on|date of examination|تاريخ الفحص|تاريخ المعاينة)$/,
   produced: /^(produced|production|date produced|prod\.? date|production date|date of production|produced on|manufactured on|manufacturing date|date of manufacture|slaughter date|date of slaughter|slaughtered on|latest production|latest production date|latest date of production|produced up to)$/,
   effective: /^(effective (date|from)|cover (effective|commences)( from)?|insurance effective( from)?|attachment date|risk attaches( from)?|date cover attaches|period of cover from)$/,
   buyerName: /^(sold to|bill to|billed to|invoice to|invoiced to|buyer|the buyer|messrs\.?|customer|importer|acheteur|käufer|comprador|alıcı|المشتري|المستورد|اسم المستورد|العميل|السادة)$/,
@@ -251,6 +253,9 @@ function* everyLabeled(rows: Row[], re: RegExp, more = false, ok: (s: string) =>
       for (let n = Math.min(5, words.length - 1); n >= 1; n--) {
         const lab = words.slice(0, n).join(" "), val = words.slice(n).join(" ");
         if (!fits(re, lab) || known(val)) continue;
+        // "Date of inspection": a longer label its first word starts, not that word's label and value; the value under it
+        // is the longer label's (an inspection report's issue date read as the day it inspected)
+        if (!/\d/.test(val) && /^(of|for|and|in|on|at|from|to|by)\s/i.test(val)) break;
         // "No. 7 Lecong Furniture Avenue": a house number and its street, an address line, not a label and its value (R22c)
         if (/^\d+[a-z]?,?\s+\S/i.test(val) && ADDRESS.test(val)) break;
         const below = under(rows, r, cell, more);
@@ -1158,7 +1163,7 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
     if (m) put("incoterm", `${m[1]}${placeOf(m[2]) ? ` ${placeOf(m[2])}` : ""}`, Math.min(placeOf(m[2]) ? 0.95 : 0.8, lab!.conf));
     else { const any = INCOTERMS.exec(text); if (any) put("incoterm", `${any[1]}${placeOf(any[2]) ? ` ${placeOf(any[2])}` : ""}`, 0.75); }
   }
-  for (const k of ["validUntil", "latestShipment", "creditBy", "freeUntil", "produced", "eta", "effective"] as const) if (asked(k)) {
+  for (const k of ["validUntil", "latestShipment", "creditBy", "freeUntil", "produced", "eta", "effective", "inspectedAt"] as const) if (asked(k)) {
     // (the value that reads as a date: beside its label or under it, whichever a form's boxes put it)
     const f = labeled(rows, LABEL[k]!, false, (x) => !!dateIn(x)), v = f && dateIn(f.s);
     if (v) put(k, v.s, Math.min(v.conf, f!.conf));

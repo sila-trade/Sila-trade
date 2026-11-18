@@ -15,7 +15,7 @@ export type Reading = Partial<Record<Scalar, ReadValue>> & { lines?: ReadLine[];
 type Scalar = "number" | "date" | "currency" | "incoterm" | "total" | "packages" | "grossKg" | "netKg" | "vessel" | "voyage" | "flight" | "plate" | "container"
   | "pol" | "pod" | "consigneeName" | "producerName" | "issuingBody" | "validUntil" | "issuedIn" | "legalised" | "verifyRef" | "produced" | "latestShipment" | "creditBy" | "freeUntil" | "premium" | "marks"
   | "creditRef" | "calls" | "cover" | "availableWith" | "rules" | "amendment" | "eta" | "bic" | "payBank" | "payBic" | "payAccount" | "effective" | "buyerName"
-  | "presentationDays" | "tolerance" | "partials" | "consigneeAsked" | "entitlement" | "customsOffice" | "originals" | "charterParty";
+  | "presentationDays" | "tolerance" | "partials" | "consigneeAsked" | "entitlement" | "customsOffice" | "originals" | "charterParty" | "inspectedAt";
 type Spec = { type: "string" | "number" | "boolean"; about: string; format?: string };
 
 const F: Record<Scalar, Spec> = {
@@ -67,6 +67,7 @@ const F: Record<Scalar, Spec> = {
   entitlement: { type: "string", about: "on a customs declaration at the first point of entry: its entitlement number, printed with its barcode" },
   customsOffice: { type: "string", about: "on a customs declaration at the first point of entry: the customs office (port or border post) it was filed at, as printed" },
   originals: { type: "number", about: "on a bill of lading: the number of original bills issued (the full set), as its own box states it (\"3 (three)\", \"THREE\"), only when it prints one; never on a sea waybill" },
+  inspectedAt: { type: "string", format: "date", about: "on an inspection report: the date the goods were inspected, as it states it (YYYY-MM-DD), only when it prints one" },
   charterParty: { type: "string", format: "date", about: "on a bill of lading to be used with charter parties: the date of the charter party it is subject to, as it states it (\"charter party dated 2 November 2026\"), only when it prints one (YYYY-MM-DD)" },
 };
 /** The fields each kind of form asks, and its goods lines' fields: the one list both readers (the model's and the rules') ask by. */
@@ -80,19 +81,22 @@ export const SCALARS: Record<EntryKind, Scalar[]> = {
   credit: ["number", "date", "issuingBody", "currency", "total", "latestShipment", "validUntil", "calls", "cover", "availableWith", "rules", "amendment", "presentationDays", "tolerance", "partials", "consigneeAsked"],
   charges: ["number", "date", "issuingBody", "currency", "total", "premium"],
 };
-/** What a type states beyond its kind's form: a delivery order's free time, a bank's request's amount and day. */
+/** What a type states beyond its kind's form: a delivery order's free time, a bank's request's amount and day, a bill of
+ *  exchange's sum (entry-rules.ts STATES_AMOUNT). */
 // (an insurance document: the voyage it covers and the day its cover takes effect, UCP 600 Art. 28(e), (f)(iii))
 // (a bank's transfer confirmation, the MT103: what was sent and into which account, as its form asks and the check against
 // the proforma uses: 32A, 59)
 // (an invoice's maker, as it prints it, where the goods need a release request naming it: the Ministry of Health's,
 // Resolution 340/2025 Art. 3; manual run 5, M65)
-export const EXTRA: Partial<Record<DocType, Scalar[]>> = { DO: ["freeUntil", "issuingBody"], INV: ["producerName"], BANKADV: ["currency", "total", "validUntil"], SETTLE: ["currency", "total", "payAccount"],
+export const EXTRA: Partial<Record<DocType, Scalar[]>> = { DO: ["freeUntil", "issuingBody"], INV: ["producerName"], BANKADV: ["currency", "total", "validUntil"], BOE: ["currency", "total"], SETTLE: ["currency", "total", "payAccount"],
   INSCERT: ["pol", "pod", "effective"], INSPOL: ["pol", "pod", "effective"],
   // (a paper bill's originals issued, the full set it states: UCP 600 Art. 20(a)(iv))
   // (and the charter party a charter party bill is subject to, by its date: UCP 600 Art. 22(a))
   BL: ["originals", "charterParty"], HBL: ["originals"],
   // (the declaration at the first point of entry: the GCC country, its customs office, and the entitlement number its form asks)
-  ENTRYDECL: ["issuedIn", "customsOffice", "entitlement"] };
+  ENTRYDECL: ["issuedIn", "customsOffice", "entitlement"],
+  // (the day an inspection report's goods were inspected, checked against the day they shipped: engine.ts, KUCAS)
+  KTIR: ["inspectedAt"] };
 /** A field the reader reads under its own name that a type's form keeps under another: the declaration at the first point
  *  of entry keeps its customs office as the body it was filed with (entry.tsx), never the authority heading the page. */
 /** What a form asks that its sender types or ticks, the reader not reading it (entry-rules.ts FORM_ASKS): a choice the
@@ -186,7 +190,8 @@ function same(k: string, a: unknown, b: unknown): boolean {
     return Number.isFinite(x) && Number.isFinite(y) && Math.abs(x - y) < 0.005;
   }
   if (typeof a === "boolean" || typeof b === "boolean") return !!a === !!b;
-  if (["date", "validUntil", "produced", "latestShipment", "creditBy", "freeUntil", "eta"].includes(k)) return day(a) === day(new Date(String(b)).toISOString().slice(0, 10)) || day(a) === day(b);
+  // (a field the list declares a date: never a list of its own, which missed the cover's day and the charter party's)
+  if (F[k as Scalar]?.format === "date") { const t = new Date(String(b)); return (!Number.isNaN(t.getTime()) && day(a) === t.toISOString().slice(0, 10)) || day(a) === day(b); }
   if (k === "hs") return String(a).replace(/\D/g, "") === String(b).replace(/\D/g, "");
   return norm(a) === norm(b);
 }

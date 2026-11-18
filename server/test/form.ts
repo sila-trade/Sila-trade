@@ -9,7 +9,7 @@ import { lawRequires } from "@core/agency";
 import { asksBank, codesAt, partStart } from "@core/engine";
 import { creditCallsOnFile } from "@core/bank";
 import { fabricating } from "@core/env";
-import { AIR, badCode, bareLine, kindOf, TRANSPORT, weighsOnly } from "@core/entry-rules";
+import { AIR, badCode, bareLine, kindOf, STATES_AMOUNT, TRANSPORT, weighsOnly } from "@core/entry-rules";
 import { POSTS } from "@core/catalog";
 import type { Actor } from "@core/policy";
 import type { DocType, Line, Shipment, State } from "@core/types";
@@ -82,8 +82,10 @@ export function formFilled(st: State, s: Shipment, _a: Actor, type: DocType, par
       l[m![2]] = m![2] === "year" ? 2024 : m![2] === "batch" ? batchOnFile(st, s) : m![2] === "produced" ? addDays(AT(), -60) : addDays(AT(), 365);
     }
   }
-  if ((k === "invoice" || type === "LC" || type === "FREIGHT" || type === "BANKADV") && !e.currency) e.currency = s.currency || "USD";
-  if ((type === "LC" || type === "FREIGHT" || type === "BANKADV") && !(Number(e.total) > 0)) e.total = Math.round(s.lines.reduce((x, l) => x + (l.value || 0), 0)) || 10_000;
+  if ((k === "invoice" || STATES_AMOUNT[type]) && !e.currency) e.currency = s.currency || "USD";
+  // (a bill of exchange is drawn for the invoice's amount, as its seller draws it: the file's invoice, to the cent)
+  const invoiced = type === "BOE" ? s.docs.map((d) => st.docs[d]).find((d) => d?.type === "INV" && d.total)?.total : undefined;
+  if (STATES_AMOUNT[type] && !(Number(e.total) > 0)) e.total = invoiced ?? (Math.round(s.lines.reduce((x, l) => x + (l.value || 0), 0)) || 10_000);
   if (type === "LC" && !e.validUntil) e.validUntil = addDays(s.eta, 30);
   // (what a credit calls for unless its applicant ticks more, the transport document as the file holds it: the form
   // offers more, ticked by hand, nothing ticked for it: entry.tsx Calls)

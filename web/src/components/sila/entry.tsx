@@ -296,6 +296,11 @@ function Fields({ type, value, onChange, s, st, doubt, filled, by, part }: { typ
             {date("validUntil", fin === "trust_receipt" ? say(ENTRY_UI.loanRepaidByIfIt) : fin === "murabaha" ? say(ENTRY_UI.pricePayableByIfIt) : say(s?.payment === "cad" && s.collection === "da" ? ENTRY_UI.toAcceptBy : ENTRY_UI.toPayBy))}
           </>;
         })()}
+        {/* the sum the draft orders paid, which the amount the collection asks is taken from (entry-rules.ts STATES_AMOUNT) */}
+        {type === "BOE" && <>
+          {currency(say(ENTRY_UI.currency))}
+          {num("total", say(ENTRY_UI.amount))}
+        </>}
         {type === "LC" && <>
           {value.amendment !== undefined && text("amendment", s && amendmentWaiting(st, s) ? say(ENTRY_UI.amendmentNumber) : say(ENTRY_UI.amendmentNumberLeaveEmptyIf), { ltr: true })}
           {text("issuingBody", say(ENTRY_UI.issuingBank))}
