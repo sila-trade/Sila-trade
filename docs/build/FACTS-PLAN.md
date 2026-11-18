@@ -79,6 +79,28 @@ The agencies' side is out of this work (the owner, 17 November).
 
 Done means: every area's count at zero, the walks passing with step 4's rules, and E1 run again with nothing found.
 
+## Step 7: one table of what each document states (the owner, 18 November)
+
+The owner, on D873 to D877: "ensure that the system around it works identically and well", not tests around one
+planted value. What a document states was written in six places that tests kept in step: the reader's lists
+(server/src/reader/fields.ts SCALARS, EXTRA, TYPED, AS_FIELD), the form's own asks (entry-rules.ts FORM_ASKS,
+STATES_AMOUNT), what the form marks required (entryMissing) and what it refuses (entryProblem), and the form itself
+(entry.tsx, 37 branches by type). A field in one and not another was a defect each time: a bill of exchange's amount
+read nowhere and asked nowhere (D873), an inspection report's day of inspection (D874), a draft's tenor (open).
+
+1. **The table** (web/src/lib/sila/doc-fields.ts): for each type, each field it states: its key, its widget, its label,
+   when the form shows it, when it is required and what the sender is told then, and whether the reader reads it or
+   the sender types it.
+2. **The reader from the table**: the fields it reads per type are the table's; fields.ts keeps only how each field is
+   read (its spec).
+3. **Required from the table**: entryMissing and the required part of entryProblem are one loop over the table's rows;
+   what remains in entryProblem is what a value must be (an IBAN's digits, a date's order).
+4. **The form from the table**: entry.tsx draws the rows; its widgets are a closed list the compiler holds complete.
+5. **One test over all of it**: every type, every row: the reader reads it or it is typed, the form draws it, it is
+   marked and refused while required and empty. No planted values.
+6. **The reader's confidence**: a value read by a loose match (a label run on, a number from a sentence) is never read
+   with full confidence, so the sender confirms it.
+
 ## Progress
 
 | Day | Done | Reads left |
@@ -94,6 +116,7 @@ Done means: every area's count at zero, the walks passing with step 4's rules, a
 | 17 Nov | Step 5: the walk generator takes E1's exceptions as turns for every payment and carriage: the invoice's origin, or its codes, other than the file's, settled by the importer either way; prices under the proforma's; the packing list sent in the invoice's place; a document sent back after its deadline; with the corrected version and the document the file didn't ask, already turns. Found on the way: the broker's sheet said the difference twice (D807); a corrected invoice went to the collecting bank on its own after the collection was paid (D808); the goods taken onto a sibling code were named "Photovoltaic", which led to a pass over every name in the tariff (D809, D810) | 0 |
 | 17 Nov | Step 6, E1 again by hand (SF-26-01024, every party's screens and e-mails, from opening to the release): eleven defects, each fixed at its fact with a test that fails without it (D812 to D822). Three were one fact read several ways: whether a file is still open (now policy.ts openFor), a decision on a document back with its sender (open.ts), the importer's agreement to a price (kept as the differences agreed). Two are for the owner: whether a document added beyond the checklist is checked (Q1), and how a corrected version of an added document reaches customs (F11) | 0 |
 | 18 Nov | Step 3 finished: it had been done for the checks' findings alone and marked done. The steps taken past something still open (twelve kinds) now have one table (went-ahead.ts) that the action recording them, who sees them, their history line and every party's page read; a kind recorded and not listed, or listed and shown nowhere, fails the build and the walks. Found on the way: what was kept was the words said to the one going ahead ("You haven't confirmed…"), read so by the importer, and the declaration's went into the supplier's history (D879) | 0 |
+| 18 Nov | Step 7, parts 1 to 5: one table per document type (doc-fields.ts); the form, signing's marks and refusals and the reader read it, and one test holds every type and every row to it (D880). Found on the way: fields read and shown nowhere (a certificate's reference and production date, a licence's BIC, a flight or plate on every mode, an invoice's issuer, a packing list's totals), an approval's models needed and never refused, a report and a credit's documents refused and never marked, a bill's originals held three ways. Part 6, the reader's confidence, is next | 0 |
 
 ## Pace
 

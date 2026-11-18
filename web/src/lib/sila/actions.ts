@@ -3,7 +3,7 @@ import { billAmending, billDraftOpen, eblActive, eblLive } from "./bills";
 import { versionChanges } from "./doc-words";
 import { CONTACT, HOME, isHome } from "./home";
 import { type Bi, listBi, lowerFirst, arFem, arFor, arN, noStop, owns, side, termsIn, upperFirst, listIn } from "../i18n";
-import { CONSIGNMENT_NOTES, customsAt, itemsNamed, ruleName, nthOf, openingPlace, termsWords, originGroup, isBill, billRow, transportRow, transportRowType, transportDocType, LADING_DOCS, ORIGINALS_BILLS, billOfTitle, CARRIAGE_TYPES, againName, AGENT_NAME, BILL_KINDS, WAYBILLS, COUNTRY, DOC, DOC_GROUPS, billOn, docAs, docNamed, docOn, FROM_ABROAD, hasAgent, incotermOf, PAPER_TYPES, papersFor, PAYMENTS, POSTS, readField, RULES, sellerCarries, TRANSPORT_ITEMS, paymentOf, givesSailing } from "./catalog";
+import { issuesOriginals, CONSIGNMENT_NOTES, customsAt, itemsNamed, ruleName, nthOf, openingPlace, termsWords, originGroup, isBill, billRow, transportRow, transportRowType, transportDocType, LADING_DOCS, billOfTitle, CARRIAGE_TYPES, againName, AGENT_NAME, BILL_KINDS, WAYBILLS, COUNTRY, DOC, DOC_GROUPS, billOn, docAs, docNamed, docOn, FROM_ABROAD, hasAgent, incotermOf, PAPER_TYPES, papersFor, PAYMENTS, POSTS, readField, RULES, sellerCarries, TRANSPORT_ITEMS, paymentOf, givesSailing } from "./catalog";
 import { INCOTERM_RULES } from "./incoterms";
 import { addDays, addEvent, agentAtOpening, agentOf, agentRoleOf, arrivalCome, barredOrigin, blComplete, blDraft, buildChecklist, canonRule, codesAt, containerList, creditBank, creditDoc, datesInOrder, DAY, docOf, dueAt, exemptible, fileCodeAt, fileParties, forwarderAsks, goodsBySupplier, goodsCallFor, goodsOf, goodToAdd, handable, hasArrived, inParts, invoiceCurrency, isActionable, isAsk, isClosed, isDeclared, isDone, isOpen, isReleased, itemFor, joinBi, kybNeed, land, namedParties, nameItems, openedSinceAsked, orderBill, orderOf, originalsHow, owedBy, owedFrom, ownerOf, packingKept, packingListOwed, paperOf, partDocs, partiesOf, partLabel, postNotice, priceDecision, readDocument, recarry, recheck, RELEASED_BY, reorigin, repack, repay, rerule, retariff, reterms, rowSender, ruleApplies, ruleDueAt, ruleNote, rulesAt, shipped, shippedInvoice, stage, standInLines, strangersOn, suppliersOf, transportDoc, uid, wanted } from "./engine";
 import { barredBy, dotted, goodsName, type KwLine, linesUnder, nameFileGoods, tariffLines, tariffReady } from "./tariff";
@@ -1569,7 +1569,7 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
   // A sea waybill, as the parties agreed, has none
   // (a paper bill of lading, or by road the multimodal bill from origin: a document of title, issued in originals)
   // (a bill the importer's own carrier issued to it, under EXW, is in its hands as it sends it: Incoterms 2020 EXW B6)
-  if (ORIGINALS_BILLS.includes(type) && billOfTitle(s)) {
+  if (issuesOriginals(type, s)) {
     const how = originalsHow(s), held = a.org === s.importer && !doc.addedFor && how === "courier";
     s.originals = { how, ...(issued ? { issued } : {}), ...(held ? { receivedAt: now() } : {}) };
   }

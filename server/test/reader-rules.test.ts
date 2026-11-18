@@ -76,7 +76,7 @@ describe("a document's fields and goods, read where they are printed", () => {
     const { reading: r } = await readWithRules("INV", bytes);
     expect(r).toMatchObject({
       number: { value: "GLF-2026-0417" }, date: { value: "2026-10-12", confidence: 0.95 }, currency: { value: "USD", confidence: 1 },
-      incoterm: { value: "FOB Jebel Ali" }, total: { value: 29400, confidence: 1 }, issuingBody: { value: "Gulf Lighting Factory LLC", confidence: 0.7 },
+      incoterm: { value: "FOB Jebel Ali" }, total: { value: 29400, confidence: 1 },
     });
     expect(r.lines).toHaveLength(2);
     expect(r.lines![0]).toMatchObject({ desc: { value: "LED panel light 60x60, 40 W" }, hs: { value: "94051100" }, qty: { value: 1200, confidence: 1 }, unit: { value: "pcs" }, unitPrice: { value: 12.5 }, value: { value: 15000 }, origin: { value: "AE" } });
@@ -835,7 +835,7 @@ describe("a document's fields and goods, read where they are printed", () => {
     expect(r.lines![0]).toMatchObject({ desc: { value: "Porcelain floor tiles 60 x 60 cm, glazed, first choice" }, qty: { value: 3000 }, unit: { value: "m2" }, value: { value: 42000 } });
   });
 
-  it("an invoice's bank under \"Bank details\", not the word under a payment term's \"bank transfer before\"; its seller with the legal form under the name", async () => {
+  it("an invoice's bank under \"Bank details\", not the word under a payment term's \"bank transfer before\"", async () => {
     const inv = await pdf([
       { x: 48, y: 50, s: "Proforma invoice", size: 14 },
       ...row(100, [[48, "Proforma no."], [250, "Date"], [400, "Currency"]]),
@@ -851,8 +851,8 @@ describe("a document's fields and goods, read where they are printed", () => {
     ]);
     const { reading: r } = await readWithRules("INV", inv);
     expect(r.payBank?.value).toBe("Bank of Shenzhen Commerce, Bao'an Branch");
-    // the seller's name the column broke before its legal form
-    expect(r.issuingBody?.value).toBe("Shenzhen Brightcool Appliances Co., Ltd.");
+    // (its seller is the file's: the invoice's table reads no issuer, doc-fields.ts, the owner, 17 November)
+    expect(r.issuingBody).toBeUndefined();
   });
 
   it("a delivery order's free time stated in its text (R10)", async () => {
@@ -1243,7 +1243,7 @@ describe("Arabic, as it is written", () => {
     const { reading: r } = await readWithRules("INV", fixture("inv-arabic.pdf"), { url: "http://ocr" }, seeing(PAGE, asked));
     expect(asked).toEqual(["http://ocr/ocr?pages=1"]);
     expect(r).toMatchObject({ number: { value: "INV-2026-0412" }, date: { value: "2026-10-12" }, currency: { value: "SAR" }, incoterm: { value: "FOB الدمام" }, total: { value: 12500 },
-      buyerName: { value: "شركة بيان للتجارة, الكويت" }, issuingBody: { value: "شركة الخليج للأغذية المحدودة" } });
+      buyerName: { value: "شركة بيان للتجارة, الكويت" } });
     expect(r.lines?.[0]).toMatchObject({ desc: { value: "تمور خلاص معبأة" }, hs: { value: "080410" }, qty: { value: 400 }, unitPrice: { value: 31.25 }, value: { value: 12500 } });
   });
 
@@ -1301,7 +1301,7 @@ describe("Arabic, as it is written", () => {
 });
 
 describe("a scan, read through Sila's OCR", () => {
-  it("a commercial invoice: two-line headings, an HS code under its line, roomy rows, the seller's block and the OCR's doubts", () => {
+  it("a commercial invoice: two-line headings, an HS code under its line, roomy rows and the OCR's doubts", () => {
     const r = readRows("invoice", ocr([
       [40, 40, "Invoice"], [40, 300, "Shipper Information:"],
       [60, 40, "Date:"], [60, 300, "Contact Name: Hadleigh Frank"],
@@ -1321,7 +1321,7 @@ describe("a scan, read through Sila's OCR", () => {
     ]));
     // a date with a two-digit year, and a code the OCR wasn't sure of: marked to check
     expect(r).toMatchObject({ number: { value: "30136" }, date: { value: "2000-07-19", confidence: 0.6 }, incoterm: { value: "CIF" }, currency: { value: "USD", confidence: 0.7 },
-      total: { value: 3443.85 }, issuingBody: { value: "Cash & Long Power Supplies" } });
+      total: { value: 3443.85 } });
     expect(r.lines).toHaveLength(3);
     expect(r.lines![0]).toMatchObject({ desc: { value: "Aluminium Windshield Wiper Assemblies" }, hs: { value: "85124040008" }, qty: { value: 50, confidence: 1 }, unit: { value: "Pr" }, unitPrice: { value: 54.5 }, value: { value: 2725 }, origin: { value: "US" } });
     // the OCR wasn't sure of the amount, but the line's own sum (125 × 3.99) confirms it

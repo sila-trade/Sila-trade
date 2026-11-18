@@ -1,5 +1,5 @@
 import type { Entered } from "./actions";
-import { FORM_ASKS, notOnForm } from "./entry-rules";
+import { docFields, formKey, laidOver } from "./doc-fields";
 import type { DocType, Line } from "./types";
 
 // What Sila's reader read from an uploaded file, laid over the sender's form (server: reader/reader.ts; the request is
@@ -20,9 +20,18 @@ export function withReading(start: Entered, r: ReadForForm, parties: { id: strin
   if (r.mode !== "prefill" || !r.entered) return null;
   const { consigneeName, producerName, lines, ...read } = r.entered;
   const doubt = [...(r.doubt ?? [])];
-  // what the form has no field for stays off it: a packing list's totals, an invoice's issuer (entry-rules.ts notOnForm)
-  const unseen = r.type ? notOnForm(r.type, !!lines?.length) : [];
-  const entered: Entered = { ...start, ...Object.fromEntries(Object.entries(read).filter(([k, v]) => v !== undefined && v !== "" && !unseen.includes(k))) };
+  // only what the document's table reads lands on the form, each as its row puts it (doc-fields.ts): what the form has
+  // no field for (a packing list's totals, its lines' own; an invoice's issuer, the seller on the file) stays off it
+  const rows = r.type ? docFields(r.type) : [], on = r.type ? new Set(laidOver(r.type)) : undefined;
+  let entered: Entered = { ...start };
+  for (const [read_, v] of Object.entries(read)) {
+    // (under the name the form keeps it by: a declaration's customs office is who issued it, an inspection report's
+    // issuer its inspection body)
+    const k = r.type ? formKey(r.type, read_) : read_;
+    if (v === undefined || v === "" || (on && !on.has(k))) continue;
+    const row = rows.find((x) => x.key === k);
+    entered = { ...entered, ...(row?.put && typeof v === "string" ? row.put(v, entered) : { [k]: v }) };
+  }
   // a place read anew sheds the code the form held for the place before it, so Sila's list names it again (a corrected
   // version: "Shekou, China" read over "Shekou Port" kept CNSHK and showed as a change of place; manual run 8, M124)
   for (const [k, c] of [["pol", "polCode"], ["pod", "podCode"]] as const) if (read[k] && read[k] !== start[k] && !read[c]) delete entered[c];
@@ -44,11 +53,11 @@ export function withReading(start: Entered, r: ReadForForm, parties: { id: strin
     entered.consignee = hit?.id ?? "";
     if (!hit) doubt.push("consignee");
   }
-  // the maker, as the type's form asks it (entry-rules.ts FORM_ASKS): a certificate of origin's producer is a company on
+  // the maker, as the type's form asks it (doc-fields.ts): a certificate of origin's producer is a company on
   // the file where it names one (the supplier, when it made the goods); an invoice gives its maker's name as printed, the
   // supplier's own included (manual run 5, M67: the invoice's maker, the supplier, was taken for a party and dropped)
   if (producerName) {
-    const asParty = !!r.type && !!FORM_ASKS[r.type]?.includes("producer");
+    const asParty = rows.some((x) => x.widget === "producer");
     const hit = asParty ? party(producerName) : undefined;
     if (hit) entered.producer = hit.id;
     // a producer that isn't a party on the file: its name as the certificate prints it, for the sender to confirm

@@ -5,7 +5,7 @@ import { coversOn } from "@core/entry-rules";
 import { endsInForm } from "@core/legal-forms";
 import { GENERAL, LIBRARY } from "@core/library";
 import { Unreadable } from "./claude";
-import { AS_FIELD, EXTRA, flightsIn, LINE_FIELDS, ONLY, SCALARS, type ReadLine, type ReadValue, type Reading } from "./fields";
+import { flightsIn, LINE_FIELDS, ONLY, SCALARS, scalarsOf, type ReadLine, type ReadValue, type Reading } from "./fields";
 import { engineText } from "./engine";
 import { ocrText, type OcrConfig } from "./ocr";
 import { garbled, hasText, pdfText, type TextLine } from "./text";
@@ -293,23 +293,6 @@ const sureOf = (rows: Row[], phrase: string) => {
   const row = rows.find((x) => x.text.replace(/\s+/g, " ").includes(phrase.replace(/\s+/g, " ").trim()));
   return row ? Math.min(...row.cells.map((c) => c.c)) : 1;
 };
-/** the heading of the seller's block on an invoice or a packing list */
-const SELLER = /^(seller|shipper|exporter|shipper information|seller \/ exporter|shipper \/ exporter|exporter \/ seller|from|sold by|vendor|supplier|manufacturer|expéditeur|vendeur|exportateur|verkäufer|absender|exporteur|vendedor|exportador|satıcı|ihracatçı|البائع|المصدر)$/;
-/** The name heading a party's block: printed after its heading's colon, or the first line under it that isn't a label. */
-function blockName(rows: Row[], re: RegExp): Found | undefined {
-  for (const [r, row] of rows.entries()) for (const cell of row.cells) {
-    const m = /^(.{2,45}?)\s*[:：]\s*(.*)$/.exec(cell.s), lab = m ? m[1] : cell.s;
-    if (!fits(re, lab)) continue;
-    if (m && /\p{L}{3}/u.test(m[2])) return { s: m[2].trim(), conf: Math.min(0.85, cell.c), label: lab };
-    for (let n = r + 1; n < Math.min(rows.length, r + 8) && rows[n].page === row.page; n++) {
-      const c = rows[n].cells.find((x) => overlap(x, cell) > 0 || Math.abs(x.x0 - cell.x0) < 24);
-      // "Tax ID: …", "Company name / address:": labels inside the block, passed over
-      if (!c || /[:：]/.test(c.s) || known(c.s)) continue;
-      if (/\p{L}{3}/u.test(c.s)) return { s: c.s, conf: Math.min(0.85, c.c), label: lab };
-    }
-  }
-  return undefined;
-}
 /** A company's name the line broke before its legal form ("Al-Kharj Dairy Industries" over "Co."): the form runs on. */
 /** a name's last line, run on from the line above: its legal form, with at most two capitalised words before it
  * ("Cosmétiques SAS" under "Maison Lumière") */
@@ -812,7 +795,8 @@ export async function readWithRules(type: DocType, bytes: Buffer, ocr?: OcrConfi
   }
   if (mixed.length) lines = lines.map((l) => (mixed.includes(l.page) ? asShown(l, shown) : l));
   if (!hasText({ pages: 0, lines, text: lines.map((l) => l.text).join("\n") })) throw new Unreadable(ocr ? "no text could be read" : "no text to read (a scan or a photo)");
-  const reading = readRows(kind, lines, generic ? GENERIC_NO : TYPE_NO[type], EXTRA[type], ENDS_AT_DELIVERY.includes(type));
+  // (what the type states beyond its kind's usual fields, read where asked: a transfer's account, a delivery order's free time)
+  const reading = readRows(kind, lines, generic ? GENERIC_NO : TYPE_NO[type], scalarsOf(type).filter((k) => !SCALARS[kind].includes(k)), ENDS_AT_DELIVERY.includes(type));
   // a bank's request for payment says in its text by when it is to be paid (or its draft accepted)
   if (type === "BANKADV" && !reading.validUntil) { const v = payByIn(lines.map((l) => l.text).join(" ")); if (v) reading.validUntil = rv(v.s, Math.min(0.8, v.conf)); }
   // an air waybill's flights printed in a box a sea form calls "Vessel / voyage" ("QR 128 / QR 1076 13 Nov") are its
@@ -821,17 +805,13 @@ export async function readWithRules(type: DocType, bytes: Buffer, ocr?: OcrConfi
     const v = [reading.vessel.value, reading.voyage?.value].filter(Boolean).join(" "), fl = flightsIn(String(v));
     if (fl !== String(v).trim()) { reading.flight = rv(fl, Math.min(0.85, reading.vessel.confidence)); delete reading.vessel; delete reading.voyage; }
   }
-  // (and what the type states beyond them: a delivery order's free time)
-  const kept0 = generic ? Object.fromEntries(Object.entries(reading).filter(([k]) => k === "number" || k === "date" || (EXTRA[type] ?? []).includes(k as never))) as Reading : reading;
-  // (a field its form keeps under another name: under that name)
-  const as = AS_FIELD[type];
-  const kept = as ? Object.fromEntries(Object.entries(kept0).map(([k, v]) => [as[k as keyof typeof as] ?? k, v])) as Reading : kept0;
-  // (a type whose form asks less, a proforma: only what it asks, its lines too)
+  // (only what the type's table reads, web/src/lib/sila/doc-fields.ts: what a document states that its form has no field
+  // for is never kept, so nothing read reaches the file unseen by its sender)
+  const reads = new Set<string>(scalarsOf(type));
+  const kept = Object.fromEntries(Object.entries(reading).filter(([k]) => k === "lines" || k === "covers" || reads.has(k))) as Reading;
+  // (a type whose form asks less of its lines, a proforma: only those)
   const only = ONLY[type];
-  if (only) {
-    for (const k of Object.keys(kept)) if (k !== "lines" && !only.scalars.includes(k as never)) delete (kept as Record<string, unknown>)[k];
-    if (kept.lines) kept.lines = kept.lines.map((l) => Object.fromEntries(Object.entries(l).filter(([k]) => only.lines.includes(k as keyof ReadLine))) as typeof l);
-  }
+  if (only && kept.lines) kept.lines = kept.lines.map((l) => Object.fromEntries(Object.entries(l).filter(([k]) => only.lines.includes(k as keyof ReadLine))) as typeof l);
   // (what a certificate covers, only as its form asks it: an approval naming a model in its text has no box for it)
   if (kept.covers) {
     const on = coversOn(type) as string[], cov = Object.fromEntries(Object.entries(kept.covers).filter(([k]) => on.includes(k)));
@@ -1364,9 +1344,6 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
     else if (ci) put("issuedIn", ci, Math.min(0.9, sureOf(rows, inline![0])));
     else { const head = rows.slice(0, 4).map((x) => x.text).join(" "), at = countryIn(head); if (at) put("issuedIn", at, 0.75); }
   }
-  // an invoice's or a packing list's issuer is its seller, named at the head of the seller's block (with its legal form
-  // where the column broke the name before it: "Shenzhen Brightcool Appliances" over "Co., Ltd.")
-  if (asked("issuingBody") && !r.issuingBody && (kind === "invoice" || kind === "packing")) { const f = blockName(rows, SELLER); if (f) put("issuingBody", formRunOn(rows, f.s), f.conf); }
   // who issued it, when no label says: the name at the head of the first page, for the sender to check
   if (asked("issuingBody") && !r.issuingBody && kind === "transport") {
     const by = rows.flatMap((x) => x.cells).map((c) => ({ c, m: /^(?:for|signed for|on behalf of)\s+(?:and on behalf of\s+)?(.+?)(?:,?\s+as(?:\s+.*)?)?$/i.exec(c.s) }))// ("For the carrier, as agent" names a role, not the company: the letterhead says who; the capacity after "as", the

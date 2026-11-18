@@ -1,70 +1,122 @@
-import fs from "node:fs";
-import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { entryKind } from "@core/catalog";
-import * as ENTRY from "@core/entry-rules";
-import { entryMissing, FORM_ASKS, STATES_AMOUNT } from "@core/entry-rules";
-import type { DocType } from "@core/types";
-import { AS_FIELD, EXTRA, TYPED, scalarsOf } from "../src/reader/fields";
+import type { Entered } from "@core/actions";
+import { DOC, entryKind, issuesOriginals } from "@core/catalog";
+import { docFields, readsOf, shownRows, stillNeeded, STATES_AMOUNT, valueAt, type FieldCtx, type Row } from "@core/doc-fields";
+import { entryMissing, entryProblem } from "@core/entry-rules";
+import type { DocType, Payment, Shipment } from "@core/types";
+import { SCALARS, scalarsOf } from "../src/reader/fields";
 
-// Every field a form asks is read off the document by Sila's reader, or is said to be typed by hand (the owner, 6
-// November: the first entry declaration's country and customs office were asked and never read). The form's own blocks
-// for each type are held to the list, so a field added to a form without the reader fails here.
+// What each document states is one table (web/src/lib/sila/doc-fields.ts): the form draws its rows, signing marks and
+// refuses by them, the reader reads exactly them. Before 18 November six lists kept by hand held it: a bill of
+// exchange's amount was asked by no form and read by no reader (D873), an inspection report's day of inspection the same
+// (D874), a certificate's reference was read on 19 types that showed it nowhere, and the models an approval names were
+// marked as needed and never refused. These hold every type and every row to the one table, whatever a document says.
 
-/** what the reader reads for a type, under the names its form keeps them */
-const readFor = (t: DocType) => {
-  const kind = entryKind(t);
-  const read = kind ? scalarsOf(t, kind) : ["number", "date", ...(EXTRA[t] ?? [])];
-  return read.map((k) => (AS_FIELD[t] as Record<string, string> | undefined)?.[k] ?? k);
-};
+const TYPES = Object.keys(DOC) as DocType[];
+const tx = (en: string) => en;
+const PAYMENTS: (Payment | undefined)[] = [undefined, "advance", "open", "lc", "cad", "ncv"];
 
-/** what each type's own blocks on the form ask, by the field each writes */
-const formAsks = () => {
-  const src = fs.readFileSync(path.resolve(import.meta.dirname, "../../web/src/components/sila/entry.tsx"), "utf8");
-  const asked = new Map<string, Set<string>>();
-  const add = (types: string[], keys: string[]) => { for (const t of types) { const set = asked.get(t) ?? asked.set(t, new Set()).get(t)!; keys.forEach((k) => set.add(k)); } };
-  const calls = (blk: string) => [...blk.matchAll(/(?:text|num|date)\("(\w+)"/g), ...blk.matchAll(/\b(currency)\(say/g)].map((m) => m[1]);
-  const keysIn = (blk: string) => [...calls(blk), ...[...blk.matchAll(/value\.(\w+)/g), ...blk.matchAll(/set\(\{ (\w+):/g)].map((m) => m[1])];
-  // a block of fields for one type: {type === "X" && <> … </>}, or one whose fields are worked out first: {type === "X" && (() => { … })()}
-  for (const m of src.matchAll(/\{\(?((?:type === "[A-Z0-9_]+"(?: \|\| )?)+)\)? && (<>|\(\(\) => \{)/g)) add([...m[1].matchAll(/"([A-Z0-9_]+)"/g)].map((x) => x[1]), keysIn(src.slice(m.index! + m[0].length, src.indexOf(m[2] === "<>" ? "</>}" : "})()}", m.index))));
-  // a block for a group of types: {CHARGES.includes(type) && <> … </>}, the group as entry-rules.ts lists it: the fields
-  // each type of the group is asked (a branch for one of them, by hand, is that type's own)
-  for (const m of src.matchAll(/\{([A-Z_]+)\.includes\(type\) && <>/g)) {
-    const group = (ENTRY as unknown as Record<string, unknown>)[m[1]];
-    if (Array.isArray(group)) add(group as string[], calls(src.slice(m.index! + m[0].length, src.indexOf("</>}", m.index))));
+/** the figures whose form holds them to a range (a credit's insurance cover, 100 to 200 per cent) */
+const SAMPLE: Record<string, unknown> = { cover: 110 };
+/** A value a row takes as its sender would fill it, whatever the type. */
+function filled(r: Row, c: FieldCtx): unknown {
+  if (r.key in SAMPLE) return SAMPLE[r.key];
+  switch (r.widget) {
+    case "number": return 1;
+    case "date": return "2026-10-01";
+    case "currency": return "USD";
+    case "incoterm": return "FOB Jebel Ali";
+    case "check": return true;
+    case "list": return ["X-1"];
+    case "calls": return [{ type: "INV" }];
+    case "choice": case "country": return r.options?.(c)[0]?.value ?? "KW";
+    // (as its form shows one where it has a form of its own: a SWIFT code, container numbers)
+    default: return r.placeholder ?? "X-1";
   }
-  // one field for one type: {type === "X" && text("key", …)}
-  for (const m of src.matchAll(/type === "([A-Z0-9_]+)"[^\n]{0,120}?(?:text|num|date)\("(\w+)"/g)) add([m[1]], [m[2]]);
-  return asked;
+}
+/** whether a type's form shows a row now (rows are made afresh: by their key) */
+const shows = (c: FieldCtx, r?: Row) => !!r && shownRows(c).some((x) => x.key === r.key);
+const set = (e: Entered, key: string, v: unknown): Entered => {
+  const [head, part] = key.split(".");
+  return (part ? { ...e, [head]: { ...((e as Record<string, object>)[head] ?? {}), [part]: v } } : { ...e, [key]: v }) as Entered;
 };
+/** Every row of a type filled, and a goods line where its form has them. */
+function complete(type: DocType, payment?: Payment, seller = false): Entered {
+  let e: Entered = { lines: [{ desc: { en: "LED panels", ar: "" }, hs: "940542000000", qty: 1, unit: "pcs", unitPrice: 1, value: 1, netKg: 1, grossKg: 2, packages: 1, origin: "CN" }] };
+  // (a row's need may turn on another's value: filled in the form's order, then again)
+  for (let pass = 0; pass < 2; pass++) for (const r of docFields(type)) {
+    const c = { type, value: e, payment, seller };
+    if (valueAt(e, r.key) !== undefined && valueAt(e, r.key) !== "") continue;
+    const v = filled(r, c);
+    e = r.put && typeof v === "string" ? { ...e, ...r.put(v, e) } : set(e, r.key, v);
+    // (a place picked from the list carries its code)
+    if (r.widget === "port") e = set(e, `${r.key}Code`, "CNSHA");
+  }
+  return e;
+}
 
-describe("what a form asks, Sila's reader reads", () => {
-  it("each field of each type's own form is read, or typed by hand", () => {
-    const missing = Object.entries(FORM_ASKS).flatMap(([t, keys]) => keys!.filter((k) => !readFor(t as DocType).includes(k) && !(TYPED[t as DocType] ?? []).includes(k)).map((k) => `${t}.${k}`));
-    expect(missing).toEqual([]);
+describe("each document type's one table", () => {
+  it("the reader reads exactly the rows the table reads, each a field it knows", () => {
+    for (const t of TYPES) expect(scalarsOf(t), t).toEqual(readsOf(t));
+  });
+
+  it("what the rules reader looks for on a kind of document, some type of that kind reads", () => {
+    for (const [kind, fields] of Object.entries(SCALARS)) {
+      const read = new Set(TYPES.filter((t) => (entryKind(t) ?? "paper") === kind).flatMap(readsOf));
+      expect(fields.filter((f) => !read.has(f)), kind).toEqual([]);
+    }
   });
 
   // what Sila reads and its form doesn't show would stand unseen over what the sender confirmed (manual run 29)
-  it("an invoice's total, which its lines are checked against, is a field its form shows", () => {
-    expect(scalarsOf("INV", "invoice")).toContain("total");
-    const src = fs.readFileSync(path.resolve(import.meta.dirname, "../../web/src/components/sila/entry.tsx"), "utf8");
-    expect(src).toMatch(/k === "invoice" && num\("total"/);
+  it("every row is on its form, or confirmed where its sender confirms it, or kept beside the goods lines", () => {
+    for (const t of TYPES) for (const r of docFields(t)) {
+      if (r.confirmed || r.kept || !r.show) { expect(r.confirmed || r.kept || shows({ type: t, value: {} }, r), `${t}.${r.key}`).toBeTruthy(); continue; }
+      // (one shown only so: shown for some file, payment and fields of its own)
+      const files = (["sea", "air", "land"] as const).flatMap((mode) => PAYMENTS.map((payment) => ({ mode, payment, bulk: true, incoterm: "DAP Kuwait", checklist: [{ type: "INV", rule: "G-RELREQ" }] } as unknown as Shipment)));
+      const values: Entered[] = [{}, complete(t), { ...complete(t), basis: "lab" } as Entered, { ...complete(t), amendment: "1" }];
+      const st = { orgs: {}, docs: {} };
+      const shown = files.some((s) => values.some((value) => shows({ type: t, value, s, st, payment: s.payment }, r)));
+      expect(shown, `${t}.${r.key}: shown on no form`).toBe(true);
+    }
   });
 
-  it("the form's blocks for one type ask nothing the list leaves out", () => {
-    // (a type's amount and its days too, num("total"), date("validUntil"), currency(…): its read fields or the list's)
-    const outside = [...formAsks()].flatMap(([t, keys]) => [...keys].filter((k) => !(FORM_ASKS[t as DocType] ?? []).includes(k as never) && !readFor(t as DocType).includes(k)).map((k) => `${t}.${k}`));
-    expect(outside).toEqual([]);
+  it("a row signing needs is marked while it is empty and refused with what its sender is told, its number first", () => {
+    for (const t of TYPES) for (const payment of PAYMENTS) for (const seller of [false, true]) {
+      const full = complete(t, payment, seller);
+      expect(entryProblem(t, full, tx, [], seller, payment), `${t} ${payment ?? ""} filled`).toBeNull();
+      for (const r of docFields(t)) {
+        // (emptied as its own form empties it: a consignee unpicked, a number at none, a list with nothing in it)
+        const value = set(full, r.key, r.empty ? undefined : r.widget === "number" ? 0 : r.widget === "list" || r.widget === "calls" ? [] : "");
+        const say = r.need?.({ type: t, value, payment, seller });
+        if (!say) continue;
+        expect(stillNeeded({ type: t, value, payment, seller }).map((x) => x.key), `${t}.${r.key}`).toContain(r.key);
+        expect(entryMissing(t, value, [], payment), `${t}.${r.key} marked`).toContain(r.key);
+        expect(entryProblem(t, value, tx, [], seller, payment), `${t}.${r.key} refused`).toBe(say.en);
+      }
+    }
+  });
+
+  // a bill's originals issued: read on the bills issued in a set of originals, and confirmed in the sending step for the
+  // same ones (submit.tsx, actions.ts read issuesOriginals). Before 18 November the reader read them on the paper and
+  // house bills, the sending step asked them on the paper bill alone, and the action kept them on the paper and
+  // multimodal bills
+  it("a bill's originals are read on exactly the bills issued in originals", () => {
+    for (const t of TYPES) expect(readsOf(t).includes("originals"), t).toBe(issuesOriginals(t));
+    expect(TYPES.filter((t) => issuesOriginals(t))).toEqual(expect.arrayContaining(["BL", "FBL"]));
   });
 
   // what a rule reads off a document its form never asked stands unseen, or never at all: a bill of exchange's sum, the
   // amount a collection asks (bank.ts dueFrom, askVsInvoice), was asked by no form (manual run E6, F12)
-  it("a document's amount the rules read is asked by its form, marked until filled, and read by the reader", () => {
+  it("a document's amount the rules read is a row its form shows, needs and its reader reads", () => {
     expect(Object.keys(STATES_AMOUNT)).toContain("BOE");
-    for (const t of Object.keys(STATES_AMOUNT) as DocType[]) {
-      expect([...(formAsks().get(t) ?? [])], t).toEqual(expect.arrayContaining(["currency", "total"]));
-      expect(entryMissing(t, { number: "X-1" } as never), t).toEqual(expect.arrayContaining(["currency", "total"]));
-      expect(readFor(t), t).toEqual(expect.arrayContaining(["currency", "total"]));
+    for (const t of Object.keys(STATES_AMOUNT) as DocType[]) for (const k of ["currency", "total"]) {
+      const r = docFields(t).find((x) => x.key === k);
+      expect(shows({ type: t, value: {} }, r), `${t}.${k} shown`).toBe(true);
+      expect(r?.need?.({ type: t, value: {} }), `${t}.${k} needed`).toEqual(STATES_AMOUNT[t]);
+      expect(readsOf(t), t).toContain(k);
     }
+    // an invoice's total, which its lines are checked against, the same
+    expect(shownRows({ type: "INV", value: {} }).some((r) => r.key === "total")).toBe(true);
+    expect(readsOf("INV")).toContain("total");
   });
 });

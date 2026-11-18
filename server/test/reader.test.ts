@@ -70,7 +70,7 @@ describe("what a reader reads", () => {
     const o = compare("PL", r, { number: "nb pl 1", packages: 118, grossKg: 2460.5, lines: [{ desc: { en: "LED panels", ar: "" }, hs: "940540", qty: 5, unit: "pcs", unitPrice: 3, value: 15, netKg: 0, grossKg: 2460.5, packages: 118, origin: "CN" }] });
     expect(o.fields).toMatchObject({ number: "agreed", "lines.0.desc": "agreed", "lines.0.packages": "corrected", "lines.0.grossKg": "corrected", "lines.0.hs": "missed" });
     // the invoice's quantity and value on the line aren't a packing list reader's to read; nor the list's totals, which
-    // are its lines' added up on signing (entry-rules.ts notOnForm)
+    // are its lines' added up on signing (doc-fields.ts: its table reads none)
     expect([o.fields["lines.0.qty"], o.fields.packages, o.fields.grossKg]).toEqual([undefined, undefined, undefined]);
     expect(o).toMatchObject({ agreed: 2, total: 5 });
     expect(prefill(r, 0.9).doubt).toEqual(["packages"]);
@@ -93,7 +93,7 @@ describe("the reader in Sila", () => {
     expect(asked[0].body).toMatchObject({ model: "claude-test", tool_choice: { type: "tool", name: "record_fields" }, messages: [{ content: [{ type: "document", source: { media_type: "application/pdf" } }, { type: "text" }] }] });
     const row = (await pool.query("select reader, agreed, total, outcome, doc from readings where sha256 = $1", [f.sha256])).rows[0];
     // (a packing list's totals are its lines' added up on signing: its form has none, and the measure reads none of them;
-    // entry-rules.ts notOnForm, D856)
+    // doc-fields.ts, D856)
     expect(row).toMatchObject({ reader: "claude:claude-test:v1", agreed: 6, total: 7, outcome: { number: "agreed", date: "agreed", "lines.0.packages": "agreed", "lines.0.grossKg": "agreed", "lines.0.netKg": "corrected" } });
     expect([row.outcome.packages, row.outcome.grossKg, row.outcome.netKg]).toEqual([undefined, undefined, undefined]);
   });

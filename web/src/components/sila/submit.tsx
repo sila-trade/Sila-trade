@@ -4,7 +4,7 @@ import { FileUp, LoaderCircle, ScanText, Sparkles } from "lucide-react";
 import { fmtNum, kwDayOf } from "@/lib/format";
 import { readDocument } from "@/lib/sila/engine";
 import { agentAsk, departureDateAsk, modeTerms } from "@/lib/sila/mode-words";
-import { DOC_GROUPS, givesSailing } from "@/lib/sila/catalog";
+import { DOC_GROUPS, givesSailing, issuesOriginals } from "@/lib/sila/catalog";
 import type { Me } from "@/lib/sila/me";
 import { shareAsk, submitDocument } from "@/lib/sila/store";
 import { ShareAsked } from "./checklist";
@@ -57,7 +57,7 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
   // the file's, as the importer opened it: through the banks under a credit or a collection, else by courier or, as it
   // agreed with the supplier, surrendered at origin (a telex release)
   const [issued, setIssued] = useState<number | undefined>(originalsRecord(s)?.issued);
-  const paperBill = it?.type === "BL" && s.billKind !== "swb";
+  const paperBill = !!it && issuesOriginals(it.type, s);
   const input = useRef<HTMLInputElement>(null);
   const rule = me.st.rules.find((r) => r.id === it?.rule);
 

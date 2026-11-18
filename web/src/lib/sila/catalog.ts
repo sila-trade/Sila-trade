@@ -681,6 +681,11 @@ export const ORIGINALS_BILLS: DocType[] = ["BL", "FBL"];
 /** The file's transport document passes title by endorsement (unless made out straight to a consignee): a bill of lading
  * by sea, not a sea waybill, or the multimodal bill from origin. Before it is in, by what the file asks. */
 export const billOfTitle = (s: Pick<Shipment, "mode" | "multimodal" | "billKind">) => (s.mode === "sea" && s.billKind !== "swb") || (s.mode === "land" && !!s.multimodal);
+/** A transport document issued in a set of originals on this file, its sender stating how many (UCP 600 Art. 20(a)(iv)):
+ * a bill of title of a kind issued in originals (doc-fields.ts reads the count, submit.tsx asks it, actions.ts keeps
+ * it). Before 18 November the reader read it on the paper and house bills, the sending step asked it on the paper bill
+ * alone, and the action kept it on the paper and multimodal bills. */
+export const issuesOriginals = (type: DocType, s?: Pick<Shipment, "mode" | "multimodal" | "billKind">) => ORIGINALS_BILLS.includes(type) && (!s || billOfTitle(s));
 /**
  * A document asked for again, by who can put it right: a certificate is replaced by the authority or body that issued
  * it; the supplier's own papers (the invoice, the packing list) are amended.

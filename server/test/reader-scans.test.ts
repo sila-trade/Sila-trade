@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { PDFDocument } from "pdf-lib";
+import { scalarsOf } from "../src/reader/fields";
 import { readWithRules } from "../src/reader/rules";
 import type { DocType } from "@core/types";
 
@@ -29,8 +30,10 @@ async function scanned(name: string, type: DocType) {
 describe("a scan reads as its digital original", () => {
   for (const [name, type] of [["inv-chicken", "INV"], ["pl-chicken", "PL"], ["coo-chicken", "COO"], ["bl-chicken", "BL"], ["do-rice", "DO"], ["pl-lamps", "PL"]] as const) {
     it(`${name}: every field the original gives`, async () => {
-      const scan = await scanned(name, type), want = digital[name];
-      for (const k of Object.keys(want)) expect(words(scan[k]), k).toBe(words(want[k]));
+      // (what its type's table reads: a packing list's totals and an invoice's issuer, which no form of theirs has, aren't
+      // read since 18 November, doc-fields.ts)
+      const scan = await scanned(name, type), want = digital[name], reads = new Set<string>(scalarsOf(type));
+      for (const k of Object.keys(want).filter((x) => x === "lines" || x === "covers" || reads.has(x))) expect(words(scan[k]), k).toBe(words(want[k]));
     });
   }
 });

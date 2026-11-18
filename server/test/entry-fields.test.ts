@@ -2,6 +2,9 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { autofillMarks, changedFields, withoutFields } from "@core/entry-rules";
 import { withReading } from "@core/form-reading";
+import { DOC } from "@core/catalog";
+import { docFields } from "@core/doc-fields";
+import type { DocType } from "@core/types";
 
 // A form's fields are named one way everywhere: the reader's marks (`covers.batches`), the form's own fields (entry.tsx
 // Check, `data-field`), what Autofill filled and what the sender changed. Autofill counts and tints the fields the form
@@ -24,7 +27,10 @@ describe("a form's field names", () => {
   it("every field the form shows names its key with its marks, the batch, dates and model of a goods line too", () => {
     const src = readFileSync(new URL("../../web/src/components/sila/entry.tsx", import.meta.url), "utf8");
     for (const f of ["batch", "produced", "expires", "model"]) expect(src).toContain(`<Check k={\`lines.\${i}.${f}\`}`);
-    for (const k of ["covers.batches", "covers.packages", "covers.netKg", "ter.number", "ter.tested"]) expect(src).toContain(`<Check k="${k}"`);
+    // (each of a type's own fields is drawn from its row in the table, its marks under the row's key: doc-fields.ts)
+    expect(src).toContain("<Check k={r.key} />");
+    const keys = new Set((Object.keys(DOC) as DocType[]).flatMap((t) => docFields(t).map((r) => r.key)));
+    for (const k of ["covers.batches", "covers.packages", "covers.netKg", "ter.number", "ter.tested"]) expect(keys).toContain(k);
   });
 
   it("a corrected version marks to check only what Sila changed, not what its sender confirmed before (M66)", () => {

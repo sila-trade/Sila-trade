@@ -3,21 +3,19 @@ import { createContext, useContext, useState } from "react";
 import { CircleCheck, CircleDashed, Plus, Trash2 } from "lucide-react";
 import type { Entered } from "@/lib/sila/actions";
 import { APPROVED_BODIES } from "@/lib/sila/agency";
-import { BANK_TYPES, creditCallsUsual, financedBy } from "@/lib/sila/bank";
-import { countriesBy, COUNTRY, DOC, GCC, INCOTERMS, incotermOf, onList, PACKAGE_KINDS, POSTS, TRANSPORT_ITEMS, VEHICLES } from "@/lib/sila/catalog";
-import { orderIssuerField, craftField, SEA_BILL_FIELDS, BORDER_OF_ENTRY } from "@/lib/sila/mode-words";
-import { amendmentWaiting, asksBank, codesAt, fileCodeAt } from "@/lib/sila/engine";
+import { BANK_TYPES, creditCallsUsual } from "@/lib/sila/bank";
+import { countriesBy, DOC, INCOTERMS, incotermOf, onList, PACKAGE_KINDS, POSTS, TRANSPORT_ITEMS, VEHICLES } from "@/lib/sila/catalog";
+import { codesAt, fileCodeAt } from "@/lib/sila/engine";
 import { currencies, lineName, lineOf, tariffReady } from "@/lib/sila/tariff";
 import { type Bi, listIn } from "@/lib/i18n";
 import { type DocType, type Line, type Mode, type Shipment, type State } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { btn, cx, field, label, Select } from "../ui";
 import { useSay, useTx } from "./bits";
-import { callsForWords, fileDeclaresWords, formSeller, payBankLabels, standsInBlock, lineNoWords, namesProducerWords, presentationDaysWords, removeLineWords, toShipperOrderWords } from "@/lib/sila/entry-words";
+import { callsForWords, fileDeclaresWords, formSeller, standsInBlock, lineNoWords, removeLineWords, toShipperOrderWords } from "@/lib/sila/entry-words";
 import { PortPicker } from "./place-picker";
 import { HOME } from "@/lib/sila/home";
 import { fmtMoney } from "@/lib/format";
-import { afterImportField } from "@/lib/sila/goods-words";
 import { TermHelp } from "./explain";
 import { isFoodBy } from "@/lib/sila/law";
 
@@ -26,8 +24,9 @@ import { isFoodBy } from "@/lib/sila/law";
 // the other. Sila's reader fills the form from the document's own file when the sender asks (Autofill), and the sender
 // confirms every field.
 
-import { TRANSPORT, kindOf, asksLineCode, bareLine, blank, r2, entryMissing, COMMERCIAL, PACKING, SEA, AIR, ROAD, CERTIFICATE, PAPER, COVERS_GOODS, CHARGES, weighsOnly, toOrderOffered, type Kind } from "@/lib/sila/entry-rules";
-import { ENTRY_UI, originIssuerLabel } from "@/lib/sila/entry-ui";
+import { kindOf, asksLineCode, bareLine, blank, r2, entryMissing, SEA, AIR, COVERS_GOODS, weighsOnly, toOrderOffered, type Kind } from "@/lib/sila/entry-rules";
+import { ENTRY_UI } from "@/lib/sila/entry-ui";
+import { fieldId, shownRows, valueAt, type FieldCtx, type Row } from "@/lib/sila/doc-fields";
 export { startEntry, fromPrevious, entryProblem, fileCodes, entryMissing, entryOut } from "@/lib/sila/entry-rules";
 
 /**
@@ -72,6 +71,9 @@ export function RequiredNote({ why }: { why?: Bi }) {
  * only where its mark shows (autofill.tsx). `noted`: the field's group says once why it is required (a goods line's
  * batch and dates), so the field doesn't.
  */
+/** A widget the form has no case for: none, as the compiler holds it (doc-fields.ts Widget). */
+const drawn = (w: never): null => { void w; return null; };
+
 function Check({ k, noted }: { k: string; noted?: true }) {
   const say = useSay();
   const missing = useContext(Missing), doubt = useContext(Doubt), law = useContext(Law);
@@ -90,295 +92,135 @@ export function EntryFields({ type, value, onChange, s, st, doubt = [], filled =
 }
 
 function Fields({ type, value, onChange, s, st, doubt, filled, by, part }: { type: DocType; value: Entered; onChange: (e: Entered) => void; s?: Shipment; st: Pick<State, "orgs" | "docs">; doubt: string[]; filled: string[]; by?: string; part?: number }) {
-  const tx = useTx(), say = useSay(), { L } = useT();
-  const missing = useContext(Missing), law = useContext(Law);
+  const tx = useTx(), say = useSay();
+  const law = useContext(Law), missing = useContext(Missing);
   const d = (k: string) => (missing.includes(k) ? required : doubt.includes(k) ? doubtful : filled.includes(k) && autofilled);
   const set = (p: Partial<Entered>) => onChange({ ...value, ...p });
   // how a transport document carries the goods: the file's mode, else the document's own kind
   const carriedBy: Mode = s?.mode ?? (SEA.includes(type) ? "sea" : AIR.includes(type) ? "air" : "land");
-  const text = (k: keyof Entered, lab: string, opts: { ltr?: boolean; required?: boolean; placeholder?: string } = {}) => (
-    <div><label htmlFor={`e-${k}`} className={label}>{lab}{(opts.required || law.some((f) => f.key === k)) && <span className="text-bad"> *</span>}</label>
-      <input id={`e-${k}`} value={String(value[k] ?? "")} onChange={(e) => set({ [k]: e.target.value } as Partial<Entered>)} placeholder={opts.placeholder} className={cx(field, opts.ltr && "ltr", d(k))} /><Check k={k} /></div>
-  );
-  // the currencies with a rate, so the duty and the checks convert at a real one (and one read off the document as it is)
-  const currency = (lab: string) => {
-    const cur = String(value.currency ?? "").trim().toUpperCase(), list = currencies();
-    return (
-      <div><label htmlFor="e-currency" className={label}>{lab}</label>
-        <Select id="e-currency" value={cur} onChange={(e) => set({ currency: e.target.value })} className={cx(field, "ltr", d("currency"))}>
-          {!cur && <option value="" />}
-          {cur && !list.includes(cur) && <option value={cur}>{cur}</option>}
-          {list.map((c) => <option key={c}>{c}</option>)}
-        </Select><Check k="currency" /></div>
-    );
-  };
-  // the Incoterms 2020 rule the document names, and its place as written
-  const incoterm = () => {
-    const { rule, place } = incotermOf(value.incoterm);
-    // (a rule typed in the place, as "CIF Shuwaikh", goes to the rule)
-    const put = (r: string, p: string) => { const m = p.match(new RegExp(`^\\s*(${INCOTERMS.join("|")})\\b\\s*(.*)$`, "i")); set({ incoterm: (m ? `${m[1].toUpperCase()} ${m[2]}` : `${r} ${p}`).trim() }); };
-    return (
-      <div><span className={label}>{say(ENTRY_UI.incotermAndPlace)}</span>
-        <div className="grid grid-cols-[6.5rem_minmax(0,1fr)] gap-2">
-          <Select id="e-incoterm-rule" aria-label={say(ENTRY_UI.incoterm)} value={rule} onChange={(e) => put(e.target.value, place)} className={cx(field, "ltr", d("incoterm"))}>
-            <option value="">—</option>
-            {INCOTERMS.map((t) => <option key={t}>{t}</option>)}
-          </Select>
-          <input id="e-incoterm" aria-label={say(ENTRY_UI.place)} value={place} onChange={(e) => put(rule, e.target.value)} placeholder={say(ENTRY_UI.placeAsOnTheDocument)} className={cx(field, "ltr", d("incoterm"))} />
-        </div><Check k="incoterm" /></div>
-    );
-  };
-  const num = (k: keyof Entered, lab: string, req = false) => (
-    <div><label htmlFor={`e-${k}`} className={label}>{lab}{req && <span className="text-bad"> *</span>}</label>
-      <input id={`e-${k}`} type="number" min={0} step="any" value={value[k] === undefined ? "" : String(value[k])} onChange={(e) => set({ [k]: e.target.value === "" ? undefined : Number(e.target.value) } as Partial<Entered>)} className={cx(field, "ltr", d(k))} /><Check k={k} /></div>
-  );
-  const date = (k: "date" | "validUntil" | "produced" | "inspectedAt" | "latestShipment" | "creditBy" | "freeUntil" | "effective" | "charterParty", lab: string) => (
-    <div><label htmlFor={`e-${k}`} className={label}>{lab}</label><input id={`e-${k}`} type="date" value={String(value[k] ?? "").slice(0, 10)} onChange={(e) => set({ [k]: e.target.value })} className={cx(field, "ltr", d(k))} /><Check k={k} /></div>
-  );
-  const covers = value.covers ?? {};
-  const setCovers = (p: Partial<NonNullable<Entered["covers"]>>) => set({ covers: { ...covers, ...p } });
   const parties = (s ? [s.importer, s.broker, s.exporter, s.forwarder, s.bank] : []).filter((x, i, a): x is string => !!x && a.indexOf(x) === i);
+  // every field the document states, as its table lays it out (doc-fields.ts): the form draws its rows and nothing else
+  const ctx: FieldCtx = { type, value, s, st, by, payment: s?.payment };
+  const rows = shownRows(ctx);
   const k = kindOf(type);
-  return (
-    <div className="space-y-4">
-      <div className="grid gap-3 sm:grid-cols-2">
-        {text("number", say(ENTRY_UI.numberOnTheDocument), { ltr: true, required: true })}
-        {date("date", say(ENTRY_UI.dateOnTheDocument))}
-        {COMMERCIAL.includes(type) && <>{currency(say(ENTRY_UI.currency))}{incoterm()}</>}
-        {/* the total the document prints, as Sila read it or its sender types it: the lines are checked against it (engine.ts
-            "Invoice adds up"), so it is shown for the sender to confirm, never kept unseen (manual run 29) */}
-        {k === "invoice" && num("total", say(ENTRY_UI.totalAsTheDocumentStates))}
-        {type === "DO" && date("freeUntil", say(ENTRY_UI.lastDayOfFreeTime))}
-        {/* uploaded by the importer's side as received, the delivery order names who issued it (the agent or the cargo
-            terminal), for the filing package to say */}
-        {type === "DO" && st.orgs[by ?? ""]?.kind !== "carrier" && <div className="sm:col-span-2">{text("issuingBody", L(orderIssuerField(carriedBy)))}</div>}
-        {/* an export declaration states its goods' value line by line, in the currency it declares them in */}
-        {type === "EXPORTDECL" && currency(say(ENTRY_UI.currency))}
-        {/* the marks printed on the packages: the declaration's "marks and numbers" */}
-        {PACKING.includes(type) && !weighsOnly(type) && <div className="sm:col-span-2">{text("marks", say(ENTRY_UI.shippingMarksAsPrintedOn), { ltr: true, placeholder: "AL-SANABEL / KUWAIT / 1-900" })}</div>}
-        {type === "INV" && s?.payment === "lc" && text("creditRef", say(ENTRY_UI.letterOfCreditNumberAs), { ltr: true })}
-        {/* under a credit the invoice is made out to the applicant (UCP 600 Art. 18(a)(ii)) */}
-        {type === "INV" && s?.payment === "lc" && text("buyerName", say(ENTRY_UI.madeOutToAsThe))}
-        {/* an invoice whose goods ship in parts, each on a file of its own: this file's part is what its packing list lists */}
-        {type === "INV" && <label className="flex items-start gap-2 text-[13px] sm:col-span-2"><input id="e-partial" type="checkbox" checked={!!value.partial} onChange={(e) => set({ partial: e.target.checked })} className="mt-0.5 size-4 shrink-0" />
-          <span>{say(ENTRY_UI.partialShipment)}<span className="block text-[12px] text-muted">{say(ENTRY_UI.tickIfThisInvoiceCovers)}</span></span></label>}
-        {/* a D-term price: what it includes after import, where the invoice shows it apart (Kuwait's duty and taxes, the
-            delivery after import), taken off the customs value (value.ts afterImport) */}
-        {type === "INV" && /^D/.test(incotermOf(value.incoterm || s?.incoterm).rule) && <div className="sm:col-span-2">{num("afterImport", L(afterImportField))}</div>}
-        {/* medical, health and cosmetic products: the Ministry of Health releases them on an invoice naming their maker */}
-        {type === "INV" && !!s?.checklist.some((i) => i.rule === "G-RELREQ") && text("producerName", say(ENTRY_UI.makerAsTheInvoiceNames))}
-        {/* the seller's bank, where money moves on the document (asksBank); the seller filling its own is asked for its own */}
-        {asksBank(type, s?.payment) && <>
-          <div className="sm:col-span-2">{text("payBank", say(payBankLabels(s, by).bank), { required: true })}</div>
-          {text("payBic", say(ENTRY_UI.swiftCodeBic), { ltr: true, required: true, placeholder: "HDFCINBBDEL" })}
-          {text("payAccount", say(payBankLabels(s, by).account), { ltr: true, required: true })}
-        </>}
-        {TRANSPORT.includes(type) && <>
-          <div className="sm:col-span-2">{text("issuingBody", AIR.includes(type) ? say(ENTRY_UI.issuedByTheAirlineOr) : say(ENTRY_UI.issuedByTheCarrierOr))}</div>
-          {SEA.includes(type) && <>{text("vessel", say(SEA_BILL_FIELDS.vessel), { ltr: true })}{text("voyage", say(SEA_BILL_FIELDS.voyage), { ltr: true })}</>}
-          {/* bulk on a chartered vessel: the bill says it is subject to the charter party, and of which date (UCP 600 Art. 22 a) */}
-          {type === "BL" && s?.bulk && date("charterParty", say(ENTRY_UI.charterPartyDatedAsThe))}
-          {AIR.includes(type) && text("flight", say(craftField("air")), { ltr: true })}
-          {ROAD.includes(type) && text("plate", say(ENTRY_UI.truckPlate), { ltr: true })}
-          <div><PortPicker id="e-pol" label={say(ENTRY_UI.loadedAt)} mode={carriedBy} from={s?.origin.from ?? s?.origin.country ?? ""} also={s?.origin.country}
-            code={value.polCode} name={value.pol} onChange={(p) => set({ pol: p?.name ?? "", polCode: p?.code })} onType={(q) => set({ pol: q, polCode: undefined })} /><Check k="pol" /></div>
-          {/* where the goods come in: the ports by sea, the airport by air, the border posts by land */}
-          <div><label htmlFor="e-pod" className={label}>{carriedBy === "land" ? say(BORDER_OF_ENTRY) : carriedBy === "air" ? say(ENTRY_UI.arrivesAt) : say(ENTRY_UI.dischargedAt)}</label>
-            <Select id="e-pod" value={Object.keys(POSTS).find((k) => (value.podCode && POSTS[k].locode === value.podCode) || POSTS[k].name.en === value.pod) ?? ""}
-              onChange={(e) => { const p = POSTS[e.target.value]; set({ pod: p?.name.en ?? "", podCode: p?.locode }); }} className={cx(field, d("pod"))}>
+  /** a row's value, and the change it makes: a part of a field (`ter.number`, `covers.models`) through its parent */
+  const get = (r: Row) => (r.get ? r.get(value) : valueAt(value, r.key));
+  const put = (r: Row, v: unknown) => {
+    if (r.put) return set(r.put(String(v ?? ""), value));
+    const [top, part] = r.key.split(".");
+    if (!part) return set({ [top]: v } as Partial<Entered>);
+    if (top === "ter") return set({ ter: { number: value.ter?.number ?? "", tested: value.ter?.tested ?? "", [part]: v } });
+    return set({ covers: { ...(value.covers ?? {}), [part]: v } } as Partial<Entered>);
+  };
+  const starred = (r: Row) => !!r.need?.(ctx) || law.some((f) => f.key === r.key);
+  const head = (r: Row, id: string) => <label htmlFor={id} className={label}>{say(r.label(ctx))}{starred(r) && <span className="text-bad"> *</span>}</label>;
+  const wrap = (r: Row, body: React.ReactNode) => <div key={r.key} className={cx(r.wide && "sm:col-span-2")}>{body}<Check k={r.key} /></div>;
+  const draw = (r: Row): React.ReactNode => {
+    const id = fieldId(r), v = get(r);
+    switch (r.widget) {
+      case "text": return wrap(r, <>{head(r, id)}
+        <input id={id} value={String(v ?? "")} onChange={(e) => put(r, e.target.value)} placeholder={r.placeholder} className={cx(field, r.ltr && "ltr", d(r.key))} /></>);
+      case "body": return wrap(r, <>{head(r, id)}
+        <input id={id} list="e-bodies" value={String(v ?? "")} onChange={(e) => put(r, e.target.value)} className={cx(field, d(r.key))} />
+        <datalist id="e-bodies">{APPROVED_BODIES.map((x) => <option key={x} value={x} />)}</datalist></>);
+      case "number": return wrap(r, <>{head(r, id)}
+        <input id={id} type="number" min={0} step="any" value={v === undefined || v === null ? "" : String(v)} onChange={(e) => put(r, e.target.value === "" ? undefined : Number(e.target.value))} className={cx(field, "ltr", d(r.key))} /></>);
+      case "date": return wrap(r, <>{head(r, id)}
+        <input id={id} type="date" value={String(v ?? "").slice(0, 10)} onChange={(e) => put(r, e.target.value)} className={cx(field, "ltr", d(r.key))} /></>);
+      case "list": return wrap(r, <>{head(r, id)}
+        <ListInput id={id} value={v as string[] | undefined} onChange={(x) => put(r, x)} placeholder={r.placeholder} className={cx(field, "ltr", d(r.key))} />
+        {r.hint && !(v as string[] | undefined)?.length && <p className="mt-1 text-[12px] text-muted">{say(r.hint)}</p>}</>);
+      case "currency": {
+        // (the currencies with a rate, so the duty and the checks convert at a real one, and one read off the document as it is)
+        const cur = String(v ?? "").trim().toUpperCase(), list = currencies();
+        return wrap(r, <>{head(r, id)}
+          <Select id={id} value={cur} onChange={(e) => put(r, e.target.value)} className={cx(field, "ltr", d(r.key))}>
+            {!cur && <option value="" />}
+            {cur && !list.includes(cur) && <option value={cur}>{cur}</option>}
+            {list.map((c) => <option key={c}>{c}</option>)}
+          </Select></>);
+      }
+      case "incoterm": {
+        // (the Incoterms 2020 rule the document names, and its place as written; a rule typed in the place goes to the rule)
+        const { rule, place } = incotermOf(value.incoterm);
+        const to = (ru: string, p: string) => { const m = p.match(new RegExp(`^\\s*(${INCOTERMS.join("|")})\\b\\s*(.*)$`, "i")); set({ incoterm: (m ? `${m[1].toUpperCase()} ${m[2]}` : `${ru} ${p}`).trim() }); };
+        return wrap(r, <><span className={label}>{say(r.label(ctx))}</span>
+          <div className="grid grid-cols-[6.5rem_minmax(0,1fr)] gap-2">
+            <Select id="e-incoterm-rule" aria-label={say(ENTRY_UI.incoterm)} value={rule} onChange={(e) => to(e.target.value, place)} className={cx(field, "ltr", d("incoterm"))}>
               <option value="">—</option>
-              {Object.entries(POSTS).filter(([, p]) => p.mode === carriedBy).map(([k, p]) => <option key={k} value={k}>{tx(p.name.en, p.name.ar)}</option>)}
-            </Select><Check k="pod" /></div>
-          {SEA.includes(type) && <div className="sm:col-span-2">{text("container", say(ENTRY_UI.containerNumbersAsOnThe), { ltr: true, placeholder: "MSKU1234565, MSKU7654321" })}</div>}
-          {num("packages", say(ENTRY_UI.packages))}{num("grossKg", say(ENTRY_UI.grossWeightKg))}
-          <div className="sm:col-span-2"><label htmlFor="e-consignee" className={label}>{say(ENTRY_UI.consigneeNamedOnIt)}</label>
-            <Select id="e-consignee" value={value.consignee === undefined ? "" : value.consignee || "__other"} onChange={(e) => set({ consignee: e.target.value === "__other" ? "" : e.target.value || undefined })} className={cx(field, d("consignee"))}>
-              <option value="">—</option>
-              {/* a bill made out "to order" is to the shipper's order, endorsed on (URC 522, UCP 600 Art. 20) */}
-              {parties.map((p) => <option key={p} value={p}>{p === s?.exporter && toOrderOffered(type, s) ? say(toShipperOrderWords(st.orgs[p]?.name ?? { en: p, ar: p })) : tx(st.orgs[p]?.name.en ?? p, st.orgs[p]?.name.ar ?? p)}</option>)}
-              <option value="__other">{say(ENTRY_UI.someoneElse)}</option>
-            </Select><Check k="consignee" /></div>
-        </>}
-        {type === "ENTRYDECL" && <>
-          <div><label htmlFor="e-issuedIn" className={label}>{say(ENTRY_UI.countryOfTheFirstPoint)}</label>
-            <Select id="e-issuedIn" value={value.issuedIn ?? ""} onChange={(e) => set({ issuedIn: e.target.value })} className={cx(field, d("issuedIn"))}>
-              <option value="">—</option>
-              {GCC.filter((c) => c !== "KW").map((c) => <option key={c} value={c}>{tx(COUNTRY[c].en, COUNTRY[c].ar)}</option>)}
-            </Select><Check k="issuedIn" /></div>
-          {text("issuingBody", say(ENTRY_UI.customsOffice))}
-          {text("entitlement", say(ENTRY_UI.entitlementNumberFromTheBarcode), { ltr: true })}
-          {/* paid there, or carried on in transit under seal (duty then paid in Kuwait): the sender picks, nothing preset */}
-          <div><label htmlFor="e-dutyPaid" className={label}>{say(ENTRY_UI.dutyThere)}</label>
-            <Select id="e-dutyPaid" value={value.dutyPaid === undefined ? "" : value.dutyPaid ? "paid" : "transit"} onChange={(e) => set({ dutyPaid: e.target.value === "" ? undefined : e.target.value === "paid" })} className={cx(field, d("dutyPaid"))}>
-              <option value="">—</option>
-              <option value="paid">{say(ENTRY_UI.theDutyWasPaidThere)}</option>
-              <option value="transit">{say(ENTRY_UI.inTransitThere)}</option>
-            </Select><Check k="dutyPaid" /></div>
-        </>}
-        {type === "COO" && <>
-          <div><label htmlFor="e-form" className={label}>{say(ENTRY_UI.form)}</label>
-            <Select id="e-form" value={value.form ?? "general"} onChange={(e) => set({ form: e.target.value as Entered["form"] })} className={field}>
-              <option value="general">{say(ENTRY_UI.generalCertificateOfOrigin)}</option>
-              <option value="gcc">{say(ENTRY_UI.gccCertificateOfOrigin)}</option>
-              <option value="arab">{say(ENTRY_UI.arabGaftaCertificateOfOrigin)}</option>
-            </Select></div>
-          <div><label htmlFor="e-issuedIn" className={label}>{say(ENTRY_UI.issuedIn)}</label>
-            <Select id="e-issuedIn" value={value.issuedIn ?? ""} onChange={(e) => set({ issuedIn: e.target.value })} className={cx(field, d("issuedIn"))}>
-              <option value="">—</option>
-              {countriesBy((n) => tx(n.en, n.ar)).map(([code, n]) => <option key={code} value={code}>{tx(n.en, n.ar)}</option>)}
-            </Select><Check k="issuedIn" /></div>
-          {text("issuingBody", say(originIssuerLabel(value.form)))}
-          {/* the producer the certificate names (the supplier sending it, when it made the goods): a duty-free origin's, and
-              any certificate's where an anti-dumping duty names its producers (manual run M8 F83) */}
-          {s && <label className="flex items-center gap-2 self-end pb-2 text-[13px] sm:col-span-2"><input type="checkbox" checked={value.producer === formSeller(s, by)} onChange={(e) => set({ producer: e.target.checked ? formSeller(s, by) : undefined, ...(e.target.checked ? { producerName: "" } : {}) })} />{say(namesProducerWords(st.orgs[formSeller(s, by)]?.name))}</label>}
-          {/* another producer: its name as the certificate prints it (customs checks it with the chamber) */}
-          {s && value.producer !== formSeller(s, by) && <div className="sm:col-span-2">{text("producerName", say(ENTRY_UI.producerAsTheCertificateNames))}</div>}
-          <label className="flex items-center gap-2 self-end pb-2 text-[13px]"><input type="checkbox" checked={!!value.legalised} onChange={(e) => set({ legalised: e.target.checked })} />{say(ENTRY_UI.stampedAndLegalised)}</label>
-        </>}
-        {CERTIFICATE.includes(type) && <>{type === "KTIR"
-          ? <div><label htmlFor="e-body" className={label}>{say(ENTRY_UI.inspectionBody)}<span className="text-bad"> *</span></label>
-              <input id="e-body" list="e-bodies" value={value.body ?? ""} onChange={(e) => set({ body: e.target.value, issuingBody: e.target.value })} className={cx(field, d("body"))} /><Check k="body" />
-              <datalist id="e-bodies">{APPROVED_BODIES.map((x) => <option key={x} value={x} />)}</datalist></div>
-          : type === "DOCONF" ? text("issuingBody", say(ENTRY_UI.signedByTheManufacturer))
-          : text("issuingBody", say(ENTRY_UI.issuedBy))}{type !== "DOCONF" && date("validUntil", say(ENTRY_UI.validUntil))}</>}
-        {type === "DOCONF" && <>
-          <div><label htmlFor="e-basis" className={label}>{say(ENTRY_UI.whatItRestsOn)}<span className="text-bad"> *</span></label>
-            <Select id="e-basis" value={value.basis ?? ""} onChange={(e) => set({ basis: (e.target.value || undefined) as Entered["basis"] })} className={cx(field, d("basis"))}>
-              <option value="">—</option>
-              <option value="ce">{say(ENTRY_UI.ceMarkingTheEuDeclaration)}</option>
-              <option value="lab">{say(ENTRY_UI.testReportsFromAnIso)}</option>
-              <option value="mra">{say(ENTRY_UI.certificateFromAnIsoIec)}</option>
-            </Select><Check k="basis" /></div>
-          {value.basis && value.basis !== "ce" && <div><label htmlFor="e-body" className={label}>{value.basis === "lab" ? say(ENTRY_UI.laboratory) : say(ENTRY_UI.certificationBody)}<span className="text-bad"> *</span></label>
-            <input id="e-body" value={value.body ?? ""} onChange={(e) => set({ body: e.target.value })} className={cx(field, d("body"))} /><Check k="body" /></div>}
-          {value.basis && <div><label htmlFor="e-ter" className={label}>{value.basis === "mra" ? say(ENTRY_UI.certificateNumber) : value.basis === "lab" ? say(ENTRY_UI.testReportNumber) : say(ENTRY_UI.testReportNumberIfIt)}{value.basis !== "ce" && <span className="text-bad"> *</span>}</label>
-            <input id="e-ter" value={value.ter?.number ?? ""} onChange={(e) => set({ ter: { number: e.target.value, tested: value.ter?.tested ?? "" } })} className={cx(field, "ltr", d("ter.number"))} /><Check k="ter.number" /></div>}
-          {!!value.ter?.number?.trim() && <div><label htmlFor="e-ter-tested" className={label}>{value.basis === "mra" ? say(ENTRY_UI.issuedOn) : say(ENTRY_UI.reportDate)}</label><input id="e-ter-tested" type="date" value={value.ter?.tested?.slice(0, 10) ?? ""} onChange={(e) => set({ ter: { number: value.ter?.number ?? "", tested: e.target.value } })} className={cx(field, d("ter.tested"))} /><Check k="ter.tested" /></div>}
-        </>}
-        {type === "GTEC" && text("verifyRef", say(ENTRY_UI.gctsNumberUnderItsQr), { ltr: true })}
-        {type === "HEALTH" && <>{text("verifyRef", say(ENTRY_UI.referenceToVerifyItWith), { ltr: true })}{date("produced", say(ENTRY_UI.latestProductionDateItCovers))}</>}
-        {type === "KTIR" && <>{date("inspectedAt", say(ENTRY_UI.inspectedOn))}
-          <div><label htmlFor="e-ter" className={label}>{say(ENTRY_UI.technicalEvaluationReportNumber)}{!value.gcc?.trim() && <span className="text-bad"> *</span>}</label><input id="e-ter" value={value.ter?.number ?? ""} onChange={(e) => set({ ter: { number: e.target.value, tested: value.ter?.tested ?? "" } })} className={cx(field, "ltr", d("ter.number"))} /><Check k="ter.number" /></div>
-          {!!value.ter?.number?.trim() && <div><label htmlFor="e-ter-tested" className={label}>{say(ENTRY_UI.testedOn)}</label><input id="e-ter-tested" type="date" value={value.ter?.tested?.slice(0, 10) ?? ""} onChange={(e) => set({ ter: { number: value.ter?.number ?? "", tested: e.target.value } })} className={cx(field, d("ter.tested"))} /><Check k="ter.tested" /></div>}
-          {!value.ter?.number?.trim() && text("gcc", say(ENTRY_UI.orTheGccConformityCertificate), { ltr: true })}</>}
-        {PAPER.includes(type) && <>{text("issuingBody", say(ENTRY_UI.issuedBy))}{date("validUntil", say(ENTRY_UI.validUntil))}</>}
-        {CHARGES.includes(type) && <>
-          {text("issuingBody", type === "FREIGHT" ? say(ENTRY_UI.issuedByTheForwarderOr) : say(ENTRY_UI.insurer))}
-          {currency(say(ENTRY_UI.currency))}
-          {type === "FREIGHT" ? num("total", say(ENTRY_UI.freightToKuwait)) : <>{num("total", say(ENTRY_UI.sumInsured))}{num("premium", say(ENTRY_UI.premiumPaidIfItStates))}</>}
-          {/* the voyage the insurance covers, and the day its cover takes effect where it states one (UCP 600 Art. 28(e), (f)(iii)) */}
-          {type !== "FREIGHT" && <>
-            <div><PortPicker id="e-pol" label={say(ENTRY_UI.voyageFrom)} mode={carriedBy} from={s?.origin.from ?? s?.origin.country ?? ""}
-              code={value.polCode} name={value.pol} onChange={(p) => set({ pol: p?.name ?? "", polCode: p?.code })} onType={(q) => set({ pol: q, polCode: undefined })} /><Check k="pol" /></div>
-            {/* by land the voyage ends at one of Kuwait's border posts, which no UN/LOCODE lists: picked from the posts */}
-            {carriedBy === "land" ? <div><label htmlFor="e-pod" className={label}>{say(ENTRY_UI.voyageTo)}</label>
-              <Select id="e-pod" value={Object.keys(POSTS).find((k) => POSTS[k].name.en === value.pod) ?? ""}
-                onChange={(e) => { const p = POSTS[e.target.value]; set({ pod: p?.name.en ?? "", podCode: p?.locode }); }} className={cx(field, d("pod"))}>
-                <option value="">—</option>
-                {Object.entries(POSTS).filter(([, p]) => p.mode === "land").map(([k, p]) => <option key={k} value={k}>{tx(p.name.en, p.name.ar)}</option>)}
-              </Select><Check k="pod" /></div>
-            : <div><PortPicker id="e-pod" label={say(ENTRY_UI.voyageTo)} mode={carriedBy} from={HOME.country}
-              code={value.podCode} name={value.pod} onChange={(p) => set({ pod: p?.name ?? "", podCode: p?.code })} onType={(q) => set({ pod: q, podCode: undefined })} /><Check k="pod" /></div>}
-            {date("effective", say(ENTRY_UI.coverEffectiveFromIfIt))}
-          </>}
-        </>}
-        {type === "SETTLE" && <>
-          {currency(say(ENTRY_UI.currency))}
-          {num("total", say(ENTRY_UI.amountSent))}
-          <div className="sm:col-span-2">{text("payAccount", say(ENTRY_UI.accountPaidIntoAsThe), { ltr: true })}</div>
-        </>}
-        {type === "BANKADV" && (() => {
-          // (financed by the bank, its document is the trust receipt the importer signs, or the Murabaha contract)
-          const fin = s ? financedBy(s) : undefined;
-          return <>
-            {currency(say(ENTRY_UI.currency))}
-            {num("total", fin === "trust_receipt" ? say(ENTRY_UI.amountOfTheTrustReceipt) : fin === "murabaha" ? say(ENTRY_UI.amountOfTheContract) : say(ENTRY_UI.amountItAsks))}
-            {date("validUntil", fin === "trust_receipt" ? say(ENTRY_UI.loanRepaidByIfIt) : fin === "murabaha" ? say(ENTRY_UI.pricePayableByIfIt) : say(s?.payment === "cad" && s.collection === "da" ? ENTRY_UI.toAcceptBy : ENTRY_UI.toPayBy))}
-          </>;
-        })()}
-        {/* the sum the draft orders paid, which the amount the collection asks is taken from (entry-rules.ts STATES_AMOUNT) */}
-        {type === "BOE" && <>
-          {currency(say(ENTRY_UI.currency))}
-          {num("total", say(ENTRY_UI.amount))}
-        </>}
-        {type === "LC" && <>
-          {value.amendment !== undefined && text("amendment", s && amendmentWaiting(st, s) ? say(ENTRY_UI.amendmentNumber) : say(ENTRY_UI.amendmentNumberLeaveEmptyIf), { ltr: true })}
-          {text("issuingBody", say(ENTRY_UI.issuingBank))}
-          {currency(say(ENTRY_UI.currency))}
-          {num("total", say(ENTRY_UI.amount))}
-          {text("availableWith", say(ENTRY_UI.availableWithTheBankIt))}
-          <div><label htmlFor="e-rules" className={label}>{say(ENTRY_UI.applicableRulesField40e)}</label>
-            <Select id="e-rules" value={value.rules ?? ""} onChange={(e) => set({ rules: e.target.value || undefined })} className={cx(field, "ltr", d("rules"))}>
-              <option value="">—</option>
-              <option value="UCP LATEST VERSION">UCP LATEST VERSION</option>
-              <option value="EUCP LATEST VERSION">EUCP LATEST VERSION</option>
-              <option value="OTHR">{say(ENTRY_UI.other)}</option>
-            </Select><Check k="rules" /></div>
-          {date("latestShipment", say(ENTRY_UI.latestShipmentDate))}
-          {date("validUntil", say(ENTRY_UI.expiry))}
-          {num("tolerance", say(ENTRY_UI.toleranceOnTheAmountEither))}
-          <div><label htmlFor="e-partials" className={label}>{say(ENTRY_UI.partialShipmentsField43p)}</label>
-            <Select id="e-partials" value={value.partials ?? ""} onChange={(e) => set({ partials: (e.target.value || undefined) as Entered["partials"] })} className={cx(field, d("partials"))}>
-              <option value="">{say(ENTRY_UI.notStatedAllowed)}</option>
-              <option value="allowed">{say(ENTRY_UI.allowed)}</option>
-              <option value="not allowed">{say(ENTRY_UI.notAllowed)}</option>
-            </Select><Check k="partials" /></div>
-          <div><label htmlFor="e-consignee-asked" className={label}>{say(ENTRY_UI.consigneeTheCreditAsksFor)}</label>
-            <Select id="e-consignee-asked" value={value.consigneeAsked ?? ""} onChange={(e) => set({ consigneeAsked: (e.target.value || undefined) as Entered["consigneeAsked"] })} className={cx(field, d("consigneeAsked"))}>
-              <option value="">{say(ENTRY_UI.notStated)}</option>
-              <option value="order_issuing_bank">{say(ENTRY_UI.toTheOrderOfThe)}</option>
-              <option value="issuing_bank">{say(ENTRY_UI.theIssuingBank)}</option>
-              <option value="applicant">{say(ENTRY_UI.theApplicantTheImporter)}</option>
-              <option value="order_shipper">{say(ENTRY_UI.toTheShipperSOrder)}</option>
-            </Select><Check k="consigneeAsked" /></div>
-          {num("presentationDays", say(presentationDaysWords()))}
-          {num("cover", say(ENTRY_UI.insuranceCoverItCallsFor))}
-        </>}
-      </div>
-
-      {/* the usual ones, then the file's own certificates a credit may call for (a health certificate on food); the
-          transport document once, as the file holds it (its sea waybill, its bill of lading) */}
-      {type === "LC" && (() => {
+              {INCOTERMS.map((t) => <option key={t}>{t}</option>)}
+            </Select>
+            <input id="e-incoterm" aria-label={say(ENTRY_UI.place)} value={place} onChange={(e) => to(rule, e.target.value)} placeholder={say(ENTRY_UI.placeAsOnTheDocument)} className={cx(field, "ltr", d("incoterm"))} />
+          </div></>);
+      }
+      case "check": return <label key={r.key} className={cx("flex gap-2 text-[13px]", r.hint ? "items-start" : "items-center self-end pb-2", r.wide && "sm:col-span-2")}>
+        <input id={id} type="checkbox" checked={!!v} onChange={(e) => put(r, e.target.checked)} className={cx(r.hint && "mt-0.5 size-4 shrink-0")} />
+        <span>{say(r.label(ctx))}{r.hint && <span className="block text-[12px] text-muted">{say(r.hint)}</span>}</span></label>;
+      case "producer": {
+        // (the producer the certificate names: the supplier sending it where it made the goods, else its name as printed)
+        const seller = formSeller(s!, by);
+        return <label key={r.key} className="flex items-center gap-2 self-end pb-2 text-[13px] sm:col-span-2"><input type="checkbox" checked={value.producer === seller} onChange={(e) => set({ producer: e.target.checked ? seller : undefined, ...(e.target.checked ? { producerName: "" } : {}) })} />{say(r.label(ctx))}</label>;
+      }
+      case "choice": case "country": {
+        const opts = r.widget === "country" ? countriesBy((n) => tx(n.en, n.ar)).map(([code, n]) => ({ value: code, label: n })) : r.options!(ctx);
+        return wrap(r, <>{head(r, id)}
+          <Select id={id} value={String(v ?? "")} onChange={(e) => put(r, e.target.value)} className={cx(field, r.ltr && "ltr", d(r.key))}>
+            {r.unpicked !== "none" && <option value="">{r.unpicked ? say(r.unpicked) : "—"}</option>}
+            {opts.map((o) => <option key={o.value} value={o.value}>{say(o.label)}</option>)}
+          </Select></>);
+      }
+      case "post": return wrap(r, <>{head(r, id)}
+        {/* where the goods come in: the ports by sea, the airport by air, the border posts by land */}
+        <Select id={id} value={Object.keys(POSTS).find((p) => (value.podCode && POSTS[p].locode === value.podCode) || POSTS[p].name.en === value.pod) ?? ""}
+          onChange={(e) => { const p = POSTS[e.target.value]; set({ pod: p?.name.en ?? "", podCode: p?.locode }); }} className={cx(field, d(r.key))}>
+          <option value="">—</option>
+          {Object.entries(POSTS).filter(([, p]) => p.mode === carriedBy).map(([pk, p]) => <option key={pk} value={pk}>{tx(p.name.en, p.name.ar)}</option>)}
+        </Select></>);
+      case "port": {
+        const pol = r.key === "pol";
+        // (a voyage ending in Kuwait by land ends at one of its border posts, which no UN/LOCODE lists: picked from the posts)
+        if (r.home && carriedBy === "land") return wrap(r, <>{head(r, id)}
+          <Select id={id} value={Object.keys(POSTS).find((p) => POSTS[p].name.en === value.pod) ?? ""}
+            onChange={(e) => { const p = POSTS[e.target.value]; set({ pod: p?.name.en ?? "", podCode: p?.locode }); }} className={cx(field, d(r.key))}>
+            <option value="">—</option>
+            {Object.entries(POSTS).filter(([, p]) => p.mode === "land").map(([pk, p]) => <option key={pk} value={pk}>{tx(p.name.en, p.name.ar)}</option>)}
+          </Select></>);
+        return wrap(r, <PortPicker id={id} label={say(r.label(ctx))} mode={carriedBy} from={r.home ? HOME.country : s?.origin.from ?? s?.origin.country ?? ""} also={r.home ? undefined : s?.origin.country}
+          code={pol ? value.polCode : value.podCode} name={pol ? value.pol : value.pod}
+          onChange={(p) => set(pol ? { pol: p?.name ?? "", polCode: p?.code } : { pod: p?.name ?? "", podCode: p?.code })} onType={(q) => set(pol ? { pol: q, polCode: undefined } : { pod: q, podCode: undefined })} />);
+      }
+      case "consignee": return wrap(r, <>{head(r, id)}
+        <Select id={id} value={value.consignee === undefined ? "" : value.consignee || "__other"} onChange={(e) => set({ consignee: e.target.value === "__other" ? "" : e.target.value || undefined })} className={cx(field, d(r.key))}>
+          <option value="">—</option>
+          {/* a bill made out "to order" is to the shipper's order, endorsed on (URC 522, UCP 600 Art. 20) */}
+          {parties.map((p) => <option key={p} value={p}>{p === s?.exporter && toOrderOffered(type, s) ? say(toShipperOrderWords(st.orgs[p]?.name ?? { en: p, ar: p })) : tx(st.orgs[p]?.name.en ?? p, st.orgs[p]?.name.ar ?? p)}</option>)}
+          <option value="__other">{say(ENTRY_UI.someoneElse)}</option>
+        </Select></>);
+      case "calls": {
+        // (the usual ones, then the file's own certificates a credit may call for; the transport document once, as the file holds it)
         const tr = s?.checklist.find((i) => TRANSPORT_ITEMS.includes(i.type));
         const usual = s ? creditCallsUsual(st, s) : [];
-        return <Calls value={value.calls ?? []} usual={usual} names={tr ? { [tr.type]: tr.label } : {}} seller={s ? st.orgs[s.exporter]?.short : undefined} onChange={(calls) => set({ calls })} />;
-      })()}
-
-      {COVERS_GOODS.includes(type) && (
-        <div>
-          <div className="mb-2 text-[13px] font-semibold">{say(ENTRY_UI.whatItCovers)}</div>
-          <div className="grid gap-3 sm:grid-cols-3">
-            <div><label htmlFor="c-packages" className={label}>{say(ENTRY_UI.packages)}</label><input id="c-packages" type="number" min={0} value={covers.packages ?? ""} onChange={(e) => setCovers({ packages: e.target.value === "" ? undefined : Number(e.target.value) })} className={cx(field, "ltr", d("covers.packages"))} /><Check k="covers.packages" /></div>
-            <div><label htmlFor="c-net" className={label}>{say(ENTRY_UI.netWeightKg)}</label><input id="c-net" type="number" min={0} step="any" value={covers.netKg ?? ""} onChange={(e) => setCovers({ netKg: e.target.value === "" ? undefined : Number(e.target.value) })} className={cx(field, "ltr", d("covers.netKg"))} /><Check k="covers.netKg" /></div>
-            <div><label htmlFor="c-batches" className={label}>{say(ENTRY_UI.batches)}</label><ListInput id="c-batches" value={covers.batches} onChange={(batches) => setCovers({ batches })} placeholder="B-2401, B-2402" className={cx(field, "ltr", d("covers.batches"))} /><Check k="covers.batches" />
-              {type === "HEALTH" && !covers.batches?.length && <p className="mt-1 text-[12px] text-muted">{say(ENTRY_UI.goodToAddTheBatches)}</p>}</div>
-          </div>
-        </div>
-      )}
-      {/* a certificate of analysis reports on batches: the ones it names, as the packing list names them */}
-      {type === "COA" && (
-        <div><label htmlFor="c-batches" className={label}>{say(ENTRY_UI.batchesItCovers)}</label><ListInput id="c-batches" value={covers.batches} onChange={(batches) => setCovers({ batches })} placeholder="B-2401, B-2402" className={cx(field, "ltr", d("covers.batches"))} /><Check k="covers.batches" /></div>
-      )}
-      {type === "DOCONF" && (
-        <div><label htmlFor="c-models" className={label}>{say(ENTRY_UI.modelsItCovers)}</label><ListInput id="c-models" value={covers.models} onChange={(models) => setCovers({ models })} placeholder="FW-AX3000, FW-AX3600" className={cx(field, "ltr", d("covers.models"))} /><Check k="covers.models" /></div>
-      )}
-      {type === "TYPE" && (
-        <div><label htmlFor="c-models" className={label}>{say(ENTRY_UI.modelsItApproves)}</label><ListInput id="c-models" value={covers.models} onChange={(models) => setCovers({ models })} placeholder="FW-AX3000, FW-AX3600" className={cx(field, "ltr", d("covers.models"))} /><Check k="covers.models" /></div>
-      )}
-      {type === "GTEC" && (
-        <div><label htmlFor="c-models" className={label}>{say(ENTRY_UI.modelsItLists)}</label><ListInput id="c-models" value={covers.models} onChange={(models) => setCovers({ models })} placeholder="FW-AX3000, FW-AX3600" className={cx(field, "ltr", d("covers.models"))} /><Check k="covers.models" /></div>
-      )}
-      {type === "KTIR" && (
-        <div className="grid gap-3 sm:grid-cols-2">
-          <div><label htmlFor="c-models" className={label}>{say(ENTRY_UI.modelsItCovers)}</label><ListInput id="c-models" value={covers.models} onChange={(models) => setCovers({ models })} placeholder="FW-AX3000, FW-AX3600" className={cx(field, "ltr", d("covers.models"))} /><Check k="covers.models" /></div>
-          <div><label htmlFor="c-qty" className={label}>{say(ENTRY_UI.quantityItCovers)}</label><input id="c-qty" type="number" min={0} value={covers.qty ?? ""} onChange={(e) => setCovers({ qty: e.target.value === "" ? undefined : Number(e.target.value) })} className={cx(field, "ltr", d("covers.qty"))} /><Check k="covers.qty" /></div>
-        </div>
-      )}
+        return <Calls key={r.key} value={value.calls ?? []} usual={usual} names={tr ? { [tr.type]: tr.label } : {}} seller={s ? st.orgs[s.exporter]?.short : undefined} onChange={(calls) => set({ calls })} />;
+      }
+      // (every widget the table has is drawn above: one without its case fails to compile here)
+      default: return drawn(r.widget);
+    }
+  };
+  const at = (p: Row["place"]) => rows.filter((r) => (r.place ?? "grid") === p);
+  const covers = at("covers");
+  return (
+    <div className="space-y-4">
+      <div className="grid gap-3 sm:grid-cols-2">{at("grid").map(draw)}</div>
+      {at("calls").map(draw)}
+      {/* what it covers: a certificate on the consignment its packages, weight and batches; one on equipment its models */}
+      {COVERS_GOODS.includes(type) ? <div>
+        <div className="mb-2 text-[13px] font-semibold">{say(ENTRY_UI.whatItCovers)}</div>
+        <div className="grid gap-3 sm:grid-cols-3">{covers.map(draw)}</div>
+      </div> : covers.length > 1 ? <div className="grid gap-3 sm:grid-cols-2">{covers.map(draw)}</div> : covers.map(draw)}
       {k && <LinesEditor kind={k} type={type} lines={value.lines ?? []} onChange={(lines) => set({ lines })} origin={s?.origin.country ?? "CN"} currency={value.currency ?? s?.currency ?? "USD"}
         codes={codesAt(st, s, type, part)} fileCodes={s?.lines.map((l) => l.hs) ?? []} foodGoods={!!s?.lines.some((l) => isFoodBy(lineOf(l.hs)?.agencies ?? []))} />}
-      {/* the marks printed on the packages: with each line's packages and weights, the invoice stands for the packing list
-          (Customs Instruction 43/2024), and they are the declaration's "marks and numbers" */}
-      {type === "INV" && <div className="mt-3">{text("marks", say(ENTRY_UI.shippingMarksAsPrintedOn), { ltr: true, placeholder: "AL-SANABEL / KUWAIT / 1-900" })}</div>}
+      {/* (the marks printed on the packages: with each line's packages and weights the invoice stands for the packing list) */}
+      {at("after").map((r) => <div key={r.key} className="mt-3">{draw(r)}</div>)}
       {type === "INV" && s && <StandsIn value={value} s={s} st={st} />}
     </div>
   );

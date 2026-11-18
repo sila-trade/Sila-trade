@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { compare, type Reading } from "../src/reader/fields";
 import { withReading } from "@core/form-reading";
-import { notOnForm } from "@core/entry-rules";
+import { readsOf } from "@core/doc-fields";
 
 const v = <T>(value: T, confidence = 0.97) => ({ value, confidence, page: 1 });
 const line = (packages: number) => ({ desc: { en: "LED panel lights 600x600 mm, 40 W", ar: "" }, hs: "940542000000", qty: 0, unit: "pcs", unitPrice: 0, value: 0, netKg: 900, grossKg: 1000, packages, origin: "CN" });
@@ -12,11 +12,9 @@ const line = (packages: number) => ({ desc: { en: "LED panel lights 600x600 mm, 
 describe("a packing list's totals, read but not on its form", () => {
   const r: Reading = { number: v("NB-PL-0091"), date: v("2026-10-01"), packages: v(40), netKg: v(900), grossKg: v(1000),
     lines: [{ desc: v("LED panel lights 600x600 mm, 40 W"), hs: v("940542000000"), packages: v(40, 0.55), netKg: v(900), grossKg: v(1000) }] };
-  it("one rule says what the form shows: a packing list's totals off it where it has lines, a weight certificate's on", () => {
-    expect(notOnForm("PL", true)).toEqual(["packages", "grossKg", "netKg"]);
-    expect(notOnForm("PL", false)).toEqual([]);
-    expect(notOnForm("WEIGHT", true)).toEqual([]);
-    expect(notOnForm("INV", true)).toEqual(["issuingBody"]);
+  it("the type's table says what its form shows: a packing list's totals off it, a weight certificate's on, no invoice issuer", () => {
+    for (const k of ["packages", "grossKg", "netKg"]) { expect(readsOf("PL")).not.toContain(k); expect(readsOf("WEIGHT")).toContain(k); }
+    expect(readsOf("INV")).not.toContain("issuingBody");
   });
   it("a correction to a line counts once against the reading", () => {
     const o = compare("PL", r, { number: "NB-PL-0091", date: "2026-10-01", packages: 42, netKg: 900, grossKg: 1000, lines: [line(42)] });

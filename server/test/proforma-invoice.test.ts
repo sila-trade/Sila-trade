@@ -7,7 +7,7 @@ import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
 import type { Entered } from "@core/actions";
 import type { State } from "@core/types";
-import { ONLY, toolFor } from "../src/reader/fields";
+import { scalarsOf, toolFor } from "../src/reader/fields";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 
 // What goes into the proforma and what into the commercial invoice, as practice runs it (TRADE-FLOWS S3–S4, P1–P4; the
@@ -50,7 +50,7 @@ describe("the proforma: the offer, first on every sale (S3)", () => {
   it("is read for no more than its form asks: no code, origin, packages, weights or validity", () => {
     const tool = toolFor("PROFORMA") as { input_schema: { properties: Record<string, { items?: { properties: Record<string, unknown> } }> } };
     const props = tool.input_schema.properties;
-    expect(Object.keys(props).sort()).toEqual([...ONLY.PROFORMA!.scalars, "lines"].sort());
+    expect(Object.keys(props).sort()).toEqual([...scalarsOf("PROFORMA"), "lines"].sort());
     expect(Object.keys(props).some((k) => k === "validUntil" || k === "creditBy")).toBe(false);
     expect(Object.keys(props.lines.items!.properties).sort()).toEqual(["desc", "qty", "unit", "unitPrice", "value"].sort());
     // the commercial invoice is read in full

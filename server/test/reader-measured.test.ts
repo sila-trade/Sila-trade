@@ -3,7 +3,7 @@ import path from "node:path";
 import zlib from "node:zlib";
 import { beforeAll, describe, expect, it } from "vitest";
 import { PDFDocument } from "pdf-lib";
-import { ONLY } from "../src/reader/fields";
+import { ONLY, scalarsOf } from "../src/reader/fields";
 import { readWithRules } from "../src/reader/rules";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 import type { DocType } from "@core/types";
@@ -43,10 +43,11 @@ beforeAll(async () => {
     const fetcher = (async () => new Response(answer, { status: 200 })) as unknown as typeof fetch;
     const got = flat((await readWithRules(d.type, Buffer.from(await pdf.save()), { url: "http://ocr" }, fetcher)).reading as never);
     const t = (tally[`${d.lang} ${v}`] ??= { fields: 0, right: 0, blank: 0, marked: 0, sure: 0, wrong: [] });
-    // (only what the type's form asks: a proforma's codes, origin, packages and validity are the commercial invoice's, ONLY)
-    const only = ONLY[d.type as DocType];
+    // (only what the type's table reads, doc-fields.ts: a proforma's codes, origin, packages and validity are the commercial
+    // invoice's, ONLY; a field no form of the type has is never read)
+    const only = ONLY[d.type as DocType], reads = scalarsOf(d.type as DocType) as string[];
     for (const [k, want] of Object.entries(d.truth)) {
-      if (only && !(k.startsWith("lines.") ? only.lines.includes(k.split(".").pop() as never) : only.scalars.includes(k as never))) continue;
+      if (k.startsWith("lines.") ? only && !only.lines.includes(k.split(".").pop() as never) : !k.startsWith("covers.") && !reads.includes(k)) continue;
       const g = got[k];
       t.fields++;
       if (!g) t.blank++;
@@ -64,10 +65,13 @@ beforeAll(async () => {
 // place it prints in Arabic ("CFR الشويخ"), as the form asks, where the rule alone was stated before: read so, 67 and 79
 // (the rules of 26 October read 64 and 71 of them, and 3 and 2 rules without their place as sure). Since 7 November the
 // Horizon Gulf invoices' seller is its whole name, "Horizon Gulf General Trading L.L.C." (its column breaks it before
-// "Trading L.L.C."): the digital originals' readings these truths came from had dropped the second line
+// "Trading L.L.C."): the digital originals' readings these truths came from had dropped the second line. Since 18
+// November only what each type's table reads is measured (doc-fields.ts): an invoice's issuer, a packing list's totals
+// and the other fields no form of their type has are no longer read (33 English fields and 12 Arabic, 32 and 10 of
+// them read right before, 33 and 12 by photo); every other field reads as before (494, 504, 57, 67)
 const FLOOR: Record<string, { right: number; of: number; sure: number }> = {
-  "en scan": { right: 526, of: 548, sure: 0 }, "en photo": { right: 537, of: 548, sure: 1 },
-  "ar scan": { right: 67, of: 96, sure: 0 }, "ar photo": { right: 79, of: 96, sure: 0 },
+  "en scan": { right: 494, of: 515, sure: 0 }, "en photo": { right: 504, of: 515, sure: 1 },
+  "ar scan": { right: 57, of: 84, sure: 0 }, "ar photo": { right: 67, of: 84, sure: 0 },
 };
 
 describe("the reader on the measured documents", () => {

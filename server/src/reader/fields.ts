@@ -1,6 +1,6 @@
 import type { Entered } from "@core/actions";
 import { DOC, entryKind, packageKindOf, type EntryKind } from "@core/catalog";
-import { notOnForm } from "@core/entry-rules";
+import { readsOf } from "@core/doc-fields";
 import type { DocType, Line } from "@core/types";
 
 // What a reader reads from a document: the same fields a sender types (web/src/components/sila/entry.tsx), each with
@@ -70,9 +70,11 @@ const F: Record<Scalar, Spec> = {
   inspectedAt: { type: "string", format: "date", about: "on an inspection report: the date the goods were inspected, as it states it (YYYY-MM-DD), only when it prints one" },
   charterParty: { type: "string", format: "date", about: "on a bill of lading to be used with charter parties: the date of the charter party it is subject to, as it states it (\"charter party dated 2 November 2026\"), only when it prints one (YYYY-MM-DD)" },
 };
-/** The fields each kind of form asks, and its goods lines' fields: the one list both readers (the model's and the rules') ask by. */
+/** What the rules reader looks for on each kind of document (reader/rules.ts), each read by some type of the kind: what
+ *  any reader keeps of a type is its table's rows (web/src/lib/sila/doc-fields.ts readsOf, scalarsOf below), a type
+ *  asking beyond its kind's being read where asked (reader-fields.test.ts holds the two together). */
 export const SCALARS: Record<EntryKind, Scalar[]> = {
-  invoice: ["number", "date", "currency", "incoterm", "total", "issuingBody", "creditRef", "buyerName", "payBank", "payBic", "payAccount", "marks"],
+  invoice: ["number", "date", "currency", "incoterm", "total", "creditRef", "buyerName", "payBank", "payBic", "payAccount", "marks"],
   packing: ["number", "date", "packages", "grossKg", "netKg", "marks"],
   origin: ["number", "date", "issuingBody", "issuedIn", "legalised", "producerName"],
   transport: ["number", "date", "vessel", "voyage", "flight", "plate", "container", "pol", "pod", "packages", "grossKg", "consigneeName", "issuingBody", "eta"],
@@ -81,48 +83,16 @@ export const SCALARS: Record<EntryKind, Scalar[]> = {
   credit: ["number", "date", "issuingBody", "currency", "total", "latestShipment", "validUntil", "calls", "cover", "availableWith", "rules", "amendment", "presentationDays", "tolerance", "partials", "consigneeAsked"],
   charges: ["number", "date", "issuingBody", "currency", "total", "premium"],
 };
-/** What a type states beyond its kind's form: a delivery order's free time, a bank's request's amount and day, a bill of
- *  exchange's sum (entry-rules.ts STATES_AMOUNT). */
-// (an insurance document: the voyage it covers and the day its cover takes effect, UCP 600 Art. 28(e), (f)(iii))
-// (a bank's transfer confirmation, the MT103: what was sent and into which account, as its form asks and the check against
-// the proforma uses: 32A, 59)
-// (an invoice's maker, as it prints it, where the goods need a release request naming it: the Ministry of Health's,
-// Resolution 340/2025 Art. 3; manual run 5, M65)
-export const EXTRA: Partial<Record<DocType, Scalar[]>> = { DO: ["freeUntil", "issuingBody"], INV: ["producerName"], BANKADV: ["currency", "total", "validUntil"], BOE: ["currency", "total"], SETTLE: ["currency", "total", "payAccount"],
-  INSCERT: ["pol", "pod", "effective"], INSPOL: ["pol", "pod", "effective"],
-  // (a paper bill's originals issued, the full set it states: UCP 600 Art. 20(a)(iv))
-  // (and the charter party a charter party bill is subject to, by its date: UCP 600 Art. 22(a))
-  BL: ["originals", "charterParty"], HBL: ["originals"],
-  // (the declaration at the first point of entry: the GCC country, its customs office, and the entitlement number its form asks)
-  ENTRYDECL: ["issuedIn", "customsOffice", "entitlement"],
-  // (the day an inspection report's goods were inspected, checked against the day they shipped: engine.ts, KUCAS)
-  KTIR: ["inspectedAt"] };
-/** A field the reader reads under its own name that a type's form keeps under another: the declaration at the first point
- *  of entry keeps its customs office as the body it was filed with (entry.tsx), never the authority heading the page. */
-/** What a form asks that its sender types or ticks, the reader not reading it (entry-rules.ts FORM_ASKS): a choice the
- *  sender makes about its own document, never a figure printed on it. */
-export const TYPED: Partial<Record<DocType, string[]>> = {
-  // whether the duty was paid there or the goods only passed in transit: the sender's tick
-  ENTRYDECL: ["dutyPaid"],
-  // the certificate's form (GCC, Arab, general) and whether the supplier made the goods: the sender's choice
-  COO: ["form", "producer"],
-  // the basis of a conformity certificate, the body, and its test report: chosen from Kuwait's lists
-  DOCONF: ["basis", "body", "ter"],
-  KTIR: ["gcc", "ter"],
-  // an invoice shipped in parts: the sender's tick
-  // (and, on a D-term invoice, the costs after import its price includes, which the sender states from its own invoice)
-  INV: ["partial", "afterImport"],
-};
-export const AS_FIELD: Partial<Record<DocType, Partial<Record<Scalar, Scalar>>>> = { ENTRYDECL: { customsOffice: "issuingBody" } };
 /**
  * A type whose form asks less than its kind's: a proforma, the offer, only what is done on it before shipment (the goods,
  * how many, at what price, the terms, the seller's bank): its codes, origin, packages and weights are the commercial
  * invoice's (the owner, 31 October). Read nowhere else either, so nothing is kept unseen.
  */
-export const ONLY: Partial<Record<DocType, { scalars: Scalar[]; lines: (keyof ReadLine)[] }>> = {
-  PROFORMA: { scalars: ["number", "date", "currency", "incoterm", "total", "issuingBody", "payBank", "payBic", "payAccount"], lines: ["desc", "qty", "unit", "unitPrice", "value"] },
+export const ONLY: Partial<Record<DocType, { lines: (keyof ReadLine)[] }>> = {
+  PROFORMA: { lines: ["desc", "qty", "unit", "unitPrice", "value"] },
 };
-export const scalarsOf = (type: DocType, kind: EntryKind) => ONLY[type]?.scalars ?? [...SCALARS[kind], ...(EXTRA[type] ?? [])];
+/** The fields the reader reads of a type, and keeps: its table's rows (doc-fields.ts), each under the reader's own name. */
+export const scalarsOf = (type: DocType, _kind?: EntryKind): Scalar[] => readsOf(type).filter((k): k is Scalar => k in F);
 export const LINE_FIELDS: Record<"invoice" | "packing" | "origin", (keyof ReadLine)[]> = {
   // (a batch and its dates where the invoice gives them: the Ministry of Health releases medical, health and cosmetic
   // products on an invoice that does, Resolution 340/2025 Art. 3, and its form asks them; manual run 5, M61)
@@ -214,11 +184,9 @@ export function compare(type: DocType, r: Reading, stated: Entered & { consignee
     if (!has) { if (read) fields[k] = "extra"; return; }
     fields[k] = !read ? "missed" : same(k.split(".").pop()!, read.value, s) ? "agreed" : "corrected";
   };
-  // (nor what the form has no field for: a packing list's totals are its lines' added up, so one line the sender
-  // corrected would count twice; entry-rules.ts notOnForm)
-  const unseen = notOnForm(type, !!stated.lines?.length);
-  for (const k of scalarsOf(type, kind)) {
-    if (k === "consigneeName" || k === "producerName" || k === "calls" || unseen.includes(k)) continue;
+  // (only what its table reads: a packing list's totals are its lines' added up, never a field of its own)
+  for (const k of scalarsOf(type)) {
+    if (k === "consigneeName" || k === "producerName" || k === "calls") continue;
     put(k, r[k], (stated as Record<string, unknown>)[k]);
   }
   const lines = lineAsked.size ? stated.lines ?? [] : [];
