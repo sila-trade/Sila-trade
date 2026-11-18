@@ -169,3 +169,8 @@ they are; the catalogue changes where the words come from, not what the rules de
   2,295 messages are marked `moved`; 626 hand-composed sentences remain.
 - 16 November: doc-words.ts and goods-words.ts (D765): 8 messages, read as before. 2,295 messages are marked `moved`;
   614 hand-composed sentences remain.
+- 18 November: one sentence, one entry (D882): the catalogue held 99 sentences, the same words with the same kinds of
+  value, under 243 keys; each is one entry now (3,185 entries to 3,053), a test holding it so. 55 more are the same
+  sentence where one copy is passed a company, a date or a document itself and another the thing already in words
+  (the plan's line and the bank's card both say "Present the documents to {bank}"): each folds as its calls pass the
+  thing itself, and leaves the test's list (msg-catalogue.test.ts TO_FOLD) when it does; a new one fails.

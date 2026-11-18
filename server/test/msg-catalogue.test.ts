@@ -258,4 +258,92 @@ describe("every count from the catalogue", () => {
       .filter(([, ids]) => ids.length > 1 && !TWO_MEANINGS.some((t) => ids.every((id) => t.includes(id))));
     expect(twice).toEqual([]);
   });
+
+  // The same sentence where one copy is passed the company, the date or the document itself and another is passed it
+  // already turned into words ("Present the documents to {bank}" with a bank by its name in the plan's line and in the
+  // bank's card): one entry once every call passes the thing itself (WORDING-ARCHITECTURE W3). Each is listed until it
+  // is folded, and leaves the list then; a new one fails.
+  it("says a sentence passed a value in another form once too, but for the ones still listed to fold", () => {
+    /** the sentence, each value blanked whatever its kind */
+    const said = (e: MsgEntry) => e.en.replace(/\{(\w+)(?=[,}])/g, (_, n: string) => (e.p?.[n] ? "{" : `{${n}`));
+    // (a join of values, "{a}: {b}", says nothing of its own; and the same words with two meanings: added by a company
+    // for another, and a document for a file; sent by a party, and by a courier; a company cancelling a file, and the
+    // day it was; a document sent, and a count sent; a field changed to a value, and a request to a buyer; a file, and
+    // a day)
+    const TWO_MEANINGS = [
+      ["check.issuers.addedBy", "upload.docForFileWords.1"],
+      ["row.fwdSent", "bank.setAtBankWords.5"],
+      ["audit.closeFile.1", "fileWords.overviewWords.1"],
+      ["wentAhead.sent", "bank.importerBankRow.1"],
+      ["audit.fromPaper.change", "bank.sendAdviceWords.8"],
+      ["notice.placeEbl.2", "bank.presentToBankWords.1"],
+    ];
+    const TO_FOLD = [
+      ["row.brokerAsk.askSeller", "lead.planOf.brokerAsks.seller"],
+      ["row.brokerAsk.answer", "lead.planOf.brokerAsks.answer"],
+      ["notice.askFreight.1", "notice.askSupplier.1"],
+      ["notice.askForwarder.1", "notice.nameForwarder.1"],
+      ["notice.submitDocument.3", "notice.submitDocument.6"],
+      ["notice.submitDocument.8", "notice.addDocument.1", "filePage.guideBy.1"],
+      ["notice.sendBlForCheck.2", "bank.callStatus.3", "goods.otherSuppliersWords.1"],
+      ["notice.sendOriginals.1", "notice.sendSetOriginals.3"],
+      ["notice.appointmentAsked.1", "requests.appointmentAskWords.1"],
+      ["notice.brokerTurnedDown.1", "lead.planOf.70"],
+      ["notice.askBroker.1", "requests.clearAskWords.1"],
+      ["notice.declineShipment.1", "lead.planOf.683"],
+      ["notice.tellIfFree.2", "lead.planOf.471"],
+      ["notice.askDocuments.1", "notice.passOn.1", "lead.planOf.77", "lead.planOf.78"],
+      ["lead.brokerWait.2", "checklist.checklistRowWords.4"],
+      ["lead.asksOf.4", "lead.planOf.853"],
+      ["lead.asksOf.8", "lead.planOf.792"],
+      ["lead.asksOf.11", "lead.planOf.791"],
+      ["lead.planOf.16", "link.linkClosedWords.2"],
+      ["lead.planOf.53", "title.answerOrder.2"],
+      ["lead.planOf.57", "act.removeOrg.1"],
+      ["lead.planOf.68", "history.createShipment.2"],
+      ["lead.planOf.80", "sheetWords.sheetWords.25"],
+      ["lead.planOf.152", "lead.planOf.852"],
+      ["lead.planOf.164", "lead.planOf.612", "lead.planOf.779"],
+      ["lead.planOf.244", "bank.sendAdviceWords.2"],
+      ["lead.planOf.255", "bank.sendOriginalsWords.3"],
+      ["lead.planOf.258", "bank.sendOriginalsWords.2"],
+      ["lead.planOf.266", "lead.planOf.505"],
+      ["lead.planOf.281", "bank.setAtBankWords.4"],
+      ["lead.planOf.333", "bank.collectionStepsWords.25"],
+      ["lead.planOf.358", "bank.sendAdviceWords.4"],
+      ["lead.planOf.453", "lead.planOf.809"],
+      ["lead.planOf.567", "fileWords.originalsBackWords.1"],
+      ["lead.planOf.592", "lead.planOf.624", "lead.planOf.628"],
+      ["lead.planOf.600", "engine.originWaitWords.2"],
+      ["lead.planOf.670", "bank.sendAdviceWords.7"],
+      ["lead.planOf.692", "blWords.blStartWords.1"],
+      ["lead.planOf.724", "checklist.checklistRowWords.11"],
+      ["lead.planOf.785", "sheetWords.sheetWords.19", "lead.planOf.838"],
+      ["lead.planOf.802", "sheetWords.sheetWords.24"],
+      ["history.instructBankOnGoods.1", "history.instructCollection.1"],
+      ["history.answerSurrender.1", "history.surrenderAnswered.accepted"],
+      ["history.askSurrender.1", "ebl.eblStepWords.11"],
+      ["audit.decideAlert.3", "audit.suspendOrg.suspended"],
+      ["history.passOn.1", "history.financingAsked.bank"],
+      ["history.recordGuarantee.named", "history.recordGuarantee.unnamed"],
+      ["title.submitDocument.submitted", "act.answerWith.1"],
+      ["bank.goodsAtBankWords.4", "fileWords.toParties"],
+      ["bank.collectionStepsWords.9", "regulation.triggerText.2", "act.askBroker.2"],
+      ["bank.presentationAnswerWords.5", "ebl.eblHolderWords.14"],
+      ["bank.presentSetWords.9", "bank.presentSetWords.10"],
+      ["engine.termsCheck.2", "engine.originCheck.2"],
+      ["watch.removeCountryWords.1", "watch.removeCodeWords.1"],
+      ["guide.guideItemLine.4", "broker.dueWords.1"],
+    ];
+    const bare = (en: string) => { let t = en; for (let i = 0; i < 4; i++) t = t.replace(/\{[^{}]*\}/g, ""); return !/[A-Za-z]/.test(t); };
+    const by = new Map<string, string[]>();
+    for (const [id, e] of entries) by.set(said(e), [...(by.get(said(e)) ?? []), id]);
+    const groups = [...by.entries()].filter(([s, ids]) => ids.length > 1 && !ids.every((id) => id.startsWith("n.")) && !bare(s)).map(([, ids]) => ids);
+    const same = (a: string[], b: string[]) => a.length === b.length && a.every((x) => b.includes(x));
+    const known = [...TWO_MEANINGS, ...TO_FOLD];
+    const NAMED = [["lead.asksOf.2", "bank.adviceWords.2", "link.eblRegisterWords.1", "filePage.stepStatus.1"], ["notice.submitDocument.8", "filePage.guideBy.1"], ["lead.planOf.612", "lead.planOf.779"], ["lead.planOf.3", "talkWords.messageToWords.1"], ["n.tariffLine", "n.row"]];
+    expect(groups.filter((g) => !known.some((k) => same(g, k)) && !NAMED.some((t) => g.every((id) => t.includes(id))))).toEqual([]);
+    // (one folded leaves the list)
+    expect(TO_FOLD.filter((k) => !groups.some((g) => same(g, k)))).toEqual([]);
+  });
 });
