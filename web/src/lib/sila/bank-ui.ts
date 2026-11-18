@@ -91,7 +91,7 @@ export const BANK_ACTS_UI = {
   toAnotherPartyOnThe: b("To another party, on the seller's instruction", "إلى طرف آخر، بتعليمات البائع"),
   trackingNumber: b("Tracking number", "رقم التتبع"),
   under: b("Under", "بموجب"),
-  underEucpTheDocumentsPresented: b("Under eUCP the documents presented here are the presentation, and the bank examines them without waiting for paper. If the credit also asks for paper originals, send them by courier and record it here.", "بموجب eUCP تُعدّ المستندات المقدّمة هنا هي التقديم، ويفحصها البنك دون انتظار أصول ورقية. وإن طلب الاعتماد أصولاً ورقية أيضاً فأرسلوها بالبريد السريع وسجّلوا ذلك هنا."),
+  underEucpTheDocumentsPresented: b("Under eUCP the documents presented here are the presentation, and the bank examines them without waiting for paper. If the credit also asks for paper originals, send them by courier and record it.", "بموجب eUCP تُعدّ المستندات المقدّمة هنا هي التقديم، ويفحصها البنك دون انتظار أصول ورقية. وإن طلب الاعتماد أصولاً ورقية أيضاً فأرسلوها بالبريد السريع وسجّلوا ذلك."),
   waiveTheCollectionCharges: b("Waive the collection charges", "التنازل عن رسوم التحصيل"),
   waiveTheDiscrepancies: b("Waive the discrepancies", "تنازل عن أوجه عدم المطابقة"),
   waiveTheDiscrepanciesAnswer: b("Waive the discrepancies", "التنازل عن أوجه عدم المطابقة"),

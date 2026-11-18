@@ -18,7 +18,7 @@ import { garbled, hasText, pdfText, type TextLine } from "./text";
 // without a label, a date that could be read two ways, or one the OCR wasn't sure of, is marked for the sender to check.
 // Without the OCR a scan is unreadable and the sender types it. The sender checks every field either way.
 
-export const RULES_VERSION = "r52";
+export const RULES_VERSION = "r53";
 
 /** a cell's text, where it stands, and how sure the text itself is (1 for a PDF's own text; an OCR's own score for a scan) */
 type Cell = { s: string; x0: number; x1: number; c: number; ws?: { s: string; x0: number; x1: number }[] }; // (ws: its words, where they stand)
@@ -216,6 +216,9 @@ const NUMBER: Record<EntryKind, RegExp> = {
  * does, but its number is the declaration's, printed as the authority's form prints it, never the invoice's it lists:
  * "Certificate no." on R19's, D257). */
 const TYPE_NO: Partial<Record<DocType, RegExp>> = {
+  // (the bank's request, or what it sends in its place where it finances the goods, as catalog.ts names it: its trust
+  // receipt, its Murabaha contract; beside the labels any document prints its number under, GENERIC_NO)
+  BANKADV: /^((trust receipt|murabaha contract|contract|advice|request|collection|bill) (no|nr|number|#)\.?)$/,
   EXPORTDECL: /^((export |customs |shipping )?(declaration|certificate|bill|entry|permit) (no|nr|num|number|#)\.?|declaration ref(erence)?\.?|shipping bill|رقم البيان|رقم بيان التصدير|رقم الشهادة)$/,
 };
 /** a table's total row, as it starts: "Total", "الإجمالي", "المجموع" */
@@ -232,7 +235,7 @@ const heading = (r: Row) => r.cells.filter((c) => labelish(c.s) || column(c.s)).
 
 /** The cell under a heading, in the rows that follow it on the page, and (with `more`) the lines it runs on to. */
 /** The cell under a heading, in the rows that follow it on the page, and (with `more`) the lines it runs on to. */
-function under(rows: Row[], at: number, h: Cell, more: boolean): { s: string; c: number; x0: number; ran: boolean; first: string } | undefined {
+function under(rows: Row[], at: number, h: Cell, more: boolean): { s: string; c: number; x0: number; ran: boolean; first: string; list?: boolean } | undefined {
   for (let r = at + 1; r < Math.min(rows.length, at + 4) && rows[r].page === rows[at].page; r++) {
     if (heading(rows[r])) return undefined;
     const c = rows[r].cells.filter((x) => overlap(x, h) > 0 || Math.abs(x.x0 - h.x0) < 12).sort((x, y) => overlap(y, h) - overlap(x, h))[0];
@@ -253,7 +256,14 @@ function under(rows: Row[], at: number, h: Cell, more: boolean): { s: string; c:
       s = /\S[-/]$/.test(s) ? s + next.s : `${s} ${next.s}`;
       sure = Math.min(sure, next.c);
     }
-    return { s, c: sure, x0: c.x0, ran: s !== c.s, first: c.s };
+    // a reference with two more under it in its column is one of a list (a table's "Number" column, the documents a
+    // trust receipt releases, each with its own), not its label's one value: read as found by its place, for the sender
+    // to confirm (manual run E7: a trust receipt's number read, as sure, as the invoice's under "Number")
+    const list = s === c.s && reference(s) && [1, 2].every((k) => {
+      const n = rows[r + k];
+      return !!n && n.page === rows[r].page && n.cells.some((x) => Math.abs(x.x0 - c.x0) < 4 && reference(x.s) && !labelish(x.s));
+    });
+    return { s, c: sure, x0: c.x0, ran: s !== c.s, first: c.s, ...(list ? { list } : {}) };
   }
   return undefined;
 }
@@ -309,7 +319,7 @@ function* everyLabeled(rows: Row[], re: RegExp, more = false, ok: (s: string) =>
     // a form of boxes (a bill of lading's): the label at the top of its box, the value starting under it
     const boxed = !!below && !/[:：]\s*$/.test(cell.s) && Math.abs(below.x0 - cell.x0) < 12 && !!next && next.x0 - cell.x1 > 3 * row.h;
     const v = (heading(row) || far || boxed ? [below, beside] : [beside, below]).find((x) => x && ok(x.s));
-    if (v) yield { s: v.s, conf: Math.min(heading(row) || v !== beside ? 0.95 : 0.92, v.c), way: v !== beside && below?.ran ? "runOn" : "box", ...(v !== beside && below?.ran ? { first: below.first } : {}), label: cell.s, rest: v === beside ? row.cells.slice(i + 2).map((c) => c.s) : [] };
+    if (v) yield { s: v.s, conf: Math.min(heading(row) || v !== beside ? 0.95 : 0.92, v.c), way: v !== beside && below?.ran ? "runOn" : v !== beside && below?.list ? "place" : "box", ...(v !== beside && below?.ran ? { first: below.first } : {}), label: cell.s, rest: v === beside ? row.cells.slice(i + 2).map((c) => c.s) : [] };
   }
 }
 const labeled = (rows: Row[], re: RegExp, more = false, ok?: (s: string) => boolean): Found | undefined => everyLabeled(rows, re, more, ok).next().value ?? undefined;
@@ -823,7 +833,7 @@ export async function readWithRules(type: DocType, bytes: Buffer, ocr?: OcrConfi
   if (mixed.length) lines = lines.map((l) => (mixed.includes(l.page) ? asShown(l, shown) : l));
   if (!hasText({ pages: 0, lines, text: lines.map((l) => l.text).join("\n") })) throw new Unreadable(ocr ? "no text could be read" : "no text to read (a scan or a photo)");
   // (what the type states beyond its kind's usual fields, read where asked: a transfer's account, a delivery order's free time)
-  const reading = readRows(kind, lines, generic ? GENERIC_NO : TYPE_NO[type], scalarsOf(type).filter((k) => !SCALARS[kind].includes(k)), ENDS_AT_DELIVERY.includes(type));
+  const reading = readRows(kind, lines, generic ? (TYPE_NO[type] ? either(TYPE_NO[type]!, GENERIC_NO) : GENERIC_NO) : TYPE_NO[type], scalarsOf(type).filter((k) => !SCALARS[kind].includes(k)), ENDS_AT_DELIVERY.includes(type));
   // a bank's request for payment says in its text by when it is to be paid (or its draft accepted)
   if (type === "BANKADV" && !reading.validUntil) { const v = payByIn(lines.map((l) => l.text).join(" ")); if (v) reading.validUntil = rv(v.s, Math.min(WAY.prose, 0.8, v.conf)); }
   // an air waybill's flights printed in a box a sea form calls "Vessel / voyage" ("QR 128 / QR 1076 13 Nov") are its

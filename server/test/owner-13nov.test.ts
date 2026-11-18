@@ -95,9 +95,9 @@ describe("goods consigned to the collecting bank after the documents went back u
     expect(planOf("siam")?.secondary).toMatchObject({ kind: "goodsInstruction", label: "Change your instruction" });
     // the bank's lead follows the instruction
     expect(planOf("qibla")).toMatchObject({ tone: "do", title: "Release the goods to Al Rawdah Foods, Kuwait" });
-    expect(planOf("qibla")?.body).toMatch(/^Siam Tyre Industry instructed you on .+ to release them to Al Rawdah Foods, Kuwait\. Record it here with your reference\.$/);
+    expect(planOf("qibla")?.body).toMatch(/^Siam Tyre Industry instructed you on .+ to release them to Al Rawdah Foods, Kuwait\. Record it with your reference\.$/);
     const w = goodsAtBankWords(st, file(FILE), "qibla", { can: true })!;
-    expect(w.body?.en).toMatch(/^Siam Tyre Industry instructed you on .+ to release the goods to Al Rawdah Foods, Kuwait\. You endorse the bill of lading to it, and record it here under your reference\.$/);
+    expect(w.body?.en).toMatch(/^Siam Tyre Industry instructed you on .+ to release the goods to Al Rawdah Foods, Kuwait\. You endorse the bill of lading to it, and record it under your reference\.$/);
     expect(w.instructedTo).toBe("Al Rawdah Foods, Kuwait");
     // the bank releases them there; the hold ends
     COMMANDS.releaseGoods(st, bank, FILE, "QB-REL-9", "Al Rawdah Foods, Kuwait");

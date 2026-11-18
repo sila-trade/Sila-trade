@@ -398,7 +398,7 @@ describe("the importer booking its own carriage is offered the booking's dates (
     const me = { ws: "trade", org: v.orgs.gulf, person: v.people["p-fatima"], actor: imp, admin: true, licensed: true, st: v };
     const p = planFor(s, me as never, Date.parse(AT), { L: (x: { en: string }) => x.en, lang: "en", tx: (en: string) => en } as never);
     expect(p.title).toBe("Book the carriage");
-    expect(p.body).toMatch(/Add the dates here once booked/);
+    expect(p.body).toMatch(/Add the dates once booked/);
     // the act its body names is its button: the booking's dates; a forwarder it booked with is named on its own
     expect(p.primary).toEqual({ kind: "dates", label: "Add the booking's dates" });
     expect(p.secondary).toEqual({ kind: "details", label: "Name your forwarder", only: "forwarder" });

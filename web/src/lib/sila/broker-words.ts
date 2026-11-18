@@ -32,7 +32,7 @@ export function declarationStatusWords(s: Shipment, { licensed, held, toPrepare,
       : !toPrepare ? b("Ready for you to approve and sign", "جاهز لاعتمادكم وتوقيعكم") : renderBi(msg("broker.declarationStatusWords.2", { toPrepare: { key: (toPrepare === 1) ? "yes" : "no" }, toPrepare2: { code: `${toPrepare}` } }));
   }
   // filed: the last step says so, with the customs system's number
-  return declStage(s) === "approved" ? b("Approved. File it in the customs system, then record its number here", "معتمد. قدّموه في النظام الجمركي ثم سجّلوا رقمه هنا") : undefined;
+  return declStage(s) === "approved" ? b("Approved. File it in the customs system, then record its number", "معتمد. قدّموه في النظام الجمركي ثم سجّلوا رقمه") : undefined;
 }
 
 /** By sea and air the customs system files it against the delivery order, which the agent at arrival issues. */

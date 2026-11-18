@@ -86,7 +86,7 @@ export function requestChat(st: State, s: Shipment, r: Request, url: string) {
   return [
     tx(`Hello ${to?.short.en ?? ""}, ${from?.short.en ?? ""} needs the ${items.length === 1 ? lowerFirst(what) : what} for ${lowerFirst(s.goods.en)} (shipment ${s.id})${due ? `, by ${fmtDate(due, "en")}` : ""}.`,
       `مرحباً ${to?.short.ar ?? ""}، يحتاج ${partAr(s, r.from, from?.kind)} ${from?.short.ar ?? ""} ${what} لشحنة ${s.goods.ar} (${s.id})${due ? `، قبل ${fmtDate(due, "ar")}` : ""}.`),
-    items.length === 1 ? tx("Upload it here, no account needed:", "ارفعوه هنا دون الحاجة إلى حساب:") : tx("Upload them here, no account needed:", "ارفعوها هنا دون الحاجة إلى حساب:"),
+    items.length === 1 ? tx("Upload it from this link, no account needed:", "ارفعوه من هذا الرابط دون الحاجة إلى حساب:") : tx("Upload them from this link, no account needed:", "ارفعوها من هذا الرابط دون الحاجة إلى حساب:"),
     url,
   ].join("\n");
 }

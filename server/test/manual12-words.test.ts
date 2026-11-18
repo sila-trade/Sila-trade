@@ -823,7 +823,7 @@ describe("a seller that still sends the originals keeps its link past the declar
     expect(owesOriginals(st, file(id), "ningbo")).toBe(true);
     expect(planOf("ningbo", id).title).toMatch(/^Send the originals to /);
     // (why they travel, said as who acts on one of them: manual run 9, M134)
-    expect(planOf("ningbo", id).body).toMatch(/ by courier: the goods are delivered against one of them\. Record the courier and tracking number here\.$/);
+    expect(planOf("ningbo", id).body).toMatch(/ by courier: the goods are delivered against one of them\. Record the courier and tracking number\.$/);
     expect(linkLive(file(id), req, undefined, false, owesOriginals(st, file(id), "ningbo"))).toBe("live");
     COMMANDS.sendOriginals(st, actor("ningbo"), id, "DHL Express", "4471229031");
     expect(owesOriginals(st, file(id), "ningbo")).toBe(false);
@@ -884,6 +884,6 @@ describe("a transfer to another account than the proforma's (manual run 9, M132,
     send(id, "INV", { number: "INV-9", date: "2026-09-30", currency: "USD", incoterm: "CFR", total: 14700, lines: lines.map((l) => ({ ...l, origin: "CN", packages: 150, netKg: 3600, grossKg: 4050 })) });
     for (const i of file(id).checklist.filter((x) => !x.doc && x.owner === "ningbo" && x.type !== "BL")) send(id, i.type, {});
     send(id, "BL", { number: "LCCL-9", date: "2026-09-30", vessel: "LEVANT STAR", voyage: "1", consignee: "gulf", originals: 3 });
-    expect(planOf("ningbo", id).body).toMatch(/^Send the original bills of lading by courier: .+ issues the delivery order against one of them\. Record the courier and tracking number here\.$/);
+    expect(planOf("ningbo", id).body).toMatch(/^Send the original bills of lading by courier: .+ issues the delivery order against one of them\. Record the courier and tracking number\.$/);
   });
 });

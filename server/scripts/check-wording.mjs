@@ -49,6 +49,17 @@ const rawUnits = SCREENS.flatMap((d) => files(path.join(root, d))).map((f) => pa
   .filter((f) => fs.readFileSync(path.join(root, f), "utf8").split("\n").some((l) => RAW_UNIT.test(l)));
 for (const f of rawUnits) console.error(`${f}: writes a line's unit as typed: say it with unitIn from web/src/lib/i18n.ts, in the reader's language`);
 if (units.length || rawUnits.length) process.exit(1);
+// and a sentence never sends its reader to act "here": it says what to do, and the button under it, or the link beside it,
+// says where. A step's words read on a page its button leads away from, a notice in the inbox and an e-mail all said
+// "record them here" (manual run E7: the bank told "Record them here with your reference" over "Open the documents", the
+// act on the set's page)
+const HERE = /\b(record|mark|add|confirm|answer|upload)\b[^.]*\bhere\b/i;
+const sentHere = files(path.join(root, "web/src/lib/sila")).filter((f) => !/\.test\.ts$/.test(f)).flatMap((f) => {
+  const src = fs.readFileSync(f, "utf8"), ts = /msg-catalogue\.ts$/.test(f) ? [...src.matchAll(/\ben: "((?:[^"\\]|\\.)*)"/g)].map((m) => m[1]) : texts(src);
+  return ts.filter((t) => HERE.test(t)).map((t) => `${path.relative(root, f)}: "${t.slice(0, 140)}"`);
+});
+for (const x of sentHere) console.error(`${x}: sends its reader to act "here"; say what to do, and let the button or link say where`);
+if (sentHere.length) process.exit(1);
 // the core: its place words, mode-words.ts and tests aside
 // (the message catalogue's sentences too: a sentence moved into it keeps naming its place until it takes it from there)
 // (a value's name is no word of the message: "Issued by {issuer} · {vessel}" names no place itself)

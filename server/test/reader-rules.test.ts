@@ -441,6 +441,21 @@ describe("a document's fields and goods, read where they are printed", () => {
     expect((await readWithRules("BANKADV", bytes)).reading).toMatchObject({ number: { value: "STB-IC-26-0930" }, total: { value: 59000 }, currency: { value: "USD" }, validUntil: { value: "2026-11-12" } });
   });
 
+  // what the bank sends in place of its request where it finances the goods (catalog.ts: its trust receipt), by its own
+  // number label, never a number from the table of documents it releases (manual run E7)
+  it("a bank's trust receipt: its number by its own label, not one of the documents it lists", async () => {
+    const bytes = await pdf([
+      { x: 48, y: 50, s: "Trust receipt", size: 12 },
+      ...row(90, [[48, "Trust receipt no."], [250, "Date"], [420, "Repayable by"]]),
+      ...row(104, [[48, "GB-TR-26-0418/R1"], [250, "18 Nov 2026"], [420, "15 Feb 2027"]]),
+      ...row(140, [[48, "Documents released in trust"], [420, "Number"]]),
+      ...row(160, [[48, "Commercial invoice"], [420, "SKN/EXP/26/0711"]]),
+      ...row(180, [[48, "Bill of lading"], [420, "JGCL-TPP-061W-11427"]]),
+      ...row(200, [[48, "Packing list"], [420, "SKN/PL/26/0711"]]),
+    ]);
+    expect((await readWithRules("BANKADV", bytes)).reading.number?.value).toBe("GB-TR-26-0418/R1");
+  });
+
   it("a bank's request for payment: the amount it labels to pay, the collection's and the charges, never the collection's alone (manual run E6, F4)", async () => {
     // the run's advice of documents: "Amount USD 45,500" in its head, the table's foot "To pay against release of the
     // documents" over USD 45,585 with the charges for the drawee's account

@@ -42,6 +42,9 @@ export function ownFilePage(st: State, s: Shipment, org: string, a: Actor, lead?
     { id: "the step leading the page", shown: !!lead, title: lead?.title, line: lead?.body },
     // (paid in advance: the importer's "I have paid", where the step leading the page isn't already the payment)
     (() => { const m = importer ? advanceCard(st, s, a, !!lead?.pays) : undefined; return card("the advance payment", !!m, m); })(),
+    // (the financing while it carries an act of the importer's, which the step above names "here"; its record otherwise
+    // stays on the Documents tab)
+    (() => { const m = importer ? ownFinancingCard(st, s, a) : undefined; return card("the financing", !!m?.acts, m); })(),
     // (a cancelled file has no steps to come: its lead says it was cancelled, by whom and why; manual run M8 F111)
     { id: "how this import goes", shown: !isCancelled(s), steps: isCancelled(s) ? undefined : guideStepList(st, s, org, a, now, lead) },
     card("the file's facts", true, factsCard(st, s, org, a)),
@@ -57,7 +60,7 @@ export function ownFilePage(st: State, s: Shipment, org: string, a: Actor, lead?
     card("who is on the file", true, partiesCard(st, s, org, a, side, now)),
     (() => { const m = otherDocsCard(st, s, org, ws); return card("other documents", !!m, m); })(),
     card("its bank", true, importerBanksCard(st, s, org, a)),
-    (() => { const m = importer ? ownFinancingCard(st, s, a) : undefined; return card("the financing", !!m, m); })(),
+    (() => { const m = importer ? ownFinancingCard(st, s, a) : undefined; return card("the financing", !!m && !m.acts, m); })(),
     (() => { const m = importer ? creditRequestCard(st, s, org) : undefined; return card("the credit it asks for", !!m, m); })(),
     card("the sets for the bank", true, bankSetsCard(st, s, org, a)),
   ];

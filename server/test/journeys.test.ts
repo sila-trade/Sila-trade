@@ -898,7 +898,7 @@ function staleWords(s: Shipment, org: string, text: string): string[] {
   if (arrived && /before (the goods )?arriv|before the truck reaches/i.test(text) && !/reviewed[^.]*before arrival|\b(their|its) files\b[^.]*before arrival/i.test(text)) out.push("speaks of before arrival after it");
   if (org !== s.importer && /your broker|مخلّصكم/.test(text)) out.push(`says "your broker" to a party whose broker it isn't`);
   // how long a bank takes to examine is its own to answer for under its credit, not Sila's to time (the owner, 6 November)
-  if (/\b(examines?|examined|Examine|Decide|decision here,?) (them |the documents |presented [^,.]*)?by \d|بحلول[^.،]*(يُفحص|يفحص|تفحص)|(يفحصها|تفحصونها|يُفحص|قرّروا) بحلول/.test(text)) out.push("prints a day for the bank to examine by");
+  if (/\b(examines?|examined|Examine|Decide|decision,?) (them |the documents |presented [^,.]*)?by \d|بحلول[^.،]*(يُفحص|يفحص|تفحص)|(يفحصها|تفحصونها|يُفحص|قرّروا) بحلول/.test(text)) out.push("prints a day for the bank to examine by");
   // a bank's refusal answered by the applicant's waiver, or the documents returned: they aren't held any more; and, taken
   // up on the waiver, they stay discrepant (UCP 600 Art. 16(b); findings 43, 44)
   const refused = (st.bankSets ?? []).filter((x) => x.shipment === s.id && !x.replacedBy && x.acts?.some((a) => a.kind === "discrepant"));
@@ -3999,7 +3999,7 @@ on("paths")("the paths that go wrong", () => {
     const set = sets()[0];
     COMMANDS.receiveOriginals(st, actor("qibla"), id, set.id, "QB-IN-X");
     expect(planOf("qibla")).toMatchObject({ tone: "do", title: "Examine the documents" });
-    expect(planOf("qibla")?.body).toMatch(/Record your decision here, with your reference\.$/);
+    expect(planOf("qibla")?.body).toMatch(/Record your decision, with your reference\.$/);
     expect(st.notices.filter((n) => n.title.en.includes("received the originals")).map((n) => n.body.en).join(" ")).not.toMatch(/examines them by/);
     // three weeks on, long past five banking days: the bank's decision is recorded as it is, with no mark on it
     now += 21 * DAY;

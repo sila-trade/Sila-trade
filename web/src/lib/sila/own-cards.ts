@@ -9,10 +9,10 @@ import { endingOf, stepNow } from "./ending";
 import { askedOfImporter, customsQuestions, declarationOf, isOpen, partDocs, partiesOf } from "./engine";
 import { creditTermsCard } from "./file-page";
 import { aboutDocWords, declarationCardWords, heldByWords, nowWords, versionNote } from "./file-words";
-import { type Actor, canAskFinancing, canMarkPaid, financeable } from "./policy";
+import { type Actor, anotherBankFor, canAnswerFinancing, canAskFinancing, canMarkPaid, canRecordSale, financeable } from "./policy";
 import type { Shipment, State } from "./types";
 import { newerIn, offChecklist, questionOpen, rowAskedAt, rowDoc } from "./rows";
-import { advanceReceivedOf, advanceSentOf, financingOf } from "./money";
+import { advanceReceivedOf, advanceSentOf, financingAnswer, financingGranted, financingOf } from "./money";
 
 // The own file's other cards (file-view.tsx and its parts), as one reader on the importer's side sees them: each one's
 // words, said where the card says them. The screens lay them out with their forms and decide nothing; the walks read
@@ -91,10 +91,16 @@ export function creditRequestCard(st: State, s: Shipment, org: string) {
 }
 export type CreditRequestCard = NonNullable<ReturnType<typeof creditRequestCard>>;
 
-/** The importer's financing (financing.tsx FinancingCard): where it stands and what follows (its key fact is the facts'). */
+/** The importer's financing (financing.tsx FinancingCard): where it stands and what follows (its key fact is the facts').
+ * `acts`: the card carries an act of the importer's (ask for it, record the bank's decision from its letter, record the
+ * sale, name another bank once declined), which its file's step leading the page names "here": the card is then drawn
+ * under that step (own-page.ts), never on another tab (manual run E7: "add its approval letter here" over a page whose
+ * only card for it was on the Documents tab). */
 export function ownFinancingCard(st: State, s: Shipment, a: Actor) {
   if (!financeable(s) || (!financingOf(s) && !canAskFinancing(st, s, a))) return undefined;
-  return { ...financingWords(st, s, a.org), fact: undefined };
+  const acts = canAskFinancing(st, s, a) || canAnswerFinancing(st, s, a) || canRecordSale(st, s, a)
+    || (!!financingOf(s) && !!financingAnswer(s) && !financingGranted(s) && a.org === s.importer && !!anotherBankFor(st, s, a));
+  return { ...financingWords(st, s, a.org), fact: undefined, acts };
 }
 
 /** Questions from customs (questions.tsx Questions): who asked, about what, and whether it is answered. `ws`: the

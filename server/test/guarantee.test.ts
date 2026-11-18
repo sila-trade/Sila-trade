@@ -125,7 +125,7 @@ describe("the bank's shipping guarantee", () => {
     COMMANDS.returnGuarantee(st, imp, FILE);
     // (an original handed in: the agent gives it back to the importer, which returns it to the bank; the owner, 6 November)
     expect(planOf("qibla").body).not.toMatch(/stands until/);
-    expect(planOf("qibla").body).toMatch(/An original bill of lading was handed to .* on .*, which gave your shipping guarantee QB-SG-77 back to .* to return to you\. Once it is back with you, cancel it and record it here\.$/);
+    expect(planOf("qibla").body).toMatch(/An original bill of lading was handed to .* on .*, which gave your shipping guarantee QB-SG-77 back to .* to return to you\. Once it is back with you, cancel it and record it\.$/);
     // (working on the file through its link, it records the cancellation there)
     expect(planOf("qibla")).toMatchObject({ tone: "wait", primary: { kind: "guaranteeCancel" } });
   });

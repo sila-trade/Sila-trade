@@ -12,6 +12,7 @@ import { paymentStepWords } from "@core/guide-words";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
 import { seesDoc, viewFor } from "@core/view";
+import { ownFilePage } from "@core/own-page";
 
 // The bank financing the goods (docs/build/READY-PLAN.md step 4), one choice beside the payment through the banks: an
 // import loan against a trust receipt, or Murabaha. The importer asks; the bank decides under its own reference (or the
@@ -48,6 +49,18 @@ const takenUp = () => {
 beforeEach(() => { resetEnv(); st = seed(AT); setEnv({ fabricate: false }); });
 
 describe("financing by the importer's bank", () => {
+  // what the importer's file asks of it about the financing is on the tab that asks it: its file said "If it has approved
+  // it already, add its approval letter here" over an overview whose only card for it sat on the Documents tab (manual run
+  // E7). The card is drawn under the step while it carries an act of the importer's, its record on Documents once decided.
+  it("the importer's financing card is under its step while it acts on it, on Documents once decided", () => {
+    financed("trust_receipt");
+    const tabOf = () => { const v = viewFor(st, "kap"), s = v.shipments.find((x) => x.id === FILE)!, pg = ownFilePage(v, s, "kap", imp);
+      return (Object.keys(pg) as (keyof typeof pg)[]).filter((t) => pg[t].some((b) => b.id === "the financing" && b.shown)); };
+    expect(tabOf()).toEqual(["overview"]);
+    COMMANDS.answerFinancing(st, bank, FILE, true, "QB-TR-2610", "2027-01-29");
+    expect(tabOf()).toEqual(["documents"]);
+  });
+
   it("honoured, the bank is asked for its trust receipt by that name (B6, 8 Nov: not \"Send your request\")", () => {
     financed("trust_receipt");
     COMMANDS.answerFinancing(st, bank, FILE, true, "QB-TR-2610", "2027-01-29");
@@ -288,7 +301,7 @@ describe("financing by the importer's bank", () => {
     const set = COMMANDS.makeBankSet(st, seller, FILE, [itemOf("INV").doc!, itemOf("BL").doc!], { bank: "Siam Commercial Bank", ref: "" })!;
     COMMANDS.presentBankSet(st, seller, FILE, set, "");
     COMMANDS.receiveOriginals(st, bank, FILE, set, "QB-IN-90");
-    expect(planOf("qibla")?.body).toMatch(/Upload the Murabaha contract your system issued\. Uploading it here is your presentation/);
+    expect(planOf("qibla")?.body).toMatch(/Upload the Murabaha contract your system issued\. Uploading it is your presentation/);
     const x = (st.bankSets ?? []).find((y) => y.id === set)!, d = dueFrom(st, x);
     COMMANDS.sendAdvice(st, bank, FILE, set, undefined, { number: "MRB-90", currency: (d?.currency ?? "USD").toUpperCase(), total: d?.total ?? 1000 });
     expect(st.notices.some((n) => n.org === "kap" && /buys the goods on .* documents: agree its Murabaha sale/.test(n.title.en))).toBe(true);

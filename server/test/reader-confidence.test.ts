@@ -52,4 +52,17 @@ describe("how sure the reader is, by how it found a value", () => {
     expect(r.issuingBody?.value).toMatch(/^Ministry of Agriculture/);
     expect(sure(r.issuingBody)).toBe(false);
   });
+
+  it("a reference from a column of references under its label is one of a list, for the sender to confirm", () => {
+    // (a trust receipt's documents released in trust, each by its number: none of them the receipt's own; manual run E7
+    // read the invoice's under "Number" as the receipt's, sure)
+    const r = readRows("paper", [line(562, [["Documents released in trust", 46, 200], ["Number", 400, 440]]),
+      line(543, [["Commercial invoice", 46, 140], ["SKN/EXP/26/0711", 400, 480]]), line(524, [["Bill of lading", 46, 120], ["JGCL-TPP-061W-11427", 400, 500]]),
+      line(505, [["Packing list", 46, 110], ["SKN/PL/26/0711", 400, 475]])]);
+    expect(r.number?.value).toBe("SKN/EXP/26/0711");
+    expect(sure(r.number)).toBe(false);
+    // one reference under its label, nothing like it under that: the document's own, sure
+    const one = readRows("paper", [line(562, [["Number", 400, 440]]), line(543, [["GB-TR-26-0418/R1", 400, 480]]), line(500, [["We acknowledge receipt of the documents.", 46, 300]])]);
+    expect(sure(one.number)).toBe(true);
+  });
 });

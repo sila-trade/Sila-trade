@@ -108,7 +108,7 @@ export function agencyStatusWords(st: State, s: Shipment, org: Org, now: number 
   if (!outcomeBlockers(st, s, org.id, "-").length) {
     const filed = s.declaration.finalNo ?? s.declaration.tempNo;
     return filed ? renderBi(msg("agency.agencyStatusWords.3", { filed: { code: `${filed}` } }))
-      : b("Arrived. The outcome is decided in your system. You may record it here", "وصلت البضاعة. تُقرَّر النتيجة في نظامكم، ويمكنكم تسجيلها هنا");
+      : b("Arrived. The outcome is decided in your system. You may record it", "وصلت البضاعة. تُقرَّر النتيجة في نظامكم، ويمكنكم تسجيلها");
   }
   if (before) {
     // the problems it hasn't asked about yet, then what it asked for and is still owed
