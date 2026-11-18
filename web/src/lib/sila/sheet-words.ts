@@ -96,8 +96,8 @@ export function sheetWords(st: State, s: Shipment, it: ChecklistItem, a: Actor, 
       : s.mode === "air" ? v("get it from the airline", "احصلوا عليها من شركة الطيران", "gets it from the airline", "يحصل عليها من شركة الطيران")
       : s.mode === "land" ? v("get it from the road carrier", "احصلوا عليها من الناقل البري", "gets it from the road carrier", "يحصل عليها من الناقل البري")
       : v("get it from the shipping line", "احصلوا عليها من الخط الملاحي", "gets it from the shipping line", "يحصل عليها من الخط الملاحي"),
-    // (one list with "and submit it here" after it: "insures the goods, gets the certificate and submits it here", never
-    // "… and sends the certificate and submits it here"; manual run 13, M147)
+    // (one list with "and submit it" after it: "insures the goods, gets the certificate and submits it", never
+    // "… and sends the certificate and submits it"; manual run 13, M147)
     INSCERT: v("insure the goods, get the certificate", "أمّنوا البضاعة واحصلوا على الشهادة", "insures the goods, gets the certificate", "يؤمّن البضاعة ويحصل على الشهادة"),
     KTIR: v(`book the inspection with a PAI-approved body (${bodies.en})`, `احجزوا الفحص لدى جهة معتمدة من الهيئة (${bodies.ar})`, `books the inspection with a PAI-approved body (${bodies.en})`, `يحجز الفحص لدى جهة معتمدة من الهيئة (${bodies.ar})`),
     COC: v("apply to the Public Authority for Industry with the exporter's inspection report", "تقدّموا إلى الهيئة العامة للصناعة بتقرير الفحص من المصدّر", "applies to the Public Authority for Industry with the exporter's inspection report", "يتقدّم إلى الهيئة العامة للصناعة بتقرير الفحص من المصدّر"),
@@ -110,10 +110,10 @@ export function sheetWords(st: State, s: Shipment, it: ChecklistItem, a: Actor, 
   // the item); its holder surrenders it for the delivery order
   const eblHere = eblBill(s, it.type);
   if (eblHere) GETS.BL = it.owner === s.line
-    ? v("issue the eBL here once the goods are on board", "أصدروا سند الشحن الإلكتروني هنا بعد شحن البضاعة على متن السفينة", "issues the eBL here once the goods are on board", "يصدر سند الشحن الإلكتروني هنا بعد شحن البضاعة على متن السفينة")
-    : v("name the shipping line, which issues the eBL here once the goods are on board", "سمّوا الخط الملاحي الذي يصدر سند الشحن الإلكتروني هنا بعد شحن البضاعة على متن السفينة", "names the shipping line, which issues the eBL here once the goods are on board", "يسمّي الخط الملاحي الذي يصدر سند الشحن الإلكتروني هنا بعد شحن البضاعة على متن السفينة");
-  // (what follows getting it: submitting it here, except an eBL, issued here)
-  const submit = eblHere ? { you: "", youAr: "", they: "", theyAr: "" } : { you: " and submit it here", youAr: " ثم قدّموا المستند هنا", they: " and submits it here", theyAr: " ثم يقدّم المستند هنا" };
+    ? v("issue the eBL in Sila once the goods are on board", "أصدروا سند الشحن الإلكتروني في صلة بعد شحن البضاعة على متن السفينة", "issues the eBL in Sila once the goods are on board", "يصدر سند الشحن الإلكتروني في صلة بعد شحن البضاعة على متن السفينة")
+    : v("name the shipping line, which issues the eBL in Sila once the goods are on board", "سمّوا الخط الملاحي الذي يصدر سند الشحن الإلكتروني في صلة بعد شحن البضاعة على متن السفينة", "names the shipping line, which issues the eBL in Sila once the goods are on board", "يسمّي الخط الملاحي الذي يصدر سند الشحن الإلكتروني في صلة بعد شحن البضاعة على متن السفينة");
+  // (what follows getting it: submitting it, except an eBL, issued in Sila)
+  const submit = eblHere ? { you: "", youAr: "", they: "", theyAr: "" } : { you: " and submit it", youAr: " ثم قدّموا المستند", they: " and submits it", theyAr: " ثم يقدّم المستند" };
   const how = GETS[it.type] ?? (isApproval(it.type) ? v(`get it from ${agency.en}`, `احصلوا عليه من ${agency.ar}`, `gets it from ${agency.en}`, `يحصل عليه من ${agency.ar}`) : v("get it", "احصلوا عليه", "provides it", "يقدّمه"));
   // who uses it next, and for what
   const declares = brokerIsMe ? b("You declare with it in the customs system", "تقدّمون البيان بموجبه في النظام الجمركي") : fragment(msg("sheetWords.sheetWords.1", { brokerName: { text: brokerName } }));

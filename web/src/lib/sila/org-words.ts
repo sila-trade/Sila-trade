@@ -22,7 +22,7 @@ export const passwordShortWords = (n: number): Bi => fragment(msg("orgWords.top.
 /** A broker invited an importer, to be appointed by it. */
 export const invitedToAppointWords = (broker: string): Bi => fragment(msg("orgWords.top.2", { broker: { code: `${broker}` } }));
 /** An importer invited a brokerage it names (the demo's invitation). */
-export const invitedBrokerageWords = (importer: string, brokerage: string, importerShort: string): Bi => b(`${importer} invited ${brokerage} to Sila as its customs broker. Register your brokerage here. ${importerShort} then signs your appointment.`, `دعا المستورد ${importer} ${brokerage} إلى صلة مخلّصاً جمركياً له. سجّلوا مكتبكم هنا، ثم يوقّع المستورد تفويضكم.`);
+export const invitedBrokerageWords = (importer: string, brokerage: string, importerShort: string): Bi => b(`${importer} invited ${brokerage} to Sila as its customs broker. Register your brokerage. ${importerShort} then signs your appointment.`, `دعا المستورد ${importer} ${brokerage} إلى صلة مخلّصاً جمركياً له. سجّلوا مكتبكم، ثم يوقّع المستورد تفويضكم.`);
 /** An importer appointed a brokerage already: the appointment waits for its answer. */
 export const appointedYouWords = (importer: string): Bi => fragment(msg("orgWords.top.3", { importer: { code: `${importer}` } }));
 /** An importer invited a brokerage: it signs the appointment once the brokerage registers. */
@@ -62,8 +62,8 @@ export const invitationSentWords = (to: string): Bi => renderBi(msg("orgWords.to
 
 // people and access
 /** A post's officers, as its head sees them; heads are the customs administration's to appoint. */
-export const officersAtWords = (post?: string, unplaced = false): Bi => b(`The officers at ${post ?? "your post"}${unplaced ? ", and those at no post" : ""}. Give or remove their access here. Heads of post are appointed by the customs administration.`,
-  `موظفو ${post ?? "مركزكم"}${unplaced ? "، ومن ليسوا في مركز" : ""}. امنحوا صلاحياتهم أو ألغوها من هنا، وتعيّن إدارة الجمارك رؤساء المراكز.`);
+export const officersAtWords = (post?: string, unplaced = false): Bi => b(`The officers at ${post ?? "your post"}${unplaced ? ", and those at no post" : ""}. Give or remove their access. Heads of post are appointed by the customs administration.`,
+  `موظفو ${post ?? "مركزكم"}${unplaced ? "، ومن ليسوا في مركز" : ""}. امنحوا صلاحياتهم أو ألغوها، وتعيّن إدارة الجمارك رؤساء المراكز.`);
 export const isAdminWords = (person: string): Bi => fragment(msg("orgWords.top.21", { person: { code: `${person}` } }));
 export const isLicensedWords = (person: string): Bi => fragment(msg("orgWords.top.22", { person: { code: `${person}` } }));
 /** Questions before acting on someone or a company. */

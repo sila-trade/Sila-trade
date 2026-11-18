@@ -38,7 +38,7 @@ export const A_ACCOUNT_UI = {
 } as const;
 
 export const A_REGISTER_UI = {
-  aClientInvitedYouTo: b("A client invited you to Sila as its customs broker. Register your brokerage here. Your client then signs your appointment.", "دعاكم أحد العملاء إلى صلة مخلّصاً جمركياً له. سجّلوا مكتبكم هنا، ثم يوقّع عميلكم تفويضكم."),
+  aClientInvitedYouTo: b("A client invited you to Sila as its customs broker. Register your brokerage. Your client then signs your appointment.", "دعاكم أحد العملاء إلى صلة مخلّصاً جمركياً له. سجّلوا مكتبكم، ثم يوقّع عميلكم تفويضكم."),
   again: b("Again", "مرة أخرى"),
   block2Street21Building: b("Block 2, Street 21, Building 14, Shuwaikh Industrial", "قطعة 2، شارع 21، مبنى 14، الشويخ الصناعية"),
   checkYourEMail: b("Check your e-mail", "تحققوا من بريدكم"),
@@ -89,7 +89,7 @@ export const A_REGISTER_UI = {
   youImportGoodsOpenShipments: b("You import goods: open shipments, get your suppliers' documents, appoint a broker.", "تستوردون البضائع: افتحوا الشحنات واستلموا مستندات الموردين وفوّضوا مخلّصاً."),
   yourCompanySPapersCome: b("Your company's papers come next, once. You start while Sila checks them.", "تأتي أوراق مكتبكم بعد ذلك، مرة واحدة. وتبدؤون العمل بينما تتحقق منها صلة."),
   yourCompanySPapersCome2: b("Your company's papers come next, once. You start while Sila checks them.", "تأتي أوراق شركتكم بعد ذلك، مرة واحدة. وتبدؤون العمل بينما تتحقق منها صلة."),
-  yourCustomsBrokerInvitedYou: b("Your customs broker invited you to Sila. Register here, then sign the appointment.", "دعاكم مخلّصكم الجمركي إلى صلة. سجّلوا هنا، ثم وقّعوا التفويض."),
+  yourCustomsBrokerInvitedYou: b("Your customs broker invited you to Sila. Register, then sign the appointment.", "دعاكم مخلّصكم الجمركي إلى صلة. سجّلوا، ثم وقّعوا التفويض."),
   yourPassword: b("Your password", "كلمة المرور"),
 } as const;
 
@@ -278,7 +278,7 @@ export const A_DILIGENCE_UI = {
 } as const;
 
 export const A_INDUSTRY_UI = {
-  customsDecidesItOnThe: b("Customs decides it on the export declaration. Give its number and day here: your broker claims it on the declaration.", "تقرّره الجمارك بموجب بيان التصدير. أدخلوا رقمه وتاريخه هنا: ويطلبه مخلّصكم في البيان."),
+  customsDecidesItOnThe: b("Customs decides it on the export declaration. Give its number and day: your broker claims it on the declaration.", "تقرّره الجمارك بموجب بيان التصدير. أدخلوا رقمه وتاريخه: ويطلبه مخلّصكم في البيان."),
   exemptAs: b("Exempt as", "أساس الإعفاء"),
   exportedOn: b("Exported on", "تاريخ التصدير"),
   issuedOn: b("Issued on", "تاريخ الإصدار"),

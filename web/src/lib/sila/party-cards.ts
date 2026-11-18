@@ -95,7 +95,7 @@ export function eblAccountCard(s: Shipment, o?: Org) {
   return o.kind === "bank"
     ? { data: { bank: true }, title: b("An account for the electronic bill of lading", "حساب لسند الشحن الإلكتروني"),
       line: b("This shipment's transport document is an electronic bill of lading (eBL): it is held and passed only between companies with an account on Sila. Sila's team opens a bank's account: get in touch at ", "سند شحن هذه الشحنة إلكتروني: لا يُحمل ولا ينتقل إلا بين شركات لها حساب في صلة. يفتح فريق صلة حسابات البنوك: تواصلوا معنا على "),
-      after: b(". Send your documents here meanwhile.", ". وأرسلوا مستنداتكم هنا في الأثناء.") }
+      after: b(". Send your documents meanwhile.", ". وأرسلوا مستنداتكم في الأثناء.") }
     : { data: { bank: false }, title: b("Register for the electronic bill of lading", "سجّلوا لسند الشحن الإلكتروني"), line: eblRegisterWords(s, o.id), after: undefined };
 }
 export type EblAccountCard = NonNullable<ReturnType<typeof eblAccountCard>>;

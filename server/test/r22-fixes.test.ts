@@ -432,15 +432,15 @@ describe("a duty-free claim names the goods' country before the agreement (manua
 });
 
 describe("the insurance certificate's first step says each act once (manual run 13, M147)", () => {
-  it("the supplier insures the goods, gets the certificate and submits it here", () => {
+  it("the supplier insures the goods, gets the certificate and submits it", () => {
     const id = COMMANDS.createShipment(st, imp, { mode: "sea", country: "CN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "CIF Shuwaikh",
       codes: ["851610100002"], share: true, broker: "mirqab", payment: "open" } as never) as string;
     const it = file(id).checklist.find((i) => i.type === "INSCERT")!;
     const w = sheetWords(st, file(id), it, imp, Date.parse(AT));
     const first = w.steps[0].text;
-    expect(first.en).toMatch(/ insures the goods, gets the certificate and submits it here$/);
+    expect(first.en).toMatch(/ insures the goods, gets the certificate and submits it$/);
     expect(first.en).not.toMatch(/sends the certificate/);
-    expect(first.ar).toMatch(/يؤمّن البضاعة ويحصل على الشهادة ثم يقدّم المستند هنا$/);
+    expect(first.ar).toMatch(/يؤمّن البضاعة ويحصل على الشهادة ثم يقدّم المستند$/);
   });
 });
 

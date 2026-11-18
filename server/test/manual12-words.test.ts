@@ -867,7 +867,7 @@ describe("a transfer to another account than the proforma's (manual run 9, M132,
     // the importer: what it can do, and the new transfer's confirmation one click away
     const p = planOf("gulf", id);
     expect(p.tone).toBe("wait");
-    expect(p.body).toMatch(/It went to account TR21 .*, not the proforma's TR83 .*\. If the money didn't reach your supplier, ask your bank to recall the transfer, pay as the proforma invoice asks, and send that transfer's confirmation here\./);
+    expect(p.body).toMatch(/It went to account TR21 .*, not the proforma's TR83 .*\. If the money didn't reach your supplier, ask your bank to recall the transfer, pay as the proforma invoice asks, and send that transfer's confirmation\./);
     expect(p.secondary).toMatchObject({ kind: "submit", key: item(id, "SETTLE").key, label: "Send the new transfer's confirmation" });
     // put right: the new transfer to the proforma's account; nothing more to do but wait for the seller
     const before2 = new Set(st.notices);

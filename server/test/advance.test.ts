@@ -280,7 +280,7 @@ describe("the buyer says it has paid, with no document", () => {
     const id = open();
     COMMANDS.answerOrder(st, seller, id, true);
     send(id, "PROFORMA");
-    // the buyer's step: pay at its bank, and say so here or send the transfer confirmation
+    // the buyer's step: pay at its bank, and say so or send the transfer confirmation
     expect(planOf("gulf", id).title).toMatch(/^Pay Ningbo Everbright Lighting against its proforma invoice$/);
     expect(planOf("gulf", id).secondary).toMatchObject({ kind: "payment", act: "paid", label: "I have paid" });
     COMMANDS.markPaid(st, imp, id);

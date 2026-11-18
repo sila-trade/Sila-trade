@@ -53,10 +53,17 @@ if (units.length || rawUnits.length) process.exit(1);
 // says where. A step's words read on a page its button leads away from, a notice in the inbox and an e-mail all said
 // "record them here" (manual run E7: the bank told "Record them here with your reference" over "Open the documents", the
 // act on the set's page)
-const HERE = /\b(record|mark|add|confirm|answer|upload)\b[^.]*\bhere\b/i;
+// (any act of the reader's own: its verb where a clause starts, the reader's imperative, or after "you", in the same
+// clause as "here"; never across a comma to another's act: "the bank ... records it here".
+// Manual run E7, file B: the broker read "you prepare the declaration here" past the first six verbs, D888)
+const HERE = /(?:^|[.:;!?]\s+|,\s+|\b(?:and|then|you|please)\s+)(?:then\s+)?(record|mark|add|confirm|answer|upload|submit|send|say|register|examine|prepare|sign|attach|enter|check|choose|give|tell|accept|decline|approve|pay|return|hand|cancel|correct|request|ask|write|file|issue|release|apply|remove)\b[^.,;:]*\bhere\b/i;
+// (a message's choices read as their branches: "{x, select, yes {A} other {B}}" as "A B")
+const branches = (t) => t.replace(/\{\w+, (?:select|plural), /g, "").replace(/\b[\w=#]+ \{/g, " ").replace(/[{}]/g, " ");
 const sentHere = files(path.join(root, "web/src/lib/sila")).filter((f) => !/\.test\.ts$/.test(f)).flatMap((f) => {
-  const src = fs.readFileSync(f, "utf8"), ts = /msg-catalogue\.ts$/.test(f) ? [...src.matchAll(/\ben: "((?:[^"\\]|\\.)*)"/g)].map((m) => m[1]) : texts(src);
-  return ts.filter((t) => HERE.test(t)).map((t) => `${path.relative(root, f)}: "${t.slice(0, 140)}"`);
+  // (every string the core writes, whatever helper builds it: b(), tx(), a local v(), an object's field; comments aside)
+  const src = fs.readFileSync(f, "utf8").replace(/^\s*(?:\/\/|\*|\/\*).*$/gm, ""), ts = /msg-catalogue\.ts$/.test(f) ? [...src.matchAll(/\ben: "((?:[^"\\]|\\.)*)"/g)].map((m) => m[1])
+    : [...src.matchAll(/"((?:[^"\\\n]|\\.)*)"|`((?:[^`\\]|\\.)*)`/g)].map((m) => m[1] ?? m[2]);
+  return ts.filter((t) => HERE.test(branches(t))).map((t) => `${path.relative(root, f)}: "${t.slice(0, 140)}"`);
 });
 for (const x of sentHere) console.error(`${x}: sends its reader to act "here"; say what to do, and let the button or link say where`);
 if (sentHere.length) process.exit(1);

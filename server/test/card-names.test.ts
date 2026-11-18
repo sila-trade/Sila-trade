@@ -89,7 +89,7 @@ describe("the importer's cards name each party once, as what it is to the docume
     const id = shipped();
     const w = planOf("mirqab", id)!;
     expect(w.title).toMatch(/^Waiting for Gulf [A-Za-z ]+ to send /);
-    expect(w.body).toMatch(/ are in\. Once it sends them to you, you prepare the declaration here\.$/);
+    expect(w.body).toMatch(/ are in\. Once it sends them to you, you prepare the declaration\.$/);
     expect(w.body).not.toContain("Gulf");
   });
 

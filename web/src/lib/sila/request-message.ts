@@ -103,10 +103,10 @@ export function inviteChat(st: State, from: string, to: string, url: string) {
   const hi = o && o.name.en !== o.email ? { en: `Hello ${o.short.en},`, ar: `مرحباً ${o.short.ar}،` } : { en: "Hello,", ar: "مرحباً،" };
   return [
     o?.kind === "broker" && st.mandates.some((m) => m.importer === from && m.broker === to && m.state === "requested")
-      ? tx(`${hi.en} ${by?.short.en ?? ""} has appointed you as its customs broker on Sila. Register here to accept:`, `${hi.ar} فوّضكم المستورد ${by?.short.ar ?? ""} مخلّصاً جمركياً له في صلة. سجّلوا من هنا لقبول التفويض:`)
+      ? tx(`${hi.en} ${by?.short.en ?? ""} has appointed you as its customs broker on Sila. Register from this link to accept:`, `${hi.ar} فوّضكم المستورد ${by?.short.ar ?? ""} مخلّصاً جمركياً له في صلة. سجّلوا من هذا الرابط لقبول التفويض:`)
       : o?.kind === "broker"
-      ? tx(`${hi.en} ${by?.short.en ?? ""} invites you to Sila as its customs broker. Register here:`, `${hi.ar} يدعوكم المستورد ${by?.short.ar ?? ""} إلى صلة مخلّصاً جمركياً له. سجّلوا من هنا:`)
-      : tx(`Hello ${o?.short.en ?? ""}, ${by?.short.en ?? ""} invites you to Sila to appoint it as your customs broker. Register here:`, `مرحباً ${o?.short.ar ?? ""}، يدعوكم ${by?.short.ar ?? ""} إلى صلة لتفويضه مخلّصاً جمركياً لكم. سجّلوا من هنا:`),
+      ? tx(`${hi.en} ${by?.short.en ?? ""} invites you to Sila as its customs broker. Register from this link:`, `${hi.ar} يدعوكم المستورد ${by?.short.ar ?? ""} إلى صلة مخلّصاً جمركياً له. سجّلوا من هذا الرابط:`)
+      : tx(`Hello ${o?.short.en ?? ""}, ${by?.short.en ?? ""} invites you to Sila to appoint it as your customs broker. Register from this link:`, `مرحباً ${o?.short.ar ?? ""}، يدعوكم ${by?.short.ar ?? ""} إلى صلة لتفويضه مخلّصاً جمركياً لكم. سجّلوا من هذا الرابط:`),
     url,
   ].join("\n");
 }
