@@ -76,6 +76,14 @@ export const actsOf = (set: Pick<BankSet, "acts"> | undefined) => set?.acts;
 /** The bank's latest act of a kind on a set: a collection is presented, and goes unpaid, again on the seller's new terms,
  * and its page says where it stands now (manual run E6, F20: the first "unpaid" and the first request showed after the
  * second). */
+/**
+ * Whether the bank released a set's documents to the importer: against its payment, its acceptance of the draft (or the
+ * accepted draft paid), or on the seller's instruction to release them to it, free of payment or against another sum
+ * (URC 522 Arts. 7, 26). The one rule every reader of "the importer has the documents" uses (manual run E6, F21: released
+ * free of payment, the importer was still told to pay the bank for them).
+ */
+export const releasedToImporter = (set: Pick<BankSet, "acts" | "instruction"> | undefined) =>
+  !!set?.acts?.some((x) => x.kind === "released" || x.kind === "accepted" || x.kind === "paid" || (x.kind === "delivered" && !!set.instruction?.drawee));
 export const lastAct = <K extends BankAct["kind"]>(set: Pick<BankSet, "acts"> | undefined, kind: K) => set?.acts?.findLast((x) => x.kind === kind);
 /** The bank's advice to the importer (the amount it asks, the day to pay by). */
 export const adviceOf = (set: Pick<BankSet, "advice"> | undefined) => set?.advice;

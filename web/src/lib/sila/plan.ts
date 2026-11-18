@@ -31,7 +31,7 @@ import { leftToSay } from "./workflow/text-props";
 import { amendmentAsked, askedByBank, brokerAskOpen, brokerRequest, askingBank, customsAsked, docIn, fromQuestion, keptByImporter, questionOpen, questionThread, refusingBank, requestOpen, requestSent, rowAskedAt, rowAskedBy, rowDoc, rowDocId, rowQuestion, rowReason, sentBack, sentBackAt, sentBackBy, toAskOf, toSend } from "./rows";
 import { brokerAskedOn, brokerAwaited, brokerDeclinedOf, cancellationOf, clearanceParty, isCancelled, lastTurnedDown, namedBroker, openedShipped, orderAnswer, orderChange } from "./stage";
 import { datesInOrder, departureAhead, departureCome, departurePassed } from "./arrival";
-import { actsOf, advanceReceivedOf, advanceSentOf, adviceOf, amendmentOf, bankDeclined, bankHoldOf, bankReleaseOf, bankSettledAt, cancelAccepted, cancelAnswer, cancelOutcome, cancelSent, collectingAnswer, collectionDeclined, collectionDeclinedBy, creditCancelled, creditCancelOf, creditDeclinedOf, financingAnswer, financingGranted, financingKind, financingOf, financingSold, holdingBank, holdInstruction, holdReleased, instructionKind, instructionOf, keptOf, maturityAnswer, paperInOf, paysAtMaturity, presentedOn, receivedOf, replacementOf, setOriginalsSent, shortSent, waiverOf, waives } from "./money";
+import { actsOf, releasedToImporter, advanceReceivedOf, advanceSentOf, adviceOf, amendmentOf, bankDeclined, bankHoldOf, bankReleaseOf, bankSettledAt, cancelAccepted, cancelAnswer, cancelOutcome, cancelSent, collectingAnswer, collectionDeclined, collectionDeclinedBy, creditCancelled, creditCancelOf, creditDeclinedOf, financingAnswer, financingGranted, financingKind, financingOf, financingSold, holdingBank, holdInstruction, holdReleased, instructionKind, instructionOf, keptOf, maturityAnswer, paperInOf, paysAtMaturity, presentedOn, receivedOf, replacementOf, setOriginalsSent, shortSent, waiverOf, waives } from "./money";
 import { flagsFor } from "./open";
 import { flagLine } from "./flag-words";
 
@@ -1589,7 +1589,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
     // goods consigned to it: released once the importer has paid or accepted, from its page (GoodsAtBank)
     if (goods) {
       const space = bankSpace(st, s, me.org.id), here = { kind: "link" as const, href: space ? `/request/?t=${space.token}#goods` : `/trade/shipment/?id=${s.id}#goods`, label: inLang(tx, msg("lead.planOf.423")) };
-      const settled = (st.bankSets ?? []).some((x) => x.shipment === s.id && x.to === me.org.id && actsOf(x)?.some((a) => a.kind === "released" || a.kind === "accepted"));
+      const settled = (st.bankSets ?? []).some((x) => x.shipment === s.id && x.to === me.org.id && releasedToImporter(x));
       // the documents went back unpaid, or refused: the goods stay at its disposal until it decides what to do with them
       const mine = (st.bankSets ?? []).filter((x) => x.shipment === s.id && x.to === me.org.id && !replacementOf(x)).sort((a, b) => (presentedOn(b) ?? "").localeCompare(presentedOn(a) ?? ""))[0];
       const back = actsOf(mine)?.at(-1);
@@ -1837,7 +1837,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
   // ---- paid through the banks: the original documents (or the bank's release of goods consigned to it) come from the
   // importer's bank once it is paid or the draft accepted, and the delivery order follows them (P3.7–P3.10, P4.15–P4.17)
   const activeHolder = isActiveEbl(bl) ? eblHolderOf(bl) : undefined, titleBank = activeHolder && st.orgs[activeHolder]?.kind === "bank" ? activeHolder : undefined;
-  const released = !!bankReleaseOf(s) || !!actsOf(atBank)?.some((x) => x.kind === "released" || x.kind === "accepted") || eblPassed(bl, s.bank, s.importer);
+  const released = !!bankReleaseOf(s) || releasedToImporter(atBank) || eblPassed(bl, s.bank, s.importer);
   // (the broker knows the bank only where the goods are consigned to it: the rest of the banking is the sale's)
   // (by road no delivery order follows the bank's release: the declaration itself waits for it)
   const bankFirst = s.mode === "land" ? beingPrepared(s) : !!dlv && isOpen(dlv);

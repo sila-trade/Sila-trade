@@ -217,7 +217,9 @@ export function collectionStepsWords(st: Readable & Partial<Pick<State, "bankSet
   // what ended the collection, said on the step it ended: the documents returned unpaid, or the accepted draft unpaid
   // at maturity and what went back (actName: protested, where it was)
   const take = da ? "accepted" : "released", back = act("returned"), acts = actsOf(set) ?? [];
-  const settleEnded = !act(take) && back ? actName(s, "returned", acts) : undefined;
+  // (or released to the importer, or another party, on the seller's instruction: manual run E6, F10)
+  const endedBy = back ?? act("delivered");
+  const settleEnded = !act(take) && endedBy ? actName(s, endedBy.kind, acts) : undefined;
   const draftEnded = !act("dishonoured") ? undefined : back
     ? renderBi(msg("bank.collectionStepsWords.2", { dishonoured: { text: actName(s, "dishonoured") }, acts: { text: actName(s, "returned", acts) } }))
     : actName(s, "dishonoured");

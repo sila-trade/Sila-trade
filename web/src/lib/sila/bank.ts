@@ -8,7 +8,7 @@ import { nowIso } from "./env";
 import { PERIODS } from "./periods";
 import { HOME } from "./home";
 import { byHand, titleNext, type TitleStep } from "./parties";
-import { collectingAnswer } from "./money";
+import { collectingAnswer, releasedToImporter } from "./money";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 /** The transport documents a file's carriage is shown by, any of which a credit's call for one accepts (UCP 600, Art. 19–25). */
@@ -823,9 +823,8 @@ export function docsWithBank(st: { bankSets?: Pick<BankSet, "shipment" | "to" | 
   const ask = s.payment === "lc" ? "settle" as const : s.collection === "da" ? "accept" as const : "pay" as const;
   if (!s.bank || (s.payment === "cad" && s.collecting?.org === s.bank && s.collecting.answer === "declined")) return { ask };
   const sets = (st.bankSets ?? []).filter((x) => x.shipment === s.id && x.to === s.bank), acts = sets.flatMap((x) => x.acts ?? []).map((a) => a.kind);
-  if (acts.some((k) => k === "released" || k === "accepted" || k === "paid")) return undefined;
-  // released to the importer itself on the seller's instruction: it has them, as on payment
-  if (sets.some((x) => x.instruction?.drawee && (x.acts ?? []).some((a) => a.kind === "delivered"))) return undefined;
+  // (paid, accepted, or released to the importer itself on the seller's instruction: it has them; money.ts)
+  if (sets.some((x) => releasedToImporter(x))) return undefined;
   const ended = acts.includes("delivered") ? "delivered" as const : acts.includes("returned") ? "returned" as const : undefined;
   return { bank: s.bank, ask, ...(ended ? { ended } : {}) };
 }

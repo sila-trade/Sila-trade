@@ -3774,6 +3774,23 @@ on("paths")("the paths that go wrong", () => {
     expect(rules.takesDelivery(st, file(), "gulf")).toBe(true);
   });
 
+  it("released free of payment on the seller's instruction, the importer has the documents (manual run E6, F21)", () => {
+    openFile("dp", "paper");
+    upTo(() => sets()[0]?.acts?.at(-1)?.kind === "presented");
+    const set = sets()[0];
+    COMMANDS.refuseCollection(st, actor("gulf"), id, set.id, "The goods are damaged");
+    COMMANDS.recordBankAct(st, actor("qibla"), id, set.id, "unpaid", "QB-U");
+    COMMANDS.instructCollection(st, actor("ningbo"), id, set.id, "deliver", "", { drawee: true });
+    COMMANDS.recordBankAct(st, actor("qibla"), id, set.id, "delivered", "QB-REL");
+    // (the importer was told "Pay Qibla Bank to receive the documents" over the bank's release to it)
+    expect(titleOf("gulf")).not.toMatch(/to receive the documents/);
+    expect(bodyOf("gulf")).not.toMatch(/once you pay/);
+    expect(docsWithBank(st, file())).toBeUndefined();
+    // the bank's step reads as the release it recorded, not as the importer's payment that never came (F10)
+    const settle = collectionStepList(st, file(), "qibla", actor("qibla"))?.find((x) => x.key === "settle");
+    expect(settle).toMatchObject({ state: "done", done: { en: "Released on the seller's instruction" } });
+  });
+
   it("presented again with the charges waived, the importer is no longer told they are its (manual run E6, F18)", () => {
     openFile("dp", "paper");
     upTo(() => sets()[0]?.acts?.at(-1)?.kind === "presented");
@@ -3812,6 +3829,8 @@ on("paths")("the paths that go wrong", () => {
     COMMANDS.instructCollection(st, actor("ningbo"), id, set.id, "return", "Return them to us");
     expect(titleOf("qibla")).toMatch(/^Return the documents to/);
     COMMANDS.recordBankAct(st, actor("qibla"), id, set.id, "returned", "QB-U2");
+    // (its step reads as the return, not as the importer's payment and the release: manual run E6, F10)
+    expect(collectionStepList(st, file(), "qibla", actor("qibla"))?.find((x) => x.key === "settle")).toMatchObject({ state: "done", done: { en: expect.stringMatching(/returned/i) } });
     expect(planOf("gulf")).toMatchObject({ tone: "fix", offline: true });
     expect(titleOf("gulf")).toMatch(/returned the documents .* unpaid/);
     expect(planOf("ningbo")).toMatchObject({ tone: "fix", offline: true });

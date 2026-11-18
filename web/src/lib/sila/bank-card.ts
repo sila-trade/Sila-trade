@@ -247,6 +247,8 @@ export function collectionStepList(st: State, s: Shipment, org: string, a: Actor
   const setInfo = set ? [docNames!, ...(w.sentBy ? [w.sentBy] : []), ...(w.noHold ? [w.noHold] : [])] : [];
   // (the form bare in the list: no title, its line only for a new one in the last one's place; bank-acts.tsx SendAdvice)
   const advice = m.sendAdvice?.anew ? [m.sendAdvice.sub] : [];
+  const settleEnd = !act(take) && !!w.settle.ended && !!ended;
+  const draftEnd = !!w.draft && !act("paid") && !!w.draft.ended && !!(act("returned") ?? act("dishonoured"));
   const steps: PageStep[] = [
     { key: "agree", name: w.agree.name, done: w.agree.done, state: m.steps.agree, meta: answer ? { ref: answer.ref, at: answer.at } : undefined, text: m.answerCollection ? [m.answerCollection.body] : [], ...(m.answerCollection ? { form: true as const } : {}) },
     { key: "docs", name: w.docs.name, done: w.docs.done, state: m.steps.docs, hint: w.docs.hint, meta: set ? { ...receiptOf(set), extra: listBi(setInfo, { and: false }) } : undefined, ...(set && m.receiveOriginals ? { form: true as const } : {}),
@@ -254,11 +256,13 @@ export function collectionStepList(st: State, s: Shipment, org: string, a: Actor
       text: set ? [...setInfo, ...(m.receiveOriginals ? Object.values(receiveOriginalsWords(st, s, set, true)).filter((x): x is Bi => !!x) : [])] : [...(w.docs.count ? [w.docs.count] : []), ...w.docs.list.map((x) => x.name)] },
     { key: "present", name: w.present.name, done: w.present.done, state: m.steps.present, meta: meta(act("presented")), hint: w.present.hint, ...(set && m.sendAdvice && !act("presented") ? { form: true as const } : {}),
       text: set && !act("presented") ? advice : [] },
-    { key: "settle", name: w.settle.name, done: w.settle.done, state: m.steps.settle, hint: w.settle.hint, ...(set && (m.answering || (act("presented") && m.sendAdvice)) ? { form: true as const } : {}),
-      meta: !act(take) && w.settle.ended && ended ? { ...meta(ended)!, status: w.settle.ended } : meta(act(take) ?? ended),
+    // (a step the collection ended otherwise reads as the act that ended it, never as what didn't happen: "the importer's
+    // payment, and the documents released" over the documents returned, or released free of payment; manual run E6, F10)
+    { key: "settle", name: w.settle.name, done: settleEnd ? w.settle.ended! : w.settle.done, state: settleEnd ? "done" : m.steps.settle, hint: w.settle.hint, ...(set && (m.answering || (act("presented") && m.sendAdvice)) ? { form: true as const } : {}),
+      meta: meta(act(take) ?? ended),
       text: set ? [...(act("presented") ? advice : []), ...(w.instructed ? [w.instructed] : [])] : [] },
-    ...(w.draft ? [{ key: "draft", name: w.draft.name, done: w.draft.done, state: m.steps.draft ?? "later" as const, ...(set ? { form: true as const } : {}),
-      meta: !act("paid") && w.draft.ended && (act("returned") ?? act("dishonoured")) ? { ...meta(act("returned") ?? act("dishonoured"))!, status: w.draft.ended } : meta(act("paid")),
+    ...(w.draft ? [{ key: "draft", name: w.draft.name, done: draftEnd ? w.draft.ended! : w.draft.done, state: draftEnd ? "done" as const : m.steps.draft ?? "later" as const, ...(set ? { form: true as const } : {}),
+      meta: draftEnd ? meta(act("returned") ?? act("dishonoured")) : meta(act("paid")),
       text: set ? [...(act("dishonoured") ? [] : w.draft.body ? [w.draft.body] : w.draft.fallsDue ? [w.draft.fallsDue] : [])] : [] }] : []),
     ...(m.steps.remit ? [{ key: "remit", name: w.remit.name, done: w.remit.done, state: m.steps.remit, meta: meta(act("remitted")), hint: w.remit.hint, text: [], ...(set ? { form: true as const } : {}) }] : []),
   ];

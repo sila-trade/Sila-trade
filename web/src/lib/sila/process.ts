@@ -11,7 +11,7 @@ import { choicesOf, holds, ORDERS } from "./workflow/flows";
 import { telexRelease } from "./bills";
 import { askedByBank, isRequested, rowDocId } from "./rows";
 import { brokerAskedOn, brokerAwaited, clearanceOf, clearanceRole, openedShipped, orderAnswer } from "./stage";
-import { actsOf, advanceReceivedOf, bankReleaseOf, financingKind, financingOf, presentedOn, replacementOf } from "./money";
+import { actsOf, advanceReceivedOf, bankReleaseOf, financingKind, financingOf, presentedOn, releasedToImporter, replacementOf } from "./money";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
@@ -220,7 +220,7 @@ export function stepsOf(s: Shipment, now: number, creditIn = true, sets: Pick<Ba
     // (dated by what is next on it: the presentation, or the accepted draft's maturity; finished, the bank's last act)
     const acts = actsOf(last) ?? [], maturity = acts.find((x) => x.kind === "accepted")?.maturity;
     const when = state === "done" ? bankReleaseOf(s)?.on ?? acts.at(-1)?.at ?? presentedOn(last) : maturity ?? presentedOn(last);
-    const out = acts.some((x) => x.kind === "released" || x.kind === "accepted");
+    const out = releasedToImporter(last);
     // (the supplier presents, the bank decides, and the importer settles, pays or accepts: all three are the step's, run
     // F, 10 November: "By Ningbo Kaida and Sila Test Bank" while the importer's step was to settle)
     steps.push({ key: "payment", who: s.bank ? [s.exporter, s.bank, s.importer] : [s.exporter, s.importer], items: [], state, when, ...(out ? { released: true as const } : {}) });
