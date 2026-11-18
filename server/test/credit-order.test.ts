@@ -2,6 +2,8 @@ import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
 import { FORM } from "./form";
 import { creditOf } from "@core/bank";
+import { creditNote } from "@core/doc-words";
+import { canRecordCreditCancel, canReturn } from "@core/policy";
 import { amendmentCard } from "@core/bank-card";
 import { askedItemLine } from "@core/link-words";
 import { amendmentWaiting, isActionable } from "@core/engine";
@@ -10,6 +12,7 @@ import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
 import { seesDoc, viewFor } from "@core/view";
+import { planFor } from "@core/plan";
 import { prepareBlockers, submitBlockers } from "@core/procedure";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 
@@ -242,5 +245,84 @@ describe("under a letter of credit", () => {
     const s = file(id);
     s.eta = "2026-10-20T09:00:00.000Z";
     expect(isActionable(item(id, "DO"), s, Date.parse("2026-10-19T09:00:00.000Z"))).toBe(false);
+  });
+});
+
+describe("a credit's exceptions, each where the parties read them (manual run E5)", () => {
+  /** a credit issued by a bank working on Sila */
+  const issued = (id: string, no: string) => {
+    const { bank, desk } = bankOn(id);
+    st.orgs[bank].verified = "verified";
+    FORM.submitDocument(st, desk, id, item(id, "LC").key, pdf("lc"), "link", undefined, { number: no, currency: "USD", total: 30000 });
+    return { bank, desk };
+  };
+
+  it("an amendment asked waits for its bank: it isn't asked again over it, and the bank's decline stays on the credit's row with its reference (F31, F33)", () => {
+    setEnv({ sandbox: true });
+    const id = open();
+    const { desk } = issued(id, "STB-ILC-7");
+    COMMANDS.returnItem(st, imp, id, item(id, "LC").key, { en: "Extend the latest shipment date", ar: "مدّدوا آخر موعد للشحن" });
+    // (a second ask silently replaced the first, under the same button: F31)
+    expect(canReturn(st, imp, file(id), item(id, "LC"))).toBe(false);
+    expect(() => COMMANDS.returnItem(st, imp, id, item(id, "LC").key, { en: "Raise the amount", ar: "زيدوا المبلغ" })).toThrow(expect.objectContaining({ code: "amendment_asked" }));
+    COMMANDS.declineAmendment(st, desk, id, item(id, "LC").key, "STB-ILC-7/AR1", "The new date runs past the facility");
+    // (the row read "In" with "Ask for an amendment", as if never asked: F33)
+    const note = creditNote(st, file(id), item(id, "LC"));
+    expect(note?.en).toMatch(/declined/i);
+    expect(note?.en).toContain("STB-ILC-7/AR1");
+    // asked again, the decline gives way to the new ask
+    expect(canReturn(st, imp, file(id), item(id, "LC"))).toBe(true);
+    COMMANDS.returnItem(st, imp, id, item(id, "LC").key, { en: "Extend the latest shipment date to 20 November", ar: "مدّدوا آخر موعد للشحن إلى 20 نوفمبر" });
+    expect(creditNote(st, file(id), item(id, "LC"))?.en ?? "").not.toContain("STB-ILC-7/AR1");
+  });
+
+  it("a bill shipped on board after the credit's latest shipment date is said as done on the seller's step, never as due (F34)", () => {
+    setEnv({ sandbox: true });
+    const id = open();
+    COMMANDS.answerOrder(st, supplier, id, true);
+    const { bank, desk } = bankOn(id);
+    st.orgs[bank].verified = "verified";
+    FORM.submitDocument(st, desk, id, item(id, "LC").key, pdf("lc"), "link", undefined, { number: "STB-ILC-10", currency: "USD", total: 30000, latestShipment: "2026-10-05", validUntil: "2026-11-30" });
+    FORM.submitDocument(st, supplier, id, item(id, "BL").key, pdf("swb"), "link", { dates: { eta: "2026-10-28T00:00:00.000Z" } } as never,
+      { number: "SWB-10", date: "2026-10-07T00:00:00.000Z", vessel: "JAVA MERIDIAN", voyage: "051W", pol: "Mundra" });
+    const now = Date.parse("2026-10-08T09:00:00.000Z");
+    setEnv({ now: () => now });
+    const v = viewFor(st, "ningbo"), p = Object.values(v.people).find((x) => x.org === "ningbo")!;
+    const me = { ws: "trade", org: v.orgs.ningbo, person: p, actor: supplier, admin: true, licensed: true, st: v } as never;
+    const body = planFor(v.shipments.find((x) => x.id === id)!, me, now, { L: (x: { en: string }) => x.en, lang: "en", tx: (en: string) => en } as never)!.body;
+    // (it read "The goods are due to ship on 7 Oct 2026 …, so ask … for an amendment", the day planned, over the bill)
+    expect(body).toContain("The goods shipped on 7 Oct 2026, after the credit's latest shipment date of 5 Oct 2026");
+    expect(body).not.toMatch(/due to ship/);
+  });
+
+  it("a cancellation the beneficiary agreed to isn't recorded standing, nor one it refused recorded cancelled; the outcome stays on the credit's row (F42, F33)", () => {
+    setEnv({ sandbox: true });
+    const id = open();
+    const { desk } = issued(id, "STB-ILC-8");
+    COMMANDS.cancelShipment(st, imp, id, "Our customer cancelled the order");
+    COMMANDS.sendCreditCancel(st, desk, id, "STB-ILC-8/C1");
+    COMMANDS.answerCreditCancel(st, supplier, id, true);
+    // (the bank was still offered "Record it standing" against both parties' answers: F42)
+    expect(canRecordCreditCancel(st, file(id), desk, false)).toBe(false);
+    expect(() => COMMANDS.recordCreditCancel(st, desk, id, false, "STB-ILC-8/K1")).toThrow(expect.objectContaining({ code: "not_now" }));
+    expect(canRecordCreditCancel(st, file(id), desk, true)).toBe(true);
+    // the seller's answer is on the importer's credit row until the bank records it
+    expect(creditNote(st, file(id), item(id, "LC"))?.en).toMatch(/agreed/i);
+    COMMANDS.recordCreditCancel(st, desk, id, true, "STB-ILC-8/C2");
+    expect(creditNote(st, file(id), item(id, "LC"))?.en).toContain("STB-ILC-8/C2");
+  });
+
+  it("a credit kept by its beneficiary is recorded standing, with the bank's reference on the credit's row (F33)", () => {
+    setEnv({ sandbox: true });
+    const id = open();
+    const { desk } = issued(id, "STB-ILC-9");
+    COMMANDS.cancelShipment(st, imp, id, "Our customer cancelled the order");
+    COMMANDS.sendCreditCancel(st, desk, id, "STB-ILC-9/C1");
+    COMMANDS.answerCreditCancel(st, supplier, id, false, "The goods are made");
+    expect(canRecordCreditCancel(st, file(id), desk, true)).toBe(false);
+    COMMANDS.recordCreditCancel(st, desk, id, false, "STB-ILC-9/K1");
+    const note = creditNote(st, file(id), item(id, "LC"));
+    expect(note?.en).toMatch(/standing/i);
+    expect(note?.en).toContain("STB-ILC-9/K1");
   });
 });

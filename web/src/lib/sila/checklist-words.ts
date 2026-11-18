@@ -12,7 +12,7 @@ import { agencyOf } from "./process";
 import { seesDoc } from "./view";
 import type { ChecklistItem, Shipment, State } from "./types";
 import { billAmending, billInDraft, billStage, eblHolderOf, eblOf, eblStage } from "./bills";
-import { isRequested, keptByImporter, rowDoc, sentBack } from "./rows";
+import { addedPoint, brokerAskOpen, brokerRequest, isRequested, keptByImporter, rowDoc, sentBack } from "./rows";
 import { brokerAskedOn, brokerAwaited, clearanceParty } from "./stage";
 
 // What the file's checklist says (checklist.tsx), as functions of the file and of who reads it: the screen lays these out
@@ -143,3 +143,28 @@ export const nameAgentWords = (st: Pick<State, "docs" | "orgs">, s: Pick<Shipmen
 export const agentPickerWords = (st: Pick<State, "docs" | "orgs">, s: Pick<Shipment, "mode" | "bl" | "checklist">): Bi => (underHouseBill(st, s)
   ? (s.mode === "air" ? b("The forwarder's agent at the arrival airport", "وكيل الشحن في مطار الوصول") : b("The forwarder's agent at the port of discharge", "وكيل الشحن في ميناء التفريغ"))
   : s.mode === "air" ? b("The airline's cargo agent at the arrival airport", "وكيل الشحن لشركة الطيران في مطار الوصول") : b("The shipping line's agent at the port of discharge", "وكيل الخط الملاحي في ميناء التفريغ"));
+
+/**
+ * Under a credit, the broker's request to the importer on a document presented to the bank (policy.ts canAskImporter):
+ * what its row says to the broker (asked, then how the importer answered) and to the importer (the request, and its two
+ * answers' labels); and the point the importer added to the seller's correction, said to the seller.
+ */
+export function brokerAskWords(st: Pick<State, "orgs">, s: Shipment, it: ChecklistItem, org: string) {
+  const importer = short(st, s.importer, b("the importer", "المستورد")), broker = short(st, s.broker, b("your broker", "مخلّصكم"));
+  const seller = short(st, it.owner, b("the supplier", "المورد")), ask = brokerRequest(it), also = addedPoint(it);
+  const note = !ask ? undefined
+    : org === s.broker ? (!ask.answer ? renderBi(msg("row.brokerAsk.asked", { importer: { text: importer }, reason: { text: ask.reason } }))
+      : ask.answer.seller ? renderBi(msg("row.brokerAsk.seller", { importer: { text: importer }, seller: { text: seller } }))
+      : renderBi(msg("row.brokerAsk.words", { importer: { text: importer }, text: { text: b(ask.answer.text ?? "", ask.answer.text ?? "") } })))
+    : org === s.importer && brokerAskOpen(it) ? renderBi(msg("row.brokerAsk.toImporter", { broker: { text: broker }, reason: { text: ask.reason } }))
+    : undefined;
+  return {
+    note,
+    // the seller correcting what the bank refused: the importer's own point beside the bank's
+    also: also && org === it.owner ? renderBi(msg("row.alsoAsked", { importer: { text: importer }, reason: { text: also.reason } })) : undefined,
+    button: renderBi(msg("row.brokerAsk.button", { importer: { text: importer } })),
+    hint: renderBi(msg("row.brokerAsk.hint", { importer: { text: importer } })),
+    askSeller: renderBi(msg("row.brokerAsk.askSeller", { seller: { text: seller } })),
+    answer: renderBi(msg("row.brokerAsk.answer", { broker: { text: broker } })),
+  };
+}

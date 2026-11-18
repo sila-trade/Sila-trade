@@ -22,7 +22,7 @@ import type { Me } from "@/lib/sila/me";
 import { requestChat, requestMessage } from "@/lib/sila/request-message";
 import { InvitationLink, InvitationShare, ShareLink } from "./share-link";
 import { brokerageAt } from "@/lib/sila/actions";
-import { appointBroker, appointBrokerByEmail, arrangeClearance, cancelShipment, chooseBroker, correctDetails, withdrawOrderChange, setCarriage, deleteShipment, inviteOrg, releaseDocuments, requestItems, returnItem, returnOriginals, setDistribution, setShared, unreadFor, untouched, updateDates } from "@/lib/sila/store";
+import { appointBroker, appointBrokerByEmail, arrangeClearance, cancelShipment, chooseBroker, correctDetails, withdrawOrderChange, setCarriage, deleteShipment, inviteOrg, releaseDocuments, askImporter, requestItems, returnItem, returnOriginals, setDistribution, setShared, unreadFor, untouched, updateDates } from "@/lib/sila/store";
 import { SignDrawer } from "../sign-drawer";
 import { problemText } from "@/components/live/auth";
 import { paymentFixed, atCustoms, creditsToDraw, canReturnOriginals, canWithdrawOrderChange, canSetDistribution, canAmend as mayAmend, canReclassify, canClose, canDate as mayDate, canReplace, canShare as mayShare } from "@/lib/sila/policy";
@@ -43,7 +43,6 @@ import { CreditRequest } from "./credit-request";
 import { BankSpaceCard } from "./bank-space";
 import { creditOf } from "@/lib/sila/bank";
 import { Checklist, RequestDocument } from "./checklist";
-import { bankCredit } from "@/lib/sila/policy";
 import { Checks } from "./checks";
 import { AddDocument } from "./add-document";
 import { GoodsCard } from "./goods";
@@ -66,7 +65,7 @@ import { TERM } from "@/lib/sila/terms";
 import { HOME } from "@/lib/sila/home";
 import { FinancingCard } from "./financing";
 import { brokerChoices } from "@/lib/sila/broker-window";
-import { amendWords, brokerModalWords, closeOf, closeWords, creditDrawWords, customsCardWords, customsSwitchWords, historyTitle, originalsBackWords, returnReasonWords } from "@/lib/sila/file-words";
+import { amendWords, brokerModalWords, closeOf, closeWords, creditDrawWords, customsCardWords, customsSwitchWords, historyTitle, originalsBackWords, correctionAskWords } from "@/lib/sila/file-words";
 import { FILE_UI } from "@/lib/sila/file-ui";
 import { UI, APPOINTMENT } from "@/lib/sila/ui-words";
 import { listIn } from "@/lib/i18n";
@@ -869,6 +868,8 @@ export function FileView({ s, me, back, actions }: { s: Shipment; me: Me; back?:
   const [returnKey, setReturnKey] = useState<string | null>(null);
   const [reason, setReason] = useState("");
   const returning = s.checklist.find((i) => i.key === returnKey);
+  // what the dialog asks: a credit's amendment of its bank, the importer's correction, or the document sent back
+  const asking = returning ? correctionAskWords(me.st, s, me.actor, returning) : undefined;
 
   const open = s.checklist.filter(isOpen);
   const mine = open.filter((i) => i.owner === me.org.id).length;
@@ -974,15 +975,13 @@ export function FileView({ s, me, back, actions }: { s: Shipment; me: Me; back?:
       {details && <DetailsModal s={s} me={me} only={details === "forwarder" ? "forwarder" : undefined} onClose={() => setDetails(false)} />}
       {dating && <DatesModal s={s} me={me} onClose={() => setDating(false)} />}
       <DocModal docId={viewDoc} st={me.st} me={me} onClose={() => setViewDoc(null)} />
-      <Modal open={!!returning} onClose={() => setReturnKey(null)} title={<>{returning && bankCredit(me.st, returning) ? say(FILE_UI.askForAnAmendment) : say(FILE_UI.returnForCorrection)} · {returning ? L(docOn(s, returning.type)) : ""}</>}
+      <Modal open={!!asking} onClose={() => setReturnKey(null)} title={<>{asking ? say(asking.title) : ""} · {returning ? L(docOn(s, returning.type)) : ""}</>}
         footer={<>
           <button onClick={() => setReturnKey(null)} className={btn.ghost}>{say(UI.cancel)}</button>
-          <button disabled={!reason.trim()} onClick={() => { const v = reason.trim(); returnItem(me.actor, s.id, returnKey!, { en: v, ar: v }); setReturnKey(null); setReason(""); }} className={btn.danger}>{returning && bankCredit(me.st, returning) ? say(FILE_UI.askForIt) : say(FILE_UI.sendBack)}</button>
+          <button disabled={!reason.trim()} onClick={() => { const v = reason.trim(); (asking?.kind === "importer" ? askImporter : returnItem)(me.actor, s.id, returnKey!, { en: v, ar: v }); setReturnKey(null); setReason(""); }} className={btn.danger}>{asking ? say(asking.button) : ""}</button>
         </>}>
-        <p className="mb-3 text-[12.5px] text-muted">{returning && bankCredit(me.st, returning)
-          ? say(FILE_UI.yourBankSeesWhatYou)
-          : returning ? say(returnReasonWords(me.st, returning, me.org.id)) : ""}</p>
-        <textarea value={reason} onChange={(e) => setReason(e.target.value)} rows={3} className={field} aria-label={returning && bankCredit(me.st, returning) ? say(FILE_UI.theChangeToTheCredit) : say(FILE_UI.whatNeedsCorrecting)} placeholder={returning && bankCredit(me.st, returning) ? say(FILE_UI.theChangeToTheCredit) : say(FILE_UI.whatNeedsCorrecting)} />
+        <p className="mb-3 text-[12.5px] text-muted">{asking ? say(asking.hint) : ""}</p>
+        <textarea value={reason} onChange={(e) => setReason(e.target.value)} rows={3} className={field} aria-label={asking ? say(asking.field) : ""} placeholder={asking ? say(asking.field) : ""} />
       </Modal>
     </>
   );

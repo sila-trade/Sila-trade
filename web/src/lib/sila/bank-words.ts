@@ -2,7 +2,7 @@ import { countOf, msg, renderBi, fragment, counted, edged } from "./msg";
 import { type Bi, arFor, lowerFirst, owns, upperFirst, listIn } from "../i18n";
 import { fmtDate, fmtMoney, kwDay } from "../format";
 import { clock } from "./env";
-import { actName, actTo, adviceTotal, callsOnFile, creditNames, creditOf, dueFrom, eblWithPresentation, eucp, financedBy, goodsInstructionWhat, importerAsk, instructionWhat, maturityOf, nextActs, payByOf, presentationDue, presentBy, protestOnReturn, remitsInFull, requestName, shortDue, shortList, shortOwed, tenorText, titleBankStep, titleNextNow, unpaidAdvice, unpaidInstruction, unpaidInstructionKind } from "./bank";
+import { actName, actTo, adviceTotal, callsOnFile, creditNames, creditOf, dueFrom, eblWithPresentation, eucp, financedBy, goodsInstructionWhat, importerAsk, instructionWhat, maturityOf, nextActs, payByOf, presentationDue, presentBy, protestOnReturn, remitsInFull, requestName, shortDue, shortList, shortOwed, tenorText, type TermRow, titleBankStep, titleNextNow, unpaidAdvice, unpaidInstruction, unpaidInstructionKind } from "./bank";
 import { billAmendingDoc, billIssuer, eblActive, eblHolderOf, eblOf, eblOnFile, eblStage, guaranteeBank, guaranteeGivenBack, guaranteeLine, guaranteeOf, guaranteeStage, holdsActiveEbl, surrenderAsk } from "./bills";
 import { docAs, docOn, billOfTitle, CARRIAGE_TYPES, itemsNamed } from "./catalog";
 import { agentOf, isOpen, orderBill, transportDoc } from "./engine";
@@ -661,6 +661,19 @@ export const presentedSetOf = (st: Partial<Pick<State, "bankSets">>, s: Shipment
  * bank as they come in and are presented with the last; held where Sila's pre-check found something; then where the bank
  * stands on them. `due`: what presentationDue gives now; `eblGoes`: the eBL goes with them.
  */
+/**
+ * What the seller does with documents Sila's check holds back from the bank: correct them, have the credit amended, or
+ * present them as they are and let the bank decide (UCP 600 Art. 16). One sentence, read by the step leading the page
+ * (plan.ts) and by the card under it (presentToBankWords), so the page says it once: the lead said "Correct the
+ * documents you can, and ask … to have the credit amended for the rest" and the card "Correct the document, and ask …
+ * to have the credit amended for the rest" (manual run E5, F36).
+ */
+export function heldNext(held: { credit?: boolean }[], buyer: Bi): Bi {
+  return held.every((r) => r.credit) ? renderBi(msg("lead.planOf.748", { name: { text: buyer } }))
+    : held.some((r) => r.credit) ? renderBi(msg("lead.planOf.749", { name: { text: buyer } }))
+    : renderBi(msg("lead.planOf.750"));
+}
+
 export function presentToBankWords(st: Pick<State, "orgs" | "docs" | "bankSets">, s: Shipment, org: string, due: { held: { credit?: boolean }[] } | undefined, eblGoes: boolean) {
   const lc = s.payment === "lc";
   const bank = short(st, s.bank), buyer = s.importer && st.orgs[s.importer] ? short(st, s.importer) : b("the buyer", "المشتري");
@@ -690,9 +703,7 @@ export function presentToBankWords(st: Pick<State, "orgs" | "docs" | "bankSets">
       : b(`Each goes to the bank as it comes in. With the last one they are ${lc ? `presented under ${ref ?? "the credit"}` : "sent for collection"}, and ${lc ? "it checks them" : "it presents them to the buyer"}.${last ? ` Last day: ${fmtDate(last, "en")}.` : ""}`,
         `يصل كل مستند إلى البنك عند وروده، ومع آخرها ${lc ? `تُقدَّم بموجب ${ref ?? "الاعتماد"}` : "تُرسل للتحصيل"}، ${lc ? "فيفحصها" : "فيقدّمها إلى المشتري"}.${last ? ` آخر يوم: ${fmtDate(last, "ar")}.` : ""}`),
     // held by the pre-check: correct, have the credit amended, or present them as they are (the bank decides)
-    heldWhat: !held.length ? undefined : held.every((r) => r.credit) ? b(`Once the credit is amended they go to the bank. Or present them as they are: the bank decides whether to take them up.`, `بعد تعديل الاعتماد تُرسل إلى البنك. أو قدّموها كما هي، ويقرّر البنك قبولها.`)
-      : held.some((r) => r.credit) ? renderBi(msg("bank.presentToBankWords.3", { buyer: { text: buyer } }))
-      : b(`Correct the document and they go to the bank as corrected. Or present them as they are: the bank decides whether to take them up.`, `صحّحوا المستند فتُرسل إلى البنك مصحّحة. أو قدّموها كما هي، ويقرّر البنك قبولها.`),
+    heldWhat: held.length ? heldNext(held, buyer) : undefined,
     button: !lc ? held.length ? (eblGoes ? b("Send them as they are, with the eBL", "أرسلوها كما هي مع سند الشحن الإلكتروني") : b("Send them as they are", "أرسلوها كما هي"))
         : eblGoes ? renderBi(msg("bank.presentToBankWords.4", { bank: { text: bank } })) : renderBi(msg("bank.presentToBankWords.5", { bank: { text: bank } }))
       : held.length ? (eblGoes ? b("Present them as they are, with the eBL", "قدّموها كما هي مع سند الشحن الإلكتروني") : b("Present them as they are", "قدّموها كما هي"))
@@ -798,20 +809,33 @@ export function importerBankRow(st: Pick<State, "orgs" | "docs" | "requests">, s
   };
 }
 
+const permitsNamed = (s: Shipment, xs: ChecklistItem[], l: "en" | "ar") => xs.map((i) => (l === "en" ? `the ${lowerFirst(docOn(s, i.type).en)}` : docOn(s, i.type).ar)).join(l === "en" ? ", " : "، ");
+/**
+ * What goes to the importer's bank with its request for the credit (actions.ts shareWithBank: the sale's proforma
+ * invoice or contract, the import licence from the importer's papers, the permits the goods need before they ship), and
+ * that the bank asks here for anything else. One sentence, read by the step leading the file before the bank is named
+ * (plan.ts) and by naming the bank (nameBankWords): the step said apart that the bank "uploads the credit through its own
+ * link", which a bank working on Sila doesn't (manual run E5, F30).
+ */
+export function creditRequestGoes(s: Shipment): Bi {
+  const sale = s.checklist.find((i) => (i.type === "PROFORMA" || i.type === "CONTRACT") && docIn(i));
+  const permitsIn = permitsFirst(s).filter((i) => !isOpen(i));
+  return b(`Sila sends it ${listIn([...(sale ? [`the ${lowerFirst(docOn(s, sale.type).en)}`] : []), "your import licence", ...(permitsIn.length ? [permitsNamed(s, permitsIn, "en")] : [])], "en", { and: false }).replace(/, ([^,]*)$/, " and $1")} with your request for the credit. It asks you here for anything else it needs.`,
+    `ترسل صلة إليه ${sale ? `${docOn(s, sale.type).ar} و` : ""}رخصة استيرادكم${permitsIn.length ? ` و${permitsNamed(s, permitsIn, "ar")}` : ""} مع طلبكم فتح الاعتماد، ويطلب منكم هنا أي مستند آخر يحتاجه.`);
+}
+
 /** Naming the importer's bank (bank-space.tsx NameBank): under a credit, what goes to the bank with the request, and a
  * permit the goods need that isn't in yet. */
 export function nameBankWords(s: Shipment) {
   const credit = s.checklist.find((i) => i.type === "LC" && i.owner === s.importer && isOpen(i));
-  const sale = s.checklist.some((i) => (i.type === "PROFORMA" || i.type === "CONTRACT") && docIn(i));
   // the permits the goods need before they ship go with the request; one not in yet is said here (the bank decides)
-  const permits = credit ? permitsFirst(s) : [], permitsIn = permits.filter((i) => !isOpen(i)), permitsOut = permits.filter(isOpen);
-  const named = (xs: typeof permits, l: "en" | "ar") => xs.map((i) => (l === "en" ? `the ${lowerFirst(docOn(s, i.type).en)}` : docOn(s, i.type).ar)).join(l === "en" ? ", " : "، ");
+  const permitsOut = credit ? permitsFirst(s).filter(isOpen) : [];
+  const goes = creditRequestGoes(s);
   return {
-    body: s.payment === "lc" ? b(`The bank that issues your letter of credit. Sila sends it ${listIn([...(sale ? ["the supplier's proforma invoice"] : []), "your import licence", ...(permitsIn.length ? [named(permitsIn, "en")] : [])], "en", { and: false }).replace(/, ([^,]*)$/, " and $1")} with your request. It asks you here for anything else it needs.`,
-      `البنك الذي يصدر اعتمادكم المستندي. ترسل صلة إليه ${sale ? "فاتورة المورد المبدئية و" : ""}رخصة استيرادكم${permitsIn.length ? ` و${named(permitsIn, "ar")}` : ""} مع طلبكم، ويطلب منكم هنا أي مستند آخر يحتاجه.`)
+    body: s.payment === "lc" ? b(`The bank that issues your letter of credit. ${goes.en}`, `البنك الذي يصدر اعتمادكم المستندي. ${goes.ar}`)
       : s.collection === "da" ? b("The bank that collects for the supplier: it holds the documents and hands them to you when you accept the draft, recording each step here with its reference.", "البنك الذي يحصّل لصالح المورد: يحتفظ بالمستندات ويسلّمها إليكم عند قبولكم الكمبيالة، ويسجّل هنا كل خطوة بمرجعها.")
       : b("The bank that collects for the supplier: it holds the documents and hands them to you when you pay, recording each step here with its reference.", "البنك الذي يحصّل لصالح المورد: يحتفظ بالمستندات ويسلّمها إليكم عند السداد، ويسجّل هنا كل خطوة بمرجعها."),
-    permitsOut: permitsOut.length ? b(`${upperFirst(named(permitsOut, "en"))} isn't in yet. The bank checks the goods may be imported before it opens the credit: get it first.`, `لم يرد ${named(permitsOut, "ar")} بعد. يتحقق البنك من جواز استيراد البضاعة قبل فتح الاعتماد، فاحصلوا عليه أولاً.`) : undefined,
+    permitsOut: permitsOut.length ? b(`${upperFirst(permitsNamed(s, permitsOut, "en"))} isn't in yet. The bank checks the goods may be imported before it opens the credit: get it first.`, `لم يرد ${permitsNamed(s, permitsOut, "ar")} بعد. يتحقق البنك من جواز استيراد البضاعة قبل فتح الاعتماد، فاحصلوا عليه أولاً.`) : undefined,
   };
 }
 
@@ -1034,3 +1058,12 @@ export function askVsInvoiceWords(d: { asked: string; invoiced: string }, req: B
 export const creditAskedByWords = (importer?: Bi): Bi => b(`The credit ${importer ? `${importer.en} asks` : "you ask"} for`, importer ? `الاعتماد الذي يطلبه المستورد ${importer.ar}` : "الاعتماد الذي تطلبونه");
 export const askedByWords = (bank: Bi): Bi => renderBi(msg("bank.askVsInvoiceWords.1", { bank: { text: bank } }));
 export const askedOnWords = (at: string): Bi => renderBi(msg("bank.askVsInvoiceWords.2", { at: { date: at } }));
+
+/**
+ * What Sila's pre-check found in a presentation, as the seller signs it presented as it is: each finding as it reads,
+ * never the name of the check it failed, which says the opposite ("Shipped in time" for a late shipment; manual run E5).
+ */
+export const heldFound = (held: Pick<TermRow, "detail">[]): Bi => {
+  const stop = (x: string) => (/[.!?؟]$/.test(x.trim()) ? x.trim() : `${x.trim()}.`);
+  return { en: held.map((r) => stop(r.detail.en)).join(" "), ar: held.map((r) => stop(r.detail.ar)).join(" ") };
+};

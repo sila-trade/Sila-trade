@@ -17,12 +17,13 @@ import { onePage, pageNames, pageThings, type PageBlock, type PageStep } from ".
 export { pageNames, pageThings };
 import { sentForSeller, canAcceptOrder, canAnswerOrderChange, canDate, canHandOver, canOpenAsked, canSendOriginals, canRecordGuarantee, canRecordIndustry, canNameForwarder, canSetCarriage, declinedOrder, industryLines, mustRegister, type Actor } from "./policy";
 import { byDue, stepsOf, stepTitle, UNNAMED_AGENT, type Step } from "./process";
-import { amendmentNote, ownWarnings } from "./doc-words";
+import { creditNote, ownWarnings } from "./doc-words";
 import { askedByWords, askedDueWords, askedItemLine, askedWords, cameInWords, handedRowWords, declineAskedWords, handOverAskWords, draftCheckWords, lineIssuesWords, linkHeadWords, originalsCardWords } from "./link-words";
 import { releasedCard } from "./link-card";
 import { originalsFor, originalsSentBy } from "./originals";
 import { submitBlockers } from "./procedure";
 import { usuallyWords } from "./item-words";
+import { brokerAskWords } from "./checklist-words";
 import { correctable } from "./plan";
 import { blPreference, sheetOn, sheetTo } from "./guide";
 import type { ChecklistItem, Doc, Shipment, State } from "./types";
@@ -330,7 +331,8 @@ export function rowNotes(st: State, s: Shipment, it: ChecklistItem, org: string,
   // packing list reached the supplier as "Submit the packing list", no word of who wanted it)
   const asker = isAsk(it) && isOpen(it) && !!it.asker && it.asker !== org ? st.orgs[it.asker]?.short : undefined;
   const askedBy = asker ? renderBi(msg("filePage.rowNotes.asked", { n: { text: asker } })) : undefined;
-  return [...(askedBy ? [askedBy] : []), ...(amendmentAsked(it) ? [amendmentAsked(it)!.reason] : []), ...ownWarnings(s, it, org, correctable(st, s, a, it)), ...(reason ? [reason] : [])];
+  const also = brokerAskWords(st, s, it, org).also;
+  return [...(askedBy ? [askedBy] : []), ...(amendmentAsked(it) ? [amendmentAsked(it)!.reason] : []), ...ownWarnings(s, it, org, correctable(st, s, a, it)), ...(reason ? [reason] : []), ...(also ? [also] : [])];
 }
 
 /** The sets presented to a bank, or through it (bank-acts.tsx PresentedToYou): each by its number, its documents and
@@ -485,7 +487,7 @@ export function askedList(st: State, s: Shipment, org: string, now: number) {
   const rowLine = (it: ChecklistItem): Bi | undefined => {
     const l = line(it);
     if (!l) return oneDue && dueOf(it) === oneDue ? undefined : askedDueWords(st, s, it, now);
-    const d = !isOpen(it) && rowDoc(st, it), am = d && d.addedFor !== org ? amendmentNote(d) : undefined;
+    const d = !isOpen(it) && rowDoc(st, it), am = d && d.addedFor !== org ? creditNote(st, s, it) : undefined;
     return am ? fragment(msg("filePage.askedList.1", { l: { text: l }, am: { text: am } })) : l;
   };
   return { items, held, left, fixes, oneDue, words, line, rowLine };
@@ -549,6 +551,8 @@ export function askedRowCard(st: State, s: Shipment, org: string, a: Actor, it: 
     // a warning on its own document: said to it, the one that corrects a mistake (doc-words.ts ownWarnings)
     warnings: ownWarnings(s, it, org, correctable(st, s, a, it)),
     reason: reasonNow(it) ? { by: askedByWords(st, s, it, org), text: reasonNow(it)!, customs: customsAsked(it) } : undefined,
+    // the importer's own point beside the bank's, on a document the bank refused
+    also: brokerAskWords(st, s, it, org).also,
     // an amended or replacement copy asked for: its own row carries the status
     status: correcting ? askedAgain(it.type) : undefined,
     act,

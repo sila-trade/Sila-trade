@@ -7,6 +7,10 @@ import { seed } from "@core/seed";
 import type { State } from "@core/types";
 import { seesDoc, viewFor } from "@core/view";
 import { correctable, planFor } from "@core/plan";
+import { heldFound, presentToBankWords } from "@core/bank-words";
+import { saidTwiceOnPage } from "@core/workflow/text-props";
+import { canAskImporter, canAskSellerFor, canRecordBankReleaseFromNotice, canReturn } from "@core/policy";
+import { brokerAskWords } from "@core/checklist-words";
 
 // the bank's advice to the importer: its own document, uploaded with what it asks (the documents' amount)
 const advise = (a: Parameters<typeof COMMANDS.sendAdvice>[1], file: string, setId: string, number: string) => {
@@ -114,11 +118,35 @@ describe("the documents under a credit", () => {
     expect(sets()).toHaveLength(0);
     const due = presentationDue(st, file(), new Date(Date.parse(AT) + 25 * 86_400_000).toISOString())!;
     expect(due.held.map((r) => r.label.en)).toEqual(expect.arrayContaining(["Amount", "Within 21 days of shipment"]));
+    // the act the seller signs names what Sila found, each finding as its sentence: never the checks' names, which say
+    // the opposite of what was found ("Found by Sila's check: Shipped in time, …" over a late shipment; manual run E5, F37)
+    const found = heldFound(due.held).en;
+    for (const r of due.held) expect(found).toContain(r.detail.en.replace(/[.\s]+$/, ""));
+    expect(found).not.toContain(due.held.map((r) => r.label.en).join(", "));
     expect(() => COMMANDS.presentAsTheyAre(st, bank, FILE)).toThrow(expect.objectContaining({ code: "not_seller" }));
     COMMANDS.presentAsTheyAre(st, seller, FILE);
     expect(sets()[0]).toMatchObject({ to: "qibla" });
     // the seller's call, kept on the file with what Sila had found
     expect(file().wentAhead?.some((w) => w.step === "bank:present" && w.open.some((o) => /Amount/.test(o.reason.en)))).toBe(true);
+  });
+
+  it("held by the pre-check, what the seller does next is said once: the lead and the card under it read one sentence (manual run E5, F36)", () => {
+    setEnv({ now: () => Date.parse(AT) + 25 * 86_400_000 });
+    const lc = st.docs[itemOf("LC").doc!];
+    lc.total = (st.docs[itemOf("INV").doc!].total ?? 0) - 500;
+    confirmCoo();
+    const now = Date.parse(AT) + 25 * 86_400_000, v = viewFor(st, "siam"), s = v.shipments.find((x) => x.id === FILE)!;
+    const p = Object.values(v.people).find((x) => x.org === "siam")!;
+    const me = { ws: "trade", org: v.orgs.siam, person: p, actor: seller, admin: true, licensed: true, st: v } as never;
+    const lead = planFor(s, me, now, { L: (x: { en: string }) => x.en, lang: "en", tx: (en: string) => en } as never)!;
+    const card = presentToBankWords(v, s, "siam", presentationDue(v, s, new Date(now).toISOString()), false);
+    // (the card says what to do with them; the lead says what Sila found, never the card's sentence again in its own words)
+    expect(card.heldWhat?.en).toMatch(/^(Correct|They go)/);
+    const names = Object.values(v.orgs).flatMap((o) => [o.name.en, o.short.en]);
+    expect(saidTwiceOnPage([{ where: "the lead", heading: lead.title, lines: [lead.body ?? ""] }, { where: "the card", lines: [card.heldWhat!.en] }], names)).toBeUndefined();
+    // (the card says all of it, what Sila found row by row and what to do: the lead is its title. In two wordings,
+    // "Correct the documents you can …" over "Correct the document …", the page's measure saw two sentences)
+    expect(lead.body).toBe("");
   });
 
   it("go again, corrected, once the bank's refusal is answered by a new version of what it sent back", () => {
@@ -137,6 +165,62 @@ describe("the documents under a credit", () => {
     expect(sets().find((x) => x.id === first.id)!.replacedBy).toBe(again.id);
   });
 
+  it("refused and held, the refusal leads the seller's and the bank's steps, never a bare correction; declined by the applicant, the documents aren't released (manual run E5, F39, F40)", () => {
+    confirmCoo();
+    const first = sets()[0], now = Date.parse(AT) + 86_400_000;
+    COMMANDS.receiveOriginals(st, bank, FILE, first.id);
+    COMMANDS.recordBankAct(st, bank, FILE, first.id, "discrepant", "QB-DISC-5", "The invoice doesn't state the credit number", [itemOf("INV").doc!], { disposal: "holding" });
+    const planOf = (org: string) => {
+      const v = viewFor(st, org), s = v.shipments.find((x) => x.id === FILE)!, p = Object.values(v.people).find((x) => x.org === org)!;
+      const me = { ws: "trade", org: v.orgs[org], person: p, actor: { org, person: p.id }, admin: true, licensed: true, st: v } as never;
+      return planFor(s, me, now, { L: (x: { en: string }) => x.en, lang: "en", tx: (en: string) => en } as never)!;
+    };
+    // (the seller read "Correct the commercial invoice", the whole notice as what to correct; the bank "Waiting for … to
+    // correct the commercial invoice", though it holds the documents for the applicant's waiver or the presenter's word)
+    expect(planOf("siam").title).toMatch(/^Qibla Bank refused the documents/);
+    const b = planOf("qibla");
+    expect(b.title).not.toMatch(/^Waiting for .* to correct/);
+    expect(b.body).toContain("You sent the commercial invoice back to Siam Tyre Industry for correction.");
+    // the applicant declines to waive: refused documents not honoured are returned, never released (UCP 600 Art. 16;
+    // the importer was offered "Record its release")
+    const imp = file().importer, person = Object.values(st.people).find((x) => x.org === imp)!;
+    COMMANDS.answerWaiver(st, { org: imp, person: person.id }, FILE, first.id, false);
+    expect(canRecordBankReleaseFromNotice(st, file(), { org: imp, person: person.id })).toBe(false);
+  });
+
+  it("under a credit, the broker asks the importer for a correction to a document presented to the bank, the same rule on its view and on the file; the importer asks the seller, and the bank's refusal stays the sale's (manual run E5, D854)", () => {
+    confirmCoo();
+    const first = sets()[0], s0 = file();
+    const actorOf = (org: string) => ({ org, person: Object.values(st.people).find((x) => x.org === org)!.id });
+    const broker = actorOf(s0.broker!), importer = actorOf(s0.importer);
+    COMMANDS.receiveOriginals(st, bank, FILE, first.id);
+    COMMANDS.recordBankAct(st, bank, FILE, first.id, "discrepant", "QB-DISC-6", "The invoice doesn't state the credit number", [itemOf("INV").doc!], { disposal: "holding" });
+    const rowIn = (org: string) => { const v = viewFor(st, org), s = v.shipments.find((x) => x.id === FILE)!; return { v, s, it: s.checklist.find((i) => i.type === "INV")! }; };
+    // the broker reads the invoice as sent (the refusal is the sale's); its send back once showed there and the server
+    // refused it ("already back with its sender"): the rule reads the same on its view and on the file
+    const b0 = rowIn(broker.org);
+    expect(b0.it.state).toBe("checked");
+    expect(canReturn(b0.v, broker, b0.s, b0.it)).toBe(false);
+    expect(canReturn(st, broker, file(), itemOf("INV"))).toBe(false);
+    expect(canAskImporter(b0.v, broker, b0.s, b0.it)).toBe(true);
+    expect(canAskImporter(st, broker, file(), itemOf("INV"))).toBe(true);
+    COMMANDS.askImporter(st, broker, FILE, itemOf("INV").key, { en: "The tariff code on the invoice differs from the declaration", ar: "البند الجمركي في الفاتورة يختلف عن البيان" });
+    // between the importer and its broker: the seller and the bank never read it
+    expect(rowIn("siam").it.brokerAsk).toBeUndefined();
+    expect(rowIn("qibla").it.brokerAsk).toBeUndefined();
+    expect(canAskImporter(st, broker, file(), itemOf("INV"))).toBe(false);
+    // the importer asks the seller: the point goes with the seller's correction for the bank
+    expect(canAskSellerFor(st, importer, file(), itemOf("INV"))).toBe(true);
+    COMMANDS.answerBrokerAsk(st, importer, FILE, itemOf("INV").key, { seller: true });
+    expect(rowIn("siam").it.alsoAsked?.reason.en).toMatch(/tariff code/);
+    expect(rowIn(broker.org).it.alsoAsked).toBeUndefined();
+    expect(rowIn("qibla").it.alsoAsked).toBeUndefined();
+    // the broker reads that its client asked the seller, and nothing of the bank
+    const b1 = rowIn(broker.org), said = brokerAskWords(b1.v, b1.s, b1.it, broker.org).note!.en;
+    expect(said).toMatch(/asked Siam Tyre Industry for the correction/);
+    expect(said).not.toMatch(/bank|refus|discrepan/i);
+  });
+
   it("the discrepancies in several documents are said as a list: 'the commercial invoice and …', never a comma alone (D501)", () => {
     confirmCoo();
     const first = sets()[0];
@@ -146,7 +230,9 @@ describe("the documents under a credit", () => {
     const org = file().importer, v = viewFor(st, org), s = v.shipments.find((x) => x.id === FILE)!, p = Object.values(v.people).find((x) => x.org === org)!;
     const me = { ws: "trade", org: v.orgs[org], person: p, actor: { org, person: p.id }, admin: true, licensed: true, st: v } as never;
     const said = [planFor(s, me, Date.now(), { L: (x: { en: string }) => x.en, lang: "en", tx: (en: string) => en } as never)].flatMap((x) => [x?.title, x?.body, ...(x?.also ?? [])]).join(" ");
-    expect(said).toMatch(/The discrepancies are in the [^.,]+ and [^.]+\./);
+    // (what the bank sent back, by the documents it named: the sentence once read "The discrepancies are in …", drawn
+    // from those documents alone, though a late shipment or presentation is in none of them; manual run E5, F38)
+    expect(said).toMatch(/sent the [^.,]+ and [^.]+ back to [^.]+ for correction\./);
   });
 });
 

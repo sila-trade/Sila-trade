@@ -1,17 +1,18 @@
 "use client";
 import { useState } from "react";
-import { ArrowRightLeft, BellRing, Check, ChevronDown, Eye, FilePlus, FileUp, Handshake, Plus, RotateCcw, ScanText, Send, Share2, ShieldQuestion, Wrench } from "lucide-react";
+import { ArrowRightLeft, BellRing, Check, ChevronDown, Eye, FilePlus, FileUp, Handshake, MessageSquareText, Plus, RotateCcw, ScanText, Send, Share2, ShieldQuestion, Wrench } from "lucide-react";
 import { fmtDate } from "@/lib/format";
 import { askedAgain, DOC } from "@/lib/sila/catalog";
 import { dueOf, exemptible, isDueSoon, isOpen, isOverdue, askedRecently, remindedToday, ruleNote } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
-import { addInvoice, askDocument, askOptional, chooseSender, correctDetails, dropInvoice, passOn, recordExemption, resolveReview, shareAsk, withdrawAsk } from "@/lib/sila/store";
+import { addInvoice, answerBrokerAsk, askDocument, askOptional, chooseSender, correctDetails, dropInvoice, passOn, recordExemption, resolveReview, shareAsk, withdrawAsk } from "@/lib/sila/store";
 import { LIBRARY } from "@/lib/sila/library";
+import { creditNote } from "@/lib/sila/doc-words";
 import { countriesBy, originGroup, PAPER_TYPES } from "@/lib/sila/catalog";
 import { otherSuppliersWords } from "@/lib/sila/goods-words";
 import { HOME } from "@/lib/sila/home";
 import { askedOnly, suppliersOf } from "@/lib/sila/engine";
-import { bankCredit, canWithdrawAsk, askableOf, askRefusal, canAddInvoice, canAddSupplier, canDropInvoice, canAmend, canAskDocument, canChooseSender, canPassOn, canRecordExemption, senderChoosable, shareTargets } from "@/lib/sila/policy";
+import { askableOf, askRefusal, bankCredit, canAddInvoice, canAddSupplier, canAmend, canAnswerBrokerAsk, canAskDocument, canAskImporter, canAskSellerFor, canChooseSender, canDropInvoice, canPassOn, canRecordExemption, canReturn, canWithdrawAsk, senderChoosable, shareTargets } from "@/lib/sila/policy";
 import { hasAgent } from "@/lib/sila/catalog";
 import type { NewParty } from "@/lib/sila/actions";
 import { AgentPicker, partyOk } from "./sailing";
@@ -20,7 +21,7 @@ import type { ChecklistItem, Shipment } from "@/lib/sila/types";
 import { addsFor } from "@/lib/sila/procedure";
 import { useT } from "../i18n-provider";
 import { Badge, btn, Card, cx, field, label, Modal, Select } from "../ui";
-import { amendmentNote, correctable, ItemBadge, OrgLine, Progress, questionTag, rel, onlyArrivalDate, submitOpen, submitRefusal, useNow, useSay } from "./bits";
+import { correctable, ItemBadge, OrgLine, Progress, questionTag, rel, onlyArrivalDate, submitOpen, submitRefusal, useNow, useSay } from "./bits";
 import { AgencyNote } from "./agency";
 import { agenciesOn } from "@/lib/sila/env";
 import { Explain } from "./explain";
@@ -30,7 +31,7 @@ import { appointStage } from "./appoint";
 import { GoodsPicker } from "./tariff-codes";
 import { versionWords } from "@/lib/sila/doc-words";
 import { brokerTurn, checklistCard } from "@/lib/sila/checklist-card";
-import { askForWords,  checklistRowWords, dropInvoiceWords, exemptionLine, exemptWords, agentPickerWords, nameAgentWords, readToConfirmWords, shareTitle } from "@/lib/sila/checklist-words";
+import { askForWords, brokerAskWords, checklistRowWords, dropInvoiceWords, exemptionLine, exemptWords, agentPickerWords, nameAgentWords, readToConfirmWords, shareTitle } from "@/lib/sila/checklist-words";
 import { CHECKLIST_UI } from "@/lib/sila/doc-ui";
 import { UI } from "@/lib/sila/ui-words";
 import { NewCompanyFields, newCompany, newCompanyOk } from "./new-company";
@@ -407,11 +408,12 @@ function Row({ it, s, me, rule, onSubmit, onReturn, onView, onOpen, onBroker, re
           </div>
           {/* the eBL in Sila, where it stands: drafted, with the shipper, approved, or being amended by its issuer */}
           {rw.draft && <div className="mt-1 text-[12px] font-medium text-sea-600">{say(rw.draft)}</div>}
-          {it.type === "LC" && rowDocId(it) && amendmentNote(rowDoc(me.st, it)) && <div className="mt-0.5 text-[12px] text-muted">{L(amendmentNote(rowDoc(me.st, it))!)}</div>}
+          {rowDocId(it) && creditNote(me.st, s, it) && <div className="mt-0.5 text-[12px] text-muted">{L(creditNote(me.st, s, it)!)}</div>}
           {awaitsConfirm(it) && <ReadToConfirm it={it} s={s} me={me} readOnly={readOnly} />}
           {isOpen(it) && <AgencyNote s={s} st={me.st} it={it} />}
           {rw.surrender && <div className="mt-0.5 text-[12px] text-muted">{say(rw.surrender)}</div>}
           {amendmentAsked(it) && <div className="mt-2 flex items-start gap-2 rounded-lg bg-mark-soft px-3 py-2 text-[12.5px] text-mark"><Wrench className="mt-px size-3.5 shrink-0" /><span>{L(amendmentAsked(it)!.reason)}</span></div>}
+          <BrokerAsk it={it} s={s} me={me} readOnly={readOnly} />
           {rowReason(it) && (sentBack(it) || customsAsked(it)) && (
             <div className={cx("mt-2 flex items-start gap-2 rounded-lg px-3 py-2 text-[12.5px]", customsAsked(it) ? "bg-mark-soft text-mark" : "bg-bad-soft text-bad")}>
               {customsAsked(it) ? <ShieldQuestion className="mt-px size-3.5 shrink-0" /> : <Wrench className="mt-px size-3.5 shrink-0" />}
@@ -430,13 +432,15 @@ function Row({ it, s, me, rule, onSubmit, onReturn, onView, onOpen, onBroker, re
           {!readOnly && canWithdrawAsk(it, me.actor) && <button onClick={() => withdrawAsk(me.actor, s.id, it.key)} className={cx(btn.ghost, "px-2 py-1.5 text-[12.5px]")}>{say(UI.withdraw)}</button>}
           {/* its sender corrects a document already in, of its own accord: a new version, the earlier one kept */}
           {!readOnly && !!onSubmit && !correcting && correctable(me.st, s, me.actor, it) && <button onClick={() => onSubmit(it.key)} className={cx(btn.ghost, "px-2 py-1.5")} title={say(CHECKLIST_UI.sendACorrectedVersion)} aria-label={say(CHECKLIST_UI.sendACorrectedVersion)}><FileUp className="size-4" /><span className="hidden sm:inline">{say(CHECKLIST_UI.correct)}</span></button>}
-          {!readOnly && (me.ws === "broker" || me.org.id === s.importer) && onReturn && doc && rowChecked(it) && !it.fromPapers && it.type !== "MANDATE" && it.owner !== me.org.id && (
+          {!readOnly && (me.ws === "broker" || me.org.id === s.importer) && onReturn && doc && rowChecked(it) && !it.fromPapers && it.type !== "MANDATE" && it.owner !== me.org.id && canReturn(me.st, me.actor, s, it) && (
             // (a credit's amendment, the importer's to ask of its bank, named on the button: an icon alone hid it, the
             // owner, 8 November)
             bankCredit(me.st, it)
               ? <button onClick={() => onReturn(it.key)} className={cx(btn.secondary, "px-2.5 py-1.5 text-[12.5px]")}><RotateCcw className="size-4" />{say(CHECKLIST_UI.askForAnAmendment)}</button>
               : <button onClick={() => onReturn(it.key)} className={cx(btn.ghost, "px-2 py-1.5")} title={say(CHECKLIST_UI.returnForCorrection)} aria-label={say(CHECKLIST_UI.returnForCorrection)}><RotateCcw className="size-4" /></button>
           )}
+          {/* under a credit, a document presented to the bank: the broker asks the importer, which decides (policy.ts canAskImporter) */}
+          {!readOnly && onReturn && canAskImporter(me.st, me.actor, s, it) && <button onClick={() => onReturn(it.key)} className={cx(btn.secondary, "px-2.5 py-1.5 text-[12.5px]")}><RotateCcw className="size-4" />{L(brokerAskWords(me.st, s, it, me.org.id).button)}</button>}
         </div>
       </div>
       {appointing && (
@@ -464,6 +468,38 @@ function Row({ it, s, me, rule, onSubmit, onReturn, onView, onOpen, onBroker, re
       {!readOnly && canRecordExemption(me.st, s, me.actor, it) && <Exempt s={s} me={me} it={it} />}
       <SurrenderSign s={s} me={me} doc={signing} onClose={() => setSigning(null)} />
     </li>
+  );
+}
+
+/**
+ * Under a credit, the broker's request to the importer on a document presented to the bank: said to both (asked, and
+ * how the importer answered), with the importer's two answers; and the importer's point beside the bank's, said to the
+ * seller correcting it (checklist-words.ts brokerAskWords).
+ */
+function BrokerAsk({ it, s, me, readOnly }: { it: ChecklistItem; s: Shipment; me: Me; readOnly?: boolean }) {
+  const { L } = useT();
+  const [answering, setAnswering] = useState(false);
+  const [text, setText] = useState("");
+  const w = brokerAskWords(me.st, s, it, me.org.id);
+  if (!w.note && !w.also) return null;
+  const answers = !readOnly && canAnswerBrokerAsk(me.st, me.actor, s, it);
+  return (
+    <>
+      {w.note && <div className="mt-2 flex items-start gap-2 rounded-lg bg-mark-soft px-3 py-2 text-[12.5px] text-mark"><MessageSquareText className="mt-px size-3.5 shrink-0" /><span>{L(w.note)}</span></div>}
+      {w.also && <div className="mt-2 flex items-start gap-2 rounded-lg bg-bad-soft px-3 py-2 text-[12.5px] text-bad"><Wrench className="mt-px size-3.5 shrink-0" /><span>{L(w.also)}</span></div>}
+      {answers && !answering && (
+        <div className="mt-2 flex flex-wrap gap-2">
+          {canAskSellerFor(me.st, me.actor, s, it) && <button onClick={() => answerBrokerAsk(me.actor, s.id, it.key, { seller: true })} className={cx(btn.primary, "px-3 py-1.5")}><Send className="size-4 rtl:-scale-x-100" />{L(w.askSeller)}</button>}
+          <button onClick={() => setAnswering(true)} className={cx(btn.secondary, "px-3 py-1.5")}><MessageSquareText className="size-4" />{L(w.answer)}</button>
+        </div>
+      )}
+      {answers && answering && (
+        <div className="mt-2 flex flex-wrap items-end gap-2">
+          <textarea value={text} onChange={(e) => setText(e.target.value)} rows={2} className={cx(field, "min-w-0 flex-1")} aria-label={L(w.answer)} />
+          <button disabled={!text.trim()} onClick={() => { answerBrokerAsk(me.actor, s.id, it.key, { text: text.trim() }); setAnswering(false); setText(""); }} className={cx(btn.primary, "px-3 py-1.5")}>{L(w.answer)}</button>
+        </div>
+      )}
+    </>
   );
 }
 

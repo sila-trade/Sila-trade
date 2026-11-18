@@ -18,7 +18,7 @@ import { arFem, lowerFirst, owns, upperFirst, listIn } from "../i18n";
 import { partAr } from "./parties";
 import { askingBank, awaitsConfirm, docIn, fromQuestion, keptByImporter, optionalAsked, refusingBank, rowChecked, rowDoc, rowDocId, rowReason, sentBack, toSend } from "./rows";
 import { isCancelled, orderAnswer, wentAheadOf } from "./stage";
-import { actsOf, bankHoldOf, bankSettledAt, docsInBankSets, holdingBank, replacementOf } from "./money";
+import { actsOf, bankHoldOf, bankSettledAt, holdingBank, inBankSet, replacementOf } from "./money";
 
 // The import's procedure as far as Sila goes, in one place: what each step of a file waits for, in the order Kuwait's
 // procedure has it (research/07, research/20). Two kinds of blocker (refuse.ts): a refusal is who may act and what the
@@ -112,9 +112,6 @@ export const addsFor = (st: Pick<State, "orgs">, s: Shipment, a: Actor, it: Chec
  * paper bill whose originals are out (corrected against the full set, returned for correction). A credit is amended by
  * its bank, what is issued or signed in Sila is amended there, and a company paper is renewed on the company's account.
  */
-/** A document of the file that went to a bank in a set (as the sets show it, or the view says where they aren't seen). */
-const inBankSet = (st: St, s: Shipment, id: string) =>
-  (st.bankSets ?? []).some((x) => x.shipment === s.id && x.docs.includes(id)) || docsInBankSets(s).includes(id);
 const correctsOwn = (st: St, s: Shipment, a: Actor, it: ChecklistItem) => {
   const doc = rowDoc(st, it);
   if (!doc || isOpen(it) || it.fromPapers || it.type === "LC" || it.type === "MANDATE" || isEbl(doc) || issuedBillDoc(st, s) === doc) return false;

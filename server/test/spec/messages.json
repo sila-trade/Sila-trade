@@ -139,6 +139,46 @@
    ]
   },
   {
+   "en": "{name} adds a point to the correction of the air waybill · {file}",
+   "ar": "تضيف {name} نقطة إلى تصحيح وثيقة الشحن الجوي · {file}",
+   "to": [
+    "forwarder"
+   ],
+   "mail": [
+    "correction"
+   ]
+  },
+  {
+   "en": "{name} adds a point to the correction of the bill of lading · {file}",
+   "ar": "تضيف {name} نقطة إلى تصحيح سند الشحن · {file}",
+   "to": [
+    "forwarder"
+   ],
+   "mail": [
+    "correction"
+   ]
+  },
+  {
+   "en": "{name} adds a point to the correction of the road consignment note (CMR) · {file}",
+   "ar": "تضيف {name} نقطة إلى تصحيح سند النقل البري (CMR) · {file}",
+   "to": [
+    "forwarder"
+   ],
+   "mail": [
+    "correction"
+   ]
+  },
+  {
+   "en": "{name} adds a point to the correction of the sea waybill · {file}",
+   "ar": "تضيف {name} نقطة إلى تصحيح مستند الشحن البحري غير القابل للتداول · {file}",
+   "to": [
+    "forwarder"
+   ],
+   "mail": [
+    "correction"
+   ]
+  },
+  {
    "en": "{name} agreed to handle the collection · {file}",
    "ar": "قبل {name} التحصيل · {file}",
    "to": [
@@ -159,6 +199,38 @@
    "mail": [
     "decision"
    ]
+  },
+  {
+   "en": "{name} asked {name} for the correction to the air waybill · {file}",
+   "ar": "طلبت {name} من {name} تصحيح وثيقة الشحن الجوي · {file}",
+   "to": [
+    "broker"
+   ],
+   "mail": []
+  },
+  {
+   "en": "{name} asked {name} for the correction to the bill of lading · {file}",
+   "ar": "طلبت {name} من {name} تصحيح سند الشحن · {file}",
+   "to": [
+    "broker"
+   ],
+   "mail": []
+  },
+  {
+   "en": "{name} asked {name} for the correction to the road consignment note (CMR) · {file}",
+   "ar": "طلبت {name} من {name} تصحيح سند النقل البري (CMR) · {file}",
+   "to": [
+    "broker"
+   ],
+   "mail": []
+  },
+  {
+   "en": "{name} asked {name} for the correction to the sea waybill · {file}",
+   "ar": "طلبت {name} من {name} تصحيح مستند الشحن البحري غير القابل للتداول · {file}",
+   "to": [
+    "broker"
+   ],
+   "mail": []
   },
   {
    "en": "{name} asks · {file}",
@@ -187,6 +259,46 @@
    ],
    "mail": [
     "question"
+   ]
+  },
+  {
+   "en": "{name} asks for a correction to the air waybill · {file}",
+   "ar": "{name} تطلب تصحيح وثيقة الشحن الجوي · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "correction"
+   ]
+  },
+  {
+   "en": "{name} asks for a correction to the bill of lading · {file}",
+   "ar": "{name} تطلب تصحيح سند الشحن · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "correction"
+   ]
+  },
+  {
+   "en": "{name} asks for a correction to the road consignment note (CMR) · {file}",
+   "ar": "{name} تطلب تصحيح سند النقل البري (CMR) · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "correction"
+   ]
+  },
+  {
+   "en": "{name} asks for a correction to the sea waybill · {file}",
+   "ar": "{name} تطلب تصحيح مستند الشحن البحري غير القابل للتداول · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "correction"
    ]
   },
   {

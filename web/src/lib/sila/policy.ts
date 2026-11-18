@@ -1,6 +1,6 @@
 import { agencyScope, forAgency } from "./agency";
 import { isHome } from "./home";
-import { advancePending, adviceDue, awaitingOriginals, creditConfirmed, creditOf, docsWithBank, eucp, importerAsk, proformaPending, shortDue, shortOwed, unpaidInstruction, unpaidInstructionKind } from "./bank";
+import { advancePending, adviceDue, awaitingOriginals, creditConfirmed, creditOf, docsWithBank, eucp, importerAsk, nextActs, proformaPending, shortDue, shortOwed, unpaidInstruction, unpaidInstructionKind } from "./bank";
 import { DOC_GROUPS, hasAgent, PAPER_TYPES, papersFor, sellerCarries, TRANSPORT_ITEMS, billRow } from "./catalog";
 import { LIBRARY } from "./library";
 import { lineOf } from "./tariff";
@@ -15,9 +15,9 @@ import { isAdmin, isLicensed } from "./roles";
 import type { BankSet, ChecklistItem, Doc, DocType, DutyBasis, JoinAsk, JoinLink, Org, Person, Shipment, State, Verification } from "./types";
 import { bankAtWork, bankSpace, CUSTOMS, docsOn, seesDoc, sentFromFile, getsLater, usersOf } from "./view";
 import { listIn } from "../i18n";
-import { askerOpened, docIn, fromQuestion, replacedIn, requestOpened, rowAskedBy, rowDoc, rowDocId, rowSharedWith, sentBack, toAskOf, toSend } from "./rows";
+import { addedPoint, amendmentAsked, askerOpened, brokerAskOpen, docIn, fromQuestion, refusingBank, replacedIn, requestOpened, rowAskedBy, rowDoc, rowDocId, rowSharedWith, sentBack, toAskOf, toSend } from "./rows";
 import { brokerAskedOn, brokerAwaited, clearanceNaming, clearanceOf, clearanceParty, isCancelled, openedShipped, orderAnswer, orderAnswered, orderChange, sentOutOfView } from "./stage";
-import { actsOf, advanceSentOf, adviceOf, bankDeclined, bankHoldOf, bankReleaseOf, bankSettledAt, cancelAccepted, cancelAnswer, cancelOutcome, cancelSent, collectingAnswer, collectionAnsweredBy, creditCancelled, creditCancelOf, financingAnswer, financingGranted, financingKind, financingOf, financingSold, holdingBank, holdReleased, instructionOf, paperInOf, presentedOn, receivedOf, replacementOf, setOriginalsSent } from "./money";
+import { actsOf, advanceSentOf, adviceOf, bankDeclined, bankHoldOf, bankReleaseOf, bankSettledAt, cancelAccepted, cancelAnswer, cancelOutcome, cancelSent, collectingAnswer, collectionAnsweredBy, creditCancelled, creditCancelOf, financingAnswer, financingGranted, financingKind, financingOf, financingSold, holdingBank, holdReleased, inBankSet, instructionOf, paperInOf, presentedOn, receivedOf, replacementOf, setOriginalsSent } from "./money";
 
 /** A party in the trade chain outside the importer's side and the government: a supplier, forwarder, line, agent or bank. */
 export const inChain = (st: Pick<State, "orgs">, org: string) => {
@@ -38,6 +38,8 @@ export const byLink = (st: Pick<State, "orgs">, org: string) => inChain(st, org)
  */
 export type Actor = { org: string; person: string };
 type St = Pick<State, "orgs" | "people" | "mandates" | "docs">;
+/** and the banks' sets, where the party sees them (a view says which documents are in one where it doesn't) */
+type StB = St & Partial<Pick<State, "bankSets">>;
 const TRANSPORT_TYPES: DocType[] = [...DOC_GROUPS.sea, ...DOC_GROUPS.air, ...DOC_GROUPS.road];
 
 const kind = (st: St, a: Actor) => st.orgs[a.org]?.kind;
@@ -622,11 +624,43 @@ export const canSetDistribution = (st: St, a: Actor, s: Shipment) => isLive(s) &
 /** Sending a paper bill's earlier originals back for its correction: whoever holds them, once, on a live file. */
 export const canReturnOriginals = (st: St, a: Actor, s: Shipment) =>
   isLive(s) && !!originalsBackFrom(s) && a.org === originalsBackFrom(s) && !!person(st, a);
-export const canReturn = (st: St, a: Actor, s: Shipment, it: ChecklistItem) =>
+export const canReturn = (st: StB, a: Actor, s: Shipment, it: ChecklistItem) =>
   // (not one already back with its sender for correction: manual run E1 again, the checks card asked again)
   isLive(s) && docIn(it) && !sentBack(it) && it.owner !== a.org && (a.org === s.importer || a.org === s.broker) && !!person(st, a) && seesDoc(st, s, a.org, rowDocId(it)!)
   // an eBL is corrected as the carrier's amendment, which only the one holding it asks
-  && (!isEbl(rowDoc(st, it)) || holdsActiveEbl(rowDoc(st, it), a.org));
+  && (!isEbl(rowDoc(st, it)) || holdsActiveEbl(rowDoc(st, it), a.org))
+  // a credit's amendment, asked once while its bank hasn't answered it: a second ask isn't a new request on top of the
+  // first (manual run E5: it silently took the first one's place)
+  && !(bankCredit(st, it) && !!amendmentAsked(it))
+  // a credit's document presented to the bank is the importer's to have corrected: its broker asks the importer
+  // (canAskImporter), and never learns what the bank found in it (manual run E5, D854)
+  && !(a.org !== s.importer && presentedUnderCredit(st, s, it));
+/**
+ * Under a credit, a document in a set presented to the bank: the bank examines it against the credit (UCP 600 Art. 14),
+ * and what the sale's parties do about it is between the importer, the seller and their banks. Read alike on the full
+ * file and on the broker's view of it (where the sets are not seen, the view says which documents are in one).
+ */
+export const presentedUnderCredit = (st: StB, s: Shipment, it: ChecklistItem) =>
+  s.payment === "lc" && docIn(it) && inBankSet(st, s, rowDocId(it)!);
+/**
+ * The broker asking the importer for a corrected copy of a credit's document presented to the bank: in its place, the
+ * broker's send back (canReturn). One request at a time, until the importer answers it.
+ */
+export const canAskImporter = (st: StB, a: Actor, s: Shipment, it: ChecklistItem) =>
+  isLive(s) && docIn(it) && a.org === s.broker && a.org !== s.importer && it.owner !== a.org && !!person(st, a)
+  && seesDoc(st, s, a.org, rowDocId(it)!) && presentedUnderCredit(st, s, it) && !brokerAskOpen(it);
+/** The importer answering its broker's request: by asking the seller for the correction, or in its own words. */
+export const canAnswerBrokerAsk = (st: St, a: Actor, s: Shipment, it: ChecklistItem) =>
+  isLive(s) && a.org === s.importer && !!person(st, a) && brokerAskOpen(it);
+/**
+ * The importer adding a point to the seller's correction of a document the bank refused: once, while the seller
+ * corrects it (the refusal's own discrepancies are the bank's to state; the point is the importer's).
+ */
+export const canAddToCorrection = (st: St, a: Actor, s: Shipment, it: ChecklistItem) =>
+  isLive(s) && a.org === s.importer && !!person(st, a) && sentBack(it) && !!refusingBank(it) && !addedPoint(it);
+/** The importer asks the seller for the correction its broker asked: sent back, or added to the seller's correction. */
+export const canAskSellerFor = (st: StB, a: Actor, s: Shipment, it: ChecklistItem) =>
+  canAnswerBrokerAsk(st, a, s, it) && (canReturn(st, a, s, it) || canAddToCorrection(st, a, s, it));
 
 /** A document set for a bank: the seller's, who presents it, on a file paid through the banks (UCP 600; URC 522). */
 export const canMakeBankSet = (st: St, s: Shipment, a: Actor) =>
@@ -756,7 +790,9 @@ export const canAnswerCreditCancel = (st: St, s: Shipment, a: Actor) =>
  */
 export const canRecordCreditCancel = (st: St, s: Shipment, a: Actor, cancelled = true) =>
   bankingLive(s) && s.payment === "lc" && cancelling(s) && !!cancelSent(s) && a.org === issuer(st, s) && !!person(st, a)
-  && !(cancelled && cancelAccepted(s) === false);
+  // (the beneficiary's answer given in Sila decides it: kept, it isn't recorded cancelled; agreed, it isn't recorded
+  // standing, the bank having sent the cancellation itself: UCP 600 Art. 10(a); manual run E5)
+  && cancelAccepted(s) !== (cancelled ? false : true);
 /** The bank asked for the credit decides whether to issue it: it may decline, with its reference and its reason (not a credit it issued). */
 export const canDeclineCredit = (st: St, s: Shipment, a: Actor) =>
   isLive(s) && s.payment === "lc" && kind(st, a) === "bank" && !!person(st, a) && s.checklist.some((i) => i.type === "LC" && i.owner === a.org && isOpen(i) && !docIn(i));
@@ -832,7 +868,12 @@ const bankReleaseOpen = (st: St & Partial<Pick<State, "bankSets">>, s: Shipment,
   // documents presented to it, the transport document among them: none in yet, nothing is released
   if (s.billKind === "ebl" || !s.checklist.some((i) => TRANSPORT_TYPES.includes(i.type) && docIn(i))) return false;
   const w = docsWithBank({ bankSets: st.bankSets ?? [] }, s);
-  return !!w && w.bank === s.bank && !w.ended;
+  if (!w || w.bank !== s.bank || w.ended) return false;
+  // a set the bank has acted on is released only where its next act may be the release: refused under the credit and
+  // not honoured, it is returned, never released (UCP 600 Art. 16; bank.ts nextActs; manual run E5 offered "Record its
+  // release" once the importer had declined to waive)
+  const acted = (st.bankSets ?? []).filter((x) => x.shipment === s.id && x.to === s.bank && !replacementOf(x) && !!actsOf(x)?.length);
+  return !acted.length || acted.some((x) => nextActs(s, x, st.bankSets ?? []).some((k) => k === "released" || k === "accepted" || k === "delivered"));
 };
 /** The importer's bank works on the file in Sila: it has an account, took the collection on there, or acted on its link. */
 const bankWorksHere = (st: St & Partial<Pick<State, "bankSets">>, s: Shipment) => !!st.orgs[s.bank ?? ""]?.member || collectingAnswer(s) === "accepted"

@@ -603,6 +603,16 @@ export type ChecklistItem = {
   bankReturn?: string;
   /** a credit its bank issued: the amendment its applicant asked the bank for, until the bank sends one */
   amendAsked?: { reason: Bi; at: string; by: string };
+  /** the credit's bank declined the last amendment asked of it, under its reference and with its reason: the credit
+   * stands as issued (UCP 600 Art. 10(a)), and its row says so until another is asked or sent */
+  amendDeclined?: { asked: Bi; at: string; by: string; ref?: string; reason: string };
+  /** under a credit, a document presented to the bank: what the broker asked the importer to have corrected (the bank
+   * examines the documents, and what the sale's parties do about them is the importer's to decide), and the importer's
+   * answer: asked of the seller, or in its own words. Between the importer and its broker. */
+  brokerAsk?: { reason: Bi; at: string; by: string; answer?: { at: string; by: string; seller?: true; text?: string } };
+  /** a point the importer added to the seller's correction of a document the bank refused, until the corrected one is in.
+   * Between the importer and the seller. */
+  alsoAsked?: { reason: Bi; at: string; by: string };
   /** in a party's view only: the document is in, with the importer, and not released to them (docs/adr/0014) */
   held?: true;
   fromPapers?: boolean;

@@ -3,6 +3,7 @@ import { validIban } from "@core/parties";
 import type { DocType } from "@core/types";
 import { coversOn } from "@core/entry-rules";
 import { endsInForm } from "@core/legal-forms";
+import { GENERAL, LIBRARY } from "@core/library";
 import { Unreadable } from "./claude";
 import { AS_FIELD, EXTRA, flightsIn, LINE_FIELDS, ONLY, SCALARS, type ReadLine, type ReadValue, type Reading } from "./fields";
 import { engineText } from "./engine";
@@ -835,21 +836,23 @@ export async function readWithRules(type: DocType, bytes: Buffer, ocr?: OcrConfi
 }
 
 /**
- * The document's own title, read against a fixed list of the trade's document names (English and Arabic): a short line
- * near the top of its first page that is the title, with at most its number after it. Used only to tell the sender,
- * before signing, that the file it chose names another document (the owner, 7 November: W5, a bill of lading uploaded
- * as a proforma was filled in without a word). The longer names first: "proforma invoice" before "invoice".
+ * The document's own title, read against the trade's document names (English and Arabic): a short line near the top of
+ * its first page that is the title, with at most its number after it. Used only to tell the sender, before signing,
+ * that the file it chose names another document (the owner, 7 November: W5, a bill of lading uploaded as a proforma was
+ * filled in without a word). The names are the catalogue's own, every document Sila knows (library.ts LIBRARY), with
+ * the variants practice writes besides; the longer names first: "proforma invoice" before "invoice". (Manual run E5: a
+ * list of nine names written here let an inspection certificate into the certificate of origin's row without a word.)
  */
-const TITLES: [RegExp, DocType][] = [
-  [/^(pro[\s-]?forma|proforma) invoice\b/, "PROFORMA"], [/^فاتورة (مبدئية|أولية|شكلية)/, "PROFORMA"],
-  [/^commercial invoice\b/, "INV"], [/^فاتورة تجارية/, "INV"], [/^invoice\b/, "INV"],
-  [/^packing list\b/, "PL"], [/^قائمة (ال)?تعبئة/, "PL"],
-  [/^certificate of origin\b/, "COO"], [/^شهادة (ال)?منشأ/, "COO"],
-  [/^air waybill\b/, "AWB"], [/^sea waybill\b/, "SWB"],
-  [/^bill of lading\b/, "BL"], [/^(بوليصة|سند) (ال)?شحن/, "BL"],
-  [/^(marine (cargo )?)?insurance (certificate|policy)\b/, "INSCERT"], [/^(شهادة|وثيقة) (ال)?تأمين/, "INSCERT"],
-  [/^delivery order\b/, "DO"], [/^إذن (ال)?تسليم/, "DO"],
-];
+const titleText = (x: string) => x.toLowerCase().replace(/\([^)]*\)/g, " ").replace(/[^\p{L}\p{N}\s-]+/gu, " ").replace(/\s+/g, " ").trim();
+const bare = (ar: string) => ar.split(" ").map((w) => (/^ال.{3,}/.test(w) ? w.slice(2) : w)).join(" ");
+const VARIANTS: [string, DocType][] = [["pro forma invoice", "PROFORMA"], ["pro-forma invoice", "PROFORMA"], ["فاتورة أولية", "PROFORMA"], ["فاتورة شكلية", "PROFORMA"],
+  ["invoice", "INV"], ["بوليصة الشحن", "BL"], ["بوليصة شحن", "BL"], ["سند شحن", "BL"], ["insurance policy", "INSCERT"], ["marine insurance certificate", "INSCERT"],
+  ["marine cargo insurance certificate", "INSCERT"], ["قائمة تعبئة", "PL"], ["شهادة منشأ", "COO"], ["إذن تسليم", "DO"], ["وثيقة تأمين", "INSCERT"]];
+const TITLES: [string, DocType][] = [...new Map<string, DocType>([
+  // (an Arabic name as a title often writes it without the article: "فاتورة مبدئية" for "الفاتورة المبدئية")
+  ...LIBRARY.filter((e) => !GENERAL.includes(e.type)).flatMap((e) => [e.name.en, e.short.en, e.name.ar, e.short.ar, bare(e.name.ar), bare(e.short.ar)].map((n) => [titleText(n), e.type] as [string, DocType])),
+  ...VARIANTS.map(([n, t]) => [titleText(n), t] as [string, DocType]),
+].filter(([n]) => n.length > 2)).entries()].sort((a, b) => b[0].length - a[0].length);
 export function titleOf(lines: (Pick<TextLine, "text" | "page"> & { words?: Pick<TextLine["words"][number], "h">[] })[]): DocType | undefined {
   const first = lines.filter((l) => l.page === 1).slice(0, 15);
   // (a title is set in the page's large type: a document a table names in body type is no title, as the invoice a
@@ -857,11 +860,11 @@ export function titleOf(lines: (Pick<TextLine, "text" | "page"> & { words?: Pick
   const size = (l: (typeof first)[number]) => (l.words?.length ? Math.max(...l.words.map((w) => w.h)) : undefined);
   const top = Math.max(0, ...first.map((l) => size(l) ?? 0));
   for (const l of first) {
-    const t = l.text.toLowerCase().replace(/[^\p{L}\p{N}\s-]+/gu, " ").replace(/\s+/g, " ").trim();
+    const t = titleText(l.text);
     if (!t || t.split(" ").length > 7) continue;
     const h = size(l);
     if (h !== undefined && top > 0 && h < 0.8 * top) continue;
-    const hit = TITLES.find(([re]) => re.test(t));
+    const hit = TITLES.find(([n]) => t === n || t.startsWith(`${n} `));
     // (a title naming the document's terms, its instructions or an application for it is the title of another paper:
     // a line's "Bill of lading terms and conditions" are its terms of carriage, manual run 4, M40)
     if (hit) return ABOUT.test(t) ? undefined : hit[1];

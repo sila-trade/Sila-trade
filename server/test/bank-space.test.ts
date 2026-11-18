@@ -5,6 +5,7 @@ import { itemFor, paperOf } from "@core/engine";
 import { resetEnv, setEnv } from "@core/env";
 import { bankJoined } from "@core/policy";
 import { planFor } from "@core/plan";
+import { creditRequestGoes, nameBankWords } from "@core/bank-words";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
 import { bankSpace, seesDoc, viewFor } from "@core/view";
@@ -77,6 +78,18 @@ describe("the importer's exchange space with its bank", () => {
     expect(st.mails[0]).toMatchObject({ to: bank.id, email: BANK.email, token, shipment: FILE });
     expect(Object.values(st.orgs).filter((o) => o.kind === "bank" && o.email === BANK.email)).toHaveLength(1);
     expect(seesDoc(st, file(), bank.id, il)).toBe(true);
+  });
+
+  it("before a bank is named, the step says what goes to it with the request, as naming it says; never how the bank works (manual run E5, F30)", () => {
+    delete file().bank;
+    const p = planOf("gulf")!;
+    expect(p.title).toMatch(/^Name your bank for the letter of credit/);
+    // (one sentence, the step's and the bank's choice: a bank on Sila issues the credit from its account, one off Sila
+    // through its link, and nothing is known of it before it is named)
+    const goes = creditRequestGoes(file());
+    expect(p.body).toBe(goes.en);
+    expect(nameBankWords(file()).body.en.endsWith(goes.en)).toBe(true);
+    expect(p.body).not.toMatch(/link/);
   });
 
   it("names a bank by an address at that bank, so its link and its signing code reach the bank", () => {

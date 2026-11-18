@@ -1619,6 +1619,13 @@ describe("the document's own title (owner, 7 Nov: W5, a bill of lading uploaded 
     expect(titleOf(page("شركة النور", "فاتورة مبدئية"))).toBe("PROFORMA");
     expect(titleOf(page("Pearl River Test Insurance Co., Ltd.", "Insurance certificate"))).toBe("INSCERT");
   });
+  it("knows every document the catalogue names, by its own title (manual run E5: an inspection certificate uploaded as the certificate of origin)", () => {
+    expect(titleOf(page("PT Mutu Survey Indonesia", "Inspection certificate", "Pre-shipment inspection of quantity and quality"))).toBe("INSPECTION");
+    expect(titleOf(page("PT Sinar Kertas Nusantara", "Beneficiary's certificate", "Shipment advice to the applicant's insurer"))).toBe("BENCERT");
+    expect(titleOf(page("PT Sinar Kertas Nusantara", "Bill of exchange", "First of exchange (second unpaid)"))).toBe("BOE");
+    expect(titleOf(page("مختبر الخليج", "شهادة التحليل"))).toBe("COA");
+    expect(titleOf(page("Ningbo Kaida Trading Co., Ltd.", "Certificate of origin"))).toBe("COO");
+  });
   it("never takes a document named inside a sentence, a later page, or a title it doesn't know", () => {
     expect(titleOf(page("+SIGNED COMMERCIAL INVOICE IN 3 ORIGINALS STATING THE HS CODE, THE ORIGIN OF THE GOODS"))).toBeUndefined();
     expect(titleOf(page("Issue of a documentary credit", "MT700 · copy for the applicant"))).toBeUndefined();

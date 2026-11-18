@@ -5,8 +5,8 @@ import { docOn, readField } from "./catalog";
 import { fragment, msg, renderBi } from "./msg";
 import type { Check, ChecklistItem, Doc, DocType, Mode, Shipment, State } from "./types";
 import { eblOf, isEbl } from "./bills";
-import { docIn, previousVersion, rowDocId, rowReason, sentBack } from "./rows";
-import { amendmentOf, amendmentState } from "./money";
+import { amendmentDeclined, docIn, previousVersion, rowDocId, rowReason, sentBack } from "./rows";
+import { amendmentOf, amendmentState, cancelAccepted, cancelAnswer, cancelOutcome, creditCancelled } from "./money";
 
 // What a document says of itself on its page (paper.tsx): who signed it and where, how it reached the file, its version,
 // what Sila waits for its sender to confirm, and its figures, as functions of the document (the owner, 5 November: every
@@ -65,6 +65,23 @@ export function amendmentNote(d: Doc | undefined, you = false): Bi | undefined {
   const p = { no: { code: `${am.no}` }, you: { key: you ? "yes" : "no" } };
   if (amendmentState(d) === "pending") return renderBi(msg("docWords.amendment.pending", p));
   return renderBi(msg(amendmentState(d) === "accepted" ? "docWords.amendment.accepted" : "docWords.amendment.rejected", { ...p, at: { date: am.at } }));
+}
+
+/**
+ * The credit's last decision, on its row, whoever made it (manual run E5: the bank's decline of an amendment and the
+ * cancellation kept showed nothing on the file): the outcome of a cancellation asked, or the beneficiary's answer to it;
+ * else the bank's decline of the last amendment asked, or where its latest amendment stands with the beneficiary,
+ * whichever came last. `you`: the beneficiary is reading.
+ */
+export function creditNote(st: Pick<State, "orgs" | "docs">, s: Pick<Shipment, "creditCancel" | "bank">, it: Pick<ChecklistItem, "type" | "doc" | "amendDeclined">, you = false): Bi | undefined {
+  if (it.type !== "LC") return undefined;
+  const d = rowDocId(it) ? st.docs[rowDocId(it)!] : undefined, bank = d?.submittedBy ?? s.bank ?? "";
+  const out = cancelOutcome(s), ans = cancelAnswer(s);
+  if (out) return renderBi(msg(creditCancelled(s) ? "docWords.credit.cancelled" : "docWords.credit.standing", { bank: { org: bank }, at: { date: out.at }, ref: { code: out.ref ?? "" } }), { st });
+  if (ans) return renderBi(msg("docWords.credit.cancelAnswer", { you: { key: you ? "yes" : "no" }, accept: { key: cancelAccepted(s) ? "yes" : "no" }, at: { date: ans.at } }));
+  const dec = amendmentDeclined(it), am = amendmentNote(d, you), amAt = amendmentOf(d)?.at;
+  if (dec && (!am || !amAt || dec.at > amAt)) return renderBi(msg("docWords.credit.declined", { bank: { org: bank }, at: { date: dec.at }, ref: { code: dec.ref ?? "" } }), { st });
+  return am;
 }
 
 /**

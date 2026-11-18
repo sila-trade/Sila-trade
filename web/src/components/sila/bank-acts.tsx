@@ -371,7 +371,9 @@ export function CollectionTerms({ s, me, card }: { s: Shipment; me: Me; card?: u
   // the proceeds go to an account Sila verified for the seller when it has any: named among them, never typed (the
   // owner, 3 November); the file's named account first
   const verified = verifiedAccounts(me.st.orgs[s.exporter]);
-  const [account, setAccount] = useState(k?.account ?? s.sellerAccount ?? verified[0]?.iban ?? "");
+  // (one verified account is no choice; among several, the seller picks: none chosen for it, manual run E5)
+  const only = verified.length === 1 ? verified[0].iban : "";
+  const [account, setAccount] = useState(k?.account ?? s.sellerAccount ?? only);
   const [remitting, setRemitting] = useState(k?.remitting ?? "");
   const [charges, setCharges] = useState<"drawee" | "drawer">(k?.charges ?? "drawer");
   const [protest, setProtest] = useState(k?.protest ?? false);

@@ -8,7 +8,9 @@ import { agentOf, customsSide, declarationOf, declStage, hasArrived, isOpen, ord
 import { eblHolderOf, eblLive, originalsRecord, originalsToReturn, originalsTracking, originalsWhere } from "./bills";
 import { govName } from "./law";
 import { partAr } from "./parties";
-import { atCustoms, bankHolds, bankKeepsGoods, closeDeletes, creditStands, releaseTargets, type Actor } from "./policy";
+import { atCustoms, bankCredit, bankHolds, bankKeepsGoods, canAskImporter, closeDeletes, creditStands, releaseTargets, type Actor } from "./policy";
+import { FILE_UI } from "./file-ui";
+import { brokerAskWords } from "./checklist-words";
 import { partyLabel } from "./plan";
 import { commercialSet, seesDoc, usersOf } from "./view";
 import type { ChecklistItem, Doc, DocType, Shipment, State } from "./types";
@@ -252,6 +254,16 @@ export function closeWords(st: State, s: Shipment, a: Actor) {
 export const historyTitle = (s: Pick<Shipment, "id">): Bi => fileTitle(s, b("History", "السجل"));
 
 /** Returning a document for correction: who sees the reason and sends a corrected version. */
+/**
+ * The dialog that asks for a correction (file-view.tsx): a credit's amendment, asked of its bank; under a credit, the
+ * broker's request to the importer on a document presented to the bank (policy.ts canAskImporter); or the document
+ * sent back to its sender.
+ */
+export function correctionAskWords(st: State, s: Shipment, a: Actor, it: ChecklistItem) {
+  if (bankCredit(st, it)) return { kind: "amend" as const, title: FILE_UI.askForAnAmendment, button: FILE_UI.askForIt, hint: FILE_UI.yourBankSeesWhatYou, field: FILE_UI.theChangeToTheCredit };
+  if (canAskImporter(st, a, s, it)) { const w = brokerAskWords(st, s, it, a.org); return { kind: "importer" as const, title: w.button, button: FILE_UI.askForIt, hint: w.hint, field: FILE_UI.whatNeedsCorrecting }; }
+  return { kind: "return" as const, title: FILE_UI.returnForCorrection, button: FILE_UI.sendBack, hint: returnReasonWords(st, it, a.org), field: FILE_UI.whatNeedsCorrecting };
+}
 export function returnReasonWords(st: Pick<State, "orgs">, it: ChecklistItem, org: string): Bi {
   if (it.owner === org) return b("You see your reason on the checklist and send a corrected version.", "ترون السبب في قائمة المستندات وترسلون نسخة مصححة.");
   const by = short(st, it.owner);

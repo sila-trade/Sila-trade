@@ -820,11 +820,14 @@ const SET_RULES = ["canSendSetOriginals", "canReceiveOriginals", "canSendAdvice"
 const ITEM_RULES: [string, (x: State, s: ReturnType<typeof file>, a: { org: string; person: string }, it: ReturnType<typeof file>["checklist"][number]) => boolean][] = [
   ["canReturn", (x, s, a, it) => R.canReturn(x, a, s, it)], ["canPassOn", (_x, s, a, it) => R.canPassOn(s, a, it)],
   ["canRecordExemption", (x, s, a, it) => R.canRecordExemption(x, s, a, it)], ["canDeclineAmendment", (x, s, a, it) => R.canDeclineAmendment(x, s, a, it)],
+  // (under a credit, the broker's request to the importer on a document presented to the bank, and the importer's answers)
+  ["canAskImporter", (x, s, a, it) => R.canAskImporter(x, a, s, it)], ["canAnswerBrokerAsk", (x, s, a, it) => R.canAnswerBrokerAsk(x, a, s, it)],
+  ["canAskSellerFor", (x, s, a, it) => R.canAskSellerFor(x, a, s, it)],
 ];
 // an act a step that waits or is done never leads with
-const ACTING = ["submit", "surrender", "details", "bank", "broker", "supplier", "release", "send", "passOn", "confirm"];
+const ACTING = ["submit", "surrender", "details", "bank", "broker", "supplier", "release", "send", "passOn", "askSeller", "confirm"];
 // what the walk's parties type in their own words (a reason, an instruction): shown as they wrote it, in any language
-const TYPED = ["No capacity this month", "Invoice description differs from the credit", "Presented later than 21 days after the date of shipment", "The price is above what we agreed", "Cash flow", "No relationship with the remitting bank",
+const TYPED = ["No capacity this month", "The notify party differs from the declaration", "Invoice description differs from the credit", "Presented later than 21 days after the date of shipment", "The price is above what we agreed", "Cash flow", "No relationship with the remitting bank",
   "The order fell through", "We can't make the goods by the date asked", "No space on the sailings in that window", "Agreed with the buyer", "Operations desk",
   "The goods are made; we ship as agreed", "The sale is off: the collection ended unpaid", "Goods of a barred origin", "We don't call at that port", "We don't act for that line",
   "The applicant's credit line is fully used", "The new date runs past the applicant's facility", "The marks and numbers differ from the packing list",
@@ -992,6 +995,9 @@ function offeredTries(s: Shipment): [string, string, (c: State, a: { org: string
     for (const it of s.checklist) {
       if (rules.canPassOn(s, a, it)) add(`"Ask ${nm(it.from)} for it" (${it.label.en})`, (c, x) => ACTS.passOn(c, x, id, [it.key]));
       if (rules.canReturn(st, a, s, it)) add(`"Send back" (${it.label.en})`, (c, x) => ACTS.returnItem(c, x, id, it.key, { en: "Offered test", ar: "اختبار" }));
+      if (rules.canAskImporter(st, a, s, it)) add(`"Ask the importer for a correction" (${it.label.en})`, (c, x) => ACTS.askImporter(c, x, id, it.key, { en: "Offered test", ar: "اختبار" }));
+      if (rules.canAnswerBrokerAsk(st, a, s, it)) add(`"Answer the broker" (${it.label.en})`, (c, x) => ACTS.answerBrokerAsk(c, x, id, it.key, { text: "Offered test" }));
+      if (rules.canAskSellerFor(st, a, s, it)) add(`"Ask the seller for the correction" (${it.label.en})`, (c, x) => ACTS.answerBrokerAsk(c, x, id, it.key, { seller: true }));
       if (it.addedBy === "asked" && it.asker === org && !it.doc && isOpen(it)) add(`"Withdraw" (${it.label.en})`, (c, x) => ACTS.withdrawAsk(c, x, id, it.key));
     }
     if (rules.canConfirmPayment(st, s, a)) add('"Confirm the payment arrived"', (c, x) => ACTS.confirmPayment(c, x, id));
@@ -1155,7 +1161,9 @@ function screenProps(where: string, who: string, words: { screen: string; words:
   // (nor is the file late for it: "overdue" on every party's desk, D800's other face, while no deadline in force has passed)
   const lateFor = s.checklist.some(backLate) && !s.checklist.some((i) => isOpen(i) && !!i.dueAt && !backLate(i) && kwDay(Date.parse(i.dueAt)) < kwDay(now))
     ? s.checklist.filter(backLate).map((i) => i.label.en.toLowerCase()).join(", ") : undefined;
-  const unasked = [...new Set(Object.values(st.docs).filter((d) => d.shipment === s.id && !s.checklist.some((i) => i.type === d.type)).map((d) => docAs(s, d).en.toLowerCase()))];
+  // (asked: a row of its kind, or the row that holds it: the transport row takes the bill the file is carried on, a sea
+  // waybill or an eBL as much as a bill of lading; the importer's "Send the sea waybill … It is needed" read as unasked)
+  const unasked = [...new Set(Object.values(st.docs).filter((d) => d.shipment === s.id && !s.checklist.some((i) => i.type === d.type || i.doc === d.id)).map((d) => docAs(s, d).en.toLowerCase()))];
   for (const w of words) {
     // (said as a deadline, however worded: "Due 28 Oct 2026 · 20 days ago", "Before shipping · 28 Oct 2026 (20 days ago)",
     // "Needed by", "Present by", "overdue", "late"; a day said of what happened then is no deadline)
@@ -2895,6 +2903,13 @@ function moveOnce(): boolean {
     const p = org ? planOf(org) : undefined;
     if (org && p?.tone === "do" && p.primary?.kind === "passOn") { const keys = (p.primary as { keys: string[] }).keys; doing(org, `asks ${nm(s.checklist.find((i) => i.key === keys[0])?.from)} for what was asked`, () => COMMANDS.passOn(st, actor(org), id, keys)); return true; }
   }
+  // under a credit, the bank refused the transport document: the broker, which reads it as sent, asks the importer for a
+  // correction to it (its own send back isn't offered there), and the importer asks the seller (manual run E5, D854)
+  const billRefused = pace === "named-bill" && s.broker && s.broker !== imp && !once.has("broker-asks")
+    ? s.checklist.find((i) => TRANSPORT.includes(i.type) && i.state === "needs_correction" && !!i.bankReturn && rules.canAskImporter(st, actor(s.broker!), s, i)) : undefined;
+  if (billRefused) { once.add("broker-asks"); taking(s.broker!, `asks ${nm(imp)} for a correction to the ${billRefused.label.en}`, () => COMMANDS.askImporter(st, actor(s.broker!), id, billRefused.key, { en: "The notify party differs from the declaration", ar: "طرف الإشعار يختلف عن البيان" })); return true; }
+  { const p = planOf(imp);
+    if (p?.tone === "do" && p.primary?.kind === "askSeller") { const key = (p.primary as { key: string }).key; doing(imp, `asks ${nm(s.checklist.find((i) => i.key === key)?.owner)} for the correction its broker asked`, () => COMMANDS.answerBrokerAsk(st, actor(imp), id, key, { seller: true })); return true; } }
   // the seller makes a set for its own bank, to present outside Sila (Sila makes its PDF); or presents a set of what it
   // has so far to the buyer's bank, before the rest is in
   if (pace === "set-made" && !turned && s.bank && rules.canMakeBankSet(st, s, actor(s.exporter))) {

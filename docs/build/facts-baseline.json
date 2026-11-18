@@ -59,6 +59,14 @@
   "hand-lists": {
    "total": 0,
    "files": {}
+  },
+  "first-picked": {
+   "total": 4,
+   "files": {
+    "web/src/components/sila/agency.tsx": 1,
+    "web/src/components/site/shell.tsx": 1,
+    "web/src/app/workspaces/page.tsx": 2
+   }
   }
  }
 }

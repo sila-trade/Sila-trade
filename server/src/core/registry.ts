@@ -299,6 +299,10 @@ export const TYPED = {
 
   // ---- the broker's declaration
   returnItem: spec(t(id, id, bi), onFile, { ws: ["trade", "broker"] }),
+  // under a credit, the broker asks the importer for a correction to a document presented to the bank; the importer
+  // answers: asks the seller (sent back, or added to the seller's correction of what the bank refused), or in its words
+  askImporter: spec(t(id, id, bi), onFile, { ws: ["broker"] }),
+  answerBrokerAsk: spec(t(id, id, z.union([z.object({ seller: z.literal(true) }).strict(), z.object({ text: text(1000) }).strict()])), onFile, { ws: ["trade"] }),
   prepareDeclaration: spec(t(id), onFile, { ws: ["broker"] }),
   approveDeclaration: spec(t(id), onFile, { ws: ["broker"] }),
   recordFiled: spec(t(id, z.string().trim().min(3).max(40), file.optional()), onFile, { ws: ["broker"] }),

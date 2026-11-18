@@ -1,10 +1,10 @@
 import { docOn } from "./catalog";
-import { amendmentNote } from "./doc-words";
+import { amendmentNote, creditNote } from "./doc-words";
 import { askedOfImporter, isOpen, releasesOf } from "./engine";
 import { releasedDocWords, sentFromTitle, youAskedLine } from "./link-words";
 import type { Doc, Shipment, State } from "./types";
 import { isEbl } from "./bills";
-import { replacedIn } from "./rows";
+import { replacedIn, rowDocId } from "./rows";
 
 // The cards on a party's own page on the file (party-screen.tsx), as that party reads them: whether each shows, what it
 // holds and what it says. The screen lays them out and decides nothing; the walks read the same with the page that draws it (page.ts), so the
@@ -38,7 +38,7 @@ export function releasedCard(st: State, s: Shipment, org: string) {
         asked: (o === s.importer ? asks : []).map((i) => ({ data: { item: i }, name: docOn(s, i.type), line: youAskedLine(i) })),
         docs: mine.map((d) => {
           const w = releasedDocWords(st, s, d, o, sent(d).at);
-          return { data: { doc: d }, name: docOn(s, d.type), line: w.line, returned: w.returned, amendment: amendmentNote(d, org === s.exporter),
+          return { data: { doc: d }, name: docOn(s, d.type), line: w.line, returned: w.returned, amendment: ((row) => (row ? creditNote(st, s, row, org === s.exporter) : amendmentNote(d, org === s.exporter)))(s.checklist.find((i) => i.type === "LC" && rowDocId(i) === d.id)),
             // (a bank knows the credit it issued or advised: no note that this copy is for reference)
             creditCopy: kind !== "bank" ? w.creditCopy : undefined };
         }),

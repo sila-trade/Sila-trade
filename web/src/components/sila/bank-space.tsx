@@ -98,7 +98,7 @@ function ShareWithBank({ s, me, bank: given, onClose }: { s: Shipment; me: Me; b
   const say = useSay();
   const st = me.st;
   const known = banksOf(me, s);
-  const [bank, setBank] = useState(given || known[0] || "__new");
+  const [bank, setBank] = useState(given || (known.length ? "" : "__new"));
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   // a bank named a moment ago is this screen's own record of it until the server's arrives: then it is the file's bank
@@ -110,7 +110,7 @@ function ShareWithBank({ s, me, bank: given, onClose }: { s: Shipment; me: Me; b
   const [picked, setPicked] = useState<string[]>([]);
   const [ask, setAsk] = useState<string[]>(() => askable.filter((i) => i.type === "LC").map((i) => i.key));
   const toggle = (xs: string[], set: (v: string[]) => void, x: string) => set(xs.includes(x) ? xs.filter((y) => y !== x) : [...xs, x]);
-  const bankOk = bank !== "__new" || (!!name.trim() && isEmail(email) && !bankEmailDomain(st.orgs, name, email));
+  const bankOk = !!bank && (bank !== "__new" || (!!name.trim() && isEmail(email) && !bankEmailDomain(st.orgs, name, email)));
   const send = () => { shareWithBank(me.actor, s.id, target === "__new" ? { name: name.trim(), email: email.trim(), country: HOME.country } : target, picked, ask); onClose(); };
   return (
     <Modal open wide onClose={onClose} title={say(BANK_SPACE_UI.sendToYourBank)}
@@ -185,10 +185,11 @@ function BankPick({ id, value, onChange }: { id: string; value: string; onChange
 export function NameBank({ s, me, open, onClose }: { s: Shipment; me: Me; open: boolean; onClose: () => void }) {
   const say = useSay();
   const known = banksOf(me, s);
-  const [bank, setBank] = useState(known[0] ?? "__new");
+  // (nothing chosen for the importer: one click never names the bank it happened to work with first; manual run E5)
+  const [bank, setBank] = useState(known.length ? "" : "__new");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
-  const ok = bank !== "__new" || (!!name && isEmail(email) && !bankEmailDomain(me.st.orgs, name, email));
+  const ok = !!bank && (bank !== "__new" || (!!name && isEmail(email) && !bankEmailDomain(me.st.orgs, name, email)));
   // under a credit still to come, naming the bank asks it for the credit in the same act, with what the importer applies
   // with: the supplier's proforma invoice (and the contract, when one is on the file); nothing else goes to it
   const credit = s.checklist.find((i) => i.type === "LC" && i.owner === s.importer && isOpen(i));
@@ -234,6 +235,7 @@ function BankChoice({ id, known, me, bank, setBank, name, setName, email, setEma
     {known.length > 0 && (
       <div><label className={label} htmlFor={`${id}-which`}>{say(BANK_SPACE_UI.bank)}</label>
         <Select id={`${id}-which`} value={bank} onChange={(e) => setBank(e.target.value)} className={field}>
+          <option value="" disabled>{say(UI.choose)}</option>
           {known.map((o) => {
             // (two banks known by the same name: each by its contact's address too)
             const nm = L(me.st.orgs[o]?.short ?? { en: o, ar: o });
@@ -254,10 +256,10 @@ function BankChoice({ id, known, me, bank, setBank, name, setName, email, setEma
 export function AnotherBank({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => void }) {
   const say = useSay();
   const known = banksOf(me, s).filter((o) => o !== s.bank);
-  const [bank, setBank] = useState(known[0] ?? "__new");
+  const [bank, setBank] = useState(known.length ? "" : "__new");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
-  const ok = bank !== "__new" || (!!name && isEmail(email) && !bankEmailDomain(me.st.orgs, name, email));
+  const ok = !!bank && (bank !== "__new" || (!!name && isEmail(email) && !bankEmailDomain(me.st.orgs, name, email)));
   const w = anotherBankWords(me.st, s);
   const ask = () => { askAnotherBank(me.actor, s.id, bank === "__new" ? { name, email: email.trim(), country: HOME.country } : bank); onClose(); };
   return (

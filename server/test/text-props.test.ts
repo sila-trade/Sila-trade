@@ -134,6 +134,27 @@ describe("a page says each thing once, measured alike in both languages", () => 
     // (and still a word where it stands alone or ends at a stop, "مستند." and "Document's")
     expect(leftToSay("The bank holds the Document.", "The bank holds the Document's copy.", [], ["Document"])).toBe("");
   });
+  it("a party's own words, quoted, are one unit: gone whole where said below, kept whole where only part is (manual run E5, F32, F41)", () => {
+    const names = ["Bayan Foods Trading", "Gulf Bank", "PT Sinar Kertas Nusantara"];
+    // (the bank's lead over the amendment asked, the request on the credit's row below it: the quotation goes whole,
+    // never its first sentence alone with a stray quotation mark left)
+    const lead = "\"Extend the latest shipment date to 10 November. The vessel JAVA MERIDIAN 051W sails on 7 November.\" Send the amended credit with its amendment number, or decline the request with your reason.";
+    const row = "Extend the latest shipment date to 10 November. The vessel JAVA MERIDIAN 051W sails on 7 November.";
+    expect(leftToSay(lead, row, names)).toBe("Send the amended credit with its amendment number, or decline the request with your reason.");
+    // (only its first sentence below: the quotation stays whole)
+    expect(leftToSay(lead, "Extend the latest shipment date to 10 November.", names)).toBe(lead);
+    // (in Arabic, the quotation marks the pages use)
+    const ar = "«مدّدوا آخر موعد للشحن إلى 10 نوفمبر. تبحر السفينة جاوة ميريديان في 7 نوفمبر». أرسلوا الاعتماد المعدّل برقم التعديل، أو اعتذروا عن الطلب مع ذكر السبب.";
+    expect(leftToSay(ar, "مدّدوا آخر موعد للشحن إلى 10 نوفمبر. تبحر السفينة جاوة ميريديان في 7 نوفمبر.", names)).toBe("أرسلوا الاعتماد المعدّل برقم التعديل، أو اعتذروا عن الطلب مع ذكر السبب.");
+    // (the seller's link page on the credit's cancellation: the importer's reason quoted in the lead and in the card)
+    const why = "Gulf Bank asks on behalf of Bayan Foods Trading: \"Our customer cancelled the order this paper was for.\" If you agree, the credit ends.";
+    const card = "Bayan Foods Trading asked on 17 Nov 2026: \"Our customer cancelled the order this paper was for.\" Gulf Bank sent it to you on 17 Nov 2026.";
+    expect(leftToSay(why, card, names)).toBe("If you agree, the credit ends.");
+    expect(saidTwiceOnPage([{ where: "the lead", lines: [why] }, { where: "the card", lines: [card] }], names)).toBeDefined();
+    // (another reason quoted is another thing; a short value quoted is no one's words)
+    expect(saidTwiceOnPage([{ where: "the lead", lines: [why] }, { where: "the card", lines: ["Bayan Foods Trading asked on 17 Nov 2026: \"The goods were sold elsewhere before shipment.\""] }], names)).toBeUndefined();
+    expect(saidTwiceOnPage([{ where: "a", lines: ["Sila read the consignee as \"Bayan\", with 60% confidence."] }, { where: "b", lines: ["The consignee reads \"Bayan\" on the invoice."] }], names)).toBeUndefined();
+  });
   it("works out its lists of names once, not for every sentence (D465)", () => {
     // (every plan runs this measure over a thousand companies' and documents' names: sorted again for every sentence, the
     // core tests and CI's walks took twice as long from batch AP, and a desk worked it out for every file it lists)

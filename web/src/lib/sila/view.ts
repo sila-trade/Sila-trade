@@ -584,6 +584,10 @@ function releasedTo(st: State, org: string): State {
         : { ...i, state: "checked" as const, reason: undefined, returnedBy: undefined, bankReturn: undefined }) : i))
       // what the importer asks its bank to amend is between them until the bank sends the amendment
       .map((i) => (i.amendAsked && org !== i.owner ? { ...i, amendAsked: undefined } : i))
+      // the broker's request to the importer is between the two of them; the importer's point added to the seller's
+      // correction of what the bank refused, between the importer and the seller
+      .map((i) => (i.brokerAsk && org !== s.importer && org !== s.broker ? { ...i, brokerAsk: undefined } : i))
+      .map((i) => (i.alsoAsked && org !== s.importer && org !== i.owner ? { ...i, alsoAsked: undefined } : i))
       .map((i) => (i.doc && hide.has(i.doc) ? heldItem(i) : i))
       .map((i) => (ownOne(i) ? { ...i, label: { en: i.label.en.replace(new RegExp(` ${i.part}$`), ""), ar: i.label.ar.replace(new RegExp(` ${i.part}$`), "") } } : i));
     // a step written by another body than the viewer

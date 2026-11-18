@@ -78,12 +78,16 @@ for the file's particulars.
 |---|---|---|
 | Credit request withdrawn · {file} | سُحب طلب الاعتماد · {file} | bank |
 
-## To the broker (162)
+## To the broker (166)
 
 | English | Arabic | E-mail |
 |---|---|---|
 | {name} accepted the change to the order · {file} | قبل المورد {name} التغيير في الطلب · {file} | decision |
 | {name} accepted the order · {file} | قبل المورد {name} الطلب · {file} | update |
+| {name} asked {name} for the correction to the air waybill · {file} | طلبت {name} من {name} تصحيح وثيقة الشحن الجوي · {file} | notice only |
+| {name} asked {name} for the correction to the bill of lading · {file} | طلبت {name} من {name} تصحيح سند الشحن · {file} | notice only |
+| {name} asked {name} for the correction to the road consignment note (CMR) · {file} | طلبت {name} من {name} تصحيح سند النقل البري (CMR) · {file} | notice only |
+| {name} asked {name} for the correction to the sea waybill · {file} | طلبت {name} من {name} تصحيح مستند الشحن البحري غير القابل للتداول · {file} | notice only |
 | {name} asks · {file} | {name} تسأل · {file} | notice only |
 | {name} asks for {n} documents | {name} تطلب مستندين | notice only |
 | {name} asks for {n} documents · {file} | {name} تطلب مستندين · {file} | question |
@@ -290,11 +294,15 @@ for the file's particulars.
 | The document you asked for is in | وصل المستند الذي طلبتموه | notice only |
 | Your question was answered | أُجيب عن سؤالكم | notice only |
 
-## To the forwarder (65)
+## To the forwarder (69)
 
 | English | Arabic | E-mail |
 |---|---|---|
 | {n} overdue on {file} | مستند متأخر في {file} | reminder |
+| {name} adds a point to the correction of the air waybill · {file} | تضيف {name} نقطة إلى تصحيح وثيقة الشحن الجوي · {file} | correction |
+| {name} adds a point to the correction of the bill of lading · {file} | تضيف {name} نقطة إلى تصحيح سند الشحن · {file} | correction |
+| {name} adds a point to the correction of the road consignment note (CMR) · {file} | تضيف {name} نقطة إلى تصحيح سند النقل البري (CMR) · {file} | correction |
+| {name} adds a point to the correction of the sea waybill · {file} | تضيف {name} نقطة إلى تصحيح مستند الشحن البحري غير القابل للتداول · {file} | correction |
 | {name} asks you to arrange the customs clearance | يطلب المستورد {name} أن ترتّبوا التخليص الجمركي | notice only |
 | {name} asks you to arrange the customs clearance · {file} | يطلب المستورد {name} أن ترتّبوا التخليص الجمركي · {file} | clearance_asked |
 | {name} corrected the shipment's details · {file} | صحّح المستورد {name} تفاصيل الشحنة · {file} | update |
@@ -366,7 +374,7 @@ for the file's particulars.
 |---|---|---|
 | {name} asks you to send its documents · {file} | تطلب منكم {name} إرسال مستنداتها · {file} | documents_asked, update |
 
-## To the importer (267)
+## To the importer (271)
 
 | English | Arabic | E-mail |
 |---|---|---|
@@ -387,6 +395,10 @@ for the file's particulars.
 | {name} asks · {file} | {name} تسأل · {file} | notice only |
 | {name} asks for {n} documents | {name} تطلب مستندين | notice only |
 | {name} asks for {n} documents · {file} | {name} تطلب مستندين · {file} | question |
+| {name} asks for a correction to the air waybill · {file} | {name} تطلب تصحيح وثيقة الشحن الجوي · {file} | correction |
+| {name} asks for a correction to the bill of lading · {file} | {name} تطلب تصحيح سند الشحن · {file} | correction |
+| {name} asks for a correction to the road consignment note (CMR) · {file} | {name} تطلب تصحيح سند النقل البري (CMR) · {file} | correction |
+| {name} asks for a correction to the sea waybill · {file} | {name} تطلب تصحيح مستند الشحن البحري غير القابل للتداول · {file} | correction |
 | {name} asks for the amended commercial invoice | {name} تطلب نسخة معدّلة من الفاتورة التجارية | notice only |
 | {name} asks for the amended commercial invoice · {file} | {name} تطلب نسخة معدّلة من الفاتورة التجارية · {file} | question |
 | {name} asks you for a document · {file} | يطلب البنك {name} منكم مستنداً · {file} | documents_asked |

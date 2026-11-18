@@ -29,12 +29,13 @@ export function NameSupplier({ s, me, open, onClose }: { s: Shipment; me: Me; op
   // (the most recent first; a search once there are more than a handful: engine.ts supplierChoices)
   const [q, setQ] = useState("");
   const all = supplierChoices(st, me.org.id);
-  const [pick, setPick] = useState(all[0]?.id ?? "__new");
-  const found = supplierChoices(st, me.org.id, q, pick !== "__new" ? pick : undefined);
+  // (nothing chosen for the importer: it picks its supplier, or a new one; manual run E5, the bank picked the same way)
+  const [pick, setPick] = useState(all.length ? "" : "__new");
+  const found = supplierChoices(st, me.org.id, q, pick && pick !== "__new" ? pick : undefined);
   const known = q.trim() ? found : [...found.slice(0, SUPPLIERS_SHOWN), ...found.slice(SUPPLIERS_SHOWN).filter((o) => o.id === pick)];
   const pw = supplierPickWords(all.length), say = useSay();
   const [n, setN] = useState(newCompany());
-  const ok = pick !== "__new" || newCompanyOk(n);
+  const ok = !!pick && (pick !== "__new" || newCompanyOk(n));
   if (!actsAsImporter(me.st, s, me.actor)) return null;
   const go = () => { nameSupplier(me.actor, s.id, pick === "__new" ? { name: n.name.trim(), email: n.email.trim(), country: n.country } : pick); onClose(); };
   return (

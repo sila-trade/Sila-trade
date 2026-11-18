@@ -20,6 +20,7 @@ import { SendOriginalsForm } from "./bank-acts";
 import { bankSetHref } from "@/lib/sila/plan";
 import { comingCard, presentCard, type CardCall } from "@/lib/sila/bank-card";
 import { BANK_PRESENT_UI } from "@/lib/sila/bank-ui";
+import { heldFound } from "@/lib/sila/bank-words";
 import { listBi } from "@/lib/i18n";
 
 /**
@@ -101,7 +102,7 @@ export function PresentToBank({ s, me, token, className, block }: { s: Shipment;
             { label: say(BANK_PRESENT_UI.shipment), value: s.id, mono: true },
             ...(ref ? [{ label: say(BANK_PRESENT_UI.credit), value: ref, mono: true }] : []),
             { label: say(BANK_PRESENT_UI.documents), value: L(listBi(due.docs.map((d) => docAs(s, st.docs[d])), { things: true, and: false })) },
-            ...(due.held.length ? [{ label: say(BANK_PRESENT_UI.foundBySilaSCheck), value: due.held.map((r) => L(r.label)).join(say(BANK_PRESENT_UI.text)) }] : []),
+            ...(due.held.length ? [{ label: say(BANK_PRESENT_UI.foundBySilaSCheck), value: L(heldFound(due.held)) }] : []),
             ...(eblGoes ? rulebookField : []),
             ...(eblGoes && eblDoc ? [{ label: ebl!.hand ? say(BANK_PRESENT_UI.eblHandedOver) : say(BANK_PRESENT_UI.eblEndorsed), value: `${eblDoc.number} → ${bank}`, mono: true }] : []),
           ]}

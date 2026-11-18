@@ -11,15 +11,46 @@ const kuwaitDay = (t: number) => new Date(t + 3 * 3_600_000).toISOString().slice
 /** A text's sentences, each line and each sentence on its own; list lines ("- …") and facts ("File: …") left out. */
 /** A line the measure doesn't read as sentences: a bullet, or a label and its value ("Last day: 12 Oct 2026"). */
 const unread = (l: string) => /^\s*[-•]\s/.test(l) || /^\s*[\p{L} ]{2,24}:\s/u.test(l);
-/** One line's sentences (never inside brackets: "(Decree 24. Stockholm Convention)" is one sentence's reference, not two). */
-function splitLine(l: string): string[] {
+/** The mark that closes each quotation mark the pages open a party's own words with. */
+const CLOSES: Record<string, string> = { '"': '"', "«": "»", "\u201c": "\u201d" };
+/** Where each quotation in a line opens and closes (a mark with no closer after it opens none). */
+function quoteSpans(l: string): [number, number][] {
+  const out: [number, number][] = [];
+  for (let i = 0; i < l.length; i++) {
+    const close = CLOSES[l[i]], j = close ? l.indexOf(close, i + 1) : -1;
+    if (j > i) { out.push([i, j]); i = j; }
+  }
+  return out;
+}
+/**
+ * One line's sentences (never inside brackets: "(Decree 24. Stockholm Convention)" is one sentence's reference, not two).
+ * A party's own words, quoted, are one unit however many sentences they hold, and end the sentence that quotes them where
+ * they end with a stop: `Bayan Foods Trading asks: "Extend the date. The vessel sails on 7 November." Send …` is two
+ * sentences, never cut inside the quotation (manual run E5, F32: the bank's lead lost the request's first sentence, said
+ * on the row below, and kept a stray quotation mark). `quoted` false: the quotation's own sentences each on their own.
+ */
+function splitLine(l: string, quoted = true): string[] {
   const out: string[] = []; let depth = 0, from = 0;
-  for (let i = 0; i < l.length; i++) { const c = l[i]; depth += c === "(" ? 1 : c === ")" && depth > 0 ? -1 : 0;
-    if (!depth && /[.!?؟]/.test(c) && /\s/.test(l[i + 1] ?? "")) { out.push(l.slice(from, i + 1)); from = i + 1; } }
+  const spans = quoted ? quoteSpans(l) : [];
+  for (let i = 0, q = 0; i < l.length; i++) {
+    if (q < spans.length && i === spans[q][0]) {
+      i = spans[q++][1];
+      if (!depth && /[.!?؟]/.test(l[i - 1]) && /\s/.test(l[i + 1] ?? "")) { out.push(l.slice(from, i + 1)); from = i + 1; }
+      continue;
+    }
+    const c = l[i]; depth += c === "(" ? 1 : c === ")" && depth > 0 ? -1 : 0;
+    if (!depth && /[.!?؟]/.test(c) && /\s/.test(l[i + 1] ?? "")) { out.push(l.slice(from, i + 1)); from = i + 1; }
+  }
   return [...out, l.slice(from)].map((x) => x.trim()).filter(Boolean);
 }
+/** The words a sentence quotes, each quotation as one (three words at least: a value read as "W.L.L." is no one's words). */
+function quotesOf(x: string, names: string[], things: string[]): string[][] {
+  return quoteSpans(x).map(([a, b]) => wordsOf(x.slice(a + 1, b), names, things)).filter((w) => w.length >= 3);
+}
+/** Two quotations of the same words (or nearly: a stop or a name's spelling apart). */
+const sameQuote = (x: string[], y: string[]) => { const inY = new Set(y); return x.filter((w) => inY.has(w)).length / Math.max(x.length, y.length) >= 0.9; };
 function sentences(text: string): string[] {
-  return text.split(/\n+/).filter((l) => !unread(l)).flatMap(splitLine);
+  return text.split(/\n+/).filter((l) => !unread(l)).flatMap((l) => splitLine(l));
 }
 // (words that carry nothing alone: a sentence is the same as another by what it says, not by its names, dates and stops)
 const LIGHT = new Set(["co", "a", "an", "to", "of", "on", "in", "at", "for", "by", "and", "or", "it", "its", "is", "was", "are", "be", "you", "your", "once", "with", "from", "this", "that", "has", "have", "then",
@@ -65,11 +96,15 @@ export function saidTwiceOnPage(items: { where: string; heading?: string; lines:
   // (a row headed by a thing's name, a document in a list, names it: it says nothing the page could say again)
   const all = items.flatMap((it, i) => [it.named ? undefined : it.heading, ...it.lines].filter((t): t is string => !!t).flatMap((t) => {
     const { text, names, things } = shielded(t, rawNames, rawThings);
-    return sentences(text).map((x) => ({ i, where: it.where, group: it.group, x, w: wordsOf(x, names, things) }));
+    return sentences(text).map((x) => ({ i, where: it.where, group: it.group, x, w: wordsOf(x, names, things), q: quotesOf(x, names, things) }));
   })).filter((y) => y.w.length >= 3);
+  // (a party's own words, quoted, are one thing: quoted twice on a page they are said twice, whatever each sentence
+  // says around them; the seller's link page quoted the importer's reason to cancel in its lead and in the card under
+  // it, "Gulf Bank asks on behalf of …: "…"" over "Bayan Foods Trading asked on 17 Nov 2026: "…"", manual run E5, F41)
+  const quotedBoth = (x: string[][], y: string[][]) => x.some((a) => y.some((b) => sameQuote(a, b)));
   for (let a = 0; a < all.length; a++) for (let b = a + 1; b < all.length; b++)
     // (rows of one list each say their own facts the same way, "Asked by customs · From you": never one thing twice)
-    if (!(all[a].group && all[a].group === all[b].group) && sameOnPage(all[a].w, all[b].w)) return `"${all[a].x.slice(0, 120)}" (${all[a].where}) and "${all[b].x.slice(0, 120)}" (${all[b].where})`;
+    if (!(all[a].group && all[a].group === all[b].group) && (sameOnPage(all[a].w, all[b].w) || quotedBoth(all[a].q, all[b].q))) return `"${all[a].x.slice(0, 120)}" (${all[a].where}) and "${all[b].x.slice(0, 120)}" (${all[b].where})`;
   return undefined;
 }
 /**
@@ -104,18 +139,27 @@ const sameOnPage = (x: string[], y: string[]) => {
  */
 export function leftToSay(line: string, said: string, rawNames: string[] = [], rawThings: string[] = []): string {
   const { text, names, things } = shielded(said, rawNames, rawThings);
-  const them = sentences(text).map((x) => ({ w: wordsOf(x, names, things), n: numbersOf(x) }));
+  const heard = sentences(text);
+  const them = heard.map((x) => ({ w: wordsOf(x, names, things), n: numbersOf(x) }));
   const own = shielded(line, rawNames, rawThings);
+  // (a party's own words said below, quoted or not: quoted there, or each of their sentences said there)
+  const quotedBelow = heard.flatMap((x) => quotesOf(x, names, things));
+  const saidOne = (x: string) => { const w = wordsOf(x, own.names, own.things), n = numbersOf(x);
+    return them.some((y) => (w.length >= 3 && y.w.length >= 3 && sameOnPage(w, y.w)) || (w.length >= 2 && w.every((z) => y.w.includes(z)) && n.every((z) => y.n.includes(z)))); };
+  const quoteSaid = (x: string) => quoteSpans(x).some(([a, b]) => { const q = x.slice(a + 1, b), w = wordsOf(q, own.names, own.things);
+    return w.length >= 3 && (quotedBelow.some((y) => sameQuote(w, y)) || splitLine(q, false).every(saidOne)); });
   // (a line the measure doesn't read is kept as it is, never dropped unread: the seller's lead under a credit, "Needed
   // now: the goods have shipped. Under credit …, the documents were due at …", lost the credit's last day with it)
   return own.text.split(/\n+/).flatMap((l) => (unread(l) ? [{ x: l.trim(), keep: true }] : splitLine(l).map((x) => ({ x, keep: false })))).filter(({ x, keep }) => {
     if (keep) return !!x;
-    const w = wordsOf(x, own.names, own.things), n = numbersOf(x);
     // (the same, by the page check's measure; or nothing more than one sentence said already, its words and its figures
     // all in it: "Bayan Foods Trading marked it paid on 17 Nov 2026. Once the funds are with you, record the payment."
     // under a lead saying both and then whom to remit to, two words each once the names are set aside, so the measure
     // kept them: manual run 24)
-    return !them.some((y) => (w.length >= 3 && y.w.length >= 3 && sameOnPage(w, y.w)) || (w.length >= 2 && w.every((z) => y.w.includes(z)) && n.every((z) => y.n.includes(z))));
+    // (a sentence quoting a party goes whole where what it quotes is said below, and stays whole where only part of it
+    // is: the bank's lead over the amendment asked kept the request's second sentence with a stray quotation mark, the
+    // first being on the row below, F32; the seller's link page quoted the reason to cancel twice, F41)
+    return !saidOne(x) && !quoteSaid(x);
   }).map(({ x }) => x).join(" ").replace(/\u2024/g, ".").trim();
 }
 /** A sentence's figures, each as it is written: "17 Nov 2026" holds 17 and 2026, "USD 1,000" holds 1 and 000. */

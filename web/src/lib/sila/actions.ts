@@ -27,7 +27,7 @@ import { type BriefFigures, monthName } from "./brief";
 import { isAdmin, isLicensed } from "./roles";
 import { sendsFor, addsFor, approveBlockers, fileBlockers, outcomeBlockers, prepareBlockers, submitBlockers } from "./procedure";
 import { flag, need, needNone, type Blocker } from "./refuse";
-import { bankActFrom, exemptionFrom, bankKeepsGoods, instructsBankOnGoods, bankCredit, fromBank, namesCompany, issuesTheBill, checksDraftBill, asksBillAmendment, isFileBroker, takesBack, isTeamAdmin, onTeam, changesAccess, headsPost, confirmsReading, verifiedAsSupplier, actsAsImporter, actsAsSeller, ownsBill, issuesEbl, canSendOriginals, appointsBroker, invitesBroker, invitesClients, canSetMandateSharing, canEndMandate, canShareAsk, canWithdrawAsk, canSendDoc, messageable, canWithdrawBlAmendment, askRefusal, canUndoReview, shareTargets, canAskDocument, canAddSupplier, canChooseSender, senderChoosable, canAskFinancing, canAnswerFinancing, canRecordSale, financeable, saleBeforeRelease, canHandOver, handTargets, canReleaseByTelex, canSetCarriage, bankJoined, creditsToDraw, remindable, canRecordGuarantee, canAskAnotherBank, canReturnGuarantee, canReturnGuaranteeToBank, canCancelGuarantee, canReceiveBills, canRecordDutyExempt, exemptLines, canReturnOriginals, canRecordAfterFiling, canConfirmPayment, canMarkPaid, canConfirmPriceChange, releaseDue, goodsHere, takesDelivery, canOpenAsked, canSendAdvice, canSendSetOriginals, canReceiveOriginals, unpaidEnded, byLink, agencySees, onBanksSide, canPlanAgency, amends, atCustoms, eblReady, isLive, canNameForwarder, canAskForOrder, canAddOrg, claimsAccount, canClearFiles, canRecordExemption, canRemoveOrg, canRemovePersonAt, canRenamePersonAt, canCloseCompany, seatEndBlock, canReplace, canSetDistribution, canDelete, leftFile, applicationComplete, canCheckByHand, canAddPersonAt, canChangeEmail, canAnswerAppointment, canAnswerShipment, canKeepPapers, canSetContact, canSetCustomsCode, canSetOwnEmail, canMakeBankSet, papersMissing, canReturn, canReviewRegulation, canSendEblAway, canAnswerSurrender, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canNameSellerBank, canTransferEbl, canPresentSet, canPresentNow, canActOnSet, canAnswerAmendment, canAnswerWaiver, canAnswerPresentation, canDeclineCredit, canAcceptOrder, canDeclineOrder, canAnswerOrderChange, canWithdrawOrderChange, canAnswerCollection, canReleaseGoods, billNotHeld, canReplyQuestion, canPassOn, awaitsVerification, givesPapers, canSetCollectionTerms, canInstructCollection, canDeclineAmendment, declinableAs, bankHolds, creditStands, canSendCreditCancel, canAnswerCreditCancel, canRecordCreditCancel, canRecordBankReleaseFromNotice, canSetBackstop, canRecordStep, canAddInvoice, canDropInvoice, canNameBroker, canOpenJoinLink, canCloseJoinLink, canDecideJoin, joinLinkOpen, sendRecipients, canReclassify, holdsEbl } from "./policy";
+import { bankActFrom, exemptionFrom, bankKeepsGoods, instructsBankOnGoods, bankCredit, fromBank, namesCompany, issuesTheBill, checksDraftBill, asksBillAmendment, isFileBroker, takesBack, isTeamAdmin, onTeam, changesAccess, headsPost, confirmsReading, verifiedAsSupplier, actsAsImporter, actsAsSeller, ownsBill, issuesEbl, canSendOriginals, appointsBroker, invitesBroker, invitesClients, canSetMandateSharing, canEndMandate, canShareAsk, canWithdrawAsk, canSendDoc, messageable, canWithdrawBlAmendment, askRefusal, canUndoReview, shareTargets, canAskDocument, canAddSupplier, canChooseSender, senderChoosable, canAskFinancing, canAnswerFinancing, canRecordSale, financeable, saleBeforeRelease, canHandOver, handTargets, canReleaseByTelex, canSetCarriage, bankJoined, creditsToDraw, remindable, canRecordGuarantee, canAskAnotherBank, canReturnGuarantee, canReturnGuaranteeToBank, canCancelGuarantee, canReceiveBills, canRecordDutyExempt, exemptLines, canReturnOriginals, canRecordAfterFiling, canConfirmPayment, canMarkPaid, canConfirmPriceChange, releaseDue, goodsHere, takesDelivery, canOpenAsked, canSendAdvice, canSendSetOriginals, canReceiveOriginals, unpaidEnded, byLink, agencySees, onBanksSide, canPlanAgency, amends, atCustoms, eblReady, isLive, canNameForwarder, canAskForOrder, canAddOrg, claimsAccount, canClearFiles, canRecordExemption, canRemoveOrg, canRemovePersonAt, canRenamePersonAt, canCloseCompany, seatEndBlock, canReplace, canSetDistribution, canDelete, leftFile, applicationComplete, canCheckByHand, canAddPersonAt, canChangeEmail, canAnswerAppointment, canAnswerShipment, canKeepPapers, canSetContact, canSetCustomsCode, canSetOwnEmail, canMakeBankSet, papersMissing, canAddToCorrection, canAnswerBrokerAsk, canAskImporter, canAskSellerFor, canReturn, canReviewRegulation, canSendEblAway, canAnswerSurrender, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canNameSellerBank, canTransferEbl, canPresentSet, canPresentNow, canActOnSet, canAnswerAmendment, canAnswerWaiver, canAnswerPresentation, canDeclineCredit, canAcceptOrder, canDeclineOrder, canAnswerOrderChange, canWithdrawOrderChange, canAnswerCollection, canReleaseGoods, billNotHeld, canReplyQuestion, canPassOn, awaitsVerification, givesPapers, canSetCollectionTerms, canInstructCollection, canDeclineAmendment, declinableAs, bankHolds, creditStands, canSendCreditCancel, canAnswerCreditCancel, canRecordCreditCancel, canRecordBankReleaseFromNotice, canSetBackstop, canRecordStep, canAddInvoice, canDropInvoice, canNameBroker, canOpenJoinLink, canCloseJoinLink, canDecideJoin, joinLinkOpen, sendRecipients, canReclassify, holdsEbl } from "./policy";
 import { acceptRulebook, byHand, entitledHolder, NAMES_SIGNERS, rulebookAccepted, namedAs, partAr, surrenderee, validBic, validCarrierCode, validLei } from "./parties";
 import { BANK_PAPERS, bankAtWork, bankSpace, commercialSet, CUSTOMS, docsOn, goodsSeenBy, inForce, needsDoc, releasePlan, seesChecklist, seesDoc, toRelease, usersOf, getsLater } from "./view";
 import type { MailKind } from "./mail";
@@ -41,7 +41,7 @@ import { fileLine, fileTitle, readyTitle } from "./titles";
 import { countOf, counted, fragment, isMessage, type Msg, msg, type Ref, type RefOf, renderBi, type Words, wordsOf, edged } from "./msg";
 import { flagsFor } from "./open";
 import { flagTitle } from "./flag-words";
-import { sentBack } from "./rows";
+import { amendmentAsked, brokerAskOpen, brokerRequest, sentBack } from "./rows";
 
 // Every change Sila makes, as a pure function of the state: `(st, actor, ...args)`. Each checks who may act (policy.ts)
 // and what has to happen first (procedure.ts) before it changes anything, and refuses with the reason when it can't
@@ -1490,7 +1490,7 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
   // without its number replaces it while it waits (D438, run L1: a correction sent then superseded amendment 1, and the
   // beneficiary was never asked)
   need(type !== "LC" || amends || prev?.amendment?.state !== "pending", "amendment_open", `Amendment ${prev?.amendment?.no ?? ""} waits for the beneficiary's answer: send amendment ${prev?.amendment?.no ?? ""} again, with its number, to correct your upload of it`, `التعديل ${prev?.amendment?.no ?? ""} بانتظار رد المستفيد: أرسلوا التعديل ${prev?.amendment?.no ?? ""} مرة أخرى برقمه لتصحيح ما رفعتموه منه`);
-  if (amends) { doc.amendment = { no: entered!.amendment!.trim(), state: "pending" }; it.amendAsked = undefined; }
+  if (amends) { doc.amendment = { no: entered!.amendment!.trim(), state: "pending" }; it.amendAsked = undefined; it.amendDeclined = undefined; }
   if (file) { doc.fingerprint = file.sha256 ?? digest(`${file.name}|${file.size}|${doc.id}`); doc.file = file; }
   // the very file already in, sent again with nothing in it changed, isn't a corrected version: a correction changes the
   // file or what is entered from it (W5: the same invoice sent twice made a third version, every party told of it)
@@ -1500,7 +1500,7 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
   st.docs[doc.id] = doc;
   it.doc = doc.id;
   it.state = "checked";
-  it.returnedBy = undefined; delete it.returnedAt; delete it.bankReturn;
+  endCorrection(it);
   // the corrected paper bill, issued against the earlier set sent back: its own originals travel as the first set did
   if (type === "BL" && s.originalsBack?.sent) {
     const back = orgName(st, s.originalsBack.to);
@@ -2017,7 +2017,7 @@ function attachTo(st: State, s: Shipment, doc: Doc) {
   // a bill "to order" that names no consignee is to the shipper's order: the file's supplier, when it is the shipper
   if (doc.ebl?.form === "to_order" && !doc.consignee && namedAs(st.orgs[s.exporter], doc.ebl.dcsa?.shipper)) doc.consignee = s.exporter;
   const it = blItemOf(s);
-  if (it && isOpen(it)) { it.doc = doc.id; it.state = "checked"; it.returnedBy = undefined; delete it.returnedAt; delete it.bankReturn; }
+  if (it && isOpen(it)) { it.doc = doc.id; it.state = "checked"; endCorrection(it); }
   if (!s.docs.includes(doc.id)) s.docs.push(doc.id);
   s.refs.bl ??= doc.number;
   if (doc.vessel) s.refs.vessel ??= doc.vessel;
@@ -2369,7 +2369,7 @@ export function issueBl(st: State, a: Actor, shipId: string, kind: BlKind, accep
     if (doc.ebl) doc.ebl.steps.push({ at: t, kind: "amended", by: a.org, to: doc.ebl.holder, note: bl.amend?.text, person: a.person });
     bl.version += 1; bl.state = "issued"; bl.amend = undefined;
     // a bill a bank refused is corrected by its amendment: the documents are presented again (presentationDue)
-    if (it.state === "needs_correction") { it.state = "checked"; it.reason = undefined; it.returnedBy = undefined; delete it.returnedAt; delete it.bankReturn; }
+    if (it.state === "needs_correction") { it.state = "checked"; it.reason = undefined; endCorrection(it); }
     s.refs.vessel = bl.vessel || undefined; s.refs.voyage = bl.voyage || undefined; s.refs.container = containers;
     // the ports it states as amended (Maritime Commercial Law, Art. 176(3)), as on issue
     if (bl.pol.trim()) { doc.pol = { en: bl.pol.trim(), ar: bl.pol.trim() }; if (bl.polCode) doc.polCode = bl.polCode; }
@@ -2399,7 +2399,7 @@ export function issueBl(st: State, a: Actor, shipId: string, kind: BlKind, accep
   const holder = bl.shipper;
   doc.ebl = { carrier: a.org, form: bl.toOrder ? "to_order" : "straight", state: "active", holder, platform: b("Sila", "صلة"), steps: [{ at: t, kind: "issued", by: a.org, to: holder, person: a.person }] };
   st.docs[doc.id] = doc;
-  it.doc = doc.id; it.state = "checked"; it.returnedBy = undefined; delete it.returnedAt; delete it.bankReturn;
+  it.doc = doc.id; it.state = "checked"; endCorrection(it);
   if (!s.docs.includes(doc.id)) s.docs.push(doc.id);
   bl.kind = kind; bl.state = "issued"; bl.doc = doc.id;
   s.refs.bl = bl.number; s.refs.vessel = bl.vessel || undefined; s.refs.voyage = bl.voyage || undefined; s.refs.container = containers;
@@ -3113,7 +3113,9 @@ export function answerCreditCancel(st: State, a: Actor, shipId: string, accept: 
  */
 export function recordCreditCancel(st: State, a: Actor, shipId: string, cancelled: boolean, ref = "") {
   const s = ship(st, shipId);
-  need(canRecordCreditCancel(st, s, a, cancelled), "not_now", cancelled && s.creditCancel?.answer?.accept === false ? "The beneficiary kept the credit: it isn't recorded cancelled" : "Only the credit's bank records the outcome of the cancellation it sent", cancelled && s.creditCancel?.answer?.accept === false ? "أبقى المستفيد الاعتماد: لا يُسجّل ملغى" : "لا يسجّل نتيجة الإلغاء إلا بنك الاعتماد الذي أرسله");
+  const said = s.creditCancel?.answer?.accept;
+  need(canRecordCreditCancel(st, s, a, cancelled), "not_now", said === !cancelled ? (cancelled ? "The beneficiary kept the credit: it isn't recorded cancelled" : "The beneficiary agreed to cancel the credit: it isn't recorded standing") : "Only the credit's bank records the outcome of the cancellation it sent",
+    said === !cancelled ? (cancelled ? "أبقى المستفيد الاعتماد: لا يُسجّل ملغى" : "وافق المستفيد على إلغاء الاعتماد: لا يُسجّل قائماً") : "لا يسجّل نتيجة الإلغاء إلا بنك الاعتماد الذي أرسله");
   need(!(cancelled && bankHolds(st, s)), "bank_at_work", "Documents were presented to you under the credit: you settle them under it", "قُدّمت إليكم مستندات بموجب الاعتماد: تسوّونها بموجبه");
   const k = creditOf(st, s)!, c = s.creditCancel!, bank = orgName(st, a.org), seller = orgName(st, s.exporter);
   c.outcome = { cancelled, at: now(), by: a.person, ...(ref.trim() ? { ref: ref.trim() } : {}) };
@@ -4509,7 +4511,7 @@ function bankAct(st: State, a: Actor, s: Shipment, setId: string, kind: BankActK
   if (kind === "released" || kind === "accepted") {
     // against acceptance, the collecting bank's part runs on until the draft is paid or dishonoured at maturity
     if (set.to === s.bank && kind === "released" && s.payment === "lc") s.bankSettled = t;
-    for (const it of s.checklist) if (it.bankReturn && it.state === "needs_correction" && it.doc) { it.state = "checked"; it.reason = undefined; it.returnedBy = undefined; delete it.returnedAt; delete it.bankReturn; }
+    for (const it of s.checklist) if (it.bankReturn && it.state === "needs_correction" && it.doc) { it.state = "checked"; it.reason = undefined; endCorrection(it); }
     // (the importer hears the documents' release, the endorsed bill with them; the agent hears the bill's endorsement)
     bankReleased(st, s, a, ref.trim(), undefined, [s.importer]);
     // the importer has the documents now: its broker declares from them
@@ -4898,6 +4900,8 @@ export function declineAmendment(st: State, a: Actor, shipId: string, key: strin
   const asked = it.amendAsked!;
   it.amendAsked = undefined;
   const bank = orgName(st, a.org), why = reason.trim().slice(0, 1000).replace(/[.\s]+$/, "");
+  // (kept on the credit's row, its last decision there: manual run E5 found nothing of it on the file)
+  it.amendDeclined = { asked: asked.reason, at: now(), by: a.person, ...(ref.trim() ? { ref: ref.trim() } : {}), reason: why };
   addEvent(s, now(), renderBi(msg("history.declineAmendment.1", { credit: { docType: "LC" }, bank: { text: bank }, ref: { code: `${refIn(ref.trim())}` }, why: { code: `${why}` } }), { st, s }), nameOf(st, a), "applicant");
   notify(st, "trade", s.importer, msg("notice.declineAmendment.1", { credit: { docType: "LC" }, bank: { text: bank }, file: { code: s.id } }),
     msg("notice.declineAmendment.2", { asked: { text: asked.reason }, r: { key: ref.trim() ? "yes" : "no" }, ref: { code: ref.trim() }, why: { code: `${why}` } }), `/trade/shipment/?id=${s.id}`, { mail: "decision" });
@@ -6552,6 +6556,74 @@ export function joined(st: State, a: Actor) {
 
 // ------------------------------------------------------------------ broker
 
+/**
+ * A row's correction ends (its corrected document is in, or the bank's refusal is over): who sent it back and when, the
+ * bank that refused it, the point the importer added to the seller's correction, and the broker's request the importer
+ * answered all go with it.
+ */
+function endCorrection(it: ChecklistItem) {
+  it.returnedBy = undefined; delete it.returnedAt; delete it.bankReturn; delete it.alsoAsked;
+  if (brokerRequest(it)?.answer) delete it.brokerAsk;
+}
+
+/**
+ * Under a credit, the broker asks the importer for a corrected copy of a document presented to the bank: the importer
+ * decides what to do about it (asks the seller, or its bank to amend the credit), and the broker never reads what the
+ * bank found (policy.ts canAskImporter; manual run E5, D854).
+ */
+export function askImporter(st: State, a: Actor, shipId: string, key: string, reason: Bi) {
+  const s = ship(st, shipId);
+  const it = s.checklist.find((i) => i.key === key);
+  need(it, "no_item", "There is no such document on the file's checklist", "لا يوجد هذا المستند في قائمة الملف");
+  stillOpen(s);
+  need(!brokerAskOpen(it), "already_asked", "Your request on this document is with the importer", "طلبكم بشأن هذا المستند لدى المستورد");
+  need(canAskImporter(st, a, s, it), "not_askable", "Only the importer's broker asks it for a corrected copy of a document presented to the bank", "لا يطلب نسخة مصححة من مستند قُدّم إلى البنك إلا مخلّص المستورد");
+  need(reason.en.trim(), "no_reason", "Say what to correct", "اذكروا ما يجب تصحيحه");
+  it.brokerAsk = { reason, at: now(), by: a.person };
+  notify(st, "trade", s.importer, msg("notice.askImporter.1", { org: { org: a.org }, doc: { docType: it.type }, file: { code: s.id } }), reason, `/trade/shipment/?id=${s.id}`, { mail: "correction" });
+  audit(st, a, "broker", renderBi(msg("audit.askImporter.1", { doc: { docType: it.type }, file: { code: s.id } }), { st, s }));
+}
+
+/**
+ * The importer answers its broker's request: it asks the seller for the correction (sent back, or added to the seller's
+ * correction of a document the bank refused), or answers in its own words (it asked its bank to amend the credit, or
+ * asks the seller for a corrected copy once the bank released the documents).
+ */
+export function answerBrokerAsk(st: State, a: Actor, shipId: string, key: string, answer: { seller: true } | { text: string }) {
+  const s = ship(st, shipId);
+  const it = s.checklist.find((i) => i.key === key);
+  need(it, "no_item", "There is no such document on the file's checklist", "لا يوجد هذا المستند في قائمة الملف");
+  stillOpen(s);
+  need(canAnswerBrokerAsk(st, a, s, it), "not_asked", "There is no request from your broker open on this document", "لا يوجد طلب مفتوح من مخلّصكم بشأن هذا المستند");
+  const ask = brokerRequest(it)!, doc = { docType: it.type };
+  if ("seller" in answer) {
+    need(canAskSellerFor(st, a, s, it), "not_returnable", "The seller can't be asked for this correction now", "لا يمكن طلب هذا التصحيح من البائع الآن");
+    if (canReturn(st, a, s, it)) returnItem(st, a, shipId, key, ask.reason);
+    else addToCorrection(st, a, shipId, key, ask.reason);
+    it.brokerAsk = { ...ask, answer: { at: now(), by: a.person, seller: true } };
+    if (s.broker) notify(st, "broker", s.broker, msg("notice.answerBrokerAsk.seller", { org: { org: a.org }, seller: { org: it.owner }, doc, file: { code: s.id } }), ask.reason, `/broker/shipment/?id=${s.id}`);
+    audit(st, a, "trade", renderBi(msg("audit.answerBrokerAsk.seller", { doc, file: { code: s.id } }), { st, s }));
+    return;
+  }
+  const text = answer.text.trim();
+  need(text, "no_answer", "Write your answer", "اكتبوا ردكم");
+  it.brokerAsk = { ...ask, answer: { at: now(), by: a.person, text } };
+  if (s.broker) notify(st, "broker", s.broker, msg("notice.answerBrokerAsk.words", { org: { org: a.org }, doc, file: { code: s.id } }), b(text, text), `/broker/shipment/?id=${s.id}`);
+  audit(st, a, "trade", renderBi(msg("audit.answerBrokerAsk.words", { doc, file: { code: s.id } }), { st, s }));
+}
+
+/** The importer adds a point to the seller's correction of a document the bank refused (policy.ts canAddToCorrection). */
+function addToCorrection(st: State, a: Actor, shipId: string, key: string, reason: Bi) {
+  const s = ship(st, shipId);
+  const it = s.checklist.find((i) => i.key === key);
+  need(it, "no_item", "There is no such document on the file's checklist", "لا يوجد هذا المستند في قائمة الملف");
+  stillOpen(s);
+  need(canAddToCorrection(st, a, s, it), "not_correcting", "The seller isn't correcting this document for the bank", "لا يصحّح البائع هذا المستند للبنك");
+  need(reason.en.trim(), "no_reason", "Say what to correct", "اذكروا ما يجب تصحيحه");
+  it.alsoAsked = { reason, at: now(), by: a.person };
+  notify(st, wsOf(st, it.owner), it.owner, msg("notice.addToCorrection.1", { org: { org: a.org }, doc: { docType: it.type }, file: { code: s.id } }), reason, fileHref(wsOf(st, it.owner), s.id), { mail: "correction" });
+}
+
 export function returnItem(st: State, a: Actor, shipId: string, key: string, reason: Bi) {
   const s = ship(st, shipId);
   const it = s.checklist.find((i) => i.key === key);
@@ -6561,6 +6633,7 @@ export function returnItem(st: State, a: Actor, shipId: string, key: string, rea
   need(it.doc, "nothing_sent", "Nothing was sent yet to send back", "لم يُرسل شيء بعد لإعادته");
   need(a.org === s.importer || a.org === s.broker, "not_importer_side", "Only the importer, or the broker it released the document to, sends a document back", "لا يعيد المستند إلا المستورد أو المخلّص الذي أُفرج له عنه");
   need(it.owner !== a.org, "own_document", "A document isn't sent back by its own sender: send the corrected one", "لا يعيد المرسل مستنده: أرسلوا النسخة المصححة");
+  need(!(bankCredit(st, it) && amendmentAsked(it)), "amendment_asked", "An amendment you asked is with the bank: it answers that one first", "التعديل الذي طلبتموه لدى البنك: يجيب عنه أولاً");
   need(!sentBack(it), "already_returned", "It is already back with its sender for correction", "أُعيد بالفعل إلى مرسله لتصحيحه");
   need(canReturn(st, a, s, it), "not_released", "The document hasn't been sent to you", "لم يُرسل إليكم هذا المستند");
   need(reason.en.trim(), "no_reason", "Say what to correct", "اذكروا ما يجب تصحيحه");
@@ -6568,7 +6641,7 @@ export function returnItem(st: State, a: Actor, shipId: string, key: string, rea
   // stands and binds as issued until the beneficiary accepts one (UCP 600, Art. 7(b), 10)
   if (bankCredit(st, it)) {
     need(actsAsImporter(st, s, a), "not_importer", "Only the applicant asks its bank for an amendment", "لا يطلب تعديل الاعتماد إلا طالب فتحه");
-    it.amendAsked = { reason, at: now(), by: a.person };
+    it.amendAsked = { reason, at: now(), by: a.person }; it.amendDeclined = undefined;
     addEvent(s, now(), renderBi(msg("history.returnItem.1", { credit: { docType: "LC" }, owner: { org: it.owner } }), { st, s }), nameOf(st, a), "applicant");
     notify(st, wsOf(st, it.owner), it.owner, msg("notice.returnItem.1", { credit: { docType: "LC" }, org: { org: a.org }, file: { code: s.id } }), reason, fileHref(wsOf(st, it.owner), s.id), { mail: "correction" });
     return;
@@ -6582,6 +6655,8 @@ export function returnItem(st: State, a: Actor, shipId: string, key: string, rea
   need(!owed?.bills || owed.how !== "bank", "originals_at_bank", `The original bills of lading are with ${orgName(st, owed?.to ?? "").en}: a corrected bill is issued against the full set, which the bank holds`,
     `أصول سند الشحن لدى ${orgName(st, owed?.to ?? "").ar}: يصدر سند الشحن المصحح مقابل المجموعة الكاملة، وهي لدى البنك`);
   it.state = "needs_correction"; it.reason = reason; it.returnedBy = a.person; it.returnedAt = now();
+  // (the importer's own send back answers its broker's request on it)
+  if (a.org === s.importer && brokerAskOpen(it)) it.brokerAsk = { ...it.brokerAsk!, answer: { at: now(), by: a.person, seller: true } };
   addEvent(s, now(), renderBi(msg("history.returnItem.2", { label: { text: it.label } })), nameOf(st, a));
   if (owed?.bills) {
     s.originalsBack = { from: owed.to, to: owed.from, at: now(), by: a.person };
@@ -7514,7 +7589,7 @@ export function recordOutcome(st: State, a: Actor, shipId: string, kind: Outcome
     if (RELEASED_BY[it.type] !== bodyOf(st.orgs[a.org]) || !isOpen(it)) continue;
     const id = uid("DOC"), t = now();
     st.docs[id] = { id, type: it.type, number: ref.trim(), shipment: s.id, issuer: a.org, submittedBy: a.org, person: a.person, at: t, version: 1, fingerprint: digest(`${id}|${it.type}|${ref.trim()}`), source: "member", date: t, issuingBody: o.name };
-    it.doc = id; it.state = "checked"; it.returnedBy = undefined; delete it.returnedAt; delete it.bankReturn;
+    it.doc = id; it.state = "checked"; endCorrection(it);
     if (!s.docs.includes(id)) s.docs.push(id);
   }
   const what = fragment(msg("act.recordOutcome.1", { o: { text: o.short }, kind: { text: outcomeName(o, kind) }, trim: { code: `${ref.trim()}` }, note: { code: note ? `${note}` : "" } }));
@@ -8519,7 +8594,7 @@ const RAW = {
   openedLink, createShipment, submitDocument, surrenderEbl, eblToPaper, answerSurrender, sendEblAway, surrenderElsewhere, eblAnswered, askSurrender, surrenderAnswered, receiveEbl, eblIssuedByCarrier, attachEbl, askLine, askForOrder, nameForwarder, nameSupplier, startBl, saveBl, sendBlForCheck,
   answerBl, issueBl, endorseEbl, transferEbl, nameSellerBank, askAmendment, endBlAmendment, addDocument, confirmCodes, requestItems, updateDates, addInvoice, dropInvoice,
   cancelShipment, sendCreditCancel, answerCreditCancel, recordCreditCancel, deleteShipment, clearFiles, recordExemption, correctDetails, answerOrder, answerOrderChange, withdrawOrderChange, declineRequest, answerCollection, confirmPayment, markPaid, confirmPriceChange, recordRelease, openAsked, sendAdvice, sendSetOriginals, receiveOriginals, setShared, releaseDocuments, shareWithBank, closeBankSpace, releaseGoods, instructBankOnGoods, appointBroker, appointBrokerByEmail, chooseBroker, setMandateSharing, renewPaper, addPaper, endMandate, inviteOrg,
-  papersToAccounts, recheckFiles, retariffFiles, inviteClient, inviteBroker, changeEmail, setContact, setCustomsCode, setOwnEmail, acceptAppointment, declineAppointment, acceptShipment, declineShipment, nameBroker, claimAccount, registerCompany, addMember, addPersonAt, renamePersonAt, addOrg, setAccess, removeMember, closeAccount, deleteAccountOf, closeCompany, joined, openJoinLink, closeJoinLink, askToJoin, decideJoin, returnItem,
+  papersToAccounts, recheckFiles, retariffFiles, inviteClient, inviteBroker, askImporter, answerBrokerAsk, changeEmail, setContact, setCustomsCode, setOwnEmail, acceptAppointment, declineAppointment, acceptShipment, declineShipment, nameBroker, claimAccount, registerCompany, addMember, addPersonAt, renamePersonAt, addOrg, setAccess, removeMember, closeAccount, deleteAccountOf, closeCompany, joined, openJoinLink, closeJoinLink, askToJoin, decideJoin, returnItem,
   prepareDeclaration, approveDeclaration, recordFiled, recordAfterFiling,
   makeBankSet, nameBank, askFinancing, answerFinancing, recordMurabahaSale, sendOriginals, receiveBills, handOver, takeBack, chooseSender, returnOriginals, setCarriage, releaseByTelex, arrangeClearance, askDocument, withdrawAsk, shareAsk, sendDoc, setCollectionTerms, instructCollection, declineAmendment, presentBankSet, presentAsTheyAre, recordBankAct, answerAmendment, answerWaiver, honourCollection, refuseCollection, recordBankRelease, recordGuarantee, returnGuarantee, returnGuaranteeToBank, cancelGuarantee, askAnotherBank, setIndustry, recordIndustry, recordDutyExempt, declineCredit, recordSetPdf, recordPackagePdf, recordBrief, opsAlert, answerQuestion, replyQuestion, viewPack, setDigest, setPostConfig, setBackstop, recordStep,
   markReviewed, undoReview, askQuestion, askDocuments, passOn, askOptional, viewAgencyFile, markAgencyChecked, planAgency,

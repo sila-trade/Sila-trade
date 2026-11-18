@@ -75,6 +75,15 @@ export const refusingBank = (it: Pick<ChecklistItem, "bankReturn"> | undefined) 
 export const keptByImporter = (it: Pick<ChecklistItem, "held"> | undefined) => !!it?.held;
 /** The amendment of a credit its applicant asked the bank for, until the bank sends one: its record. */
 export const amendmentAsked = (it: Pick<ChecklistItem, "amendAsked"> | undefined) => it?.amendAsked;
+/** Under a credit, what the broker asked the importer to have corrected in a document presented to the bank, and the
+ * importer's answer. */
+export const brokerRequest = (it: Pick<ChecklistItem, "brokerAsk"> | undefined) => it?.brokerAsk;
+/** The broker's request still waiting on the importer's answer. */
+export const brokerAskOpen = (it: Pick<ChecklistItem, "brokerAsk"> | undefined) => !!it?.brokerAsk && !it.brokerAsk.answer;
+/** A point the importer added to the seller's correction of a document the bank refused. */
+export const addedPoint = (it: Pick<ChecklistItem, "alsoAsked"> | undefined) => it?.alsoAsked;
+/** The credit's bank declined the last amendment asked of it (its reference, its reason), until another is asked or sent. */
+export const amendmentDeclined = (it: Pick<ChecklistItem, "amendDeclined"> | undefined) => it?.amendDeclined;
 /** The bank that asked for it, and when it was asked of its sender. */
 export const askingBank = (it: Pick<ChecklistItem, "askedBy"> | undefined) => it?.askedBy;
 export const rowAskedAt = (it: Pick<ChecklistItem, "askedAt"> | undefined) => it?.askedAt;

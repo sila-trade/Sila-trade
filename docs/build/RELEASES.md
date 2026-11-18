@@ -10,7 +10,7 @@ updated with every release.
 |---|---|---|---|
 | **Production** | `main` (at 97d60f53) | 97d60f53 (app); sign-in 90c77dda | Test's version: batches A–W, shipped on the owner's command (7 Nov, after release run 278) |
 | **Test** | `sila-redesign` (at bfeb2955, batch BA) | bfeb2955 (app, 17 Nov, 02:05 UTC); sign-in 6e46dfbc | Batches A–BA, with SANDBOX on |
-| **Work branch** | `wip/library-2026-10-30` | (not deployed) | After batch BA: manual run 15's fixes (RUN-PLAN D768–D770: the issuing bank's eBL hint, the shipped-on-board date on the eBL card, the line's surrender e-mail in Arabic) and run 15's log |
+| **Work branch** | `wip/library-2026-10-30` | (not deployed) | After batch BA: manual runs 15–29, E1–E3 and E5 by hand, and the facts layer (RUN-PLAN D768–D855), with check.sh, the database lane and the credit walks passed; waiting for the owner's word to go to Test as batch BB |
 
 ## Batches, in order (nothing waits for Production)
 

@@ -7,7 +7,7 @@ import { MarkReleased } from "./released-mark";
 import type { Me } from "@/lib/sila/me";
 import { type Action, partyLabel, planFor } from "@/lib/sila/plan";
 import { docOn } from "@/lib/sila/catalog";
-import { confirmPayment, markPaid, passOn, releaseDocuments, resolveReview, setDistribution, takeBack } from "@/lib/sila/store";
+import { answerBrokerAsk, confirmPayment, markPaid, passOn, releaseDocuments, resolveReview, setDistribution, takeBack } from "@/lib/sila/store";
 import { SurrenderSign } from "./surrender";
 import { ShareLink } from "./share-link";
 import { requestChat, requestMessage } from "@/lib/sila/request-message";
@@ -72,6 +72,7 @@ export function NextStep({ s, me, here, onSubmit, onRemind, onMessage, onOpen, o
     if (a.kind === "submit") onSubmit(a.key);
     else if (a.kind === "remind") onRemind(a.owner, a.keys);
     else if (a.kind === "passOn") passOn(me.actor, s.id, a.keys);
+    else if (a.kind === "askSeller") answerBrokerAsk(me.actor, s.id, a.key, { seller: true });
     else if (a.kind === "message") onMessage(a.org);
     else if (a.kind === "sheet") onOpen?.(a.key);
     else if (a.kind === "surrender") setSurrender(a.doc);

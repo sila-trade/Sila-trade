@@ -112,6 +112,9 @@ export const remindedOn = (set: Pick<BankSet, "remindedAt"> | undefined) => set?
 
 /** In the view of a party that doesn't see the banks' sets (the line, the forwarder): the file's documents in one. */
 export const docsInBankSets = (s: Pick<Shipment, "inBankSets"> | undefined) => s?.inBankSets ?? [];
+/** A document of the file that went to a bank in a set (as the sets show it, or the view says where they aren't seen). */
+export const inBankSet = (st: { bankSets?: Pick<BankSet, "shipment" | "docs">[] }, s: Pick<Shipment, "id" | "inBankSets">, id: string) =>
+  (st.bankSets ?? []).some((x) => x.shipment === s.id && x.docs.includes(id)) || docsInBankSets(s).includes(id);
 
 // -- a document's amendment (a credit's)
 /** The amendment a document carries (a credit's), with its number and the beneficiary's answer. */
