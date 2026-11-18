@@ -121,7 +121,10 @@ describe("the bank's shipping guarantee", () => {
     const dlv = file().checklist.find((i) => i.type === "DO")!;
     dlv.doc = "doc-do-test"; dlv.state = "checked"; file().guarantee!.delivered ??= AT;
     COMMANDS.recordBankRelease(st, imp, FILE, "QB-REL-1");
-    expect(planOf("qibla").body).toMatch(/against your shipping guarantee QB-SG-77 of .*\. It stands until an original bill of lading is handed in in its place\.$/);
+    // (its part isn't done while the guarantee is out: it waits for it to come back; manual run E7 read "Your part on this
+    // file is done" over it)
+    expect(planOf("qibla")).toMatchObject({ tone: "wait", title: "Waiting for shipping guarantee QB-SG-77 to come back" });
+    expect(planOf("qibla").body).toMatch(/against your shipping guarantee QB-SG-77 of .*\. It stands until an original bill of lading is handed in in its place\. Once it is back with you, cancel it and record it\.$/);
     COMMANDS.returnGuarantee(st, imp, FILE);
     // (an original handed in: the agent gives it back to the importer, which returns it to the bank; the owner, 6 November)
     expect(planOf("qibla").body).not.toMatch(/stands until/);
