@@ -7,7 +7,7 @@ import { Check, Circle, FileStack, FileText, FileUp, Landmark, PackageCheck, Pri
 import { fmtDate } from "@/lib/format";
 import { clock } from "@/lib/sila/env";
 import { actMatures, adviceWords,  answerCollectionWords,   collectionTermsLine, collectionTermsWords, decisionWords,  goodsAtBankWords, goodsInstructionWords, instructBankWords, instructionLine, presentationAnswerWords, presentSetWords, receiveOriginalsWords, recordActWords, sendAdviceWords, sendOriginalsWords,  toBankLabel, unpaidDo, waiverAnswerWords } from "@/lib/sila/bank-words";
-import { actName, chargesOnImporter, protestOnReturn, callsOnFile, DISPOSAL, dueFrom, importerAsk, maturityDiffers, nextActs, presetAct, SHORT, shortDue, shortOwed, tenorText, unpaidAdvice, unpaidInstruction, eucp } from "@/lib/sila/bank";
+import { actName, chargesOnImporter, instructionChoices, protestOnReturn, callsOnFile, DISPOSAL, dueFrom, importerAsk, maturityDiffers, nextActs, presetAct, SHORT, shortDue, shortOwed, tenorText, unpaidInstruction, eucp } from "@/lib/sila/bank";
 import { DOC, docAs, paymentOf } from "@/lib/sila/catalog";
 import type { Me } from "@/lib/sila/me";
 import {      canAnswerCollection,   canDeclineAmendment, canDeclineCredit,   canReleaseGoods } from "@/lib/sila/policy";
@@ -83,7 +83,8 @@ export function SetAtBank({ s, me, set, block }: { s: Shipment; me: Me; set: Ban
       {m.sendOriginals && <SendOriginalsForm s={s} me={me} set={set} />}
       {m.receiveOriginals && <ReceiveOriginalsForm s={s} me={me} set={set} />}
       {m.acts.length > 0 && <RecordAct s={s} me={me} set={set} acts={m.acts} />}
-      {m.instruct && <InstructBank s={s} me={me} set={set} />}
+      {/* (a new form for each instruction: the last one's note and choice never carry into the next; manual run E6, F8) */}
+      {m.instruct && <InstructBank key={`${instructionOf(set)?.at ?? "-"}${(actsOf(set) ?? []).length}`} s={s} me={me} set={set} />}
       {m.waiver && <WaiverAnswer s={s} me={me} set={set} />}
       {m.presentation && <PresentationAnswer s={s} me={me} set={set} />}
       {block.text?.map((x, i) => <p key={i} className="border-t border-line px-5 py-3.5 text-[13px] text-muted">{say(x)}</p>)}
@@ -268,28 +269,28 @@ function TermsLine({ s, bare }: { s: Shipment; bare?: boolean }) {
 function InstructBank({ s, me, set }: { s: Shipment; me: Me; set: BankSet }) {
   const { L } = useT();
   const say = useSay();
-  const st = me.st, dishonoured = unpaidAdvice(set)?.kind === "dishonoured";
-  const draft = dishonoured || set.docs.some((id) => st.docs[id]?.type === "BOE");
-  const kinds: UnpaidInstruction[] = dishonoured ? ["hold", "protest", "return"] : ["hold", "amend", "deliver", "return", ...(draft ? ["protest" as const] : [])];
-  const [kind, setKind] = useState<UnpaidInstruction>(dishonoured ? "protest" : "hold");
+  const st = me.st;
+  // (the seller's own decision, as the bank's are its: nothing chosen for it, bank.ts instructionChoices)
+  const { kinds, start } = instructionChoices(st, set);
+  const [kind, setKind] = useState<UnpaidInstruction | undefined>(start);
   const [note, setNote] = useState("");
   const [amount, setAmount] = useState("");
   const [waive, setWaive] = useState(false);
   const [to, setTo] = useState("");
   // released to the importer itself, the drawee, or to another party the seller names
-  const [toBuyer, setToBuyer] = useState(true);
+  const [toBuyer, setToBuyer] = useState<boolean | undefined>(undefined);
   const [against, setAgainst] = useState("");
   const [signing, setSigning] = useState(false);
   const bank = L(st.orgs[set.to ?? ""]?.short ?? { en: "", ar: "" }), w = instructBankWords(st, s, set);
   const full = dueFrom(st, set);
   const n = (x: string) => (x.trim() ? Number(x) : undefined);
   const amt = n(amount), pay = n(against);
-  const ok = kind === "amend" ? (amt !== undefined ? amt > 0 && (full?.total === undefined || amt <= full.total) : waive)
-    : kind === "deliver" ? (toBuyer || !!to.trim()) && (pay === undefined || pay > 0) : true;
+  const ok = !kind ? false : kind === "amend" ? (amt !== undefined ? amt > 0 && (full?.total === undefined || amt <= full.total) : waive)
+    : kind === "deliver" ? (toBuyer === true || (toBuyer === false && !!to.trim())) && (pay === undefined || pay > 0) : true;
   const buyer = L(st.orgs[s.importer]?.name ?? { en: "", ar: "" });
   const terms = { ...(kind === "amend" && amt !== undefined ? { amount: amt } : {}), ...(kind === "amend" && waive ? { waiveCharges: true } : {}),
     ...(kind === "deliver" ? { ...(toBuyer ? { drawee: true as const, to: buyer } : { to: to.trim() }), ...(pay !== undefined ? { against: pay } : {}) } : {}) };
-  const what = say(instructionLine(st, s, set, { kind, at: "", by: "", ...terms }));
+  const what = kind ? say(instructionLine(st, s, set, { kind, at: "", by: "", ...terms })) : undefined;
   return (
     <div className="border-t border-line px-5 py-4">
       <h3 className="text-[13.5px] font-semibold">{say(w.title)}</h3>
@@ -299,11 +300,11 @@ function InstructBank({ s, me, set }: { s: Shipment; me: Me; set: BankSet }) {
         fields={[
           { label: say(BANK_ACTS_UI.set), value: set.id, mono: true },
           { label: say(BANK_ACTS_UI.bank), value: bank },
-          { label: say(BANK_ACTS_UI.instruction), value: what },
+          { label: say(BANK_ACTS_UI.instruction), value: what ?? "" },
           ...(note.trim() ? [{ label: say(BANK_ACTS_UI.note), value: note.trim() }] : []),
         ]}
         confirmLabel={say(BANK_ACTS_UI.signAndSend)}
-        onSigned={() => { instructCollection(me.actor, s.id, set.id, kind, note, terms); setSigning(false); }} />
+        onSigned={() => { if (kind) instructCollection(me.actor, s.id, set.id, kind, note, terms); setSigning(false); }} />
       <div className="mt-3 flex flex-wrap gap-2">
         {kinds.map((k) => <button key={k} onClick={() => setKind(k)} aria-pressed={kind === k} className={cx(kind === k ? btn.primary : btn.secondary, "px-3 py-1.5")}>{say(w.kinds[k])}</button>)}
       </div>
@@ -316,14 +317,14 @@ function InstructBank({ s, me, set }: { s: Shipment; me: Me; set: BankSet }) {
       {kind === "deliver" && (
         <div className="mt-3 grid max-w-lg gap-3 sm:grid-cols-2">
           <fieldset className="space-y-1.5 sm:col-span-2"><legend className={label}>{say(BANK_ACTS_UI.releaseTo)}</legend>
-            <label className="flex items-center gap-2.5 text-[13px]"><input type="radio" name="ins-whom" checked={toBuyer} onChange={() => setToBuyer(true)} className="size-4 accent-sea-500" />{buyer}</label>
-            <label className="flex items-center gap-2.5 text-[13px]"><input type="radio" name="ins-whom" checked={!toBuyer} onChange={() => setToBuyer(false)} className="size-4 accent-sea-500" />{say(BANK_ACTS_UI.anotherParty)}</label></fieldset>
-          {!toBuyer && <div className="sm:col-span-2"><label className={label} htmlFor="ins-to">{say(BANK_ACTS_UI.itsNameAndAddress)}</label><input id="ins-to" value={to} maxLength={200} onChange={(e) => setTo(e.target.value)} className={field} /></div>}
+            <label className="flex items-center gap-2.5 text-[13px]"><input type="radio" name="ins-whom" checked={toBuyer === true} onChange={() => setToBuyer(true)} className="size-4 accent-sea-500" />{buyer}</label>
+            <label className="flex items-center gap-2.5 text-[13px]"><input type="radio" name="ins-whom" checked={toBuyer === false} onChange={() => setToBuyer(false)} className="size-4 accent-sea-500" />{say(BANK_ACTS_UI.anotherParty)}</label></fieldset>
+          {toBuyer === false && <div className="sm:col-span-2"><label className={label} htmlFor="ins-to">{say(BANK_ACTS_UI.itsNameAndAddress)}</label><input id="ins-to" value={to} maxLength={200} onChange={(e) => setTo(e.target.value)} className={field} /></div>}
           <div><label className={label} htmlFor="ins-pay">{say(w.against)}</label><input id="ins-pay" type="number" min="0" step="0.01" inputMode="decimal" value={against} onChange={(e) => setAgainst(e.target.value)} className={cx(field, "ltr")} /><p className="mt-1 text-[12px] text-muted">{say(BANK_ACTS_UI.leaveItEmptyToRelease)}</p></div>
         </div>
       )}
       <div className="mt-3 max-w-lg"><label htmlFor="ins-note" className={label}>{say(BANK_ACTS_UI.noteToTheBankOptional)}</label><input id="ins-note" value={note} onChange={(e) => setNote(e.target.value)} maxLength={1000} className={field} /></div>
-      <p className="mt-3 text-[13px]">{what}.</p>
+      {what && <p className="mt-3 text-[13px]">{what}.</p>}
       <button disabled={!ok} onClick={() => setSigning(true)} className={cx(btn.primary, "mt-3")}>{say(BANK_ACTS_UI.sendTheInstruction)}</button>
     </div>
   );

@@ -21,7 +21,7 @@ import { declarationCard } from "@core/declaration-card";
 import { ownWarnings, packingAskedWords, versionChanges, wrongTitleWords } from "@core/doc-words";
 import { askedDueWords } from "@core/link-words";
 import { askedRowCard } from "@core/file-page";
-import { askVsInvoice, chargesOnImporter, heldForProforma, heldOn, nextActs, presetAct, setGoods } from "@core/bank";
+import { askVsInvoice, chargesOnImporter, heldForProforma, heldOn, instructionChoices, nextActs, presetAct, setGoods } from "@core/bank";
 import { askVsInvoiceWords } from "@core/bank-words";
 import { customsValue } from "@core/value";
 import { declarationCardWords, supplierClearsWords } from "@core/file-words";
@@ -431,6 +431,19 @@ describe("a collecting bank's decision starts with nothing chosen (manual run E6
     expect(several.some((l) => l.includes("paid") && l.includes("dishonoured"))).toBe(true);
     for (const l of several) expect(presetAct(l as never), l.join(", ")).toBeUndefined();
     for (const l of lists.filter((x) => x.length === 1)) expect(presetAct(l as never)).toBe(l[0]);
+  });
+});
+
+describe("the seller's instruction once its collection went unpaid starts with nothing chosen (manual run E6, F17)", () => {
+  // (file B: the form opened on "Hold the documents", which sent changes nothing, the bank already holding them)
+  it("unpaid, or the accepted draft dishonoured: every instruction offered, none chosen", () => {
+    const docs = { inv: { id: "inv", type: "INV" }, boe: { id: "boe", type: "BOE" } } as never;
+    const unpaid = instructionChoices({ docs }, { docs: ["inv", "boe"], acts: [{ kind: "presented", at: AT, by: "x" }, { kind: "unpaid", at: AT, by: "x" }] } as never);
+    expect(unpaid.kinds).toEqual(["hold", "amend", "deliver", "return", "protest"]);
+    expect(unpaid.start).toBeUndefined();
+    const dishonoured = instructionChoices({ docs }, { docs: ["inv"], acts: [{ kind: "accepted", at: AT, by: "x" }, { kind: "dishonoured", at: AT, by: "x" }] } as never);
+    expect(dishonoured.kinds).toEqual(["hold", "protest", "return"]);
+    expect(dishonoured.start).toBeUndefined();
   });
 });
 

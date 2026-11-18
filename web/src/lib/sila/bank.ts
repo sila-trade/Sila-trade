@@ -2,7 +2,7 @@ import { counted, msg, renderBi, fragment, edged } from "./msg";
 import { type Bi, lowerFirst, listIn } from "../i18n";
 import { CARRIAGE_TYPES, DOC_GROUPS, docOn, incotermOf, ORIGINAL_CERTS, PAPER_TYPES, POSTS, sellerCarries, TRANSPORT_ITEMS } from "./catalog";
 import { addDays, asksOf, bankDocsFor, CHECK, creditBank, creditCallsFor, creditDoc, DAY, docOf, drawnElsewhere, insuranceAgainst, insuranceDoc, isDeclared, land, leavesFrom, madeOutTo, meant, orderBill, owedBy, shippedOn } from "./engine";
-import type { Advice, BankActKind, BankSet, ChecklistItem, Disposal, Doc, DocType, Shipment, Short, State } from "./types";
+import type { Advice, BankActKind, BankSet, ChecklistItem, Disposal, Doc, DocType, Shipment, Short, State, UnpaidInstruction } from "./types";
 import { fmtAmount, fmtDate, fmtMoney, kwDay, kwDays } from "../format";
 import { nowIso } from "./env";
 import { PERIODS } from "./periods";
@@ -733,7 +733,22 @@ export function chargesOnImporter(s: Pick<Shipment, "collectionTerms">, set?: Pi
  * set page after the importer refused, and the importer's refusal on the file page).
  */
 export function presetAct(acts: BankActKind[]): BankActKind | undefined {
-  return acts.length === 1 ? acts[0] : undefined;
+  return presetOf(acts);
+}
+/** What a party's choice starts on: the one option there is, else none. A choice among several is the party's own: the
+ * bank's acts above, the seller's instruction once its collection went unpaid, the party it releases to (manual run E6,
+ * F17: "Hold the documents" chosen for the seller, and the importer as the party to release to). */
+export function presetOf<T>(options: readonly T[]): T | undefined {
+  return options.length === 1 ? options[0] : undefined;
+}
+/** The instructions a seller may give its collecting bank once the collection went unpaid (URC 522 Art. 26(c)), and
+ * the one its form starts on: hold, present again on new terms, release to a party it names, return, protest where
+ * there is a draft; after a dishonoured accepted draft, only hold, protest or return. */
+export function instructionChoices(st: Pick<State, "docs">, set: Pick<BankSet, "acts" | "docs">): { kinds: UnpaidInstruction[]; start: UnpaidInstruction | undefined } {
+  const dishonoured = unpaidAdvice(set)?.kind === "dishonoured";
+  const draft = dishonoured || set.docs.some((id) => st.docs[id]?.type === "BOE");
+  const kinds: UnpaidInstruction[] = dishonoured ? ["hold", "protest", "return"] : ["hold", "amend", "deliver", "return", ...(draft ? ["protest" as const] : [])];
+  return { kinds, start: presetOf(kinds) };
 }
 
 export function nextActs(s: Pick<Shipment, "payment" | "collection"> & { collectionTerms?: Shipment["collectionTerms"] }, set: Pick<BankSet, "id" | "shipment" | "to" | "acts" | "replacedBy" | "presentedAt" | "declined" | "received"> & { instruction?: BankSet["instruction"]; waiver?: BankSet["waiver"] }, all: Pick<BankSet, "id" | "shipment" | "to" | "presentedAt">[] = [], at = nowIso()): BankActKind[] {
