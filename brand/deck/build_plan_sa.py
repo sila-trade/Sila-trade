@@ -54,7 +54,7 @@ def divider(head, line, points):
 COVER_TEXT = ('<div style="font-size:84px;font-weight:600;line-height:1.05">The product and its economics</div>'
               f'<p style="margin-top:30px;font-size:36px;line-height:1.3;font-weight:500;color:{NAVY};max-width:1010px">A unified digital environment for foreign trade, for business and the state, built on data and artificial intelligence</p>')
 slide(f"""
-{at(120, 64, 1180, COVER_TEXT)}
+{at(880, 64, 920, COVER_TEXT) if P.AR else at(120, 64, 1180, COVER_TEXT)}
 """, hero="cover-film.jpg")
 
 # ================================================================================================= 2 summary
@@ -502,7 +502,7 @@ P.SENDS = [("package", "Supplier abroad", "Invoice, packing list, certificate of
 P.USES = [("file-check", "Customs broker", "Prepares the declaration from checked documents before arrival"),
           ("shield-check", "ZATCA", "Sees the shipment and its risk signs before arrival; decides in FASAH"),
           ("flask-conical", "SASO and the SFDA", "See the documents of regulated goods; plan control in advance"),
-          ("landmark", "Bank", "Examines the documents under a credit or a collection; the decision is the bank&#39;s"),
+          ("landmark", "Bank", "Examines the documents under a credit, presents them under a collection; the decision is the bank&#39;s"),
           ("building-complex", "Importer", "Sees where each document is and what is missing")]
 SYNERGY = [("file-check", "One set per shipment", "The declaration, the bank&#39;s examination and customs&#39; control rest on the same data."),
            ("globe", "Any mode, any country", "By sea, air, road and rail, from any country."),
@@ -621,10 +621,10 @@ PRICES = [("Check before arrival", "SAR 130", "a shipment",
 
 
 def price_table(x=120, y=196, w=1000, h=600):
-    grid = "display:grid;grid-template-columns:250px 200px 1fr;gap:28px;align-items:center"
+    grid = f"display:grid;grid-template-columns:{'220px 270px' if P.AR else '250px 200px'} 1fr;gap:28px;align-items:center"
     rows = "".join(f'<div style="{grid};padding:24px 34px;{"" if k == 0 else f"border-top:1px solid {LINE};"}">'
                    f'<div style="font-size:22px;font-weight:600;color:{NAVY}">{name}</div>'
-                   f'<div><div class="num" style="font-size:40px;color:{NAVY}">{price}</div><div style="font-size:16px;color:{MUTED};margin-top:2px">{unit}</div></div>'
+                   f'<div><div class="num" style="font-size:40px;color:{NAVY}">{price}</div><div style="font-size:16px;color:{MUTED};margin-top:{12 if P.AR else 2}px">{unit}</div></div>'
                    f'<div><p style="font-size:18.5px;line-height:1.45;color:{BODY}">{what}</p>'
                    + (f'<p style="font-size:16px;line-height:1.4;color:{MUTED};margin-top:6px">Reference: {ref}</p>' if ref else '') + '</div></div>'
                    for k, (name, price, unit, what, ref) in enumerate(PRICES))
@@ -638,8 +638,8 @@ def per_one(x=1160, y=196, w=640, h=600):
     def block(head, per, every, note, first):
         return (f'<div style="{"" if first else f"margin-top:26px;padding-top:24px;border-top:1px solid {RULE_DARK};"}">'
                 f'<div style="font-size:21px;font-weight:600;color:#fff">{head}</div>'
-                f'<div class="num" style="font-size:52px;color:#fff;margin-top:12px">SAR {per:.1f}m</div>'
-                f'<p style="font-size:18px;color:{PALE};margin-top:4px">a year for each 1%: 61,800 shipments</p>'
+                f'<div class="num" style="font-size:{46 if P.AR else 52}px;color:#fff;margin-top:12px">SAR {per:.1f}m</div>'
+                f'<p style="font-size:18px;color:{PALE};margin-top:{14 if P.AR else 4}px">a year for each 1%: 61,800 shipments</p>'
                 f'<p style="font-size:18px;color:{PALE};margin-top:12px">All 6.18m: <b style="font-weight:600;color:#fff">SAR {every}</b> {note}</p></div>')
     return at(x, y, w, f'<div class="card dark" style="height:{h}px;padding:34px 38px;display:flex;flex-direction:column">'
                        f'<div style="font-size:24px;font-weight:600;color:#fff;margin-bottom:22px">For each 1% of import declarations</div>'
@@ -709,7 +709,7 @@ slide(f"""
 
 # ================================================================================================= thank you
 slide(f"""
-{at(120, 64, 1180, f'<div style="font-size:84px;font-weight:600;line-height:1.05">Thank you</div>'
+{at(880 if P.AR else 120, 64, 920 if P.AR else 1180, f'<div style="font-size:84px;font-weight:600;line-height:1.05">Thank you</div>'
                    f'<p style="margin-top:30px;font-size:36px;line-height:1.3;font-weight:500;color:{NAVY}">sila-trading.com</p>')}
 """, hero="cover-film.jpg")
 
@@ -737,10 +737,16 @@ def html(title="Sila for Saudi Arabia: the product and its economics"):
         foot = "" if hero else f'<div class="foot"><span>{"Source: " + src if src else ""}</span><span style="flex:none">{i}</span></div>'
         out.append(f'<section class="slide">{back}{light(body)}{foot}</section>')
     return (f'<!doctype html><html lang="en"><head><meta charset="utf-8"><title>{title}</title>'
-            f"<style>{P.CSS}{EMPH}</style></head><body>" + "\n".join(out) + f"<script>{P.TYPESET}</script></body></html>")
+            f"<style>{P.CSS}{EMPH}</style></head><body>" + "\n".join(out) + ("" if P.AR else f"<script>{P.TYPESET}</script>") + "</body></html>")
 
 
 if __name__ == "__main__":
-    with open(os.path.join(HERE, "plan-sa.html"), "w", encoding="utf-8") as f:
-        f.write(html())
+    if P.AR:
+        # the Arabic deck: every text from plan_sa_ar.py (the build stops on any it lacks), the layout mirrored
+        import plan_sa_ar
+        with open(os.path.join(HERE, "plan-sa-ar.html"), "w", encoding="utf-8") as f:
+            f.write(P.arabic(html(), plan_sa_ar, "Sila for Saudi Arabia: the product and its economics"))
+    else:
+        with open(os.path.join(HERE, "plan-sa.html"), "w", encoding="utf-8") as f:
+            f.write(html())
     print(len(SLIDES), "slides")

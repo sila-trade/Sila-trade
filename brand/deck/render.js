@@ -150,7 +150,7 @@ async function wrapped(page) {
   await page.goto("file://" + path.join(here, `${deck}.html`), { waitUntil: "load" });
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(500);
-  const out = path.join(here, { plan: "Sila-Business-Plan.pdf", "plan-ar": "Sila-Business-Plan-AR.pdf", gov: "Sila-for-Government.pdf", "gov-ar": "Sila-for-Government-AR.pdf", broker: "Sila-for-Brokers.pdf", "broker-ar": "Sila-for-Brokers-AR.pdf", timeline: "Sila-Timeline.pdf", "timeline-ar": "Sila-Timeline-AR.pdf", "plan-ru": "Sila-Business-Plan-RU.pdf", "plan-sa": "Sila-Business-Plan-SA.pdf" }[deck] || "Sila-Trusted-Trade-Lane.pdf");
+  const out = path.join(here, { plan: "Sila-Business-Plan.pdf", "plan-ar": "Sila-Business-Plan-AR.pdf", gov: "Sila-for-Government.pdf", "gov-ar": "Sila-for-Government-AR.pdf", broker: "Sila-for-Brokers.pdf", "broker-ar": "Sila-for-Brokers-AR.pdf", timeline: "Sila-Timeline.pdf", "timeline-ar": "Sila-Timeline-AR.pdf", "plan-ru": "Sila-Business-Plan-RU.pdf", "plan-sa": "Sila-Business-Plan-SA.pdf", "plan-sa-ar": "Sila-Business-Plan-SA-AR.pdf" }[deck] || "Sila-Trusted-Trade-Lane.pdf");
   if (process.env.COPY_WHOLE && (deck === "plan" || deck === "gov" || deck === "broker")) await copyable(page, here);  // the copy fonts are Inter's, so the Arabic keeps Chromium's own text
   // the timeline is one page, taller than a slide: printed at its own height, its paragraphs left as printed
   const tall = /^timeline/.test(deck);
