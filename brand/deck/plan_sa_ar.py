@@ -198,8 +198,6 @@ TEXT = {
         'ما يفوت الدولة',
     'A year for each 1% more customs duty collected, on SAR 24.3bn of duty in 2025':
         'سنويًا عن كل 1% زيادة في تحصيل الرسوم الجمركية، على أساس 24.3 مليار ريال من الرسوم في 2025',
-    'Smuggling attempts stopped at the ports in 2024; risk targeting works from the declared data':
-        'محاولة تهريب أُحبطت في المنافذ في 2024، ويعتمد استهداف المخاطر على البيانات المصرّح بها',
     'Analytics':
         'التحليلات',
     'Deal prices, routes and payments for imports are not seen together in one place':
@@ -210,8 +208,8 @@ TEXT = {
         'لا تُعرف الرسوم المستحقة والأحمال على الموانئ والمختبرات إلا قبل أيام، من البيان الجمركي',
     'Underpaid duty is found after release, often when the goods are already sold.':
         'يُكتشف نقص الرسوم بعد الفسح، وكثيرًا ما تكون البضاعة قد بيعت.',
-    'Source: Broker prices: open price guides (msct.sa, KDL, 2025–26); ZATCA: advance submission rules (2025), clearance within two hours, smuggling (Customs Day 2025), the declaration at least 48 hours before arrival (FASAH); customs committees: GSTC, decisions of 2025; customs duty: Ministry of Finance, 2025 actuals (Argaam).':
-        'المصدر: أسعار المخلّصين: الأسعار المعلنة (msct.sa، KDL، 2025–2026)؛ هيئة الزكاة والضريبة والجمارك: ضوابط التقديم المسبق (2025)، والفسح خلال ساعتين، والتهريب (اليوم الدولي للجمارك 2025)، وتقديم البيان الجمركي قبل الوصول بما لا يقل عن 48 ساعة (فسح)؛ اللجان الجمركية: الأمانة العامة للجان الزكوية والضريبية والجمركية، قرارات 2025؛ الرسوم الجمركية: الأرقام الفعلية لوزارة المالية 2025 (أرقام).',
+    'Source: Broker prices: open price guides (msct.sa, KDL, 2025–26); ZATCA: advance submission rules (2025), clearance within two hours, the declaration at least 48 hours before arrival (FASAH); customs committees: GSTC, decisions of 2025; customs duty: Ministry of Finance, 2025 actuals (Argaam).':
+        'المصدر: أسعار المخلّصين: الأسعار المعلنة (msct.sa، KDL، 2025–2026)؛ هيئة الزكاة والضريبة والجمارك: ضوابط التقديم المسبق (2025)، والفسح خلال ساعتين، وتقديم البيان الجمركي قبل الوصول بما لا يقل عن 48 ساعة (فسح)؛ اللجان الجمركية: الأمانة العامة للجان الزكوية والضريبية والجمركية، قرارات 2025؛ الرسوم الجمركية: الأرقام الفعلية لوزارة المالية 2025 (أرقام).',
 
     # slide 6
     'Sila brings business and the state into a unified digital environment':
