@@ -132,7 +132,6 @@ TRADER = [("SAR 300–800", "A declaration through a customs broker, by open pri
           ("4,200+", "Final decisions of the customs committees in 2025, among them duty differences claimed after audit for understated invoices"),
           ("Fines", "For late or missing advance submission of the manifest and the declaration at the seaports, since 29 October 2025")]
 STATE = [("SAR 243m", "A year for each 1% more customs duty collected, on SAR 24.3bn of duty in 2025"),
-         ("SAR 277bn", "Budget deficit in 2025; the IMF calls for 3.3% of non-oil GDP more over 2026–30, mainly from non-oil revenue"),
          ("80,000+", "Smuggling attempts stopped at the ports in 2024; risk targeting works from the declared data")]
 
 
@@ -154,7 +153,7 @@ slide(f"""
   <p style="font-size:19px;line-height:1.45;color:{NAVY};font-weight:500;padding-top:18px;border-top:1px solid {LINE}">Underpaid duty is found after release, often when the goods are already sold.</p>
  </div>
 </div>
-""", src="Broker prices: open price guides (msct.sa, KDL, 2025–26); ZATCA: advance submission rules (2025), clearance within two hours, smuggling (Customs Day 2025); customs committees: GSTC, decisions of 2025; duty and deficit: Ministry of Finance, 2025 actuals (Argaam, Enterprise); IMF, 2025 Article IV concluding statement.")
+""", src="Broker prices: open price guides (msct.sa, KDL, 2025–26); ZATCA: advance submission rules (2025), clearance within two hours, smuggling (Customs Day 2025); customs committees: GSTC, decisions of 2025; customs duty: Ministry of Finance, 2025 actuals (Argaam).")
 
 # ================================================================================================= 6 the platform and AI
 PLATFORM4 = [("users", "Every party in a unified environment", "Each sends its documents once; every party to the deal that needs them uses them."),
@@ -423,7 +422,7 @@ slide(f"""
 """, src="Egypt: WCO News 99 (2022), CargoX; Singapore: Singapore Customs, UNESCAP/UNNExT case study on TradeNet; Rwanda: ASYCUDA study, TradeMark Africa.")
 
 # ================================================================================================= what the state gains
-VALUE6 = [("coins", "Revenue", "SAR 243m", "a year for each 1% more customs duty collected; non-oil revenue is the budget&#39;s priority after a SAR 277bn deficit in 2025", "Shortfalls found before release, with the amount at stake"),
+VALUE6 = [("coins", "Revenue", "SAR 243m", "a year for each 1% more customs duty collected, on SAR 24.3bn of duty in 2025", "Shortfalls found before release, with the amount at stake"),
           ("gauge", "Analytics", "Each deal", "its contract prices, countries, routes and parties; AI finds outliers and answers the agencies&#39; questions", "Decisions rest on data from real deals"),
           ("calendar-check", "Planning", "Before arrival", "duty on the shipments in Sila known while they are at sea; loads at ports, crossings and labs visible ahead", "Revenue and resources planned on actual data"),
           ("shield-check", "Control", "Before release", "value and origin checked while the goods are at sea, not by audit after release; release still within two hours", "Control before release without slowing it"),
@@ -445,7 +444,7 @@ slide(f"""
 {"".join(value_card(*v) for v in VALUE6)}
 </div>
 {band(B + "Decisions stay with the state:</b> ZATCA, SAMA, the agencies and the government decide in their own systems; Sila records each decision with its reference.", OK, OK_SOFT, y=880)}
-""", src="Duty and deficit: Ministry of Finance, 2025 actuals (Argaam, Enterprise); ZATCA annual reports 2023 and 2025 (post-clearance audit, authorized economic operators); National Transport and Logistics Strategy; World Bank LPI 2023.")
+""", src="Customs duty: Ministry of Finance, 2025 actuals (Argaam); ZATCA annual reports 2023 and 2025 (post-clearance audit, authorized economic operators); National Transport and Logistics Strategy; World Bank LPI 2023.")
 
 # ================================================================================================= FOR BUSINESS
 divider("For importers and brokers", "Fast release, lower costs, no retyping and documents that customs and banks trust",
@@ -575,8 +574,8 @@ slide(f"""
 """, src="The Sila platform: the shipment, its checks, and the desks of customs, the agencies and banks; Egypt: CargoX ACI help centre (note 04); WCO News 99 (2022).")
 
 # ================================================================================================= BUSINESS MODEL
-divider("Economics", "What Sila charges, what it earns, and what comes next",
-        ["Egypt: the reference for the price", "Prices and revenue for each 1% of import declarations", "Revenue and growth, 2027–2035", "In the product today, and next"])
+divider("Economics", "What Sila charges and what it earns",
+        ["Egypt: the reference for the price", "Prices and revenue for each 1% of import declarations", "Revenue and growth, 2027–2035"])
 
 # ================================================================================================= Egypt
 EG_SA = [("Egypt, sea freight: paid filings a year", 425, "≈ 425k", NAVY, FAINT),
@@ -708,26 +707,11 @@ slide(f"""
 {at(120, 948, 1680, f'<p style="font-size:16px;line-height:1.5;color:{BODY}">Each stream has its own share of the 6.18m import declarations of 2025, held flat, though imports grew 9% in 2025 to a record. Exports, banks and other countries&#39; imports are not included.</p>')}
 """, src="Model: research/models/saudi-financials/plan.py; import declarations: ZATCA annual report 2025; imports: GASTAT (Argaam, 2026).")
 
-# ================================================================================================= in the product today, and next
-TODAY = ["Shipment file and document requests by link", "AI reading and checks with their legal sources", "Declaration sheet and the broker&#39;s filing package",
-         "Customs desk with signals, and each port&#39;s monthly brief", "Agencies&#39; inspection plan", "Bank set under credits and collections",
-         "Electronic bill of lading: issued, handed over, surrendered", "Delivery order and release", "Records ledger and verification by number"]
-NEXT = ["Saudi rules: the Integrated Customs Tariff, SABER and SFDA requirements, GCC and GAFTA origin", "Hosting in the Kingdom under the National Cybersecurity Authority&#39;s controls",
-        "Links to FASAH, SABER and the banks through their own channels", "Analytics and forecasts for the state&#39;s bodies", "Risk profiles proposed to ZATCA"]
-
-
-def roadmap_col(head, items, color, glyph, h=640):
-    return (f'<div class="card" style="padding:32px 36px;height:{h}px"><div class="h3" style="font-size:26px">{head}</div>'
-            + "".join(tick(t, color, 21, BODY, 20, glyph) for t in items) + '</div>')
-
-
+# ================================================================================================= thank you
 slide(f"""
-{title("In the product today, and next for Saudi Arabia")}
-<div style="position:absolute;left:120px;top:196px;width:1680px;display:grid;grid-template-columns:1fr 1fr;gap:28px">
-{roadmap_col("In the product today", TODAY, OK, "check")}
-{roadmap_col("Next, for Saudi Arabia", NEXT, SEA, "arrow-right")}
-</div>
-""", src="The Sila platform in service, October 2026 (docs/build/STATUS.md): end-to-end deals by sea, air and road, credits and collections, electronic bills of lading, the desks of customs and the agencies.")
+{at(120, 64, 1180, f'<div style="font-size:84px;font-weight:600;line-height:1.05">Thank you</div>'
+                   f'<p style="margin-top:30px;font-size:36px;line-height:1.3;font-weight:500;color:{NAVY}">sila-trading.com</p>')}
+""", hero="cover-film.jpg")
 
 # ================================================================================================= render
 EMPH = f".emph{{background:{SEA_SOFT};border-color:{mix(SEA, .22, SEA_SOFT)}}}"
