@@ -708,10 +708,6 @@ slide(f"""
 {at(120, 948, 1680, f'<p style="font-size:16px;line-height:1.5;color:{BODY}">Each stream has its own share of the 6.18m import declarations of 2025, held flat, though imports grew 9% in 2025 to a record. Exports, banks and other countries&#39; imports are not included.</p>')}
 """, src="Model: research/models/saudi-financials/plan.py; import declarations: ZATCA annual report 2025; imports: GASTAT (Argaam, 2026).")
 
-# ================================================================================================= thank you
-slide(at(0, 0, 1920, f'<div style="height:1080px;display:flex;align-items:center;justify-content:center">'
-                     f'<div style="font-size:96px;font-weight:600;line-height:1.05;color:{NAVY}">Thank you</div></div>'), hero="light")
-
 # ================================================================================================= render
 EMPH = f".emph{{background:{SEA_SOFT};border-color:{mix(SEA, .22, SEA_SOFT)}}}"
 
