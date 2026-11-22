@@ -8,6 +8,8 @@ import type { Bi } from "../../i18n";
 import { actsNow, leadAct, orgIn, producers, stepsNow, type ActNow } from "./acts";
 import { seesDoc } from "../view";
 import { rowDocId } from "../rows";
+import { cancellationOf } from "../stage";
+import { fmtDate } from "../../format";
 
 /**
  * The words of the act table (docs/build/PROCESS-MODEL.md, step 3): a party's lead and the file's step list, drawn from
@@ -45,6 +47,11 @@ export const ACT_VALUES: Record<string, (s: Shipment) => Record<string, Ref>> = 
   "bl.draft": (s) => ({ doc: { docType: billForm(s, "BL") }, shipper: { org: billShipper(s) ?? s.exporter } }),
   "bl.check": (s) => ({ doc: { docType: billForm(s, "BL") } }),
   "bl.issue": (s) => ({ doc: { docType: billForm(s, "BL") } }),
+  "credit.amend": () => ({ doc: { docType: "LC" } }),
+  "amendment.answer": () => ({ doc: { docType: "LC" } }),
+  "cancel.send": (s) => ({ doc: { docType: "LC" }, supplier: { org: s.exporter } }),
+  "cancel.answer": () => ({ doc: { docType: "LC" } }),
+  "cancel.record": () => ({ doc: { docType: "LC" } }),
   "ebl.release": (s) => ({ importer: { org: s.importer } }),
   "ebl.give": (s) => ({ importer: { org: s.importer } }),
   "credit.advise": (s) => ({ importer: { org: s.importer }, what: { text: requestName(s), noun: true } }),
@@ -63,6 +70,9 @@ export type LeadWords = { tone: "do" | "wait" | "done"; title: Msg; body?: Msg; 
 
 export function leadWords(st: St, s: Shipment, now: number, org: string): LeadWords {
   const l = leadAct(st, s, now, org);
+  // (a file cancelled: the day it was, as every party reads it)
+  const cancelled = cancellationOf(s);
+  if (cancelled) return { tone: "done", title: msg("lead.planOf.16", { day: { text: { en: fmtDate(cancelled.at, "en"), ar: fmtDate(cancelled.at, "ar") } } }) };
   if (l.tone === "done") return { tone: "done", title: l.finished ? msg("lead.planOf.451") : msg("lead.planOf.757") };
   if (l.tone === "do") {
     // (taken up ahead of the time it waits for: the act, once that time comes)

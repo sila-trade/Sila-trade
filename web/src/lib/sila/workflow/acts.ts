@@ -5,14 +5,15 @@ import { sellerCarries } from "../incoterms";
 import { BEFORE_PAYMENT } from "../bank";
 import { brokerAwaited } from "../stage";
 import { isApproval, permitsFirst, type StepKey } from "../process";
-import { AGENT_ISSUES, isOpen } from "../engine";
+import { AGENT_ISSUES, isOpen, ON_ARRIVAL } from "../engine";
 import { isRequested } from "../rows";
 import { choicesOf, holds, ORDERS } from "./flows";
 import { observe, paperToBank } from "./trace";
 import { billIssuer, billShipper, draftBill, eblInSila, eblOnFile } from "../bills";
 import { billRow } from "../catalog";
 import { originalsOwed } from "../originals";
-import { bankHoldOf } from "../money";
+import { amendmentOf, bankHoldOf, creditCancelOf } from "../money";
+import { amendmentAsked } from "../rows";
 
 /**
  * The acts on a file, one row each (docs/build/PROCESS-MODEL.md): the case plan, as CMMN keeps one. Who does each act,
@@ -75,6 +76,18 @@ const BANKS: Payment[] = PAYMENT_KINDS.filter((p) => throughBanks({ payment: p }
 export const ACTS: Act[] = [
   { id: "order.accept", name: b("Accept the purchase order", "قبول أمر الشراء"), source: "TRADE-FLOWS S2–S3", by: "supplier", asks: "importer",
     stage: "order", done: "order:accepted", when: { late: false, drawn: false } },
+  // (exceptions the importer's side asks for, each an act only once asked: the credit amended, the credit cancelled with
+  // its beneficiary's agreement; UCP 600 Art. 10)
+  { id: "credit.amend", source: "UCP 600 Art. 10(a); SWIFT MT707",
+    by: "bank", asks: "importer", stage: "credit", doc: "LC", done: "amend:issued", due: ["amend:asked"], when: { payment: ["lc"] }, if: (st, s) => amendmentCycle(st, s) },
+  { id: "amendment.answer", source: "UCP 600 Art. 10(c), (f)",
+    by: "supplier", asks: "bank", stage: "credit", done: "amend:answered", due: ["amend:issued"], when: { payment: ["lc"] }, if: (st, s) => amendmentCycle(st, s) },
+  { id: "cancel.send", source: "UCP 600 Art. 10(a); SWIFT MT707 (cancellation)",
+    by: "bank", asks: "importer", stage: "credit", done: "cancel:sent", due: ["cancel:asked"], when: { payment: ["lc"] }, if: (_st, s) => !!creditCancelOf(s) },
+  { id: "cancel.answer", source: "UCP 600 Art. 10(a) (the beneficiary's agreement)",
+    by: "supplier", asks: "bank", stage: "credit", done: "cancel:answered", due: ["cancel:sent"], when: { payment: ["lc"] }, if: (_st, s) => !!creditCancelOf(s) },
+  { id: "cancel.record", source: "UCP 600 Art. 10(a)",
+    by: "bank", asks: "importer", stage: "credit", done: "cancel:recorded", due: ["cancel:answered"], when: { payment: ["lc"] }, if: (_st, s) => !!creditCancelOf(s) },
   { id: "broker.accept", name: b("Accept or decline the shipment", "قبول الشحنة أو الاعتذار عنها"), source: "Kuwait customs broker's mandate; TRADE-FLOWS S2",
     by: "broker", asks: "importer", stage: "papers", done: "broker:in" },
   { id: "credit.apply", name: b("Apply for the letter of credit", "طلب فتح الاعتماد المستندي"), source: "UCP 600 Art. 2 (applicant); TRADE-FLOWS P4.2",
@@ -181,6 +194,8 @@ export function orgIn(s: Shipment, role: Role): string | undefined {
   }
 }
 
+/** The credit's amendment asked of its bank, or issued (the trace's amend:asked). */
+const amendmentCycle = (st: Pick<State, "docs">, s: Shipment) => s.checklist.some((i) => i.type === "LC" && !!amendmentAsked(i)) || s.docs.some((d) => st.docs[d]?.type === "LC" && !!amendmentOf(st.docs[d]));
 /** Who issues the bill before its draft is started: the line or forwarder its row was put to (actions.ts askLine). */
 const issuerOnRow = (s: Shipment) => { const o = billRow(s)?.owner; return o && o !== s.exporter && o !== s.importer ? o : undefined; };
 
@@ -223,6 +238,8 @@ export function docActs(s: Shipment): Act[] {
  */
 function rowDue(s: Shipment, i: ChecklistItem): string[] {
   if (i.type === "FREIGHT") return ["in:transport"];
+  // (issued at the port on the goods' arrival: the master's report on live animals, the temperature record; engine.ts ON_ARRIVAL)
+  if (ON_ARRIVAL.includes(i.type) && i.type !== "DO") return ["arrived"];
   if (CARRIAGE_TYPES.includes(i.type as never) && draftBill(s)) return ["bill:approved"];
   return [];
 }
@@ -373,6 +390,8 @@ export function nextNeed(s: Shipment, acts: Acts, a: ActNow): ActNow | { time: s
 export function leadAct(st: Pick<State, "requests" | "notices" | "bankSets" | "docs" | "orgs">, s: Shipment, now: number, org: string):
   { tone: "do"; act: ActNow } | { tone: "wait"; act: ActNow; on: ActNow | { time: string } | undefined; need: ActNow | { time: string } | undefined } | { tone: "done"; finished: boolean } {
   const acts = actsNow(st, s, now);
+  // (a file cancelled: nothing more is asked of anyone on it)
+  if (acts.events?.has("cancelled")) return { tone: "done", finished: true };
   const mine = acts.filter((a) => a.org === org && a.state !== "done" && !a.act.optional).sort(byStage(s));
   // (of its open acts, one taken in Sila before one taken outside it: the draft eBL before the booking it runs beside)
   const open = mine.filter((a) => a.state === "open").sort((x, y) => Number(!!x.offline) - Number(!!y.offline))[0];

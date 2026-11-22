@@ -245,7 +245,8 @@ export const hasAgent = (m: Mode): m is "sea" | "air" => m !== "land";
  * the goods from the carrier against the master bill and releases them against the house bill (engine.ts underHouseBill).
  */
 export const agentName = (m: Mode, house = false): Bi => (house
-  ? (m === "air" ? b("the forwarder's agent at the airport", "وكيل الشحن في المطار") : b("the forwarder's agent at the port", "وكيل الشحن في ميناء الوصول"))
+  // (by road, the carrier's agent where the goods cross: no port to name)
+  ? (m === "air" ? b("the forwarder's agent at the airport", "وكيل الشحن في المطار") : m === "land" ? modeTerms(m).theAgent : b("the forwarder's agent at the port", "وكيل الشحن في ميناء الوصول"))
   : AGENT_NAME[m === "air" ? "air" : "sea"]);
 /** The agent's role on a file, as a party list names it: the line's shipping agent at a port, the airline's cargo agent at the airport. */
 /** The carrier's agent where the goods arrive, by mode (mode-words.ts: one vocabulary). */

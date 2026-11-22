@@ -1,6 +1,8 @@
 import type { BankSet, ChecklistItem, Shipment, State } from "../types";
 import { adviceOf, presentedOn, replacementOf } from "../money";
 import { originalsOwed } from "../originals";
+import { amendmentAsked } from "../rows";
+import { amendmentWaiting } from "../engine";
 import { declStage } from "../engine";
 import { billDraftOpen, billStage, draftBill, eblDocsOf, eblHeldDoc, eblOf } from "../bills";
 import { nextActs, presentationDue } from "../bank";
@@ -10,7 +12,7 @@ import { refusals } from "../refuse";
 import {
   canAcceptOrder, canActOnSet, canAnswerCollection, canAnswerPresentation, canAnswerShipment, canConfirmPayment, canMarkPaid,
   canNameBank, canPresentNow, canReceiveBills, canReceiveOriginals, canRecordRelease, canSendAdvice, canSendOriginals,
-  canSendSetOriginals, canSetCollectionTerms, canShare, canTransferEbl, canAnswerSurrender, issuesTheBill, ownsBill, checksDraftBill, canReleaseGoods, type Actor,
+  canSendSetOriginals, canSetCollectionTerms, canAnswerAmendment, canSendCreditCancel, canAnswerCreditCancel, canRecordCreditCancel, canShare, canTransferEbl, canAnswerSurrender, issuesTheBill, ownsBill, checksDraftBill, canReleaseGoods, type Actor,
 } from "../policy";
 
 /**
@@ -58,6 +60,11 @@ export const ACT_RULES: Record<string, Rule> = {
   "line.name": (_st, s, a) => ownsBill(s, a) && a.org === s.exporter,
   "bl.draft": (_st, s, a) => (issuesTheBill(s, a) && billDraftOpen(s)) || (!draftBill(s) && ownsBill(s, a) && a.org !== s.exporter),
   "bl.issue": (_st, s, a) => issuesTheBill(s, a) && billStage(s) === "approved",
+  "credit.amend": (st, s, a) => { const lc = s.checklist.find((i) => i.type === "LC"); return !!lc && lc.owner === a.org && !!amendmentAsked(lc); },
+  "amendment.answer": (st, s, a) => { const d = amendmentWaiting(st, s); return !!d && canAnswerAmendment(st, s, a, d.id); },
+  "cancel.send": (st, s, a) => canSendCreditCancel(st, s, a),
+  "cancel.answer": (st, s, a) => canAnswerCreditCancel(st, s, a),
+  "cancel.record": (st, s, a) => canRecordCreditCancel(st, s, a) || canRecordCreditCancel(st, s, a, false),
   "ebl.release": (st, s, a) => canTransferEbl(st, a, eblOf(eblHeldDoc(st, s, a.org))),
   "ebl.give": (st, s, a) => canTransferEbl(st, a, eblOf(eblHeldDoc(st, s, a.org))),
   "bl.check": (_st, s, a) => checksDraftBill(s, a) && billStage(s) === "checking",

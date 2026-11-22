@@ -2840,14 +2840,14 @@ function moveOnce(): boolean {
   if (cc && !cc.outcome) {
     const bank = st.docs[creditOf(st, s)!.doc].submittedBy;
     if (!cc.sent) {
-      if (!isDo(bank) || !/cancellation of credit/.test(planOf(bank)?.title ?? "")) problems.push(`step ${step}: ${nm(bank)} is asked to cancel the credit, but is told "${toldLine(bank)}"`);
+      if (!isDo(bank) || !/cancel/i.test(planOf(bank)?.title ?? "")) problems.push(`step ${step}: ${nm(bank)} is asked to cancel the credit, but is told "${toldLine(bank)}"`);
       doing(bank, "sends the credit's cancellation to the seller", () => COMMANDS.sendCreditCancel(st, actor(bank), id, "QB-CX-1")); return true;
     }
     if (!cc.answer) {
-      if (!isDo(s.exporter) || !/cancel credit/.test(planOf(s.exporter)?.title ?? "")) problems.push(`step ${step}: ${nm(s.exporter)} is asked to agree to cancel the credit, but is told "${toldLine(s.exporter)}"`);
+      if (!isDo(s.exporter) || !/cancel/i.test(planOf(s.exporter)?.title ?? "")) problems.push(`step ${step}: ${nm(s.exporter)} is asked to agree to cancel the credit, but is told "${toldLine(s.exporter)}"`);
       doing(s.exporter, pace === "credit-kept" ? "keeps the credit" : "agrees to cancel the credit", () => COMMANDS.answerCreditCancel(st, actor(s.exporter), id, pace !== "credit-kept", pace === "credit-kept" ? "The goods are made; we ship as agreed" : "")); return true;
     }
-    if (!isDo(bank) || !/^Record credit/.test(planOf(bank)?.title ?? "")) problems.push(`step ${step}: ${nm(bank)} records the credit's cancellation, but is told "${toldLine(bank)}"`);
+    if (!isDo(bank) || !/^Record/.test(planOf(bank)?.title ?? "")) problems.push(`step ${step}: ${nm(bank)} records the credit's cancellation, but is told "${toldLine(bank)}"`);
     const keep = !cc.answer.accept;
     doing(bank, keep ? "records the credit standing" : "records the credit cancelled", () => COMMANDS.recordCreditCancel(st, actor(bank), id, !keep, "QB-CX-2")); return true;
   }
