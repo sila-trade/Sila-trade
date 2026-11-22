@@ -9,6 +9,8 @@ import { AGENT_ISSUES, isOpen } from "../engine";
 import { isRequested } from "../rows";
 import { choicesOf, holds, ORDERS } from "./flows";
 import { observe, paperToBank } from "./trace";
+import { billIssuer, billShipper, draftBill, eblOnFile } from "../bills";
+import { originalsOwed } from "../originals";
 
 /**
  * The acts on a file, one row each (docs/build/PROCESS-MODEL.md): the case plan, as CMMN keeps one. Who does each act,
@@ -21,7 +23,7 @@ import { observe, paperToBank } from "./trace";
  */
 
 /** The part a company plays on a file: who does an act, and who asks for it. */
-export type Role = "importer" | "supplier" | "broker" | "forwarder" | "line" | "agent" | "bank" | "sellerBank" | "clearing";
+export type Role = "importer" | "supplier" | "broker" | "forwarder" | "line" | "agent" | "bank" | "sellerBank" | "clearing" | "booking" | "issuer" | "shipper";
 
 /** One act of the case plan. `done`: the event (trace.ts observe) that says it happened ("a|b": either). */
 export type Act = {
@@ -53,6 +55,9 @@ export type Act = {
   /** One there only while this role's company acts on Sila (with an agent not on Sila, the one collecting the delivery order
    * adds it to the file itself: that is the sending of the document, not a second act). */
   onSila?: Role;
+  /** The events whose order it is entered by, where not those of its own done event (CMMN's entry criterion): booking the
+   * carriage is open from the start, though it is done by the goods' loading. */
+  entry?: string[];
   /** A condition on the file it is on beyond its choices (CMMN's if-part): the originals on paper to the bank. */
   if?: (st: Pick<State, "docs">, s: Shipment) => boolean;
 };
@@ -83,7 +88,7 @@ export const ACTS: Act[] = [
   { id: "collection.take", name: b("Take on the collection", "قبول التحصيل"), source: "URC 522 Art. 1(c), 3",
     by: "bank", asks: "supplier", stage: "proforma", done: "bank:taken", when: { payment: ["cad"] } },
   { id: "collection.instruct", name: b("Give the collection instruction", "إعطاء تعليمات التحصيل"), source: "URC 522 Art. 4",
-    by: "supplier", stage: "payment", done: "terms:given", due: ["in:transport"], when: { payment: ["cad"] } },
+    by: "supplier", stage: "payment", done: "terms:given", due: ["bank:named"], when: { payment: ["cad"] } },
   { id: "set.present", name: b("Present the documents to the bank", "تقديم المستندات إلى البنك"), source: "UCP 600 Art. 2 (presentation); URC 522 Art. 2",
     by: "supplier", stage: "payment", done: "set:sent", when: { payment: BANKS } },
   { id: "set.originals", name: b("Send the originals to the bank", "إرسال الأصول إلى البنك"), source: "UCP 600 Art. 14(b); URC 522 Art. 6 (the bank examines or presents the originals it holds)",
@@ -103,19 +108,32 @@ export const ACTS: Act[] = [
   { id: "draft.pay", name: b("Pay the accepted draft at maturity", "سداد الكمبيالة المقبولة عند الاستحقاق"), source: "URC 522 Art. 6, 11",
     by: "importer", asks: "bank", stage: "payment", done: "draft:paid|bank:paid", due: ["bank:accepted", "maturing"], when: { payment: ["cad"], collection: ["da"] } },
   { id: "draft.record", name: b("Record the draft's payment", "تسجيل سداد الكمبيالة"), source: "URC 522 Art. 16",
-    by: "bank", stage: "payment", done: "bank:paid", due: ["draft:paid|matured"], when: { payment: ["cad"], collection: ["da"] } },
+    by: "bank", stage: "payment", done: "bank:paid", due: ["matured"], when: { payment: ["cad"], collection: ["da"] } },
   { id: "proceeds.remit", name: b("Remit the proceeds", "تحويل حصيلة التحصيل"), source: "URC 522 Art. 16",
     by: "bank", asks: "supplier", stage: "payment", done: "bank:remitted", when: { payment: ["cad"] } },
-  { id: "originals.send", name: b("Send the original bills of lading", "إرسال أصول سند الشحن"), source: "Hague-Visby Art. III(3); TRADE-FLOWS P1.4",
-    by: "supplier", asks: "importer", stage: "shipping", done: "originals:sent|bill:in", when: { payment: ["advance", "open"], mode: ["sea"], bill: ["paper"] } },
-  { id: "originals.receive", name: b("Record the original bills of lading received", "تسجيل استلام أصول سند الشحن"), source: "TRADE-FLOWS P1.4–P1.5 (handed in for the delivery order)",
-    by: "importer", stage: "shipping", done: "bill:in", due: ["originals:sent"], when: { payment: ["advance", "open"], mode: ["sea"], bill: ["paper"] } },
+  // (the originals that go to the importer direct, by courier or with the truck: the bills, and the certificates on paper)
+  { id: "originals.send", source: "Hague-Visby Art. III(3); TRADE-FLOWS P1.4; originals.ts originalsOwed",
+    by: "supplier", asks: "importer", stage: "shipping", done: "originals:sent|bill:in", if: (st, s) => originalsOwed(st, s)?.how !== undefined && originalsOwed(st, s)?.how !== "bank" },
+  { id: "originals.receive", source: "TRADE-FLOWS P1.4–P1.5 (handed in for the delivery order)",
+    by: "importer", stage: "shipping", done: "bill:in", due: ["originals:sent"], if: (st, s) => !!originalsOwed(st, s)?.bills && originalsOwed(st, s)?.how !== "bank" },
+  { id: "carriage.book", source: "Incoterms 2020 B4 (the buyer contracts the carriage under E and F terms); TRADE-FLOWS S5",
+    by: "booking", stage: "shipping", done: "loaded|in:transport", entry: [], when: { books: ["buyer"] }, outside: true },
+  { id: "bl.draft", source: "DCSA eBL 3.0 (draft); the carrier's practice: the draft goes to the shipper before issue",
+    by: "issuer", asks: "shipper", stage: "shipping", done: "bill:checking", if: (_st, s) => !!draftBill(s) },
+  { id: "bl.check", source: "DCSA eBL 3.0 (approve the draft); UCP 600 Art. 14 (what the bill must state)",
+    by: "shipper", asks: "issuer", stage: "shipping", done: "bill:approved", due: ["bill:checking"], if: (_st, s) => !!draftBill(s) },
+  { id: "ebl.pass", source: "DCSA eBL 3.0 (transfer of title); UCP 600 Art. 14; URC 522 Art. 6",
+    by: "supplier", asks: "bank", stage: "payment", done: "ebl:to-bank|originals:held", due: ["set:sent"], when: { payment: BANKS }, if: (st, s) => eblOnFile(st, s) },
+  { id: "ebl.surrender", source: "DCSA eBL 3.0 (surrender for delivery)",
+    by: "importer", asks: "agent", stage: "arrival", done: "ebl:surrendering", due: ["ebl:with-importer", "arrived"], if: (st, s) => eblOnFile(st, s) },
+  { id: "ebl.accept", source: "DCSA eBL 3.0 (surrender accepted)",
+    by: "agent", asks: "importer", stage: "arrival", done: "ebl:surrendered", due: ["ebl:surrendering"], if: (st, s) => eblOnFile(st, s) },
   { id: "do.collect", name: b("Collect the delivery order", "استلام إذن التسليم"), source: "the carrier's agent's counter: the consignee's side settles the charges and, against a bill of lading, hands in an original; TRADE-FLOWS S13",
     by: "clearing", stage: "arrival", done: "in:DO", when: { mode: ["sea", "air"] }, outside: true, onSila: "agent" },
   { id: "declaration.prepare", name: b("Prepare the customs declaration", "إعداد البيان الجمركي"), source: "Kuwait customs (MicroClear); TRADE-FLOWS S14",
     by: "broker", asks: "importer", stage: "declaration", done: "decl:draft", due: ["docs:ready"], optional: true },
-  { id: "declaration.approve", name: b("Approve the customs declaration", "اعتماد البيان الجمركي"), source: "Kuwait customs (MicroClear); TRADE-FLOWS S14",
-    by: "broker", stage: "declaration", done: "decl:approved" },
+  { id: "declaration.approve", name: b("Approve the customs declaration", "اعتماد البيان الجمركي"), source: "Kuwait customs (MicroClear); TRADE-FLOWS S14; CCL Art. 48 (the approvals the declaration needs)",
+    by: "broker", stage: "declaration", done: "decl:approved", due: ["in:approvals"] },
   { id: "release.record", name: b("Record the goods released by customs", "تسجيل إفراج الجمارك عن البضاعة"), source: "Kuwait customs (MicroClear release)",
     by: "importer", stage: "declaration", done: "goods:released" },
   { id: "declaration.file", name: b("File the declaration in MicroClear", "تقديم البيان في MicroClear"), source: "Kuwait customs (MicroClear); TRADE-FLOWS S14",
@@ -138,6 +156,11 @@ export function orgIn(s: Shipment, role: Role): string | undefined {
     case "sellerBank": return s.sellerBank;
     // (whoever clears the goods: the broker, else the importer)
     case "clearing": return s.broker ?? s.importer;
+    // (whoever books the carriage under E and F terms: the importer's forwarder, else the importer; Incoterms 2020 B4)
+    case "booking": return s.forwarder && s.forwarder !== s.line ? s.forwarder : s.importer;
+    // (the bill drafted in Sila: its issuer, the line or a forwarder for its house bill, and the shipper who checks it)
+    case "issuer": return billIssuer(s);
+    case "shipper": return billShipper(s);
   }
 }
 
@@ -169,8 +192,19 @@ export function docActs(s: Shipment): Act[] {
     // (the transport document, whoever books the carriage: the seller under C and D terms, else the buyer; Incoterms 2020 A4/B4)
     asks: (i.asker && roleOf(i.asker)) || (AGENT_ISSUES.includes(i.type) && (s.broker || brokerAwaited(s)) ? "broker"
       : CARRIAGE_TYPES.includes(i.type as never) && sellerCarries(s.incoterm) ? "supplier" : "importer"),
-    stage: stageOfRow(s, i), done: `in:${i.type}`, ...(CARRIAGE_TYPES.includes(i.type as never) ? { early: true as const } : {}),
- }));
+    stage: stageOfRow(s, i), done: `in:${i.type}`, ...(CARRIAGE_TYPES.includes(i.type as never) && !draftBill(s) ? { early: true as const } : {}),
+    ...(rowDue(s, i).length ? { due: rowDue(s, i) } : {}) }));
+}
+
+/**
+ * What a checklist row's sending is expected after, beyond the trade's order: the forwarder's freight invoice with the
+ * transport document it bills; the bill drafted in Sila
+ * once its shipper approved the draft.
+ */
+function rowDue(s: Shipment, i: ChecklistItem): string[] {
+  if (i.type === "FREIGHT") return ["in:transport"];
+  if (CARRIAGE_TYPES.includes(i.type as never) && draftBill(s)) return ["bill:approved"];
+  return [];
 }
 
 /** The file's steps, in the order the step list shows them (process.ts StepKey). */
@@ -217,7 +251,7 @@ export function actsNow(st: Pick<State, "requests" | "notices" | "bankSets" | "d
   const made = new Set(plan.map((a) => a.doc).filter(Boolean));
   const list: ActNow[] = [...plan, ...docActs(s).filter((a) => !made.has(a.doc))].map((act) => {
     const row = rows.get(act.id);
-    const after = [...before(s, row ? rowEvents(s, row) : act.done.split("|")), ...(act.due ?? [])];
+    const after = [...before(s, row ? rowEvents(s, row) : act.entry ?? act.done.split("|")), ...(act.due ?? [])];
     const on = after.filter((e) => !has(ev, e));
     // (a row is done once its document is in and nothing is asked of it again: one sent back for correction is open)
     const done = row ? !isOpen(row) : has(ev, act.done);
@@ -243,8 +277,11 @@ export function producers(s: Shipment, acts: ActNow[], e: string): ActNow[] {
   const transport = (t: string) => CARRIAGE_TYPES.includes(t as never);
   const seller = (i: ChecklistItem) => i.owner === s.exporter && i.type !== "PROFORMA" && !BEFORE_PAYMENT.includes(i.type) && !transport(i.type);
   return rows.filter(({ i }) => e.split("|").some((x) => x === `in:${i.type}` || (x === "in:seller-docs" && seller(i)) || (x === "in:transport" && transport(i.type))
-    || (x === "docs:ready" && i.type !== "DO"))).map(({ a }) => a).sort(byStage(s));
+    || (x === "docs:ready" && i.type !== "DO") || (x === "in:approvals" && approvalBefore(i)))).map(({ a }) => a).sort(byStage(s));
 }
+
+/** An approval the declaration needs: one due before the goods are released is the release's, after it. */
+export const approvalBefore = (i: ChecklistItem) => isApproval(i.type) && i.due !== "before_release";
 
 /** Where a blocker stands in the file's order: an act by its stage, a time by the stage it comes in. */
 // (a time ranks after the acts of its step: someone acting comes before the date it waits for)
@@ -258,6 +295,9 @@ const rank = (s: Shipment, x: ActNow | { time: string } | undefined) => !x ? 99 
 export function waitsOn(s: Shipment, acts: Acts, a: ActNow, seen = new Set<string>()): ActNow | { time: string } | undefined {
   if (a.state === "open") return a;
   const happened = (x: string) => !!acts.events && has(acts.events, x);
+  // (an act waiting only for a time, everything before that time done: the act itself, due once the time comes; who
+  // waits on it waits for its doer, as for the bill of lading the carrier issues once the goods are loaded)
+  if (a.on.length && a.on.every((e) => !!TIMES[e] && before(s, [e]).every(happened))) return a;
   const found: (ActNow | { time: string })[] = [];
   for (const e of a.on) {
     if (seen.has(e)) continue;
@@ -289,7 +329,7 @@ export function nextNeed(s: Shipment, acts: Acts, a: ActNow): ActNow | { time: s
  * else nothing left for it. One chain for every party: two parties waiting on the same thing are told the same thing.
  */
 export function leadAct(st: Pick<State, "requests" | "notices" | "bankSets" | "docs" | "orgs">, s: Shipment, now: number, org: string):
-  { tone: "do"; act: ActNow } | { tone: "wait"; act: ActNow; on: ActNow | { time: string } | undefined; need: ActNow | { time: string } | undefined } | { tone: "done" } {
+  { tone: "do"; act: ActNow } | { tone: "wait"; act: ActNow; on: ActNow | { time: string } | undefined; need: ActNow | { time: string } | undefined } | { tone: "done"; finished: boolean } {
   const acts = actsNow(st, s, now);
   const mine = acts.filter((a) => a.org === org && a.state !== "done" && !a.act.optional).sort(byStage(s));
   const open = mine.find((a) => a.state === "open");
@@ -298,7 +338,8 @@ export function leadAct(st: Pick<State, "requests" | "notices" | "bankSets" | "d
   // (a wait whose blocker isn't found ranks as the act itself)
   const waits = [...mine, ...asked].map((a) => ({ a, on: waitsOn(s, acts, a) })).sort((x, y) => rank(s, x.on ?? x.a) - rank(s, y.on ?? y.a) || byStage(s)(x.a, y.a));
   if (waits.length) return { tone: "wait", act: waits[0].a, on: waits[0].on, need: nextNeed(s, acts, waits[0].a) };
-  return { tone: "done" };
+  // (nothing of its own left on the file, nor anything it asked for: its part is done)
+  return { tone: "done", finished: !acts.some((a) => a.state !== "done" && (a.org === org || (!!a.act.asks && orgIn(s, a.act.asks) === org))) };
 }
 
 /** One step of the file as the step list shows it: its acts, and where it stands (done, now: an act open, upcoming). */

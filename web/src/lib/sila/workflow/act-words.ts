@@ -1,0 +1,115 @@
+import { msg, type Msg, type Ref } from "../msg";
+import type { Shipment, State } from "../types";
+import { billForm } from "../catalog";
+import { requestName } from "../bank";
+import { billShipper } from "../bills";
+import { stepTitle, type StepKey } from "../process";
+import type { Bi } from "../../i18n";
+import { leadAct, orgIn, producers, stepsNow, type ActNow } from "./acts";
+import { seesDoc } from "../view";
+import { rowDocId } from "../rows";
+
+/**
+ * The words of the act table (docs/build/PROCESS-MODEL.md, step 3): a party's lead and the file's step list, drawn from
+ * the engine (`leadAct`, `stepsNow`) in the catalogue's sentences only (msg-catalogue.ts, `plan.*`). Each act has its forms:
+ * `do`, as its doer is asked to do it; `other`, as another waits for it; `done`, as it is told once done. Nothing here decides what is next.
+ */
+
+type St = Pick<State, "requests" | "notices" | "bankSets" | "docs" | "orgs">;
+
+/** An act in one of its forms. */
+export function actMsg(s: Shipment, a: ActNow, form: "do" | "other" | "done"): Msg {
+  // (the carriers, the agents and the banks issue the documents they send; any other company sends what it was given)
+  if (a.row && a.act.doc) return msg("plan.send", { form: { key: form }, org: { org: a.org ?? s.importer, role: true }, verb: { key: ["line", "forwarder", "agent", "bank"].includes(a.act.by) ? "issue" : "send" }, doc: { docType: a.act.doc } });
+  // (the importer's answer to its bank: settling under a credit, paying or accepting under a collection)
+  if (a.act.id === "importer.honour") return msg("plan.honour", { form: { key: form }, org: { org: a.org ?? s.importer, role: true }, kind: { key: s.payment === "lc" ? "lc" : s.collection === "da" ? "da" : "other" }, bank: { org: s.bank ?? s.importer } });
+  // (an act's entry is its id's, with the values it names: held to the table by the act words test)
+  return { id: `plan.${a.act.id}` as Msg["id"], p: { form: { key: form }, org: { org: a.org ?? s.importer, role: true }, ...(ACT_VALUES[a.act.id]?.(s) ?? {}) } };
+}
+
+/** The values an act's words take: the documents it names, as the file names them. */
+// (the counterparty each act is done with, where the file has one: the importer's bank, the importer, the carrier's agent)
+const bank = (s: Shipment): Ref => ({ org: s.bank ?? s.importer });
+const agent = (s: Shipment): Ref => ({ org: s.agent ?? s.line ?? s.importer });
+export const ACT_VALUES: Record<string, (s: Shipment) => Record<string, Ref>> = {
+  "collection.instruct": (s) => ({ bank: bank(s) }),
+  "set.present": (s) => ({ bank: bank(s) }),
+  "set.originals": (s) => ({ bank: bank(s) }),
+  "collection.present": (s) => ({ importer: { org: s.importer }, what: { text: requestName(s), noun: true } }),
+  "originals.send": (s) => ({ importer: { org: s.importer } }),
+  "order.accept": () => ({ doc: { docType: "PO" } }),
+  "credit.apply": () => ({ doc: { docType: "LC" } }),
+  "credit.issue": () => ({ doc: { docType: "LC" } }),
+  "advance.pay": () => ({ doc: { docType: "PROFORMA" } }),
+  "bl.draft": (s) => ({ doc: { docType: billForm(s, "BL") }, shipper: { org: billShipper(s) ?? s.exporter } }),
+  "bl.check": (s) => ({ doc: { docType: billForm(s, "BL") } }),
+  "credit.advise": (s) => ({ importer: { org: s.importer }, what: { text: requestName(s), noun: true } }),
+  "declaration.prepare": () => ({ doc: { docType: "DECL" } }),
+  "declaration.approve": () => ({ doc: { docType: "DECL" } }),
+  "declaration.file": () => ({ doc: { docType: "DECL" }, system: { code: "MicroClear" } }),
+  "do.collect": (s) => ({ doc: { docType: "DO" }, agent: agent(s) }),
+  "ebl.surrender": (s) => ({ doc: { docType: "DO" }, agent: agent(s) }),
+};
+
+/** The times the engine waits for (acts.ts TIMES), as the catalogue keys them. */
+const timeKey = (t: string) => (t === "loaded" || t === "arrived" ? t : "due");
+
+/** A party's lead: what it does now, or what it waits on and who does it, and its own act that follows. */
+export type LeadWords = { tone: "do" | "wait" | "done"; title: Msg; body?: Msg; offline?: true };
+
+export function leadWords(st: St, s: Shipment, now: number, org: string): LeadWords {
+  const l = leadAct(st, s, now, org);
+  if (l.tone === "done") return { tone: "done", title: l.finished ? msg("lead.planOf.451") : msg("lead.planOf.757") };
+  if (l.tone === "do") {
+    // (taken up ahead of the time it waits for: the act, once that time comes)
+    const time = l.act.on.length && l.act.on.every((e) => ["loaded", "arrived", "maturing", "matured"].includes(e)) ? l.act.on[0] : undefined;
+    return { tone: "do", title: time ? msg("plan.once", { act: { msg: actMsg(s, l.act, "do") }, time: { key: timeKey(time) } }) : actMsg(s, l.act, "do"), ...(l.act.offline ? { offline: true as const } : {}) };
+  }
+  const on = l.on, mine = l.act.org === org;
+  // (its own act waiting only for a time: the act, once that time comes)
+  if (on && !("time" in on) && on.act.id === l.act.act.id && on.row === l.act.row && mine) {
+    const time = on.on.find((e) => ["loaded", "arrived", "maturing", "matured"].includes(e));
+    return { tone: "wait", title: time ? msg("plan.once", { act: { msg: actMsg(s, l.act, "do") }, time: { key: timeKey(time) } }) : actMsg(s, l.act, "do") };
+  }
+  if (on && "time" in on) return { tone: "wait", title: mine ? msg("plan.once", { act: { msg: actMsg(s, l.act, "do") }, time: { key: timeKey(on.time) } }) : msg("plan.waitingTime", { time: { key: timeKey(on.time) } }) };
+  const by = on?.org ?? l.act.org;
+  const title = on && by ? msg("plan.waitingFor", { org: { org: by }, act: { msg: actMsg(s, on, "other") } }) : actMsg(s, l.act, "do");
+  return { tone: "wait", title, ...(mine && on && on.act.id !== l.act.act.id ? { body: msg("plan.next", { act: { msg: actMsg(s, l.act, "other") } }) } : {}) };
+}
+
+/** One step of the file's list: its title, where it stands, and, while it is under way, who does what in it now. */
+export type StepWords = { key: StepKey; title: Bi; state: "done" | "now" | "upcoming"; now: Msg[] };
+
+export function stepWords(st: St, s: Shipment, now: number): StepWords[] {
+  return stepsNow(st, s, now).map((x) => ({ key: x.key, title: stepTitle(s, x.key), state: x.state,
+    now: x.state === "now" ? x.acts.filter((a) => a.state === "open" && !!a.org).map((a) => msg("plan.byWhom", { org: { org: a.org! }, act: { msg: actMsg(s, a, "other") } })) : [] }));
+}
+
+/** A notice the act table sends: to whom, and what it says. */
+export type ActNotice = { to: string; title: Msg; act: string };
+
+/**
+ * The notices a change on the file sends, from the acts alone (CMMN's human task and Pega's assignment, routed by the
+ * row): an act that opens tells its doer, an act done tells whoever asked for it. Given the file's acts before and after.
+ */
+export function actNotices(st: Parameters<typeof seesDoc>[0], s: Shipment, before: ActNow[], after: ActNow[]): ActNotice[] {
+  const key = (a: ActNow) => `${a.act.id}|${a.row ?? ""}`;
+  const was = new Map(before.map((a) => [key(a), a]));
+  const out: ActNotice[] = [];
+  // (the companies that just acted: each sees its own next act on its screen, never a notice of it)
+  const acted = new Set(after.filter((a) => a.state === "done" && was.get(key(a))?.state !== "done").map((a) => was.get(key(a))?.org).filter(Boolean));
+  for (const a of after) {
+    const w = was.get(key(a));
+    if (a.state === "done" && w && w.state !== "done") {
+      // (who asked for it, and every company whose own act was waiting on it: told once each)
+      // (and the importer, whose file it is, of every act it asked for or not; a document only to those who see it)
+      const asker = a.act.asks ? orgIn(s, a.act.asks) : undefined;
+      const waiting = before.filter((y) => y.state === "waiting" && !!y.org && y.on.some((e) => producers(s, before, e).some((p) => key(p) === key(w)))).map((y) => y.org!);
+      const row = a.row ? s.checklist.find((i) => i.key === a.row) : undefined, doc = row ? rowDocId(row) : undefined;
+      for (const to of new Set([...(asker ? [asker] : []), ...waiting, ...(a.act.optional ? [] : [s.importer])]))
+        if (to !== w.org && (!doc || seesDoc(st, s, to, doc))) out.push({ to, title: actMsg(s, w, "done"), act: key(a) });
+    }
+    if (a.state === "open" && w?.state !== "open" && !a.offline && !!a.org && !a.act.optional && !acted.has(a.org)) out.push({ to: a.org, title: actMsg(s, a, "do"), act: key(a) });
+  }
+  return out;
+}

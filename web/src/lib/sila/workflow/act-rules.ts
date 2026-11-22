@@ -2,6 +2,7 @@ import type { BankSet, ChecklistItem, Shipment, State } from "../types";
 import { adviceOf, presentedOn, replacementOf } from "../money";
 import { originalsOwed } from "../originals";
 import { declStage } from "../engine";
+import { billDraftOpen, billStage, eblDocsOf, eblHeldDoc, eblOf } from "../bills";
 import { nextActs, presentationDue } from "../bank";
 import type { BankActKind } from "../types";
 import { approveBlockers, canPrepare, fileBlockers, submitBlockers } from "../procedure";
@@ -9,7 +10,7 @@ import { refusals } from "../refuse";
 import {
   canAcceptOrder, canActOnSet, canAnswerCollection, canAnswerPresentation, canAnswerShipment, canConfirmPayment, canMarkPaid,
   canNameBank, canPresentNow, canReceiveBills, canReceiveOriginals, canRecordRelease, canSendAdvice, canSendOriginals,
-  canSendSetOriginals, canSetCollectionTerms, canShare, type Actor,
+  canSendSetOriginals, canSetCollectionTerms, canShare, canTransferEbl, canAnswerSurrender, issuesTheBill, checksDraftBill, type Actor,
 } from "../policy";
 
 /**
@@ -52,12 +53,19 @@ export const ACT_RULES: Record<string, Rule> = {
   "draft.record": bankAct("paid"),
   "proceeds.remit": bankAct("remitted"),
   "originals.send": (st, s, a) => canSendOriginals(st, s, a),
+  // (the bill drafted in Sila: its issuer works on the draft, its shipper checks it: actions.ts sendBlForCheck, answerBl)
+  "bl.draft": (_st, s, a) => issuesTheBill(s, a) && billDraftOpen(s),
+  "bl.check": (_st, s, a) => checksDraftBill(s, a) && billStage(s) === "checking",
+  // (an eBL's title passes by its holder; its surrender is answered by the one it was asked of)
+  "ebl.pass": (st, s, a) => canTransferEbl(st, a, eblOf(eblHeldDoc(st, s, a.org))),
+  "ebl.surrender": (st, s, a) => canTransferEbl(st, a, eblOf(eblHeldDoc(st, s, a.org))),
+  "ebl.accept": (st, s, a) => eblDocsOf(st, s).some((d) => canAnswerSurrender(st, a, d)),
   "originals.receive": (st, s, a) => canReceiveBills(st, s, a),
   "declaration.prepare": (st, s, a) => canPrepare(st, s, a),
   // (signing prepares the declaration first where the broker hadn't: one step for a licensed broker, the sheet's)
   "declaration.approve": (st, s, a) => {
     const fresh = declStage(s) === "not_ready";
-    return (!fresh || canPrepare(st, s, a)) && !refusals(approveBlockers(st, fresh ? { ...s, declaration: { ...s.declaration, state: "draft" } } : s, a)).length;
+    return (!fresh || canPrepare(st, s, a)) && refusals(approveBlockers(st, s, a)).every((b) => fresh && b.code === "not_prepared");
   },
   // (filing is recorded with the customs system's number: any well-formed one, for whether it may be recorded now)
   "declaration.file": (st, s, a) => !refusals(fileBlockers(st, s, a, "TMP-0001")).length,

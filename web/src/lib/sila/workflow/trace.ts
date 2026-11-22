@@ -1,9 +1,9 @@
 import { BEFORE_PAYMENT, callsOnFile, eucp } from "../bank";
 import { CARRIAGE_TYPES } from "../catalog";
-import { permitsFirst } from "../process";
+import { isApproval, permitsFirst } from "../process";
 import { BANK_ACTS, throughBanks, type Shipment, type State } from "../types";
 import { readyTitle } from "../titles";
-import { eblOnFile, guaranteeOf, originalsReceived, originalsSending, telexRelease } from "../bills";
+import { billIssuedOnce, billStage, eblActiveHolder, eblBackOnPaper, eblDocsOf, eblOnFile, eblReached, guaranteeOf, eblOffSila, isSurrenderedEbl, isSurrenderingEbl, originalsReceived, originalsSending, surrenderAsk, telexRelease } from "../bills";
 import { amendmentAsked, docIn, rowDocId } from "../rows";
 import { DAY, declStage, isReleased, preparable } from "../engine";
 import { isCancelled, openedShipped, orderAnswer } from "../stage";
@@ -60,6 +60,8 @@ export function observe(st: Pick<State, "requests" | "notices" | "bankSets" | "d
     if (calls.length && calls.every((c) => docIn(c.item) || !!c.doc)) e.add("in:credit-docs"); }
   if (s.checklist.some((i) => transport(i.type) && docIn(i))) e.add("in:transport");
   if (permitsFirst(s).every((i) => docIn(i))) e.add("in:permits-first");
+  // (every approval the declaration needs: those due before the release are the release's own)
+  if (s.checklist.filter((i) => isApproval(i.type) && i.due !== "before_release").every((i) => docIn(i))) e.add("in:approvals");
   if (s.bank) e.add("bank:named");
   if (collectingAnswer(s) === "accepted") e.add("bank:taken");
   if (s.checklist.some((i) => i.type === "LC" && i.owner !== s.importer)) e.add("credit:asked");
@@ -69,6 +71,19 @@ export function observe(st: Pick<State, "requests" | "notices" | "bankSets" | "d
   if (advanceSentOf(s)) e.add("advance:said");
   // an original bill in the importer's hands outside the banks (or released by telex)
   if (originalsSending(s)) e.add("originals:sent");
+  // the bill drafted in Sila: with its shipper to check, and approved for issue (DCSA eBL: DRAFT, APPROVED, ISSUED)
+  const bill = billStage(s);
+  if (billIssuedOnce(s) || (bill && bill !== "draft" && bill !== "changes")) e.add("bill:checking");
+  if (billIssuedOnce(s) || bill === "approved" || bill === "issued") e.add("bill:approved");
+  // the eBL's title: with the importer's bank, with the importer, surrendered for the goods (or switched to paper)
+  const ebls = eblDocsOf(st, s);
+  if (s.bank && eblReached(st, s, s.bank)) e.add("ebl:to-bank");
+  if (eblActiveHolder(st, s) === s.importer || ebls.some((d) => surrenderAsk(d)?.by === s.importer)) e.add("ebl:with-importer");
+  if (ebls.some((d) => (isSurrenderingEbl(d) && surrenderAsk(d)?.why === "delivery") || isSurrenderedEbl(d))) e.add("ebl:surrendering");
+  if (ebls.some((d) => isSurrenderedEbl(d))) e.add("ebl:surrendered");
+  if (ebls.some((d) => eblBackOnPaper(d))) e.add("ebl:paper");
+  // (an eBL not held on Sila, attached as a document or on another platform: surrendered outside Sila, if at all)
+  if (!ebls.length || ebls.some((d) => eblOffSila(d))) e.add("ebl:outside");
   if (originalsReceived(s) || (telexRelease(s) && e.has("in:transport"))) e.add("bill:in");
   if (s.collectionTerms) e.add("terms:given");
   for (const x of (st.bankSets ?? []).filter((y) => y.shipment === s.id && !!y.to && y.to === s.bank)) {
@@ -116,7 +131,8 @@ export function observe(st: Pick<State, "requests" | "notices" | "bankSets" | "d
   if (d === "approved" || d === "filed") e.add("decl:approved");
   if (d === "filed") e.add("decl:filed");
   // the bank holds what it examines or presents: the originals on paper once it records them received, or none owed to it
-  if (e.has("bank:received") || !paperToBank(st, s)) e.add("originals:held");
+  // (with an eBL, the bank holds it once title reached it)
+  if (e.has("bank:received") || (eblOnFile(st, s) ? e.has("ebl:to-bank") || !throughBanks(s) : !paperToBank(st, s))) e.add("originals:held");
   return e;
 }
 
@@ -132,7 +148,7 @@ export const PAY_AHEAD = 7 * DAY;
 /** Whether `observe` records this event: what an order may be written in (a document type by the catalog's names). */
 export function recorded(ev: string, types: string[]): boolean {
   const [k, v = ""] = ev.split(":");
-  if (["open", "loaded", "arrived", "guarantee", "cancelled", "cancelled:credit", "order:accepted", "docs:ready", "goods:released", "maturing", "matured", "draft:paid", "originals:sent", "set:originals", "originals:held", "bank:advised"].includes(ev)) return true;
+  if (["open", "loaded", "arrived", "guarantee", "cancelled", "cancelled:credit", "order:accepted", "docs:ready", "goods:released", "maturing", "matured", "draft:paid", "originals:sent", "set:originals", "originals:held", "bank:advised", "bill:checking", "bill:approved", "in:approvals", "ebl:to-bank", "ebl:with-importer", "ebl:surrendering", "ebl:surrendered", "ebl:paper", "ebl:outside"].includes(ev)) return true;
   if (k === "amend") return ["asked", "issued", "answered"].includes(v);
   if (k === "cancel") return ["asked", "sent", "answered", "recorded"].includes(v);
   if (k === "asked") { const [what, who] = v.split("@"); return (what === "seller-docs" && !who) || ((what === "transport" || types.includes(what)) && ["supplier", "importer", "bank", "agent", "forwarder", "broker", "other"].includes(who)); }

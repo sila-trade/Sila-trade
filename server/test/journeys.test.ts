@@ -66,6 +66,8 @@ import { signableSheetFault } from "@core/workflow/sheet-props";
 import { mailKind } from "@core/mail";
 import { actsNow, leadAct, stepsNow, type ActNow } from "@core/workflow/acts";
 import { ACT_RULES, sendRule } from "@core/workflow/act-rules";
+import { actNotices, leadWords } from "@core/workflow/act-words";
+import { render as renderMsg } from "@core/msg";
 import { fileFacts, workflowMail } from "../src/mail/templates";
 import { catalogueProblems, flushRecorded } from "./catalogue";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
@@ -1322,6 +1324,7 @@ function openFlags(where: string) {
  * accepted the order, its own step list showing Order acceptance under way). The lead and the step list are drawn apart
  * (plan.ts, process.ts stepsOf); this holds them to one another for every party at every step of every walk.
  */
+let lastActs: { config: string; acts: ActNow[] } | undefined;
 function screens(where: string, notices: State["notices"], mails: State["mails"]) {
   if (OFFERED) offered(where);
   // (ACTS_OUT=<file>: every party's lead as the screens give it, beside the act table's (workflow/acts.ts), one JSON line
@@ -1335,7 +1338,16 @@ function screens(where: string, notices: State["notices"], mails: State["mails"]
     const actOf = (x: ActNow | undefined) => x && { id: x.act.id.startsWith("send.") ? `send.${x.act.doc}` : x.act.id, by: x.org ? nm(x.org) : undefined };
     fs.appendFileSync(process.env.ACTS_OUT, JSON.stringify({ config, where, org: nm(org), old: p ? { tone: p.tone, title: p.title } : undefined,
       new: { tone: n.tone, act: n.tone === "done" ? undefined : actOf(n.act), on: n.tone === "wait" ? (n.on && "time" in n.on ? n.on.time : actOf(n.on as ActNow | undefined)) : undefined,
-        need: n.tone === "wait" ? (n.need && "time" in n.need ? n.need.time : actOf(n.need as ActNow | undefined)) : undefined } }) + "\n");
+        need: n.tone === "wait" ? (n.need && "time" in n.need ? n.need.time : actOf(n.need as ActNow | undefined)) : undefined },
+      words: (() => { const w = leadWords(st, file(), now, org), ctx = { st, s: file(), viewer: org }; return { title: renderMsg(w.title, "en", ctx), ...(w.body ? { body: renderMsg(w.body, "en", ctx) } : {}), ar: renderMsg(w.title, "ar", ctx) }; })() }) + "\n");
+  }
+  // (the notices this step sent, beside those the act table sends for it: workflow/act-words.ts actNotices)
+  if (process.env.ACTS_OUT) {
+    const s = file(), acts = actsNow(st, s, now), prev = lastActs?.config === config ? lastActs.acts : undefined, ctx = { st, s };
+    lastActs = { config, acts };
+    if (prev) fs.appendFileSync(process.env.ACTS_OUT, JSON.stringify({ config, where, notices: {
+      old: notices.map((n) => ({ to: nm(n.org), title: n.title.en })),
+      new: actNotices(st, s, prev, acts).map((n) => ({ to: nm(n.to), title: renderMsg(n.title, "en", { ...ctx, viewer: n.to }), act: n.act })) } }) + "\n");
   }
   // (and every act open in the engine, by a company acting in Sila, is one its rule lets it take: workflow/act-rules.ts)
   if (process.env.ACTS_OUT) {

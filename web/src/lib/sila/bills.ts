@@ -302,6 +302,10 @@ export const eblOf = (d: Pick<Doc, "ebl"> | undefined) => d?.ebl;
 export const isActiveEbl = (d: Pick<Doc, "ebl"> | undefined) => d?.ebl?.state === "active";
 /** A document's eBL is being surrendered (to the line or its agent, for the goods or for paper). */
 export const isSurrenderingEbl = (d: Pick<Doc, "ebl"> | undefined) => d?.ebl?.state === "surrendering";
+/** A document's eBL is held on another platform, or on its way there: its surrender is that platform's. */
+export const eblOffSila = (d: Pick<Doc, "ebl"> | undefined) => d?.ebl?.state === "elsewhere" || d?.ebl?.state === "transferring";
+/** A document's eBL was surrendered to its carrier or its agent (for the goods, or for paper in its place). */
+export const isSurrenderedEbl = (d: Pick<Doc, "ebl"> | undefined) => d?.ebl?.state === "surrendered";
 /** A document's eBL was replaced by paper originals from the line. */
 export const eblBackOnPaper = (d: Pick<Doc, "ebl"> | undefined) => d?.ebl?.state === "paper";
 /** The request out on an eBL being surrendered (for the goods, or for paper in its place): who asked whom, when, why. */
