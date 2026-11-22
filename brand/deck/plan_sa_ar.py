@@ -200,10 +200,26 @@ TEXT = {
         'سنويًا عن كل 1% زيادة في تحصيل الرسوم الجمركية، على أساس 24.3 مليار ريال من الرسوم في 2025',
     'Smuggling attempts stopped at the ports in 2024; risk targeting works from the declared data':
         'محاولة تهريب أُحبطت في المنافذ في 2024، ويعتمد استهداف المخاطر على البيانات المصرّح بها',
+    'Routes':
+        'المسارات',
+    'Origin and route are read one declaration at a time; transshipment through a third country is hard to see':
+        'يُقرأ المنشأ والمسار في كل بيان على حدة، فيصعب رصد المرور عبر بلد ثالث',
+    'Payments':
+        'المدفوعات',
+    'Transfers abroad are not matched to the goods they paid for; an advance with no import is hard to spot':
+        'لا تُطابَق الحوالات إلى الخارج بالبضائع التي دُفعت ثمنًا لها، فيصعب رصد دفعة مقدّمة لا تقابلها واردات',
+    'Forecasts':
+        'التوقعات',
+    'Duty due and the load on ports and labs are known days ahead, from the declaration, not from the order':
+        'تُعرف الرسوم المستحقة والأحمال على الموانئ والمختبرات من البيان الجمركي قبل الوصول بأيام، لا من الطلب',
+    'Measures':
+        'التدابير',
+    'A new duty or rule shows its effect in statistics months later, not shipment by shipment':
+        'يظهر أثر الرسم أو الاشتراط الجديد في الإحصاءات بعد أشهر، لا شحنةً بشحنة',
     'Underpaid duty is found after release, often when the goods are already sold.':
         'يُكتشف نقص الرسوم بعد الفسح، وكثيرًا ما تكون البضاعة قد بيعت.',
-    'Source: Broker prices: open price guides (msct.sa, KDL, 2025–26); ZATCA: advance submission rules (2025), clearance within two hours, smuggling (Customs Day 2025); customs committees: GSTC, decisions of 2025; customs duty: Ministry of Finance, 2025 actuals (Argaam).':
-        'المصدر: أسعار المخلّصين: الأسعار المعلنة (msct.sa، KDL، 2025–2026)؛ هيئة الزكاة والضريبة والجمارك: ضوابط التقديم المسبق (2025)، والفسح خلال ساعتين، والتهريب (اليوم الدولي للجمارك 2025)؛ اللجان الجمركية: الأمانة العامة للجان الزكوية والضريبية والجمركية، قرارات 2025؛ الرسوم الجمركية: الأرقام الفعلية لوزارة المالية 2025 (أرقام).',
+    'Source: Broker prices: open price guides (msct.sa, KDL, 2025–26); ZATCA: advance submission rules (2025), clearance within two hours, smuggling (Customs Day 2025), the declaration at least 48 hours before arrival (FASAH); customs committees: GSTC, decisions of 2025; customs duty: Ministry of Finance, 2025 actuals (Argaam); trade statistics: GASTAT, monthly.':
+        'المصدر: أسعار المخلّصين: الأسعار المعلنة (msct.sa، KDL، 2025–2026)؛ هيئة الزكاة والضريبة والجمارك: ضوابط التقديم المسبق (2025)، والفسح خلال ساعتين، والتهريب (اليوم الدولي للجمارك 2025)، وتقديم البيان الجمركي قبل الوصول بما لا يقل عن 48 ساعة (فسح)؛ اللجان الجمركية: الأمانة العامة للجان الزكوية والضريبية والجمركية، قرارات 2025؛ الرسوم الجمركية: الأرقام الفعلية لوزارة المالية 2025 (أرقام)؛ إحصاءات التجارة: الهيئة العامة للإحصاء، شهريًا.',
 
     # slide 6
     'Sila brings business and the state into a unified digital environment':
@@ -595,7 +611,7 @@ TEXT = {
 
     # slide 15
     "Import analytics: from a deal's price to a measure's effect":
-        'تحليلات الواردات: من سعر الصفقة إلى أثر الإجراء التجاري',
+        'تحليلات الواردات: من سعر الصفقة إلى أثر التدبير التجاري',
     'Deal prices':
         'أسعار الصفقات',
     'Market prices for each product and country from real contracts; undervaluation, dumping and the effect of duties on prices.':
@@ -614,14 +630,12 @@ TEXT = {
         'المستوردون والموردون والناقلون والبنوك عبر كل صفقاتهم؛ وشركات الواجهة والأنماط المتكررة.',
     'ZATCA, Ministry of Commerce, oversight bodies':
         'هيئة الزكاة والضريبة والجمارك، وزارة التجارة، جهات الرقابة',
-    'Forecasts':
-        'التوقعات',
     'Duty on shipments at sea weeks ahead; loads at ports, crossings and labs; supply of food and other critical goods.':
         'الرسوم على الشحنات في البحر قبل أسابيع؛ والأحمال في الموانئ والمنافذ والمختبرات؛ وإمدادات الغذاء والسلع الحيوية الأخرى.',
     'Ministry of Finance, Food Security Authority, Mawani':
         'وزارة المالية، الهيئة العامة للأمن الغذائي، موانئ',
     'Modelling measures':
-        'نمذجة الإجراءات',
+        'نمذجة التدابير',
     'How a new duty or requirement affects volumes, prices, countries and revenue; once in force, its effect shows on each shipment in Sila.':
         'كيف يؤثر رسم أو اشتراط جديد في الكميات والأسعار والدول والإيرادات؛ وبعد نفاذه يظهر أثره على كل شحنة في صلة.',
     'Ministry of Economy and Planning, GASTAT':
