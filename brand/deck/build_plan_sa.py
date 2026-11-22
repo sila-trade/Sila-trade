@@ -52,22 +52,24 @@ def divider(head, line, points):
 
 # ================================================================================================= 1 cover
 COVER_TEXT = ('<div style="font-size:84px;font-weight:600;line-height:1.05">The product and its economics</div>'
-              f'<p style="margin-top:30px;font-size:36px;line-height:1.3;font-weight:500;color:{NAVY};max-width:1010px">One digital environment for foreign trade, for business and the state, built on data and artificial intelligence</p>')
+              f'<p style="margin-top:30px;font-size:36px;line-height:1.3;font-weight:500;color:{NAVY};max-width:1010px">A unified digital environment for foreign trade, for business and the state, built on data and artificial intelligence</p>')
 slide(f"""
 {at(120, 64, 1180, COVER_TEXT)}
 """, hero="cover-film.jpg")
 
 # ================================================================================================= 2 summary
 EXEC = [
-    ("Sila: the digital environment for foreign trade.", "Business, banks and the state work in one environment from the same verified data. Artificial intelligence analyses every deal in it: for business, analytics on markets, prices and suppliers and answers to its questions; for customs and the agencies, signs of violations and proposed risk profiles; for the state, analytics for its decisions. Decisions stay with people and with the bodies that own them."),
+    ("Sila is a trade and customs platform.", "It puts everyone around a shipment into a unified digital environment: importers, exporters, forwarders, shipping agents, brokers, banks, customs and the approving agencies. Each document is sent once by its source, checked, and used by every party that needs it. Customs and the agencies see each import at or before departure, so they plan their inspections and tests before the goods arrive."),
     ("The problem.", "Saudi Arabia imports about SAR 950bn a year, and the documents behind it travel as copies by e-mail. Customs receives them only as uploads with the declaration. To keep release within two hours, ZATCA checks value after release, by audit, when the goods are often already sold."),
-    ("The value.", "The state gets duty shortfalls found before release, control before arrival and data for planning and trade policy. Business gets fast release, fewer requests and duty claims, and documents that customs and banks trust."),
-    ("The economics.", "Sila charges SAR 130 to check a shipment before arrival and SAR 300 for its declaration; joining, and the desks of customs and the agencies, are free. Each 1% of the Kingdom&#39;s 6.18m import declarations earns the platform SAR 26.6m a year; all of them, SAR 2.66bn."),
+    ("For importers.", "Every document of a shipment in one file, from the party that issues it; errors fixed by their senders while the goods are at sea; SABER and SFDA certificates in place before arrival, so the shipment is ready for two-hour clearance; fewer duty claims after release."),
+    ("For brokers.", "Each party sends its own documents into the client&#39;s file, and Sila chases whoever is late; the declaration&#39;s values come ready from documents their senders confirmed, with nothing retyped; errors go back to their sender before the broker declares in FASAH."),
+    ("For the state.", "Duty shortfalls found before release, inspections planned before arrival, and data for planning and trade policy."),
+    ("The economics.", "Sila charges SAR 130 to check a shipment and SAR 300 for its declaration; joining, the broker&#39;s desk and the desks of customs and the agencies are free. Each 1% of the Kingdom&#39;s 6.18m import declarations earns the platform SAR 26.6m a year."),
 ]
 
 slide(f"""
 {title("Summary")}
-{at(120, 192, 880, '<div class="txt">' + "".join(f'<p style="font-size:20px;line-height:1.55;margin-bottom:18px"><b>{h}</b> {t}</p>' for h, t in EXEC) + '</div>')}
+{at(120, 188, 880, '<div class="txt">' + "".join(f'<p style="font-size:19px;line-height:1.5;margin-bottom:14px"><b>{h}</b> {t}</p>' for h, t in EXEC) + '</div>')}
 <div style="position:absolute;left:1060px;top:196px;width:740px;height:700px;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:22px">
  {tile("SAR 950bn", "imports in 2025, a record")}
  {tile("6.18m", "import declarations a year, each a shipment Sila can check")}
@@ -87,7 +89,7 @@ WHO = [("file-check", "4,230", "customs clearance licences issued by ZATCA"),
        ("flask-conical", "26", "government agencies take part in clearance")]
 
 slide(f"""
-{title("Saudi imports: SAR 950bn a year without one digital environment")}
+{title("Saudi imports: SAR 950bn a year without a unified digital environment")}
 <div style="position:absolute;left:120px;top:196px;width:1680px;display:grid;grid-template-columns:repeat(4,1fr);gap:24px">
  {stat("SAR 949.8bn", "Imports, 2025", "Up 9%, a record, by GASTAT&#39;s figures", 46)}
  {stat("6.18m", "Import declarations, 2025", "And 760,000 export declarations, by ZATCA", 46)}
@@ -131,7 +133,6 @@ TRADER = [("SAR 300–800", "A declaration through a customs broker, by open pri
           ("Fines", "For late or missing advance submission of the manifest and the declaration at the seaports, since 29 October 2025")]
 STATE = [("SAR 243m", "A year for each 1% more customs duty collected, on SAR 24.3bn of duty in 2025"),
          ("SAR 277bn", "Budget deficit in 2025; the IMF calls for 3.3% of non-oil GDP more over 2026–30, mainly from non-oil revenue"),
-         ("SAR 847,592", "Of duty in one case, found by audit after release: freight and packing left out of the declared value"),
          ("80,000+", "Smuggling attempts stopped at the ports in 2024; risk targeting works from the declared data")]
 
 
@@ -153,10 +154,10 @@ slide(f"""
   <p style="font-size:19px;line-height:1.45;color:{NAVY};font-weight:500;padding-top:18px;border-top:1px solid {LINE}">Underpaid duty is found after release, often when the goods are already sold.</p>
  </div>
 </div>
-""", src="Broker prices: open price guides (msct.sa, KDL, 2025–26); ZATCA: advance submission rules (2025), clearance within two hours, smuggling (Customs Day 2025); customs committees: GSTC, decisions of 2025 (the case: GCC Common Customs Law art. 26); duty and deficit: Ministry of Finance, 2025 actuals (Argaam, Enterprise); IMF, 2025 Article IV concluding statement.")
+""", src="Broker prices: open price guides (msct.sa, KDL, 2025–26); ZATCA: advance submission rules (2025), clearance within two hours, smuggling (Customs Day 2025); customs committees: GSTC, decisions of 2025; duty and deficit: Ministry of Finance, 2025 actuals (Argaam, Enterprise); IMF, 2025 Article IV concluding statement.")
 
 # ================================================================================================= 6 the platform and AI
-PLATFORM4 = [("users", "Every party in one environment", "Each sends its documents once; every party to the deal that needs them uses them."),
+PLATFORM4 = [("users", "Every party in a unified environment", "Each sends its documents once; every party to the deal that needs them uses them."),
              ("shield-check", "Checked before arrival", "Documents checked against each other, the rules and import prices while the goods are at sea."),
              ("file-text", "Declaration and release", "The declaration is prepared from checked data; ZATCA decides on release in FASAH."),
              ("landmark", "Banks and payments", "Letters of credit and collections on the same set; each payment matched with the import.")]
@@ -172,9 +173,9 @@ def sol_card(head, rows, bg="#fff", border=CARD_LINE, dot=SEA_SOFT):
 
 
 slide(f"""
-{title("Sila brings business and the state into one digital environment")}
+{title("Sila brings business and the state into a unified digital environment")}
 <div style="position:absolute;left:120px;top:196px;width:1680px;display:grid;grid-template-columns:1fr 1fr;gap:28px">
-{sol_card("One environment", PLATFORM4)}
+{sol_card("A unified environment", PLATFORM4)}
 {sol_card("Analytics built on artificial intelligence", AI4, SEA_SOFT, mix(SEA, .2, SEA_SOFT), "#fff")}
 </div>
 {band(B + "Decisions stay with people:</b> AI analyses and proposes; ZATCA, the agencies and the banks decide in their own systems. Every check rests on a rule and its legal source, and gives the same result for the same documents.", y=790)}
@@ -377,7 +378,7 @@ slide(f"""
 
 # ================================================================================================= automated release
 NOW = [("server", "Release today", "The risk engine scores importers, exporters, brokers and declarations, with AI and network analysis, and releases automatically every shipment with no alert. It scores declared data and uploaded copies."),
-       ("scale", "Control after release", "Value is audited after release; disputes go to the customs committees: 4,200+ final decisions in 2025. In one, freight and packing left out of the value cost SAR 847,592 of duty."),
+       ("scale", "Control after release", "Value is audited after release; disputes go to the customs committees: 4,200+ final decisions in 2025."),
        ("hourglass", "What full automation still needs", "Documents it can trust: from the parties to the deal and checked before arrival. ZATCA already has the systems to release automatically.")]
 BRINGS = [("users", "Every party to the deal", "Documents from the parties, in one set"),
           ("shield-check", "Checked before arrival", "Value, origin, documents against each other"),
@@ -447,8 +448,8 @@ slide(f"""
 """, src="Duty and deficit: Ministry of Finance, 2025 actuals (Argaam, Enterprise); ZATCA annual reports 2023 and 2025 (post-clearance audit, authorized economic operators); National Transport and Logistics Strategy; World Bank LPI 2023.")
 
 # ================================================================================================= FOR BUSINESS
-divider("For business", "Fast release, lower costs and documents that customs and banks trust",
-        ["What business gets", "One environment for every party to the deal", "Errors found before the goods arrive", "Records everyone can rely on", "Weeks at sea become working time"])
+divider("For importers and brokers", "Fast release, lower costs, no retyping and documents that customs and banks trust",
+        ["What importers get", "What brokers get", "A unified environment for every party to the deal", "Errors found before the goods arrive", "Records everyone can rely on", "Weeks at sea become working time"])
 
 # ================================================================================================= what business gets
 BIZ6 = [("timer", "Fast release", "2 hours", "ZATCA&#39;s clearance time once every requirement is met; in Sila the documents and approvals are complete before arrival", "Less storage and demurrage at the port"),
@@ -459,12 +460,40 @@ BIZ6 = [("timer", "Fast release", "2 hours", "ZATCA&#39;s clearance time once ev
         ("calendar-check", "Advance submission", "On time", "mandatory at the seaports and fined when late; in Sila the documents and the SABER and SFDA certificates are complete before the deadline", "No goods waiting in port for a document")]
 
 slide(f"""
-{title("Business gets fast release, lower costs and certainty")}
+{title("Importers get fast release, lower costs and certainty")}
 <div style="position:absolute;left:120px;top:196px;width:1680px;display:grid;grid-template-columns:repeat(3,1fr);gap:22px 28px">
 {"".join(value_card(*v) for v in BIZ6)}
 </div>
 {band(B + "What Sila charges:</b> SAR 130 to check a shipment before arrival, and SAR 300 for its declaration.", OK, OK_SOFT, y=880)}
 """, src="ZATCA: clearance within two hours, advance submission at the seaports (2025); customs committees: GSTC, decisions of 2025; broker prices: open price guides (msct.sa, KDL, 2025–26); SABER (SASO), SFDA.")
+
+# ================================================================================================= what brokers get
+# the Kuwait broker deck's (build_broker.py) office day, today and with Sila, row for row, on Saudi systems
+BROKER_TODAY = ["The broker chases the supplier, the forwarder and the shipping agent for documents, by e-mail and phone.",
+                "The declaration is retyped into FASAH from scans and photos.",
+                "Errors show up after filing, as requests from customs and the agencies.",
+                "Each client&#39;s papers sit across inboxes, chats and folders."]
+BROKER_WITH = ["Each party sends its own documents into the file. Sila asks them, and chases whoever is late.",
+               "The declaration&#39;s values come ready to copy, from documents their senders confirmed.",
+               "Each document is checked as it arrives. What is wrong goes back to whoever sent it, before the broker declares.",
+               "Every client&#39;s files, papers and messages on one desk, for the whole team."]
+
+
+def before_after(y=196, row=126):
+    def col(head, lines, dark):
+        fg = NAVY if dark else BODY
+        rows = "".join(f'<div style="height:{row}px;display:flex;align-items:center;{"" if k == 0 else f"border-top:1px solid {LINE};"}">'
+                       f'<p style="font-size:22px;line-height:1.4;color:{fg}">{t}</p></div>' for k, t in enumerate(lines))
+        return (f'<div class="card{" dark" if dark else ""}" style="padding:26px 36px 8px">'
+                f'<div style="font-size:24px;font-weight:600;color:{OK if dark else BAD};padding-bottom:12px">{head}</div>{rows}</div>')
+    return at(120, y, 1680, f'<div style="display:grid;grid-template-columns:1fr 1fr;gap:28px">{col("Today", BROKER_TODAY, False)}{col("With Sila", BROKER_WITH, True)}</div>')
+
+
+slide(f"""
+{title("Brokers stop chasing, retyping and correcting")}
+{before_after()}
+{band(B + "Free for brokers, for every client and every file.</b> The broker files in FASAH as today, and customs decides there.", y=880)}
+""", src="Sila for customs brokers: the broker&#39;s desk, the declaration sheet and the filing package, on the platform in service (October 2026), with FASAH as the customs system.")
 
 # ================================================================================================= one environment
 P.SENDS = [("package", "Supplier abroad", "Invoice, packing list, certificate of origin attested by its chamber"),
@@ -481,7 +510,7 @@ SYNERGY = [("file-check", "One set per shipment", "The declaration, the bank&#39
            ("banknote", "Any terms of payment", "Advance, open account, collection, credit; the bank joins when it is part of the deal.")]
 
 slide(f"""
-{title("Every party to the deal works in one environment")}
+{title("Every party to the deal works in a unified environment")}
 {P.ecosystem()}
 <div style="position:absolute;left:120px;top:832px;width:1680px;display:grid;grid-template-columns:repeat(3,1fr);gap:28px">
 {"".join(f'<div class="card" style="padding:22px 26px;background:{SEA_SOFT};border-color:{mix(SEA, .2, SEA_SOFT)}">{item(i, h, t, SEA, "#fff", 44, 20, 17)}</div>' for i, h, t in SYNERGY)}
@@ -582,7 +611,7 @@ PRICES = [("Check before arrival", "SAR 130", "a shipment",
            ["Prepared from checked data, nothing keyed in from scans", "Filed in FASAH"],
            "Reference", "Today&#39;s open prices: SAR 300–800 a declaration; SAR 300 is the bottom"),
           ("For everyone", "Free", "",
-           ["Joining, for every party to a deal", "The desks of customs and the agencies", "Verifying a document by its number"],
+           ["Joining, for every party to a deal", "The broker&#39;s desk, for every client and file", "The desks of customs and the agencies", "Verifying a document by its number"],
            "Who is charged", "The importer, per shipment")]
 
 
