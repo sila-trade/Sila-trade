@@ -3,13 +3,13 @@ import { PAYMENT_KINDS, throughBanks, type ActsSeen, type ChecklistItem, type Do
 import { CARRIAGE_TYPES } from "../catalog";
 import { sellerCarries } from "../incoterms";
 import { BEFORE_PAYMENT } from "../bank";
-import { brokerAwaited } from "../stage";
+import { brokerAwaited, clearanceOf, clearanceParty } from "../stage";
 import { isApproval, permitsFirst, type StepKey } from "../process";
 import { AGENT_ISSUES, fromFiling, gateOf, isOpen, MADE_FROM, ON_ARRIVAL } from "../engine";
 import { isRequested } from "../rows";
 import { choicesOf, holds, ORDERS } from "./flows";
 import { observe, paperToBank } from "./trace";
-import { billIssuer, billShipper, draftBill, eblInSila, eblOnFile } from "../bills";
+import { billAmendAsked, billIssuerOnFile, billShipper, draftBill, eblDocsOf, eblInSila, eblOnFile } from "../bills";
 import { billRow } from "../catalog";
 import { originalsOwed } from "../originals";
 import { amendmentOf, bankHoldOf, creditCancelOf } from "../money";
@@ -26,7 +26,7 @@ import { amendmentAsked } from "../rows";
  */
 
 /** The part a company plays on a file: who does an act, and who asks for it. */
-export type Role = "importer" | "supplier" | "broker" | "forwarder" | "line" | "agent" | "bank" | "sellerBank" | "clearing" | "booking" | "issuer" | "shipper";
+export type Role = "importer" | "supplier" | "broker" | "awaited" | "arranger" | "forwarder" | "line" | "agent" | "bank" | "sellerBank" | "clearing" | "booking" | "issuer" | "shipper";
 
 /** One act of the case plan. `done`: the event (trace.ts observe) that says it happened ("a|b": either). */
 export type Act = {
@@ -36,6 +36,9 @@ export type Act = {
   name?: Bi;
   source: string;
   by: Role;
+  /** The company that does it where the file names it beyond the role (the originals go from whoever holds the bill's set:
+   * the supplier, the company it handed its documents to, the carrier issuing an eBL's paper set). */
+  who?: (st: Pick<State, "docs" | "bankSets">, s: Shipment) => string | undefined;
   /** Who asks for it, where the trade has someone ask (the consignee's side asks the carrier's agent for the delivery order). */
   asks?: Role;
   doc?: DocType;
@@ -49,6 +52,8 @@ export type Act = {
    * one but the delivery order is in and checked.
    */
   due?: string[];
+  /** The events that end it undone (CMMN's exit criterion): an eBL's acts once its carrier issued paper in its place. */
+  exit?: string[];
   /** One a party may take and is never waited on for (CMMN's discretionary item): the broker's working draft. */
   optional?: true;
   /** One taken up before the time it waits for: the transport document is booked and drafted before the goods are on board. */
@@ -88,8 +93,17 @@ export const ACTS: Act[] = [
     by: "supplier", asks: "bank", stage: "credit", done: "cancel:answered", due: ["cancel:sent"], when: { payment: ["lc"] }, if: (_st, s) => !!creditCancelOf(s) },
   { id: "cancel.record", source: "UCP 600 Art. 10(a)",
     by: "bank", asks: "importer", stage: "credit", done: "cancel:recorded", due: ["cancel:answered"], when: { payment: ["lc"] }, if: (_st, s) => !!creditCancelOf(s) },
+  // (the broker's appointment: the importer's to sign, with the brokerage it chooses or the one the party it left the
+  // clearance to names; the brokerage answers it, and takes the shipment. Kuwait Customs Law 10/2003 Art. 129 (licensed
+  // brokers act under the owner's authorisation); TRADE-FLOWS S1-S2)
+  { id: "broker.name", name: b("Name the customs broker", "تسمية المخلّص الجمركي"), source: "Kuwait customs broker's mandate; TRADE-FLOWS S1 (clearance left to another party)",
+    by: "arranger", asks: "importer", stage: "papers", done: "broker:named", if: (_st, s) => !!clearanceOf(s) },
+  { id: "broker.join", name: b("Register on Sila", "التسجيل في صلة"), source: "TRADE-FLOWS S1 (a brokerage invited by e-mail)",
+    by: "broker", asks: "importer", stage: "papers", done: "broker:joined", if: (_st, s) => !!brokerAwaited(s) && !s.broker },
+  { id: "broker.appoint", name: b("Appoint the customs broker", "تفويض المخلّص الجمركي"), source: "Kuwait Customs Law 10/2003 Art. 129 (the owner's authorisation); TRADE-FLOWS S1",
+    by: "importer", doc: "MANDATE", stage: "papers", done: "broker:asked|broker:in", due: ["broker:named", "broker:joined"], if: (_st, s) => s.checklist.some((i) => i.type === "MANDATE") },
   { id: "broker.accept", name: b("Accept or decline the shipment", "قبول الشحنة أو الاعتذار عنها"), source: "Kuwait customs broker's mandate; TRADE-FLOWS S2",
-    by: "broker", asks: "importer", stage: "papers", done: "broker:in" },
+    by: "awaited", asks: "importer", stage: "papers", done: "broker:in", due: ["broker:asked"] },
   { id: "credit.apply", name: b("Apply for the letter of credit", "طلب فتح الاعتماد المستندي"), source: "UCP 600 Art. 2 (applicant); TRADE-FLOWS P4.2",
     by: "importer", stage: "credit", done: "credit:asked", when: { payment: ["lc"], drawn: false } },
   { id: "credit.issue", name: b("Issue the letter of credit", "إصدار الاعتماد المستندي"), source: "UCP 600 Art. 2, 7 (issuing bank); TRADE-FLOWS P4.4",
@@ -128,33 +142,43 @@ export const ACTS: Act[] = [
     by: "bank", asks: "supplier", stage: "payment", done: "bank:remitted", when: { payment: ["cad"] } },
   // (the originals that go to the importer direct, by courier or with the truck: the bills, and the certificates on paper)
   { id: "originals.send", source: "Hague-Visby Art. III(3); TRADE-FLOWS P1.4; originals.ts originalsOwed",
-    by: "supplier", asks: "importer", stage: "shipping", done: "originals:sent|bill:in", if: (st, s) => originalsOwed(st, s)?.how !== undefined && originalsOwed(st, s)?.how !== "bank" },
+    by: "supplier", who: (st, s) => originalsOwed(st, s)?.from, asks: "importer", stage: "shipping", done: "originals:sent|bill:in", if: (st, s) => originalsOwed(st, s)?.how !== undefined && originalsOwed(st, s)?.how !== "bank" },
   { id: "originals.receive", source: "TRADE-FLOWS P1.4–P1.5 (handed in for the delivery order)",
-    by: "importer", stage: "shipping", done: "bill:in", due: ["originals:sent"], if: (st, s) => !!originalsOwed(st, s)?.bills && originalsOwed(st, s)?.how !== "bank" },
+    by: "importer", stage: "shipping", done: "bill:in", due: ["originals:sent"], if: (st, s) => !!originalsOwed(st, s)?.bills && originalsOwed(st, s)?.how !== "bank" && !throughBanks(s) },
   { id: "carriage.book", source: "Incoterms 2020 B4 (the buyer contracts the carriage under E and F terms); TRADE-FLOWS S5",
     by: "booking", stage: "shipping", done: "loaded|in:transport", entry: [], when: { books: ["buyer"] }, outside: true },
   // (an eBL the seller's carriage brings: the seller names the line that issues it in Sila)
   { id: "line.name", source: "Incoterms 2020 A4 (the seller contracts for carriage); DCSA eBL 3.0 (the carrier issues)",
-    by: "supplier", asks: "importer", stage: "shipping", done: "bill:issuer", entry: ["asked:seller-docs"], if: (_st, s) => eblInSila(s) && (billRow(s)?.owner === s.exporter || (!!s.line && billRow(s)?.owner === s.line)) },
+    by: "supplier", asks: "importer", stage: "shipping", done: "bill:issuer", entry: ["asked:seller-docs"], if: (st, s) => issuingInSila(st, s) && (billRow(s)?.owner === s.exporter || (!!s.line && billRow(s)?.owner === s.line)) },
+  // (an eBL is issued only between companies Sila has verified: the issuer before it drafts, the shipper before the issue;
+  // the company gives its papers, Sila's reviewer verifies them)
+  { id: "issuer.verify", source: "Sila's eBL rulebook (verified parties); DCSA eBL 3.0 (platform participants)",
+    by: "issuer", stage: "shipping", done: "issuer:verified", due: ["bill:issuer"], if: (st, s) => issuingInSila(st, s) },
+  { id: "shipper.verify", source: "Sila's eBL rulebook (verified parties); DCSA eBL 3.0 (platform participants)",
+    by: "shipper", stage: "shipping", done: "shipper:verified", if: (st, s) => issuingInSila(st, s) },
   { id: "bl.draft", source: "DCSA eBL 3.0 (draft); the carrier's practice: the draft goes to the shipper before issue",
-    by: "issuer", asks: "shipper", stage: "shipping", done: "bill:checking", due: ["bill:issuer"], if: (_st, s) => !!draftBill(s) || eblInSila(s) },
+    by: "issuer", asks: "shipper", stage: "shipping", done: "bill:checking", due: ["bill:issuer", "issuer:verified"], if: (st, s) => !!draftBill(s) || issuingInSila(st, s) },
   { id: "bl.check", source: "DCSA eBL 3.0 (approve the draft); UCP 600 Art. 14 (what the bill must state)",
     by: "shipper", asks: "issuer", stage: "shipping", done: "bill:approved", due: ["bill:checking"], if: (_st, s) => !!draftBill(s) },
   // (the eBL issued once the goods are on board, from its approved draft: DCSA's ISSUED)
+  // (its holder asked the issuer to amend the bill issued, the bank having refused it: the issuer amends and reissues it,
+  // the holder keeping it; DCSA eBL 3.0 (amendment). An exception item: there while the amendment is asked)
+  { id: "bl.amend", source: "DCSA eBL 3.0 (amendment to an issued eBL); Hague-Visby Rules Art. III(3)",
+    by: "issuer", asks: "supplier", stage: "shipping", done: "bill:amended", entry: [], if: (_st, s) => billAmendAsked(s) },
   { id: "bl.issue", source: "DCSA eBL 3.0 (issue); Hague-Visby Rules Art. III(3), (7) (the shipped bill on demand)",
-    by: "issuer", asks: "shipper", stage: "shipping", doc: "BL", done: "in:transport", due: ["bill:approved", "loaded"], if: (_st, s) => eblInSila(s) },
+    by: "issuer", asks: "shipper", stage: "shipping", doc: "BL", done: "in:transport", due: ["bill:approved", "loaded", "shipper:verified"], if: (st, s) => issuingInSila(st, s) },
   { id: "ebl.pass", source: "DCSA eBL 3.0 (transfer of title); UCP 600 Art. 14; URC 522 Art. 6",
-    by: "supplier", asks: "bank", stage: "payment", done: "ebl:to-bank|originals:held", due: ["set:sent"], when: { payment: BANKS }, if: (st, s) => eblOnFile(st, s) || eblInSila(s) },
+    by: "supplier", asks: "bank", stage: "payment", done: "ebl:to-bank|originals:held", due: ["set:sent"], when: { payment: BANKS }, exit: ["ebl:paper"], if: (st, s) => eblOnFile(st, s) || eblInSila(s) },
   // (the title to the importer: from its bank once the documents are taken up, a bank's release under an eBL; else from
   // the seller itself, as the sale has it)
   { id: "ebl.release", source: "DCSA eBL 3.0 (transfer of title); UCP 600 Art. 16; URC 522 Art. 7",
-    by: "bank", asks: "importer", stage: "payment", done: "ebl:with-importer", entry: ["bank:released|bank:accepted"], due: ["ebl:to-bank"], when: { payment: BANKS }, if: (st, s) => eblOnFile(st, s) || eblInSila(s) },
+    by: "bank", asks: "importer", stage: "payment", done: "ebl:with-importer", entry: ["bank:released|bank:accepted"], due: ["ebl:to-bank"], when: { payment: BANKS }, exit: ["ebl:paper"], if: (st, s) => eblOnFile(st, s) || eblInSila(s) },
   { id: "ebl.give", source: "DCSA eBL 3.0 (transfer of title); the sale contract",
-    by: "supplier", asks: "importer", stage: "shipping", done: "ebl:with-importer", due: ["in:transport"], when: { payment: ["advance", "open", "ncv"] }, if: (st, s) => eblOnFile(st, s) || eblInSila(s) },
+    by: "supplier", asks: "importer", stage: "shipping", done: "ebl:with-importer", due: ["in:transport"], when: { payment: ["advance", "open", "ncv"] }, exit: ["ebl:paper"], if: (st, s) => eblOnFile(st, s) || eblInSila(s) },
   { id: "ebl.surrender", source: "DCSA eBL 3.0 (surrender for delivery)",
-    by: "importer", asks: "agent", stage: "arrival", done: "ebl:surrendering", due: ["ebl:with-importer", "arrived"], if: (st, s) => eblOnFile(st, s) || eblInSila(s) },
+    by: "importer", asks: "agent", stage: "arrival", done: "ebl:surrendering", due: ["ebl:with-importer", "arrived"], exit: ["ebl:paper"], if: (st, s) => eblOnFile(st, s) || eblInSila(s) },
   { id: "ebl.accept", source: "DCSA eBL 3.0 (surrender accepted)",
-    by: "agent", asks: "importer", stage: "arrival", done: "ebl:surrendered", due: ["ebl:surrendering"], if: (st, s) => eblOnFile(st, s) || eblInSila(s) },
+    by: "agent", asks: "importer", stage: "arrival", done: "ebl:surrendered", due: ["ebl:surrendering"], exit: ["ebl:paper"], if: (st, s) => eblOnFile(st, s) || eblInSila(s) },
   // (goods consigned to the importer's bank, by air or road: released by it once the documents are, URC 522 Art. 10)
   { id: "goods.release", source: "URC 522 Art. 10 (goods consigned to the bank); the bank's release to the importer",
     by: "bank", asks: "importer", stage: "arrival", done: "goods:free", due: ["bank:released|bank:accepted"], if: (_st, s) => !!bankHoldOf(s) },
@@ -179,6 +203,10 @@ export function orgIn(s: Shipment, role: Role): string | undefined {
     case "importer": return s.importer;
     case "supplier": return s.exporter;
     case "broker": return s.broker ?? brokerAwaited(s);
+    // (the brokerage the file waits for, asked to take it on: a new one where the importer changes its broker)
+    case "awaited": return brokerAwaited(s) ?? s.broker;
+    // (the party the importer left the clearance to, which names the brokerage)
+    case "arranger": return clearanceParty(s);
     case "forwarder": return s.forwarder;
     case "line": return s.line;
     case "agent": return s.agent;
@@ -189,15 +217,16 @@ export function orgIn(s: Shipment, role: Role): string | undefined {
     // (whoever books the carriage under E and F terms: the importer's forwarder, else the importer; Incoterms 2020 B4)
     case "booking": return s.forwarder && s.forwarder !== s.line ? s.forwarder : s.importer;
     // (the bill drafted in Sila: its issuer, the line or a forwarder for its house bill, and the shipper who checks it)
-    case "issuer": return billIssuer(s) ?? issuerOnRow(s);
-    case "shipper": return billShipper(s);
+    case "issuer": return billIssuerOnFile(s);
+    case "shipper": return billShipper(s) ?? s.exporter;
   }
 }
 
+/** The file's eBL issued in Sila: an eBL file whose eBL didn't come from elsewhere (another platform, the carrier's own
+ * system, attached), where Sila's own issuing has no part. */
+const issuingInSila = (st: Pick<State, "docs">, s: Shipment) => eblInSila(s) && (!!draftBill(s) || !eblDocsOf(st, s).length);
 /** The credit's amendment asked of its bank, or issued (the trace's amend:asked). */
 const amendmentCycle = (st: Pick<State, "docs">, s: Shipment) => s.checklist.some((i) => i.type === "LC" && !!amendmentAsked(i)) || s.docs.some((d) => st.docs[d]?.type === "LC" && !!amendmentOf(st.docs[d]));
-/** Who issues the bill before its draft is started: the line or forwarder its row was put to (actions.ts askLine). */
-const issuerOnRow = (s: Shipment) => { const o = billRow(s)?.owner; return o && o !== s.exporter && o !== s.importer ? o : undefined; };
 
 /** The events a checklist row's sending is held to in the trade's order: its own, and those of the set it belongs to. */
 function rowEvents(s: Shipment, i: ChecklistItem): string[] {
@@ -306,10 +335,10 @@ export function actsNow(st: Pick<State, "requests" | "notices" | "bankSets" | "d
     // (an act taken up before its time waits for nothing else but the time: it is open, and done once the time has come)
     const early = !!act.early && on.length > 0 && on.every((e) => !!TIMES[e] && before(s, [e]).every((x) => has(ev, x)));
     // (a company not on Sila, and not asked by a link either, does nothing in Sila: its act falls to whoever asked for it)
-    const by = row ? row.owner : orgIn(s, act.by), off = !!by && !!st.orgs[by] && !reachableOn(st, by, s);
+    const by = row ? row.owner : act.who?.(st, s) ?? orgIn(s, act.by), off = !!by && !!st.orgs[by] && !reachableOn(st, by, s);
     const asker = act.asks ? orgIn(s, act.asks) : undefined;
-    return { act, org: off && asker ? asker : by, row: row?.key, state: done ? "done" : on.length && !early ? "waiting" : "open", on, ...((off && asker) || act.outside ? { offline: true as const } : {}) };
-  });
+    return { act, org: off && asker ? asker : by, row: row?.key, state: done ? "done" as const : on.length && !early ? "waiting" as const : "open" as const, on, ...((off && asker) || act.outside ? { offline: true as const } : {}) };
+  }).filter((a) => a.state === "done" || !a.act.exit?.some((e) => has(ev, e)));
   return Object.assign(list, { events: ev });
 }
 

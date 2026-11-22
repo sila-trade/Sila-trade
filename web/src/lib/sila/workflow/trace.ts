@@ -1,20 +1,22 @@
 import { BEFORE_PAYMENT, callsOnFile, eucp } from "../bank";
-import { billRow, CARRIAGE_TYPES } from "../catalog";
+import { CARRIAGE_TYPES } from "../catalog";
 import { certsToBank, paperOnly } from "../originals";
+import { eblReady } from "../kyb";
 import { isApproval, permitsFirst } from "../process";
 import { BANK_ACTS, throughBanks, type Shipment, type State } from "../types";
 import { readyTitle } from "../titles";
-import { billIssuedOnce, billIssuer, billStage, eblInSila, eblActiveHolder, eblBackOnPaper, eblDocsOf, eblOnFile, eblReached, guaranteeOf, eblOffSila, isSurrenderedEbl, isSurrenderingEbl, originalsReceived, originalsSending, surrenderAsk, telexRelease } from "../bills";
+import { billIssuedOnce, eblHolderOf, billIssuerOnFile, billShipper, billStage, eblInSila, eblActiveHolder, eblBackOnPaper, eblDocsOf, eblOnFile, eblReached, guaranteeOf, eblOffSila, isSurrenderedEbl, isSurrenderingEbl, originalsReceived, originalsSending, surrenderAsk, telexRelease } from "../bills";
 import { amendmentAsked, docIn, rowDocId } from "../rows";
 import { DAY, declStage, isReleased, preparable } from "../engine";
-import { isCancelled, openedShipped, orderAnswer } from "../stage";
+import { brokerAskedOn, brokerAwaited, clearanceNaming, clearanceOf, isCancelled, openedShipped, orderAnswer } from "../stage";
 import { actsOf, adviceOf, replacementOf, bankHoldOf, holdReleased, paysAtMaturity, advanceReceivedOf, advanceSentOf, amendmentOf, amendmentState, bankReleaseOf, cancelAnswer, cancelOutcome, cancelSent, collectingAnswer, creditCancelOf, presentedOn, receivedOf, setOriginalsSent } from "../money";
 
 /**
  * What a file shows has happened, as the events the orders (flows.ts) are written in. Read from the state at a moment;
  * a walk through the file reads it after each act and keeps the order in which each event first holds:
  *
- * - `open`; `broker:in` once the broker has the file; `order:accepted` once the supplier accepted the order
+ * - `open`; `broker:in` once the broker has the file (`broker:asked` once asked to take it, `broker:named` once it is the
+ *   importer's to appoint, `broker:joined` once the one invited is on Sila); `order:accepted` once the supplier accepted the order
  * - `docs:ready`: every document but the delivery order in and checked, the declaration can be prepared
  * - `asked:<TYPE>@<role>`: Sila asked the party in that role for the document (`supplier`, `forwarder`, `bank`, `agent`,
  *   `importer`); `asked:seller-docs`: the seller asked for its shipping documents (anything but its proforma and the
@@ -35,12 +37,20 @@ import { actsOf, adviceOf, replacementOf, bankHoldOf, holdReleased, paysAtMaturi
  *   the beneficiary), `cancel:answered` (the beneficiary agreed or kept the credit), `cancel:recorded` (the bank
  *   recorded the outcome); `cancelled`: the file closed; `cancelled:credit`: closed by its credit's cancellation
  */
-export function observe(st: Pick<State, "requests" | "notices" | "bankSets" | "docs">, s: Shipment, now: number): Set<string> {
+export function observe(st: Pick<State, "requests" | "notices" | "bankSets" | "docs"> & Partial<Pick<State, "orgs" | "mandates">>, s: Shipment, now: number): Set<string> {
   const e = new Set<string>(["open"]);
   // (the importer's forwarder may be the shipping agent at the port too: asked for the transport document, it is the forwarder)
   const role = (org: string) => org === s.exporter ? "supplier" : org === s.importer ? "importer" : org === s.bank ? "bank" : org === s.forwarder ? "forwarder" : org === s.agent ? "agent" : org === s.broker ? "broker" : "other";
   const asked = new Set(st.requests.filter((r) => r.shipment === s.id).flatMap((r) => r.keys.map((k) => `${k}@${r.to}`)));
-  if (s.broker) e.add("broker:in");
+  // (the broker the file waits for has it once it accepted: a file put to another broker is the new one's from its answer)
+  const awaited = brokerAwaited(s);
+  if (s.broker && (!awaited || awaited === s.broker)) e.add("broker:in");
+  // (the brokerage asked: the shipment put to it, or its first appointment signed and waiting for its answer)
+  if (awaited && awaited !== s.broker && (!!brokerAskedOn(s) || (st.mandates ?? []).some((m) => m.importer === s.importer && m.broker === awaited && m.state === "requested"))) e.add("broker:asked");
+  // (the brokerage is the importer's to appoint: nobody else names it, or the party it left the clearance to named it)
+  if (!clearanceOf(s) || !!clearanceNaming(s) || !!s.broker || !!awaited) e.add("broker:named");
+  // (and a brokerage it invited by e-mail is on Sila to be appointed)
+  if (!awaited || !!s.broker || !!st.orgs?.[awaited]?.member) e.add("broker:joined");
   // the supplier accepted the order (a file opened once the goods had left, or drawn under another's credit, had its
   // deal struck before)
   if (orderAnswer(s) === "accepted" || openedShipped(s) || s.drawnUnder) e.add("order:accepted");
@@ -74,8 +84,14 @@ export function observe(st: Pick<State, "requests" | "notices" | "bankSets" | "d
   if (originalsSending(s)) e.add("originals:sent");
   // the bill drafted in Sila: with its shipper to check, and approved for issue (DCSA eBL: DRAFT, APPROVED, ISSUED)
   const bill = billStage(s);
-  // the transport document's issuer on the file: the line or forwarder its row was put to, or its draft's
-  { const o = billRow(s)?.owner; if (billIssuer(s) || (o && o !== s.exporter && o !== s.importer)) e.add("bill:issuer"); }
+  // the transport document's issuer on the file: the line or forwarder its row was put to, or its draft's; and, for an eBL,
+  // the issuer and the shipper verified by Sila (kyb.ts eblReady)
+  { const o = billIssuerOnFile(s), sh = billShipper(s) ?? s.exporter;
+    if (o) e.add("bill:issuer");
+    if (o && st.orgs && eblReady({ orgs: st.orgs }, o)) e.add("issuer:verified");
+    if (sh && st.orgs && eblReady({ orgs: st.orgs }, sh)) e.add("shipper:verified");
+    // (issued once, the bill was issued between verified companies)
+    if (billIssuedOnce(s)) { e.add("issuer:verified"); e.add("shipper:verified"); } }
   if (billIssuedOnce(s) || (bill && bill !== "draft" && bill !== "changes")) e.add("bill:checking");
   if (billIssuedOnce(s) || bill === "approved" || bill === "issued") e.add("bill:approved");
   // the eBL's title: with the importer's bank, with the importer, surrendered for the goods (or switched to paper)
@@ -85,6 +101,9 @@ export function observe(st: Pick<State, "requests" | "notices" | "bankSets" | "d
   if (ebls.some((d) => (isSurrenderingEbl(d) && surrenderAsk(d)?.why === "delivery") || isSurrenderedEbl(d))) e.add("ebl:surrendering");
   if (ebls.some((d) => isSurrenderedEbl(d))) e.add("ebl:surrendered");
   if (ebls.some((d) => eblBackOnPaper(d))) e.add("ebl:paper");
+  // (switched to paper with the importer holding it, the carrier issues the set to it and sends it by courier: on their way
+  // from the switch; originals.ts originalsOwed, the carrier as sender)
+  if (ebls.some((d) => eblBackOnPaper(d) && eblHolderOf(d) === s.importer)) e.add("originals:sent");
   // (surrendered by the importer, the title was with it: what happened stays so)
   if (e.has("ebl:surrendering")) e.add("ebl:with-importer");
   // (an eBL not held on Sila, attached as a document or on another platform: surrendered outside Sila, if at all)
@@ -164,13 +183,13 @@ export const PAY_AHEAD = 7 * DAY;
 /** Whether `observe` records this event: what an order may be written in (a document type by the catalog's names). */
 export function recorded(ev: string, types: string[]): boolean {
   const [k, v = ""] = ev.split(":");
-  if (["open", "loaded", "arrived", "guarantee", "cancelled", "cancelled:credit", "order:accepted", "docs:ready", "goods:released", "maturing", "matured", "draft:paid", "originals:sent", "set:originals", "originals:held", "bank:advised", "bill:issuer", "bill:checking", "bill:approved", "in:approvals", "ebl:to-bank", "ebl:with-importer", "ebl:surrendering", "ebl:surrendered", "ebl:paper", "ebl:outside", "goods:free"].includes(ev)) return true;
+  if (["open", "loaded", "arrived", "guarantee", "cancelled", "cancelled:credit", "order:accepted", "docs:ready", "goods:released", "maturing", "matured", "draft:paid", "originals:sent", "set:originals", "originals:held", "bank:advised", "bill:issuer", "issuer:verified", "shipper:verified", "bill:checking", "bill:approved", "bill:amended", "in:approvals", "ebl:to-bank", "ebl:with-importer", "ebl:surrendering", "ebl:surrendered", "ebl:paper", "ebl:outside", "goods:free"].includes(ev)) return true;
   if (k === "amend") return ["asked", "issued", "answered"].includes(v);
   if (k === "cancel") return ["asked", "sent", "answered", "recorded"].includes(v);
   if (k === "asked") { const [what, who] = v.split("@"); return (what === "seller-docs" && !who) || ((what === "transport" || types.includes(what)) && ["supplier", "importer", "bank", "agent", "forwarder", "broker", "other"].includes(who)); }
   if (k === "in") return ["seller-docs", "credit-docs", "transport", "permits-first"].includes(v) || types.includes(v);
   if (k === "bank") return ["named", "taken", "received"].includes(v) || (BANK_ACTS as readonly string[]).includes(v);
-  return ["broker:in", "credit:asked", "credit:in", "advance:said", "advance:received", "bill:in", "terms:given", "set:sent", "importer:honoured", "told:ready", "decl:draft", "decl:approved", "decl:filed"].includes(ev);
+  return ["broker:in", "broker:asked", "broker:named", "broker:joined", "credit:asked", "credit:in", "advance:said", "advance:received", "bill:in", "terms:given", "set:sent", "importer:honoured", "told:ready", "decl:draft", "decl:approved", "decl:filed"].includes(ev);
 }
 
 /** The choices a file was opened with, as the orders read them (flows.ts, where the file's steps read them too). */

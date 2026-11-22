@@ -12,7 +12,7 @@ import type { Shipment } from "@core/types";
  * table without them fails here, before any screen reads it.
  */
 describe("act words", () => {
-  const entry = (id: string) => (id === "importer.honour" ? "plan.honour" : `plan.${id}`);
+  const entry = (id: string) => (id === "importer.honour" ? "plan.honour" : id.endsWith(".verify") ? "plan.verify" : `plan.${id}`);
   it.each(ACTS.map((a) => [a.id]))("%s has its forms in the catalogue", (id) => {
     expect(MESSAGES).toHaveProperty(entry(id));
     for (const form of ["do", "other", "done"]) for (const lang of ["en", "ar"] as const) {

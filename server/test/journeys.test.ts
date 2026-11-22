@@ -20,6 +20,7 @@ if (process.env.SILA_LEAD === "acts") leadFrom("acts");
 import { originalsOwed } from "@core/originals";
 import { eblLive, guaranteeStage, originalsAt } from "@core/bills";
 import { fileViewHere, guideSteps, pageNames, pageThings, partyFilePage } from "@core/file-page";
+import { fileSteps } from "@core/workflow/act-plan";
 import { ownFilePage } from "@core/own-page";
 import { customsFilePage } from "@core/customs-page";
 import { declarationSheetPage } from "@core/declaration-page";
@@ -1402,7 +1403,7 @@ function screens(where: string, notices: State["notices"], mails: State["mails"]
     // the broker, shown neither the proforma nor when the documents came in, read the loading above the order's acceptance)
     { const v = view(org), seen = v.shipments.find((x) => x.id === s.id);
       if (seen) {
-        const whole = stepsOf(s, now, !creditPending(st, s), st.bankSets ?? [], st.docs).map((x) => x.key), mine = guideSteps(v, seen, org, now).map((x) => x.key);
+        const whole = fileSteps(st, s, now).map((x) => x.key), mine = guideSteps(v, seen, org, now).map((x) => x.key);
         const at = mine.map((k) => whole.indexOf(k)).filter((i) => i >= 0);
         if (at.some((i, n) => n > 0 && i < at[n - 1])) problems.push(`${where}: ${owns(nm(org))} steps run ${mine.join(" > ")}; the file's ${whole.join(" > ")}`);
       } }

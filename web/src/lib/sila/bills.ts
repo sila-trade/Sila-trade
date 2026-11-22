@@ -326,6 +326,12 @@ export const eblPassed = (d: Pick<Doc, "ebl"> | undefined, by: string | undefine
 export const lastEblStep = (d: Pick<Doc, "ebl"> | undefined, kind: string) => [...(d?.ebl?.steps ?? [])].reverse().find((x) => x.kind === kind);
 /** The draft bill of lading in Sila, for what it states (its shipper, issuer, notes), and where its drafting stands. */
 export const draftBill = (s: Pick<Shipment, "bl">) => s.bl;
+/** Who issues the file's bill: its draft's issuer, or before the draft is started, the line or forwarder its row was put
+ * to (actions.ts askLine). */
+export const billIssuerOnFile = (s: Pick<Shipment, "bl" | "checklist" | "exporter" | "importer" | "mode" | "billKind">) => {
+  const o = billRow(s as Shipment)?.owner;
+  return billIssuer(s) ?? (o && o !== s.exporter && o !== s.importer ? o : undefined);
+};
 /** The file's bill is an eBL issued in Sila (research/13): never uploaded, drafted, checked and issued here. */
 export const eblInSila = (s: Pick<Shipment, "billKind">) => s.billKind === "ebl";
 export const billStage = (s: Pick<Shipment, "bl">) => s.bl?.state;

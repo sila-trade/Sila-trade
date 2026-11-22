@@ -2,9 +2,11 @@ import type { BankSet, ChecklistItem, Shipment, State } from "../types";
 import { adviceOf, presentedOn, replacementOf } from "../money";
 import { originalsOwed } from "../originals";
 import { amendmentAsked } from "../rows";
-import { amendmentWaiting } from "../engine";
+import { amendmentWaiting, isDeclared } from "../engine";
+import { brokerAwaited, isCancelled } from "../stage";
+import { eblReady } from "../kyb";
 import { declStage } from "../engine";
-import { billDraftOpen, billStage, draftBill, eblDocsOf, eblHeldDoc, eblOf } from "../bills";
+import { billAmendAsked, billDraftOpen, billStage, draftBill, eblDocsOf, eblHeldDoc, eblOf } from "../bills";
 import { nextActs, presentationDue } from "../bank";
 import type { BankActKind } from "../types";
 import { approveBlockers, canPrepare, fileBlockers, submitBlockers } from "../procedure";
@@ -12,7 +14,7 @@ import { refusals } from "../refuse";
 import {
   canAcceptOrder, canActOnSet, canAnswerCollection, canAnswerPresentation, canAnswerShipment, canConfirmPayment, canMarkPaid,
   canNameBank, canPresentNow, canReceiveBills, canReceiveOriginals, canRecordRelease, canSendAdvice, canSendOriginals,
-  canSendSetOriginals, canSetCollectionTerms, canAnswerAmendment, canSendCreditCancel, canAnswerCreditCancel, canRecordCreditCancel, canShare, canTransferEbl, canAnswerSurrender, issuesTheBill, ownsBill, checksDraftBill, canReleaseGoods, type Actor,
+  canSendSetOriginals, canSetCollectionTerms, canAnswerAppointment, actsAsImporter, canNameBroker, canAnswerAmendment, canSendCreditCancel, canAnswerCreditCancel, canRecordCreditCancel, canShare, canTransferEbl, canAnswerSurrender, issuesTheBill, ownsBill, checksDraftBill, canReleaseGoods, type Actor,
 } from "../policy";
 
 /**
@@ -35,7 +37,10 @@ export const ACT_RULES: Record<string, Rule> = {
   // (the importer applies for the credit by sharing the proforma with its bank, asking it for the credit)
   "credit.apply": (st, s, a) => canShare(st, a, s),
   "credit.issue": (st, s, a) => { const lc = s.checklist.find((i) => i.type === "LC"); return !!lc && sendRule(st, s, a, lc); },
-  "broker.accept": (st, s, a) => canAnswerShipment(st, a, s),
+  // (the shipment put to the broker, or its first appointment asked of it with the shipment: actions.ts acceptAppointment)
+  "broker.accept": (st, s, a) => canAnswerShipment(st, a, s) || (brokerAwaited(s) === a.org && !s.broker && canAnswerAppointment(st, a, s.importer)),
+  "broker.appoint": (st, s, a) => actsAsImporter(st, s, a) && !isCancelled(s) && !isDeclared(s),
+  "broker.name": (_st, s, a) => canNameBroker(s, a),
   "advance.pay": (st, s, a) => canMarkPaid(st, s, a),
   "advance.confirm": (st, s, a) => canConfirmPayment(st, s, a),
   "collection.bank": (st, s, a) => canNameBank(st, s, a),
@@ -59,7 +64,11 @@ export const ACT_RULES: Record<string, Rule> = {
   // (the seller that books the carriage names the line; the line or forwarder its row was put to starts the draft)
   "line.name": (_st, s, a) => ownsBill(s, a) && a.org === s.exporter,
   "bl.draft": (_st, s, a) => (issuesTheBill(s, a) && billDraftOpen(s)) || (!draftBill(s) && ownsBill(s, a) && a.org !== s.exporter),
+  // (a company gives its own papers: never another's)
+  "issuer.verify": (st, s, a) => !eblReady(st, a.org),
+  "shipper.verify": (st, s, a) => !eblReady(st, a.org),
   "bl.issue": (_st, s, a) => issuesTheBill(s, a) && billStage(s) === "approved",
+  "bl.amend": (_st, s, a) => issuesTheBill(s, a) && billAmendAsked(s),
   "credit.amend": (st, s, a) => { const lc = s.checklist.find((i) => i.type === "LC"); return !!lc && lc.owner === a.org && !!amendmentAsked(lc); },
   "amendment.answer": (st, s, a) => { const d = amendmentWaiting(st, s); return !!d && canAnswerAmendment(st, s, a, d.id); },
   "cancel.send": (st, s, a) => canSendCreditCancel(st, s, a),

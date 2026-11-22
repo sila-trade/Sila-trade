@@ -2,9 +2,10 @@ import { msg, renderBi, fragment } from "./msg";
 import { listBi, type Bi } from "../i18n";
 import { pageOpens } from "./page-opens";
 import { accountLineCard, carriageCard, collectionInstructionCard, eblAccountCard, messagesCard, orderAnswerCard, orderChangeCard, ownChecksCard, partyAdvanceCard, verifyCard } from "./party-cards";
-import { creditConfirmed, creditOf, creditPending, heldBack, heldOn } from "./bank";
+import { creditConfirmed, creditOf, heldBack, heldOn } from "./bank";
 import { creditCancelWords, financingWords } from "./acts-words";
 import { kybStatus } from "./kyb";
+import { fileSteps } from "./workflow/act-plan";
 import { amendmentCard, collectionStepList, collectionTermsRows, comingCard, goodsCard, presentCard, presentedCard } from "./bank-card";
 import { billIssuedOnce, billIssuer, billShipper, billStage, draftBill, guaranteeLine, guaranteeOf, handOverBy, isEbl } from "./bills";
 import { askedAgain, billRow, DOC_GROUPS, docAs, docOn, isBill, sellerCarries, TRANSPORT_ITEMS } from "./catalog";
@@ -16,7 +17,7 @@ import { arrivedWords, brokerWaitsWords, dutyExemptWords, guideItemLine, industr
 import { onePage, pageNames, pageThings, type PageBlock, type PageStep } from "./page";
 export { pageNames, pageThings };
 import { sentForSeller, canAcceptOrder, canAnswerOrderChange, canDate, canHandOver, canOpenAsked, canSendOriginals, canRecordGuarantee, canRecordIndustry, canNameForwarder, canSetCarriage, declinedOrder, industryLines, mustRegister, type Actor } from "./policy";
-import { byDue, stepsOf, stepTitle, UNNAMED_AGENT, type Step } from "./process";
+import { byDue, stepTitle, UNNAMED_AGENT, type Step } from "./process";
 import { creditNote, ownWarnings } from "./doc-words";
 import { askedByWords, askedDueWords, askedItemLine, askedWords, cameInWords, handedRowWords, declineAskedWords, handOverAskWords, draftCheckWords, lineIssuesWords, linkHeadWords, originalsCardWords } from "./link-words";
 import { releasedCard } from "./link-card";
@@ -385,7 +386,7 @@ export function guideStepList(st: State, s: Shipment, org: string, a: Actor, now
 export function guideSteps(st: State, s: Shipment, org: string, now: number): Step[] {
   const kind = st.orgs[org]?.kind;
   const sale = org === s.importer || org === s.exporter || kind === "bank" || kind === "operator";
-  return stepsOf(s, now, !creditPending(st, s), st.bankSets ?? [], st.docs)
+  return fileSteps(st, s, now)
     .filter((x) => (x.key !== "papers" || org === s.importer || org === s.broker || kind === "operator") && (x.key !== "payment" || sale));
 }
 

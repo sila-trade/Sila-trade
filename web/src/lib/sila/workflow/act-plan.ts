@@ -1,13 +1,18 @@
 import { inLang, msg, type Msg } from "../msg";
-import type { Me, Shipment } from "../types";
+import type { Me, Shipment, State } from "../types";
+import { stepsOf, type Step } from "../process";
+import { creditPending } from "../bank";
 import type { Action, Plan, Words } from "../plan";
 import { bankSetHref, partyLabel, reachable } from "../plan";
 import { bankSpace } from "../view";
-import { requestOpen } from "../rows";
+import { requestOpen, toAskOf } from "../rows";
+import { canPassOn } from "../policy";
 import { eblHeldDoc } from "../bills";
+import { brokerAwaited } from "../stage";
 import { setAtBank } from "./act-rules";
-import { leadAct, orgIn, type ActNow } from "./acts";
+import { leadAct, orgIn, stepsNow, type ActNow } from "./acts";
 import { leadWords } from "./act-words";
+import { fromActs } from "./source";
 
 /**
  * A party's lead as the page draws it (plan.ts Plan), from the act table alone (docs/build/PROCESS-MODEL.md, step 3):
@@ -28,9 +33,11 @@ export function actPlan(s: Shipment, me: Me, now: number, words: Words): Plan {
     const r = to && !st.orgs[to]?.member ? st.requests.filter((x) => x.shipment === s.id && x.to === to && requestOpen(x) && !!x.token).pop() : undefined;
     return r ? { kind: "share", request: r.id, label: label(msg("lead.planOf.114")) } : undefined;
   };
+  // (its company's papers, before any act of its own: on its account's papers page)
+  if (w.papers) return w.tone === "do" ? { ...base, primary: { kind: "link", href: me.ws === "broker" ? "/broker/papers/" : "/trade/papers/", label: label(msg("lead.planOf.8")) } } : base;
   if (l.tone === "done") return base;
   if (l.tone === "do") {
-    const at = placeOf(s, me, l.act, label, message), asker = l.act.act.asks ? orgIn(s, l.act.act.asks) : undefined;
+    const at = placeOf(s, me, l.act, label, message, words), asker = l.act.act.asks ? orgIn(s, l.act.act.asks) : undefined;
     const second = at.secondary ?? message(asker);
     return { ...base, ...(at.primary ? { primary: at.primary } : {}), ...(second && second.kind !== at.primary?.kind ? { secondary: second } : {}), ...(at.step ? { step: at.step } : {}) };
   }
@@ -45,10 +52,18 @@ const BANK_STEP: Record<string, Plan["step"]> = {
 };
 
 /** Where an act is taken: the page or form its doer opens, and the collecting bank's step it is. */
-function placeOf(s: Shipment, me: Me, a: ActNow, label: (m: Msg) => string, message: (to?: string) => Action | undefined): { primary?: Action; secondary?: Action; step?: Plan["step"] } {
+function placeOf(s: Shipment, me: Me, a: ActNow, label: (m: Msg) => string, message: (to?: string) => Action | undefined, words: Words): { primary?: Action; secondary?: Action; step?: Plan["step"] } {
   const st = me.st, id = a.act.id;
   const step = s.payment === "cad" ? BANK_STEP[id] : undefined;
   // (a checklist row: sent from its own form, with what it needs beside it)
+  // (what customs or an agency asks for, the document another company issues: passed on to that company, or sent by the
+  // party itself; policy.ts canPassOn)
+  const row = a.row ? s.checklist.find((i) => i.key === a.row) : undefined;
+  if (row && canPassOn(s, me.actor, row)) {
+    const from = toAskOf(row)!, keys = s.checklist.filter((i) => toAskOf(i) === from && canPassOn(s, me.actor, i)).map((i) => i.key);
+    const name = { code: words.L(partyLabel(me.st, s, from)) };
+    return { primary: { kind: "passOn", keys, label: label(msg(keys.length > 1 ? "lead.planOf.79" : "lead.planOf.80", { name })) }, secondary: { kind: "submit", key: row.key, label: label(msg("lead.planOf.81")) } };
+  }
   if (a.row) return { primary: { kind: "submit", key: a.row, label: label(msg("lead.planOf.637")) }, secondary: { kind: "sheet", key: a.row, label: label(msg("lead.planOf.665")) } };
   const set = setAtBank(st, s);
   const atSet = (anchor = ""): Action => ({ kind: "link", href: `${bankSetHref(me, s, set?.id)}${anchor}`, label: label(msg("lead.planOf.138")) });
@@ -57,6 +72,9 @@ function placeOf(s: Shipment, me: Me, a: ActNow, label: (m: Msg) => string, mess
   switch (id) {
     case "order.accept": return { primary: { kind: "link", href: "#order", label: label(msg("lead.planOf.653")) } };
     case "broker.accept": return { primary: { kind: "link", href: "/broker/requests/", label: label(msg("lead.planOf.15")) } };
+    // (the appointment is signed with the broker chosen: the one the file waits for, confirmed; else one chosen now)
+    case "broker.appoint": return { primary: { kind: "broker", label: label(msg(brokerAwaited(s) ? "lead.planOf.589" : "lead.planOf.687")) } };
+    case "broker.name": return { primary: { kind: "nameBroker", label: label(msg("lead.planOf.75")) } };
     case "credit.apply": case "collection.bank": return { primary: { kind: "bank", label: label(msg("lead.planOf.531")) } };
     case "credit.issue": { const lc = s.checklist.find((i) => i.type === "LC"); return lc ? { primary: { kind: "submit", key: lc.key, label: label(msg("lead.planOf.637")) }, secondary: { kind: "sheet", key: lc.key, label: label(msg("lead.planOf.665")) } } : {}; }
     // (paid at its bank: its transfer confirmation sent, or its word that it paid)
@@ -72,8 +90,10 @@ function placeOf(s: Shipment, me: Me, a: ActNow, label: (m: Msg) => string, mess
     case "originals.send": return { primary: { kind: "link", href: "#originals", label: label(msg("lead.planOf.251")) } };
     case "originals.receive": return { primary: { kind: "billsIn", label: label(msg("lead.planOf.220")) } };
     // (the eBL's own page: its link's for a company working from one, its workspace's otherwise)
+    // (verified from its link where it works from one, else on its account's papers)
+    case "issuer.verify": case "shipper.verify": return { primary: { kind: "link", href: req ? `/request/?t=${req.token}#verify` : "/trade/papers/", label: label(msg("lead.planOf.231")) } };
     case "line.name": return { primary: { kind: "link", href: req ? `/request/?t=${req.token}#line` : "#line", label: label(msg("lead.planOf.712")) } };
-    case "bl.draft": case "bl.issue": return { primary: { kind: "link", href: req ? `/request/bl/?t=${req.token}` : `/trade/bl/?id=${s.id}`, label: label(msg(id === "bl.issue" ? "lead.planOf.730" : "lead.planOf.722")) } };
+    case "bl.draft": case "bl.issue": case "bl.amend": return { primary: { kind: "link", href: req ? `/request/bl/?t=${req.token}` : `/trade/bl/?id=${s.id}`, label: label(msg(id === "bl.issue" ? "lead.planOf.730" : "lead.planOf.722")) } };
     case "bl.check": return { primary: { kind: "link", href: req ? `/request/?t=${req.token}#draft` : `/trade/bl/?id=${s.id}`, label: label(msg("lead.planOf.138")) } };
     case "ebl.release": case "ebl.give": return { primary: { kind: "link", href: me.via ? `/request/?t=${me.via}#ebl` : "/trade/#titles", label: label(msg("lead.planOf.239")) } };
     case "ebl.pass": return { primary: { kind: "link", href: "/trade/#titles", label: label(msg("lead.planOf.239")) } };
@@ -91,3 +111,21 @@ function placeOf(s: Shipment, me: Me, a: ActNow, label: (m: Msg) => string, mess
     default: return {};
   }
 }
+
+/**
+ * The file's step list from the act table (acts.ts stepsNow): each step, where it stands and who does it, with the
+ * documents its acts send. A step's day is the one the file's dates give it (process.ts stepsOf).
+ */
+export function stepsFromActs(st: State, s: Shipment, now: number): Step[] {
+  const dated = new Map(stepsOf(s, now, !creditPending(st, s), st.bankSets ?? [], st.docs).map((x) => [x.key, x]));
+  return stepsNow(st, s, now).map((x): Step => {
+    const was = dated.get(x.key), rows = x.acts.flatMap((a) => (a.row ? s.checklist.filter((i) => i.key === a.row) : []));
+    // (who does it: whoever has an act in it still to do; finished, whoever did it)
+    const doing = x.acts.filter((a) => a.state !== "done" && !!a.org);
+    const who = [...new Set((doing.length ? doing : x.acts).map((a) => a.org).filter((o): o is string => !!o))];
+    return { key: x.key, state: x.state, who, items: rows, ...(was?.when ? { when: was.when } : {}), ...(was?.since ? { since: was.since } : {}), ...(was?.released ? { released: true as const } : {}) };
+  });
+}
+
+/** The file's steps: from the act table where the walks prove it (source.ts), else as stepsOf draws them. */
+export const fileSteps = (st: State, s: Shipment, now: number): Step[] => (fromActs() ? stepsFromActs(st, s, now) : stepsOf(s, now, !creditPending(st, s), st.bankSets ?? [], st.docs));
