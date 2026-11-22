@@ -73,6 +73,8 @@ describe("the original bills outside the banks", () => {
     expect([...observe(st, s, now)]).toContain("bill:in");
     expect(st.notices.some((n) => n.org === "mirqab" && n.title.en === `Original bills of lading received · ${id}`)).toBe(true);
     expect(st.notices.some((n) => n.org === "gma" && n.title.en === `Original bills of lading received · ${id}`)).toBe(true);
+    // (its role named in Arabic, the verb agreeing, as the agent's own page says it: manual run 1, round 2, R1-F5)
+    expect(st.notices.find((n) => n.org === "gma" && n.title.en === `Original bills of lading received · ${id}`)!.body.ar).toMatch(/^يستلم المخلّص .+ إذن التسليم منكم مقابل أحدها مظهّراً من /);
     expect(isActionable(dlv, s, now)).toBe(true);
     expect(() => COMMANDS.receiveBills(st, imp, id)).toThrow(expect.objectContaining({ code: "not_now" }));
   });

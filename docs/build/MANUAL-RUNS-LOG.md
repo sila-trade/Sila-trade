@@ -1506,3 +1506,41 @@ Owner questions:
   number). Neither the importer's file nor the broker's sheet shows where it is, and the broker signed and filed without
   it recorded as arrived. Show the courier and tracking number on the broker's sheet and ask the importer to record its
   arrival?
+
+# Round 2 (22 November on): every run again by hand on the local copy
+
+The latest code (wip head), an empty database and the shared companies (parties.cjs) for each run; everything from
+opening the shipment on done by hand as each party, every screen read in English, each party's screen read in Arabic at
+phone width (390 px) at each new state, and every e-mail read.
+
+## Run 1: open account, sea, paper bill to the shipper's order, CFR Shuwaikh, LED lamps (KUCAS) from China, supplier new by link, line named by the supplier
+
+SF-26-01001. Reem (Bayan Foods Trading) opened the file: Ningbo Everbright Lighting Co., Ltd. new by e-mail; goods found
+by search ("LED bulb" 8539.52.00.00.01, "LED ceiling light" 9405.11; "LED panel light" now finds 9405.11 and 9405.42),
+USD 35,440, sea, CFR, open account, paper bill, Shuwaikh, Al-Waha on its standing appointment, documents sent on by
+hand; the KUCAS technical inspection report offered as optional. Khalid (Al-Waha) accepted. Chen Hao accepted the order
+by link, sent the proforma (Autofill 14 fields, all right) and the commercial invoice (26 fields, all right; account
+number and marks marked unsure), each signed with his name and the e-mailed code, and named Gulf Star Container Line
+(Kuwait) for the bill. The line, by its own link (Arabic-first e-mail as a Kuwaiti company), sent the bill (11 fields
+right: to the shipper's order, 3 originals, shipped 30 October); Chen Hao recorded the 3 originals sent by DHL Express.
+Reem sent the documents on, recorded the originals received; the line issued the delivery order (GSA-DO-26-4701) and
+it went to Al-Waha, who collected it; Reem sent it to customs. Noura's pre-arrival desk: one minor signal (sent on the
+day of arrival, the post asks 3 days before), 4 of 4 documents, PAI's inspection and sample test noted, 11 checks
+passed. Khalid approved and signed the sheet (customs value KWD 10,951.102 at 0.309004, duty KWD 547.555, 5% on each
+line, checked by hand) and recorded it filed (SWK-26-104471); Reem marked the goods released. Every party read in
+Arabic at phone width.
+
+Defects (fixed, D894 to D898):
+- D894: the broker's lead waited for the proforma while the order wasn't accepted.
+- D895: the overdue reminder said the goods twice and named the documents "Invoice, B/L".
+- D896: the line's e-mail put the delivery order under the supplier's ask.
+- D897: the Arabic avatar read "E" for Ningbo Everbright (a direction mark taken as a letter).
+- D898: the line's Arabic e-mail "تستلم Al-Waha…" against its page's "يستلم المخلّص Al-Waha…".
+
+Owner questions:
+- Still open from round 1 (M9, title): the supplier is asked to courier the originals of a bill made out to its own
+  order with no word that it endorses them first (in blank, or to the buyer). The line's page says only that the
+  original is "endorsed by Bayan Foods Trading". Tell the supplier to endorse before sending?
+- The declaration sheet's "Shipping agent" row names Gulf Star Container Line, the party on the file, while the
+  delivery order it filed was issued by Gulf Star Shipping Agency, the line's agent. The delivery order's form doesn't
+  take its issuer. Read the issuer from the delivery order and give it on the sheet?

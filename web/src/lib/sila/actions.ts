@@ -4104,7 +4104,7 @@ export function receiveBills(st: State, a: Actor, shipId: string) {
     s.guarantee && !s.guarantee.back ? msg("notice.receiveBills.3", { imp: { text: imp }, agent: { text: agent } })
       : b(`${imp.en} gives you one, endorsed, to collect the delivery order from ${agent.en.replace(/\.$/, "")}.`, `يعطيكم المستورد ${imp.ar} أحدها مظهّراً لاستلام إذن التسليم من ${agent.ar.replace(/\.$/, "")}.`), fileHref("broker", s.id), { mail: "update" });
   if (s.agent && st.orgs[s.agent] && s.agent !== a.org && !s.guarantee) notify(st, wsOf(st, s.agent), s.agent, msg("notice.receiveBills.1", { file: { code: s.id } }),
-    msg("notice.receiveBills.2", { order: { docType: "DO" }, who: { org: s.broker ?? a.org }, imp: { org: a.org } }), fileHref(wsOf(st, s.agent), s.id), { mail: "update" });
+    msg("notice.receiveBills.2", { order: { docType: "DO" }, who: { org: s.broker ?? a.org, role: true }, imp: { org: a.org } }), fileHref(wsOf(st, s.agent), s.id), { mail: "update" });
 }
 /**
  * A paper bill sent back for correction once its originals were out: whoever holds the full set sends it back to the
@@ -7083,7 +7083,6 @@ export function remindDue(st: State, _a: Actor, page?: string[], first = true) {
       owed.set(it.owner, [...(owed.get(it.owner) ?? []), it]);
     }
     for (const [org, items] of owed) {
-      const names = itemsNamed(s, items, "short");
       // the deal's and the banks' papers are the sale's: the reminder for them is kept with the banks' steps
       const sale = items.filter((i) => BANK_DOCS.includes(i.type) || i.type === "PROFORMA" || i.addedBy === "credit");
       const rest = items.filter((i) => !sale.includes(i));
@@ -7093,7 +7092,10 @@ export function remindDue(st: State, _a: Actor, page?: string[], first = true) {
         requestOf(st, s, org, s.importer, items.map((i) => i.key)).reminded = now();
       }
       const title = late ? b(`${late} overdue on ${s.id}`, `${countOf("lateDocument", late).ar} في ${s.id}`) : renderBi(msg("act.remindDue.1", { id: { code: `${s.id}` } }));
-      notify(st, wsOf(st, org), org, title, msg("notice.remindDue.9", { names: { list: names.map((n, i) => (i ? { text: n, noun: true as const } : { text: n })), join: "bare" }, goods: { text: s.goods } }), fileHref(wsOf(st, org), s.id), { mail: "reminder" });
+      // (by the documents' full names, the goods said once: the e-mail's own lines name the file and its goods; manual run 1,
+      // round 2: R1-F2)
+      const full = itemsNamed(s, items);
+      notify(st, wsOf(st, org), org, title, msg("check.validity.pass", { certs: { list: full.map((n, i) => (i ? { text: n, noun: true as const } : { text: n })), join: "bare" } }), fileHref(wsOf(st, org), s.id), { mail: "reminder" });
       for (const it of items) it.remindedAt = now();
       for (const [its, audience] of [[rest, undefined], [sale, "banks"]] as const) {
         const ns = itemsNamed(s, its, "short");

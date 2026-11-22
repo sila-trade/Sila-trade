@@ -2739,6 +2739,12 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
       : inLang(tx, msg("lead.planOf.609", { owns: { text: { en: owns(name(s.importer)), ar: name(s.importer) } } })),
     body: `${proformaFirst ? (inLang(tx, msg("lead.planOf.668", { name: { code: `${name(s.importer)}` } })) + " ") : ""}${inLang(tx, msg("lead.planOf.776", { part2: { text: { en: proformaFirst || transferSent ? "the supplier" : name(s.exporter), ar: `${proformaFirst || transferSent ? "" : ` ${name(s.exporter)}`}` } } }))}`,
     primary: message(counterpart) };
+  // anyone else on the file (the broker, the forwarder) while the supplier hasn't accepted the order: the order is what the
+  // documents held back for the proforma or the credit wait on first (manual run 1, round 2: R1-F1)
+  if (!othersNow.length && !isImporter && !orderOf(s) && !openedShipped(s) && st.orgs[s.exporter] && open.some(underCredit)) return { tone: "wait",
+    title: inLang(tx, msg("lead.planOf.791", { name: { text: { en: name(s.exporter), ar: whoAr(s.exporter) } }, theOrder: { code: inLang(tx, msg("lead.planOf.790")) } })),
+    body: `${inLang(tx, msg("lead.asksOf.12", { onDay: { code: kwDay(s.createdAt) === kwDay(now) ? inLang(tx, msg("lead.asksOf.3")) : inLang(tx, msg("lead.asksOf.4", { fmtWhen: { text: { en: fmtWhen(s.createdAt, "en", now, false), ar: fmtWhen(s.createdAt, "ar", now, false) } } })) } }))} ${inLang(tx, msg("lead.planOf.801"))}`,
+    primary: message(counterpart) };
   // anyone else on the file (the broker, the forwarder): by collection or on open account, the supplier is asked for its
   // shipping documents once its proforma is in
   if (!othersNow.length && !isImporter && proformaPending(s) && open.some((i) => heldForProforma(s, i))) return { tone: "wait", title: inLang(tx, msg("lead.planOf.612", { proforma: { docType: "PROFORMA" }, owns: { text: { en: owns(name(s.exporter)), ar: name(s.exporter) } } }), { s }),

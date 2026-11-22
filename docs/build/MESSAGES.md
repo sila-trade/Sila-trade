@@ -18,15 +18,15 @@ for the file's particulars.
 |---|---|---|
 | {name} asks you to arrange the customs clearance | يطلب المستورد {name} أن ترتّبوا التخليص الجمركي | notice only |
 | {name} asks you to arrange the customs clearance · {file} | يطلب المستورد {name} أن ترتّبوا التخليص الجمركي · {file} | clearance_asked |
-| {name} asks you to issue the bill of lading in {name}, and to issue the delivery order once the goods arrive | يطلب {name} إصدار سند الشحن في {name}، وإصدار إذن التسليم عند وصول البضاعة | notice only |
-| {name} asks you to issue the bill of lading in {name}, and to issue the delivery order once the goods arrive · {file} | يطلب {name} إصدار سند الشحن في {name}، وإصدار إذن التسليم عند وصول البضاعة · {file} | bill_of_lading |
-| {name} asks you to send the bill of lading, and to issue the delivery order once the goods arrive | يطلب {name} إرسال سند الشحن، وإصدار إذن التسليم عند وصول البضاعة | notice only |
-| {name} asks you to send the bill of lading, and to issue the delivery order once the goods arrive · {file} | يطلب {name} إرسال سند الشحن، وإصدار إذن التسليم عند وصول البضاعة · {file} | documents_asked |
-| {name} asks you to send the charter party bill of lading, and to issue the delivery order once the goods arrive | يطلب {name} إرسال بوليصة شحن مشارطة الإيجار، وإصدار إذن التسليم عند وصول البضاعة | notice only |
-| {name} asks you to send the charter party bill of lading, and to issue the delivery order once the goods arrive · {file} | يطلب {name} إرسال بوليصة شحن مشارطة الإيجار، وإصدار إذن التسليم عند وصول البضاعة · {file} | documents_asked |
-| {name} asks you to send the sea waybill, and to issue the delivery order now that the goods are in · {file} | يطلب {name} إرسال مستند الشحن البحري غير القابل للتداول، وإصدار إذن التسليم وقد وصلت البضاعة · {file} | documents_asked |
-| {name} asks you to send the sea waybill, and to issue the delivery order once the goods arrive | يطلب {name} إرسال مستند الشحن البحري غير القابل للتداول، وإصدار إذن التسليم عند وصول البضاعة | notice only |
-| {name} asks you to send the sea waybill, and to issue the delivery order once the goods arrive · {file} | يطلب {name} إرسال مستند الشحن البحري غير القابل للتداول، وإصدار إذن التسليم عند وصول البضاعة · {file} | documents_asked |
+| {name} asks you to issue the bill of lading in {name}; you also issue the delivery order once the goods arrive | يطلب {name} إصدار سند الشحن في {name}، وتُصدرون أيضاً إذن التسليم عند وصول البضاعة | notice only |
+| {name} asks you to issue the bill of lading in {name}; you also issue the delivery order once the goods arrive · {file} | يطلب {name} إصدار سند الشحن في {name}، وتُصدرون أيضاً إذن التسليم عند وصول البضاعة · {file} | bill_of_lading |
+| {name} asks you to send the bill of lading; you also issue the delivery order once the goods arrive | يطلب {name} إرسال سند الشحن، وتُصدرون أيضاً إذن التسليم عند وصول البضاعة | notice only |
+| {name} asks you to send the bill of lading; you also issue the delivery order once the goods arrive · {file} | يطلب {name} إرسال سند الشحن، وتُصدرون أيضاً إذن التسليم عند وصول البضاعة · {file} | documents_asked |
+| {name} asks you to send the charter party bill of lading; you also issue the delivery order once the goods arrive | يطلب {name} إرسال بوليصة شحن مشارطة الإيجار، وتُصدرون أيضاً إذن التسليم عند وصول البضاعة | notice only |
+| {name} asks you to send the charter party bill of lading; you also issue the delivery order once the goods arrive · {file} | يطلب {name} إرسال بوليصة شحن مشارطة الإيجار، وتُصدرون أيضاً إذن التسليم عند وصول البضاعة · {file} | documents_asked |
+| {name} asks you to send the sea waybill; you also issue the delivery order once the goods arrive | يطلب {name} إرسال مستند الشحن البحري غير القابل للتداول، وتُصدرون أيضاً إذن التسليم عند وصول البضاعة | notice only |
+| {name} asks you to send the sea waybill; you also issue the delivery order once the goods arrive · {file} | يطلب {name} إرسال مستند الشحن البحري غير القابل للتداول، وتُصدرون أيضاً إذن التسليم عند وصول البضاعة · {file} | documents_asked |
+| {name} asks you to send the sea waybill; you also issue the delivery order, now that the goods are in · {file} | يطلب {name} إرسال مستند الشحن البحري غير القابل للتداول، وتُصدرون أيضاً إذن التسليم وقد وصلت البضاعة · {file} | documents_asked |
 | {name} corrected the shipment's details · {file} | صحّح المستورد {name} تفاصيل الشحنة · {file} | update |
 | {name} declined the order · {file} | اعتذر المورد {name} عن الطلب · {file} | decision, declined |
 | {name} endorsed the bill of lading to {name} · {file} | {name} ظهّر سند الشحن إلى {name} · {file} | update |
@@ -716,8 +716,8 @@ for the file's particulars.
 
 | English | Arabic | E-mail |
 |---|---|---|
-| {name} asks you to issue the bill of lading in {name}, and to issue the delivery order once the goods arrive | يطلب {name} إصدار سند الشحن في {name}، وإصدار إذن التسليم عند وصول البضاعة | notice only |
-| {name} asks you to issue the bill of lading in {name}, and to issue the delivery order once the goods arrive · {file} | يطلب {name} إصدار سند الشحن في {name}، وإصدار إذن التسليم عند وصول البضاعة · {file} | bill_of_lading |
+| {name} asks you to issue the bill of lading in {name}; you also issue the delivery order once the goods arrive | يطلب {name} إصدار سند الشحن في {name}، وتُصدرون أيضاً إذن التسليم عند وصول البضاعة | notice only |
+| {name} asks you to issue the bill of lading in {name}; you also issue the delivery order once the goods arrive · {file} | يطلب {name} إصدار سند الشحن في {name}، وتُصدرون أيضاً إذن التسليم عند وصول البضاعة · {file} | bill_of_lading |
 | {name} declined to clear shipment {file} | اعتذر {name} عن تخليص الشحنة {file} | update |
 | {name} sent the original bills of lading back · {file} | أعاد المستورد {name} أصول سند الشحن · {file} | update |
 | Amendment asked on bill of lading {ref} | طُلب تعديل سند الشحن {ref} | notice only |
