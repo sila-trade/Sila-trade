@@ -196,18 +196,14 @@ TEXT = {
         'البنك والمخلّص والجمارك والجهات الرقابية يطلب كلٌّ منهم المستندات نفسها، كلٌّ على حدة.',
     'What the state misses':
         'ما يفوت الدولة',
-    'A year for each 1% more customs duty collected, on SAR 24.3bn of duty in 2025':
-        'سنويًا عن كل 1% زيادة في تحصيل الرسوم الجمركية، على أساس 24.3 مليار ريال من الرسوم في 2025',
-    'Smuggling attempts stopped at the ports in 2024; risk targeting works from the declared data':
-        'محاولة تهريب أُحبطت في المنافذ في 2024، ويعتمد استهداف المخاطر على البيانات المصرّح بها',
+    'Prices':
+        'الأسعار',
+    'Values are taken as declared; the contract and payment behind them are seen only in audit':
+        'تُعتمد القيم كما صُرّح بها، ولا يُطّلع على العقد والدفع الذي وراءها إلا في التدقيق اللاحق',
     'Routes':
         'المسارات',
     'Origin and route are read one declaration at a time; transshipment through a third country is hard to see':
         'يُقرأ المنشأ والمسار في كل بيان على حدة، فيصعب رصد المرور عبر بلد ثالث',
-    'Payments':
-        'المدفوعات',
-    'Transfers abroad are not matched to the goods they paid for; an advance with no import is hard to spot':
-        'لا تُطابَق الحوالات إلى الخارج بالبضائع التي دُفعت ثمنًا لها، فيصعب رصد دفعة مقدّمة لا تقابلها واردات',
     'Forecasts':
         'التوقعات',
     'Duty due and the load on ports and labs are known days ahead, from the declaration, not from the order':
@@ -216,10 +212,14 @@ TEXT = {
         'التدابير',
     'A new duty or rule shows its effect in statistics months later, not shipment by shipment':
         'يظهر أثر الرسم أو الاشتراط الجديد في الإحصاءات بعد أشهر، لا شحنةً بشحنة',
-    'Underpaid duty is found after release, often when the goods are already sold.':
-        'يُكتشف نقص الرسوم بعد الفسح، وكثيرًا ما تكون البضاعة قد بيعت.',
-    'Source: Broker prices: open price guides (msct.sa, KDL, 2025–26); ZATCA: advance submission rules (2025), clearance within two hours, smuggling (Customs Day 2025), the declaration at least 48 hours before arrival (FASAH); customs committees: GSTC, decisions of 2025; customs duty: Ministry of Finance, 2025 actuals (Argaam); trade statistics: GASTAT, monthly.':
-        'المصدر: أسعار المخلّصين: الأسعار المعلنة (msct.sa، KDL، 2025–2026)؛ هيئة الزكاة والضريبة والجمارك: ضوابط التقديم المسبق (2025)، والفسح خلال ساعتين، والتهريب (اليوم الدولي للجمارك 2025)، وتقديم البيان الجمركي قبل الوصول بما لا يقل عن 48 ساعة (فسح)؛ اللجان الجمركية: الأمانة العامة للجان الزكوية والضريبية والجمركية، قرارات 2025؛ الرسوم الجمركية: الأرقام الفعلية لوزارة المالية 2025 (أرقام)؛ إحصاءات التجارة: الهيئة العامة للإحصاء، شهريًا.',
+    'Payments':
+        'المدفوعات',
+    'Transfers abroad are not matched to the goods they paid for; an advance with no import is hard to spot':
+        'لا تُطابَق الحوالات إلى الخارج بالبضائع التي دُفعت ثمنًا لها، فيصعب رصد دفعة مقدّمة لا تقابلها واردات',
+    'Each body sees its own part of a deal: customs the declaration, the bank the payment, the agency the certificate.':
+        'ترى كل جهة جزءها من الصفقة: الجمارك البيان، والبنك الدفع، والجهة الرقابية الشهادة.',
+    'Source: Broker prices: open price guides (msct.sa, KDL, 2025–26); ZATCA: advance submission rules (2025), clearance within two hours, the declaration at least 48 hours before arrival (FASAH); customs committees: GSTC, decisions of 2025; trade statistics: GASTAT, monthly.':
+        'المصدر: أسعار المخلّصين: الأسعار المعلنة (msct.sa، KDL، 2025–2026)؛ هيئة الزكاة والضريبة والجمارك: ضوابط التقديم المسبق (2025)، والفسح خلال ساعتين، وتقديم البيان الجمركي قبل الوصول بما لا يقل عن 48 ساعة (فسح)؛ اللجان الجمركية: الأمانة العامة للجان الزكوية والضريبية والجمركية، قرارات 2025؛ إحصاءات التجارة: الهيئة العامة للإحصاء، شهريًا.',
 
     # slide 6
     'Sila brings business and the state into a unified digital environment':
