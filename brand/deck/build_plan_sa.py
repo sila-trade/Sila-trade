@@ -131,12 +131,10 @@ TRADER = [("SAR 300–800", "A declaration through a customs broker, by open pri
           ("72 hours", "Before arrival: complete documents are the condition for two-hour clearance; a missing certificate leaves the goods in port, at the importer&#39;s cost"),
           ("4,200+", "Final decisions of the customs committees in 2025, among them duty differences claimed after audit for understated invoices"),
           ("Fines", "For late or missing advance submission of the manifest and the declaration at the seaports, since 29 October 2025")]
-# what the state misses: the gaps the import analytics slide answers, in its order; no figures
-STATE = [("Prices", "Values are taken as declared; the contract and payment behind them are seen only in audit"),
-         ("Routes", "Origin and route are read one declaration at a time; transshipment through a third country is hard to see"),
-         ("Forecasts", "Duty due and the load on ports and labs are known days ahead, from the declaration, not from the order"),
-         ("Measures", "A new duty or rule shows its effect in statistics months later, not shipment by shipment"),
-         ("Payments", "Transfers abroad are not matched to the goods they paid for; an advance with no import is hard to spot")]
+STATE = [("SAR 243m", "A year for each 1% more customs duty collected, on SAR 24.3bn of duty in 2025"),
+         ("80,000+", "Smuggling attempts stopped at the ports in 2024; risk targeting works from the declared data"),
+         ("Analytics", "Deal prices, routes and payments for imports are not seen together in one place"),
+         ("Forecasts", "Duty due and the load on ports and labs are known only days ahead, from the declaration")]
 
 
 def cost_rows(rows):
@@ -154,10 +152,10 @@ slide(f"""
  <div class="card" style="padding:36px 40px;display:flex;flex-direction:column">
   <div class="row" style="align-items:center;gap:16px">{bubble("landmark", 56, BAD, BAD_SOFT)}<div class="h3" style="font-size:26px">What the state misses</div></div>
   <div style="margin-top:12px;flex:1;display:flex;flex-direction:column;justify-content:space-around">{cost_rows(STATE)}</div>
-  <p style="font-size:19px;line-height:1.45;color:{NAVY};font-weight:500;padding-top:18px;border-top:1px solid {LINE}">Each body sees its own part of a deal: customs the declaration, the bank the payment, the agency the certificate.</p>
+  <p style="font-size:19px;line-height:1.45;color:{NAVY};font-weight:500;padding-top:18px;border-top:1px solid {LINE}">Underpaid duty is found after release, often when the goods are already sold.</p>
  </div>
 </div>
-""", src="Broker prices: open price guides (msct.sa, KDL, 2025–26); ZATCA: advance submission rules (2025), clearance within two hours, the declaration at least 48 hours before arrival (FASAH); customs committees: GSTC, decisions of 2025; trade statistics: GASTAT, monthly.")
+""", src="Broker prices: open price guides (msct.sa, KDL, 2025–26); ZATCA: advance submission rules (2025), clearance within two hours, smuggling (Customs Day 2025), the declaration at least 48 hours before arrival (FASAH); customs committees: GSTC, decisions of 2025; customs duty: Ministry of Finance, 2025 actuals (Argaam).")
 
 # ================================================================================================= 6 the platform and AI
 PLATFORM4 = [("users", "Every party in a unified environment", "Each sends its documents once; every party to the deal that needs them uses them."),
