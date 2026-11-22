@@ -1333,7 +1333,8 @@ function screens(where: string, notices: State["notices"], mails: State["mails"]
     const p = planOf(org), n = leadAct(st, file(), now, org);
     const actOf = (x: ActNow | undefined) => x && { id: x.act.id.startsWith("send.") ? `send.${x.act.doc}` : x.act.id, by: x.org ? nm(x.org) : undefined };
     fs.appendFileSync(process.env.ACTS_OUT, JSON.stringify({ config, where, org: nm(org), old: p ? { tone: p.tone, title: p.title } : undefined,
-      new: { tone: n.tone, act: n.tone === "done" ? undefined : actOf(n.act), on: n.tone === "wait" ? (n.on && "time" in n.on ? n.on.time : actOf(n.on as ActNow | undefined)) : undefined } }) + "\n");
+      new: { tone: n.tone, act: n.tone === "done" ? undefined : actOf(n.act), on: n.tone === "wait" ? (n.on && "time" in n.on ? n.on.time : actOf(n.on as ActNow | undefined)) : undefined,
+        need: n.tone === "wait" ? (n.need && "time" in n.need ? n.need.time : actOf(n.need as ActNow | undefined)) : undefined } }) + "\n");
   }
   openFlags(where);
   const s = file();

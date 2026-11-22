@@ -179,6 +179,9 @@ export const ORDERS: Order[] = [
     why: "By sea and air the customs system takes the declaration against the delivery order.", rule: "CCL Art. 111; KGAC import workflow; TRADE-FLOWS S13–S14" },
   { id: "approve-after-mandate", step: "S14", does: "decl:approved", after: ["in:MANDATE"],
     why: "The broker declares in the importer's name, under the importer's appointment of it for the shipment.", rule: "GCC Common Customs Law Arts. 110–111" },
+  // (until the broker accepts, the appointment is the broker's turn: checklist-card.ts brokerTurn)
+  { id: "mandate-after-broker", step: "S2", does: "in:MANDATE", after: ["broker:in"],
+    why: "The importer appoints the broker that accepted the shipment, in the broker's name.", rule: "CCL Art. 110–111 (the broker declares for the owner it represents); TRADE-FLOWS S2" },
   { id: "prepare-after-broker", step: "S14", does: "decl:draft", after: ["broker:in"],
     why: "The declaration is the appointed broker's.", rule: "CCL Art. 108–111" },
   // (the broker may prepare its working draft as the documents come in, the sheet flagging what isn't: approved once it has them)
@@ -186,6 +189,9 @@ export const ORDERS: Order[] = [
     why: "The declaration is made from the commercial invoice, the packing list where the invoice doesn't stand for it, the certificates and the transport document.", rule: "CCL Art. 27(1), 47–49; Customs Instruction 43/2024; TRADE-FLOWS S14" },
   { id: "file-after-approve", step: "S14", does: "decl:filed", after: ["decl:approved"],
     why: "Filed in the customs system once the licensed broker approves it.", rule: "CCL Art. 110; TRADE-FLOWS S14" },
+  // (the importer marks the release; customs releases goods that are here, against the declaration: policy.ts canRecordRelease)
+  { id: "release-after-arrival", step: "S15", does: "goods:released", after: ["decl:approved", "arrived"],
+    why: "Customs releases goods that have arrived, against the declaration the broker approved; the importer marks the release once customs gives it.", rule: "CCL Art. 110; the owner, 6 November" },
 ];
 
 /** Each event the orders are written in, in words (trace.ts says when Sila records it). */
@@ -223,6 +229,11 @@ export const EVENTS: Record<string, string> = {
   "order:accepted": "the supplier accepted the order",
   "docs:ready": "every document but the delivery order is in and checked",
   "goods:released": "customs released the goods",
+  "maturing": "the accepted draft falls due within a week",
+  "originals:sent": "the seller recorded sending the original bills to the importer",
+  "set:originals": "the seller recorded sending the set's originals to the bank",
+  "bank:advised": "the importer's bank advised it of what it asks on the documents",
+  "originals:held": "the importer's bank holds the originals it examines or presents (or none go to it on paper)",
   "matured": "the accepted draft falls due",
   "draft:paid": "the drawee says it pays the draft at maturity",
   "in:MANDATE": "the importer signs its broker's appointment for the shipment",

@@ -1,13 +1,13 @@
-import { BEFORE_PAYMENT, callsOnFile } from "../bank";
+import { BEFORE_PAYMENT, callsOnFile, eucp } from "../bank";
 import { CARRIAGE_TYPES } from "../catalog";
 import { permitsFirst } from "../process";
-import { BANK_ACTS, type Shipment, type State } from "../types";
+import { BANK_ACTS, throughBanks, type Shipment, type State } from "../types";
 import { readyTitle } from "../titles";
-import { guaranteeOf, originalsReceived, telexRelease } from "../bills";
+import { eblOnFile, guaranteeOf, originalsReceived, originalsSending, telexRelease } from "../bills";
 import { amendmentAsked, docIn, rowDocId } from "../rows";
-import { declStage, isReleased, preparable } from "../engine";
+import { DAY, declStage, isReleased, preparable } from "../engine";
 import { isCancelled, openedShipped, orderAnswer } from "../stage";
-import { actsOf, paysAtMaturity, advanceReceivedOf, advanceSentOf, amendmentOf, amendmentState, bankReleaseOf, cancelAnswer, cancelOutcome, cancelSent, collectingAnswer, creditCancelOf, presentedOn, receivedOf } from "../money";
+import { actsOf, adviceOf, paysAtMaturity, advanceReceivedOf, advanceSentOf, amendmentOf, amendmentState, bankReleaseOf, cancelAnswer, cancelOutcome, cancelSent, collectingAnswer, creditCancelOf, presentedOn, receivedOf, setOriginalsSent } from "../money";
 
 /**
  * What a file shows has happened, as the events the orders (flows.ts) are written in. Read from the state at a moment;
@@ -68,22 +68,28 @@ export function observe(st: Pick<State, "requests" | "notices" | "bankSets" | "d
   // the buyer has paid, by its own word: its bank's transfer confirmation may never come (the owner, 1 November)
   if (advanceSentOf(s)) e.add("advance:said");
   // an original bill in the importer's hands outside the banks (or released by telex)
+  if (originalsSending(s)) e.add("originals:sent");
   if (originalsReceived(s) || (telexRelease(s) && e.has("in:transport"))) e.add("bill:in");
   if (s.collectionTerms) e.add("terms:given");
   for (const x of (st.bankSets ?? []).filter((y) => y.shipment === s.id && !!y.to && y.to === s.bank)) {
     if (presentedOn(x)) e.add("set:sent");
+    if (setOriginalsSent(x)) e.add("set:originals");
+    // the bank's advice to the importer of what it asks on the documents (under a collection, sent as it presents them)
+    if (adviceOf(x)) e.add("bank:advised");
     if (receivedOf(x)) e.add("bank:received");
     // the importer's answer to the presentation: it paid, accepted the draft, or settled with its bank
     if (x.drawee?.pay) e.add("importer:honoured");
     for (const a of actsOf(x) ?? []) e.add(`bank:${a.kind}`);
     // an accepted draft at its maturity, and the drawee's word that it pays it
+    // (a week ahead of its maturity, paying it is the drawee's step: the reminder's week)
+    if ((actsOf(x) ?? []).some((a) => a.kind === "accepted" && !!a.maturity && now >= Date.parse(a.maturity) - PAY_AHEAD)) e.add("maturing");
     if ((actsOf(x) ?? []).some((a) => a.kind === "accepted" && !!a.maturity && now >= Date.parse(a.maturity))) e.add("matured");
     if (paysAtMaturity(x) === true) e.add("draft:paid");
   }
   // a bank not on Sila released the documents in its own system, as the importer recorded: what that release follows
   // happened there too (the documents reached it, a credit's were taken up, the importer paid, accepted or settled)
   if (bankReleaseOf(s)) {
-    for (const x of ["set:sent", "importer:honoured", ...(s.payment === "lc" ? ["bank:complying"] : [])]) e.add(x);
+    for (const x of ["set:sent", "bank:received", "bank:advised", "importer:honoured", ...(s.payment === "lc" ? ["bank:complying"] : [])]) e.add(x);
     e.add(s.payment === "cad" && s.collection === "da" ? "bank:accepted" : "bank:released");
   }
   // the goods taken against the bank's shipping guarantee, before the original bills were released
@@ -109,13 +115,24 @@ export function observe(st: Pick<State, "requests" | "notices" | "bankSets" | "d
   if (d === "draft" || d === "approved" || d === "filed") e.add("decl:draft");
   if (d === "approved" || d === "filed") e.add("decl:approved");
   if (d === "filed") e.add("decl:filed");
+  // the bank holds what it examines or presents: the originals on paper once it records them received, or none owed to it
+  if (e.has("bank:received") || !paperToBank(st, s)) e.add("originals:held");
   return e;
 }
+
+/**
+ * Whether the originals go to the importer's bank on paper, by courier: through the banks, unless the bill is an eBL or the
+ * credit is under eUCP (its presentation is electronic: originals.ts). An eBL's certificates on paper aren't followed here yet.
+ */
+export const paperToBank = (st: Pick<State, "docs">, s: Shipment) => throughBanks(s) && !(s.payment === "lc" && eucp(st, s)) && !eblOnFile(st, s);
+
+/** How long before an accepted draft's maturity paying it becomes the drawee's step: a week, the reminder's. */
+export const PAY_AHEAD = 7 * DAY;
 
 /** Whether `observe` records this event: what an order may be written in (a document type by the catalog's names). */
 export function recorded(ev: string, types: string[]): boolean {
   const [k, v = ""] = ev.split(":");
-  if (["open", "loaded", "arrived", "guarantee", "cancelled", "cancelled:credit", "order:accepted", "docs:ready", "goods:released", "matured", "draft:paid"].includes(ev)) return true;
+  if (["open", "loaded", "arrived", "guarantee", "cancelled", "cancelled:credit", "order:accepted", "docs:ready", "goods:released", "maturing", "matured", "draft:paid", "originals:sent", "set:originals", "originals:held", "bank:advised"].includes(ev)) return true;
   if (k === "amend") return ["asked", "issued", "answered"].includes(v);
   if (k === "cancel") return ["asked", "sent", "answered", "recorded"].includes(v);
   if (k === "asked") { const [what, who] = v.split("@"); return (what === "seller-docs" && !who) || ((what === "transport" || types.includes(what)) && ["supplier", "importer", "bank", "agent", "forwarder", "broker", "other"].includes(who)); }

@@ -134,3 +134,17 @@ Until the switch-over: no new features, no runs, no new hand-written leads or se
   - the engine naming the first act that can happen now where the screens name the next prerequisite (the broker: "Approve the declaration once the delivery order arrives" against "Waiting for Qibla Bank to present the documents");
   - the screens disagreeing between parties (D894, D899).
 - 22 November, later: the acts are grouped into the file's step list (`stepsNow`), the one list every party reads, with where the file stands and who acts now; a party's lead is that list's row it acts on or waits on (the owner: "the party sees the workflow and where it's at"). Added: the accepted draft paid at maturity and recorded, the release marked by the importer. On the same six files: the step list agrees at 851 of 994 step states, the leads at 479 of 644.
+- 22 November, evening: acts the screens had and the table lacked, each from practice:
+  - the delivery order collected at the agent's counter by whoever clears the goods (the broker, else the importer), outside Sila, when the agent is on Sila; with an agent not on Sila, the collector adds the delivery order itself;
+  - the paper originals both ways: the supplier sends them and the importer records them received; through the banks, the supplier sends the set's originals and the bank records them, before it examines or presents (not under an eBL or an eUCP credit);
+  - the bank's advice to the applicant under a credit, before the importer settles;
+  - the accepted draft due a week before its maturity, as the reminder has it.
+
+  The trade's order gained: the appointment after the broker accepts; the release after the declaration is approved and the goods are in (`policy.ts` canRecordRelease). The transport document is asked for by whoever books the carriage (Incoterms 2020 A4/B4). The steps run in the step list's own order (the broker's papers just before the declaration). A step is under way from its first act until its last is done.
+
+  On the same six files: the step list agrees at 950 of 994 step states, the leads at 571 of 644 (42 more name the same thing in other words). What is left is intended:
+  - the declaration's step under way from the broker's working draft, and open until the release is marked (the owner, 6 November);
+  - the proforma after the order is accepted (D894);
+  - the shipping step open until the originals are in the importer's hands;
+  - where two parties are awaited at once, the one earlier in the step list leads;
+  - the seller under a collection waits for the proceeds, not for the importer's payment alone.
