@@ -1,41 +1,27 @@
-# The Saudi business plan's revenue (brand/deck/build_plan_sa.py, "Revenue forecast"): revenue only, SAR m, by stream,
-# in 2026 prices (no indexation), import declarations held flat at 2025's level.
+# Sila for Saudi Arabia, the economics (brand/deck/build_plan_sa.py, "Revenue"): revenue only, SAR m a year, in 2026
+# prices, on ZATCA's 6.18m import declarations of 2025.
 #
-# The plan is the Russian plan's (research/models/russia-financials/plan.py) on Saudi figures
-# (research/notes/16_ext_saudi_market.md), without its mandate: nothing is mandatory in Saudi Arabia (owner, 22 Nov), so
-# importers bring their shipments to Sila by choice and pay for their own, in riyals (the owner for Russia, 10 Nov: the
-# importer pays, no "free"). Sila declares through a Saudi company licensed by ZATCA as a customs broker; ZATCA sees the
-# shipments in Sila before arrival, with no change to FASAH.
-#
-# Every figure is volume x share x price, by year:
+# The deck leaves the business model out (owner, 22 Nov): no operator, no mandate, no adoption path. It shows what Sila
+# charges and what that earns, as plain arithmetic: for each 1% of import declarations, and at chosen shares of them.
 #   import declarations  6.18m in 2025 (ZATCA annual report 2025, "ZATCA in numbers"); one import declaration stands for
 #                        one shipment.
-#   share in Sila        2% of import declarations in 2027, 8% in 2030, 15.5% in 2035: half the Russian plan's declaration
-#                        shares, since Saudi companies may file their own declarations on FASAH and nothing is mandatory
-#                        (owner, 22 Nov). Only the shipments Sila declares are counted, and each pays both fees; importers
-#                        who pay only for the check and file themselves or through their broker are not counted.
 #   check fee            SAR 130 a shipment (about USD 35, CargoX's share of an Egyptian filing: USD 31-35, the Russian
 #                        plan's rule).
 #   declaration fee      SAR 300 a declaration, the bottom of the open price guides (SAR 300-800 a commercial shipment).
-# The banks and the imports of other countries are not in these figures.
-YEARS = list(range(2027, 2036))
+# Exports, banks and the imports of other countries are not in these figures.
 IMPORT_DECL = 6.18e6
 CHECK_FEE, DECL_FEE = 130.0, 300.0
-DECL = {2027: .02, 2028: .04, 2029: .06, 2030: .08, 2031: .11, 2032: .125, 2033: .135, 2034: .145, 2035: .155}
-CHECK, DECLARING = "Pre-arrival check", "Declarations"
+SHARES = (.01, .10, .25, .50, 1.0)
 
 
-def plan():
-    return {CHECK: {y: IMPORT_DECL * DECL[y] * CHECK_FEE / 1e6 for y in YEARS},
-            DECLARING: {y: IMPORT_DECL * DECL[y] * DECL_FEE / 1e6 for y in YEARS}}
-
-
-def total(o, y):
-    return sum(v[y] for v in o.values())
+def revenue(share):
+    """SAR m a year at a share of import declarations: (checks, declarations)"""
+    n = IMPORT_DECL * share
+    return n * CHECK_FEE / 1e6, n * DECL_FEE / 1e6
 
 
 if __name__ == "__main__":
-    o = plan()
-    for s, v in o.items():
-        print(f"  {s:20}", " ".join(f"{v[y]:6.0f}" for y in YEARS), f"| 2027-35 {sum(v.values()):6.0f}")
-    print(f"  {'total':20}", " ".join(f"{total(o, y):6.0f}" for y in YEARS), f"| 2027-35 {sum(total(o, y) for y in YEARS):6.0f}")
+    print(f"  {'share':>6} {'shipments':>11} {'checks':>8} {'decl':>8} {'together':>9}")
+    for sh in SHARES:
+        c, d = revenue(sh)
+        print(f"  {sh * 100:5g}% {IMPORT_DECL * sh:11,.0f} {c:8.1f} {d:8.1f} {c + d:9.1f}")

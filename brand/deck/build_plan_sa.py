@@ -1,20 +1,13 @@
-"""Sila business plan for Saudi Arabia: the Russian plan's argument (build_plan_ru.py), rebuilt on Saudi figures, Saudi
-institutions and the Saudi market, in English.
+"""Sila for Saudi Arabia: the product and its economics, in English (the owner, 22 Nov: leave the business model out,
+more like a product spec, with what Sila charges so that anyone, the state included, sees the revenue).
 
-Same order of ideas, slide for slide, and the same kinds of numbers (the owner, 22 Nov: no figures of my own choosing,
-the Russian plan's government side: duty collected, signals and risk profiles, analytics, forecasts, trust). Saudi
-Arabia's form of the problem is in ZATCA's own reports (research/notes/16_ext_saudi_market.md §10): to keep release within
-two hours ZATCA moved control after release (post-clearance audit), its risk engine releases on declared data, and it names
-an understated transaction value and incorrect or fabricated documents as the forms of customs evasion.
-
-Nothing is mandatory in Saudi Arabia (owner, 22 Nov): no ZATCA rule, no channel every import must use. From 2027
-importers bring their shipments to Sila by choice and pay for their own, in riyals (the owner for Russia, 10 Nov: no
-"free" anywhere): the check, and the declaration Sila files through its Saudi company licensed as a customs broker.
-ZATCA and the agencies can see the shipments in Sila before arrival, with no change to FASAH and no cost to the
-budget; whether its risk engine uses a checked set is ZATCA's decision. Prices on the Russian plan's rules: the check at
-CargoX's share of an Egyptian filing (SAR 130), the declaration at the bottom of the market (SAR 300); volume: ZATCA's
-6.18m import declarations of 2025; the share of them in Sila at half the Russian plan's declaration shares (owner,
-22 Nov), and the forecast counts only the shipments Sila declares, each paying both fees. No government contracts.
+The argument of the Russian plan (build_plan_ru.py) on Saudi figures, Saudi institutions and the Saudi market: the
+problem in ZATCA's own reports (research/notes/16_ext_saudi_market.md §10: control after release, a risk engine releasing
+on declared data, understated values and incorrect or fabricated documents as the forms of evasion), the product, what
+it gives the state and business, and its economics. The deck says what Sila does and what it charges, never who runs it
+or how it spreads: no mandate, no adoption path, no operator. The numbers are the owner's: the check at CargoX's share of
+an Egyptian filing (SAR 130), the declaration at the bottom of the market (SAR 300), ZATCA's 6.18m import declarations of
+2025; revenue per 1% of import declarations and at chosen shares, as plain arithmetic (research/models/saudi-financials).
 
 Words: Saudi practice by its own names (ZATCA, FASAH, SABER, the SFDA, LOGISTI, the Ports Community System, letters of
 credit), titles one clear claim in one line, no lists of parties where "every party" says it.
@@ -58,7 +51,7 @@ def divider(head, line, points):
 
 
 # ================================================================================================= 1 cover
-COVER_TEXT = ('<div style="font-size:84px;font-weight:600;line-height:1.05">Business plan</div>'
+COVER_TEXT = ('<div style="font-size:84px;font-weight:600;line-height:1.05">The product and its economics</div>'
               f'<p style="margin-top:30px;font-size:36px;line-height:1.3;font-weight:500;color:{NAVY};max-width:1010px">One digital environment for foreign trade, for business and the state, built on data and artificial intelligence</p>')
 slide(f"""
 {at(120, 64, 1180, COVER_TEXT)}
@@ -68,8 +61,8 @@ slide(f"""
 EXEC = [
     ("Sila: the digital environment for foreign trade.", "Business, banks and the state work in one environment from the same verified data. Artificial intelligence analyses every deal in it: for business, analytics on markets, prices and suppliers and answers to its questions; for customs and the agencies, signs of violations and proposed risk profiles; for the state, analytics for its decisions. Decisions stay with people and with the bodies that own them."),
     ("The problem.", "Saudi Arabia imports about SAR 950bn a year, and the documents behind it travel as copies by e-mail. Customs receives them only as uploads with the declaration. To keep release within two hours, ZATCA checks value after release, by audit, when the goods are often already sold."),
-    ("The value.", "On every shipment in Sila the state gets duty shortfalls found before release, control before arrival and data for planning and trade policy, with no new rule and at no cost to the budget. Business gets fast release, fewer requests and duty claims, and documents that customs and banks trust."),
-    ("The strategy.", "Nothing is mandatory: from 2027 importers bring their shipments to Sila by choice and pay for their own. The documents come from the parties to the deal and are checked before arrival, Sila files the declaration as a licensed customs broker, and ZATCA sees these shipments before arrival with no change to FASAH. The goal: one digital environment for foreign trade, where business and the state work from the same data."),
+    ("The value.", "The state gets duty shortfalls found before release, control before arrival and data for planning and trade policy. Business gets fast release, fewer requests and duty claims, and documents that customs and banks trust."),
+    ("The economics.", "Sila charges SAR 130 to check a shipment before arrival and SAR 300 for its declaration; joining, and the desks of customs and the agencies, are free. Each 1% of the Kingdom&#39;s 6.18m import declarations earns the platform SAR 26.6m a year; all of them, SAR 2.66bn."),
 ]
 
 slide(f"""
@@ -77,11 +70,11 @@ slide(f"""
 {at(120, 192, 880, '<div class="txt">' + "".join(f'<p style="font-size:20px;line-height:1.55;margin-bottom:18px"><b>{h}</b> {t}</p>' for h, t in EXEC) + '</div>')}
 <div style="position:absolute;left:1060px;top:196px;width:740px;height:700px;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:22px">
  {tile("SAR 950bn", "imports in 2025, a record")}
- {tile("6.18m", "import declarations a year; importers choose Sila for 8% of them in 2030")}
+ {tile("6.18m", "import declarations a year, each a shipment Sila can check")}
  {tile("SAR 243m", "to the budget for each 1% more customs duty collected", SEA)}
- {tile("SAR 213m", "Sila&#39;s revenue in 2030; SAR 412m in 2035")}
+ {tile("SAR 26.6m", "the platform&#39;s revenue a year for each 1% of import declarations")}
 </div>
-""", src="Imports: GASTAT (Argaam, Arab News, 2026). Import declarations: ZATCA annual report 2025. Customs duty: SAR 24.3bn in 2025, Ministry of Finance actuals (Argaam). Revenue: the slide &#8220;Revenue forecast&#8221;.")
+""", src="Imports: GASTAT (Argaam, Arab News, 2026). Import declarations: ZATCA annual report 2025. Customs duty: SAR 24.3bn in 2025, Ministry of Finance actuals (Argaam). Revenue: the slide &#8220;Revenue&#8221;.")
 
 # ================================================================================================= 3 market
 FLOW = [("package", "The supplier", "e-mails the invoice and packing list; its chamber of commerce attests the invoice and certificate of origin"),
@@ -187,8 +180,73 @@ slide(f"""
 {band(B + "Decisions stay with people:</b> AI analyses and proposes; ZATCA, the agencies and the banks decide in their own systems. Every check rests on a rule and its legal source, and gives the same result for the same documents.", y=790)}
 """, src="The Sila platform in the form proposed for Saudi Arabia.")
 
+
+def table(cols, rows, widths, x=120, y=196, w=1680, pad=15, fs=18):
+    """a plain table: a header row, then one line per row, the first column the row's name"""
+    grid = f"display:grid;grid-template-columns:{widths};gap:36px;align-items:center"
+    head = (f'<div style="{grid};padding:15px 32px 13px;font-size:16.5px;font-weight:600;color:{MUTED};background:{SEA_SOFT}">'
+            + "".join(f'<div>{c}</div>' for c in cols) + '</div>')
+    body = "".join(f'<div style="{grid};padding:{pad}px 32px;border-top:1px solid {LINE}">'
+                   f'<div style="font-size:{fs + 1}px;font-weight:600;color:{NAVY}">{r[0]}</div>'
+                   + "".join(f'<p style="font-size:{fs}px;line-height:1.4;color:{BODY if k == 0 else NAVY};font-weight:{400 if k == 0 else 500}">{c}</p>' for k, c in enumerate(r[1:]))
+                   + '</div>' for r in rows)
+    return at(x, y, w, f'<div class="card" style="padding:0;overflow:hidden">{head}{body}</div>')
+
+
+# ================================================================================================= modules
+MODULES = [("Shipment file", "Every party to the deal", "One set of documents per shipment; what is missing and who sends it"),
+           ("Document requests", "Any party", "A document asked of the party that issues it, by a link"),
+           ("Reading and checks", "The sender, then every party", "Data read from each upload; documents checked against each other, the rules and import prices"),
+           ("Declaration sheet", "Customs broker", "The declaration prepared from checked data, and the filing package for FASAH"),
+           ("Customs desk", "ZATCA", "Shipments before arrival ranked by risk; each port&#39;s monthly brief"),
+           ("Inspection plan", "SASO and the SFDA", "Inspection and sampling set while the goods are at sea"),
+           ("Bank set", "Banks", "Examination under a credit, presentation under a collection, on the same set"),
+           ("Electronic bill of lading", "Carrier, banks, importer", "Title handed over electronically; the delivery order against it"),
+           ("Analytics", "State bodies and business", "Prices, routes, parties and forecasts from real deals"),
+           ("Records and verification", "Customs, banks, courts", "Every act signed, chained and sealed; any document verified by its number")]
+
+slide(f"""
+{title("Ten modules on one set of shipment data")}
+{table(["Module", "Who uses it", "What it produces"], MODULES, "330px 330px 1fr", pad=19)}
+""", src="The Sila platform: the modules in service, October 2026, in the form proposed for Saudi Arabia.")
+
+# ================================================================================================= where Sila fits
+FITS = [("ZATCA and FASAH", "The single window: the declaration and uploaded documents, linked to 26 agencies; run by Tabadul, part of Elm",
+         "The declaration prepared from checked data, with the documents from the parties that issued them"),
+        ("LOGISTI", "Transport and logistics services, with the Ports Community System",
+         "The bill of lading and delivery order of each shipment"),
+        ("SABER and the SFDA", "Product registration and conformity, and shipment certificates for regulated goods",
+         "The certificates in the shipment&#39;s set before arrival, beside the documents of the goods"),
+        ("Customs brokers", "4,230 clearance licences; SAR 300–800 a declaration by open price guides",
+         "Checked data to file from, with nothing keyed in from scans"),
+        ("Banks", "Credits, collections and guarantees, each in the bank&#39;s own portal",
+         "The same checked set for examination or presentation")]
+
+slide(f"""
+{title("Sila works beside the Kingdom&#39;s systems")}
+{table(["System", "What it does", "What Sila hands it"], FITS, "300px 1fr 560px", pad=18)}
+{at(120, 650, 1680, f'<div class="card dark" style="padding:28px 36px;display:grid;grid-template-columns:300px 1fr;gap:36px;align-items:center">'
+    f'<div style="font-size:24px;font-weight:600;color:#fff">Sila&#39;s place</div>'
+    f'<p style="font-size:19.5px;line-height:1.5;color:{PALE}">Sila brings a shipment&#39;s documents from the parties to the deal, checks them before arrival and hands each system what it needs. Each system keeps its work and its decisions.</p></div>')}
+""", src="ZATCA and the WCO (FASAH, Tabadul); Ministry of Transport and Logistic Services (LOGISTI); SASO (SABER), SFDA; brokers: ZATCA (Argaam, 2022) and open price guides; research/notes/16 §9.")
+
+# ================================================================================================= how Sila runs
+RUNS = [("server", "In the Kingdom", "Hosted in Saudi Arabia under the National Cybersecurity Authority&#39;s controls; personal data under the Personal Data Protection Law."),
+        ("languages", "Arabic first", "Every screen, e-mail and document in Arabic and English."),
+        ("user-check", "Verified parties", "Each company is verified before it starts; each person signs in to their own account, with rights by role."),
+        ("blocks", "No change to other systems", "FASAH, SABER, LOGISTI and the banks keep their systems; Sila hands them checked documents and data."),
+        ("scale", "Fixed rules", "AI reads uploads into fields; every check is a fixed rule with its legal source, and the sender confirms anything uncertain."),
+        ("landmark", "Decisions stay with their owners", "Customs, the agencies and the banks decide in their own systems; Sila records each decision with that body&#39;s reference.")]
+
+slide(f"""
+{title("How Sila runs")}
+<div style="position:absolute;left:120px;top:200px;width:1680px;display:grid;grid-template-columns:repeat(3,1fr);gap:26px 28px">
+{"".join(f'<div class="card" style="padding:32px 34px;height:300px;display:flex;flex-direction:column">{bubble(i, 56)}<div class="h3" style="font-size:24px;margin-top:20px">{h}</div><p style="font-size:19px;line-height:1.45;color:{BODY};margin-top:10px">{t}</p></div>' for i, h, t in RUNS)}
+</div>
+""", src="The Sila platform (docs/build/STATUS.md; research/21_AI_SCOPE.md) in the form proposed for Saudi Arabia; National Cybersecurity Authority (ECC, CCC); Personal Data Protection Law.")
+
 # ================================================================================================= FOR THE STATE
-divider("For the state", "More revenue, control before arrival and data for decisions, at no cost to the budget",
+divider("For the state", "More revenue, control before arrival and data for decisions",
         ["The state&#39;s path and Sila&#39;s place in it", "What ZATCA, SAMA and the agencies get", "Analytics for the state&#39;s decisions",
          "Revenue, planning and control"])
 
@@ -228,7 +286,7 @@ def gov_pairs(rh=132):
         out.append(at(965, y + rh // 2 - 15, 30, ic("arrow-right", 30, SEA, 2.2)))
         out.append(at(1010, y, 790, f'<div class="card" style="height:{rh}px;padding:0 28px;display:flex;flex-direction:column;justify-content:center;border-color:{mix(OK, .3, "#ffffff")}">'
                                     f'<div style="font-size:21px;font-weight:600;color:{NAVY}">{h2}</div><p style="font-size:17.5px;line-height:1.4;color:{BODY};margin-top:4px">{l2}</p></div>'))
-    out.append(band(B + "The budget doesn&#39;t pay:</b> the importer pays for the check. ZATCA&#39;s and the agencies&#39; systems don&#39;t change; every decision stays with customs, the banks and the agencies.", OK, OK_SOFT, y=y0 + len(GOV_PAIRS) * (rh + gap) + 14))
+    out.append(band(B + "No system changes:</b> ZATCA&#39;s and the agencies&#39; systems stay as they are; every decision stays with customs, the banks and the agencies.", OK, OK_SOFT, y=y0 + len(GOV_PAIRS) * (rh + gap) + 14))
     return "\n".join(out)
 
 
@@ -365,7 +423,7 @@ slide(f"""
 
 # ================================================================================================= what the state gains
 VALUE6 = [("coins", "Revenue", "SAR 243m", "a year for each 1% more customs duty collected; non-oil revenue is the budget&#39;s priority after a SAR 277bn deficit in 2025", "Shortfalls found before release, with the amount at stake"),
-          ("gauge", "Analytics", "494,000", "shipments in Sila in 2030, each with its contract prices, countries, routes and parties; AI finds outliers and answers the agencies&#39; questions", "Decisions rest on data from real deals"),
+          ("gauge", "Analytics", "Each deal", "its contract prices, countries, routes and parties; AI finds outliers and answers the agencies&#39; questions", "Decisions rest on data from real deals"),
           ("calendar-check", "Planning", "Before arrival", "duty on the shipments in Sila known while they are at sea; loads at ports, crossings and labs visible ahead", "Revenue and resources planned on actual data"),
           ("shield-check", "Control", "Before release", "value and origin checked while the goods are at sea, not by audit after release; release still within two hours", "Control before release without slowing it"),
           ("trending-up", "Trade", "Top 10", "the national strategy&#39;s target in the World Bank&#39;s logistics index by 2030; Saudi Arabia was 38th in 2023", "Faster release without weaker control"),
@@ -385,7 +443,7 @@ slide(f"""
 <div style="position:absolute;left:120px;top:196px;width:1680px;display:grid;grid-template-columns:repeat(3,1fr);gap:22px 28px">
 {"".join(value_card(*v) for v in VALUE6)}
 </div>
-{band(B + "No new rule and no cost to the budget:</b> importers choose Sila and pay for their own shipments. Every decision stays with ZATCA, SAMA, the agencies and the government.", OK, OK_SOFT, y=880)}
+{band(B + "Decisions stay with the state:</b> ZATCA, SAMA, the agencies and the government decide in their own systems; Sila records each decision with its reference.", OK, OK_SOFT, y=880)}
 """, src="Duty and deficit: Ministry of Finance, 2025 actuals (Argaam, Enterprise); ZATCA annual reports 2023 and 2025 (post-clearance audit, authorized economic operators); National Transport and Logistics Strategy; World Bank LPI 2023.")
 
 # ================================================================================================= FOR BUSINESS
@@ -405,7 +463,7 @@ slide(f"""
 <div style="position:absolute;left:120px;top:196px;width:1680px;display:grid;grid-template-columns:repeat(3,1fr);gap:22px 28px">
 {"".join(value_card(*v) for v in BIZ6)}
 </div>
-{band(B + "The importer pays only for its own shipments:</b> SAR 130 to check a shipment, and SAR 300 for the declaration Sila files.", OK, OK_SOFT, y=880)}
+{band(B + "What Sila charges:</b> SAR 130 to check a shipment before arrival, and SAR 300 for its declaration.", OK, OK_SOFT, y=880)}
 """, src="ZATCA: clearance within two hours, advance submission at the seaports (2025); customs committees: GSTC, decisions of 2025; broker prices: open price guides (msct.sa, KDL, 2025–26); SABER (SASO), SFDA.")
 
 # ================================================================================================= one environment
@@ -488,192 +546,142 @@ slide(f"""
 """, src="The Sila platform: the shipment, its checks, and the desks of customs, the agencies and banks; Egypt: CargoX ACI help centre (note 04); WCO News 99 (2022).")
 
 # ================================================================================================= BUSINESS MODEL
-divider("Business model", "Two fees, paid by the importer for its own shipments: the check and the declaration",
-        ["Egypt: the price and the value of documents before arrival", "Competitors and adjacent systems", "Revenue, prices and forecast"])
+divider("Economics", "What Sila charges, what it earns, and what comes next",
+        ["Egypt: the reference for the price", "The price list", "Revenue for each 1% of import declarations", "In the product today, and next"])
 
 # ================================================================================================= Egypt
-EG_SA = [("Egypt, sea freight: paid filings a year, under the law", 425, "≈ 425k", NAVY, FAINT),
-         ("Saudi Arabia: shipments in Sila in 2030, 8% by importers&#39; choice", 494.4, "≈ 494k", SEA, SEA),
-         ("Saudi Arabia, every mode: import declarations a year", 6180, "6.18m", NAVY, FAINT)]
+EG_SA = [("Egypt, sea freight: paid filings a year", 425, "≈ 425k", NAVY, FAINT),
+         ("Saudi Arabia, every mode: import declarations a year", 6180, "6.18m", SEA, SEA)]
 eg_bars = "".join(f'<div style="margin-top:{24 if k else 30}px"><div style="font-size:19px;color:{BODY}">{lab}</div><div class="row" style="align-items:center;gap:18px;margin-top:8px">'
                   f'<div style="width:{max(v / 6180 * 560, 40):.0f}px;height:46px;border-radius:10px;background:{c}"></div><span style="font-size:24px;font-weight:600;color:{tc}">{t}</span></div></div>'
                   for k, (lab, v, t, tc, c) in enumerate(EG_SA))
-EG_WORKED = ["In Egypt a law requires every sea shipment&#39;s documents to go through an approved channel before loading; the foreign exporter pays.",
-             "In Saudi Arabia nothing is mandatory: importers choose Sila for their own shipments and pay in riyals.",
-             "Egypt&#39;s channel is linked to NAFEZA, its national single window; in Saudi Arabia ZATCA sees the shipments in Sila with no change to FASAH."]
+EG_PRICE = ["Each sea shipment&#39;s documents are filed and checked before loading; a filing costs USD 160–175, of which CargoX&#39;s share is USD 31–35.",
+            "Sila&#39;s check, SAR 130 a shipment, equals that share.",
+            "Egypt&#39;s channel is linked to NAFEZA, its national single window: customs sees the shipment before it is loaded."]
 
 slide(f"""
-{title("Egypt shows what documents before arrival are worth")}
+{title("Egypt: the reference for the price and its effect")}
 <div style="position:absolute;left:120px;top:196px;width:1680px;display:grid;grid-template-columns:repeat(4,1fr);gap:24px">
- {stat("Oct 2021", "Filing before loading mandatory", "Sea; air from 1 January 2026", 48)}
+ {stat("Oct 2021", "Filing before loading", "Sea; air from 1 January 2026", 48)}
  {stat("≈ 425k", "Paid sea filings a year", "Estimate from CargoX&#39;s reporting", 48)}
  {stat("USD 31–35", "CargoX&#39;s share of each filing", "Of USD 160–175 paid for a filing", 48)}
  {stat("16–29 → 3–9", "Days to release", "WCO News; customs revenue +13%", 48)}
 </div>
 {at(120, 470, 980, f'<div class="card" style="padding:30px 38px;height:470px;display:flex;flex-direction:column"><div class="h3" style="font-size:25px">Egypt and Saudi Arabia: the scale</div>{eg_bars}'
-    f'<p style="font-size:18px;line-height:1.45;color:{NAVY};margin-top:auto;padding-top:16px;border-top:1px solid {LINE}">At 8% of Saudi import declarations in 2030, Sila carries about as many shipments as Egypt&#39;s law brings CargoX.</p></div>')}
-{at(1140, 470, 660, f'<div class="card dark" style="padding:34px 38px;height:470px;display:flex;flex-direction:column"><div style="font-size:25px;font-weight:600;color:#fff">What differs in Saudi Arabia</div>'
-    + "".join(f'<p style="font-size:19px;line-height:1.45;color:#dbe7f6;margin-top:{20 if k == 0 else 14}px">{t}</p>' for k, t in enumerate(EG_WORKED))
-    + f'<p style="font-size:19px;line-height:1.45;color:#fff;font-weight:500;margin-top:auto;padding-top:20px;border-top:1px solid {RULE_DARK}">Sila&#39;s check, SAR 130, equals CargoX&#39;s share of one filing; Sila grows only as fast as importers choose it.</p></div>')}
-""", src="CargoX ACI, price list and help centre (note 04 §4); WCO News 99 (2022); Saudi import declarations: ZATCA annual report 2025; shipments in Sila: the slide &#8220;Revenue forecast&#8221;. " + USD)
+    f'<p style="font-size:18px;line-height:1.45;color:{NAVY};margin-top:auto;padding-top:16px;border-top:1px solid {LINE}">Saudi Arabia has 14.5 times as many import declarations as Egypt has paid sea filings.</p></div>')}
+{at(1140, 470, 660, f'<div class="card dark" style="padding:34px 38px;height:470px;display:flex;flex-direction:column"><div style="font-size:25px;font-weight:600;color:#fff">What the price covers</div>'
+    + "".join(f'<p style="font-size:19px;line-height:1.45;color:#dbe7f6;margin-top:{20 if k == 0 else 14}px">{t}</p>' for k, t in enumerate(EG_PRICE))
+    + f'<p style="font-size:19px;line-height:1.45;color:#fff;font-weight:500;margin-top:auto;padding-top:20px;border-top:1px solid {RULE_DARK}">At that price, the check on all of Saudi Arabia&#39;s import declarations is SAR 803m a year.</p></div>')}
+""", src="CargoX ACI, price list and help centre (note 04 §4); WCO News 99 (2022); Saudi import declarations: ZATCA annual report 2025. " + USD)
 
-# ================================================================================================= competitors
-# one idea: nobody in Saudi Arabia today delivers the deal's documents to customs from the parties to it, before the goods
-# arrive; each system covers a part, and Sila works alongside them
-COMP = [("ZATCA and FASAH", "The single window: the declaration and uploaded documents, linked to 26 agencies; run by Tabadul, part of Elm",
-         "Receives documents from the declarant, not from the parties that issued them"),
-        ("LOGISTI", "Transport and logistics services, with the Ports Community System (Ministry of Transport and Logistic Services)",
-         "Carries the transport and port steps, not the deal&#39;s commercial documents"),
-        ("SABER and the SFDA", "Product registration and conformity, and shipment certificates for regulated goods",
-         "Each covers its own approval, not the shipment&#39;s whole set"),
-        ("Customs brokers", "4,230 clearance licences; SAR 300–800 a declaration by open price guides",
-         "Work from copies the client sends; no checked data before arrival"),
-        ("Trade document platforms", "Banks&#39; portals for credits and guarantees; CargoX, the mandatory channel in Egypt; international eBL platforms",
-         "Each covers one instrument or one market; none is linked to Saudi customs")]
+# ================================================================================================= price list
+PRICES = [("Check before arrival", "SAR 130", "a shipment",
+           ["Every document of the shipment read and checked against each other, the rules and import prices", "Any mode, any origin; one rate"],
+           "Reference", "CargoX&#39;s share of one Egyptian filing: USD 31–35"),
+          ("Declaration", "SAR 300", "a declaration",
+           ["Prepared from checked data, nothing keyed in from scans", "Filed in FASAH"],
+           "Reference", "Today&#39;s open prices: SAR 300–800 a declaration; SAR 300 is the bottom"),
+          ("For everyone", "Free", "",
+           ["Joining, for every party to a deal", "The desks of customs and the agencies", "Verifying a document by its number"],
+           "Who is charged", "The importer, per shipment")]
 
 
-def comp_table(x=120, y=196, w=1680):
-    grid = "display:grid;grid-template-columns:330px 1fr 520px;gap:40px;align-items:center"
-    head = (f'<div style="{grid};padding:16px 32px 14px;font-size:16.5px;font-weight:600;color:{MUTED};background:{SEA_SOFT}">'
-            '<div>Who</div><div>What it does</div><div>Where it stops</div></div>')
-    rows = "".join(f'<div style="{grid};padding:17px 32px;border-top:1px solid {LINE}">'
-                   f'<div style="font-size:20px;font-weight:600;color:{NAVY}">{who}</div>'
-                   f'<p style="font-size:18px;line-height:1.4;color:{BODY}">{has}</p>'
-                   f'<p style="font-size:18px;line-height:1.4;color:{NAVY};font-weight:500">{lacks}</p></div>'
-                   for who, has, lacks in COMP)
-    return at(x, y, w, f'<div class="card" style="padding:0;overflow:hidden">{head}{rows}</div>')
-
-
-slide(f"""
-{title("No system connects the parties to a deal with the state")}
-{comp_table()}
-{at(120, 752, 1680, f'<div class="card dark" style="padding:28px 36px;display:grid;grid-template-columns:330px 1fr;gap:40px;align-items:center">'
-    f'<div style="font-size:24px;font-weight:600;color:#fff">Sila&#39;s position</div>'
-    f'<p style="font-size:19.5px;line-height:1.5;color:{PALE}">In Sila a shipment&#39;s documents come from the supplier, carrier and bank and are checked before the goods arrive; customs sees the result, and the declaration is prepared from checked data. Sila does not replace FASAH, LOGISTI, SABER or the brokers&#39; software: it hands them checked documents and data.</p></div>')}
-""", src="ZATCA and the WCO (FASAH, Tabadul); Ministry of Transport and Logistic Services (LOGISTI 2, LEAP 2024); SASO (SABER); brokers: ZATCA (Argaam, 2022) and open price guides; Al Rajhi Bank and Tabadul (electronic guarantees); CargoX (research 09 §8.3); research/notes/16 §9.")
-
-# ================================================================================================= revenue streams
-# the forecast's own numbers (research/models/saudi-financials/plan.py), SAR m
-STREAMS = [("Pre-arrival check", "The importer, on each shipment it brings to Sila", "SAR 130 a shipment", "2% in 2027, 8% in 2030, 15.5% in 2035", (16.068, 64.272, 124.527)),
-           ("Declarations", "The importer, for the declaration Sila files", "SAR 300 a declaration", "The same shipments", (37.08, 148.32, 287.37))]
-SHOW = ("2027", "2030", "2035")
-
-
-def stream_rows(x0=120, y0=200):
-    grid = "display:grid;grid-template-columns:470px 290px 400px 1fr;gap:34px;align-items:center"
-    yrs = lambda vals, strong=False: '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;text-align:center">' + "".join(
-        f'<div style="font-size:{24 if strong else 22}px;font-weight:600;color:{NAVY if strong else SEA}">{v:,.0f}</div>' for v in vals) + '</div>'
-    head = (f'<div style="{grid};font-size:17px;font-weight:600;color:{MUTED};padding-bottom:12px;border-bottom:2px solid {LINE}">'
-            '<div>Stream and who pays</div><div>Price</div><div>Share of import declarations</div>'
-            '<div><div style="text-align:center">Sila&#39;s revenue, SAR m</div><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;text-align:center;margin-top:4px">'
-            + "".join(f'<div>{y}</div>' for y in SHOW) + '</div></div></div>')
-    rows = "".join(f'<div style="{grid};height:118px;border-bottom:1px solid {LINE}">'
-                   f'<div><div style="font-size:23px;font-weight:600;color:{NAVY}">{name}</div><p style="font-size:18px;color:{BODY};margin-top:4px">{who}</p></div>'
-                   f'<div style="font-size:21px;font-weight:600;color:{NAVY}">{price}</div>'
-                   f'<p style="font-size:19px;line-height:1.4;color:{BODY}">{share}</p>{yrs(vals)}</div>' for name, who, price, share, vals in STREAMS)
-    total = (f'<div style="{grid};height:74px"><div style="font-size:21px;font-weight:600;color:{NAVY}">Total</div><div></div><div></div>'
-             + yrs([sum(v[i] for *_, v in STREAMS) for i in range(3)], True) + '</div>')
-    return at(x0, y0, 1680, head + rows + total)
-
-
-slide(f"""
-{title("Both fees grow with the importers who choose Sila")}
-{stream_rows()}
-{at(120, 600, 1680, f'<div style="border-radius:14px;background:#fff;border:1px solid {CARD_LINE};display:flex;align-items:center;gap:16px;padding:18px 26px">'
-    f'{ic("chart-no-axes-column", 26, SEA)}<span style="font-size:19px;line-height:1.45;color:{NAVY}"><b style="font-weight:600">What grows.</b> Nothing is mandatory, and companies may file their own declarations: revenue grows only with the share of import declarations whose importers choose Sila, 2% in 2027 and 15.5% in 2035. Each shipment pays SAR 430: SAR 130 for the check and SAR 300 for the declaration, the market&#39;s lowest price. The whole filing market: 6.18m × SAR 300–800 = SAR 1.9–4.9bn a year.</span></div>')}
-{at(120, 740, 1680, f'<div class="card" style="padding:22px 30px;display:flex;align-items:center;gap:22px;background:{SEA_SOFT};border-color:{mix(SEA, .2, SEA_SOFT)}">{bubble("ban", 50, SEA, "#fff")}'
-    f'<div><div style="font-size:21px;font-weight:600;color:{NAVY}">What Sila doesn&#39;t charge</div><p style="font-size:18px;line-height:1.45;color:{BODY};margin-top:4px">Storage, port and terminal charges, demurrage and customs duties stay with the warehouses, terminals, lines and the state. Sila works with their documents but collects none of these charges.</p></div></div>')}
-""", src="Model: research/models/saudi-financials/plan.py; import declarations: 6.18m in 2025 (ZATCA annual report 2025); broker prices SAR 300–800 (open price guides, 2025–26).")
-
-# ================================================================================================= prices
-PRICE3 = [("From 2027", "Pre-arrival check", ["SAR 130 for each shipment the importer brings to Sila", "One rate for every shipment, any mode and any origin"],
-           "Who pays", ["The importer, in riyals", "In Egypt the exporter pays; SAR 130 equals CargoX&#39;s share of one filing"]),
-          ("From 2027", "Declarations", ["SAR 300 a declaration", "The bottom of today&#39;s open prices: SAR 300–800", "Filed by Sila&#39;s Saudi company, licensed by ZATCA as a customs broker"],
-           "Who pays", ["The importer, for the declaration Sila files", "The data is already checked: nothing keyed in from scans"]),
-          ("For these fees", "What the importer gets", ["Fewer requests for documents from customs and the agencies", "Fewer duty claims and disputes after release"],
-           "And", ["Differences fixed before the goods arrive", "The declaration ready before arrival"])]
-
-
-def price_cards(x0=120, y0=230, h=540, gap=32):
+def price_cards(x0=120, y0=196, h=560, gap=32):
     w = (1680 - gap * 2) / 3
     out = []
-    for i, (when, name, lines, ref, refs) in enumerate(PRICE3):
+    for i, (name, price, unit, lines, ref, refline) in enumerate(PRICES):
         last = i == 2
         fg, sub, rule, lab = ("#fff", "#dbe7f6", RULE_DARK, PALE) if last else (NAVY, BODY, LINE, MUTED)
         out.append(at(round(x0 + i * (w + gap)), y0, round(w),
-                      f'<div class="card{" dark" if last else ""}" style="height:{h}px;padding:32px 32px;display:flex;flex-direction:column">'
-                      f'<div style="font-size:18px;font-weight:600;color:{PALE if last else SEA}">{when}</div>'
-                      f'<div style="font-size:30px;font-weight:600;color:{fg};margin-top:8px">{name}</div>'
-                      + "".join(tick(t, PALE if last else OK, 20, sub, 18) for t in lines)
+                      f'<div class="card{" dark" if last else ""}" style="height:{h}px;padding:32px 34px;display:flex;flex-direction:column">'
+                      f'<div style="font-size:24px;font-weight:600;color:{fg}">{name}</div>'
+                      f'<div class="row" style="align-items:baseline;gap:12px;margin-top:10px"><span class="num" style="font-size:52px;color:{fg}">{price}</span><span style="font-size:19px;color:{sub}">{unit}</span></div>'
+                      + "".join(tick(t, PALE if last else OK, 20, sub, 19) for t in lines)
                       + f'<div style="margin-top:auto;padding-top:20px;border-top:1px solid {rule}"><div style="font-size:17px;font-weight:600;color:{lab}">{ref}</div>'
-                      + "".join(f'<p style="font-size:19px;line-height:1.4;color:{fg};margin-top:8px">{r}</p>' for r in refs) + '</div></div>'))
+                      f'<p style="font-size:19px;line-height:1.4;color:{fg};margin-top:8px">{refline}</p></div></div>'))
     return "".join(out)
 
 
 slide(f"""
-{title("The importer pays for the check and the declaration; the budget pays nothing")}
+{title("Sila charges SAR 130 to check a shipment and SAR 300 for its declaration")}
 {price_cards()}
+{at(120, 790, 1680, f'<div class="card" style="padding:22px 30px;display:flex;align-items:center;gap:22px;background:{SEA_SOFT};border-color:{mix(SEA, .2, SEA_SOFT)}">{bubble("ban", 50, SEA, "#fff")}'
+    f'<div><div style="font-size:21px;font-weight:600;color:{NAVY}">What Sila doesn&#39;t charge</div><p style="font-size:18px;line-height:1.45;color:{BODY};margin-top:4px">Storage, port and terminal charges, demurrage and customs duties stay with the warehouses, terminals, lines and the state. Sila works with their documents but collects none of these charges.</p></div></div>')}
 """, src="Egypt: CargoX, price list and help centre (note 04 §4); broker prices: open price guides (msct.sa, KDL, 2025–26).")
 
-# ================================================================================================= revenue forecast
-# research/models/saudi-financials/plan.py prints these (SAR m, 2026 prices, revenue only): volume x share x price
-YEARS = list(range(2027, 2036))
+# ================================================================================================= revenue
+# research/models/saudi-financials/plan.py prints these (SAR m a year, 2026 prices, revenue only): volume x share x price
 DECLS = 6.18  # m import declarations a year (ZATCA, 2025)
-DECLARED = [.02, .04, .06, .08, .11, .125, .135, .145, .155]  # half the Russian plan's declaration shares (owner, 22 Nov)
-FILED = DECLARED  # nothing is mandatory (owner, 22 Nov): only the shipments Sila declares are counted, each pays both fees
-FILING_R = [DECLS * s * 130 for s in FILED]        # SAR m
-DECL_R = [DECLS * s * 300 for s in DECLARED]
-TOTAL_R = [a + b_ for a, b_ in zip(FILING_R, DECL_R)]
-assert abs(TOTAL_R[3] - 212.592) < 1e-6 and abs(TOTAL_R[-1] - 411.897) < 1e-6 and abs(sum(TOTAL_R) - 2311.938) < 1e-6
+CHECK_FEE, DECL_FEE = 130, 300
+PER1 = (DECLS * .01 * CHECK_FEE, DECLS * .01 * DECL_FEE)              # SAR m for each 1%
+SHARES = [.10, .25, .50, 1.0]
+assert abs(sum(PER1) - 26.574) < 1e-6 and abs(DECLS * (CHECK_FEE + DECL_FEE) - 2657.4) < 1e-6
 f0 = lambda v: f"{v:,.0f}"
-pc = lambda v: f"{v * 100:g}%"
 
 
-def formula(head, terms, note):
-    """one stream's calculation: its terms with × between them, then what it uses"""
-    cells = "".join((f'<span style="font-size:22px;color:{SEA};font-weight:600;padding:0 10px">×</span>' if k else "")
-                    + f'<span style="display:inline-block;background:#fff;border:1px solid {CARD_LINE};border-radius:10px;padding:8px 14px"><b style="font-size:20px;color:{NAVY};font-weight:600">{a}</b>'
-                      f'<span style="display:block;font-size:14.5px;color:{MUTED};margin-top:2px">{b_}</span></span>' for k, (a, b_) in enumerate(terms))
-    return (f'<div class="card" style="padding:22px 26px;height:206px;display:flex;flex-direction:column;background:{SEA_SOFT};border-color:{mix(SEA, .2, SEA_SOFT)}">'
-            f'<div style="font-size:21px;font-weight:600;color:{NAVY}">{head}</div><div class="row" style="align-items:center;flex-wrap:wrap;margin-top:12px">{cells}</div>'
-            f'<p style="font-size:16.5px;line-height:1.4;color:{BODY};margin-top:auto">{note}</p></div>')
+def per_one():
+    """each 1% of import declarations: the platform's revenue beside the budget's duty"""
+    cell = lambda a, b_: (f'<span style="display:inline-block;background:#fff;border:1px solid {CARD_LINE};border-radius:10px;padding:8px 14px"><b style="font-size:21px;color:{NAVY};font-weight:600">{a}</b>'
+                          f'<span style="display:block;font-size:15px;color:{MUTED};margin-top:2px">{b_}</span></span>')
+    x = f'<span style="font-size:22px;color:{SEA};font-weight:600;padding:0 10px">×</span>'
+    eq = f'<span style="font-size:22px;color:{SEA};font-weight:600;padding:0 10px">=</span>'
+    rows = [("Check", PER1[0], CHECK_FEE), ("Declaration", PER1[1], DECL_FEE)]
+    lines = "".join(f'<div class="row" style="align-items:center;margin-top:{14 if k else 16}px">{cell("61,800", "shipments")}{x}{cell(f"SAR {fee}", name.lower())}{eq}{cell(f"SAR {v:.1f}m", "a year")}</div>'
+                    for k, (name, v, fee) in enumerate(rows))
+    left = (f'<div class="card" style="padding:28px 32px;height:330px;display:flex;flex-direction:column;background:{SEA_SOFT};border-color:{mix(SEA, .2, SEA_SOFT)}">'
+            f'<div style="font-size:22px;font-weight:600;color:{NAVY}">The platform, for each 1% of import declarations</div>{lines}'
+            f'<p style="font-size:20px;line-height:1.4;color:{NAVY};font-weight:600;margin-top:auto">Together: SAR {sum(PER1):.1f}m a year</p></div>')
+    right = (f'<div class="card" style="padding:28px 32px;height:330px;display:flex;flex-direction:column">'
+             f'<div style="font-size:22px;font-weight:600;color:{NAVY}">The budget, for each 1% more duty collected</div>'
+             f'<div class="num" style="font-size:56px;color:{SEA};margin-top:26px">SAR 243m</div>'
+             f'<p style="font-size:19px;line-height:1.45;color:{BODY};margin-top:10px">a year, on SAR 24.3bn of customs duty in 2025</p></div>')
+    return at(120, 196, 1680, f'<div style="display:grid;grid-template-columns:1fr 640px;gap:28px">{left}{right}</div>')
 
 
-def plan_table(x=120, y=430, lab=330, bh=150):
-    cw = (1680 - lab) / len(YEARS)
-    grid = f"display:grid;grid-template-columns:{lab}px repeat({len(YEARS)},{cw:.1f}px);align-items:center"
-    row = lambda name, cells, strong=False: (
-        f'<div style="{grid};height:46px;border-top:{2 if strong else 1}px solid {LINE if not strong else NAVY}">'
-        f'<div style="font-size:{18 if strong else 17}px;font-weight:{600 if strong else 500};color:{NAVY}">{name}</div>'
-        + "".join(f'<div style="text-align:center;font-size:{19 if strong else 17.5}px;font-weight:{600 if strong else 400};color:{NAVY if strong else BODY}">{c}</div>' for c in cells) + '</div>')
-    vmax = max(TOTAL_R)
-    bars = (f'<div style="{grid};align-items:end;height:{bh + 40}px">'
-            f'<div style="font-size:16px;color:{MUTED};align-self:end;padding-bottom:6px">Revenue, SAR m a year</div>'
-            + "".join(f'<div style="display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%">'
-                      f'<div style="width:46px;display:flex;flex-direction:column-reverse">'
-                      f'<div style="height:{a / vmax * bh:.0f}px;background:#5481c2"></div><div style="height:{b_ / vmax * bh:.0f}px;background:{SEA};border-radius:4px 4px 0 0"></div></div></div>'
-                      for a, b_ in zip(FILING_R, DECL_R)) + '</div>')
-    head = f'<div style="{grid};height:34px"><div></div>' + "".join(f'<div style="text-align:center;font-size:17px;font-weight:600;color:{MUTED}">{yr}</div>' for yr in YEARS) + '</div>'
-    swatch = lambda c: f'<span style="display:inline-block;width:14px;height:14px;border-radius:3px;background:{c};margin-right:8px;vertical-align:-1px"></span>'
-    body = (bars + head
-            + row("Share of declarations in Sila", [pc(s) for s in FILED])
-            + row(swatch("#5481c2") + "Check fee", [f0(v) for v in FILING_R])
-            + row(swatch(SEA) + "Declarations", [f0(v) for v in DECL_R])
-            + row("Total, SAR m", [f0(v) for v in TOTAL_R], strong=True))
-    return at(x, y, 1680, body)
+def share_table(x=120, y=560):
+    grid = "display:grid;grid-template-columns:330px 260px 230px 230px 1fr;gap:24px;align-items:center"
+    vmax = DECLS * (CHECK_FEE + DECL_FEE)
+    head = (f'<div style="{grid};font-size:16.5px;font-weight:600;color:{MUTED};padding-bottom:10px;border-bottom:2px solid {LINE}">'
+            '<div>Share of import declarations</div><div>Shipments a year</div><div>Checks, SAR m</div><div>Declarations, SAR m</div><div>Together, SAR m</div></div>')
+    rows = ""
+    for sh in SHARES:
+        c, d = DECLS * sh * CHECK_FEE, DECLS * sh * DECL_FEE
+        bar = (f'<div class="row" style="align-items:center;gap:14px"><div style="width:{(c + d) / vmax * 300:.0f}px;height:22px;border-radius:0 4px 4px 0;background:{SEA}"></div>'
+               f'<span style="font-size:21px;font-weight:600;color:{NAVY}">{f0(c + d)}</span></div>')
+        rows += (f'<div style="{grid};height:58px;border-bottom:1px solid {LINE}">'
+                 f'<div style="font-size:20px;font-weight:600;color:{NAVY}">{sh * 100:g}%</div>'
+                 f'<div style="font-size:19px;color:{BODY}">{DECLS * sh * 1e6:,.0f}</div>'
+                 f'<div style="font-size:19px;color:{BODY}">{f0(c)}</div><div style="font-size:19px;color:{BODY}">{f0(d)}</div>{bar}</div>')
+    return at(x, y, 1680, head + rows)
 
 
 slide(f"""
-{title("Revenue forecast: SAR 213m in 2030, SAR 412m in 2035")}
+{title("Each 1% of import declarations earns the platform SAR 26.6m a year")}
+{per_one()}
+{share_table()}
+{at(120, 908, 1680, f'<p style="font-size:16px;line-height:1.5;color:{BODY}">Revenue before costs, in 2026 prices, on the 6.18m import declarations of 2025; exports, banks and other countries&#39; imports are not included.</p>')}
+""", src="Model: research/models/saudi-financials/plan.py; import declarations: ZATCA annual report 2025; customs duty: Ministry of Finance, 2025 actuals (Argaam).")
+
+# ================================================================================================= in the product today, and next
+TODAY = ["Shipment file and document requests by link", "AI reading and checks with their legal sources", "Declaration sheet and the broker&#39;s filing package",
+         "Customs desk with signals, and each port&#39;s monthly brief", "Agencies&#39; inspection plan", "Bank set under credits and collections",
+         "Electronic bill of lading: issued, handed over, surrendered", "Delivery order and release", "Records ledger and verification by number"]
+NEXT = ["Saudi rules: the Integrated Customs Tariff, SABER and SFDA requirements, GCC and GAFTA origin", "Hosting in the Kingdom under the National Cybersecurity Authority&#39;s controls",
+        "Links to FASAH, SABER and the banks through their own channels", "Analytics and forecasts for the state&#39;s bodies", "Risk profiles proposed to ZATCA"]
+
+
+def roadmap_col(head, items, color, glyph, h=640):
+    return (f'<div class="card" style="padding:32px 36px;height:{h}px"><div class="h3" style="font-size:26px">{head}</div>'
+            + "".join(tick(t, color, 21, BODY, 20, glyph) for t in items) + '</div>')
+
+
+slide(f"""
+{title("In the product today, and next for Saudi Arabia")}
 <div style="position:absolute;left:120px;top:196px;width:1680px;display:grid;grid-template-columns:1fr 1fr;gap:28px">
-{formula("Pre-arrival check", [("6.18m", "import declarations a year"), ("share", "whose importers choose Sila"), ("SAR 130", "a shipment")],
-         "Nothing is mandatory: 2% of import declarations in 2027, 8% in 2030, 15.5% in 2035.")}
-{formula("Declarations", [("6.18m", "import declarations a year"), ("the same share", "filed by Sila"), ("SAR 300", "a declaration")],
-         "Only the shipments Sila declares are counted; importers who pay only for the check are not.")}
+{roadmap_col("In the product today", TODAY, OK, "check")}
+{roadmap_col("Next, for Saudi Arabia", NEXT, SEA, "arrow-right")}
 </div>
-{plan_table()}
-{at(120, 942, 1680, f'<p style="font-size:16px;line-height:1.5;color:{BODY}">Revenue before costs, in 2026 prices, with import declarations held at 2025&#39;s level; SAR {f0(sum(TOTAL_R))}m over 2027–2035 (about USD {sum(TOTAL_R) / 3.75 / 1000:.1f}bn). Revenue from banks and from other countries&#39; imports is not included.</p>')}
-""", src="Model: research/models/saudi-financials/plan.py; volumes and prices: research/notes/16_ext_saudi_market.md. " + USD)
+""", src="The Sila platform in service, October 2026 (docs/build/STATUS.md): end-to-end deals by sea, air and road, credits and collections, electronic bills of lading, the desks of customs and the agencies.")
 
 # ================================================================================================= render
 EMPH = f".emph{{background:{SEA_SOFT};border-color:{mix(SEA, .22, SEA_SOFT)}}}"
@@ -691,7 +699,7 @@ def light(body):
     return body
 
 
-def html(title="Sila business plan for Saudi Arabia"):
+def html(title="Sila for Saudi Arabia: the product and its economics"):
     out = []
     for i, (body, src, hero) in enumerate(SLIDES, 1):
         back = (f'<div class="hero" style="background:linear-gradient(135deg, #ffffff 0%, {SEA_SOFT} 100%)"></div>' if hero == "light"

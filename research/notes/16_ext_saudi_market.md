@@ -175,11 +175,10 @@ From ZATCA's annual reports (2023 and 2025, zatca.gov.sa/en/HelpCenter/Pages/Rep
 - **Check:** CargoX's share of one Egyptian filing, USD 31–35: **SAR 130** a shipment (about USD 35), as the Russian
   plan's RUB 3,000.
 - **Declaration:** the bottom of today's open prices, SAR 300–800: **SAR 300**.
-- **No mandate (owner, 22 Nov):** nothing can be made mandatory in Saudi Arabia, so there is no channel every import must
-  use: importers bring their shipments to Sila by choice and pay for their own; ZATCA can see them before arrival.
-- **Volume:** ZATCA's 6.18m import declarations of 2025, held flat. **Share in Sila:** half the Russian plan's declaration
-  shares (2% in 2027, 8% in 2030, 15.5% in 2035; owner, 22 Nov); only the shipments Sila declares are counted, each paying
-  the check and the declaration. Companies may file their own declarations on FASAH or appoint a broker
+- **No business model in the deck (owner, 22 Nov):** no mandate, no operator, no adoption path; the deck shows what Sila
+  charges and what that earns, for each 1% of import declarations (61,800 shipments: SAR 8.0m from checks, SAR 18.5m
+  from declarations, SAR 26.6m together) and at chosen shares (all of them: SAR 2.66bn).
+- **Volume:** ZATCA's 6.18m import declarations of 2025, held flat. Companies may file their own declarations on FASAH or appoint a broker
   (ZATCA Import Instructions; broker delegation service); only personal imports must go through a broker; clearance
   firms are licensed by ZATCA (administrative decision 58406 of 21/9/1444H) and staffed 70% by Saudis (HRSD).
 
