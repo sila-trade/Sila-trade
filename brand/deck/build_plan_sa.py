@@ -709,9 +709,8 @@ slide(f"""
 """, src="Model: research/models/saudi-financials/plan.py; import declarations: ZATCA annual report 2025; imports: GASTAT (Argaam, 2026).")
 
 # ================================================================================================= thank you
-slide(f"""
-{at(880 if P.AR else 120, 64, 920 if P.AR else 1180, '<div style="font-size:84px;font-weight:600;line-height:1.05">Thank you</div>')}
-""", hero="cover-film.jpg")
+slide(at(0, 0, 1920, f'<div style="height:1080px;display:flex;align-items:center;justify-content:center">'
+                     f'<div style="font-size:96px;font-weight:600;line-height:1.05;color:{NAVY}">Thank you</div></div>'), hero="light")
 
 # ================================================================================================= render
 EMPH = f".emph{{background:{SEA_SOFT};border-color:{mix(SEA, .22, SEA_SOFT)}}}"
