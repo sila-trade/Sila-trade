@@ -34,6 +34,7 @@ import { datesInOrder, departureAhead, departureCome, departurePassed } from "./
 import { actsOf, lastAct as lastActOf, releasedToImporter, advanceReceivedOf, advanceSentOf, adviceOf, amendmentOf, bankDeclined, bankHoldOf, bankReleaseOf, bankSettledAt, cancelAccepted, cancelAnswer, cancelOutcome, cancelSent, collectingAnswer, collectionDeclined, collectionDeclinedBy, creditCancelled, creditCancelOf, creditDeclinedOf, financingAnswer, financingGranted, financingKind, financingOf, financingSold, holdingBank, holdInstruction, holdReleased, instructionKind, instructionOf, keptOf, maturityAnswer, paperInOf, paysAtMaturity, presentedOn, receivedOf, replacementOf, setOriginalsSent, shortSent, waiverOf, waives } from "./money";
 import { flagsFor } from "./open";
 import { flagLine } from "./flag-words";
+import { actPlan } from "./workflow/act-plan";
 
 // Every party's next step on a file, worked out from the file alone: the screens show it, the e-mails and lists can use
 // it, and the server tests it for every party at every stage.
@@ -421,8 +422,12 @@ function leadSaysOnce(s: Shipment, me: Me, p: Plan, lang: "en" | "ar", now: numb
   const said = pageSeen(below, lang).flatMap((x) => [x.named ? "" : x.heading ?? "", ...x.lines]).filter(Boolean).join("\n");
   return leftToSay(p.body, said, pageNames(st, s), pageThings(s));
 }
+/** Where the lead comes from while the act table is proved against the hand-written one (docs/build/PROCESS-MODEL.md,
+ * step 4): the walks run every check of every page on either. */
+let leadSource: "plan" | "acts" = "plan";
+export const leadFrom = (x: "plan" | "acts") => { leadSource = x; };
 function planWith(s: Shipment, me: Me, now: number, words: Words): Plan {
-  const p = planOf(s, me, now, words);
+  const p = leadSource === "acts" ? actPlan(s, me, now, words) : planOf(s, me, now, words);
   // the supplier and the carrier's side, their part done: that is what they read, not where the importer's clearance
   // stands (the declaration and what follows it are none of theirs: policy.ts partDone); the file stays open for them
   // until the goods are released, in case more is asked

@@ -1135,6 +1135,12 @@ export type Shipment = {
   inBankSets?: string[];
   /** in the view of the delivery order's issuer, which doesn't see the eBL until it is surrendered to it: who holds it */
   eblHeldBy?: string;
+  /**
+   * In a view (view.ts): the acts on the file as the server works them out on the whole file (workflow/acts.ts actsNow),
+   * with the events seen on it, a company the viewer doesn't know left out: every party's lead and step list are drawn
+   * from the same acts, whatever its view leaves out (a bank's records, another party's requests).
+   */
+  actsSeen?: ActsSeen;
   /** Steps taken while the procedure still had something open, at the discretion of whoever took them (docs/adr/0018). */
   wentAhead?: WentAhead[];
 };
@@ -1558,3 +1564,6 @@ export const finalOutcome = (kind: Outcome) => kind !== "retest" && kind !== "te
 /** `claimSent`: on a request link, Sila e-mailed the party the link that sets its account's password, not used yet
  * (routes/auth.ts claim): its step is that e-mail, never "Register" again (manual runs M6 F66, F70). */
 export type Me = { ws: Ws; org: Org; person: Person; actor: { org: string; person: string }; admin: boolean; licensed: boolean; st: State; via?: string; claimSent?: boolean };
+
+/** The acts on a file as a view carries them: each act by its id, its checklist row, who does it, where it stands and what it waits for. */
+export type ActsSeen = { events: string[]; acts: { id: string; row?: string; org?: string; state: "done" | "open" | "waiting"; on: string[]; offline?: true }[] };

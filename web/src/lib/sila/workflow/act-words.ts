@@ -1,11 +1,11 @@
 import { msg, type Msg, type Ref } from "../msg";
-import type { Shipment, State } from "../types";
+import type { DocType, Shipment, State } from "../types";
 import { billForm } from "../catalog";
 import { requestName } from "../bank";
 import { billShipper } from "../bills";
 import { stepTitle, type StepKey } from "../process";
 import type { Bi } from "../../i18n";
-import { leadAct, orgIn, producers, stepsNow, type ActNow } from "./acts";
+import { actsNow, leadAct, orgIn, producers, stepsNow, type ActNow } from "./acts";
 import { seesDoc } from "../view";
 import { rowDocId } from "../rows";
 
@@ -44,6 +44,9 @@ export const ACT_VALUES: Record<string, (s: Shipment) => Record<string, Ref>> = 
   "advance.pay": () => ({ doc: { docType: "PROFORMA" } }),
   "bl.draft": (s) => ({ doc: { docType: billForm(s, "BL") }, shipper: { org: billShipper(s) ?? s.exporter } }),
   "bl.check": (s) => ({ doc: { docType: billForm(s, "BL") } }),
+  "bl.issue": (s) => ({ doc: { docType: billForm(s, "BL") } }),
+  "ebl.release": (s) => ({ importer: { org: s.importer } }),
+  "ebl.give": (s) => ({ importer: { org: s.importer } }),
   "credit.advise": (s) => ({ importer: { org: s.importer }, what: { text: requestName(s), noun: true } }),
   "declaration.prepare": () => ({ doc: { docType: "DECL" } }),
   "declaration.approve": () => ({ doc: { docType: "DECL" } }),
@@ -73,6 +76,24 @@ export function leadWords(st: St, s: Shipment, now: number, org: string): LeadWo
     return { tone: "wait", title: time ? msg("plan.once", { act: { msg: actMsg(s, l.act, "do") }, time: { key: timeKey(time) } }) : actMsg(s, l.act, "do") };
   }
   if (on && "time" in on) return { tone: "wait", title: mine ? msg("plan.once", { act: { msg: actMsg(s, l.act, "do") }, time: { key: timeKey(on.time) } }) : msg("plan.waitingTime", { time: { key: timeKey(on.time) } }) };
+  // (waiting on a company its view doesn't name, as a company asked only for its own part: nothing for it now, and its own
+  // act next; the owner, 1 November)
+  // (waiting on a company its view doesn't name, or on a bank's dealings it doesn't read: its own act as it sees it, once
+  // the time it waits for comes, or what it needs next from a company it knows; the broker's "once the goods arrive")
+  if (on && !("time" in on) && !on.org) {
+    const need = l.need;
+    // (the document it waits for, as the broker approves the declaration once the delivery order arrives)
+    const doc = l.act.on.find((e) => /^in:[A-Z]+$/.test(e))?.slice(3);
+    if (mine && doc) return { tone: "wait", title: msg("plan.onceIn", { act: { msg: actMsg(s, l.act, "do") }, doc: { docType: doc as DocType } }) };
+    const time = need && "time" in need ? need.time : l.act.on.find((e) => ["loaded", "arrived", "maturing", "matured"].includes(e));
+    if (mine && time) return { tone: "wait", title: msg("plan.once", { act: { msg: actMsg(s, l.act, "do") }, time: { key: timeKey(time) } }) };
+    // (an act it asked of a company it knows: that company is who it waits for, whatever that company waits on in turn)
+    if (!mine && l.act.org && l.act.org !== org) return { tone: "wait", title: msg("plan.waitingFor", { org: { org: l.act.org }, act: { msg: actMsg(s, l.act, "other") } }) };
+    // (else the first company it knows that its act waits on directly)
+    const acts = actsNow(st, s, now), seen = l.act.on.flatMap((e) => producers(s, acts, e)).find((p) => !!p.org && p.org !== org && p.state !== "done");
+    if (seen?.org) return { tone: "wait", title: msg("plan.waitingFor", { org: { org: seen.org }, act: { msg: actMsg(s, seen, "other") } }), ...(mine ? { body: msg("plan.next", { act: { msg: actMsg(s, l.act, "other") } }) } : {}) };
+    return { tone: "wait", title: msg("lead.planOf.757"), ...(mine ? { body: msg("plan.next", { act: { msg: actMsg(s, l.act, "other") } }) } : {}) };
+  }
   const by = on?.org ?? l.act.org;
   const title = on && by ? msg("plan.waitingFor", { org: { org: by }, act: { msg: actMsg(s, on, "other") } }) : actMsg(s, l.act, "do");
   return { tone: "wait", title, ...(mine && on && on.act.id !== l.act.act.id ? { body: msg("plan.next", { act: { msg: actMsg(s, l.act, "other") } }) } : {}) };

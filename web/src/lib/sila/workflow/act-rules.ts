@@ -2,7 +2,7 @@ import type { BankSet, ChecklistItem, Shipment, State } from "../types";
 import { adviceOf, presentedOn, replacementOf } from "../money";
 import { originalsOwed } from "../originals";
 import { declStage } from "../engine";
-import { billDraftOpen, billStage, eblDocsOf, eblHeldDoc, eblOf } from "../bills";
+import { billDraftOpen, billStage, draftBill, eblDocsOf, eblHeldDoc, eblOf } from "../bills";
 import { nextActs, presentationDue } from "../bank";
 import type { BankActKind } from "../types";
 import { approveBlockers, canPrepare, fileBlockers, submitBlockers } from "../procedure";
@@ -10,7 +10,7 @@ import { refusals } from "../refuse";
 import {
   canAcceptOrder, canActOnSet, canAnswerCollection, canAnswerPresentation, canAnswerShipment, canConfirmPayment, canMarkPaid,
   canNameBank, canPresentNow, canReceiveBills, canReceiveOriginals, canRecordRelease, canSendAdvice, canSendOriginals,
-  canSendSetOriginals, canSetCollectionTerms, canShare, canTransferEbl, canAnswerSurrender, issuesTheBill, checksDraftBill, canReleaseGoods, type Actor,
+  canSendSetOriginals, canSetCollectionTerms, canShare, canTransferEbl, canAnswerSurrender, issuesTheBill, ownsBill, checksDraftBill, canReleaseGoods, type Actor,
 } from "../policy";
 
 /**
@@ -54,7 +54,12 @@ export const ACT_RULES: Record<string, Rule> = {
   "proceeds.remit": bankAct("remitted"),
   "originals.send": (st, s, a) => canSendOriginals(st, s, a),
   // (the bill drafted in Sila: its issuer works on the draft, its shipper checks it: actions.ts sendBlForCheck, answerBl)
-  "bl.draft": (_st, s, a) => issuesTheBill(s, a) && billDraftOpen(s),
+  // (the seller that books the carriage names the line; the line or forwarder its row was put to starts the draft)
+  "line.name": (_st, s, a) => ownsBill(s, a) && a.org === s.exporter,
+  "bl.draft": (_st, s, a) => (issuesTheBill(s, a) && billDraftOpen(s)) || (!draftBill(s) && ownsBill(s, a) && a.org !== s.exporter),
+  "bl.issue": (_st, s, a) => issuesTheBill(s, a) && billStage(s) === "approved",
+  "ebl.release": (st, s, a) => canTransferEbl(st, a, eblOf(eblHeldDoc(st, s, a.org))),
+  "ebl.give": (st, s, a) => canTransferEbl(st, a, eblOf(eblHeldDoc(st, s, a.org))),
   "bl.check": (_st, s, a) => checksDraftBill(s, a) && billStage(s) === "checking",
   // (an eBL's title passes by its holder; its surrender is answered by the one it was asked of)
   "ebl.pass": (st, s, a) => canTransferEbl(st, a, eblOf(eblHeldDoc(st, s, a.org))),

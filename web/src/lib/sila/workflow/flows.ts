@@ -239,6 +239,7 @@ export const EVENTS: Record<string, string> = {
   "bill:checking": "the bill drafted in Sila went to its shipper to check",
   "in:approvals": "every approval the declaration needs is in",
   "bill:approved": "the shipper approved the draft bill for issue",
+  "bill:issuer": "the line or forwarder that issues the transport document is on the file",
   "ebl:to-bank": "the eBL's title reached the importer's bank",
   "ebl:with-importer": "the eBL's title is with the importer",
   "ebl:surrendering": "the eBL is being surrendered for the goods",

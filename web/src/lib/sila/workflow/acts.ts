@@ -1,5 +1,5 @@
 import type { Bi } from "../../i18n";
-import { PAYMENT_KINDS, throughBanks, type ChecklistItem, type DocType, type Payment, type Shipment, type State } from "../types";
+import { PAYMENT_KINDS, throughBanks, type ActsSeen, type ChecklistItem, type DocType, type Payment, type Shipment, type State } from "../types";
 import { CARRIAGE_TYPES } from "../catalog";
 import { sellerCarries } from "../incoterms";
 import { BEFORE_PAYMENT } from "../bank";
@@ -9,7 +9,8 @@ import { AGENT_ISSUES, isOpen } from "../engine";
 import { isRequested } from "../rows";
 import { choicesOf, holds, ORDERS } from "./flows";
 import { observe, paperToBank } from "./trace";
-import { billIssuer, billShipper, draftBill, eblOnFile } from "../bills";
+import { billIssuer, billShipper, draftBill, eblInSila, eblOnFile } from "../bills";
+import { billRow } from "../catalog";
 import { originalsOwed } from "../originals";
 import { bankHoldOf } from "../money";
 
@@ -81,7 +82,7 @@ export const ACTS: Act[] = [
   { id: "credit.issue", name: b("Issue the letter of credit", "إصدار الاعتماد المستندي"), source: "UCP 600 Art. 2, 7 (issuing bank); TRADE-FLOWS P4.4",
     by: "bank", asks: "importer", doc: "LC", stage: "credit", done: "credit:in", when: { payment: ["lc"], drawn: false } },
   { id: "advance.pay", name: b("Pay the advance against the proforma invoice", "سداد الدفعة المقدمة مقابل الفاتورة المبدئية"), source: "TRADE-FLOWS P1.1",
-    by: "importer", asks: "supplier", stage: "advance", done: "advance:said|in:SETTLE", when: { payment: ["advance"], late: false } },
+    by: "importer", asks: "supplier", stage: "advance", doc: "SETTLE", done: "advance:said|in:SETTLE", when: { payment: ["advance"], late: false } },
   { id: "advance.confirm", name: b("Confirm the payment reached your account", "تأكيد وصول الدفعة إلى حسابكم"), source: "TRADE-FLOWS P1.2–P1.3",
     by: "supplier", stage: "advance", done: "advance:received", when: { payment: ["advance"], late: false } },
   { id: "collection.bank", name: b("Name your bank for the collection", "تسمية بنككم للتحصيل"), source: "URC 522 Art. 3 (collecting bank)",
@@ -93,9 +94,9 @@ export const ACTS: Act[] = [
   { id: "set.present", name: b("Present the documents to the bank", "تقديم المستندات إلى البنك"), source: "UCP 600 Art. 2 (presentation); URC 522 Art. 2",
     by: "supplier", stage: "payment", done: "set:sent", when: { payment: BANKS } },
   { id: "set.originals", name: b("Send the originals to the bank", "إرسال الأصول إلى البنك"), source: "UCP 600 Art. 14(b); URC 522 Art. 6 (the bank examines or presents the originals it holds)",
-    by: "supplier", asks: "bank", stage: "payment", done: "set:originals|bank:received", due: ["set:sent"], when: { payment: BANKS }, if: paperToBank },
+    by: "supplier", asks: "bank", stage: "payment", done: "set:originals|bank:received", due: ["set:sent"], when: { payment: BANKS }, if: (st, s) => paperToBank(st, s) },
   { id: "set.receive", name: b("Record the originals received", "تسجيل استلام الأصول"), source: "UCP 600 Art. 14(b); URC 522 Art. 6",
-    by: "bank", stage: "payment", done: "bank:received|originals:held", due: ["set:originals"], when: { payment: BANKS }, if: paperToBank },
+    by: "bank", stage: "payment", done: "bank:received|originals:held", due: ["set:originals"], when: { payment: BANKS }, if: (st, s) => paperToBank(st, s) },
   { id: "credit.examine", name: b("Examine the documents presented", "فحص المستندات المقدمة"), source: "UCP 600 Art. 14",
     by: "bank", asks: "supplier", stage: "payment", done: "bank:complying", due: ["originals:held"], when: { payment: ["lc"] } },
   { id: "credit.advise", name: b("Advise the applicant of the documents and the amount", "إشعار طالب الاعتماد بالمستندات والمبلغ"), source: "UCP 600 Art. 7(c), 13; the bank's credit application (reimbursement by the applicant)",
@@ -105,7 +106,7 @@ export const ACTS: Act[] = [
   { id: "importer.honour", name: b("Pay or accept against the documents", "السداد أو القبول مقابل المستندات"), source: "UCP 600 Art. 7, 16; URC 522 Art. 10–11",
     by: "importer", asks: "bank", stage: "payment", done: "importer:honoured", due: ["bank:advised|bank:presented"], when: { payment: BANKS } },
   { id: "documents.release", name: b("Release the documents", "الإفراج عن المستندات"), source: "UCP 600 Art. 16; URC 522 Art. 7",
-    by: "bank", asks: "importer", stage: "payment", done: "bank:released|bank:accepted", when: { payment: BANKS } },
+    by: "bank", asks: "importer", stage: "payment", done: "bank:released|bank:accepted", when: { payment: BANKS }, if: (st, s) => !eblOnFile(st, s) && !eblInSila(s) },
   { id: "draft.pay", name: b("Pay the accepted draft at maturity", "سداد الكمبيالة المقبولة عند الاستحقاق"), source: "URC 522 Art. 6, 11",
     by: "importer", asks: "bank", stage: "payment", done: "draft:paid|bank:paid", due: ["bank:accepted", "maturing"], when: { payment: ["cad"], collection: ["da"] } },
   { id: "draft.record", name: b("Record the draft's payment", "تسجيل سداد الكمبيالة"), source: "URC 522 Art. 16",
@@ -119,16 +120,28 @@ export const ACTS: Act[] = [
     by: "importer", stage: "shipping", done: "bill:in", due: ["originals:sent"], if: (st, s) => !!originalsOwed(st, s)?.bills && originalsOwed(st, s)?.how !== "bank" },
   { id: "carriage.book", source: "Incoterms 2020 B4 (the buyer contracts the carriage under E and F terms); TRADE-FLOWS S5",
     by: "booking", stage: "shipping", done: "loaded|in:transport", entry: [], when: { books: ["buyer"] }, outside: true },
+  // (an eBL the seller's carriage brings: the seller names the line that issues it in Sila)
+  { id: "line.name", source: "Incoterms 2020 A4 (the seller contracts for carriage); DCSA eBL 3.0 (the carrier issues)",
+    by: "supplier", asks: "importer", stage: "shipping", done: "bill:issuer", if: (_st, s) => eblInSila(s) && (billRow(s)?.owner === s.exporter || (!!s.line && billRow(s)?.owner === s.line)) },
   { id: "bl.draft", source: "DCSA eBL 3.0 (draft); the carrier's practice: the draft goes to the shipper before issue",
-    by: "issuer", asks: "shipper", stage: "shipping", done: "bill:checking", if: (_st, s) => !!draftBill(s) },
+    by: "issuer", asks: "shipper", stage: "shipping", done: "bill:checking", due: ["bill:issuer"], if: (_st, s) => !!draftBill(s) || eblInSila(s) },
   { id: "bl.check", source: "DCSA eBL 3.0 (approve the draft); UCP 600 Art. 14 (what the bill must state)",
     by: "shipper", asks: "issuer", stage: "shipping", done: "bill:approved", due: ["bill:checking"], if: (_st, s) => !!draftBill(s) },
+  // (the eBL issued once the goods are on board, from its approved draft: DCSA's ISSUED)
+  { id: "bl.issue", source: "DCSA eBL 3.0 (issue); Hague-Visby Rules Art. III(3), (7) (the shipped bill on demand)",
+    by: "issuer", asks: "shipper", stage: "shipping", doc: "BL", done: "in:transport", due: ["bill:approved", "loaded"], if: (_st, s) => eblInSila(s) },
   { id: "ebl.pass", source: "DCSA eBL 3.0 (transfer of title); UCP 600 Art. 14; URC 522 Art. 6",
-    by: "supplier", asks: "bank", stage: "payment", done: "ebl:to-bank|originals:held", due: ["set:sent"], when: { payment: BANKS }, if: (st, s) => eblOnFile(st, s) },
+    by: "supplier", asks: "bank", stage: "payment", done: "ebl:to-bank|originals:held", due: ["set:sent"], when: { payment: BANKS }, if: (st, s) => eblOnFile(st, s) || eblInSila(s) },
+  // (the title to the importer: from its bank once the documents are taken up, a bank's release under an eBL; else from
+  // the seller itself, as the sale has it)
+  { id: "ebl.release", source: "DCSA eBL 3.0 (transfer of title); UCP 600 Art. 16; URC 522 Art. 7",
+    by: "bank", asks: "importer", stage: "payment", done: "ebl:with-importer", entry: ["bank:released|bank:accepted"], due: ["ebl:to-bank"], when: { payment: BANKS }, if: (st, s) => eblOnFile(st, s) || eblInSila(s) },
+  { id: "ebl.give", source: "DCSA eBL 3.0 (transfer of title); the sale contract",
+    by: "supplier", asks: "importer", stage: "shipping", done: "ebl:with-importer", due: ["in:transport"], when: { payment: ["advance", "open", "ncv"] }, if: (st, s) => eblOnFile(st, s) || eblInSila(s) },
   { id: "ebl.surrender", source: "DCSA eBL 3.0 (surrender for delivery)",
-    by: "importer", asks: "agent", stage: "arrival", done: "ebl:surrendering", due: ["ebl:with-importer", "arrived"], if: (st, s) => eblOnFile(st, s) },
+    by: "importer", asks: "agent", stage: "arrival", done: "ebl:surrendering", due: ["ebl:with-importer", "arrived"], if: (st, s) => eblOnFile(st, s) || eblInSila(s) },
   { id: "ebl.accept", source: "DCSA eBL 3.0 (surrender accepted)",
-    by: "agent", asks: "importer", stage: "arrival", done: "ebl:surrendered", due: ["ebl:surrendering"], if: (st, s) => eblOnFile(st, s) },
+    by: "agent", asks: "importer", stage: "arrival", done: "ebl:surrendered", due: ["ebl:surrendering"], if: (st, s) => eblOnFile(st, s) || eblInSila(s) },
   // (goods consigned to the importer's bank, by air or road: released by it once the documents are, URC 522 Art. 10)
   { id: "goods.release", source: "URC 522 Art. 10 (goods consigned to the bank); the bank's release to the importer",
     by: "bank", asks: "importer", stage: "arrival", done: "goods:free", due: ["bank:released|bank:accepted"], if: (_st, s) => !!bankHoldOf(s) },
@@ -163,10 +176,13 @@ export function orgIn(s: Shipment, role: Role): string | undefined {
     // (whoever books the carriage under E and F terms: the importer's forwarder, else the importer; Incoterms 2020 B4)
     case "booking": return s.forwarder && s.forwarder !== s.line ? s.forwarder : s.importer;
     // (the bill drafted in Sila: its issuer, the line or a forwarder for its house bill, and the shipper who checks it)
-    case "issuer": return billIssuer(s);
+    case "issuer": return billIssuer(s) ?? issuerOnRow(s);
     case "shipper": return billShipper(s);
   }
 }
+
+/** Who issues the bill before its draft is started: the line or forwarder its row was put to (actions.ts askLine). */
+const issuerOnRow = (s: Shipment) => { const o = billRow(s)?.owner; return o && o !== s.exporter && o !== s.importer ? o : undefined; };
 
 /** The events a checklist row's sending is held to in the trade's order: its own, and those of the set it belongs to. */
 function rowEvents(s: Shipment, i: ChecklistItem): string[] {
@@ -247,6 +263,9 @@ export function before(s: Shipment, events: string[]): string[] {
 
 /** Every act on the file as it stands now. */
 export function actsNow(st: Pick<State, "requests" | "notices" | "bankSets" | "docs" | "orgs">, s: Shipment, now: number): Acts {
+  // (a company's view of the file: the acts the server worked out on the whole of it)
+  const seen = actsSeenOf(s);
+  if (seen) return fromSeen(s, seen);
   const ev = observe(st, s, now), c = choicesOf(s);
   const rows = new Map(s.checklist.map((i) => [`send.${i.key}`, i]));
   const acting = (r: Role) => { const o = orgIn(s, r); return !!o && (!st.orgs[o] || reachableOn(st, o, s)); };
@@ -267,6 +286,25 @@ export function actsNow(st: Pick<State, "requests" | "notices" | "bankSets" | "d
     return { act, org: off && asker ? asker : by, row: row?.key, state: done ? "done" : on.length && !early ? "waiting" : "open", on, ...((off && asker) || act.outside ? { offline: true as const } : {}) };
   });
   return Object.assign(list, { events: ev });
+}
+
+/** The acts a view carries for the file (view.ts actsSeenBy), if it carries them. */
+export const actsSeenOf = (s: Pick<Shipment, "actsSeen">) => s.actsSeen;
+
+/** The acts on a file worked out on the whole of it, as a viewer may read them: who does an act left out where `knows`
+ * says the viewer may not know it (a company its view doesn't name, a bank's dealings with the parties to the sale). */
+export function actsSeenBy(st: Pick<State, "requests" | "notices" | "bankSets" | "docs" | "orgs">, s: Shipment, now: number, knows: (org: string, act: Act) => boolean): ActsSeen {
+  const acts = actsNow(st, s, now);
+  return { events: [...acts.events ?? []], acts: acts.map((a) => ({ id: a.act.id, ...(a.row ? { row: a.row } : {}), ...(a.org && knows(a.org, a.act) ? { org: a.org } : {}), state: a.state, on: a.on, ...(a.offline ? { offline: true as const } : {}) })) };
+}
+/** The steps of a file that are the sale's and its banks' to know: its credit, its advance, its payment. */
+export const MONEY_STAGES: StepKey[] = ["credit", "advance", "payment"];
+
+/** The acts a view carries, each with its row of the table. */
+function fromSeen(s: Shipment, seen: ActsSeen): Acts {
+  const table = new Map([...ACTS, ...docActs(s)].map((a) => [a.id, a]));
+  const list: ActNow[] = seen.acts.flatMap((x) => { const act = table.get(x.id); return act ? [{ act, ...(x.org ? { org: x.org } : {}), ...(x.row ? { row: x.row } : {}), state: x.state, on: x.on, ...(x.offline ? { offline: true as const } : {}) }] : []; });
+  return Object.assign(list, { events: new Set(seen.events) });
 }
 
 /**
@@ -336,7 +374,8 @@ export function leadAct(st: Pick<State, "requests" | "notices" | "bankSets" | "d
   { tone: "do"; act: ActNow } | { tone: "wait"; act: ActNow; on: ActNow | { time: string } | undefined; need: ActNow | { time: string } | undefined } | { tone: "done"; finished: boolean } {
   const acts = actsNow(st, s, now);
   const mine = acts.filter((a) => a.org === org && a.state !== "done" && !a.act.optional).sort(byStage(s));
-  const open = mine.find((a) => a.state === "open");
+  // (of its open acts, one taken in Sila before one taken outside it: the draft eBL before the booking it runs beside)
+  const open = mine.filter((a) => a.state === "open").sort((x, y) => Number(!!x.offline) - Number(!!y.offline))[0];
   if (open) return { tone: "do", act: open };
   const asked = acts.filter((a) => a.state !== "done" && !a.act.optional && a.org !== org && !!a.act.asks && orgIn(s, a.act.asks) === org);
   // (a wait whose blocker isn't found ranks as the act itself)

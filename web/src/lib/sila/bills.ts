@@ -326,6 +326,8 @@ export const eblPassed = (d: Pick<Doc, "ebl"> | undefined, by: string | undefine
 export const lastEblStep = (d: Pick<Doc, "ebl"> | undefined, kind: string) => [...(d?.ebl?.steps ?? [])].reverse().find((x) => x.kind === kind);
 /** The draft bill of lading in Sila, for what it states (its shipper, issuer, notes), and where its drafting stands. */
 export const draftBill = (s: Pick<Shipment, "bl">) => s.bl;
+/** The file's bill is an eBL issued in Sila (research/13): never uploaded, drafted, checked and issued here. */
+export const eblInSila = (s: Pick<Shipment, "billKind">) => s.billKind === "ebl";
 export const billStage = (s: Pick<Shipment, "bl">) => s.bl?.state;
 /** The issued bill in Sila is being amended: an amendment asked of it reopened its draft, until it is reissued (or the
  * amendment withdrawn). Its draft may go to the shipper again meanwhile. */

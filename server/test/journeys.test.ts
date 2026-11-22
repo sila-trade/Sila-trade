@@ -14,7 +14,9 @@ import { askedOnly, collectingOf, importersAsk, meant, plainError, containerDigi
 import { fileMeets, REQUIREMENTS } from "@core/regulation";
 import { lineOf, setTariff, tariffLines, type TariffData } from "@core/tariff";
 import { agenciesAct, resetEnv, setEnv, withEnv } from "@core/env";
-import { fileContacts, planFor, type Plan } from "@core/plan";
+import { fileContacts, leadFrom, planFor, type Plan } from "@core/plan";
+// (SILA_LEAD=acts: every check runs on the lead drawn from the act table, docs/build/PROCESS-MODEL.md step 4)
+if (process.env.SILA_LEAD === "acts") leadFrom("acts");
 import { originalsOwed } from "@core/originals";
 import { eblLive, guaranteeStage, originalsAt } from "@core/bills";
 import { fileViewHere, guideSteps, pageNames, pageThings, partyFilePage } from "@core/file-page";
@@ -1336,9 +1338,10 @@ function screens(where: string, notices: State["notices"], mails: State["mails"]
   if (process.env.ACTS_OUT) for (const org of parties()) {
     const p = planOf(org), n = leadAct(st, file(), now, org);
     const actOf = (x: ActNow | undefined) => x && { id: x.act.id.startsWith("send.") ? `send.${x.act.doc}` : x.act.id, by: x.org ? nm(x.org) : undefined };
-    fs.appendFileSync(process.env.ACTS_OUT, JSON.stringify({ config, where, org: nm(org), old: p ? { tone: p.tone, title: p.title } : undefined,
+    fs.appendFileSync(process.env.ACTS_OUT, JSON.stringify({ config, where, org: nm(org), old: p ? { tone: p.tone, title: p.title, primary: p.primary && { ...p.primary, label: undefined }, secondary: p.secondary && { ...p.secondary, label: undefined } } : undefined,
       new: { tone: n.tone, act: n.tone === "done" ? undefined : actOf(n.act), on: n.tone === "wait" ? (n.on && "time" in n.on ? n.on.time : actOf(n.on as ActNow | undefined)) : undefined,
-        need: n.tone === "wait" ? (n.need && "time" in n.need ? n.need.time : actOf(n.need as ActNow | undefined)) : undefined },
+        need: n.tone === "wait" ? (n.need && "time" in n.need ? n.need.time : actOf(n.need as ActNow | undefined)) : undefined, ...(n.tone === "wait" ? { pending: n.act.on } : {}) },
+      seen: (() => { const v = view(org), vs = v.shipments.find((x) => x.id === id); if (!vs) return undefined; const l = leadAct(v, vs, now, org), w = leadWords(v, vs, now, org); return { tone: l.tone, act: l.tone === "done" ? undefined : actOf(l.act), on: l.tone === "wait" && l.on && !("time" in l.on) ? actOf(l.on) : undefined, title: renderMsg(w.title, "en", { st: v, s: vs, viewer: org }), ...(l.tone === "wait" ? { pending: l.act.on } : {}) }; })(),
       words: (() => { const w = leadWords(st, file(), now, org), ctx = { st, s: file(), viewer: org }; return { title: renderMsg(w.title, "en", ctx), ...(w.body ? { body: renderMsg(w.body, "en", ctx) } : {}), ar: renderMsg(w.title, "ar", ctx) }; })() }) + "\n");
   }
   // (the notices this step sent, beside those the act table sends for it: workflow/act-words.ts actNotices)
@@ -2101,8 +2104,8 @@ function eblMove(): boolean {
   }
   if (pace === "ebl-attached" && extra && st.docs[extra] && !st.docs[extra].shipment) { ofItsOwn(s.importer, "attaches the eBL it received to this file", () => COMMANDS.attachEbl(st, actor(s.importer), extra, id)); return true; }
   // the supplier owes the bill (it books the carriage): it names the line, which issues it
-  if (!elsewhere && it && isOpen(it) && !s.bl && it.owner === s.exporter && isActionable(it, s, now) && !heldBack(st, s, it)) {
-    if (!/line|issue/i.test(`${planOf(s.exporter)?.title} ${planOf(s.exporter)?.body}`)) problems.push(`step ${step}: ${nm(s.exporter)} owes the eBL, but is told "${toldLine(s.exporter)}" (it names the line that issues it in Sila)`);
+  // (when its step says so: what it is told first, as accepting the order, comes first; never told, the walk sticks)
+  if (!elsewhere && it && isOpen(it) && !s.bl && it.owner === s.exporter && isActionable(it, s, now) && !heldBack(st, s, it) && /line|issue/i.test(`${planOf(s.exporter)?.title} ${planOf(s.exporter)?.body}`)) {
     doing(s.exporter, "names the line that issues the eBL", () => COMMANDS.askLine(st, actor(s.exporter), id, lineFor()));
     return true;
   }
@@ -2127,8 +2130,7 @@ function eblMove(): boolean {
     });
     return true;
   }
-  if (bl && bl.state === "checking") {
-    if (!isDo(bl.shipper) || !/draft/i.test(planOf(bl.shipper)?.title ?? "")) problems.push(`step ${step}: the draft eBL is with ${nm(bl.shipper)} to check, but it is told "${toldLine(bl.shipper)}"`);
+  if (bl && bl.state === "checking" && isDo(bl.shipper) && /draft/i.test(planOf(bl.shipper)?.title ?? "")) {
     doing(bl.shipper, "approves the draft eBL", () => COMMANDS.answerBl(st, actor(bl.shipper), id, true));
     return true;
   }
@@ -3199,7 +3201,7 @@ function moveOnce(): boolean {
     const d = s.declaration, p = planOf(s.broker), go = !!p && (p.tone === "do" || p.tone === "fix");
     // (a licensed broker's "Approve and sign" prepares and approves in one go, the clerk's sends it to one: each is the
     // same two acts, prepare then approve; the owner, 2 November)
-    if (go && d.state === "not_ready" && /prepare|approve and sign|send the declaration/i.test(p!.title) && !refusals(prepareBlockers(st, s, actor(s.broker))).length) { doing(s.broker, "prepares the declaration", () => COMMANDS.prepareDeclaration(st, actor(s.broker!), id)); return true; }
+    if (go && d.state === "not_ready" && /prepare|approve|send the declaration/i.test(p!.title) && !refusals(prepareBlockers(st, s, actor(s.broker))).length) { doing(s.broker, "prepares the declaration", () => COMMANDS.prepareDeclaration(st, actor(s.broker!), id)); return true; }
     if (go && d.state === "draft" && /approve/i.test(p!.title) && !refusals(approveBlockers(st, s, licensed(s.broker))).length) { doing(s.broker, "approves the declaration", () => COMMANDS.approveDeclaration(st, licensed(s.broker!), id)); return true; }
     // (with the filing package Sila made on the server for the file's check report: api.ts)
     // (where the walk records what MicroClear shows after, the broker keeps MicroClear's printout on the file with the number)

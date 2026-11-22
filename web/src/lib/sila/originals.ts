@@ -85,6 +85,8 @@ export const originalsSentBy = (s: Shipment, org: string) => (s.suppliers?.inclu
  * set was kept, what is owed now). */
 export const sentSet = (sent: { what?: OriginalsSet } | undefined, owed: OriginalsSet): OriginalsSet => sent?.what ?? { bills: owed.bills, certs: owed.certs };
 
+/** A document that goes only on paper (PAPER_ONLY): with an eBL it still travels to the bank by courier. */
+export const paperOnly = (t: string) => PAPER_ONLY.includes(t as DocType);
 /** What in a set goes only on paper (PAPER_ONLY): with an eBL it still travels to the bank by courier. */
 export const paperCerts = (st: Pick<State, "docs">, docs: string[]) => docs.filter((d) => PAPER_ONLY.includes(st.docs[d]?.type as DocType));
 /** Those the bank waits for on paper: none under an eUCP credit, where they go to the importer direct (originalsOwed). */

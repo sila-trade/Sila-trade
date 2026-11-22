@@ -6,6 +6,7 @@ import { agentRoleOf, askedOnly, askerOfDoc, askersOf, askOfDoc, CHECK, creditOn
 import { answersFor, CUSTOMS, govNeeds, govSkips, isGov } from "./gov";
 import { valuationUses } from "./value";
 import { clock } from "./env";
+import { actsSeenBy, MONEY_STAGES } from "./workflow/acts";
 import { sellerCarries } from "./incoterms";
 import { advancePending, bankSetDefault, creditConfirmed, creditOf, creditPending, docsWithBank, notForBank, proformaPending } from "./bank";
 import { goodsName, tariffLines } from "./tariff";
@@ -393,7 +394,24 @@ export function viewFor(st: State, org: string): State {
   // runs 389 and 391)
   if (st.viewedFor === org) return st;
   // what the regulation watcher found is Sila's to review (ADR 0016)
-  return { ...releasedTo(withoutRefusals(ownWorkers(st.regChanges || st.regulation ? { ...st, regChanges: undefined, regulation: undefined } : st, org), org), org), viewedFor: org };
+  return { ...withActs(st, releasedTo(withoutRefusals(ownWorkers(st.regChanges || st.regulation ? { ...st, regChanges: undefined, regulation: undefined } : st, org), org), org), org), viewedFor: org };
+}
+
+/**
+ * Each file in a company's view with the acts on it as the server works them out on the whole file (workflow/acts.ts):
+ * what the view leaves out (a bank's records, another party's requests and notices) still moves the file, so every
+ * party's lead and step list are drawn from the same acts. A company the view doesn't name is left out of them.
+ */
+function withActs(full: State, v: State, org: string): State {
+  const byId = new Map(full.shipments.map((s) => [s.id, s]));
+  return { ...v, shipments: v.shipments.map((s) => {
+    const whole = byId.get(s.id);
+    if (!whole) return s;
+    // (the companies its view names, and itself; a bank's dealings with the parties to the sale, only to those who read them)
+    const known = new Set([org, s.importer, s.exporter, s.forwarder, s.agent, s.broker, s.bank, s.sellerBank, s.line, ...(s.suppliers ?? [])].filter((o): o is string => !!o));
+    const money = banking(full, whole, org);
+    return { ...s, actsSeen: actsSeenBy(full, whole, clock(), (o, a) => known.has(o) && (money || !MONEY_STAGES.includes(a.stage))) };
+  }) };
 }
 
 /** Who works a file at another company is that company's own (actions.ts noteWork): each sees its own people on it. */
