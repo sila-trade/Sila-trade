@@ -714,8 +714,7 @@ slide(f"""
 
 # ================================================================================================= thank you
 slide(f"""
-{at(880 if P.AR else 120, 64, 920 if P.AR else 1180, f'<div style="font-size:84px;font-weight:600;line-height:1.05">Thank you</div>'
-                   f'<p style="margin-top:30px;font-size:36px;line-height:1.3;font-weight:500;color:{NAVY}">sila-trading.com</p>')}
+{at(880 if P.AR else 120, 64, 920 if P.AR else 1180, '<div style="font-size:84px;font-weight:600;line-height:1.05">Thank you</div>')}
 """, hero="cover-film.jpg")
 
 # ================================================================================================= render

@@ -1238,8 +1238,6 @@ TEXT = {
     # slide 30
     'Thank you':
         'شكرًا لكم',
-    'sila-trading.com':
-        'sila-trading.com',
 }
 
 
