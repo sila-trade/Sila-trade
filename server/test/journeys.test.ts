@@ -64,7 +64,7 @@ import { changedToItself, dayRepeated, dayTwice, eblCalledBill, lowerStart, name
 import { flagsFor, flagsOnFile } from "@core/open";
 import { signableSheetFault } from "@core/workflow/sheet-props";
 import { mailKind } from "@core/mail";
-import { leadAct, type ActNow } from "@core/workflow/acts";
+import { leadAct, stepsNow, type ActNow } from "@core/workflow/acts";
 import { fileFacts, workflowMail } from "../src/mail/templates";
 import { catalogueProblems, flushRecorded } from "./catalogue";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
@@ -1325,6 +1325,10 @@ function screens(where: string, notices: State["notices"], mails: State["mails"]
   if (OFFERED) offered(where);
   // (ACTS_OUT=<file>: every party's lead as the screens give it, beside the act table's (workflow/acts.ts), one JSON line
   // each: the comparison the switch-over is proved by, docs/build/PROCESS-MODEL.md step 4)
+  if (process.env.ACTS_OUT) {
+    const s = file(), old = stepsOf(s, now, !creditPending(st, s), st.bankSets ?? [], st.docs).map((x) => `${x.key}:${x.state}`);
+    fs.appendFileSync(process.env.ACTS_OUT, JSON.stringify({ config, where, steps: { old, new: stepsNow(st, s, now).map((x) => `${x.key}:${x.state}`) } }) + "\n");
+  }
   if (process.env.ACTS_OUT) for (const org of parties()) {
     const p = planOf(org), n = leadAct(st, file(), now, org);
     const actOf = (x: ActNow | undefined) => x && { id: x.act.id.startsWith("send.") ? `send.${x.act.doc}` : x.act.id, by: x.org ? nm(x.org) : undefined };

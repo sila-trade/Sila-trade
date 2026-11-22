@@ -223,6 +223,8 @@ export const EVENTS: Record<string, string> = {
   "order:accepted": "the supplier accepted the order",
   "docs:ready": "every document but the delivery order is in and checked",
   "goods:released": "customs released the goods",
+  "matured": "the accepted draft falls due",
+  "draft:paid": "the drawee says it pays the draft at maturity",
   "in:MANDATE": "the importer signs its broker's appointment for the shipment",
   "in:PHYTO": "the exporting country's phytosanitary certificate is in",
   "in:VET": "the exporting country's veterinary certificate is in",

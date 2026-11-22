@@ -7,7 +7,7 @@ import { guaranteeOf, originalsReceived, telexRelease } from "../bills";
 import { amendmentAsked, docIn, rowDocId } from "../rows";
 import { declStage, isReleased, preparable } from "../engine";
 import { isCancelled, openedShipped, orderAnswer } from "../stage";
-import { actsOf, advanceReceivedOf, advanceSentOf, amendmentOf, amendmentState, bankReleaseOf, cancelAnswer, cancelOutcome, cancelSent, collectingAnswer, creditCancelOf, presentedOn, receivedOf } from "../money";
+import { actsOf, paysAtMaturity, advanceReceivedOf, advanceSentOf, amendmentOf, amendmentState, bankReleaseOf, cancelAnswer, cancelOutcome, cancelSent, collectingAnswer, creditCancelOf, presentedOn, receivedOf } from "../money";
 
 /**
  * What a file shows has happened, as the events the orders (flows.ts) are written in. Read from the state at a moment;
@@ -76,6 +76,9 @@ export function observe(st: Pick<State, "requests" | "notices" | "bankSets" | "d
     // the importer's answer to the presentation: it paid, accepted the draft, or settled with its bank
     if (x.drawee?.pay) e.add("importer:honoured");
     for (const a of actsOf(x) ?? []) e.add(`bank:${a.kind}`);
+    // an accepted draft at its maturity, and the drawee's word that it pays it
+    if ((actsOf(x) ?? []).some((a) => a.kind === "accepted" && !!a.maturity && now >= Date.parse(a.maturity))) e.add("matured");
+    if (paysAtMaturity(x) === true) e.add("draft:paid");
   }
   // a bank not on Sila released the documents in its own system, as the importer recorded: what that release follows
   // happened there too (the documents reached it, a credit's were taken up, the importer paid, accepted or settled)
@@ -112,7 +115,7 @@ export function observe(st: Pick<State, "requests" | "notices" | "bankSets" | "d
 /** Whether `observe` records this event: what an order may be written in (a document type by the catalog's names). */
 export function recorded(ev: string, types: string[]): boolean {
   const [k, v = ""] = ev.split(":");
-  if (["open", "loaded", "arrived", "guarantee", "cancelled", "cancelled:credit", "order:accepted", "docs:ready", "goods:released"].includes(ev)) return true;
+  if (["open", "loaded", "arrived", "guarantee", "cancelled", "cancelled:credit", "order:accepted", "docs:ready", "goods:released", "matured", "draft:paid"].includes(ev)) return true;
   if (k === "amend") return ["asked", "issued", "answered"].includes(v);
   if (k === "cancel") return ["asked", "sent", "answered", "recorded"].includes(v);
   if (k === "asked") { const [what, who] = v.split("@"); return (what === "seller-docs" && !who) || ((what === "transport" || types.includes(what)) && ["supplier", "importer", "bank", "agent", "forwarder", "broker", "other"].includes(who)); }

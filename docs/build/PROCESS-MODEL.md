@@ -133,3 +133,4 @@ Until the switch-over: no new features, no runs, no new hand-written leads or se
   - acts the table lacks yet (an accepted draft paid at maturity, the release marked by the importer);
   - the engine naming the first act that can happen now where the screens name the next prerequisite (the broker: "Approve the declaration once the delivery order arrives" against "Waiting for Qibla Bank to present the documents");
   - the screens disagreeing between parties (D894, D899).
+- 22 November, later: the acts are grouped into the file's step list (`stepsNow`), the one list every party reads, with where the file stands and who acts now; a party's lead is that list's row it acts on or waits on (the owner: "the party sees the workflow and where it's at"). Added: the accepted draft paid at maturity and recorded, the release marked by the importer. On the same six files: the step list agrees at 851 of 994 step states, the leads at 479 of 644.
