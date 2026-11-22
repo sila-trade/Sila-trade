@@ -33,6 +33,10 @@ const RELEASED = "bank:released|bank:accepted";
 const ALL: Payment[] = ["advance", "open", "cad", "lc"];
 
 export const ORDERS: Order[] = [
+  // ---- the order (TRADE-FLOWS §2): the seller answers the buyer's order before anything else is asked of it
+  { id: "proforma-after-order", step: "S2–S3", does: "in:PROFORMA", after: ["order:accepted"], when: { payment: ALL, drawn: false, late: false },
+    why: "The seller issues its proforma on the order it accepted: until it accepts, there is no deal to quote.",
+    rule: "TRADE-FLOWS S2–S3; Incoterms 2020 (the contract of sale comes first)" },
   // ---- the deal (TRADE-FLOWS §2.1): the seller's proforma comes first, whatever the payment
   { id: "proforma-first", step: "S3–S4", does: "asked:seller-docs", after: ["in:PROFORMA"], when: { payment: ALL, drawn: false, late: false },
     why: "The seller issues its proforma on the accepted order: the goods, the price, the Incoterm, the payment term and the bank. Its shipping documents follow the deal, not the other way round.",
@@ -216,6 +220,9 @@ export const EVENTS: Record<string, string> = {
   "bill:in": "an original bill of lading is in the importer's hands (or the bill is released by telex)",
   "in:DO": "the delivery order is in",
   "broker:in": "the broker has the file",
+  "order:accepted": "the supplier accepted the order",
+  "docs:ready": "every document but the delivery order is in and checked",
+  "goods:released": "customs released the goods",
   "in:MANDATE": "the importer signs its broker's appointment for the shipment",
   "in:PHYTO": "the exporting country's phytosanitary certificate is in",
   "in:VET": "the exporting country's veterinary certificate is in",

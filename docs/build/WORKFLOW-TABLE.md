@@ -8,6 +8,7 @@ against them. Sources: docs/build/TRADE-FLOWS.md.
 
 | Step | This | Only after | When | Rule |
 |---|---|---|---|---|
+| S2–S3 | the seller's proforma invoice is in | the supplier accepted the order | a sale, whatever the payment, not a further shipment under a credit on another file | TRADE-FLOWS S2–S3; Incoterms 2020 (the contract of sale comes first) |
 | S3–S4 | the seller is asked for its shipping documents | the seller's proforma invoice is in | a sale, whatever the payment, not a further shipment under a credit on another file | TRADE-FLOWS S3; Incoterms 2020; KFH's credit form ties the credit to the proforma |
 | S5 | the importer's forwarder is asked for the transport document | the seller's proforma invoice is in | a sale, whatever the payment, the importer's forwarder books, not a further shipment under a credit on another file | TRADE-FLOWS S5; Incoterms 2020 A4/B4 |
 | P1.1 | the importer's transfer confirmation is in | the seller's proforma invoice is in | paid in advance | TRADE-FLOWS P1.1 |
@@ -72,377 +73,407 @@ themselves.
 
 - Advance payment; sea, paper bill of lading; the seller books the carriage (C and D terms)
 
-1. The seller's proforma invoice is in; The permits the goods need before they ship are in; The importer signs its broker's appointment for the shipment; The broker has the file
-2. The importer's transfer confirmation is in; The importer says it has paid; The exporting country's phytosanitary certificate is in; The exporting country's veterinary certificate is in; The declaration is prepared
-3. The seller confirms the payment reached it
-4. The seller is asked for its shipping documents; The goods are loaded
-5. The seller's shipping documents are in; The goods arrive; The transport document is in
-6. An original bill of lading is in the importer's hands (or the bill is released by telex); The broker is told the file is ready to declare
-7. The delivery order is in
-8. The licensed broker approves the declaration
-9. The declaration is filed in the customs system
+1. The supplier accepted the order; The permits the goods need before they ship are in; The importer signs its broker's appointment for the shipment; The broker has the file
+2. The seller's proforma invoice is in; The exporting country's phytosanitary certificate is in; The exporting country's veterinary certificate is in; The declaration is prepared
+3. The importer's transfer confirmation is in; The importer says it has paid
+4. The seller confirms the payment reached it
+5. The seller is asked for its shipping documents; The goods are loaded
+6. The seller's shipping documents are in; The goods arrive; The transport document is in
+7. An original bill of lading is in the importer's hands (or the bill is released by telex); The broker is told the file is ready to declare
+8. The delivery order is in
+9. The licensed broker approves the declaration
+10. The declaration is filed in the customs system
 
 - Advance payment; sea, paper bill of lading; the importer's forwarder books it (E and F terms)
 
-1. The seller's proforma invoice is in; The permits the goods need before they ship are in; The importer signs its broker's appointment for the shipment; The broker has the file
-2. The importer's transfer confirmation is in; The importer says it has paid; The exporting country's phytosanitary certificate is in; The exporting country's veterinary certificate is in; The declaration is prepared
-3. The seller confirms the payment reached it
-4. The seller is asked for its shipping documents; The importer's forwarder is asked for the transport document; The goods are loaded
-5. The seller's shipping documents are in; The goods arrive; The transport document is in
-6. An original bill of lading is in the importer's hands (or the bill is released by telex); The broker is told the file is ready to declare
-7. The delivery order is in
-8. The licensed broker approves the declaration
-9. The declaration is filed in the customs system
+1. The supplier accepted the order; The permits the goods need before they ship are in; The importer signs its broker's appointment for the shipment; The broker has the file
+2. The seller's proforma invoice is in; The exporting country's phytosanitary certificate is in; The exporting country's veterinary certificate is in; The declaration is prepared
+3. The importer's transfer confirmation is in; The importer says it has paid
+4. The seller confirms the payment reached it
+5. The seller is asked for its shipping documents; The importer's forwarder is asked for the transport document; The goods are loaded
+6. The seller's shipping documents are in; The goods arrive; The transport document is in
+7. An original bill of lading is in the importer's hands (or the bill is released by telex); The broker is told the file is ready to declare
+8. The delivery order is in
+9. The licensed broker approves the declaration
+10. The declaration is filed in the customs system
 
 - Advance payment; sea, sea waybill; the seller books the carriage (C and D terms)
 - Advance payment; sea, eBL; the seller books the carriage (C and D terms)
 - Advance payment; air; the seller books the carriage (C and D terms)
 
-1. The seller's proforma invoice is in; The permits the goods need before they ship are in; The importer signs its broker's appointment for the shipment; The broker has the file
-2. The importer's transfer confirmation is in; The importer says it has paid; The exporting country's phytosanitary certificate is in; The exporting country's veterinary certificate is in; The declaration is prepared
-3. The seller confirms the payment reached it
-4. The seller is asked for its shipping documents; The goods are loaded
-5. The seller's shipping documents are in; The goods arrive; The transport document is in
-6. The delivery order is in; The broker is told the file is ready to declare
-7. The licensed broker approves the declaration
-8. The declaration is filed in the customs system
+1. The supplier accepted the order; The permits the goods need before they ship are in; The importer signs its broker's appointment for the shipment; The broker has the file
+2. The seller's proforma invoice is in; The exporting country's phytosanitary certificate is in; The exporting country's veterinary certificate is in; The declaration is prepared
+3. The importer's transfer confirmation is in; The importer says it has paid
+4. The seller confirms the payment reached it
+5. The seller is asked for its shipping documents; The goods are loaded
+6. The seller's shipping documents are in; The goods arrive; The transport document is in
+7. The delivery order is in; The broker is told the file is ready to declare
+8. The licensed broker approves the declaration
+9. The declaration is filed in the customs system
 
 - Advance payment; sea, sea waybill; the importer's forwarder books it (E and F terms)
 - Advance payment; sea, eBL; the importer's forwarder books it (E and F terms)
 - Advance payment; air; the importer's forwarder books it (E and F terms)
 
-1. The seller's proforma invoice is in; The permits the goods need before they ship are in; The importer signs its broker's appointment for the shipment; The broker has the file
-2. The importer's transfer confirmation is in; The importer says it has paid; The exporting country's phytosanitary certificate is in; The exporting country's veterinary certificate is in; The declaration is prepared
-3. The seller confirms the payment reached it
-4. The seller is asked for its shipping documents; The importer's forwarder is asked for the transport document; The goods are loaded
-5. The seller's shipping documents are in; The goods arrive; The transport document is in
-6. The delivery order is in; The broker is told the file is ready to declare
-7. The licensed broker approves the declaration
-8. The declaration is filed in the customs system
+1. The supplier accepted the order; The permits the goods need before they ship are in; The importer signs its broker's appointment for the shipment; The broker has the file
+2. The seller's proforma invoice is in; The exporting country's phytosanitary certificate is in; The exporting country's veterinary certificate is in; The declaration is prepared
+3. The importer's transfer confirmation is in; The importer says it has paid
+4. The seller confirms the payment reached it
+5. The seller is asked for its shipping documents; The importer's forwarder is asked for the transport document; The goods are loaded
+6. The seller's shipping documents are in; The goods arrive; The transport document is in
+7. The delivery order is in; The broker is told the file is ready to declare
+8. The licensed broker approves the declaration
+9. The declaration is filed in the customs system
 
 - Advance payment; road; the seller books the carriage (C and D terms)
 
-1. The seller's proforma invoice is in; The permits the goods need before they ship are in; The importer signs its broker's appointment for the shipment; The broker has the file
-2. The importer's transfer confirmation is in; The importer says it has paid; The exporting country's phytosanitary certificate is in; The exporting country's veterinary certificate is in; The declaration is prepared
-3. The seller confirms the payment reached it
-4. The seller is asked for its shipping documents; The goods are loaded
-5. The seller's shipping documents are in; The goods arrive; The transport document is in
-6. The broker is told the file is ready to declare; The licensed broker approves the declaration
-7. The declaration is filed in the customs system
+1. The supplier accepted the order; The permits the goods need before they ship are in; The importer signs its broker's appointment for the shipment; The broker has the file
+2. The seller's proforma invoice is in; The exporting country's phytosanitary certificate is in; The exporting country's veterinary certificate is in; The declaration is prepared
+3. The importer's transfer confirmation is in; The importer says it has paid
+4. The seller confirms the payment reached it
+5. The seller is asked for its shipping documents; The goods are loaded
+6. The seller's shipping documents are in; The goods arrive; The transport document is in
+7. The broker is told the file is ready to declare; The licensed broker approves the declaration
+8. The declaration is filed in the customs system
 
 - Advance payment; road; the importer's forwarder books it (E and F terms)
 
-1. The seller's proforma invoice is in; The permits the goods need before they ship are in; The importer signs its broker's appointment for the shipment; The broker has the file
-2. The importer's transfer confirmation is in; The importer says it has paid; The exporting country's phytosanitary certificate is in; The exporting country's veterinary certificate is in; The declaration is prepared
-3. The seller confirms the payment reached it
-4. The seller is asked for its shipping documents; The importer's forwarder is asked for the transport document; The goods are loaded
-5. The seller's shipping documents are in; The goods arrive; The transport document is in
-6. The broker is told the file is ready to declare; The licensed broker approves the declaration
-7. The declaration is filed in the customs system
+1. The supplier accepted the order; The permits the goods need before they ship are in; The importer signs its broker's appointment for the shipment; The broker has the file
+2. The seller's proforma invoice is in; The exporting country's phytosanitary certificate is in; The exporting country's veterinary certificate is in; The declaration is prepared
+3. The importer's transfer confirmation is in; The importer says it has paid
+4. The seller confirms the payment reached it
+5. The seller is asked for its shipping documents; The importer's forwarder is asked for the transport document; The goods are loaded
+6. The seller's shipping documents are in; The goods arrive; The transport document is in
+7. The broker is told the file is ready to declare; The licensed broker approves the declaration
+8. The declaration is filed in the customs system
 
 - Open account; sea, paper bill of lading; the seller books the carriage (C and D terms)
 
-1. The seller's proforma invoice is in; The permits the goods need before they ship are in; The importer signs its broker's appointment for the shipment; The broker has the file
-2. The seller is asked for its shipping documents; The exporting country's phytosanitary certificate is in; The exporting country's veterinary certificate is in; The goods are loaded; The declaration is prepared
-3. The seller's shipping documents are in; The goods arrive; The transport document is in
-4. An original bill of lading is in the importer's hands (or the bill is released by telex); The broker is told the file is ready to declare
-5. The delivery order is in
-6. The licensed broker approves the declaration
-7. The declaration is filed in the customs system
+1. The supplier accepted the order; The permits the goods need before they ship are in; The importer signs its broker's appointment for the shipment; The broker has the file
+2. The seller's proforma invoice is in; The exporting country's phytosanitary certificate is in; The exporting country's veterinary certificate is in; The declaration is prepared
+3. The seller is asked for its shipping documents; The goods are loaded
+4. The seller's shipping documents are in; The goods arrive; The transport document is in
+5. An original bill of lading is in the importer's hands (or the bill is released by telex); The broker is told the file is ready to declare
+6. The delivery order is in
+7. The licensed broker approves the declaration
+8. The declaration is filed in the customs system
 
 - Open account; sea, paper bill of lading; the importer's forwarder books it (E and F terms)
 
-1. The seller's proforma invoice is in; The permits the goods need before they ship are in; The importer signs its broker's appointment for the shipment; The broker has the file
-2. The seller is asked for its shipping documents; The importer's forwarder is asked for the transport document; The exporting country's phytosanitary certificate is in; The exporting country's veterinary certificate is in; The goods are loaded; The declaration is prepared
-3. The seller's shipping documents are in; The goods arrive; The transport document is in
-4. An original bill of lading is in the importer's hands (or the bill is released by telex); The broker is told the file is ready to declare
-5. The delivery order is in
-6. The licensed broker approves the declaration
-7. The declaration is filed in the customs system
+1. The supplier accepted the order; The permits the goods need before they ship are in; The importer signs its broker's appointment for the shipment; The broker has the file
+2. The seller's proforma invoice is in; The exporting country's phytosanitary certificate is in; The exporting country's veterinary certificate is in; The declaration is prepared
+3. The seller is asked for its shipping documents; The importer's forwarder is asked for the transport document; The goods are loaded
+4. The seller's shipping documents are in; The goods arrive; The transport document is in
+5. An original bill of lading is in the importer's hands (or the bill is released by telex); The broker is told the file is ready to declare
+6. The delivery order is in
+7. The licensed broker approves the declaration
+8. The declaration is filed in the customs system
 
 - Open account; sea, sea waybill; the seller books the carriage (C and D terms)
 - Open account; sea, eBL; the seller books the carriage (C and D terms)
 - Open account; air; the seller books the carriage (C and D terms)
 
-1. The seller's proforma invoice is in; The permits the goods need before they ship are in; The importer signs its broker's appointment for the shipment; The broker has the file
-2. The seller is asked for its shipping documents; The exporting country's phytosanitary certificate is in; The exporting country's veterinary certificate is in; The goods are loaded; The declaration is prepared
-3. The seller's shipping documents are in; The goods arrive; The transport document is in
-4. The delivery order is in; The broker is told the file is ready to declare
-5. The licensed broker approves the declaration
-6. The declaration is filed in the customs system
+1. The supplier accepted the order; The permits the goods need before they ship are in; The importer signs its broker's appointment for the shipment; The broker has the file
+2. The seller's proforma invoice is in; The exporting country's phytosanitary certificate is in; The exporting country's veterinary certificate is in; The declaration is prepared
+3. The seller is asked for its shipping documents; The goods are loaded
+4. The seller's shipping documents are in; The goods arrive; The transport document is in
+5. The delivery order is in; The broker is told the file is ready to declare
+6. The licensed broker approves the declaration
+7. The declaration is filed in the customs system
 
 - Open account; sea, sea waybill; the importer's forwarder books it (E and F terms)
 - Open account; sea, eBL; the importer's forwarder books it (E and F terms)
 - Open account; air; the importer's forwarder books it (E and F terms)
 
-1. The seller's proforma invoice is in; The permits the goods need before they ship are in; The importer signs its broker's appointment for the shipment; The broker has the file
-2. The seller is asked for its shipping documents; The importer's forwarder is asked for the transport document; The exporting country's phytosanitary certificate is in; The exporting country's veterinary certificate is in; The goods are loaded; The declaration is prepared
-3. The seller's shipping documents are in; The goods arrive; The transport document is in
-4. The delivery order is in; The broker is told the file is ready to declare
-5. The licensed broker approves the declaration
-6. The declaration is filed in the customs system
+1. The supplier accepted the order; The permits the goods need before they ship are in; The importer signs its broker's appointment for the shipment; The broker has the file
+2. The seller's proforma invoice is in; The exporting country's phytosanitary certificate is in; The exporting country's veterinary certificate is in; The declaration is prepared
+3. The seller is asked for its shipping documents; The importer's forwarder is asked for the transport document; The goods are loaded
+4. The seller's shipping documents are in; The goods arrive; The transport document is in
+5. The delivery order is in; The broker is told the file is ready to declare
+6. The licensed broker approves the declaration
+7. The declaration is filed in the customs system
 
 - Open account; road; the seller books the carriage (C and D terms)
 
-1. The seller's proforma invoice is in; The permits the goods need before they ship are in; The importer signs its broker's appointment for the shipment; The broker has the file
-2. The seller is asked for its shipping documents; The exporting country's phytosanitary certificate is in; The exporting country's veterinary certificate is in; The goods are loaded; The declaration is prepared
-3. The seller's shipping documents are in; The goods arrive; The transport document is in
-4. The broker is told the file is ready to declare; The licensed broker approves the declaration
-5. The declaration is filed in the customs system
+1. The supplier accepted the order; The permits the goods need before they ship are in; The importer signs its broker's appointment for the shipment; The broker has the file
+2. The seller's proforma invoice is in; The exporting country's phytosanitary certificate is in; The exporting country's veterinary certificate is in; The declaration is prepared
+3. The seller is asked for its shipping documents; The goods are loaded
+4. The seller's shipping documents are in; The goods arrive; The transport document is in
+5. The broker is told the file is ready to declare; The licensed broker approves the declaration
+6. The declaration is filed in the customs system
 
 - Open account; road; the importer's forwarder books it (E and F terms)
 
-1. The seller's proforma invoice is in; The permits the goods need before they ship are in; The importer signs its broker's appointment for the shipment; The broker has the file
-2. The seller is asked for its shipping documents; The importer's forwarder is asked for the transport document; The exporting country's phytosanitary certificate is in; The exporting country's veterinary certificate is in; The goods are loaded; The declaration is prepared
-3. The seller's shipping documents are in; The goods arrive; The transport document is in
-4. The broker is told the file is ready to declare; The licensed broker approves the declaration
-5. The declaration is filed in the customs system
+1. The supplier accepted the order; The permits the goods need before they ship are in; The importer signs its broker's appointment for the shipment; The broker has the file
+2. The seller's proforma invoice is in; The exporting country's phytosanitary certificate is in; The exporting country's veterinary certificate is in; The declaration is prepared
+3. The seller is asked for its shipping documents; The importer's forwarder is asked for the transport document; The goods are loaded
+4. The seller's shipping documents are in; The goods arrive; The transport document is in
+5. The broker is told the file is ready to declare; The licensed broker approves the declaration
+6. The declaration is filed in the customs system
 
 - Documentary collection, documents against payment; sea, paper bill of lading; the seller books the carriage (C and D terms)
 - Documentary collection, documents against payment; sea, eBL; the seller books the carriage (C and D terms)
 
-1. The seller's proforma invoice is in; The importer names its bank; The permits the goods need before they ship are in; The importer signs its broker's appointment for the shipment; The broker has the file
-2. The seller is asked for its shipping documents; The importer's bank agrees to handle the collection; The seller gives its collection instruction; The exporting country's phytosanitary certificate is in; The exporting country's veterinary certificate is in; The goods are loaded; The declaration is prepared
-3. The seller's shipping documents are in; The transport document is in; The goods arrive
-4. The documents go to the importer's bank
-5. The bank presents the documents to the importer
-6. The importer pays, accepts the draft or settles
-7. The bank releases the documents to the importer
-8. The bank remits the proceeds to the seller; The delivery order is in; The broker is told the file is ready to declare
-9. The licensed broker approves the declaration
-10. The declaration is filed in the customs system
+1. The supplier accepted the order; The importer names its bank; The permits the goods need before they ship are in; The importer signs its broker's appointment for the shipment; The broker has the file
+2. The seller's proforma invoice is in; The importer's bank agrees to handle the collection; The exporting country's phytosanitary certificate is in; The exporting country's veterinary certificate is in; The declaration is prepared
+3. The seller is asked for its shipping documents; The seller gives its collection instruction; The goods are loaded
+4. The seller's shipping documents are in; The transport document is in; The goods arrive
+5. The documents go to the importer's bank
+6. The bank presents the documents to the importer
+7. The importer pays, accepts the draft or settles
+8. The bank releases the documents to the importer
+9. The bank remits the proceeds to the seller; The delivery order is in; The broker is told the file is ready to declare
+10. The licensed broker approves the declaration
+11. The declaration is filed in the customs system
 
 - Documentary collection, documents against payment; sea, paper bill of lading; the importer's forwarder books it (E and F terms)
 - Documentary collection, documents against payment; sea, eBL; the importer's forwarder books it (E and F terms)
 
-1. The seller's proforma invoice is in; The importer names its bank; The permits the goods need before they ship are in; The importer signs its broker's appointment for the shipment; The broker has the file
-2. The seller is asked for its shipping documents; The importer's forwarder is asked for the transport document; The importer's bank agrees to handle the collection; The seller gives its collection instruction; The exporting country's phytosanitary certificate is in; The exporting country's veterinary certificate is in; The goods are loaded; The declaration is prepared
-3. The seller's shipping documents are in; The transport document is in; The goods arrive
-4. The documents go to the importer's bank
-5. The bank presents the documents to the importer
-6. The importer pays, accepts the draft or settles
-7. The bank releases the documents to the importer
-8. The bank remits the proceeds to the seller; The delivery order is in; The broker is told the file is ready to declare
-9. The licensed broker approves the declaration
-10. The declaration is filed in the customs system
+1. The supplier accepted the order; The importer names its bank; The permits the goods need before they ship are in; The importer signs its broker's appointment for the shipment; The broker has the file
+2. The seller's proforma invoice is in; The importer's bank agrees to handle the collection; The exporting country's phytosanitary certificate is in; The exporting country's veterinary certificate is in; The declaration is prepared
+3. The seller is asked for its shipping documents; The importer's forwarder is asked for the transport document; The seller gives its collection instruction; The goods are loaded
+4. The seller's shipping documents are in; The transport document is in; The goods arrive
+5. The documents go to the importer's bank
+6. The bank presents the documents to the importer
+7. The importer pays, accepts the draft or settles
+8. The bank releases the documents to the importer
+9. The bank remits the proceeds to the seller; The delivery order is in; The broker is told the file is ready to declare
+10. The licensed broker approves the declaration
+11. The declaration is filed in the customs system
 
 - Documentary collection, documents against payment; sea, sea waybill; the seller books the carriage (C and D terms)
 - Documentary collection, documents against payment; air; the seller books the carriage (C and D terms)
 
-1. The seller's proforma invoice is in; The importer names its bank; The permits the goods need before they ship are in; The importer signs its broker's appointment for the shipment; The broker has the file
-2. The seller is asked for its shipping documents; The importer's bank agrees to handle the collection; The seller gives its collection instruction; The exporting country's phytosanitary certificate is in; The exporting country's veterinary certificate is in; The goods are loaded; The declaration is prepared
-3. The seller's shipping documents are in; The transport document is in; The goods arrive
-4. The documents go to the importer's bank; The delivery order is in
-5. The bank presents the documents to the importer
-6. The importer pays, accepts the draft or settles
-7. The bank releases the documents to the importer
-8. The bank remits the proceeds to the seller; The broker is told the file is ready to declare; The licensed broker approves the declaration
-9. The declaration is filed in the customs system
+1. The supplier accepted the order; The importer names its bank; The permits the goods need before they ship are in; The importer signs its broker's appointment for the shipment; The broker has the file
+2. The seller's proforma invoice is in; The importer's bank agrees to handle the collection; The exporting country's phytosanitary certificate is in; The exporting country's veterinary certificate is in; The declaration is prepared
+3. The seller is asked for its shipping documents; The seller gives its collection instruction; The goods are loaded
+4. The seller's shipping documents are in; The transport document is in; The goods arrive
+5. The documents go to the importer's bank; The delivery order is in
+6. The bank presents the documents to the importer
+7. The importer pays, accepts the draft or settles
+8. The bank releases the documents to the importer
+9. The bank remits the proceeds to the seller; The broker is told the file is ready to declare; The licensed broker approves the declaration
+10. The declaration is filed in the customs system
 
 - Documentary collection, documents against payment; sea, sea waybill; the importer's forwarder books it (E and F terms)
 - Documentary collection, documents against payment; air; the importer's forwarder books it (E and F terms)
 
-1. The seller's proforma invoice is in; The importer names its bank; The permits the goods need before they ship are in; The importer signs its broker's appointment for the shipment; The broker has the file
-2. The seller is asked for its shipping documents; The importer's forwarder is asked for the transport document; The importer's bank agrees to handle the collection; The seller gives its collection instruction; The exporting country's phytosanitary certificate is in; The exporting country's veterinary certificate is in; The goods are loaded; The declaration is prepared
-3. The seller's shipping documents are in; The transport document is in; The goods arrive
-4. The documents go to the importer's bank; The delivery order is in
-5. The bank presents the documents to the importer
-6. The importer pays, accepts the draft or settles
-7. The bank releases the documents to the importer
-8. The bank remits the proceeds to the seller; The broker is told the file is ready to declare; The licensed broker approves the declaration
-9. The declaration is filed in the customs system
+1. The supplier accepted the order; The importer names its bank; The permits the goods need before they ship are in; The importer signs its broker's appointment for the shipment; The broker has the file
+2. The seller's proforma invoice is in; The importer's bank agrees to handle the collection; The exporting country's phytosanitary certificate is in; The exporting country's veterinary certificate is in; The declaration is prepared
+3. The seller is asked for its shipping documents; The importer's forwarder is asked for the transport document; The seller gives its collection instruction; The goods are loaded
+4. The seller's shipping documents are in; The transport document is in; The goods arrive
+5. The documents go to the importer's bank; The delivery order is in
+6. The bank presents the documents to the importer
+7. The importer pays, accepts the draft or settles
+8. The bank releases the documents to the importer
+9. The bank remits the proceeds to the seller; The broker is told the file is ready to declare; The licensed broker approves the declaration
+10. The declaration is filed in the customs system
 
 - Documentary collection, documents against payment; road; the seller books the carriage (C and D terms)
 
-1. The seller's proforma invoice is in; The importer names its bank; The permits the goods need before they ship are in; The importer signs its broker's appointment for the shipment; The broker has the file
-2. The seller is asked for its shipping documents; The importer's bank agrees to handle the collection; The seller gives its collection instruction; The exporting country's phytosanitary certificate is in; The exporting country's veterinary certificate is in; The goods are loaded; The declaration is prepared
-3. The seller's shipping documents are in; The transport document is in; The goods arrive
-4. The documents go to the importer's bank
-5. The bank presents the documents to the importer
-6. The importer pays, accepts the draft or settles
-7. The bank releases the documents to the importer
-8. The bank remits the proceeds to the seller; The broker is told the file is ready to declare; The licensed broker approves the declaration
-9. The declaration is filed in the customs system
+1. The supplier accepted the order; The importer names its bank; The permits the goods need before they ship are in; The importer signs its broker's appointment for the shipment; The broker has the file
+2. The seller's proforma invoice is in; The importer's bank agrees to handle the collection; The exporting country's phytosanitary certificate is in; The exporting country's veterinary certificate is in; The declaration is prepared
+3. The seller is asked for its shipping documents; The seller gives its collection instruction; The goods are loaded
+4. The seller's shipping documents are in; The transport document is in; The goods arrive
+5. The documents go to the importer's bank
+6. The bank presents the documents to the importer
+7. The importer pays, accepts the draft or settles
+8. The bank releases the documents to the importer
+9. The bank remits the proceeds to the seller; The broker is told the file is ready to declare; The licensed broker approves the declaration
+10. The declaration is filed in the customs system
 
 - Documentary collection, documents against payment; road; the importer's forwarder books it (E and F terms)
 
-1. The seller's proforma invoice is in; The importer names its bank; The permits the goods need before they ship are in; The importer signs its broker's appointment for the shipment; The broker has the file
-2. The seller is asked for its shipping documents; The importer's forwarder is asked for the transport document; The importer's bank agrees to handle the collection; The seller gives its collection instruction; The exporting country's phytosanitary certificate is in; The exporting country's veterinary certificate is in; The goods are loaded; The declaration is prepared
-3. The seller's shipping documents are in; The transport document is in; The goods arrive
-4. The documents go to the importer's bank
-5. The bank presents the documents to the importer
-6. The importer pays, accepts the draft or settles
-7. The bank releases the documents to the importer
-8. The bank remits the proceeds to the seller; The broker is told the file is ready to declare; The licensed broker approves the declaration
-9. The declaration is filed in the customs system
+1. The supplier accepted the order; The importer names its bank; The permits the goods need before they ship are in; The importer signs its broker's appointment for the shipment; The broker has the file
+2. The seller's proforma invoice is in; The importer's bank agrees to handle the collection; The exporting country's phytosanitary certificate is in; The exporting country's veterinary certificate is in; The declaration is prepared
+3. The seller is asked for its shipping documents; The importer's forwarder is asked for the transport document; The seller gives its collection instruction; The goods are loaded
+4. The seller's shipping documents are in; The transport document is in; The goods arrive
+5. The documents go to the importer's bank
+6. The bank presents the documents to the importer
+7. The importer pays, accepts the draft or settles
+8. The bank releases the documents to the importer
+9. The bank remits the proceeds to the seller; The broker is told the file is ready to declare; The licensed broker approves the declaration
+10. The declaration is filed in the customs system
 
 - Documentary collection, documents against acceptance; sea, paper bill of lading; the seller books the carriage (C and D terms)
 - Documentary collection, documents against acceptance; sea, eBL; the seller books the carriage (C and D terms)
 
-1. The seller's proforma invoice is in; The importer names its bank; The bank releases the documents to the importer, or the accepted draft is paid, at maturity or before, or the bank releases the documents to the party the seller names, on its instruction; The permits the goods need before they ship are in; The importer signs its broker's appointment for the shipment; The broker has the file
-2. The seller is asked for its shipping documents; The importer's bank agrees to handle the collection; The seller gives its collection instruction; The bank remits the proceeds to the seller; The exporting country's phytosanitary certificate is in; The exporting country's veterinary certificate is in; The goods are loaded; The declaration is prepared
-3. The seller's shipping documents are in; The transport document is in; The goods arrive
-4. The documents go to the importer's bank
-5. The bank presents the documents to the importer
-6. The importer pays, accepts the draft or settles
-7. The bank releases the documents against the accepted draft
-8. The delivery order is in; The broker is told the file is ready to declare
-9. The licensed broker approves the declaration
-10. The declaration is filed in the customs system
+1. The supplier accepted the order; The importer names its bank; The bank releases the documents to the importer, or the accepted draft is paid, at maturity or before, or the bank releases the documents to the party the seller names, on its instruction; The permits the goods need before they ship are in; The importer signs its broker's appointment for the shipment; The broker has the file
+2. The seller's proforma invoice is in; The importer's bank agrees to handle the collection; The bank remits the proceeds to the seller; The exporting country's phytosanitary certificate is in; The exporting country's veterinary certificate is in; The declaration is prepared
+3. The seller is asked for its shipping documents; The seller gives its collection instruction; The goods are loaded
+4. The seller's shipping documents are in; The transport document is in; The goods arrive
+5. The documents go to the importer's bank
+6. The bank presents the documents to the importer
+7. The importer pays, accepts the draft or settles
+8. The bank releases the documents against the accepted draft
+9. The delivery order is in; The broker is told the file is ready to declare
+10. The licensed broker approves the declaration
+11. The declaration is filed in the customs system
 
 - Documentary collection, documents against acceptance; sea, paper bill of lading; the importer's forwarder books it (E and F terms)
 - Documentary collection, documents against acceptance; sea, eBL; the importer's forwarder books it (E and F terms)
 
-1. The seller's proforma invoice is in; The importer names its bank; The bank releases the documents to the importer, or the accepted draft is paid, at maturity or before, or the bank releases the documents to the party the seller names, on its instruction; The permits the goods need before they ship are in; The importer signs its broker's appointment for the shipment; The broker has the file
-2. The seller is asked for its shipping documents; The importer's forwarder is asked for the transport document; The importer's bank agrees to handle the collection; The seller gives its collection instruction; The bank remits the proceeds to the seller; The exporting country's phytosanitary certificate is in; The exporting country's veterinary certificate is in; The goods are loaded; The declaration is prepared
-3. The seller's shipping documents are in; The transport document is in; The goods arrive
-4. The documents go to the importer's bank
-5. The bank presents the documents to the importer
-6. The importer pays, accepts the draft or settles
-7. The bank releases the documents against the accepted draft
-8. The delivery order is in; The broker is told the file is ready to declare
-9. The licensed broker approves the declaration
-10. The declaration is filed in the customs system
+1. The supplier accepted the order; The importer names its bank; The bank releases the documents to the importer, or the accepted draft is paid, at maturity or before, or the bank releases the documents to the party the seller names, on its instruction; The permits the goods need before they ship are in; The importer signs its broker's appointment for the shipment; The broker has the file
+2. The seller's proforma invoice is in; The importer's bank agrees to handle the collection; The bank remits the proceeds to the seller; The exporting country's phytosanitary certificate is in; The exporting country's veterinary certificate is in; The declaration is prepared
+3. The seller is asked for its shipping documents; The importer's forwarder is asked for the transport document; The seller gives its collection instruction; The goods are loaded
+4. The seller's shipping documents are in; The transport document is in; The goods arrive
+5. The documents go to the importer's bank
+6. The bank presents the documents to the importer
+7. The importer pays, accepts the draft or settles
+8. The bank releases the documents against the accepted draft
+9. The delivery order is in; The broker is told the file is ready to declare
+10. The licensed broker approves the declaration
+11. The declaration is filed in the customs system
 
 - Documentary collection, documents against acceptance; sea, sea waybill; the seller books the carriage (C and D terms)
 - Documentary collection, documents against acceptance; air; the seller books the carriage (C and D terms)
 
-1. The seller's proforma invoice is in; The importer names its bank; The bank releases the documents to the importer, or the accepted draft is paid, at maturity or before, or the bank releases the documents to the party the seller names, on its instruction; The permits the goods need before they ship are in; The importer signs its broker's appointment for the shipment; The broker has the file
-2. The seller is asked for its shipping documents; The importer's bank agrees to handle the collection; The seller gives its collection instruction; The bank remits the proceeds to the seller; The exporting country's phytosanitary certificate is in; The exporting country's veterinary certificate is in; The goods are loaded; The declaration is prepared
-3. The seller's shipping documents are in; The transport document is in; The goods arrive
-4. The documents go to the importer's bank; The delivery order is in
-5. The bank presents the documents to the importer
-6. The importer pays, accepts the draft or settles
-7. The bank releases the documents against the accepted draft
-8. The broker is told the file is ready to declare; The licensed broker approves the declaration
-9. The declaration is filed in the customs system
+1. The supplier accepted the order; The importer names its bank; The bank releases the documents to the importer, or the accepted draft is paid, at maturity or before, or the bank releases the documents to the party the seller names, on its instruction; The permits the goods need before they ship are in; The importer signs its broker's appointment for the shipment; The broker has the file
+2. The seller's proforma invoice is in; The importer's bank agrees to handle the collection; The bank remits the proceeds to the seller; The exporting country's phytosanitary certificate is in; The exporting country's veterinary certificate is in; The declaration is prepared
+3. The seller is asked for its shipping documents; The seller gives its collection instruction; The goods are loaded
+4. The seller's shipping documents are in; The transport document is in; The goods arrive
+5. The documents go to the importer's bank; The delivery order is in
+6. The bank presents the documents to the importer
+7. The importer pays, accepts the draft or settles
+8. The bank releases the documents against the accepted draft
+9. The broker is told the file is ready to declare; The licensed broker approves the declaration
+10. The declaration is filed in the customs system
 
 - Documentary collection, documents against acceptance; sea, sea waybill; the importer's forwarder books it (E and F terms)
 - Documentary collection, documents against acceptance; air; the importer's forwarder books it (E and F terms)
 
-1. The seller's proforma invoice is in; The importer names its bank; The bank releases the documents to the importer, or the accepted draft is paid, at maturity or before, or the bank releases the documents to the party the seller names, on its instruction; The permits the goods need before they ship are in; The importer signs its broker's appointment for the shipment; The broker has the file
-2. The seller is asked for its shipping documents; The importer's forwarder is asked for the transport document; The importer's bank agrees to handle the collection; The seller gives its collection instruction; The bank remits the proceeds to the seller; The exporting country's phytosanitary certificate is in; The exporting country's veterinary certificate is in; The goods are loaded; The declaration is prepared
-3. The seller's shipping documents are in; The transport document is in; The goods arrive
-4. The documents go to the importer's bank; The delivery order is in
-5. The bank presents the documents to the importer
-6. The importer pays, accepts the draft or settles
-7. The bank releases the documents against the accepted draft
-8. The broker is told the file is ready to declare; The licensed broker approves the declaration
-9. The declaration is filed in the customs system
+1. The supplier accepted the order; The importer names its bank; The bank releases the documents to the importer, or the accepted draft is paid, at maturity or before, or the bank releases the documents to the party the seller names, on its instruction; The permits the goods need before they ship are in; The importer signs its broker's appointment for the shipment; The broker has the file
+2. The seller's proforma invoice is in; The importer's bank agrees to handle the collection; The bank remits the proceeds to the seller; The exporting country's phytosanitary certificate is in; The exporting country's veterinary certificate is in; The declaration is prepared
+3. The seller is asked for its shipping documents; The importer's forwarder is asked for the transport document; The seller gives its collection instruction; The goods are loaded
+4. The seller's shipping documents are in; The transport document is in; The goods arrive
+5. The documents go to the importer's bank; The delivery order is in
+6. The bank presents the documents to the importer
+7. The importer pays, accepts the draft or settles
+8. The bank releases the documents against the accepted draft
+9. The broker is told the file is ready to declare; The licensed broker approves the declaration
+10. The declaration is filed in the customs system
 
 - Documentary collection, documents against acceptance; road; the seller books the carriage (C and D terms)
 
-1. The seller's proforma invoice is in; The importer names its bank; The bank releases the documents to the importer, or the accepted draft is paid, at maturity or before, or the bank releases the documents to the party the seller names, on its instruction; The permits the goods need before they ship are in; The importer signs its broker's appointment for the shipment; The broker has the file
-2. The seller is asked for its shipping documents; The importer's bank agrees to handle the collection; The seller gives its collection instruction; The bank remits the proceeds to the seller; The exporting country's phytosanitary certificate is in; The exporting country's veterinary certificate is in; The goods are loaded; The declaration is prepared
-3. The seller's shipping documents are in; The transport document is in; The goods arrive
-4. The documents go to the importer's bank
-5. The bank presents the documents to the importer
-6. The importer pays, accepts the draft or settles
-7. The bank releases the documents against the accepted draft
-8. The broker is told the file is ready to declare; The licensed broker approves the declaration
-9. The declaration is filed in the customs system
+1. The supplier accepted the order; The importer names its bank; The bank releases the documents to the importer, or the accepted draft is paid, at maturity or before, or the bank releases the documents to the party the seller names, on its instruction; The permits the goods need before they ship are in; The importer signs its broker's appointment for the shipment; The broker has the file
+2. The seller's proforma invoice is in; The importer's bank agrees to handle the collection; The bank remits the proceeds to the seller; The exporting country's phytosanitary certificate is in; The exporting country's veterinary certificate is in; The declaration is prepared
+3. The seller is asked for its shipping documents; The seller gives its collection instruction; The goods are loaded
+4. The seller's shipping documents are in; The transport document is in; The goods arrive
+5. The documents go to the importer's bank
+6. The bank presents the documents to the importer
+7. The importer pays, accepts the draft or settles
+8. The bank releases the documents against the accepted draft
+9. The broker is told the file is ready to declare; The licensed broker approves the declaration
+10. The declaration is filed in the customs system
 
 - Documentary collection, documents against acceptance; road; the importer's forwarder books it (E and F terms)
 
-1. The seller's proforma invoice is in; The importer names its bank; The bank releases the documents to the importer, or the accepted draft is paid, at maturity or before, or the bank releases the documents to the party the seller names, on its instruction; The permits the goods need before they ship are in; The importer signs its broker's appointment for the shipment; The broker has the file
-2. The seller is asked for its shipping documents; The importer's forwarder is asked for the transport document; The importer's bank agrees to handle the collection; The seller gives its collection instruction; The bank remits the proceeds to the seller; The exporting country's phytosanitary certificate is in; The exporting country's veterinary certificate is in; The goods are loaded; The declaration is prepared
-3. The seller's shipping documents are in; The transport document is in; The goods arrive
-4. The documents go to the importer's bank
-5. The bank presents the documents to the importer
-6. The importer pays, accepts the draft or settles
-7. The bank releases the documents against the accepted draft
-8. The broker is told the file is ready to declare; The licensed broker approves the declaration
-9. The declaration is filed in the customs system
+1. The supplier accepted the order; The importer names its bank; The bank releases the documents to the importer, or the accepted draft is paid, at maturity or before, or the bank releases the documents to the party the seller names, on its instruction; The permits the goods need before they ship are in; The importer signs its broker's appointment for the shipment; The broker has the file
+2. The seller's proforma invoice is in; The importer's bank agrees to handle the collection; The bank remits the proceeds to the seller; The exporting country's phytosanitary certificate is in; The exporting country's veterinary certificate is in; The declaration is prepared
+3. The seller is asked for its shipping documents; The importer's forwarder is asked for the transport document; The seller gives its collection instruction; The goods are loaded
+4. The seller's shipping documents are in; The transport document is in; The goods arrive
+5. The documents go to the importer's bank
+6. The bank presents the documents to the importer
+7. The importer pays, accepts the draft or settles
+8. The bank releases the documents against the accepted draft
+9. The broker is told the file is ready to declare; The licensed broker approves the declaration
+10. The declaration is filed in the customs system
 
 - Letter of credit; sea, paper bill of lading; the seller books the carriage (C and D terms)
 - Letter of credit; sea, eBL; the seller books the carriage (C and D terms)
 
-1. The seller's proforma invoice is in; The permits the goods need before they ship are in; The importer signs its broker's appointment for the shipment; The broker has the file
-2. The importer applies to its bank for the credit; The exporting country's phytosanitary certificate is in; The exporting country's veterinary certificate is in; The declaration is prepared
-3. The bank's credit is in
-4. The seller is asked for its shipping documents; The importer asks its bank to amend the credit; The importer asks its bank to cancel the credit; The goods are loaded
-5. The documents the credit calls for are in; The transport document is in; The bank's amendment to the credit is in; The bank sends the credit's cancellation to the seller; The seller's shipping documents are in; The goods arrive
-6. The documents go to the importer's bank; The seller accepts or rejects the amendment; The seller agrees to cancel the credit, or keeps it; The bank records the credit cancelled or standing
-7. The bank finds the presentation complying; The file closes on its credit's cancellation
-8. The importer pays, accepts the draft or settles
-9. The bank releases the documents to the importer
-10. The delivery order is in; The broker is told the file is ready to declare
-11. The licensed broker approves the declaration
-12. The declaration is filed in the customs system
+1. The supplier accepted the order; The permits the goods need before they ship are in; The importer signs its broker's appointment for the shipment; The broker has the file
+2. The seller's proforma invoice is in; The exporting country's phytosanitary certificate is in; The exporting country's veterinary certificate is in; The declaration is prepared
+3. The importer applies to its bank for the credit
+4. The bank's credit is in
+5. The seller is asked for its shipping documents; The importer asks its bank to amend the credit; The importer asks its bank to cancel the credit; The goods are loaded
+6. The documents the credit calls for are in; The transport document is in; The bank's amendment to the credit is in; The bank sends the credit's cancellation to the seller; The seller's shipping documents are in; The goods arrive
+7. The documents go to the importer's bank; The seller accepts or rejects the amendment; The seller agrees to cancel the credit, or keeps it; The bank records the credit cancelled or standing
+8. The bank finds the presentation complying; The file closes on its credit's cancellation
+9. The importer pays, accepts the draft or settles
+10. The bank releases the documents to the importer
+11. The delivery order is in; The broker is told the file is ready to declare
+12. The licensed broker approves the declaration
+13. The declaration is filed in the customs system
 
 - Letter of credit; sea, paper bill of lading; the importer's forwarder books it (E and F terms)
 - Letter of credit; sea, eBL; the importer's forwarder books it (E and F terms)
 
-1. The seller's proforma invoice is in; The permits the goods need before they ship are in; The importer signs its broker's appointment for the shipment; The broker has the file
-2. The importer applies to its bank for the credit; The exporting country's phytosanitary certificate is in; The exporting country's veterinary certificate is in; The declaration is prepared
-3. The bank's credit is in
-4. The seller is asked for its shipping documents; The importer's forwarder is asked for the transport document; The importer asks its bank to amend the credit; The importer asks its bank to cancel the credit; The goods are loaded
-5. The documents the credit calls for are in; The transport document is in; The bank's amendment to the credit is in; The bank sends the credit's cancellation to the seller; The seller's shipping documents are in; The goods arrive
-6. The documents go to the importer's bank; The seller accepts or rejects the amendment; The seller agrees to cancel the credit, or keeps it; The bank records the credit cancelled or standing
-7. The bank finds the presentation complying; The file closes on its credit's cancellation
-8. The importer pays, accepts the draft or settles
-9. The bank releases the documents to the importer
-10. The delivery order is in; The broker is told the file is ready to declare
-11. The licensed broker approves the declaration
-12. The declaration is filed in the customs system
+1. The supplier accepted the order; The permits the goods need before they ship are in; The importer signs its broker's appointment for the shipment; The broker has the file
+2. The seller's proforma invoice is in; The exporting country's phytosanitary certificate is in; The exporting country's veterinary certificate is in; The declaration is prepared
+3. The importer applies to its bank for the credit
+4. The bank's credit is in
+5. The seller is asked for its shipping documents; The importer's forwarder is asked for the transport document; The importer asks its bank to amend the credit; The importer asks its bank to cancel the credit; The goods are loaded
+6. The documents the credit calls for are in; The transport document is in; The bank's amendment to the credit is in; The bank sends the credit's cancellation to the seller; The seller's shipping documents are in; The goods arrive
+7. The documents go to the importer's bank; The seller accepts or rejects the amendment; The seller agrees to cancel the credit, or keeps it; The bank records the credit cancelled or standing
+8. The bank finds the presentation complying; The file closes on its credit's cancellation
+9. The importer pays, accepts the draft or settles
+10. The bank releases the documents to the importer
+11. The delivery order is in; The broker is told the file is ready to declare
+12. The licensed broker approves the declaration
+13. The declaration is filed in the customs system
 
 - Letter of credit; sea, sea waybill; the seller books the carriage (C and D terms)
 - Letter of credit; air; the seller books the carriage (C and D terms)
 
-1. The seller's proforma invoice is in; The permits the goods need before they ship are in; The importer signs its broker's appointment for the shipment; The broker has the file
-2. The importer applies to its bank for the credit; The exporting country's phytosanitary certificate is in; The exporting country's veterinary certificate is in; The declaration is prepared
-3. The bank's credit is in
-4. The seller is asked for its shipping documents; The importer asks its bank to amend the credit; The importer asks its bank to cancel the credit; The goods are loaded
-5. The documents the credit calls for are in; The transport document is in; The bank's amendment to the credit is in; The bank sends the credit's cancellation to the seller; The seller's shipping documents are in; The goods arrive
-6. The documents go to the importer's bank; The seller accepts or rejects the amendment; The seller agrees to cancel the credit, or keeps it; The bank records the credit cancelled or standing; The delivery order is in
-7. The bank finds the presentation complying; The file closes on its credit's cancellation
-8. The importer pays, accepts the draft or settles
-9. The bank releases the documents to the importer
-10. The broker is told the file is ready to declare; The licensed broker approves the declaration
-11. The declaration is filed in the customs system
+1. The supplier accepted the order; The permits the goods need before they ship are in; The importer signs its broker's appointment for the shipment; The broker has the file
+2. The seller's proforma invoice is in; The exporting country's phytosanitary certificate is in; The exporting country's veterinary certificate is in; The declaration is prepared
+3. The importer applies to its bank for the credit
+4. The bank's credit is in
+5. The seller is asked for its shipping documents; The importer asks its bank to amend the credit; The importer asks its bank to cancel the credit; The goods are loaded
+6. The documents the credit calls for are in; The transport document is in; The bank's amendment to the credit is in; The bank sends the credit's cancellation to the seller; The seller's shipping documents are in; The goods arrive
+7. The documents go to the importer's bank; The seller accepts or rejects the amendment; The seller agrees to cancel the credit, or keeps it; The bank records the credit cancelled or standing; The delivery order is in
+8. The bank finds the presentation complying; The file closes on its credit's cancellation
+9. The importer pays, accepts the draft or settles
+10. The bank releases the documents to the importer
+11. The broker is told the file is ready to declare; The licensed broker approves the declaration
+12. The declaration is filed in the customs system
 
 - Letter of credit; sea, sea waybill; the importer's forwarder books it (E and F terms)
 - Letter of credit; air; the importer's forwarder books it (E and F terms)
 
-1. The seller's proforma invoice is in; The permits the goods need before they ship are in; The importer signs its broker's appointment for the shipment; The broker has the file
-2. The importer applies to its bank for the credit; The exporting country's phytosanitary certificate is in; The exporting country's veterinary certificate is in; The declaration is prepared
-3. The bank's credit is in
-4. The seller is asked for its shipping documents; The importer's forwarder is asked for the transport document; The importer asks its bank to amend the credit; The importer asks its bank to cancel the credit; The goods are loaded
-5. The documents the credit calls for are in; The transport document is in; The bank's amendment to the credit is in; The bank sends the credit's cancellation to the seller; The seller's shipping documents are in; The goods arrive
-6. The documents go to the importer's bank; The seller accepts or rejects the amendment; The seller agrees to cancel the credit, or keeps it; The bank records the credit cancelled or standing; The delivery order is in
-7. The bank finds the presentation complying; The file closes on its credit's cancellation
-8. The importer pays, accepts the draft or settles
-9. The bank releases the documents to the importer
-10. The broker is told the file is ready to declare; The licensed broker approves the declaration
-11. The declaration is filed in the customs system
+1. The supplier accepted the order; The permits the goods need before they ship are in; The importer signs its broker's appointment for the shipment; The broker has the file
+2. The seller's proforma invoice is in; The exporting country's phytosanitary certificate is in; The exporting country's veterinary certificate is in; The declaration is prepared
+3. The importer applies to its bank for the credit
+4. The bank's credit is in
+5. The seller is asked for its shipping documents; The importer's forwarder is asked for the transport document; The importer asks its bank to amend the credit; The importer asks its bank to cancel the credit; The goods are loaded
+6. The documents the credit calls for are in; The transport document is in; The bank's amendment to the credit is in; The bank sends the credit's cancellation to the seller; The seller's shipping documents are in; The goods arrive
+7. The documents go to the importer's bank; The seller accepts or rejects the amendment; The seller agrees to cancel the credit, or keeps it; The bank records the credit cancelled or standing; The delivery order is in
+8. The bank finds the presentation complying; The file closes on its credit's cancellation
+9. The importer pays, accepts the draft or settles
+10. The bank releases the documents to the importer
+11. The broker is told the file is ready to declare; The licensed broker approves the declaration
+12. The declaration is filed in the customs system
 
 - Letter of credit; road; the seller books the carriage (C and D terms)
 
-1. The seller's proforma invoice is in; The permits the goods need before they ship are in; The importer signs its broker's appointment for the shipment; The broker has the file
-2. The importer applies to its bank for the credit; The exporting country's phytosanitary certificate is in; The exporting country's veterinary certificate is in; The declaration is prepared
-3. The bank's credit is in
-4. The seller is asked for its shipping documents; The importer asks its bank to amend the credit; The importer asks its bank to cancel the credit; The goods are loaded
-5. The documents the credit calls for are in; The transport document is in; The bank's amendment to the credit is in; The bank sends the credit's cancellation to the seller; The seller's shipping documents are in; The goods arrive
-6. The documents go to the importer's bank; The seller accepts or rejects the amendment; The seller agrees to cancel the credit, or keeps it; The bank records the credit cancelled or standing
-7. The bank finds the presentation complying; The file closes on its credit's cancellation
-8. The importer pays, accepts the draft or settles
-9. The bank releases the documents to the importer
-10. The broker is told the file is ready to declare; The licensed broker approves the declaration
-11. The declaration is filed in the customs system
+1. The supplier accepted the order; The permits the goods need before they ship are in; The importer signs its broker's appointment for the shipment; The broker has the file
+2. The seller's proforma invoice is in; The exporting country's phytosanitary certificate is in; The exporting country's veterinary certificate is in; The declaration is prepared
+3. The importer applies to its bank for the credit
+4. The bank's credit is in
+5. The seller is asked for its shipping documents; The importer asks its bank to amend the credit; The importer asks its bank to cancel the credit; The goods are loaded
+6. The documents the credit calls for are in; The transport document is in; The bank's amendment to the credit is in; The bank sends the credit's cancellation to the seller; The seller's shipping documents are in; The goods arrive
+7. The documents go to the importer's bank; The seller accepts or rejects the amendment; The seller agrees to cancel the credit, or keeps it; The bank records the credit cancelled or standing
+8. The bank finds the presentation complying; The file closes on its credit's cancellation
+9. The importer pays, accepts the draft or settles
+10. The bank releases the documents to the importer
+11. The broker is told the file is ready to declare; The licensed broker approves the declaration
+12. The declaration is filed in the customs system
 
 - Letter of credit; road; the importer's forwarder books it (E and F terms)
 
-1. The seller's proforma invoice is in; The permits the goods need before they ship are in; The importer signs its broker's appointment for the shipment; The broker has the file
-2. The importer applies to its bank for the credit; The exporting country's phytosanitary certificate is in; The exporting country's veterinary certificate is in; The declaration is prepared
-3. The bank's credit is in
-4. The seller is asked for its shipping documents; The importer's forwarder is asked for the transport document; The importer asks its bank to amend the credit; The importer asks its bank to cancel the credit; The goods are loaded
-5. The documents the credit calls for are in; The transport document is in; The bank's amendment to the credit is in; The bank sends the credit's cancellation to the seller; The seller's shipping documents are in; The goods arrive
-6. The documents go to the importer's bank; The seller accepts or rejects the amendment; The seller agrees to cancel the credit, or keeps it; The bank records the credit cancelled or standing
-7. The bank finds the presentation complying; The file closes on its credit's cancellation
-8. The importer pays, accepts the draft or settles
-9. The bank releases the documents to the importer
-10. The broker is told the file is ready to declare; The licensed broker approves the declaration
-11. The declaration is filed in the customs system
+1. The supplier accepted the order; The permits the goods need before they ship are in; The importer signs its broker's appointment for the shipment; The broker has the file
+2. The seller's proforma invoice is in; The exporting country's phytosanitary certificate is in; The exporting country's veterinary certificate is in; The declaration is prepared
+3. The importer applies to its bank for the credit
+4. The bank's credit is in
+5. The seller is asked for its shipping documents; The importer's forwarder is asked for the transport document; The importer asks its bank to amend the credit; The importer asks its bank to cancel the credit; The goods are loaded
+6. The documents the credit calls for are in; The transport document is in; The bank's amendment to the credit is in; The bank sends the credit's cancellation to the seller; The seller's shipping documents are in; The goods arrive
+7. The documents go to the importer's bank; The seller accepts or rejects the amendment; The seller agrees to cancel the credit, or keeps it; The bank records the credit cancelled or standing
+8. The bank finds the presentation complying; The file closes on its credit's cancellation
+9. The importer pays, accepts the draft or settles
+10. The bank releases the documents to the importer
+11. The broker is told the file is ready to declare; The licensed broker approves the declaration
+12. The declaration is filed in the customs system
 
 - No commercial value; sea, paper bill of lading; the seller books the carriage (C and D terms)
 - No commercial value; sea, paper bill of lading; the importer's forwarder books it (E and F terms)

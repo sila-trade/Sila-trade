@@ -119,3 +119,17 @@ The switch-over deletes the old code only when nothing is left unexplained.
 5. Switch over: delete planOf's branches, the per-call notice words and stepsOf's states.
 
 Until the switch-over: no new features, no runs, no new hand-written leads or sentences.
+
+## Where it stands
+
+- 22 November, step 0: standards reviewed, this plan; today's fixes committed (4fdfe93b).
+- 22 November, step 1 started:
+  - the act table and its engine are in the code (`workflow/acts.ts`), not yet drawing any screen;
+  - the trace records three facts it lacked: the order accepted, every document but the delivery order in, and the goods released;
+  - the trade's order now has the order's acceptance before the proforma (it had none, which is how D894 got through);
+  - the walks write every party's lead beside the engine's (`ACTS_OUT=<file>`; summary: `scripts` to come).
+  
+  On six typical files (open account, credit, D/P and advance by sea; D/A by air; open account by road), the engine gives the same lead as the screens at 466 of 644 points. The rest:
+  - acts the table lacks yet (an accepted draft paid at maturity, the release marked by the importer);
+  - the engine naming the first act that can happen now where the screens name the next prerequisite (the broker: "Approve the declaration once the delivery order arrives" against "Waiting for Qibla Bank to present the documents");
+  - the screens disagreeing between parties (D894, D899).

@@ -5,15 +5,16 @@ import { BANK_ACTS, type Shipment, type State } from "../types";
 import { readyTitle } from "../titles";
 import { guaranteeOf, originalsReceived, telexRelease } from "../bills";
 import { amendmentAsked, docIn, rowDocId } from "../rows";
-import { declStage } from "../engine";
-import { isCancelled } from "../stage";
+import { declStage, isReleased, preparable } from "../engine";
+import { isCancelled, openedShipped, orderAnswer } from "../stage";
 import { actsOf, advanceReceivedOf, advanceSentOf, amendmentOf, amendmentState, bankReleaseOf, cancelAnswer, cancelOutcome, cancelSent, collectingAnswer, creditCancelOf, presentedOn, receivedOf } from "../money";
 
 /**
  * What a file shows has happened, as the events the orders (flows.ts) are written in. Read from the state at a moment;
  * a walk through the file reads it after each act and keeps the order in which each event first holds:
  *
- * - `open`; `broker:in` once the broker has the file
+ * - `open`; `broker:in` once the broker has the file; `order:accepted` once the supplier accepted the order
+ * - `docs:ready`: every document but the delivery order in and checked, the declaration can be prepared
  * - `asked:<TYPE>@<role>`: Sila asked the party in that role for the document (`supplier`, `forwarder`, `bank`, `agent`,
  *   `importer`); `asked:seller-docs`: the seller asked for its shipping documents (anything but its proforma and the
  *   product's own papers); `asked:transport@<role>`: whoever issues the transport document asked for it
@@ -39,6 +40,9 @@ export function observe(st: Pick<State, "requests" | "notices" | "bankSets" | "d
   const role = (org: string) => org === s.exporter ? "supplier" : org === s.importer ? "importer" : org === s.bank ? "bank" : org === s.forwarder ? "forwarder" : org === s.agent ? "agent" : org === s.broker ? "broker" : "other";
   const asked = new Set(st.requests.filter((r) => r.shipment === s.id).flatMap((r) => r.keys.map((k) => `${k}@${r.to}`)));
   if (s.broker) e.add("broker:in");
+  // the supplier accepted the order (a file opened once the goods had left, or drawn under another's credit, had its
+  // deal struck before)
+  if (orderAnswer(s) === "accepted" || openedShipped(s) || s.drawnUnder) e.add("order:accepted");
   const transport = (t: string) => CARRIAGE_TYPES.includes(t as never);
   const shipping = s.checklist.filter((i) => i.owner === s.exporter && i.type !== "PROFORMA" && !BEFORE_PAYMENT.includes(i.type) && !transport(i.type));
   for (const i of s.checklist) {
@@ -96,6 +100,9 @@ export function observe(st: Pick<State, "requests" | "notices" | "bankSets" | "d
   if (s.eta && now >= Date.parse(s.eta)) e.add("arrived");
   if (s.broker && st.notices.some((n) => n.org === s.broker && n.title.en.startsWith(readyTitle(s).en))) e.add("told:ready");
   const d = declStage(s);
+  // every document but the delivery order in and checked: the declaration can be prepared (engine.ts preparable)
+  if (preparable(s) || d === "draft" || d === "approved" || d === "filed") e.add("docs:ready");
+  if (isReleased(s)) e.add("goods:released");
   if (d === "draft" || d === "approved" || d === "filed") e.add("decl:draft");
   if (d === "approved" || d === "filed") e.add("decl:approved");
   if (d === "filed") e.add("decl:filed");
@@ -105,7 +112,7 @@ export function observe(st: Pick<State, "requests" | "notices" | "bankSets" | "d
 /** Whether `observe` records this event: what an order may be written in (a document type by the catalog's names). */
 export function recorded(ev: string, types: string[]): boolean {
   const [k, v = ""] = ev.split(":");
-  if (["open", "loaded", "arrived", "guarantee", "cancelled", "cancelled:credit"].includes(ev)) return true;
+  if (["open", "loaded", "arrived", "guarantee", "cancelled", "cancelled:credit", "order:accepted", "docs:ready", "goods:released"].includes(ev)) return true;
   if (k === "amend") return ["asked", "issued", "answered"].includes(v);
   if (k === "cancel") return ["asked", "sent", "answered", "recorded"].includes(v);
   if (k === "asked") { const [what, who] = v.split("@"); return (what === "seller-docs" && !who) || ((what === "transport" || types.includes(what)) && ["supplier", "importer", "bank", "agent", "forwarder", "broker", "other"].includes(who)); }
