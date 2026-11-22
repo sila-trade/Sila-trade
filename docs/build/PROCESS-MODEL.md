@@ -1,0 +1,121 @@
+# Process model: one table of acts
+
+Started 22 November 2026, on the owner's word ("Start on it"), after manual run 1 of round 2.
+
+## Why
+
+What happens next on a file is decided in four places, each written by hand:
+
+| Where | What it decides | Size |
+|---|---|---|
+| `plan.ts` planOf | each party's lead ("do this", "waiting for that") | 208 branches, tried in order, first match wins |
+| `process.ts` stepsOf | the step list | its own grouping and states |
+| `actions.ts` notify | who is told what, and in which words | 216 calls, each worded where it is made |
+| `workflow/flows.ts` ORDERS | the order the trade runs in, with its sources | 56 orders, used only to check walks afterwards |
+
+The four say the same thing four times and drift apart. Manual run 1 of round 2 showed it three ways:
+
+- D894: the broker's branch said "waiting for the proforma" while the importer's said "waiting for the order to be accepted".
+- D895: the reminder's body and the e-mail's box each named the goods.
+- D896: one asker per request put the delivery order under the supplier's name.
+
+The wording migration (WORDING-ARCHITECTURE.md) moved sentences into one catalogue. It left the decisions where they were.
+
+## What professional platforms do
+
+1. **Case management (OMG CMMN 1.1, formal/2016-12-01; Camunda, Flowable).**
+   - A case is its case file (the data) and a plan of items: stages, tasks and milestones.
+   - An item becomes due when its entry criterion holds. That criterion (a sentry) is a set of on-parts (another item's transition) and an if-part (a condition on the case file). Several on-parts must all hold.
+   - A human task has the role that does it. When it becomes active, it appears in that role's task list.
+2. **Decision tables (OMG DMN; Camunda).**
+   - Variants are tables, not code branches.
+   - The hit policy says how rows combine: UNIQUE (one row matches), FIRST (the first in order), COLLECT (every match).
+3. **Case design (Pega).**
+   - A case type is stages, then processes, then steps. A step for a person is an assignment, routed to a worklist or workbasket.
+   - Service levels (goal, deadline, late) run from when the assignment is created. A missed goal raises urgency and escalations notify.
+   - Status pages, worklists and notifications come from the case type, not from code at each act.
+4. **DCSA (eBL 3.0).** The transport document has defined states with defined transitions:
+   - DRAFT, APPROVED, ISSUED;
+   - PENDING SURRENDER FOR AMENDMENT or FOR DELIVERY, then SURRENDERED;
+   - VOIDED.
+   
+   Events carry codes, and each reader gets them in its own words.
+5. **ICC rules (UCP 600, URC 522, eUCP, ISBP).** They define the acts on a credit or a collection, who does each, and their names:
+   - presentation;
+   - examination within five banking days;
+   - honour or refusal;
+   - payment or acceptance;
+   - protest.
+6. **Messages (already adopted, WORDING-ARCHITECTURE.md).** One catalogue, typed values and CLDR counts.
+
+Sources:
+- [OMG CMMN 1.1](https://omg.org/spec/CMMN/1.1/PDF)
+- [Camunda CMMN 1.1 sentry](https://docs.camunda.org/manual/7.10/reference/cmmn11/sentry)
+- [Camunda CMMN human task](https://docs.camunda.org/manual/7.8/reference/cmmn11/tasks/human-task)
+- [Flowable CMMN human task](https://documentation.flowable.com/latest/model/cmmn/reference/human-task)
+- [Camunda DMN hit policy](https://docs.camunda.org/manual/7.22/reference/dmn/decision-table/hit-policy)
+- [Pega case types](https://docs.pega.com/sites/default/files/help_v85/case-management/building-case-types-con.htm)
+- [Pega goals and deadlines](https://academy.pega.com/topic/setting-goals-and-deadlines-stages-processes-and-steps/v1/in/1206)
+- [DCSA Transport Document Status](https://models.dcsa.org/2024Q1/EARoot/EA5/EA2/EA5/EA1/EA1/EA1396.htm)
+- [DCSA eBL implementation guidelines](https://developer.dcsa.org/ebl-technical-implementation-guidelines)
+
+## What Sila adopts
+
+1. **The act table**, `web/src/lib/sila/workflow/acts.ts`: the CMMN plan, with DMN tables for the variants. One row per act on a file, with:
+   - its id;
+   - its name in practice, in English and Arabic, with the source of the name;
+   - the role that does it (performer);
+   - the role that asks for it (requester; D896: the consignee's side asks for the delivery order);
+   - the document it produces, if any;
+   - its stage (the step list's key);
+   - its entry, which is the orders it waits for (flows.ts `after`) and the choices it holds under (flows.ts `when`);
+   - its exit, which is the event `trace.ts` observe records once it is done;
+   - its deadline rule;
+   - whether it is required, or optional (CMMN's discretionary items: asking for a document, a correction).
+   
+   The 56 orders become the rows' entries; they are kept, not rewritten.
+2. **One engine**, `openActs(st, s, now)`. For each row it gives:
+   - done;
+   - open (its entry holds);
+   - waiting (with the acts and parties it waits on);
+   - or not on this file.
+   
+   It reads only `observe` and the fact functions, and nothing else decides what is next.
+3. **Everything drawn from the engine.**
+   - A party's lead: its own open act, or else the act it waits on.
+   - The step list: the acts grouped by stage.
+   - Notices and e-mails go out from the row, as Pega and CMMN do. An act opening tells its performer, naming its requester. An act done tells its requester and whoever waited on it.
+   - Each act has a few sentence forms (to do, waiting for, done, notice, e-mail subject), built from typed parts only:
+     - a company as subject is its role and name, with a masculine verb;
+     - a document is named by its full name;
+     - dates and counts are typed.
+4. **The rules stay the guard.** `policy.ts` says who may take an act; the engine says which acts are due. They are held to each other:
+   - every open act's performer passes its rule;
+   - no rule lets a party take a required act the engine doesn't show it as open.
+5. **A new feature is a new row**, or a new row in a decision table. Never a new branch, notice call or hand-written sentence.
+
+## What it replaces
+
+- `plan.ts` planOf's branches: replaced by the lead drawn from the engine.
+- `process.ts` stepsOf's states: replaced by the engine's, grouped by stage.
+- The words at each `notify` call in `actions.ts`: replaced by the row's notices.
+- `workflow/flows.ts`: kept, as the entries of the act table, with its sources.
+
+## How it is proved
+
+Every walk is run through old and new side by side, comparing every party's lead and every notice at every step. Each difference is one of:
+- an old defect (the new one is right);
+- a missing row;
+- a question for the owner, when it changes who acts or who asks.
+
+The switch-over deletes the old code only when nothing is left unexplained.
+
+## Order of work
+
+1. The act table, from the current rules. The owner checks the names, performers and requesters against practice.
+2. The engine, and its agreement with `policy.ts`.
+3. The renderers and the sentence forms.
+4. Old against new over every walk.
+5. Switch over: delete planOf's branches, the per-call notice words and stepsOf's states.
+
+Until the switch-over: no new features, no runs, no new hand-written leads or sentences.

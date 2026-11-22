@@ -8,6 +8,7 @@ import { makers, packedLines, sheetDuty, sheetRows, sheetSource } from "@core/fi
 import { banksToName, blDraft, brokersToName, goodToAdd, goodToAddFrom, goodsLines, runChecks } from "@core/engine";
 import { docNamed, docOn, entryKind } from "@core/catalog";
 import { surrenderTitle } from "@core/acts-words";
+import { fileFacts } from "../src/mail/templates";
 import { checklistCard } from "@core/checklist-card";
 import { roleOn } from "@core/parties-card";
 import { roleIn } from "@core/inbox";
@@ -628,8 +629,10 @@ describe("a second supplier asked for a document is told its own goods, and is l
     const id = open({ codes: ["691010000000"], others: [{ exporter: "jebel", codes: ["690722000000"], origin: "CN" }] });
     COMMANDS.askDocument(st, imp, id, "COO", "jebel");
     const told = st.notices.filter((n) => n.org === "jebel" && /asks you for a document/.test(n.title.en)).pop()!;
-    expect(told.body.en).toMatch(/^Certificate of origin, for flags and paving/);
-    expect(told.body.en).not.toMatch(/sinks/i);
+    // (the document alone; its own goods are its e-mail's box, never the other supplier's: D895)
+    expect(told.body.en).toBe("Certificate of origin");
+    expect(fileFacts(st.docs, file(id), "jebel").goods.en).toMatch(/^Flags and paving/i);
+    expect(fileFacts(st.docs, file(id), "jebel").goods.en).not.toMatch(/sinks/i);
     expect(roleOn(st, file(id), "jebel").en).toBe("Supplier");
   });
 });

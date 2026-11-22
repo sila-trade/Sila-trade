@@ -62,7 +62,9 @@ a law, the tariff or a body's own text stays exactly as the source has it.
   ("سجّل شركتكم"). A navigation label is a noun: "التحقق من مستند".
 - **Agreement:** سند الشحن and مستند الشحن البحري are masculine (يصدره، حامله، يُسلَّم); a certificate (شهادة), a policy
   (وثيقة) and وثيقة الشحن الجوي feminine. A verb before a company's name can't know its gender ("شركة نور" or "المرقاب"):
-  write "العميل" or "المورد" as the subject, or a noun phrase.
+  write "العميل" or "المورد" as the subject, or a noun phrase. After the name, no verb at all: put the verb first.
+  Customs and the agencies are feminine by name (الجمارك، الهيئة، الوزارة). server/test/msg-catalogue.test.ts checks
+  every catalogue entry for this.
 - **Numbers:** 3 to 10 take the plural (7 أيام، 3 ملفات), 11 and over the singular accusative (14 يوماً); a counted
   object takes its case ("كشفت الفحوص عن مشكلتين"); "and N more" names what is counted ("وملفان آخران", "وصنف آخر").
 - **Punctuation:** the Arabic comma "،" and question mark "؟" in Arabic text.

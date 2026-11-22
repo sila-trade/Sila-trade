@@ -52,7 +52,7 @@ import { stepsAfter, stepsOf } from "@core/process";
 import { wcoDataset } from "@core/wco";
 import { seed } from "@core/seed";
 import { reportIdOf, sheetDuty } from "@core/filing";
-import { owns } from "../../web/src/lib/i18n";
+import { owns, plainText } from "../../web/src/lib/i18n";
 import { bankAtWork, bankSpace, CUSTOMS, govShare, needsDoc, releasePlan, seesDoc, toRelease, usersOf, viewFor } from "@core/view";
 import { breaches, record, type Trace } from "@core/workflow/check";
 import { holds, ORDERS } from "@core/workflow/flows";
@@ -64,7 +64,7 @@ import { changedToItself, dayRepeated, dayTwice, eblCalledBill, lowerStart, name
 import { flagsFor, flagsOnFile } from "@core/open";
 import { signableSheetFault } from "@core/workflow/sheet-props";
 import { mailKind } from "@core/mail";
-import { workflowMail } from "../src/mail/templates";
+import { fileFacts, workflowMail } from "../src/mail/templates";
 import { catalogueProblems, flushRecorded } from "./catalogue";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 
@@ -894,8 +894,9 @@ function staleWords(s: Shipment, org: string, text: string): string[] {
   const kw = (t: number) => new Date(t + 3 * 3_600_000).toISOString().slice(0, 10);
   if (arrived && /(when|once) the goods arrive|عند وصول البضاعة|بعد وصول البضاعة/.test(text)) out.push("speaks of the goods arriving after they arrived");
   if (s.etd && kw(now) > kw(Date.parse(s.etd)) && /(when|once) the goods are loaded|عند تحميل البضاعة|بعد تحميل البضاعة/.test(text)) out.push("speaks of the goods being loaded a day after they were");
-  // (a review done before arrival is a record; a client's consent on its appointment speaks of its files in general)
-  if (arrived && /before (the goods )?arriv|before the truck reaches/i.test(text) && !/reviewed[^.]*before arrival|\b(their|its) files\b[^.]*before arrival/i.test(text)) out.push("speaks of before arrival after it");
+  // (a review done before arrival is a record, as is the day the file was sent to customs; a client's consent on its
+  // appointment speaks of its files in general)
+  if (arrived && /before (the goods )?arriv|before the truck reaches/i.test(text) && !/reviewed[^.]*before arrival|\b(their|its) files\b[^.]*before arrival|\bsent to customs \d+ days? before arrival/i.test(text)) out.push("speaks of before arrival after it");
   if (org !== s.importer && /your broker|مخلّصكم/.test(text)) out.push(`says "your broker" to a party whose broker it isn't`);
   // how long a bank takes to examine is its own to answer for under its credit, not Sila's to time (the owner, 6 November)
   if (/\b(examines?|examined|Examine|Decide|decision,?) (them |the documents |presented [^,.]*)?by \d|بحلول[^.،]*(يُفحص|يفحص|تفحص)|(يفحصها|تفحصونها|يُفحص|قرّروا) بحلول/.test(text)) out.push("prints a day for the bank to examine by");
@@ -1313,6 +1314,12 @@ function openFlags(where: string) {
   }
 }
 
+/**
+ * A party waiting on another reads what the file waits on now: never a document of a step that hasn't begun (manual run 1
+ * of round 2, D894: the broker read "Waiting for Ningbo Everbright Lighting's proforma invoice" while the supplier hadn't
+ * accepted the order, its own step list showing Order acceptance under way). The lead and the step list are drawn apart
+ * (plan.ts, process.ts stepsOf); this holds them to one another for every party at every step of every walk.
+ */
 function screens(where: string, notices: State["notices"], mails: State["mails"]) {
   if (OFFERED) offered(where);
   openFlags(where);
@@ -1521,13 +1528,23 @@ function snapshotOf(where: string) {
   }
   for (const m of mails.filter((y) => y.shipment === id)) {
     const to = st.orgs[m.to]?.name ?? { en: "", ar: "" };
-    const r = workflowMail({ kind: mailKind(m), subject: m.subject, body: m.body, lines: m.lines, url: "https://sila.example/x", to, link: !!m.token }, "en");
+    // (rendered as the outbox sends it, its box of the file's facts and all: fileFacts, manual run 1 of round 2, D895)
+    const box = fileFacts(st.docs, file(), m.to);
+    const r = workflowMail({ kind: mailKind(m), subject: m.subject, body: m.body, lines: m.lines, url: "https://sila.example/x", to, link: !!m.token, file: box }, "en");
+    // the box names the file's goods: nothing above or below it in the same language names them again (in either case;
+    // a line saying what changed, "before → after", says them as the change)
+    for (const [i, block] of r.text.split("— — —").entries()) {
+      const l = i === 0 ? "en" : "ar", key = plainText(box.goods[l]).replace(/…$/, "").slice(0, 30).toLowerCase();
+      const said = plainText(block).split("\n").filter((x) => !/[→←]/.test(x)).join("\n").toLowerCase();
+      if (key.length >= 12 && said.split(key).length - 1 > 1) problems.push(`${where}: an e-mail to ${nm(m.to)} (${mailKind(m)}) names the goods again beside its box, in ${l === "en" ? "English" : "Arabic"}: "${m.subject[l].slice(0, 120)}" / "${(m.body?.[l] ?? "").slice(0, 160)}"`);
+    }
     // (as its reader gets it, each block of it on its own; and its Arabic subject and body)
     // (its subject is a heading over its line, as a step's title is over its body: the line goes on from it, so only the
     // same sentence again counts there; below the subject, every sentence against every other)
     const [en, ...rest] = r.text.split("— — —");
     textFaults(where, `an e-mail to ${nm(m.to)} (${mailKind(m)})`, [{ screen: "its subject, its heading and line", words: { en: `${m.subject.en}\n${m.body?.en && m.body.en !== m.subject.en ? m.body.en : ""}`, ar: "" } },
-      ...[en.replace(m.subject.en, ""), ...rest].map((block) => ({ screen: "", words: { en: block, ar: "" } })),
+      // (with its box, the heading drops the file's number the subject carries: the heading is the subject either way)
+      ...[en.replace(m.subject.en, "").replace(m.subject.en.replace(` · ${id}`, ""), ""), ...rest].map((block) => ({ screen: "", words: { en: block, ar: "" } })),
       { screen: "", words: { en: "", ar: `${m.subject.ar}. ${m.body?.ar ?? ""}` } }], { self: m.to, reader: m.to, arabic: true });
     { const w = m.body?.en ? lowerStart(m.body.en) : undefined; if (w) problems.push(`${where}: an e-mail to ${nm(m.to)} "${m.subject.en}" ${w}`); }
   }
@@ -2904,6 +2921,12 @@ function moveOnce(): boolean {
   // the importer's bank asks the importer for a document of the deal, as every party asks ("Request a document")
   if (pace === "bank-asks" && !turned && s.bank && bankSpace(st, s, s.bank) && !rules.askRefusal(st, s, actor(s.bank), "CONTRACT", s.importer)) {
     const k = s.bank; taking(k, "asks the importer for the sales contract", () => COMMANDS.askDocument(st, actor(k), id, "CONTRACT", s.importer)); return true;
+  }
+  // a document left past its last day, once the importer has reminded the supplier: the morning round sends the overdue
+  // reminder (manual run 1 of round 2, D895: no walk let a document run late, so no test read that e-mail)
+  if (pace === "reminders" && once.has(`remind ${imp}`) && !once.has("overdue")) {
+    const late = s.checklist.filter((i) => i.owner === s.exporter && isOpen(i) && !i.doc && !!i.dueAt && !heldBack(st, s, i)).sort((x, y) => x.dueAt!.localeCompare(y.dueAt!))[0];
+    if (late) { once.add("overdue"); now = Math.max(now, Date.parse(late.dueAt!) + DAY); dailyRound(`the day after the ${late.label.en.toLowerCase()} was due`); snapshot(`the day after the ${late.label.en.toLowerCase()} was due`); return true; }
   }
   // the importer reminds the supplier of what it owes now, and its broker reminds whoever else is late
   if (pace === "reminders") for (const [by, to] of [[imp, s.exporter], [s.broker, s.forwarder ?? s.line ?? s.agent]] as const) {
