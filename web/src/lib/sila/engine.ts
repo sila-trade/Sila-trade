@@ -910,7 +910,7 @@ export function availableFrom(it: ChecklistItem, s: Pick<Shipment, "etd" | "eta"
 // import permit is applied for with it too)
 // (the exporting country's phytosanitary or veterinary certificate is issued to the conditions of PAAF's import permit,
 // which the goods need before they ship: GCC Common Agricultural Quarantine Law, Art. 15(2))
-const MADE_FROM: Partial<Record<DocType, DocType>> = { COC: "KTIR", FOOD: "HEALTH", LC: "PROFORMA", SETTLE: "PROFORMA", PAAF: "PROFORMA", CHEM: "SDS", PHYTO: "PAAF", VET: "PAAF" };
+export const MADE_FROM: Partial<Record<DocType, DocType>> = { COC: "KTIR", FOOD: "HEALTH", LC: "PROFORMA", SETTLE: "PROFORMA", PAAF: "PROFORMA", CHEM: "SDS", PHYTO: "PAAF", VET: "PAAF" };
 /** The item this one is made from, while that one isn't in yet. */
 export function waitsFor(it: ChecklistItem, s: { checklist?: ChecklistItem[] }): ChecklistItem | undefined {
   const t = MADE_FROM[it.type];

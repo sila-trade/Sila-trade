@@ -8,6 +8,7 @@ import type { Bi } from "../../i18n";
 import { actsNow, leadAct, orgIn, producers, stepsNow, type ActNow } from "./acts";
 import { seesDoc } from "../view";
 import { rowDocId } from "../rows";
+import { originalsOwed, originalsWhat } from "../originals";
 import { cancellationOf } from "../stage";
 import { fmtDate } from "../../format";
 
@@ -20,25 +21,28 @@ import { fmtDate } from "../../format";
 type St = Pick<State, "requests" | "notices" | "bankSets" | "docs" | "orgs">;
 
 /** An act in one of its forms. */
-export function actMsg(s: Shipment, a: ActNow, form: "do" | "other" | "done"): Msg {
+export function actMsg(s: Shipment, a: ActNow, form: "do" | "other" | "done", st?: Pick<State, "docs" | "bankSets">): Msg {
   // (the carriers, the agents and the banks issue the documents they send; any other company sends what it was given)
   if (a.row && a.act.doc) return msg("plan.send", { form: { key: form }, org: { org: a.org ?? s.importer, role: true }, verb: { key: ["line", "forwarder", "agent", "bank"].includes(a.act.by) ? "issue" : "send" }, doc: { docType: a.act.doc } });
   // (the importer's answer to its bank: settling under a credit, paying or accepting under a collection)
   if (a.act.id === "importer.honour") return msg("plan.honour", { form: { key: form }, org: { org: a.org ?? s.importer, role: true }, kind: { key: s.payment === "lc" ? "lc" : s.collection === "da" ? "da" : "other" }, bank: { org: s.bank ?? s.importer } });
   // (an act's entry is its id's, with the values it names: held to the table by the act words test)
-  return { id: `plan.${a.act.id}` as Msg["id"], p: { form: { key: form }, org: { org: a.org ?? s.importer, role: true }, ...(ACT_VALUES[a.act.id]?.(s) ?? {}) } };
+  return { id: `plan.${a.act.id}` as Msg["id"], p: { form: { key: form }, org: { org: a.org ?? s.importer, role: true }, ...(ACT_VALUES[a.act.id]?.(s, st) ?? {}) } };
 }
 
 /** The values an act's words take: the documents it names, as the file names them. */
 // (the counterparty each act is done with, where the file has one: the importer's bank, the importer, the carrier's agent)
 const bank = (s: Shipment): Ref => ({ org: s.bank ?? s.importer });
 const agent = (s: Shipment): Ref => ({ org: s.agent ?? s.line ?? s.importer });
-export const ACT_VALUES: Record<string, (s: Shipment) => Record<string, Ref>> = {
+/** (the originals as the file owes them: the bills of lading, the certificates that go on paper, or both; originals.ts) */
+const owedWords = (s: Shipment, st?: Pick<State, "docs" | "bankSets">): Ref => ({ text: originalsWhat(s, (st && originalsOwed(st, s)) || { bills: true, certs: [] }), noun: true });
+export const ACT_VALUES: Record<string, (s: Shipment, st?: Pick<State, "docs" | "bankSets">) => Record<string, Ref>> = {
   "collection.instruct": (s) => ({ bank: bank(s) }),
   "set.present": (s) => ({ bank: bank(s) }),
   "set.originals": (s) => ({ bank: bank(s) }),
   "collection.present": (s) => ({ importer: { org: s.importer }, what: { text: requestName(s), noun: true } }),
-  "originals.send": (s) => ({ importer: { org: s.importer } }),
+  "originals.send": (s, st) => ({ importer: { org: s.importer }, what: owedWords(s, st) }),
+  "originals.receive": (s, st) => ({ what: owedWords(s, st) }),
   "goods.release": (s) => ({ importer: { org: s.importer } }),
   "order.accept": () => ({ doc: { docType: "PO" } }),
   "credit.apply": () => ({ doc: { docType: "LC" } }),
@@ -77,15 +81,15 @@ export function leadWords(st: St, s: Shipment, now: number, org: string): LeadWo
   if (l.tone === "do") {
     // (taken up ahead of the time it waits for: the act, once that time comes)
     const time = l.act.on.length && l.act.on.every((e) => ["loaded", "arrived", "maturing", "matured"].includes(e)) ? l.act.on[0] : undefined;
-    return { tone: "do", title: time ? msg("plan.once", { act: { msg: actMsg(s, l.act, "do") }, time: { key: timeKey(time) } }) : actMsg(s, l.act, "do"), ...(l.act.offline ? { offline: true as const } : {}) };
+    return { tone: "do", title: time ? msg("plan.once", { act: { msg: actMsg(s, l.act, "do", st) }, time: { key: timeKey(time) } }) : actMsg(s, l.act, "do", st), ...(l.act.offline ? { offline: true as const } : {}) };
   }
   const on = l.on, mine = l.act.org === org;
   // (its own act waiting only for a time: the act, once that time comes)
   if (on && !("time" in on) && on.act.id === l.act.act.id && on.row === l.act.row && mine) {
     const time = on.on.find((e) => ["loaded", "arrived", "maturing", "matured"].includes(e));
-    return { tone: "wait", title: time ? msg("plan.once", { act: { msg: actMsg(s, l.act, "do") }, time: { key: timeKey(time) } }) : actMsg(s, l.act, "do") };
+    return { tone: "wait", title: time ? msg("plan.once", { act: { msg: actMsg(s, l.act, "do", st) }, time: { key: timeKey(time) } }) : actMsg(s, l.act, "do", st) };
   }
-  if (on && "time" in on) return { tone: "wait", title: mine ? msg("plan.once", { act: { msg: actMsg(s, l.act, "do") }, time: { key: timeKey(on.time) } }) : msg("plan.waitingTime", { time: { key: timeKey(on.time) } }) };
+  if (on && "time" in on) return { tone: "wait", title: mine ? msg("plan.once", { act: { msg: actMsg(s, l.act, "do", st) }, time: { key: timeKey(on.time) } }) : msg("plan.waitingTime", { time: { key: timeKey(on.time) } }) };
   // (waiting on a company its view doesn't name, as a company asked only for its own part: nothing for it now, and its own
   // act next; the owner, 1 November)
   // (waiting on a company its view doesn't name, or on a bank's dealings it doesn't read: its own act as it sees it, once
@@ -94,19 +98,19 @@ export function leadWords(st: St, s: Shipment, now: number, org: string): LeadWo
     const need = l.need;
     // (the document it waits for, as the broker approves the declaration once the delivery order arrives)
     const doc = l.act.on.find((e) => /^in:[A-Z]+$/.test(e))?.slice(3);
-    if (mine && doc) return { tone: "wait", title: msg("plan.onceIn", { act: { msg: actMsg(s, l.act, "do") }, doc: { docType: doc as DocType } }) };
+    if (mine && doc) return { tone: "wait", title: msg("plan.onceIn", { act: { msg: actMsg(s, l.act, "do", st) }, doc: { docType: doc as DocType } }) };
     const time = need && "time" in need ? need.time : l.act.on.find((e) => ["loaded", "arrived", "maturing", "matured"].includes(e));
-    if (mine && time) return { tone: "wait", title: msg("plan.once", { act: { msg: actMsg(s, l.act, "do") }, time: { key: timeKey(time) } }) };
+    if (mine && time) return { tone: "wait", title: msg("plan.once", { act: { msg: actMsg(s, l.act, "do", st) }, time: { key: timeKey(time) } }) };
     // (an act it asked of a company it knows: that company is who it waits for, whatever that company waits on in turn)
-    if (!mine && l.act.org && l.act.org !== org) return { tone: "wait", title: msg("plan.waitingFor", { org: { org: l.act.org }, act: { msg: actMsg(s, l.act, "other") } }) };
+    if (!mine && l.act.org && l.act.org !== org) return { tone: "wait", title: msg("plan.waitingFor", { org: { org: l.act.org }, act: { msg: actMsg(s, l.act, "other", st) } }) };
     // (else the first company it knows that its act waits on directly)
     const acts = actsNow(st, s, now), seen = l.act.on.flatMap((e) => producers(s, acts, e)).find((p) => !!p.org && p.org !== org && p.state !== "done");
-    if (seen?.org) return { tone: "wait", title: msg("plan.waitingFor", { org: { org: seen.org }, act: { msg: actMsg(s, seen, "other") } }), ...(mine ? { body: msg("plan.next", { act: { msg: actMsg(s, l.act, "other") } }) } : {}) };
-    return { tone: "wait", title: msg("lead.planOf.757"), ...(mine ? { body: msg("plan.next", { act: { msg: actMsg(s, l.act, "other") } }) } : {}) };
+    if (seen?.org) return { tone: "wait", title: msg("plan.waitingFor", { org: { org: seen.org }, act: { msg: actMsg(s, seen, "other", st) } }), ...(mine ? { body: msg("plan.next", { act: { msg: actMsg(s, l.act, "other", st) } }) } : {}) };
+    return { tone: "done", title: msg("lead.planOf.757"), ...(mine ? { body: msg("plan.next", { act: { msg: actMsg(s, l.act, "other", st) } }) } : {}) };
   }
   const by = on?.org ?? l.act.org;
-  const title = on && by ? msg("plan.waitingFor", { org: { org: by }, act: { msg: actMsg(s, on, "other") } }) : actMsg(s, l.act, "do");
-  return { tone: "wait", title, ...(mine && on && on.act.id !== l.act.act.id ? { body: msg("plan.next", { act: { msg: actMsg(s, l.act, "other") } }) } : {}) };
+  const title = on && by ? msg("plan.waitingFor", { org: { org: by }, act: { msg: actMsg(s, on, "other", st) } }) : actMsg(s, l.act, "do", st);
+  return { tone: "wait", title, ...(mine && on && on.act.id !== l.act.act.id ? { body: msg("plan.next", { act: { msg: actMsg(s, l.act, "other", st) } }) } : {}) };
 }
 
 /** One step of the file's list: its title, where it stands, and, while it is under way, who does what in it now. */
@@ -114,7 +118,7 @@ export type StepWords = { key: StepKey; title: Bi; state: "done" | "now" | "upco
 
 export function stepWords(st: St, s: Shipment, now: number): StepWords[] {
   return stepsNow(st, s, now).map((x) => ({ key: x.key, title: stepTitle(s, x.key), state: x.state,
-    now: x.state === "now" ? x.acts.filter((a) => a.state === "open" && !!a.org).map((a) => msg("plan.byWhom", { org: { org: a.org! }, act: { msg: actMsg(s, a, "other") } })) : [] }));
+    now: x.state === "now" ? x.acts.filter((a) => a.state === "open" && !!a.org).map((a) => msg("plan.byWhom", { org: { org: a.org! }, act: { msg: actMsg(s, a, "other", st) } })) : [] }));
 }
 
 /** A notice the act table sends: to whom, and what it says. */
@@ -139,9 +143,9 @@ export function actNotices(st: Parameters<typeof seesDoc>[0], s: Shipment, befor
       const waiting = before.filter((y) => y.state === "waiting" && !!y.org && y.on.some((e) => producers(s, before, e).some((p) => key(p) === key(w)))).map((y) => y.org!);
       const row = a.row ? s.checklist.find((i) => i.key === a.row) : undefined, doc = row ? rowDocId(row) : undefined;
       for (const to of new Set([...(asker ? [asker] : []), ...waiting, ...(a.act.optional ? [] : [s.importer])]))
-        if (to !== w.org && (!doc || seesDoc(st, s, to, doc))) out.push({ to, title: actMsg(s, w, "done"), act: key(a) });
+        if (to !== w.org && (!doc || seesDoc(st, s, to, doc))) out.push({ to, title: actMsg(s, w, "done", st), act: key(a) });
     }
-    if (a.state === "open" && w?.state !== "open" && !a.offline && !!a.org && !a.act.optional && !acted.has(a.org)) out.push({ to: a.org, title: actMsg(s, a, "do"), act: key(a) });
+    if (a.state === "open" && w?.state !== "open" && !a.offline && !!a.org && !a.act.optional && !acted.has(a.org)) out.push({ to: a.org, title: actMsg(s, a, "do", st), act: key(a) });
   }
   return out;
 }

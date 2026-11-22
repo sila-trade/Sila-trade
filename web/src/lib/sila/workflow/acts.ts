@@ -5,7 +5,7 @@ import { sellerCarries } from "../incoterms";
 import { BEFORE_PAYMENT } from "../bank";
 import { brokerAwaited } from "../stage";
 import { isApproval, permitsFirst, type StepKey } from "../process";
-import { AGENT_ISSUES, isOpen, ON_ARRIVAL } from "../engine";
+import { AGENT_ISSUES, fromFiling, gateOf, isOpen, MADE_FROM, ON_ARRIVAL } from "../engine";
 import { isRequested } from "../rows";
 import { choicesOf, holds, ORDERS } from "./flows";
 import { observe, paperToBank } from "./trace";
@@ -135,7 +135,7 @@ export const ACTS: Act[] = [
     by: "booking", stage: "shipping", done: "loaded|in:transport", entry: [], when: { books: ["buyer"] }, outside: true },
   // (an eBL the seller's carriage brings: the seller names the line that issues it in Sila)
   { id: "line.name", source: "Incoterms 2020 A4 (the seller contracts for carriage); DCSA eBL 3.0 (the carrier issues)",
-    by: "supplier", asks: "importer", stage: "shipping", done: "bill:issuer", if: (_st, s) => eblInSila(s) && (billRow(s)?.owner === s.exporter || (!!s.line && billRow(s)?.owner === s.line)) },
+    by: "supplier", asks: "importer", stage: "shipping", done: "bill:issuer", entry: ["asked:seller-docs"], if: (_st, s) => eblInSila(s) && (billRow(s)?.owner === s.exporter || (!!s.line && billRow(s)?.owner === s.line)) },
   { id: "bl.draft", source: "DCSA eBL 3.0 (draft); the carrier's practice: the draft goes to the shipper before issue",
     by: "issuer", asks: "shipper", stage: "shipping", done: "bill:checking", due: ["bill:issuer"], if: (_st, s) => !!draftBill(s) || eblInSila(s) },
   { id: "bl.check", source: "DCSA eBL 3.0 (approve the draft); UCP 600 Art. 14 (what the bill must state)",
@@ -221,7 +221,8 @@ export type Acts = ActNow[] & { events?: Set<string> };
 export function docActs(s: Shipment): Act[] {
   const roleOf = (org: string): Role | undefined => org === s.exporter || s.suppliers?.includes(org) ? "supplier" : org === s.importer ? "importer"
     : org === s.forwarder ? "forwarder" : org === s.agent ? "agent" : org === s.line ? "line" : org === s.bank ? "bank" : org === s.broker ? "broker" : undefined;
-  return s.checklist.filter((i) => !!roleOf(i.owner)).map((i) => ({
+  // (what follows the declaration, an agency's release or a land pre-clearance, is done in other systems: never an act here)
+  return s.checklist.filter((i) => !!roleOf(i.owner) && gateOf(i) !== "release" && !fromFiling(i)).map((i) => ({
     id: `send.${i.key}`, source: "the file's checklist", by: roleOf(i.owner)!, doc: i.type as DocType,
     // (who asks for it: whoever asked for the row; the delivery order, the consignee's side, its broker where it has one)
     // (the transport document, whoever books the carriage: the seller under C and D terms, else the buyer; Incoterms 2020 A4/B4)
@@ -240,6 +241,13 @@ function rowDue(s: Shipment, i: ChecklistItem): string[] {
   if (i.type === "FREIGHT") return ["in:transport"];
   // (issued at the port on the goods' arrival: the master's report on live animals, the temperature record; engine.ts ON_ARRIVAL)
   if (ON_ARRIVAL.includes(i.type) && i.type !== "DO") return ["arrived"];
+  // (made from another document: the KUCAS certificate from the inspection report, the food release from the health
+  // certificate, the phytosanitary certificate to the import permit's conditions; engine.ts MADE_FROM)
+  const from = MADE_FROM[i.type];
+  if (from && s.checklist.some((x) => x.type === from)) return [`in:${from}`];
+  // (under one multimodal bill, the declaration where the goods first enter the GCC follows them there; GCC Common
+  // Customs Law Arts. 69-73)
+  if (i.type === "ENTRYDECL" && s.multimodal) return ["in:transport", "loaded"];
   if (CARRIAGE_TYPES.includes(i.type as never) && draftBill(s)) return ["bill:approved"];
   return [];
 }
