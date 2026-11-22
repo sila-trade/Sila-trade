@@ -64,7 +64,8 @@ import { changedToItself, dayRepeated, dayTwice, eblCalledBill, lowerStart, name
 import { flagsFor, flagsOnFile } from "@core/open";
 import { signableSheetFault } from "@core/workflow/sheet-props";
 import { mailKind } from "@core/mail";
-import { leadAct, stepsNow, type ActNow } from "@core/workflow/acts";
+import { actsNow, leadAct, stepsNow, type ActNow } from "@core/workflow/acts";
+import { ACT_RULES, sendRule } from "@core/workflow/act-rules";
 import { fileFacts, workflowMail } from "../src/mail/templates";
 import { catalogueProblems, flushRecorded } from "./catalogue";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
@@ -1335,6 +1336,21 @@ function screens(where: string, notices: State["notices"], mails: State["mails"]
     fs.appendFileSync(process.env.ACTS_OUT, JSON.stringify({ config, where, org: nm(org), old: p ? { tone: p.tone, title: p.title } : undefined,
       new: { tone: n.tone, act: n.tone === "done" ? undefined : actOf(n.act), on: n.tone === "wait" ? (n.on && "time" in n.on ? n.on.time : actOf(n.on as ActNow | undefined)) : undefined,
         need: n.tone === "wait" ? (n.need && "time" in n.need ? n.need.time : actOf(n.need as ActNow | undefined)) : undefined } }) + "\n");
+  }
+  // (and every act open in the engine, by a company acting in Sila, is one its rule lets it take: workflow/act-rules.ts)
+  if (process.env.ACTS_OUT) {
+    const s = file();
+    // (the other way: a rule letting a company take a required act the engine still has waiting, logged as "early")
+    for (const x of actsNow(st, s, now).filter((x) => x.state === "waiting" && !x.offline && !x.act.optional && !!x.org && !!person(x.org!))) {
+      const row = x.row ? s.checklist.find((i) => i.key === x.row) : undefined, rule = ACT_RULES[x.act.id];
+      if (row ? sendRule(st, s, actor(x.org!), row) : rule?.(st, s, actor(x.org!), now)) fs.appendFileSync(process.env.ACTS_OUT, JSON.stringify({ config, where, rule: x.act.id.startsWith("send.") ? `send.${x.act.doc}` : x.act.id, by: nm(x.org), ok: "early", on: x.on }) + "\n");
+    }
+    for (const x of actsNow(st, s, now).filter((x) => x.state === "open" && !x.offline && !!x.org && !!person(x.org!))) {
+      const row = x.row ? s.checklist.find((i) => i.key === x.row) : undefined, rule = ACT_RULES[x.act.id];
+      const ok = row ? sendRule(st, s, actor(x.org!), row) : rule ? rule(st, s, actor(x.org!), now) : undefined;
+      const why = ok === false && x.act.id === "declaration.approve" ? refusals(approveBlockers(st, s, licensed(x.org!))).map((b) => b.code) : undefined;
+      if (ok !== true) fs.appendFileSync(process.env.ACTS_OUT, JSON.stringify({ config, where, rule: x.act.id.startsWith("send.") ? `send.${x.act.doc}` : x.act.id, by: nm(x.org), ok: ok ?? "unmapped", why }) + "\n");
+    }
   }
   openFlags(where);
   const s = file();

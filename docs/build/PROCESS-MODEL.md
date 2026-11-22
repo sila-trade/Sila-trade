@@ -89,9 +89,9 @@ Sources:
      - a company as subject is its role and name, with a masculine verb;
      - a document is named by its full name;
      - dates and counts are typed.
-4. **The rules stay the guard.** `policy.ts` says who may take an act; the engine says which acts are due. They are held to each other:
+4. **The rules stay the guard.** `policy.ts` says who may take an act; the engine says which acts are due. They are held to each other (`workflow/act-rules.ts`, each act and the rule its command checks):
    - every open act's performer passes its rule;
-   - no rule lets a party take a required act the engine doesn't show it as open.
+   - a rule may let a party take an act before it is due only where practice lets it act ahead (CMMN's manual activation): a document prepared ahead, a payment made early, a receipt recorded without the sender's record, the bank's own decision to release. Never an act the trade's order forbids.
 5. **A new feature is a new row**, or a new row in a decision table. Never a new branch, notice call or hand-written sentence.
 
 ## What it replaces
@@ -148,3 +148,4 @@ Until the switch-over: no new features, no runs, no new hand-written leads or se
   - the shipping step open until the originals are in the importer's hands;
   - where two parties are awaited at once, the one earlier in the step list leads;
   - the seller under a collection waits for the proceeds, not for the importer's payment alone.
+- 22 November, step 2: each act is tied to the rule its command checks (`workflow/act-rules.ts`): a document's sending to its submission rule (`procedure.ts` submitBlockers), the bank's acts to its next acts (`bank.ts` nextActs), the presentation to the documents being due, the importer's payment to the bank's advice, the approval to the sheet's one signing step (it prepares the declaration first where the broker hadn't). On the six files every act open in the engine is one its doer's rule lets it take (0 of 16 disagreements left). The other way, the rules let parties act ahead in the cases practice allows (the list above); none lets an act the order forbids.

@@ -1,0 +1,70 @@
+import type { BankSet, ChecklistItem, Shipment, State } from "../types";
+import { adviceOf, presentedOn, replacementOf } from "../money";
+import { originalsOwed } from "../originals";
+import { declStage } from "../engine";
+import { nextActs, presentationDue } from "../bank";
+import type { BankActKind } from "../types";
+import { approveBlockers, canPrepare, fileBlockers, submitBlockers } from "../procedure";
+import { refusals } from "../refuse";
+import {
+  canAcceptOrder, canActOnSet, canAnswerCollection, canAnswerPresentation, canAnswerShipment, canConfirmPayment, canMarkPaid,
+  canNameBank, canPresentNow, canReceiveBills, canReceiveOriginals, canRecordRelease, canSendAdvice, canSendOriginals,
+  canSendSetOriginals, canSetCollectionTerms, canShare, type Actor,
+} from "../policy";
+
+/**
+ * Each act of the case plan (acts.ts) and the rule of `policy.ts` that lets its doer take it: the engine says which acts are
+ * due, the rules who may take them, and the two are held to each other (docs/build/PROCESS-MODEL.md, "The rules stay the
+ * guard"). An act open in the engine is one its doer's rule lets it take; an act with no rule here is listed by the walks.
+ */
+type Rule = (st: State, s: Shipment, a: Actor, now: number) => boolean;
+
+/** The documents at the importer's bank: the latest set presented to it, not one replaced by another. */
+export const setAtBank = (st: Pick<State, "bankSets">, s: Shipment): BankSet | undefined =>
+  s.bank ? (st.bankSets ?? []).filter((x) => x.shipment === s.id && x.to === s.bank && !replacementOf(x)).sort((a, b) => (presentedOn(b) ?? "").localeCompare(presentedOn(a) ?? ""))[0] : undefined;
+
+const onSet = (f: (st: State, s: Shipment, a: Actor, set: BankSet) => boolean): Rule => (st, s, a) => { const set = setAtBank(st, s); return !!set && f(st, s, a, set); };
+/** The bank recording one of its acts on the documents it holds, as its next acts allow (bank.ts nextActs). */
+const bankAct = (...kinds: BankActKind[]): Rule => onSet((st, s, a, set) => canActOnSet(st, a, set) && nextActs(s, set, st.bankSets ?? []).some((k) => kinds.includes(k)));
+
+export const ACT_RULES: Record<string, Rule> = {
+  "order.accept": (_st, s, a) => canAcceptOrder(s, a),
+  // (the importer applies for the credit by sharing the proforma with its bank, asking it for the credit)
+  "credit.apply": (st, s, a) => canShare(st, a, s),
+  "credit.issue": (st, s, a) => { const lc = s.checklist.find((i) => i.type === "LC"); return !!lc && sendRule(st, s, a, lc); },
+  "broker.accept": (st, s, a) => canAnswerShipment(st, a, s),
+  "advance.pay": (st, s, a) => canMarkPaid(st, s, a),
+  "advance.confirm": (st, s, a) => canConfirmPayment(st, s, a),
+  "collection.bank": (st, s, a) => canNameBank(st, s, a),
+  "collection.take": (st, s, a) => canAnswerCollection(st, s, a),
+  "collection.instruct": (st, s, a) => canSetCollectionTerms(st, s, a),
+  // (the seller presents once every document the presentation takes is in: actions.ts presentAsTheyAre)
+  "set.present": (st, s, a, now) => canPresentNow(st, s, a) && !!presentationDue(st, s, new Date(now).toISOString()),
+  "set.originals": onSet((st, s, a) => { const owed = originalsOwed(st, s, a.org); return !!owed && canSendSetOriginals(st, s, a, owed); }),
+  "set.receive": onSet((st, s, a) => { const owed = originalsOwed(st, s); return !!owed && canReceiveOriginals(st, s, a, owed); }),
+  "credit.examine": bankAct("complying", "discrepant"),
+  "collection.present": bankAct("presented"),
+  "credit.advise": onSet((st, s, a, set) => canSendAdvice(st, s, a, set)),
+  // (paying is against the bank's advice of what it asks: actions.ts answerPresentation, "no_advice")
+  "importer.honour": onSet((st, s, a, set) => canAnswerPresentation(st, s, a, set) && !!adviceOf(set)),
+  "documents.release": bankAct("released", "accepted"),
+  "draft.pay": onSet((st, s, a, set) => canAnswerPresentation(st, s, a, set)),
+  "draft.record": bankAct("paid"),
+  "proceeds.remit": bankAct("remitted"),
+  "originals.send": (st, s, a) => canSendOriginals(st, s, a),
+  "originals.receive": (st, s, a) => canReceiveBills(st, s, a),
+  "declaration.prepare": (st, s, a) => canPrepare(st, s, a),
+  // (signing prepares the declaration first where the broker hadn't: one step for a licensed broker, the sheet's)
+  "declaration.approve": (st, s, a) => {
+    const fresh = declStage(s) === "not_ready";
+    return (!fresh || canPrepare(st, s, a)) && !refusals(approveBlockers(st, fresh ? { ...s, declaration: { ...s.declaration, state: "draft" } } : s, a)).length;
+  },
+  // (filing is recorded with the customs system's number: any well-formed one, for whether it may be recorded now)
+  "declaration.file": (st, s, a) => !refusals(fileBlockers(st, s, a, "TMP-0001")).length,
+  "release.record": (st, s, a) => canRecordRelease(st, a, s),
+};
+
+/** The rule for a checklist row's sending: what the file holds a document's submission to (procedure.ts submitBlockers). */
+export function sendRule(st: State, s: Shipment, a: Actor, row: ChecklistItem): boolean {
+  return !refusals(submitBlockers(st, s, a, row)).length;
+}
