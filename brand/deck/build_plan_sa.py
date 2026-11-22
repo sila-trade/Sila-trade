@@ -7,7 +7,7 @@ on declared data, understated values and incorrect or fabricated documents as th
 it gives the state and business, and its economics. The deck says what Sila does and what it charges, never who runs it
 or how it spreads: no mandate, no adoption path, no operator. The numbers are the owner's: the check at CargoX's share of
 an Egyptian filing (SAR 130), the declaration at the bottom of the market (SAR 300), ZATCA's 6.18m import declarations of
-2025; revenue per 1% of import declarations and at chosen shares, as plain arithmetic (research/models/saudi-financials).
+2025; the checks and the declarations as two streams, each with its own share of import declarations (research/models/saudi-financials).
 
 Words: Saudi practice by its own names (ZATCA, FASAH, SABER, the SFDA, LOGISTI, the Ports Community System, letters of
 credit), titles one clear claim in one line, no lists of parties where "every party" says it.
@@ -64,7 +64,7 @@ EXEC = [
     ("For importers.", "Every document of a shipment in one file, from the party that issues it; errors fixed by their senders while the goods are at sea; SABER and SFDA certificates in place before arrival, so the shipment is ready for two-hour clearance; fewer duty claims after release."),
     ("For brokers.", "Each party sends its own documents into the client&#39;s file, and Sila chases whoever is late; the declaration&#39;s values come ready from documents their senders confirmed, with nothing retyped; errors go back to their sender before the broker declares in FASAH."),
     ("For the state.", "Duty shortfalls found before release, inspections planned before arrival, and data for planning and trade policy."),
-    ("The economics.", "Sila charges SAR 130 to check a shipment and SAR 300 for its declaration; joining, the broker&#39;s desk and the desks of customs and the agencies are free. Each 1% of the Kingdom&#39;s 6.18m import declarations earns the platform SAR 26.6m a year; at 15.5% of them in 2035, SAR 412m."),
+    ("The economics.", "Sila charges SAR 130 to check a shipment and SAR 300 for a declaration; joining, the broker&#39;s desk and the desks of customs and the agencies are free. Each 1% of the Kingdom&#39;s 6.18m import declarations is SAR 8.0m a year in checks and SAR 18.5m in declarations; revenue grows from SAR 69m in 2027 to SAR 536m in 2035."),
 ]
 
 slide(f"""
@@ -74,7 +74,7 @@ slide(f"""
  {tile("SAR 950bn", "imports in 2025, a record")}
  {tile("6.18m", "import declarations a year, each a shipment Sila can check")}
  {tile("SAR 243m", "to the budget for each 1% more customs duty collected", SEA)}
- {tile("SAR 26.6m", "the platform&#39;s revenue a year for each 1% of import declarations")}
+ {tile("SAR 536m", "Sila&#39;s revenue in 2035, from SAR 69m in 2027")}
 </div>
 """, src="Imports: GASTAT (Argaam, Arab News, 2026). Import declarations: ZATCA annual report 2025. Customs duty: SAR 24.3bn in 2025, Ministry of Finance actuals (Argaam). Revenue: the slide &#8220;Revenue&#8221;.")
 
@@ -608,7 +608,7 @@ slide(f"""
 DECLS = 6.18  # m import declarations a year (ZATCA, 2025)
 CHECK_FEE, DECL_FEE = 130, 300
 PER1 = (DECLS * .01 * CHECK_FEE, DECLS * .01 * DECL_FEE)              # SAR m for each 1%
-assert abs(sum(PER1) - 26.574) < 1e-6 and abs(DECLS * (CHECK_FEE + DECL_FEE) - 2657.4) < 1e-6
+assert abs(PER1[0] - 8.034) < 1e-6 and abs(PER1[1] - 18.54) < 1e-6
 f0 = lambda v: f"{v:,.0f}"
 
 PRICES = [("Check before arrival", "SAR 130", "a shipment",
@@ -621,7 +621,7 @@ PRICES = [("Check before arrival", "SAR 130", "a shipment",
            "Joining for every party to a deal, the broker&#39;s desk, the desks of customs and the agencies, verifying a document by its number.", "")]
 
 
-def price_table(x=120, y=196, w=1000, h=680):
+def price_table(x=120, y=196, w=1000, h=600):
     grid = "display:grid;grid-template-columns:250px 200px 1fr;gap:28px;align-items:center"
     rows = "".join(f'<div style="{grid};padding:24px 34px;{"" if k == 0 else f"border-top:1px solid {LINE};"}">'
                    f'<div style="font-size:22px;font-weight:600;color:{NAVY}">{name}</div>'
@@ -634,33 +634,38 @@ def price_table(x=120, y=196, w=1000, h=680):
     return at(x, y, w, f'<div class="card" style="padding:0;overflow:hidden;height:{h}px;display:flex;flex-direction:column">{rows}{foot}</div>')
 
 
-def per_one(x=1160, y=196, w=640, h=680):
-    line = lambda a, b_: (f'<div class="row" style="justify-content:space-between;align-items:baseline;padding:12px 0;border-top:1px solid {LINE}">'
-                          f'<span style="font-size:19px;color:{BODY}">{a}</span><span style="font-size:22px;font-weight:600;color:{NAVY}">{b_}</span></div>')
+def per_one(x=1160, y=196, w=640, h=600):
+    """each stream on its own: what each 1% of import declarations is worth, and all of them"""
+    def block(head, per, every, note, first):
+        return (f'<div style="{"" if first else f"margin-top:26px;padding-top:24px;border-top:1px solid {RULE_DARK};"}">'
+                f'<div style="font-size:21px;font-weight:600;color:#fff">{head}</div>'
+                f'<div class="num" style="font-size:52px;color:#fff;margin-top:12px">SAR {per:.1f}m</div>'
+                f'<p style="font-size:18px;color:{PALE};margin-top:4px">a year for each 1%: 61,800 shipments</p>'
+                f'<p style="font-size:18px;color:{PALE};margin-top:12px">All 6.18m: <b style="font-weight:600;color:#fff">SAR {every}</b> {note}</p></div>')
     return at(x, y, w, f'<div class="card dark" style="height:{h}px;padding:34px 38px;display:flex;flex-direction:column">'
-                       f'<div style="font-size:24px;font-weight:600;color:#fff">For each 1% of import declarations</div>'
-                       f'<div class="num" style="font-size:64px;color:#fff;margin-top:22px">SAR {sum(PER1):.1f}m</div>'
-                       f'<p style="font-size:19px;color:{PALE};margin-top:6px">a year: 61,800 shipments at SAR 430</p>'
-                       f'<div style="margin-top:26px">{line("Checks, SAR 130 each", f"SAR {PER1[0]:.1f}m")}{line("Declarations, SAR 300 each", f"SAR {PER1[1]:.1f}m")}</div>'
-                       f'<div style="margin-top:auto;padding-top:20px;border-top:1px solid {RULE_DARK}">'
-                       f'<div style="font-size:17px;font-weight:600;color:{PALE}">All 6.18m import declarations</div>'
-                       f'<div class="num" style="font-size:40px;color:#fff;margin-top:6px">SAR {DECLS * (CHECK_FEE + DECL_FEE) / 1000:.2f}bn a year</div></div></div>')
+                       f'<div style="font-size:24px;font-weight:600;color:#fff;margin-bottom:22px">For each 1% of import declarations</div>'
+                       + block("Checks, SAR 130 each", PER1[0], f"{DECLS * CHECK_FEE:,.0f}m a year", "", True)
+                       + block("Declarations, SAR 300 each", PER1[1], f"{DECLS * DECL_FEE / 1000:.2f}bn a year", "at the market&#39;s lowest price", False)
+                       + '</div>')
 
 
 slide(f"""
-{title("SAR 430 a shipment: each 1% of import declarations earns SAR 26.6m a year")}
+{title("Each 1% of import declarations: checks SAR 8.0m, declarations SAR 18.5m")}
 {price_table()}
 {per_one()}
 """, src="Egypt: CargoX, price list and help centre (note 04 §4); broker prices: open price guides (msct.sa, KDL, 2025–26); import declarations: ZATCA annual report 2025; model: research/models/saudi-financials/plan.py.")
 
 # ================================================================================================= revenue and growth
 YEARS = list(range(2027, 2036))
-SHARE = [.02, .04, .06, .08, .11, .125, .135, .145, .155]          # share of import declarations (owner, 22 Nov)
-CHECK_R = [DECLS * sh * CHECK_FEE for sh in SHARE]                 # SAR m
-DECL_R = [DECLS * sh * DECL_FEE for sh in SHARE]
+# two streams, each with its own share of import declarations (owner, 22 Nov): checks at the Russian plan's declaration
+# shares, declarations at half of them
+CHECKED = [.04, .08, .12, .16, .22, .25, .27, .29, .31]
+DECLARED = [.02, .04, .06, .08, .11, .125, .135, .145, .155]
+CHECK_R = [DECLS * sh * CHECK_FEE for sh in CHECKED]               # SAR m
+DECL_R = [DECLS * sh * DECL_FEE for sh in DECLARED]
 TOTAL_R = [a + b_ for a, b_ in zip(CHECK_R, DECL_R)]
 CAGR = (TOTAL_R[-1] / TOTAL_R[0]) ** (1 / (len(YEARS) - 1)) - 1
-assert abs(TOTAL_R[3] - 212.592) < 1e-6 and abs(TOTAL_R[-1] - 411.897) < 1e-6 and abs(sum(TOTAL_R) - 2311.938) < 1e-6
+assert abs(TOTAL_R[3] - 276.864) < 1e-6 and abs(TOTAL_R[-1] - 536.424) < 1e-6 and abs(sum(TOTAL_R) - 3010.896) < 1e-6
 C_CHECK, C_DECL = "#5b8fd6", SEA   # validated pair (dataviz validate_palette.js, light): CVD and normal-vision separation pass
 
 
@@ -684,22 +689,23 @@ def growth_chart(x=120, y=430, lab=330, bh=210):
         + "".join(f'<div style="text-align:center;font-size:{18 if strong else 17}px;font-weight:{600 if strong else 400};color:{NAVY if strong else BODY}">{c}</div>' for c in cells) + '</div>')
     head = f'<div style="{grid};height:34px"><div></div>' + "".join(f'<div style="text-align:center;font-size:17px;font-weight:600;color:{MUTED}">{yr}</div>' for yr in YEARS) + '</div>'
     return at(x, y, 1680, bars + head
-              + row("Share of import declarations", [f"{sh * 100:g}%" for sh in SHARE])
+              + row("Checked, of import declarations", [f"{sh * 100:g}%" for sh in CHECKED])
               + row("Checks, SAR m", [f0(v) for v in CHECK_R])
+              + row("Filed, of import declarations", [f"{sh * 100:g}%" for sh in DECLARED])
               + row("Declarations, SAR m", [f0(v) for v in DECL_R])
               + row("Total, SAR m", [f0(v) for v in TOTAL_R], strong=True))
 
 
 slide(f"""
-{title("Revenue grows from SAR 53m in 2027 to SAR 412m in 2035")}
+{title("Revenue grows from SAR 69m in 2027 to SAR 536m in 2035")}
 <div style="position:absolute;left:120px;top:190px;width:1680px;display:grid;grid-template-columns:repeat(4,1fr);gap:24px">
- {stat(f"SAR {f0(TOTAL_R[3])}m", "Revenue in 2030", "8% of import declarations", 44)}
- {stat(f"SAR {f0(TOTAL_R[-1])}m", "Revenue in 2035", "15.5% of import declarations", 44)}
+ {stat(f"SAR {f0(TOTAL_R[3])}m", "Revenue in 2030", "16% checked, 8% filed", 44)}
+ {stat(f"SAR {f0(TOTAL_R[-1])}m", "Revenue in 2035", "31% checked, 15.5% filed", 44)}
  {stat(f"SAR {sum(TOTAL_R) / 1000:.2f}bn", "Revenue, 2027–2035", "Before costs, in 2026 prices", 44)}
  {stat(f"{CAGR * 100:.0f}%", "Average growth a year", "2027 to 2035", 44)}
 </div>
 {growth_chart()}
-{at(120, 948, 1680, f'<p style="font-size:16px;line-height:1.5;color:{BODY}">Import declarations held at 2025&#39;s 6.18m, though imports grew 9% in 2025 to a record. At 15.5% in 2035 Sila reaches about a sixth of a SAR 2.66bn-a-year market; exports, banks and other countries&#39; imports are not included.</p>')}
+{at(120, 948, 1680, f'<p style="font-size:16px;line-height:1.5;color:{BODY}">Each stream has its own share of the 6.18m import declarations of 2025, held flat, though imports grew 9% in 2025 to a record. Exports, banks and other countries&#39; imports are not included.</p>')}
 """, src="Model: research/models/saudi-financials/plan.py; import declarations: ZATCA annual report 2025; imports: GASTAT (Argaam, 2026).")
 
 # ================================================================================================= in the product today, and next
