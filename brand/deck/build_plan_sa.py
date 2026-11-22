@@ -1,15 +1,16 @@
 """Sila business plan for Saudi Arabia: the Russian plan's argument (build_plan_ru.py), rebuilt on Saudi figures, Saudi
 institutions and the Saudi market, in English.
 
-Same order of ideas: the problem, what the state gets, what the trade gets, then the plan. What differs is where the
-problem lies. Saudi Arabia has already made clearance fast and filing early: ZATCA clears within two hours "once all
-requirements are met", and advance submission of the manifest and the declaration has been mandatory at the seaports since
-29 October 2025. Both rest on documents that still reach FASAH as copies uploaded by the declarant; no channel carries
-them from the parties that issued them, checked, before arrival (research/notes/16_ext_saudi_market.md §9). So the plan
-starts from a ZATCA decision, on the model of its own advance submission rule: from 2027 the documents behind every
-import declaration go through Sila before the goods arrive. The importer pays, in riyals (the owner for Russia, 10 Nov:
-no "free" anywhere); Sila also declares, through a Saudi company licensed as a customs broker. Saudi precedents for such a
-rule: advance submission at the seaports, FATOORA e-invoicing, SABER shipment certificates. No government contracts.
+Same order of ideas, slide for slide, and the same kinds of numbers (the owner, 22 Nov: no figures of my own choosing,
+the Russian plan's government side: duty collected, signals and risk profiles, analytics, forecasts, trust). Saudi
+Arabia's form of the problem is in ZATCA's own reports (research/notes/16_ext_saudi_market.md §10): to keep release within
+two hours ZATCA moved control after release (post-clearance audit), its risk engine releases on declared data, and it names
+an understated transaction value and incorrect or fabricated documents as the forms of customs evasion. So the plan starts
+from a ZATCA decision, on the model of its own advance submission rule for the seaports: from 2027 the documents behind
+every import declaration go through Sila before the goods arrive. The importer pays, in riyals (the owner for Russia,
+10 Nov: no "free" anywhere); Sila also declares, through a Saudi company licensed as a customs broker. Prices on the
+Russian plan's rules: the check at CargoX's share of an Egyptian filing (SAR 130), the declaration at the bottom of the
+market (SAR 300); volume: ZATCA's 6.18m import declarations of 2025. No government contracts.
 
 Words: Saudi practice by its own names (ZATCA, FASAH, SABER, the SFDA, LOGISTI, the Ports Community System, letters of
 credit), titles one clear claim in one line, no lists of parties where "every party" says it.
@@ -62,9 +63,9 @@ slide(f"""
 # ================================================================================================= 2 summary
 EXEC = [
     ("Sila: the digital environment for foreign trade.", "Business, banks and the state work in one environment from the same verified data. Artificial intelligence analyses every deal and all imports: for business, analytics on markets, prices and suppliers and answers to its questions; for customs and the agencies, signs of violations and proposed risk profiles; for the state, analytics for its decisions. Decisions stay with people and with the bodies that own them."),
-    ("The problem.", "Saudi Arabia imports about SAR 950bn a year, and the documents behind it still travel as copies by e-mail. ZATCA clears in two hours once every requirement is met, but the documents reach FASAH as uploads from the declarant: nobody checks them against each other or against their source before the goods arrive."),
-    ("The value.", "The state gets two-hour clearance as the rule, control before arrival and analytics for planning and trade policy, at no cost to the budget. Business gets fast release, fewer requests and fines, and documents that customs and banks trust."),
-    ("The strategy.", "From 2027 the documents of every import reach FASAH through Sila, checked before arrival, under a ZATCA rule on the model of its advance submission rule for the seaports. On that data Sila builds declarations and analytics for business and the state. The goal: one digital environment for foreign trade, where business and the state work from the same data."),
+    ("The problem.", "Saudi Arabia imports about SAR 950bn a year, and the documents behind it travel as copies by e-mail. Customs receives them only as uploads with the declaration. To keep release within two hours, ZATCA checks value after release, by audit, when the goods are often already sold."),
+    ("The value.", "The state gets more revenue, control before arrival and analytics for planning and trade policy, at no cost to the budget. Business gets fast release, fewer requests and duty claims, and documents that customs and banks trust."),
+    ("The strategy.", "From 2027 the documents of every import go through Sila and are checked before the goods arrive, under a ZATCA rule on the model of its advance submission rule for the seaports. On that data Sila builds declarations and analytics for business and the state. The goal: one digital environment for foreign trade, where business and the state work from the same data."),
 ]
 
 slide(f"""
@@ -72,27 +73,27 @@ slide(f"""
 {at(120, 192, 880, '<div class="txt">' + "".join(f'<p style="font-size:20px;line-height:1.55;margin-bottom:18px"><b>{h}</b> {t}</p>' for h, t in EXEC) + '</div>')}
 <div style="position:absolute;left:1060px;top:196px;width:740px;height:700px;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:22px">
  {tile("SAR 950bn", "imports in 2025, a record")}
- {tile("≈ 3.0m", "import declarations a year: from 2027 each is checked in Sila")}
- {tile("SAR 171bn", "of imports paid by letter of credit in 2025", SEA)}
- {tile("SAR 444m", "Sila&#39;s revenue in 2030; SAR 579m in 2035")}
+ {tile("6.18m", "import declarations a year: from 2027 each is checked in Sila")}
+ {tile("SAR 243m", "to the budget for each 1% more customs duty collected", SEA)}
+ {tile("SAR 1.10bn", "Sila&#39;s revenue in 2030; SAR 1.38bn in 2035")}
 </div>
-""", src="Imports: GASTAT (Argaam, Arab News, 2026). Declarations: ZATCA, 6.2m for imports and exports in 2024; the import share estimated. Letters of credit: SAMA monthly bulletin (KAPSARC data portal). Revenue: the slide &#8220;Revenue forecast&#8221;.")
+""", src="Imports: GASTAT (Argaam, Arab News, 2026). Import declarations: ZATCA annual report 2025. Customs duty: SAR 24.3bn in 2025, Ministry of Finance actuals (Argaam). Revenue: the slide &#8220;Revenue forecast&#8221;.")
 
 # ================================================================================================= 3 market
 FLOW = [("package", "The supplier", "e-mails the invoice and packing list; its chamber of commerce attests the invoice and certificate of origin"),
         ("ship", "The carrier", "issues the bill of lading to the shipper; under a credit the originals travel through the banks"),
-        ("landmark", "The bank", "examines its own copy of the documents under a letter of credit"),
+        ("landmark", "The importer", "sends copies on to its bank for a credit or a collection"),
         ("file-check", "The customs broker", "receives scans and uploads them to FASAH with the declaration")]
 WHO = [("file-check", "4,230", "customs clearance licences issued by ZATCA"),
+       ("badge-check", "755", "authorized economic operators: half of the Kingdom&#39;s trade"),
        ("server", "149", "import and export services on FASAH"),
-       ("landmark", "SAR 171bn", "of imports paid by letter of credit, 2025"),
        ("flask-conical", "26", "government agencies take part in clearance")]
 
 slide(f"""
-{title("Saudi imports: SAR 950bn a year, with no shared place for their documents")}
+{title("Saudi imports: SAR 950bn a year without one digital environment")}
 <div style="position:absolute;left:120px;top:196px;width:1680px;display:grid;grid-template-columns:repeat(4,1fr);gap:24px">
  {stat("SAR 949.8bn", "Imports, 2025", "Up 9%, a record, by GASTAT&#39;s figures", 46)}
- {stat("6.2m", "Customs declarations, 2024", "Imports and exports; about 3.0m imports", 46)}
+ {stat("6.18m", "Import declarations, 2025", "And 760,000 export declarations, by ZATCA", 46)}
  {stat("8.32m TEU", "Containers at Saudi ports, 2025", "Up 10.6%; 3.24m TEU of imports", 46)}
  {stat("28%", "Of imports from China", "SAR 261bn in 2025", 46)}
 </div>
@@ -102,39 +103,39 @@ slide(f"""
 {at(1160, 452, 640, f'<div class="card" style="padding:34px 36px;height:452px;display:flex;flex-direction:column;justify-content:space-between"><div class="h3">Who works with the documents</div>'
     + "".join(f'<div class="row" style="align-items:center;gap:18px">{bubble(i, 52)}<div><span style="font-size:24px;font-weight:600;color:{NAVY}">{a}</span> <span style="font-size:18px;color:{BODY}">{b}</span></div></div>' for i, a, b in WHO)
     + '</div>')}
-""", src="Imports: GASTAT (Argaam, 2026). Declarations: ZATCA, International Customs Day 2025; the import share estimated. Containers: Mawani (Argaam, Arab News). Brokers: ZATCA (Argaam, 2022). FASAH: WCO report on clearance within two hours (ZATCA). Letters of credit: SAMA via KAPSARC. Agencies: ZATCA (2025).")
+""", src="Imports: GASTAT (Argaam, 2026). Declarations and authorized economic operators: ZATCA annual report 2025. Containers: Mawani (Argaam, Arab News). Brokers: ZATCA (Argaam, 2022). FASAH: WCO report on clearance within two hours (ZATCA). Agencies: ZATCA (2025).")
 
 # ================================================================================================= 4 today
 P.JX = [120, 660, 1260, 1800]
 
 TODAY_BEFORE = [("mail", "Documents travel by e-mail and courier", "The supplier&#39;s invoice, the chamber&#39;s certificate of origin, the carrier&#39;s bill of lading, the bank&#39;s credit: each party has its own copy; nobody has the full set."),
                 ("scan-line", "Nobody checks them against each other", "A difference in weight, price or tariff code surfaces at customs, when fixing it costs the most.")]
-TODAY_AFTER = [("hourglass", "Two hours, once every requirement is met", "A missing certificate or approval stops the clock; the goods wait in port."),
-               ("file-search", "The agencies ask for more documents", "Each of the 26 agencies answers within two hours: release, inspection, or a request for more documentation."),
-               ("file-x", "Value and origin rest on copies", "Customs assesses duty on documents it cannot trace to the party that issued them.")]
+TODAY_AFTER = [("pen-tool", "The declaration is filled from scans", "The broker keys the data in from copies of the documents and uploads the copies to FASAH."),
+               ("hourglass", "Customs and the agencies ask for documents", "Each of the 26 agencies answers within two hours: release, inspection, or a request for more documentation. Until then the goods wait."),
+               ("file-x", "Value is checked after release", "ZATCA moved control from before release to after it: its audit finds left-out costs and understated invoices months later, and the dispute goes to the customs committees.")]
 AT_SEA_EMPTY = (f'<div style="height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 34px">'
                 f'{bubble("hourglass", 84, BAD, BAD_SOFT)}'
-                f'<div style="font-size:24px;font-weight:600;color:{NAVY};margin-top:26px">FASAH gets the declaration and uploaded copies</div>'
-                f'<p style="font-size:19px;line-height:1.45;color:{BODY};margin-top:12px">The broker files the declaration and uploads the documents at least 48 hours before arrival; at the seaports advance submission has been mandatory since 29 October 2025. The documents come from the declarant, not from the supplier, carrier or bank that issued them.</p></div>')
+                f'<div style="font-size:24px;font-weight:600;color:{NAVY};margin-top:26px">Customs receives the declaration, not the documents</div>'
+                f'<p style="font-size:19px;line-height:1.45;color:{BODY};margin-top:12px">At the seaports the manifest and the declaration have been filed in advance since 29 October 2025. The invoice, the bill of lading and the certificates reach customs as copies uploaded by the declarant, not from the parties that issued them.</p></div>')
 
 slide(f"""
-{title("Fast clearance rests on documents nobody has checked")}
+{title("Control after release: duty lost to the budget, costs for business")}
 {P.journey_axis()}
 {journey_col(P.JX[0], P.JX[1] - 20, "Before shipment", TODAY_BEFORE, BAD, BAD_SOFT)}
 {at(P.JX[1] + 20, 268, P.JX[2] - P.JX[1] - 40, f'<div style="height:560px;border-radius:20px;border:2px dashed {mix(BAD, .35)};background:{mix("#ffffff", .55)}">{AT_SEA_EMPTY}</div>')}
 {journey_col(P.JX[2] + 20, P.JX[3], "After arrival", TODAY_AFTER, BAD, BAD_SOFT)}
-{journey_band("hourglass", "Two-hour clearance rests on importers pre-submitting complete documents 72 hours before arrival, the WCO found. Checking that the bill of lading and invoices are accurate is still the importer&#39;s task.", BAD, BAD_SOFT)}
-""", src="ZATCA: Import Instructions (filing 48 hours before arrival), advance submission at the seaports (29 Oct 2025), clearance within two hours and its extension to 26 agencies; WCO report on the initiative.")
+{journey_band("file-x", "Customs evasion, in ZATCA&#39;s own list: an understated transaction value in the declaration, incorrect documents submitted with it, and fabricated documents to avoid duty.", BAD, BAD_SOFT)}
+""", src="ZATCA: annual report 2023 (post-clearance audit, the risk engine) and 2025 (forms of customs evasion), advance submission at the seaports (29 Oct 2025), clearance within two hours and its extension to 26 agencies; customs committees: GSTC, decisions of 2025.")
 
 # ================================================================================================= 5 costs
 TRADER = [("SAR 300–800", "A declaration through a customs broker, by open price guides; the data is keyed in from copies of the documents"),
           ("72 hours", "Before arrival: complete documents are the condition for two-hour clearance; a missing certificate leaves the goods in port, at the importer&#39;s cost"),
-          ("Fines", "For late or missing advance submission at the seaports, since 29 October 2025"),
-          ("SAR 171bn", "Of imports paid by letter of credit in 2025; each bank examines its own paper copy of the same documents")]
-STATE = [("SAR 24.3bn", "Duty collected in 2025 on documents uploaded by the declarant; each 1% more is about SAR 243m a year"),
-         ("80,000+", "Smuggling attempts stopped at the ports in 2024; risk targeting works from the declared data"),
-         ("26 agencies", "Each answers within two hours, checking its own part of the same shipment"),
-         ("38th", "Saudi Arabia&#39;s place in the World Bank&#39;s 2023 logistics index; the national strategy aims for the top 10 by 2030")]
+          ("4,200+", "Final decisions of the customs committees in 2025, among them duty differences claimed after audit for understated invoices"),
+          ("Fines", "For late or missing advance submission of the manifest and the declaration at the seaports, since 29 October 2025")]
+STATE = [("SAR 243m", "A year for each 1% more customs duty collected, on SAR 24.3bn of duty in 2025"),
+         ("SAR 277bn", "Budget deficit in 2025; the IMF calls for 3.3% of non-oil GDP more over 2026–30, mainly from non-oil revenue"),
+         ("SAR 847,592", "Of duty in one case, found by audit after release: freight and packing left out of the declared value"),
+         ("80,000+", "Smuggling attempts stopped at the ports in 2024; risk targeting works from the declared data")]
 
 
 def cost_rows(rows):
@@ -142,7 +143,7 @@ def cost_rows(rows):
 
 
 slide(f"""
-{title("Scattered documents cost business and the state")}
+{title("Scattered documents cost business and the budget")}
 <div style="position:absolute;left:120px;top:196px;width:1680px;height:770px;display:grid;grid-template-columns:1fr 1fr;gap:40px">
  <div class="card" style="padding:36px 40px;display:flex;flex-direction:column">
   <div class="row" style="align-items:center;gap:16px">{bubble("banknote", 56, BAD, BAD_SOFT)}<div class="h3" style="font-size:26px">What business pays</div></div>
@@ -152,10 +153,10 @@ slide(f"""
  <div class="card" style="padding:36px 40px;display:flex;flex-direction:column">
   <div class="row" style="align-items:center;gap:16px">{bubble("landmark", 56, BAD, BAD_SOFT)}<div class="h3" style="font-size:26px">What the state misses</div></div>
   <div style="margin-top:12px;flex:1;display:flex;flex-direction:column;justify-content:space-around">{cost_rows(STATE)}</div>
-  <p style="font-size:19px;line-height:1.45;color:{NAVY};font-weight:500;padding-top:18px;border-top:1px solid {LINE}">Customs and the agencies receive documents they cannot trace to the party that issued them.</p>
+  <p style="font-size:19px;line-height:1.45;color:{NAVY};font-weight:500;padding-top:18px;border-top:1px solid {LINE}">Underpaid duty is found after release, often when the goods are already sold.</p>
  </div>
 </div>
-""", src="Broker prices: open price guides (msct.sa, KDL, 2025–26); ZATCA: advance submission rules (2025), clearance within two hours; letters of credit: SAMA via KAPSARC; duty: Ministry of Finance, 2025 actuals (Argaam); smuggling: ZATCA, Customs Day 2025; LPI 2023 (World Bank); National Transport and Logistics Strategy.")
+""", src="Broker prices: open price guides (msct.sa, KDL, 2025–26); ZATCA: advance submission rules (2025), clearance within two hours, smuggling (Customs Day 2025); customs committees: GSTC, decisions of 2025 (the case: GCC Common Customs Law art. 26); duty and deficit: Ministry of Finance, 2025 actuals (Argaam, Enterprise); IMF, 2025 Article IV concluding statement.")
 
 # ================================================================================================= 6 the platform and AI
 PLATFORM4 = [("users", "Every party in one environment", "Each sends its documents once; every party to the deal that needs them uses them."),
@@ -183,35 +184,35 @@ slide(f"""
 """, src="The Sila platform in the form proposed for Saudi Arabia.")
 
 # ================================================================================================= FOR THE STATE
-divider("For the state", "Control before arrival, two-hour clearance as the rule and data for decisions, at no cost to the budget",
+divider("For the state", "More revenue, control before arrival and data for decisions, at no cost to the budget",
         ["The state&#39;s path and Sila&#39;s place in it", "What ZATCA, SAMA and the agencies get", "Analytics for the state&#39;s decisions",
          "Revenue, planning and control", "Launch in 2027: Egypt&#39;s experience and Saudi precedents"])
 
 # ================================================================================================= the state's path
-P.EVENTS = [("2017 → 2023", "Clearance falls from 12 days to two hours, once every requirement is met; 26 agencies answer within two hours", "Documents that meet every requirement before arrival, for every shipment"),
-            ("March 2024", "LOGISTI 2 brings the Ports Community System into one window for transport and logistics", "The deal&#39;s own documents join the transport and port data"),
+P.EVENTS = [("2017 → 2023", "Clearance falls from 12 days to two hours; the risk engine releases automatically every shipment with no risk alert", "Documents that can be trusted: the condition for automatic release"),
+            ("2023", "Post-clearance audit: ZATCA moves control from before release to after it, to keep release fast", "Value and origin checked before arrival, without slowing release"),
             ("October 2025", "SABER: the shipment certificate is applied for before the customs declaration", "Requirements known at order; certificates in the file before departure"),
             ("29 Oct 2025", "Advance submission of the manifest and the declaration becomes mandatory at the seaports", "Behind every advance declaration, documents from the parties to the deal, checked"),
-            ("Today", "The documents behind each declaration still reach FASAH as copies uploaded by the declarant", "Each document comes from the party responsible for it and is checked before the goods arrive")]
+            ("Today", "Understated values, incorrect and fabricated documents: ZATCA&#39;s own list of customs evasion", "Each document comes from the party responsible for it and is checked before the goods arrive")]
 
 slide(f"""
-{title("Sila takes the state&#39;s path to digital customs one step further")}
+{title("Sila continues the state&#39;s path to digital customs")}
 {P.event_rows()}
-""", src="ZATCA: clearance within two hours (January 2023; extended to the agencies by royal order), advance submission at the seaports (29 Oct 2025, decision 1283-99-1446); WCO report on the initiative; LOGISTI 2 (Ministry of Transport and Logistic Services, LEAP 2024); SABER shipment certificates (SASO; GTAI).")
+""", src="ZATCA: clearance within two hours (January 2023), annual reports 2023 (risk engine, post-clearance audit) and 2025 (forms of customs evasion), advance submission at the seaports (29 Oct 2025, decision 1283-99-1446); WCO report on the initiative; SABER shipment certificates (SASO; GTAI).")
 
 # ================================================================================================= what the state gets
-GOV_PAIRS = [("ZATCA: customs value", ("Value checked on copies", "The invoice reaches FASAH as an upload from the declarant; a doubt about value or origin surfaces at clearance or later."),
-                                      ("Value seen before release", "The invoice is checked against the contract, the transport document and import prices of the same goods while they are at sea.")),
-             ("ZATCA: clearance", ("Two hours, once requirements are met", "Whether a shipment meets every requirement is known only when its documents are filed."),
-                                  ("Requirements met before arrival", "Documents come from the parties to the deal and are checked before arrival; the release decision stays with ZATCA.")),
-             ("SAMA and the banks", ("SAR 171bn of credits, a copy per bank", "Each bank examines its own copy of the documents; nothing ties a payment to the goods that arrived."),
+GOV_PAIRS = [("ZATCA: customs value", ("Undervaluation found after release", "The audit finds left-out costs and understated invoices months later; the dispute goes to the customs committees."),
+                                      ("Undervaluation seen before release", "The invoice is checked against the contract, the transport document and import prices of the same goods while they are at sea.")),
+             ("ZATCA: release", ("Automatic release on declared data", "The risk engine releases shipments with no alert; the documents behind them are copies uploaded by the declarant."),
+                                ("Verified documents for automatic release", "Documents come from the parties to the deal and are checked before arrival; the release decision stays with ZATCA.")),
+             ("SAMA and the banks", ("Payment not tied to the import", "A bank pays an advance or a credit on documents it cannot match with the goods that arrived."),
                                     ("Every payment matched with the import", "The bank sees the invoice, the transport document and the declaration of the paid shipment in one set.")),
              ("SASO and the SFDA", ("Approvals chased at the port", "A missing certificate is requested from abroad while the goods wait."),
                                    ("Control planned before arrival", "Documents are visible while the goods are at sea; inspection and sampling are set in advance; the decision stays with the agency."))]
 
 
 def gov_pairs(rh=132):
-    out = [title("From uploaded copies to documents from their source"),
+    out = [title("From checks after release to control before arrival"),
            at(120, 192, 830, f'<span style="font-size:22px;font-weight:600;color:{BAD}">Today</span>'),
            at(1010, 192, 790, f'<span style="font-size:22px;font-weight:600;color:{OK}">With Sila</span>')]
     y0, gap = 244, 16
@@ -227,7 +228,7 @@ def gov_pairs(rh=132):
     return "\n".join(out)
 
 
-slide(gov_pairs(), src="ZATCA: Import Instructions, clearance within two hours, advance submission at the seaports (2025); SAMA: letters of credit opened for imports, 2025 (KAPSARC); SABER (SASO).")
+slide(gov_pairs(), src="ZATCA: annual reports 2023 and 2025 (post-clearance audit, risk engine), Import Instructions; customs committees: GSTC, decisions of 2025; SABER (SASO).")
 
 # ================================================================================================= customs' and the agencies' desks
 GOV6 = [("eye", "Imports before arrival", "Ranked by risk, at each port and crossing"),
@@ -238,7 +239,7 @@ GOV6 = [("eye", "Imports before arrival", "Ranked by risk, at each port and cros
         ("monitor", "No change to FASAH", "Decisions stay in ZATCA&#39;s and the agencies&#39; systems")]
 
 slide(f"""
-{title("Customs and the agencies see each shipment&#39;s risks before arrival")}
+{title("Customs and the agencies see every shipment and its risks in advance")}
 {P.screen(120, 190, 975, "screen-customs-desk-sa.jpg", "ZATCA: shipments ranked by risk", "A reused invoice, a duty-free claim that fails, weights that disagree", 2310 / 1274)}
 {P.screen(1135, 190, 665, "screen-agency-plan-sa.jpg", "SASO: the inspection plan", "Port inspection set while the goods are at sea", 1540 / 1246)}
 <div style="position:absolute;left:120px;top:842px;width:1680px;display:grid;grid-template-columns:repeat(3,1fr);column-gap:28px;row-gap:22px">
@@ -285,13 +286,13 @@ slide(f"""
 """, src="Common Customs Law of the GCC States (customs value by the WTO Agreement on Customs Valuation); VAT on imports at 15%. The shipment is illustrative: SAR 400,000 declared against SAR 950,000 at import prices, duty at 5%.")
 
 # ================================================================================================= analytics
-ANALYTICS6 = [("coins", "Deal prices", "Market prices for each product and country from real contracts; undervaluation, dumping and the effect of duties on prices.", "ZATCA, Ministry of Commerce"),
-              ("route", "Supply chains", "Country of origin, country of dispatch and route of every shipment; transshipment through third countries and duty evasion.", "ZATCA, Ministry of Industry and Mineral Resources"),
-              ("network", "Links between parties", "Importers, suppliers, carriers and banks across all their deals; front companies and repeated schemes.", "ZATCA, Ministry of Commerce, SAMA"),
-              ("calendar-check", "Forecasts", "Duty on shipments at sea weeks ahead; loads at ports, crossings and labs; supply of critical goods.", "Ministry of Finance, Ministry of Transport and Logistic Services, Mawani"),
-              ("gauge", "Modelling measures", "How a new duty or requirement affects volumes, prices, countries and revenue; once in force, its effect shows on every shipment.", "Ministry of Economy and Planning, ZATCA"),
+ANALYTICS6 = [("coins", "Deal prices", "Market prices for each product and country from real contracts; undervaluation, dumping and the effect of duties on prices.", "ZATCA, General Authority for Foreign Trade"),
+              ("route", "Supply chains", "Country of origin, country of dispatch and route of every shipment; transshipment through third countries and duty evasion.", "ZATCA, Ministry of Industry, Local Content Authority"),
+              ("network", "Links between parties", "Importers, suppliers, carriers and banks across all their deals; front companies and repeated schemes.", "ZATCA, Ministry of Commerce, oversight bodies"),
+              ("calendar-check", "Forecasts", "Duty on shipments at sea weeks ahead; loads at ports, crossings and labs; supply of food and other critical goods.", "Ministry of Finance, Food Security Authority, Mawani"),
+              ("gauge", "Modelling measures", "How a new duty or requirement affects volumes, prices, countries and revenue; once in force, its effect shows on every shipment.", "Ministry of Economy and Planning, GASTAT"),
               ("landmark", "Payments for imports", "Currencies and terms of payment, advances with no import behind them, payments through banks by product and country.", "SAMA")]
-HOW3 = [("Each deal&#39;s data", "The documents of every import come from the parties to the deal before the goods arrive, checked against each other."),
+HOW3 = [("Each deal&#39;s data", "Every import&#39;s documents, from the parties to the deal and checked before arrival. ZATCA already shares 5,500+ data reports a year with 100+ bodies."),
         ("Artificial intelligence", "Finds patterns and outliers, builds forecasts and scenarios, answers the agencies&#39; questions with a reference to the data."),
         ("Access by mandate", "Each body sees the data its mandate covers; decisions stay with that body.")]
 
@@ -304,28 +305,28 @@ def analytics_card(icon, head, text, who):
 
 
 slide(f"""
-{title("Every import in view: from a deal&#39;s price to a measure&#39;s effect")}
+{title("The full picture of imports: from a deal&#39;s price to a measure&#39;s effect")}
 <div style="position:absolute;left:120px;top:196px;width:1680px;display:grid;grid-template-columns:repeat(3,1fr);gap:20px 28px">
 {"".join(analytics_card(*a) for a in ANALYTICS6)}
 </div>
 {at(120, 754, 1680, f'<div class="card dark" style="padding:26px 38px;display:grid;grid-template-columns:repeat(3,1fr);gap:44px">' + "".join(
     f'<div><div style="font-size:21px;font-weight:600;color:#fff">{h}</div><p style="font-size:17.5px;line-height:1.45;color:{PALE};margin-top:6px">{t}</p></div>' for h, t in HOW3) + '</div>')}
-""", src="Sila&#39;s analytics on the documents of every import shipment; the bodies named by their mandates.")
+""", src="Sila&#39;s analytics on the documents of every import shipment; the bodies named by their mandates and among those ZATCA shares data with (ZATCA annual report 2025).")
 
 # ================================================================================================= automated release
-NOW = [("server", "Clearance today", "Declarations and documents are filed on FASAH, which links the 26 agencies; risk management decides what is inspected. The documents are copies uploaded by the declarant."),
-       ("scale", "Advance submission", "Mandatory at the seaports since 29 October 2025. ZATCA asks importers, shipping agents and brokers to verify the accuracy of the bill of lading and invoices themselves."),
-       ("hourglass", "What automated release still needs", "Documents it can trust: from the parties to the deal and checked before arrival. ZATCA already has the systems to release automatically.")]
+NOW = [("server", "Release today", "The risk engine scores importers, exporters, brokers and declarations, with AI and network analysis, and releases automatically every shipment with no alert. It scores declared data and uploaded copies."),
+       ("scale", "Control after release", "Value is audited after release; disputes go to the customs committees: 4,200+ final decisions in 2025. In one, freight and packing left out of the value cost SAR 847,592 of duty."),
+       ("hourglass", "What full automation still needs", "Documents it can trust: from the parties to the deal and checked before arrival. ZATCA already has the systems to release automatically.")]
 BRINGS = [("users", "Every party to the deal", "Documents from the parties, in one set"),
           ("shield-check", "Checked before arrival", "Value, origin, documents against each other"),
           ("blocks", "Data for ZATCA&#39;s risk engine", "On the World Customs Organization&#39;s data model"),
           ("lock", "Government grade", "Hosted in the Kingdom, NCA controls, audit, Arabic first")]
 
 slide(f"""
-{title("Fully automated release needs data it can trust")}
+{title("Fully automated release needs reliable data")}
 <div style="position:absolute;left:320px;right:320px;top:208px;height:3px;background:linear-gradient(90deg,{LINE},{SEA})"></div>
 {tl_point(320, "2017", "Clearance takes up to 12 days, 8 on average")}
-{tl_point(960, "2023", "Clearance within two hours, once every requirement is met")}
+{tl_point(960, "2023", "Clearance within two hours; shipments with no risk alert released automatically")}
 {tl_point(1600, "2030", "The national strategy&#39;s goal: among the top 10 of the World Bank&#39;s logistics index", NAVY, True)}
 <div style="position:absolute;left:120px;top:392px;width:1680px;display:grid;grid-template-columns:repeat(3,1fr);gap:24px">
 {"".join(f'<div class="card" style="padding:28px 30px;height:256px"><div class="row" style="align-items:center;gap:14px">{bubble(i, 46)}<div class="h3" style="font-size:22px">{h}</div></div>'
@@ -335,7 +336,7 @@ slide(f"""
     '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:28px;margin-top:20px">'
     + "".join(f'<div>{ic(i, 30, PALE)}<div style="font-size:20px;font-weight:600;line-height:1.3;color:#fff;margin-top:14px">{h}</div><p style="font-size:17px;line-height:1.4;color:{PALE};margin-top:6px">{t}</p></div>' for i, h, t in BRINGS)
     + '</div></div>')}
-""", src="ZATCA: clearance within two hours (2023), advance submission at the seaports (2025); WCO report on the initiative; National Transport and Logistics Strategy (mot.gov.sa); World Bank LPI 2023; National Cybersecurity Authority controls.")
+""", src="ZATCA: clearance within two hours (2023), annual reports 2023 and 2025 (risk engine, AI); customs committees: GSTC, decisions of 2025; WCO report on the initiative; National Transport and Logistics Strategy (mot.gov.sa); National Cybersecurity Authority controls.")
 
 # ================================================================================================= other countries
 CASES = [("Egypt", "Documents filed before loading, mandatory for sea freight since October 2021", [("16–29 → 3–9 days", "Time to release, by the national single window&#39;s operator (WCO News 99)"), ("+13%", "Customs revenue, by the same operator"), ("26 agencies, 30 ports", "Linked to the single window, by CargoX")]),
@@ -359,12 +360,12 @@ slide(f"""
 """, src="Egypt: WCO News 99 (2022), CargoX; Singapore: Singapore Customs, UNESCAP/UNNExT case study on TradeNet; Rwanda: ASYCUDA study, TradeMark Africa.")
 
 # ================================================================================================= what the state gains
-VALUE6 = [("coins", "Revenue", "SAR 243m", "a year for each 1% more duty collected, on SAR 24.3bn of duty in 2025", "Shortfalls found before release, with the amount at stake"),
+VALUE6 = [("coins", "Revenue", "SAR 243m", "a year for each 1% more customs duty collected; non-oil revenue is the budget&#39;s priority after a SAR 277bn deficit in 2025", "Shortfalls found before release, with the amount at stake"),
           ("gauge", "Analytics", "All imports", "prices, countries, routes and parties of every deal; AI finds outliers and answers the agencies&#39; questions", "Decisions rest on data about every shipment"),
           ("calendar-check", "Planning", "Before arrival", "duty on shipments at sea known in advance; loads at ports, crossings and labs visible ahead", "Revenue and resources planned on actual data"),
-          ("shield-check", "Clearance", "2 hours", "ZATCA&#39;s clearance time once every requirement is met; with Sila every shipment arrives with its requirements met", "Two-hour clearance as the rule, not the exception"),
-          ("trending-up", "Logistics hub", "Top 10", "the national strategy&#39;s target in the World Bank&#39;s logistics index by 2030; Saudi Arabia was 38th in 2023", "Faster release without weaker control"),
-          ("landmark", "Payments", "SAR 171bn", "of imports paid by letter of credit in 2025, by SAMA&#39;s figures", "Banks match each payment with the import")]
+          ("shield-check", "Control", "Before release", "value and origin checked while the goods are at sea, not by audit after release; release still within two hours", "Control before release without slowing it"),
+          ("trending-up", "Trade", "Top 10", "the national strategy&#39;s target in the World Bank&#39;s logistics index by 2030; Saudi Arabia was 38th in 2023", "Faster release without weaker control"),
+          ("badge-check", "Trust", "50%", "of the Kingdom&#39;s trade comes from its 755 authorized economic operators; Sila gives every importer a verified record", "Verified records for the other half of trade")]
 
 
 def value_card(icon, area, big, what, sila, h=318):
@@ -381,7 +382,7 @@ slide(f"""
 {"".join(value_card(*v) for v in VALUE6)}
 </div>
 {band(B + "The budget doesn&#39;t pay:</b> the importer pays for the check. Every decision stays with ZATCA, SAMA, the agencies and the government.", OK, OK_SOFT, y=880)}
-""", src="Duty: Ministry of Finance, 2025 actuals (Argaam); ZATCA: clearance within two hours; National Transport and Logistics Strategy; World Bank LPI 2023; SAMA via KAPSARC.")
+""", src="Duty and deficit: Ministry of Finance, 2025 actuals (Argaam, Enterprise); ZATCA annual reports 2023 and 2025 (post-clearance audit, authorized economic operators); National Transport and Logistics Strategy; World Bank LPI 2023.")
 
 # ================================================================================================= launch
 STEPS3 = [("A ZATCA decision", "The documents behind every import declaration go through Sila from 2027, on the model of the advance submission rule for the seaports; the importer pays."),
@@ -389,7 +390,7 @@ STEPS3 = [("A ZATCA decision", "The documents behind every import declaration go
           ("Priority at release", "A shipment with a checked set meets every requirement before arrival, so it can clear within two hours; the decision stays with ZATCA.")]
 MEASURE = ["Time from arrival to release", "Share of shipments cleared within two hours", "Duty at stake found before release", "Requests for more documents per declaration"]
 PRECEDENT = [("Advance submission", "of the manifest and the declaration at the seaports, mandatory since 29 October 2025 (ZATCA decision 1283-99-1446)"),
-             ("E-invoicing", "FATOORA, brought in by waves since 2021: 8.2 billion e-invoices in 2025"),
+             ("E-invoicing", "FATOORA, brought in by waves since 2021: over 8 billion e-invoices in 2025"),
              ("SABER", "shipment certificates for regulated goods, applied for before the customs declaration")]
 
 
@@ -415,7 +416,7 @@ slide(f"""
     + "".join(f'<p style="font-size:19px;line-height:1.45;color:{PALE};margin-top:16px"><b style="font-weight:600;color:#fff">{h}:</b> {t}</p>' for h, t in PRECEDENT)
     + '</div>')}
 {band(B + "FASAH and the agencies&#39; systems don&#39;t change.</b> Egypt brought in its rule in six months: voluntary from April 2021, mandatory from October.", y=846)}
-""", src="ZATCA: advance submission at the seaports (decision 1283-99-1446), FATOORA (8.2bn e-invoices in 2025, Arab News; wave 25); SABER (SASO; GTAI); Egypt: customs law 207/2020, CargoX ACI.")
+""", src="ZATCA: advance submission at the seaports (decision 1283-99-1446), annual report 2025 (FATOORA); SABER (SASO; GTAI); Egypt: customs law 207/2020, CargoX ACI.")
 
 # ================================================================================================= FOR BUSINESS
 divider("For business", "Fast release, lower costs and documents that customs and banks trust",
@@ -424,18 +425,18 @@ divider("For business", "Fast release, lower costs and documents that customs an
 # ================================================================================================= what business gets
 BIZ6 = [("timer", "Fast release", "2 hours", "ZATCA&#39;s clearance time once every requirement is met; in Sila the documents and approvals are complete before arrival", "Less storage and demurrage at the port"),
         ("banknote", "Filing cost", "SAR 300", "a declaration, the bottom of today&#39;s open prices (SAR 300–800); the data is already checked, nothing is keyed in", "A lower cost on every shipment"),
-        ("shield-check", "Fewer fines", "On time", "advance submission at the seaports is mandatory and late filing is fined; in Sila the set is complete before the deadline", "Fewer fines and disputes after release"),
+        ("shield-check", "Fewer duty claims", "4,200+", "final decisions of the customs committees in 2025, among them duty claimed after audit; in Sila differences are fixed before release", "Fewer disputes and fines after release"),
         ("gauge", "Analytics before the deal", "Before shipment", "requirements for the goods, import prices of the same goods, and the supplier checked against registers and sanctions lists; AI answers questions", "Supplier and price chosen on data"),
         ("landmark", "Banks and payments", "One set", "the bank works from the same checked documents under a credit or a collection; nothing is sent again", "Faster settlement of the deal"),
-        ("flask-conical", "Approvals in time", "Before departure", "SABER and SFDA requirements for each tariff line known at order; the certificates are in the file before the goods leave", "No goods waiting in port for a certificate")]
+        ("calendar-check", "Advance submission", "On time", "mandatory at the seaports and fined when late; in Sila the documents and the SABER and SFDA certificates are complete before the deadline", "No goods waiting in port for a document")]
 
 slide(f"""
 {title("Business gets fast release, lower costs and certainty")}
 <div style="position:absolute;left:120px;top:196px;width:1680px;display:grid;grid-template-columns:repeat(3,1fr);gap:22px 28px">
 {"".join(value_card(*v) for v in BIZ6)}
 </div>
-{band(B + "The importer pays:</b> SAR 100 to check a shipment, and SAR 300 for a declaration if Sila files it.", OK, OK_SOFT, y=880)}
-""", src="ZATCA: clearance within two hours, advance submission at the seaports (2025); broker prices: open price guides (msct.sa, KDL, 2025–26); SABER (SASO), SFDA.")
+{band(B + "The importer pays:</b> SAR 130 to check a shipment, and SAR 300 for a declaration if Sila files it.", OK, OK_SOFT, y=880)}
+""", src="ZATCA: clearance within two hours, advance submission at the seaports (2025); customs committees: GSTC, decisions of 2025; broker prices: open price guides (msct.sa, KDL, 2025–26); SABER (SASO), SFDA.")
 
 # ================================================================================================= one environment
 P.SENDS = [("package", "Supplier abroad", "Invoice, packing list, certificate of origin attested by its chamber"),
@@ -522,9 +523,9 @@ divider("Business model", "Two fees, both paid by the importer: the pre-arrival 
 
 # ================================================================================================= Egypt
 EG_SA = [("Egypt, sea freight: paid filings a year", 425, "≈ 425k", NAVY, FAINT),
-         ("Saudi Arabia, every mode: import declarations a year", 3000, "≈ 3.0m", SEA, SEA)]
+         ("Saudi Arabia, every mode: import declarations a year", 6180, "6.18m", SEA, SEA)]
 eg_bars = "".join(f'<div style="margin-top:{24 if k else 30}px"><div style="font-size:19px;color:{BODY}">{lab}</div><div class="row" style="align-items:center;gap:18px;margin-top:8px">'
-                  f'<div style="width:{v / 3000 * 560:.0f}px;height:46px;border-radius:10px;background:{c}"></div><span style="font-size:24px;font-weight:600;color:{tc}">{t}</span></div></div>'
+                  f'<div style="width:{max(v / 6180 * 560, 40):.0f}px;height:46px;border-radius:10px;background:{c}"></div><span style="font-size:24px;font-weight:600;color:{tc}">{t}</span></div></div>'
                   for k, (lab, v, t, tc, c) in enumerate(EG_SA))
 EG_WORKED = ["A law required every shipment&#39;s documents to go through an approved channel before loading: they are checked before the cargo is loaded.",
              "The channel&#39;s operator is paid on each shipment; the budget doesn&#39;t pay. In Egypt the foreign exporter pays; in Saudi Arabia the importer will, in riyals.",
@@ -539,11 +540,11 @@ slide(f"""
  {stat("16–29 → 3–9", "Days to release", "WCO News; customs revenue +13%", 48)}
 </div>
 {at(120, 470, 980, f'<div class="card" style="padding:30px 38px;height:470px;display:flex;flex-direction:column"><div class="h3" style="font-size:25px">Egypt and Saudi Arabia: the scale</div>{eg_bars}'
-    f'<p style="font-size:18px;line-height:1.45;color:{NAVY};margin-top:auto;padding-top:16px;border-top:1px solid {LINE}">Saudi Arabia has about seven times as many import declarations as Egypt has paid sea filings. Sila&#39;s check, SAR 100 a shipment, is below CargoX&#39;s share of one filing (about SAR 116–131).</p></div>')}
+    f'<p style="font-size:18px;line-height:1.45;color:{NAVY};margin-top:auto;padding-top:16px;border-top:1px solid {LINE}">Saudi Arabia has 14.5 times as many import declarations as Egypt has paid sea filings. Sila&#39;s check, SAR 130 a shipment, equals CargoX&#39;s share of one filing.</p></div>')}
 {at(1140, 470, 660, f'<div class="card dark" style="padding:34px 38px;height:470px;display:flex;flex-direction:column"><div style="font-size:25px;font-weight:600;color:#fff">What worked in Egypt</div>'
     + "".join(f'<p style="font-size:19px;line-height:1.45;color:#dbe7f6;margin-top:{20 if k == 0 else 14}px">{t}</p>' for k, t in enumerate(EG_WORKED))
     + f'<p style="font-size:19px;line-height:1.45;color:#fff;font-weight:500;margin-top:auto;padding-top:20px;border-top:1px solid {RULE_DARK}">In Saudi Arabia a ZATCA decision can bring in such a rule, on the model of its own: advance submission, FATOORA, SABER.</p></div>')}
-""", src="CargoX ACI, price list and help centre (note 04 §4); WCO News 99 (2022); Saudi import declarations: estimate from ZATCA&#39;s 6.2m for imports and exports in 2024. " + USD)
+""", src="CargoX ACI, price list and help centre (note 04 §4); WCO News 99 (2022); Saudi import declarations: ZATCA annual report 2025. " + USD)
 
 # ================================================================================================= competitors
 # one idea: nobody in Saudi Arabia today delivers the deal's documents to customs from the parties to it, before the goods
@@ -582,8 +583,8 @@ slide(f"""
 
 # ================================================================================================= revenue streams
 # the forecast's own numbers (research/models/saudi-financials/plan.py), SAR m
-STREAMS = [("Pre-arrival check", "The importer, on every import shipment", "SAR 100 a shipment", "100% of imports from 2027: mandatory", (300, 300, 300)),
-           ("Declarations", "The importer, if Sila files its declaration", "SAR 300 a declaration", "4% in 2027, 16% in 2030, 31% in 2035", (36, 144, 279))]
+STREAMS = [("Pre-arrival check", "The importer, on every import shipment", "SAR 130 a shipment", "100% of imports from 2027: mandatory", (803.4, 803.4, 803.4)),
+           ("Declarations", "The importer, if Sila files its declaration", "SAR 300 a declaration", "4% in 2027, 16% in 2030, 31% in 2035", (74.16, 296.64, 574.74))]
 SHOW = ("2027", "2030", "2035")
 
 
@@ -608,17 +609,17 @@ slide(f"""
 {title("A steady check fee and growing revenue from declarations")}
 {stream_rows()}
 {at(120, 600, 1680, f'<div style="border-radius:14px;background:#fff;border:1px solid {CARD_LINE};display:flex;align-items:center;gap:16px;padding:18px 26px">'
-    f'{ic("chart-no-axes-column", 26, SEA)}<span style="font-size:19px;line-height:1.45;color:{NAVY}"><b style="font-weight:600">What grows.</b> Every import shipment pays for the check from the first year: 3.0m × SAR 100 = SAR 300m a year, flat. Only the share of declarations Sila files grows: 4% in 2027, 31% in 2035, at the market&#39;s lowest price. The whole filing market: 3.0m × SAR 300–800 = SAR 0.9–2.4bn a year.</span></div>')}
+    f'{ic("chart-no-axes-column", 26, SEA)}<span style="font-size:19px;line-height:1.45;color:{NAVY}"><b style="font-weight:600">What grows.</b> Every import shipment pays for the check from the first year: 6.18m × SAR 130 = SAR 803m a year, flat. Only the share of declarations Sila files grows: 4% in 2027, 31% in 2035, at the market&#39;s lowest price. The whole filing market: 6.18m × SAR 300–800 = SAR 1.9–4.9bn a year.</span></div>')}
 {at(120, 740, 1680, f'<div class="card" style="padding:22px 30px;display:flex;align-items:center;gap:22px;background:{SEA_SOFT};border-color:{mix(SEA, .2, SEA_SOFT)}">{bubble("ban", 50, SEA, "#fff")}'
     f'<div><div style="font-size:21px;font-weight:600;color:{NAVY}">What Sila doesn&#39;t charge</div><p style="font-size:18px;line-height:1.45;color:{BODY};margin-top:4px">Storage, port and terminal charges, demurrage and customs duties stay with the warehouses, terminals, lines and the state. Sila works with their documents but collects none of these charges.</p></div></div>')}
-""", src="Model: research/models/saudi-financials/plan.py; import declarations: about 3.0m a year (estimate from ZATCA&#39;s 2024 figure); broker prices SAR 300–800 (open price guides, 2025–26).")
+""", src="Model: research/models/saudi-financials/plan.py; import declarations: 6.18m in 2025 (ZATCA annual report 2025); broker prices SAR 300–800 (open price guides, 2025–26).")
 
 # ================================================================================================= prices
-PRICE3 = [("From 2027", "Pre-arrival check", ["SAR 100 for each import shipment", "Mandatory for every import; one rate for every shipment, agreed with the state"],
-           "Who pays", ["The importer, in riyals", "In Egypt the exporter pays; SAR 100 is below CargoX&#39;s share of one filing"]),
+PRICE3 = [("From 2027", "Pre-arrival check", ["SAR 130 for each import shipment", "Mandatory for every import; one rate for every shipment, agreed with the state"],
+           "Who pays", ["The importer, in riyals", "In Egypt the exporter pays; SAR 130 equals CargoX&#39;s share of one filing"]),
           ("From 2027", "Declarations", ["SAR 300 a declaration", "The bottom of today&#39;s open prices: SAR 300–800", "Filed by Sila&#39;s Saudi company, licensed by ZATCA as a customs broker"],
            "Who pays", ["The importer, if Sila files its declaration", "The data is already checked: nothing keyed in from scans"]),
-          ("For these fees", "What the importer gets", ["Fewer requests for documents from customs and the agencies", "Fewer fines and disputes after release"],
+          ("For these fees", "What the importer gets", ["Fewer requests for documents from customs and the agencies", "Fewer duty claims and disputes after release"],
            "And", ["Differences fixed before the goods arrive", "The declaration ready before arrival"])]
 
 
@@ -646,13 +647,13 @@ slide(f"""
 # ================================================================================================= revenue forecast
 # research/models/saudi-financials/plan.py prints these (SAR m, 2026 prices, revenue only): volume x share x price
 YEARS = list(range(2027, 2036))
-DECLS = 3.0  # m import declarations a year
+DECLS = 6.18  # m import declarations a year (ZATCA, 2025)
 FILED = [1.0] * 9
 DECLARED = [.04, .08, .12, .16, .22, .25, .27, .29, .31]
-FILING_R = [DECLS * s * 100 for s in FILED]        # SAR m
+FILING_R = [DECLS * s * 130 for s in FILED]        # SAR m
 DECL_R = [DECLS * s * 300 for s in DECLARED]
 TOTAL_R = [a + b_ for a, b_ in zip(FILING_R, DECL_R)]
-assert abs(TOTAL_R[3] - 444) < 1e-6 and abs(TOTAL_R[-1] - 579) < 1e-6 and abs(sum(TOTAL_R) - 4266) < 1e-6
+assert abs(TOTAL_R[3] - 1100.04) < 1e-6 and abs(TOTAL_R[-1] - 1378.14) < 1e-6 and abs(sum(TOTAL_R) - 10456.56) < 1e-6
 f0 = lambda v: f"{v:,.0f}"
 pc = lambda v: f"{v * 100:g}%"
 
@@ -693,15 +694,15 @@ def plan_table(x=120, y=430, lab=330, bh=150):
 
 
 slide(f"""
-{title("Revenue forecast: SAR 444m in 2030, SAR 579m in 2035")}
+{title("Revenue forecast: SAR 1.10bn in 2030, SAR 1.38bn in 2035")}
 <div style="position:absolute;left:120px;top:196px;width:1680px;display:grid;grid-template-columns:1fr 1fr;gap:28px">
-{formula("Pre-arrival check", [("3.0m", "import declarations a year"), ("100%", "mandatory for every import"), ("SAR 100", "a shipment")],
-         "SAR 300m a year from 2027: the check is mandatory from the first year, so this part does not grow.")}
-{formula("Declarations", [("3.0m", "import declarations a year"), ("share", "filed by Sila"), ("SAR 300", "a declaration")],
+{formula("Pre-arrival check", [("6.18m", "import declarations a year"), ("100%", "mandatory for every import"), ("SAR 130", "a shipment")],
+         "SAR 803m a year from 2027: the check is mandatory from the first year, so this part does not grow.")}
+{formula("Declarations", [("6.18m", "import declarations a year"), ("share", "filed by Sila"), ("SAR 300", "a declaration")],
          "The only part that grows: 4% of declarations in 2027, 16% in 2030, 31% in 2035, at the market&#39;s lowest price.")}
 </div>
 {plan_table()}
-{at(120, 942, 1680, f'<p style="font-size:16px;line-height:1.5;color:{BODY}">Revenue before costs, in 2026 prices, with imports held at 2024&#39;s level; SAR {f0(sum(TOTAL_R))}m over 2027–2035 (about USD {sum(TOTAL_R) / 3.75 / 1000:.1f}bn). Revenue from banks and from other countries&#39; imports is not included.</p>')}
+{at(120, 942, 1680, f'<p style="font-size:16px;line-height:1.5;color:{BODY}">Revenue before costs, in 2026 prices, with import declarations held at 2025&#39;s level; SAR {f0(sum(TOTAL_R))}m over 2027–2035 (about USD {sum(TOTAL_R) / 3.75 / 1000:.1f}bn). Revenue from banks and from other countries&#39; imports is not included.</p>')}
 """, src="Model: research/models/saudi-financials/plan.py; volumes and prices: research/notes/16_ext_saudi_market.md. " + USD)
 
 # ================================================================================================= render

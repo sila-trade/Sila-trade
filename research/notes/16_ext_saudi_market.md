@@ -12,10 +12,12 @@ That is the gap Sila fills (§9).
   949.82bn). Machinery and electrical equipment were the largest group: SAR 275.2bn, 29%. Partners: **China SAR 261.2bn
   (28%)**, the United States SAR 78bn, the UAE SAR 53.9bn. Q4 2025: SAR 247.7bn (+5%). Argaam 1910289; Arab News;
   Saudi Gazette 659934.
-- **Declarations (ZATCA):** customs ports completed procedures for **over 6.2 million customs declarations for imports and
-  exports in 2024** (6m in 2023), more than **2.5 million incoming containers** through the seaports and over 27 million
-  vehicles and trucks in and out. ZATCA, International Customs Day 2025 (26 Jan 2025). ZATCA publishes no split by
-  direction; the plan counts **about 3.0 million import declarations** (half of 6.2m, rounded down).
+- **Declarations (ZATCA annual report 2025, "ZATCA in numbers"):** **6.18m+ import declarations** and **760k+ export
+  declarations in 2025** (zatca.gov.sa/ar/HelpCenter/Documents/ZATCA report 2025.pdf). Earlier: over 6.2m declarations for
+  imports and exports in 2024, 6m in 2023, more than 2.5m incoming containers through the seaports and 27m vehicles and
+  trucks in and out (ZATCA, International Customs Day 2025). Quarterly: 1,867,358 declarations released in Q2 2025 and
+  1,164,400 in Q3 2025, 38% fewer, after the consolidated declaration for express carriers (up to 9,999 bills of lading
+  in one declaration, ZATCA annual report 2025) (Al Watan 1168411, 1173736). The plan uses the 6.18m import declarations.
 - **Customs revenue:** taxes on international trade and transactions **SAR 24.3bn in 2025** (24.5bn in 2024), Ministry of
   Finance actuals (Argaam 1882586). The FY2025 budget statement had projected about SAR 22bn. One per cent of it is about
   SAR 243m.
@@ -129,3 +131,49 @@ credits. No channel carries the commercial documents from their issuers (the sup
 carrier, the bank), checks them against each other and against the rules, and hands customs and the agencies a set they
 can trust before the goods arrive. That is what the two-hour target and the advance submission rule ask the importer to
 guarantee, and what Sila delivers.
+
+## 10. ZATCA's own account: control after release, the risk engine, evasion, data, trust
+
+From ZATCA's annual reports (2023 and 2025, zatca.gov.sa/en/HelpCenter/Pages/Reports.aspx) and the customs committees:
+
+- **Control moved after release (annual report 2023, trade facilitation):** ZATCA applies **post-clearance audit** "to ease
+  release, moving customs intervention and control from the stages before release to after it", cutting floor (storage)
+  charges and carriers' delay fines. This is the Saudi form of Russia's control after release.
+- **Risk engine (2023):** activated for every type of declaration; it scores importers, exporters, brokers and
+  declarations, **releases automatically and directly the shipments with no risk alerts** and sends the rest to manual
+  inspection; document-audit results feed back into it. Release permits for restricted goods automated with 24 of the 26
+  agencies; with Mawani, advance manifests raised towards 90%.
+- **AI in the risk engine (2025, §2/4/14 analysis and risk):** indicators and models built with AI, natural-language
+  processing and **network analysis of taxpayers** on internal and external data, "to protect the state's revenue";
+  AI products include "Rasid" (vehicle movements) and e-invoice product classification.
+- **Customs evasion, in ZATCA's words (2025, §2/4/15):** an **understated transaction value in the customs declaration**,
+  **incorrect documents submitted with the declaration**, **fabricated documents to evade customs duty** in whole or part,
+  attempts to obtain a duty exemption, attempts to get round bans and restrictions.
+- **Disputes (GSTC, "Decisions of the customs committees 2025"):** **4,200+ final decisions** of the customs committees in
+  2025; 109 classified, among them duty differences collected for "invoices with high or low values". One appeal: ZATCA's
+  audit claimed **SAR 847,591.92** of duty differences because freight and packing were left out of the declared
+  transaction value (GCC Common Customs Law art. 26); the importer argued the goods were valued "a second time, long after
+  release"; the appeal was rejected.
+- **Data the state already asks ZATCA for (2025):** **5,500+ data reports shared with 100+ bodies**, among them the
+  Ministry of Finance, Ministry of Industry and Mineral Resources, Ministry of Commerce, Ministry of Economy and Planning,
+  GASTAT, the Local Content and Government Procurement Authority, the General Authority for Foreign Trade, and the security
+  and oversight bodies.
+- **Trust (2025):** **755+ authorized economic operators**, whose trade is **50% of the Kingdom's trade**.
+- **E-invoicing (2025):** 8bn+ e-invoices in 2025, 14bn+ shared with FATOORA since launch.
+
+## 11. The budget
+
+- **2025:** revenue SAR 1.11trn, spending SAR 1.38trn (Ministry of Finance actuals, Argaam 1882586); deficit **SAR 277bn**
+  (Enterprise, 29 Jun 2026). **2026 budget:** revenue SAR 1.147trn, of which **non-oil SAR 501bn**; deficit SAR 165.4bn
+  (Ministry of Finance budget statement 2026).
+- **IMF, 2025 Article IV concluding statement (25 Jun 2025):** "An additional 3.3 percent of non-oil GDP must be generated
+  over the 2026-30 period, mainly through non-oil revenue mobilization"; it names stronger revenue administration.
+- Customs duty is non-oil revenue: **SAR 24.3bn in 2025** (§1); each 1% more collected is about SAR 243m.
+
+## 12. Pricing, on the Russian plan's rules (owner, 10 Nov)
+
+- **Check:** CargoX's share of one Egyptian filing, USD 31–35: **SAR 130** a shipment (about USD 35), as the Russian
+  plan's RUB 3,000.
+- **Declaration:** the bottom of today's open prices, SAR 300–800: **SAR 300**.
+- **Volume:** ZATCA's 6.18m import declarations of 2025, held flat. **Shares Sila files:** the Russian plan's (4% in 2027,
+  16% in 2030, 31% in 2035).
