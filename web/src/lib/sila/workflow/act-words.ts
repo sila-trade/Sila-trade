@@ -37,6 +37,7 @@ export const ACT_VALUES: Record<string, (s: Shipment) => Record<string, Ref>> = 
   "set.originals": (s) => ({ bank: bank(s) }),
   "collection.present": (s) => ({ importer: { org: s.importer }, what: { text: requestName(s), noun: true } }),
   "originals.send": (s) => ({ importer: { org: s.importer } }),
+  "goods.release": (s) => ({ importer: { org: s.importer } }),
   "order.accept": () => ({ doc: { docType: "PO" } }),
   "credit.apply": () => ({ doc: { docType: "LC" } }),
   "credit.issue": () => ({ doc: { docType: "LC" } }),

@@ -10,7 +10,7 @@ import { refusals } from "../refuse";
 import {
   canAcceptOrder, canActOnSet, canAnswerCollection, canAnswerPresentation, canAnswerShipment, canConfirmPayment, canMarkPaid,
   canNameBank, canPresentNow, canReceiveBills, canReceiveOriginals, canRecordRelease, canSendAdvice, canSendOriginals,
-  canSendSetOriginals, canSetCollectionTerms, canShare, canTransferEbl, canAnswerSurrender, issuesTheBill, checksDraftBill, type Actor,
+  canSendSetOriginals, canSetCollectionTerms, canShare, canTransferEbl, canAnswerSurrender, issuesTheBill, checksDraftBill, canReleaseGoods, type Actor,
 } from "../policy";
 
 /**
@@ -70,6 +70,7 @@ export const ACT_RULES: Record<string, Rule> = {
   // (filing is recorded with the customs system's number: any well-formed one, for whether it may be recorded now)
   "declaration.file": (st, s, a) => !refusals(fileBlockers(st, s, a, "TMP-0001")).length,
   "release.record": (st, s, a) => canRecordRelease(st, a, s),
+  "goods.release": (st, s, a) => canReleaseGoods(st, s, a),
 };
 
 /** The rule for a checklist row's sending: what the file holds a document's submission to (procedure.ts submitBlockers). */

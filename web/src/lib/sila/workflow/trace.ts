@@ -7,7 +7,7 @@ import { billIssuedOnce, billStage, eblActiveHolder, eblBackOnPaper, eblDocsOf, 
 import { amendmentAsked, docIn, rowDocId } from "../rows";
 import { DAY, declStage, isReleased, preparable } from "../engine";
 import { isCancelled, openedShipped, orderAnswer } from "../stage";
-import { actsOf, adviceOf, paysAtMaturity, advanceReceivedOf, advanceSentOf, amendmentOf, amendmentState, bankReleaseOf, cancelAnswer, cancelOutcome, cancelSent, collectingAnswer, creditCancelOf, presentedOn, receivedOf, setOriginalsSent } from "../money";
+import { actsOf, adviceOf, bankHoldOf, holdReleased, paysAtMaturity, advanceReceivedOf, advanceSentOf, amendmentOf, amendmentState, bankReleaseOf, cancelAnswer, cancelOutcome, cancelSent, collectingAnswer, creditCancelOf, presentedOn, receivedOf, setOriginalsSent } from "../money";
 
 /**
  * What a file shows has happened, as the events the orders (flows.ts) are written in. Read from the state at a moment;
@@ -107,6 +107,8 @@ export function observe(st: Pick<State, "requests" | "notices" | "bankSets" | "d
     for (const x of ["set:sent", "bank:received", "bank:advised", "importer:honoured", ...(s.payment === "lc" ? ["bank:complying"] : [])]) e.add(x);
     e.add(s.payment === "cad" && s.collection === "da" ? "bank:accepted" : "bank:released");
   }
+  // the goods free of a bank's hold: none consigned to it, or released by it (URC 522 Art. 10)
+  if (!bankHoldOf(s) || holdReleased(s)) e.add("goods:free");
   // the goods taken against the bank's shipping guarantee, before the original bills were released
   if (guaranteeOf(s)) e.add("guarantee");
   const amendments = s.docs.map((d) => st.docs[d]).filter((d) => d?.type === "LC" && !!amendmentOf(d));
@@ -148,7 +150,7 @@ export const PAY_AHEAD = 7 * DAY;
 /** Whether `observe` records this event: what an order may be written in (a document type by the catalog's names). */
 export function recorded(ev: string, types: string[]): boolean {
   const [k, v = ""] = ev.split(":");
-  if (["open", "loaded", "arrived", "guarantee", "cancelled", "cancelled:credit", "order:accepted", "docs:ready", "goods:released", "maturing", "matured", "draft:paid", "originals:sent", "set:originals", "originals:held", "bank:advised", "bill:checking", "bill:approved", "in:approvals", "ebl:to-bank", "ebl:with-importer", "ebl:surrendering", "ebl:surrendered", "ebl:paper", "ebl:outside"].includes(ev)) return true;
+  if (["open", "loaded", "arrived", "guarantee", "cancelled", "cancelled:credit", "order:accepted", "docs:ready", "goods:released", "maturing", "matured", "draft:paid", "originals:sent", "set:originals", "originals:held", "bank:advised", "bill:checking", "bill:approved", "in:approvals", "ebl:to-bank", "ebl:with-importer", "ebl:surrendering", "ebl:surrendered", "ebl:paper", "ebl:outside", "goods:free"].includes(ev)) return true;
   if (k === "amend") return ["asked", "issued", "answered"].includes(v);
   if (k === "cancel") return ["asked", "sent", "answered", "recorded"].includes(v);
   if (k === "asked") { const [what, who] = v.split("@"); return (what === "seller-docs" && !who) || ((what === "transport" || types.includes(what)) && ["supplier", "importer", "bank", "agent", "forwarder", "broker", "other"].includes(who)); }

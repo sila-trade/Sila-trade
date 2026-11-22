@@ -11,6 +11,7 @@ import { choicesOf, holds, ORDERS } from "./flows";
 import { observe, paperToBank } from "./trace";
 import { billIssuer, billShipper, draftBill, eblOnFile } from "../bills";
 import { originalsOwed } from "../originals";
+import { bankHoldOf } from "../money";
 
 /**
  * The acts on a file, one row each (docs/build/PROCESS-MODEL.md): the case plan, as CMMN keeps one. Who does each act,
@@ -128,12 +129,15 @@ export const ACTS: Act[] = [
     by: "importer", asks: "agent", stage: "arrival", done: "ebl:surrendering", due: ["ebl:with-importer", "arrived"], if: (st, s) => eblOnFile(st, s) },
   { id: "ebl.accept", source: "DCSA eBL 3.0 (surrender accepted)",
     by: "agent", asks: "importer", stage: "arrival", done: "ebl:surrendered", due: ["ebl:surrendering"], if: (st, s) => eblOnFile(st, s) },
+  // (goods consigned to the importer's bank, by air or road: released by it once the documents are, URC 522 Art. 10)
+  { id: "goods.release", source: "URC 522 Art. 10 (goods consigned to the bank); the bank's release to the importer",
+    by: "bank", asks: "importer", stage: "arrival", done: "goods:free", due: ["bank:released|bank:accepted"], if: (_st, s) => !!bankHoldOf(s) },
   { id: "do.collect", name: b("Collect the delivery order", "استلام إذن التسليم"), source: "the carrier's agent's counter: the consignee's side settles the charges and, against a bill of lading, hands in an original; TRADE-FLOWS S13",
     by: "clearing", stage: "arrival", done: "in:DO", when: { mode: ["sea", "air"] }, outside: true, onSila: "agent" },
   { id: "declaration.prepare", name: b("Prepare the customs declaration", "إعداد البيان الجمركي"), source: "Kuwait customs (MicroClear); TRADE-FLOWS S14",
     by: "broker", asks: "importer", stage: "declaration", done: "decl:draft", due: ["docs:ready"], optional: true },
   { id: "declaration.approve", name: b("Approve the customs declaration", "اعتماد البيان الجمركي"), source: "Kuwait customs (MicroClear); TRADE-FLOWS S14; CCL Art. 48 (the approvals the declaration needs)",
-    by: "broker", stage: "declaration", done: "decl:approved", due: ["in:approvals"] },
+    by: "broker", stage: "declaration", done: "decl:approved", due: ["in:approvals", "goods:free"] },
   { id: "release.record", name: b("Record the goods released by customs", "تسجيل إفراج الجمارك عن البضاعة"), source: "Kuwait customs (MicroClear release)",
     by: "importer", stage: "declaration", done: "goods:released" },
   { id: "declaration.file", name: b("File the declaration in MicroClear", "تقديم البيان في MicroClear"), source: "Kuwait customs (MicroClear); TRADE-FLOWS S14",
