@@ -10,7 +10,7 @@ an understated transaction value and incorrect or fabricated documents as the fo
 Nothing is mandatory in Saudi Arabia (owner, 22 Nov): no ZATCA rule, no channel every import must use. From 2027
 importers bring their shipments to Sila by choice and pay for their own, in riyals (the owner for Russia, 10 Nov: no
 "free" anywhere): the check, and the declaration Sila files through its Saudi company licensed as a customs broker.
-ZATCA and the agencies see the shipments in Sila before arrival in a pilot, with no change to FASAH and no cost to the
+ZATCA and the agencies can see the shipments in Sila before arrival, with no change to FASAH and no cost to the
 budget; whether its risk engine uses a checked set is ZATCA's decision. Prices on the Russian plan's rules: the check at
 CargoX's share of an Egyptian filing (SAR 130), the declaration at the bottom of the market (SAR 300); volume: ZATCA's
 6.18m import declarations of 2025; the share of them in Sila at half the Russian plan's declaration shares (owner,
@@ -99,7 +99,7 @@ slide(f"""
  {stat("SAR 949.8bn", "Imports, 2025", "Up 9%, a record, by GASTAT&#39;s figures", 46)}
  {stat("6.18m", "Import declarations, 2025", "And 760,000 export declarations, by ZATCA", 46)}
  {stat("8.32m TEU", "Containers at Saudi ports, 2025", "Up 10.6%; 3.24m TEU of imports", 46)}
- {stat("28%", "Of imports from China", "SAR 261bn in 2025", 46)}
+ {stat("SAR 24.3bn", "Customs duty, 2025", "Taxes on international trade, Ministry of Finance", 46)}
 </div>
 {at(120, 452, 1000, f'<div class="card" style="padding:34px 36px;height:452px;display:flex;flex-direction:column"><div class="h3">How a shipment&#39;s documents travel today</div>'
     + "".join(f'<div class="row" style="align-items:center;gap:16px;margin-top:{22 if k == 0 else 16}px">{bubble(i, 44)}<p style="font-size:19.5px;line-height:1.4;color:{BODY}"><b style="font-weight:600;color:{NAVY}">{a}</b> {b}</p></div>' for k, (i, a, b) in enumerate(FLOW))
@@ -107,7 +107,7 @@ slide(f"""
 {at(1160, 452, 640, f'<div class="card" style="padding:34px 36px;height:452px;display:flex;flex-direction:column;justify-content:space-between"><div class="h3">Who works with the documents</div>'
     + "".join(f'<div class="row" style="align-items:center;gap:18px">{bubble(i, 52)}<div><span style="font-size:24px;font-weight:600;color:{NAVY}">{a}</span> <span style="font-size:18px;color:{BODY}">{b}</span></div></div>' for i, a, b in WHO)
     + '</div>')}
-""", src="Imports: GASTAT (Argaam, 2026). Declarations and authorized economic operators: ZATCA annual report 2025. Containers: Mawani (Argaam, Arab News). Brokers: ZATCA (Argaam, 2022). FASAH: WCO report on clearance within two hours (ZATCA). Agencies: ZATCA (2025).")
+""", src="Imports: GASTAT (Argaam, 2026). Declarations and authorized economic operators: ZATCA annual report 2025. Containers: Mawani (Argaam, Arab News). Brokers: ZATCA (Argaam, 2022). Customs duty: Ministry of Finance, 2025 actuals (Argaam). FASAH: WCO report on clearance within two hours (ZATCA). Agencies: ZATCA (2025).")
 
 # ================================================================================================= 4 today
 P.JX = [120, 660, 1260, 1800]
@@ -190,7 +190,7 @@ slide(f"""
 # ================================================================================================= FOR THE STATE
 divider("For the state", "More revenue, control before arrival and data for decisions, at no cost to the budget",
         ["The state&#39;s path and Sila&#39;s place in it", "What ZATCA, SAMA and the agencies get", "Analytics for the state&#39;s decisions",
-         "Revenue, planning and control", "From 2027: importers choose Sila, ZATCA runs a pilot"])
+         "Revenue, planning and control"])
 
 # ================================================================================================= the state's path
 P.EVENTS = [("2017 → 2023", "Clearance falls from 12 days to two hours; the risk engine releases automatically every shipment with no risk alert", "Documents that can be trusted: the condition for automatic release"),
@@ -387,40 +387,6 @@ slide(f"""
 </div>
 {band(B + "No new rule and no cost to the budget:</b> importers choose Sila and pay for their own shipments. Every decision stays with ZATCA, SAMA, the agencies and the government.", OK, OK_SOFT, y=880)}
 """, src="Duty and deficit: Ministry of Finance, 2025 actuals (Argaam, Enterprise); ZATCA annual reports 2023 and 2025 (post-clearance audit, authorized economic operators); National Transport and Logistics Strategy; World Bank LPI 2023.")
-
-# ================================================================================================= launch
-STEPS3 = [("Importers choose Sila", "From 2027 an importer brings its shipments to Sila and pays for its own: SAR 130 for the check, SAR 300 for the declaration Sila files."),
-          ("A pilot with ZATCA", "Officers see the shipments in Sila before arrival, with their documents, checks and risk signs; FASAH doesn&#39;t change and the budget doesn&#39;t pay."),
-          ("ZATCA decides", "Whether its risk engine takes a checked set into account is ZATCA&#39;s decision; release and every other decision stay in FASAH.")]
-MEASURE = ["Time from arrival to release", "Share of shipments cleared within two hours", "Duty at stake found before release", "Requests for more documents per declaration"]
-WHY = [("Two-hour clearance", "needs every document and certificate in place on arrival; in Sila they are complete while the goods are at sea"),
-       ("Advance submission", "mandatory at the seaports since 29 October 2025 and fined when late (ZATCA decision 1283-99-1446)"),
-       ("Duty claims after audit", "4,200+ customs committee decisions in 2025; in Sila differences are fixed before release")]
-
-
-def steps_strip(y=200, h=220, gap=44):
-    bw = (1680 - gap * (len(STEPS3) - 1)) / len(STEPS3)
-    out = []
-    for i, (head, line) in enumerate(STEPS3):
-        bx = 120 + i * (bw + gap)
-        out.append(at(round(bx), y, round(bw), f'<div class="card{" dark" if i == 2 else ""}" style="height:{h}px;padding:30px 32px;display:flex;flex-direction:column">'
-                                               f'<div style="font-size:24px;font-weight:600;color:{"#fff" if i == 2 else NAVY}">{head}</div>'
-                                               f'<p style="font-size:19px;line-height:1.5;color:{PALE if i == 2 else BODY};margin-top:8px">{line}</p></div>'))
-        if i < len(STEPS3) - 1:
-            out.append(at(round(bx + bw + 8), y + h // 2 - 14, 28, ic("arrow-right", 28, SEA, 2.2)))
-    return "".join(out)
-
-
-slide(f"""
-{title("Launch in 2027: importers choose Sila, ZATCA runs a pilot")}
-{steps_strip()}
-{at(120, 476, 820, f'<div class="card" style="padding:32px 36px;height:330px"><div class="h3" style="font-size:24px">What the pilot measures, against other shipments</div>'
-    + "".join(f'<p style="font-size:21px;line-height:1.4;color:{NAVY};margin-top:18px">{t}</p>' for t in MEASURE) + '</div>')}
-{at(980, 476, 820, f'<div class="card dark" style="padding:32px 36px;height:330px;display:flex;flex-direction:column"><div style="font-size:24px;font-weight:600;color:#fff">Why importers choose Sila</div>'
-    + "".join(f'<p style="font-size:19px;line-height:1.45;color:{PALE};margin-top:16px"><b style="font-weight:600;color:#fff">{h}:</b> {t}</p>' for h, t in WHY)
-    + '</div>')}
-{band(B + "No new rule:</b> FASAH and the agencies&#39; systems don&#39;t change, and the importer decides shipment by shipment. In Egypt the channel came by law; in Saudi Arabia Sila grows by importers&#39; choice.", y=846)}
-""", src="ZATCA: clearance within two hours, advance submission at the seaports (decision 1283-99-1446); customs committees: GSTC, decisions of 2025; Egypt: customs law 207/2020, CargoX ACI.")
 
 # ================================================================================================= FOR BUSINESS
 divider("For business", "Fast release, lower costs and documents that customs and banks trust",

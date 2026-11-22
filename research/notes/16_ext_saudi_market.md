@@ -176,9 +176,24 @@ From ZATCA's annual reports (2023 and 2025, zatca.gov.sa/en/HelpCenter/Pages/Rep
   plan's RUB 3,000.
 - **Declaration:** the bottom of today's open prices, SAR 300–800: **SAR 300**.
 - **No mandate (owner, 22 Nov):** nothing can be made mandatory in Saudi Arabia, so there is no channel every import must
-  use: importers bring their shipments to Sila by choice and pay for their own; ZATCA sees them in a pilot.
+  use: importers bring their shipments to Sila by choice and pay for their own; ZATCA can see them before arrival.
 - **Volume:** ZATCA's 6.18m import declarations of 2025, held flat. **Share in Sila:** half the Russian plan's declaration
   shares (2% in 2027, 8% in 2030, 15.5% in 2035; owner, 22 Nov); only the shipments Sila declares are counted, each paying
   the check and the declaration. Companies may file their own declarations on FASAH or appoint a broker
   (ZATCA Import Instructions; broker delegation service); only personal imports must go through a broker; clearance
   firms are licensed by ZATCA (administrative decision 58406 of 21/9/1444H) and staffed 70% by Saudis (HRSD).
+
+## 13. Working with the state: a business on its own, or the state's own system (22 Nov)
+
+What Saudi practice offers if the state takes a platform as its own:
+- **FASAH's operator is paid by revenue share.** ZATCA signed a five-year agreement with Tabadul (Elm's subsidiary) for
+  customs electronic and operational services, with no fixed value: Tabadul receives a percentage of the fees of the
+  transactions executed (Elm's statement to Tadawul, Argaam, 8 Feb 2023). The term runs about five years from its
+  effective date. Elm bought Tabadul from the Public Investment Fund in 2020.
+- **ZATCA's own fee on an import declaration:** 0.15% of the goods' value with insurance, at least SAR 15 and at most
+  SAR 500; exports free; from 6 Oct 2024 (ZATCA board resolution 03-03-24; ZATCA news 1282; EY, PwC, Legal500). ZATCA
+  cut its fees to lower the cost of trade.
+- **Government contracts:** through Etimad, under the Government Tenders and Procurement Law. Since 1 Jan 2024 a
+  government body contracts with a foreign company without a regional headquarters in the Kingdom only by exception
+  (contracts up to SAR 1m exempt; an exemption route through Etimad added in Feb 2026). National products get a 10%
+  price preference (Council of Ministers resolution 245, 2019; LCGPA).

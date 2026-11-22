@@ -5,7 +5,7 @@
 # (research/notes/16_ext_saudi_market.md), without its mandate: nothing is mandatory in Saudi Arabia (owner, 22 Nov), so
 # importers bring their shipments to Sila by choice and pay for their own, in riyals (the owner for Russia, 10 Nov: the
 # importer pays, no "free"). Sila declares through a Saudi company licensed by ZATCA as a customs broker; ZATCA sees the
-# shipments in Sila in a pilot, with no change to FASAH.
+# shipments in Sila before arrival, with no change to FASAH.
 #
 # Every figure is volume x share x price, by year:
 #   import declarations  6.18m in 2025 (ZATCA annual report 2025, "ZATCA in numbers"); one import declaration stands for
