@@ -175,5 +175,7 @@ From ZATCA's annual reports (2023 and 2025, zatca.gov.sa/en/HelpCenter/Pages/Rep
 - **Check:** CargoX's share of one Egyptian filing, USD 31–35: **SAR 130** a shipment (about USD 35), as the Russian
   plan's RUB 3,000.
 - **Declaration:** the bottom of today's open prices, SAR 300–800: **SAR 300**.
-- **Volume:** ZATCA's 6.18m import declarations of 2025, held flat. **Shares Sila files:** the Russian plan's (4% in 2027,
-  16% in 2030, 31% in 2035).
+- **Volume:** ZATCA's 6.18m import declarations of 2025, held flat. **Shares Sila files:** half the Russian plan's (2% in 2027,
+  8% in 2030, 15.5% in 2035; owner, 22 Nov): companies may file their own declarations on FASAH or appoint a broker
+  (ZATCA Import Instructions; broker delegation service); only personal imports must go through a broker; clearance
+  firms are licensed by ZATCA (administrative decision 58406 of 21/9/1444H) and staffed 70% by Saudis (HRSD).

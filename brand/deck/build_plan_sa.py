@@ -10,7 +10,8 @@ from a ZATCA decision, on the model of its own advance submission rule for the s
 every import declaration go through Sila before the goods arrive. The importer pays, in riyals (the owner for Russia,
 10 Nov: no "free" anywhere); Sila also declares, through a Saudi company licensed as a customs broker. Prices on the
 Russian plan's rules: the check at CargoX's share of an Egyptian filing (SAR 130), the declaration at the bottom of the
-market (SAR 300); volume: ZATCA's 6.18m import declarations of 2025. No government contracts.
+market (SAR 300); volume: ZATCA's 6.18m import declarations of 2025; the share Sila files grows at half the Russian
+plan's pace, since Saudi companies may file their own declarations (owner, 22 Nov). No government contracts.
 
 Words: Saudi practice by its own names (ZATCA, FASAH, SABER, the SFDA, LOGISTI, the Ports Community System, letters of
 credit), titles one clear claim in one line, no lists of parties where "every party" says it.
@@ -75,7 +76,7 @@ slide(f"""
  {tile("SAR 950bn", "imports in 2025, a record")}
  {tile("6.18m", "import declarations a year: from 2027 each is checked in Sila")}
  {tile("SAR 243m", "to the budget for each 1% more customs duty collected", SEA)}
- {tile("SAR 1.10bn", "Sila&#39;s revenue in 2030; SAR 1.38bn in 2035")}
+ {tile("SAR 952m", "Sila&#39;s revenue in 2030; SAR 1.09bn in 2035")}
 </div>
 """, src="Imports: GASTAT (Argaam, Arab News, 2026). Import declarations: ZATCA annual report 2025. Customs duty: SAR 24.3bn in 2025, Ministry of Finance actuals (Argaam). Revenue: the slide &#8220;Revenue forecast&#8221;.")
 
@@ -584,7 +585,7 @@ slide(f"""
 # ================================================================================================= revenue streams
 # the forecast's own numbers (research/models/saudi-financials/plan.py), SAR m
 STREAMS = [("Pre-arrival check", "The importer, on every import shipment", "SAR 130 a shipment", "100% of imports from 2027: mandatory", (803.4, 803.4, 803.4)),
-           ("Declarations", "The importer, if Sila files its declaration", "SAR 300 a declaration", "4% in 2027, 16% in 2030, 31% in 2035", (74.16, 296.64, 574.74))]
+           ("Declarations", "The importer, if Sila files its declaration", "SAR 300 a declaration", "2% in 2027, 8% in 2030, 15.5% in 2035", (37.08, 148.32, 287.37))]
 SHOW = ("2027", "2030", "2035")
 
 
@@ -609,7 +610,7 @@ slide(f"""
 {title("A steady check fee and growing revenue from declarations")}
 {stream_rows()}
 {at(120, 600, 1680, f'<div style="border-radius:14px;background:#fff;border:1px solid {CARD_LINE};display:flex;align-items:center;gap:16px;padding:18px 26px">'
-    f'{ic("chart-no-axes-column", 26, SEA)}<span style="font-size:19px;line-height:1.45;color:{NAVY}"><b style="font-weight:600">What grows.</b> Every import shipment pays for the check from the first year: 6.18m × SAR 130 = SAR 803m a year, flat. Only the share of declarations Sila files grows: 4% in 2027, 31% in 2035, at the market&#39;s lowest price. The whole filing market: 6.18m × SAR 300–800 = SAR 1.9–4.9bn a year.</span></div>')}
+    f'{ic("chart-no-axes-column", 26, SEA)}<span style="font-size:19px;line-height:1.45;color:{NAVY}"><b style="font-weight:600">What grows.</b> Every import shipment pays for the check from the first year: 6.18m × SAR 130 = SAR 803m a year, flat. Only the share of declarations Sila files grows, and slowly, since companies may also file their own: 2% in 2027, 15.5% in 2035, at the market&#39;s lowest price. The whole filing market: 6.18m × SAR 300–800 = SAR 1.9–4.9bn a year.</span></div>')}
 {at(120, 740, 1680, f'<div class="card" style="padding:22px 30px;display:flex;align-items:center;gap:22px;background:{SEA_SOFT};border-color:{mix(SEA, .2, SEA_SOFT)}">{bubble("ban", 50, SEA, "#fff")}'
     f'<div><div style="font-size:21px;font-weight:600;color:{NAVY}">What Sila doesn&#39;t charge</div><p style="font-size:18px;line-height:1.45;color:{BODY};margin-top:4px">Storage, port and terminal charges, demurrage and customs duties stay with the warehouses, terminals, lines and the state. Sila works with their documents but collects none of these charges.</p></div></div>')}
 """, src="Model: research/models/saudi-financials/plan.py; import declarations: 6.18m in 2025 (ZATCA annual report 2025); broker prices SAR 300–800 (open price guides, 2025–26).")
@@ -649,11 +650,11 @@ slide(f"""
 YEARS = list(range(2027, 2036))
 DECLS = 6.18  # m import declarations a year (ZATCA, 2025)
 FILED = [1.0] * 9
-DECLARED = [.04, .08, .12, .16, .22, .25, .27, .29, .31]
+DECLARED = [.02, .04, .06, .08, .11, .125, .135, .145, .155]  # half the Russian plan's shares (owner, 22 Nov)
 FILING_R = [DECLS * s * 130 for s in FILED]        # SAR m
 DECL_R = [DECLS * s * 300 for s in DECLARED]
 TOTAL_R = [a + b_ for a, b_ in zip(FILING_R, DECL_R)]
-assert abs(TOTAL_R[3] - 1100.04) < 1e-6 and abs(TOTAL_R[-1] - 1378.14) < 1e-6 and abs(sum(TOTAL_R) - 10456.56) < 1e-6
+assert abs(TOTAL_R[3] - 951.72) < 1e-6 and abs(TOTAL_R[-1] - 1090.77) < 1e-6 and abs(sum(TOTAL_R) - 8843.58) < 1e-6
 f0 = lambda v: f"{v:,.0f}"
 pc = lambda v: f"{v * 100:g}%"
 
@@ -694,12 +695,12 @@ def plan_table(x=120, y=430, lab=330, bh=150):
 
 
 slide(f"""
-{title("Revenue forecast: SAR 1.10bn in 2030, SAR 1.38bn in 2035")}
+{title("Revenue forecast: SAR 952m in 2030, SAR 1.09bn in 2035")}
 <div style="position:absolute;left:120px;top:196px;width:1680px;display:grid;grid-template-columns:1fr 1fr;gap:28px">
 {formula("Pre-arrival check", [("6.18m", "import declarations a year"), ("100%", "mandatory for every import"), ("SAR 130", "a shipment")],
          "SAR 803m a year from 2027: the check is mandatory from the first year, so this part does not grow.")}
 {formula("Declarations", [("6.18m", "import declarations a year"), ("share", "filed by Sila"), ("SAR 300", "a declaration")],
-         "The only part that grows: 4% of declarations in 2027, 16% in 2030, 31% in 2035, at the market&#39;s lowest price.")}
+         "The only part that grows: 2% of declarations in 2027, 8% in 2030, 15.5% in 2035, at the market&#39;s lowest price.")}
 </div>
 {plan_table()}
 {at(120, 942, 1680, f'<p style="font-size:16px;line-height:1.5;color:{BODY}">Revenue before costs, in 2026 prices, with import declarations held at 2025&#39;s level; SAR {f0(sum(TOTAL_R))}m over 2027–2035 (about USD {sum(TOTAL_R) / 3.75 / 1000:.1f}bn). Revenue from banks and from other countries&#39; imports is not included.</p>')}

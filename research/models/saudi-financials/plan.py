@@ -14,12 +14,14 @@
 #   check fee            SAR 130 a shipment (about USD 35, CargoX's share of an Egyptian filing: USD 31-35, the Russian
 #                        plan's rule), paid by the importer on every import declaration from 2027.
 #   declarations         SAR 300 a declaration, the bottom of the open price guides (SAR 300-800 a commercial shipment):
-#                        4% of import declarations in 2027, 16% in 2030, 31% in 2035.
+#                        2% of import declarations in 2027, 8% in 2030, 15.5% in 2035: half the Russian plan's shares,
+#                        since Saudi companies may file their own declarations on FASAH and brokers are cheap (owner,
+#                        22 Nov).
 # The banks and the imports of other countries are not in these figures.
 YEARS = list(range(2027, 2036))
 IMPORT_DECL = 6.18e6
 CHECK_FEE, DECL_FEE = 130.0, 300.0
-DECL = {2027: .04, 2028: .08, 2029: .12, 2030: .16, 2031: .22, 2032: .25, 2033: .27, 2034: .29, 2035: .31}
+DECL = {2027: .02, 2028: .04, 2029: .06, 2030: .08, 2031: .11, 2032: .125, 2033: .135, 2034: .145, 2035: .155}
 CHECK, DECLARING = "Pre-arrival check", "Declarations"
 
 
