@@ -6,7 +6,7 @@ import { billForm, billOn, customsAt, DOC, docOn, docsNamed, dueWords, incotermO
 import { actName, adviceTotal, chargesOnImporter, creditOf, financedBy, heldOn, instructionWhat, payByOf, presentationDue, presentBy, requestName, returnFreeFrom, unpaidAdvice, unpaidCalls, unpaidInstruction, unpaidInstructionKind } from "../bank";
 import { setAtBank } from "./act-rules";
 import { heldNext } from "../bank-words";
-import { eblHeldDoc, eblPasser, lastEblStep, handOverBy, originalsAt, originalsRecord, originalsSending, originalsLine, originalsReceived, guaranteeStage, guaranteeLine, guaranteeBank, billIssuerOnFile, billShipper, billStage, draftBill, eblBackOnPaper, eblDocsOf, eblInSila, eblLive, eblOf, guaranteeOf, isEbl, originalsToReturn, telexRelease } from "../bills";
+import { eblHeldDoc, eblPasser, lastEblStep, handOverBy, originalsAt, originalsRecord, originalsSending, originalsLine, originalsReceived, guaranteeStage, guaranteeLine, guaranteeBank, deliveredOnGuarantee, billIssuerOnFile, billShipper, billStage, draftBill, eblBackOnPaper, eblDocsOf, eblInSila, eblLive, eblOf, guaranteeOf, isEbl, originalsToReturn, telexRelease } from "../bills";
 import { actsOf, adviceOf, advanceSentOf, cancelOutcome, collectingOf, collectionDeclinedBy, creditCancelOf, holdReleased, holdingBank, instructionOf, keptOf, maturityAnswer, paysAtMaturity, waiverOf, waives } from "../money";
 import { byDue, stepTitle, type StepKey } from "../process";
 import type { Bi } from "../../i18n";
@@ -148,7 +148,8 @@ const ACT_BODY: Record<string, (st: St, s: Shipment, now: number) => Msg | Msg[]
   "advance.pay": (st, s, now) => { const pf = rowDoc(st, s.checklist.find((x) => x.type === "PROFORMA" && docIn(x)));
     return msg("lead.planOf.680", { valid: { key: pf?.validUntil ? "yes" : "no" }, validUntil: { date: pf?.validUntil ?? new Date(now).toISOString() } }); },
   // (the goods taken against the bank's shipping guarantee: the original bills, once in, go one to the agent for it)
-  "originals.receive": (st, s) => { const g = guaranteeOf(s); if (!g || !s.agent) return undefined;
+  // (only once the agent has delivered against it, as the line says: before then the guarantee is only recorded)
+  "originals.receive": (st, s) => { const g = guaranteeOf(s); if (!g || !s.agent || !deliveredOnGuarantee(s)) return undefined;
     const from = originalsOwed(st, s)?.from ?? s.exporter, sent = originalsSending(s);
     const where = sent ? msg("lead.planOf.215", { name: { org: from, role: true }, courier: { code: sent.courier ?? "" }, day: { date: sent.at } }) : msg("lead.planOf.216", { name: { org: from, role: true } });
     return msg("lead.planOf.219", { agent: { org: s.agent, role: true }, bank: { org: g.bank ?? s.bank ?? s.importer, owns: true }, ref: { code: g.ref }, where: { msg: where } }); },
@@ -248,7 +249,7 @@ const paperBill = (st: St, s: Shipment) => { if (s.mode !== "sea" || s.billKind 
 /** What a document's sender reads under its step beyond its due day: the delivery order, what it is issued against. */
 const ROW_BODY: Partial<Record<DocType, (st: St, s: Shipment) => Msg | undefined>> = {
   // (against the bank's shipping guarantee, in place of an original: bills.ts guaranteeStage)
-  DO: (st, s) => guaranteeOf(s) && guaranteeStage(s) === "recorded" ? msg("plan.do.issue.sg", { importer: { org: s.importer }, bank: { org: guaranteeBank(s) ?? s.bank ?? s.importer }, ref: { code: guaranteeOf(s)!.ref }, original: { msg: anOriginal() } })
+  DO: (st, s) => guaranteeOf(s) && guaranteeStage(s) === "recorded" ? guaranteeDoLine(s, guaranteeOf(s)!.ref)
     : paperBill(st, s) ? msg("plan.do.issue.body", { bill: { text: billOn(s) } }) : undefined,
 };
 /** The shipper sent the line's draft back with a change asked: the line's to make. */
@@ -587,6 +588,11 @@ const WAIT_BODY: Record<string, (st: St, s: Shipment, org: string, now: number) 
 /** A sentence already worded (a fact's own line, as bills.ts words the guarantee): said as it is. */
 const say = (x: Bi): Msg => msg("lead.planOf.191", { part2: { text: x } });
 const anOriginal = (): Msg => msg("plan.anOriginal", { bill: { docType: "BL" } });
+/** The agent's delivery order under the bank's shipping guarantee: who collects it (the importer its title names, as "it",
+ * or its broker by name), against whose guarantee, in place of an original; the old lead says it the same (plan.ts). */
+export const guaranteeDoLine = (s: Shipment, ref: string): Msg => { const bank = guaranteeBank(s);
+  return msg("plan.do.issue.sg", { who: { key: s.broker ? "broker" : "it" }, broker: { org: s.broker ?? s.importer, role: true }, bank: { key: bank ? "named" : "its" },
+    bankOf: { org: bank ?? s.importer, owns: true }, ref: { code: ref }, original: { msg: anOriginal() } }); };
 
 /**
  * The bank's shipping guarantee as the carrier's agent and the issuing bank read it while it is out: the agent holds it
@@ -714,7 +720,9 @@ function leadWordsOf(st: St, s: Shipment, now: number, org: string, l: ReturnTyp
     return owed.length > 1 && owed.some((x) => x.row === a.row) ? msg("plan.sendMany", { docs: { list: owed.map((x) => ({ docType: x.act.doc! })) } }) : actMsg(s, a, "other", st); };
   // (the carrier's agent's delivery order waiting on the original bills: an original handed in is what it waits for,
   // whoever sends them)
-  if (mine && on && !("time" in on) && on.act.id.startsWith("originals.") && s.checklist.find((i) => i.key === l.act.row)?.type === "DO")
+  // (said to the agent that issues it: the broker or the importer collecting it from the agent reads the wait for the
+  // originals as any other)
+  if (mine && on && !("time" in on) && on.act.id.startsWith("originals.") && s.checklist.find((i) => i.key === l.act.row)?.type === "DO" && org !== s.broker && org !== s.importer)
     return { tone: "wait", title: msg("lead.planOf.453", { anOriginal: { msg: anOriginal() } }), ...(originalsLine(st, s, org) ? { body: msg("lead.planOf.756", { order: { docType: "DO" },
       where: { text: { en: upperFirst(originalsLine(st, s, org)!.en), ar: originalsLine(st, s, org)!.ar } },
       courier: { code: originalsSending(s)?.courier ?? "" },

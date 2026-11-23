@@ -37,7 +37,7 @@ import { flagsFor } from "./open";
 import { flagLine } from "./flag-words";
 import { actPlan } from "./workflow/act-plan";
 import { leadAct } from "./workflow/acts";
-import { rowsList } from "./workflow/act-words";
+import { guaranteeDoLine, rowsList } from "./workflow/act-words";
 import { fromActs } from "./workflow/source";
 
 // Every party's next step on a file, worked out from the file alone: the screens show it, the e-mails and lists can use
@@ -2415,7 +2415,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
     const isDO = i.type === "DO";
     // (the goods in before the original bills: issued against the bank's shipping guarantee)
     if (isDO && sg && me.org.id === s.agent) return { tone: "do", title: inLang(tx, msg("lead.planOf.692", { order: { docType: "DO" }, name: { org: s.importer } }), { st, s, viewer: me.org.id }),
-      body: inLang(tx, msg("lead.planOf.693", { part2: { text: { en: s.broker ? name(s.broker) : "It", ar: `${s.broker ? ` ${whoAr(s.broker)}` : ""}` } }, part3: { text: { en: sg?.bank ? owns(sgBank) : "its bank's", ar: sg?.bank ? sgBank : "بنكه" } }, ref: { code: `${sg.ref}` }, anOriginal: { text: anOriginal(s) } })),
+      body: inLang(tx, guaranteeDoLine(s, sg.ref), { st, s, viewer: me.org.id }),
       primary: { kind: "submit", key: i.key, label: inLang(tx, msg("lead.planOf.637")) }, secondary: { kind: "sheet", key: i.key, label: inLang(tx, msg("lead.planOf.665")) } };
     // what the carrier's agent gives, while no agent is named: the importer or its broker collects it there and adds it
     const fromCarrier = !fromQuestion(i) && (isBroker || isImporter) && st.rules.find((r) => r.id === i.rule)?.owner === "agent";
