@@ -115,6 +115,7 @@ export function observe(st: Pick<State, "requests" | "notices" | "bankSets" | "d
   // (a credit's documents returned to the seller take the eBL back with them: it passes to the bank again with the set it
   // presents again; UCP 600 Art. 16(c)(iii)(b))
   if (s.bank && eblReached(st, s, s.bank) && !(s.payment === "lc" && eblActiveHolder(st, s) === s.exporter)) e.add("ebl:to-bank");
+  if (s.sellerBank && s.sellerBank !== s.bank && eblReached(st, s, s.sellerBank)) e.add("ebl:to-seller-bank");
   if (eblActiveHolder(st, s) === s.importer || ebls.some((d) => surrenderAsk(d)?.by === s.importer)) e.add("ebl:with-importer");
   if (ebls.some((d) => (isSurrenderingEbl(d) && surrenderAsk(d)?.why === "delivery") || isSurrenderedEbl(d))) e.add("ebl:surrendering");
   if (ebls.some((d) => isSurrenderedEbl(d))) e.add("ebl:surrendered");
@@ -237,7 +238,7 @@ export function recorded(ev: string, types: string[]): boolean {
   if (k === "asked") { const [what, who] = v.split("@"); return (what === "seller-docs" && !who) || ((what === "transport" || types.includes(what)) && ["supplier", "importer", "bank", "agent", "forwarder", "broker", "other"].includes(who)); }
   if (k === "in") return ["seller-docs", "credit-docs", "bank-docs", "transport", "permits-first"].includes(v) || types.includes(v);
   if (k === "bank") return ["named", "taken", "received"].includes(v) || (BANK_ACTS as readonly string[]).includes(v);
-  return ["broker:in", "broker:asked", "broker:named", "broker:joined", "financing:asked", "financing:answered", "financing:granted", "financing:sold", "financing:clear", "credit:asked", "credit:in", "advance:said", "advance:received", "bill:in", "terms:given", "set:sent", "importer:honoured", "importer:refused", "draft:refused", "draft:held", "unpaid:advised", "unpaid:instructed", "unpaid:to-act", "unpaid:acted", "unpaid:held", "unpaid:paid", "delivered:free", "collection:over", "collection:ended", "ebl:none", "ebl:paper-asked", "originals:back", "goods:kept", "goods:instructed", "refusal:returning", "refusal:instructions", "refusal:acted", "credit:returned", "set:again", "customs:reviewed", "told:ready", "decl:draft", "decl:approved", "decl:filed"].includes(ev);
+  return ["broker:in", "broker:asked", "broker:named", "broker:joined", "financing:asked", "financing:answered", "financing:granted", "financing:sold", "financing:clear", "credit:asked", "credit:in", "advance:said", "advance:received", "bill:in", "terms:given", "set:sent", "importer:honoured", "importer:refused", "draft:refused", "draft:held", "unpaid:advised", "unpaid:instructed", "unpaid:to-act", "unpaid:acted", "unpaid:held", "unpaid:paid", "delivered:free", "collection:over", "collection:ended", "ebl:none", "ebl:paper-asked", "originals:back", "goods:kept", "goods:instructed", "refusal:returning", "refusal:instructions", "refusal:acted", "credit:returned", "set:again", "customs:reviewed", "ebl:to-seller-bank", "told:ready", "decl:draft", "decl:approved", "decl:filed"].includes(ev);
 }
 
 /** The choices a file was opened with, as the orders read them (flows.ts, where the file's steps read them too). */

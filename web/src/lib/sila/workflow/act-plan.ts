@@ -94,6 +94,8 @@ function placeOf(s: Shipment, me: Me, a: ActNow, label: (m: Msg) => string, mess
   const space = bankSpace(st, s, me.org.id), req = st.requests.filter((r) => r.shipment === s.id && r.to === me.org.id).pop();
   const sheet: Action = { kind: "link", href: `/broker/declaration/?id=${s.id}`, label: label(msg("lead.planOf.479")) };
   switch (id) {
+    // (the importer books the carriage itself under E and F terms: its dates, or a forwarder named to book it)
+    case "carriage.book": return { primary: { kind: "dates", label: label(msg("lead.bookCarriage.dates")) }, secondary: { kind: "details", label: label(msg("lead.planOf.643")), only: "forwarder" } };
     case "order.accept": return { primary: { kind: "link", href: "#order", label: label(msg("lead.planOf.653")) } };
     case "broker.accept": return { primary: { kind: "link", href: "/broker/requests/", label: label(msg("lead.planOf.15")) } };
     // (the appointment is signed with the broker chosen: the one the file waits for, confirmed; else one chosen now)
@@ -133,7 +135,7 @@ function placeOf(s: Shipment, me: Me, a: ActNow, label: (m: Msg) => string, mess
     case "bl.check": return { primary: { kind: "link", href: req ? `/request/?t=${req.token}#draft` : `/trade/bl/?id=${s.id}`, label: label(msg("lead.planOf.138")) } };
     case "ebl.release": case "ebl.give": return { primary: { kind: "link", href: me.via ? `/request/?t=${me.via}#ebl` : "/trade/#titles", label: label(msg("lead.planOf.239")) } };
     case "ebl.toPaper": return { primary: { kind: "link", href: me.via ? `/request/?t=${me.via}#ebl` : "/trade/#titles", label: label(msg("lead.planOf.239")) } };
-    case "ebl.pass": return { primary: { kind: "link", href: "/trade/#titles", label: label(msg("lead.planOf.239")) } };
+    case "ebl.pass": case "ebl.forward": return { primary: { kind: "link", href: "/trade/#titles", label: label(msg("lead.planOf.239")) } };
     case "ebl.surrender": { const doc = eblHeldDoc(st, s, me.org.id); return doc ? { primary: { kind: "surrender", doc: doc.id, label: label(msg("lead.planOf.688")) } } : {}; }
     case "ebl.issuePaper": case "ebl.accept": return { primary: { kind: "link", href: me.via ? `/request/?t=${me.via}#ebl` : "/trade/#asked", label: label(msg("lead.planOf.15")) } };
     // (the financing card on the bank's space for the file: its decision, and under Murabaha its sale)

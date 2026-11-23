@@ -277,6 +277,7 @@ export const EVENTS: Record<string, string> = {
   "issuer:verified": "Sila verified the company that issues the eBL",
   "shipper:verified": "Sila verified the eBL's shipper",
   "bank:verified": "Sila verified the bank the eBL passes to",
+  "ebl:to-seller-bank": "the eBL's title reached the seller's bank, which presents the documents",
   "ebl:to-bank": "the eBL's title reached the importer's bank",
   "ebl:with-importer": "the eBL's title is with the importer",
   "ebl:surrendering": "the eBL is being surrendered for the goods",

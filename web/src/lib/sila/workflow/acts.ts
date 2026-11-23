@@ -244,8 +244,13 @@ export const ACTS: Act[] = [
   { id: "bank.account", source: "Sila's eBL rulebook (verified parties); DCSA eBL 3.0 (platform participants)",
     by: "bank", who: (_st, s) => s.sellerBank ?? s.bank, stage: "payment", done: "bank:verified", outside: true, when: { payment: BANKS },
     if: (st, s) => !!(s.sellerBank ?? s.bank) && (eblOnFile(st, s) || eblInSila(s)) },
+  // (presented through the seller's own bank: the eBL reaches it first, and it passes the eBL on to the importer's bank
+  // with the documents it remits; URC 522 Art. 3, 6)
+  { id: "ebl.forward", source: "DCSA eBL 3.0 (transfer of title); URC 522 Art. 3, 6; UCP 600 Art. 7(c)",
+    by: "sellerBank", asks: "bank", stage: "payment", done: "ebl:to-bank|originals:held", due: ["ebl:to-seller-bank"], when: { payment: BANKS }, exit: ["ebl:paper", "credit:returned"],
+    if: (st, s) => !!s.sellerBank && s.sellerBank !== s.bank && (eblOnFile(st, s) || eblInSila(s)) },
   { id: "ebl.pass", source: "DCSA eBL 3.0 (transfer of title); UCP 600 Art. 14; URC 522 Art. 6",
-    by: "supplier", asks: "bank", stage: "payment", done: "ebl:to-bank|originals:held", due: ["set:sent", "bank:verified"], when: { payment: BANKS }, exit: ["ebl:paper", "credit:returned"], if: (st, s) => eblOnFile(st, s) || eblInSila(s) },
+    by: "supplier", asks: "bank", stage: "payment", done: "ebl:to-bank|ebl:to-seller-bank|originals:held", due: ["set:sent", "bank:verified"], when: { payment: BANKS }, exit: ["ebl:paper", "credit:returned"], if: (st, s) => eblOnFile(st, s) || eblInSila(s) },
   // (the title to the importer: from its bank once the documents are taken up, a bank's release under an eBL; else from
   // the seller itself, as the sale has it)
   { id: "ebl.release", tells: ["broker", "supplier", "issuer", "agent"], source: "DCSA eBL 3.0 (transfer of title); UCP 600 Art. 16; URC 522 Art. 7",

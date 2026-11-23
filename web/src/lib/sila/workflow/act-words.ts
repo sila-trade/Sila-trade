@@ -90,6 +90,7 @@ const onDraft = (x: BankSet | undefined) => !!x && (paysAtMaturity(x) === false 
 export const ACT_VALUES: Record<string, (s: Shipment, st?: Pick<State, "docs" | "bankSets">) => Record<string, Ref>> = {
   "collection.instruct": (s) => ({ bank: bank(s) }),
   "proceeds.remit": (s) => ({ seller: { org: s.exporter } }),
+  "ebl.forward": (s) => ({ bank: bank(s) }),
   "set.present": (s) => ({ bank: bank(s) }),
   "set.again": (s) => ({ bank: bank(s) }),
   "set.originals": (s) => ({ bank: bank(s) }),

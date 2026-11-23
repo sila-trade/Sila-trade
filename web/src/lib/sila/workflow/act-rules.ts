@@ -95,6 +95,7 @@ export const ACT_RULES: Record<string, Rule> = {
   "bl.check": (_st, s, a) => checksDraftBill(s, a) && billStage(s) === "checking",
   // (an eBL's title passes by its holder; its surrender is answered by the one it was asked of)
   "ebl.toPaper": (st, s, a) => canTransferEbl(st, a, eblOf(eblHeldDoc(st, s, a.org))),
+  "ebl.forward": (st, s, a) => a.org === s.sellerBank && canTransferEbl(st, a, eblOf(eblHeldDoc(st, s, a.org))),
   "ebl.pass": (st, s, a) => canTransferEbl(st, a, eblOf(eblHeldDoc(st, s, a.org))),
   "ebl.surrender": (st, s, a) => canTransferEbl(st, a, eblOf(eblHeldDoc(st, s, a.org))),
   "ebl.accept": (st, s, a) => eblDocsOf(st, s).some((d) => canAnswerSurrender(st, a, d)),
