@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { COMMANDS as ACTS, isSigned, type Entered, type NewParty, type NewShipment } from "@core/actions";
+import { COMMANDS as ACTS, isSigned, noticesFrom, type Entered, type NewParty, type NewShipment } from "@core/actions";
 import { formOf } from "./form";
 import { type EndStep, endingOf, stepNow } from "@core/ending";
 import { creditPending, actName, docsWithBank, againstTerms, bankSetDocs, creditOf, dueFrom, heldBack, importerAsk, maturityFrom, maturityOf, nextActs, notIn, presentationDue, presentBy, eblWithPresentation, returnFreeFrom, setFooter, setTransport, titleNextNow, unpaidInstruction } from "@core/bank";
@@ -18,6 +18,7 @@ import { fileContacts, leadFrom, planFor, type Plan } from "@core/plan";
 // (SILA_LEAD=acts: every check runs on the lead drawn from the act table for every file, the banks' too; =plan: on the
 // hand-written lead for every file; else as the platform reads it, docs/build/PROCESS-MODEL.md step 5)
 if (process.env.SILA_LEAD === "plan" || process.env.SILA_LEAD === "acts") leadFrom(process.env.SILA_LEAD);
+if (process.env.SILA_NOTICES === "acts" || process.env.SILA_NOTICES === "calls" || process.env.SILA_NOTICES === "outsideBanks") noticesFrom(process.env.SILA_NOTICES);
 import { originalsOwed } from "@core/originals";
 import { eblLive, guaranteeStage, originalsAt } from "@core/bills";
 import { fileViewHere, guideSteps, pageNames, pageThings, partyFilePage } from "@core/file-page";
@@ -4489,8 +4490,9 @@ on("paths")("the eBL's paths that go wrong", () => {
     COMMANDS.endorseEbl(st, actor("ningbo"), id, ebl()!.id, true);
     expect(ebl()?.ebl?.holder).toBe("gulf");
     const said = st.notices.filter((x) => x.href.includes(id) || x.title.en.includes(id)).map((x) => x.title.en);
-    expect(said.some((x) => /^eBL transferred/.test(x))).toBe(true);
-    expect(said.some((x) => /^eBL endorsed/.test(x))).toBe(false);
+    // (told as passed to it, never as endorsed: "eBL transferred", or as the act table says it, "handed over the eBL")
+    expect(said.some((x) => /^eBL transferred|handed over the eBL to/.test(x))).toBe(true);
+    expect(said.some((x) => /^eBL endorsed|endorsed the eBL/.test(x))).toBe(false);
   });
 
   it("the bill changed while the eBL is drafted: the draft is dropped, and the line uploads the paper bill instead", () => {

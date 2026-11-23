@@ -1,3 +1,4 @@
+import type { MailKind } from "../mail";
 import type { Bi } from "../../i18n";
 import { PAYMENT_KINDS, throughBanks, type ActsSeen, type ChecklistItem, type DocType, type Payment, type Shipment, type State } from "../types";
 import { CARRIAGE_TYPES } from "../catalog";
@@ -46,9 +47,6 @@ export type Act = {
    * follow it (customs the declaration and the release, once the file is shared with it; the broker the order; every
    * party on the title an eBL's passing). */
   tells?: (Role | "customs")[];
-  /** An act at its doer's choice whose opening is still told to it: the file sent in to customs, which reviews it if it
-   * chooses (the notice of a file reaching customs' desk). */
-  announce?: true;
   /** A step inside other companies' own dealings (the broker's draft of the declaration it then signs, the carrier and the
    * shipper on a draft bill, the seller's instruction to its bank, Sila's check of a company): its being done is told only
    * to whoever waits on it, and the importer hears of what comes of it, not of the step. */
@@ -56,6 +54,10 @@ export type Act = {
   /** One Sila takes for its doer with the document that completes it (the documents presented with the seller's last
    * one): its doer is told it is done, in its own words. */
   receipt?: true;
+  /** The e-mail its opening sends its doer (mail.ts: what it asks, and the button), where it isn't news ("update"): the order
+   * to accept, the declaration to prepare or approve, the documents presented to a bank. A document asked is "documents_asked",
+   * one sent back "correction". */
+  mail?: MailKind;
   /** Who asks for it, where the trade has someone ask (the consignee's side asks the carrier's agent for the delivery order). */
   asks?: Role;
   /** Its doer's alone, off Sila too: never taken over by whoever asked for it (a brokerage registers itself). */
@@ -352,7 +354,7 @@ export const ACTS: Act[] = [
     by: "broker", asks: "importer", stage: "declaration", done: "decl:draft", due: ["docs:ready"], optional: true, inner: true },
   // (customs reviews the file it was sent before the goods arrive, at its own choice: the importer and its broker are told)
   { id: "customs.review", tells: ["importer", "broker"], name: b("Review the file before arrival", "مراجعة الملف قبل الوصول"), source: "Kuwait customs pre-arrival processing; WCO SAFE Framework (advance information)",
-    by: "customs", stage: "arrival", done: "customs:reviewed", optional: true, announce: true, if: (_st, s) => atCustoms(s) },
+    by: "customs", stage: "arrival", done: "customs:reviewed", optional: true, if: (_st, s) => atCustoms(s) },
   { id: "declaration.approve", tells: ["customs"], name: b("Approve the customs declaration", "اعتماد البيان الجمركي"), source: "Kuwait customs (MicroClear); TRADE-FLOWS S14; CCL Art. 48 (the approvals the declaration needs)",
     by: "broker", stage: "declaration", done: "decl:approved", due: ["in:approvals", "goods:free"] },
   { id: "release.record", tells: ["broker", "customs"], name: b("Record the goods released by customs", "تسجيل إفراج الجمارك عن البضاعة"), source: "Kuwait customs (MicroClear release)",
@@ -559,7 +561,8 @@ export function producers(s: Shipment, acts: ActNow[], e: string): ActNow[] {
   const pending = acts.filter((a) => a.state !== "done");
   const own = pending.filter((a) => !a.row && a.act.done.split("|").some((d) => e.split("|").includes(d)));
   if (own.length) return own;
-  const rows = pending.filter((a) => !!a.row).map((a) => ({ a, i: s.checklist.find((x) => x.key === a.row)! }));
+  // (a row the file no longer has, as acts from before a change that took it off are read against the file after it: none)
+  const rows = pending.filter((a) => !!a.row).map((a) => ({ a, i: s.checklist.find((x) => x.key === a.row) })).filter((x): x is { a: ActNow; i: ChecklistItem } => !!x.i);
   const transport = (t: string) => CARRIAGE_TYPES.includes(t as never);
   const seller = (i: ChecklistItem) => i.owner === s.exporter && i.type !== "PROFORMA" && !BEFORE_PAYMENT.includes(i.type) && !transport(i.type);
   return rows.filter(({ i }) => e.split("|").some((x) => x === `in:${i.type}` || (x === "in:seller-docs" && seller(i)) || (x === "in:transport" && transport(i.type))

@@ -1,3 +1,4 @@
+import type { MailKind } from "../mail";
 import { counted, msg, renderBi, type Msg, type Ref } from "../msg";
 import { agencyDecides } from "../agency";
 import { surrenderee } from "../parties";
@@ -816,14 +817,21 @@ export function stepWords(st: St, s: Shipment, now: number): StepWords[] {
     now: x.state === "now" ? x.acts.filter((a) => a.state === "open" && !!a.org).map((a) => msg("plan.byWhom", { org: { org: a.org! }, act: { msg: actMsg(s, a, "other", st) } })) : [] }));
 }
 
-/** A notice the act table sends: to whom, and what it says. */
-export type ActNotice = { to: string; title: Msg; act: string };
+/** A notice the act table sends: to whom, what it says, the e-mail it makes, and the documents it asks for (their rows). */
+export type ActNotice = { to: string; title: Msg; act: string; mail: MailKind; asks?: string[] };
 
 /**
  * The notices a change on the file sends, from the acts alone (CMMN's human task and Pega's assignment, routed by the
  * row): an act that opens tells its doer, an act done tells whoever asked for it. Given the file's acts before and after.
  * One notice to a company for one change: what it is to do now, where something is; else what was done.
  */
+/** The e-mail an act's opening sends its doer: a document asked of it (or sent back to it), else its row's (acts.ts `mail`). */
+function opensMail(s: Shipment, a: ActNow): Pick<ActNotice, "mail" | "asks"> {
+  const row = a.row ? s.checklist.find((i) => i.key === a.row) : undefined;
+  if (row) return { mail: sentBack(row) ? "correction" : "documents_asked", asks: [row.key] };
+  return { mail: a.act.mail ?? "update" };
+}
+
 export function actNotices(st: St & Pick<State, "mandates">, s: Shipment, before: Acts, after: Acts, by?: string): ActNotice[] {
   const key = (a: ActNow) => `${a.act.id}|${a.row ?? ""}`;
   const was = new Map(before.map((a) => [key(a), a]));
@@ -852,31 +860,31 @@ export function actNotices(st: St & Pick<State, "mandates">, s: Shipment, before
       const tells = quiet ? [] : (a.act.tells ?? []).map((r) => (r === "customs" ? (atCustoms(s) ? CUSTOMS : undefined) : orgIn(s, r))).filter((x): x is string => !!x);
       const seers = doc && !quiet ? namedParties(s).filter((o) => seesDoc(st, s, o, doc)) : [];
       for (const to of new Set([...(asker ? [asker] : []), ...waiting, ...(a.act.optional || quiet ? [] : [s.importer]), ...tells, ...seers]))
-        if (to !== w.org && (!doc || seesDoc(st, s, to, doc))) told.push({ to, title: actMsg(s, w, "done", st), act: key(a) });
+        if (to !== w.org && (!doc || seesDoc(st, s, to, doc))) told.push({ to, title: actMsg(s, w, "done", st), act: key(a), mail: "update" });
       // (taken by Sila with the document its doer sent: its doer is told, in its own words)
-      if (a.act.receipt && !!w.org && sent.has(w.org)) todo.push({ to: w.org, title: actMsg(s, w, "yours", st), act: key(a) });
+      if (a.act.receipt && !!w.org && sent.has(w.org)) todo.push({ to: w.org, title: actMsg(s, w, "yours", st), act: key(a), mail: "update" });
     }
     const row = rowOf(a);
     // (a document newly asked of a company other than the importer: its request)
     if (row && a.state === "open" && w?.state !== "open" && !!a.org && a.org !== s.importer && !a.offline && (!acted.has(a.org) || sent.has(a.org))) asked.set(a.org, [...(asked.get(a.org) ?? []), a]);
     else if (row && a.state === "open" && acted.has(a.org)) continue;
-    else if (a.state === "open" && w?.state !== "open" && !a.offline && !!a.org && (!a.act.optional || a.act.announce) && !acted.has(a.org)) todo.push({ to: a.org, title: actMsg(s, a, "do", st), act: key(a) });
+    else if (a.state === "open" && w?.state !== "open" && !a.offline && !!a.org && !a.act.optional && !acted.has(a.org)) todo.push({ to: a.org, title: actMsg(s, a, "do", st), act: key(a), ...opensMail(s, a) });
     // (named to it while it still waits: the company newly named to the act hears what is coming, as the line or agent
     // named for the file is told what it will issue)
-    else if (a.state === "waiting" && !!w && w.org !== a.org && !!a.org && !a.offline && !a.act.optional && !acted.has(a.org)) todo.push({ to: a.org, title: actMsg(s, a, "do", st), act: key(a) });
+    else if (a.state === "waiting" && !!w && w.org !== a.org && !!a.org && !a.offline && !a.act.optional && !acted.has(a.org)) todo.push({ to: a.org, title: actMsg(s, a, "do", st), act: key(a), mail: "update" });
     // (a document given to another company to send or issue: the importer and its broker hear who does, and the seller
     // too for the transport document, its goods going to that carrier)
     const named = row ?? (a.act.doc && TRANSPORT_ITEMS.includes(a.act.doc) ? s.checklist.find((i) => i.type === a.act.doc) : undefined);
     if (named && a.state !== "done" && !!w && !!a.org && w.org !== a.org)
       for (const to of [s.importer, s.broker, ...(TRANSPORT_ITEMS.includes(named.type) ? [s.exporter] : [])])
-        if (to && to !== a.org && !acted.has(to)) told.push({ to, title: msg("title.askLine.2", { billOn: { text: named.label }, id: { org: a.org } }), act: key(a) });
+        if (to && to !== a.org && !acted.has(to)) told.push({ to, title: msg("title.askLine.2", { billOn: { text: named.label }, id: { org: a.org } }), act: key(a), mail: "update" });
   }
   for (const [to, rows] of asked) {
     // (who asks: the company whose open request names them, else the importer, whose file it is)
     const keys = rows.map((a) => a.row!), from = st.requests.find((r) => r.shipment === s.id && r.to === to && keys.some((k) => r.keys.includes(k)))?.from ?? s.importer;
     const proforma = acted.has(to) && after.some((a) => rowOf(a)?.type === "PROFORMA" && a.state === "done" && was.get(key(a))?.state !== "done" && was.get(key(a))?.org === to);
     const one = rows.length === 1 ? rowOf(rows[0]) : undefined;
-    todo.push({ to, act: rows.map(key).join(","), title: proforma ? msg("notice.askAfterProforma.1", { imp: { org: s.importer }, file: { code: s.id } })
+    todo.push({ to, act: rows.map(key).join(","), mail: "documents_asked", asks: keys, title: proforma ? msg("notice.askAfterProforma.1", { imp: { org: s.importer }, file: { code: s.id } })
       : one ? msg("notice.askFreight.1", { importer: { org: from }, label: { text: one.label, noun: true } })
       : msg("notice.nameForwarder.1", { org: { org: from, role: true }, count: counted("document", rows.length, "obj") }) });
   }
