@@ -1,9 +1,11 @@
 import { msg, type Msg, type Ref } from "../msg";
-import type { ChecklistItem, DocType, Shipment, State } from "../types";
+import type { BankSet, ChecklistItem, DocType, Shipment, State } from "../types";
 import { billForm, customsAt, DOC, papersFor } from "../catalog";
-import { presentationDue, requestName } from "../bank";
+import { presentationDue, requestName, unpaidAdvice, unpaidCalls, unpaidInstruction, unpaidInstructionKind } from "../bank";
+import { setAtBank } from "./act-rules";
 import { heldNext } from "../bank-words";
-import { billShipper } from "../bills";
+import { billShipper, eblLive, eblOf } from "../bills";
+import { holdingBank, paysAtMaturity } from "../money";
 import { stepTitle, type StepKey } from "../process";
 import type { Bi } from "../../i18n";
 import { actsNow, leadAct, orgIn, producers, stepsNow, type ActNow } from "./acts";
@@ -79,6 +81,8 @@ const bank = (s: Shipment): Ref => ({ org: s.bank ?? s.importer });
 const agent = (s: Shipment): Ref => ({ org: s.agent ?? s.line ?? s.importer });
 /** (the originals as the file owes them: the bills of lading, the certificates that go on paper, or both; originals.ts) */
 const owedWords = (s: Shipment, st?: Pick<State, "docs" | "bankSets">): Ref => ({ text: originalsWhat(s, (st && originalsOwed(st, s)) || { bills: true, certs: [] }), noun: true });
+/** Refused at the accepted draft's maturity: what the bank records, the seller instructs on and acts on is the draft. */
+const onDraft = (x: BankSet | undefined) => !!x && (paysAtMaturity(x) === false || unpaidAdvice(x)?.kind === "dishonoured");
 export const ACT_VALUES: Record<string, (s: Shipment, st?: Pick<State, "docs" | "bankSets">) => Record<string, Ref>> = {
   "collection.instruct": (s) => ({ bank: bank(s) }),
   "set.present": (s) => ({ bank: bank(s) }),
@@ -95,6 +99,20 @@ export const ACT_VALUES: Record<string, (s: Shipment, st?: Pick<State, "docs" | 
   "bl.check": (s) => ({ doc: { docType: billForm(s, "BL") } }),
   "bl.issue": (s) => ({ doc: { docType: billForm(s, "BL") } }),
   "financing.answer": (s) => ({ importer: { org: s.importer } }),
+  // (the importer's refusal, as the bank records it: the documents unpaid, the draft not accepted, or the accepted draft
+  // unpaid at maturity; the seller's instructions and the bank's act on them, on the documents or on the accepted draft)
+  "collection.unpaid": (s, st) => { const x = st && setAtBank(st, s); return { kind: { key: onDraft(x) ? "maturity" : s.collection === "da" ? "accept" : "other" } }; },
+  "goods.instruct": (s) => ({ bank: { org: holdingBank(s) ?? s.bank ?? s.importer } }),
+  "unpaid.instruct": (s, st) => { const x = st && setAtBank(st, s); return { bank: bank(s), what: { key: onDraft(x) ? "draft" : "other" } }; },
+  "ebl.toPaper": (s, st) => ({ line: { org: (st && eblOf(eblLive(st, s))?.carrier) || s.line || s.importer } }),
+  "unpaid.act": (s, st) => {
+    // (no instruction: the collection instruction's return, protested or not; else, 60 days on, returned or held still)
+    const x = st && setAtBank(st, s), ins = x ? unpaidInstruction(x) : undefined, standing = x ? unpaidCalls(s, x) : undefined;
+    const k = (x && unpaidInstructionKind(x)) ?? (standing === "return" || standing === "protest" ? standing : undefined);
+    const draft = !!x && unpaidAdvice(x)?.kind === "dishonoured";
+    const kind = k === "hold" ? (draft ? "draftHold" : "hold") : k === "amend" ? "amend" : k === "deliver" ? (ins?.drawee ? "drawee" : "deliver") : k === "protest" ? (draft ? "draftProtest" : "protest") : k === "return" ? (draft ? "draftReturn" : "return") : "other";
+    return { kind: { key: kind }, to: { code: ins?.to ?? "" }, importer: { org: s.importer }, seller: { org: s.exporter } };
+  },
   "murabaha.sell": (s) => ({ buyer: { org: s.importer } }),
   "bl.amend": (s) => ({ doc: { docType: billForm(s, "BL") } }),
   "credit.amend": () => ({ doc: { docType: "LC" } }),
@@ -206,7 +224,9 @@ export function leadWords(st: St, s: Shipment, now: number, org: string): LeadWo
     return { tone: "done", title: msg("lead.planOf.757"), ...(mine ? { body: msg("plan.next", { act: { msg: actMsg(s, l.act, "other", st) } }) } : {}) };
   }
   const by = on?.org ?? l.act.org;
-  const title = on && by ? msg("plan.waitingFor", { org: { org: by }, act: { msg: actMsg(s, on, "other", st) } }) : actMsg(s, l.act, "do", st);
+  // (another company's act it asked for, waiting on nothing it can name: that company, and its act)
+  const title = on && by ? msg("plan.waitingFor", { org: { org: by }, act: { msg: actMsg(s, on, "other", st) } })
+    : !mine && l.act.org ? msg("plan.waitingFor", { org: { org: l.act.org }, act: { msg: actMsg(s, l.act, "other", st) } }) : actMsg(s, l.act, "do", st);
   return { tone: "wait", title, ...(mine && on && on.act.id !== l.act.act.id ? { body: msg("plan.next", { act: { msg: actMsg(s, l.act, "other", st) } }) } : {}) };
 }
 

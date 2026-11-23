@@ -6,7 +6,7 @@ import { amendmentWaiting, isDeclared } from "../engine";
 import { brokerAwaited, isCancelled } from "../stage";
 import { eblReady } from "../kyb";
 import { declStage } from "../engine";
-import { billAmendAsked, billDraftOpen, billStage, draftBill, eblDocsOf, eblHeldDoc, eblOf } from "../bills";
+import { billAmendAsked, billDraftOpen, billStage, draftBill, eblDocsOf, eblHeldDoc, eblOf, surrenderAsk } from "../bills";
 import { nextActs, presentationDue } from "../bank";
 import type { BankActKind } from "../types";
 import { approveBlockers, canPrepare, fileBlockers, submitBlockers } from "../procedure";
@@ -14,7 +14,7 @@ import { refusals } from "../refuse";
 import {
   canAcceptOrder, canActOnSet, canAnswerCollection, canAnswerPresentation, canAnswerShipment, canConfirmPayment, canMarkPaid,
   canNameBank, canPresentNow, canReceiveBills, canReceiveOriginals, canRecordRelease, canSendAdvice, canSendOriginals,
-  canSendSetOriginals, canSetCollectionTerms, canAnswerFinancing, canRecordSale, canAnswerAppointment, actsAsImporter, canNameBroker, canAnswerAmendment, canSendCreditCancel, canAnswerCreditCancel, canRecordCreditCancel, canShare, canTransferEbl, canAnswerSurrender, issuesTheBill, ownsBill, checksDraftBill, canReleaseGoods, type Actor,
+  canSendSetOriginals, canSetCollectionTerms, releaseTargets, canAnswerFinancing, canRecordSale, canAnswerAppointment, actsAsImporter, canInstructCollection, canClose, instructsBankOnGoods, canNameBroker, canAnswerAmendment, canSendCreditCancel, canAnswerCreditCancel, canRecordCreditCancel, canShare, canTransferEbl, canAnswerSurrender, issuesTheBill, ownsBill, checksDraftBill, canReleaseGoods, type Actor,
 } from "../policy";
 
 /**
@@ -56,6 +56,11 @@ export const ACT_RULES: Record<string, Rule> = {
   // (paying is against the bank's advice of what it asks: actions.ts answerPresentation, "no_advice")
   "importer.honour": onSet((st, s, a, set) => canAnswerPresentation(st, s, a, set) && !!adviceOf(set)),
   "documents.release": bankAct("released", "accepted"),
+  "collection.unpaid": bankAct("unpaid", "dishonoured"),
+  "unpaid.instruct": onSet((st, s, a, set) => canInstructCollection(st, s, a, set)),
+  "unpaid.act": bankAct("presented", "returned", "delivered"),
+  "file.close": (st, s, a) => a.org === s.importer && canClose(st, s, a),
+  "goods.instruct": (st, s, a) => instructsBankOnGoods(st, s, a),
   "draft.pay": onSet((st, s, a, set) => canAnswerPresentation(st, s, a, set)),
   "draft.record": bankAct("paid"),
   "proceeds.remit": bankAct("remitted"),
@@ -70,6 +75,7 @@ export const ACT_RULES: Record<string, Rule> = {
   "bl.issue": (_st, s, a) => issuesTheBill(s, a) && billStage(s) === "approved",
   "bl.amend": (_st, s, a) => issuesTheBill(s, a) && billAmendAsked(s),
   "financing.answer": (st, s, a) => canAnswerFinancing(st, s, a),
+  "documents.sendOn": (st, s, a) => a.org === s.importer && releaseTargets(st, a, s).length > 0,
   "murabaha.sell": (st, s, a) => a.org === s.bank && canRecordSale(st, s, a),
   "credit.amend": (st, s, a) => { const lc = s.checklist.find((i) => i.type === "LC"); return !!lc && lc.owner === a.org && !!amendmentAsked(lc); },
   "amendment.answer": (st, s, a) => { const d = amendmentWaiting(st, s); return !!d && canAnswerAmendment(st, s, a, d.id); },
@@ -80,9 +86,11 @@ export const ACT_RULES: Record<string, Rule> = {
   "ebl.give": (st, s, a) => canTransferEbl(st, a, eblOf(eblHeldDoc(st, s, a.org))),
   "bl.check": (_st, s, a) => checksDraftBill(s, a) && billStage(s) === "checking",
   // (an eBL's title passes by its holder; its surrender is answered by the one it was asked of)
+  "ebl.toPaper": (st, s, a) => canTransferEbl(st, a, eblOf(eblHeldDoc(st, s, a.org))),
   "ebl.pass": (st, s, a) => canTransferEbl(st, a, eblOf(eblHeldDoc(st, s, a.org))),
   "ebl.surrender": (st, s, a) => canTransferEbl(st, a, eblOf(eblHeldDoc(st, s, a.org))),
   "ebl.accept": (st, s, a) => eblDocsOf(st, s).some((d) => canAnswerSurrender(st, a, d)),
+  "ebl.issuePaper": (st, s, a) => eblDocsOf(st, s).some((d) => surrenderAsk(d)?.why === "paper" && canAnswerSurrender(st, a, d)),
   "originals.receive": (st, s, a) => canReceiveBills(st, s, a),
   "declaration.prepare": (st, s, a) => canPrepare(st, s, a),
   // (signing prepares the declaration first where the broker hadn't: one step for a licensed broker, the sheet's)

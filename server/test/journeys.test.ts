@@ -21,6 +21,7 @@ import { originalsOwed } from "@core/originals";
 import { eblLive, guaranteeStage, originalsAt } from "@core/bills";
 import { fileViewHere, guideSteps, pageNames, pageThings, partyFilePage } from "@core/file-page";
 import { fileSteps } from "@core/workflow/act-plan";
+import { verifiedAccounts } from "@core/kyb";
 import { ownFilePage } from "@core/own-page";
 import { customsFilePage } from "@core/customs-page";
 import { declarationSheetPage } from "@core/declaration-page";
@@ -2723,10 +2724,10 @@ function moveOnce(): boolean {
   // the collection ended with the eBL still live: its holder ends it, so the file can close (the seller, its documents back
   // unpaid; the bank, the documents released to a party not on Sila, as its step says), asking the line for paper originals
   const liveEbl = eblLive(st, s), keeper = liveEbl?.ebl?.state === "active" ? liveEbl.ebl.holder : undefined;
-  if (keeper && ((keeper === s.exporter && /returned the documents to .* unpaid|released the documents to another party/.test(over?.title ?? "")) || /^Get the eBL to /.test(planOf(keeper)?.title ?? ""))) {
+  if (keeper && ((keeper === s.exporter && /returned the documents to .* unpaid|released the documents to another party/.test(over?.title ?? "")) || /^Get the eBL to |for paper originals in place of the eBL$/.test(planOf(keeper)?.title ?? ""))) {
     doing(keeper, "asks the line for paper originals in place of the eBL: the sale is off", () => COMMANDS.eblToPaper(st, actor(keeper), id, liveEbl!.id)); return true;
   }
-  if (over?.tone === "fix" && !rules.bankKeepsGoods(st, s) && /returned the documents to .* unpaid|released the documents to another party/.test(over.title)) { doing(imp, "cancels the file: the sale is off", () => COMMANDS.cancelShipment(st, actor(imp), id, "The sale is off: the collection ended unpaid")); return true; }
+  if (((over?.tone === "fix" && /returned the documents to .* unpaid|released the documents to another party/.test(over.title)) || (over?.tone === "do" && over.title === "Close the file")) && !rules.bankKeepsGoods(st, s)) { doing(imp, "cancels the file: the sale is off", () => COMMANDS.cancelShipment(st, actor(imp), id, "The sale is off: the collection ended unpaid")); return true; }
   // goods of an origin the law bars, as the supplier's documents state it: the importer cancels the file, as its step says
   if (over?.title === "Imports of these goods are suspended" && pace === "ban-cancels") { ofItsOwn(imp, "cancels the file: the goods are banned", () => COMMANDS.cancelShipment(st, actor(imp), id, "Imports of these goods are suspended")); return true; }
   if (over?.tone === "fix" && over.title === "These goods can't be imported") { doing(imp, "cancels the file: the goods are of a barred origin", () => COMMANDS.cancelShipment(st, actor(imp), id, "Goods of a barred origin")); return true; }
@@ -3084,7 +3085,8 @@ function moveOnce(): boolean {
     // draft protested; an accepted draft unpaid at maturity protested, or held while the buyer may still pay it; or, its
     // 60 days let run, no instruction at all
     const x = sets()[0], held = pace === "held-returned" && x?.instruction?.kind === "hold" && !once.has("held-then-returned");
-    if ((p?.tone === "do" || p?.tone === "fix" || held) && p?.primary?.label === "Instruct the bank" && x && pace !== "unpaid-lapsed") {
+    // (held, the seller changes its instruction of its own: from its bank card, whatever its step says)
+    if ((((p?.tone === "do" || p?.tone === "fix") && p?.primary?.label === "Instruct the bank") || (held && org === s.exporter)) && x && pace !== "unpaid-lapsed") {
       const second = pace === "unpaid-again-refused" && (x.acts ?? []).filter((k) => k.kind === "unpaid").length > 1;
       const [what, kind, note, terms]: [string, UnpaidInstruction, string, Parameters<typeof COMMANDS.instructCollection>[6]] =
         held ? ["instructs the bank to return the documents after all", "return", "The buyer won't pay after all", {}]
@@ -3097,10 +3099,11 @@ function moveOnce(): boolean {
       if (held) once.add("held-then-returned");
       (held ? ofItsOwn : doing)(org, what, () => COMMANDS.instructCollection(st, actor(org), id, x.id, kind, note, terms)); return true;
     }
-    if (p?.tone === "do" && p.primary?.kind === "link" && p.primary.href === "#collection") { doing(org, "gives its collection instruction", () => COMMANDS.setCollectionTerms(st, actor(org), id, how.collect === "terms"
+    // (the proceeds account: one Sila verified for the seller where it has any, picked as the form offers them; else typed)
+    if (p?.tone === "do" && p.primary?.kind === "link" && p.primary.href === "#collection") { const account = verifiedAccounts(st.orgs[org])[0]?.iban ?? "CN12 3456 7890"; doing(org, "gives its collection instruction", () => COMMANDS.setCollectionTerms(st, actor(org), id, how.collect === "terms"
       // its own terms: the drawee bears the charges, protest if unpaid, the documents back if refused, a draft at 90 days from the bill's date
-      ? { account: "CN12 3456 7890", charges: "drawee", protest: true, onUnpaid: "return", ...(file().collection === "da" ? { tenor: { days: 90, from: "bl" as const } } : {}) }
-      : { account: "CN12 3456 7890", charges: "drawer", protest: false, onUnpaid: "hold", ...(file().collection === "da" ? { tenor: { days: 60, from: "sight" as const } } : {}) })); return true; }
+      ? { account, charges: "drawee", protest: true, onUnpaid: "return", ...(file().collection === "da" ? { tenor: { days: 90, from: "bl" as const } } : {}) }
+      : { account, charges: "drawer", protest: false, onUnpaid: "hold", ...(file().collection === "da" ? { tenor: { days: 60, from: "sight" as const } } : {}) })); return true; }
   }
   // the banks: what the bank records next on the documents presented to it, the importer's answer first
   const set = sets()[0];

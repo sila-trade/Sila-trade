@@ -151,6 +151,8 @@ export type Action =
   | { kind: "payment"; act: "paid" | "arrived"; label: string }
   /** the seller instructs the bank its goods are consigned to, once its collection ended unpaid (instructBankOnGoods) */
   | { kind: "goodsInstruction"; label: string }
+  /** closing the file, the sale off: the file page's close dialog */
+  | { kind: "close"; label: string }
 
 
 /**

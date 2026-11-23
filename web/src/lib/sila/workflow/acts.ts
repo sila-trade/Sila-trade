@@ -2,17 +2,18 @@ import type { Bi } from "../../i18n";
 import { PAYMENT_KINDS, throughBanks, type ActsSeen, type ChecklistItem, type DocType, type Payment, type Shipment, type State } from "../types";
 import { CARRIAGE_TYPES } from "../catalog";
 import { sellerCarries } from "../incoterms";
-import { BEFORE_PAYMENT } from "../bank";
+import { BEFORE_PAYMENT, unpaidAdvice, unpaidCalls, unpaidInstruction } from "../bank";
 import { brokerAwaited, clearanceOf, clearanceParty, openedShipped } from "../stage";
 import { isApproval, permitsFirst, type StepKey } from "../process";
 import { AGENT_ISSUES, dueOf, rowSender, fromFiling, gateOf, isOpen, MADE_FROM, ON_ARRIVAL } from "../engine";
-import { isRequested } from "../rows";
+import { isRequested, requestOpen } from "../rows";
+import { releasePlan } from "../view";
 import { choicesOf, holds, ORDERS } from "./flows";
 import { observe, paperToBank } from "./trace";
-import { billAmendAsked, billIssuerOnFile, billShipper, draftBill, eblDocsOf, eblInSila, eblOnFile } from "../bills";
+import { billAmendAsked, billIssuerOnFile, billShipper, draftBill, eblDocsOf, eblHolderOf, eblInSila, eblLive, eblOnFile, surrenderAsk } from "../bills";
 import { billRow } from "../catalog";
 import { originalsOwed } from "../originals";
-import { amendmentOf, bankHoldOf, creditCancelOf, financingGranted, financingKind, financingOf } from "../money";
+import { amendmentOf, bankHoldOf, creditCancelOf, financingGranted, financingKind, financingOf, presentedOn, replacementOf } from "../money";
 import { amendmentAsked } from "../rows";
 
 /**
@@ -26,7 +27,7 @@ import { amendmentAsked } from "../rows";
  */
 
 /** The part a company plays on a file: who does an act, and who asks for it. */
-export type Role = "importer" | "supplier" | "broker" | "awaited" | "arranger" | "forwarder" | "line" | "agent" | "bank" | "sellerBank" | "clearing" | "booking" | "issuer" | "shipper";
+export type Role = "importer" | "supplier" | "broker" | "awaited" | "arranger" | "other" | "forwarder" | "line" | "agent" | "bank" | "sellerBank" | "clearing" | "booking" | "issuer" | "shipper";
 
 /** One act of the case plan. `done`: the event (trace.ts observe) that says it happened ("a|b": either). */
 export type Act = {
@@ -67,12 +68,22 @@ export type Act = {
    * carriage is open from the start, though it is done by the goods' loading. */
   entry?: string[];
   /** A condition on the file it is on beyond its choices (CMMN's if-part): the originals on paper to the bank. */
-  if?: (st: Pick<State, "docs">, s: Shipment) => boolean;
+  if?: (st: Pick<State, "docs"> & Partial<Pick<State, "orgs" | "mandates" | "bankSets">>, s: Shipment) => boolean;
 };
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 /** The payments that go through the banks (types.ts throughBanks). */
 const BANKS: Payment[] = PAYMENT_KINDS.filter((p) => throughBanks({ payment: p }));
+/** A collection's documents at the importer's bank: the latest set presented to it. */
+const collectionSet = (st: Partial<Pick<State, "bankSets">>, s: Shipment) => s.payment !== "cad" || !s.bank ? undefined
+  : (st.bankSets ?? []).filter((x) => x.shipment === s.id && x.to === s.bank && !replacementOf(x)).sort((a, z) => (presentedOn(z) ?? "").localeCompare(presentedOn(a) ?? ""))[0];
+/** A collection refused on the file: by the importer, or recorded unpaid by its bank (URC 522 Art. 26). */
+const unpaidOn = (st: Partial<Pick<State, "bankSets">>, s: Shipment) => { const x = collectionSet(st, s); return !!x && (x.drawee?.pay === false || x.atMaturity?.pay === false || !!unpaidAdvice(x)); };
+/** The collection over with the documents away from the importer: returned to the seller, or released to another party. */
+const overOn = (st: Partial<Pick<State, "bankSets">>, s: Shipment) => { const x = collectionSet(st, s); return !!x && (x.acts ?? []).some((k) => k.kind === "returned" || (k.kind === "delivered" && !x.instruction?.drawee)) && !(x.acts ?? []).some((k) => k.kind === "released" || k.kind === "accepted" || k.kind === "paid"); };
+/** The seller's collection instruction already says what the bank does with them unpaid (return them, protested or not),
+ * and it hasn't instructed otherwise: there is nothing for it to instruct. */
+const standingReturn = (st: Partial<Pick<State, "bankSets">>, s: Shipment) => { const x = collectionSet(st, s); const k = x && !unpaidInstruction(x) ? unpaidCalls(s, x) : undefined; return k === "return" || k === "protest"; };
 
 /**
  * The acts other than sending a document of the checklist (those are rows of the file's own checklist: `docActs`).
@@ -131,7 +142,7 @@ export const ACTS: Act[] = [
   { id: "collection.present", name: b("Present the documents to the drawee", "تقديم المستندات إلى المسحوب عليه"), source: "URC 522 Art. 5",
     by: "bank", stage: "payment", done: "bank:presented", due: ["originals:held"], when: { payment: ["cad"] } },
   { id: "importer.honour", name: b("Pay or accept against the documents", "السداد أو القبول مقابل المستندات"), source: "UCP 600 Art. 7, 16; URC 522 Art. 10–11",
-    by: "importer", asks: "bank", stage: "payment", done: "importer:honoured", due: ["bank:advised|bank:presented"], when: { payment: BANKS } },
+    by: "importer", asks: "bank", stage: "payment", done: "importer:honoured", due: ["bank:advised|bank:presented"], exit: ["importer:refused", "bank:returned", "bank:delivered"], when: { payment: BANKS } },
   // (the importer's financing from its bank, asked with the file or later: the bank decides it under its own reference;
   // under Murabaha it buys the goods and sells them to the importer before it releases the documents; AAOIFI Shari'ah
   // Standard No. 8 (Murabaha), the sale after the bank owns the goods)
@@ -139,14 +150,42 @@ export const ACTS: Act[] = [
     by: "bank", asks: "importer", stage: "payment", done: "financing:answered", due: ["financing:asked"], when: { payment: BANKS }, if: (_st, s) => !!financingOf(s) },
   { id: "murabaha.sell", name: b("Sell the goods to the importer under Murabaha", "بيع البضاعة إلى المستورد مرابحةً"), source: "AAOIFI Shari'ah Standard No. 8 (Murabaha) 3/1, 4/1",
     by: "bank", asks: "importer", stage: "payment", done: "financing:sold", due: ["financing:granted", "in:transport"], when: { payment: BANKS }, if: (_st, s) => financingKind(s) === "murabaha" && financingGranted(s) !== false },
+  // (the importer that holds the documents to send itself: each goes on to the parties that use it, its broker first;
+  // there while any waits for it: view.ts releasePlan)
+  { id: "documents.sendOn", name: b("Send the documents on", "إرسال المستندات"), source: "The importer's choice to send its documents on itself (view.ts toRelease)",
+    by: "importer", stage: "papers", done: "docs:sent-on", entry: [], if: (st, s) => !!st.orgs && !!releasePlan({ docs: st.docs, orgs: st.orgs, mandates: st.mandates ?? [] }, s)?.plan.length },
   { id: "documents.release", name: b("Release the documents", "الإفراج عن المستندات"), source: "UCP 600 Art. 16; URC 522 Art. 7",
-    by: "bank", asks: "importer", stage: "payment", done: "bank:released|bank:accepted", due: ["financing:clear"], when: { payment: BANKS }, if: (st, s) => !eblOnFile(st, s) && !eblInSila(s) },
+    by: "bank", asks: "importer", stage: "payment", done: "bank:released|bank:accepted", due: ["financing:clear"], exit: ["importer:refused", "bank:returned", "bank:delivered"], when: { payment: BANKS }, if: (st, s) => !eblOnFile(st, s) && !eblInSila(s) },
+  // (refused: the documents unpaid, the draft not accepted, or the accepted draft unpaid at maturity, the bank records it
+  // and the seller is told; it holds them for the seller's instruction, or acts on the one its collection instruction gave,
+  // and without one in 60 days may return them; the collection over with the documents elsewhere, the sale is off and its
+  // importer closes the file: URC 522 Art. 26(c))
+  { id: "collection.unpaid", name: b("Record the documents unpaid", "تسجيل المستندات غير مسددة"), source: "URC 522 Art. 26(c)(ii) (advice of non-payment or non-acceptance)",
+    by: "bank", asks: "supplier", stage: "payment", done: "unpaid:advised", entry: [], due: ["importer:refused|draft:refused"], exit: ["unpaid:paid"], when: { payment: ["cad"] }, if: (st, s) => unpaidOn(st, s) },
+  { id: "unpaid.instruct", name: b("Instruct the bank on the unpaid documents", "إعطاء البنك التعليمات بشأن المستندات غير المسددة"), source: "URC 522 Art. 26(c)(iii)",
+    by: "supplier", asks: "bank", stage: "payment", done: "unpaid:instructed|unpaid:held|unpaid:acted", entry: [], due: ["unpaid:advised"], exit: ["bank:returned", "bank:delivered", "unpaid:paid"], when: { payment: ["cad"] },
+    if: (st, s) => unpaidOn(st, s) && !standingReturn(st, s) },
+  { id: "unpaid.act", name: b("Act on the seller's instructions", "التصرف وفق تعليمات البائع"), source: "URC 522 Art. 26(c)(iii)",
+    by: "bank", stage: "payment", done: "unpaid:acted", entry: [], due: ["unpaid:to-act|unpaid:instructed"], exit: ["unpaid:paid"], when: { payment: ["cad"] }, if: (st, s) => unpaidOn(st, s) },
+  // (the goods consigned to the bank, the documents back with the seller: the seller says where they go, the bank
+  // releases them there; URC 522 Art. 10, owner, 13 November)
+  { id: "goods.instruct", name: b("Instruct the bank on the goods consigned to it", "إعطاء البنك التعليمات بشأن البضاعة المرسلة إليه"), source: "URC 522 Art. 10",
+    by: "supplier", asks: "bank", stage: "payment", done: "goods:instructed|goods:free", entry: [], due: ["goods:kept"], when: { payment: ["cad"] }, if: (st, s) => !!bankHoldOf(s) && overOn(st, s) },
+  { id: "ebl.issuePaper", name: b("Issue paper originals in place of the eBL", "إصدار أصول ورقية بدلاً من سند الشحن الإلكتروني"), source: "DCSA eBL 3.0 (switch to paper); Sila's eBL rulebook",
+    by: "line", who: (st, s) => eblDocsOf(st, s).map((d) => surrenderAsk(d)).find((x) => x?.why === "paper")?.to, stage: "shipping", done: "ebl:paper|ebl:none", entry: [], due: ["ebl:paper-asked"],
+    if: (st, s) => eblDocsOf(st, s).some((d) => surrenderAsk(d)?.why === "paper") },
+  { id: "file.close", name: b("Close the file", "إغلاق الملف"), source: "URC 522 Art. 26 (the collection ended unpaid); the sale off between its parties",
+    by: "importer", stage: "payment", done: "cancelled", entry: [], due: ["collection:ended", "ebl:none"], when: { payment: ["cad"] }, if: (st, s) => overOn(st, s) },
+  // (the collection over with an eBL still live: its holder ends it, the seller with its documents back, or the bank that
+  // released them to a party not on Sila, asking the line for paper originals in its place; policy.ts eblLive)
+  { id: "ebl.toPaper", name: b("Ask the line for paper originals in place of the eBL", "طلب أصول ورقية من الخط بدلاً من سند الشحن الإلكتروني"), source: "DCSA eBL 3.0 (switch to paper); Sila's eBL rulebook",
+    by: "supplier", who: (st, s) => eblHolderOf(eblLive(st, s)), stage: "payment", done: "ebl:none", entry: [], due: ["collection:over"], when: { payment: ["cad"] }, if: (st, s) => overOn(st, s) && !!eblLive(st, s) },
   { id: "draft.pay", name: b("Pay the accepted draft at maturity", "سداد الكمبيالة المقبولة عند الاستحقاق"), source: "URC 522 Art. 6, 11",
-    by: "importer", asks: "bank", stage: "payment", done: "draft:paid|bank:paid", due: ["bank:accepted", "maturing"], when: { payment: ["cad"], collection: ["da"] } },
+    by: "importer", asks: "bank", stage: "payment", done: "draft:paid|bank:paid", due: ["bank:accepted", "maturing"], exit: ["draft:refused", "bank:returned"], when: { payment: ["cad"], collection: ["da"] } },
   { id: "draft.record", name: b("Record the draft's payment", "تسجيل سداد الكمبيالة"), source: "URC 522 Art. 16",
-    by: "bank", stage: "payment", done: "bank:paid", due: ["matured"], when: { payment: ["cad"], collection: ["da"] } },
+    by: "bank", stage: "payment", done: "bank:paid", due: ["matured"], exit: ["draft:refused", "draft:held", "bank:returned"], when: { payment: ["cad"], collection: ["da"] } },
   { id: "proceeds.remit", name: b("Remit the proceeds", "تحويل حصيلة التحصيل"), source: "URC 522 Art. 16",
-    by: "bank", asks: "supplier", stage: "payment", done: "bank:remitted", when: { payment: ["cad"] } },
+    by: "bank", asks: "supplier", stage: "payment", done: "bank:remitted", exit: ["bank:returned", "delivered:free"], when: { payment: ["cad"] } },
   // (the originals that go to the importer direct, by courier or with the truck: the bills, and the certificates on paper)
   { id: "originals.send", source: "Hague-Visby Art. III(3); TRADE-FLOWS P1.4; originals.ts originalsOwed",
     by: "supplier", who: (st, s) => originalsOwed(st, s)?.from, asks: "importer", stage: "shipping", done: "originals:sent|bill:in", if: (st, s) => originalsOwed(st, s)?.how !== undefined && originalsOwed(st, s)?.how !== "bank" },
@@ -188,7 +227,7 @@ export const ACTS: Act[] = [
     by: "agent", asks: "importer", stage: "arrival", done: "ebl:surrendered", due: ["ebl:surrendering"], exit: ["ebl:paper"], if: (st, s) => eblOnFile(st, s) || eblInSila(s) },
   // (goods consigned to the importer's bank, by air or road: released by it once the documents are, URC 522 Art. 10)
   { id: "goods.release", source: "URC 522 Art. 10 (goods consigned to the bank); the bank's release to the importer",
-    by: "bank", asks: "importer", stage: "arrival", done: "goods:free", due: ["bank:released|bank:accepted"], if: (_st, s) => !!bankHoldOf(s) },
+    by: "bank", asks: "importer", stage: "arrival", done: "goods:free", due: ["bank:released|bank:accepted|goods:instructed"], if: (_st, s) => !!bankHoldOf(s) },
   { id: "do.collect", name: b("Collect the delivery order", "استلام إذن التسليم"), source: "the carrier's agent's counter: the consignee's side settles the charges and, against a bill of lading, hands in an original; TRADE-FLOWS S13",
     by: "clearing", stage: "arrival", done: "in:DO", when: { mode: ["sea", "air"] }, outside: true, onSila: "agent" },
   { id: "declaration.prepare", name: b("Prepare the customs declaration", "إعداد البيان الجمركي"), source: "Kuwait customs (MicroClear); TRADE-FLOWS S14",
@@ -214,6 +253,8 @@ export function orgIn(s: Shipment, role: Role): string | undefined {
     case "awaited": return brokerAwaited(s) ?? s.broker;
     // (the party the importer left the clearance to, which names the brokerage)
     case "arranger": return clearanceParty(s);
+    // (a company with no other part on the file: its rows name it)
+    case "other": return undefined;
     case "forwarder": return s.forwarder;
     case "line": return s.line;
     case "agent": return s.agent;
@@ -258,8 +299,9 @@ export function docActs(s: Shipment): Act[] {
   const roleOf = (org: string): Role | undefined => org === s.exporter || s.suppliers?.includes(org) ? "supplier" : org === s.importer ? "importer"
     : org === s.forwarder ? "forwarder" : org === s.agent ? "agent" : org === s.line ? "line" : org === s.bank ? "bank" : org === s.broker ? "broker" : undefined;
   // (what follows the declaration, an agency's release or a land pre-clearance, is done in other systems: never an act here)
-  return s.checklist.filter((i) => !!roleOf(i.owner) && gateOf(i) !== "release" && !fromFiling(i)).map((i) => ({
-    id: `send.${i.key}`, source: "the file's checklist", by: roleOf(i.owner)!, doc: i.type as DocType,
+  // (a company asked for a document that has no other part on the file, an inspection company: its row is its act too)
+  return s.checklist.filter((i) => gateOf(i) !== "release" && !fromFiling(i)).map((i) => ({
+    id: `send.${i.key}`, source: "the file's checklist", by: roleOf(i.owner) ?? "other", doc: i.type as DocType,
     // (who asks for it: whoever asked for the row; the delivery order, the consignee's side, its broker where it has one)
     // (the transport document, whoever books the carriage: the seller under C and D terms, else the buyer; Incoterms 2020 A4/B4)
     asks: (i.asker && roleOf(i.asker)) || (AGENT_ISSUES.includes(i.type) && (s.broker || brokerAwaited(s)) ? "broker"
@@ -344,7 +386,9 @@ export function actsNow(st: Pick<State, "requests" | "notices" | "bankSets" | "d
     // (an act taken up before its time waits for nothing else but the time: it is open, and done once the time has come)
     const early = !!act.early && on.length > 0 && on.every((e) => !!TIMES[e] && before(s, [e]).every((x) => has(ev, x)));
     // (a company not on Sila, and not asked by a link either, does nothing in Sila: its act falls to whoever asked for it)
-    const by = row ? rowSender(s, row) : act.who?.(st, s) ?? orgIn(s, act.by), off = !!by && !!st.orgs[by] && !reachableOn(st, by, s);
+    // (a row is sent by the company it was asked of by link where that isn't its owner, else by its sender)
+    const askedOf = row ? st.requests.find((r) => r.shipment === s.id && requestOpen(r) && r.keys.includes(row.key) && r.to !== row.owner)?.to : undefined;
+    const by = row ? askedOf ?? rowSender(s, row) : act.who?.(st, s) ?? orgIn(s, act.by), off = !!by && !!st.orgs[by] && !reachableOn(st, by, s);
     const asker = act.asks ? orgIn(s, act.asks) : undefined;
     return { act, org: off && asker ? asker : by, row: row?.key, state: done ? "done" as const : on.length && !early ? "waiting" as const : "open" as const, on, ...((off && asker) || act.outside ? { offline: true as const } : {}) };
   }).filter((a) => a.state === "done" || !a.act.exit?.some((e) => has(ev, e)));

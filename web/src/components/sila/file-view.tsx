@@ -852,6 +852,7 @@ export function FileView({ s, me, back, actions }: { s: Shipment; me: Me; back?:
   const [details, setDetails] = useState<false | "all" | "forwarder">(false);
   // (the booking's dates, from the step leading the page: the same form the file's facts open)
   const [dating, setDating] = useState(false);
+  const [closing, setClosing] = useState(false);
   // a link to #broker (the home's "Confirm the broker for shipment …") opens the shipment on its broker choice
   const choosable = !s.broker && s.importer === me.org.id;
   useEffect(() => {
@@ -904,7 +905,7 @@ export function FileView({ s, me, back, actions }: { s: Shipment; me: Me; back?:
   // (each card as its block draws it: its words from the block, its form and buttons its own)
   const draw = (b: PageBlock): React.ReactNode => {
     switch (b.id) {
-      case "the step leading the page": return <NextStep s={s} me={me} onSubmit={setSubmitKey} onRemind={remind} onMessage={message} onOpen={setSheetKey} onBroker={() => setChoosing(true)} onDetails={(only) => setDetails(only ?? "all")} onDates={() => setDating(true)} />;
+      case "the step leading the page": return <NextStep s={s} me={me} onSubmit={setSubmitKey} onRemind={remind} onMessage={message} onOpen={setSheetKey} onBroker={() => setChoosing(true)} onDetails={(only) => setDetails(only ?? "all")} onDates={() => setDating(true)} onCloseFile={() => setClosing(true)} />;
       // (paid in advance: the importer's "I have paid", where the next step isn't already the payment)
       case "the advance payment": return <AdvancePayment s={s} me={me} card={b.card as AdvanceCard} />;
       case "how this import goes": return <Guide s={s} me={me} onOpen={setSheetKey} />;
@@ -976,6 +977,7 @@ export function FileView({ s, me, back, actions }: { s: Shipment; me: Me; back?:
       {choosing && <BrokerModal s={s} me={me} onClose={closeChoosing} />}
       {details && <DetailsModal s={s} me={me} only={details === "forwarder" ? "forwarder" : undefined} onClose={() => setDetails(false)} />}
       {dating && <DatesModal s={s} me={me} onClose={() => setDating(false)} />}
+      {closing && <CloseModal s={s} me={me} onClose={() => setClosing(false)} />}
       <DocModal docId={viewDoc} st={me.st} me={me} onClose={() => setViewDoc(null)} />
       <Modal open={!!asking} onClose={() => setReturnKey(null)} title={<>{asking ? say(asking.title) : ""} · {returning ? L(docOn(s, returning.type)) : ""}</>}
         footer={<>
