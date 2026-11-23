@@ -168,7 +168,7 @@ describe("advance payment, in the order practice runs it", () => {
     const told = (org: string, re: RegExp) => st.notices.filter((n) => n.org === org && n.href.includes(id)).find((n) => re.test(n.title.en))!;
     expect(told("ningbo", /sends you an order/).title.ar).toMatch(/^يرسل إليكم المستورد /);
     COMMANDS.answerOrder(st, seller, id, true);
-    expect(told("gulf", /accepted the order/).body.ar).toBe("تصل مستنداته إلى الملف عند إرسالها.");
+    expect(told("gulf", /accepted the (purchase )?order/).body.ar).toBe("تصل مستنداته إلى الملف عند إرسالها.");
     send(id, "PROFORMA");
     send(id, "SETTLE", imp, { number: "STB-TT-1" });
     expect(told("ningbo", /paid against your proforma/).body.ar).toMatch(/^تأكيد التحويل من بنكه STB-TT-1 /);

@@ -43,7 +43,7 @@ import { flagsFor } from "./open";
 import { flagTitle } from "./flag-words";
 import { amendmentAsked, brokerAskOpen, brokerRequest, sentBack } from "./rows";
 import { wentAheadAudience, wentAheadSaid } from "./went-ahead";
-import { type Acts, actsNow } from "./workflow/acts";
+import { type Acts, actsNow, fromRow } from "./workflow/acts";
 import { financingOf } from "./money";
 import { actNotices } from "./workflow/act-words";
 
@@ -315,7 +315,7 @@ function orderSent(st: State, s: Shipment) {
   const clears = s.clearance?.by === s.exporter;
   notify(st, wsOf(st, s.exporter), s.exporter, msg("notice.orderSent.1", { importer: { org: s.importer, role: true } }),
     fileLine(s), fileHref(wsOf(st, s.exporter), s.id),
-    { mail: "order", ...(clears ? { lines: [b("You arrange the customs clearance too: once you accept the order, you name the customs broker", "وترتّبون التخليص الجمركي أيضاً: بعد قبولكم الطلب تسمّون المخلّص الجمركي")] } : {}) });
+    { act: "order.accept", mail: "order", ...(clears ? { lines: [b("You arrange the customs clearance too: once you accept the order, you name the customs broker", "وترتّبون التخليص الجمركي أيضاً: بعد قبولكم الطلب تسمّون المخلّص الجمركي")] } : {}) });
 }
 
 /**
@@ -676,7 +676,7 @@ const subjAr = (st: State, s: Parameters<typeof partAr>[0], org: string) => `${p
  * that left them out sent nothing above (manual run 2, 15 November; F41, 12 November, the same). The type holds every
  * caller to it.
  */
-type NoticeTo = { post?: string; person?: string; shipment?: string; keep?: true }
+type NoticeTo = { post?: string; person?: string; shipment?: string; act?: string }
   & ({ mail: "documents_asked"; asks: string[]; lines?: never } | { mail?: Exclude<MailKind, "documents_asked">; lines?: Bi[]; asks?: never });
 /** The documents a notice asks for, each by name, but those its heading or its line already names (said once). */
 function askedMailLines(st: State, shipment: string | undefined, keys: string[], title: Bi, body: Bi): Bi[] {
@@ -690,18 +690,20 @@ function askedMailLines(st: State, shipment: string | undefined, keys: string[],
  * tells its doer, one done tells who asked for it and who waited on it; workflow/act-words.ts actNotices). The walks take
  * SILA_NOTICES=acts; the default moves once every check passes on it (docs/build/PROCESS-MODEL.md, step 5).
  */
-let noticeSource: "calls" | "acts" | "outsideBanks" = "calls";
+let noticeSource: "calls" | "acts" | "outsideBanks" = "outsideBanks";
 export const noticesFrom = (x: "calls" | "acts" | "outsideBanks") => { noticeSource = x; };
 /** A file told from the act table: every file on "acts"; on "outsideBanks", those whose money doesn't go through banks, as
  * their lead (workflow/source.ts), the banks' acts being worded later (the owner, 23 November). */
 const toldFromActs = (s: Shipment) => noticeSource === "acts" || (noticeSource === "outsideBanks" && !throughBanks(s) && !financingOf(s));
-/** The file whose acts the table tells while a command runs on it. */
-let tableFile: string | undefined;
-/** The act table's notices for a change on a file, each with the e-mail its act makes. */
+/** The file the act table tells while a command runs on it, and the files there were before it (one the command opens is
+ * told from its rows too): the command's notices of the same acts are held back. */
+let tableFile: string | undefined, tableKnown: Set<string> | undefined;
+/** The act table's notices for a change on a file, each with the e-mail its act makes: those of the acts told from their
+ * rows (acts.ts fromRow), the file's line under what has no line of its own. */
 function tellActs(st: State, s: Shipment, before: Acts, by?: string) {
-  for (const n of actNotices(st, s, before, actsNow(st, s, clock()), by)) {
-    const ws = wsOf(st, n.to), where = { shipment: s.id, keep: true as const, ...(n.to === CUSTOMS ? { post: s.post } : {}) };
-    notify(st, ws, n.to, n.title, b("", ""), fileHref(ws, s.id), n.mail === "documents_asked" ? { ...where, mail: "documents_asked", asks: n.asks ?? [] } : { ...where, mail: n.mail });
+  for (const n of actNotices(st, s, before, actsNow(st, s, clock()), by, clock(), fromRow)) {
+    const ws = wsOf(st, n.to), where = { shipment: s.id, ...(n.to === CUSTOMS ? { post: s.post } : {}) };
+    notify(st, ws, n.to, n.title, n.body ?? fileLine(s), fileHref(ws, s.id), n.mail === "documents_asked" ? { ...where, mail: "documents_asked", asks: n.asks ?? [] } : { ...where, mail: n.mail });
   }
 }
 /** What a notice says, or, for one asking for documents, what it says of those asked of its reader (their count). */
@@ -710,9 +712,10 @@ function notify(st: State, ws: Ws, org: string, saying: Said, sayingMore: Said, 
   // a company Sila removed hears nothing more; nor does an agency's desk while agencies are set aside (none opens: it
   // would only gather notices, and its people e-mails, from the files it was on before)
   if (st.orgs[org]?.removed || (st.orgs[org]?.kind === "agency" && !agenciesOn())) return;
-  // (on the act table's switch, a file's acts are told from its rows (tellActs): what a command says of the same file by
-  // hand is held back, but for what no act says (`keep`) and a bank's notices, which wait (the owner, 23 November))
-  if (tableFile && !to?.keep && st.orgs[org]?.kind !== "bank" && (to?.shipment ?? href.match(/[?&]id=([^&]+)/)?.[1]) === tableFile) return;
+  // (a command's notice of an act told from its row, on the act table's switch: the row tells it (tellActs); a bank's
+  // notices wait, the owner, 23 November)
+  if (to?.act && st.orgs[org]?.kind !== "bank" && fromRow(to.act)) { const id = to.shipment ?? href.match(/[?&]id=([^&]+)/)?.[1];
+    if (id && (id === tableFile || (tableKnown && !tableKnown.has(id) && st.shipments.some((x) => x.id === id && toldFromActs(x))))) return; }
   // the shipment it is about, when the link is to one (a link to a client or a company is not)
   // (or the one named, for a link to a list: a broker's requests)
   const id = to?.shipment ?? href.match(/[?&]id=([^&]+)/)?.[1];
@@ -821,7 +824,7 @@ function reachCustoms(st: State, s: Shipment, docs: Bi) {
   notify(st, "customs", CUSTOMS, msg("notice.reachCustoms.1"), msg("notice.reachCustoms.2", { part2: { text: fileLine(s) }, part3: { text: POSTS[s.post].name }, docs: { text: docs } }),
     // (customs' desk notice, with the documents it was sent: the act table's pre-arrival review is customs' to take or not,
     // and tells no one as it opens, the file reaching the desk after arrival too)
-    `/customs/pack/?id=${s.id}`, { post: s.post, keep: true });
+    `/customs/pack/?id=${s.id}`, { post: s.post });
 }
 
 /**
@@ -871,13 +874,12 @@ function brokerToBeTold(st: State, s: Shipment) {
 }
 
 /** Tell every party on the file (except the one acting); `here`: only those working the goods in Kuwait, not the seller. */
-function tellParties(st: State, s: Shipment, except: string | string[], title: Words, body: Words, mail?: Exclude<MailKind, "documents_asked">, here = false, keep = false) {
+function tellParties(st: State, s: Shipment, except: string | string[], title: Words, body: Words, mail?: Exclude<MailKind, "documents_asked">, here = false) {
   const not = [except].flat();
   // a notice with no e-mail is for the workspace: a party on a link sees it on its link, and isn't e-mailed for it
   // nor for a plain update once it has nothing left to send: the file as it stands is on its link
   const parties = partiesOf(s).filter((x) => !not.includes(x) && !(here && x === s.exporter && x !== s.agent && x !== s.forwarder) && (!!mail || !byLink(st, x)) && !(mail === "update" && doneOnLink(st, s, x)));
-  // (`keep`: what no act says, told on the act table's switch too: the file's cancellation)
-  for (const p of new Set(parties)) notify(st, wsOf(st, p), p, title, body, fileHref(wsOf(st, p), s.id), mail || keep ? { ...(mail ? { mail } : {}), ...(keep ? { keep: true as const } : {}) } : undefined);
+  for (const p of new Set(parties)) notify(st, wsOf(st, p), p, title, body, fileHref(wsOf(st, p), s.id), mail ? { mail } : undefined);
 }
 
 /** A party on a link with nothing left to send on the file (for a link party every notice is an e-mail). */
@@ -2910,7 +2912,7 @@ export function answerOrder(st: State, a: Actor, shipId: string, accept: boolean
   s.order = { org: a.org, answer: accept ? "accepted" : "declined", at: t, by: a.person, ...(accept ? {} : { reason: why }) };
   if (!accept) for (const r of st.requests) if (r.shipment === s.id && r.to === a.org && r.state === "open") r.state = "done";
   const title = accept ? fileTitle(s, renderBi(msg("title.answerOrder.1", { sup: { text: sup } }))) : fileTitle(s, renderBi(msg("title.answerOrder.2", { sup: { text: sup } })));
-  const body = accept ? b(`Its documents come to the file as it sends them.`, `تصل مستنداته إلى الملف عند إرسالها.`)
+  const body = accept ? msg("plan.order.accepted")
     : fragment(msg("act.answerOrder.1", { why: { code: `${why}` } }));
   // under Murabaha the purchase is made through the importer's bank once it agrees: accepted before then, subject to it
   // (the owner, 3 November)
@@ -2918,7 +2920,7 @@ export function answerOrder(st: State, a: Actor, shipId: string, accept: boolean
     ? b(`, subject to ${s.bank ? owns(orgName(st, s.bank).en) : `${owns(orgName(st, s.importer).en)} bank's`} financing`, `، رهناً بتمويل ${s.bank ? orgName(st, s.bank).ar : `بنك ${orgName(st, s.importer).ar}`}`) : b("", "");
   addEvent(s, t, accept ? renderBi(msg("history.answerOrder.1", { sup: { text: sup }, subject: { text: subject } })) : renderBi(msg("history.answerOrder.2", { sup: { text: sup }, why: { code: `${why}` } })), nameOf(st, a));
   for (const o of [s.importer, s.broker].filter((x): x is string => !!x && !!st.orgs[x]))
-    notify(st, wsOf(st, o), o, title, body, fileHref(wsOf(st, o), s.id), { mail: accept ? "update" : "declined" });
+    notify(st, wsOf(st, o), o, title, body, fileHref(wsOf(st, o), s.id), { ...(accept ? { act: "order.accept" } : {}), mail: accept ? "update" : "declined" });
   // declined: the forwarder and the agent already asked hold off until the importer names another supplier or cancels
   if (!accept) for (const o of [...new Set([s.forwarder, s.agent])].filter((x): x is string => !!x && !!st.orgs[x] && x !== a.org))
     notify(st, wsOf(st, o), o, title, msg("notice.answerOrder.1", { importer: { org: s.importer } }), fileHref(wsOf(st, o), s.id), { mail: "decision" });
@@ -3086,23 +3088,23 @@ function closeFile(st: State, s: Shipment, a: Actor, why: Bi, by = a.person, tol
   for (const o of st.shipments) if (o.id !== s.id && o.checks?.some((c) => c.detail.en.includes(s.id))) recheck(st, o);
   addEvent(s, now(), renderBi(msg("history.closeFile.1", { why: { text: why } })), nameOf(st, a));
   // (a company Sila removed, `gone`, was told already, and has nobody left to tell)
-  tellParties(st, s, [a.org, ...(gone ? [gone] : [])], msg("notice.closeFile.1", { file: { code: s.id } }), told, "update", false, true);
+  tellParties(st, s, [a.org, ...(gone ? [gone] : [])], msg("notice.closeFile.1", { file: { code: s.id } }), told, "update");
   // (a party on its link with nothing left to send hears it too: its link stops working)
-  for (const o of new Set(partiesOf(s))) if (o !== a.org && o !== gone && doneOnLink(st, s, o)) notify(st, wsOf(st, o), o, msg("notice.closeFile.1", { file: { code: s.id } }), told, fileHref(wsOf(st, o), s.id), { mail: "update", keep: true });
+  for (const o of new Set(partiesOf(s))) if (o !== a.org && o !== gone && doneOnLink(st, s, o)) notify(st, wsOf(st, o), o, msg("notice.closeFile.1", { file: { code: s.id } }), told, fileHref(wsOf(st, o), s.id), { mail: "update" });
   // and the line asked to issue its bill (or that issued it), and the party the clearance was left to, which aren't of
   // its parties
   for (const o of [...new Set([s.line, s.bl?.issuer, s.clearance?.by])].filter((x): x is string => !!x && !!st.orgs[x] && x !== a.org && !partiesOf(s).includes(x)))
-    notify(st, wsOf(st, o), o, msg("notice.closeFile.1", { file: { code: s.id } }), told, fileHref(wsOf(st, o), s.id), { mail: "update", keep: true });
+    notify(st, wsOf(st, o), o, msg("notice.closeFile.1", { file: { code: s.id } }), told, fileHref(wsOf(st, o), s.id), { mail: "update" });
   // and the banks named on it
   for (const o of [...new Set([s.bank, s.sellerBank])].filter((x): x is string => !!x && !!st.orgs[x] && x !== a.org))
-    notify(st, wsOf(st, o), o, msg("notice.closeFile.1", { file: { code: s.id } }), told, fileHref(wsOf(st, o), s.id), { mail: "update", keep: true });
+    notify(st, wsOf(st, o), o, msg("notice.closeFile.1", { file: { code: s.id } }), told, fileHref(wsOf(st, o), s.id), { mail: "update" });
   // and the brokerage asked to take it on, before it answered: the request leaves its list
   const asked = !s.broker ? s.awaitingBroker : undefined;
-  if (asked && st.orgs[asked] && asked !== a.org) notify(st, "broker", asked, msg("notice.closeFile.1", { file: { code: s.id } }), told, "/broker/requests/", { mail: "update", keep: true });
+  if (asked && st.orgs[asked] && asked !== a.org) notify(st, "broker", asked, msg("notice.closeFile.1", { file: { code: s.id } }), told, "/broker/requests/", { mail: "update" });
   // (it leaves customs' desk: the notice opens the desk)
-  if (atCustoms(s)) notify(st, "customs", CUSTOMS, msg("notice.closeFile.1", { file: { code: s.id } }), why, "/customs/", { post: s.post, keep: true });
+  if (atCustoms(s)) notify(st, "customs", CUSTOMS, msg("notice.closeFile.1", { file: { code: s.id } }), why, "/customs/", { post: s.post });
   // and each agency the file reached
-  if (s.customs.shared) for (const o of s.customs.agencies ?? []) notify(st, "agency", o, msg("notice.closeFile.1", { file: { code: s.id } }), why, "/agency/", { keep: true });
+  if (s.customs.shared) for (const o of s.customs.agencies ?? []) notify(st, "agency", o, msg("notice.closeFile.1", { file: { code: s.id } }), why, "/agency/");
   audit(st, a, wsOf(st, a.org), renderBi(msg("audit.closeFile.1", { id: { code: `${s.id}` } })));
 }
 
@@ -7010,7 +7012,7 @@ export function replyQuestion(st: State, a: Actor, shipId: string, qid: string, 
     }
     const who = q.org ? st.orgs[q.org]?.short ?? b("", "") : b("Customs", "الجمارك");
     for (const p of [s.importer, s.broker].filter((x): x is string => !!x))
-      notify(st, wsOf(st, p), p, msg("notice.replyQuestion.1", { who: { text: b(`${who.en}`, `${q.org ? who.ar : "الجمارك"}`) }, file: { code: s.id } }), text, `${fileHref(wsOf(st, p), s.id)}#questions`, { mail: "question", keep: true });
+      notify(st, wsOf(st, p), p, msg("notice.replyQuestion.1", { who: { text: b(`${who.en}`, `${q.org ? who.ar : "الجمارك"}`) }, file: { code: s.id } }), text, `${fileHref(wsOf(st, p), s.id)}#questions`, { mail: "question" });
   }
   audit(st, a, wsOf(st, a.org), renderBi(msg("audit.replyQuestion.1", { id: { code: `${s.id}` } })), trader ? undefined : s.post);
 }
@@ -7033,8 +7035,8 @@ function answerWith(st: State, s: Shipment, docId: string) {
 
 /** The officer who asked hears it was answered, by e-mail too: the one e-mail customs or an agency gets about a file. */
 function tellAsker(st: State, s: Shipment, q: Question, body: Bi, title = b("Your question was answered", "أُجيب عن سؤالكم")) {
-  if (q.org) notify(st, "agency", q.org, title, body, `/agency/file/?id=${s.id}#questions`, { person: q.by, mail: "answered", keep: true });
-  else notify(st, "customs", CUSTOMS, title, body, `/customs/pack/?id=${s.id}#questions`, { post: s.post, person: q.by, mail: "answered", keep: true });
+  if (q.org) notify(st, "agency", q.org, title, body, `/agency/file/?id=${s.id}#questions`, { person: q.by, mail: "answered" });
+  else notify(st, "customs", CUSTOMS, title, body, `/customs/pack/?id=${s.id}#questions`, { post: s.post, person: q.by, mail: "answered" });
 }
 
 // ------------------------------------------------------------------ customs
@@ -7313,7 +7315,7 @@ export function askQuestion(st: State, a: Actor, shipId: string, text: Bi, type?
   // a question in words is answered in words, in the file's conversation with the officer
   addEvent(s, now(), renderBi(msg("history.askQuestion.1", { who: { text: who }, text: { text } })), who, "gov");
   for (const p of [s.importer, s.broker].filter((x): x is string => !!x))
-    notify(st, wsOf(st, p), p, msg("notice.askQuestion.1", { who: { text: b(`${who.en}`, `${agency ? agency.short.ar : "الجمارك"}`) }, file: { code: s.id } }), text, `${fileHref(wsOf(st, p), s.id)}#questions`, { mail: "question", keep: true });
+    notify(st, wsOf(st, p), p, msg("notice.askQuestion.1", { who: { text: b(`${who.en}`, `${agency ? agency.short.ar : "الجمارك"}`) }, file: { code: s.id } }), text, `${fileHref(wsOf(st, p), s.id)}#questions`, { mail: "question" });
   audit(st, a, agency ? "agency" : "customs", renderBi(msg("audit.askQuestion.1", { id: { code: `${s.id}` } })), s.post);
 }
 
@@ -8682,10 +8684,12 @@ export const COMMANDS = Object.fromEntries(Object.entries(RAW).map(([name, fn]) 
   // (as plain text: a file the command didn't touch keeps its keys' order; one whose text moved is compared again by
   // content, as one read back from the database and only checked again reads the same)
   const mine = new Map(a?.org ? st.shipments.filter((s) => fileParties(s).includes(a.org)).map((s) => [s.id, JSON.stringify(s)]) : []);
+  const shipIds = new Set(st.shipments.map((s) => s.id));
   // (the file the command acts on, its acts before it, on the act table's switch: told from its rows once it is done)
   const told = noticeSource !== "calls" && typeof rest[1] === "string" ? st.shipments.find((s) => s.id === rest[1] && toldFromActs(s)) : undefined;
-  const pre = told ? actsNow(st, told, clock()) : undefined, outer = tableFile;
+  const pre = told ? actsNow(st, told, clock()) : undefined, outer = tableFile, outerKnown = tableKnown;
   tableFile = told?.id ?? outer;
+  tableKnown = noticeSource !== "calls" ? outerKnown ?? new Set(st.shipments.map((s) => s.id)) : undefined;
   let out: unknown;
   try {
     out = (fn as (st: State, ...rest: unknown[]) => unknown)(st, ...rest);
@@ -8696,8 +8700,10 @@ export const COMMANDS = Object.fromEntries(Object.entries(RAW).map(([name, fn]) 
       // the last document the bank's presentation waited for is in: it goes to the bank
       if (banked(s)) presentWhenReady(st, s, was?.due);
     }
-  } finally { tableFile = outer; }
+  } finally { tableFile = outer; tableKnown = outerKnown; }
   { const s = told && st.shipments.find((x) => x.id === told.id); if (s && pre) tellActs(st, s, pre, a?.org); }
+  // (a file the command opened: its acts told from nothing before, as they open)
+  if (noticeSource !== "calls" && !outerKnown) for (const s of st.shipments.filter((x) => !shipIds.has(x.id) && toldFromActs(x))) tellActs(st, s, [] as Acts, a?.org);
   // the companies on the files it changed keep each other
   if (a?.org) for (const s of st.shipments) {
     const was = mine.get(s.id);

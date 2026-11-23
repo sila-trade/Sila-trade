@@ -18,7 +18,7 @@ import { customsQuestions, declarationOf, declStage } from "../declared";
 import { listIn, lowerFirst, upperFirst } from "../../i18n";
 import { modeTerms } from "../mode-words";
 import { originalsOwed, originalsWhat } from "../originals";
-import { brokerDeclinedOf, cancellationOf, isCancelled, lastTurnedDown, orderAnswer, orderOf } from "../stage";
+import { brokerDeclinedOf, cancellationOf, clearanceParty, isCancelled, lastTurnedDown, orderAnswer, orderOf } from "../stage";
 import { eblReady, kybStatus } from "../kyb";
 import { awaitsVerification, bankJoined, byLink, canReclassify, papersMissing, remindable } from "../policy";
 import { fmtDate, kwDay, sentences } from "../../format";
@@ -106,6 +106,8 @@ const originalsBackTo = (s: Shipment) => originalsToReturn(s)?.to;
 const onDraft = (x: BankSet | undefined) => !!x && (paysAtMaturity(x) === false || unpaidAdvice(x)?.kind === "dishonoured");
 /** What an act's doer reads under it beyond its name: what the bank found, by when, what else may happen meanwhile. */
 const ACT_BODY: Record<string, (st: St, s: Shipment, now: number) => Msg | Msg[] | undefined> = {
+  // (a seller delivering under D terms that the importer left the clearance to: it names the broker once it accepts)
+  "order.accept": (_st, s) => (s.exporter && clearanceParty(s) === s.exporter ? msg("plan.order.clears") : undefined),
   // (the eBL's holder: registered from its link, then verified, before it passes the eBL on; refused, why first)
   "holder.verify": (st, s) => {
     const h = eblPasser(st, s), o = h ? st.orgs[h] : undefined;
@@ -817,8 +819,17 @@ export function stepWords(st: St, s: Shipment, now: number): StepWords[] {
     now: x.state === "now" ? x.acts.filter((a) => a.state === "open" && !!a.org).map((a) => msg("plan.byWhom", { org: { org: a.org! }, act: { msg: actMsg(s, a, "other", st) } })) : [] }));
 }
 
+/** An act's notice form, where its opening is news to its doer before it is a task: who sends what (the order). */
+const NOTICE: Record<string, (s: Shipment) => Msg> = {
+  "order.accept": (s) => msg("notice.orderSent.1", { importer: { org: s.importer, role: true } }),
+};
+/** The line under an act's notice once done, where what follows from it is news: the order accepted, its documents come. */
+export const NEWS: Record<string, (s: Shipment) => Msg> = {
+  "order.accept": () => msg("plan.order.accepted"),
+};
+
 /** A notice the act table sends: to whom, what it says, the e-mail it makes, and the documents it asks for (their rows). */
-export type ActNotice = { to: string; title: Msg; act: string; mail: MailKind; asks?: string[] };
+export type ActNotice = { to: string; title: Msg; body?: Msg; act: string; mail: MailKind; asks?: string[] };
 
 /**
  * The notices a change on the file sends, from the acts alone (CMMN's human task and Pega's assignment, routed by the
@@ -832,7 +843,13 @@ function opensMail(s: Shipment, a: ActNow): Pick<ActNotice, "mail" | "asks"> {
   return { mail: a.act.mail ?? "update" };
 }
 
-export function actNotices(st: St & Pick<State, "mandates">, s: Shipment, before: Acts, after: Acts, by?: string): ActNotice[] {
+export function actNotices(st: St & Pick<State, "mandates">, s: Shipment, before: Acts, after: Acts, by?: string, now?: number, only?: (actId: string) => boolean): ActNotice[] {
+  // (an act that opens is said to its doer as its own page says it, where that is the act itself: title and line)
+  const opened = (a: ActNow): Pick<ActNotice, "title" | "body"> => {
+    const w = now !== undefined && a.org ? leadWordsOf(st, s, now, a.org, { tone: "do", act: a }) : undefined;
+    const parts = w && (w.tone === "do" || w.tone === "fix") ? [...(w.body ? [w.body] : []), ...(w.also ?? [])] : [];
+    return { title: NOTICE[a.act.id]?.(s) ?? actMsg(s, a, "do", st), ...(parts.length ? { body: joined(parts) } : {}) };
+  };
   const key = (a: ActNow) => `${a.act.id}|${a.row ?? ""}`;
   const was = new Map(before.map((a) => [key(a), a]));
   // (the clock alone tells no one: each company reads its own step, and its morning e-mail what falls due that day)
@@ -860,7 +877,7 @@ export function actNotices(st: St & Pick<State, "mandates">, s: Shipment, before
       const tells = quiet ? [] : (a.act.tells ?? []).map((r) => (r === "customs" ? (atCustoms(s) ? CUSTOMS : undefined) : orgIn(s, r))).filter((x): x is string => !!x);
       const seers = doc && !quiet ? namedParties(s).filter((o) => seesDoc(st, s, o, doc)) : [];
       for (const to of new Set([...(asker ? [asker] : []), ...waiting, ...(a.act.optional || quiet ? [] : [s.importer]), ...tells, ...seers]))
-        if (to !== w.org && (!doc || seesDoc(st, s, to, doc))) told.push({ to, title: actMsg(s, w, "done", st), act: key(a), mail: "update" });
+        if (to !== w.org && (!doc || seesDoc(st, s, to, doc))) told.push({ to, title: actMsg(s, w, "done", st), ...(NEWS[a.act.id] ? { body: NEWS[a.act.id](s) } : {}), act: key(a), mail: "update" });
       // (taken by Sila with the document its doer sent: its doer is told, in its own words)
       if (a.act.receipt && !!w.org && sent.has(w.org)) todo.push({ to: w.org, title: actMsg(s, w, "yours", st), act: key(a), mail: "update" });
     }
@@ -868,7 +885,8 @@ export function actNotices(st: St & Pick<State, "mandates">, s: Shipment, before
     // (a document newly asked of a company other than the importer: its request)
     if (row && a.state === "open" && w?.state !== "open" && !!a.org && a.org !== s.importer && !a.offline && (!acted.has(a.org) || sent.has(a.org))) asked.set(a.org, [...(asked.get(a.org) ?? []), a]);
     else if (row && a.state === "open" && acted.has(a.org)) continue;
-    else if (a.state === "open" && w?.state !== "open" && !a.offline && !!a.org && !a.act.optional && !acted.has(a.org)) todo.push({ to: a.org, title: actMsg(s, a, "do", st), act: key(a), ...opensMail(s, a) });
+    // (open now, or open to another company than before: a new supplier named in place of one that declined)
+    else if (a.state === "open" && (w?.state !== "open" || w.org !== a.org) && !a.offline && !!a.org && !a.act.optional && !acted.has(a.org)) todo.push({ to: a.org, ...opened(a), act: key(a), ...opensMail(s, a) });
     // (named to it while it still waits: the company newly named to the act hears what is coming, as the line or agent
     // named for the file is told what it will issue)
     else if (a.state === "waiting" && !!w && w.org !== a.org && !!a.org && !a.offline && !a.act.optional && !acted.has(a.org)) todo.push({ to: a.org, title: actMsg(s, a, "do", st), act: key(a), mail: "update" });
@@ -891,6 +909,7 @@ export function actNotices(st: St & Pick<State, "mandates">, s: Shipment, before
   // (one notice to a company: what it does now, where it has something to do; the banks' notices wait, the owner, 23 November)
   const banks = new Set([s.bank, s.sellerBank].filter(Boolean));
   const out: ActNotice[] = [], seen = new Set<string>();
-  for (const n of [...todo, ...told]) if (!seen.has(n.to) && !banks.has(n.to)) { seen.add(n.to); out.push(n); }
+  // (`only`: the acts asked about, before one is kept per company: those told from their rows, actions.ts tellActs)
+  for (const n of [...todo, ...told]) if (!seen.has(n.to) && !banks.has(n.to) && (!only || n.act.split(",").every((k) => only(k.split("|")[0])))) { seen.add(n.to); out.push(n); }
   return out;
 }

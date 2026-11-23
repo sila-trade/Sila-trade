@@ -237,7 +237,8 @@ describe("the words around a standing appointment (the runs of 8 November)", () 
     const people = new Set(sent.map((m) => m.person));
     expect(sent.length).toBe(people.size);
     expect(sent.every((m) => m.kind === "order")).toBe(true);
-    expect(sent[0].lines?.map((l) => l.en).join(" ")).toMatch(/You arrange the customs clearance too/);
+    // (in its line or its list: the order told from its row says it as the order's own line, as its page does)
+    expect(`${sent[0].body?.en ?? ""} ${sent[0].lines?.map((l) => l.en).join(" ") ?? ""}`).toMatch(/You arrange the customs clearance too/);
   });
 
   it("the screens say what a standing appointment covers, never that it is signed per shipment (Y1-a, Y1-c, Y3-a)", () => {

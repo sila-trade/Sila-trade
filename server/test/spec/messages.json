@@ -121,6 +121,26 @@
    ]
   },
   {
+   "en": "{name} accepted the purchase order",
+   "ar": "قبل المورد {name} أمر الشراء",
+   "to": [
+    "broker",
+    "importer"
+   ],
+   "mail": []
+  },
+  {
+   "en": "{name} accepted the purchase order · {file}",
+   "ar": "قبل المورد {name} أمر الشراء · {file}",
+   "to": [
+    "broker",
+    "importer"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
    "en": "{name} accepted your appointment",
    "ar": "قبل المخلّص {name} تفويضكم",
    "to": [

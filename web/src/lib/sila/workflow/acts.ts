@@ -54,6 +54,9 @@ export type Act = {
   /** One Sila takes for its doer with the document that completes it (the documents presented with the seller's last
    * one): its doer is told it is done, in its own words. */
   receipt?: true;
+  /** Its notices go from this row (act-words.ts actNotices): the commands' own notices of it carry the act (actions.ts
+   * notify `act`) and are held back on the act table's switch. The acts move here one family at a time, each with its tests. */
+  fromRow?: true;
   /** The e-mail its opening sends its doer (mail.ts: what it asks, and the button), where it isn't news ("update"): the order
    * to accept, the declaration to prepare or approve, the documents presented to a bank. A document asked is "documents_asked",
    * one sent back "correction". */
@@ -132,7 +135,7 @@ const standingReturn = (st: Partial<Pick<State, "bankSets">>, s: Shipment) => { 
  * Names as the trade and its rules name them: UCP 600, URC 522, Incoterms 2020, the carriers' and Kuwait customs' own.
  */
 export const ACTS: Act[] = [
-  { id: "order.accept", tells: ["broker"], name: b("Accept the purchase order", "قبول أمر الشراء"), source: "TRADE-FLOWS S2–S3", by: "supplier", asks: "importer",
+  { id: "order.accept", tells: ["broker"], name: b("Accept the purchase order", "قبول أمر الشراء"), source: "TRADE-FLOWS S2–S3", by: "supplier", asks: "importer", fromRow: true, mail: "order",
     // (a file drawn under an earlier credit is still an order its supplier accepts: policy.ts canAcceptOrder)
     stage: "order", done: "order:accepted", when: { late: false } },
   // (exceptions the importer's side asks for, each an act only once asked: the credit amended, the credit cancelled with
@@ -424,6 +427,9 @@ export type Acts = ActNow[] & { events?: Set<string> };
  * (the importer's side, for what the law or the deal calls for). Rows held by customs or an agency are theirs, not a
  * party's act.
  */
+/** An act whose notices go from its row (`fromRow`); a document's sending, not yet. */
+export const fromRow = (id: string) => !id.startsWith("send.") && !!ACTS.find((a) => a.id === id)?.fromRow;
+
 export function docActs(s: Shipment): Act[] {
   const roleOf = (org: string): Role | undefined => org === s.exporter || s.suppliers?.includes(org) ? "supplier" : org === s.importer ? "importer"
     : org === s.forwarder ? "forwarder" : org === s.agent ? "agent" : org === s.line ? "line" : org === s.bank ? "bank" : org === s.broker ? "broker" : undefined;

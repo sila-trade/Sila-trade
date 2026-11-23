@@ -78,8 +78,8 @@ describe("the supplier's answer to the order", () => {
     expect(() => COMMANDS.answerOrder(st, imp, id, true)).toThrow(expect.objectContaining({ code: "not_supplier" }));
     COMMANDS.answerOrder(st, supplier, id, true);
     expect(orderOf(file(id))).toMatchObject({ org: "ningbo", answer: "accepted", by: "p-chen" });
-    expect(st.notices.some((n) => n.org === "gulf" && /accepted the order/.test(n.title.en))).toBe(true);
-    expect(st.notices.some((n) => n.org === "mirqab" && /accepted the order/.test(n.title.en))).toBe(true);
+    expect(st.notices.some((n) => n.org === "gulf" && /accepted the (purchase )?order/.test(n.title.en))).toBe(true);
+    expect(st.notices.some((n) => n.org === "mirqab" && /accepted the (purchase )?order/.test(n.title.en))).toBe(true);
     expect(() => COMMANDS.answerOrder(st, supplier, id, true)).toThrow(expect.objectContaining({ code: "answered" }));
   });
 
