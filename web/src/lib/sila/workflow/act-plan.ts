@@ -111,7 +111,9 @@ function placeOf(s: Shipment, me: Me, a: ActNow, label: (m: Msg) => string, mess
     case "credit.advise": case "collection.present": return { step, primary: atSet("#advice") };
     // (the seller presents from its bank card on the file; held by Sila's check, it reviews and decides there)
     case "set.present": return { step, primary: { kind: "link", href: "#bank", label: label(msg(held ? "lead.planOf.751" : "lead.planOf.755")) } };
-    case "set.receive": case "credit.examine": case "credit.return": case "set.again": case "documents.release": case "importer.honour": case "draft.pay": case "draft.record": case "proceeds.remit":
+    // (the importer opens the bank's request for payment: its advice, the documents it holds)
+    case "importer.honour": case "draft.pay": return { step, primary: { ...atSet(), label: label(msg("lead.planOf.177")) } };
+    case "set.receive": case "credit.examine": case "credit.return": case "set.again": case "documents.release": case "draft.record": case "proceeds.remit":
       return { step, primary: atSet() };
     // (refused: recorded at the set; the seller instructs on it, and the bank acts there, presenting again with its advice)
     case "collection.unpaid": return { step, primary: atSet() };
