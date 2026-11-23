@@ -698,13 +698,17 @@ const toldFromActs = (s: Shipment) => noticeSource === "acts" || (noticeSource =
 /** The file the act table tells while a command runs on it, and the files there were before it (one the command opens is
  * told from its rows too): the command's notices of the same acts are held back. */
 let tableFile: string | undefined, tableKnown: Set<string> | undefined;
+/** A command's notices of acts told from their rows, kept aside until the table has told the file. */
+let held: { file: string; org: string; act: string; send: () => void }[] | undefined;
 /** The act table's notices for a change on a file, each with the e-mail its act makes: those of the acts told from their
  * rows (acts.ts fromRow), the file's line under what has no line of its own. */
-function tellActs(st: State, s: Shipment, before: Acts, by?: string) {
-  for (const n of actNotices(st, s, before, actsNow(st, s, clock()), by, clock(), fromRow)) {
+function tellActs(st: State, s: Shipment, before: Acts, by?: string): { to: string; acts: string[] }[] {
+  const told = actNotices(st, s, before, actsNow(st, s, clock()), by, clock(), fromRow);
+  for (const n of told) {
     const ws = wsOf(st, n.to), where = { shipment: s.id, ...(n.to === CUSTOMS ? { post: s.post } : {}) };
     notify(st, ws, n.to, n.title, n.body ?? fileLine(s), fileHref(ws, s.id), n.mail === "documents_asked" ? { ...where, mail: "documents_asked", asks: n.asks ?? [] } : { ...where, mail: n.mail });
   }
+  return told.map((n) => ({ to: n.to, acts: n.act.split(",").map((k) => k.split("|")[0]) }));
 }
 /** What a notice says, or, for one asking for documents, what it says of those asked of its reader (their count). */
 type Said = Words | ((asks: string[]) => Words);
@@ -714,8 +718,10 @@ function notify(st: State, ws: Ws, org: string, saying: Said, sayingMore: Said, 
   if (st.orgs[org]?.removed || (st.orgs[org]?.kind === "agency" && !agenciesOn())) return;
   // (a command's notice of an act told from its row, on the act table's switch: the row tells it (tellActs); a bank's
   // notices wait, the owner, 23 November)
-  if (to?.act && st.orgs[org]?.kind !== "bank" && fromRow(to.act)) { const id = to.shipment ?? href.match(/[?&]id=([^&]+)/)?.[1];
-    if (id && (id === tableFile || (tableKnown && !tableKnown.has(id) && st.shipments.some((x) => x.id === id && toldFromActs(x))))) return; }
+  // (kept aside while the command runs, and sent after it unless the table told that company of that act: tellActs)
+  if (to?.act && held && st.orgs[org]?.kind !== "bank" && fromRow(to.act)) { const id = to.shipment ?? href.match(/[?&]id=([^&]+)/)?.[1];
+    if (id && (id === tableFile || (tableKnown && !tableKnown.has(id) && st.shipments.some((x) => x.id === id && toldFromActs(x))))) {
+      held.push({ file: id, org, act: to.act, send: () => notify(st, ws, org, saying, sayingMore, href, { ...to, act: undefined }) }); return; } }
   // the shipment it is about, when the link is to one (a link to a client or a company is not)
   // (or the one named, for a link to a list: a broker's requests)
   const id = to?.shipment ?? href.match(/[?&]id=([^&]+)/)?.[1];
@@ -1663,7 +1669,7 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
   if (type === "SETTLE" && s.payment === "advance" && a.org === s.importer && advancePending(s) && st.orgs[s.exporter])
     notify(st, wsOf(st, s.exporter), s.exporter, msg("notice.submitDocument.4", { proforma: { docType: "PROFORMA" }, org: { org: a.org, role: true } }),
       s.checks.some((c) => c.key === "transfer" && c.state !== "pass") ? msg("notice.submitDocument.5off", { part2: { code: `${doc.number ? ` ${doc.number}` : ""}` }, proforma: { docType: "PROFORMA" } }) : msg("notice.submitDocument.5", { part2: { code: `${doc.number ? ` ${doc.number}` : ""}` } }),
-      fileHref(wsOf(st, s.exporter), s.id), { mail: "paid" });
+      fileHref(wsOf(st, s.exporter), s.id), { act: "advance.confirm", mail: "paid" });
   // the owner's request closes once everything on it is in, whoever added the last of it
   const req = st.requests.find((r) => r.shipment === s.id && r.to === it.owner && r.state === "open");
   if (req && !req.until && req.keys.every((k) => { const x = s.checklist.find((i) => i.key === k); return x && !isOpen(x); })) req.state = "done";
@@ -4883,7 +4889,7 @@ export function markPaid(st: State, a: Actor, shipId: string) {
   const what = b("what its proforma invoice asks", "ما تطلبه فاتورتها المبدئية");
   addEvent(s, t, renderBi(msg("history.markPaid.1", { imp: { text: imp }, seller: { text: seller }, what: { text: what }, day: { date: day } })), nameOf(st, a), "banks");
   notify(st, "trade", s.exporter, msg("notice.markPaid.1", { imp: { text: imp }, file: { code: s.id } }),
-    msg("notice.markPaid.2"), `/trade/shipment/?id=${s.id}`, { mail: "update" });
+    msg("notice.markPaid.2"), `/trade/shipment/?id=${s.id}`, { act: "advance.confirm", mail: "update" });
   audit(st, a, wsOf(st, a.org), renderBi(msg("audit.markPaid.1", { id: { code: `${s.id}` } })));
 }
 
@@ -4918,7 +4924,7 @@ export function confirmPayment(st: State, a: Actor, shipId: string) {
   // the importer's forwarder books the carriage now, and issues its transport document (its freight invoice follows the loading)
   askForwarder(st, s);
   notify(st, "trade", s.importer, msg("notice.confirmPayment.1", { seller: { text: seller }, file: { code: s.id } }),
-    msg("notice.confirmPayment.2"), `/trade/shipment/?id=${s.id}`, { mail: "update" });
+    msg("notice.confirmPayment.2"), `/trade/shipment/?id=${s.id}`, { act: "advance.confirm", mail: "update" });
   audit(st, a, wsOf(st, a.org), renderBi(msg("audit.confirmPayment.1", { id: { code: `${s.id}` } })));
 }
 
@@ -8687,9 +8693,11 @@ export const COMMANDS = Object.fromEntries(Object.entries(RAW).map(([name, fn]) 
   const shipIds = new Set(st.shipments.map((s) => s.id));
   // (the file the command acts on, its acts before it, on the act table's switch: told from its rows once it is done)
   const told = noticeSource !== "calls" && typeof rest[1] === "string" ? st.shipments.find((s) => s.id === rest[1] && toldFromActs(s)) : undefined;
-  const pre = told ? actsNow(st, told, clock()) : undefined, outer = tableFile, outerKnown = tableKnown;
+  const pre = told ? actsNow(st, told, clock()) : undefined, outer = tableFile, outerKnown = tableKnown, outerHeld = held;
   tableFile = told?.id ?? outer;
   tableKnown = noticeSource !== "calls" ? outerKnown ?? new Set(st.shipments.map((s) => s.id)) : undefined;
+  held = noticeSource !== "calls" ? outerHeld ?? [] : undefined;
+  const mineHeld = held && !outerHeld ? held : undefined;
   let out: unknown;
   try {
     out = (fn as (st: State, ...rest: unknown[]) => unknown)(st, ...rest);
@@ -8700,10 +8708,13 @@ export const COMMANDS = Object.fromEntries(Object.entries(RAW).map(([name, fn]) 
       // the last document the bank's presentation waited for is in: it goes to the bank
       if (banked(s)) presentWhenReady(st, s, was?.due);
     }
-  } finally { tableFile = outer; tableKnown = outerKnown; }
-  { const s = told && st.shipments.find((x) => x.id === told.id); if (s && pre) tellActs(st, s, pre, a?.org); }
+  } finally { tableFile = outer; tableKnown = outerKnown; held = outerHeld; }
+  const said: { file: string; to: string; acts: string[] }[] = [];
+  { const s = told && st.shipments.find((x) => x.id === told.id); if (s && pre) said.push(...tellActs(st, s, pre, a?.org).map((x) => ({ ...x, file: s.id }))); }
   // (a file the command opened: its acts told from nothing before, as they open)
-  if (noticeSource !== "calls" && !outerKnown) for (const s of st.shipments.filter((x) => !shipIds.has(x.id) && toldFromActs(x))) tellActs(st, s, [] as Acts, a?.org);
+  if (noticeSource !== "calls" && !outerKnown) for (const s of st.shipments.filter((x) => !shipIds.has(x.id) && toldFromActs(x))) said.push(...tellActs(st, s, [] as Acts, a?.org).map((x) => ({ ...x, file: s.id })));
+  // (what the command said of those acts that the table didn't: a corrected transfer confirmation, its act open already)
+  for (const h of mineHeld ?? []) if (!said.some((x) => x.file === h.file && x.to === h.org && x.acts.includes(h.act))) h.send();
   // the companies on the files it changed keep each other
   if (a?.org) for (const s of st.shipments) {
     const was = mine.get(s.id);

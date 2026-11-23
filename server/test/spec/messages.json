@@ -684,6 +684,24 @@
    ]
   },
   {
+   "en": "{name} confirmed the payment reached its account",
+   "ar": "أكّد المورد {name} استلام الدفعة في حسابه",
+   "to": [
+    "forwarder"
+   ],
+   "mail": []
+  },
+  {
+   "en": "{name} confirmed the payment reached its account · {file}",
+   "ar": "أكّد المورد {name} استلام الدفعة في حسابه · {file}",
+   "to": [
+    "forwarder"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
    "en": "{name} confirmed your payment arrived · {file}",
    "ar": "أكّد المورد {name} وصول دفعتكم · {file}",
    "to": [

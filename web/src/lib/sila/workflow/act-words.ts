@@ -146,7 +146,9 @@ const ACT_BODY: Record<string, (st: St, s: Shipment, now: number) => Msg | Msg[]
   // (its bank's transfer confirmation in: the seller checks the money against it)
   "advance.confirm": (st, s) => { const mt = s.checklist.find((i) => i.type === "SETTLE" && docIn(i)), doc = rowDoc(st, mt);
     const said = advanceSentOf(s);
-    return mt ? msg("lead.planOf.608", { part2: { code: doc?.number ? ` ${doc.number}` : "" } }) : said ? msg("lead.planOf.606", { day: { date: said.on } }) : undefined; },
+    // (a transfer confirmation that differs from the proforma says so: the seller reads how in Sila before it confirms)
+    const part2 = { code: doc?.number ? ` ${doc.number}` : "" }, off = s.checks.some((c) => c.key === "transfer" && c.state !== "pass");
+    return mt ? (off ? msg("plan.advance.sentOff", { part2, proforma: { docType: "PROFORMA" } }) : msg("lead.planOf.608", { part2 })) : said ? msg("lead.planOf.606", { day: { date: said.on } }) : undefined; },
   // (what the proforma asks before shipment, and by when where it states its validity: Sila names no figure)
   "advance.pay": (st, s, now) => { const pf = rowDoc(st, s.checklist.find((x) => x.type === "PROFORMA" && docIn(x)));
     return msg("lead.planOf.680", { valid: { key: pf?.validUntil ? "yes" : "no" }, validUntil: { date: pf?.validUntil ?? new Date(now).toISOString() } }); },
@@ -820,12 +822,23 @@ export function stepWords(st: St, s: Shipment, now: number): StepWords[] {
 }
 
 /** An act's notice form, where its opening is news to its doer before it is a task: who sends what (the order). */
-const NOTICE: Record<string, (s: Shipment) => Msg> = {
+const NOTICE: Record<string, (s: Shipment, st: Partial<Pick<State, "orgs">>) => Msg | { title: Msg; body: Msg; mail?: MailKind }> = {
   "order.accept": (s) => msg("notice.orderSent.1", { importer: { org: s.importer, role: true } }),
+  // (paid in advance: the transfer confirmation in, its line the page's; or the buyer's word it paid, its line its own,
+  // the page's saying it again)
+  "advance.confirm": (s, st) => s.checklist.some((i) => i.type === "SETTLE" && docIn(i))
+    ? msg("notice.submitDocument.4", { proforma: { docType: "PROFORMA" }, org: { org: s.importer, role: true } })
+    // (as news: the "paid" e-mail's ask would say its line again)
+    : { title: msg("notice.markPaid.1", { imp: { text: st.orgs?.[s.importer]?.short ?? { en: s.importer, ar: s.importer } }, file: { code: s.id } }), body: msg("notice.markPaid.2"), mail: "update" },
+};
+/** An act's notice form once done, where its words to those told are its own: the payer told its payment arrived. */
+const DONE: Record<string, (s: Shipment, st: Partial<Pick<State, "orgs">>, to: string) => Msg | undefined> = {
+  "advance.confirm": (s, st, to) => to === s.importer ? msg("notice.confirmPayment.1", { seller: { text: st.orgs?.[s.exporter]?.short ?? { en: s.exporter, ar: s.exporter } }, file: { code: s.id } }) : undefined,
 };
 /** The line under an act's notice once done, where what follows from it is news: the order accepted, its documents come. */
 export const NEWS: Record<string, (s: Shipment) => Msg> = {
   "order.accept": () => msg("plan.order.accepted"),
+  "advance.confirm": () => msg("notice.confirmPayment.2"),
 };
 
 /** A notice the act table sends: to whom, what it says, the e-mail it makes, and the documents it asks for (their rows). */
@@ -845,10 +858,12 @@ function opensMail(s: Shipment, a: ActNow): Pick<ActNotice, "mail" | "asks"> {
 
 export function actNotices(st: St & Pick<State, "mandates">, s: Shipment, before: Acts, after: Acts, by?: string, now?: number, only?: (actId: string) => boolean): ActNotice[] {
   // (an act that opens is said to its doer as its own page says it, where that is the act itself: title and line)
-  const opened = (a: ActNow): Pick<ActNotice, "title" | "body"> => {
+  const opened = (a: ActNow): Pick<ActNotice, "title" | "body"> & { mail?: MailKind } => {
     const w = now !== undefined && a.org ? leadWordsOf(st, s, now, a.org, { tone: "do", act: a }) : undefined;
     const parts = w && (w.tone === "do" || w.tone === "fix") ? [...(w.body ? [w.body] : []), ...(w.also ?? [])] : [];
-    return { title: NOTICE[a.act.id]?.(s) ?? actMsg(s, a, "do", st), ...(parts.length ? { body: joined(parts) } : {}) };
+    const form = NOTICE[a.act.id]?.(s, st);
+    if (form && "body" in form) return form;
+    return { title: form ?? actMsg(s, a, "do", st), ...(parts.length ? { body: joined(parts) } : {}) };
   };
   const key = (a: ActNow) => `${a.act.id}|${a.row ?? ""}`;
   const was = new Map(before.map((a) => [key(a), a]));
@@ -877,7 +892,7 @@ export function actNotices(st: St & Pick<State, "mandates">, s: Shipment, before
       const tells = quiet ? [] : (a.act.tells ?? []).map((r) => (r === "customs" ? (atCustoms(s) ? CUSTOMS : undefined) : orgIn(s, r))).filter((x): x is string => !!x);
       const seers = doc && !quiet ? namedParties(s).filter((o) => seesDoc(st, s, o, doc)) : [];
       for (const to of new Set([...(asker ? [asker] : []), ...waiting, ...(a.act.optional || quiet ? [] : [s.importer]), ...tells, ...seers]))
-        if (to !== w.org && (!doc || seesDoc(st, s, to, doc))) told.push({ to, title: actMsg(s, w, "done", st), ...(NEWS[a.act.id] ? { body: NEWS[a.act.id](s) } : {}), act: key(a), mail: "update" });
+        if (to !== w.org && (!doc || seesDoc(st, s, to, doc))) told.push({ to, title: DONE[a.act.id]?.(s, st, to) ?? actMsg(s, w, "done", st), ...(NEWS[a.act.id] ? { body: NEWS[a.act.id](s) } : {}), act: key(a), mail: "update" });
       // (taken by Sila with the document its doer sent: its doer is told, in its own words)
       if (a.act.receipt && !!w.org && sent.has(w.org)) todo.push({ to: w.org, title: actMsg(s, w, "yours", st), act: key(a), mail: "update" });
     }
@@ -886,7 +901,7 @@ export function actNotices(st: St & Pick<State, "mandates">, s: Shipment, before
     if (row && a.state === "open" && w?.state !== "open" && !!a.org && a.org !== s.importer && !a.offline && (!acted.has(a.org) || sent.has(a.org))) asked.set(a.org, [...(asked.get(a.org) ?? []), a]);
     else if (row && a.state === "open" && acted.has(a.org)) continue;
     // (open now, or open to another company than before: a new supplier named in place of one that declined)
-    else if (a.state === "open" && (w?.state !== "open" || w.org !== a.org) && !a.offline && !!a.org && !a.act.optional && !acted.has(a.org)) todo.push({ to: a.org, ...opened(a), act: key(a), ...opensMail(s, a) });
+    else if (a.state === "open" && (w?.state !== "open" || w.org !== a.org) && !a.offline && !!a.org && !a.act.optional && !acted.has(a.org)) { const o = opened(a); todo.push({ to: a.org, title: o.title, ...(o.body ? { body: o.body } : {}), act: key(a), ...opensMail(s, a), ...(o.mail ? { mail: o.mail } : {}) }); }
     // (named to it while it still waits: the company newly named to the act hears what is coming, as the line or agent
     // named for the file is told what it will issue)
     else if (a.state === "waiting" && !!w && w.org !== a.org && !!a.org && !a.offline && !a.act.optional && !acted.has(a.org)) todo.push({ to: a.org, title: actMsg(s, a, "do", st), act: key(a), mail: "update" });
@@ -909,7 +924,8 @@ export function actNotices(st: St & Pick<State, "mandates">, s: Shipment, before
   // (one notice to a company: what it does now, where it has something to do; the banks' notices wait, the owner, 23 November)
   const banks = new Set([s.bank, s.sellerBank].filter(Boolean));
   const out: ActNotice[] = [], seen = new Set<string>();
-  // (`only`: the acts asked about, before one is kept per company: those told from their rows, actions.ts tellActs)
-  for (const n of [...todo, ...told]) if (!seen.has(n.to) && !banks.has(n.to) && (!only || n.act.split(",").every((k) => only(k.split("|")[0])))) { seen.add(n.to); out.push(n); }
+  // (`only`: the acts asked about, once one is kept per company, what it is to do first: a company asked for its documents
+  // hears that, not what it waited on; those told from their rows, actions.ts tellActs)
+  for (const n of [...todo, ...told]) if (!seen.has(n.to) && !banks.has(n.to)) { seen.add(n.to); if (!only || n.act.split(",").every((k) => only(k.split("|")[0]))) out.push(n); }
   return out;
 }

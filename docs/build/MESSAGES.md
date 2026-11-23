@@ -296,7 +296,7 @@ for the file's particulars.
 | The document you asked for is in | وصل المستند الذي طلبتموه | notice only |
 | Your question was answered | أُجيب عن سؤالكم | notice only |
 
-## To the forwarder (69)
+## To the forwarder (71)
 
 | English | Arabic | E-mail |
 |---|---|---|
@@ -307,6 +307,8 @@ for the file's particulars.
 | {name} adds a point to the correction of the sea waybill · {file} | تضيف {name} نقطة إلى تصحيح مستند الشحن البحري غير القابل للتداول · {file} | correction |
 | {name} asks you to arrange the customs clearance | يطلب المستورد {name} أن ترتّبوا التخليص الجمركي | notice only |
 | {name} asks you to arrange the customs clearance · {file} | يطلب المستورد {name} أن ترتّبوا التخليص الجمركي · {file} | clearance_asked |
+| {name} confirmed the payment reached its account | أكّد المورد {name} استلام الدفعة في حسابه | notice only |
+| {name} confirmed the payment reached its account · {file} | أكّد المورد {name} استلام الدفعة في حسابه · {file} | update |
 | {name} corrected the shipment's details · {file} | صحّح المستورد {name} تفاصيل الشحنة · {file} | update |
 | {name} declined the order · {file} | اعتذر المورد {name} عن الطلب · {file} | decision, declined |
 | {name} declined to clear shipment {file} | اعتذر {name} عن تخليص الشحنة {file} | update |

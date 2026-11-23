@@ -171,7 +171,8 @@ describe("advance payment, in the order practice runs it", () => {
     expect(told("gulf", /accepted the (purchase )?order/).body.ar).toBe("تصل مستنداته إلى الملف عند إرسالها.");
     send(id, "PROFORMA");
     send(id, "SETTLE", imp, { number: "STB-TT-1" });
-    expect(told("ningbo", /paid against your proforma/).body.ar).toMatch(/^تأكيد التحويل من بنكه STB-TT-1 /);
+    // (its bank's, agreeing with the importer: as the seller's page says it, under the notice told from the act's row)
+    expect(told("ningbo", /paid against your proforma/).body.ar).toMatch(/تأكيد التحويل من بنكه STB-TT-1/);
     COMMANDS.confirmPayment(st, seller, id);
     expect(told("gulf", /confirmed your payment arrived/).body.ar).toBe("يجهّز البضاعة ويشحنها الآن، ويرسل مستندات الشحن إلى الملف.");    // (and the e-mail on a document come in names the document, whatever its gender: "راجعوه" read for an invoice)
     expect(MAIL.received.ask?.ar).toBe("راجعوا المستند ثم أرسلوه إلى الأطراف التي تستخدمه.");
