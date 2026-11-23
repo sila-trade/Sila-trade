@@ -5,7 +5,8 @@ import { creditPending } from "../bank";
 import type { Action, Plan, Words } from "../plan";
 import { bankSetHref, partyLabel, reachable } from "../plan";
 import { bankSpace } from "../view";
-import { requestOpen, toAskOf } from "../rows";
+import { docIn, requestOpen, toAskOf } from "../rows";
+import { DOC } from "../catalog";
 import { canPassOn } from "../policy";
 import { eblHeldDoc } from "../bills";
 import { brokerAwaited } from "../stage";
@@ -24,7 +25,7 @@ export function actPlan(s: Shipment, me: Me, now: number, words: Words): Plan {
   const say = (m?: Msg) => (m ? inLang(words.tx, m, ctx) : "");
   const label = (m: Msg) => inLang(words.tx, m, ctx);
   const l = leadAct(st, s, now, org), w = leadWords(st, s, now, org);
-  const base: Plan = { tone: w.tone, title: say(w.title), body: say(w.body), ...(w.offline ? { offline: true as const } : {}) };
+  const base: Plan = { tone: w.tone, title: say(w.title), body: [w.body, ...(w.also ?? [])].map(say).filter(Boolean).join(" "), ...(w.offline ? { offline: true as const } : {}) };
   // (a company the party can write to on the file, never itself)
   const message = (to?: string): Action | undefined => (to && to !== org && st.orgs[to] && reachable(st, st.orgs[to], s)
     ? { kind: "message", org: to, label: label(msg("lead.planOf.3", { name: { code: words.L(partyLabel(st, s, to)) } })) } : undefined);
@@ -33,11 +34,21 @@ export function actPlan(s: Shipment, me: Me, now: number, words: Words): Plan {
     const r = to && !st.orgs[to]?.member ? st.requests.filter((x) => x.shipment === s.id && x.to === to && requestOpen(x) && !!x.token).pop() : undefined;
     return r ? { kind: "share", request: r.id, label: label(msg("lead.planOf.114")) } : undefined;
   };
+  // (a bar on the goods: the importer opens the document that states it, or writes to its supplier; its broker writes to
+  // the importer; a ban, to the other side)
+  if (w.hold) {
+    const stating = w.hold === "barred" ? s.checklist.find((i) => (i.type === "INV" || i.type === "COO") && docIn(i)) : undefined;
+    const primary: Action | undefined = org !== s.importer || w.hold === "ban" ? message(org === s.importer ? s.broker : s.importer)
+      : stating ? { kind: "sheet", key: stating.key, label: label(msg("lead.planOf.42", { doc: { code: words.L(DOC[stating.type].name) } })) }
+      : w.hold === "bar" ? { kind: "link", href: "#documents", label: label(msg("lead.planOf.45")) } : message(s.exporter);
+    const secondary = org === s.importer && w.hold !== "ban" && primary?.kind !== "message" ? message(s.exporter) : undefined;
+    return { ...base, hold: true, ...(primary ? { primary } : {}), ...(secondary ? { secondary } : {}) };
+  }
   // (its company's papers, before any act of its own: on its account's papers page)
   if (w.papers) return w.tone === "do" ? { ...base, primary: { kind: "link", href: me.ws === "broker" ? "/broker/papers/" : "/trade/papers/", label: label(msg("lead.planOf.8")) } } : base;
   if (l.tone === "done") return base;
   if (l.tone === "do") {
-    const at = placeOf(s, me, l.act, label, message, words), asker = l.act.act.asks ? orgIn(s, l.act.act.asks) : undefined;
+    const at = placeOf(s, me, l.act, label, message, words, !!w.held), asker = l.act.act.asks ? orgIn(s, l.act.act.asks) : undefined;
     const second = at.secondary ?? message(asker);
     return { ...base, ...(at.primary ? { primary: at.primary } : {}), ...(second && second.kind !== at.primary?.kind ? { secondary: second } : {}), ...(at.step ? { step: at.step } : {}) };
   }
@@ -52,7 +63,7 @@ const BANK_STEP: Record<string, Plan["step"]> = {
 };
 
 /** Where an act is taken: the page or form its doer opens, and the collecting bank's step it is. */
-function placeOf(s: Shipment, me: Me, a: ActNow, label: (m: Msg) => string, message: (to?: string) => Action | undefined, words: Words): { primary?: Action; secondary?: Action; step?: Plan["step"] } {
+function placeOf(s: Shipment, me: Me, a: ActNow, label: (m: Msg) => string, message: (to?: string) => Action | undefined, words: Words, held = false): { primary?: Action; secondary?: Action; step?: Plan["step"] } {
   const st = me.st, id = a.act.id;
   const step = s.payment === "cad" ? BANK_STEP[id] : undefined;
   // (a checklist row: sent from its own form, with what it needs beside it)
@@ -85,7 +96,9 @@ function placeOf(s: Shipment, me: Me, a: ActNow, label: (m: Msg) => string, mess
     case "collection.instruct": return { primary: { kind: "link", href: "#collection", label: label(msg("lead.planOf.746")) } };
     case "set.originals": return { primary: atSet("#set-originals") };
     case "credit.advise": case "collection.present": return { step, primary: atSet("#advice") };
-    case "set.present": case "set.receive": case "credit.examine": case "documents.release": case "importer.honour": case "draft.pay": case "draft.record": case "proceeds.remit":
+    // (the seller presents from its bank card on the file; held by Sila's check, it reviews and decides there)
+    case "set.present": return { step, primary: { kind: "link", href: "#bank", label: label(msg(held ? "lead.planOf.751" : "lead.planOf.755")) } };
+    case "set.receive": case "credit.examine": case "documents.release": case "importer.honour": case "draft.pay": case "draft.record": case "proceeds.remit":
       return { step, primary: atSet() };
     case "originals.send": return { primary: { kind: "link", href: "#originals", label: label(msg("lead.planOf.251")) } };
     case "originals.receive": return { primary: { kind: "billsIn", label: label(msg("lead.planOf.220")) } };
@@ -99,6 +112,8 @@ function placeOf(s: Shipment, me: Me, a: ActNow, label: (m: Msg) => string, mess
     case "ebl.pass": return { primary: { kind: "link", href: "/trade/#titles", label: label(msg("lead.planOf.239")) } };
     case "ebl.surrender": { const doc = eblHeldDoc(st, s, me.org.id); return doc ? { primary: { kind: "surrender", doc: doc.id, label: label(msg("lead.planOf.688")) } } : {}; }
     case "ebl.accept": return { primary: { kind: "link", href: me.via ? `/request/?t=${me.via}#ebl` : "/trade/#asked", label: label(msg("lead.planOf.15")) } };
+    // (the financing card on the bank's space for the file: its decision, and under Murabaha its sale)
+    case "financing.answer": case "murabaha.sell": return { primary: { kind: "link", href: space ? `/request/?t=${space.token}#financing` : `/trade/shipment/?id=${s.id}#financing`, label: label(msg(id === "financing.answer" ? "lead.planOf.325" : "lead.planOf.120")) } };
     case "goods.release": return { primary: { kind: "link", href: space ? `/request/?t=${space.token}#goods` : `/trade/shipment/?id=${s.id}#goods`, label: label(msg("lead.planOf.423")) } };
     // (at the carrier's agent's counter, outside Sila: the agent is who it writes to)
     case "do.collect": return { primary: message(s.agent ?? s.line) };

@@ -4205,7 +4205,7 @@ function financingAsked(st: State, s: Shipment, a: Actor) {
   const f = s.financing!, what = FINANCING_NAME[f.kind];
   addEvent(s, now(), renderBi(s.bank ? msg("history.financingAsked.bank", { imp: { org: s.importer }, bank: { org: s.bank }, what: { text: what } }) : msg("history.financingAsked.own", { imp: { org: s.importer }, what: { text: what } }), { st }), nameOf(st, a), "applicant");
   if (s.bank && remindable(st, s, s.bank)) notify(st, wsOf(st, s.bank), s.bank, msg("notice.financingAsked.1", { importer: { org: s.importer }, file: { code: s.id } }),
-    msg("notice.financingAsked.2", { what: { text: what }, goods: { text: s.goods } }), fileHref(wsOf(st, s.bank), s.id), { mail: "update" });
+    msg("notice.financingAsked.2", { what: { text: what } }), fileHref(wsOf(st, s.bank), s.id), { mail: "update" });
 }
 
 /**

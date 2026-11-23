@@ -162,3 +162,11 @@ Until the switch-over: no new features, no runs, no new hand-written leads or se
   - The advance is paid by its transfer confirmation, or the word that it was paid.
 
   On the engine's lead all 85 picked walks pass every check of the flow (the six typical files with every page check too).
+- 22 November, later still: the turn walks (each exception a file can take) on the engine's lead, and the step list from the engine on every page.
+  - A party's step list on its page is the engine's (`act-plan.ts` stepsFromActs), and the walks hold it to the file's list from the same source.
+  - The broker's appointment, as acts: the party the importer left the clearance to names the brokerage; the importer appoints it (signs the appointment, or gives the shipment to a brokerage it already appointed); a brokerage invited by e-mail registers first; the brokerage the file waits for answers, the new one where the importer changes broker. Kuwait Customs Law 10/2003 Art. 129: brokers act under the owner's authorisation.
+  - The issuer's and the shipper's verification before an eBL is drafted or issued (an eBL passes only between verified companies); a company whose papers are all in waits for Sila's reviewer.
+  - An importer or brokerage still being verified is led to its papers before any act of its own: a condition on the company, not an act of the file (every command refuses it until then).
+  - What customs or an agency asks for: passed on to the document's issuer, or sent by the party itself, worded with who asked and the officer's reason.
+  - Exit criteria (CMMN): the eBL's acts end undone once its carrier issues paper in its place; that paper set is on its way to the importer from the switch. The eBL's amendment after a bank refused it is the issuer's act while it is asked.
+  - The originals sent by whoever holds the bill's set (the supplier, the company it handed its documents to, the carrier issuing paper), and recorded received by the importer only outside the banks.

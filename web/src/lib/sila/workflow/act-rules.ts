@@ -14,7 +14,7 @@ import { refusals } from "../refuse";
 import {
   canAcceptOrder, canActOnSet, canAnswerCollection, canAnswerPresentation, canAnswerShipment, canConfirmPayment, canMarkPaid,
   canNameBank, canPresentNow, canReceiveBills, canReceiveOriginals, canRecordRelease, canSendAdvice, canSendOriginals,
-  canSendSetOriginals, canSetCollectionTerms, canAnswerAppointment, actsAsImporter, canNameBroker, canAnswerAmendment, canSendCreditCancel, canAnswerCreditCancel, canRecordCreditCancel, canShare, canTransferEbl, canAnswerSurrender, issuesTheBill, ownsBill, checksDraftBill, canReleaseGoods, type Actor,
+  canSendSetOriginals, canSetCollectionTerms, canAnswerFinancing, canRecordSale, canAnswerAppointment, actsAsImporter, canNameBroker, canAnswerAmendment, canSendCreditCancel, canAnswerCreditCancel, canRecordCreditCancel, canShare, canTransferEbl, canAnswerSurrender, issuesTheBill, ownsBill, checksDraftBill, canReleaseGoods, type Actor,
 } from "../policy";
 
 /**
@@ -69,6 +69,8 @@ export const ACT_RULES: Record<string, Rule> = {
   "shipper.verify": (st, s, a) => !eblReady(st, a.org),
   "bl.issue": (_st, s, a) => issuesTheBill(s, a) && billStage(s) === "approved",
   "bl.amend": (_st, s, a) => issuesTheBill(s, a) && billAmendAsked(s),
+  "financing.answer": (st, s, a) => canAnswerFinancing(st, s, a),
+  "murabaha.sell": (st, s, a) => a.org === s.bank && canRecordSale(st, s, a),
   "credit.amend": (st, s, a) => { const lc = s.checklist.find((i) => i.type === "LC"); return !!lc && lc.owner === a.org && !!amendmentAsked(lc); },
   "amendment.answer": (st, s, a) => { const d = amendmentWaiting(st, s); return !!d && canAnswerAmendment(st, s, a, d.id); },
   "cancel.send": (st, s, a) => canSendCreditCancel(st, s, a),

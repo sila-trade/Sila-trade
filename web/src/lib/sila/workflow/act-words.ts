@@ -1,7 +1,8 @@
 import { msg, type Msg, type Ref } from "../msg";
 import type { ChecklistItem, DocType, Shipment, State } from "../types";
 import { billForm, customsAt, DOC, papersFor } from "../catalog";
-import { requestName } from "../bank";
+import { presentationDue, requestName } from "../bank";
+import { heldNext } from "../bank-words";
 import { billShipper } from "../bills";
 import { stepTitle, type StepKey } from "../process";
 import type { Bi } from "../../i18n";
@@ -9,12 +10,13 @@ import { actsNow, leadAct, orgIn, producers, stepsNow, type ActNow } from "./act
 import { seesDoc } from "../view";
 import { fromQuestion, rowDocId, rowQuestion, rowReason } from "../rows";
 import { customsQuestions } from "../declared";
-import { listIn, lowerFirst } from "../../i18n";
+import { listIn, lowerFirst, upperFirst } from "../../i18n";
 import { originalsOwed, originalsWhat } from "../originals";
 import { cancellationOf } from "../stage";
 import { kybStatus } from "../kyb";
 import { awaitsVerification, papersMissing } from "../policy";
-import { fmtDate } from "../../format";
+import { fmtDate, kwDay } from "../../format";
+import { CHECK, dueOf, isDeclared } from "../engine";
 
 /**
  * The words of the act table (docs/build/PROCESS-MODEL.md, step 3): a party's lead and the file's step list, drawn from
@@ -37,6 +39,14 @@ export function actMsg(s: Shipment, a: ActNow, form: "do" | "other" | "done", st
   if (a.act.id.endsWith(".verify")) return verifyMsg(a, form, st);
   // (an act's entry is its id's, with the values it names: held to the table by the act words test)
   return { id: `plan.${a.act.id}` as Msg["id"], p: { form: { key: form }, org: { org: a.org ?? s.importer, role: true }, ...(ACT_VALUES[a.act.id]?.(s, st) ?? {}) } };
+}
+
+/** A document's due day as its sender reads it ("Due 8 Oct 2026."; "Was due …" once passed), after the asker's words. */
+function rowDueWords(row: ChecklistItem, now: number, said?: Bi): Msg | undefined {
+  const at = dueOf(row), quote = said ? { en: said.en.replace(/[.。\s]+$/, ""), ar: said.ar.replace(/[.。\s]+$/, "") } : undefined;
+  if (!at) return quote ? msg("lead.planOf.76", { part2: { text: quote } }) : undefined;
+  const late = kwDay(at) < kwDay(now) ? "yes" : "no";
+  return msg("plan.due", { said: { text: quote ?? { en: "", ar: "" } }, quoted: { key: quote ? "yes" : "no" }, late: { key: late }, day: { date: at } });
 }
 
 /** Who asked for a row customs or an agency asked for: the agency by its name, else customs at the file's port. */
@@ -84,6 +94,8 @@ export const ACT_VALUES: Record<string, (s: Shipment, st?: Pick<State, "docs" | 
   "bl.draft": (s) => ({ doc: { docType: billForm(s, "BL") }, shipper: { org: billShipper(s) ?? s.exporter } }),
   "bl.check": (s) => ({ doc: { docType: billForm(s, "BL") } }),
   "bl.issue": (s) => ({ doc: { docType: billForm(s, "BL") } }),
+  "financing.answer": (s) => ({ importer: { org: s.importer } }),
+  "murabaha.sell": (s) => ({ buyer: { org: s.importer } }),
   "bl.amend": (s) => ({ doc: { docType: billForm(s, "BL") } }),
   "credit.amend": () => ({ doc: { docType: "LC" } }),
   "amendment.answer": () => ({ doc: { docType: "LC" } }),
@@ -104,7 +116,26 @@ export const ACT_VALUES: Record<string, (s: Shipment, st?: Pick<State, "docs" | 
 const timeKey = (t: string) => (t === "loaded" || t === "arrived" ? t : "due");
 
 /** A party's lead: what it does now, or what it waits on and who does it, and its own act that follows. */
-export type LeadWords = { tone: "do" | "wait" | "done"; title: Msg; body?: Msg; offline?: true; papers?: true };
+export type LeadWords = { tone: "do" | "fix" | "wait" | "done"; title: Msg; body?: Msg; also?: Msg[]; offline?: true; papers?: true; hold?: "ban" | "barred" | "bar"; held?: true };
+
+/**
+ * A bar on the goods a check states (a ban by its body's circular, an origin the law bars, the vehicle age limit), the
+ * check's own words saying what lifts it (types.ts Check.bars): where the file stands for the importer and its broker,
+ * whatever else is open. The importer settles it (a document that misstates corrected by its supplier, else the file
+ * closed); a ban only its body lifts. A condition on the file, not an act: no act of the declaration is approved past it.
+ */
+function holdWords(s: Shipment, org: string): LeadWords | undefined {
+  if ((org !== s.importer && org !== s.broker) || isDeclared(s)) return undefined;
+  const importer = org === s.importer;
+  const ban = s.checks.find((c) => c.key === CHECK.measures && c.state === "fail");
+  const barred = ban ? undefined : s.checks.find((c) => c.key === CHECK.origin && c.state === "fail" && !c.docs.length);
+  const bar = ban ?? barred ?? s.checks.find((c) => c.state === "fail" && !!c.bars);
+  if (!bar) return undefined;
+  const line = (x: Bi) => msg("notice.applyRules.2", { note: { text: { en: x.en.replace(/[.\s]+$/, ""), ar: x.ar.replace(/[.\s]+$/, "") } } });
+  const kind = ban ? "ban" as const : barred ? "barred" as const : "bar" as const;
+  return { tone: ban || !importer ? "wait" : "fix", hold: kind, title: msg(ban ? "lead.planOf.38" : barred ? "lead.planOf.40" : "lead.planOf.44"),
+    body: line(bar.detail), also: [...(bar.bars ? [line(bar.bars)] : []), ...(ban && importer ? [msg("plan.mayClose")] : [])] };
+}
 
 /**
  * A Kuwaiti importer or a brokerage acts on its files only once Sila has verified it (policy.ts awaitsVerification): its
@@ -126,16 +157,28 @@ export function leadWords(st: St, s: Shipment, now: number, org: string): LeadWo
   if (cancelled) return { tone: "done", title: msg("lead.planOf.16", { day: { text: { en: fmtDate(cancelled.at, "en"), ar: fmtDate(cancelled.at, "ar") } } }) };
   const account = accountWords(st, org);
   if (account) return account;
+  const hold = holdWords(s, org);
+  if (hold) return hold;
   if (l.tone === "done") return { tone: "done", title: l.finished ? msg("lead.planOf.451") : msg("lead.planOf.757") };
   // (its papers given, Sila's reviewer verifies it: it waits)
   if (l.tone === "do" && verifyingNow(st, l.act)) return { tone: "wait", title: msg("lead.planOf.9") };
   if (l.tone === "do") {
     // (taken up ahead of the time it waits for: the act, once that time comes)
     const time = l.act.on.length && l.act.on.every((e) => ["loaded", "arrived", "maturing", "matured"].includes(e)) ? l.act.on[0] : undefined;
-    // (what customs or an agency asked, in its own words)
+    // (its documents held by Sila's check before they go to the bank: each problem, and what it may do)
+    if (l.act.act.id === "set.present" && st.orgs) {
+      const due = presentationDue({ docs: st.docs, orgs: st.orgs, bankSets: st.bankSets ?? [] }, s, new Date(now).toISOString());
+      if (due?.held.length) {
+        const line = (x: Bi) => msg("notice.applyRules.2", { note: { text: { en: upperFirst(x.en.replace(/[.\s]+$/, "")), ar: x.ar.replace(/[.\s]+$/, "") } } });
+        return { tone: "fix", title: msg("plan.presentHeld", { n: { n: due.held.length }, bank: { org: s.bank ?? s.importer } }),
+          body: line(due.held[0].detail), also: [...due.held.slice(1).map((r) => line(r.detail)), line(heldNext(due.held, st.orgs[s.importer]?.short ?? { en: s.importer, ar: s.importer }))], held: true };
+      }
+    }
+    // (a document it sends: by when, with what customs or an agency asked in its own words)
     const row = l.act.row ? s.checklist.find((i) => i.key === l.act.row) : undefined, why = row && fromQuestion(row) ? rowReason(row) : undefined;
+    const body = row ? rowDueWords(row, now, why) : undefined;
     return { tone: "do", title: time ? msg("plan.once", { act: { msg: actMsg(s, l.act, "do", st) }, time: { key: timeKey(time) } }) : actMsg(s, l.act, "do", st),
-      ...(why ? { body: msg("lead.planOf.76", { part2: { text: { en: why.en.replace(/[.。\s]+$/, ""), ar: why.ar.replace(/[.。\s]+$/, "") } } }) } : {}), ...(l.act.offline ? { offline: true as const } : {}) };
+      ...(body ? { body } : {}), ...(l.act.offline ? { offline: true as const } : {}) };
   }
   const on = l.on, mine = l.act.org === org;
   // (its own act waiting only for a time: the act, once that time comes)

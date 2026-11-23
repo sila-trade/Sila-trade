@@ -3,16 +3,16 @@ import { PAYMENT_KINDS, throughBanks, type ActsSeen, type ChecklistItem, type Do
 import { CARRIAGE_TYPES } from "../catalog";
 import { sellerCarries } from "../incoterms";
 import { BEFORE_PAYMENT } from "../bank";
-import { brokerAwaited, clearanceOf, clearanceParty } from "../stage";
+import { brokerAwaited, clearanceOf, clearanceParty, openedShipped } from "../stage";
 import { isApproval, permitsFirst, type StepKey } from "../process";
-import { AGENT_ISSUES, fromFiling, gateOf, isOpen, MADE_FROM, ON_ARRIVAL } from "../engine";
+import { AGENT_ISSUES, dueOf, rowSender, fromFiling, gateOf, isOpen, MADE_FROM, ON_ARRIVAL } from "../engine";
 import { isRequested } from "../rows";
 import { choicesOf, holds, ORDERS } from "./flows";
 import { observe, paperToBank } from "./trace";
 import { billAmendAsked, billIssuerOnFile, billShipper, draftBill, eblDocsOf, eblInSila, eblOnFile } from "../bills";
 import { billRow } from "../catalog";
 import { originalsOwed } from "../originals";
-import { amendmentOf, bankHoldOf, creditCancelOf } from "../money";
+import { amendmentOf, bankHoldOf, creditCancelOf, financingGranted, financingKind, financingOf } from "../money";
 import { amendmentAsked } from "../rows";
 
 /**
@@ -132,8 +132,15 @@ export const ACTS: Act[] = [
     by: "bank", stage: "payment", done: "bank:presented", due: ["originals:held"], when: { payment: ["cad"] } },
   { id: "importer.honour", name: b("Pay or accept against the documents", "السداد أو القبول مقابل المستندات"), source: "UCP 600 Art. 7, 16; URC 522 Art. 10–11",
     by: "importer", asks: "bank", stage: "payment", done: "importer:honoured", due: ["bank:advised|bank:presented"], when: { payment: BANKS } },
+  // (the importer's financing from its bank, asked with the file or later: the bank decides it under its own reference;
+  // under Murabaha it buys the goods and sells them to the importer before it releases the documents; AAOIFI Shari'ah
+  // Standard No. 8 (Murabaha), the sale after the bank owns the goods)
+  { id: "financing.answer", name: b("Decide the financing asked", "البتّ في التمويل المطلوب"), source: "The bank's credit decision; AAOIFI Shari'ah Standard No. 8",
+    by: "bank", asks: "importer", stage: "payment", done: "financing:answered", due: ["financing:asked"], when: { payment: BANKS }, if: (_st, s) => !!financingOf(s) },
+  { id: "murabaha.sell", name: b("Sell the goods to the importer under Murabaha", "بيع البضاعة إلى المستورد مرابحةً"), source: "AAOIFI Shari'ah Standard No. 8 (Murabaha) 3/1, 4/1",
+    by: "bank", asks: "importer", stage: "payment", done: "financing:sold", due: ["financing:granted", "in:transport"], when: { payment: BANKS }, if: (_st, s) => financingKind(s) === "murabaha" && financingGranted(s) !== false },
   { id: "documents.release", name: b("Release the documents", "الإفراج عن المستندات"), source: "UCP 600 Art. 16; URC 522 Art. 7",
-    by: "bank", asks: "importer", stage: "payment", done: "bank:released|bank:accepted", when: { payment: BANKS }, if: (st, s) => !eblOnFile(st, s) && !eblInSila(s) },
+    by: "bank", asks: "importer", stage: "payment", done: "bank:released|bank:accepted", due: ["financing:clear"], when: { payment: BANKS }, if: (st, s) => !eblOnFile(st, s) && !eblInSila(s) },
   { id: "draft.pay", name: b("Pay the accepted draft at maturity", "سداد الكمبيالة المقبولة عند الاستحقاق"), source: "URC 522 Art. 6, 11",
     by: "importer", asks: "bank", stage: "payment", done: "draft:paid|bank:paid", due: ["bank:accepted", "maturing"], when: { payment: ["cad"], collection: ["da"] } },
   { id: "draft.record", name: b("Record the draft's payment", "تسجيل سداد الكمبيالة"), source: "URC 522 Art. 16",
@@ -270,6 +277,8 @@ function rowDue(s: Shipment, i: ChecklistItem): string[] {
   if (i.type === "FREIGHT") return ["in:transport"];
   // (issued at the port on the goods' arrival: the master's report on live animals, the temperature record; engine.ts ON_ARRIVAL)
   if (ON_ARRIVAL.includes(i.type) && i.type !== "DO") return ["arrived"];
+  // (the delivery order: issued once the goods arrive, against the transport document; procedure.ts submitBlockers)
+  if (i.type === "DO") return ["in:transport", "arrived"];
   // (made from another document: the KUCAS certificate from the inspection report, the food release from the health
   // certificate, the phytosanitary certificate to the import permit's conditions; engine.ts MADE_FROM)
   const from = MADE_FROM[i.type];
@@ -335,7 +344,7 @@ export function actsNow(st: Pick<State, "requests" | "notices" | "bankSets" | "d
     // (an act taken up before its time waits for nothing else but the time: it is open, and done once the time has come)
     const early = !!act.early && on.length > 0 && on.every((e) => !!TIMES[e] && before(s, [e]).every((x) => has(ev, x)));
     // (a company not on Sila, and not asked by a link either, does nothing in Sila: its act falls to whoever asked for it)
-    const by = row ? row.owner : act.who?.(st, s) ?? orgIn(s, act.by), off = !!by && !!st.orgs[by] && !reachableOn(st, by, s);
+    const by = row ? rowSender(s, row) : act.who?.(st, s) ?? orgIn(s, act.by), off = !!by && !!st.orgs[by] && !reachableOn(st, by, s);
     const asker = act.asks ? orgIn(s, act.asks) : undefined;
     return { act, org: off && asker ? asker : by, row: row?.key, state: done ? "done" as const : on.length && !early ? "waiting" as const : "open" as const, on, ...((off && asker) || act.outside ? { offline: true as const } : {}) };
   }).filter((a) => a.state === "done" || !a.act.exit?.some((e) => has(ev, e)));
@@ -430,8 +439,13 @@ export function leadAct(st: Pick<State, "requests" | "notices" | "bankSets" | "d
   // (a file cancelled: nothing more is asked of anyone on it)
   if (acts.events?.has("cancelled")) return { tone: "done", finished: true };
   const mine = acts.filter((a) => a.org === org && a.state !== "done" && !a.act.optional).sort(byStage(s));
-  // (of its open acts, one taken in Sila before one taken outside it: the draft eBL before the booking it runs beside)
-  const open = mine.filter((a) => a.state === "open").sort((x, y) => Number(!!x.offline) - Number(!!y.offline))[0];
+  // (of its open acts, one taken in Sila before one taken outside it: the draft eBL before the booking it runs beside;
+  // then by urgency, as a worklist orders its items (Pega's urgency, by SLA): what is asked of it now before a document
+  // due later, documents by their due day; the draft eBL to check before the insurance certificate due after loading)
+  // (a file opened once the goods had shipped: its proforma is for the record, after what the shipment needs)
+  const due = (a: ActNow) => { const row = a.row ? s.checklist.find((i) => i.key === a.row) : undefined, at = row ? dueOf(row) : undefined;
+    return !row ? "0" : row.type === "PROFORMA" && openedShipped(s) ? "3" : at ? `1${at}` : "2"; };
+  const open = mine.filter((a) => a.state === "open").sort((x, y) => Number(!!x.offline) - Number(!!y.offline) || due(x).localeCompare(due(y)))[0];
   if (open) return { tone: "do", act: open };
   const asked = acts.filter((a) => a.state !== "done" && !a.act.optional && a.org !== org && !!a.act.asks && orgIn(s, a.act.asks) === org);
   // (a wait whose blocker isn't found ranks as the act itself)

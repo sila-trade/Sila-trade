@@ -9,7 +9,7 @@ import { billIssuedOnce, eblHolderOf, billIssuerOnFile, billShipper, billStage, 
 import { amendmentAsked, docIn, rowDocId } from "../rows";
 import { DAY, declStage, isReleased, preparable } from "../engine";
 import { brokerAskedOn, brokerAwaited, clearanceNaming, clearanceOf, isCancelled, openedShipped, orderAnswer } from "../stage";
-import { actsOf, adviceOf, replacementOf, bankHoldOf, holdReleased, paysAtMaturity, advanceReceivedOf, advanceSentOf, amendmentOf, amendmentState, bankReleaseOf, cancelAnswer, cancelOutcome, cancelSent, collectingAnswer, creditCancelOf, presentedOn, receivedOf, setOriginalsSent } from "../money";
+import { financingAnswer, financingGranted, financingKind, financingOf, financingSold, actsOf, adviceOf, replacementOf, bankHoldOf, holdReleased, paysAtMaturity, advanceReceivedOf, advanceSentOf, amendmentOf, amendmentState, bankReleaseOf, cancelAnswer, cancelOutcome, cancelSent, collectingAnswer, creditCancelOf, presentedOn, receivedOf, setOriginalsSent } from "../money";
 
 /**
  * What a file shows has happened, as the events the orders (flows.ts) are written in. Read from the state at a moment;
@@ -45,6 +45,14 @@ export function observe(st: Pick<State, "requests" | "notices" | "bankSets" | "d
   // (the broker the file waits for has it once it accepted: a file put to another broker is the new one's from its answer)
   const awaited = brokerAwaited(s);
   if (s.broker && (!awaited || awaited === s.broker)) e.add("broker:in");
+  // (the importer's financing: asked, decided, and under Murabaha the goods sold to it; the documents are released once
+  // nothing of the financing holds them: policy.ts saleBeforeRelease)
+  const fin = financingOf(s);
+  if (fin) e.add("financing:asked");
+  if (financingAnswer(s)) e.add("financing:answered");
+  if (financingGranted(s)) e.add("financing:granted");
+  if (financingSold(s)) e.add("financing:sold");
+  if (!(financingKind(s) === "murabaha" && financingGranted(s) && !financingSold(s))) e.add("financing:clear");
   // (the brokerage asked: the shipment put to it, or its first appointment signed and waiting for its answer)
   if (awaited && awaited !== s.broker && (!!brokerAskedOn(s) || (st.mandates ?? []).some((m) => m.importer === s.importer && m.broker === awaited && m.state === "requested"))) e.add("broker:asked");
   // (the brokerage is the importer's to appoint: nobody else names it, or the party it left the clearance to named it)
@@ -189,7 +197,7 @@ export function recorded(ev: string, types: string[]): boolean {
   if (k === "asked") { const [what, who] = v.split("@"); return (what === "seller-docs" && !who) || ((what === "transport" || types.includes(what)) && ["supplier", "importer", "bank", "agent", "forwarder", "broker", "other"].includes(who)); }
   if (k === "in") return ["seller-docs", "credit-docs", "transport", "permits-first"].includes(v) || types.includes(v);
   if (k === "bank") return ["named", "taken", "received"].includes(v) || (BANK_ACTS as readonly string[]).includes(v);
-  return ["broker:in", "broker:asked", "broker:named", "broker:joined", "credit:asked", "credit:in", "advance:said", "advance:received", "bill:in", "terms:given", "set:sent", "importer:honoured", "told:ready", "decl:draft", "decl:approved", "decl:filed"].includes(ev);
+  return ["broker:in", "broker:asked", "broker:named", "broker:joined", "financing:asked", "financing:answered", "financing:granted", "financing:sold", "financing:clear", "credit:asked", "credit:in", "advance:said", "advance:received", "bill:in", "terms:given", "set:sent", "importer:honoured", "told:ready", "decl:draft", "decl:approved", "decl:filed"].includes(ev);
 }
 
 /** The choices a file was opened with, as the orders read them (flows.ts, where the file's steps read them too). */
