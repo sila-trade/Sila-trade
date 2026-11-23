@@ -1215,7 +1215,7 @@ function askAfterProforma(st: State, s: Shipment) {
   if (owed.length && st.orgs[s.exporter]) {
     askOwner(st, s, s.exporter, owed, s.importer);
     const bank = s.bank ? orgName(st, s.bank) : undefined;
-    notify(st, wsOf(st, s.exporter), s.exporter, msg("notice.askAfterProforma.1", { imp: { text: imp }, file: { code: s.id } }),
+    notify(st, wsOf(st, s.exporter), s.exporter, msg("notice.askAfterProforma.1", { imp: { org: s.importer }, file: { code: s.id } }),
       (asks) => s.payment === "cad" ? bank
         ? msg("notice.askAfterProforma.2", { count: counted("document", asks.length), bank: { text: bank } })
         : msg("notice.askAfterProforma.3", { count: counted("document", asks.length), imp: { text: imp } })

@@ -1353,7 +1353,7 @@ function screens(where: string, notices: State["notices"], mails: State["mails"]
     const was = new Map((prev ?? []).map((a) => [`${a.act.id}|${a.row ?? ""}`, a.state]));
     if (prev) fs.appendFileSync(process.env.ACTS_OUT, JSON.stringify({ config, where, done: acts.filter((a) => a.state === "done" && (was.get(`${a.act.id}|${a.row ?? ""}`) ?? "done") !== "done").map((a) => a.act.id), notices: {
       old: notices.map((n) => ({ to: nm(n.org), role: roleOf(n.org), title: n.title.en })),
-      new: actNotices(st, s, prev, acts).map((n) => ({ to: nm(n.to), title: renderMsg(n.title, "en", { ...ctx, viewer: n.to }), act: n.act })) } }) + "\n");
+      new: actNotices(st, s, prev, acts, parties().find((o) => where.startsWith(`${nm(o)}:`))).map((n) => ({ to: nm(n.to), title: renderMsg(n.title, "en", { ...ctx, viewer: n.to }), act: n.act })) } }) + "\n");
   }
   // (and every act open in the engine, by a company acting in Sila, is one its rule lets it take: workflow/act-rules.ts)
   if (process.env.ACTS_OUT) {

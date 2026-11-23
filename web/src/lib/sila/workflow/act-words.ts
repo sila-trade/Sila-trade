@@ -1,4 +1,4 @@
-import { msg, type Msg, type Ref } from "../msg";
+import { counted, msg, type Msg, type Ref } from "../msg";
 import type { BankSet, ChecklistItem, DocType, Shipment, State } from "../types";
 import { billForm, customsAt, DOC, papersFor, sellerCarries, TRANSPORT_ITEMS } from "../catalog";
 import { presentationDue, requestName, unpaidAdvice, unpaidCalls, unpaidInstruction, unpaidInstructionKind } from "../bank";
@@ -8,7 +8,7 @@ import { billShipper, eblLive, eblOf, originalsToReturn } from "../bills";
 import { actsOf, cancelOutcome, creditCancelOf, holdingBank, paysAtMaturity } from "../money";
 import { stepTitle, type StepKey } from "../process";
 import type { Bi } from "../../i18n";
-import { actsNow, leadAct, orgIn, producers, stepsNow, type ActNow } from "./acts";
+import { actsNow, leadAct, orgIn, producers, stepsNow, TIMES, type ActNow, type Acts } from "./acts";
 import { seesDoc } from "../view";
 import { docIn, fromQuestion, rowDocId, rowQuestion, rowReason } from "../rows";
 import { customsQuestions } from "../declared";
@@ -31,7 +31,7 @@ import { CUSTOMS } from "../gov";
 type St = Pick<State, "requests" | "notices" | "bankSets" | "docs" | "orgs">;
 
 /** An act in one of its forms. */
-export function actMsg(s: Shipment, a: ActNow, form: "do" | "other" | "done", st?: Pick<State, "docs" | "bankSets"> & Partial<Pick<State, "orgs" | "papers">>): Msg {
+export function actMsg(s: Shipment, a: ActNow, form: "do" | "other" | "done" | "yours", st?: Pick<State, "docs" | "bankSets"> & Partial<Pick<State, "orgs" | "papers">>): Msg {
   // (what customs or an agency asked for: by whom, as the party asked reads it; manual run E4)
   const row = a.row ? s.checklist.find((i) => i.key === a.row) : undefined;
   if (row && fromQuestion(row)) return msg("plan.asked", { form: { key: form }, org: { org: a.org ?? s.importer, role: true }, by: { text: askerOf(s, row, st) }, doc: { text: askedName(row) } });
@@ -63,7 +63,7 @@ const askedName = (row: ChecklistItem): Bi => ({ en: lowerFirst(row.label.en.rep
 
 /** A company's verification for the eBL, as it stands: to register from its link, to give its papers, to give what
  * verifies it, to give it again once refused; once given, Sila's reviewer is verifying it (kyb.ts kybStatus). */
-function verifyMsg(a: ActNow, form: "do" | "other" | "done", st?: Pick<State, "docs" | "bankSets"> & Partial<Pick<State, "orgs" | "papers">>): Msg {
+function verifyMsg(a: ActNow, form: "do" | "other" | "done" | "yours", st?: Pick<State, "docs" | "bankSets"> & Partial<Pick<State, "orgs" | "papers">>): Msg {
   const o = a.org ? st?.orgs?.[a.org] : undefined;
   if (form !== "do" || !o) return msg("plan.verify", { form: { key: form }, org: { org: a.org ?? "", role: true } });
   const k = kybStatus(o);
@@ -91,7 +91,7 @@ export const ACT_VALUES: Record<string, (s: Shipment, st?: Pick<State, "docs" | 
   "collection.instruct": (s) => ({ bank: bank(s) }),
   "proceeds.remit": (s) => ({ seller: { org: s.exporter } }),
   "ebl.forward": (s) => ({ bank: bank(s) }),
-  "set.present": (s) => ({ bank: bank(s) }),
+  "set.present": (s) => ({ bank: bank(s), pay: { key: s.payment === "lc" ? "lc" : "other" } }),
   "set.again": (s) => ({ bank: bank(s) }),
   "set.originals": (s) => ({ bank: bank(s) }),
   "collection.present": (s) => ({ importer: { org: s.importer }, what: { text: requestName(s), noun: true } }),
@@ -315,31 +315,67 @@ export type ActNotice = { to: string; title: Msg; act: string };
 /**
  * The notices a change on the file sends, from the acts alone (CMMN's human task and Pega's assignment, routed by the
  * row): an act that opens tells its doer, an act done tells whoever asked for it. Given the file's acts before and after.
+ * One notice to a company for one change: what it is to do now, where something is; else what was done.
  */
-export function actNotices(st: Parameters<typeof seesDoc>[0], s: Shipment, before: ActNow[], after: ActNow[]): ActNotice[] {
+export function actNotices(st: St & Pick<State, "mandates">, s: Shipment, before: Acts, after: Acts, by?: string): ActNotice[] {
   const key = (a: ActNow) => `${a.act.id}|${a.row ?? ""}`;
   const was = new Map(before.map((a) => [key(a), a]));
-  const out: ActNotice[] = [];
+  // (the clock alone tells no one: each company reads its own step, and its morning e-mail what falls due that day)
+  const fresh = [...(after.events ?? [])].filter((e) => !before.events?.has(e));
+  if (before.events && fresh.length && fresh.every((e) => !!TIMES[e])) return [];
+  const todo: ActNotice[] = [], told: ActNotice[] = [];
   // (the companies that just acted: each sees its own next act on its screen, never a notice of it)
-  const acted = new Set(after.filter((a) => a.state === "done" && was.get(key(a))?.state !== "done").map((a) => was.get(key(a))?.org).filter(Boolean));
+  const acted = new Set([by, ...after.filter((a) => a.state === "done" && was.get(key(a))?.state !== "done").map((a) => was.get(key(a))?.org)].filter(Boolean));
+  // (the documents newly asked of a company: one request for them all, even of a company that just sent one, as the seller
+  // whose proforma is in is asked for its shipping documents; a company that answered reads its next step on its screen)
+  const asked = new Map<string, ActNow[]>();
+  const rowOf = (a: ActNow) => (a.row ? s.checklist.find((i) => i.key === a.row) : undefined);
+  const sent = new Set(after.filter((a) => (!!a.row || !!a.act.doc) && a.state === "done" && was.get(key(a))?.state !== "done").map((a) => was.get(key(a))?.org).filter(Boolean));
   for (const a of after) {
     const w = was.get(key(a));
     if (a.state === "done" && w && w.state !== "done") {
       // (who asked for it, and every company whose own act was waiting on it: told once each)
-      // (and the importer, whose file it is, of every act it asked for or not; a document only to those who see it)
-      const asker = a.act.asks ? orgIn(s, a.act.asks) : undefined;
       const waiting = before.filter((y) => y.state === "waiting" && !!y.org && y.on.some((e) => producers(s, before, e).some((p) => key(p) === key(w)))).map((y) => y.org!);
-      const row = a.row ? s.checklist.find((i) => i.key === a.row) : undefined, doc = row ? rowDocId(row) : undefined;
+      // (an act Sila doesn't see done, or a step inside others' dealings: only those waiting on it)
+      const quiet = !!a.act.outside || !!a.act.inner;
+      // (and the importer, whose file it is, of every act it asked for or not; a document only to those who see it)
+      const asker = a.act.asks && !quiet ? orgIn(s, a.act.asks) : undefined;
+      const row = rowOf(a), doc = row ? rowDocId(row) : undefined;
       // (those who follow it, and for a document every party on the file that sees it)
-      const tells = (a.act.tells ?? []).map((r) => (r === "customs" ? (atCustoms(s) ? CUSTOMS : undefined) : orgIn(s, r))).filter((x): x is string => !!x);
-      const seers = doc ? namedParties(s).filter((o) => seesDoc(st, s, o, doc)) : [];
-      for (const to of new Set([...(asker ? [asker] : []), ...waiting, ...(a.act.optional ? [] : [s.importer]), ...tells, ...seers]))
-        if (to !== w.org && (!doc || seesDoc(st, s, to, doc))) out.push({ to, title: actMsg(s, w, "done", st), act: key(a) });
+      const tells = quiet ? [] : (a.act.tells ?? []).map((r) => (r === "customs" ? (atCustoms(s) ? CUSTOMS : undefined) : orgIn(s, r))).filter((x): x is string => !!x);
+      const seers = doc && !quiet ? namedParties(s).filter((o) => seesDoc(st, s, o, doc)) : [];
+      for (const to of new Set([...(asker ? [asker] : []), ...waiting, ...(a.act.optional || quiet ? [] : [s.importer]), ...tells, ...seers]))
+        if (to !== w.org && (!doc || seesDoc(st, s, to, doc))) told.push({ to, title: actMsg(s, w, "done", st), act: key(a) });
+      // (taken by Sila with the document its doer sent: its doer is told, in its own words)
+      if (a.act.receipt && !!w.org && sent.has(w.org)) todo.push({ to: w.org, title: actMsg(s, w, "yours", st), act: key(a) });
     }
-    if (a.state === "open" && w?.state !== "open" && !a.offline && !!a.org && (!a.act.optional || a.act.announce) && !acted.has(a.org)) out.push({ to: a.org, title: actMsg(s, a, "do", st), act: key(a) });
+    const row = rowOf(a);
+    // (a document newly asked of a company other than the importer: its request)
+    if (row && a.state === "open" && w?.state !== "open" && !!a.org && a.org !== s.importer && !a.offline && (!acted.has(a.org) || sent.has(a.org))) asked.set(a.org, [...(asked.get(a.org) ?? []), a]);
+    else if (row && a.state === "open" && acted.has(a.org)) continue;
+    else if (a.state === "open" && w?.state !== "open" && !a.offline && !!a.org && (!a.act.optional || a.act.announce) && !acted.has(a.org)) todo.push({ to: a.org, title: actMsg(s, a, "do", st), act: key(a) });
     // (named to it while it still waits: the company newly named to the act hears what is coming, as the line or agent
     // named for the file is told what it will issue)
-    else if (a.state === "waiting" && !!w && w.org !== a.org && !!a.org && !a.offline && !a.act.optional && !acted.has(a.org)) out.push({ to: a.org, title: actMsg(s, a, "do", st), act: key(a) });
+    else if (a.state === "waiting" && !!w && w.org !== a.org && !!a.org && !a.offline && !a.act.optional && !acted.has(a.org)) todo.push({ to: a.org, title: actMsg(s, a, "do", st), act: key(a) });
+    // (a document given to another company to send or issue: the importer and its broker hear who does, and the seller
+    // too for the transport document, its goods going to that carrier)
+    const named = row ?? (a.act.doc && TRANSPORT_ITEMS.includes(a.act.doc) ? s.checklist.find((i) => i.type === a.act.doc) : undefined);
+    if (named && a.state !== "done" && !!w && !!a.org && w.org !== a.org)
+      for (const to of [s.importer, s.broker, ...(TRANSPORT_ITEMS.includes(named.type) ? [s.exporter] : [])])
+        if (to && to !== a.org && !acted.has(to)) told.push({ to, title: msg("title.askLine.2", { billOn: { text: named.label }, id: { org: a.org } }), act: key(a) });
   }
+  for (const [to, rows] of asked) {
+    // (who asks: the company whose open request names them, else the importer, whose file it is)
+    const keys = rows.map((a) => a.row!), from = st.requests.find((r) => r.shipment === s.id && r.to === to && keys.some((k) => r.keys.includes(k)))?.from ?? s.importer;
+    const proforma = acted.has(to) && after.some((a) => rowOf(a)?.type === "PROFORMA" && a.state === "done" && was.get(key(a))?.state !== "done" && was.get(key(a))?.org === to);
+    const one = rows.length === 1 ? rowOf(rows[0]) : undefined;
+    todo.push({ to, act: rows.map(key).join(","), title: proforma ? msg("notice.askAfterProforma.1", { imp: { org: s.importer }, file: { code: s.id } })
+      : one ? msg("notice.askFreight.1", { importer: { org: from }, label: { text: one.label, noun: true } })
+      : msg("notice.nameForwarder.1", { org: { org: from, role: true }, count: counted("document", rows.length, "obj") }) });
+  }
+  // (one notice to a company: what it does now, where it has something to do; the banks' notices wait, the owner, 23 November)
+  const banks = new Set([s.bank, s.sellerBank].filter(Boolean));
+  const out: ActNotice[] = [], seen = new Set<string>();
+  for (const n of [...todo, ...told]) if (!seen.has(n.to) && !banks.has(n.to)) { seen.add(n.to); out.push(n); }
   return out;
 }
