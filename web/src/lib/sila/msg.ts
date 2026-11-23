@@ -1,6 +1,6 @@
 import { dateFormat, fmtDate, numberFormat } from "../format";
 import { type Bi, type Lang, arFem, listIn, lowerFirst, owns, tidy } from "../i18n";
-import { docNamed, docOn, type OnFile } from "./catalog";
+import { customsAt, docNamed, docOn, type OnFile } from "./catalog";
 import { HOME } from "./home";
 import { partAr } from "./parties";
 import { formatMessage, type MsgArg } from "./msg-format";
@@ -40,7 +40,7 @@ export type RefOf = {
   msg: { msg: Msg };
   /** a list of values, joined as each language joins: "A, B and C" ("or": "A, B or C"; "bare": "A, B, C"; "semi":
    * "A; B", each a clause of its own; "stop": "A. B", each a sentence of its own) */
-  list: { list: Ref[]; join?: "and" | "or" | "bare" | "semi" | "stop" };
+  list: { list: Ref[]; join?: "and" | "or" | "bare" | "semi" | "stop" | "serial" };
 };
 export type Ref = RefOf[MsgKind];
 
@@ -153,7 +153,8 @@ function argOf(kind: MsgKind, r: Ref, lang: Lang, ctx: MsgCtx): MsgArg {
       return docName(docOn(ctx.s, x.docType, x.short ? "short" : "name"), lang);
     }
     case "org": {
-      const x = r as RefOf["org"], o = ctx.st?.orgs[x.org], name = o?.short[lang] ?? "—";
+      // (customs by the post the file's goods enter at, "Customs at Shuwaikh Port", where the file says)
+      const x = r as RefOf["org"], o = ctx.st?.orgs[x.org], name = (o?.kind === "customs" && ctx.s && "post" in ctx.s && ctx.s.post ? customsAt(ctx.s.post as string)[lang] : undefined) ?? o?.short[lang] ?? "—";
       const text = lang === "en" ? (x.owns ? owns(name) : name) : x.role ? `${partAr(ctx.s ?? undefined, x.org, o?.kind)} ${name}` : name;
       return { text, key: ctx.viewer === x.org ? "you" : "other" };
     }
@@ -185,7 +186,7 @@ function argOf(kind: MsgKind, r: Ref, lang: Lang, ctx: MsgCtx): MsgArg {
       // (documents agree as Arabic agrees with things: one by its own gender, several as a feminine singular)
       const things = x.list.every((item) => "doc" in item || "docType" in item);
       return {
-        text: (start) => (x.join === "stop" ? items(start).join(". ") : x.join === "semi" ? items(start).join(lang === "ar" ? "؛ " : "; ") : listIn(items(start), lang, x.join === "or" ? { or: true } : x.join === "bare" ? { and: false } : {})),
+        text: (start) => (x.join === "stop" ? items(start).join(". ") : x.join === "semi" ? items(start).join(lang === "ar" ? "؛ " : "; ") : listIn(items(start), lang, x.join === "or" ? { or: true } : x.join === "bare" ? { and: false } : x.join === "serial" ? { serial: true } : {})),
         n: x.list.length,
         key: !things ? "other" : args.length === 1 && typeof args[0] === "object" ? args[0].key ?? "other" : "f",
       };

@@ -7,7 +7,7 @@ import { goodToAdd, plainError, runChecks } from "@core/engine";
 import { planFor } from "@core/plan";
 import { signalsOf } from "@core/signals";
 import { viewFor } from "@core/view";
-import { resetEnv } from "@core/env";
+import { resetEnv, setEnv } from "@core/env";
 import { INSTRUMENT } from "@core/law";
 import { meets } from "@core/regulation";
 import { ASBESTOS, onList } from "@core/regulation/lists";
@@ -54,7 +54,7 @@ describe("the marks Kuwait's law sets on lines KGAC's copy leaves unmarked", () 
 
 describe("a file's goods against the law's bars", () => {
   beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); });
-  beforeEach(() => { resetEnv(); installServerEnv(); st = seed(AT); });
+  beforeEach(() => { resetEnv(); installServerEnv(); setEnv({ now: () => Date.parse(AT) }); st = seed(AT); });
 
   it("no file opens for asbestos articles, and the refusal names the decree", () => {
     expect(() => open(["681291000002"])).toThrow(/Ministerial Decree 26\/1995/);
@@ -129,7 +129,7 @@ describe("a file's goods against the law's bars", () => {
 
 describe("the origins the law bars", () => {
   beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); });
-  beforeEach(() => { resetEnv(); installServerEnv(); st = seed(AT); });
+  beforeEach(() => { resetEnv(); installServerEnv(); setEnv({ now: () => Date.parse(AT) }); st = seed(AT); });
 
   it("come from the registry: goods of Israeli origin open no file, naming the boycott law; stated so on the invoice, they fail the origin check; other origins don't", () => {
     expect(() => open(["940542000000"], "IL")).toThrow(expect.objectContaining({ code: "prohibited", message: expect.stringContaining("Boycott Law 21/1964") }));

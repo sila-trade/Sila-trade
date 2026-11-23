@@ -1,7 +1,7 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
 import { isOpen, preparable } from "@core/engine";
-import { resetEnv } from "@core/env";
+import { resetEnv, setEnv } from "@core/env";
 import { planFor } from "@core/plan";
 import { approveBlockers, outOfOrder, prepareBlockers } from "@core/procedure";
 import { seed } from "@core/seed";
@@ -27,10 +27,16 @@ const planOf = (org: string) => {
 
 beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); });
 beforeEach(() => {
-  resetEnv(); st = seed(AT);
+  resetEnv(); setEnv({ now: () => Date.parse(AT) }); st = seed(AT);
   // everything the declaration is made from is in and checked; the goods are still at sea
   const s = file();
-  for (const i of s.checklist) if (i.type !== "DO") { i.state = "checked"; i.held = undefined; }
+  // (each with its document filed, as a row checked has one, and sent on to the broker)
+  const filed = st.docs[s.checklist.find((i) => i.type === "MANDATE")!.doc!];
+  for (const i of s.checklist) if (i.type !== "DO") {
+    if (!i.doc) { const id = `DOC-${i.type}-${FILE}`; st.docs[id] = { ...filed, id, type: i.type, number: `${i.type}-1`, issuer: i.owner, submittedBy: i.owner }; i.doc = id;
+      (s.sent ??= []).push({ doc: id, key: i.key, to: s.broker!, org: s.importer, by: "p-fatima", at: AT }); }
+    i.state = "checked"; i.held = undefined;
+  }
   s.checks = []; s.openElsewhere = undefined;
 });
 
@@ -59,7 +65,9 @@ describe("the declaration before the goods arrive", () => {
     expect(p?.body).toMatch(/only after arrival, against the delivery order/);
     // the goods are in and the agent's order is due: the broker, who clears the goods, collects it at the agent's
     // counter (outside Sila), and the agent issues it into the file
+    // (the original bill in the importer's hands by courier, which the order is issued against; Maritime Law Art. 178)
     s.eta = new Date(Date.parse(AT) - 86_400_000).toISOString();
+    s.originals = { how: "courier", receivedAt: s.eta };
     const q = planOf(s.broker!);
     expect(q?.title).toMatch(/^Collect the delivery order from /);
     expect(q?.offline).toBe(true);

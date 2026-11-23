@@ -4,19 +4,19 @@ import { CARRIAGE_TYPES } from "../catalog";
 import { sellerCarries } from "../incoterms";
 import { BEFORE_PAYMENT, unpaidAdvice, unpaidCalls, unpaidInstruction } from "../bank";
 import { brokerAwaited, clearanceOf, clearanceParty, openedShipped } from "../stage";
-import { isApproval, permitsFirst, type StepKey } from "../process";
-import { AGENT_ISSUES, dueOf, rowSender, fromFiling, gateOf, isOpen, MADE_FROM, ON_ARRIVAL } from "../engine";
+import { byDue, isApproval, permitsFirst, type StepKey } from "../process";
+import { AGENT_ISSUES, dueOf, rowSender, fromFiling, gateOf, isActionable, isOpen, MADE_FROM, ON_ARRIVAL } from "../engine";
 import { isRequested, requestOpen } from "../rows";
 import { releasePlan } from "../view";
 import { atCustoms, bankJoined, bankSettlesOutside } from "../policy";
-import { CUSTOMS } from "../gov";
+import { CUSTOMS, isGov } from "../gov";
 import { choicesOf, holds, ORDERS } from "./flows";
 import { observe, paperToBank } from "./trace";
 import { guaranteeOf, guaranteeBank, billAmendAsked, billIssuerOnFile, billShipper, draftBill, eblDocsOf, eblHolderOf, eblInSila, eblLive, eblOnFile, originalsBackFrom, originalsToReturn, surrenderAsk } from "../bills";
 import { billRow } from "../catalog";
 import { originalsOwed } from "../originals";
 import { amendmentOf, bankHoldOf, collectionDeclinedBy, creditCancelOf, financingGranted, financingKind, financingOf, holdingBank, holdReleased, presentedOn, replacementOf, waives } from "../money";
-import { amendmentAsked } from "../rows";
+import { amendmentAsked, fromQuestion } from "../rows";
 
 /**
  * The acts on a file, one row each (docs/build/PROCESS-MODEL.md): the case plan, as CMMN keeps one. Who does each act,
@@ -58,6 +58,8 @@ export type Act = {
   receipt?: true;
   /** Who asks for it, where the trade has someone ask (the consignee's side asks the carrier's agent for the delivery order). */
   asks?: Role;
+  /** While its asker waits on it, where that is narrower than the act's own life (the broker on the documents sent on to it). */
+  asksWhile?: (st: Pick<State, "docs" | "orgs"> & { mandates?: State["mandates"] }, s: Shipment) => boolean;
   /** The company that asked for an exception act, there only once asked (the eBL's holder asking the line for paper
    * originals): what it asked for is what it waits on first, ahead of the file's routine course. */
   askedBy?: (st: Pick<State, "docs" | "bankSets">, s: Shipment) => string | undefined;
@@ -215,7 +217,11 @@ export const ACTS: Act[] = [
   // (the importer that holds the documents to send itself: each goes on to the parties that use it, its broker first;
   // there while any waits for it: view.ts releasePlan)
   { id: "documents.sendOn", name: b("Send the documents on", "إرسال المستندات"), source: "The importer's choice to send its documents on itself (view.ts toRelease)",
-    by: "importer", stage: "papers", done: "docs:sent-on", entry: [], if: (st, s) => !!st.orgs && !!releasePlan({ docs: st.docs, orgs: st.orgs, mandates: st.mandates ?? [] }, s)?.plan.length },
+    // (the broker waits on it while documents in are held from it (its view marks them), or go on to others than customs
+    // or an agency: those alone are no wait of its)
+    by: "importer", asks: "broker", asksWhile: (st, s) => { const to = releasePlan({ docs: st.docs, orgs: st.orgs, mandates: st.mandates ?? [] }, s)?.to;
+      return s.checklist.some((i) => i.held && i.state !== "needs_correction") || !to?.length || to.some((o) => !isGov(st, o)); },
+    stage: "papers", done: "docs:sent-on", entry: [], if: (st, s) => !!st.orgs && !!releasePlan({ docs: st.docs, orgs: st.orgs, mandates: st.mandates ?? [] }, s)?.plan.length },
   { id: "documents.release", name: b("Release the documents", "الإفراج عن المستندات"), source: "UCP 600 Art. 16; URC 522 Art. 7",
     by: "bank", asks: "importer", tells: ["supplier"], stage: "payment", done: "bank:released|bank:accepted", due: ["financing:clear"], exit: ["importer:refused", "bank:returned", "bank:delivered"], when: { payment: BANKS }, if: (st, s) => !eblOnFile(st, s) && !eblInSila(s) },
   // (refused: the documents unpaid, the draft not accepted, or the accepted draft unpaid at maturity, the bank records it
@@ -601,21 +607,43 @@ export function leadAct(st: Pick<State, "requests" | "notices" | "bankSets" | "d
   // (a document overdue first, whatever else is open: the importer's permit past its day before recording the bills in;
   // manual run 7, M105)
   const due = (a: ActNow) => { const row = a.row ? s.checklist.find((i) => i.key === a.row) : undefined, at = row ? dueOf(row) : undefined;
-    return !row ? "1" : row.type === "PROFORMA" && openedShipped(s) ? "4" : at && Date.parse(at) < now ? `0${at}` : at ? `2${at}` : "3"; };
+    // (a document customs or an agency asked for leads the party's documents: it holds the file's review; manual run M5)
+    return !row ? "1" : fromQuestion(row) ? "0" : row.type === "PROFORMA" && openedShipped(s) ? "4" : at && Date.parse(at) < now ? `0${at}` : at ? `2${at}` : "3"; };
   // (a fix first: something on the file is wrong, as the goods consigned to a bank that declined them)
   // (then what it can do now before what it may take up ahead of a time, as the booking before the bill issued once
   // the goods are loaded)
   const timed = (a: ActNow) => a.on.some((e) => !!TIMES[e]);
-  const open = mine.filter((a) => a.state === "open").sort((x, y) => Number(!x.act.fix) - Number(!y.act.fix) || Number(timed(x)) - Number(timed(y)) || Number(!!x.offline) - Number(!!y.offline) || due(x).localeCompare(due(y)))[0];
-  if (open) return { tone: "do", act: open };
+  // (documents due alike in the trade's order: the commercial invoice before the packing list; invoice-first, SF-26-01052)
+  const rowOrder = (x: ActNow, y: ActNow) => { const a = x.row ? s.checklist.find((i) => i.key === x.row) : undefined, b = y.row ? s.checklist.find((i) => i.key === y.row) : undefined;
+    return a && b ? byDue(a, b) : 0; };
+  const open = mine.filter((a) => a.state === "open").sort((x, y) => Number(!x.act.fix) - Number(!y.act.fix) || Number(timed(x)) - Number(timed(y)) || Number(!!x.offline) - Number(!!y.offline) || due(x).localeCompare(due(y)) || rowOrder(x, y))[0];
   // (what it asked for: by its role, or an exception it asked for itself, which it waits on first)
   const own = (a: ActNow) => !!a.act.askedBy && a.act.askedBy(st, s) === org;
-  const asked = acts.filter((a) => a.state !== "done" && !a.act.optional && a.org !== org && ((!!a.act.asks && orgIn(s, a.act.asks) === org) || own(a)));
+  const asks = (a: ActNow) => !!a.act.asks && orgIn(s, a.act.asks) === org && (!a.act.asksWhile || a.act.asksWhile(st, s));
+  // (another's act that brings what its own act brings is that act seen from the other side, never a wait of its own: the
+  // agent issuing the delivery order the broker collects at its counter; prepare-before-arrival)
+  const same = (a: ActNow) => mine.some((m) => m.act.done === a.act.done);
+  const asked = acts.filter((a) => a.state !== "done" && !a.act.optional && a.org !== org && (asks(a) || own(a)) && !same(a));
   // (a wait whose blocker isn't found ranks as the act itself)
-  const waits = [...mine, ...asked].map((a) => ({ a, on: waitsOn(s, acts, a) })).sort((x, y) => Number(own(y.a)) - Number(own(x.a)) || rank(s, x.on ?? x.a) - rank(s, y.on ?? y.a) || byStage(s)(x.a, y.a));
-  if (waits.length) return { tone: "wait", act: waits[0].a, on: waits[0].on, need: nextNeed(s, acts, waits[0].a) };
+  // (then a wait on another acting now before one on a time to come: the broker waits on the importer sending the
+  // documents on, not on the goods arriving for its delivery order; card-names, manual run 1)
+  const later = (w: { a: ActNow; on: ActNow | { time: string } | undefined }) => { const x = w.on ?? w.a; return "time" in x || (x.state !== "open" && x.on.length > 0 && x.on.every((e) => !!TIMES[e])); };
+  // (its own act outside Sila, not yet due, after the act in Sila that waits on it: the broker approves the declaration
+  // once the delivery order arrives, and collects the order at the counter only once the goods are in)
+  const outside = (w: { a: ActNow }) => !!w.a.offline && w.a.org === org && w.a.state === "waiting" && w.a.on.some((e) => !!TIMES[e])
+    && mine.some((m) => m !== w.a && !m.offline && w.a.act.done.split("|").some((d) => m.on.includes(d)));
+  const waits = () => [...mine.filter((a) => a !== open), ...asked].map((a) => ({ a, on: waitsOn(s, acts, a) })).sort((x, y) => Number(own(y.a)) - Number(own(x.a)) || Number(outside(x)) - Number(outside(y)) || Number(later(x)) - Number(later(y)) || rank(s, x.on ?? x.a) - rank(s, y.on ?? y.a) || byStage(s)(x.a, y.a));
+  // (its own act only due once a time comes, the delivery order once the goods arrive, while another acts now on what it
+  // waits for: that wait leads, the act it takes up later follows; the broker waits on the importer sending the documents
+  // on before the goods arrive, card-names, manual run 1)
+  const early = (a: ActNow) => { const row = a.row ? s.checklist.find((i) => i.key === a.row) : undefined; return !row || !isActionable(row, s, now); };
+  const current = open && timed(open) && !open.act.fix && early(open) ? waits().find((w) => !!w.on && !("time" in w.on) && w.on.state === "open" && !!w.on.org && w.on.org !== org) : undefined;
+  if (current) return { tone: "wait", act: current.a, on: current.on, need: nextNeed(s, acts, current.a) };
+  if (open) return { tone: "do", act: open };
+  const ws = waits();
+  if (ws.length) return { tone: "wait", act: ws[0].a, on: ws[0].on, need: nextNeed(s, acts, ws[0].a) };
   // (nothing of its own left on the file, nor anything it asked for: its part is done)
-  return { tone: "done", finished: !acts.some((a) => a.state !== "done" && (a.org === org || (!!a.act.asks && orgIn(s, a.act.asks) === org))) };
+  return { tone: "done", finished: !acts.some((a) => a.state !== "done" && (a.org === org || asks(a))) };
 }
 
 /** One step of the file as the step list shows it: its acts, and where it stands (done, now: an act open, upcoming). */

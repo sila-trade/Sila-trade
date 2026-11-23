@@ -1,5 +1,6 @@
 import { fragment, msg, countOf, inLang } from "./msg";
 import { agencyDecides, deciders, isRefusal, outcomeName } from "./agency";
+import { modeTerms } from "./mode-words";
 import { endingOf, stepNow } from "./ending";
 import { afterFilingOn } from "./env";
 import { actName, advancePending, adviceDue, adviceLine, adviceTotal, askVsInvoice, bankCalls, bankOpen, collectionDue, creditConfirmed, creditNames, creditOf, DISPOSAL, financedBy, heldBack, heldForAdvance, heldForCredit, heldForProforma, heldOn, instructionWhat, maturityOf, money, nextActs, payByOf, presentationDue, presentBy, proformaPending, refIn, chargesOnImporter, requestName, returnFreeFrom, shortDue, shortList, shortOwed, tenorText, titleNextNow, unpaidCalls, unpaidInstruction, unpaidInstructionKind } from "./bank";
@@ -35,6 +36,7 @@ import { actsOf, lastAct as lastActOf, releasedToImporter, advanceReceivedOf, ad
 import { flagsFor } from "./open";
 import { flagLine } from "./flag-words";
 import { actPlan } from "./workflow/act-plan";
+import { rowsList } from "./workflow/act-words";
 import { fromActs } from "./workflow/source";
 
 // Every party's next step on a file, worked out from the file alone: the screens show it, the e-mails and lists can use
@@ -519,7 +521,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
     // (customs' note is on the document's row right under this step on a party's own page, file-page.ts askedRowCard:
     // said there once, never quoted here again; manual run M5, F57. The importer's and its broker's file shows its rows
     // on another tab: quoted here)
-    if (customsAsked(i) && me.org.id !== s.importer && me.org.id !== s.broker) return (inLang(tx, msg("lead.planOf.825", { by: { code: `${by}` } })) + " ");
+    if (customsAsked(i) && me.org.id !== s.importer && me.org.id !== s.broker) return (inLang(tx, msg("lead.planOf.825", { by: { text: { en: by, ar: by } } })) + " ");
     return (inLang(tx, msg("lead.planOf.826", { by: { code: `${by}` }, reason: { code: `${ended(L(rowReason(i)!))}` } })) + " ");
   };
   const note = (i: ChecklistItem) => { const r = st.rules.find((x) => x.id === i.rule); return r ? sentence(L(ruleNote(r, s, st))) : ""; };
@@ -718,8 +720,8 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
   // (the brokerage it named declined: said first, with its reason)
   if (canNameBroker(s, me.actor)) { const no = brokerDeclinedOf(s);
     return { tone: "do", title: no ? inLang(tx, msg("lead.planOf.70", { name: { text: { en: name(no.org), ar: whoAr(no.org) } }, file: { code: `${s.id}` } })) : inLang(tx, msg("lead.planOf.71", { file: { code: `${s.id}` } })),
-      body: `${no?.reason ? (inLang(tx, msg("lead.planOf.830", { reason: { code: `${sentences([no.reason])}` } })) + " ") : ""}${no ? inLang(tx, msg("lead.planOf.72", { name: { code: `${name(s.importer)}` } }))
-        : inLang(tx, msg("lead.planOf.73", { name: { code: `${name(s.importer)}` } }))}`,
+      body: `${no?.reason ? (inLang(tx, msg("lead.planOf.830", { reason: { code: `${sentences([no.reason])}` } })) + " ") : ""}${no ? inLang(tx, msg("lead.planOf.72", { name: { org: s.importer } }), { s, st, viewer: me.org.id })
+        : inLang(tx, msg("lead.planOf.73", { name: { org: s.importer } }), { s, st, viewer: me.org.id })}`,
       primary: { kind: "nameBroker", label: no ? inLang(tx, msg("lead.planOf.74")) : inLang(tx, msg("lead.planOf.75")) }, secondary: message(counterpart) }; }
   // ---- what customs or an agency asks of the importer or its broker leads, whatever else the file waits on: its
   // deadline runs, and the declaration or the agency's decision waits on it (before and after the declaration alike)
@@ -1080,7 +1082,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
         const had = to.filter((o) => group.docs.every((id) => hadEarlier(st, s, id).includes(o)));
         const use = to.filter((o) => !had.includes(o));
         return [use.length && asked ? inLang(tx, msg("lead.planOf.202", { part2: { text: { en: them === "them" ? "They are" : "It is", ar: them === "them" ? "وهذه المستندات مطلوبة" : "وهذا المستند مطلوب" } } })) : "",
-          had.length ? inLang(tx, msg("lead.planOf.203", { part2: { text: { en: them === "them" ? "They replace" : "It replaces", ar: them === "them" ? "وهي تحل" : "وهو يحل" } } })) : ""].filter(Boolean).join(" ");
+          had.length ? inLang(tx, msg("lead.planOf.203", { many: { key: them === "them" ? "yes" : "no" } })) : ""].filter(Boolean).join(" ");
       };
       // what the bank asks of it next, with its date, so a dated payment isn't hidden behind a one-click send
       // (under financing, the day on the bank's document is the day the loan is repaid: not a day to act by)
@@ -1368,7 +1370,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
       }
       if (last.kind === "returned") return { tone: "fix", offline: true, title: s.payment === "cad" ? inLang(tx, msg("lead.planOf.301", { at: { code: `${at}` } })) : L(actName(s, last.kind)), body: inLang(tx, msg("lead.planOf.305", { part2: { text: { en: `${s.payment === "cad" ? (last.ref ? `Reference ${last.ref}, ` : "") : `${at}${ref}, `}`, ar: `${s.payment === "cad" ? (last.ref ? `المرجع ${last.ref}، ` : "") : `${at}${ref}، `}` } }, day: { text: { en: day(last.at, "en"), ar: day(last.at, "ar") } }, protestedEn: { text: { en: protestedEn(s, last), ar: protestedAr(s, last) } }, name: { code: `${name(s.importer)}` }, eblLive: { text: { en: eblHolderOf(eblLive(st, s)) === me.org.id ? " You hold the eBL again. If the sale is off, ask the line for paper originals in its place, so the file can be closed." : "", ar: eblHolderOf(eblLive(st, s)) === me.org.id ? " وعاد سند الشحن الإلكتروني إليكم. وإن أُلغي البيع فاطلبوا من الخط أصولاً ورقية بدلاً منه، ليمكن إغلاق الملف." : "" } } })), primary: message(counterpart), secondary: open };
       // the collection's last act: the proceeds remitted to the seller, under the bank's reference
-      if (last.kind === "remitted") return { tone: "done", title: inLang(tx, msg("lead.planOf.306")), body: inLang(tx, msg("lead.planOf.307", { at: { code: `${at}` }, ref: { code: `${ref}` }, day: { text: { en: day(last.at, "en"), ar: day(last.at, "ar") } } })), primary: open };
+      if (last.kind === "remitted") return { tone: "done", title: inLang(tx, msg("lead.planOf.306")), body: inLang(tx, msg("lead.planOf.307", { at: { org: mySet.to! }, ref: { code: last.ref?.trim() ?? "" }, day: { date: last.at } }), { st, s, viewer: me.org.id }), primary: open };
       // (its buyer asked another amount than its invoice: the seller sees it too, Y7)
       const vs = s.payment === "cad" ? askVsInvoice(st, s, mySet) : undefined, vsNote = vs ? ` ${L(askVsInvoiceWords(vs, requestName(s), at, "seller", s.collection === "da"))}` : "";
       if (last.kind !== "released" && last.kind !== "paid" && last.kind !== "complying") return { tone: "wait", title: L(actName(s, last.kind)), body: `${s.collection === "da"
@@ -1767,13 +1769,13 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
         body: inLang(tx, msg("lead.planOf.481", { broker: { code: `${broker}` }, at: { code: `${at}` }, part2: { text: { en: `${no ? `, temporary declaration ${no}` : ""}`, ar: `${no ? `، البيان المؤقت ${no}` : ""}` } } })),
         primary: { kind: "released", label: inLang(tx, msg("lead.planOf.483")) }, ...billsIn() };
       return isBroker && s.broker === me.org.id
-        ? { tone: "done", title: inLang(tx, msg("lead.planOf.484")), body: inLang(tx, msg("lead.planOf.485", { no: { code: `${no}` }, at: { code: `${at}` }, name: { code: `${name(s.importer)}` } })), primary: { kind: "link", href: sheet, label: inLang(tx, msg("lead.planOf.479")) } }
+        ? { tone: "done", title: inLang(tx, msg("lead.planOf.484")), body: inLang(tx, msg("lead.planOf.485", { no: { code: `${no}` }, at: { date: d.filedAt }, name: { org: s.importer } }), { st, s, viewer: me.org.id }), primary: { kind: "link", href: sheet, label: inLang(tx, msg("lead.planOf.479")) } }
         // (the duty payment request, and what the agencies decide on, are the importer's: the others just know it's filed)
         // (who, when and its number under the title, never the title again: release run 353's walks, D468)
         : { tone: "done", title: inLang(tx, msg("lead.planOf.484")), body: `${inLang(tx, msg("lead.planOf.486", { broker: { code: `${broker}` }, at: { code: `${at}` }, no: { code: no ? `${no}` : "" } }))}${isImporter ? ` ${L(dutyOnFiling(st, s))} ${L(agencyDecides(st, s))}` : ""}`.trim() };
     }
     return isBroker && s.broker === me.org.id
-      ? { tone: "do", title: inLang(tx, msg("lead.planOf.487")), body: inLang(tx, msg("lead.planOf.488", { by: { code: `${by}` }, on: { code: `${on}` }, name: { code: `${name(s.importer)}` } })),
+      ? { tone: "do", title: inLang(tx, msg("lead.planOf.487")), body: inLang(tx, msg("lead.planOf.488", { by: { text: { en: by, ar: by } }, on: { date: d.approvedAt }, name: { org: s.importer } }), { st, s, viewer: me.org.id }),
         primary: { kind: "link", href: sheet, label: inLang(tx, msg("lead.planOf.479")) } }
       // approved: the broker files it in the customs system, and the file stays open, customs' requests with it, until the
       // importer marks its goods released (the owner, 6 November: whatever number the customs system gives, nothing waits on it)
@@ -1822,8 +1824,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
   // air it is approved and filed against the delivery order, after arrival, but not prepared against it
   const toPrepare = isBroker && declStage(s) === "not_ready" && !fix && preparable(s);
   // (what the delivery order waits on: the goods, until they arrive; then the agent's charges and what it is issued against)
-  const doWaits: Bi = hasArrived(s, now) ? { en: `once its charges are settled, against ${deliveredAgainst(s, st).en}`, ar: `بعد تسوية رسومها، مقابل ${deliveredAgainst(s, st).ar}` }
-    : { en: `when the goods arrive${s.eta ? ` on ${fmtDate(s.eta, "en")}` : ""}`, ar: `عند وصول البضاعة${s.eta ? ` في ${fmtDate(s.eta, "ar")}` : ""}` };
+  const doWaits = msg("plan.do.waits", { arrived: { key: hasArrived(s, now) ? "yes" : "no" }, against: { text: deliveredAgainst(s, st) }, eta: { date: s.eta } });
   // what holds a licensed broker's signing as its sheet holds it (signing prepares and approves in one go): its step
   // never says "Approve and sign" while the sheet won't let it sign, and says why instead (the test platform, 2
   // November: by road, paid through the banks, every document in and the bank not yet holding them)
@@ -1852,7 +1853,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
   };
   const prepareNow = (): Plan => signHeld() ?? unlicensed(`/broker/declaration/?id=${s.id}`) ?? ({ tone: "do", title: (me.licensed ? inLang(tx, msg("lead.planOf.512")) : inLang(tx, msg("lead.planOf.513"))),
     body: dlv && isOpen(dlv) && s.mode !== "land"
-      ? inLang(tx, msg("lead.planOf.514", { order: { docType: "DO" }, agentName: { text: { en: agentName, ar: agentWho } }, doWaits: { text: doWaits } }), { s })
+      ? inLang(tx, msg("lead.planOf.514", { order: { docType: "DO" }, agentName: { text: { en: agentName, ar: agentWho } }, doWaits: { msg: doWaits } }), { s })
       : inLang(tx, msg("lead.planOf.515")),
     primary: { kind: "link", href: `/broker/declaration/?id=${s.id}`, label: (me.licensed ? inLang(tx, msg("lead.planOf.512")) : inLang(tx, msg("lead.planOf.513"))) }, secondary: message(counterpart) });
   // ---- paid through the banks: the original documents (or the bank's release of goods consigned to it) come from the
@@ -1909,7 +1910,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
   // (signing approves it too: by sea and air a licensed broker signs once the delivery order is in, which comes first)
   const orderFirst = me.licensed && !!dlv && isOpen(dlv) && s.mode !== "land";
   const signLater = (): Plan => ({ tone: "wait", title: inLang(tx, msg("lead.planOf.535", { order: { docType: "DO" } }), { s }),
-    body: inLang(tx, msg("lead.planOf.536", { order: { docType: "DO" }, agentName: { text: { en: agentName, ar: agentWho } }, doWaits: { text: doWaits } }), { s }),
+    body: inLang(tx, msg("lead.planOf.536", { order: { docType: "DO" }, agentName: { text: { en: agentName, ar: agentWho } }, doWaits: { msg: doWaits } }), { s }),
     primary: { kind: "link", href: `/broker/declaration/?id=${s.id}`, label: inLang(tx, msg("lead.planOf.479")) }, secondary: message(counterpart) });
   if (toPrepare && !orderFirst) return prepareNow();
   // the agent issues the delivery order in Sila: as a member, or from its request link (the declaration may already be
@@ -1976,10 +1977,10 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
         : inLang(tx, msg("lead.planOf.551", { order: { docType: "DO" } }), { s })}${prepared}`,
       primary: sheet ?? message(s.agent), ...(sheet ? { secondary: message(s.agent) } : {}) };
     // (the title names who issues it: the body says "the charges", never the issuer's name again)
-    return { tone: "wait", title: inLang(tx, msg("lead.planOf.552", { order: { docType: "DO" }, agentName: { code: `${agentName}` } }), { s }),
+    return { tone: "wait", title: inLang(tx, msg("lead.planOf.552", { order: { docType: "DO" }, agentName: { text: { en: agentName, ar: agentName } } }), { s }),
       body: sg ? inLang(tx, msg("lead.planOf.553", { name: { text: { en: name(collector), ar: whoAr(collector) } }, owns: { text: { en: owns(sgBank), ar: sgBank } }, ref: { code: `${sg.ref}` } }))
         : paper ? `${inLang(tx, msg("lead.planOf.554", { name: { text: { en: name(collector), ar: whoAr(collector) } }, anOriginal: { text: anOriginal(s) }, gave: { key: gave ? "yes" : "no" }, releasedBy: { code: releasedBy ? `${releasedBy}` : "" } }))}${where}`
-        : inLang(tx, msg("lead.planOf.555", { name: { text: { en: name(collector), ar: whoAr(collector) } } })),
+        : inLang(tx, msg("lead.planOf.555", { name: { org: collector, role: true } }), { st, s, viewer: me.org.id }),
       primary: message(collector) };
   }
   if (isBroker) {
@@ -2000,8 +2001,8 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
       // prepared before the goods are in: by sea and air it is approved and filed against the delivery order
       // (unless the delivery order is its own to add: with no shipping agent on Sila, it adds the one it collected)
       if (dlv && isOpen(dlv) && s.mode !== "land" && !mineNow.includes(dlv)) return { tone: "wait", title: inLang(tx, msg("lead.planOf.558", { order: { docType: "DO" } }), { s }),
-        body: hasArrived(s, now) ? inLang(tx, msg("lead.planOf.559", { order: { docType: "DO" }, agentName: { text: { en: agentName, ar: agentWho } }, doWaits: { text: doWaits } }), { s })
-          : inLang(tx, msg("lead.planOf.560", { order: { docType: "DO" }, agentName: { text: { en: agentName, ar: agentWho } }, doWaits: { text: doWaits } }), { s }),
+        body: hasArrived(s, now) ? inLang(tx, msg("lead.planOf.559", { order: { docType: "DO" }, agentName: { text: { en: agentName, ar: agentWho } }, doWaits: { msg: doWaits } }), { s })
+          : inLang(tx, msg("lead.planOf.560", { order: { docType: "DO" }, agentName: { text: { en: agentName, ar: agentWho } }, doWaits: { msg: doWaits } }), { s }),
         primary: { kind: "link", href: sheet, label: inLang(tx, msg("lead.planOf.479")) } };
       // by road, goods consigned to a bank are declared in the importer's name once the bank releases them
       if (s.mode === "land" && heldByBank(s)) {
@@ -2137,7 +2138,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
     const said = advanceSentOf(s) ? inLang(tx, msg("lead.planOf.606", { day: { date: advanceSentOf(s)!.on } })) : "";
     return sent || advanceSentOf(s) ? { tone: "do", title: inLang(tx, msg("lead.planOf.607", { owns: { text: { en: owns(name(s.importer)), ar: name(s.importer) } } })),
       body: `${sent ? inLang(tx, msg("lead.planOf.608", { part2: { code: `${ref ? ` ${ref}` : ""}` } })) : said} ${differs}${then}`, primary: confirm, secondary: message(counterpart) }
-      : { tone: "wait", title: inLang(tx, msg("lead.planOf.609", { owns: { text: { en: owns(name(s.importer)), ar: name(s.importer) } } })),
+      : { tone: "wait", title: inLang(tx, msg("lead.planOf.609", { owns: { org: s.importer, owns: true } }), { st, s, viewer: me.org.id }),
         body: `${permitsOut.length ? inLang(tx, msg("lead.planOf.610", { proforma: { docType: "PROFORMA" }, part2: { text: { en: listIn(permitsOut.map(doc), "en"), ar: listIn(permitsOut.map((x) => L(x.label)), "ar") } } }), { s })
           : inLang(tx, msg("lead.planOf.611", { proforma: { docType: "PROFORMA" } }), { s })} ${then}`, primary: confirm ?? message(counterpart), secondary: confirm ? message(counterpart) : undefined };
   }
@@ -2150,21 +2151,21 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
   const handers = [...new Set(s.checklist.filter((i) => rowSender(s, i) === me.org.id && i.owner !== me.org.id).map((i) => i.owner))];
   const handedBy = handers.length === 1 && handers[0] !== s.exporter ? handers[0] : undefined;
   const handedWords = (kind: "advance" | "proforma") => inLang(tx, kind === "advance"
-    ? (handedBy ? msg("lead.heldHanded.advance.named", { from: { code: name(handedBy) } }) : msg("lead.heldHanded.advance.it"))
-    : (handedBy ? msg("lead.heldHanded.proforma.named", { from: { code: name(handedBy) } }) : msg("lead.heldHanded.proforma.it")));
+    ? (handedBy ? msg("lead.heldHanded.advance.named", { from: { org: handedBy } }) : msg("lead.heldHanded.advance.it"))
+    : (handedBy ? msg("lead.heldHanded.proforma.named", { from: { org: handedBy } }) : msg("lead.heldHanded.proforma.it")), { st, s, viewer: me.org.id });
   if (paymentWait && docsWait === "advance" && !fix) return { tone: "wait",
     // (who acts next: the seller's proforma, the importer's payment against it, the seller confirming it arrived)
-    title: proformaFirst ? inLang(tx, msg("lead.planOf.612", { proforma: { docType: "PROFORMA" }, owns: { text: { en: owns(name(s.exporter)), ar: name(s.exporter) } } }), { s })
-      : transferSent ? inLang(tx, msg("lead.planOf.613", { name: { code: `${name(s.exporter)}` }, owns: { text: { en: owns(name(s.importer)), ar: name(s.importer) } } }))
+    title: proformaFirst ? inLang(tx, msg("lead.planOf.612", { proforma: { docType: "PROFORMA" }, owns: { org: s.exporter, owns: true } }), { st, s, viewer: me.org.id })
+      : transferSent ? inLang(tx, msg("lead.planOf.613", { name: { org: s.exporter }, owns: { org: s.importer, owns: true } }), { st, s, viewer: me.org.id })
       : inLang(tx, msg("lead.planOf.614", { owns: { org: s.importer, owns: true }, name: { org: s.exporter } }), { st, s, viewer: me.org.id }),
     body: `${proformaFirst ? (inLang(tx, msg("lead.planOf.668", { name: { code: `${name(s.importer)}` } })) + " ") : ""}${handedOnly ? handedWords("advance") : inLang(tx, msg("lead.planOf.615"))}`,
     primary: message(counterpart) };
   // the buyer's forwarder books once the deal stands: the seller's proforma first
   if (docsWait === "proforma" && !fix) return { tone: "wait",
-    title: inLang(tx, msg("lead.planOf.612", { proforma: { docType: "PROFORMA" }, owns: { text: { en: owns(name(s.exporter)), ar: name(s.exporter) } } }), { s }),
+    title: inLang(tx, msg("lead.planOf.612", { proforma: { docType: "PROFORMA" }, owns: { org: s.exporter, owns: true } }), { st, s, viewer: me.org.id }),
     body: handedOnly ? handedWords("proforma") : inLang(tx, msg("lead.planOf.616")),
     primary: message(counterpart) };
-  if (forwarderWait && !fix && proformaFirst) return { tone: "wait", title: inLang(tx, msg("lead.planOf.612", { proforma: { docType: "PROFORMA" }, owns: { text: { en: owns(name(s.exporter)), ar: name(s.exporter) } } }), { s }),
+  if (forwarderWait && !fix && proformaFirst) return { tone: "wait", title: inLang(tx, msg("lead.planOf.612", { proforma: { docType: "PROFORMA" }, owns: { org: s.exporter, owns: true } }), { st, s, viewer: me.org.id }),
     body: inLang(tx, msg("lead.planOf.617", { name: { code: `${name(s.importer)}` } })),
     primary: message(counterpart) };
   if (forwarderWait && !fix) return { tone: "wait", title: inLang(tx, msg("lead.planOf.600", { credit: { docType: "LC" } }), { s }),
@@ -2217,8 +2218,8 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
   // a party that handed its documents to another company: it may take them back
   const myHand = handOverBy(s, me.org.id);
   if (!mineNow.length && !fix && myHand && open.some((i) => i.owner === me.org.id && handed(i) && isActionable(i, s, now))) {
-    const them = name(myHand.to), left = open.filter((i) => i.owner === me.org.id && handed(i) && isActionable(i, s, now));
-    return { tone: "wait", title: inLang(tx, msg("lead.planOf.638", { them: { code: `${them}` } })),
+    const left = open.filter((i) => i.owner === me.org.id && handed(i) && isActionable(i, s, now));
+    return { tone: "wait", title: inLang(tx, msg("lead.planOf.638", { them: { org: myHand.to } }), { st, s, viewer: me.org.id }),
       body: inLang(tx, msg("lead.planOf.858", { length: { key: (left.length === 1) ? "yes" : "no" }, at: { date: myHand.at }, length2: { code: `${left.length}` } })),
       primary: { kind: "takeBack", label: inLang(tx, msg("lead.planOf.639")) }, secondary: message(myHand.to) };
   }
@@ -2239,12 +2240,11 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
   const ownBill = isImporter && !s.forwarder && !sellerCarries(s.incoterm) && departureAhead(s.etd, now) && mineNow.length > 0
     && TRANSPORT_ITEMS.includes(mineNow[0].type) && !docIn(mineNow[0]) && !sentBack(mineNow[0]);
   if (ownBill) {
-    const i = mineNow[0], seller = sellers(), exw = incotermOf(s.incoterm).rule === "EXW";
+    const i = mineNow[0], exw = incotermOf(s.incoterm).rule === "EXW";
     return { tone: "do", offline: true,
-      title: exw ? inLang(tx, msg("lead.planOf.644", { seller: { code: `${seller}` } })) : inLang(tx, msg("lead.planOf.645", { seller: { code: `${seller}` } })),
-      body: exw
-        ? inLang(tx, msg("lead.planOf.646", { day: { text: { en: day(s.etd!, "en"), ar: day(s.etd!, "ar") } }, doc: { code: `${doc(i)}` } }))
-        : inLang(tx, msg("lead.planOf.647", { part2: { text: { en: s.mode === "air" ? "the flight" : s.mode === "land" ? "the truck" : "the vessel", ar: s.mode === "air" ? "الرحلة" : s.mode === "land" ? "الشاحنة" : "السفينة" } }, day: { text: { en: day(s.etd!, "en"), ar: day(s.etd!, "ar") } }, doc: { code: `${doc(i)}` } })),
+      title: inLang(tx, msg(exw ? "lead.planOf.644" : "lead.planOf.645", { seller: { org: s.exporter } }), { s, st, viewer: me.org.id }),
+      body: exw ? inLang(tx, msg("lead.planOf.646", { day: { date: s.etd }, doc: { docType: i.type } }), { s, st, viewer: me.org.id })
+        : inLang(tx, msg("lead.planOf.647", { journey: { text: { en: lowerFirst(modeTerms(s.mode).journey.en), ar: modeTerms(s.mode).journey.ar } }, day: { date: s.etd }, doc: { docType: i.type } }), { s, st, viewer: me.org.id }),
       primary: message(s.exporter), secondary: { kind: "submit", key: i.key, label: inLang(tx, msg("lead.planOf.637")) } };
   }
   // ---- a change to the order it accepted: answered before anything else it sends, the order standing until then
@@ -2731,7 +2731,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
   if (lcItem && isImporter && !proformaOpen && !creditConfirmed(st, s)) {
     const issuer = rowDocId(lcItem) ? rowDoc(st, lcItem)?.submittedBy : lcItem.owner !== s.importer ? lcItem.owner : s.bank;
     const then = inLang(tx, msg("lead.planOf.773", { name: { code: `${name(s.exporter)}` } }));
-    if (issuer && issuer !== s.importer) return { tone: "wait", title: inLang(tx, msg("lead.planOf.552", { order: { docType: "LC" }, agentName: { code: `${name(issuer)}` } }), { s }), body: then, primary: message(issuer) };
+    if (issuer && issuer !== s.importer) return { tone: "wait", title: inLang(tx, msg("lead.planOf.552", { order: { docType: "LC" }, agentName: { text: { en: name(issuer), ar: name(issuer) } } }), { s }), body: then, primary: message(issuer) };
   }
   // paid in advance and the transfer sent: the seller confirms once the money is in its account
   // (what it still owes before the order, its product papers, said with it)
@@ -2741,9 +2741,9 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
     primary: message(s.exporter), ...(transferOff && correctable(st, s, me.actor, transferSent) ? { secondary: { kind: "submit" as const, key: transferSent.key, label: inLang(tx, msg("lead.transferOff.send")) } } : {}) };
   if (paymentWait && !isImporter && !othersNow.length) return { tone: "wait",
     // (who acts next: the seller's proforma, the importer's payment against it, the seller confirming it arrived)
-    title: proformaFirst ? inLang(tx, msg("lead.planOf.612", { proforma: { docType: "PROFORMA" }, owns: { text: { en: owns(name(s.exporter)), ar: name(s.exporter) } } }), { s })
-      : transferSent ? inLang(tx, msg("lead.planOf.613", { name: { code: `${name(s.exporter)}` }, owns: { text: { en: owns(name(s.importer)), ar: name(s.importer) } } }))
-      : inLang(tx, msg("lead.planOf.609", { owns: { text: { en: owns(name(s.importer)), ar: name(s.importer) } } })),
+    title: proformaFirst ? inLang(tx, msg("lead.planOf.612", { proforma: { docType: "PROFORMA" }, owns: { org: s.exporter, owns: true } }), { st, s, viewer: me.org.id })
+      : transferSent ? inLang(tx, msg("lead.planOf.613", { name: { org: s.exporter }, owns: { org: s.importer, owns: true } }), { st, s, viewer: me.org.id })
+      : inLang(tx, msg("lead.planOf.609", { owns: { org: s.importer, owns: true } }), { st, s, viewer: me.org.id }),
     body: `${proformaFirst ? (inLang(tx, msg("lead.planOf.668", { name: { code: `${name(s.importer)}` } })) + " ") : ""}${inLang(tx, msg("lead.planOf.776", { part2: { text: { en: proformaFirst || transferSent ? "the supplier" : name(s.exporter), ar: `${proformaFirst || transferSent ? "" : ` ${name(s.exporter)}`}` } } }))}`,
     primary: message(counterpart) };
   // anyone else on the file (the broker, the forwarder) while the supplier hasn't accepted the order: the order is what the
@@ -2754,11 +2754,11 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
     primary: message(counterpart) };
   // anyone else on the file (the broker, the forwarder): by collection or on open account, the supplier is asked for its
   // shipping documents once its proforma is in
-  if (!othersNow.length && !isImporter && proformaPending(s) && open.some((i) => heldForProforma(s, i))) return { tone: "wait", title: inLang(tx, msg("lead.planOf.612", { proforma: { docType: "PROFORMA" }, owns: { text: { en: owns(name(s.exporter)), ar: name(s.exporter) } } }), { s }),
+  if (!othersNow.length && !isImporter && proformaPending(s) && open.some((i) => heldForProforma(s, i))) return { tone: "wait", title: inLang(tx, msg("lead.planOf.612", { proforma: { docType: "PROFORMA" }, owns: { org: s.exporter, owns: true } }), { st, s, viewer: me.org.id }),
     body: inLang(tx, msg("lead.planOf.777")),
     primary: message(counterpart) };
   // anyone else on the file (the broker, the forwarder): the supplier is asked for its documents once the credit is in
-  if (!othersNow.length && !isImporter && open.some(underCredit) && proformaFirst) return { tone: "wait", title: inLang(tx, msg("lead.planOf.612", { proforma: { docType: "PROFORMA" }, owns: { text: { en: owns(name(s.exporter)), ar: name(s.exporter) } } }), { s }),
+  if (!othersNow.length && !isImporter && open.some(underCredit) && proformaFirst) return { tone: "wait", title: inLang(tx, msg("lead.planOf.612", { proforma: { docType: "PROFORMA" }, owns: { org: s.exporter, owns: true } }), { st, s, viewer: me.org.id }),
     body: inLang(tx, msg("lead.planOf.778", { credit: { docType: "LC" }, name: { code: `${name(s.importer)}` } }), { s }),
     primary: message(counterpart) };
   if (!othersNow.length && !isImporter && open.some(underCredit)) return { tone: "wait", title: inLang(tx, msg("lead.planOf.779", { credit: { docType: "LC" }, owns: { text: { en: owns(name(s.importer)), ar: name(s.importer) } } }), { s }),
@@ -2819,7 +2819,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
         // file: collected from the agent, engine.ts issuerOf; manual run 7, M116)
         : one && issuerOf(s, one) === UNNAMED_AGENT ? inLang(tx, msg("lead.collectWait", { name: { text: { en: name(owner), ar: whoAr(owner) } }, doc: { code: doc(one) }, agent: { text: { en: lowerFirst(agentRoleOf(st, s).en), ar: agentRoleOf(st, s).ar } } }))
         : one ? inLang(tx, msg("lead.planOf.792", { name: { code: `${name(owner)}` }, doc: { code: `${doc(one)}` } })) : inLang(tx, msg("lead.planOf.793", { owns: { text: { en: owns(name(owner)), ar: name(owner) } } })),
-      body: `${unanswered ? inLang(tx, msg("lead.planOf.794", { owed: { code: `${owed}` } })) : one ? (late(one) ? inLang(tx, msg("lead.planOf.795", { dueAt: { date: dueOf(one) } })) : dueOf(one) ? inLang(tx, msg("lead.planOf.796", { dueAt: { date: dueOf(one) } })) : `${due(undefined, true, one.due)}.`) : inLang(tx, msg("lead.planOf.797", { owed: { code: `${owed}` } }))} ${unjoined ? (inLang(tx, msg("lead.planOf.882", { importer: { code: `${name(s.importer)}` } })) + " ") : viaLink ? (requestSent(req) ? inLang(tx, msg("lead.planOf.798", { day: { text: { en: day(requestSent(req), "en"), ar: day(requestSent(req), "ar") } } })) : inLang(tx, msg("lead.planOf.799"))) + (req && openedSinceAsked(req) ? tx(", and it has been opened. ", "، وقد فُتح. ") : tx(", and it hasn't been opened yet. ", "، ولم يُفتح بعد. ")) : asked && req && !reminded ? tx("Sila sent the request today. ", "أرسلت صلة الطلب اليوم. ") : ""}${reminded ? tx("Sila reminded it today. ", "أرسلت صلة التذكير اليوم. ") : ""}${thenYou}${rest.length ? tx(`Also waiting for ${listBi(rest.map((o) => ({ en: name(o), ar: name(o) }))).en}. `, `وبانتظار ${listBi(rest.map((o) => ({ en: name(o), ar: name(o) }))).ar} أيضاً. `) : ""}${theirs.some((i) => isOverdue(i, now)) && canRemind ? inLang(tx, msg("lead.planOf.800")) : against ? L(against) : inLang(tx, msg("lead.planOf.801"))}`,
+      body: `${unanswered ? inLang(tx, msg("lead.planOf.794", { owed: { list: [{ text: { en: owed, ar: owed } }] } })) : one ? (late(one) ? inLang(tx, msg("lead.planOf.795", { dueAt: { date: dueOf(one) } })) : dueOf(one) ? inLang(tx, msg("lead.planOf.796", { dueAt: { date: dueOf(one) } })) : `${due(undefined, true, one.due)}.`) : inLang(tx, msg("lead.planOf.797", { owed: { list: [{ text: { en: owed, ar: owed } }] } }))} ${unjoined ? (inLang(tx, msg("lead.planOf.882", { importer: { org: s.importer } }), { st, s, viewer: me.org.id }) + " ") : viaLink ? (requestSent(req) ? inLang(tx, msg("lead.planOf.798", { day: { text: { en: day(requestSent(req), "en"), ar: day(requestSent(req), "ar") } } })) : inLang(tx, msg("lead.planOf.799"))) + (req && openedSinceAsked(req) ? tx(", and it has been opened. ", "، وقد فُتح. ") : tx(", and it hasn't been opened yet. ", "، ولم يُفتح بعد. ")) : asked && req && !reminded ? tx("Sila sent the request today. ", "أرسلت صلة الطلب اليوم. ") : ""}${reminded ? tx("Sila reminded it today. ", "أرسلت صلة التذكير اليوم. ") : ""}${thenYou}${rest.length ? tx(`Also waiting for ${listBi(rest.map((o) => ({ en: name(o), ar: name(o) }))).en}. `, `وبانتظار ${listBi(rest.map((o) => ({ en: name(o), ar: name(o) }))).ar} أيضاً. `) : ""}${theirs.some((i) => isOverdue(i, now)) && canRemind ? inLang(tx, msg("lead.planOf.800")) : against ? L(against) : inLang(tx, msg("lead.planOf.801"))}`,
       // a reminder leads once something is overdue; before that, a message (a bank that hasn't joined: its link)
       primary: canRemind && theirs.some((i) => isOverdue(i, now)) ? { kind: "remind", owner, keys: theirs.map((i) => i.key), label: inLang(tx, msg("lead.planOf.802", { name: { code: `${name(owner)}` } })) } : message(owner),
       // while waiting: the party's link, to send however it already talks; else let customs review the file before the
@@ -2837,7 +2837,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
   const held = s.checklist.filter((i) => keptByImporter(i) && !sentBack(i) && (!s.broker || usersOf(st, s, i.type).includes(s.broker)));
   if (isBroker && held.length && declStage(s) === "not_ready") return {
     tone: "wait", title: inLang(tx, msg("lead.planOf.805", { name: { code: `${name(s.importer)}` }, part2: { text: { en: `${held.length === 1 ? doc(held[0]) : `${countOf("document", held.length).en}`}`, ar: held.length === 1 ? doc(held[0]) : countOf("document", held.length, "obj").ar } } })),
-    body: inLang(tx, msg("lead.planOf.883", { length: { key: (held.length > 1) ? "yes" : "no" }, held: { code: `${list(held)}` } })),
+    body: inLang(tx, msg("lead.planOf.883", { held: rowsList(s, held) })),
     primary: message(counterpart),
   };
   // outside the banks, the original bills not sent yet, or not in the importer's hands: the delivery order is collected

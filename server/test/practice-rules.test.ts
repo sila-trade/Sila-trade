@@ -5,7 +5,7 @@ import { FORM } from "./form";
 import { exemptible, plainError, recheck, runChecks } from "@core/engine";
 import { planFor } from "@core/plan";
 import { viewFor } from "@core/view";
-import { resetEnv } from "@core/env";
+import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
 import type { Doc, DocType, Line, State } from "@core/types";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
@@ -36,7 +36,7 @@ const line = (hs: string, batch?: string): Line => ({ desc: { en: "Lipstick", ar
 const LIPSTICK = "330410000000", TOMATOES = "070200000000", SHEEP = "010410100001";
 
 beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); });
-beforeEach(() => { resetEnv(); st = seed(AT); });
+beforeEach(() => { resetEnv(); setEnv({ now: () => Date.parse(AT) }); st = seed(AT); });
 
 describe("MOH Resolution 340/2025: a cosmetic is released on the documents of Art. 3", () => {
   it("asks the batches' certificate of analysis of the supplier and the release letter of the importer", () => {
