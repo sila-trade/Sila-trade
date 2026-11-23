@@ -11,7 +11,7 @@ import { billIssuedOnce, eblLive, originalsToReturn, eblHolderOf, billIssuerOnFi
 import { amendmentAsked, docIn, rowDocId } from "../rows";
 import { DAY, declStage, isReleased, preparable } from "../engine";
 import { brokerAskedOn, brokerAwaited, clearanceNaming, clearanceOf, isCancelled, openedShipped, orderAnswer } from "../stage";
-import { financingAnswer, financingGranted, financingKind, financingOf, financingSold, actsOf, bankSettledAt, instructionOf, instructionKind, holdInstruction, holdingBank, adviceOf, replacementOf, bankHoldOf, holdReleased, paysAtMaturity, advanceReceivedOf, advanceSentOf, amendmentOf, amendmentState, bankReleaseOf, cancelAnswer, cancelOutcome, cancelSent, collectingAnswer, creditCancelOf, presentedOn, receivedOf, setOriginalsSent } from "../money";
+import { financingAnswer, financingGranted, financingKind, financingOf, financingSold, actsOf, bankSettledAt, instructionOf, instructionKind, holdInstruction, holdingBank, adviceOf, replacementOf, bankHoldOf, holdReleased, paysAtMaturity, advanceReceivedOf, advanceSentOf, amendmentOf, amendmentState, bankReleaseOf, cancelAnswer, cancelOutcome, cancelSent, collectingAnswer, creditCancelOf, presentedOn, receivedOf, setOriginalsSent, waiverOf } from "../money";
 
 /**
  * What a file shows has happened, as the events the orders (flows.ts) are written in. Read from the state at a moment;
@@ -138,7 +138,7 @@ export function observe(st: Pick<State, "requests" | "notices" | "bankSets" | "d
     if (presentedOn(x)) e.add("set:sent");
     // (a set presented again in its place: what the bank did on it is history, and the later set's acts are what count;
     // a credit's set returned and presented again, corrected)
-    if (replacementOf(x)) { if (s.payment === "lc" && actsOf(x)?.at(-1)?.kind === "returned") e.add("set:again"); continue; }
+    if (replacementOf(x)) { if (s.payment === "lc" && ["returned", "discrepant"].includes(actsOf(x)?.at(-1)?.kind ?? "")) e.add("set:again"); continue; }
     if (setOriginalsSent(x)) e.add("set:originals");
     // the bank's advice to the importer of what it asks on the documents (under a collection, sent as it presents them)
     if (adviceOf(x)) e.add("bank:advised");
@@ -160,6 +160,9 @@ export function observe(st: Pick<State, "requests" | "notices" | "bankSets" | "d
     if (s.payment === "lc") { const acts = actsOf(x) ?? [], refusal = [...acts].reverse().find((k) => k.kind === "discrepant");
       const after = refusal ? acts.slice(acts.lastIndexOf(refusal) + 1) : [];
       if (refusal && (refusal.disposal === "returning" || refusal.disposal === "instructions")) e.add(after.length ? "refusal:acted" : `refusal:${refusal.disposal}`);
+      // (held for the applicant's waiver or the presenter's word, and the applicant's answer on it; Art. 16(b), (c)(iii)(a)-(b))
+      if (refusal && (refusal.disposal === "holding" || refusal.disposal === "waiver") && !after.length) e.add("refusal:held");
+      if (waiverOf(x)) e.add("waiver:answered");
       // (back with the seller: nothing is presented under the credit until it presents corrected documents)
       if (acts.at(-1)?.kind === "returned") e.add("credit:returned"); }
   }
@@ -238,7 +241,7 @@ export function recorded(ev: string, types: string[]): boolean {
   if (k === "asked") { const [what, who] = v.split("@"); return (what === "seller-docs" && !who) || ((what === "transport" || types.includes(what)) && ["supplier", "importer", "bank", "agent", "forwarder", "broker", "other"].includes(who)); }
   if (k === "in") return ["seller-docs", "credit-docs", "bank-docs", "transport", "permits-first"].includes(v) || types.includes(v);
   if (k === "bank") return ["named", "taken", "received"].includes(v) || (BANK_ACTS as readonly string[]).includes(v);
-  return ["broker:in", "broker:asked", "broker:named", "broker:joined", "financing:asked", "financing:answered", "financing:granted", "financing:sold", "financing:clear", "credit:asked", "credit:in", "advance:said", "advance:received", "bill:in", "terms:given", "set:sent", "importer:honoured", "importer:refused", "draft:refused", "draft:held", "unpaid:advised", "unpaid:instructed", "unpaid:to-act", "unpaid:acted", "unpaid:held", "unpaid:paid", "delivered:free", "collection:over", "collection:ended", "ebl:none", "ebl:paper-asked", "originals:back", "goods:kept", "goods:instructed", "refusal:returning", "refusal:instructions", "refusal:acted", "credit:returned", "set:again", "customs:reviewed", "ebl:to-seller-bank", "told:ready", "decl:draft", "decl:approved", "decl:filed"].includes(ev);
+  return ["broker:in", "broker:asked", "broker:named", "broker:joined", "financing:asked", "financing:answered", "financing:granted", "financing:sold", "financing:clear", "credit:asked", "credit:in", "advance:said", "advance:received", "bill:in", "terms:given", "set:sent", "importer:honoured", "importer:refused", "draft:refused", "draft:held", "unpaid:advised", "unpaid:instructed", "unpaid:to-act", "unpaid:acted", "unpaid:held", "unpaid:paid", "delivered:free", "collection:over", "collection:ended", "ebl:none", "ebl:paper-asked", "originals:back", "goods:kept", "goods:instructed", "refusal:returning", "refusal:instructions", "refusal:acted", "refusal:held", "waiver:answered", "credit:returned", "set:again", "customs:reviewed", "ebl:to-seller-bank", "told:ready", "decl:draft", "decl:approved", "decl:filed"].includes(ev);
 }
 
 /** The choices a file was opened with, as the orders read them (flows.ts, where the file's steps read them too). */

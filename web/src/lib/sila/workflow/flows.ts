@@ -243,6 +243,8 @@ export const EVENTS: Record<string, string> = {
   "credit:returned": "the bank returned the credit's documents to the seller, to correct and present again",
   "customs:reviewed": "customs reviewed the file before the goods arrived",
   "set:again": "the seller presented the returned documents again, corrected",
+  "refusal:held": "the bank refused the credit's documents and holds them for the applicant's waiver or the presenter's word",
+  "waiver:answered": "the applicant told its bank whether it waives the discrepancies",
   "originals:back": "no paper bill's originals are owed back to its issuer for a correction",
   "ebl:paper-asked": "the eBL's holder asked the line for paper originals in its place",
   "delivered:free": "the bank released the documents to the party the seller named, free of payment",

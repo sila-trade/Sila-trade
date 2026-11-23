@@ -15,7 +15,7 @@ import { observe, paperToBank } from "./trace";
 import { billAmendAsked, billIssuerOnFile, billShipper, draftBill, eblDocsOf, eblHolderOf, eblInSila, eblLive, eblOnFile, originalsBackFrom, originalsToReturn, surrenderAsk } from "../bills";
 import { billRow } from "../catalog";
 import { originalsOwed } from "../originals";
-import { amendmentOf, bankHoldOf, creditCancelOf, financingGranted, financingKind, financingOf, presentedOn, replacementOf } from "../money";
+import { amendmentOf, bankHoldOf, creditCancelOf, financingGranted, financingKind, financingOf, presentedOn, replacementOf, waives } from "../money";
 import { amendmentAsked } from "../rows";
 
 /**
@@ -102,6 +102,12 @@ const overOn = (st: Partial<Pick<State, "bankSets">>, s: Shipment) => { const x 
 /** A credit's documents at the importer's bank refused with notice that it returns them or acts on the presenter's instructions. */
 const creditRefused = (st: Partial<Pick<State, "bankSets">>, s: Shipment) => s.payment === "lc" && !!s.bank
   && (st.bankSets ?? []).some((x) => x.shipment === s.id && x.to === s.bank && (x.acts ?? []).some((k) => k.kind === "discrepant" && (k.disposal === "returning" || k.disposal === "instructions")));
+/** A credit's documents refused and held at the importer's bank, for the applicant's waiver or the presenter's word: the
+ * live set (not one presented again in its place), whatever was done on it since (UCP 600 Art. 16(b), (c)(iii)(a)-(b)). */
+export const creditHeld = (st: Partial<Pick<State, "bankSets">>, s: Shipment) => s.payment === "lc" && !!s.bank
+  && (st.bankSets ?? []).some((x) => x.shipment === s.id && x.to === s.bank && !replacementOf(x) && (x.acts ?? []).some((k) => k.kind === "discrepant" && (k.disposal === "holding" || k.disposal === "waiver")));
+/** The applicant waived the discrepancies on the live set at its bank. */
+const waivedLive = (st: Partial<Pick<State, "bankSets">>, s: Shipment) => (st.bankSets ?? []).some((x) => x.shipment === s.id && x.to === s.bank && !replacementOf(x) && !!waives(x));
 /** A credit's documents back with the seller: the latest set at the importer's bank, returned. */
 const creditReturned = (st: Partial<Pick<State, "bankSets">>, s: Shipment) => s.payment === "lc" && !!s.bank
   && (st.bankSets ?? []).some((x) => x.shipment === s.id && x.to === s.bank && !replacementOf(x) && (x.acts ?? []).at(-1)?.kind === "returned");
@@ -161,7 +167,15 @@ export const ACTS: Act[] = [
   { id: "set.receive", tells: ["supplier"], name: b("Record the originals received", "تسجيل استلام الأصول"), source: "UCP 600 Art. 14(b); URC 522 Art. 6",
     by: "bank", stage: "payment", done: "bank:received|originals:held", due: ["set:originals"], when: { payment: BANKS }, if: (st, s) => paperToBank(st, s) },
   { id: "credit.examine", name: b("Examine the documents presented", "فحص المستندات المقدمة"), source: "UCP 600 Art. 14",
-    by: "bank", asks: "supplier", stage: "payment", done: "bank:complying", due: ["originals:held"], exit: ["refusal:returning", "refusal:instructions", "credit:returned"], when: { payment: ["lc"] } },
+    by: "bank", asks: "supplier", stage: "payment", done: "bank:complying", due: ["originals:held"], exit: ["refusal:returning", "refusal:instructions", "refusal:held", "credit:returned"], when: { payment: ["lc"] } },
+  // (refused and held for the applicant's waiver, or the presenter's word: the applicant may waive the discrepancies, and
+  // the bank decides on it, taking the documents up or returning them; UCP 600 Art. 16(b), (c)(iii)(a)-(b))
+  { id: "waiver.answer", name: b("Answer the bank's refusal", "الرد على رفض البنك"), source: "UCP 600 Art. 16(b), (c)(iii)(a)-(b)",
+    by: "importer", asks: "bank", stage: "payment", done: "waiver:answered", entry: [], due: ["refusal:held"], fix: true, exit: ["bank:complying", "credit:returned", "set:again"], when: { payment: ["lc"] },
+    if: (st, s) => creditHeld(st, s) },
+  { id: "credit.decide", name: b("Decide on the refused documents", "البتّ في المستندات المرفوضة"), source: "UCP 600 Art. 16(b), (c)(iii)",
+    by: "bank", asks: "importer", stage: "payment", done: "bank:complying|credit:returned", entry: [], due: ["waiver:answered"], exit: ["set:again"], when: { payment: ["lc"] },
+    if: (st, s) => creditHeld(st, s) },
   // (refused with notice that it returns them, or that it acts on the presenter's earlier instructions: it does so;
   // UCP 600 Art. 16(c)(iii)(b), (c))
   { id: "credit.return", name: b("Return the refused documents", "إعادة المستندات المرفوضة"), source: "UCP 600 Art. 16(c)(iii)(b), (c)",
@@ -169,7 +183,9 @@ export const ACTS: Act[] = [
     if: (st, s) => creditRefused(st, s) },
   // (returned: the seller corrects what was refused and presents them again while the credit allows; UCP 600 Art. 16, 14(c))
   { id: "set.again", name: b("Correct the refused documents and present them again", "تصحيح المستندات المرفوضة وتقديمها مجدداً"), source: "UCP 600 Art. 14(c), 16(c)(iii)(b)",
-    by: "supplier", asks: "bank", stage: "payment", done: "set:again", entry: [], fix: true, when: { payment: ["lc"] }, if: (st, s) => creditReturned(st, s) },
+    by: "supplier", asks: "bank", stage: "payment", done: "set:again", entry: [], fix: true, exit: ["bank:complying"], when: { payment: ["lc"] },
+    // (held, and not waived: the seller may cure them meanwhile, presenting corrected ones; UCP 600 Art. 16(c)(iii)(a)-(b))
+    if: (st, s) => creditReturned(st, s) || (creditHeld(st, s) && !waivedLive(st, s)) },
   { id: "credit.advise", name: b("Advise the applicant of the documents and the amount", "إشعار طالب الاعتماد بالمستندات والمبلغ"), source: "UCP 600 Art. 7(c), 13; the bank's credit application (reimbursement by the applicant)",
     by: "bank", asks: "importer", stage: "payment", done: "bank:advised", due: ["bank:complying"], exit: ["credit:returned"], when: { payment: ["lc"] } },
   { id: "collection.present", tells: ["supplier"], name: b("Present the documents to the drawee", "تقديم المستندات إلى المسحوب عليه"), source: "URC 522 Art. 5",
@@ -267,7 +283,7 @@ export const ACTS: Act[] = [
   // (the title to the importer: from its bank once the documents are taken up, a bank's release under an eBL; else from
   // the seller itself, as the sale has it)
   { id: "ebl.release", tells: ["broker", "supplier", "issuer", "agent"], source: "DCSA eBL 3.0 (transfer of title); UCP 600 Art. 16; URC 522 Art. 7",
-    by: "bank", asks: "importer", stage: "payment", done: "ebl:with-importer", entry: ["bank:released|bank:accepted"], due: ["ebl:to-bank"], when: { payment: BANKS }, exit: ["ebl:paper", "credit:returned"], if: (st, s) => eblOnFile(st, s) || eblInSila(s) },
+    by: "bank", asks: "importer", stage: "payment", done: "ebl:with-importer", entry: ["bank:released|bank:accepted"], due: ["ebl:to-bank"], when: { payment: BANKS }, exit: ["ebl:paper", "credit:returned", "collection:over"], if: (st, s) => eblOnFile(st, s) || eblInSila(s) },
   { id: "ebl.give", tells: ["broker", "issuer", "agent"], source: "DCSA eBL 3.0 (transfer of title); the sale contract",
     by: "supplier", asks: "importer", stage: "shipping", done: "ebl:with-importer", due: ["in:transport"], when: { payment: ["advance", "open", "ncv"] }, exit: ["ebl:paper"], if: (st, s) => eblOnFile(st, s) || eblInSila(s) },
   { id: "ebl.surrender", tells: ["broker", "supplier", "issuer"], source: "DCSA eBL 3.0 (surrender for delivery)",

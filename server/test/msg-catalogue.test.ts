@@ -350,6 +350,7 @@ describe("every count from the catalogue", () => {
       ["lead.planOf.567", "fileWords.originalsBackWords.1"],
       ["lead.planOf.592", "lead.planOf.624", "lead.planOf.628", "plan.turnedDown"],
       ["lead.planOf.629", "plan.turnedDownBooking"],
+      ["lead.planOf.288", "plan.unpaid.instructed"],
       ["lead.planOf.600", "engine.originWaitWords.2"],
       ["lead.planOf.670", "bank.sendAdviceWords.7"],
       ["lead.planOf.692", "blWords.blStartWords.1"],

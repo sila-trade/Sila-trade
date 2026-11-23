@@ -14,7 +14,7 @@ import { refusals } from "../refuse";
 import {
   canAcceptOrder, canActOnSet, canAnswerCollection, canAnswerPresentation, canAnswerShipment, canConfirmPayment, canMarkPaid,
   canNameBank, canPresentNow, canReceiveBills, canReceiveOriginals, canRecordRelease, canSendAdvice, canSendOriginals,
-  canSendSetOriginals, canSetCollectionTerms, customsSees, releaseTargets, canAnswerFinancing, canRecordSale, canAnswerAppointment, actsAsImporter, canInstructCollection, canClose, instructsBankOnGoods, canReturnOriginals, canNameBroker, canAnswerAmendment, canSendCreditCancel, canAnswerCreditCancel, canRecordCreditCancel, canShare, canTransferEbl, canAnswerSurrender, issuesTheBill, ownsBill, checksDraftBill, canReleaseGoods, type Actor,
+  canSendSetOriginals, canSetCollectionTerms, customsSees, releaseTargets, canAnswerFinancing, canRecordSale, canAnswerAppointment, actsAsImporter, canInstructCollection, canClose, instructsBankOnGoods, canReturnOriginals, canNameBroker, canAnswerAmendment, canSendCreditCancel, canAnswerCreditCancel, canRecordCreditCancel, canShare, canTransferEbl, canAnswerSurrender, canAnswerWaiver, issuesTheBill, ownsBill, checksDraftBill, canReleaseGoods, type Actor,
 } from "../policy";
 
 /**
@@ -55,6 +55,9 @@ export const ACT_RULES: Record<string, Rule> = {
   "credit.return": bankAct("returned", "complying"),
   // (the seller corrects a refused document as a new version of its row, then presents: its own documents, a live file)
   "set.again": (_st, s, a) => a.org === s.exporter && !isCancelled(s),
+  // (the applicant answers its bank's refusal once, while the bank holds the documents for it; the bank decides on it)
+  "waiver.answer": onSet((st, s, a, set) => canAnswerWaiver(st, s, a, set)),
+  "credit.decide": bankAct("complying", "returned"),
   "credit.advise": onSet((st, s, a, set) => canSendAdvice(st, s, a, set)),
   // (paying is against the bank's advice of what it asks: actions.ts answerPresentation, "no_advice")
   "importer.honour": onSet((st, s, a, set) => canAnswerPresentation(st, s, a, set) && !!adviceOf(set)),

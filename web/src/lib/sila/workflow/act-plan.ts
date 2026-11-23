@@ -1,7 +1,7 @@
 import { inLang, msg, type Msg } from "../msg";
 import type { Me, Shipment, State } from "../types";
 import { stepsOf, type Step } from "../process";
-import { creditPending, unpaidInstructionKind } from "../bank";
+import { creditPending, requestName, unpaidInstructionKind } from "../bank";
 import type { Action, Plan, Words } from "../plan";
 import { bankSetHref, partyLabel, reachable } from "../plan";
 import { bankSpace } from "../view";
@@ -72,7 +72,7 @@ export function actPlan(s: Shipment, me: Me, now: number, words: Words): Plan {
 /** The collecting bank's step each of its acts is, on its collection's step list (bank-card.ts collectionStepList). */
 const BANK_STEP: Record<string, Plan["step"]> = {
   "collection.take": "agree", "set.receive": "docs", "collection.present": "present", "documents.release": "settle", "draft.record": "draft", "proceeds.remit": "remit",
-  "collection.unpaid": "settle", "unpaid.act": "settle", "credit.return": "settle",
+  "collection.unpaid": "settle", "unpaid.act": "settle", "credit.return": "settle", "credit.decide": "settle",
 };
 
 /** Where an act is taken: the page or form its doer opens, and the collecting bank's step it is. */
@@ -110,12 +110,15 @@ function placeOf(s: Shipment, me: Me, a: ActNow, label: (m: Msg) => string, mess
     case "collection.take": return { step, ...(space ? { primary: { kind: "link", href: `/request/?t=${space.token}#steps`, label: label(msg("lead.planOf.15")) } } : {}) };
     case "collection.instruct": return { primary: { kind: "link", href: "#collection", label: label(msg("lead.planOf.746")) } };
     case "set.originals": return { primary: atSet("#set-originals") };
-    case "credit.advise": case "collection.present": return { step, primary: atSet("#advice") };
+    // (the bank's own document, its request for payment or acceptance: sending it is presenting them; URC 522 Art. 5)
+    case "credit.advise": case "collection.present": return { step, primary: { ...atSet("#advice"), label: label(msg("lead.planOf.313", { requestName: { text: requestName(s) } })) } };
     // (the seller presents from its bank card on the file; held by Sila's check, it reviews and decides there)
     case "set.present": return { step, primary: { kind: "link", href: "#bank", label: label(msg(held ? "lead.planOf.751" : "lead.planOf.755")) } };
     // (the importer opens the bank's request for payment: its advice, the documents it holds)
     case "importer.honour": case "draft.pay": return { step, primary: { ...atSet(), label: label(msg("lead.planOf.177")) } };
-    case "set.receive": case "credit.examine": case "credit.return": case "set.again": case "documents.release": case "draft.record": case "proceeds.remit":
+    // (the applicant's answer to the refusal, given at the set: "Answer the refusal")
+    case "waiver.answer": return { step, primary: { ...atSet(), label: label(msg("lead.planOf.161")) } };
+    case "set.receive": case "credit.examine": case "credit.decide": case "credit.return": case "set.again": case "documents.release": case "draft.record": case "proceeds.remit":
       return { step, primary: atSet() };
     // (refused: recorded at the set; the seller instructs on it, and the bank acts there, presenting again with its advice)
     case "collection.unpaid": return { step, primary: atSet() };
