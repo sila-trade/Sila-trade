@@ -15,6 +15,7 @@ import { actsNow, leadAct, orgIn, producers, stepsNow, strayHold, TIMES, type Ac
 import { hadEarlier, releasePlan, seesDoc, usersOf } from "../view";
 import { amendmentAsked, docIn, fromQuestion, questionOpen, questionThread, keptByImporter, requestSent, rowDoc, rowDocId, rowQuestion, rowReason, sentBack } from "../rows";
 import { customsQuestions, declarationOf, declStage } from "../declared";
+import { dutyOnFiling } from "../filing";
 import { listIn, lowerFirst, upperFirst } from "../../i18n";
 import { modeTerms } from "../mode-words";
 import { originalsOwed, originalsWhat } from "../originals";
@@ -822,7 +823,7 @@ export function stepWords(st: St, s: Shipment, now: number): StepWords[] {
 }
 
 /** An act's notice form, where its opening is news to its doer before it is a task: who sends what (the order). */
-const NOTICE: Record<string, (s: Shipment, st: Partial<Pick<State, "orgs">>) => Msg | { title: Msg; body: Msg; mail?: MailKind }> = {
+const NOTICE: Record<string, (s: Shipment, st: Partial<Pick<State, "orgs">>) => Form> = {
   "order.accept": (s) => msg("notice.orderSent.1", { importer: { org: s.importer, role: true } }),
   // (paid in advance: the transfer confirmation in, its line the page's; or the buyer's word it paid, its line its own,
   // the page's saying it again)
@@ -831,9 +832,30 @@ const NOTICE: Record<string, (s: Shipment, st: Partial<Pick<State, "orgs">>) => 
     // (as news: the "paid" e-mail's ask would say its line again)
     : { title: msg("notice.markPaid.1", { imp: { text: st.orgs?.[s.importer]?.short ?? { en: s.importer, ar: s.importer } }, file: { code: s.id } }), body: msg("notice.markPaid.2"), mail: "update" },
 };
+/** One line for each part said, each a sentence of its own, the empty ones left out. */
+const lines = (parts: Bi[]): Msg | undefined => { const ms = parts.filter((x) => !!x.en.trim()).map((x) => msg("notice.applyRules.2", { note: { text: { en: x.en.trim().replace(/[.\s]+$/, ""), ar: x.ar.trim().replace(/[.\s]+$/, "") } } }));
+  return ms.length ? joined(ms) : undefined; };
+const shortOf = (st: Partial<Pick<State, "orgs">>, org: string): Bi => st.orgs?.[org]?.short ?? { en: org, ar: org };
+/** The declaration approved, to the importer: its broker files it, and what each agency decided. */
+const approvedNews = (st: Partial<Pick<State, "orgs">>, s: Shipment, by: string): Form => ({ title: msg("notice.approveDeclaration.1", { file: { code: s.id } }),
+  body: lines([renderBi(msg("notice.approveDeclaration.2", { broker: { text: shortOf(st, by) } })), agencyDecides(st as never, s)]), mail: "update" });
+/** An act's notice: its title, and its own line and e-mail where it has them (`mail` null: a notice with no e-mail). */
+type Form = Msg | { title: Msg; body?: Msg; mail?: MailKind | null };
 /** An act's notice form once done, where its words to those told are its own: the payer told its payment arrived. */
-const DONE: Record<string, (s: Shipment, st: Partial<Pick<State, "orgs">>, to: string) => Msg | undefined> = {
+const DONE: Record<string, (s: Shipment, st: St, to: string, by: string) => Form | undefined> = {
   "advance.confirm": (s, st, to) => to === s.importer ? msg("notice.confirmPayment.1", { seller: { text: st.orgs?.[s.exporter]?.short ?? { en: s.exporter, ar: s.exporter } }, file: { code: s.id } }) : undefined,
+  // (customs' review is news on the desk alone: no e-mail)
+  "customs.review": (s) => ({ title: msg("notice.markReviewed.1", { file: { code: s.id } }), mail: null }),
+  // (customs' desk hears who files it; the importer, the agencies' decisions with it)
+  "declaration.approve": (s, st, to, by) => to === CUSTOMS ? { title: msg("notice.approveDeclaration.1", { file: { code: s.id } }), body: msg("notice.approveDeclaration.2", { broker: { text: shortOf(st, by) } }) } : approvedNews(st, s, by),
+  // (its temporary number: to the importer with the duty and the agencies' decisions)
+  "declaration.file": (s, st, to, by) => { const no = declarationOf(s).tempNo ?? "";
+    return to === CUSTOMS ? { title: msg("notice.recordFiled.2", { file: { code: s.id } }), body: msg("notice.recordFiled.3", { no: { code: no } }) }
+      : { title: msg("notice.recordFiled.1", { broker: { text: shortOf(st, by) }, file: { code: s.id } }), body: lines([renderBi(msg("notice.recordFiled.3", { no: { code: no } })), dutyOnFiling(st as State, s), agencyDecides(st as never, s)]), mail: "update" }; },
+  // (who marked it: customs' desk by name, the broker with customs' reference where given)
+  "release.record": (s, _st, to, by) => { const ref = releaseOf(s)?.ref;
+    return to === CUSTOMS ? { title: msg("notice.recordRelease.2", { file: { code: s.id } }), body: msg("notice.recordRelease.3", { org: { org: by, role: true } }) }
+      : { title: msg("notice.recordRelease.1", { org: { org: by, role: true }, file: { code: s.id } }), ...(ref ? { body: msg("act.recordRelease.2", { ref: { code: ref } }) } : {}), mail: "update" }; },
 };
 /** The line under an act's notice once done, where what follows from it is news: the order accepted, its documents come. */
 export const NEWS: Record<string, (s: Shipment) => Msg> = {
@@ -842,7 +864,7 @@ export const NEWS: Record<string, (s: Shipment) => Msg> = {
 };
 
 /** A notice the act table sends: to whom, what it says, the e-mail it makes, and the documents it asks for (their rows). */
-export type ActNotice = { to: string; title: Msg; body?: Msg; act: string; mail: MailKind; asks?: string[] };
+export type ActNotice = { to: string; title: Msg; body?: Msg; act: string; mail?: MailKind; asks?: string[] };
 
 /**
  * The notices a change on the file sends, from the acts alone (CMMN's human task and Pega's assignment, routed by the
@@ -862,7 +884,7 @@ export function actNotices(st: St & Pick<State, "mandates">, s: Shipment, before
     const w = now !== undefined && a.org ? leadWordsOf(st, s, now, a.org, { tone: "do", act: a }) : undefined;
     const parts = w && (w.tone === "do" || w.tone === "fix") ? [...(w.body ? [w.body] : []), ...(w.also ?? [])] : [];
     const form = NOTICE[a.act.id]?.(s, st);
-    if (form && "body" in form) return form;
+    if (form && "title" in form) return { title: form.title, ...(form.body ? { body: form.body } : {}), ...(form.mail ? { mail: form.mail } : {}) };
     return { title: form ?? actMsg(s, a, "do", st), ...(parts.length ? { body: joined(parts) } : {}) };
   };
   const key = (a: ActNow) => `${a.act.id}|${a.row ?? ""}`;
@@ -892,7 +914,11 @@ export function actNotices(st: St & Pick<State, "mandates">, s: Shipment, before
       const tells = quiet ? [] : (a.act.tells ?? []).map((r) => (r === "customs" ? (atCustoms(s) ? CUSTOMS : undefined) : orgIn(s, r))).filter((x): x is string => !!x);
       const seers = doc && !quiet ? namedParties(s).filter((o) => seesDoc(st, s, o, doc)) : [];
       for (const to of new Set([...(asker ? [asker] : []), ...waiting, ...(a.act.optional || quiet ? [] : [s.importer]), ...tells, ...seers]))
-        if (to !== w.org && (!doc || seesDoc(st, s, to, doc))) told.push({ to, title: DONE[a.act.id]?.(s, st, to) ?? actMsg(s, w, "done", st), ...(NEWS[a.act.id] ? { body: NEWS[a.act.id](s) } : {}), act: key(a), mail: "update" });
+        if (to !== w.org && to !== by && (!doc || seesDoc(st, s, to, doc))) {
+          // (customs' desk is where a post's files are: no e-mail)
+          const f = DONE[a.act.id]?.(s, st, to, w.org ?? by ?? s.importer), mail = to === CUSTOMS ? undefined : "update" as const;
+          told.push(f && "title" in f ? { to, title: f.title, ...(f.body ? { body: f.body } : {}), act: key(a), mail: f.mail === null ? undefined : f.mail ?? mail }
+            : { to, title: f ?? actMsg(s, w, "done", st), ...(NEWS[a.act.id] ? { body: NEWS[a.act.id](s) } : {}), act: key(a), mail }); }
       // (taken by Sila with the document its doer sent: its doer is told, in its own words)
       if (a.act.receipt && !!w.org && sent.has(w.org)) todo.push({ to: w.org, title: actMsg(s, w, "yours", st), act: key(a), mail: "update" });
     }
@@ -901,10 +927,10 @@ export function actNotices(st: St & Pick<State, "mandates">, s: Shipment, before
     if (row && a.state === "open" && w?.state !== "open" && !!a.org && a.org !== s.importer && !a.offline && (!acted.has(a.org) || sent.has(a.org))) asked.set(a.org, [...(asked.get(a.org) ?? []), a]);
     else if (row && a.state === "open" && acted.has(a.org)) continue;
     // (open now, or open to another company than before: a new supplier named in place of one that declined)
-    else if (a.state === "open" && (w?.state !== "open" || w.org !== a.org) && !a.offline && !!a.org && !a.act.optional && !acted.has(a.org)) { const o = opened(a); todo.push({ to: a.org, title: o.title, ...(o.body ? { body: o.body } : {}), act: key(a), ...opensMail(s, a), ...(o.mail ? { mail: o.mail } : {}) }); }
+    else if (a.state === "open" && (w?.state !== "open" || w.org !== a.org) && !a.offline && !!a.org && !a.act.optional && !a.act.quietOpen && !acted.has(a.org)) { const o = opened(a); todo.push({ to: a.org, title: o.title, ...(o.body ? { body: o.body } : {}), act: key(a), ...opensMail(s, a), ...(o.mail ? { mail: o.mail } : {}) }); }
     // (named to it while it still waits: the company newly named to the act hears what is coming, as the line or agent
     // named for the file is told what it will issue)
-    else if (a.state === "waiting" && !!w && w.org !== a.org && !!a.org && !a.offline && !a.act.optional && !acted.has(a.org)) todo.push({ to: a.org, title: actMsg(s, a, "do", st), act: key(a), mail: "update" });
+    else if (a.state === "waiting" && !!w && w.org !== a.org && !!a.org && !a.offline && !a.act.optional && !a.act.quietOpen && !acted.has(a.org)) todo.push({ to: a.org, title: actMsg(s, a, "do", st), act: key(a), mail: "update" });
     // (a document given to another company to send or issue: the importer and its broker hear who does, and the seller
     // too for the transport document, its goods going to that carrier)
     const named = row ?? (a.act.doc && TRANSPORT_ITEMS.includes(a.act.doc) ? s.checklist.find((i) => i.type === a.act.doc) : undefined);

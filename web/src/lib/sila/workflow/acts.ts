@@ -57,6 +57,11 @@ export type Act = {
   /** Its notices go from this row (act-words.ts actNotices): the commands' own notices of it carry the act (actions.ts
    * notify `act`) and are held back on the act table's switch. The acts move here one family at a time, each with its tests. */
   fromRow?: true;
+  /** Its opening, or its naming to another company, tells no one from the table: the release mark (its doer told of the
+   * approval that opens it, and it opens again with the goods' arrival); the approval (the broker hears the file is ready
+   * with the documents that made it so, tellBrokerIfReady); the filing (the broker's next step once it approved). A
+   * brokerage newly asked hears of the shipment from its own acts (broker.accept, broker.join). */
+  quietOpen?: true;
   /** The e-mail its opening sends its doer (mail.ts: what it asks, and the button), where it isn't news ("update"): the order
    * to accept, the declaration to prepare or approve, the documents presented to a bank. A document asked is "documents_asked",
    * one sent back "correction". */
@@ -357,15 +362,15 @@ export const ACTS: Act[] = [
     by: "broker", asks: "importer", stage: "declaration", done: "decl:draft", due: ["docs:ready"], optional: true, inner: true },
   // (customs reviews the file it was sent before the goods arrive, at its own choice: the importer and its broker are told)
   { id: "customs.review", tells: ["importer", "broker"], name: b("Review the file before arrival", "مراجعة الملف قبل الوصول"), source: "Kuwait customs pre-arrival processing; WCO SAFE Framework (advance information)",
-    by: "customs", stage: "arrival", done: "customs:reviewed", optional: true, if: (_st, s) => atCustoms(s) },
+    by: "customs", stage: "arrival", done: "customs:reviewed", optional: true, if: (_st, s) => atCustoms(s), fromRow: true },
   { id: "declaration.approve", tells: ["customs"], name: b("Approve the customs declaration", "اعتماد البيان الجمركي"), source: "Kuwait customs (MicroClear); TRADE-FLOWS S14; CCL Art. 48 (the approvals the declaration needs)",
-    by: "broker", stage: "declaration", done: "decl:approved", due: ["in:approvals", "goods:free"] },
+    by: "broker", stage: "declaration", done: "decl:approved", due: ["in:approvals", "goods:free"], fromRow: true, quietOpen: true },
   { id: "release.record", tells: ["broker", "customs"], name: b("Record the goods released by customs", "تسجيل إفراج الجمارك عن البضاعة"), source: "Kuwait customs (MicroClear release)",
     // (marked from the declaration's approval on: never before it is in customs' hands; filed.test, manual run 7 M116)
-    by: "importer", stage: "declaration", done: "goods:released", due: ["decl:approved"] },
+    by: "importer", stage: "declaration", done: "goods:released", due: ["decl:approved"], fromRow: true, quietOpen: true },
   { id: "declaration.file", tells: ["customs"], name: b("File the declaration in MicroClear", "تقديم البيان في MicroClear"), source: "Kuwait customs (MicroClear); TRADE-FLOWS S14",
     // (customs released the goods: the filing is past, whether or not its number was recorded; arrival)
-    by: "broker", stage: "declaration", done: "decl:filed", exit: ["goods:released"] },
+    by: "broker", stage: "declaration", done: "decl:filed", exit: ["goods:released"], fromRow: true, quietOpen: true },
 ];
 
 /** A company that acts on the file in Sila: a member, or one sent a link for it. */
