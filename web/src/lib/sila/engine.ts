@@ -2451,7 +2451,8 @@ function originDiffs(file: Line[], inv: Doc, coo: Doc | undefined): { text: Bi; 
     if (ccs.length < 2) return;
     const parts = ccs.map((cc) => ({ cc, on: joinBi(said.filter((x) => x.cc === cc).map((x) => x.on)) }));
     diffs.push({ docs: said.filter((x) => x.doc && x.cc !== l.origin).map((x) => x.doc!),
-      text: b(`${noStop(l.desc.en)}: ${listIn(parts.map((p) => `${land(p.cc).en} on ${p.on.en}`), "en", { and: false })}`, `${noStop(l.desc.ar)}: ${parts.map((p) => `${land(p.cc).ar} في ${p.on.ar}`).join("، و")}`) });
+      // (the goods line named where the file has several: one alone is the file's goods, named beside it already)
+      text: b(`${file.length > 1 ? `${noStop(l.desc.en)}: ` : ""}${listIn(parts.map((p) => `${land(p.cc).en} on ${p.on.en}`), "en", { and: false })}`, `${file.length > 1 ? `${noStop(l.desc.ar)}: ` : ""}${parts.map((p) => `${land(p.cc).ar} في ${p.on.ar}`).join("، و")}`) });
   });
   return diffs;
 }
