@@ -10,7 +10,7 @@ import { isRequested, requestOpen } from "../rows";
 import { releasePlan } from "../view";
 import { choicesOf, holds, ORDERS } from "./flows";
 import { observe, paperToBank } from "./trace";
-import { billAmendAsked, billIssuerOnFile, billShipper, draftBill, eblDocsOf, eblHolderOf, eblInSila, eblLive, eblOnFile, surrenderAsk } from "../bills";
+import { billAmendAsked, billIssuerOnFile, billShipper, draftBill, eblDocsOf, eblHolderOf, eblInSila, eblLive, eblOnFile, originalsBackFrom, originalsToReturn, surrenderAsk } from "../bills";
 import { billRow } from "../catalog";
 import { originalsOwed } from "../originals";
 import { amendmentOf, bankHoldOf, creditCancelOf, financingGranted, financingKind, financingOf, presentedOn, replacementOf } from "../money";
@@ -55,6 +55,8 @@ export type Act = {
   due?: string[];
   /** The events that end it undone (CMMN's exit criterion): an eBL's acts once its carrier issued paper in its place. */
   exit?: string[];
+  /** One that corrects what went wrong (a refusal): its doer is told to fix it, not merely to do it. */
+  fix?: true;
   /** One a party may take and is never waited on for (CMMN's discretionary item): the broker's working draft. */
   optional?: true;
   /** One taken up before the time it waits for: the transport document is booked and drafted before the goods are on board. */
@@ -81,6 +83,12 @@ const collectionSet = (st: Partial<Pick<State, "bankSets">>, s: Shipment) => s.p
 const unpaidOn = (st: Partial<Pick<State, "bankSets">>, s: Shipment) => { const x = collectionSet(st, s); return !!x && (x.drawee?.pay === false || x.atMaturity?.pay === false || !!unpaidAdvice(x)); };
 /** The collection over with the documents away from the importer: returned to the seller, or released to another party. */
 const overOn = (st: Partial<Pick<State, "bankSets">>, s: Shipment) => { const x = collectionSet(st, s); return !!x && (x.acts ?? []).some((k) => k.kind === "returned" || (k.kind === "delivered" && !x.instruction?.drawee)) && !(x.acts ?? []).some((k) => k.kind === "released" || k.kind === "accepted" || k.kind === "paid"); };
+/** A credit's documents at the importer's bank refused with notice that it returns them or acts on the presenter's instructions. */
+const creditRefused = (st: Partial<Pick<State, "bankSets">>, s: Shipment) => s.payment === "lc" && !!s.bank
+  && (st.bankSets ?? []).some((x) => x.shipment === s.id && x.to === s.bank && (x.acts ?? []).some((k) => k.kind === "discrepant" && (k.disposal === "returning" || k.disposal === "instructions")));
+/** A credit's documents back with the seller: the latest set at the importer's bank, returned. */
+const creditReturned = (st: Partial<Pick<State, "bankSets">>, s: Shipment) => s.payment === "lc" && !!s.bank
+  && (st.bankSets ?? []).some((x) => x.shipment === s.id && x.to === s.bank && !replacementOf(x) && (x.acts ?? []).at(-1)?.kind === "returned");
 /** The seller's collection instruction already says what the bank does with them unpaid (return them, protested or not),
  * and it hasn't instructed otherwise: there is nothing for it to instruct. */
 const standingReturn = (st: Partial<Pick<State, "bankSets">>, s: Shipment) => { const x = collectionSet(st, s); const k = x && !unpaidInstruction(x) ? unpaidCalls(s, x) : undefined; return k === "return" || k === "protest"; };
@@ -91,7 +99,8 @@ const standingReturn = (st: Partial<Pick<State, "bankSets">>, s: Shipment) => { 
  */
 export const ACTS: Act[] = [
   { id: "order.accept", name: b("Accept the purchase order", "قبول أمر الشراء"), source: "TRADE-FLOWS S2–S3", by: "supplier", asks: "importer",
-    stage: "order", done: "order:accepted", when: { late: false, drawn: false } },
+    // (a file drawn under an earlier credit is still an order its supplier accepts: policy.ts canAcceptOrder)
+    stage: "order", done: "order:accepted", when: { late: false } },
   // (exceptions the importer's side asks for, each an act only once asked: the credit amended, the credit cancelled with
   // its beneficiary's agreement; UCP 600 Art. 10)
   { id: "credit.amend", source: "UCP 600 Art. 10(a); SWIFT MT707",
@@ -136,9 +145,17 @@ export const ACTS: Act[] = [
   { id: "set.receive", name: b("Record the originals received", "تسجيل استلام الأصول"), source: "UCP 600 Art. 14(b); URC 522 Art. 6",
     by: "bank", stage: "payment", done: "bank:received|originals:held", due: ["set:originals"], when: { payment: BANKS }, if: (st, s) => paperToBank(st, s) },
   { id: "credit.examine", name: b("Examine the documents presented", "فحص المستندات المقدمة"), source: "UCP 600 Art. 14",
-    by: "bank", asks: "supplier", stage: "payment", done: "bank:complying", due: ["originals:held"], when: { payment: ["lc"] } },
+    by: "bank", asks: "supplier", stage: "payment", done: "bank:complying", due: ["originals:held"], exit: ["refusal:returning", "refusal:instructions", "credit:returned"], when: { payment: ["lc"] } },
+  // (refused with notice that it returns them, or that it acts on the presenter's earlier instructions: it does so;
+  // UCP 600 Art. 16(c)(iii)(b), (c))
+  { id: "credit.return", name: b("Return the refused documents", "إعادة المستندات المرفوضة"), source: "UCP 600 Art. 16(c)(iii)(b), (c)",
+    by: "bank", asks: "supplier", stage: "payment", done: "refusal:acted", entry: [], due: ["refusal:returning|refusal:instructions"], when: { payment: ["lc"] },
+    if: (st, s) => creditRefused(st, s) },
+  // (returned: the seller corrects what was refused and presents them again while the credit allows; UCP 600 Art. 16, 14(c))
+  { id: "set.again", name: b("Correct the refused documents and present them again", "تصحيح المستندات المرفوضة وتقديمها مجدداً"), source: "UCP 600 Art. 14(c), 16(c)(iii)(b)",
+    by: "supplier", asks: "bank", stage: "payment", done: "set:again", entry: [], fix: true, when: { payment: ["lc"] }, if: (st, s) => creditReturned(st, s) },
   { id: "credit.advise", name: b("Advise the applicant of the documents and the amount", "إشعار طالب الاعتماد بالمستندات والمبلغ"), source: "UCP 600 Art. 7(c), 13; the bank's credit application (reimbursement by the applicant)",
-    by: "bank", asks: "importer", stage: "payment", done: "bank:advised", due: ["bank:complying"], when: { payment: ["lc"] } },
+    by: "bank", asks: "importer", stage: "payment", done: "bank:advised", due: ["bank:complying"], exit: ["credit:returned"], when: { payment: ["lc"] } },
   { id: "collection.present", name: b("Present the documents to the drawee", "تقديم المستندات إلى المسحوب عليه"), source: "URC 522 Art. 5",
     by: "bank", stage: "payment", done: "bank:presented", due: ["originals:held"], when: { payment: ["cad"] } },
   { id: "importer.honour", name: b("Pay or accept against the documents", "السداد أو القبول مقابل المستندات"), source: "UCP 600 Art. 7, 16; URC 522 Art. 10–11",
@@ -174,6 +191,10 @@ export const ACTS: Act[] = [
   { id: "ebl.issuePaper", name: b("Issue paper originals in place of the eBL", "إصدار أصول ورقية بدلاً من سند الشحن الإلكتروني"), source: "DCSA eBL 3.0 (switch to paper); Sila's eBL rulebook",
     by: "line", who: (st, s) => eblDocsOf(st, s).map((d) => surrenderAsk(d)).find((x) => x?.why === "paper")?.to, stage: "shipping", done: "ebl:paper|ebl:none", entry: [], due: ["ebl:paper-asked"],
     if: (st, s) => eblDocsOf(st, s).some((d) => surrenderAsk(d)?.why === "paper") },
+  // (a paper bill sent back for correction once its originals were out: whoever holds the full set sends it back to the
+  // issuer, which issues the corrected bill against it; the carrier's practice, Hague-Visby Art. III(3))
+  { id: "originals.return", name: b("Send the original bills of lading back for the corrected bill", "إعادة أصول سند الشحن لإصدار السند المصحح"), source: "Hague-Visby Art. III(3); the carrier's practice: a corrected bill against the full set returned",
+    by: "importer", who: (_st, s) => originalsBackFrom(s), stage: "shipping", done: "originals:back", entry: [], if: (_st, s) => !!originalsToReturn(s) },
   { id: "file.close", name: b("Close the file", "إغلاق الملف"), source: "URC 522 Art. 26 (the collection ended unpaid); the sale off between its parties",
     by: "importer", stage: "payment", done: "cancelled", entry: [], due: ["collection:ended", "ebl:none"], when: { payment: ["cad"] }, if: (st, s) => overOn(st, s) },
   // (the collection over with an eBL still live: its holder ends it, the seller with its documents back, or the bank that
@@ -213,18 +234,22 @@ export const ACTS: Act[] = [
     by: "issuer", asks: "supplier", stage: "shipping", done: "bill:amended", entry: [], if: (_st, s) => billAmendAsked(s) },
   { id: "bl.issue", source: "DCSA eBL 3.0 (issue); Hague-Visby Rules Art. III(3), (7) (the shipped bill on demand)",
     by: "issuer", asks: "shipper", stage: "shipping", doc: "BL", done: "in:transport", due: ["bill:approved", "loaded", "shipper:verified"], if: (st, s) => issuingInSila(st, s) },
+  // (an eBL passes only between companies Sila has verified: a bank new to Sila has its account opened by Sila's team first)
+  { id: "bank.account", source: "Sila's eBL rulebook (verified parties); DCSA eBL 3.0 (platform participants)",
+    by: "bank", who: (_st, s) => s.sellerBank ?? s.bank, stage: "payment", done: "bank:verified", outside: true, when: { payment: BANKS }, if: (st, s) => eblOnFile(st, s) || eblInSila(s) },
   { id: "ebl.pass", source: "DCSA eBL 3.0 (transfer of title); UCP 600 Art. 14; URC 522 Art. 6",
-    by: "supplier", asks: "bank", stage: "payment", done: "ebl:to-bank|originals:held", due: ["set:sent"], when: { payment: BANKS }, exit: ["ebl:paper"], if: (st, s) => eblOnFile(st, s) || eblInSila(s) },
+    by: "supplier", asks: "bank", stage: "payment", done: "ebl:to-bank|originals:held", due: ["set:sent", "bank:verified"], when: { payment: BANKS }, exit: ["ebl:paper", "credit:returned"], if: (st, s) => eblOnFile(st, s) || eblInSila(s) },
   // (the title to the importer: from its bank once the documents are taken up, a bank's release under an eBL; else from
   // the seller itself, as the sale has it)
   { id: "ebl.release", source: "DCSA eBL 3.0 (transfer of title); UCP 600 Art. 16; URC 522 Art. 7",
-    by: "bank", asks: "importer", stage: "payment", done: "ebl:with-importer", entry: ["bank:released|bank:accepted"], due: ["ebl:to-bank"], when: { payment: BANKS }, exit: ["ebl:paper"], if: (st, s) => eblOnFile(st, s) || eblInSila(s) },
+    by: "bank", asks: "importer", stage: "payment", done: "ebl:with-importer", entry: ["bank:released|bank:accepted"], due: ["ebl:to-bank"], when: { payment: BANKS }, exit: ["ebl:paper", "credit:returned"], if: (st, s) => eblOnFile(st, s) || eblInSila(s) },
   { id: "ebl.give", source: "DCSA eBL 3.0 (transfer of title); the sale contract",
     by: "supplier", asks: "importer", stage: "shipping", done: "ebl:with-importer", due: ["in:transport"], when: { payment: ["advance", "open", "ncv"] }, exit: ["ebl:paper"], if: (st, s) => eblOnFile(st, s) || eblInSila(s) },
   { id: "ebl.surrender", source: "DCSA eBL 3.0 (surrender for delivery)",
     by: "importer", asks: "agent", stage: "arrival", done: "ebl:surrendering", due: ["ebl:with-importer", "arrived"], exit: ["ebl:paper"], if: (st, s) => eblOnFile(st, s) || eblInSila(s) },
   { id: "ebl.accept", source: "DCSA eBL 3.0 (surrender accepted)",
-    by: "agent", asks: "importer", stage: "arrival", done: "ebl:surrendered", due: ["ebl:surrendering"], exit: ["ebl:paper"], if: (st, s) => eblOnFile(st, s) || eblInSila(s) },
+    // (answered by the one it was surrendered to: the agent named then, though it has since declined the delivery order)
+    by: "agent", who: (st, s) => eblDocsOf(st, s).map((d) => surrenderAsk(d)).find((x) => !!x && x.why !== "paper")?.to ?? s.agent, asks: "importer", stage: "arrival", done: "ebl:surrendered", due: ["ebl:surrendering"], exit: ["ebl:paper"], if: (st, s) => eblOnFile(st, s) || eblInSila(s) },
   // (goods consigned to the importer's bank, by air or road: released by it once the documents are, URC 522 Art. 10)
   { id: "goods.release", source: "URC 522 Art. 10 (goods consigned to the bank); the bank's release to the importer",
     by: "bank", asks: "importer", stage: "arrival", done: "goods:free", due: ["bank:released|bank:accepted|goods:instructed"], if: (_st, s) => !!bankHoldOf(s) },
@@ -317,6 +342,8 @@ export function docActs(s: Shipment): Act[] {
  */
 function rowDue(s: Shipment, i: ChecklistItem): string[] {
   if (i.type === "FREIGHT") return ["in:transport"];
+  // (a paper bill sent back once its originals were out: corrected against the full set, which comes back first)
+  if (i.type === "BL" && originalsToReturn(s)) return ["originals:back"];
   // (issued at the port on the goods' arrival: the master's report on live animals, the temperature record; engine.ts ON_ARRIVAL)
   if (ON_ARRIVAL.includes(i.type) && i.type !== "DO") return ["arrived"];
   // (the delivery order: issued once the goods arrive, against the transport document; procedure.ts submitBlockers)
@@ -387,7 +414,10 @@ export function actsNow(st: Pick<State, "requests" | "notices" | "bankSets" | "d
     const early = !!act.early && on.length > 0 && on.every((e) => !!TIMES[e] && before(s, [e]).every((x) => has(ev, x)));
     // (a company not on Sila, and not asked by a link either, does nothing in Sila: its act falls to whoever asked for it)
     // (a row is sent by the company it was asked of by link where that isn't its owner, else by its sender)
-    const askedOf = row ? st.requests.find((r) => r.shipment === s.id && requestOpen(r) && r.keys.includes(row.key) && r.to !== row.owner)?.to : undefined;
+    // (asked of it by the row's owner, or the importer's broker for the importer: a request to the party that owed it before
+    // it passed to another, the seller asked for its documents before it named the line for its bill, is not)
+    const askedOf = row ? st.requests.find((r) => r.shipment === s.id && requestOpen(r) && r.keys.includes(row.key) && r.to !== row.owner
+      && (r.from === row.owner || (row.owner === s.importer && r.from === s.broker)))?.to : undefined;
     const by = row ? askedOf ?? rowSender(s, row) : act.who?.(st, s) ?? orgIn(s, act.by), off = !!by && !!st.orgs[by] && !reachableOn(st, by, s);
     const asker = act.asks ? orgIn(s, act.asks) : undefined;
     return { act, org: off && asker ? asker : by, row: row?.key, state: done ? "done" as const : on.length && !early ? "waiting" as const : "open" as const, on, ...((off && asker) || act.outside ? { offline: true as const } : {}) };

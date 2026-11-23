@@ -44,6 +44,18 @@ export function actPlan(s: Shipment, me: Me, now: number, words: Words): Plan {
     const secondary = org === s.importer && w.hold !== "ban" && primary?.kind !== "message" ? message(s.exporter) : undefined;
     return { ...base, hold: true, ...(primary ? { primary } : {}), ...(secondary ? { secondary } : {}) };
   }
+  // (a condition settled in the file's details: another supplier or broker, a goods line's code)
+  // (a condition on the file it waits on: whoever settles it is the one it writes to, the importer, else nothing)
+  if (w.cond) { const to = message(org === s.importer ? undefined : s.importer); return to && w.tone === "wait" ? { ...base, primary: to } : base; }
+  // (a document its company declined: another agent asked, the bill uploaded itself, another forwarder named)
+  if (w.fix === "agent" && w.row) return { ...base, primary: { kind: "sheet", key: w.row, label: label(msg("lead.planOf.627")) } };
+  if (w.fix === "carrier" && w.row) { const other = message(s.importer); return { ...base, primary: { kind: "submit", key: w.row, label: label(msg("lead.planOf.632")) }, ...(other ? { secondary: other } : {}) }; }
+  if (w.fix === "forwarder") return { ...base, primary: { kind: "details", label: label(msg("lead.planOf.634")), only: "forwarder" } };
+  if (w.fix) {
+    const fixLabel = w.fix === "supplier" ? msg("lead.planOf.55") : w.fix === "broker" ? msg("lead.planOf.63") : w.fix === "details" ? msg("lead.planOf.47") : msg("lead.planOf.49");
+    const other = message(w.fix === "supplier" ? s.exporter : org === s.importer ? s.broker : s.importer);
+    return { ...base, primary: { kind: "details", label: label(fixLabel) }, ...(other ? { secondary: other } : {}) };
+  }
   // (its company's papers, before any act of its own: on its account's papers page)
   if (w.papers) return w.tone === "do" ? { ...base, primary: { kind: "link", href: me.ws === "broker" ? "/broker/papers/" : "/trade/papers/", label: label(msg("lead.planOf.8")) } } : base;
   if (l.tone === "done") return base;
@@ -60,7 +72,7 @@ export function actPlan(s: Shipment, me: Me, now: number, words: Words): Plan {
 /** The collecting bank's step each of its acts is, on its collection's step list (bank-card.ts collectionStepList). */
 const BANK_STEP: Record<string, Plan["step"]> = {
   "collection.take": "agree", "set.receive": "docs", "collection.present": "present", "documents.release": "settle", "draft.record": "draft", "proceeds.remit": "remit",
-  "collection.unpaid": "settle", "unpaid.act": "settle",
+  "collection.unpaid": "settle", "unpaid.act": "settle", "credit.return": "settle",
 };
 
 /** Where an act is taken: the page or form its doer opens, and the collecting bank's step it is. */
@@ -99,7 +111,7 @@ function placeOf(s: Shipment, me: Me, a: ActNow, label: (m: Msg) => string, mess
     case "credit.advise": case "collection.present": return { step, primary: atSet("#advice") };
     // (the seller presents from its bank card on the file; held by Sila's check, it reviews and decides there)
     case "set.present": return { step, primary: { kind: "link", href: "#bank", label: label(msg(held ? "lead.planOf.751" : "lead.planOf.755")) } };
-    case "set.receive": case "credit.examine": case "documents.release": case "importer.honour": case "draft.pay": case "draft.record": case "proceeds.remit":
+    case "set.receive": case "credit.examine": case "credit.return": case "set.again": case "documents.release": case "importer.honour": case "draft.pay": case "draft.record": case "proceeds.remit":
       return { step, primary: atSet() };
     // (refused: recorded at the set; the seller instructs on it, and the bank acts there, presenting again with its advice)
     case "collection.unpaid": return { step, primary: atSet() };
@@ -108,6 +120,7 @@ function placeOf(s: Shipment, me: Me, a: ActNow, label: (m: Msg) => string, mess
     // (the sale off with the collection: agreed with the seller first, outside Sila)
     case "goods.instruct": return { primary: { kind: "goodsInstruction", label: label(msg("lead.planOf.300")) }, secondary: message(s.bank) };
     case "file.close": return { primary: { kind: "close", label: label(msg("plan.file.close", { form: { key: "do" }, org: { org: s.importer } })) }, secondary: message(s.exporter) };
+    case "originals.return": return { primary: { kind: "link", href: "#originals-back", label: label(msg("lead.planOf.251")) } };
     case "originals.send": return { primary: { kind: "link", href: "#originals", label: label(msg("lead.planOf.251")) } };
     case "originals.receive": return { primary: { kind: "billsIn", label: label(msg("lead.planOf.220")) } };
     // (the eBL's own page: its link's for a company working from one, its workspace's otherwise)

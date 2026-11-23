@@ -14,7 +14,7 @@ import { refusals } from "../refuse";
 import {
   canAcceptOrder, canActOnSet, canAnswerCollection, canAnswerPresentation, canAnswerShipment, canConfirmPayment, canMarkPaid,
   canNameBank, canPresentNow, canReceiveBills, canReceiveOriginals, canRecordRelease, canSendAdvice, canSendOriginals,
-  canSendSetOriginals, canSetCollectionTerms, releaseTargets, canAnswerFinancing, canRecordSale, canAnswerAppointment, actsAsImporter, canInstructCollection, canClose, instructsBankOnGoods, canNameBroker, canAnswerAmendment, canSendCreditCancel, canAnswerCreditCancel, canRecordCreditCancel, canShare, canTransferEbl, canAnswerSurrender, issuesTheBill, ownsBill, checksDraftBill, canReleaseGoods, type Actor,
+  canSendSetOriginals, canSetCollectionTerms, releaseTargets, canAnswerFinancing, canRecordSale, canAnswerAppointment, actsAsImporter, canInstructCollection, canClose, instructsBankOnGoods, canReturnOriginals, canNameBroker, canAnswerAmendment, canSendCreditCancel, canAnswerCreditCancel, canRecordCreditCancel, canShare, canTransferEbl, canAnswerSurrender, issuesTheBill, ownsBill, checksDraftBill, canReleaseGoods, type Actor,
 } from "../policy";
 
 /**
@@ -52,6 +52,9 @@ export const ACT_RULES: Record<string, Rule> = {
   "set.receive": onSet((st, s, a) => { const owed = originalsOwed(st, s); return !!owed && canReceiveOriginals(st, s, a, owed); }),
   "credit.examine": bankAct("complying", "discrepant"),
   "collection.present": bankAct("presented"),
+  "credit.return": bankAct("returned", "complying"),
+  // (the seller corrects a refused document as a new version of its row, then presents: its own documents, a live file)
+  "set.again": (_st, s, a) => a.org === s.exporter && !isCancelled(s),
   "credit.advise": onSet((st, s, a, set) => canSendAdvice(st, s, a, set)),
   // (paying is against the bank's advice of what it asks: actions.ts answerPresentation, "no_advice")
   "importer.honour": onSet((st, s, a, set) => canAnswerPresentation(st, s, a, set) && !!adviceOf(set)),
@@ -65,11 +68,14 @@ export const ACT_RULES: Record<string, Rule> = {
   "draft.record": bankAct("paid"),
   "proceeds.remit": bankAct("remitted"),
   "originals.send": (st, s, a) => canSendOriginals(st, s, a),
+  "originals.return": (st, s, a) => canReturnOriginals(st, a, s),
   // (the bill drafted in Sila: its issuer works on the draft, its shipper checks it: actions.ts sendBlForCheck, answerBl)
   // (the seller that books the carriage names the line; the line or forwarder its row was put to starts the draft)
   "line.name": (_st, s, a) => ownsBill(s, a) && a.org === s.exporter,
   "bl.draft": (_st, s, a) => (issuesTheBill(s, a) && billDraftOpen(s)) || (!draftBill(s) && ownsBill(s, a) && a.org !== s.exporter),
   // (a company gives its own papers: never another's)
+  // (a bank's account is opened by Sila's team: no one on the file takes it)
+  "bank.account": () => false,
   "issuer.verify": (st, s, a) => !eblReady(st, a.org),
   "shipper.verify": (st, s, a) => !eblReady(st, a.org),
   "bl.issue": (_st, s, a) => issuesTheBill(s, a) && billStage(s) === "approved",

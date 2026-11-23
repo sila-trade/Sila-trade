@@ -3446,7 +3446,7 @@ export function correctDetails(st: State, a: Actor, shipId: string, c: Correctio
     if (s.bl && !s.bl.doc && (s.bl.state === "checking" || s.bl.state === "approved")) {
       s.bl.state = "changes";
       notify(st, "trade", s.bl.issuer, msg("notice.correctDetails.1", { file: { code: s.id } }),
-        msg("notice.correctDetails.2", { goods: { text: s.goods } }), `/trade/shipment/?id=${s.id}`, { mail: "bill_of_lading" });
+        msg("notice.correctDetails.2"), `/trade/shipment/?id=${s.id}`, { mail: "bill_of_lading" });
       addEvent(s, now(), renderBi(msg("history.correctDetails.1", { issuer: { org: s.bl.issuer } }), { st }), b("Sila", "صلة"));
     }
     changed.push(b("goods", "البضاعة"));

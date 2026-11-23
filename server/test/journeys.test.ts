@@ -3068,9 +3068,9 @@ function moveOnce(): boolean {
       doing(org, due?.held.length ? "presents its documents as they are" : "presents its documents to the bank", () => COMMANDS.presentAsTheyAre(st, actor(org), id)); return true;
     }
     // a credit's documents refused and not waived: the seller sends a corrected commercial invoice, presented again
-    if (p?.tone === "fix" && org === file().exporter && ["not-waived", "set-presented", "refused-returning", "returning-named", "refused-instructions", "waiver-declined", "not-waived-returned", "refused-twice"].includes(pace) && /discrepanc|refused the documents|returned the documents/.test(p.title) && p.primary?.kind === "link"
+    if (p?.tone === "fix" && org === file().exporter && ["not-waived", "set-presented", "refused-returning", "returning-named", "refused-instructions", "waiver-declined", "not-waived-returned", "refused-twice"].includes(pace) && /discrepanc|refused the documents|returned the documents|Correct the refused documents/.test(p.title) && p.primary?.kind === "link"
       // (refused with notice of return, or returned after the applicant's answer: the seller corrects them once they are back)
-      && !(["refused-returning", "waiver-declined", "not-waived-returned"].includes(pace) && !/returned the documents/.test(p.title))
+      && !(["refused-returning", "waiver-declined", "not-waived-returned"].includes(pace) && !/returned the documents|Correct the refused documents/.test(p.title))
       // (held for the applicant's answer, it corrects once the applicant said it doesn't waive; refused twice, only once)
       && !(pace === "not-waived" && !sets()[0]?.waiver) && !(pace === "refused-twice" && once.has("inv-corrected"))) { once.add("inv-corrected"); submit(file().checklist.find((i) => i.type === "INV")!.key, org); return true; }
     // a question from customs: answered in words, in the file

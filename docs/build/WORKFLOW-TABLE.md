@@ -34,7 +34,7 @@ against them. Sources: docs/build/TRADE-FLOWS.md.
 | P4 | the file closes on its credit's cancellation | the bank records the credit cancelled or standing | paid by credit | UCP 600 Art. 10(a) |
 | P3.1 | the importer's bank agrees to handle the collection | the importer names its bank | paid by collection | URC 522 Art. 1(c); TRADE-FLOWS P3.1 |
 | P3.3 | the seller gives its collection instruction | the seller's proforma invoice is in; the importer names its bank | paid by collection | URC 522 Art. 4(a)(i), 4(b); TRADE-FLOWS P3.1, P3.3 |
-| P3.3–P3.4 | the documents go to the importer's bank | the importer's bank agrees to handle the collection; the seller gives its collection instruction; the seller's shipping documents are in; the transport document is in | paid by collection | URC 522 Art. 1(c), 4(a); TRADE-FLOWS P3.3–P3.4 |
+| P3.3–P3.4 | the documents go to the importer's bank | the importer's bank agrees to handle the collection; the seller gives its collection instruction; the documents that go to the bank are in (a paper the bank doesn't take goes to the importer direct); the transport document is in | paid by collection | URC 522 Art. 1(c), 4(a); TRADE-FLOWS P3.3–P3.4 |
 | P3.6 | the bank presents the documents to the importer | the documents go to the importer's bank | paid by collection | URC 522 Art. 5, 6 |
 | P3.7 | the importer pays, accepts the draft or settles | the bank presents the documents to the importer | paid by collection | URC 522 Art. 7; TRADE-FLOWS P3.7 |
 | P3.8 | the bank releases the documents to the importer | the importer pays, accepts the draft or settles | paid by collection, against payment | URC 522 Art. 7(c); TRADE-FLOWS P3.8 |
@@ -256,10 +256,10 @@ themselves.
 
 - Documentary collection, documents against payment; sea, paper bill of lading; the seller books the carriage (C and D terms)
 
-1. The supplier accepted the order; The importer names its bank; The permits the goods need before they ship are in; The broker has the file
+1. The supplier accepted the order; The importer names its bank; The documents that go to the bank are in (a paper the bank doesn't take goes to the importer direct); The permits the goods need before they ship are in; The broker has the file
 2. The seller's proforma invoice is in; The importer's bank agrees to handle the collection; The exporting country's phytosanitary certificate is in; The exporting country's veterinary certificate is in; The importer signs its broker's appointment for the shipment; The declaration is prepared
 3. The seller is asked for its shipping documents; The seller gives its collection instruction; The goods are loaded
-4. The seller's shipping documents are in; The transport document is in; The goods arrive
+4. The transport document is in; The seller's shipping documents are in; The goods arrive
 5. The documents go to the importer's bank
 6. The bank presents the documents to the importer
 7. The importer pays, accepts the draft or settles
@@ -270,10 +270,10 @@ themselves.
 
 - Documentary collection, documents against payment; sea, paper bill of lading; the importer's forwarder books it (E and F terms)
 
-1. The supplier accepted the order; The importer names its bank; The permits the goods need before they ship are in; The broker has the file
+1. The supplier accepted the order; The importer names its bank; The documents that go to the bank are in (a paper the bank doesn't take goes to the importer direct); The permits the goods need before they ship are in; The broker has the file
 2. The seller's proforma invoice is in; The importer's bank agrees to handle the collection; The exporting country's phytosanitary certificate is in; The exporting country's veterinary certificate is in; The importer signs its broker's appointment for the shipment; The declaration is prepared
 3. The seller is asked for its shipping documents; The importer's forwarder is asked for the transport document; The seller gives its collection instruction; The goods are loaded
-4. The seller's shipping documents are in; The transport document is in; The goods arrive
+4. The transport document is in; The seller's shipping documents are in; The goods arrive
 5. The documents go to the importer's bank
 6. The bank presents the documents to the importer
 7. The importer pays, accepts the draft or settles
@@ -285,10 +285,10 @@ themselves.
 - Documentary collection, documents against payment; sea, sea waybill; the seller books the carriage (C and D terms)
 - Documentary collection, documents against payment; air; the seller books the carriage (C and D terms)
 
-1. The supplier accepted the order; The importer names its bank; The permits the goods need before they ship are in; The broker has the file
+1. The supplier accepted the order; The importer names its bank; The documents that go to the bank are in (a paper the bank doesn't take goes to the importer direct); The permits the goods need before they ship are in; The broker has the file
 2. The seller's proforma invoice is in; The importer's bank agrees to handle the collection; The exporting country's phytosanitary certificate is in; The exporting country's veterinary certificate is in; The importer signs its broker's appointment for the shipment; The declaration is prepared
 3. The seller is asked for its shipping documents; The seller gives its collection instruction; The goods are loaded
-4. The seller's shipping documents are in; The transport document is in; The goods arrive
+4. The transport document is in; The seller's shipping documents are in; The goods arrive
 5. The documents go to the importer's bank; The delivery order is in
 6. The bank presents the documents to the importer
 7. The importer pays, accepts the draft or settles
@@ -299,10 +299,10 @@ themselves.
 - Documentary collection, documents against payment; sea, sea waybill; the importer's forwarder books it (E and F terms)
 - Documentary collection, documents against payment; air; the importer's forwarder books it (E and F terms)
 
-1. The supplier accepted the order; The importer names its bank; The permits the goods need before they ship are in; The broker has the file
+1. The supplier accepted the order; The importer names its bank; The documents that go to the bank are in (a paper the bank doesn't take goes to the importer direct); The permits the goods need before they ship are in; The broker has the file
 2. The seller's proforma invoice is in; The importer's bank agrees to handle the collection; The exporting country's phytosanitary certificate is in; The exporting country's veterinary certificate is in; The importer signs its broker's appointment for the shipment; The declaration is prepared
 3. The seller is asked for its shipping documents; The importer's forwarder is asked for the transport document; The seller gives its collection instruction; The goods are loaded
-4. The seller's shipping documents are in; The transport document is in; The goods arrive
+4. The transport document is in; The seller's shipping documents are in; The goods arrive
 5. The documents go to the importer's bank; The delivery order is in
 6. The bank presents the documents to the importer
 7. The importer pays, accepts the draft or settles
@@ -312,10 +312,10 @@ themselves.
 
 - Documentary collection, documents against payment; sea, eBL; the seller books the carriage (C and D terms)
 
-1. The supplier accepted the order; The importer names its bank; The permits the goods need before they ship are in; The eBL was surrendered for the goods, or the eBL was switched to paper originals, or no eBL is held on Sila: attached as a document, or on another platform; The broker has the file
+1. The supplier accepted the order; The importer names its bank; The documents that go to the bank are in (a paper the bank doesn't take goes to the importer direct); The permits the goods need before they ship are in; The eBL was surrendered for the goods, or the eBL was switched to paper originals, or no eBL is held on Sila: attached as a document, or on another platform; The broker has the file
 2. The seller's proforma invoice is in; The importer's bank agrees to handle the collection; The exporting country's phytosanitary certificate is in; The exporting country's veterinary certificate is in; The importer signs its broker's appointment for the shipment; The declaration is prepared
 3. The seller is asked for its shipping documents; The seller gives its collection instruction; The goods are loaded
-4. The seller's shipping documents are in; The transport document is in; The goods arrive
+4. The transport document is in; The seller's shipping documents are in; The goods arrive
 5. The documents go to the importer's bank
 6. The bank presents the documents to the importer
 7. The importer pays, accepts the draft or settles
@@ -326,10 +326,10 @@ themselves.
 
 - Documentary collection, documents against payment; sea, eBL; the importer's forwarder books it (E and F terms)
 
-1. The supplier accepted the order; The importer names its bank; The permits the goods need before they ship are in; The eBL was surrendered for the goods, or the eBL was switched to paper originals, or no eBL is held on Sila: attached as a document, or on another platform; The broker has the file
+1. The supplier accepted the order; The importer names its bank; The documents that go to the bank are in (a paper the bank doesn't take goes to the importer direct); The permits the goods need before they ship are in; The eBL was surrendered for the goods, or the eBL was switched to paper originals, or no eBL is held on Sila: attached as a document, or on another platform; The broker has the file
 2. The seller's proforma invoice is in; The importer's bank agrees to handle the collection; The exporting country's phytosanitary certificate is in; The exporting country's veterinary certificate is in; The importer signs its broker's appointment for the shipment; The declaration is prepared
 3. The seller is asked for its shipping documents; The importer's forwarder is asked for the transport document; The seller gives its collection instruction; The goods are loaded
-4. The seller's shipping documents are in; The transport document is in; The goods arrive
+4. The transport document is in; The seller's shipping documents are in; The goods arrive
 5. The documents go to the importer's bank
 6. The bank presents the documents to the importer
 7. The importer pays, accepts the draft or settles
@@ -340,10 +340,10 @@ themselves.
 
 - Documentary collection, documents against payment; road; the seller books the carriage (C and D terms)
 
-1. The supplier accepted the order; The importer names its bank; The permits the goods need before they ship are in; The broker has the file
+1. The supplier accepted the order; The importer names its bank; The documents that go to the bank are in (a paper the bank doesn't take goes to the importer direct); The permits the goods need before they ship are in; The broker has the file
 2. The seller's proforma invoice is in; The importer's bank agrees to handle the collection; The exporting country's phytosanitary certificate is in; The exporting country's veterinary certificate is in; The importer signs its broker's appointment for the shipment; The declaration is prepared
 3. The seller is asked for its shipping documents; The seller gives its collection instruction; The goods are loaded
-4. The seller's shipping documents are in; The transport document is in; The goods arrive
+4. The transport document is in; The seller's shipping documents are in; The goods arrive
 5. The documents go to the importer's bank
 6. The bank presents the documents to the importer
 7. The importer pays, accepts the draft or settles
@@ -353,10 +353,10 @@ themselves.
 
 - Documentary collection, documents against payment; road; the importer's forwarder books it (E and F terms)
 
-1. The supplier accepted the order; The importer names its bank; The permits the goods need before they ship are in; The broker has the file
+1. The supplier accepted the order; The importer names its bank; The documents that go to the bank are in (a paper the bank doesn't take goes to the importer direct); The permits the goods need before they ship are in; The broker has the file
 2. The seller's proforma invoice is in; The importer's bank agrees to handle the collection; The exporting country's phytosanitary certificate is in; The exporting country's veterinary certificate is in; The importer signs its broker's appointment for the shipment; The declaration is prepared
 3. The seller is asked for its shipping documents; The importer's forwarder is asked for the transport document; The seller gives its collection instruction; The goods are loaded
-4. The seller's shipping documents are in; The transport document is in; The goods arrive
+4. The transport document is in; The seller's shipping documents are in; The goods arrive
 5. The documents go to the importer's bank
 6. The bank presents the documents to the importer
 7. The importer pays, accepts the draft or settles
@@ -366,10 +366,10 @@ themselves.
 
 - Documentary collection, documents against acceptance; sea, paper bill of lading; the seller books the carriage (C and D terms)
 
-1. The supplier accepted the order; The importer names its bank; The bank releases the documents to the importer, or the accepted draft is paid, at maturity or before, or the bank releases the documents to the party the seller names, on its instruction; The permits the goods need before they ship are in; The broker has the file
+1. The supplier accepted the order; The importer names its bank; The documents that go to the bank are in (a paper the bank doesn't take goes to the importer direct); The bank releases the documents to the importer, or the accepted draft is paid, at maturity or before, or the bank releases the documents to the party the seller names, on its instruction; The permits the goods need before they ship are in; The broker has the file
 2. The seller's proforma invoice is in; The importer's bank agrees to handle the collection; The bank remits the proceeds to the seller; The exporting country's phytosanitary certificate is in; The exporting country's veterinary certificate is in; The importer signs its broker's appointment for the shipment; The declaration is prepared
 3. The seller is asked for its shipping documents; The seller gives its collection instruction; The goods are loaded
-4. The seller's shipping documents are in; The transport document is in; The goods arrive
+4. The transport document is in; The seller's shipping documents are in; The goods arrive
 5. The documents go to the importer's bank
 6. The bank presents the documents to the importer
 7. The importer pays, accepts the draft or settles
@@ -380,10 +380,10 @@ themselves.
 
 - Documentary collection, documents against acceptance; sea, paper bill of lading; the importer's forwarder books it (E and F terms)
 
-1. The supplier accepted the order; The importer names its bank; The bank releases the documents to the importer, or the accepted draft is paid, at maturity or before, or the bank releases the documents to the party the seller names, on its instruction; The permits the goods need before they ship are in; The broker has the file
+1. The supplier accepted the order; The importer names its bank; The documents that go to the bank are in (a paper the bank doesn't take goes to the importer direct); The bank releases the documents to the importer, or the accepted draft is paid, at maturity or before, or the bank releases the documents to the party the seller names, on its instruction; The permits the goods need before they ship are in; The broker has the file
 2. The seller's proforma invoice is in; The importer's bank agrees to handle the collection; The bank remits the proceeds to the seller; The exporting country's phytosanitary certificate is in; The exporting country's veterinary certificate is in; The importer signs its broker's appointment for the shipment; The declaration is prepared
 3. The seller is asked for its shipping documents; The importer's forwarder is asked for the transport document; The seller gives its collection instruction; The goods are loaded
-4. The seller's shipping documents are in; The transport document is in; The goods arrive
+4. The transport document is in; The seller's shipping documents are in; The goods arrive
 5. The documents go to the importer's bank
 6. The bank presents the documents to the importer
 7. The importer pays, accepts the draft or settles
@@ -395,10 +395,10 @@ themselves.
 - Documentary collection, documents against acceptance; sea, sea waybill; the seller books the carriage (C and D terms)
 - Documentary collection, documents against acceptance; air; the seller books the carriage (C and D terms)
 
-1. The supplier accepted the order; The importer names its bank; The bank releases the documents to the importer, or the accepted draft is paid, at maturity or before, or the bank releases the documents to the party the seller names, on its instruction; The permits the goods need before they ship are in; The broker has the file
+1. The supplier accepted the order; The importer names its bank; The documents that go to the bank are in (a paper the bank doesn't take goes to the importer direct); The bank releases the documents to the importer, or the accepted draft is paid, at maturity or before, or the bank releases the documents to the party the seller names, on its instruction; The permits the goods need before they ship are in; The broker has the file
 2. The seller's proforma invoice is in; The importer's bank agrees to handle the collection; The bank remits the proceeds to the seller; The exporting country's phytosanitary certificate is in; The exporting country's veterinary certificate is in; The importer signs its broker's appointment for the shipment; The declaration is prepared
 3. The seller is asked for its shipping documents; The seller gives its collection instruction; The goods are loaded
-4. The seller's shipping documents are in; The transport document is in; The goods arrive
+4. The transport document is in; The seller's shipping documents are in; The goods arrive
 5. The documents go to the importer's bank; The delivery order is in
 6. The bank presents the documents to the importer
 7. The importer pays, accepts the draft or settles
@@ -409,10 +409,10 @@ themselves.
 - Documentary collection, documents against acceptance; sea, sea waybill; the importer's forwarder books it (E and F terms)
 - Documentary collection, documents against acceptance; air; the importer's forwarder books it (E and F terms)
 
-1. The supplier accepted the order; The importer names its bank; The bank releases the documents to the importer, or the accepted draft is paid, at maturity or before, or the bank releases the documents to the party the seller names, on its instruction; The permits the goods need before they ship are in; The broker has the file
+1. The supplier accepted the order; The importer names its bank; The documents that go to the bank are in (a paper the bank doesn't take goes to the importer direct); The bank releases the documents to the importer, or the accepted draft is paid, at maturity or before, or the bank releases the documents to the party the seller names, on its instruction; The permits the goods need before they ship are in; The broker has the file
 2. The seller's proforma invoice is in; The importer's bank agrees to handle the collection; The bank remits the proceeds to the seller; The exporting country's phytosanitary certificate is in; The exporting country's veterinary certificate is in; The importer signs its broker's appointment for the shipment; The declaration is prepared
 3. The seller is asked for its shipping documents; The importer's forwarder is asked for the transport document; The seller gives its collection instruction; The goods are loaded
-4. The seller's shipping documents are in; The transport document is in; The goods arrive
+4. The transport document is in; The seller's shipping documents are in; The goods arrive
 5. The documents go to the importer's bank; The delivery order is in
 6. The bank presents the documents to the importer
 7. The importer pays, accepts the draft or settles
@@ -422,10 +422,10 @@ themselves.
 
 - Documentary collection, documents against acceptance; sea, eBL; the seller books the carriage (C and D terms)
 
-1. The supplier accepted the order; The importer names its bank; The bank releases the documents to the importer, or the accepted draft is paid, at maturity or before, or the bank releases the documents to the party the seller names, on its instruction; The permits the goods need before they ship are in; The eBL was surrendered for the goods, or the eBL was switched to paper originals, or no eBL is held on Sila: attached as a document, or on another platform; The broker has the file
+1. The supplier accepted the order; The importer names its bank; The documents that go to the bank are in (a paper the bank doesn't take goes to the importer direct); The bank releases the documents to the importer, or the accepted draft is paid, at maturity or before, or the bank releases the documents to the party the seller names, on its instruction; The permits the goods need before they ship are in; The eBL was surrendered for the goods, or the eBL was switched to paper originals, or no eBL is held on Sila: attached as a document, or on another platform; The broker has the file
 2. The seller's proforma invoice is in; The importer's bank agrees to handle the collection; The bank remits the proceeds to the seller; The exporting country's phytosanitary certificate is in; The exporting country's veterinary certificate is in; The importer signs its broker's appointment for the shipment; The declaration is prepared
 3. The seller is asked for its shipping documents; The seller gives its collection instruction; The goods are loaded
-4. The seller's shipping documents are in; The transport document is in; The goods arrive
+4. The transport document is in; The seller's shipping documents are in; The goods arrive
 5. The documents go to the importer's bank
 6. The bank presents the documents to the importer
 7. The importer pays, accepts the draft or settles
@@ -436,10 +436,10 @@ themselves.
 
 - Documentary collection, documents against acceptance; sea, eBL; the importer's forwarder books it (E and F terms)
 
-1. The supplier accepted the order; The importer names its bank; The bank releases the documents to the importer, or the accepted draft is paid, at maturity or before, or the bank releases the documents to the party the seller names, on its instruction; The permits the goods need before they ship are in; The eBL was surrendered for the goods, or the eBL was switched to paper originals, or no eBL is held on Sila: attached as a document, or on another platform; The broker has the file
+1. The supplier accepted the order; The importer names its bank; The documents that go to the bank are in (a paper the bank doesn't take goes to the importer direct); The bank releases the documents to the importer, or the accepted draft is paid, at maturity or before, or the bank releases the documents to the party the seller names, on its instruction; The permits the goods need before they ship are in; The eBL was surrendered for the goods, or the eBL was switched to paper originals, or no eBL is held on Sila: attached as a document, or on another platform; The broker has the file
 2. The seller's proforma invoice is in; The importer's bank agrees to handle the collection; The bank remits the proceeds to the seller; The exporting country's phytosanitary certificate is in; The exporting country's veterinary certificate is in; The importer signs its broker's appointment for the shipment; The declaration is prepared
 3. The seller is asked for its shipping documents; The importer's forwarder is asked for the transport document; The seller gives its collection instruction; The goods are loaded
-4. The seller's shipping documents are in; The transport document is in; The goods arrive
+4. The transport document is in; The seller's shipping documents are in; The goods arrive
 5. The documents go to the importer's bank
 6. The bank presents the documents to the importer
 7. The importer pays, accepts the draft or settles
@@ -450,10 +450,10 @@ themselves.
 
 - Documentary collection, documents against acceptance; road; the seller books the carriage (C and D terms)
 
-1. The supplier accepted the order; The importer names its bank; The bank releases the documents to the importer, or the accepted draft is paid, at maturity or before, or the bank releases the documents to the party the seller names, on its instruction; The permits the goods need before they ship are in; The broker has the file
+1. The supplier accepted the order; The importer names its bank; The documents that go to the bank are in (a paper the bank doesn't take goes to the importer direct); The bank releases the documents to the importer, or the accepted draft is paid, at maturity or before, or the bank releases the documents to the party the seller names, on its instruction; The permits the goods need before they ship are in; The broker has the file
 2. The seller's proforma invoice is in; The importer's bank agrees to handle the collection; The bank remits the proceeds to the seller; The exporting country's phytosanitary certificate is in; The exporting country's veterinary certificate is in; The importer signs its broker's appointment for the shipment; The declaration is prepared
 3. The seller is asked for its shipping documents; The seller gives its collection instruction; The goods are loaded
-4. The seller's shipping documents are in; The transport document is in; The goods arrive
+4. The transport document is in; The seller's shipping documents are in; The goods arrive
 5. The documents go to the importer's bank
 6. The bank presents the documents to the importer
 7. The importer pays, accepts the draft or settles
@@ -463,10 +463,10 @@ themselves.
 
 - Documentary collection, documents against acceptance; road; the importer's forwarder books it (E and F terms)
 
-1. The supplier accepted the order; The importer names its bank; The bank releases the documents to the importer, or the accepted draft is paid, at maturity or before, or the bank releases the documents to the party the seller names, on its instruction; The permits the goods need before they ship are in; The broker has the file
+1. The supplier accepted the order; The importer names its bank; The documents that go to the bank are in (a paper the bank doesn't take goes to the importer direct); The bank releases the documents to the importer, or the accepted draft is paid, at maturity or before, or the bank releases the documents to the party the seller names, on its instruction; The permits the goods need before they ship are in; The broker has the file
 2. The seller's proforma invoice is in; The importer's bank agrees to handle the collection; The bank remits the proceeds to the seller; The exporting country's phytosanitary certificate is in; The exporting country's veterinary certificate is in; The importer signs its broker's appointment for the shipment; The declaration is prepared
 3. The seller is asked for its shipping documents; The importer's forwarder is asked for the transport document; The seller gives its collection instruction; The goods are loaded
-4. The seller's shipping documents are in; The transport document is in; The goods arrive
+4. The transport document is in; The seller's shipping documents are in; The goods arrive
 5. The documents go to the importer's bank
 6. The bank presents the documents to the importer
 7. The importer pays, accepts the draft or settles

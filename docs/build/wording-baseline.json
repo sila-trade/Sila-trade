@@ -23,11 +23,11 @@
   }
  },
  "composed": {
-  "total": 611,
+  "total": 610,
   "files": {
    "web/src/lib/sila/actions.ts": 72,
    "web/src/lib/sila/plan.ts": 65,
-   "web/src/lib/sila/engine.ts": 32,
+   "web/src/lib/sila/engine.ts": 31,
    "web/src/lib/sila/agency.ts": 27,
    "web/src/lib/sila/bank-words.ts": 25,
    "web/src/lib/sila/file-words.ts": 19,
