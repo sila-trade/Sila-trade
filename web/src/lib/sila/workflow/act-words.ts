@@ -18,7 +18,9 @@ import { cancellationOf, isCancelled, lastTurnedDown, orderAnswer, orderOf } fro
 import { kybStatus } from "../kyb";
 import { awaitsVerification, papersMissing } from "../policy";
 import { fmtDate, kwDay } from "../../format";
-import { agentOf, CHECK, dueOf, isDeclared, isOpen, underHouseBill } from "../engine";
+import { agentOf, CHECK, dueOf, isDeclared, isOpen, namedParties, underHouseBill } from "../engine";
+import { atCustoms } from "../policy";
+import { CUSTOMS } from "../gov";
 
 /**
  * The words of the act table (docs/build/PROCESS-MODEL.md, step 3): a party's lead and the file's step list, drawn from
@@ -324,7 +326,10 @@ export function actNotices(st: Parameters<typeof seesDoc>[0], s: Shipment, befor
       const asker = a.act.asks ? orgIn(s, a.act.asks) : undefined;
       const waiting = before.filter((y) => y.state === "waiting" && !!y.org && y.on.some((e) => producers(s, before, e).some((p) => key(p) === key(w)))).map((y) => y.org!);
       const row = a.row ? s.checklist.find((i) => i.key === a.row) : undefined, doc = row ? rowDocId(row) : undefined;
-      for (const to of new Set([...(asker ? [asker] : []), ...waiting, ...(a.act.optional ? [] : [s.importer])]))
+      // (those who follow it, and for a document every party on the file that sees it)
+      const tells = (a.act.tells ?? []).map((r) => (r === "customs" ? (atCustoms(s) ? CUSTOMS : undefined) : orgIn(s, r))).filter((x): x is string => !!x);
+      const seers = doc ? namedParties(s).filter((o) => seesDoc(st, s, o, doc)) : [];
+      for (const to of new Set([...(asker ? [asker] : []), ...waiting, ...(a.act.optional ? [] : [s.importer]), ...tells, ...seers]))
         if (to !== w.org && (!doc || seesDoc(st, s, to, doc))) out.push({ to, title: actMsg(s, w, "done", st), act: key(a) });
     }
     if (a.state === "open" && w?.state !== "open" && !a.offline && !!a.org && !a.act.optional && !acted.has(a.org)) out.push({ to: a.org, title: actMsg(s, a, "do", st), act: key(a) });
