@@ -16,7 +16,7 @@ import { lineOf, setTariff, tariffLines, type TariffData } from "@core/tariff";
 import { agenciesAct, resetEnv, setEnv, withEnv } from "@core/env";
 import { fileContacts, leadFrom, planFor, type Plan } from "@core/plan";
 // (SILA_LEAD=acts: every check runs on the lead drawn from the act table, docs/build/PROCESS-MODEL.md step 4)
-if (process.env.SILA_LEAD === "acts") leadFrom("acts");
+if (process.env.SILA_LEAD === "plan") leadFrom("plan");
 import { originalsOwed } from "@core/originals";
 import { eblLive, guaranteeStage, originalsAt } from "@core/bills";
 import { fileViewHere, guideSteps, pageNames, pageThings, partyFilePage } from "@core/file-page";
@@ -2729,7 +2729,8 @@ function moveOnce(): boolean {
   if (keeper && ((keeper === s.exporter && /returned the documents to .* unpaid|released the documents to another party/.test(over?.title ?? "")) || /^Get the eBL to |for paper originals in place of the eBL$/.test(planOf(keeper)?.title ?? ""))) {
     doing(keeper, "asks the line for paper originals in place of the eBL: the sale is off", () => COMMANDS.eblToPaper(st, actor(keeper), id, liveEbl!.id)); return true;
   }
-  if (((over?.tone === "fix" && /returned the documents to .* unpaid|released the documents to another party/.test(over.title)) || (over?.tone === "do" && over.title === "Close the file")) && !rules.bankKeepsGoods(st, s)) { doing(imp, "cancels the file: the sale is off", () => COMMANDS.cancelShipment(st, actor(imp), id, "The sale is off: the collection ended unpaid")); return true; }
+  // (the old lead's fix, or the engine's own step: what the bank did, with the file's closing offered under it)
+  if ((((over?.tone === "fix" || over?.tone === "do") && /returned the documents to .* unpaid|released the documents to another party/.test(over.title)) || (over?.tone === "do" && over.title === "Close the file")) && !rules.bankKeepsGoods(st, s)) { doing(imp, "cancels the file: the sale is off", () => COMMANDS.cancelShipment(st, actor(imp), id, "The sale is off: the collection ended unpaid")); return true; }
   // goods of an origin the law bars, as the supplier's documents state it: the importer cancels the file, as its step says
   if (over?.title === "Imports of these goods are suspended" && pace === "ban-cancels") { ofItsOwn(imp, "cancels the file: the goods are banned", () => COMMANDS.cancelShipment(st, actor(imp), id, "Imports of these goods are suspended")); return true; }
   if (over?.tone === "fix" && over.title === "These goods can't be imported") { doing(imp, "cancels the file: the goods are of a barred origin", () => COMMANDS.cancelShipment(st, actor(imp), id, "Goods of a barred origin")); return true; }
@@ -3918,7 +3919,7 @@ on("paths")("the paths that go wrong", () => {
     for (const org of ["gulf", "ningbo", "qibla"]) expect(`${titleOf(org)} ${bodyOf(org)}`).not.toMatch(/\(\)|Reference \.|Reference ,|reference ·/);
     expect(st.mails.filter((m) => m.shipment === id).map((m) => `${m.subject.en} ${m.body?.en ?? ""}`).join("\n")).not.toMatch(/\(\)|Reference \.|Reference ,/);
     expect(st.mails.some((m) => m.to === "ningbo" && m.kind === "decision" && /arrived short/.test(m.body?.en ?? ""))).toBe(true);
-    expect(`${titleOf("ningbo")} ${bodyOf("ningbo")}`).toMatch(/didn't pay|Its reason/);
+    expect(`${titleOf("ningbo")} ${bodyOf("ningbo")}`).toMatch(/didn't pay|Its reason|The importer's reason/);
     expect(bodyOf("ningbo")).toMatch(/Your collection instruction tells the bank to hold the documents while the importer may still pay/);
     expect(titleOf("qibla")).toMatch(/^Holding the documents|^Waiting for .* to give instructions on the documents/);
     COMMANDS.instructCollection(st, actor("ningbo"), id, set.id, "return", "Return them to us");

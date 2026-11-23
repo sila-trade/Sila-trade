@@ -1,6 +1,6 @@
 /**
- * Where a party's lead and the file's step list come from while the act table is proved against the hand-written ones
- * (docs/build/PROCESS-MODEL.md, step 4): the walks run every check of every page on either.
+ * Where a party's lead and the file's step list come from: the act table (docs/build/PROCESS-MODEL.md, step 5). The
+ * hand-written ones stay behind `leadFrom("plan")` only until they are deleted.
  */
 let source: "plan" | "acts" = "plan";
 export const leadFrom = (x: "plan" | "acts") => { source = x; };

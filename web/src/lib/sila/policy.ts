@@ -864,8 +864,16 @@ export const canRecordBankRelease = (st: St & Partial<Pick<State, "bankSets">>, 
  */
 export const canRecordBankReleaseFromNotice = (st: St & Partial<Pick<State, "bankSets">>, s: Shipment, a: Actor) =>
   bankReleaseOpen(st, s, a) && (!bankWorksHere(st, s) || (st.bankSets ?? []).some((x) => x.shipment === s.id && x.to === s.bank && !!presentedOn(x) && !replacementOf(x) && !awaitingOriginals(x)));
-const bankReleaseOpen = (st: St & Partial<Pick<State, "bankSets">>, s: Shipment, a: Actor) => {
-  if (isCancelled(s) || isClosed(s) || a.org !== s.importer || !person(st, a) || !s.bank || bankReleaseOf(s) || eblActive(st, s)) return false;
+const bankReleaseOpen = (st: St & Partial<Pick<State, "bankSets">>, s: Shipment, a: Actor) =>
+  a.org === s.importer && !!person(st, a) && bankReleaseDue(st, s);
+/**
+ * The importer's bank not working on Sila holds the documents: the importer settles with it there and records its
+ * release here, under the bank's reference (the act table's `bank.settle`; the importer's "Settle with …").
+ */
+export const bankSettlesOutside = (st: Pick<State, "docs" | "orgs"> & Partial<Pick<State, "bankSets">>, s: Shipment) =>
+  bankReleaseDue(st, s) && !bankWorksHere(st as St & Partial<Pick<State, "bankSets">>, s);
+const bankReleaseDue = (st: Pick<State, "docs"> & Partial<Pick<State, "bankSets">>, s: Shipment) => {
+  if (isCancelled(s) || isClosed(s) || !s.bank || bankReleaseOf(s) || eblActive(st, s)) return false;
   // an eBL's title passes in Sila, the bank endorsing it to the importer: nothing to record. A bank releases the
   // documents presented to it, the transport document among them: none in yet, nothing is released
   if (s.billKind === "ebl" || !s.checklist.some((i) => TRANSPORT_TYPES.includes(i.type) && docIn(i))) return false;

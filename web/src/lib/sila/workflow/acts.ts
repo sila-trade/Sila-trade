@@ -8,11 +8,11 @@ import { isApproval, permitsFirst, type StepKey } from "../process";
 import { AGENT_ISSUES, dueOf, rowSender, fromFiling, gateOf, isOpen, MADE_FROM, ON_ARRIVAL } from "../engine";
 import { isRequested, requestOpen } from "../rows";
 import { releasePlan } from "../view";
-import { atCustoms } from "../policy";
+import { atCustoms, bankJoined, bankSettlesOutside } from "../policy";
 import { CUSTOMS } from "../gov";
 import { choicesOf, holds, ORDERS } from "./flows";
 import { observe, paperToBank } from "./trace";
-import { billAmendAsked, billIssuerOnFile, billShipper, draftBill, eblDocsOf, eblHolderOf, eblInSila, eblLive, eblOnFile, originalsBackFrom, originalsToReturn, surrenderAsk } from "../bills";
+import { guaranteeOf, guaranteeBank, billAmendAsked, billIssuerOnFile, billShipper, draftBill, eblDocsOf, eblHolderOf, eblInSila, eblLive, eblOnFile, originalsBackFrom, originalsToReturn, surrenderAsk } from "../bills";
 import { billRow } from "../catalog";
 import { originalsOwed } from "../originals";
 import { amendmentOf, bankHoldOf, collectionDeclinedBy, creditCancelOf, financingGranted, financingKind, financingOf, holdingBank, holdReleased, presentedOn, replacementOf, waives } from "../money";
@@ -86,10 +86,10 @@ export type Act = {
    * adds it to the file itself: that is the sending of the document, not a second act). */
   onSila?: Role;
   /** The events whose order it is entered by, where not those of its own done event (CMMN's entry criterion): booking the
-   * carriage is open from the start, though it is done by the goods' loading. */
+   * carriage is open once the goods may be loaded, though it is done by their loading. */
   entry?: string[];
   /** A condition on the file it is on beyond its choices (CMMN's if-part): the originals on paper to the bank. */
-  if?: (st: Pick<State, "docs"> & Partial<Pick<State, "orgs" | "mandates" | "bankSets">>, s: Shipment) => boolean;
+  if?: (st: Pick<State, "docs"> & Partial<Pick<State, "orgs" | "mandates" | "bankSets" | "requests">>, s: Shipment) => boolean;
 };
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
@@ -159,7 +159,7 @@ export const ACTS: Act[] = [
   { id: "advance.pay", name: b("Pay the advance against the proforma invoice", "سداد الدفعة المقدمة مقابل الفاتورة المبدئية"), source: "TRADE-FLOWS P1.1",
     by: "importer", asks: "supplier", stage: "advance", doc: "SETTLE", done: "advance:said|in:SETTLE", when: { payment: ["advance"], late: false } },
   { id: "advance.confirm", name: b("Confirm the payment reached your account", "تأكيد وصول الدفعة إلى حسابكم"), source: "TRADE-FLOWS P1.2–P1.3",
-    by: "supplier", stage: "advance", done: "advance:received", when: { payment: ["advance"], late: false } },
+    by: "supplier", asks: "importer", stage: "advance", done: "advance:received", when: { payment: ["advance"], late: false } },
   { id: "collection.bank", name: b("Name your bank for the collection", "تسمية بنككم للتحصيل"), source: "URC 522 Art. 3 (collecting bank)",
     by: "importer", stage: "proforma", done: "bank:named", when: { payment: ["cad"] } },
   { id: "collection.take", name: b("Take on the collection", "قبول التحصيل"), source: "URC 522 Art. 1(c), 3",
@@ -171,7 +171,7 @@ export const ACTS: Act[] = [
   { id: "set.originals", name: b("Send the originals to the bank", "إرسال الأصول إلى البنك"), source: "UCP 600 Art. 14(b); URC 522 Art. 6 (the bank examines or presents the originals it holds)",
     by: "supplier", asks: "bank", stage: "payment", done: "set:originals|bank:received", due: ["set:sent"], when: { payment: BANKS }, if: (st, s) => paperToBank(st, s) },
   { id: "set.receive", tells: ["supplier"], name: b("Record the originals received", "تسجيل استلام الأصول"), source: "UCP 600 Art. 14(b); URC 522 Art. 6",
-    by: "bank", stage: "payment", done: "bank:received|originals:held", due: ["set:originals"], when: { payment: BANKS }, if: (st, s) => paperToBank(st, s) },
+    by: "bank", stage: "payment", done: "bank:received|bank:paper|originals:held", due: ["set:originals"], when: { payment: BANKS }, if: (st, s) => paperToBank(st, s) },
   { id: "credit.examine", name: b("Examine the documents presented", "فحص المستندات المقدمة"), source: "UCP 600 Art. 14",
     by: "bank", asks: "supplier", stage: "payment", done: "bank:complying", due: ["originals:held"], exit: ["refusal:returning", "refusal:instructions", "refusal:held", "credit:returned"], when: { payment: ["lc"] } },
   // (refused and held for the applicant's waiver, or the presenter's word: the applicant may waive the discrepancies, and
@@ -197,6 +197,12 @@ export const ACTS: Act[] = [
   { id: "collection.present", tells: ["supplier"], name: b("Present the documents to the drawee", "تقديم المستندات إلى المسحوب عليه"), source: "URC 522 Art. 5",
     // (presenting a collection is sending the drawee the bank's request: done once the request is in, URC 522 Art. 5)
     by: "bank", stage: "payment", done: "bank:advised", due: ["originals:held"], when: { payment: ["cad"] } },
+  // (the importer's bank not working on Sila holds the documents: settled with in its own system, its release recorded
+  // here under the bank's reference; complement the incumbent's system: policy.ts canRecordBankRelease)
+  { id: "bank.settle", name: b("Settle with the bank to receive the documents", "التسوية مع البنك لاستلام المستندات"), source: "UCP 600 Art. 7, 14; URC 522 Art. 10–11 (in the bank's own system)",
+    by: "importer", stage: "payment", done: "bank:released|bank:accepted|importer:honoured", entry: [], when: { payment: BANKS },
+    // (once the seller's own documents are all in: the bank releases what was presented to it, nothing still owed)
+    if: (st, s) => !!st.orgs && !s.checklist.some((i) => i.owner === s.exporter && isOpen(i)) && bankSettlesOutside({ docs: st.docs, orgs: st.orgs, bankSets: st.bankSets }, s) },
   { id: "importer.honour", name: b("Pay or accept against the documents", "السداد أو القبول مقابل المستندات"), source: "UCP 600 Art. 7, 16; URC 522 Art. 10–11",
     by: "importer", asks: "bank", stage: "payment", done: "importer:honoured", due: ["bank:advised"], exit: ["importer:refused", "bank:returned", "bank:delivered"], when: { payment: BANKS } },
   // (the importer's financing from its bank, asked with the file or later: the bank decides it under its own reference;
@@ -252,12 +258,25 @@ export const ACTS: Act[] = [
   { id: "proceeds.remit", name: b("Remit the proceeds", "تحويل حصيلة التحصيل"), source: "URC 522 Art. 16",
     by: "bank", asks: "supplier", stage: "payment", done: "bank:remitted", exit: ["bank:returned", "delivered:free"], when: { payment: ["cad"] } },
   // (the originals that go to the importer direct, by courier or with the truck: the bills, and the certificates on paper)
+  // the goods taken against the importer's bank's shipping guarantee: once the bank releases the original bills, one is
+  // handed to the carrier's agent, which gives the guarantee back; the importer returns it to its bank, which cancels it
+  // there and its liability under it ends (bills.ts guaranteeStage; policy.ts canReturnGuarantee, canCancelGuarantee)
+  { id: "guarantee.handIn", tells: ["bank"], name: b("Hand an original bill of lading to the agent for the guarantee", "تسليم أصل سند الشحن إلى الوكيل مقابل الضمان"), source: "The carriers' practice: a shipping guarantee (letter of indemnity) stands until an original bill is handed in",
+    by: "importer", asks: "agent", stage: "arrival", done: "guarantee:handedIn", entry: [], due: ["guarantee:free"], outside: true, if: (_st, s) => !!guaranteeOf(s) },
+  { id: "guarantee.toBank", name: b("Return the shipping guarantee to the bank", "إعادة الضمان الملاحي إلى البنك"), source: "The banks' practice: the guarantee returned to its issuer, cancelled",
+    by: "importer", stage: "arrival", done: "guarantee:returned", entry: [], due: ["guarantee:handedIn"], outside: true, if: (_st, s) => !!guaranteeOf(s) },
+  { id: "guarantee.cancel", name: b("Record the shipping guarantee cancelled", "تسجيل إلغاء الضمان الملاحي"), source: "The banks' practice: its liability under the guarantee ends once it is back",
+    by: "bank", who: (_st, s) => guaranteeBank(s), stage: "arrival", done: "guarantee:cancelled", entry: [], due: ["guarantee:returned"],
+    if: (st, s) => !!guaranteeOf(s) && !!guaranteeBank(s) && !!st.orgs && bankJoined({ orgs: st.orgs, requests: st.requests ?? [], bankSets: st.bankSets, docs: st.docs }, s, guaranteeBank(s)!) },
   { id: "originals.send", source: "Hague-Visby Art. III(3); TRADE-FLOWS P1.4; originals.ts originalsOwed",
-    by: "supplier", who: (st, s) => originalsOwed(st, s)?.from, asks: "importer", tells: ["broker"], stage: "shipping", done: "originals:sent|bill:in", if: (st, s) => originalsOwed(st, s)?.how !== undefined && originalsOwed(st, s)?.how !== "bank" },
+    // (no longer awaited once customs released the goods: what they were for is past)
+    by: "supplier", who: (st, s) => originalsOwed(st, s)?.from, asks: "importer", tells: ["broker"], stage: "shipping", done: "originals:sent|bill:in", exit: ["goods:released"], if: (st, s) => originalsOwed(st, s)?.how !== undefined && originalsOwed(st, s)?.how !== "bank" },
   { id: "originals.receive", source: "TRADE-FLOWS P1.4–P1.5 (handed in for the delivery order)",
-    by: "importer", tells: ["broker"], stage: "shipping", done: "bill:in", due: ["originals:sent"], if: (st, s) => !!originalsOwed(st, s)?.bills && originalsOwed(st, s)?.how !== "bank" && !throughBanks(s) },
+    by: "importer", tells: ["broker"], stage: "shipping", done: "bill:in", due: ["originals:sent"], exit: ["goods:released"], if: (st, s) => !!originalsOwed(st, s)?.bills && originalsOwed(st, s)?.how !== "bank" && !throughBanks(s) },
   { id: "carriage.book", source: "Incoterms 2020 B4 (the buyer contracts the carriage under E and F terms); TRADE-FLOWS S5",
-    by: "booking", stage: "shipping", done: "loaded|in:transport", entry: [], when: { books: ["buyer"] }, outside: true },
+    // (booked once the goods may be loaded: the deal struck, and under a credit or an advance the credit in or the money
+    // received; the owner's runs: the forwarder waits for the proforma, then the payment or the credit)
+    by: "booking", stage: "shipping", done: "loaded|in:transport", entry: ["loaded"], when: { books: ["buyer"] }, outside: true },
   // (an eBL the seller's carriage brings: the seller names the line that issues it in Sila)
   { id: "line.name", source: "Incoterms 2020 A4 (the seller contracts for carriage); DCSA eBL 3.0 (the carrier issues)",
     by: "supplier", asks: "importer", stage: "shipping", done: "bill:issuer", entry: ["asked:seller-docs"], if: (st, s) => issuingInSila(st, s) && (billRow(s)?.owner === s.exporter || (!!s.line && billRow(s)?.owner === s.line)) },
@@ -318,7 +337,8 @@ export const ACTS: Act[] = [
   { id: "declaration.approve", tells: ["customs"], name: b("Approve the customs declaration", "اعتماد البيان الجمركي"), source: "Kuwait customs (MicroClear); TRADE-FLOWS S14; CCL Art. 48 (the approvals the declaration needs)",
     by: "broker", stage: "declaration", done: "decl:approved", due: ["in:approvals", "goods:free"] },
   { id: "release.record", tells: ["broker", "customs"], name: b("Record the goods released by customs", "تسجيل إفراج الجمارك عن البضاعة"), source: "Kuwait customs (MicroClear release)",
-    by: "importer", stage: "declaration", done: "goods:released" },
+    // (marked from the declaration's approval on: never before it is in customs' hands; filed.test, manual run 7 M116)
+    by: "importer", stage: "declaration", done: "goods:released", due: ["decl:approved"] },
   { id: "declaration.file", tells: ["customs"], name: b("File the declaration in MicroClear", "تقديم البيان في MicroClear"), source: "Kuwait customs (MicroClear); TRADE-FLOWS S14",
     by: "broker", stage: "declaration", done: "decl:filed" },
 ];
@@ -407,7 +427,8 @@ function rowDue(s: Shipment, i: ChecklistItem): string[] {
   // (issued at the port on the goods' arrival: the master's report on live animals, the temperature record; engine.ts ON_ARRIVAL)
   if (ON_ARRIVAL.includes(i.type) && i.type !== "DO") return ["arrived"];
   // (the delivery order: issued once the goods arrive, against the transport document; procedure.ts submitBlockers)
-  if (i.type === "DO") return ["in:transport", "arrived"];
+  // (and, the goods consigned to a bank, once it releases them; URC 522 Art. 10)
+  if (i.type === "DO") return ["in:transport", "arrived", "goods:free"];
   // (made from another document: the KUCAS certificate from the inspection report, the food release from the health
   // certificate, the phytosanitary certificate to the import permit's conditions; engine.ts MADE_FROM)
   const from = MADE_FROM[i.type];
@@ -577,10 +598,15 @@ export function leadAct(st: Pick<State, "requests" | "notices" | "bankSets" | "d
   // then by urgency, as a worklist orders its items (Pega's urgency, by SLA): what is asked of it now before a document
   // due later, documents by their due day; the draft eBL to check before the insurance certificate due after loading)
   // (a file opened once the goods had shipped: its proforma is for the record, after what the shipment needs)
+  // (a document overdue first, whatever else is open: the importer's permit past its day before recording the bills in;
+  // manual run 7, M105)
   const due = (a: ActNow) => { const row = a.row ? s.checklist.find((i) => i.key === a.row) : undefined, at = row ? dueOf(row) : undefined;
-    return !row ? "0" : row.type === "PROFORMA" && openedShipped(s) ? "3" : at ? `1${at}` : "2"; };
+    return !row ? "1" : row.type === "PROFORMA" && openedShipped(s) ? "4" : at && Date.parse(at) < now ? `0${at}` : at ? `2${at}` : "3"; };
   // (a fix first: something on the file is wrong, as the goods consigned to a bank that declined them)
-  const open = mine.filter((a) => a.state === "open").sort((x, y) => Number(!x.act.fix) - Number(!y.act.fix) || Number(!!x.offline) - Number(!!y.offline) || due(x).localeCompare(due(y)))[0];
+  // (then what it can do now before what it may take up ahead of a time, as the booking before the bill issued once
+  // the goods are loaded)
+  const timed = (a: ActNow) => a.on.some((e) => !!TIMES[e]);
+  const open = mine.filter((a) => a.state === "open").sort((x, y) => Number(!x.act.fix) - Number(!y.act.fix) || Number(timed(x)) - Number(timed(y)) || Number(!!x.offline) - Number(!!y.offline) || due(x).localeCompare(due(y)))[0];
   if (open) return { tone: "do", act: open };
   // (what it asked for: by its role, or an exception it asked for itself, which it waits on first)
   const own = (a: ActNow) => !!a.act.askedBy && a.act.askedBy(st, s) === org;

@@ -8,9 +8,10 @@ import { bankSetHref, partyLabel, reachable } from "../plan";
 import { bankSpace } from "../view";
 import { docIn, requestOpen, toAskOf } from "../rows";
 import { DOC } from "../catalog";
-import { canPassOn } from "../policy";
-import { eblHeldDoc, eblOf } from "../bills";
+import { bankJoined, canCancelGuarantee, canConfirmPayment, canPassOn, canReceiveBills, canRecordBankReleaseFromNotice, canRecordGuarantee, canReturnGuarantee } from "../policy";
+import { eblHeldDoc, eblOf, guaranteeBank } from "../bills";
 import { brokerAwaited } from "../stage";
+import { advanceSentOf } from "../money";
 import { setAtBank } from "./act-rules";
 import { leadAct, orgIn, stepsNow, type ActNow } from "./acts";
 import { leadWords } from "./act-words";
@@ -66,7 +67,23 @@ export function actPlan(s: Shipment, me: Me, now: number, words: Words): Plan {
     return { ...base, ...(at.primary ? { primary: at.primary } : {}), ...(second && second.kind !== at.primary?.kind ? { secondary: second } : {}), ...(at.step ? { step: at.step } : {}) };
   }
   const on = l.on && !("time" in l.on) ? l.on : undefined, by = on?.org ?? (l.act.org !== org ? l.act.org : undefined);
-  const primary = message(by), secondary = link(by);
+  // (waiting on its bank, a bank on Sila holding the documents: the importer may record their release from the bank's
+  // notice all the same, so the file never waits on a bank acting here; the goods in and the original bills still at the
+  // bank: the bank's shipping guarantee recorded in their place)
+  const aside: Action | undefined = canRecordBankReleaseFromNotice(st, s, me.actor) ? { kind: "bankRelease", label: label(msg("lead.planOf.115")) }
+    : canRecordGuarantee(st, s, me.actor) ? { kind: "guarantee", label: label(msg("lead.planOf.90")) } : undefined;
+  // (the carrier's agent holding the bank's guarantee, the originals free: it may record the original it took; the
+  // bank, its guarantee handed back: it may record it cancelled)
+  // (the importer waiting for the original bills, on their way to it: it records them received once they reach it)
+  // (the seller paid in advance confirms the money in its account whenever it comes, the importer's word or not; the
+  // importer that said it paid may still send its bank's transfer confirmation: the owner, 1 November)
+  const settle = s.checklist.find((i) => i.type === "SETTLE" && !docIn(i));
+  const own: Action | undefined = org === s.exporter && canConfirmPayment(st, s, me.actor) ? { kind: "payment", act: "arrived", label: label(msg("lead.planOf.604")) }
+    : org === s.importer && canReceiveBills(st, s, me.actor) ? { kind: "billsIn", label: label(msg("lead.planOf.220")) }
+    : org === s.agent && canReturnGuarantee(st, s, me.actor) ? { kind: "guaranteeBack", label: label(msg("lead.planOf.456")) }
+    : org === guaranteeBank(s) && canCancelGuarantee(st, s, me.actor) ? { kind: "guaranteeCancel", label: label(msg("lead.planOf.318")) } : undefined;
+  const sendProof: Action | undefined = org === s.importer && !!settle && !!advanceSentOf(s) ? { kind: "submit", key: settle.key, label: label(msg("lead.planOf.678")) } : undefined;
+  const primary = own ?? message(by), secondary = aside ?? sendProof ?? (own ? message(by) : link(by));
   return { ...base, ...(primary ? { primary } : {}), ...(secondary ? { secondary } : {}) };
 }
 
@@ -155,6 +172,16 @@ function placeOf(s: Shipment, me: Me, a: ActNow, label: (m: Msg) => string, mess
     case "amendment.answer": return { primary: { kind: "link", href: "#amendment", label: label(msg("lead.planOf.621")) } };
     case "cancel.send": case "cancel.answer": case "cancel.record":
       return { primary: { kind: "link", href: req ? `/request/?t=${req.token}#credit-cancel` : "#credit-cancel", label: label(msg(id === "cancel.send" ? "lead.planOf.572" : id === "cancel.answer" ? "lead.planOf.621" : "lead.planOf.318")) } };
+    // (settled with its bank in the bank's own system: its release recorded here; the link to send a bank that hasn't
+    // joined the file, else a message to it)
+    case "bank.settle": { const r = s.bank && !bankJoined(st, s, s.bank) ? st.requests.filter((x) => x.shipment === s.id && x.to === s.bank && requestOpen(x) && !!x.token).pop() : undefined;
+      // (the goods in and the original bills still at the bank: its shipping guarantee in their place, offered beside it)
+      const sg: Action | undefined = canRecordGuarantee(st, s, me.actor) ? { kind: "guarantee", label: label(msg("lead.planOf.90")) } : undefined;
+      return { primary: { kind: "bankRelease", label: label(msg("lead.planOf.113")) }, secondary: r ? { kind: "share", request: r.id, label: label(msg("lead.planOf.114")) } : sg ?? message(s.bank) }; }
+    // (the bank's shipping guarantee: an original handed in for it, the guarantee returned to the bank, cancelled there)
+    case "guarantee.handIn": return { primary: { kind: "guaranteeBack", label: label(msg("lead.planOf.214")) }, ...(message(s.agent) ? { secondary: message(s.agent) } : {}) };
+    case "guarantee.toBank": return { primary: { kind: "guaranteeToBank", label: label(msg("lead.planOf.223")) }, ...(message(guaranteeBank(s)) ? { secondary: message(guaranteeBank(s)) } : {}) };
+    case "guarantee.cancel": return { primary: { kind: "guaranteeCancel", label: label(msg("lead.planOf.318")) } };
     case "release.record": return { primary: { kind: "released", label: label(msg("lead.planOf.483")) } };
     default: return {};
   }
