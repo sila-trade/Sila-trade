@@ -234,9 +234,12 @@ export function stepsFromActs(st: State, s: Shipment, now: number): Step[] {
   const drawn = stepsOf(s, now, !creditPending(st, s), st.bankSets ?? [], st.docs), dated = new Map(drawn.map((x) => [x.key, x]));
   // (in the order the file's steps fall due, as every party reads them: the broker's papers where they are due, after the
   // supplier's documents and before the loading; steps-order, manual run 2)
-  const at = (k: string) => { const i = drawn.findIndex((x) => x.key === k); return i < 0 ? Infinity : i; };
-  const live = stepsNow(st, s, now), place = new Map(live.map((x, i) => [x.key, i]));
-  return [...live].sort((x, y) => (at(x.key) === Infinity || at(y.key) === Infinity ? place.get(x.key)! - place.get(y.key)! : at(x.key) - at(y.key))).map((x): Step => {
+  // (the whole file's order where the view carries it, so a party shown less of the file reads its steps in the same
+  // order as everyone; a step that order doesn't have stays after the step it followed: one rank each, a total order)
+  const order = s.stepOrder?.length ? s.stepOrder : drawn.map((x) => x.key), live = stepsNow(st, s, now);
+  let prev = -1;
+  const rank = new Map(live.map((x) => { const i = order.indexOf(x.key); prev = i >= 0 ? i : prev + 0.001; return [x.key, prev] as const; }));
+  return [...live].sort((x, y) => rank.get(x.key)! - rank.get(y.key)!).map((x): Step => {
     const was = dated.get(x.key), rows = x.acts.flatMap((a) => (a.row ? s.checklist.filter((i) => i.key === a.row) : []));
     // (who does it: whoever has an act in it still to do; finished, whoever did it)
     const doing = x.acts.filter((a) => a.state !== "done" && !!a.org);
@@ -246,4 +249,4 @@ export function stepsFromActs(st: State, s: Shipment, now: number): Step[] {
 }
 
 /** The file's steps: from the act table where the walks prove it (source.ts), else as stepsOf draws them. */
-export const fileSteps = (st: State, s: Shipment, now: number): Step[] => (fromActs() ? stepsFromActs(st, s, now) : stepsOf(s, now, !creditPending(st, s), st.bankSets ?? [], st.docs));
+export const fileSteps = (st: State, s: Shipment, now: number): Step[] => (fromActs(s) ? stepsFromActs(st, s, now) : stepsOf(s, now, !creditPending(st, s), st.bankSets ?? [], st.docs));

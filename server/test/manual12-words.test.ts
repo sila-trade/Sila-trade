@@ -226,8 +226,10 @@ describe("customs' note on a supplier's page: on the document's row, never quote
     expect(asked.from).toBe("ningbo");
     COMMANDS.passOn(st, imp, id, [asked.key]);
     const p = planOf("ningbo", id);
-    expect(p.body).not.toContain(why.en);
-    expect(p.body).toMatch(/asks for it\./);
+    // (the title names who asks, once: never the line under it again, nor customs' note)
+    expect(`${p.title} ${p.body ?? ""}`).not.toContain(why.en);
+    expect(p.title).toMatch(/asks for the amended commercial invoice/);
+    expect(p.body ?? "").not.toMatch(/asks for it/);
   });
 });
 

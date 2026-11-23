@@ -524,8 +524,9 @@ export function actsNow(st: Pick<State, "requests" | "notices" | "bankSets" | "d
     const by = row ? askedOf ?? rowSender(s, row) : act.who?.(st, s) ?? orgIn(s, act.by), off = !!by && !!st.orgs[by] && !reachableOn(st, by, s);
     const asker = act.asks ? orgIn(s, act.asks) : undefined;
     // (a document sent back is corrected whenever its sender can: what came before it in the order was passed when it was
-    // first sent; owner-answers 9)
-    const back = !!row && sentBack(row);
+    // first sent; owner-answers 9. Not a paper bill whose originals were out: its correction waits for the full set to
+    // come back, its own due, rowDue)
+    const back = !!row && sentBack(row) && !on.includes("originals:back");
     return { act, org: off && asker && !act.stays ? asker : by, row: row?.key, state: done ? "done" as const : on.length && !early && !back ? "waiting" as const : "open" as const, on, ...((off && asker) || act.outside ? { offline: true as const } : {}) };
   }).filter((a) => a.state === "done" || !a.act.exit?.some((e) => has(ev, e)));
   return Object.assign(list, { events: ev });

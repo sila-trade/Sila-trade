@@ -15,8 +15,9 @@ import { fileMeets, REQUIREMENTS } from "@core/regulation";
 import { lineOf, setTariff, tariffLines, type TariffData } from "@core/tariff";
 import { agenciesAct, resetEnv, setEnv, withEnv } from "@core/env";
 import { fileContacts, leadFrom, planFor, type Plan } from "@core/plan";
-// (SILA_LEAD=acts: every check runs on the lead drawn from the act table, docs/build/PROCESS-MODEL.md step 4)
-if (process.env.SILA_LEAD === "plan") leadFrom("plan");
+// (SILA_LEAD=acts: every check runs on the lead drawn from the act table for every file, the banks' too; =plan: on the
+// hand-written lead for every file; else as the platform reads it, docs/build/PROCESS-MODEL.md step 5)
+if (process.env.SILA_LEAD === "plan" || process.env.SILA_LEAD === "acts") leadFrom(process.env.SILA_LEAD);
 import { originalsOwed } from "@core/originals";
 import { eblLive, guaranteeStage, originalsAt } from "@core/bills";
 import { fileViewHere, guideSteps, pageNames, pageThings, partyFilePage } from "@core/file-page";

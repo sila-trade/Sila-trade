@@ -380,8 +380,8 @@ export function planFor(s: Shipment, me: Me, now: number, words: Words): Plan {
   const enAsks = asksOf(s, me, now, ENGLISH), asks = asksOf(s, me, now, words).filter((_, i) => !enAsks[i].seen(said));
   // (the engine's lead already ranks what the party waits on, what it asked of others among it: the rest go under it)
   // (on the engine's lead a document it sent back or asked for still leads a wait, as before: what it waits on, dated)
-  const ownWait = fromActs() && p.tone === "wait" && (() => { const l = leadAct(me.st, s, now, me.org.id); return l.tone === "wait" && l.act.act.askedBy?.(me.st, s) === me.org.id; })();
-  if (asks.length && (p.tone === "do" || p.tone === "fix" || p.hold || (p.tone === "wait" && fromActs() && (!asks[0].doc || ownWait)))) p = { ...p, also: [...(p.also ?? []), ...asks.map((x) => read(x.line))] };
+  const ownWait = fromActs(s) && p.tone === "wait" && (() => { const l = leadAct(me.st, s, now, me.org.id); return l.tone === "wait" && l.act.act.askedBy?.(me.st, s) === me.org.id; })();
+  if (asks.length && (p.tone === "do" || p.tone === "fix" || p.hold || (p.tone === "wait" && fromActs(s) && (!asks[0].doc || ownWait)))) p = { ...p, also: [...(p.also ?? []), ...asks.map((x) => read(x.line))] };
   else if (asks.length) {
     const [first, ...rest] = asks;
     const write = first.with && first.with !== me.org.id && me.st.orgs[first.with] && reachable(me.st, me.st.orgs[first.with], s)
@@ -435,7 +435,7 @@ function leadSaysOnce(s: Shipment, me: Me, p: Plan, lang: "en" | "ar", now: numb
 }
 export { leadFrom } from "./workflow/source";
 function planWith(s: Shipment, me: Me, now: number, words: Words): Plan {
-  const p = fromActs() ? actPlan(s, me, now, words) : planOf(s, me, now, words);
+  const p = fromActs(s) ? actPlan(s, me, now, words) : planOf(s, me, now, words);
   // the supplier and the carrier's side, their part done: that is what they read, not where the importer's clearance
   // stands (the declaration and what follows it are none of theirs: policy.ts partDone); the file stays open for them
   // until the goods are released, in case more is asked
@@ -2820,7 +2820,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
         // (a document the carrier's agent issues, held by the broker or importer that collects it while no agent is on the
         // file: collected from the agent, engine.ts issuerOf; manual run 7, M116)
         : one && issuerOf(s, one) === UNNAMED_AGENT ? inLang(tx, msg("lead.collectWait", { name: { text: { en: name(owner), ar: whoAr(owner) } }, doc: { code: doc(one) }, agent: { text: { en: lowerFirst(agentRoleOf(st, s).en), ar: agentRoleOf(st, s).ar } } }))
-        : one ? inLang(tx, msg("lead.planOf.792", { name: { code: `${name(owner)}` }, doc: { code: `${doc(one)}` } })) : inLang(tx, msg("lead.planOf.793", { owns: { text: { en: owns(name(owner)), ar: name(owner) } } })),
+        : one ? inLang(tx, msg("lead.planOf.792", { name: { code: `${name(owner)}` }, doc: { code: `${doc(one)}` } })) : inLang(tx, msg("lead.planOf.793", { owns: { org: owner, owns: true } }), { st, s, viewer: me.org.id }),
       body: `${unanswered ? inLang(tx, msg("lead.planOf.794", { owed: { list: [{ text: { en: owed, ar: owed } }] } })) : one ? (late(one) ? inLang(tx, msg("lead.planOf.795", { dueAt: { date: dueOf(one) } })) : dueOf(one) ? inLang(tx, msg("lead.planOf.796", { dueAt: { date: dueOf(one) } })) : `${due(undefined, true, one.due)}.`) : inLang(tx, msg("lead.planOf.797", { owed: { list: [{ text: { en: owed, ar: owed } }] } }))} ${unjoined ? (inLang(tx, msg("lead.planOf.882", { importer: { org: s.importer } }), { st, s, viewer: me.org.id }) + " ") : viaLink ? (requestSent(req) ? inLang(tx, msg("lead.planOf.798", { day: { text: { en: day(requestSent(req), "en"), ar: day(requestSent(req), "ar") } } })) : inLang(tx, msg("lead.planOf.799"))) + (req && openedSinceAsked(req) ? tx(", and it has been opened. ", "، وقد فُتح. ") : tx(", and it hasn't been opened yet. ", "، ولم يُفتح بعد. ")) : asked && req && !reminded ? tx("Sila sent the request today. ", "أرسلت صلة الطلب اليوم. ") : ""}${reminded ? tx("Sila reminded it today. ", "أرسلت صلة التذكير اليوم. ") : ""}${thenYou}${rest.length ? tx(`Also waiting for ${listBi(rest.map((o) => ({ en: name(o), ar: name(o) }))).en}. `, `وبانتظار ${listBi(rest.map((o) => ({ en: name(o), ar: name(o) }))).ar} أيضاً. `) : ""}${theirs.some((i) => isOverdue(i, now)) && canRemind ? inLang(tx, msg("lead.planOf.800")) : against ? L(against) : inLang(tx, msg("lead.planOf.801"))}`,
       // a reminder leads once something is overdue; before that, a message (a bank that hasn't joined: its link)
       primary: canRemind && theirs.some((i) => isOverdue(i, now)) ? { kind: "remind", owner, keys: theirs.map((i) => i.key), label: inLang(tx, msg("lead.planOf.802", { name: { code: `${name(owner)}` } })) } : message(owner),

@@ -515,12 +515,17 @@ describe("the shipper's page with the draft eBL to check (D473, run L12 on Test)
     s.billKind = "ebl";
     const line = Object.values(st.orgs).find((o) => o.kind === "carrier")!.id;
     s.bl = { state: "checking", shipper: s.exporter, issuer: line, goods: [], version: 1, notes: [] } as never;
+    // (a draft eBL is drafted once the deal stands: the supplier accepted the order)
+    s.order = { org: s.exporter, answer: "accepted", at: AT, by: supplier.person, sent: true } as never;
     const { lead, page, twice } = bankPage(s.id, s.exporter);
     expect(lead.title.en).toMatch(/^Check the draft eBL from /);
     const card = page.find((x) => x.id === "the draft eBL to check");
     expect(card?.shown).toBe(true);
-    expect([card!.title!.en, card!.title!.ar]).toEqual(["The draft eBL", "مسودة سند الشحن الإلكتروني"]);
-    for (const l of ["en", "ar"] as const) { expect(card!.title![l]).not.toMatch(/bill of lading$|^Check|^راجعوا/); expect(card!.line![l]).not.toContain(st.orgs[line].short[l]); }
+    // (the card is the draft, named as the eBL; under the lead that says to check it, the page says its heading once)
+    const model = (card!.card as { title: { en: string; ar: string } }).title;
+    expect([model.en, model.ar]).toEqual(["The draft eBL", "مسودة سند الشحن الإلكتروني"]);
+    expect(card!.title).toBeUndefined();
+    for (const l of ["en", "ar"] as const) { expect(model[l]).not.toMatch(/bill of lading$|^Check|^راجعوا/); expect(card!.line![l]).not.toContain(st.orgs[line].short[l]); }
     expect(twice).toEqual([]);
   });
 });

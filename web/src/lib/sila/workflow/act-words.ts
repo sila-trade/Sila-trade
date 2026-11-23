@@ -249,7 +249,7 @@ const paperBill = (st: St, s: Shipment) => { if (s.mode !== "sea" || s.billKind 
 const ROW_BODY: Partial<Record<DocType, (st: St, s: Shipment) => Msg | undefined>> = {
   // (against the bank's shipping guarantee, in place of an original: bills.ts guaranteeStage)
   DO: (st, s) => guaranteeOf(s) && guaranteeStage(s) === "recorded" ? msg("plan.do.issue.sg", { importer: { org: s.importer }, bank: { org: guaranteeBank(s) ?? s.bank ?? s.importer }, ref: { code: guaranteeOf(s)!.ref }, original: { msg: anOriginal() } })
-    : paperBill(st, s) ? msg("plan.do.issue.body", { bill: { text: billOn(s) }, importer: { org: s.importer } }) : undefined,
+    : paperBill(st, s) ? msg("plan.do.issue.body", { bill: { text: billOn(s) } }) : undefined,
 };
 /** The shipper sent the line's draft back with a change asked: the line's to make. */
 const changesAsked = (s: Shipment) => billStage(s) === "changes";
@@ -689,11 +689,11 @@ function leadWordsOf(st: St, s: Shipment, now: number, org: string, l: ReturnTyp
     }
     // (a document it sends: by when, with what customs or an agency asked in its own words)
     const row = l.act.row ? s.checklist.find((i) => i.key === l.act.row) : undefined, why = row && fromQuestion(row) ? rowReason(row) : undefined;
-    // (customs' or an agency's note is on the document's row right under the step on a party's own page: who asks for it,
-    // never its note quoted again; the importer's and its broker's file shows its rows on another tab, where it is quoted;
-    // manual run M5, F57)
-    const askedOnRow = row && why && org !== s.importer && org !== s.broker ? msg("lead.planOf.825", { by: { text: askerOf(s, row, st) } }) : undefined;
-    const said = askedOnRow ? [askedOnRow, ...(rowDueWords(row!, now) ? [rowDueWords(row!, now)!] : [])]
+    // (customs' or an agency's note is on the document's row right under the step on a party's own page, and the title
+    // names who asks for it: never its note quoted again, nor the asker twice; the importer's and its broker's file shows
+    // its rows on another tab, where it is quoted; manual run M5, F57)
+    const onRow = !!row && !!why && org !== s.importer && org !== s.broker;
+    const said = onRow ? rowDueWords(row!, now)
       : row ? rowDueWords(row, now, why) ?? ROW_BODY[row.type]?.(st, s) : ACT_BODY[l.act.act.id]?.(st, s, now);
     const [body, ...more] = Array.isArray(said) ? said : said ? [said] : [];
     // (the bank's request leads; the documents to send on follow under it, as they go whatever the bank's answer: "also",
@@ -790,8 +790,12 @@ function leadWordsOf(st: St, s: Shipment, now: number, org: string, l: ReturnTyp
     return { tone: "done", title: msg("lead.planOf.757"), ...(mine ? { body: msg("plan.next", { act: { msg: actMsg(s, l.act, "other", st) } }) } : {}) };
   }
   const by = on?.org ?? l.act.org;
+  // (several documents it owes now, named each with its day in the lines under the title: the title says whose they are,
+  // never the list twice; as the old lead read)
+  const several = !!on && !!on.row && !!on.act.doc && !!by && by !== org
+    && actsNow(st, s, now).filter((a) => a.org === by && a.state === "open" && !!a.row && !a.offline).length > 1;
   // (another company's act it asked for, waiting on nothing it can name: that company, and its act)
-  const title = on && by ? msg("plan.waitingFor", { org: { org: by }, act: { msg: waited(on) } })
+  const title = several ? msg("lead.planOf.793", { owns: { org: by!, owns: true } }) : on && by ? msg("plan.waitingFor", { org: { org: by }, act: { msg: waited(on) } })
     : !mine && l.act.org ? msg("plan.waitingFor", { org: { org: l.act.org }, act: { msg: waited(l.act) } }) : actMsg(s, l.act, "do", st);
   return { tone: "wait", title, ...(mine && on && on.act.id !== l.act.act.id ? { body: msg("plan.next", { act: { msg: actMsg(s, l.act, "other", st) } }) } : {}) };
 }

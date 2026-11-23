@@ -186,3 +186,10 @@ Until the switch-over: no new features, no runs, no new hand-written leads or se
   - a file seeded or opened before suppliers answered orders, or whose supplier has sent its documents, doesn't wait on the order's answer;
   - the booking waits for what the goods' loading waits for (the deal, and the money or the credit); a step ready now leads over one due once a time comes, and an overdue document over anything else;
   - the importer's asks of others go under the engine's wait, never in its place; the order's wait says what follows it.
+  - the eBL's holder registers and is verified before it passes the eBL on (`holder.verify`, its verification put on hold after the issue, or the eBL reaching it on its link); a refused surrender leads the holder's surrender, who refused it and why first;
+  - the credit's amendment is the applicant's own ask, its wait first, with what it asked for and that the credit stands until the beneficiary accepts (UCP 600 Art. 10);
+  - customs' questions read from the file's questions every party sees: a question in words is answered in the file, a document asked of the importer is the request it is to its broker;
+  - a company's act waiting on a document of its own the reader's view doesn't hold (the supplier's proforma, to the broker) is said as that company's document, never as a time to come;
+  - the importer's wait for the goods to arrive to mark their release, where the declaration stands; an original certificate the agency releases against, still owed, leads before it.
+
+  With these, every lead test outside the banks passes on the engine (r22-fixes, waiting-asks and arrival read it already); the 27 bank cases are left for later (the owner, 23 November).
