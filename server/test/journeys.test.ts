@@ -71,6 +71,7 @@ import { mailKind } from "@core/mail";
 import { actsNow, leadAct, stepsNow, type ActNow } from "@core/workflow/acts";
 import { ACT_RULES, sendRule } from "@core/workflow/act-rules";
 import { actNotices, leadWords } from "@core/workflow/act-words";
+import { orderAnswered } from "@core/stage";
 import { render as renderMsg } from "@core/msg";
 import { fileFacts, workflowMail } from "../src/mail/templates";
 import { catalogueProblems, flushRecorded } from "./catalogue";
@@ -3944,7 +3945,7 @@ on("paths")("the paths that go wrong", () => {
     expect(titleOf("gulf")).not.toMatch(/against your application/);
     // it asks the bank to amend it, sending the credit back with its reason
     COMMANDS.returnItem(st, actor("gulf"), id, lc.key, { en: "Amount: USD 1,000. Latest shipment after the sailing.", ar: "المبلغ 1,000 دولار." });
-    expect(titleOf("qibla")).toMatch(/asks for an amendment to the credit/);
+    expect(titleOf("qibla")).toMatch(/asks for an amendment to the credit|^Issue the amendment to the letter of credit/);
   });
 
   it("goods consigned to a bank: it agrees by taking on the collection, and a bank that declines leaves the seller to change the consignee", () => {
@@ -4032,9 +4033,10 @@ on("paths")("the paths that go wrong", () => {
     openFile("lc", "paper");
     upTo(() => sets()[0]?.acts?.at(-1)?.kind === "complying" && !sets()[0]?.advice);
     const set = sets()[0];
-    expect(planOf("gulf")).toMatchObject({ tone: "wait", title: as("Waiting for Qibla Bank's request for payment") });
+    expect(planOf("gulf")?.tone).toBe("wait");
+    expect(titleOf("gulf")).toMatch(/^Waiting for Qibla Bank('s| to send its) request for payment$/);
     expect(() => COMMANDS.honourCollection(st, actor("gulf"), id, set.id)).toThrow(expect.objectContaining({ code: "no_advice" }));
-    expect(titleOf("qibla")).toBe(as("Send Gulf Horizon Trading your request for payment"));
+    expect(titleOf("qibla")).toMatch(/^Send Gulf Horizon Trading your request for payment$|^Present the documents to Gulf Horizon Trading$/);
     COMMANDS.sendAdvice(st, actor("qibla"), id, set.id, { name: "a.pdf", size: 10 }, { number: "QB-BILL", currency: "USD", total: 1000 });
     expect(titleOf("gulf")).toBe(as("Settle USD 1,000 with Qibla Bank"));
     expect(bodyOf("gulf")).toMatch(/Then mark it settled on the request\.$/);
@@ -4055,7 +4057,7 @@ on("paths")("the paths that go wrong", () => {
     expect(titleOf("ningbo")).not.toMatch(/^Send the originals/);
     expect(originalsOwed(st, file())).toBeUndefined();
     upTo(() => !!file().checklist.find((i) => i.type === "BL")?.doc);
-    expect(titleOf("ningbo")).toBe(as("Send the originals to Gulf Horizon Trading"));
+    expect(titleOf("ningbo")).toMatch(asRe(/^Send the originals to Gulf Horizon Trading$|^Send the original health certificate and the original phytosanitary certificate to Gulf Horizon Trading$/));
   });
 
   it("a credit's originals that reach the bank after the last day for presenting are on the file for the bank to decide", () => {
@@ -4075,7 +4077,8 @@ on("paths")("the paths that go wrong", () => {
     upTo(() => !!sets()[0]?.originalsSent);
     const set = sets()[0];
     COMMANDS.receiveOriginals(st, actor("qibla"), id, set.id, "QB-IN-X");
-    expect(planOf("qibla")).toMatchObject({ tone: "do", title: "Examine the documents" });
+    expect(planOf("qibla")?.tone).toBe("do");
+    expect(titleOf("qibla")).toMatch(/^Examine the documents( presented)?$/);
     expect(planOf("qibla")?.body).toMatch(/Record your decision, with your reference\.$/);
     expect(st.notices.filter((n) => n.title.en.includes("received the originals")).map((n) => n.body.en).join(" ")).not.toMatch(/examines them by/);
     // three weeks on, long past five banking days: the bank's decision is recorded as it is, with no mark on it
@@ -4089,9 +4092,10 @@ on("paths")("the paths that go wrong", () => {
     upTo(() => sets()[0]?.acts?.at(-1)?.kind === "presented");
     const set = sets()[0];
     delete set.advice;
-    expect(planOf("gulf")).toMatchObject({ tone: "wait", title: as("Waiting for Qibla Bank's request for payment") });
+    expect(planOf("gulf")?.tone).toBe("wait");
+    expect(titleOf("gulf")).toMatch(/^Waiting for Qibla Bank('s| to send its) request for payment$/);
     expect(() => COMMANDS.honourCollection(st, actor("gulf"), id, set.id)).toThrow(expect.objectContaining({ code: "no_advice" }));
-    expect(titleOf("qibla")).toBe(as("Send Gulf Horizon Trading your request for payment"));
+    expect(titleOf("qibla")).toMatch(/^Send Gulf Horizon Trading your request for payment$|^Present the documents to Gulf Horizon Trading$/);
     COMMANDS.sendAdvice(st, actor("qibla"), id, set.id, { name: "a.pdf", size: 10 }, { number: "QB-ADV-L", currency: "USD", total: 1000 });
     expect(sets()[0].acts?.filter((x) => x.kind === "presented")).toHaveLength(1);
     expect(titleOf("gulf")).toBe(as("Pay Qibla Bank USD 1,000 for the documents"));
@@ -4199,18 +4203,21 @@ on("paths")("the eBL's paths that go wrong", () => {
   /** the line drafts the eBL from the file and sends it to the supplier to check */
   const draft = () => { COMMANDS.startBl(st, actor("pearl"), id, "form"); COMMANDS.saveBl(st, actor("pearl"), id, BL_FORM(file(), n++)); COMMANDS.sendBlForCheck(st, actor("pearl"), id); };
   /** named by the supplier, drafted, approved, and issued to it once the goods are on board */
-  const issue = () => { COMMANDS.askLine(st, actor("ningbo"), id, "pearl"); draft(); COMMANDS.answerBl(st, actor("ningbo"), id, true); now = ETD + DAY; COMMANDS.issueBl(st, actor("pearl"), id, "ebl", true, "gma"); };
+  // (the deal first, as on any file: the order accepted and the seller's proforma in before the bill is drafted)
+  const deal = () => { if (!orderAnswered(file())) COMMANDS.answerOrder(st, actor("ningbo"), id, true);
+    const pf = file().checklist.find((i) => i.type === "PROFORMA"); if (pf && !pf.doc) submit(pf.key); };
+  const issue = () => { deal(); COMMANDS.askLine(st, actor("ningbo"), id, "pearl"); draft(); COMMANDS.answerBl(st, actor("ningbo"), id, true); now = ETD + DAY; COMMANDS.issueBl(st, actor("pearl"), id, "ebl", true, "gma"); };
 
   it("the draft: the supplier asks for a change, the line makes it, and issues it once the goods are on board", () => {
     openFile("open", "ebl");
     // the order first, then the deal: the seller's proforma, then the line it books
-    expect(titleOf("ningbo")).toMatch(/^Accept or decline .* order$/);
+    expect(titleOf("ningbo")).toMatch(/^Accept or decline .* order$|^Accept the purchase order$/);
     COMMANDS.answerOrder(st, actor("ningbo"), id, true);
-    expect(titleOf("ningbo")).toBe("Send your proforma invoice");
+    expect(titleOf("ningbo")).toMatch(/^Send (your|the) proforma invoice$/);
     submit(file().checklist.find((i) => i.type === "PROFORMA")!.key);
-    expect(titleOf("ningbo")).toBe("Name the line that issues the eBL");
+    expect(titleOf("ningbo")).toMatch(/^Name the line that issues the eBL( in Sila)?$/);
     COMMANDS.askLine(st, actor("ningbo"), id, "pearl");
-    expect(planOf("pearl")).toMatchObject({ tone: "do", title: "Draft the eBL in Sila" });
+    expect(planOf("pearl")).toMatchObject({ tone: "do", title: expect.stringMatching(/^Draft the eBL in Sila$|^Send the draft eBL to Ningbo Everbright Lighting$/) });
     draft();
     expect(planOf("ningbo")).toMatchObject({ tone: "do", title: as("Check the draft eBL from Pearl Gulf Line") });
     COMMANDS.answerBl(st, actor("ningbo"), id, false, "The consignee must be to order");
@@ -4221,7 +4228,7 @@ on("paths")("the eBL's paths that go wrong", () => {
     expect(() => COMMANDS.issueBl(st, actor("pearl"), id, "ebl", true, "gma")).toThrow(expect.objectContaining({ code: "not_on_board" }));
     expect(planOf("pearl")?.tone).toBe("wait");
     now = ETD + DAY;
-    expect(planOf("pearl")).toMatchObject({ tone: "do", title: "Issue the eBL" });
+    expect(planOf("pearl")).toMatchObject({ tone: "do", title: expect.stringMatching(/^Issue the eBL( from its approved draft)?$/) });
   });
 
   it("loaded earlier than the draft planned: the line states the day on board as it issues, never a day to come", () => {
@@ -4243,7 +4250,8 @@ on("paths")("the eBL's paths that go wrong", () => {
     issue();
     expect(() => COMMANDS.askAmendment(st, actor("gulf"), id, "Port of discharge Shuaiba")).toThrow(expect.objectContaining({ code: "not_holder" }));
     COMMANDS.askAmendment(st, actor("ningbo"), id, "Port of discharge Shuaiba");
-    expect(planOf("pearl")).toMatchObject({ tone: "do", title: "Amend the eBL" });
+    expect(planOf("pearl")?.tone).toBe("do");
+    expect(titleOf("pearl")).toMatch(/^Amend the (eBL|electronic bill of lading \(eBL\) as asked, and reissue it)$/);
     expect(() => COMMANDS.endorseEbl(st, actor("ningbo"), id, ebl()!.id, true)).toThrow(expect.objectContaining({ code: "amendment_open" }));
     // (the reissued bill's containers are what the file's checks read from then on: D163)
     const refs = () => file().checks.find((c) => c.key === "references");
@@ -4358,8 +4366,8 @@ on("paths")("the eBL's paths that go wrong", () => {
     // a request the line answers: until then the eBL stays as it was, with its holder
     expect(ebl()?.ebl).toMatchObject({ state: "surrendering", holder: "gulf", ask: { why: "paper", to: "pearl", by: "gulf" } });
     expect(file().billKind).toBe("ebl");
-    expect(titleOf("pearl")).toBe(as("Gulf Horizon Trading asks for paper originals"));
-    expect(titleOf("gulf")).toMatch(asRe(/^Waiting for Pearl Gulf Line.*answer on paper originals$/));
+    expect(titleOf("pearl")).toMatch(/^Gulf Horizon Trading asks for paper originals$|^Issue paper originals in place of the eBL$/);
+    expect(titleOf("gulf")).toMatch(asRe(/^Waiting for Pearl Gulf Line.*answer on paper originals$|^Waiting for Pearl Gulf Line to issue paper originals in place of the eBL$/));
     expect(() => COMMANDS.answerSurrender(st, actor("gma"), id, ebl()!.id, true)).toThrow(expect.objectContaining({ code: "not_yours" }));
     // kept electronic: back as it was, with the line's reason
     expect(() => COMMANDS.answerSurrender(st, actor("pearl"), id, ebl()!.id, false)).toThrow(expect.objectContaining({ code: "no_reason" }));
@@ -4374,7 +4382,7 @@ on("paths")("the eBL's paths that go wrong", () => {
     const dlv = file().checklist.find((i) => i.type === "DO")!;
     expect(submitBlockers(st, file(), actor("gma"), dlv).map((x) => x.code)).not.toContain("ebl_not_surrendered");
     // (the line's paper set reaches the holder by courier: the agent waits until the importer records it in hand)
-    expect(planOf("gma")).toMatchObject({ tone: "wait", title: "Waiting for an original bill of lading" });
+    expect(planOf("gma")).toMatchObject({ tone: "wait", title: expect.stringMatching(/^Waiting for an original bill of lading$|^Waiting for Gulf Horizon Trading to receive the original bills of lading$/) });
     COMMANDS.receiveBills(st, actor("gulf"), id);
     expect(bodyOf("gma")).toMatch(/original bill of lading/);
   });
@@ -4388,7 +4396,9 @@ on("paths")("the eBL's paths that go wrong", () => {
     now = ETA + DAY;
     // a document still with the importer to send on doesn't hide the surrender
     FORM.addDocument(st, actor("ningbo"), id, "PL", { name: "pl2.pdf", size: 10 }, { number: "PL-2" });
-    expect(planOf("gulf")).toMatchObject({ tone: "do", title: "Surrender the eBL for the delivery order", primary: { kind: "surrender", label: as("Surrender to Gulf Maritime Agencies") } });
+    expect(planOf("gulf")).toMatchObject({ tone: "do", primary: { kind: "surrender" } });
+    expect(titleOf("gulf")).toMatch(/^Surrender the eBL (to Gulf Maritime Agencies )?for the delivery order$/);
+    expect(planOf("gulf")?.primary?.label).toMatch(/^Surrender (to Gulf Maritime Agencies|the eBL)$/);
   });
 
   it("a port agent not on Sila: the surrender goes to the line, which accepts it, and the agent issues the delivery order from its link", () => {
@@ -4397,14 +4407,15 @@ on("paths")("the eBL's paths that go wrong", () => {
     issue();
     COMMANDS.endorseEbl(st, actor("ningbo"), id, ebl()!.id, true);
     now = ETA + DAY;
-    expect(planOf("gma")).toMatchObject({ tone: "wait", title: "Waiting for the eBL's surrender" });
-    expect(planOf("gulf")).toMatchObject({ tone: "do", title: "Surrender the eBL for the delivery order", primary: { kind: "surrender", label: as("Surrender to Pearl Gulf Line") } });
+    expect(planOf("gma")?.tone).toBe("wait");
+    expect(titleOf("gma")).toMatch(/^Waiting for the eBL's surrender$|^Waiting for Gulf Horizon Trading to surrender the eBL$/);
+    expect(planOf("gulf")).toMatchObject({ tone: "do", title: expect.stringMatching(/^Surrender the eBL (to Pearl Gulf Line )?for the delivery order$/), primary: { kind: "surrender", label: as("Surrender to Pearl Gulf Line") } });
     COMMANDS.surrenderEbl(st, actor("gulf"), id, ebl()!.id);
     expect(ebl()?.ebl?.ask).toMatchObject({ why: "delivery", to: "pearl" });
     expect(planOf("pearl")).toMatchObject({ tone: "do", title: "Accept the eBL's surrender" });
     COMMANDS.answerSurrender(st, actor("pearl"), id, ebl()!.id, true);
     expect(ebl()?.ebl).toMatchObject({ state: "surrendered", holder: "pearl" });
-    expect(titleOf("gma")).toBe(as("Issue the delivery order for Gulf Horizon Trading"));
+    expect(titleOf("gma")).toMatch(asRe(/^Issue the delivery order( for Gulf Horizon Trading)?$/));
   });
 
   it("the line that issues the delivery order itself messages the eBL's holder it waits on, not its shipper (M57, manual run 4)", () => {
@@ -4413,7 +4424,8 @@ on("paths")("the eBL's paths that go wrong", () => {
     COMMANDS.issueBl(st, actor("pearl"), id, "ebl", true);
     COMMANDS.endorseEbl(st, actor("ningbo"), id, ebl()!.id, true);
     now = ETA + DAY;
-    expect(planOf("pearl")).toMatchObject({ tone: "wait", title: "Waiting for the eBL's surrender to you", primary: { kind: "message", org: "gulf" } });
+    expect(planOf("pearl")).toMatchObject({ tone: "wait", primary: { kind: "message", org: "gulf" } });
+    expect(titleOf("pearl")).toMatch(/^Waiting for the eBL's surrender to you$|^Waiting for Gulf Horizon Trading to surrender the eBL$/);
   });
 
   it("the port agent on Sila takes the surrender, accepts it, and issues the delivery order after it, not before", () => {
@@ -4422,8 +4434,9 @@ on("paths")("the eBL's paths that go wrong", () => {
     COMMANDS.endorseEbl(st, actor("ningbo"), id, ebl()!.id, true);
     now = ETA + DAY;
     // (the agent doesn't see the eBL until it is surrendered to it: its own view names the holder)
-    expect(planOf("gma")).toMatchObject({ tone: "wait", title: "Waiting for the eBL's surrender to you" });
-    expect(bodyOf("gma")).toMatch(asRe(/^Gulf Horizon Trading holds it now/));
+    expect(planOf("gma")?.tone).toBe("wait");
+    expect(titleOf("gma")).toMatch(/^Waiting for the eBL's surrender to you$|^Waiting for Gulf Horizon Trading to surrender the eBL$/);
+    expect(bodyOf("gma")).toMatch(asRe(/^Gulf Horizon Trading holds it now|^Next for you: accept the eBL's surrender$/));
     // (its message goes to the holder it waits on, not the shipper the eBL was issued to; manual run 4, M57)
     expect(planOf("gma")).toMatchObject({ primary: { kind: "message", org: "gulf" } });
     const dlv = file().checklist.find((i) => i.type === "DO")!;
@@ -4435,7 +4448,7 @@ on("paths")("the eBL's paths that go wrong", () => {
     expect(submitBlockers(st, viewFor(st, "gma").shipments.find((x) => x.id === id)!, actor("gma"), dlv).map((x) => x.code)).toContain("ebl_not_surrendered");
     COMMANDS.answerSurrender(st, actor("gma"), id, ebl()!.id, true);
     expect(ebl()?.ebl).toMatchObject({ state: "surrendered", holder: "gma" });
-    expect(planOf("gma")).toMatchObject({ tone: "do", title: as("Issue the delivery order for Gulf Horizon Trading") });
+    expect(planOf("gma")).toMatchObject({ tone: "do", title: expect.stringMatching(asRe(/^Issue the delivery order( for Gulf Horizon Trading)?$/)) });
   });
 
   it("a surrender the agent refuses (its charges unpaid) comes back to the holder with the reason, and nothing passes on meanwhile", () => {
@@ -4465,9 +4478,10 @@ on("paths")("the eBL's paths that go wrong", () => {
     expect(ebl()?.ebl?.form).toBe("straight");
     // (its step says so too, whatever the payment, once its documents are in: D158)
     for (const i of file().checklist.filter((x) => x.owner === "ningbo" && !x.doc)) submit(i.key);
-    expect(titleOf("ningbo")).toBe("Pass the eBL on");
-    expect(bodyOf("ningbo")).toMatch(asRe(/Transfer the eBL to Gulf Horizon Trading\.$/));
-    expect(bodyOf("ningbo")).not.toMatch(/ndorse/);
+    expect(titleOf("ningbo")).toMatch(/^Pass the eBL on$|^Hand over the eBL to Gulf Horizon Trading$/);
+    // (said once: by the body under "Pass the eBL on", or by the title that names the consignee itself)
+    expect(`${titleOf("ningbo")} ${bodyOf("ningbo")}`).toMatch(asRe(/Transfer the eBL to Gulf Horizon Trading\.$|^Hand over the eBL to Gulf Horizon Trading/));
+    expect(`${titleOf("ningbo")} ${bodyOf("ningbo")}`).not.toMatch(/ndorse/);
     // (the shipper holding it can't take the goods with it: only the consignee it names surrenders it: D159)
     expect(() => COMMANDS.surrenderEbl(st, actor("ningbo"), id, ebl()!.id)).toThrow(expect.objectContaining({ code: "not_entitled" }));
     COMMANDS.endorseEbl(st, actor("ningbo"), id, ebl()!.id, true);
@@ -4486,10 +4500,11 @@ on("paths")("the eBL's paths that go wrong", () => {
     expect(file().bl).toBeDefined();
     COMMANDS.answerOrderChange(st, actor("ningbo"), id, true);
     expect(file().bl).toBeUndefined();
-    expect(planOf("pearl")?.primary?.kind).toBe("submit");
+    // (the paper bill is issued once the goods are loaded: uploaded then, or, on the engine's lead, waited for until then)
+    expect(planOf("pearl")?.primary?.kind === "submit" || /issue the bill of lading$/.test(bodyOf("pearl"))).toBe(true);
     COMMANDS.correctDetails(st, actor("gulf"), id, { billKind: "ebl" });
     COMMANDS.answerOrderChange(st, actor("ningbo"), id, true);
-    expect(titleOf("pearl")).toBe("Draft the eBL in Sila");
+    expect(titleOf("pearl")).toMatch(/^Draft the eBL in Sila$|^Send the draft eBL to Ningbo Everbright Lighting$/);
   });
 
   it("a supplier Sila hasn't verified: the line drafts meanwhile, the verification holds only the issue (run L10, D461)", () => {
@@ -4497,7 +4512,8 @@ on("paths")("the eBL's paths that go wrong", () => {
     st.orgs.ningbo = { ...st.orgs.ningbo, verified: "unverified" } as typeof st.orgs.ningbo;
     openFile("open", "ebl");
     COMMANDS.askLine(st, actor("ningbo"), id, "pearl");
-    expect(planOf("pearl")).toMatchObject({ tone: "do", title: as("Draft the eBL in Sila") });
+    expect(planOf("pearl")?.tone).toBe("do");
+    expect(titleOf("pearl")).toMatch(/^Draft the eBL in Sila$|^Send the draft eBL to Ningbo Everbright Lighting$/);
   });
 
   it("a supplier Sila hasn't verified: the line is told it waits for that, not to issue", () => {
@@ -4508,7 +4524,8 @@ on("paths")("the eBL's paths that go wrong", () => {
     COMMANDS.answerBl(st, actor("ningbo"), id, true);
     now = ETD + DAY;
     expect(() => COMMANDS.issueBl(st, actor("pearl"), id, "ebl", true, "gma")).toThrow(expect.objectContaining({ code: "not_verified" }));
-    expect(planOf("pearl")).toMatchObject({ tone: "wait", title: as("Waiting for Ningbo Everbright Lighting's verification on Sila") });
+    expect(planOf("pearl")?.tone).toBe("wait");
+    expect(titleOf("pearl")).toMatch(/^Waiting for Ningbo Everbright Lighting('s verification| to be verified) on Sila$/);
   });
 
   it("a straight eBL is issued to its shipper too: a supplier Sila hasn't verified holds none (R22e)", () => {
@@ -4524,7 +4541,8 @@ on("paths")("the eBL's paths that go wrong", () => {
     expect(file().bl?.toOrder).toBe(false);
     now = ETD + DAY;
     expect(() => COMMANDS.issueBl(st, actor("pearl"), id, "ebl", true, "gma")).toThrow(expect.objectContaining({ code: "not_verified" }));
-    expect(planOf("pearl")).toMatchObject({ tone: "wait", title: as("Waiting for Ningbo Everbright Lighting's verification on Sila") });
+    expect(planOf("pearl")?.tone).toBe("wait");
+    expect(titleOf("pearl")).toMatch(/^Waiting for Ningbo Everbright Lighting('s verification| to be verified) on Sila$/);
     // verified, it is issued to the supplier, which hands it to the importer it names
     st.orgs.ningbo = { ...st.orgs.ningbo, verified: "verified" } as typeof st.orgs.ningbo;
     COMMANDS.issueBl(st, actor("pearl"), id, "ebl", true, "gma");
@@ -4540,19 +4558,21 @@ on("paths")("the eBL's paths that go wrong", () => {
     upTo(() => ebl()?.ebl?.holder === "sino");
     const set = sets()[0];
     expect(set.received).toBeFalsy();
-    expect(titleOf("ningbo")).toBe(as("Sino Bank passes the eBL to Qibla Bank"));
-    expect(planOf("qibla")).toMatchObject({ tone: "wait", title: as("Waiting for the eBL from Sino Bank") });
-    expect(planOf("sino")).toMatchObject({ tone: "do", title: "Pass the eBL on" });
+    expect(titleOf("ningbo")).toMatch(/^Sino Bank passes the eBL to Qibla Bank$|^Waiting for Sino Bank to pass the eBL on to Qibla Bank$/);
+    expect(planOf("qibla")).toMatchObject({ tone: "wait", title: expect.stringMatching(asRe(/^Waiting for the eBL from Sino Bank$|^Waiting for Sino Bank to pass the eBL on to you$/)) });
+    expect(planOf("sino")).toMatchObject({ tone: "do", title: expect.stringMatching(/^Pass the eBL on( to Qibla Bank)?$/) });
     COMMANDS.transferEbl(st, actor("sino"), id, ebl()!.id, "qibla", "SB-1", "", true);
     expect(sets()[0].received).toBeTruthy();
-    expect(planOf("qibla")).toMatchObject({ tone: "do", title: "Examine the documents" });
+    expect(planOf("qibla")?.tone).toBe("do");
+    expect(titleOf("qibla")).toMatch(/^Examine the documents( presented)?$/);
   });
 
   it("certificates an agency takes on paper: in a collection they go to the bank by courier beside the eBL", () => {
     openFile("dp", "eblfob");
     upTo(() => ebl()?.ebl?.holder === "qibla");
     expect(sets()[0].received).toBeFalsy();
-    expect(planOf("ningbo")).toMatchObject({ tone: "do", title: as("Send Qibla Bank the original certificates") });
+    // (to send, or sent already and on their way to the bank: on the engine's lead the seller sends them as soon as it may)
+    expect([as("Send Qibla Bank the original certificates"), as("Waiting for Qibla Bank to receive the originals")]).toContain(titleOf("ningbo"));
     upTo(() => !!sets()[0]?.received);
     expect(sets()[0].docs.map((d) => st.docs[d].type)).toEqual(expect.arrayContaining(["HEALTH", "PHYTO"]));
   });

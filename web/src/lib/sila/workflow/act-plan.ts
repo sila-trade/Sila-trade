@@ -1,4 +1,5 @@
 import { inLang, msg, type Msg } from "../msg";
+import { surrenderee } from "../parties";
 import type { Me, Shipment, State } from "../types";
 import { stepsOf, type Step } from "../process";
 import { creditPending, requestName, unpaidInstructionKind } from "../bank";
@@ -8,7 +9,7 @@ import { bankSpace } from "../view";
 import { docIn, requestOpen, toAskOf } from "../rows";
 import { DOC } from "../catalog";
 import { canPassOn } from "../policy";
-import { eblHeldDoc } from "../bills";
+import { eblHeldDoc, eblOf } from "../bills";
 import { brokerAwaited } from "../stage";
 import { setAtBank } from "./act-rules";
 import { leadAct, orgIn, stepsNow, type ActNow } from "./acts";
@@ -139,7 +140,8 @@ function placeOf(s: Shipment, me: Me, a: ActNow, label: (m: Msg) => string, mess
     case "ebl.release": case "ebl.give": return { primary: { kind: "link", href: me.via ? `/request/?t=${me.via}#ebl` : "/trade/#titles", label: label(msg("lead.planOf.239")) } };
     case "ebl.toPaper": return { primary: { kind: "link", href: me.via ? `/request/?t=${me.via}#ebl` : "/trade/#titles", label: label(msg("lead.planOf.239")) } };
     case "ebl.pass": case "ebl.forward": return { primary: { kind: "link", href: "/trade/#titles", label: label(msg("lead.planOf.239")) } };
-    case "ebl.surrender": { const doc = eblHeldDoc(st, s, me.org.id); return doc ? { primary: { kind: "surrender", doc: doc.id, label: label(msg("lead.planOf.688")) } } : {}; }
+    case "ebl.surrender": { const doc = eblHeldDoc(st, s, me.org.id), e = eblOf(doc), to = e ? surrenderee(st, s, e) : undefined;
+      return doc ? { primary: { kind: "surrender", doc: doc.id, label: label(to ? msg("lead.planOf.100", { line: { code: words.L(partyLabel(st, s, to)) } }) : msg("lead.planOf.688")) } } : {}; }
     case "ebl.issuePaper": case "ebl.accept": return { primary: { kind: "link", href: me.via ? `/request/?t=${me.via}#ebl` : "/trade/#asked", label: label(msg("lead.planOf.15")) } };
     // (the financing card on the bank's space for the file: its decision, and under Murabaha its sale)
     case "financing.answer": case "murabaha.sell": return { primary: { kind: "link", href: space ? `/request/?t=${space.token}#financing` : `/trade/shipment/?id=${s.id}#financing`, label: label(msg(id === "financing.answer" ? "lead.planOf.325" : "lead.planOf.120")) } };

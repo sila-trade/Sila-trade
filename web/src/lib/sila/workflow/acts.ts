@@ -15,7 +15,7 @@ import { observe, paperToBank } from "./trace";
 import { billAmendAsked, billIssuerOnFile, billShipper, draftBill, eblDocsOf, eblHolderOf, eblInSila, eblLive, eblOnFile, originalsBackFrom, originalsToReturn, surrenderAsk } from "../bills";
 import { billRow } from "../catalog";
 import { originalsOwed } from "../originals";
-import { amendmentOf, bankHoldOf, creditCancelOf, financingGranted, financingKind, financingOf, presentedOn, replacementOf, waives } from "../money";
+import { amendmentOf, bankHoldOf, collectionDeclinedBy, creditCancelOf, financingGranted, financingKind, financingOf, holdingBank, holdReleased, presentedOn, replacementOf, waives } from "../money";
 import { amendmentAsked } from "../rows";
 
 /**
@@ -58,6 +58,9 @@ export type Act = {
   receipt?: true;
   /** Who asks for it, where the trade has someone ask (the consignee's side asks the carrier's agent for the delivery order). */
   asks?: Role;
+  /** The company that asked for an exception act, there only once asked (the eBL's holder asking the line for paper
+   * originals): what it asked for is what it waits on first, ahead of the file's routine course. */
+  askedBy?: (st: Pick<State, "docs" | "bankSets">, s: Shipment) => string | undefined;
   doc?: DocType;
   stage: StepKey;
   done: string;
@@ -98,6 +101,9 @@ const collectionSet = (st: Partial<Pick<State, "bankSets">>, s: Shipment) => s.p
 /** A collection refused on the file: by the importer, or recorded unpaid by its bank (URC 522 Art. 26). */
 const unpaidOn = (st: Partial<Pick<State, "bankSets">>, s: Shipment) => { const x = collectionSet(st, s); return !!x && (x.drawee?.pay === false || x.atMaturity?.pay === false || !!unpaidAdvice(x)); };
 /** The collection over with the documents away from the importer: returned to the seller, or released to another party. */
+/** A bank the goods are consigned to that hasn't agreed to them: it declined the collection, or isn't collecting it. */
+export const strayHold = (s: Shipment) => s.payment === "cad" && bankHoldOf(s) && !holdReleased(s)
+  && (holdingBank(s) !== s.bank || collectionDeclinedBy(s, holdingBank(s))) ? holdingBank(s) : undefined;
 const overOn = (st: Partial<Pick<State, "bankSets">>, s: Shipment) => { const x = collectionSet(st, s); return !!x && (x.acts ?? []).some((k) => k.kind === "returned" || (k.kind === "delivered" && !x.instruction?.drawee)) && !(x.acts ?? []).some((k) => k.kind === "released" || k.kind === "accepted" || k.kind === "paid"); };
 /** A credit's documents at the importer's bank refused with notice that it returns them or acts on the presenter's instructions. */
 const creditRefused = (st: Partial<Pick<State, "bankSets">>, s: Shipment) => s.payment === "lc" && !!s.bank
@@ -189,9 +195,10 @@ export const ACTS: Act[] = [
   { id: "credit.advise", name: b("Advise the applicant of the documents and the amount", "إشعار طالب الاعتماد بالمستندات والمبلغ"), source: "UCP 600 Art. 7(c), 13; the bank's credit application (reimbursement by the applicant)",
     by: "bank", asks: "importer", stage: "payment", done: "bank:advised", due: ["bank:complying"], exit: ["credit:returned"], when: { payment: ["lc"] } },
   { id: "collection.present", tells: ["supplier"], name: b("Present the documents to the drawee", "تقديم المستندات إلى المسحوب عليه"), source: "URC 522 Art. 5",
-    by: "bank", stage: "payment", done: "bank:presented", due: ["originals:held"], when: { payment: ["cad"] } },
+    // (presenting a collection is sending the drawee the bank's request: done once the request is in, URC 522 Art. 5)
+    by: "bank", stage: "payment", done: "bank:advised", due: ["originals:held"], when: { payment: ["cad"] } },
   { id: "importer.honour", name: b("Pay or accept against the documents", "السداد أو القبول مقابل المستندات"), source: "UCP 600 Art. 7, 16; URC 522 Art. 10–11",
-    by: "importer", asks: "bank", stage: "payment", done: "importer:honoured", due: ["bank:advised|bank:presented"], exit: ["importer:refused", "bank:returned", "bank:delivered"], when: { payment: BANKS } },
+    by: "importer", asks: "bank", stage: "payment", done: "importer:honoured", due: ["bank:advised"], exit: ["importer:refused", "bank:returned", "bank:delivered"], when: { payment: BANKS } },
   // (the importer's financing from its bank, asked with the file or later: the bank decides it under its own reference;
   // under Murabaha it buys the goods and sells them to the importer before it releases the documents; AAOIFI Shari'ah
   // Standard No. 8 (Murabaha), the sale after the bank owns the goods)
@@ -218,10 +225,15 @@ export const ACTS: Act[] = [
     by: "bank", stage: "payment", done: "unpaid:acted", entry: [], due: ["unpaid:to-act|unpaid:instructed"], exit: ["unpaid:paid"], when: { payment: ["cad"] }, if: (st, s) => unpaidOn(st, s) },
   // (the goods consigned to the bank, the documents back with the seller: the seller says where they go, the bank
   // releases them there; URC 522 Art. 10, owner, 13 November)
+  // (the goods consigned to a bank that hasn't agreed to them: it declined the collection, or isn't collecting it; the
+  // seller has the carrier name another consignee, URC 522 Art. 10(a). Outside Sila: the carrier amends its bill)
+  { id: "consignee.change", name: b("Have the carrier name another consignee", "الطلب من الناقل تسمية مرسل إليه آخر"), source: "URC 522 Art. 10(a)",
+    by: "supplier", stage: "shipping", done: "goods:free", entry: [], fix: true, outside: true, when: { payment: ["cad"] }, if: (_st, s) => !!strayHold(s) },
   { id: "goods.instruct", name: b("Instruct the bank on the goods consigned to it", "إعطاء البنك التعليمات بشأن البضاعة المرسلة إليه"), source: "URC 522 Art. 10",
     by: "supplier", asks: "bank", stage: "payment", done: "goods:instructed|goods:free", entry: [], due: ["goods:kept"], when: { payment: ["cad"] }, if: (st, s) => !!bankHoldOf(s) && overOn(st, s) },
   { id: "ebl.issuePaper", name: b("Issue paper originals in place of the eBL", "إصدار أصول ورقية بدلاً من سند الشحن الإلكتروني"), source: "DCSA eBL 3.0 (switch to paper); Sila's eBL rulebook",
-    by: "line", who: (st, s) => eblDocsOf(st, s).map((d) => surrenderAsk(d)).find((x) => x?.why === "paper")?.to, stage: "shipping", done: "ebl:paper|ebl:none", entry: [], due: ["ebl:paper-asked"],
+    by: "line", who: (st, s) => eblDocsOf(st, s).map((d) => surrenderAsk(d)).find((x) => x?.why === "paper")?.to, askedBy: (st, s) => eblDocsOf(st, s).map((d) => surrenderAsk(d)).find((x) => x?.why === "paper")?.by,
+    stage: "shipping", done: "ebl:paper|ebl:none", entry: [], due: ["ebl:paper-asked"],
     if: (st, s) => eblDocsOf(st, s).some((d) => surrenderAsk(d)?.why === "paper") },
   // (a paper bill sent back for correction once its originals were out: whoever holds the full set sends it back to the
   // issuer, which issues the corrected bill against it; the carrier's practice, Hague-Visby Art. III(3))
@@ -286,11 +298,13 @@ export const ACTS: Act[] = [
     by: "bank", asks: "importer", stage: "payment", done: "ebl:with-importer", entry: ["bank:released|bank:accepted"], due: ["ebl:to-bank"], when: { payment: BANKS }, exit: ["ebl:paper", "credit:returned", "collection:over"], if: (st, s) => eblOnFile(st, s) || eblInSila(s) },
   { id: "ebl.give", tells: ["broker", "issuer", "agent"], source: "DCSA eBL 3.0 (transfer of title); the sale contract",
     by: "supplier", asks: "importer", stage: "shipping", done: "ebl:with-importer", due: ["in:transport"], when: { payment: ["advance", "open", "ncv"] }, exit: ["ebl:paper"], if: (st, s) => eblOnFile(st, s) || eblInSila(s) },
+  // (never once the documents went back to the seller with the eBL: the buyer holds no title to surrender)
   { id: "ebl.surrender", tells: ["broker", "supplier", "issuer"], source: "DCSA eBL 3.0 (surrender for delivery)",
-    by: "importer", asks: "agent", stage: "arrival", done: "ebl:surrendering", due: ["ebl:with-importer", "arrived"], exit: ["ebl:paper"], if: (st, s) => eblOnFile(st, s) || eblInSila(s) },
+    by: "importer", asks: "agent", stage: "arrival", done: "ebl:surrendering", due: ["ebl:with-importer", "arrived"], exit: ["ebl:paper", "credit:returned", "collection:over"], if: (st, s) => eblOnFile(st, s) || eblInSila(s) },
   { id: "ebl.accept", tells: ["broker", "supplier", "issuer"], source: "DCSA eBL 3.0 (surrender accepted)",
     // (answered by the one it was surrendered to: the agent named then, though it has since declined the delivery order)
-    by: "agent", who: (st, s) => eblDocsOf(st, s).map((d) => surrenderAsk(d)).find((x) => !!x && x.why !== "paper")?.to ?? s.agent, asks: "importer", stage: "arrival", done: "ebl:surrendered", due: ["ebl:surrendering"], exit: ["ebl:paper"], if: (st, s) => eblOnFile(st, s) || eblInSila(s) },
+    by: "agent", who: (st, s) => eblDocsOf(st, s).map((d) => surrenderAsk(d)).find((x) => !!x && x.why !== "paper")?.to ?? s.agent, asks: "importer",
+    askedBy: (st, s) => eblDocsOf(st, s).map((d) => surrenderAsk(d)).find((x) => !!x && x.why !== "paper")?.by, stage: "arrival", done: "ebl:surrendered", due: ["ebl:surrendering"], exit: ["ebl:paper", "credit:returned", "collection:over"], if: (st, s) => eblOnFile(st, s) || eblInSila(s) },
   // (goods consigned to the importer's bank, by air or road: released by it once the documents are, URC 522 Art. 10)
   { id: "goods.release", source: "URC 522 Art. 10 (goods consigned to the bank); the bank's release to the importer",
     by: "bank", asks: "importer", tells: ["agent"], stage: "arrival", done: "goods:free", due: ["bank:released|bank:accepted|goods:instructed"], if: (_st, s) => !!bankHoldOf(s) },
@@ -565,11 +579,14 @@ export function leadAct(st: Pick<State, "requests" | "notices" | "bankSets" | "d
   // (a file opened once the goods had shipped: its proforma is for the record, after what the shipment needs)
   const due = (a: ActNow) => { const row = a.row ? s.checklist.find((i) => i.key === a.row) : undefined, at = row ? dueOf(row) : undefined;
     return !row ? "0" : row.type === "PROFORMA" && openedShipped(s) ? "3" : at ? `1${at}` : "2"; };
-  const open = mine.filter((a) => a.state === "open").sort((x, y) => Number(!!x.offline) - Number(!!y.offline) || due(x).localeCompare(due(y)))[0];
+  // (a fix first: something on the file is wrong, as the goods consigned to a bank that declined them)
+  const open = mine.filter((a) => a.state === "open").sort((x, y) => Number(!x.act.fix) - Number(!y.act.fix) || Number(!!x.offline) - Number(!!y.offline) || due(x).localeCompare(due(y)))[0];
   if (open) return { tone: "do", act: open };
-  const asked = acts.filter((a) => a.state !== "done" && !a.act.optional && a.org !== org && !!a.act.asks && orgIn(s, a.act.asks) === org);
+  // (what it asked for: by its role, or an exception it asked for itself, which it waits on first)
+  const own = (a: ActNow) => !!a.act.askedBy && a.act.askedBy(st, s) === org;
+  const asked = acts.filter((a) => a.state !== "done" && !a.act.optional && a.org !== org && ((!!a.act.asks && orgIn(s, a.act.asks) === org) || own(a)));
   // (a wait whose blocker isn't found ranks as the act itself)
-  const waits = [...mine, ...asked].map((a) => ({ a, on: waitsOn(s, acts, a) })).sort((x, y) => rank(s, x.on ?? x.a) - rank(s, y.on ?? y.a) || byStage(s)(x.a, y.a));
+  const waits = [...mine, ...asked].map((a) => ({ a, on: waitsOn(s, acts, a) })).sort((x, y) => Number(own(y.a)) - Number(own(x.a)) || rank(s, x.on ?? x.a) - rank(s, y.on ?? y.a) || byStage(s)(x.a, y.a));
   if (waits.length) return { tone: "wait", act: waits[0].a, on: waits[0].on, need: nextNeed(s, acts, waits[0].a) };
   // (nothing of its own left on the file, nor anything it asked for: its part is done)
   return { tone: "done", finished: !acts.some((a) => a.state !== "done" && (a.org === org || (!!a.act.asks && orgIn(s, a.act.asks) === org))) };
