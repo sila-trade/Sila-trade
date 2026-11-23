@@ -1,12 +1,15 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
-import { planFor } from "@core/plan";
+import { leadFrom, planFor } from "@core/plan";
 import { canClose, canRecordRelease } from "@core/policy";
 import { viewFor } from "@core/view";
 import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
+
+// (read on the act engine: the lead the file switches to, docs/build/PROCESS-MODEL.md step 5)
+leadFrom("acts");
 
 // What waits for the goods to arrive (the owner, 6 November): customs releases goods that are here, so the importer
 // marks the release once they have arrived, confirming the day and, where it has it, the customs reference; and once
@@ -34,6 +37,10 @@ describe("marking the goods released", () => {
     COMMANDS.approveDeclaration(st, broker, OPEN);
     expect(canRecordRelease(st, owner, file(OPEN))).toBe(false);
     expect(() => COMMANDS.recordRelease(st, owner, OPEN)).toThrow(expect.objectContaining({ code: "not_arrived" }));
+    // (the original health certificate the agency releases against, still to come from the supplier: it leads, the
+    // supplier the one to write to; once it is on its way, the goods' arrival)
+    expect(step(OPEN, "dhow")).toMatchObject({ tone: "wait", title: "Waiting for Mumbai Spice Exports to send the original health certificate", primary: { kind: "message", org: "mumbai" } });
+    COMMANDS.sendOriginals(st, { org: "mumbai", person: "p-priya" }, OPEN, "DHL", "1234567890");
     expect(step(OPEN, "dhow")).toMatchObject({ tone: "wait", title: "Waiting for the goods to arrive" });
     expect(String(step(OPEN, "dhow").body)).toMatch(/The goods arrive on .+\. Once they have and customs releases them, mark it\.$/);
     COMMANDS.recordFiled(st, broker, OPEN, "IM-2026-118204");

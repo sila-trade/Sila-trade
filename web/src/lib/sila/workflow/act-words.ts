@@ -12,7 +12,7 @@ import { byDue, stepTitle, type StepKey } from "../process";
 import type { Bi } from "../../i18n";
 import { actsNow, leadAct, orgIn, producers, stepsNow, strayHold, TIMES, type ActNow, type Acts } from "./acts";
 import { hadEarlier, releasePlan, seesDoc, usersOf } from "../view";
-import { amendmentAsked, docIn, fromQuestion, keptByImporter, requestSent, rowDoc, rowDocId, rowQuestion, rowReason, sentBack } from "../rows";
+import { amendmentAsked, docIn, fromQuestion, questionOpen, questionThread, keptByImporter, requestSent, rowDoc, rowDocId, rowQuestion, rowReason, sentBack } from "../rows";
 import { customsQuestions, declarationOf, declStage } from "../declared";
 import { listIn, lowerFirst, upperFirst } from "../../i18n";
 import { modeTerms } from "../mode-words";
@@ -402,6 +402,21 @@ function fileCondition(st: St, s: Shipment, org: string): LeadWords | undefined 
   if (st.orgs[org]?.removed) return { tone: "done", title: msg("notice.removeOrg.1") };
   const importer = org === s.importer, line = (x: Bi) => msg("notice.applyRules.2", { note: { text: { en: x.en.replace(/[.\s]+$/, ""), ar: x.ar.replace(/[.\s]+$/, "") } } });
   const own = (importer || org === s.broker) && !isDeclared(s) ? s.checks.find((c) => c.key === CHECK.hs && c.state === "fail" && !c.docs.length) : undefined;
+  // (what customs or an agency asks of the importer or its broker leads, whatever else the file waits on: its deadline
+  // runs, and the declaration or the agency's decision waits on it. A document asked of the party is its own row, its
+  // act; a question in words, or a document asked once answered in words, is answered in the file's conversation with the
+  // officer; a document asked of the importer is the request it is to its broker, who may answer in words meanwhile)
+  if ((importer || org === s.broker) && !s.checklist.some((i) => fromQuestion(i) && isOpen(i) && i.owner === org)) {
+    const q = customsQuestions(s).find((x) => questionOpen(x) && (!x.type || !s.checklist.some((i) => rowQuestion(i) === x.id
+      && (isOpen(i) || (docIn(i) && !seesDoc(st as never, s, x.org ?? CUSTOMS, rowDocId(i)!))))));
+    if (q) {
+      const by = (q.org && st.orgs[q.org]?.short) || customsAt(s.post), thread = questionThread(q), last = thread[thread.length - 1];
+      const end = (x: Bi): Bi => ({ en: /[.?!؟]$/.test(x.en.trim()) ? x.en.trim() : `${x.en.trim()}.`, ar: /[.?!؟]$/.test(x.ar.trim()) ? x.ar.trim() : `${x.ar.trim()}.` });
+      if (q.type && !last && !importer) return { tone: "wait", title: msg("lead.planOf.83", { by: { text: by }, name: { org: s.importer }, what: { docType: q.type } }),
+        body: joined([...(q.answerBy ? [msg("lead.planOf.831", { answerBy: { date: q.answerBy } })] : []), msg("lead.planOf.84")]) };
+      return { tone: "do", title: msg("lead.planOf.86", { by: { text: by } }), body: msg("lead.planOf.87", { ended: { text: end(last?.text ?? q.text) } }) };
+    }
+  }
   if (own) return importer ? { tone: "fix", fix: "details", title: msg("lead.planOf.46"), body: line(own.detail) }
     : canReclassify(st, s, { org, person: "" }) ? { tone: "fix", fix: "codes", title: msg("lead.planOf.48"), body: line(own.detail) }
     : { tone: "wait", title: msg("lead.planOf.50", { name: { org: s.importer } }), body: line(own.detail) };
@@ -719,6 +734,14 @@ function leadWordsOf(st: St, s: Shipment, now: number, org: string, l: ReturnTyp
     return { tone: "wait", title: msg("lead.planOf.612", { proforma: { docType: "PROFORMA" }, owns: { org: s.exporter, owns: true } }),
       body: !handed ? msg("lead.planOf.616") : by ? msg("lead.heldHanded.proforma.named", { from: { org: by } }) : msg("lead.heldHanded.proforma.it") };
   }
+  // (the importer marks the release once the goods are here: where the declaration stands, when they arrive, and the mark
+  // once customs releases them; customs releases goods that have arrived, the owner, 6 November)
+  if (mine && l.act.act.id === "release.record" && l.act.on.length > 0 && l.act.on.every((e) => e === "arrived")) {
+    const d = declarationOf(s), at = d.filedAt ?? d.approvedAt;
+    return { tone: "wait", title: msg("lead.planOf.480"), body: joined([
+      ...(s.broker && at ? [msg("plan.release.declared", { filed: { key: d.filedAt ? "yes" : "no" }, broker: { org: s.broker }, at: { date: at }, no: { code: d.tempNo ?? "none" } })] : []),
+      s.eta ? msg("lead.planOf.466", { day: { text: { en: fmtDate(s.eta, "en"), ar: fmtDate(s.eta, "ar") } } }) : msg("lead.planOf.467"), msg("lead.planOf.468")]) };
+  }
   // (its own act waiting only for a time: the act, once that time comes)
   if (on && !("time" in on) && on.act.id === l.act.act.id && on.row === l.act.row && mine) {
     const time = on.on.find((e) => ["loaded", "arrived", "maturing", "matured"].includes(e));
@@ -733,6 +756,9 @@ function leadWordsOf(st: St, s: Shipment, now: number, org: string, l: ReturnTyp
     return { tone: "wait", title: msg(prepared ? "lead.planOf.558" : "lead.planOf.535", { order: { docType: "DO" } }),
       body: msg(prepared ? (came ? "lead.planOf.559" : "lead.planOf.560") : "lead.planOf.536", { order: { docType: "DO" }, agentName, doWaits: { msg: doWaits } }) };
   }
+  // (a company's act waiting on a document of its own this party's view doesn't hold, as the supplier's proforma the
+  // broker doesn't read: that company's document is what it waits for; run 1, R1-F1)
+  if (on && !("time" in on) && on.unseen && on.org && on.org !== org) return { tone: "wait", title: msg("lead.planOf.612", { owns: { org: on.org, owns: true }, proforma: { docType: on.unseen as DocType } }) };
   if (on && "time" in on) return { tone: "wait", title: mine ? msg("plan.once", { act: { msg: actMsg(s, l.act, "do", st) }, time: { key: timeKey(on.time) } }) : msg("plan.waitingTime", { time: { key: timeKey(on.time) } }) };
   // (waiting on a company its view doesn't name, as a company asked only for its own part: nothing for it now, and its own
   // act next; the owner, 1 November)

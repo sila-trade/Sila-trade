@@ -43,6 +43,8 @@ export function actPlan(s: Shipment, me: Me, now: number, words: Words): Plan {
   const asker = () => st.requests.filter((r) => r.shipment === s.id && r.to === org && r.from !== org && !!st.orgs[r.from]).pop()?.from ?? s.importer;
   if (me.claimSent && l.tone === "do" && l.act.act.id.endsWith(".verify") && l.act.org === org && !st.orgs[org]?.member)
     return { ...base, tone: "do", title: label(msg("lead.planOf.4")), body: label(msg("lead.planOf.5", { then: { msg: msg("plan.password.then", { as: { key: l.act.act.id.startsWith("issuer") ? "issuer" : "holder" }, ready: { key: "no" } }) } })), ...(message(asker()) ? { secondary: message(asker())! } : {}) };
+  // (what customs or an agency asks: answered in the file's conversation with the officer)
+  if (w.title.id === "lead.planOf.83" || w.title.id === "lead.planOf.86") return { ...base, primary: { kind: "link", href: "#questions", label: label(msg(w.title.id === "lead.planOf.83" ? "lead.planOf.85" : "lead.planOf.15")) } };
   // (a bar on the goods: the importer opens the document that states it, or writes to its supplier; its broker writes to
   // the importer; a ban, to the other side)
   if (w.hold) {

@@ -746,16 +746,17 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
     const asking0 = customsQuestions(s).find((q) => questionOpen(q) && (!q.type || !s.checklist.some((x) => rowQuestion(x) === q.id
       && (isOpen(x) || (docIn(x) && !seesDoc(st, s, q.org ?? CUSTOMS, rowDocId(x)!))))));
     if (asking0) {
-      const by = asking0.org ? name(asking0.org) : L(partyLabel(st, s, CUSTOMS)), last = questionThread(asking0)?.[questionThread(asking0).length - 1];
+      const last = questionThread(asking0)?.[questionThread(asking0).length - 1];
       // a document it asked the importer for, on the importer's list: said as the request it is, by its day; the broker
       // may answer in words in the file
       if (asking0.type && !last && me.org.id !== s.importer) {
-        const what = lang === "en" ? `the ${lowerFirst(DOC[asking0.type].name.en)}` : DOC[asking0.type].name.ar;
-        return { tone: "wait", title: inLang(tx, msg("lead.planOf.83", { by: { code: `${by}` }, name: { code: `${name(s.importer)}` }, what: { code: `${what}` } })),
+        const asker = asking0.org ? st.orgs[asking0.org]?.short ?? { en: "", ar: "" } : partyLabel(st, s, CUSTOMS);
+        return { tone: "wait", title: inLang(tx, msg("lead.planOf.83", { by: { text: asker }, name: { org: s.importer }, what: { docType: asking0.type } }), { s, st, viewer: me.org.id }),
           body: `${asking0.answerBy ? (inLang(tx, msg("lead.planOf.831", { answerBy: { date: asking0.answerBy } })) + " ") : ""}${inLang(tx, msg("lead.planOf.84"))}`,
           primary: { kind: "link", href: "#questions", label: inLang(tx, msg("lead.planOf.85")) } };
       }
-      return { tone: "do", title: inLang(tx, msg("lead.planOf.86", { by: { code: `${by}` } })), body: inLang(tx, msg("lead.planOf.87", { ended: { code: `${ended(L(last?.text ?? asking0.text))}` } })),
+      const text = last?.text ?? asking0.text;
+      return { tone: "do", title: inLang(tx, msg("lead.planOf.86", { by: { text: asking0.org ? st.orgs[asking0.org]?.short ?? { en: "", ar: "" } : partyLabel(st, s, CUSTOMS) } })), body: inLang(tx, msg("lead.planOf.87", { ended: { text: { en: ended(text.en), ar: ended(text.ar) } } })),
         primary: { kind: "link", href: "#questions", label: inLang(tx, msg("lead.planOf.15")) } };
     }
   }

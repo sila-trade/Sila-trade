@@ -411,7 +411,9 @@ function rowEvents(s: Shipment, i: ChecklistItem): string[] {
 /** One act as it stands on a file: done, open (all it waits for has happened), or waiting (on these events). */
 /** `offline`: the one who should do it isn't on Sila, so the one who asked for it does it outside and records it (the broker
  * collects the delivery order from an agent not on Sila, and uploads it). */
-export type ActNow = { act: Act; org?: string; row?: string; state: "done" | "open" | "waiting"; on: string[]; offline?: true };
+// (unseen: what a company's act waits on that the reader's view doesn't hold, a document of the same company's it doesn't
+// read, as the supplier's proforma before its invoice to the broker)
+export type ActNow = { act: Act; org?: string; row?: string; state: "done" | "open" | "waiting"; on: string[]; offline?: true; unseen?: string };
 /** The acts on a file, with the events that have happened on it. */
 export type Acts = ActNow[] & { events?: Set<string> };
 
@@ -575,29 +577,33 @@ const rank = (s: Shipment, x: ActNow | { time: string } | undefined) => !x ? 99 
  * whoever does it, followed back through the chain of what has to happen before. Sila's own steps (asking a party for
  * its documents) are followed to what they wait on in turn.
  */
-export function waitsOn(s: Shipment, acts: Acts, a: ActNow, seen = new Set<string>()): ActNow | { time: string } | undefined {
+export function waitsOn(s: Shipment, acts: Acts, a: ActNow, seen = new Set<string>(), held = false): ActNow | { time: string } | undefined {
   if (a.state === "open") return a;
   const happened = (x: string) => !!acts.events && has(acts.events, x);
   // (an act waiting only for a time, everything before that time done: the act itself, due once the time comes; who
   // waits on it waits for its doer, as for the bill of lading the carrier issues once the goods are loaded)
   if (a.on.length && a.on.every((e) => !!TIMES[e] && before(s, [e]).every(happened))) return a;
   const found: (ActNow | { time: string })[] = [];
+  // (a document the act itself waits on, not the trade's order behind it (held), that this view holds no row for: the act
+  // itself, waiting on it)
+  let unseen: string | undefined;
   for (const e of a.on) {
+    if (!held && /^in:[A-Z]+$/.test(e) && !happened(e) && !producers(s, acts, e).length && !s.checklist.some((i) => `in:${i.type}` === e)) unseen ??= e.slice(3);
     if (seen.has(e)) continue;
     seen.add(e);
     // (a time the trade's order holds back, as the goods loaded only once the deal stands: what it waits on first)
     if (TIMES[e]) {
       const held = before(s, [e]).filter((x) => !seen.has(x) && !happened(x));
-      const r = held.length ? waitsOn(s, acts, { ...a, state: "waiting", on: held }, seen) : undefined;
+      const r = held.length ? waitsOn(s, acts, { ...a, state: "waiting", on: held }, seen, true) : undefined;
       found.push(r ?? { time: e });
       continue;
     }
     for (const p of producers(s, acts, e)) { const r = waitsOn(s, acts, p, seen); if (r) found.push(r); }
     // (an event no act produces: Sila's own, as asking for the documents; what it waits for, in turn)
     const deeper = before(s, [e]).filter((x) => !seen.has(x) && !happened(x));
-    if (deeper.length) { const r = waitsOn(s, acts, { ...a, state: "waiting", on: deeper }, seen); if (r) found.push(r); }
+    if (deeper.length) { const r = waitsOn(s, acts, { ...a, state: "waiting", on: deeper }, seen, true); if (r) found.push(r); }
   }
-  return found.sort((x, y) => rank(s, x) - rank(s, y))[0];
+  return found.sort((x, y) => rank(s, x) - rank(s, y))[0] ?? (unseen && a.org ? { ...a, unseen } : undefined);
 }
 
 /** The act a waiting act waits on directly: what produces the first thing it lacks (the delivery order, for approving). */
