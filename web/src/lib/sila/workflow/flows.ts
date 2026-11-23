@@ -241,6 +241,7 @@ export const EVENTS: Record<string, string> = {
   "refusal:instructions": "the bank refused the credit's documents and acts on the presenter's earlier instructions",
   "refusal:acted": "the bank returned the refused documents, or acted on the presenter's instructions",
   "credit:returned": "the bank returned the credit's documents to the seller, to correct and present again",
+  "customs:reviewed": "customs reviewed the file before the goods arrived",
   "set:again": "the seller presented the returned documents again, corrected",
   "originals:back": "no paper bill's originals are owed back to its issuer for a correction",
   "ebl:paper-asked": "the eBL's holder asked the line for paper originals in its place",

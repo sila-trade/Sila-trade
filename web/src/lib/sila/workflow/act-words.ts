@@ -5,7 +5,7 @@ import { presentationDue, requestName, unpaidAdvice, unpaidCalls, unpaidInstruct
 import { setAtBank } from "./act-rules";
 import { heldNext } from "../bank-words";
 import { billShipper, eblLive, eblOf, originalsToReturn } from "../bills";
-import { actsOf, holdingBank, paysAtMaturity } from "../money";
+import { actsOf, cancelOutcome, creditCancelOf, holdingBank, paysAtMaturity } from "../money";
 import { stepTitle, type StepKey } from "../process";
 import type { Bi } from "../../i18n";
 import { actsNow, leadAct, orgIn, producers, stepsNow, type ActNow } from "./acts";
@@ -242,7 +242,9 @@ export function leadWords(st: St, s: Shipment, now: number, org: string): LeadWo
   if (cancelled) return { tone: "done", title: msg("lead.planOf.16", { day: { text: { en: fmtDate(cancelled.at, "en"), ar: fmtDate(cancelled.at, "ar") } } }) };
   const account = accountWords(st, org);
   if (account) return account;
-  const hold = holdWords(s, org) ?? fileWords(st, s, org);
+  // (the file being closed through its credit's cancellation: that is where it stands, whatever held it before)
+  const closing = !!creditCancelOf(s) && !cancelOutcome(s);
+  const hold = (closing ? undefined : holdWords(s, org)) ?? fileWords(st, s, org);
   if (hold) return hold;
   if (l.tone === "done") return { tone: "done", title: l.finished ? msg("lead.planOf.451") : msg("lead.planOf.757") };
   // (its papers given, Sila's reviewer verifies it: it waits)

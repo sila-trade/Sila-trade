@@ -8,6 +8,8 @@ import { isApproval, permitsFirst, type StepKey } from "../process";
 import { AGENT_ISSUES, dueOf, rowSender, fromFiling, gateOf, isOpen, MADE_FROM, ON_ARRIVAL } from "../engine";
 import { isRequested, requestOpen } from "../rows";
 import { releasePlan } from "../view";
+import { atCustoms } from "../policy";
+import { CUSTOMS } from "../gov";
 import { choicesOf, holds, ORDERS } from "./flows";
 import { observe, paperToBank } from "./trace";
 import { billAmendAsked, billIssuerOnFile, billShipper, draftBill, eblDocsOf, eblHolderOf, eblInSila, eblLive, eblOnFile, originalsBackFrom, originalsToReturn, surrenderAsk } from "../bills";
@@ -27,7 +29,7 @@ import { amendmentAsked } from "../rows";
  */
 
 /** The part a company plays on a file: who does an act, and who asks for it. */
-export type Role = "importer" | "supplier" | "broker" | "awaited" | "arranger" | "other" | "forwarder" | "line" | "agent" | "bank" | "sellerBank" | "clearing" | "booking" | "issuer" | "shipper";
+export type Role = "importer" | "supplier" | "broker" | "awaited" | "arranger" | "other" | "forwarder" | "line" | "agent" | "bank" | "sellerBank" | "clearing" | "booking" | "issuer" | "shipper" | "customs";
 
 /** One act of the case plan. `done`: the event (trace.ts observe) that says it happened ("a|b": either). */
 export type Act = {
@@ -262,6 +264,9 @@ export const ACTS: Act[] = [
     by: "clearing", stage: "arrival", done: "in:DO", when: { mode: ["sea", "air"] }, outside: true, onSila: "agent" },
   { id: "declaration.prepare", name: b("Prepare the customs declaration", "إعداد البيان الجمركي"), source: "Kuwait customs (MicroClear); TRADE-FLOWS S14",
     by: "broker", asks: "importer", stage: "declaration", done: "decl:draft", due: ["docs:ready"], optional: true },
+  // (customs reviews the file it was sent before the goods arrive, at its own choice: the importer and its broker are told)
+  { id: "customs.review", tells: ["importer", "broker"], name: b("Review the file before arrival", "مراجعة الملف قبل الوصول"), source: "Kuwait customs pre-arrival processing; WCO SAFE Framework (advance information)",
+    by: "customs", stage: "arrival", done: "customs:reviewed", optional: true, if: (_st, s) => atCustoms(s) },
   { id: "declaration.approve", tells: ["customs"], name: b("Approve the customs declaration", "اعتماد البيان الجمركي"), source: "Kuwait customs (MicroClear); TRADE-FLOWS S14; CCL Art. 48 (the approvals the declaration needs)",
     by: "broker", stage: "declaration", done: "decl:approved", due: ["in:approvals", "goods:free"] },
   { id: "release.record", tells: ["broker", "customs"], name: b("Record the goods released by customs", "تسجيل إفراج الجمارك عن البضاعة"), source: "Kuwait customs (MicroClear release)",
@@ -277,6 +282,8 @@ const reachableOn = (st: Pick<State, "orgs" | "requests">, org: string, s: Shipm
 export function orgIn(s: Shipment, role: Role): string | undefined {
   switch (role) {
     case "importer": return s.importer;
+    // (customs, once the file is shared with it)
+    case "customs": return atCustoms(s) ? CUSTOMS : undefined;
     case "supplier": return s.exporter;
     case "broker": return s.broker ?? brokerAwaited(s);
     // (the brokerage the file waits for, asked to take it on: a new one where the importer changes its broker)
