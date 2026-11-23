@@ -259,10 +259,11 @@ export function unpaidEvents(s: Shipment, x: BankSet, all: BankSet[], now: numbe
   if (adv?.kind === "dishonoured" && held && !atMaturity) e.push("draft:held");
   if (adv && !pending) e.push("unpaid:advised");
   if (unpaidInstruction(x)) e.push(held ? "unpaid:held" : "unpaid:instructed");
-  // (paid after all, while the bank held them: the documents, or the accepted draft)
-  if (adv && ((adv.kind === "unpaid" && x.drawee?.pay) || (adv.kind === "dishonoured" && atMaturity))) e.push("unpaid:paid");
-  if (acts.some((k) => k.kind === "delivered") && !(instructionKind(x) === "deliver" && instructionOf(x)!.against !== undefined)) e.push("delivered:free");
+  // (paid after all, while the bank held them: the documents, or the accepted draft; by the importer's word, or as the
+  // bank recorded it since its advice)
   const since = adv ? acts.slice(acts.lastIndexOf(adv) + 1) : [];
+  if (adv && ((adv.kind === "unpaid" && x.drawee?.pay) || (adv.kind === "dishonoured" && atMaturity) || since.some((k) => k.kind === "paid"))) e.push("unpaid:paid");
+  if (acts.some((k) => k.kind === "delivered") && !(instructionKind(x) === "deliver" && instructionOf(x)!.against !== undefined)) e.push("delivered:free");
   if (since.some((k) => k.kind === "presented" || k.kind === "returned" || k.kind === "delivered")) e.push("unpaid:acted");
   else if (adv && !pending && toAct(s, x, now) && nextActs(s, x, all, new Date(now).toISOString()).some((k) => k === "returned" || k === "delivered" || k === "presented")) e.push("unpaid:to-act");
   return e;

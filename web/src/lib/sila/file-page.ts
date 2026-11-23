@@ -371,10 +371,13 @@ export const fileViewHere = (s: Shipment, org: string) => org === s.importer || 
 export function guideStepList(st: State, s: Shipment, org: string, a: Actor, now: number, lead?: { title: Bi; body?: Bi; links?: string[] }): PageStep[] {
   const steps = guideSteps(st, s, org, now);
   const who = (x: Step) => guideBy(st, s, org, x);
+  const before = new Set<string>();
   return steps.map((x): PageStep => {
     const line = guideStatus(st, s, org, a, x, now, lead);
     // (only the step under way opens its documents; the rest fold to their line and open on a tap)
-    const rows = x.state === "now" ? x.items.map((it) => ({ heading: it.label, line: guideItemLine(st, s, it, org, x, now) })) : [];
+    const here = new Set<string>();
+    const rows = x.state === "now" ? x.items.map((it) => ({ heading: it.label, line: guideItemLine(st, s, it, org, x, now, { before, here }) })) : [];
+    for (const k of here) before.add(k);
     const title = stepTitle(s, x.key);
     return { key: x.key, name: title, done: title, state: x.state === "done" ? "done" : x.state === "now" ? "current" : "later", day: x.when,
       by: who(x), text: line ? [line] : [], always: true, rows };
