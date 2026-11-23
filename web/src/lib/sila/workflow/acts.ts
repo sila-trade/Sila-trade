@@ -46,6 +46,9 @@ export type Act = {
    * follow it (customs the declaration and the release, once the file is shared with it; the broker the order; every
    * party on the title an eBL's passing). */
   tells?: (Role | "customs")[];
+  /** An act at its doer's choice whose opening is still told to it: the file sent in to customs, which reviews it if it
+   * chooses (the notice of a file reaching customs' desk). */
+  announce?: true;
   /** Who asks for it, where the trade has someone ask (the consignee's side asks the carrier's agent for the delivery order). */
   asks?: Role;
   doc?: DocType;
@@ -238,8 +241,10 @@ export const ACTS: Act[] = [
   // the holder keeping it; DCSA eBL 3.0 (amendment). An exception item: there while the amendment is asked)
   { id: "bl.amend", source: "DCSA eBL 3.0 (amendment to an issued eBL); Hague-Visby Rules Art. III(3)",
     by: "issuer", asks: "supplier", stage: "shipping", done: "bill:amended", entry: [], if: (_st, s) => billAmendAsked(s) },
+  // (issued once the goods are on board: the carrier knows when, so it may take it up ahead of the planned sailing, told
+  // when; with no sailing planned, Sila doesn't hold it at all, as an uploaded transport document)
   { id: "bl.issue", tells: ["broker", "supplier", "issuer", "agent"], source: "DCSA eBL 3.0 (issue); Hague-Visby Rules Art. III(3), (7) (the shipped bill on demand)",
-    by: "issuer", asks: "shipper", stage: "shipping", doc: "BL", done: "in:transport", due: ["bill:approved", "loaded", "shipper:verified"], if: (st, s) => issuingInSila(st, s) },
+    by: "issuer", asks: "shipper", stage: "shipping", doc: "BL", done: "in:transport", due: ["bill:approved", "loaded", "shipper:verified"], early: true, if: (st, s) => issuingInSila(st, s) },
   // (an eBL passes only between companies Sila has verified: a bank new to Sila has its account opened by Sila's team first)
   { id: "bank.account", source: "Sila's eBL rulebook (verified parties); DCSA eBL 3.0 (platform participants)",
     by: "bank", who: (_st, s) => s.sellerBank ?? s.bank, stage: "payment", done: "bank:verified", outside: true, when: { payment: BANKS },
@@ -271,7 +276,7 @@ export const ACTS: Act[] = [
     by: "broker", asks: "importer", stage: "declaration", done: "decl:draft", due: ["docs:ready"], optional: true },
   // (customs reviews the file it was sent before the goods arrive, at its own choice: the importer and its broker are told)
   { id: "customs.review", tells: ["importer", "broker"], name: b("Review the file before arrival", "مراجعة الملف قبل الوصول"), source: "Kuwait customs pre-arrival processing; WCO SAFE Framework (advance information)",
-    by: "customs", stage: "arrival", done: "customs:reviewed", optional: true, if: (_st, s) => atCustoms(s) },
+    by: "customs", stage: "arrival", done: "customs:reviewed", optional: true, announce: true, if: (_st, s) => atCustoms(s) },
   { id: "declaration.approve", tells: ["customs"], name: b("Approve the customs declaration", "اعتماد البيان الجمركي"), source: "Kuwait customs (MicroClear); TRADE-FLOWS S14; CCL Art. 48 (the approvals the declaration needs)",
     by: "broker", stage: "declaration", done: "decl:approved", due: ["in:approvals", "goods:free"] },
   { id: "release.record", tells: ["broker", "customs"], name: b("Record the goods released by customs", "تسجيل إفراج الجمارك عن البضاعة"), source: "Kuwait customs (MicroClear release)",

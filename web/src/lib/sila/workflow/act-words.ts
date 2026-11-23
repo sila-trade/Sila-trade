@@ -336,7 +336,10 @@ export function actNotices(st: Parameters<typeof seesDoc>[0], s: Shipment, befor
       for (const to of new Set([...(asker ? [asker] : []), ...waiting, ...(a.act.optional ? [] : [s.importer]), ...tells, ...seers]))
         if (to !== w.org && (!doc || seesDoc(st, s, to, doc))) out.push({ to, title: actMsg(s, w, "done", st), act: key(a) });
     }
-    if (a.state === "open" && w?.state !== "open" && !a.offline && !!a.org && !a.act.optional && !acted.has(a.org)) out.push({ to: a.org, title: actMsg(s, a, "do", st), act: key(a) });
+    if (a.state === "open" && w?.state !== "open" && !a.offline && !!a.org && (!a.act.optional || a.act.announce) && !acted.has(a.org)) out.push({ to: a.org, title: actMsg(s, a, "do", st), act: key(a) });
+    // (named to it while it still waits: the company newly named to the act hears what is coming, as the line or agent
+    // named for the file is told what it will issue)
+    else if (a.state === "waiting" && !!w && w.org !== a.org && !!a.org && !a.offline && !a.act.optional && !acted.has(a.org)) out.push({ to: a.org, title: actMsg(s, a, "do", st), act: key(a) });
   }
   return out;
 }
