@@ -313,6 +313,12 @@ export const surrenderAsk = (d: Pick<Doc, "ebl"> | undefined) => (d?.ebl?.state 
 /** Who holds the file's eBL while it is active (or, with `surrendering`, while it is being surrendered too). */
 export const eblActiveHolder = (st: Pick<State, "docs">, s: Pick<Shipment, "docs"> & Partial<Pick<Shipment, "checklist">>, surrendering = false) =>
   eblDocsOf(st, s).find((d) => d.ebl.state === "active" || (surrendering && d.ebl.state === "surrendering"))?.ebl.holder;
+/** The company holding the file's live eBL that passes it on (the seller, its forwarder): neither the importer, which
+ * surrenders it, nor a bank, whose account Sila's team opens. */
+export const eblPasser = (st: Pick<State, "docs">, s: Pick<Shipment, "docs" | "importer" | "bank" | "sellerBank"> & Partial<Pick<Shipment, "checklist">>) => {
+  const h = eblActiveHolder(st, s);
+  return h && h !== s.importer && h !== s.bank && h !== s.sellerBank ? h : undefined;
+};
 /** The file's eBL a company holds, active. */
 export const eblHeldDoc = (st: Pick<State, "docs">, s: Pick<Shipment, "docs"> & Partial<Pick<Shipment, "checklist">>, org: string) =>
   eblDocsOf(st, s).find((d) => holdsActiveEbl(d, org));

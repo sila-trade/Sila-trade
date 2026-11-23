@@ -25,21 +25,24 @@ export type ModeTerms = {
   theAgent: Bi;
   /** the agent's field on a form */
   agentField: Bi;
+  /** what the seller needs of the booking to hand the goods over, in a sentence: "the vessel" (Incoterms 2020 B4, B10) */
+  booked: Bi;
 };
 
 const TERMS: Record<Mode, ModeTerms> = {
   sea: { journey: b("The sailing", "الإبحار"), departureDate: b("the sailing date", "تاريخ الإبحار"), loadedAt: b("the port of loading", "ميناء الشحن"), arrivalAt: b("the arrival port", "ميناء الوصول"),
-    agent: b("Shipping agent", "الوكيل الملاحي"), theAgent: b("the shipping agent", "الوكيل الملاحي"), agentField: b("The shipping agent at the arrival port (issues the delivery order)", "الوكيل الملاحي في ميناء الوصول (يصدر إذن التسليم)") },
+    agent: b("Shipping agent", "الوكيل الملاحي"), theAgent: b("the shipping agent", "الوكيل الملاحي"), agentField: b("The shipping agent at the arrival port (issues the delivery order)", "الوكيل الملاحي في ميناء الوصول (يصدر إذن التسليم)") , booked: b("the vessel", "السفينة") },
   air: { journey: b("The flight", "الرحلة الجوية"), departureDate: b("the flight date", "تاريخ الرحلة"), loadedAt: b("the airport of departure", "مطار المغادرة"), arrivalAt: b("the arrival airport", "مطار الوصول"),
-    agent: b("Airline's cargo agent", "وكيل الشحن لشركة الطيران"), theAgent: b("the airline's cargo agent", "وكيل الشحن لشركة الطيران"), agentField: b("The airline's cargo agent at the arrival airport (issues the delivery order)", "وكيل الشحن لشركة الطيران في مطار الوصول (يصدر إذن التسليم)") },
+    agent: b("Airline's cargo agent", "وكيل الشحن لشركة الطيران"), theAgent: b("the airline's cargo agent", "وكيل الشحن لشركة الطيران"), agentField: b("The airline's cargo agent at the arrival airport (issues the delivery order)", "وكيل الشحن لشركة الطيران في مطار الوصول (يصدر إذن التسليم)") , booked: b("the flight", "الرحلة") },
   land: { journey: b("The journey", "الرحلة البرية"), departureDate: b("the departure date", "تاريخ المغادرة"), loadedAt: b("the place of loading", "مكان التحميل"), arrivalAt: b("the border post", "منفذ الوصول"),
-    agent: b("Carrier's agent", "وكيل الناقل"), theAgent: b("the carrier's agent", "وكيل الناقل"), agentField: b("The carrier's agent at the border post (issues the delivery order)", "وكيل الناقل في منفذ الوصول (يصدر إذن التسليم)") },
+    agent: b("Carrier's agent", "وكيل الناقل"), theAgent: b("the carrier's agent", "وكيل الناقل"), agentField: b("The carrier's agent at the border post (issues the delivery order)", "وكيل الناقل في منفذ الوصول (يصدر إذن التسليم)") , booked: b("the truck and pick-up date", "الشاحنة وموعد الاستلام") },
 };
 
 /** A mode's words; before the mode is chosen, words that hold for any ("where the goods leave from"). */
 export const modeTerms = (m?: Mode): ModeTerms => (m ? TERMS[m] : {
   journey: b("The journey", "الرحلة"), departureDate: b("the departure date", "تاريخ المغادرة"), loadedAt: b("where the goods leave from", "مكان شحن البضاعة"), arrivalAt: b("where the goods arrive", "مكان وصول البضاعة"),
   agent: b("Carrier's agent", "وكيل الناقل"), theAgent: b("the carrier's agent", "وكيل الناقل"), agentField: b("The carrier's agent where the goods arrive (issues the delivery order)", "وكيل الناقل في مكان الوصول (يصدر إذن التسليم)"),
+  booked: b("the booking", "تفاصيل الحجز"),
 });
 
 /** The words that belong to one mode only: a screen of a file travelling another way never says them (the walks hold every

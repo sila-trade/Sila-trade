@@ -278,6 +278,7 @@ export const EVENTS: Record<string, string> = {
   "bill:issuer": "the line or forwarder that issues the transport document is on the file",
   "issuer:verified": "Sila verified the company that issues the eBL",
   "shipper:verified": "Sila verified the eBL's shipper",
+  "holder:verified": "the company holding the eBL is registered on Sila and verified",
   "bank:verified": "Sila verified the bank the eBL passes to",
   "ebl:to-seller-bank": "the eBL's title reached the seller's bank, which presents the documents",
   "ebl:to-bank": "the eBL's title reached the importer's bank",

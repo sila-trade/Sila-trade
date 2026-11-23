@@ -7,7 +7,7 @@ import { isApproval, permitsFirst } from "../process";
 import { BANK_ACTS, throughBanks, type BankSet, type Shipment, type State } from "../types";
 import { readyTitle } from "../titles";
 import { customsReview } from "../declared";
-import { originalsAt, billIssuedOnce, eblLive, originalsToReturn, eblHolderOf, billIssuerOnFile, billShipper, billStage, eblInSila, eblActiveHolder, eblBackOnPaper, eblDocsOf, eblOnFile, eblReached, guaranteeOf, guaranteeOut, guaranteeStage, eblOffSila, isSurrenderedEbl, isSurrenderingEbl, originalsReceived, originalsSending, surrenderAsk, telexRelease } from "../bills";
+import { originalsAt, billIssuedOnce, eblLive, originalsToReturn, eblHolderOf, eblPasser, billIssuerOnFile, billShipper, billStage, eblInSila, eblActiveHolder, eblBackOnPaper, eblDocsOf, eblOnFile, eblReached, guaranteeOf, guaranteeOut, guaranteeStage, eblOffSila, isSurrenderedEbl, isSurrenderingEbl, originalsReceived, originalsSending, surrenderAsk, telexRelease } from "../bills";
 import { amendmentAsked, docIn, rowDocId } from "../rows";
 import { billsOut, DAY, declStage, isReleased, preparable } from "../engine";
 import { brokerAskedOn, brokerAwaited, clearanceNaming, clearanceOf, isCancelled, openedShipped, orderAnswer } from "../stage";
@@ -107,6 +107,10 @@ export function observe(st: Pick<State, "requests" | "notices" | "bankSets" | "d
     if (sh && st.orgs && eblReady({ orgs: st.orgs }, sh)) e.add("shipper:verified");
     // (issued once, the bill was issued between verified companies)
     if (billIssuedOnce(s)) { e.add("issuer:verified"); e.add("shipper:verified"); } }
+  // (the company holding the live eBL registered and verified by Sila, as it passes the eBL on: its verification can be
+  // put on hold after the issue, or the eBL reach it on its link; R22b, R22e)
+  { const h = eblPasser(st, s);
+    if (!h || !st.orgs?.[h] || (!!st.orgs[h].member && eblReady({ orgs: st.orgs }, h))) e.add("holder:verified"); }
   // (the bank an eBL passes to, verified by Sila: an eBL passes only between companies Sila has verified)
   { const b = throughBanks(s) ? s.sellerBank ?? s.bank : undefined;
     if (b && (!st.orgs || eblReady({ orgs: st.orgs }, b))) e.add("bank:verified"); }
@@ -254,7 +258,7 @@ export const PAY_AHEAD = 7 * DAY;
 /** Whether `observe` records this event: what an order may be written in (a document type by the catalog's names). */
 export function recorded(ev: string, types: string[]): boolean {
   const [k, v = ""] = ev.split(":");
-  if (["open", "loaded", "arrived", "guarantee", "cancelled", "cancelled:credit", "order:accepted", "docs:ready", "goods:released", "maturing", "matured", "draft:paid", "originals:sent", "set:originals", "originals:held", "bank:advised", "bill:issuer", "issuer:verified", "shipper:verified", "bank:verified", "bill:checking", "bill:approved", "bill:amended", "docs:sent-on", "in:approvals", "ebl:to-bank", "ebl:with-importer", "ebl:surrendering", "ebl:surrendered", "ebl:paper", "ebl:outside", "goods:free"].includes(ev)) return true;
+  if (["open", "loaded", "arrived", "guarantee", "cancelled", "cancelled:credit", "order:accepted", "docs:ready", "goods:released", "maturing", "matured", "draft:paid", "originals:sent", "set:originals", "originals:held", "bank:advised", "bill:issuer", "issuer:verified", "shipper:verified", "holder:verified", "bank:verified", "bill:checking", "bill:approved", "bill:amended", "docs:sent-on", "in:approvals", "ebl:to-bank", "ebl:with-importer", "ebl:surrendering", "ebl:surrendered", "ebl:paper", "ebl:outside", "goods:free"].includes(ev)) return true;
   if (k === "guarantee") return ["free", "handedIn", "returned", "cancelled"].includes(v);
   if (k === "amend") return ["asked", "issued", "answered"].includes(v);
   if (k === "cancel") return ["asked", "sent", "answered", "recorded"].includes(v);

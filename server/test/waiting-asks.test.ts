@@ -2,12 +2,15 @@ import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
 import { isDeclared } from "@core/engine";
 import { clock, resetEnv, setEnv } from "@core/env";
-import { planFor } from "@core/plan";
+import { leadFrom, planFor } from "@core/plan";
 import { isLicensed } from "@core/roles";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
 import { viewFor } from "@core/view";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
+
+// (read on the act engine: the lead the file switches to, docs/build/PROCESS-MODEL.md step 5)
+leadFrom("acts");
 
 // The owner, 3 November: every screen shows exactly where the file stands, so the next step is clear. What a party
 // asked others for and still waits on is on its step: with nothing of its own to do, the oldest ask leads; with a step
@@ -35,7 +38,7 @@ describe("what a party asked for and still waits on", () => {
     expect(p).toMatchObject({ tone: "wait", title: "Waiting for Siam Tyre Industry to correct the bill of lading" });
     expect(p.body).toMatch(/^What to correct: The consignee on the B\/L/);
     expect(p.primary).toMatchObject({ kind: "message", org: "siam" });
-    expect(p.also).toEqual(["Waiting for Siam Tyre Industry to correct the technical inspection report (KUCAS)", "Waiting for Siam Tyre Industry to present its documents"]);
+    expect(p.also).toEqual(["Waiting for Siam Tyre Industry to correct the technical inspection report (KUCAS)", "Waiting for Siam Tyre Industry to present the documents to Qibla Bank"]);
     expect(planOf("kap", ar).title).toMatch(/^بانتظار تصحيح سند الشحن من /);
   });
 

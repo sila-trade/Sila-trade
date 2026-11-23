@@ -11,7 +11,7 @@ import { bankSpace } from "../view";
 import { docIn, requestOpen, toAskOf } from "../rows";
 import { DOC, TRANSPORT_ITEMS } from "../catalog";
 import { bankJoined, canCancelGuarantee, canConfirmPayment, canPassOn, canReceiveBills, canRecordBankReleaseFromNotice, canRecordGuarantee, canReturnGuarantee } from "../policy";
-import { eblHeldDoc, eblOf, guaranteeBank, handOverBy } from "../bills";
+import { eblHeldDoc, eblOf, guaranteeBank, handOverBy, lastEblStep } from "../bills";
 import { brokerAwaited } from "../stage";
 import { advanceSentOf } from "../money";
 import { setAtBank } from "./act-rules";
@@ -38,6 +38,11 @@ export function actPlan(s: Shipment, me: Me, now: number, words: Words): Plan {
     const r = to && !st.orgs[to]?.member ? st.requests.filter((x) => x.shipment === s.id && x.to === to && requestOpen(x) && !!x.token).pop() : undefined;
     return r ? { kind: "share", request: r.id, label: label(msg("lead.planOf.114")) } : undefined;
   };
+  // (registered from its link, the password e-mail not used yet: that e-mail is its step, never "Register" again; D533)
+  // (whom it deals with on the file: the company whose request it answers, else the importer)
+  const asker = () => st.requests.filter((r) => r.shipment === s.id && r.to === org && r.from !== org && !!st.orgs[r.from]).pop()?.from ?? s.importer;
+  if (me.claimSent && l.tone === "do" && l.act.act.id.endsWith(".verify") && l.act.org === org && !st.orgs[org]?.member)
+    return { ...base, tone: "do", title: label(msg("lead.planOf.4")), body: label(msg("lead.planOf.5", { then: { msg: msg("plan.password.then", { as: { key: l.act.act.id.startsWith("issuer") ? "issuer" : "holder" }, ready: { key: "no" } }) } })), ...(message(asker()) ? { secondary: message(asker())! } : {}) };
   // (a bar on the goods: the importer opens the document that states it, or writes to its supplier; its broker writes to
   // the importer; a ban, to the other side)
   if (w.hold) {
@@ -174,6 +179,12 @@ function placeOf(s: Shipment, me: Me, a: ActNow, label: (m: Msg) => string, mess
     case "originals.receive": return { primary: { kind: "billsIn", label: label(msg("lead.planOf.220")) } };
     // (the eBL's own page: its link's for a company working from one, its workspace's otherwise)
     // (verified from its link where it works from one, else on its account's papers)
+    // (the eBL's holder: registers from its link first; then gives its papers on its account, a member, else from its link)
+    case "holder.verify": {
+      const o = st.orgs[me.org.id];
+      if (!o?.member) return req ? { primary: { kind: "link", href: `/request/?t=${req.token}#register`, label: label(msg("lead.planOf.228")) } } : {};
+      return { primary: { kind: "link", href: "/trade/papers/", label: label(msg("lead.planOf.229")) } };
+    }
     case "issuer.verify": case "shipper.verify": return { primary: { kind: "link", href: req ? `/request/?t=${req.token}#verify` : "/trade/papers/", label: label(msg("lead.planOf.231")) } };
     case "line.name": return { primary: { kind: "link", href: req ? `/request/?t=${req.token}#line` : "#line", label: label(msg("lead.planOf.712")) } };
     case "bl.draft": case "bl.issue": case "bl.amend": return { primary: { kind: "link", href: req ? `/request/bl/?t=${req.token}` : `/trade/bl/?id=${s.id}`, label: label(msg(id === "bl.issue" ? "lead.planOf.730" : "lead.planOf.722")) } };
@@ -182,6 +193,8 @@ function placeOf(s: Shipment, me: Me, a: ActNow, label: (m: Msg) => string, mess
     case "ebl.toPaper": return { primary: { kind: "link", href: me.via ? `/request/?t=${me.via}#ebl` : "/trade/#titles", label: label(msg("lead.planOf.239")) } };
     case "ebl.pass": case "ebl.forward": return { primary: { kind: "link", href: "/trade/#titles", label: label(msg("lead.planOf.239")) } };
     case "ebl.surrender": { const doc = eblHeldDoc(st, s, me.org.id), e = eblOf(doc), to = e ? surrenderee(st, s, e) : undefined;
+      const no = lastEblStep(doc, "surrendered");
+      if (doc && no?.code === "SREJ" && no.by) return { primary: { kind: "surrender", doc: doc.id, label: label(msg("lead.planOf.98", { by: { org: no.by } })) }, secondary: message(no.by) };
       return doc ? { primary: { kind: "surrender", doc: doc.id, label: label(to ? msg("lead.planOf.100", { line: { code: words.L(partyLabel(st, s, to)) } }) : msg("lead.planOf.688")) } } : {}; }
     case "ebl.issuePaper": case "ebl.accept": return { primary: { kind: "link", href: me.via ? `/request/?t=${me.via}#ebl` : "/trade/#asked", label: label(msg("lead.planOf.15")) } };
     // (the financing card on the bank's space for the file: its decision, and under Murabaha its sale)

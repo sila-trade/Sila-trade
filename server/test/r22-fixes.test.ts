@@ -1,7 +1,7 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS, blEdits } from "@core/actions";
 import { FORM } from "./form";
-import { planFor } from "@core/plan";
+import { leadFrom, planFor } from "@core/plan";
 import { viewFor } from "@core/view";
 import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
@@ -21,6 +21,9 @@ import { partAr } from "@core/parties";
 import { consigneeBox } from "@core/ebl-words";
 import { submitBlockers } from "@core/procedure";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
+
+// (read on the act engine: the lead the file switches to, docs/build/PROCESS-MODEL.md step 5)
+leadFrom("acts");
 
 // Fixes from the by-hand eBL runs of 6 November (docs/build/RUN-PLAN.md, R22), each held here.
 
@@ -154,7 +157,7 @@ describe("a holder not verified is asked for its verification, not to pass the e
     COMMANDS.sendBlForCheck(st, line, id);
     COMMANDS.answerBl(st, sup, id, true);
     COMMANDS.issueBl(st, line, id, "ebl", true);
-    expect(sellerStep(id).title).toBe("Pass the eBL on");
+    expect(sellerStep(id).title).toMatch(/^Hand over the eBL to /);
     st.orgs.ningbo = { ...st.orgs.ningbo, verified: "unverified", kyb: undefined } as typeof st.orgs.ningbo;
     expect(sellerStep(id)).toMatchObject({ title: "Verify your company on Sila" });
     expect(sellerStep(id).body).toMatch(/you pass it on once Sila has verified your company/);
@@ -210,7 +213,7 @@ describe("a refused surrender: the holder reads who refused it and why, and surr
       const p = planFor(s, me, Date.parse(AT), words as never);
       return { title: String(p.title ?? ""), body: String(p.body ?? ""), primary: (p.primary as { label?: string } | undefined)?.label };
     };
-    expect(impStep().title).toBe("Surrender the eBL for the delivery order");
+    expect(impStep().title).toMatch(/^Surrender the eBL to .+ for the delivery order$/);
     COMMANDS.surrenderEbl(st, imp, id, e.id);
     const agent = e.ebl!.ask!.to;
     COMMANDS.answerSurrender(st, actor(agent), id, e.id, false, "Our local charges are unpaid: invoice ASCL-KW-LC-26-5152.");
@@ -252,7 +255,7 @@ describe("a holder on its link that hasn't registered is asked to register, not 
       const told = st.notices.filter((n) => n.org === "gulf" && /issued/.test(n.title.en)).pop()!;
       expect(told.body.en).toMatch(/^EBL-3, held by Ningbo /);
       expect(told.body.ar).toMatch(/^EBL-3، لدى /);
-      expect(sellerStep(id).title).toBe("Pass the eBL on");
+      expect(sellerStep(id).title).toMatch(/^Hand over the eBL to /);
       const next = { kind: toOrder ? "endorse" : "transfer", to: "gulf" };
       expect(titleStepWords(st, doc, next, "ningbo", file(id)).notRegistered).toBeUndefined();
       // the supplier working from its link, no account on Sila
