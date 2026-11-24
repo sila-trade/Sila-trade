@@ -2070,6 +2070,7 @@ export const MESSAGES = {
   "notice.releaseByTelex.2": { en: "No original comes to you: {agent} issues the {order} on its carrier's release.", ar: "لا يصلكم أصل: يصدر {agent} {order} بعد إفراج الناقل.", p: { agent: "text", order: "docType" }, moved: true },
   "notice.releaseByTelex.3": { en: "No original comes to {imp}: {agent} issues the {order} on its carrier's release.", ar: "لا يصل أصل إلى {imp}: يصدر {agent} {order} بعد إفراج الناقل.", p: { imp: "text", agent: "text", order: "docType" }, moved: true },
   "notice.shareWithBank.1": { en: "{actor} sent you documents", ar: "أرسل إليكم المستورد {actor} مستندات", p: { actor: "org" } },
+  "notice.receiveBills.4": { en: "{imp} gives you one, endorsed, to collect the {order} from {agent}.", ar: "يعطيكم {imp} أحدها مظهّراً لاستلام {order} من {agent}.", p: { imp: "org", agent: "text", order: "docType" }, note: "`imp` with its role in Arabic (المستورد)." },
   "notice.receiveBills.3": { en: "{imp} has them now: one goes to {agent} in exchange for the bank's shipping guarantee.", ar: "أصبحت لدى {imp}: ويُسلَّم أحدها إلى {agent} مقابل استرداد الضمان الملاحي.", p: { imp: "text", agent: "text" }, moved: true },
   "notice.returnOriginals.2": { en: "{via}. The corrected bill is issued against them.", ar: "{via}. يصدر سند الشحن المصحح مقابلها.", p: { via: "text" }, moved: true },
   "notice.returnOriginals.3": { en: "To {to}, {via}.", ar: "إلى {to}، {via}.", p: { to: "text", via: "text" }, moved: true },

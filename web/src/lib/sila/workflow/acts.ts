@@ -59,7 +59,8 @@ export type Act = {
   fromRow?: true;
   /** Its opening, or its naming to another company, tells no one from the table: the release mark (its doer told of the
    * approval that opens it, and it opens again with the goods' arrival); the approval (the broker hears the file is ready
-   * with the documents that made it so, tellBrokerIfReady); the filing (the broker's next step once it approved). A
+   * with the documents that made it so, tellBrokerIfReady); the filing (the broker's next step once it approved); the originals' sending (the seller
+   * holds the full set from the bill's issue, and its page says to send it). A
    * brokerage newly asked hears of the shipment from its own acts (broker.accept, broker.join). */
   quietOpen?: true;
   /** The e-mail its opening sends its doer (mail.ts: what it asks, and the button), where it isn't news ("update"): the order
@@ -160,7 +161,7 @@ export const ACTS: Act[] = [
   // clearance to names; the brokerage answers it, and takes the shipment. Kuwait Customs Law 10/2003 Art. 129 (licensed
   // brokers act under the owner's authorisation); TRADE-FLOWS S1-S2)
   { id: "broker.name", name: b("Name the customs broker", "تسمية المخلّص الجمركي"), source: "Kuwait customs broker's mandate; TRADE-FLOWS S1 (clearance left to another party)",
-    by: "arranger", asks: "importer", stage: "papers", done: "broker:named", if: (_st, s) => !!clearanceOf(s) },
+    by: "arranger", asks: "importer", stage: "papers", done: "broker:named", fromRow: true, if: (_st, s) => !!clearanceOf(s) },
   { id: "broker.join", name: b("Register on Sila", "التسجيل في صلة"), source: "TRADE-FLOWS S1 (a brokerage invited by e-mail)",
     // (only the brokerage itself registers: the importer waits on it, never takes it over; D626)
     // (the importer invited it: what it asked for itself, waited on first)
@@ -169,7 +170,7 @@ export const ACTS: Act[] = [
     by: "importer", doc: "MANDATE", stage: "papers", done: "broker:asked|broker:in", due: ["broker:named", "broker:joined"], if: (_st, s) => s.checklist.some((i) => i.type === "MANDATE") },
   { id: "broker.accept", name: b("Accept or decline the shipment", "قبول الشحنة أو الاعتذار عنها"), source: "Kuwait customs broker's mandate; TRADE-FLOWS S2",
     // (only the brokerage answers for itself: the importer waits on it, never takes it over)
-    by: "awaited", stays: true, asks: "importer", stage: "papers", done: "broker:in", due: ["broker:asked"] },
+    by: "awaited", stays: true, asks: "importer", stage: "papers", done: "broker:in", due: ["broker:asked"], fromRow: true },
   { id: "credit.apply", name: b("Apply for the letter of credit", "طلب فتح الاعتماد المستندي"), source: "UCP 600 Art. 2 (applicant); TRADE-FLOWS P4.2",
     by: "importer", stage: "credit", done: "credit:asked", when: { payment: ["lc"], drawn: false } },
   { id: "credit.issue", name: b("Issue the letter of credit", "إصدار الاعتماد المستندي"), source: "UCP 600 Art. 2, 7 (issuing bank); TRADE-FLOWS P4.4",
@@ -292,12 +293,12 @@ export const ACTS: Act[] = [
     if: (st, s) => !!guaranteeOf(s) && !!guaranteeBank(s) && !!st.orgs && bankJoined({ orgs: st.orgs, requests: st.requests ?? [], bankSets: st.bankSets, docs: st.docs }, s, guaranteeBank(s)!) },
   { id: "originals.send", source: "Hague-Visby Art. III(3); TRADE-FLOWS P1.4; originals.ts originalsOwed",
     // (no longer awaited once customs released the goods: what they were for is past)
-    by: "supplier", who: (st, s) => originalsOwed(st, s)?.from, asks: "importer", tells: ["broker"], stage: "shipping", done: "originals:sent|bill:in", exit: ["goods:released"],
+    by: "supplier", who: (st, s) => originalsOwed(st, s)?.from, asks: "importer", tells: ["broker"], stage: "shipping", done: "originals:sent|bill:in", exit: ["goods:released"], fromRow: true, quietOpen: true,
     // (under an eUCP credit the presentation is electronic: no courier step for the seller, the paper going to the importer
     // direct; owner, 5 Nov)
     if: (st, s) => originalsOwed(st, s)?.how !== undefined && originalsOwed(st, s)?.how !== "bank" && !(s.payment === "lc" && eucp(st, s)) },
   { id: "originals.receive", source: "TRADE-FLOWS P1.4–P1.5 (handed in for the delivery order)",
-    by: "importer", tells: ["broker"], stage: "shipping", done: "bill:in", due: ["originals:sent"], exit: ["goods:released"], if: (st, s) => !!originalsOwed(st, s)?.bills && originalsOwed(st, s)?.how !== "bank" && !throughBanks(s) },
+    by: "importer", tells: ["broker"], stage: "shipping", done: "bill:in", due: ["originals:sent"], exit: ["goods:released"], fromRow: true, if: (st, s) => !!originalsOwed(st, s)?.bills && originalsOwed(st, s)?.how !== "bank" && !throughBanks(s) },
   { id: "carriage.book", source: "Incoterms 2020 B4 (the buyer contracts the carriage under E and F terms); TRADE-FLOWS S5",
     // (booked once the goods may be loaded: the deal struck, and under a credit or an advance the credit in or the money
     // received; the owner's runs: the forwarder waits for the proforma, then the payment or the credit)
