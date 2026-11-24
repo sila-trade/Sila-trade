@@ -45,7 +45,7 @@ import { amendmentAsked, brokerAskOpen, brokerRequest, sentBack } from "./rows";
 import { wentAheadAudience, wentAheadSaid } from "./went-ahead";
 import { type Acts, actsNow, fromRow } from "./workflow/acts";
 import { financingOf } from "./money";
-import { actNotices, askBrokerLine, billsInLine, originalsVia } from "./workflow/act-words";
+import { actNotices, askBrokerLine, billsInLine, eblMoved, originalsVia } from "./workflow/act-words";
 
 // Every change Sila makes, as a pure function of the state: `(st, actor, ...args)`. Each checks who may act (policy.ts)
 // and what has to happen first (procedure.ts) before it changes anything, and refuses with the reason when it can't
@@ -852,8 +852,8 @@ function agenciesLeft(st: State, s: Shipment) {
 }
 
 /** A document came in: it goes to the importer first, who releases it to the parties (docs/adr/0014). */
-function tellImporterOf(st: State, s: Shipment, a: Actor, title: Words, body: Words, mail?: Exclude<MailKind, "documents_asked">) {
-  if (a.org !== s.importer) notify(st, "trade", s.importer, title, body, `/trade/shipment/?id=${s.id}`, mail ? { mail } : undefined);
+function tellImporterOf(st: State, s: Shipment, a: Actor, title: Words, body: Words, mail?: Exclude<MailKind, "documents_asked">, act?: string) {
+  if (a.org !== s.importer) notify(st, "trade", s.importer, title, body, `/trade/shipment/?id=${s.id}`, mail || act ? { ...(mail ? { mail } : {}), ...(act ? { act } : {}) } : undefined);
 }
 
 /**
@@ -880,12 +880,12 @@ function brokerToBeTold(st: State, s: Shipment) {
 }
 
 /** Tell every party on the file (except the one acting); `here`: only those working the goods in Kuwait, not the seller. */
-function tellParties(st: State, s: Shipment, except: string | string[], title: Words, body: Words, mail?: Exclude<MailKind, "documents_asked">, here = false) {
+function tellParties(st: State, s: Shipment, except: string | string[], title: Words, body: Words, mail?: Exclude<MailKind, "documents_asked">, here = false, act?: string) {
   const not = [except].flat();
   // a notice with no e-mail is for the workspace: a party on a link sees it on its link, and isn't e-mailed for it
   // nor for a plain update once it has nothing left to send: the file as it stands is on its link
   const parties = partiesOf(s).filter((x) => !not.includes(x) && !(here && x === s.exporter && x !== s.agent && x !== s.forwarder) && (!!mail || !byLink(st, x)) && !(mail === "update" && doneOnLink(st, s, x)));
-  for (const p of new Set(parties)) notify(st, wsOf(st, p), p, title, body, fileHref(wsOf(st, p), s.id), mail ? { mail } : undefined);
+  for (const p of new Set(parties)) notify(st, wsOf(st, p), p, title, body, fileHref(wsOf(st, p), s.id), mail || act ? { ...(mail ? { mail } : {}), ...(act ? { act } : {}) } : undefined);
 }
 
 /** A party on a link with nothing left to send on the file (for a link party every notice is an e-mail). */
@@ -1779,10 +1779,10 @@ function askBack(st: State, s: Shipment, a: Actor, doc: Doc & { ebl: Ebl }, why:
   const what = paper ? renderBi(msg("act.askBack.1", { them: { text: them } }))
     : fragment(msg("act.askBack.2", { them: { text: them } }));
   addEvent(s, t, what, nameOf(st, a));
-  notify(st, wsOf(st, to), to, paper ? fileTitle(s, b(`Paper originals asked of you`, `طُلبت منكم أصول ورقية`)) : fileTitle(s, b(`eBL surrendered to you for delivery`, `سُلّم إليكم سند الشحن الإلكتروني لاستلام البضاعة`)),
+  notify(st, wsOf(st, to), to, paper ? fileTitle(s, b(`Paper originals asked of you`, `طُلبت منكم أصول ورقية`)) : msg("notice.askBack.toYou", { file: { code: s.id } }),
     paper ? msg("notice.askBack.2", { holder: { text: holder } })
-      : msg("notice.askBack.3", { holder: { text: holder }, order: { docType: "DO" } }), fileHref(wsOf(st, to), s.id), { mail: "ebl" });
-  tellParties(st, s, [a.org, to], paper ? fileTitle(s, b(`Paper originals asked`, `طُلبت أصول ورقية`)) : fileTitle(s, b(`eBL surrendered for delivery`, `سُلّم سند الشحن لاستلام البضاعة`)), msg("notice.askBack.1", { them: { text: them } }));
+      : msg("notice.askBack.3", { holder: { text: holder }, order: { docType: "DO" } }), fileHref(wsOf(st, to), s.id), { mail: "ebl", ...(paper ? {} : { act: "ebl.accept" }) });
+  tellParties(st, s, [a.org, to], paper ? fileTitle(s, b(`Paper originals asked`, `طُلبت أصول ورقية`)) : msg("notice.askBack.surrendered", { file: { code: s.id } }), msg("notice.askBack.1", { them: { text: them } }), undefined, false, paper ? undefined : "ebl.surrender");
   audit(st, a, wsOf(st, a.org), paper ? renderBi(msg("audit.askBack.1", { them: { text: them }, id: { code: `${s.id}` } })) : renderBi(msg("audit.askBack.2", { id: { code: `${s.id}` }, them: { text: them } })));
 }
 
@@ -1836,7 +1836,7 @@ export function answerSurrender(st: State, a: Actor, shipId: string, docId: stri
   addEvent(s, t, renderBi(msg("history.answerSurrender.1", { by: { text: by } })), nameOf(st, a));
   // the agent, on its link or its account, issues the delivery order on it
   askAgent(st, s, holder);
-  tellParties(st, s, a.org, msg("notice.answerSurrender.3", { file: { code: s.id } }), msg("notice.answerSurrender.4", { order: { docType: "DO" }, by: { text: by } }));
+  tellParties(st, s, a.org, msg("notice.answerSurrender.3", { file: { code: s.id } }), msg("notice.answerSurrender.4", { order: { docType: "DO" }, by: { text: by } }), undefined, false, "ebl.accept");
   audit(st, a, wsOf(st, a.org), renderBi(msg("audit.answerSurrender.1", { id: { code: `${s.id}` } })));
 }
 
@@ -2464,8 +2464,8 @@ export function issueBl(st: State, a: Actor, shipId: string, kind: BlKind, accep
   // (the eBL by its name, never a bill of lading as well: D474)
   // (its line gives its number and who holds it, never "eBL" again under the title that names it: manual run 10, M142)
   const issued = fileTitle(s, renderBi(msg("wentAhead.issued", { type: { docType: "EBL", short: true } }), { st, s })), how = (p: string) => (p === holder ? msg("notice.eblIssued.heldYou", { number: { code: `${bl.number}` } }) : msg("notice.eblIssued.held", { number: { code: `${bl.number}` }, holder: { org: holder } }));
-  tellImporterOf(st, s, a, issued, how(s.importer), "bill_of_lading");
-  if (bl.shipper !== a.org && bl.shipper !== s.importer) notify(st, wsOf(st, bl.shipper), bl.shipper, issued, how(bl.shipper), fileHref(wsOf(st, bl.shipper), s.id), { mail: "bill_of_lading" });
+  tellImporterOf(st, s, a, issued, how(s.importer), "bill_of_lading", "bl.issue");
+  if (bl.shipper !== a.org && bl.shipper !== s.importer) notify(st, wsOf(st, bl.shipper), bl.shipper, issued, how(bl.shipper), fileHref(wsOf(st, bl.shipper), s.id), { mail: "bill_of_lading", act: "bl.issue" });
   audit(st, a, wsOf(st, a.org), renderBi(msg("audit.issueBl.1", { type: { code: `${type}` }, number: { code: `${bl.number}` }, id: { code: `${s.id}` } })));
 }
 
@@ -2548,18 +2548,19 @@ export function transferEbl(st: State, a: Actor, shipId: string, docId: string, 
     : hand ? fragment(msg("act.transferEbl.3", { from: { text: from }, toName: { text: toName }, trim: { code: ref.trim() ? `${ref.trim()}` : "" } }))
     : fragment(msg("act.transferEbl.4", { from: { text: from }, toName: { text: toName }, trim: { code: ref.trim() ? `${ref.trim()}` : "" } }));
   addEvent(s, t, said, nameOf(st, a), st.orgs[a.org]?.kind === "bank" || st.orgs[to]?.kind === "bank" ? "banks" : undefined);
-  notify(st, wsOf(st, to), to, step.kind === "return" ? fileTitle(s, b(`eBL returned to you`, `أُعيد إليكم سند الشحن الإلكتروني`)) : fileTitle(s, b(`You hold the eBL`, `لديكم سند الشحن الإلكتروني`)), msg("notice.transferEbl.1", { number: { code: `${doc.number}` }, from: { text: from } }), fileHref(wsOf(st, to), s.id), { mail: "ebl" });
+  const give = step.kind !== "return" && to === s.importer && a.org === s.exporter;
+  notify(st, wsOf(st, to), to, step.kind === "return" ? fileTitle(s, b(`eBL returned to you`, `أُعيد إليكم سند الشحن الإلكتروني`)) : msg("notice.eblHeld.1", { file: { code: s.id } }), msg("notice.transferEbl.1", { number: { code: `${doc.number}` }, from: { text: from } }), fileHref(wsOf(st, to), s.id), { mail: "ebl", ...(give ? { act: "ebl.give" } : {}) });
   // the others on the file see where title is in Sila; only the new holder is e-mailed (above): it has to act. Title
   // passing through the banks is the sale's: outside it, only title reaching the importer is news (the broker collects
   // the delivery order on it)
   // (a straight bill names its consignee and isn't to order: it passes unendorsed, transferred)
   const straight = doc.ebl.form === "straight";
-  const moved = step.kind === "return" ? b("returned", "أُعيد") : straight ? b("transferred", "نُقل") : hand ? b("handed over", "سُلّم") : b("endorsed", "ظُهّر");
+  const moved = step.kind === "return" ? b("returned", "أُعيد") : eblMoved({ form: doc.ebl.form, steps: doc.ebl.steps.slice(0, -1) }, doc.consignee);
   const viaBanks = st.orgs[a.org]?.kind === "bank" || st.orgs[to]?.kind === "bank";
   // (the new holder has its own notice, above)
   if (viaBanks && to !== s.importer) tellParties(st, s, [a.org, to, ...partiesOf(s).filter((p) => p !== s.importer && p !== s.exporter)],
     msg("notice.transferEbl.2", { moved: { text: moved }, file: { code: s.id } }), msg("notice.transferEbl.3", { toName: { text: toName } }));
-  else tellParties(st, s, [a.org, to], msg("notice.transferEbl.2", { moved: { text: moved }, file: { code: s.id } }), msg("notice.transferEbl.3", { toName: { text: toName } }));
+  else tellParties(st, s, [a.org, to], msg("notice.transferEbl.2", { moved: { text: moved }, file: { code: s.id } }), msg("notice.transferEbl.3", { toName: { text: toName } }), undefined, false, give ? "ebl.give" : undefined);
   audit(st, a, wsOf(st, a.org), renderBi(msg("audit.transferEbl.moved", { how: { key: step.kind === "return" ? "return" : straight ? "transfer" : hand ? "hand" : "endorse" }, id: { code: s.id }, to: { text: toName } })));
 }
 

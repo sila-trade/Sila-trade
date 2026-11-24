@@ -60,7 +60,9 @@ export type Act = {
   /** Its opening, or its naming to another company, tells no one from the table: the release mark (its doer told of the
    * approval that opens it, and it opens again with the goods' arrival); the approval (the broker hears the file is ready
    * with the documents that made it so, tellBrokerIfReady); the filing (the broker's next step once it approved); the originals' sending (the seller
-   * holds the full set from the bill's issue, and its page says to send it). A
+   * holds the full set from the bill's issue, and its page says to send it); the eBL's hand-over and surrender (its
+   * holder told the eBL was issued to it, or handed to it); the eBL's issue (its issuer told the draft was approved); the advance's payment (the importer told the
+   * order was accepted). A
    * brokerage newly asked hears of the shipment from its own acts (broker.accept, broker.join). */
   quietOpen?: true;
   /** The e-mail its opening sends its doer (mail.ts: what it asks, and the button), where it isn't news ("update"): the order
@@ -176,7 +178,7 @@ export const ACTS: Act[] = [
   { id: "credit.issue", name: b("Issue the letter of credit", "إصدار الاعتماد المستندي"), source: "UCP 600 Art. 2, 7 (issuing bank); TRADE-FLOWS P4.4",
     by: "bank", asks: "importer", doc: "LC", stage: "credit", done: "credit:in", when: { payment: ["lc"], drawn: false } },
   { id: "advance.pay", name: b("Pay the advance against the proforma invoice", "سداد الدفعة المقدمة مقابل الفاتورة المبدئية"), source: "TRADE-FLOWS P1.1",
-    by: "importer", asks: "supplier", stage: "advance", doc: "SETTLE", done: "advance:said|in:SETTLE", when: { payment: ["advance"], late: false } },
+    by: "importer", asks: "supplier", stage: "advance", doc: "SETTLE", done: "advance:said|in:SETTLE", when: { payment: ["advance"], late: false }, fromRow: true, quietOpen: true },
   { id: "advance.confirm", name: b("Confirm the payment reached your account", "تأكيد وصول الدفعة إلى حسابكم"), source: "TRADE-FLOWS P1.2–P1.3", fromRow: true, mail: "paid",
     by: "supplier", asks: "importer", stage: "advance", done: "advance:received", when: { payment: ["advance"], late: false } },
   { id: "collection.bank", name: b("Name your bank for the collection", "تسمية بنككم للتحصيل"), source: "URC 522 Art. 3 (collecting bank)",
@@ -325,7 +327,7 @@ export const ACTS: Act[] = [
   // (issued once the goods are on board: the carrier knows when, so it may take it up ahead of the planned sailing, told
   // when; with no sailing planned, Sila doesn't hold it at all, as an uploaded transport document)
   { id: "bl.issue", tells: ["broker", "supplier", "issuer", "agent"], source: "DCSA eBL 3.0 (issue); Hague-Visby Rules Art. III(3), (7) (the shipped bill on demand)",
-    by: "issuer", asks: "shipper", stage: "shipping", doc: "BL", done: "in:transport", due: ["bill:approved", "loaded", "shipper:verified"], early: true, if: (st, s) => issuingInSila(st, s) },
+    by: "issuer", asks: "shipper", stage: "shipping", doc: "BL", done: "in:transport", due: ["bill:approved", "loaded", "shipper:verified"], early: true, fromRow: true, quietOpen: true, if: (st, s) => issuingInSila(st, s) },
   // (the company holding the eBL, to pass it on, is registered on Sila and verified: its verification put on hold after the
   // issue, or the eBL reaching it on its link, that comes first; R22b, R22e)
   { id: "holder.verify", source: "Sila's eBL rulebook (verified parties); DCSA eBL 3.0 (platform participants); Law 20/2014 Art. 9, 11",
@@ -346,14 +348,14 @@ export const ACTS: Act[] = [
   { id: "ebl.release", tells: ["broker", "supplier", "issuer", "agent"], source: "DCSA eBL 3.0 (transfer of title); UCP 600 Art. 16; URC 522 Art. 7",
     by: "bank", asks: "importer", stage: "payment", done: "ebl:with-importer", entry: ["bank:released|bank:accepted"], due: ["ebl:to-bank"], when: { payment: BANKS }, exit: ["ebl:paper", "credit:returned", "collection:over"], if: (st, s) => eblOnFile(st, s) || eblInSila(s) },
   { id: "ebl.give", tells: ["broker", "issuer", "agent"], source: "DCSA eBL 3.0 (transfer of title); the sale contract",
-    by: "supplier", asks: "importer", stage: "shipping", done: "ebl:with-importer", due: ["in:transport", "holder:verified"], when: { payment: ["advance", "open", "ncv"] }, exit: ["ebl:paper"], if: (st, s) => eblOnFile(st, s) || eblInSila(s) },
+    by: "supplier", asks: "importer", stage: "shipping", done: "ebl:with-importer", due: ["in:transport", "holder:verified"], when: { payment: ["advance", "open", "ncv"] }, exit: ["ebl:paper"], fromRow: true, quietOpen: true, if: (st, s) => eblOnFile(st, s) || eblInSila(s) },
   // (never once the documents went back to the seller with the eBL: the buyer holds no title to surrender)
   { id: "ebl.surrender", tells: ["broker", "supplier", "issuer"], source: "DCSA eBL 3.0 (surrender for delivery)",
-    by: "importer", asks: "agent", stage: "arrival", done: "ebl:surrendering", due: ["ebl:with-importer", "arrived"], exit: ["ebl:paper", "credit:returned", "collection:over"], if: (st, s) => eblOnFile(st, s) || eblInSila(s) },
+    by: "importer", asks: "agent", stage: "arrival", done: "ebl:surrendering", due: ["ebl:with-importer", "arrived"], exit: ["ebl:paper", "credit:returned", "collection:over"], fromRow: true, quietOpen: true, if: (st, s) => eblOnFile(st, s) || eblInSila(s) },
   { id: "ebl.accept", tells: ["broker", "supplier", "issuer"], source: "DCSA eBL 3.0 (surrender accepted)",
     // (answered by the one it was surrendered to: the agent named then, though it has since declined the delivery order)
     by: "agent", who: (st, s) => eblDocsOf(st, s).map((d) => surrenderAsk(d)).find((x) => !!x && x.why !== "paper")?.to ?? s.agent, asks: "importer",
-    askedBy: (st, s) => eblDocsOf(st, s).map((d) => surrenderAsk(d)).find((x) => !!x && x.why !== "paper")?.by, stage: "arrival", done: "ebl:surrendered", due: ["ebl:surrendering"], exit: ["ebl:paper", "credit:returned", "collection:over"], if: (st, s) => eblOnFile(st, s) || eblInSila(s) },
+    askedBy: (st, s) => eblDocsOf(st, s).map((d) => surrenderAsk(d)).find((x) => !!x && x.why !== "paper")?.by, stage: "arrival", done: "ebl:surrendered", due: ["ebl:surrendering"], exit: ["ebl:paper", "credit:returned", "collection:over"], fromRow: true, if: (st, s) => eblOnFile(st, s) || eblInSila(s) },
   // (goods consigned to the importer's bank, by air or road: released by it once the documents are, URC 522 Art. 10)
   { id: "goods.release", source: "URC 522 Art. 10 (goods consigned to the bank); the bank's release to the importer",
     by: "bank", asks: "importer", tells: ["agent"], stage: "arrival", done: "goods:free", due: ["bank:released|bank:accepted|goods:instructed"], if: (_st, s) => !!bankHoldOf(s) },

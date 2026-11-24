@@ -1,13 +1,13 @@
 import type { MailKind } from "../mail";
 import { counted, edged, fragment, msg, renderBi, type Msg, type Ref } from "../msg";
 import { agencyDecides } from "../agency";
-import { surrenderee } from "../parties";
-import type { BankSet, ChecklistItem, DocType, Shipment, State } from "../types";
+import { byHand, surrenderee } from "../parties";
+import type { BankSet, ChecklistItem, DocType, Shipment, State, Ebl } from "../types";
 import { billForm, billOn, customsAt, DOC, docOn, docsNamed, dueWords, incotermOf, papersFor, sellerCarries, TRANSPORT_ITEMS } from "../catalog";
 import { actName, adviceTotal, chargesOnImporter, creditOf, financedBy, heldOn, instructionWhat, payByOf, presentationDue, presentBy, requestName, returnFreeFrom, unpaidAdvice, unpaidCalls, unpaidInstruction, unpaidInstructionKind } from "../bank";
 import { setAtBank } from "./act-rules";
 import { heldNext } from "../bank-words";
-import { eblHeldDoc, eblPasser, lastEblStep, handOverBy, originalsAt, originalsRecord, originalsSending, originalsLine, originalsReceived, guaranteeStage, guaranteeLine, guaranteeBank, deliveredOnGuarantee, billIssuerOnFile, billShipper, billStage, draftBill, eblBackOnPaper, eblDocsOf, eblInSila, eblLive, eblOf, guaranteeOf, isEbl, originalsToReturn, telexRelease, guaranteeOut } from "../bills";
+import { eblHeldDoc, eblPasser, lastEblStep, handOverBy, originalsAt, originalsRecord, originalsSending, originalsLine, originalsReceived, guaranteeStage, guaranteeLine, guaranteeBank, deliveredOnGuarantee, billIssuerOnFile, billShipper, billStage, draftBill, eblBackOnPaper, eblDocsOf, eblInSila, eblLive, eblOf, guaranteeOf, isEbl, originalsToReturn, telexRelease, guaranteeOut, eblActiveHolder } from "../bills";
 import { actsOf, adviceOf, advanceSentOf, cancelOutcome, collectingOf, collectionDeclinedBy, creditCancelOf, holdReleased, holdingBank, instructionOf, keptOf, maturityAnswer, paysAtMaturity, waiverOf, waives } from "../money";
 import { byDue, stepTitle, type StepKey } from "../process";
 import type { Bi } from "../../i18n";
@@ -23,7 +23,7 @@ import { brokerDeclinedOf, cancellationOf, clearanceParty, isCancelled, lastTurn
 import { eblReady, kybStatus } from "../kyb";
 import { awaitsVerification, bankJoined, byLink, canReclassify, papersMissing, remindable } from "../policy";
 import { fmtDate, kwDay, sentences } from "../../format";
-import { agentOf, AGENT_ISSUES, reusedHere, suppliersOf, deliveredAgainst, askedRecently, CHECK, dueOf, isActionable, rowSender, isDeclared, isDueSoon, isOpen, isOverdue, momentPassed, namedParties, openedSinceAsked, releaseOf, remindedToday, transportDoc, underHouseBill } from "../engine";
+import { agentOf, AGENT_ISSUES, reusedHere, suppliersOf, deliveredAgainst, askedRecently, CHECK, dueOf, isActionable, rowSender, isDeclared, isDueSoon, isOpen, isOverdue, momentPassed, namedParties, openedSinceAsked, releaseOf, remindedToday, transportDoc, underHouseBill, partiesOf } from "../engine";
 import { atCustoms } from "../policy";
 import { CUSTOMS } from "../gov";
 
@@ -837,6 +837,8 @@ const NOTICE: Record<string, (s: Shipment, st: St) => Form | undefined | null> =
   // (the party the clearance is left to, asked to name the brokerage; the seller whose order is still to be read hears of
   // it with the order)
   "broker.name": (s) => clearanceParty(s) === s.exporter && !!s.exporter && !orderOf(s) && !openedShipped(s) ? null : { title: msg("notice.clearanceAsked.1", { org: { org: s.importer } }), mail: "clearance_asked" },
+  // (the eBL surrendered to the agent: what it is to do with it)
+  "ebl.accept": (s, st) => { const x = surrendered(st, s); return x?.by ? { title: msg("notice.askBack.toYou", { file: { code: s.id } }), body: msg("notice.askBack.3", { holder: { text: shortOf2(st, x.by) }, order: { docType: "DO" } }), mail: "ebl" } : undefined; },
   // (the originals' receipt opens as they are sent: their sending is the news)
   "originals.receive": (s, st) => originalsSentNews(st, s),
 };
@@ -880,6 +882,15 @@ const brokerNamedNews = (st: St, s: Shipment): Form | undefined => {
       : st.orgs?.[id]?.member ? { en: "Sign its appointment: the shipment goes to it once it accepts.", ar: "وقّعوا تفويضه، وتُسلَّم إليه الشحنة عند قبوله." }
       : { en: "It isn't on Sila yet: Sila invited it. Once it registers, you sign its appointment.", ar: "ليس في صلة بعد، وقد دعته صلة. وعند تسجيله توقّعون تفويضه." }]) };
 };
+/** How title passed on an eBL, by the step that passed it: a straight bill transferred, one to a named party's order
+ * handed over to that party, endorsed from there on (parties.ts byHand). */
+export const eblMoved = (e: { form: "to_order" | "straight"; steps: { to: string }[] }, consignee?: string): Bi =>
+  e.form === "straight" ? { en: "transferred", ar: "نُقل" } : byHand(e, consignee) ? { en: "handed over", ar: "سُلّم" } : { en: "endorsed", ar: "ظُهّر" };
+/** How title passed by the eBL's last step. */
+const eblMovedLast = (d: { ebl?: Ebl; consignee?: string }) => { const e = eblOf(d)!; return eblMoved({ form: e.form, steps: e.steps.slice(0, -1) }, d.consignee); };
+/** The file's eBL surrendered for delivery: the document, who surrendered it and to whom. */
+const surrendered = (st: St, s: Shipment) => { const d = eblDocsOf(st, s).find((x) => !!lastEblStep(x, "surrendered")), step = lastEblStep(d, "surrendered"); return d && step ? { d, by: step.by, to: step.to } : undefined; };
+const shortOf2 = (st: Partial<Pick<State, "orgs">>, org: string): Bi => st.orgs?.[org]?.short ?? { en: org, ar: org };
 /** An act's notice: its title, and its own line and e-mail where it has them (`mail` null: a notice with no e-mail). */
 type Form = Msg | { title: Msg; body?: Msg; mail?: MailKind | null; href?: string; lines?: Bi[] };
 /** An act's notice form once done, where its words to those told are its own: the payer told its payment arrived. */
@@ -897,6 +908,23 @@ const DONE: Record<string, (s: Shipment, st: St, to: string, by: string) => Form
   // named, to the importer)
   "broker.accept": (s, _st, to, by) => to === s.importer ? { title: msg("notice.acceptShipment.1", { org: { org: by, role: true }, file: { code: s.id } }), body: msg("notice.acceptShipment.2"), mail: "appointment_answered" } : null,
   "broker.name": (s, st, to) => to === s.importer ? brokerNamedNews(st, s) : undefined,
+  // (the eBL issued, to the importer and its shipper: its number and who holds it, under the title that names it)
+  "bl.issue": (s, st, to) => { const d = eblDocsOf(st, s)[0], holder = eblActiveHolder(st, s);
+    if (!d || !holder || (to !== s.importer && to !== billShipper(s))) return null;
+    return { title: msg("notice.toldTaken.1", { what: { text: renderBi(msg("wentAhead.issued", { type: { docType: "EBL", short: true } }), { st: st as never, s }) }, file: { code: s.id } }),
+      body: to === holder ? msg("notice.eblIssued.heldYou", { number: { code: d.number } }) : msg("notice.eblIssued.held", { number: { code: d.number }, holder: { org: holder } }), mail: "bill_of_lading" }; },
+  // (the eBL handed to the importer: the new holder by e-mail, who has to act; the others see where title is, on the
+  // file, no e-mail, nor those on a link)
+  "ebl.give": (s, st, to, by) => { const d = eblHeldDoc(st, s, s.importer);
+    if (!d) return undefined;
+    if (to === s.importer) return { title: msg("notice.eblHeld.1", { file: { code: s.id } }), body: msg("notice.transferEbl.1", { number: { code: d.number }, from: { text: shortOf2(st, by) } }), mail: "ebl" };
+    if (byLink(st as never, to) || !partiesOf(s).includes(to)) return null;
+    return { title: msg("notice.transferEbl.2", { moved: { text: eblMovedLast(d) }, file: { code: s.id } }), body: msg("notice.transferEbl.3", { toName: { text: shortOf2(st, s.importer) } }), mail: null }; },
+  // (the eBL surrendered, and the surrender accepted: to the file's parties, the line not among them; no e-mail, nor to
+  // those on a link)
+  "ebl.surrender": (s, st, to) => { const x = surrendered(st, s);
+    return !x || byLink(st as never, to) || !partiesOf(s).includes(to) ? null : { title: msg("notice.askBack.surrendered", { file: { code: s.id } }), body: msg("notice.askBack.1", { them: { text: shortOf2(st, x.to) } }), mail: null }; },
+  "ebl.accept": (s, st, to, by) => byLink(st as never, to) || !partiesOf(s).includes(to) ? null : { title: msg("notice.answerSurrender.3", { file: { code: s.id } }), body: msg("notice.answerSurrender.4", { order: { docType: "DO" }, by: { text: shortOf2(st, by) } }), mail: null },
   // (the originals sent: who, what, how)
   "originals.send": (s, st) => originalsSentNews(st, s),
   // (the bills in: the broker given one for the delivery order, or one to go to the agent for the guarantee; the agent
@@ -990,7 +1018,8 @@ export function actNotices(st: St & Pick<State, "mandates">, s: Shipment, before
     else if (a.state === "waiting" && !!w && w.org !== a.org && !!a.org && !a.offline && !a.act.optional && !a.act.quietOpen && !NOTICE[a.act.id] && !acted.has(a.org)) todo.push({ to: a.org, title: actMsg(s, a, "do", st), act: key(a), mail: "update" });
     // (a document given to another company to send or issue: the importer and its broker hear who does, and the seller
     // too for the transport document, its goods going to that carrier)
-    const named = row ?? (a.act.doc && TRANSPORT_ITEMS.includes(a.act.doc) ? s.checklist.find((i) => i.type === a.act.doc) : undefined);
+    // (a row's: the bill issued in Sila has its issuer named by its own notice, actions.ts askLine)
+    const named = row;
     if (named && a.state !== "done" && !!w && !!a.org && w.org !== a.org)
       for (const to of [s.importer, s.broker, ...(TRANSPORT_ITEMS.includes(named.type) ? [s.exporter] : [])])
         if (to && to !== a.org && !acted.has(to)) told.push({ to, title: msg("title.askLine.2", { billOn: { text: named.label }, id: { org: a.org } }), act: key(a), mail: "update" });
