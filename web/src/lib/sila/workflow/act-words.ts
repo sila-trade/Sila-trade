@@ -2,7 +2,7 @@ import type { MailKind } from "../mail";
 import { counted, edged, fragment, msg, renderBi, type Msg, type Ref } from "../msg";
 import { agencyDecides } from "../agency";
 import { byHand, surrenderee } from "../parties";
-import type { BankSet, ChecklistItem, DocType, Shipment, State, Ebl } from "../types";
+import { throughBanks, type BankSet, type ChecklistItem, type DocType, type Shipment, type State, type Ebl } from "../types";
 import { billForm, billOn, customsAt, DOC, docOn, docsNamed, dueWords, incotermOf, papersFor, sellerCarries, TRANSPORT_ITEMS } from "../catalog";
 import { actName, adviceTotal, chargesOnImporter, creditOf, financedBy, heldOn, instructionWhat, payByOf, presentationDue, presentBy, requestName, returnFreeFrom, unpaidAdvice, unpaidCalls, unpaidInstruction, unpaidInstructionKind } from "../bank";
 import { setAtBank } from "./act-rules";
@@ -14,7 +14,7 @@ import type { Bi } from "../../i18n";
 import { eblToAmend } from "./trace";
 import { actsNow, leadAct, orgIn, producers, stepsNow, strayHold, TIMES, type ActNow, type Acts } from "./acts";
 import { hadEarlier, releasePlan, seesDoc, usersOf } from "../view";
-import { previousVersion, amendmentAsked, docIn, fromQuestion, questionOpen, questionThread, keptByImporter, requestSent, rowDoc, rowDocId, rowQuestion, rowReason, sentBack } from "../rows";
+import { previousVersion, amendmentAsked, docIn, fromQuestion, questionOpen, questionThread, keptByImporter, requestSent, rowDoc, rowDocId, rowQuestion, rowReason, refusingBank, sentBack, sentBackBy } from "../rows";
 import { customsQuestions, declarationOf, declStage } from "../declared";
 import { dutyOnFiling } from "../filing";
 import { arFem, listIn, lowerFirst, upperFirst } from "../../i18n";
@@ -58,6 +58,9 @@ export function actMsg(s: Shipment, a: ActNow, form: "do" | "other" | "done" | "
       asked: { key: adv ? "yes" : "no" }, amount: { code: adv ? adviceTotal(adv) : "" } }); }
   // (the shipper asked for a change to the line's draft: its own fix, in the shipper's words; DCSA eBL 3.0 (draft))
   if (a.act.id === "bl.draft" && form === "do" && changesAsked(s)) return msg("plan.bl.changes", { shipper: { org: billShipper(s) ?? s.exporter } });
+  // (the broker named by whoever the importer left the clearance to: the shipment it is named for, as its link reads it;
+  // CI release run 399, clearance)
+  if (a.act.id === "broker.name" && form === "do") return msg("lead.planOf.71", { file: { code: s.id } });
   // (a company's verification: as it stands with Sila, its own step)
   if (a.act.id.endsWith(".verify")) return verifyMsg(a, form, st);
   // (an act's entry is its id's, with the values it names: held to the table by the act words test)
@@ -131,7 +134,11 @@ const ACT_BODY: Record<string, (st: St, s: Shipment, now: number) => Msg | Msg[]
     : msg("lead.planOf.642", { incoterm: { code: s.incoterm ?? "" }, sellers: { list: suppliersOf(s).map((o) => ({ org: o })) }, part2: { text: modeTerms(s.mode).booked } }),
   // (what each agency decided on the goods from its own system, with its reference; a re-test keeps them held until the
   // results; agency-paths)
-  "release.record": (st, s) => { const d = agencyDecides(st as never, s); return d.en.trim() ? msg("notice.applyRules.2", { note: { text: { en: d.en.trim().replace(/[.\s]+$/, ""), ar: d.ar.trim().replace(/[.\s]+$/, "") } } }) : undefined; },
+  // (and where the declaration stands first: approved, the broker files it in the customs system; CI release run 399, road)
+  "release.record": (st, s) => { const d = agencyDecides(st as never, s), decl = declarationOf(s), at = decl.filedAt ?? decl.approvedAt;
+    const said = [...(s.broker && at ? [msg("plan.release.declared", { filed: { key: decl.filedAt ? "yes" : "no" }, broker: { org: s.broker }, at: { date: at }, no: { code: decl.tempNo ?? "none" } })] : []),
+      ...(d.en.trim() ? [msg("notice.applyRules.2", { note: { text: { en: d.en.trim().replace(/[.\s]+$/, ""), ar: d.ar.trim().replace(/[.\s]+$/, "") } } })] : [])];
+    return said.length ? said : undefined; },
   // (the company the importer left the clearance to names the brokerage: one the importer appointed takes the shipment once
   // it accepts, one new to it the importer appoints first; one that declined, said first with its reason; Y3-d)
   "broker.name": (_st, s) => msg("lead.planOf.73", { name: { org: s.importer } }),
@@ -154,15 +161,23 @@ const ACT_BODY: Record<string, (st: St, s: Shipment, now: number) => Msg | Msg[]
   // (its bank's transfer confirmation in: the seller checks the money against it)
   "advance.confirm": (st, s) => { const mt = s.checklist.find((i) => i.type === "SETTLE" && docIn(i)), doc = rowDoc(st, mt);
     const said = advanceSentOf(s);
-    // (a transfer confirmation that differs from the proforma says so: the seller reads how in Sila before it confirms)
-    const part2 = { code: doc?.number ? ` ${doc.number}` : "" }, off = s.checks.some((c) => c.key === "transfer" && c.state !== "pass");
-    return mt ? (off ? msg("plan.advance.sentOff", { part2, proforma: { docType: "PROFORMA" } }) : msg("lead.planOf.608", { part2 })) : said ? msg("lead.planOf.606", { day: { date: said.on } }) : undefined; },
+    // (a transfer confirmation that differs from the proforma says how, the account or the currency it went in, before the
+    // seller confirms what reached it; CI release run 399, defects-money)
+    const part2 = { code: doc?.number ? ` ${doc.number}` : "" }, off = s.checks.find((c) => c.key === "transfer" && c.state !== "pass");
+    const how = off ? msg("notice.applyRules.2", { note: { text: { en: upperFirst(off.detail.en.replace(/[.\s]+$/, "")), ar: off.detail.ar.replace(/[.\s]+$/, "") } } }) : undefined;
+    return mt ? (how ? [msg("lead.planOf.608", { part2 }), how] : msg("lead.planOf.608", { part2 })) : said ? msg("lead.planOf.606", { day: { date: said.on } }) : undefined; },
   // (what the proforma asks before shipment, and by when where it states its validity: Sila names no figure)
   "advance.pay": (st, s, now) => { const pf = rowDoc(st, s.checklist.find((x) => x.type === "PROFORMA" && docIn(x)));
     return msg("lead.planOf.680", { valid: { key: pf?.validUntil ? "yes" : "no" }, validUntil: { date: pf?.validUntil ?? new Date(now).toISOString() } }); },
   // (the goods taken against the bank's shipping guarantee: the original bills, once in, go one to the agent for it)
   // (only once the agent has delivered against it, as the line says: before then the guarantee is only recorded)
-  "originals.receive": (st, s) => { const g = guaranteeOf(s); if (!g || !s.agent || !deliveredOnGuarantee(s)) return undefined;
+  "originals.receive": (st, s) => { const g = guaranteeOf(s);
+    // (outside the banks, the original bills on their way to it by courier: who sent them, and why it records them; the
+    // delivery order is collected against one; CI release run 399, advance-paper)
+    if (!g || !s.agent || !deliveredOnGuarantee(s)) { const sent = originalsSending(s), from = originalsOwed(st, s)?.from ?? s.exporter;
+      if (!sent || throughBanks(s)) return undefined;
+      return msg("plan.originals.receive.body", { name: { org: from, role: true }, courier: { code: sent.courier?.trim() || "none" }, day: { date: sent.at }, ref: { code: sent.ref?.trim() || "none" },
+        broker: { org: s.broker ?? s.importer, role: true }, order: { docType: "DO" }, agent: { text: (s.agent ? st.orgs?.[s.agent]?.short : undefined) ?? agentOf(st as never, s) } }); }
     const from = originalsOwed(st, s)?.from ?? s.exporter, sent = originalsSending(s);
     const where = sent ? msg("lead.planOf.215", { name: { org: from, role: true }, courier: { code: sent.courier ?? "" }, day: { date: sent.at } }) : msg("lead.planOf.216", { name: { org: from, role: true } });
     return msg("lead.planOf.219", { agent: { org: s.agent, role: true }, bank: { org: g.bank ?? s.bank ?? s.importer, owns: true }, ref: { code: g.ref }, where: { msg: where } }); },
@@ -540,11 +555,14 @@ function owed(st: St, s: Shipment, org: string, owner: string, now: number): { l
     : momentPassed(s, one.due, now) ? sentence(msg("lead.planOf.892", { start: { key: "yes" }, m: { key: one.due === "before_shipping" ? "ship" : one.due === "before_arrival" ? "arrive" : "other" } }))
     : one.due === "before_shipping" ? sentence(msg("lead.planOf.889", { start: { key: "yes" } })) : one.due === "before_arrival" && s.eta ? sentence(msg("lead.planOf.890", { start: { key: "yes" } }))
     : s.eta ? sentence(msg("lead.planOf.891", { start: { key: "yes" } })) : msg("plan.noDueYet");
+  // (a document of theirs sent back for correction: who asked for it and why, as its row says; CI release run 399, defects)
+  const back = theirs.filter((i) => sentBack(i) && !refusingBank(i)).flatMap((i) => { const by = sentBackBy(i), o = by ? (st as Partial<Pick<State, "people">>).people?.[by]?.org : undefined, why = rowReason(i);
+    return o && why ? [msg("plan.owed.corrected", { asker: { org: o, role: true }, doc: { docType: i.type }, reason: { text: { en: why.en.replace(/[.\s]+$/, ""), ar: why.ar.replace(/[.\s]+$/, "") } } })] : []; });
   // (the others it waits on now, each named once)
   const rest = [...new Set(acts.filter((a) => a.state === "open" && !!a.row && !a.offline && !!a.org && a.org !== owner && a.org !== org).map((a) => a.org!))];
   const reminded = remindedToday(st.requests, s, owner, now), asked = askedRecently(st.requests, s, owner, now);
   const canRemind = (org === s.importer || org === s.broker) && theirs.some((i) => isDueSoon(i, now)) && !reminded && !asked && remindable(st as never, s, owner);
-  return { lines: [first, ...asking(st, s, org, owner, now), ...(rest.length ? [msg("plan.alsoWaiting", { orgs: { list: rest.map((o) => ({ org: o })) } })] : [])],
+  return { lines: [first, ...back, ...asking(st, s, org, owner, now), ...(rest.length ? [msg("plan.alsoWaiting", { orgs: { list: rest.map((o) => ({ org: o })) } })] : [])],
     last: theirs.some((i) => isOverdue(i, now)) && canRemind ? msg("lead.planOf.800") : msg("lead.planOf.801") };
 }
 
@@ -838,10 +856,13 @@ const NOTICE: Record<string, (s: Shipment, st: St) => Form | undefined | null> =
   "carriage.book": (s) => orgIn(s, "booking") === s.importer ? null : undefined,
   // (paid in advance: the transfer confirmation in, its line the page's; or the buyer's word it paid, its line its own,
   // the page's saying it again)
-  "advance.confirm": (s, st) => s.checklist.some((i) => i.type === "SETTLE" && docIn(i))
-    ? msg("notice.submitDocument.4", { proforma: { docType: "PROFORMA" }, org: { org: s.importer, role: true } })
+  "advance.confirm": (s, st) => { const mt = s.checklist.find((i) => i.type === "SETTLE" && docIn(i)), doc = mt ? rowDoc(st, mt) : undefined;
+    // (a transfer that differs from the proforma: the e-mail says so and sends the seller to Sila, its page saying how;
+    // never the account itself in an e-mail; manual run 9, M133)
+    const off = s.checks.some((c) => c.key === "transfer" && c.state !== "pass"), title = msg("notice.submitDocument.4", { proforma: { docType: "PROFORMA" }, org: { org: s.importer, role: true } });
+    return mt ? (off ? { title, body: msg("plan.advance.sentOff", { part2: { code: doc?.number ? ` ${doc.number}` : "" }, proforma: { docType: "PROFORMA" } }) } : title)
     // (as news: the "paid" e-mail's ask would say its line again)
-    : { title: msg("notice.markPaid.1", { imp: { text: st.orgs?.[s.importer]?.short ?? { en: s.importer, ar: s.importer } }, file: { code: s.id } }), body: msg("notice.markPaid.2"), mail: "update" },
+    : { title: msg("notice.markPaid.1", { imp: { text: st.orgs?.[s.importer]?.short ?? { en: s.importer, ar: s.importer } }, file: { code: s.id } }), body: msg("notice.markPaid.2"), mail: "update" }; },
   // (the brokerage asked to clear the shipment: on its requests, with what the shipment is)
   "broker.accept": (s, st) => ({ title: msg("notice.askBroker.1", { importer: { org: s.importer }, file: { code: s.id } }), body: msg("notice.askBroker.2"),
     mail: "appointment_asked", href: "/broker/requests/", lines: [askBrokerLine(st, s)] }),

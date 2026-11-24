@@ -178,7 +178,8 @@ function placeOf(s: Shipment, me: Me, a: ActNow, label: (m: Msg) => string, mess
     case "file.close": return { primary: { kind: "close", label: label(msg("plan.file.close", { form: { key: "do" }, org: { org: s.importer } })) }, secondary: message(s.exporter) };
     case "originals.return": return { primary: { kind: "link", href: "#originals-back", label: label(msg("lead.planOf.251")) } };
     case "originals.send": return { primary: { kind: "link", href: "#originals", label: label(msg("lead.planOf.251")) } };
-    case "originals.receive": return { primary: { kind: "billsIn", label: label(msg("lead.planOf.220")) } };
+    // (the goods in before the original bills: the importer's bank's shipping guarantee may stand in, offered beside it)
+    case "originals.receive": return { primary: { kind: "billsIn", label: label(msg("lead.planOf.220")) }, ...(canRecordGuarantee(st, s, me.actor) ? { secondary: { kind: "guarantee", label: label(msg("lead.planOf.90")) } } : {}) };
     // (the eBL's own page: its link's for a company working from one, its workspace's otherwise)
     // (verified from its link where it works from one, else on its account's papers)
     // (the eBL's holder: registers from its link first; then gives its papers on its account, a member, else from its link)

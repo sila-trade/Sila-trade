@@ -568,8 +568,13 @@ export const actsSeenOf = (s: Pick<Shipment, "actsSeen">) => s.actsSeen;
  * says the viewer may not know it (a company its view doesn't name, a bank's dealings with the parties to the sale). */
 export function actsSeenBy(st: Pick<State, "requests" | "notices" | "bankSets" | "docs" | "orgs">, s: Shipment, now: number, knows: (org: string, act: Act) => boolean): ActsSeen {
   const acts = actsNow(st, s, now);
-  return { events: [...acts.events ?? []], acts: acts.map((a) => ({ id: a.act.id, ...(a.row ? { row: a.row } : {}), ...(a.org && knows(a.org, a.act) ? { org: a.org } : {}), state: a.state, on: a.on, ...(a.offline ? { offline: true as const } : {}) })) };
+  // (what a view carries is the file's own records alone, the same read whole or a file at a time: never an event worked
+  // out from the viewer's own notices, which a file read alone doesn't load; no act waits on it. CI release run 399, the
+  // broker's file merged against its whole read)
+  return { events: [...acts.events ?? []].filter((e) => !VIEWER_EVENTS.includes(e)), acts: acts.map((a) => ({ id: a.act.id, ...(a.row ? { row: a.row } : {}), ...(a.org && knows(a.org, a.act) ? { org: a.org } : {}), state: a.state, on: a.on, ...(a.offline ? { offline: true as const } : {}) })) };
 }
+/** Events worked out from what a viewer's own lists hold (its notices), not the file's records. */
+const VIEWER_EVENTS = ["told:ready"];
 /** The steps of a file that are the sale's and its banks' to know: its credit, its advance, its payment. */
 export const MONEY_STAGES: StepKey[] = ["credit", "advance", "payment"];
 
