@@ -1696,7 +1696,7 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
     if (!failed && isAsk(it) && it.asker && it.asker !== s.importer && it.asker !== a.org && st.orgs[it.asker])
       notify(st, wsOf(st, it.asker), it.asker, msg("notice.submitDocument.6", { by: { org: a.org, role: true }, what: { text: what, noun: true }, file: { code: s.id } }),
         // (a bank hears it by its own e-mail, as it hears of its credit or collection: it works from its link)
-        fileLine(s), fileHref(wsOf(st, it.asker), s.id), { mail: st.orgs[it.asker].kind === "bank" ? "bank" : "update" });
+        fileLine(s), fileHref(wsOf(st, it.asker), s.id), { mail: st.orgs[it.asker].kind === "bank" ? "bank" : "update", act: `send.${key}` });
     // (and whoever its sender shared it with as it sent it, the first version only: shareAsk)
     if (!failed && isAsk(it) && it.sharedWith?.length && doc.version === 1) tellShared(st, s, a.org, it, it.sharedWith);
     // (the importer as its asker or its sender: shared with it, it hears that instead, tellShared)
@@ -1708,10 +1708,10 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
     // (an ask's document goes on to nobody)
     // a corrected version replacing one the importer had: said as a correction, with what it changed (the owner, 7 Nov)
     else if (importers && corrected) tellImporterOf(st, s, a, fileTitle(s, renderBi(msg("title.submitDocument.corrected", { what: { text: what, noun: true } }))),
-      changed ? msg("notice.submitDocument.12", { by: { text: by }, changed: { text: changed } }) : msg("notice.submitDocument.13", { by: { text: by } }), "update");
+      changed ? msg("notice.submitDocument.12", { by: { text: by }, changed: { text: changed } }) : msg("notice.submitDocument.13", { by: { text: by } }), "update", `send.${key}`);
     else if (importers && s.autoRelease && !isAsk(it)) tellImporterOf(st, s, a, fileTitle(s, renderBi(msg("title.submitDocument.submitted", { what: { text: what, noun: true } }))),
-      renderBi(msg("act.submitDocument.2", { fem: { key: fem ? "yes" : "no" }, by: { text: by } })));
-    else if (importers) tellImporterOf(st, s, a, fileTitle(s, renderBi(msg("title.submitDocument.submitted", { what: { text: what, noun: true } }))), msg("notice.submitDocument.8", { by: { text: by } }), "received");
+      renderBi(msg("act.submitDocument.2", { fem: { key: fem ? "yes" : "no" }, by: { text: by } })), undefined, `send.${key}`);
+    else if (importers) tellImporterOf(st, s, a, fileTitle(s, renderBi(msg("title.submitDocument.submitted", { what: { text: what, noun: true } }))), msg("notice.submitDocument.8", { by: { text: by } }), "received", `send.${key}`);
   }
   tellBrokerIfReady(st, s);
   // the supplier's first document takes the order on, when it hadn't answered it

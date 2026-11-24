@@ -390,6 +390,8 @@ export const MESSAGES = {
   "notice.submitDocument.6": { en: "{by} sent the {what} you asked for · {file}", ar: "أرسل {by} ما طلبتموه: {what} · {file}", p: { by: "org", what: "text", file: "code" }, moved: true },
   "notice.submitDocument.7": { en: "{what} needs correction · {file}", ar: "{what} بحاجة إلى تصحيح · {file}", p: { what: "text", file: "code" }, moved: true },
   "notice.submitDocument.8": { en: "By {by}", ar: "من {by}", p: { by: "text" }, moved: true },
+  "notice.submitDocument.in": { en: "{what} submitted · {file}", ar: "{what, select, f {قُدّمت} other {قُدّم}} {what} · {file}", p: { what: "text", file: "code" } },
+  "notice.submitDocument.fixed": { en: "{what} corrected · {file}", ar: "{what, select, f {صُحّحت} other {صُحّح}} {what} · {file}", p: { what: "text", file: "code" } },
   "notice.eblHeld.1": { en: "You hold the eBL · {file}", ar: "لديكم سند الشحن الإلكتروني · {file}", p: { file: "code" } },
   "notice.askBack.toYou": { en: "eBL surrendered to you for delivery · {file}", ar: "سُلّم إليكم سند الشحن الإلكتروني لاستلام البضاعة · {file}", p: { file: "code" } },
   "notice.askBack.surrendered": { en: "eBL surrendered for delivery · {file}", ar: "سُلّم سند الشحن لاستلام البضاعة · {file}", p: { file: "code" } },

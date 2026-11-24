@@ -304,7 +304,7 @@ export const ACTS: Act[] = [
     if: (st, s) => originalsOwed(st, s)?.how !== undefined && originalsOwed(st, s)?.how !== "bank" && !(s.payment === "lc" && eucp(st, s)) },
   { id: "originals.receive", source: "TRADE-FLOWS P1.4–P1.5 (handed in for the delivery order)",
     by: "importer", tells: ["broker"], stage: "shipping", done: "bill:in", due: ["originals:sent"], exit: ["goods:released"], fromRow: true, if: (st, s) => !!originalsOwed(st, s)?.bills && originalsOwed(st, s)?.how !== "bank" && !throughBanks(s) },
-  { id: "carriage.book", fromRow: true, quietOpen: true, source: "Incoterms 2020 B4 (the buyer contracts the carriage under E and F terms); TRADE-FLOWS S5",
+  { id: "carriage.book", fromRow: true, source: "Incoterms 2020 B4 (the buyer contracts the carriage under E and F terms); TRADE-FLOWS S5",
     // (booked once the goods may be loaded: the deal struck, and under a credit or an advance the credit in or the money
     // received; the owner's runs: the forwarder waits for the proforma, then the payment or the credit)
     by: "booking", stage: "shipping", done: "loaded|in:transport", entry: ["loaded"], when: { books: ["buyer"] }, outside: true },
@@ -438,8 +438,9 @@ export type Acts = ActNow[] & { events?: Set<string> };
  * (the importer's side, for what the law or the deal calls for). Rows held by customs or an agency are theirs, not a
  * party's act.
  */
-/** An act whose notices go from its row (`fromRow`); a document's sending, not yet. */
-export const fromRow = (id: string) => !id.startsWith("send.") && !!ACTS.find((a) => a.id === id)?.fromRow;
+/** An act whose notices go from its row (`fromRow`), and a document's sending; a request for documents and who sends one
+ * in another's place ("asks", "named", act-words.ts actNotices), not yet. */
+export const fromRow = (id: string) => id.startsWith("send.") || !!ACTS.find((a) => a.id === id)?.fromRow;
 
 export function docActs(s: Shipment): Act[] {
   const roleOf = (org: string): Role | undefined => org === s.exporter || s.suppliers?.includes(org) ? "supplier" : org === s.importer ? "importer"

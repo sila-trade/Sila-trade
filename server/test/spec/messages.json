@@ -3967,6 +3967,24 @@
    "mail": []
   },
   {
+   "en": "Book the carriage",
+   "ar": "احجزوا الشحن",
+   "to": [
+    "forwarder"
+   ],
+   "mail": []
+  },
+  {
+   "en": "Book the carriage · {file}",
+   "ar": "احجزوا الشحن · {file}",
+   "to": [
+    "forwarder"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
    "en": "Cancelled · {file}",
    "ar": "أُلغي · {file}",
    "to": [

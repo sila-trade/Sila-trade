@@ -13,17 +13,18 @@ import { byDue, stepTitle, type StepKey } from "../process";
 import type { Bi } from "../../i18n";
 import { actsNow, leadAct, orgIn, producers, stepsNow, strayHold, TIMES, type ActNow, type Acts } from "./acts";
 import { hadEarlier, releasePlan, seesDoc, usersOf } from "../view";
-import { amendmentAsked, docIn, fromQuestion, questionOpen, questionThread, keptByImporter, requestSent, rowDoc, rowDocId, rowQuestion, rowReason, sentBack } from "../rows";
+import { previousVersion, amendmentAsked, docIn, fromQuestion, questionOpen, questionThread, keptByImporter, requestSent, rowDoc, rowDocId, rowQuestion, rowReason, sentBack } from "../rows";
 import { customsQuestions, declarationOf, declStage } from "../declared";
 import { dutyOnFiling } from "../filing";
-import { listIn, lowerFirst, upperFirst } from "../../i18n";
+import { arFem, listIn, lowerFirst, upperFirst } from "../../i18n";
+import { versionChanges } from "../doc-words";
 import { modeTerms } from "../mode-words";
 import { originalsOwed, originalsWhat, sentSet } from "../originals";
 import { brokerDeclinedOf, cancellationOf, clearanceParty, isCancelled, lastTurnedDown, namedBroker, openedShipped, orderAnswer, orderOf } from "../stage";
 import { eblReady, kybStatus } from "../kyb";
 import { awaitsVerification, bankJoined, byLink, canReclassify, papersMissing, remindable } from "../policy";
 import { fmtDate, kwDay, sentences } from "../../format";
-import { agentOf, AGENT_ISSUES, reusedHere, suppliersOf, deliveredAgainst, askedRecently, CHECK, dueOf, isActionable, rowSender, isDeclared, isDueSoon, isOpen, isOverdue, momentPassed, namedParties, openedSinceAsked, releaseOf, remindedToday, transportDoc, underHouseBill, partiesOf } from "../engine";
+import { isAsk, agentOf, AGENT_ISSUES, reusedHere, suppliersOf, deliveredAgainst, askedRecently, CHECK, dueOf, isActionable, rowSender, isDeclared, isDueSoon, isOpen, isOverdue, momentPassed, namedParties, openedSinceAsked, releaseOf, remindedToday, transportDoc, underHouseBill, partiesOf } from "../engine";
 import { atCustoms } from "../policy";
 import { CUSTOMS } from "../gov";
 
@@ -825,6 +826,9 @@ export function stepWords(st: St, s: Shipment, now: number): StepWords[] {
 /** An act's notice form, where its opening is news to its doer before it is a task: who sends what (the order). */
 const NOTICE: Record<string, (s: Shipment, st: St) => Form | undefined | null> = {
   "order.accept": (s) => msg("notice.orderSent.1", { importer: { org: s.importer, role: true } }),
+  // (the importer's forwarder is told to book once it may: its own act, as practice has it, never the deal's terms; the
+  // importer booking its own carriage reads it on its page)
+  "carriage.book": (s) => orgIn(s, "booking") === s.importer ? null : undefined,
   // (paid in advance: the transfer confirmation in, its line the page's; or the buyer's word it paid, its line its own,
   // the page's saying it again)
   "advance.confirm": (s, st) => s.checklist.some((i) => i.type === "SETTLE" && docIn(i))
@@ -908,7 +912,8 @@ const draftAnswer = (st: St, s: Shipment, now?: number, approved = true): Msg =>
 type Form = Msg | { title: Msg; body?: Msg; mail?: MailKind | null; href?: string; lines?: Bi[] };
 /** An act's notice form once done, where its words to those told are its own: the payer told its payment arrived. */
 const DONE: Record<string, (s: Shipment, st: St, to: string, by: string, now?: number) => Form | undefined | null> = {
-  "advance.confirm": (s, st, to) => to === s.importer ? msg("notice.confirmPayment.1", { seller: { text: st.orgs?.[s.exporter]?.short ?? { en: s.exporter, ar: s.exporter } }, file: { code: s.id } }) : undefined,
+  // (the payment is between the buyer and its seller: the forwarder hears only that its booking opens, NOTICE)
+  "advance.confirm": (s, st, to) => to === s.importer ? msg("notice.confirmPayment.1", { seller: { text: st.orgs?.[s.exporter]?.short ?? { en: s.exporter, ar: s.exporter } }, file: { code: s.id } }) : to === s.forwarder ? null : undefined,
   // (customs' review is news on the desk alone: no e-mail)
   "customs.review": (s) => ({ title: msg("notice.markReviewed.1", { file: { code: s.id } }), mail: null }),
   // (customs' desk hears who files it; the importer, the agencies' decisions with it)
@@ -961,8 +966,32 @@ export const NEWS: Record<string, (s: Shipment) => Msg> = {
   "advance.confirm": () => msg("notice.confirmPayment.2"),
 };
 
+/**
+ * A document in, as the importer hears it (actions.ts submitDocument): submitted, corrected with what changed, or in and
+ * sent on as it came (the day's e-mail tells that); and the company that asked for it, that it is in. Those it then goes
+ * to hear it from its sending on (actions.ts sendDocs), the importer's act.
+ */
+function sentForm(s: Shipment, st: St, to: string, by: string, row: ChecklistItem): Form | null {
+  const doc = rowDoc(st, row);
+  if (!doc) return null;
+  const what = row.type === "OTHER" ? row.label : docOn(s, row.type), file = { code: s.id }, ask = isAsk(row);
+  if (to === s.importer) {
+    // (another company's ask: the importer hears it only where it asked or sent it itself, engine.ts isAsk)
+    if (ask && row.asker !== s.importer && row.owner !== s.importer) return null;
+    const name = { text: { ...shortOf(st, by), org: by } }, was = doc.version > 1 && st.docs ? previousVersion({ docs: st.docs }, doc) : undefined;
+    // (a corrected version replacing one the importer had: said as a correction, with what it changed; the owner, 7 Nov)
+    if (was) { const changed = versionChanges(was, doc, s.mode);
+      return { title: msg("notice.submitDocument.fixed", { what: { text: what, noun: true }, file }), body: changed ? msg("notice.submitDocument.12", { by: name, changed: { text: changed } }) : msg("notice.submitDocument.13", { by: name }) }; }
+    if (s.autoRelease && !ask) return { title: msg("notice.submitDocument.in", { what: { text: what, noun: true }, file }), body: msg("act.submitDocument.2", { fem: { key: arFem(what.ar) ? "yes" : "no" }, by: name }), mail: null };
+    return { title: msg("notice.submitDocument.in", { what: { text: what, noun: true }, file }), body: msg("notice.submitDocument.8", { by: name }), mail: "received" };
+  }
+  // (a document another company asked for is that company's: it hears it is in; a bank by its own e-mail)
+  if (ask && row.asker === to) return { title: msg("notice.submitDocument.6", { by: { org: by, role: true }, what: { text: what, noun: true }, file }), mail: st.orgs?.[to]?.kind === "bank" ? "bank" : "update" };
+  return null;
+}
+
 /** A notice the act table sends: to whom, what it says, the e-mail it makes, and the documents it asks for (their rows). */
-export type ActNotice = { to: string; title: Msg; body?: Msg; act: string; mail?: MailKind; asks?: string[]; href?: string; lines?: Bi[] };
+export type ActNotice = { to: string; title: Msg; body?: Msg; act: string; mail?: MailKind; asks?: string[]; href?: string; lines?: Bi[]; named?: true };
 
 /**
  * The notices a change on the file sends, from the acts alone (CMMN's human task and Pega's assignment, routed by the
@@ -1018,7 +1047,7 @@ export function actNotices(st: St & Pick<State, "mandates">, s: Shipment, before
       for (const to of new Set([...(asker ? [asker] : []), ...waiting, ...(a.act.optional || quiet ? [] : [s.importer]), ...tells, ...seers]))
         if (to !== w.org && to !== by && (!doc || seesDoc(st, s, to, doc))) {
           // (customs' desk is where a post's files are: no e-mail)
-          const f = DONE[a.act.id]?.(s, st, to, w.org ?? by ?? s.importer, now), mail = to === CUSTOMS ? undefined : "update" as const;
+          const f = row ? sentForm(s, st, to, w.org ?? by ?? s.importer, row) : DONE[a.act.id]?.(s, st, to, w.org ?? by ?? s.importer, now), mail = to === CUSTOMS ? undefined : "update" as const;
           if (f === null) continue;
           told.push(f && "title" in f ? { to, title: f.title, ...(f.body ? { body: f.body } : {}), act: key(a), mail: f.mail === null ? undefined : f.mail ?? mail, ...(f.href ? { href: f.href } : {}), ...(f.lines ? { lines: f.lines } : {}) }
             : { to, title: f ?? actMsg(s, w, "done", st), ...(NEWS[a.act.id] ? { body: NEWS[a.act.id](s) } : {}), act: key(a), mail }); }
@@ -1030,17 +1059,21 @@ export function actNotices(st: St & Pick<State, "mandates">, s: Shipment, before
     if (row && a.state === "open" && w?.state !== "open" && !!a.org && a.org !== s.importer && !a.offline && (!acted.has(a.org) || sent.has(a.org))) asked.set(a.org, [...(asked.get(a.org) ?? []), a]);
     else if (row && a.state === "open" && acted.has(a.org)) continue;
     // (open now, or open to another company than before: a new supplier named in place of one that declined)
-    else if (a.state === "open" && (w?.state !== "open" || w.org !== a.org) && !a.offline && !!a.org && !a.act.optional && !a.act.quietOpen && !acted.has(a.org)) { const o = opened(a); if (o) todo.push({ to: a.org, title: o.title, ...(o.body ? { body: o.body } : {}), act: key(a), ...opensMail(s, a), ...(o.mail ? { mail: o.mail } : {}), ...(o.href ? { href: o.href } : {}), ...(o.lines ? { lines: o.lines } : {}) }); }
+    // (an act done outside Sila, the carriage booked with the carrier, is told on opening to a doer that is on Sila where it
+    // has its notice: the importer's forwarder told to book)
+    // (a document's row is told by its request and once in, never on opening or on changing hands: its asker's request and
+    // who sends it are the commands' own, "asks" and "named")
+    else if (!row && a.state === "open" && (w?.state !== "open" || w.org !== a.org) && (!a.offline || (!!a.act.outside && !!NOTICE[a.act.id] && !!st.orgs?.[a.org!])) && !!a.org && !a.act.optional && !a.act.quietOpen && !acted.has(a.org)) { const o = opened(a); if (o) todo.push({ to: a.org, title: o.title, ...(o.body ? { body: o.body } : {}), act: key(a), ...opensMail(s, a), ...(o.mail ? { mail: o.mail } : {}), ...(o.href ? { href: o.href } : {}), ...(o.lines ? { lines: o.lines } : {}) }); }
     // (named to it while it still waits: the company newly named to the act hears what is coming, as the line or agent
     // named for the file is told what it will issue)
-    else if (a.state === "waiting" && !!w && w.org !== a.org && !!a.org && !a.offline && !a.act.optional && !a.act.quietOpen && !NOTICE[a.act.id] && !acted.has(a.org)) todo.push({ to: a.org, title: actMsg(s, a, "do", st), act: key(a), mail: "update" });
+    else if (!row && a.state === "waiting" && !!w && w.org !== a.org && !!a.org && !a.offline && !a.act.optional && !a.act.quietOpen && !NOTICE[a.act.id] && !acted.has(a.org)) todo.push({ to: a.org, title: actMsg(s, a, "do", st), act: key(a), mail: "update" });
     // (a document given to another company to send or issue: the importer and its broker hear who does, and the seller
     // too for the transport document, its goods going to that carrier)
     // (a row's: the bill issued in Sila has its issuer named by its own notice, actions.ts askLine)
     const named = row;
     if (named && a.state !== "done" && !!w && !!a.org && w.org !== a.org)
       for (const to of [s.importer, s.broker, ...(TRANSPORT_ITEMS.includes(named.type) ? [s.exporter] : [])])
-        if (to && to !== a.org && !acted.has(to)) told.push({ to, title: msg("title.askLine.2", { billOn: { text: named.label }, id: { org: a.org } }), act: key(a), mail: "update" });
+        if (to && to !== a.org && !acted.has(to)) told.push({ to, title: msg("title.askLine.2", { billOn: { text: named.label }, id: { org: a.org } }), act: key(a), mail: "update", named: true });
   }
   for (const [to, rows] of asked) {
     // (who asks: the company whose open request names them, else the importer, whose file it is)
@@ -1051,11 +1084,15 @@ export function actNotices(st: St & Pick<State, "mandates">, s: Shipment, before
       : one ? msg("notice.askFreight.1", { importer: { org: from }, label: { text: one.label, noun: true } })
       : msg("notice.nameForwarder.1", { org: { org: from, role: true }, count: counted("document", rows.length, "obj") }) });
   }
+  // (the forwarder asked for its transport document as its booking opens: the request is its notice)
+  for (let i = todo.length - 1; i >= 0; i--) if (todo[i].act.startsWith("carriage.book|") && asked.has(todo[i].to)) todo.splice(i, 1);
   // (one notice to a company: what it does now, where it has something to do; the banks' notices wait, the owner, 23 November)
   const banks = new Set([s.bank, s.sellerBank].filter(Boolean));
   const out: ActNotice[] = [], seen = new Set<string>();
   // (`only`: the acts asked about, once one is kept per company, what it is to do first: a company asked for its documents
   // hears that, not what it waited on; those told from their rows, actions.ts tellActs)
-  for (const n of [...todo, ...told]) if (!seen.has(n.to) && !banks.has(n.to)) { seen.add(n.to); if (!only || n.act.split(",").every((k) => only(k.split("|")[0]))) out.push(n); }
+  // (a request for documents, and who sends one in another's place, as their own kinds: "asks", "named")
+  for (const n of [...todo, ...told]) if (!seen.has(n.to) && !banks.has(n.to)) { seen.add(n.to);
+    if (!only || (n.asks ? only("asks") : n.named ? only("named") : n.act.split(",").every((k) => only(k.split("|")[0])))) out.push(n); }
   return out;
 }
