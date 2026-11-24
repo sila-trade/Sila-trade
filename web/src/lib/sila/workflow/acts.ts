@@ -62,7 +62,10 @@ export type Act = {
    * with the documents that made it so, tellBrokerIfReady); the filing (the broker's next step once it approved); the originals' sending (the seller
    * holds the full set from the bill's issue, and its page says to send it); the eBL's hand-over and surrender (its
    * holder told the eBL was issued to it, or handed to it); the eBL's issue (its issuer told the draft was approved); the advance's payment (the importer told the
-   * order was accepted). A
+   * order was accepted); the broker's appointment (the importer told the brokerage was named, declined, or registered)
+   * and the brokerage's registration (its invitation is an e-mail of its own); the steps around the carriage and the
+   * clearance whose doer reads them on its page (the line named, the verifications, the carriage booked, the delivery
+   * order collected, the declaration prepared). A
    * brokerage newly asked hears of the shipment from its own acts (broker.accept, broker.join). */
   quietOpen?: true;
   /** The e-mail its opening sends its doer (mail.ts: what it asks, and the button), where it isn't news ("update"): the order
@@ -167,9 +170,9 @@ export const ACTS: Act[] = [
   { id: "broker.join", name: b("Register on Sila", "التسجيل في صلة"), source: "TRADE-FLOWS S1 (a brokerage invited by e-mail)",
     // (only the brokerage itself registers: the importer waits on it, never takes it over; D626)
     // (the importer invited it: what it asked for itself, waited on first)
-    by: "broker", who: (_st, s) => brokerAwaited(s), stays: true, asks: "importer", askedBy: (_st, s) => s.importer, stage: "papers", done: "broker:joined", if: (_st, s) => !!brokerAwaited(s) && !s.broker },
+    by: "broker", who: (_st, s) => brokerAwaited(s), stays: true, asks: "importer", askedBy: (_st, s) => s.importer, stage: "papers", done: "broker:joined", fromRow: true, quietOpen: true, if: (_st, s) => !!brokerAwaited(s) && !s.broker },
   { id: "broker.appoint", name: b("Appoint the customs broker", "تفويض المخلّص الجمركي"), source: "Kuwait Customs Law 10/2003 Art. 129 (the owner's authorisation); TRADE-FLOWS S1",
-    by: "importer", doc: "MANDATE", stage: "papers", done: "broker:asked|broker:in", due: ["broker:named", "broker:joined"], if: (_st, s) => s.checklist.some((i) => i.type === "MANDATE") },
+    by: "importer", doc: "MANDATE", stage: "papers", done: "broker:asked|broker:in", due: ["broker:named", "broker:joined"], fromRow: true, quietOpen: true, if: (_st, s) => s.checklist.some((i) => i.type === "MANDATE") },
   { id: "broker.accept", name: b("Accept or decline the shipment", "قبول الشحنة أو الاعتذار عنها"), source: "Kuwait customs broker's mandate; TRADE-FLOWS S2",
     // (only the brokerage answers for itself: the importer waits on it, never takes it over)
     by: "awaited", stays: true, asks: "importer", stage: "papers", done: "broker:in", due: ["broker:asked"], fromRow: true },
@@ -301,18 +304,18 @@ export const ACTS: Act[] = [
     if: (st, s) => originalsOwed(st, s)?.how !== undefined && originalsOwed(st, s)?.how !== "bank" && !(s.payment === "lc" && eucp(st, s)) },
   { id: "originals.receive", source: "TRADE-FLOWS P1.4–P1.5 (handed in for the delivery order)",
     by: "importer", tells: ["broker"], stage: "shipping", done: "bill:in", due: ["originals:sent"], exit: ["goods:released"], fromRow: true, if: (st, s) => !!originalsOwed(st, s)?.bills && originalsOwed(st, s)?.how !== "bank" && !throughBanks(s) },
-  { id: "carriage.book", source: "Incoterms 2020 B4 (the buyer contracts the carriage under E and F terms); TRADE-FLOWS S5",
+  { id: "carriage.book", fromRow: true, quietOpen: true, source: "Incoterms 2020 B4 (the buyer contracts the carriage under E and F terms); TRADE-FLOWS S5",
     // (booked once the goods may be loaded: the deal struck, and under a credit or an advance the credit in or the money
     // received; the owner's runs: the forwarder waits for the proforma, then the payment or the credit)
     by: "booking", stage: "shipping", done: "loaded|in:transport", entry: ["loaded"], when: { books: ["buyer"] }, outside: true },
   // (an eBL the seller's carriage brings: the seller names the line that issues it in Sila)
-  { id: "line.name", source: "Incoterms 2020 A4 (the seller contracts for carriage); DCSA eBL 3.0 (the carrier issues)",
+  { id: "line.name", fromRow: true, quietOpen: true, source: "Incoterms 2020 A4 (the seller contracts for carriage); DCSA eBL 3.0 (the carrier issues)",
     by: "supplier", asks: "importer", stage: "shipping", done: "bill:issuer", entry: ["asked:seller-docs"], if: (st, s) => issuingInSila(st, s) && (billRow(s)?.owner === s.exporter || (!!s.line && billRow(s)?.owner === s.line)) },
   // (an eBL is issued only between companies Sila has verified: the issuer before it drafts, the shipper before the issue;
   // the company gives its papers, Sila's reviewer verifies them)
-  { id: "issuer.verify", source: "Sila's eBL rulebook (verified parties); DCSA eBL 3.0 (platform participants)",
+  { id: "issuer.verify", fromRow: true, quietOpen: true, source: "Sila's eBL rulebook (verified parties); DCSA eBL 3.0 (platform participants)",
     by: "issuer", stage: "shipping", done: "issuer:verified", due: ["bill:issuer"], inner: true, if: (st, s) => issuingInSila(st, s) },
-  { id: "shipper.verify", source: "Sila's eBL rulebook (verified parties); DCSA eBL 3.0 (platform participants)",
+  { id: "shipper.verify", fromRow: true, quietOpen: true, source: "Sila's eBL rulebook (verified parties); DCSA eBL 3.0 (platform participants)",
     by: "shipper", stage: "shipping", done: "shipper:verified", inner: true, if: (st, s) => issuingInSila(st, s) },
   // (drafted once the sale stands: the importer's forwarder is asked for it after the deal, as for an uploaded bill)
   { id: "bl.draft", source: "DCSA eBL 3.0 (draft); the carrier's practice: the draft goes to the shipper before issue",
@@ -330,7 +333,7 @@ export const ACTS: Act[] = [
     by: "issuer", asks: "shipper", stage: "shipping", doc: "BL", done: "in:transport", due: ["bill:approved", "loaded", "shipper:verified"], early: true, fromRow: true, quietOpen: true, if: (st, s) => issuingInSila(st, s) },
   // (the company holding the eBL, to pass it on, is registered on Sila and verified: its verification put on hold after the
   // issue, or the eBL reaching it on its link, that comes first; R22b, R22e)
-  { id: "holder.verify", source: "Sila's eBL rulebook (verified parties); DCSA eBL 3.0 (platform participants); Law 20/2014 Art. 9, 11",
+  { id: "holder.verify", fromRow: true, quietOpen: true, source: "Sila's eBL rulebook (verified parties); DCSA eBL 3.0 (platform participants); Law 20/2014 Art. 9, 11",
     by: "supplier", who: (st, s) => eblPasser(st, s), stage: "shipping", done: "holder:verified", inner: true, if: (st, s) => !!eblPasser(st, s) },
   // (an eBL passes only between companies Sila has verified: a bank new to Sila has its account opened by Sila's team first)
   { id: "bank.account", source: "Sila's eBL rulebook (verified parties); DCSA eBL 3.0 (platform participants)",
@@ -359,9 +362,9 @@ export const ACTS: Act[] = [
   // (goods consigned to the importer's bank, by air or road: released by it once the documents are, URC 522 Art. 10)
   { id: "goods.release", source: "URC 522 Art. 10 (goods consigned to the bank); the bank's release to the importer",
     by: "bank", asks: "importer", tells: ["agent"], stage: "arrival", done: "goods:free", due: ["bank:released|bank:accepted|goods:instructed"], if: (_st, s) => !!bankHoldOf(s) },
-  { id: "do.collect", name: b("Collect the delivery order", "استلام إذن التسليم"), source: "the carrier's agent's counter: the consignee's side settles the charges and, against a bill of lading, hands in an original; TRADE-FLOWS S13",
+  { id: "do.collect", fromRow: true, quietOpen: true, name: b("Collect the delivery order", "استلام إذن التسليم"), source: "the carrier's agent's counter: the consignee's side settles the charges and, against a bill of lading, hands in an original; TRADE-FLOWS S13",
     by: "clearing", stage: "arrival", done: "in:DO", when: { mode: ["sea", "air"] }, outside: true, onSila: "agent" },
-  { id: "declaration.prepare", name: b("Prepare the customs declaration", "إعداد البيان الجمركي"), source: "Kuwait customs (MicroClear); TRADE-FLOWS S14",
+  { id: "declaration.prepare", fromRow: true, quietOpen: true, name: b("Prepare the customs declaration", "إعداد البيان الجمركي"), source: "Kuwait customs (MicroClear); TRADE-FLOWS S14",
     by: "broker", asks: "importer", stage: "declaration", done: "decl:draft", due: ["docs:ready"], optional: true, inner: true },
   // (customs reviews the file it was sent before the goods arrive, at its own choice: the importer and its broker are told)
   { id: "customs.review", tells: ["importer", "broker"], name: b("Review the file before arrival", "مراجعة الملف قبل الوصول"), source: "Kuwait customs pre-arrival processing; WCO SAFE Framework (advance information)",

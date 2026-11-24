@@ -940,6 +940,9 @@ const DONE: Record<string, (s: Shipment, st: St, to: string, by: string, now?: n
   "ebl.surrender": (s, st, to) => { const x = surrendered(st, s);
     return !x || byLink(st as never, to) || !partiesOf(s).includes(to) ? null : { title: msg("notice.askBack.surrendered", { file: { code: s.id } }), body: msg("notice.askBack.1", { them: { text: shortOf2(st, x.to) } }), mail: null }; },
   "ebl.accept": (s, st, to, by) => byLink(st as never, to) || !partiesOf(s).includes(to) ? null : { title: msg("notice.answerSurrender.3", { file: { code: s.id } }), body: msg("notice.answerSurrender.4", { order: { docType: "DO" }, by: { text: shortOf2(st, by) } }), mail: null },
+  // (the carriage booked and the line named: what follows is told by the bill's own notices, actions.ts askLine)
+  "carriage.book": () => null,
+  "line.name": () => null,
   // (the originals sent: who, what, how)
   "originals.send": (s, st) => originalsSentNews(st, s),
   // (the bills in: the broker given one for the delivery order, or one to go to the agent for the guarantee; the agent
