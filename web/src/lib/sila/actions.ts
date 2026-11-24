@@ -2273,7 +2273,7 @@ export function sendBlForCheck(st: State, a: Actor, shipId: string) {
   need(billDraftOpen(s), "bill_locked", "The bill changes only as a draft, or when a change was asked", "لا يُعدّل سند الشحن إلا مسودةً أو عند طلب تعديل");
   need(blComplete(s.bl), "bill_incomplete", "The bill isn't complete: its number, booking, vessel, voyage, port of loading, date on board, expected arrival, the goods, and the containers with their seals or that the goods share one", "سند الشحن غير مكتمل: رقمه والحجز والسفينة والرحلة وميناء الشحن وتاريخ الشحن وموعد الوصول المتوقع والبضاعة والحاويات بأختامها أو أنها ضمن حاوية مشتركة");
   s.bl.state = "checking";
-  notify(st, "trade", s.bl.shipper, msg("notice.sendBlForCheck.1", { file: { code: s.id } }), msg("notice.sendBlForCheck.2", { org: { org: a.org } }), `/trade/shipment/?id=${s.id}`, { mail: "bill_of_lading" });
+  notify(st, "trade", s.bl.shipper, msg("notice.sendBlForCheck.1", { file: { code: s.id } }), msg("notice.sendBlForCheck.2", { org: { org: a.org } }), `/trade/shipment/?id=${s.id}`, { mail: "bill_of_lading", act: "bl.check" });
   addEvent(s, now(), renderBi(msg("history.sendBlForCheck.1", { bill: { text: billOn(s), noun: true }, shipper: { org: s.bl.shipper } }), { st }), nameOf(st, a));
 }
 
@@ -2302,7 +2302,7 @@ export function answerBl(st: State, a: Actor, shipId: string, approve: boolean, 
   const waits = approve ? eblWaitsOn(st, s) : undefined;
   const ready = !waits ? b("Ready to issue.", "جاهزة للإصدار.") : waits === s.bl.issuer ? b("Issued once Sila has verified your company.", "يصدر بعد أن توثّق صلة شركتكم.")
     : renderBi(msg("act.answerBl.1", { waits: { org: waits } }), { st });
-  notify(st, "trade", s.bl.issuer, approve ? fileTitle(s, b(`Draft eBL approved`, `اعتُمدت مسودة سند الشحن الإلكتروني`)) : fileTitle(s, b(`Change asked on the draft eBL`, `طُلب تعديل على مسودة سند الشحن الإلكتروني`)), note.trim() ? { en: note.trim(), ar: note.trim() } : ready, `/trade/shipment/?id=${s.id}`, { mail: "bill_of_lading" });
+  notify(st, "trade", s.bl.issuer, approve ? msg("notice.answerBl.approved", { file: { code: s.id } }) : msg("notice.answerBl.changes", { file: { code: s.id } }), note.trim() ? { en: note.trim(), ar: note.trim() } : ready, `/trade/shipment/?id=${s.id}`, { mail: "bill_of_lading", act: approve ? "bl.check" : "bl.draft" });
   addEvent(s, now(), approve ? renderBi(msg("history.answerBl.1", { org: { org: a.org } }), { st }) : renderBi(msg("history.answerBl.2", { org: { org: a.org }, trim: { code: `${note.trim()}` } }), { st }), nameOf(st, a));
 }
 

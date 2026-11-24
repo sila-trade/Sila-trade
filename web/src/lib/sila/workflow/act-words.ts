@@ -837,6 +837,9 @@ const NOTICE: Record<string, (s: Shipment, st: St) => Form | undefined | null> =
   // (the party the clearance is left to, asked to name the brokerage; the seller whose order is still to be read hears of
   // it with the order)
   "broker.name": (s) => clearanceParty(s) === s.exporter && !!s.exporter && !orderOf(s) && !openedShipped(s) ? null : { title: msg("notice.clearanceAsked.1", { org: { org: s.importer } }), mail: "clearance_asked" },
+  // (the draft eBL to check, from its issuer; asked again with a change, to its issuer, with the shipper's note)
+  "bl.check": (s) => { const bl = draftBill(s); return bl ? { title: msg("notice.sendBlForCheck.1", { file: { code: s.id } }), body: msg("notice.sendBlForCheck.2", { org: { org: bl.issuer } }), mail: "bill_of_lading" } : undefined; },
+  "bl.draft": (s, st) => billStage(s) === "changes" ? { title: msg("notice.answerBl.changes", { file: { code: s.id } }), body: draftAnswer(st, s, Date.parse(draftBill(s)?.notes.at(-1)?.at ?? ""), false), mail: "bill_of_lading" } : null,
   // (the eBL surrendered to the agent: what it is to do with it)
   "ebl.accept": (s, st) => { const x = surrendered(st, s); return x?.by ? { title: msg("notice.askBack.toYou", { file: { code: s.id } }), body: msg("notice.askBack.3", { holder: { text: shortOf2(st, x.by) }, order: { docType: "DO" } }), mail: "ebl" } : undefined; },
   // (the originals' receipt opens as they are sent: their sending is the news)
@@ -891,10 +894,20 @@ const eblMovedLast = (d: { ebl?: Ebl; consignee?: string }) => { const e = eblOf
 /** The file's eBL surrendered for delivery: the document, who surrendered it and to whom. */
 const surrendered = (st: St, s: Shipment) => { const d = eblDocsOf(st, s).find((x) => !!lastEblStep(x, "surrendered")), step = lastEblStep(d, "surrendered"); return d && step ? { d, by: step.by, to: step.to } : undefined; };
 const shortOf2 = (st: Partial<Pick<State, "orgs">>, org: string): Bi => st.orgs?.[org]?.short ?? { en: org, ar: org };
+/** The shipper's answer on the draft eBL, to its issuer: its note, given with it, else whether the eBL can be issued now
+ * (both companies verified) or what it waits for. */
+const draftAnswer = (st: St, s: Shipment, now?: number, approved = true): Msg => {
+  const bl = draftBill(s), note = bl?.notes.at(-1);
+  if (note && now !== undefined && Date.parse(note.at) === now) return msg("notice.applyRules.2", { note: { text: { en: note.text.replace(/[.\s]+$/, ""), ar: note.text.replace(/[.\s]+$/, "") } } });
+  const waits = bl && approved ? [bl.issuer, bl.shipper].find((o) => !eblReady(st as never, o)) : undefined;
+  return !waits ? msg("notice.applyRules.2", { note: { text: { en: "Ready to issue", ar: "جاهزة للإصدار" } } })
+    : waits === bl!.issuer ? msg("notice.applyRules.2", { note: { text: { en: "Issued once Sila has verified your company", ar: "يصدر بعد أن توثّق صلة شركتكم" } } })
+    : msg("act.answerBl.1", { waits: { org: waits } });
+};
 /** An act's notice: its title, and its own line and e-mail where it has them (`mail` null: a notice with no e-mail). */
 type Form = Msg | { title: Msg; body?: Msg; mail?: MailKind | null; href?: string; lines?: Bi[] };
 /** An act's notice form once done, where its words to those told are its own: the payer told its payment arrived. */
-const DONE: Record<string, (s: Shipment, st: St, to: string, by: string) => Form | undefined | null> = {
+const DONE: Record<string, (s: Shipment, st: St, to: string, by: string, now?: number) => Form | undefined | null> = {
   "advance.confirm": (s, st, to) => to === s.importer ? msg("notice.confirmPayment.1", { seller: { text: st.orgs?.[s.exporter]?.short ?? { en: s.exporter, ar: s.exporter } }, file: { code: s.id } }) : undefined,
   // (customs' review is news on the desk alone: no e-mail)
   "customs.review": (s) => ({ title: msg("notice.markReviewed.1", { file: { code: s.id } }), mail: null }),
@@ -908,6 +921,8 @@ const DONE: Record<string, (s: Shipment, st: St, to: string, by: string) => Form
   // named, to the importer)
   "broker.accept": (s, _st, to, by) => to === s.importer ? { title: msg("notice.acceptShipment.1", { org: { org: by, role: true }, file: { code: s.id } }), body: msg("notice.acceptShipment.2"), mail: "appointment_answered" } : null,
   "broker.name": (s, st, to) => to === s.importer ? brokerNamedNews(st, s) : undefined,
+  // (the draft approved, to its issuer: ready to issue, or what it waits for)
+  "bl.check": (s, st, to, _by, now) => to === draftBill(s)?.issuer ? { title: msg("notice.answerBl.approved", { file: { code: s.id } }), body: draftAnswer(st, s, now), mail: "bill_of_lading" } : null,
   // (the eBL issued, to the importer and its shipper: its number and who holds it, under the title that names it)
   "bl.issue": (s, st, to) => { const d = eblDocsOf(st, s)[0], holder = eblActiveHolder(st, s);
     if (!d || !holder || (to !== s.importer && to !== billShipper(s))) return null;
@@ -1000,7 +1015,7 @@ export function actNotices(st: St & Pick<State, "mandates">, s: Shipment, before
       for (const to of new Set([...(asker ? [asker] : []), ...waiting, ...(a.act.optional || quiet ? [] : [s.importer]), ...tells, ...seers]))
         if (to !== w.org && to !== by && (!doc || seesDoc(st, s, to, doc))) {
           // (customs' desk is where a post's files are: no e-mail)
-          const f = DONE[a.act.id]?.(s, st, to, w.org ?? by ?? s.importer), mail = to === CUSTOMS ? undefined : "update" as const;
+          const f = DONE[a.act.id]?.(s, st, to, w.org ?? by ?? s.importer, now), mail = to === CUSTOMS ? undefined : "update" as const;
           if (f === null) continue;
           told.push(f && "title" in f ? { to, title: f.title, ...(f.body ? { body: f.body } : {}), act: key(a), mail: f.mail === null ? undefined : f.mail ?? mail, ...(f.href ? { href: f.href } : {}), ...(f.lines ? { lines: f.lines } : {}) }
             : { to, title: f ?? actMsg(s, w, "done", st), ...(NEWS[a.act.id] ? { body: NEWS[a.act.id](s) } : {}), act: key(a), mail }); }

@@ -316,9 +316,9 @@ export const ACTS: Act[] = [
     by: "shipper", stage: "shipping", done: "shipper:verified", inner: true, if: (st, s) => issuingInSila(st, s) },
   // (drafted once the sale stands: the importer's forwarder is asked for it after the deal, as for an uploaded bill)
   { id: "bl.draft", source: "DCSA eBL 3.0 (draft); the carrier's practice: the draft goes to the shipper before issue",
-    by: "issuer", asks: "shipper", stage: "shipping", done: "bill:checking", due: ["bill:issuer", "issuer:verified"], entry: ["bill:checking", "asked:transport@forwarder"], inner: true, if: (st, s) => !!draftBill(s) || issuingInSila(st, s) },
+    by: "issuer", asks: "shipper", stage: "shipping", done: "bill:checking", due: ["bill:issuer", "issuer:verified"], entry: ["bill:checking", "asked:transport@forwarder"], inner: true, fromRow: true, if: (st, s) => !!draftBill(s) || issuingInSila(st, s) },
   { id: "bl.check", source: "DCSA eBL 3.0 (approve the draft); UCP 600 Art. 14 (what the bill must state)",
-    by: "shipper", asks: "issuer", stage: "shipping", done: "bill:approved", due: ["bill:checking"], inner: true, if: (_st, s) => !!draftBill(s) },
+    by: "shipper", asks: "issuer", stage: "shipping", done: "bill:approved", due: ["bill:checking"], inner: true, fromRow: true, if: (_st, s) => !!draftBill(s) },
   // (the eBL issued once the goods are on board, from its approved draft: DCSA's ISSUED)
   // (its holder asked the issuer to amend the bill issued, the bank having refused it: the issuer amends and reissues it,
   // the holder keeping it; DCSA eBL 3.0 (amendment). An exception item: there while the amendment is asked)

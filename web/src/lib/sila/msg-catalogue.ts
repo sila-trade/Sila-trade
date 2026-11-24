@@ -410,6 +410,8 @@ export const MESSAGES = {
   "notice.takeBack.2": { en: "It sends the rest itself.", ar: "ترسل الباقي بنفسها.", moved: true },
   "notice.nameForwarder.1": { en: "{org} needs {count}", ar: "يطلب {org} {count}", p: { org: "org", count: "msg" } },
   "notice.nameForwarder.2": { en: "Forwarder: {file} sends the transport document · {fileId}", ar: "وكيل الشحن: يرسل {file} مستند النقل · {fileId}", p: { file: "org", fileId: "code" }, moved: true },
+  "notice.answerBl.approved": { en: "Draft eBL approved · {file}", ar: "اعتُمدت مسودة سند الشحن الإلكتروني · {file}", p: { file: "code" } },
+  "notice.answerBl.changes": { en: "Change asked on the draft eBL · {file}", ar: "طُلب تعديل على مسودة سند الشحن الإلكتروني · {file}", p: { file: "code" } },
   "notice.sendBlForCheck.1": { en: "Check the draft eBL · {file}", ar: "راجعوا مسودة سند الشحن الإلكتروني · {file}", p: { file: "code" }, moved: true },
   "notice.sendBlForCheck.2": { en: "From {org}", ar: "من {org}", p: { org: "org" }, moved: true },
   "notice.eblIssuable.1": { en: "Ready to issue the eBL · {file}", ar: "سند الشحن الإلكتروني جاهز للإصدار · {file}", p: { file: "code" }, moved: true },
