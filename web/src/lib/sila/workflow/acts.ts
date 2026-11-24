@@ -12,7 +12,7 @@ import { releasePlan } from "../view";
 import { atCustoms, bankJoined, bankSettlesOutside } from "../policy";
 import { CUSTOMS, isGov } from "../gov";
 import { choicesOf, holds, ORDERS } from "./flows";
-import { observe, paperToBank } from "./trace";
+import { eblToAmend, observe, paperToBank } from "./trace";
 import { guaranteeOf, guaranteeBank, billAmendAsked, billIssuerOnFile, billShipper, draftBill, eblDocsOf, eblHolderOf, eblInSila, eblPasser, eblLive, eblOnFile, originalsBackFrom, originalsToReturn, surrenderAsk } from "../bills";
 import { billRow } from "../catalog";
 import { originalsOwed } from "../originals";
@@ -102,6 +102,11 @@ export type Act = {
   early?: true;
   /** One done outside Sila and shown by what it brings into the file (the delivery order collected at the agent's counter). */
   outside?: true;
+  /** Its words say when it is done (the release marked once customs releases the goods): no time is added to them. */
+  saysWhen?: true;
+  /** One done outside Sila and recorded here by a party to it: those it concerns are told of it as of any act done (the
+   * original bill handed to the agent for the shipping guarantee). */
+  recorded?: true;
   /** One there only while this role's company acts on Sila (with an agent not on Sila, the one collecting the delivery order
    * adds it to the file itself: that is the sending of the document, not a second act). */
   onSila?: Role;
@@ -213,7 +218,7 @@ export const ACTS: Act[] = [
     if: (st, s) => creditRefused(st, s) },
   // (returned: the seller corrects what was refused and presents them again while the credit allows; UCP 600 Art. 16, 14(c))
   { id: "set.again", name: b("Correct the refused documents and present them again", "تصحيح المستندات المرفوضة وتقديمها مجدداً"), source: "UCP 600 Art. 14(c), 16(c)(iii)(b)",
-    by: "supplier", asks: "bank", stage: "payment", done: "set:again", entry: [], fix: true, exit: ["bank:complying"], when: { payment: ["lc"] },
+    by: "supplier", asks: "bank", stage: "payment", done: "set:again", entry: [], due: ["ebl:amended"], fix: true, exit: ["bank:complying"], when: { payment: ["lc"] },
     // (held, and not waived: the seller may cure them meanwhile, presenting corrected ones; UCP 600 Art. 16(c)(iii)(a)-(b))
     if: (st, s) => creditReturned(st, s) || (creditHeld(st, s) && !waivedLive(st, s)) },
   { id: "credit.advise", name: b("Advise the applicant of the documents and the amount", "إشعار طالب الاعتماد بالمستندات والمبلغ"), source: "UCP 600 Art. 7(c), 13; the bank's credit application (reimbursement by the applicant)",
@@ -290,7 +295,7 @@ export const ACTS: Act[] = [
   // handed to the carrier's agent, which gives the guarantee back; the importer returns it to its bank, which cancels it
   // there and its liability under it ends (bills.ts guaranteeStage; policy.ts canReturnGuarantee, canCancelGuarantee)
   { id: "guarantee.handIn", tells: ["bank"], name: b("Hand an original bill of lading to the agent for the guarantee", "تسليم أصل سند الشحن إلى الوكيل مقابل الضمان"), source: "The carriers' practice: a shipping guarantee (letter of indemnity) stands until an original bill is handed in",
-    by: "importer", asks: "agent", stage: "arrival", done: "guarantee:handedIn", entry: [], due: ["guarantee:free"], outside: true, if: (_st, s) => !!guaranteeOf(s) },
+    by: "importer", asks: "agent", stage: "arrival", done: "guarantee:handedIn", entry: [], due: ["guarantee:free"], outside: true, recorded: true, fromRow: true, if: (_st, s) => !!guaranteeOf(s) },
   { id: "guarantee.toBank", name: b("Return the shipping guarantee to the bank", "إعادة الضمان الملاحي إلى البنك"), source: "The banks' practice: the guarantee returned to its issuer, cancelled",
     by: "importer", stage: "arrival", done: "guarantee:returned", entry: [], due: ["guarantee:handedIn"], outside: true, if: (_st, s) => !!guaranteeOf(s) },
   { id: "guarantee.cancel", name: b("Record the shipping guarantee cancelled", "تسجيل إلغاء الضمان الملاحي"), source: "The banks' practice: its liability under the guarantee ends once it is back",
@@ -326,7 +331,11 @@ export const ACTS: Act[] = [
   // (its holder asked the issuer to amend the bill issued, the bank having refused it: the issuer amends and reissues it,
   // the holder keeping it; DCSA eBL 3.0 (amendment). An exception item: there while the amendment is asked)
   { id: "bl.amend", source: "DCSA eBL 3.0 (amendment to an issued eBL); Hague-Visby Rules Art. III(3)",
-    by: "issuer", asks: "supplier", stage: "shipping", done: "bill:amended", entry: [], if: (_st, s) => billAmendAsked(s) },
+    by: "issuer", asks: "supplier", stage: "shipping", done: "ebl:amended", entry: [], if: (_st, s) => billAmendAsked(s) },
+  // (a credit's eBL refused and returned: its holder, the seller, asks its issuer to amend it before presenting again; the
+  // eBL rulebook 11.3, the bank no longer holding it)
+  { id: "ebl.amendAsk", name: b("Ask the carrier to amend the eBL", "طلب تعديل سند الشحن الإلكتروني من الناقل"), source: "Sila's eBL rulebook 11.3; DCSA eBL 3.0 (amendment); UCP 600 Art. 16(c)(iii)(b)",
+    by: "supplier", stage: "payment", done: "bill:amend-asked", entry: [], fix: true, when: { payment: ["lc"] }, if: (st, s) => !!eblToAmend(st, s) },
   // (issued once the goods are on board: the carrier knows when, so it may take it up ahead of the planned sailing, told
   // when; with no sailing planned, Sila doesn't hold it at all, as an uploaded transport document)
   { id: "bl.issue", tells: ["broker", "supplier", "issuer", "agent"], source: "DCSA eBL 3.0 (issue); Hague-Visby Rules Art. III(3), (7) (the shipped bill on demand)",
@@ -373,7 +382,7 @@ export const ACTS: Act[] = [
     by: "broker", stage: "declaration", done: "decl:approved", due: ["in:approvals", "goods:free"], fromRow: true, quietOpen: true },
   { id: "release.record", tells: ["broker", "customs"], name: b("Record the goods released by customs", "تسجيل إفراج الجمارك عن البضاعة"), source: "Kuwait customs (MicroClear release)",
     // (marked from the declaration's approval on: never before it is in customs' hands; filed.test, manual run 7 M116)
-    by: "importer", stage: "declaration", done: "goods:released", due: ["decl:approved"], fromRow: true, quietOpen: true },
+    by: "importer", stage: "declaration", done: "goods:released", due: ["decl:approved"], fromRow: true, quietOpen: true, saysWhen: true },
   { id: "declaration.file", tells: ["customs"], name: b("File the declaration in MicroClear", "تقديم البيان في MicroClear"), source: "Kuwait customs (MicroClear); TRADE-FLOWS S14",
     // (customs released the goods: the filing is past, whether or not its number was recorded; arrival)
     by: "broker", stage: "declaration", done: "decl:filed", exit: ["goods:released"], fromRow: true, quietOpen: true },

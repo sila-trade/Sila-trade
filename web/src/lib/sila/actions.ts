@@ -5100,7 +5100,7 @@ export function returnGuarantee(st: State, a: Actor, shipId: string) {
   audit(st, a, wsOf(st, a.org), renderBi(msg("audit.returnGuarantee.1", { bill: { docType: "BL" }, id: { code: `${s.id}` }, ref: { code: `${refIn(g.ref)}` } }), { st, s }));
   // (the act whole in each title; the line what it was for and what follows)
   if (a.org === s.importer && s.agent && st.orgs[s.agent]) notify(st, wsOf(st, s.agent), s.agent, msg("notice.returnGuarantee.1", { bill: { docType: "BL" }, imp: { text: imp }, file: { code: s.id } }),
-    msg("notice.returnGuarantee.2", { bank: { text: bank, owns: true }, ref: { code: `${g.ref}` } }), fileHref(wsOf(st, s.agent), s.id), { mail: "update" });
+    msg("notice.returnGuarantee.2", { bank: { text: bank, owns: true }, ref: { code: `${g.ref}` } }), fileHref(wsOf(st, s.agent), s.id), { mail: "update", act: "guarantee.handIn" });
   if (a.org !== s.importer) notify(st, "trade", s.importer, msg("notice.returnGuarantee.3", { agent: { text: b(`${agent.en}`, `${s.agent ? subjAr(st, s, s.agent) : agent.ar}`) }, file: { code: s.id } }),
     msg("notice.returnGuarantee.4", { bill: { docType: "BL" }, bank: { text: bank, owns: true }, ref: { code: `${g.ref}` } }), fileHref("trade", s.id), { mail: "update" });
   // the bank's liability under it ends once it is back with it and cancelled (Sila e-mails no bank that hasn't joined the file)

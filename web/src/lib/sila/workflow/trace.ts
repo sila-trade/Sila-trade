@@ -7,9 +7,9 @@ import { isApproval, permitsFirst } from "../process";
 import { BANK_ACTS, throughBanks, type BankSet, type Shipment, type State } from "../types";
 import { readyTitle } from "../titles";
 import { customsReview } from "../declared";
-import { originalsAt, billIssuedOnce, eblLive, originalsToReturn, eblHolderOf, eblPasser, billIssuerOnFile, billShipper, billStage, eblInSila, eblActiveHolder, eblBackOnPaper, eblDocsOf, eblOnFile, eblReached, guaranteeOf, guaranteeOut, guaranteeStage, eblOffSila, isSurrenderedEbl, isSurrenderingEbl, originalsReceived, originalsSending, surrenderAsk, telexRelease } from "../bills";
-import { amendmentAsked, docIn, rowDocId } from "../rows";
-import { billsOut, DAY, declStage, isReleased, preparable } from "../engine";
+import { billAmendAsked, isActiveEbl, originalsAt, billIssuedOnce, eblLive, originalsToReturn, eblHolderOf, eblPasser, billIssuerOnFile, billShipper, billStage, eblInSila, eblActiveHolder, eblBackOnPaper, eblDocsOf, eblOnFile, eblReached, guaranteeOf, guaranteeOut, guaranteeStage, eblOffSila, isSurrenderedEbl, isSurrenderingEbl, originalsReceived, originalsSending, surrenderAsk, telexRelease } from "../bills";
+import { amendmentAsked, docIn, refusingBank, rowDoc, rowDocId } from "../rows";
+import { billsOut, DAY, declStage, isOpen, isReleased, preparable } from "../engine";
 import { brokerAskedOn, brokerAwaited, clearanceNaming, clearanceOf, isCancelled, openedShipped, orderAnswer } from "../stage";
 import { financingAnswer, financingGranted, financingKind, financingOf, financingSold, actsOf, bankSettledAt, instructionOf, instructionKind, holdInstruction, holdingBank, adviceOf, replacementOf, bankHoldOf, holdReleased, paysAtMaturity, advanceReceivedOf, advanceSentOf, amendmentOf, amendmentState, bankReleaseOf, cancelAnswer, cancelOutcome, cancelSent, collectingAnswer, creditCancelOf, paperInOf, presentedOn, receivedOf, setOriginalsSent, waiverOf } from "../money";
 
@@ -116,6 +116,9 @@ export function observe(st: Pick<State, "requests" | "notices" | "bankSets" | "d
     if (b && (!st.orgs || eblReady({ orgs: st.orgs }, b))) e.add("bank:verified"); }
   if (billIssuedOnce(s) || (bill && bill !== "draft" && bill !== "changes")) e.add("bill:checking");
   if (billIssuedOnce(s) || bill === "approved" || bill === "issued") e.add("bill:approved");
+  // (an eBL a bank refused and returned is amended at its holder's request: asked, and none waiting for it)
+  if (billAmendAsked(s)) e.add("bill:amend-asked");
+  if (!billAmendAsked(s) && !eblToAmend(st, s)) e.add("ebl:amended");
   // the eBL's title: with the importer's bank, with the importer, surrendered for the goods (or switched to paper)
   const ebls = eblDocsOf(st, s);
   // (a credit's documents returned to the seller take the eBL back with them: it passes to the bank again with the set it
@@ -255,10 +258,22 @@ export function paperToBank(st: Pick<State, "docs" | "bankSets">, s: Shipment): 
 /** How long before an accepted draft's maturity paying it becomes the drawee's step: a week, the reminder's. */
 export const PAY_AHEAD = 7 * DAY;
 
+/**
+ * A credit's refused eBL, issued by its carrier and back with the seller, its holder: amended only at the holder's request,
+ * the bank no longer holding it (the eBL rulebook 11.3), and asked of its issuer before the documents go again; where the
+ * seller has none of its own documents to correct.
+ */
+export const eblToAmend = (st: Partial<Pick<State, "docs">>, s: Shipment) => {
+  if (s.payment !== "lc" || !s.bank || !st.docs) return undefined;
+  const fixing = s.checklist.filter((i) => refusingBank(i) === s.bank && isOpen(i));
+  if (fixing.some((i) => i.owner === s.exporter)) return undefined;
+  return fixing.find((i) => docIn(i) && isActiveEbl(rowDoc({ docs: st.docs! }, i)) && eblHolderOf(rowDoc({ docs: st.docs! }, i)) === s.exporter);
+};
+
 /** Whether `observe` records this event: what an order may be written in (a document type by the catalog's names). */
 export function recorded(ev: string, types: string[]): boolean {
   const [k, v = ""] = ev.split(":");
-  if (["open", "loaded", "arrived", "guarantee", "cancelled", "cancelled:credit", "order:accepted", "docs:ready", "goods:released", "maturing", "matured", "draft:paid", "originals:sent", "set:originals", "originals:held", "bank:advised", "bill:issuer", "issuer:verified", "shipper:verified", "holder:verified", "bank:verified", "bill:checking", "bill:approved", "bill:amended", "docs:sent-on", "in:approvals", "ebl:to-bank", "ebl:with-importer", "ebl:surrendering", "ebl:surrendered", "ebl:paper", "ebl:outside", "goods:free"].includes(ev)) return true;
+  if (["open", "loaded", "arrived", "guarantee", "cancelled", "cancelled:credit", "order:accepted", "docs:ready", "goods:released", "maturing", "matured", "draft:paid", "originals:sent", "set:originals", "originals:held", "bank:advised", "bill:issuer", "issuer:verified", "shipper:verified", "holder:verified", "bank:verified", "bill:checking", "bill:approved", "bill:amended", "bill:amend-asked", "ebl:amended", "docs:sent-on", "in:approvals", "ebl:to-bank", "ebl:with-importer", "ebl:surrendering", "ebl:surrendered", "ebl:paper", "ebl:outside", "goods:free"].includes(ev)) return true;
   if (k === "guarantee") return ["free", "handedIn", "returned", "cancelled"].includes(v);
   if (k === "amend") return ["asked", "issued", "answered"].includes(v);
   if (k === "cancel") return ["asked", "sent", "answered", "recorded"].includes(v);

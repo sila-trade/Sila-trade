@@ -11,6 +11,7 @@ import { eblHeldDoc, eblPasser, lastEblStep, handOverBy, originalsAt, originalsR
 import { actsOf, adviceOf, advanceSentOf, cancelOutcome, collectingOf, collectionDeclinedBy, creditCancelOf, holdReleased, holdingBank, instructionOf, keptOf, maturityAnswer, paysAtMaturity, waiverOf, waives } from "../money";
 import { byDue, stepTitle, type StepKey } from "../process";
 import type { Bi } from "../../i18n";
+import { eblToAmend } from "./trace";
 import { actsNow, leadAct, orgIn, producers, stepsNow, strayHold, TIMES, type ActNow, type Acts } from "./acts";
 import { hadEarlier, releasePlan, seesDoc, usersOf } from "../view";
 import { previousVersion, amendmentAsked, docIn, fromQuestion, questionOpen, questionThread, keptByImporter, requestSent, rowDoc, rowDocId, rowQuestion, rowReason, sentBack } from "../rows";
@@ -62,6 +63,11 @@ export function actMsg(s: Shipment, a: ActNow, form: "do" | "other" | "done" | "
   // (an act's entry is its id's, with the values it names: held to the table by the act words test)
   return { id: `plan.${a.act.id}` as Msg["id"], p: { form: { key: form }, org: { org: a.org ?? s.importer, role: true }, ...(ACT_VALUES[a.act.id]?.(s, st) ?? {}) } };
 }
+
+/** A party's own act that waits only for a time, in its `do` form and the time; an act whose words say already when it
+ * is done keeps them as they are ("Mark the goods released once customs releases them", never "… once the goods arrive"). */
+const onceMsg = (s: Shipment, a: ActNow, time: string, st?: Parameters<typeof actMsg>[3]): Msg =>
+  a.act.saysWhen ? actMsg(s, a, "do", st) : msg("plan.once", { act: { msg: actMsg(s, a, "do", st) }, time: { key: timeKey(time) } });
 
 /** A document's due day as its sender reads it ("Due 8 Oct 2026."; "Was due …" once passed), after the asker's words. */
 function rowDueWords(row: ChecklistItem, now: number, said?: Bi): Msg | undefined {
@@ -322,6 +328,7 @@ export const ACT_VALUES: Record<string, (s: Shipment, st?: Pick<State, "docs" | 
   },
   "murabaha.sell": (s) => ({ buyer: { org: s.importer } }),
   "bl.amend": (s) => ({ doc: { docType: billForm(s, "BL") } }),
+  "ebl.amendAsk": (s, st) => ({ issuer: { org: (st && eblToAmend(st, s)?.owner) || s.exporter } }),
   "credit.amend": () => ({ doc: { docType: "LC" } }),
   "amendment.answer": () => ({ doc: { docType: "LC" } }),
   "cancel.send": (s) => ({ doc: { docType: "LC" }, supplier: { org: s.exporter } }),
@@ -716,7 +723,7 @@ function leadWordsOf(st: St, s: Shipment, now: number, org: string, l: ReturnTyp
     // (an act of its own, not a document it may send ahead, held by the day the goods load where the sailing is known: the
     // eBL issued once on board, never before; DCSA eBL 3.0 (shipped on board). With no sailing day, the issuer states it)
     const ahead = time === "loaded" && !l.act.row && !!s.etd;
-    return { tone: ahead ? "wait" : l.act.act.fix || (l.act.act.id === "bl.draft" && changesAsked(s)) ? "fix" : "do", title: time ? msg("plan.once", { act: { msg: actMsg(s, l.act, "do", st) }, time: { key: timeKey(time) } }) : actMsg(s, l.act, "do", st),
+    return { tone: ahead ? "wait" : l.act.act.fix || (l.act.act.id === "bl.draft" && changesAsked(s)) ? "fix" : "do", title: time ? onceMsg(s, l.act, time, st) : actMsg(s, l.act, "do", st),
       ...(body ? { body } : {}), ...(also.length ? { also } : {}), ...(l.act.offline ? { offline: true as const } : {}) };
   }
   const on = l.on, mine = l.act.org === org;
@@ -760,7 +767,7 @@ function leadWordsOf(st: St, s: Shipment, now: number, org: string, l: ReturnTyp
   // (its own act waiting only for a time: the act, once that time comes)
   if (on && !("time" in on) && on.act.id === l.act.act.id && on.row === l.act.row && mine) {
     const time = on.on.find((e) => ["loaded", "arrived", "maturing", "matured"].includes(e));
-    return { tone: "wait", title: time ? msg("plan.once", { act: { msg: actMsg(s, l.act, "do", st) }, time: { key: timeKey(time) } }) : actMsg(s, l.act, "do", st) };
+    return { tone: "wait", title: time ? onceMsg(s, l.act, time, st) : actMsg(s, l.act, "do", st) };
   }
   // (the broker approves the declaration once the delivery order is in: by sea and air the customs system takes it only
   // against the order, which the carrier's agent issues once the goods arrive; prepare-before-arrival)
@@ -774,7 +781,7 @@ function leadWordsOf(st: St, s: Shipment, now: number, org: string, l: ReturnTyp
   // (a company's act waiting on a document of its own this party's view doesn't hold, as the supplier's proforma the
   // broker doesn't read: that company's document is what it waits for; run 1, R1-F1)
   if (on && !("time" in on) && on.unseen && on.org && on.org !== org) return { tone: "wait", title: msg("lead.planOf.612", { owns: { org: on.org, owns: true }, proforma: { docType: on.unseen as DocType } }) };
-  if (on && "time" in on) return { tone: "wait", title: mine ? msg("plan.once", { act: { msg: actMsg(s, l.act, "do", st) }, time: { key: timeKey(on.time) } }) : msg("plan.waitingTime", { time: { key: timeKey(on.time) } }) };
+  if (on && "time" in on) return { tone: "wait", title: mine ? onceMsg(s, l.act, on.time, st) : msg("plan.waitingTime", { time: { key: timeKey(on.time) } }) };
   // (waiting on a company its view doesn't name, as a company asked only for its own part: nothing for it now, and its own
   // act next; the owner, 1 November)
   // (waiting on a company its view doesn't name, or on a bank's dealings it doesn't read: its own act as it sees it, once
@@ -794,7 +801,7 @@ function leadWordsOf(st: St, s: Shipment, now: number, org: string, l: ReturnTyp
       return { tone: "wait", title: sent ? msg("lead.planOf.613", { name: { org: s.exporter }, owns: { org: s.importer, owns: true } }) : msg("lead.planOf.609", { owns: { org: s.importer, owns: true } }),
         body: msg("lead.planOf.776", { part2: { text: sent || !seller ? { en: "the supplier", ar: "" } : { en: seller.en, ar: " " + seller.ar } } }) }; }
     const time = need && "time" in need ? need.time : l.act.on.find((e) => ["loaded", "arrived", "maturing", "matured"].includes(e));
-    if (mine && time) return { tone: "wait", title: msg("plan.once", { act: { msg: actMsg(s, l.act, "do", st) }, time: { key: timeKey(time) } }) };
+    if (mine && time) return { tone: "wait", title: onceMsg(s, l.act, time, st) };
     // (an act it asked of a company it knows: that company is who it waits for, whatever that company waits on in turn)
     if (!mine && l.act.org && l.act.org !== org) return { tone: "wait", title: msg("plan.waitingFor", { org: { org: l.act.org }, act: { msg: waited(l.act) } }) };
     // (else the first company it knows that its act waits on directly)
@@ -914,6 +921,11 @@ type Form = Msg | { title: Msg; body?: Msg; mail?: MailKind | null; href?: strin
 const DONE: Record<string, (s: Shipment, st: St, to: string, by: string, now?: number) => Form | undefined | null> = {
   // (the payment is between the buyer and its seller: the forwarder hears only that its booking opens, NOTICE)
   "advance.confirm": (s, st, to) => to === s.importer ? msg("notice.confirmPayment.1", { seller: { text: st.orgs?.[s.exporter]?.short ?? { en: s.exporter, ar: s.exporter } }, file: { code: s.id } }) : to === s.forwarder ? null : undefined,
+  // (the original bill handed in for the guarantee, as the importer records it: the agent told what it took and gave back;
+  // the importer, as the agent records it, by the command's own words)
+  "guarantee.handIn": (s, st, to, by) => { if (to !== s.agent || by !== s.importer) return null;
+    const imp = { ...shortOf(st, s.importer), org: s.importer }, bank = guaranteeBank(s) ? { ...shortOf(st, guaranteeBank(s)!), org: guaranteeBank(s)! } : fragment(msg("lead.planOf.89", { owns: { text: imp, owns: true } }));
+    return { title: msg("notice.returnGuarantee.1", { bill: { docType: "BL" }, imp: { text: imp }, file: { code: s.id } }), body: msg("notice.returnGuarantee.2", { bank: { text: bank, owns: true }, ref: { code: `${guaranteeOf(s)?.ref ?? ""}` } }) }; },
   // (customs' review is news on the desk alone: no e-mail)
   "customs.review": (s) => ({ title: msg("notice.markReviewed.1", { file: { code: s.id } }), mail: null }),
   // (customs' desk hears who files it; the importer, the agencies' decisions with it)
@@ -1037,7 +1049,7 @@ export function actNotices(st: St & Pick<State, "mandates">, s: Shipment, before
       const made = (e: string) => !after.events || e.split("|").some((x) => after.events!.has(x) && !before.events?.has(x));
       const waiting = before.filter((y) => y.state === "waiting" && !!y.org && y.on.some((e) => made(e) && producers(s, before, e).some((p) => key(p) === key(w)))).map((y) => y.org!);
       // (an act Sila doesn't see done, or a step inside others' dealings: only those waiting on it)
-      const quiet = !!a.act.outside || !!a.act.inner;
+      const quiet = (!!a.act.outside && !a.act.recorded) || !!a.act.inner;
       // (and the importer, whose file it is, of every act it asked for or not; a document only to those who see it)
       const asker = a.act.asks && !quiet ? orgIn(s, a.act.asks) : undefined;
       const row = rowOf(a), doc = row ? rowDocId(row) : undefined;

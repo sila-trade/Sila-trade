@@ -193,7 +193,7 @@ function placeOf(s: Shipment, me: Me, a: ActNow, label: (m: Msg) => string, mess
     case "bl.check": return { primary: { kind: "link", href: req ? `/request/?t=${req.token}#draft` : `/trade/bl/?id=${s.id}`, label: label(msg("lead.planOf.138")) } };
     case "ebl.release": case "ebl.give": return { primary: { kind: "link", href: me.via ? `/request/?t=${me.via}#ebl` : "/trade/#titles", label: label(msg("lead.planOf.239")) } };
     case "ebl.toPaper": return { primary: { kind: "link", href: me.via ? `/request/?t=${me.via}#ebl` : "/trade/#titles", label: label(msg("lead.planOf.239")) } };
-    case "ebl.pass": case "ebl.forward": return { primary: { kind: "link", href: "/trade/#titles", label: label(msg("lead.planOf.239")) } };
+    case "ebl.pass": case "ebl.forward": case "ebl.amendAsk": return { primary: { kind: "link", href: "/trade/#titles", label: label(msg("lead.planOf.239")) } };
     case "ebl.surrender": { const doc = eblHeldDoc(st, s, me.org.id), e = eblOf(doc), to = e ? surrenderee(st, s, e) : undefined;
       const no = lastEblStep(doc, "surrendered");
       if (doc && no?.code === "SREJ" && no.by) return { primary: { kind: "surrender", doc: doc.id, label: label(msg("lead.planOf.98", { by: { org: no.by } })) }, secondary: message(no.by) };
