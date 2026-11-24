@@ -1,5 +1,5 @@
 import { kwDay } from "../../format";
-import { BEFORE_PAYMENT, callsOnFile, docsWithBank, eucp, nextActs, readyForBank, returnFreeFrom, unpaidAdvice, unpaidCalls, unpaidInstruction, unpaidInstructionKind } from "../bank";
+import { BEFORE_PAYMENT, callsOnFile, shortAsked, shortIn, shortSentOf, docsWithBank, eucp, nextActs, readyForBank, returnFreeFrom, unpaidAdvice, unpaidCalls, unpaidInstruction, unpaidInstructionKind } from "../bank";
 import { CARRIAGE_TYPES } from "../catalog";
 import { certsToBank, paperOnly } from "../originals";
 import { eblReady } from "../kyb";
@@ -7,7 +7,7 @@ import { isApproval, permitsFirst } from "../process";
 import { BANK_ACTS, throughBanks, type BankSet, type Shipment, type State } from "../types";
 import { readyTitle } from "../titles";
 import { customsReview } from "../declared";
-import { billAmendAsked, isActiveEbl, originalsAt, billIssuedOnce, eblLive, originalsToReturn, eblHolderOf, eblPasser, billIssuerOnFile, billShipper, billStage, eblInSila, eblActiveHolder, eblBackOnPaper, eblDocsOf, eblOnFile, eblReached, guaranteeOf, guaranteeOut, guaranteeStage, eblOffSila, isSurrenderedEbl, isSurrenderingEbl, originalsReceived, originalsSending, surrenderAsk, telexRelease } from "../bills";
+import { billAmendAsked, deliveredOnGuarantee, isActiveEbl, originalsAt, billIssuedOnce, eblLive, originalsToReturn, eblHolderOf, eblPasser, billIssuerOnFile, billShipper, billStage, eblInSila, eblActiveHolder, eblBackOnPaper, eblDocsOf, eblOnFile, eblReached, guaranteeOf, guaranteeOut, guaranteeStage, eblOffSila, isSurrenderedEbl, isSurrenderingEbl, originalsReceived, originalsSending, surrenderAsk, telexRelease } from "../bills";
 import { amendmentAsked, docIn, refusingBank, rowDoc, rowDocId } from "../rows";
 import { billsOut, DAY, declStage, isOpen, isReleased, preparable } from "../engine";
 import { brokerAskedOn, brokerAwaited, clearanceNaming, clearanceOf, isCancelled, openedShipped, orderAnswer } from "../stage";
@@ -52,6 +52,8 @@ export function observe(st: Pick<State, "requests" | "notices" | "bankSets" | "d
   const fin = financingOf(s);
   if (fin) e.add("financing:asked");
   if (financingAnswer(s)) e.add("financing:answered");
+  // (none asked, or the bank decided it: what a collecting bank decides before it takes the collection on)
+  if (!fin || financingAnswer(s)) e.add("financing:decided");
   if (financingGranted(s)) e.add("financing:granted");
   if (financingSold(s)) e.add("financing:sold");
   if (!(financingKind(s) === "murabaha" && financingGranted(s) && !financingSold(s))) e.add("financing:clear");
@@ -76,6 +78,9 @@ export function observe(st: Pick<State, "requests" | "notices" | "bankSets" | "d
     }
     if (rowDocId(i)) e.add(`in:${i.type}`);
   }
+  // (a file its checklist asks no proforma of, its order accepted: nothing waits for one; before then the proforma
+  // follows the order's acceptance, flows.ts proforma-after-order)
+  if (e.has("order:accepted") && !s.checklist.some((i) => i.type === "PROFORMA")) e.add("in:PROFORMA");
   if (shipping.length && shipping.every((i) => docIn(i))) e.add("in:seller-docs");
   // the documents a credit calls for, the transport document aside: a presentation waits for them, never for a document
   // of the seller's the credit doesn't call for (a regulatory paper that comes later; the walks after D526)
@@ -154,9 +159,15 @@ export function observe(st: Pick<State, "requests" | "notices" | "bankSets" | "d
     if (replacementOf(x)) { if (s.payment === "lc" && ["returned", "discrepant"].includes(actsOf(x)?.at(-1)?.kind ?? "")) again = true; continue; }
     if ((actsOf(x) ?? []).some((k) => k.kind === "discrepant")) refusedAgain = true;
     if (setOriginalsSent(x)) e.add("set:originals");
+    // (what the collecting bank advised missing or other than listed, sent since and received: URC 522 Art. 12(a))
+    if (shortAsked(x)) e.add("short:advised");
+    if (shortSentOf(x)) e.add("short:sent");
+    if (shortIn(x)) e.add("short:in");
     // the bank's advice to the importer of what it asks on the documents (under a collection, sent as it presents them)
     if (adviceOf(x)) e.add("bank:advised");
     if (receivedOf(x)) e.add("bank:received");
+    // (a collecting bank that received the documents or acted on them proceeded with the collection: URC 522 Art. 1(c))
+    if (s.payment === "cad" && (receivedOf(x) || adviceOf(x) || !!actsOf(x)?.length)) e.add("bank:taken");
     // (with an eBL, the paper part of the set, a draft or certificates, received apart from it: actions.ts receiveOriginals)
     if (paperInOf(x)) e.add("bank:paper");
     // the importer's answer to the presentation: it paid, accepted the draft, or settled with its bank
@@ -202,10 +213,14 @@ export function observe(st: Pick<State, "requests" | "notices" | "bankSets" | "d
   // says where they go (URC 522 Art. 10; owner, 13 November)
   if (goodsKept(st, s)) e.add("goods:kept");
   if (holdInstruction(s)) e.add("goods:instructed");
+  // (told to release them to a party it names: the bank's release is due; told to keep them, nothing is due of it yet)
+  if (holdInstruction(s)?.kind === "release") e.add("goods:to-release");
   // the goods free of a bank's hold: none consigned to it, or released by it (URC 522 Art. 10)
   if (!bankHoldOf(s) || holdReleased(s)) e.add("goods:free");
   // the goods taken against the bank's shipping guarantee, before the original bills were released
   if (guaranteeOf(s)) e.add("guarantee");
+  // (and the goods delivered against it: under Murabaha, the importer took them as the bank's agent)
+  if (deliveredOnGuarantee(s)) e.add("guarantee:delivered");
   // (and where it stands: an original handed in for it, back with the importer's bank, cancelled; free to be given back
   // once the delivery order is in against it and the bank no longer holds the original bills: policy.ts canReturnGuarantee)
   { const g = guaranteeStage(s);
@@ -280,7 +295,7 @@ export function recorded(ev: string, types: string[]): boolean {
   if (k === "asked") { const [what, who] = v.split("@"); return (what === "seller-docs" && !who) || ((what === "transport" || types.includes(what)) && ["supplier", "importer", "bank", "agent", "forwarder", "broker", "other"].includes(who)); }
   if (k === "in") return ["seller-docs", "credit-docs", "bank-docs", "transport", "permits-first"].includes(v) || types.includes(v);
   if (k === "bank") return ["named", "taken", "received", "paper"].includes(v) || (BANK_ACTS as readonly string[]).includes(v);
-  return ["broker:in", "broker:asked", "broker:named", "broker:joined", "financing:asked", "financing:answered", "financing:granted", "financing:sold", "financing:clear", "credit:asked", "credit:in", "advance:said", "advance:received", "bill:in", "terms:given", "set:sent", "importer:honoured", "importer:refused", "draft:refused", "draft:held", "unpaid:advised", "unpaid:instructed", "unpaid:to-act", "unpaid:acted", "unpaid:held", "unpaid:paid", "delivered:free", "collection:over", "collection:ended", "ebl:none", "ebl:paper-asked", "originals:back", "goods:kept", "goods:instructed", "refusal:returning", "refusal:instructions", "refusal:acted", "refusal:held", "waiver:answered", "credit:returned", "set:again", "customs:reviewed", "ebl:to-seller-bank", "told:ready", "decl:draft", "decl:approved", "decl:filed"].includes(ev);
+  return ["broker:in", "broker:asked", "broker:named", "broker:joined", "financing:asked", "financing:answered", "financing:decided", "financing:granted", "financing:sold", "financing:clear", "credit:asked", "credit:in", "advance:said", "advance:received", "bill:in", "terms:given", "set:sent", "importer:honoured", "importer:refused", "draft:refused", "draft:held", "unpaid:advised", "unpaid:instructed", "unpaid:to-act", "unpaid:acted", "unpaid:held", "unpaid:paid", "delivered:free", "collection:over", "collection:ended", "ebl:none", "ebl:paper-asked", "originals:back", "goods:kept", "goods:instructed", "goods:to-release", "refusal:returning", "refusal:instructions", "refusal:acted", "refusal:held", "waiver:answered", "credit:returned", "set:again", "customs:reviewed", "ebl:to-seller-bank", "told:ready", "decl:draft", "decl:approved", "decl:filed"].includes(ev);
 }
 
 /** The choices a file was opened with, as the orders read them (flows.ts, where the file's steps read them too). */
@@ -297,7 +312,9 @@ export function unpaidEvents(s: Shipment, x: BankSet, all: BankSet[], now: numbe
   const atMaturity = paysAtMaturity(x), pending = (x.drawee?.pay === false && last === "presented") || (atMaturity === false && last === "accepted");
   const held = unpaidInstructionKind(x) === "hold";
   if (x.drawee?.pay === false) e.push("importer:refused");
-  if (atMaturity === false && !(adv?.kind === "dishonoured" && held)) e.push("draft:refused");
+  // (unpaid at maturity: the drawee's answer, or the bank's record of it with no answer from the drawee)
+  const unpaidAtMaturity = atMaturity === false || (atMaturity === undefined && acts.some((k) => k.kind === "dishonoured"));
+  if (unpaidAtMaturity && !(adv?.kind === "dishonoured" && held)) e.push("draft:refused");
   if (adv?.kind === "dishonoured" && held && !atMaturity) e.push("draft:held");
   if (adv && !pending) e.push("unpaid:advised");
   if (unpaidInstruction(x)) e.push(held ? "unpaid:held" : "unpaid:instructed");

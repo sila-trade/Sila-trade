@@ -13,6 +13,9 @@ import { seed } from "@core/seed";
 import type { State } from "@core/types";
 import { seesDoc, viewFor } from "@core/view";
 import { ownFilePage } from "@core/own-page";
+import { ACTS } from "@core/workflow/acts";
+import { actMsg } from "@core/workflow/act-words";
+import { renderBi } from "@core/msg";
 
 // The bank financing the goods (docs/build/READY-PLAN.md step 4), one choice beside the payment through the banks: an
 // import loan against a trust receipt, or Murabaha. The importer asks; the bank decides under its own reference (or the
@@ -74,7 +77,7 @@ describe("financing by the importer's bank", () => {
   it("an import loan against a trust receipt: asked, granted under the bank's reference, the documents released against it", () => {
     financed("trust_receipt");
     expect(file().financing).toMatchObject({ kind: "trust_receipt", by: "p-kap" });
-    expect(planOf("qibla")).toMatchObject({ tone: "do", title: "Decide Kuwait Auto Parts' financing" });
+    expect(planOf("qibla")).toMatchObject({ tone: "do", title: "Grant or decline the financing Kuwait Auto Parts asked for" });
     COMMANDS.answerFinancing(st, bank, FILE, true, "QB-TR-2610", "2027-01-29");
     expect(file().financing?.answer).toMatchObject({ granted: true, ref: "QB-TR-2610", recordedBy: "qibla" });
     expect(st.notices.some((n) => n.org === "kap" && /grants the financing/.test(n.title.en))).toBe(true);
@@ -285,7 +288,7 @@ describe("financing by the importer's bank", () => {
     const id = COMMANDS.createShipment(st, imp, { mode: "sea", country: "TH", post: "shuwaikh", exporter: "siam", currency: "USD", incoterm: "FOB Bangkok",
       codes: ["940542000000"], share: false, billKind: "paper", payment: "cad", collection: "dp", financing: "murabaha" } as NewShipment) as string;
     COMMANDS.nameBank(st, imp, id, "qibla");
-    expect(planOf("qibla", id)).toMatchObject({ tone: "do", title: "Decide Kuwait Auto Parts' financing" });
+    expect(planOf("qibla", id)).toMatchObject({ tone: "do", title: "Grant or decline the financing Kuwait Auto Parts asked for" });
     const desk = { org: "qibla", person: Object.values(st.people).find((p) => p.org === "qibla")!.id };
     COMMANDS.answerFinancing(st, desk, id, true, "QB-MRB-C", "2027-05-01");
     expect(planOf("qibla", id)).toMatchObject({ tone: "do", title: "Handle the collection, or decline it" });
@@ -314,7 +317,7 @@ describe("financing by the importer's bank", () => {
     // (in the order the acts come: agree, mark it agreed, then the bank releases; manual run 19)
     expect(p?.body).toMatch(/payable by 31 Mar 2027\. Agree the sale with the bank, then mark it agreed on the contract, and it releases the documents\.$/);
     COMMANDS.honourCollection(st, imp, FILE, set, undefined, "MRB-AGREED");
-    expect(planOf("kap")).toMatchObject({ tone: "wait", title: "Qibla Bank releases the documents to you" });
+    expect(planOf("kap")).toMatchObject({ tone: "wait", title: "Waiting for Qibla Bank to sell the goods under Murabaha" });
     expect(planOf("kap")?.body).toMatch(/^You marked its Murabaha sale agreed on .*\. The bank records its sale to you, then releases the documents\.$/);
     // sold and released, the bank pays the seller for the goods it bought: the importer paid nothing
     COMMANDS.recordMurabahaSale(st, bank, FILE, "QB-MRB-90-S");
@@ -340,8 +343,12 @@ describe("financing by the importer's bank", () => {
     expect(itemOf("BL").doc).toBeTruthy();
     expect(originalsOwed(st, file(), "siam")).toBeUndefined();
     expect(planOf("siam")?.body).toBe("Your documents are in. They go for collection, with your collection instruction, to the bank Kuwait Auto Parts names, once it agrees to handle it. It presents them to Kuwait Auto Parts for acceptance of your draft.");
-    // and the importer's lead names the act it does at the bank: under D/A it accepts the draft, it doesn't "settle"
-    expect(planOf("kap")?.title).toBe("Accept the draft at your bank to receive the documents");
+    // the importer's lead is naming its bank, the one the documents go to
+    expect(planOf("kap")?.title).toBe("Name your bank for the collection");
+    // and its act at the bank names what it does there: under D/A it accepts the draft, it doesn't "settle"
+    const settle = { act: ACTS.find((a) => a.id === "bank.settle")!, org: "kap", state: "open", on: [] } as never;
+    const named = { ...file(), bank: "qibla" };
+    expect(renderBi(actMsg(named, settle, "do", st), { st, s: named, viewer: "kap" }).en).toBe("Accept the draft at Qibla Bank to receive the documents");
   });
 
   it("only through the banks against payment, and only the importer asks", () => {

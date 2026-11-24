@@ -82,6 +82,10 @@ describe("the importer's exchange space with its bank", () => {
 
   it("before a bank is named, the step says what goes to it with the request, as naming it says; never how the bank works (manual run E5, F30)", () => {
     delete file().bank;
+    // (a credit is applied for on the supplier's proforma, as a file paid so asks it: UCP 600 Art. 2, the applicant)
+    const pf = itemFor(st.rules.find((r) => r.id === "P-PROFORMA")!, file());
+    file().checklist.push(pf);
+    FORM.submitDocument(st, { org: "jebel", person: "p-rashid" }, FILE, pf.key, { name: "proforma.pdf", size: 1000 });
     const p = planOf("gulf")!;
     expect(p.title).toMatch(/^Name your bank for the letter of credit/);
     // (one sentence, the step's and the bank's choice: a bank on Sila issues the credit from its account, one off Sila

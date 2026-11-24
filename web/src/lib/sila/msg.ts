@@ -131,7 +131,7 @@ export type Words = Bi | Msg;
 export const wordsOf = (w: Words, ctx: MsgCtx = {}): Bi => (isMessage(w) ? renderBi(w, ctx) : w);
 
 // an English sentence opens with its capital, but a word with a capital inside it keeps its own ("eBL")
-const capital = (s: string) => s.replace(/^(\s*)([a-z])(?=[a-z]*(?:[^A-Za-z]|$))/, (_, sp: string, c: string) => `${sp}${c.toUpperCase()}`);
+export const capital = (s: string) => s.replace(/^(\s*)([a-z])(?=[a-z]*(?:[^A-Za-z]|$))/, (_, sp: string, c: string) => `${sp}${c.toUpperCase()}`);
 
 const docName = (name: Bi, lang: Lang, number?: string): MsgArg => ({
   // (a document's name is a common noun: lower case inside an English sentence, its capital where it opens one)

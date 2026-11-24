@@ -3,7 +3,7 @@ import type { Bi } from "../../i18n";
 import { PAYMENT_KINDS, throughBanks, type ActsSeen, type ChecklistItem, type DocType, type Payment, type Shipment, type State } from "../types";
 import { CARRIAGE_TYPES } from "../catalog";
 import { sellerCarries } from "../incoterms";
-import { BEFORE_PAYMENT, eucp, unpaidAdvice, unpaidCalls, unpaidInstruction } from "../bank";
+import { BEFORE_PAYMENT, eucp, shortAsked, unpaidAdvice, unpaidCalls, unpaidInstruction } from "../bank";
 import { brokerAwaited, clearanceOf, clearanceParty, openedShipped } from "../stage";
 import { byDue, isApproval, permitsFirst, type StepKey } from "../process";
 import { AGENT_ISSUES, dueOf, rowSender, fromFiling, gateOf, isActionable, isOpen, MADE_FROM, ON_ARRIVAL } from "../engine";
@@ -16,7 +16,7 @@ import { eblToAmend, observe, paperToBank } from "./trace";
 import { guaranteeOf, guaranteeBank, billAmendAsked, billIssuerOnFile, billShipper, draftBill, eblDocsOf, eblHolderOf, eblInSila, eblPasser, eblLive, eblOnFile, originalsBackFrom, originalsToReturn, surrenderAsk } from "../bills";
 import { billRow } from "../catalog";
 import { originalsOwed } from "../originals";
-import { amendmentOf, bankHoldOf, collectionDeclinedBy, creditCancelOf, financingGranted, financingKind, financingOf, holdingBank, holdReleased, presentedOn, replacementOf, waives } from "../money";
+import { collectingOf, amendmentOf, bankHoldOf, collectionDeclinedBy, creditCancelOf, financingGranted, financingKind, financingOf, holdingBank, holdReleased, presentedOn, replacementOf, waives } from "../money";
 import { amendmentAsked, fromQuestion, sentBack } from "../rows";
 
 /**
@@ -139,12 +139,28 @@ export const creditHeld = (st: Partial<Pick<State, "bankSets">>, s: Shipment) =>
   && (st.bankSets ?? []).some((x) => x.shipment === s.id && x.to === s.bank && !replacementOf(x) && (x.acts ?? []).some((k) => k.kind === "discrepant" && (k.disposal === "holding" || k.disposal === "waiver")));
 /** The applicant waived the discrepancies on the live set at its bank. */
 const waivedLive = (st: Partial<Pick<State, "bankSets">>, s: Shipment) => (st.bankSets ?? []).some((x) => x.shipment === s.id && x.to === s.bank && !replacementOf(x) && !!waives(x));
+/**
+ * A bank not on Sila that the importer is to send the link to this file, where it has one to send: the collecting bank
+ * before it takes the collection on (URC 522 Art. 1(c)), or a bank asked for a document it sends there (the credit).
+ */
+export const bankToLink = (st: Partial<Pick<State, "requests" | "orgs" | "bankSets" | "docs">>, s: Shipment) => {
+  if (!st.orgs || !st.requests) return undefined;
+  const on = { orgs: st.orgs, requests: st.requests, bankSets: st.bankSets, docs: st.docs };
+  const linked = (bank: string) => !bankJoined(on, s, bank) && st.requests!.some((r) => r.shipment === s.id && r.to === bank && requestOpen(r) && !!r.token);
+  // (once the seller's documents are in, settling with the bank leads, the link beside it: bank.settle)
+  if (!s.checklist.some((i) => i.owner === s.exporter && isOpen(i))) return undefined;
+  if (s.payment === "cad" && s.bank && !collectingOf(s) && linked(s.bank)) return s.bank;
+  return s.checklist.find((i) => st.orgs?.[i.owner]?.kind === "bank" && isOpen(i) && linked(i.owner))?.owner;
+};
 /** A credit's documents back with the seller: the latest set at the importer's bank, returned. */
 const creditReturned = (st: Partial<Pick<State, "bankSets">>, s: Shipment) => s.payment === "lc" && !!s.bank
   && (st.bankSets ?? []).some((x) => x.shipment === s.id && x.to === s.bank && !replacementOf(x) && (x.acts ?? []).at(-1)?.kind === "returned");
 /** The seller's collection instruction already says what the bank does with them unpaid (return them, protested or not),
  * and it hasn't instructed otherwise: there is nothing for it to instruct. */
 const standingReturn = (st: Partial<Pick<State, "bankSets">>, s: Shipment) => { const x = collectionSet(st, s); const k = x && !unpaidInstruction(x) ? unpaidCalls(s, x) : undefined; return k === "return" || k === "protest"; };
+
+/** The collecting bank advised documents missing or other than listed on the set it holds (URC 522 Art. 12(a)). */
+const shortAdvised = (st: Partial<Pick<State, "bankSets">>, s: Shipment) => (st.bankSets ?? []).some((x) => x.shipment === s.id && x.to === s.bank && !replacementOf(x) && shortAsked(x));
 
 /**
  * The acts other than sending a document of the checklist (those are rows of the file's own checklist: `docActs`).
@@ -191,8 +207,13 @@ export const ACTS: Act[] = [
     by: "supplier", asks: "importer", stage: "advance", done: "advance:received", when: { payment: ["advance"], late: false } },
   { id: "collection.bank", name: b("Name your bank for the collection", "تسمية بنككم للتحصيل"), source: "URC 522 Art. 3 (collecting bank)",
     by: "importer", stage: "proforma", done: "bank:named", when: { payment: ["cad"] } },
+  // (a bank not on Sila hears of the file from the importer, who sends it the link: the collecting bank takes the
+  // collection on there, a bank asked for a document sends it there; until then it knows nothing of the file)
+  { id: "bank.link", name: b("Send the bank the link to this file", "إرسال رابط هذا الملف إلى البنك"), source: "URC 522 Art. 1(c) (the collecting bank's agreement); a bank not on Sila reached as the importer reaches it",
+    by: "importer", stage: "proforma", done: "bank:linked", entry: [], when: { payment: BANKS }, if: (st, s) => !!bankToLink(st, s) },
+  // (the bank asked for financing with it decides that first: the owner, 3 November, financing at opening)
   { id: "collection.take", name: b("Take on the collection", "قبول التحصيل"), source: "URC 522 Art. 1(c), 3",
-    by: "bank", asks: "supplier", stage: "proforma", done: "bank:taken", when: { payment: ["cad"] } },
+    by: "bank", asks: "supplier", stage: "proforma", done: "bank:taken", due: ["financing:decided"], when: { payment: ["cad"] } },
   { id: "collection.instruct", name: b("Give the collection instruction", "إعطاء تعليمات التحصيل"), source: "URC 522 Art. 4",
     by: "supplier", stage: "payment", done: "terms:given", due: ["bank:named"], when: { payment: ["cad"] }, inner: true },
   { id: "set.present", name: b("Present the documents to the bank", "تقديم المستندات إلى البنك"), source: "UCP 600 Art. 2 (presentation); URC 522 Art. 2",
@@ -222,10 +243,18 @@ export const ACTS: Act[] = [
     // (held, and not waived: the seller may cure them meanwhile, presenting corrected ones; UCP 600 Art. 16(c)(iii)(a)-(b))
     if: (st, s) => creditReturned(st, s) || (creditHeld(st, s) && !waivedLive(st, s)) },
   { id: "credit.advise", name: b("Advise the applicant of the documents and the amount", "إشعار طالب الاعتماد بالمستندات والمبلغ"), source: "UCP 600 Art. 7(c), 13; the bank's credit application (reimbursement by the applicant)",
-    by: "bank", asks: "importer", stage: "payment", done: "bank:advised", due: ["bank:complying"], exit: ["credit:returned"], when: { payment: ["lc"] } },
+    // (the bank that released the documents without its request, the applicant having settled with it already: past)
+    by: "bank", asks: "importer", stage: "payment", done: "bank:advised|bank:released|importer:honoured", entry: ["bank:advised"], due: ["bank:complying"], exit: ["credit:returned"], when: { payment: ["lc"] } },
   { id: "collection.present", tells: ["supplier"], name: b("Present the documents to the drawee", "تقديم المستندات إلى المسحوب عليه"), source: "URC 522 Art. 5",
-    // (presenting a collection is sending the drawee the bank's request: done once the request is in, URC 522 Art. 5)
-    by: "bank", stage: "payment", done: "bank:advised", due: ["originals:held"], when: { payment: ["cad"] } },
+    // (presenting a collection is sending the drawee the bank's request: done once the request is in, or the drawee
+    // answered the documents put to it; URC 522 Art. 5)
+    by: "bank", stage: "payment", done: "bank:advised|importer:honoured|importer:refused|draft:refused", entry: ["bank:advised"], due: ["originals:held"], when: { payment: ["cad"] } },
+  // (the collecting bank advised documents missing or other than listed: the seller sends them, the bank records them
+  // received; it presents the documents as received meanwhile; URC 522 Art. 12(a))
+  { id: "short.send", name: b("Send the bank what it lacks", "إرسال ما ينقص البنك"), source: "URC 522 Art. 12(a)",
+    by: "supplier", asks: "bank", stage: "payment", done: "short:sent", entry: [], due: ["short:advised"], fix: true, exit: ["bank:released", "bank:accepted", "bank:returned", "bank:delivered"], when: { payment: ["cad"] }, if: (st, s) => shortAdvised(st, s) },
+  { id: "short.receive", tells: ["supplier"], name: b("Record the missing documents received", "تسجيل استلام المستندات الناقصة"), source: "URC 522 Art. 12(a)",
+    by: "bank", stage: "payment", done: "short:in", entry: [], due: ["short:sent"], when: { payment: ["cad"] }, if: (st, s) => shortAdvised(st, s) },
   // (the importer's bank not working on Sila holds the documents: settled with in its own system, its release recorded
   // here under the bank's reference; complement the incumbent's system: policy.ts canRecordBankRelease)
   { id: "bank.settle", name: b("Settle with the bank to receive the documents", "التسوية مع البنك لاستلام المستندات"), source: "UCP 600 Art. 7, 14; URC 522 Art. 10–11 (in the bank's own system)",
@@ -240,7 +269,7 @@ export const ACTS: Act[] = [
   { id: "financing.answer", name: b("Decide the financing asked", "البتّ في التمويل المطلوب"), source: "The bank's credit decision; AAOIFI Shari'ah Standard No. 8",
     by: "bank", asks: "importer", stage: "payment", done: "financing:answered", due: ["financing:asked"], when: { payment: BANKS }, if: (_st, s) => !!financingOf(s) },
   { id: "murabaha.sell", name: b("Sell the goods to the importer under Murabaha", "بيع البضاعة إلى المستورد مرابحةً"), source: "AAOIFI Shari'ah Standard No. 8 (Murabaha) 3/1, 4/1",
-    by: "bank", asks: "importer", stage: "payment", done: "financing:sold", due: ["financing:granted", "in:transport"], when: { payment: BANKS }, if: (_st, s) => financingKind(s) === "murabaha" && financingGranted(s) !== false },
+    by: "bank", asks: "importer", stage: "payment", done: "financing:sold", due: ["financing:granted", "in:transport", "importer:honoured|guarantee:delivered"], when: { payment: BANKS }, if: (_st, s) => financingKind(s) === "murabaha" && financingGranted(s) !== false },
   // (the importer that holds the documents to send itself: each goes on to the parties that use it, its broker first;
   // there while any waits for it: view.ts releasePlan)
   { id: "documents.sendOn", name: b("Send the documents on", "إرسال المستندات"), source: "The importer's choice to send its documents on itself (view.ts toRelease)",
@@ -261,7 +290,8 @@ export const ACTS: Act[] = [
     by: "supplier", asks: "bank", stage: "payment", done: "unpaid:instructed|unpaid:held|unpaid:acted", entry: [], due: ["unpaid:advised"], exit: ["bank:returned", "bank:delivered", "unpaid:paid"], when: { payment: ["cad"] },
     if: (st, s) => unpaidOn(st, s) && !standingReturn(st, s) },
   { id: "unpaid.act", name: b("Act on the seller's instructions", "التصرف وفق تعليمات البائع"), source: "URC 522 Art. 26(c)(iii)",
-    by: "bank", stage: "payment", done: "unpaid:acted", entry: [], due: ["unpaid:to-act|unpaid:instructed"], exit: ["unpaid:paid"], when: { payment: ["cad"] }, if: (st, s) => unpaidOn(st, s) },
+    // (the seller's to have done: its instruction, or the one its collection instruction gave; it waits on the bank)
+    by: "bank", asks: "supplier", stage: "payment", done: "unpaid:acted", entry: [], due: ["unpaid:to-act|unpaid:instructed"], exit: ["unpaid:paid"], when: { payment: ["cad"] }, if: (st, s) => unpaidOn(st, s) },
   // (the goods consigned to the bank, the documents back with the seller: the seller says where they go, the bank
   // releases them there; URC 522 Art. 10, owner, 13 November)
   // (the goods consigned to a bank that hasn't agreed to them: it declined the collection, or isn't collecting it; the
@@ -370,7 +400,7 @@ export const ACTS: Act[] = [
     askedBy: (st, s) => eblDocsOf(st, s).map((d) => surrenderAsk(d)).find((x) => !!x && x.why !== "paper")?.by, stage: "arrival", done: "ebl:surrendered", due: ["ebl:surrendering"], exit: ["ebl:paper", "credit:returned", "collection:over"], fromRow: true, if: (st, s) => eblOnFile(st, s) || eblInSila(s) },
   // (goods consigned to the importer's bank, by air or road: released by it once the documents are, URC 522 Art. 10)
   { id: "goods.release", source: "URC 522 Art. 10 (goods consigned to the bank); the bank's release to the importer",
-    by: "bank", asks: "importer", tells: ["agent"], stage: "arrival", done: "goods:free", due: ["bank:released|bank:accepted|goods:instructed"], if: (_st, s) => !!bankHoldOf(s) },
+    by: "bank", asks: "importer", tells: ["agent"], stage: "arrival", done: "goods:free", due: ["bank:released|bank:accepted|goods:to-release"], if: (_st, s) => !!bankHoldOf(s) },
   { id: "do.collect", fromRow: true, quietOpen: true, name: b("Collect the delivery order", "استلام إذن التسليم"), source: "the carrier's agent's counter: the consignee's side settles the charges and, against a bill of lading, hands in an original; TRADE-FLOWS S13",
     by: "clearing", stage: "arrival", done: "in:DO", when: { mode: ["sea", "air"] }, outside: true, onSila: "agent" },
   { id: "declaration.prepare", fromRow: true, quietOpen: true, name: b("Prepare the customs declaration", "إعداد البيان الجمركي"), source: "Kuwait customs (MicroClear); TRADE-FLOWS S14",
@@ -388,8 +418,9 @@ export const ACTS: Act[] = [
     by: "broker", stage: "declaration", done: "decl:filed", exit: ["goods:released"], fromRow: true, quietOpen: true },
 ];
 
-/** A company that acts on the file in Sila: a member, or one sent a link for it. */
-const reachableOn = (st: Pick<State, "orgs" | "requests">, org: string, s: Shipment) => !!st.orgs[org]?.member || st.requests.some((r) => r.to === org && r.shipment === s.id);
+/** A company that acts on the file in Sila: a member, one sent a link for it, or a bank that has worked on it here. */
+const reachableOn = (st: Pick<State, "orgs" | "requests" | "bankSets" | "docs">, org: string, s: Shipment) => !!st.orgs[org]?.member || st.requests.some((r) => r.to === org && r.shipment === s.id)
+  || (st.orgs[org]?.kind === "bank" && bankJoined(st, s, org));
 
 /** The company in a role on the file (the broker the file waits for counts as its broker). */
 export function orgIn(s: Shipment, role: Role): string | undefined {

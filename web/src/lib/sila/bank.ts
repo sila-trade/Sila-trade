@@ -529,6 +529,11 @@ export const shortOwed = (set: Pick<BankSet, "short" | "acts" | "replacedBy" | "
   && !(set.acts ?? []).some((x) => x.kind === "released" || x.kind === "accepted" || x.kind === "returned" || x.kind === "delivered");
 /** Sent by the seller: for the bank to record received. */
 export const shortDue = (set: Pick<BankSet, "short">) => !!set.short?.sent && !set.short.in;
+/** What the collecting bank advised missing or other than listed: advised at all, sent since by the seller, received
+ * since by the bank (URC 522 Art. 12(a)). */
+export const shortAsked = (set: Pick<BankSet, "short"> | undefined) => !!set?.short?.docs.length;
+export const shortSentOf = (set: Pick<BankSet, "short"> | undefined) => set?.short?.sent;
+export const shortIn = (set: Pick<BankSet, "short"> | undefined) => !!set?.short?.in;
 /** The documents the bank advised of, each with what it said ("commercial invoice INV-1 (missing)"), or, once sent, as named. */
 export function shortList(st: Pick<State, "docs">, s: Shipment, set: Pick<BankSet, "short">, said = true): Bi {
   // (with how it differs, in the bank's words: "bill of lading BL-1 (other than listed: 2 of the 3 original bills)")

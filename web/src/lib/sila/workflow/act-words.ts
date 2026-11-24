@@ -3,29 +3,31 @@ import { counted, edged, fragment, msg, renderBi, type Msg, type Ref } from "../
 import { agencyDecides } from "../agency";
 import { byHand, surrenderee } from "../parties";
 import { throughBanks, type BankSet, type ChecklistItem, type DocType, type Shipment, type State, type Ebl } from "../types";
-import { billForm, billOn, customsAt, DOC, docOn, docsNamed, dueWords, incotermOf, papersFor, sellerCarries, TRANSPORT_ITEMS } from "../catalog";
-import { actName, adviceTotal, chargesOnImporter, creditOf, financedBy, heldOn, instructionWhat, payByOf, presentationDue, presentBy, requestName, returnFreeFrom, unpaidAdvice, unpaidCalls, unpaidInstruction, unpaidInstructionKind } from "../bank";
+import { billForm, billOn, customsAt, DOC, docOn, docsNamed, dueWords, incotermOf, papersFor, sellerCarries, TRANSPORT_ITEMS, transportDocType } from "../catalog";
+import { actName, adviceTotal, chargesOnImporter, creditNames, creditOf, DISPOSAL, financedBy, refIn, heldOn, shortAsked, shortList, shortSentOf, instructionWhat, payByOf, presentationDue, presentBy, requestName, returnFreeFrom, unpaidAdvice, unpaidCalls, unpaidInstruction, unpaidInstructionKind } from "../bank";
 import { setAtBank } from "./act-rules";
-import { heldNext } from "../bank-words";
-import { eblHeldDoc, eblPasser, lastEblStep, handOverBy, originalsAt, originalsRecord, originalsSending, originalsLine, originalsReceived, guaranteeStage, guaranteeLine, guaranteeBank, deliveredOnGuarantee, billIssuerOnFile, billShipper, billStage, draftBill, eblBackOnPaper, eblDocsOf, eblInSila, eblLive, eblOf, guaranteeOf, isEbl, originalsToReturn, telexRelease, guaranteeOut, eblActiveHolder } from "../bills";
-import { actsOf, adviceOf, advanceSentOf, cancelOutcome, collectingOf, collectionDeclinedBy, creditCancelOf, holdReleased, holdingBank, instructionOf, keptOf, maturityAnswer, paysAtMaturity, waiverOf, waives } from "../money";
+import { creditRequestGoes, heldNext, tenorOff } from "../bank-words";
+import { doAgainstWords, eblHeldDoc, eblPasser, lastEblStep, handOverBy, originalsAt, originalsRecord, originalsSending, originalsLine, originalsReceived, guaranteeStage, guaranteeLine, guaranteeBank, deliveredOnGuarantee, billIssuerOnFile, billShipper, billStage, draftBill, eblBackOnPaper, eblDocsOf, eblInSila, eblLive, eblOf, guaranteeOf, isEbl, originalsToReturn, telexRelease, guaranteeOut, eblActiveHolder, eblHolderOf } from "../bills";
+import { creditDeclinedOf, actsOf, adviceOf, amendmentOf, advanceSentOf, cancelOutcome, collectingAnswer, collectingOf, financingAnswer, financingSold, collectionDeclinedBy, creditCancelOf, holdInstruction, holdReleased, holdingBank, instructionKind, instructionOf, keptOf, maturityAnswer, paysAtMaturity, waiverOf, waives } from "../money";
 import { byDue, stepTitle, type StepKey } from "../process";
 import type { Bi } from "../../i18n";
 import { eblToAmend } from "./trace";
-import { actsNow, leadAct, orgIn, producers, stepsNow, strayHold, TIMES, type ActNow, type Acts } from "./acts";
+import { bankToLink, actsNow, creditHeld, leadAct, orgIn, producers, stepsNow, strayHold, TIMES, type ActNow, type Acts } from "./acts";
 import { hadEarlier, releasePlan, seesDoc, usersOf } from "../view";
-import { previousVersion, amendmentAsked, docIn, fromQuestion, questionOpen, questionThread, keptByImporter, requestSent, rowDoc, rowDocId, rowQuestion, rowReason, refusingBank, sentBack, sentBackBy } from "../rows";
+import { previousVersion, amendmentAsked, rowAskedAt, docIn, fromQuestion, questionOpen, questionThread, keptByImporter, requestSent, rowDoc, rowDocId, rowQuestion, rowReason, refusingBank, sentBack, sentBackBy } from "../rows";
 import { customsQuestions, declarationOf, declStage } from "../declared";
 import { dutyOnFiling } from "../filing";
-import { arFem, listIn, lowerFirst, upperFirst } from "../../i18n";
+import { arFem, arFor, listIn, lowerFirst, upperFirst } from "../../i18n";
 import { versionChanges } from "../doc-words";
 import { modeTerms } from "../mode-words";
 import { originalsOwed, originalsWhat, sentSet } from "../originals";
 import { brokerDeclinedOf, cancellationOf, clearanceParty, isCancelled, lastTurnedDown, namedBroker, openedShipped, orderAnswer, orderOf } from "../stage";
 import { eblReady, kybStatus } from "../kyb";
-import { awaitsVerification, bankJoined, byLink, canReclassify, papersMissing, remindable } from "../policy";
+import { awaitsVerification, bankJoined, bankKeepsGoods, byLink, canReclassify, collectedForBank, papersMissing, remindable } from "../policy";
 import { fmtDate, kwDay, sentences } from "../../format";
-import { isAsk, agentOf, AGENT_ISSUES, reusedHere, suppliersOf, deliveredAgainst, askedRecently, CHECK, dueOf, isActionable, rowSender, isDeclared, isDueSoon, isOpen, isOverdue, momentPassed, namedParties, openedSinceAsked, releaseOf, remindedToday, transportDoc, underHouseBill, partiesOf } from "../engine";
+import { amendmentWaiting, shippedOn, shipped as transportIn } from "../engine";
+import { datesInOrder, departureCome } from "../arrival";
+import { isAsk, agentOf, agentRoleOf, issuerOf, UNNAMED_AGENT, AGENT_ISSUES, reusedHere, suppliersOf, deliveredAgainst, askedRecently, CHECK, dueOf, isActionable, rowSender, isDeclared, isDueSoon, isOpen, isOverdue, momentPassed, namedParties, openedSinceAsked, releaseOf, remindedToday, transportDoc, underHouseBill, partiesOf } from "../engine";
 import { atCustoms } from "../policy";
 import { CUSTOMS } from "../gov";
 
@@ -45,6 +47,8 @@ export function actMsg(s: Shipment, a: ActNow, form: "do" | "other" | "done" | "
   // (what customs or an agency asked for: by whom, as the party asked reads it; manual run E4)
   const row = a.row ? s.checklist.find((i) => i.key === a.row) : undefined;
   if (row && fromQuestion(row)) return msg("plan.asked", { form: { key: form }, org: { org: a.org ?? s.importer, role: true }, by: { text: askerOf(s, row, st) }, doc: { text: askedName(row) } });
+  // (a document asked for by a name of its own, read by the others: by that name, never "the other document")
+  if (row && row.type === "OTHER" && isAsk(row) && form !== "do") return msg("plan.asked", { form: { key: form }, org: { org: a.org ?? s.importer, role: true }, by: { text: { en: "", ar: "" } }, doc: { text: askedName(row) } });
   // (the carrier's agent issues the delivery order for the importer, named: an agent reads many consignees' orders)
   if (a.row && a.act.doc === "DO" && form === "do" && !!a.org && a.org !== s.importer && ["agent", "line"].includes(a.act.by)) return msg("lead.planOf.692", { order: { docType: "DO" }, name: { org: s.importer } });
   // (the carriers, the agents and the banks issue the documents they send; any other company sends what it was given)
@@ -53,11 +57,32 @@ export function actMsg(s: Shipment, a: ActNow, form: "do" | "other" | "done" | "
   const forOwner = row && a.org && row.owner !== a.org && rowSender(s, row) === a.org ? row.owner : undefined;
   if (a.row && a.act.doc) return msg("plan.send", { form: { key: form }, org: { org: a.org ?? s.importer, role: true }, verb: { key: form === "other" && row && sentBack(row) ? "correct" : forOwner ? "for" : ["line", "forwarder", "agent", "bank"].includes(a.act.by) ? "issue" : a.act.by === "supplier" && SUPPLIER_OWN.includes(a.act.doc) ? "own" : "send" }, doc: { docType: a.act.doc }, owner: { org: forOwner ?? s.importer } });
   // (the importer's answer to its bank: settling under a credit, paying or accepting under a collection)
-  if (a.act.id === "importer.honour") { const adv = st ? adviceOf(setAtBank(st, s)) : undefined;
+  if (a.act.id === "importer.honour") { const adv = st ? adviceOf(setAtBank(st, s)) : undefined, fin = financedBy(s);
+    // (financed by its bank: it agrees the bank's Murabaha sale, or signs its trust receipt for the amount)
+    if (form === "do" && adv && fin && st?.orgs && s.bank) { const owns = { text: shortOf(st, s.bank), owns: true as const };
+      return fin === "trust_receipt" ? msg("lead.planOf.169", { owns, adviceTotal: { code: adviceTotal(adv) } }) : msg("lead.planOf.170", { owns }); }
     return msg("plan.honour", { form: { key: form }, org: { org: a.org ?? s.importer, role: true }, kind: { key: s.payment === "lc" ? "lc" : s.collection === "da" ? "da" : "other" }, bank: { org: s.bank ?? s.importer },
       asked: { key: adv ? "yes" : "no" }, amount: { code: adv ? adviceTotal(adv) : "" } }); }
   // (the shipper asked for a change to the line's draft: its own fix, in the shipper's words; DCSA eBL 3.0 (draft))
   if (a.act.id === "bl.draft" && form === "do" && changesAsked(s)) return msg("plan.bl.changes", { shipper: { org: billShipper(s) ?? s.exporter } });
+  // (no bank named for the credit yet: naming it is the step, the request going with it; bank-space, manual run E5, F30)
+  if (a.act.id === "credit.apply" && form === "do" && !s.bank && !creditDeclinedOf(s)) { const what = fragment(msg("lead.planOf.590", { credit: { docType: "LC" } }));
+    return msg("lead.planOf.593", { what: { text: { en: what.en, ar: arFor(what.ar) } } }); }
+  // (the documents released to the importer that settled under a credit, signed the bank's trust receipt or bought the
+  // goods under its Murabaha: named in the title, as the release is to it alone)
+  if (a.act.id === "documents.release" && form === "do" && st && setAtBank(st, s)?.drawee?.pay && (s.payment === "lc" || !!financedBy(s)))
+    return msg("lead.planOf.365", { buyer: { text: shortOf(st, s.importer) } });
+  // (the documents refused and held under a credit: the refusal leads the seller's correction and the applicant's waiver,
+  // never a bare correction; UCP 600 Art. 16(c); manual run E5, F39, F40)
+  // (returned since: the bank sent them back, and the seller corrects them and presents them again while the credit allows)
+  if (form === "do" && st && (a.act.id === "set.again" || a.act.id === "waiver.answer")) { const x = setAtBank(st, s);
+    if (x?.to && a.act.id === "set.again" && actsOf(x)?.at(-1)?.kind === "returned") return msg("lead.planOf.277", { at: { org: x.to } });
+    if (x?.to && creditHeld(st, s)) return msg(a.act.id === "set.again" ? "lead.planOf.157" : "lead.planOf.158", { bankName: { org: x.to } }); }
+  // (the beneficiary's answer to an amendment: the amendment by its number and the credit it amends; UCP 600 Art. 10(c))
+  if (a.act.id === "amendment.answer" && form === "do" && st) { const x = amendmentWaiting(st, s), no = amendmentOf(x)?.no;
+    if (x && no) return msg("lead.planOf.619", { part2: { code: `${no}` }, number: { code: `${x.number ?? ""}` } }); }
+  // (the goods consigned to the bank, the seller's instruction to release them to a party it names: that party, URC 522 Art. 10)
+  if (a.act.id === "goods.release" && form === "do") { const ins = holdInstruction(s); if (ins?.kind === "release") return msg("lead.planOf.424", { to: { code: ins.to ?? "" } }); }
   // (the broker named by whoever the importer left the clearance to: the shipment it is named for, as its link reads it;
   // CI release run 399, clearance)
   if (a.act.id === "broker.name" && form === "do") return msg("lead.planOf.71", { file: { code: s.id } });
@@ -116,7 +141,44 @@ const originalsBackTo = (s: Shipment) => originalsToReturn(s)?.to;
 /** Refused at the accepted draft's maturity: what the bank records, the seller instructs on and acts on is the draft. */
 const onDraft = (x: BankSet | undefined) => !!x && (paysAtMaturity(x) === false || unpaidAdvice(x)?.kind === "dishonoured");
 /** What an act's doer reads under it beyond its name: what the bank found, by when, what else may happen meanwhile. */
+/** The accepted draft as the importer or the seller reads it: accepted at the bank, its maturity as recorded, and the
+ * tenor's own day beside it where it differs (manual run E6, file D). */
+function draftWords(st: St, s: Shipment, org: string): Msg | undefined {
+  const x = setAtBank(st, s), acc = x ? [...(actsOf(x) ?? [])].reverse().find((k) => k.kind === "accepted") : undefined;
+  if (!x || !acc?.maturity || !s.bank) return undefined;
+  const v = { bank: { org: s.bank }, ref: { code: refIn(acc.ref) }, maturity: { date: acc.maturity }, off: { text: tenorOff(acc) } };
+  return org === s.importer ? msg("plan.draft.pay.body", v) : org === s.exporter ? msg("plan.draft.matures", v) : undefined;
+}
+
+/**
+ * The seller's credit under its own documents and its presentation: the credit's own days, each said once (UCP 600
+ * Art. 6(d), 14(c), 29(c)): before the goods ship, its latest shipment date and its expiry; once the transport document
+ * is in, the last day to present; that day gone, late, at the bank it is presented to; a shipment after the latest
+ * shipment date, the amendment it needs. With the days it gives, so the document's own due day isn't said again.
+ */
+export function creditLine(st: St, s: Shipment, now: number): { lines: Msg[]; days: string[] } | undefined {
+  const credit = s.payment === "lc" ? creditOf(st as never, s) : undefined;
+  if (!credit) return undefined;
+  const today = kwDay(new Date(now).toISOString()), presentLast = presentBy(st as never, s), fixed = transportIn(s), shipped = fixed || departureCome(s.etd, now);
+  const sailedDoc = fixed ? transportDoc(st as never, s) : undefined, sailed = sailedDoc ? shippedOn(sailedDoc) : undefined, lateOn = sailed ?? s.etd;
+  const importer = { org: s.importer }, ref = { code: credit.ref ?? "" };
+  const lateShip = credit.latestShipment && lateOn && !datesInOrder(lateOn, credit.latestShipment)
+    ? msg(sailed ? "lead.planOf.shippedLate" : "lead.planOf.865", { etd: { date: lateOn }, latestShipment: { date: credit.latestShipment }, importer })
+    : credit.latestShipment && !shipped && kwDay(credit.latestShipment) < today ? msg("lead.planOf.866", { latestShipment: { date: credit.latestShipment }, importer }) : undefined;
+  const shipBy = credit.latestShipment && !shipped && !lateShip ? credit.latestShipment : undefined, expires = credit.expiry;
+  const presentLate = !!presentLast && kwDay(presentLast) < today, sameDay = !!shipBy && !!expires && kwDay(shipBy) === kwDay(expires);
+  const at = creditNames(credit), presentAt = at ? { en: at, ar: at } : shortOf(st, s.bank ?? s.importer);
+  const lines: Msg[] = presentLate && presentLast ? [msg("lead.planOf.867", { ref, presentAt: { text: presentAt }, presentLast: { date: presentLast } })]
+    : fixed && presentLast ? [msg("lead.planOf.868", { ref, presentLast: { date: presentLast } })]
+    : [...(sameDay ? [msg("lead.planOf.869", { ref, shipBy: { date: shipBy! } })] : shipBy ? [msg("lead.planOf.887", { ref, shipBy: { date: shipBy }, expires: { date: expires } })]
+      : expires ? [msg("lead.planOf.870", { ref, expires: { date: expires } })] : []), ...(shipped || lateShip ? [] : [msg("lead.planOf.871", { importer })])];
+  const days = presentLate ? [] : [...(presentLast ? [kwDay(presentLast)] : []), ...(shipBy ? [kwDay(shipBy)] : [])];
+  return { lines: [...lines, ...(lateShip ? [lateShip] : [])], days };
+}
+
 const ACT_BODY: Record<string, (st: St, s: Shipment, now: number) => Msg | Msg[] | undefined> = {
+  // (the seller's instruction on the goods consigned to the bank, as it gave it; URC 522 Art. 10)
+  "goods.release": (_st, s) => { const ins = holdInstruction(s); return ins?.kind === "release" ? msg("lead.planOf.425", { part2: { org: s.exporter }, day: { date: ins.at }, to: { code: ins.to ?? "" } }) : undefined; },
   // (a seller delivering under D terms that the importer left the clearance to: it names the broker once it accepts)
   "order.accept": (_st, s) => (s.exporter && clearanceParty(s) === s.exporter ? msg("plan.order.clears") : undefined),
   // (the eBL's holder: registered from its link, then verified, before it passes the eBL on; refused, why first)
@@ -142,11 +204,24 @@ const ACT_BODY: Record<string, (st: St, s: Shipment, now: number) => Msg | Msg[]
   // (the company the importer left the clearance to names the brokerage: one the importer appointed takes the shipment once
   // it accepts, one new to it the importer appoints first; one that declined, said first with its reason; Y3-d)
   "broker.name": (_st, s) => msg("lead.planOf.73", { name: { org: s.importer } }),
+  // (the bank's Murabaha sale: the goods it holds through the importer as its agent, taken against its guarantee, or the
+  // documents the importer agreed it on; the owner, 3 November; AAOIFI Shari'ah Standard No. 8)
+  "murabaha.sell": (st, s) => { if (collectedForBank(s) && guaranteeOf(s)) return msg("lead.planOf.329", { refIn: { code: refIn(guaranteeOf(s)!.ref) } });
+    const x = setAtBank(st, s), bank = x?.to; if (!x?.drawee?.pay || !bank) return undefined;
+    const how = eblHeldDoc(st, s, bank) ? "ebl" : s.mode === "sea" && s.billKind !== "swb" ? "order" : "other";
+    return msg("lead.planOf.364", { refIn: { code: refIn(financingAnswer(s)?.ref) }, part2: { text: fragment(msg("plan.murabaha.held", { how: { key: how }, doc: { docType: transportDocType(s) } }), { s }) } }); },
   // (the importer marked the bank's request paid: when, its reference, and the release once the funds are in; the same
   // act releases the goods consigned to the bank; run K3 on Test, 10 November)
   "documents.release": (st, s) => { const x = setAtBank(st, s), said = x?.drawee, bank = x?.to;
-    if (!x || !bank || !said?.pay || financedBy(s) || s.collection === "da") return undefined;
+    if (!x || !bank || !said?.pay) return undefined;
     const held = !!eblHeldDoc(st, s, bank), goods = holdingBank(s) === bank && !holdReleased(s);
+    // (financed: the importer signed the bank's trust receipt, or bought the goods under its Murabaha, and pays nothing
+    // now; the same act releases the goods consigned to the bank)
+    const withGoods = goods ? msg("plan.goods.withRelease", { held: { key: held ? "yes" : "no" } }) : undefined, part2 = { text: withGoods ? fragment(withGoods) : { en: "", ar: "" } };
+    const sold = financedBy(s) === "murabaha" ? financingSold(s) : undefined;
+    if (sold) return joined([msg("lead.planOf.366", { ref: { code: sold.ref || "none" }, day: { text: { en: fmtDate(sold.at, "en"), ar: fmtDate(sold.at, "ar") } } }), msg(held ? "lead.planOf.367" : "lead.planOf.368", { part2 })]);
+    if (financedBy(s) === "trust_receipt") return joined([msg("lead.planOf.369", { day: { text: { en: fmtDate(said.on ?? said.at, "en"), ar: fmtDate(said.on ?? said.at, "ar") } } }), msg(held ? "lead.planOf.370" : "lead.planOf.371", { part2 })]);
+    if (financedBy(s) || s.collection === "da") return undefined;
     return msg("plan.release.marked", { lc: { key: s.payment === "lc" ? "yes" : "no" }, day: { date: said.on ?? said.at }, ref: { code: said.ref ?? "" },
       release: { msg: held ? msg("lead.planOf.360") : s.payment === "lc" ? msg("lead.planOf.372") : msg("lead.planOf.361") }, goods: { key: !goods ? "no" : held ? "held" : "yes" } }); },
   // (the broker files the approved declaration: who approved it and when, and that the importer marks the goods released)
@@ -187,11 +262,12 @@ const ACT_BODY: Record<string, (st: St, s: Shipment, now: number) => Msg | Msg[]
   "guarantee.cancel": (st, s) => { const bank = guaranteeBank(s), line = bank ? guaranteeLine(st, s, bank) : undefined; return [...(line ? [say(line)] : []), msg("lead.planOf.316")]; },
   // (what the bank does in its own system and what releases the documents, then the record of it here: the declaration
   // waits on it, until the bank's shipping guarantee frees the goods; manual run 13, M151)
-  "bank.settle": (st, s) => [msg("plan.bank.settle.body", { joined: { key: bankJoined(st, s, s.bank ?? "") ? "yes" : "no" },
-    kind: { key: s.payment === "cad" && !collectingOf(s) ? "take" : s.payment === "lc" ? "lc" : s.collection === "da" ? "da" : "other" }, da: { key: s.collection === "da" ? "yes" : "no" },
+  // (a bank yet to take the collection on reads its choice, Sila or its own system: never also "isn't on Sila")
+  "bank.settle": (st, s) => { const take = s.payment === "cad" && !collectingOf(s); return [msg("plan.bank.settle.body", { joined: { key: take || bankJoined(st, s, s.bank ?? "") ? "yes" : "no" },
+    kind: { key: take ? "take" : s.payment === "lc" ? "lc" : s.collection === "da" ? "da" : "other" }, da: { key: s.collection === "da" ? "yes" : "no" },
     credit: { docType: "LC" }, draft: { docType: "BOE" }, named: { key: s.broker && !guaranteeOf(s) ? "yes" : "no" }, broker: { org: s.broker ?? s.importer } }),
     // (and the bank's shipping guarantee where it stands, once the goods were taken against it)
-    ...(guaranteeOf(s) && guaranteeLine(st, s, s.importer) ? [say(guaranteeLine(st, s, s.importer)!)] : [])],
+    ...(guaranteeOf(s) && guaranteeLine(st, s, s.importer) ? [say(guaranteeLine(st, s, s.importer)!)] : [])]; },
   // (who sent what is to go on, unless some are the importer's own: then the title alone)
   "documents.sendOn": (st, s) => { const g = releasePlan(st, s), docs = (g?.docs ?? []).map((id) => st.docs[id]).filter((d) => !!d);
     if (!docs.length || docs.some((d) => d.submittedBy === s.importer)) return undefined;
@@ -224,7 +300,11 @@ const ACT_BODY: Record<string, (st: St, s: Shipment, now: number) => Msg | Msg[]
   // (the applicant's answer: what the bank found, and the seller's corrected documents it may wait for instead)
   "waiver.answer": (st, s, now) => { const x = setAtBank(st, s), r = x && [...(actsOf(x) ?? [])].reverse().find((k) => k.kind === "discrepant"); if (!x || !r) return undefined;
     const by = presentBy(st, s), live = !!by && kwDay(new Date(now).toISOString()) <= kwDay(by);
-    return msg("plan.waiver.answer.body", { note: { text: { en: r.note ?? "", ar: r.note ?? "" } }, said: { key: r.note ? "yes" : "no" }, ref: { code: r.ref ?? "" }, seller: { org: s.exporter }, by: { date: live ? by : undefined } }); },
+    // (the documents the bank sent back for correction, said as that: the discrepancies may lie elsewhere, a late shipment
+    // or presentation, which no document corrects; manual run E5)
+    const back = (r.docs ?? []).filter((id) => !!st.docs[id]), note = r.note?.trim() ? msg("notice.applyRules.2", { note: { text: { en: r.note.trim().replace(/[.\s]+$/, ""), ar: r.note.trim().replace(/[.\s]+$/, "") } } }) : undefined;
+    return [...(note ? [note] : []), ...(back.length ? [msg("lead.planOf.sentBack", { who: { key: "it" }, bank: { org: x.to! }, docs: { list: back.map((id) => ({ docType: st.docs[id]!.type })) }, seller: { org: s.exporter } })] : []),
+      msg("plan.waiver.answer.body", { note: { text: { en: "", ar: "" } }, said: { key: "no" }, ref: { code: r.ref ?? "" }, seller: { org: s.exporter }, by: { date: live ? by : undefined } })]; },
   // (the corrected originals, the bank holding the rest from the first presentation)
   "set.originals": (st, s) => { const x = setAtBank(st, s), kept = keptOf(x) ?? []; if (!x || !kept.length) return undefined;
     const docs = (ids: string[]) => ({ list: ids.map((d) => st.docs[d]).filter(Boolean).map((d) => ({ docType: d.type })) });
@@ -232,8 +312,18 @@ const ACT_BODY: Record<string, (st: St, s: Shipment, now: number) => Msg | Msg[]
   // (the bank's request under a collection: what it presented, when, what it asks and how to pay or accept, and the charges
   // the seller's instruction puts on the importer; presented again, on the seller's new terms; URC 522 Art. 21, 26)
   "importer.honour": (st, s) => { const x = setAtBank(st, s), adv = adviceOf(x), last = x ? actsOf(x)?.at(-1) : undefined; if (!x || !adv || !last) return undefined;
+    // (financed by its bank, the importer pays nothing now: it agrees the bank's Murabaha sale, or signs its trust receipt;
+    // AAOIFI Shari'ah Standard No. 8, the bank's facility)
+    const fin = financedBy(s);
+    if (fin && throughBanks(s)) {
+      const a = financingAnswer(s), line = msg("plan.financed.line", { kind: { key: fin === "trust_receipt" ? "trust" : "other" }, refIn: { code: refIn(a?.ref) }, hasDue: { key: a?.due ? "yes" : "no" }, due: { date: a?.due } });
+      const how = msg(fin === "trust_receipt" ? "lead.planOf.173" : "lead.planOf.172");
+      if (s.payment === "lc") return [msg((actsOf(x) ?? []).some((k) => k.kind === "discrepant") ? "lead.planOf.835" : "lead.planOf.836", { ref: { code: refIn(last.ref) } }), line, how];
+      return [msg("plan.honour.presented", { anew: { key: (actsOf(x) ?? []).some((k) => k.kind === "unpaid") ? "yes" : "no" }, sellerOwns: { org: s.exporter, owns: true }, count: counted("document", x.docs.length),
+        day: { date: last.at }, request: { text: requestName(s), noun: true }, ref: { code: last.ref ? ` ${last.ref}` : "" } }), line, how];
+    }
     // (under a credit, the bank honoured the documents, or the applicant's waiver of them, and asks to be reimbursed; UCP 600 Art. 7, 16(b))
-    if (s.payment === "lc") return financedBy(s) ? undefined : msg("plan.honour.credit.body", { waived: { key: (actsOf(x) ?? []).some((k) => k.kind === "discrepant") ? "yes" : "no" },
+    if (s.payment === "lc") return msg("plan.honour.credit.body", { waived: { key: (actsOf(x) ?? []).some((k) => k.kind === "discrepant") ? "yes" : "no" },
       line: { msg: msg("bankRules.adviceLine.1", { adviceTotal: { code: adviceTotal(adv) }, by: { text: payByOf(adv.payBy) }, bank: { text: { en: lowerFirst(renderBi(msg("lead.planOf.127")).en), ar: renderBi(msg("lead.planOf.127")).ar } } }) } });
     if (s.payment !== "cad") return undefined;
     const ebl = (x.docs ?? []).some((d) => !!eblOf(st.docs[d]) && !eblBackOnPaper(st.docs[d]));
@@ -259,11 +349,36 @@ const ACT_BODY: Record<string, (st: St, s: Shipment, now: number) => Msg | Msg[]
   // the bank's charges unless the importer bears them; URC 522 Art. 16, 21)
   "proceeds.remit": (st, s) => { const x = setAtBank(st, s), last = x ? actsOf(x)?.at(-1) : undefined; if (!x) return undefined;
     const party = last?.kind === "delivered" ? instructionOf(x)?.to : undefined, k = s.collectionTerms, account = k ? `${k.account}${k.remitting ? `, ${k.remitting}` : ""}` : "";
-    return msg("plan.proceeds.remit.body", { other: { key: party ? "yes" : "no" }, party: { text: { en: party ?? "", ar: party ?? "" } }, importer: { org: s.importer },
+    // (financed by the importer's bank, the importer paid nothing: the bank bought the goods under Murabaha, or its import
+    // loan paid; the seller is paid all the same)
+    const fin = party || last?.kind === "delivered" ? undefined : financedBy(s);
+    return msg("plan.proceeds.remit.body", { fin: { key: fin === "murabaha" ? "murabaha" : fin === "trust_receipt" ? "trust" : "other" }, r: { code: refIn(last?.ref) }, other: { key: party ? "yes" : "no" }, party: { text: { en: party ?? "", ar: party ?? "" } }, importer: { org: s.importer },
       to: { key: account ? "yes" : "no" }, account: { code: account }, charges: { key: chargesOnImporter(s, x) ? "yes" : "no" } }); },
   // (named for a collection: what it takes on, and the goods consigned to it with it; URC 522 Art. 1(c), 10)
   "consignee.change": (_st, s) => { const bank = strayHold(s); return bank ? msg("plan.consignee.change.body", { bank: { org: bank }, declined: { key: collectionDeclinedBy(s, bank) ? "yes" : "no" }, to: { org: s.bank ?? s.importer } }) : undefined; },
+  // (what goes to the bank named with the request for the credit: Sila sends it the sale's document and the licence)
+  "credit.apply": (_st, s) => (!s.bank && !creditDeclinedOf(s) ? say(creditRequestGoes(s)) : undefined),
+  // (a bank not on Sila: the importer reaches it as it usually does, and what it does there; manual runs M6 and M9)
+  "bank.link": (st, s) => { const bank = bankToLink(st, s); if (!bank) return undefined;
+    const asked = s.checklist.filter((i) => i.owner === bank && isOpen(i));
+    return [msg("lead.planOf.655"), s.payment === "cad" && bank === s.bank && !collectingOf(s) ? msg("lead.planOf.656", { owns: { text: shortOf(st, s.exporter), owns: true } })
+      : msg("plan.bank.link.sends", { what: { list: asked.map((i) => ({ text: i.label, noun: true as const })) } })]; },
   "collection.take": (st, s) => msg("plan.collection.take.body", { importer: { org: s.importer }, sellerOwns: { org: s.exporter, owns: true }, da: { key: s.collection === "da" ? "yes" : "no" }, consigned: { key: !!s.bank && holdingBank(s) === s.bank ? "yes" : "no" } }),
+  // (the documents taken up under the credit: the bank sends the applicant its request, its Murabaha contract or its trust
+  // receipt, as its system issues it; UCP 600 Art. 7, 13)
+  "credit.advise": (_st, s) => financedBy(s) === "trust_receipt" ? msg("lead.planOf.359") : msg("plan.credit.advise.body", { fin: { key: financedBy(s) === "murabaha" ? "murabaha" : "other" } }),
+  // (the documents in for collection: its request to the drawee is its presentation; URC 522 Art. 5)
+  "collection.present": (st, s) => { const x = setAtBank(st, s); if (!x) return undefined;
+    return msg("plan.collection.present.body", { seller: { org: s.exporter }, count: counted("document", x.docs.length), da: { key: s.collection === "da" ? "yes" : "no" }, request: { text: requestName(s), noun: true } }); },
+  // (the accepted draft at maturity: where the importer accepted it and the day it falls due; URC 522 Art. 6, 11)
+  "draft.pay": (st, s) => draftWords(st, s, s.importer),
+  // (what the collecting bank advised missing or other than listed: the seller sends it, the bank records it in; URC 522
+  // Art. 12(a))
+  "short.send": (st, s) => { const x = setAtBank(st, s); return x && shortAsked(x) ? msg("lead.planOf.259", { list: { text: shortList(st, s, x) } }) : undefined; },
+  "short.receive": (st, s) => { const x = setAtBank(st, s), sent = shortSentOf(x); if (!x || !sent) return undefined; const list = shortList(st, s, x, false);
+    return msg("lead.planOf.355", { seller: { org: s.exporter }, part2: { text: { en: lowerFirst(list.en), ar: list.ar } }, courier: { code: sent.courier ?? "" }, day: { date: sent.at }, ref: { code: sent.ref?.trim() || "none" } }); },
+  // (the seller's collection instruction, what it gives: its documents go to the collecting bank with it; URC 522 Art. 4)
+  "collection.instruct": (_st, s) => s.payment === "cad" ? msg("plan.collection.instruct.body", { da: { key: s.collection === "da" ? "yes" : "no" }, importer: { org: s.importer, role: true } }) : undefined,
   // (the bank's decision on the applicant's answer, given on its day)
   "credit.decide": (st, s) => { const x = setAtBank(st, s), w = waiverOf(x); return w ? msg("plan.credit.decide.body", { importer: { org: s.importer }, waive: { key: waives(x) ? "yes" : "no" }, day: { date: w.at } }) : undefined; },
 };
@@ -305,6 +420,7 @@ export const ACT_VALUES: Record<string, (s: Shipment, st?: Pick<State, "docs" | 
   "waiver.answer": (s, st) => ({ bank: bank(s), waive: { key: st && waives(setAtBank(st, s)) ? "yes" : "no" } }),
   "credit.decide": (s, st) => ({ seller: { org: s.exporter }, waive: { key: st && waives(setAtBank(st, s)) ? "yes" : "no" } }),
   // (presented again after a refusal, the bank holding the first originals: only the corrected ones go; UCP 600 Art. 16(c)(iii)(a))
+  "short.send": (s) => ({ bank: bank(s) }),
   "set.originals": (s, st) => { const x = st && setAtBank(st, s), kept = keptOf(x) ?? []; return { bank: bank(s), kept: { key: kept.length ? "yes" : "no" }, fresh: { n: (x?.docs ?? []).filter((d) => !kept.includes(d)).length } }; },
   "collection.present": (s) => ({ importer: { org: s.importer }, what: { text: requestName(s), noun: true } }),
   // (the importer says it paid at the bank: the bank confirms the funds and releases; URC 522 Art. 7)
@@ -343,6 +459,7 @@ export const ACT_VALUES: Record<string, (s: Shipment, st?: Pick<State, "docs" | 
   },
   "murabaha.sell": (s) => ({ buyer: { org: s.importer } }),
   "bl.amend": (s) => ({ doc: { docType: billForm(s, "BL") } }),
+  "bank.link": (s, st) => ({ bank: { org: (st && bankToLink(st as Partial<Pick<State, "requests" | "orgs">>, s)) || s.bank || s.importer } }),
   "ebl.amendAsk": (s, st) => ({ issuer: { org: (st && eblToAmend(st, s)?.owner) || s.exporter } }),
   "credit.amend": () => ({ doc: { docType: "LC" } }),
   "amendment.answer": () => ({ doc: { docType: "LC" } }),
@@ -488,15 +605,102 @@ function fileCondition(st: St, s: Shipment, org: string): LeadWords | undefined 
   return undefined;
 }
 
+/**
+ * The goods consigned to the collecting bank, the documents back with the seller unpaid: the bank holds them at the
+ * seller's disposal, and the seller says where they go, or has said it (URC 522 Art. 10; owner, 13 November).
+ */
+function goodsHeld(st: St, s: Shipment, org: string, w: LeadWords): LeadWords | undefined {
+  if (s.payment !== "cad" || org !== s.exporter || w.tone === "fix" || isCancelled(s)) return undefined;
+  const x = setAtBank(st, s), acts = x ? actsOf(x) ?? [] : [], last = acts.at(-1);
+  if (!x || last?.kind !== "returned" || acts.some((k) => k.kind === "accepted") || holdingBank(s) !== x.to || holdReleased(s)) return undefined;
+  const ins = holdInstruction(s), head = msg("lead.planOf.448", { ref: { code: last.ref?.trim() || "none" }, day: { date: last.at } });
+  const said = last.protested ? msg("plan.two", { a: { msg: head }, b: { msg: msg("plan.protested", { da: { key: s.collection === "da" ? "yes" : "no" } }) } }) : head;
+  const next = !ins ? msg("lead.planOf.304", { name: { org: s.importer } }) : ins.kind === "release" ? msg("lead.planOf.302", { day: { date: ins.at }, to: { code: ins.to ?? "" } }) : msg("lead.planOf.303", { day: { date: ins.at } });
+  return { ...w, tone: ins ? "wait" : "do", title: msg("lead.planOf.301", { at: { org: x.to! } }), body: msg("plan.two", { a: { msg: said }, b: { msg: next } }) };
+}
+
+/**
+ * A collection that ended unpaid, as the seller and the importer read it while nothing else is theirs to do (URC 522
+ * Art. 24, 26): the documents back with the seller, the goods still its own (or at the bank that holds them for it); the
+ * accepted draft back with the seller unpaid, the importer holding the documents on its acceptance; or the documents
+ * released to another party the seller named.
+ */
+function collectionEnded(st: St, s: Shipment, org: string, w: LeadWords, l: ReturnType<typeof leadAct>): LeadWords | undefined {
+  // (a file closed since says only that it is closed)
+  if (s.payment !== "cad" || (org !== s.importer && org !== s.exporter) || isCancelled(s)) return undefined;
+  if (!(w.tone === "wait" || w.tone === "done" || (l.tone === "do" && l.act.act.id === "file.close"))) return undefined;
+  const x = setAtBank(st, s), acts = x ? actsOf(x) ?? [] : [], last = acts.at(-1);
+  if (!x || !last) return undefined;
+  const ref = { code: last.ref?.trim() || "none" }, protest = (last.protested || instructionKind(x) === "protest" || (!instructionOf(x) && !!s.collectionTerms?.protest));
+  const protested = last.protested ? renderBi(msg("plan.protested", { da: { key: s.collection === "da" ? "yes" : "no" } })) : undefined;
+  const protestedEn = { text: protested ? { en: " " + protested.en, ar: " " + protested.ar } : { en: "", ar: "" } };
+  // (the accepted draft back with the seller, unpaid at maturity: the importer took the documents, and the goods, on its
+  // acceptance; the seller's claim on the draft is pursued outside Sila)
+  if (last.kind === "returned" && acts.some((k) => k.kind === "dishonoured")) {
+    const how = { text: protest ? { en: ", protested", ar: " مع الاحتجاج" } : { en: "", ar: "" } };
+    return org === s.exporter
+      ? { tone: "done", title: msg("lead.planOf.296", { at: { org: x.to! } }), body: msg("lead.planOf.297", { part2: { text: protest ? { en: "had it protested and returned it", ar: "أعادها البنك بعد الاحتجاج عليها" } : { en: "returned it", ar: "أعادها البنك" } }, day: { date: last.at }, ref: { code: refIn(last.ref) }, name: { org: s.importer } }) }
+      : { tone: "wait", title: msg("lead.planOf.139", { name: { org: s.exporter } }), body: msg("lead.planOf.140", { bankName: { org: x.to! }, day: { date: last.at }, part2: how, ref }) };
+  }
+  // (the documents back with the seller, never accepted: the goods are still the seller's, to settle with the buyer outside
+  // Sila; at the bank that holds them for it, the seller says where they go)
+  if (last.kind === "returned" && !acts.some((k) => k.kind === "accepted")) {
+    if (org === s.exporter) {
+      if (w.tone !== "done") return undefined;
+      const live = eblHolderOf(eblLive(st, s)) === org;
+      return { tone: "fix", offline: true, title: msg("lead.planOf.301", { at: { org: x.to! } }), body: msg("lead.planOf.305", { part2: { text: last.ref ? ((r) => ({ en: r.en + " ", ar: r.ar + " " }))(renderBi(msg("lead.planOf.846", { ref: { code: last.ref } }))) : { en: "", ar: "" } }, day: { date: last.at }, protestedEn, name: { org: s.importer },
+        eblLive: { text: live ? { en: " You hold the eBL again. If the sale is off, ask the line for paper originals in its place, so the file can be closed.", ar: " وعاد سند الشحن الإلكتروني إليكم. وإن أُلغي البيع فاطلبوا من الخط أصولاً ورقية بدلاً منه، ليمكن إغلاق الملف." } : { en: "", ar: "" } } }) };
+    }
+    const title = msg("plan.collection.over", { kind: { key: "returned" }, bank: { org: x.to! }, seller: { org: s.exporter } });
+    if (bankKeepsGoods(st, s)) return { ...w, tone: "wait", title, body: msg("lead.planOf.129", { ref, day: { date: last.at }, protestedEn }) };
+    const holder = eblHolderOf(eblLive(st, s));
+    if (holder) return { ...w, tone: w.tone === "do" ? "do" : "wait", title, body: msg("lead.planOf.130", { ref, day: { date: last.at }, protestedEn, offWhenEbl: { text: renderBi(msg("plan.collection.offWhenEbl", { who: { key: holder === s.exporter ? "seller" : holder === s.bank ? "bank" : "other" }, holder: { org: holder, role: true } }), { st, s }) } }) };
+    return { ...w, tone: w.tone === "do" ? "do" : "wait", title, body: msg("lead.planOf.131", { ref, day: { date: last.at }, protestedEn }) };
+  }
+  // (released to another party the seller named, the importer out of it)
+  if (org === s.importer && acts.some((k) => k.kind === "delivered") && !instructionOf(x)?.drawee)
+    return { ...w, tone: w.tone === "do" ? "do" : "wait", title: msg("plan.collection.over", { kind: { key: "delivered" }, bank: { org: x.to! }, seller: { org: s.exporter } }) };
+  return undefined;
+}
+
+/**
+ * The issuing bank holding refused documents (UCP 600 Art. 16(c)(iii)(a), (b)): what it holds them for, what it sent back
+ * for correction, and who answers it; never a correction it waits on apart, which read "Waiting for … to correct the
+ * commercial invoice" over documents held for the applicant's waiver (manual run E5).
+ */
+function refusalHeld(st: St, s: Shipment, org: string, w: LeadWords, now: number): LeadWords | undefined {
+  if (org !== s.bank || s.payment !== "lc" || w.tone !== "wait" || !creditHeld(st, s)) return undefined;
+  const x = setAtBank(st, s), last = x ? [...(actsOf(x) ?? [])].reverse().find((k) => k.kind === "discrepant") : undefined;
+  if (!x || !last || waiverOf(x)) return undefined;
+  const disposal = DISPOSAL[last.disposal ?? "holding"], back = (last.docs ?? []).filter((id) => !!st.docs[id]);
+  const by = presentBy(st as never, s), live = !!by && kwDay(new Date(now).toISOString()) <= kwDay(by);
+  return { tone: "wait", title: msg("plan.waitingFor", { org: { org: s.importer }, act: { msg: msg("plan.waiver.answer", { form: { key: "other" }, org: { org: s.importer }, bank: { org }, waive: { key: "no" } }) } }),
+    body: msg("notice.applyRules.2", { note: { text: disposal } }),
+    also: [...(back.length ? [msg("lead.planOf.sentBack", { who: { key: "you" }, bank: { org }, docs: { list: back.map((id) => ({ docType: st.docs[id]!.type })) }, seller: { org: s.exporter } })] : []),
+      last.disposal === "waiver" ? msg("lead.planOf.415", { named: { key: "yes" }, buyer: { org: s.importer } }) : msg("lead.planOf.416", { named: { key: "yes" }, buyer: { org: s.importer }, seller: { org: s.exporter } }),
+      ...(live ? [msg("lead.planOf.852", { by: { date: by } })] : [])] };
+}
+
+/**
+ * The issuing bank that returned refused documents, the credit still open: the seller may present corrected ones to it
+ * again (UCP 600 Art. 16(c)(iii)(c), 14(c)); its act, reference and day are on the set's row under the lead (run 355, D470).
+ */
+function presentAgain(st: St, s: Shipment, org: string, w: LeadWords, now: number): LeadWords | undefined {
+  if (org !== s.bank || s.payment !== "lc" || w.tone !== "wait") return undefined;
+  const x = setAtBank(st, s), by = presentBy(st as never, s);
+  if (!x || actsOf(x)?.at(-1)?.kind !== "returned" || !by || kwDay(new Date(now).toISOString()) > kwDay(by)) return undefined;
+  return { tone: "wait", title: msg("lead.planOf.449", { name: { org: s.exporter }, day: { date: by } }), body: msg("lead.planOf.450") };
+}
+
 export function leadWords(st: St, s: Shipment, now: number, org: string): LeadWords {
   const l = leadAct(st, s, now, org), w = leadWordsOf(st, s, now, org, l);
   // (the collection over for the importer, the documents returned to the seller or released to another party: that is
   // where it stands while nothing is its to do; URC 522 Art. 26(c)(iii))
   // (its closing the file, once that is all that is left of it, is offered under it)
-  const x = org === s.importer && s.payment === "cad" && (w.tone === "wait" || w.tone === "done" || (l.tone === "do" && l.act.act.id === "file.close")) ? setAtBank(st, s) : undefined, last = x ? actsOf(x)?.at(-1) : undefined;
-  const over = !x || !last ? undefined : (actsOf(x) ?? []).some((k) => k.kind === "delivered") && !instructionOf(x)?.drawee ? "delivered"
-    : last.kind === "returned" && !actsOf(x)?.some((k) => k.kind === "accepted") ? "returned" : undefined;
-  if (x && over) return { ...w, tone: w.tone === "do" ? "do" : "wait", title: msg("plan.collection.over", { kind: { key: over }, bank: { org: x.to! }, seller: { org: s.exporter } }) };
+  const ended = goodsHeld(st, s, org, w) ?? collectionEnded(st, s, org, w, l);
+  if (ended) return ended;
+  const held = refusalHeld(st, s, org, w, now) ?? presentAgain(st, s, org, w, now);
+  if (held) return held;
   // (waiting on another company's act: what it said or did that this one waits on, where that is its own to read)
   if (w.tone !== "wait" || l.tone !== "wait") return w;
   const on = l.on && !("time" in l.on) ? l.on : l.act;
@@ -509,10 +713,19 @@ export function leadWords(st: St, s: Shipment, now: number, org: string): LeadWo
   const next = w.body?.id === "plan.next" ? w.body : undefined;
   if (w.body && !next) return w;
   const body = WAIT_BODY[on.act.id]?.(st, s, org, now) ?? (on.act.doc && on.row ? WAIT_ROW_BODY[on.act.doc]?.(st, s, org) : undefined);
+  if (body && SAYS_NEXT.has(on.act.id)) return { ...w, body };
+  // (a document it asked for itself, beyond what the rules ask: when it asked, and that it comes to it once uploaded;
+  // the owner, 3 November)
+  { const r = on.row ? s.checklist.find((i) => i.key === on.row) : undefined, at = r && isAsk(r) && r.asker === org ? rowAskedAt(r) : undefined;
+    if (r && isAsk(r) && r.asker === org) return { ...w, body: joined([msg("lead.asksOf.9", { when: { key: !at ? "none" : kwDay(at) === kwDay(now) ? "today" : "other" }, day: { date: at } }), ...(next ? [next] : [])]) }; }
   // (another company's documents: what it still owes and by when, how it was asked, and who else is awaited)
   const owing = other && on.row ? owed(st, s, org, other, now) : undefined;
   const all = [...(body ? [body] : []), ...(owing ? [...owing.lines, ...(next ? [] : [owing.last])] : []), ...(next ? [next] : [])];
-  return all.length ? { ...w, body: joined(all) } : w;
+  // (a document the carrier's agent gives, not on Sila, that the broker or the importer collects from it: the wait says so)
+  const row = on.row ? s.checklist.find((i) => i.key === on.row) : undefined;
+  const title = row && other && (other === s.broker || other === s.importer) && AGENT_ISSUES.includes(row.type) && issuerOf(s, row) === UNNAMED_AGENT
+    ? msg("lead.collectWait", { name: { org: other }, doc: { docType: row.type }, agent: { text: (({ en, ar }) => ({ en: en.charAt(0).toLowerCase() + en.slice(1), ar }))(agentRoleOf(st as never, s)) } }) : w.title;
+  return all.length ? { ...w, title, body: joined(all) } : { ...w, title };
 }
 
 /** Sentences said one after the other. */
@@ -581,11 +794,25 @@ export const rowsList = (s: Shipment, items: ChecklistItem[]): Extract<Ref, { li
 const WAIT_ROW_BODY: Partial<Record<DocType, (st: St, s: Shipment, org: string) => Msg | undefined>> = {
   // (paid in advance: the importer pays against the proforma once it is in)
   PROFORMA: (_st, s, org) => org === s.importer && s.payment === "advance" ? msg("plan.proforma.advance") : undefined,
+  // (the importer, its broker collecting the delivery order on a paper bill: the endorsed original it gives the broker; D451)
+  DO: (st, s, org) => { const x = org === s.importer && s.broker ? doAgainstWords(st as never, s, org, s.broker) : undefined;
+    return x ? msg("notice.applyRules.2", { note: { text: { en: x.en.replace(/[.\s]+$/, ""), ar: x.ar.replace(/[.\s]+$/, "") } } }) : undefined; },
 };
+/** The waits whose words say the reader's own act next already: never "Next for you" after them. */
+const SAYS_NEXT = new Set(["collection.instruct"]);
 const WAIT_BODY: Record<string, (st: St, s: Shipment, org: string, now: number) => Msg | undefined> = {
   // (the brokerage invited by e-mail, to register: Sila e-mailed it the invitation, and it is the file's broker once it
   // registers and accepts; D626)
   "broker.join": () => msg("lead.brokerInvited.1"),
+  // (the collecting bank, the collection taken on: the seller's documents come to it for collection only with the seller's
+  // collection instruction, which says its next act already; URC 522 Art. 4(a))
+  // (the importer: the documents go to its bank with it, and the bank then presents them; one yet to take the collection
+  // on, once it agrees; URC 522 Arts. 1(c), 4(a))
+  "collection.instruct": (st, s, org) => s.payment !== "cad" ? undefined
+    : org === s.bank ? msg("lead.planOf.311", { named: { key: "no" }, owns: { text: shortOf(st, s.exporter), owns: true } })
+    : org !== s.importer || !s.bank ? undefined
+    : collectingAnswer(s) !== "accepted" ? msg("lead.planOf.520", { owns: { text: shortOf(st, s.exporter), owns: true } })
+    : msg("lead.planOf.521", { bank: { text: shortOf(st, s.bank) } }),
   // (the amendment the applicant asked its bank for: what it asked, and the credit standing as issued until the
   // beneficiary accepts it; UCP 600 Art. 10(b), (c))
   "credit.amend": (_st, s, org) => { const a = org === s.importer ? amendmentAsked(s.checklist.find((i) => i.type === "LC" && !!amendmentAsked(i))) : undefined;
@@ -612,8 +839,26 @@ const WAIT_BODY: Record<string, (st: St, s: Shipment, org: string, now: number) 
   // (the importer said it paid: the bank releases the documents once it has the funds; URC 522 Art. 7)
   "documents.release": (st, s, org) => { const x = org === s.importer ? setAtBank(st, s) : undefined, said = x?.drawee; if (!x || !said?.pay) return undefined;
     return msg("plan.release.paid", { day: { date: said.on ?? said.at }, hasRef: { key: said.ref ? "yes" : "no" }, ref: { code: said.ref ?? "" }, da: { key: s.collection === "da" ? "yes" : "no" } }); },
+  // (the seller, its documents in: they go to the importer's bank for collection once it takes it on, the one the importer
+  // names if none is yet; URC 522 Art. 1(c), 4(a))
+  "collection.take": (_st, s, org) => org === s.exporter && s.payment === "cad" ? msg("plan.collection.goes", { named: { key: s.bank ? "yes" : "no" }, bank: { org: s.bank ?? s.importer }, importer: { org: s.importer }, da: { key: s.collection === "da" ? "yes" : "no" } }) : undefined,
+  "collection.bank": (_st, s, org) => org === s.exporter && s.payment === "cad" && !s.bank ? msg("plan.collection.goes", { named: { key: "no" }, bank: { org: s.importer }, importer: { org: s.importer }, da: { key: s.collection === "da" ? "yes" : "no" } }) : undefined,
+  // (the accepted draft till it falls due: the importer pays it, the seller is paid through its bank then)
+  "draft.pay": (st, s, org) => draftWords(st, s, org),
+  // (the importer, its broker collecting the delivery order against an original bill endorsed by it: the bank that
+  // released the originals to it, where they came through the banks)
+  "do.collect": (st, s, org) => { const collector = s.broker; if (org !== s.importer || !collector || !paperBill(st, s) || guaranteeOf(s)) return undefined;
+    const viaBank = originalsRecord(s)?.how === "bank" && !!s.bank, gave = !!actsOf(setAtBank(st, s))?.some((k) => k.kind === "released") || originalsAt(st, s) === "importer";
+    return msg("lead.planOf.554", { named: { key: "yes" }, name: { org: collector, role: true }, anOriginal: { msg: anOriginal() }, gave: { key: gave ? "yes" : "no" }, via: { key: viaBank ? "bank" : "other" }, releasedBy: { org: s.bank ?? s.importer } }); },
+
+  // (the importer agreed the bank's Murabaha sale: the bank records it, then releases the documents)
+  "murabaha.sell": (st, s, org) => { const said = org === s.importer ? setAtBank(st, s)?.drawee : undefined; if (!said?.pay) return undefined;
+    return msg("plan.murabaha.agreed", { day: { date: said.on ?? said.at }, hasRef: { key: said.ref ? "yes" : "no" }, ref: { code: said.ref ?? "" } }); },
   // (the seller instructed the bank on the documents unpaid: it acts on it and records it)
-  "unpaid.act": (st, s, org) => { const x = org === s.exporter ? setAtBank(st, s) : undefined, ins = x ? unpaidInstruction(x) : undefined; if (!x || !ins) return undefined;
+  // (none given, the bank acts on the one its collection instruction gave: what it recorded, and what the seller may still
+  // tell it; URC 522 Art. 26(c)(iii))
+  "unpaid.act": (st, s, org) => { const x = org === s.exporter ? setAtBank(st, s) : undefined, ins = x ? unpaidInstruction(x) : undefined; if (!x) return undefined;
+    if (!ins) return ACT_BODY["unpaid.instruct"]?.(st, s, Date.now()) as Msg | undefined;
     return msg("plan.unpaid.instructed", { day: { date: ins.at }, what: { text: instructionWhat(st, s, x, ins) } }); },
 };
 
@@ -696,7 +941,10 @@ function leadWordsOf(st: St, s: Shipment, now: number, org: string, l: ReturnTyp
     // received; run I on Test)
     { const r = l.act.row ? s.checklist.find((i) => i.key === l.act.row) : undefined;
       if (r && AGENT_ISSUES.includes(r.type) && (org === s.broker || org === s.importer) && !fromQuestion(r)) { const by = agentOf(st, s);
-        return { tone: "do", title: msg("lead.planOf.700", { doc: { docType: r.type }, givenBy: { text: by } }), body: msg("lead.planOf.702", { part2: { text: { en: upperFirst(by.en), ar: by.ar } } }) }; } }
+        // (a delivery order on a paper bill: what it is issued against and who holds the originals; D451, D500)
+        const against = r.type === "DO" ? doAgainstWords(st as never, s, org) : undefined, collect = msg("lead.planOf.702", { part2: { text: { en: upperFirst(by.en), ar: by.ar } } });
+        return { tone: "do", title: msg("lead.planOf.700", { doc: { docType: r.type }, givenBy: { text: by } }),
+          body: against ? msg("plan.two", { a: { msg: collect }, b: { msg: msg("notice.applyRules.2", { note: { text: { en: against.en.replace(/[.\s]+$/, ""), ar: against.ar.replace(/[.\s]+$/, "") } } }) } }) : collect }; } }
     // (the broker asked declined the shipment: who declined it leads the act that replaces it, its reason first; the
     // forwarder names another, the importer appoints another; R15)
     { const no = brokerDeclinedOf(s), named = l.act.act.id === "broker.name", appoint = l.act.act.id === "broker.appoint" || (l.act.row && s.checklist.find((i) => i.key === l.act.row)?.type === "MANDATE");
@@ -731,9 +979,14 @@ function leadWordsOf(st: St, s: Shipment, now: number, org: string, l: ReturnTyp
     // names who asks for it: never its note quoted again, nor the asker twice; the importer's and its broker's file shows
     // its rows on another tab, where it is quoted; manual run M5, F57)
     const onRow = !!row && !!why && org !== s.importer && org !== s.broker;
+    // (the seller under a credit: the credit's days with its own documents and its presentation, each said once; its
+    // document due on one of them says it there only)
+    const credit = org === s.exporter && ((row && row.owner === org && !fromQuestion(row)) || l.act.act.id === "set.present") ? creditLine(st, s, now) : undefined;
+    const sameDay = !!row && !!credit && !!dueOf(row) && credit.days.includes(kwDay(dueOf(row)!));
     const said = onRow ? rowDueWords(row!, now)
-      : row ? rowDueWords(row, now, why) ?? ROW_BODY[row.type]?.(st, s) : ACT_BODY[l.act.act.id]?.(st, s, now);
-    const [body, ...more] = Array.isArray(said) ? said : said ? [said] : [];
+      : row ? (sameDay ? undefined : rowDueWords(row, now, why)) ?? ROW_BODY[row.type]?.(st, s) : ACT_BODY[l.act.act.id]?.(st, s, now);
+    const [body0, ...more0] = [...(Array.isArray(said) ? said : said ? [said] : []), ...(credit?.lines ?? [])];
+    const body = body0, more = more0;
     // (the bank's request leads; the documents to send on follow under it, as they go whatever the bank's answer: "also",
     // never "then"; the owner, 8 November, run K3 on Test, 10 November)
     const sendOn = l.act.act.id === "importer.honour" ? actsNow(st, s, now).find((a) => a.act.id === "documents.sendOn" && a.org === org && a.state === "open") : undefined;
@@ -832,7 +1085,8 @@ function leadWordsOf(st: St, s: Shipment, now: number, org: string, l: ReturnTyp
   const by = on?.org ?? l.act.org;
   // (several documents it owes now, named each with its day in the lines under the title: the title says whose they are,
   // never the list twice; as the old lead read)
-  const several = !!on && !!on.row && !!on.act.doc && !!by && by !== org
+  // (a document it asked for itself leads by itself, the oldest ask first: the owner, 3 November)
+  const several = !!on && !!on.row && !!on.act.doc && !!by && by !== org && s.checklist.find((i) => i.key === on.row)?.asker !== org
     && actsNow(st, s, now).filter((a) => a.org === by && a.state === "open" && !!a.row && !a.offline).length > 1;
   // (another company's act it asked for, waiting on nothing it can name: that company, and its act)
   const title = several ? msg("lead.planOf.793", { owns: { org: by!, owns: true } }) : on && by ? msg("plan.waitingFor", { org: { org: by }, act: { msg: waited(on) } })

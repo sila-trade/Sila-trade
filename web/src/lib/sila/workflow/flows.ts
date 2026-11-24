@@ -250,6 +250,7 @@ export const EVENTS: Record<string, string> = {
   "delivered:free": "the bank released the documents to the party the seller named, free of payment",
   "goods:kept": "the goods consigned to the bank are kept at the seller's disposal, its documents back unpaid",
   "goods:instructed": "the seller told the bank where the goods consigned to it go",
+  "goods:to-release": "the seller told the bank to release the goods consigned to it to a party it names",
   "arrived": "the goods arrive",
   "guarantee": "the importer's bank issues its shipping guarantee to the carrier",
   "bill:in": "an original bill of lading is in the importer's hands (or the bill is released by telex)",
