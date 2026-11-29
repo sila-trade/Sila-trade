@@ -39,11 +39,15 @@ and `agenciesAct` would let an agency's acts reach the trade's path. So a third 
   group (GSO 1016 microbiology, GSO 382 pesticide residues and others); measures (Art. 57–58); temporary release under
   undertaking; re-test, re-export, destruction; the record of failures.
 - **Practice adds:** product registration on PAFN's Raqeb platform before import (secondary sources); laboratories at the
-  ports; halal certificates read, but PAFN has no accreditation of halal bodies yet (PAFN's halal guide, July 2025); a
-  phytosanitary certificate dated before the goods' production date stops the shipment (Kuwait's notice to the IPPC,
-  October 2025: to read in full).
-- **To build:** booking, samples, results (§2); Raqeb registration number on the file, checked for presence and format
-  (PAFN's register isn't public: no lookup); the phytosanitary date rule once read in full.
+  ports; halal certificates read, but PAFN has no accreditation of halal bodies yet (PAFN's halal guide, July 2025). Kuwait's notice to the IPPC (October 2025)
+  summarises Art. 54.4 in English as a certificate needing a date before production; the Arabic text in the corpus says
+  the opposite and is the one followed: the consignment is detained when its health certificate was issued before the
+  production date (54.4), when a health or halal certificate was issued after the shipping date (54.5, supplementary or
+  amended certificates aside), and when the meat was produced before its halal slaughter certificate's date (54.6).
+- **Built:** booking, inspection, samples, results (§2); the health certificate's dates (54.4–54.5, already on the desk);
+  the halal certificate's dates (54.5–54.6, 29 November), a ground to detain in the plan.
+- **To build:** the Raqeb registration number on the file, checked for presence (PAFN's register isn't public: no lookup,
+  and no published format); it comes from the trade, so it waits until agencies act on Sila.
 
 ### PAI: KUCAS conformity
 

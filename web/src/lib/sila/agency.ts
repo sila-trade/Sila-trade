@@ -412,6 +412,17 @@ function pafnChecks(st: State, s: Shipment, o: Org): AgencyCheck[] {
     const halal = docOf(st, s, "HALAL");
     out.push({ key: "halal", doc: "HALAL", ...by(art6("23", "26", "54.7", "54.8")), label: b("Halal certificate from an Islamic body Kuwait accredits", "شهادة حلال من جهة إسلامية معتمدة في الكويت"),
       ...(halal ? { state: "pass" as const, detail: b(halal.number, halal.number) } : { state: "pending" as const, detail: waiting(b("Halal certificate", "شهادة الحلال")) }) });
+    // its dates (Art. 54.5–54.6): issued by the day the goods shipped; for meat, the halal slaughter certificate issued by
+    // the day the meat was produced (no meat produced before it)
+    if (halal?.date) {
+      const meat = food.filter((l) => onList(MEAT_HS, l.hs)), first = meat.map((l) => l.produced).filter(Boolean).sort()[0];
+      const late = !!s.etd && kwDay(halal.date) > kwDay(s.etd), before = !!first && kwDay(first) < kwDay(halal.date);
+      out.push({ key: "halal-dates", doc: "HALAL", ...by(art6("54.5", ...(meat.length ? ["54.6"] : []))),
+        label: meat.length ? b("Halal slaughter certificate issued by production and before shipping", "شهادة الذبح الحلال صادرة بحلول الإنتاج وقبل الشحن") : b("Halal certificate issued before shipping", "شهادة الحلال صادرة قبل الشحن"),
+        ...(late ? { state: "fail" as const, detail: spelled(renderBi(msg("agencyRules.issuedAfterShipped", { at: { date: halal.date }, etd: { date: s.etd! } }))) }
+          : before ? { state: "fail" as const, detail: spelled(renderBi(msg("agencyRules.madeBeforeIssued", { at: { date: halal.date }, made: { date: first } }))) }
+          : { state: "pass" as const, detail: s.etd ? renderBi(msg("agencyRules.issuedShipped", { number: { code: halal.number }, at: { date: halal.date }, etd: { date: s.etd } })) : renderBi(msg("agencyRules.issuedNoEtd", { at: { date: halal.date } })) }) });
+    }
   }
   // shelf life left when the goods land
   const dated = food.filter((l) => l.expires);
@@ -633,6 +644,7 @@ const SEIZURE: Record<string, { cite: Cite[]; text: Bi }> = {
   "hc-match": { cite: art6("54.2"), text: b("the health certificate doesn't match the goods", "الشهادة الصحية لا تطابق البضاعة") },
   "hc-verify": { cite: art6("54.3"), text: b("the health certificate can't be verified", "لا يمكن التحقق من الشهادة الصحية") },
   "hc-dates": { cite: art6("54.4", "54.5"), text: b("the health certificate is dated wrongly", "تاريخ الشهادة الصحية مخالف") },
+  "halal-dates": { cite: art6("54.5", "54.6"), text: b("the halal certificate is dated wrongly", "تاريخ شهادة الحلال مخالف") },
 };
 
 /**
