@@ -4,13 +4,13 @@ Two platforms since 2 November. **Production** (`sila-trading.com`) runs `main`;
 runs `sila-redesign`; work collects on the work branch first. This page says what each one runs and what waits, and is
 updated with every release.
 
-## Now (29 November, Production at batch W, Test at batch EE)
+## Now (29 November, Production at batch W, Test at batch FF)
 
 | | Branch | Commit live | What it carries |
 |---|---|---|---|
 | **Production** | `main` (at 97d60f53) | 97d60f53 (app); sign-in 90c77dda | Test's version: batches A–W, shipped on the owner's command (7 Nov, after release run 278) |
-| **Test** | `sila-redesign` (at c7cabf40, batch EE) | c7cabf40 (app, 29 Nov, 18:37 UTC); sign-in 6e46dfbc | Batches A–EE, with SANDBOX on (the agencies' desks in preview, view only) |
-| **Work branch** | `wip/library-2026-10-30` | (not deployed) | Batch FF, going to Test at once: the agency desks' files didn't open on Test, which blocked the owner (29 Nov) |
+| **Test** | `sila-redesign` (at 068534cd, batch FF) | 068534cd (app, 29 Nov, 21:58 UTC, release run 407 passed); sign-in 6e46dfbc, suspended by Render for billing since 27 Nov (free plan hours spent): the owner moves it to a paid plan or it returns with the month | Batches A–FF, with SANDBOX on (the agencies' desks in preview, view only) |
+| **Work branch** | `wip/library-2026-10-30` | (not deployed) | After batch FF: the sign-in page that says when sign-in doesn't answer; one naming rule for a tariff line in both languages; consolidation phase 1 (the walk record holds all a party reads) |
 
 ## Batches, in order (nothing waits for Production)
 
