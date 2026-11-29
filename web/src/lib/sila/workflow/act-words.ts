@@ -4,7 +4,7 @@ import { agencyDecides } from "../agency";
 import { byHand, surrenderee } from "../parties";
 import { throughBanks, type BankAct, type BankActKind, type BankSet, type ChecklistItem, type Doc, type DocType, type Shipment, type State, type Ebl } from "../types";
 import { billForm, billOn, customsAt, DOC, docOn, docsNamed, dueWords, incotermOf, papersFor, sellerCarries, TRANSPORT_ITEMS, transportDocType } from "../catalog";
-import { actName, actTo, eucp, goodsInstructionWhat, originalsLast, type OriginalsStep, adviceTotal, chargesOnImporter, creditNames, creditOf, DISPOSAL, financedBy, refIn, heldOn, shortAsked, shortList, shortSentOf, instructionWhat, payByOf, presentationDue, presentBy, requestName, returnFreeFrom, unpaidAdvice, unpaidCalls, unpaidInstruction, unpaidInstructionKind, importerAsk } from "../bank";
+import { actName, actTo, eucp, goodsInstructionWhat, originalsLast, type OriginalsStep, adviceTotal, chargesOnImporter, creditNames, creditOf, DISPOSAL, financedBy, refIn, heldOn, shortAsked, shortList, shortSentOf, instructionWhat, payByOf, presentationDue, presentBy, requestName, returnFreeFrom, unpaidAdvice, unpaidCalls, unpaidInstruction, unpaidInstructionKind, askAnswered } from "../bank";
 import { setAtBank } from "./act-rules";
 import { adviceNoticeWords, answerNoticeWords, collectingBankLine, creditRequestGoes, heldNext, releaseHow, tenorOff } from "../bank-words";
 import { fileTitle } from "../titles";
@@ -876,7 +876,7 @@ const WAIT_BODY: Record<string, (st: St, s: Shipment, org: string, now: number) 
 function answered(s: Shipment, st: St, to: string, maturity: boolean): Form | typeof SILENT {
   const x = setAtBank(st, s), answer = maturity ? maturityAnswer(x) : x?.drawee;
   if (!x || to !== x.to || !answer?.pay || !st.orgs) return SILENT;
-  const ask = importerAsk(s, maturity ? { ...x, atMaturity: undefined } : { ...x, drawee: undefined });
+  const ask = askAnswered(s, x, maturity);
   if (!ask || (ask === "maturity") !== maturity) return SILENT;
   const w = answerNoticeWords(st as never, s, x, ask, answer);
   return { title: say(fileTitle(s, w.head)), body: say(w.then), mail: "bank_act" };
@@ -1523,7 +1523,8 @@ const DONE: Record<string, (s: Shipment, st: St, to: string, by: string, now?: n
   // file, no e-mail, nor those on a link)
   "ebl.give": (s, st, to, by) => { const d = eblHeldDoc(st, s, s.importer);
     if (!d) return undefined;
-    if (to === s.importer) return { title: msg("notice.eblHeld.1", { file: { code: s.id } }), body: msg("notice.transferEbl.1", { number: { code: d.number }, from: { text: shortOf2(st, by) } }), mail: "ebl" };
+    // (from whoever passed it: the seller, or the bank the goods were consigned to, endorsing it on)
+    if (to === s.importer) return { title: msg("notice.eblHeld.1", { file: { code: s.id } }), body: msg("notice.transferEbl.1", { number: { code: d.number }, from: { text: shortOf2(st, eblLastStep(d)?.by ?? by) } }), mail: "ebl" };
     if (byLink(st as never, to) || !partiesOf(s).includes(to)) return null;
     return { title: msg("notice.transferEbl.2", { moved: { text: eblMovedLast(d) }, file: { code: s.id } }), body: msg("notice.transferEbl.3", { toName: { text: shortOf2(st, s.importer) } }), mail: null }; },
   // (the eBL surrendered, and the surrender accepted: to the file's parties, the line not among them; no e-mail, nor to

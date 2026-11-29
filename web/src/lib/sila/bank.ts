@@ -575,6 +575,10 @@ export function importerAsk(s: Pick<Shipment, "payment" | "collection" | "bank">
   if (last?.kind === "dishonoured" && unpaidInstruction(set)?.kind === "hold") return set.atMaturity?.pay && set.atMaturity.at >= last.at ? undefined : "maturity";
   return undefined;
 }
+/** What the importer was asked of the set it answered, as before its answer: at maturity, or before (the act table's
+ * notice of it, workflow/act-words.ts). */
+export const askAnswered = (s: Pick<Shipment, "payment" | "collection" | "bank">, set: BankSet, maturity: boolean) =>
+  importerAsk(s, maturity ? { ...set, atMaturity: undefined } : { ...set, drawee: undefined });
 /** The draft's maturity from its tenor in the seller's instruction: days after sight (the day it is accepted) or after the
  * transport document's date. */
 export function maturityFrom(st: Pick<State, "docs">, s: Shipment, acceptedAt: string): string | undefined {

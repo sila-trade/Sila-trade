@@ -209,8 +209,14 @@ describe("a bill to the order of a bank", () => {
     file().bankHold = { bank: "qibla" };
     expect(next().map((x) => x.to)).toEqual(["qibla"]);
     pass(seller, "qibla");
+    const before = new Set(st.notices), mailed = new Set(st.mails);
     pass(bank, "kap", "QB-REL-4");
     expect(file().bankHold?.released?.ref).toBe("QB-REL-4");
+    // the importer hears it holds the eBL from the bank that endorsed it, once, and is e-mailed (the check agent's run,
+    // 29 November: told it came from the seller, and the bank's own notice dropped)
+    const told = st.notices.filter((n) => !before.has(n) && n.org === "kap");
+    expect(told.map((n) => n.body.en)).toEqual([expect.stringContaining(`from ${st.orgs.qibla.short.en}`)]);
+    expect(st.mails.filter((m) => !mailed.has(m) && m.to === "kap")).toHaveLength(1);
   });
 
   it("under a credit, one endorsement releases the documents presented and the goods, under the bank's one reference", () => {

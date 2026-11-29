@@ -2536,10 +2536,12 @@ export function transferEbl(st: State, a: Actor, shipId: string, docId: string, 
     : hand ? fragment(msg("act.transferEbl.3", { from: { text: from }, toName: { text: toName }, trim: { code: ref.trim() ? `${ref.trim()}` : "" } }))
     : fragment(msg("act.transferEbl.4", { from: { text: from }, toName: { text: toName }, trim: { code: ref.trim() ? `${ref.trim()}` : "" } }));
   addEvent(s, t, said, nameOf(st, a), st.orgs[a.org]?.kind === "bank" || st.orgs[to]?.kind === "bank" ? "banks" : undefined);
-  const give = step.kind !== "return" && to === s.importer && a.org === s.exporter;
+  // (the eBL reaching the importer outside the banks completes the sale's handing over, whoever passed it: the seller, or a
+  // bank the goods were consigned to on a file no longer paid through the banks)
+  const give = step.kind !== "return" && to === s.importer && (a.org === s.exporter || !throughBanks(s));
   // (through the banks: the seller to a bank, the seller's bank to the importer's, the importer's bank to the importer;
   // told by the act table, act-words.ts ebl.pass, ebl.forward, ebl.release)
-  const banked = step.kind === "return" || give ? undefined : a.org === s.exporter && (to === s.bank || to === s.sellerBank) ? "ebl.pass"
+  const banked = step.kind === "return" || give || !throughBanks(s) ? undefined : a.org === s.exporter && (to === s.bank || to === s.sellerBank) ? "ebl.pass"
     : a.org === s.sellerBank && to === s.bank ? "ebl.forward" : a.org === s.bank && to === s.importer ? "ebl.release" : undefined;
   const act = give ? "ebl.give" : banked;
   notify(st, wsOf(st, to), to, step.kind === "return" ? fileTitle(s, b(`eBL returned to you`, `أُعيد إليكم سند الشحن الإلكتروني`)) : msg("notice.eblHeld.1", { file: { code: s.id } }), msg("notice.transferEbl.1", { number: { code: `${doc.number}` }, from: { text: from } }), fileHref(wsOf(st, to), s.id), { mail: "ebl", ...(act ? { act } : {}) });
@@ -4028,6 +4030,7 @@ export function shareWithBank(st: State, a: Actor, shipId: string, bank: string 
   const permits = lcAsk ? permitsFirst(s) : [];
   for (const it of permits) if (it.doc && !isOpen(it) && !ids.includes(it.doc)) ids.push(it.doc);
   const id = named(st, bank, "bank");
+  const collecting = s.payment === "cad" && !s.bank;
   if (throughBanks(s) && !s.bank) s.bank = id;
   // one space per bank on the file, open for SPACE_DAYS from when it opened
   let space = bankSpace(st, s, id);
@@ -4052,6 +4055,8 @@ export function shareWithBank(st: State, a: Actor, shipId: string, bank: string 
   const against = lcAsk && proforma ? b(`, against proforma invoice ${proforma.number}`, `، مقابل الفاتورة المبدئية ${proforma.number}`) : b("", "");
   notify(st, "trade", id, keys.length ? b(`${orgName(st, a.org).en} asks you for ${listIn(items.map((i) => `the ${lowerFirst(i!.label.en)}`), "en")}${against.en}`, `يطلب منكم المستورد ${orgName(st, a.org).ar} ${asked.ar}${against.ar}`) : msg("notice.shareWithBank.1", { actor: { org: a.org } }),
     ids.length ? shared : asked, `/trade/shipment/?id=${s.id}`, { mail: "bank" });
+  // (the bank this makes the collecting bank: the seller hears which bank collects, as when the importer names it, nameBank)
+  if (collecting && s.exporter) tellCollectingBank(st, s, a, id);
   audit(st, a, "trade", renderBi(msg("audit.shareWithBank.1", { id: { code: `${s.id}` }, bankName: { text: bankName }, length: { code: `${ids.length}` }, length2: { code: `${keys.length}` } })));
   return space.token;
 }
@@ -4151,6 +4156,12 @@ export function returnOriginals(st: State, a: Actor, shipId: string, courier: st
       fileHref(wsOf(st, p), s.id), { mail: "update" });
   audit(st, a, wsOf(st, a.org), renderBi(msg("audit.returnOriginals.1", { id: { code: `${s.id}` }, via: { text: via } })));
 }
+/** The seller hears which bank collects: its collection instruction names it, and its documents go to it (URC 522 Art. 4;
+ * a collection's, told by the act table, act-words.ts "collection.bank", this its words where the table tells it nothing). */
+function tellCollectingBank(st: State, s: Shipment, a: Actor, id: string) {
+  notify(st, wsOf(st, s.exporter), s.exporter, msg("notice.nameBank.3", { who: { org: a.org, owns: true }, file: { org: id }, fileId: { code: s.id } }),
+    collectingBankLine(s), fileHref(wsOf(st, s.exporter), s.id), { mail: "update", ...(s.payment === "cad" ? { act: "collection.bank" } : {}) });
+}
 export function nameBank(st: State, a: Actor, shipId: string, bank: string | NewParty) {
   const s = ship(st, shipId);
   // a credit issued binds its bank until it is cancelled with the beneficiary's agreement (UCP 600, Art. 7(b), 10(a))
@@ -4181,8 +4192,7 @@ export function nameBank(st: State, a: Actor, shipId: string, bank: string | New
   else if (!byLink(st, id)) notify(st, "trade", id, msg("notice.nameBank.2", { org: { org: a.org, role: true }, what: { text: b(`${what.en}`, `${arFor(what.ar)}`) } }), fileLine(s), `/trade/shipment/?id=${s.id}`);
   // the seller presents to it: it hears which bank that is (under a credit, with the credit itself: askUnderCredit)
   // the seller hears which bank collects: its collection instruction names it, and its documents go to it (URC 522 Art. 4)
-  if (s.payment !== "lc") notify(st, wsOf(st, s.exporter), s.exporter, msg("notice.nameBank.3", { who: { org: a.org, owns: true }, file: { org: id }, fileId: { code: s.id } }),
-    collectingBankLine(s), fileHref(wsOf(st, s.exporter), s.id), { mail: "update", ...(s.payment === "cad" ? { act: "collection.bank" } : {}) });
+  if (s.payment !== "lc") tellCollectingBank(st, s, a, id);
   audit(st, a, "trade", renderBi(msg("audit.nameBank.1", { id: { org: id }, id2: { code: `${s.id}` } }), { st }));
   // financing asked at opening goes to the bank now named, the same way (another bank's answer doesn't carry over)
   if (s.financing) { delete s.financing.answer; delete s.financing.sold; financingAsked(st, s, a); }

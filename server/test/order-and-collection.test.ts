@@ -132,6 +132,21 @@ describe("the collecting bank named before the supplier answered the order (manu
     const told = st.notices.filter((n) => n.org === "ningbo" && /bank/.test(n.title.en)).at(-1)!;
     expect(told.body.en).toMatch(/^Send your proforma invoice first/);
   });
+  // (made the collecting bank by the documents the importer shares with it, as by naming it: the check agent's run, 29
+  // November, found the seller told nothing once its proforma was in; before it, the importer has nothing to share)
+  it("made the collecting bank by the documents shared with it, the proforma in: the seller hears which bank collects, once", () => {
+    const id = open({ payment: "cad", collection: "dp" });
+    COMMANDS.answerOrder(st, supplier, id, true);
+    proforma(id);
+    const seen = new Set(st.notices);
+    expect(file(id).bank).toBeUndefined();
+    COMMANDS.shareWithBank(st, imp, id, { name: "Sila Test Bank", email: "tester@example.com", country: "KW" }, [item(id, "PROFORMA")!.doc!], []);
+    expect(file(id).bank).toBeDefined();
+    const told = st.notices.filter((n) => !seen.has(n) && n.org === "ningbo");
+    expect(told).toHaveLength(1);
+    expect(told[0].title.en).toMatch(/bank/);
+    expect(told[0].body.en).toMatch(/collection/);
+  });
 });
 
 describe("the collecting bank", () => {

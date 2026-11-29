@@ -218,7 +218,12 @@ Until the switch-over: no new features, no runs, no new hand-written leads or se
     difference.
   - One change, on purpose: documents shared with a bank on a collection file with no bank named make it the collecting
     bank, and now the bank is told it is asked to take the collection on and the seller which bank collects, as when the
-    importer names it (before, neither was told). No walk shares documents that way.
+    importer names it (before, neither was told), its proforma in or not. No walk shares documents that way.
+  - Read against the code by a check, notice by notice over the unit tests' commands: the eBL endorsed to the importer by
+    the bank the goods were consigned to, on a file no longer paid through the banks, told the importer it came from the
+    seller. It names whoever passed it now, once, and the command tags the act the step completes on that file
+    (`ebl.give` there). A command's notices held for the table now go after the table's, in the same command: the same
+    notices, in another order.
   - Measured on every walk, each command notice of an act told from its row: dropped wherever the table told that company
     (all 77 acts), sent where the table told it nothing, as where no act moves (a credit or an advice sent again, a request
     corrected, a set presented on new terms) or the table tells only part of whom the command tells (a waiver answered, a
