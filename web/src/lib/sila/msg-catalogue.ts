@@ -3309,6 +3309,25 @@ export const MESSAGES = {
     note: "A party's own act whose wait runs through acts it doesn't read (a bank's): the act in its `do` form, and the document it waits for." },
   "plan.byWhom": { en: "{org}: {act}", ar: "{org}: {act}", p: { org: "org", act: "msg" },
     note: "An act of the step under way, in the step list: who does it, and the act in its `other` form." },
+  "notice.advice.intro": {
+    en: "{bank} {lc, select, yes {took up {seller} {count} and sent its {request}{ref}.} other {presented {seller} {count} with its {request}{ref}{hasTenor, select, yes {, the draft at {tenor}} other {}}.}}",
+    ar: "{lc, select, yes {قبل {bank} مستندات {seller}{count} وأرسل {request}{ref}.} other {قدّم {bank} مستندات {seller}{count} مع {request}{ref}{hasTenor, select, yes {، والكمبيالة لأجل {tenor}} other {}}.}}",
+    p: { lc: "key", bank: "text", seller: "text", count: "text", request: "text", ref: "code", hasTenor: "key", tenor: "text" },
+    note: "The bank's request to the importer, as it opens: who took up or presented the seller's documents, and the request sent with them." },
+  "notice.advice.murabaha": {
+    en: "{intro} Under its Murabaha{hasRef, select, yes {, reference {fr}} other {}}, the bank buys the goods and sells them to you, payable{hasBy, select, yes {{by}} other { later}}. Agree the sale at {bank}, then mark it agreed in Sila, and the bank releases the documents to you.",
+    ar: "{intro} وبموجب مرابحته{hasRef, select, yes { ومرجعها {fr}} other {}} يشتري البنك البضاعة ويبيعها لكم بثمن مؤجل{hasBy, select, yes {{by}} other {}}. وافقوا على البيع لدى {bank}، ثم علّموه موافقاً عليه في صلة، فيفرج البنك عن المستندات إليكم.",
+    p: { intro: "text", hasRef: "key", fr: "code", hasBy: "key", by: "text", bank: "text" } },
+  "notice.advice.settle": {
+    en: "{intro} {line} Then mark it {lc, select, yes {settled} other {paid}} in Sila, and the bank releases the documents to you once it has the funds.{lc, select, yes {} other { If you won't pay, refuse them in Sila with your reasons.}}",
+    ar: "{intro} {line} ثم علّموه {lc, select, yes {مسوّى} other {مسدّداً}} في صلة، فيفرج البنك عن المستندات إليكم بعد وصول المبلغ إليه.{lc, select, yes {} other { وإن لم تسدّدوا فارفضوها في صلة مع ذكر أسبابكم.}}",
+    p: { intro: "text", line: "text", lc: "key" } },
+  "notice.release.how": {
+    en: "{endorsed, select, yes {endorsed the {bill} to {you, select, yes {you} other {{imp}}}} other {gave its release to {agentYou, select, yes {you} other {{agent}}} for {you, select, yes {you} other {{imp}}}}}",
+    ar: "{endorsed, select, yes {ظهّر {bill} {you, select, yes {إليكم} other {إلى {imp}}}} other {أعطى إفراجه {agentYou, select, yes {إليكم} other {إلى {agent}}} {you, select, yes {لصالحكم} other {لصالح {imp}}}}}",
+    p: { endorsed: "key", bill: "docType", you: "key", imp: "text", agentYou: "key", agent: "text" },
+    note: "How the bank the goods are consigned to released them, as its reader reads it: the bill endorsed, or its release to the carrier's agent." },
+  "notice.release.for": { en: "{you, select, yes {you} other {{imp}}}", ar: "{you, select, yes {لصالحكم} other {لصالح {imp}}}", p: { you: "key", imp: "text" } },
   "plan.originals.awaited": {
     en: "The seller {lc, select, yes {presented} other {sent}} {count}{hasRef, select, yes { under {ref}} other {}}, and their scans are here. Record the originals once they reach you. {lc, select, yes {You examine them within five banking days of receipt.} other {Then present them to {buyer}.}}",
     ar: "{lc, select, yes {قدّم} other {أرسل}} البائع {count}{hasRef, select, yes { بموجب {ref}} other {}}، وصورها هنا. سجّلوا استلام الأصول عند وصولها. {lc, select, yes {وتفحصونها خلال خمسة أيام عمل مصرفية من استلامها.} other {ثم قدّموها إلى {buyer}.}}",

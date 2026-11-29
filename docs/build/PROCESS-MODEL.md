@@ -201,3 +201,27 @@ Until the switch-over: no new features, no runs, no new hand-written leads or se
 - 26 November, the notices of the banks' files (9f25883a): the acts told from their rows are told by the table on every file. A bank itself is still told by its commands' own words, until the banks' acts are worded for it.
 - 29 November, the hand-written lead deleted: `plan.ts` planOf (2,400 lines), `workflow/source.ts` and the notice switch's old options, the 553 catalogue sentences only it said, and four fact functions only it read. `stepsOf` stays, dating the steps the engine draws. What is left of step 5: the banks told by the table, and the 50 acts still told by their commands' words (42 of them the banks', the rest the importer's send-on, the eBL switched to paper, the originals returned, the file closed, the bill amended, the consignee changed and the goods consigned to a bank), each family moved and its command's words deleted.
 - 29 November, the banks told by the table: the bank's acts on the documents it holds (examined, decided, returned, presented, released, the draft recorded, unpaid and what it did on the instruction, the proceeds remitted), the presentation, the originals sent to the bank and received, what a collecting bank advised missing and its receipt, the importer's answer to a refusal, the collecting bank taking the collection on, the beneficiary's answer to an amendment, the credit cancelled by agreement, the shipping guarantee returned to its bank and cancelled, the seller's instructions to the collecting bank on unpaid documents and on goods consigned to it, and the importer's bank deciding the financing asked and selling the goods under Murabaha. Each command's notice of these acts is held while the table tells the same act to the same company, and every walk's notices, recorded at each step, match the commit before (36,240 steps, no difference). Left: 24 acts told by their commands' words, then the commands' words deleted.
+- 29 November, every act on the table: the last 24 acts are told from their rows (77 of 77).
+  - Told by the table in their commands' words: the credit issued and amended (to the importer), the issuing bank's advice
+    of the documents and the amount (the importer), the importer's answer to its bank and the accepted draft paid at
+    maturity (the bank), the goods released by the bank they were consigned to (the carrier's agent), the collecting bank
+    named (the bank and the seller), the eBL passed through the banks (its new holder, and the sale's parties, or every
+    party once it reaches the importer). The words each command and the table share live in `bank-words.ts`
+    (`adviceNoticeWords`, `answerNoticeWords`, `releaseHow`, `collectingBankLine`).
+  - On the table quiet, told by what their commands say as every request, correction, cancellation, link and document
+    sent on is: the credit applied for (the importer's request to its bank), the bank's link, the collection instruction,
+    presenting again, the bank's account, settling with the bank, the file closed, the documents sent on, the consignee
+    changed, the eBL's amendment asked.
+  - Ending off the file's acts as they are done, so told by their commands: the originals sent back for the corrected
+    bill, and the bill amended; the switch to paper, which no walk reaches yet, likewise.
+  - Checked: every walk's notices and e-mails at every step recorded against the commit before (36,240 steps), no
+    difference.
+  - One change, on purpose: documents shared with a bank on a collection file with no bank named make it the collecting
+    bank, and now the bank is told it is asked to take the collection on and the seller which bank collects, as when the
+    importer names it (before, neither was told). No walk shares documents that way.
+  - Measured on every walk, each command notice of an act told from its row: dropped wherever the table told that company
+    (all 77 acts), sent where the table told it nothing, as where no act moves (a credit or an advice sent again, a request
+    corrected, a set presented on new terms) or the table tells only part of whom the command tells (a waiver answered, a
+    credit's cancellation recorded). So the commands' own words stay, as that fallback: deleting them would silence those
+    notices. What is left of step 5: the acts whose command still tells more than the table, one at a time, where the
+    table can say it too.

@@ -326,6 +326,8 @@ export const eblHeldDoc = (st: Pick<State, "docs">, s: Pick<Shipment, "docs"> & 
 export const eblReached = (st: Pick<State, "docs">, s: Pick<Shipment, "docs"> & Partial<Pick<Shipment, "checklist">>, org: string) =>
   eblDocsOf(st, s).some((d) => d.ebl.steps.some((x) => x.to === org));
 /** The last step of a kind on the eBL. */
+/** The eBL's latest step, whatever its kind: who passed it on to whom, last. */
+export const eblLastStep = (d: Pick<Doc, "ebl"> | undefined) => d?.ebl?.steps.at(-1);
 export const lastEblStep = (d: Pick<Doc, "ebl"> | undefined, kind: string) => [...(d?.ebl?.steps ?? [])].reverse().find((x) => x.kind === kind);
 /** The draft bill of lading in Sila, for what it states (its shipper, issuer, notes), and where its drafting stands. */
 export const draftBill = (s: Pick<Shipment, "bl">) => s.bl;

@@ -68,6 +68,10 @@ export type Act = {
    * order collected, the declaration prepared). A
    * brokerage newly asked hears of the shipment from its own acts (broker.accept, broker.join). */
   quietOpen?: true;
+  /** Told by its command's own words as it opens: the company it opens for has its one notice of the change from the
+   * command (a document come in to send on, a request, a correction), which the act's opening holds for it, saying nothing
+   * itself (workflow/act-words.ts actNotices). */
+  openByCommand?: true;
   /** The e-mail its opening sends its doer (mail.ts: what it asks, and the button), where it isn't news ("update"): the order
    * to accept, the declaration to prepare or approve, the documents presented to a bank. A document asked is "documents_asked",
    * one sent back "correction". */
@@ -172,7 +176,7 @@ export const ACTS: Act[] = [
     stage: "order", done: "order:accepted", when: { late: false } },
   // (exceptions the importer's side asks for, each an act only once asked: the credit amended, the credit cancelled with
   // its beneficiary's agreement; UCP 600 Art. 10)
-  { id: "credit.amend", source: "UCP 600 Art. 10(a); SWIFT MT707",
+  { id: "credit.amend", fromRow: true, openByCommand: true, source: "UCP 600 Art. 10(a); SWIFT MT707",
     // (asked by the applicant itself: what it waits on first, before what Sila's checks sent back)
     by: "bank", asks: "importer", askedBy: (_st, s) => s.importer, stage: "credit", doc: "LC", done: "amend:issued", due: ["amend:asked"], when: { payment: ["lc"] }, if: (st, s) => amendmentCycle(st, s) },
   { id: "amendment.answer", fromRow: true, quietOpen: true, source: "UCP 600 Art. 10(c), (f)",
@@ -197,24 +201,24 @@ export const ACTS: Act[] = [
   { id: "broker.accept", name: b("Accept or decline the shipment", "قبول الشحنة أو الاعتذار عنها"), source: "Kuwait customs broker's mandate; TRADE-FLOWS S2",
     // (only the brokerage answers for itself: the importer waits on it, never takes it over)
     by: "awaited", stays: true, asks: "importer", stage: "papers", done: "broker:in", due: ["broker:asked"], fromRow: true },
-  { id: "credit.apply", name: b("Apply for the letter of credit", "طلب فتح الاعتماد المستندي"), source: "UCP 600 Art. 2 (applicant); TRADE-FLOWS P4.2",
+  { id: "credit.apply", fromRow: true, openByCommand: true, name: b("Apply for the letter of credit", "طلب فتح الاعتماد المستندي"), source: "UCP 600 Art. 2 (applicant); TRADE-FLOWS P4.2",
     by: "importer", stage: "credit", done: "credit:asked", when: { payment: ["lc"], drawn: false } },
-  { id: "credit.issue", name: b("Issue the letter of credit", "إصدار الاعتماد المستندي"), source: "UCP 600 Art. 2, 7 (issuing bank); TRADE-FLOWS P4.4",
+  { id: "credit.issue", fromRow: true, openByCommand: true, name: b("Issue the letter of credit", "إصدار الاعتماد المستندي"), source: "UCP 600 Art. 2, 7 (issuing bank); TRADE-FLOWS P4.4",
     by: "bank", asks: "importer", doc: "LC", stage: "credit", done: "credit:in", when: { payment: ["lc"], drawn: false } },
   { id: "advance.pay", name: b("Pay the advance against the proforma invoice", "سداد الدفعة المقدمة مقابل الفاتورة المبدئية"), source: "TRADE-FLOWS P1.1",
     by: "importer", asks: "supplier", stage: "advance", doc: "SETTLE", done: "advance:said|in:SETTLE", when: { payment: ["advance"], late: false }, fromRow: true, quietOpen: true },
   { id: "advance.confirm", name: b("Confirm the payment reached your account", "تأكيد وصول الدفعة إلى حسابكم"), source: "TRADE-FLOWS P1.2–P1.3", fromRow: true, mail: "paid",
     by: "supplier", asks: "importer", stage: "advance", done: "advance:received", when: { payment: ["advance"], late: false } },
-  { id: "collection.bank", name: b("Name your bank for the collection", "تسمية بنككم للتحصيل"), source: "URC 522 Art. 3 (collecting bank)",
+  { id: "collection.bank", fromRow: true, openByCommand: true, tells: ["supplier", "bank"], name: b("Name your bank for the collection", "تسمية بنككم للتحصيل"), source: "URC 522 Art. 3 (collecting bank)",
     by: "importer", stage: "proforma", done: "bank:named", when: { payment: ["cad"] } },
   // (a bank not on Sila hears of the file from the importer, who sends it the link: the collecting bank takes the
   // collection on there, a bank asked for a document sends it there; until then it knows nothing of the file)
-  { id: "bank.link", name: b("Send the bank the link to this file", "إرسال رابط هذا الملف إلى البنك"), source: "URC 522 Art. 1(c) (the collecting bank's agreement); a bank not on Sila reached as the importer reaches it",
+  { id: "bank.link", fromRow: true, openByCommand: true, name: b("Send the bank the link to this file", "إرسال رابط هذا الملف إلى البنك"), source: "URC 522 Art. 1(c) (the collecting bank's agreement); a bank not on Sila reached as the importer reaches it",
     by: "importer", stage: "proforma", done: "bank:linked", entry: [], when: { payment: BANKS }, if: (st, s) => !!bankToLink(st, s) },
   // (the bank asked for financing with it decides that first: the owner, 3 November, financing at opening)
   { id: "collection.take", fromRow: true, quietOpen: true, name: b("Take on the collection", "قبول التحصيل"), source: "URC 522 Art. 1(c), 3",
     by: "bank", asks: "supplier", stage: "proforma", done: "bank:taken", due: ["financing:decided"], when: { payment: ["cad"] } },
-  { id: "collection.instruct", name: b("Give the collection instruction", "إعطاء تعليمات التحصيل"), source: "URC 522 Art. 4",
+  { id: "collection.instruct", fromRow: true, openByCommand: true, name: b("Give the collection instruction", "إعطاء تعليمات التحصيل"), source: "URC 522 Art. 4",
     by: "supplier", stage: "payment", done: "terms:given", due: ["bank:named"], when: { payment: ["cad"] }, inner: true },
   { id: "set.present", fromRow: true, quietOpen: true, name: b("Present the documents to the bank", "تقديم المستندات إلى البنك"), source: "UCP 600 Art. 2 (presentation); URC 522 Art. 2",
     by: "supplier", receipt: true, stage: "payment", done: "set:sent", when: { payment: BANKS } },
@@ -238,11 +242,11 @@ export const ACTS: Act[] = [
     by: "bank", asks: "supplier", stage: "payment", done: "refusal:acted", entry: [], due: ["refusal:returning|refusal:instructions"], when: { payment: ["lc"] },
     if: (st, s) => creditRefused(st, s) },
   // (returned: the seller corrects what was refused and presents them again while the credit allows; UCP 600 Art. 16, 14(c))
-  { id: "set.again", name: b("Correct the refused documents and present them again", "تصحيح المستندات المرفوضة وتقديمها مجدداً"), source: "UCP 600 Art. 14(c), 16(c)(iii)(b)",
+  { id: "set.again", fromRow: true, openByCommand: true, name: b("Correct the refused documents and present them again", "تصحيح المستندات المرفوضة وتقديمها مجدداً"), source: "UCP 600 Art. 14(c), 16(c)(iii)(b)",
     by: "supplier", asks: "bank", stage: "payment", done: "set:again", entry: [], due: ["ebl:amended"], fix: true, exit: ["bank:complying"], when: { payment: ["lc"] },
     // (held, and not waived: the seller may cure them meanwhile, presenting corrected ones; UCP 600 Art. 16(c)(iii)(a)-(b))
     if: (st, s) => creditReturned(st, s) || (creditHeld(st, s) && !waivedLive(st, s)) },
-  { id: "credit.advise", name: b("Advise the applicant of the documents and the amount", "إشعار طالب الاعتماد بالمستندات والمبلغ"), source: "UCP 600 Art. 7(c), 13; the bank's credit application (reimbursement by the applicant)",
+  { id: "credit.advise", fromRow: true, openByCommand: true, name: b("Advise the applicant of the documents and the amount", "إشعار طالب الاعتماد بالمستندات والمبلغ"), source: "UCP 600 Art. 7(c), 13; the bank's credit application (reimbursement by the applicant)",
     // (the bank that released the documents without its request, the applicant having settled with it already: past)
     by: "bank", asks: "importer", stage: "payment", done: "bank:advised|bank:released|importer:honoured", entry: ["bank:advised"], due: ["bank:complying"], exit: ["credit:returned"], when: { payment: ["lc"] } },
   { id: "collection.present", fromRow: true, quietOpen: true, tells: ["supplier"], name: b("Present the documents to the drawee", "تقديم المستندات إلى المسحوب عليه"), source: "URC 522 Art. 5",
@@ -257,11 +261,11 @@ export const ACTS: Act[] = [
     by: "bank", stage: "payment", done: "short:in", entry: [], due: ["short:sent"], when: { payment: ["cad"] }, if: (st, s) => shortAdvised(st, s) },
   // (the importer's bank not working on Sila holds the documents: settled with in its own system, its release recorded
   // here under the bank's reference; complement the incumbent's system: policy.ts canRecordBankRelease)
-  { id: "bank.settle", name: b("Settle with the bank to receive the documents", "التسوية مع البنك لاستلام المستندات"), source: "UCP 600 Art. 7, 14; URC 522 Art. 10–11 (in the bank's own system)",
+  { id: "bank.settle", fromRow: true, openByCommand: true, name: b("Settle with the bank to receive the documents", "التسوية مع البنك لاستلام المستندات"), source: "UCP 600 Art. 7, 14; URC 522 Art. 10–11 (in the bank's own system)",
     by: "importer", stage: "payment", done: "bank:released|bank:accepted|importer:honoured", entry: [], when: { payment: BANKS },
     // (once the seller's own documents are all in: the bank releases what was presented to it, nothing still owed)
     if: (st, s) => !!st.orgs && !s.checklist.some((i) => i.owner === s.exporter && isOpen(i)) && bankSettlesOutside({ docs: st.docs, orgs: st.orgs, bankSets: st.bankSets }, s) },
-  { id: "importer.honour", name: b("Pay or accept against the documents", "السداد أو القبول مقابل المستندات"), source: "UCP 600 Art. 7, 16; URC 522 Art. 10–11",
+  { id: "importer.honour", fromRow: true, openByCommand: true, name: b("Pay or accept against the documents", "السداد أو القبول مقابل المستندات"), source: "UCP 600 Art. 7, 16; URC 522 Art. 10–11",
     by: "importer", asks: "bank", stage: "payment", done: "importer:honoured", due: ["bank:advised"], exit: ["importer:refused", "bank:returned", "bank:delivered"], when: { payment: BANKS } },
   // (the importer's financing from its bank, asked with the file or later: the bank decides it under its own reference;
   // under Murabaha it buys the goods and sells them to the importer before it releases the documents; AAOIFI Shari'ah
@@ -272,7 +276,7 @@ export const ACTS: Act[] = [
     by: "bank", asks: "importer", stage: "payment", done: "financing:sold", due: ["financing:granted", "in:transport", "importer:honoured|guarantee:delivered"], when: { payment: BANKS }, if: (_st, s) => financingKind(s) === "murabaha" && financingGranted(s) !== false },
   // (the importer that holds the documents to send itself: each goes on to the parties that use it, its broker first;
   // there while any waits for it: view.ts releasePlan)
-  { id: "documents.sendOn", name: b("Send the documents on", "إرسال المستندات"), source: "The importer's choice to send its documents on itself (view.ts toRelease)",
+  { id: "documents.sendOn", fromRow: true, openByCommand: true, name: b("Send the documents on", "إرسال المستندات"), source: "The importer's choice to send its documents on itself (view.ts toRelease)",
     // (the broker waits on it while documents in are held from it (its view marks them), or go on to others than customs
     // or an agency: those alone are no wait of its)
     by: "importer", asks: "broker", asksWhile: (st, s) => { const to = releasePlan({ docs: st.docs, orgs: st.orgs, mandates: st.mandates ?? [] }, s)?.to;
@@ -296,25 +300,25 @@ export const ACTS: Act[] = [
   // releases them there; URC 522 Art. 10, owner, 13 November)
   // (the goods consigned to a bank that hasn't agreed to them: it declined the collection, or isn't collecting it; the
   // seller has the carrier name another consignee, URC 522 Art. 10(a). Outside Sila: the carrier amends its bill)
-  { id: "consignee.change", name: b("Have the carrier name another consignee", "الطلب من الناقل تسمية مرسل إليه آخر"), source: "URC 522 Art. 10(a)",
+  { id: "consignee.change", fromRow: true, openByCommand: true, name: b("Have the carrier name another consignee", "الطلب من الناقل تسمية مرسل إليه آخر"), source: "URC 522 Art. 10(a)",
     by: "supplier", stage: "shipping", done: "goods:free", entry: [], fix: true, outside: true, when: { payment: ["cad"] }, if: (_st, s) => !!strayHold(s) },
   { id: "goods.instruct", fromRow: true, quietOpen: true, name: b("Instruct the bank on the goods consigned to it", "إعطاء البنك التعليمات بشأن البضاعة المرسلة إليه"), source: "URC 522 Art. 10",
     by: "supplier", asks: "bank", stage: "payment", done: "goods:instructed|goods:free", entry: [], due: ["goods:kept"], when: { payment: ["cad"] }, if: (st, s) => !!bankHoldOf(s) && overOn(st, s) },
-  { id: "ebl.issuePaper", name: b("Issue paper originals in place of the eBL", "إصدار أصول ورقية بدلاً من سند الشحن الإلكتروني"), source: "DCSA eBL 3.0 (switch to paper); Sila's eBL rulebook",
+  { id: "ebl.issuePaper", fromRow: true, openByCommand: true, name: b("Issue paper originals in place of the eBL", "إصدار أصول ورقية بدلاً من سند الشحن الإلكتروني"), source: "DCSA eBL 3.0 (switch to paper); Sila's eBL rulebook",
     by: "line", who: (st, s) => eblDocsOf(st, s).map((d) => surrenderAsk(d)).find((x) => x?.why === "paper")?.to, askedBy: (st, s) => eblDocsOf(st, s).map((d) => surrenderAsk(d)).find((x) => x?.why === "paper")?.by,
     stage: "shipping", done: "ebl:paper|ebl:none", entry: [], due: ["ebl:paper-asked"],
     if: (st, s) => eblDocsOf(st, s).some((d) => surrenderAsk(d)?.why === "paper") },
   // (a paper bill sent back for correction once its originals were out: whoever holds the full set sends it back to the
   // issuer, which issues the corrected bill against it; the carrier's practice, Hague-Visby Art. III(3))
-  { id: "originals.return", name: b("Send the original bills of lading back for the corrected bill", "إعادة أصول سند الشحن لإصدار السند المصحح"), source: "Hague-Visby Art. III(3); the carrier's practice: a corrected bill against the full set returned",
+  { id: "originals.return", fromRow: true, openByCommand: true, name: b("Send the original bills of lading back for the corrected bill", "إعادة أصول سند الشحن لإصدار السند المصحح"), source: "Hague-Visby Art. III(3); the carrier's practice: a corrected bill against the full set returned",
     by: "importer", who: (_st, s) => originalsBackFrom(s), stage: "shipping", done: "originals:back", entry: [], if: (_st, s) => !!originalsToReturn(s) },
-  { id: "file.close", name: b("Close the file", "إغلاق الملف"), source: "URC 522 Art. 26 (the collection ended unpaid); the sale off between its parties",
+  { id: "file.close", fromRow: true, openByCommand: true, name: b("Close the file", "إغلاق الملف"), source: "URC 522 Art. 26 (the collection ended unpaid); the sale off between its parties",
     by: "importer", stage: "payment", done: "cancelled", entry: [], due: ["collection:ended", "ebl:none"], when: { payment: ["cad"] }, if: (st, s) => overOn(st, s) },
   // (the collection over with an eBL still live: its holder ends it, the seller with its documents back, or the bank that
   // released them to a party not on Sila, asking the line for paper originals in its place; policy.ts eblLive)
-  { id: "ebl.toPaper", name: b("Ask the line for paper originals in place of the eBL", "طلب أصول ورقية من الخط بدلاً من سند الشحن الإلكتروني"), source: "DCSA eBL 3.0 (switch to paper); Sila's eBL rulebook",
+  { id: "ebl.toPaper", fromRow: true, openByCommand: true, name: b("Ask the line for paper originals in place of the eBL", "طلب أصول ورقية من الخط بدلاً من سند الشحن الإلكتروني"), source: "DCSA eBL 3.0 (switch to paper); Sila's eBL rulebook",
     by: "supplier", who: (st, s) => eblHolderOf(eblLive(st, s)), stage: "payment", done: "ebl:none", entry: [], due: ["collection:over"], when: { payment: ["cad"] }, if: (st, s) => overOn(st, s) && !!eblLive(st, s) },
-  { id: "draft.pay", name: b("Pay the accepted draft at maturity", "سداد الكمبيالة المقبولة عند الاستحقاق"), source: "URC 522 Art. 6, 11",
+  { id: "draft.pay", fromRow: true, openByCommand: true, name: b("Pay the accepted draft at maturity", "سداد الكمبيالة المقبولة عند الاستحقاق"), source: "URC 522 Art. 6, 11",
     by: "importer", asks: "bank", stage: "payment", done: "draft:paid|bank:paid", due: ["bank:accepted", "maturing"], exit: ["draft:refused", "bank:returned"], when: { payment: ["cad"], collection: ["da"] } },
   { id: "draft.record", fromRow: true, quietOpen: true, tells: ["supplier"], name: b("Record the draft's payment", "تسجيل سداد الكمبيالة"), source: "URC 522 Art. 16",
     by: "bank", stage: "payment", done: "bank:paid", due: ["matured"], exit: ["draft:refused", "draft:held", "bank:returned"], when: { payment: ["cad"], collection: ["da"] } },
@@ -360,11 +364,11 @@ export const ACTS: Act[] = [
   // (the eBL issued once the goods are on board, from its approved draft: DCSA's ISSUED)
   // (its holder asked the issuer to amend the bill issued, the bank having refused it: the issuer amends and reissues it,
   // the holder keeping it; DCSA eBL 3.0 (amendment). An exception item: there while the amendment is asked)
-  { id: "bl.amend", source: "DCSA eBL 3.0 (amendment to an issued eBL); Hague-Visby Rules Art. III(3)",
+  { id: "bl.amend", fromRow: true, openByCommand: true, source: "DCSA eBL 3.0 (amendment to an issued eBL); Hague-Visby Rules Art. III(3)",
     by: "issuer", asks: "supplier", stage: "shipping", done: "ebl:amended", entry: [], if: (_st, s) => billAmendAsked(s) },
   // (a credit's eBL refused and returned: its holder, the seller, asks its issuer to amend it before presenting again; the
   // eBL rulebook 11.3, the bank no longer holding it)
-  { id: "ebl.amendAsk", name: b("Ask the carrier to amend the eBL", "طلب تعديل سند الشحن الإلكتروني من الناقل"), source: "Sila's eBL rulebook 11.3; DCSA eBL 3.0 (amendment); UCP 600 Art. 16(c)(iii)(b)",
+  { id: "ebl.amendAsk", fromRow: true, openByCommand: true, name: b("Ask the carrier to amend the eBL", "طلب تعديل سند الشحن الإلكتروني من الناقل"), source: "Sila's eBL rulebook 11.3; DCSA eBL 3.0 (amendment); UCP 600 Art. 16(c)(iii)(b)",
     by: "supplier", stage: "payment", done: "bill:amend-asked", entry: [], fix: true, when: { payment: ["lc"] }, if: (st, s) => !!eblToAmend(st, s) },
   // (issued once the goods are on board: the carrier knows when, so it may take it up ahead of the planned sailing, told
   // when; with no sailing planned, Sila doesn't hold it at all, as an uploaded transport document)
@@ -375,19 +379,19 @@ export const ACTS: Act[] = [
   { id: "holder.verify", fromRow: true, quietOpen: true, source: "Sila's eBL rulebook (verified parties); DCSA eBL 3.0 (platform participants); Law 20/2014 Art. 9, 11",
     by: "supplier", who: (st, s) => eblPasser(st, s), stage: "shipping", done: "holder:verified", inner: true, if: (st, s) => !!eblPasser(st, s) },
   // (an eBL passes only between companies Sila has verified: a bank new to Sila has its account opened by Sila's team first)
-  { id: "bank.account", source: "Sila's eBL rulebook (verified parties); DCSA eBL 3.0 (platform participants)",
+  { id: "bank.account", fromRow: true, openByCommand: true, source: "Sila's eBL rulebook (verified parties); DCSA eBL 3.0 (platform participants)",
     by: "bank", who: (_st, s) => s.sellerBank ?? s.bank, stage: "payment", done: "bank:verified", outside: true, when: { payment: BANKS },
     if: (st, s) => !!(s.sellerBank ?? s.bank) && (eblOnFile(st, s) || eblInSila(s)) },
   // (presented through the seller's own bank: the eBL reaches it first, and it passes the eBL on to the importer's bank
   // with the documents it remits; URC 522 Art. 3, 6)
-  { id: "ebl.forward", source: "DCSA eBL 3.0 (transfer of title); URC 522 Art. 3, 6; UCP 600 Art. 7(c)",
+  { id: "ebl.forward", fromRow: true, openByCommand: true, tells: ["supplier"], source: "DCSA eBL 3.0 (transfer of title); URC 522 Art. 3, 6; UCP 600 Art. 7(c)",
     by: "sellerBank", asks: "bank", stage: "payment", done: "ebl:to-bank|originals:held", due: ["ebl:to-seller-bank"], when: { payment: BANKS }, exit: ["ebl:paper", "credit:returned"],
     if: (st, s) => !!s.sellerBank && s.sellerBank !== s.bank && (eblOnFile(st, s) || eblInSila(s)) },
-  { id: "ebl.pass", source: "DCSA eBL 3.0 (transfer of title); UCP 600 Art. 14; URC 522 Art. 6",
+  { id: "ebl.pass", fromRow: true, openByCommand: true, source: "DCSA eBL 3.0 (transfer of title); UCP 600 Art. 14; URC 522 Art. 6",
     by: "supplier", asks: "bank", stage: "payment", done: "ebl:to-bank|ebl:to-seller-bank|originals:held", due: ["set:sent", "bank:verified", "holder:verified"], when: { payment: BANKS }, exit: ["ebl:paper", "credit:returned"], if: (st, s) => eblOnFile(st, s) || eblInSila(s) },
   // (the title to the importer: from its bank once the documents are taken up, a bank's release under an eBL; else from
   // the seller itself, as the sale has it)
-  { id: "ebl.release", tells: ["broker", "supplier", "issuer", "agent"], source: "DCSA eBL 3.0 (transfer of title); UCP 600 Art. 16; URC 522 Art. 7",
+  { id: "ebl.release", fromRow: true, openByCommand: true, tells: ["broker", "supplier", "issuer", "agent"], source: "DCSA eBL 3.0 (transfer of title); UCP 600 Art. 16; URC 522 Art. 7",
     by: "bank", asks: "importer", stage: "payment", done: "ebl:with-importer", entry: ["bank:released|bank:accepted"], due: ["ebl:to-bank"], when: { payment: BANKS }, exit: ["ebl:paper", "credit:returned", "collection:over"], if: (st, s) => eblOnFile(st, s) || eblInSila(s) },
   { id: "ebl.give", tells: ["broker", "issuer", "agent"], source: "DCSA eBL 3.0 (transfer of title); the sale contract",
     by: "supplier", asks: "importer", stage: "shipping", done: "ebl:with-importer", due: ["in:transport", "holder:verified"], when: { payment: ["advance", "open", "ncv"] }, exit: ["ebl:paper"], fromRow: true, quietOpen: true, if: (st, s) => eblOnFile(st, s) || eblInSila(s) },
@@ -399,7 +403,7 @@ export const ACTS: Act[] = [
     by: "agent", who: (st, s) => eblDocsOf(st, s).map((d) => surrenderAsk(d)).find((x) => !!x && x.why !== "paper")?.to ?? s.agent, asks: "importer",
     askedBy: (st, s) => eblDocsOf(st, s).map((d) => surrenderAsk(d)).find((x) => !!x && x.why !== "paper")?.by, stage: "arrival", done: "ebl:surrendered", due: ["ebl:surrendering"], exit: ["ebl:paper", "credit:returned", "collection:over"], fromRow: true, if: (st, s) => eblOnFile(st, s) || eblInSila(s) },
   // (goods consigned to the importer's bank, by air or road: released by it once the documents are, URC 522 Art. 10)
-  { id: "goods.release", source: "URC 522 Art. 10 (goods consigned to the bank); the bank's release to the importer",
+  { id: "goods.release", fromRow: true, openByCommand: true, source: "URC 522 Art. 10 (goods consigned to the bank); the bank's release to the importer",
     by: "bank", asks: "importer", tells: ["agent"], stage: "arrival", done: "goods:free", due: ["bank:released|bank:accepted|goods:to-release"], if: (_st, s) => !!bankHoldOf(s) },
   { id: "do.collect", fromRow: true, quietOpen: true, name: b("Collect the delivery order", "استلام إذن التسليم"), source: "the carrier's agent's counter: the consignee's side settles the charges and, against a bill of lading, hands in an original; TRADE-FLOWS S13",
     by: "clearing", stage: "arrival", done: "in:DO", when: { mode: ["sea", "air"] }, outside: true, onSila: "agent" },
