@@ -8,7 +8,7 @@ import { actName, actTo, eucp, goodsInstructionWhat, originalsLast, type Origina
 import { setAtBank } from "./act-rules";
 import { creditRequestGoes, heldNext, tenorOff } from "../bank-words";
 import { billRevisedForGoods, doAgainstWords, eblOnFile, eblHeldDoc, eblPasser, lastEblStep, handOverBy, originalsAt, originalsRecord, originalsSending, originalsLine, originalsReceived, guaranteeStage, guaranteeLine, guaranteeBank, deliveredOnGuarantee, billIssuerOnFile, billShipper, billStage, draftBill, eblBackOnPaper, eblDocsOf, eblInSila, eblLive, eblOf, guaranteeOf, isEbl, originalsToReturn, telexRelease, guaranteeOut, eblActiveHolder, eblHolderOf } from "../bills";
-import { creditDeclinedOf, actsOf, presentedOn, adviceOf, amendmentOf, amendmentState, advanceSentOf, cancelOutcome, cancelAccepted, creditCancelled, collectingAnswer, collectingOf, financingAnswer, financingSold, collectionDeclinedBy, creditCancelOf, holdInstruction, holdReleased, holdingBank, instructionKind, instructionOf, keptOf, maturityAnswer, paysAtMaturity, waiverOf, waives } from "../money";
+import { creditDeclinedOf, actsOf, presentedOn, adviceOf, amendmentOf, amendmentState, advanceSentOf, cancelOutcome, cancelAccepted, creditCancelled, collectingAnswer, collectingOf, financingAnswer, financingGranted, financingKind, financingSold, collectionDeclinedBy, creditCancelOf, holdInstruction, holdReleased, holdingBank, instructionKind, instructionOf, keptOf, maturityAnswer, paysAtMaturity, waiverOf, waives } from "../money";
 import { byDue, stepTitle, type StepKey } from "../process";
 import type { Bi } from "../../i18n";
 import { eblToAmend } from "./trace";
@@ -1356,6 +1356,26 @@ const DONE: Record<string, (s: Shipment, st: St, to: string, by: string, now?: n
     if (!ins || !bank || to !== bank) return null;
     const seller = { ...shortOf(st, by), org: by };
     return { title: msg("notice.instructBankOnGoods.1", { seller: { text: seller }, what: { text: goodsInstructionWhat(ins) }, file: { code: s.id } }), body: msg("notice.instructBankOnGoods.2", { kind: { key: ins.kind } }), mail: "bank_act" };
+  },
+  // (the importer's bank deciding the financing asked: the importer, when the bank records it; the supplier, under a
+  // Murabaha its order waited on; and the goods sold to the importer under Murabaha, as the bank records it)
+  "financing.answer": (s, st, to) => {
+    const ans = financingAnswer(s), granted = !!financingGranted(s), kind = financingKind(s), bank = s.bank;
+    if (!ans || !kind || !bank) return null;
+    if (to === s.importer && ans.recordedBy === bank) {
+      const ref = ans.ref ?? "", named = { ...shortOf(st, bank), org: bank }, what = fragment(msg("word.financing", { kind: { key: kind } }));
+      const body = granted ? renderBi(msg("act.answerFinancing.2", { what: { text: what }, theirs: { code: refIn(ref) }, until: { text: fragment(msg("word.financingUntil", { kind: { key: kind } })) }, due: { date: ans.due } }), { st: st as never })
+        : fragment(msg("act.answerFinancing.3", { theirs: { code: ref }, replace: { code: (ans.reason ?? "").replace(/[.\s]+$/, "") } }));
+      return { title: titled(st, s, msg(granted ? "title.answerFinancing.1" : "title.answerFinancing.2", { bank: { text: named } })), body: body as never, mail: "update", href: `/trade/shipment/?id=${s.id}` };
+    }
+    return to === s.exporter && granted && kind === "murabaha" && orderAnswer(s) === "accepted" && st.orgs?.[s.exporter]
+      ? { title: msg("notice.answerFinancing.1", { file: { code: s.id } }), body: msg("notice.answerFinancing.2", { imp: { org: s.importer, owns: true }, lc: { key: s.payment === "lc" ? "yes" : "no" }, credit: { docType: "LC" } }), mail: "update" } : null;
+  },
+  "murabaha.sell": (s, st, to) => {
+    const sold = financingSold(s), bank = s.bank;
+    if (!sold || !bank || to !== s.importer || sold.recordedBy !== bank) return null;
+    const named = { ...shortOf(st, bank), org: bank };
+    return { title: msg("notice.recordMurabahaSale.1", { bank: { text: named }, file: { code: s.id } }), body: msg("notice.recordMurabahaSale.2", { part2: { code: refIn(sold.ref) } }), mail: "update", href: `/trade/shipment/?id=${s.id}` };
   },
   "cancel.send": (s, st, to, by) => cancelNews(st, s, to, by, "send"),
   "cancel.answer": (s, st, to, by) => cancelNews(st, s, to, by, "answer"),

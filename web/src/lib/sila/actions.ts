@@ -4222,8 +4222,8 @@ export function askAnotherBank(st: State, a: Actor, shipId: string, bank: string
 }
 
 const FINANCING_NAME: Record<Financing, Bi> = {
-  trust_receipt: b("an import loan against a trust receipt", "قرض استيراد مقابل إيصال أمانة"),
-  murabaha: b("Murabaha", "المرابحة") };
+  trust_receipt: fragment(msg("word.financing", { kind: { key: "trust_receipt" } })),
+  murabaha: fragment(msg("word.financing", { kind: { key: "murabaha" } })) };
 /** The bank hears the importer asks it to finance the goods (Sila e-mails no bank that hasn't joined the file). */
 function financingAsked(st: State, s: Shipment, a: Actor) {
   const f = s.financing!, what = FINANCING_NAME[f.kind];
@@ -4267,14 +4267,14 @@ export function answerFinancing(st: State, a: Actor, shipId: string, granted: bo
   need(!granted || a.org !== s.importer || s.docs.some((id) => st.docs[id]?.type === "FINLETTER" && st.docs[id].submittedBy === a.org), "no_letter", "Add the bank's letter granting it first", "أضيفوا أولاً خطاب البنك بمنحه");
   const f = s.financing!, bank = orgName(st, s.bank), imp = orgName(st, s.importer), what = FINANCING_NAME[f.kind];
   // (Murabaha's price is payable on its day, a deferred sale's; the trust receipt's loan is repaid)
-  const until = f.kind === "murabaha" ? b("its price payable by", "وثمنها مستحق بحلول") : b("repaid by", "يُسدَّد بحلول");
+  const until = fragment(msg("word.financingUntil", { kind: { key: f.kind } }));
   f.answer = { granted, ref: theirs, at: t, by: a.person, recordedBy: a.org, ...(granted && due ? { due: new Date(due).toISOString() } : {}), ...(!granted ? { reason: reason.trim().slice(0, 300) } : {}) };
   const by = a.org === s.importer ? fragment(msg("act.answerFinancing.1", { imp: { text: imp } })) : b("", "");
   addEvent(s, t, granted ? renderBi(due ? msg("history.answerFinancing.grantedDue", { bank: { text: bank }, what: { text: what }, ref: { code: refIn(theirs) }, until: { key: f.kind === "murabaha" ? "murabaha" : "loan" }, due: { date: due }, by: { text: by } }) : msg("history.answerFinancing.granted", { bank: { text: bank }, what: { text: what }, ref: { code: refIn(theirs) }, by: { text: by } }))
     : renderBi(msg("history.answerFinancing.1", { bank: { text: bank }, what: { text: what }, theirs: { code: `${refIn(theirs)}` }, trim: { code: `${reason.trim()}` }, by: { text: by } })), nameOf(st, a), "applicant");
   if (a.org === s.bank) notify(st, "trade", s.importer, granted ? fileTitle(s, renderBi(msg("title.answerFinancing.1", { bank: { text: bank } }))) : fileTitle(s, renderBi(msg("title.answerFinancing.2", { bank: { text: bank } }))),
     granted ? renderBi(msg("act.answerFinancing.2", { what: { text: what }, theirs: { code: `${refIn(theirs)}` }, until: { text: until }, due: { date: due } }))
-      : fragment(msg("act.answerFinancing.3", { theirs: { code: theirs ? `${theirs}` : "" }, replace: { code: `${reason.trim().replace(/[.\s]+$/, "")}` } })), fileHref("trade", s.id), { mail: "update" });
+      : fragment(msg("act.answerFinancing.3", { theirs: { code: theirs ? `${theirs}` : "" }, replace: { code: `${reason.trim().replace(/[.\s]+$/, "")}` } })), fileHref("trade", s.id), { mail: "update", act: "financing.answer" });
   audit(st, a, wsOf(st, a.org), renderBi(msg("audit.answerFinancing.1", { id: { code: `${s.id}` }, theirs: { code: `${refIn(theirs)}` } })));
   // under Murabaha, the order the supplier accepted subject to the bank's financing now stands firm: the purchase is made
   // through the bank (the supplier hears only that, never the bank's terms)
@@ -4282,7 +4282,7 @@ export function answerFinancing(st: State, a: Actor, shipId: string, granted: bo
     const sup = orgName(st, s.exporter);
     addEvent(s, t, renderBi(msg("history.answerFinancing.2", { sup: { text: sup }, bank: { text: bank } })), bank, "applicant");
     notify(st, wsOf(st, s.exporter), s.exporter, msg("notice.answerFinancing.1", { file: { code: s.id } }),
-      msg("notice.answerFinancing.2", { imp: { org: s.importer, owns: true }, lc: { key: s.payment === "lc" ? "yes" : "no" }, credit: { docType: "LC" } }), fileHref(wsOf(st, s.exporter), s.id), { mail: "update" });
+      msg("notice.answerFinancing.2", { imp: { org: s.importer, owns: true }, lc: { key: s.payment === "lc" ? "yes" : "no" }, credit: { docType: "LC" } }), fileHref(wsOf(st, s.exporter), s.id), { mail: "update", act: "financing.answer" });
   }
 }
 
@@ -4299,7 +4299,7 @@ export function recordMurabahaSale(st: State, a: Actor, shipId: string, ref: str
   const t = now(), bank = orgName(st, s.bank), imp = orgName(st, s.importer);
   s.financing!.sold = { ref: theirs, at: t, by: a.person, recordedBy: a.org };
   addEvent(s, t, renderBi(msg("history.recordMurabahaSale.1", { bank: { text: bank }, imp: { text: imp }, theirs: { code: `${refIn(theirs)}` } })), nameOf(st, a), "applicant");
-  if (a.org === s.bank) notify(st, "trade", s.importer, msg("notice.recordMurabahaSale.1", { bank: { text: bank }, file: { code: s.id } }), msg("notice.recordMurabahaSale.2", { part2: { code: `${refIn(theirs)}` } }), fileHref("trade", s.id), { mail: "update" });
+  if (a.org === s.bank) notify(st, "trade", s.importer, msg("notice.recordMurabahaSale.1", { bank: { text: bank }, file: { code: s.id } }), msg("notice.recordMurabahaSale.2", { part2: { code: `${refIn(theirs)}` } }), fileHref("trade", s.id), { mail: "update", act: "murabaha.sell" });
   audit(st, a, wsOf(st, a.org), renderBi(msg("audit.recordMurabahaSale.1", { id: { code: `${s.id}` }, theirs: { code: `${refIn(theirs)}` } })));
 }
 
