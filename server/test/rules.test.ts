@@ -138,7 +138,8 @@ describe("a duty-free origin through a free zone", () => {
   // certificate naming Jebel Ali as the producer
   const desks = () => {
     resetEnv(); installServerEnv(); loadTariffFile(tariffPath());
-    const st = scenarioState("demo");
+    // (the demo's scenario as of a fixed day: built from today's, its files move on with the calendar)
+    const st = scenarioState("demo", "2026-11-24T09:00:00.000Z");
     return { st, s: st.shipments.find((x) => x.id === "SF-26-0418")! };
   };
   // the claim is read proof by proof, as the rule lists them (GCC Unified Economic Agreement, Art. 3; Common Customs Law,

@@ -350,6 +350,8 @@ export const billIssuedOnce = (s: Pick<Shipment, "bl">) => !!s.bl?.doc;
 export const isSilaBill = (s: Pick<Shipment, "bl"> | undefined, docId: string | undefined) => !!docId && s?.bl?.doc === docId;
 /** The draft bill takes changes: a draft, or a change the shipper asked (checking with the shipper, or approved, it is locked). */
 export const billDraftOpen = (s: Pick<Shipment, "bl">) => s.bl?.state === "draft" || s.bl?.state === "changes";
+/** The draft back with its issuer because the goods on the file changed, not because the shipper asked a change. */
+export const billRevisedForGoods = (s: Pick<Shipment, "bl">) => s.bl?.state === "changes" && s.bl.revise === "goods";
 /** The bill prepared in Sila while it isn't issued (drafted, with the shipper, approved, or reopened for an amendment). */
 export const billInDraft = (s: Pick<Shipment, "bl">) => (s.bl && s.bl.state !== "issued" ? s.bl : undefined);
 /** An eBL concerns a company: it holds it, issued it, or took or passed it at some step. */

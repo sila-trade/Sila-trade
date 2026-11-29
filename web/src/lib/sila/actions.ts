@@ -687,10 +687,11 @@ function askedMailLines(st: State, shipment: string | undefined, keys: string[],
 }
 /**
  * Where a file's notices come from: each command's own words ("calls"), or the act table's rows ("acts": an act that opens
- * tells its doer, one done tells who asked for it and who waited on it; workflow/act-words.ts actNotices). The walks take
- * SILA_NOTICES=acts; the default moves once every check passes on it (docs/build/PROCESS-MODEL.md, step 5).
+ * tells its doer, one done tells who asked for it and who waited on it; workflow/act-words.ts actNotices), for every file,
+ * its money through banks or not (docs/build/PROCESS-MODEL.md, step 5). "outsideBanks" tells the files paid through
+ * banks by their commands' own words, until those are deleted.
  */
-let noticeSource: "calls" | "acts" | "outsideBanks" = "outsideBanks";
+let noticeSource: "calls" | "acts" | "outsideBanks" = "acts";
 export const noticesFrom = (x: "calls" | "acts" | "outsideBanks") => { noticeSource = x; };
 /** A file told from the act table: every file on "acts"; on "outsideBanks", those whose money doesn't go through banks, as
  * their lead (workflow/source.ts), the banks' acts being worded later (the owner, 23 November). */
@@ -2295,7 +2296,7 @@ export function answerBl(st: State, a: Actor, shipId: string, approve: boolean, 
   need(s.bl, "no_bill", `The ${billOn(s).en} isn't started yet`, `لم يبدأ إعداد ${billOn(s).ar} بعد`);
   need(checksDraftBill(s, a), "not_shipper", "Only the shipper checks the draft bill", "لا يراجع مسودة سند الشحن إلا الشاحن");
   need(s.bl.state === "checking", "not_with_you", "The draft isn't with you to check", "المسودة ليست لديكم للمراجعة");
-  s.bl.state = approve ? "approved" : "changes";
+  s.bl.state = approve ? "approved" : "changes"; delete s.bl.revise;
   if (note.trim()) s.bl.notes.push({ at: now(), by: a.person, text: note.trim() });
   // (ready to issue only once both companies are verified: else who it waits on, and the issuer told when it is, by
   // eblIssuable; manual run 4, M44)
@@ -3481,9 +3482,9 @@ export function correctDetails(st: State, a: Actor, shipId: string, c: Correctio
     // a bill drafted from the goods as they were goes back to its issuer to revise before it issues (as a change the
     // shipper asks): the shipper checks it again
     if (s.bl && !s.bl.doc && (s.bl.state === "checking" || s.bl.state === "approved")) {
-      s.bl.state = "changes";
+      s.bl.state = "changes"; s.bl.revise = "goods";
       notify(st, "trade", s.bl.issuer, msg("notice.correctDetails.1", { file: { code: s.id } }),
-        msg("notice.correctDetails.2"), `/trade/shipment/?id=${s.id}`, { mail: "bill_of_lading" });
+        msg("notice.correctDetails.2"), `/trade/shipment/?id=${s.id}`, { mail: "bill_of_lading", act: "bl.draft" });
       addEvent(s, now(), renderBi(msg("history.correctDetails.1", { issuer: { org: s.bl.issuer } }), { st }), b("Sila", "صلة"));
     }
     changed.push(b("goods", "البضاعة"));
