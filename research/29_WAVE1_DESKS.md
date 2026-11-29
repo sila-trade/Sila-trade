@@ -1,0 +1,119 @@
+# 29 · Wave 1 desks: what each has, what its practice adds, what to build
+
+Written 29 November 2026, from `28_AGENCIES_ONBOARDING.md` §1 (wave 1), the desks in code (`desk.ts`), the registry
+(`regulation/`), and the sources at the end. The owner's order of 29 November: wave 1 only, one desk at a time, with
+the owner's seats beside the brokerage's on Test; the agencies' work stays off the trade's path.
+
+## 1. How the desks run on Test (preview)
+
+Both agency settings are off on Test and Production today (`env.ts`): no file reaches an agency, and no trade screen
+names one. Turning `agencies` on would change the trade's screens (who releases each tariff line, the file's wording),
+and `agenciesAct` would let an agency's acts reach the trade's path. So a third setting, **agency preview**:
+
+- Files reach the six wave 1 desks, which see them, check them, plan, book, record samples, results and outcomes.
+- Nothing an agency does reaches the importer, the broker, customs, the banks or the carriers: no notice, no e-mail,
+  no line on their screens, nothing their steps or the declaration's approval wait on. Their screens read as today.
+- Proof: every walk run with preview on records the same notices and e-mails for every party but the agencies.
+- The owner's seats: one at each wave 1 desk, beside the brokerage seat (on Test, once its keys are reachable again).
+
+## 2. What every desk gets
+
+| Function | Today | To build |
+|---|---|---|
+| Files reaching the desk before arrival, documents checked against its law | Built | Preview mode (§1) |
+| Plan: documents, inspection, samples, quarantine | Built (rules per desk) | |
+| Booking | One heads-up: day, place, kind | A booking with the agency's reference, the place (yard, cargo terminal, border post, warehouse), the containers or packages, the contact on site, cold storage |
+| Samples | None | Each sample: the line and batch, quantity, seal number, who drew it, when, the laboratory |
+| Results | None | Each test: what it tested (from `regulation/tests.ts`), pass or fail, the laboratory's report and its number, the day |
+| Outcome | Built, with reference and note | |
+| Record per supplier and importer | Built for PAFN | Every desk |
+| Measures | Built for PAFN and PAAF | |
+
+## 3. Desk by desk
+
+### PAFN: imported food (build first)
+
+- **Has:** documents read (origin, health, halal, veterinary, analysis, free sale, fumigation, phytosanitary, the food
+  approval, delivery order); the risk path by Resolution 6/2023 Art. 1, 6, 32; samples by Art. 34–37; test panels per food
+  group (GSO 1016 microbiology, GSO 382 pesticide residues and others); measures (Art. 57–58); temporary release under
+  undertaking; re-test, re-export, destruction; the record of failures.
+- **Practice adds:** product registration on PAFN's Raqeb platform before import (secondary sources); laboratories at the
+  ports; halal certificates read, but PAFN has no accreditation of halal bodies yet (PAFN's halal guide, July 2025); a
+  phytosanitary certificate dated before the goods' production date stops the shipment (Kuwait's notice to the IPPC,
+  October 2025: to read in full).
+- **To build:** booking, samples, results (§2); Raqeb registration number on the file, checked for presence and format
+  (PAFN's register isn't public: no lookup); the phytosanitary date rule once read in full.
+
+### PAI: KUCAS conformity
+
+- **Has:** the route (exporting country or local); inspection report (TIR) and technical evaluation (TER, 2 years, 3 for
+  CB reports); certificate of conformity; class (process or not); plan; temporary clearance (tests over 4 days); outcomes.
+- **Practice adds:** the Kuwait Quality Mark required for some building materials from 22 December 2025, and a new
+  product group from March 2025 (secondary sources: to confirm with PAI's own text); a technical inspection report for
+  detergents (SGS, April 2025).
+- **To build:** booking, samples, results; the quality-mark requirement once PAI's text is in the corpus.
+
+### PAAF: animal health and plant resources
+
+- **Has:** import permit; veterinary and phytosanitary certificates; fumigation; CITES; quarantine and inspection plans;
+  treatment, quarantine, re-export, destruction; four checks.
+- **Practice adds:** the permit's number written on the health certificate; live birds limited to listed exceptions;
+  commercial import of dogs and cats banned (November 2025, news); no transit of live animals through the airport since
+  1 September 2023 (secondary).
+- **To build:** booking, samples, results; the quarantine's end day on the file; the permit number matched between the
+  permit and the health certificate.
+
+### MOH: medicines, health and cosmetic products, medical devices
+
+- **Has:** registration, import licence, release request, analysis certificate, free sale certificate; plans (samples,
+  inspection, documents); release to the warehouse, permission to circulate, re-export, destruction.
+- **Practice adds (four ministerial decisions, December 2025):** the Drug and Medical Products Registration and Control
+  Administration alone releases and authorises circulation of medical products; every human medicine registered before
+  import, certificates verified electronically instead of on paper; registration tracks with set evaluation times;
+  cosmetics registered for five years. A local agent licensed by MOCI and MOH imports medicines (secondary).
+- **To build:** booking, samples, results; the decisions' texts into the corpus (the release authority's name, the
+  pre-registration, cosmetics' five-year registration on the file).
+
+### EPA: chemicals, ozone-depleting substances, wastes
+
+- **Has:** chemical licence, safety data sheet, undertaking not to dispose, dangerous goods declaration; plan on documents
+  or samples; two checks; no outcomes of its own yet.
+- **Practice adds:** release in three steps (EPA, September 2025): the documents (import licence, safety data sheet), the
+  laboratory (samples tested at EPA-accredited laboratories), the technical approval by the Chemical Safety Department;
+  customs' Circular 1/2025 (from 6 January 2025): the importer undertakes not to use, sell or move the goods until EPA's
+  examination and laboratory results are out; EPA's own e-service registers chemicals, issues approvals and follows the
+  release request, with fees paid there.
+- **To build:** the three steps as the desk's plan (documents, laboratory, technical approval); its outcomes (approved,
+  refused, re-export); booking, samples, results.
+
+### CITRA: telecoms and radio equipment
+
+- **Has:** type approval and declaration of conformity read; plan on documents or samples; two checks.
+- **Practice adds:** type approval per model, valid three years, on ETSI test reports and the EU-type examination
+  certificate; approval before customs release (testing laboratories' guides).
+- **To build:** the approval's model and expiry checked against the invoice's models and the arrival day; outcomes;
+  booking, samples, results where it samples.
+
+## 4. Order of work
+
+1. Preview mode (§1), proven by the walks.
+2. Booking, samples and results on the desk model, PAFN first, then the other five reading the same model.
+3. Each desk's own additions from §3, one desk at a time, with its walks.
+
+## Sources
+
+- [Resolution No 6 of 2023 on imported food, Kuwait](https://dpss.gov.ua/storage/app/sites/12/vymogy%20krain%20svitu/kuwait/kw-2023-6-food-imp-en.pdf)
+- [IPPC: Kuwait's regulation of imported food (October 2025)](https://www.ippc.int/en/countries/kuwait/reportingobligation/2025/10/kuwaits-regulation-of-imported-food/)
+- [PAFN, halal import guide (July 2025)](https://www.pafn.gov.kw/assets/images/Uploads/202572894846.pdf)
+- [ChemLinked: Kuwait food regulation (Raqeb)](https://food.chemlinked.com/foodpedia/kuwait-food-regulation)
+- [SGS: Kuwait conformity assessment datasheet](https://www.sgs.com/-/media/sgscorp/documents/corporate/brochures/sgs-pca-kuwait-datasheet-en.cdn.en.pdf)
+- [SGS: technical inspection report for detergents (April 2025)](https://ecustoms.sgs.com/2025/04/30/new-technical-inspection-report-for-detergents-imported-to-kuwaitrtification-2/)
+- [Keerki: import from China to Kuwait 2026 (quality mark, product groups)](https://keerki.com/en/blog/import-china-to-kuwait-guide-2026)
+- [Times Kuwait: PAAF bans commercial import of dogs and cats](https://timeskuwait.com/paaafr-bans-import-of-dogs-and-cats-for-commercial-trade/)
+- [USDA APHIS: export live animals to Kuwait](https://direct.aphis.usda.gov/live-animal-export/export-live-animals-kuwait)
+- [Times Kuwait: four Ministry of Health decisions (December 2025)](https://timeskuwait.com/health-ministry-unveils-four-new-regulations-to-strengthen-medicine-and-cosmetic-safety/)
+- [Arab Times: MOCI and MOH electronic licensing link](https://www.arabtimesonline.com/news/new-service-to-streamline-drug-and-food-control-licensing-in-kuwait/)
+- [Arab Times: EPA's three-step release of chemical shipments](https://www.arabtimesonline.com/news/kuwait-sets-three-step-customs-release-process-for-imported-chemical-shipments/)
+- [Lexis Middle East: customs Circular 1/2025](https://www.lexismiddleeast.com/eJournal/2025-03-10_21)
+- [Nanotech: CITRA type approval](https://www.nanotechsol.com/kuwait-citra-type-approval)
+- [Approve-it: CITRA approvals](https://approve-it.net/blog-page/how-citra-cst-and-tra-differ-in-their-wireless-device-approvals/)
