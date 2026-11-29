@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from "vitest";
-import { goodsName, lineOf, linesUnder, namesOf, tariffLines } from "@core/tariff";
+import { goodsName, lineName, lineOf, linesUnder, namesOf, tariffLines } from "@core/tariff";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 
 // How the tariff's lines read as the goods of a file, in English and in Arabic: no database, so before every commit
@@ -113,9 +113,16 @@ describe("a name names the goods, never only a word that qualifies them (D809)",
   it("names by the heading the line a qualifier opens, and keeps a heading's clause a qualifier opens", () => {
     // (the facts plan's exceptions in the walks: lamps taken onto 9405.41 read "Photovoltaic")
     expect(goodsName([lineOf("940541000000")!]).en).toBe("Luminaires and lighting fittings");
-    expect(goodsName([lineOf("843311000000")!]).en).toBe("Harvesting or threshing machinery");
+    // (by the nearest level that names goods, as an "Other" line is: the lawn mowers' subheading, never the heading's
+    // harvesting machinery; one rule for both, tariff.ts vagueWords, 29 November)
+    expect(goodsName([lineOf("843311000000")!]).en).toBe("Mowers for lawns, parks or sports-grounds");
     expect(goodsName([lineOf("854089000000")!]).en).toMatch(/^Thermionic, cold cathode or photo-cathode/);
     expect(goodsName([lineOf("290559009999")!]).en).toBe("Acyclic alcohols");
+    // and the Arabic by the same rule: a line whose own words only qualify reads under its heading's words, as an
+    // "Other" line does ("ضوئية فولتائية…" alone named no goods)
+    expect(goodsName([lineOf("940541000000")!]).ar).toMatch(/^وحدات إنارة ولوازم إنارة .* - ضوئية فولتائية/);
+    // and a line's own name too, where a file's goods lines are named (EPA's desk read "Solid")
+    expect(lineName(lineOf("281511000000")!).en).toBe("Sodium hydroxide (caustic soda), solid");
   });
 });
 

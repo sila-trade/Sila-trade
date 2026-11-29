@@ -727,6 +727,8 @@ const file = () => st.shipments.find((x) => x.id === id)!;
 // each party's view of the state, worked out once within a step of the walker until a command changes the state or the
 // clock moves (the checks at every step ask for it many times over); a test's own edits to the state, outside a step,
 // are always seen
+/** each file's history lines already recorded (NOTICES_OUT) */
+const seenEvents = new Map<string, number>();
 let changes = 0, stepping = 0, viewsOf: { changes: number; now: number } = { changes: -1, now: -1 }, views = new Map<string, State>(), plans = new Map<string, Plan | undefined>(), pagesKept = new Map<string, unknown>();
 // (SILA_RECORD=<dir>: each command's first use is recorded for the server to run again, test/record-setup.ts)
 const COMMANDS = new Proxy(ACTS, { get: (t, k) => { const f = (t as Record<string | symbol, unknown>)[k]; return typeof f === "function" ? (...a: unknown[]) => { changes++; try { return (f as (...x: unknown[]) => unknown)(...a); } finally { changes++; } } : f; } });
@@ -1566,9 +1568,20 @@ function snapshotOf(where: string) {
   seenNotices = st.notices.length; seenMails = st.mails.length;
   // (NOTICES_OUT=<file>: every notice and link e-mail this step sent, one JSON line per step, in an order of their own:
   // what proves a family of acts moved onto the act table tells everyone as its commands did, docs/build/PROCESS-MODEL.md)
+  // (and, docs/build/CONSOLIDATION-ROADMAP.md phase 1, all else a party reads: the history lines this step wrote, each
+  // party's lead in both languages, the file's step list, and with RECORD_PAGES=1 every window's words, each party's
+  // own and customs': what proves a phase changed nothing it didn't mean to)
+  const wrote = s.events.slice(seenEvents.get(s.id) ?? 0);
+  seenEvents.set(s.id, s.events.length);
   if (process.env.NOTICES_OUT) fs.appendFileSync(process.env.NOTICES_OUT, JSON.stringify({ config, where, said: [
     ...notices.map((n) => JSON.stringify([nm(n.org), n.title.en, n.body.en, n.title.ar, n.body.ar, n.href, !!n.mailed])),
-    ...mails.filter((m) => !m.notice).map((m) => JSON.stringify([nm(m.to), m.kind, m.subject.en, m.body?.en, m.subject.ar, m.body?.ar]))].sort() }) + "\n");
+    ...mails.filter((m) => !m.notice).map((m) => JSON.stringify([nm(m.to), m.kind, m.subject.en, m.body?.en, m.subject.ar, m.body?.ar]))].sort(),
+    history: wrote.map((e) => JSON.stringify([e.actor.en, e.action.en, e.actor.ar, e.action.ar, e.audience ?? ""])),
+    leads: Object.fromEntries(parties().map((o) => { const e = planOf(o, words, now), a = planOf(o, arabic, now);
+      return [nm(o), JSON.stringify([e?.title, typeof e?.body === "string" ? e.body : "", e?.primary?.label, a?.title, typeof a?.body === "string" ? a.body : "", a?.primary?.label])]; })),
+    steps: stepsNow(st, s, now).map((x) => `${x.key}:${x.state}`),
+    ...(process.env.RECORD_PAGES ? { pages: Object.fromEntries([...parties().map((o) => [nm(o), ownWords(o).map((w) => JSON.stringify([w.screen, w.words.en, w.words.ar])).sort()] as const),
+      ...(() => { const c = customsSeen(); return c ? [["customs", customsWords(c).map((w) => JSON.stringify([w.screen, w.words.en, w.words.ar])).sort()] as const] : []; })()]) } : {}) }) + "\n");
   for (const o of [...parties(), ...wasParties]) everParties.add(o);
   // each goes once, to a company with a part in the file, and is true for the one it tells (workflow/messages.ts)
   for (const x of messageProblems(st, s, notices, mails, wasParties)) problems.push(`${where}: ${x}`);
@@ -3307,7 +3320,7 @@ beforeEach(() => {
   st.orgs.qibla = { ...st.orgs.qibla, member: true };
   same = []; sameLast.clear(); masks = { n: -1, pairs: [] };
   alone(st);
-  seenNotices = st.notices.length; seenMails = st.mails.length;
+  seenNotices = st.notices.length; seenMails = st.mails.length; seenEvents.clear();
 });
 
 /**
