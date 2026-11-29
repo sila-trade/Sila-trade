@@ -1,7 +1,7 @@
 {
  "note": "Texts in the rules core that still name a port, airport, flight or sailing themselves, sentences it still composes by hand rather than from the message catalogue, and catalogue messages moved in as code wrote them (server/scripts/check-wording.mjs): each count may only fall, as each moves into mode-words.ts and msg-catalogue.ts with typed values.",
  "placed": {
-  "total": 54,
+  "total": 50,
   "files": {
    "web/src/lib/sila/guide.ts": 12,
    "web/src/lib/sila/terms.ts": 7,
@@ -9,7 +9,6 @@
    "web/src/lib/sila/catalog.ts": 4,
    "web/src/lib/sila/checklist-words.ts": 4,
    "web/src/lib/sila/filing.ts": 4,
-   "web/src/lib/sila/msg-catalogue.ts": 4,
    "web/src/lib/sila/process.ts": 3,
    "web/src/lib/sila/parties-card.ts": 2,
    "web/src/lib/sila/seed.ts": 2,
@@ -23,10 +22,9 @@
   }
  },
  "composed": {
-  "total": 604,
+  "total": 546,
   "files": {
    "web/src/lib/sila/actions.ts": 71,
-   "web/src/lib/sila/plan.ts": 60,
    "web/src/lib/sila/engine.ts": 31,
    "web/src/lib/sila/agency.ts": 27,
    "web/src/lib/sila/bank-words.ts": 25,
@@ -82,6 +80,7 @@
    "web/src/lib/sila/carrier.ts": 2,
    "web/src/lib/sila/chain-words.ts": 2,
    "web/src/lib/sila/library-page.ts": 2,
+   "web/src/lib/sila/plan.ts": 2,
    "web/src/lib/sila/process.ts": 2,
    "web/src/lib/sila/review.ts": 2,
    "web/src/lib/sila/titles.ts": 2,
@@ -107,5 +106,5 @@
   "total": 0,
   "files": {}
  },
- "moved": 2186
+ "moved": 1649
 }

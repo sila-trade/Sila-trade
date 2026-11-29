@@ -325,9 +325,6 @@ export const eblHeldDoc = (st: Pick<State, "docs">, s: Pick<Shipment, "docs"> & 
 /** The file's eBL reached the company at some step. */
 export const eblReached = (st: Pick<State, "docs">, s: Pick<Shipment, "docs"> & Partial<Pick<Shipment, "checklist">>, org: string) =>
   eblDocsOf(st, s).some((d) => d.ebl.steps.some((x) => x.to === org));
-/** Title passed on the eBL from one company to the other (by any step, or by the kind of step given). */
-export const eblPassed = (d: Pick<Doc, "ebl"> | undefined, by: string | undefined, to: string | undefined, kind?: string) =>
-  !!d?.ebl?.steps.some((x) => x.by === by && x.to === to && (!kind || x.kind === kind));
 /** The last step of a kind on the eBL. */
 export const lastEblStep = (d: Pick<Doc, "ebl"> | undefined, kind: string) => [...(d?.ebl?.steps ?? [])].reverse().find((x) => x.kind === kind);
 /** The draft bill of lading in Sila, for what it states (its shipper, issuer, notes), and where its drafting stands. */
@@ -367,9 +364,7 @@ export const billAmendText = (s: Pick<Shipment, "bl">) => s.bl?.amend?.text;
 export const billAmendingDoc = (s: Pick<Shipment, "bl">, docId: string | undefined) => !!s.bl?.amend && !!docId && s.bl.doc === docId;
 /** The shipping guarantee's record (its reference, bank, date), and whether it was given back or returned to its bank. */
 export const guaranteeOf = (s: Pick<Shipment, "guarantee">) => s.guarantee;
-export const guaranteeStanding = (s: Pick<Shipment, "guarantee" | "checklist">) => (guaranteeOut(s) ? s.guarantee : undefined);
 export const guaranteeGivenBack = (s: Pick<Shipment, "guarantee">) => !!s.guarantee?.back;
-export const guaranteeReturned = (s: Pick<Shipment, "guarantee">) => !!s.guarantee?.returned;
 /** The originals' record (how they travel, how many were issued), and the seller's sending of them (courier, tracking). */
 export const originalsRecord = (s: Pick<Shipment, "originals">) => s.originals;
 export const originalsSending = (s: Pick<Shipment, "originalsSent">) => s.originalsSent;

@@ -10,7 +10,7 @@ updated with every release.
 |---|---|---|---|
 | **Production** | `main` (at 97d60f53) | 97d60f53 (app); sign-in 90c77dda | Test's version: batches A–W, shipped on the owner's command (7 Nov, after release run 278) |
 | **Test** | `sila-redesign` (at 51268180, batch DD) | 51268180 (app, 24 Nov, 08:05 UTC); sign-in 6e46dfbc | Batches A–DD, with SANDBOX on |
-| **Work branch** | `wip/library-2026-10-30` | (not deployed) | After batch DD: every file led by the act table, the files paid through banks included (credits, collections, financing); next, the hand-written leads deleted |
+| **Work branch** | `wip/library-2026-10-30` | (not deployed) | After batch DD: every file led by the act table and told by it, the files paid through banks included (credits, collections, financing); the hand-written lead deleted; next, the banks' own notices and the acts still told by the commands' words |
 
 ## Batches, in order (nothing waits for Production)
 

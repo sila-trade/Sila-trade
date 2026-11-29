@@ -44,7 +44,6 @@ import { flagTitle } from "./flag-words";
 import { amendmentAsked, brokerAskOpen, brokerRequest, sentBack } from "./rows";
 import { wentAheadAudience, wentAheadSaid } from "./went-ahead";
 import { type Acts, actsNow, fromRow } from "./workflow/acts";
-import { financingOf } from "./money";
 import { actNotices, askBrokerLine, billsInLine, eblMoved, originalsVia } from "./workflow/act-words";
 
 // Every change Sila makes, as a pure function of the state: `(st, actor, ...args)`. Each checks who may act (policy.ts)
@@ -685,17 +684,9 @@ function askedMailLines(st: State, shipment: string | undefined, keys: string[],
   const said = `${title.en} ${body.en}`.toLowerCase();
   return askedLines(s, keys).filter((x) => !said.includes(x.en.toLowerCase()));
 }
-/**
- * Where a file's notices come from: each command's own words ("calls"), or the act table's rows ("acts": an act that opens
- * tells its doer, one done tells who asked for it and who waited on it; workflow/act-words.ts actNotices), for every file,
- * its money through banks or not (docs/build/PROCESS-MODEL.md, step 5). "outsideBanks" tells the files paid through
- * banks by their commands' own words, until those are deleted.
- */
-let noticeSource: "calls" | "acts" | "outsideBanks" = "acts";
-export const noticesFrom = (x: "calls" | "acts" | "outsideBanks") => { noticeSource = x; };
-/** A file told from the act table: every file on "acts"; on "outsideBanks", those whose money doesn't go through banks, as
- * their lead (workflow/source.ts), the banks' acts being worded later (the owner, 23 November). */
-const toldFromActs = (s: Shipment) => noticeSource === "acts" || (noticeSource === "outsideBanks" && !throughBanks(s) && !financingOf(s));
+// A file's notices of the acts told from their rows (acts.ts fromRow) come from the act table: an act that opens tells its
+// doer, one done tells who asked for it and who waited on it (workflow/act-words.ts actNotices), on every file
+// (docs/build/PROCESS-MODEL.md, step 5). The commands' own notices of those acts are held back while the table tells it.
 /** The file the act table tells while a command runs on it, and the files there were before it (one the command opens is
  * told from its rows too): the command's notices of the same acts are held back. */
 let tableFile: string | undefined, tableKnown: Set<string> | undefined;
@@ -717,11 +708,11 @@ function notify(st: State, ws: Ws, org: string, saying: Said, sayingMore: Said, 
   // a company Sila removed hears nothing more; nor does an agency's desk while agencies are set aside (none opens: it
   // would only gather notices, and its people e-mails, from the files it was on before)
   if (st.orgs[org]?.removed || (st.orgs[org]?.kind === "agency" && !agenciesOn())) return;
-  // (a command's notice of an act told from its row, on the act table's switch: the row tells it (tellActs); a bank's
+  // (a command's notice of an act told from its row: the row tells it (tellActs); a bank's
   // notices wait, the owner, 23 November)
   // (kept aside while the command runs, and sent after it unless the table told that company of that act: tellActs)
   if (to?.act && held && st.orgs[org]?.kind !== "bank" && fromRow(to.act)) { const id = to.shipment ?? href.match(/[?&]id=([^&]+)/)?.[1];
-    if (id && (id === tableFile || (tableKnown && !tableKnown.has(id) && st.shipments.some((x) => x.id === id && toldFromActs(x))))) {
+    if (id && (id === tableFile || (tableKnown && !tableKnown.has(id) && st.shipments.some((x) => x.id === id)))) {
       held.push({ file: id, org, act: to.act, send: () => notify(st, ws, org, saying, sayingMore, href, { ...to, act: undefined }) }); return; } }
   // the shipment it is about, when the link is to one (a link to a client or a company is not)
   // (or the one named, for a link to a list: a broker's requests)
@@ -8689,12 +8680,12 @@ export const COMMANDS = Object.fromEntries(Object.entries(RAW).map(([name, fn]) 
   // content, as one read back from the database and only checked again reads the same)
   const mine = new Map(a?.org ? st.shipments.filter((s) => fileParties(s).includes(a.org)).map((s) => [s.id, JSON.stringify(s)]) : []);
   const shipIds = new Set(st.shipments.map((s) => s.id));
-  // (the file the command acts on, its acts before it, on the act table's switch: told from its rows once it is done)
-  const told = noticeSource !== "calls" && typeof rest[1] === "string" ? st.shipments.find((s) => s.id === rest[1] && toldFromActs(s)) : undefined;
+  // (the file the command acts on, its acts before it: told from its rows once it is done)
+  const told = typeof rest[1] === "string" ? st.shipments.find((s) => s.id === rest[1]) : undefined;
   const pre = told ? actsNow(st, told, clock()) : undefined, outer = tableFile, outerKnown = tableKnown, outerHeld = held;
   tableFile = told?.id ?? outer;
-  tableKnown = noticeSource !== "calls" ? outerKnown ?? new Set(st.shipments.map((s) => s.id)) : undefined;
-  held = noticeSource !== "calls" ? outerHeld ?? [] : undefined;
+  tableKnown = outerKnown ?? new Set(st.shipments.map((s) => s.id));
+  held = outerHeld ?? [];
   const mineHeld = held && !outerHeld ? held : undefined;
   let out: unknown;
   try {
@@ -8710,7 +8701,7 @@ export const COMMANDS = Object.fromEntries(Object.entries(RAW).map(([name, fn]) 
   const said: { file: string; to: string; acts: string[] }[] = [];
   { const s = told && st.shipments.find((x) => x.id === told.id); if (s && pre) said.push(...tellActs(st, s, pre, a?.org).map((x) => ({ ...x, file: s.id }))); }
   // (a file the command opened: its acts told from nothing before, as they open)
-  if (noticeSource !== "calls" && !outerKnown) for (const s of st.shipments.filter((x) => !shipIds.has(x.id) && toldFromActs(x))) said.push(...tellActs(st, s, [] as Acts, a?.org).map((x) => ({ ...x, file: s.id })));
+  if (!outerKnown) for (const s of st.shipments.filter((x) => !shipIds.has(x.id))) said.push(...tellActs(st, s, [] as Acts, a?.org).map((x) => ({ ...x, file: s.id })));
   // (what the command said of those acts to a company the table told nothing of that file: a corrected transfer
   // confirmation, its act open already; one the table told hears its one notice, as the table words it)
   for (const h of mineHeld ?? []) if (!said.some((x) => x.file === h.file && x.to === h.org)) h.send();

@@ -17,7 +17,6 @@ import { advanceSentOf, holdInstruction, holdingBank } from "../money";
 import { setAtBank } from "./act-rules";
 import { bankToLink, leadAct, orgIn, stepsNow, type ActNow } from "./acts";
 import { leadWords } from "./act-words";
-import { fromActs } from "./source";
 
 /** The collecting bank's step on its collection's list (bank-card.ts collectionStepList) that each of its acts is. */
 const COLLECTION_STEP: Record<string, NonNullable<Plan["step"]>> = {
@@ -267,5 +266,5 @@ export function stepsFromActs(st: State, s: Shipment, now: number): Step[] {
   });
 }
 
-/** The file's steps: from the act table where the walks prove it (source.ts), else as stepsOf draws them. */
-export const fileSteps = (st: State, s: Shipment, now: number): Step[] => (fromActs(s) ? stepsFromActs(st, s, now) : stepsOf(s, now, !creditPending(st, s), st.bankSets ?? [], st.docs));
+/** The file's steps, from the act table, each dated as stepsOf dates it. */
+export const fileSteps = (st: State, s: Shipment, now: number): Step[] => stepsFromActs(st, s, now);

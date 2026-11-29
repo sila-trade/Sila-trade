@@ -1,6 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
-import { leadFrom, planFor } from "@core/plan";
+import { planFor } from "@core/plan";
 import { canClose, canRecordRelease } from "@core/policy";
 import { viewFor } from "@core/view";
 import { resetEnv, setEnv } from "@core/env";
@@ -8,8 +8,6 @@ import { seed } from "@core/seed";
 import type { State } from "@core/types";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 
-// (read on the act engine: the lead the file switches to, docs/build/PROCESS-MODEL.md step 5)
-leadFrom("acts");
 
 // What waits for the goods to arrive (the owner, 6 November): customs releases goods that are here, so the importer
 // marks the release once they have arrived, confirming the day and, where it has it, the customs reference; and once

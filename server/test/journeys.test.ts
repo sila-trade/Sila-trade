@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { COMMANDS as ACTS, isSigned, noticesFrom, type Entered, type NewParty, type NewShipment } from "@core/actions";
+import { COMMANDS as ACTS, isSigned, type Entered, type NewParty, type NewShipment } from "@core/actions";
 import { formOf } from "./form";
 import { type EndStep, endingOf, stepNow } from "@core/ending";
 import { creditPending, actName, docsWithBank, againstTerms, bankSetDocs, creditOf, dueFrom, heldBack, importerAsk, maturityFrom, maturityOf, nextActs, notIn, presentationDue, presentBy, eblWithPresentation, returnFreeFrom, setFooter, setTransport, titleNextNow, unpaidInstruction } from "@core/bank";
@@ -14,11 +14,7 @@ import { askedOnly, collectingOf, importersAsk, meant, plainError, containerDigi
 import { fileMeets, REQUIREMENTS } from "@core/regulation";
 import { lineOf, setTariff, tariffLines, type TariffData } from "@core/tariff";
 import { agenciesAct, resetEnv, setEnv, withEnv } from "@core/env";
-import { fileContacts, leadFrom, planFor, type Plan } from "@core/plan";
-// (SILA_LEAD=acts: every check runs on the lead drawn from the act table for every file, the banks' too; =plan: on the
-// hand-written lead for every file; else as the platform reads it, docs/build/PROCESS-MODEL.md step 5)
-if (process.env.SILA_LEAD === "plan" || process.env.SILA_LEAD === "acts") leadFrom(process.env.SILA_LEAD);
-if (process.env.SILA_NOTICES === "acts" || process.env.SILA_NOTICES === "calls" || process.env.SILA_NOTICES === "outsideBanks") noticesFrom(process.env.SILA_NOTICES);
+import { fileContacts, planFor, type Plan } from "@core/plan";
 import { originalsOwed } from "@core/originals";
 import { eblLive, guaranteeStage, originalsAt } from "@core/bills";
 import { fileViewHere, guideSteps, pageNames, pageThings, partyFilePage } from "@core/file-page";

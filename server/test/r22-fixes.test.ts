@@ -1,7 +1,7 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS, blEdits } from "@core/actions";
 import { FORM } from "./form";
-import { leadFrom, planFor } from "@core/plan";
+import { planFor } from "@core/plan";
 import { viewFor } from "@core/view";
 import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
@@ -22,8 +22,6 @@ import { consigneeBox } from "@core/ebl-words";
 import { submitBlockers } from "@core/procedure";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 
-// (read on the act engine: the lead the file switches to, docs/build/PROCESS-MODEL.md step 5)
-leadFrom("acts");
 
 // Fixes from the by-hand eBL runs of 6 November (docs/build/RUN-PLAN.md, R22), each held here.
 
