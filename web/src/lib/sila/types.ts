@@ -756,11 +756,24 @@ export type AgencySide = {
   checked?: { by: string; at: string };
   /** what the agency plans for the goods on arrival: a document check, an inspection, or samples held for the lab */
   plan?: { path: AgencyPath; by: string; at: string };
-  /** the day and place the agency expects to sample or inspect: a heads-up; the appointment is made in its own system */
-  booked?: { on: string; kind: "sample" | "inspection"; place: Bi; by: string; at: string };
+  /** the day and place the agency expects to sample or inspect: a heads-up; the appointment is made in its own system,
+   * and recorded here with its reference (`ref`), the containers it covers (`units`), the inspector assigned (a person
+   * of the agency) and whether the goods wait in cold storage */
+  booked?: { on: string; kind: "sample" | "inspection"; place: Bi; by: string; at: string; ref?: string; units?: string[]; inspector?: string; cold?: boolean };
+  /** each sample drawn from the goods (Resolution 6/2023 Art. 34–37), in the order drawn */
+  samples?: AgencySample[];
+  /** what the laboratory found on each sample, test by test, and what the inspector found on the consignment */
+  results?: AgencyResult[];
   /** the outcome on the goods, as decided in the agency's own system */
   outcome?: { kind: Outcome; ref: string; by: string; at: string; note?: string };
 };
+/** A sample drawn: its number on the file, the goods line it is of (the invoice's, by its place), the batch, how much,
+ * the seal on it, who drew it (a person of the agency) and on what day, and the laboratory it went to. */
+export type AgencySample = { no: number; line: number; batch: string; qty: string; seal: string; drawnBy: string; on: string; lab: string; by: string; at: string };
+/** One test's result on a sample (`sample`: its number), or one inspection point's on the consignment (no sample): the
+ * test as the registry names it (regulation/tests.ts, its English words), whether the goods passed, and the report it is
+ * in (the laboratory's, or the inspection's) with its number and day. */
+export type AgencyResult = { sample?: number; test: string; pass: boolean; report: string; on: string; by: string; at: string };
 export const AGENCY_PATHS = ["documents", "inspection", "sample", "quarantine"] as const;
 export type AgencyPath = (typeof AGENCY_PATHS)[number];
 

@@ -277,6 +277,12 @@ export const agencySees = (st: St, a: Actor, s: Shipment) =>
 export const agencyActs = (st: St, a: Actor, s: Shipment) => agencyDeskActs() && agencySees(st, a, s);
 /** The agency's plan for the goods on arrival: where its scheme has a plan step (a body deciding only in its own system has none). */
 export const canPlanAgency = (st: St, a: Actor, s: Shipment) => agencyActs(st, a, s) && (agencyScope(st.orgs[a.org])?.paths.length ?? 0) > 0;
+/** One of the agency's own people, still at it: who it names as its inspector, or as having drawn a sample. */
+export const ofAgency = (st: St, a: Actor, person: string) => st.people[person]?.org === a.org && !st.people[person].left;
+/** The desk records the samples it drew, under its plan for samples (conformity.ts deskWork). */
+export const canRecordSamples = (st: St, a: Actor, s: Shipment) => canPlanAgency(st, a, s) && s.agencies?.[a.org]?.plan?.path === "sample";
+/** The desk records what its laboratory and its inspector found on the goods, under its plan. */
+export const canRecordResults = (st: St, a: Actor, s: Shipment) => canPlanAgency(st, a, s) && !!s.agencies?.[a.org]?.plan;
 
 /**
  * Correcting the e-mail of a company not on Sila yet (a typo, the wrong person): the company that brought it in. The

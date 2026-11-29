@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import { COMMANDS } from "@core/actions";
-import { afterFilingOn, agenciesAct, agenciesOn, clock, eblOn, inSandbox } from "@core/env";
+import { afterFilingOn, agenciesAct, agenciesOn, agencyPreview, clock, eblOn, inSandbox } from "@core/env";
 import { REGISTRY } from "../src/core/registry";
 
 // With SILA_RECORD=<dir> (walk-commands.test.ts): every command a rules test uses, the walks' among them, records its
@@ -18,7 +18,7 @@ if (RECORD) {
       const spec = (REGISTRY as Record<string, { args: { safeParse: (v: unknown) => { success: boolean } } } | undefined>)[name];
       if (fs.existsSync(out) || (spec && !spec.args.safeParse(a.slice(2)).success)) return f(...a);
       const before = JSON.stringify({ name, actor: a[1] ?? null, args: a.slice(2), now: clock(),
-        env: { agenciesAct: agenciesAct(), agencies: agenciesOn(), afterFiling: afterFilingOn(), ebl: eblOn(), sandbox: inSandbox() }, state: a[0] });
+        env: { agenciesAct: agenciesAct(), agencies: agenciesOn(), afterFiling: afterFilingOn(), ebl: eblOn(), sandbox: inSandbox(), agencyPreview: agencyPreview() }, state: a[0] });
       // (never the demo's stand-ins, `fabricate`: both runs take the server's own setting, as hosted does)
       const r = f(...a);
       // (the first test to use it keeps it)

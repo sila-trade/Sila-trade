@@ -2,6 +2,8 @@ import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
 import { FORM } from "./form";
 import { agencyFiles } from "@core/agency";
+import { agencyStepList } from "@core/agency-page";
+import { deskWork } from "@core/conformity";
 import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
@@ -35,6 +37,14 @@ function sentIn() {
   COMMANDS.setDistribution(st, imp, id, true);
   return id;
 }
+/** The desk's work on the goods: a sample drawn and its laboratory results (the first test failed when `fail`), and the inspection. */
+function deskWorkDone(id: string, fail = false) {
+  COMMANDS.recordSample(st, pafn(), id, { line: 0, batch: "L-22", qty: "3 x 1 kg", seal: "S-100", drawnBy: "p-ahmad", on: "2026-10-20T09:00:00.000Z", lab: "PAFN laboratory, Shuwaikh" });
+  const w = deskWork(st, file(id), st.orgs.pafn);
+  COMMANDS.recordResults(st, pafn(), id, 1, "LAB-1", "2026-10-23T09:00:00.000Z", w.samples[0].tests.map((t, i) => ({ test: t.test.en, pass: !(fail && i === 0) })));
+  COMMANDS.recordResults(st, pafn(), id, null, "INS-1", "2026-10-20T09:00:00.000Z", w.inspection.map((t) => ({ test: t.test.en, pass: true })));
+  return deskWork(st, file(id), st.orgs.pafn);
+}
 /** What every party but the agencies has: its view of the state, and the notices and e-mails sent to it. */
 // (each party's audit log is its own: the server loads a seat's by its company, customs' by its post: core/projection.ts)
 const others = () => OTHERS.map((o) => { const v = viewFor(st, o);
@@ -46,7 +56,8 @@ describe("agency desks in preview", () => {
     expect(agencyFiles(st, st.orgs.pafn).map((s) => s.id)).toContain(id);
     const before = others(), approval = JSON.stringify(file(id).checklist);
     COMMANDS.markAgencyChecked(st, pafn(), id);
-    COMMANDS.planAgency(st, pafn(), id, "sample", { on: "2026-10-20T09:00:00.000Z", place: { en: "Shuwaikh inspection yard", ar: "ساحة التفتيش في الشويخ" } });
+    COMMANDS.planAgency(st, pafn(), id, "sample", { on: "2026-10-20T09:00:00.000Z", place: { en: "Shuwaikh inspection yard", ar: "ساحة التفتيش في الشويخ" }, ref: "PAFN-B-77", inspector: "p-ahmad", cold: true });
+    deskWorkDone(id);
     COMMANDS.recordOutcome(st, pafn(), id, "released", "PAFN-R-1");
     expect(others()).toEqual(before);
     // the food release stays on PAFN's desk: the trade's approval row is as it was
@@ -54,7 +65,39 @@ describe("agency desks in preview", () => {
     // the desk has all of it, and its own history lines
     const mine = viewFor(st, "pafn").shipments.find((s) => s.id === id)!;
     expect(mine.agencies?.pafn?.checked && mine.agencies.pafn.plan?.path && mine.agencies.pafn.booked?.place.en && mine.agencies.pafn.outcome?.ref).toBe("PAFN-R-1");
-    expect(mine.events.filter((e) => e.audience === "desk").length).toBe(3);
+    expect(mine.events.filter((e) => e.audience === "desk").length).toBe(6);
+  });
+
+  it("the booking, the samples and what the laboratory and the inspector found, step by step", () => {
+    const id = sentIn();
+    COMMANDS.markAgencyChecked(st, pafn(), id);
+    COMMANDS.planAgency(st, pafn(), id, "sample", { on: "2026-10-20T09:00:00.000Z", place: { en: "Yard", ar: "ساحة" }, ref: "PAFN-B-77", inspector: "p-ahmad", cold: true });
+    expect(file(id).agencies!.pafn.booked).toMatchObject({ ref: "PAFN-B-77", inspector: "p-ahmad", cold: true });
+    const keys = () => Object.fromEntries(agencyStepList(st, file(id), st.orgs.pafn, Date.parse(AT)).map((x) => [x.key, x.state]));
+    expect(keys()).toMatchObject({ inspection: "current", samples: "current", results: "later", outcome: expect.any(String) });
+    const w = deskWorkDone(id, true);
+    expect(w.failed.map((t) => t.test.en)).toEqual([w.samples[0].tests[0].test.en]);
+    expect(w.pending).toBe(0);
+    const steps = agencyStepList(st, file(id), st.orgs.pafn, Date.parse(AT));
+    expect(Object.fromEntries(steps.map((x) => [x.key, x.state]))).toMatchObject({ inspection: "done", samples: "done", results: "done" });
+    expect(steps.find((x) => x.key === "results")!.meta!.status!.en).toMatch(/^Fails on /);
+    expect(steps.find((x) => x.key === "inspection")!.meta!.status!.en).toBe("Conforms");
+    // a test the laboratory repeated reads by its latest result
+    COMMANDS.recordResults(st, pafn(), id, 1, "LAB-2", "2026-10-24T09:00:00.000Z", [{ test: w.samples[0].tests[0].test.en, pass: true }]);
+    expect(deskWork(st, file(id), st.orgs.pafn).failed).toEqual([]);
+  });
+
+  it("samples only under a plan for samples, by the agency's own people, and tests the goods are checked for", () => {
+    const id = sentIn();
+    COMMANDS.planAgency(st, pafn(), id, "documents", { on: "2026-10-20T09:00:00.000Z", place: { en: "Yard", ar: "ساحة" } });
+    const x = { line: 0, qty: "3 x 1 kg", seal: "S-1", drawnBy: "p-ahmad", on: "2026-10-20T09:00:00.000Z", lab: "PAFN laboratory" };
+    expect(() => COMMANDS.recordSample(st, pafn(), id, x)).toThrow(expect.objectContaining({ code: "no_samples" }));
+    COMMANDS.planAgency(st, pafn(), id, "sample", { on: "2026-10-20T09:00:00.000Z", place: { en: "Yard", ar: "ساحة" } });
+    expect(() => COMMANDS.recordSample(st, pafn(), id, { ...x, drawnBy: "p-khalid" })).toThrow(expect.objectContaining({ code: "not_member" }));
+    expect(() => COMMANDS.planAgency(st, pafn(), id, "sample", { on: "2026-10-20T09:00:00.000Z", place: { en: "Yard", ar: "ساحة" }, inspector: "p-khalid" })).toThrow(expect.objectContaining({ code: "not_member" }));
+    COMMANDS.recordSample(st, pafn(), id, x);
+    expect(() => COMMANDS.recordResults(st, pafn(), id, 1, "LAB-1", AT, [{ test: "Something else", pass: true }])).toThrow(expect.objectContaining({ code: "not_a_test" }));
+    expect(() => COMMANDS.recordResults(st, pafn(), id, 2, "LAB-1", AT, [{ test: "x", pass: true }])).toThrow(expect.objectContaining({ code: "no_tests" }));
   });
 
   it("a refusal on the desk leaves the supplier's record as it was", () => {

@@ -27,7 +27,7 @@ import { type BriefFigures, monthName } from "./brief";
 import { isAdmin, isLicensed } from "./roles";
 import { sendsFor, addsFor, approveBlockers, fileBlockers, outcomeBlockers, prepareBlockers, submitBlockers } from "./procedure";
 import { flag, need, needNone, type Blocker } from "./refuse";
-import { bankActFrom, exemptionFrom, bankKeepsGoods, instructsBankOnGoods, bankCredit, fromBank, namesCompany, issuesTheBill, checksDraftBill, asksBillAmendment, isFileBroker, takesBack, isTeamAdmin, onTeam, changesAccess, headsPost, confirmsReading, verifiedAsSupplier, actsAsImporter, actsAsSeller, ownsBill, issuesEbl, canSendOriginals, appointsBroker, invitesBroker, invitesClients, canSetMandateSharing, canEndMandate, canShareAsk, canWithdrawAsk, canSendDoc, messageable, canWithdrawBlAmendment, askRefusal, canUndoReview, shareTargets, canAskDocument, canAddSupplier, canChooseSender, senderChoosable, canAskFinancing, canAnswerFinancing, canRecordSale, saleBeforeRelease, canHandOver, handTargets, canReleaseByTelex, canSetCarriage, bankJoined, creditsToDraw, remindable, canRecordGuarantee, canAskAnotherBank, canReturnGuarantee, canReturnGuaranteeToBank, canCancelGuarantee, canReceiveBills, canRecordDutyExempt, exemptLines, canReturnOriginals, canRecordAfterFiling, canConfirmPayment, canMarkPaid, canConfirmPriceChange, releaseDue, goodsHere, takesDelivery, canOpenAsked, canSendAdvice, canSendSetOriginals, canReceiveOriginals, unpaidEnded, byLink, agencySees, onBanksSide, canPlanAgency, amends, atCustoms, eblReady, isLive, canNameForwarder, canAskForOrder, canAddOrg, claimsAccount, canClearFiles, canRecordExemption, canRemoveOrg, canRemovePersonAt, canRenamePersonAt, canCloseCompany, seatEndBlock, canReplace, canSetDistribution, canDelete, leftFile, applicationComplete, canCheckByHand, canAddPersonAt, canChangeEmail, canAnswerAppointment, canAnswerShipment, canKeepPapers, canSetContact, canSetCustomsCode, canSetOwnEmail, canMakeBankSet, papersMissing, canAddToCorrection, canAnswerBrokerAsk, canAskImporter, canAskSellerFor, canReturn, canReviewRegulation, canSendEblAway, canAnswerSurrender, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canNameSellerBank, canTransferEbl, canPresentSet, canPresentNow, canActOnSet, canAnswerAmendment, canAnswerWaiver, canAnswerPresentation, canDeclineCredit, canAcceptOrder, canDeclineOrder, canAnswerOrderChange, canWithdrawOrderChange, canAnswerCollection, canReleaseGoods, billNotHeld, canReplyQuestion, canPassOn, awaitsVerification, givesPapers, canSetCollectionTerms, canInstructCollection, canDeclineAmendment, declinableAs, bankHolds, creditStands, canSendCreditCancel, canAnswerCreditCancel, canRecordCreditCancel, canRecordBankReleaseFromNotice, canSetBackstop, canRecordStep, canAddInvoice, canDropInvoice, canNameBroker, canOpenJoinLink, canCloseJoinLink, canDecideJoin, joinLinkOpen, sendRecipients, canReclassify, holdsEbl } from "./policy";
+import { bankActFrom, exemptionFrom, bankKeepsGoods, instructsBankOnGoods, bankCredit, fromBank, namesCompany, issuesTheBill, checksDraftBill, asksBillAmendment, isFileBroker, takesBack, isTeamAdmin, onTeam, changesAccess, headsPost, confirmsReading, verifiedAsSupplier, actsAsImporter, actsAsSeller, ownsBill, issuesEbl, canSendOriginals, appointsBroker, invitesBroker, invitesClients, canSetMandateSharing, canEndMandate, canShareAsk, canWithdrawAsk, canSendDoc, messageable, canWithdrawBlAmendment, askRefusal, canUndoReview, shareTargets, canAskDocument, canAddSupplier, canChooseSender, senderChoosable, canAskFinancing, canAnswerFinancing, canRecordSale, saleBeforeRelease, canHandOver, handTargets, canReleaseByTelex, canSetCarriage, bankJoined, creditsToDraw, remindable, canRecordGuarantee, canAskAnotherBank, canReturnGuarantee, canReturnGuaranteeToBank, canCancelGuarantee, canReceiveBills, canRecordDutyExempt, exemptLines, canReturnOriginals, canRecordAfterFiling, canConfirmPayment, canMarkPaid, canConfirmPriceChange, releaseDue, goodsHere, takesDelivery, canOpenAsked, canSendAdvice, canSendSetOriginals, canReceiveOriginals, unpaidEnded, byLink, agencySees, onBanksSide, canPlanAgency, canRecordSamples, canRecordResults, ofAgency, amends, atCustoms, eblReady, isLive, canNameForwarder, canAskForOrder, canAddOrg, claimsAccount, canClearFiles, canRecordExemption, canRemoveOrg, canRemovePersonAt, canRenamePersonAt, canCloseCompany, seatEndBlock, canReplace, canSetDistribution, canDelete, leftFile, applicationComplete, canCheckByHand, canAddPersonAt, canChangeEmail, canAnswerAppointment, canAnswerShipment, canKeepPapers, canSetContact, canSetCustomsCode, canSetOwnEmail, canMakeBankSet, papersMissing, canAddToCorrection, canAnswerBrokerAsk, canAskImporter, canAskSellerFor, canReturn, canReviewRegulation, canSendEblAway, canAnswerSurrender, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canNameSellerBank, canTransferEbl, canPresentSet, canPresentNow, canActOnSet, canAnswerAmendment, canAnswerWaiver, canAnswerPresentation, canDeclineCredit, canAcceptOrder, canDeclineOrder, canAnswerOrderChange, canWithdrawOrderChange, canAnswerCollection, canReleaseGoods, billNotHeld, canReplyQuestion, canPassOn, awaitsVerification, givesPapers, canSetCollectionTerms, canInstructCollection, canDeclineAmendment, declinableAs, bankHolds, creditStands, canSendCreditCancel, canAnswerCreditCancel, canRecordCreditCancel, canRecordBankReleaseFromNotice, canSetBackstop, canRecordStep, canAddInvoice, canDropInvoice, canNameBroker, canOpenJoinLink, canCloseJoinLink, canDecideJoin, joinLinkOpen, sendRecipients, canReclassify, holdsEbl } from "./policy";
 import { acceptRulebook, byHand, entitledHolder, NAMES_SIGNERS, rulebookAccepted, namedAs, partAr, surrenderee, validBic, validCarrierCode, validLei } from "./parties";
 import { BANK_PAPERS, bankAtWork, bankSpace, commercialSet, CUSTOMS, docsOn, inForce, needsDoc, releasePlan, seesChecklist, seesDoc, toRelease, usersOf, getsLater } from "./view";
 import type { MailKind } from "./mail";
@@ -44,6 +44,7 @@ import { flagTitle } from "./flag-words";
 import { amendmentAsked, brokerAskOpen, brokerRequest, sentBack } from "./rows";
 import { wentAheadAudience, wentAheadSaid } from "./went-ahead";
 import { type Acts, actsNow, fromRow } from "./workflow/acts";
+import { deskWork } from "./conformity";
 import { actNotices, askBrokerLine, billsInLine, eblMoved, originalsVia } from "./workflow/act-words";
 
 // Every change Sila makes, as a pure function of the state: `(st, actor, ...args)`. Each checks who may act (policy.ts)
@@ -7590,7 +7591,7 @@ export function markAgencyChecked(st: State, a: Actor, shipId: string) {
  * day and place it expects: a heads-up for the importer and the broker, who see what it means for them. The appointment
  * itself is made in the agency's own system.
  */
-export function planAgency(st: State, a: Actor, shipId: string, path: AgencyPath, booking?: { on: string; place: Bi }) {
+export function planAgency(st: State, a: Actor, shipId: string, path: AgencyPath, booking?: Booking) {
   viewOnly(st, a, true);
   const s = ship(st, shipId), o = st.orgs[a.org];
   need(agencySees(st, a, s), "not_visible", "The file isn't sent to your agency, or its goods aren't yours to release", "الملف غير مرسل إلى جهتكم أو بضاعته ليست من اختصاصكم");
@@ -7600,10 +7601,69 @@ export function planAgency(st: State, a: Actor, shipId: string, path: AgencyPath
   const side = sideOf(s, a.org);
   const again = !!side.plan;
   side.plan = { path, by: a.person, at: now() };
-  side.booked = booking ? { on: booking.on, kind: bookingKind(path), place: booking.place, by: a.person, at: now() } : undefined;
+  // (the appointment as the agency's own system made it: its reference, the containers, the inspector, cold storage)
+  const inspector = booking?.inspector;
+  need(!inspector || ofAgency(st, a, inspector), "not_member", "The inspector is one of your agency's people", "المفتش من موظفي جهتكم");
+  const ref = booking?.ref?.trim(), units = booking?.units?.map((u) => u.trim()).filter(Boolean);
+  side.booked = booking ? { on: booking.on, kind: bookingKind(path), place: booking.place, by: a.person, at: now(),
+    ...(ref ? { ref } : {}), ...(units?.length ? { units } : {}), ...(inspector ? { inspector } : {}), ...(booking.cold ? { cold: true } : {}) } : undefined;
   const what = fragment(msg("act.planAgency.1", { o: { text: o.short }, path: { text: pathName(o, path) }, on: { date: booking?.on }, place: { text: booking ? booking.place : { en: "", ar: "" } }, booking: { key: booking ? "yes" : "no" } }));
   addEvent(s, now(), again ? renderBi(msg("history.planAgency.1", { what: { text: what } })) : what, deskActor(o), deskAudience());
   if (agenciesAct()) tellImporter(st, s, fileTitle(s, renderBi(msg("title.planCheck.1", { org: { org: a.org }, again: { key: again ? "yes" : "no" } }), { st })), what, "update");
+  audit(st, a, "agency", what);
+}
+
+/** The agency's appointment for the goods, as its own system made it (AgencySide.booked). */
+export type Booking = { on: string; place: Bi; ref?: string; units?: string[]; inspector?: string; cold?: boolean };
+
+/** The desk may still work on the goods: the file is its, and no final outcome is recorded. */
+function onTheGoods(st: State, a: Actor, s: Shipment) {
+  const o = st.orgs[a.org];
+  need(o?.kind === "agency" && agencySees(st, a, s), "not_visible", "The file isn't sent to your agency, or its goods aren't yours to release", "الملف غير مرسل إلى جهتكم أو بضاعته ليست من اختصاصكم");
+  const decided = s.agencies?.[a.org]?.outcome;
+  need(!decided || !finalFor(o, decided.kind), "already_decided", "The outcome on the goods is recorded: there is nothing left to check or plan", "سُجّلت النتيجة على البضاعة: لم يبق ما يُراجع أو يُخطط له");
+  return o;
+}
+
+/**
+ * A sample the agency drew from the goods (Resolution 6/2023 Art. 34–37): the goods line it is of, the batch, how much,
+ * the seal on it, who drew it and when, and the laboratory it went to. Drawn under a plan for samples.
+ */
+export function recordSample(st: State, a: Actor, shipId: string, x: { line: number; batch?: string; qty: string; seal: string; drawnBy: string; on: string; lab: string }) {
+  viewOnly(st, a, true);
+  const s = ship(st, shipId), o = onTheGoods(st, a, s);
+  const side = sideOf(s, a.org);
+  need(canRecordSamples(st, a, s), "no_samples", "Samples are drawn under a plan for samples: plan it first", "تُسحب العينات وفق خطة لأخذ العينات: خطّطوا لها أولاً");
+  const work = deskWork(st, s, o), line = work.lines[x.line];
+  need(!!line, "no_line", "Pick the goods the sample is of", "اختاروا البضاعة التي سُحبت منها العينة");
+  need(!!x.qty.trim() && !!x.seal.trim() && !!x.lab.trim(), "sample_details", "Give the quantity, the seal number and the laboratory", "أدخلوا الكمية ورقم الختم والمختبر");
+  need(ofAgency(st, a, x.drawnBy), "not_member", "The sample is drawn by one of your agency's people", "يسحب العينة أحد موظفي جهتكم");
+  const no = (side.samples ?? []).reduce((m, y) => Math.max(m, y.no), 0) + 1;
+  side.samples = [...(side.samples ?? []), { no, line: x.line, batch: x.batch?.trim() ?? "", qty: x.qty.trim(), seal: x.seal.trim(), drawnBy: x.drawnBy, on: x.on, lab: x.lab.trim(), by: a.person, at: now() }];
+  const what = fragment(msg("act.recordSample.1", { o: { text: o.short }, no: { code: `${no}` }, goods: { text: line.desc }, seal: { code: x.seal.trim() }, lab: { code: x.lab.trim() } }));
+  addEvent(s, now(), what, deskActor(o), deskAudience());
+  audit(st, a, "agency", what);
+}
+
+/**
+ * What the laboratory found on a sample (`sample`: its number), or the inspector on the consignment (none), test by
+ * test, with the report and its day. A test recorded again (the laboratory repeated it) reads by the latest.
+ */
+export function recordResults(st: State, a: Actor, shipId: string, sample: number | null, report: string, on: string, marks: { test: string; pass: boolean }[]) {
+  viewOnly(st, a, true);
+  const s = ship(st, shipId), o = onTheGoods(st, a, s);
+  need(canRecordResults(st, a, s), "no_plan", "Results are recorded under the plan for the goods: plan it first", "تُسجّل النتائج وفق الخطة للبضاعة: خطّطوا لها أولاً");
+  const side = sideOf(s, a.org), work = deskWork(st, s, o);
+  const tests = sample === null ? work.inspection : work.samples.find((x) => x.sample.no === sample)?.tests;
+  need(!!tests?.length, "no_tests", sample === null ? "The goods are inspected under a plan with its day and place" : "No such sample on the file", sample === null ? "تُعاين البضاعة وفق خطة بيومها ومكانها" : "لا توجد هذه العينة في الملف");
+  need(!!report.trim(), "no_report", "Give the report's number", "أدخلوا رقم التقرير");
+  need(marks.length > 0 && marks.every((m) => tests!.some((t) => t.test.en === m.test)), "not_a_test", "Record the tests the goods are checked for", "سجّلوا الفحوص المقررة على البضاعة");
+  const t = now();
+  side.results = [...(side.results ?? []), ...marks.map((m) => ({ ...(sample !== null ? { sample } : {}), test: m.test, pass: m.pass, report: report.trim(), on, by: a.person, at: t }))];
+  const failed = marks.filter((m) => !m.pass).map((m) => ({ text: tests!.find((x) => x.test.en === m.test)!.test, noun: true as const }));
+  const what = fragment(msg("act.recordResults.1", { o: { text: o.short }, kind: { key: sample === null ? "inspection" : "sample" }, no: { code: `${sample ?? ""}` }, report: { code: report.trim() },
+    result: { key: failed.length ? "fail" : "pass" }, failed: { list: failed } }));
+  addEvent(s, now(), what, deskActor(o), deskAudience());
   audit(st, a, "agency", what);
 }
 
@@ -8635,7 +8695,7 @@ const RAW = {
   papersToAccounts, recheckFiles, retariffFiles, inviteClient, inviteBroker, askImporter, answerBrokerAsk, changeEmail, setContact, setCustomsCode, setOwnEmail, acceptAppointment, declineAppointment, acceptShipment, declineShipment, nameBroker, claimAccount, registerCompany, addMember, addPersonAt, renamePersonAt, addOrg, setAccess, removeMember, closeAccount, deleteAccountOf, closeCompany, joined, openJoinLink, closeJoinLink, askToJoin, decideJoin, returnItem,
   prepareDeclaration, approveDeclaration, recordFiled, recordAfterFiling,
   makeBankSet, nameBank, askFinancing, answerFinancing, recordMurabahaSale, sendOriginals, receiveBills, handOver, takeBack, chooseSender, returnOriginals, setCarriage, releaseByTelex, arrangeClearance, askDocument, withdrawAsk, shareAsk, sendDoc, setCollectionTerms, instructCollection, declineAmendment, presentBankSet, presentAsTheyAre, recordBankAct, answerAmendment, answerWaiver, honourCollection, refuseCollection, recordBankRelease, recordGuarantee, returnGuarantee, returnGuaranteeToBank, cancelGuarantee, askAnotherBank, setIndustry, recordIndustry, recordDutyExempt, declineCredit, recordSetPdf, recordPackagePdf, recordBrief, opsAlert, answerQuestion, replyQuestion, viewPack, setDigest, setPostConfig, setBackstop, recordStep,
-  markReviewed, undoReview, askQuestion, askDocuments, passOn, askOptional, viewAgencyFile, markAgencyChecked, planAgency,
+  markReviewed, undoReview, askQuestion, askDocuments, passOn, askOptional, viewAgencyFile, markAgencyChecked, planAgency, recordSample, recordResults,
   recordOutcome, decideAlert, checkByHand, screened, diligenced, reviewFinding, addAccount, pickAccount,
   decideVerification, resolveReview, suspendOrg, removeOrg, removePersonAt, editOrg, addRule, toggleRule, publishRules, remindDue, sendDigests, sendMessage, readMessages, markRead,
   regulationChanged, decideRegChange, publishBan, liftBan, setDistribution, giveKyb, kybCarried } as const;

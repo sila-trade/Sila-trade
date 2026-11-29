@@ -9,7 +9,7 @@ import { docOf, factsOf } from "./engine";
 import { GROUPS, type Group, requirementsAt, type TariffLine, type TestItem } from "./regulation";
 import { lineOf } from "./tariff";
 import { agenciesOn, clock } from "./env";
-import type { DocType, Line, Org, Shipment, State } from "./types";
+import type { AgencyResult, DocType, Line, Org, Shipment, State } from "./types";
 import { modeTerms } from "./mode-words";
 
 // Proof of conformity: for each kind of regulated goods on a file, the rule Kuwait applies, the proof it accepts in
@@ -270,4 +270,39 @@ export function testsOwed(st: State, s: Shipment): Bi[] {
 function sentence(t: string): string {
   const x = t.charAt(0).toUpperCase() + t.slice(1);
   return /[.!?]$/.test(x) ? x : `${x}.`;
+}
+
+// ------------------------------------------------------------------ the desk's samples and results
+
+/** Where the agency's groups list no test for the goods: the laboratory's analysis, as its own report says it. */
+const ANALYSIS: TestItem = { what: b("Laboratory analysis", "التحليل المخبري"), basis: "" };
+/** Where the agency's groups list no inspection point: the goods inspected against the documents. */
+const INSPECTED: Bi = b("The goods match the documents", "البضاعة مطابقة للمستندات");
+
+/** The group a goods line falls in at the agency: its own groups (regulation/tests.ts), else its law's requirements. */
+function groupOfLine(s: Shipment, o: Org, l: Line): Group | undefined {
+  const auth = authority(o);
+  return GROUPS.some((g) => g.agency === auth) ? groupFor(auth, l.hs) : lawGroups(auth, [l], s)[0]?.group;
+}
+
+export type DeskTest = { test: Bi; result?: AgencyResult };
+/**
+ * Where the agency's own work on the goods stands (agency-page.ts): each sample drawn, with the tests its goods line is
+ * checked for and what the laboratory found on each; each point the inspector checks on the consignment (when the plan
+ * has an inspection or sampling at the goods), with what was found; the tests that failed; and how many are still to come.
+ * A test the laboratory repeated reads by its latest result.
+ */
+export function deskWork(st: State, s: Shipment, o: Org) {
+  const side = s.agencies?.[o.id], lines = agencyLines(st, s, o), results = side?.results ?? [];
+  const resultOf = (sample: number | undefined, test: Bi) => results.filter((r) => r.sample === sample && r.test === test.en).at(-1);
+  const samples = (side?.samples ?? []).map((x) => {
+    const line = lines[x.line], g = line ? groupOfLine(s, o, line) : undefined;
+    const tests = g?.tests.length ? g.tests : [ANALYSIS];
+    return { sample: x, line, tests: tests.map((t): DeskTest => ({ test: t.what, result: resultOf(x.no, t.what) })) };
+  });
+  const points = [...new Map(lines.flatMap((l) => groupOfLine(s, o, l)?.inspect ?? []).map((p) => [p.en, p])).values()];
+  const inspected = !!side?.booked;
+  const inspection = (points.length ? points : [INSPECTED]).map((p): DeskTest => ({ test: p, result: resultOf(undefined, p) }));
+  const all = [...samples.flatMap((x) => x.tests), ...(inspected ? inspection : [])];
+  return { lines, samples, inspection: inspected ? inspection : [], failed: all.filter((t) => t.result && !t.result.pass), pending: all.filter((t) => !t.result).length };
 }

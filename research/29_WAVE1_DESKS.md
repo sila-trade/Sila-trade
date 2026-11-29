@@ -22,9 +22,10 @@ and `agenciesAct` would let an agency's acts reach the trade's path. So a third 
 |---|---|---|
 | Files reaching the desk before arrival, documents checked against its law | Built | Preview mode (§1) |
 | Plan: documents, inspection, samples, quarantine | Built (rules per desk) | |
-| Booking | One heads-up: day, place, kind | A booking with the agency's reference, the place (yard, cargo terminal, border post, warehouse), the containers or packages, the contact on site, cold storage |
-| Samples | None | Each sample: the line and batch, quantity, seal number, who drew it, when, the laboratory |
-| Results | None | Each test: what it tested (from `regulation/tests.ts`), pass or fail, the laboratory's report and its number, the day |
+| Booking | Built (29 November) | The agency's reference, the day and place, the containers, the inspector, cold storage, on the plan step |
+| Inspection | Built (29 November) | Each point the inspector checks on the consignment (the group's points in `regulation/tests.ts`), conforms or not, with the inspection report's number and day |
+| Samples | Built (29 November) | Each sample: the goods line and batch, quantity, seal number, who drew it, when, the laboratory |
+| Results | Built (29 November) | Each test a sample's goods are checked for (`regulation/tests.ts`), conforms or not, the laboratory's report number and day; a repeated test reads by its latest result |
 | Outcome | Built, with reference and note | |
 | Record per supplier and importer | Built for PAFN | Every desk |
 | Measures | Built for PAFN and PAAF | |
@@ -93,6 +94,10 @@ and `agenciesAct` would let an agency's acts reach the trade's path. So a third 
   certificate; approval before customs release (testing laboratories' guides).
 - **To build:** the approval's model and expiry checked against the invoice's models and the arrival day; outcomes;
   booking, samples, results where it samples.
+
+The desk's steps, in order: check the documents, plan on arrival (with the booking), the inspection (any plan with a
+day and place), the samples and their laboratory results (a plan for samples), the outcome (with what is still to come
+from the laboratory and the inspector). In the preview none of it reaches the trade (`server/test/agency-preview.test.ts`).
 
 ## 4. Order of work
 

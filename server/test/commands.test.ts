@@ -4,6 +4,7 @@ import type { Pool } from "pg";
 import { COMMANDS, type CommandName, noteWork } from "@core/actions";
 import { setEnv } from "@core/env";
 import { canReturn, leftFile, type Actor } from "@core/policy";
+import { deskWork } from "@core/conformity";
 import type { State, Ws } from "@core/types";
 import { execute, parseArgs, type Caller } from "../src/core/execute";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
@@ -103,7 +104,9 @@ const CASES: [string, Caller, string, unknown[]][] = [
   ["officer asks a question", seat("customs", "kgac", "p-fahad"), "askQuestion", ["SF-26-0418", { en: "Send the mill certificate", ar: "أرسلوا شهادة المصنع" }, "INSPECTION"]],
   ["officer marks a file reviewed", seat("customs", "kgac", "p-fahad"), "markReviewed", ["SF-26-0418"]],
   ["agency opens a file", seat("agency", "pafn", "p-dana"), "viewAgencyFile", ["SF-26-0389"]],
-  ["agency plans sampling", seat("agency", "pafn", "p-dana"), "planAgency", ["SF-26-0389", "sample", { on: "2026-10-09T06:00:00.000Z", place: { en: "Nuwaiseeb border post", ar: "منفذ النويصيب" } }]],
+  ["agency plans sampling", seat("agency", "pafn", "p-dana"), "planAgency", ["SF-26-0389", "sample", { on: "2026-10-09T06:00:00.000Z", place: { en: "Nuwaiseeb border post", ar: "منفذ النويصيب" }, ref: "PAFN-B-0389", inspector: "p-ahmad", cold: true }]],
+  // (drawn by another of the agency's people than the one recording it: the slice has the agency's people)
+  ["agency records a sample", seat("agency", "pafn", "p-dana"), "recordSample", ["SF-26-0389", { line: 0, batch: "L-22", qty: "3 x 1 kg", seal: "S-100", drawnBy: "p-ahmad", on: "2026-10-09T06:00:00.000Z", lab: "PAFN laboratory" }]],
   ["Sila records an agency's circular", seat("admin", "sila", "p-mariam"), "publishBan", [{ body: "pafn", ref: "PAFN-M-2026-031", issued: "2026-10-01T09:00:00+03:00", hs: ["0910"], product: { en: "Turmeric", ar: "كركم" }, countries: ["IN"], action: "test", hazard: { en: "Lead chromate", ar: "كرومات الرصاص" } }]],
   ["supplier confirms what Sila read", seat("trade", "hansa", "p-jonas"), "resolveReview", ["RV-0409-INV", "DE"]],
   ["Sila verifies a supplier", seat("admin", "sila", "p-mariam"), "decideVerification", ["KYB-0091", true, "Registry extract matches"]],
@@ -178,6 +181,12 @@ describe("commands on a slice match the whole state", () => {
     const it = s.checklist.find((i) => canReturn(world, a, s, i))!;
     await both(seat("trade", "gulf", "p-fatima"), "returnItem", [s.id, it.key, { en: "Weights don't match the invoice", ar: "الأوزان لا تطابق الفاتورة" }]);
     expect(world.shipments.find((x) => x.id === s.id)!.checklist.find((i) => i.key === it.key)!.state).toBe("needs_correction");
+  });
+  it("the agency's laboratory results and inspection, on the tests its goods are checked for", async () => {
+    const s = world.shipments.find((x) => x.id === "SF-26-0389")!, w = deskWork(world, s, world.orgs.pafn);
+    await both(seat("agency", "pafn", "p-dana"), "recordResults", ["SF-26-0389", 1, "LAB-1", "2026-10-12T06:00:00.000Z", w.samples[0].tests.map((t) => ({ test: t.test.en, pass: true }))]);
+    await both(seat("agency", "pafn", "p-dana"), "recordResults", ["SF-26-0389", null, "INS-1", "2026-10-09T06:00:00.000Z", w.inspection.map((t) => ({ test: t.test.en, pass: true }))]);
+    expect(deskWork(world, world.shipments.find((x) => x.id === "SF-26-0389")!, world.orgs.pafn).pending).toBe(0);
   });
   it("parties named by e-mail are found, not made twice", async () => {
     // a bank the importer shares a file with, named by its e-mail twice

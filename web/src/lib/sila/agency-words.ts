@@ -1,12 +1,12 @@
 import { countOf, msg, renderBi, fragment, counted } from "./msg";
-import { type Bi, arN, lowerFirst, listIn } from "../i18n";
+import { type Bi, arN, listBi, lowerFirst, listIn } from "../i18n";
 import { fmtDate } from "../format";
 import { agencyChecks, agencyScope, BOOKING, checkSummary, finalFor, outcomeName, pathName, PLACES, regimeOf, releaseOf, type AgencyCheck } from "./agency";
 import { againName, DOC, POSTS, reissuedByIssuer } from "./catalog";
 import { hasArrived, isOpen } from "./engine";
 import { partAr } from "./parties";
 import { agencyDecides, outcomeBlockers } from "./procedure";
-import type { AgencyPath, AgencySide, DocType, Measure, Org, Outcome, Shipment, State } from "./types";
+import type { AgencyPath, AgencySample, AgencySide, DocType, Line, Measure, Org, Outcome, Shipment, State } from "./types";
 
 // What the agency's desk says (components/sila/agency.tsx): where a file stands for the agency, what is wrong with its
 // documents and what it asks for, its plan and its outcome, as functions of the file and of the agency reading it (the
@@ -179,3 +179,13 @@ export const backstopSetWords = (days: number, dflt: number): Bi => renderBi(msg
 export const backstopDefaultWords = (dflt: number): Bi => renderBi(msg("agency.backstopDefaultWords.1", { count: counted("day", dflt) }));
 /** The terms of sale, with their named place. */
 export const termsOfSaleWords = (terms: Bi): Bi => renderBi(msg("agency.termsOfSaleWords.1", { terms: { text: terms } }));
+
+/** A sample drawn, as the desk lists it (conformity.ts deskWork): its number and goods, then the batch, how much, the
+ * seal and the laboratory, joined as one value's parts. */
+export function sampleWords(x: { sample: AgencySample; line?: Line }): { title: Bi; line: Bi } {
+  const v = x.sample;
+  return { title: fragment(msg("deskWork.sample", { no: { code: `${v.no}` }, goods: { text: x.line?.desc ?? NO_NAME } })),
+    line: listBi([...(v.batch ? [fragment(msg("deskWork.batch", { v: { code: v.batch } }))] : []), b(v.qty, v.qty), fragment(msg("deskWork.seal", { v: { code: v.seal } })), b(v.lab, v.lab)], { and: false }) };
+}
+/** A result's report, as the desk lists it beside the test. */
+export const reportWords = (report: string) => fragment(msg("deskWork.report", { v: { code: report } }));

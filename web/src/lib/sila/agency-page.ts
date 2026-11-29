@@ -7,7 +7,8 @@ import { AG_SCREEN_UI } from "./agency-ui";
 import { authority } from "./law";
 import { docOn, termsWords } from "./catalog";
 import { hasArrived } from "./engine";
-import { agencyDeskActs } from "./env";
+import { agenciesAct, agencyDeskActs } from "./env";
+import { deskWork } from "./conformity";
 import { onePage, pageNames, pageThings, type PageBlock, type PageStep } from "./page";
 import { agencyDecides, flags, outcomeBlockers, refusals } from "./procedure";
 import type { Org, Shipment, State } from "./types";
@@ -22,6 +23,14 @@ const b = (en: string, ar: string): Bi => ({ en, ar });
 const CHECK = { name: b("Check the documents", "مراجعة المستندات"), done: b("Documents checked", "رُوجعت المستندات") };
 const PLAN = { name: b("Plan on arrival", "الخطة عند الوصول"), done: b("Planned", "خُطّط لها") };
 const OUTCOME = b("Outcome", "النتيجة");
+const INSPECT = { name: b("Inspection", "المعاينة"), done: b("Inspected", "تمت المعاينة") };
+const SAMPLES = { name: b("Samples", "العينات"), done: b("Samples drawn", "سُحبت العينات") };
+const RESULTS = { name: b("Laboratory results", "نتائج المختبر"), done: b("Results in", "وردت النتائج") };
+
+/** What a set of results says once all are in: conforms, or the tests the goods fail on. */
+const verdict = (ts: { test: Bi; result?: { pass: boolean } }[]): Bi => ts.some((t) => t.result && !t.result.pass)
+  ? fragment(msg("deskWork.failed", { tests: { list: ts.filter((t) => t.result && !t.result.pass).map((t) => ({ text: t.test, noun: true as const })) } }))
+  : b("Conforms", "مطابقة");
 
 /**
  * The agency's work on a shared file, as steps (agency.tsx AgencySteps): check the documents against its rules before the
@@ -58,7 +67,11 @@ export function agencyStepList(st: State, s: Shipment, org: Org, now: number, pl
   const plan: PageStep | undefined = !plans ? undefined
     : side?.plan && !planning ? { key: "plan", ...PLAN, state: "done", form: before ? true : undefined,
       meta: { status: pathName(org, side.plan.path), who: who(side.plan.by),
-        extra: listBi([...(booked ? [b(`${BOOKING[booked.kind].en} on ${fmtDate(booked.on, "en")} · ${booked.place.en}`, `${BOOKING[booked.kind].ar} في ${fmtDate(booked.on, "ar")} · ${booked.place.ar}`)] : []), b("the importer and broker see it", "يراه المستورد والمخلّص")], { and: false }) },
+        // (the appointment as the agency's system made it; with agencies acting on Sila, the importer and broker see it)
+        extra: listBi([...(booked ? [b(`${BOOKING[booked.kind].en} on ${fmtDate(booked.on, "en")} · ${booked.place.en}`, `${BOOKING[booked.kind].ar} في ${fmtDate(booked.on, "ar")} · ${booked.place.ar}`),
+          ...(booked.ref ? [fragment(msg("deskWork.booking", { ref: { code: booked.ref } }))] : []), ...(booked.units?.length ? [listBi(booked.units.map((u) => b(u, u)), { and: false })] : []),
+          ...(booked.inspector ? [fragment(msg("deskWork.inspector", { who: { person: booked.inspector } }), { st })] : []), ...(booked.cold ? [b("Cold storage", "تخزين مبرّد")] : [])] : []),
+          ...(agenciesAct() ? [b("the importer and broker see it", "يراه المستورد والمخلّص")] : [])], { and: false }) },
       // the arrival moved past the day planned: the goods aren't there on it
       warn: before && booked && s.eta && kwDayOf(booked.on) < kwDayOf(s.eta) ? arrivesAfterWords(s.eta) : undefined }
     : before && (side?.checked || planning || !ahead) ? { key: "plan", ...PLAN, state: "current", form: true }
@@ -75,7 +88,33 @@ export function agencyStepList(st: State, s: Shipment, org: Org, now: number, pl
     : !refusals(toDecide).length ? { key: "outcome", name: OUTCOME, done: OUTCOME, state: "later", form: true,
       hint: earlier ? b(`${earlier.en}. ${flags(toDecide)[0].reason.en}`, `${earlier.ar}. ${flags(toDecide)[0].reason.ar}`) : flags(toDecide)[0].reason }
     : { key: "outcome", name: OUTCOME, done: OUTCOME, state: "later", hint: toDecide[0].reason };
-  return [check, ...(plan ? [plan] : []), outcome];
+  // the desk's own work on the goods, under its plan: the inspection at the goods (any plan with a day and place), the
+  // samples drawn and what the laboratory found on them (a plan for samples)
+  const work = deskWork(st, s, org), open = !final && before;
+  const reportOf = (ts: { result?: { report: string; by: string; at: string } }[]) => ts.map((t) => t.result).filter((r) => !!r).at(-1);
+  const inspected = reportOf(work.inspection);
+  const inspection: PageStep | undefined = !work.inspection.length ? undefined
+    : work.inspection.every((t) => t.result) ? { key: "inspection", ...INSPECT, state: "done", ...(open ? { form: true as const } : {}),
+      meta: { status: verdict(work.inspection), ref: inspected!.report, who: who(inspected!.by), at: inspected!.at } }
+    : open ? { key: "inspection", ...INSPECT, state: "current", form: true }
+    : { key: "inspection", ...INSPECT, state: "skipped", meta: { status: b("Not recorded here", "لم تُسجّل هنا") } };
+  const sampling = side?.plan?.path === "sample";
+  const samples: PageStep | undefined = !sampling ? undefined
+    : work.samples.length ? { key: "samples", ...SAMPLES, state: "done", ...(open ? { form: true as const } : {}),
+      meta: { who: who(work.samples.at(-1)!.sample.by), at: work.samples.at(-1)!.sample.at } }
+    : open ? { key: "samples", ...SAMPLES, state: "current", form: true }
+    : { key: "samples", ...SAMPLES, state: "skipped", meta: { status: b("Not recorded here", "لم تُسجّل هنا") } };
+  const labTests = work.samples.flatMap((x) => x.tests), lab = reportOf(labTests);
+  const results: PageStep | undefined = !sampling ? undefined
+    : labTests.length && labTests.every((t) => t.result) ? { key: "results", ...RESULTS, state: "done", ...(open ? { form: true as const } : {}),
+      meta: { status: verdict(labTests), who: who(lab!.by), at: lab!.at } }
+    : open && labTests.length ? { key: "results", ...RESULTS, state: "current", form: true }
+    : open ? { key: "results", ...RESULTS, state: "later", hint: b("Once samples are drawn.", "بعد سحب العينات.") }
+    : { key: "results", ...RESULTS, state: "skipped", meta: { status: b("Not recorded here", "لم تُسجّل هنا") } };
+  // (what is still to come from the laboratory and the inspector, beside the outcome that usually waits for it)
+  const toCome = open && (inspection || samples) && work.pending ? fragment(msg("deskWork.toCome", { n: { n: work.pending } })) : undefined;
+  const decide = toCome && outcome.state === "current" ? { ...outcome, text: [...(outcome.text ?? []), toCome] } : outcome;
+  return [check, ...(plan ? [plan] : []), ...(inspection ? [inspection] : []), ...(samples ? [samples] : []), ...(results ? [results] : []), decide];
 }
 
 /** The agency's file, tab by tab, for the agency reading it; each tab a page of its own, said once. */

@@ -1,10 +1,11 @@
 "use client";
 import { agencyActs, atCustoms } from "@/lib/sila/policy";
-import { addProofText, agencyNoteWords, agencyViewWords, askAgainText, askAgainWords, askedFor, askedOnWords, byDocument, checkedCountWords, decisionRecordWords, docsStandWords, liftedWords, onFileWords, outcomeShort, pathShort, placesFor, recordedByWords, refusalRecordWords, refusedTimesWords, requestedOnWords, worst, type About } from "@/lib/sila/agency-words";
+import { addProofText, agencyNoteWords, agencyViewWords, askAgainText, askAgainWords, askedFor, askedOnWords, byDocument, checkedCountWords, decisionRecordWords, docsStandWords, liftedWords, onFileWords, outcomeShort, reportWords, sampleWords, pathShort, placesFor, recordedByWords, refusalRecordWords, refusedTimesWords, requestedOnWords, worst, type About } from "@/lib/sila/agency-words";
 import Link from "next/link";
 import { useState } from "react";
 import { CalendarCheck, CheckCheck, ChevronDown, CircleCheck, CircleDashed, CircleX, FileText, ShieldBan, TriangleAlert } from "lucide-react";
 import { fmtDate, fmtNum, homeAt, kwDayOf } from "@/lib/format";
+import { containerList } from "@/lib/sila/engine";
 import { decisionOf, agencyScope, agencyChecks, agencyItems, agencyLines, deciders, forAgency, BOOKING, checkSummary, CLASS, isRefusal, kucasClass, lineRisk, measuresFor, measureText, needsBooking, outcomesOf, regimeOf, outcomeDetail, outcomeName, pathName, PLAN_RULES, planMeaning, refusals, RISK, sidesFor, suggestPath, type AgencyCheck } from "@/lib/sila/agency";
 import { docOn, POSTS } from "@/lib/sila/catalog";
 import { seesDoc } from "@/lib/sila/view";
@@ -13,9 +14,9 @@ import { flags, outcomeBlockers } from "@/lib/sila/procedure";
 import type { Blocker } from "@/lib/sila/refuse";
 import { GoAhead } from "./go-ahead";
 import type { Me } from "@/lib/sila/me";
-import { askDocuments, askQuestion, markAgencyChecked, planAgency, recordOutcome } from "@/lib/sila/store";
+import { askDocuments, askQuestion, markAgencyChecked, planAgency, recordOutcome, recordResults, recordSample } from "@/lib/sila/store";
 import { agencyNames, lineOf } from "@/lib/sila/tariff";
-import { acceptedFor, standingOf, type Proof } from "@/lib/sila/conformity";
+import { acceptedFor, deskWork, type DeskTest, standingOf, type Proof } from "@/lib/sila/conformity";
 import { authority, type Cite, govName } from "@/lib/sila/law";
 import { endingOf } from "@/lib/sila/ending";
 import { agenciesOn } from "@/lib/sila/env";
@@ -31,7 +32,7 @@ import type { Meta, PageBlock } from "@/lib/sila/page";
 import { agencyRowCard } from "@/lib/sila/agency-page";
 import { AG_SCREEN_UI } from "@/lib/sila/agency-ui";
 import { UI } from "@/lib/sila/ui-words";
-import { AG_DATA_UI } from "@/lib/sila/agency-ui";
+import { AG_DATA_UI, AG_FILE_UI } from "@/lib/sila/agency-ui";
 import { rowDoc, rowDocId } from "@/lib/sila/rows";
 
 export { agencyLive, releaseOf } from "@/lib/sila/agency";
@@ -158,7 +159,12 @@ export function AgencySteps({ s, me, block, onPlan }: { s: Shipment; me: Me; blo
   const ahead = !hasArrived(s, now);
   const allChecks = (show: Bi) => <More show={say(show)} hide={say(AG_SCREEN_UI.hide)}><div className="my-2"><CheckRows checks={checks} /></div></More>;
   const lines = (ts?: Bi[]) => ts?.map((t, i) => <p key={i} className="text-muted">{say(t)}</p>);
-  const steps: Step[] = (block.steps ?? []).map((x) => {
+  // a finished step of the desk's own work opened again: another sample, or a test the laboratory repeated
+  const [again, setAgain] = useState<string>();
+  const work = deskWork(st, s, me.org);
+  const reopen = (key: string, w: Bi) => <button onClick={() => setAgain(key)} className="mt-1 text-[12.5px] font-medium text-accent-text hover:underline">{say(w)}</button>;
+  const steps: Step[] = (block.steps ?? []).map((x0) => {
+    const x = again === x0.key && x0.state === "done" ? { ...x0, state: "current" as const } : x0;
     const head: Step = { name: say(x.name), done: say(x.done), state: x.state, ...(x.hint ? { hint: say(x.hint) } : {}) };
     const metaOf = (m?: Meta) => m && <span className="block"><MetaLine m={m} /></span>;
     switch (x.key) {
@@ -178,6 +184,15 @@ export function AgencySteps({ s, me, block, onPlan }: { s: Shipment; me: Me; blo
         </>,
         ...(x.state === "later" && x.form ? { hint: <>{x.hint && say(x.hint)} <button onClick={() => onPlan(true)} className="font-medium text-accent-text hover:underline">{say(AG_SCREEN_UI.planNow)}</button></> } : {}),
         body: x.state === "current" && <PlanForm s={s} me={me} onDone={() => onPlan(false)} onCancel={side?.plan ? () => onPlan(false) : undefined} /> };
+      case "inspection": return { ...head,
+        meta: x.meta && <>{metaOf(x.meta)}<TestList tests={work.inspection} />{x.form && reopen(x.key, AG_SCREEN_UI.recordAgain)}</>,
+        body: x.state === "current" && <ResultsForm s={s} me={me} sample={null} tests={work.inspection} onDone={() => setAgain(undefined)} /> };
+      case "samples": return { ...head,
+        meta: x.meta && <>{metaOf(x.meta)}<SampleList work={work} />{x.form && reopen(x.key, AG_SCREEN_UI.addASample)}</>,
+        body: x.state === "current" && <SampleForm s={s} me={me} onDone={() => setAgain(undefined)} /> };
+      case "results": return { ...head,
+        meta: x.meta && <>{metaOf(x.meta)}<LabResults work={work} />{x.form && reopen(x.key, AG_SCREEN_UI.recordAgain)}</>,
+        body: x.state === "current" && <div className="space-y-4">{lines(x.text)}<LabForms s={s} me={me} work={work} all={again === x.key} onDone={() => setAgain(undefined)} /></div> };
       default: return { ...head,
         meta: metaOf(x.meta),
         ...(x.state === "later" && x.form ? { hint: <>{x.hint && <span className="block">{say(x.hint)}</span>}<EarlyOutcome s={s} me={me} open={open} /></> } : {}),
@@ -202,11 +217,19 @@ function PlanForm({ s, me, onDone, onCancel }: { s: Shipment; me: Me; onDone: ()
   const places = placesFor(s, path);
   const [day, setDay] = useState(() => kwDayOf(side?.booked?.on ?? s.eta));
   const [place, setPlace] = useState(() => Math.max(0, places.findIndex((p) => p.en === side?.booked?.place.en)));
+  // (the appointment as the agency's own system made it: its reference, the containers, the inspector, cold storage)
+  const units = containerList(s.refs.container);
+  const people = Object.values(me.st.people).filter((p) => p.org === me.org.id && !p.left);
+  const [ref, setRef] = useState(side?.booked?.ref ?? "");
+  const [picked, setPicked] = useState<string[]>(side?.booked?.units ?? []);
+  const [inspector, setInspector] = useState(side?.booked?.inspector ?? "");
+  const [cold, setCold] = useState(!!side?.booked?.cold);
   // the rule's plan, confirmed in one press; another plan, the one the agency set in its own system, is recorded under "Your system set another plan"
   const [choosing, setChoosing] = useState(!call?.path || !!side?.plan);
   const booking = needsBooking(me.org, path);
   // the plan stands without a day: the day is added once the arrival date is known
-  const save = (p: AgencyPath) => { planAgency(me.actor, s.id, p, needsBooking(me.org, p) && day ? { on: homeAt(day, "09:00"), place: places[place] } : undefined); onDone(); };
+  const save = (p: AgencyPath) => { planAgency(me.actor, s.id, p, needsBooking(me.org, p) && day ? { on: homeAt(day, "09:00"), place: places[place],
+    ...(ref.trim() ? { ref: ref.trim() } : {}), ...(picked.length ? { units: picked } : {}), ...(inspector ? { inspector } : {}), ...(cold ? { cold } : {}) } : undefined); onDone(); };
   const reasons = (rs: { text: Bi; cite: Cite[] }[] | undefined, tone?: "bad") => <Reasons rs={rs} tone={tone} />;
   const how = <AllRules me={me} call={call} />;
   const hasRules = (PLAN_RULES[authority(me.org)] ?? []).length > 0 || !!call?.always?.length;
@@ -265,6 +288,21 @@ function PlanForm({ s, me, onDone, onCancel }: { s: Shipment; me: Me; onDone: ()
           <div><label htmlFor="ag-day" className={label}>{say(AG_SCREEN_UI.expectedOn)}</label><input id="ag-day" type="date" value={day} min={s.eta ? kwDayOf(s.eta) : undefined} onChange={(e) => setDay(e.target.value)} className={cx(field, "w-auto py-2")} /></div>
           <div className="min-w-0 flex-1"><label htmlFor="ag-place" className={label}>{say(AG_SCREEN_UI.where)}</label>
             <Select id="ag-place" value={place} onChange={(e) => setPlace(Number(e.target.value))} className={cx(field, "py-2")}>{places.map((p, i) => <option key={i} value={i}>{L(p)}</option>)}</Select></div>
+        </div>
+      )}
+      {booking && (
+        <div className="space-y-2">
+          <div className="flex flex-wrap items-end gap-2">
+            <div className="min-w-0 flex-1"><label htmlFor="ag-ref" className={label}>{say(AG_SCREEN_UI.bookingReference)}</label><input id="ag-ref" value={ref} onChange={(e) => setRef(e.target.value)} className={cx(field, "ltr py-2")} /></div>
+            <div className="min-w-0 flex-1"><label htmlFor="ag-inspector" className={label}>{say(AG_SCREEN_UI.inspector)}</label>
+              <Select id="ag-inspector" value={inspector} onChange={(e) => setInspector(e.target.value)} className={cx(field, "py-2")}><option value="">{say(AG_SCREEN_UI.notNamed)}</option>{people.map((p) => <option key={p.id} value={p.id}>{L(p.name)}</option>)}</Select></div>
+          </div>
+          {units.length > 0 && (
+            <fieldset><legend className={label}>{say(AG_SCREEN_UI.containers)}</legend>
+              <div className="flex flex-wrap gap-x-4 gap-y-1">{units.map((u) => <label key={u} className="flex items-center gap-1.5 text-[13px]"><input type="checkbox" checked={picked.includes(u)} onChange={() => setPicked(picked.includes(u) ? picked.filter((x) => x !== u) : [...picked, u])} className="size-4" /><span className="ltr font-mono">{u}</span></label>)}</div>
+            </fieldset>
+          )}
+          <label className="flex items-center gap-2 text-[13px]"><input type="checkbox" checked={cold} onChange={(e) => setCold(e.target.checked)} className="size-4" />{say(AG_SCREEN_UI.coldStorage)}</label>
         </div>
       )}
       <div className="flex flex-wrap gap-2">
@@ -622,6 +660,119 @@ function EarlyOutcome({ s, me, open }: { s: Shipment; me: Me; open: Blocker[] })
       {!shown ? <button onClick={() => setShown(true)} className={cx(btn.secondary, "mt-2 px-3 py-1.5 text-[12.5px]")}>{say(AG_SCREEN_UI.recordItNow)}</button>
         : <div className="mt-2 text-fg"><OutcomeForm s={s} me={me} open={open} /></div>}
     </>
+  );
+}
+
+/** Each test or inspection point with its result: conforms or not, and the report it is in (behind "The results" when `open` is unset). */
+function TestList({ tests, open }: { tests: DeskTest[]; open?: boolean }) {
+  const { L } = useT();
+  const say = useSay();
+  const list = (
+    <ul className="my-1.5 space-y-1 text-[12.5px]">
+      {tests.map((t) => <li key={t.test.en} className="flex flex-wrap items-center gap-2">
+        {t.result ? <Badge tone={t.result.pass ? "ok" : "bad"}>{say(t.result.pass ? AG_SCREEN_UI.conforms : AG_SCREEN_UI.doesNotConform)}</Badge> : null}
+        <span className="text-fg">{L(t.test)}</span>{t.result && <span className="ltr text-faint">{say(reportWords(t.result.report))}</span>}
+      </li>)}
+    </ul>
+  );
+  return open ? list : <More show={say(AG_SCREEN_UI.theResults)} hide={say(AG_SCREEN_UI.hide)}>{list}</More>;
+}
+
+/** The samples drawn, one line each, on demand. */
+function SampleList({ work }: { work: ReturnType<typeof deskWork> }) {
+  const say = useSay();
+  return (
+    <More show={say(AG_SCREEN_UI.theSamples)} hide={say(AG_SCREEN_UI.hide)}>
+      <ul className="my-1.5 space-y-1 text-[12.5px]">{work.samples.map((w) => { const x = sampleWords(w); return <li key={w.sample.no}><span className="font-medium text-fg">{say(x.title)}</span> <span className="text-muted">· {say(x.line)}</span></li>; })}</ul>
+    </More>
+  );
+}
+
+/** What the laboratory found, sample by sample, on demand. */
+function LabResults({ work }: { work: ReturnType<typeof deskWork> }) {
+  const say = useSay();
+  return (
+    <More show={say(AG_SCREEN_UI.theResults)} hide={say(AG_SCREEN_UI.hide)}>
+      <div className="my-2 space-y-2">{work.samples.map((w) => <div key={w.sample.no}><div className="text-[12.5px] font-medium text-fg">{say(sampleWords(w).title)}</div><TestList tests={w.tests} open /></div>)}</div>
+    </More>
+  );
+}
+
+/** A results form for each sample still waiting for its results (`all`: every sample, for a test the laboratory repeated). */
+function LabForms({ s, me, work, all, onDone }: { s: Shipment; me: Me; work: ReturnType<typeof deskWork>; all: boolean; onDone: () => void }) {
+  const say = useSay();
+  return <>{work.samples.filter((w) => all || w.tests.some((t) => !t.result)).map((w) => (
+    <div key={w.sample.no} className="space-y-2"><div className="text-[13px] font-medium text-fg">{say(sampleWords(w).title)}</div>
+      <ResultsForm s={s} me={me} sample={w.sample.no} tests={w.tests} onDone={onDone} /></div>))}</>;
+}
+
+/** A sample drawn from the goods: which goods, the batch, how much, the seal, who drew it and when, the laboratory. */
+function SampleForm({ s, me, onDone }: { s: Shipment; me: Me; onDone: () => void }) {
+  const { L } = useT();
+  const say = useSay();
+  const now = useNow();
+  const work = deskWork(me.st, s, me.org), last = work.samples.at(-1)?.sample;
+  const people = Object.values(me.st.people).filter((p) => p.org === me.org.id && !p.left);
+  const [line, setLine] = useState(last?.line ?? 0);
+  const [batch, setBatch] = useState("");
+  const [qty, setQty] = useState("");
+  const [seal, setSeal] = useState("");
+  const [by, setBy] = useState(me.actor.person);
+  const [day, setDay] = useState(() => kwDayOf(new Date(now).toISOString()));
+  const [lab, setLab] = useState(last?.lab ?? "");
+  const ready = !!qty.trim() && !!seal.trim() && !!lab.trim() && !!day;
+  const save = () => { recordSample(me.actor, s.id, { line, ...(batch.trim() ? { batch: batch.trim() } : {}), qty: qty.trim(), seal: seal.trim(), drawnBy: by, on: homeAt(day, "09:00"), lab: lab.trim() }); onDone(); };
+  return (
+    <div className="space-y-2.5">
+      {work.lines.length > 1 && <div><label htmlFor="sm-line" className={label}>{say(AG_FILE_UI.goods)}</label>
+        <Select id="sm-line" value={line} onChange={(e) => setLine(Number(e.target.value))} className={cx(field, "py-2")}>{work.lines.map((l, i) => <option key={i} value={i}>{L(l.desc)}</option>)}</Select></div>}
+      <div className="grid gap-2 sm:grid-cols-3">
+        <div><label htmlFor="sm-batch" className={label}>{say(AG_SCREEN_UI.batch)}</label><input id="sm-batch" value={batch} onChange={(e) => setBatch(e.target.value)} className={cx(field, "ltr py-2")} /></div>
+        <div><label htmlFor="sm-qty" className={label}>{say(AG_SCREEN_UI.quantity)}</label><input id="sm-qty" value={qty} onChange={(e) => setQty(e.target.value)} className={cx(field, "py-2")} /></div>
+        <div><label htmlFor="sm-seal" className={label}>{say(AG_SCREEN_UI.sealNumber)}</label><input id="sm-seal" value={seal} onChange={(e) => setSeal(e.target.value)} className={cx(field, "ltr py-2")} /></div>
+      </div>
+      <div className="grid gap-2 sm:grid-cols-3">
+        <div><label htmlFor="sm-by" className={label}>{say(AG_SCREEN_UI.drawnBy)}</label>
+          <Select id="sm-by" value={by} onChange={(e) => setBy(e.target.value)} className={cx(field, "py-2")}>{people.map((p) => <option key={p.id} value={p.id}>{L(p.name)}</option>)}</Select></div>
+        <div><label htmlFor="sm-day" className={label}>{say(AG_SCREEN_UI.date)}</label><input id="sm-day" type="date" value={day} onChange={(e) => setDay(e.target.value)} className={cx(field, "py-2")} /></div>
+        <div><label htmlFor="sm-lab" className={label}>{say(AG_SCREEN_UI.laboratory)}</label><input id="sm-lab" value={lab} onChange={(e) => setLab(e.target.value)} className={cx(field, "py-2")} /></div>
+      </div>
+      <button disabled={!ready} onClick={save} className={btn.primary}>{say(AG_SCREEN_UI.recordTheSample)}</button>
+    </div>
+  );
+}
+
+/** What the laboratory found on a sample (`sample`: its number), or the inspector on the consignment (null), test by test, with the report. */
+function ResultsForm({ s, me, sample, tests, onDone }: { s: Shipment; me: Me; sample: number | null; tests: DeskTest[]; onDone: () => void }) {
+  const { L } = useT();
+  const say = useSay();
+  const now = useNow();
+  const [marks, setMarks] = useState<Record<string, boolean>>(() => Object.fromEntries(tests.flatMap((t) => (t.result ? [[t.test.en, t.result.pass]] : []))));
+  const [report, setReport] = useState("");
+  const [day, setDay] = useState(() => kwDayOf(new Date(now).toISOString()));
+  const marked = tests.filter((t) => t.test.en in marks);
+  const ready = !!report.trim() && marked.length > 0 && !!day;
+  const save = () => { recordResults(me.actor, s.id, sample, report.trim(), homeAt(day, "09:00"), marked.map((t) => ({ test: t.test.en, pass: marks[t.test.en] }))); onDone(); };
+  const key = `${sample ?? "i"}`;
+  return (
+    <div className="space-y-2.5">
+      <ul className="space-y-1.5">
+        {tests.map((t, i) => (
+          <li key={t.test.en} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-surface-solid px-3 py-2">
+            <span className="min-w-0 text-[13px]">{L(t.test)}</span>
+            <span className="flex gap-3 text-[12.5px]">
+              <label className="flex items-center gap-1.5"><input type="radio" name={`r-${key}-${i}`} checked={marks[t.test.en] === true} onChange={() => setMarks({ ...marks, [t.test.en]: true })} className="size-4" />{say(AG_SCREEN_UI.conforms)}</label>
+              <label className="flex items-center gap-1.5"><input type="radio" name={`r-${key}-${i}`} checked={marks[t.test.en] === false} onChange={() => setMarks({ ...marks, [t.test.en]: false })} className="size-4" />{say(AG_SCREEN_UI.doesNotConform)}</label>
+            </span>
+          </li>
+        ))}
+      </ul>
+      <div className="flex flex-wrap items-end gap-2">
+        <div className="min-w-0 flex-1"><label htmlFor={`rp-${key}`} className={label}>{say(AG_SCREEN_UI.reportNumber)}</label><input id={`rp-${key}`} value={report} onChange={(e) => setReport(e.target.value)} className={cx(field, "ltr py-2")} /></div>
+        <div><label htmlFor={`rd-${key}`} className={label}>{say(AG_SCREEN_UI.date)}</label><input id={`rd-${key}`} type="date" value={day} onChange={(e) => setDay(e.target.value)} className={cx(field, "w-auto py-2")} /></div>
+      </div>
+      <button disabled={!ready} onClick={save} className={btn.primary}>{say(sample === null ? AG_SCREEN_UI.recordTheInspection : AG_SCREEN_UI.recordTheResults)}</button>
+    </div>
   );
 }
 

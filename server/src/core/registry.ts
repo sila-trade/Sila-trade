@@ -325,7 +325,9 @@ export const TYPED = {
   setBackstop: spec(t(z.number().int().min(0).max(30)), () => ({}), { ws: ["agency"] }),
   viewAgencyFile: spec(t(id), onFile, { ws: ["agency"] }),
   markAgencyChecked: spec(t(id), onFile, { ws: ["agency"] }),
-  planAgency: spec(t(id, z.enum(AGENCY_PATHS), z.object({ on: iso, place: bi }).strict().optional()), onFile, { ws: ["agency"] }),
+  planAgency: spec(t(id, z.enum(AGENCY_PATHS), z.object({ on: iso, place: bi, ref: text(80).optional(), units: z.array(text(20)).max(100).optional(), inspector: id.optional(), cold: z.boolean().optional() }).strict().optional()), onFile, { ws: ["agency"] }),
+  recordSample: spec(t(id, z.object({ line: z.number().int().min(0).max(999), batch: text(80).optional(), qty: text(80), seal: text(80), drawnBy: id, on: iso, lab: text(200) }).strict()), onFile, { ws: ["agency"] }),
+  recordResults: spec(t(id, z.number().int().min(1).max(999).nullable(), text(80), iso, z.array(z.object({ test: text(400), pass: z.boolean() }).strict()).min(1).max(100)), onFile, { ws: ["agency"] }),
   recordOutcome: spec(t(id, z.enum(OUTCOMES), text(80), text(1000).optional()), onFile, { ws: ["agency"] }),
 
   // ---- companies, teams and appointments
