@@ -112,7 +112,7 @@ export const AG_SCREEN_UI = {
   made: b("made", "الإنتاج"),
   markTheDocumentsChecked: b("Mark the documents checked", "علّموا المستندات مراجَعةً"),
   missing: b("Missing: ", "ناقص: "),
-  missingTheConsignmentMayBe: b("Missing: the consignment may be held until it is put right", "ناقص: قد تُحجز الإرسالية حتى يُصحَّح"),
+  groundsToDetain: b("Grounds to detain: the consignment may be held until they are put right", "أسباب الحجز: قد تُحجز الإرسالية حتى تُصحَّح"),
   noConsignmentRefusedByYou: b("No consignment refused by you.", "لم ترفضوا أي شحنة له."),
   notNamed: b("Not named", "غير محدد"),
   notPlannedYet: b("Not planned yet", "لم يُخطط بعد"),

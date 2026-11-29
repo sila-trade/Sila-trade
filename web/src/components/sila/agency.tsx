@@ -6,7 +6,7 @@ import { useState } from "react";
 import { CalendarCheck, CheckCheck, ChevronDown, CircleCheck, CircleDashed, CircleX, FileText, ShieldBan, TriangleAlert } from "lucide-react";
 import { fmtDate, fmtNum, homeAt, kwDayOf } from "@/lib/format";
 import { containerList } from "@/lib/sila/engine";
-import { decisionOf, agencyScope, agencyChecks, agencyItems, agencyLines, deciders, forAgency, BOOKING, checkSummary, CLASS, isRefusal, kucasClass, lineRisk, measuresFor, measureText, needsBooking, outcomesOf, regimeOf, outcomeDetail, outcomeName, pathName, PLAN_RULES, planMeaning, refusals, RISK, sidesFor, suggestPath, type AgencyCheck } from "@/lib/sila/agency";
+import { decisionOf, goodsFor, agencyScope, agencyChecks, agencyItems, agencyLines, deciders, forAgency, BOOKING, checkSummary, CLASS, isRefusal, kucasClass, lineRisk, measuresFor, measureText, needsBooking, outcomesOf, regimeOf, outcomeDetail, outcomeName, pathName, PLAN_RULES, planMeaning, refusals, RISK, sidesFor, suggestPath, type AgencyCheck } from "@/lib/sila/agency";
 import { docOn, POSTS } from "@/lib/sila/catalog";
 import { seesDoc } from "@/lib/sila/view";
 import { hasArrived } from "@/lib/sila/engine";
@@ -56,7 +56,7 @@ export function AgencyRow({ s, st, inTodo }: { s: Shipment; st: State; inTodo?: 
   return (
     <Link href={`/agency/file/?id=${s.id}`} className="block px-5 py-3 hover:bg-surface-2">
       <div className="flex items-baseline justify-between gap-3">
-        <span className="min-w-0 text-[13.5px] font-semibold leading-snug">{L(s.goods)}</span>
+        <span className="min-w-0 text-[13.5px] font-semibold leading-snug">{L(goodsFor(st, s, me.org))}</span>
         <span className="shrink-0 text-[12.5px] font-medium">{fmtDate(s.eta, lang)}</span>
       </div>
       <div className="mt-0.5 flex items-baseline justify-between gap-3 text-[12px] text-muted">
@@ -357,7 +357,7 @@ function AllRules({ me, call }: { me: Me; call: Call }) {
 function Missing({ call }: { call: Call }) {
   const say = useSay();
   if (!call?.seizure?.length) return null;
-  return <div className="rounded-xl bg-bad-soft px-3 py-2.5"><div className="mb-1 text-[12px] font-medium text-bad">{say(AG_SCREEN_UI.missingTheConsignmentMayBe)}</div><Reasons rs={call.seizure} tone="bad" /></div>;
+  return <div className="rounded-xl bg-bad-soft px-3 py-2.5"><div className="mb-1 text-[12px] font-medium text-bad">{say(AG_SCREEN_UI.groundsToDetain)}</div><Reasons rs={call.seizure} tone="bad" /></div>;
 }
 function Why({ call }: { call: Call }) {
   const say = useSay();

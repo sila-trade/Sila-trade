@@ -47,7 +47,11 @@ The desks' own work below (booking, inspection, samples, results, outcomes) is b
   summarises Art. 54.4 in English as a certificate needing a date before production; the Arabic text in the corpus says
   the opposite and is the one followed: the consignment is detained when its health certificate was issued before the
   production date (54.4), when a health or halal certificate was issued after the shipping date (54.5, supplementary or
-  amended certificates aside), and when the meat was produced before its halal slaughter certificate's date (54.6).
+  amended certificates aside), and for the halal slaughter certificate's date against production (54.6). Art. 54.6 reads
+  "the production date before the halal slaughter certificate's date", which as written is what Art. 23 requires (the
+  certificate issued after the slaughter or production; Art. 26 likewise for a halal certificate): read with Art. 23 and
+  54.4, the ground is a certificate dated before the meat it certifies (manual run, 29 November: the literal reading
+  flagged every compliant meat file on PAFN's desk).
 - **Built:** booking, inspection, samples, results (§2); the health certificate's dates (54.4–54.5, already on the desk);
   the halal certificate's dates (54.5–54.6, 29 November), a ground to detain in the plan.
 - **To build:** the Raqeb registration number on the file, checked for presence (PAFN's register isn't public: no lookup,

@@ -2343,7 +2343,7 @@ export const MESSAGES = {
   "agencyRules.itemsBatches": { en: "{count}: {batches}", ar: "{count}: {batches}", p: { count: "msg", batches: "list" } },
   "agencyRules.issuedBeforeMade": { en: "Issued on {at}, before the goods were made ({made})", ar: "صدرت في {at}، قبل إنتاج البضاعة ({made})", p: { at: "date", made: "date" } },
   "agencyRules.issuedAfterShipped": { en: "Issued on {at}, after the goods shipped ({etd})", ar: "صدرت في {at}، بعد شحن البضاعة ({etd})", p: { at: "date", etd: "date" } },
-  "agencyRules.madeBeforeIssued": { en: "Issued on {at}, after the meat was produced ({made})", ar: "صدرت في {at}، بعد إنتاج اللحوم ({made})", p: { at: "date", made: "date" } },
+  "agencyRules.issuedBeforeMeat": { en: "Issued on {at}, before the meat was produced ({made})", ar: "صدرت في {at}، قبل إنتاج اللحوم ({made})", p: { at: "date", made: "date" } },
   "agencyRules.issuedNoEtd": { en: "Issued {at}; the shipping date isn't known yet", ar: "صدرت {at}؛ لم يُعرف موعد الشحن بعد", p: { at: "date" } },
   "agencyRules.issuedShipped": { en: "{number} · issued {at}; shipped {etd}", ar: "{number} · صدرت {at}؛ الشحن {etd}", p: { number: "code", at: "date", etd: "date" } },
   "agencyRules.inspectedNoEtd": { en: "Inspected {at}; the shipping date isn't known yet", ar: "فُحصت {at}؛ لم يُعرف موعد الشحن بعد", p: { at: "date" } },

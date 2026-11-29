@@ -1,5 +1,5 @@
 "use client";
-import { atAgency } from "@/lib/sila/policy";
+import { agencySees } from "@/lib/sila/policy";
 import { Fragment, Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { LedgerTimeline } from "@/components/ledger";
@@ -12,7 +12,6 @@ import { FileHeader } from "@/components/sila/file-view";
 import { DocModal } from "@/components/sila/paper";
 import { Questions } from "@/components/sila/questions";
 import { Card, CardHeader, Empty, TabBar, useHashTab } from "@/components/ui";
-import { forAgency } from "@/lib/sila/agency";
 import { isOpen } from "@/lib/sila/engine";
 import { useMe } from "@/lib/sila/me";
 import { viewAgencyFile } from "@/lib/sila/store";
@@ -44,7 +43,8 @@ function Inner() {
   const [planning, setPlanning] = useState(false);
   const now = useNow();
   const { tab, go, bar } = useHashTab(TABS);
-  const s = me?.st.shipments.find((x) => x.id === id && atAgency(x, me.org.id) && !x.cancelled && forAgency(me.st, x, me.org));
+  // (the file it reads: one sent to it, or in the preview one customs has with its goods; policy.ts agencySees)
+  const s = me?.st.shipments.find((x) => x.id === id && agencySees(me.st, me.actor, x));
   const meId = me?.person.id;
   useEffect(() => { if (s && me) viewAgencyFile(me.actor, s.id); }, [s?.id, meId]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!me) return null;

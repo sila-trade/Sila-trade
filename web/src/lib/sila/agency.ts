@@ -12,7 +12,7 @@ import { LIVE_ANIMALS } from "./regulation/lists";
 import { agencyOwn } from "./gov";
 import { docsOf } from "./regulation";
 import { authoritiesOf, authority, authorityOf, type BodyId, bodyName, bodyOf, type Cite, cite, citeText, isFoodBy } from "./law";
-import { dotted, lineOf } from "./tariff";
+import { dotted, goodsName, lineOf } from "./tariff";
 import { finalOutcome, type AgencyPath, type AgencySide, type ChecklistItem, type DocType, type Line, type Measure, type Org, type Outcome, type Shipment, type State } from "./types";
 
 /** an agency as a sentence names it: in full, with the abbreviation it goes by (the Public Authority for Food and Nutrition (PAFN)) */
@@ -179,6 +179,14 @@ export const previewDesk = (st: Pick<State, "docs">, s: Shipment, o?: Org) =>
 /** The goods lines that need the agency (all of them for KUCAS goods the tariff lists under a decree). */
 export function agencyLines(st: Pick<State, "docs">, s: Shipment, o: Org) {
   return linesOf(st, s).filter((l) => { const kw = lineOf(l.hs); return (kw?.agencies ?? []).some((a) => o.agencies?.includes(a)) || (!!regimeOf(o)?.decreeLines && kw?.decree !== undefined); });
+}
+
+/** The file's goods as `reader` reads them, by the one formula that names a file's goods (tariff.ts goodsName): an
+ * agency, those it releases (the meat for PAFN, not the lamps on the same file; manual run, 29 November); everyone else,
+ * and an agency with none of its own on the file, the file's name. `whole`: not cut short (the file's own title). */
+export function goodsFor(st: Pick<State, "docs">, s: Shipment, reader?: Pick<Org, "kind" | "agencies" | "id"> & Partial<Org>, whole = false): Bi {
+  const kw = reader?.kind === "agency" ? agencyLines(st, s, reader as Org).map((l) => lineOf(l.hs)).filter((x): x is NonNullable<typeof x> => !!x) : [];
+  return kw.length ? goodsName(kw, whole) : whole ? s.goodsWhole ?? s.goods : s.goods;
 }
 
 /** The checklist items the agency approves, and the certificates it looks at, in that order. */
@@ -416,11 +424,15 @@ function pafnChecks(st: State, s: Shipment, o: Org): AgencyCheck[] {
     // the day the meat was produced (no meat produced before it)
     if (halal?.date) {
       const meat = food.filter((l) => onList(MEAT_HS, l.hs)), first = meat.map((l) => l.produced).filter(Boolean).sort()[0];
-      const late = !!s.etd && kwDay(halal.date) > kwDay(s.etd), before = !!first && kwDay(first) < kwDay(halal.date);
-      out.push({ key: "halal-dates", doc: "HALAL", ...by(art6("54.5", ...(meat.length ? ["54.6"] : []))),
-        label: meat.length ? b("Halal slaughter certificate issued by production and before shipping", "شهادة الذبح الحلال صادرة بحلول الإنتاج وقبل الشحن") : b("Halal certificate issued before shipping", "شهادة الحلال صادرة قبل الشحن"),
+      // (issued after the meat was produced, as Art. 23 and 26 require of it, and by the day it shipped: Art. 54.6 lists
+      // "the production date before the halal slaughter certificate's date", which read as written is the case Art. 23
+      // requires; read with it, the ground is a certificate dated before the meat it certifies, as 54.4 says of the health
+      // certificate; research/29_WAVE1_DESKS.md)
+      const late = !!s.etd && kwDay(halal.date) > kwDay(s.etd), early = !!first && kwDay(halal.date) < kwDay(first);
+      out.push({ key: "halal-dates", doc: "HALAL", ...by(art6("54.5", ...(meat.length ? ["23", "54.6"] : []))),
+        label: meat.length ? b("Halal slaughter certificate issued after production and by shipping", "شهادة الذبح الحلال صادرة بعد الإنتاج وبحلول الشحن") : b("Halal certificate issued before shipping", "شهادة الحلال صادرة قبل الشحن"),
         ...(late ? { state: "fail" as const, detail: spelled(renderBi(msg("agencyRules.issuedAfterShipped", { at: { date: halal.date }, etd: { date: s.etd! } }))) }
-          : before ? { state: "fail" as const, detail: spelled(renderBi(msg("agencyRules.madeBeforeIssued", { at: { date: halal.date }, made: { date: first } }))) }
+          : early ? { state: "fail" as const, detail: spelled(renderBi(msg("agencyRules.issuedBeforeMeat", { at: { date: halal.date }, made: { date: first } }))) }
           : { state: "pass" as const, detail: s.etd ? renderBi(msg("agencyRules.issuedShipped", { number: { code: halal.number }, at: { date: halal.date }, etd: { date: s.etd } })) : renderBi(msg("agencyRules.issuedNoEtd", { at: { date: halal.date } })) }) });
     }
   }

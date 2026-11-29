@@ -7,7 +7,8 @@ import type { Doc, DocType, Shipment, State } from "@core/types";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 
 // PAFN's grounds to detain a consignment for its halal certificate's dates (Resolution 6/2023 Art. 54.5–54.6): issued
-// after the goods shipped, or, for meat, a halal slaughter certificate issued after the meat was produced.
+// after the goods shipped, or, for meat, a halal slaughter certificate dated before the meat it certifies was produced
+// (Art. 23: its issue date after the slaughter or production; the manual run of 29 November found the reverse flagged).
 
 const AT = "2026-10-01T09:00:00.000Z";
 let st: State;
@@ -32,12 +33,14 @@ function chicken(issued: string): Shipment {
 const dates = (s: Shipment) => agencyChecks(st, s, st.orgs.pafn).find((c) => c.key === "halal-dates");
 
 describe("the halal certificate's dates on PAFN's desk", () => {
-  it("issued at slaughter, before production and shipping: passes", () => {
-    expect(dates(chicken("2026-08-30T09:00:00.000Z"))?.state).toBe("pass");
+  it("issued after the meat was produced and before it shipped: passes", () => {
+    expect(dates(chicken("2026-09-05T09:00:00.000Z"))?.state).toBe("pass");
+    // (on the day it was produced too)
+    expect(dates(chicken("2026-09-01T15:00:00.000Z"))?.state).toBe("pass");
   });
-  it("issued after the meat was produced: a ground to detain it, said in the plan", () => {
-    const s = chicken("2026-09-05T09:00:00.000Z");
-    expect(dates(s)).toMatchObject({ state: "fail", detail: { en: expect.stringMatching(/after the meat was produced/) } });
+  it("issued before the meat was produced: a ground to detain it, said in the plan", () => {
+    const s = chicken("2026-08-30T09:00:00.000Z");
+    expect(dates(s)).toMatchObject({ state: "fail", detail: { en: expect.stringMatching(/before the meat was produced/), ar: expect.stringMatching(/قبل إنتاج اللحوم/) } });
     expect(suggestPath(st, s, st.orgs.pafn)?.seizure?.some((r) => /halal certificate is dated wrongly/.test(r.text.en))).toBe(true);
   });
   it("issued after the goods shipped: a ground to detain it", () => {
