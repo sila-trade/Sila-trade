@@ -12,9 +12,10 @@ import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 import { agencyOrgsOf } from "../src/core/rows";
 import { seatOpens } from "../src/http/caller";
 
-// The agencies' desks in preview (env.ts agencyPreview; research/29_WAVE1_DESKS.md §1): on Test the agencies see their
-// files and act on their own desks, and nothing they do reaches the trade, the broker or customs. Proved here on every
-// other party's view of the file, and on their notices and e-mails, before and after the desk's acts.
+// The agencies' desks in preview (env.ts agencyPreview; research/29_WAVE1_DESKS.md §1): on Test each agency sees the
+// files its goods are for, view only, and the trade's workflow doesn't know it is there: every other party's view, and
+// their notices and e-mails, are the same with the preview on or off. The desk's own work (its booking, samples, results
+// and outcome) is built for when agencies act on Sila, and tested so below.
 
 const AT = "2026-10-01T09:00:00.000Z";
 const imp = { org: "gulf", person: "p-fatima" }, broker = { org: "mirqab", person: "p-khalid" }, supplier = { org: "ningbo", person: "p-chen" };
@@ -53,23 +54,56 @@ function deskWorkDone(id: string, fail = false) {
 const others = () => OTHERS.map((o) => { const v = viewFor(st, o);
   return JSON.stringify({ view: { ...v, audit: v.audit.filter((e) => e.ws !== "agency") }, notices: st.notices.filter((n) => n.org === o), mails: st.mails.filter((m) => m.to === o) }); });
 
-describe("agency desks in preview", () => {
-  it("the desk checks, plans with its booking, and records its outcome; no other party sees, hears or waits on any of it", () => {
+describe("agency desks in preview: view only", () => {
+  it("the file reaches the desk, which sees it; the trade's views, notices and e-mails are as with the preview off", () => {
     const id = sentIn();
     expect(agencyFiles(st, st.orgs.pafn).map((s) => s.id)).toContain(id);
-    const before = others(), approval = JSON.stringify(file(id).checklist);
-    COMMANDS.markAgencyChecked(st, pafn(), id);
-    COMMANDS.planAgency(st, pafn(), id, "sample", { on: "2026-10-20T09:00:00.000Z", place: { en: "Shuwaikh inspection yard", ar: "ساحة التفتيش في الشويخ" }, ref: "PAFN-B-77", inspector: "p-ahmad", cold: true });
-    deskWorkDone(id);
-    COMMANDS.recordOutcome(st, pafn(), id, "released", "PAFN-R-1");
-    expect(others()).toEqual(before);
-    // the food release stays on PAFN's desk: the trade's approval row is as it was
-    expect(JSON.stringify(file(id).checklist)).toBe(approval);
-    // the desk has all of it, and its own history lines
-    const mine = viewFor(st, "pafn").shipments.find((s) => s.id === id)!;
-    expect(mine.agencies?.pafn?.checked && mine.agencies.pafn.plan?.path && mine.agencies.pafn.booked?.place.en && mine.agencies.pafn.outcome?.ref).toBe("PAFN-R-1");
-    expect(mine.events.filter((e) => e.audience === "desk").length).toBe(6);
+    expect(viewFor(st, "pafn").shipments.map((s) => s.id)).toContain(id);
+    const on = others();
+    setEnv({ agencyPreview: false });
+    expect(others()).toEqual(on);
+    // (and none was sent to anyone but the desk for it)
+    resetEnv(); st = seed(AT);
+    const id2 = sentIn();
+    const count = (o: string) => [st.notices.filter((n) => n.org === o).length, st.mails.filter((m) => m.to === o).length];
+    const off = OTHERS.map(count);
+    resetEnv(); st = seed(AT); setEnv({ agencyPreview: true });
+    expect(sentIn()).toBe(id2);
+    expect(OTHERS.map(count)).toEqual(off);
   });
+
+  it("every act of the desk is refused: it views, and decides in its own system", () => {
+    const id = sentIn();
+    const head = Object.values(st.people).find((p) => p.org === "pafn" && p.admin)?.id ?? pafn().person;
+    const at = { on: "2026-10-20T09:00:00.000Z", place: { en: "Yard", ar: "ساحة" } };
+    const acts: [string, () => unknown][] = [
+      ["check", () => COMMANDS.markAgencyChecked(st, pafn(), id)],
+      ["plan", () => COMMANDS.planAgency(st, pafn(), id, "sample", at)],
+      ["sample", () => COMMANDS.recordSample(st, pafn(), id, { line: 0, qty: "1 kg", seal: "S-1", drawnBy: pafn().person, on: AT, lab: "Lab" })],
+      ["results", () => COMMANDS.recordResults(st, pafn(), id, null, "INS-1", AT, [{ test: "x", pass: true }])],
+      ["outcome", () => COMMANDS.recordOutcome(st, pafn(), id, "released", "PAFN-R-1")],
+      ["ask a question", () => COMMANDS.askQuestion(st, pafn(), id, { en: "Which cold store?", ar: "أي مخزن مبرد؟" })],
+      ["ask for documents", () => COMMANDS.askDocuments(st, pafn(), id, [{ type: "PL", text: { en: "A corrected one", ar: "نسخة مصحّحة" } }])],
+      ["set when files reach it", () => COMMANDS.setBackstop(st, { org: "pafn", person: head }, 10)],
+    ];
+    const before = JSON.stringify(file(id));
+    for (const [what, act] of acts) expect(act, what).toThrow(expect.objectContaining({ code: "view_only" }));
+    expect(JSON.stringify(file(id))).toBe(before);
+  });
+
+  it("on the server: the desk's seat opens, and the file is written as reaching the desk, so its desk lists it", () => {
+    const id = sentIn();
+    expect(seatOpens(st.orgs.pafn)).toBe(true);
+    expect(agencyOrgsOf(file(id), { st })).toEqual(["pafn"]);
+    setEnv({ agencyPreview: false });
+    expect(seatOpens(st.orgs.pafn)).toBe(false);
+    expect(agencyOrgsOf(file(id), { st })).toEqual([]);
+  });
+
+});
+
+describe("the desk's own work, once agencies act on Sila", () => {
+  beforeEach(() => { resetEnv(); st = seed(AT); setEnv({ agencies: true, agenciesAct: true }); });
 
   it("the booking, the samples and what the laboratory and the inspector found, step by step", () => {
     const id = sentIn();
@@ -117,36 +151,4 @@ describe("agency desks in preview", () => {
     expect(plan.meta!.extra!.en).toMatch(/In quarantine until/);
   });
 
-  it("a refusal on the desk leaves the supplier's record as it was", () => {
-    const id = sentIn();
-    const record = JSON.stringify(st.orgs.ningbo.refused ?? []);
-    COMMANDS.recordOutcome(st, pafn(), id, "reexport", "PAFN-X-1");
-    expect(JSON.stringify(st.orgs.ningbo.refused ?? [])).toBe(record);
-  });
-
-  it("what would reach the trade is refused, with where to do it", () => {
-    const id = sentIn();
-    const head = Object.values(st.people).find((p) => p.org === "pafn" && p.admin)?.id ?? pafn().person;
-    const acts: [string, () => unknown][] = [
-      ["ask a question", () => COMMANDS.askQuestion(st, pafn(), id, { en: "Which cold store?", ar: "أي مخزن مبرد؟" })],
-      ["ask for documents", () => COMMANDS.askDocuments(st, pafn(), id, [{ type: "PL", text: { en: "A corrected one", ar: "نسخة مصحّحة" } }])],
-      ["set when files reach it", () => COMMANDS.setBackstop(st, { org: "pafn", person: head }, 10)],
-    ];
-    for (const [what, act] of acts) expect(act, what).toThrow(expect.objectContaining({ code: "desk_only" }));
-  });
-
-  it("on the server: the desk's seat opens, and the file is written as reaching the desk, so its desk lists it", () => {
-    const id = sentIn();
-    expect(seatOpens(st.orgs.pafn)).toBe(true);
-    expect(agencyOrgsOf(file(id), { st })).toEqual(["pafn"]);
-    setEnv({ agencyPreview: false });
-    expect(seatOpens(st.orgs.pafn)).toBe(false);
-    expect(agencyOrgsOf(file(id), { st })).toEqual([]);
-  });
-
-  it("with the preview off, the desk only views, as before", () => {
-    setEnv({ agencyPreview: false });
-    const id = sentIn();
-    expect(() => COMMANDS.markAgencyChecked(st, pafn(), id)).toThrow(expect.objectContaining({ code: "view_only" }));
-  });
 });

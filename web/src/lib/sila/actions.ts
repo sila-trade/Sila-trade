@@ -11,7 +11,7 @@ import { filesUnder } from "./regulation/impact";
 import { type CircularReading, proposes, readCircular } from "./regulation/circular";
 import { placeCheck, placeOf, placeOn } from "./places";
 import { entryProblem } from "./entry-rules";
-import { agenciesAct, agenciesOn, agencyDesksOn, agencyPreview, clock, digest, eblOn, fabricating, fileRef, helpOn, newToken, nowIso, partialState } from "./env";
+import { agenciesAct, agenciesOn, agencyDesksOn, clock, digest, eblOn, fabricating, fileRef, helpOn, newToken, nowIso, partialState } from "./env";
 import { agencyOf, permitsFirst } from "./process";
 import { agencyDecides, agencyDue, agencyScope, agencyWhen, bodyOf, BOOKING, bookingKind, finalFor, forAgency, isRefusal, lawRequires, measuresFor, measureText, outcomeName, outcomesOf, pathName } from "./agency";
 import { citeText, AGENCY_BODIES, authority, bodyShort, DESKS } from "./law";
@@ -7252,11 +7252,10 @@ export function setPostConfig(st: State, a: Actor, post: string, c: { notice: nu
   st.posts[post] = c.notice ? { notice: c.notice, noticeBy: { at: now(), by: a.person } } : {};
 }
 
-/** Agencies only view on Sila unless they act there (env.ts): an act of theirs is refused, with where it is made. In the
- * preview, an act that stays on the agency's own desk (`onDesk`) is taken; one that reaches the trade isn't. */
-function viewOnly(st: State, a: Actor, onDesk = false) {
-  if (agenciesAct() || st.orgs[a.org]?.kind !== "agency" || (onDesk && agencyPreview())) return;
-  need(!agencyPreview(), "desk_only", "In the preview your work stays on your desk: ask the trade in your own system", "في المعاينة يبقى عملكم في مكتبكم: اطلبوا من التجار في نظامكم");
+/** Agencies only view on Sila unless they act there (env.ts), in the preview too: an act of theirs is refused, with
+ * where it is made. */
+function viewOnly(st: State, a: Actor) {
+  if (agenciesAct() || st.orgs[a.org]?.kind !== "agency") return;
   need(false, "view_only", "Your desk shows the file; the decision is made and recorded in your own system", "يعرض مكتبكم الملف؛ ويُتخذ القرار ويُسجَّل في نظامكم");
 }
 
@@ -7575,7 +7574,7 @@ const deskActor = (o: Org): Bi & { org?: string } => (agenciesAct() ? o.short : 
 const deskAudience = (): "gov" | "desk" => (agenciesAct() ? "gov" : "desk");
 /** The agency checked the documents before arrival. Not a release: that is given in the agency's own system. */
 export function markAgencyChecked(st: State, a: Actor, shipId: string) {
-  viewOnly(st, a, true);
+  viewOnly(st, a);
   const s = ship(st, shipId), o = st.orgs[a.org];
   need(o?.kind === "agency" && agencySees(st, a, s), "not_visible", "The file isn't sent to your agency, or its goods aren't yours to release", "الملف غير مرسل إلى جهتكم أو بضاعته ليست من اختصاصكم");
   const decided = s.agencies?.[a.org]?.outcome;
@@ -7592,7 +7591,7 @@ export function markAgencyChecked(st: State, a: Actor, shipId: string) {
  * itself is made in the agency's own system.
  */
 export function planAgency(st: State, a: Actor, shipId: string, path: AgencyPath, booking?: Booking) {
-  viewOnly(st, a, true);
+  viewOnly(st, a);
   const s = ship(st, shipId), o = st.orgs[a.org];
   need(agencySees(st, a, s), "not_visible", "The file isn't sent to your agency, or its goods aren't yours to release", "الملف غير مرسل إلى جهتكم أو بضاعته ليست من اختصاصكم");
   need(canPlanAgency(st, a, s) && !!agencyScope(o)?.paths.includes(path), "no_plan", "Your agency's scheme has no such plan on Sila: it decides in its own system", "لا توجد هذه الخطة في نظام جهتكم على صلة: تبتّ في نظامها");
@@ -7633,7 +7632,7 @@ function onTheGoods(st: State, a: Actor, s: Shipment) {
  * the seal on it, who drew it and when, and the laboratory it went to. Drawn under a plan for samples.
  */
 export function recordSample(st: State, a: Actor, shipId: string, x: { line: number; batch?: string; qty: string; seal: string; drawnBy: string; on: string; lab: string }) {
-  viewOnly(st, a, true);
+  viewOnly(st, a);
   const s = ship(st, shipId), o = onTheGoods(st, a, s);
   const side = sideOf(s, a.org);
   need(canRecordSamples(st, a, s), "no_samples", "Samples are drawn under a plan for samples: plan it first", "تُسحب العينات وفق خطة لأخذ العينات: خطّطوا لها أولاً");
@@ -7653,7 +7652,7 @@ export function recordSample(st: State, a: Actor, shipId: string, x: { line: num
  * test, with the report and its day. A test recorded again (the laboratory repeated it) reads by the latest.
  */
 export function recordResults(st: State, a: Actor, shipId: string, sample: number | null, report: string, on: string, marks: { test: string; pass: boolean }[]) {
-  viewOnly(st, a, true);
+  viewOnly(st, a);
   const s = ship(st, shipId), o = onTheGoods(st, a, s);
   need(canRecordResults(st, a, s), "no_plan", "Results are recorded under the plan for the goods: plan it first", "تُسجّل النتائج وفق الخطة للبضاعة: خطّطوا لها أولاً");
   const side = sideOf(s, a.org), work = deskWork(st, s, o);
@@ -7676,7 +7675,7 @@ export function recordResults(st: State, a: Actor, shipId: string, sample: numbe
  * here with its reference. A refusal goes on the supplier's record: its next food consignments are high risk for a year.
  */
 export function recordOutcome(st: State, a: Actor, shipId: string, kind: Outcome, ref: string, note = "") {
-  viewOnly(st, a, true);
+  viewOnly(st, a);
   const s = ship(st, shipId), o = st.orgs[a.org];
   need(agencySees(st, a, s), "not_visible", "The file isn't sent to your agency, or its goods aren't yours to release", "الملف غير مرسل إلى جهتكم أو بضاعته ليست من اختصاصكم");
   need(outcomesOf(o).includes(kind), "not_an_outcome", "That isn't an outcome your agency decides", "ليست هذه نتيجة تقررها جهتكم");

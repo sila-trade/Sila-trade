@@ -6,15 +6,19 @@ the owner's seats beside the brokerage's on Test; the agencies' work stays off t
 
 ## 1. How the desks run on Test (preview)
 
-Both agency settings are off on Test and Production today (`env.ts`): no file reaches an agency, and no trade screen
-names one. Turning `agencies` on would change the trade's screens (who releases each tariff line, the file's wording),
-and `agenciesAct` would let an agency's acts reach the trade's path. So a third setting, **agency preview**:
+The owner's word of 29 November: on Test the agencies have desks and seats, **view only**, and they are in no way part of
+the workflow. So the agency preview (`env.ts agencyPreview`, the server's `AGENCY_PREVIEW`, on wherever the sandbox is):
 
-- Files reach the six wave 1 desks, which see them, check them, plan, book, record samples, results and outcomes.
-- Nothing an agency does reaches the importer, the broker, customs, the banks or the carriers: no notice, no e-mail,
-  no line on their screens, nothing their steps or the declaration's approval wait on. Their screens read as today.
-- Proof: every walk run with preview on records the same notices and e-mails for every party but the agencies.
-- The owner's seats: one at each wave 1 desk, beside the brokerage seat (on Test, once its keys are reachable again).
+- Each wave 1 desk sees the files its goods are for once customs has them: the documents customs sees, Sila's checks
+  against the agency's rules, and the plan those rules give. Its seats open (`http/caller.ts seatOpens`).
+- The desk takes no act: checking, planning, booking, samples, results, outcomes, questions and document requests are
+  all refused, as with agencies off.
+- Nothing reaches the importer, the broker, customs, the banks or the carriers: their screens, notices and e-mails are
+  the same with the preview on or off (`server/test/agency-preview.test.ts`).
+- The owner's seats: one at each wave 1 desk, on the sign-in that holds the owner's brokerage seat on Test (added 29
+  November).
+
+The desks' own work below (booking, inspection, samples, results, outcomes) is built for when agencies act on Sila.
 
 ## 2. What every desk gets
 

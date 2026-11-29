@@ -96,12 +96,12 @@ export const inSandbox = () => !!env.sandbox;
 export const eblOn = () => env.ebl !== false;
 export const agenciesAct = () => !!env.agenciesAct;
 export const agenciesOn = () => !!env.agencies;
-/** Agency desks in preview: they act on their own desks, and nothing they do reaches anyone else (env.ts agencyPreview). */
+/** Agency desks in preview (Test): each sees the files its goods are for, view only; the trade's workflow doesn't know them. */
 export const agencyPreview = () => !!env.agencyPreview && !env.agenciesAct;
-/** Agency desks exist (their workspace, the notices on their desks, the admin's lists): agencies on Sila, or in preview. */
+/** Agency desks exist (their workspace, their seats, the admin's lists): agencies on Sila, or in preview. */
 export const agencyDesksOn = () => !!env.agencies || !!env.agencyPreview;
-/** Agencies act on their own desks: acting on Sila, or in preview, where their acts stay on their desks. */
-export const agencyDeskActs = () => !!env.agenciesAct || !!env.agencyPreview;
+/** Agencies act on their own desks: only once they act on Sila (never in the preview, where they view). */
+export const agencyDeskActs = () => !!env.agenciesAct;
 export const afterFilingOn = () => !!env.afterFiling;
 export const helpOn = () => !!env.help;
 export function resetEnv() { env = DEFAULTS; }
