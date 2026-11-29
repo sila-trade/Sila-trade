@@ -1,5 +1,5 @@
 "use client";
-import { agenciesAct, agenciesOn } from "@/lib/sila/env";
+import { agenciesAct, agencyDesksOn } from "@/lib/sila/env";
 import { useState } from "react";
 import { Search } from "lucide-react";
 import { Badge, btn, Card, cx, Empty, field, label, Modal, PageHeader, Select, Tabs, Td, Th } from "@/components/ui";
@@ -74,7 +74,7 @@ export default function Organisations() {
   // (customs, the agencies and Sila aren't parties to a file: their count would read as none)
   const onFiles = (o: Org) => o.kind !== "customs" && o.kind !== "agency" && o.kind !== "operator";
   // the bodies the tariff names for releases that aren't on Sila yet
-  const offBodies = !agenciesOn() ? [] : AGENCY_BODIES.filter((x) => !orgs.some((o) => o.kind === "agency" && authority(o) === x.id));
+  const offBodies = !agencyDesksOn() ? [] : AGENCY_BODIES.filter((x) => !orgs.some((o) => o.kind === "agency" && authority(o) === x.id));
   return (
     <>
       <PageHeader title={say(AD_ORGANISATIONS_UI.allOrganisations)}
@@ -95,7 +95,7 @@ export default function Organisations() {
         { value: "trading", label: say(AD_ORGANISATIONS_UI.trading), count: orgs.filter((o) => o.kind === "trading").length },
         { value: "broker", label: say(AD_ORGANISATIONS_UI.brokers), count: orgs.filter((o) => o.kind === "broker").length },
         { value: "customs", label: say(AD_ORGANISATIONS_UI.customs), count: orgs.filter((o) => o.kind === "customs").length },
-        ...(agenciesOn() ? [{ value: "agency" as const, label: say(AD_ORGANISATIONS_UI.agencies), count: orgs.filter((o) => o.kind === "agency").length }] : []),
+        ...(agencyDesksOn() ? [{ value: "agency" as const, label: say(AD_ORGANISATIONS_UI.agencies), count: orgs.filter((o) => o.kind === "agency").length }] : []),
         { value: "carrier", label: say(AD_ORGANISATIONS_UI.carriersAndAgents), count: orgs.filter((o) => o.kind === "carrier").length },
         { value: "bank", label: say(AD_ORGANISATIONS_UI.banks), count: orgs.filter((o) => o.kind === "bank").length },
       ]} /></div>

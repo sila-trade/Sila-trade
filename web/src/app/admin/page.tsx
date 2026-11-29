@@ -1,5 +1,5 @@
 "use client";
-import { agenciesOn } from "@/lib/sila/env";
+import { agencyDesksOn } from "@/lib/sila/env";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ArrowUpRight, Building2, CircleCheck, Files, Radar, ShieldCheck, type LucideIcon } from "lucide-react";
@@ -59,7 +59,7 @@ export default function AdminHome() {
     { key: "broker", label: say(AD_ADMIN_UI.brokerages), n: orgs.filter((o) => o.kind === "broker").length },
     { key: "carrier", label: say(AD_ADMIN_UI.carriersAndAgents), n: orgs.filter((o) => o.kind === "carrier").length },
     { key: "bank", label: say(AD_ADMIN_UI.banks), n: orgs.filter((o) => o.kind === "bank").length },
-    { key: "gov", label: agenciesOn() ? say(AD_ADMIN_UI.customsAndAgencies) : say(AD_ADMIN_UI.customs), n: orgs.filter((o) => o.kind === "customs" || (o.kind === "agency" && agenciesOn())).length },
+    { key: "gov", label: agencyDesksOn() ? say(AD_ADMIN_UI.customsAndAgencies) : say(AD_ADMIN_UI.customs), n: orgs.filter((o) => o.kind === "customs" || (o.kind === "agency" && agencyDesksOn())).length },
   ];
   return (
     <>

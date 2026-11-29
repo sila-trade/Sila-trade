@@ -11,7 +11,7 @@ import { filesUnder } from "./regulation/impact";
 import { type CircularReading, proposes, readCircular } from "./regulation/circular";
 import { placeCheck, placeOf, placeOn } from "./places";
 import { entryProblem } from "./entry-rules";
-import { agenciesAct, agenciesOn, clock, digest, eblOn, fabricating, fileRef, helpOn, newToken, nowIso, partialState } from "./env";
+import { agenciesAct, agenciesOn, agencyDesksOn, agencyPreview, clock, digest, eblOn, fabricating, fileRef, helpOn, newToken, nowIso, partialState } from "./env";
 import { agencyOf, permitsFirst } from "./process";
 import { agencyDecides, agencyDue, agencyScope, agencyWhen, bodyOf, BOOKING, bookingKind, finalFor, forAgency, isRefusal, lawRequires, measuresFor, measureText, outcomeName, outcomesOf, pathName } from "./agency";
 import { citeText, AGENCY_BODIES, authority, bodyShort, DESKS } from "./law";
@@ -706,7 +706,7 @@ type Said = Words | ((asks: string[]) => Words);
 function notify(st: State, ws: Ws, org: string, saying: Said, sayingMore: Said, href: string, to?: NoticeTo) {
   // a company Sila removed hears nothing more; nor does an agency's desk while agencies are set aside (none opens: it
   // would only gather notices, and its people e-mails, from the files it was on before)
-  if (st.orgs[org]?.removed || (st.orgs[org]?.kind === "agency" && !agenciesOn())) return;
+  if (st.orgs[org]?.removed || (st.orgs[org]?.kind === "agency" && !agencyDesksOn())) return;
   // (a command's notice of an act told from its row: the row tells it (tellActs))
   // (kept aside while the command runs, and sent after it unless the table told that company of that act: tellActs)
   if (to?.act && held && fromRow(to.act)) { const id = to.shipment ?? href.match(/[?&]id=([^&]+)/)?.[1];
@@ -6467,7 +6467,7 @@ export function addOrg(st: State, a: Actor, d: NewOrg): string | undefined {
   need(canAddOrg(st, a), "not_sila", "Only Sila's staff add to the directory", "لا يضيف إلى الدليل إلا موظفو صلة");
   if (d.kind === "agency") {
     // (agencies are set aside in the MVP: no desk opens for one: docs/build/MVP-PLAN.md §1)
-    need(agenciesOn(), "agencies_set_aside", "Agencies don't have desks on Sila yet", "لا مكاتب للجهات الحكومية على صلة بعد");
+    need(agencyDesksOn(), "agencies_set_aside", "Agencies don't have desks on Sila yet", "لا مكاتب للجهات الحكومية على صلة بعد");
     const body = AGENCY_BODIES.find((x) => x.id === d.body);
     need(body, "not_a_body", "Pick a body that acts on a file before the goods arrive: only those have a desk on Sila", "اختاروا جهة تعمل على الملف قبل وصول البضاعة: لا مكتب على صلة إلا لها");
     const known = Object.values(st.orgs).find((o) => o.kind === "agency" && !o.removed && authority(o) === body.id);
@@ -7181,7 +7181,7 @@ const noticeFile = (st: Pick<State, "shipments">, n: Pick<Notice, "href">) => {
 export function sendDigests(st: State, _a: Actor) {
   const at = now(), day = clock(), today = kwDay(at);
   for (const p of Object.values(st.people)) {
-    if (p.left || !p.email || p.daily === false || !st.orgs[p.org] || byLink(st, p.org) || (st.orgs[p.org].kind === "agency" && !agenciesOn())) continue;
+    if (p.left || !p.email || p.daily === false || !st.orgs[p.org] || byLink(st, p.org) || (st.orgs[p.org].kind === "agency" && !agencyDesksOn())) continue;
     const ws = wsOf(st, p.org);
     // (a company's files are its people's own in a trading company and a brokerage; customs and the agencies work as one desk)
     const own = (s: Shipment | undefined) => !s || !(ws === "trade" || ws === "broker") || ownFile(st, s, p);
@@ -7251,9 +7251,12 @@ export function setPostConfig(st: State, a: Actor, post: string, c: { notice: nu
   st.posts[post] = c.notice ? { notice: c.notice, noticeBy: { at: now(), by: a.person } } : {};
 }
 
-/** Agencies only view on Sila unless they act there (env.ts): an act of theirs is refused, with where it is made. */
-function viewOnly(st: State, a: Actor) {
-  need(agenciesAct() || st.orgs[a.org]?.kind !== "agency", "view_only", "Your desk shows the file; the decision is made and recorded in your own system", "يعرض مكتبكم الملف؛ ويُتخذ القرار ويُسجَّل في نظامكم");
+/** Agencies only view on Sila unless they act there (env.ts): an act of theirs is refused, with where it is made. In the
+ * preview, an act that stays on the agency's own desk (`onDesk`) is taken; one that reaches the trade isn't. */
+function viewOnly(st: State, a: Actor, onDesk = false) {
+  if (agenciesAct() || st.orgs[a.org]?.kind !== "agency" || (onDesk && agencyPreview())) return;
+  need(!agencyPreview(), "desk_only", "In the preview your work stays on your desk: ask the trade in your own system", "في المعاينة يبقى عملكم في مكتبكم: اطلبوا من التجار في نظامكم");
+  need(false, "view_only", "Your desk shows the file; the decision is made and recorded in your own system", "يعرض مكتبكم الملف؛ ويُتخذ القرار ويُسجَّل في نظامكم");
 }
 
 /**
@@ -7566,16 +7569,19 @@ export function viewAgencyFile(st: State, a: Actor, shipId: string) {
   audit(st, a, "agency", renderBi(msg("audit.viewAgencyFile.1", { id: { code: `${s.id}` } })));
 }
 
+/** An agency's step on its desk: under its name, for everyone who reads the government side, or in the preview its own. */
+const deskActor = (o: Org): Bi & { org?: string } => (agenciesAct() ? o.short : { ...o.short, org: o.id });
+const deskAudience = (): "gov" | "desk" => (agenciesAct() ? "gov" : "desk");
 /** The agency checked the documents before arrival. Not a release: that is given in the agency's own system. */
 export function markAgencyChecked(st: State, a: Actor, shipId: string) {
-  viewOnly(st, a);
+  viewOnly(st, a, true);
   const s = ship(st, shipId), o = st.orgs[a.org];
   need(o?.kind === "agency" && agencySees(st, a, s), "not_visible", "The file isn't sent to your agency, or its goods aren't yours to release", "الملف غير مرسل إلى جهتكم أو بضاعته ليست من اختصاصكم");
   const decided = s.agencies?.[a.org]?.outcome;
   need(!decided || !finalFor(o, decided.kind), "already_decided", "The outcome on the goods is recorded: there is nothing left to check or plan", "سُجّلت النتيجة على البضاعة: لم يبق ما يُراجع أو يُخطط له");
   sideOf(s, a.org).checked = { by: a.person, at: now() };
-  addEvent(s, now(), renderBi(msg("history.markAgencyChecked.1", { short: { text: o.short } })), o.short, "gov");
-  tellImporter(st, s, fileTitle(s, renderBi(msg("title.markAgencyChecked.1", { o: { text: o.short } }))), b("Checked before arrival.", "رُوجعت قبل الوصول."));
+  addEvent(s, now(), renderBi(msg("history.markAgencyChecked.1", { short: { text: o.short } })), deskActor(o), deskAudience());
+  if (agenciesAct()) tellImporter(st, s, fileTitle(s, renderBi(msg("title.markAgencyChecked.1", { o: { text: o.short } }))), b("Checked before arrival.", "رُوجعت قبل الوصول."));
   audit(st, a, "agency", renderBi(msg("audit.markAgencyChecked.1", { id: { code: `${s.id}` } })));
 }
 
@@ -7585,7 +7591,7 @@ export function markAgencyChecked(st: State, a: Actor, shipId: string) {
  * itself is made in the agency's own system.
  */
 export function planAgency(st: State, a: Actor, shipId: string, path: AgencyPath, booking?: { on: string; place: Bi }) {
-  viewOnly(st, a);
+  viewOnly(st, a, true);
   const s = ship(st, shipId), o = st.orgs[a.org];
   need(agencySees(st, a, s), "not_visible", "The file isn't sent to your agency, or its goods aren't yours to release", "الملف غير مرسل إلى جهتكم أو بضاعته ليست من اختصاصكم");
   need(canPlanAgency(st, a, s) && !!agencyScope(o)?.paths.includes(path), "no_plan", "Your agency's scheme has no such plan on Sila: it decides in its own system", "لا توجد هذه الخطة في نظام جهتكم على صلة: تبتّ في نظامها");
@@ -7596,8 +7602,8 @@ export function planAgency(st: State, a: Actor, shipId: string, path: AgencyPath
   side.plan = { path, by: a.person, at: now() };
   side.booked = booking ? { on: booking.on, kind: bookingKind(path), place: booking.place, by: a.person, at: now() } : undefined;
   const what = fragment(msg("act.planAgency.1", { o: { text: o.short }, path: { text: pathName(o, path) }, on: { date: booking?.on }, place: { text: booking ? booking.place : { en: "", ar: "" } }, booking: { key: booking ? "yes" : "no" } }));
-  addEvent(s, now(), again ? renderBi(msg("history.planAgency.1", { what: { text: what } })) : what, o.short, "gov");
-  tellImporter(st, s, fileTitle(s, renderBi(msg("title.planCheck.1", { org: { org: a.org }, again: { key: again ? "yes" : "no" } }), { st })), what, "update");
+  addEvent(s, now(), again ? renderBi(msg("history.planAgency.1", { what: { text: what } })) : what, deskActor(o), deskAudience());
+  if (agenciesAct()) tellImporter(st, s, fileTitle(s, renderBi(msg("title.planCheck.1", { org: { org: a.org }, again: { key: again ? "yes" : "no" } }), { st })), what, "update");
   audit(st, a, "agency", what);
 }
 
@@ -7607,7 +7613,7 @@ export function planAgency(st: State, a: Actor, shipId: string, path: AgencyPath
  * here with its reference. A refusal goes on the supplier's record: its next food consignments are high risk for a year.
  */
 export function recordOutcome(st: State, a: Actor, shipId: string, kind: Outcome, ref: string, note = "") {
-  viewOnly(st, a);
+  viewOnly(st, a, true);
   const s = ship(st, shipId), o = st.orgs[a.org];
   need(agencySees(st, a, s), "not_visible", "The file isn't sent to your agency, or its goods aren't yours to release", "الملف غير مرسل إلى جهتكم أو بضاعته ليست من اختصاصكم");
   need(outcomesOf(o).includes(kind), "not_an_outcome", "That isn't an outcome your agency decides", "ليست هذه نتيجة تقررها جهتكم");
@@ -7616,7 +7622,8 @@ export function recordOutcome(st: State, a: Actor, shipId: string, kind: Outcome
   const side = sideOf(s, a.org);
   side.outcome = { kind, ref: ref.trim(), by: a.person, at: now(), note: note || undefined };
   // a release is the agency's approval on the file (its food release, its conformity clearance), with its reference
-  if (kind === "released") for (const it of s.checklist) {
+  // (in the preview the release stays on the agency's desk: the trade records the agency's release as it does today)
+  if (kind === "released" && agenciesAct()) for (const it of s.checklist) {
     if (RELEASED_BY[it.type] !== bodyOf(st.orgs[a.org]) || !isOpen(it)) continue;
     const id = uid("DOC"), t = now();
     st.docs[id] = { id, type: it.type, number: ref.trim(), shipment: s.id, issuer: a.org, submittedBy: a.org, person: a.person, at: t, version: 1, fingerprint: digest(`${id}|${it.type}|${ref.trim()}`), source: "member", date: t, issuingBody: o.name };
@@ -7624,19 +7631,19 @@ export function recordOutcome(st: State, a: Actor, shipId: string, kind: Outcome
     if (!s.docs.includes(id)) s.docs.push(id);
   }
   const what = fragment(msg("act.recordOutcome.1", { o: { text: o.short }, kind: { text: outcomeName(o, kind) }, trim: { code: `${ref.trim()}` }, note: { code: note ? `${note}` : "" } }));
-  addEvent(s, now(), what, o.short, "gov");
-  goneAhead(st, s, a, `outcome:${a.org}`, open);
+  addEvent(s, now(), what, deskActor(o), deskAudience());
+  if (agenciesAct()) goneAhead(st, s, a, `outcome:${a.org}`, open);
   const exp = st.orgs[s.exporter];
-  if (isRefusal(kind) && exp) {
+  if (isRefusal(kind) && exp && agenciesAct()) {
     exp.refused = [...(exp.refused ?? []).filter((r) => r.file !== s.id || r.org !== o.id), { org: o.id, at: now(), ref: ref.trim(), outcome: kind, goods: s.goods, file: s.id }];
   }
   // a refusal, a re-test or a release under undertaking changes what the importer and its broker do: told at once
-  tellImporter(st, s, fileTitle(s, renderBi(msg("check.place.same", { doc: { text: o.short }, here: { text: outcomeName(o, kind) } }))), what, isRefusal(kind) || !finalFor(o, kind) ? "decision" : "update");
+  if (agenciesAct()) tellImporter(st, s, fileTitle(s, renderBi(msg("check.place.same", { doc: { text: o.short }, here: { text: outcomeName(o, kind) } }))), what, isRefusal(kind) || !finalFor(o, kind) ? "decision" : "update");
   // customs releases the goods after the agencies: it hears of the decision at the post, without an e-mail, until its own
   // release (the permission to circulate that follows it is the importer's business, not the post's)
-  if (atCustoms(s) && !s.declaration.release) notify(st, "customs", CUSTOMS, msg("notice.instructBankOnGoods.1", { seller: { text: o.short }, what: { text: outcomeName(o, kind) }, file: { code: s.id } }), what, `/customs/pack/?id=${s.id}`, { post: s.post });
+  if (agenciesAct() && atCustoms(s) && !s.declaration.release) notify(st, "customs", CUSTOMS, msg("notice.instructBankOnGoods.1", { seller: { text: o.short }, what: { text: outcomeName(o, kind) }, file: { code: s.id } }), what, `/customs/pack/?id=${s.id}`, { post: s.post });
   audit(st, a, "agency", what);
-  tellIfFree(st, s, wasFree);
+  if (agenciesAct()) tellIfFree(st, s, wasFree);
 }
 
 /**

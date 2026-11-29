@@ -1,11 +1,11 @@
 import { CARRIAGE_TYPES, isBill } from "./catalog";
 import { stepOrderOf } from "./process";
-import { agencyDue, bodyOf, forAgency } from "./agency";
+import { agencyDue, bodyOf, forAgency, previewDesk } from "./agency";
 import { authority } from "./law";
 import { agentRoleOf, askedOnly, askerOfDoc, askersOf, askOfDoc, CHECK, creditOnly, fileParties, fromFiling, gateOf, importersAsk, inAsk, isAsk, isDeclared, isOpen, isReleased, issuerOf, owedBy, partiesOf, RELEASED_BY, strangersOn, UNNAMED_AGENT } from "./engine";
 import { answersFor, CUSTOMS, govNeeds, govSkips, isGov } from "./gov";
 import { valuationUses } from "./value";
-import { clock } from "./env";
+import { agenciesOn, agencyPreview, clock } from "./env";
 import { actsSeenBy, MONEY_STAGES } from "./workflow/acts";
 import { sellerCarries } from "./incoterms";
 import { advancePending, bankSetDefault, creditConfirmed, creditOf, creditPending, docsWithBank, notForBank, proformaPending } from "./bank";
@@ -103,6 +103,8 @@ export function seesDoc(st: St, s: Shipment, org: string, id: string): boolean {
   const d = st.docs[id];
   if (!d) return false;
   if (st.orgs[org]?.kind === "operator") return true;
+  // an agency's desk in the preview: the files customs has that carry its goods, with the documents customs sees
+  if (agencyPreview() && st.orgs[org]?.kind === "agency") return previewDesk(st as never, s, st.orgs[org]) && seesDoc(st, s, CUSTOMS, id);
   // a document a company on the file sent it (actions.ts sendDoc): that version, and the later ones of the same document
   if (sentTo(s, org, id)) return true;
   // a supplier of several sees nothing another supplier sent or issued, nor whoever sends that one's documents for it
@@ -486,7 +488,7 @@ const bankReturned = (st: Pick<State, "orgs" | "people">, i: ChecklistItem) =>
   i.state === "needs_correction" && (!!i.bankReturn || (!!i.returnedBy && st.orgs[st.people[i.returnedBy]?.org ?? ""]?.kind === "bank"));
 /** A step of that kind: marked when written, or (written before the mark) one that names the file's bank or credit. */
 function bankStep(st: Pick<State, "orgs">, s: Shipment, e: LedgerEvent) {
-  if (e.audience) return e.audience !== "gov";
+  if (e.audience) return e.audience !== "gov" && e.audience !== "desk";
   const banks = [s.bank, s.bankHold?.bank].filter((x): x is string => !!x).map((id) => st.orgs[id]?.short.en).filter(Boolean) as string[];
   return /letter of credit|document set|exchange space|space opened for/i.test(e.action.en) || banks.some((n) => e.action.en.includes(n) || e.actor.en === n);
 }
@@ -519,20 +521,32 @@ export const sentFromFile = (st: Pick<State, "bankSets" | "docs">, s: Shipment) 
   !!s.releases?.some((r) => r.to.length > 0 && r.docs.some((d) => !!st.docs[d] && st.docs[d].type !== "MANDATE" && st.docs[d].source !== "papers"))
   || (st.bankSets ?? []).some((x) => x.shipment === s.id && !!x.to);
 
+/** The file without the steps agencies took on their own desks in the preview (env.ts agencyPreview): each agency's
+ * alone; the next step another party sees carries the left-out step's fingerprint, so its history still checks. */
+function withoutDeskSteps(s: Shipment, org: string): Shipment {
+  const shown = (e: LedgerEvent) => e.audience !== "desk" || e.by === org;
+  if (s.events.every(shown)) return s;
+  return { ...s, events: s.events.flatMap((e, n) => !shown(e) ? [] : n > 0 && !shown(s.events[n - 1]) ? [{ ...e, prev: s.events[n - 1].hash }] : [e]) };
+}
+
 function releasedTo(st: State, org: string): State {
   const seen = new Set<string>(), hidden = new Set<string>(), hiddenOn = new Map<string, Set<string>>(), names = govNames(st);
   const agencyOrgs = Object.values(st.orgs).filter((o) => o.kind === "agency");
   let changed = false;
-  const shipments = st.shipments.map((s) => {
+  const shipments = st.shipments.map((whole) => {
+    const s = withoutDeskSteps(whole, org);
+    if (s !== whole) changed = true;
     // the importer sees the whole file, but what another company asked of a third and was sent for it: theirs alone
     // (engine.ts isAsk)
     if (org === s.importer) {
       const theirs = new Set(docsOn(s).filter((id) => !seesDoc(st, s, org, id)));
       for (const id of docsOn(s)) (theirs.has(id) ? hidden : seen).add(id);
-      if (!theirs.size && s.checklist.every((i) => inAsk(i, org))) return s;
+      // (the agencies' side of a file: the importer's once agencies are on Sila, as for the others below)
+      const sides = agenciesOn() ? s.agencies : undefined;
+      if (!theirs.size && s.checklist.every((i) => inAsk(i, org))) return sides === s.agencies ? s : { ...s, agencies: sides };
       hiddenOn.set(s.id, theirs);
       changed = true;
-      return { ...s, stepOrder: s.stepOrder ?? stepOrderOf(s, clock(), !creditPending(st, s), st.bankSets ?? [], st.docs), docs: s.docs.filter((id) => !theirs.has(id)), checklist: s.checklist.filter((i) => inAsk(i, org)),
+      return { ...s, agencies: sides, stepOrder: s.stepOrder ?? stepOrderOf(s, clock(), !creditPending(st, s), st.bankSets ?? [], st.docs), docs: s.docs.filter((id) => !theirs.has(id)), checklist: s.checklist.filter((i) => inAsk(i, org)),
         checks: s.checks.filter((c) => !c.docs.some((id) => theirs.has(id))),
         releases: s.releases?.filter((r) => !r.docs.length || r.docs.some((id) => !theirs.has(id))).map((r) => ({ ...r, docs: r.docs.filter((id) => !theirs.has(id)) })) };
     }
@@ -633,6 +647,8 @@ function releasedTo(st: State, org: string): State {
       || ((gov || broker) && (CREDIT_STEPS.includes(w.step) || w.open.some((x) => x.code === "before_credit")));
     return {
       ...s,
+      // (the agencies' side of a file: no one else's while agencies aren't on Sila; an agency gets its own below)
+      agencies: agenciesOn() ? s.agencies : undefined,
       // (the file's steps in the order the whole file has them, so every party reads them in the one order: process.ts
       // inFileOrder; a view made again of a view, as the browser makes its party's of what the server sent, keeps the
       // order the whole file gave, never one worked out from the party's part of it: manual run 7, M113)

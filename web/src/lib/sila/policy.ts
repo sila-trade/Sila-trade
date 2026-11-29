@@ -1,11 +1,11 @@
-import { agencyScope, forAgency } from "./agency";
+import { agencyScope, forAgency, previewDesk } from "./agency";
 import { isHome } from "./home";
 import { advancePending, adviceDue, awaitingOriginals, creditConfirmed, creditOf, docsWithBank, eucp, importerAsk, nextActs, proformaPending, shortDue, shortOwed, unpaidInstruction, unpaidInstructionKind } from "./bank";
 import { DOC_GROUPS, hasAgent, PAPER_TYPES, papersFor, sellerCarries, TRANSPORT_ITEMS, billRow } from "./catalog";
 import { LIBRARY } from "./library";
 import { lineOf } from "./tariff";
 import { amendmentWaiting, askedOnly, askersOf, beingPrepared, billsOut, collectingOf, customsReview, customsSide, declarationOf, declStage, docOf, exemptible, filedInCustoms, fileParties, handable, handedBy, hasArrived, isAsk, isClosed, isDeclared, isDone, isOpen, isReleased, namedParties, orderBill, orderOf, owedBy, paperBills, partiesOf, priceDecision, reachedCustomsAt, releaseOf, sharedWithCustoms, strangersOn } from "./engine";
-import { afterFilingOn, agenciesAct, clock, inSandbox } from "./env";
+import { afterFilingOn, agenciesAct, agencyDeskActs, clock, inSandbox } from "./env";
 import { kwDay } from "../format";
 import type { Bi } from "../i18n";
 import { eblReady } from "./kyb";
@@ -272,9 +272,9 @@ export const canRecordAfterFiling = (st: St, a: Actor, s: Shipment) => afterFili
   && (customsSees(st, a, s) || (a.org === s.broker && !!person(st, a)));
 /** An agency sees a file that reached it, while its goods are the agency's. */
 export const agencySees = (st: St, a: Actor, s: Shipment) =>
-  kind(st, a) === "agency" && !!person(st, a) && atAgency(s, a.org) && !isCancelled(s) && forAgency(st as State, s, st.orgs[a.org]);
+  kind(st, a) === "agency" && !!person(st, a) && ((atAgency(s, a.org) && !isCancelled(s) && forAgency(st as State, s, st.orgs[a.org])) || previewDesk(st as State, s, st.orgs[a.org]));
 /** An agency acting on a file it sees (checking, planning, asking, recording): only where agencies act on Sila (env.ts). */
-export const agencyActs = (st: St, a: Actor, s: Shipment) => agenciesAct() && agencySees(st, a, s);
+export const agencyActs = (st: St, a: Actor, s: Shipment) => agencyDeskActs() && agencySees(st, a, s);
 /** The agency's plan for the goods on arrival: where its scheme has a plan step (a body deciding only in its own system has none). */
 export const canPlanAgency = (st: St, a: Actor, s: Shipment) => agencyActs(st, a, s) && (agencyScope(st.orgs[a.org])?.paths.length ?? 0) > 0;
 

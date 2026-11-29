@@ -5,7 +5,7 @@ import { fmtDate, relDays } from "../format";
 import { deciders, decisionOf, forAgency, outcomeName, pathName, regimeOf } from "./agency";
 import { atStakeWords, claimStakeWords, customsNotesWords, docsInWords, dutyAtStakeWords, exportDeclWords, freeZoneWords, lineAtStakeWords, noSignalsWords, noticeDaysWords, packWords, remitAskedWords, signalsStakeWords, signalStakeWords } from "./customs-words";
 import { testsOwed } from "./conformity";
-import { afterFilingOn } from "./env";
+import { agenciesOn, afterFilingOn } from "./env";
 import { govChecks } from "./filing";
 import { CHECK, customsQuestions, customsReview, customsSide, declarationOf, declStage, docOf, exportGaps, fromFiling, gateOf, hasArrived, isDeclared, isOpen, land, noticeDays, originClaim, originWaitWords, progress, reachedCustomsAt, releaseOf, statesOrigin } from "./engine";
 import { govName } from "./law";
@@ -24,6 +24,8 @@ const b = (en: string, ar: string): Bi => ({ en, ar });
 
 /** Each agency the file goes to, where it stands: its decision, the path it planned, or its documents checked. */
 export function agencyNotes(st: State, s: Shipment): Bi[] {
+  // (customs' list names no agency while agencies aren't on Sila: their desks, in the preview, are theirs alone)
+  if (!agenciesOn()) return [];
   const bodies = deciders(st, s);
   return Object.values(st.orgs).filter((o) => o.kind === "agency" && !o.removed && forAgency(st, s, o)).map((o) => {
     const side = s.agencies?.[o.id];

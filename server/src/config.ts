@@ -139,6 +139,9 @@ const Schema = z.object({
   /** eBLs issued, received and passed on in Sila (core env.ts); production keeps them off until Sila's eBL rulebook is in
    * force, and a file's bill is then on paper or a sea waybill */
   EBL: z.enum(["off", "on"]).default("on"),
+  // agency desks in preview: the agencies act on their own desks and nothing they do reaches anyone else (core env.ts);
+  // on a sandbox (Test) unless set, never on a deployment with real companies' data
+  AGENCY_PREVIEW: z.enum(["off", "on", "sandbox"]).default("sandbox"),
   /** an antivirus daemon (ClamAV's clamd, host:port) every upload is scanned by before it is kept; unset or `off`, PDFs
    * are still refused when they carry active content (lib/scan.ts). Production needs it given, `off` included */
   CLAMAV: z.string().regex(/^([\w.-]+:\d{2,5}|off)$/, "CLAMAV is host:port, or off").optional(),

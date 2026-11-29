@@ -1,5 +1,5 @@
 "use client";
-import { agenciesOn } from "@/lib/sila/env";
+import { agencyDesksOn } from "@/lib/sila/env";
 import { useEffect, useState } from "react";
 import { Eye } from "lucide-react";
 import { btn, Card, CardHeader, Empty, PageHeader } from "@/components/ui";
@@ -32,12 +32,12 @@ export default function Desks() {
   if (!me) return null;
   return (
     <>
-      <PageHeader title={agenciesOn() ? say(AD_DESKS_UI.customsAndAgencies) : say(AD_DESKS_UI.customsDesks)}
+      <PageHeader title={agencyDesksOn() ? say(AD_DESKS_UI.customsAndAgencies) : say(AD_DESKS_UI.customsDesks)}
         sub={say(AD_DESKS_UI.openADeskAsOne)} />
       {!LIVE ? <Card><Empty icon="drafts" title={say(AD_DESKS_UI.availableOnTheLivePlatform)} /></Card>
         : failed ? <Card><Empty icon="drafts" title={say(AD_DESKS_UI.theDesksCouldnTBe)} /></Card>
         : !desks ? null
-        : !desks.length ? <Card><Empty icon="drafts" title={agenciesOn() ? say(AD_DESKS_UI.noCustomsOrAgencyOfficers) : say(AD_DESKS_UI.noCustomsOfficersOnSila)} /></Card>
+        : !desks.length ? <Card><Empty icon="drafts" title={agencyDesksOn() ? say(AD_DESKS_UI.noCustomsOrAgencyOfficers) : say(AD_DESKS_UI.noCustomsOfficersOnSila)} /></Card>
         : <div className="space-y-6">
           {desks.map((d) => (
             <Card key={d.org.id}>

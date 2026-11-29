@@ -772,7 +772,7 @@ export type AgencyPath = (typeof AGENCY_PATHS)[number];
  * it, so the history still checks; `withheld`: a step shown without its words (views made before steps were left out).
  */
 /** `by`: the company that took the step (`actor` is how it reads: the person, or the company) */
-export type LedgerEvent = { seq: number; at: string; action: Bi; actor: Bi; by?: string; hash: string; anchored: boolean; audience?: "banks" | "release" | "applicant" | "gov"; withheld?: true; docType?: DocType; prev?: string };
+export type LedgerEvent = { seq: number; at: string; action: Bi; actor: Bi; by?: string; hash: string; anchored: boolean; audience?: "banks" | "release" | "applicant" | "gov" | "desk"; withheld?: true; docType?: DocType; prev?: string };
 
 export type Request = {
   id: string;

@@ -1,7 +1,7 @@
 import { countOf, msg, renderBi, fragment } from "./msg";
 import type { Bi } from "../i18n";
 
-import { agenciesOn } from "./env";
+import { agencyDesksOn } from "./env";
 import type { Org } from "./types";
 
 // What Sila's own admin pages say (app/admin): what waits for the reviewer, how documents were read, demo resets and
@@ -23,4 +23,4 @@ export const handledByWords = (by?: string): Bi => b(`handled by ${by ?? "Sila"}
 
 /** The organisations Sila's staff see listed and counted: none removed, and the agencies only while they work in Sila
  * (the overview counted them when they were off, 9 against the list's 7: audit 15 November, N13). */
-export const listedOrgs = (orgs: Record<string, Org>): Org[] => Object.values(orgs).filter((o) => !o.removed && (o.kind !== "agency" || agenciesOn()));
+export const listedOrgs = (orgs: Record<string, Org>): Org[] => Object.values(orgs).filter((o) => !o.removed && (o.kind !== "agency" || agencyDesksOn()));

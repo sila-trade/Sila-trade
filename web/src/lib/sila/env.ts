@@ -50,6 +50,13 @@ export type Env = {
    */
   agencies?: boolean;
   /**
+   * Agency desks in preview (Test): the agencies see their files and act on their own desks (check, plan, book, record
+   * samples, results and outcomes), and nothing they do reaches the trade, the broker or customs: no notice, no e-mail,
+   * no line on their screens, nothing their steps or the declaration wait on. `agencies` and `agenciesAct` stay off for
+   * everyone else (research/29_WAVE1_DESKS.md §1).
+   */
+  agencyPreview?: boolean;
+  /**
    * What follows the filing (ending.ts): each body's decision, customs' release, the port, the holds after release. Off
    * in the MVP: Sila can't know them, so the file's part ends with the declaration filed in the customs system.
    */
@@ -89,6 +96,12 @@ export const inSandbox = () => !!env.sandbox;
 export const eblOn = () => env.ebl !== false;
 export const agenciesAct = () => !!env.agenciesAct;
 export const agenciesOn = () => !!env.agencies;
+/** Agency desks in preview: they act on their own desks, and nothing they do reaches anyone else (env.ts agencyPreview). */
+export const agencyPreview = () => !!env.agencyPreview && !env.agenciesAct;
+/** Agency desks exist (their workspace, the notices on their desks, the admin's lists): agencies on Sila, or in preview. */
+export const agencyDesksOn = () => !!env.agencies || !!env.agencyPreview;
+/** Agencies act on their own desks: acting on Sila, or in preview, where their acts stay on their desks. */
+export const agencyDeskActs = () => !!env.agenciesAct || !!env.agencyPreview;
 export const afterFilingOn = () => !!env.afterFiling;
 export const helpOn = () => !!env.help;
 export function resetEnv() { env = DEFAULTS; }
