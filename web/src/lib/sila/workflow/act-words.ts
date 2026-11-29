@@ -802,7 +802,7 @@ const WAIT_ROW_BODY: Partial<Record<DocType, (st: St, s: Shipment, org: string) 
     return x ? msg("notice.applyRules.2", { note: { text: { en: x.en.replace(/[.\s]+$/, ""), ar: x.ar.replace(/[.\s]+$/, "") } } }) : undefined; },
 };
 /** The waits whose words say the reader's own act next already: never "Next for you" after them. */
-const SAYS_NEXT = new Set(["collection.instruct"]);
+const SAYS_NEXT = new Set(["collection.instruct", "set.originals"]);
 const WAIT_BODY: Record<string, (st: St, s: Shipment, org: string, now: number) => Msg | undefined> = {
   // (the brokerage invited by e-mail, to register: Sila e-mailed it the invitation, and it is the file's broker once it
   // registers and accepts; D626)
@@ -848,6 +848,12 @@ const WAIT_BODY: Record<string, (st: St, s: Shipment, org: string, now: number) 
   "collection.bank": (_st, s, org) => org === s.exporter && s.payment === "cad" && !s.bank ? msg("plan.collection.goes", { named: { key: "no" }, importer: { org: s.importer }, da: { key: s.collection === "da" ? "yes" : "no" } }) : undefined,
   // (the accepted draft till it falls due: the importer pays it, the seller is paid through its bank then)
   "draft.pay": (st, s, org) => draftWords(st, s, org),
+  // (the bank the documents went to, on paper: what it has and under which credit, and that it records the originals once
+  // they reach it, examining them within five banking days of receipt under a credit (UCP 600 Art. 14(b)), presenting them
+  // to the buyer under a collection (URC 522 Art. 6); as the old lead said it, the live run's check)
+  "set.originals": (st, s, org) => { const x = setAtBank(st, s); if (!x || org !== s.bank || eblOnFile(st as never, s)) return undefined;
+    const lc = s.payment === "lc", ref = lc ? creditOf(st as never, s)?.ref : undefined;
+    return msg("plan.originals.awaited", { lc: { key: lc ? "yes" : "no" }, count: counted("document", x.docs.length), hasRef: { key: ref ? "yes" : "no" }, ref: { code: ref ?? "" }, buyer: { org: s.importer } }); },
   // (the importer, its broker collecting the delivery order against an original bill endorsed by it: the bank that
   // released the originals to it, where they came through the banks)
   "do.collect": (st, s, org) => { const collector = s.broker; if (org !== s.importer || !collector || !paperBill(st, s) || guaranteeOf(s)) return undefined;

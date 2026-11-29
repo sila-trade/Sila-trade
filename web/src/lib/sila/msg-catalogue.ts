@@ -3309,6 +3309,11 @@ export const MESSAGES = {
     note: "A party's own act whose wait runs through acts it doesn't read (a bank's): the act in its `do` form, and the document it waits for." },
   "plan.byWhom": { en: "{org}: {act}", ar: "{org}: {act}", p: { org: "org", act: "msg" },
     note: "An act of the step under way, in the step list: who does it, and the act in its `other` form." },
+  "plan.originals.awaited": {
+    en: "The seller {lc, select, yes {presented} other {sent}} {count}{hasRef, select, yes { under {ref}} other {}}, and their scans are here. Record the originals once they reach you. {lc, select, yes {You examine them within five banking days of receipt.} other {Then present them to {buyer}.}}",
+    ar: "{lc, select, yes {قدّم} other {أرسل}} البائع {count}{hasRef, select, yes { بموجب {ref}} other {}}، وصورها هنا. سجّلوا استلام الأصول عند وصولها. {lc, select, yes {وتفحصونها خلال خمسة أيام عمل مصرفية من استلامها.} other {ثم قدّموها إلى {buyer}.}}",
+    p: { lc: "key", count: "msg", hasRef: "key", ref: "code", buyer: "org" },
+    note: "The bank the documents went to on paper, waiting for their originals: what it has, and what it does once they arrive." },
   "plan.next": { en: "Next for you: {act}", ar: "التالي عليكم: {act}", p: { act: "msg" },
     note: "Under a waiting lead, the party's own act that follows, in its `other` form." },
 } as const satisfies Record<string, MsgEntry>;
