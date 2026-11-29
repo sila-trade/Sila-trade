@@ -9,6 +9,8 @@ import { seed } from "@core/seed";
 import type { State } from "@core/types";
 import { viewFor } from "@core/view";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
+import { agencyOrgsOf } from "../src/core/rows";
+import { seatOpens } from "../src/http/caller";
 
 // The agencies' desks in preview (env.ts agencyPreview; research/29_WAVE1_DESKS.md §1): on Test the agencies see their
 // files and act on their own desks, and nothing they do reaches the trade, the broker or customs. Proved here on every
@@ -131,6 +133,15 @@ describe("agency desks in preview", () => {
       ["set when files reach it", () => COMMANDS.setBackstop(st, { org: "pafn", person: head }, 10)],
     ];
     for (const [what, act] of acts) expect(act, what).toThrow(expect.objectContaining({ code: "desk_only" }));
+  });
+
+  it("on the server: the desk's seat opens, and the file is written as reaching the desk, so its desk lists it", () => {
+    const id = sentIn();
+    expect(seatOpens(st.orgs.pafn)).toBe(true);
+    expect(agencyOrgsOf(file(id), { st })).toEqual(["pafn"]);
+    setEnv({ agencyPreview: false });
+    expect(seatOpens(st.orgs.pafn)).toBe(false);
+    expect(agencyOrgsOf(file(id), { st })).toEqual([]);
   });
 
   it("with the preview off, the desk only views, as before", () => {

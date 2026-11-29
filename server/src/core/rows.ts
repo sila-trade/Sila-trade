@@ -1,4 +1,4 @@
-import { agencyLive, forAgency } from "@core/agency";
+import { agencyLive, forAgency, previewDesk } from "@core/agency";
 import { fileParties, stage } from "@core/engine";
 import { atCustoms } from "@core/policy";
 import type { AuditEntry, Org, Shipment, State } from "@core/types";
@@ -22,12 +22,15 @@ export type Coll = {
   appendOnly?: boolean;
 };
 
-/** The agencies the file reached (sent the documents they use, with the importer's consent) whose goods it still is. */
-const agencyOrgsOf = (s: Shipment, ctx: Ctx) =>
-  !s.customs.shared ? [] : (s.customs.agencies ?? []).filter((id) => ctx.st.orgs[id]?.kind === "agency" && forAgency(ctx.st, s, ctx.st.orgs[id]));
+/** The agencies the file reached (sent the documents they use, with the importer's consent) whose goods it still is;
+ * in the preview also every agency desk whose goods it carries once customs has it (agency.ts previewDesk: the slice
+ * holds every agency, slice.ts base). */
+export const agencyOrgsOf = (s: Shipment, ctx: Ctx) => !s.customs.shared ? [] : [...new Set([
+  ...(s.customs.agencies ?? []).filter((id) => ctx.st.orgs[id]?.kind === "agency" && forAgency(ctx.st, s, ctx.st.orgs[id])),
+  ...Object.values(ctx.st.orgs).filter((o) => previewDesk(ctx.st, s, o)).map((o) => o.id)])];
 
 /** The agencies still acting on the file (agencyLive): each agency's desk counts its open files by post from it. */
-const agenciesLiveOf = (s: Shipment, ctx: Ctx) => agencyOrgsOf(s, ctx).filter((id) => agencyLive(s, ctx.st.orgs[id]));
+export const agenciesLiveOf = (s: Shipment, ctx: Ctx) => agencyOrgsOf(s, ctx).filter((id) => agencyLive(s, ctx.st.orgs[id]));
 
 /** Every company on a file, for the index: as the workspaces list it (engine.ts). */
 export { fileParties };
