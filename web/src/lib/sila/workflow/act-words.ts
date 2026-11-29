@@ -1,14 +1,14 @@
 import type { MailKind } from "../mail";
-import { counted, edged, fragment, msg, renderBi, type Msg, type Ref } from "../msg";
+import { counted, countOf, edged, fragment, msg, renderBi, type Msg, type Ref } from "../msg";
 import { agencyDecides } from "../agency";
 import { byHand, surrenderee } from "../parties";
-import { throughBanks, type BankSet, type ChecklistItem, type DocType, type Shipment, type State, type Ebl } from "../types";
+import { throughBanks, type BankAct, type BankActKind, type BankSet, type ChecklistItem, type DocType, type Shipment, type State, type Ebl } from "../types";
 import { billForm, billOn, customsAt, DOC, docOn, docsNamed, dueWords, incotermOf, papersFor, sellerCarries, TRANSPORT_ITEMS, transportDocType } from "../catalog";
-import { actName, adviceTotal, chargesOnImporter, creditNames, creditOf, DISPOSAL, financedBy, refIn, heldOn, shortAsked, shortList, shortSentOf, instructionWhat, payByOf, presentationDue, presentBy, requestName, returnFreeFrom, unpaidAdvice, unpaidCalls, unpaidInstruction, unpaidInstructionKind } from "../bank";
+import { actName, actTo, eucp, adviceTotal, chargesOnImporter, creditNames, creditOf, DISPOSAL, financedBy, refIn, heldOn, shortAsked, shortList, shortSentOf, instructionWhat, payByOf, presentationDue, presentBy, requestName, returnFreeFrom, unpaidAdvice, unpaidCalls, unpaidInstruction, unpaidInstructionKind } from "../bank";
 import { setAtBank } from "./act-rules";
 import { creditRequestGoes, heldNext, tenorOff } from "../bank-words";
-import { billRevisedForGoods, doAgainstWords, eblHeldDoc, eblPasser, lastEblStep, handOverBy, originalsAt, originalsRecord, originalsSending, originalsLine, originalsReceived, guaranteeStage, guaranteeLine, guaranteeBank, deliveredOnGuarantee, billIssuerOnFile, billShipper, billStage, draftBill, eblBackOnPaper, eblDocsOf, eblInSila, eblLive, eblOf, guaranteeOf, isEbl, originalsToReturn, telexRelease, guaranteeOut, eblActiveHolder, eblHolderOf } from "../bills";
-import { creditDeclinedOf, actsOf, adviceOf, amendmentOf, advanceSentOf, cancelOutcome, collectingAnswer, collectingOf, financingAnswer, financingSold, collectionDeclinedBy, creditCancelOf, holdInstruction, holdReleased, holdingBank, instructionKind, instructionOf, keptOf, maturityAnswer, paysAtMaturity, waiverOf, waives } from "../money";
+import { billRevisedForGoods, doAgainstWords, eblOnFile, eblHeldDoc, eblPasser, lastEblStep, handOverBy, originalsAt, originalsRecord, originalsSending, originalsLine, originalsReceived, guaranteeStage, guaranteeLine, guaranteeBank, deliveredOnGuarantee, billIssuerOnFile, billShipper, billStage, draftBill, eblBackOnPaper, eblDocsOf, eblInSila, eblLive, eblOf, guaranteeOf, isEbl, originalsToReturn, telexRelease, guaranteeOut, eblActiveHolder, eblHolderOf } from "../bills";
+import { creditDeclinedOf, actsOf, presentedOn, adviceOf, amendmentOf, advanceSentOf, cancelOutcome, collectingAnswer, collectingOf, financingAnswer, financingSold, collectionDeclinedBy, creditCancelOf, holdInstruction, holdReleased, holdingBank, instructionKind, instructionOf, keptOf, maturityAnswer, paysAtMaturity, waiverOf, waives } from "../money";
 import { byDue, stepTitle, type StepKey } from "../process";
 import type { Bi } from "../../i18n";
 import { eblToAmend } from "./trace";
@@ -1195,10 +1195,78 @@ const draftAnswer = (st: St, s: Shipment, now?: number, approved = true): Msg =>
     : waits === bl!.issuer ? msg("notice.applyRules.2", { note: { text: { en: "Issued once Sila has verified your company", ar: "يصدر بعد أن توثّق صلة شركتكم" } } })
     : msg("act.answerBl.1", { waits: { org: waits } });
 };
+/** The bank's kinds of act each act of the table is recorded as (actions.ts bankAct). */
+const BANK_KINDS: Record<string, BankActKind[]> = {
+  "credit.examine": ["complying", "discrepant"], "credit.decide": ["complying", "returned"], "credit.return": ["returned", "complying"],
+  "collection.present": ["presented"], "documents.release": ["released", "accepted"], "collection.unpaid": ["unpaid", "dishonoured"],
+  "unpaid.act": ["presented", "returned", "delivered"], "draft.record": ["paid"], "proceeds.remit": ["remitted"],
+};
+/** The bank's last act on the documents presented to it. */
+const lastBankAct = (st: St, s: Shipment, bank: string) => {
+  let best: { set: BankSet; k: BankAct } | undefined;
+  for (const set of st.bankSets ?? []) { const k = set.shipment === s.id && set.to === bank ? actsOf(set)?.at(-1) : undefined; if (!k) continue; if (!best || Date.parse(k.at) >= Date.parse(best.k.at)) best = { set, k }; }
+  return best;
+};
+/**
+ * A bank's act on the documents, as the seller, the importer and the seller's bank the documents came through hear it,
+ * with its reference ("Qibla Bank: documents released to you"): each but those it is said to in words of their own, the
+ * seller asked to correct a refused document or to instruct on unpaid ones, the importer asked to pay or accept, to
+ * answer a refusal, or told the documents went elsewhere on the seller's instruction (actions.ts bankAct, which says
+ * those). Null to anyone else, and for an act the bank didn't just record.
+ */
+const bankActNews = (act: string) => (s: Shipment, st: St, to: string, by: string): Form | null => {
+  const x = lastBankAct(st, s, by);
+  if (!x || !BANK_KINDS[act]?.includes(x.k.kind)) return null;
+  const { set, k } = x, kind = k.kind, known = (o?: string) => !!o && !!st.orgs?.[o];
+  const presenting = kind === "presented" && s.payment === "cad" && known(s.importer);
+  const unpaid = s.payment === "cad" && (kind === "unpaid" || kind === "dishonoured") && known(s.exporter);
+  const applicant = s.payment === "lc" && set.to === s.bank && (kind === "complying" || kind === "discrepant") && known(s.importer);
+  const handed = kind === "delivered" && instructionKind(set) === "deliver";
+  const told = [s.exporter, s.importer, set.via].filter((o): o is string => known(o) && o !== by && !(kind === "discrepant" && o === s.exporter) && !(presenting && o === s.importer)
+    && !(unpaid && o === s.exporter) && !(applicant && o === s.importer) && !(handed && o === s.importer));
+  if (!told.includes(to)) return null;
+  const what = actName(s, kind, actsOf(set)), bank = { ...shortOf(st, by), org: by }, ref = k.ref.trim(), note = k.note?.trim() ?? "";
+  const also = kind === "discrepant" && k.disposal ? fragment(msg("act.bankAct.disposal", { what: { text: DISPOSAL[k.disposal] } }))
+    : kind === "accepted" && k.maturity ? fragment(msg("act.bankAct.1", { maturity: { date: k.maturity } })) : { en: "", ar: "" };
+  return { title: msg("notice.instructBankOnGoods.1", { seller: { text: bank }, what: { text: actTo(what, to === s.importer ? "importer" : to === s.exporter ? "seller" : undefined), noun: true }, file: { code: s.id } }),
+    body: msg("notice.bankAct.11", { file: { code: set.id }, r: { key: ref ? "yes" : "no" }, ref: { code: ref }, also: { text: also }, note: { code: note ? ` · ${note}` : "" } }), mail: "update" };
+};
+/** The set the seller presented last, to the importer's bank. */
+const presentedSet = (st: St, s: Shipment) => {
+  let best: BankSet | undefined;
+  for (const x of st.bankSets ?? []) { const at = presentedOn(x); if (x.shipment === s.id && !!at && x.to === s.bank && (!best || Date.parse(at) >= Date.parse(presentedOn(best)!))) best = x; }
+  return best;
+};
+/** A file's title for a notice: what it says, then the file. */
+const titled = (st: St, s: Shipment, m: Msg): Msg => msg("notice.toldTaken.1", { what: { text: renderBi(m, { st: st as never, s }) }, file: { code: s.id } });
+/** The documents presented to the importer's bank (actions.ts presentSet), as each told hears it. */
+const presentedNews = (st: St, s: Shipment, to: string, by: string): Form | null => {
+  const set = presentedSet(st, s), bank = set?.to;
+  if (!set || !bank) return null;
+  const lc = s.payment === "lc", count = countOf("document", set.docs.length), kindOf = fragment(msg("word.kindOf", { lc: { key: lc ? "yes" : "no" }, credit: { docType: "LC" } }));
+  if (to === set.via) return { title: titled(st, s, lc ? msg("title.presentSet.1", { kindOf: { text: kindOf } }) : msg("title.presentSet.sent", { via: { key: "yes" } })),
+    body: msg("notice.presentSet.1", { org: { org: by }, bank: { org: bank }, part2: { text: count } }), mail: "update" };
+  if (to === bank) {
+    const electronic = eucp(st as never, s), holder = eblActiveHolder(st as never, s), eblAway = !!holder && holder !== bank;
+    const via = set.through ? edged(fragment(msg("act.presentSet.3", { through: { code: set.through } })), " ", "") : { en: "", ar: "" };
+    const body = electronic ? msg("act.presentSet.1", { eblAway: { key: eblAway ? "yes" : "no" }, actor: { org: by }, via: { text: via }, count: counted("document", set.docs.length) })
+      : msg("act.presentSet.2", { actor: { org: by }, via: { text: via }, count: counted("document", set.docs.length) });
+    return { title: titled(st, s, lc ? msg("title.presentSet.2", { kindOf: { text: kindOf } }) : msg("title.presentSet.sent", { via: { key: "no" } })), body: renderBi(body, { st: st as never }) as never, mail: "bank_act", href: `/trade/shipment/?id=${s.id}` };
+  }
+  // (the importer hears it by the command's own words beside the document that made it: two notices of one change,
+  // actions.ts presentSet)
+  return null;
+};
 /** An act's notice: its title, and its own line and e-mail where it has them (`mail` null: a notice with no e-mail). */
 type Form = Msg | { title: Msg; body?: Msg; mail?: MailKind | null; href?: string; lines?: Bi[] };
 /** An act's notice form once done, where its words to those told are its own: the payer told its payment arrived. */
 const DONE: Record<string, (s: Shipment, st: St, to: string, by: string, now?: number) => Form | undefined | null> = {
+  // (a bank's act on the documents it holds: to the seller, the importer and the seller's bank, as it records it)
+  ...Object.fromEntries(Object.keys(BANK_KINDS).map((id) => [id, bankActNews(id)])),
+  // (the documents presented, or sent for collection: to the bank as the documents it is to examine or present, and to the
+  // seller's bank they went through; the importer and the seller, when Sila presented on its last document, by the
+  // command's own words)
+  "set.present": (s, st, to, by) => presentedNews(st, s, to, by),
   // (the payment is between the buyer and its seller: the forwarder hears only that its booking opens, NOTICE)
   "advance.confirm": (s, st, to) => to === s.importer ? msg("notice.confirmPayment.1", { seller: { text: st.orgs?.[s.exporter]?.short ?? { en: s.exporter, ar: s.exporter } }, file: { code: s.id } }) : to === s.forwarder ? null : undefined,
   // (the original bill handed in for the guarantee, as the importer records it: the agent told what it took and gave back;
@@ -1252,6 +1320,15 @@ const DONE: Record<string, (s: Shipment, st: St, to: string, by: string, now?: n
     return to === CUSTOMS ? { title: msg("notice.recordRelease.2", { file: { code: s.id } }), body: msg("notice.recordRelease.3", { org: { org: by, role: true } }) }
       : { title: msg("notice.recordRelease.1", { org: { org: by, role: true }, file: { code: s.id } }), ...(ref ? { body: msg("act.recordRelease.2", { ref: { code: ref } }) } : {}), mail: "update" }; },
 };
+/** What Sila tells an act's doer it did for it (acts.ts `receipt`): the seller's documents presented with the last of them. */
+const RECEIPT: Record<string, (s: Shipment, st: St) => { title: Msg; body?: Msg } | undefined> = {
+  "set.present": (s, st) => { const set = presentedSet(st, s), bank = set?.to;
+    if (!set || !bank) return undefined;
+    const kindOf = fragment(msg("word.kindOf", { lc: { key: s.payment === "lc" ? "yes" : "no" }, credit: { docType: "LC" } }));
+    return { title: titled(st, s, s.payment === "lc" ? msg("title.presentSet.3", { bank: { org: bank } }) : msg("title.presentSet.4", { bank: { org: bank } })),
+      body: msg("notice.presentSet.yours", { n: { n: set.docs.length }, kindOf: { text: kindOf },
+        how: { key: eblOnFile(st as never, s) ? "ebl" : eucp(st as never, s) ? "eucp" : "other" }, bank: { org: bank } }) }; },
+};
 /** The line under an act's notice once done, where what follows from it is news: the order accepted, its documents come. */
 export const NEWS: Record<string, (s: Shipment) => Msg> = {
   "order.accept": () => msg("plan.order.accepted"),
@@ -1283,7 +1360,7 @@ function sentForm(s: Shipment, st: St, to: string, by: string, row: ChecklistIte
 }
 
 /** A notice the act table sends: to whom, what it says, the e-mail it makes, and the documents it asks for (their rows). */
-export type ActNotice = { to: string; title: Msg; body?: Msg; act: string; mail?: MailKind; asks?: string[]; href?: string; lines?: Bi[]; named?: true };
+export type ActNotice = { to: string; title: Msg; body?: Msg; act: string; mail?: MailKind; asks?: string[]; href?: string; lines?: Bi[]; named?: true; beside?: true };
 
 /**
  * The notices a change on the file sends, from the acts alone (CMMN's human task and Pega's assignment, routed by the
@@ -1344,7 +1421,9 @@ export function actNotices(st: St & Pick<State, "mandates">, s: Shipment, before
           told.push(f && "title" in f ? { to, title: f.title, ...(f.body ? { body: f.body } : {}), act: key(a), mail: f.mail === null ? undefined : f.mail ?? mail, ...(f.href ? { href: f.href } : {}), ...(f.lines ? { lines: f.lines } : {}) }
             : { to, title: f ?? actMsg(s, w, "done", st), ...(NEWS[a.act.id] ? { body: NEWS[a.act.id](s) } : {}), act: key(a), mail }); }
       // (taken by Sila with the document its doer sent: its doer is told, in its own words)
-      if (a.act.receipt && !!w.org && sent.has(w.org)) todo.push({ to: w.org, title: actMsg(s, w, "yours", st), act: key(a), mail: "update" });
+      // (or with another company's document that completed it, as Sila presents the seller's set on the bill its line sent)
+      if (a.act.receipt && !!w.org && (sent.has(w.org) || w.org !== by)) { const r = RECEIPT[a.act.id]?.(s, st);
+        todo.push({ ...(r ? { title: r.title, ...(r.body ? { body: r.body } : {}) } : { title: actMsg(s, w, "yours", st) }), to: w.org, act: key(a), mail: "update", beside: true }); }
     }
     const row = rowOf(a);
     // (a document newly asked of a company other than the importer: its request)
@@ -1378,13 +1457,13 @@ export function actNotices(st: St & Pick<State, "mandates">, s: Shipment, before
   }
   // (the forwarder asked for its transport document as its booking opens: the request is its notice)
   for (let i = todo.length - 1; i >= 0; i--) if (todo[i].act.startsWith("carriage.book|") && asked.has(todo[i].to)) todo.splice(i, 1);
-  // (one notice to a company: what it does now, where it has something to do; the banks' notices wait, the owner, 23 November)
-  const banks = new Set([s.bank, s.sellerBank].filter(Boolean));
+  // (one notice to a company: what it does now, where it has something to do)
   const out: ActNotice[] = [], seen = new Set<string>();
   // (`only`: the acts asked about, once one is kept per company, what it is to do first: a company asked for its documents
   // hears that, not what it waited on; those told from their rows, actions.ts tellActs)
   // (a request for documents, and who sends one in another's place, as their own kinds: "asks", "named")
-  for (const n of [...todo, ...told]) if (!seen.has(n.to) && !banks.has(n.to)) { seen.add(n.to);
+  // (what Sila did for a company, its receipt, goes beside that one notice: the seller whose eBL was issued hears that too)
+  for (const n of [...todo, ...told]) if (n.beside || !seen.has(n.to)) { if (!n.beside) seen.add(n.to);
     if (!only || (n.asks ? only("asks") : n.named ? only("named") : n.act.split(",").every((k) => only(k.split("|")[0])))) out.push(n); }
   return out;
 }

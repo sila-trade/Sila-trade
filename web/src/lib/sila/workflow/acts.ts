@@ -216,25 +216,25 @@ export const ACTS: Act[] = [
     by: "bank", asks: "supplier", stage: "proforma", done: "bank:taken", due: ["financing:decided"], when: { payment: ["cad"] } },
   { id: "collection.instruct", name: b("Give the collection instruction", "إعطاء تعليمات التحصيل"), source: "URC 522 Art. 4",
     by: "supplier", stage: "payment", done: "terms:given", due: ["bank:named"], when: { payment: ["cad"] }, inner: true },
-  { id: "set.present", name: b("Present the documents to the bank", "تقديم المستندات إلى البنك"), source: "UCP 600 Art. 2 (presentation); URC 522 Art. 2",
+  { id: "set.present", fromRow: true, quietOpen: true, name: b("Present the documents to the bank", "تقديم المستندات إلى البنك"), source: "UCP 600 Art. 2 (presentation); URC 522 Art. 2",
     by: "supplier", receipt: true, stage: "payment", done: "set:sent", when: { payment: BANKS } },
   { id: "set.originals", name: b("Send the originals to the bank", "إرسال الأصول إلى البنك"), source: "UCP 600 Art. 14(b); URC 522 Art. 6 (the bank examines or presents the originals it holds)",
     by: "supplier", asks: "bank", stage: "payment", done: "set:originals|bank:received", due: ["set:sent"], when: { payment: BANKS }, if: (st, s) => paperToBank(st, s) },
   { id: "set.receive", tells: ["supplier"], name: b("Record the originals received", "تسجيل استلام الأصول"), source: "UCP 600 Art. 14(b); URC 522 Art. 6",
     by: "bank", stage: "payment", done: "bank:received|bank:paper|originals:held", due: ["set:originals"], when: { payment: BANKS }, if: (st, s) => paperToBank(st, s) },
-  { id: "credit.examine", name: b("Examine the documents presented", "فحص المستندات المقدمة"), source: "UCP 600 Art. 14",
+  { id: "credit.examine", fromRow: true, quietOpen: true, name: b("Examine the documents presented", "فحص المستندات المقدمة"), source: "UCP 600 Art. 14",
     by: "bank", asks: "supplier", stage: "payment", done: "bank:complying", due: ["originals:held"], exit: ["refusal:returning", "refusal:instructions", "refusal:held", "credit:returned"], when: { payment: ["lc"] } },
   // (refused and held for the applicant's waiver, or the presenter's word: the applicant may waive the discrepancies, and
   // the bank decides on it, taking the documents up or returning them; UCP 600 Art. 16(b), (c)(iii)(a)-(b))
   { id: "waiver.answer", name: b("Answer the bank's refusal", "الرد على رفض البنك"), source: "UCP 600 Art. 16(b), (c)(iii)(a)-(b)",
     by: "importer", asks: "bank", stage: "payment", done: "waiver:answered", entry: [], due: ["refusal:held"], fix: true, exit: ["bank:complying", "credit:returned", "set:again"], when: { payment: ["lc"] },
     if: (st, s) => creditHeld(st, s) },
-  { id: "credit.decide", name: b("Decide on the refused documents", "البتّ في المستندات المرفوضة"), source: "UCP 600 Art. 16(b), (c)(iii)",
+  { id: "credit.decide", fromRow: true, quietOpen: true, name: b("Decide on the refused documents", "البتّ في المستندات المرفوضة"), source: "UCP 600 Art. 16(b), (c)(iii)",
     by: "bank", asks: "importer", stage: "payment", done: "bank:complying|credit:returned", entry: [], due: ["waiver:answered"], exit: ["set:again"], when: { payment: ["lc"] },
     if: (st, s) => creditHeld(st, s) },
   // (refused with notice that it returns them, or that it acts on the presenter's earlier instructions: it does so;
   // UCP 600 Art. 16(c)(iii)(b), (c))
-  { id: "credit.return", name: b("Return the refused documents", "إعادة المستندات المرفوضة"), source: "UCP 600 Art. 16(c)(iii)(b), (c)",
+  { id: "credit.return", fromRow: true, name: b("Return the refused documents", "إعادة المستندات المرفوضة"), source: "UCP 600 Art. 16(c)(iii)(b), (c)",
     by: "bank", asks: "supplier", stage: "payment", done: "refusal:acted", entry: [], due: ["refusal:returning|refusal:instructions"], when: { payment: ["lc"] },
     if: (st, s) => creditRefused(st, s) },
   // (returned: the seller corrects what was refused and presents them again while the credit allows; UCP 600 Art. 16, 14(c))
@@ -245,7 +245,7 @@ export const ACTS: Act[] = [
   { id: "credit.advise", name: b("Advise the applicant of the documents and the amount", "إشعار طالب الاعتماد بالمستندات والمبلغ"), source: "UCP 600 Art. 7(c), 13; the bank's credit application (reimbursement by the applicant)",
     // (the bank that released the documents without its request, the applicant having settled with it already: past)
     by: "bank", asks: "importer", stage: "payment", done: "bank:advised|bank:released|importer:honoured", entry: ["bank:advised"], due: ["bank:complying"], exit: ["credit:returned"], when: { payment: ["lc"] } },
-  { id: "collection.present", tells: ["supplier"], name: b("Present the documents to the drawee", "تقديم المستندات إلى المسحوب عليه"), source: "URC 522 Art. 5",
+  { id: "collection.present", fromRow: true, quietOpen: true, tells: ["supplier"], name: b("Present the documents to the drawee", "تقديم المستندات إلى المسحوب عليه"), source: "URC 522 Art. 5",
     // (presenting a collection is sending the drawee the bank's request: done once the request is in, or the drawee
     // answered the documents put to it; URC 522 Art. 5)
     by: "bank", stage: "payment", done: "bank:advised|importer:honoured|importer:refused|draft:refused", entry: ["bank:advised"], due: ["originals:held"], when: { payment: ["cad"] } },
@@ -278,18 +278,18 @@ export const ACTS: Act[] = [
     by: "importer", asks: "broker", asksWhile: (st, s) => { const to = releasePlan({ docs: st.docs, orgs: st.orgs, mandates: st.mandates ?? [] }, s)?.to;
       return s.checklist.some((i) => i.held && i.state !== "needs_correction") || !to?.length || to.some((o) => !isGov(st, o)); },
     stage: "papers", done: "docs:sent-on", entry: [], if: (st, s) => !!st.orgs && !!releasePlan({ docs: st.docs, orgs: st.orgs, mandates: st.mandates ?? [] }, s)?.plan.length },
-  { id: "documents.release", name: b("Release the documents", "الإفراج عن المستندات"), source: "UCP 600 Art. 16; URC 522 Art. 7",
+  { id: "documents.release", fromRow: true, quietOpen: true, name: b("Release the documents", "الإفراج عن المستندات"), source: "UCP 600 Art. 16; URC 522 Art. 7",
     by: "bank", asks: "importer", tells: ["supplier"], stage: "payment", done: "bank:released|bank:accepted", due: ["financing:clear"], exit: ["importer:refused", "bank:returned", "bank:delivered"], when: { payment: BANKS }, if: (st, s) => !eblOnFile(st, s) && !eblInSila(s) },
   // (refused: the documents unpaid, the draft not accepted, or the accepted draft unpaid at maturity, the bank records it
   // and the seller is told; it holds them for the seller's instruction, or acts on the one its collection instruction gave,
   // and without one in 60 days may return them; the collection over with the documents elsewhere, the sale is off and its
   // importer closes the file: URC 522 Art. 26(c))
-  { id: "collection.unpaid", name: b("Record the documents unpaid", "تسجيل المستندات غير مسددة"), source: "URC 522 Art. 26(c)(ii) (advice of non-payment or non-acceptance)",
+  { id: "collection.unpaid", fromRow: true, quietOpen: true, name: b("Record the documents unpaid", "تسجيل المستندات غير مسددة"), source: "URC 522 Art. 26(c)(ii) (advice of non-payment or non-acceptance)",
     by: "bank", asks: "supplier", stage: "payment", done: "unpaid:advised", entry: [], due: ["importer:refused|draft:refused"], exit: ["unpaid:paid"], when: { payment: ["cad"] }, if: (st, s) => unpaidOn(st, s) },
   { id: "unpaid.instruct", name: b("Instruct the bank on the unpaid documents", "إعطاء البنك التعليمات بشأن المستندات غير المسددة"), source: "URC 522 Art. 26(c)(iii)",
     by: "supplier", asks: "bank", stage: "payment", done: "unpaid:instructed|unpaid:held|unpaid:acted", entry: [], due: ["unpaid:advised"], exit: ["bank:returned", "bank:delivered", "unpaid:paid"], when: { payment: ["cad"] },
     if: (st, s) => unpaidOn(st, s) && !standingReturn(st, s) },
-  { id: "unpaid.act", name: b("Act on the seller's instructions", "التصرف وفق تعليمات البائع"), source: "URC 522 Art. 26(c)(iii)",
+  { id: "unpaid.act", fromRow: true, quietOpen: true, name: b("Act on the seller's instructions", "التصرف وفق تعليمات البائع"), source: "URC 522 Art. 26(c)(iii)",
     // (the seller's to have done: its instruction, or the one its collection instruction gave; it waits on the bank)
     by: "bank", asks: "supplier", stage: "payment", done: "unpaid:acted", entry: [], due: ["unpaid:to-act|unpaid:instructed"], exit: ["unpaid:paid"], when: { payment: ["cad"] }, if: (st, s) => unpaidOn(st, s) },
   // (the goods consigned to the bank, the documents back with the seller: the seller says where they go, the bank
@@ -316,9 +316,9 @@ export const ACTS: Act[] = [
     by: "supplier", who: (st, s) => eblHolderOf(eblLive(st, s)), stage: "payment", done: "ebl:none", entry: [], due: ["collection:over"], when: { payment: ["cad"] }, if: (st, s) => overOn(st, s) && !!eblLive(st, s) },
   { id: "draft.pay", name: b("Pay the accepted draft at maturity", "سداد الكمبيالة المقبولة عند الاستحقاق"), source: "URC 522 Art. 6, 11",
     by: "importer", asks: "bank", stage: "payment", done: "draft:paid|bank:paid", due: ["bank:accepted", "maturing"], exit: ["draft:refused", "bank:returned"], when: { payment: ["cad"], collection: ["da"] } },
-  { id: "draft.record", tells: ["supplier"], name: b("Record the draft's payment", "تسجيل سداد الكمبيالة"), source: "URC 522 Art. 16",
+  { id: "draft.record", fromRow: true, quietOpen: true, tells: ["supplier"], name: b("Record the draft's payment", "تسجيل سداد الكمبيالة"), source: "URC 522 Art. 16",
     by: "bank", stage: "payment", done: "bank:paid", due: ["matured"], exit: ["draft:refused", "draft:held", "bank:returned"], when: { payment: ["cad"], collection: ["da"] } },
-  { id: "proceeds.remit", name: b("Remit the proceeds", "تحويل حصيلة التحصيل"), source: "URC 522 Art. 16",
+  { id: "proceeds.remit", fromRow: true, name: b("Remit the proceeds", "تحويل حصيلة التحصيل"), source: "URC 522 Art. 16",
     by: "bank", asks: "supplier", stage: "payment", done: "bank:remitted", exit: ["bank:returned", "delivered:free"], when: { payment: ["cad"] } },
   // (the originals that go to the importer direct, by courier or with the truck: the bills, and the certificates on paper)
   // the goods taken against the importer's bank's shipping guarantee: once the bank releases the original bills, one is

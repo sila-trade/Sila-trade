@@ -474,7 +474,7 @@ const PART = FOCUS ? "focus" : (globalThis as { journeys?: string }).journeys ??
 const [SHARE, SHARES] = PART.includes(":") ? PART.split(":")[1].split("/").map(Number) : [0, 0];
 // (each file generates only the walks it runs: the generation is costly, and every file loads this one)
 const running = PART.split(":")[0];
-const SAMPLE = process.env.SILA_WALKS === "quick" && !process.env.TEXT_OUT && !process.env.BANK_OUT;
+const SAMPLE = process.env.SILA_WALKS === "quick" && !process.env.TEXT_OUT && !process.env.BANK_OUT && !process.env.NOTICES_OUT;
 // (before a commit the sample of the pairs, and of the regulated goods, is walked in their first file alone: the
 // others would generate the same whole list only to take a share of a fifth of it)
 const sampleElsewhere = SAMPLE && SHARE > 1;
@@ -658,7 +658,7 @@ const TEXT_HERE = SCREENS_ELSEWHERE ? undefined : TEXT;
  * keep that gate quick, a fixed fifth of them, or one walk for each value of `key` (each turn once). The pairs and the
  * requirements they meet are checked in full either way.
  */
-const sampled = <T,>(xs: T[], key?: (x: T) => string) => (!QUICK || TEXT || BANK_OUT ? xs : key ? xs.filter((x, i) => xs.findIndex((y) => key(y) === key(x)) === i) : xs.filter((_, i) => i % 5 === 0));
+const sampled = <T,>(xs: T[], key?: (x: T) => string) => (!QUICK || TEXT || BANK_OUT || process.env.NOTICES_OUT ? xs : key ? xs.filter((x, i) => xs.findIndex((y) => key(y) === key(x)) === i) : xs.filter((_, i) => i % 5 === 0));
 let config = "";
 // the order things happened in (workflow/trace.ts), checked against the trade's (workflow/flows.ts)
 let trace: Trace = new Map();
@@ -1564,6 +1564,11 @@ function snapshotOf(where: string) {
     plans: Object.fromEntries(parties().map((o) => [o, { ...stepOf(o, now), today: stepOf(o, today) }])), st }));
   const notices = st.notices.slice(0, st.notices.length - seenNotices).reverse(), mails = st.mails.slice(0, st.mails.length - seenMails).reverse();
   seenNotices = st.notices.length; seenMails = st.mails.length;
+  // (NOTICES_OUT=<file>: every notice and link e-mail this step sent, one JSON line per step, in an order of their own:
+  // what proves a family of acts moved onto the act table tells everyone as its commands did, docs/build/PROCESS-MODEL.md)
+  if (process.env.NOTICES_OUT) fs.appendFileSync(process.env.NOTICES_OUT, JSON.stringify({ config, where, said: [
+    ...notices.map((n) => JSON.stringify([nm(n.org), n.title.en, n.body.en, n.title.ar, n.body.ar, n.href, !!n.mailed])),
+    ...mails.filter((m) => !m.notice).map((m) => JSON.stringify([nm(m.to), m.kind, m.subject.en, m.body?.en, m.subject.ar, m.body?.ar]))].sort() }) + "\n");
   for (const o of [...parties(), ...wasParties]) everParties.add(o);
   // each goes once, to a company with a part in the file, and is true for the one it tells (workflow/messages.ts)
   for (const x of messageProblems(st, s, notices, mails, wasParties)) problems.push(`${where}: ${x}`);
