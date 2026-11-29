@@ -4,7 +4,7 @@ import { agencyDecides } from "../agency";
 import { byHand, surrenderee } from "../parties";
 import { throughBanks, type BankAct, type BankActKind, type BankSet, type ChecklistItem, type Doc, type DocType, type Shipment, type State, type Ebl } from "../types";
 import { billForm, billOn, customsAt, DOC, docOn, docsNamed, dueWords, incotermOf, papersFor, sellerCarries, TRANSPORT_ITEMS, transportDocType } from "../catalog";
-import { actName, actTo, eucp, originalsLast, type OriginalsStep, adviceTotal, chargesOnImporter, creditNames, creditOf, DISPOSAL, financedBy, refIn, heldOn, shortAsked, shortList, shortSentOf, instructionWhat, payByOf, presentationDue, presentBy, requestName, returnFreeFrom, unpaidAdvice, unpaidCalls, unpaidInstruction, unpaidInstructionKind } from "../bank";
+import { actName, actTo, eucp, goodsInstructionWhat, originalsLast, type OriginalsStep, adviceTotal, chargesOnImporter, creditNames, creditOf, DISPOSAL, financedBy, refIn, heldOn, shortAsked, shortList, shortSentOf, instructionWhat, payByOf, presentationDue, presentBy, requestName, returnFreeFrom, unpaidAdvice, unpaidCalls, unpaidInstruction, unpaidInstructionKind } from "../bank";
 import { setAtBank } from "./act-rules";
 import { creditRequestGoes, heldNext, tenorOff } from "../bank-words";
 import { billRevisedForGoods, doAgainstWords, eblOnFile, eblHeldDoc, eblPasser, lastEblStep, handOverBy, originalsAt, originalsRecord, originalsSending, originalsLine, originalsReceived, guaranteeStage, guaranteeLine, guaranteeBank, deliveredOnGuarantee, billIssuerOnFile, billShipper, billStage, draftBill, eblBackOnPaper, eblDocsOf, eblInSila, eblLive, eblOf, guaranteeOf, isEbl, originalsToReturn, telexRelease, guaranteeOut, eblActiveHolder, eblHolderOf } from "../bills";
@@ -1341,6 +1341,21 @@ const DONE: Record<string, (s: Shipment, st: St, to: string, by: string, now?: n
     if (!g || to !== s.importer) return null;
     const bank = { ...shortOf(st, by), org: by };
     return { title: msg("notice.cancelGuarantee.1", { bank: { text: bank }, file: { code: s.id } }), ...(g.ref ? { body: msg("notice.bankReleased.2", { trim: { code: `${g.ref}` } }) } : {}), mail: "update" };
+  },
+  // (the seller's instruction to the collecting bank, on the unpaid documents or the goods consigned to it: the bank)
+  "unpaid.instruct": (s, st, to, by) => {
+    let set: BankSet | undefined;
+    for (const x of st.bankSets ?? []) { const i = instructionOf(x); if (x.shipment === s.id && i && (!set || i.at >= instructionOf(set)!.at)) set = x; }
+    const ins = instructionOf(set);
+    if (!set || !ins || to !== set.to) return null;
+    const note = ins.note?.trim() ?? "", seller = { ...shortOf(st, by), org: by };
+    return { title: msg("notice.instructBankOnGoods.1", { seller: { text: seller }, what: { text: instructionWhat(st as never, s, set, ins) }, file: { code: s.id } }), body: msg("notice.instructCollection.1", { file: { code: set.id }, part2: { code: note ? ` ${note}` : "" } }), mail: "bank_act" };
+  },
+  "goods.instruct": (s, st, to, by) => {
+    const ins = holdInstruction(s), bank = holdingBank(s);
+    if (!ins || !bank || to !== bank) return null;
+    const seller = { ...shortOf(st, by), org: by };
+    return { title: msg("notice.instructBankOnGoods.1", { seller: { text: seller }, what: { text: goodsInstructionWhat(ins) }, file: { code: s.id } }), body: msg("notice.instructBankOnGoods.2", { kind: { key: ins.kind } }), mail: "bank_act" };
   },
   "cancel.send": (s, st, to, by) => cancelNews(st, s, to, by, "send"),
   "cancel.answer": (s, st, to, by) => cancelNews(st, s, to, by, "answer"),

@@ -626,8 +626,7 @@ export function instructBankOnGoods(st: State, a: Actor, shipId: string, kind: "
   const seller = orgName(st, a.org), bank = orgName(st, hold.bank), what = goodsInstructionWhat(hold.instruction);
   addEvent(s, t, renderBi(msg("history.instructBankOnGoods.1", { seller: { text: seller }, bank: { text: bank }, what: { text: what } })), nameOf(st, a), "banks");
   notify(st, wsOf(st, hold.bank), hold.bank, msg("notice.instructBankOnGoods.1", { seller: { text: seller }, what: { text: what }, file: { code: s.id } }),
-    kind === "release" ? b("Act on it and record the release, under your reference.", "نفّذوها وسجّلوا الإفراج برقم مرجعكم.") : b("They stay with you until it instructs otherwise.", "تبقى لديكم حتى يعطي تعليمات أخرى."),
-    fileHref(wsOf(st, hold.bank), s.id), { mail: "bank_act" });
+    msg("notice.instructBankOnGoods.2", { kind: { key: kind } }), fileHref(wsOf(st, hold.bank), s.id), { mail: "bank_act", act: "goods.instruct" });
   audit(st, a, wsOf(st, a.org), renderBi(msg("audit.instructBankOnGoods.1", { bank: { text: bank }, id: { code: `${s.id}` }, what: { text: what } })));
 }
 
@@ -5006,7 +5005,7 @@ export function instructCollection(st: State, a: Actor, shipId: string, setId: s
   const what = instructionWhat(st, s, set, set.instruction);
   const seller = orgName(st, a.org), bank = orgName(st, set.to!);
   addEvent(s, t, renderBi(note.trim() ? msg("history.instructCollection.note", { seller: { org: a.org }, bank: { org: set.to! }, what: { text: what }, note: { code: note.trim() } }) : msg("history.instructCollection.1", { seller: { org: a.org }, bank: { org: set.to! }, what: { text: what } }), { st }), nameOf(st, a), "banks");
-  notify(st, wsOf(st, set.to!), set.to!, msg("notice.instructBankOnGoods.1", { seller: { text: seller }, what: { text: what }, file: { code: s.id } }), msg("notice.instructCollection.1", { file: { code: `${set.id}` }, part2: { code: `${note.trim() ? ` ${note.trim()}` : ""}` } }), fileHref(wsOf(st, set.to!), s.id), { mail: "bank_act" });
+  notify(st, wsOf(st, set.to!), set.to!, msg("notice.instructBankOnGoods.1", { seller: { text: seller }, what: { text: what }, file: { code: s.id } }), msg("notice.instructCollection.1", { file: { code: `${set.id}` }, part2: { code: `${note.trim() ? ` ${note.trim()}` : ""}` } }), fileHref(wsOf(st, set.to!), s.id), { mail: "bank_act", act: "unpaid.instruct" });
   audit(st, a, wsOf(st, a.org), renderBi(msg("audit.instructCollection.1", { bank: { text: bank }, id: { code: `${set.id}` }, what: { text: what } })));
 }
 

@@ -1555,6 +1555,7 @@ export const MESSAGES = {
   "notice.declineRequest.1": { en: "{why}. {next}", ar: "{why}. {next}", p: { why: "code", next: "text" }, moved: true },
   "notice.declineRequest.2": { en: "{why}. {namer} names another.", ar: "{why}. يسمّي {namer} غيره.", p: { why: "code", namer: "org" } },
   "notice.answerCreditCancel.4": { en: "Record the credit cancelled under your reference: the file closes then.", ar: "سجّلوا إلغاء الاعتماد بمرجعكم، فيُغلق الملف." },
+  "notice.instructBankOnGoods.2": { en: "{kind, select, release {Act on it and record the release, under your reference.} other {They stay with you until it instructs otherwise.}}", ar: "{kind, select, release {نفّذوها وسجّلوا الإفراج برقم مرجعكم.} other {تبقى لديكم حتى يعطي تعليمات أخرى.}}", p: { kind: "key" } },
   "notice.answerCreditCancel.1": { en: "Record it standing under your reference: it runs to its expiry{until}.", ar: "سجّلوه قائماً بمرجعكم: يسري حتى انتهاء صلاحيته{until}.", p: { until: "text" }, moved: true },
   "notice.answerCreditCancel.2": { en: "{bank} records the cancellation, and the file closes then.", ar: "يسجّل {bank} الإلغاء، فيُغلق الملف.", p: { bank: "text" }, moved: true },
   "notice.answerCreditCancel.3": { en: "The credit stands until it expires{until}, and the file stays open: {seller} may still ship and present under it.", ar: "يبقى الاعتماد قائماً حتى انتهاء صلاحيته{until}، ويبقى الملف مفتوحاً: يجوز لـ{seller} الشحن والتقديم بموجبه.", p: { until: "text", seller: "text" }, moved: true },

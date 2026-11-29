@@ -286,7 +286,7 @@ export const ACTS: Act[] = [
   // importer closes the file: URC 522 Art. 26(c))
   { id: "collection.unpaid", fromRow: true, quietOpen: true, name: b("Record the documents unpaid", "تسجيل المستندات غير مسددة"), source: "URC 522 Art. 26(c)(ii) (advice of non-payment or non-acceptance)",
     by: "bank", asks: "supplier", stage: "payment", done: "unpaid:advised", entry: [], due: ["importer:refused|draft:refused"], exit: ["unpaid:paid"], when: { payment: ["cad"] }, if: (st, s) => unpaidOn(st, s) },
-  { id: "unpaid.instruct", name: b("Instruct the bank on the unpaid documents", "إعطاء البنك التعليمات بشأن المستندات غير المسددة"), source: "URC 522 Art. 26(c)(iii)",
+  { id: "unpaid.instruct", fromRow: true, quietOpen: true, name: b("Instruct the bank on the unpaid documents", "إعطاء البنك التعليمات بشأن المستندات غير المسددة"), source: "URC 522 Art. 26(c)(iii)",
     by: "supplier", asks: "bank", stage: "payment", done: "unpaid:instructed|unpaid:held|unpaid:acted", entry: [], due: ["unpaid:advised"], exit: ["bank:returned", "bank:delivered", "unpaid:paid"], when: { payment: ["cad"] },
     if: (st, s) => unpaidOn(st, s) && !standingReturn(st, s) },
   { id: "unpaid.act", fromRow: true, quietOpen: true, name: b("Act on the seller's instructions", "التصرف وفق تعليمات البائع"), source: "URC 522 Art. 26(c)(iii)",
@@ -298,7 +298,7 @@ export const ACTS: Act[] = [
   // seller has the carrier name another consignee, URC 522 Art. 10(a). Outside Sila: the carrier amends its bill)
   { id: "consignee.change", name: b("Have the carrier name another consignee", "الطلب من الناقل تسمية مرسل إليه آخر"), source: "URC 522 Art. 10(a)",
     by: "supplier", stage: "shipping", done: "goods:free", entry: [], fix: true, outside: true, when: { payment: ["cad"] }, if: (_st, s) => !!strayHold(s) },
-  { id: "goods.instruct", name: b("Instruct the bank on the goods consigned to it", "إعطاء البنك التعليمات بشأن البضاعة المرسلة إليه"), source: "URC 522 Art. 10",
+  { id: "goods.instruct", fromRow: true, quietOpen: true, name: b("Instruct the bank on the goods consigned to it", "إعطاء البنك التعليمات بشأن البضاعة المرسلة إليه"), source: "URC 522 Art. 10",
     by: "supplier", asks: "bank", stage: "payment", done: "goods:instructed|goods:free", entry: [], due: ["goods:kept"], when: { payment: ["cad"] }, if: (st, s) => !!bankHoldOf(s) && overOn(st, s) },
   { id: "ebl.issuePaper", name: b("Issue paper originals in place of the eBL", "إصدار أصول ورقية بدلاً من سند الشحن الإلكتروني"), source: "DCSA eBL 3.0 (switch to paper); Sila's eBL rulebook",
     by: "line", who: (st, s) => eblDocsOf(st, s).map((d) => surrenderAsk(d)).find((x) => x?.why === "paper")?.to, askedBy: (st, s) => eblDocsOf(st, s).map((d) => surrenderAsk(d)).find((x) => x?.why === "paper")?.by,
