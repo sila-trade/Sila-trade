@@ -7605,8 +7605,11 @@ export function planAgency(st: State, a: Actor, shipId: string, path: AgencyPath
   const inspector = booking?.inspector;
   need(!inspector || ofAgency(st, a, inspector), "not_member", "The inspector is one of your agency's people", "المفتش من موظفي جهتكم");
   const ref = booking?.ref?.trim(), units = booking?.units?.map((u) => u.trim()).filter(Boolean);
+  // (the quarantine's last day: under a plan to hold the goods in quarantine, on or after the day it starts)
+  const until = path === "quarantine" ? booking?.until : undefined;
+  need(!until || kwDay(until) >= kwDay(booking!.on), "until_before", "The quarantine ends on or after the day it starts", "ينتهي الحجر في يوم بدئه أو بعده");
   side.booked = booking ? { on: booking.on, kind: bookingKind(path), place: booking.place, by: a.person, at: now(),
-    ...(ref ? { ref } : {}), ...(units?.length ? { units } : {}), ...(inspector ? { inspector } : {}), ...(booking.cold ? { cold: true } : {}) } : undefined;
+    ...(ref ? { ref } : {}), ...(units?.length ? { units } : {}), ...(inspector ? { inspector } : {}), ...(booking.cold ? { cold: true } : {}), ...(until ? { until } : {}) } : undefined;
   const what = fragment(msg("act.planAgency.1", { o: { text: o.short }, path: { text: pathName(o, path) }, on: { date: booking?.on }, place: { text: booking ? booking.place : { en: "", ar: "" } }, booking: { key: booking ? "yes" : "no" } }));
   addEvent(s, now(), again ? renderBi(msg("history.planAgency.1", { what: { text: what } })) : what, deskActor(o), deskAudience());
   if (agenciesAct()) tellImporter(st, s, fileTitle(s, renderBi(msg("title.planCheck.1", { org: { org: a.org }, again: { key: again ? "yes" : "no" } }), { st })), what, "update");
@@ -7614,7 +7617,7 @@ export function planAgency(st: State, a: Actor, shipId: string, path: AgencyPath
 }
 
 /** The agency's appointment for the goods, as its own system made it (AgencySide.booked). */
-export type Booking = { on: string; place: Bi; ref?: string; units?: string[]; inspector?: string; cold?: boolean };
+export type Booking = { on: string; place: Bi; ref?: string; units?: string[]; inspector?: string; cold?: boolean; until?: string };
 
 /** The desk may still work on the goods: the file is its, and no final outcome is recorded. */
 function onTheGoods(st: State, a: Actor, s: Shipment) {

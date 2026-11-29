@@ -224,12 +224,13 @@ function PlanForm({ s, me, onDone, onCancel }: { s: Shipment; me: Me; onDone: ()
   const [picked, setPicked] = useState<string[]>(side?.booked?.units ?? []);
   const [inspector, setInspector] = useState(side?.booked?.inspector ?? "");
   const [cold, setCold] = useState(!!side?.booked?.cold);
+  const [until, setUntil] = useState(() => (side?.booked?.until ? kwDayOf(side.booked.until) : ""));
   // the rule's plan, confirmed in one press; another plan, the one the agency set in its own system, is recorded under "Your system set another plan"
   const [choosing, setChoosing] = useState(!call?.path || !!side?.plan);
   const booking = needsBooking(me.org, path);
   // the plan stands without a day: the day is added once the arrival date is known
   const save = (p: AgencyPath) => { planAgency(me.actor, s.id, p, needsBooking(me.org, p) && day ? { on: homeAt(day, "09:00"), place: places[place],
-    ...(ref.trim() ? { ref: ref.trim() } : {}), ...(picked.length ? { units: picked } : {}), ...(inspector ? { inspector } : {}), ...(cold ? { cold } : {}) } : undefined); onDone(); };
+    ...(ref.trim() ? { ref: ref.trim() } : {}), ...(picked.length ? { units: picked } : {}), ...(inspector ? { inspector } : {}), ...(cold ? { cold } : {}), ...(p === "quarantine" && until ? { until: homeAt(until, "09:00") } : {}) } : undefined); onDone(); };
   const reasons = (rs: { text: Bi; cite: Cite[] }[] | undefined, tone?: "bad") => <Reasons rs={rs} tone={tone} />;
   const how = <AllRules me={me} call={call} />;
   const hasRules = (PLAN_RULES[authority(me.org)] ?? []).length > 0 || !!call?.always?.length;
@@ -302,6 +303,7 @@ function PlanForm({ s, me, onDone, onCancel }: { s: Shipment; me: Me; onDone: ()
               <div className="flex flex-wrap gap-x-4 gap-y-1">{units.map((u) => <label key={u} className="flex items-center gap-1.5 text-[13px]"><input type="checkbox" checked={picked.includes(u)} onChange={() => setPicked(picked.includes(u) ? picked.filter((x) => x !== u) : [...picked, u])} className="size-4" /><span className="ltr font-mono">{u}</span></label>)}</div>
             </fieldset>
           )}
+          {path === "quarantine" && <div><label htmlFor="ag-until" className={label}>{say(AG_SCREEN_UI.quarantineUntil)}</label><input id="ag-until" type="date" value={until} min={day || undefined} onChange={(e) => setUntil(e.target.value)} className={cx(field, "w-auto py-2")} /></div>}
           <label className="flex items-center gap-2 text-[13px]"><input type="checkbox" checked={cold} onChange={(e) => setCold(e.target.checked)} className="size-4" />{say(AG_SCREEN_UI.coldStorage)}</label>
         </div>
       )}

@@ -26,11 +26,12 @@ beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); });
 beforeEach(() => { resetEnv(); st = seed(AT); setEnv({ agencyPreview: true }); });
 
 /** Rice, its documents in and the goods shipped, sent on as they come: the file reaches PAFN's desk. */
-function sentIn() {
-  const id = COMMANDS.createShipment(st, imp, { ...RICE, share: true, broker: "mirqab" }) as string;
+function sentIn(goods: Partial<typeof RICE> = {}) {
+  const id = COMMANDS.createShipment(st, imp, { ...RICE, ...goods, share: true, broker: "mirqab" }) as string;
   if (file(id).awaitingBroker) COMMANDS.acceptShipment(st, broker, id);
   for (const t of ["INV", "PL", "HEALTH", "BL"]) {
-    const it = file(id).checklist.find((i) => i.type === t)!;
+    const it = file(id).checklist.find((i) => i.type === t);
+    if (!it) continue;
     const by = it.owner === supplier.org ? supplier : { org: it.owner, person: Object.values(st.people).find((p) => p.org === it.owner && !p.left)!.id };
     FORM.submitDocument(st, by, id, it.key, { name: `${t}.pdf`, size: 1000 }, by === supplier ? "link" : "member", undefined, { number: `${t}-1` });
   }
@@ -98,6 +99,20 @@ describe("agency desks in preview", () => {
     COMMANDS.recordSample(st, pafn(), id, x);
     expect(() => COMMANDS.recordResults(st, pafn(), id, 1, "LAB-1", AT, [{ test: "Something else", pass: true }])).toThrow(expect.objectContaining({ code: "not_a_test" }));
     expect(() => COMMANDS.recordResults(st, pafn(), id, 2, "LAB-1", AT, [{ test: "x", pass: true }])).toThrow(expect.objectContaining({ code: "no_tests" }));
+  });
+
+  it("a quarantine's last day, on or after the day it starts, on PAAF's plan", () => {
+    // (PAAF added as Sila's admin adds an agency, with one inspector)
+    const org = COMMANDS.addOrg(st, { org: "sila", person: "p-mariam" }, { kind: "agency", body: "paaf", email: "quarantine@paaf.example" }) as string;
+    st.people["p-vet"] = { id: "p-vet", org, name: { en: "Vet inspector", ar: "مفتش بيطري" }, role: { en: "Inspector", ar: "مفتش" }, email: "vet@paaf.example" } as State["people"][string];
+    const paaf = { org, person: "p-vet" };
+    const id = sentIn({ country: "AU", codes: ["010410100001"] });
+    const at = { on: "2026-10-20T09:00:00.000Z", place: { en: "Veterinary quarantine", ar: "المحجر البيطري" } };
+    expect(() => COMMANDS.planAgency(st, paaf, id, "quarantine", { ...at, until: "2026-10-19T09:00:00.000Z" })).toThrow(expect.objectContaining({ code: "until_before" }));
+    COMMANDS.planAgency(st, paaf, id, "quarantine", { ...at, until: "2026-11-10T09:00:00.000Z" });
+    expect(file(id).agencies![org].booked?.until).toBe("2026-11-10T09:00:00.000Z");
+    const plan = agencyStepList(st, file(id), st.orgs[org], Date.parse(AT)).find((x) => x.key === "plan")!;
+    expect(plan.meta!.extra!.en).toMatch(/In quarantine until/);
   });
 
   it("a refusal on the desk leaves the supplier's record as it was", () => {

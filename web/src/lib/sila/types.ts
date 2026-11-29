@@ -758,8 +758,9 @@ export type AgencySide = {
   plan?: { path: AgencyPath; by: string; at: string };
   /** the day and place the agency expects to sample or inspect: a heads-up; the appointment is made in its own system,
    * and recorded here with its reference (`ref`), the containers it covers (`units`), the inspector assigned (a person
-   * of the agency) and whether the goods wait in cold storage */
-  booked?: { on: string; kind: "sample" | "inspection"; place: Bi; by: string; at: string; ref?: string; units?: string[]; inspector?: string; cold?: boolean };
+   * of the agency) and whether the goods wait in cold storage; under a plan to hold the goods in quarantine, its last day
+   * (`until`: the period the import permit sets, as the agency's system gives it) */
+  booked?: { on: string; kind: "sample" | "inspection"; place: Bi; by: string; at: string; ref?: string; units?: string[]; inspector?: string; cold?: boolean; until?: string };
   /** each sample drawn from the goods (Resolution 6/2023 Art. 34–37), in the order drawn */
   samples?: AgencySample[];
   /** what the laboratory found on each sample, test by test, and what the inspector found on the consignment */

@@ -126,6 +126,7 @@ export const AG_SCREEN_UI = {
   planNow: b("Plan now", "خطّط الآن"),
   planned: b("Planned", "مخطط لها"),
   quantity: b("Quantity", "الكمية"),
+  quarantineUntil: b("Quarantine until", "الحجر حتى"),
   reason: b("Reason", "السبب"),
   recordAgain: b("Record again", "سجّلوا مجدداً"),
   recordItAnyway: b("Record it anyway", "سجّلوها على أي حال"),

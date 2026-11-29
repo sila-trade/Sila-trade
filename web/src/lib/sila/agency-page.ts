@@ -70,7 +70,7 @@ export function agencyStepList(st: State, s: Shipment, org: Org, now: number, pl
         // (the appointment as the agency's system made it; with agencies acting on Sila, the importer and broker see it)
         extra: listBi([...(booked ? [b(`${BOOKING[booked.kind].en} on ${fmtDate(booked.on, "en")} · ${booked.place.en}`, `${BOOKING[booked.kind].ar} في ${fmtDate(booked.on, "ar")} · ${booked.place.ar}`),
           ...(booked.ref ? [fragment(msg("deskWork.booking", { ref: { code: booked.ref } }))] : []), ...(booked.units?.length ? [listBi(booked.units.map((u) => b(u, u)), { and: false })] : []),
-          ...(booked.inspector ? [fragment(msg("deskWork.inspector", { who: { person: booked.inspector } }), { st })] : []), ...(booked.cold ? [b("Cold storage", "تخزين مبرّد")] : [])] : []),
+          ...(booked.inspector ? [fragment(msg("deskWork.inspector", { who: { person: booked.inspector } }), { st })] : []), ...(booked.cold ? [b("Cold storage", "تخزين مبرّد")] : []), ...(booked.until ? [fragment(msg("deskWork.until", { on: { date: booked.until } }))] : [])] : []),
           ...(agenciesAct() ? [b("the importer and broker see it", "يراه المستورد والمخلّص")] : [])], { and: false }) },
       // the arrival moved past the day planned: the goods aren't there on it
       warn: before && booked && s.eta && kwDayOf(booked.on) < kwDayOf(s.eta) ? arrivesAfterWords(s.eta) : undefined }

@@ -2257,6 +2257,7 @@ export const MESSAGES = {
   "deskWork.booking": { en: "Booking {ref}", ar: "الحجز {ref}", p: { ref: "code" } },
   "deskWork.inspector": { en: "Inspector {who}", ar: "المفتش {who}", p: { who: "person" } },
   "deskWork.sample": { en: "Sample {no}: {goods}", ar: "العينة {no}: {goods}", p: { no: "code", goods: "text" } },
+  "deskWork.until": { en: "In quarantine until {on}", ar: "في الحجر حتى {on}", p: { on: "date" } },
   "deskWork.batch": { en: "Batch {v}", ar: "التشغيلة {v}", p: { v: "code" } },
   "deskWork.seal": { en: "Seal {v}", ar: "الختم {v}", p: { v: "code" } },
   "deskWork.report": { en: "Report {v}", ar: "التقرير {v}", p: { v: "code" } },

@@ -56,7 +56,8 @@ and `agenciesAct` would let an agency's acts reach the trade's path. So a third 
 - **Practice adds:** the Kuwait Quality Mark required for some building materials from 22 December 2025, and a new
   product group from March 2025 (secondary sources: to confirm with PAI's own text); a technical inspection report for
   detergents (SGS, April 2025).
-- **To build:** booking, samples, results; the quality-mark requirement once PAI's text is in the corpus.
+- **Built:** booking, inspection, samples, results (§2).
+- **To build:** the quality-mark requirement once PAI's own text is in the corpus (only secondary sources so far).
 
 ### PAAF: animal health and plant resources
 
@@ -65,8 +66,10 @@ and `agenciesAct` would let an agency's acts reach the trade's path. So a third 
 - **Practice adds:** the permit's number written on the health certificate; live birds limited to listed exceptions;
   commercial import of dogs and cats banned (November 2025, news); no transit of live animals through the airport since
   1 September 2023 (secondary).
-- **To build:** booking, samples, results; the quarantine's end day on the file; the permit number matched between the
-  permit and the health certificate.
+- **Built:** booking, inspection, samples, results (§2); the quarantine's last day on the plan (29 November), on or
+  after the day it starts.
+- **To build:** the permit number matched between the permit and the health certificate: a new field read from the
+  certificate, which its sender confirms, so it reaches the trade and waits until agencies act on Sila.
 
 ### MOH: medicines, health and cosmetic products, medical devices
 
@@ -76,28 +79,31 @@ and `agenciesAct` would let an agency's acts reach the trade's path. So a third 
   Administration alone releases and authorises circulation of medical products; every human medicine registered before
   import, certificates verified electronically instead of on paper; registration tracks with set evaluation times;
   cosmetics registered for five years. A local agent licensed by MOCI and MOH imports medicines (secondary).
-- **To build:** booking, samples, results; the decisions' texts into the corpus (the release authority's name, the
-  pre-registration, cosmetics' five-year registration on the file).
+- **Built:** booking, inspection, samples, results (§2).
+- **To build:** the four decisions' texts into the corpus first (only a news report so far); then the release authority's
+  name, the pre-registration and cosmetics' five-year registration on the file.
 
 ### EPA: chemicals, ozone-depleting substances, wastes
 
 - **Has:** chemical licence, safety data sheet, undertaking not to dispose, dangerous goods declaration; plan on documents
-  or samples; two checks; no outcomes of its own yet.
+  or samples; two checks; outcomes released and refused.
 - **Practice adds:** release in three steps (EPA, September 2025): the documents (import licence, safety data sheet), the
   laboratory (samples tested at EPA-accredited laboratories), the technical approval by the Chemical Safety Department;
   customs' Circular 1/2025 (from 6 January 2025): the importer undertakes not to use, sell or move the goods until EPA's
   examination and laboratory results are out; EPA's own e-service registers chemicals, issues approvals and follows the
   release request, with fees paid there.
-- **To build:** the three steps as the desk's plan (documents, laboratory, technical approval); its outcomes (approved,
-  refused, re-export); booking, samples, results.
+- **Built:** booking, inspection, samples, results (§2): the documents, the laboratory and the outcome are the desk's
+  steps already.
+- **To build:** the technical approval's name, a re-export outcome and the release under undertaking (Circular 1/2025)
+  once EPA's procedure and the circular are in the corpus (only a news report and a journal summary so far).
 
 ### CITRA: telecoms and radio equipment
 
 - **Has:** type approval and declaration of conformity read; plan on documents or samples; two checks.
 - **Practice adds:** type approval per model, valid three years, on ETSI test reports and the EU-type examination
   certificate; approval before customs release (testing laboratories' guides).
-- **To build:** the approval's model and expiry checked against the invoice's models and the arrival day; outcomes;
-  booking, samples, results where it samples.
+- **Built:** the approval's models checked against the invoice's and its expiry against the arrival day (already on the
+  desk), its outcomes, and booking, inspection, samples and results where it samples (§2).
 
 The desk's steps, in order: check the documents, plan on arrival (with the booking), the inspection (any plan with a
 day and place), the samples and their laboratory results (a plan for samples), the outcome (with what is still to come
