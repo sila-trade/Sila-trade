@@ -55,10 +55,10 @@ export function oidcRoutes(app: FastifyInstance, pool: Pool, config: Config) {
       // Keycloak still waking up (or down): a page that says so and tries again by itself, not an error
       if (!(e instanceof IdpUnavailable)) throw e;
       reply.log.warn({ err: e.message }, "sign-in waiting for Keycloak");
-      const wake = wakeUrlOf(config);
+      const wake = wakeUrlOf(config), w = waitOf(f.again, Date.now());
       return reply.code(503).header("retry-after", "5").header("cache-control", "no-store")
         .header("content-security-policy", `default-src 'none'; style-src 'unsafe-inline'; img-src ${wake ? new URL(wake).origin : "'none'"}; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`)
-        .type("text/html; charset=utf-8").send(startingPage(f.arabic ? "ar" : "en", f.again, wake));
+        .type("text/html; charset=utf-8").send(startingPage(f.arabic ? "ar" : "en", w.again, wake, w.over ? w.retry : undefined));
     }
     const state = randomValue(), verifier = randomValue(), nonce = f.nonce ?? randomValue();
     await pool.query("delete from oidc_flows where expires_at < now()");
@@ -279,13 +279,30 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const DONE_SCRIPT = "try{var m=JSON.parse(document.body.getAttribute('data-msg'));var o=m.origin;delete m.origin;if(window.opener)window.opener.postMessage(m,o)}catch(e){}window.close();";
 const DONE_HASH = `sha256-${createHash("sha256").update(DONE_SCRIPT).digest("base64")}`;
 
+/** How long the page waits for Keycloak before it says sign-in isn't answering: past a sleeping host's start (about a
+ * minute), short of leaving someone in front of a page that promises "a few seconds" for ever (Test, 29 November: its
+ * sign-in suspended by the host, the page waited all evening). */
+export const WAIT_LIMIT = 3 * 60_000;
+/** The sign-in address to load again, carrying when the wait began (`waiting`, a time Sila set, read as a number only);
+ * whether the wait is over; and the address to try again from the start. */
+export function waitOf(again: string, now: number): { again: string; over: boolean; retry: string } {
+  const u = new URL(again, "http://sila.invalid"), since = Number(u.searchParams.get("waiting"));
+  const first = Number.isInteger(since) && since > 0 && since <= now ? since : now;
+  u.searchParams.delete("waiting");
+  const retry = u.pathname + u.search;
+  u.searchParams.set("waiting", String(first));
+  return { again: u.pathname + u.search, over: now - first > WAIT_LIMIT, retry };
+}
+
 /**
  * While Keycloak starts: a plain page in Sila's light look that says so and loads the same sign-in address again every
  * few seconds, so the person carries on to Keycloak as soon as it answers. The browser asks Keycloak itself too (the
- * hidden image): on a host that sleeps when idle, that is the request that starts it (wakeUrlOf).
+ * hidden image): on a host that sleeps when idle, that is the request that starts it (wakeUrlOf). Past the wait's limit
+ * (`retry`), it stops loading itself and says sign-in isn't answering, with the address to try again.
  */
-export function startingPage(lang: "en" | "ar", again: string, wake?: string) {
+export function startingPage(lang: "en" | "ar", again: string, wake?: string, retry?: string) {
   const ar = lang === "ar";
+  if (retry) return downPage(lang, retry, wake);
   const t = ar
     ? { title: "تسجيل الدخول إلى صلة", head: "تسجيل الدخول قيد البدء", body: "تتابع هذه الصفحة تلقائياً خلال ثوانٍ، ولا حاجة إلى فعل أي شيء.", back: "العودة إلى صلة", busy: "جارٍ الانتظار" }
     : { title: "Signing in to Sila", head: "Sign-in is starting", body: "This page carries on by itself in a few seconds; there is nothing you need to do.", back: "Back to Sila", busy: "Waiting" };
@@ -296,4 +313,17 @@ main{box-sizing:border-box;width:calc(100% - 32px);max-width:28rem;padding:32px;
 .wait{width:20px;height:20px;border:2px solid #dbe4ef;border-top-color:#1e4f8a;border-radius:50%;animation:turn 1s linear infinite}@keyframes turn{to{transform:rotate(360deg)}}
 h1{margin:20px 0 8px;font-size:20px;font-weight:600}p{margin:0;font-size:15px;line-height:1.6;color:#475569}a{display:inline-block;margin-top:20px;font-size:14px;font-weight:500;color:#1e4f8a}</style></head>
 <body><main><div class="wait" role="status" aria-label="${t.busy}"></div><h1>${t.head}</h1><p>${t.body}</p><a href="/">${t.back}</a></main>${wake ? `<img src="${esc(wake)}" alt="" hidden referrerpolicy="no-referrer">` : ""}</body></html>`;
+}
+
+/** Sign-in not answering past the wait's limit: no reloading, what happened, and two ways on (try again, back to Sila). */
+function downPage(lang: "en" | "ar", retry: string, wake?: string) {
+  const ar = lang === "ar";
+  const t = ar
+    ? { title: "تسجيل الدخول إلى صلة", head: "خدمة تسجيل الدخول لا تستجيب", body: "لا تستجيب خدمة تسجيل الدخول في صلة حالياً. حاولوا مرة أخرى بعد بضع دقائق.", again: "حاولوا مرة أخرى", back: "العودة إلى صلة" }
+    : { title: "Signing in to Sila", head: "Sign-in isn't answering", body: "Sila's sign-in service isn't answering at the moment. Try again in a few minutes.", again: "Try again", back: "Back to Sila" };
+  return `<!doctype html><html lang="${lang}" dir="${ar ? "rtl" : "ltr"}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${t.title}</title>
+<style>:root{color-scheme:light}body{margin:0;min-height:100vh;display:grid;place-items:center;background:#f7f9fc;color:#0f172a;font-family:Inter,"IBM Plex Sans Arabic",system-ui,-apple-system,"Segoe UI",sans-serif}
+main{box-sizing:border-box;width:calc(100% - 32px);max-width:28rem;padding:32px;background:#fff;border:1px solid #e2e8f0;border-radius:16px;box-shadow:0 8px 30px rgb(15 23 42/.06)}
+h1{margin:0 0 8px;font-size:20px;font-weight:600}p{margin:0;font-size:15px;line-height:1.6;color:#475569}nav{display:flex;gap:20px;margin-top:20px}a{font-size:14px;font-weight:500;color:#1e4f8a}</style></head>
+<body><main><h1>${t.head}</h1><p>${t.body}</p><nav><a href="${esc(retry)}">${t.again}</a><a href="/">${t.back}</a></nav></main>${wake ? `<img src="${esc(wake)}" alt="" hidden referrerpolicy="no-referrer">` : ""}</body></html>`;
 }

@@ -43,11 +43,28 @@ describe("signing in while Keycloak starts", () => {
     expect(r.headers["content-type"]).toMatch(/text\/html/);
     expect(r.headers["retry-after"]).toBe("5");
     expect(r.body).toContain("Sign-in is starting");
-    expect(r.body).toContain(`<meta http-equiv="refresh" content="5;url=/api/auth/oidc/start?return=%2Ftrade%2F">`);
+    // (the address again, with when the wait began)
+    expect(r.body).toMatch(/<meta http-equiv="refresh" content="5;url=\/api\/auth\/oidc\/start\?return=%2Ftrade%2F&amp;waiting=\d+">/);
     expect(r.body).not.toMatch(/statusCode|Internal Server Error/);
     const ar = await app.inject({ method: "GET", url: "/api/auth/oidc/start", headers: { "accept-language": "ar-KW,ar;q=0.9,en;q=0.5" } });
     expect(ar.body).toContain(`dir="rtl"`);
     expect(ar.body).toContain("تسجيل الدخول قيد البدء");
+  });
+
+  it("keeps the time its wait began, and past three minutes stops loading itself and says sign-in isn't answering, with a way to try again", async () => {
+    const began = Date.now() - 60_000;
+    const r = await app.inject({ method: "GET", url: `/api/auth/oidc/start?return=%2Ftrade%2F&waiting=${began}` });
+    expect(r.body).toContain(`waiting=${began}"`);
+    expect(r.body).toContain("Sign-in is starting");
+    const late = await app.inject({ method: "GET", url: `/api/auth/oidc/start?return=%2Ftrade%2F&waiting=${Date.now() - 4 * 60_000}` });
+    expect(late.statusCode).toBe(503);
+    expect(late.body).toContain("Sign-in isn't answering");
+    expect(late.body).not.toMatch(/http-equiv="refresh"|Sign-in is starting/);
+    expect(late.body).toContain(`<a href="/api/auth/oidc/start?return=%2Ftrade%2F">Try again</a>`);
+    // a time from the future, or anything but a number, starts the wait now
+    for (const w of [String(Date.now() + 10 * 60_000), "abc", "-5"]) expect((await app.inject({ method: "GET", url: `/api/auth/oidc/start?waiting=${w}` })).body).toContain("Sign-in is starting");
+    const ar = await app.inject({ method: "GET", url: `/api/auth/oidc/start?waiting=${Date.now() - 4 * 60_000}`, headers: { "accept-language": "ar-KW,ar;q=0.9" } });
+    expect(ar.body).toContain("خدمة تسجيل الدخول لا تستجيب");
   });
 
   it("carries on to Keycloak once it answers", async () => {

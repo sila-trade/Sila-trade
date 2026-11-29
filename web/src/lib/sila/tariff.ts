@@ -553,8 +553,8 @@ export function wholeDescription(x: string): string {
 // "Other electric heating appliances" names its goods, where "Other" and "Other, of steel" don't
 const othersNamed = (x: string) => /^others?\s+(?!(of|in|for|with|than|not|whether|kinds?|types?|parts?)\b)\p{L}{3,}\s+\p{L}{3,}/iu.test(x);
 // a state and nothing else ("Frozen", "Fresh or chilled", "Dried, whether or not sliced"); "Frozen uncut fowls" names its goods
-const onlyState = (x: string) => /^(fresh|frozen|chilled|dried|crushed|ground|pressed|mixed|whole|dyed|bleached|unbleached|printed|plain|single|multiple|boneless)\b/i.test(x)
-  && (x.toLowerCase().match(/[a-z]+/g) ?? []).every((w) => /ed$/.test(w) || /^(fresh|frozen|chilled|ground|whole|plain|single|multiple|uncut|cut|boneless|bone|or|and|nor|whether|not|neither|in|the|of|a|an|but|than)$/.test(w));
+const onlyState = (x: string) => /^(fresh|frozen|chilled|dried|crushed|ground|pressed|mixed|whole|dyed|bleached|unbleached|printed|plain|single|multiple|boneless|solid|liquid)\b/i.test(x)
+  && (x.toLowerCase().match(/[a-z]+/g) ?? []).every((w) => /ed$/.test(w) || /^(fresh|frozen|chilled|ground|whole|plain|single|multiple|uncut|cut|boneless|bone|solid|liquid|or|and|nor|whether|not|neither|in|the|of|a|an|but|than)$/.test(w));
 // (a line the GCC copy writes in lower case names its goods all the same, "potassium silicate", "prepared or preserved
 // liver of camels", "turnips": a fragment only where it opens on a bracket or a figure, or on a state with nothing named
 // after it, "unworked, in the form of sawn blocks"; never "Sodium silicates", the level above, for potassium silicate)
@@ -567,7 +567,7 @@ const lowerFragment = (x: string) => /^[(\d]/.test(x) || /^[a-z][a-z-]*(?:ed|ous
  */
 // (a use without the goods, "Seed" of 1003.10 under "Barley": every cereal's seed line read "Seed" alone, manual run 18)
 const onlyUse = (x: string) => /^seeds?(\s+for\s+sowing)?$/i.test(x.trim());
-const vagueWords = (x?: string) => !x || /^others?\b/i.test(x) || onlyUse(x) || lowerFragment(x) || /^(of|in|for|with|not|neither|containing|weighing|measuring|exceeding|having|put up)\b/i.test(x) || /^(their|its)\s/i.test(x) || /^\S+-type\b/i.test(x) || onlyState(x) || fittedOnly(x)
+const vagueWords = (x?: string) => !x || /^others?\b/i.test(x) || onlyUse(x) || lowerFragment(x) || /^(of|in|for|with|not|neither|containing|weighing|measuring|exceeding|having|put up)\b/i.test(x) || /^(their|its)\s/i.test(x) || /^\S+-type\b/i.test(x) || onlyState(x) || fittedOnly(x) || LONE_QUALIFIER.test(x.trim())
   || participial(x);
 // in Arabic, words that only qualify the level above ("غيرها", "من قطن", "بنسج تويل", "يزن…") or give a state
 // ("مجففة"، "طازجة أو مبردة"، "مجروشه أو مسحوقة", as the tariff spells it): they don't say what the goods are
