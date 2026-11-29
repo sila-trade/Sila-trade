@@ -1,0 +1,76 @@
+# Consolidation roadmap (29 November 2026)
+
+The owner, 29 November: every window and every text is produced by formula, consolidated and fed by the file's real data;
+no variability brought back. Core first, the agencies last.
+
+"By formula" means: what a party sees, is told or is e-mailed comes from one table and one catalogue, read from the file:
+the act table (`workflow/acts.ts`) for who acts and when, its words (`workflow/act-words.ts`) for what is said, the
+message catalogue (`msg-catalogue.ts`) for every sentence, the fact functions (money.ts, bills.ts, bank.ts, stage.ts)
+for every state read, the page models for every window. A command changes the file; it says nothing of its own.
+
+## Where it stands (measured on c9ef0901)
+
+| What | Done | Left (core) | Left (agencies) | Measured by |
+|---|---|---|---|---|
+| Acts on the table | 77 of 77 | 0 | 0 | `workflow/acts.ts` |
+| A party's lead and step list from the table | all | 0 | 0 | the hand-written lead deleted (batch EE) |
+| Notices from the table | 60 of 218 notice calls tagged to an act | 158 commands' own notices, in 113 commands | (agencies tell nothing in the preview) | `actions.ts` notify calls |
+| Sentences from the catalogue | 1,649 moved | 475 composed by hand, in 70 files | 60, in agency.ts, agency-words.ts, conformity.ts, desk.ts | check-wording.mjs |
+| History lines from the catalogue | 145 of 187 | 42 with hand-written words | | `actions.ts` addEvent calls |
+| State read only in fact functions | all | 0 | 0 | check-reads.mjs |
+| Facts read by formula | | 4 first-picked, 4 hand-money | | check-facts.mjs |
+| Transport places named by formula | | 50 core texts | | check-wording.mjs |
+| Windows drawn from their page models | every page | 0 | 0 | the walks read each model |
+| Screens with text of their own | 0 | 0 | 0 | check-wording.mjs |
+
+Of the commands' own notices, the largest families: the bank's acts outside the table (bankAct 8), the file closed (6),
+the reminders (remindDue 5), the rules applied (3), documents added, sent back and corrected (addInvoice, returnItem,
+correctDetails, submitDocument: 12), the company registered, verified, suspended or screened (9), the guarantees (4),
+the broker's appointment, its end and its answers (10), the order changes (3), the credit's and the collection's answers
+(5), the eBL's surrender and amendment (4), and one each in 60 more commands.
+
+## The order of work
+
+Each phase moves one family at a time and is proved the same way: every walk's notices, e-mails, history and leads at
+every step recorded before and after (`probe/record.sh`, extended to history and leads in phase 1), zero differences but
+those named on purpose; `scripts/check.sh`; the release run. A guard ratchets each count so it never rises again.
+
+1. **The record covers everything a party reads.** Extend the walk record from notices and e-mails to the history line,
+   each party's lead and step list, and the windows' blocks (the page models' output). Without it a phase can't prove it
+   changed nothing. Core, about a day.
+2. **Every notice from the table (core).** The 158 commands' own notices, family by family, in the order above:
+   - an exception that is an act not yet on the table (a document sent back, corrected or re-sent, an order change, a
+     credit or collection answered, a guarantee, the eBL's surrender and amendment, the broker's appointment) becomes a
+     row, or an event on its row, with its words in act-words.ts;
+   - what is not an act on a file (a company registered, verified, suspended, screened; a reminder; the rules applied)
+     goes to one event table beside the acts, keyed by the event, with its words and its readers;
+   - then the commands' fallback words are deleted, family by family, once the record shows the table tells every case.
+   End: `notify` is called only by the act table and the event table; a guard refuses a notice call anywhere else.
+3. **Every history line from the catalogue (core).** The 42 history lines with hand-written words become messages; then
+   each act's history line comes from its row's done form (who, the act, its reference), as its notice does. End: a
+   guard refuses `addEvent` with words of its own.
+4. **Every sentence from the catalogue (core).** The 475 composed by hand, file by file by reach: actions.ts 60,
+   engine.ts 31, bank-words.ts 25, file-words.ts 19, link-words.ts 19, bills.ts 15, request-message.ts 14, filing.ts 13,
+   law.ts 12, then the rest (seed.ts's 13 are demo data, last). Each one a message with typed values, the same in both
+   languages (the catalogue test). The wording guard's ratchet reaches 0.
+5. **Facts and places by formula (core).** The 4 first-picked and 4 hand-money reads to their fact functions; the 50
+   transport-place texts to the place formula (mode, post, carriage). Both guards reach 0.
+6. **The document order from the table (core).** `process.ts` stepsOf still orders the documents; the table's step list
+   (`stepsNow`) takes it over, and stepsOf's states go (PROCESS-MODEL.md step 5, the last of it).
+7. **The agencies, last.** The 60 sentences in agency.ts, agency-words.ts, conformity.ts and desk.ts to the catalogue;
+   each desk's window by its page model with the goods it releases (`agency.ts` goodsFor, done); in the preview, the
+   desk's subtitle says when it gets a file as the preview gives it (once customs has it), not as agencies on Sila would.
+   Their notices go on the table once agencies act on Sila.
+
+## Found by the manual run of 29 November (agency desks in preview)
+
+Fixed in batch FF: a file didn't open from an agency's list ("Not sent to you"); an agency's file named another body's
+goods; PAFN's halal date rule flagged every compliant meat file (Art. 54.6 read against Art. 23); "Missing:" over
+grounds to detain that weren't missing. Open:
+- the desk's subtitle in the preview ("gets the file when the goods ship ... at the latest 5 days before arrival") says
+  the rule for agencies on Sila; in the preview a desk has a file once customs has it (phase 7);
+- a document's badge on the desk's Documents tab reads "Checked" (Sila's trade check) beside a ground to detain on the
+  same certificate in the Review tab (phase 7: one status per document per screen);
+- live animals of GCC origin: the GCC veterinary quarantine law (Art. 5) asks the veterinary health certificate and the
+  master's report of consignments from outside the member states only, as the rules have it; practice for intra-GCC
+  livestock to be confirmed with PAAF before any change (research).
