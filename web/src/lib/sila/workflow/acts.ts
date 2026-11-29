@@ -175,13 +175,13 @@ export const ACTS: Act[] = [
   { id: "credit.amend", source: "UCP 600 Art. 10(a); SWIFT MT707",
     // (asked by the applicant itself: what it waits on first, before what Sila's checks sent back)
     by: "bank", asks: "importer", askedBy: (_st, s) => s.importer, stage: "credit", doc: "LC", done: "amend:issued", due: ["amend:asked"], when: { payment: ["lc"] }, if: (st, s) => amendmentCycle(st, s) },
-  { id: "amendment.answer", source: "UCP 600 Art. 10(c), (f)",
+  { id: "amendment.answer", fromRow: true, quietOpen: true, source: "UCP 600 Art. 10(c), (f)",
     by: "supplier", asks: "bank", stage: "credit", done: "amend:answered", due: ["amend:issued"], when: { payment: ["lc"] }, if: (st, s) => amendmentCycle(st, s) },
-  { id: "cancel.send", source: "UCP 600 Art. 10(a); SWIFT MT707 (cancellation)",
+  { id: "cancel.send", fromRow: true, quietOpen: true, source: "UCP 600 Art. 10(a); SWIFT MT707 (cancellation)",
     by: "bank", asks: "importer", stage: "credit", done: "cancel:sent", due: ["cancel:asked"], when: { payment: ["lc"] }, if: (_st, s) => !!creditCancelOf(s) },
-  { id: "cancel.answer", source: "UCP 600 Art. 10(a) (the beneficiary's agreement)",
+  { id: "cancel.answer", fromRow: true, quietOpen: true, source: "UCP 600 Art. 10(a) (the beneficiary's agreement)",
     by: "supplier", asks: "bank", stage: "credit", done: "cancel:answered", due: ["cancel:sent"], when: { payment: ["lc"] }, if: (_st, s) => !!creditCancelOf(s) },
-  { id: "cancel.record", source: "UCP 600 Art. 10(a)",
+  { id: "cancel.record", fromRow: true, quietOpen: true, source: "UCP 600 Art. 10(a)",
     by: "bank", asks: "importer", stage: "credit", done: "cancel:recorded", due: ["cancel:answered"], when: { payment: ["lc"] }, if: (_st, s) => !!creditCancelOf(s) },
   // (the broker's appointment: the importer's to sign, with the brokerage it chooses or the one the party it left the
   // clearance to names; the brokerage answers it, and takes the shipment. Kuwait Customs Law 10/2003 Art. 129 (licensed
@@ -212,21 +212,21 @@ export const ACTS: Act[] = [
   { id: "bank.link", name: b("Send the bank the link to this file", "إرسال رابط هذا الملف إلى البنك"), source: "URC 522 Art. 1(c) (the collecting bank's agreement); a bank not on Sila reached as the importer reaches it",
     by: "importer", stage: "proforma", done: "bank:linked", entry: [], when: { payment: BANKS }, if: (st, s) => !!bankToLink(st, s) },
   // (the bank asked for financing with it decides that first: the owner, 3 November, financing at opening)
-  { id: "collection.take", name: b("Take on the collection", "قبول التحصيل"), source: "URC 522 Art. 1(c), 3",
+  { id: "collection.take", fromRow: true, quietOpen: true, name: b("Take on the collection", "قبول التحصيل"), source: "URC 522 Art. 1(c), 3",
     by: "bank", asks: "supplier", stage: "proforma", done: "bank:taken", due: ["financing:decided"], when: { payment: ["cad"] } },
   { id: "collection.instruct", name: b("Give the collection instruction", "إعطاء تعليمات التحصيل"), source: "URC 522 Art. 4",
     by: "supplier", stage: "payment", done: "terms:given", due: ["bank:named"], when: { payment: ["cad"] }, inner: true },
   { id: "set.present", fromRow: true, quietOpen: true, name: b("Present the documents to the bank", "تقديم المستندات إلى البنك"), source: "UCP 600 Art. 2 (presentation); URC 522 Art. 2",
     by: "supplier", receipt: true, stage: "payment", done: "set:sent", when: { payment: BANKS } },
-  { id: "set.originals", name: b("Send the originals to the bank", "إرسال الأصول إلى البنك"), source: "UCP 600 Art. 14(b); URC 522 Art. 6 (the bank examines or presents the originals it holds)",
+  { id: "set.originals", fromRow: true, quietOpen: true, name: b("Send the originals to the bank", "إرسال الأصول إلى البنك"), source: "UCP 600 Art. 14(b); URC 522 Art. 6 (the bank examines or presents the originals it holds)",
     by: "supplier", asks: "bank", stage: "payment", done: "set:originals|bank:received", due: ["set:sent"], when: { payment: BANKS }, if: (st, s) => paperToBank(st, s) },
-  { id: "set.receive", tells: ["supplier"], name: b("Record the originals received", "تسجيل استلام الأصول"), source: "UCP 600 Art. 14(b); URC 522 Art. 6",
+  { id: "set.receive", fromRow: true, quietOpen: true, tells: ["supplier"], name: b("Record the originals received", "تسجيل استلام الأصول"), source: "UCP 600 Art. 14(b); URC 522 Art. 6",
     by: "bank", stage: "payment", done: "bank:received|bank:paper|originals:held", due: ["set:originals"], when: { payment: BANKS }, if: (st, s) => paperToBank(st, s) },
   { id: "credit.examine", fromRow: true, quietOpen: true, name: b("Examine the documents presented", "فحص المستندات المقدمة"), source: "UCP 600 Art. 14",
     by: "bank", asks: "supplier", stage: "payment", done: "bank:complying", due: ["originals:held"], exit: ["refusal:returning", "refusal:instructions", "refusal:held", "credit:returned"], when: { payment: ["lc"] } },
   // (refused and held for the applicant's waiver, or the presenter's word: the applicant may waive the discrepancies, and
   // the bank decides on it, taking the documents up or returning them; UCP 600 Art. 16(b), (c)(iii)(a)-(b))
-  { id: "waiver.answer", name: b("Answer the bank's refusal", "الرد على رفض البنك"), source: "UCP 600 Art. 16(b), (c)(iii)(a)-(b)",
+  { id: "waiver.answer", fromRow: true, quietOpen: true, name: b("Answer the bank's refusal", "الرد على رفض البنك"), source: "UCP 600 Art. 16(b), (c)(iii)(a)-(b)",
     by: "importer", asks: "bank", stage: "payment", done: "waiver:answered", entry: [], due: ["refusal:held"], fix: true, exit: ["bank:complying", "credit:returned", "set:again"], when: { payment: ["lc"] },
     if: (st, s) => creditHeld(st, s) },
   { id: "credit.decide", fromRow: true, quietOpen: true, name: b("Decide on the refused documents", "البتّ في المستندات المرفوضة"), source: "UCP 600 Art. 16(b), (c)(iii)",
@@ -251,9 +251,9 @@ export const ACTS: Act[] = [
     by: "bank", stage: "payment", done: "bank:advised|importer:honoured|importer:refused|draft:refused", entry: ["bank:advised"], due: ["originals:held"], when: { payment: ["cad"] } },
   // (the collecting bank advised documents missing or other than listed: the seller sends them, the bank records them
   // received; it presents the documents as received meanwhile; URC 522 Art. 12(a))
-  { id: "short.send", name: b("Send the bank what it lacks", "إرسال ما ينقص البنك"), source: "URC 522 Art. 12(a)",
+  { id: "short.send", fromRow: true, quietOpen: true, name: b("Send the bank what it lacks", "إرسال ما ينقص البنك"), source: "URC 522 Art. 12(a)",
     by: "supplier", asks: "bank", stage: "payment", done: "short:sent", entry: [], due: ["short:advised"], fix: true, exit: ["bank:released", "bank:accepted", "bank:returned", "bank:delivered"], when: { payment: ["cad"] }, if: (st, s) => shortAdvised(st, s) },
-  { id: "short.receive", tells: ["supplier"], name: b("Record the missing documents received", "تسجيل استلام المستندات الناقصة"), source: "URC 522 Art. 12(a)",
+  { id: "short.receive", fromRow: true, quietOpen: true, tells: ["supplier"], name: b("Record the missing documents received", "تسجيل استلام المستندات الناقصة"), source: "URC 522 Art. 12(a)",
     by: "bank", stage: "payment", done: "short:in", entry: [], due: ["short:sent"], when: { payment: ["cad"] }, if: (st, s) => shortAdvised(st, s) },
   // (the importer's bank not working on Sila holds the documents: settled with in its own system, its release recorded
   // here under the bank's reference; complement the incumbent's system: policy.ts canRecordBankRelease)
@@ -318,7 +318,7 @@ export const ACTS: Act[] = [
     by: "importer", asks: "bank", stage: "payment", done: "draft:paid|bank:paid", due: ["bank:accepted", "maturing"], exit: ["draft:refused", "bank:returned"], when: { payment: ["cad"], collection: ["da"] } },
   { id: "draft.record", fromRow: true, quietOpen: true, tells: ["supplier"], name: b("Record the draft's payment", "تسجيل سداد الكمبيالة"), source: "URC 522 Art. 16",
     by: "bank", stage: "payment", done: "bank:paid", due: ["matured"], exit: ["draft:refused", "draft:held", "bank:returned"], when: { payment: ["cad"], collection: ["da"] } },
-  { id: "proceeds.remit", fromRow: true, name: b("Remit the proceeds", "تحويل حصيلة التحصيل"), source: "URC 522 Art. 16",
+  { id: "proceeds.remit", fromRow: true, quietOpen: true, name: b("Remit the proceeds", "تحويل حصيلة التحصيل"), source: "URC 522 Art. 16",
     by: "bank", asks: "supplier", stage: "payment", done: "bank:remitted", exit: ["bank:returned", "delivered:free"], when: { payment: ["cad"] } },
   // (the originals that go to the importer direct, by courier or with the truck: the bills, and the certificates on paper)
   // the goods taken against the importer's bank's shipping guarantee: once the bank releases the original bills, one is
@@ -326,9 +326,9 @@ export const ACTS: Act[] = [
   // there and its liability under it ends (bills.ts guaranteeStage; policy.ts canReturnGuarantee, canCancelGuarantee)
   { id: "guarantee.handIn", tells: ["bank"], name: b("Hand an original bill of lading to the agent for the guarantee", "تسليم أصل سند الشحن إلى الوكيل مقابل الضمان"), source: "The carriers' practice: a shipping guarantee (letter of indemnity) stands until an original bill is handed in",
     by: "importer", asks: "agent", stage: "arrival", done: "guarantee:handedIn", entry: [], due: ["guarantee:free"], outside: true, recorded: true, fromRow: true, if: (_st, s) => !!guaranteeOf(s) },
-  { id: "guarantee.toBank", name: b("Return the shipping guarantee to the bank", "إعادة الضمان الملاحي إلى البنك"), source: "The banks' practice: the guarantee returned to its issuer, cancelled",
+  { id: "guarantee.toBank", fromRow: true, quietOpen: true, name: b("Return the shipping guarantee to the bank", "إعادة الضمان الملاحي إلى البنك"), source: "The banks' practice: the guarantee returned to its issuer, cancelled",
     by: "importer", stage: "arrival", done: "guarantee:returned", entry: [], due: ["guarantee:handedIn"], outside: true, if: (_st, s) => !!guaranteeOf(s) },
-  { id: "guarantee.cancel", name: b("Record the shipping guarantee cancelled", "تسجيل إلغاء الضمان الملاحي"), source: "The banks' practice: its liability under the guarantee ends once it is back",
+  { id: "guarantee.cancel", fromRow: true, quietOpen: true, name: b("Record the shipping guarantee cancelled", "تسجيل إلغاء الضمان الملاحي"), source: "The banks' practice: its liability under the guarantee ends once it is back",
     by: "bank", who: (_st, s) => guaranteeBank(s), stage: "arrival", done: "guarantee:cancelled", entry: [], due: ["guarantee:returned"],
     if: (st, s) => !!guaranteeOf(s) && !!guaranteeBank(s) && !!st.orgs && bankJoined({ orgs: st.orgs, requests: st.requests ?? [], bankSets: st.bankSets, docs: st.docs }, s, guaranteeBank(s)!) },
   { id: "originals.send", source: "Hague-Visby Art. III(3); TRADE-FLOWS P1.4; originals.ts originalsOwed",

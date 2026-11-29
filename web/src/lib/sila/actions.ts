@@ -3117,8 +3117,8 @@ export function sendCreditCancel(st: State, a: Actor, shipId: string, ref = "") 
   for (const o of [...new Set([s.exporter, s.sellerBank])].filter((x): x is string => !!x && !!st.orgs[x]))
     notify(st, wsOf(st, o), o, msg("notice.sendCreditCancel.1", { credit: { docType: "LC", short: true }, bank: { text: bank }, ref: { code: `${k.ref}` }, file: { code: s.id } }),
       msg("notice.sendCreditCancel.2", { buyer: { text: buyer }, reason: { text: c.reason }, you: { key: o === s.exporter ? "yes" : "no" }, seller: { org: s.exporter }, until: { text: until } }),
-      fileHref(wsOf(st, o), s.id), { mail: "update" });
-  notify(st, wsOf(st, s.importer), s.importer, msg("notice.sendCreditCancel.3", { bank: { text: bank }, file: { code: s.id } }), msg("notice.sendCreditCancel.4", { seller: { text: seller }, bank: { text: bank } }), `/trade/shipment/?id=${s.id}`);
+      fileHref(wsOf(st, o), s.id), { mail: "update", act: "cancel.send" });
+  notify(st, wsOf(st, s.importer), s.importer, msg("notice.sendCreditCancel.3", { bank: { text: bank }, file: { code: s.id } }), msg("notice.sendCreditCancel.4", { seller: { text: seller }, bank: { text: bank } }), `/trade/shipment/?id=${s.id}`, { act: "cancel.send" });
   audit(st, a, wsOf(st, a.org), renderBi(msg("audit.sendCreditCancel.1", { credit: { docType: "LC", short: true }, ref: { code: `${k.ref}` }, id: { code: `${s.id}` } }), { st, s }));
 }
 
@@ -3131,10 +3131,10 @@ export function answerCreditCancel(st: State, a: Actor, shipId: string, accept: 
   addEvent(s, now(), b(accept ? `${seller.en} agreed to cancel letter of credit ${k.ref}` : `${seller.en} keeps letter of credit ${k.ref}${why.trim() ? `: ${why.trim()}` : ""}`, accept ? `وافق المورد ${seller.ar} على إلغاء الاعتماد ${k.ref}` : `يُبقي المورد ${seller.ar} الاعتماد ${k.ref}${why.trim() ? `: ${why.trim()}` : ""}`), nameOf(st, a), "banks");
   const until = k.expiry ? edged(fragment(msg("lead.planOf.853", { approvedAt: { date: k.expiry } })), " ", "") : b("", "");
   const title = accept ? fileTitle(s, renderBi(msg("title.answerCreditCancel.1", { credit: { docType: "LC", short: true }, seller: { text: seller }, ref: { code: `${k.ref}` } }), { st, s })) : fileTitle(s, renderBi(msg("title.answerCreditCancel.2", { credit: { docType: "LC", short: true }, seller: { text: seller }, ref: { code: `${k.ref}` } }), { st, s }));
-  notify(st, wsOf(st, issuer), issuer, title, accept ? b("Record the credit cancelled under your reference: the file closes then.", "سجّلوا إلغاء الاعتماد بمرجعكم، فيُغلق الملف.")
-    : msg("notice.answerCreditCancel.1", { until: { text: until } }), fileHref(wsOf(st, issuer), s.id), { mail: "decision" });
+  notify(st, wsOf(st, issuer), issuer, title, accept ? msg("notice.answerCreditCancel.4")
+    : msg("notice.answerCreditCancel.1", { until: { text: until } }), fileHref(wsOf(st, issuer), s.id), { mail: "decision", act: "cancel.answer" });
   notify(st, wsOf(st, s.importer), s.importer, title, accept ? msg("notice.answerCreditCancel.2", { bank: { text: bank } })
-    : msg("notice.answerCreditCancel.3", { until: { text: until }, seller: { text: seller } }), `/trade/shipment/?id=${s.id}`, { mail: "decision" });
+    : msg("notice.answerCreditCancel.3", { until: { text: until }, seller: { text: seller } }), `/trade/shipment/?id=${s.id}`, { mail: "decision", act: "cancel.answer" });
   audit(st, a, wsOf(st, a.org), b(accept ? `Agreed to cancel letter of credit ${k.ref} on ${s.id}` : `Kept letter of credit ${k.ref} on ${s.id}`, accept ? `وافق على إلغاء الاعتماد ${k.ref} في ${s.id}` : `أبقى الاعتماد ${k.ref} في ${s.id}`));
 }
 
@@ -3156,7 +3156,7 @@ export function recordCreditCancel(st: State, a: Actor, shipId: string, cancelle
   if (cancelled) { closeFile(st, s, a, c.reason, c.by, b(`${c.reason.en}. ${bank.en} cancelled letter of credit ${k.ref}${refIn(ref)}.`, `${c.reason.ar}. ألغى ${bank.ar} الاعتماد ${k.ref}${refIn(ref)}.`)); return; }
   const until = k.expiry ? edged(fragment(msg("lead.planOf.853", { approvedAt: { date: k.expiry } })), " ", "") : b("", "");
   for (const o of [s.importer, s.exporter].filter((x) => !!st.orgs[x]))
-    notify(st, wsOf(st, o), o, msg("notice.recordCreditCancel.1", { credit: { docType: "LC", short: true }, ref: { code: `${k.ref}` }, file: { code: s.id } }), msg("notice.recordCreditCancel.2", { bank: { text: bank }, part2: { code: `${refIn(ref)}` }, until: { text: until } }), fileHref(wsOf(st, o), s.id), { mail: "decision" });
+    notify(st, wsOf(st, o), o, msg("notice.recordCreditCancel.1", { credit: { docType: "LC", short: true }, ref: { code: `${k.ref}` }, file: { code: s.id } }), msg("notice.recordCreditCancel.2", { bank: { text: bank }, part2: { code: `${refIn(ref)}` }, until: { text: until } }), fileHref(wsOf(st, o), s.id), { act: "cancel.record", mail: "decision" });
 }
 
 /**
@@ -4712,7 +4712,7 @@ export function sendSetOriginals(st: State, a: Actor, shipId: string, setId: str
     set.short!.sent = { at: t, by: a.person, courier: courier.trim().slice(0, 80), ...(tracking ? { ref: tracking } : {}) };
     addEvent(s, t, renderBi(msg("history.sendSetOriginals.1", { seller: { text: seller }, bank: { text: bank }, id: { code: `${set.id}` }, list: { text: list }, via: { text: via } })), nameOf(st, a), "banks");
     notify(st, wsOf(st, set.to!), set.to!, msg("notice.sendSetOriginals.1", { seller: { text: seller }, file: { code: s.id } }),
-      msg("notice.sendSetOriginals.2", { file: { code: `${set.id}` }, list: { text: list }, via: { text: via } }), fileHref(wsOf(st, set.to!), s.id), { mail: "bank_act" });
+      msg("notice.sendSetOriginals.2", { file: { code: `${set.id}` }, list: { text: list }, via: { text: via } }), fileHref(wsOf(st, set.to!), s.id), { mail: "bank_act", act: "short.send" });
     audit(st, a, wsOf(st, a.org), renderBi(msg("audit.sendSetOriginals.1", { bank: { text: bank }, id: { code: `${set.id}` } })));
     return;
   }
@@ -4722,10 +4722,9 @@ export function sendSetOriginals(st: State, a: Actor, shipId: string, setId: str
   set.originalsSent = { at: t, by: a.person, courier: courier.trim().slice(0, 80), ...(tracking ? { ref: tracking } : {}), ...(electronic ? { beside: true as const } : {}) };
   addEvent(s, t, renderBi(msg("history.sendSetOriginals.2", { seller: { text: seller }, id: { code: `${set.id}` }, bank: { text: bank }, via: { text: via } })), nameOf(st, a), "banks");
   notify(st, wsOf(st, set.to!), set.to!, msg("notice.sendSetOriginals.3", { seller: { text: seller }, file: { code: s.id } }),
-    electronic ? msg("notice.sendSetOriginals.6", { id: { code: `${set.id}` }, via: { text: via } })
-    : b(`Set ${set.id}, ${via.en}. Record them received once they reach you${s.payment === "lc" ? ": you examine them within five banking days of receipt" : ", then present them"}.`, `المجموعة ${set.id}، ${via.ar}. سجّلوا استلامها عند وصولها${s.payment === "lc" ? ": وتفحصونها خلال خمسة أيام عمل مصرفية من استلامها" : "، ثم قدّموها"}.`),
-    fileHref(wsOf(st, set.to!), s.id), { mail: "bank_act" });
-  if (st.orgs[s.importer]) notify(st, wsOf(st, s.importer), s.importer, msg("notice.sendSetOriginals.4", { seller: { text: seller }, bank: { text: bank }, file: { code: s.id } }), msg("notice.sendSetOriginals.5", { file: { code: `${set.id}` }, via: { text: via } }), fileHref(wsOf(st, s.importer), s.id), { mail: "update" });
+    electronic ? msg("notice.sendSetOriginals.6", { id: { code: `${set.id}` }, via: { text: via } }) : msg("notice.sendSetOriginals.7", { id: { code: `${set.id}` }, via: { text: via }, lc: { key: s.payment === "lc" ? "yes" : "no" } }),
+    fileHref(wsOf(st, set.to!), s.id), { mail: "bank_act", act: "set.originals" });
+  if (st.orgs[s.importer]) notify(st, wsOf(st, s.importer), s.importer, msg("notice.sendSetOriginals.4", { seller: { text: seller }, bank: { text: bank }, file: { code: s.id } }), msg("notice.sendSetOriginals.5", { file: { code: `${set.id}` }, via: { text: via } }), fileHref(wsOf(st, s.importer), s.id), { mail: "update", act: "set.originals" });
   audit(st, a, wsOf(st, a.org), renderBi(msg("audit.sendSetOriginals.2", { id: { code: `${set.id}` }, bank: { text: bank } })));
 }
 
@@ -4750,7 +4749,7 @@ export function receiveOriginals(st: State, a: Actor, shipId: string, setId: str
     set.short!.in = { at: t, by: a.person, ...(yours ? { ref: yours } : {}) };
     addEvent(s, t, renderBi(msg("history.receiveOriginals.1", { bank: { text: bank }, id: { code: `${set.id}` }, list: { text: list }, yours: { code: `${refIn(yours)}` } })), bank, "banks");
     for (const p of [...new Set([s.exporter, set.via].filter((x): x is string => !!x && !!st.orgs[x] && x !== a.org))])
-      notify(st, wsOf(st, p), p, msg("notice.receiveOriginals.1", { bank: { text: bank }, file: { code: s.id } }), msg("notice.receiveOriginals.2", { file: { code: `${set.id}` }, list: { text: list }, r: { key: yours ? "yes" : "no" }, ref: { code: yours ?? "" } }), fileHref(wsOf(st, p), s.id), { mail: "update" });
+      notify(st, wsOf(st, p), p, msg("notice.receiveOriginals.1", { bank: { text: bank }, file: { code: s.id } }), msg("notice.receiveOriginals.2", { file: { code: `${set.id}` }, list: { text: list }, r: { key: yours ? "yes" : "no" }, ref: { code: yours ?? "" } }), fileHref(wsOf(st, p), s.id), { mail: "update", act: "short.receive" });
     audit(st, a, "trade", renderBi(msg("audit.receiveOriginals.1", { id: { code: `${set.id}` }, yours: { code: `${refIn(yours)}` } })));
     return;
   }
@@ -4771,7 +4770,7 @@ export function receiveOriginals(st: State, a: Actor, shipId: string, setId: str
     for (const p of [...new Set([s.exporter, set.via].filter((x): x is string => !!x && !!st.orgs[x] && x !== a.org))])
       notify(st, wsOf(st, p), p, msg("notice.receiveOriginals.3", { bank: { text: bank }, file: { code: s.id } }),
         msg("notice.receiveOriginals.4", { file: { code: `${set.id}` }, list: { text: list }, importer: { org: s.importer }, seller: { key: p === s.exporter ? "yes" : "no" } }),
-        `${fileHref(wsOf(st, p), s.id).replace("/shipment/?id=", "/bank-set/?id=")}&set=${set.id}`, { mail: "correction" });
+        `${fileHref(wsOf(st, p), s.id).replace("/shipment/?id=", "/bank-set/?id=")}&set=${set.id}`, { mail: "correction", act: "set.receive" });
   };
   // under eUCP, paper originals sent beside the presentation in Sila: recorded as they arrive, nothing waits on them
   if (s.payment === "lc" && eucp(st, s)) {
@@ -4799,11 +4798,10 @@ export function receiveOriginals(st: State, a: Actor, shipId: string, setId: str
   addEvent(s, t, renderBi(msg("history.receiveOriginals.6", { bank: { text: bank }, id: { code: `${set.id}` }, yours: { code: `${refIn(yours)}` } })), bank, "banks");
   advise();
   // (the importer reads that they are presented to it)
-  const then = (p: string) => s.payment === "lc" ? b("It examines them.", "ويفحصها.")
-    : p === s.importer ? b("It presents them to you.", "ويقدّمها إليكم.") : renderBi(msg("act.receiveOriginals.1", { importer: { org: s.importer } }), { st });
+  const then = (p: string) => s.payment === "lc" || p === s.importer ? renderBi(msg("act.receiveOriginals.then", { lc: { key: s.payment === "lc" ? "yes" : "no" } })) : renderBi(msg("act.receiveOriginals.1", { importer: { org: s.importer } }), { st });
   // (the seller, and its bank, hear of documents not as listed in the advice above, which says it all)
   for (const p of [...new Set([s.exporter, s.importer, set.via].filter((x): x is string => !!x && !!st.orgs[x] && x !== a.org && !(listed.length && (x === s.exporter || x === set.via))))])
-    notify(st, wsOf(st, p), p, msg("notice.receiveOriginals.5", { bank: { text: bank }, file: { code: s.id } }), msg("notice.receiveOriginals.6", { file: { code: `${set.id}` }, r: { key: yours ? "yes" : "no" }, ref: { code: yours ?? "" }, then: { text: then(p) } }), fileHref(wsOf(st, p), s.id), { mail: "update" });
+    notify(st, wsOf(st, p), p, msg("notice.receiveOriginals.5", { bank: { text: bank }, file: { code: s.id } }), msg("notice.receiveOriginals.6", { file: { code: `${set.id}` }, r: { key: yours ? "yes" : "no" }, ref: { code: yours ?? "" }, then: { text: then(p) } }), fileHref(wsOf(st, p), s.id), { mail: "update", act: "set.receive" });
   audit(st, a, "trade", renderBi(msg("audit.receiveOriginals.5", { id: { code: `${set.id}` }, yours: { code: `${refIn(yours)}` } })));
 }
 
@@ -4816,12 +4814,12 @@ export function answerAmendment(st: State, a: Actor, shipId: string, docId: stri
   need(canAnswerAmendment(st, s, a, docId), "not_now", "Only the credit's beneficiary answers an amendment still open", "لا يجيب على التعديل المفتوح إلا المستفيد من الاعتماد");
   const d = st.docs[docId], am = d.amendment!;
   d.amendment = { ...am, state: accept ? "accepted" : "rejected", at: now(), by: a.person };
-  const said = accept ? b("accepted", "قبلت") : b("rejected", "رفضت");
+  const said = fragment(msg("word.amendmentAnswered", { a: { key: accept ? "yes" : "no" } }));
   addEvent(s, now(), renderBi(msg("history.answerAmendment.1", { credit: { docType: "LC", short: true }, org: { org: a.org }, said: { text: said }, no: { code: `${am.no}` }, number: { code: `${d.number}` } }), { st, s }), nameOf(st, a), "banks");
   if (accept) { recheck(st, s); applyCredit(st, s); }
   // the issuing bank and the applicant, and the bank that advised it to the beneficiary (UCP 600, Art. 9(d), 10(c))
   for (const p of [...new Set([d.submittedBy, s.importer, ...(s.sellerBank ? [s.sellerBank] : [])])].filter((x) => !!st.orgs[x]))
-    notify(st, wsOf(st, p), p, msg("notice.answerAmendment.1", { org: { org: a.org }, said: { text: said }, no: { code: `${am.no}` }, file: { code: s.id } }), msg("notice.answerAmendment.2", { credit: { docType: "LC", short: true }, number: { code: `${d.number}` } }), fileHref(wsOf(st, p), s.id), { mail: "update" });
+    notify(st, wsOf(st, p), p, msg("notice.answerAmendment.1", { org: { org: a.org }, said: { text: said }, no: { code: `${am.no}` }, file: { code: s.id } }), msg("notice.answerAmendment.2", { credit: { docType: "LC", short: true }, number: { code: `${d.number}` } }), fileHref(wsOf(st, p), s.id), { mail: "update", act: "amendment.answer" });
   audit(st, a, wsOf(st, a.org), renderBi(msg("audit.answerAmendment.1", { answer: { key: accept ? "accept" : "reject" }, no: { code: String(am.no) }, id: { code: s.id } })));
 }
 
@@ -4840,11 +4838,11 @@ export function answerWaiver(st: State, a: Actor, shipId: string, setId: string,
   const bank = orgName(st, set.to!);
   addEvent(s, now(), b(waive ? `${orgName(st, a.org).en} waives the discrepancies on set ${set.id}; ${bank.en} decides whether to take up the documents` : `${orgName(st, a.org).en} doesn't waive the discrepancies on set ${set.id}`,
     waive ? `يتنازل المستورد ${orgName(st, a.org).ar} عن أوجه عدم المطابقة في المجموعة ${set.id}، ويقرّر ${bank.ar} قبول المستندات` : `لا يتنازل المستورد ${orgName(st, a.org).ar} عن أوجه عدم المطابقة في المجموعة ${set.id}`), nameOf(st, a), "applicant");
-  notify(st, wsOf(st, set.to!), set.to!, fileTitle(s, b(waive ? `${orgName(st, a.org).en} waives the discrepancies` : `${orgName(st, a.org).en} doesn't waive the discrepancies`, waive ? `يتنازل المستورد ${orgName(st, a.org).ar} عن أوجه عدم المطابقة` : `لا يتنازل المستورد ${orgName(st, a.org).ar} عن أوجه عدم المطابقة`)),
-    msg("notice.answerWaiver.1", { file: { code: `${set.id}` } }), fileHref(wsOf(st, set.to!), s.id), { mail: "bank_act" });
+  const title = msg("title.answerWaiver.1", { org: { text: orgName(st, a.org) }, waive: { key: waive ? "yes" : "no" }, file: { code: s.id } });
+  notify(st, wsOf(st, set.to!), set.to!, title, msg("notice.answerWaiver.1", { file: { code: `${set.id}` } }), fileHref(wsOf(st, set.to!), s.id), { mail: "bank_act", act: "waiver.answer" });
   // the presenter hears it: its documents are taken up or come back, or it presents corrected ones
-  if (st.orgs[s.exporter]) notify(st, wsOf(st, s.exporter), s.exporter, fileTitle(s, b(waive ? `${orgName(st, a.org).en} waives the discrepancies` : `${orgName(st, a.org).en} doesn't waive the discrepancies`, waive ? `يتنازل المستورد ${orgName(st, a.org).ar} عن أوجه عدم المطابقة` : `لا يتنازل المستورد ${orgName(st, a.org).ar} عن أوجه عدم المطابقة`)),
-    waive ? msg("notice.answerWaiver.2", { bank: { text: bank } }) : msg("notice.answerWaiver.3", { bank: { text: bank } }), fileHref(wsOf(st, s.exporter), s.id), { mail: "decision" });
+  if (st.orgs[s.exporter]) notify(st, wsOf(st, s.exporter), s.exporter, title,
+    waive ? msg("notice.answerWaiver.2", { bank: { text: bank } }) : msg("notice.answerWaiver.3", { bank: { text: bank } }), fileHref(wsOf(st, s.exporter), s.id), { mail: "decision", act: "waiver.answer" });
   audit(st, a, "trade", renderBi(msg("audit.answerWaiver.1", { set: { code: set.id }, waive: { key: waive ? "yes" : "no" } })));
 }
 
@@ -5114,7 +5112,7 @@ export function returnGuaranteeToBank(st: State, a: Actor, shipId: string) {
   addEvent(s, t, renderBi(msg("history.returnGuaranteeToBank.1", { imp: { text: imp }, bank: { text: bank, owns: true }, ref: { code: `${refIn(g.ref)}` } })), nameOf(st, a), "banks");
   audit(st, a, "trade", renderBi(msg("audit.returnGuaranteeToBank.1", { bank: { text: bank }, id: { code: `${s.id}` }, ref: { code: `${refIn(g.ref)}` } })));
   if (g.bank && st.orgs[g.bank] && remindable(st, s, g.bank)) notify(st, wsOf(st, g.bank), g.bank, msg("notice.returnGuaranteeToBank.1", { imp: { text: imp }, file: { code: s.id } }),
-    msg("notice.returnGuaranteeToBank.2", { bill: { docType: "BL" }, ref: { code: `${g.ref}` }, part2: { text: (s.agent ? orgName(st, s.agent) : agentOf(st, s)) } }), fileHref(wsOf(st, g.bank), s.id), { mail: "update" });
+    msg("notice.returnGuaranteeToBank.2", { bill: { docType: "BL" }, ref: { code: `${g.ref}` }, part2: { text: (s.agent ? orgName(st, s.agent) : agentOf(st, s)) } }), fileHref(wsOf(st, g.bank), s.id), { mail: "update", act: "guarantee.toBank" });
 }
 
 /**
@@ -5130,7 +5128,7 @@ export function cancelGuarantee(st: State, a: Actor, shipId: string) {
   addEvent(s, t, renderBi(msg("history.cancelGuarantee.1", { bank: { text: bank }, ref: { code: `${refIn(g.ref)}` } })), nameOf(st, a), "banks");
   audit(st, a, wsOf(st, a.org), renderBi(msg("audit.cancelGuarantee.1", { id: { code: `${s.id}` }, ref: { code: `${refIn(g.ref)}` } })));
   notify(st, "trade", s.importer, msg("notice.cancelGuarantee.1", { bank: { text: bank }, file: { code: s.id } }),
-    g.ref ? msg("notice.bankReleased.2", { trim: { code: `${g.ref}` } }) : fileLine(s), fileHref("trade", s.id), { mail: "update" });
+    g.ref ? msg("notice.bankReleased.2", { trim: { code: `${g.ref}` } }) : fileLine(s), fileHref("trade", s.id), { mail: "update", act: "guarantee.cancel" });
 }
 
 /**
@@ -5225,7 +5223,7 @@ export function answerCollection(st: State, a: Actor, shipId: string, accept: bo
     const owed = !s.collectionTerms;
     for (const p of [s.importer, s.exporter].filter((x) => !!st.orgs[x]))
       notify(st, wsOf(st, p), p, msg("notice.answerCollection.1", { bank: { text: bank }, file: { code: s.id } }),
-        msg("notice.answerCollection.2", { r: { key: r ? "yes" : "no" }, ref: { code: r }, you: { key: p === s.exporter ? "yes" : "no" }, owed: { key: owed ? "yes" : "no" }, seller: { org: s.exporter }, sellers: { org: s.exporter, owns: true }, goods: { key: goods ? "yes" : "no" } }), fileHref(wsOf(st, p), s.id), { mail: "update" });
+        msg("notice.answerCollection.2", { r: { key: r ? "yes" : "no" }, ref: { code: r }, you: { key: p === s.exporter ? "yes" : "no" }, owed: { key: owed ? "yes" : "no" }, seller: { org: s.exporter }, sellers: { org: s.exporter, owns: true }, goods: { key: goods ? "yes" : "no" } }), fileHref(wsOf(st, p), s.id), { mail: "update", act: "collection.take" });
     audit(st, a, "trade", renderBi(msg("audit.answerCollection.1", { id: { code: `${s.id}` }, at: { code: `${at}` } })));
     presentWhenReady(st, s);
     return;

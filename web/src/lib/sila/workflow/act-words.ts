@@ -2,13 +2,13 @@ import type { MailKind } from "../mail";
 import { counted, countOf, edged, fragment, msg, renderBi, type Msg, type Ref } from "../msg";
 import { agencyDecides } from "../agency";
 import { byHand, surrenderee } from "../parties";
-import { throughBanks, type BankAct, type BankActKind, type BankSet, type ChecklistItem, type DocType, type Shipment, type State, type Ebl } from "../types";
+import { throughBanks, type BankAct, type BankActKind, type BankSet, type ChecklistItem, type Doc, type DocType, type Shipment, type State, type Ebl } from "../types";
 import { billForm, billOn, customsAt, DOC, docOn, docsNamed, dueWords, incotermOf, papersFor, sellerCarries, TRANSPORT_ITEMS, transportDocType } from "../catalog";
-import { actName, actTo, eucp, adviceTotal, chargesOnImporter, creditNames, creditOf, DISPOSAL, financedBy, refIn, heldOn, shortAsked, shortList, shortSentOf, instructionWhat, payByOf, presentationDue, presentBy, requestName, returnFreeFrom, unpaidAdvice, unpaidCalls, unpaidInstruction, unpaidInstructionKind } from "../bank";
+import { actName, actTo, eucp, originalsLast, type OriginalsStep, adviceTotal, chargesOnImporter, creditNames, creditOf, DISPOSAL, financedBy, refIn, heldOn, shortAsked, shortList, shortSentOf, instructionWhat, payByOf, presentationDue, presentBy, requestName, returnFreeFrom, unpaidAdvice, unpaidCalls, unpaidInstruction, unpaidInstructionKind } from "../bank";
 import { setAtBank } from "./act-rules";
 import { creditRequestGoes, heldNext, tenorOff } from "../bank-words";
 import { billRevisedForGoods, doAgainstWords, eblOnFile, eblHeldDoc, eblPasser, lastEblStep, handOverBy, originalsAt, originalsRecord, originalsSending, originalsLine, originalsReceived, guaranteeStage, guaranteeLine, guaranteeBank, deliveredOnGuarantee, billIssuerOnFile, billShipper, billStage, draftBill, eblBackOnPaper, eblDocsOf, eblInSila, eblLive, eblOf, guaranteeOf, isEbl, originalsToReturn, telexRelease, guaranteeOut, eblActiveHolder, eblHolderOf } from "../bills";
-import { creditDeclinedOf, actsOf, presentedOn, adviceOf, amendmentOf, advanceSentOf, cancelOutcome, collectingAnswer, collectingOf, financingAnswer, financingSold, collectionDeclinedBy, creditCancelOf, holdInstruction, holdReleased, holdingBank, instructionKind, instructionOf, keptOf, maturityAnswer, paysAtMaturity, waiverOf, waives } from "../money";
+import { creditDeclinedOf, actsOf, presentedOn, adviceOf, amendmentOf, amendmentState, advanceSentOf, cancelOutcome, cancelAccepted, creditCancelled, collectingAnswer, collectingOf, financingAnswer, financingSold, collectionDeclinedBy, creditCancelOf, holdInstruction, holdReleased, holdingBank, instructionKind, instructionOf, keptOf, maturityAnswer, paysAtMaturity, waiverOf, waives } from "../money";
 import { byDue, stepTitle, type StepKey } from "../process";
 import type { Bi } from "../../i18n";
 import { eblToAmend } from "./trace";
@@ -1237,6 +1237,60 @@ const presentedSet = (st: St, s: Shipment) => {
   for (const x of st.bankSets ?? []) { const at = presentedOn(x); if (x.shipment === s.id && !!at && x.to === s.bank && (!best || Date.parse(at) >= Date.parse(presentedOn(best)!))) best = x; }
   return best;
 };
+/** The credit's cancellation by agreement as each told hears it (actions.ts sendCreditCancel, answerCreditCancel, recordCreditCancel). */
+const cancelNews = (st: St, s: Shipment, to: string, by: string, step: "send" | "answer" | "record"): Form | null => {
+  const k = creditOf(st as never, s), c = creditCancelOf(s);
+  if (!k || !c || !st.orgs?.[to]) return null;
+  const name = (o: string) => ({ text: { ...shortOf(st, o), org: o } }), file = { code: s.id }, credit = { docType: "LC" as const, short: true as const };
+  const until = k.expiry ? edged(fragment(msg("lead.planOf.853", { approvedAt: { date: k.expiry } })), " ", "") : { en: "", ar: "" };
+  if (step === "send") {
+    if (to === s.exporter || to === s.sellerBank) return { title: msg("notice.sendCreditCancel.1", { credit, bank: name(by), ref: { code: `${k.ref}` }, file }), mail: "update",
+      body: msg("notice.sendCreditCancel.2", { buyer: name(s.importer), reason: { text: c.reason }, you: { key: to === s.exporter ? "yes" : "no" }, seller: { org: s.exporter }, until: { text: until } }) };
+    return to === s.importer ? { title: msg("notice.sendCreditCancel.3", { bank: name(by), file }), body: msg("notice.sendCreditCancel.4", { seller: name(s.exporter), bank: name(by) }), mail: null, href: `/trade/shipment/?id=${s.id}` } : null;
+  }
+  const issuer = st.docs?.[k.doc]?.submittedBy;
+  if (step === "answer") {
+    const accept = !!cancelAccepted(s), title = titled(st, s, msg(accept ? "title.answerCreditCancel.1" : "title.answerCreditCancel.2", { credit, seller: name(by), ref: { code: `${k.ref}` } }));
+    if (to === issuer) return { title, body: accept ? msg("notice.answerCreditCancel.4") : msg("notice.answerCreditCancel.1", { until: { text: until } }), mail: "decision" };
+    return to === s.importer && issuer ? { title, body: accept ? msg("notice.answerCreditCancel.2", { bank: name(issuer) }) : msg("notice.answerCreditCancel.3", { until: { text: until }, seller: name(by) }), mail: "decision", href: `/trade/shipment/?id=${s.id}` } : null;
+  }
+  if (creditCancelled(s) !== false || (to !== s.importer && to !== s.exporter)) return null;
+  const ref = cancelOutcome(s)?.ref ?? "";
+  return { title: msg("notice.recordCreditCancel.1", { credit, ref: { code: `${k.ref}` }, file }), body: msg("notice.recordCreditCancel.2", { bank: name(by), part2: { code: refIn(ref) }, until: { text: until } }), mail: "decision" };
+};
+/** The importer's answer to its bank's refusal (actions.ts answerWaiver), on the set it answered last. */
+const waiverNews = (st: St, s: Shipment, to: string, by: string): Form | null => {
+  let set: BankSet | undefined;
+  for (const x of st.bankSets ?? []) { const w = waiverOf(x); if (x.shipment === s.id && w && (!set || w.at >= waiverOf(set)!.at)) set = x; }
+  const bank = set?.to, waive = !!waives(set), name = (o: string) => ({ text: { ...shortOf(st, o), org: o } });
+  if (!set || !bank) return null;
+  const title = msg("title.answerWaiver.1", { org: name(by), waive: { key: waive ? "yes" : "no" }, file: { code: s.id } });
+  if (to === bank) return { title, body: msg("notice.answerWaiver.1", { file: { code: set.id } }), mail: "bank_act" };
+  return to === s.exporter && st.orgs?.[s.exporter] ? { title, body: msg(waive ? "notice.answerWaiver.2" : "notice.answerWaiver.3", { bank: name(bank) }), mail: "decision" } : null;
+};
+/** The originals of a set sent to the importer's bank, and received there (actions.ts sendSetOriginals, receiveOriginals). */
+const originalsNews = (st: St, s: Shipment, to: string, by: string, step: OriginalsStep): Form | null => {
+  const last = originalsLast(st as never, s, step), set = last?.set, bank = set?.to;
+  if (!last || !set || !bank) return null;
+  const file = { code: s.id }, name = (o: string) => ({ text: { ...shortOf(st, o), org: o } }), known = (o?: string) => !!o && !!st.orgs?.[o];
+  const via = fragment(msg("act.returnOriginals.1", { trim: { code: last.courier ?? "" }, trim2: { code: last.ref ?? "" } })), lc = s.payment === "lc";
+  if (step === "sent") {
+    if (to === bank) return { title: msg("notice.sendSetOriginals.3", { seller: name(by), file }), mail: "bank_act",
+      body: lc && eucp(st as never, s) ? msg("notice.sendSetOriginals.6", { id: { code: set.id }, via: { text: via } })
+        : msg("notice.sendSetOriginals.7", { id: { code: set.id }, via: { text: via }, lc: { key: lc ? "yes" : "no" } }) };
+    return to === s.importer && known(s.importer) ? { title: msg("notice.sendSetOriginals.4", { seller: name(by), bank: name(bank), file }), body: msg("notice.sendSetOriginals.5", { file: { code: set.id }, via: { text: via } }), mail: "update" } : null;
+  }
+  if (step === "shortSent") return to === bank ? { title: msg("notice.sendSetOriginals.1", { seller: name(by), file }), body: msg("notice.sendSetOriginals.2", { file: { code: set.id }, list: { text: shortList(st as never, s, set, false) }, via: { text: via } }), mail: "bank_act" } : null;
+  const from = [s.exporter, set.via].filter((o): o is string => known(o) && o !== bank), ref = last.ref ?? "";
+  if (step === "shortIn") return from.includes(to) ? { title: msg("notice.receiveOriginals.1", { bank: name(bank), file }), body: msg("notice.receiveOriginals.2", { file: { code: set.id }, list: { text: shortList(st as never, s, set, false) }, r: { key: ref ? "yes" : "no" }, ref: { code: ref } }), mail: "update" } : null;
+  // (received with documents missing or other than listed: the seller and its bank hear the advice, which says it all)
+  if (last.listed && from.includes(to)) return { title: msg("notice.receiveOriginals.3", { bank: name(bank), file }), mail: "correction", href: `/trade/bank-set/?id=${s.id}&set=${set.id}`,
+    body: msg("notice.receiveOriginals.4", { file: { code: set.id }, list: { text: shortList(st as never, s, set) }, importer: { org: s.importer }, seller: { key: to === s.exporter ? "yes" : "no" } }) };
+  // (the paper alone, beside an eBL or under eUCP: recorded, nothing said)
+  if (last.quiet || ![...from, s.importer].includes(to) || !known(to)) return null;
+  const then = lc || to === s.importer ? msg("act.receiveOriginals.then", { lc: { key: lc ? "yes" : "no" } }) : msg("act.receiveOriginals.1", { importer: { org: s.importer } });
+  return { title: msg("notice.receiveOriginals.5", { bank: name(bank), file }), body: msg("notice.receiveOriginals.6", { file: { code: set.id }, r: { key: ref ? "yes" : "no" }, ref: { code: ref }, then: { text: renderBi(then, { st: st as never }) } }), mail: "update" };
+};
 /** A file's title for a notice: what it says, then the file. */
 const titled = (st: St, s: Shipment, m: Msg): Msg => msg("notice.toldTaken.1", { what: { text: renderBi(m, { st: st as never, s }) }, file: { code: s.id } });
 /** The documents presented to the importer's bank (actions.ts presentSet), as each told hears it. */
@@ -1267,6 +1321,52 @@ const DONE: Record<string, (s: Shipment, st: St, to: string, by: string, now?: n
   // seller's bank they went through; the importer and the seller, when Sila presented on its last document, by the
   // command's own words)
   "set.present": (s, st, to, by) => presentedNews(st, s, to, by),
+  // (the set's originals sent to the bank, and received by it, or what a collecting bank found missing: as each told
+  // hears it, with the courier, the bank's reference, and what follows)
+  // (the importer's answer to its bank's refusal: the bank told to decide, the presenter what follows)
+  "waiver.answer": (s, st, to, by) => waiverNews(st, s, to, by),
+  // (the credit cancelled by agreement, UCP 600 Art. 10(a): the beneficiary and its bank asked, the applicant told; the
+  // beneficiary's answer to the issuing bank and the applicant; the credit recorded standing to both sides; recorded
+  // cancelled, the file's closing says it)
+  // (the shipping guarantee given back to the bank that issued it, the importer recording it: the bank, to cancel it;
+  // and cancelled, the bank recording it: the importer)
+  "guarantee.toBank": (s, st, to) => {
+    const g = guaranteeOf(s), bank = g?.bank;
+    if (!g || !bank || to !== bank || !st.orgs?.[bank] || !remindable(st as never, s, bank)) return null;
+    const agent = s.agent ? { ...shortOf(st, s.agent), org: s.agent } : agentOf(st as never, s), imp = { ...shortOf(st, s.importer), org: s.importer };
+    return { title: msg("notice.returnGuaranteeToBank.1", { imp: { text: imp }, file: { code: s.id } }), body: msg("notice.returnGuaranteeToBank.2", { bill: { docType: "BL" }, ref: { code: `${g.ref}` }, part2: { text: agent } }), mail: "update" };
+  },
+  "guarantee.cancel": (s, st, to, by) => {
+    const g = guaranteeOf(s);
+    if (!g || to !== s.importer) return null;
+    const bank = { ...shortOf(st, by), org: by };
+    return { title: msg("notice.cancelGuarantee.1", { bank: { text: bank }, file: { code: s.id } }), ...(g.ref ? { body: msg("notice.bankReleased.2", { trim: { code: `${g.ref}` } }) } : {}), mail: "update" };
+  },
+  "cancel.send": (s, st, to, by) => cancelNews(st, s, to, by, "send"),
+  "cancel.answer": (s, st, to, by) => cancelNews(st, s, to, by, "answer"),
+  "cancel.record": (s, st, to, by) => cancelNews(st, s, to, by, "record"),
+  // (the beneficiary's answer to an amendment: the bank that issued it, the applicant and the bank that advised it to the
+  // beneficiary; UCP 600 Art. 9(d), 10(c))
+  "amendment.answer": (s, st, to, by) => {
+    let d: Doc | undefined;
+    for (const id of s.docs) { const x = st.docs?.[id], k = amendmentState(x); if ((k === "accepted" || k === "rejected") && (!d || (amendmentOf(x)!.at ?? "") >= (amendmentOf(d)!.at ?? ""))) d = x; }
+    if (!d || ![d.submittedBy, s.importer, s.sellerBank].includes(to) || !st.orgs?.[to]) return null;
+    const said = fragment(msg("word.amendmentAnswered", { a: { key: amendmentState(d) === "accepted" ? "yes" : "no" } }));
+    return { title: msg("notice.answerAmendment.1", { org: { org: by }, said: { text: said }, no: { code: `${amendmentOf(d)!.no}` }, file: { code: s.id } }),
+      body: msg("notice.answerAmendment.2", { credit: { docType: "LC", short: true }, number: { code: `${d.number}` } }), mail: "update" };
+  },
+  // (the collecting bank takes on the collection: the importer and the seller, who gives its instruction next if it hasn't)
+  "collection.take": (s, st, to) => {
+    const c = collectingOf(s), bank = s.bank;
+    if (!c || !bank || collectingAnswer(s) !== "accepted" || (to !== s.importer && to !== s.exporter) || !st.orgs?.[to]) return null;
+    const r = c.ref ?? "", goods = holdingBank(s) === bank && !holdReleased(s), named = { ...shortOf(st, bank), org: bank };
+    return { title: msg("notice.answerCollection.1", { bank: { text: named }, file: { code: s.id } }), mail: "update",
+      body: msg("notice.answerCollection.2", { r: { key: r ? "yes" : "no" }, ref: { code: r }, you: { key: to === s.exporter ? "yes" : "no" }, owed: { key: s.collectionTerms ? "no" : "yes" }, seller: { org: s.exporter }, sellers: { org: s.exporter, owns: true }, goods: { key: goods ? "yes" : "no" } }) };
+  },
+  "set.originals": (s, st, to, by) => originalsNews(st, s, to, by, "sent"),
+  "short.send": (s, st, to, by) => originalsNews(st, s, to, by, "shortSent"),
+  "set.receive": (s, st, to, by) => originalsNews(st, s, to, by, "in"),
+  "short.receive": (s, st, to, by) => originalsNews(st, s, to, by, "shortIn"),
   // (the payment is between the buyer and its seller: the forwarder hears only that its booking opens, NOTICE)
   "advance.confirm": (s, st, to) => to === s.importer ? msg("notice.confirmPayment.1", { seller: { text: st.orgs?.[s.exporter]?.short ?? { en: s.exporter, ar: s.exporter } }, file: { code: s.id } }) : to === s.forwarder ? null : undefined,
   // (the original bill handed in for the guarantee, as the importer records it: the agent told what it took and gave back;
