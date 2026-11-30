@@ -1195,7 +1195,7 @@ function askSupplier(st: State, s: Shipment, a: Actor) {
   if (dealFirst) addEvent(s, now(), s.payment === "cad"
     ? renderBi(msg("history.askSupplier.3", { head: { text: head } }))
     : renderBi(msg("history.askSupplier.4", { head: { text: head } })), nameOf(st, a));
-  const owed = s.checklist.filter((i) => i.owner === s.exporter && isOpen(i) && (!underCredit || i.type === "PROFORMA") && (!inAdvance || BEFORE_PAYMENT.includes(i.type)) && (!dealFirst || i.type === "PROFORMA")).map((i) => i.key);
+  const owed = s.checklist.filter((i) => i.owner === s.exporter && isOpen(i) && (!underCredit || BEFORE_PAYMENT.includes(i.type)) && (!inAdvance || BEFORE_PAYMENT.includes(i.type)) && (!dealFirst || i.type === "PROFORMA")).map((i) => i.key);
   if (!owed.length) return;
   requestOf(st, s, s.exporter, s.importer, owed);
   if (ordered) { orderSent(st, s); return; }

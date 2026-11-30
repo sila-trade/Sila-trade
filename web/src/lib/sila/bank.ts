@@ -114,12 +114,14 @@ export function creditConfirmed(st: Pick<State, "docs" | "orgs">, s: Shipment): 
 
 /**
  * Under a credit that doesn't count yet, what the supplier ships and presents under it isn't asked of it: only its
- * proforma, which the importer applies for the credit with (P4.1, P4.6); nor is the importer's forwarder asked for the
- * transport document, whose consignee, ports and latest shipment date the credit sets (S5, P4.2). (A file opened before
- * the proforma came first, with no proforma on it, was asked for everything at once.)
+ * proforma, which the importer applies for the credit with (P4.1, P4.6), and the product's own papers, which are no part
+ * of the shipment the credit sets and which the permits the credit waits for are applied for with (the environment
+ * authority's approval of a chemical, on its safety data sheet: GOVERNMENT-WORKFLOWS, EPA); nor is the importer's
+ * forwarder asked for the transport document, whose consignee, ports and latest shipment date the credit sets (S5, P4.2).
+ * (A file opened before the proforma came first, with no proforma on it, was asked for everything at once.)
  */
 export const heldForCredit = (st: Pick<State, "docs" | "orgs">, s: Shipment, i: { owner: string; type: string }) =>
-  ((i.owner === s.exporter && i.type !== "PROFORMA") || (!!s.forwarder && i.owner === s.forwarder) || buyersCarriage(s, i)) && creditPending(st, s);
+  ((i.owner === s.exporter && !BEFORE_PAYMENT.includes(i.type as DocType)) || (!!s.forwarder && i.owner === s.forwarder) || buyersCarriage(s, i)) && creditPending(st, s);
 /**
  * The transport document the buyer's own carrier issues to it (EXW with no forwarder named: Incoterms 2020 EXW B4, B6):
  * the buyer books on the deal, and under a credit on its terms, as its forwarder would.
