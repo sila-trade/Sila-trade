@@ -457,9 +457,10 @@ export function againstTerms(st: Pick<State, "docs"> & Partial<Pick<State, "orgs
     const nm = (id?: string) => (id ? st.orgs?.[id]?.short : undefined);
     const bankName = nm(bank) ?? k.bank ?? b("the issuing bank", "البنك المصدر"), imp = nm(s.importer) ?? b("the applicant", "طالب فتح الاعتماد");
     const order = orderBill(tr, s) && (tr.ebl ? tr.ebl.form === "to_order" : s.bl?.doc === tr.id ? s.bl.toOrder !== false : true);
-    const want = k.consignee === "order_issuing_bank" ? fragment(msg("bankRules.againstTerms.10", { bankName: { text: bankName } }))
-      : k.consignee === "issuing_bank" ? fragment(msg("bankRules.againstTerms.11", { bankName: { text: bankName } }))
-      : k.consignee === "order_shipper" ? b("made out to the shipper's order and endorsed", "لأمر الشاحن ومظهَّراً") : fragment(msg("bankRules.againstTerms.11", { bankName: { text: imp } }));
+    const wanted = k.consignee === "order_issuing_bank" ? msg("bankRules.againstTerms.10", { bankName: { text: bankName } })
+      : k.consignee === "issuing_bank" ? msg("bankRules.againstTerms.11", { bankName: { text: bankName } })
+      : k.consignee === "order_shipper" ? msg("bankRules.againstTerms.orderShipper") : msg("bankRules.againstTerms.11", { bankName: { text: imp } });
+    const want = fragment(wanted);
     const ok = !tr.consignee ? null : k.consignee === "applicant" ? tr.consignee === s.importer
       : k.consignee === "order_shipper" ? tr.consignee === s.exporter && order
       : !bank ? null : tr.consignee === bank && (k.consignee !== "order_issuing_bank" || order);
@@ -467,10 +468,10 @@ export function againstTerms(st: Pick<State, "docs"> & Partial<Pick<State, "orgs
     const has = named ? (order ? fragment(msg("bankRules.againstTerms.13", { named: { text: named } })) : fragment(msg("bankRules.againstTerms.11", { bankName: { text: named } }))) : undefined;
     const doc = docOn(s, tr.type);
     rows.push({ label: b("Consignee the credit asks for", "المرسل إليه الذي يطلبه الاعتماد"), ok,
-      detail: ok ? renderBi(msg("bankRules.againstTerms.15", { want: { text: want }, ref: { code: `${k.ref}` } }))
+      detail: ok ? renderBi(msg("bankRules.againstTerms.15", { want: { msg: wanted }, ref: { code: `${k.ref}` } }))
         : ok === false ? renderBi(msg("bankRules.againstTerms.madeOut", { ref: { code: k.ref }, doc: { text: doc, noun: true }, want: { text: want }, has: { text: has ?? b("", "") } }))
-        : !tr.consignee ? fragment(msg("bankRules.againstTerms.16", { ref: { code: `${k.ref}` }, doc: { text: doc, noun: true }, want: { text: want } }))
-        : fragment(msg("bankRules.againstTerms.17", { ref: { code: `${k.ref}` }, doc: { text: doc, noun: true }, want: { text: want } })), docs: [tr.id] });
+        : !tr.consignee ? fragment(msg("bankRules.againstTerms.16", { ref: { code: `${k.ref}` }, doc: { docType: tr.type }, want: { msg: wanted } }), { s })
+        : fragment(msg("bankRules.againstTerms.17", { ref: { code: `${k.ref}` }, doc: { docType: tr.type }, want: { msg: wanted } }), { s }), docs: [tr.id] });
   }
   // the documents agree with one another: Sila's own checks (over a set, those that touch its documents)
   const touches = (docs: string[]) => !set || docs.some((id) => set.docs.includes(id));
@@ -489,14 +490,14 @@ export function againstTerms(st: Pick<State, "docs"> & Partial<Pick<State, "orgs
  * the importer reimburses it (UCP 600 Art. 7, 13).
  */
 export function heldBy(st: Pick<State, "orgs" | "bankSets">, s: Shipment, holder: string): Bi {
-  const n = (id: string) => st.orgs[id]?.short ?? b(id, id), h = n(holder);
-  if (st.orgs[holder]?.kind === "bank" && s.payment === "cad") return renderBi(msg("bankRules.heldBy.1", { h: { text: h }, exporter: { text: n(s.exporter) } }));
+  const h = { org: holder };
+  if (st.orgs[holder]?.kind === "bank" && s.payment === "cad") return renderBi(msg("bankRules.heldBy.1", { h, exporter: { org: s.exporter } }), { st });
   if (st.orgs[holder]?.kind === "bank" && s.payment === "lc" && holder === s.bank
     && (st.bankSets ?? []).some((x) => x.shipment === s.id && x.to === holder && !x.replacedBy && x.acts?.some((a) => a.kind === "complying")))
     // (financed, it releases them against the trust receipt or the Murabaha sale, before it is repaid; B6, 8 November)
-    return financedBy(s) ? renderBi(msg("bankRules.heldBy.2", { h: { text: h }, importer: { text: n(s.importer) } }))
-      : renderBi(msg("bankRules.heldBy.3", { h: { text: h }, importer: { text: n(s.importer) } }));
-  return renderBi(msg("ebl.eblTitleWords.1", { holder: { text: h } }));
+    return financedBy(s) ? renderBi(msg("bankRules.heldBy.2", { h, importer: { org: s.importer } }), { st })
+      : renderBi(msg("bankRules.heldBy.3", { h, importer: { org: s.importer } }), { st });
+  return renderBi(msg("ebl.eblTitleWords.1", { holder: h }), { st });
 }
 
 /** What a bank records on a set presented to it, by what the file is paid under (the decision is the bank's). */
