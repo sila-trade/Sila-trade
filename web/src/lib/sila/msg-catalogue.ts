@@ -2281,7 +2281,7 @@ export const MESSAGES = {
   // ---------------------------------------------------------------- sheet-words.ts, as it says each
   "sheetWords.issueDeliveryWords.1": { en: "{bank}, the consignee, released the goods to {to} on {at}{ref}. You issue it on that release, once your charges are paid.", ar: "أفرج {bank}، المرسل إليه، عن البضاعة لصالح {to} في {at}{ref}. تصدرونه بناءً على هذا الإفراج بعد دفع رسومكم.", p: { bank: "text", to: "text", at: "date", ref: "code" }, moved: true },
   "sheetWords.issueDeliveryWords.2": { en: "You issue it against {against}, once your charges are paid.", ar: "تصدرونه مقابل {against} بعد دفع رسومكم.", p: { against: "text" }, moved: true },
-  "sheetWords.sheetWords.1": { en: "{brokerName} declares with it in the customs system", ar: "يقدّم {brokerName} البيان بموجبه في النظام الجمركي", p: { brokerName: "text" }, moved: true },
+  "sheetWords.sheetWords.1": { en: "{brokerName} declares with it in the customs system", ar: "يقدّم {brokerName} البيان بموجبه في النظام الجمركي", p: { brokerName: "org" } },
   "sheetWords.sheetWords.2": { en: "Surrendered to {agentIs} for the {doc}", ar: "تُسلَّم إلى {agentIs} مقابل {doc}", p: { agentIs: "text", doc: "docType" }, moved: true },
   "sheetWords.sheetWords.3": { en: "{agentIs} gives the {doc} against {against}", ar: "يصدر {agentIs} {doc} مقابل {against}", p: { agentIs: "text", against: "text", doc: "docType" }, moved: true },
   "sheetWords.sheetWords.4": { en: "You present it to {agentIs} for the {doc}", ar: "تقدّمونها إلى {agentIs} مقابل {doc}", p: { agentIs: "text", doc: "docType" }, moved: true },
@@ -2290,10 +2290,10 @@ export const MESSAGES = {
   "sheetWords.sheetWords.8": { en: "{sup} traces the payment with it, and ships once the money is in", ar: "يتتبّع {sup} الدفعة بموجبه، ويشحن بعد وصول المبلغ", p: { sup: "org" } },
   "sheetWords.sheetWords.9": { en: "{declares}. PAI's certificate of conformity is applied for with it in KUCAS", ar: "{declares}، ويُطلب به شهادة المطابقة من هيئة الصناعة في KUCAS", p: { declares: "text" }, moved: true },
   "sheetWords.sheetWords.10": { en: "{impName} appoints the broker in Sila, once for all its shipments", ar: "تفوّض {impName} المخلّص في صلة مرة واحدة لكل شحناتها", p: { impName: "org" } },
-  "sheetWords.sheetWords.11": { en: "{bName} accepts this shipment", ar: "يقبل {bName} هذه الشحنة", p: { bName: "text" }, moved: true },
-  "sheetWords.sheetWords.13": { en: "Signed {signedOn}. It covers every shipment given to {bName}. Nothing to do.", ar: "وُقّع {signedOn}، ويغطّي كل شحنة تُسلَّم إلى {bName}. لا شيء مطلوب.", p: { signedOn: "date", bName: "text" }, moved: true },
-  "sheetWords.sheetWords.14": { en: "Your step: sign {bName} appointment. It accepts or declines this shipment in Sila.", ar: "خطوتكم: وقّعوا تفويض {bName}، ويقبل هذه الشحنة أو يعتذر عنها في صلة.", p: { bName: "text" }, moved: true },
-  "sheetWords.sheetWords.15": { en: "Waiting for {impName} to sign {bName} appointment.", ar: "بانتظار توقيع {impName} لتفويض {bName}.", p: { impName: "org", bName: "text" }, moved: true },
+  "sheetWords.sheetWords.11": { en: "{bName} accepts this shipment", ar: "يقبل {bName} هذه الشحنة", p: { bName: "org" } },
+  "sheetWords.sheetWords.13": { en: "Signed {signedOn}. It covers every shipment given to {bName}. Nothing to do.", ar: "وُقّع {signedOn}، ويغطّي كل شحنة تُسلَّم إلى {bName}. لا شيء مطلوب.", p: { signedOn: "date", bName: "org" } },
+  "sheetWords.sheetWords.14": { en: "Your step: sign {bName} appointment. It accepts or declines this shipment in Sila.", ar: "خطوتكم: وقّعوا تفويض {bName}، ويقبل هذه الشحنة أو يعتذر عنها في صلة.", p: { bName: "org" } },
+  "sheetWords.sheetWords.15": { en: "Waiting for {impName} to sign {bName} appointment.", ar: "بانتظار توقيع {impName} لتفويض {bName}.", p: { impName: "org", bName: "org" } },
   "sheetWords.sheetWords.16": { en: "Waiting for {impName} to choose the broker.", ar: "بانتظار أن تختار {impName} المخلّص.", p: { impName: "org" } },
   "sheetWords.sheetWords.17": { en: "{asker} receives it and shares it where it is needed", ar: "يتسلّمه {asker} ويشاركه حيث يلزم", p: { asker: "text" }, moved: true },
   "sheetWords.sheetWords.20": { en: "Your step, {after}: {youDo}{due, select, none {} other { by {due}}}.", ar: "خطوتكم، {after}: {youDo}{due, select, none {} other { بحلول {due}}}.", p: { after: "text", youDo: "text", due: "date" } },
@@ -2741,7 +2741,7 @@ export const MESSAGES = {
   "diligence.accountProblem.1": { en: "The account number given, {same}, isn't a valid IBAN", ar: "رقم الحساب المقدَّم، {same}، ليس رقم آيبان صحيحاً", p: { same: "code" } },
   "diligence.accountProblem.2": { en: "The account number given, {same}, is the example IBAN SWIFT publishes, not an account", ar: "رقم الحساب المقدَّم، {same}، هو رقم الآيبان المثال الذي تنشره سويفت، وليس حساباً", p: { same: "code" } },
   "diligence.accountProblem.3": { en: "The account given, {same}, isn't an account number", ar: "الحساب المقدَّم، {same}، ليس رقم حساب", p: { same: "code" } },
-  "diligence.accountOf.1": { en: "The SWIFT code {bic} is a bank in {country}; the IBAN is an account in {country2}", ar: "رمز السويفت {bic} لبنك في {country}، والآيبان لحساب في {country2}", p: { bic: "code", country: "text", country2: "text" }, moved: true },
+  "diligence.accountOf.1": { en: "The SWIFT code {bic} is a bank in {country}; the IBAN is an account in {country2}", ar: "رمز السويفت {bic} لبنك في {country}، والآيبان لحساب في {country2}", p: { bic: "code", country: "text", country2: "text" } },
   "diligence.domainFail.1": { en: "The e-mail address is on {d}, a domain reserved for examples that no company can hold", ar: "البريد على {d}، نطاق محجوز للأمثلة لا تملكه أي شركة", p: { d: "code" } },
   "diligence.domainFail.2": { en: "Mail for {d} goes to {throwaway}, a throwaway mail service: not an address a company holds", ar: "يصل بريد {d} إلى {throwaway}، وهي خدمة بريد مؤقت: ليس عنواناً تملكه شركة", p: { d: "code", throwaway: "code" } },
   "diligence.domainFail.3": { en: "The e-mail domain {d} doesn't exist", ar: "نطاق البريد {d} غير موجود", p: { d: "code" } },
@@ -2764,7 +2764,7 @@ export const MESSAGES = {
   "diligence.riskOf.1": { en: "A possible match on {on}, not yet reviewed", ar: "تطابق محتمل في {on} لم يُراجع بعد", p: { on: "text" }, moved: true },
   "diligence.riskOf.2": { en: "On {on} (US export controls), confirmed by Sila's reviewer", ar: "مدرجة في {on} (ضوابط التصدير الأمريكية)، أكّد ذلك مراجع صلة", p: { on: "text" }, moved: true },
   "diligence.riskOf.3": { en: "The IBAN {iban} fails its check digits", ar: "رقم الآيبان {iban} لا يجتاز أرقام التحقق", p: { iban: "code" } },
-  "diligence.riskOf.4": { en: "The bank account is in {country}, not where the company is", ar: "الحساب المصرفي في {country}، لا حيث الشركة", p: { country: "text" }, moved: true },
+  "diligence.riskOf.4": { en: "The bank account is in {country}, not where the company is", ar: "الحساب المصرفي في {country}، لا حيث الشركة", p: { country: "text" } },
 
   // ---------------------------------------------------------------- watch-words.ts, as it says each
   "watch.moreAtSourceWords.1": { en: "and {n} more at the source", ar: "و{n} غيرها في المصدر", p: { n: "n" } },
@@ -3176,7 +3176,7 @@ export const MESSAGES = {
 
 
   // ---------------------------------------------------------------- sheet-words.ts, as it says each
-  "sheetWords.sheetWords.26": { en: "Waiting for {bName} to register on Sila.{isImporter, select, yes { You sign its appointment once it has.} other {}}", ar: "بانتظار تسجيل {bName} في صلة.{isImporter, select, yes { توقّع تفويضه بعد تسجيله.} other {}}", p: { isImporter: "key", bName: "text" }, moved: true },
+  "sheetWords.sheetWords.26": { en: "Waiting for {bName} to register on Sila.{isImporter, select, yes { You sign its appointment once it has.} other {}}", ar: "بانتظار تسجيل {bName} في صلة.{isImporter, select, yes { توقّع تفويضه بعد تسجيله.} other {}}", p: { isImporter: "key", bName: "org" } },
   "sheetWords.sheetWords.27": { en: "Corrected {at}.", ar: "{fem, select, yes {صُحّحت} other {صُحّح}} {at}.", p: { fem: "key", at: "date" } },
   "sheetWords.sheetWords.28": { en: "Waiting for {ownerName}{dueAt2, select, yes {, due by {dueAt}} other {}}. There is nothing for you to do until then.", ar: "بانتظار {ownerName}{dueAt2, select, yes {، وموعده {dueAt}} other {}}. لا شيء مطلوب منكم حتى ذلك الحين.", p: { ownerName: "text", dueAt: "text", dueAt2: "key" }, moved: true },
 
@@ -3354,7 +3354,7 @@ export const MESSAGES = {
   // ---------------------------------------------------------------- library-page.ts, more as it says each
   "libraryPage.requirementRow.1": { en: "{by}{where2, select, yes { · where {where}} other {}}{unmet2, select, yes { · otherwise: {unmet}} other {}}", ar: "{by}{where2, select, yes { · حيث {where}} other {}}{unmet2, select, yes { · وإلا: {unmet}} other {}}", p: { by: "text", where: "text", unmet: "text", where2: "key", unmet2: "key" }, moved: true },
   "libraryPage.requirementRow.2": { en: "Document: {d}", ar: "المستند: {d}", p: { d: "text" }, moved: true },
-  "libraryPage.requirementRow.3": { en: "Applies where it is on {onList}", ar: "ينطبق حيث يرد في {onList}", p: { onList: "text" }, moved: true },
+  "libraryPage.requirementRow.3": { en: "Applies where it is on {onList}", ar: "ينطبق حيث يرد في {onList}", p: { onList: "text" } },
   "libraryPage.lineCard.1": { en: "{rate}% of the CIF value", ar: "{rate}% من القيمة (CIF)", p: { rate: "code" } },
   "libraryPage.lineCard.2": { en: "{fmtDate}; {only}", ar: "{fmtDate}، {only}", p: { fmtDate: "text", only: "text" }, moved: true },
   "libraryPage.circularRow.1": { en: "{kind} {n} · {date}{subject2, select, yes { · {subject}} other {}}", ar: "{kind} {n} · {date}{subject2, select, yes { · {subject}} other {}}", p: { kind: "text", n: "code", date: "date", subject: "text", subject2: "key" }, moved: true },
@@ -3509,15 +3509,15 @@ export const MESSAGES = {
   "guideRules.consigneeLine.2": { en: "Consignee: {imp}, the import-licence holder, or to order", ar: "المرسل إليه: {imp}، صاحب رخصة الاستيراد، أو لأمر", p: { imp: "org" } },
   "guideRules.consigneeLine.3": { en: "Consignee: {imp}, the import-licence holder", ar: "المرسل إليه: {imp}، صاحب رخصة الاستيراد", p: { imp: "org" } },
   "guideRules.sheetAs.1": { en: "The licence holder must be named as consignee on the {on}.", ar: "يجب ذكر صاحب الرخصة مرسلاً إليه في {on}.", p: { on: "docType" } },
-  "guideRules.cooIssuer.1": { en: "A chamber of commerce in {where}, where the goods were made, issues it. For animals and their products, Kuwait's embassy there attests it too.", ar: "تصدرها غرفة تجارة في {where}، حيث صُنعت البضاعة، وتعتمدها سفارة الكويت هناك أيضاً للحيوانات ومنتجاتها.", p: { where: "text" }, moved: true },
-  "guideRules.cooIssuer.2": { en: "A chamber of commerce in {where}, where the goods were made, issues it.", ar: "تصدرها غرفة تجارة في {where}، حيث صُنعت البضاعة.", p: { where: "text" }, moved: true },
+  "guideRules.cooIssuer.1": { en: "A chamber of commerce in {where}, where the goods were made, issues it. For animals and their products, Kuwait's embassy there attests it too.", ar: "تصدرها غرفة تجارة في {where}، حيث صُنعت البضاعة، وتعتمدها سفارة الكويت هناك أيضاً للحيوانات ومنتجاتها.", p: { where: "text" } },
+  "guideRules.cooIssuer.2": { en: "A chamber of commerce in {where}, where the goods were made, issues it.", ar: "تصدرها غرفة تجارة في {where}، حيث صُنعت البضاعة.", p: { where: "text" } },
 
   // ---------------------------------------------------------------- ending.ts, as it says each
-  "ending.endingOf.1": { en: "{v}'s decision", ar: "قرار {v}", p: { v: "text" }, moved: true },
-  "ending.endingOf.2": { en: "Recorded from its notice, with its reference, unless {v} records it first on its desk", ar: "يُسجَّل من إشعارها بمرجعه، ما لم تسجّله {v} أولاً على مكتبها", p: { v: "text" }, moved: true },
-  "ending.endingOf.3": { en: "{v}'s results", ar: "نتائج {v}", p: { v: "text" }, moved: true },
-  "ending.endingOf.4": { en: "{v}: Refused", ar: "{v}: مرفوضة", p: { v: "text" }, moved: true },
-  "ending.endingOf.5": { en: "{v}: Released", ar: "{v}: أُفرج عنها", p: { v: "text" }, moved: true },
+  "ending.endingOf.1": { en: "{v}'s decision", ar: "قرار {v}", p: { v: "text" } },
+  "ending.endingOf.2": { en: "Recorded from its notice, with its reference, unless {v} records it first on its desk", ar: "يُسجَّل من إشعارها بمرجعه، ما لم تسجّله {v} أولاً على مكتبها", p: { v: "text" } },
+  "ending.endingOf.3": { en: "{v}'s results", ar: "نتائج {v}", p: { v: "text" } },
+  "ending.endingOf.4": { en: "{v}: Refused", ar: "{v}: مرفوضة", p: { v: "text" } },
+  "ending.endingOf.5": { en: "{v}: Released", ar: "{v}: أُفرج عنها", p: { v: "text" } },
 
 
   // ---------------------------------------------------------------- filing.ts, more as it says each
