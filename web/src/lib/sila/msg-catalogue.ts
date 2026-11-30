@@ -26,6 +26,7 @@ export const MESSAGES = {
   "part.buyer": { en: "the buyer", ar: "المشتري" },
   "part.bank": { en: "the bank", ar: "البنك" },
   "part.yourBank": { en: "your bank", ar: "بنككم" },
+  "part.applicant": { en: "the applicant", ar: "طالب الاعتماد" },
   "part.importersBank": { en: "the importer's bank", ar: "بنك المستورد" },
   "part.issuingBank": { en: "the issuing bank", ar: "البنك المصدر" },
   "part.collectingBank": { en: "the collecting bank", ar: "البنك المحصّل" },
@@ -2222,9 +2223,9 @@ export const MESSAGES = {
   "acts.surrenderAnswerWords.2": { en: "Keep eBL {number} electronic", ar: "إبقاء سند الشحن {number} إلكترونياً", p: { number: "code" } },
   "acts.surrenderAnswerWords.3": { en: "Accept the surrender of eBL {number}", ar: "قبول تسليم سند الشحن {number}", p: { number: "code" } },
   "acts.surrenderAnswerWords.4": { en: "Refuse the surrender of eBL {number}", ar: "رفض تسليم سند الشحن {number}", p: { number: "code" } },
-  "acts.creditCancelWords.1": { en: "You sent it to {seller} on {at}{sentRef}.", ar: "أرسلتموه إلى {seller} في {at}{sentRef}.", p: { seller: "org", at: "date", sentRef: "code" }, moved: true },
-  "acts.creditCancelWords.2": { en: "{bank} sent it to you on {at}{sentRef}.", ar: "أرسله {bank} إليكم في {at}{sentRef}.", p: { bank: "org", at: "date", sentRef: "code" }, moved: true },
-  "acts.creditCancelWords.3": { en: "{bank} sent it to {seller} on {at}{sentRef}.", ar: "أرسله {bank} إلى {seller} في {at}{sentRef}.", p: { bank: "org", seller: "org", at: "date", sentRef: "code" }, moved: true },
+  "acts.creditCancelWords.1": { en: "You sent it to {seller} on {at}{sentRef, select, none {} other { ({sentRef})}}.", ar: "أرسلتموه إلى {seller} في {at}{sentRef, select, none {} other { ({sentRef})}}.", p: { seller: "org", at: "date", sentRef: "code" } },
+  "acts.creditCancelWords.2": { en: "{bank} sent it to you on {at}{sentRef, select, none {} other { ({sentRef})}}.", ar: "أرسله {bank} إليكم في {at}{sentRef, select, none {} other { ({sentRef})}}.", p: { bank: "org", at: "date", sentRef: "code" } },
+  "acts.creditCancelWords.3": { en: "{bank} sent it to {seller} on {at}{sentRef, select, none {} other { ({sentRef})}}.", ar: "أرسله {bank} إلى {seller} في {at}{sentRef, select, none {} other { ({sentRef})}}.", p: { bank: "org", seller: "org", at: "date", sentRef: "code" } },
   "acts.creditCancelWords.4": { en: "You agreed on {at}.", ar: "وافقتم في {at}.", p: { at: "date" } },
   "acts.creditCancelWords.5": { en: "You keep the credit{said, select, yes {: \"{why}\"} other {}}.", ar: "أبقيتم الاعتماد{said, select, yes {: «{why}»} other {}}.", p: { said: "key", why: "text" } },
   "acts.cancel.asked": { en: "{who, select, you {You asked} other {{buyer} asked}} on {at}: \"{reason}.\"", ar: "{who, select, you {طلبتم} other {طلب المستورد {buyer}}} في {at}: «{reason}».", p: { who: "key", buyer: "org", at: "date", reason: "text" } },
@@ -2245,8 +2246,8 @@ export const MESSAGES = {
   "acts.financingWords.1": { en: "Asked on {at}: it goes to your bank once you name it.", ar: "طُلب في {at}، ويصل إلى بنككم عند تسميته.", p: { at: "date" } },
   "acts.financingWords.2": { en: "Asked of you on {at}.", ar: "طُلب منكم في {at}.", p: { at: "date" } },
   "acts.financingWords.3": { en: "Asked of {bank} on {at}.", ar: "طُلب من {bank} في {at}.", p: { bank: "org", at: "date" } },
-  "acts.financingWords.4": { en: "{kind} · granted by {bank}{ref}", ar: "{kind} · منحه {bank}{ref}", p: { kind: "text", bank: "org", ref: "code" }, moved: true },
-  "acts.financingWords.5": { en: "{kind} · declined by {bank}", ar: "{kind} · اعتذر عنه {bank}", p: { kind: "text", bank: "org" }, moved: true },
+  "acts.financingWords.4": { en: "{kind, select, murabaha {Murabaha} other {Import loan against a trust receipt}} · granted by {bank}{ref, select, none {} other { ({ref})}}", ar: "{kind, select, murabaha {مرابحة} other {قرض استيراد مقابل إيصال أمانة}} · منحه {bank}{ref, select, none {} other { ({ref})}}", p: { kind: "key", bank: "org", ref: "code" } },
+  "acts.financingWords.5": { en: "{kind, select, murabaha {Murabaha} other {Import loan against a trust receipt}} · declined by {bank}", ar: "{kind, select, murabaha {مرابحة} other {قرض استيراد مقابل إيصال أمانة}} · اعتذر عنه {bank}", p: { kind: "key", bank: "org" } },
   "acts.financingWords.6": { en: "Has {bank} decided? Record it from its letter, under its reference.", ar: "هل قرّر {bank}؟ سجّلوا قراره من خطابه بمرجعه.", p: { bank: "org" } },
   "acts.financingWords.7": { en: "Add {bank} letter granting it first: only you and the bank see it.", ar: "أضيفوا أولاً خطاب {bank} بمنحه، ولا يراه غيركم وغير البنك.", p: { bank: "org" } },
   "acts.financingWords.8": { en: "Has {bank} sold you the goods under its Murabaha contract? Record it from the contract.", ar: "هل باعكم {bank} البضاعة بموجب عقد المرابحة؟ سجّلوا ذلك من العقد.", p: { bank: "org" } },
@@ -2254,7 +2255,7 @@ export const MESSAGES = {
   "acts.advanceWords.2": { en: "You confirmed {imp} payment arrived, on {on}.", ar: "أكّدتم وصول دفعة {imp} في {on}.", p: { imp: "org", on: "date" } },
   "acts.advanceWords.3": { en: "{imp} payment", ar: "دفعة {imp}", p: { imp: "org" } },
   "acts.advanceWords.4": { en: "Have you paid {seller}? {seller} is told, and confirms once the money is in its account.", ar: "هل دفعتم إلى المورد {seller}؟ يُبلَّغ المورد بذلك، ويؤكّده بعد وصول المبلغ إلى حسابه.", p: { seller: "org" } },
-  "acts.advanceWords.5": { en: "{imp} said on {on} that it has paid. {after}", ar: "ذكر المستورد {imp} في {on} أنه دفع. {after}", p: { imp: "org", on: "date", after: "text" }, moved: true },
+  "acts.advanceWords.5": { en: "{imp} said on {on} that it has paid. Confirm once the money is in your account: you are then asked for your shipping documents.", ar: "ذكر المستورد {imp} في {on} أنه دفع. أكّدوا بعد وصول المبلغ إلى حسابكم، ثم تُطلب منكم مستندات الشحن.", p: { imp: "org", on: "date" } },
   "acts.signKindWords.1": { en: "Official act · {v}", ar: "إجراء رسمي · {v}", p: { v: "text" }, moved: true },
 
   // ---------------------------------------------------------------- bills.ts, as it says each
@@ -3160,12 +3161,12 @@ export const MESSAGES = {
   "orgWords.joinLinkWords.1": { en: "Colleagues who open it can request to join {where}, and a head approves each one. Open until {until}{domain, select, none {} other {, for addresses at {domain} only}}.", ar: "من يفتحه من الزملاء يطلب الانضمام إلى {where}، ويوافق رئيس على كل طلب. يعمل حتى {until}{domain, select, none {} other {، للعناوين في {domain} فقط}}.", p: { where: "code", until: "date", domain: "code" }, moved: true },
 
   // ---------------------------------------------------------------- credit.ts, as it says each
-  "credit.creditDetails.2": { en: "{term} (Incoterms 2020)", ar: "{term} (إنكوترمز 2020)", p: { term: "code" }, moved: true },
+  "credit.creditDetails.2": { en: "{term} (Incoterms 2020)", ar: "{term} (إنكوترمز 2020)", p: { term: "code" } },
   "credit.creditDetails.3": { en: "{travelsBy}{from2, select, yes {, from {from}} other {}}{to2, select, yes { to {to}} other {}}{etd, select, none {} other {, leaving {etd}}}", ar: "{travelsBy}{from2, select, yes {، من {from}} other {}}{to2, select, yes { إلى {to}} other {}}{etd, select, none {} other {، المغادرة {etd}}}", p: { travelsBy: "text", from: "text", to: "text", etd: "date", to2: "key", from2: "key" }, moved: true },
-  "credit.creditDetails.4": { en: "By {who} for {bk}, while the bank owns the goods", ar: "على {who} لصالح {bk} ما دام البنك يملك البضاعة", p: { who: "text", bk: "text" }, moved: true },
-  "credit.creditDetails.5": { en: "By {who} for the bank, while it owns the goods", ar: "على {who} لصالح البنك ما دام يملك البضاعة", p: { who: "text" }, moved: true },
-  "credit.creditDetails.6": { en: "By {who}; the policy to {bk}, in its favour", ar: "على {who}، وتُقدَّم الوثيقة إلى {bk} لصالحه", p: { who: "text", bk: "text" }, moved: true },
-  "credit.creditDetails.7": { en: "By {who}; the policy to its bank, in the bank's favour", ar: "على {who}، وتُقدَّم الوثيقة إلى بنكه لصالحه", p: { who: "text" }, moved: true },
+  "credit.creditDetails.4": { en: "By {who} for {bk}, while the bank owns the goods", ar: "على {who} لصالح {bk} ما دام البنك يملك البضاعة", p: { who: "org", bk: "org" } },
+  "credit.creditDetails.5": { en: "By {who} for the bank, while it owns the goods", ar: "على {who} لصالح البنك ما دام يملك البضاعة", p: { who: "org" } },
+  "credit.creditDetails.6": { en: "By {who}; the policy to {bk}, in its favour", ar: "على {who}، وتُقدَّم الوثيقة إلى {bk} لصالحه", p: { who: "org", bk: "org" } },
+  "credit.creditDetails.7": { en: "By {who}; the policy to its bank, in the bank's favour", ar: "على {who}، وتُقدَّم الوثيقة إلى بنكه لصالحه", p: { who: "org" } },
   "credit.creditDetails.8": { en: "{v} for at least 110% of the {cIF} value", ar: "{v} بما لا يقل عن 110% من قيمة {cIF}", p: { v: "text", cIF: "code" }, moved: true },
 
   // ---------------------------------------------------------------- item-words.ts, as it says each
@@ -3182,7 +3183,7 @@ export const MESSAGES = {
   "sheetWords.sheetWords.28": { en: "Waiting for {ownerName}{dueAt2, select, yes {, due by {dueAt}} other {}}. There is nothing for you to do until then.", ar: "بانتظار {ownerName}{dueAt2, select, yes {، وموعده {dueAt}} other {}}. لا شيء مطلوب منكم حتى ذلك الحين.", p: { ownerName: "text", dueAt: "text", dueAt2: "key" }, moved: true },
 
   // ---------------------------------------------------------------- acts-words.ts, as it says each
-  "acts.advanceWords.6": { en: "{imp} sent its bank's transfer confirmation{number, select, none {} other { {number}}} on {at}. {after}", ar: "أرسل المستورد {imp} تأكيد التحويل من بنكه{number, select, none {} other { {number}}} في {at}. {after}", p: { imp: "org", number: "code", at: "date", after: "text" }, moved: true },
+  "acts.advanceWords.6": { en: "{imp} sent its bank's transfer confirmation{number, select, none {} other { {number}}} on {at}. Confirm once the money is in your account: you are then asked for your shipping documents.", ar: "أرسل المستورد {imp} تأكيد التحويل من بنكه{number, select, none {} other { {number}}} في {at}. أكّدوا بعد وصول المبلغ إلى حسابكم، ثم تُطلب منكم مستندات الشحن.", p: { imp: "org", number: "code", at: "date" } },
 
   // ---------------------------------------------------------------- brief-words.ts, as it says each
   "brief.thisWeekWords.1": { en: "{n} this week", ar: "{n} هذا الأسبوع", p: { n: "n" } },
