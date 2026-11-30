@@ -1,4 +1,5 @@
 import { fmtDate, fmtMoney, kwDay, kwDays, sentences } from "../format";
+import { carriageName } from "./mode-words";
 import { billAmending, billDraftOpen, eblActive, eblLive } from "./bills";
 import { versionChanges } from "./doc-words";
 import { CONTACT, HOME, isHome } from "./home";
@@ -3659,12 +3660,6 @@ export function setCarriage(st: State, a: Actor, shipId: string, c: Carriage) {
   audit(st, a, wsOf(st, a.org), renderBi(msg("audit.setCarriage.1", { id: { code: `${s.id}` } })));
 }
 
-/** How the goods travel, in words: by sea in containers, in bulk on a chartered vessel, by air, by road under one multimodal bill. */
-function carriageName(s: Pick<Shipment, "mode" | "bulk" | "multimodal">): Bi {
-  if (s.mode === "sea") return s.bulk ? b("In bulk on a chartered vessel", "سائبة على سفينة مستأجرة") : b("By sea in containers", "بحراً في حاويات");
-  if (s.mode === "air") return b("By air", "جواً");
-  return s.multimodal ? b("Under one multimodal bill of lading from origin", "بموجب سند شحن واحد متعدد الوسائط من بلد الشحن") : b("By road, under the truck's consignment note", "براً، بموجب إشعار شحن الشاحنة");
-}
 
 /**
  * A paper bill of lading no bank holds title through: whoever holds its full set of originals has the carrier release it

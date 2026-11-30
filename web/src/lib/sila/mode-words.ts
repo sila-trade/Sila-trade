@@ -93,6 +93,21 @@ export const BORDER_OF_ENTRY = b("Border post of entry", "منفذ الوصول"
 
 export const VESSEL_VOYAGE = b("Vessel and voyage", "السفينة والرحلة");
 
+/** The declaration sheet's line for what carries the goods: the vessel and its voyage, the flight or the truck's plate. */
+export const sheetCraftField = (m?: Mode): Bi => m === "sea" || !m ? b("Vessel · voyage", "السفينة · الرحلة") : craftField(m);
+/** Where the goods are loaded, as a field: the port of loading, the airport of departure or the place of loading. */
+export const loadedField = (m?: Mode): Bi => m === "air" ? b("Airport of departure", "مطار المغادرة") : m === "land" ? b("Place of loading", "مكان التحميل") : b("Port of loading", "ميناء الشحن");
+/** The forwarder's own agent where the goods arrive, under its house bill, in a sentence; by road the carrier's agent
+ * where the goods cross (catalog.ts agentName). */
+export const houseAgentName = (m: Mode): Bi => m === "air" ? b("the forwarder's agent at the airport", "وكيل الشحن في المطار")
+  : m === "land" ? modeTerms(m).theAgent : b("the forwarder's agent at the port", "وكيل الشحن في ميناء الوصول");
+/** How the goods travel, in words: by sea in containers, in bulk on a chartered vessel, by air, by road under one
+ * multimodal bill (the carriage changed, actions.ts setCarriage). */
+export const carriageName = (s: { mode: Mode; bulk?: boolean; multimodal?: boolean }): Bi => s.mode === "sea"
+  ? (s.bulk ? BULK_CARGO : b("By sea in containers", "بحراً في حاويات"))
+  : s.mode === "air" ? b("By air", "جواً")
+  : s.multimodal ? b("Under one multimodal bill of lading from origin", "بموجب سند شحن واحد متعدد الوسائط من بلد الشحن") : b("By road, under the truck's consignment note", "براً، بموجب إشعار شحن الشاحنة");
+
 /** What carries the goods, as a paper document's field: the vessel, the flight or the truck's plate. */
 export const craftField = (m?: Mode): Bi => m === "air" ? b("Flight", "الرحلة الجوية") : m === "land" ? b("Truck plate", "لوحة الشاحنة") : b("Vessel", "السفينة");
 

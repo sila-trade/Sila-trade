@@ -9,6 +9,7 @@ import { agentRoleOf, docOf, goodsLines, hash, inParts, invoiceCurrency, isAsk, 
 export { paidAtEntry } from "./engine";
 import { CUSTOMS, govNeeds, govUses } from "./gov";
 import { bodyName } from "./law";
+import { loadedField, sheetCraftField } from "./mode-words";
 import { currentDocs, SALE_CHECKS } from "./view";
 import { clock } from "./env";
 import { kgPer } from "./units";
@@ -249,9 +250,9 @@ export function sheetRows(st: State, s: Shipment, broker: Org, { L, tx, lang }: 
     ],
     [
       { k: tx("Mode of transport", "وسيلة النقل"), v: L(MODE[s.mode]) },
-      { k: s.mode === "sea" ? tx("Vessel · voyage", "السفينة · الرحلة") : s.mode === "air" ? tx("Flight", "الرحلة الجوية") : tx("Truck plate", "لوحة الشاحنة"), v: means || "—", from: tr, id: !!means },
+      { k: L(sheetCraftField(s.mode)), v: means || "—", from: tr, id: !!means },
       { k: `${tx("Transport document", "مستند النقل")} (${L(MODE[s.mode])})`, v: tr?.number ?? "—", from: tr, id: true },
-      { k: s.mode === "sea" ? tx("Port of loading", "ميناء الشحن") : s.mode === "air" ? tx("Airport of departure", "مطار المغادرة") : tx("Place of loading", "مكان التحميل"), v: place(tr?.pol ?? (tr && isSilaBill(s, tr.id) && draftBill(s)!.pol.trim() ? { en: draftBill(s)!.pol.trim(), ar: draftBill(s)!.pol.trim() } : undefined), tr?.polCode ?? (tr && isSilaBill(s, tr.id) ? draftBill(s)!.polCode : undefined)), from: tr },
+      { k: L(loadedField(s.mode)), v: place(tr?.pol ?? (tr && isSilaBill(s, tr.id) && draftBill(s)!.pol.trim() ? { en: draftBill(s)!.pol.trim(), ar: draftBill(s)!.pol.trim() } : undefined), tr?.polCode ?? (tr && isSilaBill(s, tr.id) ? draftBill(s)!.polCode : undefined)), from: tr },
       { k: tx("Country of export", "بلد التصدير"), v: country(s.origin.from ?? s.origin.country) },
       { k: tx("Departure", "المغادرة"), v: s.etd ? fmtDate(s.etd, lang) : tx("Not known yet", "غير معروف بعد"), from: tr },
       { k: tx("Arrival", "الوصول"), v: s.eta ? fmtDate(s.eta, lang) : tx("Not known yet", "غير معروف بعد") },

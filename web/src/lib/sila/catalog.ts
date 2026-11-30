@@ -7,7 +7,7 @@ import { LIBRARY } from "./library";
 import type { Tone } from "../labels";
 import { partyPapers, roleOf } from "./parties";
 import { goodsRules } from "./regulation/checklist";
-import { modeTerms } from "./mode-words";
+import { houseAgentName, modeTerms } from "./mode-words";
 import { ANTI_DUMPING, namedOrigins } from "./regulation/antidumping";
 import type { BlKind, CheckState, ChecklistItem, DeclState, DocType, Goods, ItemState, Layer, Milestone, Mode, Org, Payment, Profile, Question, Rule, Shipment, Stage } from "./types";
 import { financeable } from "./types";
@@ -247,7 +247,7 @@ export const hasAgent = (m: Mode): m is "sea" | "air" => m !== "land";
  */
 export const agentName = (m: Mode, house = false): Bi => (house
   // (by road, the carrier's agent where the goods cross: no port to name)
-  ? (m === "air" ? b("the forwarder's agent at the airport", "وكيل الشحن في المطار") : m === "land" ? modeTerms(m).theAgent : b("the forwarder's agent at the port", "وكيل الشحن في ميناء الوصول"))
+  ? houseAgentName(m)
   : AGENT_NAME[m === "air" ? "air" : "sea"]);
 /** The agent's role on a file, as a party list names it: the line's shipping agent at a port, the airline's cargo agent at the airport. */
 /** The carrier's agent where the goods arrive, by mode (mode-words.ts: one vocabulary). */
