@@ -221,7 +221,7 @@ export const ACTS: Act[] = [
   { id: "collection.instruct", fromRow: true, openByCommand: true, name: b("Give the collection instruction", "إعطاء تعليمات التحصيل"), source: "URC 522 Art. 4",
     by: "supplier", stage: "payment", done: "terms:given", due: ["bank:named"], when: { payment: ["cad"] }, inner: true },
   { id: "set.present", fromRow: true, quietOpen: true, name: b("Present the documents to the bank", "تقديم المستندات إلى البنك"), source: "UCP 600 Art. 2 (presentation); URC 522 Art. 2",
-    by: "supplier", receipt: true, stage: "payment", done: "set:sent", when: { payment: BANKS } },
+    by: "supplier", receipt: true, tells: ["sellerBank"], stage: "payment", done: "set:sent", when: { payment: BANKS } },
   { id: "set.originals", fromRow: true, quietOpen: true, name: b("Send the originals to the bank", "إرسال الأصول إلى البنك"), source: "UCP 600 Art. 14(b); URC 522 Art. 6 (the bank examines or presents the originals it holds)",
     by: "supplier", asks: "bank", stage: "payment", done: "set:originals|bank:received", due: ["set:sent"], when: { payment: BANKS }, if: (st, s) => paperToBank(st, s) },
   { id: "set.receive", fromRow: true, quietOpen: true, tells: ["supplier"], name: b("Record the originals received", "تسجيل استلام الأصول"), source: "UCP 600 Art. 14(b); URC 522 Art. 6",

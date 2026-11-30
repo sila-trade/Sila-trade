@@ -712,13 +712,12 @@ export const EVENTS = {
   "financing.supplierTold": (_st: unknown, x: { s: Pick<Shipment, "id" | "importer" | "exporter" | "payment"> }): EventNotice[] =>
     [{ to: x.s.exporter, title: msg("notice.answerFinancing.1", { file: { code: x.s.id } }), body: msg("notice.answerFinancing.2", { imp: { org: x.s.importer, owns: true }, lc: { key: x.s.payment === "lc" ? "yes" : "no" }, credit: { docType: "LC" } }),
       href: "", file: x.s.id, mail: "update", act: "financing.answer" }],
-  /** The documents presented, or sent for collection: the seller's bank they went through, the bank, and the seller where
-   * Sila presented on its last document. */
-  "set.presented": (st: State, x: { s: Shipment; set: Pick<BankSet, "id" | "docs" | "via">; bank: string; by: string; kindOf: Bi; via: Bi; electronic: boolean; eblAway: boolean; auto: boolean; how: "ebl" | "eucp" | "other" }): EventNotice[] => {
+  /** The documents presented, or sent for collection: the bank, and the seller where Sila presented on its last
+   * document. */
+  "set.presented": (st: State, x: { s: Shipment; set: Pick<BankSet, "id" | "docs">; bank: string; by: string; kindOf: Bi; via: Bi; electronic: boolean; eblAway: boolean; auto: boolean; how: "ebl" | "eucp" | "other" }): EventNotice[] => {
     const { s } = x, lc = s.payment === "lc";
     return [
-      ...(x.set.via ? [{ to: x.set.via, title: lc ? fileTitle(s, renderBi(msg("title.presentSet.1", { kindOf: { text: x.kindOf } }))) : fileTitle(s, renderBi(msg("title.presentSet.sent", { via: { key: "yes" } }))),
-        body: msg("notice.presentSet.1", { org: { org: x.by }, bank: { org: x.bank }, part2: { text: countOf("document", x.set.docs.length) } }), href: "", file: s.id, mail: "update" as const, act: "set.present" }] : []),
+      // (the seller's bank they went through hears it from the act's row: act-words.ts presentedNews)
       { to: x.bank, title: lc ? fileTitle(s, renderBi(msg("title.presentSet.2", { kindOf: { text: x.kindOf } }))) : fileTitle(s, renderBi(msg("title.presentSet.sent", { via: { key: "no" } }))),
         body: x.electronic ? renderBi(msg("act.presentSet.1", { eblAway: { key: x.eblAway ? "yes" : "no" }, actor: { org: x.by }, via: { text: x.via }, count: counted("document", x.set.docs.length) }), { st })
           : renderBi(msg("act.presentSet.2", { actor: { org: x.by }, via: { text: x.via }, count: counted("document", x.set.docs.length) }), { st }), href: "", file: s.id, mail: "bank_act" as const, act: "set.present" },
