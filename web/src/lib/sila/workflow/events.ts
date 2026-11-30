@@ -1,10 +1,10 @@
 import { type Bi, listIn } from "../../i18n";
-import { msg, type Words } from "../msg";
+import { msg, renderBi, type Words } from "../msg";
 import type { MailKind } from "../mail";
 import { CUSTOMS, OPERATOR } from "../gov";
 import type { BankSet, ChecklistItem, Mandate, Org, Person, Question, Shipment, State, Ws } from "../types";
 import { itemsNamed, POSTS } from "../catalog";
-import { fileLine } from "../titles";
+import { fileLine, fileTitle } from "../titles";
 
 // The event table (docs/build/CONSOLIDATION-ROADMAP.md, phase 2): what happens to a company on Sila that is not an act
 // on a file (it registered, Sila verified it or a broker's licence, suspended or reinstated it, a screening matched it),
@@ -137,6 +137,15 @@ export const EVENTS = {
   "question.answered": (_st: unknown, x: { s: Pick<Shipment, "id" | "post">; q: Pick<Question, "org" | "by">; body: Words; with?: "document" }): EventNotice[] =>
     [{ to: x.q.org ?? CUSTOMS, title: msg(x.with ? "notice.documentAskedIn" : "notice.questionAnswered"), body: x.body,
       href: "", file: x.s.id, part: "questions", ...(x.q.org ? {} : { post: x.s.post }), person: x.q.by, mail: "answered" }],
+  /** An agency's ban or restriction published: the importer and broker of each open file whose goods it covers hear it,
+   * with what it says (their checks run again). */
+  "measure.published": (_st: unknown, x: { s: Pick<Shipment, "id" | "importer" | "broker">; kind: Bi; body: Pick<Org, "short">; ref: string; what: Bi }): EventNotice[] =>
+    [x.s.importer, x.s.broker].filter((o): o is string => !!o).map((to) => ({ to,
+      title: fileTitle(x.s, renderBi(msg("title.publishBan.1", { k: { text: x.kind }, o: { text: x.body.short }, trim: { code: x.ref.trim() } }))), body: x.what, href: "", file: x.s.id, mail: "update" as const })),
+  /** ...or lifted: the same, on each open file it was on. */
+  "measure.lifted": (_st: unknown, x: { s: Pick<Shipment, "id" | "importer" | "broker">; kind: Bi; body: Bi; ref: string; what: Bi }): EventNotice[] =>
+    [x.s.importer, x.s.broker].filter((o): o is string => !!o).map((to) => ({ to,
+      title: fileTitle(x.s, renderBi(msg("title.liftBan.1", { ms: { text: x.kind }, v: { text: x.body }, ref: { code: x.ref } }))), body: x.what, href: "", file: x.s.id, mail: "update" as const })),
 } as const;
 
 export type EventKey = keyof typeof EVENTS;

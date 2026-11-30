@@ -7689,7 +7689,7 @@ export function publishBan(st: State, a: Actor, c: { body: string; ref: string; 
     const what = { en: hit.map((m) => measureText(st, m).en).join(" "), ar: hit.map((m) => measureText(st, m).ar).join(" ") };
     addEvent(s, now(), renderBi(msg("history.publishBan.1", { short: { text: o.short }, trim: { code: `${c.ref.trim()}` }, what: { text: what } })), o.short, "gov");
     const k = measureKind(hit);
-    tellImporter(st, s, fileTitle(s, renderBi(msg("title.publishBan.1", { k: { text: k }, o: { text: o.short }, trim: { code: `${c.ref.trim()}` } }))), what, "update");
+    tell(st, "measure.published", { s, kind: k, body: o, ref: c.ref, what });
     recheck(st, s);
   }
   const kind = c.action === "test" ? b("every consignment sampled", "سحب عينات من كل إرسالية") : b("a ban", "حظر");
@@ -7723,7 +7723,7 @@ export function liftBan(st: State, a: Actor, c: { body: string; lifts: string[];
   // every open file it was on: on its history, to its importer and broker, and its checks run again
   const what = renderBi(msg("act.measureLifted", { body: { text: short }, ref: { code: ref }, codes: { list: lifted.map((x) => ({ code: x })), join: "bare" } }));
   for (const s of files) {
-    if (!isClosed(s) && !s.cancelled) { addEvent(s, now(), what, short, "gov"); tellImporter(st, s, fileTitle(s, renderBi(msg("title.liftBan.1", { ms: { text: measureKind(ms) }, v: { text: short }, ref: { code: `${ref}` } }))), what, "update"); }
+    if (!isClosed(s) && !s.cancelled) { addEvent(s, now(), what, short, "gov"); tell(st, "measure.lifted", { s, kind: measureKind(ms), body: short, ref, what }); }
     recheck(st, s);
   }
   const how = readingTaken(change?.proposal, { action: "lift", body: c.body, ref, issued: kwDay(issued), lifts: lifted });
