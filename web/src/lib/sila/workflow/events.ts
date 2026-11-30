@@ -215,6 +215,40 @@ export const EVENTS = {
   /** The importer's side withdrew it before the supplier answered: the order stands as accepted. */
   "orderChange.withdrawn": (_st: unknown, x: { s: Pick<Shipment, "id" | "exporter">; byName: Bi; lines: Bi[] }): EventNotice[] =>
     [{ to: x.s.exporter, title: msg("notice.withdrawOrderChange.1", { by: { text: x.byName }, file: { code: x.s.id } }), body: msg("notice.withdrawOrderChange.2"), href: "", file: x.s.id, mail: "update", lines: x.lines }],
+  /** An importer asked a brokerage to act for it (with the shipments that wait for it, each a line of the e-mail). */
+  "appointment.asked": (st: State, x: { importer: string; broker: string; asked: Shipment[] }): EventNotice[] =>
+    [{ to: x.broker, title: msg("notice.appointmentAsked.1", { importer: { org: x.importer } }), body: msg("notice.appointmentAsked.body", { files: { key: x.asked.length ? "yes" : "no" } }),
+      href: "/broker/requests/", mail: "appointment_asked", lines: x.asked.map((s) => renderBi(msg("act.appointmentAsked.1", { id: { code: s.id }, goods: { text: s.goods }, exporter: { org: s.exporter } }), { st })) }],
+  /** The brokerage declined the appointment: the importer hears it, with the shipments that waited for it and its reason. */
+  "appointment.declined": (_st: unknown, x: { importer: string; broker: string; files: string[]; why?: string }): EventNotice[] =>
+    [{ to: x.importer, title: msg("notice.declineAppointment.1", { org: { org: x.broker } }),
+      body: x.files.length ? msg("act.declineAppointment.1", { length: { key: x.files.length === 1 ? "yes" : "no" }, ids: { code: listIn(x.files, "en", { and: false }) } }) : msg("notice.declineAppointment.none"),
+      href: "/trade/partners/", ...(x.files.length === 1 ? { file: x.files[0] } : {}), mail: "appointment_answered", lines: x.why ? [renderBi(msg("act.brokerTurnedDown.1", { why: { code: x.why } }))] : undefined }],
+  /** A brokerage declined a shipment the party the importer left the clearance to named it for: that party names another. */
+  "broker.turnedDown": (_st: unknown, x: { s: Pick<Shipment, "id" | "importer">; to: string; broker: string; why?: string }): EventNotice[] =>
+    [{ to: x.to, title: msg("notice.brokerTurnedDown.1", { org: { org: x.broker }, file: { code: x.s.id } }), body: msg("notice.brokerTurnedDown.2", { imp: { org: x.s.importer, owns: true } }),
+      href: "", file: x.s.id, mail: "update", lines: x.why ? [renderBi(msg("act.brokerTurnedDown.1", { why: { code: x.why } }))] : undefined }],
+  /** A brokerage declined a shipment: the importer hears it, and who names another where it left the clearance to one. */
+  "shipment.declined": (_st: unknown, x: { s: Pick<Shipment, "id" | "importer">; broker: string; arranger?: string; why?: string }): EventNotice[] =>
+    [{ to: x.s.importer, title: msg("notice.declineShipment.1", { org: { org: x.broker, role: true }, file: { code: x.s.id } }),
+      body: x.arranger ? msg("notice.declineShipment.2", { arranger: { org: x.arranger } }) : msg("notice.declineShipment.another"), href: "", file: x.s.id, mail: "appointment_answered",
+      lines: x.why ? [renderBi(msg("act.brokerTurnedDown.1", { why: { code: x.why } }))] : undefined }],
+  /** The importer shared the file with customs before arrival, or withdrew it: only a desk the file had reached hears of it
+   * again (consent alone sends nothing), on the file when shared, on the desk when withdrawn. */
+  "file.shared": (_st: unknown, x: { s: Pick<Shipment, "id" | "post" | "goods">; by: string; bySubject: Bi; shared: boolean; desks: string[] }): EventNotice[] =>
+    x.desks.map((to) => (x.shared
+      ? { to, title: msg("notice.setShared.1", { org: { org: x.by, role: true }, file: { code: x.s.id } }), body: fileLine(x.s), href: "", file: x.s.id, ...(to === CUSTOMS ? { post: x.s.post } : {}) }
+      : { to, title: msg("notice.setShared.2", { org: { text: x.bySubject }, file: { code: x.s.id } }), body: msg("notice.setShared.3"), href: (ws: Ws) => `/${ws}/`, ...(to === CUSTOMS ? { post: x.s.post } : {}) })),
+  /** A file was deleted: the companies still working in Sila that were on it hear it is gone, each on its own workspace. */
+  "file.deleted": (_st: unknown, x: { id: string; told: string[]; bySubject: Bi }): EventNotice[] =>
+    x.told.map((to) => ({ to, title: msg("notice.deleteShipment.1", { file: { code: x.id } }), body: msg("notice.deleteShipment.2", { by: { text: x.bySubject } }), href: (ws: Ws) => `/${ws}/` })),
+  /** Sila's checks came in on a complete application: its reviewers hear once that it is ready to decide. */
+  "checks.in": (_st: unknown, x: { org: Pick<Org, "short">; found: Bi }): EventNotice[] =>
+    [{ to: OPERATOR, title: msg("notice.checksIn.1", { short: { text: x.org.short } }), body: msg("notice.checksIn.2", { found: { text: x.found } }), href: "/admin/verifications/" }],
+  /** The importer cancelled a file under a credit: the credit's bank hears it, to cancel the credit with the seller. */
+  "credit.fileCancelled": (_st: unknown, x: { s: Pick<Shipment, "id">; issuer: string; importer: string; ref: string; why: Bi; seller: Bi }): EventNotice[] =>
+    [{ to: x.issuer, title: msg("notice.cancelShipment.1", { credit: { docType: "LC", short: true }, org: { org: x.importer }, ref: { code: x.ref }, file: { code: x.s.id } }),
+      body: msg("notice.cancelShipment.2", { why: { text: x.why }, seller: { text: x.seller } }), href: "", file: x.s.id, mail: "update" }],
 } as const;
 
 /** The seller's bank by the part it plays: the bank the credit nominates, or the remitting bank (URC 522 Art. 3). */

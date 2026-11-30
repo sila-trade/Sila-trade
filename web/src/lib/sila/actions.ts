@@ -3064,8 +3064,7 @@ export function cancelShipment(st: State, a: Actor, shipId: string, reason: stri
     s.creditCancel = { reason: why, at: now(), by: a.person };
     const seller = orgName(st, s.exporter);
     addEvent(s, now(), renderBi(msg("history.cancelShipment.1", { credit: { docType: "LC", short: true }, ref: { code: `${k.ref}` }, issuer: { org: issuer }, why: { text: why } }), { st, s }), nameOf(st, a), "applicant");
-    notify(st, wsOf(st, issuer), issuer, msg("notice.cancelShipment.1", { credit: { docType: "LC", short: true }, org: { org: a.org }, ref: { code: `${k.ref}` }, file: { code: s.id } }),
-      msg("notice.cancelShipment.2", { why: { text: why }, seller: { text: seller } }), fileHref(wsOf(st, issuer), s.id), { mail: "update" });
+    tell(st, "credit.fileCancelled", { s, issuer, importer: a.org, ref: k.ref, why, seller });
     audit(st, a, wsOf(st, a.org), renderBi(msg("audit.cancelShipment.1", { credit: { docType: "LC", short: true }, ref: { code: `${k.ref}` }, id: { code: `${s.id}` } }), { st, s }));
     return;
   }
@@ -3169,7 +3168,7 @@ export function deleteShipment(st: State, a: Actor, shipId: string) {
   const told = [...new Set([...partiesOf(s), s.bank, s.sellerBank].filter((x): x is string => !!x && x !== a.org && !!st.orgs[x] && !byLink(st, x)))];
   const gone = removeFile(st, s);
   const by = orgName(st, a.org);
-  for (const o of told) notify(st, wsOf(st, o), o, msg("notice.deleteShipment.1", { file: { code: `${id}` } }), msg("notice.deleteShipment.2", { by: { text: { en: by.en, ar: subjAr(st, s, a.org) } } }), `/${wsOf(st, o)}/`);
+  tell(st, "file.deleted", { id, told: [...told], bySubject: { en: by.en, ar: subjAr(st, s, a.org) } });
   // a later file whose checks named this one is checked again, against the files there still are
   for (const o of st.shipments) if (o.checks?.some((c) => c.detail.en.includes(id))) recheck(st, o);
   audit(st, a, wsOf(st, a.org), renderBi(msg("audit.deleteShipment.1", { id: { code: `${id}` } })));
@@ -3789,11 +3788,7 @@ export function setShared(st: State, a: Actor, shipId: string, shared: boolean) 
   addEvent(s, now(), renderBi(msg("history.setShared", { shared: { key: shared ? "yes" : "no" } })), nameOf(st, a), "gov");
   // only a desk the file had reached hears of it again, or that it is withdrawn; consent alone sends nothing
   const reached = [...(s.customs.reachedAt ? [CUSTOMS] : []), ...(s.customs.agencies ?? [])];
-  for (const o of reached) {
-    const ws = o === CUSTOMS ? "customs" : "agency", href = o === CUSTOMS ? "/customs/" : "/agency/";
-    if (shared) notify(st, ws, o, msg("notice.setShared.1", { org: { org: a.org, role: true }, file: { code: s.id } }), fileLine(s), o === CUSTOMS ? `/customs/pack/?id=${s.id}` : `/agency/file/?id=${s.id}`, { ...(o === CUSTOMS ? { post: s.post } : {}) });
-    else notify(st, ws, o, msg("notice.setShared.2", { org: { text: { en: orgName(st, a.org).en, ar: subjAr(st, s, a.org) } }, file: { code: s.id } }), msg("notice.setShared.3"), href, { ...(o === CUSTOMS ? { post: s.post } : {}) });
-  }
+  tell(st, "file.shared", { s, by: a.org, bySubject: { en: orgName(st, a.org).en, ar: subjAr(st, s, a.org) }, shared, desks: reached });
   audit(st, a, wsOf(st, a.org), shared ? renderBi(msg("audit.setShared.1", { id: { code: `${s.id}` } })) : renderBi(msg("audit.setShared.2", { id: { code: `${s.id}` } })));
 }
 
@@ -5304,9 +5299,7 @@ export function chooseBroker(st: State, a: Actor, shipId: string, broker: string
  * verified it (settled), not before. */
 function appointmentAsked(st: State, importer: string, broker: string, asked: Shipment[]) {
   if (awaitsVerification(st, broker)) return;
-  notify(st, "broker", broker, msg("notice.appointmentAsked.1", { importer: { org: importer } }),
-    asked.length ? b("Accept or decline in Sila. The shipment goes to you once you accept.", "اقبلوا أو اعتذروا في صلة، وتصلكم الشحنة عند قبولكم.") : b("Accept or decline in Sila. Its shipments reach you once you accept.", "اقبلوا أو اعتذروا في صلة، وتصلكم شحناتهم عند قبولكم."),
-    "/broker/requests/", { mail: "appointment_asked", lines: asked.map((s) => renderBi(msg("act.appointmentAsked.1", { id: { code: `${s.id}` }, goods: { text: s.goods }, exporter: { org: s.exporter } }), { st })) });
+  tell(st, "appointment.asked", { importer, broker, asked });
 }
 
 /**
@@ -5446,9 +5439,7 @@ function brokerTurnedDown(st: State, a: Actor, s: Shipment, why?: string) {
   const by = s.clearance.by;
   delete s.clearance.named;
   requestOf(st, s, by, s.importer).state = "open";
-  notify(st, wsOf(st, by), by, msg("notice.brokerTurnedDown.1", { org: { org: a.org }, file: { code: `${s.id}` } }),
-    msg("notice.brokerTurnedDown.2", { imp: { org: s.importer, owns: true } }), fileHref(wsOf(st, by), s.id),
-    { mail: "update", lines: why ? [renderBi(msg("act.brokerTurnedDown.1", { why: { code: `${why}` } }))] : undefined });
+  tell(st, "broker.turnedDown", { s, to: by, broker: a.org, why });
   return by;
 }
 
@@ -5488,10 +5479,7 @@ export function declineAppointment(st: State, a: Actor, importer: string, reason
     addEvent(s, now(), renderBi(why ? msg("history.declineShipment.why", { org: { org: a.org, role: true }, why: { code: why } }) : msg("history.declineShipment.1", { org: { org: a.org, role: true } }), { st, s }), nameOf(st, a));
   }
   audit(st, a, "broker", renderBi(msg("audit.declineAppointment.1", { importer: { org: importer, owns: true } }), { st }));
-  const ids = listIn(files.map((s) => s.id), "en", { and: false });
-  notify(st, "trade", importer, msg("notice.declineAppointment.1", { org: { org: a.org } }),
-    files.length ? renderBi(msg("act.declineAppointment.1", { length: { key: (files.length === 1) ? "yes" : "no" }, ids: { code: `${ids}` } })) : b("Choose another broker when you need one.", "اختاروا مخلّصاً آخر حين تحتاجون."),
-    files.length === 1 ? `/trade/shipment/?id=${files[0].id}` : "/trade/partners/", { mail: "appointment_answered", lines: why ? [renderBi(msg("act.brokerTurnedDown.1", { why: { code: `${why}` } }))] : undefined });
+  tell(st, "appointment.declined", { importer, broker: a.org, files: files.map((s) => s.id), why });
 }
 
 /** The brokerage is the importer's broker: it accepted its appointment (one it invited the importer under is signed only). */
@@ -5547,8 +5535,7 @@ export function declineShipment(st: State, a: Actor, shipId: string, reason?: st
   addEvent(s, now(), renderBi(why ? msg("history.declineShipment.why", { org: { org: a.org, role: true }, why: { code: why } }) : msg("history.declineShipment.1", { org: { org: a.org, role: true } }), { st, s }), nameOf(st, a));
   recheck(st, s);
   audit(st, a, "broker", renderBi(msg("audit.declineShipment.1", { id: { code: `${s.id}` }, importer: { org: s.importer } }), { st }));
-  notify(st, "trade", s.importer, msg("notice.declineShipment.1", { org: { org: a.org, role: true }, file: { code: `${s.id}` } }),
-    arranger ? msg("notice.declineShipment.2", { arranger: { org: arranger } }) : b("Choose another broker for it.", "اختاروا مخلّصاً آخر لها."), `/trade/shipment/?id=${s.id}`, { mail: "appointment_answered", lines: why ? [renderBi(msg("act.brokerTurnedDown.1", { why: { code: `${why}` } }))] : undefined });
+  tell(st, "shipment.declined", { s, broker: a.org, arranger, why });
 }
 
 /**
@@ -5811,7 +5798,7 @@ function checksIn(st: State, org: string) {
   const found = n.high || n.medium || n.manual
     ? listBi(([["high", n.high], ["medium", n.medium], ["manual", n.manual]] as const).filter(([, k]) => !!k).map(([level, k]) => fragment(msg("act.riskCount", { level: { key: level }, n: { code: String(k) } }))), { and: false })
     : b("nothing found", "لم يُعثر على شيء");
-  notify(st, "admin", OPERATOR, msg("notice.checksIn.1", { short: { text: o.short } }), msg("notice.checksIn.2", { found: { text: found } }), "/admin/verifications/");
+  tell(st, "checks.in", { org: o, found });
 }
 
 export function endMandate(st: State, a: Actor, id: string) {
