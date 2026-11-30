@@ -1,3 +1,4 @@
+import { fragment, msg } from "./msg";
 import { TRANSPORT_ITEMS } from "./catalog";
 import { docOf, houseBillExpected } from "./engine";
 import { isHome } from "./home";
@@ -30,9 +31,9 @@ export function carrierNamed(st: Pick<State, "orgs">, named?: string): Org | und
 }
 
 /** The carrier as the agent list offers it: its name, and that it is the carrier the transport document names. */
-export const carrierOptionWords = (o: Org): Bi => ({ en: `${o.short.en} (the carrier)`, ar: `${o.short.ar} (الناقل)` });
+export const carrierOptionWords = (o: Org): Bi => fragment(msg("carrier.option", { org: { text: o.short }, role: { key: "carrier" } }));
 /** The forwarder on the file as the agent list offers it under its own house bill. */
-export const forwarderOptionWords = (o: Org): Bi => ({ en: `${o.short.en} (issued the house bill)`, ar: `${o.short.ar} (أصدر سند الشحن الفرعي)` });
+export const forwarderOptionWords = (o: Org): Bi => fragment(msg("carrier.option", { org: { text: o.short }, role: { key: "house" } }));
 
 /**
  * The agents at arrival the delivery order can be asked of, the likeliest first: under a forwarder's house bill the

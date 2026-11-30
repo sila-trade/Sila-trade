@@ -37,7 +37,7 @@ export function agencyNotes(st: State, s: Shipment): Bi[] {
       : side?.checked ? b("documents checked", "دقّقت المستندات") : b("documents not checked yet", "لم تُدقّق المستندات بعد");
     const first = (x: string) => x.split(/[;:]/)[0];
     const name = govName(o);
-    return b(`${name.en}: ${lowerFirst(first(what.en))}`, `${name.ar}: ${first(what.ar)}`);
+    return fragment(msg("check.place.same", { doc: { text: name }, here: { text: { en: lowerFirst(first(what.en)), ar: first(what.ar) } } }));
   });
 }
 
@@ -107,7 +107,7 @@ export function exportCard(st: State, s: Shipment, ws?: string) {
   return {
     data: { gaps: g },
     sub: g ? undefined : exportDeclWords(st, s, asked, passed),
-    ask: ws === "customs" && !asked && atCustoms(s) && !g ? b(`Please send the export declaration filed in ${where.en} for these goods, with its reference.`, `يرجى إرسال بيان التصدير المقدّم في ${where.ar} لهذه البضاعة، مع مرجعه.`) : undefined,
+    ask: ws === "customs" && !asked && atCustoms(s) && !g ? renderBi(msg("customs.askExportDecl", { decl: { docType: "EXPORTDECL" }, where: { text: where } }), { s }) : undefined,
     badge: g && check ? { tone: check.state === "pass" ? "ok" as const : "bad" as const, words: check.state === "pass" ? b("Matches the invoice", "يطابق الفاتورة") : b("Differs from the invoice", "يختلف عن الفاتورة") } : undefined,
     lines: g ? g.groups.map((x) => { const under = g.values.includes(x) || g.qty.includes(x); return { data: { x }, under, stake: under && x.stake > 0 ? lineAtStakeWords(x.stake) : undefined }; }) : [],
   };
@@ -158,7 +158,7 @@ export function packFactsCard(st: State, s: Shipment, now: number) {
   const when = s.eta ? b(fmtDate(s.eta, "en"), fmtDate(s.eta, "ar")) : b("", "");
   return {
     arrival: arrived ? { label: b("Arrived", "وصلت"), value: when }
-      : { label: b("Arrives", "الوصول"), value: s.eta ? b(`${when.en} · ${relDays(s.eta, "en", now)}`, `${when.ar} · ${relDays(s.eta, "ar", now)}`) : when },
+      : { label: b("Arrives", "الوصول"), value: s.eta ? fragment(msg("requests.askedDeskLine.1", { goods: { text: when }, at: { text: { en: relDays(s.eta, "en", now), ar: relDays(s.eta, "ar", now) } } })) : when },
     docsIn: docsInWords(done, total),
     notice: notice === undefined ? b("Arrival date not known yet", "لم يُعرف موعد الوصول بعد")
       // (none: said once, with the day it reached the post, rather than "None: sent on or after arrival · sent 10 Nov")

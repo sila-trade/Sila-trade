@@ -1,6 +1,5 @@
-import { msg, renderBi } from "./msg";
+import { fragment, msg, renderBi } from "./msg";
 import { arFem, type Bi } from "../i18n";
-import { fmtDate } from "../format";
 import { advanceWords, financingWords } from "./acts-words";
 import { askedByWords, askedOnWords } from "./bank-words";
 import { docOn } from "./catalog";
@@ -131,7 +130,7 @@ export function invoicesCard(st: State, s: Shipment) {
     rows: invs.map((inv) => {
       const by = st.people[inv.person]?.name, org = st.orgs[inv.submittedBy ?? s.exporter] ?? st.orgs[s.exporter];
       return { data: { doc: inv.id, org: org?.id }, title: b("Exporter's invoice", "فاتورة المصدّر"),
-        signed: b(`Signed by ${by?.en ?? ""} · ${org?.short.en ?? ""} · ${fmtDate(inv.at, "en")}`, `وقّعها ${by?.ar ?? ""} · ${org?.short.ar ?? ""} · ${fmtDate(inv.at, "ar")}`) };
+        signed: fragment(msg("own.signedBy", { by: { text: by ?? { en: "", ar: "" } }, org: { text: org?.short ?? { en: "", ar: "" } }, on: { date: inv.at } })) };
     }),
   };
 }

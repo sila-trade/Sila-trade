@@ -21,7 +21,7 @@ const bodyOf = (body: string): Bi => (BODY[body as keyof typeof BODY] ? bodyName
 
 /** One requirement on the line: what, who, when, where it applies, what follows if unmet, and its document. */
 const requirementRow = (x: Requirement, conditional: boolean) => {
-  const body = bodyOf(x.body), by = b(`${body.en} · ${STAGE[x.stage].en}`, `${body.ar} · ${STAGE[x.stage].ar}`);
+  const body = bodyOf(x.body), by = fragment(msg("requests.askedDeskLine.1", { goods: { text: body }, at: { text: STAGE[x.stage] } }));
   const where = conditional ? triggerText(x.when) : undefined, unmet = x.unmet?.what;
   return {
     data: { id: x.id, cite: x.cite },
@@ -79,7 +79,7 @@ export function lineCard(r: LineReference) {
         data: { id: g.id, tests: g.tests },
         goods: g.goods, body: bodyOf(g.agency),
         // (in English by semicolons: a proof's own name may hold a comma)
-        accepts: accepts.length ? b(`Accepts: ${accepts.map((x) => x.en).join("; ")}`, `تقبل: ${listBi(accepts, { and: false }).ar}`) : undefined,
+        accepts: accepts.length ? renderBi(msg("library.accepts", { docs: { list: accepts.map((x) => ({ text: x })), join: "semi" } })) : undefined,
         note: g.note,
       })),
     } : undefined,

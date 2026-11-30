@@ -1,4 +1,4 @@
-import { msg, renderBi } from "./msg";
+import { fragment, msg, renderBi } from "./msg";
 import { spellOut, spelled } from "./spell";
 import { BODY, type Cite, citeText } from "./law";
 import type { Bi } from "../i18n";
@@ -27,7 +27,7 @@ export type Sheet = { what: Bi; shows?: Bi[]; who: Bi; where?: Bi; when: Bi; tip
   you?: Bi };
 
 /** A requirement's explainer with the registry's citation for it, so the law it names is the one the rule applies. */
-const citing = (x: Bi, c: Cite[]): Bi => (c.length ? { en: `${x.en.replace(/\.$/, "")} (${citeText(c).en}).`, ar: `${x.ar.replace(/\.$/, "")} (${citeText(c).ar}).` } : x);
+const citing = (x: Bi, c: Cite[]): Bi => (c.length ? fragment(msg("guide.citing", { said: { text: { en: x.en.replace(/\.$/, ""), ar: x.ar.replace(/\.$/, "") } }, cites: { text: citeText(c) } })) : x);
 
 const PAAF_GOODS = b("The goods, their quantity and the country they come from", "البضاعة وكميتها وبلد مصدرها");
 
@@ -378,8 +378,8 @@ export function consigneeLine(st: Pick<State, "docs" | "orgs">, s: Shipment): Bi
   const bank = creditBank(st, s), bn = bank ? st.orgs[bank]?.short : undefined;
   const bill = s.mode === "sea" && s.billKind !== "swb";
   if (s.payment === "lc") return bill
-    ? b(`Consignee: to the order of ${bn?.en ?? "the issuing bank"}, as the letter of credit says`, `المرسل إليه: لأمر ${bn?.ar ?? "البنك المصدِر"}، كما ينص الاعتماد`)
-    : b(`Consignee: ${bn?.en ?? "the issuing bank"}, as the letter of credit says, with ${imp.en} to be notified`, `المرسل إليه: ${bn?.ar ?? "البنك المصدِر"}، كما ينص الاعتماد، مع إخطار ${imp.ar}`);
+    ? renderBi(msg("guide.consignee", { order: { key: "yes" }, named: { key: bn ? "yes" : "no" }, bank: { text: bn ?? b("", "") }, lc: { docType: "LC", short: true }, imp: { text: imp } }))
+    : renderBi(msg("guide.consignee", { order: { key: "no" }, named: { key: bn ? "yes" : "no" }, bank: { text: bn ?? b("", "") }, lc: { docType: "LC", short: true }, imp: { text: imp } }));
   if (s.payment === "cad") return bill
     ? b("Consignee: to the shipper's order, endorsed in blank, so the bill passes through the banks", "المرسل إليه: لأمر الشاحن، مظهّرة على بياض، لتمر سند الشحن عبر البنوك")
     : spelled(renderBi(msg("guideRules.consigneeLine.1", { imp: { text: imp } })));

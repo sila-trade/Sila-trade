@@ -17,7 +17,7 @@ const b = (en: string, ar: string): Bi => ({ en: spellOut(en), ar });
 
 /** Names for every document type, from the library (research/08 §3). */
 /** The nth of a document a file asks several of ("Commercial invoice 2"): a further supplier's, numbered on the file. */
-export const nthOf = (label: Bi, n: number): Bi => ({ en: `${label.en} ${n}`, ar: `${label.ar} ${n}` });
+export const nthOf = (label: Bi, n: number): Bi => fragment(msg("act.sendDocs.2", { n: { text: label }, no: { code: String(n) } }));
 export const DOC = Object.fromEntries(LIBRARY.map((e) => [e.type, { name: e.name, short: e.short }])) as Record<DocType, { name: Bi; short: Bi }>;
 
 /**
@@ -62,7 +62,7 @@ export const PERMIT_DOCS: DocType[] = ["COC", "TYPE", "CHEM", "FOOD", "PAAF", "M
 
 /** A document by its name and its number, "Inspection report KTIR-1102"; by its name alone where it carries no number, never
  * "Inspection report : …" (run G, 10 November). */
-export const docRef = (name: Bi, number?: string): Bi => (number?.trim() ? { en: `${name.en} ${number.trim()}`, ar: `${name.ar} ${number.trim()}` } : name);
+export const docRef = (name: Bi, number?: string): Bi => (number?.trim() ? fragment(msg("act.sendDocs.2", { n: { text: name }, no: { code: number.trim() } })) : name);
 
 export type OnFile = (Pick<Shipment, "mode" | "billKind"> & { collection?: Shipment["collection"]; payment?: Shipment["payment"]; bulk?: true; multimodal?: true; transit?: true; financing?: Shipment["financing"]; checklist?: FileRow[] }) | null | undefined;
 

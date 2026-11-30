@@ -1,7 +1,8 @@
+import { fragment, msg } from "./msg";
 
-import { type Bi, lowerFirst, listIn } from "../i18n";
+import { type Bi, listIn } from "../i18n";
 import { bankCalls, eucp } from "./bank";
-import { billOn, CARRIAGE_TYPES, docOn, ORIGINAL_CERTS, ORIGINALS_BILLS } from "./catalog";
+import { billOn, CARRIAGE_TYPES, ORIGINAL_CERTS, ORIGINALS_BILLS } from "./catalog";
 import { originalsHow } from "./engine";
 import type { DocType, OriginalsSet, Shipment, State } from "./types";
 import { throughBanks } from "./types";
@@ -96,7 +97,7 @@ export const certsToBank = (st: Pick<State, "docs">, s: Shipment, docs: string[]
 export function originalsWhat(s: Shipment, owed: { bills: boolean; certs: DocType[] }): Bi {
   const parts: Bi[] = [];
   if (owed.bills) parts.push(b(`the ${s.originals?.issued ? `${s.originals.issued} ` : ""}original ${billOn(s).en.replace("bill of", "bills of")}`, `أصول ${billOn(s).ar}${s.originals?.issued ? ` (${s.originals.issued})` : ""}`));
-  for (const t of owed.certs) parts.push(b(`the original ${lowerFirst(docOn(s, t).en)}`, `أصل ${docOn(s, t).ar}`));
+  for (const t of owed.certs) parts.push(fragment(msg("originals.theOriginal", { doc: { docType: t } }), { s }));
   return b(parts.map((x) => x.en).join(parts.length > 2 ? ", " : " and ").replace(/, ([^,]*)$/, " and $1"), listIn(parts.map((x) => x.ar), "ar"));
 }
 

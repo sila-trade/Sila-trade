@@ -8,7 +8,6 @@ import type { Org } from "./types";
 // suggestions, as functions of the counts (the owner, 5 November: every sentence a screen shows from data is a
 // function in the core, the screens lay it out).
 
-const b = (en: string, ar: string): Bi => ({ en, ar });
 
 export const verifyQueueWords = (n: number): Bi => renderBi(msg("admin.verifyQueue", { n: { n } }));
 export const waitingSinceWords = (at: string): Bi => fragment(msg("admin.waitingSinceWords.1", { at: { date: at } }));
@@ -16,10 +15,10 @@ export const screeningToDecideWords = (n: number): Bi => renderBi(msg("admin.scr
 export const sourceChangesWords = (n: number): Bi => renderBi(msg("admin.sourceChanges", { n: { n } }));
 export const jobsBehindWords = (n: number): Bi => renderBi(msg("admin.jobsBehind", { n: { n } }));
 export const sentToCustomsWords = (n: number): Bi => fragment(msg("admin.sentToCustomsWords.1", { n: { code: `${n}` } }));
-export const clearAllFilesWords = (n: number): Bi => b(`Clear all ${countOf("file", n).en}?`, `مسح كل الملفات (${n})؟`);
+export const clearAllFilesWords = (n: number): Bi => renderBi(msg("admin.clearAllFiles", { n: { n } }));
 /** How the documents of a type were read: how many fields their senders kept as Sila read them. */
-export const readAgreedWords = (docs: number, agreed: number, total: number): Bi => b(`${countOf("document", docs).en} · ${agreed} of ${countOf("field", total).en} as senders stated them`, `${countOf("document", docs).ar} · ${agreed} من ${countOf("field", total, "of").ar} كما ذكرها المرسلون`);
-export const handledByWords = (by?: string): Bi => b(`handled by ${by ?? "Sila"}`, `عالجها ${by ?? "صلة"}`);
+export const readAgreedWords = (docs: number, agreed: number, total: number): Bi => fragment(msg("admin.readAgreed", { docs: { text: countOf("document", docs) }, agreed: { n: agreed }, fields: { text: { en: countOf("field", total).en, ar: countOf("field", total, "of").ar } } }));
+export const handledByWords = (by?: string): Bi => fragment(msg("admin.handledBy", { by: { code: by ?? "" } }));
 
 /** The organisations Sila's staff see listed and counted: none removed, and the agencies only while they work in Sila
  * (the overview counted them when they were off, 9 against the list's 7: audit 15 November, N13). */

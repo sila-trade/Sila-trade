@@ -2,7 +2,7 @@ import { msg, renderBi, fragment } from "./msg";
 import { nameWords } from "./legal-forms";
 import { kwDay } from "../format";
 import { isHome } from "./home";
-import { type Bi, owns } from "../i18n";
+import type { Bi } from "../i18n";
 import { DOC, papersFor } from "./catalog";
 import { checked as ddChecked, DD_NAME, givenProblems, paperNote, riskOf } from "./diligence";
 import { alertsOf, kybByHand, kybKeysOf, KYB_NAME, screenedOn, usListsOnly } from "./kyb";
@@ -119,7 +119,7 @@ function registrationLines(st: State, o: Org, today: string, v?: Verification): 
   const named = sameNameOn(st, o);
   out.push(dupCr || dupLic
     ? issue("unique", unique, "high", dupCr
-      ? b(`Commercial registration ${o.ids.cr} is ${owns(dupCr.name.en)} on Sila`, `السجل التجاري ${o.ids.cr} لـ${dupCr.name.ar} في صلة`)
+      ? renderBi(msg("review.crTaken", { cr: { docType: "CR" }, number: { code: o.ids.cr ?? "" }, name: { text: dupCr.name, owns: true } }))
       : renderBi(msg("review.registrationLines.14", { brokerLicence: { code: `${o.ids.brokerLicence}` }, dupLic: { text: dupLic!.name, owns: true } })))
     : named ? sameNameLine(named)
     : pass("unique", unique, b("No other company on Sila holds its registration, licence or name", "لا تحمل شركة أخرى في صلة سجلها أو رخصتها أو اسمها")));
@@ -192,8 +192,7 @@ function diligenceLines(o: Org): ReviewCheck[] {
   const out: ReviewCheck[] = (riskOf(o)?.factors ?? []).filter((f) => f.on !== "lists" && f.on !== "papers").map((f, i) => issue(`dd-${f.on}-${i}`, label(f.on), f.risk, f.text));
   const failed = dd.checks.filter((c) => c.state === "failed");
   if (failed.length) {
-    const names = (l: "en" | "ar") => failed.map((c) => DD_NAME[c.key][l]).join(l === "ar" ? "، " : ", ");
-    out.push(waiting("dd-retry", DD, b(`${names("en")} couldn't be read; tried again shortly`, `تعذّرت قراءة ${names("ar")}، وتُعاد قريباً`)));
+    out.push(waiting("dd-retry", DD, renderBi(msg("review.ddRetry", { names: { list: failed.map((c) => ({ text: DD_NAME[c.key] })), join: "bare" } }))));
   }
   if (!out.length) out.push(pass("dd", DD, b("Nothing found on public office holders, the LEI register, ownership or the e-mail domain", "لا شيء في أصحاب المناصب العامة وسجل LEI والملكية ونطاق البريد")));
   return out;

@@ -1,5 +1,5 @@
 import { countOf, msg, renderBi, fragment, counted, edged } from "./msg";
-import { type Bi, arN } from "../i18n";
+import type { Bi } from "../i18n";
 import { kwDay, relDays } from "../format";
 import { COUNTRY, POSTS, travelsBy } from "./catalog";
 import { agenciesOn, clock } from "./env";
@@ -70,7 +70,7 @@ export function askedBriefWords(st: Pick<State, "orgs">, x: Asked, today = kwDay
 export const oweLabel = (n: number): Bi => renderBi(msg("label.youOwe", { n: { n } }));
 export const unreadLabel = (n: number): Bi => renderBi(msg("label.newMessages", { n: { n } }));
 export const appointmentAskWords = (st: Pick<State, "orgs">, importer: string): Bi => { const n = short(st, importer); return fragment(msg("requests.appointmentAskWords.1", { n: { text: n } })); };
-export const askedFilesWords = (files: { id: string }[]): Bi => (files.length === 1 ? renderBi(msg("docWords.mandateForWords.1", { shipment: { code: `${files[0].id}` } })) : files.length ? b(`${countOf("shipment", files.length).en}`, arN(files.length, ["شحنة واحدة", "شحنتان", "شحنات", "شحنة"])) : b("No shipment yet", "لا شحنة بعد"));
+export const askedFilesWords = (files: { id: string }[]): Bi => (files.length === 1 ? renderBi(msg("docWords.mandateForWords.1", { shipment: { code: `${files[0].id}` } })) : files.length ? countOf("shipment", files.length) : b("No shipment yet", "لا شحنة بعد"));
 /** Under a shipment a client asked the brokerage to clear, on its desk: the goods, and when they arrive (or arrived). */
 export const askedDeskLine = (x: Pick<Asked, "goods" | "eta">, today = kwDay(clock())): Bi => {
   const at = x.eta ? arrivalWords(x.eta, today) : b("arrival not known yet", "موعد الوصول غير معروف بعد");
@@ -85,6 +85,6 @@ export function clientCardWords({ open, past, outstanding, invited, now }: { ope
     // what is still needed only: "nothing outstanding" beside the card's own "1 ready to declare" read as nothing to do
     // (manual run 2, M23)
     outstanding: open > 0 && outstanding > 0 ? fragment(msg("broker.stillNeededDocsWords.1", { count: counted("document", outstanding) })) : undefined,
-    invited: invited ? b(`Invited ${relDays(invited, "en", now)}: waiting for it to register and appoint you`, `دُعي ${relDays(invited, "ar", now)}: بانتظار تسجيله وتفويضكم`) : undefined,
-    more: (n: number) => b(`and ${n} more`, `و${arN(n, ["ملف آخر", "ملفان آخران", "ملفات أخرى", "ملفاً آخر"])}`) };
+    invited: invited ? renderBi(msg("requests.invited", { when: { text: { en: relDays(invited, "en", now), ar: relDays(invited, "ar", now) } } })) : undefined,
+    more: (n: number) => fragment(msg("requests.andMore", { n: { n } })) };
 }

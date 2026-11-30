@@ -1,7 +1,7 @@
 {
  "note": "Texts in the rules core that still name a port, airport, flight or sailing themselves, sentences it still composes by hand rather than from the message catalogue, and catalogue messages moved in as code wrote them (server/scripts/check-wording.mjs): each count may only fall, as each moves into mode-words.ts and msg-catalogue.ts with typed values.",
  "placed": {
-  "total": 49,
+  "total": 48,
   "files": {
    "web/src/lib/sila/guide.ts": 12,
    "web/src/lib/sila/terms.ts": 7,
@@ -13,7 +13,6 @@
    "web/src/lib/sila/parties-card.ts": 2,
    "web/src/lib/sila/seed.ts": 2,
    "web/src/lib/sila/actions.ts": 1,
-   "web/src/lib/sila/bl-words.ts": 1,
    "web/src/lib/sila/connections.ts": 1,
    "web/src/lib/sila/ending.ts": 1,
    "web/src/lib/sila/parties.ts": 1,
@@ -21,7 +20,7 @@
   }
  },
  "composed": {
-  "total": 228,
+  "total": 155,
   "files": {
    "web/src/lib/sila/actions.ts": 60,
    "web/src/lib/sila/agency.ts": 27,
@@ -30,52 +29,19 @@
    "web/src/lib/sila/law.ts": 12,
    "web/src/lib/sila/conformity.ts": 9,
    "web/src/lib/sila/desk.ts": 9,
-   "web/src/lib/sila/item-words.ts": 4,
-   "web/src/lib/sila/platform-words.ts": 4,
-   "web/src/lib/sila/admin-words.ts": 3,
-   "web/src/lib/sila/bl-words.ts": 3,
-   "web/src/lib/sila/customs-card.ts": 3,
-   "web/src/lib/sila/ebl-words.ts": 3,
-   "web/src/lib/sila/engine.ts": 3,
-   "web/src/lib/sila/entry-words.ts": 3,
-   "web/src/lib/sila/guide.ts": 3,
    "web/src/lib/sila/mode-words.ts": 3,
-   "web/src/lib/sila/regulation/words.ts": 3,
-   "web/src/lib/sila/requests-words.ts": 3,
-   "web/src/lib/sila/review-words.ts": 3,
-   "web/src/lib/sila/sign-words.ts": 3,
-   "web/src/lib/sila/upload-words.ts": 3,
-   "web/src/lib/sila/account-words.ts": 2,
    "web/src/lib/sila/agency-page.ts": 2,
-   "web/src/lib/sila/carrier.ts": 2,
-   "web/src/lib/sila/catalog.ts": 2,
-   "web/src/lib/sila/chain-words.ts": 2,
-   "web/src/lib/sila/library-page.ts": 2,
-   "web/src/lib/sila/plan.ts": 2,
-   "web/src/lib/sila/process.ts": 2,
-   "web/src/lib/sila/review.ts": 2,
    "web/src/lib/sila/titles.ts": 2,
-   "web/src/lib/sila/valuation.ts": 2,
-   "web/src/lib/sila/view.ts": 2,
-   "web/src/lib/sila/bank-ui.ts": 1,
-   "web/src/lib/sila/bl-page.ts": 1,
-   "web/src/lib/sila/count-words.ts": 1,
    "web/src/lib/sila/declaration-card.ts": 1,
-   "web/src/lib/sila/desk-page.ts": 1,
-   "web/src/lib/sila/ending.ts": 1,
-   "web/src/lib/sila/facts-card.ts": 1,
    "web/src/lib/sila/kyb.ts": 1,
-   "web/src/lib/sila/originals.ts": 1,
-   "web/src/lib/sila/own-cards.ts": 1,
    "web/src/lib/sila/package-page.ts": 1,
    "web/src/lib/sila/page.ts": 1,
-   "web/src/lib/sila/papers-page.ts": 1,
-   "web/src/lib/sila/periods.ts": 1
+   "web/src/lib/sila/papers-page.ts": 1
   }
  },
  "counts": {
   "total": 0,
   "files": {}
  },
- "moved": 1640
+ "moved": 1639
 }

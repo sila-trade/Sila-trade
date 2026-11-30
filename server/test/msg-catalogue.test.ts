@@ -303,13 +303,15 @@ describe("every count from the catalogue", () => {
     // (a join of values, "{a}: {b}", says nothing of its own; and the same words with two meanings: added by a company
     // for another, and a document for a file; sent by a party, and by a courier; a company cancelling a file, and the
     // day it was; a document sent, and a count sent; a field changed to a value, and a request to a buyer; a file, and
-    // a day)
+    // a day; the documents delivered to the parties)
     const TWO_MEANINGS = [
       ["check.issuers.addedBy", "upload.docForFileWords.1", "request.subject.credit"],
       ["row.fwdSent", "bank.setAtBankWords.5"],
       ["audit.closeFile.1", "fileWords.overviewWords.1"],
       ["wentAhead.sent", "bank.importerBankRow.1"],
-      ["audit.fromPaper.change", "bank.sendAdviceWords.8"],
+      // (the digest's further updates, and a request's further files: each counted by its own noun in Arabic)
+      ["act.sendDigests.4", "requests.andMore"],
+      ["audit.fromPaper.change", "bank.sendAdviceWords.8", "chain.delivered"],
       ["notice.placeEbl.2", "bank.presentToBankWords.1"],
       // (an origin as a document states it, "China on the invoice", and a thing on a day)
       ["engine.origin.on", "guide.paymentStepWords.11"],
@@ -360,7 +362,7 @@ describe("every count from the catalogue", () => {
       ["lead.planOf.600", "engine.originWaitWords.2"],
       ["lead.planOf.670", "bank.sendAdviceWords.7"],
       ["lead.planOf.692", "blWords.blStartWords.1"],
-      ["lead.planOf.785", "sheetWords.sheetWords.19", "lead.planOf.838"],
+      ["lead.planOf.785", "sheetWords.sheetWords.19", "lead.planOf.838", "regulation.byMode"],
       ["lead.planOf.802", "sheetWords.sheetWords.24"],
       ["history.instructBankOnGoods.1", "history.instructCollection.1"],
       ["history.answerSurrender.1", "history.surrenderAnswered.accepted"],

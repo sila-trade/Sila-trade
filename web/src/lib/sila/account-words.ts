@@ -13,13 +13,13 @@ const on = (iso: string) => b(fmtDate(iso, "en"), fmtDate(iso, "ar"));
 /** The company's papers Sila holds: a brokerage's licence, a trader's import licence and chamber membership. */
 export const companyPapersWords = (broker: boolean, org: string): Bi => broker
   ? fragment(msg("account.companyPapersWords.1", { same: { code: `${org}` } }))
-  : b(`${org}'s registration, import licence, signatories and chamber membership, as Sila holds them.`, `سجل ${org} ورخصة الاستيراد والمفوّضون بالتوقيع وعضوية الغرفة، كما تحفظها صلة.`);
+  : renderBi(msg("account.papersHeld", { org: { text: { en: org, ar: org }, owns: true }, il: { docType: "IL" } }));
 
 /** When an authenticator app was set up, or a passkey added. */
 export const setUpOnWords = (at: string): Bi => renderBi(msg("account.setUpOnWords.1", { at: { text: on(at) } }));
 export const addedOnWords = (at: string): Bi => renderBi(msg("account.addedOnWords.1", { at: { text: on(at) } }));
 /** Removing a passkey, by its name. */
-export const removePasskeyWords = (name?: string): Bi => b(`Remove ${name || "the passkey"}`, `إزالة ${name || "مفتاح المرور"}`);
+export const removePasskeyWords = (name?: string): Bi => renderBi(msg("account.removePasskey", { name: { code: name ?? "" } }));
 
 /** What a key does: the person's own systems use Sila as them, at their company, and never sign. */
 export const apiKeysWords = (org: string): Bi => renderBi(msg("account.apiKeysWords.1", { same: { code: `${org}` } }));

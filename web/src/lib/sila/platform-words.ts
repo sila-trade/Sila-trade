@@ -1,5 +1,5 @@
-import { countOf, msg, renderBi, fragment, edged } from "./msg";
-import { type Bi, arN } from "../i18n";
+import { msg, renderBi, fragment, edged } from "./msg";
+import { type Bi } from "../i18n";
 
 
 // What the admin's platform health page says (components/sila/platform.tsx): how Sila's e-mail goes out and what each
@@ -46,7 +46,7 @@ export const mailConnectedWords = (m: MailStatus): Bi => {
 /** What became of one e-mail: sent (alone or with others), waiting, held and why, not sent and why, failed. */
 export function mailStatusWords(m: SentMail): Bi {
   if (m.status === "sent") return m.into ? renderBi(msg("platform.mailStatusWords.1", { into: { code: `${m.into}` } }))
-    : m.together ? b(`Sent, ${m.together} updates in one`, `أُرسلت، ${arN(m.together, ["تحديث واحد", "تحديثان", "تحديثات", "تحديثاً"])} في رسالة واحدة`) : b("Sent", "أُرسلت");
+    : m.together ? fragment(msg("platform.sentTogether", { n: { n: m.together } })) : b("Sent", "أُرسلت");
   if (m.status === "pending" || m.status === "sending") return b("Waiting to go", "بانتظار الإرسال");
   if (m.status === "held") return m.held === "sender" ? b("Held: the sender's limit for the hour", "محجوزة: حدّ المرسل في الساعة")
     : m.held === "same" ? b("Held: the same e-mail to this address minutes before", "محجوزة: الرسالة نفسها إلى هذا العنوان قبل دقائق")
@@ -73,8 +73,9 @@ export function chainSums(c: ChainStatus) {
 /** Where the chain stands: connected to a network, recording without publishing, or off. */
 export function chainStateWords(c: ChainStatus): Bi {
   const net = c.network?.name;
-  if (c.connected) return b(`Connected: ${net ?? "no network named"}${c.network ? ` (chain ${c.network.chainId})` : ""}.`, `متصلة: ${net ?? "لم تُحدَّد شبكة"}${c.network ? ` (السلسلة ${c.network.chainId})` : ""}.`);
-  return c.recording ? b(`Recorded, not published: no chain connected yet (${net ?? "no network named"}).`, `مسجّلة دون نشر: لا سلسلة متصلة بعد (${net ?? "لم تُحدَّد شبكة"}).`)
+  const said = { state: { key: c.connected ? "connected" : "recording" }, net: { code: net ?? "" }, chain: { code: c.network ? String(c.network.chainId) : "" } };
+  if (c.connected) return renderBi(msg("platform.chain", said));
+  return c.recording ? renderBi(msg("platform.chain", said))
     : b("Off: no key seed set.", "متوقفة: لم يُضبط مصدر المفاتيح.");
 }
 /** What the chain recorded, and once connected, what is on it and what waits. */
@@ -84,10 +85,9 @@ export function chainCountsWords(c: ChainStatus): Bi {
   return fragment(msg("platform.chainCountsWords.1", { deliveries: { code: `${n.deliveries}` }, titles: { code: `${n.titles}` }, more: { text: more } }));
 }
 /** The chain's tokens, the companies on it and their keys. */
-export const chainKeysWords = (c: ChainStatus): Bi => b(`${c.tokens} tokens · ${c.companies} companies · ${c.keys.approved} keys approved, ${c.keys.disabled} disabled`,
-  `${arN(c.tokens, ["رمز واحد", "رمزان", "رموز", "رمزاً"])} · ${arN(c.companies, ["شركة واحدة", "شركتان", "شركات", "شركة"])} · المفاتيح المعتمدة ${c.keys.approved}، والمعطّلة ${c.keys.disabled}`);
+export const chainKeysWords = (c: ChainStatus): Bi => fragment(msg("platform.chainKeys", { tokens: { n: c.tokens }, companies: { n: c.companies }, approved: { n: c.keys.approved }, disabled: { n: c.keys.disabled } }));
 /** Acts the chain's contract refused. */
 export const chainRefusedWords = (n: number): Bi => fragment(msg("platform.chainRefusedWords.1", { n: { code: `${n}` } }));
 
 /** The government sources the regulation watcher read on time, folded to one line. */
-export const sourcesOnTimeWords = (n: number): Bi => b(`${countOf("govSource", n).en} read on time`, `مصادر حكومية قُرئت في موعدها: ${n}`);
+export const sourcesOnTimeWords = (n: number): Bi => fragment(msg("platform.sourcesOnTime", { n: { n } }));

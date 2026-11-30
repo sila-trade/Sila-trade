@@ -448,7 +448,6 @@ export function goodsBySupplier(st: Pick<State, "docs">, s: Shipment): Map<strin
 
 /** The agencies an approval names, a body left out where one of its own departments is named (the Interior Ministry's security systems department, for a drone with a camera). */
 const narrowest = (ns: number[]) => ns.filter((n) => !ns.some((m) => m !== n && BODY[BODY_BY_KGAC[m]]?.parent === BODY_BY_KGAC[n]));
-const listed = (xs: string[]) => listIn(xs, "en");
 
 /** A checklist item for a rule; the agencies the tariff names for the goods name who grants it. */
 export function itemFor(r: Rule, s: Shipment, kw?: KwLine[]): ChecklistItem {
@@ -463,8 +462,7 @@ export function itemFor(r: Rule, s: Shipment, kw?: KwLine[]): ChecklistItem {
   // Art. 16), a licence
   const licence = r.type === "AGENCY" && agencies.length > 0 && !!kw && (() => { const qs = askedHere(r, s); return qs.length > 0 && qs.every((q) => q.kind === "licence"); })();
   const name = r.type === "AGENCY" && agencies.length
-    ? licence ? { en: `Import licence from ${listed(agencies.map((a) => agencyRef(a).en))}`, ar: `ترخيص استيراد من ${listIn(agencies.map((a) => agencyName(a).ar), "ar")}` }
-      : { en: `Approval from ${listed(agencies.map((a) => agencyRef(a).en))}`, ar: `موافقة ${listIn(agencies.map((a) => agencyName(a).ar), "ar")}` }
+    ? renderBi(msg("engine.agencyDoc", { licence: { key: licence ? "yes" : "no" }, il: { docType: "IL" }, agencies: { list: agencies.map((a) => ({ text: { en: agencyRef(a).en, ar: agencyName(a).ar } })) } }))
     // a sea waybill is not a bill of lading: the file calls it what the parties agreed (in bulk, a charter party bill)
     : (r.type === "BL" && (s.billKind === "swb" || s.bulk)) || (r.type === "INV" && s.payment === "ncv") ? docOn(s, r.type)
     : r.label ?? DOC[r.type].name;
@@ -2324,7 +2322,7 @@ export function originClaim(st: Pick<State, "docs" | "orgs">, s: Shipment) {
     need: group === "gcc" ? b("A GCC certificate of origin, authenticated by the producing State's competent government agency", "شهادة منشأ خليجية مصدقة من الجهة الحكومية المختصة في الدولة المنتجة")
       : b("An Arab certificate of origin under GAFTA's rules of origin", "شهادة منشأ عربية وفق قواعد المنشأ لمنطقة التجارة الحرة العربية الكبرى"),
     ...(!coo ? { state: "missing" as const }
-      : coo.form !== group ? { state: "fails" as const, detail: b(`${coo.number} is ${coo.form === "gcc" ? "a GCC certificate" : coo.form === "arab" ? "an Arab certificate" : "a general certificate of origin"}`, `${coo.number} ${coo.form === "gcc" ? "شهادة خليجية" : coo.form === "arab" ? "شهادة عربية" : "شهادة منشأ عامة"}`) }
+      : coo.form !== group ? { state: "fails" as const, detail: renderBi(msg("engine.cooForm", { number: { code: coo.number ?? "" }, form: { key: coo.form ?? "general" }, coo: { docType: "COO" } })) }
         // a GCC certificate a chamber of commerce issued: the agreement asks the State's government agency (UEA Art. 3.2;
         // the sheet says so, guide.ts cooIssuer, D458), so it stays to be shown; customs decides whether it takes it
         // (manual run 6, M85)

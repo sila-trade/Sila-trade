@@ -1,3 +1,4 @@
+import { msg, renderBi } from "./msg";
 import type { Bi } from "../i18n";
 
 // The fixed words of bank-acts.tsx, said here once: the screen holds none of its own (the owner's
@@ -106,7 +107,7 @@ export const BANK_ACTS_UI = {
 } as const;
 
 /** Under a new bank's contact e-mail, once it is picked from the licensed banks: the domain the address is at (banks.ts bankEmailDomain). */
-export const bankEmailHint = (domain: string): Bi => ({ en: `An address at ${domain}: the bank's link goes there.`, ar: `عنوان لدى ${domain}: يُرسل رابط البنك إليه.` });
+export const bankEmailHint = (domain: string): Bi => renderBi(msg("bank.emailHint", { domain: { code: domain } }));
 
 export const BANK_SPACE_UI = {
   anotherBank: b("Another bank", "بنك آخر"),

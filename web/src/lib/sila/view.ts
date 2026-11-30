@@ -1,3 +1,4 @@
+import { msg, renderBi } from "./msg";
 import { CARRIAGE_TYPES, isBill } from "./catalog";
 import { stepOrderOf } from "./process";
 import { agencyDue, bodyOf, forAgency, previewDesk } from "./agency";
@@ -626,8 +627,8 @@ function releasedTo(st: State, org: string): State {
       .map((i) => (outside && bankReturned(st, i) ? (i.owner === org
         ? { ...i, reason: i.doc && st.docs[i.doc]?.ebl
           // (an eBL: amended in place, asked of its issuer by whoever holds it)
-          ? { en: `${st.orgs[s.exporter]?.short.en ?? "The shipper"} asks for an amendment, which its holder asks of you`, ar: `يطلب ${st.orgs[s.exporter]?.short.ar ?? "الشاحن"} تعديلها، ويطلبه منكم حاملها` }
-          : { en: `${st.orgs[s.exporter]?.short.en ?? "The shipper"} asks for an amended copy`, ar: `يطلب ${st.orgs[s.exporter]?.short.ar ?? "الشاحن"} نسخة معدّلة` }, returnedBy: undefined, bankReturn: undefined }
+          ? renderBi(msg("view.shipperAsks", { ebl: { key: "yes" }, named: { key: st.orgs[s.exporter] ? "yes" : "no" }, shipper: { text: st.orgs[s.exporter]?.short ?? { en: "", ar: "" } } }))
+          : renderBi(msg("view.shipperAsks", { ebl: { key: "no" }, named: { key: st.orgs[s.exporter] ? "yes" : "no" }, shipper: { text: st.orgs[s.exporter]?.short ?? { en: "", ar: "" } } })), returnedBy: undefined, bankReturn: undefined }
         : { ...i, state: "checked" as const, reason: undefined, returnedBy: undefined, bankReturn: undefined }) : i))
       // what the importer asks its bank to amend is between them until the bank sends the amendment
       .map((i) => (i.amendAsked && org !== i.owner ? { ...i, amendAsked: undefined } : i))

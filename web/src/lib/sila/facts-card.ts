@@ -1,3 +1,4 @@
+import { fragment, msg } from "./msg";
 import type { Bi } from "../i18n";
 import { fmtDate } from "../format";
 import { financingWords } from "./acts-words";
@@ -48,7 +49,7 @@ export function factsCard(st: State, s: Shipment, org: string, a: Actor) {
       act: asked ? b("Change the broker", "غيّروا المخلّص") : awaited?.member ? b("Confirm the broker", "أكّدوا المخلّص") : b("Choose the broker", "اختاروا المخلّص"),
     } : undefined,
     changeBroker: change ? { moving: brokerAskedOn(s) && awaited ? brokerMovingWords(awaited.short) : undefined } : undefined,
-    arrives: { label: s.eta && hasArrived(s) ? b("Arrived", "الوصول") : b("Arrives", "الوصول"), value: b(`${s.eta ? fmtDate(s.eta, "en") : "With the booking"} · ${POSTS[s.post].name.en}`, `${s.eta ? fmtDate(s.eta, "ar") : "مع الحجز"} · ${POSTS[s.post].name.ar}`) },
+    arrives: { label: s.eta && hasArrived(s) ? b("Arrived", "الوصول") : b("Arrives", "الوصول"), value: fragment(msg("facts.arrivesAt", { eta: { date: s.eta }, post: { text: POSTS[s.post].name } })) },
     freeUntil: s.freeUntil ? bi((lang) => fmtDate(s.freeUntil, lang)) : undefined,
     terms: termsWords(s),
     payment: pay?.name,

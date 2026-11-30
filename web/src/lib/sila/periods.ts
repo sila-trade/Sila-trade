@@ -1,5 +1,5 @@
-import { countOf } from "./msg";
-import { type Bi, arN } from "../i18n";
+import { countOf, fragment, msg } from "./msg";
+import type { Bi } from "../i18n";
 
 /**
  * Every period Sila works to, in one place: those a rule sets (cited) and those that are Sila's own choice. A deployment
@@ -35,5 +35,5 @@ export const PERIODS = {
 export const periodText = (days: number): Bi => {
   if (days % 365) return { en: countOf("day", days).en, ar: countOf("day", days).ar };
   const m = (days / 365) * 12;
-  return { en: `${m} months`, ar: arN(m, ["شهر واحد", "شهران", "أشهر", "شهراً"]) };
+  return fragment(msg("period.months", { m: { n: m } }));
 };

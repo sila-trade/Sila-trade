@@ -1,3 +1,4 @@
+import { fragment, msg } from "./msg";
 import { type Bi, lowerFirst, listIn } from "../i18n";
 import { homeAt, kwDay } from "../format";
 import { triggerText } from "./regulation/words";
@@ -58,9 +59,8 @@ export function agencyOf(it: Pick<ChecklistItem, "type" | "agencies">): Bi | und
       if (m) { g.en.push(m[2]); g.ar.push(arPart.join(" – ") || n.ar); } else g.base = { en: key, ar: n.ar };
       groups.set(key, g);
     }
-    const and = (xs: string[]) => listIn(xs, "en");
     // a body named once stays as the tariff names it ("the Public Authority for Food and Nutrition (PAFN)")
-    const names = [...groups.values()].map((g) => (g.all.length === 1 ? g.all[0] : g.en.length ? { en: `${g.base.en} (${and(g.en)})`, ar: `${g.base.ar} (${listIn(g.ar, "ar", { and: false })})` } : g.base));
+    const names = [...groups.values()].map((g) => (g.all.length === 1 ? g.all[0] : g.en.length ? fragment(msg("process.baseWith", { base: { text: g.base }, parts: { list: g.en.map((en, i) => ({ text: { en, ar: g.ar[i] ?? en } })) } })) : g.base));
     return { en: listIn(names.map((n) => n.en), "en"), ar: listIn(names.map((n) => n.ar), "ar") };
   }
   return AGENCY[it.type];
@@ -485,5 +485,5 @@ export function stepDetail(s: Pick<Shipment, "mode" | "billKind" | "originals" |
   // (the agent that issues the delivery order as the file's bill makes it, where it isn't the carrier's: under a
   // forwarder's house bill, the forwarder's agent at the port; run I, D388)
   const by = modeTerms(s.mode).theAgent, said = agent && agent.en !== by.en ? { en: base.en.split(by.en).join(agent.en), ar: base.ar.split(by.ar).join(agent.ar) } : base;
-  return financed ? { en: `${said.en} ${financed.en}`, ar: `${said.ar} ${financed.ar}` } : said;
+  return financed ? fragment(msg("filePage.stepStatus.1", { base: { text: said }, ind: { text: financed } })) : said;
 }

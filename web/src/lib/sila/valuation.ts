@@ -1,5 +1,6 @@
+import { msg, renderBi } from "./msg";
 import { type Bi, lowerFirst, noStop } from "../i18n";
-import { HOME } from "./home";
+import { fmtHomeAt } from "../format";
 import { COUNTRY } from "./catalog";
 import { fabricating } from "./env";
 import { kgPer } from "./units";
@@ -110,10 +111,9 @@ export function priceStand(ratio: number): { state: "ok" | "bad"; word: Bi } {
 
 /** The signal's words: the line, where its price stands, the benchmark, and the duty at stake where there is some. */
 export function valuationText(l: Line, v: NonNullable<ReturnType<typeof valuationOf>>): Bi {
-  const n = (x: number, d = 2) => x.toLocaleString("en-GB", { minimumFractionDigits: d, maximumFractionDigits: d });
+  const money = (x: number, d = 2): Bi => ({ en: fmtHomeAt(x, "en", d), ar: fmtHomeAt(x, "ar", d) });
   const c = v.world ? b("all countries", "جميع الدول") : COUNTRY[l.origin] ?? b(l.origin, l.origin);
   const pct = Math.round(v.ratio * 100), stand = priceStand(v.ratio).word;
-  const stake = v.stake > 0 ? b(` Duty at stake: about ${HOME.currency.code} ${n(v.stake, 0)}`, ` الرسوم المعرّضة للخطر: نحو ${n(v.stake, 0)} ${HOME.currency.ar}`) : b("", "");
-  return b(`${noStop(l.desc.en)}: ${lowerFirst(stand.en)}, ${pct}% of it. ${HOME.currency.code} ${n(v.declared)} ${v.per.en}, against ${HOME.currency.code} ${n(v.benchmark)} on Kuwait's imports of this product from ${c.en} (UN Comtrade, ${yearsSaid(v.years).en}, CIF).${stake.en}`,
-    `${noStop(l.desc.ar)}: ${stand.ar}، ${pct}% منه. ${n(v.declared)} ${HOME.currency.ar} ${v.per.ar}، مقابل ${n(v.benchmark)} ${HOME.currency.ar} في واردات الكويت من هذا المنتج من ${c.ar} (UN Comtrade، ${yearsSaid(v.years).ar}، CIF).${stake.ar}`);
+  return renderBi(msg("valuation.line", { line: { text: { en: noStop(l.desc.en), ar: noStop(l.desc.ar) } }, stand: { text: { en: lowerFirst(stand.en), ar: stand.ar } }, pct: { code: String(pct) }, declared: { text: money(v.declared) },
+    per: { text: v.per }, benchmark: { text: money(v.benchmark) }, from: { text: c }, source: { code: "UN Comtrade" }, years: { text: yearsSaid(v.years) }, stake: { key: v.stake > 0 ? "yes" : "no" }, atStake: { text: money(v.stake, 0) } }));
 }

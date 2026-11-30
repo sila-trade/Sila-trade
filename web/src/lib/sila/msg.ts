@@ -39,8 +39,8 @@ export type RefOf = {
   text: { text: Bi; noun?: true; owns?: true };
   msg: { msg: Msg };
   /** a list of values, joined as each language joins: "A, B and C" ("or": "A, B or C"; "bare": "A, B, C"; "semi":
-   * "A; B", each a clause of its own; "stop": "A. B", each a sentence of its own) */
-  list: { list: Ref[]; join?: "and" | "or" | "bare" | "semi" | "stop" | "serial" };
+   * "A; B", each a clause of its own; "stop": "A. B", each a sentence of its own; "dot": "A · B", the parts of a line) */
+  list: { list: Ref[]; join?: "and" | "or" | "bare" | "semi" | "stop" | "serial" | "dot" };
 };
 export type Ref = RefOf[MsgKind];
 
@@ -186,7 +186,7 @@ function argOf(kind: MsgKind, r: Ref, lang: Lang, ctx: MsgCtx): MsgArg {
       // (documents agree as Arabic agrees with things: one by its own gender, several as a feminine singular)
       const things = x.list.every((item) => "doc" in item || "docType" in item);
       return {
-        text: (start) => (x.join === "stop" ? items(start).join(". ") : x.join === "semi" ? items(start).join(lang === "ar" ? "؛ " : "; ") : listIn(items(start), lang, x.join === "or" ? { or: true } : x.join === "bare" ? { and: false } : x.join === "serial" ? { serial: true } : {})),
+        text: (start) => (x.join === "dot" ? items(start).join(" · ") : x.join === "stop" ? items(start).join(". ") : x.join === "semi" ? items(start).join(lang === "ar" ? "؛ " : "; ") : listIn(items(start), lang, x.join === "or" ? { or: true } : x.join === "bare" ? { and: false } : x.join === "serial" ? { serial: true } : {})),
         n: x.list.length,
         key: !things ? "other" : args.length === 1 && typeof args[0] === "object" ? args[0].key ?? "other" : "f",
       };

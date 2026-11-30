@@ -1,6 +1,6 @@
 import { msg, inLang } from "./msg";
 import { collectionDue, instructionWhat, maturityOf, unpaidInstruction, unpaidInstructionKind } from "./bank";
-import { fmtDate, fmtWhen, kwDay } from "../format";
+import { fmtWhen, kwDay } from "../format";
 import { customsAt } from "./catalog";
 import { tenorOff } from "./bank-words";
 import { isAsk, askedOnly, askersOf, CHECK, cmpDate, collectingOf, fileParties, isDeclared, isOpen, orderOf } from "./engine";
@@ -193,7 +193,7 @@ const brokerInvited = (tx: Words["tx"]) => inLang(tx, msg("lead.brokerInvited.1"
  * built twice by hand, and neither said the maturity was off the tenor). */
 function draftAccepted(tx: Words["tx"], amount: string | undefined, set: BankSet): string {
   const matures = maturityOf(set), off = tenorOff(lastActOf(set, "accepted"));
-  return inLang(tx, msg("lead.asksOf.24", { part2: { code: `${amount ? `: ${amount}` : ""}` }, part3: { text: { en: `${matures ? `, due ${fmtDate(matures, "en")}${off.en}` : ""}`, ar: `${matures ? `، تستحق في ${fmtDate(matures, "ar")}${off.ar}` : ""}` } } }));
+  return inLang(tx, msg("lead.asksOf.24", { amount: { code: amount ?? "" }, due: { date: matures }, off: { text: off } }));
 }
 function asksOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Ask[] {
   const st = me.st, mine = me.org.id;
@@ -376,7 +376,7 @@ export function planFor(s: Shipment, me: Me, now: number, words: Words): Plan {
   if (priced) {
     const sup = words.L(me.st.orgs[s.exporter]?.short ?? { en: "the supplier", ar: "المورد" });
     const title = words.tx("The invoice's prices differ from the proforma", "أسعار الفاتورة تختلف عن الفاتورة المبدئية");
-    const ask = words.tx(`If the change was agreed with ${sup}, confirm it; if not, ask for a corrected commercial invoice.`, `إن اتُّفق على التغيير مع ${sup} فأكّدوه، وإلا فاطلبوا فاتورة تجارية مصحّحة.`);
+    const ask = inLang(words.tx, msg("plan.priceChange.ask", { sup: { code: sup }, inv: { docType: "INV" } }));
     p = p.tone === "wait" && !p.hold
       ? { tone: "do", title, body: `${noStop(words.L(priced.detail))}. ${ask}`, primary: { kind: "link", href: "#documents", label: words.tx("Review the prices", "راجعوا الأسعار") }, also: [read(p.title), ...(p.also ?? [])] }
       : { ...p, also: [...(p.also ?? []), read(`${title}: ${noStop(words.L(priced.detail))}. ${ask}`)] };

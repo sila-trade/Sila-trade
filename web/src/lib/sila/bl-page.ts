@@ -1,3 +1,4 @@
+import { msg, renderBi } from "./msg";
 
 import type { Bi } from "../i18n";
 import { billHint, DOC, docOn } from "./catalog";
@@ -62,7 +63,7 @@ export function blIssuePage(st: State, s: Shipment & { bl: NonNullable<Shipment[
       rows: o.offered.map((k) => {
         const off = k === "ebl" && !!blocked;
         return { kind: off ? "blocked" : k === o.suggested && !s.billKind ? "suggested" : "form", key: k, heading: kinds[k].name,
-          line: off ? b(`${blocked!.en}.${s.billKind ? "" : " Issue a sea waybill or paper meanwhile."}`, `${blocked!.ar}.${s.billKind ? "" : " أصدروا مستند شحن بحرياً غير قابل للتداول، أو سند شحن ورقياً، في الأثناء."}`) : kinds[k].hint };
+          line: off ? renderBi(msg("bl.blocked", { blocked: { text: blocked! }, chosen: { key: s.billKind ? "yes" : "no" }, swb: { docType: "SWB" } })) : kinds[k].hint };
       }) },
     // once issued, the bill is the record: the form behind it goes away
     { id: "the form", shown: !(stage === "issued" && !amending), act: true },

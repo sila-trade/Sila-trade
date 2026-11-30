@@ -18,7 +18,7 @@ const b = (en: string, ar: string): Bi => ({ en, ar });
 /** A transport document made out to the order of the shipper (its name). */
 export const toShipperOrderWords = (shipper: Bi): Bi => renderBi(msg("entry.toShipperOrderWords.1", { shipper: { text: shipper } }));
 /** A certificate of origin naming the supplier as the producer. */
-export const namesProducerWords = (supplier?: Bi): Bi => b(`It names ${supplier?.en ?? "the supplier"} as the producer`, `تذكر ${supplier?.ar ?? "المورد"} منتِجاً`);
+export const namesProducerWords = (supplier?: Bi): Bi => renderBi(msg("entry.namesProducer", { named: { key: supplier ? "yes" : "no" }, sup: { text: supplier ?? b("", "") } }));
 /** The days a credit gives to present the documents, and UCP 600's when it doesn't say (Art. 14(c)). */
 export const presentationDaysWords = (): Bi => renderBi(msg("entry.presentationDaysWords.1", { presentationDays: { code: `${PERIODS.presentationDays}` } }));
 /** A line of the document, by its place, and removing it. */
@@ -27,7 +27,7 @@ export const removeLineWords = (n: number): Bi => renderBi(msg("entry.removeLine
 /** The code the file declares for a line, before its sender signs another: a different one is flagged on the file. */
 export const fileDeclaresWords = (code: string, name?: Bi): Bi => renderBi(msg("entry.fileDeclaresWords.1", { code: { code: `${code}` }, v: { text: name ?? { en: "", ar: "" } }, v2: { key: name ? "yes" : "no" } }));
 /** The documents a credit calls for: what the beneficiary presents after shipment, asked of it once the credit is in. */
-export const callsForWords = (seller?: Bi): Bi => b(`What ${seller?.en ?? "the beneficiary"} presents to you after shipment. Sila asks for them once the credit is in.`, `ما يقدّمه ${seller?.ar ?? "المستفيد"} إليكم بعد الشحن. وتطلبها صلة بعد ورود الاعتماد.`);
+export const callsForWords = (seller?: Bi): Bi => renderBi(msg("entry.callsFor", { named: { key: seller ? "yes" : "no" }, seller: { text: seller ?? b("", "") } }));
 
 /** Another certificate of origin the file asks (a duty-free origin's, PAAF's, the credit's), or one already sent for the
  * invoice; a party's own ask stands for none (engine.ts isAsk). */
@@ -66,7 +66,7 @@ export function standsInBlock(st: Pick<State, "docs">, s: Shipment, value: Enter
   const title = rows.length > 1 ? ENTRY_UI.certificateOfOriginAndPacking : rows[0].name;
   const line = !can.length ? undefined
     : can.length === rows.length ? (rows.length > 1 ? ENTRY_UI.theInvoiceCanStandIn : ENTRY_UI.theInvoiceCanStandInForIt)
-    : b(`The invoice can stand in for the ${can[0].name.en.toLowerCase()} (Customs Instruction 43/2024).`, `يمكن أن تقوم الفاتورة مقام ${can[0].name.ar} (التعليمات الجمركية 43/2024).`);
+    : renderBi(msg("entry.invoiceStandsIn", { doc: { text: can[0].name, noun: true } }));
   return { title, line, rows: rows.map(({ name, needless, says }) => ({ name, needless, says })) };
 }
 

@@ -15,7 +15,7 @@ import { fileTitle } from "./titles";
 const CARRIAGE: readonly string[] = [...DOC_GROUPS.sea, ...DOC_GROUPS.air, ...DOC_GROUPS.road];
 
 export function requestMessage(st: State, s: Shipment, r: Request, url: string) {
-  const to = st.orgs[r.to];
+  const to = st.orgs[r.to], from = st.orgs[r.from];
   const lang = langOfCountry(to?.country);
   const tx = (en: string, ar: string) => (lang === "ar" ? ar : en);
   // (a sentence of the catalogue in the reader's language; `part`, one inside another)

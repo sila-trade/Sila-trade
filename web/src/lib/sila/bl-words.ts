@@ -1,3 +1,4 @@
+import { modeTerms } from "./mode-words";
 import { countOf, msg, renderBi, fragment } from "./msg";
 import type { Bi } from "../i18n";
 import { fmtDate } from "../format";
@@ -50,11 +51,11 @@ export function blIssueWords(st: Pick<State, "orgs" | "docs">, s: Shipment & { b
       : stage === "issued" ? b(`Issued ${issuedAs} on ${fmtDate(issued?.at ?? "", "en")}.${holderNow ? (eblStage(issued) === "surrendered" ? ` Surrendered to ${holderNow.en} for delivery.` : ` Held by ${holderNow.en}.`) : ""}`,
         `صدر ${blKindName(bl.kind ?? "ebl", bl.toOrder).ar} في ${fmtDate(issued?.at ?? "", "ar")}.${holderNow ? (eblStage(issued) === "surrendered" ? ` وسُلّم إلى ${holderNow.ar} لاستلام البضاعة.` : ` وهو لدى ${holderNow.ar}.`) : ""}`)
       : amending ? b(`${asker?.en ?? "The holder"} asked for this change${billAmendAsked(s) ? `: "${billAmendText(s)!.replace(/[.\s]+$/, "")}."` : "."} Make it below and reissue the eBL as version ${billVersion(s) + 1}, or decline it and say why.`, `طلب ${asker?.ar ?? "الحامل"} هذا التعديل${billAmendAsked(s) ? `: «${billAmendText(s)!.replace(/[.\s]+$/, "")}».` : "."} أجروه أدناه وأعيدوا إصدار السند بالإصدار ${billVersion(s) + 1}، أو اعتذروا عنه مع ذكر السبب.`)
-      : b(`Draft${bl.source === "pdf" ? ", read from your PDF" : ""}. Check it, add the vessel, containers and seals, then send it to ${shipper.en} to check.`, `مسودة${bl.source === "pdf" ? " مقروءة من ملفكم" : ""}. راجعوها وأضيفوا السفينة والحاويات والأختام ثم أرسلوها إلى ${shipper.ar} للمراجعة.`),
+      : renderBi(msg("bl.draftToCheck", { pdf: { key: bl.source === "pdf" ? "yes" : "no" }, vessel: { text: modeTerms("sea").booked }, shipper: { text: shipper } })),
     amendTitle: renderBi(msg("blWords.blIssueWords.5", { billOn: { text: billOn(s) } })),
     early: renderBi(msg("blWords.blIssueWords.6", { shipper: { text: shipper } })),
     // the form the deal suggests, when the file doesn't record one agreed
-    suggested: (pay: string | undefined, kind: BlKind) => (pay && PAID[pay] ? b(`Suggested for goods ${PAID[pay].en}: ${blKindName(kind, bl.toOrder).en}.`, `المقترح لبضاعة ${PAID[pay].ar}: ${blKindName(kind, bl.toOrder).ar}.`) : undefined),
+    suggested: (pay: string | undefined, kind: BlKind) => (pay && PAID[pay] ? renderBi(msg("bl.suggested", { paid: { text: PAID[pay] }, kind: { text: blKindName(kind, bl.toOrder) } })) : undefined),
     // the day the goods actually went on board: the bill is issued once they are (UCP 600 Art. 20(a)(ii))
     onBoard: (day: string) => renderBi(msg("blWords.blIssueWords.7", { day: { date: day } })),
     reissue: renderBi(msg("blWords.blIssueWords.8", { version: { code: `${billVersion(s) + 1}` } })),
@@ -71,7 +72,7 @@ export const billVersionWords = (v: number): Bi => renderBi(msg("notice.issueBl.
 /** The packages the bill covers, in total (the figure as the bill prints it). */
 export const packagesWords = (n: number): Bi => countOf("package", n);
 /** The originals of a paper bill, in words and figures as bills state them ("Three (3)"). */
-export const originalsWords = (n: number): Bi => b(`${COUNT.en[n - 1] ?? n} (${n})`, `${COUNT.ar[n - 1] ?? n} (${n})`);
+export const originalsWords = (n: number): Bi => fragment(msg("word.numbered", { goods: { text: { en: COUNT.en[n - 1] ?? String(n), ar: COUNT.ar[n - 1] ?? String(n) } }, n: { code: String(n) } }));
 /** The clause an eBL carries: issued in Sila under its rulebook, not valid on paper unless the carrier switches it. */
 export const eblClauseWords = (version: string): Bi => renderBi(msg("blWords.eblClauseWords.1", { version: { code: `${version}` } }));
 /** A bill made out to the shipper's order (its short name). */
