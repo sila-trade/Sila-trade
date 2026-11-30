@@ -8,6 +8,7 @@ import { amendmentWaiting, askedOnly, askersOf, beingPrepared, billsOut, collect
 import { afterFilingOn, agenciesAct, agencyDeskActs, clock, inSandbox } from "./env";
 import { kwDay } from "../format";
 import type { Bi } from "../i18n";
+import { msg, renderBi } from "./msg";
 import { eblReady } from "./kyb";
 import { certsToBank, originalsOwed } from "./originals";
 import { billAmendAsked, billIssuer, billShipper, originalsBackFrom, originalsReceived, originalsSentOut, eblActedBy, eblActive, straightEblHeldBy, eblFile, eblHeldBy, eblHolderOf, eblOnFile, eblParties, deliveredOnGuarantee, guaranteeBank, guaranteeOut, guaranteeStage, holdsActiveEbl, isEbl, issuedBillDoc } from "./bills";
@@ -15,7 +16,6 @@ import { isAdmin, isLicensed } from "./roles";
 import type { BankSet, ChecklistItem, Doc, DocType, DutyBasis, JoinAsk, JoinLink, Org, Person, Shipment, State, Verification } from "./types";
 import { financeable, throughBanks } from "./types";
 import { bankAtWork, bankSpace, CUSTOMS, docsOn, seesDoc, sentFromFile, getsLater, usersOf } from "./view";
-import { listIn } from "../i18n";
 import { addedPoint, amendmentAsked, askerOpened, brokerAskOpen, docIn, fromQuestion, refusingBank, replacedIn, requestOpened, rowAskedBy, rowDoc, rowDocId, rowSharedWith, sentBack, toAskOf, toSend } from "./rows";
 import { brokerAskedOn, brokerAwaited, clearanceNaming, clearanceOf, clearanceParty, isCancelled, openedShipped, orderAnswer, orderAnswered, orderChange, sentOutOfView } from "./stage";
 import { actsOf, advanceSentOf, adviceOf, bankDeclined, bankHoldOf, bankReleaseOf, bankSettledAt, cancelAccepted, cancelAnswer, cancelOutcome, cancelSent, collectingAnswer, collectionAnsweredBy, creditCancelled, creditCancelOf, financingAnswer, financingGranted, financingKind, financingOf, financingSold, holdingBank, holdReleased, inBankSet, instructionOf, paperInOf, presentedOn, receivedOf, replacementOf, setOriginalsSent } from "./money";
@@ -509,8 +509,8 @@ export function askRefusal(st: St, s: Shipment, a: Actor, type: DocType, from: s
   const open = s.checklist.find((i) => i.type === type && i.owner === from && isOpen(i) && (type !== "OTHER" || i.label.en === name.trim().slice(0, 80))
     && (isAsk(i) ? i.asker === a.org : a.org === s.importer || usersOf(st, s, type).includes(a.org)));
   if (open) {
-    const them = st.orgs[from]?.short ?? { en: "them", ar: "منهم" };
-    return { code: "already_asked", en: `Already asked of ${them.en} on this file, as the ${open.label.en.charAt(0).toLowerCase()}${open.label.en.slice(1)}`, ar: `مطلوب بالفعل من ${them.ar} في هذا الملف: ${open.label.ar}` };
+    const them = st.orgs[from]?.short, r = renderBi(msg("policy.alreadyAsked", { named: { key: them ? "yes" : "no" }, them: { text: them ?? { en: "", ar: "" } }, doc: { text: open.label, noun: true } }));
+    return { code: "already_asked", en: r.en, ar: r.ar };
   }
   return undefined;
 }
@@ -1118,21 +1118,15 @@ export function licenceEndBlock(st: Pick<State, "orgs" | "people"> & { shipments
   if (o?.kind !== "broker" || !isLicensed(p) || Object.values(st.people).some((x) => x.org === p.org && !x.left && x.id !== p.id && isLicensed(x))) return null;
   const waiting = (st.shipments ?? []).filter((s) => s.broker === p.org && !isCancelled(s) && !isDeclared(s)).map((s) => s.id);
   if (!waiting.length) return null;
-  const files = waiting.length > 3 ? `${listIn(waiting.slice(0, 3), "en", { and: false })} and ${waiting.length - 3} more` : listIn(waiting, "en", { and: false });
-  const filesAr = waiting.length > 3 ? `${listIn(waiting.slice(0, 3), "ar", { and: false })} و${waiting.length - 3} غيرها` : listIn(waiting, "ar", { and: false });
-  return { code: "licensed_first", reason: who === "own"
-    ? { en: `You are the only licensed broker at ${o.short.en}, and ${files} wait for a declaration you approve: add another licensed broker first`, ar: `أنتم المخلّص المرخّص الوحيد في ${o.short.ar}، و${filesAr} بانتظار بيان تعتمدونه: أضيفوا مخلّصاً مرخّصاً آخر أولاً` }
-    : { en: `${p.name.en} is the only licensed broker at ${o.short.en}, and ${files} wait for a declaration they approve: add another licensed broker first`, ar: `${p.name.ar} المخلّص المرخّص الوحيد في ${o.short.ar}، و${filesAr} بانتظار بيان يعتمده: أضيفوا مخلّصاً مرخّصاً آخر أولاً` } };
+  return { code: "licensed_first", reason: renderBi(msg("policy.onlyLicensed", { own: { key: who === "own" ? "yes" : "no" }, name: { text: p.name }, org: { text: o.short },
+    files: { list: waiting.slice(0, 3).map((f) => ({ code: f })), join: "bare" }, more: { code: waiting.length > 3 ? String(waiting.length - 3) : "" } })) };
 }
 
 export function seatEndBlock(st: Pick<State, "orgs" | "people"> & { shipments?: Shipment[] }, p: Person, who: "own" | "theirs"): { code: string; reason: Bi } | null {
   const o = st.orgs[p.org], others = Object.values(st.people).filter((x) => x.org === p.org && !x.left && x.id !== p.id);
-  if (!others.length && closesOwnAccount(o)) return { code: "close_company_first", reason: who === "own"
-    ? { en: `You are the only person at ${o.short.en}: close the company's account instead`, ar: `أنتم الشخص الوحيد في ${o.short.ar}: أغلقوا حساب الشركة بدلاً من ذلك` }
-    : { en: `${p.name.en} is the only person at ${o.short.en}: remove the company instead`, ar: `لا أحد غير ${p.name.ar} في ${o.short.ar}: أزيلوا الشركة بدلاً من ذلك` } };
-  if (isAdmin(p) && others.length && !others.some((x) => isAdmin(x))) return { code: "admin_first", reason: who === "own"
-    ? { en: `Make a colleague an admin of ${o.short.en} first`, ar: `اجعلوا أحد الزملاء مسؤولاً في ${o.short.ar} أولاً` }
-    : { en: `${p.name.en} is the only admin at ${o.short.en}: a colleague is made admin first`, ar: `لا مسؤول غير ${p.name.ar} في ${o.short.ar}: يُعيَّن زميل مسؤولاً أولاً` } };
+  const said = { own: { key: who === "own" ? "yes" : "no" }, name: { text: p.name }, org: { text: o.short } };
+  if (!others.length && closesOwnAccount(o)) return { code: "close_company_first", reason: renderBi(msg("policy.onlyPerson", said)) };
+  if (isAdmin(p) && others.length && !others.some((x) => isAdmin(x))) return { code: "admin_first", reason: renderBi(msg("policy.onlyAdmin", said)) };
   return licenceEndBlock(st, p, who);
 }
 export const canRemoveOrg = (st: St, a: Actor, org: string) =>

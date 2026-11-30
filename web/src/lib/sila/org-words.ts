@@ -1,5 +1,5 @@
 import { countOf, msg, renderBi, fragment, edged } from "./msg";
-import { type Bi, owns, listIn } from "../i18n";
+import { type Bi, listIn } from "../i18n";
 import { fmtDate } from "../format";
 import { regimeOf } from "./agency";
 import { POSTS } from "./catalog";
@@ -22,20 +22,17 @@ export const passwordShortWords = (n: number): Bi => fragment(msg("orgWords.top.
 /** A broker invited an importer, to be appointed by it. */
 export const invitedToAppointWords = (broker: string): Bi => fragment(msg("orgWords.top.2", { broker: { code: `${broker}` } }));
 /** An importer invited a brokerage it names (the demo's invitation). */
-export const invitedBrokerageWords = (importer: string, brokerage: string, importerShort: string): Bi => b(`${importer} invited ${brokerage} to Sila as its customs broker. Register your brokerage. ${importerShort} then signs your appointment.`, `دعا المستورد ${importer} ${brokerage} إلى صلة مخلّصاً جمركياً له. سجّلوا مكتبكم، ثم يوقّع المستورد تفويضكم.`);
+export const invitedBrokerageWords = (importer: string, brokerage: string, importerShort: string): Bi => renderBi(msg("org.invitedBrokerage", { importer: { code: importer }, brokerage: { code: brokerage }, short: { code: importerShort } }));
 /** An importer appointed a brokerage already: the appointment waits for its answer. */
 export const appointedYouWords = (importer: string): Bi => fragment(msg("orgWords.top.3", { importer: { code: `${importer}` } }));
 /** An importer invited a brokerage: it signs the appointment once the brokerage registers. */
 export const invitedYouAsBrokerWords = (importer: string): Bi => fragment(msg("orgWords.top.4", { importer: { code: `${importer}` } }));
 /** The confirmation link sent on registering, and the papers that follow it. */
 export const confirmLinkSentWords = (email: string): Bi => renderBi(msg("orgWords.top.5", { email: { code: `${email}` } }));
-export const passwordForWords = (email?: string): Bi => b(`For signing in as ${email || "the person above"}. At least 12 characters.`, `للدخول باسم ${email || "الشخص أعلاه"}. 12 حرفاً على الأقل.`);
+export const passwordForWords = (email?: string): Bi => renderBi(msg("org.passwordFor", { email: { code: email ?? "" } }));
 export const stillNeededWords = (items: string[]): Bi => renderBi(msg("orgWords.top.6", { items: { text: list(items) } }));
 /** The company's papers, given once, and what they open: verification for an eBL, the clients' files, every shipment. */
-export const papersOnceWords = (kind: string, org: string): Bi => kind === "bank" || kind === "carrier"
-  ? b(`${owns(org)} papers, given once. Sila verifies your company from them: an eBL passes only between verified companies.`, `أوراق ${org}، تُقدَّم مرة واحدة. توثّق صلة شركتكم منها: لا ينتقل سند الشحن الإلكتروني إلا بين شركات موثّقة.`)
-  : kind === "broker" ? b(`${owns(org)} papers, given once. Your clients' appointments and files reach you once they are in.`, `أوراق ${org}، تُقدَّم مرة واحدة. تصلكم تفويضات عملائكم وملفاتهم بعد إضافتها.`)
-  : b(`${owns(org)} papers, given once. Every shipment, your broker and customs use them from your account.`, `أوراق ${org}، تُقدَّم مرة واحدة. تستخدمها كل شحنة ومخلّصكم والجمارك من حسابكم.`);
+export const papersOnceWords = (kind: string, org: string): Bi => renderBi(msg("org.papersOnce", { org: { text: { en: org, ar: org }, owns: true }, kind: { key: kind === "bank" || kind === "carrier" ? "ebl" : kind === "broker" ? "broker" : "other" } }));
 
 // invitations and links to join
 /** An invitation to a company: join it, add it to an existing account, or set a password. */
@@ -62,8 +59,7 @@ export const invitationSentWords = (to: string): Bi => renderBi(msg("orgWords.to
 
 // people and access
 /** A post's officers, as its head sees them; heads are the customs administration's to appoint. */
-export const officersAtWords = (post?: string, unplaced = false): Bi => b(`The officers at ${post ?? "your post"}${unplaced ? ", and those at no post" : ""}. Give or remove their access. Heads of post are appointed by the customs administration.`,
-  `موظفو ${post ?? "مركزكم"}${unplaced ? "، ومن ليسوا في مركز" : ""}. امنحوا صلاحياتهم أو ألغوها، وتعيّن إدارة الجمارك رؤساء المراكز.`);
+export const officersAtWords = (post?: string, unplaced = false): Bi => renderBi(msg("org.officersAt", { post: { code: post ?? "" }, unplaced: { key: unplaced ? "yes" : "no" } }));
 export const isAdminWords = (person: string): Bi => fragment(msg("orgWords.top.21", { person: { code: `${person}` } }));
 export const isLicensedWords = (person: string): Bi => fragment(msg("orgWords.top.22", { person: { code: `${person}` } }));
 /** Questions before acting on someone or a company. */
@@ -91,7 +87,7 @@ export const officerCountsWords = (views: number, reviews: number, questions: nu
 /** Adding the first person at a company opens its account. */
 export const opensAccountWords = (org: Bi): Bi => edged(fragment(msg("orgWords.opensAccountWords.1", { v: { text: org, owns: true } })), " ", "");
 /** Signing a brokerage's appointment. */
-export const signAppointmentWords = (broker: string): Bi => b(`Sign ${owns(broker)} appointment as your customs broker`, `وقّعوا تفويض ${broker} مخلّصاً جمركياً لكم`);
+export const signAppointmentWords = (broker: string): Bi => renderBi(msg("org.signAppointment", { broker: { text: { en: broker, ar: broker }, owns: true } }));
 /** A broker the importer invited or appointed, until it registers; then, on Sila, its appointment to sign. */
 export const invitedOnWords = (at: string): Bi => renderBi(msg("orgWords.top.34", { at: { text: day(at) } }));
 export const appointmentSignedOnWords = (at: string): Bi => renderBi(msg("orgWords.top.35", { at: { text: day(at) } }));
@@ -100,7 +96,7 @@ export const invitationEmailedWords = (broker: string): Bi => renderBi(msg("orgW
 /** A brokerage's conversation with a client, each message tied to its file. */
 export const conversationWithWords = (org: string): Bi => renderBi(msg("orgWords.top.38", { same: { code: `${org}` } }));
 /** A company's e-mail, and a person's address moved or back. */
-export const orgEmailWords = (org: string): Bi => b(`${owns(org)} e-mail`, `بريد ${org}`);
+export const orgEmailWords = (org: string): Bi => fragment(msg("org.email", { org: { text: { en: org, ar: org }, owns: true } }));
 export const accountBackWords = (email: string): Bi => renderBi(msg("orgWords.top.39", { email: { code: `${email}` } }));
 export const emailNowWords = (email: string): Bi => renderBi(msg("orgWords.top.40", { email: { code: `${email}` } }));
 /** A post's settings, and its morning e-mail. */
@@ -112,8 +108,10 @@ export const papersTurnedWords = (note?: string): Bi => {
   return fragment(msg("orgWords.top.43", { n: { code: `${n}` }, cONTACT: { code: `${CONTACT}` } }));
 };
 /** Errors the server explains in its own words. */
-export const weakPasswordWords = (detail: string, ar?: string): Bi => b(`Choose a stronger password: ${detail}.`, `اختاروا كلمة مرور أقوى: ${ar ?? "لا تقبلها قواعد كلمات المرور"}.`);
-export const domainOnlyWords = (detail: string): Bi => b(`${detail}.`, "لا يقبل هذا الرابط إلا عناوين نطاق الجهة.");
+// (the sign-in's own reason in English, and its Arabic where Sila has it; else the rules' refusal in general)
+export const weakPasswordWords = (detail: string, ar?: string): Bi => renderBi(msg("org.weakPassword", { why: { text: { en: detail, ar: ar ?? fragment(msg("org.weakPassword.refused")).ar } } }));
+// (the domain the link takes, as the sign-in's reason names it: "This link takes addresses at acme.com only")
+export const domainOnlyWords = (detail: string): Bi => renderBi(msg("org.join.domainOnly", { domain: { code: /\bat (\S+) only\b/.exec(detail)?.[1] ?? "" } }));
 /** Naming the broker for a shipment: one appointed already takes it on accepting; one new is appointed first. */
 /** A brokerage in the supplier's list that the importer appointed already (name-broker.tsx). */
 export const appointedByWords = (importer: string): Bi => fragment(msg("orgWords.top.44", { importer: { code: `${importer}` } }));
@@ -125,8 +123,8 @@ export const brokerageTakesWords = (importer: string): Bi => renderBi(msg("orgWo
  * company by its role. */
 export function seatWords(me: Pick<Me, "ws" | "org" | "person">): Bi {
   return me.ws === "trade" && me.org.profile === "importer" ? (me.org.verified === "verified" ? b("Importer · verified", "مستورد · موثّق") : PARTY.importer.name)
-    : me.ws === "broker" ? b(me.org.ids.brokerLicence ? `Broker licence ${me.org.ids.brokerLicence}` : "Licensed brokerage", me.org.ids.brokerLicence ? `رخصة تخليص ${me.org.ids.brokerLicence}` : "مكتب تخليص مرخّص")
-    : me.ws === "customs" ? (me.person.post ? b(`${POSTS[me.person.post].name.en} customs`, `جمارك ${POSTS[me.person.post].name.ar}`) : b("Pre-arrival desk · all posts", "مكتب ما قبل الوصول · كل المراكز"))
+    : me.ws === "broker" ? fragment(msg("org.brokerLicence", { licence: { code: me.org.ids.brokerLicence ?? "" } }))
+    : me.ws === "customs" ? (me.person.post ? fragment(msg("org.postCustoms", { post: { text: POSTS[me.person.post].name } })) : b("Pre-arrival desk · all posts", "مكتب ما قبل الوصول · كل المراكز"))
     : me.ws === "agency" ? (regimeOf(me.org)?.desk ?? me.org.short)
     // a supplier, a forwarder, a bank, a shipping line or a ship agent in the trade workspace: what it is, named as on its seat
     : me.ws === "trade" ? (() => { const r = roleOf(me.org); return r ? PARTY[r].name : b("", ""); })()

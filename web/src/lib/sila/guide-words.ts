@@ -1,6 +1,5 @@
 import { msg, renderBi, fragment, counted } from "./msg";
-import { type Bi, owns, upperFirst } from "../i18n";
-import { fmtDate } from "../format";
+import { type Bi, upperFirst } from "../i18n";
 import { actName, actTo, adviceTotal, collectionDue, financedBy, presentationDue, presentBy, refIn, requestName } from "./bank";
 import { toBank, toBankYou } from "./bank-words";
 import { originalsLine } from "./bills";
@@ -9,7 +8,6 @@ import { DUTY_BASIS } from "./exemptions";
 import { CUSTOMS } from "./gov";
 import { laterWords, notYet } from "./item-words";
 import { govName } from "./law";
-import { partAr } from "./parties";
 import { UNNAMED_AGENT, type Step } from "./process";
 import type { ChecklistItem, Shipment, State } from "./types";
 import { docIn, fromQuestion, rowQuestion, toAskOf } from "./rows";
@@ -67,7 +65,7 @@ export function guideItemLine(st: State, s: Shipment, it: ChecklistItem, org: st
   // asked for by customs or an agency: who asked
   if (fromQuestion(it) && isOpen(it)) { const o = st.orgs[customsQuestions(s).find((q) => q.id === rowQuestion(it))?.org ?? CUSTOMS]; if (o) { const n = govName(o); parts.push(renderBi(msg("guide.guideItemLine.2", { n: { text: n } }))); } }
   // a request the importer holds names who issues it; the step names who sends, a row only when it is someone else
-  if (toAskOf(it) && it.owner === org && st.orgs[toAskOf(it)!]) parts.push(b(`Issued by ${st.orgs[toAskOf(it)!].short.en}`, `يصدره ${partAr(s, toAskOf(it), st.orgs[toAskOf(it)!].kind)} ${st.orgs[toAskOf(it)!].short.ar}`));
+  if (toAskOf(it) && it.owner === org && st.orgs[toAskOf(it)!]) parts.push(renderBi(msg("guide.issuedBy", { by: { org: toAskOf(it)!, role: true } }), { st, s }));
   else if (!(step.who.length === 1 && (step.who[0] === it.owner || step.who[0] === UNNAMED_AGENT))) parts.push(it.owner === org ? b("From you", "منكم") : short(st, it.owner));
   // (the step's date is the row's unless it has its own)
   if (isOpen(it) && (wait || dueOf(it)) && !(!wait && dueOf(it) === step.when))
@@ -89,11 +87,11 @@ export function guideItemLine(st: State, s: Shipment, it: ChecklistItem, org: st
  * the documents to open beside it.
  */
 /** Financed by the bank, the importer pays nothing now: what it marked is the trust receipt signed, or the Murabaha sale agreed. */
+// (a bank named where a sentence opens, after another: "Your bank releases the documents")
+const opening = (x: Bi): Bi => ({ en: upperFirst(x.en), ar: x.ar });
 function financedWords(s: Shipment, bank: Bi, said: { on?: string; at: string }): Bi | undefined {
   const fin = financedBy(s), on = said.on ?? said.at;
-  return fin === "trust_receipt" ? b(`You marked its trust receipt signed on ${fmtDate(on, "en")}. ${upperFirst(bank.en)} releases the documents against it`, `علّمتم إيصال الأمانة موقّعاً في ${fmtDate(on, "ar")}، ويفرج ${bank.ar} عن المستندات مقابله`)
-    : fin === "murabaha" ? b(`You marked its Murabaha sale agreed on ${fmtDate(on, "en")}. ${upperFirst(bank.en)} records its sale to you, then releases the documents`, `علّمتم بيع المرابحة موافقاً عليه في ${fmtDate(on, "ar")}، ويسجّل ${bank.ar} بيعه لكم ثم يفرج عن المستندات`)
-    : undefined;
+  return fin === "trust_receipt" || fin === "murabaha" ? renderBi(msg("guide.financed", { fin: { key: fin }, on: { date: on }, bank: { text: opening(bank) } })) : undefined;
 }
 
 export function paymentStepWords(st: State, s: Shipment, org: string, nowIso: string): { text?: Bi; open?: string; ask?: string } | undefined {
@@ -113,15 +111,15 @@ export function paymentStepWords(st: State, s: Shipment, org: string, nowIso: st
     if (due) return { text: fragment(msg("guide.paymentStepWords.4", { seller: { text: seller, owns: true }, bank: { text: bank } })) };
     // a collection: the bank takes it on first, and the documents go to it with the last of them (URC 522 Art. 1(c))
     if (s.payment === "cad") return { text: collectingAnswer(s) === "accepted"
-      ? b(`${owns(seller.en)} documents go to ${bank.en} with the last one in. The bank then presents them to ${org === s.importer ? "you" : importer.en}`, `تُرسل مستندات ${seller.ar} إلى ${bank.ar} مع آخرها، ثم يقدّمها البنك ${org === s.importer ? "إليكم" : `إلى ${importer.ar}`}`)
-      : b(`${bank.en} agrees to handle the collection first. ${upperFirst(owns(seller.en))} documents then go to it with the last one in`, `يقبل ${bank.ar} التحصيل أولاً، ثم تُرسل إليه مستندات ${seller.ar} مع آخرها`) };
+      ? renderBi(msg("guide.cad.toBank", { seller: { text: seller, owns: true }, bank: { text: bank }, you: { key: org === s.importer ? "you" : "other" }, importer: { text: importer } }))
+      : renderBi(msg("guide.cad.first", { bank: { text: bank }, seller: { text: seller, owns: true } })) };
     return { text: renderBi(msg("guide.paymentStepWords.5", { bank: { text: bank }, by: { date: by } })) };
   }
   const act = actsOf(last)?.at(-1);
   // a credit's complying documents, or an accepted draft falling due: to the importer, what it pays and where it stands
   if (act && org === s.importer && ((s.payment === "lc" && act.kind === "complying") || (s.payment === "cad" && s.collection === "da" && act.kind === "accepted"))) {
     const lc = s.payment === "lc", said = lc ? last.drawee : maturityAnswer(last);
-    if (said?.pay) return { text: financedWords(s, bank, said) ?? b(`You marked it paid. ${upperFirst(bank.en)} confirms it${lc ? " and releases the documents" : ""}`, `علّمتموه مسدّداً، ويؤكّده ${bank.ar}${lc ? " ويفرج عن المستندات" : ""}`) };
+    if (said?.pay) return { text: financedWords(s, bank, said) ?? renderBi(msg("guide.marked.paid", { bank: { text: opening(bank) }, lc: { key: lc ? "yes" : "no" } })) };
     if (!adviceOf(last) && lc) return { text: renderBi(msg("lead.planOf.164", { owns: { text: bank, owns: true }, requestName: { text: requestName(s) } })) };
     if (said) return { text: renderBi(msg("guide.paymentStepWords.7", { bank: { text: bank } })) };
     return { open: last.id };
@@ -129,8 +127,7 @@ export function paymentStepWords(st: State, s: Shipment, org: string, nowIso: st
   // a collection presented to the importer: to it, what it pays and where its answer stands
   if (act && s.payment === "cad" && org === s.importer && (act.kind === "presented" || act.kind === "unpaid")) {
     const da = s.collection === "da", said = last.drawee;
-    if (said?.pay) return { text: (da ? undefined : financedWords(s, bank, said)) ?? (da ? b(`You marked the draft accepted on ${fmtDate(said.on ?? said.at, "en")}. ${upperFirst(bank.en)} releases the documents`, `علّمتم الكمبيالة مقبولة في ${fmtDate(said.on ?? said.at, "ar")}، ويفرج ${bank.ar} عن المستندات`)
-      : b(`You marked it paid on ${fmtDate(said.on ?? said.at, "en")}. ${upperFirst(bank.en)} releases the documents once it has the funds`, `علّمتموه مسدّداً في ${fmtDate(said.on ?? said.at, "ar")}، ويفرج ${bank.ar} عن المستندات بعد وصول المبلغ`)) };
+    if (said?.pay) return { text: (da ? undefined : financedWords(s, bank, said)) ?? renderBi(msg("guide.marked.presented", { da: { key: da ? "yes" : "no" }, on: { date: said.on ?? said.at }, bank: { text: opening(bank) } })) };
     if (!adviceOf(last) && act.kind === "presented") return { text: renderBi(msg("lead.planOf.164", { owns: { text: bank, owns: true }, requestName: { text: requestName(s) } })) };
     if (act.kind === "unpaid") { const n = actTo(actName(s, act.kind), "importer"); return { text: fragment(msg("guide.paymentStepWords.9", { bank: { text: bank }, n: { text: n }, ref: { code: `${refIn(act.ref)}` } })) }; }
     if (said) return { text: da ? b("You refused to accept the draft", "رفضتم قبول الكمبيالة") : b("You refused the documents", "رفضتم المستندات") };

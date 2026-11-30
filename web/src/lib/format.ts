@@ -150,6 +150,13 @@ export function fmtFils(n: number, lang: Lang) {
   return Number.isFinite(n) ? numberFormat(loc(lang), { style: "currency", currency: HOME.currency.code, minimumFractionDigits: HOME.currency.decimals, maximumFractionDigits: HOME.currency.decimals }).format(n) : "—";
 }
 
+/** The home currency as customs' figures at stake read it: its code before the figure in English, its name after it in
+ * Arabic ("KWD 1,250", "1,250 د.ك"). `digits`: the decimals it shows (0: to the dinar), else as many as it has. */
+export function fmtHomeAt(n: number, lang: Lang, digits?: number) {
+  const x = digits === undefined || !Number.isFinite(n) ? fmtNum(n, lang) : numberFormat(loc(lang), { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(digits === 0 ? Math.round(n) : n);
+  return lang === "en" ? `${HOME.currency.code} ${x}` : `${x} ${HOME.currency.ar}`;
+}
+
 /** The same, where the heading already names the currency. */
 export function fmtFilsNum(n: number, lang: Lang) {
   return Number.isFinite(n) ? numberFormat(loc(lang), { minimumFractionDigits: HOME.currency.decimals, maximumFractionDigits: HOME.currency.decimals }).format(n) : "—";

@@ -1,4 +1,4 @@
-import { counted, msg, renderBi, inLang } from "./msg";
+import { counted, fragment, msg, renderBi, inLang } from "./msg";
 import { fmtAmount, fmtDate, fmtFils, fmtMoney, fmtNum } from "../format";
 import { HOME } from "./home";
 import { withVersion } from "./doc-words";
@@ -136,17 +136,16 @@ export function dutySaid(st: State, s: Shipment, { tx, lang }: Words): string | 
   const est = sheetDuty(st, s);
   if (!est.each.length) return undefined;
   // commercial samples claimed exempt: none if customs grants it, the duty otherwise (samplesClaim)
-  if (samplesClaim(st, s) && est.rated && est.kwd > 0) return tx(`None if customs grants the commercial samples exemption (GCC Common Customs Law Art. 104 bis). ${fmtFils(est.kwd, "en")} otherwise`,
-    `لا رسوم إن منحت الجمارك إعفاء العينات التجارية (قانون الجمارك الموحد، المادة 104 مكرر)، و${fmtFils(est.kwd, "ar")} دونه`);
+  if (samplesClaim(st, s) && est.rated && est.kwd > 0) return inLang(tx, msg("filing.duty.samples", { duty: { text: { en: fmtFils(est.kwd, "en"), ar: fmtFils(est.kwd, "ar") } } }));
   // a body's duty exemption for the shipment: none on the lines it covers (customs applies it on the declaration); goods
   // returned after repair, the duty on the value the repair added
   const ex = s.dutyExempt, named = ex ? DUTY_BASIS[ex.basis].name : undefined;
-  if (ex?.basis === "repaired") return est.rated ? tx(`${fmtFils(est.kwd, "en")}, on the value the repair added (${inSentence(named!.en)} ${ex.ref})`, `${fmtFils(est.kwd, "ar")}، على ما أضافه الإصلاح من قيمة (${named!.ar} ${ex.ref})`)
+  if (ex?.basis === "repaired") return est.rated ? inLang(tx, msg("filing.duty.repaired", { duty: { text: { en: fmtFils(est.kwd, "en"), ar: fmtFils(est.kwd, "ar") } }, named: { text: { en: inSentence(named!.en), ar: named!.ar } }, ref: { code: ex.ref } }))
     : inLang(tx, msg("filing.dutySaid.2", { named: { text: named!, noun: true }, ref: { code: `${ex.ref}` } }));
   if (ex && named && est.each.some((x) => x.exempt)) {
     if (est.each.every((x) => x.exempt || x.free)) return inLang(tx, msg("filing.dutySaid.3", { named: { text: named, noun: true }, ref: { code: `${ex.ref}` } }));
     if (!est.rated) return undefined;
-    return tx(`${fmtFils(est.kwd, "en")}, the lines exempt under ${inSentence(named.en)} ${ex.ref} left out`, `${fmtFils(est.kwd, "ar")}، دون البنود المعفاة بموجب ${named.ar} ${ex.ref}`);
+    return inLang(tx, msg("filing.duty.exemptLeftOut", { duty: { text: { en: fmtFils(est.kwd, "en"), ar: fmtFils(est.kwd, "ar") } }, named: { text: { en: inSentence(named.en), ar: named.ar } }, ref: { code: ex.ref } }));
   }
   // 0% on every line in the tariff (and no origin claim behind it): nothing to convert into dinars
   if (est.each.every((x) => x.tariff && !x.gcc && !x.arab && !x.specific && x.rate === 0)) return tx("None, as the goods are duty-free", "لا رسوم، فالبضاعة معفاة");
@@ -159,8 +158,7 @@ export function dutySaid(st: State, s: Shipment, { tx, lang }: Words): string | 
   // audit of 15 November)
   const nums = (coo?.number ?? "").split(/\s*,\s*/).filter(Boolean);
   if (!owed) return renderBi(msg("filing.gccNone", { n: { n: nums.length }, nums: { list: nums.map((code) => ({ code })) } }))[lang];
-  return claim!.state === "fail" ? tx(`About ${fmtFils(owed, "en")}: the duty-free claim isn't met`, `نحو ${fmtFils(owed, "ar")}: لم يثبت الإعفاء`)
-    : tx(`None once the certificate of origin backs the duty-free claim. About ${fmtFils(owed, "en")} otherwise`, `لا رسوم بعد أن تثبت شهادة المنشأ الإعفاء، ونحو ${fmtFils(owed, "ar")} دونها`);
+  return inLang(tx, msg("filing.duty.claim", { met: { key: claim!.state === "fail" ? "fail" : "unshown" }, duty: { text: { en: fmtFils(owed, "en"), ar: fmtFils(owed, "ar") } }, coo: { docType: "COO" } }), { s });
 }
 
 /** What the declaration sheet's certificates and permits never list besides the transport documents (catalog.ts
@@ -255,7 +253,7 @@ export function sheetRows(st: State, s: Shipment, broker: Org, { L, tx, lang }: 
     ],
     [
       // (goods of more than one origin: each item's is on its line)
-      { k: tx("Country of origin", "بلد المنشأ"), v: (() => { const cs = [...new Set(s.lines.map((l) => l.origin).filter(Boolean))]; return cs.length > 1 ? tx(`By item: ${listIn(cs.map(country), "en", { and: false })}`, `حسب البند: ${listIn(cs.map(country), "ar", { and: false })}`) : country(cs[0] ?? s.origin.country); })(), from: coo ?? inv },
+      { k: tx("Country of origin", "بلد المنشأ"), v: (() => { const cs = [...new Set(s.lines.map((l) => l.origin).filter(Boolean))]; return cs.length > 1 ? inLang(tx, msg("filing.origin.byItem", { cs: { list: cs.map((c) => ({ text: COUNTRY[c] ?? { en: c, ar: c } })), join: "bare" } })) : country(cs[0] ?? s.origin.country); })(), from: coo ?? inv },
       { k: tx("Packages · gross · net", "الطرود · القائم · الصافي"), v: s.bulk && packedAll.total.grossKg ? `${tx("In bulk", "سائبة")} · ${n(packedAll.total.grossKg)} ${unitIn("kg", lang)} · ${packedAll.total.netKg ? `${n(packedAll.total.netKg)} ${unitIn("kg", lang)}` : "—"}`
         : packedAll.total.packages || packedAll.total.grossKg ? `${packagesIn(packedAll.total.packages ?? 0, kind, lang)} · ${n(packedAll.total.grossKg ?? 0)} ${unitIn("kg", lang)} · ${n(packedAll.total.netKg ?? 0)} ${unitIn("kg", lang)}` : "—", from: packed ?? bulkWeight?.doc },
       { k: tx("Marks and numbers", "العلامات والأرقام"), v: marked?.marks || "—", from: marked, id: !!marked },
@@ -273,12 +271,13 @@ export function sheetRows(st: State, s: Shipment, broker: Org, { L, tx, lang }: 
       { k: tx("Currency", "العملة"), v: cur ? `${cur}${rate ? tx(` · 1 ${cur} = ${String(+rate.toPrecision(6))} ${HOME.currency.code}${fx ? ` (${fx.source}, ${fmtDate(fx.date, "en")})` : " (indicative)"}`, ` · 1 ${cur} = ${String(+rate.toPrecision(6))} ${HOME.currency.ar}${fx ? ` (${fx.source === FX_CBK ? "بنك الكويت المركزي" : fx.source}، ${fmtDate(fx.date, "ar")})` : " (تقريبي)"}`) : cur !== HOME.currency.code ? tx(" · no exchange rate loaded", " · لم يُحمَّل سعر الصرف") : ""}` : "—", from: inv }]),
       // a partial shipment declares the part it carries, at the invoice's prices
       { k: tx("Invoice value", "قيمة الفاتورة"), v: !v.invoice ? (inParts(st, s) ? tx("Waiting for the packing list", "بانتظار قائمة التعبئة") : "—")
-        : inParts(st, s) && inv?.total !== undefined ? tx(`${v.invoice.currency} ${n(v.invoice.amount)}, this partial shipment's part of ${inv.currency?.trim().toUpperCase() || s.currency} ${n(inv.total)}`, `${v.invoice.currency} ${n(v.invoice.amount)}، جزء هذه الشحنة الجزئية من ${inv.currency?.trim().toUpperCase() || s.currency} ${n(inv.total)}`)
+        : inParts(st, s) && inv?.total !== undefined ? inLang(tx, msg("filing.value.partOf", { part: { code: `${v.invoice.currency} ${n(v.invoice.amount)}` }, whole: { code: `${inv.currency?.trim().toUpperCase() || s.currency} ${n(inv.total)}` } }))
         : v.invoice.byCurrency ? v.invoice.byCurrency.map((x) => `${x.currency} ${fmtAmount(x.amount, x.currency, lang)}`).join(" + ")
         : `${v.invoice.currency} ${fmtAmount(v.invoice.amount, v.invoice.currency, lang)}`, from: inv },
       { k: tx("Freight", "أجور الشحن"), ...part(v.freight) },
       { k: tx("Insurance", "التأمين"), ...part(v.insurance) },
-      { k: tx("Customs value (CIF), approximate", "القيمة الجمركية (CIF)، تقريبية"), v: v.invoice && v.rated ? `${fmtFils(v.kwd, lang)}${v.complete ? "" : tx(" without the freight", " دون أجور الشحن")}${v.afterImport ? tx(`, without the duty and delivery after import the invoice shows apart (${fmtMoney(v.afterImport.amount, v.afterImport.currency, "en")})`, `، دون الرسوم والتوصيل بعد الاستيراد كما تبيّنها الفاتورة (${fmtMoney(v.afterImport.amount, v.afterImport.currency, "ar")})`) : v.dutyInPrice ? tx(", the DDP price with Kuwait's duty and delivery after import in it: declare it without them where the invoice shows them apart", "، سعر DDP شاملاً الرسوم الكويتية والتوصيل بعد الاستيراد: يُصرَّح بها دونهما متى فصلتهما الفاتورة") : ""}` : "—" },
+      { k: tx("Customs value (CIF), approximate", "القيمة الجمركية (CIF)، تقريبية"), v: v.invoice && v.rated ? inLang(tx, msg("filing.cif", { value: { text: { en: fmtFils(v.kwd, "en"), ar: fmtFils(v.kwd, "ar") } }, freight: { key: v.complete ? "in" : "without" }, after: { key: v.afterImport ? "apart" : v.dutyInPrice ? "ddp" : "none" },
+        apart: { text: v.afterImport ? { en: fmtMoney(v.afterImport.amount, v.afterImport.currency, "en"), ar: fmtMoney(v.afterImport.amount, v.afterImport.currency, "ar") } : { en: "", ar: "" } } })) : "—" },
       { k: tx("Duty, Sila's estimate", "الرسوم، تقدير صلة"), v: dutySaid(st, s, { L, tx, lang }) ?? "—", from: gcc ? coo : undefined },
     ],
     [
@@ -286,7 +285,7 @@ export function sheetRows(st: State, s: Shipment, broker: Org, { L, tx, lang }: 
       // a body's duty exemption, which it sent to the customs system (goods returned: their export declaration): the
       // declaration claims it under its reference
       ...(s.dutyExempt ? [{ k: L(DUTY_BASIS[s.dutyExempt.basis].row), v: [s.dutyExempt.ref, fmtDate(s.dutyExempt.on, lang), ...(s.dutyExempt.cert ? [inLang(tx, msg("filing.sheetRows.3", { cert: { code: `${s.dutyExempt.cert}` } }))] : []),
-        ...(s.dutyExempt.added !== undefined ? [tx(`value added ${fmtMoney(s.dutyExempt.added, invoiceCurrency(st, s), "en")}`, `القيمة المضافة ${fmtMoney(s.dutyExempt.added, invoiceCurrency(st, s), "en")}`)] : [])].join(" · "), id: true }] : []),
+        ...(s.dutyExempt.added !== undefined ? [inLang(tx, msg("filing.exempt.added", { amount: { code: fmtMoney(s.dutyExempt.added, invoiceCurrency(st, s), "en") } }))] : [])].join(" · "), id: true }] : []),
       // commercial samples of no commercial value within the limit: the declaration claims their exemption, customs decides
       ...(samplesClaim(st, s) ? [{ k: tx("Exemption claimed", "الإعفاء المطلوب"), v: inLang(tx, msg("filing.sheetRows.4", { uS: { code: `${SAMPLES_LIMIT_SAR.toLocaleString("en-US")}` } })) }] : []),
     ],
@@ -402,12 +401,10 @@ export function gapsSaid(gaps: DeclarationGap[], items: number): Bi {
     const both = fields.includes("grossKg") && fields.includes("netKg");
     const words = listBi(fields.filter((f) => !(both && f === "netKg")).map((f) => (both && f === "grossKg" ? { en: "gross and net weight", ar: "الوزن القائم والصافي" } : GAP_WORDS[f])));
     if (!at.length) return words;
-    if (at.length === items && items > 1) return { en: `every item's ${words.en}`, ar: `${words.ar} لكل البنود` };
-    const nums = listBi(at.map((n) => ({ en: String(n), ar: String(n) })));
-    return at.length > 1 ? { en: `the ${words.en} of items ${nums.en}`, ar: `${words.ar} للبنود ${nums.ar}` } : { en: `item ${at[0]}'s ${words.en}`, ar: `${words.ar} للبند ${at[0]}` };
+    return fragment(msg("filing.gaps.at", { at: { key: at.length === items && items > 1 ? "every" : at.length > 1 ? "items" : "item" }, words: { text: words }, nums: { list: at.map((n) => ({ code: String(n) })) } }));
   });
   // (", and" between the groups once one of them is itself a list, so the reader sees where each ends)
-  if (said.length > 1 && said.some((x) => / and /.test(x.en))) return { en: `${listBi(said.slice(0, -1), { and: false }).en}, and ${said[said.length - 1].en}`, ar: listBi(said).ar };
+  if (said.length > 1 && said.some((x) => / and /.test(x.en))) return { en: listIn(said.map((x) => x.en), "en", { serial: true }), ar: listBi(said).ar };
   return listBi(said);
 }
 

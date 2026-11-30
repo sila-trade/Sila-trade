@@ -1,10 +1,9 @@
 import { msg, renderBi, fragment } from "./msg";
 import { type Bi, listBi } from "../i18n";
-import { fmtDate } from "../format";
 import { COUNTRY, DOC } from "./catalog";
 import type { Circular, Circulars, LineReference } from "./kb";
 import { BODY, bodyName } from "./law";
-import { measureSaid } from "./regulation/antidumping";
+import { measureSaid } from "./regulation/words";
 import { triggerText, type Requirement } from "./regulation";
 import { codeName, dotted, lineName, postponedSaid } from "./tariff";
 import { specificDutyWords } from "./watch-words";
@@ -60,7 +59,7 @@ export function lineCard(r: LineReference) {
     antiDumping: r.antiDumping.map((m) => ({
       data: { law: m.law },
       title: b("Anti-dumping duty", "رسم مكافحة الإغراق"),
-      sub: m.only ? fragment(msg("libraryPage.lineCard.2", { fmtDate: { text: measureSaid(m, fmtDate) }, only: { text: m.only } })) : measureSaid(m, fmtDate),
+      sub: m.only ? fragment(msg("libraryPage.lineCard.2", { fmtDate: { text: measureSaid(m) }, only: { text: m.only } })) : measureSaid(m),
       origins: Object.entries(m.origins).map(([c, o]) => ({
         data: { country: c, named: o.named },
         name: country(c),

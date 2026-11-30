@@ -1,5 +1,5 @@
 import { CHECK } from "./engine";
-import { type Bi, upperFirst } from "../i18n";
+import { type Bi, unitIn, upperFirst } from "../i18n";
 import { fmtAmount, fmtDate, fmtNum, fmtPrice } from "../format";
 import { docOn, readField } from "./catalog";
 import { fragment, msg, renderBi } from "./msg";
@@ -49,7 +49,7 @@ export function docDetailsWords(st: Pick<State, "orgs" | "docs" | "people">, doc
 
 /** A packing list's figures, each kept whole on a line: packages, net and gross weight. */
 export const weightsWords = (pk: number, net: number, gross: number): Bi[] => [
-  b(`${fmtNum(pk, "en")} packages`, `الطرود ${fmtNum(pk, "ar")}`), b(`net ${fmtNum(net, "en")} kg`, `الصافي ${fmtNum(net, "ar")} كغ`), b(`gross ${fmtNum(gross, "en")} kg`, `القائم ${fmtNum(gross, "ar")} كغ`)];
+  ...([["packages", pk], ["net", net], ["gross", gross]] as const).map(([part, n]) => fragment(msg("doc.weights", { part: { key: part }, n: { n }, kg: { text: { en: unitIn("kg", "en"), ar: unitIn("kg", "ar") } } })))];
 /** What an appointment of a broker is for: one shipment, or every shipment until a day. */
 export const mandateForWords = (doc: Pick<Doc, "shipment" | "validUntil">): Bi | undefined => (doc.shipment ? renderBi(msg("docWords.mandateForWords.1", { shipment: { code: `${doc.shipment}` } })) : doc.validUntil ? renderBi(msg("docWords.mandateForWords.2", { validUntil: { date: doc.validUntil } })) : undefined);
 /** A certificate of origin's line: the origin it certifies. */
@@ -102,7 +102,8 @@ export function versionChanges(was: Doc, now: Doc, mode?: Mode): Bi | undefined 
   // (a value each language may name in its own words, a place: "منفذ السالمي", never the English name in an Arabic line)
   const add = (en: string, ar: string, a: string | Bi, z: string | Bi) => {
     const x = typeof a === "string" ? b(a, a) : a, y = typeof z === "string" ? b(z, z) : z;
-    if (x.en !== y.en && (x.en || y.en)) out.push(b(`${en} ${x.en || "none"} → ${y.en || "none"}`, `${ar} من ${x.ar || x.en || "لا شيء"} إلى ${y.ar || y.en || "لا شيء"}`));
+    if (x.en !== y.en && (x.en || y.en)) out.push(fragment(msg("doc.changed", { field: { text: b(en, ar) }, from: { text: b(x.en, x.ar || x.en) }, to: { text: b(y.en, y.ar || y.en) },
+      hadEn: { key: x.en ? "yes" : "no" }, hadAr: { key: x.ar || x.en ? "yes" : "no" }, hasEn: { key: y.en ? "yes" : "no" }, hasAr: { key: y.ar || y.en ? "yes" : "no" } })));
   };
   add("number", "الرقم", was.number ?? "", now.number ?? "");
   add("date", "التاريخ", day(was.date), day(now.date));
@@ -190,7 +191,7 @@ export function ownWarnings(s: Pick<Shipment, "checks" | "checklist">, it: Pick<
   // (what to do if one is a mistake is said once, after the last: under each it read twice on one row; manual run E1)
   return found.map((c, i) => ({ c, fix: fix && i === found.length - 1 }))
     .map(({ c, fix }) => c.key === CHECK.proforma ? proformaDiffWords(c, fix)
-      : fix ? b(`${upperFirst(c.detail.en.trim().replace(/\.$/, ""))}. If it's a mistake, send a corrected version`, `${c.detail.ar.trim().replace(/\.$/, "")}. إن كان ذلك خطأ، أرسلوا نسخة مصححة`)
+      : fix ? renderBi(msg("doc.foundFix", { detail: { text: b(c.detail.en.trim().replace(/\.$/, ""), c.detail.ar.trim().replace(/\.$/, "")) } }))
       : b(upperFirst(c.detail.en.trim().replace(/\.$/, "")), c.detail.ar.trim().replace(/\.$/, "")));
 }
 

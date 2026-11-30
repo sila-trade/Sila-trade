@@ -7,7 +7,7 @@ import { btn, field } from "../ui";
 import type { Me } from "@/lib/sila/me";
 import { surrenderAnswerWords, surrenderTitle } from "@/lib/sila/acts-words";
 import { surrenderee } from "@/lib/sila/parties";
-import { canAnswerSurrender } from "@/lib/sila/policy";
+import { canAnswerSurrender, holdsEbl } from "@/lib/sila/policy";
 import { AGENT, answerSurrender, surrenderEbl } from "@/lib/sila/store";
 import { LIVE } from "@/lib/mode";
 import type { Doc, Shipment } from "@/lib/sila/types";
@@ -24,7 +24,8 @@ export function SurrenderSign({ s, me, doc, onClose }: { s: Shipment; me: Me; do
   const name = (org?: string) => L(me.st.orgs[org ?? ""]?.name ?? { en: "", ar: "" });
   const e = eblOf(d), to = e ? (!s.agent && !LIVE ? AGENT : surrenderee(me.st, s, e)) : undefined;
   return (
-    <SignDrawer open={!!e} onClose={onClose} tone="company" act={{ name: "surrenderEbl", subject: s.id }}
+    // (opened for the eBL's holder only: the one the surrender is for, policy.ts holdsEbl)
+    <SignDrawer open={!!e && !!d && holdsEbl(d, me.actor)} onClose={onClose} tone="company" act={{ name: "surrenderEbl", subject: s.id }}
       title={L(surrenderTitle(d))}
       fields={[{ label: say(SURRENDER_UI.ebl), value: d?.number ?? "", mono: true }, { label: say(SURRENDER_UI.carrier), value: name(e?.carrier) }, { label: say(SURRENDER_UI.surrenderTo), value: name(to) }]}
       confirmLabel={say(SURRENDER_UI.surrenderForDelivery)}

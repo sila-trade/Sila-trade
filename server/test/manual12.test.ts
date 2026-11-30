@@ -33,7 +33,8 @@ import { emptyForm, wizardModel } from "@core/wizard-page";
 import { extrasFor, fileRoleOf } from "@core/library";
 
 import { partyFilePage } from "@core/file-page";
-import { antiDumping, antiDumpingSaid } from "@core/regulation/antidumping";
+import { antiDumping } from "@core/regulation/antidumping";
+import { antiDumpingSaid } from "@core/regulation/words";
 import { bankEmailDomain } from "@core/banks";
 import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";

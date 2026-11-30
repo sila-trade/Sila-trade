@@ -1,8 +1,8 @@
 import { countOf, msg, renderBi, fragment, edged } from "./msg";
-import { type Bi, arN, listIn } from "../i18n";
+import type { Bi } from "../i18n";
 import type { BriefFigures } from "./brief";
 import { POSTS } from "./catalog";
-import { HOME } from "./home";
+import { fmtHomeAt } from "../format";
 import type { Brief, State } from "./types";
 
 // What the integrity brief says to the head of a post (app/customs/brief/page.tsx): its summary, the hints under its
@@ -10,13 +10,15 @@ import type { Brief, State } from "./types";
 // sentence a screen shows from data is a function in the core, the screens lay it out).
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
-const money = (n: number) => b(`${HOME.currency.code} ${n.toLocaleString("en-GB")}`, `${n.toLocaleString("en-GB")} ${HOME.currency.ar}`);
+const money = (n: number): Bi => ({ en: fmtHomeAt(n, "en"), ar: fmtHomeAt(n, "ar") });
+// (a count after a preposition in Arabic: "بمتوسط يومين")
+const countAfter = (noun: Parameters<typeof countOf>[0], n: number): Bi => ({ en: countOf(noun, n).en, ar: countOf(noun, n, "of").ar });
 const files = (n: number) => countOf("file", n, "of");
 
 /** The files sent in this week, under the eight weeks' count. */
 export const thisWeekWords = (n: number): Bi => fragment(msg("brief.thisWeekWords.1", { n: { code: `${n}` } }));
 /** The current files customs reviewed before arrival, of all of them. */
-export const reviewedOfWords = (reviewed: number, of: number): Bi => b(`${reviewed} of ${of} current files`, `${reviewed} من ${arN(of, ["ملف حالي واحد", "ملفين حاليين", "ملفات حالية", "ملفاً حالياً"])}`);
+export const reviewedOfWords = (reviewed: number, of: number): Bi => fragment(msg("brief.reviewedOf", { reviewed: { n: reviewed }, of: { n: of } }));
 /** On how many files the duty at stake rests, and from what. */
 export const stakeOnWords = (staked: number): Bi => fragment(msg("brief.stakeOnWords.1", { staked: { text: files(staked) } }));
 
@@ -29,15 +31,12 @@ export function briefSummaryWords(st: Pick<State, "orgs">, g: BriefFigures): Bi[
   if (!g.files) return [b("No files were sent in.", "لم تُرسل أي ملفات.")];
   const out: Bi[] = [];
   const avg = g.noticeDays;
-  out.push(avg > 0 ? b(`Files were sent ${countOf("day", avg).en} before arrival on average.`, `أُرسلت الملفات قبل الوصول بمتوسط ${countOf("day", avg, "of").ar}.`)
-    : avg < 0 ? b(`Files were sent ${countOf("day", -avg).en} after arrival on average.`, `أُرسلت الملفات بعد الوصول بمتوسط ${countOf("day", -avg, "of").ar}.`)
-    : b("Files were sent on the day of arrival on average.", "أُرسلت الملفات في يوم الوصول في المتوسط."));
-  out.push(b(`The checks found ${countOf("docProblem", g.caught).en} before declaration.`, `كشفت الفحوص قبل البيان عن ${countOf("docProblem", g.caught, "of").ar}.`));
-  if (g.stake > 0) out.push(b(`About ${money(g.stake).en} of duty rests on ${files(g.staked).en}: invoice values well under Kuwait's imports of the same goods (UN Comtrade) or under the export declaration, and duty-free origins the certificate doesn't back.`,
-    `نحو ${money(g.stake).ar} من الرسوم في ${files(g.staked).ar}: قيم فواتير دون واردات الكويت من السلع نفسها بكثير (UN Comtrade) أو دون بيان التصدير، ومنشأ معفى لا تُثبته الشهادة.`));
-  if (g.invoices > 0) out.push(b(`${g.signedByVerified} of ${g.invoices} invoices were signed by a verified exporter.`, `${g.signedByVerified} من ${arN(g.invoices, ["فاتورة واحدة", "فاتورتين", "فواتير", "فاتورة"])} وقّعها مصدّر موثّق.`));
+  out.push(renderBi(msg("brief.sentAhead", { when: { key: avg > 0 ? "before" : avg < 0 ? "after" : "on" }, days: { text: countAfter("day", Math.abs(avg)) } })));
+  out.push(renderBi(msg("brief.caught", { problems: { text: countAfter("docProblem", g.caught) } })));
+  if (g.stake > 0) out.push(renderBi(msg("brief.stake", { money: { text: money(g.stake) }, files: { text: files(g.staked) }, source: { code: "UN Comtrade" }, decl: { docType: "EXPORTDECL" } })));
+  if (g.invoices > 0) out.push(renderBi(msg("brief.signedByVerified", { signed: { n: g.signedByVerified }, invoices: { n: g.invoices } })));
   const held = g.onHold.map((id) => st.orgs[id]).filter((o) => !!o);
-  if (held.length) out.push(b(`Verification on hold: ${listIn(held.map((o) => o.short.en), "en", { and: false })}, after a change Sila is checking again.`, `التوثيق معلّق: ${listIn(held.map((o) => o.short.ar), "ar", { and: false })}، بعد تغيير تعيد صلة التحقق منه.`));
+  if (held.length) out.push(renderBi(msg("brief.onHold", { names: { list: held.map((o) => ({ text: o.short })), join: "bare" } })));
   return out;
 }
 

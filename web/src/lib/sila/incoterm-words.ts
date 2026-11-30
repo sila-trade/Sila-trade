@@ -19,7 +19,9 @@ const CARRIAGE_NOUN: Record<Mode, Bi> = { sea: b("sea freight", "الشحن ال
 const BY: Record<Mode, Bi> = { sea: b("sea", "البحري"), air: b("air transport", "النقل الجوي"), land: b("road transport", "النقل البري") };
 /** a sea rule on a file by air or road: said to be one, with the rule for any transport in its place */
 const seaRule = (m: Mode, h: Bi, instead: string): Bi => m === "sea" ? h
-  : b(`${h.en}. A sea rule: ${instead} fits ${BY[m].en}`, `${h.ar}. قاعدة للنقل البحري، وتناسب ${instead} ${BY[m].ar}`);
+  : renderBi(msg("incoterm.seaRule", { h: { text: h }, instead: { code: instead }, by: { text: BY[m] } }));
+// the supplier pays the main carriage to Kuwait (CFR, CPT), and the insurance too (CIF, CIP)
+const supplierPays = (m: Mode, insured: boolean): Bi => renderBi(msg("incoterm.supplierPays", { carriage: { text: CARRIAGE_NOUN[m] }, insured: { key: insured ? "yes" : "no" }, land: { text: landIn(HOME.country) } }));
 const HINTS: Record<(typeof INCOTERMS)[number], (m: Mode) => Bi> = {
   EXW: () => b("You collect the goods at the supplier's premises", "تستلمون البضاعة من مقر المورد"),
   FCA: (m) => m === "sea" ? b("The supplier hands the goods to your forwarder in its country", "يسلّم المورد البضاعة لوكيل شحنكم في بلده")
@@ -29,13 +31,13 @@ const HINTS: Record<(typeof INCOTERMS)[number], (m: Mode) => Bi> = {
     : b("The supplier places the goods alongside the transport you book", "يضع المورد البضاعة بجانب النقل الذي تحجزونه"), "FCA"),
   FOB: (m) => seaRule(m, m === "sea" ? b("The supplier loads the goods on the ship you book", "يحمّل المورد البضاعة على السفينة التي تحجزونها")
     : b("The supplier loads the goods on the transport you book", "يحمّل المورد البضاعة على النقل الذي تحجزونه"), "FCA"),
-  CFR: (m) => seaRule(m, b(`The supplier pays the ${CARRIAGE_NOUN[m].en} to ${landIn(HOME.country).en}, and you insure the goods`, `يدفع المورد ${CARRIAGE_NOUN[m].ar} حتى ${landIn(HOME.country).ar}، وتؤمّنون أنتم البضاعة`), "CPT"),
-  CIF: (m) => seaRule(m, b(`The supplier pays the ${CARRIAGE_NOUN[m].en} and the insurance to ${landIn(HOME.country).en}`, `يدفع المورد ${CARRIAGE_NOUN[m].ar} والتأمين حتى ${landIn(HOME.country).ar}`), "CIP"),
+  CFR: (m) => seaRule(m, supplierPays(m, false), "CPT"),
+  CIF: (m) => seaRule(m, supplierPays(m, true), "CIP"),
   // by sea, the C rules for any transport pass the risk when the goods reach the first carrier, not on board
   CPT: (m) => m === "sea" ? renderBi(msg("incoterm.HINTS.1", { country: { text: landIn(HOME.country) } }))
-    : b(`The supplier pays the ${CARRIAGE_NOUN[m].en} to ${landIn(HOME.country).en}, and you insure the goods`, `يدفع المورد ${CARRIAGE_NOUN[m].ar} حتى ${landIn(HOME.country).ar}، وتؤمّنون أنتم البضاعة`),
+    : supplierPays(m, false),
   CIP: (m) => m === "sea" ? renderBi(msg("incoterm.HINTS.2", { country: { text: landIn(HOME.country) } }))
-    : b(`The supplier pays the ${CARRIAGE_NOUN[m].en} and the insurance to ${landIn(HOME.country).en}`, `يدفع المورد ${CARRIAGE_NOUN[m].ar} والتأمين حتى ${landIn(HOME.country).ar}`),
+    : supplierPays(m, true),
   DAP: () => renderBi(msg("incoterm.HINTS.3", { country: { text: landIn(HOME.country) } })),
   DPU: () => renderBi(msg("incoterm.HINTS.4", { country: { text: landIn(HOME.country) } })),
   DDP: () => renderBi(msg("incoterm.HINTS.5", { country: { text: landIn(HOME.country) } })),

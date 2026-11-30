@@ -113,8 +113,10 @@ export function sheetWords(st: State, s: Shipment, it: ChecklistItem, a: Actor, 
     ? v("issue the eBL in Sila once the goods are on board", "أصدروا سند الشحن الإلكتروني في صلة بعد شحن البضاعة على متن السفينة", "issues the eBL in Sila once the goods are on board", "يصدر سند الشحن الإلكتروني في صلة بعد شحن البضاعة على متن السفينة")
     : v("name the shipping line, which issues the eBL in Sila once the goods are on board", "سمّوا الخط الملاحي الذي يصدر سند الشحن الإلكتروني في صلة بعد شحن البضاعة على متن السفينة", "names the shipping line, which issues the eBL in Sila once the goods are on board", "يسمّي الخط الملاحي الذي يصدر سند الشحن الإلكتروني في صلة بعد شحن البضاعة على متن السفينة");
   // (what follows getting it: submitting it, except an eBL, issued in Sila)
-  const submit = eblHere ? { you: "", youAr: "", they: "", theyAr: "" } : { you: " and submit it", youAr: " ثم قدّموا المستند", they: " and submits it", theyAr: " ثم يقدّم المستند" };
+  const submit = { key: eblHere ? "no" : "yes" };
   const how = GETS[it.type] ?? (isApproval(it.type) ? v(`get it from ${agency.en}`, `احصلوا عليه من ${agency.ar}`, `gets it from ${agency.en}`, `يحصل عليه من ${agency.ar}`) : v("get it", "احصلوا عليه", "provides it", "يقدّمه"));
+  // what the reader does, getting it and then submitting it (an eBL is issued in Sila: nothing to submit)
+  const youDo = fragment(msg("sheet.youDo", { act: { text: how.you }, submit }));
   // who uses it next, and for what
   const declares = brokerIsMe ? b("You declare with it in the customs system", "تقدّمون البيان بموجبه في النظام الجمركي") : fragment(msg("sheetWords.sheetWords.1", { brokerName: { text: brokerName } }));
   const agentIs = (s.agent && st.orgs[s.agent]?.short) || agentOf(st, s);
@@ -158,8 +160,8 @@ export function sheetWords(st: State, s: Shipment, it: ChecklistItem, a: Actor, 
   ];
   const appointNow = appoint === "in" ? renderBi(msg("sheetWords.sheetWords.13", { signedOn: { text: day(signedOn) }, bName: { text: bName } }))
     : appoint === "asked" ? mandate?.state === "requested"
-      ? b(`Signed ${day(signedOn).en}. Waiting for ${bName.en} to accept it${isImporter ? ". You're told when it answers" : ""}.`, `وُقّع ${day(signedOn).ar}، وبانتظار قبول ${bName.ar}${isImporter ? "، ويصلكم ردّه" : ""}.`)
-      : b(`Waiting for ${bName.en} to accept this shipment${isImporter ? ". You're told when it answers" : ""}.`, `بانتظار قبول ${bName.ar} لهذه الشحنة${isImporter ? "، ويصلكم ردّه" : ""}.`)
+      ? renderBi(msg("sheet.appoint.signedWaiting", { on: { date: signedOn }, broker: { text: bName }, told: { key: isImporter ? "yes" : "no" } }))
+      : renderBi(msg("sheet.appoint.waiting", { broker: { text: bName }, told: { key: isImporter ? "yes" : "no" } }))
     : appoint === "sign" ? isImporter ? renderBi(msg("sheetWords.sheetWords.14", { bName: { text: bName, owns: true } }))
       : renderBi(msg("sheetWords.sheetWords.15", { impName: { text: impName }, bName: { text: bName, owns: true } }))
     : appoint === "invited" ? renderBi(msg("sheetWords.sheetWords.26", { isImporter: { key: isImporter ? "yes" : "no" }, bName: { text: bName } }))
@@ -173,34 +175,33 @@ export function sheetWords(st: State, s: Shipment, it: ChecklistItem, a: Actor, 
     : b("You receive it and share it where it is needed", "تتسلّمونه وتشاركونه حيث يلزم");
   const steps: { text: Bi; when?: Bi; state: SheetStepState }[] = appoint ? appointSteps : [
     {
-      text: it.fromPapers ? b("Attached from company papers", "أُرفقت من أوراق الشركة") : mine ? b(`You ${how.you.en}${submit.you}`, `${how.you.ar}${submit.youAr}`) : b(`${ownerName.en} ${how.they.en}${submit.they}`, `${ownerName.ar} ${how.they.ar}${submit.theyAr}`),
+      text: it.fromPapers ? b("Attached from company papers", "أُرفقت من أوراق الشركة") : mine ? renderBi(msg("sheet.step.you", { youDo: { text: youDo } })) : renderBi(msg("sheet.step.they", { owner: { text: ownerName }, act: { text: how.they }, submit })),
       when: doc ? day(doc.at) : later && after ? after : later && from ? fragment(msg("bank.collectionStepsWords.9", { owner: { text: day(from) } }))
         : dueOf(it) && isOverdue(it, now) ? fragment(msg("sheet.wasDue", { dueAt: { date: dueOf(it) } })) : dueOf(it) ? fragment(msg("sheetWords.sheetWords.19", { dueAt: { text: day(dueOf(it)) } })) : undefined,
       state: doc ? "done" : later ? "next" : "now",
     },
     {
-      text: sentBack(it) ? b(`Returned to ${mine ? "you" : ownerName.en} for correction`, `أُعيد ${mine ? "إليكم" : `إلى ${ownerName.ar}`} للتصحيح`) : asker !== null ? askedUse : b("Checked against the rest of the file", "يُفحص مقابل بقية الملف"),
+      text: sentBack(it) ? renderBi(msg("sheet.step.returned", { mine: { key: mine ? "yes" : "no" }, owner: { text: ownerName } })) : asker !== null ? askedUse : b("Checked against the rest of the file", "يُفحص مقابل بقية الملف"),
       state: rowChecked(it) ? "done" : awaitsConfirm(it) ? "now" : sentBack(it) ? "problem" : "next",
     },
     ...(asker !== null ? [] : [{ text: use, state: (isDeclared(s) ? "done" : "next") as SheetStepState }]),
   ];
 
   // the deadline, once the file's dates give it one
-  const by = dueOf(it) ? { en: ` by ${day(dueOf(it)).en}`, ar: ` بحلول ${day(dueOf(it)).ar}` } : { en: "", ar: "" };
-  const youDo = { en: `${how.you.en}${submit.you.replace(" here", "")}`, ar: `${how.you.ar}${submit.youAr.replace(" هنا", "")}` };
+  const due = { date: dueOf(it) };
   // what happens now, for the person reading; closed, only when it came (or what's left to confirm)
-  const fem = arFem(it.label.ar), sent = fem ? "أُرسلت" : "أُرسل";
+  const fem = arFem(it.label.ar);
   const nowText: Bi | undefined = appoint ? appointNow : !open
     // (the verb agrees with the document's Arabic name: «الفاتورة التجارية · أُرسلت»)
-    ? (awaitsConfirm(it) ? b(`Sent${doc ? ` ${day(doc.at).en}` : ""}. A field to confirm by the sender.`, `${sent}${doc ? ` ${day(doc.at).ar}` : ""}، وبانتظار تأكيد المرسل لحقل فيه.`) : doc ? (doc.version > 1 ? renderBi(msg("sheetWords.sheetWords.27", { fem: { key: fem ? "yes" : "no" }, at: { text: day(doc.at) } })) : b(`Sent ${day(doc.at).en}.`, `${sent} ${day(doc.at).ar}.`)) : undefined)
+    ? (awaitsConfirm(it) ? renderBi(msg("sheet.sent", { fem: { key: fem ? "yes" : "no" }, on: { date: doc?.at }, confirm: { key: "yes" } })) : doc ? (doc.version > 1 ? renderBi(msg("sheetWords.sheetWords.27", { fem: { key: fem ? "yes" : "no" }, at: { text: day(doc.at) } })) : renderBi(msg("sheet.sent", { fem: { key: fem ? "yes" : "no" }, on: { date: doc.at }, confirm: { key: "no" } }))) : undefined)
     : mine
       ? sentBack(it) ? reusedHere(s, it) ? b("Returned to you: it is on another file. Send the one issued for this shipment.", "أُعيد إليكم لأنه في ملف آخر. أرسلوا المستند الصادر لهذه الشحنة.") : b("Returned to you. Send a corrected version.", "أُعيد إليكم. أرسلوا نسخة مصحّحة.")
-        : later && after ? renderBi(msg("sheetWords.sheetWords.20", { after: { text: after }, youDo: { text: youDo }, by: { text: by } }))
-        : later ? b(`Your step, from ${from ? day(from).en : day(dueOf(it)).en}: ${youDo.en}.`, `خطوتكم، من ${from ? day(from).ar : day(dueOf(it)).ar}: ${youDo.ar}.`)
+        : later && after ? renderBi(msg("sheetWords.sheetWords.20", { after: { text: after }, youDo: { text: youDo }, due }))
+        : later ? renderBi(msg("sheet.yourStepFrom", { from: { date: from ?? dueOf(it) }, youDo: { text: youDo } }))
           : dueOf(it) && isOverdue(it, now) ? renderBi(msg("sheet.yourStepDue", { act: { text: youDo }, dueAt: { date: dueOf(it) } }))
-          : renderBi(msg("sheetWords.sheetWords.21", { youDo: { text: youDo }, by: { text: by } }))
+          : renderBi(msg("sheetWords.sheetWords.21", { youDo: { text: youDo }, due }))
       : sentBack(it) ? renderBi(msg("sheetWords.sheetWords.22", { ownerName: { text: ownerName } }))
-        : later ? b(`${ownerName.en} submits it ${after?.en ?? (from ? `from ${day(from).en}` : by.en.trim() || "once the dates are known")}. There is nothing for you to do until then.`, `يقدّم ${ownerName.ar} المستند ${after?.ar ?? (from ? `من ${day(from).ar}` : by.ar.trim() || "عند تحديد المواعيد")}. لا شيء مطلوب منكم حتى ذلك الحين.`)
+        : later ? renderBi(msg("sheet.theySubmitLater", { owner: { text: ownerName }, when: { key: after ? "after" : from ? "from" : dueOf(it) ? "by" : "none" }, after: { text: after ?? b("", "") }, from: { date: from }, due }))
           : isOverdue(it, now) ? renderBi(msg("sheetWords.sheetWords.23", { ownerName: { text: ownerName }, dueAt: { text: day(dueOf(it)) } }))
             : renderBi(msg("sheetWords.sheetWords.28", { ownerName: { text: ownerName }, dueAt: { text: day(dueOf(it)) }, dueAt2: { key: dueOf(it) ? "yes" : "no" } }));
   // the appointment's line to the importer: signed once it is, waiting on the broker's acceptance as much as after it

@@ -2,8 +2,9 @@ import { msg, renderBi, fragment } from "../msg";
 import type { Bi } from "../../i18n";
 import { COUNTRY } from "../catalog";
 
-import { BODY_BY_KGAC, bodyShort } from "../law";
+import { BODY_BY_KGAC, bodyShort, INSTRUMENT } from "../law";
 import type { Trigger } from "./trigger";
+import type { AntiDumping } from "./antidumping";
 import { listIn } from "../../i18n";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
@@ -30,4 +31,18 @@ export function triggerText(t: Trigger): Bi {
   if ("not" in t) return fragment(msg("regulation.triggerText.3", { not: { text: triggerText(t.not) } }));
   const parts = ("all" in t ? t.all : t.any).map(triggerText);
   return "all" in t ? join(parts, ", ", "، ") : join(parts.map((p) => fragment(msg("regulation.triggerText.4", { p: { text: p } }))), " or ", " أو ");
+}
+
+// (the anti-dumping duty in words: here, beside the catalogue, never in the measures table, which the catalog reads as it
+// loads)
+/** A measure's goods and period, in words: from its start to its end, or until the GCC's expiry review of it ends. */
+export function measureSaid(m: AntiDumping): Bi {
+  return fragment(msg("ad.measure", { goods: { text: m.goods }, from: { date: m.from }, until: { date: m.until } }));
+}
+
+/** The anti-dumping duty on a line, in words: its rate, whose rate it is, what it is limited to, and the instruction. */
+export function antiDumpingSaid(ad: { law: string; rate: number; named?: string; annex?: number; only?: Bi; one?: boolean }): Bi {
+  const by = INSTRUMENT[ad.law]?.short ?? { en: ad.law, ar: ad.law };
+  return renderBi(msg("ad.rate", { rate: { code: String(ad.rate) }, whose: { key: ad.named ? "named" : ad.one ? "one" : ad.annex !== undefined ? "annex" : "other" }, named: { code: ad.named ?? "" },
+    annex: { code: ad.annex !== undefined ? String(ad.annex) : "" }, limited: { key: ad.only ? "yes" : "no" }, only: { text: ad.only ?? b("", "") }, by: { text: by } }));
 }

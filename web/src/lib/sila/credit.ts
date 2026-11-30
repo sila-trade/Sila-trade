@@ -1,6 +1,6 @@
 import { msg, renderBi, fragment } from "./msg";
 import { fmtAmount, fmtDate, fmtNum, fmtPrice } from "../format";
-import { type Bi, listIn, lowerFirst, unitIn } from "../i18n";
+import { type Bi, arFem, listBi, listIn, lowerFirst, unitIn } from "../i18n";
 import { COUNTRY, docOn, POSTS, CARRIAGE_TYPES, travelsBy } from "./catalog";
 import { creditCallsFor, docOf, paperOf } from "./engine";
 import { incotermOf, termsOf } from "./incoterms";
@@ -24,6 +24,8 @@ export type CreditRow = { k: Bi; v: Bi };
 export function creditDetails(st: Pick<State, "docs" | "orgs" | "papers">, s: Shipment): CreditRow[] {
   const pf = docOf(st, s, "PROFORMA");
   const imp = st.orgs[s.importer], exp = st.orgs[s.exporter];
+  // (the applicant notified on the bill by its name, or as the applicant)
+  const applicant = { named: { key: imp ? "yes" : "no" }, imp: { text: imp?.short ?? b("", "") } };
   const il = paperOf(st, s.importer, "IL");
   const cur = (pf?.currency ?? s.currency ?? "").trim().toUpperCase();
   const n = (x: number) => b(fmtNum(x, "en"), fmtNum(x, "ar"));
@@ -42,7 +44,7 @@ export function creditDetails(st: Pick<State, "docs" | "orgs" | "papers">, s: Sh
     const parts = (l: "en" | "ar") => [pf.payBank!.trim(), pf.payBic?.trim() && `SWIFT ${pf.payBic.trim().toUpperCase()}`, pf.payAccount?.trim() && `${l === "en" ? "account" : "الحساب"} ${pf.payAccount.trim()}`].filter(Boolean).join(" · ");
     rows.push({ k: b("Beneficiary's bank (advising bank)", "بنك المستفيد (البنك المبلِّغ)"), v: b(parts("en"), parts("ar")) });
   }
-  if (pf?.total !== undefined) rows.push({ k: b("Amount", "المبلغ"), v: b(`${cur} ${amount(pf.total).en}, as the proforma invoice ${pf.number} states`, `${cur} ${amount(pf.total).ar}، كما في الفاتورة المبدئية ${pf.number}`) });
+  if (pf?.total !== undefined) rows.push({ k: b("Amount", "المبلغ"), v: fragment(msg("credit.amountAsProforma", { cur: { code: cur }, amount: { text: amount(pf.total) }, pro: { docType: "PROFORMA" }, number: { code: pf.number ?? "" } }), { s }) });
   // the goods as the proforma offers them; their codes and origin as the file has them (the proforma asks neither)
   (pf?.lines ?? []).forEach((l, i) => {
     const hs = l.hs || s.lines[i]?.hs, o = country(l.origin || s.lines[i]?.origin || s.origin.country);
@@ -85,17 +87,16 @@ export function creditDetails(st: Pick<State, "docs" | "orgs" | "papers">, s: Sh
         // (a charter party bill marks its freight as the charter party says: "freight payable as per charter party")
         const paid = s.bulk && termsOf(term)?.carriage !== "seller" ? b("marked freight payable as per charter party", "مؤشراً عليه أن أجرة الشحن تُدفع وفق مشارطة الإيجار")
           : term ? (termsOf(term)?.carriage === "seller" ? b("marked freight prepaid", "مؤشراً عليه أن أجرة الشحن مدفوعة مقدماً") : b("marked freight collect", "مؤشراً عليه أن أجرة الشحن تُدفع عند الوصول")) : undefined;
-        const notify = b(`notify ${imp?.short.en ?? "the applicant"}`, `مع إخطار ${imp?.short.ar ?? "طالب الاعتماد"}`);
-        return b(listIn([`${name.en} to the order of ${bank.en}`, paid?.en, notify.en].filter(Boolean), "en", { and: false }), listIn([`${name.ar} لأمر ${bank.ar}`, paid?.ar, notify.ar].filter(Boolean), "ar", { and: false }));
+        return listBi([fragment(msg("credit.toOrder", { doc: { text: name }, bank: { text: bank } })), ...(paid ? [paid] : []), fragment(msg("credit.notify", applicant))], { and: false });
       })()
-      : b(`${name.en} consigned to ${bank.en}, ${imp?.short.en ?? "the applicant"} notified`, `${name.ar} باسم ${bank.ar} مرسلاً إليه، مع إخطار ${imp?.short.ar ?? "طالب الاعتماد"}`);
+      : fragment(msg("credit.consignedTo", { doc: { text: name }, bank: { text: bank }, ...applicant }));
     if (d === "INSCERT") return fragment(msg("credit.creditDetails.8", { v: { text: name }, cIF: { code: `${rule || "CIF"}` } }));
     // the commercial invoice giving what stands for the certificate of origin and the packing list at customs (Customs
     // Instruction 43/2024), but what the credit calls for itself
     if (d === "INV") {
       const own = creditCallsFor(st, s), what = [...(own.includes("COO") ? [] : [b("each line's origin", "منشأ كل بند")]),
         ...(own.includes("PL") || own.includes("WEIGHT") ? [] : [b("each line's packages, net and gross weight, and the shipping marks", "طرود كل بند ووزنه الصافي والقائم، وعلامات الشحن")])];
-      return what.length ? b(`${name.en} stating ${listIn(what.map((x) => x.en), "en")}`, `${name.ar} تذكر ${listIn(what.map((x) => x.ar), "ar")}`) : name;
+      return what.length ? fragment(msg("credit.stating", { doc: { text: name }, fem: { key: arFem(name.ar) ? "yes" : "no" }, what: { list: what.map((x) => ({ text: x })) } })) : name;
     }
     return name;
   };
@@ -103,7 +104,6 @@ export function creditDetails(st: Pick<State, "docs" | "orgs" | "papers">, s: Sh
   if (s.billKind === "ebl") rows.push({ k: b("Applicable rules (field 40E)", "القواعد المطبّقة (الحقل 40E)"),
     v: b("EUCP LATEST VERSION: the eBL is presented electronically", "EUCP LATEST VERSION: يُقدَّم سند الشحن الإلكتروني إلكترونياً") });
   const calls = creditCallsFor(st, s).map(call);
-  rows.push({ k: b("Documents to call for", "المستندات التي يطلبها الاعتماد"), v: b(`${exp?.short.en ?? "The beneficiary"} presents them after shipment: ${calls.map((x) => x.en).join("; ")}`,
-    `يقدّمها ${exp?.short.ar ?? "المستفيد"} بعد الشحن: ${calls.map((x) => x.ar).join("؛ ")}`) });
+  rows.push({ k: b("Documents to call for", "المستندات التي يطلبها الاعتماد"), v: renderBi(msg("credit.presents", { named: { key: exp ? "yes" : "no" }, exp: { text: exp?.short ?? b("", "") }, calls: { list: calls.map((x) => ({ text: x })), join: "semi" } })) });
   return rows.filter((r): r is CreditRow => !!r);
 }

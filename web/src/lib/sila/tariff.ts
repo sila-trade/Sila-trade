@@ -1,5 +1,6 @@
-import { type Bi, lowerFirst, arN, noStop, listIn } from "../i18n";
+import { type Bi, lowerFirst, noStop, listIn } from "../i18n";
 import { HOME } from "./home";
+import { fragment, msg, renderBi } from "./msg";
 import { GAFTA, GCC } from "./catalog";
 import { CORE } from "./tariff-core";
 import { fabricating } from "./env";
@@ -852,7 +853,7 @@ function nameOf(kw: KwLine[], whole = false): Bi {
     // (the Arabic: each line's published words whole, set apart as the tariff sets its parts apart)
     ar: names[0].ar === names[1].ar ? `${names[0].ar}؛ وصنف آخر` : `${names[0].ar}؛ ${names[1].ar}`,
   };
-  return { en: `${names[0].en} and ${names.length - 1} more`, ar: `${names[0].ar}؛ و${arN(names.length - 1, ["صنف آخر", "صنفان آخران", "أصناف أخرى", "صنفاً آخر"])}` };
+  return fragment(msg("tariff.andMore", { first: { text: names[0] }, n: { n: names.length - 1 } }));
 }
 
 /**
@@ -877,7 +878,7 @@ export function conformityOf(l: KwLine): Bi | undefined {
   if (l.decree === undefined) return undefined;
   const d = /^[\d/ ,orو،]+$/.test(l.decree) && l.decree ? l.decree.replace(" or ", ", ") : "";
   // the decrees as the tariff lists them, joined with an Arabic comma; English takes its own
-  return d ? { en: `KUCAS conformity, decree ${d.replace(/\s*[،,]\s*/g, ", ")}`, ar: `مطابقة KUCAS، القرار ${d.replace(/\s*[،,]\s*/g, "، ")}` } : { en: "KUCAS conformity", ar: "مطابقة KUCAS" };
+  return fragment(msg("tariff.kucas", { has: { key: d ? "yes" : "no" }, decree: { text: { en: d.replace(/\s*[،,]\s*/g, ", "), ar: d.replace(/\s*[،,]\s*/g, "، ") } } }));
 }
 
 /** An agency named in a sentence: "the Ministry of Health", "Kuwait Petroleum Corporation", "another government agency". */
@@ -891,7 +892,7 @@ export function agencyRef(id: number): Bi {
 function agencyShort(id: number): Bi {
   // by the body the tariff's number stands for (law.ts): PAI's departments as the one KUCAS approval
   const body = BODY_BY_KGAC[id];
-  if (body && authorityOf(body) === "pai") { const s = bodyShort("pai"); return { en: `${s.en} (KUCAS)`, ar: `${s.ar} (KUCAS)` }; }
+  if (body && authorityOf(body) === "pai") return fragment(msg("tariff.paiKucas", { pai: { text: bodyShort("pai") } }));
   if (body === "pafn" || body === "paaf") return bodyShort(body);
   const n = agencyName(id);
   return { en: n.en, ar: n.ar.split(/\s+[–-]\s+/)[0] };
@@ -923,7 +924,7 @@ export function approvalsOf(codes: string[]): Bi[] | undefined {
     }
   }
   return [...groups.values()].map(({ head, parts }) => parts.length
-    ? { en: `${head.en}, ${listIn(parts.map((x) => x.en), "en")}`, ar: `${head.ar} – ${listIn(parts.map((x) => x.ar), "ar")}` }
+    ? fragment(msg("tariff.headParts", { head: { text: head }, parts: { list: parts.map((x) => ({ text: x })) } }))
     : head);
 }
 
@@ -941,7 +942,7 @@ export function agencyName(id: number): Bi {
   const body = BODY_BY_KGAC[id];
   const a = (full?.d ?? CORE).agencies[String(id)];
   if (body && body !== "other") return { en: bodyName(body).en, ar: a?.[1] || bodyName(body).ar };
-  return a ? { en: a[0] || a[1], ar: a[1] || a[0] } : { en: `Agency ${id}`, ar: `جهة ${id}` };
+  return a ? { en: a[0] || a[1], ar: a[1] || a[0] } : fragment(msg("tariff.agency", { id: { code: String(id) } }));
 }
 
 /** Who bars a line: the instruments behind a prohibition the law sets and KGAC's copy lacks (Ministerial Decree
@@ -1008,8 +1009,7 @@ export function dutyLine(l: Line, s: Pick<Shipment, "currency">, exempt = false,
 /** A postponed rate, in words: what the tariff says, that customs put it off, and what Sila estimates meanwhile. */
 export function postponedSaid(law: string, rate?: number | null): Bi {
   const by = INSTRUMENT[law]?.short ?? { en: law, ar: law };
-  return { en: `The tariff's ${rate ?? 100}% is postponed until further notice (${by.en}): estimated at 5% until customs' tariff gives the rate it charges.`,
-    ar: `نسبة التعرفة ${rate ?? 100}% مؤجلة حتى إشعار آخر (${by.ar}): التقدير على 5% إلى أن تبيّن تعرفة الجمارك النسبة المطبقة.` };
+  return renderBi(msg("tariff.postponed", { rate: { code: String(rate ?? 100) }, by: { text: by } }));
 }
 /** Who made or sold the goods (the certificate of origin's producer, then the exporter) and the day, for the anti-dumping duties. */
 export type Who = { names: string[]; day: string };

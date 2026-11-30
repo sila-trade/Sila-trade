@@ -1,5 +1,5 @@
 import { countOf, msg, renderBi, fragment } from "./msg";
-import { type Bi, lowerFirst } from "../i18n";
+import type { Bi } from "../i18n";
 import { HOME as HOME_SITE } from "./home";
 import { COUNTRY, DOC } from "./catalog";
 import { alertsOf, usListsOf, usListsOnly } from "./kyb";
@@ -58,7 +58,7 @@ export function findingOf(c: DdCheck, o?: Org): { title: Bi; lines: Bi[]; means?
       means: b("The address can't be the company's.", "لا يمكن أن يكون العنوان للشركة.") };
     if (c.throwaway) return { title: b("E-mail on a throwaway service", "بريد على خدمة مؤقتة"), lines: [renderBi(msg("diligence.findingOf.8", { domain: { code: `${domain}` }, throwaway: { code: `${c.throwaway}` } }))],
       means: b("The address isn't a company's.", "العنوان ليس لشركة.") };
-    if (c.ageDays !== undefined) return { title: b("New e-mail domain", "نطاق بريد جديد"), lines: [b(`${domain} was registered ${countOf("day", c.ageDays).en} ago`, `سُجّل ${domain} قبل ${countOf("day", c.ageDays, "of").ar}`)],
+    if (c.ageDays !== undefined) return { title: b("New e-mail domain", "نطاق بريد جديد"), lines: [fragment(msg("diligence.domainAge", { domain: { code: domain }, days: { text: daysAfter(c.ageDays) } }))],
       means: b("An established company's domain is usually years old; a new one is worth asking about.", "نطاق الشركة القائمة يكون عادةً قديماً بسنوات، والجديد يستحق السؤال عنه.") };
   }
   if (c.key === "pep" && c.state === "found") return { title: b("Someone at the company may hold public office", "قد يشغل شخص في الشركة منصباً عاماً"), lines: [c.note],
@@ -113,6 +113,8 @@ export function countryRisk(code?: string): CountryRisk | undefined {
   return undefined;
 }
 const countryName = (c: string) => COUNTRY[c] ?? b(c, c);
+// (a count of days after a preposition in Arabic: "قبل 12 يوماً")
+const daysAfter = (n: number): Bi => ({ en: countOf("day", n).en, ar: countOf("day", n, "of").ar });
 const RISK_TEXT: Record<CountryRisk, Bi> = {
   embargo: b("under a comprehensive embargo", "تحت حظر شامل"),
   callForAction: b("on FATF's list of high-risk jurisdictions", "على قائمة مجموعة العمل المالي للدول عالية المخاطر"),
@@ -233,15 +235,12 @@ export type Factor = { risk: "medium" | "high"; on: DdKey | "lists" | "country" 
 
 /** What the papers check found, as fixed rules: a file Sila made, or another company's, is no paper of the company's. */
 const PAPER_FINDING: Record<PaperFinding, { fail: boolean }> = { made: { fail: true }, copied: { fail: true }, old: { fail: false } };
-const lower = lowerFirst;
 export function paperText(paper: keyof typeof DOC, finding: PaperFinding, detail = ""): Bi {
   // read by the company itself, its buyers and Sila's reviewer alike: about the paper given, not "its"
   const bare = (x: string) => x.replace(/\s*\([^)]*\)/g, "");
   const n = DOC[paper]?.name ? b(bare(DOC[paper].name.en), bare(DOC[paper].name.ar)) : b(paper, paper);
   switch (finding) {
-    case "made": return b(`The ${lower(n.en)} given is a file Sila made, not one its issuer issued`, `${n.ar}: الملف المقدَّم أنشأته صلة، لا جهة إصداره`);
-    case "copied": return b(`The ${lower(n.en)} given is the same file another company gave Sila first`, `${n.ar}: الملف المقدَّم هو الملف نفسه الذي قدّمته شركة أخرى إلى صلة قبلها`);
-    case "old": return b(`The ${lower(n.en)} given was issued more than six months ago${detail ? ` (${detail})` : ""}`, `${n.ar}: صدر الملف المقدَّم قبل أكثر من ستة أشهر${detail ? ` (${detail})` : ""}`);
+    case "made": case "copied": case "old": return renderBi(msg("diligence.paper", { doc: { text: n, noun: true }, finding: { key: finding }, detail: { code: detail } }));
   }
 }
 /** The same, on the paper's own line (the registration review names the paper beside it). */
@@ -336,7 +335,7 @@ function leiState(entity?: string, registration?: string): Bi {
   const said = (x: string) => LEI_STATUS[x] ?? b(x.toLowerCase().replace(/_/g, " "), x);
   const parts: Bi[] = [];
   if (entity && entity !== "ACTIVE") parts.push(fragment(msg("diligence.leiState.1", { entity: { text: said(entity) } })));
-  if (registration && !["ISSUED", "PENDING_TRANSFER", "PENDING_ARCHIVAL"].includes(registration)) parts.push(b(`its LEI is ${said(registration).en}`, `معرّف LEI الخاص بها ${said(registration).ar}`));
+  if (registration && !["ISSUED", "PENDING_TRANSFER", "PENDING_ARCHIVAL"].includes(registration)) parts.push(fragment(msg("diligence.lei.registration", { lei: { code: "LEI" }, said: { text: said(registration) } })));
   const en = parts.map((p) => p.en).join("; "), ar = parts.map((p) => p.ar).join("؛ ");
   return b(en.charAt(0).toUpperCase() + en.slice(1), ar);
 }
@@ -373,13 +372,13 @@ export function riskOf(o?: Org): { risk: Risk; level: DdLevel; factors: Factor[]
   }
   // the company's own country
   const cr = countryRisk(o.country);
-  if (cr) f.push({ risk: cr === "monitored" ? "medium" : "high", on: "country", text: b(`${countryName(o.country).en} is ${RISK_TEXT[cr].en}`, `${countryName(o.country).ar} ${RISK_TEXT[cr].ar}`) });
+  if (cr) f.push({ risk: cr === "monitored" ? "medium" : "high", on: "country", text: renderBi(msg("diligence.risk", { on: { key: "country" }, country: { text: countryName(o.country) }, risk: { text: RISK_TEXT[cr] } })) });
   // the bank account on its record
   const acct = o.kyb && o.kyb.checks.bank.state !== "missing" ? iban(o.kyb.checks.bank.source.en) : undefined;
   if (acct && !acct.valid) f.push({ risk: "medium", on: "bank", text: renderBi(msg("diligence.riskOf.3", { iban: { code: `${acct.iban}` } })) });
   else if (acct) {
     const ar = countryRisk(acct.country);
-    if (ar) f.push({ risk: ar === "monitored" ? "medium" : "high", on: "bank", text: b(`The bank account is in ${countryName(acct.country).en}, ${RISK_TEXT[ar].en}`, `الحساب المصرفي في ${countryName(acct.country).ar}، ${RISK_TEXT[ar].ar}`) });
+    if (ar) f.push({ risk: ar === "monitored" ? "medium" : "high", on: "bank", text: renderBi(msg("diligence.risk", { on: { key: "bank" }, country: { text: countryName(acct.country) }, risk: { text: RISK_TEXT[ar] } })) });
     else if (o.country && acct.country !== o.country) f.push({ risk: "medium", on: "bank", text: renderBi(msg("diligence.riskOf.4", { country: { text: countryName(acct.country) } })) });
   }
   // politically exposed people
@@ -398,14 +397,14 @@ export function riskOf(o?: Org): { risk: Risk; level: DdLevel; factors: Factor[]
   else if (relevant(own)) f.push({ risk: "high", on: "ownership", text: b("A parent company is on a sanctions list", "شركة أم في قائمة عقوبات") });
   for (const c of new Set(own?.countries ?? [])) {
     const r = countryRisk(c);
-    if (r) f.push({ risk: r === "monitored" ? "medium" : "high", on: "ownership", text: b(`A parent company is in ${countryName(c).en}, ${RISK_TEXT[r].en}`, `شركة أم في ${countryName(c).ar}، ${RISK_TEXT[r].ar}`) });
+    if (r) f.push({ risk: r === "monitored" ? "medium" : "high", on: "ownership", text: renderBi(msg("diligence.risk", { on: { key: "parent" }, country: { text: countryName(c) }, risk: { text: RISK_TEXT[r] } })) });
   }
   // the contact domain
   const dom = check(o, "domain");
   if (dismissed(dom)) { /* the reviewer looked: not a concern */ }
   else if (dom?.reserved || dom?.exists === false || dom?.throwaway) f.push({ risk: "high", on: "domain", text: domainFail(o, dom) });
   else if (dom?.freeMail) f.push({ risk: "medium", on: "domain", text: b("It writes from a free mail service, not a company domain", "تراسل من خدمة بريد مجانية لا من نطاق شركة") });
-  else if (dom?.ageDays !== undefined && dom.ageDays < 183) f.push({ risk: "medium", on: "domain", text: b(`Its e-mail domain was registered ${countOf("day", dom.ageDays).en} ago`, `سُجّل نطاق بريدها قبل ${countOf("day", dom.ageDays, "of").ar}`) });
+  else if (dom?.ageDays !== undefined && dom.ageDays < 183) f.push({ risk: "medium", on: "domain", text: renderBi(msg("diligence.domainYoung", { days: { text: daysAfter(dom.ageDays) } })) });
 
   // the papers it gave: each thing found on them
   const papers = check(o, "papers");

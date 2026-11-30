@@ -77,7 +77,8 @@ describe("MOH Resolution 340/2025: a cosmetic is released on the documents of Ar
     const coa = put(id, "COA", { covers: { batches: ["L-24", "L-99"] } });
     expect(check(id, "analysis-batches")).toMatchObject({ state: "fail" });
     expect(check(id, "analysis-batches")!.detail.en).toBe("Batch L-25 on the invoice has no certificate of analysis; the certificate of analysis names batch L-99, not on the invoice");
-    expect(check(id, "analysis-batches")!.detail.ar).toBe("لا تذكر أي شهادة تحليل التشغيلة L-25 الواردة في الفاتورة؛ تذكر شهادة التحليل التشغيلة L-99، وليست في الفاتورة");
+    // (the certificate of analysis as the file names it, "شهادة التحليل": it was "أي شهادة تحليل" written by hand; consolidation phase 4, 29 November)
+    expect(check(id, "analysis-batches")!.detail.ar).toBe("لا تذكر شهادة التحليل التشغيلة L-25 الواردة في الفاتورة؛ تذكر شهادة التحليل التشغيلة L-99، وليست في الفاتورة");
     coa.covers = { batches: ["L-24", "L-25"] };
     expect(check(id, "analysis-batches")).toMatchObject({ state: "pass" });
   });

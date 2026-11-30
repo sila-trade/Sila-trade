@@ -1,6 +1,6 @@
 // The document form's rules, apart from its screen (components/sila/entry.tsx): where a form starts, what it asks and
 // refuses, and what it sends. In the core, so the rules are tested where they are kept.
-import { countOf, msg, renderBi } from "./msg";
+import { countOf, inLang, msg, renderBi } from "./msg";
 import { homeAt, kwDay } from "../format";
 import type { Entered } from "./actions";
 import { DOC_GROUPS, incotermOf, isBill, POSTS, TRANSPORT_ITEMS } from "./catalog";
@@ -174,14 +174,12 @@ export function entryProblem(type: DocType, e: Entered, tx: (en: string, ar: str
     // a line of the file's goods has the file's code (picked from Kuwait's tariff): one is checked only where the
     // document gives it, and asked only for a line the file doesn't have
     const bad = lines.findIndex((l, i) => !l.desc.en.trim() || (!bareLine(type) && badCode(k, l.hs, codes[i])));
-    if (bad >= 0) return bareLine(type) ? tx(`Line ${bad + 1}: a description.`, `البند ${bad + 1}: وصف.`) : codes[bad] || k === "packing"
-      ? tx(`Line ${bad + 1}: a description, and the HS code (6 to 12 digits) where the document gives one.`, `البند ${bad + 1}: وصف، ورمز النظام المنسق (من 6 إلى 12 رقماً) إن ذكره المستند.`)
-      : tx(`Line ${bad + 1}: a description and an HS code of 6 to 12 digits.`, `البند ${bad + 1}: وصف ورمز نظام منسق من 6 إلى 12 رقماً.`);
+    if (bad >= 0) return inLang(tx, msg("entry.lineNeeds", { line: { code: String(bad + 1) }, needs: { key: bareLine(type) ? "desc" : codes[bad] || k === "packing" ? "codeIfGiven" : "code" } }));
     // a certificate of origin states where each line's goods come from; the commercial invoice does unless a certificate
     // of origin states it (Customs Instruction 43/2024: one is then asked of its sender, engine.ts reorigin); a proforma
     // isn't asked it
     const noOrigin = k === "packing" || type === "INV" || bareLine(type) ? -1 : lines.findIndex((l) => !l.origin);
-    if (noOrigin >= 0) return tx(`Line ${noOrigin + 1}: pick the country of origin.`, `البند ${noOrigin + 1}: اختاروا بلد المنشأ.`);
+    if (noOrigin >= 0) return inLang(tx, msg("entry.lineNeeds", { line: { code: String(noOrigin + 1) }, needs: { key: "origin" } }));
     if (k === "invoice" && lines.some((l) => !(l.qty > 0) || !(l.value > 0))) return tx("Each line needs its quantity and value.", "يحتاج كل بند إلى الكمية والقيمة.");
     // (a weight certificate weighs goods in bulk, which come in no packages: its weight, net as a draft survey gives it or gross)
     if (weighsOnly(type) && lines.some((l) => !(l.grossKg > 0) && !(l.netKg > 0))) return tx("Each line needs its weight.", "يحتاج كل بند إلى وزنه.");

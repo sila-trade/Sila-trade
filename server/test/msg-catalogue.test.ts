@@ -282,6 +282,8 @@ describe("every count from the catalogue", () => {
       ["lead.planOf.612", "lead.planOf.779"],
       ["lead.planOf.3", "talkWords.messageToWords.1"],
       ["n.tariffLine", "n.row"],
+      // (a request's documents for the goods, and a company's)
+      ["request.subject", "link.linkHeadWords.documentsFor"],
     ];
     const noun = (id: string) => id.replace(/\.(of|obj)$/, "");
     const by = new Map<string, string[]>();
@@ -303,12 +305,18 @@ describe("every count from the catalogue", () => {
     // day it was; a document sent, and a count sent; a field changed to a value, and a request to a buyer; a file, and
     // a day)
     const TWO_MEANINGS = [
-      ["check.issuers.addedBy", "upload.docForFileWords.1"],
+      ["check.issuers.addedBy", "upload.docForFileWords.1", "request.subject.credit"],
       ["row.fwdSent", "bank.setAtBankWords.5"],
       ["audit.closeFile.1", "fileWords.overviewWords.1"],
       ["wentAhead.sent", "bank.importerBankRow.1"],
       ["audit.fromPaper.change", "bank.sendAdviceWords.8"],
       ["notice.placeEbl.2", "bank.presentToBankWords.1"],
+      // (an origin as a document states it, "China on the invoice", and a thing on a day)
+      ["engine.origin.on", "guide.paymentStepWords.11"],
+      // (a request's link opened on a day, and a file opened)
+      ["fileWords.opened", "audit.createShipment.opened"],
+      // (a request's documents for the goods, and a company's)
+      ["request.subject", "link.linkHeadWords.documentsFor"],
     ];
     const TO_FOLD = [
       ["row.brokerAsk.askSeller", "lead.planOf.brokerAsks.seller"],
@@ -349,7 +357,6 @@ describe("every count from the catalogue", () => {
       ["lead.planOf.592", "lead.planOf.624", "lead.planOf.628", "plan.turnedDown"],
       ["lead.planOf.629", "plan.turnedDownBooking"],
       ["lead.planOf.288", "plan.unpaid.instructed"],
-      ["lead.planOf.724", "checklist.checklistRowWords.11", "plan.bl.changes"],
       ["lead.planOf.600", "engine.originWaitWords.2"],
       ["lead.planOf.670", "bank.sendAdviceWords.7"],
       ["lead.planOf.692", "blWords.blStartWords.1"],

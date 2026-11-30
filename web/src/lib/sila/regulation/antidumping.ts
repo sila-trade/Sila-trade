@@ -1,5 +1,4 @@
 import type { Bi } from "../../i18n";
-import { INSTRUMENT } from "../law";
 
 // The GCC's final anti-dumping duties in force in Kuwait, each as customs' instruction applying it states it: on the
 // tariff lines it names, for goods originating in or exported from the countries it names, a margin of the CIF value on
@@ -214,19 +213,3 @@ export const namesNone = (o: { named: unknown[]; annex?: number }) => !o.named.l
 /** The origins of a measure where naming the producer can change the rate. */
 export const namedOrigins = (m: AntiDumping) => Object.keys(m.origins).filter((c) => !namesNone(m.origins[c]));
 
-/** A measure's goods and period, in words: from its start to its end, or until the GCC's expiry review of it ends. */
-export function measureSaid(m: AntiDumping, date: (d: string, lang: "en" | "ar") => string): Bi {
-  return m.until ? b(`${m.goods.en}, from ${date(m.from, "en")} to ${date(m.until, "en")}`, `${m.goods.ar}، من ${date(m.from, "ar")} إلى ${date(m.until, "ar")}`)
-    : b(`${m.goods.en}, from ${date(m.from, "en")} until the GCC's expiry review of it ends`, `${m.goods.ar}، من ${date(m.from, "ar")} إلى حين انتهاء مراجعة نهاية المدة الخليجية`);
-}
-
-/** The anti-dumping duty on a line, in words: its rate, whose rate it is, what it is limited to, and the instruction. */
-export function antiDumpingSaid(ad: { law: string; rate: number; named?: string; annex?: number; only?: Bi; one?: boolean }): Bi {
-  const by = INSTRUMENT[ad.law]?.short ?? { en: ad.law, ar: ad.law };
-  const whose = ad.named ? b(`the rate for ${ad.named}`, `وهي نسبة ${ad.named}`)
-    : ad.one ? b("the one rate for every producer from this origin", "وهي النسبة الواحدة لكل المنتجين من هذا المنشأ")
-    : ad.annex !== undefined ? b(`the rate for producers the instruction doesn't name; ${ad.annex}% for the cooperating companies its annex lists`, `وهي نسبة المنتجين غير المذكورين في التعليمات؛ و${ad.annex}% للشركات المتعاونة المذكورة في ملحقها`)
-      : b("the rate for producers the instruction doesn't name", "وهي نسبة المنتجين غير المذكورين في التعليمات");
-  const only = ad.only ? b(`, ${ad.only.en}`, `، ${ad.only.ar}`) : b("", "");
-  return b(`Anti-dumping duty: ${ad.rate}% of the CIF value on top of the duty, ${whose.en}${only.en} (${by.en})`, `رسم مكافحة الإغراق: ${ad.rate}% من القيمة (CIF) إضافة إلى الرسوم، ${whose.ar}${only.ar} (${by.ar})`);
-}

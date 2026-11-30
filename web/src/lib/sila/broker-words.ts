@@ -1,7 +1,7 @@
 import { countOf, msg, renderBi, fragment, counted } from "./msg";
-import { type Bi, arN, listIn } from "../i18n";
+import { type Bi, arN } from "../i18n";
 import { HOME } from "./home";
-import { docOn, itemsNamed } from "./catalog";
+import { itemsNamed } from "./catalog";
 import { agentOf, beingPrepared, cmpDate, declarationOf, declStage, isActionable, isOpen, owedNow, releaseOf, stage } from "./engine";
 import { docsWithBank } from "./bank";
 import type { Mandate, Me, Shipment, State } from "./types";
@@ -39,8 +39,7 @@ export function declarationStatusWords(s: Shipment, { licensed, held, toPrepare,
 export const deliveryOrderFirstWords = (st: Pick<State, "docs" | "orgs">, s: Pick<Shipment, "mode" | "bl" | "checklist">, arrived = false): Bi => {
   const a = agentOf(st, s);
   // (once the goods are in, the order is the agent's to issue now: no "when the goods arrive")
-  return arrived ? b(`The customs system files it against the delivery order, which ${a.en} issues: approve it once the order is in.`, `يُقدَّم في النظام الجمركي مقابل إذن التسليم الذي يصدره ${a.ar}: اعتمدوه بعد وروده.`)
-    : b(`The customs system files it against the delivery order, which ${a.en} issues when the goods arrive: approve it once the order is in.`, `يُقدَّم في النظام الجمركي مقابل إذن التسليم الذي يصدره ${a.ar} عند وصول البضاعة: اعتمدوه بعد وروده.`);
+  return renderBi(msg("broker.doFirst", { do: { docType: "DO" }, agent: { text: a }, arrived: { key: arrived ? "yes" : "no" } }));
 };
 
 /** The release, on the broker's sheet: the importer marks it, its goods and its file to close (the owner, 6 November). */
@@ -76,9 +75,9 @@ export const dueWords = (when: Bi): Bi => fragment(msg("broker.dueWords.1", { wh
 /** The customs system's printout the declaration number was taken from. */
 export const printoutWords = (name: string): Bi => renderBi(msg("broker.printoutWords.1", { same: { code: `${name}` } }));
 /** The estimated duty column, in the home currency. */
-export const dutyEstWords = (): Bi => b(`Duty, est. (${HOME.currency.code})`, `الرسوم التقديرية (${HOME.currency.ar})`);
+export const dutyEstWords = (): Bi => fragment(msg("broker.dutyEst", { cur: { text: { en: HOME.currency.code, ar: HOME.currency.ar } } }));
 /** A tariff code the brokerage used on earlier files. */
-export const usedBeforeWords = (n: number): Bi => b(`used on ${countOf("earlierFile", n).en}`, `استُخدم في ${countOf("earlierFile", n, "of").ar}`);
+export const usedBeforeWords = (n: number): Bi => fragment(msg("broker.usedBefore", { files: { text: { en: countOf("earlierFile", n).en, ar: countOf("earlierFile", n, "of").ar } } }));
 
 /** The filing package: one PDF with the check report, the values and the signed documents. */
 export const packageIntroWords = (n: number): Bi => b(`The check report, the declaration values and the ${n === 1 ? "signed document" : `${countOf("signedDocument", n).en}`}, as one PDF to attach to the declaration in the customs system.`, `تقرير الفحص وقيم البيان ${n === 1 ? "والمستند الموقّع" : `والمستندات الموقّعة (${n})`}، في ملف PDF واحد يُرفق بالبيان في النظام الجمركي.`);
@@ -102,7 +101,7 @@ export function brokerNextStep(s: Shipment, st: State, me: string, now = Date.no
     // paid for through the banks: approved once the importer's bank releases the documents to it
     const bank = docsWithBank(st, s);
     const bn = bank?.bank ? st.orgs[bank.bank]?.short : undefined;
-    if (declStage(s) === "draft" && bank) return { text: b(`Approve once ${bn?.en ?? "the bank"} releases the documents`, `يُعتمد بعد أن يُفرج ${bn?.ar ?? "البنك"} عن المستندات`), tone: "neutral" };
+    if (declStage(s) === "draft" && bank) return { text: renderBi(msg("broker.approveOnceReleased", { named: { key: bn ? "yes" : "no" }, bank: { text: bn ?? b("", "") } })), tone: "neutral" };
     if (declStage(s) === "draft") return { text: b("Approve the declaration", "اعتمدوا البيان"), tone: "ok" };
     if (declStage(s) === "approved") return { text: b("Key into the customs system, record the number", "أدخلوه في النظام الجمركي وسجّلوا الرقم"), tone: "ok" };
     return { text: b("Approve and sign the declaration", "اعتمدوا البيان ووقّعوه"), tone: "ok" };
@@ -112,11 +111,11 @@ export function brokerNextStep(s: Shipment, st: State, me: string, now = Date.no
   if (k === "problems") {
     const it = s.checklist.find((i) => sentBack(i));
     const who = it ? st.orgs[it.owner]?.short : undefined;
-    return { text: it ? b(`${docOn(s, it.type, "short").en} to fix · ${who?.en ?? ""}`, `${docOn(s, it.type, "short").ar} للتصحيح · ${who?.ar ?? ""}`) : b("A check failed", "فحص لم ينجح"), tone: "bad" };
+    return { text: it ? renderBi(msg("broker.toFix", { doc: { docType: it.type, short: true }, who: { text: who ?? b("", "") } }), { s }) : b("A check failed", "فحص لم ينجح"), tone: "bad" };
   }
   const mine = s.checklist.filter((i) => i.owner === me && isActionable(i, s, now));
   const others = s.checklist.filter((i) => i.owner !== me && isOpen(i));
-  if (mine.length && !others.length) { const n = itemsNamed(s, mine, "short"); return { text: b(`You owe: ${listIn(n.map((x) => x.en), "en", { and: false })}`, `عليكم: ${listIn(n.map((x) => x.ar), "ar", { and: false })}`), tone: "warn" }; }
+  if (mine.length && !others.length) { const n = itemsNamed(s, mine, "short"); return { text: renderBi(msg("broker.youOwe", { docs: { list: n.map((x) => ({ text: x })), join: "bare" } })), tone: "warn" }; }
   const owners = [...new Set(others.map((i) => i.owner))];
   const first = st.orgs[owners[0]]?.short;
   const n = others.length, more = owners.length - 1;

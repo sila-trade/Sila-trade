@@ -1,6 +1,6 @@
-import { countOf, msg, renderBi } from "./msg";
-import { type Bi, arN, owns } from "../i18n";
-import { fmtDate, fmtTime } from "../format";
+import { countOf, fragment, msg, renderBi } from "./msg";
+import type { Bi } from "../i18n";
+import { fmtTime } from "../format";
 import { DD_NAME } from "./diligence";
 import { usListsOf } from "./kyb";
 import type { DdKey, KybAlert } from "./types";
@@ -13,7 +13,7 @@ import type { DdKey, KybAlert } from "./types";
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
 /** When the parties were last screened against the sanctions lists. */
-export const lastScreenedWords = (at?: string | null): Bi => at ? b(`Last screened ${fmtDate(at, "en")}, ${fmtTime(at, "en")}`, `آخر فحص ${fmtDate(at, "ar")}، ${fmtTime(at, "ar")}`) : b("Not screened yet", "لم يُفحص بعد");
+export const lastScreenedWords = (at?: string | null): Bi => at ? renderBi(msg("screening.last", { on: { date: at }, time: { text: { en: fmtTime(at, "en"), ar: fmtTime(at, "ar") } } })) : b("Not screened yet", "لم يُفحص بعد");
 /** A supplier's verification: rejected, asked for its papers, or its registry extract given; and when. */
 export const refusedOnWords = (at: string): Bi => renderBi(msg("screening.refusedOnWords.1", { at: { date: at } }));
 export const askedPapersOnWords = (at: string): Bi => renderBi(msg("screening.askedPapersOnWords.1", { at: { date: at } }));
@@ -22,10 +22,7 @@ export const gaveExtractOnWords = (at: string): Bi => renderBi(msg("screening.ga
 /** The reviewer's decision, by what it is: a due-diligence finding, clearing an alert, confirming a US listing, suspending. */
 export type ScreeningAct = { review: DdKey } | "clear" | "listing" | "suspend";
 export function screeningActWords(act: ScreeningAct, org?: Bi): Bi {
-  if (typeof act === "object") return b(`${DD_NAME[act.review].en}: ${org?.en ?? ""}`, `${DD_NAME[act.review].ar}: ${org?.ar ?? ""}`);
-  if (act === "clear") return b(`Clear the alert: ${org?.en ?? ""}`, `إغلاق التنبيه: ${org?.ar ?? ""}`);
-  if (act === "listing") return b(`Confirm the listing: ${org?.en ?? ""}`, `تأكيد الإدراج: ${org?.ar ?? ""}`);
-  return b(`Suspend ${org?.en ?? "the company"}`, `تعليق ${org?.ar ?? "الشركة"}`);
+  return fragment(msg("screening.act", { act: { key: typeof act === "object" ? "review" : act }, review: { text: typeof act === "object" ? DD_NAME[act.review] : b("", "") }, named: { key: org ? "yes" : "no" }, org: { text: org ?? b("", "") } }));
 }
 /** What confirming a match on a US export-control list does: recorded, never a suspension. */
 export const listingMeansWords = (a: KybAlert): Bi => {
@@ -34,14 +31,14 @@ export const listingMeansWords = (a: KybAlert): Bi => {
 };
 
 /** What the last screening covered, and what it raised. */
-export const screenedWords = (screened: number, hits: number): Bi => b(`${screened} companies and signatories screened · ${hits} possible matches raised`, `فُحص ${screened} من الشركات والمفوضين بالتوقيع · ${arN(hits, ["تطابق محتمل واحد", "تطابقان محتملان", "تطابقات محتملة", "تطابقاً محتملاً"])}`);
+export const screenedWords = (screened: number, hits: number): Bi => fragment(msg("screening.screened", { screened: { code: String(screened) }, hits: { n: hits } }));
 /** How many entries a sanctions list holds. */
-export const listedWords = (n: number): Bi => b(`${n.toLocaleString("en")} listed`, `القيود المدرجة: ${n.toLocaleString("ar")}`);
+export const listedWords = (n: number): Bi => fragment(msg("screening.listed", { n: { n } }));
 
 // A supplier's own verification (verify-company.tsx) and its matches (kyb.tsx).
 /** The registry extract, given and under review; what it is; the registry it comes from. */
 export const givenOnWords = (at: string): Bi => renderBi(msg("screening.givenOnWords.1", { at: { date: at } }));
-export const extractFromWords = (country: string): Bi => b(`The extract from ${owns(country)} company registry, issued in the last six months.`, `المستخرج من سجل الشركات في ${country}، صادر خلال الأشهر الستة الماضية.`);
+export const extractFromWords = (country: string): Bi => renderBi(msg("screening.extractFrom", { country: { text: { en: country, ar: country }, owns: true } }));
 export const registryOfWords = (country: string): Bi => renderBi(msg("screening.registryOfWords.1", { country: { code: `${country}` } }));
 /** A sanctions match, on demand; the words on each side that didn't match. */
 export const showMatchesWords = (n: number): Bi => b(`Show the ${n === 1 ? "match" : `${countOf("match", n).en}`}`, `اعرضوا ${n === 1 ? "التطابق" : `التطابقات (${n})`}`);

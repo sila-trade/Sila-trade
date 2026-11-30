@@ -1,8 +1,7 @@
 import { countOf, msg, renderBi, fragment, edged } from "./msg";
-import { type Bi, arN, lowerFirst, noStop } from "../i18n";
-import { fmtDate, fmtNum } from "../format";
-import { declarationOf, declStage, isDeclared, land, landIn, progress, releaseOf } from "./engine";
-import { HOME } from "./home";
+import { type Bi, lowerFirst, noStop } from "../i18n";
+import { fmtHomeAt } from "../format";
+import { declarationOf, declStage, isDeclared, landIn, progress, releaseOf } from "./engine";
 import type { Shipment, State } from "./types";
 import { sentBack } from "./rows";
 
@@ -11,7 +10,7 @@ import { sentBack } from "./rows";
 // the core, the screens lay it out).
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
-const kwd = (n: number) => b(`${HOME.currency.code} ${fmtNum(Math.round(n), "en")}`, `${fmtNum(Math.round(n), "ar")} ${HOME.currency.ar}`);
+const kwd = (n: number, whole = true): Bi => ({ en: fmtHomeAt(n, "en", whole ? 0 : undefined), ar: fmtHomeAt(n, "ar", whole ? 0 : undefined) });
 
 /** Under the file's row on customs' desk: where its documents stand, and the declaration once filed. */
 export function customsNotesWords(s: Shipment): Bi[] {
@@ -29,11 +28,11 @@ export const atStakeWords = (n: number): Bi => { const k = kwd(n); return edged(
 export const dutyAtStakeWords = (n: number): Bi => { const k = kwd(n); return renderBi(msg("customs.dutyAtStakeWords.1", { k: { text: k } })); };
 export const lineAtStakeWords = (n: number): Bi => { const k = kwd(n); return fragment(msg("customs.lineAtStakeWords.1", { k: { text: k } })); };
 /** What a duty-free claim waives, or leaves at stake. */
-export const claimStakeWords = (n: number, pass: boolean): Bi => { const k = b(`${HOME.currency.code} ${fmtNum(n, "en")}`, `${fmtNum(n, "ar")} ${HOME.currency.ar}`); return pass ? fragment(msg("customs.claimStakeWords.1", { k: { text: k } })) : fragment(msg("customs.claimStakeWords.2", { k: { text: k } })); };
+export const claimStakeWords = (n: number, pass: boolean): Bi => { const k = kwd(n, false); return pass ? fragment(msg("customs.claimStakeWords.1", { k: { text: k } })) : fragment(msg("customs.claimStakeWords.2", { k: { text: k } })); };
 
 /** Customs' request for proof of the price paid: answered, or asked on its day. */
 export const remitAskedWords = (q: { state: string; at: string; answer?: { at: string } }): Bi => (q.state === "answered"
-  ? b(`Proof of the price paid is in, ${fmtDate(q.answer?.at ?? q.at, "en")}.`, `وصل إثبات الثمن المدفوع، ${fmtDate(q.answer?.at ?? q.at, "ar")}.`)
+  ? renderBi(msg("customs.remit.in", { at: { date: q.answer?.at ?? q.at } }))
   : renderBi(msg("customs.remitAskedWords.1", { at: { date: q.at } })));
 
 /** The value declared against the exporter's invoice. `gap`: the percentage below it (negative: above). */
@@ -48,7 +47,7 @@ export const freeZoneWords = (zone: Bi): Bi => edged(fragment(msg("customs.freeZ
 export function exportDeclWords(st: Pick<State, "orgs">, s: Shipment, asked?: { at: string }, passed = false): Bi {
   const imp = st.orgs[s.importer]?.short ?? b("the importer", "المستورد"), exp = st.orgs[s.exporter]?.short ?? b("", ""), where = s.origin.from ?? s.origin.country;
   return asked ? renderBi(msg("customs.exportDeclWords.1", { imp: { text: imp }, at: { date: asked.at }, exp: { text: exp }, passed: { key: passed ? "yes" : "no" } }))
-    : b(`Not on the file. The export declaration filed in ${landIn(where).en} states the goods and their value on leaving.`, `ليس في الملف. يذكر بيان التصدير المقدّم في ${land(where).ar} البضاعة وقيمتها عند المغادرة.`);
+    : renderBi(msg("customs.exportDecl.notOnFile", { decl: { docType: "EXPORTDECL" }, land: { text: landIn(where) } }), { s });
 }
 
 /** The customs pack's head (customs/pack/page.tsx): where the file stands in one line, and what the broker does next. */
@@ -69,15 +68,15 @@ export function packWords(st: Pick<State, "orgs">, s: Shipment, { arrived, revie
 export const docsInWords = (done: number, total: number): Bi => fragment(msg("fileWords.partyLinkWords.2", { n: { code: `${done}` }, same: { code: `${total}` } }));
 /** The officer's ask (questions.tsx): a question in words, or with it the documents picked (askDocuments). */
 export const askSendWords = (n: number): Bi => (n === 0 ? b("Send", "أرسلوا") : n === 1 ? b("Ask for this document", "اطلبوا هذا المستند")
-  : b(`Ask for these ${countOf("document", n).en}`, `اطلبوا هذه المستندات (${n})`));
+  : renderBi(msg("customs.askThese", { n: { n } })));
 /** The notice customs had before arrival, in days. */
 export const noticeDaysWords = (n: number): Bi => countOf("day", n);
 /** The duty at stake across the signals, and a signal's own beside others'. */
-export const signalsStakeWords = (n: number): Bi => b(`Duty at stake: about ${HOME.currency.code} ${n.toLocaleString("en-GB")}`, `الرسوم المعرّضة للخطر: نحو ${n.toLocaleString("en-GB")} ${HOME.currency.ar}`);
-export const signalStakeWords = (n: number): Bi => b(` · about ${HOME.currency.code} ${Math.round(n).toLocaleString("en-GB")}`, ` · نحو ${Math.round(n).toLocaleString("en-GB")} ${HOME.currency.ar}`);
+export const signalsStakeWords = (n: number): Bi => renderBi(msg("customs.dutyAtStakeWords.1", { k: { text: kwd(n, false) } }));
+export const signalStakeWords = (n: number): Bi => edged(fragment(msg("customs.signalStake", { k: { text: kwd(n) } })), " ", "");
 /** No signals: the checks still waiting for documents, or what they note. */
 export function noSignalsWords(waiting: number, checks: number, noted: Bi[]): Bi {
-  if (waiting) return b(`No signals so far. ${waiting} of the ${checks} checks ${waiting === 1 ? "is" : "are"} waiting for documents.`, `لا مؤشرات حتى الآن. ${waiting} من ${arN(checks, ["فحص واحد", "فحصين", "فحوص", "فحصاً"])} بانتظار المستندات.`);
-  if (noted.length) { const head = renderBi(msg("customs.checksNote", { n: { n: noted.length } })); return b(`No signals. ${head.en}: ${noted.map((c) => lowerFirst(noStop(c.en))).join("; ")}.`, `لا مؤشرات. ${head.ar}: ${noted.map((c) => noStop(c.ar)).join("؛ ")}.`); }
+  if (waiting) return renderBi(msg("customs.noSignals.waiting", { waiting: { n: waiting }, checks: { n: checks } }));
+  if (noted.length) return renderBi(msg("customs.noSignals.noted", { head: { text: renderBi(msg("customs.checksNote", { n: { n: noted.length } })) }, notes: { list: noted.map((c) => ({ text: { en: lowerFirst(noStop(c.en)), ar: noStop(c.ar) } })), join: "semi" } }));
   return b("No signals. The checks pass.", "لا مؤشرات. الفحوصات سليمة.");
 }

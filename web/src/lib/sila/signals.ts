@@ -1,7 +1,6 @@
 import { countOf, msg, renderBi, fragment } from "./msg";
 import { type Bi, listBi, noStop } from "../i18n";
-import { fmtDate } from "../format";
-import { HOME } from "./home";
+import { fmtHomeAt } from "../format";
 import { atCustoms } from "./policy";
 import { clock } from "./env";
 import { docOf, noticeDays, exportGaps, gateOf, goodsLines, invoiceCurrency, isOpen, land, originClaim, paidAtEntry, postNotice, shipped, shippedInvoice, stakeRate, withOrigin, CHECK, meant } from "./engine";
@@ -12,7 +11,7 @@ import { openAlerts } from "./kyb";
 import { measuresFor, measureText, sidesFor } from "./agency";
 import { FAR_ABOVE, LOOK_CLOSELY, lineKg, priceStand, valuationOf, valuationText, yearsSaid } from "./valuation";
 import { makers, sheetDuty } from "./filing";
-import { antiDumpingSaid, measureSaid } from "./regulation/antidumping";
+import { antiDumpingSaid, measureSaid } from "./regulation/words";
 import { customsValue, valueUplift } from "./value";
 import { daysToArrival } from "./arrival";
 
@@ -75,10 +74,9 @@ function noBenchmark(st: Pick<State, "benchmarkStates">, hs6: string, origin: st
   const states = st.benchmarkStates;
   const each = [`${hs6}-${origin}`, `${hs6}-WLD`].map((k) => states?.[k]);
   if (!states || each.every((x) => x?.state === "none"))
-    return b(`No reference price: Kuwait's import statistics (UN Comtrade) have no priced imports of HS ${hs6}, from ${from.en} or from any country`, `لا سعر مرجعي: لا تذكر إحصاءات واردات الكويت (UN Comtrade) واردات مسعّرة من الرمز ${hs6}، لا من ${from.ar} ولا من أي دولة`);
+    return renderBi(msg("signals.noBenchmark", { why: { key: "none" }, hs: { code: hs6 }, from: { text: from }, source: { code: "UN Comtrade" }, on: { date: undefined } }));
   const failed = each.find((x): x is { state: "failed"; at: string } => x?.state === "failed");
-  if (failed) return b(`No reference price yet: UN Comtrade couldn't be reached for HS ${hs6} on ${fmtDate(failed.at, "en")}; Sila tries again`, `لا سعر مرجعي بعد: تعذّر الوصول إلى UN Comtrade للرمز ${hs6} في ${fmtDate(failed.at, "ar")}، وتعيد صلة المحاولة`);
-  return b(`No reference price yet: Kuwait's import prices for HS ${hs6} are being fetched from UN Comtrade`, `لا سعر مرجعي بعد: يجري جلب أسعار واردات الكويت للرمز ${hs6} من UN Comtrade`);
+  return renderBi(msg("signals.noBenchmark", { why: { key: failed ? "failed" : "fetching" }, hs: { code: hs6 }, from: { text: from }, source: { code: "UN Comtrade" }, on: { date: failed?.at } }));
 }
 
 /** One comparison of a declared value: what it found (in line, or under the level worth a close look), or why there was none. */
@@ -94,10 +92,9 @@ export function valueReview(st: State, s: Shipment) {
   const inv = docOf(st, s, "INV");
   if (!inv?.lines?.length) return undefined;
   const currency = invoiceCurrency(st, s), uplift = cifUplift(st, s), cv = customsValue(st, s);
-  const n = (x: number) => x.toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  const money = (x: number) => b(`${HOME.currency.code} ${n(x)}`, `${n(x)} ${HOME.currency.ar}`);
+  const money = (x: number): Bi => ({ en: fmtHomeAt(x, "en", 2), ar: fmtHomeAt(x, "ar", 2) });
   // (duty at stake in whole dinars, as the card's heading says it: one figure on the screen)
-  const whole = (x: number) => { const v = Math.round(x).toLocaleString("en-GB"); return b(`${HOME.currency.code} ${v}`, `${v} ${HOME.currency.ar}`); };
+  const whole = (x: number): Bi => ({ en: fmtHomeAt(x, "en", 0), ar: fmtHomeAt(x, "ar", 0) });
   const exported = exportGaps(st, s);
   const priced = new Set(exported?.under.map((g) => g.hs) ?? []);
   const rateOf = stakeRate(st, s);
@@ -109,7 +106,7 @@ export function valueReview(st: State, s: Shipment) {
     // exchange rate; manual run 2, 15 November, read "once the freight invoice is in" with the freight invoice in)
     if (uplift === undefined) bench = { state: "none", text: !cv.complete ? b("Compared once the freight invoice is in: the benchmark is a CIF price", "يُقارن حين تصل فاتورة الشحن: السعر المرجعي سعر CIF")
       : b("No exchange rate for one of the file's currencies, so no CIF price to compare", "لا سعر صرف لإحدى عملات الملف، فلا سعر CIF للمقارنة") };
-    else if (!hasRate(l.currency ?? currency)) bench = { state: "none", text: b(`No exchange rate for ${l.currency ?? currency}`, `لا سعر صرف لعملة ${l.currency ?? currency}`) };
+    else if (!hasRate(l.currency ?? currency)) bench = { state: "none", text: renderBi(msg("signals.noRate", { cur: { code: l.currency ?? currency } })) };
     else if (!lineKg(l)) bench = { state: "none", text: b("No net weight on the invoice or packing list line to compare a price per kilo", "لا وزن صافياً في بند الفاتورة أو قائمة التعبئة لمقارنة السعر للكيلو") };
     else {
       // (far above it is weighed on the measure kinder to the trader that way, as its signal is)
@@ -121,9 +118,9 @@ export function valueReview(st: State, s: Shipment) {
         // (from every country where the line's own has no price)
         const src = v.world ? fragment(msg("signals.valueReview.1", { from: { text: from } })) : from;
         // where it stands first, then the two prices it rests on; duty-free goods have no duty at stake however low
-        const free = lineOf(l.hs)?.rate === 0 && v.ratio < LOOK_CLOSELY ? b(". No duty at stake: the goods are duty-free", ". لا رسوم معرّضة للخطر: البضاعة معفاة من الرسوم") : b("", "");
-        const at = b(`${stand.word.en}: ${pct}% of it. Declared ${money(v.declared).en} ${v.per.en}; Kuwait's imports from ${src.en}: ${money(v.benchmark).en} ${v.per.en} (UN Comtrade, ${yearsSaid(v.years).en}, CIF)${free.en}`,
-          `${stand.word.ar}: ${pct}% منه. المصرّح به ${money(v.declared).ar} ${v.per.ar}؛ واردات الكويت من ${src.ar}: ${money(v.benchmark).ar} ${v.per.ar} (UN Comtrade، ${yearsSaid(v.years).ar}، CIF)${free.ar}`);
+        const free = lineOf(l.hs)?.rate === 0 && v.ratio < LOOK_CLOSELY;
+        const at = renderBi(msg("signals.benchmark", { stand: { text: stand.word }, pct: { code: String(pct) }, declared: { text: money(v.declared) }, per: { text: v.per }, src: { text: src },
+          benchmark: { text: money(v.benchmark) }, source: { code: "UN Comtrade" }, years: { text: yearsSaid(v.years) }, free: { key: free ? "yes" : "no" } }));
         // the export declaration, when it prices the line, gives the duty at stake instead
         const stake = state !== "ok" && !priced.has(hs6) && v.stake > 0 ? v.stake : undefined;
         bench = { state, text: stake ? fragment(msg("signals.valueReview.3", { at: { text: at }, stake: { text: whole(stake) } })) : at, ...(stake ? { stake } : {}) };
@@ -215,11 +212,11 @@ export function signalsOf(st: State, s: Shipment, now = clock()): Signal[] {
   }
   for (const g of groups.values()) {
     const due = g.priced ? Math.round(g.due) : 0;
-    const said = antiDumpingSaid(g.ad), amount = due > 0 ? b(`. About ${HOME.currency.code} ${due.toLocaleString("en-GB")}`, `. نحو ${due.toLocaleString("en-GB")} ${HOME.currency.ar}`) : b("", "");
+    const said = antiDumpingSaid(g.ad);
     const named = listBi(g.descs, { things: true });
     out.push({ key: `antidumping-${g.hs}`, level: "medium", why: b("Because a GCC anti-dumping duty in force covers these goods from this origin", "لأن رسماً خليجياً لمكافحة الإغراق سارياً يشمل هذه البضاعة من هذا المنشأ"),
-      text: fragment(msg("signals.signalsOf.4", { named: { text: named }, said: { text: said, noun: true }, amount: { text: amount } })),
-      more: measureSaid(g.ad.measure!, fmtDate) });
+      text: fragment(msg("signals.signalsOf.4", { named: { text: named }, said: { text: said, noun: true }, priced: { key: due > 0 ? "yes" : "no" }, due: { text: { en: fmtHomeAt(due, "en", 0), ar: fmtHomeAt(due, "ar", 0) } } })),
+      more: measureSaid(g.ad.measure!) });
   }
   // the invoice's values against Kuwait's imports of the same product from the same country, under the one level: the
   // duty at stake (not for a product the export declaration already prices: that is the stronger evidence)

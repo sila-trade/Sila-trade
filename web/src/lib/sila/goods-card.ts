@@ -1,7 +1,7 @@
 import { declStage, dutyOf, goodsLines, isClosed, originClaim } from "./engine";
 import { govChecks, sheetDuty } from "./filing";
 import { checksCountWords, claimWords, codesConfirmedWords, dutyGapWords, goodsWaitingWords, moreChecksWords, shortCodeWords, specificDutyWords } from "./goods-words";
-import { antiDumpingSaid } from "./regulation/antidumping";
+import { antiDumpingSaid } from "./regulation/words";
 import { isFileBroker } from "./policy";
 import { dutyGap, postponedSaid } from "./tariff";
 import type { Shipment, State } from "./types";

@@ -3,7 +3,7 @@ import { type Bi, lowerFirst, listIn } from "../i18n";
 import { CARRIAGE_TYPES, DOC_GROUPS, docOn, incotermOf, ORIGINAL_CERTS, PAPER_TYPES, POSTS, sellerCarries, TRANSPORT_ITEMS } from "./catalog";
 import { addDays, asksOf, bankDocsFor, CHECK, creditBank, creditCallsFor, creditDoc, DAY, docOf, drawnElsewhere, insuranceAgainst, insuranceDoc, isDeclared, land, leavesFrom, madeOutTo, meant, orderBill, owedBy, shippedOn } from "./engine";
 import { financeable, throughBanks, SHORTS, type Advice, type BankActKind, type BankSet, type ChecklistItem, type Disposal, type Doc, type DocType, type Shipment, type Short, type State, type UnpaidInstruction } from "./types";
-import { fmtAmount, fmtDate, fmtMoney, kwDay, kwDays } from "../format";
+import { fmtAmount, fmtMoney, kwDay, kwDays } from "../format";
 import { nowIso } from "./env";
 import { PERIODS } from "./periods";
 import { HOME } from "./home";
@@ -383,7 +383,7 @@ export function againstTerms(st: Pick<State, "docs"> & Partial<Pick<State, "orgs
   // a credit drawn on more than one file: one that allows partial shipments (field 43P; unstated, it does)
   if (lc && k && others.length) rows.push({ label: b("Partial shipments", "الشحن الجزئي"), ok: k.partials,
     detail: k.partials ? renderBi(msg("bankRules.partials.allowed", { ref: { code: `${k.ref}` }, files: { list: others.map((x) => ({ code: x.file })), join: "bare" } }))
-      : b(`${k.ref} doesn't allow partial shipments (field 43P), and is also drawn on ${listIn(others.map((x) => x.file), "en", { and: false })}`, `لا يجيز ${k.ref} الشحن الجزئي (الحقل 43P)، ويُسحب منه أيضاً على ${listIn(others.map((x) => x.file), "ar", { and: false })}`),
+      : renderBi(msg("bankRules.partials.refused", { ref: { code: k.ref }, field: { code: "43P" }, files: { list: others.map((x) => ({ code: x.file })), join: "bare" } })),
     docs: [k.doc], credit: true });
   if (lc && k?.latestShipment) rows.push(tr
     ? { label: b("Shipped in time", "الشحن في موعده"), ok: kwDay(shippedOn(tr)) <= kwDay(k.latestShipment), detail: renderBi(msg("bankRules.shipped.latest", { type: { docType: tr.type }, shipped: { date: shippedOn(tr) }, latest: { date: k.latestShipment } }), { s }), docs: [tr.id], credit: true }
@@ -411,7 +411,7 @@ export function againstTerms(st: Pick<State, "docs"> & Partial<Pick<State, "orgs
   // bulk on a chartered vessel: a charter party bill of lading says it is subject to a charter party, which the banks
   // don't examine (UCP 600 Art. 22 a, b)
   if (lc && k && s.bulk && tr) rows.push({ label: b("Charter party", "مشارطة الإيجار"), ok: !!tr.charterParty,
-    detail: tr.charterParty ? b(`The bill is subject to the charter party dated ${fmtDate(tr.charterParty, "en")}`, `سند الشحن خاضع لمشارطة الإيجار المؤرخة ${fmtDate(tr.charterParty, "ar")}`)
+    detail: tr.charterParty ? renderBi(msg("bankRules.charterParty", { cp: { docType: "CHARTER" }, on: { date: tr.charterParty } }), { s })
       : b("The bill doesn't state that it is subject to a charter party, as a charter party bill of lading must", "لا يذكر سند الشحن أنه خاضع لمشارطة إيجار، كما يجب أن يذكر سند الشحن الصادر بموجب مشارطة إيجار"),
     docs: [tr.id] });
   // UCP 600 Art. 14 c: original transport documents are presented within 21 days of shipment, unless the credit sets another period
@@ -462,8 +462,7 @@ export function againstTerms(st: Pick<State, "docs"> & Partial<Pick<State, "orgs
     const doc = docOn(s, tr.type);
     rows.push({ label: b("Consignee the credit asks for", "المرسل إليه الذي يطلبه الاعتماد"), ok,
       detail: ok ? renderBi(msg("bankRules.againstTerms.15", { want: { text: want }, ref: { code: `${k.ref}` } }))
-        : ok === false ? b(`${k.ref} asks for the ${lowerFirst(doc.en)} ${want.en}; it is made out ${has?.en ?? ""}. The bank may refuse it: a corrected ${lowerFirst(doc.en)}, or an amendment to the credit, settles it`,
-          `يطلب ${k.ref} أن يكون ${doc.ar} ${want.ar}، وهو صادر ${has?.ar ?? ""}. وقد يرفضه البنك، ويسوّي ذلك تصحيح ${doc.ar} أو تعديل الاعتماد`)
+        : ok === false ? renderBi(msg("bankRules.againstTerms.madeOut", { ref: { code: k.ref }, doc: { text: doc, noun: true }, want: { text: want }, has: { text: has ?? b("", "") } }))
         : !tr.consignee ? fragment(msg("bankRules.againstTerms.16", { ref: { code: `${k.ref}` }, doc: { text: doc, noun: true }, want: { text: want } }))
         : fragment(msg("bankRules.againstTerms.17", { ref: { code: `${k.ref}` }, doc: { text: doc, noun: true }, want: { text: want } })), docs: [tr.id] });
   }
@@ -890,7 +889,7 @@ export function bankOpen(s: Parameters<typeof nextActs>[0], set: Parameters<type
 export function setGoods(s: Pick<Shipment, "goods" | "origin" | "post">): Bi {
   const from = leavesFrom(s as Shipment), to = POSTS[s.post]?.name ?? { en: s.post, ar: s.post };
   const made = s.origin.from && s.origin.from !== s.origin.country ? land(s.origin.country) : undefined;
-  return { en: `${s.goods.en}${made ? `, made in ${made.en}` : ""} · ${from.en} to ${to.en}`, ar: `${s.goods.ar}${made ? `، منشؤها ${made.ar}` : ""} · ${from.ar} إلى ${to.ar}` };
+  return fragment(msg("bank.setGoods", { goods: { text: s.goods }, made: { key: made ? "yes" : "no" }, land: { text: made ?? b("", "") }, from: { text: from }, to: { text: to } }));
 }
 export const setTransport = (docs: Doc[]) => docs.find((d) => (DOC_GROUPS.sea as DocType[]).includes(d.type));
 
@@ -905,8 +904,7 @@ export function setFooter(s: NonNullable<Parameters<typeof docOn>[0]> & Pick<Shi
   // 361, the walks' one-name check on the set's footer, D484)
   const bill = transport ? docOn(s, transport.type) : undefined;
   const parts: Bi[] = [
-    pdf ? { en: `Each document is signed in Sila by the company that sent it, and follows here as it was uploaded. Verify this set at ${verifyAt} with ${setId}, any document by its number or its file, or this PDF by its SHA-256.`, ar: `كل مستند موقّع في صلة من الشركة التي أرسلته، ويرد هنا كما رُفع. تحقق من هذه المجموعة على ${verifyAt} بالمرجع ${setId}، أو من أي مستند برقمه أو بملفه، أو من ملف PDF هذا ببصمته SHA-256.` }
-      : { en: `Each document is signed in Sila by the company that sent it. Verify this set at ${verifyAt} with ${setId}, or any document by its number or its file.`, ar: `كل مستند موقّع في صلة من الشركة التي أرسلته. تحقق من هذه المجموعة على ${verifyAt} بالمرجع ${setId}، أو من أي مستند برقمه أو بملفه.` },
+    renderBi(msg("bank.setFooter.signed", { pdf: { key: pdf ? "yes" : "no" }, at: { code: verifyAt }, id: { code: setId }, sha: { code: "SHA-256" } })),
     lc ? { en: "The bank examines the presentation against the credit.", ar: "يفحص البنك المستندات المقدّمة مقابل الاعتماد." } : { en: "The bank presents the documents as listed.", ar: "يقدّم البنك المستندات كما هي مذكورة." },
   ];
   // (an eBL its holder had switched to paper since: title now passes with the paper originals the carrier issued, R22b)
@@ -914,8 +912,8 @@ export function setFooter(s: NonNullable<Parameters<typeof docOn>[0]> & Pick<Shi
   if (transport?.ebl?.state === "paper") parts.push({ en: "The eBL here is a copy, switched to paper since: title passes with the paper originals the carrier issued in its place.", ar: "سند الشحن الإلكتروني هنا نسخة، وقد حُوّل إلى ورقي بعد ذلك: تنتقل الملكية بالأصول الورقية التي أصدرها الناقل بدلاً منه." });
   else if (transport?.ebl) parts.push({ en: "The eBL here is a copy: title passes only by its transfer in Sila.", ar: "سند الشحن الإلكتروني هنا نسخة: تنتقل الملكية فقط بنقله في صلة." });
   else if (transport && (transport.type === "SWB" || s.billKind === "swb")) parts.push({ en: "The sea waybill is not a document of title: the carrier delivers the goods to the consignee it names, without it being presented.", ar: "مستند الشحن البحري غير القابل للتداول ليس سند ملكية: يسلّم الناقل البضاعة إلى المرسل إليه المسمّى فيه دون تقديمه." });
-  else if (bill && s.originals?.how === "telex") parts.push({ en: `The ${lowerFirst(bill.en)} was surrendered at origin (telex release): no originals follow.`, ar: `سُلّم ${bill.ar} في بلد الشحن (إفراج برقي): لا أصول تتبعه.` });
-  else if (bill) parts.push({ en: `The ${lowerFirst(bill.en)} here is a copy: present the originals on paper${s.originals?.issued ? ` (the full set of ${s.originals.issued})` : ""} where the ${lc ? "credit calls" : "collection calls"} for them.`, ar: `${bill.ar} هنا نسخة: قدّموا الأصول الورقية${s.originals?.issued ? ` (المجموعة الكاملة: ${s.originals.issued})` : ""} حيث ${lc ? "يطلبها الاعتماد" : "يطلبها التحصيل"}.` });
+  else if (bill && s.originals?.how === "telex") parts.push(renderBi(msg("bank.setFooter.telex", { bill: { text: bill, noun: true }, telex: { docType: "TELEX" } })));
+  else if (bill) parts.push(renderBi(msg("bank.setFooter.copy", { bill: { text: bill, noun: true }, issued: { code: s.originals?.issued ? String(s.originals.issued) : "" }, lc: { key: lc ? "yes" : "no" } })));
   return { en: parts.map((p) => p.en).join(" "), ar: parts.map((p) => p.ar).join(" ") };
 }
 
