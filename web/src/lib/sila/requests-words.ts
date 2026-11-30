@@ -27,7 +27,7 @@ export const brokerDeclineTitle = (st: Pick<State, "orgs">, d: { importer: strin
  * "Decline shipment SF-26-01025", "it" with no company before it); an appointment's title names the importer already.
  */
 export const brokerDeclineLine = (st: Pick<State, "orgs">, d: { importer: string; file?: string }): Bi =>
-  d.file ? renderBi(msg("requests.brokerDeclineLine.1", { n: { text: short(st, d.importer) } })) : renderBi(msg("requests.brokerDeclineLine.2"));
+  d.file ? renderBi(msg("requests.brokerDeclineLine.1", { n: { org: d.importer } }), { st }) : renderBi(msg("requests.brokerDeclineLine.2"));
 
 /** An importer's appointment asked of the broker, signed on its day. */
 export const appointmentAskedWords = (from: string): Bi => renderBi(msg("requests.appointmentAskedWords.1", { from: { date: from } }));

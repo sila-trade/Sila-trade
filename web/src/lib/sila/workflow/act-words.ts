@@ -893,7 +893,7 @@ function eblThroughBanks(s: Shipment, st: St, to: string, from: string | undefin
   if (to === holder) return { title: msg("notice.eblHeld.1", { file: { code: s.id } }), body: msg("notice.transferEbl.1", { number: { code: d.number }, from: { org: step.by } }), mail: "ebl" };
   if (byLink(st as never, to) || !partiesOf(s).includes(to)) return SILENT;
   if (holder !== s.importer && to !== s.importer && to !== s.exporter) return SILENT;
-  return { title: msg("notice.transferEbl.2", { moved: { text: eblMovedLast(d) }, file: { code: s.id } }), body: msg("notice.transferEbl.3", { toName: { text: shortOf2(st, holder) } }), mail: null };
+  return { title: msg("notice.transferEbl.2", { moved: { text: eblMovedLast(d) }, file: { code: s.id } }), body: msg("notice.transferEbl.3", { toName: { org: holder } }), mail: null };
 }
 /** The letter of credit its bank issued, or its amendment, as the importer is told it (actions.ts submitDocument). */
 function creditIn(s: Shipment, st: St, to: string, by: string, amended: boolean): Form | typeof SILENT {
@@ -1226,7 +1226,6 @@ export const eblMoved = (e: { form: "to_order" | "straight"; steps: { to: string
 const eblMovedLast = (d: { ebl?: Ebl; consignee?: string }) => { const e = eblOf(d)!; return eblMoved({ form: e.form, steps: e.steps.slice(0, -1) }, d.consignee); };
 /** The file's eBL surrendered for delivery: the document, who surrendered it and to whom. */
 const surrendered = (st: St, s: Shipment) => { const d = eblDocsOf(st, s).find((x) => !!lastEblStep(x, "surrendered")), step = lastEblStep(d, "surrendered"); return d && step ? { d, by: step.by, to: step.to } : undefined; };
-const shortOf2 = (st: Partial<Pick<State, "orgs">>, org: string): Bi => st.orgs?.[org]?.short ?? { en: org, ar: org };
 /** The shipper's answer on the draft eBL, to its issuer: its note, given with it, else whether the eBL can be issued now
  * (both companies verified) or what it waits for. */
 const draftAnswer = (st: St, s: Shipment, now?: number, approved = true): Msg => {
@@ -1525,7 +1524,7 @@ const DONE: Record<string, (s: Shipment, st: St, to: string, by: string, now?: n
     // (from whoever passed it: the seller, or the bank the goods were consigned to, endorsing it on)
     if (to === s.importer) return { title: msg("notice.eblHeld.1", { file: { code: s.id } }), body: msg("notice.transferEbl.1", { number: { code: d.number }, from: { org: eblLastStep(d)?.by ?? by } }), mail: "ebl" };
     if (byLink(st as never, to) || !partiesOf(s).includes(to)) return null;
-    return { title: msg("notice.transferEbl.2", { moved: { text: eblMovedLast(d) }, file: { code: s.id } }), body: msg("notice.transferEbl.3", { toName: { text: shortOf2(st, s.importer) } }), mail: null }; },
+    return { title: msg("notice.transferEbl.2", { moved: { text: eblMovedLast(d) }, file: { code: s.id } }), body: msg("notice.transferEbl.3", { toName: { org: s.importer } }), mail: null }; },
   // (the eBL surrendered, and the surrender accepted: to the file's parties, the line not among them; no e-mail, nor to
   // those on a link)
   "ebl.surrender": (s, st, to) => { const x = surrendered(st, s);

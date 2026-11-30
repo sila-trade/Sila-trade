@@ -413,7 +413,7 @@ export const MESSAGES = {
   "notice.issueBl.2": { en: "Version {version}", ar: "الإصدار {version}", p: { version: "code" } },
   "notice.transferEbl.1": { en: "{number}, from {from}", ar: "{number}، من {from}", p: { number: "code", from: "org" } },
   "notice.transferEbl.2": { en: "eBL {moved} · {file}", ar: "{moved} سند الشحن الإلكتروني · {file}", p: { moved: "text", file: "code" }, moved: true },
-  "notice.transferEbl.3": { en: "Title held by {toName}", ar: "الملكية لدى {toName}", p: { toName: "text" }, moved: true },
+  "notice.transferEbl.3": { en: "Title held by {toName}", ar: "الملكية لدى {toName}", p: { toName: "org" } },
   // (an eBL issued: its number and who holds it, under the title that names it; manual run 10, M142)
   "notice.eblIssued.held": { en: "{number}, held by {holder}", ar: "{number}، لدى {holder}", p: { number: "code", holder: "org" } },
   "notice.eblIssued.heldYou": { en: "{number}, held by you", ar: "{number}، لديكم", p: { number: "code" } },
@@ -2585,8 +2585,8 @@ export const MESSAGES = {
   "agencyRules.gmarkPass": { en: "{number}{hasBody, select, yes { · {body}} other {}}{until, select, none {} other { · valid to {until}}}", ar: "{number}{hasBody, select, yes { · {body}} other {}}{until, select, none {} other { · سارية حتى {until}}}", p: { number: "code", hasBody: "key", body: "text", until: "date" } },
   "agencyRules.numberWith": { en: "{number}{has, select, yes { · {items}} other {}}", ar: "{number}{has, select, yes { · {items}} other {}}", p: { number: "code", has: "key", items: "list" } },
   // (link-words.ts and file-words.ts, D763)
-  "link.linkHeadWords.sharedBy": { en: "Shared with you by {org}", ar: "مشاركة معكم من {org}", p: { org: "text" } },
-  "link.linkHeadWords.documentsFor": { en: "Documents for {org}", ar: "مستندات لـ{org}", p: { org: "text" } },
+  "link.linkHeadWords.sharedBy": { en: "Shared with you by {org}", ar: "مشاركة معكم من {org}", p: { org: "org" } },
+  "link.linkHeadWords.documentsFor": { en: "Documents for {org}", ar: "مستندات لـ{org}", p: { org: "org" } },
   "link.lineIssuesWords.sends": { en: "{line} sends it.", ar: "{fem, select, yes {يرسلها} other {يرسله}} {line}.", p: { line: "text", fem: "key" }, note: "`fem`: the bill's Arabic name is feminine, and the verb agrees with it." },
   "fileWords.alsoToBank": { en: "{bank}, presented with the last of the {lc, select, yes {credit's} other {collection's}} documents", ar: "{bank}، ويُقدَّم مع آخر مستندات {lc, select, yes {الاعتماد} other {التحصيل}}", p: { bank: "text", lc: "key" } },
   "fileWords.toParties": { en: "To {names}", ar: "إلى {names}", p: { names: "list" } },
@@ -2854,7 +2854,7 @@ export const MESSAGES = {
   "requests.brokerDeclineTitle.2": { en: "Decline {n} appointment", ar: "الاعتذار عن تفويض {n}", p: { n: "org" } },
   "brokerWindow.declined": { en: "Declined this shipment on {at}.", ar: "اعتذر عن هذه الشحنة في {at}.", p: { at: "date" } },
   "brokerWindow.declinedWhy": { en: "Declined this shipment on {at}: \"{why}.\"", ar: "اعتذر عن هذه الشحنة في {at}: «{why}».", p: { at: "date", why: "code" } },
-  "requests.brokerDeclineLine.1": { en: "{n} is told, and chooses another broker for it.", ar: "يُبلَّغ {n} بذلك، ويختار مخلّصاً آخر لها.", p: { n: "text" } },
+  "requests.brokerDeclineLine.1": { en: "{n} is told, and chooses another broker for it.", ar: "يُبلَّغ {n} بذلك، ويختار مخلّصاً آخر لها.", p: { n: "org" } },
   "requests.brokerDeclineLine.2": { en: "It is told, and chooses another broker for its shipments.", ar: "يُبلَّغ بذلك، ويختار مخلّصاً آخر لشحناته." },
   "requests.appointmentAskedWords.1": { en: "Asks you to be its customs broker · signed {from}", ar: "تطلب أن تكونوا مخلّصها الجمركي · وُقّع {from}", p: { from: "date" } },
   "requests.arrivalWords.1": { en: "arrived {eta}", ar: "وصلت {eta}", p: { eta: "date" } },

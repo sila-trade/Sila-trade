@@ -84,12 +84,12 @@ export function linkHeadWords(st: Pick<State, "orgs">, s: Shipment, org: Org, { 
     secure: renderBi(msg("link.linkHeadWords.3", { v: { org: org.id } }), { st: { docs: {}, ...st } }),
     title: bank ? org.id === s.bank && s.payment === "lc" ? fragment(msg("link.linkHeadWords.4", { doc: { docType: "LC" }, buyer: { org: s.importer, owns: true } }), { st })
       : org.id === s.bank && s.payment === "cad" ? fragment(msg("link.linkHeadWords.5", { buyer: { org: s.importer, owns: true } }), { st })
-      : renderBi(msg("link.linkHeadWords.sharedBy", { org: { text: short(st, space?.from ?? s.importer) } }))
+      : renderBi(msg("link.linkHeadWords.sharedBy", { org: { org: space?.from ?? s.importer } }), { st })
       // the shipping agent asked only for the delivery order (and its arrival notice) is titled by it: never a forwarder
       // that gives it with its own transport document and freight invoice, whatever it has still to send (manual run 5,
       // M70: the forwarder's page turned "The delivery order" once only that was left)
       : agentOnly(s, org.id) ? b("The delivery order", "إذن التسليم")
-      : renderBi(msg("link.linkHeadWords.documentsFor", { org: { text: short(st, from && st.orgs[from] ? from : s.importer) } })),
+      : renderBi(msg("link.linkHeadWords.documentsFor", { org: { org: from && st.orgs[from] ? from : s.importer } }), { st }),
     openUntil: space?.until ? renderBi(msg("link.linkHeadWords.6", { until: { date: space.until } })) : undefined,
     accepted: org.id === s.exporter && order && orderAnswer(s) === "accepted" ? order.sent ? renderBi(msg("link.linkHeadWords.7", { at: { date: order.at } }))
       : renderBi(msg("link.linkHeadWords.8", { at: { date: order.at } })) : undefined,
