@@ -2573,14 +2573,14 @@ export function endBlAmendment(st: State, a: Actor, shipId: string, reason = "")
   if (was) Object.assign(s.bl, was);
   s.bl.state = "issued";
   delete s.bl.amend;
-  const t = now(), who = orgName(st, a.org);
+  const t = now();
   const asker = st.people[by]?.org;
   if (issuer) {
     addEvent(s, t, renderBi(msg("history.endBlAmendment.1", { who: { org: a.org }, text: { code: `${text}` }, why: { code: `${why}` } }), { st }), nameOf(st, a));
-    tell(st, "blAmendment.ended", { s, number: `${s.bl.number}`, byIssuer: true, to: asker, why: `${why}`, who });
+    tell(st, "blAmendment.ended", { s, number: `${s.bl.number}`, byIssuer: true, to: asker, why: `${why}`, who: a.org });
   } else {
     addEvent(s, t, renderBi(msg("history.endBlAmendment.2", { who: { org: a.org }, text: { code: `${text}` } }), { st }), nameOf(st, a));
-    tell(st, "blAmendment.ended", { s, number: `${s.bl.number}`, byIssuer: false, to: s.bl.issuer, why: `${why}`, who });
+    tell(st, "blAmendment.ended", { s, number: `${s.bl.number}`, byIssuer: false, to: s.bl.issuer, why: `${why}`, who: a.org });
   }
   audit(st, a, wsOf(st, a.org), issuer ? renderBi(msg("audit.endBlAmendment.1", { id: { code: `${s.id}` } })) : renderBi(msg("audit.endBlAmendment.2", { id: { code: `${s.id}` } })));
 }
@@ -2870,13 +2870,13 @@ export function answerOrder(st: State, a: Actor, shipId: string, accept: boolean
 
 /** A change to the order put to the supplier (correctDetails): it hears each term from what to what, to accept or decline. */
 function putOrderChange(st: State, a: Actor, s: Shipment, put: { c: OrderTerms; lines: Bi[] }) {
-  const t = now(), by = orgName(st, a.org);
+  const t = now();
   s.order = { ...orderOf(s)!, change: { at: t, by: a.person, org: a.org, ...put } };
   // (the terms it changes, by name: each from what to what is in what the supplier reads)
   const what = { en: listIn(put.lines.map((x) => lowerFirst(x.en.split(": ")[0])), "en", { and: false }), ar: listIn(put.lines.map((x) => x.ar.split(": ")[0]), "ar", { and: false }) };
   addEvent(s, t, renderBi(msg("history.putOrderChange.1", { sup: { org: s.exporter }, what: { text: what } }), { st }), nameOf(st, a));
   // (what stands; what to do is the e-mail's request, and the screen's step: said once)
-  tell(st, "orderChange.put", { s, byName: by, lines: put.lines });
+  tell(st, "orderChange.put", { s, by: a.org, lines: put.lines });
   audit(st, a, wsOf(st, a.org), renderBi(msg("audit.putOrderChange.1", { id: { code: `${s.id}` }, sup: { org: s.exporter } }), { st }));
 }
 
@@ -2912,9 +2912,8 @@ export function withdrawOrderChange(st: State, a: Actor, shipId: string) {
   need(canWithdrawOrderChange(st, s, a), "no_change", "No change to the order is waiting for the supplier", "لا تغيير في الطلب ينتظر المورد");
   const ch = orderOf(s)?.change;
   delete s.order!.change;
-  const by = orgName(st, a.org);
   addEvent(s, now(), renderBi(msg("history.withdrawOrderChange")), nameOf(st, a));
-  tell(st, "orderChange.withdrawn", { s, byName: by, lines: ch!.lines });
+  tell(st, "orderChange.withdrawn", { s, by: a.org, lines: ch!.lines });
   audit(st, a, wsOf(st, a.org), renderBi(msg("audit.withdrawOrderChange.1", { id: { code: `${s.id}` } })));
 }
 

@@ -227,15 +227,15 @@ export const EVENTS = {
     [...new Set([x.s.forwarder, x.s.agent])].filter((o): o is string => !!o && !!st.orgs[o] && o !== x.by).map((to) => ({ to, title: x.title,
       body: msg("notice.answerOrder.1", { importer: { org: x.s.importer } }), href: "", file: x.s.id, mail: "decision" as const })),
   /** A change to the order put to the supplier: it hears each term from what to what; the order stands until it answers. */
-  "orderChange.put": (_st: unknown, x: { s: Pick<Shipment, "id" | "exporter">; byName: Bi; lines: Bi[] }): EventNotice[] =>
-    [{ to: x.s.exporter, title: msg("notice.putOrderChange.1", { by: { text: x.byName }, file: { code: x.s.id } }), body: msg("notice.putOrderChange.stands"), href: "", file: x.s.id, mail: "order_change", lines: x.lines }],
+  "orderChange.put": (_st: unknown, x: { s: Pick<Shipment, "id" | "exporter">; by: string; lines: Bi[] }): EventNotice[] =>
+    [{ to: x.s.exporter, title: msg("notice.putOrderChange.1", { by: { org: x.by }, file: { code: x.s.id } }), body: msg("notice.putOrderChange.stands"), href: "", file: x.s.id, mail: "order_change", lines: x.lines }],
   /** The supplier answered it: the importer, and the party that made the change, hear the answer with the terms. */
   "orderChange.answered": (st: Pick<State, "orgs">, x: { s: Pick<Shipment, "id" | "importer">; by: string; title: Bi; accepted: boolean; why: string; lines: Bi[] }): EventNotice[] =>
     [...new Set([x.s.importer, x.by].filter((o) => !!st.orgs[o]))].map((to) => ({ to, title: x.title,
       body: x.accepted ? msg("notice.answerOrderChange.follows") : fragment(msg("act.answerOrderChange.1", { why: { code: x.why } })), href: "", file: x.s.id, mail: "decision" as const, lines: x.lines })),
   /** The importer's side withdrew it before the supplier answered: the order stands as accepted. */
-  "orderChange.withdrawn": (_st: unknown, x: { s: Pick<Shipment, "id" | "exporter">; byName: Bi; lines: Bi[] }): EventNotice[] =>
-    [{ to: x.s.exporter, title: msg("notice.withdrawOrderChange.1", { by: { text: x.byName }, file: { code: x.s.id } }), body: msg("notice.withdrawOrderChange.2"), href: "", file: x.s.id, mail: "update", lines: x.lines }],
+  "orderChange.withdrawn": (_st: unknown, x: { s: Pick<Shipment, "id" | "exporter">; by: string; lines: Bi[] }): EventNotice[] =>
+    [{ to: x.s.exporter, title: msg("notice.withdrawOrderChange.1", { by: { org: x.by }, file: { code: x.s.id } }), body: msg("notice.withdrawOrderChange.2"), href: "", file: x.s.id, mail: "update", lines: x.lines }],
   /** An importer asked a brokerage to act for it (with the shipments that wait for it, each a line of the e-mail). */
   "appointment.asked": (st: State, x: { importer: string; broker: string; asked: Shipment[] }): EventNotice[] =>
     [{ to: x.broker, title: msg("notice.appointmentAsked.1", { importer: { org: x.importer } }), body: msg("notice.appointmentAsked.body", { files: { key: x.asked.length ? "yes" : "no" } }),
@@ -391,10 +391,10 @@ export const EVENTS = {
     [{ to: x.bank, title: msg("notice.nameBank.2", { org: { org: x.by, role: true }, what: { text: x.what } }), body: fileLine(x.s), href: "", file: x.s.id }],
   /** An amendment to a bill issued in Sila ended: the issuer declined it (the one who asked hears why), or the one who
    * asked withdrew it (the issuer hears). */
-  "blAmendment.ended": (_st: unknown, x: { s: Pick<Shipment, "id">; number: string; byIssuer: boolean; to?: string; why: string; who: Bi }): EventNotice[] =>
+  "blAmendment.ended": (_st: unknown, x: { s: Pick<Shipment, "id">; number: string; byIssuer: boolean; to?: string; why: string; who: string }): EventNotice[] =>
     !x.to ? [] : [x.byIssuer
       ? { to: x.to, title: msg("notice.endBlAmendment.1", { number: { code: x.number } }), body: msg("notice.endBlAmendment.2", { why: { code: x.why } }), href: "", file: x.s.id, mail: "decision" }
-      : { to: x.to, title: msg("notice.endBlAmendment.3", { number: { code: x.number } }), body: msg("notice.endBlAmendment.4", { who: { text: x.who } }), href: "", file: x.s.id, mail: "update" }],
+      : { to: x.to, title: msg("notice.endBlAmendment.3", { number: { code: x.number } }), body: msg("notice.endBlAmendment.4", { who: { org: x.who } }), href: "", file: x.s.id, mail: "update" }],
   /** A file opened: the broker it was given to at once, and the importer it was opened for, hear of it (one only asked
    * hears of it in the ask, and gets it once it accepts). */
   "file.opened": (_st: unknown, x: { s: Pick<Shipment, "id" | "importer" | "broker" | "goods">; by: string }): EventNotice[] => [
