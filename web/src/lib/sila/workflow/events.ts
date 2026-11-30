@@ -1,8 +1,8 @@
 import type { Bi } from "../../i18n";
 import { msg, type Words } from "../msg";
 import type { MailKind } from "../mail";
-import { OPERATOR } from "../gov";
-import type { BankSet, ChecklistItem, Org, Person, Shipment, State, Ws } from "../types";
+import { CUSTOMS, OPERATOR } from "../gov";
+import type { BankSet, ChecklistItem, Mandate, Org, Person, Shipment, State, Ws } from "../types";
 import { itemsNamed } from "../catalog";
 
 // The event table (docs/build/CONSOLIDATION-ROADMAP.md, phase 2): what happens to a company on Sila that is not an act
@@ -77,6 +77,19 @@ export const EVENTS = {
     [{ to: x.org, title: x.late ? msg("act.overdueOn", { late: { n: x.late }, file: { code: x.s.id } }) : msg("act.remindDue.1", { id: { code: x.s.id } }),
       body: msg("check.validity.pass", { certs: { list: itemsNamed(x.s, x.items).map((n, i) => (i ? { text: n, noun: true as const } : { text: n })), join: "bare" } }),
       href: "", file: x.s.id, mail: "reminder" }],
+  /** An appointment in force ended: the other side hears it, by e-mail too (an importer, to name another broker for its
+   * files not yet declared; manual run E2). */
+  "appointment.ended": (_st: unknown, x: { m: Pick<Mandate, "importer" | "broker">; by: string; byName: Bi }): EventNotice[] => x.by === x.m.broker
+    ? [{ to: x.m.importer, title: msg("notice.endMandate.1", { by: { text: x.byName } }), body: msg("notice.endMandate.2"), href: "/trade/partners/", mail: "appointment_answered" }]
+    : [{ to: x.m.broker, title: msg("notice.endMandate.3", { by: { text: x.byName } }), body: msg("notice.endMandate.4"), href: "/broker/", mail: "appointment_answered" }],
+  /** A broker came off a file not yet declared (its appointment ended, or one nobody signed was withdrawn): the importer
+   * hears the file waits for a broker again (Common Customs Law, Art. 108-110). */
+  "broker.off": (_st: unknown, x: { s: Pick<Shipment, "id" | "importer">; broker: string }): EventNotice[] =>
+    [{ to: x.s.importer, title: msg("notice.brokerOff.1", { file: { code: x.s.id } }), body: msg("notice.brokerOff.2", { broker: { org: x.broker, owns: true } }), href: "", file: x.s.id, mail: "update" }],
+  /** Sila's staff cleared every file of a sandbox: each company that worked on them in Sila hears why, and customs too
+   * where a file had reached it; each opens its own workspace. */
+  "files.cleared": (_st: unknown, x: { told: string[]; customs: boolean; why: string }): EventNotice[] =>
+    [...x.told, ...(x.customs ? [CUSTOMS] : [])].map((to) => ({ to, title: msg("notice.clearFiles.1"), body: msg("act.clearFiles.1", { why: { code: x.why } }), href: (ws: Ws) => `/${ws}/` })),
 } as const;
 
 export type EventKey = keyof typeof EVENTS;

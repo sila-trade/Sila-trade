@@ -3276,9 +3276,7 @@ export function clearFiles(st: State, a: Actor, reason: string) {
     const r = removeFile(st, s);
     r.docs.forEach((x) => out.docs.add(x)); r.files.forEach((x) => out.files.add(x)); r.mails.forEach((x) => out.mails.add(x));
   }
-  const note = renderBi(msg("act.clearFiles.1", { why: { code: `${why}` } }));
-  for (const o of told) notify(st, wsOf(st, o), o, msg("notice.clearFiles.1"), note, `/${wsOf(st, o)}/`);
-  if (shared) notify(st, "customs", CUSTOMS, msg("notice.clearFiles.1"), note, "/customs/");
+  tell(st, "files.cleared", { told: [...told], customs: shared, why });
   audit(st, a, "admin", renderBi(msg("audit.clearFiles.1", { n: { code: `${n}` }, why: { code: `${why}` } })));
   return { docs: [...out.docs].sort(), files: [...out.files].sort(), mails: [...out.mails].sort() };
 }
@@ -5870,11 +5868,7 @@ export function endMandate(st: State, a: Actor, id: string) {
   audit(st, a, wsOf(st, a.org), renderBi(msg("audit.endMandate.2", { id: { code: `${id}` } })));
   // the other side is told, by e-mail too: an importer, to name another broker for its files not yet declared (manual
   // run E2: the brokerage ended it, the importer's files lost their broker, and the importer heard of it only in Sila)
-  const by = orgName(st, a.org);
-  if (a.org === m.broker) notify(st, "trade", m.importer, msg("notice.endMandate.1", { by: { text: by } }),
-    msg("notice.endMandate.2"), "/trade/partners/", { mail: "appointment_answered" });
-  else notify(st, "broker", m.broker, msg("notice.endMandate.3", { by: { text: by } }),
-    msg("notice.endMandate.4"), "/broker/", { mail: "appointment_answered" });
+  tell(st, "appointment.ended", { m, by: a.org, byName: orgName(st, a.org) });
 }
 
 /**
@@ -5888,8 +5882,7 @@ function brokerOff(st: State, importer: string, broker: string) {
   for (const s of st.shipments.filter((x) => x.importer === importer && x.awaitingBroker === broker && x.broker !== broker && !x.cancelled && !isDeclared(x))) {
     delete s.awaitingBroker; delete s.brokerAskedAt;
     addEvent(s, now(), renderBi(msg("history.brokerOff.asked", { broker: { org: broker } }), { st }), b("Sila", "صلة"));
-    notify(st, "trade", importer, msg("notice.brokerOff.1", { file: { code: `${s.id}` } }),
-      msg("notice.brokerOff.2", { broker: { org: broker, owns: true } }), fileHref("trade", s.id), { mail: "update" });
+    tell(st, "broker.off", { s, broker });
   }
   for (const s of st.shipments.filter((x) => x.importer === importer && x.broker === broker && !x.cancelled && !isDeclared(x))) {
     for (const it of s.checklist) {
@@ -5905,8 +5898,7 @@ function brokerOff(st: State, importer: string, broker: string) {
       delete s.declaration.preparedBy; delete s.declaration.preparedAt;
       addEvent(s, now(), renderBi(msg("history.brokerOff.2", { broker: { org: broker } }), { st }), b("Sila", "صلة"), "gov");
     }
-    notify(st, "trade", importer, msg("notice.brokerOff.1", { file: { code: `${s.id}` } }),
-      msg("notice.brokerOff.2", { broker: { org: broker, owns: true } }), fileHref("trade", s.id), { mail: "update" });
+    tell(st, "broker.off", { s, broker });
   }
 }
 
