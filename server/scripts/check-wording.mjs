@@ -103,9 +103,35 @@ const callsComposed = (src) => {
   return n;
 };
 const composedIn = (src) => callsComposed(src) + [...src.matchAll(OBJ)].length;
+// the core: history lines with words of their own, an addEvent whose action (its third argument) is written in place,
+// "b(\"Declaration sheet prepared\", …)", rather than a message: the demo's copy of a line had drifted from the
+// command's in Arabic ("أُعدّ البيان", "أُعدّت ورقة البيان"; 30 November)
+const argsAt = (src, i) => {
+  const out = []; let depth = 1, cur = "";
+  while (i < src.length && depth) {
+    const c = src[i];
+    if (c === '"' || c === "'") { let j = i + 1; while (j < src.length && src[j] !== c) { if (src[j] === "\\") j++; j++; } cur += src.slice(i, j + 1); i = j + 1; continue; }
+    if (c === "`") { let j = i + 1, inner = 0; while (j < src.length && !(src[j] === "`" && !inner)) { if (src[j] === "\\") j++; else if (src[j] === "$" && src[j + 1] === "{") { inner++; j++; } else if (src[j] === "}" && inner) inner--; j++; } cur += src.slice(i, j + 1); i = j + 1; continue; }
+    if ("([{".includes(c)) depth++; else if (")]}".includes(c)) depth--;
+    if (depth === 1 && c === ",") { out.push(cur); cur = ""; } else if (depth) cur += c;
+    i++;
+  }
+  out.push(cur);
+  return out;
+};
+// (a message's own values aside: what is inside msg( … ) is the catalogue's)
+const withoutMessages = (x) => { let y = x, z; while ((z = y.replace(/\bmsg\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)/g, "msg()")) !== y) y = z; return y; };
+const ownHistoryIn = (src) => [...src.matchAll(/\baddEvent\(/g)].filter((m) => !/function\s*$/.test(src.slice(Math.max(0, m.index - 12), m.index)))
+  .filter((m) => /\b(?:b|tx)\(|`/.test(withoutMessages(argsAt(src, m.index + m[0].length)[2] ?? ""))).length;
 const nowComposed = Object.fromEntries(files(path.join(root, CORE)).filter((f) => !/msg(-format|-catalogue)?\.ts$|\.test\.ts$/.test(f))
   .map((f) => [path.relative(root, f), composedIn(fs.readFileSync(f, "utf8"))]).filter(([, n]) => n));
 const totalComposed = Object.values(nowComposed).reduce((a, b) => a + b, 0);
+const nowHistory = Object.fromEntries(files(path.join(root, CORE)).filter((f) => !/msg(-format|-catalogue)?\.ts$|\.test\.ts$/.test(f))
+  .map((f) => [path.relative(root, f), ownHistoryIn(fs.readFileSync(f, "utf8"))]).filter(([, n]) => n));
+const totalHistory = Object.values(nowHistory).reduce((a, b) => a + b, 0);
+// (HISTORY=1 lists them, each by its line)
+if (process.env.HISTORY) for (const f of files(path.join(root, CORE))) { const src = fs.readFileSync(f, "utf8");
+  for (const m of src.matchAll(/\baddEvent\(/g)) { const a = argsAt(src, m.index + m[0].length)[2] ?? ""; if (!/function\s*$/.test(src.slice(Math.max(0, m.index - 12), m.index)) && /\b(?:b|tx)\(|`/.test(withoutMessages(a))) console.log(`${path.relative(root, f)}:${src.slice(0, m.index).split("\n").length}: ${withoutMessages(a).trim().replace(/\s+/g, " ").slice(0, 140)}`); } }
 // the core: counts built by hand, a plural's ending picked by the number ("document${n > 1 ? "s" : ""}"), an Arabic
 // count's word picked or written after the number ("${n} مستندات", "n === 1 ? "مستند واحد" : …"), where the catalogue's
 // count message says it in every form (msg.ts countOf): "11 مستندات" and "2 مرات" were said this way
@@ -136,13 +162,16 @@ const wasComposed = was.composed ?? { total: totalComposed, files: nowComposed }
 const totalMoved = (fs.readFileSync(path.join(root, CORE, "msg-catalogue.ts"), "utf8").match(/\bmoved: true\b/g) ?? []).length;
 const wasMoved = was.moved ?? totalMoved;
 const overComposed = Object.entries(nowComposed).filter(([f, n]) => n > (wasComposed.files[f] ?? 0));
+const wasHistory = was.history ?? { total: totalHistory, files: nowHistory };
+const overHistory = Object.entries(nowHistory).filter(([f, n]) => n > (wasHistory.files[f] ?? 0));
 
 for (const [f, t] of own) console.error(`${f}: ${t.length} texts of its own ("${t[0].slice(0, 60)}"…): put them in a word module in ${CORE} (or a function of the file's state there) and draw them from it`);
 for (const [f, n] of overPlaced) console.error(`${f}: ${n} texts naming a port, airport, flight or sailing, ${wasPlaced.files[f] ?? 0} allowed: take them from ${CORE}/mode-words.ts by the file's mode`);
 for (const [f, n] of overComposed) console.error(`${f}: ${n} sentences composed by hand, ${wasComposed.files[f] ?? 0} allowed: say it as a message in ${CORE}/msg-catalogue.ts with its values (msg.ts), never a template`);
 for (const [f, n] of overCounts) console.error(`${f}: ${n} counts built by hand, ${wasCounts.files[f] ?? 0} allowed: say a count with countOf (${CORE}/msg.ts), the catalogue's count message for its noun`);
 if (totalMoved > wasMoved) console.error(`${CORE}/msg-catalogue.ts: ${totalMoved} messages moved as written, ${wasMoved} allowed: write a new message with typed values (doc, org, n, date), never words made in code`);
-if (own.length || overPlaced.length || overComposed.length || overCounts.length || totalMoved > wasMoved) process.exit(1);
+for (const [f, n] of overHistory) console.error(`${f}: ${n} history lines with words of their own, ${wasHistory.files[f] ?? 0} allowed: give addEvent a message from ${CORE}/msg-catalogue.ts (the command's own, where one says it)`);
+if (own.length || overPlaced.length || overComposed.length || overCounts.length || overHistory.length || totalMoved > wasMoved) process.exit(1);
 if (process.argv.includes("--update")) {
   const sort = (o) => Object.fromEntries(Object.entries(o).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])));
   fs.writeFileSync(BASELINE, `${JSON.stringify({
@@ -150,10 +179,11 @@ if (process.argv.includes("--update")) {
     placed: { total: totalPlaced, files: sort(nowPlaced) },
     composed: { total: totalComposed, files: sort(nowComposed) },
     counts: { total: totalCounts, files: sort(nowCounts) },
+    history: { total: totalHistory, files: sort(nowHistory) },
     moved: totalMoved,
   }, null, 1)}\n`);
-  console.log(`wording baseline recorded: ${totalPlaced} core texts naming a transport place, ${totalComposed} sentences composed by hand, ${totalCounts} counts built by hand, ${totalMoved} messages moved as written`);
+  console.log(`wording baseline recorded: ${totalPlaced} core texts naming a transport place, ${totalComposed} sentences composed by hand, ${totalCounts} counts built by hand, ${totalHistory} history lines with words of their own, ${totalMoved} messages moved as written`);
   process.exit(0);
 }
-const fell = (wasPlaced.total ?? totalPlaced) - totalPlaced, fewer = (wasComposed.total ?? totalComposed) - totalComposed, counted = (wasCounts.total ?? totalCounts) - totalCounts, typed = wasMoved - totalMoved;
-console.log(`wording ok: no screen holds text of its own; ${totalPlaced} core texts naming a transport place${fell > 0 ? ` (${fell} fewer than recorded)` : ""}; ${totalComposed} sentences composed by hand${fewer > 0 ? ` (${fewer} fewer than recorded)` : ""}; ${totalCounts} counts built by hand${counted > 0 ? ` (${counted} fewer than recorded)` : ""}; ${totalMoved} messages moved as written${typed > 0 ? ` (${typed} fewer than recorded)` : ""}${fell > 0 || fewer > 0 || counted > 0 || typed > 0 ? ": run with --update to hold the gain" : ""}`);
+const fell = (wasPlaced.total ?? totalPlaced) - totalPlaced, fewer = (wasComposed.total ?? totalComposed) - totalComposed, counted = (wasCounts.total ?? totalCounts) - totalCounts, typed = wasMoved - totalMoved, historyFell = (wasHistory.total ?? totalHistory) - totalHistory;
+console.log(`wording ok: no screen holds text of its own; ${totalPlaced} core texts naming a transport place${fell > 0 ? ` (${fell} fewer than recorded)` : ""}; ${totalComposed} sentences composed by hand${fewer > 0 ? ` (${fewer} fewer than recorded)` : ""}; ${totalCounts} counts built by hand${counted > 0 ? ` (${counted} fewer than recorded)` : ""}; ${totalHistory} history lines with words of their own${historyFell > 0 ? ` (${historyFell} fewer than recorded)` : ""}; ${totalMoved} messages moved as written${typed > 0 ? ` (${typed} fewer than recorded)` : ""}${fell > 0 || fewer > 0 || counted > 0 || historyFell > 0 || typed > 0 ? ": run with --update to hold the gain" : ""}`);

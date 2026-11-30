@@ -1141,7 +1141,7 @@ export function createShipment(st: State, a: Actor, d: NewShipment): string {
   applyInvoice(st, s, [...s.checklist]);
   paymentDates(st, s);
   if (s.asked) { s.asked = s.asked.filter((r) => s.checklist.some((i) => i.rule === r)); if (!s.asked.length) delete s.asked; }
-  addEvent(s, now(), b("Shipment file opened, with its list of documents", "فُتح ملف الشحنة مع قائمة مستنداته"), nameOf(st, a));
+  addEvent(s, now(), renderBi(msg("history.createShipment")), nameOf(st, a));
   // the file's appointment item holds the importer's appointment of its broker in force once the broker takes the file
   // (attachAppointment): one signature covers every shipment given to that broker
   if (d.share && s.broker) shareOpened(st, s, a);
@@ -2808,7 +2808,7 @@ export function confirmCodes(st: State, a: Actor, shipId: string) {
   need(isFileBroker(s, a), "not_the_broker", "Only the file's broker confirms the codes", "لا يؤكد الرموز إلا مخلّص الملف");
   if (s.codes) return;
   s.codes = { by: a.person, at: now() };
-  addEvent(s, now(), b("HS codes confirmed against Kuwait's tariff", "أُكّدت رموز النظام المنسق مقابل التعرفة الكويتية"), nameOf(st, a));
+  addEvent(s, now(), renderBi(msg("history.confirmCodes")), nameOf(st, a));
   tellParties(st, s, a.org, msg("notice.confirmCodes.1", { file: { code: s.id } }), msg("notice.addDocument.1", { org: { org: a.org } }));
   audit(st, a, wsOf(st, a.org), renderBi(msg("audit.confirmCodes.1", { id: { code: `${s.id}` } })));
 }
@@ -2981,7 +2981,7 @@ export function withdrawOrderChange(st: State, a: Actor, shipId: string) {
   const ch = orderOf(s)?.change;
   delete s.order!.change;
   const by = orgName(st, a.org);
-  addEvent(s, now(), b("The change to the order was withdrawn", "سُحب التغيير في الطلب"), nameOf(st, a));
+  addEvent(s, now(), renderBi(msg("history.withdrawOrderChange")), nameOf(st, a));
   notify(st, wsOf(st, s.exporter), s.exporter, msg("notice.withdrawOrderChange.1", { by: { text: by }, file: { code: s.id } }),
     msg("notice.withdrawOrderChange.2"), fileHref(wsOf(st, s.exporter), s.id), { mail: "update", lines: ch!.lines });
   audit(st, a, wsOf(st, a.org), renderBi(msg("audit.withdrawOrderChange.1", { id: { code: `${s.id}` } })));
@@ -3530,7 +3530,7 @@ export function correctDetails(st: State, a: Actor, shipId: string, c: Correctio
     // a draft in the making follows: a sea waybill is straight to its consignee, never the shipper's order; a bill of
     // lading to order, as drafted
     // a draft eBL in the making goes: a paper bill or a sea waybill is uploaded as the line or forwarder issued it
-    if (s.bl && !s.bl.doc && c.billKind !== "ebl") { delete s.bl; addEvent(s, now(), b("The draft eBL is dropped: the bill is now uploaded as issued", "أُلغيت مسودة سند الشحن الإلكتروني: تُرفع سند الشحن الآن كما صدرت"), nameOf(st, a)); }
+    if (s.bl && !s.bl.doc && c.billKind !== "ebl") { delete s.bl; addEvent(s, now(), renderBi(msg("history.correctDetails.draftDropped")), nameOf(st, a)); }
     changed.push(b("transport document", "مستند النقل"));
   }
   if (telexNow) {
@@ -3636,7 +3636,7 @@ export function correctDetails(st: State, a: Actor, shipId: string, c: Correctio
   const reprepare = s.declaration.state === "draft" && changed.some((x) => onSheet.includes(x.en));
   if (reprepare) {
     s.declaration = { ...s.declaration, state: "not_ready", preparedBy: undefined, preparedAt: undefined };
-    addEvent(s, now(), b("The declaration is to be prepared again: the file's details changed after it was prepared", "يُعَدّ البيان مجدداً: تغيّرت تفاصيل الملف بعد إعداده"), b("Sila", "صلة"), "gov");
+    addEvent(s, now(), renderBi(msg("history.correctDetails.prepareAgain")), b("Sila", "صلة"), "gov");
   }
   // (the goods' codes, each one changed from what to what: a classification is on record by its codes, never only by the
   // goods' new name; run G, 10 November: the broker's change read "Details corrected: goods")
@@ -3799,13 +3799,13 @@ export function setShared(st: State, a: Actor, shipId: string, shared: boolean) 
   // the consent given as the file opened, to send it as the broker accepts, withdrawn before they do
   if (!shared && s.customs.shareOnAccept && !s.customs.shared) {
     delete s.customs.shareOnAccept;
-    addEvent(s, now(), b("Not to go to customs when the broker accepts", "لن يُرسل إلى الجمارك عند قبول المخلّص"), nameOf(st, a), "gov");
+    addEvent(s, now(), renderBi(msg("history.setShared.notOnAccept")), nameOf(st, a), "gov");
     return;
   }
   if (s.customs.shared === shared) return;
   s.customs.shared = shared;
   if (shared) { s.customs.sharedAt = now(); s.customs.sharedBy = a.person; }
-  addEvent(s, now(), shared ? b("To customs before arrival", "إلى الجمارك قبل الوصول") : b("Withdrawn from customs", "سُحب من الجمارك"), nameOf(st, a), "gov");
+  addEvent(s, now(), renderBi(msg("history.setShared", { shared: { key: shared ? "yes" : "no" } })), nameOf(st, a), "gov");
   // only a desk the file had reached hears of it again, or that it is withdrawn; consent alone sends nothing
   const reached = [...(s.customs.reachedAt ? [CUSTOMS] : []), ...(s.customs.agencies ?? [])];
   for (const o of reached) {
@@ -3978,8 +3978,7 @@ export function setDistribution(st: State, a: Actor, shipId: string, auto: boole
   need(canSetDistribution(st, a, s), "not_importer", "Only the importer decides how its documents go out", "لا يقرّر طريقة إرسال المستندات إلا المستورد");
   if (!!s.autoRelease === auto) return;
   if (auto) s.autoRelease = { by: a.person, at: now() }; else delete s.autoRelease;
-  addEvent(s, now(), auto ? b("Documents go to the parties automatically as they come in", "تُرسل المستندات إلى الأطراف تلقائياً عند وصولها")
-    : b("Documents wait for the importer to send them", "تنتظر المستندات أن يرسلها المستورد"), nameOf(st, a));
+  addEvent(s, now(), renderBi(msg("history.setDistribution", { auto: { key: auto ? "yes" : "no" } })), nameOf(st, a));
   audit(st, a, wsOf(st, a.org), auto ? renderBi(msg("audit.setDistribution.1", { id: { code: `${s.id}` } })) : renderBi(msg("audit.setDistribution.2", { id: { code: `${s.id}` } })));
   distribute(st, s);
 }
@@ -6667,7 +6666,7 @@ export function prepareDeclaration(st: State, a: Actor, shipId: string) {
   const s = ship(st, shipId);
   const open = needNone(prepareBlockers(st, s, a));
   s.declaration = { ...s.declaration, state: "draft", preparedBy: a.person, preparedAt: now() };
-  addEvent(s, now(), b("Declaration sheet prepared", "أُعدّت ورقة البيان"), nameOf(st, a), "gov");
+  addEvent(s, now(), renderBi(msg("history.prepareDeclaration")), nameOf(st, a), "gov");
   goneAhead(st, s, a, "prepare", open);
   // prepared by someone without the licence: the brokerage's licensed brokers approve it, and hear of it
   if (!isLicensed(st.people[a.person])) for (const p of Object.values(st.people).filter((x) => x.org === a.org && isLicensed(x)))
@@ -6679,7 +6678,7 @@ export function approveDeclaration(st: State, a: Actor, shipId: string) {
   const s = ship(st, shipId);
   const open = needNone(approveBlockers(st, s, a));
   s.declaration = { ...s.declaration, state: "approved", approvedBy: a.person, approvedAt: now() };
-  addEvent(s, now(), b("Declaration approved by the licensed broker", "اعتمد المخلّص المرخّص البيان"), nameOf(st, a), "gov");
+  addEvent(s, now(), renderBi(msg("history.approveDeclaration")), nameOf(st, a), "gov");
   // approved past what only flags (a difference a check found, a reading its sender hasn't confirmed, a document the
   // importer chose to add): the file records it, for customs to read beside the declaration
   goneAhead(st, s, a, "approve", open.filter((x) => !["not_arrived", "no_delivery_order"].includes(x.code)));
@@ -6738,7 +6737,7 @@ export function recordRelease(st: State, a: Actor, shipId: string, d: { on?: str
   need(!d.on || !s.declaration.approvedAt || kwDay(d.on) >= kwDay(s.declaration.approvedAt), "before_approval", "Customs releases the goods after the declaration is approved: give a day from then", "تفرج الجمارك عن البضاعة بعد اعتماد البيان: أدخلوا يوماً من ذلك الحين");
   need(!ref || /^[A-Z0-9][A-Z0-9/.-]{2,39}$/.test(ref), "bad_ref", "The customs reference is letters and numbers as the customs system shows it", "مرجع الجمارك حروف وأرقام كما يظهر في النظام الجمركي");
   s.declaration.release = { ...(ref ? { ref } : {}), on: d.on ?? t, by: a.person, org: a.org, at: t };
-  const what = ref ? renderBi(msg("act.recordRelease.1", { ref: { code: `${ref}` } })) : b("Released by customs", "أفرجت الجمارك عن البضاعة");
+  const what = renderBi(msg("act.recordRelease.1", { ref: { code: ref ?? "" } }));
   addEvent(s, t, what, nameOf(st, a), "gov");
   // (the act whole in the title, the line customs' reference or the file: the line said the title again)
   tellDeclarant(st, s, a.org, msg("notice.recordRelease.1", { org: { org: a.org, role: true }, file: { code: s.id } }),
@@ -6824,7 +6823,7 @@ export function recordStep(st: State, a: Actor, shipId: string, step: string, d:
 /** The goods became free to sell with the last step: the importer and its broker hear it once. */
 function tellIfFree(st: State, s: Shipment, wasFree: boolean) {
   if (wasFree || endingOf(st, s).find((x) => x.id === "free")?.state !== "done") return;
-  addEvent(s, now(), b("Free to sell: released, received, every hold and obligation met", "حرة للبيع: أُفرج عنها واستُلمت واستُوفي كل قيد والتزام"), b("Sila", "صلة"), "gov");
+  addEvent(s, now(), renderBi(msg("history.recordStep.free")), b("Sila", "صلة"), "gov");
   for (const p of new Set([s.importer, s.broker].filter((x): x is string => !!x))) notify(st, wsOf(st, p), p, msg("notice.tellIfFree.1", { file: { code: s.id } }), msg("notice.tellIfFree.2", { goods: { text: s.goods } }), fileHref(wsOf(st, p), s.id), { mail: "update" });
 }
 
@@ -6926,7 +6925,7 @@ export function answerQuestion(st: State, a: Actor, shipId: string, qid: string,
   const it = s.checklist.find((i) => i.question === qid);
   if (it && isOpen(it)) s.checklist = s.checklist.filter((i) => i !== it); // answered in words: the extra item is no longer needed
   const by = q.org ? st.orgs[q.org]?.short : undefined;
-  addEvent(s, now(), by ? renderBi(msg("history.answerQuestion.1", { by: { text: by } })) : b("Customs question answered", "أُجيب عن سؤال الجمارك"), nameOf(st, a), "gov");
+  addEvent(s, now(), renderBi(msg("history.answerQuestion.1", { by: { text: by ?? b("Customs", "الجمارك") } })), nameOf(st, a), "gov");
   tellAsker(st, s, q, renderBi(msg("notice.answerQuestion.1", { id: { code: `${s.id}` }, text: { text: text } })));
 }
 
@@ -7243,7 +7242,7 @@ export function markReviewed(st: State, a: Actor, shipId: string) {
   need(!s.cancelled, "cancelled", "The importer cancelled the file: there is nothing to review", "ألغى المستورد الملف: لا شيء للمراجعة");
   if (s.customs.reviewed) return;
   s.customs.reviewed = { by: a.person, at: now() };
-  addEvent(s, now(), b("Reviewed by customs before arrival", "راجعته الجمارك قبل الوصول"), { ...b("Customs", "الجمارك"), org: a.org }, "gov");
+  addEvent(s, now(), renderBi(msg("history.markReviewed")), { ...b("Customs", "الجمارك"), org: a.org }, "gov");
   // (the act whole in the title, the line the file: the line said the title again)
   tellDeclarant(st, s, a.org, msg("notice.markReviewed.1", { file: { code: s.id } }), fileLine(s), undefined, "customs.review");
   audit(st, a, "customs", renderBi(msg("audit.markReviewed.1", { id: { code: `${s.id}` } })), s.post);
@@ -7254,7 +7253,7 @@ export function undoReview(st: State, a: Actor, shipId: string) {
   const s = ship(st, shipId);
   need(canUndoReview(s, a), "not_yours", "Only the officer who marked it reviewed takes the mark back, the same day", "لا يسحب علامة المراجعة إلا الموظف الذي وضعها، في اليوم نفسه");
   delete s.customs.reviewed;
-  addEvent(s, now(), b("Customs took back its review mark", "سحبت الجمارك علامة المراجعة"), { ...b("Customs", "الجمارك"), org: a.org }, "gov");
+  addEvent(s, now(), renderBi(msg("history.undoReview")), { ...b("Customs", "الجمارك"), org: a.org }, "gov");
   audit(st, a, "customs", renderBi(msg("audit.undoReview.1", { id: { code: `${s.id}` } })), s.post);
 }
 

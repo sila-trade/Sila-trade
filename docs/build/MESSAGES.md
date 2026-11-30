@@ -296,7 +296,7 @@ for the file's particulars.
 | The document you asked for is in | وصل المستند الذي طلبتموه | notice only |
 | Your question was answered | أُجيب عن سؤالكم | notice only |
 
-## To the forwarder (71)
+## To the forwarder (73)
 
 | English | Arabic | E-mail |
 |---|---|---|
@@ -344,6 +344,8 @@ for the file's particulars.
 | Amendment asked on bill of lading {ref} · {file} | طُلب تعديل سند الشحن {ref} · {file} | bill_of_lading |
 | B/L needs correction · {file} | سند الشحن بحاجة إلى تصحيح · {file} | correction |
 | B/L: an amended copy is asked · {file} | سند الشحن: مطلوب نسخة معدّلة · {file} | correction |
+| Book the carriage | احجزوا الشحن | notice only |
+| Book the carriage · {file} | احجزوا الشحن · {file} | update |
 | Cancelled · {file} | أُلغي · {file} | update |
 | Codes confirmed · {file} | أُكّدت الرموز · {file} | notice only |
 | Delivery order needs correction · {file} | إذن التسليم بحاجة إلى تصحيح · {file} | correction |
@@ -740,7 +742,7 @@ for the file's particulars.
 | Sea waybill: an amended copy is asked · {file} | مستند الشحن البحري: مطلوب نسخة معدّلة · {file} | correction |
 | The goods changed: revise the draft eBL · {file} | تغيّرت البضاعة: عدّلوا مسودة سند الشحن الإلكتروني · {file} | bill_of_lading |
 
-## To the supplier (159)
+## To the supplier (160)
 
 | English | Arabic | E-mail |
 |---|---|---|
@@ -786,6 +788,7 @@ for the file's particulars.
 | {name} needs your commercial invoice · {file} | {name} تطلب فاتورتكم التجارية · {file} | documents_asked |
 | {name} needs your proforma invoice | {name} تطلب فاتورتكم المبدئية | notice only |
 | {name} needs your proforma invoice · {file} | {name} تطلب فاتورتكم المبدئية · {file} | documents_asked |
+| {name} needs your proforma invoice (no commercial value) · {file} | يطلب المستورد {name} فاتورة مبدئية (بدون قيمة تجارية) · {file} | documents_asked |
 | {name} paid against your proforma invoice | دفع المستورد {name} بموجب فاتورتكم المبدئية | notice only |
 | {name} paid against your proforma invoice · {file} | دفع المستورد {name} بموجب فاتورتكم المبدئية · {file} | paid |
 | {name} received the originals · {file} | تسلّم {name} الأصول · {file} | update |

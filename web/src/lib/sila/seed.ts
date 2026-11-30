@@ -527,7 +527,7 @@ function buildShipment(st: State, d: Def, at: (days: number, hour?: number) => s
   s.asked = s.asked.filter((r) => s.checklist.some((i) => i.rule === r));
   if (!s.asked.length) delete s.asked;
   const imp = st.orgs[d.importer];
-  addEvent(s, s.createdAt, b("Shipment file opened, with its list of documents", "فُتح ملف الشحنة مع قائمة مستنداته"), imp.short);
+  addEvent(s, s.createdAt, renderBi(msg("history.createShipment")), imp.short);
   // the importer's appointment of its broker, in force: one signature covers every shipment it gives that broker, and the
   // file holds a copy of it (actions.ts attachAppointment)
   const mandate = d.broker ? st.mandates.find((m) => m.importer === d.importer && m.broker === d.broker && m.state === "active") : undefined;
@@ -592,9 +592,9 @@ function buildShipment(st: State, d: Def, at: (days: number, hour?: number) => s
         answer: { text: b("Export declaration submitted", "قُدّم بيان التصدير"), by: signer(org), at: doc.at, doc: doc.id } });
       s.checklist.push({ key: `Q-${qid}`, type: "EXPORTDECL", label: b("Export declaration, asked by customs", "بيان التصدير، بطلب من الجمارك"), owner: org, due: "before_arrival",
         dueAt: at(e.asked.at + 2, 10), state: "checked", addedBy: "customs", reason: e.asked.text, question: qid, doc: doc.id });
-      addEvent(s, at(e.asked.at, 10), b("Customs asked a question; added to the checklist", "طرحت الجمارك سؤالاً وأُضيف إلى القائمة"), b("Customs", "الجمارك"));
+      addEvent(s, at(e.asked.at, 10), renderBi(msg("history.askQuestion.1", { who: { text: b("Customs", "الجمارك") }, text: { text: e.asked.text } })), b("Customs", "الجمارك"));
     }
-    addEvent(s, doc.at, b("Export declaration submitted and signed", "قُدّم بيان التصدير ووُقّع"), st.orgs[org].short);
+    addEvent(s, doc.at, renderBi(msg("history.submitDocument.submitted", { type: { docType: "EXPORTDECL" } }), { s }), st.orgs[org].short);
   }
   // the importer released what came in to its broker, and on a shared file to customs and the agencies that approve
   // its goods (docs/adr/0014)
@@ -610,7 +610,7 @@ function buildShipment(st: State, d: Def, at: (days: number, hour?: number) => s
   if (d.reviewed !== undefined) {
     s.customs.reviewed = { by: "p-noura", at: at(d.reviewed, 10) };
     s.customs.views.push({ by: "p-noura", at: at(d.reviewed, 10) });
-    addEvent(s, at(d.reviewed, 10), b("Reviewed by customs before arrival", "راجعته الجمارك قبل الوصول"), b("Customs", "الجمارك"));
+    addEvent(s, at(d.reviewed, 10), renderBi(msg("history.markReviewed")), b("Customs", "الجمارك"));
   }
   if (d.id === "SF-26-0377") {
     s.customs.questions.push({ id: "Q-0377-1", by: "p-noura", at: at(-3, 10), type: "KTIR", state: "answered",
@@ -623,8 +623,8 @@ function buildShipment(st: State, d: Def, at: (days: number, hour?: number) => s
     // the broker confirmed the codes when preparing the declaration
     s.codes = { by: rest.preparedBy ?? signer(d.broker), at: at(dayAt ?? 0, 8) };
     const t = at(dayAt ?? 0, 9);
-    if (rest.preparedBy) { s.declaration.preparedAt = t; addEvent(s, t, b("Declaration sheet prepared", "أُعدّ البيان"), st.people[rest.preparedBy].name); }
-    if (rest.approvedBy) { s.declaration.approvedAt = at(dayAt ?? 0, 10); addEvent(s, s.declaration.approvedAt, b("Declaration approved by the licensed broker", "اعتمد المخلّص المرخّص البيان"), st.people[rest.approvedBy].name); }
+    if (rest.preparedBy) { s.declaration.preparedAt = t; addEvent(s, t, renderBi(msg("history.prepareDeclaration")), st.people[rest.preparedBy].name); }
+    if (rest.approvedBy) { s.declaration.approvedAt = at(dayAt ?? 0, 10); addEvent(s, s.declaration.approvedAt, renderBi(msg("history.approveDeclaration")), st.people[rest.approvedBy].name); }
   }
   // a shared file with its supplier's invoice in has reached the post and the agencies whose goods it is
   if (s.customs.shared && s.checklist.some((i) => i.type === "INV" && i.doc)) {
