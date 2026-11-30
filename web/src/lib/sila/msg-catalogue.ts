@@ -1083,7 +1083,6 @@ export const MESSAGES = {
   "audit.sendEblAway.1": { en: "Sent the eBL for {id} to {name} on {platform}", ar: "أرسل سند الشحن الإلكتروني للملف {id} إلى {name} على {platform}", p: { id: "code", name: "code", platform: "code" } },
   "history.surrenderElsewhere.1": { en: "eBL surrendered for delivery to {name} on {platform}", ar: "سُلّم سند الشحن الإلكتروني لاستلام البضاعة إلى {name} على {platform}", p: { name: "code", platform: "code" } },
   "audit.surrenderElsewhere.1": { en: "Surrendered the eBL for {id} to {name} on {platform}", ar: "سلّم سند الشحن الإلكتروني للملف {id} إلى {name} على {platform}", p: { id: "code", name: "code", platform: "code" } },
-  "history.askSurrender.1": { en: "Paper originals asked of {carrier}", ar: "طُلبت أصول ورقية من {carrier}", p: { carrier: "org" } },
   "history.askSurrender.2": { en: "eBL surrender for delivery asked of {carrier}", ar: "طُلب من {carrier} قبول سند الشحن لاستلام البضاعة", p: { carrier: "org" } },
   "history.surrenderAnswered.1": { en: "{c} refused the surrender; the eBL stays with {holder}", ar: "رفض {c} التسليم؛ تبقى سند الشحن لدى {holder}", p: { c: "text", holder: "org" }, moved: true },
   "history.receiveEbl.1": { en: "eBL back on Sila from {platform}, held by {holder}", ar: "عاد سند الشحن الإلكتروني إلى صلة من {platform} لدى {holder}", p: { platform: "code", holder: "org" } },
@@ -1296,7 +1295,6 @@ export const MESSAGES = {
   "history.publishBan.1": { en: "{short} {trim}: {what}", ar: "{short} {trim}: {what}", p: { short: "text", trim: "code", what: "text" }, moved: true },
   "audit.decideAlert.1": { en: "Confirmed {short} is on {on}: {note}", ar: "أكّد إدراج {short} في {on}: {note}", p: { short: "text", on: "text", note: "code" }, moved: true },
   "audit.decideAlert.2": { en: "Cleared an alert on {short}: {text}", ar: "أغلق تنبيهاً على {short}: {text}", p: { short: "text", text: "text" }, moved: true },
-  "audit.decideAlert.3": { en: "Suspended {short}: {note}", ar: "علّق {short}: {note}", p: { short: "text", note: "code" }, moved: true },
   "audit.addAccount.1": { en: "Added account {acct} with its bank's letter", ar: "أضاف الحساب {acct} مع خطاب بنكه", p: { acct: "code" } },
   "history.pickAccount.1": { en: "{org} named account {acct} for this file's payments", ar: "سمّى {org} الحساب {acct} لمدفوعات هذا الملف", p: { org: "org", acct: "code" } },
   "audit.pickAccount.1": { en: "Named account {acct} for {id}", ar: "سمّى الحساب {acct} للملف {id}", p: { acct: "code", id: "code" } },
@@ -1394,7 +1392,6 @@ export const MESSAGES = {
   "history.returnOriginals.1": { en: "{from} sent the original bills of lading back to {to} {via}", ar: "أعاد {from} أصول سند الشحن إلى {to} {via}", p: { from: "org", to: "org", via: "text" }, moved: true },
   "history.nameBank.credit": { en: "Named {bank} as the bank for the {credit}", ar: "سُمّي {bank} بنكاً لـ{credit}", p: { bank: "org", credit: "docType" } },
   "history.nameBank.collection": { en: "Named {bank} as the bank for the collection", ar: "سُمّي {bank} بنكاً للتحصيل المستندي", p: { bank: "org" } },
-  "history.financingAsked.bank": { en: "{imp} asked {bank} for {what}", ar: "طلب المستورد {imp} من {bank} {what}", p: { imp: "org", bank: "org", what: "text" }, moved: true },
   "history.financingAsked.own": { en: "{imp} asked its bank for {what}", ar: "طلب المستورد {imp} من بنكه {what}", p: { imp: "org", what: "text" }, moved: true },
   "history.answerFinancing.granted": { en: "{bank} granted {what}{ref}{by}", ar: "منح {bank} {what}{ref}{by}", p: { bank: "text", what: "text", ref: "code", by: "text" }, moved: true },
   "history.answerFinancing.grantedDue": { en: "{bank} granted {what}{ref}, {until, select, murabaha {its price payable by} other {repaid by}} {due}{by}", ar: "منح {bank} {what}{ref}، {until, select, murabaha {وثمنها مستحق بحلول} other {يُسدَّد بحلول}} {due}{by}", p: { bank: "text", what: "text", ref: "code", until: "key", due: "date", by: "text" }, moved: true },
@@ -1409,8 +1406,7 @@ export const MESSAGES = {
   "history.setCollectionTerms.1": { en: "{org} {had, select, changed {changed} other {gave}} its collection instruction", ar: "{had, select, changed {عدّلت} other {أعطت}} {org} تعليمات التحصيل", p: { org: "org", had: "key" } },
   "history.instructCollection.1": { en: "{seller} instructed {bank} to {what}", ar: "طلب المورد {seller} من {bank} {what}", p: { seller: "org", bank: "org", what: "text" }, moved: true },
   "history.instructCollection.note": { en: "{seller} instructed {bank} to {what}: {note}", ar: "طلب المورد {seller} من {bank} {what}: {note}", p: { seller: "org", bank: "org", what: "text", note: "code" }, moved: true },
-  "history.recordGuarantee.named": { en: "{imp} recorded {bank} shipping guarantee to the carrier, issued on {day}{ref}: {agent} issues the {order} against it{murabaha}", ar: "سجّل المستورد {imp} الضمان الملاحي من {bank} للناقل، الصادر في {day}{ref}: يصدر {agent} {order} مقابله{murabaha}", p: { imp: "org", bank: "text", day: "date", ref: "code", agent: "org", order: "docType", murabaha: "text" }, moved: true },
-  "history.recordGuarantee.unnamed": { en: "{imp} recorded {bank} shipping guarantee to the carrier, issued on {day}{ref}: {agent} issues the {order} against it{murabaha}", ar: "سجّل المستورد {imp} الضمان الملاحي من {bank} للناقل، الصادر في {day}{ref}: يصدر {agent} {order} مقابله{murabaha}", p: { imp: "org", bank: "text", day: "date", ref: "code", agent: "text", order: "docType", murabaha: "text" }, moved: true },
+  "history.recordGuarantee": { en: "{imp} recorded {bank} shipping guarantee to the carrier, issued on {day}{ref}: {named, select, yes {{agent}} other {{agentRole}}} issues the {order} against it{murabaha}", ar: "سجّل المستورد {imp} الضمان الملاحي من {bank} للناقل، الصادر في {day}{ref}: يصدر {named, select, yes {{agent}} other {{agentRole}}} {order} مقابله{murabaha}", p: { imp: "org", bank: "text", day: "date", ref: "code", named: "key", agent: "org", agentRole: "text", order: "docType", murabaha: "text" }, note: "The carrier's agent by name where the file names it, else by the part it plays." },
   "history.answerPresentation.reason": { en: "{said}: {reason}", ar: "{said}: {reason}", p: { said: "text", reason: "code" }, moved: true },
   "history.closeBankSpace.1": { en: "Closed the space opened for {bank}", ar: "أُغلقت المساحة المفتوحة لـ{bank}", p: { bank: "org" } },
   "audit.fromPaper.updated": { en: "Updated {changes}", ar: "حدّث {changes}", p: { changes: "list" } },
@@ -1591,7 +1587,6 @@ export const MESSAGES = {
   // ---------------------------------------------------------------- the banks' screens, as each says it
   "bank.goodsAtBankWords.1": { en: "They go to {imp0} once you have sold them to it under your Murabaha: record the sale, then release them.", ar: "تذهب إلى {imp0} بعد بيعكم إياها لها مرابحةً: سجّلوا البيع ثم أفرجوا عنها.", p: { imp0: "text" }, moved: true },
   "bank.goodsAtBankWords.2": { en: "{seller} instructed you on {at} to keep the goods at its disposal until it instructs otherwise.", ar: "طلب منكم {seller} في {at} الاحتفاظ بالبضاعة تحت تصرّفه حتى يعطي تعليمات أخرى.", p: { seller: "text", at: "date" }, moved: true },
-  "bank.goodsAtBankWords.4": { en: "To {imp0}", ar: "إلى {imp0}", p: { imp0: "text" }, moved: true },
   "bank.goodsAtBankWords.5": { en: "Endorse the bill to {imp}", ar: "ظهّروا سند الشحن إلى {imp}", p: { imp: "text" }, moved: true },
   "bank.goodsAtBankWords.6": { en: "Give your release for {imp}", ar: "أعطوا إفراجكم لصالح {imp}", p: { imp: "text" }, moved: true },
   "bank.goodsAtBankWords.7": { en: "Endorse the {bill} on {id} to {imp}", ar: "تظهير {bill} في {id} إلى {imp}", p: { bill: "docType", id: "code", imp: "text" }, moved: true },
@@ -1677,7 +1672,6 @@ export const MESSAGES = {
   "bank.presentSetWords.7": { en: "{bank} presents the documents to the buyer and releases them against payment, recording each step here with its reference.", ar: "يقدّم {bank} المستندات إلى المشتري ويفرج عنها مقابل السداد، ويسجّل كل خطوة هنا بمرجعها.", p: { bank: "text" }, moved: true },
   "bank.presentSetWords.8": { en: "Present by {last}.", ar: "قدّموها حتى {last}.", p: { last: "date" } },
   "bank.presentSetWords.9": { en: "Through {own}.", ar: "عبر {own}.", p: { own: "text" }, moved: true },
-  "bank.presentSetWords.10": { en: "Through {bank}.", ar: "عبر {bank}.", p: { bank: "code" }, moved: true },
   "bank.presentSetWords.11": { en: "Present document set {id} to {bank}", ar: "تقديم مجموعة المستندات {id} إلى {bank}", p: { id: "code", bank: "text" }, moved: true },
   "bank.presentSetWords.12": { en: "Send document set {id} for collection to {bank}", ar: "إرسال مجموعة المستندات {id} للتحصيل إلى {bank}", p: { id: "code", bank: "text" }, moved: true },
   "bank.recordActWords.1": { en: "{v}{goods, select, yes {, with the goods consigned to you} other {}}: set {id}", ar: "{v}{goods, select, yes {، ومعها البضاعة المرسلة إليكم} other {}}: المجموعة {id}", p: { v: "text", id: "code", goods: "key" }, moved: true },
@@ -1894,7 +1888,6 @@ export const MESSAGES = {
   "engine.proformaCheck.2": { en: "the invoice totals {ic} {ic2}, the proforma {ic3} {ic4}", ar: "إجمالي الفاتورة {ic} {ic2}، والفاتورة المبدئية {ic3} {ic4}", p: { ic: "code", ic2: "code", ic3: "code", ic4: "code" } },
   "engine.termsOfAll.1": { en: "{incoterm} on the file and its {length} invoices", ar: "{incoterm} في الملف وفواتيره ({length})", p: { incoterm: "code", length: "code" }, moved: true },
   "engine.termsCheck.1": { en: "{named, select, yes {Invoice {number}} other {The invoice}} doesn't state its delivery terms, so the file's {incoterm} applies", ar: "لا تذكر {named, select, yes {الفاتورة {number}} other {الفاتورة}} شرط التسليم، فيسري شرط الملف {incoterm}", p: { named: "key", number: "code", incoterm: "code" } },
-  "engine.termsCheck.2": { en: "{incoterm} on the file and the invoice", ar: "{incoterm} في الملف والفاتورة", p: { incoterm: "code" } },
   "engine.reuseCheck.1": { en: "Invoice {number} ships in partial shipments: this is the first", ar: "الفاتورة {number} مشحونة على شحنات جزئية: هذه أولاها", p: { number: "code" } },
   "engine.reuseCheck.2": { en: "{number} appears only on this file", ar: "{number} لا يظهر إلا في هذا الملف", p: { number: "code" } },
   "engine.madeOutTo.1": { en: "invoice made out to {imp}", ar: "الفاتورة صادرة باسم {imp}", p: { imp: "text" }, moved: true },
@@ -2179,7 +2172,6 @@ export const MESSAGES = {
   "ebl.eblHolderWords.11": { en: "Ask for paper originals in place of the eBL for {id}", ar: "طلب أصول ورقية بدلاً من سند الشحن الإلكتروني للملف {id}", p: { id: "code" } },
   "ebl.eblHolderWords.12": { en: "{platform} doesn't know a party with this code that can receive eBLs.", ar: "لا تعرف {platform} طرفاً بهذا الرمز يمكنه استلام سندات الشحن الإلكترونية.", p: { platform: "code" }, moved: true },
   "ebl.eblHolderWords.13": { en: "{platform} names this code {party}.", ar: "تعرّف {platform} هذا الرمز باسم {party}.", p: { platform: "code", party: "code" }, moved: true },
-  "ebl.eblHolderWords.14": { en: "Send to {party}", ar: "أرسلوا إلى {party}", p: { party: "code" }, moved: true },
   "ebl.eblHolderWords.15": { en: "Send the eBL for {id} to {party} on {platform}", ar: "إرسال سند الشحن الإلكتروني للملف {id} إلى {party} على {platform}", p: { id: "code", party: "code", platform: "code" }, moved: true },
   "ebl.eblWhereWords.1": { en: "with {holder}", ar: "لدى {holder}", p: { holder: "text" }, moved: true },
   "ebl.eblWhereWords.2": { en: "surrendered to {holder}", ar: "سُلّمت إلى {holder}", p: { holder: "text" }, moved: true },
@@ -2456,7 +2448,6 @@ export const MESSAGES = {
   "act.kybByRules.5": { en: "{signatory} isn't named on the extract: give an extract that names who signs for the company", ar: "{signatory} غير مذكور في المستخرج: قدّموا مستخرجاً يذكر المفوض بالتوقيع عن الشركة", p: { signatory: "code" }, moved: true },
   "act.bankByRules.1": { en: "The account given, {iban}, isn't on the bank's letter", ar: "الحساب المقدَّم، {iban}، غير موجود في خطاب البنك", p: { iban: "code" }, moved: true },
   "act.bankByRules.3": { en: "{iban}{bic, select, none {} other { · {bic}}}: an account in {c} in the company's name, on its bank's letter", ar: "{iban}{bic, select, none {} other { · {bic}}}: حساب في {c} باسم الشركة، في خطاب بنكها", p: { iban: "code", bic: "code", c: "text" }, moved: true },
-  "act.removeOrg.1": { en: "{o} was removed from Sila", ar: "أُزيلت {o} من صلة", p: { o: "text" }, moved: true },
   "act.sendMessage.1": { en: "Message from {actor}", ar: "رسالة من {actor}", p: { actor: "org" } },
 
   // ---------------------------------------------------------------- engine.ts, as it says each
@@ -2775,7 +2766,6 @@ export const MESSAGES = {
   "watch.specificDutyWords.1": { en: "Specific: {note}", ar: "نوعية: {note}", p: { note: "code" }, moved: true },
   "watch.citedWholeWords.1": { en: "Cited as a whole: {n} articles.", ar: "مذكورة كاملة: {n} مادة.", p: { n: "code" } },
   "watch.rateDutyWords.1": { en: "{rate}% duty", ar: "رسوم {rate}%", p: { rate: "code" }, moved: true },
-  "watch.removeCodeWords.1": { en: "Remove {code}", ar: "إزالة {code}", p: { code: "code" } },
 
   // ---------------------------------------------------------------- link-words.ts, as it says each
   "link.askedItemLine.2": { en: "Added by {submittedBy} {at}, as received outside Sila", ar: "{fem, select, yes {أضافها} other {أضافه}} {submittedBy} في {at} {fem, select, yes {كما استلمها} other {كما استلمه}} خارج صلة", p: { fem: "key", submittedBy: "text", at: "date" }, moved: true },
@@ -3244,7 +3234,6 @@ export const MESSAGES = {
   "act.adviceNotice.4": { en: "Presented again on {seller} new terms.", ar: "قُدّمت مجدداً بشروط {seller} الجديدة.", p: { seller: "text" }, moved: true },
   "act.adviceNotice.5": { en: "{bank} advised {seller} that what it received doesn't match its instruction: {v}.", ar: "وأبلغ {bank} المورد {seller} أن ما وصله لا يطابق تعليماته: {v}.", p: { bank: "text", seller: "text", v: "text" }, moved: true },
   "act.answerCollection.1": { en: "The goods are consigned to {bank}, which hasn't agreed to them and need not take delivery. Have the carrier name another consignee.", ar: "والبضاعة مرسلة إلى {bank} الذي لم يوافق عليها ولا يلزمه استلامها. اطلبوا من الناقل تسمية مرسل إليه آخر.", p: { bank: "text" }, moved: true },
-  "act.askBroker.2": { en: "from {exporter}", ar: "من {exporter}", p: { exporter: "org" }, moved: true },
   "act.accountsByRules.3": { en: "{bic, select, yes {{bic2}: an} other {An}} account in {c} in the company's name, on its bank's letter", ar: "{bic2, select, none {} other {{bic2}: }}حساب في {c} باسم الشركة، في خطاب بنكها", p: { bic: "key", bic2: "code", c: "text" }, moved: true },
 
   // ---------------------------------------------------------------- engine.ts, more as it says each
@@ -3670,7 +3659,7 @@ export const MESSAGES = {
   "plan.turnedDownBooking": { en: "{org} declined the booking", ar: "اعتذر {org} عن الحجز", p: { org: "org" } },
   "plan.declined": { en: "{org} declined the order", ar: "اعتذر المورد {org} عن الطلب", p: { org: "org" } },
   "plan.declinedWait": { en: "{org} names another supplier or cancels the file. Hold any booking for it until then.", ar: "يسمّي المستورد {org} مورّداً آخر أو يلغي الملف. أوقفوا أي حجز له حتى ذلك الحين.", p: { org: "org" } },
-  "plan.removed": { en: "{org} was removed from Sila", ar: "أُزيل المورد {org} من صلة", p: { org: "org" } },
+  "plan.removed": { en: "{org} was removed from Sila", ar: "أُزيل {org} من صلة", p: { org: "org" } },
   "plan.removedWait": { en: "{org} names another supplier or cancels the file.", ar: "يسمّي المستورد {org} مورّداً آخر أو يلغي الملف.", p: { org: "org" } },
   "plan.suspended": { en: "{org} is suspended on Sila", ar: "عُلّق حساب {org} في صلة", p: { org: "org" } },
   "plan.decides": { en: "{org} decides how the file goes on.", ar: "يقرّر المستورد {org} كيف يمضي الملف.", p: { org: "org" } },

@@ -598,8 +598,8 @@ function fileCondition(st: St, s: Shipment, org: string): LeadWords | undefined 
     return { tone: "wait", title: msg("plan.declined", { org: { org: s.exporter } }), body: msg("plan.declinedWait", { org: { org: s.importer } }) };
   }
   if (s.exporter && st.orgs[s.exporter]?.removed && org !== s.exporter)
-    return importer ? { tone: "fix", fix: "supplier", title: msg("plan.removed", { org: { org: s.exporter } }), body: msg("lead.planOf.58") }
-      : { tone: "wait", title: msg("plan.removed", { org: { org: s.exporter } }), body: msg("plan.removedWait", { org: { org: s.importer } }) };
+    return importer ? { tone: "fix", fix: "supplier", title: msg("plan.removed", { org: { org: s.exporter, role: true } }), body: msg("lead.planOf.58") }
+      : { tone: "wait", title: msg("plan.removed", { org: { org: s.exporter, role: true } }), body: msg("plan.removedWait", { org: { org: s.importer } }) };
   const barred = [s.exporter, s.broker].find((o) => !!o && !!st.orgs[o]?.suspended && o !== org);
   if (barred && !isDeclared(s) && org !== s.exporter) {
     const supplier = barred === s.exporter, why = line({ en: st.orgs[barred]!.suspended!.reason, ar: st.orgs[barred]!.suspended!.reason });
@@ -1206,7 +1206,7 @@ export const billsInLine = (st: Partial<Pick<State, "orgs">>, s: Shipment): Msg 
 };
 /** The shipment a brokerage is asked to clear, for its request's e-mail: its goods, and from whom. */
 export const askBrokerLine = (st: Partial<Pick<State, "orgs">>, s: Shipment): Bi => renderBi(msg("act.askBroker.1", { id: { code: s.id }, goods: { text: s.goods },
-  from: { text: s.exporter ? edged(fragment(msg("act.askBroker.2", { exporter: { org: s.exporter } }), { st: st as never }), " ", "") : { en: "", ar: "" } } }));
+  from: { text: s.exporter ? edged(fragment(msg("bank.collectionStepsWords.9", { owner: { text: shortOf(st, s.exporter) } })), " ", "") : { en: "", ar: "" } } }));
 /** The brokerage named by the party the importer left the clearance to, to the importer: its broker already, asked at
  * once; one to appoint; or one Sila invited, to appoint once it registers. */
 const brokerNamedNews = (st: St, s: Shipment): Form | undefined => {

@@ -113,7 +113,7 @@ export function eblHolderWords(st: Pick<State, "orgs">, doc: Doc, ship: Shipment
 export const unknownCodeWords = (platform: string): Bi => fragment(msg("ebl.eblHolderWords.12", { platform: { code: `${platform}` } }));
 /** The name the other platform gives the code. */
 export const namesCodeWords = (platform: string, party: string): Bi => fragment(msg("ebl.eblHolderWords.13", { platform: { code: `${platform}` }, party: { code: `${party}` } }));
-export const sendToWords = (party: string): Bi => renderBi(msg("ebl.eblHolderWords.14", { party: { code: `${party}` } }));
+export const sendToWords = (party: string): Bi => renderBi(msg("bank.presentationAnswerWords.5", { bank: { text: { en: party, ar: party } } }));
 export const sendEblTitleWords = (id: string, party: string, platform: string): Bi => renderBi(msg("ebl.eblHolderWords.15", { id: { code: `${id}` }, party: { code: `${party}` }, platform: { code: `${platform}` } }));
 
 /** A bill the carrier is to issue, in one line: the shipper, an eBL, and where its draft stands. */

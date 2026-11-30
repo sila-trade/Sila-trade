@@ -2041,7 +2041,7 @@ function termsCheck(s: Shipment, inv?: Doc, number?: string): Check {
     detail: renderBi(msg("engine.incoterm.opened", { ...which, said: { code: inv.incoterm?.trim() ?? "" }, file: { code: s.incoterm } })) };
   if (f.place && i.place && !invoiceNamesPlace(s, i.place) && !samePlace(f.place, i.place)) return { key: "terms", label, state: "fail", docs: [inv.id],
     detail: renderBi(msg("engine.incoterm.names", { ...which, said: { code: inv.incoterm?.trim() ?? "" }, file: { code: s.incoterm } })) };
-  return { key: "terms", label, state: "pass", docs: [inv.id], detail: fragment(msg("engine.termsCheck.2", { incoterm: { code: `${s.incoterm}` } })) };
+  return { key: "terms", label, state: "pass", docs: [inv.id], detail: fragment(msg("engine.originCheck.2", { where: { text: { en: String(s.incoterm), ar: String(s.incoterm) } } })) };
 }
 
 /**

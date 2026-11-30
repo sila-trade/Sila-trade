@@ -330,22 +330,13 @@ describe("every count from the catalogue", () => {
       ["notice.askDocuments.1", "notice.passOn.1"],
       // (a day something is due by, and the modes goods come by)
       ["lead.planOf.785", "regulation.byMode"],
+      // (from a company, and from a day on)
+      ["bank.collectionStepsWords.9", "regulation.triggerText.2"],
       // (who sent a document, and whose a step is)
       ["notice.addDocument.1", "filePage.guideBy.1"],
     ];
     const TO_FOLD = [
       ["lead.asksOf.4", "lead.planOf.853"],
-      ["act.removeOrg.1", "plan.removed"],
-      ["history.askSurrender.1", "ebl.eblStepWords.11"],
-      ["audit.decideAlert.3", "audit.suspendOrg.suspended"],
-      ["history.passOn.1", "history.financingAsked.bank"],
-      ["history.recordGuarantee.named", "history.recordGuarantee.unnamed"],
-      ["bank.goodsAtBankWords.4", "fileWords.toParties"],
-      ["bank.collectionStepsWords.9", "regulation.triggerText.2", "act.askBroker.2"],
-      ["bank.presentationAnswerWords.5", "ebl.eblHolderWords.14"],
-      ["bank.presentSetWords.9", "bank.presentSetWords.10"],
-      ["engine.termsCheck.2", "engine.originCheck.2"],
-      ["watch.removeCountryWords.1", "watch.removeCodeWords.1"],
       ["guide.guideItemLine.4", "broker.dueWords.1"],
     ];
     const bare = (en: string) => { let t = en; for (let i = 0; i < 4; i++) t = t.replace(/\{[^{}]*\}/g, ""); return !/[A-Za-z]/.test(t); };

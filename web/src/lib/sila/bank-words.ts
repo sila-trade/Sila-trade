@@ -71,7 +71,7 @@ export function goodsAtBankWords(st: Pick<State, "orgs" | "docs"> & Partial<Pick
     // the party the seller named for the goods, which the release form is set to
     instructedTo: ended && holdInstruction(s)?.kind === "release" ? holdInstruction(s)!.to : undefined,
     released: holdReleased(s) ? ((to: Bi) => renderBi(msg("lead.planOf.293", { partyNamed: { text: to } })))(holdReleased(s)!.to ? partyNamed(st, holdReleased(s)!.to!) : imp0) : undefined,
-    toImporter: renderBi(msg("bank.goodsAtBankWords.4", { imp0: { text: imp0 } })),
+    toImporter: renderBi(msg("fileWords.toParties", { names: { list: [{ text: imp0 }] } })),
     button: endorse ? renderBi(msg("bank.goodsAtBankWords.5", { imp: { text: imp } })) : renderBi(msg("bank.goodsAtBankWords.6", { imp: { text: imp } })),
     signTitle: endorse ? renderBi(msg("bank.goodsAtBankWords.7", { bill: { docType: "BL" }, id: { code: `${s.id}` }, imp: { text: imp } }), { st, s }) : renderBi(msg("bank.goodsAtBankWords.8", { id: { code: `${s.id}` }, imp: { text: imp } })),
     releasedTo: imp,
@@ -553,7 +553,7 @@ export function presentSetWords(st: Pick<State, "orgs" | "docs">, s: Shipment, s
     // the last day to present under the credit: 21 days after shipment, or its own period, and never after it expires
     by: last ? renderBi(msg("bank.presentSetWords.8", { last: { date: last } })) : undefined,
     // (the bank it gave when it made the set isn't asked again)
-    through: own ? renderBi(msg("bank.presentSetWords.9", { own: { text: own } })) : set.bank ? renderBi(msg("bank.presentSetWords.10", { bank: { code: `${set.bank}` } })) : undefined,
+    through: own ? renderBi(msg("bank.presentSetWords.9", { own: { text: own } })) : set.bank ? renderBi(msg("bank.presentSetWords.9", { own: { text: { en: String(set.bank), ar: String(set.bank) } } })) : undefined,
     signTitle: s.payment === "lc" ? renderBi(msg("bank.presentSetWords.11", { id: { code: `${set.id}` }, bank: { text: bank } })) : renderBi(msg("bank.presentSetWords.12", { id: { code: `${set.id}` }, bank: { text: bank } })),
     docs: docsCount(set.docs.length),
   };
