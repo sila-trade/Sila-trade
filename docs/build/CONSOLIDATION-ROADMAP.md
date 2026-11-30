@@ -23,7 +23,7 @@ for every state read, the page models for every window. A command changes the fi
 | Windows drawn from their page models | every page | 0 | 0 | the walks read each model |
 | Screens with text of their own | 0 | 0 | 0 | check-wording.mjs |
 | Sentences said twice in values of different forms | 0 (54 messages folded or deleted, 30 November) | 0 | 0 | msg-catalogue.test.ts (the fold list is empty) |
-| Messages moved as written (their values words made in code) | 571 typed (and counts, days, document types typed in others) | 1,002 | | check-wording.mjs (`moved: true`) |
+| Messages moved as written (their values words made in code) | 1,090 typed (and counts, days, document types typed in others) | 483 | | check-wording.mjs (`moved: true`); the 346 values still made in code held by check-values.mjs (only shrinking) |
 | A company not named yet said by its part | 38 names with a fallback read `or`: a message of the catalogue's parts (part.supplier, part.yourBank, ...) | conditional fallbacks (the reader's "your bank" or the importer's), 12 files | | msg.ts (org `or`) |
 | A document named once, by the library | the bill (billOn), the bank's request (requestName), the transport document where the consignee is said, the release, gate pass and food release steps, the eBL's labels, the broker appointment's signing title (30 November) | 2 names the library gives two documents (owner's decision) | | ui-words.test.ts (D493), msg-catalogue.test.ts |
 
@@ -117,12 +117,20 @@ those named on purpose; `scripts/check.sh`; the release run. A guard ratchets ea
    (requests.brokerAnsweredWords.1, act.transferEbl.4) and the unsharing notice to customs (it names no file, so the
    company's part could not be read). Left: 1,016. Then counts typed as counts (54 values), days as days (6), the
    bank's request and four other documents as their document types: 1,002 left.
+   Late on 30 November, the owner's word ("maybe an agent?"): four groups of messages typed side by side, then merged;
+   companies with their part as fallback, banks as `{org, or}`, references as the message's own select, words chosen in
+   code as keys: 483 left. What stays and why, by kind: a company's name passed as text by a screen component; a
+   fallback that reads other than "—" (the arranger rows, "its issuer"); an Arabic verb before the company; words still
+   made in code (instructionWhat, originalsWhat, the mode words, the shipping agent's part); a value of two kinds at
+   one call. Each needs a message or a kind of its own, not a patch.
 9. **A document named once.** A name written beside the library's drifts: the road consignment note read "إشعار الشحن"
    (the shipping advice's Arabic) where the consignee was said, the gate pass "تصريح الخروج" on the file's last steps,
    the eBL "سند الشحن" (the paper bill's) on five labels. billOn() and requestName() wrote again the names docOn()
-   gives; both now read it (a probe over the core tests changed no name). Open, for the owner: the library itself
-   gives "تقرير الفحص" to both KUCAS's inspection report (KTIR, short) and Sila's check report (CHECKREP, short), and
-   "Request for payment" to both the seller's payment request (PAYREQ) and the bank's request (BANKADV, short).
+   gives; both now read it (a probe over the core tests changed no name). The library gave "تقرير الفحص" to both KUCAS's
+   inspection report and Sila's check report, and "Request for payment" to both the seller's payment request and the
+   bank's request; settled by practice (the official name stays with the official document): Sila's check report reads
+   "تقرير فحص صلة", the seller's request "Payment request". A test now refuses one name, in either language, for two
+   documents.
 ## Found by the manual run of 29 November (agency desks in preview)
 
 Fixed in batch FF: a file didn't open from an agency's list ("Not sent to you"); an agency's file named another body's
