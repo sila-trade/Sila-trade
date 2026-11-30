@@ -1073,8 +1073,9 @@ export function adviceNoticeWords(st: Pick<State, "orgs" | "docs" | "bankSets">,
   // (what came with it, by number, is on the file: the notice says who presented what, and what to do)
   const n = docs.length, tenor = da && s.collectionTerms?.tenor ? tenorText(s.collectionTerms.tenor) : undefined;
   // (the count said in English; the Arabic names the documents as the seller's)
-  const intro = renderBi(msg("notice.advice.intro", { lc: { key: lc ? "yes" : "no" }, bank: { text: bank }, seller: { text: seller, owns: true }, count: { text: { en: countOf("document", n).en, ar: "" } },
-    request: { text: rq }, ref: { code: ref }, hasTenor: { key: tenor ? "yes" : "no" }, tenor: { text: tenor ?? b("", "") } }));
+  const introMsg = msg("notice.advice.intro", { lc: { key: lc ? "yes" : "no" }, bank: { text: bank }, seller: { text: seller, owns: true }, count: { text: { en: countOf("document", n).en, ar: "" } },
+    request: { text: rq }, ref: { code: ref }, hasTenor: { key: tenor ? "yes" : "no" }, tenor: { text: tenor ?? b("", "") } });
+  const intro = renderBi(introMsg);
   // (financed by the bank: the importer signs its trust receipt, or agrees its Murabaha sale, and pays nothing now)
   // (under a collection against payment, the bank pays for the documents, or buys the goods on them)
   const fin = financedBy(s) ? financingKind(s) : undefined, fa = financedBy(s) ? financingAnswer(s) : undefined;
@@ -1087,11 +1088,11 @@ export function adviceNoticeWords(st: Pick<State, "orgs" | "docs" | "bankSets">,
     : fileTitle(s, renderBi(msg("title.adviceNotice.7", { bank: bk, total: { code: `${total}` }, seller: sl }), { st }));
   const by = fa?.due ? edged(fragment(msg("lead.planOf.785", { dueAt: { date: fa.due } })), " ", "") : b("", ""), fr = fa?.ref?.trim();
   const what = fin === "trust_receipt"
-    ? fragment(msg("act.adviceNotice.1", { intro: { text: intro }, fr: { code: fr ? `${fr}` : "" }, bank: bk, by: { text: by } }), { st })
+    ? fragment(msg("act.adviceNotice.1", { intro: { msg: introMsg }, fr: { code: fr ? `${fr}` : "" }, bank: bk, by: { date: fa?.due } }), { st })
     : fin === "murabaha"
     ? renderBi(msg("notice.advice.murabaha", { intro: { text: intro }, hasRef: { key: fr ? "yes" : "no" }, fr: { code: fr ?? "" }, hasBy: { key: by.en ? "yes" : "no" }, by: { text: by }, bank: { text: bank } }))
     : da
-    ? fragment(msg("act.adviceNotice.2", { intro: { text: intro }, bank: bk, payBy: { date: adv.payBy } }), { st })
+    ? fragment(msg("act.adviceNotice.2", { intro: { msg: introMsg }, bank: bk, payBy: { date: adv.payBy } }), { st })
     : renderBi(msg("notice.advice.settle", { intro: { text: intro }, line: { text: line }, lc: { key: lc ? "yes" : "no" } }));
   const lead = again ? edged(renderBi(msg("act.adviceNotice.4", { seller: sl }), { st }), "", " ") : corrected ? b("A new request in place of the last. ", "طلب جديد بدلاً من السابق. ") : b("", "");
   // presented as received: what didn't reach the bank as listed, which it advised to the seller (URC 522 Art. 5, 12(a))
