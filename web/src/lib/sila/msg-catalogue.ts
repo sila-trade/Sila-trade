@@ -1606,6 +1606,7 @@ export const MESSAGES = {
   "notice.answerWith.1": { en: "{id} · {type}", ar: "{id} · {type}", p: { id: "code", type: "docType" } },
   "notice.decideVerification.3": { en: "{p} broker licence is confirmed", ar: "أُكّدت رخصة {p} للتخليص الجمركي", p: { p: "text" }, moved: true },
   "notice.decideVerification.4": { en: "{p} broker licence was not confirmed", ar: "لم تُؤكَّد رخصة {p} للتخليص الجمركي", p: { p: "text" }, moved: true },
+  "notice.readyAllIn": { en: "Every document is in and checked", ar: "جميع المستندات مقدّمة ومفحوصة" },
   "notice.suspendOrg.own": { en: "{state, select, suspended {Your company's account is suspended} other {Your company's account is active again}}", ar: "{state, select, suspended {عُلّق حساب شركتكم} other {أُعيد تفعيل حساب شركتكم}}", p: { state: "key" } },
   "notice.suspendOrg.ownWhy": { en: "{reason, select, none {You can work in Sila again.} other {{reason}}}", ar: "{reason, select, none {يمكنكم العمل في صلة مجدداً.} other {{reason}}}", p: { reason: "code" },
     note: "Why Sila suspended the company, as Sila's staff gave it; reinstated, that it can work again." },

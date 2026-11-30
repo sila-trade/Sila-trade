@@ -711,7 +711,7 @@ function tell<K extends EventKey>(st: State, key: K, x: Parameters<(typeof EVENT
     const ws = wsOf(st, n.to);
     const href = n.file ? (n.set ? `${fileHref(ws, n.file).replace("/shipment/?id=", "/bank-set/?id=")}&set=${n.set}` : fileHref(ws, n.file)) : typeof n.href === "function" ? n.href(ws) : n.href;
     notify(st, ws, n.to, n.title, n.body, href,
-      { ...(n.file ? { shipment: n.file } : {}), ...(n.mail ? { mail: n.mail } : {}) } as NoticeTo);
+      { ...(n.file ? { shipment: n.file } : {}), ...(n.post ? { post: n.post } : {}), ...(n.mail ? { mail: n.mail } : {}) } as NoticeTo);
   }
 }
 /** What a notice says, or, for one asking for documents, what it says of those asked of its reader (their count). */
@@ -830,10 +830,9 @@ export const fileHref = (ws: Ws, id: string) => (ws === "broker" ? `/broker/file
 function reachCustoms(st: State, s: Shipment, docs: Bi) {
   if (s.customs.reachedAt) return;
   s.customs.reachedAt = now();
-  notify(st, "customs", CUSTOMS, msg("notice.reachCustoms.1"), msg("notice.reachCustoms.2", { part2: { text: fileLine(s) }, part3: { text: POSTS[s.post].name }, docs: { text: docs } }),
-    // (customs' desk notice, with the documents it was sent: the act table's pre-arrival review is customs' to take or not,
-    // and tells no one as it opens, the file reaching the desk after arrival too)
-    `/customs/pack/?id=${s.id}`, { post: s.post });
+  // (customs' desk notice, with the documents it was sent: the act table's pre-arrival review is customs' to take or not,
+  // and tells no one as it opens, the file reaching the desk after arrival too)
+  tell(st, "file.reachedCustoms", { s, docs });
 }
 
 /**
@@ -843,7 +842,7 @@ function reachCustoms(st: State, s: Shipment, docs: Bi) {
 function reachAgency(st: State, s: Shipment, o: string, docs: Bi) {
   if (s.customs.agencies?.includes(o)) return;
   s.customs.agencies = [...(s.customs.agencies ?? []), o];
-  notify(st, "agency", o, msg("notice.reachAgency.1", { goods: { text: s.goods } }), msg("notice.reachAgency.2", { file: { code: `${s.id}` }, part2: { text: POSTS[s.post].name }, docs: { text: docs } }), `/agency/file/?id=${s.id}`);
+  tell(st, "file.reachedAgency", { s, agency: o, docs });
 }
 
 /** An agency the file reached whose goods the invoice no longer gives it: it hears so, once, and the file leaves its desk. */
@@ -851,7 +850,7 @@ function agenciesLeft(st: State, s: Shipment) {
   const gone = (s.customs.agencies ?? []).filter((o) => !forAgency(st, s, st.orgs[o]));
   if (!gone.length) return;
   s.customs.agencies = s.customs.agencies!.filter((o) => !gone.includes(o));
-  for (const o of gone) notify(st, "agency", o, msg("notice.agenciesLeft.1", { file: { code: s.id } }), msg("notice.agenciesLeft.2", { goods: { text: s.goods } }), "/agency/");
+  for (const o of gone) tell(st, "file.leftAgency", { s, agency: o });
 }
 
 /** A document came in: it goes to the importer first, who releases it to the parties (docs/adr/0014). */
@@ -866,12 +865,9 @@ function tellImporterOf(st: State, s: Shipment, a: Actor, title: Words, body: Wo
  */
 function tellBrokerIfReady(st: State, s: Shipment, bank?: string, sent?: { by: Bi; n: number; names: Bi }) {
   if (!brokerToBeTold(st, s)) return false;
-  notify(st, "broker", s.broker!, readyTitle(s), bank
-    ? msg("notice.tellBrokerIfReady.1", { bank: { org: bank }, importer: { org: s.importer } })
-    // (the documents that made it ready, in the same notice: one act, one e-mail; manual run 6, M99: "Ready to declare"
-    // and "Bayan Foods Trading sent you 6 documents" went to the broker together)
-    : sent ? msg("notice.readyWith", { org: { text: sent.by }, n: { n: sent.n }, names: { text: sent.names } })
-    : b("Every document is in and checked", "جميع المستندات مقدّمة ومفحوصة"), `/broker/declaration/?id=${s.id}`, { mail: "ready" });
+  // (the documents that made it ready, in the same notice: one act, one e-mail; manual run 6, M99: "Ready to declare"
+  // and "Bayan Foods Trading sent you 6 documents" went to the broker together)
+  tell(st, "file.ready", { s, title: readyTitle(s), bank, sent });
   return true;
 }
 /** The broker is to hear the file is ready: every document in and checked, it sees the checklist, nothing waits on the

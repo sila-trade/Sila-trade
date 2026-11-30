@@ -3,7 +3,8 @@ import { msg, type Words } from "../msg";
 import type { MailKind } from "../mail";
 import { CUSTOMS, OPERATOR } from "../gov";
 import type { BankSet, ChecklistItem, Mandate, Org, Person, Shipment, State, Ws } from "../types";
-import { itemsNamed } from "../catalog";
+import { itemsNamed, POSTS } from "../catalog";
+import { fileLine } from "../titles";
 
 // The event table (docs/build/CONSOLIDATION-ROADMAP.md, phase 2): what happens to a company on Sila that is not an act
 // on a file (it registered, Sila verified it or a broker's licence, suspended or reinstated it, a screening matched it),
@@ -20,6 +21,8 @@ export type EventNotice = {
   file?: string;
   /** a bank's set of documents on the file: it opens on the set's own page */
   set?: string;
+  /** customs' post the notice is for (its desk is a post's) */
+  post?: string;
   mail?: MailKind;
 };
 
@@ -90,6 +93,25 @@ export const EVENTS = {
    * where a file had reached it; each opens its own workspace. */
   "files.cleared": (_st: unknown, x: { told: string[]; customs: boolean; why: string }): EventNotice[] =>
     [...x.told, ...(x.customs ? [CUSTOMS] : [])].map((to) => ({ to, title: msg("notice.clearFiles.1"), body: msg("act.clearFiles.1", { why: { code: x.why } }), href: (ws: Ws) => `/${ws}/` })),
+  /** The file reached customs' post with the first documents it was sent: one notice on the desk, no e-mail (the desk is
+   * where a post's files are); customs' pre-arrival review is its own to take, told by no act. */
+  "file.reachedCustoms": (_st: unknown, x: { s: Pick<Shipment, "id" | "post" | "goods">; docs: Bi }): EventNotice[] =>
+    [{ to: CUSTOMS, title: msg("notice.reachCustoms.1"), body: msg("notice.reachCustoms.2", { part2: { text: fileLine(x.s) }, part3: { text: POSTS[x.s.post].name }, docs: { text: x.docs } }),
+      href: `/customs/pack/?id=${x.s.id}`, post: x.s.post }],
+  /** The file reached an agency with the first documents it uses, its goods the agency's: one notice on its desk. */
+  "file.reachedAgency": (_st: unknown, x: { s: Pick<Shipment, "id" | "post" | "goods">; agency: string; docs: Bi }): EventNotice[] =>
+    [{ to: x.agency, title: msg("notice.reachAgency.1", { goods: { text: x.s.goods } }), body: msg("notice.reachAgency.2", { file: { code: x.s.id }, part2: { text: POSTS[x.s.post].name }, docs: { text: x.docs } }),
+      href: "", file: x.s.id }],
+  /** The invoice no longer gives an agency the file's goods: it hears so, once, and the file leaves its desk. */
+  "file.leftAgency": (_st: unknown, x: { s: Pick<Shipment, "id" | "goods">; agency: string }): EventNotice[] =>
+    [{ to: x.agency, title: msg("notice.agenciesLeft.1", { file: { code: x.s.id } }), body: msg("notice.agenciesLeft.2", { goods: { text: x.s.goods } }), href: "/agency/" }],
+  /** The file is ready to declare: the broker hears it once, with what made it ready (the bank's release to the importer,
+   * or the documents that came in last: one act, one e-mail; manual run 6, M99). */
+  "file.ready": (_st: unknown, x: { s: Pick<Shipment, "id" | "importer" | "broker">; title: Words; bank?: string; sent?: { by: Bi; n: number; names: Bi } }): EventNotice[] =>
+    [{ to: x.s.broker!, title: x.title,
+      body: x.bank ? msg("notice.tellBrokerIfReady.1", { bank: { org: x.bank }, importer: { org: x.s.importer } })
+        : x.sent ? msg("notice.readyWith", { org: { text: x.sent.by }, n: { n: x.sent.n }, names: { text: x.sent.names } }) : msg("notice.readyAllIn"),
+      href: `/broker/declaration/?id=${x.s.id}`, mail: "ready" }],
 } as const;
 
 export type EventKey = keyof typeof EVENTS;
