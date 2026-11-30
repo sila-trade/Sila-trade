@@ -60,7 +60,7 @@ export function actMsg(s: Shipment, a: ActNow, form: "do" | "other" | "done" | "
   // (the importer's answer to its bank: settling under a credit, paying or accepting under a collection)
   if (a.act.id === "importer.honour") { const adv = st ? adviceOf(setAtBank(st, s)) : undefined, fin = financedBy(s);
     // (financed by its bank: it agrees the bank's Murabaha sale, or signs its trust receipt for the amount)
-    if (form === "do" && adv && fin && st?.orgs && s.bank) { const owns = { text: shortOf(st, s.bank), owns: true as const };
+    if (form === "do" && adv && fin && st?.orgs && s.bank) { const owns = { org: s.bank, owns: true as const };
       return fin === "trust_receipt" ? msg("lead.planOf.169", { owns, adviceTotal: { code: adviceTotal(adv) } }) : msg("lead.planOf.170", { owns }); }
     return msg("plan.honour", { form: { key: form }, org: { org: a.org ?? s.importer, role: true }, kind: { key: s.payment === "lc" ? "lc" : s.collection === "da" ? "da" : "other" }, bank: { org: s.bank ?? s.importer },
       asked: { key: adv ? "yes" : "no" }, amount: { code: adv ? adviceTotal(adv) : "" } }); }
@@ -1342,9 +1342,9 @@ const presentedNews = (st: St, s: Shipment, to: string, by: string): Form | null
     body: msg("notice.presentSet.1", { org: { org: by }, bank: { org: bank }, part2: { text: count } }), mail: "update" };
   if (to === bank) {
     const electronic = eucp(st as never, s), holder = eblActiveHolder(st as never, s), eblAway = !!holder && holder !== bank;
-    const via = set.through ? edged(fragment(msg("act.presentSet.3", { through: { code: set.through } })), " ", "") : { en: "", ar: "" };
-    const body = electronic ? msg("act.presentSet.1", { eblAway: { key: eblAway ? "yes" : "no" }, actor: { org: by }, via: { text: via }, count: counted("document", set.docs.length) })
-      : msg("act.presentSet.2", { actor: { org: by }, via: { text: via }, count: counted("document", set.docs.length) });
+    const via = { code: set.through ?? "" };
+    const body = electronic ? msg("act.presentSet.1", { eblAway: { key: eblAway ? "yes" : "no" }, actor: { org: by }, via, count: counted("document", set.docs.length) })
+      : msg("act.presentSet.2", { actor: { org: by }, via, count: counted("document", set.docs.length) });
     return { title: titled(st, s, lc ? msg("title.presentSet.2", { kindOf: { text: kindOf } }) : msg("title.presentSet.sent", { via: { key: "no" } })), body: renderBi(body, { st: st as never }) as never, mail: "bank_act", href: `/trade/shipment/?id=${s.id}` };
   }
   // (the importer hears it by the command's own words beside the document that made it: two notices of one change,

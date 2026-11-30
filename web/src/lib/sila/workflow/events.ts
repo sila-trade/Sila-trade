@@ -409,8 +409,8 @@ export const EVENTS = {
   "ebl.surrenderRefused": (_st: unknown, x: { s: Pick<Shipment, "id">; holder: string; title: Bi; why: string }): EventNotice[] =>
     [{ to: x.holder, title: x.title, body: msg("notice.answerSurrender.1", { why: { code: x.why } }), href: "", file: x.s.id, mail: "decision" }],
   /** The eBL was switched to paper: its holder hears the originals come to it. */
-  "ebl.switchedToPaper": (st: Pick<State, "orgs">, x: { s: Pick<Shipment, "id">; holder: string; title: Bi; by: Bi }): EventNotice[] =>
-    st.orgs[x.holder] ? [{ to: x.holder, title: x.title, body: msg("notice.answerSurrender.2", { by: { text: x.by } }), href: "", file: x.s.id }] : [],
+  "ebl.switchedToPaper": (st: Pick<State, "orgs">, x: { s: Pick<Shipment, "id">; holder: string; title: Bi; by: string }): EventNotice[] =>
+    st.orgs[x.holder] ? [{ to: x.holder, title: x.title, body: msg("notice.answerSurrender.2", { by: { org: x.by } }), href: "", file: x.s.id }] : [],
   /** The importer answered its broker's request on a document: it asked the seller for the correction, or answered in
    * its own words. */
   "brokerAsk.answered": (_st: unknown, x: { s: Pick<Shipment, "id" | "broker">; by: string; it: Pick<ChecklistItem, "owner" | "type">; seller: boolean; said: Bi }): EventNotice[] =>
@@ -711,13 +711,13 @@ export const EVENTS = {
       href: "", file: x.s.id, mail: "collection_asked", act: "collection.bank" }],
   /** The documents presented, or sent for collection: the bank, and the seller where Sila presented on its last
    * document. */
-  "set.presented": (st: State, x: { s: Shipment; set: Pick<BankSet, "id" | "docs">; bank: string; by: string; kindOf: Bi; via: Bi; electronic: boolean; eblAway: boolean; auto: boolean; how: "ebl" | "eucp" | "other" }): EventNotice[] => {
+  "set.presented": (st: State, x: { s: Shipment; set: Pick<BankSet, "id" | "docs" | "through">; bank: string; by: string; kindOf: Bi; electronic: boolean; eblAway: boolean; auto: boolean; how: "ebl" | "eucp" | "other" }): EventNotice[] => {
     const { s } = x, lc = s.payment === "lc";
     return [
       // (the seller's bank they went through hears it from the act's row: act-words.ts presentedNews)
       { to: x.bank, title: lc ? fileTitle(s, renderBi(msg("title.presentSet.2", { kindOf: { text: x.kindOf } }))) : fileTitle(s, renderBi(msg("title.presentSet.sent", { via: { key: "no" } }))),
-        body: x.electronic ? renderBi(msg("act.presentSet.1", { eblAway: { key: x.eblAway ? "yes" : "no" }, actor: { org: x.by }, via: { text: x.via }, count: counted("document", x.set.docs.length) }), { st })
-          : renderBi(msg("act.presentSet.2", { actor: { org: x.by }, via: { text: x.via }, count: counted("document", x.set.docs.length) }), { st }), href: "", file: s.id, mail: "bank_act" as const, act: "set.present" },
+        body: x.electronic ? renderBi(msg("act.presentSet.1", { eblAway: { key: x.eblAway ? "yes" : "no" }, actor: { org: x.by }, via: { code: x.set.through ?? "" }, count: counted("document", x.set.docs.length) }), { st })
+          : renderBi(msg("act.presentSet.2", { actor: { org: x.by }, via: { code: x.set.through ?? "" }, count: counted("document", x.set.docs.length) }), { st }), href: "", file: s.id, mail: "bank_act" as const, act: "set.present" },
       ...(x.auto ? [{ to: s.exporter, title: lc ? fileTitle(s, renderBi(msg("title.presentSet.3", { bank: { org: x.bank } }), { st })) : fileTitle(s, renderBi(msg("title.presentSet.4", { bank: { org: x.bank } }), { st })),
         body: msg("notice.presentSet.yours", { n: { n: x.set.docs.length }, kindOf: { text: x.kindOf }, how: { key: x.how }, bank: { org: x.bank } }), href: "", file: s.id, mail: "update" as const, act: "set.present" }] : []),
     ];

@@ -1746,7 +1746,7 @@ export function answerSurrender(st: State, a: Actor, shipId: string, docId: stri
   need(canAnswerSurrender(st, a, doc), "not_yours", `It was asked of ${orgName(st, ask.to).en}`, `طُلب ذلك من ${orgName(st, ask.to).ar}`);
   const why = reason.trim().slice(0, 500);
   need(accepted || why, "no_reason", "Say why you refuse it", "اذكروا سبب الرفض");
-  const t = now(), holder = ask.by, by = orgName(st, a.org), paper = ask.why === "paper";
+  const t = now(), holder = ask.by, paper = ask.why === "paper";
   delete doc.ebl.ask;
   doc.ebl.steps.push({ at: t, kind: paper ? "paper" : "surrendered", by: a.org, to: holder, code: accepted ? "SURR" : "SREJ", person: a.person, ...(why ? { note: why } : {}) });
   if (!accepted) {
@@ -1765,7 +1765,7 @@ export function answerSurrender(st: State, a: Actor, shipId: string, docId: stri
     const switched = fileTitle(s, b(`eBL switched to paper`, `حُوّل سند الشحن الإلكتروني إلى سند ورقي`));
     // (the holder hears it as its own: the originals come to it)
     tellParties(st, s, [a.org, holder], switched, what);
-    tell(st, "ebl.switchedToPaper", { s, holder, title: switched, by });
+    tell(st, "ebl.switchedToPaper", { s, holder, title: switched, by: a.org });
     audit(st, a, wsOf(st, a.org), what);
     return;
   }
@@ -4243,7 +4243,7 @@ function presentSet(st: State, a: Actor, s: Shipment, set: BankSet, through: str
     : renderBi(msg("history.presentSet.4", { id: { code: `${set.id}` }, bank: { org: bank }, via: { text: via }, instead: { text: instead } }), { st }), auto ? b("Sila", "صلة") : nameOf(st, a), "banks");
   // (the scans now, to check ahead; the originals follow by courier, and the bank examines or presents them once it has
   // them; the seller too, when Sila presented on its last document)
-  tell(st, "set.presented", { s, set, bank, by: a.org, kindOf, via, electronic, eblAway: !!eblAway, auto: !!auto, how: s.docs.some((d) => !!st.docs[d]?.ebl) ? "ebl" : electronic ? "eucp" : "other" });
+  tell(st, "set.presented", { s, set, bank, by: a.org, kindOf, electronic, eblAway: !!eblAway, auto: !!auto, how: s.docs.some((d) => !!st.docs[d]?.ebl) ? "ebl" : electronic ? "eucp" : "other" });
   // (under a collection the seller sends the documents for collection; the collecting bank presents them: URC 522, audit
   // 15 November, N12)
   tell(st, "set.presentedToImporter", { s, by: a.org, bank, set });
