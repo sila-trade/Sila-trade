@@ -2,6 +2,7 @@ import { msg, renderBi } from "./msg";
 import type { Bi } from "../i18n";
 import type { Shipment } from "./types";
 import { VESSEL_VOYAGE } from "./mode-words";
+import { DOC } from "./catalog";
 import { CONTACT } from "./home";
 import { billIssuedOnce, billStage, draftBill } from "./bills";
 
@@ -50,7 +51,7 @@ export const PARTY_UI = {
     fwdName: b("Forwarder's company name", "اسم شركة وكيل الشحن"),
   },
   ebl: {
-    view: b("View the eBL", "اعرضوا سند الشحن"), number: b("eBL", "سند الشحن"), vessel: VESSEL_VOYAGE, containers: b("Containers", "الحاويات"),
+    view: b("View the eBL", "اعرضوا سند الشحن الإلكتروني"), number: DOC.EBL.short, vessel: VESSEL_VOYAGE, containers: b("Containers", "الحاويات"),
     packages: b("Packages · gross weight", "الطرود · الوزن القائم"), consignee: b("Consignee", "المرسل إليه"), deliverTo: b("Deliver to", "التسليم إلى"),
   },
   sheet: { mustShow: b("It must show", "يجب أن يتضمن"), whoIssues: b("Who issues it", "من يصدره"), where: b("Where", "أين") },

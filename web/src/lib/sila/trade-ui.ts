@@ -1,4 +1,5 @@
 import type { Bi } from "../i18n";
+import { DOC } from "./catalog";
 
 // The fixed words of page.tsx, said here once: the screen holds none of its own (the owner's
 // consolidation plan, step 2).
@@ -187,7 +188,7 @@ export const T_SEND_ELSEWHERE_UI = {
   checkingTheEbl: b("Checking the eBL…", "جارٍ فحص سند الشحن…"),
   code: b("Code", "الرمز"),
   codeType: b("Code type", "نوع الرمز"),
-  ebl: b("eBL", "سند الشحن"),
+  ebl: DOC.EBL.short,
   platform: b("Platform", "المنصة"),
   receivingPartySCode: b("Receiving party's code", "رمز الطرف المستلم"),
   sendTheEbl: b("Send the eBL", "أرسلوا سند الشحن"),

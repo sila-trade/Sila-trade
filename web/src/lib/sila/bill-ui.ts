@@ -1,4 +1,5 @@
 import type { Bi } from "../i18n";
+import { DOC } from "./catalog";
 
 // The fixed words of bill.tsx, said here once: the screen holds none of its own (the owner's
 // consolidation plan, step 2).
@@ -68,7 +69,7 @@ export const BILL_UI = {
 
 export const TITLE_PASS_UI = {
   draftAcceptedMaturing: b("Draft accepted, maturing", "الكمبيالة مقبولة وتستحق في"),
-  ebl: b("eBL", "سند الشحن"),
+  ebl: DOC.EBL.short,
   endorse: b("Endorse", "ظهّروا"),
   endorseTo: b("Endorse to", "التظهير إلى"),
   handOver: b("Hand over", "سلّموا"),
@@ -92,7 +93,7 @@ export const SURRENDER_UI = {
   carrier: b("Carrier", "الناقل"),
   eGFreightAndPort: b("e.g. Freight and port charges unpaid", "مثال: أجرة الشحن ورسوم الميناء غير مدفوعة"),
   eGTheBillIs: b("e.g. The bill is under a letter of credit that calls for an eBL", "مثال: سند الشحن بموجب اعتماد يشترط سند شحن إلكتروني"),
-  ebl: b("eBL", "سند الشحن"),
+  ebl: DOC.EBL.short,
   holder: b("Holder", "الحامل"),
   issuePaperOriginals: b("Issue paper originals", "إصدار أصول ورقية"),
   keepItElectronic: b("Keep it electronic", "أبقوه إلكترونياً"),

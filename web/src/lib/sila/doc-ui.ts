@@ -1,4 +1,5 @@
 import type { Bi } from "../i18n";
+import { DOC } from "./catalog";
 
 // The fixed words of checklist.tsx, said here once: the screen holds none of its own (the owner's
 // consolidation plan, step 2).
@@ -87,7 +88,7 @@ export const PAPER_UI = {
   description: b("Description", "الوصف"),
   download: b("Download", "تنزيل"),
   eGTheNotifyParty: b("e.g. The notify party should be our broker", "مثال: يجب أن تكون جهة الإخطار مخلّصنا"),
-  ebl: b("eBL", "سند الشحن"),
+  ebl: DOC.EBL.short,
   everySignatureOnItsWay: b("Every signature on its way to Sila checked", "تُحُقّق من كل توقيع عليها في طريقها إلى صلة"),
   exporterSeller: b("Exporter / seller", "المصدّر / البائع"),
   for: b("For", "لـ"),
