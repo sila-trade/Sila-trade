@@ -45,7 +45,7 @@ const short = (st: Pick<State, "orgs">, id: string | undefined, or: Bi = b("", "
 /** A cancelled file's link: who cancelled it, when, and why, as the server answers the link (http/caller.ts liveLink;
  * manual run M8 F111, 13 November: the link said only "This shipment was cancelled"). */
 export const cancelledLinkSub = (buyer: Bi, s: Pick<Shipment, "cancelled">): Bi | undefined => !isCancelled(s) ? undefined
-  : renderBi(msg("link.cancelled.sub", { buyer: { text: buyer }, at: { date: cancellationOf(s)!.at }, reason: { text: { en: cancellationOf(s)!.reason.en.replace(/[.\s]+$/, ""), ar: cancellationOf(s)!.reason.ar.replace(/[.\s]+$/, "") } } }));
+  : renderBi(msg("link.cancelled.sub", { buyer: { text: buyer }, at: { date: cancellationOf(s)!.at }, reason: { text: cancellationOf(s)!.reason, clause: true } }));
 
 /** The page when it can't open on the file: the company suspended, the file cancelled, or the company signed out. */
 export function linkClosedWords(st: Pick<State, "orgs">, s: Shipment, org: Org) {

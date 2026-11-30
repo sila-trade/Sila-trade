@@ -200,7 +200,7 @@ const ACT_BODY: Record<string, (st: St, s: Shipment, now: number) => Msg | Msg[]
   // (and where the declaration stands first: approved, the broker files it in the customs system; CI release run 399, road)
   "release.record": (st, s) => { const d = agencyDecides(st as never, s), decl = declarationOf(s), at = decl.filedAt ?? decl.approvedAt;
     const said = [...(s.broker && at ? [msg("plan.release.declared", { filed: { key: decl.filedAt ? "yes" : "no" }, broker: { org: s.broker }, at: { date: at }, no: { code: decl.tempNo ?? "none" } })] : []),
-      ...(d.en.trim() ? [msg("notice.applyRules.2", { note: { text: { en: d.en.trim().replace(/[.\s]+$/, ""), ar: d.ar.trim().replace(/[.\s]+$/, "") } } })] : [])];
+      ...(d.en.trim() ? [msg("notice.applyRules.2", { note: { text: d, clause: true } })] : [])];
     return said.length ? said : undefined; },
   // (the company the importer left the clearance to names the brokerage: one the importer appointed takes the shipment once
   // it accepts, one new to it the importer appoints first; one that declined, said first with its reason; Y3-d)
@@ -520,7 +520,7 @@ function holdWords(s: Shipment, org: string): LeadWords | undefined {
   const barred = ban ? undefined : s.checks.find((c) => c.key === CHECK.origin && c.state === "fail" && !c.docs.length);
   const bar = ban ?? barred ?? s.checks.find((c) => c.state === "fail" && !!c.bars);
   if (!bar) return undefined;
-  const line = (x: Bi) => msg("notice.applyRules.2", { note: { text: { en: x.en.replace(/[.\s]+$/, ""), ar: x.ar.replace(/[.\s]+$/, "") } } });
+  const line = (x: Bi) => msg("notice.applyRules.2", { note: { text: x, clause: true } });
   const kind = ban ? "ban" as const : barred ? "barred" as const : "bar" as const;
   return { tone: ban || !importer ? "wait" : "fix", hold: kind, title: msg(ban ? "lead.planOf.38" : barred ? "lead.planOf.40" : "lead.planOf.44"),
     body: line(bar.detail), also: [...(bar.bars ? [line(bar.bars)] : []), ...(ban && importer ? [msg("plan.mayClose")] : [])] };
@@ -551,7 +551,7 @@ function fileWords(st: St, s: Shipment, org: string): LeadWords | undefined {
 function fileCondition(st: St, s: Shipment, org: string): LeadWords | undefined {
   // (a company removed from Sila does nothing more on its files)
   if (st.orgs[org]?.removed) return { tone: "done", title: msg("notice.removeOrg.1") };
-  const importer = org === s.importer, line = (x: Bi) => msg("notice.applyRules.2", { note: { text: { en: x.en.replace(/[.\s]+$/, ""), ar: x.ar.replace(/[.\s]+$/, "") } } });
+  const importer = org === s.importer, line = (x: Bi) => msg("notice.applyRules.2", { note: { text: x, clause: true } });
   const own = (importer || org === s.broker) && !isDeclared(s) ? s.checks.find((c) => c.key === CHECK.hs && c.state === "fail" && !c.docs.length) : undefined;
   // (what customs or an agency asks of the importer or its broker leads, whatever else the file waits on: its deadline
   // runs, and the declaration or the agency's decision waits on it. A document asked of the party is its own row, its
@@ -774,7 +774,7 @@ function owed(st: St, s: Shipment, org: string, owner: string, now: number): { l
     : s.eta ? sentence(msg("lead.planOf.891", { start: { key: "yes" } })) : msg("plan.noDueYet");
   // (a document of theirs sent back for correction: who asked for it and why, as its row says; CI release run 399, defects)
   const back = theirs.filter((i) => sentBack(i) && !refusingBank(i)).flatMap((i) => { const by = sentBackBy(i), o = by ? (st as Partial<Pick<State, "people">>).people?.[by]?.org : undefined, why = rowReason(i);
-    return o && why ? [msg("plan.owed.corrected", { asker: { org: o, role: true }, doc: { docType: i.type }, reason: { text: { en: why.en.replace(/[.\s]+$/, ""), ar: why.ar.replace(/[.\s]+$/, "") } } })] : []; });
+    return o && why ? [msg("plan.owed.corrected", { asker: { org: o, role: true }, doc: { docType: i.type }, reason: { text: why, clause: true } })] : []; });
   // (the others it waits on now, each named once)
   const rest = [...new Set(acts.filter((a) => a.state === "open" && !!a.row && !a.offline && !!a.org && a.org !== owner && a.org !== org).map((a) => a.org!))];
   const reminded = remindedToday(st.requests, s, owner, now), asked = askedRecently(st.requests, s, owner, now);
@@ -800,7 +800,7 @@ const WAIT_ROW_BODY: Partial<Record<DocType, (st: St, s: Shipment, org: string) 
   PROFORMA: (_st, s, org) => org === s.importer && s.payment === "advance" ? msg("plan.proforma.advance") : undefined,
   // (the importer, its broker collecting the delivery order on a paper bill: the endorsed original it gives the broker; D451)
   DO: (st, s, org) => { const x = org === s.importer && s.broker ? doAgainstWords(st as never, s, org, s.broker) : undefined;
-    return x ? msg("notice.applyRules.2", { note: { text: { en: x.en.replace(/[.\s]+$/, ""), ar: x.ar.replace(/[.\s]+$/, "") } } }) : undefined; },
+    return x ? msg("notice.applyRules.2", { note: { text: x, clause: true } }) : undefined; },
 };
 /** The waits whose words say the reader's own act next already: never "Next for you" after them. */
 const SAYS_NEXT = new Set(["collection.instruct", "set.originals"]);
@@ -820,7 +820,7 @@ const WAIT_BODY: Record<string, (st: St, s: Shipment, org: string, now: number) 
   // (the amendment the applicant asked its bank for: what it asked, and the credit standing as issued until the
   // beneficiary accepts it; UCP 600 Art. 10(b), (c))
   "credit.amend": (_st, s, org) => { const a = org === s.importer ? amendmentAsked(s.checklist.find((i) => i.type === "LC" && !!amendmentAsked(i))) : undefined;
-    return a ? joined([msg("lead.asksOf.14", { reason: { text: { en: a.reason.en.replace(/[.\s]+$/, ""), ar: a.reason.ar.replace(/[.\s]+$/, "") } } }), msg("lead.asksOf.15", { name: { org: s.exporter } })]) : undefined; },
+    return a ? joined([msg("lead.asksOf.14", { reason: { text: a.reason, clause: true } }), msg("lead.asksOf.15", { name: { org: s.exporter } })]) : undefined; },
   // (the broker: the documents it declares from in with the importer, which hasn't sent them on yet; one sent back for
   // correction is with its sender, and the credit and the banks' papers never hold it up)
   "documents.sendOn": (st, s, org) => { if (org !== s.broker || declStage(s) !== "not_ready") return undefined;
@@ -835,7 +835,7 @@ const WAIT_BODY: Record<string, (st: St, s: Shipment, org: string, now: number) 
     const mt = s.checklist.find((i) => i.type === "SETTLE" && docIn(i)), doc = rowDoc(st, mt), said = advanceSentOf(s);
     // (a transfer that differs from the proforma, into another account or currency: said first, as the money may have gone
     // where a forged e-mail sent it; B4 by hand on Test, 8 November)
-    const off = s.checks.find((c) => c.key === "transfer" && c.state !== "pass"), differs = off ? msg("notice.applyRules.2", { note: { text: { en: off.detail.en.replace(/[.\s]+$/, ""), ar: off.detail.ar.replace(/[.\s]+$/, "") } } }) : undefined;
+    const off = s.checks.find((c) => c.key === "transfer" && c.state !== "pass"), differs = off ? msg("notice.applyRules.2", { note: { text: off.detail, clause: true } }) : undefined;
     const line = mt ? msg("lead.asksOf.32", { part2: { code: doc?.number ? ` ${doc.number}` : "" } }) : said ? msg("lead.planOf.677", { day: { date: said.on } }) : undefined;
     // (then what to do if the money went astray, and who has the confirmation, as before)
     const astray = differs ? msg("plan.two", { a: { msg: differs }, b: { msg: msg("lead.transferOff.do", { proforma: { docType: "PROFORMA" } }) } }) : undefined;
@@ -989,7 +989,7 @@ function leadWordsOf(st: St, s: Shipment, now: number, org: string, l: ReturnTyp
         // (a delivery order on a paper bill: what it is issued against and who holds the originals; D451, D500)
         const against = r.type === "DO" ? doAgainstWords(st as never, s, org) : undefined, collect = msg("lead.planOf.702", { part2: { text: { en: upperFirst(by.en), ar: by.ar } } });
         return { tone: "do", title: msg("lead.planOf.700", { doc: { docType: r.type }, givenBy: { text: by } }),
-          body: against ? msg("plan.two", { a: { msg: collect }, b: { msg: msg("notice.applyRules.2", { note: { text: { en: against.en.replace(/[.\s]+$/, ""), ar: against.ar.replace(/[.\s]+$/, "") } } }) } }) : collect }; } }
+          body: against ? msg("plan.two", { a: { msg: collect }, b: { msg: msg("notice.applyRules.2", { note: { text: against, clause: true } }) } }) : collect }; } }
     // (the broker asked declined the shipment: who declined it leads the act that replaces it, its reason first; the
     // forwarder names another, the importer appoints another; R15)
     { const no = brokerDeclinedOf(s), named = l.act.act.id === "broker.name", appoint = l.act.act.id === "broker.appoint" || (l.act.row && s.checklist.find((i) => i.key === l.act.row)?.type === "MANDATE");
@@ -1179,7 +1179,7 @@ const NOTICE: Record<string, (s: Shipment, st: St) => Form | undefined | null> =
   "originals.receive": (s, st) => originalsSentNews(st, s),
 };
 /** One line for each part said, each a sentence of its own, the empty ones left out. */
-const lines = (parts: Bi[]): Msg | undefined => { const ms = parts.filter((x) => !!x.en.trim()).map((x) => msg("notice.applyRules.2", { note: { text: { en: x.en.trim().replace(/[.\s]+$/, ""), ar: x.ar.trim().replace(/[.\s]+$/, "") } } }));
+const lines = (parts: Bi[]): Msg | undefined => { const ms = parts.filter((x) => !!x.en.trim()).map((x) => msg("notice.applyRules.2", { note: { text: x, clause: true } }));
   return ms.length ? joined(ms) : undefined; };
 const shortOf = (st: Partial<Pick<State, "orgs">>, org: string): Bi => st.orgs?.[org]?.short ?? { en: org, ar: org };
 /** The declaration approved, to the importer: its broker files it, and what each agency decided. */

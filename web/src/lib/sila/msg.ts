@@ -35,8 +35,9 @@ export type RefOf = {
   key: { key: string };
   /** words given in both languages (what a person typed, a row's own label). `noun`: a document's or a thing's
    * name, a common noun (lower case inside an English sentence, its capital where it opens one); `owns`: as the one
-   * whose thing it is ("the agency's") */
-  text: { text: Bi; noun?: true; owns?: true };
+   * whose thing it is ("the agency's"); `clause`: words that end a sentence of their own, placed inside another
+   * without their full stop ("Not needed: the goods are under the threshold") */
+  text: { text: Bi; noun?: true; owns?: true; clause?: true };
   msg: { msg: Msg };
   /** a list of values, joined as each language joins: "A, B and C" ("or": "A, B or C"; "bare": "A, B, C"; "semi":
    * "A; B", each a clause of its own; "stop": "A. B", each a sentence of its own; "dot": "A · B", the parts of a line) */
@@ -173,7 +174,9 @@ function argOf(kind: MsgKind, r: Ref, lang: Lang, ctx: MsgCtx): MsgArg {
     case "key": return { text: (r as RefOf["key"]).key, key: (r as RefOf["key"]).key };
     case "text": {
       const x = r as RefOf["text"];
-      return x.noun ? docName(x.text, lang) : lang === "en" && x.owns ? owns(x.text.en) : x.text[lang];
+      // (`clause`: words that end a sentence of their own, placed inside another: without their full stop)
+      const t = x.clause ? { en: x.text.en.trim().replace(/[.\s]+$/, ""), ar: x.text.ar.trim().replace(/[.\s]+$/, "") } : x.text;
+      return x.noun ? docName(t, lang) : lang === "en" && x.owns ? owns(t.en) : t[lang];
     }
     case "msg": {
       const m = (r as RefOf["msg"]).msg;
