@@ -271,7 +271,7 @@ export const ACTS: Act[] = [
   // under Murabaha it buys the goods and sells them to the importer before it releases the documents; AAOIFI Shari'ah
   // Standard No. 8 (Murabaha), the sale after the bank owns the goods)
   { id: "financing.answer", fromRow: true, quietOpen: true, name: b("Decide the financing asked", "البتّ في التمويل المطلوب"), source: "The bank's credit decision; AAOIFI Shari'ah Standard No. 8",
-    by: "bank", asks: "importer", stage: "payment", done: "financing:answered", due: ["financing:asked"], when: { payment: BANKS }, if: (_st, s) => !!financingOf(s) },
+    by: "bank", asks: "importer", tells: ["supplier"], stage: "payment", done: "financing:answered", due: ["financing:asked"], when: { payment: BANKS }, if: (_st, s) => !!financingOf(s) },
   { id: "murabaha.sell", fromRow: true, quietOpen: true, name: b("Sell the goods to the importer under Murabaha", "بيع البضاعة إلى المستورد مرابحةً"), source: "AAOIFI Shari'ah Standard No. 8 (Murabaha) 3/1, 4/1",
     by: "bank", asks: "importer", stage: "payment", done: "financing:sold", due: ["financing:granted", "in:transport", "importer:honoured|guarantee:delivered"], when: { payment: BANKS }, if: (_st, s) => financingKind(s) === "murabaha" && financingGranted(s) !== false },
   // (the importer that holds the documents to send itself: each goes on to the parties that use it, its broker first;

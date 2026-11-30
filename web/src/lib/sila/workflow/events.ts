@@ -708,10 +708,6 @@ export const EVENTS = {
   "collection.bankAsked": (_st: unknown, x: { s: Pick<Shipment, "id" | "exporter">; bank: string; by: string }): EventNotice[] =>
     [{ to: x.bank, title: msg("notice.nameBank.1", { org: { org: x.by, role: true }, file: { code: x.s.id } }), body: msg("notice.nameBank.4", { exporter: { org: x.s.exporter, owns: true } }),
       href: "", file: x.s.id, mail: "collection_asked", act: "collection.bank" }],
-  /** Under Murabaha, the order accepted subject to the bank's financing stands firm: the supplier hears only that. */
-  "financing.supplierTold": (_st: unknown, x: { s: Pick<Shipment, "id" | "importer" | "exporter" | "payment"> }): EventNotice[] =>
-    [{ to: x.s.exporter, title: msg("notice.answerFinancing.1", { file: { code: x.s.id } }), body: msg("notice.answerFinancing.2", { imp: { org: x.s.importer, owns: true }, lc: { key: x.s.payment === "lc" ? "yes" : "no" }, credit: { docType: "LC" } }),
-      href: "", file: x.s.id, mail: "update", act: "financing.answer" }],
   /** The documents presented, or sent for collection: the bank, and the seller where Sila presented on its last
    * document. */
   "set.presented": (st: State, x: { s: Shipment; set: Pick<BankSet, "id" | "docs">; bank: string; by: string; kindOf: Bi; via: Bi; electronic: boolean; eblAway: boolean; auto: boolean; how: "ebl" | "eucp" | "other" }): EventNotice[] => {

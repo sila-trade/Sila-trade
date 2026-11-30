@@ -4167,7 +4167,7 @@ export function answerFinancing(st: State, a: Actor, shipId: string, granted: bo
   if (granted && f.kind === "murabaha" && s.order?.answer === "accepted" && st.orgs[s.exporter]) {
     const sup = orgName(st, s.exporter);
     addEvent(s, t, renderBi(msg("history.answerFinancing.2", { sup: { text: sup }, bank: { text: bank } })), bank, "applicant");
-    tell(st, "financing.supplierTold", { s });
+    // (the supplier hears it from the act's row: act-words.ts "financing.answer")
   }
 }
 
