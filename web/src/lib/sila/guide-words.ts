@@ -138,6 +138,6 @@ export function paymentStepWords(st: State, s: Shipment, org: string, nowIso: st
   // (the bank reading it is "you": its own acts need no name; and the importer or the seller its act names reads "you")
   const mine = org === s.bank, reader = org === s.importer ? "importer" as const : org === s.exporter ? "seller" as const : undefined;
   if (act) { const n = actTo(actName(s, act.kind, actsOf(last)), reader); return { text: fragment(msg("guide.paymentStepWords.13", { mine: { key: mine ? "yes" : "no" }, bank: bankOrg, n: { text: n }, ref: { code: act.ref?.trim() ?? "" } }), { st }) }; }
-  const w = mine ? toBankYou(s) : toBank(s, bank);
+  const w = mine ? toBankYou(s) : toBank(st, s, bankOrg);
   return { text: fragment(msg("guide.paymentStepWords.11", { w: { text: w }, presentedAt: { date: presentedOn(last)! } })) };
 }

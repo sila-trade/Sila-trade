@@ -100,7 +100,7 @@ export function setStandingWords(st: Pick<State, "orgs" | "docs">, s: Shipment, 
   // before the bank holds the originals: where they are
   // (an eBL on the register with no certificate on paper: the eBL reaching the bank is the set received)
   const orig = originalsWords(st, s, set, set.to === org, waitSaid);
-  if (!last) { const w = set.to === org ? toBankYou(s) : toBank(s, bank); return renderBi(msg("bank.setStandingWords.2", { w: { text: w }, presentedAt: { date: presentedOn(set) }, orig: { text: orig } })); }
+  if (!last) { const w = set.to === org ? toBankYou(s) : toBank(st, s, { org: set.to }); return renderBi(msg("bank.setStandingWords.2", { w: { text: w }, presentedAt: { date: presentedOn(set) }, orig: { text: orig } })); }
   const reader = org === s.importer ? "importer" as const : org === s.exporter ? "seller" as const : undefined;
   const act = actTo(actName(s, last.kind, actsOf(set)), reader);
   return both((l) => `${set.to === org ? "" : `${bank[l]}: `}${act[l]}${last.ref ? ` · ${last.ref}` : ""}`);
@@ -111,8 +111,8 @@ export function setStandingWords(st: Pick<State, "orgs" | "docs">, s: Shipment, 
  * (UCP 600 Art. 2); under a collection it sends them to it for collection, and only the bank presents them, to the
  * importer (URC 522 Art. 3, 5; the owner, 8 November: "if wording needs fixing then fix it").
  */
-export const toBank = (s: Pick<Shipment, "payment">, to: Bi): Bi =>
-  s.payment === "lc" ? renderBi(msg("bank.setStandingWords.3", { to: { text: to } })) : renderBi(msg("bank.setStandingWords.4", { to: { text: to } }));
+export const toBank = (st: Pick<State, "orgs">, s: Pick<Shipment, "payment">, to: { org: string; or?: Msg }): Bi =>
+  s.payment === "lc" ? renderBi(msg("bank.setStandingWords.3", { to }), { st }) : renderBi(msg("bank.setStandingWords.4", { to }), { st });
 /** The label for the buyer's bank on the seller's set: the bank presented to, under a credit; the collecting bank. */
 export const toBankLabel = (s: Pick<Shipment, "payment">): Bi => s.payment === "lc" ? b("Presented to", "يُقدَّم إلى") : b("Collecting bank", "البنك المحصِّل");
 /**
@@ -136,7 +136,6 @@ export const toBankYou = (s: Pick<Shipment, "payment">): Bi =>
  * originals sent and received, each act the bank recorded, the applicant's answer to a refusal, the seller's instruction.
  */
 export function setAtBankWords(st: Readable, s: Shipment, set: BankSet, org: string) {
-  const to = short(st, set.to);
   const credit = s.payment === "lc";
   const onReg = eblOnFile(st, s) && !certsToBank(st, s, set.docs).length;
   return {
@@ -144,7 +143,7 @@ export function setAtBankWords(st: Readable, s: Shipment, set: BankSet, org: str
     sub: set.to ? undefined : s.bank ? credit ? renderBi(msg("bank.setAtBankWords.1", { bank: { org: s.bank }, imp: { org: s.importer, owns: true } }), { st })
         : renderBi(msg("bank.setAtBankWords.2", { bank: { org: s.bank }, imp: { org: s.importer, owns: true } }), { st })
       : renderBi(msg("bank.setAtBankWords.unnamed", { named: { key: s.importer && st.orgs[s.importer] ? "yes" : "no" }, imp: { org: s.importer }, credit: { key: credit ? "yes" : "no" } }), { st }),
-    presentedTo: toBank(s, to),
+    presentedTo: toBank(st, s, { org: set.to ?? "" }),
     presentedBy: both((l) => `${short(st, set.org)[l]}${set.through ? (l === "en" ? `, through ${set.through}` : `، عبر ${set.through}`) : ""}`),
     originalsSent: setOriginalsSent(set) ? renderBi(msg("bank.setAtBankWords.9", { courier: { code: `${setOriginalsSent(set)!.courier ?? ""}` } })) : undefined,
     // (under eUCP the presentation in Sila is received at once: the paper, if sent beside it, is its own step)
@@ -196,7 +195,6 @@ export const presentedBySila = (s: Shipment, set: BankSet) => autoPresented(set)
  */
 export function collectionStepsWords(st: Readable & Partial<Pick<State, "bankSets">>, s: Shipment, bank: string, now: number = clock()) {
   if (s.payment !== "cad" || s.bank !== bank) return undefined;
-  const imp = short(st, s.importer);
   const set = collectionSetOf(st, s, bank);
   const act = (k: BankActKind) => lastAct(set, k);
   const da = s.collection === "da";
@@ -255,7 +253,7 @@ export function collectionStepsWords(st: Readable & Partial<Pick<State, "bankSet
       list: listed.map((c, i) => ({ name: names[i], from: !c.in && c.item && c.item.owner !== s.exporter ? renderBi(msg("bank.collectionStepsWords.9", { owner: { text: short(st, c.item.owner) } })) : undefined })),
     },
     present: {
-      name: renderBi(msg("bank.collectionStepsWords.10", { imp: { org: s.importer }, da: { key: da ? "yes" : "no" } }), { st }), done: renderBi(msg("bank.setStandingWords.3", { to: { text: imp } })),
+      name: renderBi(msg("bank.collectionStepsWords.10", { imp: { org: s.importer }, da: { key: da ? "yes" : "no" } }), { st }), done: renderBi(msg("bank.setStandingWords.3", { to: { org: s.importer } }), { st }),
       hint: renderBi(msg("bank.collectionStepsWords.12", { requestName: { docType: "BANKADV", short: true } }), { s }),
       // (what follows presenting is the list's next steps, each saying its own: never narrated here, RUN-PLAN D431)
     },
@@ -677,7 +675,7 @@ export function heldNext(held: { credit?: boolean }[], st: Pick<State, "orgs">, 
 
 export function presentToBankWords(st: Pick<State, "orgs" | "docs" | "bankSets">, s: Shipment, org: string, due: { held: { credit?: boolean }[] } | undefined, eblGoes: boolean) {
   const lc = s.payment === "lc";
-  const bank = short(st, s.bank), buyer = s.importer && st.orgs[s.importer] ? short(st, s.importer) : b("the buyer", "المشتري");
+  const buyer = s.importer && st.orgs[s.importer] ? short(st, s.importer) : b("the buyer", "المشتري");
   const set = presentedSetOf(st, s);
   const last = lc ? presentBy(st, s) : undefined, ref = creditOf(st, s)?.ref;
   // (a collection's bank, once the buyer names it: until then the documents go "for collection", to no bank by name)
@@ -686,7 +684,7 @@ export function presentToBankWords(st: Pick<State, "orgs" | "docs" | "bankSets">
     const standing = setStandingWords(st, s, set, org);
     return {
       presented: true as const,
-      title: toBank(s, bank),
+      title: toBank(st, s, { org: s.bank ?? "" }),
       // (when they went to it: the title says where, and the step above where they stand, the originals and the bank's
       // acts; the line said both again, run K3 on Test, 11 November)
       sub: presentedOn(set) && !replacementOf(set) ? renderBi(msg("bank.presentToBankWords.1", { presentedAt: { date: presentedOn(set) } })) : standing,
