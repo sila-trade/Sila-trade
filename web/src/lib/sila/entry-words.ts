@@ -22,7 +22,7 @@ export const toShipperOrderWords = (shipper: Bi): Bi => renderBi(msg("entry.toSh
 /** A certificate of origin naming the supplier as the producer. */
 export const namesProducerWords = (supplier?: Bi): Bi => renderBi(msg("entry.namesProducer", { named: { key: supplier ? "yes" : "no" }, sup: { text: supplier ?? b("", "") } }));
 /** The days a credit gives to present the documents, and UCP 600's when it doesn't say (Art. 14(c)). */
-export const presentationDaysWords = (): Bi => renderBi(msg("entry.presentationDaysWords.1", { presentationDays: { code: `${PERIODS.presentationDays}` } }));
+export const presentationDaysWords = (): Bi => renderBi(msg("entry.presentationDaysWords.1", { presentationDays: { n: PERIODS.presentationDays } }));
 /** A line of the document, by its place, and removing it. */
 export const lineNoWords = (n: number): Bi => renderBi(msg("entry.lineNoWords.1", { n: { n: n } }));
 export const removeLineWords = (n: number): Bi => renderBi(msg("entry.removeLineWords.1", { n: { n: n } }));

@@ -32,7 +32,7 @@ export function mailSendsWords(m: MailStatus): Bi {
 /** What went and what waits; and those the provider took without an answer, not sent again so nobody gets them twice. */
 export function mailCountsWords(m: MailStatus): Bi {
   const sent = m.counts.sent ?? 0, waiting = mailWaiting(m), unsure = m.counts.unsure ?? 0;
-  const more = unsure > 0 ? edged(fragment(msg("platform.mailCountsWords.2", { unsure: { code: `${unsure}` } })), " ", "") : b("", "");
+  const more = unsure > 0 ? edged(fragment(msg("platform.mailCountsWords.2", { unsure: { n: unsure } })), " ", "") : b("", "");
   return fragment(msg("platform.mailCountsWords.1", { sent: { code: `${sent}` }, waiting: { code: `${waiting}` }, more: { text: more } }));
 }
 /** When the sending account was connected. */
@@ -40,7 +40,7 @@ export const mailConnectedOnWords = (at: string): Bi => fragment(msg("platform.m
 /** Back from Google's page with the account connected: Sila sends from it now, the waiting ones first. */
 export const mailConnectedWords = (m: MailStatus): Bi => {
   const email = m.gmail?.account?.email ?? "", waiting = mailWaiting(m);
-  return renderBi(msg("platform.mailConnectedWords.1", { email: { code: `${email}` }, waiting: { code: `${waiting}` } }));
+  return renderBi(msg("platform.mailConnectedWords.1", { email: { code: `${email}` }, waiting: { n: waiting } }));
 };
 
 /** What became of one e-mail: sent (alone or with others), waiting, held and why, not sent and why, failed. */

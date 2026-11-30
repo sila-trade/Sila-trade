@@ -90,12 +90,11 @@ export type LineCard = ReturnType<typeof lineCard>;
 /** A circular's row (kb.tsx CircularRows): its kind, number, year and date, and its subject unless the list is the
  * subject's own (`titled`). */
 export function circularRow(c: Circular, subjects: Circulars["subjects"], titled: boolean) {
-  const kind = c.kind === "instruction" ? b("Customs instruction", "تعليمات جمركية") : c.kind === "circular" ? b("Customs circular", "تعميم جمركي") : b("Customs document", "مستند جمركي");
   const subject = titled ? undefined : subjects[c.subject];
   const n = `${c.number}/${c.date.slice(0, 4)}`;
   return {
     data: { url: c.url, law: c.law },
-    line: fragment(msg("libraryPage.circularRow.1", { kind: { text: kind }, n: { code: `${n}` }, date: { date: c.date }, subject: { text: subject ?? { en: "", ar: "" } }, subject2: { key: subject ? "yes" : "no" } })),
+    line: fragment(msg("libraryPage.circularRow.1", { kind: { key: c.kind === "instruction" || c.kind === "circular" ? c.kind : "other" }, n: { code: `${n}` }, date: { date: c.date }, subject: { text: subject ?? { en: "", ar: "" } }, subject2: { key: subject ? "yes" : "no" } })),
     title: c.title,
   };
 }

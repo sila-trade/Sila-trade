@@ -96,7 +96,7 @@ export function partyOwesWords(st: Pick<State, "orgs">, s: Shipment, o: string):
   if (owed.length) { const names = itemsNamed(s, owed); return b(names.map((x) => x.en).join(" · "), names.map((x) => x.ar).join(" · ")); }
   // (the party arranging the clearance owes the broker's name, not a document)
   if (o === clearanceParty(s)) {
-    if (clearanceNaming(s)) { const n = short(st, namedBroker(s)); return renderBi(msg("fileWords.partyOwesWords.1", { n: { text: n } })); }
+    if (clearanceNaming(s)) return renderBi(msg("fileWords.partyOwesWords.1", { n: { org: namedBroker(s) ?? "" } }), { st });
     return s.broker || brokerAwaited(s) ? b("Nothing to name: the shipment has its broker", "لا شيء لتسميته: للشحنة مخلّصها") : b("Names the customs broker", "يسمّي المخلّص الجمركي");
   }
   return b("All in", "اكتملت كلها");
@@ -110,7 +110,7 @@ export function partyLinkWords(st: Pick<State, "orgs">, r: { to: string; opened?
     seesWhat: renderBi(msg("fileWords.partyLinkWords.1", { n: { org: r.to } }), { st }) };
 }
 /** How many of the documents a party uses it has been sent. */
-export const sentCountWords = (n: number, of: number): Bi => fragment(msg("fileWords.partyLinkWords.2", { n: { code: `${n}` }, same: { code: `${of}` } }));
+export const sentCountWords = (n: number, of: number): Bi => fragment(msg("fileWords.partyLinkWords.2", { n: { n }, same: { n: of } }));
 
 /** A paper bill sent back for correction once its originals were out (file-view.tsx OriginalsBackCard). */
 export function originalsBackWords(st: Pick<State, "orgs">, s: Shipment) {

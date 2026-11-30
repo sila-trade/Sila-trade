@@ -300,7 +300,7 @@ export function sheetRows(st: State, s: Shipment, broker: Org, { L, tx, lang }: 
       ...(s.dutyExempt ? [{ k: L(DUTY_BASIS[s.dutyExempt.basis].row), v: [s.dutyExempt.ref, fmtDate(s.dutyExempt.on, lang), ...(s.dutyExempt.cert ? [inLang(tx, msg("filing.sheetRows.3", { cert: { code: `${s.dutyExempt.cert}` } }))] : []),
         ...(s.dutyExempt.added !== undefined ? [inLang(tx, msg("filing.exempt.added", { amount: { code: fmtMoney(s.dutyExempt.added, invoiceCurrency(st, s), "en") } }))] : [])].join(" · "), id: true }] : []),
       // commercial samples of no commercial value within the limit: the declaration claims their exemption, customs decides
-      ...(samplesClaim(st, s) ? [{ k: tx("Exemption claimed", "الإعفاء المطلوب"), v: inLang(tx, msg("filing.sheetRows.4", { uS: { code: `${SAMPLES_LIMIT_SAR.toLocaleString("en-US")}` } })) }] : []),
+      ...(samplesClaim(st, s) ? [{ k: tx("Exemption claimed", "الإعفاء المطلوب"), v: inLang(tx, msg("filing.sheetRows.4", { uS: { n: SAMPLES_LIMIT_SAR } })) }] : []),
     ],
   ];
   const groups: SheetGroup[] = ["declaration", "parties", "transport", "goods", "value", "documents"];

@@ -10,7 +10,7 @@ import { agencyName, agencyRef, barredBy, dutyLine, hasRate, type KwLine, lineNa
 import type { BlForm, BlKind, Check, ChecklistItem, Collection, Doc, DocType, Goods, ItemState, LedgerEvent, Line, Measure, Milestone, Mode, Org, Originals, Payment, Request, Rule, Shipment, Stage, State } from "./types";
 import { throughBanks } from "./types";
 import { listBi, lowerFirst, noStop, listIn, unitIn } from "../i18n";
-import { dayStart, fmtAmount, fmtDate, fmtHomeAt, fmtPrice, kwDay, kwDays, minorUnits } from "../format";
+import { dayStart, fmtAmount, fmtHomeAt, fmtPrice, kwDay, kwDays, minorUnits } from "../format";
 import { authorityOf, BODY, BODY_BY_KGAC, type BodyId, bodyName, type Cite, cite, citeText, goodsOfNumber, isFoodBy, numbersOf } from "./law";
 import { agenciesNamed, type FileFacts, fileMeets, linesMeeting, meets, readsLines } from "./regulation/trigger";
 import { REQUIREMENTS, type Requirement } from "./regulation/requirements";
@@ -1549,7 +1549,7 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
     if (serial || boxes.length) {
       const name = docOn(s, tr.type, "short");
       const bad = [...(badAwb ? [fragment(msg("engine.runChecks.3", { number: { text: docRef(name, tr.number) }, slice: { code: `${Number(serial.slice(0, 7)) % 7}` } }))] : []),
-        ...badBoxes.map((c) => fragment(msg("engine.runChecks.4", { c: { code: `${c}` }, v: { text: name, noun: true }, c2: { code: `${containerDigit(c)}` } })))];
+        ...badBoxes.map((c) => fragment(msg("engine.runChecks.4", { c: { code: `${c}` }, v: { docType: tr.type, short: true }, c2: { code: `${containerDigit(c)}` } }), { s }))];
       checks.push({ key: "references", label: b("Transport references are well formed", "مراجع النقل سليمة"), state: bad.length ? "warn" : "pass",
         // (one sentence: each note after the first starts in lower case, "…should be 2; container BCLU4012246…", manual
         // run M1 F23)
@@ -2042,7 +2042,7 @@ function termsCheck(s: Shipment, inv?: Doc, number?: string): Check {
     detail: renderBi(msg("engine.incoterm.opened", { ...which, said: { code: inv.incoterm?.trim() ?? "" }, file: { code: s.incoterm } })) };
   if (f.place && i.place && !invoiceNamesPlace(s, i.place) && !samePlace(f.place, i.place)) return { key: "terms", label, state: "fail", docs: [inv.id],
     detail: renderBi(msg("engine.incoterm.names", { ...which, said: { code: inv.incoterm?.trim() ?? "" }, file: { code: s.incoterm } })) };
-  return { key: "terms", label, state: "pass", docs: [inv.id], detail: fragment(msg("engine.originCheck.2", { where: { text: { en: String(s.incoterm), ar: String(s.incoterm) } } })) };
+  return { key: "terms", label, state: "pass", docs: [inv.id], detail: fragment(msg("engine.originCheck.2", { where: { list: [{ code: s.incoterm }] } })) };
 }
 
 /**
@@ -2184,17 +2184,16 @@ export function insuranceAgainst(s: Shipment, ins: Doc | undefined, inv: Doc | u
     else out.push({ ok: true, m: fragment(msg("engine.insuranceAgainst.3", { nc: { code: `${nc}` }, total: { code: `${fmt(ins.total)}` } })) });
   }
   if (tr?.date && ins.date && kwDay(ins.date) > kwDay(shippedOn(tr))) {
-    const shipped = b(fmtDate(shippedOn(tr), "en"), fmtDate(shippedOn(tr), "ar"));
     if (ins.effective && kwDay(ins.effective) <= kwDay(shippedOn(tr))) out.push({ ok: true, m: fragment(msg("engine.insuranceAgainst.4", { effective: { date: ins.effective } })) });
-    else out.push({ ok: false, m: fragment(msg("engine.insuranceAgainst.5", { date: { date: ins.date }, shipped: { text: shipped } })) });
+    else out.push({ ok: false, m: fragment(msg("engine.insuranceAgainst.5", { date: { date: ins.date }, shipped: { date: shippedOn(tr) } })) });
   }
   // (the countries of the places, by their UN/LOCODE codes: the voyage from where the goods are loaded to where they are discharged)
   for (const k of ["polCode", "podCode"] as const) {
     const a = ins[k]?.slice(0, 2), t = tr?.[k]?.slice(0, 2);
     if (!a || !t || a === t) continue;
     out.push({ ok: false, m: k === "polCode"
-      ? fragment(msg("engine.insuranceAgainst.6", { landIn: { text: landIn(a) }, t: { text: landIn(t) } }))
-      : fragment(msg("engine.insuranceAgainst.7", { landIn: { text: landIn(a) }, t: { text: landIn(t) } })) });
+      ? fragment(msg("engine.insuranceAgainst.6", { landIn: { msg: landInMsg(a) }, t: { msg: landInMsg(t) } }))
+      : fragment(msg("engine.insuranceAgainst.7", { landIn: { msg: landInMsg(a) }, t: { msg: landInMsg(t) } })) });
   }
   return out;
 }
@@ -2250,7 +2249,8 @@ export const land = (cc: string): Bi => COUNTRY[cc] ?? b(cc, cc);
 /** Where the goods leave from: the place, or the country they leave until the place is known. */
 export const leavesFrom = (s: Shipment): Bi => s.origin.place ?? land(s.origin.from ?? s.origin.country);
 /** A country inside a sentence: "the United Arab Emirates", "Spain". */
-export const landIn = (cc: string): Bi => fragment(msg("word.landIn", { land: { text: land(cc) }, the: { key: ["AE", "GB", "US"].includes(cc) ? "yes" : "no" } }));
+export const landInMsg = (cc: string) => msg("word.landIn", { land: { text: land(cc) }, the: { key: ["AE", "GB", "US"].includes(cc) ? "yes" : "no" } });
+export const landIn = (cc: string): Bi => fragment(landInMsg(cc));
 /** The origins the law bars outright: the requirements that prohibit goods of named countries (the boycott law). */
 const BARRED_ORIGINS = REQUIREMENTS.filter((r) => r.kind === "prohibition" && "country" in r.when).map((r) => ({ r, countries: (r.when as { country: string[] }).country }));
 /** The law barring goods of this origin outright (the boycott law), if it does. */
@@ -2503,7 +2503,7 @@ function originCheck(st: Pick<State, "docs" | "orgs">, s: Shipment, inv?: Doc): 
     const unstated = (inv.lines ?? []).filter((l) => !l.origin);
     if (unstated.length) return { key: "origin", label, state: "warn", docs: [inv.id],
       detail: renderBi(msg("engine.origin.unstated", { inv: { docType: "INV", short: true }, items: { list: unstated.slice(0, 2).map((l) => ({ text: { en: l.desc?.en ? lowerFirst(noStop(l.desc.en)) : l.hs, ar: l.desc?.ar ? noStop(l.desc.ar) : l.hs } })), join: "bare" }, more: { code: unstated.length > 2 ? `${unstated.length - 2}` : "" } }), { s }) };
-    return originOpened(s, inv) ?? { key: "origin", label, state: "pass", docs: [inv.id], detail: fragment(msg("engine.originCheck.2", { where: { text: where } })) };
+    return originOpened(s, inv) ?? { key: "origin", label, state: "pass", docs: [inv.id], detail: fragment(msg("engine.originCheck.2", { where: { list: [...new Set(file.map((l) => l.origin))].map((cc) => ({ text: land(cc) })) } })) };
   }
   const claim = originClaim(st, s);
   // goods a GCC or Arab certificate leaves out, of another origin: no certificate on the file covers them
@@ -2527,7 +2527,7 @@ function originCheck(st: Pick<State, "docs" | "orgs">, s: Shipment, inv?: Doc): 
   if (claim?.state === "fail" || claim?.state === "warn") return { key: "origin", label: b("Duty-free origin claim", "الإعفاء من الرسوم بالمنشأ"), state: "warn", docs: [coo.id], detail: originLine(claim) };
   const form = claim ? (claim.group === "gcc" ? b("GCC certificate", "الشهادة الخليجية") : b("Arab certificate", "الشهادة العربية")) : b("certificate", "الشهادة");
   const via = s.origin.from && s.origin.from !== s.origin.country ? fragment(msg("engine.origin.via", { free: { key: s.origin.freeZone ? "yes" : "no" }, land: { text: { en: landIn(s.origin.from).en, ar: land(s.origin.from).ar } } })) : b("", "");
-  const free = claim?.producer ? renderBi(msg("engine.originCheck.3", { producer: { text: claim.producer.short } })) : b("", "");
+  const free = claim?.producer ? renderBi(msg("engine.originCheck.3", { producer: { org: claim.producer.id } }), { st }) : b("", "");
   const opened = originOpened(s, inv);
   if (opened) return { ...opened, label };
   return { key: "origin", label, state: "pass", docs: [inv.id, coo.id],

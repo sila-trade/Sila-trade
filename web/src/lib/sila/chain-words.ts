@@ -9,13 +9,13 @@ import type { Bi } from "../i18n";
 
 /** The steps on the record; on a demo record, how many are time-stamped and waiting. */
 export const stepsWords = (n: number): Bi => countOf("step", n);
-export const stepsStampedWords = (n: number, stamped: number, waiting: number): Bi => fragment(msg("chain.stepsStampedWords.1", { waiting: { key: (waiting > 0) ? "yes" : "no" }, count: counted("step", n), stamped: { code: `${stamped}` }, waiting2: { code: `${waiting}` } }));
+export const stepsStampedWords = (n: number, stamped: number, waiting: number): Bi => fragment(msg("chain.stepsStampedWords.1", { waiting: { key: (waiting > 0) ? "yes" : "no" }, count: counted("step", n), stamped: { n: stamped }, waiting2: { n: waiting } }));
 /** What the check in the browser found: nothing changed or removed, the events that link up and are anchored. */
 export const recomputedWords = (n: number): Bi => renderBi(msg("chain.recomputedWords.1", { count: counted("step", n) }));
 export const linkUpWords = (recorded: number, anchored: number, waiting: number): Bi => fragment(msg("chain.linkUpWords.1", { recorded: { code: `${recorded}` }, anchored: { code: `${anchored}` }, waiting: { code: waiting ? `${waiting}` : "" } }));
 export const stepsCheckedWords = (n: number): Bi => renderBi(msg("chain.stepsChecked", { n: { n } }));
 /** An eBL that came from another platform: its earlier steps are that platform's to keep. */
-export const keptByIssuerWords = (firstSeq: number): Bi => renderBi(msg("chain.keptByIssuerWords.1", { firstSeq: { code: `${firstSeq - 1}` } }));
+export const keptByIssuerWords = (firstSeq: number): Bi => renderBi(msg("chain.keptByIssuerWords.1", { firstSeq: { n: firstSeq - 1 } }));
 
 /** A delivery on the public chain: the documents, to whom. */
 export const deliveredWords = (docs: string[], to: string[]): Bi => renderBi(msg("chain.delivered", { docs: { list: docs.map((d) => ({ text: { en: d, ar: d }, noun: true as const })) }, to: { list: to.map((x) => ({ code: x })) } }));

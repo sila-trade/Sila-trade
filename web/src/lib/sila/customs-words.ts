@@ -60,12 +60,12 @@ export function packWords(st: Pick<State, "orgs">, s: Shipment, { arrived, revie
       : declStage(s) === "draft" ? b("Declaration prepared, waiting for the licensed broker's approval", "البيان مُعدّ، بانتظار اعتماد المخلّص المرخّص")
       : arrived ? b("Arrived, not declared yet", "وصلت، ولم يُقدَّم البيان بعد")
       : reviewed ? b("Reviewed before arrival", "رُوجع قبل الوصول") : b("Pre-arrival review", "المراجعة قبل الوصول"),
-    preparing: open ? renderBi(msg("desk.preparing", { broker: { text: broker }, n: { n: open } })) : renderBi(msg("customs.packWords.4", { broker: { text: broker } })),
-    files: fragment(msg("customs.packWords.5", { broker: { text: broker } })),
+    preparing: open ? renderBi(msg("desk.preparing", { broker: { text: broker }, n: { n: open } })) : renderBi(msg("customs.packWords.4", { broker: { org: s.broker ?? "", or: msg("part.broker") } }), { st }),
+    files: fragment(msg("customs.packWords.5", { broker: { org: s.broker ?? "", or: msg("part.broker") } }), { st }),
   };
 }
 /** How many of the file's documents are in. */
-export const docsInWords = (done: number, total: number): Bi => fragment(msg("fileWords.partyLinkWords.2", { n: { code: `${done}` }, same: { code: `${total}` } }));
+export const docsInWords = (done: number, total: number): Bi => fragment(msg("fileWords.partyLinkWords.2", { n: { n: done }, same: { n: total } }));
 /** The officer's ask (questions.tsx): a question in words, or with it the documents picked (askDocuments). */
 export const askSendWords = (n: number): Bi => (n === 0 ? b("Send", "أرسلوا") : n === 1 ? b("Ask for this document", "اطلبوا هذا المستند")
   : renderBi(msg("customs.askThese", { n: { n } })));

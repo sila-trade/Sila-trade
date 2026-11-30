@@ -62,8 +62,8 @@ export function checklistRowWords(st: State, s: Shipment, it: ChecklistItem, a: 
       : renderBi(msg("checklist.checklistRowWords.2", { arranger: { text: arranger } })))
     : stage === "choose" ? (isImporter ? b("Your appointment of the broker you choose covers it", "يغطّيه تفويضكم للمخلّص الذي تختارونه") : renderBi(msg("checklist.checklistRowWords.3", { importer: { org: s.importer, or: msg("part.importer") } }), { st }))
     : stage === "invited" ? renderBi(msg("checklist.checklistRowWords.4", { awaited: { text: awaited } }))
-    : stage === "sign" ? (isImporter ? fragment(msg("checklist.checklistRowWords.5", { awaited: { text: awaited } })) : renderBi(msg("checklist.checklistRowWords.6", { importer: { org: s.importer, or: msg("part.importer") } }), { st }))
-    : stage === "asked" ? fragment(msg("checklist.checklistRowWords.7", { signedOn: { date: signedOn }, awaited: { text: awaited } }))
+    : stage === "sign" ? (isImporter ? fragment(msg("checklist.checklistRowWords.5", { awaited: { org: brokerAwaited(s) ?? "", or: msg("part.broker") } }), ctx) : renderBi(msg("checklist.checklistRowWords.6", { importer: { org: s.importer, or: msg("part.importer") } }), { st }))
+    : stage === "asked" ? fragment(msg("checklist.checklistRowWords.7", { signedOn: { date: signedOn }, awaited: { org: brokerAwaited(s) ?? "", or: msg("part.broker") } }), ctx)
     : later ? laterWords(it, s, st) : undefined;
   const e = eblOf(doc), eStage = eblStage(doc), held = eblHolderOf(doc);
   const ebl = !e ? undefined : renderBi(msg("checklist.row.ebl", { stage: { key: eStage ?? "paper" }, holder: { org: held ?? "" }, platform: { code: e.dcsa?.to?.platform ?? "" } }), ctx);
@@ -95,8 +95,8 @@ export function checklistHeadWords(st: Pick<State, "orgs">, s: Shipment, { in: n
   const sends = mineNow - answering;
   return {
     count: open ? fragment(msg("checklist.checklistHeadWords.1", { n: { n: n }, length: { n: s.checklist.length } })) : b("All in", "كلها مقدّمة"),
-    toConfirm: fragment(msg("checklist.checklistHeadWords.2", { toConfirm: { code: `${toConfirm}` } })),
-    mineNow: listBi([...(sends ? [fragment(msg("checklist.checklistHeadWords.3", { mineNow: { code: `${sends}` } }))] : []),
+    toConfirm: fragment(msg("checklist.checklistHeadWords.2", { toConfirm: { n: toConfirm } })),
+    mineNow: listBi([...(sends ? [fragment(msg("checklist.checklistHeadWords.3", { mineNow: { n: sends } }))] : []),
       ...(answering ? [fragment(msg("checklist.checklistHeadWords.5", { n: { code: `${answering}` } }))] : [])]),
     withImporter: renderBi(msg("bills.originalsWhere.2", { bank: { org: s.importer, or: msg("part.importer") } }), { st }),
   };
@@ -107,8 +107,7 @@ export const askForWords = (st: Pick<State, "orgs">, by: string | undefined): Bi
 /** Asking each company a document good to add would come from (several suppliers, each for its own goods). */
 export const askEachForWords = (st: Pick<State, "orgs">, by: string[]): Bi => {
   if (by.length < 2) return askForWords(st, by[0]);
-  const names = listBi(by.map((o) => short(st, o, b("the supplier", "المورد"))));
-  return renderBi(msg("checklist.askEachForWords.1", { names: { text: names } }));
+  return renderBi(msg("checklist.askEachForWords.1", { names: { list: by.map((o) => ({ org: o, or: msg("part.supplier") })) } }), { st });
 };
 /** Taking an invoice not sent yet off the file. */
 export const dropInvoiceWords = (n: string | number): Bi => renderBi(msg("checklist.dropInvoiceWords.1", { n: { code: `${n}` } }));

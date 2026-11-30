@@ -94,7 +94,7 @@ export function linkHeadWords(st: Pick<State, "orgs">, s: Shipment, org: Org, { 
     accepted: org.id === s.exporter && order && orderAnswer(s) === "accepted" ? order.sent ? renderBi(msg("link.linkHeadWords.7", { at: { date: order.at } }))
       : renderBi(msg("link.linkHeadWords.8", { at: { date: order.at } })) : undefined,
     // the broker it named, where the importer left the clearance to it (manual run M5 F51: no line said so)
-    named: clearanceParty(s) === org.id && clearanceNaming(s) ? renderBi(msg("link.linkHeadWords.9", { broker: { text: short(st, namedBroker(s)) }, at: { date: clearanceNaming(s)!.at } })) : undefined,
+    named: clearanceParty(s) === org.id && clearanceNaming(s) ? renderBi(msg("link.linkHeadWords.9", { broker: { org: namedBroker(s) ?? "" }, at: { date: clearanceNaming(s)!.at } }), { st }) : undefined,
     when: s.eta ? day(s.eta) ? renderBi(msg("link.linkHeadWords.10", { eta: { date: s.eta } })) : renderBi(msg("link.linkHeadWords.11", { eta: { date: s.eta } }))
       : s.etd ? day(s.etd) ? renderBi(msg("link.linkHeadWords.12", { etd: { date: s.etd } })) : renderBi(msg("deskCard.whereNow.1", { etd: { date: s.etd } }))
       : bookedOn(s) ?? b("Not booked yet", "لم تُحجز بعد"),
@@ -130,9 +130,9 @@ export function askedWords(st: Pick<State, "orgs">, s: Shipment, org: Org, { spa
       // (said of every item the list holds, an eBL the line issues among them: "not submitted yet", as "All submitted"
       // says once they are in, never "to upload", manual run 4, M38)
       : oneDue && !fixes ? renderBi(msg("link.asked.left", { left: { n: left }, items: { code: `${items}` }, some: { key: dueCount! < left ? "yes" : "no" }, due: { code: `${dueCount}` }, date: { date: oneDue }, rel: { text: { en: relDays(oneDue, "en", now), ar: relDays(oneDue, "ar", now) } } }))
-      : fixes === left ? fragment(msg("link.askedWords.2", { fixes: { code: `${fixes}` } }))
-      : fixes ? fragment(msg("link.askedWords.3", { fixes: { code: `${left - fixes}` }, items: { code: `${items}` }, fixes2: { code: `${fixes}` } }))
-      : fragment(msg("link.askedWords.4", { left: { n: left }, items: { code: `${items}` } })),
+      : fixes === left ? fragment(msg("link.askedWords.2", { fixes: { n: fixes } }))
+      : fixes ? fragment(msg("link.askedWords.3", { fixes: { n: left - fixes }, items: { n: items }, fixes2: { n: fixes } }))
+      : fragment(msg("link.askedWords.4", { left: { n: left }, items: { n: items } })),
   };
 }
 
@@ -255,8 +255,8 @@ export function orderChangeWords(st: Pick<State, "orgs">, s: Shipment) {
 export function askedByWords(st: Pick<State, "orgs" | "people">, s: Shipment, it: ChecklistItem, org: string): Bi | undefined {
   const q = questionByWords(st, s, it);
   if (q || !sentBack(it) || !sentBackBy(it) || refusingBank(it)) return q;
-  const o = st.people[sentBackBy(it)!]?.org, n = o ? st.orgs[o]?.short : undefined;
-  return !o ? undefined : o === org ? b("You asked for the correction: ", "طلبتم التصحيح: ") : n ? edged(fragment(msg("link.askedByWords.1", { n: { text: n } })), "", " ") : undefined;
+  const o = st.people[sentBackBy(it)!]?.org;
+  return !o ? undefined : o === org ? b("You asked for the correction: ", "طلبتم التصحيح: ") : st.orgs[o] ? edged(fragment(msg("link.askedByWords.1", { n: { org: o } }), { st }), "", " ") : undefined;
 }
 export function questionByWords(st: Pick<State, "orgs">, s: Shipment, it: ChecklistItem): Bi | undefined {
   if (!fromQuestion(it)) return undefined;
@@ -307,7 +307,7 @@ export function releasedDocWords(st: Pick<State, "orgs">, s: Shipment, d: Doc, f
   return {
     // (a transport document is the carrier's: the company it was sent for is its shipper, never its issuer)
     line: by ? fragment(msg("link.doc.issuedBy", { transport: { key: TRANSPORT_ITEMS.includes(d.type) ? "yes" : "no" }, numbered: { key: d.number ? "yes" : "no" }, by: { org: d.issuer!, role: true }, date: { date: d.date }, when: { text: when } }), { st: st as never, s })
-      : fragment(msg("link.releasedDocWords.2", { number: { key: d.number ? "yes" : "no" }, when: { text: when } })),
+      : fragment(msg("link.releasedDocWords.2", { number: { key: d.number ? "yes" : "no" }, when: { date: at } })),
     // sent back to its sender for correction: this copy is the one being put right
     returned: s.checklist.some((i) => rowDocId(i) === d.id && sentBack(i)) ? renderBi(msg("link.releasedDocWords.1", { submittedBy: { org: d.submittedBy } }), { st: { docs: {}, ...st } }) : undefined,
     // the credit, to its beneficiary: a copy for reference; the operative one is what its own bank advised (UCP 600, Art. 9)

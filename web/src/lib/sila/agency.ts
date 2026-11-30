@@ -691,8 +691,7 @@ const STEPS: Record<string, (x: Ctx, step: Step) => PlanCall | undefined> = {
   // ---- the Ministry of Health: a repeat batch, and devices that may need no examination
   "repeat-batch": (x, step) => {
     if (!x.lines.every((l) => importedBefore(x.st, x.s, l))) return undefined;
-    const imp = x.st.orgs[x.s.importer]?.short ?? b("the importer", "المستورد");
-    return stepCall(x, step, x.lines.map((l) => ({ text: spelled(fragment(msg("agencyRules.STEPS.1", { desc: { text: l.desc }, hs: { code: `${dotted(l.hs)}` }, imp: { text: imp } }))), cite: step.rule.cite })));
+    return stepCall(x, step, x.lines.map((l) => ({ text: spelled(fragment(msg("agencyRules.STEPS.1", { desc: { text: l.desc }, hs: { code: `${dotted(l.hs)}` }, imp: { org: x.s.importer, or: msg("part.importer") } }), { st: x.st })), cite: step.rule.cite })));
   },
   devices: (x, step) => (x.lines.every((l) => onList(MEDICAL_DEVICES, l.hs)) ? stepCall(x, step, x.lines.map((l) => ({ text: lineAs(l, step.rule.when), cite: step.rule.cite }))) : undefined),
   // ---- CITRA: no equipment without its type approval
