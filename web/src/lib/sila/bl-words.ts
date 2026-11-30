@@ -1,7 +1,7 @@
 import { modeTerms } from "./mode-words";
 import { countOf, msg, renderBi, fragment } from "./msg";
 import type { Bi } from "../i18n";
-import { billOn } from "./catalog";
+import { billType } from "./catalog";
 import { eblReady } from "./kyb";
 import { throughBanks, type BlKind, type Shipment, type State } from "./types";
 import { billAmendAsked, billAmending, billAmendText, billStage, billVersion, draftBill, eblHolderOf, eblStage, isEbl, issuedBillDoc } from "./bills";
@@ -25,7 +25,7 @@ const PAID: Record<string, Bi> = {
 
 /** The issuer's screen for the bill before its form is started (no bill on the file yet): its title. */
 export function blStartWords(st: Pick<State, "orgs">, s: Shipment): Bi {
-  return renderBi(msg("blWords.blStartWords.1", { billOn: { text: billOn(s) }, seller: { org: s.exporter } }), { st: { ...st, docs: {} } });
+  return renderBi(msg("blWords.blStartWords.1", { billOn: { docType: billType(s) }, seller: { org: s.exporter } }), { st, s });
 }
 
 /** The issuer's screen for the bill once its form is started: where the draft stands, and its acts. */
@@ -49,7 +49,7 @@ export function blIssueWords(st: Pick<State, "orgs" | "docs">, s: Shipment & { b
       : stage === "issued" ? renderBi(msg("bl.issued", { as: { text: { en: issuedAs, ar: blKindName(bl.kind ?? "ebl", bl.toOrder).ar } }, on: { date: issued?.at }, holder: { key: !holderNow ? "none" : eblStage(issued) === "surrendered" ? "surrendered" : "held" }, h: { text: holderNow ?? b("", "") } }))
       : amending ? renderBi(msg("bl.amendAsked", { named: { key: asker ? "yes" : "no" }, asker: { text: asker ?? b("", "") }, asked: { key: billAmendAsked(s) ? "yes" : "no" }, text: { code: billAmendAsked(s) ? billAmendText(s)!.replace(/[.\s]+$/, "") : "" }, v: { code: String(billVersion(s) + 1) } }))
       : renderBi(msg("bl.draftToCheck", { pdf: { key: bl.source === "pdf" ? "yes" : "no" }, vessel: { text: modeTerms("sea").booked }, shipper: { text: shipper } })),
-    amendTitle: renderBi(msg("blWords.blIssueWords.5", { billOn: { text: billOn(s) } })),
+    amendTitle: renderBi(msg("blWords.blIssueWords.5", { billOn: { docType: billType(s) } }), { s }),
     early: renderBi(msg("blWords.blIssueWords.6", { shipper: { org: bl.shipper } }), { st }),
     // the form the deal suggests, when the file doesn't record one agreed
     suggested: (pay: string | undefined, kind: BlKind) => (pay && PAID[pay] ? renderBi(msg("bl.suggested", { paid: { text: PAID[pay] }, kind: { text: blKindName(kind, bl.toOrder) } })) : undefined),

@@ -3,7 +3,7 @@ import { counted, countOf, edged, fragment, msg, renderBi, type Msg, type Ref } 
 import { agencyDecides } from "../agency";
 import { byHand, surrenderee } from "../parties";
 import { throughBanks, type BankAct, type BankActKind, type BankSet, type ChecklistItem, type Doc, type DocType, type Shipment, type State, type Ebl } from "../types";
-import { billForm, billOn, customsAt, DOC, docOn, docsNamed, dueWords, incotermOf, papersFor, sellerCarries, TRANSPORT_ITEMS, transportDocType } from "../catalog";
+import { billForm, customsAt, DOC, docOn, docsNamed, dueWords, incotermOf, papersFor, sellerCarries, TRANSPORT_ITEMS, transportDocType, billType } from "../catalog";
 import { actName, actTo, eucp, goodsInstructionWhat, originalsLast, type OriginalsStep, adviceTotal, chargesOnImporter, creditNames, creditOf, DISPOSAL, financedBy, refIn, heldOn, shortAsked, shortList, shortSentOf, instructionWhat, payByOf, presentationDue, presentBy, requestName, returnFreeFrom, unpaidAdvice, unpaidCalls, unpaidInstruction, unpaidInstructionKind, askAnswered } from "../bank";
 import { setAtBank } from "./act-rules";
 import { adviceNoticeWords, answerNoticeWords, collectingBankLine, creditRequestGoes, heldNext, releaseHow, tenorOff } from "../bank-words";
@@ -51,7 +51,7 @@ export function actMsg(s: Shipment, a: ActNow, form: "do" | "other" | "done" | "
   // (a document asked for by a name of its own, read by the others: by that name, never "the other document")
   if (row && row.type === "OTHER" && isAsk(row) && form !== "do") return msg("plan.asked", { form: { key: form }, org: { org: a.org ?? s.importer, role: true }, by: { text: { en: "", ar: "" } }, doc: { text: askedName(row) } });
   // (the carrier's agent issues the delivery order for the importer, named: an agent reads many consignees' orders)
-  if (a.row && a.act.doc === "DO" && form === "do" && !!a.org && a.org !== s.importer && ["agent", "line"].includes(a.act.by)) return msg("blWords.blStartWords.1", { billOn: { text: docOn(s, "DO"), noun: true }, seller: { org: s.importer } });
+  if (a.row && a.act.doc === "DO" && form === "do" && !!a.org && a.org !== s.importer && ["agent", "line"].includes(a.act.by)) return msg("blWords.blStartWords.1", { billOn: { docType: "DO" }, seller: { org: s.importer } });
   // (the carriers, the agents and the banks issue the documents they send; any other company sends what it was given)
   // (a document another company sends for its owner, handed to it: "Send the commercial invoice for Ningbo Everbright
   // Lighting"; seller-forwarder)
@@ -297,7 +297,7 @@ const ACT_BODY: Record<string, (st: St, s: Shipment, now: number) => Msg | Msg[]
   // (through the banks, the importer's bank releases the originals: by its name, or to a broker that isn't shown it, as
   // the importer's bank; D579, M3 F24)
   "do.collect": (st, s) => { if (!paperBill(st, s)) return guaranteeOf(s) ? undefined : msg("lead.planOf.551", { order: { docType: "DO" } });
-    const body = msg("plan.do.collect.body", { bill: { text: billOn(s) }, importer: { org: s.importer }, order: { docType: "DO" } });
+    const body = msg("plan.do.collect.body", { bill: { docType: billType(s) }, importer: { org: s.importer }, order: { docType: "DO" } });
     if (originalsRecord(s)?.how !== "bank") return body;
     const x = setAtBank(st, s), gave = !!actsOf(x)?.some((k) => k.kind === "released") || originalsAt(st, s) === "importer" || !!originalsReceived(s);
     return [body, s.bank ? msg("plan.do.bankReleases", { bank: { org: s.bank }, gave: { key: gave ? "yes" : "no" }, importer: { org: s.importer } }) : msg("plan.do.importerBank", { gave: { key: gave ? "yes" : "no" } })]; },
@@ -397,7 +397,7 @@ const paperBill = (st: St, s: Shipment) => { if (s.mode !== "sea" || s.billKind 
 const ROW_BODY: Partial<Record<DocType, (st: St, s: Shipment) => Msg | undefined>> = {
   // (against the bank's shipping guarantee, in place of an original: bills.ts guaranteeStage)
   DO: (st, s) => guaranteeOf(s) && guaranteeStage(s) === "recorded" ? guaranteeDoLine(s, guaranteeOf(s)!.ref)
-    : paperBill(st, s) ? msg("plan.do.issue.body", { bill: { text: billOn(s) } }) : undefined,
+    : paperBill(st, s) ? msg("plan.do.issue.body", { bill: { docType: billType(s) } }) : undefined,
 };
 /** The shipper sent the line's draft back with a change asked: the line's to make. */
 const changesAsked = (s: Shipment) => billStage(s) === "changes" && !billRevisedForGoods(s);

@@ -199,9 +199,9 @@ describe("each kind of value reads one way", () => {
   it("a row's own label reads as a document's name: lower case inside an English sentence, its capital where it opens one, its Arabic agreeing", () => {
     const sent = renderBi(msg("history.sendDoc.1", { from: { org: "gulf" }, what: { text: { en: "Packing list", ar: "قائمة التعبئة" }, noun: true }, no: { code: " PL-7" }, names: { text: { en: "Bahar Ships", ar: "سفن البحر" } } }), { st });
     expect(sent.en).toBe("Gulf Trading sent the packing list PL-7 to Bahar Ships");
-    const amended = (bill: { en: string; ar: string }) => renderBi(msg("history.issueBl.amended", { bill: { text: bill, noun: true }, number: { code: "B-1" }, version: { code: "2" } }));
-    expect(amended({ en: "eBL", ar: "سند الشحن الإلكتروني" })).toEqual({ en: "eBL B-1 amended (version 2)", ar: "عُدّل سند الشحن الإلكتروني B-1 (الإصدار 2)" });
-    expect(amended({ en: "Air waybill", ar: "وثيقة الشحن الجوي" })).toEqual({ en: "Air waybill B-1 amended (version 2)", ar: "عُدّلت وثيقة الشحن الجوي B-1 (الإصدار 2)" });
+    const corrected = (what: { en: string; ar: string }) => renderBi(msg("notice.submitDocument.fixed", { what: { text: what, noun: true }, file: { code: "SF-1" } }));
+    expect(corrected({ en: "eBL", ar: "سند الشحن الإلكتروني" })).toEqual({ en: "eBL corrected · SF-1", ar: "صُحّح سند الشحن الإلكتروني · SF-1" });
+    expect(corrected({ en: "Air waybill", ar: "وثيقة الشحن الجوي" })).toEqual({ en: "Air waybill corrected · SF-1", ar: "صُحّحت وثيقة الشحن الجوي · SF-1" });
   });
   it("a value that ends on a stop, before the message's own: one stop in either language", () => {
     const note = renderBi(msg("notice.applyRules.2", { note: { text: { en: "Before the goods ship.", ar: "قبل شحن البضاعة." } } }));

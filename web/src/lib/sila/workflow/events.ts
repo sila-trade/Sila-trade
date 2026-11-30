@@ -3,7 +3,7 @@ import { counted, fragment, msg, renderBi, type Words } from "../msg";
 import type { MailKind } from "../mail";
 import { CUSTOMS, OPERATOR } from "../gov";
 import type { BankSet, ChecklistItem, DocType, Mandate, Org, Person, Question, Shipment, State, Ws } from "../types";
-import { billOn, docOn, itemsNamed, POSTS } from "../catalog";
+import { docOn, itemsNamed, POSTS, billType } from "../catalog";
 import { actTo } from "../bank";
 import { fileLine, fileTitle } from "../titles";
 import { isOpen, owedBy, partiesOf } from "../engine";
@@ -474,7 +474,7 @@ export const EVENTS = {
       href: "", file: x.s.id, mail: "bill_of_lading" }],
   /** An amendment to the bill issued in Sila asked of its issuer, in the asker's words. */
   "bl.amendAsked": (_st: unknown, x: { s: Shipment; issuer: string; number: string; text: string }): EventNotice[] =>
-    [{ to: x.issuer, title: renderBi(msg("act.amendAsked.title", { bill: { text: billOn(x.s) }, number: { code: x.number } })), body: { en: x.text, ar: x.text }, href: "", file: x.s.id, mail: "bill_of_lading" }],
+    [{ to: x.issuer, title: renderBi(msg("act.amendAsked.title", { bill: { docType: billType(x.s) }, number: { code: x.number } }), { s: x.s }), body: { en: x.text, ar: x.text }, href: "", file: x.s.id, mail: "bill_of_lading" }],
   /** A reminder of the documents still asked of a party on the file, each by name (the e-mail carries the same link). */
   "documents.reminded": (_st: unknown, x: { s: Shipment; to: string; by: string; items: ChecklistItem[] }): EventNotice[] =>
     [{ to: x.to, title: msg("notice.requestItems.1", { org: { org: x.by }, count: counted("document", x.items.length, "of") }),
@@ -681,7 +681,7 @@ export const EVENTS = {
     [{ to: x.to, title: fileTitle(x.s, renderBi(msg("title.askBack.paper"))), body: msg("notice.askBack.2", { holder: { text: x.holder } }), href: "", file: x.s.id, mail: "ebl" }],
   /** The line asked to issue its bill (an eBL in Sila, or its transport document into the file, with the delivery order). */
   "line.asked": (_st: unknown, x: { s: Shipment; to: string; by: string; act: Bi; ebl: boolean; order: "now" | "later" | "none"; asks: string[] }): EventNotice[] =>
-    [{ to: x.to, title: msg("notice.askLine.1", { org: { org: x.by }, act: { text: x.act }, bill: { text: billOn(x.s), noun: true }, in: { key: x.ebl ? "yes" : "no" }, order: { key: x.order }, do: { docType: "DO" } }),
+    [{ to: x.to, title: msg("notice.askLine.1", { org: { org: x.by }, act: { text: x.act }, bill: { docType: billType(x.s) }, in: { key: x.ebl ? "yes" : "no" }, order: { key: x.order }, do: { docType: "DO" } }),
       body: fileLine(x.s), href: "", file: x.s.id, ...(x.ebl ? { mail: "bill_of_lading" as const } : { mail: "documents_asked" as const, asks: x.asks }) }],
   /** The credit's bank sent the cancellation to the beneficiary: the seller, and the bank that advised it. */
   "credit.cancelSent": (st: Pick<State, "orgs">, x: { s: Pick<Shipment, "id" | "exporter" | "sellerBank">; bank: Bi; ref: string; buyer: Bi; reason: Bi; until: Bi }): EventNotice[] =>

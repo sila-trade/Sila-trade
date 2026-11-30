@@ -1,7 +1,7 @@
 import { fragment, msg } from "./msg";
 import { spellOut } from "./spell";
 import { eblOn } from "./env";
-import { type Bi, termsIn } from "../i18n";
+import { type Bi, lowerFirst, termsIn } from "../i18n";
 import { ISO_COUNTRIES } from "./countries";
 import { LIBRARY } from "./library";
 import type { Tone } from "../labels";
@@ -148,11 +148,11 @@ export const questionTexts = (s: Pick<Shipment, "id" | "goods" | "refs" | "mode"
   ...(q.type ? [docOn(s, q.type, "short").en, docOn(s, q.type, "short").ar, docOn(s, q.type).en, docOn(s, q.type).ar] : []),
   ...(questionThread(q) ?? []).flatMap((m) => [m.text.en, m.text.ar]),
 ];
-/** The file's bill as a sentence names it (lower case in English, definite in Arabic): a sea waybill when that is what was agreed. */
-export const billOn = (s: (Pick<Shipment, "mode" | "billKind"> & { bulk?: true; multimodal?: true }) | null | undefined): Bi =>
-  s?.mode === "sea" && s.billKind === "swb" ? { en: "sea waybill", ar: "مستند الشحن البحري غير القابل للتداول" }
-    : s?.mode === "sea" && s.bulk ? { en: "charter party bill of lading", ar: "سند الشحن بموجب مشارطة الإيجار" }
-    : s?.mode === "land" && s.multimodal ? { en: "multimodal bill of lading", ar: "سند الشحن متعدد الوسائط" } : { en: "bill of lading", ar: "سند الشحن" };
+/** The file's bill by its kind of document: under one bill from origin by road, whatever form the forwarder issues it on. */
+export const billType = (s: (Pick<Shipment, "mode"> & { multimodal?: true }) | null | undefined): DocType => (s?.mode === "land" && s.multimodal ? "FBL" : "BL");
+/** The file's bill as a sentence names it (lower case in English, definite in Arabic), named as the file names it
+ * (docOn): a sea waybill when that is what was agreed. */
+export const billOn = (s: OnFile): Bi => { const d = docOn(s, billType(s)); return { en: lowerFirst(d.en), ar: d.ar }; };
 
 /**
  * A company's own papers: kept on its account, never a shipment's documents. Customs registers a company once, in its

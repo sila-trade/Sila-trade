@@ -2,7 +2,7 @@ import { type Bi, arFem, kgIn, listBi, lowerFirst, upperFirst, listIn } from "..
 import { billIssuedOnce, billIssuer, billShipper, billStage, draftBill, eblIssuerOf, originalsRecord, telexRelease } from "./bills";
 import { fmtDate, kwDay, relDays } from "../format";
 import { counted, msg, renderBi, fragment, edged } from "./msg";
-import { billOn, COUNTRY, docOn, MILESTONE, POSTS, TRANSPORT_ITEMS, travelsBy } from "./catalog";
+import { COUNTRY, docOn, MILESTONE, POSTS, TRANSPORT_ITEMS, travelsBy, billType } from "./catalog";
 import { sellerCarries } from "./incoterms";
 import { govName } from "./law";
 import { originalsFor, originalsSentBy, originalsWhat, sentSet } from "./originals";
@@ -198,7 +198,7 @@ export function declineAskedWords(st: Pick<State, "orgs" | "docs">, s: Shipment,
   // 10 November: "If you don't act for the carrier of these goods" to the agent a forwarder's air waybill named)
   const fwd = as !== "forwarder" && as !== "line" && s.forwarder && houseBillExpected(st, s) ? st.orgs[s.forwarder]?.short : undefined;
   return {
-    title: as === "forwarder" ? b("Decline the booking", "اعتذروا عن الحجز") : as === "line" ? renderBi(msg("link.declineAskedWords.1", { billOn: { text: billOn(s) } })) : b("Decline the delivery order", "اعتذروا عن إذن التسليم"),
+    title: as === "forwarder" ? b("Decline the booking", "اعتذروا عن الحجز") : as === "line" ? renderBi(msg("link.declineAskedWords.1", { billOn: { docType: billType(s) } }), { s }) : b("Decline the delivery order", "اعتذروا عن إذن التسليم"),
     body: renderBi(msg("link.decline.body", { as: { key: as === "forwarder" ? "forwarder" : as === "line" ? "line" : fwd ? "fwdAgent" : "agent" }, them: { org: namer, role: true }, fwd: { text: fwd ?? b("", "") } }), { st, s }),
     why: renderBi(msg("decline.why", { who: { org: namer, role: true } }), { st, s }),
     // once declined: the link closes, and the page says so instead of the link's end
@@ -216,7 +216,7 @@ function namerOf(st: Pick<State, "orgs">, s: Shipment, as: "forwarder" | "line" 
 export function declinedWords(st: Pick<State, "orgs">, s: Shipment, as: "forwarder" | "line" | "agent") {
   const { namer } = namerOf(st, s, as);
   return {
-    title: as === "forwarder" ? b("You declined the booking", "اعتذرتم عن الحجز") : as === "line" ? renderBi(msg("link.declinedWords.1", { billOn: { text: billOn(s) } })) : b("You declined the delivery order", "اعتذرتم عن إذن التسليم"),
+    title: as === "forwarder" ? b("You declined the booking", "اعتذرتم عن الحجز") : as === "line" ? renderBi(msg("link.declinedWords.1", { billOn: { docType: billType(s) } }), { s }) : b("You declined the delivery order", "اعتذرتم عن إذن التسليم"),
     sub: renderBi(msg("link.declined.sub", { them: { org: namer, role: true }, as: { key: as }, id: { code: s.id } }), { st: st as never, s }),
   };
 }
