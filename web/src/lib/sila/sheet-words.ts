@@ -177,7 +177,7 @@ export function sheetWords(st: State, s: Shipment, it: ChecklistItem, a: Actor, 
     {
       text: it.fromPapers ? b("Attached from company papers", "أُرفقت من أوراق الشركة") : mine ? renderBi(msg("sheet.step.you", { youDo: { text: youDo } })) : renderBi(msg("sheet.step.they", { owner: { text: ownerName }, act: { text: how.they }, submit })),
       when: doc ? day(doc.at) : later && after ? after : later && from ? fragment(msg("bank.collectionStepsWords.9", { owner: { text: day(from) } }))
-        : dueOf(it) && isOverdue(it, now) ? fragment(msg("sheet.wasDue", { dueAt: { date: dueOf(it) } })) : dueOf(it) ? fragment(msg("sheetWords.sheetWords.19", { dueAt: { text: day(dueOf(it)) } })) : undefined,
+        : dueOf(it) && isOverdue(it, now) ? fragment(msg("sheet.wasDue", { dueAt: { date: dueOf(it) } })) : dueOf(it) ? fragment(msg("lead.planOf.785", { dueAt: { date: dueOf(it) } })) : undefined,
       state: doc ? "done" : later ? "next" : "now",
     },
     {

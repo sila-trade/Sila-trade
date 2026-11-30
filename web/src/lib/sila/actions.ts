@@ -598,7 +598,7 @@ export function instructBankOnGoods(st: State, a: Actor, shipId: string, kind: "
   const hold = s.bankHold!, t = now();
   hold.instruction = { kind, ...(party ? { to: party } : {}), at: t, by: a.person };
   const seller = orgName(st, a.org), bank = orgName(st, hold.bank), what = goodsInstructionWhat(hold.instruction);
-  addEvent(s, t, renderBi(msg("history.instructBankOnGoods.1", { seller: { text: seller }, bank: { text: bank }, what: { text: what } })), nameOf(st, a), "banks");
+  addEvent(s, t, renderBi(msg("history.instructCollection.1", { seller: { org: a.org }, bank: { org: hold.bank }, what: { text: what } }), { st }), nameOf(st, a), "banks");
   tell(st, "goods.instructed", { s, bank: hold.bank, seller, what, kind });
   audit(st, a, wsOf(st, a.org), renderBi(msg("audit.instructBankOnGoods.1", { bank: { text: bank }, id: { code: `${s.id}` }, what: { text: what } })));
 }
@@ -1649,11 +1649,11 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
       renderBi(msg("act.backForCorrection", { back: { text: back }, why: { text: { en: noStop(why.en), ar: noStop(why.ar) } }, fem: { key: fem ? "yes" : "no" } })), "update");
     // (an ask's document goes on to nobody)
     // a corrected version replacing one the importer had: said as a correction, with what it changed (the owner, 7 Nov)
-    else if (importers && corrected) tellImporterOf(st, s, a, fileTitle(s, renderBi(msg("title.submitDocument.corrected", { what: { text: what, noun: true } }))),
+    else if (importers && corrected) tellImporterOf(st, s, a, msg("notice.submitDocument.fixed", { what: { text: what, noun: true }, file: { code: s.id } }),
       changed ? msg("notice.submitDocument.12", { by: { text: by }, changed: { text: changed } }) : msg("notice.submitDocument.13", { by: { text: by } }), "update", `send.${key}`);
-    else if (importers && s.autoRelease && !isAsk(it)) tellImporterOf(st, s, a, fileTitle(s, renderBi(msg("title.submitDocument.submitted", { what: { text: what, noun: true } }))),
+    else if (importers && s.autoRelease && !isAsk(it)) tellImporterOf(st, s, a, msg("notice.submitDocument.in", { what: { text: what, noun: true }, file: { code: s.id } }),
       renderBi(msg("act.submitDocument.2", { fem: { key: fem ? "yes" : "no" }, by: { text: by } })), undefined, `send.${key}`);
-    else if (importers) tellImporterOf(st, s, a, fileTitle(s, renderBi(msg("title.submitDocument.submitted", { what: { text: what, noun: true } }))), msg("notice.submitDocument.8", { by: { text: by } }), "received", `send.${key}`);
+    else if (importers) tellImporterOf(st, s, a, msg("notice.submitDocument.in", { what: { text: what, noun: true }, file: { code: s.id } }), msg("notice.addDocument.1", { org: { org: a.org } }), "received", `send.${key}`);
   }
   tellBrokerIfReady(st, s);
   // the supplier's first document takes the order on, when it hadn't answered it
@@ -1773,7 +1773,7 @@ export function answerSurrender(st: State, a: Actor, shipId: string, docId: stri
   }
   doc.ebl.state = "surrendered";
   doc.ebl.holder = a.org;
-  addEvent(s, t, renderBi(msg("history.answerSurrender.1", { by: { text: by } })), nameOf(st, a));
+  addEvent(s, t, renderBi(msg("history.surrenderAnswered.accepted", { carrier: { org: a.org } }), { st }), nameOf(st, a));
   // the agent, on its link or its account, issues the delivery order on it
   askAgent(st, s, holder);
   // (the parties hear it from the act table: ebl.accept)
@@ -2855,7 +2855,7 @@ export function answerOrder(st: State, a: Actor, shipId: string, accept: boolean
   const t = now(), sup = orgName(st, a.org), why = reason.trim().slice(0, 500).replace(/[.\s]+$/, "");
   s.order = { org: a.org, answer: accept ? "accepted" : "declined", at: t, by: a.person, ...(accept ? {} : { reason: why }) };
   if (!accept) for (const r of st.requests) if (r.shipment === s.id && r.to === a.org && r.state === "open") r.state = "done";
-  const title = accept ? fileTitle(s, renderBi(msg("title.answerOrder.1", { sup: { text: sup } }))) : fileTitle(s, renderBi(msg("title.answerOrder.2", { sup: { text: sup } })));
+  const title = accept ? fileTitle(s, renderBi(msg("title.answerOrder.1", { sup: { text: sup } }))) : fileTitle(s, renderBi(msg("plan.declined", { org: { org: a.org } }), { st }));
   const body = accept ? msg("plan.order.accepted")
     : fragment(msg("act.answerOrder.1", { why: { code: `${why}` } }));
   // under Murabaha the purchase is made through the importer's bank once it agrees: accepted before then, subject to it

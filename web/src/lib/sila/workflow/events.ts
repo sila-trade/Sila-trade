@@ -318,7 +318,7 @@ export const EVENTS = {
     [{ to: x.broker, title: msg("notice.submitDocument.1", { doc: { docType: x.type }, file: { code: x.s.id } }), body: msg("notice.submitDocument.2"), href: `/broker/declaration/?id=${x.s.id}`, mail: "update" }],
   /** The importer's bank asked for a document: the importer's upload is its answer, and goes to the bank as it is sent. */
   "bank.askAnswered": (_st: unknown, x: { s: Shipment; bank: string; by: string; type: DocType }): EventNotice[] =>
-    [{ to: x.bank, title: msg("notice.submitDocument.3", { org: { org: x.by, role: true }, doc: { docType: x.type }, file: { code: x.s.id } }), body: fileLine(x.s), href: "", file: x.s.id, mail: "bank" }],
+    [{ to: x.bank, title: msg("notice.submitDocument.6", { by: { org: x.by, role: true }, what: { text: docOn(x.s, x.type), noun: true }, file: { code: x.s.id } }), body: fileLine(x.s), href: "", file: x.s.id, mail: "bank" }],
   /** Documents asked of a company on a file: it hears how many, from whom, and the e-mail lists them. */
   "documents.asked": (_st: unknown, x: { s: Shipment; to: string; by: string; keys: string[] }): EventNotice[] =>
     [{ to: x.to, title: msg("notice.nameForwarder.1", { org: { org: x.by, role: true }, count: counted("document", x.keys.length, "obj") }), body: fileLine(x.s), href: "", file: x.s.id, mail: "documents_asked", asks: x.keys }],
@@ -357,7 +357,7 @@ export const EVENTS = {
   /** A further supplier's invoice added to the file: its supplier is asked for its documents (its invoice alone, or
    * how many), the e-mail listing them. */
   "invoice.supplierAsked": (_st: unknown, x: { s: Shipment; to: string; keys: string[] }): EventNotice[] =>
-    [{ to: x.to, title: x.keys.length === 1 ? msg("notice.askSupplier.1", { importer: { org: x.s.importer }, proforma: { docType: "INV" } }) : msg("notice.nameForwarder.1", { org: { org: x.s.importer, role: true }, count: counted("document", x.keys.length, "obj") }),
+    [{ to: x.to, title: x.keys.length === 1 ? msg("notice.askFreight.1", { importer: { org: x.s.importer }, label: { text: docOn(x.s, "INV"), noun: true } }) : msg("notice.nameForwarder.1", { org: { org: x.s.importer, role: true }, count: counted("document", x.keys.length, "obj") }),
       body: fileLine(x.s), href: "", file: x.s.id, mail: "documents_asked", asks: x.keys }],
   /** The importer's side added an invoice the supplier is asked for: the supplier hears which, and what goes with it. */
   "invoice.added": (_st: unknown, x: { s: Pick<Shipment, "id">; to: string; n: string; with: "both" | "coo" | "pl" | "none"; cooName: Bi }): EventNotice[] =>
@@ -423,7 +423,7 @@ export const EVENTS = {
     [{ to: x.to, title: (asks: string[]) => msg("notice.nameForwarder.1", { org: { org: x.from, role: true }, count: counted("document", asks.length, "obj") }), body: fileLine(x.s), href: "", file: x.s.id, mail: "documents_asked", asks: x.keys }],
   /** The supplier is asked for its documents: its proforma alone where the deal waits for it, else how many. */
   "supplier.asked": (_st: unknown, x: { s: Shipment; keys: string[]; proforma: boolean }): EventNotice[] =>
-    [{ to: x.s.exporter, title: x.proforma ? msg("notice.askSupplier.1", { importer: { org: x.s.importer }, proforma: { docType: "PROFORMA" } }) : msg("notice.nameForwarder.1", { org: { org: x.s.importer, role: true }, count: counted("document", x.keys.length, "obj") }),
+    [{ to: x.s.exporter, title: x.proforma ? msg("notice.askFreight.1", { importer: { org: x.s.importer }, label: { text: docOn(x.s, "PROFORMA"), noun: true } }) : msg("notice.nameForwarder.1", { org: { org: x.s.importer, role: true }, count: counted("document", x.keys.length, "obj") }),
       body: fileLine(x.s), href: "", file: x.s.id, mail: "documents_asked", asks: x.keys }],
   /** The proforma in: the supplier is asked for the rest, by when (by collection, through the bank or the importer). Its
    * e-mail says "Upload what is asked above": the documents are what is above (manual run 2, 15 November). */

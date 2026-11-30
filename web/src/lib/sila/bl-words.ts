@@ -25,8 +25,7 @@ const PAID: Record<string, Bi> = {
 
 /** The issuer's screen for the bill before its form is started (no bill on the file yet): its title. */
 export function blStartWords(st: Pick<State, "orgs">, s: Shipment): Bi {
-  const seller = short(st, s.exporter);
-  return renderBi(msg("blWords.blStartWords.1", { billOn: { text: billOn(s) }, seller: { text: seller } }));
+  return renderBi(msg("blWords.blStartWords.1", { billOn: { text: billOn(s) }, seller: { org: s.exporter } }), { st: { ...st, docs: {} } });
 }
 
 /** The issuer's screen for the bill once its form is started: where the draft stands, and its acts. */

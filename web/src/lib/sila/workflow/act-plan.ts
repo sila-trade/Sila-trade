@@ -144,8 +144,8 @@ function placeOf(s: Shipment, me: Me, a: ActNow, label: (m: Msg) => string, mess
   const row = a.row ? s.checklist.find((i) => i.key === a.row) : undefined;
   if (row && canPassOn(s, me.actor, row)) {
     const from = toAskOf(row)!, keys = s.checklist.filter((i) => toAskOf(i) === from && canPassOn(s, me.actor, i)).map((i) => i.key);
-    const name = { code: words.L(partyLabel(me.st, s, from)) };
-    return { primary: { kind: "passOn", keys, label: label(msg(keys.length > 1 ? "lead.planOf.79" : "lead.planOf.80", { name })) }, secondary: { kind: "submit", key: row.key, label: label(msg("lead.planOf.81")) } };
+    const who = partyLabel(me.st, s, from);
+    return { primary: { kind: "passOn", keys, label: label(keys.length > 1 ? msg("lead.planOf.79", { name: { text: who } }) : msg("sheetWords.sheetWords.25", { agentName: { text: who } })) }, secondary: { kind: "submit", key: row.key, label: label(msg("lead.planOf.81")) } };
   }
   if (a.row) return { primary: { kind: "submit", key: a.row, label: label(msg("lead.planOf.637")) }, secondary: { kind: "sheet", key: a.row, label: label(msg("lead.planOf.665")) } };
   const set = setAtBank(st, s);

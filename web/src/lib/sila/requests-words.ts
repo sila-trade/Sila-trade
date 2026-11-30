@@ -68,14 +68,14 @@ export function askedBriefWords(st: Pick<State, "orgs">, x: Asked, today = kwDay
 /** The broker's desk (broker/page.tsx): what is asked of it, what it owes, and each client's card. */
 export const oweLabel = (n: number): Bi => renderBi(msg("label.youOwe", { n: { n } }));
 export const unreadLabel = (n: number): Bi => renderBi(msg("label.newMessages", { n: { n } }));
-export const appointmentAskWords = (st: Pick<State, "orgs">, importer: string): Bi => { const n = short(st, importer); return fragment(msg("requests.appointmentAskWords.1", { n: { text: n } })); };
+export const appointmentAskWords = (st: Pick<State, "orgs">, importer: string): Bi => fragment(msg("notice.appointmentAsked.1", { importer: { org: importer } }), { st: { ...st, docs: {} } });
 export const askedFilesWords = (files: { id: string }[]): Bi => (files.length === 1 ? renderBi(msg("docWords.mandateForWords.1", { shipment: { code: `${files[0].id}` } })) : files.length ? countOf("shipment", files.length) : b("No shipment yet", "لا شحنة بعد"));
 /** Under a shipment a client asked the brokerage to clear, on its desk: the goods, and when they arrive (or arrived). */
 export const askedDeskLine = (x: Pick<Asked, "goods" | "eta">, today = kwDay(clock())): Bi => {
   const at = x.eta ? arrivalWords(x.eta, today) : b("arrival not known yet", "موعد الوصول غير معروف بعد");
   return fragment(msg("requests.askedDeskLine.1", { goods: { text: x.goods }, at: { text: at } }));
 };
-export const clearAskWords = (st: Pick<State, "orgs">, x: { importer: string; id: string }): Bi => { const n = short(st, x.importer); return fragment(msg("requests.clearAskWords.1", { n: { text: n }, id: { code: `${x.id}` } })); };
+export const clearAskWords = (st: Pick<State, "orgs">, x: { importer: string; id: string }): Bi => fragment(msg("notice.askBroker.1", { importer: { org: x.importer }, file: { code: x.id } }), { st: { ...st, docs: {} } });
 export const inviteSentWords = (name: string): Bi => renderBi(msg("requests.inviteSentWords.1", { same: { code: `${name}` } }));
 export function clientCardWords({ open, past, outstanding, invited, now }: { open: number; past: number; outstanding: number; invited?: string; now: number }) {
   return {

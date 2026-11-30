@@ -583,7 +583,7 @@ function buildShipment(st: State, d: Def, at: (days: number, hour?: number) => s
         const t = at(sub.ebl.surrendered, 9);
         doc.ebl.steps.push({ at: t, kind: "surrendered", by: d.importer, to: "gma" });
         doc.ebl.state = "surrendered"; doc.ebl.holder = "gma";
-        addEvent(s, t, renderBi(msg("history.answerSurrender.1", { by: { text: st.orgs.gma.short } })), st.orgs.gma.short);
+        addEvent(s, t, renderBi(msg("history.surrenderAnswered.accepted", { carrier: { org: "gma" } }), { st }), st.orgs.gma.short);
       }
     }
     if (flaws.includes("cmr-weight")) doc = { ...doc, grossKg: (doc.grossKg ?? 0) + 1240 };

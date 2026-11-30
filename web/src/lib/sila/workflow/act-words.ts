@@ -51,7 +51,7 @@ export function actMsg(s: Shipment, a: ActNow, form: "do" | "other" | "done" | "
   // (a document asked for by a name of its own, read by the others: by that name, never "the other document")
   if (row && row.type === "OTHER" && isAsk(row) && form !== "do") return msg("plan.asked", { form: { key: form }, org: { org: a.org ?? s.importer, role: true }, by: { text: { en: "", ar: "" } }, doc: { text: askedName(row) } });
   // (the carrier's agent issues the delivery order for the importer, named: an agent reads many consignees' orders)
-  if (a.row && a.act.doc === "DO" && form === "do" && !!a.org && a.org !== s.importer && ["agent", "line"].includes(a.act.by)) return msg("lead.planOf.692", { order: { docType: "DO" }, name: { org: s.importer } });
+  if (a.row && a.act.doc === "DO" && form === "do" && !!a.org && a.org !== s.importer && ["agent", "line"].includes(a.act.by)) return msg("blWords.blStartWords.1", { billOn: { text: docOn(s, "DO"), noun: true }, seller: { org: s.importer } });
   // (the carriers, the agents and the banks issue the documents they send; any other company sends what it was given)
   // (a document another company sends for its owner, handed to it: "Send the commercial invoice for Ningbo Everbright
   // Lighting"; seller-forwarder)
@@ -938,7 +938,7 @@ function guaranteeWords(st: St, s: Shipment, org: string, l: ReturnType<typeof l
 function leadWordsOf(st: St, s: Shipment, now: number, org: string, l: ReturnType<typeof leadAct>): LeadWords {
   // (a file cancelled: the day it was, as every party reads it)
   const cancelled = cancellationOf(s);
-  if (cancelled) return { tone: "done", title: msg("lead.planOf.16", { day: { text: { en: fmtDate(cancelled.at, "en"), ar: fmtDate(cancelled.at, "ar") } } }) };
+  if (cancelled) return { tone: "done", title: msg("link.linkClosedWords.2", { at: { date: cancelled.at } }) };
   const account = accountWords(st, org);
   if (account) return account;
   // (the file being closed through its credit's cancellation: that is where it stands, whatever held it before)
@@ -1069,7 +1069,7 @@ function leadWordsOf(st: St, s: Shipment, now: number, org: string, l: ReturnTyp
   if (besides && on && !("time" in on) && on.org === s.exporter && on.row && s.checklist.find((i) => i.key === on.row)?.type === "PROFORMA" && st.orgs && heldOn({ docs: st.docs, orgs: st.orgs }, s, org) === "proforma") {
     const handers = [...new Set(s.checklist.filter((i) => rowSender(s, i) === org && i.owner !== org).map((i) => i.owner))];
     const handed = !s.checklist.some((i) => i.owner === org && isOpen(i)), by = handers.length === 1 && handers[0] !== s.exporter ? handers[0] : undefined;
-    return { tone: "wait", title: msg("lead.planOf.612", { proforma: { docType: "PROFORMA" }, owns: { org: s.exporter, owns: true } }),
+    return { tone: "wait", title: msg("lead.planOf.164", { owns: { text: shortOf(st, s.exporter), owns: true }, requestName: { text: docOn(s, "PROFORMA"), noun: true } }),
       body: !handed ? msg("lead.planOf.616") : by ? msg("lead.heldHanded.proforma.named", { from: { org: by } }) : msg("lead.heldHanded.proforma.it") };
   }
   // (the importer marks the release once the goods are here: where the declaration stands, when they arrive, and the mark
@@ -1096,7 +1096,7 @@ function leadWordsOf(st: St, s: Shipment, now: number, org: string, l: ReturnTyp
   }
   // (a company's act waiting on a document of its own this party's view doesn't hold, as the supplier's proforma the
   // broker doesn't read: that company's document is what it waits for; run 1, R1-F1)
-  if (on && !("time" in on) && on.unseen && on.org && on.org !== org) return { tone: "wait", title: msg("lead.planOf.612", { owns: { org: on.org, owns: true }, proforma: { docType: on.unseen as DocType } }) };
+  if (on && !("time" in on) && on.unseen && on.org && on.org !== org) return { tone: "wait", title: msg("lead.planOf.164", { owns: { text: shortOf(st, on.org), owns: true }, requestName: { text: docOn(s, on.unseen as DocType), noun: true } }) };
   if (on && "time" in on) return { tone: "wait", title: mine ? onceMsg(s, l.act, on.time, st) : msg("plan.waitingTime", { time: { key: timeKey(on.time) } }) };
   // (waiting on a company its view doesn't name, as a company asked only for its own part: nothing for it now, and its own
   // act next; the owner, 1 November)
@@ -1110,7 +1110,7 @@ function leadWordsOf(st: St, s: Shipment, now: number, org: string, l: ReturnTyp
     // (the money the goods wait for, between companies it doesn't deal with: the importer's payment to its supplier, or
     // the letter of credit; the forwarder's runs)
     if (mine && l.act.on.includes("advance:received")) return { tone: "wait", title: msg("lead.planOf.614", { owns: { org: s.importer, owns: true }, name: { org: s.exporter } }) };
-    if (mine && l.act.on.includes("credit:in")) return { tone: "wait", title: msg("lead.planOf.600", { credit: { docType: "LC" } }) };
+    if (mine && l.act.on.includes("credit:in")) return { tone: "wait", title: msg("engine.originWaitWords.2", { c: { text: docOn(s, "LC"), noun: true } }) };
     // (the importer's payment in advance, between the two companies of the deal: who acts on it next, and that the
     // supplier is asked for its shipping documents once it confirms the money reached it; card-names, run H on Test)
     if (on.act.id === "advance.pay" || on.act.id === "advance.confirm") { const sent = on.act.id === "advance.confirm", seller = st.orgs?.[s.exporter]?.short;
@@ -1169,7 +1169,7 @@ const NOTICE: Record<string, (s: Shipment, st: St) => Form | undefined | null> =
   // it with the order)
   "broker.name": (s) => clearanceParty(s) === s.exporter && !!s.exporter && !orderOf(s) && !openedShipped(s) ? null : { title: msg("notice.clearanceAsked.1", { org: { org: s.importer } }), mail: "clearance_asked" },
   // (the draft eBL to check, from its issuer; asked again with a change, to its issuer, with the shipper's note)
-  "bl.check": (s) => { const bl = draftBill(s); return bl ? { title: msg("notice.sendBlForCheck.1", { file: { code: s.id } }), body: msg("notice.sendBlForCheck.2", { org: { org: bl.issuer } }), mail: "bill_of_lading" } : undefined; },
+  "bl.check": (s, st) => { const bl = draftBill(s); return bl ? { title: msg("notice.sendBlForCheck.1", { file: { code: s.id } }), body: msg("bank.callStatus.3", { who: { text: shortOf(st, bl.issuer) } }), mail: "bill_of_lading" } : undefined; },
   // (or sent back because the goods on the file changed: revised to them, and checked again)
   "bl.draft": (s, st) => billRevisedForGoods(s) ? { title: msg("notice.correctDetails.1", { file: { code: s.id } }), body: msg("notice.correctDetails.2"), mail: "bill_of_lading" }
     : billStage(s) === "changes" ? { title: msg("notice.answerBl.changes", { file: { code: s.id } }), body: draftAnswer(st, s, Date.parse(draftBill(s)?.notes.at(-1)?.at ?? ""), false), mail: "bill_of_lading" } : null,
@@ -1317,7 +1317,7 @@ const originalsNews = (st: St, s: Shipment, to: string, by: string, step: Origin
   const file = { code: s.id }, name = (o: string) => ({ text: { ...shortOf(st, o), org: o } }), known = (o?: string) => !!o && !!st.orgs?.[o];
   const via = fragment(msg("act.returnOriginals.1", { trim: { code: last.courier ?? "" }, trim2: { code: last.ref ?? "" } })), lc = s.payment === "lc";
   if (step === "sent") {
-    if (to === bank) return { title: msg("notice.sendSetOriginals.3", { seller: name(by), file }), mail: "bank_act",
+    if (to === bank) return { title: msg("notice.sendOriginals.1", { from: { org: by, role: true }, file }), mail: "bank_act",
       body: lc && eucp(st as never, s) ? msg("notice.sendSetOriginals.6", { id: { code: set.id }, via: { text: via } })
         : msg("notice.sendSetOriginals.7", { id: { code: set.id }, via: { text: via }, lc: { key: lc ? "yes" : "no" } }) };
     return to === s.importer && known(s.importer) ? { title: msg("notice.sendSetOriginals.4", { seller: name(by), bank: name(bank), file }), body: msg("notice.sendSetOriginals.5", { file: { code: set.id }, via: { text: via } }), mail: "update" } : null;
@@ -1579,7 +1579,7 @@ function sentForm(s: Shipment, st: St, to: string, by: string, row: ChecklistIte
     if (was) { const changed = versionChanges(was, doc, s.mode);
       return { title: msg("notice.submitDocument.fixed", { what: { text: what, noun: true }, file }), body: changed ? msg("notice.submitDocument.12", { by: name, changed: { text: changed } }) : msg("notice.submitDocument.13", { by: name }) }; }
     if (s.autoRelease && !ask) return { title: msg("notice.submitDocument.in", { what: { text: what, noun: true }, file }), body: msg("act.submitDocument.2", { fem: { key: arFem(what.ar) ? "yes" : "no" }, by: name }), mail: null };
-    return { title: msg("notice.submitDocument.in", { what: { text: what, noun: true }, file }), body: msg("notice.submitDocument.8", { by: name }), mail: "received" };
+    return { title: msg("notice.submitDocument.in", { what: { text: what, noun: true }, file }), body: msg("notice.addDocument.1", { org: { org: by } }), mail: "received" };
   }
   // (a document another company asked for is that company's: it hears it is in; a bank by its own e-mail)
   if (ask && row.asker === to) return { title: msg("notice.submitDocument.6", { by: { org: by, role: true }, what: { text: what, noun: true }, file }), mail: st.orgs?.[to]?.kind === "bank" ? "bank" : "update" };
