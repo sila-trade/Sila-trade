@@ -1530,7 +1530,7 @@ const DONE: Record<string, (s: Shipment, st: St, to: string, by: string, now?: n
   // (the eBL surrendered, and the surrender accepted: to the file's parties, the line not among them; no e-mail, nor to
   // those on a link)
   "ebl.surrender": (s, st, to) => { const x = surrendered(st, s);
-    return !x || byLink(st as never, to) || !partiesOf(s).includes(to) ? null : { title: msg("notice.askBack.surrendered", { file: { code: s.id } }), body: msg("notice.askBack.1", { them: { text: shortOf2(st, x.to) } }), mail: null }; },
+    return !x || byLink(st as never, to) || !partiesOf(s).includes(to) ? null : { title: msg("notice.askBack.surrendered", { file: { code: s.id } }), body: msg("notice.askBack.1", { them: { org: x.to } }), mail: null }; },
   "ebl.accept": (s, st, to, by) => byLink(st as never, to) || !partiesOf(s).includes(to) ? null : { title: msg("notice.answerSurrender.3", { file: { code: s.id } }), body: msg("notice.answerSurrender.4", { order: { docType: "DO" }, by: { org: by } }), mail: null },
   // (the carriage booked and the line named: what follows is told by the bill's own notices, actions.ts askLine)
   "carriage.book": () => null,
