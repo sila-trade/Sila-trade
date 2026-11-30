@@ -48,6 +48,7 @@ import { deskWork } from "./conformity";
 import { orderAwaited } from "./stage";
 import { adviceNoticeWords, answerNoticeWords, collectingBankLine, releaseHow } from "./bank-words";
 import { actNotices, askBrokerLine, billsInLine, eblMoved, originalsVia } from "./workflow/act-words";
+import { type EventKey, type EventNotice, EVENTS } from "./workflow/events";
 
 // Every change Sila makes, as a pure function of the state: `(st, actor, ...args)`. Each checks who may act (policy.ts)
 // and what has to happen first (procedure.ts) before it changes anything, and refuses with the reason when it can't
@@ -702,6 +703,16 @@ function tellActs(st: State, s: Shipment, before: Acts, by?: string): { to: stri
     notify(st, ws, n.to, n.title, n.body ?? fileLine(s), n.href ?? fileHref(ws, s.id), n.mail === "documents_asked" ? { ...where, mail: "documents_asked", asks: n.asks ?? [] } : { ...where, ...(n.mail ? { mail: n.mail } : {}), ...(n.lines ? { lines: n.lines } : {}) });
   }
   return told.map((n) => ({ to: n.to, acts: n.act.split(",").map((k) => k.split("|")[0]) }));
+}
+/** An event's notices (workflow/events.ts): the command names what happened; the table says who is told, in what words,
+ * where it opens and the e-mail it goes as. */
+function tell<K extends EventKey>(st: State, key: K, x: Parameters<(typeof EVENTS)[K]>[1]) {
+  for (const n of (EVENTS[key] as (st: State, x: unknown) => EventNotice[])(st, x)) {
+    const ws = wsOf(st, n.to);
+    const href = n.file ? (n.set ? `${fileHref(ws, n.file).replace("/shipment/?id=", "/bank-set/?id=")}&set=${n.set}` : fileHref(ws, n.file)) : typeof n.href === "function" ? n.href(ws) : n.href;
+    notify(st, ws, n.to, n.title, n.body, href,
+      { ...(n.file ? { shipment: n.file } : {}), ...(n.mail ? { mail: n.mail } : {}) } as NoticeTo);
+  }
 }
 /** What a notice says, or, for one asking for documents, what it says of those asked of its reader (their count). */
 type Said = Words | ((asks: string[]) => Words);
@@ -6199,13 +6210,9 @@ export function registerCompany(st: State, _a: Actor | null, r: Registration, in
     ] });
     // Sila's reviewers hear of it once its papers are all given and Sila's checks are in (applicationReady, checksIn)
     // the broker who invited them hears they're on Sila; the appointment waits for their signature
-    for (const m of st.mandates.filter((x) => x.importer === org && x.state === "pending")) notify(st, "broker", m.broker, msg("notice.registerCompany.1", { part2: { code: `${r.name.trim()}` } }), msg("notice.registerCompany.2"), "/broker/clients/", { mail: "registered" });
-    // the importer who invited its broker hears it is on Sila: the appointment waits for the importer's signature
-    for (const m of st.mandates.filter((x) => x.broker === org && x.state === "pending")) notify(st, "trade", m.importer, msg("notice.registerCompany.1", { part2: { code: `${r.name.trim()}` } }), msg("notice.registerCompany.4"), "/trade/partners/", { mail: "registered" });
-    // one the importer signed as it invited them: asked of the brokerage once Sila has verified it (appointmentAsked),
-    // and the importer hears it is on Sila
-    for (const m of st.mandates.filter((x) => x.broker === org && x.state === "requested"))
-      notify(st, "trade", m.importer, msg("notice.registerCompany.1", { part2: { code: `${r.name.trim()}` } }), msg("notice.registerCompany.5"), "/trade/partners/", { mail: "registered" });
+    // the importer who invited its broker hears it is on Sila (the appointment waits for its signature), and so does one
+    // that signed as it invited them (asked of the brokerage once Sila has verified it, appointmentAsked)
+    tell(st, "company.registered", { org, name: r.name });
     st.audit.unshift({ at: t, who: fragment(msg("act.registerCompany.6", { trim: { code: `${r.person.name.trim()}` }, trim2: { code: `${r.name.trim()}` } })), what: b("Registered the company", "سجّل الشركة"), ws: r.kind === "broker" ? "broker" : "trade", org, id: uid("AU") });
   }
   return { org, person };
@@ -7028,14 +7035,12 @@ export function remindDue(st: State, _a: Actor, page?: string[], first = true) {
     if (!s || s.cancelled || s.bankSettled || s.payment !== "cad" || s.collection !== "da" || set.acts?.at(-1)?.kind !== "accepted" || !matures || !set.to) continue;
     if (set.remindedAt && at - Date.parse(set.remindedAt) < again) continue;
     const left = Math.round((Date.parse(kwDay(matures)) - Date.parse(kwDay(new Date(at).toISOString()))) / DAY);
-    const due = collectionDue(st, set), href = (o: string) => `${fileHref(wsOf(st, o), s.id).replace("/shipment/?id=", "/bank-set/?id=")}&set=${set.id}`;
+    const due = collectionDue(st, set), to = { ...set, to: set.to };
     if ((left === 7 || left === 1) && !set.atMaturity?.pay && st.orgs[s.importer]) {
-      notify(st, wsOf(st, s.importer), s.importer, msg("notice.remindDue.1", { d: { key: due ? "yes" : "no" }, due: { code: due ?? "" }, on: { date: matures }, file: { code: s.id } }),
-        msg("notice.remindDue.2", { to: { org: set.to } }), href(s.importer), { mail: "reminder" });
+      tell(st, "reminder.draftDue", { s, set: to, matures, due });
       set.remindedAt = now();
     } else if (left <= 0) {
-      notify(st, wsOf(st, set.to), set.to, msg("notice.remindDue.3", { on: { date: matures }, file: { code: s.id } }),
-        msg("notice.remindDue.4"), href(set.to), { mail: "bank_act" });
+      tell(st, "reminder.draftMatured", { s, set: to, matures });
       set.remindedAt = now();
     }
   }
@@ -7046,14 +7051,12 @@ export function remindDue(st: State, _a: Actor, page?: string[], first = true) {
     const last = set.acts?.at(-1), free = returnFreeFrom(set);
     if (!s || s.cancelled || s.payment !== "cad" || !set.to || set.to !== s.bank || last?.kind !== "unpaid" || !free || unpaidInstruction(set) || ["return", "protest"].includes(s.collectionTerms?.onUnpaid ?? "")) continue;
     if (set.remindedAt && at - Date.parse(set.remindedAt) < again) continue;
-    const left = kwDays(free, at), href = (o: string) => `${fileHref(wsOf(st, o), s.id).replace("/shipment/?id=", "/bank-set/?id=")}&set=${set.id}`;
+    const left = kwDays(free, at), to = { ...set, to: set.to };
     if ((left === 30 || left === 7) && st.orgs[s.exporter]) {
-      notify(st, wsOf(st, s.exporter), s.exporter, msg("notice.remindDue.5", { to: { org: set.to }, file: { code: s.id } }),
-        msg("notice.remindDue.6", { to: { org: set.to }, by: { date: free } }), href(s.exporter), { mail: "reminder" });
+      tell(st, "reminder.unpaidInstruct", { s, set: to, free });
       set.remindedAt = now();
     } else if (left === 0) {
-      notify(st, wsOf(st, set.to), set.to, msg("notice.remindDue.7", { file: { code: s.id } }),
-        msg("notice.remindDue.8", { exporter: { org: s.exporter } }), href(set.to), { mail: "bank_act" });
+      tell(st, "reminder.unpaidReturn", { s, set: to });
       set.remindedAt = now();
     }
   }
@@ -7078,11 +7081,9 @@ export function remindDue(st: State, _a: Actor, page?: string[], first = true) {
         // the open request carries them, so the link shows what is due
         requestOf(st, s, org, s.importer, items.map((i) => i.key)).reminded = now();
       }
-      const title = late ? renderBi(msg("act.overdueOn", { late: { n: late }, file: { code: s.id } })) : renderBi(msg("act.remindDue.1", { id: { code: `${s.id}` } }));
       // (by the documents' full names, the goods said once: the e-mail's own lines name the file and its goods; manual run 1,
       // round 2: R1-F2)
-      const full = itemsNamed(s, items);
-      notify(st, wsOf(st, org), org, title, msg("check.validity.pass", { certs: { list: full.map((n, i) => (i ? { text: n, noun: true as const } : { text: n })), join: "bare" } }), fileHref(wsOf(st, org), s.id), { mail: "reminder" });
+      tell(st, "reminder.documentsDue", { s, org, items, late });
       for (const it of items) it.remindedAt = now();
       for (const [its, audience] of [[rest, undefined], [sale, "banks"]] as const) {
         const ns = itemsNamed(s, its, "short");
@@ -7918,13 +7919,13 @@ export function screened(st: State, _a: Actor | null, org: string, r: Screened) 
       line.matches = [...(line.matches ?? []), ...ms].sort(closerMatch).filter((m, i, all) => all.findIndex((n) => n.list === m.list && n.ref === m.ref) === i).slice(0, 20);
     }
     else if (line.ok === null) { line.ok = true; line.note = text; }
-    if (top) notify(st, "admin", OPERATOR, msg("notice.screened.1", { short: { text: o.short } }), text, "/admin/verifications/");
+    if (top) tell(st, "company.screened", { org: o, said: text, at: "verifications" });
     return;
   }
   if (!top) return;
   const alert = { id: uid("KA"), at: now(), kind: "sanctions" as const, state: "open" as const, text, matches: ms };
   if (o.kyb) o.kyb.alerts.unshift(alert); else (o.alerts ??= []).unshift(alert);
-  notify(st, "admin", OPERATOR, msg("notice.screened.1", { short: { text: o.short } }), text, "/admin/monitoring/");
+  tell(st, "company.screened", { org: o, said: text, at: "monitoring" });
   for (const s of st.shipments) if (partiesOf(s).includes(o.id)) recheck(st, s);
 }
 
@@ -8273,8 +8274,7 @@ export function decideVerification(st: State, a: Actor, id: string, approve: boo
     p.checking = undefined;
     // not confirmed: they keep working on files, without approving declarations
     if (!approve) p.licence = undefined;
-    const ws = wsOf(st, v.org);
-    notify(st, ws, v.org, approve ? msg("notice.decideVerification.3", { p: { text: p.name, owns: true } }) : msg("notice.decideVerification.4", { p: { text: p.name, owns: true } }), approve ? b("They can now approve declarations.", "يمكنه الآن اعتماد البيانات.") : b(note || "See the reviewer's note", note || "راجعوا ملاحظة المراجِع"), "/broker/team/", { mail: "verification" });
+    tell(st, "licence.checked", { org: v.org, person: p, approved: approve, note });
     audit(st, a, "admin", renderBi(msg("audit.decideVerification.licence", { answer: { key: approve ? "yes" : "no" }, person: { text: p.name, owns: true }, org: { org: v.org } }), { st }));
     return;
   }
@@ -8291,8 +8291,7 @@ export function decideVerification(st: State, a: Actor, id: string, approve: boo
       o.verified = "verified";
       if (activity) o.activity = activity;
       const file = lastFileOf(st, o.id);
-      notify(st, wsOf(st, o.id), o.id, msg("notice.decideVerification.1"), msg("notice.decideVerification.2"),
-        file && byLink(st, o.id) ? fileHref("trade", file) : "/trade/settings/", { mail: "verification" });
+      tell(st, "company.verified", { org: o.id, file: file && byLink(st, o.id) ? file : undefined });
       carryKyb(st, o);
       eblIssuable(st, o.id);
     } else {
@@ -8366,13 +8365,9 @@ export function suspendOrg(st: State, a: Actor, id: string, reason: string | nul
   need(o && o.kind !== "operator" && o.kind !== "customs", "not_suspendable", "Sila suspends companies on the platform, not customs or Sila itself", "تعلّق صلة الشركات على المنصة، لا الجمارك ولا صلة نفسها");
   need(reason === null || reason.trim(), "no_reason", "Say why the company is suspended", "اذكر سبب تعليق الشركة");
   o.suspended = reason ? { at: now(), reason: reason.trim() } : undefined;
-  notify(st, wsOf(st, id), id, reason ? b("Your company's account is suspended", "عُلّق حساب شركتكم") : b("Your company's account is active again", "أُعيد تفعيل حساب شركتكم"), reason ? { en: reason.trim(), ar: reason.trim() } : b("You can work in Sila again.", "يمكنكم العمل في صلة مجدداً."), wsOf(st, id) === "broker" ? "/broker/" : "/trade/", { mail: "account" });
-  // the importer and its broker on each of its files not yet declared hear it: they decide what the file does meanwhile
-  for (const f of st.shipments.filter((x) => !isClosed(x) && partiesOf(x).includes(id)))
-    for (const to of [...new Set([f.importer, f.broker])].filter((x): x is string => !!x && x !== id && !!st.orgs[x]))
-      notify(st, wsOf(st, to), to, reason ? msg("notice.suspendOrg.1", { o: { text: o.short }, id: { code: `${f.id}` } }) : msg("notice.suspendOrg.2", { o: { text: o.short }, id: { code: `${f.id}` } }),
-        reason ? msg("notice.suspendOrg.3", { replace: { code: `${reason.trim().replace(/[.\s]+$/, "")}` } }) : b("It can act on this file again.", "يمكنه العمل في هذا الملف مجدداً."),
-        fileHref(wsOf(st, to), f.id), { mail: "update" });
+  // it hears it, and so do the importer and its broker on each of its files not yet declared: they decide what the file
+  // does meanwhile
+  tell(st, "company.suspended", { org: o, reason, files: st.shipments.filter((x) => !isClosed(x) && partiesOf(x).includes(id)) });
   audit(st, a, "admin", renderBi(reason ? msg("audit.suspendOrg.suspended", { org: { org: id }, reason: { code: reason.trim() } }) : msg("audit.suspendOrg.reinstated", { org: { org: id } }), { st }));
 }
 
