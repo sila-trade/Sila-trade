@@ -332,12 +332,13 @@ describe("every count from the catalogue", () => {
       ["lead.planOf.785", "regulation.byMode"],
       // (from a company, and from a day on)
       ["bank.collectionStepsWords.9", "regulation.triggerText.2"],
+      // (a day said as the reader's clock has it, a time today or "in 3 days", and a day as a date)
+      ["lead.asksOf.4", "lead.planOf.853"],
+      ["guide.guideItemLine.4", "broker.dueWords.1"],
       // (who sent a document, and whose a step is)
       ["notice.addDocument.1", "filePage.guideBy.1"],
     ];
-    const TO_FOLD = [
-      ["lead.asksOf.4", "lead.planOf.853"],
-      ["guide.guideItemLine.4", "broker.dueWords.1"],
+    const TO_FOLD: string[][] = [
     ];
     const bare = (en: string) => { let t = en; for (let i = 0; i < 4; i++) t = t.replace(/\{[^{}]*\}/g, ""); return !/[A-Za-z]/.test(t); };
     const by = new Map<string, string[]>();
