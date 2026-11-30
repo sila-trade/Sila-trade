@@ -1,6 +1,5 @@
 import { countOf, msg, renderBi, fragment, edged } from "./msg";
 import { type Bi, listIn } from "../i18n";
-import { fmtDate } from "../format";
 import { regimeOf } from "./agency";
 import { POSTS } from "./catalog";
 import { PARTY, roleOf } from "./parties";
@@ -13,7 +12,6 @@ import { CONTACT } from "./home";
 // screens lay it out). Names come in as the reader's language shows them.
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
-const day = (iso: string) => b(fmtDate(iso, "en"), fmtDate(iso, "ar"));
 const list = (xs: string[]) => b(listIn(xs, "en", { and: false }), listIn(xs, "ar", { and: false }));
 
 // registering
@@ -43,16 +41,16 @@ export const setPasswordForWords = (email: string): Bi => renderBi(msg("orgWords
 export const askToJoinWords = (org: string): Bi => renderBi(msg("orgWords.top.10", { same: { code: `${org}` } }));
 export const openWithinWords = (email: string): Bi => renderBi(msg("orgWords.top.11", { email: { code: `${email}` } }));
 export const addressesAtWords = (domain: string): Bi => renderBi(msg("orgWords.top.12", { domain: { code: `${domain}` } }));
-export const linkWorksUntilWords = (until: string): Bi => renderBi(msg("orgWords.top.13", { until: { text: day(until) } }));
+export const linkWorksUntilWords = (until: string): Bi => renderBi(msg("orgWords.top.13", { until: { date: until } }));
 /** A link to join, as its makers see it: open until a day (for one domain), or none yet. */
 export const joinLinkWords = (where: string, link?: { until: string; domain?: string }): Bi => link
-  ? renderBi(msg("orgWords.joinLinkWords.1", { where: { code: `${where}` }, until: { text: day(link.until) }, domain: { code: link.domain ? `${link.domain}` : "" } }))
+  ? renderBi(msg("orgWords.joinLinkWords.1", { where: { code: `${where}` }, until: { date: link.until }, domain: { code: link.domain ? `${link.domain}` : "" } }))
   : renderBi(msg("orgWords.top.14", { where: { code: `${where}` } }));
 export const joinShareWords = (where: string, url: string) => ({ title: renderBi(msg("orgWords.top.7", { same: { code: `${where}` } })), chat: renderBi(msg("orgWords.top.16", { where: { code: `${where}` }, url: { code: `${url}` } })) });
 /** Someone who asked to join: when, and from whose link. */
 export const askedJoinWords = (at: string, from?: "you" | string): Bi => {
   const by = from === "you" ? b(" · from your link", " · من رابطكم") : from ? edged(fragment(msg("orgWords.askedJoinWords.1", { from: { code: `${from}` } })), " ", "") : b("", "");
-  return fragment(msg("orgWords.top.18", { at: { text: day(at) }, by: { text: by } }));
+  return fragment(msg("orgWords.top.18", { at: { date: at }, by: { text: by } }));
 };
 export const sentToWords = (to: string[]): Bi => renderBi(msg("orgWords.top.19", { to: { text: list(to) } }));
 export const invitationSentWords = (to: string): Bi => renderBi(msg("orgWords.top.20", { to: { code: `${to}` } }));
@@ -88,8 +86,8 @@ export const opensAccountWords = (org: Bi): Bi => edged(fragment(msg("orgWords.o
 /** Signing a brokerage's appointment. */
 export const signAppointmentWords = (broker: string): Bi => renderBi(msg("org.signAppointment", { broker: { text: { en: broker, ar: broker }, owns: true } }));
 /** A broker the importer invited or appointed, until it registers; then, on Sila, its appointment to sign. */
-export const invitedOnWords = (at: string): Bi => renderBi(msg("orgWords.top.34", { at: { text: day(at) } }));
-export const appointmentSignedOnWords = (at: string): Bi => renderBi(msg("orgWords.top.35", { at: { text: day(at) } }));
+export const invitedOnWords = (at: string): Bi => renderBi(msg("orgWords.top.34", { at: { date: at } }));
+export const appointmentSignedOnWords = (at: string): Bi => renderBi(msg("orgWords.top.35", { at: { date: at } }));
 export const onSilaSignWords = (broker: string): Bi => fragment(msg("orgWords.top.36", { broker: { code: `${broker}` } }));
 export const invitationEmailedWords = (broker: string): Bi => renderBi(msg("orgWords.top.37", { broker: { code: `${broker}` } }));
 /** A brokerage's conversation with a client, each message tied to its file. */

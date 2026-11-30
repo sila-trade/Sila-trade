@@ -156,7 +156,7 @@ export function sheetWords(st: State, s: Shipment, it: ChecklistItem, a: Actor, 
     ...(appoint === "in" ? [] : [{ text: named ? fragment(msg("sheetWords.sheetWords.11", { bName: { text: bName } })) : b("The broker accepts this shipment", "يقبل المخلّص هذه الشحنة"), state: appoint === "asked" ? "now" as const : "next" as const }]),
     { text: named ? (brokerIsMe ? b("You declare with it in the customs system", "تقدّمون البيان بموجبه في النظام الجمركي") : fragment(msg("sheetWords.sheetWords.1", { brokerName: { text: bName } }))) : b("The broker declares with it in the customs system", "يقدّم المخلّص البيان بموجبه في النظام الجمركي"), state: isDeclared(s) ? "done" : "next" },
   ];
-  const appointNow = appoint === "in" ? renderBi(msg("sheetWords.sheetWords.13", { signedOn: { text: day(signedOn) }, bName: { text: bName } }))
+  const appointNow = appoint === "in" ? renderBi(msg("sheetWords.sheetWords.13", { signedOn: { date: signedOn }, bName: { text: bName } }))
     : appoint === "asked" ? mandate?.state === "requested"
       ? renderBi(msg("sheet.appoint.signedWaiting", { on: { date: signedOn }, broker: { text: bName }, told: { key: isImporter ? "yes" : "no" } }))
       : renderBi(msg("sheet.appoint.waiting", { broker: { text: bName }, told: { key: isImporter ? "yes" : "no" } }))

@@ -2036,10 +2036,10 @@ export const MESSAGES = {
   "orgWords.top.10": { en: "Ask to join {same} on Sila", ar: "اطلبوا الانضمام إلى {same} في صلة", p: { same: "code" }, moved: true },
   "orgWords.top.11": { en: "Open the link Sila sent to {email} within 24 hours to send your ask.", ar: "افتحوا الرابط الذي أرسلته صلة إلى {email} خلال 24 ساعة لإرسال طلبكم.", p: { email: "code" } },
   "orgWords.top.12": { en: "Addresses at {domain} only.", ar: "العناوين في {domain} فقط.", p: { domain: "code" } },
-  "orgWords.top.13": { en: "The link works until {until}.", ar: "الرابط صالح حتى {until}.", p: { until: "text" }, moved: true },
+  "orgWords.top.13": { en: "The link works until {until}.", ar: "الرابط صالح حتى {until}.", p: { until: "date" } },
   "orgWords.top.14": { en: "Invite colleagues to {where} with a link. Nobody joins without a head's approval.", ar: "ادعوا زملاءكم إلى {where} برابط. لا ينضم أحد دون موافقة رئيس.", p: { where: "code" }, moved: true },
   "orgWords.top.16": { en: "Ask to join {where} on Sila: {url}", ar: "اطلبوا الانضمام إلى {where} في صلة: {url}", p: { where: "code", url: "code" }, moved: true },
-  "orgWords.top.18": { en: "asked {at}{by}", ar: "طلب في {at}{by}", p: { at: "text", by: "text" }, moved: true },
+  "orgWords.top.18": { en: "asked {at}{by}", ar: "طلب في {at}{by}", p: { at: "date", by: "text" }, moved: true },
   "orgWords.top.19": { en: "Sent to {to}.", ar: "أُرسل إلى {to}.", p: { to: "text" }, moved: true },
   "orgWords.top.20": { en: "Invitation sent to {to}.", ar: "أُرسلت الدعوة إلى {to}.", p: { to: "code" }, moved: true },
   "orgWords.top.21": { en: "{person} is an admin", ar: "{person} مسؤول", p: { person: "code" }, moved: true },
@@ -2054,8 +2054,8 @@ export const MESSAGES = {
   "orgWords.top.30": { en: "Everyone at {same} loses access, and the company comes off Sila. Its declared and cancelled files stay, as the record the law keeps.", ar: "يفقد كل من في {same} صلاحيته وتخرج الشركة من صلة. تبقى ملفاتها المقدَّم بيانها والملغاة سجلاً كما يقتضي القانون.", p: { same: "code" }, moved: true },
   "orgWords.top.31": { en: "Close {same}'s account on Sila", ar: "إغلاق حساب {same} في صلة", p: { same: "code" }, moved: true },
   "orgWords.top.32": { en: "{post} · every file sent to customs, every view logged", ar: "{post} · كل ملف مرسل إلى الجمارك، وكل اطلاع مسجّل", p: { post: "code" }, moved: true },
-  "orgWords.top.34": { en: "Invited {at}. Waiting for it to register.", ar: "دُعي في {at}. بانتظار تسجيله.", p: { at: "text" }, moved: true },
-  "orgWords.top.35": { en: "Appointment signed {at}. It waits for the broker to register and accept it.", ar: "وُقّع التفويض في {at}. ينتظر تسجيل المخلّص وقبوله.", p: { at: "text" }, moved: true },
+  "orgWords.top.34": { en: "Invited {at}. Waiting for it to register.", ar: "دُعي في {at}. بانتظار تسجيله.", p: { at: "date" } },
+  "orgWords.top.35": { en: "Appointment signed {at}. It waits for the broker to register and accept it.", ar: "وُقّع التفويض في {at}. ينتظر تسجيل المخلّص وقبوله.", p: { at: "date" } },
   "orgWords.top.36": { en: "{broker} is on Sila: sign its appointment.", ar: "{broker} مسجّل في صلة: وقّعوا تفويضه.", p: { broker: "code" }, moved: true },
   "orgWords.top.37": { en: "Sila e-mailed {broker} the invitation. Once it registers, it can accept your signed appointment. You can also send it the link yourself:", ar: "أرسلت صلة الدعوة إلى {broker} بالبريد. وبعد تسجيله يمكنه قبول تفويضكم الموقّع. ويمكنكم أيضاً إرسال الرابط إليه بأنفسكم:", p: { broker: "code" }, moved: true },
   "orgWords.top.38": { en: "Your conversation with {same}, each message tied to its file.", ar: "محادثتكم مع {same}، وكل رسالة مرتبطة بملفها.", p: { same: "code" }, moved: true },
@@ -2291,7 +2291,7 @@ export const MESSAGES = {
   "sheetWords.sheetWords.9": { en: "{declares}. PAI's certificate of conformity is applied for with it in KUCAS", ar: "{declares}، ويُطلب به شهادة المطابقة من هيئة الصناعة في KUCAS", p: { declares: "text" }, moved: true },
   "sheetWords.sheetWords.10": { en: "{impName} appoints the broker in Sila, once for all its shipments", ar: "تفوّض {impName} المخلّص في صلة مرة واحدة لكل شحناتها", p: { impName: "org" } },
   "sheetWords.sheetWords.11": { en: "{bName} accepts this shipment", ar: "يقبل {bName} هذه الشحنة", p: { bName: "text" }, moved: true },
-  "sheetWords.sheetWords.13": { en: "Signed {signedOn}. It covers every shipment given to {bName}. Nothing to do.", ar: "وُقّع {signedOn}، ويغطّي كل شحنة تُسلَّم إلى {bName}. لا شيء مطلوب.", p: { signedOn: "text", bName: "text" }, moved: true },
+  "sheetWords.sheetWords.13": { en: "Signed {signedOn}. It covers every shipment given to {bName}. Nothing to do.", ar: "وُقّع {signedOn}، ويغطّي كل شحنة تُسلَّم إلى {bName}. لا شيء مطلوب.", p: { signedOn: "date", bName: "text" }, moved: true },
   "sheetWords.sheetWords.14": { en: "Your step: sign {bName} appointment. It accepts or declines this shipment in Sila.", ar: "خطوتكم: وقّعوا تفويض {bName}، ويقبل هذه الشحنة أو يعتذر عنها في صلة.", p: { bName: "text" }, moved: true },
   "sheetWords.sheetWords.15": { en: "Waiting for {impName} to sign {bName} appointment.", ar: "بانتظار توقيع {impName} لتفويض {bName}.", p: { impName: "org", bName: "text" }, moved: true },
   "sheetWords.sheetWords.16": { en: "Waiting for {impName} to choose the broker.", ar: "بانتظار أن تختار {impName} المخلّص.", p: { impName: "org" } },
@@ -3155,7 +3155,7 @@ export const MESSAGES = {
   "screening.changedItsWords.1": { en: "Changed its {what} on {at} {from}{end}", ar: "غيّرت {what} في {at} {from}{end}", p: { what: "text", at: "date", from: "text", end: "text" }, moved: true },
 
   // ---------------------------------------------------------------- org-words.ts, as it says each
-  "orgWords.joinLinkWords.1": { en: "Colleagues who open it can request to join {where}, and a head approves each one. Open until {until}{domain, select, none {} other {, for addresses at {domain} only}}.", ar: "من يفتحه من الزملاء يطلب الانضمام إلى {where}، ويوافق رئيس على كل طلب. يعمل حتى {until}{domain, select, none {} other {، للعناوين في {domain} فقط}}.", p: { where: "code", until: "text", domain: "code" }, moved: true },
+  "orgWords.joinLinkWords.1": { en: "Colleagues who open it can request to join {where}, and a head approves each one. Open until {until}{domain, select, none {} other {, for addresses at {domain} only}}.", ar: "من يفتحه من الزملاء يطلب الانضمام إلى {where}، ويوافق رئيس على كل طلب. يعمل حتى {until}{domain, select, none {} other {، للعناوين في {domain} فقط}}.", p: { where: "code", until: "date", domain: "code" }, moved: true },
 
   // ---------------------------------------------------------------- credit.ts, as it says each
   "credit.creditDetails.2": { en: "{term} (Incoterms 2020)", ar: "{term} (إنكوترمز 2020)", p: { term: "code" }, moved: true },
