@@ -2,7 +2,7 @@ import { spellOut } from "./spell";
 import { msg, renderBi } from "./msg";
 import type { Bi } from "../i18n";
 import { type Cite, cite, citeText } from "./law";
-import { CARRIAGE_TYPES } from "./catalog";
+import { CARRIAGE_TYPES, DOC } from "./catalog";
 import type { AgencyPath, DocType, Org, Outcome, Shipment } from "./types";
 
 // Every desk on Sila as data (docs/build/STAGE-B-PLAN.md §2): the six bodies that act on a file before the goods arrive,
@@ -91,7 +91,7 @@ const everyStep = (body: Bi, cs: Cite[]): Step => ({ if: "every-sampled", path: 
 
 export const DESK: Record<string, Desk> = {
   pafn: {
-    scheme: "food", desk: b("Food release", "إفراج الأغذية"),
+    scheme: "food", desk: DOC.FOOD.short,
     uses: ["COO", "HEALTH", "HALAL", "VET", "COA", "FREESALE", "FUMIGATION", "PHYTO", "FOOD", "DO"],
     certificates: ["HEALTH", "HALAL", "PHYTO", "COO"], bookOnDocuments: true, measures: true, decreeLines: false,
     paths: { documents: b("Visual inspection, no samples", "معاينة ظاهرية دون عينات"), sample: SAMPLED },

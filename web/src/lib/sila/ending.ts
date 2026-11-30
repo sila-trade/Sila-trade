@@ -8,6 +8,7 @@ import { DESK } from "./desk";
 import { type Cite, cite } from "./law";
 import { addDays, isDeclared, hasArrived } from "./engine";
 import { modeTerms } from "./mode-words";
+import { docOn } from "./catalog";
 import { lineOf } from "./tariff";
 import type { Outcome, Shipment, State } from "./types";
 
@@ -115,10 +116,12 @@ export function endingOf(st: Pick<State, "docs" | "orgs" | "people">, s: Shipmen
   // customs releases once every body has let the goods go (the duty is paid in the customs system, part of its release)
   const decided = out.filter((x) => x.id.startsWith("decision:")).every((x) => x.state === "done");
   const released = !!d.release;
-  out.push({ id: "release", name: b("Customs release", "إفراج الجمارك"), done: b("Released by customs", "أفرجت الجمارك عن البضاعة"), who: "broker",
+  // (each step by its document's name, as the library has it: the gate pass read "تصريح الخروج" here, "تصريح البوابة"
+  // wherever the document was named)
+  out.push({ id: "release", name: docOn(s, "RELEASE"), done: b("Released by customs", "أفرجت الجمارك عن البضاعة"), who: "broker",
     state: released ? "done" : decided ? "now" : "later", rec: d.release ? { ref: d.release.ref, on: d.release.on, by: d.release.by, org: d.release.org } : undefined,
     hint: b("In the customs system, once the duty is paid and each authority concerned has released the goods", "في النظام الجمركي، بعد سداد الرسوم وإفراج كل جهة عن البضاعة") });
-  out.push({ id: "gate", name: b("Gate pass", "تصريح الخروج"), done: b("Gate pass issued", "صدر تصريح الخروج"), who: "broker",
+  out.push({ id: "gate", name: docOn(s, "GATE", "short"), done: b("Gate pass issued", "صدر تصريح البوابة"), who: "broker",
     state: after.gate ? "done" : released ? "now" : "later", rec: rec(after.gate),
     hint: renderBi(msg("ending.gateHint", { terminal: { text: modeTerms(s.mode).terminal }, do: { docType: "DO" } }), { s }) });
   out.push({ id: "delivered", name: b("Goods received", "استلام البضاعة"), done: b("Goods received", "استُلمت البضاعة"), who: "importer",

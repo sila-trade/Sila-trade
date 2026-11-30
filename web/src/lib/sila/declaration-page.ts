@@ -7,6 +7,7 @@ import { onePage, pageNames, pageThings, type PageBlock, type PageStep } from ".
 import { canRecordRelease, type Actor } from "./policy";
 import type { Shipment, State } from "./types";
 import { declarationOf, declStage, releaseOf } from "./engine";
+import { docOn } from "./catalog";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
@@ -53,7 +54,7 @@ export function declarationSteps(st: State, s: Shipment, a: Actor): PageStep[] {
       ] },
     // (the file stays open until the importer marks its goods released: the owner, 6 November; the day customs released
     // them, as recorded, a day, never a time)
-    { key: "release", name: b("Released by customs", "إفراج الجمارك"), done: b("Released by customs", "أفرجت الجمارك عن البضاعة"), state: state(2),
+    { key: "release", name: docOn(s, "RELEASE"), done: b("Released by customs", "أفرجت الجمارك عن البضاعة"), state: state(2),
       hint: releaseByImporterWords(),
       // (finished work in one line, who, when and the customs reference: manual run E1 again, the broker's sheet left
       // the reference out)
