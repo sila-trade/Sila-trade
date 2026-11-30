@@ -465,9 +465,9 @@ const amendmentCycle = (st: Pick<State, "docs">, s: Shipment) => s.checklist.som
 function rowEvents(s: Shipment, i: ChecklistItem): string[] {
   const transport = CARRIAGE_TYPES.includes(i.type as never);
   const seller = i.owner === s.exporter && i.type !== "PROFORMA" && !BEFORE_PAYMENT.includes(i.type) && !transport;
-  // (the product's own papers come before the money only when it is paid in advance, which the buyer checks before paying:
-  // under a credit or a collection they are asked with the seller's other documents, bank.ts heldBack)
-  const papers = i.owner === s.exporter && i.type !== "PROFORMA" && BEFORE_PAYMENT.includes(i.type) && s.payment !== "advance";
+  // (the product's own papers, asked before the money and before the proforma for the permits they serve, wait under a
+  // credit with the seller's other documents until the credit is in: bank.ts heldForCredit)
+  const papers = i.owner === s.exporter && i.type !== "PROFORMA" && BEFORE_PAYMENT.includes(i.type) && s.payment === "lc";
   return [`in:${i.type}`, ...(seller ? ["in:seller-docs", "asked:seller-docs"] : papers ? ["asked:seller-docs"] : []), ...(transport ? ["in:transport", "asked:transport@forwarder"] : [])];
 }
 
