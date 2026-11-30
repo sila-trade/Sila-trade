@@ -255,8 +255,8 @@ export function orderChangeWords(st: Pick<State, "orgs">, s: Shipment) {
 export function askedByWords(st: Pick<State, "orgs" | "people">, s: Shipment, it: ChecklistItem, org: string): Bi | undefined {
   const q = questionByWords(st, s, it);
   if (q || !sentBack(it) || !sentBackBy(it) || refusingBank(it)) return q;
-  const o = st.people[sentBackBy(it)!]?.org, n = o ? st.orgs[o]?.short : undefined;
-  return !o ? undefined : o === org ? b("You asked for the correction: ", "طلبتم التصحيح: ") : n ? edged(fragment(msg("link.askedByWords.1", { n: { text: n } })), "", " ") : undefined;
+  const o = st.people[sentBackBy(it)!]?.org;
+  return !o ? undefined : o === org ? b("You asked for the correction: ", "طلبتم التصحيح: ") : st.orgs[o] ? edged(fragment(msg("link.askedByWords.1", { n: { org: o } }), { st }), "", " ") : undefined;
 }
 export function questionByWords(st: Pick<State, "orgs">, s: Shipment, it: ChecklistItem): Bi | undefined {
   if (!fromQuestion(it)) return undefined;

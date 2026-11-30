@@ -2528,7 +2528,7 @@ function originCheck(st: Pick<State, "docs" | "orgs">, s: Shipment, inv?: Doc): 
   if (claim?.state === "fail" || claim?.state === "warn") return { key: "origin", label: b("Duty-free origin claim", "الإعفاء من الرسوم بالمنشأ"), state: "warn", docs: [coo.id], detail: originLine(claim) };
   const form = claim ? (claim.group === "gcc" ? b("GCC certificate", "الشهادة الخليجية") : b("Arab certificate", "الشهادة العربية")) : b("certificate", "الشهادة");
   const via = s.origin.from && s.origin.from !== s.origin.country ? fragment(msg("engine.origin.via", { free: { key: s.origin.freeZone ? "yes" : "no" }, land: { text: { en: landIn(s.origin.from).en, ar: land(s.origin.from).ar } } })) : b("", "");
-  const free = claim?.producer ? renderBi(msg("engine.originCheck.3", { producer: { text: claim.producer.short } })) : b("", "");
+  const free = claim?.producer ? renderBi(msg("engine.originCheck.3", { producer: { org: claim.producer.id } }), { st }) : b("", "");
   const opened = originOpened(s, inv);
   if (opened) return { ...opened, label };
   return { key: "origin", label, state: "pass", docs: [inv.id, coo.id],

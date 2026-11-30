@@ -1886,7 +1886,7 @@ export const MESSAGES = {
   "filing.duty.repaired": { en: "{duty}, on the value the repair added ({named} {ref})", ar: "{duty}، على ما أضافه الإصلاح من قيمة ({named} {ref})", p: { duty: "text", named: "text", ref: "code" } },
   "filing.duty.exemptLeftOut": { en: "{duty}, the lines exempt under {named} {ref} left out", ar: "{duty}، دون البنود المعفاة بموجب {named} {ref}", p: { duty: "text", named: "text", ref: "code" } },
   "filing.duty.claim": { en: "{met, select, fail {About {duty}: the duty-free claim isn't met} other {None once the {coo} backs the duty-free claim. About {duty} otherwise}}", ar: "{met, select, fail {نحو {duty}: لم يثبت الإعفاء} other {لا رسوم بعد أن تثبت {coo} الإعفاء، ونحو {duty} دونها}}", p: { met: "key", duty: "text", coo: "docType" } },
-  "engine.lawBars.1": { en: "The invoice gives no year of manufacture for line {unknown}", ar: "لا تذكر الفاتورة سنة الصنع للبند {unknown}", p: { unknown: "code" }, moved: true },
+  "engine.lawBars.1": { en: "The invoice gives no year of manufacture for line {unknown}", ar: "لا تذكر الفاتورة سنة الصنع للبند {unknown}", p: { unknown: "code" } },
   "engine.runChecks.1": { en: "Lines total {currency} {sum}", ar: "مجموع البنود {currency} {sum}", p: { currency: "code", sum: "code" } },
   "engine.runChecks.2": { en: "Invoice {number}: {said}", ar: "الفاتورة {number}: {said}", p: { number: "code", said: "text" } },
   "engine.runChecks.3": { en: "{number}: its last digit should be {slice}", ar: "{number}: رقمها الأخير يجب أن يكون {slice}", p: { number: "text", slice: "code" }, moved: true },
@@ -1896,7 +1896,7 @@ export const MESSAGES = {
   "engine.runChecks.7": { en: "{number} is dated {date}, after the goods left on {left}", ar: "{number} مؤرخة في {date}، بعد خروج البضاعة في {left}", p: { number: "text", date: "date", left: "date" }, moved: true },
   "engine.runChecks.8": { en: "the transfer is in {sent}, but the proforma asks {cur}", ar: "التحويل بعملة {sent}، والفاتورة المبدئية تطلب {cur}", p: { sent: "code", cur: "code" } },
   "engine.runChecks.9": { en: "it went to account {payAccount}, not the proforma's {payAccount2}", ar: "ذهب إلى الحساب {payAccount}، لا إلى حساب الفاتورة المبدئية {payAccount2}", p: { payAccount: "code", payAccount2: "code" } },
-  "engine.runChecks.10": { en: "the batch and the manufacturing and expiry dates of line {lines}", ar: "رقم التشغيلة وتاريخي التصنيع والانتهاء للبند {lines}", p: { lines: "code" }, moved: true },
+  "engine.runChecks.10": { en: "the batch and the manufacturing and expiry dates of line {lines}", ar: "رقم التشغيلة وتاريخي التصنيع والانتهاء للبند {lines}", p: { lines: "code" } },
   "engine.runChecks.11": { en: "The first to run out, {desc}, is good to {expires}", ar: "أقربها انتهاءً، {desc}، صالح حتى {expires}", p: { desc: "text", expires: "date" } },
   "engine.runChecks.12": { en: "{number}: the goods were inspected on {inspectedAt}, after they shipped ({etd})", ar: "{number}: فُحصت البضاعة في {inspectedAt}، بعد شحنها ({etd})", p: { number: "text", inspectedAt: "date", etd: "date" }, moved: true },
   "engine.runChecks.13": { en: "{g}: HS {hs} on the file, {hs2} on {on}", ar: "{g}: الرمز {hs} في الملف و{hs2} في {on}", p: { g: "text", hs: "code", hs2: "code", on: "text" }, moved: true },
@@ -1928,14 +1928,14 @@ export const MESSAGES = {
   "engine.originWaitWords.2": { en: "Waiting for the {c}", ar: "بانتظار {c}", p: { c: "text" } },
   "engine.originCheck.1": { en: "{what} ({cite})", ar: "{what} ({cite})", p: { what: "text", cite: "text" }, moved: true },
   "engine.originCheck.2": { en: "{where} on the file and the invoice", ar: "{where} في الملف والفاتورة", p: { where: "text" }, moved: true },
-  "engine.originCheck.3": { en: ", produced by {producer} and duty-free", ar: "، من إنتاج {producer} ومعفاة من الرسوم", p: { producer: "text" }, moved: true },
+  "engine.originCheck.3": { en: ", produced by {producer} and duty-free", ar: "، من إنتاج {producer} ومعفاة من الرسوم", p: { producer: "org" } },
   "engine.originCheck.4": { en: "{where} on the file, the invoice and the {form} ({body}){free}{via}", ar: "{where} في الملف والفاتورة و{form} ({body}){free}{via}", p: { where: "text", form: "text", body: "text", free: "text", via: "text" }, moved: true },
   "engine.exportCheck.1": { en: "{desc}: {exportQty} {unit} on the {doc}, {invoiceQty} on the invoice", ar: "{desc}: {exportQty} {unit} في {doc} و{invoiceQty} في الفاتورة", p: { desc: "text", exportQty: "code", unit: "code", invoiceQty: "code", doc: "docType" }, moved: true },
   "engine.exportCheck.2": { en: ", declared at {currency} {export}", ar: "، بقيمة {currency} {export}", p: { currency: "code", export: "code" }, moved: true },
   "engine.exportCheck.3": { en: ". Its value is in {ec} and the invoice's in {ic}, so they are not compared", ar: ". قيمته بعملة {ec} وقيمة الفاتورة بعملة {ic}، فلم تُقارنا", p: { ec: "code", ic: "code" }, moved: true },
   "engine.exportCheck.4": { en: "{from} {doc} {number}: the same goods{values}", ar: "{doc} {number} من {from}: البضاعة نفسها{values}", p: { from: "text", number: "code", values: "text", doc: "docType" }, moved: true },
   "engine.containerSlip.1": { en: "Its check digit should be {c}: check the number.", ar: "رقم التحقق فيه يجب أن يكون {c}: راجعوا الرقم.", p: { c: "code" } },
-  "engine.readDocument.1": { en: "Customs of {cc}", ar: "جمارك {cc}", p: { cc: "text" }, moved: true },
+  "engine.readDocument.1": { en: "Customs of {cc}", ar: "جمارك {cc}", p: { cc: "text" } },
   "engine.readDocument.2": { en: "{body} (PAI-approved inspection body)", ar: "{body} (جهة فحص معتمدة لدى الهيئة العامة للصناعة)", p: { body: "code" } },
   "engine.readDocument.3": { en: "{body} (GSO notified body)", ar: "{body} (جهة مُخطَرة لدى هيئة التقييس الخليجية)", p: { body: "code" } },
 
@@ -3268,7 +3268,7 @@ export const MESSAGES = {
   "bank.bankFileLine.2": { en: "· expires {expiry}", ar: "· ينتهي {expiry}", p: { expiry: "date" } },
 
   // ---------------------------------------------------------------- link-words.ts, more as it says each
-  "link.askedByWords.1": { en: "{n} asked for the correction:", ar: "طلب {n} التصحيح:", p: { n: "text" }, moved: true },
+  "link.askedByWords.1": { en: "{n} asked for the correction:", ar: "طلب {n} التصحيح:", p: { n: "org" } },
   "link.questionByWords.1": { en: "Asked by the {n}:", ar: "بطلب من {n}:", p: { n: "text" }, moved: true },
 
   // ---------------------------------------------------------------- file-words.ts, more as it says each
