@@ -19,6 +19,7 @@ import { closer, fold, nameMatch, words } from "../screening/match";
 import { screenNames } from "../screening/screening";
 import { domainAge, domainExists, parents, peps, RESERVED, type Sources, throwawayHost } from "./sources";
 import { OPERATOR } from "@core/gov";
+import { counted, msg, renderBi } from "@core/msg";
 
 // Due diligence on every party, by one method (docs/adr/0021). The moment a party comes into play (a company registers,
 // an importer names a supplier, a forwarder, a line or agent, a bank) or changes what it gave, and every
@@ -117,7 +118,7 @@ async function pepCheck(ctx: DiligenceCtx, p: Party): Promise<Omit<DdCheck, "rev
     }
     return items.length
       ? { key: "pep", state: "found", at, source: WIKIDATA, note: b(`${items.length} possible politically exposed ${items.length === 1 ? "person" : "people"}`, `${items.length} من الأشخاص المحتمل تعرّضهم سياسياً`), items: items.slice(0, 30) }
-      : { key: "pep", state: "clear", at, source: WIKIDATA, note: b(`None of the ${p.people.length} people who act for it holds or recently held a public position there`, `لا أحد من ${p.people.length} يعملون لديها يشغل أو شغل مؤخراً منصباً عاماً فيها`) };
+      : { key: "pep", state: "clear", at, source: WIKIDATA, note: renderBi(msg("diligence.pepNone", { n: { n: p.people.length } })) };
   } catch (e) { return failed("pep", WIKIDATA, e); }
 }
 
@@ -215,8 +216,8 @@ async function domainCheck(ctx: DiligenceCtx, p: Party): Promise<Omit<DdCheck, "
   if (host) return { key: "domain", state: "found", at, source: DOMAIN_SRC, throwaway: host, note: b(`Mail for ${domain} goes to ${host}, a throwaway mail service`, `يصل بريد ${domain} إلى ${host}، وهي خدمة بريد مؤقت`) };
   try {
     const age = await domainAge(ctx.src, domain);
-    if (age === undefined) return { key: "domain", state: "clear", at, source: DOMAIN_SRC, note: b(`${domain}: its registry publishes no registration date`, `${domain}: لا ينشر سجله تاريخ التسجيل`) };
-    return { key: "domain", state: age < 183 ? "found" : "clear", at, source: DOMAIN_SRC, ageDays: age, note: b(`${domain}, registered ${age} days ago`, `${domain}، سُجّل قبل ${arN(age, ["يوم واحد", "يومين", "أيام", "يوماً"])}`) };
+    if (age === undefined) return { key: "domain", state: "clear", at, source: DOMAIN_SRC, note: renderBi(msg("diligence.domainNoDate", { domain: { code: domain } })) };
+    return { key: "domain", state: age < 183 ? "found" : "clear", at, source: DOMAIN_SRC, ageDays: age, note: renderBi(msg("diligence.domainRegistered", { domain: { code: domain }, days: counted("day", age, "of") })) };
   } catch (e) { return failed("domain", DOMAIN_SRC, e); }
 }
 

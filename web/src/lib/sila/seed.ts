@@ -1,4 +1,4 @@
-import { countOf, counted, fragment, msg, renderBi } from "./msg";
+import { counted, fragment, msg, renderBi } from "./msg";
 import { checked as ddChecked, domainOf } from "./diligence";
 import { type Bi, listBi } from "../i18n";
 import { customsAt, DOC, POSTS, RULES } from "./catalog";
@@ -8,6 +8,7 @@ import { BANK_DOCS, creditAsks } from "./bank";
 import { addDays, addEvent, blDraft, buildChecklist, hash, isOpen, readDocument, recheck } from "./engine";
 import { partyName, recordOutcome } from "./actions";
 import { withEnv } from "./env";
+import { fileTitle } from "./titles";
 import type { DocType, Doc, KybAlert, KybCheck, KybKey, Line, Mandate, Org, Payment, Person, Shipment, State } from "./types";
 import { throughBanks } from "./types";
 
@@ -315,13 +316,13 @@ function seedWorld(nowIso: string): State {
     const fresh = o.id === "jebel";
     o.dd = { at: ddAt, checks: [
       people
-        ? { key: "pep", state: "clear", at: ddAt, source: b("Wikidata: people holding or who held a public position", "ويكي بيانات: من يشغلون أو شغلوا منصباً عاماً"), note: b(`None of the ${people} people who act for it holds or recently held a public position there`, `لا أحد من ${people} يعملون لديها يشغل أو شغل مؤخراً منصباً عاماً فيها`) }
+        ? { key: "pep", state: "clear", at: ddAt, source: b("Wikidata: people holding or who held a public position", "ويكي بيانات: من يشغلون أو شغلوا منصباً عاماً"), note: renderBi(msg("diligence.pepNone", { n: { n: people } })) }
         : { key: "pep", state: "none", at: ddAt, source: b("Wikidata: people holding or who held a public position", "ويكي بيانات: من يشغلون أو شغلوا منصباً عاماً"), note: b("No one acts for it on Sila yet", "لا يعمل أحد لديها في صلة بعد") },
       { key: "registry", state: "none", at: ddAt, source: b("Global LEI register (GLEIF)", "السجل العالمي لمعرّفات الكيانات القانونية (GLEIF)"), note: b("No record at the Global LEI register (most small companies have none)", "لا سجل لها في السجل العالمي (لا سجل لمعظم الشركات الصغيرة)") },
       { key: "ownership", state: "none", at: ddAt, source: b("GLEIF's relationship records, the parents screened against the sanctions lists", "سجلات العلاقات لدى GLEIF، مع فحص الشركات الأم في قوائم العقوبات"), note: b("No ownership record without an LEI", "لا سجل ملكية دون معرّف LEI") },
       fresh
-        ? { key: "domain", state: "found", at: ddAt, ageDays: 41, source: b("The company's e-mail address; the domain's RDAP record", "بريد الشركة؛ سجل RDAP للنطاق"), note: b(`${domain}, registered 41 days ago`, `${domain}، سُجّل قبل 41 يوماً`) }
-        : { key: "domain", state: "clear", at: ddAt, source: b("The company's e-mail address; the domain's RDAP record", "بريد الشركة؛ سجل RDAP للنطاق"), note: b(`${domain}: its registry publishes no registration date`, `${domain}: لا ينشر سجله تاريخ التسجيل`) },
+        ? { key: "domain", state: "found", at: ddAt, ageDays: 41, source: b("The company's e-mail address; the domain's RDAP record", "بريد الشركة؛ سجل RDAP للنطاق"), note: renderBi(msg("diligence.domainRegistered", { domain: { code: domain }, days: counted("day", 41, "of") })) }
+        : { key: "domain", state: "clear", at: ddAt, source: b("The company's e-mail address; the domain's RDAP record", "بريد الشركة؛ سجل RDAP للنطاق"), note: renderBi(msg("diligence.domainNoDate", { domain: { code: domain } })) },
     ] };
   }
 
@@ -379,9 +380,11 @@ function seedWorld(nowIso: string): State {
     st.mails.push({ id, at: at(day, hour), to, email, subject, shipment, token });
   // the count is the request's own: what the supplier owes on the file
   const asked = (id: string) => st.requests.find((r) => r.id === id)!.keys.length;
-  mail("ML-01", "ningbo", "chen.wei@everbright-light.cn", -1, 11, b(`Gulf Horizon Trading is waiting for ${asked("REQ-0412")} documents · SF-26-0412`, `الأفق الخليجي بانتظار ${countOf("document", asked("REQ-0412"), "of").ar} · SF-26-0412`), "SF-26-0412", "t-0412");
+  // (in the words of the e-mail a request sends: who waits, for how many documents, on which file; events.ts)
+  const waitingFor = (file: string, org: string, req: string) => fileTitle({ id: file }, renderBi(msg("notice.requestItems.1", { org: { org }, count: counted("document", asked(req), "of") }), { st }));
+  mail("ML-01", "ningbo", "chen.wei@everbright-light.cn", -1, 11, waitingFor("SF-26-0412", "gulf", "REQ-0412"), "SF-26-0412", "t-0412");
   mail("ML-02", "gma", "do@gulfmaritime.com.kw", -1, 11, b("Gulf Horizon Trading is waiting for the delivery order · SF-26-0412", "الأفق الخليجي بانتظار إذن التسليم · SF-26-0412"), "SF-26-0412", "t-0412-a");
-  mail("ML-03", "izmir", "export@izmirsteel.com.tr", -6, 10, b(`Al-Mirqab Brokerage is waiting for ${asked("REQ-0405")} documents · SF-26-0405`, `المرقاب للتخليص بانتظار ${countOf("document", asked("REQ-0405"), "of").ar} · SF-26-0405`), "SF-26-0405", "izm-7f3k2");
+  mail("ML-03", "izmir", "export@izmirsteel.com.tr", -6, 10, waitingFor("SF-26-0405", "mirqab", "REQ-0405"), "SF-26-0405", "izm-7f3k2");
   mail("ML-05", "qibla", "d.alajmi@qiblabank.com.kw", -16, 12, b("Kuwait Auto Parts asks you for the letter of credit · SF-26-0415", "الكويت لقطع الغيار تطلب منكم الاعتماد المستندي · SF-26-0415"), "SF-26-0415", "t-0415-bank");
   mail("ML-04", "wafra", "bader@alwafra.com.kw", -2, 15, b("Al-Mirqab Brokerage is waiting for the air waybill · SF-26-0409", "المرقاب للتخليص بانتظار وثيقة الشحن الجوي · SF-26-0409"), "SF-26-0409", "t-0409");
   st.mails.sort((x, y) => y.at.localeCompare(x.at));
@@ -437,8 +440,8 @@ function seedWorld(nowIso: string): State {
   // marked it reviewed), so the log and the officers' activity agree
   for (const x of st.shipments) if (x.customs.reviewed) {
     const who = b("Noura Al-Mutairi (Customs)", "نورة المطيري (الجمارك)"), when = x.customs.reviewed.at;
-    st.audit.push({ at: when, who, what: b(`Marked ${x.id} reviewed before arrival`, `علّمت ${x.id} مراجَعاً قبل الوصول`), ws: "customs", post: x.post },
-      { at: when, who, what: b(`Opened the pack for ${x.id}`, `فتحت ملف ${x.id}`), ws: "customs", post: x.post });
+    st.audit.push({ at: when, who, what: renderBi(msg("audit.markReviewed.1", { id: { code: x.id } })), ws: "customs", post: x.post },
+      { at: when, who, what: renderBi(msg("audit.viewPack.1", { id: { code: x.id } })), ws: "customs", post: x.post });
   }
   st.audit.sort((p, q) => q.at.localeCompare(p.at));
   // each customs post's own way of working, as its head set it: the notice it asks before arrival
