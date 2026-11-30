@@ -2,6 +2,8 @@
 research/corpus/bundles/
 .workflows/
 brand/node_modules/
+# (a node_modules linked to another checkout is a file, not a folder)
+node_modules
 __pycache__/
 web/public/media/*-work/
 brand/renders/
