@@ -465,7 +465,10 @@ const amendmentCycle = (st: Pick<State, "docs">, s: Shipment) => s.checklist.som
 function rowEvents(s: Shipment, i: ChecklistItem): string[] {
   const transport = CARRIAGE_TYPES.includes(i.type as never);
   const seller = i.owner === s.exporter && i.type !== "PROFORMA" && !BEFORE_PAYMENT.includes(i.type) && !transport;
-  return [`in:${i.type}`, ...(seller ? ["in:seller-docs", "asked:seller-docs"] : []), ...(transport ? ["in:transport", "asked:transport@forwarder"] : [])];
+  // (the product's own papers come before the money only when it is paid in advance, which the buyer checks before paying:
+  // under a credit or a collection they are asked with the seller's other documents, bank.ts heldBack)
+  const papers = i.owner === s.exporter && i.type !== "PROFORMA" && BEFORE_PAYMENT.includes(i.type) && s.payment !== "advance";
+  return [`in:${i.type}`, ...(seller ? ["in:seller-docs", "asked:seller-docs"] : papers ? ["asked:seller-docs"] : []), ...(transport ? ["in:transport", "asked:transport@forwarder"] : [])];
 }
 
 /** One act as it stands on a file: done, open (all it waits for has happened), or waiting (on these events). */
