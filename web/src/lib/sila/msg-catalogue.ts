@@ -1711,7 +1711,7 @@ export const MESSAGES = {
   "bank.presentToBankWords.10": { en: "Present the documents to {bank} as they are", ar: "تقديم المستندات إلى {bank} كما هي", p: { bank: "org" } },
   "bank.presentToBankWords.12": { en: "{seller} documents reach you as each comes in. With the last, they are presented to you, and your examination runs from then.", ar: "تصلكم مستندات {seller} تباعاً عند ورودها، ومع آخرها تُقدَّم إليكم، ويبدأ فحصكم من حينها.", p: { seller: "org" } },
   "bank.presentToBankWords.13": { en: "{seller} documents reach you as each comes in. With the last, they are sent to you for collection.", ar: "تصلكم مستندات {seller} تباعاً عند ورودها، ومع آخرها تُرسل إليكم للتحصيل.", p: { seller: "org" } },
-  "bank.comingToBankWords.1": { en: "{inNow} of {length} in. {how}", ar: "وصل {inNow} من {length}. {how}", p: { inNow: "code", length: "n", how: "text" }, moved: true },
+  "bank.comingToBankWords.1": { en: "{inNow} of {length} in. {how}", ar: "وصل {inNow} من {length}. {how}", p: { inNow: "n", length: "n", how: "msg" } },
   "bank.setCardSub.1": { en: "{n} of {same} picked", ar: "{n} من {same} مختارة", p: { n: "n", same: "n" } },
   "bank.setCardSub.2": { en: "Called for by {ref}", ar: "يطلبه {ref}", p: { ref: "code" } },
   "bank.setPageWords.1": { en: "From {set}, on {at}.", ar: "من {set}، في {at}.", p: { set: "org", at: "date" } },
