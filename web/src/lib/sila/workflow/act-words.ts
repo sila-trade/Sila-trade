@@ -1288,13 +1288,13 @@ const cancelNews = (st: St, s: Shipment, to: string, by: string, step: "send" | 
   if (step === "send") {
     if (to === s.exporter || to === s.sellerBank) return { title: msg("notice.sendCreditCancel.1", { credit, bank: name(by), ref: { code: `${k.ref}` }, file }), mail: "update",
       body: msg("notice.sendCreditCancel.2", { buyer: name(s.importer), reason: { text: c.reason }, you: { key: to === s.exporter ? "yes" : "no" }, seller: { org: s.exporter }, until: { text: until } }) };
-    return to === s.importer ? { title: msg("notice.sendCreditCancel.3", { bank: name(by), file }), body: msg("notice.sendCreditCancel.4", { seller: name(s.exporter), bank: name(by) }), mail: null, href: `/trade/shipment/?id=${s.id}` } : null;
+    return to === s.importer ? { title: msg("notice.sendCreditCancel.3", { bank: { org: by }, file }), body: msg("notice.sendCreditCancel.4", { seller: { org: s.exporter }, bank: { org: by } }), mail: null, href: `/trade/shipment/?id=${s.id}` } : null;
   }
   const issuer = st.docs?.[k.doc]?.submittedBy;
   if (step === "answer") {
     const accept = !!cancelAccepted(s), title = titled(st, s, msg(accept ? "title.answerCreditCancel.1" : "title.answerCreditCancel.2", { credit, seller: name(by), ref: { code: `${k.ref}` } }));
     if (to === issuer) return { title, body: accept ? msg("notice.answerCreditCancel.4") : msg("notice.answerCreditCancel.1", { until: { text: until } }), mail: "decision" };
-    return to === s.importer && issuer ? { title, body: accept ? msg("notice.answerCreditCancel.2", { bank: name(issuer) }) : msg("notice.answerCreditCancel.3", { until: { text: until }, seller: name(by) }), mail: "decision", href: `/trade/shipment/?id=${s.id}` } : null;
+    return to === s.importer && issuer ? { title, body: accept ? msg("notice.answerCreditCancel.2", { bank: { org: issuer } }) : msg("notice.answerCreditCancel.3", { until: { text: until }, seller: { org: by } }), mail: "decision", href: `/trade/shipment/?id=${s.id}` } : null;
   }
   if (creditCancelled(s) !== false || (to !== s.importer && to !== s.exporter)) return null;
   const ref = cancelOutcome(s)?.ref ?? "";
@@ -1320,13 +1320,13 @@ const originalsNews = (st: St, s: Shipment, to: string, by: string, step: Origin
     if (to === bank) return { title: msg("notice.sendOriginals.1", { from: { org: by, role: true }, file }), mail: "bank_act",
       body: lc && eucp(st as never, s) ? msg("notice.sendSetOriginals.6", { id: { code: set.id }, via: { text: via } })
         : msg("notice.sendSetOriginals.7", { id: { code: set.id }, via: { text: via }, lc: { key: lc ? "yes" : "no" } }) };
-    return to === s.importer && known(s.importer) ? { title: msg("notice.sendSetOriginals.4", { seller: name(by), bank: name(bank), file }), body: msg("notice.sendSetOriginals.5", { file: { code: set.id }, via: { text: via } }), mail: "update" } : null;
+    return to === s.importer && known(s.importer) ? { title: msg("notice.sendSetOriginals.4", { seller: { org: by }, bank: { org: bank }, file }), body: msg("notice.sendSetOriginals.5", { file: { code: set.id }, via: { text: via } }), mail: "update" } : null;
   }
   if (step === "shortSent") return to === bank ? { title: msg("notice.sendSetOriginals.1", { seller: name(by), file }), body: msg("notice.sendSetOriginals.2", { file: { code: set.id }, list: { text: shortList(st as never, s, set, false) }, via: { text: via } }), mail: "bank_act" } : null;
   const from = [s.exporter, set.via].filter((o): o is string => known(o) && o !== bank), ref = last.ref ?? "";
   if (step === "shortIn") return from.includes(to) ? { title: msg("notice.receiveOriginals.1", { bank: name(bank), file }), body: msg("notice.receiveOriginals.2", { file: { code: set.id }, list: { text: shortList(st as never, s, set, false) }, r: { key: ref ? "yes" : "no" }, ref: { code: ref } }), mail: "update" } : null;
   // (received with documents missing or other than listed: the seller and its bank hear the advice, which says it all)
-  if (last.listed && from.includes(to)) return { title: msg("notice.receiveOriginals.3", { bank: name(bank), file }), mail: "correction", href: `/trade/bank-set/?id=${s.id}&set=${set.id}`,
+  if (last.listed && from.includes(to)) return { title: msg("notice.receiveOriginals.3", { bank: { org: bank }, file }), mail: "correction", href: `/trade/bank-set/?id=${s.id}&set=${set.id}`,
     body: msg("notice.receiveOriginals.4", { file: { code: set.id }, list: { text: shortList(st as never, s, set) }, importer: { org: s.importer }, seller: { key: to === s.exporter ? "yes" : "no" } }) };
   // (the paper alone, beside an eBL or under eUCP: recorded, nothing said)
   if (last.quiet || ![...from, s.importer].includes(to) || !known(to)) return null;

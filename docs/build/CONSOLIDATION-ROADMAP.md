@@ -22,6 +22,8 @@ for every state read, the page models for every window. A command changes the fi
 | Transport places named by formula | the carriage, the sheet's labels, the agents (mode-words.ts) | 32 texts that belong to one mode by what they are: the Incoterms' and the sea and air documents' definitions, the shipping agent, an air file's steps, the law quoted, demo data | | check-wording.mjs |
 | Windows drawn from their page models | every page | 0 | 0 | the walks read each model |
 | Screens with text of their own | 0 | 0 | 0 | check-wording.mjs |
+| Sentences said twice in values of different forms | 0 (54 messages folded or deleted, 30 November) | 0 | 0 | msg-catalogue.test.ts (the fold list is empty) |
+| Messages moved as written (their values words made in code) | 364 typed | 1,209 | | check-wording.mjs (`moved: true`) |
 
 Of the commands' own notices, the largest families: the bank's acts outside the table (bankAct 8), the file closed (6),
 the reminders (remindDue 5), the rules applied (3), documents added, sent back and corrected (addInvoice, returnItem,
@@ -97,6 +99,14 @@ those named on purpose; `scripts/check.sh`; the release run. A guard ratchets ea
    conformity proofs (a certificate named as the file names it, with its number), each authority's ban, measure and how
    it decides in its own system, the desk's places, status lines and requests. Left: the notices, once agencies act.
 
+8. **Every message's values typed.** A message moved into the catalogue as code wrote it (`moved: true`) still takes
+   its values as words made in code: a company's name where the company itself would say "you" to its own reader and
+   its part in Arabic, a day already formatted, a count as text. Each value becomes its kind (org, date, n, docType)
+   at every call, and the flag goes once nothing in the message is made in code. 30 November: 364 typed (27 company values, 5
+   days, 2 counts, 4 names in one language; 341 whose values were typed already). Kept as words on purpose: a
+   company suspended or removed (a party's view leaves it out, so it would read "—"), an authority whose Arabic verb
+   agrees with its name, a circular's issuing body (no company on Sila). Left: 1,209, about 540 of their values a
+   company's name; the rest text whose making the review can't see from the call.
 ## Found by the manual run of 29 November (agency desks in preview)
 
 Fixed in batch FF: a file didn't open from an agency's list ("Not sent to you"); an agency's file named another body's
