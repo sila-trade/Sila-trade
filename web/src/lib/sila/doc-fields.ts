@@ -190,7 +190,7 @@ export function docFields(type: DocType): Row[] {
       need: (c) => !c.value.basis || c.value.basis === "ce" ? undefined : c.value.basis === "lab" ? b("Name the laboratory that tested the equipment.", "اذكروا المختبر الذي فحص الجهاز.") : b("Name the certification body.", "اذكروا جهة الاعتماد.") },
     { key: "ter.number", widget: "text", ltr: true, label: (c) => c.value.basis === "mra" ? ENTRY_UI.certificateNumber : c.value.basis === "lab" ? ENTRY_UI.testReportNumber : ENTRY_UI.testReportNumberIfIt,
       show: (c) => !!c.value.basis,
-      need: (c) => !c.value.basis || c.value.basis === "ce" ? undefined : c.value.basis === "lab" ? b("Enter the test report's number.", "أدخلوا رقم تقرير الفحص.") : b("Enter the certificate's number.", "أدخلوا رقم الشهادة.") },
+      need: (c) => !c.value.basis || c.value.basis === "ce" ? undefined : c.value.basis === "lab" ? b("Enter the test report's number.", "أدخلوا رقم تقرير الاختبار.") : b("Enter the certificate's number.", "أدخلوا رقم الشهادة.") },
     { key: "ter.tested", widget: "date", label: (c) => c.value.basis === "mra" ? ENTRY_UI.issuedOn : ENTRY_UI.reportDate, show: (c) => !!c.value.ter?.number?.trim(),
       need: (c) => !c.value.ter?.number?.trim() ? undefined : c.value.basis === "mra" ? b("Enter the date the certificate was issued.", "أدخلوا تاريخ إصدار الشهادة.") : b("Enter the date of the test report.", "أدخلوا تاريخ تقرير الفحص.") });
   if (type === "GTEC") add(text("verifyRef", ui(ENTRY_UI.gctsNumberUnderItsQr), { ltr: true, start: () => "" }));

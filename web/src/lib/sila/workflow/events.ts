@@ -157,14 +157,15 @@ export const EVENTS = {
   /** A company asked for its account from a request link: Sila's reviewers hear it, to verify it. */
   "account.claimed": (_st: unknown, x: { org: Pick<Org, "short"> }): EventNotice[] =>
     [{ to: OPERATOR, title: msg("notice.claimAccount.1"), body: msg("notice.claimAccount.2", { short: { text: x.org.short } }), href: "/admin/verifications/" }],
-  /** Customs or an agency asked a question on a file in words: the importer and its broker hear it, by e-mail too. */
+  /** Customs or an agency asked a question on a file in words: the importer and its broker hear it in the file's chat,
+   * never by e-mail (the owner, 30 November: "they have a chat"). */
   "question.asked": (st: Pick<State, "orgs">, x: { s: Pick<Shipment, "id" | "importer" | "broker">; by?: string; text: Bi; again?: true }): EventNotice[] =>
     [x.s.importer, x.s.broker].filter((o): o is string => !!o).map((to) => ({ to,
-      title: msg(x.again ? "notice.replyQuestion.1" : "notice.askQuestion.1", { who: { text: asker(st, x.by) }, file: { code: x.s.id } }), body: x.text, href: "", file: x.s.id, part: "questions" as const, mail: "question" as const })),
+      title: msg(x.again ? "notice.replyQuestion.1" : "notice.askQuestion.1", { who: { text: asker(st, x.by) }, file: { code: x.s.id } }), body: x.text, href: "", file: x.s.id, part: "questions" as const })),
   /** The officer who asked hears it was answered, by e-mail too: the one e-mail customs or an agency gets about a file. */
   "question.answered": (_st: unknown, x: { s: Pick<Shipment, "id" | "post">; q: Pick<Question, "org" | "by">; body: Words; with?: "document" }): EventNotice[] =>
     [{ to: x.q.org ?? CUSTOMS, title: msg(x.with ? "notice.documentAskedIn" : "notice.questionAnswered"), body: x.body,
-      href: "", file: x.s.id, part: "questions", ...(x.q.org ? {} : { post: x.s.post }), person: x.q.by, mail: "answered" }],
+      href: "", file: x.s.id, part: "questions", ...(x.q.org ? {} : { post: x.s.post }), person: x.q.by }],
   /** An agency's ban or restriction published: the importer and broker of each open file whose goods it covers hear it,
    * with what it says (their checks run again). */
   "measure.published": (_st: unknown, x: { s: Pick<Shipment, "id" | "importer" | "broker">; kind: Bi; body: Pick<Org, "short">; ref: string; what: Bi }): EventNotice[] =>

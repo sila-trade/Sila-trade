@@ -28,6 +28,16 @@ const isBi = (x: unknown): x is Bi => !!x && typeof x === "object" && typeof (x 
 const words = Object.entries({ accountUi, adminUi, agencyUi, bankUi, billUi, brokerUi, customsUi, docUi, entryUi, fileUi, kybUi, libraryUi, messagesUi, partyWords, shellUi, tradeUi, uiWords, wizardUi }).flatMap(([mod, m]) =>
   Object.entries(m).flatMap(([name, c]) => (c && typeof c === "object" && !isBi(c) ? Object.entries(c as Record<string, unknown>).filter(([, w]) => isBi(w)).map(([k, w]) => ({ at: `${mod}.${name}.${k}`, w: w as Bi })) : [])));
 
+describe("the document library", () => {
+  // (one name, one document: the library gave "تقرير الفحص" to KUCAS's inspection report and to Sila's check report, and
+  // "Request for payment" to the seller's payment request and to the bank's request, the owner, 30 November)
+  it("gives each name, in either language, to one document", () => {
+    const by = new Map<string, Set<string>>();
+    for (const [type, d] of Object.entries(DOC)) for (const w of [d.name.en.toLowerCase(), d.short.en.toLowerCase(), d.name.ar, d.short.ar]) by.set(w, (by.get(w) ?? new Set()).add(type));
+    expect([...by].filter(([, ts]) => ts.size > 1).map(([w, ts]) => `${w}: ${[...ts].join(", ")}`)).toEqual([]);
+  });
+});
+
 describe("word modules", () => {
   it("hold the screens' words", () => expect(words.length).toBeGreaterThan(500));
   it("name no document the catalog names (D493)", () => {

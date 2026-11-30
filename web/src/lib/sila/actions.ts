@@ -685,9 +685,9 @@ function tell<K extends EventKey>(st: State, key: K, x: Parameters<(typeof EVENT
     const ws = wsOf(st, n.to);
     const href = n.file ? `${n.set ? `${fileHref(ws, n.file).replace("/shipment/?id=", "/bank-set/?id=")}&set=${n.set}` : fileHref(ws, n.file)}${n.part ? `#${n.part}` : ""}` : typeof n.href === "function" ? n.href(ws) : n.href;
     notify(st, ws, n.to, n.title, n.body, href,
-      // (a notice opening on a part of the file's page, its questions, has gone out with no file of its own and so no
-      // e-mail, its link's "#questions" read into the file's id; the walks and the message catalogue hold it so, and the
-      // owner decides whether the question and its answer are e-mailed: 30 November)
+      // (a notice opening on a part of the file's page, its questions, goes with no file of its own and so no e-mail, its
+      // link's "#questions" read into the file's id: customs' and the agencies' questions and their answers are the file's
+      // chat, never e-mailed, the owner, 30 November)
       { ...(n.file && !n.part ? { shipment: n.file } : n.about ? { shipment: n.about } : {}), ...(n.post ? { post: n.post } : {}), ...(n.person ? { person: n.person } : {}), ...(n.mail ? { mail: n.mail } : {}), ...(n.lines ? { lines: n.lines } : {}), ...(n.asks ? { asks: n.asks } : {}), ...(n.act ? { act: n.act } : {}) } as NoticeTo);
   }
 }

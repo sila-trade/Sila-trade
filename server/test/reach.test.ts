@@ -93,7 +93,7 @@ describe("when a file reaches customs and the agencies", () => {
     expect(st.notices.slice(0, st.notices.length - after).filter((n) => n.org === "kgac" || n.org === "pafn")).toHaveLength(0);
   });
 
-  it("customs and the agencies are never e-mailed about a file: it is on their desk; only the officer who asked hears the answer", () => {
+  it("customs and the agencies are never e-mailed about a file: it is on their desk; only the officer who asked hears the answer, in the file's chat", () => {
     // (agencies on Sila: a later stage, off in the MVP)
     setEnv({ agencies: true, afterFiling: true });
     const id = take(COMMANDS.createShipment(st, imp, { ...SALMON, share: true, broker: "mirqab", eta: new Date(Date.parse(nowIso()) + 2 * 864e5).toISOString().slice(0, 10) }) as string);
@@ -112,13 +112,15 @@ describe("when a file reaches customs and the agencies", () => {
     COMMANDS.sendDigests(st, { org: "sila", person: "p-mariam" });
     expect(gov().flatMap((m) => [m.subject.en, ...(m.lines ?? []).map((l) => l.en)]).join(" | ")).not.toContain(id);
     expect(gov().some((m) => m.person === "p-fahad" && (m.lines ?? []).some((l) => /arriving at Shuwaikh/.test(l.en)))).toBe(true);
-    // the question's answer goes to the one officer who asked, at customs and at the food authority
-    const before = st.mails.length;
+    // the question's answer goes to the one officer who asked, at customs and at the food authority, in the file's chat:
+    // never by e-mail (the owner, 30 November: "they have a chat")
+    const before = st.mails.length, seen = st.notices.length;
     COMMANDS.askQuestion(st, { org: "kgac", person: "p-enezi" }, id, { en: "Which vessel carries it?", ar: "ما السفينة التي تنقلها؟" });
     COMMANDS.askQuestion(st, { org: "pafn", person: "p-ahmad" }, id, { en: "Which plant packed it?", ar: "أي مصنع عبّأها؟" });
     for (const q of file(id).customs.questions) COMMANDS.answerQuestion(st, imp, id, q.id, { en: "Answered", ar: "أُجيب" });
-    const told = st.mails.slice(0, st.mails.length - before).filter((m) => m.to === "kgac" || m.to === "pafn");
-    expect(told.map((m) => m.person).sort()).toEqual(["p-ahmad", "p-enezi"]);
+    expect(st.mails.slice(0, st.mails.length - before).filter((m) => m.to === "kgac" || m.to === "pafn")).toHaveLength(0);
+    const told = st.notices.slice(0, st.notices.length - seen).filter((n) => n.org === "kgac" || n.org === "pafn");
+    expect(told.map((n) => n.person).sort()).toEqual(["p-ahmad", "p-enezi"]);
   });
 
   it("re-exported goods from a GCC state are not a GCC origin claim", () => {
