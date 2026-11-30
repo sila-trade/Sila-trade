@@ -974,7 +974,7 @@ function leadWordsOf(st: St, s: Shipment, now: number, org: string, l: ReturnTyp
       if (due?.held.length) {
         const line = (x: Bi) => msg("notice.applyRules.2", { note: { text: { en: upperFirst(x.en.replace(/[.\s]+$/, "")), ar: x.ar.replace(/[.\s]+$/, "") } } });
         return { tone: "fix", title: msg("plan.presentHeld", { n: { n: due.held.length }, bank: { org: s.bank ?? s.importer } }),
-          body: line(due.held[0].detail), also: [...due.held.slice(1).map((r) => line(r.detail)), line(heldNext(due.held, st.orgs[s.importer]?.short ?? { en: s.importer, ar: s.importer }))], held: true };
+          body: line(due.held[0].detail), also: [...due.held.slice(1).map((r) => line(r.detail)), line(heldNext(due.held, st, s.importer))], held: true };
       }
     }
     // (a document already on another file, sent back: the one issued for this shipment is sent, never a correction of
@@ -1068,7 +1068,7 @@ function leadWordsOf(st: St, s: Shipment, now: number, org: string, l: ReturnTyp
   if (besides && on && !("time" in on) && on.org === s.exporter && on.row && s.checklist.find((i) => i.key === on.row)?.type === "PROFORMA" && st.orgs && heldOn({ docs: st.docs, orgs: st.orgs }, s, org) === "proforma") {
     const handers = [...new Set(s.checklist.filter((i) => rowSender(s, i) === org && i.owner !== org).map((i) => i.owner))];
     const handed = !s.checklist.some((i) => i.owner === org && isOpen(i)), by = handers.length === 1 && handers[0] !== s.exporter ? handers[0] : undefined;
-    return { tone: "wait", title: msg("lead.planOf.164", { owns: { text: shortOf(st, s.exporter), owns: true }, requestName: { docType: "PROFORMA" } }),
+    return { tone: "wait", title: msg("lead.planOf.164", { owns: { org: s.exporter, owns: true }, requestName: { docType: "PROFORMA" } }),
       body: !handed ? msg("lead.planOf.616") : by ? msg("lead.heldHanded.proforma.named", { from: { org: by } }) : msg("lead.heldHanded.proforma.it") };
   }
   // (the importer marks the release once the goods are here: where the declaration stands, when they arrive, and the mark
@@ -1095,7 +1095,7 @@ function leadWordsOf(st: St, s: Shipment, now: number, org: string, l: ReturnTyp
   }
   // (a company's act waiting on a document of its own this party's view doesn't hold, as the supplier's proforma the
   // broker doesn't read: that company's document is what it waits for; run 1, R1-F1)
-  if (on && !("time" in on) && on.unseen && on.org && on.org !== org) return { tone: "wait", title: msg("lead.planOf.164", { owns: { text: shortOf(st, on.org), owns: true }, requestName: { docType: on.unseen as DocType } }) };
+  if (on && !("time" in on) && on.unseen && on.org && on.org !== org) return { tone: "wait", title: msg("lead.planOf.164", { owns: { org: on.org, owns: true }, requestName: { docType: on.unseen as DocType } }) };
   if (on && "time" in on) return { tone: "wait", title: mine ? onceMsg(s, l.act, on.time, st) : msg("plan.waitingTime", { time: { key: timeKey(on.time) } }) };
   // (waiting on a company its view doesn't name, as a company asked only for its own part: nothing for it now, and its own
   // act next; the owner, 1 November)

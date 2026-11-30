@@ -1,4 +1,4 @@
-import { countOf, fragment, msg } from "./msg";
+import { countOf, counted, fragment, msg, type Msg } from "./msg";
 import type { Bi } from "../i18n";
 
 /**
@@ -32,6 +32,8 @@ export const PERIODS = {
 };
 
 /** A period in words: whole years as months ("12 months"), any other as days. */
+/** The same period as a message, for a sentence that takes it as a value. */
+export const periodMsg = (days: number): Msg => (days % 365 ? counted("day", days).msg : msg("period.months", { m: { n: (days / 365) * 12 } }));
 export const periodText = (days: number): Bi => {
   if (days % 365) return { en: countOf("day", days).en, ar: countOf("day", days).ar };
   const m = (days / 365) * 12;

@@ -280,6 +280,8 @@ describe("every count from the catalogue", () => {
       // (", and 3 more" of a sanctions list's matches, and of any list: the Arabic names the matches, or "others")
       ["act.andMoreMatches", "countWords.andMoreWords.1"],
       ["lead.asksOf.2", "bank.adviceWords.2", "link.eblRegisterWords.1", "filePage.stepStatus.1"],
+      // (a bank's request, "من" the bank in Arabic, and the buyer's credit, "لـ" the buyer)
+      ["bank.adviceWords.2", "link.linkHeadWords.4"],
       ["notice.submitDocument.8", "filePage.guideBy.1"],
       ["lead.planOf.612", "lead.planOf.779"],
       ["lead.planOf.3", "talkWords.messageToWords.1"],

@@ -65,12 +65,12 @@ export function creditDetails(st: Pick<State, "docs" | "orgs" | "papers">, s: Sh
     // the applicant insures, the bank asking for the policy in its favour (the goods are its security); under Murabaha the
     // goods are the bank's while it owns them, insured for it (AAOIFI SS 8, 3/2/6–3/2/7; the owner, 3 November)
     : (() => {
-      const who = b(imp?.short.en ?? "the applicant", imp?.short.ar ?? "طالب الاعتماد"), bk = s.bank ? st.orgs[s.bank]?.short : undefined;
+      const who = { org: s.importer, or: msg("part.applicant") }, bk = s.bank && st.orgs[s.bank] ? { org: s.bank } : undefined;
       if (financingKind(s) === "murabaha") return bk
-        ? renderBi(msg("credit.creditDetails.4", { who: { text: who }, bk: { text: bk } }))
-        : renderBi(msg("credit.creditDetails.5", { who: { text: who } }));
-      return bk ? renderBi(msg("credit.creditDetails.6", { who: { text: who }, bk: { text: bk } }))
-        : renderBi(msg("credit.creditDetails.7", { who: { text: who } }));
+        ? renderBi(msg("credit.creditDetails.4", { who, bk }), { st })
+        : renderBi(msg("credit.creditDetails.5", { who }), { st });
+      return bk ? renderBi(msg("credit.creditDetails.6", { who, bk }), { st })
+        : renderBi(msg("credit.creditDetails.7", { who }), { st });
     })() });
   // what the credit usually calls for from the beneficiary, presented after shipment (the applicant ticks them on its
   // bank's form), each with its term: the transport document made out to the issuing bank, which so holds the goods

@@ -40,7 +40,7 @@ export function creditCancelWords(st: Pick<State, "orgs" | "docs">, s: Shipment,
   const issuer = st.docs[k.doc]?.submittedBy;
   // (each said to whoever reads it: its own company is "you")
   const parts = [renderBi(msg("acts.cancel.asked", { who: { key: viewer === s.importer ? "you" : "other" }, buyer: { org: s.importer }, at: { date: cc.at }, reason: { text: { en: trim(cc.reason.en), ar: trim(cc.reason.ar) } } }), { st })];
-  const sentRef = cancelSent(s)?.ref ? ` (${cancelSent(s)!.ref})` : "";
+  const sentRef = cancelSent(s)?.ref ?? "";
   if (cancelSent(s)) parts.push(viewer && viewer === issuer ? renderBi(msg("acts.creditCancelWords.1", { seller: { org: s.exporter }, at: { date: cancelSent(s)!.at }, sentRef: { code: `${sentRef}` } }), { st })
     : viewer === s.exporter ? fragment(msg("acts.creditCancelWords.2", { bank: { org: issuer }, at: { date: cancelSent(s)!.at }, sentRef: { code: `${sentRef}` } }), { st })
     : fragment(msg("acts.creditCancelWords.3", { bank: { org: issuer }, seller: { org: s.exporter }, at: { date: cancelSent(s)!.at }, sentRef: { code: `${sentRef}` } }), { st }));
@@ -64,7 +64,7 @@ export function creditCancelWords(st: Pick<State, "orgs" | "docs">, s: Shipment,
 export function financingWords(st: Pick<State, "orgs">, s: Shipment, viewer?: string) {
   const f = financingOf(s), a = financingAnswer(s);
   // (said to the bank itself, its own decision is "you"; the bank's reference with it, granted or declined)
-  const own = !!viewer && viewer === s.bank, ref = a?.ref ? ` (${a.ref})` : "";
+  const own = !!viewer && viewer === s.bank;
   const kind = financingKind(s) === "murabaha" ? b("Murabaha", "مرابحة") : b("Import loan against a trust receipt", "قرض استيراد مقابل إيصال أمانة");
   return {
     where: !f ? undefined : !a ? (!s.bank ? renderBi(msg("acts.financingWords.1", { at: { date: f.at } }))
@@ -73,7 +73,7 @@ export function financingWords(st: Pick<State, "orgs">, s: Shipment, viewer?: st
         sold: { key: financingSold(s) ? "yes" : "no" }, imp: { org: s.importer }, contract: { code: financingSold(s)?.ref ?? "" }, on: { date: financingSold(s)?.at } }), { st })
       : renderBi(msg("acts.financing.declined", { who: { key: own ? "you" : "other" }, bank: { org: s.bank ?? "", or: msg("part.yourBank") }, ref: { code: a.ref ?? "" }, reason: { code: trim(a.reason ?? "") } }), { st }),
     // the file's key fact: what was asked, and the bank's decision once it is in
-    fact: !f ? undefined : !a ? kind : financingGranted(s) ? fragment(msg("acts.financingWords.4", { kind: { text: kind }, bank: { org: s.bank ?? "", or: msg("part.yourBank") }, ref: { code: `${ref}` } }), { st }) : fragment(msg("acts.financingWords.5", { kind: { text: kind }, bank: { org: s.bank ?? "", or: msg("part.yourBank") } }), { st }),
+    fact: !f ? undefined : !a ? kind : financingGranted(s) ? fragment(msg("acts.financingWords.4", { kind: { key: financingKind(s) === "murabaha" ? "murabaha" : "loan" }, bank: { org: s.bank ?? "", or: msg("part.yourBank") }, ref: { code: a.ref ?? "" } }), { st }) : fragment(msg("acts.financingWords.5", { kind: { key: financingKind(s) === "murabaha" ? "murabaha" : "loan" }, bank: { org: s.bank ?? "", or: msg("part.yourBank") } }), { st }),
     decided: renderBi(msg("acts.financingWords.6", { bank: { org: s.bank ?? "", or: msg("part.yourBank") } }), { st }),
     letterFirst: renderBi(msg("acts.financingWords.7", { bank: { org: s.bank ?? "", or: msg("part.yourBank"), owns: true } }), { st }),
     sold: renderBi(msg("acts.financingWords.8", { bank: { org: s.bank ?? "", or: msg("part.yourBank") } }), { st }),
@@ -92,8 +92,8 @@ export function advanceWords(st: Pick<State, "orgs" | "docs">, s: Shipment) {
     // (what each confirm asks, never a bare "Confirm": RUN-PLAN D420, D427)
     askPaid: renderBi(msg("acts.advanceWords.4", { seller: { org: s.exporter, or: msg("part.supplier") } }), { st }),
     askReceived: renderBi(msg("acts.advance.askReceived", { impOf: { org: s.importer, or: msg("part.importer"), owns: true }, imp: { org: s.importer, or: msg("part.importer") } }), { st }),
-    where: d ? fragment(msg("acts.advanceWords.6", { imp: { org: s.importer, or: msg("part.importer") }, number: { code: d.number ? `${d.number}` : "" }, at: { date: d.at }, after: { text: after } }), { st })
-      : advanceSentOf(s) ? fragment(msg("acts.advanceWords.5", { imp: { org: s.importer, or: msg("part.importer") }, on: { date: advanceSentOf(s)!.on }, after: { text: after } }), { st }) : after,
+    where: d ? fragment(msg("acts.advanceWords.6", { imp: { org: s.importer, or: msg("part.importer") }, number: { code: d.number ? `${d.number}` : "" }, at: { date: d.at } }), { st })
+      : advanceSentOf(s) ? fragment(msg("acts.advanceWords.5", { imp: { org: s.importer, or: msg("part.importer") }, on: { date: advanceSentOf(s)!.on } }), { st }) : after,
   };
 }
 

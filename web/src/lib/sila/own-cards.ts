@@ -80,7 +80,7 @@ export function creditRequestCard(st: State, s: Shipment, org: string) {
   return {
     terms,
     asked: asked.length ? {
-      title: askedByWords(s.bank ? st.orgs[s.bank]?.short ?? b("your bank", "بنككم") : b("your bank", "بنككم")),
+      title: askedByWords(st, s.bank),
       rows: asked.map((i) => {
         const d = rowDoc(st, i);
         return { data: { key: i.key, open: isOpen(i) }, name: docOn(s, i.type),
