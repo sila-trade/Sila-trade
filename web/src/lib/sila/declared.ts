@@ -23,6 +23,8 @@ export const dutyPaid = (s: Pick<Shipment, "declaration">) => !!s.declaration.du
  * questions, notes and views. */
 export const customsSide = (s: Pick<Shipment, "customs">) => s.customs;
 export const sharedWithCustoms = (s: Pick<Shipment, "customs">) => !!s.customs?.shared;
+/** The agencies a file shared with customs reached (each with the first documents it uses: actions.ts reachAgency). */
+export const agenciesReached = (s: Pick<Shipment, "customs">) => (s.customs?.shared ? s.customs.agencies ?? [] : []);
 export const customsDeclined = (s: Pick<Shipment, "customs">) => !!s.customs?.declined;
 export const sharesOnAccept = (s: Pick<Shipment, "customs">) => !!s.customs?.shareOnAccept;
 export const reachedCustomsAt = (s: Pick<Shipment, "customs">) => s.customs?.reachedAt;

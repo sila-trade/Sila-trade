@@ -3098,24 +3098,7 @@ function closeFile(st: State, s: Shipment, a: Actor, why: Bi, by = a.person, tol
   // a file whose checks named this one (the same invoice on both) is checked again, without it
   for (const o of st.shipments) if (o.id !== s.id && o.checks?.some((c) => c.detail.en.includes(s.id))) recheck(st, o);
   addEvent(s, now(), renderBi(msg("history.closeFile.1", { why: { text: why } })), nameOf(st, a));
-  // (a company Sila removed, `gone`, was told already, and has nobody left to tell)
-  tellParties(st, s, [a.org, ...(gone ? [gone] : [])], msg("notice.closeFile.1", { file: { code: s.id } }), told, "update");
-  // (a party on its link with nothing left to send hears it too: its link stops working)
-  for (const o of new Set(partiesOf(s))) if (o !== a.org && o !== gone && doneOnLink(st, s, o)) notify(st, wsOf(st, o), o, msg("notice.closeFile.1", { file: { code: s.id } }), told, fileHref(wsOf(st, o), s.id), { mail: "update" });
-  // and the line asked to issue its bill (or that issued it), and the party the clearance was left to, which aren't of
-  // its parties
-  for (const o of [...new Set([s.line, s.bl?.issuer, s.clearance?.by])].filter((x): x is string => !!x && !!st.orgs[x] && x !== a.org && !partiesOf(s).includes(x)))
-    notify(st, wsOf(st, o), o, msg("notice.closeFile.1", { file: { code: s.id } }), told, fileHref(wsOf(st, o), s.id), { mail: "update" });
-  // and the banks named on it
-  for (const o of [...new Set([s.bank, s.sellerBank])].filter((x): x is string => !!x && !!st.orgs[x] && x !== a.org))
-    notify(st, wsOf(st, o), o, msg("notice.closeFile.1", { file: { code: s.id } }), told, fileHref(wsOf(st, o), s.id), { mail: "update" });
-  // and the brokerage asked to take it on, before it answered: the request leaves its list
-  const asked = !s.broker ? s.awaitingBroker : undefined;
-  if (asked && st.orgs[asked] && asked !== a.org) notify(st, "broker", asked, msg("notice.closeFile.1", { file: { code: s.id } }), told, "/broker/requests/", { mail: "update" });
-  // (it leaves customs' desk: the notice opens the desk)
-  if (atCustoms(s)) notify(st, "customs", CUSTOMS, msg("notice.closeFile.1", { file: { code: s.id } }), why, "/customs/", { post: s.post });
-  // and each agency the file reached
-  if (s.customs.shared) for (const o of s.customs.agencies ?? []) notify(st, "agency", o, msg("notice.closeFile.1", { file: { code: s.id } }), why, "/agency/");
+  tell(st, "file.closed", { s, by: a.org, gone, told, why });
   audit(st, a, wsOf(st, a.org), renderBi(msg("audit.closeFile.1", { id: { code: `${s.id}` } })));
 }
 

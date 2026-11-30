@@ -5,6 +5,11 @@ import { CUSTOMS, OPERATOR } from "../gov";
 import type { BankSet, ChecklistItem, Mandate, Org, Person, Question, Shipment, State, Ws } from "../types";
 import { itemsNamed, POSTS } from "../catalog";
 import { fileLine, fileTitle } from "../titles";
+import { isOpen, owedBy, partiesOf } from "../engine";
+import { atCustoms, byLink } from "../policy";
+import { billIssuer } from "../bills";
+import { agenciesReached } from "../declared";
+import { brokerAwaited, clearanceParty } from "../stage";
 
 // The event table (docs/build/CONSOLIDATION-ROADMAP.md, phase 2): what happens to a company on Sila that is not an act
 // on a file (it registered, Sila verified it or a broker's licence, suspended or reinstated it, a screening matched it),
@@ -156,6 +161,26 @@ export const EVENTS = {
     [...new Set([x.namer, x.s.importer, x.s.broker])].filter((o): o is string => !!o && !!st.orgs[o] && o !== x.by).map((to) => ({ to, title: x.title,
       body: to === x.namer || (x.as === "agent" && to === x.s.broker) ? msg("notice.declineRequest.1", { why: { code: x.why }, next: { text: x.next } })
         : msg("notice.declineRequest.2", { why: { code: x.why }, namer: { org: x.namer, role: true } }), href: "", file: x.s.id, mail: "declined" as const })),
+  /** A file closed (cancelled, its credit cancelled, its importer removed): everyone who worked on it hears why, each where
+   * the file opens for it (a party on its link with nothing left to send too: its link stops working); the line and the
+   * party the clearance was left to, the banks named on it, the brokerage asked to take it on before it answered (the
+   * request leaves its list), customs' desk and each agency it reached. A company Sila removed, `gone`, was told already. */
+  "file.closed": (st: Pick<State, "orgs">, x: { s: Shipment; by: string; gone?: string; told: Bi; why: Bi }): EventNotice[] => {
+    const { s } = x, title = msg("notice.closeFile.1", { file: { code: s.id } }), parties = [...new Set(partiesOf(s))];
+    const done = (o: string) => byLink(st, o) && !s.checklist.some((i) => owedBy(s, o, i) && isOpen(i));
+    const told = (to: string): EventNotice => ({ to, title, body: x.told, href: "", file: s.id, mail: "update" });
+    const asked = !s.broker ? brokerAwaited(s) : undefined;
+    return [
+      ...parties.filter((o) => o !== x.by && o !== x.gone && !done(o)).map(told),
+      ...parties.filter((o) => o !== x.by && o !== x.gone && done(o)).map(told),
+      ...[...new Set([s.line, billIssuer(s), clearanceParty(s)])].filter((o): o is string => !!o && !!st.orgs[o] && o !== x.by && !parties.includes(o)).map(told),
+      ...[...new Set([s.bank, s.sellerBank])].filter((o): o is string => !!o && !!st.orgs[o] && o !== x.by).map(told),
+      ...(asked && st.orgs[asked] && asked !== x.by ? [{ to: asked, title, body: x.told, href: "/broker/requests/", mail: "update" as const }] : []),
+      // (it leaves customs' desk, and each agency's: the notice opens the desk)
+      ...(atCustoms(s) ? [{ to: CUSTOMS, title, body: x.why, href: "/customs/", post: s.post }] : []),
+      ...agenciesReached(s).map((to) => ({ to, title, body: x.why, href: "/agency/" })),
+    ];
+  },
 } as const;
 
 /** The seller's bank by the part it plays: the bank the credit nominates, or the remitting bank (URC 522 Art. 3). */
