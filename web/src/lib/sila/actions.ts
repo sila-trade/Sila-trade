@@ -1628,7 +1628,7 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
   } else {
     // back for correction, it is with its sender; sent on automatically, the day's e-mail tells it; kept for the
     // importer to send, it is the importer's to review and send on
-    const by = orgName(st, a.org), back = orgName(st, s.checklist.find((i) => i.key === key)?.owner ?? a.org);
+    const back = orgName(st, s.checklist.find((i) => i.key === key)?.owner ?? a.org);
     const why = it.reason ? fragment(msg("act.submitDocument.1", { reason: { text: it.reason, noun: true } })) : b("", "");
     // (what Sila found may run to several sentences: the notice ends as each of them does)
     // (a document Sila doesn't know by its kind, by the name it was asked by)
@@ -1650,9 +1650,9 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
     // (an ask's document goes on to nobody)
     // a corrected version replacing one the importer had: said as a correction, with what it changed (the owner, 7 Nov)
     else if (importers && corrected) tellImporterOf(st, s, a, msg("notice.submitDocument.fixed", { what: { text: what, noun: true }, file: { code: s.id } }),
-      changed ? msg("notice.submitDocument.12", { by: { text: by }, changed: { text: changed } }) : msg("notice.submitDocument.13", { by: { text: by } }), "update", `send.${key}`);
+      changed ? msg("notice.submitDocument.12", { by: { org: a.org }, changed: { text: changed } }) : msg("notice.submitDocument.13", { by: { org: a.org } }), "update", `send.${key}`);
     else if (importers && s.autoRelease && !isAsk(it)) tellImporterOf(st, s, a, msg("notice.submitDocument.in", { what: { text: what, noun: true }, file: { code: s.id } }),
-      renderBi(msg("act.submitDocument.2", { fem: { key: fem ? "yes" : "no" }, by: { text: by } })), undefined, `send.${key}`);
+      renderBi(msg("act.submitDocument.2", { fem: { key: fem ? "yes" : "no" }, by: { org: a.org } }), { st, s }), undefined, `send.${key}`);
     else if (importers) tellImporterOf(st, s, a, msg("notice.submitDocument.in", { what: { text: what, noun: true }, file: { code: s.id } }), msg("notice.addDocument.1", { org: { org: a.org } }), "received", `send.${key}`);
   }
   tellBrokerIfReady(st, s);

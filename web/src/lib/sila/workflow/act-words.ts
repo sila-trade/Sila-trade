@@ -1574,11 +1574,11 @@ function sentForm(s: Shipment, st: St, to: string, by: string, row: ChecklistIte
   if (to === s.importer) {
     // (another company's ask: the importer hears it only where it asked or sent it itself, engine.ts isAsk)
     if (ask && row.asker !== s.importer && row.owner !== s.importer) return null;
-    const name = { text: { ...shortOf(st, by), org: by } }, was = doc.version > 1 && st.docs ? previousVersion({ docs: st.docs }, doc) : undefined;
+    const was = doc.version > 1 && st.docs ? previousVersion({ docs: st.docs }, doc) : undefined;
     // (a corrected version replacing one the importer had: said as a correction, with what it changed; the owner, 7 Nov)
     if (was) { const changed = versionChanges(was, doc, s.mode);
-      return { title: msg("notice.submitDocument.fixed", { what: { text: what, noun: true }, file }), body: changed ? msg("notice.submitDocument.12", { by: name, changed: { text: changed } }) : msg("notice.submitDocument.13", { by: name }) }; }
-    if (s.autoRelease && !ask) return { title: msg("notice.submitDocument.in", { what: { text: what, noun: true }, file }), body: msg("act.submitDocument.2", { fem: { key: arFem(what.ar) ? "yes" : "no" }, by: name }), mail: null };
+      return { title: msg("notice.submitDocument.fixed", { what: { text: what, noun: true }, file }), body: changed ? msg("notice.submitDocument.12", { by: { org: by }, changed: { text: changed } }) : msg("notice.submitDocument.13", { by: { org: by } }) }; }
+    if (s.autoRelease && !ask) return { title: msg("notice.submitDocument.in", { what: { text: what, noun: true }, file }), body: msg("act.submitDocument.2", { fem: { key: arFem(what.ar) ? "yes" : "no" }, by: { org: by } }), mail: null };
     return { title: msg("notice.submitDocument.in", { what: { text: what, noun: true }, file }), body: msg("notice.addDocument.1", { org: { org: by } }), mail: "received" };
   }
   // (a document another company asked for is that company's: it hears it is in; a bank by its own e-mail)
