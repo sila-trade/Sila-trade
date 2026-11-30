@@ -216,11 +216,11 @@ export const EVENTS = {
   ],
   /** The guarantee came back for an original bill: the importer hears it when the agent recorded it, and its bank, whose
    * liability under it ends once it is back with it and cancelled (Sila e-mails no bank that hasn't joined the file). */
-  "guarantee.returned": (st: Pick<State, "orgs">, x: { s: Pick<Shipment, "id" | "importer">; by: string; bank?: string; bankJoined: boolean; agentName: Bi; agentSubject: Bi; ref: string }): EventNotice[] => [
-    ...(x.by !== x.s.importer ? [{ to: x.s.importer, title: msg("notice.returnGuarantee.3", { agent: { text: x.agentSubject }, file: { code: x.s.id } }),
+  "guarantee.returned": (st: Pick<State, "orgs">, x: { s: Pick<Shipment, "id" | "importer">; by: string; bank?: string; bankJoined: boolean; agent: { org: string; or: Msg }; ref: string }): EventNotice[] => [
+    ...(x.by !== x.s.importer ? [{ to: x.s.importer, title: msg("notice.returnGuarantee.3", { agent: { ...x.agent, role: true }, file: { code: x.s.id } }),
       body: msg("notice.returnGuarantee.4", { bill: { docType: "BL" }, bank: x.bank ? { org: x.bank, owns: true } : { org: "", owns: true, or: msg("lead.planOf.89", { owns: { org: x.s.importer, owns: true } }) }, ref: { code: x.ref } }), href: "", file: x.s.id, mail: "update" as const }] : []),
     ...(x.bank && st.orgs[x.bank] && x.bankJoined ? [{ to: x.bank, title: msg("notice.returnGuarantee.5", { bill: { docType: "BL" }, file: { code: x.s.id } }),
-      body: msg("notice.returnGuarantee.6", { bill: { docType: "BL" }, agent: { text: x.agentName }, ref: { code: x.ref }, imp: { org: x.s.importer } }), href: "", file: x.s.id, mail: "update" as const }] : []),
+      body: msg("notice.returnGuarantee.6", { bill: { docType: "BL" }, agent: x.agent, ref: { code: x.ref }, imp: { org: x.s.importer } }), href: "", file: x.s.id, mail: "update" as const }] : []),
   ],
   /** The supplier declined the order: the forwarder and the agent already asked hold off until the importer names another
    * supplier or cancels. */

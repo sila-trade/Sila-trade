@@ -35,8 +35,8 @@ export function issueDeliveryWords(st: Pick<State, "orgs" | "docs">, s: Shipment
   const hold = bankHoldOf(s), r = holdReleased(s), bank = hold ? st.orgs[holdingBank(s)!]?.short : undefined;
   if (s.mode !== "sea" && hold && r && bank) {
     // (to the importer the step's title names: "the importer" here, never its name again; manual runs M1-M11)
-    const to = r.to ? partyNamed(st, r.to) : b("the importer", "المستورد"), ref = r.ref ? ` (${r.ref})` : "";
-    return fragment(msg("sheetWords.issueDeliveryWords.1", { bank: { text: bank }, to: { text: to }, at: { date: r.at }, ref: { code: `${ref}` } }));
+    const to = r.to ? partyNamed(st, r.to) : b("the importer", "المستورد");
+    return fragment(msg("sheetWords.issueDeliveryWords.1", { bank: { org: holdingBank(s)! }, to: { text: to }, at: { date: r.at }, ref: { code: r.ref ?? "" } }), { st });
   }
   const against = deliveredAgainst(s, st, true);
   return renderBi(msg("sheetWords.issueDeliveryWords.2", { against: { text: against } }));

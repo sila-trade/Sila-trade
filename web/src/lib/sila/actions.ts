@@ -6,7 +6,7 @@ import { CONTACT, HOME, isHome } from "./home";
 import { type Bi, listBi, lowerFirst, arFem, arFor, noStop, owns, side, termsIn, upperFirst, listIn } from "../i18n";
 import { issuesOriginals, CONSIGNMENT_NOTES, customsAt, itemsNamed, ruleName, nthOf, openingPlace, termsWords, originGroup, isBill, billRow, transportRow, transportRowType, transportDocType, LADING_DOCS, CARRIAGE_TYPES, againName, AGENT_NAME, BILL_KINDS, WAYBILLS, COUNTRY, DOC, DOC_GROUPS, billOn, docAs, docNamed, docOn, FROM_ABROAD, hasAgent, incotermOf, PAPER_TYPES, papersFor, PAYMENTS, POSTS, readField, RULES, sellerCarries, TRANSPORT_ITEMS, paymentOf, givesSailing, billType } from "./catalog";
 import { INCOTERM_RULES } from "./incoterms";
-import { addDays, addEvent, agentAtOpening, agentIs, agentOf, agentPartOf, agentRoleOf, arrivalCome, barredOrigin, blComplete, blDraft, buildChecklist, canonRule, codesAt, containerList, creditBank, creditDoc, datesInOrder, DAY, docOf, dueAt, exemptible, fileCodeAt, fileParties, forwarderAsks, goodsBySupplier, goodsCallFor, goodsOf, goodToAdd, handable, hasArrived, inParts, invoiceCurrency, isActionable, isAsk, isClosed, isDeclared, isDone, isOpen, isReleased, itemFor, joinBi, kybNeed, land, namedParties, nameItems, openedSinceAsked, orderOf, originalsHow, owedBy, owedFrom, ownerOf, packingKept, packingListOwed, paperOf, partDocs, partiesOf, partLabel, postNotice, priceDecision, readDocument, recarry, recheck, RELEASED_BY, reorigin, repack, repay, rerule, retariff, reterms, rowSender, ruleApplies, ruleDueAt, ruleNote, rulesAt, shipped, shippedInvoice, stage, standInLines, strangersOn, suppliersOf, uid, wanted } from "./engine";
+import { addDays, addEvent, agentAtOpening, agentIs, agentPartOf, agentRoleOf, arrivalCome, barredOrigin, blComplete, blDraft, buildChecklist, canonRule, codesAt, containerList, creditBank, creditDoc, datesInOrder, DAY, docOf, dueAt, exemptible, fileCodeAt, fileParties, forwarderAsks, goodsBySupplier, goodsCallFor, goodsOf, goodToAdd, handable, hasArrived, inParts, invoiceCurrency, isActionable, isAsk, isClosed, isDeclared, isDone, isOpen, isReleased, itemFor, joinBi, kybNeed, land, namedParties, nameItems, openedSinceAsked, orderOf, originalsHow, owedBy, owedFrom, ownerOf, packingKept, packingListOwed, paperOf, partDocs, partiesOf, partLabel, postNotice, priceDecision, readDocument, recarry, recheck, RELEASED_BY, reorigin, repack, repay, rerule, retariff, reterms, rowSender, ruleApplies, ruleDueAt, ruleNote, rulesAt, shipped, shippedInvoice, stage, standInLines, strangersOn, suppliersOf, uid, wanted } from "./engine";
 import { barredBy, dotted, goodsName, type KwLine, linesUnder, nameFileGoods, tariffLines, tariffReady } from "./tariff";
 import { filesUnder } from "./regulation/impact";
 import { type CircularReading, proposes, readCircular } from "./regulation/circular";
@@ -4864,14 +4864,12 @@ export function returnGuarantee(st: State, a: Actor, shipId: string) {
   need(canReturnGuarantee(st, s, a), "not_now", "Recorded once, by the importer or the shipping agent, after the delivery order against the guarantee and once the bank has released the original bills", "يُسجَّل مرة واحدة، من المستورد أو الوكيل الملاحي، بعد إذن التسليم مقابل الضمان وبعد إفراج البنك عن أصول سند الشحن");
   const g = s.guarantee!, t = now();
   g.back = { at: t, by: a.person };
-  const agent = s.agent ? orgName(st, s.agent) : agentOf(st, s);
   addEvent(s, t, renderBi(msg("history.returnGuarantee.1", { bill: { docType: "BL" }, agent: agentIs(st, s), bank: { org: g.bank ?? "", owns: true, or: msg("lead.planOf.89", { owns: { org: s.importer, owns: true } }) }, ref: { code: `${refIn(g.ref)}` }, imp: { org: s.importer } }), { st, s }), nameOf(st, a), "banks");
   audit(st, a, wsOf(st, a.org), renderBi(msg("audit.returnGuarantee.1", { bill: { docType: "BL" }, id: { code: `${s.id}` }, ref: { code: `${refIn(g.ref)}` } }), { st, s }));
   // (the act whole in each title; the line what it was for and what follows)
   // (the agent hears it from the act table: guarantee.handIn)
   // (the importer reads the agent as an Arabic sentence's subject: its part on the file, then its name)
-  tell(st, "guarantee.returned", { s, by: a.org, bank: g.bank, bankJoined: !!g.bank && remindable(st, s, g.bank), ref: g.ref,
-    agentName: agent, agentSubject: { en: agent.en, ar: s.agent ? subjAr(st, s, s.agent) : agent.ar } });
+  tell(st, "guarantee.returned", { s, by: a.org, bank: g.bank, bankJoined: !!g.bank && remindable(st, s, g.bank), ref: g.ref, agent: agentIs(st, s) });
 }
 
 /**

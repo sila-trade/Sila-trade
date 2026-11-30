@@ -227,17 +227,16 @@ export function closeOf(st: State, s: Shipment, a: Actor) {
 }
 export function closeWords(st: State, s: Shipment, a: Actor) {
   const c = closeOf(st, s, a), k = c.credit;
-  const issuer = k ? short(st, st.docs[k.doc]?.submittedBy, b("your bank", "بنككم")) : b("", "");
   const holder = c.holder === a.org ? undefined : short(st, c.holder, b("Its holder", "حامله"));
   return {
     title: renderBi(msg("fileWords.closeWords.1", { id: { code: `${s.id}` } })),
-    button: k ? renderBi(msg("fileWords.closeWords.2", { issuer: { text: issuer } })) : b("Close the file", "أغلقوا الملف"),
+    button: k ? renderBi(msg("fileWords.closeWords.2", { issuer: { org: st.docs[k.doc]?.submittedBy ?? "", or: msg("part.yourBank") } }), { st }) : b("Close the file", "أغلقوا الملف"),
     body: c.deletes ? b("Nobody else has worked on this file yet, so it is deleted: its documents, requests and messages go, and its links stop working. Your company's papers stay on your account. This can't be undone.",
         "لم يعمل أحد غيركم على هذا الملف بعد، فيُحذف: تُحذف مستنداته وطلباته ورسائله، وتتوقف روابطه. وتبقى أوراق شركتكم في حسابكم. ولا يمكن التراجع عن ذلك.")
       : c.bank ? fragment(msg("fileWords.closeWords.3", { bank: { org: c.bank, or: msg("part.bank") } }), { st })
       : c.goods ? ((g: Bi) => fragment(msg("fileWords.closeWords.4", { g: { text: g }, seller: { org: s.exporter, or: msg("part.supplier") } }), { st }))(short(st, c.goods, b("The bank", "البنك")))
       : c.holder !== undefined ? fragment(msg("fileWords.closeWords.5", { holder: { key: holder ? "yes" : "no" }, holder2: { text: holder ?? { en: "", ar: "" } } }))
-      : k ? renderBi(msg("fileWords.close.creditStands", { credit: { docType: "LC" }, ref: { code: k.ref }, seller: { org: s.exporter, or: msg("part.supplier"), owns: true }, byImporter: { key: c.byImporter ? "yes" : "no" }, issuer: { text: issuer }, importer: { org: s.importer, or: msg("part.importer") } }), { st })
+      : k ? renderBi(msg("fileWords.close.creditStands", { credit: { docType: "LC" }, ref: { code: k.ref }, seller: { org: s.exporter, or: msg("part.supplier"), owns: true }, byImporter: { key: c.byImporter ? "yes" : "no" }, issuer: { org: st.docs[k.doc]?.submittedBy ?? "", or: msg("part.yourBank") }, importer: { org: s.importer, or: msg("part.importer") } }), { st })
       : b("Others have already worked on this file, so it stays in everyone's records as cancelled, with your reason. Its requests stop working and everyone on it is told.",
         "عمل آخرون على هذا الملف، فيبقى في سجلات الجميع ملغى مع السبب الذي تذكرونه. وتتوقف طلباته ويُبلَّغ كل أطرافه.") };
 }

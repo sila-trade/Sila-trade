@@ -416,8 +416,8 @@ export function issuerWords(s: Pick<Shipment, "bulk">) {
     : { who: b("The shipping line", "الخط الملاحي"), list: b("Shipping line", "الخط الملاحي"), other: b("Another line", "خط آخر"), name: b("Line's name", "اسم الخط") };
   // (the button names whom it asks, the issuer or the supplier's forwarder: a company is never "them", run H, D379)
   const ask = (by: "line" | "forwarder", ebl: boolean): Bi => {
-    const to = by === "line" ? b(lowerFirst(words.who.en), words.who.ar) : b("your forwarder", "وكيل شحنكم");
-    return ebl ? renderBi(msg("link.issuerWords.1", { to: { text: to } })) : renderBi(msg("link.issuerWords.2", { to: { text: to } }));
+    const to = { key: by === "forwarder" ? "forwarder" : s.bulk ? "owners" : "line" };
+    return ebl ? renderBi(msg("link.issuerWords.1", { to })) : renderBi(msg("link.issuerWords.2", { to }));
   };
   return { ...words, ask };
 }

@@ -1,6 +1,6 @@
 {
  "note": "Message values still made in code, by message, value and what it is (server/scripts/check-values.mjs): each may only go, as it is typed; a new one fails.",
- "total": 267,
+ "total": 262,
  "values": {
   "account.papersNeededWords.1|r|words written in code": 1,
   "account.papersNeededWords.2|r|words written in code": 1,
@@ -134,8 +134,6 @@
   "engine.runChecks.13b|on|a message rendered and passed as text": 1,
   "filePage.rowNotes.asked|n|a company's name": 1,
   "fileWords.alsoToBank|bank|a company's name": 1,
-  "fileWords.close.creditStands|issuer|a company's name": 1,
-  "fileWords.closeWords.2|issuer|a company's name": 1,
   "fileWords.customsSwitchWords.1|decl|words written in code": 1,
   "fileWords.originals|where|words written in code": 1,
   "goods.codesConfirmedWords.1|by|words written in code": 1,
@@ -180,8 +178,6 @@
   "link.due.returned|bank|a company's name": 1,
   "link.eblRegisterWords.1|act|words written in code": 1,
   "link.eblRegisterWords.1|lead|words written in code": 1,
-  "link.issuerWords.1|to|words written in code": 1,
-  "link.issuerWords.2|to|words written in code": 1,
   "notice.advice.intro|request|a document's name": 1,
   "notice.adviceNotice.1|lead|words written in code": 1,
   "notice.answerAmendment.1|said|a message rendered and passed as text": 1,
@@ -221,7 +217,6 @@
   "screening.changedItsWords.1|from|words written in code": 1,
   "sheet.appoint.signedWaiting|broker|a company's name": 1,
   "sheet.appoint.waiting|broker|a company's name": 1,
-  "sheetWords.issueDeliveryWords.1|bank|a company's name": 1,
   "sheetWords.issueDeliveryWords.1|to|words written in code": 1,
   "sheetWords.sheetWords.17|asker|a company's name": 1,
   "sheetWords.sheetWords.23|dueAt|a day formatted by hand": 1,
