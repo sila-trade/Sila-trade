@@ -3,7 +3,7 @@ import { countOf, counted, fragment, msg, renderBi, type Words } from "../msg";
 import type { MailKind } from "../mail";
 import { CUSTOMS, OPERATOR } from "../gov";
 import type { BankSet, ChecklistItem, DocType, Mandate, Org, Person, Question, Shipment, State, Ws } from "../types";
-import { docOn, itemsNamed, POSTS } from "../catalog";
+import { billOn, docOn, itemsNamed, POSTS } from "../catalog";
 import { fileLine, fileTitle } from "../titles";
 import { isOpen, owedBy, partiesOf } from "../engine";
 import { atCustoms, byLink } from "../policy";
@@ -433,6 +433,63 @@ export const EVENTS = {
         : x.arrived ? msg("notice.askAgent.in", { order: { docType: "DO" } })
         : msg("notice.askAgent.2", { order: { docType: "DO" }, when: { text: x.when } }),
       href: "", file: x.s.id, mail: "documents_asked", asks: x.keys }],
+  /** The credit came in calling for more documents: the supplier is asked for them, by the last day to present. */
+  "credit.documentsAdded": (_st: unknown, x: { s: Shipment; keys: string[]; names: Bi; ref: string; by?: string }): EventNotice[] =>
+    [{ to: x.s.exporter, title: msg("notice.creditDocs.1", { credit: { docType: "LC", short: true }, names: { text: x.names }, file: { code: x.s.id } }),
+      body: (asks: string[]) => msg("notice.creditDocs.2", { ref: { code: x.ref }, n: { n: asks.length }, by: { date: x.by } }), href: "", file: x.s.id, mail: "documents_asked", asks: x.keys }],
+  /** Under the credit, the supplier is asked for what it calls for (and what else the file needs). */
+  "credit.supplierAsked": (_st: unknown, x: { s: Shipment; keys: string[]; of: Bi }): EventNotice[] =>
+    [{ to: x.s.exporter, title: (asks: string[]) => msg("notice.askUnderCredit.1", { importer: { org: x.s.importer }, count: counted("document", asks.length, "obj"), of: { text: x.of } }),
+      body: fileLine(x.s), href: "", file: x.s.id, mail: "documents_asked", asks: x.keys }],
+  /** The goods consigned to a bank: the seller and the importer hear what that bank does with them. */
+  "goods.consignedToBank": (st: Pick<State, "orgs">, x: { s: Pick<Shipment, "id" | "exporter" | "importer">; title: Bi; line: Bi; agreed: boolean }): EventNotice[] =>
+    [x.s.exporter, x.s.importer].filter((o) => !!st.orgs[o]).map((to) => ({ to, title: x.title, body: x.line, href: "", file: x.s.id, mail: x.agreed ? "update" as const : "correction" as const })),
+  /** An eBL placed in Sila: its holder hears it is in, on its file, or to attach to one. */
+  "ebl.placed": (_st: unknown, x: { holder: string; number: string; carrier: Bi; file?: string }): EventNotice[] =>
+    [{ to: x.holder, title: msg("notice.placeEbl.1", { number: { code: x.number }, short: { text: x.carrier } }), body: x.file ? msg("notice.placeEbl.2", { id: { code: x.file } }) : msg("notice.placeEbl.attach"),
+      href: x.file ? "" : "/trade/documents/", ...(x.file ? { file: x.file } : {}), mail: "ebl" }],
+  /** A company was handed documents to send for another, none asked of it yet: it hears what they wait for. */
+  "handOver.held": (_st: unknown, x: { s: Pick<Shipment, "id">; from: string; to: string; wait?: string }): EventNotice[] =>
+    [{ to: x.to, title: msg("notice.handOver.1", { from: { org: x.from, role: true }, file: { code: x.s.id } }),
+      body: msg("notice.handOver.held", { wait: { key: x.wait ?? "due" }, credit: { docType: "LC" }, proforma: { docType: "PROFORMA" } }), href: "", file: x.s.id, mail: "update" }],
+  /** A company handed documents to send for another is asked for them as they are given over. */
+  "handOver.asked": (_st: unknown, x: { s: Pick<Shipment, "id">; from: string; to: string; keys: string[] }): EventNotice[] =>
+    [{ to: x.to, title: msg("notice.handOver.1", { from: { org: x.from, role: true }, file: { code: x.s.id } }), body: msg("notice.handOver.2", { part2: { text: countOf("document", x.keys.length) } }),
+      href: "", file: x.s.id, mail: "documents_asked", asks: x.keys }],
+  /** The company that handed its documents over took them back: the one it handed them to has nothing to send for it. */
+  "handOver.takenBack": (_st: unknown, x: { s: Pick<Shipment, "id">; from: string; to: string }): EventNotice[] =>
+    [{ to: x.to, title: msg("notice.takeBack.1", { from: { org: x.from, role: true }, file: { code: x.s.id } }), body: msg("notice.takeBack.2"), href: "", file: x.s.id, mail: "update" }],
+  /** Sila verified the bill's issuer or its shipper: the approved bill's eBL can be issued now. */
+  "ebl.issuable": (_st: unknown, x: { s: Pick<Shipment, "id">; issuer: string; verified: string }): EventNotice[] =>
+    [{ to: x.issuer, title: msg("notice.eblIssuable.1", { file: { code: x.s.id } }), body: x.verified === x.issuer ? msg("notice.eblIssuable.own") : msg("notice.eblIssuable.2", { v: { org: x.verified } }),
+      href: "", file: x.s.id, mail: "bill_of_lading" }],
+  /** An amendment to the bill issued in Sila asked of its issuer, in the asker's words. */
+  "bl.amendAsked": (_st: unknown, x: { s: Shipment; issuer: string; number: string; text: string }): EventNotice[] =>
+    [{ to: x.issuer, title: renderBi(msg("act.amendAsked.title", { bill: { text: billOn(x.s) }, number: { code: x.number } })), body: { en: x.text, ar: x.text }, href: "", file: x.s.id, mail: "bill_of_lading" }],
+  /** A reminder of the documents still asked of a party on the file, each by name (the e-mail carries the same link). */
+  "documents.reminded": (_st: unknown, x: { s: Shipment; to: string; by: string; items: ChecklistItem[] }): EventNotice[] =>
+    [{ to: x.to, title: msg("notice.requestItems.1", { org: { org: x.by }, count: counted("document", x.items.length, "of") }),
+      body: msg("notice.requestItems.2", { file: { code: x.s.id }, names: { list: itemsNamed(x.s, x.items, "short").map((n, i) => (i ? { text: n, noun: true as const } : { text: n })), join: "bare" } }), href: "", file: x.s.id, mail: "reminder" }],
+  /** The arrival date moved: an agency with an inspection booked hears it, and whether its booking now comes too early. */
+  "agency.arrivalMoved": (_st: unknown, x: { s: Pick<Shipment, "id">; to: string; booking: Bi; late: boolean; on: Bi; then: Bi }): EventNotice[] =>
+    [{ to: x.to, title: x.late ? msg("notice.agenciesOnArrival.1", { k: { text: x.booking, noun: true } }) : msg("notice.agenciesOnArrival.2", { on: { text: x.on } }),
+      body: x.late ? msg("notice.agenciesOnArrival.3", { on: { text: x.on }, k: { text: x.booking, noun: true }, then: { text: x.then } }) : msg("notice.agenciesOnArrival.4", { k: { text: x.booking, noun: true }, then: { text: x.then } }),
+      href: "", file: x.s.id }],
+  /** The file's details corrected: each party hears the act in the title, and what changed in the e-mail's lines. */
+  "file.corrected": (_st: unknown, x: { s: Shipment; to: string; title: Bi; lines: Bi[] }): EventNotice[] =>
+    [{ to: x.to, title: x.title, body: fileLine(x.s), href: "", file: x.s.id, mail: "update", lines: x.lines }],
+  /** How the goods travel changed: each party hears who changed it, each change once in the lines. */
+  "carriage.set": (_st: unknown, x: { s: Pick<Shipment, "id">; to: string; by: string; lines: Bi[] }): EventNotice[] =>
+    [{ to: x.to, title: msg("notice.setCarriage.1", { file: { code: x.s.id } }), body: msg("notice.setCarriage.2", { who: { org: x.by, role: true } }), href: "", file: x.s.id, mail: "update", lines: x.lines }],
+  /** A corrected version sent of a document its reader had: what it changed, in one line. */
+  "documents.correctedSent": (st: State, x: { s: Shipment; to: string; by: string; what: Bi; changed?: Bi; fem: boolean }): EventNotice[] =>
+    [{ to: x.to, title: fileTitle(x.s, renderBi(msg("title.sendCorrected.one", { from: { org: x.by, role: true }, what: { text: x.what, noun: true } }), { st, s: x.s })),
+      body: x.changed ? renderBi(msg("act.sendDocs.3", { fem: { key: x.fem ? "yes" : "no" }, changed: { text: x.changed } })) : renderBi(msg("act.replacesSame", { fem: { key: x.fem ? "yes" : "no" } })),
+      href: "", file: x.s.id, mail: "released" }],
+  /** Documents sent to a party: one is named by the title (its line says the file), several by their names. */
+  "documents.sent": (st: State, x: { s: Shipment; to: string; by: string; one?: Bi; n: number; names: Bi }): EventNotice[] =>
+    [{ to: x.to, title: fileTitle(x.s, renderBi(x.one ? msg("title.sendCorrected.doc", { from: { org: x.by, role: true }, what: { text: x.one, noun: true } }) : msg("title.sendCorrected.docs", { from: { org: x.by, role: true }, count: counted("document", x.n, "obj") }), { st, s: x.s })),
+      body: x.one ? fileLine(x.s) : x.names, href: "", file: x.s.id, mail: "released" }],
 } as const;
 
 /** The seller's bank by the part it plays: the bank the credit nominates, or the remitting bank (URC 522 Art. 3). */
