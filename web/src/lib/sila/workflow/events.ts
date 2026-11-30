@@ -116,9 +116,9 @@ export const EVENTS = {
       href: "", file: x.s.id, mail: "reminder" }],
   /** An appointment in force ended: the other side hears it, by e-mail too (an importer, to name another broker for its
    * files not yet declared; manual run E2). */
-  "appointment.ended": (_st: unknown, x: { m: Pick<Mandate, "importer" | "broker">; by: string; byName: Bi }): EventNotice[] => x.by === x.m.broker
-    ? [{ to: x.m.importer, title: msg("notice.endMandate.1", { by: { text: x.byName } }), body: msg("notice.endMandate.2"), href: "/trade/partners/", mail: "appointment_answered" }]
-    : [{ to: x.m.broker, title: msg("notice.endMandate.3", { by: { text: x.byName } }), body: msg("notice.endMandate.4"), href: "/broker/", mail: "appointment_answered" }],
+  "appointment.ended": (_st: unknown, x: { m: Pick<Mandate, "importer" | "broker">; by: string }): EventNotice[] => x.by === x.m.broker
+    ? [{ to: x.m.importer, title: msg("notice.endMandate.1", { by: { org: x.by } }), body: msg("notice.endMandate.2"), href: "/trade/partners/", mail: "appointment_answered" }]
+    : [{ to: x.m.broker, title: msg("notice.endMandate.3", { by: { org: x.by } }), body: msg("notice.endMandate.4"), href: "/broker/", mail: "appointment_answered" }],
   /** A broker came off a file not yet declared (its appointment ended, or one nobody signed was withdrawn): the importer
    * hears the file waits for a broker again (Common Customs Law, Art. 108-110). */
   "broker.off": (_st: unknown, x: { s: Pick<Shipment, "id" | "importer">; broker: string }): EventNotice[] =>
@@ -454,8 +454,8 @@ export const EVENTS = {
   "goods.consignedToBank": (st: Pick<State, "orgs">, x: { s: Pick<Shipment, "id" | "exporter" | "importer">; title: Bi; line: Bi; agreed: boolean }): EventNotice[] =>
     [x.s.exporter, x.s.importer].filter((o) => !!st.orgs[o]).map((to) => ({ to, title: x.title, body: x.line, href: "", file: x.s.id, mail: x.agreed ? "update" as const : "correction" as const })),
   /** An eBL placed in Sila: its holder hears it is in, on its file, or to attach to one. */
-  "ebl.placed": (_st: unknown, x: { holder: string; number: string; carrier: Bi; file?: string }): EventNotice[] =>
-    [{ to: x.holder, title: msg("notice.placeEbl.1", { number: { code: x.number }, short: { text: x.carrier } }), body: x.file ? msg("notice.placeEbl.2", { id: { code: x.file } }) : msg("notice.placeEbl.attach"),
+  "ebl.placed": (_st: unknown, x: { holder: string; number: string; carrier: string; file?: string }): EventNotice[] =>
+    [{ to: x.holder, title: msg("notice.placeEbl.1", { number: { code: x.number }, short: { org: x.carrier } }), body: x.file ? msg("notice.placeEbl.2", { id: { code: x.file } }) : msg("notice.placeEbl.attach"),
       href: x.file ? "" : "/trade/documents/", ...(x.file ? { file: x.file } : {}), mail: "ebl" }],
   /** A company was handed documents to send for another, none asked of it yet: it hears what they wait for. */
   "handOver.held": (_st: unknown, x: { s: Pick<Shipment, "id">; from: string; to: string; wait?: string }): EventNotice[] =>
@@ -500,8 +500,8 @@ export const EVENTS = {
     [{ to: x.to, title: fileTitle(x.s, renderBi(x.one ? msg("title.sendCorrected.doc", { from: { org: x.by, role: true }, what: { text: x.one, noun: true } }) : msg("title.sendCorrected.docs", { from: { org: x.by, role: true }, count: counted("document", x.n, "obj") }), { st, s: x.s })),
       body: x.one ? fileLine(x.s) : x.names, href: "", file: x.s.id, mail: "released" }],
   /** The importer shared documents with its bank, or asked it for some: the bank hears which, by its own e-mail. */
-  "bank.sharedWith": (_st: unknown, x: { s: Shipment; bank: string; by: string; byName: Bi; asked: Bi[]; against: boolean; proforma: string; body: Bi }): EventNotice[] =>
-    [{ to: x.bank, title: x.asked.length ? renderBi(msg("act.asksYouFor", { org: { text: x.byName }, items: theEach(x.asked), against: { key: x.against ? "yes" : "no" }, pro: { docType: "PROFORMA" }, number: { code: x.proforma } }), { s: x.s })
+  "bank.sharedWith": (st: Pick<State, "orgs">, x: { s: Shipment; bank: string; by: string; asked: Bi[]; against: boolean; proforma: string; body: Bi }): EventNotice[] =>
+    [{ to: x.bank, title: x.asked.length ? renderBi(msg("act.asksYouFor", { org: { org: x.by }, items: theEach(x.asked), against: { key: x.against ? "yes" : "no" }, pro: { docType: "PROFORMA" }, number: { code: x.proforma } }), { s: x.s, st })
       : msg("notice.shareWithBank.1", { actor: { org: x.by } }), body: x.body, href: "", file: x.s.id, mail: "bank" }],
   /** The original bills went back: the one they went back to, and the broker, hear how. */
   "originals.returned": (st: Pick<State, "orgs">, x: { s: Pick<Shipment, "id" | "broker">; by: string; to: string; toName: Bi; via: Bi }): EventNotice[] =>

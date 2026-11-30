@@ -1943,7 +1943,7 @@ function placeEbl(st: State, r: ReceivedEbl, carrier: Org, step: EblStep, platfo
     issuingBody: carrier.name, ...(r.file ? { file: r.file } : {}),
     ebl: { carrier: carrier.id, form: r.toOrder ? "to_order" : "straight", state: "active", holder: r.holder, platform, steps: [step], dcsa } };
   if (s) attachTo(st, s, st.docs[id]);
-  tell(st, "ebl.placed", { holder: r.holder, number: `${r.number}`, carrier: carrier.short, file: s?.id });
+  tell(st, "ebl.placed", { holder: r.holder, number: `${r.number}`, carrier: carrier.id, file: s?.id });
   return id;
 }
 
@@ -3934,7 +3934,7 @@ export function shareWithBank(st: State, a: Actor, shipId: string, bank: string 
   if (lcAsk && !proforma) goneAhead(st, s, a, "bank:lc", [flag("no_proforma", "The credit was asked for without the supplier's proforma invoice", "طُلب الاعتماد دون فاتورة المورد المبدئية")]);
   const missing = permits.filter(isOpen);
   if (missing.length) { const r = renderBi(msg("act.creditBeforePermits", { items: theEach(itemsNamed(s, missing)), many: { key: missing.length > 1 ? "yes" : "no" } })); goneAhead(st, s, a, "bank:permit", [flag("no_permit", r.en, r.ar)]); }
-  tell(st, "bank.sharedWith", { s, bank: id, by: a.org, byName: orgName(st, a.org), asked: keys.length ? items.map((i) => i!.label) : [], against: !!(lcAsk && proforma), proforma: proforma?.number ?? "", body: ids.length ? shared : asked });
+  tell(st, "bank.sharedWith", { s, bank: id, by: a.org, asked: keys.length ? items.map((i) => i!.label) : [], against: !!(lcAsk && proforma), proforma: proforma?.number ?? "", body: ids.length ? shared : asked });
   // (the bank this makes the collecting bank: the seller hears which bank collects, as when the importer names it, nameBank)
   if (collecting && s.exporter) tellCollectingBank(st, s, a, id);
   audit(st, a, "trade", renderBi(msg("audit.shareWithBank.1", { id: { code: `${s.id}` }, bankName: { text: bankName }, length: { code: `${ids.length}` }, length2: { code: `${keys.length}` } })));
@@ -5647,7 +5647,7 @@ export function endMandate(st: State, a: Actor, id: string) {
   audit(st, a, wsOf(st, a.org), renderBi(msg("audit.endMandate.2", { id: { code: `${id}` } })));
   // the other side is told, by e-mail too: an importer, to name another broker for its files not yet declared (manual
   // run E2: the brokerage ended it, the importer's files lost their broker, and the importer heard of it only in Sila)
-  tell(st, "appointment.ended", { m, by: a.org, byName: orgName(st, a.org) });
+  tell(st, "appointment.ended", { m, by: a.org });
 }
 
 /**
