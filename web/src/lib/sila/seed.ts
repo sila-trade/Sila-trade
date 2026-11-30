@@ -3,6 +3,7 @@ import { checked as ddChecked, domainOf } from "./diligence";
 import { type Bi, listBi } from "../i18n";
 import { customsAt, DOC, POSTS, RULES } from "./catalog";
 import { forAgency, pathName } from "./agency";
+import { placesFor } from "./agency-words";
 import { BANK_DOCS, creditAsks } from "./bank";
 import { addDays, addEvent, blDraft, buildChecklist, hash, isOpen, readDocument, recheck } from "./engine";
 import { partyName, recordOutcome } from "./actions";
@@ -471,7 +472,7 @@ function seedWorld(nowIso: string): State {
   // still to plan; PAI opened the tiles
   const side = (id: string, org: string, f: (s: Shipment) => void) => { const x = st.shipments.find((y) => y.id === id); if (x) { x.agencies = { ...x.agencies, [org]: x.agencies?.[org] ?? { views: [] } }; f(x); } };
   const after = (s: Shipment, days: number) => { const d = new Date(new Date(s.eta!).getTime() + days * 86_400_000); d.setUTCHours(6, 0, 0, 0); return d.toISOString(); };
-  const yard = (x: Shipment) => b(`Inspection yard, ${POSTS[x.post].name.en}`, `ساحة المعاينة، ${POSTS[x.post].name.ar}`);
+  const yard = (x: Shipment) => placesFor(x)[0];
   // (the agency's plan and its check before arrival, in the words its desk writes them: planAgency, markAgencyChecked)
   const planned = (x: Shipment, id: string, booked: { on: string; place: Bi }) => {
     const o = st.orgs[id], path = x.agencies![id].plan!.path;

@@ -1,6 +1,6 @@
 import { msg, fragment } from "./msg";
 import { type Bi, listBi } from "../i18n";
-import { fmtDate, kwDayOf } from "../format";
+import { kwDayOf } from "../format";
 import { agencyChecks, agencyScope, BOOKING, checkSummary, finalFor, outcomeName, pathName, releaseOf, suggestPath } from "./agency";
 import { agencyStatusWords, arrivesAfterWords, checkedCountWords, docProblemsWords, pathShort, termsOfSaleWords, yoursToCheckWords } from "./agency-words";
 import { AG_SCREEN_UI } from "./agency-ui";
@@ -68,7 +68,7 @@ export function agencyStepList(st: State, s: Shipment, org: Org, now: number, pl
     : side?.plan && !planning ? { key: "plan", ...PLAN, state: "done", form: before ? true : undefined,
       meta: { status: pathName(org, side.plan.path), who: who(side.plan.by),
         // (the appointment as the agency's system made it; with agencies acting on Sila, the importer and broker see it)
-        extra: listBi([...(booked ? [b(`${BOOKING[booked.kind].en} on ${fmtDate(booked.on, "en")} · ${booked.place.en}`, `${BOOKING[booked.kind].ar} في ${fmtDate(booked.on, "ar")} · ${booked.place.ar}`),
+        extra: listBi([...(booked ? [fragment(msg("agency.agencyStatusWords.1", { n: { text: BOOKING[booked.kind] }, at: { date: booked.on }, ref: { text: booked.place } })),
           ...(booked.ref ? [fragment(msg("deskWork.booking", { ref: { code: booked.ref } }))] : []), ...(booked.units?.length ? [listBi(booked.units.map((u) => b(u, u)), { and: false })] : []),
           ...(booked.inspector ? [fragment(msg("deskWork.inspector", { who: { person: booked.inspector } }), { st })] : []), ...(booked.cold ? [b("Cold storage", "تخزين مبرّد")] : []), ...(booked.until ? [fragment(msg("deskWork.until", { on: { date: booked.until } }))] : [])] : []),
           ...(agenciesAct() ? [b("the importer and broker see it", "يراه المستورد والمخلّص")] : [])], { and: false }) },
@@ -86,7 +86,7 @@ export function agencyStepList(st: State, s: Shipment, org: Org, now: number, pl
     : !toDecide.length ? { key: "outcome", name: OUTCOME, done: OUTCOME, state: "current", form: true, text: earlier ? [earlier] : [] }
     // (the goods not here yet: the agency may record its decision before, and the file records what was open)
     : !refusals(toDecide).length ? { key: "outcome", name: OUTCOME, done: OUTCOME, state: "later", form: true,
-      hint: earlier ? b(`${earlier.en}. ${flags(toDecide)[0].reason.en}`, `${earlier.ar}. ${flags(toDecide)[0].reason.ar}`) : flags(toDecide)[0].reason }
+      hint: earlier ? fragment(msg("check.validity.pass", { certs: { list: [{ text: earlier }, { text: flags(toDecide)[0].reason }], join: "stop" } })) : flags(toDecide)[0].reason }
     : { key: "outcome", name: OUTCOME, done: OUTCOME, state: "later", hint: toDecide[0].reason };
   // the desk's own work on the goods, under its plan: the inspection at the goods (any plan with a day and place), the
   // samples drawn and what the laboratory found on them (a plan for samples)

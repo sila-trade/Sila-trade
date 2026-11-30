@@ -80,7 +80,7 @@ describe("what the agency asks for a document found wrong", () => {
     expect(askAgainText("PL", [{ ...found[0], state: "pass" as never }], false).en).toBe("Please send an amended one.");
     expect(askAgainWords(["HEALTH"]).en).toBe("Ask for a replacement health certificate");
     expect(askAgainWords(["PL"]).en).toBe("Ask for an amended packing list");
-    expect(askAgainWords(["PL", "HEALTH"])).toEqual({ en: "Ask for the 2 documents again", ar: "اطلبوا المستندات مجدداً (2)" });
+    expect(askAgainWords(["PL", "HEALTH"])).toEqual({ en: "Ask for the 2 documents again", ar: "اطلبوا مستندين مجدداً" });
   });
 });
 
