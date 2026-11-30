@@ -1,5 +1,5 @@
 import { type Bi, listIn } from "../../i18n";
-import { countOf, counted, fragment, msg, renderBi, type Words } from "../msg";
+import { counted, fragment, msg, renderBi, type Words } from "../msg";
 import type { MailKind } from "../mail";
 import { CUSTOMS, OPERATOR } from "../gov";
 import type { BankSet, ChecklistItem, DocType, Mandate, Org, Person, Question, Shipment, State, Ws } from "../types";
@@ -353,7 +353,7 @@ export const EVENTS = {
   "set.presentedToImporter": (st: State, x: { s: Shipment; by: string; bank: string; set: Pick<BankSet, "id" | "docs"> }): EventNotice[] =>
     [{ to: x.s.importer, title: fileTitle(x.s, x.s.payment === "lc" ? renderBi(msg("title.presentSet.5", { actor: { org: x.by, role: true }, bank: { org: x.bank } }), { st, s: x.s })
       : renderBi(msg("title.presentSet.6", { actor: { org: x.by, role: true }, bank: { org: x.bank } }), { st, s: x.s })),
-      body: msg("notice.presentSet.2", { file: { code: x.set.id }, part2: { text: countOf("document", x.set.docs.length) } }), href: "", file: x.s.id, mail: "update" }],
+      body: msg("notice.presentSet.2", { file: { code: x.set.id }, part2: counted("document", x.set.docs.length) }), href: "", file: x.s.id, mail: "update" }],
   /** A further supplier's invoice added to the file: its supplier is asked for its documents (its invoice alone, or
    * how many), the e-mail listing them. */
   "invoice.supplierAsked": (_st: unknown, x: { s: Shipment; to: string; keys: string[] }): EventNotice[] =>
@@ -463,7 +463,7 @@ export const EVENTS = {
       body: msg("notice.handOver.held", { wait: { key: x.wait ?? "due" }, credit: { docType: "LC" }, proforma: { docType: "PROFORMA" } }), href: "", file: x.s.id, mail: "update" }],
   /** A company handed documents to send for another is asked for them as they are given over. */
   "handOver.asked": (_st: unknown, x: { s: Pick<Shipment, "id">; from: string; to: string; keys: string[] }): EventNotice[] =>
-    [{ to: x.to, title: msg("notice.handOver.1", { from: { org: x.from, role: true }, file: { code: x.s.id } }), body: msg("notice.handOver.2", { part2: { text: countOf("document", x.keys.length) } }),
+    [{ to: x.to, title: msg("notice.handOver.1", { from: { org: x.from, role: true }, file: { code: x.s.id } }), body: msg("notice.handOver.2", { part2: counted("document", x.keys.length) }),
       href: "", file: x.s.id, mail: "documents_asked", asks: x.keys }],
   /** The company that handed its documents over took them back: the one it handed them to has nothing to send for it. */
   "handOver.takenBack": (_st: unknown, x: { s: Pick<Shipment, "id">; from: string; to: string }): EventNotice[] =>

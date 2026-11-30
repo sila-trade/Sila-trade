@@ -42,7 +42,7 @@ export function actPlan(s: Shipment, me: Me, now: number, words: Words): Plan {
   const base: Plan = { tone: w.tone, title: capital(say(w.title)), body: [w.body, ...(w.also ?? [])].map(say).filter(Boolean).join(" "), ...(w.offline ? { offline: true as const } : {}), ...(step ? { step } : {}) };
   // (a company the party can write to on the file, never itself)
   const message = (to?: string): Action | undefined => (to && to !== org && st.orgs[to] && reachable(st, st.orgs[to], s)
-    ? { kind: "message", org: to, label: label(msg("lead.planOf.3", { name: { code: words.L(partyLabel(st, s, to)) } })) } : undefined);
+    ? { kind: "message", org: to, label: label(msg("lead.planOf.3", { name: { text: partyLabel(st, s, to) } })) } : undefined);
   // (a company that works from its link and hasn't joined the file: the link is the party's to send it)
   const link = (to?: string): Action | undefined => {
     // (never its own link; a bank that has worked on the file has it already)
@@ -61,7 +61,7 @@ export function actPlan(s: Shipment, me: Me, now: number, words: Words): Plan {
   if (w.hold) {
     const stating = w.hold === "barred" ? s.checklist.find((i) => (i.type === "INV" || i.type === "COO") && docIn(i)) : undefined;
     const primary: Action | undefined = org !== s.importer || w.hold === "ban" ? message(org === s.importer ? s.broker : s.importer)
-      : stating ? { kind: "sheet", key: stating.key, label: label(msg("lead.planOf.42", { doc: { code: words.L(DOC[stating.type].name) } })) }
+      : stating ? { kind: "sheet", key: stating.key, label: label(msg("lead.planOf.42", { doc: { text: DOC[stating.type].name } })) }
       : w.hold === "bar" ? { kind: "link", href: "#documents", label: label(msg("lead.planOf.45")) } : message(s.exporter);
     const secondary = org === s.importer && w.hold !== "ban" && primary?.kind !== "message" ? message(s.exporter) : undefined;
     // (only a ban holds the file: a bar the check states is a flag, with what lifts it; law-bars)
@@ -92,7 +92,7 @@ export function actPlan(s: Shipment, me: Me, now: number, words: Words): Plan {
     if (!team.some(isLicensed)) return checking
       ? { tone: "wait", title: label(msg("lead.planOf.508", { owns: { text: { en: owns(checking.name.en), ar: checking.name.ar } } })),
         body: label(msg("plan.licence.checking", { licence: { code: checking.licence ?? "" }, name: { person: checking.id } })), primary: { kind: "link", href: `/broker/declaration/?id=${s.id}`, label: label(msg("lead.planOf.479")) } }
-      : { tone: "do", title: label(msg("lead.planOf.509")), body: label(msg("lead.planOf.510", { part2: { code: words.L(me.org.short) } })), primary: { kind: "link", href: "/broker/team/", label: label(msg("lead.planOf.511")) } };
+      : { tone: "do", title: label(msg("lead.planOf.509")), body: label(msg("lead.planOf.510", { part2: { text: me.org.short } })), primary: { kind: "link", href: "/broker/team/", label: label(msg("lead.planOf.511")) } };
   }
   if (l.tone === "do") {
     const at = placeOf(s, me, l.act, label, message, words, !!w.held), asker = l.act.act.asks ? orgIn(s, l.act.act.asks) : undefined;
@@ -216,7 +216,7 @@ function placeOf(s: Shipment, me: Me, a: ActNow, label: (m: Msg) => string, mess
     case "ebl.surrender": { const doc = eblHeldDoc(st, s, me.org.id), e = eblOf(doc), to = e ? surrenderee(st, s, e) : undefined;
       const no = lastEblStep(doc, "surrendered");
       if (doc && no?.code === "SREJ" && no.by) return { primary: { kind: "surrender", doc: doc.id, label: label(msg("lead.planOf.98", { by: { org: no.by } })) }, secondary: message(no.by) };
-      return doc ? { primary: { kind: "surrender", doc: doc.id, label: label(to ? msg("lead.planOf.100", { line: { code: words.L(partyLabel(st, s, to)) } }) : msg("lead.planOf.688")) } } : {}; }
+      return doc ? { primary: { kind: "surrender", doc: doc.id, label: label(to ? msg("lead.planOf.100", { line: { text: partyLabel(st, s, to) } }) : msg("lead.planOf.688")) } } : {}; }
     case "ebl.issuePaper": case "ebl.accept": return { primary: { kind: "link", href: me.via ? `/request/?t=${me.via}#ebl` : "/trade/#asked", label: label(msg("lead.planOf.15")) } };
     // (the financing card on the bank's space for the file: its decision, and under Murabaha its sale)
     case "financing.answer": case "murabaha.sell": return { primary: { kind: "link", href: space ? `/request/?t=${space.token}#financing` : `/trade/shipment/?id=${s.id}#financing`, label: label(msg(id === "financing.answer" ? "lead.planOf.325" : "lead.planOf.120")) } };
