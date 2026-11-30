@@ -48,7 +48,7 @@ import { deskWork } from "./conformity";
 import { orderAwaited } from "./stage";
 import { adviceNoticeWords, answerNoticeWords, collectingBankLine, releaseHow } from "./bank-words";
 import { actNotices, askBrokerLine, billsInLine, eblMoved, originalsVia } from "./workflow/act-words";
-import { type EventKey, type EventNotice, EVENTS } from "./workflow/events";
+import { type EventKey, type EventNotice, EVENTS, sellerBankRole } from "./workflow/events";
 
 // Every change Sila makes, as a pure function of the state: `(st, actor, ...args)`. Each checks who may act (policy.ts)
 // and what has to happen first (procedure.ts) before it changes anything, and refuses with the reason when it can't
@@ -2601,9 +2601,8 @@ export function nameSellerBank(st: State, a: Actor, shipId: string, pick: string
   s.sellerBank = bank;
   // its link to the file, from the seller: where it sees the eBL come to it and passes it on
   spaceFor(st, s, a.org, bank);
-  const role = s.payment === "lc" ? b("the bank the credit nominates", "البنك الذي يسمّيه الاعتماد") : b("the remitting bank", "البنك المرسِل");
-  addEvent(s, now(), renderBi(msg("history.nameSellerBank.1", { actor: { org: a.org, role: true }, bank: { org: bank }, role: { text: role } }), { st, s }), nameOf(st, a), "banks");
-  notify(st, "trade", bank, msg("notice.nameSellerBank.1", { org: { org: a.org }, role: { text: role }, file: { code: s.id } }), fileLine(s), `/trade/shipment/?id=${s.id}`, { mail: "bank" });
+  addEvent(s, now(), renderBi(msg("history.nameSellerBank.1", { actor: { org: a.org, role: true }, bank: { org: bank }, role: { text: sellerBankRole(s) } }), { st, s }), nameOf(st, a), "banks");
+  tell(st, "sellerBank.named", { s, seller: a.org, bank });
   audit(st, a, wsOf(st, a.org), renderBi(msg("audit.nameSellerBank.1", { bank: { org: bank }, id: { code: `${s.id}` } }), { st }));
 }
 
@@ -3034,13 +3033,10 @@ export function declineRequest(st: State, a: Actor, shipId: string, reason: stri
   if (back.length) askOwner(st, s, s.exporter, back, s.importer);
   (s.turnedDown ??= []).push({ org: a.org, as, at: t, by: a.person, reason: why });
   const what = fragment(msg("act.declined.what", { as: { key: as }, bill: { text: billOn(s) }, do: { docType: "DO" } }), { s });
-  const next = as === "forwarder" ? b("Name another forwarder.", "سمّوا وكيل شحن آخر.") : as === "line" ? b("Name the line that carries the goods.", "سمّوا الخط الذي ينقل البضاعة.")
-    : renderBi(msg("lead.planOf.626", { agentOf: { text: lowerAgent(s.mode) } }));
+  const next = as === "agent" ? renderBi(msg("lead.planOf.626", { agentOf: { text: lowerAgent(s.mode) } })) : renderBi(msg("notice.declineRequest.next", { as: { key: as } }));
   const title = fileTitle(s, renderBi(msg("title.declineRequest.1", { who: { text: b(who.en, subj) }, what: { text: what } })));
   addEvent(s, t, renderBi(msg("history.declineRequest.1", { who: { text: b(who.en, subj) }, what: { text: what }, why: { code: why } })), nameOf(st, a));
-  for (const o of [...new Set([namer, s.importer, s.broker])].filter((x): x is string => !!x && !!st.orgs[x] && x !== a.org))
-    notify(st, wsOf(st, o), o, title, o === namer || (as === "agent" && o === s.broker) ? msg("notice.declineRequest.1", { why: { code: `${why}` }, next: { text: next } })
-      : msg("notice.declineRequest.2", { why: { code: `${why}` }, namer: { org: namer, role: true } }), fileHref(wsOf(st, o), s.id), { mail: "declined" });
+  tell(st, "request.declined", { s, by: a.org, as, namer, title, why, next });
   audit(st, a, wsOf(st, a.org), renderBi(msg("audit.declineRequest.1", { what: { text: what }, id: { code: `${s.id}` } })));
 }
 

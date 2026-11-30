@@ -1,5 +1,5 @@
 import { type Bi, listIn } from "../../i18n";
-import { msg, renderBi, type Words } from "../msg";
+import { fragment, msg, renderBi, type Words } from "../msg";
 import type { MailKind } from "../mail";
 import { CUSTOMS, OPERATOR } from "../gov";
 import type { BankSet, ChecklistItem, Mandate, Org, Person, Question, Shipment, State, Ws } from "../types";
@@ -146,6 +146,19 @@ export const EVENTS = {
   "measure.lifted": (_st: unknown, x: { s: Pick<Shipment, "id" | "importer" | "broker">; kind: Bi; body: Bi; ref: string; what: Bi }): EventNotice[] =>
     [x.s.importer, x.s.broker].filter((o): o is string => !!o).map((to) => ({ to,
       title: fileTitle(x.s, renderBi(msg("title.liftBan.1", { ms: { text: x.kind }, v: { text: x.body }, ref: { code: x.ref } }))), body: x.what, href: "", file: x.s.id, mail: "update" as const })),
+  /** The seller named its own bank on the file (the bank the credit nominates, or the remitting bank): the bank hears it,
+   * with its link to the file. */
+  "sellerBank.named": (_st: unknown, x: { s: Pick<Shipment, "id" | "goods" | "payment">; seller: string; bank: string }): EventNotice[] =>
+    [{ to: x.bank, title: msg("notice.nameSellerBank.1", { org: { org: x.seller }, role: { text: sellerBankRole(x.s) }, file: { code: x.s.id } }), body: fileLine(x.s), href: "", file: x.s.id, mail: "bank" }],
+  /** A forwarder, a line or an agent declined what it was asked on a file: whoever names the next one (the supplier under
+   * its terms, else the importer) hears why and what to do; the importer and its broker hear who names another. */
+  "request.declined": (st: Pick<State, "orgs">, x: { s: Pick<Shipment, "id" | "importer" | "broker">; by: string; as: string; namer: string; title: Bi; why: string; next: Bi }): EventNotice[] =>
+    [...new Set([x.namer, x.s.importer, x.s.broker])].filter((o): o is string => !!o && !!st.orgs[o] && o !== x.by).map((to) => ({ to, title: x.title,
+      body: to === x.namer || (x.as === "agent" && to === x.s.broker) ? msg("notice.declineRequest.1", { why: { code: x.why }, next: { text: x.next } })
+        : msg("notice.declineRequest.2", { why: { code: x.why }, namer: { org: x.namer, role: true } }), href: "", file: x.s.id, mail: "declined" as const })),
 } as const;
+
+/** The seller's bank by the part it plays: the bank the credit nominates, or the remitting bank (URC 522 Art. 3). */
+export const sellerBankRole = (s: Pick<Shipment, "payment">): Bi => fragment(msg("word.sellerBankRole", { pay: { key: s.payment === "lc" ? "lc" : "other" } }));
 
 export type EventKey = keyof typeof EVENTS;

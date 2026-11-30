@@ -1609,6 +1609,8 @@ export const MESSAGES = {
   "notice.acceptAppointment.none": { en: "Your shipments reach it from now.", ar: "تصله شحناتكم من الآن." },
   "notice.questionAnswered": { en: "Your question was answered", ar: "أُجيب عن سؤالكم" },
   "notice.documentAskedIn": { en: "The document you asked for is in", ar: "وصل المستند الذي طلبتموه" },
+  "word.sellerBankRole": { en: "{pay, select, lc {the bank the credit nominates} other {the remitting bank}}", ar: "{pay, select, lc {البنك الذي يسمّيه الاعتماد} other {البنك المرسِل}}", p: { pay: "key" } },
+  "notice.declineRequest.next": { en: "{as, select, forwarder {Name another forwarder.} other {Name the line that carries the goods.}}", ar: "{as, select, forwarder {سمّوا وكيل شحن آخر.} other {سمّوا الخط الذي ينقل البضاعة.}}", p: { as: "key" } },
   "notice.readyAllIn": { en: "Every document is in and checked", ar: "جميع المستندات مقدّمة ومفحوصة" },
   "notice.suspendOrg.own": { en: "{state, select, suspended {Your company's account is suspended} other {Your company's account is active again}}", ar: "{state, select, suspended {عُلّق حساب شركتكم} other {أُعيد تفعيل حساب شركتكم}}", p: { state: "key" } },
   "notice.suspendOrg.ownWhy": { en: "{reason, select, none {You can work in Sila again.} other {{reason}}}", ar: "{reason, select, none {يمكنكم العمل في صلة مجدداً.} other {{reason}}}", p: { reason: "code" },
