@@ -596,6 +596,36 @@ export const EVENTS = {
   /** An agency's decision, read by customs at the post on its desk without an e-mail, until its own release. */
   "post.toldOutcome": (_st: unknown, x: { s: Pick<Shipment, "id" | "post">; agency: Bi; outcome: Bi; what: Bi }): EventNotice[] =>
     [{ to: CUSTOMS, title: msg("notice.instructBankOnGoods.1", { seller: { text: x.agency }, what: { text: x.outcome }, file: { code: x.s.id } }), body: x.what, href: "", file: x.s.id, post: x.s.post }],
+  /** A supplier's verification changed: each importer with open files from it hears what changed, on the file where
+   * there is one. */
+  "kyb.changedForImporters": (_st: unknown, x: { short: Bi; what: Bi[]; from: Bi; on: Bi; importers: { org: string; files: string[] }[] }): EventNotice[] =>
+    x.importers.map((i) => ({ to: i.org, title: msg("notice.toldOfKybChange.1", { short: { text: x.short }, what: { list: x.what.map((w) => ({ text: w, noun: true as const })), join: "bare" } }),
+      body: msg("notice.toldOfKybChange.2", { from: { text: x.from }, on: { text: x.on } }), href: i.files.length === 1 ? "" : "/trade/partners/", ...(i.files.length === 1 ? { file: i.files[0] } : {}), mail: "verification" as const })),
+  /** Sila's due diligence found something new on a company not applying now: its reviewers hear which checks. */
+  "dd.fresh": (_st: unknown, x: { short: Bi; checks: Bi[] }): EventNotice[] =>
+    [{ to: OPERATOR, title: msg("notice.diligenced.1", { short: { text: x.short } }), body: msg("notice.diligenced.2", { checks: { list: x.checks.map((c) => ({ text: c, noun: true as const })), join: "bare" } }), href: "/admin/monitoring/" }],
+  /** Sila's rules ask a company for what its verification still needs (or Sila refused it as a supplier): it hears
+   * why, on the file it last worked on where it works by link. */
+  "kyb.asked": (_st: unknown, x: { org: string; file?: string; refused: boolean; why: Bi }): EventNotice[] =>
+    [{ to: x.org, title: x.refused ? msg("notice.supplierRejected.1") : msg("notice.kybByRules.1"), body: x.refused ? msg("notice.supplierRejected.2", { why: { text: x.why } }) : x.why,
+      href: x.file ? "" : "/trade/settings/", ...(x.file ? { file: x.file } : {}), mail: "verification" }],
+  /** An eBL is to pass to a company not yet verified: it is asked to verify, on the file. */
+  "kyb.askedForEbl": (_st: unknown, x: { org: string; file: string; reason: Bi }): EventNotice[] =>
+    [{ to: x.org, title: msg("notice.askKyb.1"), body: msg("notice.askKyb.2", { reason: { text: x.reason } }), href: "", file: x.file, mail: "verification" }],
+  /** Sila decided a company's verification: it hears the decision, and what it opens (or the reviewer's note). */
+  "verification.decided": (_st: unknown, x: { org: string; approve: boolean; profile?: string; note: string }): EventNotice[] =>
+    [{ to: x.org, title: msg("notice.settled.title", { ok: { key: x.approve ? "yes" : "no" } }),
+      body: x.approve ? msg("notice.settled.body", { as: { key: x.profile === "exporter" || x.profile === "importer" ? x.profile : "other" } }) : x.note ? { en: x.note, ar: x.note } : msg("notice.settled.note"),
+      href: (ws: Ws) => (ws === "broker" ? "/broker/team/" : x.profile === "importer" ? "/trade/" : "/trade/settings/"), mail: "verification" }],
+  /** Sila removed a company: its people hear why, while they still work there. */
+  "company.removed": (_st: unknown, x: { org: string; why: string }): EventNotice[] =>
+    [{ to: x.org, title: msg("notice.removeOrg.1"), body: { en: x.why, ar: x.why }, href: "/", mail: "account" }],
+  /** A rule's source changed: Sila's reviewers hear what changed, to review it. */
+  "regulation.changed": (_st: unknown, x: { title: Bi; publisher: Bi; said: Bi }): EventNotice[] =>
+    [{ to: OPERATOR, title: msg("notice.regulationChanged.1", { title: { text: x.title }, publisher: { text: x.publisher } }), body: x.said, href: "/admin/rules/" }],
+  /** A message to a company working by link on a file: it hears it by e-mail, with its link. */
+  "message.sent": (_st: unknown, x: { to: string; file: string; subject: Bi; text: Bi }): EventNotice[] =>
+    [{ to: x.to, title: x.subject, body: x.text, href: "", file: x.file, mail: "message" }],
 } as const;
 
 /** The seller's bank by the part it plays: the bank the credit nominates, or the remitting bank (URC 522 Art. 3). */

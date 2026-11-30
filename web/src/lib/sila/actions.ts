@@ -7698,12 +7698,8 @@ function toldOfKybChange(st: State, o: Org) {
   const from = c.from === "link" ? b("from its request link", "من رابط الطلب") : b("in its workspace", "من مساحة عمله");
   const on = b(fmtDate(c.at, "en"), fmtDate(c.at, "ar"));
   const files = st.shipments.filter((s) => s.exporter === o.id && !s.cancelled && !isDeclared(s));
-  for (const imp of new Set(files.map((s) => s.importer))) {
-    const mine = files.filter((s) => s.importer === imp);
-    notify(st, "trade", imp, msg("notice.toldOfKybChange.1", { short: { text: o.short }, what: { list: what.map((k) => ({ text: KYB_NAME[k], noun: true as const })), join: "bare" } }),
-      msg("notice.toldOfKybChange.2", { from: { text: from }, on: { text: on } }),
-      mine.length === 1 ? `/trade/shipment/?id=${mine[0].id}` : "/trade/partners/", { mail: "verification" });
-  }
+  tell(st, "kyb.changedForImporters", { short: o.short, what: what.map((k) => KYB_NAME[k]), from, on,
+    importers: [...new Set(files.map((s) => s.importer))].map((imp) => ({ org: imp, files: files.filter((s) => s.importer === imp).map((s) => s.id) })) });
   // the company's own address hears of it too
   if (o.email) st.mails.unshift({ id: uid("ML"), at: now(), to: o.id, email: o.email, subject: renderBi(msg("act.kybChanged.subject", { what: kybList })),
     body: renderBi(msg("act.toldOfKybChange.1", { from: { text: from }, on: { text: on }, cONTACT: { code: `${CONTACT}` } })), kind: "verification" });
@@ -7797,7 +7793,7 @@ export function diligenced(st: State, _a: Actor | null, org: string, r: Diligenc
   const applying = st.verifications.some((v) => v.org === o.id && !v.person && v.state === "pending_review" && v.ready && !v.checked);
   checksIn(st, o.id);
   if (fresh.length && !applying) {
-    notify(st, "admin", OPERATOR, msg("notice.diligenced.1", { short: { text: o.short } }), msg("notice.diligenced.2", { checks: { list: fresh.map((c) => ({ text: DD_NAME[c.key], noun: true as const })), join: "bare" } }), "/admin/monitoring/");
+    tell(st, "dd.fresh", { short: o.short, checks: fresh.map((c) => DD_NAME[c.key]) });
   }
 }
 
@@ -7884,8 +7880,7 @@ function kybByRules(st: State, o: Org, r: Diligenced) {
   const asks = kybKeysOf(o).filter((key) => (k.checks[key].state === "missing" || k.checks[key].state === "suspended") && !!k.checks[key].source.en);
   if (asks.some((key) => k.checks[key].source.en !== before[key])) {
     const file = lastFileOf(st, o.id);
-    notify(st, wsOf(st, o.id), o.id, msg("notice.kybByRules.1"), sentence(asks.map((key) => k.checks[key].source)),
-      file && byLink(st, o.id) ? fileHref("trade", file) : "/trade/settings/", { mail: "verification" });
+    tell(st, "kyb.asked", { org: o.id, file: file && byLink(st, o.id) ? file : undefined, refused: false, why: sentence(asks.map((key) => k.checks[key].source)) });
   }
 }
 
@@ -7952,8 +7947,7 @@ const lastFileOf = (st: State, org: string) => [...st.requests].reverse().find((
 function supplierRejected(st: State, o: Org) {
   const why = o.kyb?.refused ? sentence(o.kyb.refused.reasons) : b("", "");
   const file = lastFileOf(st, o.id);
-  notify(st, wsOf(st, o.id), o.id, msg("notice.supplierRejected.1"), msg("notice.supplierRejected.2", { why: { text: why } }),
-    file && byLink(st, o.id) ? fileHref("trade", file) : "/trade/settings/", { mail: "verification" });
+  tell(st, "kyb.asked", { org: o.id, file: file && byLink(st, o.id) ? file : undefined, refused: true, why });
   carryKyb(st, o);
 }
 
@@ -8044,9 +8038,7 @@ function askKyb(st: State, o: Org, mail = true) {
   o.kyb.asked = { at: now() };
   const file = lastFileOf(st, o.id);
   const reason = b("An electronic bill of lading passes only between verified companies", "لا ينتقل سند الشحن الإلكتروني إلا بين شركات موثّقة");
-  if (mail && file) notify(st, wsOf(st, o.id), o.id, msg("notice.askKyb.1"),
-    msg("notice.askKyb.2", { reason: { text: reason } }),
-    fileHref("trade", file), { mail: "verification" });
+  if (mail && file) tell(st, "kyb.askedForEbl", { org: o.id, file, reason });
 }
 
 /**
@@ -8160,7 +8152,7 @@ function settled(st: State, v: Verification, approve: boolean, note: string) {
     appointmentAsked(st, m.importer, o.id, st.shipments.filter((s) => s.importer === m.importer && s.awaitingBroker === o.id && !s.broker && !s.cancelled));
   for (const s of st.shipments) if (partiesOf(s).includes(v.org)) { recheck(st, s); if (approve && o?.kind === "bank") applyCredit(st, s); }
   if (approve) eblIssuable(st, v.org);
-  if (o) notify(st, wsOf(st, v.org), v.org, approve ? b("Your company is verified", "وُثّقت شركتكم") : b("Verification not approved", "لم يُعتمد التوثيق"), approve ? (o.profile === "exporter" ? b("Every Kuwaiti buyer now sees your documents as verified", "يرى كل المشترين في الكويت مستنداتكم موثّقة") : o.profile === "importer" ? b("Your documents and files now show your company as verified. You can open shipments and appoint your customs broker.", "تظهر شركتكم الآن موثّقة في مستنداتكم وملفاتكم، ويمكنكم فتح الشحنات وتفويض مخلّصكم الجمركي.") : b("Your documents and files now show your company as verified.", "تظهر شركتكم الآن موثّقة في مستنداتكم وملفاتكم.")) : b(note || "See the reviewer's note", note || "راجعوا ملاحظة المراجِع"), wsOf(st, v.org) === "broker" ? "/broker/team/" : o?.profile === "importer" ? "/trade/" : "/trade/settings/", { mail: "verification" });
+  if (o) tell(st, "verification.decided", { org: v.org, approve, profile: o.profile, note });
 }
 
 /**
@@ -8210,9 +8202,9 @@ export function removeOrg(st: State, a: Actor, id: string, reason: string) {
   need(canRemoveOrg(st, a, id), "not_removable", "Sila removes companies on the platform, not customs, the agencies or Sila itself", "تزيل صلة الشركات على المنصة، لا الجمارك ولا الجهات ولا صلة نفسها");
   const why = reason.trim();
   need(why, "no_reason", "Say why the company is removed", "اذكروا سبب إزالة الشركة");
-  const o = st.orgs[id], at = now(), note = { en: why, ar: why };
+  const o = st.orgs[id], at = now();
   // its people are told, while they still work there (a company on links only has nothing to open)
-  if (!byLink(st, id)) notify(st, wsOf(st, id), id, msg("notice.removeOrg.1"), note, "/", { mail: "account" });
+  if (!byLink(st, id)) tell(st, "company.removed", { org: id, why });
   o.removed = { at, reason: why };
   o.suspended = { at, reason: why };
   for (const p of Object.values(st.people)) if (p.org === id && !p.left) seatEnds(st, p, at);
@@ -8336,7 +8328,7 @@ export function regulationChanged(st: State, a: Actor, c: RegFound) {
   const lines = renderBi(msg("reg.linesChanged", { n: { n } }));
   const said = c.file ? b("Its document changed.", "تغيّر مستنده.") : fragment(msg("act.bankAct.5", { said: { text: lines }, next: { text: found } }));
   (st.regChanges ??= []).unshift({ ...c, id: uid("RC"), at: now(), state: "open", ...(proposal ? { proposal } : {}) });
-  notify(st, "admin", OPERATOR, msg("notice.regulationChanged.1", { title: { text: c.title }, publisher: { text: c.publisher } }), said, "/admin/rules/");
+  tell(st, "regulation.changed", { title: c.title, publisher: c.publisher, said });
   audit(st, a, "admin", renderBi(msg("audit.regulationChanged.1", { title: { text: c.title }, publisher: { text: c.publisher } })));
 }
 
@@ -8396,7 +8388,7 @@ export function sendMessage(st: State, a: Actor, to: string, text: Bi, shipment?
   // someone without an inbox hears about it by e-mail, with their link; someone in Sila by e-mail too; either once
   // until they read the conversation
   if (waiting) return;
-  if (shipment && byLink(st, to)) notify(st, "trade", to, subject, text, `/trade/shipment/?id=${shipment}`, { mail: "message" });
+  if (shipment && byLink(st, to)) tell(st, "message.sent", { to, file: shipment, subject, text });
   else if (!byLink(st, to)) {
     const ws = wsOf(st, to);
     mailPeople(st, to, shipment && !subject.en.includes(shipment) ? fragment(msg("notice.toldTaken.1", { what: { text: subject }, file: { code: `${shipment}` } })) : subject, text,
