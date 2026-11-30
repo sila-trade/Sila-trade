@@ -76,8 +76,8 @@ export const orderIssuerField = (m?: Mode): Bi => m === "air"
 export const carriageWords = (sea: boolean, bulk: boolean, multimodal: boolean): { now: Bi; ask: Bi; then?: Bi } => sea
   ? bulk ? { now: b("In bulk on a chartered vessel, under a charter party bill of lading.", "سائبة على سفينة مستأجرة، بسند شحن صادر بموجب مشارطة إيجار."), ask: b("In containers after all?", "في حاويات بدلاً من ذلك؟") }
     : { now: b("In containers.", "في حاويات."), ask: b("In bulk, on a chartered vessel?", "سائبة، على سفينة مستأجرة؟"), then: b("The transport document becomes a charter party bill of lading, with a weight certificate in place of the packing list.", "يصبح مستند النقل سند شحن بموجب مشارطة إيجار، مع شهادة وزن بدلاً من قائمة التعبئة.") }
-  : multimodal ? { now: b("Under one multimodal bill of lading from origin.", "بموجب سند شحن واحد متعدد الوسائط من بلد الشحن."), ask: b("The truck's consignment note instead?", "إشعار شحن الشاحنة بدلاً منها؟") }
-    : { now: b("By road, under the truck's consignment note.", "براً، بموجب إشعار شحن الشاحنة."), ask: b("One multimodal bill of lading from origin?", "سند شحن واحد متعدد الوسائط من بلد الشحن؟"), then: b("By sea to a GCC port and on by truck, on one bill in place of the road consignment note.", "بحراً إلى ميناء خليجي ثم بالشاحنة، بسند شحن واحد بدلاً من إشعار الشحن البري.") };
+  : multimodal ? { now: b("Under one multimodal bill of lading from origin.", "بموجب سند شحن واحد متعدد الوسائط من بلد الشحن."), ask: b("The truck's consignment note instead?", "سند النقل البري للشاحنة بدلاً منه؟") }
+    : { now: b("By road, under the truck's consignment note.", "براً، بموجب سند النقل البري للشاحنة."), ask: b("One multimodal bill of lading from origin?", "سند شحن واحد متعدد الوسائط من بلد الشحن؟"), then: b("By sea to a GCC port and on by truck, on one bill in place of the road consignment note.", "بحراً إلى ميناء خليجي ثم بالشاحنة، بسند شحن واحد بدلاً من إشعار الشحن البري.") };
 
 /** An eBL's vessel and voyage, as its card lays them out (an eBL is a sea document: party-words.ts PARTY_UI.ebl). */
 /** What the importer's forwarder does when it arranges the clearance: by sea or air it collects the delivery order from

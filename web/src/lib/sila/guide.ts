@@ -2,7 +2,7 @@ import { fragment, msg, renderBi } from "./msg";
 import { spellOut, spelled } from "./spell";
 import { BODY, type Cite, citeText } from "./law";
 import type { Bi } from "../i18n";
-import { billForm, COUNTRY, DOC_GROUPS, GCC, RULES } from "./catalog";
+import { billForm, COUNTRY, DOC_GROUPS, GCC, RULES, transportDocType } from "./catalog";
 import { askedHere, creditBank, factsOf } from "./engine";
 import { fileMeets } from "./regulation/trigger";
 import { tariffLines } from "./tariff";
@@ -406,9 +406,6 @@ const RELEASE: Record<"paper" | "telex" | "swb" | "ebl", { who: Bi; you: Bi }> =
   ebl: { who: b("The shipping agent, once the freight and local charges are paid, against the eBL surrendered for delivery.", "الوكيل الملاحي، بعد دفع أجور الشحن والرسوم المحلية، مقابل تسليم سند الشحن الإلكتروني لاستلام البضاعة."),
     you: b("You issue it once the freight and local charges are paid, against the eBL surrendered for delivery.", "تصدرونه بعد دفع أجور الشحن والرسوم المحلية، مقابل تسليم سند الشحن الإلكتروني لاستلام البضاعة.") },
 };
-/** The transport document a file's consignee is named on, by its mode and bill. */
-const carriedOn = (s: Pick<Shipment, "mode" | "billKind">): Bi =>
-  s.mode === "air" ? b("air waybill", "وثيقة الشحن الجوي") : s.mode === "land" ? b("road consignment note", "سند النقل البري") : s.billKind === "swb" ? b("sea waybill", "مستند الشحن البحري غير القابل للتداول") : b("bill of lading", "سند الشحن");
 
 /**
  * A document's sheet as it reads on one file: the transport document the parties agreed (a sea waybill's own sheet, an
@@ -448,7 +445,8 @@ export function sheetAs(s: (Pick<Shipment, "mode" | "billKind" | "originals" | "
   }
   // who issues the certificate of origin: one answer (cooIssuer)
   if (type === "COO") { const i = cooIssuer(s); if (i) Object.assign(g, { who: i.who, you: i.you }, i.ministry ? { shows: (g.shows ?? []).map((x) => (/chamber/i.test(x.en) ? b("The issuing ministry's stamp and signature", "ختم الوزارة المصدِرة وتوقيعها") : x)) } : {}); }
-  if (type === "IL" && g.tip) { const on = carriedOn(s); g.tip = spelled(renderBi(msg("guideRules.sheetAs.1", { on: { text: on } }))); }
+  // (the transport document the consignee is named on, by the file's own name for it)
+  if (type === "IL" && g.tip) g.tip = spelled(renderBi(msg("guideRules.sheetAs.1", { on: { docType: transportDocType(s) } }), { s }));
   return g;
 }
 

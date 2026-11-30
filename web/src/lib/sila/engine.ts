@@ -1273,12 +1273,13 @@ export const originalsHow = (s: Pick<Shipment, "payment" | "originals">): Origin
 export function deliveredAgainst(s: Shipment, st: Pick<State, "docs">, you = false): Bi {
   // an air waybill is no document of title: the airline delivers to the consignee it names, or on the release of the
   // bank it names (Montreal Convention, Art. 13); a road consignment note likewise
+  // (each by the file's own name for it: the consignment note read "إشعار الشحن" in Arabic, the shipping advice's name)
   if (s.mode === "air" || s.mode === "land") {
-    const note = s.mode === "air" ? b("air waybill", "وثيقة الشحن الجوي") : b("consignment note", "إشعار الشحن");
+    const note = { docType: transportDocType(s), short: true } as const;
     // a bank is named only where the goods are paid through one
-    if (s.bankHold) return fragment(msg("engine.deliveredAgainst.1", { note: { text: note } }));
-    if (throughBanks(s)) return fragment(msg("engine.deliveredAgainst.2", { note: { text: note } }));
-    return fragment(msg("engine.deliveredAgainst.3", { note: { text: note } }));
+    if (s.bankHold) return fragment(msg("engine.deliveredAgainst.1", { note }), { s });
+    if (throughBanks(s)) return fragment(msg("engine.deliveredAgainst.2", { note }), { s });
+    return fragment(msg("engine.deliveredAgainst.3", { note }), { s });
   }
   const bl = SEA_BILLS.map((t) => docOf(st, s, t)).find(Boolean);
   // an eBL held on another platform is surrendered there, to the carrier; one switched to paper is a paper bill now

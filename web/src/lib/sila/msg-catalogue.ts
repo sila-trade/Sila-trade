@@ -1752,9 +1752,9 @@ export const MESSAGES = {
   "bank.askVsInvoiceWords.2": { en: "Asked {at}", ar: "طُلب {at}", p: { at: "date" } },
 
   // ---------------------------------------------------------------- engine.ts, as it says each
-  "engine.deliveredAgainst.1": { en: "the release of the bank the {note} names as consignee", ar: "إفراج البنك المذكور مرسلاً إليه في {note}", p: { note: "text" }, moved: true },
-  "engine.deliveredAgainst.2": { en: "the identity of the consignee the {note} names, or the release of the bank it names", ar: "إثبات هوية المرسل إليه المذكور في {note}، أو إفراج البنك إن كان هو المذكور", p: { note: "text" }, moved: true },
-  "engine.deliveredAgainst.3": { en: "the identity of the consignee the {note} names", ar: "إثبات هوية المرسل إليه المذكور في {note}", p: { note: "text" }, moved: true },
+  "engine.deliveredAgainst.1": { en: "the release of the bank the {note} names as consignee", ar: "إفراج البنك المذكور مرسلاً إليه في {note}", p: { note: "docType" } },
+  "engine.deliveredAgainst.2": { en: "the identity of the consignee the {note} names, or the release of the bank it names", ar: "إثبات هوية المرسل إليه المذكور في {note}، أو إفراج البنك إن كان هو المذكور", p: { note: "docType" } },
+  "engine.deliveredAgainst.3": { en: "the identity of the consignee the {note} names", ar: "إثبات هوية المرسل إليه المذكور في {note}", p: { note: "docType" } },
   "engine.deliveredAgainst.4": { en: "an original {named} handed in by the consignee it names", ar: "تسليم أصل {named} من المرسل إليه المذكور فيه", p: { named: "text" } },
   "engine.deliveredAgainst.5": { en: "an endorsed original {named} handed in", ar: "تسليم أصل {named} مظهّراً", p: { named: "text" } },
   "engine.eblSurrenderedAway": { en: "the eBL surrendered to the carrier on {platform}", ar: "تسليم سند الشحن الإلكتروني إلى الناقل على {platform}", p: { platform: "text" }, note: "What releases the goods when the eBL is held on another platform: its surrender there." },
@@ -3490,7 +3490,7 @@ export const MESSAGES = {
   "guideRules.consigneeLine.1": { en: "Consignee: {imp}, or the collecting bank where it agreed to it", ar: "المرسل إليه: {imp}، أو البنك المحصّل إذا وافق على ذلك", p: { imp: "text" }, moved: true },
   "guideRules.consigneeLine.2": { en: "Consignee: {imp}, the import-licence holder, or to order", ar: "المرسل إليه: {imp}، صاحب رخصة الاستيراد، أو لأمر", p: { imp: "text" }, moved: true },
   "guideRules.consigneeLine.3": { en: "Consignee: {imp}, the import-licence holder", ar: "المرسل إليه: {imp}، صاحب رخصة الاستيراد", p: { imp: "text" }, moved: true },
-  "guideRules.sheetAs.1": { en: "The licence holder must be named as consignee on the {on}.", ar: "يجب ذكر صاحب الرخصة مرسلاً إليه في {on}.", p: { on: "text" }, moved: true },
+  "guideRules.sheetAs.1": { en: "The licence holder must be named as consignee on the {on}.", ar: "يجب ذكر صاحب الرخصة مرسلاً إليه في {on}.", p: { on: "docType" } },
   "guideRules.cooIssuer.1": { en: "A chamber of commerce in {where}, where the goods were made, issues it. For animals and their products, Kuwait's embassy there attests it too.", ar: "تصدرها غرفة تجارة في {where}، حيث صُنعت البضاعة، وتعتمدها سفارة الكويت هناك أيضاً للحيوانات ومنتجاتها.", p: { where: "text" }, moved: true },
   "guideRules.cooIssuer.2": { en: "A chamber of commerce in {where}, where the goods were made, issues it.", ar: "تصدرها غرفة تجارة في {where}، حيث صُنعت البضاعة.", p: { where: "text" }, moved: true },
 
