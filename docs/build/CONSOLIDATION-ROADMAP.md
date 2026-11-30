@@ -65,9 +65,14 @@ those named on purpose; `scripts/check.sh`; the release run. A guard ratchets ea
    transport-place texts to the place formula (mode, post, carriage). Both guards reach 0.
 6. **The document order from the table (core).** `process.ts` stepsOf still orders the documents; the table's step list
    (`stepsNow`) takes it over, and stepsOf's states go (PROCESS-MODEL.md step 5, the last of it).
-   Started 30 November: the order takes where each step stands from the table (finished before open), not stepsOf's
-   own states; the walk record now holds the order every party reads (`order`), and showed no step moved in any walk.
-   Left: stepsOf's own states and its dating by them, then its ordering by the trade's choices, onto the table.
+   30 November: process.ts no longer works out where a step stands or who does it: stepsOf takes each step's state from
+   the table (required) and only dates and orders the steps; who does a step is the table's (stepsFromActs), keeping two
+   rules the old list held (the credit is never the supplier's for its proforma; before the agent is named the arrival is
+   the agent's). One rule places a document in its step (process.ts stepOfRow), for the table's acts and the steps' days,
+   with the multimodal entry declaration in the carriage. The tests read the table's step list, as the screens do (16
+   files); a test that read steps for a party that never sees them reads the screen (guideSteps). The walk record holds
+   each step's order, day and documents (`order`, `dates`, `rows`). Left: nothing of the documents' order outside the
+   table; stepsOf is the days and the trade's order of the table's steps.
 7. **The agencies, last.** The 60 sentences in agency.ts, agency-words.ts, conformity.ts and desk.ts to the catalogue;
    each desk's window by its page model with the goods it releases (`agency.ts` goodsFor, done); in the preview, the
    desk's subtitle says when it gets a file as the preview gives it (once customs has it), not as agencies on Sila would.
