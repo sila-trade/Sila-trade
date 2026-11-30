@@ -1,8 +1,8 @@
 import { type Bi, listIn } from "../../i18n";
-import { fragment, msg, renderBi, type Words } from "../msg";
+import { counted, fragment, msg, renderBi, type Words } from "../msg";
 import type { MailKind } from "../mail";
 import { CUSTOMS, OPERATOR } from "../gov";
-import type { BankSet, ChecklistItem, Mandate, Org, Person, Question, Shipment, State, Ws } from "../types";
+import type { BankSet, ChecklistItem, DocType, Mandate, Org, Person, Question, Shipment, State, Ws } from "../types";
 import { itemsNamed, POSTS } from "../catalog";
 import { fileLine, fileTitle } from "../titles";
 import { isOpen, owedBy, partiesOf } from "../engine";
@@ -34,6 +34,8 @@ export type EventNotice = {
   part?: "questions";
   /** the lines its e-mail lists (each term of an order change, from what to what) */
   lines?: Bi[];
+  /** the documents a notice asking for documents asks of its reader (their keys on the file's list): the e-mail lists them */
+  asks?: string[];
   mail?: MailKind;
 };
 
@@ -287,6 +289,28 @@ export const EVENTS = {
       : { to: x.s.importer, title: msg("notice.bankAct.5", { bank: { text: x.bank }, file: { code: x.s.id } }),
         body: fragment(msg("act.presentedLine", { note: { code: x.note }, disposal: { key: x.disposal ? "yes" : "no" }, how: { text: x.disposal ?? { en: "", ar: "" } }, ref: { code: x.ref }, waive: { key: x.waive ? "yes" : "no" } })),
         href: "", file: x.s.id, set: x.set, mail: "presented" }],
+  /** An amendment to the credit came in (or its upload was corrected): the beneficiary accepts or rejects it; the
+   * credit stands as it was until it does. */
+  "credit.amendmentIn": (_st: unknown, x: { s: Shipment; by: string; no: string; ref: string; corrected: boolean }): EventNotice[] =>
+    [{ to: x.s.exporter, title: renderBi(msg("act.amendment.title", { no: { code: String(x.no) }, lc: { docType: "LC", short: true }, ref: { code: x.ref }, corrected: { key: x.corrected ? "yes" : "no" } }), { s: x.s }),
+      body: x.corrected ? msg("notice.submitDocument.9", { actor: { org: x.by } }) : msg("notice.submitDocument.amendIn"), href: "", file: x.s.id, mail: "amendment" }],
+  /** A document the prepared declaration is made from was sent again: the broker checks the sheet against it. */
+  "declaration.sourceResent": (_st: unknown, x: { s: Pick<Shipment, "id">; broker: string; type: DocType }): EventNotice[] =>
+    [{ to: x.broker, title: msg("notice.submitDocument.1", { doc: { docType: x.type }, file: { code: x.s.id } }), body: msg("notice.submitDocument.2"), href: `/broker/declaration/?id=${x.s.id}`, mail: "update" }],
+  /** The importer's bank asked for a document: the importer's upload is its answer, and goes to the bank as it is sent. */
+  "bank.askAnswered": (_st: unknown, x: { s: Shipment; bank: string; by: string; type: DocType }): EventNotice[] =>
+    [{ to: x.bank, title: msg("notice.submitDocument.3", { org: { org: x.by, role: true }, doc: { docType: x.type }, file: { code: x.s.id } }), body: fileLine(x.s), href: "", file: x.s.id, mail: "bank" }],
+  /** Documents asked of a company on a file: it hears how many, from whom, and the e-mail lists them. */
+  "documents.asked": (_st: unknown, x: { s: Shipment; to: string; by: string; keys: string[] }): EventNotice[] =>
+    [{ to: x.to, title: msg("notice.nameForwarder.1", { org: { org: x.by, role: true }, count: counted("document", x.keys.length, "obj") }), body: fileLine(x.s), href: "", file: x.s.id, mail: "documents_asked", asks: x.keys }],
+  /** A rule on the goods or the supplier's invoice calls for a document: its owner hears which (and why, where the rule
+   * says), the e-mail asking for it. */
+  "rule.documentAsked": (_st: unknown, x: { s: Shipment; it: Pick<ChecklistItem, "owner" | "label" | "key">; why?: Bi; goods?: boolean }): EventNotice[] =>
+    [{ to: x.it.owner, title: msg("notice.applyInvoice.1", { label: { text: x.it.label }, file: { code: x.s.id } }), body: x.why ?? (x.goods ? msg("notice.applyGoods.1") : fileLine(x.s)),
+      href: "", file: x.s.id, mail: "documents_asked", asks: [x.it.key] }],
+  /** The importer chose who sends a document: the one it chose is asked for it. */
+  "sender.chosen": (_st: unknown, x: { s: Shipment; to: string; key: string }): EventNotice[] =>
+    [{ to: x.to, title: msg("notice.chooseSender.1", { importer: { org: x.s.importer } }), body: fileLine(x.s), href: "", file: x.s.id, mail: "documents_asked", asks: [x.key] }],
 } as const;
 
 /** The seller's bank by the part it plays: the bank the credit nominates, or the remitting bank (URC 522 Art. 3). */
