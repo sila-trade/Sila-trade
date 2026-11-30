@@ -290,7 +290,7 @@ function askUnderCredit(st: State, s: Shipment) {
   askForwarder(st, s);
   // what the credit itself calls for, among all the seller owes (Kuwait's own documents are customs' and the agencies')
   const called = owed.map((key) => s.checklist.find((i) => i.key === key)?.type).filter((t) => !!t && (k.calls ?? []).includes(t)).length;
-  const of = fragment(msg("act.askUnderCredit.of", { how: { key: !called ? "under" : called === owed.length ? "all" : "some" }, called: { code: String(called) }, lc: { docType: "LC", short: true }, ref: { code: k.ref } }), { s });
+  const of = msg("act.askUnderCredit.of", { how: { key: !called ? "under" : called === owed.length ? "all" : "some" }, called: { code: String(called) }, lc: { docType: "LC", short: true }, ref: { code: k.ref } });
   addEvent(s, now(), renderBi(msg("history.askUnderCredit.1", { credit: { docType: "LC", short: true }, ref: { code: `${k.ref}` }, exporter: { org: s.exporter }, count: counted("document", owed.length) }), { st, s }), b("Sila", "صلة"), "banks");
   if (orderAwaited(s)) { orderSent(st, s); return; }
   tell(st, "credit.supplierAsked", { s, keys: owed, of });
@@ -2050,7 +2050,7 @@ export function askLine(st: State, a: Actor, shipId: string, line: string | NewP
   // the documents: "Open the transport document" asked it to open one it hadn't sent, 9 November)
   const ebl = s.billKind === "ebl";
   const act = ebl ? b("issue", "إصدار") : b("send", "إرسال");
-  tell(st, "line.asked", { s, to: id, by: a.org, act, ebl: !!ebl, order: order ? (hasArrived(s) ? "now" : "later") : "none", asks: ebl ? [] : s.checklist.filter((i) => i.owner === id && isOpen(i)).map((i) => i.key) });
+  tell(st, "line.asked", { s, to: id, by: a.org, ebl: !!ebl, order: order ? (hasArrived(s) ? "now" : "later") : "none", asks: ebl ? [] : s.checklist.filter((i) => i.owner === id && isOpen(i)).map((i) => i.key) });
   addEvent(s, now(), renderBi(msg("history.askLine.1", { id: { org: id }, act: { text: act }, billOn: { docType: billType(s) } }), { st, s }), nameOf(st, a));
   tellParties(st, s, [a.org, id], ebl ? fileTitle(s, renderBi(msg("title.askLine.1", { billOn: { docType: billType(s) }, id: { org: id } }), { st, s }))
     : fileTitle(s, renderBi(msg("title.askLine.2", { billOn: { text: billOn(s) }, id: { org: id } }), { st })), msg("notice.askLine.2", { org: { org: a.org } }));
@@ -7595,7 +7595,7 @@ function toldOfKybChange(st: State, o: Org) {
   const from = c.from === "link" ? b("from its request link", "من رابط الطلب") : b("in its workspace", "من مساحة عمله");
   const on = b(fmtDate(c.at, "en"), fmtDate(c.at, "ar"));
   const files = st.shipments.filter((s) => s.exporter === o.id && !s.cancelled && !isDeclared(s));
-  tell(st, "kyb.changedForImporters", { short: o.short, what: what.map((k) => KYB_NAME[k]), from, on,
+  tell(st, "kyb.changedForImporters", { short: o.short, what: what.map((k) => KYB_NAME[k]), via: c.from === "link" ? "link" : "workspace", at: c.at,
     importers: [...new Set(files.map((s) => s.importer))].map((imp) => ({ org: imp, files: files.filter((s) => s.importer === imp).map((s) => s.id) })) });
   // the company's own address hears of it too
   if (o.email) st.mails.unshift({ id: uid("ML"), at: now(), to: o.id, email: o.email, subject: renderBi(msg("act.kybChanged.subject", { what: kybList })),
