@@ -715,7 +715,7 @@ export const MESSAGES = {
   "lead.planOf.85": { en: "Answer in words", ar: "ردّوا كتابةً" },
   "lead.planOf.86": { en: "{by} asks a question", ar: "{by} تسأل", p: { by: "text" }, moved: true },
   "lead.planOf.87": { en: "\"{ended}\" Answer it, and the officer sees your answer in the file.", ar: "«{ended}» أجيبوا عنه، ويرى الموظف إجابتكم في الملف.", p: { ended: "text" } },
-  "lead.planOf.89": { en: "{owns} bank", ar: "بنك {owns}", p: { owns: "text" }, moved: true },
+  "lead.planOf.89": { en: "{owns} bank", ar: "بنك {owns}", p: { owns: "org" } },
   "lead.planOf.90": { en: "Record a shipping guarantee", ar: "سجّلوا ضماناً ملاحياً" },
   "lead.planOf.93": { en: "It says {read}", ar: "يذكر {read}", p: { read: "code" }, moved: true },
   "lead.planOf.96": { en: "{by} refused the eBL's surrender", ar: "رفض {by} تسلّم سند الشحن الإلكتروني", p: { by: "org" } },

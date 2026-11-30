@@ -85,11 +85,11 @@ export function doAgainstWords(st: Pick<State, "orgs" | "docs"> & { bankSets?: B
 export function originalsLine(st: Pick<State, "orgs" | "docs"> & { bankSets?: BankSet[] }, s: Shipment, org: string): Bi | undefined {
   const at = originalsAt(st, s);
   if (!at) return undefined;
-  const r = readerOf(s, org), imp = nameOf(st, s.importer, b("the importer", "المستورد"));
+  const r = readerOf(s, org);
   // (the file's bill by its own name: a charter party bill of lading on a bulk file, never "bill of lading" alone)
   const bill = billOn(s), bills = { en: bill.en.replace(/bill of lading$/, "bills of lading") };
   // (the importer reads "your bank"; another party, the importer's bank by name where its view keeps it)
-  const bank = r === "importer" ? b("your bank", "بنككم") : nameOf(st, s.bank, fragment(msg("lead.planOf.89", { owns: { text: imp, owns: true } })));
+  const bank = r === "importer" ? b("your bank", "بنككم") : nameOf(st, s.bank, fragment(msg("lead.planOf.89", { owns: { org: s.importer, owns: true, or: msg("part.importer") } }), { st }));
   const agent = nameOf(st, s.agent, agentOf(st, s));
   // (where they are, as the reader reads it: "you" to the one they are with or go to)
   const said = (where: string, you: boolean) => fragment(msg("bills.originals.where", { at: { key: where }, you: { key: you ? "yes" : "no" }, bill: { text: { en: bills.en, ar: bill.ar } }, bank: { text: bank }, imp: { org: s.importer, or: msg("part.importer") } }), { st });
@@ -144,8 +144,8 @@ export function guaranteeLine(st: Pick<State, "orgs" | "docs">, s: Shipment, org
   const g = s.guarantee, stage = guaranteeStage(s);
   if (!g || !stage) return undefined;
   const bill = billOn(s);
-  const r = readerOf(s, org), imp = nameOf(st, s.importer, b("the importer", "المستورد"));
-  const bank = r === "importer" ? (g.bank ? nameOf(st, g.bank, b("your bank", "بنككم")) : b("your bank", "بنككم")) : nameOf(st, g.bank, fragment(msg("lead.planOf.89", { owns: { text: imp, owns: true } })));
+  const r = readerOf(s, org);
+  const bank = r === "importer" ? (g.bank ? nameOf(st, g.bank, b("your bank", "بنككم")) : b("your bank", "بنككم")) : nameOf(st, g.bank, fragment(msg("lead.planOf.89", { owns: { org: s.importer, owns: true, or: msg("part.importer") } }), { st }));
   const agent = nameOf(st, s.agent, agentOf(st, s));
   const on = { en: fmtDate(g.on, "en"), ar: fmtDate(g.on, "ar") };
   const dated = (at: string) => ({ en: fmtDate(at, "en"), ar: fmtDate(at, "ar") });

@@ -1493,7 +1493,7 @@ const DONE: Record<string, (s: Shipment, st: St, to: string, by: string, now?: n
   // (the original bill handed in for the guarantee, as the importer records it: the agent told what it took and gave back;
   // the importer, as the agent records it, by the command's own words)
   "guarantee.handIn": (s, st, to, by) => { if (to !== s.agent || by !== s.importer) return null;
-    const g = guaranteeBank(s), bank = g ? { org: g, owns: true as const } : { org: "", owns: true as const, or: msg("lead.planOf.89", { owns: { text: shortOf(st, s.importer), owns: true } }) };
+    const g = guaranteeBank(s), bank = g ? { org: g, owns: true as const } : { org: "", owns: true as const, or: msg("lead.planOf.89", { owns: { org: s.importer, owns: true } }) };
     return { title: msg("notice.returnGuarantee.1", { bill: { docType: "BL" }, imp: { org: s.importer }, file: { code: s.id } }), body: msg("notice.returnGuarantee.2", { bank, ref: { code: `${guaranteeOf(s)?.ref ?? ""}` } }) }; },
   // (customs' review is news on the desk alone: no e-mail)
   "customs.review": (s) => ({ title: msg("notice.markReviewed.1", { file: { code: s.id } }), mail: null }),

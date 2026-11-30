@@ -79,7 +79,7 @@ export const billAtBank = (st: St, s: Shipment): Blocker[] => {
   const w = docsWithBank(st, s);
   if (!w) return [];
   const imp = short(st, s.importer, { en: "the importer", ar: "المستورد" });
-  const bank = w.bank ? short(st, w.bank, { en: "the bank", ar: "البنك" }) : renderBi(msg("lead.planOf.89", { owns: { text: imp, owns: true } }));
+  const bank = w.bank ? short(st, w.bank, { en: "the bank", ar: "البنك" }) : renderBi(msg("lead.planOf.89", { owns: { org: s.importer, owns: true, or: msg("part.importer") } }), { st });
   // the collection ended without the importer: the bank sent the documents back to the seller, or released them to the
   // party the seller named, the original bills with them
   if (w.ended) {
@@ -373,7 +373,7 @@ function docsAtBank(st: St, s: Shipment): Blocker[] {
   const w = docsWithBank(st, s);
   if (!w) return [];
   const imp = short(st, s.importer, { en: "the importer", ar: "المستورد" }), sel = short(st, s.exporter, { en: "the seller", ar: "البائع" });
-  const bank = w.bank ? short(st, w.bank, { en: "the bank", ar: "البنك" }) : renderBi(msg("lead.planOf.89", { owns: { text: imp, owns: true } }));
+  const bank = w.bank ? short(st, w.bank, { en: "the bank", ar: "البنك" }) : renderBi(msg("lead.planOf.89", { owns: { org: s.importer, owns: true, or: msg("part.importer") } }), { st });
   if (w.ended) return [holds("bank_documents", msg("decl.bank.ended", { ended: { key: w.ended }, bank: { text: bank }, seller: { text: sel }, sellerOf: { text: sel, owns: true }, imp: { text: imp } }))];
   // the goods taken against the bank's shipping guarantee: declared on the file's copies, the importer undertaking to
   // produce the originals (GCC Common Customs Law Art. 27(1): the invoice within 90 days; Art. 48: the other documents,
