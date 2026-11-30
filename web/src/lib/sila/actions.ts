@@ -3668,10 +3668,10 @@ export function releaseByTelex(st: State, a: Actor, shipId: string, ref = "") {
     "لا يطلب الإفراج البرقي إلا حامل أصول سند الشحن، ما دامت لديه ولا يحمله بنك");
   const no = ref.trim().slice(0, 80);
   s.originals = { ...s.originals!, how: "telex", ...(no ? { ref: no } : {}) };
-  const imp = orgName(st, s.importer), agent = s.agent ? orgName(st, s.agent) : agentOf(st, s);
+  const agent = s.agent ? orgName(st, s.agent) : agentOf(st, s);
   addEvent(s, now(), renderBi(msg("history.releaseByTelex.surrendered", { from: { org: a.org, role: true }, ref: { code: refIn(no) } }), { st, s }), nameOf(st, a));
   const title = fileTitle(s, renderBi(msg("title.releaseByTelex.1", { from: { org: a.org, role: true }, bill: { docType: "BL" } }), { st, s }));
-  tell(st, "bills.telexReleased", { s, by: a.org, title, agent, imp });
+  tell(st, "bills.telexReleased", { s, by: a.org, title, agent });
   audit(st, a, wsOf(st, a.org), renderBi(msg("audit.releaseByTelex.1", { bill: { docType: "BL" }, id: { code: `${s.id}` } }), { st, s }));
 }
 
@@ -4023,11 +4023,10 @@ export function returnOriginals(st: State, a: Actor, shipId: string, courier: st
   need(courier.trim(), "no_courier", "Name the courier", "اذكروا شركة الشحن السريع");
   const back = s.originalsBack!;
   back.sent = { at: now(), by: a.person, courier: courier.trim(), ...(ref.trim() ? { ref: ref.trim() } : {}) };
-  const via = fragment(msg("act.returnOriginals.1", { trim: { code: `${courier.trim()}` }, trim2: { code: ref.trim() ? `${ref.trim()}` : "" } }));
-  const to = orgName(st, back.to);
-  addEvent(s, now(), renderBi(msg("history.returnOriginals.1", { from: { org: a.org, role: true }, to: { org: back.to }, via: { text: via } }), { st, s }), nameOf(st, a));
-  tell(st, "originals.returned", { s, by: a.org, to: back.to, toName: to, via });
-  audit(st, a, wsOf(st, a.org), renderBi(msg("audit.returnOriginals.1", { id: { code: `${s.id}` }, via: { text: via } })));
+  const via = msg("act.returnOriginals.1", { trim: { code: `${courier.trim()}` }, trim2: { code: ref.trim() ? `${ref.trim()}` : "" } });
+  addEvent(s, now(), renderBi(msg("history.returnOriginals.1", { from: { org: a.org, role: true }, to: { org: back.to }, via: { text: fragment(via) } }), { st, s }), nameOf(st, a));
+  tell(st, "originals.returned", { s, by: a.org, to: back.to, via });
+  audit(st, a, wsOf(st, a.org), renderBi(msg("audit.returnOriginals.1", { id: { code: `${s.id}` }, via: { text: fragment(via) } })));
 }
 /** The seller hears which bank collects: its collection instruction names it, and its documents go to it (URC 522 Art. 4;
  * a collection's, told by the act table, act-words.ts "collection.bank", this its words where the table tells it nothing). */
@@ -4869,7 +4868,7 @@ export function recordGuarantee(st: State, a: Actor, shipId: string, ref: string
   addEvent(s, t, renderBi(msg("history.recordGuarantee", { imp: { org: a.org }, bank: { text: bank, owns: true }, day: { date: day }, ref: { code: refIn(theirs) }, named: { key: s.agent ? "yes" : "no" }, agent: { org: s.agent ?? "", role: true }, agentRole: { text: agent }, order: { docType: "DO" }, murabaha: { text: murabahaAgent } }), { st, s }), nameOf(st, a), "banks");
   audit(st, a, "trade", renderBi(msg("audit.recordGuarantee.1", { bank: { text: bank, owns: true }, id: { code: `${s.id}` }, theirs: { code: `${refIn(theirs)}` } })));
   // the agent issues the delivery order against it, and the broker collects it there (the broker isn't told which bank)
-  tell(st, "guarantee.recorded", { s, importer: a.org, bankNamed: !!s.bank, bankName: bank, impName: imp, theirs, ref: refIn(theirs) });
+  tell(st, "guarantee.recorded", { s, importer: a.org, bank: s.bank, theirs, ref: refIn(theirs) });
 }
 
 /**
@@ -4889,7 +4888,7 @@ export function returnGuarantee(st: State, a: Actor, shipId: string) {
   // (the act whole in each title; the line what it was for and what follows)
   // (the agent hears it from the act table: guarantee.handIn)
   // (the importer reads the agent as an Arabic sentence's subject: its part on the file, then its name)
-  tell(st, "guarantee.returned", { s, by: a.org, bank: g.bank, bankJoined: !!g.bank && remindable(st, s, g.bank), bankName: bank, impName: imp, ref: g.ref,
+  tell(st, "guarantee.returned", { s, by: a.org, bank: g.bank, bankJoined: !!g.bank && remindable(st, s, g.bank), ref: g.ref,
     agentName: agent, agentSubject: { en: agent.en, ar: s.agent ? subjAr(st, s, s.agent) : agent.ar } });
 }
 
@@ -5007,7 +5006,7 @@ export function answerCollection(st: State, a: Actor, shipId: string, accept: bo
   s.bank = undefined;
   addEvent(s, t, renderBi(msg("history.answerCollection.3", { bank: { org: a.org }, at: { code: `${at}` }, why: { code: `${why}` } }), { st }), bank, "banks");
   const stray = goods ? edged(fragment(msg("act.answerCollection.1", { bank: { org: a.org } }), { st }), " ", "") : b("", "");
-  tell(st, "collection.declined", { s, bank: a.org, bankName: bank, ref: r, why, goods, stray });
+  tell(st, "collection.declined", { s, bank: a.org, ref: r, why, goods, stray });
   // (its own record of its answer, which the file no longer shows it: its reference and its reason; manual run M9 F97)
   audit(st, a, "trade", renderBi(msg("audit.answerCollection.2", { id: { code: `${s.id}` }, at: { code: `${at}` }, why: { code: `${why}` } })));
 }

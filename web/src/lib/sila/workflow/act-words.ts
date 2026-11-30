@@ -899,11 +899,10 @@ function eblThroughBanks(s: Shipment, st: St, to: string, from: string | undefin
 function creditIn(s: Shipment, st: St, to: string, by: string, amended: boolean): Form | typeof SILENT {
   const doc = to === s.importer ? latestLc(st, s) : undefined, sender = doc?.submittedBy;
   if (!doc || !!amendmentOf(doc) !== amended || !sender || st.orgs?.[sender]?.kind !== "bank") return SILENT;
-  const bank = { ...shortOf(st, sender), org: sender };
   const am = amendmentOf(doc);
-  const title = am ? msg("title.submitDocument.1", { credit: { docType: "LC", short: true }, no: { code: `${am.no}` }, number: { code: `${doc.number}` }, bank: { text: bank } })
-    : msg("title.submitDocument.2", { credit: { docType: "LC", short: true }, number: { code: `${doc.number}` }, bank: { text: bank } });
-  return { title: say(fileTitle(s, renderBi(title, { st: st as never, s }))), body: am ? msg("notice.submitDocument.10", { exporter: { org: s.exporter } }) : msg("notice.submitDocument.11", { bank: { text: bank } }), mail: "update" };
+  const title = am ? msg("title.submitDocument.1", { credit: { docType: "LC", short: true }, no: { code: `${am.no}` }, number: { code: `${doc.number}` }, bank: { org: sender } })
+    : msg("title.submitDocument.2", { credit: { docType: "LC", short: true }, number: { code: `${doc.number}` }, bank: { org: sender } });
+  return { title: say(fileTitle(s, renderBi(title, { st: st as never, s }))), body: am ? msg("notice.submitDocument.10", { exporter: { org: s.exporter } }) : msg("notice.submitDocument.11", { bank: { org: sender } }), mail: "update" };
 }
 /** The letter of credit on the file as it stands: the latest the bank sent, its amendment if it is one. */
 const latestLc = (st: St, s: Shipment): Doc | undefined => { const it = s.checklist.find((i) => i.type === "LC"), id = it ? rowDocId(it) : undefined; return id ? st.docs?.[id] : undefined; };
@@ -1378,14 +1377,13 @@ const DONE: Record<string, (s: Shipment, st: St, to: string, by: string, now?: n
   "guarantee.toBank": (s, st, to) => {
     const g = guaranteeOf(s), bank = g?.bank;
     if (!g || !bank || to !== bank || !st.orgs?.[bank] || !remindable(st as never, s, bank)) return null;
-    const agent = s.agent ? { ...shortOf(st, s.agent), org: s.agent } : agentOf(st as never, s), imp = { ...shortOf(st, s.importer), org: s.importer };
-    return { title: msg("notice.returnGuaranteeToBank.1", { imp: { text: imp }, file: { code: s.id } }), body: msg("notice.returnGuaranteeToBank.2", { bill: { docType: "BL" }, ref: { code: `${g.ref}` }, part2: { text: agent } }), mail: "update" };
+    const agent = s.agent ? { ...shortOf(st, s.agent), org: s.agent } : agentOf(st as never, s);
+    return { title: msg("notice.returnGuaranteeToBank.1", { imp: { org: s.importer }, file: { code: s.id } }), body: msg("notice.returnGuaranteeToBank.2", { bill: { docType: "BL" }, ref: { code: `${g.ref}` }, part2: { text: agent } }), mail: "update" };
   },
   "guarantee.cancel": (s, st, to, by) => {
     const g = guaranteeOf(s);
     if (!g || to !== s.importer) return null;
-    const bank = { ...shortOf(st, by), org: by };
-    return { title: msg("notice.cancelGuarantee.1", { bank: { text: bank }, file: { code: s.id } }), ...(g.ref ? { body: msg("notice.bankReleased.2", { trim: { code: `${g.ref}` } }) } : {}), mail: "update" };
+    return { title: msg("notice.cancelGuarantee.1", { bank: { org: by }, file: { code: s.id } }), ...(g.ref ? { body: msg("notice.bankReleased.2", { trim: { code: `${g.ref}` } }) } : {}), mail: "update" };
   },
   // (the seller's instruction to the collecting bank, on the unpaid documents or the goods consigned to it: the bank)
   "unpaid.instruct": (s, st, to, by) => {
@@ -1418,8 +1416,7 @@ const DONE: Record<string, (s: Shipment, st: St, to: string, by: string, now?: n
   "murabaha.sell": (s, st, to) => {
     const sold = financingSold(s), bank = s.bank;
     if (!sold || !bank || to !== s.importer || sold.recordedBy !== bank) return null;
-    const named = { ...shortOf(st, bank), org: bank };
-    return { title: msg("notice.recordMurabahaSale.1", { bank: { text: named }, file: { code: s.id } }), body: msg("notice.recordMurabahaSale.2", { part2: { code: refIn(sold.ref) } }), mail: "update", href: `/trade/shipment/?id=${s.id}` };
+    return { title: msg("notice.recordMurabahaSale.1", { bank: { org: bank }, file: { code: s.id } }), body: msg("notice.recordMurabahaSale.2", { part2: { code: refIn(sold.ref) } }), mail: "update", href: `/trade/shipment/?id=${s.id}` };
   },
   // (the credit asked of the bank: it hears it from the importer's request for it, the documents it asks of the bank, as
   // every document asked is told: actions.ts shareWithBank)
@@ -1483,8 +1480,8 @@ const DONE: Record<string, (s: Shipment, st: St, to: string, by: string, now?: n
   "collection.take": (s, st, to) => {
     const c = collectingOf(s), bank = s.bank;
     if (!c || !bank || collectingAnswer(s) !== "accepted" || (to !== s.importer && to !== s.exporter) || !st.orgs?.[to]) return null;
-    const r = c.ref ?? "", goods = holdingBank(s) === bank && !holdReleased(s), named = { ...shortOf(st, bank), org: bank };
-    return { title: msg("notice.answerCollection.1", { bank: { text: named }, file: { code: s.id } }), mail: "update",
+    const r = c.ref ?? "", goods = holdingBank(s) === bank && !holdReleased(s);
+    return { title: msg("notice.answerCollection.1", { bank: { org: bank }, file: { code: s.id } }), mail: "update",
       body: msg("notice.answerCollection.2", { r: { key: r ? "yes" : "no" }, ref: { code: r }, you: { key: to === s.exporter ? "yes" : "no" }, owed: { key: s.collectionTerms ? "no" : "yes" }, seller: { org: s.exporter }, sellers: { org: s.exporter, owns: true }, goods: { key: goods ? "yes" : "no" } }) };
   },
   "set.originals": (s, st, to, by) => originalsNews(st, s, to, by, "sent"),
@@ -1496,8 +1493,8 @@ const DONE: Record<string, (s: Shipment, st: St, to: string, by: string, now?: n
   // (the original bill handed in for the guarantee, as the importer records it: the agent told what it took and gave back;
   // the importer, as the agent records it, by the command's own words)
   "guarantee.handIn": (s, st, to, by) => { if (to !== s.agent || by !== s.importer) return null;
-    const imp = { ...shortOf(st, s.importer), org: s.importer }, bank = guaranteeBank(s) ? { ...shortOf(st, guaranteeBank(s)!), org: guaranteeBank(s)! } : fragment(msg("lead.planOf.89", { owns: { text: imp, owns: true } }));
-    return { title: msg("notice.returnGuarantee.1", { bill: { docType: "BL" }, imp: { text: imp }, file: { code: s.id } }), body: msg("notice.returnGuarantee.2", { bank: { text: bank, owns: true }, ref: { code: `${guaranteeOf(s)?.ref ?? ""}` } }) }; },
+    const g = guaranteeBank(s), bank = g ? { org: g, owns: true as const } : { org: "", owns: true as const, or: msg("lead.planOf.89", { owns: { text: shortOf(st, s.importer), owns: true } }) };
+    return { title: msg("notice.returnGuarantee.1", { bill: { docType: "BL" }, imp: { org: s.importer }, file: { code: s.id } }), body: msg("notice.returnGuarantee.2", { bank, ref: { code: `${guaranteeOf(s)?.ref ?? ""}` } }) }; },
   // (customs' review is news on the desk alone: no e-mail)
   "customs.review": (s) => ({ title: msg("notice.markReviewed.1", { file: { code: s.id } }), mail: null }),
   // (customs' desk hears who files it; the importer, the agencies' decisions with it)
