@@ -1,4 +1,5 @@
 import { spellOut } from "./spell";
+import { msg, renderBi } from "./msg";
 import type { Bi } from "../i18n";
 import { type Cite, cite, citeText } from "./law";
 import { CARRIAGE_TYPES } from "./catalog";
@@ -76,17 +77,17 @@ export type Desk = {
 
 const rule = (when: Bi, then: Bi, cs: Cite[]): PlanRule => ({ when, then, cite: cs, basis: citeText(cs) });
 /** an agency as a sentence names it: in full, with the abbreviation it goes by */
-const called = (o: { name?: Bi; short: Bi }) => (!o.name || o.short.en === o.name.en || o.short.en.includes("(") ? o.short : { en: `${o.name.en} (${o.short.en})`, ar: o.name.ar });
+export const called = (o: { name?: Bi; short: Bi }) => (!o.name || o.short.en === o.name.en || o.short.en.includes("(") ? o.short : { en: `${o.name.en} (${o.short.en})`, ar: o.name.ar });
 
 const RELEASED = b("Released", "أُفرج عنها");
 const REFUSED = b("Refused", "مرفوضة");
 const SAMPLED = b("Samples for the lab; goods held until the results", "عينات للمختبر، وتُحجز البضاعة حتى ظهور النتائج");
 
 /** A body's ban, from its circular: the goods can't come in (any desk whose circulars carry measures). */
-const banStep = (body: Bi, then: Bi, cs: Cite[]): Step => ({ if: "ban", rule: rule(b(`A ${body.en} ban covers the goods or their origin`, `قرار حظر من ${body.ar} يشمل البضاعة أو منشأها`), then, cs) });
+const banStep = (body: Bi, then: Bi, cs: Cite[]): Step => ({ if: "ban", rule: rule(renderBi(msg("desk.banCovers", { body: { text: body } })), then, cs) });
 /** A body's measure sampling every consignment of the goods. */
 const everyStep = (body: Bi, cs: Cite[]): Step => ({ if: "every-sampled", path: "sample", set: true, required: SAMPLED,
-  rule: rule(b(`A ${body.en} measure has every consignment of the goods sampled`, `إجراء من ${body.ar} يقضي بسحب عينات من كل إرسالية من هذه البضاعة`), SAMPLED, cs) });
+  rule: rule(renderBi(msg("desk.everySampled", { body: { text: body } })), SAMPLED, cs) });
 
 export const DESK: Record<string, Desk> = {
   pafn: {
@@ -111,7 +112,7 @@ export const DESK: Record<string, Desk> = {
     ],
     checks: [{ kind: "pafn", label: b("Resolution 6/2023's documents", "مستندات القرار 6/2023"), cite: art6("15", "19", "54") }],
     // (Art. 18 items 6–7: the original health certificate, and the halal certificate where the goods need one)
-    decides: (o, s) => { const halal = s.checklist.some((i) => i.type === "HALAL"); return { en: `${called(o).en} decides on the declaration in its own system; its Imported Food Department takes the original health${halal ? " and halal" : ""} certificates.`, ar: `تبتّ ${called(o).ar} في البيان في نظامها، وتتسلّم إدارة الأغذية المستوردة فيها أصول الشهادات الصحية${halal ? " وشهادات الحلال" : ""}.` }; },
+    decides: (o, s) => renderBi(msg("desk.decidesFood", { o: { text: called(o) }, halal: { key: s.checklist.some((i) => i.type === "HALAL") ? "yes" : "no" } })),
   },
 
   pai: {
@@ -135,7 +136,7 @@ export const DESK: Record<string, Desk> = {
     always: [{ text: b("Customs refers the consignment to the Conformity Unit of the Public Authority for Industry (PAI); its Certificate of Conformity or Clearance Approval comes before final customs clearance", "تحيل الجمارك الإرسالية إلى وحدة المطابقة بالهيئة؛ وشهادة المطابقة أو موافقة الإفراج شرط للإفراج الجمركي النهائي"), cite: ks("4") }],
     checks: [{ kind: "pai", label: b("The inspection report", "تقرير الفحص"), cite: ks("1", "3", "4") }],
     // (KUCAS §4: on the application made on PAI's portal with the declaration's details, the inspection report's and the undertakings)
-    decides: (o) => ({ en: `${called(o).en} decides in its own system on the application made on its portal with the declaration's details.`, ar: `تبتّ ${called(o).ar} في نظامها في الطلب المقدَّم على بوابتها ببيانات البيان الجمركي.` }),
+    decides: (o) => renderBi(msg("desk.decidesPortal", { o: { text: called(o) } })),
   },
 
   paaf: {
@@ -174,7 +175,7 @@ export const DESK: Record<string, Desk> = {
       { kind: "before-shipping", doc: "PHYTO", label: b("Phytosanitary certificate issued before the goods shipped", "شهادة الصحة النباتية صادرة قبل شحن البضاعة"), cite: agri("15") },
       { kind: "entry", label: b("Live animals enter at a post with a veterinary quarantine", "الحيوانات الحية تدخل من منفذ فيه محجر بيطري"), cite: vetReg("5") },
     ],
-    decides: (o) => ({ en: `${called(o).en} decides at the point of entry in its own system: its veterinary or agricultural quarantine releases the goods on the import permit and the exporting country's certificate.`, ar: `تبتّ ${called(o).ar} في نقطة الدخول في نظامها: يُفرج حجرها البيطري أو الزراعي عن البضاعة على إذن الاستيراد وشهادة بلد التصدير.` }),
+    decides: (o) => renderBi(msg("desk.decidesAtEntry", { o: { text: called(o) } })),
   },
 
   moh: {
@@ -211,7 +212,7 @@ export const DESK: Record<string, Desk> = {
       { kind: "covers-batches", doc: "COA", label: b("Certificate of analysis covers every batch shipped", "شهادة التحليل تشمل كل تشغيلة مشحونة"), cite: moh("3") },
       { kind: "on-file", doc: "RELREQ", label: b("The agent's undertaking not to circulate the products before permission", "تعهد الوكيل بعدم تداول المنتجات قبل التصريح"), cite: moh("3") },
     ],
-    decides: (o) => ({ en: `${called(o).en} releases the invoice in its own system once it matches the registration; the goods go to the licensed warehouse and stay there until it permits their circulation.`, ar: `تُفرج ${called(o).ar} عن الفاتورة في نظامها متى طابقت التسجيل؛ وتنقل البضاعة إلى المستودع المرخص وتبقى فيه حتى تصرّح بتداولها.` }),
+    decides: (o) => renderBi(msg("desk.releasesInvoice", { o: { text: called(o) } })),
   },
 
   epa: {
@@ -236,7 +237,7 @@ export const DESK: Record<string, Desk> = {
       { kind: "in-force", doc: "CHEM", label: b("Import licence in force when the goods arrive", "ترخيص الاستيراد ساري عند وصول البضاعة"), cite: [...epa("23"), ...epaRelease] },
       { kind: "on-file", doc: "SDS", label: b("A safety data sheet for each chemical product", "صحيفة بيانات السلامة لكل منتج كيميائي"), cite: epaRelease },
     ],
-    decides: (o) => ({ en: `${called(o).en} matches the invoice to the import licence and signs it; customs releases on the signed invoice.`, ar: `تطابق ${called(o).ar} الفاتورة مع ترخيص الاستيراد وتوقّعها؛ وتُفرج الجمارك على الفاتورة الموقّعة.` }),
+    decides: (o) => renderBi(msg("desk.signsInvoice", { o: { text: called(o) }, licence: { docType: "IL" } })),
   },
 
   citra: {
@@ -257,7 +258,7 @@ export const DESK: Record<string, Desk> = {
       { kind: "covers-models", doc: "TYPE", label: b("Type approval covers the models on the invoice", "شهادة اعتماد النوع تشمل الطرازات الواردة في الفاتورة"), cite: citra("11") },
       { kind: "in-force", doc: "TYPE", label: b("Type approval in force when the goods arrive", "شهادة اعتماد النوع سارية عند وصول البضاعة"), cite: citra("11") },
     ],
-    decides: (o) => ({ en: `${called(o).en} decides in its own system on the type approval it issued.`, ar: `تبتّ ${called(o).ar} في نظامها على شهادة اعتماد النوع التي أصدرتها.` }),
+    decides: (o) => renderBi(msg("desk.decidesTypeApproval", { o: { text: called(o) } })),
   },
 };
 

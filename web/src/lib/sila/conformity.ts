@@ -1,7 +1,7 @@
 import { msg, renderBi, fragment } from "./msg";
 import { spellOut, spelled } from "./spell";
 import type { Bi } from "../i18n";
-import { fmtDate, kwDay } from "../format";
+import { kwDay } from "../format";
 import { agencyLines, kucasClass, lineRisk, measuresFor, regimeOf } from "./agency";
 import { authority, BODY, type BodyId, bodyName, bodyShort, citeText, DESKS, INSTRUMENT } from "./law";
 import { DOC, docRef, HALAL_HS, onList } from "./catalog";
@@ -112,7 +112,6 @@ export type Standing = { group: Group; lines: Line[]; missing: Proof[]; onFile: 
 /** The consignment as a whole (KUCAS: one technical inspection report per consignment), then each kind of goods. */
 export type Conformity = { consignment?: { missing?: Proof; onFile?: Proof }; groups: Standing[] };
 
-const de = (iso?: string) => (iso ? fmtDate(iso, "en") : ""), da = (iso?: string) => (iso ? fmtDate(iso, "ar") : "");
 const yearsAfter = (iso: string, n: number) => { const d = new Date(iso); d.setUTCFullYear(d.getUTCFullYear() + n); return d.toISOString(); };
 
 /** A file's goods lines as the tariff has them, for the requirements' triggers. */
@@ -180,10 +179,10 @@ export function standingOf(st: State, s: Shipment, o: Org): Conformity {
     if (group.scheme === "gmark") {
       const g = docOf(st, s, "GTEC");
       const lapsed = g?.validUntil && kwDay(g.validUntil) < kwDay(arrival);
-      if (g && !lapsed) onFile.push({ doc: "GTEC", what: b(`G-mark certificate ${g.number}`, `شهادة علامة G ${g.number}`),
-        detail: b([g.issuingBody?.en, g.validUntil && `valid to ${de(g.validUntil)}`].filter(Boolean).join(" · "), [g.issuingBody?.ar, g.validUntil && `سارية حتى ${da(g.validUntil)}`].filter(Boolean).join(" · ")) });
+      if (g && !lapsed) onFile.push({ doc: "GTEC", what: renderBi(msg("check.doc", { doc: { doc: g.id, numbered: true } }), { st, s }),
+        detail: renderBi(msg("conformity.bodyValidTo", { hasBody: { key: g.issuingBody ? "yes" : "no" }, body: { text: g.issuingBody ?? b("", "") }, both: { key: g.issuingBody && g.validUntil ? "yes" : "no" }, until: { date: g.validUntil } })) });
       else missing.push({ doc: "GTEC", what: b("G-mark certificate", "شهادة علامة G"),
-        detail: lapsed ? b(`${g!.number} expired on ${de(g!.validUntil)}`, `${g!.number} انتهت في ${da(g!.validUntil)}`) : undefined });
+        detail: lapsed ? renderBi(msg("conformity.expiredOn", { fem: { key: "yes" }, number: { code: `${g!.number}` }, on: { date: g!.validUntil } })) : undefined });
       const ok = !missing.length;
       return { group, lines, missing, onFile, tests: ok ? "if-sampled" as const : "needed" as const,
         testing: ok ? b("No test needed.", "لا يلزم اختبار.") : b("Can't be sold without it.", "لا يجوز بيعها دونها.") };
@@ -195,10 +194,10 @@ export function standingOf(st: State, s: Shipment, o: Org): Conformity {
     if (group.scheme === "kucas" || group.scheme === "gcc") {
       const ter = tir?.ter;
       const until = ter ? yearsAfter(ter.tested, ter.cb ? 3 : 2) : undefined;
-      if (ter && until && kwDay(until) >= kwDay(arrival)) onFile.push({ doc: "KTIR", what: b(`${ter.cb ? "CB certificate" : "Lab test report"} ${ter.number}`, `${ter.cb ? "شهادة CB" : "تقرير اختبار"} ${ter.number}`),
-        detail: b(`Valid to ${de(until)}`, `ساري حتى ${da(until)}`) });
+      if (ter && until && kwDay(until) >= kwDay(arrival)) onFile.push({ doc: "KTIR", what: renderBi(msg("conformity.terNumbered", { cb: { key: ter.cb ? "yes" : "no" }, scheme: { code: "CB" }, number: { code: `${ter.number}` } })),
+        detail: renderBi(msg("conformity.terValidTo", { until: { date: until } })) });
       else missing.push({ doc: "KTIR", what: group.scheme === "gcc" ? b("GCC certificate or lab test report", "شهادة خليجية أو تقرير اختبار") : b("Lab test report or CB certificate", "تقرير اختبار أو شهادة CB"),
-        detail: ter ? b(`${ter.number} expired on ${de(until)}`, `${ter.number} انتهى في ${da(until)}`) : undefined });
+        detail: ter ? renderBi(msg("conformity.expiredOn", { fem: { key: "no" }, number: { code: `${ter.number}` }, on: { date: until } })) : undefined });
       const ok = !missing.length;
       return { group, lines, missing, onFile, tests: ok ? "if-sampled" as const : "needed" as const,
         testing: ok ? sampled() : b("Test needed: PAI tests a sample on arrival.", "يلزم اختبار: تختبر هيئة الصناعة عينة عند الوصول.") };
@@ -211,12 +210,12 @@ export function standingOf(st: State, s: Shipment, o: Org): Conformity {
     }
     // food: the documents are the proof; sampling by risk, PAFN's decision
     const hc = docOf(st, s, "HEALTH");
-    if (hc) onFile.push({ doc: "HEALTH", what: b(`Health certificate ${hc.number}`, `الشهادة الصحية ${hc.number}`),
+    if (hc) onFile.push({ doc: "HEALTH", what: renderBi(msg("check.doc", { doc: { doc: hc.id, numbered: true } }), { st, s }),
       ...(hc.issuingBody ? { detail: hc.issuingBody } : {}) });
     else missing.push({ doc: "HEALTH", what: b("Health certificate", "الشهادة الصحية") });
     if (lines.some((l) => halalGoods(l.hs))) {
       const h = docOf(st, s, "HALAL");
-      if (h) onFile.push({ doc: "HALAL", what: b(`Halal certificate ${h.number}`, `شهادة الحلال ${h.number}`) });
+      if (h) onFile.push({ doc: "HALAL", what: renderBi(msg("check.doc", { doc: { doc: h.id, numbered: true } }), { st, s }) });
       else missing.push({ doc: "HALAL", what: b("Halal certificate", "شهادة حلال") });
     }
     // the other documents PAFN's rules ask of these goods (temperature records, PAAF's permit for fish, the Sudan-dye
@@ -233,9 +232,9 @@ export function standingOf(st: State, s: Shipment, o: Org): Conformity {
     // for the food provides for it (Art. 35)
     const either = b("samples for the lab after the visual inspection, or the visual inspection alone where PAFN's risk programme for the food provides for it.", "عينات للمختبر بعد الفحص الظاهري، أو الاكتفاء بالفحص الظاهري حيث ينص على ذلك برنامج الهيئة لدرجة خطورة الغذاء.");
     const testing = every ? b("Samples from every shipment (a PAFN measure on these goods); the food held until the results.", "عينات من كل شحنة (إجراء من الهيئة على هذه البضاعة)، ويُتحفظ على الغذاء حتى ظهور النتائج.")
-      : top.risk === "high" ? b(`High risk: samples for the lab; the food held until the results. ${sentence(top.reason.en)}`, `خطورة عالية: عينات للمختبر، ويُتحفظ على الغذاء حتى ظهور النتائج. ${sentence(top.reason.ar)}`)
+      : top.risk === "high" ? renderBi(msg("conformity.highRisk", { reason: { text: { en: sentence(top.reason.en), ar: sentence(top.reason.ar) } } }))
         : top.risk === "unset" ? spelled(renderBi(msg("conformity.standingOf.9", { either: { text: either } })))
-          : b(`${top.risk === "medium" ? "Medium" : "Low"} risk: ${either.en}`, `خطورة ${top.risk === "medium" ? "متوسطة" : "منخفضة"}: ${either.ar}`);
+          : renderBi(msg("conformity.riskLevel", { level: { key: top.risk === "medium" ? "medium" : "low" }, either: { text: either } }));
     return { group, lines, missing, onFile, testing, tests: "if-sampled" as const, ...(every || top.risk === "high" ? { held: true as const } : {}) };
   });
   return { consignment, groups };

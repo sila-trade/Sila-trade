@@ -100,7 +100,7 @@ export function agencyStatusWords(st: State, s: Shipment, org: Org, now: number 
   const o = side?.outcome;
   // a re-test isn't the outcome yet: the agency records another once the result is in
   const final = o && finalFor(org, o.kind) ? o : undefined;
-  if (final) { const n = outcomeShort(org, final.kind); return fragment(msg("agency.agencyStatusWords.1", { n: { text: n }, at: { date: final.at }, ref: { text: { en: `${final.ref}`, ar: `${final.ref}` } } })); }
+  if (final) { const n = outcomeShort(org, final.kind); return fragment(msg("agency.agencyStatusWords.1", { n: { text: n }, at: { date: final.at }, ref: { text: { en: String(final.ref), ar: String(final.ref) } } })); }
   // a release under undertaking or a re-test stands until the final outcome, even recorded before the goods arrived
   if (o) { const n = outcomeName(org, o.kind); return fragment(msg("agency.agencyStatusWords.2", { n: { text: n }, ref: { code: `${o.ref}` } })); }
   // what the outcome usually waits for (procedure.ts): the goods here

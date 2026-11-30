@@ -5,7 +5,7 @@ import { agenciesOn, agencyDeskActs, agencyPreview, clock } from "./env";
 import { type Bi, arFem, lowerFirst, unitIn } from "../i18n";
 import { docOf, hasArrived, isDeclared, isOpen, landIn, measuresOn, RELEASED_BY, shipped, CHECK } from "./engine";
 import { PERIODS } from "./periods";
-import { DESK, type Desk, type DeskCheck, GERMPLASM, MEDICAL_DEVICES, PLAN_RULES, type Step, VET_POSTS } from "./desk";
+import { called, DESK, type Desk, type DeskCheck, GERMPLASM, MEDICAL_DEVICES, PLAN_RULES, type Step, VET_POSTS } from "./desk";
 export { PLAN_RULES } from "./desk";
 import { approvedBody, DOC, GMARK_LIST2, HALAL_HS, MEAT_HS, onList, POSTS, VEHICLES } from "./catalog";
 import { LIVE_ANIMALS } from "./regulation/lists";
@@ -15,8 +15,6 @@ import { authoritiesOf, authority, authorityOf, type BodyId, bodyName, bodyOf, t
 import { dotted, goodsName, lineOf } from "./tariff";
 import { finalOutcome, type AgencyPath, type AgencySide, type ChecklistItem, type DocType, type Line, type Measure, type Org, type Outcome, type Shipment, type State } from "./types";
 
-/** an agency as a sentence names it: in full, with the abbreviation it goes by (the Public Authority for Food and Nutrition (PAFN)) */
-const called = (o: { name?: Bi; short: Bi }) => (!o.name || o.short.en === o.name.en || o.short.en.includes("(") ? o.short : { en: `${o.name.en} (${o.short.en})`, ar: o.name.ar });
 
 
 // initials of a body spelled out the first time a text uses them (spell.ts)
