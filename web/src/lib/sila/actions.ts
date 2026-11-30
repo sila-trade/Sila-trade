@@ -2080,7 +2080,6 @@ export function handOver(st: State, a: Actor, shipId: string, to: string | NewPa
   const asked = new Set(mine.flatMap((r) => r.keys));
   const sent = s.checklist.filter((i) => isOpen(i) && !i.doc && sendsFor(s, { org: id!, person: "" }, i) && !heldBack(st, s, i) && (!mine.length || asked.has(i.key))).map((i) => i.key);
   requestOf(st, s, id!, a.org, sent);
-  const them = orgName(st, id!);
   // (none asked yet: told what they wait for, never "0 documents to send", manual run E2)
   const wait = heldOn(st, s, id!);
   if (sent.length) askHanded(st, s, a.org, id!, sent);
@@ -2088,7 +2087,7 @@ export function handOver(st: State, a: Actor, shipId: string, to: string | NewPa
   addEvent(s, now(), chosen ? renderBi(msg("history.handOver.some", { from: { org: a.org, role: true }, count: { n: chosen.length }, them: { org: id!, role: true } }), { st, s })
     : renderBi(msg("history.handOver.all", { from: { org: a.org, role: true }, them: { org: id!, role: true } }), { st, s }), nameOf(st, a));
   tellParties(st, s, [a.org, id!], msg("notice.handOver.3", { them: { org: id!, role: true }, from: { org: a.org }, file: { code: s.id } }), renderBi(msg("act.handOver.line", { some: { key: chosen ? "yes" : "no" }, docs: { text: chosen ? { en: String(chosen.length), ar: countOf("document", chosen.length, "obj").ar } : b("", "") }, from: { org: a.org } }), { st }));
-  audit(st, a, wsOf(st, a.org), renderBi(msg("audit.handOver.1", { id: { code: `${s.id}` }, them: { text: them } })));
+  audit(st, a, wsOf(st, a.org), renderBi(msg("audit.handOver.1", { id: { code: `${s.id}` }, them: { org: id! } }), { st }));
 }
 
 /** A company another handed its documents to is asked for those it sends for it, as it gives them over (handOver). */
@@ -2474,7 +2473,7 @@ export function transferEbl(st: State, a: Actor, shipId: string, docId: string, 
     // a straight bill passes by hand, unendorsed
     : doc.ebl.form === "straight" ? renderBi(msg("act.transferEbl.2", { from: { org: a.org }, toName: { org: to }, trim: { code: ref.trim() ? `${ref.trim()}` : "" } }), { st })
     : hand ? fragment(msg("act.transferEbl.3", { from: { org: a.org }, toName: { org: to }, trim: { code: ref.trim() ? `${ref.trim()}` : "" } }), { st })
-    : fragment(msg("act.transferEbl.4", { from: { text: orgName(st, a.org) }, toName: { text: orgName(st, to) }, trim: { code: ref.trim() ? `${ref.trim()}` : "" } }));
+    : fragment(msg("act.transferEbl.4", { from: { org: a.org }, toName: { text: orgName(st, to) }, trim: { code: ref.trim() ? `${ref.trim()}` : "" } }), { st });
   addEvent(s, t, said, nameOf(st, a), st.orgs[a.org]?.kind === "bank" || st.orgs[to]?.kind === "bank" ? "banks" : undefined);
   // (the eBL reaching the importer outside the banks completes the sale's handing over, whoever passed it: the seller, or a
   // bank the goods were consigned to on a file no longer paid through the banks)
@@ -4023,11 +4022,11 @@ export function returnOriginals(st: State, a: Actor, shipId: string, courier: st
   need(courier.trim(), "no_courier", "Name the courier", "اذكروا شركة الشحن السريع");
   const back = s.originalsBack!;
   back.sent = { at: now(), by: a.person, courier: courier.trim(), ...(ref.trim() ? { ref: ref.trim() } : {}) };
-  const via = fragment(msg("act.returnOriginals.1", { trim: { code: `${courier.trim()}` }, trim2: { code: ref.trim() ? `${ref.trim()}` : "" } }));
+  const by = msg("act.returnOriginals.1", { trim: { code: `${courier.trim()}` }, trim2: { code: ref.trim() ? `${ref.trim()}` : "" } }), via = fragment(by);
   const to = orgName(st, back.to);
-  addEvent(s, now(), renderBi(msg("history.returnOriginals.1", { from: { org: a.org, role: true }, to: { org: back.to }, via: { text: via } }), { st, s }), nameOf(st, a));
+  addEvent(s, now(), renderBi(msg("history.returnOriginals.1", { from: { org: a.org, role: true }, to: { org: back.to }, via: { msg: by } }), { st, s }), nameOf(st, a));
   tell(st, "originals.returned", { s, by: a.org, to: back.to, toName: to, via });
-  audit(st, a, wsOf(st, a.org), renderBi(msg("audit.returnOriginals.1", { id: { code: `${s.id}` }, via: { text: via } })));
+  audit(st, a, wsOf(st, a.org), renderBi(msg("audit.returnOriginals.1", { id: { code: `${s.id}` }, via: { msg: by } })));
 }
 /** The seller hears which bank collects: its collection instruction names it, and its documents go to it (URC 522 Art. 4;
  * a collection's, told by the act table, act-words.ts "collection.bank", this its words where the table tells it nothing). */
@@ -4529,7 +4528,7 @@ export function sendSetOriginals(st: State, a: Actor, shipId: string, setId: str
     set.short!.sent = { at: t, by: a.person, courier: courier.trim().slice(0, 80), ...(tracking ? { ref: tracking } : {}) };
     addEvent(s, t, renderBi(msg("history.sendSetOriginals.1", { seller: { org: a.org }, bank: { text: bank }, id: { code: `${set.id}` }, list: { text: list }, via: { text: via } }), { st }), nameOf(st, a), "banks");
     tell(st, "short.sent", { s, bank: set.to!, seller: a.org, set: set.id, list, via });
-    audit(st, a, wsOf(st, a.org), renderBi(msg("audit.sendSetOriginals.1", { bank: { text: bank }, id: { code: `${set.id}` } })));
+    audit(st, a, wsOf(st, a.org), renderBi(msg("audit.sendSetOriginals.1", { bank: { org: set.to! }, id: { code: `${set.id}` } }), { st }));
     return;
   }
   // (under eUCP the paper goes beside the presentation in Sila, which the bank may examine without waiting for it; its
@@ -4538,7 +4537,7 @@ export function sendSetOriginals(st: State, a: Actor, shipId: string, setId: str
   set.originalsSent = { at: t, by: a.person, courier: courier.trim().slice(0, 80), ...(tracking ? { ref: tracking } : {}), ...(electronic ? { beside: true as const } : {}) };
   addEvent(s, t, renderBi(msg("history.sendSetOriginals.2", { seller: { org: a.org }, id: { code: `${set.id}` }, bank: { text: bank }, via: { text: via } }), { st }), nameOf(st, a), "banks");
   // (the bank and the importer hear it from the act table: set.originals)
-  audit(st, a, wsOf(st, a.org), renderBi(msg("audit.sendSetOriginals.2", { id: { code: `${set.id}` }, bank: { text: bank } })));
+  audit(st, a, wsOf(st, a.org), renderBi(msg("audit.sendSetOriginals.2", { id: { code: `${set.id}` }, bank: { org: set.to! } }), { st }));
 }
 
 /**
@@ -4805,10 +4804,9 @@ export function instructCollection(st: State, a: Actor, shipId: string, setId: s
     ...(kind === "deliver" ? { to, ...(against !== undefined ? { against } : {}), ...(drawee ? { drawee: true as const } : {}) } : {}) };
   if (kind === "amend") set.amended = { ...(amount !== undefined ? { amount } : {}), ...(terms.waiveCharges ? { waiveCharges: true } : {}), at: t, by: a.person };
   const what = instructionWhat(st, s, set, set.instruction);
-  const bank = orgName(st, set.to!);
   addEvent(s, t, renderBi(note.trim() ? msg("history.instructCollection.note", { seller: { org: a.org }, bank: { org: set.to! }, what: { text: what }, note: { code: note.trim() } }) : msg("history.instructCollection.1", { seller: { org: a.org }, bank: { org: set.to! }, what: { text: what } }), { st }), nameOf(st, a), "banks");
   tell(st, "unpaid.instructed", { s, bank: set.to!, seller: a.org, what, set: set.id, note: note.trim() });
-  audit(st, a, wsOf(st, a.org), renderBi(msg("audit.instructCollection.1", { bank: { text: bank }, id: { code: `${set.id}` }, what: { text: what } })));
+  audit(st, a, wsOf(st, a.org), renderBi(msg("audit.instructCollection.1", { bank: { org: set.to! }, id: { code: `${set.id}` }, what: { text: what } }), { st }));
 }
 
 /**
@@ -5991,7 +5989,7 @@ function checkLicence(st: State, p: Person) {
   const id = uid("KYB");
   st.verifications.unshift({ id, org: p.org, person: p.id, at: now(), state: "pending_review", evidence: [
     { label: b("Customs broker licence", "رخصة التخليص الجمركي"), ok: null, note: fragment(msg("act.registerCompany.2", { trim: { code: `${p.licence ?? ""}` } })) },
-    { label: b("Added by", "أضافه"), ok: true, note: renderBi(msg("act.checkLicence.2", { o: { text: o.short } }), { st }) },
+    { label: b("Added by", "أضافه"), ok: true, note: renderBi(msg("act.checkLicence.2", { o: { org: o.id } }), { st }) },
   ] });
   p.checking = id;
   tell(st, "licence.toCheck", { short: o.short, person: p.name });
@@ -6285,7 +6283,7 @@ export function deleteAccountOf(st: State, a: Actor, personId: string, reason: s
   const o = st.orgs[p.org];
   leavesBehind(st, p, "theirs");
   seatEnds(st, p);
-  audit(st, a, "admin", renderBi(msg("audit.deleteAccountOf.1", { p: { text: p.name, owns: true }, o: { text: o.short }, why: { code: `${why}` } }), { st }));
+  audit(st, a, "admin", renderBi(msg("audit.deleteAccountOf.1", { p: { text: p.name, owns: true }, o: { org: o.id }, why: { code: `${why}` } }), { st }));
 }
 
 /**
@@ -7299,7 +7297,7 @@ export function planAgency(st: State, a: Actor, shipId: string, path: AgencyPath
   need(!until || kwDay(until) >= kwDay(booking!.on), "until_before", "The quarantine ends on or after the day it starts", "ينتهي الحجر في يوم بدئه أو بعده");
   side.booked = booking ? { on: booking.on, kind: bookingKind(path), place: booking.place, by: a.person, at: now(),
     ...(ref ? { ref } : {}), ...(units?.length ? { units } : {}), ...(inspector ? { inspector } : {}), ...(booking.cold ? { cold: true } : {}), ...(until ? { until } : {}) } : undefined;
-  const what = fragment(msg("act.planAgency.1", { o: { text: o.short }, path: { text: pathName(o, path), noun: true }, on: { date: booking?.on }, place: { text: booking ? booking.place : { en: "", ar: "" } }, booking: { key: booking ? "yes" : "no" } }), { st });
+  const what = fragment(msg("act.planAgency.1", { o: { org: o.id }, path: { text: pathName(o, path), noun: true }, on: { date: booking?.on }, place: { text: booking ? booking.place : { en: "", ar: "" } }, booking: { key: booking ? "yes" : "no" } }), { st });
   addEvent(s, now(), again ? renderBi(msg("history.planAgency.1", { what: { text: what } })) : what, deskActor(o), deskAudience());
   if (agenciesAct()) tellImporter(st, s, fileTitle(s, renderBi(msg("title.planCheck.1", { org: { org: a.org }, again: { key: again ? "yes" : "no" } }), { st })), what, "update");
   audit(st, a, "agency", what);
@@ -7503,10 +7501,10 @@ export function decideAlert(st: State, a: Actor, org: string, alert: string, cle
     const on = usListsOf(al);
     for (const s of st.shipments) if (partiesOf(s).includes(org)) {
       recheck(st, s);
-      tellParties(st, s, org, msg("notice.decideAlert.1", { short: { text: o.short }, on: { text: on }, file: { code: s.id } }),
+      tellParties(st, s, org, msg("notice.decideAlert.1", { short: { org: o.id }, on: { text: on }, file: { code: s.id } }),
         msg("notice.decideAlert.2"), "update");
     }
-    audit(st, a, "admin", renderBi(msg("audit.decideAlert.1", { short: { text: o.short }, on: { text: on }, note: { code: `${note}` } }), { st }));
+    audit(st, a, "admin", renderBi(msg("audit.decideAlert.1", { short: { org: o.id }, on: { text: on }, note: { code: `${note}` } }), { st }));
     return;
   }
   if (!clear) o.suspended = { at: now(), reason: note };
@@ -7514,7 +7512,7 @@ export function decideAlert(st: State, a: Actor, org: string, alert: string, cle
     recheck(st, s);
     if (!clear) tellParties(st, s, org, msg("notice.suspendOrg.1", { o: { text: o.short }, id: { code: s.id } }), { en: note, ar: note }, "update");
   }
-  audit(st, a, "admin", clear ? renderBi(msg("audit.decideAlert.2", { short: { text: o.short }, text: { text: al.text } }), { st }) : renderBi(msg("audit.suspendOrg.suspended", { org: { org: o.id }, reason: { code: `${note}` } }), { st }));
+  audit(st, a, "admin", clear ? renderBi(msg("audit.decideAlert.2", { short: { org: o.id }, text: { text: al.text } }), { st }) : renderBi(msg("audit.suspendOrg.suspended", { org: { org: o.id }, reason: { code: `${note}` } }), { st }));
 }
 
 /**
@@ -7827,7 +7825,7 @@ export function reviewFinding(st: State, a: Actor, org: string, key: DdKey, rele
   need(note.trim(), "no_reason", "Say why", "اذكر السبب");
   c.review = { relevant, by: a.person, at: now(), note: note.trim() };
   const o = st.orgs[org];
-  audit(st, a, "admin", renderBi(msg("audit.reviewFinding.1", { check: { text: DD_NAME[key] }, org: { text: o.short }, relevant: { key: relevant ? "yes" : "no" }, note: { code: note.trim() } }), { st }));
+  audit(st, a, "admin", renderBi(msg("audit.reviewFinding.1", { check: { text: DD_NAME[key] }, org: { org: o.id }, relevant: { key: relevant ? "yes" : "no" }, note: { code: note.trim() } }), { st }));
 }
 
 // ------------------------------------------------------------------ Sila's automatic checks: the verdict acted on
@@ -8018,12 +8016,11 @@ export function decideVerification(st: State, a: Actor, id: string, approve: boo
       o.verified = "unverified";
       supplierRejected(st, o);
     }
-    audit(st, a, "admin", renderBi(note.trim() ? msg("audit.decideVerification.orgNote", { answer: { key: approve ? "yes" : "no" }, org: { text: o.short }, note: { code: note.trim() } }) : msg("audit.decideVerification.org", { answer: { key: approve ? "yes" : "no" }, org: { text: o.short } })));
+    audit(st, a, "admin", renderBi(note.trim() ? msg("audit.decideVerification.orgNote", { answer: { key: approve ? "yes" : "no" }, org: { org: o.id }, note: { code: note.trim() } }) : msg("audit.decideVerification.org", { answer: { key: approve ? "yes" : "no" }, org: { org: o.id } }), { st }));
     return;
   }
   settled(st, v, approve, note);
-  const o = st.orgs[v.org];
-  audit(st, a, "admin", renderBi(msg("audit.decideVerification.org", { answer: { key: approve ? "yes" : "no" }, org: { text: o?.short ?? b("—", "—") } })));
+  audit(st, a, "admin", renderBi(msg("audit.decideVerification.org", { answer: { key: approve ? "yes" : "no" }, org: { org: v.org } }), { st }));
 }
 
 /**
@@ -8130,7 +8127,7 @@ export function removeOrg(st: State, a: Actor, id: string, reason: string) {
       tellParties(st, s, id, msg("notice.removeOrg.2", { short: { text: o.short }, file: { code: s.id } }), msg("notice.removeOrg.3"), "update");
     }
   }
-  audit(st, a, "admin", renderBi(msg("audit.removeOrg.1", { short: { text: o.short }, why: { code: `${why}` } }), { st }));
+  audit(st, a, "admin", renderBi(msg("audit.removeOrg.1", { short: { org: o.id }, why: { code: `${why}` } }), { st }));
 }
 
 export type OrgDetails = {
