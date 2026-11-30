@@ -1282,21 +1282,21 @@ const cancelNews = (st: St, s: Shipment, to: string, by: string, step: "send" | 
   const k = creditOf(st as never, s), c = creditCancelOf(s);
   if (!k || !c || !st.orgs?.[to]) return null;
   const name = (o: string) => ({ text: { ...shortOf(st, o), org: o } }), file = { code: s.id }, credit = { docType: "LC" as const, short: true as const };
-  const until = k.expiry ? edged(fragment(msg("lead.planOf.853", { approvedAt: { date: k.expiry } })), " ", "") : { en: "", ar: "" };
+  const until = { date: k.expiry };
   if (step === "send") {
-    if (to === s.exporter || to === s.sellerBank) return { title: msg("notice.sendCreditCancel.1", { credit, bank: name(by), ref: { code: `${k.ref}` }, file }), mail: "update",
-      body: msg("notice.sendCreditCancel.2", { buyer: name(s.importer), reason: { text: c.reason }, you: { key: to === s.exporter ? "yes" : "no" }, seller: { org: s.exporter }, until: { text: until } }) };
+    if (to === s.exporter || to === s.sellerBank) return { title: msg("notice.sendCreditCancel.1", { credit, bank: { org: by }, ref: { code: `${k.ref}` }, file }), mail: "update",
+      body: msg("notice.sendCreditCancel.2", { buyer: { org: s.importer }, reason: { text: c.reason }, you: { key: to === s.exporter ? "yes" : "no" }, seller: { org: s.exporter }, until }) };
     return to === s.importer ? { title: msg("notice.sendCreditCancel.3", { bank: { org: by }, file }), body: msg("notice.sendCreditCancel.4", { seller: { org: s.exporter }, bank: { org: by } }), mail: null, href: `/trade/shipment/?id=${s.id}` } : null;
   }
   const issuer = st.docs?.[k.doc]?.submittedBy;
   if (step === "answer") {
     const accept = !!cancelAccepted(s), title = titled(st, s, msg(accept ? "title.answerCreditCancel.1" : "title.answerCreditCancel.2", { credit, seller: name(by), ref: { code: `${k.ref}` } }));
-    if (to === issuer) return { title, body: accept ? msg("notice.answerCreditCancel.4") : msg("notice.answerCreditCancel.1", { until: { text: until } }), mail: "decision" };
-    return to === s.importer && issuer ? { title, body: accept ? msg("notice.answerCreditCancel.2", { bank: { org: issuer } }) : msg("notice.answerCreditCancel.3", { until: { text: until }, seller: { org: by } }), mail: "decision", href: `/trade/shipment/?id=${s.id}` } : null;
+    if (to === issuer) return { title, body: accept ? msg("notice.answerCreditCancel.4") : msg("notice.answerCreditCancel.1", { until }), mail: "decision" };
+    return to === s.importer && issuer ? { title, body: accept ? msg("notice.answerCreditCancel.2", { bank: { org: issuer } }) : msg("notice.answerCreditCancel.3", { until, seller: { org: by } }), mail: "decision", href: `/trade/shipment/?id=${s.id}` } : null;
   }
   if (creditCancelled(s) !== false || (to !== s.importer && to !== s.exporter)) return null;
   const ref = cancelOutcome(s)?.ref ?? "";
-  return { title: msg("notice.recordCreditCancel.1", { credit, ref: { code: `${k.ref}` }, file }), body: msg("notice.recordCreditCancel.2", { bank: name(by), part2: { code: refIn(ref) }, until: { text: until } }), mail: "decision" };
+  return { title: msg("notice.recordCreditCancel.1", { credit, ref: { code: `${k.ref}` }, file }), body: msg("notice.recordCreditCancel.2", { bank: { org: by }, part2: { code: refIn(ref) }, until }), mail: "decision" };
 };
 /** The importer's answer to its bank's refusal (actions.ts answerWaiver), on the set it answered last. */
 const waiverNews = (st: St, s: Shipment, to: string, by: string): Form | null => {

@@ -685,15 +685,15 @@ export const EVENTS = {
     [{ to: x.to, title: msg("notice.askLine.1", { org: { org: x.by }, bill: { docType: billType(x.s) }, in: { key: x.ebl ? "yes" : "no" }, order: { key: x.order }, do: { docType: "DO" } }),
       body: fileLine(x.s), href: "", file: x.s.id, ...(x.ebl ? { mail: "bill_of_lading" as const } : { mail: "documents_asked" as const, asks: x.asks }) }],
   /** The credit's bank sent the cancellation to the beneficiary: the seller, and the bank that advised it. */
-  "credit.cancelSent": (st: Pick<State, "orgs">, x: { s: Pick<Shipment, "id" | "exporter" | "sellerBank">; bank: Bi; ref: string; buyer: Bi; reason: Bi; until: Bi }): EventNotice[] =>
+  "credit.cancelSent": (st: Pick<State, "orgs">, x: { s: Pick<Shipment, "id" | "importer" | "exporter" | "sellerBank">; bank: string; ref: string; reason: Bi; until?: string }): EventNotice[] =>
     [...new Set([x.s.exporter, x.s.sellerBank])].filter((o): o is string => !!o && !!st.orgs[o]).map((to) => ({ to,
-      title: msg("notice.sendCreditCancel.1", { credit: { docType: "LC", short: true }, bank: { text: x.bank }, ref: { code: x.ref }, file: { code: x.s.id } }),
-      body: msg("notice.sendCreditCancel.2", { buyer: { text: x.buyer }, reason: { text: x.reason }, you: { key: to === x.s.exporter ? "yes" : "no" }, seller: { org: x.s.exporter }, until: { text: x.until } }),
+      title: msg("notice.sendCreditCancel.1", { credit: { docType: "LC", short: true }, bank: { org: x.bank }, ref: { code: x.ref }, file: { code: x.s.id } }),
+      body: msg("notice.sendCreditCancel.2", { buyer: { org: x.s.importer }, reason: { text: x.reason }, you: { key: to === x.s.exporter ? "yes" : "no" }, seller: { org: x.s.exporter }, until: { date: x.until } }),
       href: "", file: x.s.id, mail: "update" as const, act: "cancel.send" })),
   /** The credit stays: its bank recorded the cancellation refused. */
-  "credit.cancelRecorded": (st: Pick<State, "orgs">, x: { s: Pick<Shipment, "id" | "importer" | "exporter">; ref: string; bank: Bi; theirs: string; until: Bi }): EventNotice[] =>
+  "credit.cancelRecorded": (st: Pick<State, "orgs">, x: { s: Pick<Shipment, "id" | "importer" | "exporter">; ref: string; bank: string; theirs: string; until?: string }): EventNotice[] =>
     [x.s.importer, x.s.exporter].filter((o) => !!st.orgs[o]).map((to) => ({ to, title: msg("notice.recordCreditCancel.1", { credit: { docType: "LC", short: true }, ref: { code: x.ref }, file: { code: x.s.id } }),
-      body: msg("notice.recordCreditCancel.2", { bank: { text: x.bank }, part2: { code: x.theirs }, until: { text: x.until } }), href: "", file: x.s.id, mail: "decision" as const, act: "cancel.record" })),
+      body: msg("notice.recordCreditCancel.2", { bank: { org: x.bank }, part2: { code: x.theirs }, until: { date: x.until } }), href: "", file: x.s.id, mail: "decision" as const, act: "cancel.record" })),
   /** Originals sent by one other than their main sender, or to another than the importer and its broker. */
   "originals.sent": (_st: unknown, x: { s: Pick<Shipment, "id">; to: string; by: string; what: Bi; via: Bi }): EventNotice[] =>
     [{ to: x.to, title: msg("notice.sendOriginals.1", { from: { org: x.by, role: true }, file: { code: x.s.id } }), body: msg("notice.sendOriginals.2", { what: { text: x.what }, via: { text: x.via } }), href: "", file: x.s.id, mail: "update" }],

@@ -3024,11 +3024,10 @@ function closeFile(st: State, s: Shipment, a: Actor, why: Bi, by = a.person, tol
 export function sendCreditCancel(st: State, a: Actor, shipId: string, ref = "") {
   const s = ship(st, shipId);
   need(canSendCreditCancel(st, s, a), "not_now", "Only the credit's bank sends the cancellation it was asked for, once", "لا يرسل الإلغاء المطلوب إلا بنك الاعتماد، مرة واحدة");
-  const k = creditOf(st, s)!, c = s.creditCancel!, bank = orgName(st, a.org), buyer = orgName(st, s.importer);
+  const k = creditOf(st, s)!, c = s.creditCancel!;
   c.sent = { at: now(), by: a.person, ...(ref.trim() ? { ref: ref.trim() } : {}) };
   addEvent(s, now(), renderBi(msg("history.sendCreditCancel.1", { credit: { docType: "LC", short: true }, bank: { org: a.org }, ref: { code: `${k.ref}` }, seller: { org: s.exporter }, ref2: { code: `${refIn(ref)}` } }), { st, s }), nameOf(st, a), "banks");
-  const until = k.expiry ? edged(fragment(msg("lead.planOf.853", { approvedAt: { date: k.expiry } })), " ", "") : b("", "");
-  tell(st, "credit.cancelSent", { s, bank, ref: `${k.ref}`, buyer, reason: c.reason, until });
+  tell(st, "credit.cancelSent", { s, bank: a.org, ref: `${k.ref}`, reason: c.reason, until: k.expiry });
   // (the importer hears it from the act table: cancel.send)
   audit(st, a, wsOf(st, a.org), renderBi(msg("audit.sendCreditCancel.1", { credit: { docType: "LC", short: true }, ref: { code: `${k.ref}` }, id: { code: `${s.id}` } }), { st, s }));
 }
@@ -3056,14 +3055,13 @@ export function recordCreditCancel(st: State, a: Actor, shipId: string, cancelle
   need(canRecordCreditCancel(st, s, a, cancelled), "not_now", said === !cancelled ? (cancelled ? "The beneficiary kept the credit: it isn't recorded cancelled" : "The beneficiary agreed to cancel the credit: it isn't recorded standing") : "Only the credit's bank records the outcome of the cancellation it sent",
     said === !cancelled ? (cancelled ? "أبقى المستفيد الاعتماد: لا يُسجّل ملغى" : "وافق المستفيد على إلغاء الاعتماد: لا يُسجّل قائماً") : "لا يسجّل نتيجة الإلغاء إلا بنك الاعتماد الذي أرسله");
   need(!(cancelled && bankHolds(st, s)), "bank_at_work", "Documents were presented to you under the credit: you settle them under it", "قُدّمت إليكم مستندات بموجب الاعتماد: تسوّونها بموجبه");
-  const k = creditOf(st, s)!, c = s.creditCancel!, bank = orgName(st, a.org);
+  const k = creditOf(st, s)!, c = s.creditCancel!;
   c.outcome = { cancelled, at: now(), by: a.person, ...(ref.trim() ? { ref: ref.trim() } : {}) };
   addEvent(s, now(), renderBi(msg("act.creditCancelRecorded", { cancelled: { key: cancelled ? "yes" : "no" }, bank: { org: a.org }, lc: { docType: "LC", short: true }, k: { code: k.ref }, seller: { org: s.exporter, owns: true }, ref: { code: refIn(ref) } }), { st, s }), nameOf(st, a), "banks");
   const lc = { docType: "LC" as const, short: true as const };
   audit(st, a, wsOf(st, a.org), renderBi(msg("act.creditRecorded", { cancelled: { key: cancelled ? "yes" : "no" }, lc, ref: { code: k.ref }, file: { code: s.id } }), { s }));
   if (cancelled) { closeFile(st, s, a, c.reason, c.by, renderBi(msg("act.creditCancelledClose", { reason: { text: c.reason }, bank: { org: a.org }, lc, k: { code: k.ref }, ref: { code: refIn(ref) } }), { st, s })); return; }
-  const until = k.expiry ? edged(fragment(msg("lead.planOf.853", { approvedAt: { date: k.expiry } })), " ", "") : b("", "");
-  tell(st, "credit.cancelRecorded", { s, ref: `${k.ref}`, bank, theirs: `${refIn(ref)}`, until });
+  tell(st, "credit.cancelRecorded", { s, ref: `${k.ref}`, bank: a.org, theirs: `${refIn(ref)}`, until: k.expiry });
 }
 
 /**
