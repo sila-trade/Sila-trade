@@ -40,6 +40,9 @@ export type EventNotice = {
   /** the documents a notice asking for documents asks of its reader (their keys on the file's list): the e-mail lists them */
   asks?: string[];
   mail?: MailKind;
+  /** the act on the file it tells of, where the act table tells it from its row: held back while the table tells that
+   * company of that file (actions.ts notify) */
+  act?: string;
 };
 
 /** What the seller has to send once its proforma is in, by when: before the goods ship, and its transport document,
@@ -626,6 +629,29 @@ export const EVENTS = {
   /** A message to a company working by link on a file: it hears it by e-mail, with its link. */
   "message.sent": (_st: unknown, x: { to: string; file: string; subject: Bi; text: Bi }): EventNotice[] =>
     [{ to: x.to, title: x.subject, body: x.text, href: "", file: x.file, mail: "message" }],
+  /** A document came in: it goes to the importer first, who releases it to the parties (docs/adr/0014). */
+  "importer.told": (_st: unknown, x: { s: Pick<Shipment, "id" | "importer">; by: string; title: Words; body: Words; mail?: MailKind; act?: string }): EventNotice[] =>
+    x.by === x.s.importer ? [] : [{ to: x.s.importer, title: x.title, body: x.body, href: "", file: x.s.id, ...(x.mail ? { mail: x.mail } : {}), ...(x.act ? { act: x.act } : {}) }],
+  /** Every party on the file but those acting; `here`: only those working the goods in Kuwait, not the seller. A notice
+   * with no e-mail is for the workspace: a party on a link sees it on its link and isn't e-mailed for it, nor for a plain
+   * update once it has nothing left to send (the file as it stands is on its link). */
+  "parties.told": (st: Pick<State, "orgs">, x: { s: Shipment; except: string[]; title: Words; body: Words; mail?: MailKind; here: boolean; act?: string }): EventNotice[] => {
+    const { s } = x, done = (o: string) => byLink(st, o) && !s.checklist.some((i) => owedBy(s, o, i) && isOpen(i));
+    return [...new Set(partiesOf(s).filter((o) => !x.except.includes(o) && !(x.here && o === s.exporter && o !== s.agent && o !== s.forwarder) && (!!x.mail || !byLink(st, o)) && !(x.mail === "update" && done(o))))]
+      .map((to) => ({ to, title: x.title, body: x.body, href: "", file: s.id, ...(x.mail ? { mail: x.mail } : {}), ...(x.act ? { act: x.act } : {}) }));
+  },
+  /** The declaration, its duty and customs' check before release concern only the importer and its broker. */
+  "declarant.told": (_st: unknown, x: { s: Pick<Shipment, "id" | "importer" | "broker">; except: string; title: Words; body: Words; mail?: MailKind; act?: string }): EventNotice[] =>
+    [...new Set([x.s.importer, x.s.broker].filter((o): o is string => !!o && o !== x.except))].map((to) => ({ to, title: x.title, body: x.body, href: "", file: x.s.id, ...(x.mail ? { mail: x.mail } : {}), ...(x.act ? { act: x.act } : {}) })),
+  /** What an agency does on a file concerns the importer and its broker (not the supplier abroad). */
+  "agencyAct.told": (_st: unknown, x: { s: Pick<Shipment, "id" | "importer" | "broker">; title: Bi; body: Bi; mail?: MailKind }): EventNotice[] =>
+    ([x.s.importer, x.s.broker].filter(Boolean) as string[]).map((to) => ({ to, title: x.title, body: x.body, href: "", file: x.s.id, ...(x.mail ? { mail: x.mail } : {}) })),
+  /** Each company a document asked for was shared with hears it is in, from whoever shared it or sent it. */
+  "document.sharedIn": (st: Pick<State, "orgs">, x: { s: Shipment; by: string; label: Bi; to: string[] }): EventNotice[] =>
+    x.to.filter((o) => !!st.orgs[o]).map((to) => ({ to, title: msg("notice.tellShared.1", { by: { org: x.by, role: true }, label: { text: x.label, noun: true }, file: { code: x.s.id } }), body: fileLine(x.s), href: "", file: x.s.id, mail: "received" as const })),
+  /** Title passed to a company in Sila, or returned to it: only the new holder is e-mailed (it has to act). */
+  "ebl.transferred": (_st: unknown, x: { s: Pick<Shipment, "id">; to: string; returned?: Bi; number: string; from: Bi; act?: string }): EventNotice[] =>
+    [{ to: x.to, title: x.returned ?? msg("notice.eblHeld.1", { file: { code: x.s.id } }), body: msg("notice.transferEbl.1", { number: { code: x.number }, from: { text: x.from } }), href: "", file: x.s.id, mail: "ebl", ...(x.act ? { act: x.act } : {}) }],
 } as const;
 
 /** The seller's bank by the part it plays: the bank the credit nominates, or the remitting bank (URC 522 Art. 3). */

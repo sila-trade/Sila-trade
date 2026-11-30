@@ -693,7 +693,7 @@ function tell<K extends EventKey>(st: State, key: K, x: Parameters<(typeof EVENT
       // (a notice opening on a part of the file's page, its questions, has gone out with no file of its own and so no
       // e-mail, its link's "#questions" read into the file's id; the walks and the message catalogue hold it so, and the
       // owner decides whether the question and its answer are e-mailed: 30 November)
-      { ...(n.file && !n.part ? { shipment: n.file } : n.about ? { shipment: n.about } : {}), ...(n.post ? { post: n.post } : {}), ...(n.person ? { person: n.person } : {}), ...(n.mail ? { mail: n.mail } : {}), ...(n.lines ? { lines: n.lines } : {}), ...(n.asks ? { asks: n.asks } : {}) } as NoticeTo);
+      { ...(n.file && !n.part ? { shipment: n.file } : n.about ? { shipment: n.about } : {}), ...(n.post ? { post: n.post } : {}), ...(n.person ? { person: n.person } : {}), ...(n.mail ? { mail: n.mail } : {}), ...(n.lines ? { lines: n.lines } : {}), ...(n.asks ? { asks: n.asks } : {}), ...(n.act ? { act: n.act } : {}) } as NoticeTo);
   }
 }
 /** What a notice says, or, for one asking for documents, what it says of those asked of its reader (their count). */
@@ -837,7 +837,7 @@ function agenciesLeft(st: State, s: Shipment) {
 
 /** A document came in: it goes to the importer first, who releases it to the parties (docs/adr/0014). */
 function tellImporterOf(st: State, s: Shipment, a: Actor, title: Words, body: Words, mail?: Exclude<MailKind, "documents_asked">, act?: string) {
-  if (a.org !== s.importer) notify(st, "trade", s.importer, title, body, `/trade/shipment/?id=${s.id}`, mail || act ? { ...(mail ? { mail } : {}), ...(act ? { act } : {}) } : undefined);
+  tell(st, "importer.told", { s, by: a.org, title, body, mail, act });
 }
 
 /**
@@ -862,11 +862,7 @@ function brokerToBeTold(st: State, s: Shipment) {
 
 /** Tell every party on the file (except the one acting); `here`: only those working the goods in Kuwait, not the seller. */
 function tellParties(st: State, s: Shipment, except: string | string[], title: Words, body: Words, mail?: Exclude<MailKind, "documents_asked">, here = false, act?: string) {
-  const not = [except].flat();
-  // a notice with no e-mail is for the workspace: a party on a link sees it on its link, and isn't e-mailed for it
-  // nor for a plain update once it has nothing left to send: the file as it stands is on its link
-  const parties = partiesOf(s).filter((x) => !not.includes(x) && !(here && x === s.exporter && x !== s.agent && x !== s.forwarder) && (!!mail || !byLink(st, x)) && !(mail === "update" && doneOnLink(st, s, x)));
-  for (const p of new Set(parties)) notify(st, wsOf(st, p), p, title, body, fileHref(wsOf(st, p), s.id), mail || act ? { ...(mail ? { mail } : {}), ...(act ? { act } : {}) } : undefined);
+  tell(st, "parties.told", { s, except: [except].flat(), title, body, mail, here, act });
 }
 
 /** A party on a link with nothing left to send on the file (for a link party every notice is an e-mail). */
@@ -874,7 +870,7 @@ const doneOnLink = (st: State, s: Shipment, org: string) => byLink(st, org) && !
 
 /** The declaration, its duty and customs' check before release concern only the importer and its broker. */
 function tellDeclarant(st: State, s: Shipment, except: string, title: Words, body: Words, mail?: Exclude<MailKind, "documents_asked">, act?: string) {
-  for (const p of new Set([s.importer, s.broker].filter((x): x is string => !!x && x !== except))) notify(st, wsOf(st, p), p, title, body, fileHref(wsOf(st, p), s.id), mail || act ? { ...(mail ? { mail } : {}), ...(act ? { act } : {}) } : undefined);
+  tell(st, "declarant.told", { s, except, title, body, mail, act });
 }
 
 // ------------------------------------------------------------------ trading company
@@ -2509,7 +2505,7 @@ export function transferEbl(st: State, a: Actor, shipId: string, docId: string, 
   const banked = step.kind === "return" || give || !throughBanks(s) ? undefined : a.org === s.exporter && (to === s.bank || to === s.sellerBank) ? "ebl.pass"
     : a.org === s.sellerBank && to === s.bank ? "ebl.forward" : a.org === s.bank && to === s.importer ? "ebl.release" : undefined;
   const act = give ? "ebl.give" : banked;
-  notify(st, wsOf(st, to), to, step.kind === "return" ? fileTitle(s, b(`eBL returned to you`, `أُعيد إليكم سند الشحن الإلكتروني`)) : msg("notice.eblHeld.1", { file: { code: s.id } }), msg("notice.transferEbl.1", { number: { code: `${doc.number}` }, from: { text: from } }), fileHref(wsOf(st, to), s.id), { mail: "ebl", ...(act ? { act } : {}) });
+  tell(st, "ebl.transferred", { s, to, returned: step.kind === "return" ? fileTitle(s, b(`eBL returned to you`, `أُعيد إليكم سند الشحن الإلكتروني`)) : undefined, number: `${doc.number}`, from, act });
   // the others on the file see where title is in Sila; only the new holder is e-mailed (above): it has to act. Title
   // passing through the banks is the sale's: outside it, only title reaching the importer is news (the broker collects
   // the delivery order on it)
@@ -7319,9 +7315,7 @@ export function sendDoc(st: State, a: Actor, shipId: string, docId: string, to: 
 }
 /** Each company a document asked for was shared with hears it is in, from whoever shared it or sent it. */
 function tellShared(st: State, s: Shipment, byOrg: string, it: ChecklistItem, to: string[]) {
-  for (const o of to.filter((x) => !!st.orgs[x]))
-    notify(st, wsOf(st, o), o, msg("notice.tellShared.1", { by: { org: byOrg, role: true }, label: { text: it.label, noun: true }, file: { code: s.id } }),
-      fileLine(s), fileHref(wsOf(st, o), s.id), { mail: "received" });
+  tell(st, "document.sharedIn", { s, by: byOrg, label: it.label, to });
 }
 
 /** Whoever asked for a document beyond the law's withdraws the ask while nothing was sent for it. */
@@ -7343,7 +7337,7 @@ export function withdrawAsk(st: State, a: Actor, shipId: string, key: string) {
 
 /** What an agency does on a file concerns the importer and its broker (not the supplier abroad). */
 function tellImporter(st: State, s: Shipment, title: Bi, body: Bi, mail?: Exclude<MailKind, "documents_asked">) {
-  for (const p of [s.importer, s.broker].filter(Boolean) as string[]) notify(st, wsOf(st, p), p, title, body, fileHref(wsOf(st, p), s.id), mail ? { mail } : undefined);
+  tell(st, "agencyAct.told", { s, title, body, mail });
 }
 
 const sideOf = (s: Shipment, org: string) => {
