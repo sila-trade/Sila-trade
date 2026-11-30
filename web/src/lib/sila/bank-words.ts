@@ -683,6 +683,8 @@ export function presentToBankWords(st: Pick<State, "orgs" | "docs" | "bankSets">
   const bank = short(st, s.bank), buyer = s.importer && st.orgs[s.importer] ? short(st, s.importer) : b("the buyer", "المشتري");
   const set = presentedSetOf(st, s);
   const last = lc ? presentBy(st, s) : undefined, ref = creditOf(st, s)?.ref;
+  // (a collection's bank, once the buyer names it: until then the documents go "for collection", to no bank by name)
+  const named = { key: s.bank ? "yes" : "no" } as const;
   if (set && !due) {
     const standing = setStandingWords(st, s, set, org);
     return {
@@ -708,10 +710,10 @@ export function presentToBankWords(st: Pick<State, "orgs" | "docs" | "bankSets">
     // held by the pre-check: correct, have the credit amended, or present them as they are (the bank decides)
     heldWhat: held.length ? heldNext(held, buyer) : undefined,
     button: !lc ? held.length ? (eblGoes ? b("Send them as they are, with the eBL", "أرسلوها كما هي مع سند الشحن الإلكتروني") : b("Send them as they are", "أرسلوها كما هي"))
-        : eblGoes ? renderBi(msg("bank.presentToBankWords.4", { bank: { org: s.bank ?? "" } }), { st }) : renderBi(msg("bank.presentToBankWords.5", { bank: { org: s.bank ?? "" } }), { st })
+        : eblGoes ? renderBi(msg("bank.presentToBankWords.4", { named, bank: { org: s.bank ?? "" } }), { st }) : renderBi(msg("bank.presentToBankWords.5", { named, bank: { org: s.bank ?? "" } }), { st })
       : held.length ? (eblGoes ? b("Present them as they are, with the eBL", "قدّموها كما هي مع سند الشحن الإلكتروني") : b("Present them as they are", "قدّموها كما هي"))
       : eblGoes ? renderBi(msg("bank.presentToBankWords.6", { bank: { org: s.bank ?? "" } }), { st }) : renderBi(msg("bank.presentToBankWords.7", { bank: { org: s.bank ?? "" } }), { st }),
-    signTitle: !lc ? held.length ? renderBi(msg("bank.presentToBankWords.8", { bank: { org: s.bank ?? "" } }), { st }) : renderBi(msg("bank.presentToBankWords.9", { bank: { org: s.bank ?? "" } }), { st })
+    signTitle: !lc ? held.length ? renderBi(msg("bank.presentToBankWords.8", { named, bank: { org: s.bank ?? "" } }), { st }) : renderBi(msg("bank.presentToBankWords.9", { named, bank: { org: s.bank ?? "" } }), { st })
       : held.length ? renderBi(msg("bank.presentToBankWords.10", { bank: { org: s.bank ?? "" } }), { st }) : renderBi(msg("bank.sendAdviceWords.2", { buyer: { org: s.bank ?? "" } }), { st }),
   };
 }
