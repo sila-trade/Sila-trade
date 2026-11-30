@@ -43,7 +43,7 @@ let t;
     const bulk = col.getByRole("button", { name: /^In bulk, on a chartered vessel/ });
     ok(await bulk.count() > 0 && await col.getByRole("button", { name: /^In containers/ }).count() > 0, "on a paper bill, the opening asks whether the goods go in containers or in bulk on a chartered vessel");
     await bulk.click(); await col.waitForTimeout(300);
-    ok(/In bulk on a chartered vessel: the transport document is a charter party bill of lading, and .* sends a weight certificate in place of a packing list/.test(await main(col)), "chosen, the form says what it means: a charter party bill, a weight certificate");
+    ok(/In bulk, on a chartered vessel: the transport document is a charter party bill of lading, and .* sends a weight certificate in place of a packing list/.test(await main(col)), "chosen, the form says what it means: a charter party bill, a weight certificate");
   });
   const bulkId = await open("shuwaikh");
   { const st = await until(col, (x) => x.shipments.some((s) => s.id === bulkId));

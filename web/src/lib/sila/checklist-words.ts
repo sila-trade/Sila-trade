@@ -7,6 +7,7 @@ import { bodyShort, type BodyId } from "./law";
 import { partyLabel } from "./plan";
 import { clearanceOpen, isLive, releaseTargets, type Actor } from "./policy";
 import { agencyOf } from "./process";
+import { modeTerms } from "./mode-words";
 import { seesDoc } from "./view";
 import type { ChecklistItem, Shipment, State } from "./types";
 import { billAmending, billInDraft, billStage, eblHolderOf, eblOf, eblStage } from "./bills";
@@ -136,9 +137,9 @@ export function readToConfirmWords(st: Pick<State, "orgs" | "docs">, r: { field:
 /** Naming the agent at arrival that issues the delivery order. */
 export const nameAgentWords = (st: Pick<State, "docs" | "orgs">, s: Pick<Shipment, "mode" | "bl" | "checklist">): Bi => { const as = agentOf(st, s); return renderBi(msg("checklist.nameAgentWords.1", { as: { text: as } })); };
 /** The agent picker's heading on the delivery order's row: the carrier's agent, or the forwarder's under its house bill. */
-export const agentPickerWords = (st: Pick<State, "docs" | "orgs">, s: Pick<Shipment, "mode" | "bl" | "checklist">): Bi => (underHouseBill(st, s)
-  ? (s.mode === "air" ? b("The forwarder's agent at the arrival airport", "وكيل الشحن في مطار الوصول") : b("The forwarder's agent at the port of discharge", "وكيل الشحن في ميناء التفريغ"))
-  : s.mode === "air" ? b("The airline's cargo agent at the arrival airport", "وكيل الشحن لشركة الطيران في مطار الوصول") : b("The shipping line's agent at the port of discharge", "وكيل الخط الملاحي في ميناء التفريغ"));
+// (by the file's mode: a file by road read "the shipping line's agent at the port of discharge")
+export const agentPickerWords = (st: Pick<State, "docs" | "orgs">, s: Pick<Shipment, "mode" | "bl" | "checklist">): Bi =>
+  renderBi(msg("checklist.agentAt", { house: { key: underHouseBill(st, s) ? "yes" : "no" }, mode: { key: s.mode }, where: { text: modeTerms(s.mode).arrivalAt } }));
 
 /**
  * Under a credit, the broker's request to the importer on a document presented to the bank (policy.ts canAskImporter):

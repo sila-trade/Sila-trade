@@ -372,7 +372,8 @@ describe("a party's role on the file is named one way on every page (parties-car
     const id = open({ incoterm: "FOB Ningbo", forwarder: "wafra", payment: "open", billKind: "paper" });
     const s = file(id);
     expect(s.agent).toBe("wafra");
-    expect(roleOn(st, s, "wafra").en).toBe("Forwarder and agent at the port");
+    // (where the goods arrive in the mode's own words, mode-words.ts: a file by road read "at the port", 30 November)
+    expect(roleOn(st, s, "wafra").en).toBe("Forwarder and agent at the arrival port");
     for (const o of [s.importer, s.exporter, s.broker!, "wafra"]) expect(roleIn(st, "gulf", s, o)).toEqual(roleOn(st, s, o));
   });
   it("the line the supplier names is the shipping line, also while it is asked for the delivery order (manual run 3, D625)", () => {

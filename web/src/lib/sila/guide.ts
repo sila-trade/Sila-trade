@@ -218,7 +218,7 @@ export const SHEET: Partial<Record<DocType, Sheet>> = {
     tip: b("Without it, PAI inspects and samples the goods at the Kuwaiti port, and they wait there for the lab results.", "من دونه تفحص هيئة الصناعة البضاعة وتأخذ عينات في الميناء الكويتي، وتنتظر البضاعة نتائج المختبر."),
   },
   COC: {
-    what: b("The Public Authority for Industry's certificate that releases regulated goods at the port: electrical goods, tyres, steel, tiles and more, each under a ministerial decree. Digital since December 2024.", "شهادة الهيئة العامة للصناعة التي تُفرج عن السلع الخاضعة في الميناء: الأجهزة الكهربائية والإطارات والحديد والبلاط وغيرها، كلٌّ بقرار وزاري. رقمية منذ ديسمبر 2024."),
+    what: b("The Public Authority for Industry's certificate that releases regulated goods at customs: electrical goods, tyres, steel, tiles and more, each under a ministerial decree. Digital since December 2024.", "شهادة الهيئة العامة للصناعة التي تُفرج عن السلع الخاضعة في المنفذ الجمركي: الأجهزة الكهربائية والإطارات والحديد والبلاط وغيرها، كلٌّ بقرار وزاري. رقمية منذ ديسمبر 2024."),
     who: b("The importer, or its broker, applies to the Public Authority for Industry with the exporter's technical inspection report.", "يتقدّم المستورد أو مخلّصه إلى الهيئة العامة للصناعة بتقرير الفحص الفني من المصدّر."),
     you: b("You or your broker apply to the Public Authority for Industry with the exporter's technical inspection report.", "تتقدّمون أنتم أو مخلّصكم إلى الهيئة العامة للصناعة بتقرير الفحص الفني من المصدّر."),
     where: spelled(renderBi(msg("guideRules.SHEET.1", { kSMSITE: { code: `${KSM_SITE}` } }))),

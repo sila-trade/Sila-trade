@@ -7,6 +7,7 @@ import { deciders, decisionOf, finalAt, isRefusal, outcomeAt } from "./agency";
 import { DESK } from "./desk";
 import { type Cite, cite } from "./law";
 import { addDays, isDeclared, hasArrived } from "./engine";
+import { modeTerms } from "./mode-words";
 import { lineOf } from "./tariff";
 import type { Outcome, Shipment, State } from "./types";
 
@@ -119,7 +120,7 @@ export function endingOf(st: Pick<State, "docs" | "orgs" | "people">, s: Shipmen
     hint: b("In the customs system, once the duty is paid and each authority concerned has released the goods", "في النظام الجمركي، بعد سداد الرسوم وإفراج كل جهة عن البضاعة") });
   out.push({ id: "gate", name: b("Gate pass", "تصريح الخروج"), done: b("Gate pass issued", "صدر تصريح الخروج"), who: "broker",
     state: after.gate ? "done" : released ? "now" : "later", rec: rec(after.gate),
-    hint: b("The port lets the goods out on customs' release and the delivery order", "يُخرج الميناء البضاعة على إفراج الجمارك وإذن التسليم") });
+    hint: renderBi(msg("ending.gateHint", { terminal: { text: modeTerms(s.mode).terminal }, do: { docType: "DO" } }), { s }) });
   out.push({ id: "delivered", name: b("Goods received", "استلام البضاعة"), done: b("Goods received", "استُلمت البضاعة"), who: "importer",
     state: after.delivered ? "done" : after.gate ? "now" : "later", rec: rec(after.delivered),
     hint: b("At the importer's premises or its licensed warehouse", "في مقر المستورد أو مستودعه المرخص") });
