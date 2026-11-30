@@ -1580,6 +1580,8 @@ function snapshotOf(where: string) {
     leads: Object.fromEntries(parties().map((o) => { const e = planOf(o, words, now), a = planOf(o, arabic, now);
       return [nm(o), JSON.stringify([e?.title, typeof e?.body === "string" ? e.body : "", e?.primary?.label, a?.title, typeof a?.body === "string" ? a.body : "", a?.primary?.label])]; })),
     steps: stepsNow(st, s, now).map((x) => `${x.key}:${x.state}`),
+    // (the file's steps in the order every party reads them: the step list's order, consolidation phase 6)
+    order: fileSteps(st, s, now).map((x) => x.key),
     ...(process.env.RECORD_PAGES ? { pages: Object.fromEntries([...parties().map((o) => [nm(o), ownWords(o).map((w) => JSON.stringify([w.screen, w.words.en, w.words.ar])).sort()] as const),
       ...(() => { const c = customsSeen(); return c ? [["customs", customsWords(c).map((w) => JSON.stringify([w.screen, w.words.en, w.words.ar])).sort()] as const] : []; })()]) } : {}) }) + "\n");
   for (const o of [...parties(), ...wasParties]) everParties.add(o);
