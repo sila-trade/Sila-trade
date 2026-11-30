@@ -23,7 +23,8 @@ for every state read, the page models for every window. A command changes the fi
 | Windows drawn from their page models | every page | 0 | 0 | the walks read each model |
 | Screens with text of their own | 0 | 0 | 0 | check-wording.mjs |
 | Sentences said twice in values of different forms | 0 (54 messages folded or deleted, 30 November) | 0 | 0 | msg-catalogue.test.ts (the fold list is empty) |
-| Messages moved as written (their values words made in code) | 485 typed | 1,088 | | check-wording.mjs (`moved: true`) |
+| Messages moved as written (their values words made in code) | 557 typed | 1,016 | | check-wording.mjs (`moved: true`) |
+| A company not named yet said by its part | 38 names with a fallback read `or`: a message of the catalogue's parts (part.supplier, part.yourBank, ...) | conditional fallbacks (the reader's "your bank" or the importer's), 12 files | | msg.ts (org `or`) |
 | A document named once, by the library | the bill (billOn), the bank's request (requestName), the transport document where the consignee is said, the release, gate pass and food release steps, the eBL's labels, the broker appointment's signing title (30 November) | 2 names the library gives two documents (owner's decision) | | ui-words.test.ts (D493), msg-catalogue.test.ts |
 
 Of the commands' own notices, the largest families: the bank's acts outside the table (bankAct 8), the file closed (6),
@@ -109,7 +110,12 @@ those named on purpose; `scripts/check.sh`; the release run. A guard ratchets ea
    agrees with its name, a circular's issuing body (no company on Sila). Later on 30 November: 121 more (the importer's
    waiting lines, 102 company names on screens and in leads, the bill and the transport document as their document
    types); names with a fallback of their own ("the supplier" where none is named yet) stay words, as the company kind
-   reads "—" there. Left: 1,088; the rest text whose making the review can't see from the call.
+   reads "—" there. Left: 1,088; the rest text whose making the review can't see from the call. Then: the events
+   carry the company, not its name (25 events); a company not named yet reads as its part, from the catalogue (the
+   company value's `or`); and the converter, looking back to each function's start and at every message, typed 91
+   more, the unflagged messages included. Kept as words: two Arabic lines whose verb comes before the name
+   (requests.brokerAnsweredWords.1, act.transferEbl.4) and the unsharing notice to customs (it names no file, so the
+   company's part could not be read). Left: 1,016.
 9. **A document named once.** A name written beside the library's drifts: the road consignment note read "إشعار الشحن"
    (the shipping advice's Arabic) where the consignee was said, the gate pass "تصريح الخروج" on the file's last steps,
    the eBL "سند الشحن" (the paper bill's) on five labels. billOn() and requestName() wrote again the names docOn()
