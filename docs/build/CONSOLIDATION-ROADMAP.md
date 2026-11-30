@@ -8,18 +8,18 @@ the act table (`workflow/acts.ts`) for who acts and when, its words (`workflow/a
 message catalogue (`msg-catalogue.ts`) for every sentence, the fact functions (money.ts, bills.ts, bank.ts, stage.ts)
 for every state read, the page models for every window. A command changes the file; it says nothing of its own.
 
-## Where it stands (measured on c9ef0901; sentences on 30 November)
+## Where it stands (30 November, on 929ba22)
 
 | What | Done | Left (core) | Left (agencies) | Measured by |
 |---|---|---|---|---|
 | Acts on the table | 77 of 77 | 0 | 0 | `workflow/acts.ts` |
 | A party's lead and step list from the table | all | 0 | 0 | the hand-written lead deleted (batch EE) |
 | Notices from the table | all: the act table, and the event table (30 November); `notify` called only by the two tables and its own hold | 19 fallbacks on the event table, tagged to their act: the command's words where the act table told that company nothing of the file (the act probe; 26 deleted that it always covered, 3 folded into their rows) | (agencies tell nothing in the preview) | check-wording.mjs (4 calls: the tables' own); the act probe over every walk |
-| Sentences from the catalogue | 3,076 messages | 15: law.ts 13 (the law table's names), the tariff heading and a diligence label (values joined, not sentences); seed.ts 13 (demo data) | 65, in agency.ts, agency-words.ts, conformity.ts, desk.ts, agency-page.ts | check-wording.mjs (since 30 November every b( or tx( call with a template anywhere in its arguments) |
-| History lines from the catalogue | 145 of 187 | 42 with hand-written words | | `actions.ts` addEvent calls |
+| Sentences from the catalogue | every sentence | 15: law.ts 13 (the law table's names), the tariff heading and a diligence label (values joined, not sentences); seed.ts 7 (demo data) | 1: an agency's name in full with its initials (desk.ts called, a name, not a sentence) | check-wording.mjs (since 30 November every b( or tx( call with a template anywhere in its arguments) |
+| History lines from the catalogue | all | 0 (the seed's demo lines in their commands' words, 30 November) | 0 | check-wording.mjs (addEvent with words of its own) |
 | State read only in fact functions | all | 0 | 0 | check-reads.mjs |
-| Facts read by formula | | 4 first-picked, 4 hand-money | | check-facts.mjs |
-| Transport places named by formula | | 50 core texts | | check-wording.mjs |
+| Facts read by formula | all but one | 0 | 1 first-picked: an agency's plan starts on its only path where it has one (agency.tsx) | check-facts.mjs |
+| Transport places named by formula | the carriage, the sheet's labels, the agents (mode-words.ts) | 32 texts that belong to one mode by what they are: the Incoterms' and the sea and air documents' definitions, the shipping agent, an air file's steps, the law quoted, demo data | | check-wording.mjs |
 | Windows drawn from their page models | every page | 0 | 0 | the walks read each model |
 | Screens with text of their own | 0 | 0 | 0 | check-wording.mjs |
 
@@ -57,12 +57,23 @@ those named on purpose; `scripts/check.sh`; the release run. A guard ratchets ea
 3. **Every history line from the catalogue (core).** The 42 history lines with hand-written words become messages; then
    each act's history line comes from its row's done form (who, the act, its reference), as its notice does. End: a
    guard refuses `addEvent` with words of its own.
+   30 November: reached. The last nine, the seed's demo lines, read as their commands write them (askDocument, sendDocs,
+   shareOpened, planAgency, markAgencyChecked, transferEbl, answerSurrender, submitDocument), and the seed keeps each
+   line's readers as it re-sorts the history (a bank's or the government side's line had read on every party's file).
+   The wording guard holds history lines with words of their own at 0. Each act's history line is the command's message
+   for it; the act table's done forms say the same act to the parties in their own words.
 4. **Every sentence from the catalogue (core).** The 475 composed by hand, file by file by reach: actions.ts 60,
    engine.ts 31, bank-words.ts 25, file-words.ts 19, link-words.ts 19, bills.ts 15, request-message.ts 14, filing.ts 13,
    law.ts 12, then the rest (seed.ts's 13 are demo data, last). Each one a message with typed values, the same in both
    languages (the catalogue test). The wording guard's ratchet reaches 0.
 5. **Facts and places by formula (core).** The 4 first-picked and 4 hand-money reads to their fact functions; the 50
    transport-place texts to the place formula (mode, post, carriage). Both guards reach 0.
+   30 November: the hand-money and first-picked reads are done but one (an agency's plan starts on its only path, which
+   is the agencies'). mode-words.ts says how the goods travel (carriageName), the declaration sheet's craft and loading
+   labels, and the forwarder's agent under its house bill. The 32 texts left belong to one mode by what they are: the
+   Incoterms' definitions, the sea and air delivery orders and arrival notices, the shipping agent's role, an air file's
+   steps (process.ts, keyed by mode), the law quoted, and demo data. A text a file of another mode could read is not
+   among them; the guard holds the count so it never rises.
 6. **The document order from the table (core).** `process.ts` stepsOf still orders the documents; the table's step list
    (`stepsNow`) takes it over, and stepsOf's states go (PROCESS-MODEL.md step 5, the last of it).
    30 November: process.ts no longer works out where a step stands or who does it: stepsOf takes each step's state from
@@ -77,6 +88,10 @@ those named on purpose; `scripts/check.sh`; the release run. A guard ratchets ea
    each desk's window by its page model with the goods it releases (`agency.ts` goodsFor, done); in the preview, the
    desk's subtitle says when it gets a file as the preview gives it (once customs has it), not as agencies on Sila would.
    Their notices go on the table once agencies act on Sila.
+   30 November: the sentences are messages, all but an agency's name in full with its initials (desk.ts called, one
+   formatter where there were two): the food and industry authorities' document checks and their reasons for a plan, the
+   conformity proofs (a certificate named as the file names it, with its number), each authority's ban, measure and how
+   it decides in its own system, the desk's places, status lines and requests. Left: the notices, once agencies act.
 
 ## Found by the manual run of 29 November (agency desks in preview)
 
