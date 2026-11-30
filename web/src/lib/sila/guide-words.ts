@@ -95,8 +95,7 @@ function financedWords(s: Shipment, bank: Bi, said: { on?: string; at: string })
 }
 
 export function paymentStepWords(st: State, s: Shipment, org: string, nowIso: string): { text?: Bi; open?: string; ask?: string } | undefined {
-  const seller = short(st, s.exporter), bank = short(st, s.bank, org === s.importer ? b("your bank", "بنككم") : b("the importer's bank", "بنك المستورد"));
-  const importer = short(st, s.importer, b("the importer", "المستورد"));
+  const bank = short(st, s.bank, org === s.importer ? b("your bank", "بنككم") : b("the importer's bank", "بنك المستورد"));
   // released by a bank not on Sila, in its own system: the bank's act, as the importer recorded it with its reference
   const r = bankReleaseOf(s);
   if (r) return { text: org === s.importer
@@ -111,8 +110,8 @@ export function paymentStepWords(st: State, s: Shipment, org: string, nowIso: st
     if (due) return { text: fragment(msg("guide.paymentStepWords.4", { seller: { org: s.exporter, owns: true }, bank: { text: bank } }), { st }) };
     // a collection: the bank takes it on first, and the documents go to it with the last of them (URC 522 Art. 1(c))
     if (s.payment === "cad") return { text: collectingAnswer(s) === "accepted"
-      ? renderBi(msg("guide.cad.toBank", { seller: { text: seller, owns: true }, bank: { text: bank }, you: { key: org === s.importer ? "you" : "other" }, importer: { text: importer } }))
-      : renderBi(msg("guide.cad.first", { bank: { text: bank }, seller: { text: seller, owns: true } })) };
+      ? renderBi(msg("guide.cad.toBank", { seller: { org: s.exporter, owns: true }, bank: { text: bank }, you: { key: org === s.importer ? "you" : "other" }, importer: { org: s.importer, or: msg("part.importer") } }), { st })
+      : renderBi(msg("guide.cad.first", { bank: { text: bank }, seller: { org: s.exporter, owns: true } }), { st }) };
     return { text: renderBi(msg("guide.paymentStepWords.5", { bank: { text: bank }, by: { date: by } })) };
   }
   const act = actsOf(last)?.at(-1);

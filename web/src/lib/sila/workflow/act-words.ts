@@ -1305,7 +1305,7 @@ const waiverNews = (st: St, s: Shipment, to: string, by: string): Form | null =>
   for (const x of st.bankSets ?? []) { const w = waiverOf(x); if (x.shipment === s.id && w && (!set || w.at >= waiverOf(set)!.at)) set = x; }
   const bank = set?.to, waive = !!waives(set), name = (o: string) => ({ text: { ...shortOf(st, o), org: o } });
   if (!set || !bank) return null;
-  const title = msg("title.answerWaiver.1", { org: name(by), waive: { key: waive ? "yes" : "no" }, file: { code: s.id } });
+  const title = msg("title.answerWaiver.1", { org: { org: by }, waive: { key: waive ? "yes" : "no" }, file: { code: s.id } });
   if (to === bank) return { title, body: msg("notice.answerWaiver.1", { file: { code: set.id } }), mail: "bank_act" };
   return to === s.exporter && st.orgs?.[s.exporter] ? { title, body: msg(waive ? "notice.answerWaiver.2" : "notice.answerWaiver.3", { bank: name(bank) }), mail: "decision" } : null;
 };

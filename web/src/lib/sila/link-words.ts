@@ -49,12 +49,12 @@ export const cancelledLinkSub = (buyer: Bi, s: Pick<Shipment, "cancelled">): Bi 
 
 /** The page when it can't open on the file: the company suspended, the file cancelled, or the company signed out. */
 export function linkClosedWords(st: Pick<State, "orgs">, s: Shipment, org: Org) {
-  const buyer = short(st, s.importer), why = (l: "en" | "ar") => (isCancelled(s) ? cancellationOf(s)!.reason[l].replace(/[.\s]+$/, "") : "");
+  const why = (l: "en" | "ar") => (isCancelled(s) ? cancellationOf(s)!.reason[l].replace(/[.\s]+$/, "") : "");
   return {
     suspended: org.suspended ? fragment(msg("link.linkClosedWords.1", { reason: { code: `${org.suspended.reason}` } })) : undefined,
     cancelled: isCancelled(s) ? {
       title: renderBi(msg("link.linkClosedWords.2", { at: { date: cancellationOf(s)!.at } })),
-      sub: renderBi(msg("link.cancelled.closed", { buyer: { text: buyer }, why: { text: { en: why("en"), ar: why("ar") } } })),
+      sub: renderBi(msg("link.cancelled.closed", { buyer: { org: s.importer }, why: { text: { en: why("en"), ar: why("ar") } } }), { st }),
     } : undefined,
     // not signed in: the company's account, where this file is
     // (read by the company the link is for: its own account, never named as someone else's)
@@ -108,11 +108,10 @@ export function linkHeadWords(st: Pick<State, "orgs">, s: Shipment, org: Org, { 
 
 /** The seller's line on its transport document when the line or forwarder it named issues it (party-screen.tsx). */
 export function lineIssuesWords(st: Pick<State, "orgs">, s: Shipment, owner: string): Bi {
-  const line = short(st, owner, b("The line", "الخط"));
   // (an eBL is issued in Sila, its draft checked by the shipper first; a paper bill or sea waybill is sent as issued)
   return s.billKind === "ebl" ? fragment(msg("link.lineIssuesWords.1", { line: { org: owner, or: msg("part.line") } }), { st })
     // (by the document's own gender: "سند الشحن … يرسلها" under a bill of lading, audit of 15 November)
-    : renderBi(msg("link.lineIssuesWords.sends", { line: { text: line }, fem: { key: arFem(docOn(s, "BL").ar) ? "yes" : "no" } }));
+    : renderBi(msg("link.lineIssuesWords.sends", { line: { org: owner, or: msg("part.line") }, fem: { key: arFem(docOn(s, "BL").ar) ? "yes" : "no" } }), { st });
 }
 
 /** The list of what is asked of this party: its title, and how much is left (one due day said once when most share it). */

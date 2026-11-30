@@ -528,13 +528,13 @@ function consignedToBank(st: State, s: Shipment, bank: string) {
   const took = s.collecting?.org === bank && s.collecting.answer === "accepted";
   if (took) return;
   const tr = TRANSPORT_ITEMS.map((t) => docOf(st, s, t)).find((d) => d?.consignee === bank), what = tr ? docOn(s, tr.type, "short") : b("transport document", "مستند النقل");
-  const nm = orgName(st, bank), declined = s.collecting?.org === bank && s.collecting.answer === "declined";
+  const declined = s.collecting?.org === bank && s.collecting.answer === "declined";
   // (the fact whole in the title, the line what follows from it: the line said the title again, run of 10 November)
   const ok = bank === s.bank && !declined;
   const title = fileTitle(s, renderBi(msg("title.consignedToBank.1", { what: { text: what, noun: true }, nm: { org: bank } }), { st }));
   const line = ok
     ? b("It need not take delivery of them without its agreement. It agrees by taking on the collection, then releases them once paid.", "ولا يلزمه استلامها دون موافقته. ويوافق بقبوله التحصيل، ثم يفرج عنها بعد السداد.")
-    : renderBi(msg("act.consigned.notCollecting", { declined: { key: declined ? "yes" : "no" }, named: { org: s.bank || s.importer }, nm: { text: nm } }), { st });
+    : renderBi(msg("act.consigned.notCollecting", { declined: { key: declined ? "yes" : "no" }, named: { org: s.bank || s.importer }, nm: { org: bank } }), { st });
   tell(st, "goods.consignedToBank", { s, title, line, agreed: ok });
 }
 
@@ -1188,8 +1188,8 @@ function askSupplier(st: State, s: Shipment, a: Actor) {
   // by collection or on open account the proforma comes first too: the rest follows it (askAfterProforma)
   const dealFirst = proformaPending(s) && !fabricating();
   // (the order comes first: the supplier reads it, and is asked for its proforma once it accepts it)
-  const sup = orgName(st, s.exporter), ordered = orderAwaited(s);
-  const head = fragment(msg("act.askSupplier.head", { ordered: { key: ordered ? "yes" : "no" }, sup: { text: sup }, pro: { docType: "PROFORMA" } }));
+  const ordered = orderAwaited(s);
+  const head = fragment(msg("act.askSupplier.head", { ordered: { key: ordered ? "yes" : "no" }, sup: { org: s.exporter }, pro: { docType: "PROFORMA" } }), { st });
   if (underCredit) addEvent(s, now(), renderBi(msg("history.askSupplier.1", { credit: { docType: "LC" }, head: { text: head } }), { st, s }), nameOf(st, a));
   if (inAdvance) addEvent(s, now(), renderBi(msg("history.askSupplier.2", { head: { text: head } })), nameOf(st, a));
   if (dealFirst) addEvent(s, now(), s.payment === "cad"
@@ -2080,14 +2080,14 @@ export function handOver(st: State, a: Actor, shipId: string, to: string | NewPa
   const asked = new Set(mine.flatMap((r) => r.keys));
   const sent = s.checklist.filter((i) => isOpen(i) && !i.doc && sendsFor(s, { org: id!, person: "" }, i) && !heldBack(st, s, i) && (!mine.length || asked.has(i.key))).map((i) => i.key);
   requestOf(st, s, id!, a.org, sent);
-  const from = orgName(st, a.org), them = orgName(st, id!);
+  const them = orgName(st, id!);
   // (none asked yet: told what they wait for, never "0 documents to send", manual run E2)
   const wait = heldOn(st, s, id!);
   if (sent.length) askHanded(st, s, a.org, id!, sent);
   else tell(st, "handOver.held", { s, from: a.org, to: id!, wait });
   addEvent(s, now(), chosen ? renderBi(msg("history.handOver.some", { from: { org: a.org, role: true }, count: { n: chosen.length }, them: { org: id!, role: true } }), { st, s })
     : renderBi(msg("history.handOver.all", { from: { org: a.org, role: true }, them: { org: id!, role: true } }), { st, s }), nameOf(st, a));
-  tellParties(st, s, [a.org, id!], msg("notice.handOver.3", { them: { org: id!, role: true }, from: { org: a.org }, file: { code: s.id } }), renderBi(msg("act.handOver.line", { some: { key: chosen ? "yes" : "no" }, docs: { text: chosen ? { en: String(chosen.length), ar: countOf("document", chosen.length, "obj").ar } : b("", "") }, from: { text: from } })));
+  tellParties(st, s, [a.org, id!], msg("notice.handOver.3", { them: { org: id!, role: true }, from: { org: a.org }, file: { code: s.id } }), renderBi(msg("act.handOver.line", { some: { key: chosen ? "yes" : "no" }, docs: { text: chosen ? { en: String(chosen.length), ar: countOf("document", chosen.length, "obj").ar } : b("", "") }, from: { org: a.org } }), { st }));
   audit(st, a, wsOf(st, a.org), renderBi(msg("audit.handOver.1", { id: { code: `${s.id}` }, them: { text: them } })));
 }
 
@@ -3037,10 +3037,10 @@ export function sendCreditCancel(st: State, a: Actor, shipId: string, ref = "") 
 export function answerCreditCancel(st: State, a: Actor, shipId: string, accept: boolean, why = "") {
   const s = ship(st, shipId);
   need(canAnswerCreditCancel(st, s, a), "not_now", "Only the credit's beneficiary answers its cancellation, once its bank has sent it", "لا يجيب على إلغاء الاعتماد إلا المستفيد منه، بعد أن يرسله البنك");
-  const k = creditOf(st, s)!, c = s.creditCancel!, seller = orgName(st, a.org);
+  const k = creditOf(st, s)!, c = s.creditCancel!;
   c.answer = { accept, at: now(), by: a.person, ...(why.trim() ? { why: { en: why.trim(), ar: why.trim() } } : {}) };
   const lc = { docType: "LC" as const, short: true as const };
-  addEvent(s, now(), renderBi(msg("act.cancelAnswered", { accept: { key: accept ? "yes" : "no" }, seller: { text: seller }, lc, ref: { code: k.ref }, why: { code: why.trim() } }), { s }), nameOf(st, a), "banks");
+  addEvent(s, now(), renderBi(msg("act.cancelAnswered", { accept: { key: accept ? "yes" : "no" }, seller: { org: a.org }, lc, ref: { code: k.ref }, why: { code: why.trim() } }), { st, s }), nameOf(st, a), "banks");
   // (the bank and the importer hear it from the act table: cancel.answer)
   audit(st, a, wsOf(st, a.org), renderBi(msg("act.cancelAnswered.audit", { accept: { key: accept ? "yes" : "no" }, lc, ref: { code: k.ref }, file: { code: s.id } }), { s }));
 }
@@ -3056,12 +3056,12 @@ export function recordCreditCancel(st: State, a: Actor, shipId: string, cancelle
   need(canRecordCreditCancel(st, s, a, cancelled), "not_now", said === !cancelled ? (cancelled ? "The beneficiary kept the credit: it isn't recorded cancelled" : "The beneficiary agreed to cancel the credit: it isn't recorded standing") : "Only the credit's bank records the outcome of the cancellation it sent",
     said === !cancelled ? (cancelled ? "أبقى المستفيد الاعتماد: لا يُسجّل ملغى" : "وافق المستفيد على إلغاء الاعتماد: لا يُسجّل قائماً") : "لا يسجّل نتيجة الإلغاء إلا بنك الاعتماد الذي أرسله");
   need(!(cancelled && bankHolds(st, s)), "bank_at_work", "Documents were presented to you under the credit: you settle them under it", "قُدّمت إليكم مستندات بموجب الاعتماد: تسوّونها بموجبه");
-  const k = creditOf(st, s)!, c = s.creditCancel!, bank = orgName(st, a.org), seller = orgName(st, s.exporter);
+  const k = creditOf(st, s)!, c = s.creditCancel!, bank = orgName(st, a.org);
   c.outcome = { cancelled, at: now(), by: a.person, ...(ref.trim() ? { ref: ref.trim() } : {}) };
-  addEvent(s, now(), renderBi(msg("act.creditCancelRecorded", { cancelled: { key: cancelled ? "yes" : "no" }, bank: { text: bank }, lc: { docType: "LC", short: true }, k: { code: k.ref }, seller: { text: seller, owns: true }, ref: { code: refIn(ref) } }), { s }), nameOf(st, a), "banks");
+  addEvent(s, now(), renderBi(msg("act.creditCancelRecorded", { cancelled: { key: cancelled ? "yes" : "no" }, bank: { org: a.org }, lc: { docType: "LC", short: true }, k: { code: k.ref }, seller: { org: s.exporter, owns: true }, ref: { code: refIn(ref) } }), { st, s }), nameOf(st, a), "banks");
   const lc = { docType: "LC" as const, short: true as const };
   audit(st, a, wsOf(st, a.org), renderBi(msg("act.creditRecorded", { cancelled: { key: cancelled ? "yes" : "no" }, lc, ref: { code: k.ref }, file: { code: s.id } }), { s }));
-  if (cancelled) { closeFile(st, s, a, c.reason, c.by, renderBi(msg("act.creditCancelledClose", { reason: { text: c.reason }, bank: { text: bank }, lc, k: { code: k.ref }, ref: { code: refIn(ref) } }), { s })); return; }
+  if (cancelled) { closeFile(st, s, a, c.reason, c.by, renderBi(msg("act.creditCancelledClose", { reason: { text: c.reason }, bank: { org: a.org }, lc, k: { code: k.ref }, ref: { code: refIn(ref) } }), { st, s })); return; }
   const until = k.expiry ? edged(fragment(msg("lead.planOf.853", { approvedAt: { date: k.expiry } })), " ", "") : b("", "");
   tell(st, "credit.cancelRecorded", { s, ref: `${k.ref}`, bank, theirs: `${refIn(ref)}`, until });
 }
@@ -3923,12 +3923,11 @@ export function shareWithBank(st: State, a: Actor, shipId: string, bank: string 
   for (const it of items) it!.owner = id;
   space.keys = [...new Set([...space.keys, ...keys])];
   if (ids.length) s.releases = [...(s.releases ?? []), { id: uid("RL"), at: now(), org: a.org, by: a.person, to: [id], docs: ids, until: space.until }];
-  const bankName = orgName(st, id);
   const list = (xs: Bi[]) => ({ en: listIn(xs.map((x) => x.en), "en", { and: false }), ar: listIn(xs.map((x) => x.ar), "ar") });
   const shared = list(ids.map((d) => docOn(s, st.docs[d].type))), asked = list(items.map((i) => i!.label));
   // one sentence: "Shared the invoice with X; asked it for the letter of credit", or "Asked X for the letter of credit"
   // ("the proforma invoice and the import licence": the last of a list joined by "and")
-  addEvent(s, now(), renderBi(msg("act.bankShared", { sent: { key: ids.length ? "yes" : "no" }, shared: theEach(ids.map((d) => docOn(s, st.docs[d].type))), bank: { text: bankName }, asked: { key: keys.length ? "yes" : "no" }, askedList: theEach(items.map((i) => i!.label)) })), nameOf(st, a), "applicant");
+  addEvent(s, now(), renderBi(msg("act.bankShared", { sent: { key: ids.length ? "yes" : "no" }, shared: theEach(ids.map((d) => docOn(s, st.docs[d].type))), bank: { org: id }, asked: { key: keys.length ? "yes" : "no" }, askedList: theEach(items.map((i) => i!.label)) }), { st }), nameOf(st, a), "applicant");
   if (lcAsk && !proforma) goneAhead(st, s, a, "bank:lc", [flag("no_proforma", "The credit was asked for without the supplier's proforma invoice", "طُلب الاعتماد دون فاتورة المورد المبدئية")]);
   const missing = permits.filter(isOpen);
   if (missing.length) { const r = renderBi(msg("act.creditBeforePermits", { items: theEach(itemsNamed(s, missing)), many: { key: missing.length > 1 ? "yes" : "no" } })); goneAhead(st, s, a, "bank:permit", [flag("no_permit", r.en, r.ar)]); }
@@ -7601,7 +7600,7 @@ function toldOfKybChange(st: State, o: Org) {
   // the company's own address hears of it too
   if (o.email) st.mails.unshift({ id: uid("ML"), at: now(), to: o.id, email: o.email, subject: renderBi(msg("act.kybChanged.subject", { what: kybList })),
     body: renderBi(msg("act.toldOfKybChange.1", { from: { text: from }, on: { text: on }, cONTACT: { code: `${CONTACT}` } })), kind: "verification" });
-  st.audit.unshift({ at: now(), who: AUTO, what: renderBi(msg("act.kybChanged.told", { org: { text: o.short, owns: true }, what: kybList })), ws: "admin", org: OPERATOR, id: uid("AU") });
+  st.audit.unshift({ at: now(), who: AUTO, what: renderBi(msg("act.kybChanged.told", { org: { org: o.id, owns: true }, what: kybList }), { st }), ws: "admin", org: OPERATOR, id: uid("AU") });
 }
 
 /** The letter from a supplier's bank, kept as a document of the company's, for the bank account check to read. */
@@ -7732,7 +7731,7 @@ function registryConfirmed(st: State, o: Org) {
   if (o.kyb.checks.registry.state === "ok" || o.kyb.checks.registry.state === "suspended") return;
   o.kyb.checks.registry = { state: "ok", at: now(), ref: `LEI ${reg.lei}`,
     source: renderBi(msg("act.leiRegister", { leiName: { code: "LEI" }, reg: { code: reg.registeredAs }, lei: { code: reg.lei } })) };
-  st.audit.unshift({ at: now(), who: AUTO, what: renderBi(msg("act.leiConfirmed", { org: { text: o.short }, leiName: { code: "LEI" }, reg: { code: reg.registeredAs } })), ws: "admin", org: OPERATOR, id: uid("AU") });
+  st.audit.unshift({ at: now(), who: AUTO, what: renderBi(msg("act.leiConfirmed", { org: { org: o.id }, leiName: { code: "LEI" }, reg: { code: reg.registeredAs } }), { st }), ws: "admin", org: OPERATOR, id: uid("AU") });
   for (const s of st.shipments) if (partiesOf(s).includes(o.id)) recheck(st, s);
 }
 
@@ -7812,7 +7811,7 @@ function bankByRules(st: State, o: Org, letter?: LetterRead): KybKey[] {
 
 /** What the rules made, on the record, and the supplier's files checked again. */
 function kybChecked(st: State, o: Org, made: KybKey[]) {
-  st.audit.unshift({ at: now(), who: AUTO, what: renderBi(msg("act.checkedByRules", { org: { text: o.short }, what: { list: made.map((key) => ({ text: { en: KYB_NAME[key].en.toLowerCase(), ar: KYB_NAME[key].ar } })), join: "bare" } })), ws: "admin", org: OPERATOR, id: uid("AU") });
+  st.audit.unshift({ at: now(), who: AUTO, what: renderBi(msg("act.checkedByRules", { org: { org: o.id }, what: { list: made.map((key) => ({ text: { en: KYB_NAME[key].en.toLowerCase(), ar: KYB_NAME[key].ar } })), join: "bare" } }), { st }), ws: "admin", org: OPERATOR, id: uid("AU") });
   for (const s of st.shipments) if (partiesOf(s).includes(o.id)) recheck(st, s);
 }
 

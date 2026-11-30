@@ -92,7 +92,7 @@ export function originalsLine(st: Pick<State, "orgs" | "docs"> & { bankSets?: Ba
   const bank = r === "importer" ? b("your bank", "بنككم") : nameOf(st, s.bank, fragment(msg("lead.planOf.89", { owns: { text: imp, owns: true } })));
   const agent = nameOf(st, s.agent, agentOf(st, s));
   // (where they are, as the reader reads it: "you" to the one they are with or go to)
-  const said = (where: string, you: boolean) => fragment(msg("bills.originals.where", { at: { key: where }, you: { key: you ? "yes" : "no" }, bill: { text: { en: bills.en, ar: bill.ar } }, bank: { text: bank }, imp: { text: imp } }));
+  const said = (where: string, you: boolean) => fragment(msg("bills.originals.where", { at: { key: where }, you: { key: you ? "yes" : "no" }, bill: { text: { en: bills.en, ar: bill.ar } }, bank: { text: bank }, imp: { org: s.importer, or: msg("part.importer") } }), { st });
   switch (at) {
     case "seller": case "toBank": case "bank": return said(at, r === "bank");
     case "viaBank": return said(at, false);

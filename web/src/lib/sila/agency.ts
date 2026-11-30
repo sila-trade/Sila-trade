@@ -705,11 +705,10 @@ const STEPS: Record<string, (x: Ctx, step: Step) => PlanCall | undefined> = {
   // high risk whatever the food (Art. 6) or by its kind (Art. 1): every reason on this file, each with its article
   "pafn-high": (x) => {
     const f = pafnFacts(x), { st, s, o, lines } = x;
-    const exp = st.orgs[s.exporter]?.short ?? b("the supplier", "المورد");
     const triggers: Reason[] = [];
     for (const l of lines.filter((y) => !importedBefore(st, s, y))) triggers.push({ text: spelled(renderBi(msg("agencyRules.STEPS.2", { desc: { text: l.desc, noun: true }, imp: { org: s.importer, or: msg("part.importer") } }), { st })), cite: art6("6") });
     const failed = refusals(st, s.exporter, o.id);
-    if (failed.length > 1) triggers.push({ text: fragment(msg("agencyRules.refusedByPafn", { n: { n: failed.length }, exp: { text: exp }, last: { date: failed[0].at } })), cite: art6("6") });
+    if (failed.length > 1) triggers.push({ text: fragment(msg("agencyRules.refusedByPafn", { n: { n: failed.length }, exp: { org: s.exporter, or: msg("part.supplier") }, last: { date: failed[0].at } }), { st }), cite: art6("6") });
     for (const y of lines.map((l) => ({ l, ...riskByType(l.hs, l.desc.en) })).filter((y) => y.risk === "high")) triggers.push({ text: spelled(fragment(msg("agencyRules.STEPS.3", { desc: { text: y.l.desc }, hs: { code: `${dotted(y.l.hs)}` }, kind: { text: y.kind } }))), cite: art6("1") });
     if (!triggers.length) return undefined;
     // the articles in their order in the resolution, each once

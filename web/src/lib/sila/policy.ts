@@ -1118,8 +1118,8 @@ export function licenceEndBlock(st: Pick<State, "orgs" | "people"> & { shipments
   if (o?.kind !== "broker" || !isLicensed(p) || Object.values(st.people).some((x) => x.org === p.org && !x.left && x.id !== p.id && isLicensed(x))) return null;
   const waiting = (st.shipments ?? []).filter((s) => s.broker === p.org && !isCancelled(s) && !isDeclared(s)).map((s) => s.id);
   if (!waiting.length) return null;
-  return { code: "licensed_first", reason: renderBi(msg("policy.onlyLicensed", { own: { key: who === "own" ? "yes" : "no" }, name: { text: p.name }, org: { text: o.short },
-    files: { list: waiting.slice(0, 3).map((f) => ({ code: f })), join: "bare" }, more: { code: waiting.length > 3 ? String(waiting.length - 3) : "" } })) };
+  return { code: "licensed_first", reason: renderBi(msg("policy.onlyLicensed", { own: { key: who === "own" ? "yes" : "no" }, name: { text: p.name }, org: { org: o.id },
+    files: { list: waiting.slice(0, 3).map((f) => ({ code: f })), join: "bare" }, more: { code: waiting.length > 3 ? String(waiting.length - 3) : "" } }), { st }) };
 }
 
 export function seatEndBlock(st: Pick<State, "orgs" | "people"> & { shipments?: Shipment[] }, p: Person, who: "own" | "theirs"): { code: string; reason: Bi } | null {

@@ -30,7 +30,7 @@ export function blStartWords(st: Pick<State, "orgs">, s: Shipment): Bi {
 
 /** The issuer's screen for the bill once its form is started: where the draft stands, and its acts. */
 export function blIssueWords(st: Pick<State, "orgs" | "docs">, s: Shipment & { bl: NonNullable<Shipment["bl"]> }, org: string) {
-  const bl = draftBill(s)!, shipper = short(st, bl.shipper), stage = billStage(s);
+  const bl = draftBill(s)!, stage = billStage(s);
   // (its first holder: the shipper it is issued to, a straight eBL's too)
   const holder = bl.shipper;
   const amending = billAmending(s);
@@ -48,7 +48,7 @@ export function blIssueWords(st: Pick<State, "orgs" | "docs">, s: Shipment & { b
       : stage === "approved" ? fragment(msg("blWords.blIssueWords.4", { shipper: { org: bl.shipper } }), { st })
       : stage === "issued" ? renderBi(msg("bl.issued", { as: { text: { en: issuedAs, ar: blKindName(bl.kind ?? "ebl", bl.toOrder).ar } }, on: { date: issued?.at }, holder: { key: !holderNow ? "none" : eblStage(issued) === "surrendered" ? "surrendered" : "held" }, h: { text: holderNow ?? b("", "") } }))
       : amending ? renderBi(msg("bl.amendAsked", { named: { key: asker ? "yes" : "no" }, asker: { text: asker ?? b("", "") }, asked: { key: billAmendAsked(s) ? "yes" : "no" }, text: { code: billAmendAsked(s) ? billAmendText(s)!.replace(/[.\s]+$/, "") : "" }, v: { code: String(billVersion(s) + 1) } }))
-      : renderBi(msg("bl.draftToCheck", { pdf: { key: bl.source === "pdf" ? "yes" : "no" }, vessel: { text: modeTerms("sea").booked }, shipper: { text: shipper } })),
+      : renderBi(msg("bl.draftToCheck", { pdf: { key: bl.source === "pdf" ? "yes" : "no" }, vessel: { text: modeTerms("sea").booked }, shipper: { org: bl.shipper } }), { st }),
     amendTitle: renderBi(msg("blWords.blIssueWords.5", { billOn: { docType: billType(s) } }), { s }),
     early: renderBi(msg("blWords.blIssueWords.6", { shipper: { org: bl.shipper } }), { st }),
     // the form the deal suggests, when the file doesn't record one agreed

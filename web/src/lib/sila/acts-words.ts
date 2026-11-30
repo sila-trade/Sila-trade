@@ -11,7 +11,6 @@ import { advanceReceivedOf, advanceSentOf, cancelAccepted, cancelAnswer, cancelS
 // sentence about a file is a function in the core, the screens lay it out). The walks call them at every step.
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
-const short = (st: Pick<State, "orgs">, id: string | undefined, or: Bi = b("", "")): Bi => (id && st.orgs[id]?.short) || or;
 const trim = (x: string) => x.replace(/[.\s]+$/, "");
 
 /** The eBL's holder surrenders it for delivery: by its number, as the answer to it reads ("Accept the surrender of eBL
@@ -38,9 +37,9 @@ export function surrenderAnswerWords(st: Pick<State, "orgs">, s: Shipment, doc: 
 export function creditCancelWords(st: Pick<State, "orgs" | "docs">, s: Shipment, viewer?: string) {
   const cc = creditCancelOf(s), k = creditOf(st, s);
   if (!cc || !k) return undefined;
-  const issuer = st.docs[k.doc]?.submittedBy, buyer = short(st, s.importer), seller = short(st, s.exporter);
+  const issuer = st.docs[k.doc]?.submittedBy;
   // (each said to whoever reads it: its own company is "you")
-  const parts = [renderBi(msg("acts.cancel.asked", { who: { key: viewer === s.importer ? "you" : "other" }, buyer: { text: buyer }, at: { date: cc.at }, reason: { text: { en: trim(cc.reason.en), ar: trim(cc.reason.ar) } } }))];
+  const parts = [renderBi(msg("acts.cancel.asked", { who: { key: viewer === s.importer ? "you" : "other" }, buyer: { org: s.importer }, at: { date: cc.at }, reason: { text: { en: trim(cc.reason.en), ar: trim(cc.reason.ar) } } }), { st })];
   const sentRef = cancelSent(s)?.ref ? ` (${cancelSent(s)!.ref})` : "";
   if (cancelSent(s)) parts.push(viewer && viewer === issuer ? renderBi(msg("acts.creditCancelWords.1", { seller: { org: s.exporter }, at: { date: cancelSent(s)!.at }, sentRef: { code: `${sentRef}` } }), { st })
     : viewer === s.exporter ? fragment(msg("acts.creditCancelWords.2", { bank: { org: issuer }, at: { date: cancelSent(s)!.at }, sentRef: { code: `${sentRef}` } }), { st })
@@ -49,8 +48,8 @@ export function creditCancelWords(st: Pick<State, "orgs" | "docs">, s: Shipment,
   // (the sentence before names the seller it was sent to: "It agreed", not its name again; audit of 15 November)
   const it = { key: cancelSent(s) ? "it" : "other" };
   if (cancelAnswer(s)) parts.push(viewer === s.exporter ? (cancelAccepted(s) ? renderBi(msg("acts.creditCancelWords.4", { at: { date: cancelAnswer(s)!.at } })) : renderBi(msg("acts.creditCancelWords.5", why)))
-    : cancelAccepted(s) ? renderBi(msg("acts.cancel.agreed", { it, seller: { text: seller }, at: { date: cancelAnswer(s)!.at } }))
-    : renderBi(msg("acts.cancel.keeps", { it, seller: { text: seller }, ...why })));
+    : cancelAccepted(s) ? renderBi(msg("acts.cancel.agreed", { it, seller: { org: s.exporter }, at: { date: cancelAnswer(s)!.at } }), { st })
+    : renderBi(msg("acts.cancel.keeps", { it, seller: { org: s.exporter }, ...why }), { st }));
   return {
     title: renderBi(msg("acts.creditCancelWords.6", { doc: { docType: "LC", short: true }, ref: { code: `${k.ref}` } })),
     where: b(parts.map((x) => x.en).join(" "), parts.map((x) => x.ar).join(" ")),
@@ -63,28 +62,27 @@ export function creditCancelWords(st: Pick<State, "orgs" | "docs">, s: Shipment,
 /** The financing asked with the file (financing.tsx): where it stands with the bank, said once, and what the importer
  * records from the bank's letter or contract where the bank doesn't work on Sila. */
 export function financingWords(st: Pick<State, "orgs">, s: Shipment, viewer?: string) {
-  const f = financingOf(s), bank = short(st, s.bank, b("your bank", "بنككم")), a = financingAnswer(s);
+  const f = financingOf(s), a = financingAnswer(s);
   // (said to the bank itself, its own decision is "you"; the bank's reference with it, granted or declined)
   const own = !!viewer && viewer === s.bank, ref = a?.ref ? ` (${a.ref})` : "";
   const kind = financingKind(s) === "murabaha" ? b("Murabaha", "مرابحة") : b("Import loan against a trust receipt", "قرض استيراد مقابل إيصال أمانة");
   return {
     where: !f ? undefined : !a ? (!s.bank ? renderBi(msg("acts.financingWords.1", { at: { date: f.at } }))
       : own ? renderBi(msg("acts.financingWords.2", { at: { date: f.at } })) : renderBi(msg("acts.financingWords.3", { bank: { org: s.bank, or: msg("part.yourBank") }, at: { date: f.at } }), { st }))
-      : financingGranted(s) ? renderBi(msg("acts.financing.granted", { who: { key: own ? "you" : "other" }, bank: { text: bank }, ref: { code: a.ref ?? "" }, due: { date: a.due }, murabaha: { key: financingKind(s) === "murabaha" ? "yes" : "no" },
-        sold: { key: financingSold(s) ? "yes" : "no" }, imp: { text: short(st, s.importer) }, contract: { code: financingSold(s)?.ref ?? "" }, on: { date: financingSold(s)?.at } }))
-      : renderBi(msg("acts.financing.declined", { who: { key: own ? "you" : "other" }, bank: { text: bank }, ref: { code: a.ref ?? "" }, reason: { code: trim(a.reason ?? "") } })),
+      : financingGranted(s) ? renderBi(msg("acts.financing.granted", { who: { key: own ? "you" : "other" }, bank: { org: s.bank ?? "", or: msg("part.yourBank") }, ref: { code: a.ref ?? "" }, due: { date: a.due }, murabaha: { key: financingKind(s) === "murabaha" ? "yes" : "no" },
+        sold: { key: financingSold(s) ? "yes" : "no" }, imp: { org: s.importer }, contract: { code: financingSold(s)?.ref ?? "" }, on: { date: financingSold(s)?.at } }), { st })
+      : renderBi(msg("acts.financing.declined", { who: { key: own ? "you" : "other" }, bank: { org: s.bank ?? "", or: msg("part.yourBank") }, ref: { code: a.ref ?? "" }, reason: { code: trim(a.reason ?? "") } }), { st }),
     // the file's key fact: what was asked, and the bank's decision once it is in
     fact: !f ? undefined : !a ? kind : financingGranted(s) ? fragment(msg("acts.financingWords.4", { kind: { text: kind }, bank: { org: s.bank ?? "", or: msg("part.yourBank") }, ref: { code: `${ref}` } }), { st }) : fragment(msg("acts.financingWords.5", { kind: { text: kind }, bank: { org: s.bank ?? "", or: msg("part.yourBank") } }), { st }),
     decided: renderBi(msg("acts.financingWords.6", { bank: { org: s.bank ?? "", or: msg("part.yourBank") } }), { st }),
     letterFirst: renderBi(msg("acts.financingWords.7", { bank: { org: s.bank ?? "", or: msg("part.yourBank"), owns: true } }), { st }),
     sold: renderBi(msg("acts.financingWords.8", { bank: { org: s.bank ?? "", or: msg("part.yourBank") } }), { st }),
-    letterTitle: renderBi(msg("acts.financing.letterTitle", { bank: { text: bank, owns: true } })),
+    letterTitle: renderBi(msg("acts.financing.letterTitle", { bank: { org: s.bank ?? "", or: msg("part.yourBank"), owns: true } }), { st }),
   };
 }
 
 /** Payment in advance (advance-payment.tsx): the buyer says it has paid, and the seller confirms the money arrived. */
 export function advanceWords(st: Pick<State, "orgs" | "docs">, s: Shipment) {
-  const imp = short(st, s.importer, b("the importer", "المستورد"));
   const sent = s.checklist.find((i) => i.type === "SETTLE" && i.rule === "P-SETTLE" && docIn(i)), d = sent ? rowDoc(st, sent) : undefined;
   const after = b("Confirm once the money is in your account: you are then asked for your shipping documents.", "أكّدوا بعد وصول المبلغ إلى حسابكم، ثم تُطلب منكم مستندات الشحن.");
   return {
@@ -93,7 +91,7 @@ export function advanceWords(st: Pick<State, "orgs" | "docs">, s: Shipment) {
     title: fragment(msg("acts.advanceWords.3", { imp: { org: s.importer, or: msg("part.importer"), owns: true } }), { st }),
     // (what each confirm asks, never a bare "Confirm": RUN-PLAN D420, D427)
     askPaid: renderBi(msg("acts.advanceWords.4", { seller: { org: s.exporter, or: msg("part.supplier") } }), { st }),
-    askReceived: renderBi(msg("acts.advance.askReceived", { impOf: { text: imp, owns: true }, imp: { text: imp } })),
+    askReceived: renderBi(msg("acts.advance.askReceived", { impOf: { org: s.importer, or: msg("part.importer"), owns: true }, imp: { org: s.importer, or: msg("part.importer") } }), { st }),
     where: d ? fragment(msg("acts.advanceWords.6", { imp: { org: s.importer, or: msg("part.importer") }, number: { code: d.number ? `${d.number}` : "" }, at: { date: d.at }, after: { text: after } }), { st })
       : advanceSentOf(s) ? fragment(msg("acts.advanceWords.5", { imp: { org: s.importer, or: msg("part.importer") }, on: { date: advanceSentOf(s)!.on }, after: { text: after } }), { st }) : after,
   };

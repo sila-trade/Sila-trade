@@ -165,7 +165,7 @@ export function brokerLineWords(st: Pick<State, "orgs">, s: Shipment, asked: boo
   if (awaited) {
     // (the answer still to come is the page's lead: "Waiting for … to accept the file", plan.ts; said once)
     if (asked) return fragment(msg("fileWords.brokerLineWords.1", { awaited: { org: awaited.id } }), { st: { docs: {}, ...st } });
-    if (awaited.member && namedBroker(s) === awaited.id) return renderBi(msg("fileWords.broker.namedSign", { broker: { text: awaited.short }, by: { text: { en: byName.en, ar: byAr } } }));
+    if (awaited.member && namedBroker(s) === awaited.id) return renderBi(msg("fileWords.broker.namedSign", { broker: { org: awaited.id }, by: { text: { en: byName.en, ar: byAr } } }), { st });
     return awaited.member ? fragment(msg("fileWords.brokerLineWords.2", { awaited: { org: awaited.id } }), { st: { docs: {}, ...st } }) : fragment(msg("fileWords.brokerLineWords.3", { awaited: { org: awaited.id } }), { st: { docs: {}, ...st } });
   }
   // the clearance left to another party, which names the broker
@@ -226,8 +226,8 @@ export function closeOf(st: State, s: Shipment, a: Actor) {
   return { deletes, bank, goods, holder: eblHolderOf(live), credit, byImporter: a.org === s.importer };
 }
 export function closeWords(st: State, s: Shipment, a: Actor) {
-  const c = closeOf(st, s, a), k = c.credit, seller = short(st, s.exporter, b("the supplier", "المورد"));
-  const issuer = k ? short(st, st.docs[k.doc]?.submittedBy, b("your bank", "بنككم")) : b("", ""), importer = short(st, s.importer, b("the importer", "المستورد"));
+  const c = closeOf(st, s, a), k = c.credit;
+  const issuer = k ? short(st, st.docs[k.doc]?.submittedBy, b("your bank", "بنككم")) : b("", "");
   const holder = c.holder === a.org ? undefined : short(st, c.holder, b("Its holder", "حامله"));
   return {
     title: renderBi(msg("fileWords.closeWords.1", { id: { code: `${s.id}` } })),
@@ -237,7 +237,7 @@ export function closeWords(st: State, s: Shipment, a: Actor) {
       : c.bank ? fragment(msg("fileWords.closeWords.3", { bank: { org: c.bank, or: msg("part.bank") } }), { st })
       : c.goods ? ((g: Bi) => fragment(msg("fileWords.closeWords.4", { g: { text: g }, seller: { org: s.exporter, or: msg("part.supplier") } }), { st }))(short(st, c.goods, b("The bank", "البنك")))
       : c.holder !== undefined ? fragment(msg("fileWords.closeWords.5", { holder: { key: holder ? "yes" : "no" }, holder2: { text: holder ?? { en: "", ar: "" } } }))
-      : k ? renderBi(msg("fileWords.close.creditStands", { credit: { docType: "LC" }, ref: { code: k.ref }, seller: { text: seller, owns: true }, byImporter: { key: c.byImporter ? "yes" : "no" }, issuer: { text: issuer }, importer: { text: importer } }))
+      : k ? renderBi(msg("fileWords.close.creditStands", { credit: { docType: "LC" }, ref: { code: k.ref }, seller: { org: s.exporter, or: msg("part.supplier"), owns: true }, byImporter: { key: c.byImporter ? "yes" : "no" }, issuer: { text: issuer }, importer: { org: s.importer, or: msg("part.importer") } }), { st })
       : b("Others have already worked on this file, so it stays in everyone's records as cancelled, with your reason. Its requests stop working and everyone on it is told.",
         "عمل آخرون على هذا الملف، فيبقى في سجلات الجميع ملغى مع السبب الذي تذكرونه. وتتوقف طلباته ويُبلَّغ كل أطرافه.") };
 }

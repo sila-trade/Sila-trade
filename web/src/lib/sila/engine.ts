@@ -2341,7 +2341,7 @@ export function originClaim(st: Pick<State, "docs" | "orgs">, s: Shipment) {
     // a producer that isn't a company on Sila rests on the certificate naming it: the issuing chamber vouches for it
     ...(!producer && coo.producerName?.trim() ? { state: "ok" as const, detail: b(coo.producerName.trim(), coo.producerName.trim()) }
       : !producer ? { state: "fails" as const, detail: b("The certificate names no producer", "لا تذكر الشهادة المنتِج") }
-      : producer.country && producer.country !== country ? { state: "fails" as const, detail: renderBi(msg("engine.origin.producerAbroad", { producer: { text: producer.short }, at: { text: landIn(producer.country) } })) }
+      : producer.country && producer.country !== country ? { state: "fails" as const, detail: renderBi(msg("engine.origin.producerAbroad", { producer: { org: producer.id }, at: { text: landIn(producer.country) } }), { st }) }
         : { state: "ok" as const, detail: producer.short }) });
   // that the producer makes goods: the chamber that issued the certificate vouches for it, and customs checks with the
   // chamber; Sila adds only what it already knows of the producer's registration, and asks the producer for nothing
