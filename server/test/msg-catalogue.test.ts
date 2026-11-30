@@ -284,6 +284,8 @@ describe("every count from the catalogue", () => {
       ["n.tariffLine", "n.row"],
       // (a request's documents for the goods, and a company's)
       ["request.subject", "link.linkHeadWords.documentsFor"],
+      // (on a file, "في"; on a platform, "على")
+      ["notice.placeEbl.2", "act.onPlatform"],
     ];
     const noun = (id: string) => id.replace(/\.(of|obj)$/, "");
     const by = new Map<string, string[]>();
@@ -311,8 +313,9 @@ describe("every count from the catalogue", () => {
       ["wentAhead.sent", "bank.importerBankRow.1"],
       // (the digest's further updates, and a request's further files: each counted by its own noun in Arabic)
       ["act.sendDigests.4", "requests.andMore"],
+      ["act.andMoreMatches", "countWords.andMoreWords.1"],
       ["audit.fromPaper.change", "bank.sendAdviceWords.8", "chain.delivered"],
-      ["notice.placeEbl.2", "bank.presentToBankWords.1"],
+      ["notice.placeEbl.2", "bank.presentToBankWords.1", "act.onPlatform"],
       // (an origin as a document states it, "China on the invoice", and a thing on a day)
       ["engine.origin.on", "guide.paymentStepWords.11"],
       // (a request's link opened on a day, and a file opened)
@@ -389,5 +392,16 @@ describe("every count from the catalogue", () => {
     expect(groups.filter((g) => !known.some((k) => same(g, k)) && !NAMED.some((t) => g.every((id) => t.includes(id))))).toEqual([]);
     // (one folded leaves the list)
     expect(TO_FOLD.filter((k) => !groups.some((g) => same(g, k)))).toEqual([]);
+  });
+});
+
+describe("a value's form in each place it stands", () => {
+  // (the seller the documents went back to is named plainly, its possessive only where it gave the instruction: the
+  // broker's approval reasons read "returned the documents to Ningbo Everbright Lighting's unpaid", record p4c)
+  it("names the seller plainly where the documents went back to it", () => {
+    const say = (ended: "returned" | "delivered") => renderBi(msg("decl.bank.ended", { ended: { key: ended }, bank: { text: { en: "Qibla Bank", ar: "بنك القبلة" } },
+      seller: { text: { en: "Ningbo Lighting", ar: "نينغبو" } }, sellerOf: { text: { en: "Ningbo Lighting", ar: "نينغبو" }, owns: true }, imp: { text: { en: "Gulf Horizon", ar: "الأفق" } } })).en;
+    expect(say("returned")).toBe("Qibla Bank returned the documents to Ningbo Lighting unpaid, so Gulf Horizon doesn't have them to declare the goods");
+    expect(say("delivered")).toBe("Qibla Bank released the documents to another party on Ningbo Lighting's instruction, so Gulf Horizon doesn't have them to declare the goods");
   });
 });

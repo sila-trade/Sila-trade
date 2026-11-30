@@ -20,9 +20,8 @@
   }
  },
  "composed": {
-  "total": 155,
+  "total": 95,
   "files": {
-   "web/src/lib/sila/actions.ts": 60,
    "web/src/lib/sila/agency.ts": 27,
    "web/src/lib/sila/agency-words.ts": 13,
    "web/src/lib/sila/seed.ts": 13,
@@ -43,5 +42,5 @@
   "total": 0,
   "files": {}
  },
- "moved": 1639
+ "moved": 1638
 }
