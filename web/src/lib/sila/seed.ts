@@ -1,12 +1,11 @@
-import { countOf, counted, msg, renderBi } from "./msg";
-import { fmtDate } from "../format";
+import { countOf, counted, fragment, msg, renderBi } from "./msg";
 import { checked as ddChecked, domainOf } from "./diligence";
 import { type Bi, listBi } from "../i18n";
 import { customsAt, DOC, POSTS, RULES } from "./catalog";
-import { forAgency } from "./agency";
-import { creditAsks } from "./bank";
+import { forAgency, pathName } from "./agency";
+import { BANK_DOCS, creditAsks } from "./bank";
 import { addDays, addEvent, blDraft, buildChecklist, hash, isOpen, readDocument, recheck } from "./engine";
-import { recordOutcome } from "./actions";
+import { partyName, recordOutcome } from "./actions";
 import { withEnv } from "./env";
 import type { DocType, Doc, KybAlert, KybCheck, KybKey, Line, Mandate, Org, Payment, Person, Shipment, State } from "./types";
 import { throughBanks } from "./types";
@@ -367,8 +366,10 @@ function seedWorld(nowIso: string): State {
   st.requests.push({ id: "REQ-0415-B", shipment: "SF-26-0415", from: "kap", to: "qibla", keys: f15.checklist.filter((i) => i.type === "LC").map((i) => i.key), at: at(-16, 12), token: "t-0415-bank", via: "link", state: "open", sent: at(-16, 12), opened: at(-15, 9), until: at(14, 12) });
   const shared = f15.checklist.filter((i) => ["INV", "PL", "BL"].includes(i.type) && i.doc).map((i) => i.doc!);
   f15.releases = [...(f15.releases ?? []), { id: "RL-0415-B", at: at(-9, 10), org: "kap", by: "p-kap", to: ["qibla"], docs: shared, until: at(14, 12) }];
-  addEvent(f15, at(-16, 12), b("Asked Qibla Bank for the letter of credit", "طلب من بنك القبلة الاعتماد المستندي"), st.orgs.kap.short);
-  addEvent(f15, at(-9, 10), b("Shared the commercial invoice, the packing list and the bill of lading with Qibla Bank", "شارك الفاتورة التجارية وقائمة التعبئة وسند الشحن مع بنك القبلة"), st.orgs.kap.short);
+  // (in the commands' own words: the importer asked its bank for the credit, then sent it the documents; askDocument, sendDocs)
+  const lcRow = f15.checklist.find((i) => i.type === "LC");
+  addEvent(f15, at(-16, 12), renderBi(msg("history.askDocument.asked", { by: { org: "kap", role: true }, them: { org: "qibla" }, label: { text: lcRow?.label ?? DOC.LC.name, noun: true } }), { st, s: f15 }), st.orgs.kap.short);
+  addEvent(f15, at(-9, 10), renderBi(msg("history.sent", { auto: { key: "no" }, count: counted("document", shared.length, "obj"), to: { text: listBi([partyName(st, f15, "qibla")]) }, docs: { list: shared.map((d) => ({ doc: d })), join: "bare" } }), { st, s: f15 }), st.orgs.kap.short);
   // (the credit reaches the supplier, its beneficiary, once it counts: view.ts, never sent on by the importer)
   // the shipping agent on the demo file: the delivery order when the ship is in
   st.requests.push({ id: "REQ-0412-A", shipment: "SF-26-0412", from: "gulf", to: "gma", keys: ["DO"], at: at(-1, 11), token: "t-0412-a", via: "sila", state: "open", sent: at(-1, 11) });
@@ -414,17 +415,17 @@ function seedWorld(nowIso: string): State {
   ];
 
   // conversations between the brokerage and its clients, suppliers and forwarders, each about a file
-  const msg = (id: string, from: string, by: string, to: string, day: number, hour: number, text: Bi, shipment?: string, type?: DocType, read = true) =>
+  const chat = (id: string, from: string, by: string, to: string, day: number, hour: number, text: Bi, shipment?: string, type?: DocType, read = true) =>
     st.messages.push({ id, from, by, to, at: at(day, hour), text, shipment, type, read });
-  msg("M-01", "mirqab", "p-mona", "gulf", -1, 12, b("The LED lamps need a KUCAS technical inspection report from Ningbo before they ship; then we apply to PAI for the certificate. Can you ask Ningbo to book the inspection now? It usually takes about a week.", "تحتاج مصابيح LED إلى تقرير فحص فني (KUCAS) من نينغبو قبل شحنها، ثم نتقدّم إلى الهيئة للشهادة. هل يمكنكم الطلب من نينغبو حجز الفحص الآن؟ يستغرق عادة نحو أسبوع."), "SF-26-0412", "KTIR");
-  msg("M-02", "gulf", "p-fatima", "mirqab", -1, 13, b("Done. Chen Wei says they will book the inspection this week and submit the invoice and packing list by Thursday.", "تم. يقول تشن وي إنهم سيحجزون الفحص هذا الأسبوع ويقدّمون الفاتورة وقائمة التعبئة قبل الخميس."), "SF-26-0412");
-  msg("M-03", "mirqab", "p-khalid", "gulf", 0, 7, b("Filed yesterday in the customs system as TD-26-0884731. Please approve the duty payment request on KGAC eServices today so we can collect tomorrow.", "قُدّم أمس في النظام الجمركي برقم TD-26-0884731. يرجى اعتماد طلب دفع الرسوم في الخدمات الإلكترونية للجمارك اليوم لنستلم غداً."), "SF-26-0377", undefined, false);
-  msg("M-04", "mirqab", "p-mona", "dhow", -1, 14, b("The road consignment note shows 1,240 kg more than the packing list. Is Najd correcting the note, or was more loaded?", "يُظهر سند النقل البري 1,240 كغ أكثر من قائمة التعبئة. هل ستصحح نجد السند أم حُمّلت كمية أكبر؟"), "SF-26-0389", "CMR");
-  msg("M-05", "dhow", "p-saud", "mirqab", 0, 7, b("Najd says the weighbridge figure includes the pallets. They are reissuing the note today with the same weight as the packing list.", "تقول نجد إن وزن الميزان يشمل المنصات، وستعيد إصدار السند اليوم بالوزن نفسه في قائمة التعبئة."), "SF-26-0389", "CMR", false);
-  msg("M-06", "mirqab", "p-khalid", "dhow", -1, 17, b("We will prepare the spices declaration first thing tomorrow. I will approve it once the flight lands and the delivery order is in.", "سنُعدّ بيان التوابل صباح الغد، وسأعتمده بعد هبوط الرحلة ووصول إذن التسليم."), "SF-26-0398");
-  msg("M-07", "sahara", "p-hamad", "mirqab", 0, 7, b("Izmir confirmed it received the request link. Emre will upload the documents tomorrow morning.", "أكدت إزمير استلام رابط الطلب، وسيرفع أمره المستندات صباح الغد."), "SF-26-0405", undefined, false);
-  msg("M-08", "mirqab", "p-mona", "wafra", -2, 15, b("Please submit the air waybill as soon as the booking is confirmed. The gearbox parts fly tomorrow.", "يرجى تقديم وثيقة الشحن الجوي فور تأكيد الحجز، فأجزاء علب التروس تُشحن غداً."), "SF-26-0409", "AWB");
-  msg("M-09", "wafra", "p-bader", "mirqab", -1, 9, b("Booking confirmed. The air waybill goes in as soon as the cargo is accepted at Hamburg.", "تأكد الحجز، وستُقدَّم وثيقة الشحن الجوي فور قبول البضاعة في هامبورغ."), "SF-26-0409", "AWB");
+  chat("M-01", "mirqab", "p-mona", "gulf", -1, 12, b("The LED lamps need a KUCAS technical inspection report from Ningbo before they ship; then we apply to PAI for the certificate. Can you ask Ningbo to book the inspection now? It usually takes about a week.", "تحتاج مصابيح LED إلى تقرير فحص فني (KUCAS) من نينغبو قبل شحنها، ثم نتقدّم إلى الهيئة للشهادة. هل يمكنكم الطلب من نينغبو حجز الفحص الآن؟ يستغرق عادة نحو أسبوع."), "SF-26-0412", "KTIR");
+  chat("M-02", "gulf", "p-fatima", "mirqab", -1, 13, b("Done. Chen Wei says they will book the inspection this week and submit the invoice and packing list by Thursday.", "تم. يقول تشن وي إنهم سيحجزون الفحص هذا الأسبوع ويقدّمون الفاتورة وقائمة التعبئة قبل الخميس."), "SF-26-0412");
+  chat("M-03", "mirqab", "p-khalid", "gulf", 0, 7, b("Filed yesterday in the customs system as TD-26-0884731. Please approve the duty payment request on KGAC eServices today so we can collect tomorrow.", "قُدّم أمس في النظام الجمركي برقم TD-26-0884731. يرجى اعتماد طلب دفع الرسوم في الخدمات الإلكترونية للجمارك اليوم لنستلم غداً."), "SF-26-0377", undefined, false);
+  chat("M-04", "mirqab", "p-mona", "dhow", -1, 14, b("The road consignment note shows 1,240 kg more than the packing list. Is Najd correcting the note, or was more loaded?", "يُظهر سند النقل البري 1,240 كغ أكثر من قائمة التعبئة. هل ستصحح نجد السند أم حُمّلت كمية أكبر؟"), "SF-26-0389", "CMR");
+  chat("M-05", "dhow", "p-saud", "mirqab", 0, 7, b("Najd says the weighbridge figure includes the pallets. They are reissuing the note today with the same weight as the packing list.", "تقول نجد إن وزن الميزان يشمل المنصات، وستعيد إصدار السند اليوم بالوزن نفسه في قائمة التعبئة."), "SF-26-0389", "CMR", false);
+  chat("M-06", "mirqab", "p-khalid", "dhow", -1, 17, b("We will prepare the spices declaration first thing tomorrow. I will approve it once the flight lands and the delivery order is in.", "سنُعدّ بيان التوابل صباح الغد، وسأعتمده بعد هبوط الرحلة ووصول إذن التسليم."), "SF-26-0398");
+  chat("M-07", "sahara", "p-hamad", "mirqab", 0, 7, b("Izmir confirmed it received the request link. Emre will upload the documents tomorrow morning.", "أكدت إزمير استلام رابط الطلب، وسيرفع أمره المستندات صباح الغد."), "SF-26-0405", undefined, false);
+  chat("M-08", "mirqab", "p-mona", "wafra", -2, 15, b("Please submit the air waybill as soon as the booking is confirmed. The gearbox parts fly tomorrow.", "يرجى تقديم وثيقة الشحن الجوي فور تأكيد الحجز، فأجزاء علب التروس تُشحن غداً."), "SF-26-0409", "AWB");
+  chat("M-09", "wafra", "p-bader", "mirqab", -1, 9, b("Booking confirmed. The air waybill goes in as soon as the cargo is accepted at Hamburg.", "تأكد الحجز، وستُقدَّم وثيقة الشحن الجوي فور قبول البضاعة في هامبورغ."), "SF-26-0409", "AWB");
 
   st.audit = [
     { at: at(0, 8), who: b("Mona Al-Kandari (Al-Mirqab)", "منى الكندري (المرقاب)"), what: b("Prepared the declaration for SF-26-0398", "أعدّت البيان للملف SF-26-0398"), ws: "broker" },
@@ -471,14 +472,19 @@ function seedWorld(nowIso: string): State {
   const side = (id: string, org: string, f: (s: Shipment) => void) => { const x = st.shipments.find((y) => y.id === id); if (x) { x.agencies = { ...x.agencies, [org]: x.agencies?.[org] ?? { views: [] } }; f(x); } };
   const after = (s: Shipment, days: number) => { const d = new Date(new Date(s.eta!).getTime() + days * 86_400_000); d.setUTCHours(6, 0, 0, 0); return d.toISOString(); };
   const yard = (x: Shipment) => b(`Inspection yard, ${POSTS[x.post].name.en}`, `ساحة المعاينة، ${POSTS[x.post].name.ar}`);
+  // (the agency's plan and its check before arrival, in the words its desk writes them: planAgency, markAgencyChecked)
+  const planned = (x: Shipment, id: string, booked: { on: string; place: Bi }) => {
+    const o = st.orgs[id], path = x.agencies![id].plan!.path;
+    addEvent(x, at(-2, 11), fragment(msg("act.planAgency.1", { o: { text: o.short }, path: { text: pathName(o, path), noun: true }, on: { date: booked.on }, place: { text: booked.place }, booking: { key: "yes" } })), o.short, "gov");
+    addEvent(x, at(-2, 11), renderBi(msg("history.markAgencyChecked.1", { short: { text: o.short } })), o.short, "gov");
+  };
   side("SF-26-0415", "pai", (x) => {
     const a = x.agencies!.pai;
     a.views.push({ by: "p-faisal", at: at(-2, 10) });
     a.plan = { path: "inspection", by: "p-faisal", at: at(-2, 11) };
     a.booked = { on: after(x, 1), kind: "inspection", place: yard(x), by: "p-faisal", at: at(-2, 11) };
     a.checked = { by: "p-faisal", at: at(-2, 11) };
-    addEvent(x, at(-2, 11), b(`PAI plans: technical inspection at the port, expected ${fmtDate(a.booked.on, "en")}, ${yard(x).en}`, `خطة هيئة الصناعة: فحص فني في المنفذ، المتوقع ${fmtDate(a.booked.on, "ar")}، ${yard(x).ar}`), b("PAI", "هيئة الصناعة"));
-    addEvent(x, at(-2, 11), b("PAI checked the documents before arrival", "راجعت هيئة الصناعة المستندات قبل الوصول"), b("PAI", "هيئة الصناعة"));
+    planned(x, "pai", a.booked);
   });
   side("SF-26-0398", "pafn", (x) => {
     const a = x.agencies!.pafn;
@@ -486,8 +492,7 @@ function seedWorld(nowIso: string): State {
     a.plan = { path: "sample", by: "p-ahmad", at: at(-2, 11) };
     a.booked = { on: after(x, 0), kind: "sample", place: yard(x), by: "p-ahmad", at: at(-2, 11) };
     a.checked = { by: "p-ahmad", at: at(-2, 11) };
-    addEvent(x, at(-2, 11), b(`PAFN plans: samples for the lab, expected ${fmtDate(a.booked.on, "en")}, ${yard(x).en}`, `خطة هيئة الغذاء: عينات للمختبر، المتوقع ${fmtDate(a.booked.on, "ar")}، ${yard(x).ar}`), b("PAFN", "هيئة الغذاء"));
-    addEvent(x, at(-2, 11), b("PAFN checked the documents before arrival", "راجعت هيئة الغذاء المستندات قبل الوصول"), b("PAFN", "هيئة الغذاء"));
+    planned(x, "pafn", a.booked);
   });
   // PAI's releases, given on the filed declarations once the goods were in, recorded as PAI records them (its
   // certificate on the file, with its reference): the test world's history, from when agencies acted on Sila (env.ts)
@@ -505,10 +510,14 @@ function seedWorld(nowIso: string): State {
   for (const x of st.shipments) {
     const events = [...x.events].sort((p, q) => p.at.localeCompare(q.at));
     x.events = [];
-    for (const e of events) addEvent(x, e.at, e.action, e.actor);
+    for (const e of events) again(x, e);
   }
   return st;
 }
+
+/** A history line written again in time order: who wrote it, who reads it and its document's kind kept (the seed's
+ * re-sorting dropped them, and a line for the banks or the government side read on every party's file). */
+const again = (s: Shipment, e: Shipment["events"][number]) => addEvent(s, e.at, e.action, { ...e.actor, ...(e.by ? { org: e.by } : {}) }, e.audience, e.docType);
 
 function buildShipment(st: State, d: Def, at: (days: number, hour?: number) => string): Shipment {
   const s: Shipment = {
@@ -542,7 +551,7 @@ function buildShipment(st: State, d: Def, at: (days: number, hour?: number) => s
   if (throughBanks(d)) s.originals = { how: "bank" };
   if (d.shared) {
     s.customs.shared = true; s.customs.sharedAt = s.createdAt; s.customs.sharedBy = signer(d.importer);
-    addEvent(s, s.createdAt, b(`Sent to ${customsAt(d.post).en}`, `أُرسل إلى ${customsAt(d.post).ar}`), imp.short);
+    addEvent(s, s.createdAt, renderBi(msg("history.shareOpened.1", { name: { text: POSTS[s.post].name } })), imp.short, "gov");
   }
   for (const sub of d.submit) {
     let it = s.checklist.find((i) => i.type === sub.type);
@@ -570,14 +579,16 @@ function buildShipment(st: State, d: Def, at: (days: number, hour?: number) => s
         const t = at(sub.ebl.surrendered, 9);
         doc.ebl.steps.push({ at: t, kind: "surrendered", by: d.importer, to: "gma" });
         doc.ebl.state = "surrendered"; doc.ebl.holder = "gma";
-        addEvent(s, t, b("eBL surrendered for delivery to Gulf Maritime Agencies", "سُلّم سند الشحن الإلكتروني لاستلام البضاعة إلى الخليج للوكالات البحرية"), imp.short);
+        addEvent(s, t, renderBi(msg("history.answerSurrender.1", { by: { text: st.orgs.gma.short } })), st.orgs.gma.short);
       }
     }
     if (flaws.includes("cmr-weight")) doc = { ...doc, grossKg: (doc.grossKg ?? 0) + 1240 };
     if (sub.review) doc = { ...doc, lowConfidence: sub.review };
     st.docs[doc.id] = doc;
     it.doc = doc.id; it.state = sub.review ? "in_review" : "checked"; s.docs.push(doc.id);
-    addEvent(s, doc.at, sub.ebl ? b(`Electronic bill of lading endorsed to ${imp.short.en}, which now holds title`, `ظُهّر سند الشحن الإلكتروني إلى ${imp.short.ar} وأصبحت الملكية لها`) : b(`${DOC[sub.type].name.en} submitted and signed`, `قُدّمت ${DOC[sub.type].name.ar} ووُقّعت`), st.orgs[org].short);
+    // (in the commands' own words: the shipper endorsing the eBL to the importer, transferEbl; a document sent, submitDocument)
+    addEvent(s, doc.at, sub.ebl ? fragment(msg("act.transferEbl.4", { from: { text: st.orgs[org].short }, toName: { text: imp.short }, trim: { code: "" } }))
+      : renderBi(msg("history.submitDocument.submitted", { type: { docType: sub.type } }), { st, s }), st.orgs[org].short, BANK_DOCS.includes(sub.type) || sub.type === "BOE" || it.addedBy === "credit" ? "banks" : undefined, sub.type);
     if (sub.review) st.reviews.push({ id: `RV-${s.id.slice(-4)}-${sub.type}`, shipment: s.id, doc: doc.id, field: sub.review.field, read: sub.review.read, confidence: sub.review.confidence, at: doc.at, state: "open" });
   }
   // the exporting country's export declaration: sent by the exporter, or in answer to customs
@@ -635,7 +646,7 @@ function buildShipment(st: State, d: Def, at: (days: number, hour?: number) => s
   // keep the timeline in time order, and the hash chain over that order
   const events = [...s.events].sort((x, y) => x.at.localeCompare(y.at));
   s.events = [];
-  for (const e of events) addEvent(s, e.at, e.action, e.actor);
+  for (const e of events) again(s, e);
   return s;
 }
 
