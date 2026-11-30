@@ -695,8 +695,8 @@ export const issuesOriginals = (type: DocType, s?: Pick<Shipment, "mode" | "mult
  */
 export const reissuedByIssuer = (t: DocType) => (DOC_GROUPS.certificate as readonly DocType[]).includes(t) || t === "COO";
 export const againName = (t: DocType): Bi => (reissuedByIssuer(t)
-  ? fragment(msg("doc.again", { replaced: { key: "yes" }, doc: { text: DOC[t].name, noun: true } }))
-  : fragment(msg("doc.again", { replaced: { key: "no" }, doc: { text: DOC[t].name, noun: true } })));
+  ? fragment(msg("doc.again", { replaced: { key: "yes" }, doc: { docType: t } }))
+  : fragment(msg("doc.again", { replaced: { key: "no" }, doc: { docType: t } })));
 /** The one sent before, while its replacement or amendment is asked for. */
 export const askedAgain = (t: DocType): Bi => (reissuedByIssuer(t) ? b("Replacement requested", "طُلب بديل عنه") : b("Amendment requested", "طُلب تعديله"));
 export type EntryKind = "invoice" | "packing" | "origin" | "transport" | "certificate" | "paper" | "credit" | "charges";

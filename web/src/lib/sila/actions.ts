@@ -5481,7 +5481,7 @@ function fromPaper(st: State, a: Actor, type: DocType, docId: string, details?: 
     // still being verified: what it gave goes beside its papers on the application
     const open = st.verifications.find((x) => x.org === a.org && !x.person && x.state === "pending_review");
     for (const c of changes.filter((x) => !/name|address|الاسم|العنوان/i.test(x.label.en)))
-      if (open && !open.evidence.some((e) => e.label.en === c.label.en && e.note?.en.startsWith(c.now))) open.evidence.push({ label: c.label, ok: null, doc: docId, note: fragment(msg("act.givenWith", { now: { code: c.now }, doc: { text: DOC[type].name, noun: true } })) });
+      if (open && !open.evidence.some((e) => e.label.en === c.label.en && e.note?.en.startsWith(c.now))) open.evidence.push({ label: c.label, ok: null, doc: docId, note: fragment(msg("act.givenWith", { now: { code: c.now }, doc: { docType: type } })) });
     return;
   }
   // a verified company: its paper and what changed with it go to Sila's reviewer; the company keeps working meanwhile
@@ -5492,7 +5492,7 @@ function fromPaper(st: State, a: Actor, type: DocType, docId: string, details?: 
     tell(st, "kyb.fromPaper", { short: o.short, doc: DOC[type].name, changes: changes.map((c) => c.label) });
   }
   for (const c of changes) v.evidence.push({ label: c.label, ok: null, doc: docId,
-    note: fragment(msg("act.asOnTheNew", { was: { text: { en: c.was || "—", ar: side(c.was || "—") } }, now: { text: { en: c.now, ar: side(c.now) } }, doc: { text: DOC[type].name, noun: true } })) });
+    note: fragment(msg("act.asOnTheNew", { was: { text: { en: c.was || "—", ar: side(c.was || "—") } }, now: { text: { en: c.now, ar: side(c.now) } }, doc: { docType: type } })) });
   attachToVerification(st, a.org, type, docId);
   if (changes.length) audit(st, a, wsOf(st, a.org), renderBi(msg("audit.fromPaper.updated", { changes: { list: changes.map((c) => ({ msg: msg("audit.fromPaper.change", { label: { text: c.label, noun: true }, now: { code: `${c.now}` } }) })) } })));
 }

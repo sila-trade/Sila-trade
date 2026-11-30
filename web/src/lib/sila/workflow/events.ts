@@ -338,7 +338,7 @@ export const EVENTS = {
   "document.returned": (_st: unknown, x: { s: Shipment; it: Pick<ChecklistItem, "owner" | "type">; by: string; reason: Bi }): EventNotice[] => [
     { to: x.it.owner, title: msg("notice.submitDocument.7", { what: { text: docOn(x.s, x.it.type, "short") }, file: { code: x.s.id } }), body: x.reason, href: "", file: x.s.id, mail: "correction" },
     ...(x.by !== x.s.importer && x.it.owner !== x.s.importer
-      ? [{ to: x.s.importer, title: msg("notice.returnItem.3", { part2: { text: docOn(x.s, x.it.type, "short") }, owner: { org: x.it.owner }, file: { code: x.s.id } }), body: x.reason, href: "", file: x.s.id }] : []),
+      ? [{ to: x.s.importer, title: msg("notice.returnItem.3", { part2: { docType: x.it.type, short: true }, owner: { org: x.it.owner }, file: { code: x.s.id } }), body: x.reason, href: "", file: x.s.id }] : []),
   ],
   /** The bank named for a collection declined it: the importer hears why and names another; the seller hears it too,
    * with the goods consigned to that bank where they are. */
