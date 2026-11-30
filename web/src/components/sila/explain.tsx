@@ -9,6 +9,7 @@ import { incotermOf } from "@/lib/sila/catalog";
 import { incotermTitle } from "@/lib/sila/incoterm-words";
 import type { Bi } from "@/lib/i18n";
 import type { DocType, Shipment } from "@/lib/sila/types";
+import { whatIsWords } from "@/lib/sila/ui-words";
 
 /**
  * A "?" beside a word someone may not know: a document's name, a term of the trade, a rule. It opens a short
@@ -50,7 +51,7 @@ export function Explain({ title, body, className }: { title: Bi; body: Bi[]; cla
   return (
     <>
       <button ref={btnRef} type="button" onClick={(e) => { e.stopPropagation(); e.preventDefault(); setOpen(!open); }} aria-expanded={open} aria-controls={id}
-        aria-label={lang === "ar" ? `ما هو: ${L(title)}` : `What is ${L(title)}?`}
+        aria-label={whatIsWords(title)[lang]}
         className={cx("inline-flex size-5 shrink-0 items-center justify-center rounded-full align-middle text-faint transition hover:text-fg focus-visible:text-fg", open && "text-fg", className)}>
         <CircleHelp className="size-[15px]" strokeWidth={1.8} />
       </button>

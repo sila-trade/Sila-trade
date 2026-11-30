@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import type { Tone } from "@/lib/labels";
 import { useT } from "./i18n-provider";
+import { UI } from "@/lib/sila/ui-words";
 
 export function cx(...c: (string | false | null | undefined)[]) {
   return c.filter(Boolean).join(" ");
@@ -299,7 +300,7 @@ export function Modal({ open, onClose, title, children, footer, wide }: { open: 
       <div ref={panel} tabIndex={-1} role="dialog" aria-modal aria-labelledby={id} className={cx("rise relative flex max-h-[92vh] w-full flex-col overflow-hidden rounded-t-xl bg-surface-solid text-fg shadow-2xl outline-none sm:rounded-xl", wide === "page" ? "sm:max-w-4xl lg:max-w-6xl" : wide ? "sm:max-w-4xl" : "sm:max-w-lg")}>
         <div className="flex items-center justify-between border-b border-line px-6 py-4">
           <h2 id={id} className="text-[15px] font-semibold">{title}</h2>
-          <button onClick={onClose} className="-me-2 rounded-lg p-2 text-muted hover:bg-surface-2 hover:text-fg" aria-label={lang === "ar" ? "إغلاق" : "Close"}><X className="size-4" /></button>
+          <button onClick={onClose} className="-me-2 rounded-lg p-2 text-muted hover:bg-surface-2 hover:text-fg" aria-label={UI.close[lang]}><X className="size-4" /></button>
         </div>
         <div className="overflow-y-auto px-6 py-5">{children}</div>
         {footer && <div className="flex flex-wrap justify-end gap-2 border-t border-line px-6 py-4">{footer}</div>}
@@ -316,7 +317,7 @@ export function useConfirm() {
   const { lang } = useT();
   const node = (
     <Modal open={!!q} onClose={() => setQ(null)} title={q?.title ?? ""}
-      footer={<><button onClick={() => setQ(null)} className={btn.ghost}>{lang === "ar" ? "إلغاء" : "Cancel"}</button><button onClick={() => { q?.run(); setQ(null); }} className={q?.danger ? btn.danger : btn.primary}>{q?.confirm}</button></>}>
+      footer={<><button onClick={() => setQ(null)} className={btn.ghost}>{UI.cancel[lang]}</button><button onClick={() => { q?.run(); setQ(null); }} className={q?.danger ? btn.danger : btn.primary}>{q?.confirm}</button></>}>
       {q?.body && <p className="text-[13.5px] leading-relaxed text-muted">{q.body}</p>}
     </Modal>
   );

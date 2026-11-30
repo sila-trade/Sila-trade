@@ -382,7 +382,9 @@ export type TabItem = { id: string; label: React.ReactNode; hint?: React.ReactNo
  */
 export function SiteTabs({ items, orientation = "horizontal", label, className }: { items: TabItem[]; orientation?: "horizontal" | "vertical"; label: string; className?: string }) {
   const { lang } = useT();
-  const [active, setActive] = useState(items[0]?.id);
+  // (the first tab shows until the reader picks another: a tab is a view, not a choice made for anyone)
+  const [picked, setActive] = useState<string>();
+  const active = picked ?? items[0]?.id;
   const base = useId();
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
   const idx = Math.max(0, items.findIndex((it) => it.id === active));

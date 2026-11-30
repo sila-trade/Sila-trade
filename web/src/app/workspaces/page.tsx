@@ -19,6 +19,8 @@ import { type SeatCard, seatsPage } from "@/lib/sila/seats-page";
 import { resetLiveState } from "@/lib/live/state";
 import { useSyncExternalStore } from "react";
 import { A_WORKSPACES_UI } from "@/lib/sila/account-ui";
+import { SHELL_UI } from "@/lib/sila/shell-ui";
+import { UI } from "@/lib/sila/ui-words";
 
 
 type Option = { ws: Ws; title: Bi; desc: Bi; icon: LucideIcon };
@@ -48,8 +50,9 @@ const AGENCY_HEADS: { person: string; name: Bi }[] = [
 
 function Workspaces() {
   const s = useSession();
-  const [post, setPost] = useState(POST_HEADS[0].person);
-  const [agency, setAgency] = useState(AGENCY_HEADS[0].person);
+  // (the person picks the post or the agency: the page picks none for them)
+  const [post, setPost] = useState("");
+  const [agency, setAgency] = useState("");
   const { L, lang } = useT();
   const router = useRouter();
   useEffect(() => {
@@ -73,11 +76,11 @@ function Workspaces() {
         <div className="mx-auto flex h-[60px] max-w-[1200px] items-center gap-3 px-4 sm:px-8">
           <Logo lang={lang} size="sm" />
           <div className="ms-auto flex items-center gap-1">
-            <span className="hidden text-[13px] text-muted sm:inline">{lang === "ar" ? "مسجّل باسم" : "Signed in as"} <span className="ltr font-mono text-fg">{s.user}</span></span>
+            <span className="hidden text-[13px] text-muted sm:inline">{UI.signedInAs[lang]} <span className="ltr font-mono text-fg">{s.user}</span></span>
             <LangToggle className="rounded-lg text-muted hover:bg-surface-2" />
             <button onClick={() => void logout().then(() => router.replace("/login/"))}
               className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[13px] font-medium text-muted hover:bg-surface-2 hover:text-fg">
-              <LogOut className="size-4 rtl:rotate-180" /><span className="hidden sm:inline">{lang === "ar" ? "تسجيل الخروج" : "Sign out"}</span>
+              <LogOut className="size-4 rtl:rotate-180" /><span className="hidden sm:inline">{UI.signOut[lang]}</span>
             </button>
           </div>
         </div>
@@ -85,11 +88,11 @@ function Workspaces() {
 
       <div className="mx-auto max-w-[1200px] px-4 pb-16 pt-10 sm:px-8">
         <div className="rise max-w-2xl">
-          <h1 className="title text-[24px] text-fg sm:text-[28px]">{customsOnly ? (lang === "ar" ? "اختاروا المركز الجمركي" : "Choose a customs post") : lang === "ar" ? "اختاروا مساحة العمل" : "Choose a workspace"}</h1>
+          <h1 className="title text-[24px] text-fg sm:text-[28px]">{customsOnly ? (A_WORKSPACES_UI.chooseACustomsPost[lang]) : A_WORKSPACES_UI.chooseAWorkspace[lang]}</h1>
           <p className="mt-2 text-[14px] leading-relaxed text-muted">
             {customsOnly
-              ? (lang === "ar" ? "تعمل الجمارك مركزاً بمركز: الملفات التي يرسلها التجار قبل الوصول، والأسئلة إلى المستورد ومخلّصه، وأرقام المركز. ويغطي مكتب ما قبل الوصول كل المراكز." : "Customs works post by post: the files traders send before arrival, questions to the importer's side, and the post's numbers. The pre-arrival desk covers every post.")
-              : lang === "ar" ? "كل مساحة عمل للشركة التي تسجّل الدخول. لا يحتاج المورد ووكيل الشحن والوكيل الملاحي إلى مساحة، بل يردّون على الطلبات برابط آمن." : "Each workspace belongs to the company that signs in. Suppliers, forwarders and shipping agents don't need one: they answer requests by secure link."}
+              ? (A_WORKSPACES_UI.customsWorksPostByPost[lang])
+              : A_WORKSPACES_UI.eachWorkspaceBelongsTo[lang]}
           </p>
         </div>
 
@@ -101,29 +104,31 @@ function Workspaces() {
               <p className="mb-5 mt-1 text-[13px] leading-relaxed text-muted">{L(o.desc)}</p>
               {o.ws === "customs" && (
                 <div className="-mt-2 mb-3">
-                  <label htmlFor="ws-post" className={label}>{lang === "ar" ? "المركز الجمركي" : "Post"}</label>
+                  <label htmlFor="ws-post" className={label}>{A_WORKSPACES_UI.post[lang]}</label>
                   <Select id="ws-post" value={post} onChange={(e) => setPost(e.target.value)} className={field}>
-                    {POST_HEADS.map((h) => <option key={h.person} value={h.person}>{h.post ? L(POSTS[h.post].name) : lang === "ar" ? "كل المنافذ (مكتب ما قبل الوصول)" : "Every post (pre-arrival desk)"}</option>)}
+                    <option value="" disabled>{UI.choose[lang]}</option>
+                    {POST_HEADS.map((h) => <option key={h.person} value={h.person}>{h.post ? L(POSTS[h.post].name) : SHELL_UI.everyPostPreArrivalDesk[lang]}</option>)}
                   </Select>
                 </div>
               )}
               {o.ws === "agency" && (
                 <div className="-mt-2 mb-3">
-                  <label htmlFor="ws-agency" className={label}>{lang === "ar" ? "الجهة" : "Agency"}</label>
+                  <label htmlFor="ws-agency" className={label}>{A_WORKSPACES_UI.agency[lang]}</label>
                   <Select id="ws-agency" value={agency} onChange={(e) => setAgency(e.target.value)} className={field}>
+                    <option value="" disabled>{UI.choose[lang]}</option>
                     {AGENCY_HEADS.map((h) => <option key={h.person} value={h.person}>{L(h.name)}</option>)}
                   </Select>
                 </div>
               )}
-              <button onClick={() => open(o.ws)} className={cx(btn.secondary, "mt-auto w-full justify-between")}>
-                {lang === "ar" ? "فتح" : "Open"}<ArrowRight className="size-4 text-faint rtl:-scale-x-100" />
+              <button onClick={() => open(o.ws)} disabled={(o.ws === "customs" && !post) || (o.ws === "agency" && !agency)} className={cx(btn.secondary, "mt-auto w-full justify-between")}>
+                {UI.open[lang]}<ArrowRight className="size-4 text-faint rtl:-scale-x-100" />
               </button>
             </section>
           ))}
         </div>
         {!customsOnly && <p className="mt-6 text-[13.5px] text-muted">
-          {lang === "ar" ? "شركة تجارية أو مكتب تخليص جديد؟ " : "A new trading company or brokerage? "}
-          <Link href="/register/" className="font-medium text-accent-text">{lang === "ar" ? "سجّلوا شركتكم" : "Register your company"}</Link>
+          {A_WORKSPACES_UI.aNewTradingCompany[lang]}
+          <Link href="/register/" className="font-medium text-accent-text">{UI.registerYourCompany[lang]}</Link>
         </p>}
       </div>
     </main>
@@ -183,10 +188,10 @@ function Seats() {
         <div className="mx-auto flex h-[60px] max-w-[1200px] items-center gap-3 px-4 sm:px-8">
           <Logo lang={lang} size="sm" />
           <div className="ms-auto flex items-center gap-1">
-            <span className="hidden text-[13px] text-muted sm:inline">{lang === "ar" ? "مسجّل باسم" : "Signed in as"} <span className="ltr text-fg">{me.user.email}</span></span>
+            <span className="hidden text-[13px] text-muted sm:inline">{UI.signedInAs[lang]} <span className="ltr text-fg">{me.user.email}</span></span>
             <LangToggle className="rounded-lg text-muted hover:bg-surface-2" />
             <button onClick={() => void logout().then(() => router.replace("/login/"))} className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[13px] font-medium text-muted hover:bg-surface-2 hover:text-fg">
-              <LogOut className="size-4 rtl:rotate-180" /><span className="hidden sm:inline">{lang === "ar" ? "تسجيل الخروج" : "Sign out"}</span>
+              <LogOut className="size-4 rtl:rotate-180" /><span className="hidden sm:inline">{UI.signOut[lang]}</span>
             </button>
           </div>
         </div>
@@ -202,14 +207,14 @@ function Seats() {
                 <h2 className="mt-4 text-[16px] font-semibold">{L(page.regulators.title)}<span className="ms-2 font-normal tabular-nums text-faint">{page.regulators.count}</span></h2>
                 <p className="mb-5 mt-1 text-[13px] text-muted">{L(page.regulators.line)}</p>
                 <button aria-expanded={folder} onClick={() => setFolder(!folder)} className={cx(btn.secondary, "mt-auto w-full justify-between", folder && "sm:w-auto sm:gap-8 sm:self-start")}>
-                  {folder ? (lang === "ar" ? "إغلاق" : "Close") : lang === "ar" ? "فتح" : "Open"}<ChevronDown className={cx("size-4 text-faint transition-transform", folder && "rotate-180")} />
+                  {folder ? (UI.close[lang]) : UI.open[lang]}<ChevronDown className={cx("size-4 text-faint transition-transform", folder && "rotate-180")} />
                 </button>
                 {folder && <div className="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-3">{page.regulators.cards.map(card)}</div>}
               </section>
             )}
           </div>
         ) : page.none && (
-          <p className="mt-3 max-w-xl text-[14px] text-muted">{L(page.none)}<Link href="/register/" className="font-medium text-accent-text">{lang === "ar" ? "سجّلوا شركتكم" : "Register your company"}</Link></p>
+          <p className="mt-3 max-w-xl text-[14px] text-muted">{L(page.none)}<Link href="/register/" className="font-medium text-accent-text">{UI.registerYourCompany[lang]}</Link></p>
         )}
         {page.invitations && (
           <>

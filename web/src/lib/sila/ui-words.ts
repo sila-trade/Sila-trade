@@ -1,4 +1,5 @@
 import type { Bi } from "../i18n";
+import { msg, renderBi } from "./msg";
 
 // The few words every page uses the same way, whatever it shows (a page model's form, a dialog): said once here so a
 // screen writes none of its own (the owner's consolidation plan, step 2: a screen holds no text but its fields' labels).
@@ -20,7 +21,25 @@ export const UI = {
   itsEmail: b("Its e-mail", "بريدها الإلكتروني"),
   country: b("Country", "الدولة"),
   signIn: b("Sign in", "تسجيل الدخول"),
+  signOut: b("Sign out", "تسجيل الخروج"),
+  signedInAs: b("Signed in as", "مسجّل باسم"),
+  registerYourCompany: b("Register your company", "سجّلوا شركتكم"),
+  close: b("Close", "إغلاق"),
+  back: b("Back", "رجوع"),
+  loading: b("Loading…", "جارٍ التحميل…"),
+  notDone: b("Not done: ", "لم يتم: "),
+  you: b("You", "أنتم"),
+  today: b("Today", "اليوم"),
+  yesterday: b("Yesterday", "أمس"),
+  average: b("avg", "المتوسط"),
 } as const;
+
+/** A term's explanation, as its button names it for a screen reader: "What is FOB?" */
+export const whatIsWords = (title: Bi): Bi => renderBi(msg("ui.whatIs", { title: { text: title } }));
+/** A chart's first day, counted back from today: "30 days ago", "قبل 30 يوماً" */
+export const daysAgoWords = (n: number): Bi => renderBi(msg("ui.daysAgo", { n: { n } }));
+/** A weekly chart's week, counted back from this one: "−3w", "قبل 3 أسابيع" */
+export const weeksAgoWords = (n: number): Bi => renderBi(msg("ui.weeksAgo", { n: { n } }));
 
 /** A standing appointment of a broker, said the same on every screen that shows or signs one: what it covers, and that a
  * shipment needs no signing of its own (the owner, 7 November; Y1-a). */

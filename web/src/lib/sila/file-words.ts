@@ -298,6 +298,9 @@ export const heldByWords = (steps: Bi[]): Bi => renderBi(msg("fileWords.held", {
 export const sendsForYouWords = (st: State, s: Shipment, them: string, at: string, n?: number): Bi => n !== undefined
   ? renderBi(msg("fileWords.sendsForYou", { them: { org: them, role: true }, n: { n }, at: { date: at } }), { st, s })
   : fragment(msg("fileWords.declarationCardWords.1", { them: { org: them, role: true }, at: { date: at } }), { st, s });
+/** A file's route line ends on its arrival: the day, and how far it is from today ("arrives 5 Dec 2026 (in 6 days)"). */
+export const routeArrivalWords = (s: Shipment, eta: string, rel: Bi): Bi =>
+  fragment(msg("fileWords.routeArrival", { tense: { key: hasArrived(s) ? "past" : "now" }, eta: { date: eta }, rel: { text: rel } }), { s });
 /** Original bills that reached the reader: what, by which courier and reference, from whom. */
 export const billsReachedWords = (what: Bi, from: string, sent?: { courier?: string; ref?: string }): Bi =>
   renderBi(msg("fileWords.billsReached", { what: { text: { en: upperFirst(what.en), ar: what.ar } }, courier: { code: sent?.courier ?? "" }, ref: { code: sent?.courier ? sent.ref ?? "" : "" }, from: { code: from } }));

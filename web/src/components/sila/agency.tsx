@@ -213,7 +213,9 @@ function PlanForm({ s, me, onDone, onCancel }: { s: Shipment; me: Me; onDone: ()
   const side = s.agencies?.[me.org.id];
   const call = suggestPath(me.st, s, me.org);
   const paths = agencyScope(me.org)?.paths ?? [];
-  const [path, setPath] = useState<AgencyPath>(side?.plan?.path ?? call?.path ?? paths[0]);
+  // (Sila's suggestion or the plan already set; with neither, the inspector chooses: the screen picks none, unless one path is all
+  // the agency has)
+  const [path, setPath] = useState<AgencyPath | undefined>(side?.plan?.path ?? call?.path ?? (paths.length === 1 ? paths[0] : undefined));
   const places = placesFor(s, path);
   const [day, setDay] = useState(() => kwDayOf(side?.booked?.on ?? s.eta));
   const [place, setPlace] = useState(() => Math.max(0, places.findIndex((p) => p.en === side?.booked?.place.en)));
@@ -227,7 +229,7 @@ function PlanForm({ s, me, onDone, onCancel }: { s: Shipment; me: Me; onDone: ()
   const [until, setUntil] = useState(() => (side?.booked?.until ? kwDayOf(side.booked.until) : ""));
   // the rule's plan, confirmed in one press; another plan, the one the agency set in its own system, is recorded under "Your system set another plan"
   const [choosing, setChoosing] = useState(!call?.path || !!side?.plan);
-  const booking = needsBooking(me.org, path);
+  const booking = !!path && needsBooking(me.org, path);
   // the plan stands without a day: the day is added once the arrival date is known
   const save = (p: AgencyPath) => { planAgency(me.actor, s.id, p, needsBooking(me.org, p) && day ? { on: homeAt(day, "09:00"), place: places[place],
     ...(ref.trim() ? { ref: ref.trim() } : {}), ...(picked.length ? { units: picked } : {}), ...(inspector ? { inspector } : {}), ...(cold ? { cold } : {}), ...(p === "quarantine" && until ? { until: homeAt(until, "09:00") } : {}) } : undefined); onDone(); };
@@ -308,7 +310,7 @@ function PlanForm({ s, me, onDone, onCancel }: { s: Shipment; me: Me; onDone: ()
         </div>
       )}
       <div className="flex flex-wrap gap-2">
-        <button onClick={() => save(path)} className={btn.primary}><CalendarCheck className="size-4" />{say(AG_SCREEN_UI.saveThePlan)}</button>
+        <button onClick={() => path && save(path)} disabled={!path} className={btn.primary}><CalendarCheck className="size-4" />{say(AG_SCREEN_UI.saveThePlan)}</button>
         {(onCancel || (call?.path && !side?.plan)) && <button onClick={() => (onCancel ? onCancel() : setChoosing(false))} className={btn.ghost}>{say(UI.cancel)}</button>}
       </div>
       {how}

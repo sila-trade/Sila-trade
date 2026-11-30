@@ -7,7 +7,7 @@ import { useCallback, useSyncExternalStore } from "react";
 import { CircleAlert, FileText, Plane, Ship, Truck, type LucideIcon } from "lucide-react";
 import { type Bi, type Lang, isolateNames, tidy } from "@/lib/i18n";
 import { COUNTRY, ITEM_STATE, OVERDUE, POSTS } from "@/lib/sila/catalog";
-import { gateOf, hasArrived, isAsk, isOverdue, kybNeed, leavesFrom } from "@/lib/sila/engine";
+import { gateOf, isAsk, isOverdue, kybNeed, leavesFrom } from "@/lib/sila/engine";
 import type { ChecklistItem, Me, Mode, Org, Shipment, State } from "@/lib/sila/types";
 import { throughBanks } from "@/lib/sila/types";
 import { KYB_STATUS, kybStatus } from "@/lib/sila/kyb";
@@ -15,7 +15,7 @@ import { awaitsVerification, papersWhy } from "@/lib/sila/policy";
 import { fileBadge, fileRow } from "@/lib/sila/list-page";
 import { useSila } from "@/lib/sila/store";
 import { useMe } from "@/lib/sila/me";
-import { dateFormat, fmtDate, homeAt, kwDay, relDays } from "@/lib/format";
+import { dateFormat, homeAt, kwDay, relDays } from "@/lib/format";
 import { useT } from "../i18n-provider";
 import { Badge, cx, Flag } from "../ui";
 import { HOME } from "@/lib/sila/home";
@@ -23,6 +23,8 @@ import { roleOn } from "@/lib/sila/parties-card";
 import { journeySteps } from "@/lib/sila/journey";
 import { BITS_UI } from "@/lib/sila/shell-ui";
 import { amendmentAsked, rowChecked, rowStage, sentBack, sentBackBy, toSend } from "@/lib/sila/rows";
+import { UI } from "@/lib/sila/ui-words";
+import { routeArrivalWords } from "@/lib/sila/file-words";
 
 // A clock that ticks once a minute, so renders stay pure (React compiler) and "overdue" stays current.
 const minute = () => Math.floor(Date.now() / 60_000) * 60_000;
@@ -169,7 +171,7 @@ export function RouteLine({ s, compact }: { s: Shipment; compact?: boolean }) {
       <span className="inline-block text-faint rtl:-scale-x-100">→</span>
       {/* the arrival runs on after a comma, so a line that wraps never starts with a separator (the icon says the mode) */}
       <span className="min-w-0 max-w-full truncate">{L(POSTS[s.post].name)}{!compact && s.eta ? (lang === "ar" ? "،" : ",") : ""}</span>
-      {!compact && s.eta && <span className="text-faint">{lang === "ar" ? "الوصول" : hasArrived(s) ? "arrived" : "arrives"} {fmtDate(s.eta, lang)} ({rel(s.eta, lang)})</span>}
+      {!compact && s.eta && <span className="text-faint">{routeArrivalWords(s, s.eta, { en: rel(s.eta, "en"), ar: rel(s.eta, "ar") })[lang]}</span>}
     </div>
   );
 }
@@ -221,7 +223,7 @@ export function TrustMark({ org, className }: { org?: Org; className?: string })
 
 /** A party by name, or "You" for the company looking; its verification mark when it isn't verified. */
 function partyName(o: Org | undefined, self: string | undefined, L: (b: Bi) => string, lang: Lang) {
-  return o && o.id === self ? (lang === "ar" ? "أنتم" : "You") : L(o?.short ?? { en: "—", ar: "—" });
+  return o && o.id === self ? (UI.you[lang]) : L(o?.short ?? { en: "—", ar: "—" });
 }
 /** A party by name that opens its profile (`onParty`), where one is shown. */
 function PartyName({ o, self, onParty }: { o?: Org; self?: string; onParty?: (id: string) => void }) {

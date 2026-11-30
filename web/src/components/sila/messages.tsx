@@ -73,8 +73,8 @@ function groupsOf(msgs: Message[], mine: string, oneFile: boolean): Group[] {
 
 /** "Today", "Yesterday", "30 Sept". */
 function dayLabel(day: string, lang: "en" | "ar", now: number) {
-  if (day === kwDay(now)) return lang === "ar" ? "اليوم" : "Today";
-  if (day === kwDay(now - 864e5)) return lang === "ar" ? "أمس" : "Yesterday";
+  if (day === kwDay(now)) return UI.today[lang];
+  if (day === kwDay(now - 864e5)) return UI.yesterday[lang];
   return fmtWhen(homeAt(day, "12:00"), lang, now, false);
 }
 
@@ -300,6 +300,7 @@ export function Thread({ me, other, person: asked, shipment, files, types, class
 // the companies this organisation can write to, and its folders of conversations (inbox.ts)
 import { contactsOf, foldersOf, partyOpen, roleIn, unreadIn, type Folder } from "@/lib/sila/inbox";
 import { MESSAGES_UI } from "@/lib/sila/messages-ui";
+import { UI } from "@/lib/sila/ui-words";
 export { contactsOf, foldersOf };
 
 /** A folder's row: the shipment (its reference and goods) or "General", the latest message, and how many are unread. */

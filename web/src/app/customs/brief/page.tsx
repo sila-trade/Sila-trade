@@ -16,6 +16,7 @@ import { useT } from "@/components/i18n-provider";
 import { TermHelp } from "@/components/sila/explain";
 import { monthBriefWords } from "@/lib/sila/brief-words";
 import { BRIEF_UI } from "@/lib/sila/customs-ui";
+import { weeksAgoWords } from "@/lib/sila/ui-words";
 
 /**
  * The integrity brief for the head of the post: numbers Kuwait doesn't have today (07 §8.2). Every figure is counted
@@ -37,7 +38,7 @@ export default function Brief() {
   // the brief as its model has it (brief-page.ts briefPage): every figure counted there, the page draws them
   const page = briefPage(st, files, now), { g, weekly, flagged } = page.data;
   const live = g.files, totalCaught = g.caught, stake = g.stake;
-  const labels = weekly.map((_, i) => (i === 7 ? say(BRIEF_UI.thisWeek) : lang === "ar" ? `قبل ${7 - i}` : `−${7 - i}w`));
+  const labels = weekly.map((_, i) => (i === 7 ? say(BRIEF_UI.thisWeek) : weeksAgoWords(7 - i)[lang]));
   // the briefs Sila kept for each month just ended, newest first
   const months = (st.briefs ?? []).filter((x) => !me.person.post || x.post === me.person.post);
 

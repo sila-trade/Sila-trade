@@ -28,7 +28,21 @@ export const SHELL_UI = {
   team: b("Team", "الفريق"),
   yourPapers: b("Your papers", "أوراقكم"),
   yourTeam: b("Your team", "فريقكم"),
+  chooseCompany: b("Choose company", "اختاروا الشركة"),
+  menu: b("Menu", "القائمة"),
+  openMenu: b("Open menu", "فتح القائمة"),
+  closeMenu: b("Close menu", "إغلاق القائمة"),
+  notifications: b("Notifications", "الإشعارات"),
+  nothingNew: b("Nothing new", "لا إشعارات"),
+  backToSilaAdmin: b("Back to Sila admin", "العودة إلى إدارة صلة"),
+  suspended: b("Your company's account is suspended", "حساب شركتكم معلّق"),
+  suspendedNote: b("Contact Sila to reinstate it. Your files are kept as they are.", "تواصل مع صلة لإعادة تفعيله. تبقى ملفاتكم محفوظة كما هي."),
 } as const;
+
+/** Sila's admin viewing a seat (the preview): whose, and that it is read only. */
+export const viewingAsWords = (name: Bi, org: Bi): Bi => renderBi(msg("shell.viewingAs", { name: { text: name }, org: { text: org } }));
+/** The notifications' count of the unread: "3 new" */
+export const unreadWords = (n: number): Bi => renderBi(msg("shell.unread", { n: { n } }));
 
 export const BITS_UI = {
   afterArrival: b("After arrival", "بعد الوصول"),

@@ -30,12 +30,16 @@ const files = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => e
 /** a text written out with its English and its Arabic, as a `tx(` or a `b(` call */
 const TEXT = /\b(?:tx|b)\(\s*(?:"((?:[^"\\]|\\.)*)"|`((?:[^`\\]|\\.)*)`)\s*,/g;
 const texts = (src) => [...src.matchAll(TEXT)].map((m) => m[1] ?? m[2]);
+// (or as the reader's language picks it, `lang === "ar" ? "إغلاق" : "Close"`: 61 such hid from the count of the screens'
+// own words until 30 November; a direction or a separator, "rtl", "، ", is no word)
+const LANG_TEXT = /\blang\s*===\s*"(?:ar|en)"\s*\?\s*(?:"((?:[^"\\]|\\.)*)"|`((?:[^`\\]|\\.)*)`)/g;
+const langTexts = (src) => [...src.matchAll(LANG_TEXT)].map((m) => m[1] ?? m[2]).filter((t) => /[A-Za-z\u0621-\u064a]/.test(t) && !/^(rtl|ltr|ar|en)$/.test(t));
 // (a post's own name, "Kuwait International Airport", is a name, not a mode word: customs at it is named after it)
 const PLACE = /\b(arrival port|port of (loading|discharge)|the port\b|at the port\b|vessel|sailing|flight|(?<!International )airport|border post)\b/i;
 
 // the screens: none of their own
 const own = SCREENS.flatMap((d) => files(path.join(root, d))).map((f) => path.relative(root, f)).filter((f) => !SITE.test(f))
-  .map((f) => [f, texts(fs.readFileSync(path.join(root, f), "utf8"))]).filter(([, t]) => t.length);
+  .map((f) => { const src = fs.readFileSync(path.join(root, f), "utf8"); return [f, [...texts(src), ...langTexts(src)]]; }).filter(([, t]) => t.length);
 // the screens: no unit written out by hand ("14,300 kg" on an Arabic page, manual run M36): i18n.ts kgIn / unitIn say it
 // in the reader's language (a comparison with a unit's code, `.en !== "kg"`, is not a word on the screen)
 const UNIT = /(?:\}|\d|`|")\s?kg\b(?!["'`]\s*\))/;
