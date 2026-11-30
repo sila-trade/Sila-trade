@@ -1494,11 +1494,11 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
   endCorrection(it);
   // the corrected paper bill, issued against the earlier set sent back: its own originals travel as the first set did
   if (type === "BL" && s.originalsBack?.sent) {
-    const back = orgName(st, s.originalsBack.to);
+    const back = s.originalsBack.to;
     delete s.originalsBack; delete s.originalsSent;
     // (the corrected bill's originals come to the importer afresh)
     if (s.originals?.receivedAt && s.originals.how !== "bank") { const { receivedAt: _, ...rest } = s.originals; s.originals = rest; }
-    addEvent(s, now(), renderBi(msg("history.submitDocument.1", { bill: { docType: "BL" }, back: { text: back } }), { st, s }), nameOf(st, a));
+    addEvent(s, now(), renderBi(msg("history.submitDocument.1", { bill: { docType: "BL" }, back: { org: back } }), { st, s }), nameOf(st, a));
   }
   // the bill is uploaded as the line issued it: a draft started in Sila before, never issued, goes
   if (isBill(it.type) && s.bl && !s.bl.doc) delete s.bl;
@@ -2469,13 +2469,12 @@ export function transferEbl(st: State, a: Actor, shipId: string, docId: string, 
     addEvent(s, t, renderBi(msg("history.transferEbl.2", { org: { org: a.org }, id: { code: `${set.id}` }, to: { org: to }, number: { code: `${ref.trim() || doc.number}` } }), { st }), orgName(st, a.org), "banks");
     bankReleased(st, s, a, ref.trim() || doc.number, to);
   }
-  const from = orgName(st, a.org), toName = orgName(st, to);
   const said = step.kind === "return"
-    ? fragment(msg("act.transferEbl.1", { from: { text: from }, toName: { text: toName }, trim: { code: ref.trim() ? `${ref.trim()}` : "" }, trim2: { code: `${note.trim()}` } }))
+    ? fragment(msg("act.transferEbl.1", { from: { org: a.org }, toName: { org: to }, trim: { code: ref.trim() ? `${ref.trim()}` : "" }, trim2: { code: `${note.trim()}` } }), { st })
     // a straight bill passes by hand, unendorsed
-    : doc.ebl.form === "straight" ? renderBi(msg("act.transferEbl.2", { from: { text: from }, toName: { text: toName }, trim: { code: ref.trim() ? `${ref.trim()}` : "" } }))
-    : hand ? fragment(msg("act.transferEbl.3", { from: { text: from }, toName: { text: toName }, trim: { code: ref.trim() ? `${ref.trim()}` : "" } }))
-    : fragment(msg("act.transferEbl.4", { from: { text: from }, toName: { text: toName }, trim: { code: ref.trim() ? `${ref.trim()}` : "" } }));
+    : doc.ebl.form === "straight" ? renderBi(msg("act.transferEbl.2", { from: { org: a.org }, toName: { org: to }, trim: { code: ref.trim() ? `${ref.trim()}` : "" } }), { st })
+    : hand ? fragment(msg("act.transferEbl.3", { from: { org: a.org }, toName: { org: to }, trim: { code: ref.trim() ? `${ref.trim()}` : "" } }), { st })
+    : fragment(msg("act.transferEbl.4", { from: { text: orgName(st, a.org) }, toName: { text: orgName(st, to) }, trim: { code: ref.trim() ? `${ref.trim()}` : "" } }));
   addEvent(s, t, said, nameOf(st, a), st.orgs[a.org]?.kind === "bank" || st.orgs[to]?.kind === "bank" ? "banks" : undefined);
   // (the eBL reaching the importer outside the banks completes the sale's handing over, whoever passed it: the seller, or a
   // bank the goods were consigned to on a file no longer paid through the banks)
@@ -2501,7 +2500,7 @@ export function transferEbl(st: State, a: Actor, shipId: string, docId: string, 
   if (!act && viaBanks && to !== s.importer) tellParties(st, s, [a.org, to, ...partiesOf(s).filter((p) => p !== s.importer && p !== s.exporter)],
     msg("notice.transferEbl.2", { moved: { text: moved }, file: { code: s.id } }), msg("notice.transferEbl.3", { toName: { org: to } }));
   else if (!act) tellParties(st, s, [a.org, to], msg("notice.transferEbl.2", { moved: { text: moved }, file: { code: s.id } }), msg("notice.transferEbl.3", { toName: { org: to } }));
-  audit(st, a, wsOf(st, a.org), renderBi(msg("audit.transferEbl.moved", { how: { key: step.kind === "return" ? "return" : straight ? "transfer" : hand ? "hand" : "endorse" }, id: { code: s.id }, to: { text: toName } })));
+  audit(st, a, wsOf(st, a.org), renderBi(msg("audit.transferEbl.moved", { how: { key: step.kind === "return" ? "return" : straight ? "transfer" : hand ? "hand" : "endorse" }, id: { code: s.id }, to: { org: to } }), { st }));
 }
 
 /** The supplier, holding the eBL, passes title to the next party on the file's path (the buyer, or its bank on a file paid through the banks). */
@@ -3936,7 +3935,7 @@ export function shareWithBank(st: State, a: Actor, shipId: string, bank: string 
   tell(st, "bank.sharedWith", { s, bank: id, by: a.org, asked: keys.length ? items.map((i) => i!.label) : [], against: !!(lcAsk && proforma), proforma: proforma?.number ?? "", body: ids.length ? shared : asked });
   // (the bank this makes the collecting bank: the seller hears which bank collects, as when the importer names it, nameBank)
   if (collecting && s.exporter) tellCollectingBank(st, s, a, id);
-  audit(st, a, "trade", renderBi(msg("audit.shareWithBank.1", { id: { code: `${s.id}` }, bankName: { text: bankName }, length: { code: `${ids.length}` }, length2: { code: `${keys.length}` } })));
+  audit(st, a, "trade", renderBi(msg("audit.shareWithBank.1", { id: { code: `${s.id}` }, bankName: { org: id }, length: { code: `${ids.length}` }, length2: { code: `${keys.length}` } }), { st }));
   return space.token;
 }
 
@@ -4374,13 +4373,13 @@ function bankAct(st: State, a: Actor, s: Shipment, setId: string, kind: BankActK
     const from = [...title.ebl.steps].reverse().find((x) => x.to === a.org && x.by !== a.org)?.by ?? s.exporter;
     title.ebl.steps.push({ at: t, kind: "returned", by: a.org, to: from, person: a.person, ...(ref.trim() ? { ref: ref.trim() } : {}), ...(note.trim() ? { note: note.trim() } : {}) });
     title.ebl.holder = from;
-    addEvent(s, t, renderBi(msg("history.bankAct.1", { bank: { text: bank }, from: { org: from }, trim: { code: `${refIn(ref.trim())}` } }), { st }), bank, "banks");
+    addEvent(s, t, renderBi(msg("history.bankAct.1", { bank: { org: a.org }, from: { org: from }, trim: { code: `${refIn(ref.trim())}` } }), { st }), bank, "banks");
     tell(st, "ebl.returnedByBank", { s, to: from, number: `${title.number}`, bank: a.org });
     // (passing title back, the bank the goods are consigned to gives them up with it: the eBL's holder controls them)
     bankReleased(st, s, a, ref.trim(), from);
   }
   const also = kind === "discrepant" && extra.disposal ? fragment(msg("act.bankAct.disposal", { what: { text: DISPOSAL[extra.disposal] } })) : kind === "accepted" && extra.maturity ? fragment(msg("act.bankAct.1", { maturity: { date: extra.maturity } })) : b("", "");
-  addEvent(s, t, renderBi(note.trim() ? msg("history.bankAct.actNote", { bank: { text: bank }, what: { text: what, noun: true }, ref: { code: refIn(ref.trim()) }, also: { text: also }, note: { code: note.trim() } }) : msg("history.bankAct.act", { bank: { text: bank }, what: { text: what, noun: true }, ref: { code: refIn(ref.trim()) }, also: { text: also } })), bank, "banks");
+  addEvent(s, t, renderBi(note.trim() ? msg("history.bankAct.actNote", { bank: { org: a.org }, what: { text: what, noun: true }, ref: { code: refIn(ref.trim()) }, also: { text: also }, note: { code: note.trim() } }) : msg("history.bankAct.act", { bank: { org: a.org }, what: { text: what, noun: true }, ref: { code: refIn(ref.trim()) }, also: { text: also } }), { st }), bank, "banks");
   // the refused documents go back for correction (UCP 600, Art. 16(c)): the refusal is the presenter's to hear, with the
   // bank's words; a document the seller didn't issue (the carrier's) it asks its issuer to amend, who sees only that an
   // amended copy is asked for (view.ts)
@@ -4398,10 +4397,10 @@ function bankAct(st: State, a: Actor, s: Shipment, setId: string, kind: BankActK
   if (kind === "discrepant" && st.orgs[s.exporter]) {
     const owners = [...new Set(others.map((i) => i.owner))];
     const ask = others.length ? edged(renderBi(msg("act.askedInYourName", { owners: { list: owners.map((o) => ({ text: orgName(st, o) })) }, many: { key: owners.length > 1 ? "yes" : "no" }, docs: { list: others.map((i) => ({ text: i.label, noun: true as const })) } })), " ", "") : b("", "");
-    const holderAsks = titled ? edged(fragment(msg("act.bankAct.6", { owner: { org: titled.owner, role: true }, bank: { text: bank } }), { st, s }), " ", "") : b("", "");
+    const holderAsks = titled ? edged(fragment(msg("act.bankAct.6", { owner: { org: titled.owner, role: true }, bank: { org: a.org } }), { st, s }), " ", "") : b("", "");
     tell(st, "bank.refusedToSeller", { s, bank: a.org, note: note.trim(), also, ask, holder: holderAsks });
   }
-  if (returned.length) addEvent(s, t, renderBi(msg("history.bankAct.2", { bank: { text: bank }, returned: { list: returned.map((i) => ({ text: i.label, noun: true as const })), join: "bare" as const } })), bank, "banks");
+  if (returned.length) addEvent(s, t, renderBi(msg("history.bankAct.2", { bank: { org: a.org }, returned: { list: returned.map((i) => ({ text: i.label, noun: true as const })), join: "bare" as const } }), { st }), bank, "banks");
   // released: the documents it refused and took as they are stand again as they were sent; goods consigned to the bank
   // are released with them
   if (kind === "released" || kind === "accepted") {
@@ -4597,8 +4596,8 @@ export function receiveOriginals(st: State, a: Actor, shipId: string, setId: str
     set.paperIn = { at: t, by: a.person, ...(yours ? { ref: yours } : {}) };
     // (named, a bill of exchange among them: the owner, 6 November)
     const paper = certsToBank(st, s, set.docs), named = paper.some((d) => st.docs[d]?.type === "BOE") ? originalsWhat(s, { bills: false, certs: paper.map((d) => st.docs[d].type) }) : undefined;
-    addEvent(s, t, named ? renderBi(msg("history.receiveOriginals.4", { bank: { text: bank }, named: { text: named }, id: { code: `${set.id}` }, yours: { code: `${refIn(yours)}` } }))
-      : renderBi(msg("history.receiveOriginals.5", { bank: { text: bank }, id: { code: `${set.id}` }, yours: { code: `${refIn(yours)}` } })), bank, "banks");
+    addEvent(s, t, named ? renderBi(msg("history.receiveOriginals.4", { bank: { org: a.org }, named: { text: named }, id: { code: `${set.id}` }, yours: { code: `${refIn(yours)}` } }), { st })
+      : renderBi(msg("history.receiveOriginals.5", { bank: { org: a.org }, id: { code: `${set.id}` }, yours: { code: `${refIn(yours)}` } }), { st }), bank, "banks");
     advise();
     audit(st, a, "trade", named ? renderBi(msg("audit.receiveOriginals.3", { named: { text: named }, id: { code: `${set.id}` }, yours: { code: `${refIn(yours)}` } })) : renderBi(msg("audit.receiveOriginals.4", { id: { code: `${set.id}` }, yours: { code: `${refIn(yours)}` } })));
     return;
@@ -4607,7 +4606,7 @@ export function receiveOriginals(st: State, a: Actor, shipId: string, setId: str
   const by = s.payment === "lc" ? presentBy(st, s) : undefined;
   if (by && !set.through && kwDay(t) > kwDay(by))
     goneAhead(st, s, a, "bank:received", [flag("received_late", `Received after ${fmtDate(by, "en")}, the last day for presenting under the credit`, `استُلمت بعد ${fmtDate(by, "ar")}، آخر يوم للتقديم بموجب الاعتماد`)]);
-  addEvent(s, t, renderBi(msg("history.receiveOriginals.6", { bank: { text: bank }, id: { code: `${set.id}` }, yours: { code: `${refIn(yours)}` } })), bank, "banks");
+  addEvent(s, t, renderBi(msg("history.receiveOriginals.6", { bank: { org: a.org }, id: { code: `${set.id}` }, yours: { code: `${refIn(yours)}` } }), { st }), bank, "banks");
   advise();
   // (the importer reads that they are presented to it)
   const then = (p: string) => s.payment === "lc" || p === s.importer ? renderBi(msg("act.receiveOriginals.then", { lc: { key: s.payment === "lc" ? "yes" : "no" } })) : renderBi(msg("act.receiveOriginals.1", { importer: { org: s.importer } }), { st });

@@ -196,7 +196,7 @@ export const presentedBySila = (s: Shipment, set: BankSet) => autoPresented(set)
  */
 export function collectionStepsWords(st: Readable & Partial<Pick<State, "bankSets">>, s: Shipment, bank: string, now: number = clock()) {
   if (s.payment !== "cad" || s.bank !== bank) return undefined;
-  const imp = short(st, s.importer), sel = short(st, s.exporter);
+  const imp = short(st, s.importer);
   const set = collectionSetOf(st, s, bank);
   const act = (k: BankActKind) => lastAct(set, k);
   const da = s.collection === "da";
@@ -244,7 +244,7 @@ export function collectionStepsWords(st: Readable & Partial<Pick<State, "bankSet
     matures: (["accepted"] as const).map((k) => actMatures(act(k))),
     agree: { name: b("Agree to handle the collection", "قبول التحصيل"), done: b("You agreed to handle the collection", "قبلتم التحصيل") },
     docs: {
-      name: renderBi(msg("bank.collectionStepsWords.7", { sel: { text: sel, owns: true } })), done: renderBi(msg("bank.collectionStepsWords.8", { sel: { text: sel, owns: true } })),
+      name: renderBi(msg("bank.collectionStepsWords.7", { sel: { org: s.exporter, owns: true } }), { st }), done: renderBi(msg("bank.collectionStepsWords.8", { sel: { org: s.exporter, owns: true } }), { st }),
       // (only what they are: when they reach it the lead says, comingAsReadyWords; manual run M9 F99, 13 November)
       hint: renderBi(msg("bank.collectionStepsWords.lists", { names: { list: names.map((x) => ({ text: x, noun: true as const })), join: "bare" } })),
       // (before the set reaches the bank: how many of the listed documents are in)
@@ -256,36 +256,36 @@ export function collectionStepsWords(st: Readable & Partial<Pick<State, "bankSet
       list: listed.map((c, i) => ({ name: names[i], from: !c.in && c.item && c.item.owner !== s.exporter ? renderBi(msg("bank.collectionStepsWords.9", { owner: { text: short(st, c.item.owner) } })) : undefined })),
     },
     present: {
-      name: renderBi(msg("bank.collectionStepsWords.10", { imp: { text: imp }, toPay: { text: toPay, noun: true } })), done: renderBi(msg("bank.setStandingWords.3", { to: { text: imp } })),
+      name: renderBi(msg("bank.collectionStepsWords.10", { imp: { org: s.importer }, toPay: { text: toPay, noun: true } }), { st }), done: renderBi(msg("bank.setStandingWords.3", { to: { text: imp } })),
       hint: renderBi(msg("bank.collectionStepsWords.12", { requestName: { text: requestName(s) } })),
       // (what follows presenting is the list's next steps, each saying its own: never narrated here, RUN-PLAN D431)
     },
     // the importer's answer: accepts the draft (D/A), or pays, or takes the bank's financing in place of paying (D/P)
     settle: da ? {
-      name: renderBi(msg("bank.collectionStepsWords.13", { imp: { text: imp, owns: true } })), done: b("Draft accepted, documents released", "قُبلت الكمبيالة وأُفرج عن المستندات"),
+      name: renderBi(msg("bank.collectionStepsWords.13", { imp: { org: s.importer, owns: true } }), { st }), done: b("Draft accepted, documents released", "قُبلت الكمبيالة وأُفرج عن المستندات"),
       hint: b("You release the documents against the importer's acceptance of the draft, with its maturity date.", "تفرجون عن المستندات مقابل قبول المستورد للكمبيالة، مع تاريخ استحقاقها."),
       recorded: b("Recorded not accepted", "سُجّلت غير مقبولة"), ended: settleEnded,
-      record: viaEbl ? renderBi(msg("bank.collectionStepsWords.14", { imp: { text: imp, owns: true } })) : renderBi(msg("bank.collectionStepsWords.15", { imp: { text: imp, owns: true } })),
+      record: viaEbl ? renderBi(msg("bank.collectionStepsWords.14", { imp: { org: s.importer, owns: true } }), { st }) : renderBi(msg("bank.collectionStepsWords.15", { imp: { org: s.importer, owns: true } }), { st }),
     } : {
-      name: fin === "murabaha" ? renderBi(msg("bank.collectionStepsWords.16", { imp: { text: imp } })) : fin === "trust_receipt" ? renderBi(msg("bank.collectionStepsWords.17", { imp: { text: imp, owns: true } })) : renderBi(msg("bank.collectionStepsWords.18", { imp: { text: imp, owns: true } })),
-      done: fin === "murabaha" ? renderBi(msg("bank.collectionStepsWords.19", { imp: { text: imp } })) : fin === "trust_receipt" ? renderBi(msg("bank.collectionStepsWords.20", { imp: { text: imp } })) : renderBi(msg("bank.collectionStepsWords.21", { imp: { text: imp } })),
+      name: fin === "murabaha" ? renderBi(msg("bank.collectionStepsWords.16", { imp: { org: s.importer } }), { st }) : fin === "trust_receipt" ? renderBi(msg("bank.collectionStepsWords.17", { imp: { org: s.importer, owns: true } }), { st }) : renderBi(msg("bank.collectionStepsWords.18", { imp: { org: s.importer, owns: true } }), { st }),
+      done: fin === "murabaha" ? renderBi(msg("bank.collectionStepsWords.19", { imp: { org: s.importer } }), { st }) : fin === "trust_receipt" ? renderBi(msg("bank.collectionStepsWords.20", { imp: { org: s.importer } }), { st }) : renderBi(msg("bank.collectionStepsWords.21", { imp: { org: s.importer } }), { st }),
       hint: fin === "murabaha" ? b("You release the documents once you have sold the goods to the importer.", "تفرجون عن المستندات بعد بيعكم البضاعة إلى المستورد.") : fin === "trust_receipt" ? b("You release the documents against the importer's signed trust receipt.", "تفرجون عن المستندات مقابل إيصال الأمانة الذي وقّعه المستورد.") : b("You hand over the documents once the importer pays.", "تسلّمون المستندات عند سداد المستورد."),
       recorded: b("Recorded unpaid", "سُجّلت غير مسددة"), ended: settleEnded,
-      record: viaEbl ? renderBi(msg("bank.collectionStepsWords.14", { imp: { text: imp, owns: true } })) : renderBi(msg("bank.collectionStepsWords.23", { imp: { text: imp, owns: true } })),
+      record: viaEbl ? renderBi(msg("bank.collectionStepsWords.14", { imp: { org: s.importer, owns: true } }), { st }) : renderBi(msg("bank.collectionStepsWords.23", { imp: { org: s.importer, owns: true } }), { st }),
     },
     // (D/A) the accepted draft at maturity: paid, or dishonoured
     draft: !da ? undefined : {
       name: b("Payment of the draft", "سداد الكمبيالة"), done: b("Draft paid", "سُدّدت الكمبيالة"), recorded: b("Recorded dishonoured", "سُجّلت غير مسدّدة"), ended: draftEnded,
       body: act("dishonoured") ? undefined
         : due ? due.pay ? renderBi(msg("bank.maturity.markedPaid", { imp: { text: imp }, on: { date: due.on ?? due.at }, ref: { code: due.ref ?? "" } }))
-          : fragment(msg("bank.collectionStepsWords.28", { imp: { text: imp }, reason: { code: `${due.reason ?? ""}` } }))
+          : fragment(msg("bank.collectionStepsWords.28", { imp: { org: s.importer }, reason: { code: `${due.reason ?? ""}` } }), { st })
         : undefined,
       // (before it falls due only: from then on the step in hand says it fell due, plan.ts; both read "It fell due on 30
       // Dec … It falls due on 30 Dec", release run 353's walks, D468)
       fallsDue: !act("dishonoured") && !due && maturity && kwDay(maturity) > kwDay(now) ? renderBi(msg("bank.collectionStepsWords.24", { maturity: { date: maturity } })) : undefined,
     },
     remit: {
-      name: renderBi(msg("bank.collectionStepsWords.25", { sel: { text: sel } })), done: renderBi(msg("bank.collectionStepsWords.26", { sel: { text: sel } })),
+      name: renderBi(msg("bank.collectionStepsWords.25", { sel: { org: s.exporter } }), { st }), done: renderBi(msg("bank.collectionStepsWords.26", { sel: { org: s.exporter } }), { st }),
       // (in full where the collection charges are the importer's, as the step in hand says it: plan.ts, manual run 23)
       hint: fin ? b("From your financing, without delay, less your charges.", "من تمويلكم ودون تأخير، بعد خصم رسومكم.")
         : chargesOnImporter(s, set) ? b("Once paid, without delay, in full: the collection charges are the importer's.", "فور السداد ودون تأخير، كاملةً لأن رسوم التحصيل على المستورد.")
@@ -441,7 +441,7 @@ export function presentationAnswerWords(st: Pick<State, "orgs">, s: Shipment, se
       : renderBi(msg("bank.importer.pay", { total: { code: `${total}` }, by: { text: payByOf(adv?.payBy) }, bank: { text: bank }, settle: { key: ask === "settle" ? "yes" : "no" } })),
     // (refused before: under acceptance the documents went to the importer with its acceptance, the bank holds the accepted draft)
     // (the refusal itself is the row above it, with its day: draweeSaidWords; F38)
-    refused: !said || said.pay ? undefined : ask === "maturity" ? renderBi(msg("bank.presentationAnswerWords.8", { bank: { text: bank } }))
+    refused: !said || said.pay ? undefined : ask === "maturity" ? renderBi(msg("bank.presentationAnswerWords.8", { bank: { org: set.to ?? "" } }), { st })
       : renderBi(msg("bank.presentationAnswerWords.still", { bank: { text: bank }, accept: { key: ask === "accept" ? "yes" : "no" } })),
   };
 }

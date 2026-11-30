@@ -52,7 +52,6 @@ export function sheetWords(st: State, s: Shipment, it: ChecklistItem, a: Actor, 
   const doc = rowDoc(st, it);
   const day = (iso: string | undefined) => b(fmtDate(iso, "en"), fmtDate(iso, "ar"));
   const brokerName = st.orgs[s.broker ?? ""]?.short ?? b("the broker", "المخلّص");
-  const sup = st.orgs[s.exporter]?.short ?? b("the supplier", "المورد"), impName0 = st.orgs[s.importer]?.short ?? b("the importer", "المستورد");
 
   // how whoever owes it gets it, before it reaches the file: as "you" (the reader owes it) and as a third person
   const group = originGroup(s.origin.country);
@@ -134,9 +133,9 @@ export function sheetWords(st: State, s: Shipment, it: ChecklistItem, a: Actor, 
     LC: b("The bank examines the supplier's documents against it before paying", "يفحص البنك مستندات المورد مقابله قبل الدفع"),
     // (payment records are the sale's, not the declaration's: B4, 8 November, an MT103 read "the broker declares with it")
     SETTLE: org === s.exporter ? b("You trace the payment with it, and ship once the money is in", "تتتبّعون الدفعة بموجبه، وتشحنون بعد وصول المبلغ")
-      : fragment(msg("sheetWords.sheetWords.8", { sup: { text: sup } })),
+      : fragment(msg("sheetWords.sheetWords.8", { sup: { org: s.exporter, or: msg("part.supplier") } }), { st }),
     PROFORMA: s.payment === "lc" ? b("The bank issues the credit against it", "يصدر البنك الاعتماد بموجبها")
-      : s.payment === "advance" ? fragment(msg("sheetWords.sheetWords.29", { isImporter: { key: isImporter ? "yes" : "no" }, impName0: { text: impName0 } }))
+      : s.payment === "advance" ? fragment(msg("sheetWords.sheetWords.29", { isImporter: { key: isImporter ? "yes" : "no" }, impName0: { org: s.importer, or: msg("part.importer") } }), { st })
       : b("The commercial invoice follows it when the goods ship", "تتبعها الفاتورة التجارية عند الشحن"),
     KTIR: fragment(msg("sheetWords.sheetWords.9", { declares: { text: declares } })),
   };
@@ -147,12 +146,11 @@ export function sheetWords(st: State, s: Shipment, it: ChecklistItem, a: Actor, 
   const appoint = it.type === "MANDATE" ? appointStage(st, s) : undefined;
   const named = s.broker ?? brokerAwaited(s);
   const bName = st.orgs[named ?? ""]?.short ?? b("the broker", "المخلّص");
-  const impName = st.orgs[s.importer]?.short ?? b("the importer", "المستورد");
   const mandate = named ? st.mandates.find((m) => m.importer === s.importer && m.broker === named && m.state !== "ended") : undefined;
   // signed: the copy on the file is dated as the appointment was; one asked and not answered yet, as it was signed
   const signedOn = doc?.date ?? (mandate?.state === "active" || mandate?.state === "requested" ? mandate.signed?.at ?? mandate.from : undefined);
   const appointSteps: { text: Bi; when?: Bi; state: SheetStepState }[] = [
-    { text: isImporter ? b("You appoint the broker in Sila, once: it covers every shipment you give it", "تفوّضون المخلّص في صلة مرة واحدة، ويغطّي التفويض كل شحنة تسلّمونها له") : fragment(msg("sheetWords.sheetWords.10", { impName: { text: impName } })),
+    { text: isImporter ? b("You appoint the broker in Sila, once: it covers every shipment you give it", "تفوّضون المخلّص في صلة مرة واحدة، ويغطّي التفويض كل شحنة تسلّمونها له") : fragment(msg("sheetWords.sheetWords.10", { impName: { org: s.importer, or: msg("part.importer") } }), { st }),
       when: signedOn ? day(signedOn) : undefined, state: signedOn ? "done" : appoint === "invited" ? "next" : "now" },
     // the broker accepts each shipment
     ...(appoint === "in" ? [] : [{ text: named ? fragment(msg("sheetWords.sheetWords.11", { bName: { text: bName } })) : b("The broker accepts this shipment", "يقبل المخلّص هذه الشحنة"), state: appoint === "asked" ? "now" as const : "next" as const }]),
@@ -163,10 +161,10 @@ export function sheetWords(st: State, s: Shipment, it: ChecklistItem, a: Actor, 
       ? renderBi(msg("sheet.appoint.signedWaiting", { on: { date: signedOn }, broker: { text: bName }, told: { key: isImporter ? "yes" : "no" } }))
       : renderBi(msg("sheet.appoint.waiting", { broker: { text: bName }, told: { key: isImporter ? "yes" : "no" } }))
     : appoint === "sign" ? isImporter ? renderBi(msg("sheetWords.sheetWords.14", { bName: { text: bName, owns: true } }))
-      : renderBi(msg("sheetWords.sheetWords.15", { impName: { text: impName }, bName: { text: bName, owns: true } }))
+      : renderBi(msg("sheetWords.sheetWords.15", { impName: { org: s.importer, or: msg("part.importer") }, bName: { text: bName, owns: true } }), { st })
     : appoint === "invited" ? renderBi(msg("sheetWords.sheetWords.26", { isImporter: { key: isImporter ? "yes" : "no" }, bName: { text: bName } }))
     : isImporter ? b("Your step: choose your broker. One you appointed takes it without a new signature; one new to you, you appoint in Sila as you choose it. There is nothing to upload.", "خطوتكم: اختاروا مخلّصكم. يتسلّمها مخلّص فوّضتموه دون توقيع جديد، ومخلّص جديد عليكم تفوّضونه في صلة عند اختياره، دون رفع أي مستند.")
-      : renderBi(msg("sheetWords.sheetWords.16", { impName: { text: impName } }));
+      : renderBi(msg("sheetWords.sheetWords.16", { impName: { org: s.importer, or: msg("part.importer") } }), { st });
 
   // a document asked beyond the checklist is neither checked against the file nor declared with: Sila can't tell what it
   // is for (the owner, 9 November). It reaches whoever asked for it, who shares it where it is needed
