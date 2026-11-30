@@ -1692,7 +1692,11 @@ export function actNotices(st: St & Pick<State, "mandates">, s: Shipment, before
   // hears that, not what it waited on; those told from their rows, actions.ts tellActs)
   // (a request for documents, and who sends one in another's place, as their own kinds: "asks", "named")
   // (what Sila did for a company, its receipt, goes beside that one notice: the seller whose eBL was issued hears that too)
-  for (const n of [...todo, ...told]) if (n.beside || !seen.has(n.to)) { if (!n.beside) seen.add(n.to);
+  // (a done act that says nothing itself, its news the command's own words, yields to one done in the same change that
+  // has words for that company: the bank instructed on the goods hears the instruction, not nothing; the act probe, 30
+  // November)
+  const worded = new Set(told.filter((n) => !n.silent).map((n) => n.to));
+  for (const n of [...todo, ...told.filter((x) => !x.silent || !worded.has(x.to)), ...told.filter((x) => x.silent && worded.has(x.to))]) if (n.beside || !seen.has(n.to)) { if (!n.beside) seen.add(n.to);
     if (n.silent) continue;
     if (!only || (n.asks ? only("asks") : n.named ? only("named") : n.act.split(",").every((k) => only(k.split("|")[0])))) out.push(n); }
   return out;
