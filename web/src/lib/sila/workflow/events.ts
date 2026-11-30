@@ -542,6 +542,60 @@ export const EVENTS = {
     [{ to: x.broker, title: msg("notice.recordDutyExempt.1", { imp: { text: x.imp }, exemption: { text: x.exemption, noun: true }, file: { code: x.s.id } }),
       body: x.repaired ? msg("notice.recordDutyExempt.2", { theirs: { code: x.theirs } }) : renderBi(msg("act.exempt.claim", { theirs: { code: x.theirs }, under: { text: x.under }, n: { code: String(x.n) }, total: { n: x.s.lines.length } })),
       href: "", file: x.s.id, mail: "update" }],
+  /** The importer's broker asked it for a corrected copy of a document presented to the bank. */
+  "importer.correctionAsked": (_st: unknown, x: { s: Pick<Shipment, "id" | "importer">; by: string; type: DocType; reason: Bi }): EventNotice[] =>
+    [{ to: x.s.importer, title: msg("notice.askImporter.1", { org: { org: x.by }, doc: { docType: x.type }, file: { code: x.s.id } }), body: x.reason, href: "", file: x.s.id, mail: "correction" }],
+  /** The importer added to the correction the seller is making for the bank. */
+  "seller.alsoAsked": (_st: unknown, x: { s: Pick<Shipment, "id">; to: string; by: string; type: DocType; reason: Bi }): EventNotice[] =>
+    [{ to: x.to, title: msg("notice.addToCorrection.1", { org: { org: x.by }, doc: { docType: x.type }, file: { code: x.s.id } }), body: x.reason, href: "", file: x.s.id, mail: "correction" }],
+  /** A declaration prepared by someone without the licence: the brokerage's licensed brokers approve it. */
+  "declaration.toApprove": (_st: unknown, x: { s: Pick<Shipment, "id">; brokerage: string; brokers: string[]; by: Bi }): EventNotice[] =>
+    x.brokers.map((person) => ({ to: x.brokerage, title: msg("notice.prepareDeclaration.1", { file: { code: x.s.id } }), body: msg("notice.prepareDeclaration.2", { part2: { text: x.by } }),
+      href: `/broker/declaration/?id=${x.s.id}`, person, mail: "approve" as const })),
+  /** The declaration filed in MicroClear: the agencies the file reached hear its number, to find it there (MicroClear
+   * routes it to each agency its lines name, which decides on it). */
+  "declaration.filedForAgencies": (st: Pick<State, "orgs">, x: { s: Pick<Shipment, "id">; agencies: string[]; no: string }): EventNotice[] =>
+    x.agencies.filter((o) => !!st.orgs[o]).map((to) => ({ to, title: msg("notice.recordFiled.2", { file: { code: x.s.id } }), body: msg("notice.recordFiled.3", { no: { code: x.no } }), href: "", file: x.s.id })),
+  /** Recorded after filing by the broker (or a body's decision): the post reads it on its desk, without an e-mail. */
+  "post.toldRecorded": (_st: unknown, x: { s: Pick<Shipment, "id" | "post">; head: Bi; what: Bi }): EventNotice[] =>
+    [{ to: CUSTOMS, title: msg("notice.toldTaken.1", { what: { text: x.head }, file: { code: x.s.id } }), body: x.what, href: "", file: x.s.id, post: x.s.post }],
+  /** The goods are free to leave: the importer and its broker hear it. */
+  "file.free": (_st: unknown, x: { s: Pick<Shipment, "id" | "importer" | "broker" | "goods"> }): EventNotice[] =>
+    [...new Set([x.s.importer, x.s.broker].filter((o): o is string => !!o))].map((to) => ({ to, title: msg("notice.tellIfFree.1", { file: { code: x.s.id } }), body: msg("notice.tellIfFree.2", { goods: { text: x.s.goods } }), href: "", file: x.s.id, mail: "update" as const })),
+  /** A check of Sila's own running failed or recovered: its operators hear it. */
+  "ops.alert": (_st: unknown, x: { ok: boolean; what: Bi; detail: Bi }): EventNotice[] =>
+    [{ to: OPERATOR, title: x.ok ? msg("notice.opsAlert.1", { what: { text: x.what } }) : msg("notice.opsAlert.2", { what: { text: x.what } }), body: x.detail, href: "/admin/monitoring/" }],
+  /** The month's integrity brief is ready: each head of the post hears it. */
+  "brief.ready": (_st: unknown, x: { customs: string; heads: { id: string; post?: string }[]; month: Bi; where: Bi; files: number; caught: number }): EventNotice[] =>
+    x.heads.map((p) => ({ to: x.customs, title: msg("notice.recordBrief.1", { month: { text: x.month } }), body: renderBi(msg("brief.month", { where: { text: x.where }, files: { n: x.files }, caught: { n: x.caught } })),
+      href: "/customs/brief/#months", ...(p.post ? { post: p.post } : {}), person: p.id })),
+  /** Customs or an agency asked for documents: the importer and its broker hear what was asked and by when (the supplier
+   * hears once the importer passes it on). */
+  "customs.documentsAsked": (_st: unknown, x: { s: Pick<Shipment, "id" | "importer" | "broker">; full: Bi; what: Bi; answerBy?: string; issuers: Bi[]; one: boolean; lines: Bi[] }): EventNotice[] =>
+    [x.s.importer, x.s.broker].filter((o, i, xs): o is string => !!o && xs.indexOf(o) === i).map((to) => ({ to, title: msg("notice.askDocuments.1", { full: { text: x.full }, part2: { text: x.what } }),
+      body: renderBi(msg("act.askDocsNext", { due: { date: x.answerBy }, asks: { key: x.issuers.length ? "yes" : "no" }, issuers: { list: x.issuers.map((o) => ({ text: o })), join: "or" }, one: { key: x.one ? "yes" : "no" } })),
+      href: "", file: x.s.id, mail: "question" as const, lines: x.lines })),
+  /** The importer passed on what customs or an agency asked to whoever issues it: it hears what, for whom, by when. */
+  "question.passedOn": (_st: unknown, x: { s: Pick<Shipment, "id" | "importer">; to: string; what: Bi; askers: Bi; due?: string; lines: Bi[] }): EventNotice[] =>
+    [{ to: x.to, title: msg("notice.passOn.1", { importer: { org: x.s.importer }, what: { text: x.what } }),
+      body: msg("notice.passOn.2", { part2: { text: x.askers }, part3: { text: fragment(msg("act.passOn.1", { due: { date: x.due } })) } }), href: "", file: x.s.id, mail: "question", lines: x.lines }],
+  /** The importer's side asked for a document the rules leave optional: its sender hears why it may help. */
+  "rule.optionalAsked": (_st: unknown, x: { s: Pick<Shipment, "id" | "importer">; to: string; label: Bi; key: string; note: Bi }): EventNotice[] =>
+    [{ to: x.to, title: msg("notice.askOptional.1", { importer: { org: x.s.importer }, label: { text: x.label, noun: true } }), body: msg("notice.applyRules.2", { note: { text: x.note } }),
+      href: "", file: x.s.id, mail: "documents_asked", asks: [x.key] }],
+  /** A company asked another for a document, by the name it gave it (the file and its goods are the e-mail's own box). */
+  "document.askedBy": (_st: unknown, x: { s: Pick<Shipment, "id">; to: string; by: string; label: Bi; key: string }): EventNotice[] =>
+    [{ to: x.to, title: msg("notice.askDocument.1", { by: { org: x.by, role: true }, file: { code: x.s.id } }), body: x.label, href: "", file: x.s.id, mail: "documents_asked", asks: [x.key] }],
+  /** A document sent to the companies its sender chose. */
+  "document.sentTo": (st: Pick<State, "orgs">, x: { s: Shipment; to: string[]; by: string; what: Bi; no: string }): EventNotice[] =>
+    x.to.filter((o) => !!st.orgs[o]).map((to) => ({ to, title: msg("notice.sendDoc.1", { from: { org: x.by, role: true }, what: { text: x.what, noun: true }, no: { code: x.no }, file: { code: x.s.id } }),
+      body: fileLine(x.s), href: "", file: x.s.id, mail: "received" as const })),
+  /** A document asked of a company is no longer asked. */
+  "ask.withdrawn": (_st: unknown, x: { s: Pick<Shipment, "id">; to: string; by: string; label: Bi }): EventNotice[] =>
+    [{ to: x.to, title: msg("notice.withdrawAsk.1", { file: { code: x.s.id } }), body: msg("notice.withdrawAsk.2", { org: { org: x.by, role: true }, label: { text: x.label, noun: true } }), href: "", file: x.s.id, mail: "update" }],
+  /** An agency's decision, read by customs at the post on its desk without an e-mail, until its own release. */
+  "post.toldOutcome": (_st: unknown, x: { s: Pick<Shipment, "id" | "post">; agency: Bi; outcome: Bi; what: Bi }): EventNotice[] =>
+    [{ to: CUSTOMS, title: msg("notice.instructBankOnGoods.1", { seller: { text: x.agency }, what: { text: x.outcome }, file: { code: x.s.id } }), body: x.what, href: "", file: x.s.id, post: x.s.post }],
 } as const;
 
 /** The seller's bank by the part it plays: the bank the credit nominates, or the remitting bank (URC 522 Art. 3). */
