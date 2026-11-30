@@ -267,45 +267,45 @@ export const EVENTS = {
   "checks.in": (_st: unknown, x: { org: Pick<Org, "short">; found: Bi }): EventNotice[] =>
     [{ to: OPERATOR, title: msg("notice.checksIn.1", { short: { text: x.org.short } }), body: msg("notice.checksIn.2", { found: { text: x.found } }), href: "/admin/verifications/" }],
   /** The importer cancelled a file under a credit: the credit's bank hears it, to cancel the credit with the seller. */
-  "credit.fileCancelled": (_st: unknown, x: { s: Pick<Shipment, "id">; issuer: string; importer: string; ref: string; why: Bi; seller: Bi }): EventNotice[] =>
+  "credit.fileCancelled": (_st: unknown, x: { s: Pick<Shipment, "id">; issuer: string; importer: string; ref: string; why: Bi; seller: string }): EventNotice[] =>
     [{ to: x.issuer, title: msg("notice.cancelShipment.1", { credit: { docType: "LC", short: true }, org: { org: x.importer }, ref: { code: x.ref }, file: { code: x.s.id } }),
-      body: msg("notice.cancelShipment.2", { why: { text: x.why }, seller: { text: x.seller } }), href: "", file: x.s.id, mail: "update" }],
+      body: msg("notice.cancelShipment.2", { why: { text: x.why }, seller: { org: x.seller } }), href: "", file: x.s.id, mail: "update" }],
   /** A bank returned the documents with the eBL among them: the eBL goes back to whoever passed it to the bank. */
-  "ebl.returnedByBank": (_st: unknown, x: { s: Pick<Shipment, "id">; to: string; number: string; bank: Bi }): EventNotice[] =>
-    [{ to: x.to, title: msg("notice.bankAct.1", { file: { code: x.s.id } }), body: msg("notice.transferEbl.1", { number: { code: x.number }, from: { text: x.bank } }), href: "", file: x.s.id, mail: "ebl" }],
+  "ebl.returnedByBank": (_st: unknown, x: { s: Pick<Shipment, "id">; to: string; number: string; bank: string }): EventNotice[] =>
+    [{ to: x.to, title: msg("notice.bankAct.1", { file: { code: x.s.id } }), body: msg("notice.transferEbl.1", { number: { code: x.number }, from: { org: x.bank } }), href: "", file: x.s.id, mail: "ebl" }],
   /** A bank refused documents another party issued: their issuer is asked for an amended copy, in the seller's name
    * (it doesn't see the bank's words). */
-  "bank.amendmentAsked": (_st: unknown, x: { s: Shipment; owner: string; items: ChecklistItem[]; seller: Bi }): EventNotice[] =>
+  "bank.amendmentAsked": (_st: unknown, x: { s: Shipment; owner: string; items: ChecklistItem[]; seller: string }): EventNotice[] =>
     [{ to: x.owner, title: msg("notice.bankAct.3", { items: { list: itemsNamed(x.s, x.items, "short").map((t, i) => (i ? { text: t, noun: true as const } : { text: t })), join: "bare" }, file: { code: x.s.id } }),
-      body: msg("notice.bankAct.4", { seller: { text: x.seller } }), href: "", file: x.s.id, mail: "correction" }],
+      body: msg("notice.bankAct.4", { seller: { org: x.seller } }), href: "", file: x.s.id, mail: "correction" }],
   /** A bank refused the documents: the seller hears the discrepancies, what the bank does with them, and who else is
    * asked to amend. */
-  "bank.refusedToSeller": (_st: unknown, x: { s: Pick<Shipment, "id" | "exporter">; bank: Bi; note: string; also: Bi; ask: Bi; holder: Bi }): EventNotice[] =>
-    [{ to: x.s.exporter, title: msg("notice.bankAct.5", { bank: { text: x.bank }, file: { code: x.s.id } }),
+  "bank.refusedToSeller": (_st: unknown, x: { s: Pick<Shipment, "id" | "exporter">; bank: string; note: string; also: Bi; ask: Bi; holder: Bi }): EventNotice[] =>
+    [{ to: x.s.exporter, title: msg("notice.bankAct.5", { bank: { org: x.bank }, file: { code: x.s.id } }),
       body: fragment(msg("act.bankAct.discrepantLine", { note: { code: x.note }, also: { text: x.also }, ask: { text: x.ask }, holder: { text: x.holder } })), href: "", file: x.s.id, mail: "correction" }],
   /** A collection not paid, or the accepted draft not paid at maturity: the seller hears it at once, with the importer's
    * reasons, and instructs the bank (URC 522 Art. 26(c)(iii)). */
-  "bank.unpaidToSeller": (_st: unknown, x: { s: Pick<Shipment, "id" | "exporter">; set: string; bank: Bi; what: Bi; ref: string; why: string; imp: Bi; said?: Bi; options: Bi; until: Bi; held: Bi }): EventNotice[] =>
-    [{ to: x.s.exporter, title: msg("notice.instructBankOnGoods.1", { seller: { text: x.bank }, what: { text: x.what, noun: true }, file: { code: x.s.id } }),
-      body: renderBi(msg("act.instructNow", { ref: { code: x.ref }, why: { code: x.why }, imp: { text: x.imp, owns: true }, hasSaid: { key: x.said ? "yes" : "no" }, said: { text: x.said ?? { en: "", ar: "" } },
-        bank: { text: x.bank }, options: { text: x.options }, until: { text: x.until }, held: { text: x.held } })),
+  "bank.unpaidToSeller": (_st: unknown, x: { s: Pick<Shipment, "id" | "exporter">; set: string; bank: string; what: Bi; ref: string; why: string; imp: string; said?: Bi; options: Bi; until: Bi; held: Bi }): EventNotice[] =>
+    [{ to: x.s.exporter, title: msg("notice.instructBankOnGoods.1", { seller: { org: x.bank }, what: { text: x.what, noun: true }, file: { code: x.s.id } }),
+      body: msg("act.instructNow", { ref: { code: x.ref }, why: { code: x.why }, imp: { org: x.imp, owns: true }, hasSaid: { key: x.said ? "yes" : "no" }, said: { text: x.said ?? { en: "", ar: "" } },
+        bank: { org: x.bank }, options: { text: x.options }, until: { text: x.until }, held: { text: x.held } }),
       href: "", file: x.s.id, set: x.set, mail: "decision" }],
   /** A bank delivered the documents on the seller's instruction: to the importer itself, it hears it has them (and the
    * goods); to a party the seller named, it hears they went there. */
-  "bank.delivered": (_st: unknown, x: { s: Pick<Shipment, "id" | "importer" | "exporter">; bank: Bi; drawee: boolean; to: string; pay: boolean; due: string; ref: string; goods: boolean }): EventNotice[] =>
+  "bank.delivered": (_st: unknown, x: { s: Pick<Shipment, "id" | "importer" | "exporter">; bank: string; drawee: boolean; to: string; pay: boolean; due: string; ref: string; goods: boolean }): EventNotice[] =>
     [x.drawee
-      ? { to: x.s.importer, title: msg("notice.bankAct.7", { bank: { text: x.bank }, file: { code: x.s.id } }),
+      ? { to: x.s.importer, title: msg("notice.bankAct.7", { bank: { org: x.bank }, file: { code: x.s.id } }),
         body: msg("notice.bankAct.8", { seller: { org: x.s.exporter, owns: true }, pay: { key: x.pay ? "yes" : "no" }, due: { code: x.due }, ref: { code: x.ref }, goods: { key: x.goods ? "yes" : "no" } }), href: "", file: x.s.id, mail: "decision" }
-      : { to: x.s.importer, title: msg("notice.bankAct.9", { bank: { text: x.bank }, file: { code: x.s.id } }),
+      : { to: x.s.importer, title: msg("notice.bankAct.9", { bank: { org: x.bank }, file: { code: x.s.id } }),
         body: msg("notice.bankAct.10", { seller: { org: x.s.exporter, owns: true }, to: { code: x.to }, ref: { code: x.ref }, goods: { key: x.goods ? "yes" : "no" } }), href: "", file: x.s.id, mail: "decision" }],
   /** Under a credit, the applicant hears the bank's examination at once: settle what complies, or answer the refusal
    * while the bank holds the documents for it (UCP 600 Art. 7, 16(b)). Taken up after a refusal, on its waiver, the
    * documents stay discrepant. */
-  "credit.examined": (_st: unknown, x: { s: Shipment; set: string; bank: Bi; complying: boolean; waived: boolean; said: Bi; next: Bi; note: string; disposal?: Bi; ref: string; waive: boolean }): EventNotice[] =>
+  "credit.examined": (st: Pick<State, "orgs">, x: { s: Shipment; set: string; bank: string; complying: boolean; waived: boolean; said: Bi; next: Bi; note: string; disposal?: Bi; ref: string; waive: boolean }): EventNotice[] =>
     [x.complying
-      ? { to: x.s.importer, title: fileTitle(x.s, renderBi(x.waived ? msg("title.bankAct.1", { bank: { text: x.bank } }) : msg("title.bankAct.2", { bank: { text: x.bank } }))),
+      ? { to: x.s.importer, title: fileTitle(x.s, renderBi(x.waived ? msg("title.bankAct.1", { bank: { org: x.bank } }) : msg("title.bankAct.2", { bank: { org: x.bank } }), { st })),
         body: fragment(msg("act.bankAct.5", { said: { text: x.said }, next: { text: x.next } })), href: "", file: x.s.id, set: x.set, mail: "decision" }
-      : { to: x.s.importer, title: msg("notice.bankAct.5", { bank: { text: x.bank }, file: { code: x.s.id } }),
+      : { to: x.s.importer, title: msg("notice.bankAct.5", { bank: { org: x.bank }, file: { code: x.s.id } }),
         body: fragment(msg("act.presentedLine", { note: { code: x.note }, disposal: { key: x.disposal ? "yes" : "no" }, how: { text: x.disposal ?? { en: "", ar: "" } }, ref: { code: x.ref }, waive: { key: x.waive ? "yes" : "no" } })),
         href: "", file: x.s.id, set: x.set, mail: "presented" }],
   /** An amendment to the credit came in (or its upload was corrected): the beneficiary accepts or rejects it; the
@@ -427,11 +427,11 @@ export const EVENTS = {
       body: fileLine(x.s), href: "", file: x.s.id, mail: "documents_asked", asks: x.keys }],
   /** The proforma in: the supplier is asked for the rest, by when (by collection, through the bank or the importer). Its
    * e-mail says "Upload what is asked above": the documents are what is above (manual run 2, 15 November). */
-  "supplier.askedAfterProforma": (_st: unknown, x: { s: Shipment; keys: string[]; bank?: Bi; imp: Bi }): EventNotice[] =>
+  "supplier.askedAfterProforma": (_st: unknown, x: { s: Shipment; keys: string[]; bank?: string; imp: string }): EventNotice[] =>
     [{ to: x.s.exporter, title: msg("notice.askAfterProforma.1", { imp: { org: x.s.importer }, file: { code: x.s.id } }),
       body: (asks: string[]) => x.s.payment === "cad" ? x.bank
-        ? msg("notice.askAfterProforma.2", { count: counted("document", asks.length), bank: { text: x.bank } })
-        : msg("notice.askAfterProforma.3", { count: counted("document", asks.length), imp: { text: x.imp } })
+        ? msg("notice.askAfterProforma.2", { count: counted("document", asks.length), bank: { org: x.bank } })
+        : msg("notice.askAfterProforma.3", { count: counted("document", asks.length), imp: { org: x.imp } })
         : owedWhen(x.s, asks),
       href: "", file: x.s.id, mail: "documents_asked", asks: x.keys }],
   /** The shipping agent's one request, told once as it is asked: the delivery order, issued into the file when the goods
@@ -508,19 +508,19 @@ export const EVENTS = {
     [...new Set([x.to, x.s.broker].filter((o): o is string => !!o && !!st.orgs[o] && o !== x.by))].map((to) => ({ to, title: msg("notice.returnOriginals.1", { from: { org: x.by, role: true }, file: { code: x.s.id } }),
       body: to === x.to ? msg("notice.returnOriginals.2", { via: { text: x.via } }) : msg("notice.returnOriginals.3", { to: { text: x.toName }, via: { text: x.via } }), href: "", file: x.s.id, mail: "update" as const })),
   /** The applicant asked another bank for its credit: the first bank's request is withdrawn. */
-  "credit.bankWithdrawn": (_st: unknown, x: { s: Pick<Shipment, "id">; bank: string; imp: Bi }): EventNotice[] =>
-    [{ to: x.bank, title: msg("notice.askAnotherBank.1", { file: { code: x.s.id } }), body: msg("notice.askAnotherBank.2", { credit: { docType: "LC" }, imp: { text: x.imp } }), href: "", file: x.s.id, mail: "bank" }],
+  "credit.bankWithdrawn": (_st: unknown, x: { s: Pick<Shipment, "id">; bank: string; imp: string }): EventNotice[] =>
+    [{ to: x.bank, title: msg("notice.askAnotherBank.1", { file: { code: x.s.id } }), body: msg("notice.askAnotherBank.2", { credit: { docType: "LC" }, imp: { org: x.imp } }), href: "", file: x.s.id, mail: "bank" }],
   /** The importer asked its bank for financing, or withdrew the ask. */
   "financing.asked": (_st: unknown, x: { s: Pick<Shipment, "id" | "importer">; bank: string; what?: Bi }): EventNotice[] =>
     [x.what ? { to: x.bank, title: msg("notice.financingAsked.1", { importer: { org: x.s.importer }, file: { code: x.s.id } }), body: msg("notice.financingAsked.2", { what: { text: x.what } }), href: "", file: x.s.id, mail: "update" }
       : { to: x.bank, title: msg("notice.askFinancing.1", { file: { code: x.s.id } }), body: msg("notice.askFinancing.2", { importer: { org: x.s.importer } }), href: "", file: x.s.id, mail: "update" }],
   /** The bank declined the amendment the applicant asked: the importer hears what it asked, and why. */
-  "credit.amendmentDeclined": (_st: unknown, x: { s: Pick<Shipment, "id" | "importer">; bank: Bi; asked: Bi; ref: string; why: string }): EventNotice[] =>
-    [{ to: x.s.importer, title: msg("notice.declineAmendment.1", { credit: { docType: "LC" }, bank: { text: x.bank }, file: { code: x.s.id } }),
+  "credit.amendmentDeclined": (_st: unknown, x: { s: Pick<Shipment, "id" | "importer">; bank: string; asked: Bi; ref: string; why: string }): EventNotice[] =>
+    [{ to: x.s.importer, title: msg("notice.declineAmendment.1", { credit: { docType: "LC" }, bank: { org: x.bank }, file: { code: x.s.id } }),
       body: msg("notice.declineAmendment.2", { asked: { text: x.asked }, r: { key: x.ref ? "yes" : "no" }, ref: { code: x.ref }, why: { code: x.why } }), href: "", file: x.s.id, mail: "decision" }],
   /** The bank declined to issue the credit: the importer hears why. */
-  "credit.declined": (_st: unknown, x: { s: Pick<Shipment, "id" | "importer">; bank: Bi; ref: string; reason: string }): EventNotice[] =>
-    [{ to: x.s.importer, title: msg("notice.declineCredit.1", { credit: { docType: "LC" }, bank: { text: x.bank }, file: { code: x.s.id } }),
+  "credit.declined": (_st: unknown, x: { s: Pick<Shipment, "id" | "importer">; bank: string; ref: string; reason: string }): EventNotice[] =>
+    [{ to: x.s.importer, title: msg("notice.declineCredit.1", { credit: { docType: "LC" }, bank: { org: x.bank }, file: { code: x.s.id } }),
       body: msg("notice.declineCredit.2", { r: { key: x.ref ? "yes" : "no" }, ref: { code: x.ref }, reason: { code: x.reason } }), href: "", file: x.s.id, mail: "update" }],
   /** The file was taken from the broker that had it: it hears what happened, on its desk (the file is no longer its). */
   "broker.fileTaken": (_st: unknown, x: { s: Shipment; broker: string; what: Bi }): EventNotice[] =>
@@ -542,8 +542,8 @@ export const EVENTS = {
     [{ to: x.org, title: msg("notice.addPersonAt.1", { name: { text: x.name } }), body: msg("notice.addPersonAt.2", { name: { text: x.name }, part2: { code: x.email }, short: { text: x.short } }),
       href: (ws: Ws) => (ws === "broker" ? "/broker/team/" : "/trade/settings/") }],
   /** The importer recorded a duty exemption: its broker claims it on the declaration. */
-  "duty.exempted": (_st: unknown, x: { s: Pick<Shipment, "id" | "lines">; broker: string; imp: Bi; exemption: Bi; repaired: boolean; theirs: string; under: Bi; n: number }): EventNotice[] =>
-    [{ to: x.broker, title: msg("notice.recordDutyExempt.1", { imp: { text: x.imp }, exemption: { text: x.exemption, noun: true }, file: { code: x.s.id } }),
+  "duty.exempted": (_st: unknown, x: { s: Pick<Shipment, "id" | "lines">; broker: string; imp: string; exemption: Bi; repaired: boolean; theirs: string; under: Bi; n: number }): EventNotice[] =>
+    [{ to: x.broker, title: msg("notice.recordDutyExempt.1", { imp: { org: x.imp }, exemption: { text: x.exemption, noun: true }, file: { code: x.s.id } }),
       body: x.repaired ? msg("notice.recordDutyExempt.2", { theirs: { code: x.theirs } }) : renderBi(msg("act.exempt.claim", { theirs: { code: x.theirs }, under: { text: x.under }, n: { code: String(x.n) }, total: { n: x.s.lines.length } })),
       href: "", file: x.s.id, mail: "update" }],
   /** The importer's broker asked it for a corrected copy of a document presented to the bank. */
@@ -598,8 +598,8 @@ export const EVENTS = {
   "ask.withdrawn": (_st: unknown, x: { s: Pick<Shipment, "id">; to: string; by: string; label: Bi }): EventNotice[] =>
     [{ to: x.to, title: msg("notice.withdrawAsk.1", { file: { code: x.s.id } }), body: msg("notice.withdrawAsk.2", { org: { org: x.by, role: true }, label: { text: x.label, noun: true } }), href: "", file: x.s.id, mail: "update" }],
   /** An agency's decision, read by customs at the post on its desk without an e-mail, until its own release. */
-  "post.toldOutcome": (_st: unknown, x: { s: Pick<Shipment, "id" | "post">; agency: Bi; outcome: Bi; what: Bi }): EventNotice[] =>
-    [{ to: CUSTOMS, title: msg("notice.instructBankOnGoods.1", { seller: { text: x.agency }, what: { text: x.outcome }, file: { code: x.s.id } }), body: x.what, href: "", file: x.s.id, post: x.s.post }],
+  "post.toldOutcome": (_st: unknown, x: { s: Pick<Shipment, "id" | "post">; agency: string; outcome: Bi; what: Bi }): EventNotice[] =>
+    [{ to: CUSTOMS, title: msg("notice.instructBankOnGoods.1", { seller: { org: x.agency }, what: { text: x.outcome }, file: { code: x.s.id } }), body: x.what, href: "", file: x.s.id, post: x.s.post }],
   /** A supplier's verification changed: each importer with open files from it hears what changed, on the file where
    * there is one. */
   "kyb.changedForImporters": (_st: unknown, x: { short: Bi; what: Bi[]; from: Bi; on: Bi; importers: { org: string; files: string[] }[] }): EventNotice[] =>
@@ -651,8 +651,8 @@ export const EVENTS = {
   "document.sharedIn": (st: Pick<State, "orgs">, x: { s: Shipment; by: string; label: Bi; to: string[] }): EventNotice[] =>
     x.to.filter((o) => !!st.orgs[o]).map((to) => ({ to, title: msg("notice.tellShared.1", { by: { org: x.by, role: true }, label: { text: x.label, noun: true }, file: { code: x.s.id } }), body: fileLine(x.s), href: "", file: x.s.id, mail: "received" as const })),
   /** Title passed to a company in Sila, or returned to it: only the new holder is e-mailed (it has to act). */
-  "ebl.transferred": (_st: unknown, x: { s: Pick<Shipment, "id">; to: string; returned?: Bi; number: string; from: Bi; act?: string }): EventNotice[] =>
-    [{ to: x.to, title: x.returned ?? msg("notice.eblHeld.1", { file: { code: x.s.id } }), body: msg("notice.transferEbl.1", { number: { code: x.number }, from: { text: x.from } }), href: "", file: x.s.id, mail: "ebl", ...(x.act ? { act: x.act } : {}) }],
+  "ebl.transferred": (_st: unknown, x: { s: Pick<Shipment, "id">; to: string; returned?: Bi; number: string; from: string; act?: string }): EventNotice[] =>
+    [{ to: x.to, title: x.returned ?? msg("notice.eblHeld.1", { file: { code: x.s.id } }), body: msg("notice.transferEbl.1", { number: { code: x.number }, from: { org: x.from } }), href: "", file: x.s.id, mail: "ebl", ...(x.act ? { act: x.act } : {}) }],
   /** The order sent to the supplier: it accepts or declines it (and, where the clearance is left to it, names the
    * broker once it accepts). */
   "order.sent": (_st: unknown, x: { s: Shipment; clears: boolean }): EventNotice[] =>
@@ -667,8 +667,8 @@ export const EVENTS = {
     x.told.map((t) => ({ to: t.to, title: msg("notice.bankReleased.1", { bank: { text: x.bank }, part2: { text: t.how }, file: { code: x.s.id } }),
       body: x.ref ? msg("notice.bankReleased.2", { trim: { code: x.ref } }) : fileLine(x.s), href: "", file: x.s.id, mail: "update" as const, ...(t.to === x.s.agent ? { act: "goods.release" } : {}) })),
   /** The seller instructed the bank the goods are consigned to. */
-  "goods.instructed": (_st: unknown, x: { s: Pick<Shipment, "id">; bank: string; seller: Bi; what: Bi; kind: string }): EventNotice[] =>
-    [{ to: x.bank, title: msg("notice.instructBankOnGoods.1", { seller: { text: x.seller }, what: { text: x.what }, file: { code: x.s.id } }), body: msg("notice.instructBankOnGoods.2", { kind: { key: x.kind } }),
+  "goods.instructed": (_st: unknown, x: { s: Pick<Shipment, "id">; bank: string; seller: string; what: Bi; kind: string }): EventNotice[] =>
+    [{ to: x.bank, title: msg("notice.instructBankOnGoods.1", { seller: { org: x.seller }, what: { text: x.what }, file: { code: x.s.id } }), body: msg("notice.instructBankOnGoods.2", { kind: { key: x.kind } }),
       href: "", file: x.s.id, mail: "bank_act", act: "goods.instruct" }],
   /** Paid in advance: the importer's transfer confirmation goes to the seller it paid, which traces the payment with it
    * and confirms here once the money is in its account (sent again while its act is open, by its own words). */
@@ -723,8 +723,8 @@ export const EVENTS = {
   },
   /** A bank's act on the documents: the seller and the buyer each hear it, with the bank's reference, and the seller's
    * bank they came through (each act told from its row where the act table has one). */
-  "bank.actedTold": (_st: unknown, x: { s: Pick<Shipment, "id" | "importer" | "exporter">; to: string[]; bank: Bi; what: Bi; set: string; ref: string; also: Bi; note: string; act?: string }): EventNotice[] =>
-    x.to.map((to) => ({ to, title: msg("notice.instructBankOnGoods.1", { seller: { text: x.bank }, what: { text: actTo(x.what, to === x.s.importer ? "importer" : to === x.s.exporter ? "seller" : undefined), noun: true }, file: { code: x.s.id } }),
+  "bank.actedTold": (_st: unknown, x: { s: Pick<Shipment, "id" | "importer" | "exporter">; to: string[]; bank: string; what: Bi; set: string; ref: string; also: Bi; note: string; act?: string }): EventNotice[] =>
+    x.to.map((to) => ({ to, title: msg("notice.instructBankOnGoods.1", { seller: { org: x.bank }, what: { text: actTo(x.what, to === x.s.importer ? "importer" : to === x.s.exporter ? "seller" : undefined), noun: true }, file: { code: x.s.id } }),
       body: msg("notice.bankAct.11", { file: { code: x.set }, r: { key: x.ref ? "yes" : "no" }, ref: { code: x.ref }, also: { text: x.also }, note: { code: x.note ? ` · ${x.note}` : "" } }),
       href: "", file: x.s.id, mail: "update" as const, ...(x.act ? { act: x.act } : {}) })),
   /** The importer's bank's advice, with the documents: what it asks and by when (under a credit, the act table tells it
@@ -732,29 +732,29 @@ export const EVENTS = {
   "advice.told": (_st: unknown, x: { s: Pick<Shipment, "importer" | "payment">; title: Bi; body: Words; href: string }): EventNotice[] =>
     [{ to: x.s.importer, title: x.title, body: x.body, href: x.href, mail: "presented", ...(x.s.payment === "lc" ? { act: "credit.advise" } : {}) }],
   /** The seller sent the originals the bank advised missing or other than listed. */
-  "short.sent": (_st: unknown, x: { s: Pick<Shipment, "id">; bank: string; seller: Bi; set: string; list: Bi; via: Bi }): EventNotice[] =>
-    [{ to: x.bank, title: msg("notice.sendSetOriginals.1", { seller: { text: x.seller }, file: { code: x.s.id } }), body: msg("notice.sendSetOriginals.2", { file: { code: x.set }, list: { text: x.list }, via: { text: x.via } }),
+  "short.sent": (_st: unknown, x: { s: Pick<Shipment, "id">; bank: string; seller: string; set: string; list: Bi; via: Bi }): EventNotice[] =>
+    [{ to: x.bank, title: msg("notice.sendSetOriginals.1", { seller: { org: x.seller }, file: { code: x.s.id } }), body: msg("notice.sendSetOriginals.2", { file: { code: x.set }, list: { text: x.list }, via: { text: x.via } }),
       href: "", file: x.s.id, mail: "bank_act", act: "short.send" }],
   /** The bank received the originals it advised missing: the seller and its remitting bank. */
-  "short.received": (_st: unknown, x: { s: Pick<Shipment, "id">; to: string; bank: Bi; set: string; list: Bi; yours?: string }): EventNotice[] =>
-    [{ to: x.to, title: msg("notice.receiveOriginals.1", { bank: { text: x.bank }, file: { code: x.s.id } }), body: msg("notice.receiveOriginals.2", { file: { code: x.set }, list: { text: x.list }, r: { key: x.yours ? "yes" : "no" }, ref: { code: x.yours ?? "" } }),
+  "short.received": (_st: unknown, x: { s: Pick<Shipment, "id">; to: string; bank: string; set: string; list: Bi; yours?: string }): EventNotice[] =>
+    [{ to: x.to, title: msg("notice.receiveOriginals.1", { bank: { org: x.bank }, file: { code: x.s.id } }), body: msg("notice.receiveOriginals.2", { file: { code: x.set }, list: { text: x.list }, r: { key: x.yours ? "yes" : "no" }, ref: { code: x.yours ?? "" } }),
       href: "", file: x.s.id, mail: "update", act: "short.receive" }],
   /** The bank received the set's originals: each told what follows for it. */
-  "set.received": (_st: unknown, x: { s: Pick<Shipment, "id">; to: string; bank: Bi; set: string; yours?: string; then: Bi }): EventNotice[] =>
-    [{ to: x.to, title: msg("notice.receiveOriginals.5", { bank: { text: x.bank }, file: { code: x.s.id } }), body: msg("notice.receiveOriginals.6", { file: { code: x.set }, r: { key: x.yours ? "yes" : "no" }, ref: { code: x.yours ?? "" }, then: { text: x.then } }),
+  "set.received": (_st: unknown, x: { s: Pick<Shipment, "id">; to: string; bank: string; set: string; yours?: string; then: Bi }): EventNotice[] =>
+    [{ to: x.to, title: msg("notice.receiveOriginals.5", { bank: { org: x.bank }, file: { code: x.s.id } }), body: msg("notice.receiveOriginals.6", { file: { code: x.set }, r: { key: x.yours ? "yes" : "no" }, ref: { code: x.yours ?? "" }, then: { text: x.then } }),
       href: "", file: x.s.id, mail: "update", act: "set.receive" }],
   /** The beneficiary answered an amendment: the issuing bank, the applicant, and the bank that advised it (UCP 600 Art. 9(d), 10(c)). */
   "amendment.answered": (_st: unknown, x: { s: Pick<Shipment, "id">; to: string; by: string; said: Bi; no: string; number: string }): EventNotice[] =>
     [{ to: x.to, title: msg("notice.answerAmendment.1", { org: { org: x.by }, said: { text: x.said }, no: { code: x.no }, file: { code: x.s.id } }), body: msg("notice.answerAmendment.2", { credit: { docType: "LC", short: true }, number: { code: x.number } }),
       href: "", file: x.s.id, mail: "update", act: "amendment.answer" }],
   /** The seller instructed the collecting bank on documents unpaid. */
-  "unpaid.instructed": (_st: unknown, x: { s: Pick<Shipment, "id">; bank: string; seller: Bi; what: Bi; set: string; note: string }): EventNotice[] =>
-    [{ to: x.bank, title: msg("notice.instructBankOnGoods.1", { seller: { text: x.seller }, what: { text: x.what }, file: { code: x.s.id } }), body: msg("notice.instructCollection.1", { file: { code: x.set }, part2: { code: x.note ? ` ${x.note}` : "" } }),
+  "unpaid.instructed": (_st: unknown, x: { s: Pick<Shipment, "id">; bank: string; seller: string; what: Bi; set: string; note: string }): EventNotice[] =>
+    [{ to: x.bank, title: msg("notice.instructBankOnGoods.1", { seller: { org: x.seller }, what: { text: x.what }, file: { code: x.s.id } }), body: msg("notice.instructCollection.1", { file: { code: x.set }, part2: { code: x.note ? ` ${x.note}` : "" } }),
       href: "", file: x.s.id, mail: "bank_act", act: "unpaid.instruct" }],
   /** The importer answered its bank's presentation: paid, accepted or settled (the act table tells it, importer.honour,
    * draft.pay), or not, and why. */
-  "presentation.answered": (_st: unknown, x: { s: Shipment; bank: string; pay: boolean; title: Bi; then: Words; imp: Bi; reason: string; unpaid: Bi; seller: Bi; act?: string }): EventNotice[] =>
-    [{ to: x.bank, title: fileTitle(x.s, x.title), body: x.pay ? x.then : msg("notice.answerPresentation.1", { imp: { text: x.imp, owns: true }, replace: { code: x.reason }, unpaid: { text: x.unpaid }, seller: { text: x.seller } }),
+  "presentation.answered": (_st: unknown, x: { s: Shipment; bank: string; pay: boolean; title: Bi; then: Words; imp: string; reason: string; unpaid: Bi; seller: string; act?: string }): EventNotice[] =>
+    [{ to: x.bank, title: fileTitle(x.s, x.title), body: x.pay ? x.then : msg("notice.answerPresentation.1", { imp: { org: x.imp, owns: true }, replace: { code: x.reason }, unpaid: { text: x.unpaid }, seller: { org: x.seller } }),
       href: "", file: x.s.id, mail: "bank_act", ...(x.act ? { act: x.act } : {}) }],
   /** The brokerage accepted the shipment: the importer hears it. */
   "shipment.accepted": (_st: unknown, x: { s: Pick<Shipment, "id" | "importer">; by: string }): EventNotice[] =>

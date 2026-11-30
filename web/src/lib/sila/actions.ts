@@ -597,9 +597,9 @@ export function instructBankOnGoods(st: State, a: Actor, shipId: string, kind: "
   need(kind !== "release" || party, "no_party", "Name the party the bank releases them to", "سمّوا الطرف الذي يفرج البنك عنها إليه");
   const hold = s.bankHold!, t = now();
   hold.instruction = { kind, ...(party ? { to: party } : {}), at: t, by: a.person };
-  const seller = orgName(st, a.org), what = goodsInstructionWhat(hold.instruction);
+  const what = goodsInstructionWhat(hold.instruction);
   addEvent(s, t, renderBi(msg("history.instructCollection.1", { seller: { org: a.org }, bank: { org: hold.bank }, what: { text: what } }), { st }), nameOf(st, a), "banks");
-  tell(st, "goods.instructed", { s, bank: hold.bank, seller, what, kind });
+  tell(st, "goods.instructed", { s, bank: hold.bank, seller: a.org, what, kind });
   audit(st, a, wsOf(st, a.org), renderBi(msg("audit.instructBankOnGoods.1", { bank: { org: hold.bank }, id: { code: `${s.id}` }, what: { text: what } }), { st }));
 }
 
@@ -1208,12 +1208,10 @@ function askSupplier(st: State, s: Shipment, a: Actor) {
  * Art. 4); the importer's forwarder, under E and F terms, books the carriage now and issues its transport document.
  */
 function askAfterProforma(st: State, s: Shipment) {
-  const imp = orgName(st, s.importer);
   const owed = s.checklist.filter((i) => i.owner === s.exporter && isOpen(i) && i.type !== "PROFORMA").map((i) => i.key);
   if (owed.length && st.orgs[s.exporter]) {
     askOwner(st, s, s.exporter, owed, s.importer);
-    const bank = s.bank ? orgName(st, s.bank) : undefined;
-    tell(st, "supplier.askedAfterProforma", { s, keys: owed, bank, imp });
+    tell(st, "supplier.askedAfterProforma", { s, keys: owed, bank: s.bank, imp: s.importer });
   }
   askForwarder(st, s);
   addEvent(s, now(), renderBi(msg(s.payment === "cad" ? "history.askAfterProforma.inCollection" : "history.askAfterProforma.in", { seller: { org: s.exporter }, proforma: { docType: "PROFORMA" } }), { st, s }), b("Sila", "صلة"));
@@ -2490,7 +2488,7 @@ export function transferEbl(st: State, a: Actor, shipId: string, docId: string, 
   // (the new holder through the banks, or given it by the seller, hears it from the act's row: ebl.forward, ebl.release,
   // ebl.give)
   if (act !== "ebl.forward" && act !== "ebl.release" && act !== "ebl.give")
-    tell(st, "ebl.transferred", { s, to, returned: step.kind === "return" ? fileTitle(s, b(`eBL returned to you`, `أُعيد إليكم سند الشحن الإلكتروني`)) : undefined, number: `${doc.number}`, from, act });
+    tell(st, "ebl.transferred", { s, to, returned: step.kind === "return" ? fileTitle(s, b(`eBL returned to you`, `أُعيد إليكم سند الشحن الإلكتروني`)) : undefined, number: `${doc.number}`, from: a.org, act });
   // the others on the file see where title is in Sila; only the new holder is e-mailed (above): it has to act. Title
   // passing through the banks is the sale's: outside it, only title reaching the importer is news (the broker collects
   // the delivery order on it)
@@ -2992,9 +2990,8 @@ export function cancelShipment(st: State, a: Actor, shipId: string, reason: stri
   if (k && creditStands(st, s)) {
     need(actsAsImporter(st, s, a), "not_importer", "Only the applicant asks its bank to cancel the credit", "لا يطلب إلغاء الاعتماد إلا طالب فتحه");
     s.creditCancel = { reason: why, at: now(), by: a.person };
-    const seller = orgName(st, s.exporter);
     addEvent(s, now(), renderBi(msg("history.cancelShipment.1", { credit: { docType: "LC", short: true }, ref: { code: `${k.ref}` }, issuer: { org: issuer }, why: { text: why } }), { st, s }), nameOf(st, a), "applicant");
-    tell(st, "credit.fileCancelled", { s, issuer, importer: a.org, ref: k.ref, why, seller });
+    tell(st, "credit.fileCancelled", { s, issuer, importer: a.org, ref: k.ref, why, seller: s.exporter });
     audit(st, a, wsOf(st, a.org), renderBi(msg("audit.cancelShipment.1", { credit: { docType: "LC", short: true }, ref: { code: `${k.ref}` }, id: { code: `${s.id}` } }), { st, s }));
     return;
   }
@@ -4094,9 +4091,8 @@ export function askAnotherBank(st: State, a: Actor, shipId: string, bank: string
   const on = docsOn(s);
   // (only what the importer may send again: checked before the first bank's request is withdrawn, so nothing after fails)
   const sent = [...new Set((s.releases ?? []).filter((r) => r.to.includes(was)).flatMap((r) => r.docs))].filter((d) => on.includes(d) && !!st.docs[d] && !notForBank(st.docs[d]) && seesDoc(st, s, a.org, d));
-  const imp = orgName(st, a.org);
   // the first bank's request is withdrawn by the applicant: its space closes, what it was asked comes back to the importer
-  if (remindable(st, s, was)) tell(st, "credit.bankWithdrawn", { s, bank: was, imp });
+  if (remindable(st, s, was)) tell(st, "credit.bankWithdrawn", { s, bank: was, imp: a.org });
   const t = now();
   for (const r of st.requests.filter((x) => x.shipment === s.id && x.to === was && x.from === s.importer && x.state === "open")) { r.state = "done"; r.withdrawn = t; if (!r.until || r.until > t) r.until = t; }
   for (const r of s.releases ?? []) if (r.to.includes(was)) { if (!r.until || r.until > t) r.until = t; r.closed = true; }
@@ -4380,7 +4376,7 @@ function bankAct(st: State, a: Actor, s: Shipment, setId: string, kind: BankActK
     title.ebl.steps.push({ at: t, kind: "returned", by: a.org, to: from, person: a.person, ...(ref.trim() ? { ref: ref.trim() } : {}), ...(note.trim() ? { note: note.trim() } : {}) });
     title.ebl.holder = from;
     addEvent(s, t, renderBi(msg("history.bankAct.1", { bank: { text: bank }, from: { org: from }, trim: { code: `${refIn(ref.trim())}` } }), { st }), bank, "banks");
-    tell(st, "ebl.returnedByBank", { s, to: from, number: `${title.number}`, bank });
+    tell(st, "ebl.returnedByBank", { s, to: from, number: `${title.number}`, bank: a.org });
     // (passing title back, the bank the goods are consigned to gives them up with it: the eBL's holder controls them)
     bankReleased(st, s, a, ref.trim(), from);
   }
@@ -4396,15 +4392,15 @@ function bankAct(st: State, a: Actor, s: Shipment, setId: string, kind: BankActK
   const others = returned.filter((i) => i.owner !== s.exporter && !!st.orgs[i.owner] && !eblIn(i));
   const titled = returned.find((i) => i.owner !== s.exporter && eblIn(i));
   for (const owner of [...new Set(others.map((i) => i.owner))]) {
-    const mine = others.filter((i) => i.owner === owner), seller = orgName(st, s.exporter);
+    const mine = others.filter((i) => i.owner === owner);
     askOwner(st, s, owner, mine.map((i) => i.key), s.exporter);
-    tell(st, "bank.amendmentAsked", { s, owner, items: mine, seller });
+    tell(st, "bank.amendmentAsked", { s, owner, items: mine, seller: s.exporter });
   }
   if (kind === "discrepant" && st.orgs[s.exporter]) {
     const owners = [...new Set(others.map((i) => i.owner))];
     const ask = others.length ? edged(renderBi(msg("act.askedInYourName", { owners: { list: owners.map((o) => ({ text: orgName(st, o) })) }, many: { key: owners.length > 1 ? "yes" : "no" }, docs: { list: others.map((i) => ({ text: i.label, noun: true as const })) } })), " ", "") : b("", "");
     const holderAsks = titled ? edged(fragment(msg("act.bankAct.6", { owner: { org: titled.owner, role: true }, bank: { text: bank } }), { st, s }), " ", "") : b("", "");
-    tell(st, "bank.refusedToSeller", { s, bank, note: note.trim(), also, ask, holder: holderAsks });
+    tell(st, "bank.refusedToSeller", { s, bank: a.org, note: note.trim(), also, ask, holder: holderAsks });
   }
   if (returned.length) addEvent(s, t, renderBi(msg("history.bankAct.2", { bank: { text: bank }, returned: { list: returned.map((i) => ({ text: i.label, noun: true as const })), join: "bare" as const } })), bank, "banks");
   // released: the documents it refused and took as they are stand again as they were sent; goods consigned to the bank
@@ -4446,13 +4442,13 @@ function bankAct(st: State, a: Actor, s: Shipment, setId: string, kind: BankActK
     const held = kind === "dishonoured" ? b("the accepted draft", "الكمبيالة المقبولة") : b("the documents", "المستندات");
     const options = kind === "dishonoured" ? fragment(msg("act.bankAct.3", { importer: { org: s.importer } }), { st })
       : fragment(msg("act.bankAct.4", { importer: { org: s.importer } }), { st });
-    tell(st, "bank.unpaidToSeller", { s, set: set.id, bank, what: actTo(what, "seller"), ref: ref.trim(), why: why ? why.replace(/[.\s]+$/, "") : "", imp: orgName(st, s.importer), said, options,
+    tell(st, "bank.unpaidToSeller", { s, set: set.id, bank: a.org, what: actTo(what, "seller"), ref: ref.trim(), why: why ? why.replace(/[.\s]+$/, "") : "", imp: s.importer, said, options,
       until: { en: until, ar: untilAr }, held });
   }
   // released on the seller's word: the importer hears it has the documents (and the goods), or that they went to the
   // party the seller named
   if (handed && st.orgs[s.importer])
-    tell(st, "bank.delivered", { s, bank, drawee: !!handed.drawee, to: `${handed.to}`, pay: !!handed.against, due: handed.drawee && handed.against ? inDue(st, set, handed.against) : "", ref: refIn(ref.trim()), goods: s.bankHold?.bank === a.org });
+    tell(st, "bank.delivered", { s, bank: a.org, drawee: !!handed.drawee, to: `${handed.to}`, pay: !!handed.against, due: handed.drawee && handed.against ? inDue(st, set, handed.against) : "", ref: refIn(ref.trim()), goods: s.bankHold?.bank === a.org });
   // under a credit, the applicant hears what it is asked at once, with the facts: settle what complies, or answer the
   // refusal while the bank holds the documents for it (UCP 600 Art. 7, 16(b))
   const applicant = s.payment === "lc" && set.to === s.bank && (kind === "complying" || kind === "discrepant") && !!st.orgs[s.importer];
@@ -4464,13 +4460,13 @@ function bankAct(st: State, a: Actor, s: Shipment, setId: string, kind: BankActK
     const next = fin === "trust_receipt" ? b("It sends you its trust receipt, and releases the documents to you once you have signed it.", "ويرسل إليكم إيصال الأمانة، ويفرج عن المستندات إليكم بعد توقيعكم عليه.")
       : fin === "murabaha" ? b("It sends you its Murabaha contract, and releases the documents to you once you have agreed the sale.", "ويرسل إليكم عقد المرابحة، ويفرج عن المستندات إليكم بعد موافقتكم على البيع.")
       : b("It sends you its request for payment, and releases the documents to you once you have settled.", "ويرسل إليكم طلب السداد، ويفرج عن المستندات إليكم بعد التسوية.");
-    tell(st, "credit.examined", { s, set: set.id, bank, complying: kind === "complying", waived, said, next, note: note.trim().replace(/[.\s]+$/, ""), disposal: extra.disposal ? DISPOSAL[extra.disposal] : undefined,
+    tell(st, "credit.examined", { s, set: set.id, bank: a.org, complying: kind === "complying", waived, said, next, note: note.trim().replace(/[.\s]+$/, ""), disposal: extra.disposal ? DISPOSAL[extra.disposal] : undefined,
       ref: ref.trim(), waive: ["holding", "waiver"].includes(extra.disposal ?? "") });
   }
   // the seller and the buyer each hear it, with the bank's reference (the goods' release reaches the agent on its own),
   // and the seller's bank the documents came through, when it is on Sila
   for (const p of [...new Set([s.exporter, s.importer, set.via].filter((x): x is string => !!x && !!st.orgs[x] && x !== a.org && !(kind === "discrepant" && x === s.exporter) && !(presenting && x === s.importer) && !(unpaid && x === s.exporter) && !(applicant && x === s.importer) && !(handed && x === s.importer)))])
-    tell(st, "bank.actedTold", { s, to: [p], bank, what, set: set.id, ref: ref.trim(), also, note: note.trim(), act: BANK_ACT_OF[kind] });
+    tell(st, "bank.actedTold", { s, to: [p], bank: a.org, what, set: set.id, ref: ref.trim(), also, note: note.trim(), act: BANK_ACT_OF[kind] });
   audit(st, a, "trade", renderBi(msg("audit.bankAct.1", { id: { code: `${set.id}` }, what: { text: what }, trim: { code: `${refIn(ref.trim())}` } })));
 }
 
@@ -4528,14 +4524,14 @@ export function sendSetOriginals(st: State, a: Actor, shipId: string, setId: str
   need(set, "no_set", "There is no such document set on the file", "لا توجد هذه المجموعة في الملف");
   need(canSendSetOriginals(st, s, a, set), "not_now", "Only the seller records sending the originals, until the bank has them", "لا يسجّل إرسال الأصول إلا البائع، إلى أن يتسلّمها البنك");
   need(courier.trim(), "no_courier", "Name the courier", "اذكروا شركة الشحن السريع");
-  const t = now(), bank = orgName(st, set.to!), seller = orgName(st, a.org), tracking = ref.trim().slice(0, 80);
+  const t = now(), bank = orgName(st, set.to!), tracking = ref.trim().slice(0, 80);
   const via = fragment(msg("act.returnOriginals.1", { trim: { code: `${courier.trim()}` }, trim2: { code: tracking ? `${tracking}` : "" } }));
   // the ones the collecting bank advised missing or other than listed (URC 522 Art. 12(a)): sent to it now
   if (shortOwed(set)) {
     const list = shortList(st, s, set, false);
     set.short!.sent = { at: t, by: a.person, courier: courier.trim().slice(0, 80), ...(tracking ? { ref: tracking } : {}) };
     addEvent(s, t, renderBi(msg("history.sendSetOriginals.1", { seller: { org: a.org }, bank: { text: bank }, id: { code: `${set.id}` }, list: { text: list }, via: { text: via } }), { st }), nameOf(st, a), "banks");
-    tell(st, "short.sent", { s, bank: set.to!, seller, set: set.id, list, via });
+    tell(st, "short.sent", { s, bank: set.to!, seller: a.org, set: set.id, list, via });
     audit(st, a, wsOf(st, a.org), renderBi(msg("audit.sendSetOriginals.1", { bank: { text: bank }, id: { code: `${set.id}` } })));
     return;
   }
@@ -4569,7 +4565,7 @@ export function receiveOriginals(st: State, a: Actor, shipId: string, setId: str
     set.short!.in = { at: t, by: a.person, ...(yours ? { ref: yours } : {}) };
     addEvent(s, t, renderBi(msg("history.receiveOriginals.1", { bank: { org: a.org }, id: { code: `${set.id}` }, list: { text: list }, yours: { code: `${refIn(yours)}` } }), { st }), bank, "banks");
     for (const p of [...new Set([s.exporter, set.via].filter((x): x is string => !!x && !!st.orgs[x] && x !== a.org))])
-      tell(st, "short.received", { s, to: p, bank, set: set.id, list, yours });
+      tell(st, "short.received", { s, to: p, bank: a.org, set: set.id, list, yours });
     audit(st, a, "trade", renderBi(msg("audit.receiveOriginals.1", { id: { code: `${set.id}` }, yours: { code: `${refIn(yours)}` } })));
     return;
   }
@@ -4618,7 +4614,7 @@ export function receiveOriginals(st: State, a: Actor, shipId: string, setId: str
   const then = (p: string) => s.payment === "lc" || p === s.importer ? renderBi(msg("act.receiveOriginals.then", { lc: { key: s.payment === "lc" ? "yes" : "no" } })) : renderBi(msg("act.receiveOriginals.1", { importer: { org: s.importer } }), { st });
   // (the seller, and its bank, hear of documents not as listed in the advice above, which says it all)
   for (const p of [...new Set([s.exporter, s.importer, set.via].filter((x): x is string => !!x && !!st.orgs[x] && x !== a.org && !(listed.length && (x === s.exporter || x === set.via))))])
-    tell(st, "set.received", { s, to: p, bank, set: set.id, yours, then: then(p) });
+    tell(st, "set.received", { s, to: p, bank: a.org, set: set.id, yours, then: then(p) });
   audit(st, a, "trade", renderBi(msg("audit.receiveOriginals.5", { id: { code: `${set.id}` }, yours: { code: `${refIn(yours)}` } })));
 }
 
@@ -4741,11 +4737,11 @@ export function declineAmendment(st: State, a: Actor, shipId: string, key: strin
   need(reason.trim(), "no_reason", "Give your reason", "أدخلوا سببكم");
   const asked = it.amendAsked!;
   it.amendAsked = undefined;
-  const bank = orgName(st, a.org), why = reason.trim().slice(0, 1000).replace(/[.\s]+$/, "");
+  const why = reason.trim().slice(0, 1000).replace(/[.\s]+$/, "");
   // (kept on the credit's row, its last decision there: manual run E5 found nothing of it on the file)
   it.amendDeclined = { asked: asked.reason, at: now(), by: a.person, ...(ref.trim() ? { ref: ref.trim() } : {}), reason: why };
   addEvent(s, now(), renderBi(msg("history.declineAmendment.1", { credit: { docType: "LC" }, bank: { org: a.org }, ref: { code: `${refIn(ref.trim())}` }, why: { code: `${why}` } }), { st, s }), nameOf(st, a), "applicant");
-  tell(st, "credit.amendmentDeclined", { s, bank, asked: asked.reason, ref: ref.trim(), why: `${why}` });
+  tell(st, "credit.amendmentDeclined", { s, bank: a.org, asked: asked.reason, ref: ref.trim(), why: `${why}` });
   audit(st, a, wsOf(st, a.org), renderBi(msg("audit.declineAmendment.1", { id: { code: `${s.id}` }, trim: { code: `${refIn(ref.trim())}` } })));
 }
 
@@ -4813,9 +4809,9 @@ export function instructCollection(st: State, a: Actor, shipId: string, setId: s
     ...(kind === "deliver" ? { to, ...(against !== undefined ? { against } : {}), ...(drawee ? { drawee: true as const } : {}) } : {}) };
   if (kind === "amend") set.amended = { ...(amount !== undefined ? { amount } : {}), ...(terms.waiveCharges ? { waiveCharges: true } : {}), at: t, by: a.person };
   const what = instructionWhat(st, s, set, set.instruction);
-  const seller = orgName(st, a.org), bank = orgName(st, set.to!);
+  const bank = orgName(st, set.to!);
   addEvent(s, t, renderBi(note.trim() ? msg("history.instructCollection.note", { seller: { org: a.org }, bank: { org: set.to! }, what: { text: what }, note: { code: note.trim() } }) : msg("history.instructCollection.1", { seller: { org: a.org }, bank: { org: set.to! }, what: { text: what } }), { st }), nameOf(st, a), "banks");
-  tell(st, "unpaid.instructed", { s, bank: set.to!, seller, what, set: set.id, note: note.trim() });
+  tell(st, "unpaid.instructed", { s, bank: set.to!, seller: a.org, what, set: set.id, note: note.trim() });
   audit(st, a, wsOf(st, a.org), renderBi(msg("audit.instructCollection.1", { bank: { text: bank }, id: { code: `${set.id}` }, what: { text: what } })));
 }
 
@@ -4957,10 +4953,9 @@ function answerPresentation(st: State, a: Actor, shipId: string, setId: string, 
   const answer = { pay, at: t, by: a.person, ...(pay ? { on: day, ...(yours ? { ref: yours } : {}) } : { reason: reason.trim() }) };
   if (ask === "maturity") set.atMaturity = answer; else set.drawee = answer;
   const { said, head, then, unpaid } = answerNoticeWords(st, s, set, ask, answer);
-  const imp = orgName(st, a.org), seller = orgName(st, s.exporter);
   addEvent(s, t, pay ? said : renderBi(msg("history.answerPresentation.reason", { said: { text: said }, reason: { code: reason.trim() } })), nameOf(st, a), "banks");
   // (paid, accepted or settled: the act table tells the bank, act-words.ts "importer.honour", "draft.pay")
-  tell(st, "presentation.answered", { s, bank: set.to!, pay, title: pay ? head : said, then, imp, reason: reason.trim().replace(/[.\s]+$/, ""), unpaid, seller, act: pay ? (ask === "maturity" ? "draft.pay" : "importer.honour") : undefined });
+  tell(st, "presentation.answered", { s, bank: set.to!, pay, title: pay ? head : said, then, imp: a.org, reason: reason.trim().replace(/[.\s]+$/, ""), unpaid, seller: s.exporter, act: pay ? (ask === "maturity" ? "draft.pay" : "importer.honour") : undefined });
   audit(st, a, "trade", renderBi(msg("audit.answerPresentation.1", { id: { code: `${set.id}` }, said: { text: said } })));
 }
 
@@ -4982,7 +4977,7 @@ export function declineCredit(st: State, a: Actor, shipId: string, ref: string, 
   s.creditDeclined = { org: a.org, at: t, ref: ref.trim().slice(0, 80), reason: reason.trim().slice(0, 1000).replace(/[.\s]+$/, "") };
   const bank = orgName(st, a.org);
   addEvent(s, t, renderBi(msg("history.declineCredit.1", { credit: { docType: "LC" }, bank: { org: a.org }, ref: { code: `${refIn(ref.trim())}` }, reason: { code: `${reason.trim()}` } }), { st, s }), bank, "applicant");
-  tell(st, "credit.declined", { s, bank, ref: ref.trim(), reason: reason.trim() });
+  tell(st, "credit.declined", { s, bank: a.org, ref: ref.trim(), reason: reason.trim() });
   audit(st, a, "trade", renderBi(msg("audit.declineCredit.1", { credit: { docType: "LC", short: true }, id: { code: `${s.id}` }, ref: { code: `${refIn(ref.trim())}` } }), { st, s }));
 }
 
@@ -5886,13 +5881,13 @@ export function recordDutyExempt(st: State, a: Actor, shipId: string, basis: Dut
   need(basis !== "repaired" || (typeof added === "number" && Number.isFinite(added) && added > 0), "no_added", "Give the value the repair added, as its invoice states it", "أدخلوا القيمة التي أضافها الإصلاح، كما تذكرها فاتورته");
   const cert = basis === "industry" ? st.orgs[s.importer].industry!.ref : undefined;
   s.dutyExempt = { basis, ref: theirs, on: day, ...(cert ? { cert } : {}), codes, ...(basis === "repaired" ? { added } : {}), by: a.person, at: t };
-  const imp = orgName(st, s.importer), n = s.lines.filter((l) => codes.includes(l.hs)).length;
+  const n = s.lines.filter((l) => codes.includes(l.hs)).length;
   const under = cert ? fragment(msg("act.recordDutyExempt.1", { cert: { code: `${cert}` } })) : b("", "");
   const what = basis === "repaired" ? renderBi(msg("dutyExempt.repairedValue", { amount: { text: b(fmtMoney(added!, invoiceCurrency(st, s), "en"), fmtMoney(added!, invoiceCurrency(st, s), "ar")) } })) : fragment(msg("act.exempt.ofLines", { n: { code: String(n) }, total: { n: s.lines.length } }));
   addEvent(s, t, renderBi(msg("history.recordDutyExempt.1", { imp: { org: s.importer }, exemption: { text: x.name, noun: true }, theirs: { code: `${theirs}` }, under: { text: under }, what: { text: what } }), { st }), nameOf(st, a));
   audit(st, a, "trade", renderBi(msg("audit.recordDutyExempt.1", { exemption: { text: x.name, noun: true }, id: { code: `${s.id}` }, theirs: { code: `${refIn(theirs)}` } })));
   // the broker claims it on the declaration
-  if (s.broker && st.orgs[s.broker]) tell(st, "duty.exempted", { s, broker: s.broker, imp, exemption: x.name, repaired: basis === "repaired", theirs: `${theirs}`, under, n });
+  if (s.broker && st.orgs[s.broker]) tell(st, "duty.exempted", { s, broker: s.broker, imp: s.importer, exemption: x.name, repaired: basis === "repaired", theirs: `${theirs}`, under, n });
 }
 /** PAI's industrial exemption for this shipment, under the importer's certificate: the lines it lists. */
 export function recordIndustry(st: State, a: Actor, shipId: string, ref: string, on = "") {
@@ -7402,7 +7397,7 @@ export function recordOutcome(st: State, a: Actor, shipId: string, kind: Outcome
   if (agenciesAct()) tellImporter(st, s, fileTitle(s, renderBi(msg("check.place.same", { doc: { text: o.short }, here: { text: outcomeName(o, kind) } }))), what, isRefusal(kind) || !finalFor(o, kind) ? "decision" : "update");
   // customs releases the goods after the agencies: it hears of the decision at the post, without an e-mail, until its own
   // release (the permission to circulate that follows it is the importer's business, not the post's)
-  if (agenciesAct() && atCustoms(s) && !s.declaration.release) tell(st, "post.toldOutcome", { s, agency: o.short, outcome: outcomeName(o, kind), what });
+  if (agenciesAct() && atCustoms(s) && !s.declaration.release) tell(st, "post.toldOutcome", { s, agency: o.id, outcome: outcomeName(o, kind), what });
   audit(st, a, "agency", what);
   if (agenciesAct()) tellIfFree(st, s, wasFree);
 }

@@ -890,7 +890,7 @@ function eblThroughBanks(s: Shipment, st: St, to: string, from: string | undefin
   const docs = eblDocsOf(st as never, s), d = docs.find((x) => { const last = eblLastStep(x); return !!last && last.kind !== "returned" && !!from && last.by === from && holders.includes(last.to) && eblHolderOf(x) === last.to; });
   const step = eblLastStep(d), holder = step?.to;
   if (!d || !step || !holder) return SILENT;
-  if (to === holder) return { title: msg("notice.eblHeld.1", { file: { code: s.id } }), body: msg("notice.transferEbl.1", { number: { code: d.number }, from: { text: shortOf2(st, step.by) } }), mail: "ebl" };
+  if (to === holder) return { title: msg("notice.eblHeld.1", { file: { code: s.id } }), body: msg("notice.transferEbl.1", { number: { code: d.number }, from: { org: step.by } }), mail: "ebl" };
   if (byLink(st as never, to) || !partiesOf(s).includes(to)) return SILENT;
   if (holder !== s.importer && to !== s.importer && to !== s.exporter) return SILENT;
   return { title: msg("notice.transferEbl.2", { moved: { text: eblMovedLast(d) }, file: { code: s.id } }), body: msg("notice.transferEbl.3", { toName: { text: shortOf2(st, holder) } }), mail: null };
@@ -1267,10 +1267,10 @@ const bankActNews = (act: string) => (s: Shipment, st: St, to: string, by: strin
   const told = [s.exporter, s.importer, set.via].filter((o): o is string => known(o) && o !== by && !(kind === "discrepant" && o === s.exporter) && !(presenting && o === s.importer)
     && !(unpaid && o === s.exporter) && !(applicant && o === s.importer) && !(handed && o === s.importer));
   if (!told.includes(to)) return null;
-  const what = actName(s, kind, actsOf(set)), bank = { ...shortOf(st, by), org: by }, ref = k.ref.trim(), note = k.note?.trim() ?? "";
+  const what = actName(s, kind, actsOf(set)), ref = k.ref.trim(), note = k.note?.trim() ?? "";
   const also = kind === "discrepant" && k.disposal ? fragment(msg("act.bankAct.disposal", { what: { text: DISPOSAL[k.disposal] } }))
     : kind === "accepted" && k.maturity ? fragment(msg("act.bankAct.1", { maturity: { date: k.maturity } })) : { en: "", ar: "" };
-  return { title: msg("notice.instructBankOnGoods.1", { seller: { text: bank }, what: { text: actTo(what, to === s.importer ? "importer" : to === s.exporter ? "seller" : undefined), noun: true }, file: { code: s.id } }),
+  return { title: msg("notice.instructBankOnGoods.1", { seller: { org: by }, what: { text: actTo(what, to === s.importer ? "importer" : to === s.exporter ? "seller" : undefined), noun: true }, file: { code: s.id } }),
     body: msg("notice.bankAct.11", { file: { code: set.id }, r: { key: ref ? "yes" : "no" }, ref: { code: ref }, also: { text: also }, note: { code: note ? ` · ${note}` : "" } }), mail: "update" };
 };
 /** The set the seller presented last, to the importer's bank. */
@@ -1314,7 +1314,7 @@ const waiverNews = (st: St, s: Shipment, to: string, by: string): Form | null =>
 const originalsNews = (st: St, s: Shipment, to: string, by: string, step: OriginalsStep): Form | null => {
   const last = originalsLast(st as never, s, step), set = last?.set, bank = set?.to;
   if (!last || !set || !bank) return null;
-  const file = { code: s.id }, name = (o: string) => ({ text: { ...shortOf(st, o), org: o } }), known = (o?: string) => !!o && !!st.orgs?.[o];
+  const file = { code: s.id }, known = (o?: string) => !!o && !!st.orgs?.[o];
   const via = fragment(msg("act.returnOriginals.1", { trim: { code: last.courier ?? "" }, trim2: { code: last.ref ?? "" } })), lc = s.payment === "lc";
   if (step === "sent") {
     if (to === bank) return { title: msg("notice.sendOriginals.1", { from: { org: by, role: true }, file }), mail: "bank_act",
@@ -1322,16 +1322,16 @@ const originalsNews = (st: St, s: Shipment, to: string, by: string, step: Origin
         : msg("notice.sendSetOriginals.7", { id: { code: set.id }, via: { text: via }, lc: { key: lc ? "yes" : "no" } }) };
     return to === s.importer && known(s.importer) ? { title: msg("notice.sendSetOriginals.4", { seller: { org: by }, bank: { org: bank }, file }), body: msg("notice.sendSetOriginals.5", { file: { code: set.id }, via: { text: via } }), mail: "update" } : null;
   }
-  if (step === "shortSent") return to === bank ? { title: msg("notice.sendSetOriginals.1", { seller: name(by), file }), body: msg("notice.sendSetOriginals.2", { file: { code: set.id }, list: { text: shortList(st as never, s, set, false) }, via: { text: via } }), mail: "bank_act" } : null;
+  if (step === "shortSent") return to === bank ? { title: msg("notice.sendSetOriginals.1", { seller: { org: by }, file }), body: msg("notice.sendSetOriginals.2", { file: { code: set.id }, list: { text: shortList(st as never, s, set, false) }, via: { text: via } }), mail: "bank_act" } : null;
   const from = [s.exporter, set.via].filter((o): o is string => known(o) && o !== bank), ref = last.ref ?? "";
-  if (step === "shortIn") return from.includes(to) ? { title: msg("notice.receiveOriginals.1", { bank: name(bank), file }), body: msg("notice.receiveOriginals.2", { file: { code: set.id }, list: { text: shortList(st as never, s, set, false) }, r: { key: ref ? "yes" : "no" }, ref: { code: ref } }), mail: "update" } : null;
+  if (step === "shortIn") return from.includes(to) ? { title: msg("notice.receiveOriginals.1", { bank: { org: bank ?? "" }, file }), body: msg("notice.receiveOriginals.2", { file: { code: set.id }, list: { text: shortList(st as never, s, set, false) }, r: { key: ref ? "yes" : "no" }, ref: { code: ref } }), mail: "update" } : null;
   // (received with documents missing or other than listed: the seller and its bank hear the advice, which says it all)
   if (last.listed && from.includes(to)) return { title: msg("notice.receiveOriginals.3", { bank: { org: bank }, file }), mail: "correction", href: `/trade/bank-set/?id=${s.id}&set=${set.id}`,
     body: msg("notice.receiveOriginals.4", { file: { code: set.id }, list: { text: shortList(st as never, s, set) }, importer: { org: s.importer }, seller: { key: to === s.exporter ? "yes" : "no" } }) };
   // (the paper alone, beside an eBL or under eUCP: recorded, nothing said)
   if (last.quiet || ![...from, s.importer].includes(to) || !known(to)) return null;
   const then = lc || to === s.importer ? msg("act.receiveOriginals.then", { lc: { key: lc ? "yes" : "no" } }) : msg("act.receiveOriginals.1", { importer: { org: s.importer } });
-  return { title: msg("notice.receiveOriginals.5", { bank: name(bank), file }), body: msg("notice.receiveOriginals.6", { file: { code: set.id }, r: { key: ref ? "yes" : "no" }, ref: { code: ref }, then: { text: renderBi(then, { st: st as never }) } }), mail: "update" };
+  return { title: msg("notice.receiveOriginals.5", { bank: { org: bank ?? "" }, file }), body: msg("notice.receiveOriginals.6", { file: { code: set.id }, r: { key: ref ? "yes" : "no" }, ref: { code: ref }, then: { text: renderBi(then, { st: st as never }) } }), mail: "update" };
 };
 /** A file's title for a notice: what it says, then the file. */
 const titled = (st: St, s: Shipment, m: Msg): Msg => msg("notice.toldTaken.1", { what: { text: renderBi(m, { st: st as never, s }) }, file: { code: s.id } });
@@ -1394,14 +1394,13 @@ const DONE: Record<string, (s: Shipment, st: St, to: string, by: string, now?: n
     for (const x of st.bankSets ?? []) { const i = instructionOf(x); if (x.shipment === s.id && i && (!set || i.at >= instructionOf(set)!.at)) set = x; }
     const ins = instructionOf(set);
     if (!set || !ins || to !== set.to) return null;
-    const note = ins.note?.trim() ?? "", seller = { ...shortOf(st, by), org: by };
-    return { title: msg("notice.instructBankOnGoods.1", { seller: { text: seller }, what: { text: instructionWhat(st as never, s, set, ins) }, file: { code: s.id } }), body: msg("notice.instructCollection.1", { file: { code: set.id }, part2: { code: note ? ` ${note}` : "" } }), mail: "bank_act" };
+    const note = ins.note?.trim() ?? "";
+    return { title: msg("notice.instructBankOnGoods.1", { seller: { org: by }, what: { text: instructionWhat(st as never, s, set, ins) }, file: { code: s.id } }), body: msg("notice.instructCollection.1", { file: { code: set.id }, part2: { code: note ? ` ${note}` : "" } }), mail: "bank_act" };
   },
   "goods.instruct": (s, st, to, by) => {
     const ins = holdInstruction(s), bank = holdingBank(s);
     if (!ins || !bank || to !== bank) return null;
-    const seller = { ...shortOf(st, by), org: by };
-    return { title: msg("notice.instructBankOnGoods.1", { seller: { text: seller }, what: { text: goodsInstructionWhat(ins) }, file: { code: s.id } }), body: msg("notice.instructBankOnGoods.2", { kind: { key: ins.kind } }), mail: "bank_act" };
+    return { title: msg("notice.instructBankOnGoods.1", { seller: { org: by }, what: { text: goodsInstructionWhat(ins) }, file: { code: s.id } }), body: msg("notice.instructBankOnGoods.2", { kind: { key: ins.kind } }), mail: "bank_act" };
   },
   // (the importer's bank deciding the financing asked: the importer, when the bank records it; the supplier, under a
   // Murabaha its order waited on; and the goods sold to the importer under Murabaha, as the bank records it)
@@ -1524,7 +1523,7 @@ const DONE: Record<string, (s: Shipment, st: St, to: string, by: string, now?: n
   "ebl.give": (s, st, to, by) => { const d = eblHeldDoc(st, s, s.importer);
     if (!d) return undefined;
     // (from whoever passed it: the seller, or the bank the goods were consigned to, endorsing it on)
-    if (to === s.importer) return { title: msg("notice.eblHeld.1", { file: { code: s.id } }), body: msg("notice.transferEbl.1", { number: { code: d.number }, from: { text: shortOf2(st, eblLastStep(d)?.by ?? by) } }), mail: "ebl" };
+    if (to === s.importer) return { title: msg("notice.eblHeld.1", { file: { code: s.id } }), body: msg("notice.transferEbl.1", { number: { code: d.number }, from: { org: eblLastStep(d)?.by ?? by } }), mail: "ebl" };
     if (byLink(st as never, to) || !partiesOf(s).includes(to)) return null;
     return { title: msg("notice.transferEbl.2", { moved: { text: eblMovedLast(d) }, file: { code: s.id } }), body: msg("notice.transferEbl.3", { toName: { text: shortOf2(st, s.importer) } }), mail: null }; },
   // (the eBL surrendered, and the surrender accepted: to the file's parties, the line not among them; no e-mail, nor to
