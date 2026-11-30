@@ -2848,9 +2848,9 @@ export function answerOrder(st: State, a: Actor, shipId: string, accept: boolean
     : fragment(msg("act.answerOrder.1", { why: { code: `${why}` } }));
   // under Murabaha the purchase is made through the importer's bank once it agrees: accepted before then, subject to it
   // (the owner, 3 November)
-  const subject = accept && s.financing?.kind === "murabaha" && !s.financing.answer?.granted
-    ? fragment(msg("act.subjectToFinancing", { named: { key: s.bank ? "yes" : "no" }, bank: { org: s.bank ?? "", owns: true }, imp: { org: s.importer, owns: true } }), { st }) : b("", "");
-  addEvent(s, t, accept ? renderBi(msg("history.answerOrder.1", { sup: { org: a.org }, subject: { text: subject } }), { st }) : renderBi(msg("history.answerOrder.2", { sup: { org: a.org }, why: { code: `${why}` } }), { st }), nameOf(st, a));
+  const subjected = accept && s.financing?.kind === "murabaha" && !s.financing.answer?.granted;
+  const subject = msg("act.subjectToFinancing", { named: { key: s.bank ? "yes" : "no" }, bank: { org: s.bank ?? "", owns: true }, imp: { org: s.importer, owns: true } });
+  addEvent(s, t, accept ? renderBi(msg("history.answerOrder.1", { sup: { org: a.org }, subject: { msg: subject }, subj: { key: subjected ? "yes" : "no" } }), { st }) : renderBi(msg("history.answerOrder.2", { sup: { org: a.org }, why: { code: `${why}` } }), { st }), nameOf(st, a));
   // (accepted, they hear it from the act table: order.accept)
   if (!accept) tell(st, "order.declinedTold", { s, title, body });
   // declined: the forwarder and the agent already asked hold off until the importer names another supplier or cancels

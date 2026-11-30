@@ -1123,7 +1123,7 @@ export const MESSAGES = {
   "audit.addDocument.1": { en: "Added {type} to {id}", ar: "أضاف {type} إلى {id}", p: { type: "docType", id: "code" } },
   "audit.confirmCodes.1": { en: "Confirmed the HS codes on {id}", ar: "أكّد رموز النظام المنسق في {id}", p: { id: "code" } },
   "history.requestItems.1": { en: "Reminder sent to {to}", ar: "أُرسل تذكير إلى {to}", p: { to: "org" } },
-  "history.answerOrder.1": { en: "{sup} accepted the order{subject}", ar: "قبل المورد {sup} الطلب{subject}", p: { sup: "org", subject: "text" }, moved: true },
+  "history.answerOrder.1": { en: "{sup} accepted the order{subj, select, yes {{subject}} other {}}", ar: "قبل المورد {sup} الطلب{subj, select, yes {{subject}} other {}}", p: { sup: "org", subject: "msg", subj: "key" } },
   "history.answerOrder.2": { en: "{sup} declined the order: {why}", ar: "اعتذر المورد {sup} عن الطلب: {why}", p: { sup: "org", why: "code" } },
   "audit.answerOrder.1": { en: "Accepted the order on {id}", ar: "قبل الطلب في {id}", p: { id: "code" } },
   "audit.answerOrder.2": { en: "Declined the order on {id}", ar: "اعتذر عن الطلب في {id}", p: { id: "code" } },
