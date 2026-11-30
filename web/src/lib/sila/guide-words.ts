@@ -60,7 +60,7 @@ export function guideItemLine(st: State, s: Shipment, it: ChecklistItem, org: st
     ? (st.mandates ?? []).find((m) => m.importer === s.importer && m.broker === broker && m.state === "active") : undefined;
   // (that the broker hasn't accepted yet is the page's lead, said once: run 1 of the manual runs, 15 November, read it
   // three times on one overview)
-  if (standing) return renderBi(msg("guide.guideItemLine.1", { broker: { text: short(st, broker!) } }));
+  if (standing) return renderBi(msg("guide.guideItemLine.1", { broker: { org: broker! } }), { st });
   const parts: Bi[] = [];
   // asked for by customs or an agency: who asked
   if (fromQuestion(it) && isOpen(it)) { const o = st.orgs[customsQuestions(s).find((q) => q.id === rowQuestion(it))?.org ?? CUSTOMS]; if (o) { const n = govName(o); parts.push(renderBi(msg("guide.guideItemLine.2", { n: { text: n } }))); } }

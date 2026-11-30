@@ -123,7 +123,7 @@ export function onSilaWords(st: Pick<State, "orgs" | "requests" | "bankSets" | "
   const o = st.orgs[id];
   if (o?.kind === "bank" && !o.member && !bankJoined(st, s, id)) return {
     on: viewer === s.importer ? b("Not yet: works from the link you send it", "ليس بعد: يعمل من الرابط الذي ترسلونه إليه")
-      : renderBi(msg("bank.onSilaWords.1", { importer: { text: short(st, s.importer) } })),
+      : renderBi(msg("bank.onSilaWords.1", { importer: { org: s.importer } }), { st }),
     email: b("Its e-mail", "بريده") };
   return { on: o?.member ? b("Yes", "نعم") : b("Not yet: works from the links Sila e-mails", "ليس بعد: يعمل من الروابط التي ترسلها صلة"), email: b("Sila e-mails", "تراسل صلة") };
 }
@@ -480,7 +480,7 @@ export function collectionTermsWords(st: Pick<State, "orgs">, s: Shipment, { can
     sub: can && (!k || editing) ? renderBi(msg("bank.collectionTermsWords.1", { bank: { text: bank } })) : !k ? undefined
       : can ? renderBi(msg("bank.collectionTermsWords.2", { at: { date: k.at }, bank: { text: bank } }))
       // (sent only once a bank takes the collection: one that declined it had nothing; manual run M9, 13 November)
-      : !s.bank ? renderBi(msg("bank.collectionTermsWords.3", { at: { date: k.at }, importer: { text: short(st, s.importer) } }))
+      : !s.bank ? renderBi(msg("bank.collectionTermsWords.3", { at: { date: k.at }, importer: { org: s.importer } }), { st: { docs: {}, ...st } })
       : renderBi(msg("bank.collectionTermsWords.4", { at: { date: k.at } })),
     ifUnpaid: renderBi(msg("bank.collectionTermsWords.ifUnpaid", { da: { key: da ? "yes" : "no" } })),
     signTitle: renderBi(msg("bank.collectionTermsWords.5", { bank: { text: bank } })),

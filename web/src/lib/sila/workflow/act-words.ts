@@ -72,7 +72,7 @@ export function actMsg(s: Shipment, a: ActNow, form: "do" | "other" | "done" | "
   // (the documents released to the importer that settled under a credit, signed the bank's trust receipt or bought the
   // goods under its Murabaha: named in the title, as the release is to it alone)
   if (a.act.id === "documents.release" && form === "do" && st && setAtBank(st, s)?.drawee?.pay && (s.payment === "lc" || !!financedBy(s)))
-    return msg("lead.planOf.365", { buyer: { text: shortOf(st, s.importer) } });
+    return msg("lead.planOf.365", { buyer: { org: s.importer } });
   // (the documents refused and held under a credit: the refusal leads the seller's correction and the applicant's waiver,
   // never a bare correction; UCP 600 Art. 16(c); manual run E5, F39, F40)
   // (returned since: the bank sent them back, and the seller corrects them and presents them again while the credit allows)
@@ -365,7 +365,7 @@ const ACT_BODY: Record<string, (st: St, s: Shipment, now: number) => Msg | Msg[]
   // (a bank not on Sila: the importer reaches it as it usually does, and what it does there; manual runs M6 and M9)
   "bank.link": (st, s) => { const bank = bankToLink(st, s); if (!bank) return undefined;
     const asked = s.checklist.filter((i) => i.owner === bank && isOpen(i));
-    return [msg("lead.planOf.655"), s.payment === "cad" && bank === s.bank && !collectingOf(s) ? msg("lead.planOf.656", { owns: { text: shortOf(st, s.exporter), owns: true } })
+    return [msg("lead.planOf.655"), s.payment === "cad" && bank === s.bank && !collectingOf(s) ? msg("lead.planOf.656", { owns: { org: s.exporter, owns: true } })
       : msg("plan.bank.link.sends", { what: { list: asked.map((i) => ({ text: i.label, noun: true as const })) } })]; },
   "collection.take": (st, s) => msg("plan.collection.take.body", { importer: { org: s.importer }, sellerOwns: { org: s.exporter, owns: true }, da: { key: s.collection === "da" ? "yes" : "no" }, consigned: { key: !!s.bank && holdingBank(s) === s.bank ? "yes" : "no" } }),
   // (the documents taken up under the credit: the bank sends the applicant its request, its Murabaha contract or its trust
@@ -813,10 +813,10 @@ const WAIT_BODY: Record<string, (st: St, s: Shipment, org: string, now: number) 
   // (the importer: the documents go to its bank with it, and the bank then presents them; one yet to take the collection
   // on, once it agrees; URC 522 Arts. 1(c), 4(a))
   "collection.instruct": (st, s, org) => s.payment !== "cad" ? undefined
-    : org === s.bank ? msg("lead.planOf.311", { named: { key: "no" }, owns: { text: shortOf(st, s.exporter), owns: true } })
+    : org === s.bank ? msg("lead.planOf.311", { named: { key: "no" }, owns: { org: s.exporter, owns: true } })
     : org !== s.importer || !s.bank ? undefined
-    : collectingAnswer(s) !== "accepted" ? msg("lead.planOf.520", { owns: { text: shortOf(st, s.exporter), owns: true } })
-    : msg("lead.planOf.521", { bank: { text: shortOf(st, s.bank) } }),
+    : collectingAnswer(s) !== "accepted" ? msg("lead.planOf.520", { owns: { org: s.exporter, owns: true } })
+    : msg("lead.planOf.521", { bank: { org: s.bank } }),
   // (the amendment the applicant asked its bank for: what it asked, and the credit standing as issued until the
   // beneficiary accepts it; UCP 600 Art. 10(b), (c))
   "credit.amend": (_st, s, org) => { const a = org === s.importer ? amendmentAsked(s.checklist.find((i) => i.type === "LC" && !!amendmentAsked(i))) : undefined;
@@ -1061,7 +1061,7 @@ function leadWordsOf(st: St, s: Shipment, now: number, org: string, l: ReturnTyp
   // agent that issues it, the body who collects it; card-names, run n3112 on Test)
   if (on && !("time" in on) && on.act.id === "do.collect" && on.org !== org && s.agent && !paperBill(st, s) && !guaranteeOf(s)
     && actsNow(st, s, now).some((x) => x.org === s.agent && x.state === "open" && !!x.row && s.checklist.find((i) => i.key === x.row)?.type === "DO"))
-    return { tone: "wait", title: msg("lead.planOf.552", { order: { docType: "DO" }, agentName: { text: st.orgs?.[s.agent]?.short ?? { en: s.agent, ar: s.agent } } }),
+    return { tone: "wait", title: msg("lead.planOf.552", { order: { docType: "DO" }, agentName: { org: s.agent } }),
       body: msg("lead.planOf.555", { name: { org: on.org!, role: true } }) };
   // (a company beside the deal whose documents wait for the seller's proforma, as the forwarder the seller handed its
   // documents to: the deal comes first; manual run E2)
@@ -1161,7 +1161,7 @@ const NOTICE: Record<string, (s: Shipment, st: St) => Form | undefined | null> =
     const off = s.checks.some((c) => c.key === "transfer" && c.state !== "pass"), title = msg("notice.submitDocument.4", { proforma: { docType: "PROFORMA" }, org: { org: s.importer, role: true } });
     return mt ? (off ? { title, body: msg("plan.advance.sentOff", { part2: { code: doc?.number ? ` ${doc.number}` : "" }, proforma: { docType: "PROFORMA" } }) } : title)
     // (as news: the "paid" e-mail's ask would say its line again)
-    : { title: msg("notice.markPaid.1", { imp: { text: st.orgs?.[s.importer]?.short ?? { en: s.importer, ar: s.importer } }, file: { code: s.id } }), body: msg("notice.markPaid.2"), mail: "update" }; },
+    : { title: msg("notice.markPaid.1", { imp: { org: s.importer }, file: { code: s.id } }), body: msg("notice.markPaid.2"), mail: "update" }; },
   // (the brokerage asked to clear the shipment: on its requests, with what the shipment is)
   "broker.accept": (s, st) => ({ title: msg("notice.askBroker.1", { importer: { org: s.importer }, file: { code: s.id } }), body: msg("notice.askBroker.2"),
     mail: "appointment_asked", href: "/broker/requests/", lines: [askBrokerLine(st, s)] }),
@@ -1174,7 +1174,7 @@ const NOTICE: Record<string, (s: Shipment, st: St) => Form | undefined | null> =
   "bl.draft": (s, st) => billRevisedForGoods(s) ? { title: msg("notice.correctDetails.1", { file: { code: s.id } }), body: msg("notice.correctDetails.2"), mail: "bill_of_lading" }
     : billStage(s) === "changes" ? { title: msg("notice.answerBl.changes", { file: { code: s.id } }), body: draftAnswer(st, s, Date.parse(draftBill(s)?.notes.at(-1)?.at ?? ""), false), mail: "bill_of_lading" } : null,
   // (the eBL surrendered to the agent: what it is to do with it)
-  "ebl.accept": (s, st) => { const x = surrendered(st, s); return x?.by ? { title: msg("notice.askBack.toYou", { file: { code: s.id } }), body: msg("notice.askBack.3", { holder: { text: shortOf2(st, x.by) }, order: { docType: "DO" } }), mail: "ebl" } : undefined; },
+  "ebl.accept": (s, st) => { const x = surrendered(st, s); return x?.by ? { title: msg("notice.askBack.toYou", { file: { code: s.id } }), body: msg("notice.askBack.3", { holder: { org: x.by }, order: { docType: "DO" } }), mail: "ebl" } : undefined; },
   // (the originals' receipt opens as they are sent: their sending is the news)
   "originals.receive": (s, st) => originalsSentNews(st, s),
 };
@@ -1184,7 +1184,7 @@ const lines = (parts: Bi[]): Msg | undefined => { const ms = parts.filter((x) =>
 const shortOf = (st: Partial<Pick<State, "orgs">>, org: string): Bi => st.orgs?.[org]?.short ?? { en: org, ar: org };
 /** The declaration approved, to the importer: its broker files it, and what each agency decided. */
 const approvedNews = (st: Partial<Pick<State, "orgs">>, s: Shipment, by: string): Form => ({ title: msg("notice.approveDeclaration.1", { file: { code: s.id } }),
-  body: lines([renderBi(msg("notice.approveDeclaration.2", { broker: { text: shortOf(st, by) } })), agencyDecides(st as never, s)]), mail: "update" });
+  body: lines([renderBi(msg("notice.approveDeclaration.2", { broker: { org: by } })), agencyDecides(st as never, s)]), mail: "update" });
 /** How the originals went: through the banks to whom, with the truck, or by the courier named, with its tracking number. */
 export const originalsVia = (st: Partial<Pick<State, "orgs">>, owed: { how: "courier" | "bank" | "truck"; to: string }, sent?: { courier?: string; ref?: string }): Bi =>
   owed.how === "bank" ? fragment(msg("act.sendOriginals.1", { to: { org: owed.to } }), { st: st as never })
@@ -1201,7 +1201,7 @@ const originalsSentNews = (st: St, s: Shipment): Form | undefined => {
  * given meanwhile, else the broker is given one, endorsed, to collect the delivery order. */
 export const billsInLine = (st: Partial<Pick<State, "orgs">>, s: Shipment): Msg => {
   const agent = s.agent && st.orgs?.[s.agent] ? st.orgs[s.agent].short : agentOf(st as never, s);
-  return guaranteeOut(s) ? msg("notice.receiveBills.3", { imp: { text: st.orgs?.[s.importer]?.short ?? { en: s.importer, ar: s.importer } }, agent: { text: agent } })
+  return guaranteeOut(s) ? msg("notice.receiveBills.3", { imp: { org: s.importer }, agent: { text: agent } })
     : msg("notice.receiveBills.4", { imp: { org: s.importer, role: true }, agent: { text: { en: agent.en.replace(/\.$/, ""), ar: agent.ar.replace(/\.$/, "") } }, order: { docType: "DO" } });
 };
 /** The shipment a brokerage is asked to clear, for its request's e-mail: its goods, and from whom. */
@@ -1494,7 +1494,7 @@ const DONE: Record<string, (s: Shipment, st: St, to: string, by: string, now?: n
   "set.receive": (s, st, to, by) => originalsNews(st, s, to, by, "in"),
   "short.receive": (s, st, to, by) => originalsNews(st, s, to, by, "shortIn"),
   // (the payment is between the buyer and its seller: the forwarder hears only that its booking opens, NOTICE)
-  "advance.confirm": (s, st, to) => to === s.importer ? msg("notice.confirmPayment.1", { seller: { text: st.orgs?.[s.exporter]?.short ?? { en: s.exporter, ar: s.exporter } }, file: { code: s.id } }) : to === s.forwarder ? null : undefined,
+  "advance.confirm": (s, st, to) => to === s.importer ? msg("notice.confirmPayment.1", { seller: { org: s.exporter }, file: { code: s.id } }) : to === s.forwarder ? null : undefined,
   // (the original bill handed in for the guarantee, as the importer records it: the agent told what it took and gave back;
   // the importer, as the agent records it, by the command's own words)
   "guarantee.handIn": (s, st, to, by) => { if (to !== s.agent || by !== s.importer) return null;
@@ -1503,11 +1503,11 @@ const DONE: Record<string, (s: Shipment, st: St, to: string, by: string, now?: n
   // (customs' review is news on the desk alone: no e-mail)
   "customs.review": (s) => ({ title: msg("notice.markReviewed.1", { file: { code: s.id } }), mail: null }),
   // (customs' desk hears who files it; the importer, the agencies' decisions with it)
-  "declaration.approve": (s, st, to, by) => to === CUSTOMS ? { title: msg("notice.approveDeclaration.1", { file: { code: s.id } }), body: msg("notice.approveDeclaration.2", { broker: { text: shortOf(st, by) } }) } : approvedNews(st, s, by),
+  "declaration.approve": (s, st, to, by) => to === CUSTOMS ? { title: msg("notice.approveDeclaration.1", { file: { code: s.id } }), body: msg("notice.approveDeclaration.2", { broker: { org: by } }) } : approvedNews(st, s, by),
   // (its temporary number: to the importer with the duty and the agencies' decisions)
   "declaration.file": (s, st, to, by) => { const no = declarationOf(s).tempNo ?? "";
     return to === CUSTOMS ? { title: msg("notice.recordFiled.2", { file: { code: s.id } }), body: msg("notice.recordFiled.3", { no: { code: no } }) }
-      : { title: msg("notice.recordFiled.1", { broker: { text: shortOf(st, by) }, file: { code: s.id } }), body: lines([renderBi(msg("notice.recordFiled.3", { no: { code: no } })), dutyOnFiling(st as State, s), agencyDecides(st as never, s)]), mail: "update" }; },
+      : { title: msg("notice.recordFiled.1", { broker: { org: by }, file: { code: s.id } }), body: lines([renderBi(msg("notice.recordFiled.3", { no: { code: no } })), dutyOnFiling(st as State, s), agencyDecides(st as never, s)]), mail: "update" }; },
   // (the brokerage took the shipment, to the importer: one it was taken from hears so on its own, toldTaken; the brokerage
   // named, to the importer)
   "broker.accept": (s, _st, to, by) => to === s.importer ? { title: msg("notice.acceptShipment.1", { org: { org: by, role: true }, file: { code: s.id } }), body: msg("notice.acceptShipment.2"), mail: "appointment_answered" } : null,
@@ -1531,7 +1531,7 @@ const DONE: Record<string, (s: Shipment, st: St, to: string, by: string, now?: n
   // those on a link)
   "ebl.surrender": (s, st, to) => { const x = surrendered(st, s);
     return !x || byLink(st as never, to) || !partiesOf(s).includes(to) ? null : { title: msg("notice.askBack.surrendered", { file: { code: s.id } }), body: msg("notice.askBack.1", { them: { text: shortOf2(st, x.to) } }), mail: null }; },
-  "ebl.accept": (s, st, to, by) => byLink(st as never, to) || !partiesOf(s).includes(to) ? null : { title: msg("notice.answerSurrender.3", { file: { code: s.id } }), body: msg("notice.answerSurrender.4", { order: { docType: "DO" }, by: { text: shortOf2(st, by) } }), mail: null },
+  "ebl.accept": (s, st, to, by) => byLink(st as never, to) || !partiesOf(s).includes(to) ? null : { title: msg("notice.answerSurrender.3", { file: { code: s.id } }), body: msg("notice.answerSurrender.4", { order: { docType: "DO" }, by: { org: by } }), mail: null },
   // (the carriage booked and the line named: what follows is told by the bill's own notices, actions.ts askLine)
   "carriage.book": () => null,
   "line.name": () => null,

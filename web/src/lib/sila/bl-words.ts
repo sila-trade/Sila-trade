@@ -42,7 +42,7 @@ export function blIssueWords(st: Pick<State, "orgs" | "docs">, s: Shipment & { b
   return {
     // the eBL passes only between verified companies: its issuer, and the shipper it is issued to
     eblBlocked: !eblReady(st, org) ? b("Sila is still verifying your company", "ما زالت صلة تتحقق من شركتكم")
-      : holder && !eblReady(st, holder) ? fragment(msg("blWords.blIssueWords.1", { holder: { text: short(st, holder) } })) : undefined,
+      : holder && !eblReady(st, holder) ? fragment(msg("blWords.blIssueWords.1", { holder: { org: holder } }), { st }) : undefined,
     status: stage === "checking" ? renderBi(msg("blWords.blIssueWords.2", { shipper: { text: shipper } }))
       : stage === "changes" ? fragment(msg("blWords.blIssueWords.3", { shipper: { text: shipper }, text: { code: `${lastNote?.text ?? ""}` }, lastNote: { key: lastNote ? "yes" : "no" } }))
       : stage === "approved" ? fragment(msg("blWords.blIssueWords.4", { shipper: { text: shipper } }))

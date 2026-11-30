@@ -146,7 +146,7 @@ export function askedItemLine(st: Pick<State, "orgs" | "docs">, s: Shipment, it:
   const d = !open && rowDoc(st, it), fem = arFem(it.label.ar);
   if (d) return d.addedFor === org.id
     // the importer or its broker added it, as it had it from this party outside Sila
-    ? renderBi(msg("link.askedItemLine.2", { fem: { key: fem ? "yes" : "no" }, submittedBy: { text: short(st, d.submittedBy) }, at: { date: d.at } }))
+    ? renderBi(msg("link.askedItemLine.2", { fem: { key: fem ? "yes" : "no" }, submittedBy: { org: d.submittedBy }, at: { date: d.at } }), { st })
     // (the verb agrees with the document's Arabic name: «الفاتورة التجارية · أُرسلت»)
     // a credit's new version that amends it, by its bank: amended, not corrected (UCP 600 Art. 10)
     : amendmentOf(d) ? renderBi(msg("link.askedItemLine.3", { fem: { key: fem ? "yes" : "no" }, at: { date: d.at }, number: { code: d.number ? `${d.number}` : "" } }))
@@ -312,7 +312,7 @@ export function releasedDocWords(st: Pick<State, "orgs">, s: Shipment, d: Doc, f
     line: by ? fragment(msg("link.doc.issuedBy", { transport: { key: TRANSPORT_ITEMS.includes(d.type) ? "yes" : "no" }, numbered: { key: d.number ? "yes" : "no" }, by: { org: d.issuer!, role: true }, date: { date: d.date }, when: { text: when } }), { st: st as never, s })
       : fragment(msg("link.releasedDocWords.2", { number: { key: d.number ? "yes" : "no" }, when: { text: when } })),
     // sent back to its sender for correction: this copy is the one being put right
-    returned: s.checklist.some((i) => rowDocId(i) === d.id && sentBack(i)) ? renderBi(msg("link.releasedDocWords.1", { submittedBy: { text: short(st, d.submittedBy) } })) : undefined,
+    returned: s.checklist.some((i) => rowDocId(i) === d.id && sentBack(i)) ? renderBi(msg("link.releasedDocWords.1", { submittedBy: { org: d.submittedBy } }), { st: { docs: {}, ...st } }) : undefined,
     // the credit, to its beneficiary: a copy for reference; the operative one is what its own bank advised (UCP 600, Art. 9)
     creditCopy: d.type === "LC" ? renderBi(msg("link.creditCopy", { bank: { text: { en: short(st, d.submittedBy, b("the issuing bank", "البنك المصدر")).en, ar: short(st, d.submittedBy, b("", "البنك المصدر")).ar } } })) : undefined,
   };
