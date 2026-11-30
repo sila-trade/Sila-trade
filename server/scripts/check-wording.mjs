@@ -71,6 +71,24 @@ const sentHere = files(path.join(root, "web/src/lib/sila")).filter((f) => !/\.te
 });
 for (const x of sentHere) console.error(`${x}: sends its reader to act "here"; say what to do, and let the button or link say where`);
 if (sentHere.length) process.exit(1);
+// and a message that takes a company (or a person) is never rendered on the spot without the state to read it from: it
+// reads "—" (the walks of 30 November: "Declaration approved · — files it in the customs system", 1,325 notices)
+const catalogueSrc = fs.readFileSync(path.join(root, CORE, "msg-catalogue.ts"), "utf8");
+const takesOrg = new Set([...catalogueSrc.matchAll(/^ {2}"([^"]+)": \{[^\n]*?p: \{([^}]*)\}/gm)].filter((m) => /"(org|person)"/.test(m[2])).map((m) => m[1]));
+const closeAt = (src, j) => { let depth = 1, q = j;
+  while (depth && q < src.length) { const c = src[q];
+    if (c === '"' || c === "'" || c === "`") { let e = q + 1; while (e < src.length && src[e] !== c) { if (src[e] === "\\") e++; e++; } q = e + 1; continue; }
+    if ("([{".includes(c)) depth++; else if (")]}".includes(c)) depth--; q++; }
+  return q; };
+const blind = files(path.join(root, "web/src")).filter((f) => !/msg-catalogue\.ts$|\.test\.ts$/.test(f)).flatMap((f) => {
+  const src = fs.readFileSync(f, "utf8");
+  return [...src.matchAll(/\b(?:renderBi|fragment|inLang)\((?:tx, |words\.tx, )?msg\("([^"]+)"/g)].filter((m) => takesOrg.has(m[1])).filter((m) => {
+    const q = closeAt(src, src.indexOf("msg(", m.index) + 4);
+    return !/^,\s*(\{[^}]*\bst\b|ctx\b|[a-z]\w*Ctx\b)/.test(src.slice(q, q + 300));
+  }).map((m) => `${path.relative(root, f)}:${src.slice(0, m.index).split("\n").length}: ${m[1]}`);
+});
+for (const x of blind) console.error(`${x} takes a company and is rendered without the state to read it from: give its render call { st } (it reads "—")`);
+if (blind.length) process.exit(1);
 // the core: its place words, mode-words.ts and tests aside
 // (the message catalogue's sentences too: a sentence moved into it keeps naming its place until it takes it from there)
 // (a value's name is no word of the message: "Issued by {issuer} · {vessel}" names no place itself)

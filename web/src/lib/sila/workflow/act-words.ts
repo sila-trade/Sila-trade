@@ -1184,7 +1184,7 @@ const lines = (parts: Bi[]): Msg | undefined => { const ms = parts.filter((x) =>
 const shortOf = (st: Partial<Pick<State, "orgs">>, org: string): Bi => st.orgs?.[org]?.short ?? { en: org, ar: org };
 /** The declaration approved, to the importer: its broker files it, and what each agency decided. */
 const approvedNews = (st: Partial<Pick<State, "orgs">>, s: Shipment, by: string): Form => ({ title: msg("notice.approveDeclaration.1", { file: { code: s.id } }),
-  body: lines([renderBi(msg("notice.approveDeclaration.2", { broker: { org: by } })), agencyDecides(st as never, s)]), mail: "update" });
+  body: lines([renderBi(msg("notice.approveDeclaration.2", { broker: { org: by } }), { st: st as never, s }), agencyDecides(st as never, s)]), mail: "update" });
 /** How the originals went: through the banks to whom, with the truck, or by the courier named, with its tracking number. */
 export const originalsVia = (st: Partial<Pick<State, "orgs">>, owed: { how: "courier" | "bank" | "truck"; to: string }, sent?: { courier?: string; ref?: string }): Bi =>
   owed.how === "bank" ? fragment(msg("act.sendOriginals.1", { to: { org: owed.to } }), { st: st as never })
