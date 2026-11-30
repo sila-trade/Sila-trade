@@ -1586,6 +1586,8 @@ function snapshotOf(where: string) {
     order: fileSteps(st, s, now).map((x) => x.key),
     // (and the day each shows beside it: finished by when it finished, else by when it is due, or since when)
     dates: fileSteps(st, s, now).map((x) => `${x.key}@${x.when ?? ""}/${x.since ?? ""}`),
+    // (and its documents, by their keys on the file's list)
+    rows: fileSteps(st, s, now).map((x) => `${x.key}:${x.items.map((i) => i.key).join(",")}`),
     ...(process.env.RECORD_PAGES ? { pages: Object.fromEntries([...parties().map((o) => [nm(o), ownWords(o).map((w) => JSON.stringify([w.screen, w.words.en, w.words.ar])).sort()] as const),
       ...(() => { const c = customsSeen(); return c ? [["customs", customsWords(c).map((w) => JSON.stringify([w.screen, w.words.en, w.words.ar])).sort()] as const] : []; })()]) } : {}) }) + "\n");
   for (const o of [...parties(), ...wasParties]) everParties.add(o);
