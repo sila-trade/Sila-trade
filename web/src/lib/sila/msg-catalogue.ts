@@ -1135,7 +1135,7 @@ export const MESSAGES = {
   "audit.answerOrderChange.2": { en: "Declined the change to the order on {id}", ar: "اعتذر عن التغيير في الطلب في {id}", p: { id: "code" } },
   "audit.withdrawOrderChange.1": { en: "Withdrew the change to the order on {id}", ar: "سحب التغيير في الطلب في {id}", p: { id: "code" } },
   "audit.declineRequest.1": { en: "Declined {what} on {id}", ar: "اعتذر عن {what} في {id}", p: { what: "text", id: "code" }, moved: true },
-  "history.cancelShipment.1": { en: "Cancellation of {credit} {ref} asked of {issuer}: {why}", ar: "طُلب من {issuer} إلغاء {credit} {ref}: {why}", p: { ref: "code", issuer: "org", why: "text", credit: "docType" }, moved: true },
+  "history.cancelShipment.1": { en: "Cancellation of {credit} {ref} asked of {issuer}: {why}", ar: "طُلب من {issuer} إلغاء {credit} {ref}: {why}", p: { ref: "code", issuer: "org", why: "text", credit: "docType" } },
   "audit.cancelShipment.1": { en: "Asked for the cancellation of {credit} {ref} on {id}", ar: "طلب إلغاء {credit} {ref} في {id}", p: { ref: "code", id: "code", credit: "docType" } },
   "history.closeFile.1": { en: "File cancelled: {why}", ar: "أُلغي الملف: {why}", p: { why: "text" } },
   "audit.closeFile.1": { en: "Cancelled {id}", ar: "ألغى {id}", p: { id: "code" } },
@@ -1251,7 +1251,7 @@ export const MESSAGES = {
   "audit.setOwnEmail.1": { en: "Changed their e-mail from {was} to {e}", ar: "غيّر بريده من {was} إلى {e}", p: { was: "code", e: "code" } },
   "audit.addMember.1": { en: "Added {name} ({email})", ar: "أضاف {name} ({email})", p: { name: "text", email: "code" } },
   "audit.decideJoin.1": { en: "Added {name} ({email}), who asked to join from a link", ar: "أضاف {name} ({email}) بعد طلبه الانضمام من رابط", p: { name: "code", email: "code" } },
-  "audit.addPersonAt.1": { en: "Added {name} ({trim}) at {short}", ar: "أضاف {name} ({trim}) في {short}", p: { name: "text", trim: "code", short: "org" }, moved: true },
+  "audit.addPersonAt.1": { en: "Added {name} ({trim}) at {short}", ar: "أضاف {name} ({trim}) في {short}", p: { name: "text", trim: "code", short: "org" } },
   "audit.addOrg.1": { en: "Put {name} on Sila ({trim})", ar: "أضاف {name} إلى صلة ({trim})", p: { name: "text", trim: "code" } },
   "audit.addOrg.2": { en: "Added {name} ({trim}) to the directory", ar: "أضاف {name} ({trim}) إلى الدليل", p: { name: "text", trim: "code" } },
   "audit.setAccess.1": { en: "Made {name} an admin", ar: "جعل {name} مسؤولاً", p: { name: "text" } },
@@ -1330,7 +1330,7 @@ export const MESSAGES = {
   "history.recordExemption.1": { en: "{body} exempted these goods from {label} (reference {no}, {day}): it is no longer asked", ar: "أعفت {body} هذه البضاعة من {label} (المرجع {no}، {day}): لم يعد مطلوباً", p: { body: "text", label: "text", no: "code", day: "date" }, moved: true },
   "audit.recordExemption.1": { en: "Recorded {body} exemption from {label} on {id} ({no})", ar: "سجّل إعفاء {body} من {label} في {id} ({no})", p: { body: "text", label: "text", id: "code", no: "code" }, moved: true },
   "history.bankAct.2": { en: "Returned for correction by {bank}: {returned}", ar: "أعاد {bank} للتصحيح: {returned}", p: { bank: "org", returned: "list" } },
-  "history.markPaid.1": { en: "{imp} says it paid {seller} {what} on {day}, through its bank", ar: "يذكر المستورد {imp} أنه دفع إلى المورد {seller} {what} في {day} عبر بنكه", p: { imp: "org", seller: "org", what: "text", day: "date" }, moved: true },
+  "history.markPaid.1": { en: "{imp} says it paid {seller} what its {pro} asks on {day}, through its bank", ar: "يذكر المستورد {imp} أنه دفع إلى المورد {seller} ما تطلبه {pro, select, other {فاتورتها المبدئية}} في {day} عبر بنكه", p: { imp: "org", seller: "org", pro: "docType", day: "date" } },
   "history.confirmPayment.1": { en: "The payment arrived, so these are no longer asked for: {gone}", ar: "وصلت الدفعة، فلم يعد مطلوباً: {gone}", p: { gone: "list" } },
   "history.recordBankRelease.1": { en: "{imp} recorded that {bank} released the documents to it on {day}{theirs}", ar: "سجّل المستورد {imp} أن {bank} أفرج له عن المستندات في {day}{theirs}", p: { imp: "org", bank: "org", day: "date", theirs: "code" } },
   "audit.recordGuarantee.1": { en: "Recorded {bank} shipping guarantee on {id}{theirs}", ar: "سجّل الضمان الملاحي من {bank} في {id}{theirs}", p: { bank: "org", id: "code", theirs: "code" } },
@@ -2341,8 +2341,8 @@ export const MESSAGES = {
   "lead.planOf.887": { en: "Under credit {ref}, ship by {shipBy}.{expires, select, none {} other { It expires on {expires}.}}", ar: "بموجب الاعتماد {ref}، اشحنوا بحلول {shipBy}.{expires, select, none {} other { وينتهي الاعتماد في {expires}.}}", p: { ref: "code", shipBy: "date", expires: "date" } },
 
   // ---------------------------------------------------------------- actions.ts, the rest as it says each
-  "act.applyRules.1": { en: "Now also needed: {label}, from {from}", ar: "{arFem, select, yes {مطلوبة} other {مطلوب}} الآن أيضاً: {label}، من {from}", p: { arFem: "key", label: "text", from: "text" }, moved: true },
-  "act.applyRules.2": { en: "{label} now comes from {from}", ar: "{label}: الآن من {from}", p: { label: "text", from: "text" }, moved: true },
+  "act.applyRules.1": { en: "Now also needed: {label}, from {from}", ar: "{arFem, select, yes {مطلوبة} other {مطلوب}} الآن أيضاً: {label}، من {from}", p: { arFem: "key", label: "text", from: "org" } },
+  "act.applyRules.2": { en: "{label} now comes from {from}", ar: "{label}: الآن من {from}", p: { label: "text", from: "org" } },
   // (a document the rules now ask, no longer ask, or ask of another company: whole sentences, as the morning e-mail reads them)
   "act.applyRules.needed": { en: "The {label} is now also needed, from {you, select, yes {you} other {{from}}}", ar: "{label} {label, select, f {مطلوبة} other {مطلوب}} الآن أيضاً من {you, select, yes {أنتم} other {{from}}}", p: { label: "text", you: "key", from: "org" } },
   "act.applyRules.notNeeded": { en: "The {label} is no longer needed", ar: "{label} {label, select, f {لم تعد مطلوبة} other {لم يعد مطلوباً}}", p: { label: "text" } },

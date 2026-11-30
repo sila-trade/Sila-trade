@@ -159,15 +159,15 @@ export function applyRules(st: State, s: Shipment, before: Rule[]) {
   // (said as what the file now needs, never as "the rules": the owner, 9 November, of a morning e-mail listing "The
   // document rules changed" on four files where nothing had changed for its reader)
   // (the Arabic agrees with the document's name: «مطلوبة الآن أيضاً: الشهادة…», «لم تعد مطلوبة: الشهادة…»)
-  const nowNeeded = (it: ChecklistItem, from: Bi) => renderBi(msg("act.applyRules.1", { arFem: { key: arFem(it.label.ar) ? "yes" : "no" }, label: { text: it.label }, from: { text: from } }));
+  const nowNeeded = (it: ChecklistItem) => renderBi(msg("act.applyRules.1", { arFem: { key: arFem(it.label.ar) ? "yes" : "no" }, label: { text: it.label }, from: { org: it.owner } }), { st });
   const noLonger = (it: ChecklistItem) => renderBi(msg("title.applyRules.notNeeded", { label: { text: it.label }, g: { key: arFem(it.label.ar) ? "f" : "m" } }));
-  const nowFrom = (it: ChecklistItem, from: Bi) => fragment(msg("act.applyRules.2", { label: { text: it.label }, from: { text: from } }));
-  for (const it of asked) { addEvent(s, t, nowNeeded(it, orgName(st, it.owner)), sila); ask(it); }
+  const nowFrom = (it: ChecklistItem) => fragment(msg("act.applyRules.2", { label: { text: it.label }, from: { org: it.owner } }), { st });
+  for (const it of asked) { addEvent(s, t, nowNeeded(it), sila); ask(it); }
   for (const it of dropped) { addEvent(s, t, noLonger(it), sila); unask(it); }
   const moved: ChecklistItem[] = [];
   for (const { it, was } of changed) {
     // (a change that leaves who sends it as it was asks nothing of anyone: the file's history keeps it)
-    addEvent(s, t, was.owner !== it.owner ? nowFrom(it, orgName(st, it.owner))
+    addEvent(s, t, was.owner !== it.owner ? nowFrom(it)
       : renderBi(msg("history.applyRules.1", { label: { text: it.label, noun: true } })), sila);
     if (was.owner !== it.owner) { unask(it, was.owner); ask(it); moved.push(it); }
   }
@@ -4678,8 +4678,7 @@ export function markPaid(st: State, a: Actor, shipId: string) {
   const t = now();
   const day = t;
   s.advanceSent = { on: day, at: t, by: a.person };
-  const what = b("what its proforma invoice asks", "ما تطلبه فاتورتها المبدئية");
-  addEvent(s, t, renderBi(msg("history.markPaid.1", { imp: { org: s.importer }, seller: { org: s.exporter }, what: { text: what }, day: { date: day } }), { st }), nameOf(st, a), "banks");
+  addEvent(s, t, renderBi(msg("history.markPaid.1", { imp: { org: s.importer }, seller: { org: s.exporter }, pro: { docType: "PROFORMA" }, day: { date: day } }), { st }), nameOf(st, a), "banks");
   // (the seller hears it from the act table: advance.confirm)
   audit(st, a, wsOf(st, a.org), renderBi(msg("audit.markPaid.1", { id: { code: `${s.id}` } })));
 }
