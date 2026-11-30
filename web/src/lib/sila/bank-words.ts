@@ -643,9 +643,9 @@ export function callStatus(st: Pick<State, "orgs">, c: { item?: ChecklistItem; i
   // the reader's own documents: what it still does, not its own name
   const mine = !!it && it.owner === org;
   return c.in ? b("In", "وصل")
-    : sentBack(it) ? (mine ? b("To correct", "للتصحيح") : renderBi(msg("bank.callStatus.1", { who: { text: who } })))
+    : sentBack(it) ? (mine ? b("To correct", "للتصحيح") : renderBi(msg("bank.callStatus.1", { who: { org: it?.owner ?? "" } }), { st }))
     // in, with a read its sender still confirms: it counts once confirmed
-    : awaitsConfirm(it) ? (mine ? b("To confirm", "للتأكيد") : renderBi(msg("bank.callStatus.2", { who: { text: who } })))
+    : awaitsConfirm(it) ? (mine ? b("To confirm", "للتأكيد") : renderBi(msg("bank.callStatus.2", { who: { org: it?.owner ?? "" } }), { st }))
     // (from the company the block over the rows names already, `named`: the row says only that it isn't in; manual run
     // M1, F8: "Marmara Boru Sanayi's documents reach you …" over four rows "From Marmara Boru Sanayi")
     // (its own, held until the order, the deal or the payment it waits for: not asked of it yet, manual run 26)
@@ -717,14 +717,14 @@ export function presentToBankWords(st: Pick<State, "orgs" | "docs" | "bankSets">
 /** How the seller's documents reach the buyer's bank before anything is presented to it: one sentence pair, said by the
  * bank's lead on its desk and by the documents card on its file, so that the page's measure finds it said there once
  * (plan.ts leadSaysOnce; D472, run L12 on Test). */
-export const comingAsReadyWords = (seller: Bi, lc: boolean): Bi => lc
-  ? renderBi(msg("bank.presentToBankWords.12", { seller: { text: seller, owns: true } }))
-  : renderBi(msg("bank.presentToBankWords.13", { seller: { text: seller, owns: true } }));
+export const comingAsReadyWords = (st: Pick<State, "orgs">, seller: string, lc: boolean): Bi => lc
+  ? renderBi(msg("bank.presentToBankWords.12", { seller: { org: seller, owns: true } }), { st })
+  : renderBi(msg("bank.presentToBankWords.13", { seller: { org: seller, owns: true } }), { st });
 
 /** The buyer's bank before anything is presented to it: how many of the documents called for are in (bank-present.tsx ComingToBank). */
 export function comingToBankWords(st: Pick<State, "docs" | "orgs">, s: Shipment) {
   const calls = callsOnFile(st, s), inNow = calls.filter((c) => c.in).length, lc = s.payment === "lc";
-  const how = comingAsReadyWords(partyNamed(st, s.exporter), lc);
+  const how = comingAsReadyWords(st, s.exporter, lc);
   return {
     title: lc ? b("Documents under the credit", "المستندات بموجب الاعتماد") : b("Documents for collection", "مستندات التحصيل"),
     sub: renderBi(msg("bank.comingToBankWords.1", { inNow: { code: `${inNow}` }, length: { n: calls.length }, how: { text: how } })),
@@ -740,7 +740,7 @@ export function setCardSub(st: Pick<State, "docs">, s: Shipment): Bi {
 }
 
 /** Making a set: how many of the file's documents are picked. */
-export const pickedOf = (n: number, of: number): Bi => renderBi(msg("bank.setCardSub.1", { n: { n: n }, same: { code: `${of}` } }));
+export const pickedOf = (n: number, of: number): Bi => renderBi(msg("bank.setCardSub.1", { n: { n: n }, same: { n: of } }));
 
 /** Making a set: a document the credit calls for, by its reference. */
 export const calledForBy = (ref: string): Bi => renderBi(msg("bank.setCardSub.2", { ref: { code: `${ref}` } }));
@@ -761,7 +761,7 @@ export function setPageWords(st: Pick<State, "orgs">, s: Shipment, set: BankSet,
   return {
     // (the act whole in the title, the line what it adds: the line said "presented" again, the walks' heading check)
     title: toDrawee ? renderBi(msg("bank.set.presentedToYou", { bank: { text: name(set.to) }, count: { text: countOf("document", docs) } })) : b("Document set for the bank", "مجموعة مستندات للبنك"),
-    sub: toDrawee ? renderBi(msg("bank.setPageWords.1", { set: { text: name(set.org) }, at: { date: toDrawee.at } }))
+    sub: toDrawee ? renderBi(msg("bank.setPageWords.1", { set: { org: set.org ?? "" }, at: { date: toDrawee.at } }), { st })
       : renderBi(msg("bank.set.made", { count: { text: countOf("document", docs) }, at: { date: set.at }, by: { text: name(set.org) } })),
   };
 }
@@ -773,7 +773,7 @@ export const replacedSince = (version: number): Bi => renderBi(msg("bank.setPage
 export const sentByOrg = (st: Pick<State, "orgs">, org?: string): Bi => { const n = (org && st.orgs[org]?.short) || b("—", "—"); return renderBi(msg("row.fwdSent", { name: { text: n } })); };
 
 /** The set's printed pages: which document a page is, and its page number (the cover is page 1). */
-export const docOfSet = (i: number, n: number): Bi => renderBi(msg("bank.setPageWords.4", { i: { code: `${i}` }, n: { n: n } }));
+export const docOfSet = (i: number, n: number): Bi => renderBi(msg("bank.setPageWords.4", { i: { n: i }, n: { n: n } }));
 export const pageNo = (n: number): Bi => renderBi(msg("bank.setPageWords.5", { n: { n: n } }));
 
 // ---- The importer's space with its banks, the release and the guarantee it records, the seller's own bank (bank-space.tsx).
@@ -796,7 +796,7 @@ export function importerBankRow(st: Pick<State, "orgs" | "docs" | "requests">, s
   const last = st.requests.filter((r) => r.shipment === s.id && r.to === bank).sort((a, z) => z.at.localeCompare(a.at))[0];
   const shared = currentDocs(st, s).filter((d) => released(s, bank, d)).length;
   const owed = itemsNamed(s, s.checklist.filter((i) => i.owner === bank && isOpen(i)), "short");
-  const parts = [shared ? renderBi(msg("bank.importerBankRow.1", { shared: { code: `${shared}` } })) : undefined, owed.length ? renderBi(msg("engine.originWaitWords.2", { c: { text: { en: listIn(owed.map((x) => lowerFirst(x.en)), "en"), ar: listIn(owed.map((x) => x.ar), "ar") } } })) : undefined].filter((x): x is Bi => !!x);
+  const parts = [shared ? renderBi(msg("bank.importerBankRow.1", { shared: { n: shared } })) : undefined, owed.length ? renderBi(msg("engine.originWaitWords.2", { c: { text: { en: listIn(owed.map((x) => lowerFirst(x.en)), "en"), ar: listIn(owed.map((x) => x.ar), "ar") } } })) : undefined].filter((x): x is Bi => !!x);
   return {
     state: finished ? renderBi(msg("bank.importerBankRow.2", { bankSettled: { date: bankSettledAt(s) } })) : !space ? b("Closed", "مغلقة")
       : requestUntil(space) && !bankRole(s, space.to) ? renderBi(msg("bank.importerBankRow.3", { until: { date: requestUntil(space) } })) : b("Open", "مفتوحة"),
@@ -838,10 +838,10 @@ export function nameBankWords(s: Shipment) {
 /** The importer records the release its bank gave outside Sila (bank-space.tsx RecordBankRelease). */
 export function bankReleaseWords(st: Pick<State, "orgs">, s: Shipment) {
   const given = s.mode === "sea" && (s.billKind ?? "paper") === "paper" ? b("the bill of lading endorsed to you, or its release letter", "بتظهير سند الشحن إليكم أو بخطاب الإفراج") : b("its release letter", "بخطاب الإفراج");
-  const how = s.payment === "lc" ? b("once you settled under the credit", "بعد تسويتكم بموجب الاعتماد") : s.collection === "da" ? b("against your acceptance of the draft", "مقابل قبولكم الكمبيالة") : b("against your payment", "مقابل سدادكم");
+  const how = s.payment === "lc" ? "lc" : s.collection === "da" ? "da" : "pay";
   return {
     title: renderBi(msg("bank.bankReleaseWords.1", { bank: { org: s.bank ?? "" } }), { st }),
-    body: renderBi(msg("bank.bankReleaseWords.2", { bank: { org: s.bank ?? "" }, how: { text: how }, given: { text: given } }), { st }),
+    body: renderBi(msg("bank.bankReleaseWords.2", { bank: { org: s.bank ?? "" }, how: { key: how }, given: { text: given } }), { st }),
     signTitle: renderBi(msg("bank.bankReleaseWords.3", { bank: { org: s.bank ?? "" } }), { st }),
   };
 }
@@ -907,10 +907,9 @@ export { titleBankStep };
  */
 export function titlePassWords(st: Pick<State, "orgs"> & Partial<Pick<State, "bankSets">>, s: Shipment, doc: Doc, org: string, withDocsTo?: string) {
   const coll = s.payment === "cad", { set, decided } = titleBankStep(st, s, org);
-  const to = withDocsTo ? short(st, withDocsTo) : undefined;
   return {
-    amendAsked: billAmendingDoc(s, doc.id) ? renderBi(msg("bank.titlePassWords.1", { issuer: { text: short(st, billIssuer(s)) } })) : undefined,
-    withDocs: to ? renderBi(msg("bank.titlePassWords.2", { to: { text: to } })) : undefined,
+    amendAsked: billAmendingDoc(s, doc.id) ? renderBi(msg("bank.titlePassWords.1", { issuer: { org: billIssuer(s) ?? "" } }), { st }) : undefined,
+    withDocs: withDocsTo ? renderBi(msg("bank.titlePassWords.2", { to: { org: withDocsTo } }), { st }) : undefined,
     // (until the bank has recorded its step on the documents, no step on the eBL is put forward)
     first: !set || decided ? undefined : coll
       ? s.collection === "da" ? renderBi(msg("bank.titlePassWords.3", { id: { code: `${set.id}` } }))
