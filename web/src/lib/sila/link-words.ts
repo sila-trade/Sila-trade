@@ -94,7 +94,7 @@ export function linkHeadWords(st: Pick<State, "orgs">, s: Shipment, org: Org, { 
     accepted: org.id === s.exporter && order && orderAnswer(s) === "accepted" ? order.sent ? renderBi(msg("link.linkHeadWords.7", { at: { date: order.at } }))
       : renderBi(msg("link.linkHeadWords.8", { at: { date: order.at } })) : undefined,
     // the broker it named, where the importer left the clearance to it (manual run M5 F51: no line said so)
-    named: clearanceParty(s) === org.id && clearanceNaming(s) ? renderBi(msg("link.linkHeadWords.9", { broker: { text: short(st, namedBroker(s)) }, at: { date: clearanceNaming(s)!.at } })) : undefined,
+    named: clearanceParty(s) === org.id && clearanceNaming(s) ? renderBi(msg("link.linkHeadWords.9", { broker: { org: namedBroker(s) ?? "" }, at: { date: clearanceNaming(s)!.at } }), { st }) : undefined,
     when: s.eta ? day(s.eta) ? renderBi(msg("link.linkHeadWords.10", { eta: { date: s.eta } })) : renderBi(msg("link.linkHeadWords.11", { eta: { date: s.eta } }))
       : s.etd ? day(s.etd) ? renderBi(msg("link.linkHeadWords.12", { etd: { date: s.etd } })) : renderBi(msg("deskCard.whereNow.1", { etd: { date: s.etd } }))
       : bookedOn(s) ?? b("Not booked yet", "لم تُحجز بعد"),

@@ -1,6 +1,6 @@
 import { msg, renderBi, fragment } from "./msg";
 import type { Bi } from "../i18n";
-import { landIn } from "./engine";
+import { landIn, landInMsg } from "./engine";
 import { HOME } from "./home";
 import { INCOTERMS } from "./incoterms";
 import type { Mode } from "./types";
@@ -34,13 +34,13 @@ const HINTS: Record<(typeof INCOTERMS)[number], (m: Mode) => Bi> = {
   CFR: (m) => seaRule(m, supplierPays(m, false), "CPT"),
   CIF: (m) => seaRule(m, supplierPays(m, true), "CIP"),
   // by sea, the C rules for any transport pass the risk when the goods reach the first carrier, not on board
-  CPT: (m) => m === "sea" ? renderBi(msg("incoterm.HINTS.1", { country: { text: landIn(HOME.country) } }))
+  CPT: (m) => m === "sea" ? renderBi(msg("incoterm.HINTS.1", { country: { msg: landInMsg(HOME.country) } }))
     : supplierPays(m, false),
-  CIP: (m) => m === "sea" ? renderBi(msg("incoterm.HINTS.2", { country: { text: landIn(HOME.country) } }))
+  CIP: (m) => m === "sea" ? renderBi(msg("incoterm.HINTS.2", { country: { msg: landInMsg(HOME.country) } }))
     : supplierPays(m, true),
-  DAP: () => renderBi(msg("incoterm.HINTS.3", { country: { text: landIn(HOME.country) } })),
-  DPU: () => renderBi(msg("incoterm.HINTS.4", { country: { text: landIn(HOME.country) } })),
-  DDP: () => renderBi(msg("incoterm.HINTS.5", { country: { text: landIn(HOME.country) } })),
+  DAP: () => renderBi(msg("incoterm.HINTS.3", { country: { msg: landInMsg(HOME.country) } })),
+  DPU: () => renderBi(msg("incoterm.HINTS.4", { country: { msg: landInMsg(HOME.country) } })),
+  DDP: () => renderBi(msg("incoterm.HINTS.5", { country: { msg: landInMsg(HOME.country) } })),
 };
 /** The rules a file may be opened on, in the table's order: all of them, by any transport. */
 export const incotermChoices = (m: Mode) => INCOTERMS.map((k) => ({ k: k as string, hint: HINTS[k](m) }));

@@ -2193,8 +2193,8 @@ export function insuranceAgainst(s: Shipment, ins: Doc | undefined, inv: Doc | u
     const a = ins[k]?.slice(0, 2), t = tr?.[k]?.slice(0, 2);
     if (!a || !t || a === t) continue;
     out.push({ ok: false, m: k === "polCode"
-      ? fragment(msg("engine.insuranceAgainst.6", { landIn: { text: landIn(a) }, t: { text: landIn(t) } }))
-      : fragment(msg("engine.insuranceAgainst.7", { landIn: { text: landIn(a) }, t: { text: landIn(t) } })) });
+      ? fragment(msg("engine.insuranceAgainst.6", { landIn: { msg: landInMsg(a) }, t: { msg: landInMsg(t) } }))
+      : fragment(msg("engine.insuranceAgainst.7", { landIn: { msg: landInMsg(a) }, t: { msg: landInMsg(t) } })) });
   }
   return out;
 }
@@ -2250,7 +2250,8 @@ export const land = (cc: string): Bi => COUNTRY[cc] ?? b(cc, cc);
 /** Where the goods leave from: the place, or the country they leave until the place is known. */
 export const leavesFrom = (s: Shipment): Bi => s.origin.place ?? land(s.origin.from ?? s.origin.country);
 /** A country inside a sentence: "the United Arab Emirates", "Spain". */
-export const landIn = (cc: string): Bi => fragment(msg("word.landIn", { land: { text: land(cc) }, the: { key: ["AE", "GB", "US"].includes(cc) ? "yes" : "no" } }));
+export const landInMsg = (cc: string) => msg("word.landIn", { land: { text: land(cc) }, the: { key: ["AE", "GB", "US"].includes(cc) ? "yes" : "no" } });
+export const landIn = (cc: string): Bi => fragment(landInMsg(cc));
 /** The origins the law bars outright: the requirements that prohibit goods of named countries (the boycott law). */
 const BARRED_ORIGINS = REQUIREMENTS.filter((r) => r.kind === "prohibition" && "country" in r.when).map((r) => ({ r, countries: (r.when as { country: string[] }).country }));
 /** The law barring goods of this origin outright (the boycott law), if it does. */

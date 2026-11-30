@@ -1914,8 +1914,8 @@ export const MESSAGES = {
   "engine.insuranceAgainst.3": { en: "insured for {nc} {total}", ar: "مؤمَّن عليها بمبلغ {nc} {total}", p: { nc: "code", total: "code" } },
   "engine.insuranceAgainst.4": { en: "insurance dated after shipment, its cover effective from {effective}", ar: "التأمين مؤرَّخ بعد الشحن، وتسري تغطيته من {effective}", p: { effective: "date" } },
   "engine.insuranceAgainst.5": { en: "the insurance is dated {date}, after the goods were shipped on {shipped}, and shows no cover effective by then", ar: "التأمين مؤرَّخ في {date}، بعد شحن البضاعة في {shipped}، ولا يبيّن تغطية سارية حتى ذلك اليوم", p: { date: "date", shipped: "text" }, moved: true },
-  "engine.insuranceAgainst.6": { en: "the insurance covers the voyage from {landIn}, but the goods are loaded in {t}", ar: "يغطي التأمين الرحلة من {landIn}، والبضاعة تُشحن في {t}", p: { landIn: "text", t: "text" }, moved: true },
-  "engine.insuranceAgainst.7": { en: "the insurance covers the voyage to {landIn}, but the goods are discharged in {t}", ar: "يغطي التأمين الرحلة إلى {landIn}، والبضاعة تُفرَّغ في {t}", p: { landIn: "text", t: "text" }, moved: true },
+  "engine.insuranceAgainst.6": { en: "the insurance covers the voyage from {landIn}, but the goods are loaded in {t}", ar: "يغطي التأمين الرحلة من {landIn}، والبضاعة تُشحن في {t}", p: { landIn: "msg", t: "msg" } },
+  "engine.insuranceAgainst.7": { en: "the insurance covers the voyage to {landIn}, but the goods are discharged in {t}", ar: "يغطي التأمين الرحلة إلى {landIn}، والبضاعة تُفرَّغ في {t}", p: { landIn: "msg", t: "msg" } },
   "engine.creditCheck.1": { en: "the invoice is in {ic}, but the credit is in {cur}", ar: "الفاتورة بعملة {ic} والاعتماد بعملة {cur}", p: { ic: "code", cur: "code" } },
   "engine.creditCheck.2": { en: "invoice within the {cur} {left} the credit has left", ar: "الفاتورة ضمن {cur} {left} المتبقية من الاعتماد", p: { cur: "code", left: "code" } },
   "engine.creditCheck.3": { en: "invoice within {cur} {total}", ar: "الفاتورة ضمن {cur} {total}", p: { cur: "code", total: "code" } },
@@ -1953,7 +1953,7 @@ export const MESSAGES = {
   "link.linkHeadWords.6": { en: "This space is open until {until}.", ar: "هذه المساحة مفتوحة حتى {until}.", p: { until: "date" } },
   "link.linkHeadWords.7": { en: "Order accepted with your first document · {at}", ar: "قُبل الطلب بأول مستند أرسلتموه · {at}", p: { at: "date" } },
   "link.linkHeadWords.8": { en: "You accepted the order · {at}", ar: "قبلتم الطلب · {at}", p: { at: "date" } },
-  "link.linkHeadWords.9": { en: "You named {broker} to clear it · {at}", ar: "سمّيتم {broker} لتخليصها · {at}", p: { broker: "text", at: "date" }, moved: true },
+  "link.linkHeadWords.9": { en: "You named {broker} to clear it · {at}", ar: "سمّيتم {broker} لتخليصها · {at}", p: { broker: "org", at: "date" } },
   "link.linkHeadWords.10": { en: "Arrived {eta}", ar: "الوصول {eta}", p: { eta: "date" } },
   "link.linkHeadWords.11": { en: "Arrives {eta}", ar: "الوصول {eta}", p: { eta: "date" } },
   "link.linkHeadWords.12": { en: "Shipped {etd}", ar: "شُحنت {etd}", p: { etd: "date" } },
@@ -1990,7 +1990,7 @@ export const MESSAGES = {
   "fileWords.customsCardWords.2": { en: "{post} reviews files before arrival", ar: "تراجع جمارك {post} الملفات قبل الوصول", p: { post: "text" }, moved: true },
   "fileWords.customsSwitchWords.1": { en: "Off: customs sees the goods from the carrier's manifest and {decl} in the customs system, not from this file.", ar: "متوقف: ترى الجمارك البضاعة من بيان الحمولة لدى الناقل ومن {decl} في النظام الجمركي، لا من هذا الملف.", p: { decl: "text" }, moved: true },
   "fileWords.customsSwitchWords.2": { en: "{count} not sent on yet", ar: "لم يُرسل بعد: {count}", p: { count: "msg" } },
-  "fileWords.partyOwesWords.1": { en: "Named {n} as the customs broker", ar: "سمّى {n} مخلّصاً جمركياً", p: { n: "text" }, moved: true },
+  "fileWords.partyOwesWords.1": { en: "Named {n} as the customs broker", ar: "سمّى {n} مخلّصاً جمركياً", p: { n: "org" } },
   "fileWords.partyLinkWords.1": { en: "See what {n} sees", ar: "اعرضوا ما يراه {n}", p: { n: "org" } },
   "fileWords.partyLinkWords.2": { en: "{n} of {same}", ar: "{n} من {same}", p: { n: "n", same: "n" } },
   "fileWords.originalsBackWords.1": { en: "Send the original bills of lading back to {to}", ar: "أعيدوا أصول سند الشحن إلى {to}", p: { to: "org" } },
@@ -2783,7 +2783,7 @@ export const MESSAGES = {
   "watch.notALineWords.1": { en: "{code} isn't a line of Kuwait's tariff.", ar: "{code} ليس بنداً في التعرفة الكويتية.", p: { code: "code" } },
   "watch.specificDutyWords.1": { en: "Specific: {note}", ar: "نوعية: {note}", p: { note: "code" } },
   "watch.citedWholeWords.1": { en: "Cited as a whole: {n} articles.", ar: "مذكورة كاملة: {n} مادة.", p: { n: "n" } },
-  "watch.rateDutyWords.1": { en: "{rate}% duty", ar: "رسوم {rate}%", p: { rate: "code" }, moved: true },
+  "watch.rateDutyWords.1": { en: "{rate}% duty", ar: "رسوم {rate}%", p: { rate: "code" } },
 
   // ---------------------------------------------------------------- link-words.ts, as it says each
   "link.askedItemLine.2": { en: "Added by {submittedBy} {at}, as received outside Sila", ar: "{fem, select, yes {أضافها} other {أضافه}} {submittedBy} في {at} {fem, select, yes {كما استلمها} other {كما استلمه}} خارج صلة", p: { fem: "key", submittedBy: "org", at: "date" } },
@@ -3198,11 +3198,11 @@ export const MESSAGES = {
   "ebl.fromPlatformVesselWords.1": { en: "From {platform} · {vessel}", ar: "من {platform} · {vessel}", p: { platform: "code", vessel: "code" } },
 
   // ---------------------------------------------------------------- incoterm-words.ts, as it says each
-  "incoterm.HINTS.1": { en: "The supplier hands the goods to the carrier at its terminal and pays the sea freight to {country}. You insure the goods", ar: "يدفع المورد الشحن البحري حتى {country} ويسلّم البضاعة للناقل في محطته، وتؤمّنون أنتم البضاعة", p: { country: "text" }, moved: true },
-  "incoterm.HINTS.2": { en: "The supplier pays the sea freight and the insurance to {country}, handing the goods to the carrier at its terminal", ar: "يدفع المورد الشحن البحري والتأمين حتى {country} ويسلّم البضاعة للناقل في محطته", p: { country: "text" }, moved: true },
-  "incoterm.HINTS.3": { en: "The supplier delivers to {country}, and you clear customs", ar: "يسلّم المورد البضاعة في {country}، وتخلّصونها أنتم جمركياً", p: { country: "text" }, moved: true },
-  "incoterm.HINTS.4": { en: "The supplier delivers and unloads the goods in {country}, and you clear customs", ar: "يسلّم المورد البضاعة في {country} ويفرّغها، وتخلّصونها أنتم جمركياً", p: { country: "text" }, moved: true },
-  "incoterm.HINTS.5": { en: "The supplier delivers to {country}, cleared and with the duty paid", ar: "يسلّم المورد البضاعة في {country} مخلّصة ومدفوعة الرسوم", p: { country: "text" }, moved: true },
+  "incoterm.HINTS.1": { en: "The supplier hands the goods to the carrier at its terminal and pays the sea freight to {country}. You insure the goods", ar: "يدفع المورد الشحن البحري حتى {country} ويسلّم البضاعة للناقل في محطته، وتؤمّنون أنتم البضاعة", p: { country: "msg" } },
+  "incoterm.HINTS.2": { en: "The supplier pays the sea freight and the insurance to {country}, handing the goods to the carrier at its terminal", ar: "يدفع المورد الشحن البحري والتأمين حتى {country} ويسلّم البضاعة للناقل في محطته", p: { country: "msg" } },
+  "incoterm.HINTS.3": { en: "The supplier delivers to {country}, and you clear customs", ar: "يسلّم المورد البضاعة في {country}، وتخلّصونها أنتم جمركياً", p: { country: "msg" } },
+  "incoterm.HINTS.4": { en: "The supplier delivers and unloads the goods in {country}, and you clear customs", ar: "يسلّم المورد البضاعة في {country} ويفرّغها، وتخلّصونها أنتم جمركياً", p: { country: "msg" } },
+  "incoterm.HINTS.5": { en: "The supplier delivers to {country}, cleared and with the duty paid", ar: "يسلّم المورد البضاعة في {country} مخلّصة ومدفوعة الرسوم", p: { country: "msg" } },
 
   // ---------------------------------------------------------------- review-words.ts, as it says each
   "reviewWords.stillToGiveWords.1": { en: "{count} still to upload", ar: "{count} لم تُرفع بعد", p: { count: "msg" } },
@@ -3399,9 +3399,9 @@ export const MESSAGES = {
   "kyb.kybByHand.1": { en: "{given}: checked {how} by {who}", ar: "{given}: تحقّق منه {who} {how}", p: { given: "text", how: "text", who: "text" }, moved: true },
 
   // ---------------------------------------------------------------- place-words.ts, more as it says each
-  "placeWords.placesInWords.1": { en: "Places in {where}", ar: "أماكن في {where}", p: { where: "code" }, moved: true },
-  "placeWords.placeInWords.1": { en: "A place in {where}, by name or code", ar: "مكان في {where}، بالاسم أو الرمز", p: { where: "code" }, moved: true },
-  "placeWords.noPlaceWords.1": { en: "No place in {where} by that name or code.", ar: "لا يوجد مكان في {where} بهذا الاسم أو الرمز.", p: { where: "code" }, moved: true },
+  "placeWords.placesInWords.1": { en: "Places in {where}", ar: "أماكن في {where}", p: { where: "code" } },
+  "placeWords.placeInWords.1": { en: "A place in {where}, by name or code", ar: "مكان في {where}، بالاسم أو الرمز", p: { where: "code" } },
+  "placeWords.noPlaceWords.1": { en: "No place in {where} by that name or code.", ar: "لا يوجد مكان في {where} بهذا الاسم أو الرمز.", p: { where: "code" } },
   "placeWords.countryOfWords.1": { en: "Country: {same}", ar: "البلد: {same}", p: { same: "code" }, moved: true },
 
   // ---------------------------------------------------------------- upload-words.ts, more as it says each
