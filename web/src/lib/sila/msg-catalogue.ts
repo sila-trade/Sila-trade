@@ -1624,6 +1624,8 @@ export const MESSAGES = {
   "notice.settled.title": { en: "{ok, select, yes {Your company is verified} other {Verification not approved}}", ar: "{ok, select, yes {وُثّقت شركتكم} other {لم يُعتمد التوثيق}}", p: { ok: "key" } },
   "notice.settled.body": { en: "{as, select, exporter {Every Kuwaiti buyer now sees your documents as verified} importer {Your documents and files now show your company as verified. You can open shipments and appoint your customs broker.} other {Your documents and files now show your company as verified.}}", ar: "{as, select, exporter {يرى كل المشترين في الكويت مستنداتكم موثّقة} importer {تظهر شركتكم الآن موثّقة في مستنداتكم وملفاتكم، ويمكنكم فتح الشحنات وتفويض مخلّصكم الجمركي.} other {تظهر شركتكم الآن موثّقة في مستنداتكم وملفاتكم.}}", p: { as: "key" } },
   "notice.settled.note": { en: "See the reviewer's note", ar: "راجعوا ملاحظة المراجِع" },
+  "notice.orderSent.clears": { en: "You arrange the customs clearance too: once you accept the order, you name the customs broker", ar: "وترتّبون التخليص الجمركي أيضاً: بعد قبولكم الطلب تسمّون المخلّص الجمركي" },
+  "title.askBack.paper": { en: "Paper originals asked of you", ar: "طُلبت منكم أصول ورقية" },
   "notice.readyAllIn": { en: "Every document is in and checked", ar: "جميع المستندات مقدّمة ومفحوصة" },
   "notice.suspendOrg.own": { en: "{state, select, suspended {Your company's account is suspended} other {Your company's account is active again}}", ar: "{state, select, suspended {عُلّق حساب شركتكم} other {أُعيد تفعيل حساب شركتكم}}", p: { state: "key" } },
   "notice.suspendOrg.ownWhy": { en: "{reason, select, none {You can work in Sila again.} other {{reason}}}", ar: "{reason, select, none {يمكنكم العمل في صلة مجدداً.} other {{reason}}}", p: { reason: "code" },
