@@ -1,4 +1,4 @@
-import { countOf, msg, renderBi, fragment } from "./msg";
+import { counted, msg, renderBi, fragment } from "./msg";
 import { type Bi, listBi, noStop } from "../i18n";
 import { fmtHomeAt } from "../format";
 import { atCustoms } from "./policy";
@@ -33,9 +33,6 @@ export type Level = "high" | "medium" | "low";
 export type Signal = { key: string; level: Level; text: Bi; why: Bi; more?: Bi; stake?: number };
 
 const RANK: Record<Level, number> = { high: 0, medium: 1, low: 2 };
-
-/** "1 day", "5 days"; "يوم واحد", "يومين", "5 أيام", "12 يوماً" */
-const count = (n: number) => countOf("day", n, "of");
 
 /**
  * What a line's value is compared at: its share of the file's CIF value, as customs values it and as the benchmarks
@@ -229,7 +226,7 @@ export function signalsOf(st: State, s: Shipment, now = clock()): Signal[] {
     // nothing being at stake; what it means is customs' to judge (the owner, 30 October)
     const over = valuationOf(l, at, st.benchmarks, "over");
     // (never on samples of no commercial value: nothing is paid that the value could move; manual run M7, F74)
-    if (over && over.ratio > FAR_ABOVE && s.payment !== "ncv") out.push({ key: `overvalue-${l.hs}`, level: "medium", why: renderBi(msg("signals.signalsOf.5", { fARABOVE: { code: `${FAR_ABOVE}` } })), text: valuationText(l, over) });
+    if (over && over.ratio > FAR_ABOVE && s.payment !== "ncv") out.push({ key: `overvalue-${l.hs}`, level: "medium", why: renderBi(msg("signals.signalsOf.5", { fARABOVE: { n: FAR_ABOVE } })), text: valuationText(l, over) });
     if (priced.has(l.hs.replace(/\D/g, "").slice(0, 6))) continue;
     const v = valuationOf(l, at, st.benchmarks);
     // (nothing at stake, duty-free goods included: no signal. Comtrade's prices, by six-digit code and per kilo, are too
@@ -240,7 +237,7 @@ export function signalsOf(st: State, s: Shipment, now = clock()): Signal[] {
   // an approval still missing close to arrival
   // (only once the arrival date is known)
   const days = daysToArrival(s.eta, now) ?? Infinity;
-  const when = days < 0 ? b("the goods were due already", "وقد حلّ موعد وصول البضاعة") : days === 0 ? b("the goods arrive today", "والبضاعة تصل اليوم") : days === 1 ? b("the goods arrive tomorrow", "والبضاعة تصل غداً") : fragment(msg("signals.signalsOf.7", { days: { text: count(days) } }));
+  const when = days < 0 ? b("the goods were due already", "وقد حلّ موعد وصول البضاعة") : days === 0 ? b("the goods arrive today", "والبضاعة تصل اليوم") : days === 1 ? b("the goods arrive tomorrow", "والبضاعة تصل غداً") : fragment(msg("signals.signalsOf.7", { days: counted("day", days, "of") }));
   // (not when the agency has booked its inspection or sampling: the approval follows that, after arrival; nor an agency's
   // release, which it gives on the filed declaration, after arrival)
   for (const it of s.checklist) if (isApproval(it.type) && gateOf(it) === "declaration" && isOpen(it) && days <= 7 && !sidesFor(st, s, it).some((x) => x.side.booked)) {
@@ -250,7 +247,7 @@ export function signalsOf(st: State, s: Shipment, now = clock()): Signal[] {
   // less notice than the post's head asks for
   const want = postNotice(st, s.post);
   const notice = noticeDays(s) ?? Infinity;
-  if (want && atCustoms(s) && notice < want) out.push({ key: "notice", level: "low", why: b("Because it is about notice only, not the goods or their documents", "لأنه يتعلق بالإشعار فقط، لا بالبضاعة ولا بمستنداتها"), text: notice > 0 ? renderBi(msg("signals.signalsOf.9", { notice: { text: count(notice) }, want: { text: count(want) } })) : renderBi(msg("signals.signalsOf.10", { want: { text: count(want) } })) });
+  if (want && atCustoms(s) && notice < want) out.push({ key: "notice", level: "low", why: b("Because it is about notice only, not the goods or their documents", "لأنه يتعلق بالإشعار فقط، لا بالبضاعة ولا بمستنداتها"), text: notice > 0 ? renderBi(msg("signals.signalsOf.9", { notice: counted("day", notice, "of"), want: counted("day", want, "of") })) : renderBi(msg("signals.signalsOf.10", { want: counted("day", want, "of") })) });
   return out.sort((a, c) => RANK[a.level] - RANK[c.level]);
 }
 

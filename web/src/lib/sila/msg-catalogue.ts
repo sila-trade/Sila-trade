@@ -3066,12 +3066,12 @@ export const MESSAGES = {
   "signals.noRate": { en: "No exchange rate for {cur}", ar: "لا سعر صرف لعملة {cur}", p: { cur: "code" } },
   "signals.benchmark": { en: "{stand}: {pct}% of it. Declared {declared} {per}; Kuwait's imports from {src}: {benchmark} {per} ({source}, {years}, CIF){free, select, yes {. No duty at stake: the goods are duty-free} other {}}", ar: "{stand}: {pct}% منه. المصرّح به {declared} {per}؛ واردات الكويت من {src}: {benchmark} {per} ({source}، {years}، CIF){free, select, yes {. لا رسوم معرّضة للخطر: البضاعة معفاة من الرسوم} other {}}", p: { stand: "text", pct: "code", declared: "text", per: "text", src: "text", benchmark: "text", source: "code", years: "text", free: "key" } },
   "signals.noBenchmark": { en: "{why, select, none {No reference price: Kuwait's import statistics ({source}) have no priced imports of HS {hs}, from {from} or from any country} failed {No reference price yet: {source} couldn't be reached for HS {hs} on {on}; Sila tries again} other {No reference price yet: Kuwait's import prices for HS {hs} are being fetched from {source}}}", ar: "{why, select, none {لا سعر مرجعي: لا تذكر إحصاءات واردات الكويت ({source}) واردات مسعّرة من الرمز {hs}، لا من {from} ولا من أي دولة} failed {لا سعر مرجعي بعد: تعذّر الوصول إلى {source} للرمز {hs} في {on}، وتعيد صلة المحاولة} other {لا سعر مرجعي بعد: يجري جلب أسعار واردات الكويت للرمز {hs} من {source}}}", p: { why: "key", hs: "code", from: "text", source: "code", on: "date" } },
-  "signals.signalsOf.5": { en: "Because the value is more than {fARABOVE} times Kuwait's import price", ar: "لأن القيمة تزيد على {fARABOVE} أضعاف سعر واردات الكويت", p: { fARABOVE: "code" }, moved: true },
+  "signals.signalsOf.5": { en: "Because the value is more than {fARABOVE} times Kuwait's import price", ar: "لأن القيمة تزيد على {fARABOVE} أضعاف سعر واردات الكويت", p: { fARABOVE: "n" } },
   "signals.signalsOf.6": { en: "Because the value is under {pct}% of Kuwait's import price, {whose}", ar: "لأن القيمة أقل من {pct}% من سعر واردات الكويت، {whose}", p: { pct: "code", whose: "text" }, moved: true },
-  "signals.signalsOf.7": { en: "the goods arrive in {days}", ar: "والبضاعة تصل خلال {days}", p: { days: "text" }, moved: true },
+  "signals.signalsOf.7": { en: "the goods arrive in {days}", ar: "والبضاعة تصل خلال {days}", p: { days: "msg" } },
   "signals.signalsOf.8": { en: "{label} not in yet; {when}", ar: "لم يصل بعد: {label}، {when}", p: { label: "text", when: "text" }, moved: true },
-  "signals.signalsOf.9": { en: "Sent to customs {notice} before arrival. The post asks for {want}", ar: "أُرسل إلى الجمارك قبل الوصول بـ{notice}، ويطلب المركز {want}", p: { notice: "text", want: "text" }, moved: true },
-  "signals.signalsOf.10": { en: "Sent to customs on or after arrival. The post asks for it {want} before", ar: "أُرسل إلى الجمارك عند الوصول أو بعده، ويطلب المركز إشعاراً قبل {want}", p: { want: "text" }, moved: true },
+  "signals.signalsOf.9": { en: "Sent to customs {notice} before arrival. The post asks for {want}", ar: "أُرسل إلى الجمارك قبل الوصول بـ{notice}، ويطلب المركز {want}", p: { notice: "msg", want: "msg" } },
+  "signals.signalsOf.10": { en: "Sent to customs on or after arrival. The post asks for it {want} before", ar: "أُرسل إلى الجمارك عند الوصول أو بعده، ويطلب المركز إشعاراً قبل {want}", p: { want: "msg" } },
 
   // ---------------------------------------------------------------- bl-words.ts, as it says each
   "blWords.blStartWords.1": { en: "Issue the {billOn} for {seller}", ar: "أصدروا {billOn} لـ{seller}", p: { billOn: "docType", seller: "org" } },
@@ -3215,7 +3215,7 @@ export const MESSAGES = {
   // ---------------------------------------------------------------- count-words.ts, as it says each
   "countWords.sinceWords.1": { en: "since {at}", ar: "منذ {at}", p: { at: "date" } },
   "countWords.pageRangeWords.1": { en: "{from}–{to} of {total}", ar: "{from}–{to} من {total}", p: { from: "code", to: "code", total: "code" }, moved: true },
-  "countWords.matchesForWords.1": { en: "{count} for \"{q}\"", ar: "{count} لـ\"{q}\"", p: { count: "msg", q: "code" }, moved: true },
+  "countWords.matchesForWords.1": { en: "{count} for \"{q}\"", ar: "{count} لـ\"{q}\"", p: { count: "msg", q: "code" } },
   "countWords.finishedLongAgoWords.1": { en: "{count} finished more than 90 days ago.", ar: "أُنجز {count} قبل أكثر من 90 يوماً.", p: { count: "msg" } },
   "countWords.andMoreWords.1": { en: ", and {n} more", ar: "، و{n} غيرها", p: { n: "n" } },
   "countWords.openOfWords.1": { en: "{open} open of {total}", ar: "{open} مفتوحة من {total}", p: { open: "code", total: "code" }, moved: true },
