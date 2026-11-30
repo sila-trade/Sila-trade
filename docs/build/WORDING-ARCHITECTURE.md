@@ -75,6 +75,37 @@ written beside it. The causes are structural:
    counts; dates; next-step leads; notices and e-mails; the rest. The Arabic of each class is checked against
    `ARABIC-TERMS.md` (the glossary) and goes to the owner for review as it lands.
 
+## Writing new text
+
+What every new or changed piece of text follows, held by checks that fail the build (`scripts/check.sh` and CI's
+quick checks run them all; each count may only fall, and a new case fails naming what to use instead):
+
+1. **A screen holds no text of its own.** Its words are a word module in `web/src/lib/sila` (`*-ui.ts`, `*-words.ts`) or
+   a function of the file's state there. (`check-wording.mjs`)
+2. **A sentence is a catalogue message**, `msg-catalogue.ts`, in English and Arabic, never a template joining words
+   in code. A count is `countOf`/a count message; a history line, a notice or an e-mail is the command's message, a
+   notice told by the act table (`workflow/acts.ts`) or the event table (`workflow/events.ts`). (`check-wording.mjs`)
+3. **Every value is typed**, never words made in code (`check-values.mjs`):
+   - a company: `{ org: id }`, with `or: msg("part.…")` where none is named yet ("the supplier"), `role: true`
+     where Arabic names its part first, `owns: true` for "X's"; the render carries the state: `renderBi(m, { st })`;
+   - a person `{ person: id }`; a day `{ date: iso }` (`year: false` without its year); a count `{ n }`;
+   - a document `{ docType: T }` or `{ doc: id }`, named as the file names it: the render carries the file (`{ s }`);
+   - a choice of words `{ key }` with a `select` in the message; another sentence `{ msg: msg("…") }`;
+   - `code` for a reference or a number printed as it is; `text` only for words a person typed or data stored
+     (a row's label, an official name).
+4. **A document has one name**, the library's (`library.ts`, `docOn`, `DOC`): never written again in a word module
+   (`ui-words.test.ts`, D493), and no name given to two documents. A party not named yet is a part of the catalogue
+   (`part.*`), never a name written in code.
+5. **A fact is one function** every reader calls (`check-facts.mjs`, `check-reads.mjs`); **a place is named by the
+   file's mode** (`mode-words.ts`; `check-wording.mjs`).
+6. **A body's initials** are spelled out to other readers by the screen's text function (`useTx`/`useSay`), kept short
+   to the body's own people (`spell.ts ownInitials`): rules write a body by its initials ("PAI's laboratory"), never
+   its name in full inside a sentence.
+7. **Arabic from official documents stays as published** (the tariff, the agencies' texts): it is data, not words to
+   tidy.
+8. **A change to any of this is proved** by the walk record (`server/scripts/record.sh`): zero differences but the
+   ones it means.
+
 ## Not changing
 
 Who may act, the page models, the walks' screen checks and the message catalogue the walks compare against stay as

@@ -216,6 +216,13 @@ jobs:
       # (a state field is read by its fact function only: the reads left elsewhere may fall, never grow; it needs the web
       # project's TypeScript, hence here: docs/build/FACTS-PLAN.md)
       - run: node ../server/scripts/check-reads.mjs
+      # (the architecture, held on every push and not only on the machine that ran scripts/check.sh: no screen with text
+      # of its own, no sentence composed by hand, no fact copied, no message value made in code; each count may only fall:
+      # docs/build/WORDING-ARCHITECTURE.md "Writing new text")
+      - run: node ../server/scripts/check-wording.mjs
+      - run: node ../server/scripts/check-facts.mjs
+      - run: node ../server/scripts/check-runplan.mjs
+      - run: node ../server/scripts/check-values.mjs
       - run: npx eslint --quiet src
       - run: npm run build
         env:
