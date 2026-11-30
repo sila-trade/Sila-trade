@@ -1927,7 +1927,7 @@ export const MESSAGES = {
   "engine.originWaitWords.1": { en: "Waiting for the invoice and the {c}", ar: "بانتظار الفاتورة و{c}", p: { c: "text" } },
   "engine.originWaitWords.2": { en: "Waiting for the {c}", ar: "بانتظار {c}", p: { c: "text" } },
   "engine.originCheck.1": { en: "{what} ({cite})", ar: "{what} ({cite})", p: { what: "text", cite: "text" }, moved: true },
-  "engine.originCheck.2": { en: "{where} on the file and the invoice", ar: "{where} في الملف والفاتورة", p: { where: "text" }, moved: true },
+  "engine.originCheck.2": { en: "{where} on the file and the invoice", ar: "{where} في الملف والفاتورة", p: { where: "list" } },
   "engine.originCheck.3": { en: ", produced by {producer} and duty-free", ar: "، من إنتاج {producer} ومعفاة من الرسوم", p: { producer: "org" } },
   "engine.originCheck.4": { en: "{where} on the file, the invoice and the {form} ({body}){free}{via}", ar: "{where} في الملف والفاتورة و{form} ({body}){free}{via}", p: { where: "text", form: "text", body: "text", free: "text", via: "text" }, moved: true },
   "engine.exportCheck.1": { en: "{desc}: {exportQty} {unit} on the {doc}, {invoiceQty} on the invoice", ar: "{desc}: {exportQty} {unit} في {doc} و{invoiceQty} في الفاتورة", p: { desc: "text", exportQty: "code", unit: "code", invoiceQty: "code", doc: "docType" }, moved: true },

@@ -2042,7 +2042,7 @@ function termsCheck(s: Shipment, inv?: Doc, number?: string): Check {
     detail: renderBi(msg("engine.incoterm.opened", { ...which, said: { code: inv.incoterm?.trim() ?? "" }, file: { code: s.incoterm } })) };
   if (f.place && i.place && !invoiceNamesPlace(s, i.place) && !samePlace(f.place, i.place)) return { key: "terms", label, state: "fail", docs: [inv.id],
     detail: renderBi(msg("engine.incoterm.names", { ...which, said: { code: inv.incoterm?.trim() ?? "" }, file: { code: s.incoterm } })) };
-  return { key: "terms", label, state: "pass", docs: [inv.id], detail: fragment(msg("engine.originCheck.2", { where: { text: { en: String(s.incoterm), ar: String(s.incoterm) } } })) };
+  return { key: "terms", label, state: "pass", docs: [inv.id], detail: fragment(msg("engine.originCheck.2", { where: { list: [{ code: s.incoterm }] } })) };
 }
 
 /**
@@ -2504,7 +2504,7 @@ function originCheck(st: Pick<State, "docs" | "orgs">, s: Shipment, inv?: Doc): 
     const unstated = (inv.lines ?? []).filter((l) => !l.origin);
     if (unstated.length) return { key: "origin", label, state: "warn", docs: [inv.id],
       detail: renderBi(msg("engine.origin.unstated", { inv: { docType: "INV", short: true }, items: { list: unstated.slice(0, 2).map((l) => ({ text: { en: l.desc?.en ? lowerFirst(noStop(l.desc.en)) : l.hs, ar: l.desc?.ar ? noStop(l.desc.ar) : l.hs } })), join: "bare" }, more: { code: unstated.length > 2 ? `${unstated.length - 2}` : "" } }), { s }) };
-    return originOpened(s, inv) ?? { key: "origin", label, state: "pass", docs: [inv.id], detail: fragment(msg("engine.originCheck.2", { where: { text: where } })) };
+    return originOpened(s, inv) ?? { key: "origin", label, state: "pass", docs: [inv.id], detail: fragment(msg("engine.originCheck.2", { where: { list: [...new Set(file.map((l) => l.origin))].map((cc) => ({ text: land(cc) })) } })) };
   }
   const claim = originClaim(st, s);
   // goods a GCC or Arab certificate leaves out, of another origin: no certificate on the file covers them
