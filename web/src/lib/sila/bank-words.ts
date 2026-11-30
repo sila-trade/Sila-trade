@@ -431,7 +431,7 @@ export function presentationAnswerWords(st: Pick<State, "orgs">, s: Shipment, se
     why: renderBi(msg("bank.presentationAnswerWords.4", { bank: { org: set.to ?? "" }, seller: { org: s.exporter } }), { st }),
     sendTo: renderBi(msg("bank.presentationAnswerWords.5", { bank: { text: bank } })),
     // no advice yet: nothing to pay against (the accepted draft at maturity is paid on the advice given with it)
-    waiting: !adv && ask !== "maturity" ? { title: renderBi(msg("lead.planOf.164", { owns: { text: bank, owns: true }, requestName: { docType: "BANKADV", short: true } }), { s }), body: renderBi(msg("bank.presentationAnswerWords.7", { bank: { org: set.to ?? "" }, requestName: { docType: "BANKADV", short: true } }), { s, st }) } : undefined,
+    waiting: !adv && ask !== "maturity" ? { title: renderBi(msg("lead.planOf.164", { owns: { org: set.to ?? "", owns: true }, requestName: { docType: "BANKADV", short: true } }), { st, s }), body: renderBi(msg("bank.presentationAnswerWords.7", { bank: { org: set.to ?? "" }, requestName: { docType: "BANKADV", short: true } }), { s, st }) } : undefined,
     what: !adv && ask !== "maturity" ? undefined
       : fin === "trust_receipt" ? renderBi(msg("bank.importer.trust", { bank: { org: set.to ?? "", owns: true }, total: { code: `${total}` }, repaid: { date: repaid } }), { st })
       : fin === "murabaha" ? renderBi(msg("bank.importer.murabaha", { bank: { org: set.to ?? "", owns: true }, repaid: { date: repaid } }), { st })
@@ -926,13 +926,13 @@ export function titlePassWords(st: Pick<State, "orgs"> & Partial<Pick<State, "ba
 /** One step on an eBL's title, in the words of its form (parties.ts byHand): returned, transferred (a straight eBL),
  * handed over (to the party a bill to order names), or endorsed. Its button, its heading and what is signed. */
 export function titleStepWords(st: Pick<State, "orgs" | "docs">, doc: Doc, x: { kind: string; to: string }, holder?: string, s?: Shipment, claimSent?: boolean) {
-  const e = eblOf(doc), n = (st.orgs[x.to]?.short) || b(x.to, x.to);
+  const e = eblOf(doc), n = { org: x.to };
   const how = x.kind === "return" ? "return" : e?.form === "straight" ? "transfer" : e && byHand(e, doc.consignee) ? "hand" : "endorse";
   const W = {
-    return: [renderBi(msg("bank.titleStepWords.1", { n: { text: n } })), renderBi(msg("bank.titleStepWords.2", { n: { text: n } })), renderBi(msg("bank.titleStepWords.3", { number: { code: `${doc.number}` }, n: { text: n } }))],
-    transfer: [renderBi(msg("bank.titleStepWords.4", { n: { text: n } })), renderBi(msg("bank.titleStepWords.5", { n: { text: n } })), renderBi(msg("bank.titleStepWords.6", { number: { code: `${doc.number}` }, n: { text: n } }))],
-    hand: [renderBi(msg("bank.titleStepWords.7", { n: { text: n } })), renderBi(msg("bank.titleStepWords.8", { n: { text: n } })), renderBi(msg("bank.titleStepWords.9", { number: { code: `${doc.number}` }, n: { text: n } }))],
-    endorse: [renderBi(msg("bank.titleStepWords.10", { n: { text: n } })), renderBi(msg("bank.titleStepWords.11", { n: { text: n } })), renderBi(msg("bank.titleStepWords.12", { number: { code: `${doc.number}` }, n: { text: n } }))],
+    return: [renderBi(msg("bank.titleStepWords.1", { n }), { st }), renderBi(msg("bank.titleStepWords.2", { n }), { st }), renderBi(msg("bank.titleStepWords.3", { number: { code: `${doc.number}` }, n }), { st })],
+    transfer: [renderBi(msg("bank.titleStepWords.4", { n }), { st }), renderBi(msg("bank.titleStepWords.5", { n }), { st }), renderBi(msg("bank.titleStepWords.6", { number: { code: `${doc.number}` }, n }), { st })],
+    hand: [renderBi(msg("bank.titleStepWords.7", { n }), { st }), renderBi(msg("bank.titleStepWords.8", { n }), { st }), renderBi(msg("bank.titleStepWords.9", { number: { code: `${doc.number}` }, n }), { st })],
+    endorse: [renderBi(msg("bank.titleStepWords.10", { n }), { st }), renderBi(msg("bank.titleStepWords.11", { n }), { st }), renderBi(msg("bank.titleStepWords.12", { number: { code: `${doc.number}` }, n }), { st })],
   }[how];
   return {
     button: W[0], heading: W[1], signTitle: W[2],
@@ -946,7 +946,7 @@ export function titleStepWords(st: Pick<State, "orgs" | "docs">, doc: Doc, x: { 
       : claimSent ? b("Set your password from Sila's e-mail first: you pass the eBL on once you have.", "عيّنوا كلمة المرور من رسالة صلة أولاً: تنقلون سند الشحن الإلكتروني بعد ذلك.")
         : b("Register your company on Sila from this link first: you pass the eBL on once you have.", "سجّلوا شركتكم في صلة من هذا الرابط أولاً: تنقلون سند الشحن الإلكتروني بعد التسجيل.")) : undefined,
     notVerified: holder && !eblReady(st, holder) ? b("Your company isn't verified on Sila yet: you pass the eBL on once it is.", "شركتكم غير موثّقة في صلة بعد: تنقلون سند الشحن الإلكتروني بعد توثيقها.")
-      : eblReady(st, x.to) ? undefined : renderBi(msg("bank.titleStepWords.13", { n: { text: n } })),
+      : eblReady(st, x.to) ? undefined : renderBi(msg("bank.titleStepWords.13", { n }), { st }),
   };
 }
 
@@ -982,7 +982,7 @@ export function eblCardWords(st: Pick<State, "orgs"> & Partial<Pick<State, "bank
   if (!e) return undefined;
   const named = [s.sellerBank, s.bank, holdingBank(s)].includes(org);
   if (org !== s.exporter && !named && !e.steps.some((x) => x.to === org || x.by === org)) return undefined;
-  const n = (id?: string) => short(st, id), imp = n(s.importer), holder = n(holderId);
+  const n = (id?: string) => short(st, id);
   const bank = st.orgs[org]?.kind === "bank";
   const held = holdsActiveEbl(doc, org);
   const had = e.steps.some((x) => x.to === org);
@@ -1001,32 +1001,32 @@ export function eblCardWords(st: Pick<State, "orgs"> & Partial<Pick<State, "bank
     ? bank ? (() => { const k = new Set(titleNextNow({ orgs: st.orgs, bankSets: st.bankSets ?? [] }, s, e, doc.consignee).map((x) => (x.kind === "return" ? "return" : "on")));
         return k.has("on") && k.has("return") ? b("Pass it on, or return it to whoever presented it, under your own reference.", "انقلوه أو أعيدوه إلى من قدّمه، بمرجعكم.")
           : k.has("on") ? b("Pass it on under your own reference.", "انقلوه بمرجعكم.") : k.has("return") ? b("Return it to whoever presented it, under your own reference.", "أعيدوه إلى من قدّمه، بمرجعكم.") : undefined; })()
-      : backFrom ? renderBi(msg("bank.eblCardWords.1", { backFrom: { text: n(backFrom) }, at: { date: back!.at }, imp: { text: imp } }))
+      : backFrom ? renderBi(msg("bank.eblCardWords.1", { backFrom: { org: backFrom }, at: { date: back!.at }, imp: { org: s.importer } }), { st })
       // (going with the documents now: the step under the card says to whom and how, D475)
       : banks ? goesTo ? undefined : b("Pass it to the bank with the documents.", "انقلوه إلى البنك مع المستندات.")
       // paid in advance, or on open account with the documents (a straight eBL passes unendorsed)
-      : e.form === "straight" ? renderBi(msg("bank.eblCardWords.2", { imp: { text: imp } }))
+      : e.form === "straight" ? renderBi(msg("bank.eblCardWords.2", { imp: { org: s.importer } }), { st })
       // (made out to the buyer's order, it goes to the buyer by hand, unendorsed: parties.ts byHand)
-      : byHand(e, doc.consignee) ? renderBi(msg("bank.eblCardWords.3", { imp: { text: imp } }))
-      : s.payment === "advance" ? renderBi(msg("bank.eblCardWords.4", { imp: { text: imp } }))
-      : renderBi(msg("bank.eblCardWords.5", { imp: { text: imp } }))
+      : byHand(e, doc.consignee) ? renderBi(msg("bank.eblCardWords.3", { imp: { org: s.importer } }), { st })
+      : s.payment === "advance" ? renderBi(msg("bank.eblCardWords.4", { imp: { org: s.importer } }), { st })
+      : renderBi(msg("bank.eblCardWords.5", { imp: { org: s.importer } }), { st })
     : stage === "surrendered" ? (holderId === org
       ? renderBi(msg("bank.ebl.surrenderedToYou", { by: { text: n(given?.by) }, at: { date: given?.at } }))
-      : renderBi(msg("bank.eblCardWords.6", { holder: { text: holder } })))
+      : renderBi(msg("bank.eblCardWords.6", { holder: { org: holderId ?? "" } }), { st }))
     : askedMe ? undefined
-    : ask ? (ask.why === "paper" ? renderBi(msg("bank.eblCardWords.7", { to: { text: n(ask.to) } })) : renderBi(msg("bank.eblCardWords.8", { to: { text: n(ask.to) } })))
+    : ask ? (ask.why === "paper" ? renderBi(msg("bank.eblCardWords.7", { to: { org: ask.to } }), { st }) : renderBi(msg("bank.eblCardWords.8", { to: { org: ask.to } }), { st }))
     // switched to paper: who issues the originals, and to whom (its last holder, R22b)
     : stage === "paper" && paperBy ? (paperBy.to === org
-      ? renderBi(msg("bank.eblCardWords.9", { at: { date: paperBy.at }, by: { text: n(paperBy.by) } }))
-      : paperBy.by === org ? renderBi(msg("bank.eblCardWords.10", { at: { date: paperBy.at }, to: { text: n(paperBy.to) } }))
-      : renderBi(msg("bank.eblCardWords.11", { at: { date: paperBy.at }, by: { text: n(paperBy.by) }, to: { text: n(paperBy.to) } })))
+      ? renderBi(msg("bank.eblCardWords.9", { at: { date: paperBy.at }, by: { org: paperBy.by } }), { st })
+      : paperBy.by === org ? renderBi(msg("bank.eblCardWords.10", { at: { date: paperBy.at }, to: { org: paperBy.to } }), { st })
+      : renderBi(msg("bank.eblCardWords.11", { at: { date: paperBy.at }, by: { org: paperBy.by }, to: { org: paperBy.to } }), { st }))
     : stage !== "active" ? b("No longer active on Sila.", "لم يعد سارياً في صلة.")
-    : had || org === s.exporter ? renderBi(msg("bank.eblCardWords.12", { holder: { text: holder } }))
+    : had || org === s.exporter ? renderBi(msg("bank.eblCardWords.12", { holder: { org: holderId ?? "" } }), { st })
     // (its issuer: it comes back to it only on surrender, when no agent of its is on Sila to take it)
     : org === e.carrier ? (surrenderee(st, s, e) === org
-      ? renderBi(msg("bank.eblCardWords.13", { holder: { text: holder } }))
-      : renderBi(msg("bank.eblCardWords.14", { holder: { text: holder } })))
-    : renderBi(msg("bank.eblCardWords.15", { holder: { text: holder } }));
+      ? renderBi(msg("bank.eblCardWords.13", { holder: { org: holderId ?? "" } }), { st })
+      : renderBi(msg("bank.eblCardWords.14", { holder: { org: holderId ?? "" } }), { st }))
+    : renderBi(msg("bank.eblCardWords.15", { holder: { org: holderId ?? "" } }), { st });
   return {
     title: held ? b("You hold the eBL for this shipment", "لديكم سند الشحن الإلكتروني لهذه الشحنة")
       // (surrendered, or paper originals asked, to this party: its step leading the page says so, from whom; the card
