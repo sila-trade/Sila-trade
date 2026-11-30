@@ -33,7 +33,9 @@ describe("word modules", () => {
   it("name no document the catalog names (D493)", () => {
     // (a note is also any field's "Note")
     const docs = new Map(Object.entries(DOC).filter(([k]) => k !== "NOTE").map(([k, d]) => [d.name.en.toLowerCase(), k]));
-    const written = words.filter(({ w }) => docs.has(w.en.toLowerCase())).map(({ at, w }) => `${at}: "${w.en}" is DOC.${docs.get(w.en.toLowerCase())}.name`);
+    // (the catalog's own name, taken from it, is no name written again: the same words, not a copy of them)
+    const own = new Set(Object.values(DOC).flatMap((d) => [d.name, d.short]));
+    const written = words.filter(({ w }) => docs.has(w.en.toLowerCase()) && !own.has(w)).map(({ at, w }) => `${at}: "${w.en}" is DOC.${docs.get(w.en.toLowerCase())}.name`);
     expect(written).toEqual([]);
   });
 });

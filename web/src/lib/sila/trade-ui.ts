@@ -110,7 +110,7 @@ export const T_NAME_SUPPLIER_UI = {
 
 export const T_APPOINT_UI = {
   customsBroker: b("Customs broker", "المخلّص الجمركي"),
-  customsBrokerAppointment: b("Customs broker appointment", "تفويض المخلّص الجمركي"),
+  customsBrokerAppointment: DOC.MANDATE.name,
   decline: b("Decline", "اعتذروا عنه"),
   licence: b("Licence", "الرخصة"),
   no: b("No", "لا"),

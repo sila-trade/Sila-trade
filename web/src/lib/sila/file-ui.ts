@@ -1,4 +1,5 @@
 import type { Bi } from "../i18n";
+import { DOC } from "./catalog";
 
 // The fixed words of file-view.tsx, said here once: the screen holds none of its own (the owner's
 // consolidation plan, step 2).
@@ -46,7 +47,7 @@ export const FILE_UI = {
   customsAndTheAgenciesThat: b("Customs and the agencies that approve these goods see this file, with the documents sent to them.", "تطّلع الجمارك والجهات التي تعتمد هذه البضاعة على هذا الملف، مع المستندات المرسلة إليها."),
   customsAndTheAgenciesThat2: b("Customs and the agencies that approve these goods see this file before arrival, with the documents sent to them.", "تطّلع الجمارك والجهات التي تعتمد هذه البضاعة على هذا الملف قبل الوصول، مع المستندات المرسلة إليها."),
   customsBroker: b("Customs broker", "المخلّص الجمركي"),
-  customsBrokerAppointment: b("Customs broker appointment", "تفويض المخلّص الجمركي"),
+  customsBrokerAppointment: DOC.MANDATE.name,
   customsSeesThisFile: b("Customs sees this file", "تطّلع الجمارك على الملف"),
   customsSeesThisFileBefore: b("Customs sees this file before arrival, with the documents sent to it.", "تطّلع الجمارك على هذا الملف قبل الوصول، مع المستندات المرسلة إليها."),
   customsSeesThisFileBefore2: b("Customs sees this file before arrival", "تطّلع الجمارك على الملف قبل الوصول"),

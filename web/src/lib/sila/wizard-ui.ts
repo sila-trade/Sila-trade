@@ -1,4 +1,5 @@
 import type { Bi } from "../i18n";
+import { DOC } from "./catalog";
 
 // The fixed words of new-shipment.tsx, said here once: the screen holds none of its own (the owner's
 // consolidation plan, step 2).
@@ -34,7 +35,7 @@ export const WIZARD_UI = {
   coveredByYourAppointmentOf: b("Covered by your appointment of", "يغطّيه تفويضكم لـ"),
   currency: b("Currency", "العملة"),
   customsBroker: b("Customs broker", "المخلّص الجمركي"),
-  customsBrokerAppointment: b("Customs broker appointment", "تفويض المخلّص الجمركي"),
+  customsBrokerAppointment: DOC.MANDATE.name,
   customsOfficersAndTheAgencies: b("Customs officers and the agencies that approve these goods see it, with the documents each uses, before arrival, once the broker accepts. You see every time customs opens it.", "يطّلع عليه موظفو الجمارك والجهات التي تعتمد هذه البضاعة، مع المستندات التي تستخدمها كل جهة، قبل الوصول، بعد قبول المخلّص. وتطّلعون على كل مرة تفتحه فيها الجمارك."),
   customsOfficersAndTheAgencies2: b("Customs officers and the agencies that approve these goods see it, with the documents each uses, before arrival. You see every time customs opens it.", "يطّلع عليه موظفو الجمارك والجهات التي تعتمد هذه البضاعة، مع المستندات التي تستخدمها كل جهة، قبل الوصول، وتطّلعون على كل مرة تفتحه فيها الجمارك."),
   customsOfficersSeeItWith: b("Customs officers see it, with the documents they use, before arrival, once the broker accepts. You see every time customs opens it.", "يطّلع عليه موظفو الجمارك، مع المستندات التي يستخدمونها، قبل الوصول، بعد قبول المخلّص. وتطّلعون على كل مرة تفتحه فيها الجمارك."),
