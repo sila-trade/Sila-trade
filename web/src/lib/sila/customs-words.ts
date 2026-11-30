@@ -60,8 +60,8 @@ export function packWords(st: Pick<State, "orgs">, s: Shipment, { arrived, revie
       : declStage(s) === "draft" ? b("Declaration prepared, waiting for the licensed broker's approval", "البيان مُعدّ، بانتظار اعتماد المخلّص المرخّص")
       : arrived ? b("Arrived, not declared yet", "وصلت، ولم يُقدَّم البيان بعد")
       : reviewed ? b("Reviewed before arrival", "رُوجع قبل الوصول") : b("Pre-arrival review", "المراجعة قبل الوصول"),
-    preparing: open ? renderBi(msg("desk.preparing", { broker: { text: broker }, n: { n: open } })) : renderBi(msg("customs.packWords.4", { broker: { text: broker } })),
-    files: fragment(msg("customs.packWords.5", { broker: { text: broker } })),
+    preparing: open ? renderBi(msg("desk.preparing", { broker: { text: broker }, n: { n: open } })) : renderBi(msg("customs.packWords.4", { broker: { org: s.broker ?? "", or: msg("part.broker") } }), { st }),
+    files: fragment(msg("customs.packWords.5", { broker: { org: s.broker ?? "", or: msg("part.broker") } }), { st }),
   };
 }
 /** How many of the file's documents are in. */
