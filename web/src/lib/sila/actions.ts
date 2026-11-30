@@ -6,7 +6,7 @@ import { CONTACT, HOME, isHome } from "./home";
 import { type Bi, listBi, lowerFirst, arFem, arFor, noStop, owns, side, termsIn, upperFirst, listIn } from "../i18n";
 import { issuesOriginals, CONSIGNMENT_NOTES, customsAt, itemsNamed, ruleName, nthOf, openingPlace, termsWords, originGroup, isBill, billRow, transportRow, transportRowType, transportDocType, LADING_DOCS, CARRIAGE_TYPES, againName, AGENT_NAME, BILL_KINDS, WAYBILLS, COUNTRY, DOC, DOC_GROUPS, billOn, docAs, docNamed, docOn, FROM_ABROAD, hasAgent, incotermOf, PAPER_TYPES, papersFor, PAYMENTS, POSTS, readField, RULES, sellerCarries, TRANSPORT_ITEMS, paymentOf, givesSailing, billType } from "./catalog";
 import { INCOTERM_RULES } from "./incoterms";
-import { addDays, addEvent, agentAtOpening, agentOf, agentRoleOf, arrivalCome, barredOrigin, blComplete, blDraft, buildChecklist, canonRule, codesAt, containerList, creditBank, creditDoc, datesInOrder, DAY, docOf, dueAt, exemptible, fileCodeAt, fileParties, forwarderAsks, goodsBySupplier, goodsCallFor, goodsOf, goodToAdd, handable, hasArrived, inParts, invoiceCurrency, isActionable, isAsk, isClosed, isDeclared, isDone, isOpen, isReleased, itemFor, joinBi, kybNeed, land, namedParties, nameItems, openedSinceAsked, orderOf, originalsHow, owedBy, owedFrom, ownerOf, packingKept, packingListOwed, paperOf, partDocs, partiesOf, partLabel, postNotice, priceDecision, readDocument, recarry, recheck, RELEASED_BY, reorigin, repack, repay, rerule, retariff, reterms, rowSender, ruleApplies, ruleDueAt, ruleNote, rulesAt, shipped, shippedInvoice, stage, standInLines, strangersOn, suppliersOf, uid, wanted } from "./engine";
+import { addDays, addEvent, agentAtOpening, agentIs, agentOf, agentPartOf, agentRoleOf, arrivalCome, barredOrigin, blComplete, blDraft, buildChecklist, canonRule, codesAt, containerList, creditBank, creditDoc, datesInOrder, DAY, docOf, dueAt, exemptible, fileCodeAt, fileParties, forwarderAsks, goodsBySupplier, goodsCallFor, goodsOf, goodToAdd, handable, hasArrived, inParts, invoiceCurrency, isActionable, isAsk, isClosed, isDeclared, isDone, isOpen, isReleased, itemFor, joinBi, kybNeed, land, namedParties, nameItems, openedSinceAsked, orderOf, originalsHow, owedBy, owedFrom, ownerOf, packingKept, packingListOwed, paperOf, partDocs, partiesOf, partLabel, postNotice, priceDecision, readDocument, recarry, recheck, RELEASED_BY, reorigin, repack, repay, rerule, retariff, reterms, rowSender, ruleApplies, ruleDueAt, ruleNote, rulesAt, shipped, shippedInvoice, stage, standInLines, strangersOn, suppliersOf, uid, wanted } from "./engine";
 import { barredBy, dotted, goodsName, type KwLine, linesUnder, nameFileGoods, tariffLines, tariffReady } from "./tariff";
 import { filesUnder } from "./regulation/impact";
 import { type CircularReading, proposes, readCircular } from "./regulation/circular";
@@ -1869,7 +1869,7 @@ export function askSurrender(st: State, a: Actor, shipId: string, docId: string,
   doc.ebl.state = "surrendering";
   doc.ebl.dcsa = { ...doc.ebl.dcsa, asked: why };
   doc.ebl.steps.push({ at: t, kind: why === "paper" ? "paper" : "surrendered", by: a.org, to: doc.ebl.carrier, code: why === "paper" ? "AREQ" : "SREQ", person: a.person });
-  addEvent(s, t, why === "paper" ? renderBi(msg("ebl.eblStepWords.11", { to: { text: orgName(st, doc.ebl.carrier) } })) : renderBi(msg("history.askSurrender.2", { carrier: { org: doc.ebl.carrier } }), { st }), nameOf(st, a));
+  addEvent(s, t, why === "paper" ? renderBi(msg("ebl.eblStepWords.11", { to: { org: doc.ebl.carrier } }), { st }) : renderBi(msg("history.askSurrender.2", { carrier: { org: doc.ebl.carrier } }), { st }), nameOf(st, a));
   audit(st, a, wsOf(st, a.org), renderBi(msg(why === "paper" ? "audit.askSurrender.paper" : "audit.askSurrender.delivery", { carrier: { org: doc.ebl.carrier }, id: { code: s.id } }), { st }));
 }
 
@@ -4847,12 +4847,11 @@ export function recordGuarantee(st: State, a: Actor, shipId: string, ref: string
   need(!on || (!Number.isNaN(Date.parse(on)) && kwDay(on) <= kwDay(t) && kwDay(on) >= bankActFrom(st, s)), "bad_day", `Give the day the bank issued it: from ${fmtDate(bankActFrom(st, s), "en")} to today`, `أدخلوا يوم إصدار البنك له: من ${fmtDate(bankActFrom(st, s), "ar")} إلى اليوم`);
   const day = on ? new Date(on).toISOString() : t;
   s.guarantee = { ...(s.bank ? { bank: s.bank } : {}), ref: theirs, on: day, at: t, by: a.person };
-  const bankOr = msg("lead.planOf.89", { owns: { org: a.org, owns: true } }), bank = s.bank ? orgName(st, s.bank) : fragment(bankOr, { st });
-  const agent = s.agent ? orgName(st, s.agent) : agentOf(st, s);
+  const bankOr = msg("lead.planOf.89", { owns: { org: a.org, owns: true } });
   // under Murabaha the importer takes delivery as the bank's agent, the goods the bank's until it sells them (the owner, 3 November)
   const murabahaAgent = s.financing?.kind === "murabaha" && s.financing.answer?.granted && !s.financing.sold
     ? fragment(msg("act.recordGuarantee.2", { imp: { org: a.org }, bank: { org: s.bank ?? "", owns: true, or: bankOr } }), { st }) : b("", "");
-  addEvent(s, t, renderBi(msg("history.recordGuarantee", { imp: { org: a.org }, bank: { text: bank, owns: true }, day: { date: day }, ref: { code: refIn(theirs) }, named: { key: s.agent ? "yes" : "no" }, agent: { org: s.agent ?? "", role: true }, agentRole: { text: agent }, order: { docType: "DO" }, murabaha: { text: murabahaAgent } }), { st, s }), nameOf(st, a), "banks");
+  addEvent(s, t, renderBi(msg("history.recordGuarantee", { imp: { org: a.org }, bank: { org: s.bank ?? "", owns: true, or: bankOr }, day: { date: day }, ref: { code: refIn(theirs) }, named: { key: s.agent ? "yes" : "no" }, agent: { org: s.agent ?? "", role: true }, agentRole: { msg: agentPartOf(st, s) }, order: { docType: "DO" }, murabaha: { text: murabahaAgent } }), { st, s }), nameOf(st, a), "banks");
   audit(st, a, "trade", renderBi(msg("audit.recordGuarantee.1", { bank: { org: s.bank ?? "", owns: true, or: bankOr }, id: { code: `${s.id}` }, theirs: { code: `${refIn(theirs)}` } }), { st }));
   // the agent issues the delivery order against it, and the broker collects it there (the broker isn't told which bank)
   tell(st, "guarantee.recorded", { s, importer: a.org, bank: s.bank, theirs, ref: refIn(theirs) });
@@ -4868,9 +4867,8 @@ export function returnGuarantee(st: State, a: Actor, shipId: string) {
   need(canReturnGuarantee(st, s, a), "not_now", "Recorded once, by the importer or the shipping agent, after the delivery order against the guarantee and once the bank has released the original bills", "يُسجَّل مرة واحدة، من المستورد أو الوكيل الملاحي، بعد إذن التسليم مقابل الضمان وبعد إفراج البنك عن أصول سند الشحن");
   const g = s.guarantee!, t = now();
   g.back = { at: t, by: a.person };
-  const bank = g.bank ? orgName(st, g.bank) : fragment(msg("lead.planOf.89", { owns: { org: s.importer, owns: true } }), { st });
   const agent = s.agent ? orgName(st, s.agent) : agentOf(st, s);
-  addEvent(s, t, renderBi(msg("history.returnGuarantee.1", { bill: { docType: "BL" }, agent: { text: agent }, bank: { text: bank, owns: true }, ref: { code: `${refIn(g.ref)}` }, imp: { org: s.importer } }), { st, s }), nameOf(st, a), "banks");
+  addEvent(s, t, renderBi(msg("history.returnGuarantee.1", { bill: { docType: "BL" }, agent: agentIs(st, s), bank: { org: g.bank ?? "", owns: true, or: msg("lead.planOf.89", { owns: { org: s.importer, owns: true } }) }, ref: { code: `${refIn(g.ref)}` }, imp: { org: s.importer } }), { st, s }), nameOf(st, a), "banks");
   audit(st, a, wsOf(st, a.org), renderBi(msg("audit.returnGuarantee.1", { bill: { docType: "BL" }, id: { code: `${s.id}` }, ref: { code: `${refIn(g.ref)}` } }), { st, s }));
   // (the act whole in each title; the line what it was for and what follows)
   // (the agent hears it from the act table: guarantee.handIn)

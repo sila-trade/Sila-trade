@@ -3,7 +3,7 @@ import { fmtDate } from "../format";
 import { APPROVED_BODIES } from "./agency";
 import { eblBill, originGroup } from "./catalog";
 import { appointStage } from "./checklist-words";
-import { agentOf, availableFrom, deliveredAgainst, dueOf, isAsk, isDeclared, isLater, isOpen, isOverdue, reusedHere, waitsFor } from "./engine";
+import { agentIs, agentOf, agentPartOf, availableFrom, deliveredAgainst, dueOf, isAsk, isDeclared, isLater, isOpen, isOverdue, reusedHere, waitsFor } from "./engine";
 import { laterWords, notYet } from "./item-words";
 import { type Actor, canAskForOrder } from "./policy";
 import { agencyOf, isApproval } from "./process";
@@ -51,7 +51,6 @@ export function sheetWords(st: State, s: Shipment, it: ChecklistItem, a: Actor, 
   const after = later && (waitsFor(it, s) || !from || !isLater(it, s, now)) ? laterWords(it, s, st, true) : undefined;
   const doc = rowDoc(st, it);
   const day = (iso: string | undefined) => b(fmtDate(iso, "en"), fmtDate(iso, "ar"));
-  const brokerName = st.orgs[s.broker ?? ""]?.short ?? b("the broker", "المخلّص");
 
   // how whoever owes it gets it, before it reaches the file: as "you" (the reader owes it) and as a third person
   const group = originGroup(s.origin.country);
@@ -118,15 +117,15 @@ export function sheetWords(st: State, s: Shipment, it: ChecklistItem, a: Actor, 
   const youDo = fragment(msg("sheet.youDo", { act: { text: how.you }, submit }));
   // who uses it next, and for what
   const declares = brokerIsMe ? b("You declare with it in the customs system", "تقدّمون البيان بموجبه في النظام الجمركي") : fragment(msg("sheetWords.sheetWords.1", { brokerName: { org: s.broker ?? "", or: msg("part.broker") } }), { st });
-  const agentIs = (s.agent && st.orgs[s.agent]?.short) || agentOf(st, s);
+  const agentV = agentIs(st, s);
   const uses: Partial<Record<string, Bi>> = {
     // a sea waybill or a bill surrendered at origin is never handed in: the agent releases on the consignee's identity or
     // the origin office's word
     // (to the agent the file names, or the one its bill makes it: the forwarder's at the port under its house bill, run I)
-    BL: eblHere ? renderBi(msg("sheetWords.sheetWords.2", { doc: { docType: "DO" }, agentIs: { text: agentIs } }))
-      : s.billKind === "swb" || telexRelease(s) ? renderBi(msg("sheetWords.sheetWords.3", { doc: { docType: "DO" }, agentIs: { text: agentIs }, against: { text: against } }))
-      : brokerIsMe ? renderBi(msg("sheetWords.sheetWords.4", { doc: { docType: "DO" }, agentIs: { text: agentIs } })) : fragment(msg("sheetWords.sheetWords.5", { doc: { docType: "DO" }, brokerName: { text: brokerName }, agentIs: { text: agentIs } })),
-    EBL: renderBi(msg("sheetWords.sheetWords.2", { doc: { docType: "DO" }, agentIs: { text: agentIs } })),
+    BL: eblHere ? renderBi(msg("sheetWords.sheetWords.2", { doc: { docType: "DO" }, agentIs: agentV }), { st })
+      : s.billKind === "swb" || telexRelease(s) ? renderBi(msg("sheetWords.sheetWords.3", { doc: { docType: "DO" }, agentIs: agentV, against: { text: against } }), { st })
+      : brokerIsMe ? renderBi(msg("sheetWords.sheetWords.4", { doc: { docType: "DO" }, agentIs: agentV }), { st }) : fragment(msg("sheetWords.sheetWords.5", { doc: { docType: "DO" }, brokerName: { org: s.broker ?? "", or: msg("part.broker") }, agentIs: agentV }), { st }),
+    EBL: renderBi(msg("sheetWords.sheetWords.2", { doc: { docType: "DO" }, agentIs: agentV }), { st }),
     DO: fragment(msg("sheetWords.sheetWords.7", { declares: { text: declares }, arrivalAt: { text: modeTerms(s.mode).arrivalAt } })),
     CMR: b("Presented at the border post when the truck arrives", "يُقدَّم في المنفذ البري عند وصول الشاحنة"),
     PRE: b("The truck clears the border without waiting", "تعبر الشاحنة المنفذ دون انتظار"),
@@ -212,7 +211,7 @@ export function sheetWords(st: State, s: Shipment, it: ChecklistItem, a: Actor, 
     // in place of the one asked (the line abroad, by default, until its agent at the port is named: the broker had no
     // way to name it, 9 November)
     askAgent: it.type === "DO" && open && !docIn(it) && canAskForOrder(s, a)
-      ? it.owner === s.agent ? b("Ask another agent for it", "اطلبوه من وكيل آخر") : renderBi(msg("sheetWords.sheetWords.25", { agentName: { text: agentName } }))
+      ? it.owner === s.agent ? b("Ask another agent for it", "اطلبوه من وكيل آخر") : renderBi(msg("sheetWords.sheetWords.25", { agentName: { org: "", or: agentPartOf(st, s) } }), { st })
       : undefined,
   };
 }

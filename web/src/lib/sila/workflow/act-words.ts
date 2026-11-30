@@ -28,7 +28,7 @@ import { awaitsVerification, bankJoined, bankKeepsGoods, byLink, canReclassify, 
 import { kwDay, sentences } from "../../format";
 import { amendmentWaiting, shippedOn, shipped as transportIn } from "../engine";
 import { datesInOrder, departureCome } from "../arrival";
-import { isAsk, agentOf, agentRoleOf, issuerOf, UNNAMED_AGENT, AGENT_ISSUES, reusedHere, suppliersOf, deliveredAgainst, askedRecently, CHECK, dueOf, isActionable, rowSender, isDeclared, isDueSoon, isOpen, isOverdue, momentPassed, namedParties, openedSinceAsked, releaseOf, remindedToday, transportDoc, underHouseBill, partiesOf } from "../engine";
+import { isAsk, agentOf, agentIs, agentPartOf, agentRoleOf, issuerOf, UNNAMED_AGENT, AGENT_ISSUES, reusedHere, suppliersOf, deliveredAgainst, askedRecently, CHECK, dueOf, isActionable, rowSender, isDeclared, isDueSoon, isOpen, isOverdue, momentPassed, namedParties, openedSinceAsked, releaseOf, remindedToday, transportDoc, underHouseBill, partiesOf } from "../engine";
 import { atCustoms } from "../policy";
 import { CUSTOMS } from "../gov";
 
@@ -253,7 +253,7 @@ const ACT_BODY: Record<string, (st: St, s: Shipment, now: number) => Msg | Msg[]
     if (!g || !s.agent || !deliveredOnGuarantee(s)) { const sent = originalsSending(s), from = originalsOwed(st, s)?.from ?? s.exporter;
       if (!sent || throughBanks(s)) return undefined;
       return msg("plan.originals.receive.body", { name: { org: from, role: true }, courier: { code: sent.courier?.trim() || "none" }, day: { date: sent.at }, ref: { code: sent.ref?.trim() || "none" },
-        broker: { org: s.broker ?? s.importer, role: true }, order: { docType: "DO" }, agent: { text: (s.agent ? st.orgs?.[s.agent]?.short : undefined) ?? agentOf(st as never, s) } }); }
+        broker: { org: s.broker ?? s.importer, role: true }, order: { docType: "DO" }, agent: agentIs(st as never, s) }); }
     const from = originalsOwed(st, s)?.from ?? s.exporter, sent = originalsSending(s);
     const where = sent ? msg("lead.planOf.215", { name: { org: from, role: true }, courier: { code: sent.courier ?? "" }, day: { date: sent.at } }) : msg("lead.planOf.216", { name: { org: from, role: true } });
     return msg("lead.planOf.219", { agent: { org: s.agent, role: true }, bank: { org: g.bank ?? s.bank ?? s.importer, owns: true }, ref: { code: g.ref }, where: { msg: where } }); },
@@ -583,7 +583,7 @@ function fileCondition(st: St, s: Shipment, org: string): LeadWords | undefined 
       const why = down.reason ? msg("lead.planOf.76", { part2: { text: { en: down.reason, ar: down.reason } } }) : undefined, also = (m: Msg) => ({ ...(why ? { body: why } : {}), also: [m] });
       if (down.as === "agent") { const of = agentOf(st, s);
         return { tone: "do", fix: "agent", row: left.key, title: msg("plan.turnedDown", { org: { org: down.org }, doc: { docType: left.type } }),
-          ...also(underHouseBill(st, s) ? msg("lead.planOf.625", { agentOf: { text: of } }) : msg("lead.planOf.626", { agentOf: { text: { en: of.en.replace(/^the /, ""), ar: of.ar } } })) }; }
+          ...also(underHouseBill(st, s) ? msg("lead.planOf.625", { agentOf: { msg: agentPartOf(st, s) } }) : msg("lead.planOf.626", { agentOf: { text: { en: of.en.replace(/^the /, ""), ar: of.ar } } })) }; }
       if (org === s.exporter) return { tone: "do", fix: "carrier", row: left.key,
         title: down.as === "line" ? msg("plan.turnedDown", { org: { org: down.org }, doc: { docType: left.type } }) : msg("plan.turnedDownBooking", { org: { org: down.org } }),
         ...also(msg(down.as === "line" ? "lead.planOf.630" : "lead.planOf.631")) };
@@ -987,7 +987,7 @@ function leadWordsOf(st: St, s: Shipment, now: number, org: string, l: ReturnTyp
       if (r && AGENT_ISSUES.includes(r.type) && (org === s.broker || org === s.importer) && !fromQuestion(r)) { const by = agentOf(st, s);
         // (a delivery order on a paper bill: what it is issued against and who holds the originals; D451, D500)
         const against = r.type === "DO" ? doAgainstWords(st as never, s, org) : undefined, collect = msg("lead.planOf.702", { part2: { text: { en: upperFirst(by.en), ar: by.ar } } });
-        return { tone: "do", title: msg("lead.planOf.700", { doc: { docType: r.type }, givenBy: { text: by } }),
+        return { tone: "do", title: msg("lead.planOf.700", { doc: { docType: r.type }, givenBy: { msg: agentPartOf(st, s) } }),
           body: against ? msg("plan.two", { a: { msg: collect }, b: { msg: msg("notice.applyRules.2", { note: { text: against, clause: true } }) } }) : collect }; } }
     // (the broker asked declined the shipment: who declined it leads the act that replaces it, its reason first; the
     // forwarder names another, the importer appoints another; R15)
@@ -1089,7 +1089,7 @@ function leadWordsOf(st: St, s: Shipment, now: number, org: string, l: ReturnTyp
   if (mine && l.act.act.id === "declaration.approve" && l.act.on.length === 1 && l.act.on[0] === "in:DO") {
     const prepared = declStage(s) === "draft", came = !!actsNow(st, s, now).events?.has("arrived");
     const doWaits = msg("plan.do.waits", { arrived: { key: came ? "yes" : "no" }, against: { text: deliveredAgainst(s, st) }, eta: { date: s.eta } });
-    const agentName = { text: (s.agent ? st.orgs?.[s.agent]?.short : undefined) ?? agentOf(st, s) };
+    const agentName = agentIs(st, s);
     return { tone: "wait", title: msg(prepared ? "lead.planOf.558" : "lead.planOf.535", { order: { docType: "DO" } }),
       body: msg(prepared ? (came ? "lead.planOf.559" : "lead.planOf.560") : "lead.planOf.536", { order: { docType: "DO" }, agentName, doWaits: { msg: doWaits } }) };
   }
@@ -1200,7 +1200,7 @@ const originalsSentNews = (st: St, s: Shipment): Form | undefined => {
  * given meanwhile, else the broker is given one, endorsed, to collect the delivery order. */
 export const billsInLine = (st: Partial<Pick<State, "orgs">>, s: Shipment): Msg => {
   const agent = s.agent && st.orgs?.[s.agent] ? st.orgs[s.agent].short : agentOf(st as never, s);
-  return guaranteeOut(s) ? msg("notice.receiveBills.3", { imp: { org: s.importer }, agent: { text: agent } })
+  return guaranteeOut(s) ? msg("notice.receiveBills.3", { imp: { org: s.importer }, agent: agentIs(st as never, s) })
     : msg("notice.receiveBills.4", { imp: { org: s.importer, role: true }, agent: { text: { en: agent.en.replace(/\.$/, ""), ar: agent.ar.replace(/\.$/, "") } }, order: { docType: "DO" } });
 };
 /** The shipment a brokerage is asked to clear, for its request's e-mail: its goods, and from whom. */
@@ -1377,8 +1377,7 @@ const DONE: Record<string, (s: Shipment, st: St, to: string, by: string, now?: n
   "guarantee.toBank": (s, st, to) => {
     const g = guaranteeOf(s), bank = g?.bank;
     if (!g || !bank || to !== bank || !st.orgs?.[bank] || !remindable(st as never, s, bank)) return null;
-    const agent = s.agent ? { ...shortOf(st, s.agent), org: s.agent } : agentOf(st as never, s);
-    return { title: msg("notice.returnGuaranteeToBank.1", { imp: { org: s.importer }, file: { code: s.id } }), body: msg("notice.returnGuaranteeToBank.2", { bill: { docType: "BL" }, ref: { code: `${g.ref}` }, part2: { text: agent } }), mail: "update" };
+    return { title: msg("notice.returnGuaranteeToBank.1", { imp: { org: s.importer }, file: { code: s.id } }), body: msg("notice.returnGuaranteeToBank.2", { bill: { docType: "BL" }, ref: { code: `${g.ref}` }, part2: agentIs(st as never, s) }), mail: "update" };
   },
   "guarantee.cancel": (s, st, to, by) => {
     const g = guaranteeOf(s);

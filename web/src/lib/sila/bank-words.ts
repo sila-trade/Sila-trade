@@ -6,7 +6,7 @@ import { clock } from "./env";
 import { actName, actTo, adviceLine, adviceTotal, callsOnFile, chargesOnImporter, creditNames, creditOf, dueFrom, eblWithPresentation, eucp, financedBy, goodsInstructionWhat, importerAsk, type ImporterAsk, instructionWhat, maturityOf, nextActs, payByOf, presentationDue, presentBy, proformaPending, protestOnReturn, requestName, shortAsked, shortDue, shortIn, shortList, shortOwed, tenorText, type TermRow, titleBankStep, titleNextNow, unpaidAdvice, unpaidInstruction, unpaidInstructionKind } from "./bank";
 import { billAmendingDoc, billIssuer, eblActive, eblHolderOf, eblOf, eblOnFile, eblStage, guaranteeBank, guaranteeGivenBack, guaranteeLine, guaranteeOf, guaranteeStage, holdsActiveEbl, surrenderAsk } from "./bills";
 import { docAs, docOn, billOfTitle, CARRIAGE_TYPES, itemsNamed } from "./catalog";
-import { agentOf, isOpen, orderBill, transportDoc } from "./engine";
+import { agentIs, isOpen, orderBill, transportDoc } from "./engine";
 import { orderAwaited } from "./stage";
 import { certsToBank } from "./originals";
 import { bankJoined, billNotHeld, canPresentNow, mustRegister, saleBeforeRelease, unpaidEnded, type Actor } from "./policy";
@@ -42,7 +42,6 @@ export function goodsAtBankWords(st: Pick<State, "orgs" | "docs"> & Partial<Pick
   const endorse = tr ? orderBill(tr, s) : billOfTitle(s);
   // the goods taken first against this bank's own shipping guarantee: where it stands, said once (bills.ts)
   const guar = guaranteeBank(s) === org && !!guaranteeStage(s) ? guaranteeLine(st, s, org) : undefined;
-  const agent = (s.agent && st.orgs[s.agent]?.short) || agentOf(st, s);
   const body = holdReleased(s) ? undefined
     // (under Murabaha the goods are the bank's until it sells them: released once sold)
     : !saleBeforeRelease(s) && !ended ? renderBi(msg("bank.goodsAtBankWords.1", { imp0: { org: s.importer } }), { st })
@@ -61,9 +60,8 @@ export function goodsAtBankWords(st: Pick<State, "orgs" | "docs"> & Partial<Pick
     // the parties)
     : (() => {
       const fin = financingGranted(s) ? financingKind(s) : undefined;
-      const once = s.payment === "lc" ? (fin === "trust_receipt" ? b("signed your trust receipt", "توقيعها إيصال الأمانة لديكم") : fin === "murabaha" ? b("agreed your Murabaha sale", "موافقتها على بيع المرابحة") : b("settled under the credit", "تسويتها بموجب الاعتماد"))
-        : s.collection === "da" ? b("accepted the draft", "قبولها الكمبيالة") : b("paid", "سدادها");
-      return renderBi(msg("bank.release.usual", { imp: { text: imp }, once: { text: once }, endorse: { key: endorse ? "yes" : "no" }, bl: { docType: "BL" }, guar: { key: guar ? "yes" : "no" }, agent: { text: agent }, guarLine: { text: guar ?? b("", "") }, land: { key: s.mode === "land" ? "yes" : "no" }, do: { docType: "DO" } }));
+      const once = s.payment === "lc" ? (fin === "trust_receipt" ? "trustReceipt" : fin === "murabaha" ? "murabaha" : "credit") : s.collection === "da" ? "da" : "paid";
+      return renderBi(msg("bank.release.usual", { imp: { text: imp }, once: { key: once }, endorse: { key: endorse ? "yes" : "no" }, bl: { docType: "BL" }, guar: { key: guar ? "yes" : "no" }, agent: agentIs(st, s), guarLine: { text: guar ?? b("", "") }, land: { key: s.mode === "land" ? "yes" : "no" }, do: { docType: "DO" } }), { st });
     })();
   return {
     ended, endorse,
@@ -143,7 +141,8 @@ export function setAtBankWords(st: Readable, s: Shipment, set: BankSet, org: str
     sub: set.to ? undefined : s.bank ? credit ? renderBi(msg("bank.setAtBankWords.1", { bank: { org: s.bank }, imp: { org: s.importer, owns: true } }), { st })
         : renderBi(msg("bank.setAtBankWords.2", { bank: { org: s.bank }, imp: { org: s.importer, owns: true } }), { st })
       : renderBi(msg("bank.setAtBankWords.unnamed", { named: { key: s.importer && st.orgs[s.importer] ? "yes" : "no" }, imp: { org: s.importer }, credit: { key: credit ? "yes" : "no" } }), { st }),
-    presentedTo: toBank(st, s, { org: set.to ?? "" }),
+    // (once it is presented: to the bank it went to; a set made for a bank outside Sila goes to none here)
+    presentedTo: set.to ? toBank(st, s, { org: set.to }) : undefined,
     presentedBy: both((l) => `${short(st, set.org)[l]}${set.through ? (l === "en" ? `, through ${set.through}` : `، عبر ${set.through}`) : ""}`),
     originalsSent: setOriginalsSent(set) ? renderBi(msg("bank.setAtBankWords.9", { courier: { code: `${setOriginalsSent(set)!.courier ?? ""}` } })) : undefined,
     // (under eUCP the presentation in Sila is received at once: the paper, if sent beside it, is its own step)
@@ -849,9 +848,8 @@ export function bankReleaseWords(st: Pick<State, "orgs">, s: Shipment) {
  * bank or not sent to it yet, the step that opens it says already.) */
 export function recordGuaranteeWords(st: Pick<State, "orgs" | "docs">, s: Shipment) {
   const bank = (s.bank && st.orgs[s.bank]?.short) || b("your bank", "بنككم");
-  const agent = (s.agent && st.orgs[s.agent]?.short) || agentOf(st, s);
   return {
-    body: renderBi(msg("bank.guarantee.body", { bl: { docType: "BL" }, bank: { text: { en: upperFirst(owns(bank.en)), ar: bank.ar } }, agent: { text: agent }, named: { key: s.agent ? "yes" : "no" }, do: { docType: "DO" } })),
+    body: renderBi(msg("bank.guarantee.body", { bl: { docType: "BL" }, bank: { text: { en: upperFirst(owns(bank.en)), ar: bank.ar } }, agent: agentIs(st, s), named: { key: s.agent ? "yes" : "no" }, do: { docType: "DO" } }), { st }),
     signTitle: renderBi(msg("bank.recordGuaranteeWords.1", { bank: { org: s.bank ?? "", or: msg("part.yourBank") } }), { st }),
   };
 }
@@ -863,7 +861,6 @@ export function recordGuaranteeWords(st: Pick<State, "orgs" | "docs">, s: Shipme
 export function returnGuaranteeWords(st: Pick<State, "orgs" | "docs">, s: Shipment, org: string): { title: Bi; body: Bi } | undefined {
   const g = guaranteeOf(s);
   if (!g) return undefined;
-  const agent = (s.agent && st.orgs[s.agent]?.short) || agentOf(st, s);
   if (guaranteeGivenBack(s) && org === g.bank) return { title: b("Record the shipping guarantee cancelled", "سجّلوا إلغاء الضمان الملاحي"),
     body: renderBi(msg("bank.returnGuaranteeWords.1", { ref: { code: `${g.ref}` } })) };
   if (guaranteeGivenBack(s)) return { title: b("Record the shipping guarantee returned", "سجّلوا إعادة الضمان الملاحي"),
@@ -871,7 +868,7 @@ export function returnGuaranteeWords(st: Pick<State, "orgs" | "docs">, s: Shipme
   return org === s.agent ? { title: b("Record the original bill of lading taken", "سجّلوا تسلّم أصل سند الشحن"),
     body: renderBi(msg("bank.returnGuaranteeWords.3", { bill: { docType: "BL" }, imp: { org: s.importer, or: msg("part.importer") }, bank: { org: g.bank ?? "", or: msg("part.bank"), owns: true }, ref: { code: `${g.ref}` } }), { st, s }) }
     : { title: b("Record the original bill of lading handed in", "سجّلوا تسليم أصل سند الشحن"),
-      body: renderBi(msg("bank.returnGuaranteeWords.4", { bill: { docType: "BL" }, agent: { text: agent }, bank: { org: g.bank ?? "", or: msg("part.bank"), owns: true }, ref: { code: `${g.ref}` } }), { st, s }) };
+      body: renderBi(msg("bank.returnGuaranteeWords.4", { bill: { docType: "BL" }, agent: agentIs(st, s), bank: { org: g.bank ?? "", or: msg("part.bank"), owns: true }, ref: { code: `${g.ref}` } }), { st, s }) };
 }
 
 /** Asking another bank for the credit, before one is issued (bank-space.tsx AnotherBank): the first bank's request is

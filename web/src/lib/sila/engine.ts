@@ -5,7 +5,7 @@ const batchWord = (n: number) => fragment(msg("word.batch", { n: { n } }));
 import type { Bi } from "../i18n";
 import { HOME } from "./home";
 import { clock, demoHash, digest, eblOn, fabricating, newId } from "./env";
-import { ORIGINALS_BILLS, dueWords, agentName, agentRole, docRef, hasAgent, eblBill, HOUSE_BILLS, approvedBody, APPROVED_BODIES, CARRIAGE_TYPES, TITLE_BILLS, SEA_BILLS, LADING_DOCS, transportRow, transportRowType, transportDocType, COUNTRY, DOC, docOn, entryKind, GCC, GMARK_LIST2, GOODS, incotermOf, MEAT_HS, nthOf, onList, originGroup, PAPER_TYPES, POSTS, RULES, sellerCarries, termsOf, TRANSPORT_ITEMS } from "./catalog";
+import { ORIGINALS_BILLS, dueWords, agentName, agentPart, agentRole, docRef, hasAgent, eblBill, HOUSE_BILLS, approvedBody, APPROVED_BODIES, CARRIAGE_TYPES, TITLE_BILLS, SEA_BILLS, LADING_DOCS, transportRow, transportRowType, transportDocType, COUNTRY, DOC, docOn, entryKind, GCC, GMARK_LIST2, GOODS, incotermOf, MEAT_HS, nthOf, onList, originGroup, PAPER_TYPES, POSTS, RULES, sellerCarries, termsOf, TRANSPORT_ITEMS } from "./catalog";
 import { agencyName, agencyRef, barredBy, dutyLine, hasRate, type KwLine, lineName, lineOf, nameFileGoods, tariffLines, tariffReady, toKwd } from "./tariff";
 import type { BlForm, BlKind, Check, ChecklistItem, Collection, Doc, DocType, Goods, ItemState, LedgerEvent, Line, Measure, Milestone, Mode, Org, Originals, Payment, Request, Rule, Shipment, Stage, State } from "./types";
 import { throughBanks } from "./types";
@@ -2918,6 +2918,11 @@ export function houseBillExpected(st: Pick<State, "docs" | "orgs">, s: Pick<Ship
 /** Who issues the file's delivery order at arrival, by role (catalog.ts agentName). */
 // (a forwarder's own bill counts as one before it is in: the agent it names is told so as the bill comes in, run J)
 export const agentOf = (st: Pick<State, "docs" | "orgs">, s: Pick<Shipment, "bl" | "checklist" | "mode"> & Partial<Pick<Shipment, "forwarder">>): Bi => agentName(s.mode, houseBillExpected(st, s));
+/** Who issues the file's delivery order, by role, as a message (agentOf's words). */
+export const agentPartOf = (st: Pick<State, "docs" | "orgs">, s: Pick<Shipment, "bl" | "checklist" | "mode"> & Partial<Pick<Shipment, "forwarder">>) => agentPart(s.mode, houseBillExpected(st, s));
+/** The file's agent as a message value: the company once the file names one, its part (agentOf) until then. */
+export const agentIs = (st: Pick<State, "docs" | "orgs">, s: Pick<Shipment, "bl" | "checklist" | "mode" | "agent"> & Partial<Pick<Shipment, "forwarder">>) =>
+  ({ org: s.agent ?? "", or: agentPart(s.mode, houseBillExpected(st, s)) });
 /** A step's or a row's party when the file doesn't name it yet: the carrier's agent, before the booking names one
  * (named for a reader by agentOf). */
 /**

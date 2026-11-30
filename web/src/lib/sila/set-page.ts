@@ -30,7 +30,7 @@ function atBankRows(st: State, s: Shipment, set: BankSet, org: string, a: Actor)
   if (!m || !set.to) return [];
   const w = m.words, bank = st.orgs[set.to]?.short, person = (id: string) => st.people[id]?.name;
   const out: Row[] = [];
-  out.push({ kind: "presented", heading: w.presentedTo, meta: { who: w.presentedBy, at: presentedOn(set) } });
+  out.push({ kind: "presented", heading: w.presentedTo!, meta: { who: w.presentedBy, at: presentedOn(set) } });
   if (setOriginalsSent(set)) out.push({ kind: "originals sent", heading: w.originalsSent!, meta: { who: st.orgs[s.exporter]?.short, ref: setOriginalsSent(set)!.ref || undefined, at: setOriginalsSent(set)!.at } });
   // (under eUCP the presentation in Sila is received at once: the paper, if sent beside it, is its own row)
   if (receivedOf(set)) out.push({ kind: "received", heading: w.received!, meta: { who: bank, ref: (!(eucp(st, s) && paperInOf(set)) && receivedOf(set)!.ref) || undefined, at: receivedOf(set)!.at } });

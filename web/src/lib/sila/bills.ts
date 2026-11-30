@@ -1,8 +1,7 @@
 import { msg, renderBi, fragment } from "./msg";
 import { type Bi } from "../i18n";
-import { fmtDate } from "../format";
 import { docsWithBank } from "./bank";
-import { agentOf, billsOut, originalsHandedIn, paperBills } from "./engine";
+import { agentIs, billsOut, originalsHandedIn, paperBills } from "./engine";
 import { billOn, billRow, billType } from "./catalog";
 import type { BankSet, Doc, Shipment, State } from "./types";
 import { throughBanks } from "./types";
@@ -90,7 +89,7 @@ export function originalsLine(st: Pick<State, "orgs" | "docs"> & { bankSets?: Ba
   const bill = billOn(s), bills = { en: bill.en.replace(/bill of lading$/, "bills of lading") };
   // (the importer reads "your bank"; another party, the importer's bank by name where its view keeps it)
   const bank = r === "importer" ? b("your bank", "بنككم") : nameOf(st, s.bank, fragment(msg("lead.planOf.89", { owns: { org: s.importer, owns: true, or: msg("part.importer") } }), { st }));
-  const agent = nameOf(st, s.agent, agentOf(st, s));
+  const agentV = agentIs(st, s);
   // (where they are, as the reader reads it: "you" to the one they are with or go to)
   const said = (where: string, you: boolean) => fragment(msg("bills.originals.where", { at: { key: where }, you: { key: you ? "yes" : "no" }, bill: { text: { en: bills.en, ar: bill.ar } }, bank: { text: bank }, imp: { org: s.importer, or: msg("part.importer") } }), { st });
   switch (at) {
@@ -100,7 +99,7 @@ export function originalsLine(st: Pick<State, "orgs" | "docs"> & { bankSets?: Ba
     // importer read "on their way" while the supplier's own page still said "Send the originals", audit of 15 November)
     case "toImporter": return said(s.originalsSent ? "sent" : "courier", r === "importer");
     case "importer": return said("importer", r === "importer");
-    case "agent": return r === "agent" ? fragment(msg("bills.originalsLine.2", { bill: { docType: billType(s) } }), { s }) : fragment(msg("bills.originalsLine.3", { bill: { docType: billType(s) }, agent: { text: agent } }), { s });
+    case "agent": return r === "agent" ? fragment(msg("bills.originalsLine.2", { bill: { docType: billType(s) } }), { s }) : fragment(msg("bills.originalsLine.3", { bill: { docType: billType(s) }, agent: agentV }), { st, s });
   }
 }
 
@@ -110,7 +109,7 @@ export function originalsWhere(st: Pick<State, "orgs" | "docs"> & { bankSets?: B
   if (!at) return undefined;
   const r = readerOf(s, org), imp = { org: s.importer ?? "", or: msg("part.importer") };
   const bank = { org: r === "importer" ? "" : s.bank ?? "", or: msg(r === "importer" ? "part.yourBank" : "part.bank") };
-  const agent = nameOf(st, s.agent, agentOf(st, s));
+  const agentV = agentIs(st, s);
   switch (at) {
     case "seller": return b("Not sent to the bank yet", "لم تُرسل إلى البنك بعد");
     case "toBank": return r === "bank" ? b("On their way to you", "في طريقها إليكم") : renderBi(msg("bills.originalsWhere.1", { bank }), { st });
@@ -119,7 +118,7 @@ export function originalsWhere(st: Pick<State, "orgs" | "docs"> & { bankSets?: B
     case "toImporter": return s.originalsSent ? (r === "importer" ? b("On their way to you", "في طريقها إليكم") : renderBi(msg("bills.originalsWhere.1", { bank: imp }), { st }))
       : r === "importer" ? b("Coming to you by courier", "تصلكم بالبريد السريع") : renderBi(msg("bills.originalsWhere.4", { imp: { org: s.importer, or: msg("part.importer") } }), { st });
     case "importer": return r === "importer" ? b("With you", "لديكم") : renderBi(msg("bills.originalsWhere.2", { bank: imp }), { st });
-    case "agent": return r === "agent" ? b("One handed in to you", "سُلّم إليكم أصل منها") : renderBi(msg("bills.originalsWhere.6", { agent: { text: agent } }));
+    case "agent": return r === "agent" ? b("One handed in to you", "سُلّم إليكم أصل منها") : renderBi(msg("bills.originalsWhere.6", { agent: agentV }), { st });
   }
 }
 
@@ -143,36 +142,33 @@ export const guaranteeBank = (s: Pick<Shipment, "guarantee">) => s.guarantee?.ba
 export function guaranteeLine(st: Pick<State, "orgs" | "docs">, s: Shipment, org: string): Bi | undefined {
   const g = s.guarantee, stage = guaranteeStage(s);
   if (!g || !stage) return undefined;
-  const bill = billOn(s);
   const r = readerOf(s, org);
-  const bank = r === "importer" ? (g.bank ? nameOf(st, g.bank, b("your bank", "بنككم")) : b("your bank", "بنككم")) : nameOf(st, g.bank, fragment(msg("lead.planOf.89", { owns: { org: s.importer, owns: true, or: msg("part.importer") } }), { st }));
-  const agent = nameOf(st, s.agent, agentOf(st, s));
-  const on = { en: fmtDate(g.on, "en"), ar: fmtDate(g.on, "ar") };
+  const agentV = agentIs(st, s);
   const bankV = { org: g.bank ?? "", or: r === "importer" ? msg("part.yourBank") : msg("lead.planOf.89", { owns: { org: s.importer, owns: true, or: msg("part.importer") } }) }, billV = { docType: billType(s) };
   // (the agent's part ends with the original in its hands and the guarantee given back: what the bank does after is not its)
   if (g.back && r === "agent") {
     return renderBi(msg("bills.guaranteeLine.2", { bill: billV, d: { date: g.back.at }, bank: { ...bankV, owns: true as const }, ref: { code: `${g.ref}` }, imp: { org: s.importer, or: msg("part.importer") } }), { st, s });
   }
   if (stage === "cancelled") {
-    return r === "bank" ? renderBi(msg("bills.guaranteeLine.3", { ref: { code: `${g.ref}` }, d: { date: g.cancelled!.at }, bill: billV, agent: { text: agent } }), { st, s })
-      : renderBi(msg("bills.guaranteeLine.4", { bank: bankV, ref: { code: `${g.ref}` }, d: { date: g.cancelled!.at }, bill: billV, agent: { text: agent } }), { st, s });
+    return r === "bank" ? renderBi(msg("bills.guaranteeLine.3", { ref: { code: `${g.ref}` }, d: { date: g.cancelled!.at }, bill: billV, agent: agentV }), { st, s })
+      : renderBi(msg("bills.guaranteeLine.4", { bank: bankV, ref: { code: `${g.ref}` }, d: { date: g.cancelled!.at }, bill: billV, agent: agentV }), { st, s });
   }
   if (stage === "returned") {
-    return r === "bank" ? fragment(msg("bills.guaranteeLine.5", { imp: { org: s.importer, or: msg("part.importer") }, ref: { code: `${g.ref}` }, d: { date: g.returned!.at }, bill: billV, agent: { text: agent } }), { st, s })
-      : r === "importer" ? renderBi(msg("bills.guaranteeLine.6", { ref: { code: `${g.ref}` }, bank: bankV, d: { date: g.returned!.at }, bill: billV, agent: { text: agent } }), { st, s })
-      : renderBi(msg("bills.guaranteeLine.7", { ref: { code: `${g.ref}` }, bank: bankV, d: { date: g.returned!.at }, bill: billV, agent: { text: agent } }), { st, s });
+    return r === "bank" ? fragment(msg("bills.guaranteeLine.5", { imp: { org: s.importer, or: msg("part.importer") }, ref: { code: `${g.ref}` }, d: { date: g.returned!.at }, bill: billV, agent: agentV }), { st, s })
+      : r === "importer" ? renderBi(msg("bills.guaranteeLine.6", { ref: { code: `${g.ref}` }, bank: bankV, d: { date: g.returned!.at }, bill: billV, agent: agentV }), { st, s })
+      : renderBi(msg("bills.guaranteeLine.7", { ref: { code: `${g.ref}` }, bank: bankV, d: { date: g.returned!.at }, bill: billV, agent: agentV }), { st, s });
   }
   if (stage === "handedIn") {
-    return r === "bank" ? renderBi(msg("bills.guaranteeLine.8", { bill: billV, agent: { text: agent }, d: { date: g.back!.at }, ref: { code: `${g.ref}` }, imp: { org: s.importer, or: msg("part.importer") } }), { st, s })
-      : r === "importer" ? renderBi(msg("bills.guaranteeLine.9", { bill: billV, agent: { text: agent }, d: { date: g.back!.at }, ref: { code: `${g.ref}` } }), { st, s })
-      : renderBi(msg("bills.guaranteeLine.10", { bill: billV, agent: { text: agent }, d: { date: g.back!.at }, ref: { code: `${g.ref}` }, imp: { org: s.importer, or: msg("part.importer") } }), { st, s });
+    return r === "bank" ? renderBi(msg("bills.guaranteeLine.8", { bill: billV, agent: agentV, d: { date: g.back!.at }, ref: { code: `${g.ref}` }, imp: { org: s.importer, or: msg("part.importer") } }), { st, s })
+      : r === "importer" ? renderBi(msg("bills.guaranteeLine.9", { bill: billV, agent: agentV, d: { date: g.back!.at }, ref: { code: `${g.ref}` } }), { st, s })
+      : renderBi(msg("bills.guaranteeLine.10", { bill: billV, agent: agentV, d: { date: g.back!.at }, ref: { code: `${g.ref}` }, imp: { org: s.importer, or: msg("part.importer") } }), { st, s });
   }
   if (stage === "delivered")
-    return r === "bank" ? fragment(msg("bills.guaranteeLine.11", { doc: { docType: "DO" }, agent: { text: agent }, ref: { code: `${g.ref}` }, on: { date: g.on }, bill: billV }), { st, s })
+    return r === "bank" ? fragment(msg("bills.guaranteeLine.11", { doc: { docType: "DO" }, agent: agentV, ref: { code: `${g.ref}` }, on: { date: g.on }, bill: billV }), { st, s })
       : r === "agent" ? renderBi(msg("bills.guaranteeLine.12", { doc: { docType: "DO" }, bank: { ...bankV, owns: true as const }, ref: { code: `${g.ref}` }, on: { date: g.on }, bill: billV }), { st, s })
-      : fragment(msg("bills.guaranteeLine.13", { doc: { docType: "DO" }, agent: { text: agent }, bank: { ...bankV, owns: true as const }, ref: { code: `${g.ref}` }, on: { date: g.on }, bill: billV }), { st, s });
-  return r === "bank" || r === "agent" ? renderBi(msg("bills.guarantee.stands", { bank: { text: bank, owns: true }, yours: { key: r === "bank" ? "yes" : "no" }, ref: { code: `${g.ref}` }, on: { text: on }, bill: { text: bill }, agent: { text: agent }, do: { docType: "DO" } }))
-    : fragment(msg("bills.guaranteeLine.14", { doc: { docType: "DO" }, agent: { text: agent }, bank: { ...bankV, owns: true as const }, ref: { code: `${g.ref}` }, on: { date: g.on }, bill: billV }), { st, s });
+      : fragment(msg("bills.guaranteeLine.13", { doc: { docType: "DO" }, agent: agentV, bank: { ...bankV, owns: true as const }, ref: { code: `${g.ref}` }, on: { date: g.on }, bill: billV }), { st, s });
+  return r === "bank" || r === "agent" ? renderBi(msg("bills.guarantee.stands", { bank: { ...bankV, owns: true as const }, yours: { key: r === "bank" ? "yes" : "no" }, ref: { code: `${g.ref}` }, on: { date: g.on }, bill: billV, agent: agentV, do: { docType: "DO" } }), { st, s })
+    : fragment(msg("bills.guaranteeLine.14", { doc: { docType: "DO" }, agent: agentV, bank: { ...bankV, owns: true as const }, ref: { code: `${g.ref}` }, on: { date: g.on }, bill: billV }), { st, s });
 }
 
 // ---- the eBL: whether the file has one, where it stands and who holds it, one answer each (docs/build/FACTS-PLAN.md;

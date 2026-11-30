@@ -1,7 +1,7 @@
 import { msg, renderBi, fragment } from "./msg";
 import { type Bi, listBi } from "../i18n";
 import { readField, isBill } from "./catalog";
-import { agentOf, isOpen, underHouseBill } from "./engine";
+import { agentPartOf, isOpen, underHouseBill } from "./engine";
 import { laterWords } from "./item-words";
 import { bodyShort, type BodyId } from "./law";
 import { partyLabel } from "./plan";
@@ -103,7 +103,7 @@ export function checklistHeadWords(st: Pick<State, "orgs">, s: Shipment, { in: n
 }
 
 /** Asking the party that issues a document for it (a document customs asked for again, or one to add to the list). */
-export const askForWords = (st: Pick<State, "orgs">, by: string | undefined): Bi => renderBi(msg("sheetWords.sheetWords.25", { agentName: { text: short(st, by, b("the supplier", "المورد")) } }));
+export const askForWords = (st: Pick<State, "orgs">, by: string | undefined): Bi => renderBi(msg("sheetWords.sheetWords.25", { agentName: { org: by ?? "", or: msg("part.supplier") } }), { st });
 /** Asking each company a document good to add would come from (several suppliers, each for its own goods). */
 export const askEachForWords = (st: Pick<State, "orgs">, by: string[]): Bi => {
   if (by.length < 2) return askForWords(st, by[0]);
@@ -133,7 +133,7 @@ export function readToConfirmWords(st: Pick<State, "orgs" | "docs">, r: { field:
 }
 
 /** Naming the agent at arrival that issues the delivery order. */
-export const nameAgentWords = (st: Pick<State, "docs" | "orgs">, s: Pick<Shipment, "mode" | "bl" | "checklist">): Bi => { const as = agentOf(st, s); return renderBi(msg("checklist.nameAgentWords.1", { as: { text: as } })); };
+export const nameAgentWords = (st: Pick<State, "docs" | "orgs">, s: Pick<Shipment, "mode" | "bl" | "checklist">): Bi => renderBi(msg("checklist.nameAgentWords.1", { as: { msg: agentPartOf(st, s) } }));
 /** The agent picker's heading on the delivery order's row: the carrier's agent, or the forwarder's under its house bill. */
 // (by the file's mode: a file by road read "the shipping line's agent at the port of discharge")
 export const agentPickerWords = (st: Pick<State, "docs" | "orgs">, s: Pick<Shipment, "mode" | "bl" | "checklist">): Bi =>

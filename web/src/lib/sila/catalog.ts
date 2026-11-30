@@ -245,10 +245,10 @@ export const hasAgent = (m: Mode): m is "sea" | "air" => m !== "land";
  * airline's cargo agent at the airport) or, under a forwarder's house bill, the forwarder's own agent there, which takes
  * the goods from the carrier against the master bill and releases them against the house bill (engine.ts underHouseBill).
  */
-export const agentName = (m: Mode, house = false): Bi => (house
+export const agentPart = (m: Mode, house = false) => msg("part.agent", { as: { key: house ? "house" : m === "air" ? "air" : "sea" },
   // (by road, the carrier's agent where the goods cross: no port to name)
-  ? houseAgentName(m)
-  : AGENT_NAME[m === "air" ? "air" : "sea"]);
+  houseAgent: { text: houseAgentName(m) } });
+export const agentName = (m: Mode, house = false): Bi => fragment(agentPart(m, house));
 /** The agent's role on a file, as a party list names it: the line's shipping agent at a port, the airline's cargo agent at the airport. */
 /** The carrier's agent where the goods arrive, by mode (mode-words.ts: one vocabulary). */
 export const agentRole = (m: Mode): Bi => modeTerms(m).agent;

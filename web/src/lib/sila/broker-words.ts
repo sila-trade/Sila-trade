@@ -2,7 +2,7 @@ import { countOf, msg, renderBi, fragment, counted } from "./msg";
 import type { Bi } from "../i18n";
 import { HOME } from "./home";
 import { itemsNamed } from "./catalog";
-import { agentOf, beingPrepared, cmpDate, declarationOf, declStage, isActionable, isOpen, owedNow, releaseOf, stage } from "./engine";
+import { agentPartOf, beingPrepared, cmpDate, declarationOf, declStage, isActionable, isOpen, owedNow, releaseOf, stage } from "./engine";
 import { docsWithBank } from "./bank";
 import type { Mandate, Me, Shipment, State } from "./types";
 import { sentBack } from "./rows";
@@ -37,9 +37,8 @@ export function declarationStatusWords(s: Shipment, { licensed, held, toPrepare,
 
 /** By sea and air the customs system files it against the delivery order, which the agent at arrival issues. */
 export const deliveryOrderFirstWords = (st: Pick<State, "docs" | "orgs">, s: Pick<Shipment, "mode" | "bl" | "checklist">, arrived = false): Bi => {
-  const a = agentOf(st, s);
   // (once the goods are in, the order is the agent's to issue now: no "when the goods arrive")
-  return renderBi(msg("broker.doFirst", { do: { docType: "DO" }, agent: { text: a }, arrived: { key: arrived ? "yes" : "no" } }));
+  return renderBi(msg("broker.doFirst", { do: { docType: "DO" }, agent: { msg: agentPartOf(st, s) }, arrived: { key: arrived ? "yes" : "no" } }));
 };
 
 /** The release, on the broker's sheet: the importer marks it, its goods and its file to close (the owner, 6 November). */
