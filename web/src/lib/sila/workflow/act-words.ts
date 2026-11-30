@@ -636,8 +636,9 @@ function collectionEnded(st: St, s: Shipment, org: string, w: LeadWords, l: Retu
   const x = setAtBank(st, s), acts = x ? actsOf(x) ?? [] : [], last = acts.at(-1);
   if (!x || !last) return undefined;
   const ref = { code: last.ref?.trim() || "none" }, protest = (last.protested || instructionKind(x) === "protest" || (!instructionOf(x) && !!s.collectionTerms?.protest));
-  const protested = last.protested ? renderBi(msg("plan.protested", { da: { key: s.collection === "da" ? "yes" : "no" } })) : undefined;
-  const protestedEn = { text: protested ? { en: " " + protested.en, ar: " " + protested.ar } : { en: "", ar: "" } };
+  const protested = !!last.protested;
+  // (the protest, where there was one: its own sentence after the day)
+  const protestedEn = { protested: { key: protested ? "yes" : "no" }, protest: { msg: msg("plan.protested", { da: { key: s.collection === "da" ? "yes" : "no" } }) } };
   // (the accepted draft back with the seller, unpaid at maturity: the importer took the documents, and the goods, on its
   // acceptance; the seller's claim on the draft is pursued outside Sila)
   if (last.kind === "returned" && acts.some((k) => k.kind === "dishonoured")) {
@@ -652,14 +653,13 @@ function collectionEnded(st: St, s: Shipment, org: string, w: LeadWords, l: Retu
     if (org === s.exporter) {
       if (w.tone !== "done") return undefined;
       const live = eblHolderOf(eblLive(st, s)) === org;
-      return { tone: "fix", offline: true, title: msg("lead.planOf.301", { at: { org: x.to! } }), body: msg("lead.planOf.305", { part2: { text: last.ref ? ((r) => ({ en: r.en + " ", ar: r.ar + " " }))(renderBi(msg("lead.planOf.846", { ref: { code: last.ref } }))) : { en: "", ar: "" } }, day: { date: last.at }, protestedEn, name: { org: s.importer },
-        eblLive: { text: live ? { en: " You hold the eBL again. If the sale is off, ask the line for paper originals in its place, so the file can be closed.", ar: " وعاد سند الشحن الإلكتروني إليكم. وإن أُلغي البيع فاطلبوا من الخط أصولاً ورقية بدلاً منه، ليمكن إغلاق الملف." } : { en: "", ar: "" } } }) };
+      return { tone: "fix", offline: true, title: msg("lead.planOf.301", { at: { org: x.to! } }), body: msg("lead.planOf.305", { ref, day: { date: last.at }, ...protestedEn, name: { org: s.importer }, live: { key: live ? "yes" : "no" } }) };
     }
     const title = msg("plan.collection.over", { kind: { key: "returned" }, bank: { org: x.to! }, seller: { org: s.exporter } });
-    if (bankKeepsGoods(st, s)) return { ...w, tone: "wait", title, body: msg("lead.planOf.129", { ref, day: { date: last.at }, protestedEn }) };
+    if (bankKeepsGoods(st, s)) return { ...w, tone: "wait", title, body: msg("lead.planOf.129", { ref, day: { date: last.at }, ...protestedEn }) };
     const holder = eblHolderOf(eblLive(st, s));
-    if (holder) return { ...w, tone: w.tone === "do" ? "do" : "wait", title, body: msg("lead.planOf.130", { ref, day: { date: last.at }, protestedEn, offWhenEbl: { text: renderBi(msg("plan.collection.offWhenEbl", { who: { key: holder === s.exporter ? "seller" : holder === s.bank ? "bank" : "other" }, holder: { org: holder, role: true } }), { st, s }) } }) };
-    return { ...w, tone: w.tone === "do" ? "do" : "wait", title, body: msg("lead.planOf.131", { ref, day: { date: last.at }, protestedEn }) };
+    if (holder) return { ...w, tone: w.tone === "do" ? "do" : "wait", title, body: msg("lead.planOf.130", { ref, day: { date: last.at }, ...protestedEn, offWhenEbl: { text: renderBi(msg("plan.collection.offWhenEbl", { who: { key: holder === s.exporter ? "seller" : holder === s.bank ? "bank" : "other" }, holder: { org: holder, role: true } }), { st, s }) } }) };
+    return { ...w, tone: w.tone === "do" ? "do" : "wait", title, body: msg("lead.planOf.131", { ref, day: { date: last.at }, ...protestedEn }) };
   }
   // (released to another party the seller named, the importer out of it)
   if (org === s.importer && acts.some((k) => k.kind === "delivered") && !instructionOf(x)?.drawee)
