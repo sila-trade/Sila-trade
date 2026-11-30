@@ -10,11 +10,11 @@ const b = (en: string, ar: string): Bi => ({ en, ar });
 /** A new version of a document on the file. */
 export const newVersionWords = (doc: Bi): Bi => renderBi(msg("upload.newVersionWords.1", { doc: { text: doc } }));
 /** What the new version replaces: whoever had the old one gets it. */
-export const replacesWords = (number: string, version: number): Bi => renderBi(msg("upload.replacesWords.1", { number: { code: `${number}` }, version: { code: `${version}` } }));
+export const replacesWords = (number: string, version: number): Bi => renderBi(msg("upload.replacesWords.1", { number: { code: `${number}` }, version: { n: version } }));
 /** The example file the demo offers in place of an upload. */
 export const exampleFileWords = (doc: Bi): Bi => renderBi(msg("upload.exampleFileWords.1", { doc: { text: doc, noun: true } }));
 /** Several pictures chosen as one document's pages. */
-export const pagesWords = (n: number): Bi => fragment(msg("upload.pagesWords.1", { n: { code: `${n}` } }));
+export const pagesWords = (n: number): Bi => fragment(msg("upload.pagesWords.1", { n: { n: n } }));
 /** The document, for the file it goes on (the signing window's title). */
 export const docForFileWords = (doc: Bi, id: string): Bi => fragment(msg("upload.docForFileWords.1", { doc: { text: doc }, id: { code: `${id}` } }));
 /** Another party's document, added as received outside Sila: recorded as added for it, not signed by it. */

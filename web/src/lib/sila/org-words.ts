@@ -18,7 +18,7 @@ const list = (xs: string[]) => b(listIn(xs, "en", { and: false }), listIn(xs, "a
 
 // registering
 /** The password still too short, as typed. */
-export const passwordShortWords = (n: number): Bi => fragment(msg("orgWords.top.1", { n: { code: `${n}` } }));
+export const passwordShortWords = (n: number): Bi => fragment(msg("orgWords.top.1", { n: { n: n } }));
 /** A broker invited an importer, to be appointed by it. */
 export const invitedToAppointWords = (broker: string): Bi => fragment(msg("orgWords.top.2", { broker: { code: `${broker}` } }));
 /** An importer invited a brokerage it names (the demo's invitation). */

@@ -95,7 +95,7 @@ export function checklistHeadWords(st: Pick<State, "orgs">, s: Shipment, { in: n
   // (the documents to send, and those the broker asked about that wait on the importer's answer: checklist-card.ts)
   const sends = mineNow - answering;
   return {
-    count: open ? fragment(msg("checklist.checklistHeadWords.1", { n: { code: `${n}` }, length: { code: `${s.checklist.length}` } })) : b("All in", "كلها مقدّمة"),
+    count: open ? fragment(msg("checklist.checklistHeadWords.1", { n: { n: n }, length: { n: s.checklist.length } })) : b("All in", "كلها مقدّمة"),
     toConfirm: fragment(msg("checklist.checklistHeadWords.2", { toConfirm: { code: `${toConfirm}` } })),
     mineNow: listBi([...(sends ? [fragment(msg("checklist.checklistHeadWords.3", { mineNow: { code: `${sends}` } }))] : []),
       ...(answering ? [fragment(msg("checklist.checklistHeadWords.5", { n: { code: `${answering}` } }))] : [])]),

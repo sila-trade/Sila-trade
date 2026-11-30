@@ -729,7 +729,7 @@ export function comingToBankWords(st: Pick<State, "docs" | "orgs">, s: Shipment)
   const how = comingAsReadyWords(partyNamed(st, s.exporter), lc);
   return {
     title: lc ? b("Documents under the credit", "المستندات بموجب الاعتماد") : b("Documents for collection", "مستندات التحصيل"),
-    sub: renderBi(msg("bank.comingToBankWords.1", { inNow: { code: `${inNow}` }, length: { code: `${calls.length}` }, how: { text: how } })),
+    sub: renderBi(msg("bank.comingToBankWords.1", { inNow: { code: `${inNow}` }, length: { n: calls.length }, how: { text: how } })),
   };
 }
 
@@ -742,7 +742,7 @@ export function setCardSub(st: Pick<State, "docs">, s: Shipment): Bi {
 }
 
 /** Making a set: how many of the file's documents are picked. */
-export const pickedOf = (n: number, of: number): Bi => renderBi(msg("bank.setCardSub.1", { n: { code: `${n}` }, same: { code: `${of}` } }));
+export const pickedOf = (n: number, of: number): Bi => renderBi(msg("bank.setCardSub.1", { n: { n: n }, same: { code: `${of}` } }));
 
 /** Making a set: a document the credit calls for, by its reference. */
 export const calledForBy = (ref: string): Bi => renderBi(msg("bank.setCardSub.2", { ref: { code: `${ref}` } }));
@@ -769,14 +769,14 @@ export function setPageWords(st: Pick<State, "orgs">, s: Shipment, set: BankSet,
 }
 
 /** A document in a set replaced on the file since (a later version). */
-export const replacedSince = (version: number): Bi => renderBi(msg("bank.setPageWords.2", { version: { code: `${version}` } }));
+export const replacedSince = (version: number): Bi => renderBi(msg("bank.setPageWords.2", { version: { n: version } }));
 
 /** Who issued a transport document a party other than a carrier or a forwarder sent (the set's list). */
 export const sentByOrg = (st: Pick<State, "orgs">, org?: string): Bi => { const n = (org && st.orgs[org]?.short) || b("—", "—"); return renderBi(msg("row.fwdSent", { name: { text: n } })); };
 
 /** The set's printed pages: which document a page is, and its page number (the cover is page 1). */
-export const docOfSet = (i: number, n: number): Bi => renderBi(msg("bank.setPageWords.4", { i: { code: `${i}` }, n: { code: `${n}` } }));
-export const pageNo = (n: number): Bi => renderBi(msg("bank.setPageWords.5", { n: { code: `${n}` } }));
+export const docOfSet = (i: number, n: number): Bi => renderBi(msg("bank.setPageWords.4", { i: { code: `${i}` }, n: { n: n } }));
+export const pageNo = (n: number): Bi => renderBi(msg("bank.setPageWords.5", { n: { n: n } }));
 
 // ---- The importer's space with its banks, the release and the guarantee it records, the seller's own bank (bank-space.tsx).
 
@@ -953,7 +953,7 @@ export function titleStepWords(st: Pick<State, "orgs" | "docs">, doc: Doc, x: { 
 // ---- The bank's desk and a file's line for a bank (titles.tsx).
 
 /** A count of files with something to act on, for a client's card on the bank's desk. */
-export const toActOn = (n: number): Bi => renderBi(msg("bank.titleStepWords.14", { n: { code: `${n}` } }));
+export const toActOn = (n: number): Bi => renderBi(msg("bank.titleStepWords.14", { n: { n: n } }));
 
 /** A file's line for a bank (titles.tsx BankLine): the credit with its expiry, the goods it released. */
 export function bankFileLine(st: Pick<State, "orgs" | "docs">, s: Shipment, org: string) {

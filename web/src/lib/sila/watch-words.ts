@@ -12,7 +12,7 @@ const list = (xs: Bi[]) => b(listIn(xs.map((x) => x.en), "en", { and: false }), 
 
 /** How many lines of a source changed, and how many more are left at the source. */
 export const linesChangedWords = (n: number): Bi => fragment(msg("watch.linesChanged", { n: { n } }));
-export const moreAtSourceWords = (n: number): Bi => fragment(msg("watch.moreAtSourceWords.1", { n: { code: `${n}` } }));
+export const moreAtSourceWords = (n: number): Bi => fragment(msg("watch.moreAtSourceWords.1", { n: { n: n } }));
 /** How often the watcher reads its sources (every N hours, or days, or a day, or a week). */
 export function readEveryWords(hours: number): Bi {
   const every = fragment(msg("watch.every", { unit: { key: hours === 168 ? "week" : hours % 24 === 0 ? "day" : "hour" }, n: { n: hours % 24 === 0 ? hours / 24 : hours } }));
@@ -36,11 +36,11 @@ export const removeCountryWords = (country: Bi): Bi => renderBi(msg("watch.remov
 export const liftingCircularWords = (body: string): Bi => fragment(msg("watch.liftingCircularWords.1", { body: { code: `${body}` } }));
 
 /** The instruments the corpus holds article by article, and the rest cited from their publisher. */
-export const withDepartmentsWords = (n: number): Bi => renderBi(msg("watch.withDepartmentsWords.1", { n: { code: `${n}` } }));
-export const instrumentsHeldWords = (n: number): Bi => fragment(msg("watch.instrumentsHeldWords.1", { n: { code: `${n}` } }));
-export const heldWords = (n: number): Bi => fragment(msg("watch.heldWords.1", { n: { code: `${n}` } }));
+export const withDepartmentsWords = (n: number): Bi => renderBi(msg("watch.withDepartmentsWords.1", { n: { n: n } }));
+export const instrumentsHeldWords = (n: number): Bi => fragment(msg("watch.instrumentsHeldWords.1", { n: { n: n } }));
+export const heldWords = (n: number): Bi => fragment(msg("watch.heldWords.1", { n: { n: n } }));
 export const kgacAgencyWords = (codes: (string | number)[]): Bi => fragment(msg("watch.kgacAgency", { codes: { list: codes.map((c) => ({ code: String(c) })), join: "bare" } }));
-export const requirementsWords = (n: number): Bi => fragment(msg("watch.requirementsWords.1", { n: { code: `${n}` } }));
+export const requirementsWords = (n: number): Bi => fragment(msg("watch.requirementsWords.1", { n: { n: n } }));
 export const latestWords = (at: string): Bi => renderBi(msg("watch.latestWords.1", { at: { date: at } }));
 
 /** A code that isn't a line of the tariff; a line's specific duty. */
@@ -49,7 +49,7 @@ export const specificDutyWords = (note: string): Bi => renderBi(msg("watch.speci
 
 /** A law's item numbers cited, and a law cited as a whole. */
 export const itemsWords = (items: (string | number)[]): Bi => fragment(msg("watch.items", { items: { list: items.map((c) => ({ code: String(c) })), join: "bare" } }));
-export const citedWholeWords = (n: number): Bi => renderBi(msg("watch.citedWholeWords.1", { n: { code: `${n}` } }));
+export const citedWholeWords = (n: number): Bi => renderBi(msg("watch.citedWholeWords.1", { n: { n: n } }));
 /** The open files a measure reaches (more than one). */
 export const measureReachesWords = (n: number): Bi => renderBi(msg("watch.measureReaches", { n: { n } }));
 /** A tariff line's ad valorem duty; removing a code; how many codes. */

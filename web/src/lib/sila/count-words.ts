@@ -19,7 +19,7 @@ export const finishedLongAgoWords = (n: number): Bi => fragment(msg("countWords.
 /** What a go-ahead lists as still open. */
 export const stillOpenThingsWords = (n: number): Bi => renderBi(msg("count.stillOpen", { n: { n } }));
 /** A list cut short, and how many more. */
-export const andMoreWords = (n: number): Bi => fragment(msg("countWords.andMoreWords.1", { n: { code: `${n}` } }));
+export const andMoreWords = (n: number): Bi => fragment(msg("countWords.andMoreWords.1", { n: { n: n } }));
 /** Questions still open, of all asked. */
 export const openOfWords = (open: number, total: number): Bi => fragment(msg("countWords.openOfWords.1", { open: { code: `${open}` }, total: { code: `${total}` } }));
 /** Checks that found nothing, folded (after others, or alone). */

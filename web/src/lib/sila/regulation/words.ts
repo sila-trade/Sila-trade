@@ -11,7 +11,7 @@ const join = (xs: Bi[], en: string, ar: string): Bi => b(xs.map((x) => x.en).joi
 const MODE: Record<string, Bi> = { sea: b("sea", "البحر"), air: b("air", "الجو"), land: b("land", "البر") };
 
 /** The agencies a list of KGAC numbers names, by their short names. */
-const agencies = (ns: number[]): Bi => join([...new Map(ns.map((n) => { const id = BODY_BY_KGAC[n]; return [id ?? `${n}`, id ? bodyShort(id) : fragment(msg("regulation.agencies.1", { n: { code: `${n}` } }))] as const; })).values()], ", ", "، ");
+const agencies = (ns: number[]): Bi => join([...new Map(ns.map((n) => { const id = BODY_BY_KGAC[n]; return [id ?? `${n}`, id ? bodyShort(id) : fragment(msg("regulation.agencies.1", { n: { n: n } }))] as const; })).values()], ", ", "، ");
 const codes = (hs: readonly string[]): Bi => fragment(msg("regulation.codes", { codes: { list: hs.slice(0, 6).map((h) => ({ code: h })), join: "bare" }, more: { key: hs.length > 6 ? "yes" : "no" } }));
 
 /** A trigger in words: what on a file brings the requirement in. */

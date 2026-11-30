@@ -87,7 +87,7 @@ export function chainCountsWords(c: ChainStatus): Bi {
 /** The chain's tokens, the companies on it and their keys. */
 export const chainKeysWords = (c: ChainStatus): Bi => fragment(msg("platform.chainKeys", { tokens: { n: c.tokens }, companies: { n: c.companies }, approved: { n: c.keys.approved }, disabled: { n: c.keys.disabled } }));
 /** Acts the chain's contract refused. */
-export const chainRefusedWords = (n: number): Bi => fragment(msg("platform.chainRefusedWords.1", { n: { code: `${n}` } }));
+export const chainRefusedWords = (n: number): Bi => fragment(msg("platform.chainRefusedWords.1", { n: { n: n } }));
 
 /** The government sources the regulation watcher read on time, folded to one line. */
 export const sourcesOnTimeWords = (n: number): Bi => fragment(msg("platform.sourcesOnTime", { n: { n } }));

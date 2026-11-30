@@ -16,7 +16,7 @@ const countAfter = (noun: Parameters<typeof countOf>[0], n: number): Bi => ({ en
 const files = (n: number) => countOf("file", n, "of");
 
 /** The files sent in this week, under the eight weeks' count. */
-export const thisWeekWords = (n: number): Bi => fragment(msg("brief.thisWeekWords.1", { n: { code: `${n}` } }));
+export const thisWeekWords = (n: number): Bi => fragment(msg("brief.thisWeekWords.1", { n: { n: n } }));
 /** The current files customs reviewed before arrival, of all of them. */
 export const reviewedOfWords = (reviewed: number, of: number): Bi => fragment(msg("brief.reviewedOf", { reviewed: { n: reviewed }, of: { n: of } }));
 /** On how many files the duty at stake rests, and from what. */

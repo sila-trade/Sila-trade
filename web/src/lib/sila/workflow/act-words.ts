@@ -962,7 +962,7 @@ function leadWordsOf(st: St, s: Shipment, now: number, org: string, l: ReturnTyp
   const hand = l.tone !== "do" ? handOverBy(s, org) : undefined;
   const left = hand ? s.checklist.filter((i) => i.owner === org && rowSender(s, i) !== org && isOpen(i) && isActionable(i, s, now)) : [];
   if (hand && left.length) return { tone: "wait", title: msg("lead.planOf.638", { them: { org: hand.to } }),
-    body: msg("lead.planOf.858", { length: { key: left.length === 1 ? "yes" : "no" }, at: { date: hand.at }, length2: { code: `${left.length}` } }) };
+    body: msg("lead.planOf.858", { length: { key: left.length === 1 ? "yes" : "no" }, at: { date: hand.at }, length2: { n: left.length } }) };
   if (l.tone === "done") return honouredWords(st, s, org) ?? { tone: "done", title: l.finished ? msg("lead.planOf.451") : msg("lead.planOf.757") };
   // (its papers given, Sila's reviewer verifies it: it waits)
   if (l.tone === "do" && verifyingNow(st, l.act)) return { tone: "wait", title: msg("lead.planOf.9") };

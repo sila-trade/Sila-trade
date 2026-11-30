@@ -369,7 +369,7 @@ export function againstTerms(st: Pick<State, "docs"> & Partial<Pick<State, "orgs
     const gone = notIn(st, s, set.docs), n = bankCalls(st, s).length;
     rows.push({ label: b("Documents called for", "المستندات المطلوبة"), ok: !gone.length,
       detail: gone.length ? renderBi(msg("bankRules.notInSet", { docs: { list: gone.map((t) => ({ docType: t })), join: "bare" } }), { s })
-        : k?.calls ? renderBi(msg("bankRules.againstTerms.1", { n: { code: `${n}` }, ref: { code: `${k.ref}` } })) : renderBi(msg("bankRules.againstTerms.2", { n: { code: `${n}` } })), docs: [] });
+        : k?.calls ? renderBi(msg("bankRules.againstTerms.1", { n: { n: n }, ref: { code: `${k.ref}` } })) : renderBi(msg("bankRules.againstTerms.2", { n: { n: n } })), docs: [] });
   }
   // the amount: an invoice may not exceed the credit, and is made out in its currency (UCP 600 Art. 18 a)
   const ic = inv?.currency?.trim().toUpperCase() || s.currency;

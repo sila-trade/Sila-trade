@@ -116,7 +116,7 @@ export function versionChanges(was: Doc, now: Doc, mode?: Mode): Bi | undefined 
   const off = (l: { qty?: number; unitPrice?: number; value?: number }) => l.value !== undefined && l.qty !== undefined && l.unitPrice !== undefined && Math.abs(l.qty * l.unitPrice - l.value) > 0.005;
   const sums = (d: Doc, ls: typeof wl) => ls.length > 0 && d.total !== undefined && Math.abs(ls.reduce((a, l) => a + (l.value ?? 0), 0) - d.total) <= 0.005;
   let amounts = false;
-  if (wl.length !== nl.length) out.push(fragment(msg("docWords.versionChanges.1", { length: { code: `${wl.length}` }, length2: { code: `${nl.length}` } })));
+  if (wl.length !== nl.length) out.push(fragment(msg("docWords.versionChanges.1", { length: { n: wl.length }, length2: { n: nl.length } })));
   else wl.forEach((l, i) => {
     const p = many ? `line ${i + 1} ` : "", pa = many ? `البند ${i + 1}: ` : "";
     add(`${p}HS code`, `${pa}البند الجمركي`, l.hs ?? "", nl[i].hs ?? "");

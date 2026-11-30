@@ -129,10 +129,10 @@ export function askedWords(st: Pick<State, "orgs">, s: Shipment, org: Org, { spa
       : !left ? b("All submitted", "قُدّمت كلها")
       // (said of every item the list holds, an eBL the line issues among them: "not submitted yet", as "All submitted"
       // says once they are in, never "to upload", manual run 4, M38)
-      : oneDue && !fixes ? renderBi(msg("link.asked.left", { left: { code: `${left}` }, items: { code: `${items}` }, some: { key: dueCount! < left ? "yes" : "no" }, due: { code: `${dueCount}` }, date: { date: oneDue }, rel: { text: { en: relDays(oneDue, "en", now), ar: relDays(oneDue, "ar", now) } } }))
+      : oneDue && !fixes ? renderBi(msg("link.asked.left", { left: { n: left }, items: { code: `${items}` }, some: { key: dueCount! < left ? "yes" : "no" }, due: { code: `${dueCount}` }, date: { date: oneDue }, rel: { text: { en: relDays(oneDue, "en", now), ar: relDays(oneDue, "ar", now) } } }))
       : fixes === left ? fragment(msg("link.askedWords.2", { fixes: { code: `${fixes}` } }))
       : fixes ? fragment(msg("link.askedWords.3", { fixes: { code: `${left - fixes}` }, items: { code: `${items}` }, fixes2: { code: `${fixes}` } }))
-      : fragment(msg("link.askedWords.4", { left: { code: `${left}` }, items: { code: `${items}` } })),
+      : fragment(msg("link.askedWords.4", { left: { n: left }, items: { code: `${items}` } })),
   };
 }
 

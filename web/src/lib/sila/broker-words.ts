@@ -69,7 +69,7 @@ export const askedOfYouWords = (id: string) => ({
   open: b("Open your requests", "افتحوا طلباتكم") });
 
 /** A client's past files, folded; who issues a document; when it is due (the relative day as the reader reads it). */
-export const pastFilesWords = (n: number): Bi => renderBi(msg("broker.pastFilesWords.1", { n: { code: `${n}` } }));
+export const pastFilesWords = (n: number): Bi => renderBi(msg("broker.pastFilesWords.1", { n: { n: n } }));
 export const issuedByWords = (org: Bi): Bi => fragment(msg("broker.issuedByWords.1", { v: { text: org } }));
 export const dueWords = (when: Bi): Bi => fragment(msg("broker.dueWords.1", { when: { text: when } }));
 /** The customs system's printout the declaration number was taken from. */
@@ -82,7 +82,7 @@ export const usedBeforeWords = (n: number): Bi => fragment(msg("broker.usedBefor
 /** The filing package: one PDF with the check report, the values and the signed documents. */
 export const packageIntroWords = (n: number): Bi => renderBi(msg("broker.packageIntro", { n: { n } }));
 export const packageVerifyWords = (host: string): Bi => renderBi(msg("broker.packageVerifyWords.1", { host: { code: `${host}` } }));
-export const attachmentOfWords = (i: number, n: number): Bi => renderBi(msg("broker.attachmentOfWords.1", { i: { code: `${i}` }, n: { code: `${n}` } }));
+export const attachmentOfWords = (i: number, n: number): Bi => renderBi(msg("broker.attachmentOfWords.1", { i: { code: `${i}` }, n: { n: n } }));
 /** Who owes what was asked; what a client owes the brokerage; what its declarations stand at. */
 export const waitingOnWords = (org: string): Bi => renderBi(msg("broker.waitingOnWords.1", { same: { code: `${org}` } }));
 export const youOweWords = (n: number): Bi => renderBi(msg("label.youOwe", { n: { n } }));

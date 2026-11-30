@@ -412,7 +412,7 @@ export function addInvoice(st: State, a: Actor, shipId: string, from?: string | 
       for (const it of its) tell(st, "rule.documentAsked", { s, it, goods: true });
     }
     tell(st, "invoice.supplierAsked", { s, to: sup, keys: mine.map((i) => i.key) });
-    const what = renderBi(msg("act.addInvoice.1", { n: { code: `${n}` }, sup: { org: sup } }), { st });
+    const what = renderBi(msg("act.addInvoice.1", { n: { n: n }, sup: { org: sup } }), { st });
     addEvent(s, now(), what, nameOf(st, a));
     audit(st, a, a.org === s.broker ? "broker" : "trade", fileTitle(s, what));
     recheck(st, s);
@@ -425,9 +425,9 @@ export function addInvoice(st: State, a: Actor, shipId: string, from?: string | 
   const withPl = added.some((i) => i.type === "PL");
   // (the certificate by the name the file's rules ask it by: "its GCC certificate of origin", the walks of 14 November)
   const cooName = coo && coo.label.en !== DOC.COO.name.en ? { en: lowerFirst(coo.label.en), ar: coo.label.ar } : { en: "certificate of origin", ar: "شهادة منشئها" };
-  const what = withPl ? renderBi(msg("act.addInvoice.withPl", { n: { code: `${n}` }, pl: { docType: "PL" }, coo: { key: coo ? "yes" : "no" }, cooName: { text: cooName } }))
-    : coo ? renderBi(msg("act.addInvoice.3", { n: { code: `${n}` }, cooName: { text: cooName } }))
-    : renderBi(msg("act.addInvoice.5", { n: { code: `${n}` } }));
+  const what = withPl ? renderBi(msg("act.addInvoice.withPl", { n: { n: n }, pl: { docType: "PL" }, coo: { key: coo ? "yes" : "no" }, cooName: { text: cooName } }))
+    : coo ? renderBi(msg("act.addInvoice.3", { n: { n: n }, cooName: { text: cooName } }))
+    : renderBi(msg("act.addInvoice.5", { n: { n: n } }));
   addEvent(s, now(), what, nameOf(st, a));
   if (a.org !== inv!.owner && askedNow.some((i) => i.type === "INV")) tell(st, "invoice.added", { s, to: inv!.owner, n: `${n}`, with: coo && withPl ? "both" : coo ? "coo" : withPl ? "pl" : "none", cooName });
   audit(st, a, a.org === s.broker ? "broker" : "trade", fileTitle(s, what));
@@ -3164,7 +3164,7 @@ export function clearFiles(st: State, a: Actor, reason: string) {
     r.docs.forEach((x) => out.docs.add(x)); r.files.forEach((x) => out.files.add(x)); r.mails.forEach((x) => out.mails.add(x));
   }
   tell(st, "files.cleared", { told: [...told], customs: shared, why });
-  audit(st, a, "admin", renderBi(msg("audit.clearFiles.1", { n: { code: `${n}` }, why: { code: `${why}` } })));
+  audit(st, a, "admin", renderBi(msg("audit.clearFiles.1", { n: { n: n }, why: { code: `${why}` } })));
   return { docs: [...out.docs].sort(), files: [...out.files].sort(), mails: [...out.mails].sort() };
 }
 
@@ -3934,7 +3934,7 @@ export function shareWithBank(st: State, a: Actor, shipId: string, bank: string 
   tell(st, "bank.sharedWith", { s, bank: id, by: a.org, asked: keys.length ? items.map((i) => i!.label) : [], against: !!(lcAsk && proforma), proforma: proforma?.number ?? "", body: ids.length ? shared : asked });
   // (the bank this makes the collecting bank: the seller hears which bank collects, as when the importer names it, nameBank)
   if (collecting && s.exporter) tellCollectingBank(st, s, a, id);
-  audit(st, a, "trade", renderBi(msg("audit.shareWithBank.1", { id: { code: `${s.id}` }, bankName: { org: id }, length: { code: `${ids.length}` }, length2: { code: `${keys.length}` } }), { st }));
+  audit(st, a, "trade", renderBi(msg("audit.shareWithBank.1", { id: { code: `${s.id}` }, bankName: { org: id }, length: { n: ids.length }, length2: { n: keys.length } }), { st }));
   return space.token;
 }
 
@@ -6930,9 +6930,9 @@ export function sendDigests(st: State, _a: Actor) {
     }
     if (!lines.length) continue;
     // what is due leads the subject too, where there is any
-    const subject = !due.length ? renderBi(msg("act.sendDigests.5", { count: { code: `${count}` } }))
-      : count ? renderBi(msg("act.sendDigests.6", { length: { code: `${due.length}` }, count: { code: `${count}` } }))
-      : renderBi(msg("act.sendDigests.7", { length: { code: `${due.length}` } }));
+    const subject = !due.length ? renderBi(msg("act.sendDigests.5", { count: { n: count } }))
+      : count ? renderBi(msg("act.sendDigests.6", { length: { n: due.length }, count: { n: count } }))
+      : renderBi(msg("act.sendDigests.7", { length: { n: due.length } }));
     st.mails.unshift({ id: uid("ML"), at, to: p.org, person: p.id, email: p.email, subject, href: HOME_OF[ws], lines, kind: "digest" });
     p.digestAt = at;
   }

@@ -72,7 +72,7 @@ export const docsStandWords = (sum: { fail: number; pending: number }, checked: 
   : checked ? b("In order", "سليمة") : undefined;
 const waitingForWords = (n: number): Bi => renderBi(msg("lead.planOf.453", { anOriginal: counted("document", n, "of") }));
 /** Every check Sila ran on the documents, on demand. */
-export const checkedCountWords = (n: number): Bi => renderBi(msg("agency.checkedCountWords.1", { n: { code: `${n}` } }));
+export const checkedCountWords = (n: number): Bi => renderBi(msg("agency.checkedCountWords.1", { n: { n: n } }));
 /** When the agency asked for a document (or for proof) and is still owed it. */
 export const requestedOnWords = (at: string): Bi => renderBi(msg("agency.requestedOnWords.1", { at: { date: at } }));
 export const askedOnWords = (at: string): Bi => renderBi(msg("bank.askVsInvoiceWords.2", { at: { date: at } }));
@@ -172,7 +172,7 @@ export const liftedWords = (lifted: NonNullable<Measure["lifted"]>): Bi => lifte
   : fragment(msg("agency.liftedWords.1", { at: { date: lifted.at } }));
 
 /** The days the agency waits before its backstop: set, or the default. */
-export const backstopSetWords = (days: number, dflt: number): Bi => renderBi(msg("agency.backstopSetWords.1", { days: { code: `${days}` }, dflt: { code: `${dflt}` } }));
+export const backstopSetWords = (days: number, dflt: number): Bi => renderBi(msg("agency.backstopSetWords.1", { days: { n: days }, dflt: { code: `${dflt}` } }));
 export const backstopDefaultWords = (dflt: number): Bi => renderBi(msg("agency.backstopDefaultWords.1", { count: counted("day", dflt) }));
 /** The terms of sale, with their named place. */
 export const termsOfSaleWords = (terms: Bi): Bi => renderBi(msg("agency.termsOfSaleWords.1", { terms: { text: terms } }));

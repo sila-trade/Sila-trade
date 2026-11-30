@@ -21,5 +21,5 @@ export const keptByIssuerWords = (firstSeq: number): Bi => renderBi(msg("chain.k
 export const deliveredWords = (docs: string[], to: string[]): Bi => renderBi(msg("chain.delivered", { docs: { list: docs.map((d) => ({ text: { en: d, ar: d }, noun: true as const })) }, to: { list: to.map((x) => ({ code: x })) } }));
 /** An eBL's act on the chain, and to whom possession passed. */
 export const eblActWords = (number: string | undefined, act: Bi, to?: string): Bi => fragment(msg("chain.eblActWords.1", { number: { code: number ? `${number}` : "" }, act: { text: act }, to: { code: to ? `${to}` : "" } }));
-export const nextRoundWords = (n: number): Bi => fragment(msg("chain.nextRoundWords.1", { n: { code: `${n}` } }));
-export const showAllWords = (n: number): Bi => renderBi(msg("chain.showAllWords.1", { n: { code: `${n}` } }));
+export const nextRoundWords = (n: number): Bi => fragment(msg("chain.nextRoundWords.1", { n: { n: n } }));
+export const showAllWords = (n: number): Bi => renderBi(msg("chain.showAllWords.1", { n: { n: n } }));

@@ -277,6 +277,8 @@ describe("every count from the catalogue", () => {
     // sent it and who has the step; a document "from" its seller and the importer's own; "Message" a party, and a
     // message to it; a tariff's lines and a table's)
     const TWO_MEANINGS = [
+      // (", and 3 more" of a sanctions list's matches, and of any list: the Arabic names the matches, or "others")
+      ["act.andMoreMatches", "countWords.andMoreWords.1"],
       ["lead.asksOf.2", "bank.adviceWords.2", "link.eblRegisterWords.1", "filePage.stepStatus.1"],
       ["notice.submitDocument.8", "filePage.guideBy.1"],
       ["lead.planOf.612", "lead.planOf.779"],

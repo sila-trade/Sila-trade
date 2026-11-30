@@ -14,7 +14,7 @@ export const waitingSinceWords = (at: string): Bi => fragment(msg("admin.waiting
 export const screeningToDecideWords = (n: number): Bi => renderBi(msg("admin.screeningToDecide", { n: { n } }));
 export const sourceChangesWords = (n: number): Bi => renderBi(msg("admin.sourceChanges", { n: { n } }));
 export const jobsBehindWords = (n: number): Bi => renderBi(msg("admin.jobsBehind", { n: { n } }));
-export const sentToCustomsWords = (n: number): Bi => fragment(msg("admin.sentToCustomsWords.1", { n: { code: `${n}` } }));
+export const sentToCustomsWords = (n: number): Bi => fragment(msg("admin.sentToCustomsWords.1", { n: { n: n } }));
 export const clearAllFilesWords = (n: number): Bi => renderBi(msg("admin.clearAllFiles", { n: { n } }));
 /** How the documents of a type were read: how many fields their senders kept as Sila read them. */
 export const readAgreedWords = (docs: number, agreed: number, total: number): Bi => fragment(msg("admin.readAgreed", { docs: { text: countOf("document", docs) }, agreed: { n: agreed }, fields: { text: { en: countOf("field", total).en, ar: countOf("field", total, "of").ar } } }));

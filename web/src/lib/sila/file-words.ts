@@ -29,9 +29,9 @@ const short = (st: Pick<State, "orgs">, id: string | undefined, or: Bi = b("", "
  * stays in force until the beneficiary accepts its amendment (UCP 600, Art. 10 (c)). */
 export function versionNote(n: Doc): Bi {
   const am = n.type === "LC" ? amendmentOf(n) : undefined;
-  return am && amendmentState(n) === "rejected" ? renderBi(msg("fileWords.versionNote.1", { no: { code: `${am.no}` }, version: { code: `${n.version}` } }))
-    : am && amendmentState(n) === "pending" ? renderBi(msg("fileWords.versionNote.2", { no: { code: `${am.no}` }, version: { code: `${n.version}` } }))
-    : renderBi(msg("fileWords.versionNote.3", { version: { code: `${n.version}` } }));
+  return am && amendmentState(n) === "rejected" ? renderBi(msg("fileWords.versionNote.1", { no: { code: `${am.no}` }, version: { n: n.version } }))
+    : am && amendmentState(n) === "pending" ? renderBi(msg("fileWords.versionNote.2", { no: { code: `${am.no}` }, version: { n: n.version } }))
+    : renderBi(msg("fileWords.versionNote.3", { version: { n: n.version } }));
 }
 
 /** The agencies that approve these goods and see a shared file too. */

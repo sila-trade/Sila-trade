@@ -2024,7 +2024,7 @@ function termsOfAll(s: Shipment, invs: Doc[]): Check {
   if (invs.length < 2) return termsCheck(s, invs[0]);
   const each = invs.map((d) => ({ d, c: termsCheck(s, d) }));
   const worst = each.find((x) => x.c.state === "fail") ?? each.find((x) => x.c.state === "warn");
-  if (!worst) return { ...each[0].c, docs: invs.map((d) => d.id), detail: fragment(msg("engine.termsOfAll.1", { incoterm: { code: `${s.incoterm}` }, length: { code: `${invs.length}` } })) };
+  if (!worst) return { ...each[0].c, docs: invs.map((d) => d.id), detail: fragment(msg("engine.termsOfAll.1", { incoterm: { code: `${s.incoterm}` }, length: { n: invs.length } })) };
   // (the invoice that differs named in the sentence's own subject: termsCheck's `number`)
   return termsCheck(s, worst.d, worst.d.number);
 }
