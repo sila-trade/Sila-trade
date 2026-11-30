@@ -1,8 +1,8 @@
-import type { Bi } from "../../i18n";
+import { type Bi, listIn } from "../../i18n";
 import { msg, type Words } from "../msg";
 import type { MailKind } from "../mail";
 import { CUSTOMS, OPERATOR } from "../gov";
-import type { BankSet, ChecklistItem, Mandate, Org, Person, Shipment, State, Ws } from "../types";
+import type { BankSet, ChecklistItem, Mandate, Org, Person, Question, Shipment, State, Ws } from "../types";
 import { itemsNamed, POSTS } from "../catalog";
 import { fileLine } from "../titles";
 
@@ -23,10 +23,16 @@ export type EventNotice = {
   set?: string;
   /** customs' post the notice is for (its desk is a post's) */
   post?: string;
+  /** the one person at customs or an agency it is for (the officer who asked) */
+  person?: string;
+  /** a part of the page it opens on */
+  part?: "questions";
   mail?: MailKind;
 };
 
 const home = (ws: Ws) => (ws === "broker" ? "/broker/" : "/trade/");
+/** who asks on a file: the agency by its name, or customs */
+const asker = (st: Pick<State, "orgs">, org?: string): Bi => (org ? st.orgs[org]?.short : undefined) ?? { en: "Customs", ar: "الجمارك" };
 
 export const EVENTS = {
   /** A company registered: whoever waits on it in an appointment hears it is on Sila, and what comes next. */
@@ -112,6 +118,25 @@ export const EVENTS = {
       body: x.bank ? msg("notice.tellBrokerIfReady.1", { bank: { org: x.bank }, importer: { org: x.s.importer } })
         : x.sent ? msg("notice.readyWith", { org: { text: x.sent.by }, n: { n: x.sent.n }, names: { text: x.sent.names } }) : msg("notice.readyAllIn"),
       href: `/broker/declaration/?id=${x.s.id}`, mail: "ready" }],
+  /** A brokerage accepted an importer's appointment: the importer hears it, with the files that go to it now. */
+  "appointment.accepted": (_st: unknown, x: { importer: string; broker: string; files: string[] }): EventNotice[] =>
+    [{ to: x.importer, title: msg("notice.acceptAppointment.1", { org: { org: x.broker } }),
+      body: x.files.length ? msg("act.acceptAppointment.1", { length: { key: x.files.length === 1 ? "yes" : "no" }, ids: { code: listIn(x.files, "en", { and: false }) } }) : msg("notice.acceptAppointment.none"),
+      href: "/trade/partners/", ...(x.files.length === 1 ? { file: x.files[0] } : {}), mail: "appointment_answered" }],
+  /** An importer appointed a brokerage that has no file of its yet: the brokerage hears it, to answer. */
+  "appointment.made": (_st: unknown, x: { importer: string; broker: string }): EventNotice[] =>
+    [{ to: x.broker, title: msg("notice.appointBroker.1", { org: { org: x.importer } }), body: msg("notice.appointBroker.2"), href: `/broker/clients/?id=${x.importer}`, mail: "appointed" }],
+  /** A company asked for its account from a request link: Sila's reviewers hear it, to verify it. */
+  "account.claimed": (_st: unknown, x: { org: Pick<Org, "short"> }): EventNotice[] =>
+    [{ to: OPERATOR, title: msg("notice.claimAccount.1"), body: msg("notice.claimAccount.2", { short: { text: x.org.short } }), href: "/admin/verifications/" }],
+  /** Customs or an agency asked a question on a file in words: the importer and its broker hear it, by e-mail too. */
+  "question.asked": (st: Pick<State, "orgs">, x: { s: Pick<Shipment, "id" | "importer" | "broker">; by?: string; text: Bi; again?: true }): EventNotice[] =>
+    [x.s.importer, x.s.broker].filter((o): o is string => !!o).map((to) => ({ to,
+      title: msg(x.again ? "notice.replyQuestion.1" : "notice.askQuestion.1", { who: { text: asker(st, x.by) }, file: { code: x.s.id } }), body: x.text, href: "", file: x.s.id, part: "questions" as const, mail: "question" as const })),
+  /** The officer who asked hears it was answered, by e-mail too: the one e-mail customs or an agency gets about a file. */
+  "question.answered": (_st: unknown, x: { s: Pick<Shipment, "id" | "post">; q: Pick<Question, "org" | "by">; body: Words; with?: "document" }): EventNotice[] =>
+    [{ to: x.q.org ?? CUSTOMS, title: msg(x.with ? "notice.documentAskedIn" : "notice.questionAnswered"), body: x.body,
+      href: "", file: x.s.id, part: "questions", ...(x.q.org ? {} : { post: x.s.post }), person: x.q.by, mail: "answered" }],
 } as const;
 
 export type EventKey = keyof typeof EVENTS;

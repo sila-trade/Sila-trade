@@ -709,9 +709,12 @@ function tellActs(st: State, s: Shipment, before: Acts, by?: string): { to: stri
 function tell<K extends EventKey>(st: State, key: K, x: Parameters<(typeof EVENTS)[K]>[1]) {
   for (const n of (EVENTS[key] as (st: State, x: unknown) => EventNotice[])(st, x)) {
     const ws = wsOf(st, n.to);
-    const href = n.file ? (n.set ? `${fileHref(ws, n.file).replace("/shipment/?id=", "/bank-set/?id=")}&set=${n.set}` : fileHref(ws, n.file)) : typeof n.href === "function" ? n.href(ws) : n.href;
+    const href = n.file ? `${n.set ? `${fileHref(ws, n.file).replace("/shipment/?id=", "/bank-set/?id=")}&set=${n.set}` : fileHref(ws, n.file)}${n.part ? `#${n.part}` : ""}` : typeof n.href === "function" ? n.href(ws) : n.href;
     notify(st, ws, n.to, n.title, n.body, href,
-      { ...(n.file ? { shipment: n.file } : {}), ...(n.post ? { post: n.post } : {}), ...(n.mail ? { mail: n.mail } : {}) } as NoticeTo);
+      // (a notice opening on a part of the file's page, its questions, has gone out with no file of its own and so no
+      // e-mail, its link's "#questions" read into the file's id; the walks and the message catalogue hold it so, and the
+      // owner decides whether the question and its answer are e-mailed: 30 November)
+      { ...(n.file && !n.part ? { shipment: n.file } : {}), ...(n.post ? { post: n.post } : {}), ...(n.person ? { person: n.person } : {}), ...(n.mail ? { mail: n.mail } : {}) } as NoticeTo);
   }
 }
 /** What a notice says, or, for one asking for documents, what it says of those asked of its reader (their count). */
@@ -5283,7 +5286,7 @@ export function appointBroker(st: State, a: Actor, broker: string, shareWithCust
       else delete s.customs.shareOnAccept;
       if (!(s.awaitingBroker === broker && s.brokerAskedAt)) askBroker(st, a, s, broker);
     }
-    if (!files.length) notify(st, "broker", broker, msg("notice.appointBroker.1", { org: { org: a.org } }), msg("notice.appointBroker.2"), `/broker/clients/?id=${a.org}`, { mail: "appointed" });
+    if (!files.length) tell(st, "appointment.made", { importer: a.org, broker });
     return "active";
   }
   const asked = files.map((f) => ship(st, f));
@@ -5498,10 +5501,7 @@ export function acceptAppointment(st: State, a: Actor, importer: string) {
     recheck(st, s);
   }
   audit(st, a, "broker", renderBi(msg("audit.acceptAppointment.1", { importer: { org: importer, owns: true } }), { st }));
-  const ids = listIn(files.map((s) => s.id), "en", { and: false });
-  notify(st, "trade", importer, msg("notice.acceptAppointment.1", { org: { org: a.org } }),
-    files.length ? fragment(msg("act.acceptAppointment.1", { length: { key: (files.length === 1) ? "yes" : "no" }, ids: { code: `${ids}` } })) : b("Your shipments reach it from now.", "تصله شحناتكم من الآن."),
-    files.length === 1 ? `/trade/shipment/?id=${files[0].id}` : "/trade/partners/", { mail: "appointment_answered" });
+  tell(st, "appointment.accepted", { importer, broker: a.org, files: files.map((s) => s.id) });
 }
 
 /** The broker declines an appointment: it ends, and the importer chooses another broker for the shipments it was signed for. */
@@ -6154,7 +6154,7 @@ export function claimAccount(st: State, a: Actor, orgId: string, contactName: st
       NOT_SCREENED(),
     ] });
   }
-  notify(st, "admin", OPERATOR, msg("notice.claimAccount.1"), msg("notice.claimAccount.2", { short: { text: o.short } }), "/admin/verifications/");
+  tell(st, "account.claimed", { org: o });
 }
 
 /** A company registering itself: a trading company (importer) or a customs brokerage, with its signatory and papers. */
@@ -6963,9 +6963,7 @@ export function replyQuestion(st: State, a: Actor, shipId: string, qid: string, 
         owner, due: "before_arrival", ...(q.answerBy ? { dueAt: q.answerBy } : {}), state: "to_submit", addedBy: "customs", reason: text, question: q.id,
         ...(issuer && !onImporterSide(s, issuer) ? { from: issuer } : {}) });
     }
-    const who = q.org ? st.orgs[q.org]?.short ?? b("", "") : b("Customs", "الجمارك");
-    for (const p of [s.importer, s.broker].filter((x): x is string => !!x))
-      notify(st, wsOf(st, p), p, msg("notice.replyQuestion.1", { who: { text: { en: who.en, ar: q.org ? who.ar : "الجمارك" } }, file: { code: s.id } }), text, `${fileHref(wsOf(st, p), s.id)}#questions`, { mail: "question" });
+    tell(st, "question.asked", { s, by: q.org, text, again: true });
   }
   audit(st, a, wsOf(st, a.org), renderBi(msg("audit.replyQuestion.1", { id: { code: `${s.id}` } })), trader ? undefined : s.post);
 }
@@ -6982,14 +6980,13 @@ function answerWith(st: State, s: Shipment, docId: string) {
     q.answer = { text: renderBi(msg("act.answerWith.1", { type: { docType: d.type } }), { st, s }), by: d.person, at: now(), doc: docId };
     if (it.state === "checked") it.reason = undefined;
     // (a document asked for and sent is no answered question: the document is in)
-    tellAsker(st, s, q, renderBi(msg("notice.answerWith.1", { id: { code: `${s.id}` }, type: { docType: d.type } }), { st, s }), b("The document you asked for is in", "وصل المستند الذي طلبتموه"));
+    tell(st, "question.answered", { s, q, body: renderBi(msg("notice.answerWith.1", { id: { code: `${s.id}` }, type: { docType: d.type } }), { st, s }), with: "document" });
   }
 }
 
 /** The officer who asked hears it was answered, by e-mail too: the one e-mail customs or an agency gets about a file. */
-function tellAsker(st: State, s: Shipment, q: Question, body: Bi, title = b("Your question was answered", "أُجيب عن سؤالكم")) {
-  if (q.org) notify(st, "agency", q.org, title, body, `/agency/file/?id=${s.id}#questions`, { person: q.by, mail: "answered" });
-  else notify(st, "customs", CUSTOMS, title, body, `/customs/pack/?id=${s.id}#questions`, { post: s.post, person: q.by, mail: "answered" });
+function tellAsker(st: State, s: Shipment, q: Question, body: Bi) {
+  tell(st, "question.answered", { s, q, body });
 }
 
 // ------------------------------------------------------------------ customs
@@ -7263,8 +7260,7 @@ export function askQuestion(st: State, a: Actor, shipId: string, text: Bi, type?
   s.customs.questions.push({ id: uid("Q"), by: a.person, ...(agency ? { org: agency.id } : {}), at: now(), text, state: "open" });
   // a question in words is answered in words, in the file's conversation with the officer
   addEvent(s, now(), renderBi(msg("history.askQuestion.1", { who: { text: who }, text: { text } })), who, "gov");
-  for (const p of [s.importer, s.broker].filter((x): x is string => !!x))
-    notify(st, wsOf(st, p), p, msg("notice.askQuestion.1", { who: { text: { en: who.en, ar: agency ? agency.short.ar : "الجمارك" } }, file: { code: s.id } }), text, `${fileHref(wsOf(st, p), s.id)}#questions`, { mail: "question" });
+  tell(st, "question.asked", { s, by: agency?.id, text });
   audit(st, a, agency ? "agency" : "customs", renderBi(msg("audit.askQuestion.1", { id: { code: `${s.id}` } })), s.post);
 }
 
