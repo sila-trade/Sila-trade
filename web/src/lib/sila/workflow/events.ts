@@ -249,6 +249,44 @@ export const EVENTS = {
   "credit.fileCancelled": (_st: unknown, x: { s: Pick<Shipment, "id">; issuer: string; importer: string; ref: string; why: Bi; seller: Bi }): EventNotice[] =>
     [{ to: x.issuer, title: msg("notice.cancelShipment.1", { credit: { docType: "LC", short: true }, org: { org: x.importer }, ref: { code: x.ref }, file: { code: x.s.id } }),
       body: msg("notice.cancelShipment.2", { why: { text: x.why }, seller: { text: x.seller } }), href: "", file: x.s.id, mail: "update" }],
+  /** A bank returned the documents with the eBL among them: the eBL goes back to whoever passed it to the bank. */
+  "ebl.returnedByBank": (_st: unknown, x: { s: Pick<Shipment, "id">; to: string; number: string; bank: Bi }): EventNotice[] =>
+    [{ to: x.to, title: msg("notice.bankAct.1", { file: { code: x.s.id } }), body: msg("notice.transferEbl.1", { number: { code: x.number }, from: { text: x.bank } }), href: "", file: x.s.id, mail: "ebl" }],
+  /** A bank refused documents another party issued: their issuer is asked for an amended copy, in the seller's name
+   * (it doesn't see the bank's words). */
+  "bank.amendmentAsked": (_st: unknown, x: { s: Shipment; owner: string; items: ChecklistItem[]; seller: Bi }): EventNotice[] =>
+    [{ to: x.owner, title: msg("notice.bankAct.3", { items: { list: itemsNamed(x.s, x.items, "short").map((t, i) => (i ? { text: t, noun: true as const } : { text: t })), join: "bare" }, file: { code: x.s.id } }),
+      body: msg("notice.bankAct.4", { seller: { text: x.seller } }), href: "", file: x.s.id, mail: "correction" }],
+  /** A bank refused the documents: the seller hears the discrepancies, what the bank does with them, and who else is
+   * asked to amend. */
+  "bank.refusedToSeller": (_st: unknown, x: { s: Pick<Shipment, "id" | "exporter">; bank: Bi; note: string; also: Bi; ask: Bi; holder: Bi }): EventNotice[] =>
+    [{ to: x.s.exporter, title: msg("notice.bankAct.5", { bank: { text: x.bank }, file: { code: x.s.id } }),
+      body: fragment(msg("act.bankAct.discrepantLine", { note: { code: x.note }, also: { text: x.also }, ask: { text: x.ask }, holder: { text: x.holder } })), href: "", file: x.s.id, mail: "correction" }],
+  /** A collection not paid, or the accepted draft not paid at maturity: the seller hears it at once, with the importer's
+   * reasons, and instructs the bank (URC 522 Art. 26(c)(iii)). */
+  "bank.unpaidToSeller": (_st: unknown, x: { s: Pick<Shipment, "id" | "exporter">; set: string; bank: Bi; what: Bi; ref: string; why: string; imp: Bi; said?: Bi; options: Bi; until: Bi; held: Bi }): EventNotice[] =>
+    [{ to: x.s.exporter, title: msg("notice.instructBankOnGoods.1", { seller: { text: x.bank }, what: { text: x.what, noun: true }, file: { code: x.s.id } }),
+      body: renderBi(msg("act.instructNow", { ref: { code: x.ref }, why: { code: x.why }, imp: { text: x.imp, owns: true }, hasSaid: { key: x.said ? "yes" : "no" }, said: { text: x.said ?? { en: "", ar: "" } },
+        bank: { text: x.bank }, options: { text: x.options }, until: { text: x.until }, held: { text: x.held } })),
+      href: "", file: x.s.id, set: x.set, mail: "decision" }],
+  /** A bank delivered the documents on the seller's instruction: to the importer itself, it hears it has them (and the
+   * goods); to a party the seller named, it hears they went there. */
+  "bank.delivered": (_st: unknown, x: { s: Pick<Shipment, "id" | "importer" | "exporter">; bank: Bi; drawee: boolean; to: string; pay: boolean; due: string; ref: string; goods: boolean }): EventNotice[] =>
+    [x.drawee
+      ? { to: x.s.importer, title: msg("notice.bankAct.7", { bank: { text: x.bank }, file: { code: x.s.id } }),
+        body: msg("notice.bankAct.8", { seller: { org: x.s.exporter, owns: true }, pay: { key: x.pay ? "yes" : "no" }, due: { code: x.due }, ref: { code: x.ref }, goods: { key: x.goods ? "yes" : "no" } }), href: "", file: x.s.id, mail: "decision" }
+      : { to: x.s.importer, title: msg("notice.bankAct.9", { bank: { text: x.bank }, file: { code: x.s.id } }),
+        body: msg("notice.bankAct.10", { seller: { org: x.s.exporter, owns: true }, to: { code: x.to }, ref: { code: x.ref }, goods: { key: x.goods ? "yes" : "no" } }), href: "", file: x.s.id, mail: "decision" }],
+  /** Under a credit, the applicant hears the bank's examination at once: settle what complies, or answer the refusal
+   * while the bank holds the documents for it (UCP 600 Art. 7, 16(b)). Taken up after a refusal, on its waiver, the
+   * documents stay discrepant. */
+  "credit.examined": (_st: unknown, x: { s: Shipment; set: string; bank: Bi; complying: boolean; waived: boolean; said: Bi; next: Bi; note: string; disposal?: Bi; ref: string; waive: boolean }): EventNotice[] =>
+    [x.complying
+      ? { to: x.s.importer, title: fileTitle(x.s, renderBi(x.waived ? msg("title.bankAct.1", { bank: { text: x.bank } }) : msg("title.bankAct.2", { bank: { text: x.bank } }))),
+        body: fragment(msg("act.bankAct.5", { said: { text: x.said }, next: { text: x.next } })), href: "", file: x.s.id, set: x.set, mail: "decision" }
+      : { to: x.s.importer, title: msg("notice.bankAct.5", { bank: { text: x.bank }, file: { code: x.s.id } }),
+        body: fragment(msg("act.presentedLine", { note: { code: x.note }, disposal: { key: x.disposal ? "yes" : "no" }, how: { text: x.disposal ?? { en: "", ar: "" } }, ref: { code: x.ref }, waive: { key: x.waive ? "yes" : "no" } })),
+        href: "", file: x.s.id, set: x.set, mail: "presented" }],
 } as const;
 
 /** The seller's bank by the part it plays: the bank the credit nominates, or the remitting bank (URC 522 Art. 3). */

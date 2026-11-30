@@ -4497,7 +4497,7 @@ function bankAct(st: State, a: Actor, s: Shipment, setId: string, kind: BankActK
     title.ebl.steps.push({ at: t, kind: "returned", by: a.org, to: from, person: a.person, ...(ref.trim() ? { ref: ref.trim() } : {}), ...(note.trim() ? { note: note.trim() } : {}) });
     title.ebl.holder = from;
     addEvent(s, t, renderBi(msg("history.bankAct.1", { bank: { text: bank }, from: { org: from }, trim: { code: `${refIn(ref.trim())}` } }), { st }), bank, "banks");
-    notify(st, wsOf(st, from), from, msg("notice.bankAct.1", { file: { code: s.id } }), msg("notice.transferEbl.1", { number: { code: `${title.number}` }, from: { text: bank } }), fileHref(wsOf(st, from), s.id), { mail: "ebl" });
+    tell(st, "ebl.returnedByBank", { s, to: from, number: `${title.number}`, bank });
     // (passing title back, the bank the goods are consigned to gives them up with it: the eBL's holder controls them)
     bankReleased(st, s, a, ref.trim(), from);
   }
@@ -4515,15 +4515,13 @@ function bankAct(st: State, a: Actor, s: Shipment, setId: string, kind: BankActK
   for (const owner of [...new Set(others.map((i) => i.owner))]) {
     const mine = others.filter((i) => i.owner === owner), seller = orgName(st, s.exporter);
     askOwner(st, s, owner, mine.map((i) => i.key), s.exporter);
-    notify(st, wsOf(st, owner), owner, msg("notice.bankAct.3", { items: { list: itemsNamed(s, mine, "short").map((x, i) => (i ? { text: x, noun: true as const } : { text: x })), join: "bare" }, file: { code: s.id } }),
-      msg("notice.bankAct.4", { seller: { text: seller } }), fileHref(wsOf(st, owner), s.id), { mail: "correction" });
+    tell(st, "bank.amendmentAsked", { s, owner, items: mine, seller });
   }
   if (kind === "discrepant" && st.orgs[s.exporter]) {
     const owners = [...new Set(others.map((i) => i.owner))];
     const ask = others.length ? edged(renderBi(msg("act.askedInYourName", { owners: { list: owners.map((o) => ({ text: orgName(st, o) })) }, many: { key: owners.length > 1 ? "yes" : "no" }, docs: { list: others.map((i) => ({ text: i.label, noun: true as const })) } })), " ", "") : b("", "");
     const holderAsks = titled ? edged(fragment(msg("act.bankAct.6", { owner: { org: titled.owner, role: true }, bank: { text: bank } }), { st, s }), " ", "") : b("", "");
-    notify(st, wsOf(st, s.exporter), s.exporter, msg("notice.bankAct.5", { bank: { text: bank }, file: { code: s.id } }),
-      fragment(msg("act.bankAct.discrepantLine", { note: { code: note.trim() }, also: { text: also }, ask: { text: ask }, holder: { text: holderAsks } })), fileHref(wsOf(st, s.exporter), s.id), { mail: "correction" });
+    tell(st, "bank.refusedToSeller", { s, bank, note: note.trim(), also, ask, holder: holderAsks });
   }
   if (returned.length) addEvent(s, t, renderBi(msg("history.bankAct.2", { bank: { text: bank }, returned: { list: returned.map((i) => ({ text: i.label, noun: true as const })), join: "bare" as const } })), bank, "banks");
   // released: the documents it refused and took as they are stand again as they were sent; goods consigned to the bank
@@ -4565,39 +4563,26 @@ function bankAct(st: State, a: Actor, s: Shipment, setId: string, kind: BankActK
     const held = kind === "dishonoured" ? b("the accepted draft", "الكمبيالة المقبولة") : b("the documents", "المستندات");
     const options = kind === "dishonoured" ? fragment(msg("act.bankAct.3", { importer: { org: s.importer } }), { st })
       : fragment(msg("act.bankAct.4", { importer: { org: s.importer } }), { st });
-    notify(st, wsOf(st, s.exporter), s.exporter, msg("notice.instructBankOnGoods.1", { seller: { text: bank }, what: { text: actTo(what, "seller"), noun: true }, file: { code: s.id } }),
-      renderBi(msg("act.instructNow", { ref: { code: ref.trim() }, why: { code: why ? why.replace(/[.\s]+$/, "") : "" }, imp: { text: orgName(st, s.importer), owns: true }, hasSaid: { key: said ? "yes" : "no" }, said: { text: said ?? b("", "") },
-        bank: { text: bank }, options: { text: options }, until: { text: { en: until, ar: untilAr } }, held: { text: held } })),
-      `${fileHref(wsOf(st, s.exporter), s.id).replace("/shipment/?id=", "/bank-set/?id=")}&set=${set.id}`, { mail: "decision" });
+    tell(st, "bank.unpaidToSeller", { s, set: set.id, bank, what: actTo(what, "seller"), ref: ref.trim(), why: why ? why.replace(/[.\s]+$/, "") : "", imp: orgName(st, s.importer), said, options,
+      until: { en: until, ar: untilAr }, held });
   }
-  // released to the importer itself: it hears it has the documents (and the goods), on the seller's word
-  if (handed?.drawee && st.orgs[s.importer])
-    notify(st, wsOf(st, s.importer), s.importer, msg("notice.bankAct.7", { bank: { text: bank }, file: { code: s.id } }),
-      msg("notice.bankAct.8", { seller: { org: s.exporter, owns: true }, pay: { key: handed.against ? "yes" : "no" }, due: { code: handed.against ? inDue(st, set, handed.against) : "" }, ref: { code: refIn(ref.trim()) }, goods: { key: s.bankHold?.bank === a.org ? "yes" : "no" } }),
-      fileHref(wsOf(st, s.importer), s.id), { mail: "decision" });
-  // released to the party the seller named: the importer hears the documents (and the goods) went elsewhere
-  else if (handed && st.orgs[s.importer])
-    notify(st, wsOf(st, s.importer), s.importer, msg("notice.bankAct.9", { bank: { text: bank }, file: { code: s.id } }),
-      msg("notice.bankAct.10", { seller: { org: s.exporter, owns: true }, to: { code: `${handed.to}` }, ref: { code: refIn(ref.trim()) }, goods: { key: s.bankHold?.bank === a.org ? "yes" : "no" } }),
-      fileHref(wsOf(st, s.importer), s.id), { mail: "decision" });
+  // released on the seller's word: the importer hears it has the documents (and the goods), or that they went to the
+  // party the seller named
+  if (handed && st.orgs[s.importer])
+    tell(st, "bank.delivered", { s, bank, drawee: !!handed.drawee, to: `${handed.to}`, pay: !!handed.against, due: handed.drawee && handed.against ? inDue(st, set, handed.against) : "", ref: refIn(ref.trim()), goods: s.bankHold?.bank === a.org });
   // under a credit, the applicant hears what it is asked at once, with the facts: settle what complies, or answer the
   // refusal while the bank holds the documents for it (UCP 600 Art. 7, 16(b))
   const applicant = s.payment === "lc" && set.to === s.bank && (kind === "complying" || kind === "discrepant") && !!st.orgs[s.importer];
   if (applicant) {
-    const href = `${fileHref(wsOf(st, s.importer), s.id).replace("/shipment/?id=", "/bank-set/?id=")}&set=${set.id}`;
     // (taken up after a refusal, on the applicant's waiver, the documents stay discrepant: UCP 600 Art. 16(b))
     const waived = kind === "complying" && !!set.acts?.some((x) => x.kind === "discrepant");
-    if (kind === "complying") notify(st, wsOf(st, s.importer), s.importer, waived ? fileTitle(s, renderBi(msg("title.bankAct.1", { bank: { text: bank } }))) : fileTitle(s, renderBi(msg("title.bankAct.2", { bank: { text: bank } }))),
-      (() => { const said = ref.trim() ? edged(renderBi(msg("act.bankAct.7", { trim: { code: `${ref.trim()}` } })), "", " ") : b("", ""), fin = s.financing?.answer?.granted ? s.financing.kind : undefined;
-        // (financed by the bank: the importer signs its trust receipt, or agrees its Murabaha sale, and pays nothing now)
-        const next = fin === "trust_receipt" ? b("It sends you its trust receipt, and releases the documents to you once you have signed it.", "ويرسل إليكم إيصال الأمانة، ويفرج عن المستندات إليكم بعد توقيعكم عليه.")
-          : fin === "murabaha" ? b("It sends you its Murabaha contract, and releases the documents to you once you have agreed the sale.", "ويرسل إليكم عقد المرابحة، ويفرج عن المستندات إليكم بعد موافقتكم على البيع.")
-          : b("It sends you its request for payment, and releases the documents to you once you have settled.", "ويرسل إليكم طلب السداد، ويفرج عن المستندات إليكم بعد التسوية.");
-        return fragment(msg("act.bankAct.5", { said: { text: said }, next: { text: next } })); })(), href, { mail: "decision" });
-    else notify(st, wsOf(st, s.importer), s.importer, msg("notice.bankAct.5", { bank: { text: bank }, file: { code: s.id } }),
-      fragment(msg("act.presentedLine", { note: { code: note.trim().replace(/[.\s]+$/, "") }, disposal: { key: extra.disposal ? "yes" : "no" }, how: { text: extra.disposal ? DISPOSAL[extra.disposal] : b("", "") }, ref: { code: ref.trim() },
-        waive: { key: ["holding", "waiver"].includes(extra.disposal ?? "") ? "yes" : "no" } })),
-      href, { mail: "presented" });
+    const said = ref.trim() ? edged(renderBi(msg("act.bankAct.7", { trim: { code: `${ref.trim()}` } })), "", " ") : b("", ""), fin = s.financing?.answer?.granted ? s.financing.kind : undefined;
+    // (financed by the bank: the importer signs its trust receipt, or agrees its Murabaha sale, and pays nothing now)
+    const next = fin === "trust_receipt" ? b("It sends you its trust receipt, and releases the documents to you once you have signed it.", "ويرسل إليكم إيصال الأمانة، ويفرج عن المستندات إليكم بعد توقيعكم عليه.")
+      : fin === "murabaha" ? b("It sends you its Murabaha contract, and releases the documents to you once you have agreed the sale.", "ويرسل إليكم عقد المرابحة، ويفرج عن المستندات إليكم بعد موافقتكم على البيع.")
+      : b("It sends you its request for payment, and releases the documents to you once you have settled.", "ويرسل إليكم طلب السداد، ويفرج عن المستندات إليكم بعد التسوية.");
+    tell(st, "credit.examined", { s, set: set.id, bank, complying: kind === "complying", waived, said, next, note: note.trim().replace(/[.\s]+$/, ""), disposal: extra.disposal ? DISPOSAL[extra.disposal] : undefined,
+      ref: ref.trim(), waive: ["holding", "waiver"].includes(extra.disposal ?? "") });
   }
   // the seller and the buyer each hear it, with the bank's reference (the goods' release reaches the agent on its own),
   // and the seller's bank the documents came through, when it is on Sila
