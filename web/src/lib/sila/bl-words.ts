@@ -1,7 +1,6 @@
 import { modeTerms } from "./mode-words";
 import { countOf, msg, renderBi, fragment } from "./msg";
 import type { Bi } from "../i18n";
-import { fmtDate } from "../format";
 import { billOn } from "./catalog";
 import { eblReady } from "./kyb";
 import { throughBanks, type BlKind, type Shipment, type State } from "./types";
@@ -48,9 +47,8 @@ export function blIssueWords(st: Pick<State, "orgs" | "docs">, s: Shipment & { b
     status: stage === "checking" ? renderBi(msg("blWords.blIssueWords.2", { shipper: { text: shipper } }))
       : stage === "changes" ? fragment(msg("blWords.blIssueWords.3", { shipper: { text: shipper }, text: { code: `${lastNote?.text ?? ""}` }, lastNote: { key: lastNote ? "yes" : "no" } }))
       : stage === "approved" ? fragment(msg("blWords.blIssueWords.4", { shipper: { text: shipper } }))
-      : stage === "issued" ? b(`Issued ${issuedAs} on ${fmtDate(issued?.at ?? "", "en")}.${holderNow ? (eblStage(issued) === "surrendered" ? ` Surrendered to ${holderNow.en} for delivery.` : ` Held by ${holderNow.en}.`) : ""}`,
-        `صدر ${blKindName(bl.kind ?? "ebl", bl.toOrder).ar} في ${fmtDate(issued?.at ?? "", "ar")}.${holderNow ? (eblStage(issued) === "surrendered" ? ` وسُلّم إلى ${holderNow.ar} لاستلام البضاعة.` : ` وهو لدى ${holderNow.ar}.`) : ""}`)
-      : amending ? b(`${asker?.en ?? "The holder"} asked for this change${billAmendAsked(s) ? `: "${billAmendText(s)!.replace(/[.\s]+$/, "")}."` : "."} Make it below and reissue the eBL as version ${billVersion(s) + 1}, or decline it and say why.`, `طلب ${asker?.ar ?? "الحامل"} هذا التعديل${billAmendAsked(s) ? `: «${billAmendText(s)!.replace(/[.\s]+$/, "")}».` : "."} أجروه أدناه وأعيدوا إصدار السند بالإصدار ${billVersion(s) + 1}، أو اعتذروا عنه مع ذكر السبب.`)
+      : stage === "issued" ? renderBi(msg("bl.issued", { as: { text: { en: issuedAs, ar: blKindName(bl.kind ?? "ebl", bl.toOrder).ar } }, on: { date: issued?.at }, holder: { key: !holderNow ? "none" : eblStage(issued) === "surrendered" ? "surrendered" : "held" }, h: { text: holderNow ?? b("", "") } }))
+      : amending ? renderBi(msg("bl.amendAsked", { named: { key: asker ? "yes" : "no" }, asker: { text: asker ?? b("", "") }, asked: { key: billAmendAsked(s) ? "yes" : "no" }, text: { code: billAmendAsked(s) ? billAmendText(s)!.replace(/[.\s]+$/, "") : "" }, v: { code: String(billVersion(s) + 1) } }))
       : renderBi(msg("bl.draftToCheck", { pdf: { key: bl.source === "pdf" ? "yes" : "no" }, vessel: { text: modeTerms("sea").booked }, shipper: { text: shipper } })),
     amendTitle: renderBi(msg("blWords.blIssueWords.5", { billOn: { text: billOn(s) } })),
     early: renderBi(msg("blWords.blIssueWords.6", { shipper: { text: shipper } })),

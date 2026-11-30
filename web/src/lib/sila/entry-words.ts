@@ -1,3 +1,5 @@
+import type { Mode } from "./types";
+import { modeTerms } from "./mode-words";
 import type { Bi } from "../i18n";
 import type { Entered } from "./actions";
 import { DOC, originGroup } from "./catalog";
@@ -78,3 +80,12 @@ export const payBankLabels = (s: Pick<Shipment, "exporter" | "suppliers"> | unde
 /** The supplier a document's form speaks of as its sender's own: whichever of the file's suppliers fills it in, else the
  * file's first (a certificate naming its producer, manual run M8 F83). */
 export const formSeller = (s: Pick<Shipment, "exporter" | "suppliers">, by?: string) => (by && suppliersOf(s).includes(by) ? by : s.exporter);
+
+// The new-shipment and document forms' asks, by the file's mode (mode-words.ts names each place and date; it can't say a
+// sentence of its own, as the catalog reads it while it loads)
+/** The form's ask for the day the goods leave: "Give the flight date." */
+export const departureDateAsk = (m?: Mode): Bi => renderBi(msg("entry.giveDeparture", { date: { text: modeTerms(m).departureDate } }));
+/** The form's ask for the carrier's agent where the goods arrive: "Name the agent at the arrival airport, with an e-mail." */
+export const agentAsk = (m?: Mode): Bi => renderBi(msg("entry.nameAgent", { place: { text: modeTerms(m).arrivalAt } }));
+/** The new-shipment page's line on what comes later, by the mode chosen (or before one is). */
+export const knownLaterWords = (m?: Mode): Bi => renderBi(msg("entry.knownLater", { loaded: { text: modeTerms(m).loadedAt } }));

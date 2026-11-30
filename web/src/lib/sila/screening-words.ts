@@ -1,4 +1,4 @@
-import { countOf, fragment, msg, renderBi } from "./msg";
+import { fragment, msg, renderBi } from "./msg";
 import type { Bi } from "../i18n";
 import { fmtTime } from "../format";
 import { DD_NAME } from "./diligence";
@@ -41,8 +41,8 @@ export const givenOnWords = (at: string): Bi => renderBi(msg("screening.givenOnW
 export const extractFromWords = (country: string): Bi => renderBi(msg("screening.extractFrom", { country: { text: { en: country, ar: country }, owns: true } }));
 export const registryOfWords = (country: string): Bi => renderBi(msg("screening.registryOfWords.1", { country: { code: `${country}` } }));
 /** A sanctions match, on demand; the words on each side that didn't match. */
-export const showMatchesWords = (n: number): Bi => b(`Show the ${n === 1 ? "match" : `${countOf("match", n).en}`}`, `اعرضوا ${n === 1 ? "التطابق" : `التطابقات (${n})`}`);
-export const unmatchedWords = (ours: string[], listed: string[]): Bi => b([...ours.map((w) => `${w} (ours)`), ...listed.map((w) => `${w} (listed)`)].join(" · "), [...ours.map((w) => `${w} (لدينا)`), ...listed.map((w) => `${w} (في القائمة)`)].join(" · "));
+export const showMatchesWords = (n: number): Bi => renderBi(msg("screening.showMatches", { n: { n } }));
+export const unmatchedWords = (ours: string[], listed: string[]): Bi => fragment(msg("check.validity.pass", { certs: { list: [...ours.map((w) => ["ours", w] as const), ...listed.map((w) => ["listed", w] as const)].map(([side, w]) => ({ msg: msg("screening.unmatchedWord", { word: { code: w }, side: { key: side } }) })), join: "dot" } }));
 /** What a verified supplier changed in what verifies it, when, from where, and whether Sila is checking it. */
 export const changedItsWords = (what: Bi, at: string, fromLink: boolean, checking: boolean): Bi => {
   const from = fromLink ? b("from its request link", "من رابط الطلب") : b("in its workspace", "من مساحة عملها");

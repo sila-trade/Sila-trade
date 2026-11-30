@@ -465,8 +465,10 @@ export function collectionTermsLine(s: Shipment, bare?: boolean): Bi | undefined
   // (`again`: the draft just named by the condition isn't named a second time, "If the draft isn't accepted, have it
   // protested"; and the Arabic condition is a noun as under D/P, "عند عدم قبول الكمبيالة": audit of 15 November)
   const again = da && k.onUnpaid === "protest";
-  const en = `proceeds to ${k.account}${k.remitting ? `, ${k.remitting}` : ""}. Charges for the ${k.charges === "drawee" ? "importer" : "seller"}.${k.tenor ? ` Draft at ${tenorText(k.tenor).en}.` : ""} If ${da ? "the draft isn't accepted" : "unpaid"}, ${again ? "have it protested and return the documents" : lowerFirst(UNPAID_DO[k.onUnpaid].en)}.${da ? k.protest ? " The draft is protested if unpaid at maturity." : " No protest at maturity." : ""}`;
-  return b(bare ? upperFirst(en) : en, `الحصيلة إلى ${k.account}${k.remitting ? `، ${k.remitting}` : ""}. الرسوم على ${k.charges === "drawee" ? "المستورد" : "البائع"}.${k.tenor ? ` الكمبيالة لأجل ${tenorText(k.tenor).ar}.` : ""} و${da ? "عند عدم قبول الكمبيالة" : "عند عدم السداد"} ${again ? "الاحتجاج عليها وإعادة المستندات" : UNPAID_DO[k.onUnpaid].ar}.${da ? k.protest ? " ويُحتجّ على الكمبيالة إن لم تُسدَّد عند استحقاقها." : " دون احتجاج عند الاستحقاق." : ""}`);
+  const said = msg("bank.collectionTerms", { account: { code: k.account }, remitting: { code: k.remitting ?? "" }, charges: { key: k.charges === "drawee" ? "drawee" : "seller" }, tenor: { key: k.tenor ? "yes" : "no" },
+    tenorText: { text: k.tenor ? tenorText(k.tenor) : { en: "", ar: "" } }, da: { key: da ? "yes" : "no" }, again: { key: again ? "yes" : "no" },
+    unpaid: { text: { en: lowerFirst(UNPAID_DO[k.onUnpaid].en), ar: UNPAID_DO[k.onUnpaid].ar } }, protest: { key: k.protest ? "yes" : "no" } });
+  return bare ? renderBi(said) : fragment(said);
 }
 
 /** The seller's collection instruction, its form and its line (bank-acts.tsx CollectionTerms). `can`: it may still give
@@ -1116,7 +1118,7 @@ const sellerName = (st: Pick<State, "orgs">, id: string): Bi & { org?: string } 
 export function answerNoticeWords(st: Pick<State, "orgs">, s: Shipment, set: BankSet, ask: ImporterAsk, answer: { pay: boolean; on?: string; ref?: string; reason?: string; at: string }) {
   const pay = answer.pay, day = answer.on ?? answer.at, yours = answer.ref ?? "";
   const imp = partyBi(st, s.importer), bank = partyBi(st, set.to!), adv = adviceOf(set)?.ref ? ` ${adviceOf(set)!.ref}` : "";
-  const when = b(fmtDate(day, "en"), fmtDate(day, "ar")), theirs = b(yours ? `, its reference ${yours}` : "", yours ? `، مرجعها ${yours}` : "");
+  const when = b(fmtDate(day, "en"), fmtDate(day, "ar")), theirs = fragment(msg("bank.itsReference", { ref: { code: yours ?? "" } }));
   const said = {
     pay: pay ? fragment(msg("act.answerPresentation.1", { imp: { text: imp }, bank: { text: bank, owns: true }, adv: { code: `${adv}` }, when: { text: when }, yours: { code: `${refIn(yours)}` } })) : fragment(msg("act.answerPresentation.2", { imp: { text: imp } })),
     accept: pay ? fragment(msg("act.answerPresentation.3", { imp: { text: imp }, bank: { text: bank }, when: { text: when } })) : fragment(msg("act.answerPresentation.4", { imp: { text: imp } })),

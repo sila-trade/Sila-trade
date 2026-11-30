@@ -1,5 +1,5 @@
 import { counted, msg, renderBi, fragment, edged } from "./msg";
-import { type Bi, lowerFirst, listIn } from "../i18n";
+import { type Bi, listBi, lowerFirst, listIn } from "../i18n";
 import { CARRIAGE_TYPES, DOC_GROUPS, docOn, incotermOf, ORIGINAL_CERTS, PAPER_TYPES, POSTS, sellerCarries, TRANSPORT_ITEMS } from "./catalog";
 import { addDays, asksOf, bankDocsFor, CHECK, creditBank, creditCallsFor, creditDoc, DAY, docOf, drawnElsewhere, insuranceAgainst, insuranceDoc, isDeclared, land, leavesFrom, madeOutTo, meant, orderBill, owedBy, shippedOn } from "./engine";
 import { financeable, throughBanks, SHORTS, type Advice, type BankActKind, type BankSet, type ChecklistItem, type Disposal, type Doc, type DocType, type Shipment, type Short, type State, type UnpaidInstruction } from "./types";
@@ -553,8 +553,8 @@ export const shortIn = (set: Pick<BankSet, "short"> | undefined) => !!set?.short
 export function shortList(st: Pick<State, "docs">, s: Shipment, set: Pick<BankSet, "short">, said = true): Bi {
   // (with how it differs, in the bank's words: "bill of lading BL-1 (other than listed: 2 of the 3 original bills)")
   const each = (set.short?.docs ?? []).map((x) => ({ d: st.docs[x.doc], how: SHORT[x.how], note: x.note?.trim() ? `: ${x.note.trim()}` : "" }));
-  return b(listIn(each.map(({ d, how, note }, i) => `${i ? lowerFirst(docOn(s, d?.type ?? "OTHER").en) : docOn(s, d?.type ?? "OTHER").en}${d?.number ? ` ${d.number}` : ""}${said ? ` (${lowerFirst(how.en)}${note})` : ""}`), "en", { and: false }),
-    listIn(each.map(({ d, how, note }) => `${docOn(s, d?.type ?? "OTHER").ar}${d?.number ? ` ${d.number}` : ""}${said ? ` (${how.ar}${note})` : ""}`), "ar", { and: false }));
+  return listBi(each.map(({ d, how, note }, i) => { const n = docOn(s, d?.type ?? "OTHER");
+    return fragment(msg("bank.shortItem", { doc: { text: { en: i ? lowerFirst(n.en) : n.en, ar: n.ar } }, number: { code: d?.number ?? "" }, said: { key: said ? "yes" : "no" }, how: { text: { en: lowerFirst(how.en), ar: how.ar } }, note: { code: note } })); }), { and: false });
 }
 /**
  * What the importer is asked to answer on the documents its bank holds for it: under a collection, to pay (or accept the

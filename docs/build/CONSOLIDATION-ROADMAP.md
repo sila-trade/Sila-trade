@@ -8,14 +8,14 @@ the act table (`workflow/acts.ts`) for who acts and when, its words (`workflow/a
 message catalogue (`msg-catalogue.ts`) for every sentence, the fact functions (money.ts, bills.ts, bank.ts, stage.ts)
 for every state read, the page models for every window. A command changes the file; it says nothing of its own.
 
-## Where it stands (measured on c9ef0901)
+## Where it stands (measured on c9ef0901; sentences on 30 November)
 
 | What | Done | Left (core) | Left (agencies) | Measured by |
 |---|---|---|---|---|
 | Acts on the table | 77 of 77 | 0 | 0 | `workflow/acts.ts` |
 | A party's lead and step list from the table | all | 0 | 0 | the hand-written lead deleted (batch EE) |
 | Notices from the table | 60 of 218 notice calls tagged to an act | 158 commands' own notices, in 113 commands | (agencies tell nothing in the preview) | `actions.ts` notify calls |
-| Sentences from the catalogue | 1,649 moved | 475 composed by hand, in 70 files | 60, in agency.ts, agency-words.ts, conformity.ts, desk.ts | check-wording.mjs |
+| Sentences from the catalogue | 3,076 messages | 15: law.ts 13 (the law table's names), the tariff heading and a diligence label (values joined, not sentences); seed.ts 13 (demo data) | 65, in agency.ts, agency-words.ts, conformity.ts, desk.ts, agency-page.ts | check-wording.mjs (since 30 November every b( or tx( call with a template anywhere in its arguments) |
 | History lines from the catalogue | 145 of 187 | 42 with hand-written words | | `actions.ts` addEvent calls |
 | State read only in fact functions | all | 0 | 0 | check-reads.mjs |
 | Facts read by formula | | 4 first-picked, 4 hand-money | | check-facts.mjs |

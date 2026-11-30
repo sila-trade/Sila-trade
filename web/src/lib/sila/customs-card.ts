@@ -123,7 +123,7 @@ export function standsCard(st: State, s: Shipment, a: Actor) {
   const open = s.checklist.filter((i) => isOpen(i) && gateOf(i) !== "release" && !fromFiling(i)).length;
   const pw = packWords(st, s, { arrived, reviewed: !!r, open });
   // who and when, in one line: a name, then the day and time
-  const byOn = (who: Bi, at?: string): Bi => b(`${who.en}${at ? ` · ${fmtDate(at, "en", true)}` : ""}`, `${who.ar}${at ? ` · ${fmtDate(at, "ar", true)}` : ""}`);
+  const byOn = (who: Bi, at?: string): Bi => (at ? fragment(msg("requests.askedDeskLine.1", { goods: { text: who }, at: { text: b(fmtDate(at, "en", true), fmtDate(at, "ar", true)) } })) : who);
   const rows: { label: Bi; value: Bi }[] = [];
   if (d.tempNo) rows.push({ label: b("Filed", "قُدّم"), value: byOn(broker, d.filedAt) });
   if (declared) rows.push({ label: b("Approved", "اعتُمد"), value: byOn(person(d.approvedBy), d.approvedAt) });

@@ -79,7 +79,30 @@ const wasPlaced = was.placed ?? { total: totalPlaced, files: nowPlaced };
 const overPlaced = Object.entries(nowPlaced).filter(([f, n]) => n > (wasPlaced.files[f] ?? 0));
 // the core: its sentences composed by hand (the catalogue and its formatter aside, and tests)
 const OBJ = /\ben:\s*`((?:[^`\\]|\\.)*\$\{(?:[^`\\]|\\.)*)`/g;
-const composedIn = (src) => [...src.matchAll(TEXT)].filter((m) => m[2]?.includes("${")).length + [...src.matchAll(OBJ)].length;
+// (every b( or tx( call with a template holding a value anywhere in its arguments, a ternary's branch or a join's part
+// too, "b(cond ? `…${x}` : …)": 131 of them hid from a count of the first argument alone, 30 November)
+const callsComposed = (src) => {
+  let n = 0;
+  for (const m of src.matchAll(/\b(?:b|tx)\(/g)) {
+    // the call's arguments, to its closing parenthesis (strings and templates read as wholes)
+    let i = m.index + m[0].length, depth = 1, args = "";
+    while (i < src.length && depth) {
+      const c = src[i];
+      if (c === '"' || c === "'") { let j = i + 1; while (j < src.length && src[j] !== c) { if (src[j] === "\\") j++; j++; } args += src.slice(i, j + 1); i = j + 1; continue; }
+      if (c === "`") {
+        let j = i + 1, inner = 0;
+        while (j < src.length && !(src[j] === "`" && !inner)) { if (src[j] === "\\") j++; else if (src[j] === "$" && src[j + 1] === "{") { inner++; j++; } else if (src[j] === "}" && inner) inner--; j++; }
+        args += src.slice(i, j + 1); i = j + 1; continue;
+      }
+      if (c === "(") depth++; else if (c === ")") depth--;
+      if (depth) args += c;
+      i++;
+    }
+    if (/`[^`]*\$\{/.test(args)) n++;
+  }
+  return n;
+};
+const composedIn = (src) => callsComposed(src) + [...src.matchAll(OBJ)].length;
 const nowComposed = Object.fromEntries(files(path.join(root, CORE)).filter((f) => !/msg(-format|-catalogue)?\.ts$|\.test\.ts$/.test(f))
   .map((f) => [path.relative(root, f), composedIn(fs.readFileSync(f, "utf8"))]).filter(([, n]) => n));
 const totalComposed = Object.values(nowComposed).reduce((a, b) => a + b, 0);

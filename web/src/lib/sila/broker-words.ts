@@ -1,5 +1,5 @@
 import { countOf, msg, renderBi, fragment, counted } from "./msg";
-import { type Bi, arN } from "../i18n";
+import type { Bi } from "../i18n";
 import { HOME } from "./home";
 import { itemsNamed } from "./catalog";
 import { agentOf, beingPrepared, cmpDate, declarationOf, declStage, isActionable, isOpen, owedNow, releaseOf, stage } from "./engine";
@@ -80,7 +80,7 @@ export const dutyEstWords = (): Bi => fragment(msg("broker.dutyEst", { cur: { te
 export const usedBeforeWords = (n: number): Bi => fragment(msg("broker.usedBefore", { files: { text: { en: countOf("earlierFile", n).en, ar: countOf("earlierFile", n, "of").ar } } }));
 
 /** The filing package: one PDF with the check report, the values and the signed documents. */
-export const packageIntroWords = (n: number): Bi => b(`The check report, the declaration values and the ${n === 1 ? "signed document" : `${countOf("signedDocument", n).en}`}, as one PDF to attach to the declaration in the customs system.`, `تقرير الفحص وقيم البيان ${n === 1 ? "والمستند الموقّع" : `والمستندات الموقّعة (${n})`}، في ملف PDF واحد يُرفق بالبيان في النظام الجمركي.`);
+export const packageIntroWords = (n: number): Bi => renderBi(msg("broker.packageIntro", { n: { n } }));
 export const packageVerifyWords = (host: string): Bi => renderBi(msg("broker.packageVerifyWords.1", { host: { code: `${host}` } }));
 export const attachmentOfWords = (i: number, n: number): Bi => renderBi(msg("broker.attachmentOfWords.1", { i: { code: `${i}` }, n: { code: `${n}` } }));
 /** Who owes what was asked; what a client owes the brokerage; what its declarations stand at. */
@@ -119,10 +119,8 @@ export function brokerNextStep(s: Shipment, st: State, me: string, now = Date.no
   const owners = [...new Set(others.map((i) => i.owner))];
   const first = st.orgs[owners[0]]?.short;
   const n = others.length, more = owners.length - 1;
-  const docsAr = countOf("document", n, "of").ar;
-  const moreAr = more === 0 ? "" : ` و${arN(more, ["طرف آخر", "طرفين آخرين", "أطراف أخرى", "طرفاً آخر"])}`;
   return {
-    text: b(`Waiting for ${countOf("document", n).en} from ${first?.en ?? ""}${more ? ` and ${more === 1 ? "1 other" : `${more} others`}` : ""}`, `بانتظار ${docsAr} من ${first?.ar ?? ""}${moreAr}`),
+    text: renderBi(msg("broker.waitingFrom", { docs: { text: { en: countOf("document", n).en, ar: countOf("document", n, "of").ar } }, first: { text: first ?? b("", "") }, more: { n: more } })),
     tone: "neutral" };
 }
 

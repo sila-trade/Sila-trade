@@ -59,7 +59,7 @@ const VERB: Record<string, [string, string]> = {
 };
 export function eblElsewhereWords(h: EblElsewhere): Bi {
   const [en, ar] = VERB[h.action] ?? [h.action, h.action];
-  return b(`${en} by ${h.by}${h.to ? ` to ${h.to}` : ""} · ${h.on}`, `${ar} ${h.by}${h.to ? ` إلى ${h.to}` : ""} · ${h.on}`);
+  return fragment(msg("ebl.elsewhereStep", { act: { text: b(en, ar) }, by: { code: h.by }, to: { code: h.to ?? "" }, on: { code: h.on } }));
 }
 
 /**

@@ -1,3 +1,4 @@
+import { msg, renderBi } from "./msg";
 import type { Bi } from "../i18n";
 import { declarationStatusWords, deliveryOrderFirstWords, filingPackageWords, onlyLicensedWords, orderOnly } from "./broker-words";
 import { declarationOf, declStage, hasArrived, isOpen } from "./engine";
@@ -65,8 +66,7 @@ export function declarationCard(st: State, s: Shipment, a: Actor) {
     status: declarationStatusWords(s, { licensed, held: held.map((x) => x.code), toPrepare: toPrepare.length, approver: approver?.name }),
     // what is still open before it is prepared, and what that means for this person
     open: toPrepare.length ? {
-      sub: b(`${refused.length || (licensed && listedHold) ? "Signing waits for these." : licensed && held.length ? "Signing doesn't wait for these." : licensed ? "You can approve and sign it now, or once these are in." : "You can send it to a licensed broker now, or once these are in."}${agenciesOn() ? " An agency's release comes after the declaration." : ""}`,
-        `${refused.length || (licensed && listedHold) ? "ينتظر التوقيع ما يلي." : licensed && held.length ? "لا ينتظر التوقيع ما يلي." : licensed ? "يمكنكم اعتماد البيان وتوقيعه الآن أو بعد ورود ما يلي." : "يمكنكم إرساله إلى مخلّص مرخّص الآن أو بعد ورود ما يلي."}${agenciesOn() ? " ويأتي إفراج الجهات بعد البيان." : ""}`),
+      sub: renderBi(msg("decl.card.sub", { stands: { key: refused.length || (licensed && listedHold) ? "waits" : licensed && held.length ? "free" : licensed ? "sign" : "send" }, agencies: { key: agenciesOn() ? "yes" : "no" } })),
       reasons: toPrepare.map((x) => x.reason),
     } : undefined,
     // the step to approve and sign: to a licensed broker, what holds it and what only flags; to a colleague without the

@@ -1,13 +1,12 @@
 import { fragment, msg } from "./msg";
 
-import { type Bi, listIn } from "../i18n";
+import { type Bi, listBi } from "../i18n";
 import { bankCalls, eucp } from "./bank";
 import { billOn, CARRIAGE_TYPES, ORIGINAL_CERTS, ORIGINALS_BILLS } from "./catalog";
 import { originalsHow } from "./engine";
 import type { DocType, OriginalsSet, Shipment, State } from "./types";
 import { throughBanks } from "./types";
 
-const b = (en: string, ar: string): Bi => ({ en, ar });
 
 export { ORIGINAL_CERTS };
 /**
@@ -96,9 +95,9 @@ export const certsToBank = (st: Pick<State, "docs">, s: Shipment, docs: string[]
 /** The originals in words: "the 3 original bills of lading and the original health certificate". */
 export function originalsWhat(s: Shipment, owed: { bills: boolean; certs: DocType[] }): Bi {
   const parts: Bi[] = [];
-  if (owed.bills) parts.push(b(`the ${s.originals?.issued ? `${s.originals.issued} ` : ""}original ${billOn(s).en.replace("bill of", "bills of")}`, `أصول ${billOn(s).ar}${s.originals?.issued ? ` (${s.originals.issued})` : ""}`));
+  if (owed.bills) parts.push(fragment(msg("originals.theBills", { issued: { code: s.originals?.issued ? `${s.originals.issued}` : "" }, bills: { text: { en: billOn(s).en.replace("bill of", "bills of"), ar: billOn(s).ar } } })));
   for (const t of owed.certs) parts.push(fragment(msg("originals.theOriginal", { doc: { docType: t } }), { s }));
-  return b(parts.map((x) => x.en).join(parts.length > 2 ? ", " : " and ").replace(/, ([^,]*)$/, " and $1"), listIn(parts.map((x) => x.ar), "ar"));
+  return listBi(parts);
 }
 
 /** How a paper bill's originals travel, as the file has it (actions.ts originalsHow): through the banks under a credit

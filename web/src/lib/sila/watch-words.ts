@@ -1,4 +1,4 @@
-import { countOf, msg, renderBi, fragment } from "./msg";
+import { msg, renderBi, fragment } from "./msg";
 import { type Bi, arFor, listIn } from "../i18n";
 
 
@@ -55,7 +55,7 @@ export const measureReachesWords = (n: number): Bi => renderBi(msg("watch.measur
 /** A tariff line's ad valorem duty; removing a code; how many codes. */
 export const rateDutyWords = (rate: number): Bi => fragment(msg("watch.rateDutyWords.1", { rate: { code: `${rate}` } }));
 export const removeCodeWords = (code: string): Bi => renderBi(msg("watch.removeCodeWords.1", { code: { code: `${code}` } }));
-export const tariffCodesWords = (n: number): Bi => b(countOf("tariffCode", n).en, `${n} من البنود الجمركية`);
+export const tariffCodesWords = (n: number): Bi => fragment(msg("watch.tariffCodes", { n: { n } }));
 /** A duty exemption: the industrial certificate's lines, or the body that decides it, sending it to the customs system. */
 export const certCoversWords = (cert: string, n: number, total: number): Bi => renderBi(msg("watch.certCovers", { cert: { code: cert }, n: { n }, total: { n: total } }));
 // (Arabic says whose decision it is: "for" the body, لـ, as its name takes it)

@@ -10,7 +10,7 @@ import { agencyName, agencyRef, barredBy, dutyLine, hasRate, type KwLine, lineNa
 import type { BlForm, BlKind, Check, ChecklistItem, Collection, Doc, DocType, Goods, ItemState, LedgerEvent, Line, Measure, Milestone, Mode, Org, Originals, Payment, Request, Rule, Shipment, Stage, State } from "./types";
 import { throughBanks } from "./types";
 import { listBi, lowerFirst, noStop, listIn, unitIn } from "../i18n";
-import { dayStart, fmtAmount, fmtDate, fmtPrice, kwDay, kwDays, minorUnits } from "../format";
+import { dayStart, fmtAmount, fmtDate, fmtHomeAt, fmtPrice, kwDay, kwDays, minorUnits } from "../format";
 import { authorityOf, BODY, BODY_BY_KGAC, type BodyId, bodyName, type Cite, cite, citeText, goodsOfNumber, isFoodBy, numbersOf } from "./law";
 import { agenciesNamed, type FileFacts, fileMeets, linesMeeting, meets, readsLines } from "./regulation/trigger";
 import { REQUIREMENTS, type Requirement } from "./regulation/requirements";
@@ -1525,14 +1525,14 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
         const ok = !lineBad.length && Math.abs(sum - (d.total ?? 0)) <= half;
         // a line whose quantity times price isn't its amount is named first: the total can agree with the wrong amounts
         const said = ok ? renderBi(msg("engine.runChecks.1", { currency: { code: `${d.currency}` }, sum: { code: `${fmt(sum)}` } }))
-          : lineBad.length ? b(lineBad.map((l) => `Line ${lines.indexOf(l) + 1}: ${fmt(l.qty)} × ${fmt(l.unitPrice)} is ${fmt(l.qty * l.unitPrice)}, the invoice says ${fmt(l.value)}`).join("; "),
-            lineBad.map((l) => `البند ${lines.indexOf(l) + 1}: ${fmt(l.qty)} × ${fmt(l.unitPrice)} = ${fmt(l.qty * l.unitPrice)}، والفاتورة تذكر ${fmt(l.value)}`).join("؛ "))
+          : lineBad.length ? renderBi(msg("check.validity.pass", { certs: { list: lineBad.map((l) => ({ text: fragment(msg("engine.lineProduct", { n: { code: `${lines.indexOf(l) + 1}` },
+            qty: { code: fmt(l.qty) }, price: { code: fmt(l.unitPrice) }, product: { code: fmt(l.qty * l.unitPrice) }, value: { code: fmt(l.value) } })) })), join: "semi" } }))
           : renderBi(msg("engine.linesTotal", { sum: { code: fmt(sum) }, total: { code: fmt(d.total ?? 0) } }));
         return { d, ok, said: many ? renderBi(msg("engine.runChecks.2", { number: { code: `${d.number}` }, said: { text: said, noun: true } })) : said };
       });
       const bad = each.filter((x) => !x.ok);
       checks.push({ key: "math", label, state: bad.length ? "fail" : "pass",
-        detail: bad.length ? b(bad.map((x) => x.said.en).join("; "), bad.map((x) => x.said.ar).join("؛ ")) : b(each.map((x) => x.said.en).join("; "), each.map((x) => x.said.ar).join("؛ ")),
+        detail: renderBi(msg("check.validity.pass", { certs: { list: (bad.length ? bad : each).map((x) => ({ text: x.said })), join: "semi" } })),
         docs: (bad.length ? bad : each).map((x) => x.d.id) });
     }
   }
@@ -1548,13 +1548,13 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
     if (serial || boxes.length) {
       const name = docOn(s, tr.type, "short");
       const bad = [...(badAwb ? [fragment(msg("engine.runChecks.3", { number: { text: docRef(name, tr.number) }, slice: { code: `${Number(serial.slice(0, 7)) % 7}` } }))] : []),
-        ...badBoxes.map((c) => renderBi(msg("engine.runChecks.4", { c: { code: `${c}` }, v: { text: name, noun: true }, c2: { code: `${containerDigit(c)}` } })))];
+        ...badBoxes.map((c) => fragment(msg("engine.runChecks.4", { c: { code: `${c}` }, v: { text: name, noun: true }, c2: { code: `${containerDigit(c)}` } })))];
       checks.push({ key: "references", label: b("Transport references are well formed", "مراجع النقل سليمة"), state: bad.length ? "warn" : "pass",
         // (one sentence: each note after the first starts in lower case, "…should be 2; container BCLU4012246…", manual
         // run M1 F23)
-        detail: bad.length ? b(bad.map((x, i) => (i ? lowerFirst(x.en) : x.en)).join("; "), bad.map((x) => x.ar).join("؛ "))
-          : b(listIn([serial ? `Air waybill ${tr.number}` : "", boxes.length ? `${fragment(msg("word.container", { n: { n: boxes.length } })).en} ${listIn(boxes, "en", { and: false })}` : ""].filter(Boolean), "en", { and: false }) + ": check digits hold",
-            listIn([serial ? `وثيقة الشحن الجوي ${tr.number}` : "", boxes.length ? `الحاويات ${listIn(boxes, "ar", { and: false })}` : ""].filter(Boolean), "ar", { and: false }) + ": أرقام التحقق سليمة"),
+        detail: bad.length ? renderBi(msg("check.validity.pass", { certs: { list: bad.map((x) => ({ text: x })), join: "semi" } }))
+          : renderBi(msg("engine.refsHold", { refs: { list: [...(serial ? [{ text: docRef(docOn(s, "AWB"), tr.number) }] : []),
+            ...(boxes.length ? [{ msg: msg("engine.containerNos", { n: { n: boxes.length }, boxes: { list: boxes.map((c) => ({ code: c })), join: "bare" } }) }] : [])], join: "bare" } })),
         docs: [tr.id] });
     }
   }
@@ -1601,19 +1601,17 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
       checks.push({ key: "consignee", label: b("Licence holder is the consignee", "صاحب الرخصة هو المرسل إليه"), state: named ? "pass" : "fail",
         // (read by every party on the file, the importer among them: the fact, by the licence's number, naming no one)
         detail: !named ? renderBi(msg("engine.runChecks.5", { doc: { docType: "IL" }, type: { docType: tr.type, short: true }, number: { code: `${il.number}` } }), { st, s })
-          : held && !toShipper && !toBank && tr.consignee !== s.importer ? renderBi(msg("engine.consignee.held", { importer: { org: s.importer }, number: { code: il.number } }), { st, s })
+          : held && !toShipper && !toBank && tr.consignee !== s.importer ? renderBi(msg("engine.consignee.held", { importer: { org: s.importer }, number: { code: il.number }, valid: { key: runsOut ? "no" : "yes" } }), { st, s })
           // how title passes, never where the bill is now: that is the originals' row's to say, from the one answer for it
           // (bills.ts originalsAt); run 1 of the manual runs, 15 November, read "endorsed to" here before anyone had
           : toShipper ? renderBi(msg("engine.consignee.toShipper", { importer: { org: s.importer }, via: { key: viaBanks ? (s.payment === "cad" ? "paid" : "released") : !tr.ebl ? "courier" : "none" },
-            number: { code: il.number } }), { st, s })
+            number: { code: il.number }, valid: { key: runsOut ? "no" : "yes" } }), { st, s })
           : toBank && !negotiable ? renderBi(msg("engine.consignee.toBank", { bank: { org: bank! }, pay: { key: s.payment === "lc" ? "lc" : s.payment === "cad" ? "cad" : "other" }, importer: { org: s.importer },
-            number: { code: il.number } }), { st, s })
-          : toBank ? renderBi(msg(s.payment === "lc" ? "engine.consignee.creditBank" : "engine.consignee.collectingBank", { bank: { org: bank! }, importer: { org: s.importer }, number: { code: il.number } }), { st, s })
-          : renderBi(msg("engine.consignee.named", { importer: { org: s.importer }, type: { docType: tr.type, short: true }, number: { code: il.number } }), { st, s }),
+            number: { code: il.number }, valid: { key: runsOut ? "no" : "yes" } }), { st, s })
+          : toBank ? renderBi(msg(s.payment === "lc" ? "engine.consignee.creditBank" : "engine.consignee.collectingBank", { bank: { org: bank! }, importer: { org: s.importer }, number: { code: il.number }, valid: { key: runsOut ? "no" : "yes" } }), { st, s })
+          : renderBi(msg("engine.consignee.named", { importer: { org: s.importer }, type: { docType: tr.type, short: true }, number: { code: il.number }, valid: { key: runsOut ? "no" : "yes" } }), { st, s }),
         // the licence is the importer's account's, not the file's
         docs: [tr.id] });
-      // (one that runs out says so in its own check)
-      if (runsOut) { const c = checks[checks.length - 1]; c.detail = b(c.detail.en.replace(`; licence ${il.number} valid`, ""), c.detail.ar.replace(`؛ الرخصة ${il.number} سارية`, "")); }
     }
   }
   // 5. no paper issued for one consignment is on another file
@@ -2511,12 +2509,11 @@ function originCheck(st: Pick<State, "docs" | "orgs">, s: Shipment, inv?: Doc): 
   // (goods of other origins need none: their invoice states it, Customs Instruction 43/2024)
   const left = coo.form === "gcc" || coo.form === "arab" ? file.filter((l, i) => !onCoo[i] && originGroup(l.origin) !== coo.form && originGroup(l.origin) !== "other") : [];
   if (left.length) {
-    const form = coo.form === "gcc" ? b("GCC certificate", "الشهادة الخليجية") : b("Arab certificate", "الشهادة العربية");
     const each = left.slice(0, 2).map((l) => {
       const arab = originGroup(l.origin) === "arab" && coo.form !== "arab";
       const duty = Math.round(toKwd(l.value, l.currency ?? invoiceCurrency(st, s)) * stakeRate(st, s)({ ...l, origin: "" }) * 10) / 1000;
-      return b(`${l.desc.en}, of ${landIn(l.origin).en}, isn't on the ${form.en}: no certificate of origin on the file covers it${arab ? " (duty-free under GAFTA needs an Arab certificate of origin)" : ""}${duty ? `; about KWD ${fmt(Math.round(duty))} duty without one` : ""}`,
-        `${l.desc.ar}، منشؤها ${land(l.origin).ar}، ليست في ${form.ar}: لا تغطيها شهادة منشأ في الملف${arab ? " (الإعفاء ضمن منطقة التجارة الحرة العربية يحتاج شهادة منشأ عربية)" : ""}${duty ? `؛ نحو ${fmt(Math.round(duty))} د.ك رسوماً دونها` : ""}`);
+      return fragment(msg("engine.origin.leftOut", { goods: { text: l.desc }, land: { text: landIn(l.origin) }, form: { key: coo.form === "gcc" ? "gcc" : "arab" }, coo: { docType: "COO" }, arab: { key: arab ? "yes" : "no" },
+        priced: { key: duty ? "yes" : "no" }, due: { text: { en: fmtHomeAt(duty, "en", 0), ar: fmtHomeAt(duty, "ar", 0) } } }));
     });
     const more = left.length - each.length;
     return { key: "origin", label, state: "warn", docs: [coo.id],

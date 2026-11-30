@@ -1,5 +1,5 @@
 import { msg, renderBi, fragment } from "./msg";
-import { fmtAmount, fmtDate, fmtNum, fmtPrice } from "../format";
+import { fmtAmount, fmtNum, fmtPrice } from "../format";
 import { type Bi, arFem, listBi, listIn, lowerFirst, unitIn } from "../i18n";
 import { COUNTRY, docOn, POSTS, CARRIAGE_TYPES, travelsBy } from "./catalog";
 import { creditCallsFor, docOf, paperOf } from "./engine";
@@ -34,8 +34,9 @@ export function creditDetails(st: Pick<State, "docs" | "orgs" | "papers">, s: Sh
   const rows: (CreditRow | undefined)[] = [];
   // the registration number as entered, with or without its "CR"
   const cr = imp?.ids.cr?.replace(/^\s*CR[\s.:-]*/i, "");
-  if (imp) rows.push({ k: b("Applicant", "طالب الاعتماد"), v: b([imp.name.en, cr && `CR ${cr}`, il?.number && `import licence ${il.number}${il.validUntil ? ` (valid until ${fmtDate(il.validUntil, "en")})` : ""}`].filter(Boolean).join(" · "),
-    [imp.name.ar, cr && `سجل تجاري ${cr}`, il?.number && `رخصة استيراد ${il.number}${il.validUntil ? ` (سارية حتى ${fmtDate(il.validUntil, "ar")})` : ""}`].filter(Boolean).join(" · ")) });
+  if (imp) rows.push({ k: b("Applicant", "طالب الاعتماد"), v: fragment(msg("check.validity.pass", { certs: { list: [{ text: imp.name },
+    ...(cr ? [{ msg: msg("credit.applicantCr", { cr: { code: cr } }) }] : []),
+    ...(il?.number ? [{ msg: msg("credit.applicantLicence", { il: { docType: "IL" }, number: { code: il.number }, until: { date: il.validUntil } }) }] : [])], join: "dot" } })) });
   // the country once, where the city as entered already names it
   const place = (l: "en" | "ar") => { const c = exp?.city?.[l], k = country(exp?.country)?.[l]; return [c, k && !(c ?? "").includes(k) ? k : undefined]; };
   if (exp) rows.push({ k: b("Beneficiary", "المستفيد"), v: b(listIn([exp.name.en, ...place("en")].filter(Boolean), "en", { and: false }), listIn([exp.name.ar, ...place("ar")].filter(Boolean), "ar", { and: false })) });
@@ -48,8 +49,8 @@ export function creditDetails(st: Pick<State, "docs" | "orgs" | "papers">, s: Sh
   // the goods as the proforma offers them; their codes and origin as the file has them (the proforma asks neither)
   (pf?.lines ?? []).forEach((l, i) => {
     const hs = l.hs || s.lines[i]?.hs, o = country(l.origin || s.lines[i]?.origin || s.origin.country);
-    rows.push({ k: b("Goods", "البضاعة"), v: b(`${l.desc.en}${hs ? ` · HS ${hs}` : ""} · ${n(l.qty).en} ${l.unit} at ${cur} ${price(l.unitPrice).en}${o ? ` · origin ${o.en}` : ""}`,
-      `${l.desc.ar}${hs ? ` · رمز ${hs}` : ""} · ${n(l.qty).ar} ${unitIn(l.unit, "ar")} بسعر ${cur} ${price(l.unitPrice).ar}${o ? ` · المنشأ ${o.ar}` : ""}`) });
+    rows.push({ k: b("Goods", "البضاعة"), v: fragment(msg("credit.goodsLine", { desc: { text: l.desc }, hs: { code: hs ?? "" }, qty: { text: n(l.qty) }, unit: { text: { en: l.unit, ar: unitIn(l.unit, "ar") } }, cur: { code: cur }, price: { text: price(l.unitPrice) },
+      origin: { key: o ? "yes" : "no" }, o: { text: o ?? b("", "") } })) });
   });
   const term = termOf(st, s);
   if (term) rows.push({ k: b("Delivery terms", "شرط التسليم"), v: fragment(msg("credit.creditDetails.2", { term: { code: `${term}` } })) });

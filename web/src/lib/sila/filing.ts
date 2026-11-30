@@ -8,6 +8,7 @@ import { CARRIAGE_TYPES, COUNTRY, docNamed, docOn, MODE, PACKAGE_KINDS, paymentO
 import { agentRoleOf, docOf, goodsLines, hash, inParts, invoiceCurrency, isAsk, originClaim, paidAtEntry, partDocs, partStart, shippedInvoice, suppliersOf } from "./engine";
 export { paidAtEntry } from "./engine";
 import { CUSTOMS, govNeeds, govUses } from "./gov";
+import { bodyName } from "./law";
 import { currentDocs, SALE_CHECKS } from "./view";
 import { clock } from "./env";
 import { kgPer } from "./units";
@@ -196,7 +197,18 @@ export function sheetRows(st: State, s: Shipment, broker: Org, { L, tx, lang }: 
   const v = customsValue(st, s);
   const est = sheetDuty(st, s);
   const cur = inv?.currency?.trim().toUpperCase() || s.currency;
-  const rate = cur && cur !== HOME.currency.code && hasRate(cur) ? toKwd(1, cur) : undefined, fx = ratesAsOf();
+  const fx = ratesAsOf();
+  // each currency at the rate customs converts it by, then where the rates come from (one source for all of them):
+  // "USD · 1 USD = 0.307 KWD (Central Bank of Kuwait, 5 Dec 2026)"; a currency with no rate loaded says so
+  const rates = (curs: string[], many: boolean) => {
+    const each = curs.map((c) => { const r = c !== HOME.currency.code && hasRate(c) ? toKwd(1, c) : undefined;
+      return { msg: msg("filing.rateOf", { cur: { code: c }, rated: { key: r ? "yes" : c !== HOME.currency.code && !many ? "no" : "home" }, rate: { code: r ? String(+r.toPrecision(6)) : "" },
+        home: { text: { en: HOME.currency.code, ar: HOME.currency.ar } } }) }; });
+    const rated = curs.some((c) => c !== HOME.currency.code && hasRate(c));
+    return !rated ? inLang(tx, msg("check.validity.pass", { certs: { list: each, join: "semi" } }))
+      : inLang(tx, msg("filing.rateSource", { rates: { list: each, join: "semi" }, fx: { key: fx ? "yes" : "no" },
+        source: { text: fx ? fragment(msg("filing.sheetRows.2", { source: { text: fx.source === FX_CBK ? bodyName("cbk") : { en: fx.source, ar: fx.source } }, date: { date: fx.date } })) : { en: "", ar: "" } } }));
+  };
   const part = (p: ValuePart) => p.state === "in" ? { v: `${p.currency} ${fmtAmount(p.amount ?? 0, p.currency ?? "", lang)}`, from: p.doc }
     : { v: p.state === "included" ? inLang(tx, msg("filing.sheetRows.1", { rule: { code: `${v.rule}` } })) : p.state === "owed" ? tx("Waiting for the freight invoice", "بانتظار فاتورة الشحن")
       : p.doc ? tx("Not stated on the insurance document", "غير مذكور في مستند التأمين") : tx("None on the file", "لا يوجد في الملف"), from: p.doc };
@@ -267,8 +279,8 @@ export function sheetRows(st: State, s: Shipment, broker: Org, { L, tx, lang }: 
       // how the importer pays the supplier, by the term's name alone: the credit and the banks are the sale's, not customs'
       ...(s.payment ? [{ k: tx("Terms of payment", "شروط الدفع"), v: L(paymentOf(s)!.name) }] : []),
       // (invoices in more than one currency: each with its own rate)
-      ...(v.invoice?.byCurrency ? [{ k: tx("Currencies", "العملات"), v: v.invoice.byCurrency.map((x) => { const r = x.currency !== HOME.currency.code && hasRate(x.currency) ? toKwd(1, x.currency) : undefined; return `${x.currency}${r ? ` · 1 ${x.currency} = ${String(+r.toPrecision(6))} ${tx(HOME.currency.code, HOME.currency.ar)}` : ""}`; }).join(tx("; ", "؛ ")) + (fx ? (" " + inLang(tx, msg("filing.sheetRows.2", { source: { code: `${fx.source}` }, date: { date: fx.date } }))) : "") }] : [
-      { k: tx("Currency", "العملة"), v: cur ? `${cur}${rate ? tx(` · 1 ${cur} = ${String(+rate.toPrecision(6))} ${HOME.currency.code}${fx ? ` (${fx.source}, ${fmtDate(fx.date, "en")})` : " (indicative)"}`, ` · 1 ${cur} = ${String(+rate.toPrecision(6))} ${HOME.currency.ar}${fx ? ` (${fx.source === FX_CBK ? "بنك الكويت المركزي" : fx.source}، ${fmtDate(fx.date, "ar")})` : " (تقريبي)"}`) : cur !== HOME.currency.code ? tx(" · no exchange rate loaded", " · لم يُحمَّل سعر الصرف") : ""}` : "—", from: inv }]),
+      ...(v.invoice?.byCurrency ? [{ k: tx("Currencies", "العملات"), v: rates(v.invoice.byCurrency.map((x) => x.currency), true) }] : [
+      { k: tx("Currency", "العملة"), v: cur ? rates([cur], false) : "—", from: inv }]),
       // a partial shipment declares the part it carries, at the invoice's prices
       { k: tx("Invoice value", "قيمة الفاتورة"), v: !v.invoice ? (inParts(st, s) ? tx("Waiting for the packing list", "بانتظار قائمة التعبئة") : "—")
         : inParts(st, s) && inv?.total !== undefined ? inLang(tx, msg("filing.value.partOf", { part: { code: `${v.invoice.currency} ${n(v.invoice.amount)}` }, whole: { code: `${inv.currency?.trim().toUpperCase() || s.currency} ${n(inv.total)}` } }))

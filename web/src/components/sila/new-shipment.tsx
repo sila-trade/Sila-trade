@@ -1,6 +1,7 @@
 "use client";
 import { agenciesOn } from "@/lib/sila/env";
-import { knownLaterWords, BULK_CARGO, forwarderArrangesWords } from "@/lib/sila/mode-words";
+import { BULK_CARGO, forwarderArrangesWords } from "@/lib/sila/mode-words";
+import { knownLaterWords } from "@/lib/sila/entry-words";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, ArrowRight, Check, ChevronDown, FilePlus2, Plane, Ship, Truck } from "lucide-react";

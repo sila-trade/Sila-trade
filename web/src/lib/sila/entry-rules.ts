@@ -156,8 +156,7 @@ export function entryProblem(type: DocType, e: Entered, tx: (en: string, ar: str
   const long = tooLong(e);
   if (long) {
     const [en, ar] = FIELD_NAMES[long.key];
-    return tx(`${long.line !== undefined ? `Line ${long.line + 1}: ` : ""}${long.line !== undefined ? lowerFirst(en) : en} is longer than Sila takes (${countOf("character", long.max).en}): shorten it.`,
-      `${long.line !== undefined ? `البند ${long.line + 1}: ` : ""}النص في حقل «${ar}» أطول مما تقبله صلة (${countOf("character", long.max).ar}): اختصروه.`);
+    return inLang(tx, msg("entry.tooLong", { line: { code: long.line !== undefined ? String(long.line + 1) : "" }, field: { text: { en: long.line !== undefined ? lowerFirst(en) : en, ar } }, max: { text: countOf("character", long.max) } }));
   }
   const over = overLimit(e, tx);
   if (over) return over;

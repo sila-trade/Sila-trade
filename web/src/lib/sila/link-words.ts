@@ -1,7 +1,7 @@
-import { type Bi, arFem, listBi, lowerFirst, upperFirst, listIn } from "../i18n";
+import { type Bi, arFem, kgIn, listBi, lowerFirst, upperFirst, listIn } from "../i18n";
 import { billIssuedOnce, billIssuer, billShipper, billStage, draftBill, eblIssuerOf, originalsRecord, telexRelease } from "./bills";
 import { fmtDate, kwDay, relDays } from "../format";
-import { msg, renderBi, fragment, edged } from "./msg";
+import { counted, msg, renderBi, fragment, edged } from "./msg";
 import { billOn, COUNTRY, docOn, MILESTONE, POSTS, TRANSPORT_ITEMS, travelsBy } from "./catalog";
 import { sellerCarries } from "./incoterms";
 import { govName } from "./law";
@@ -385,11 +385,11 @@ export function draftCheckWords(st: State, s: Shipment, org: string) {
 }
 
 /** An eBL's packages and gross weight, as its particulars list them. */
-export const packagesWeight = (d: Pick<Doc, "packages" | "grossKg">): Bi => b(
+export const packagesWeight = (d: Pick<Doc, "packages" | "grossKg">): Bi =>
   // (the count grouped as the weight beside it, and as the eBL itself prints it: it read "1520 packages · 38,456 kg";
   // audit of 15 November)
-  [d.packages !== undefined ? `${d.packages.toLocaleString("en-GB")} packages` : "", d.grossKg !== undefined ? `${d.grossKg.toLocaleString("en-GB")} kg` : ""].filter(Boolean).join(" · "),
-  [d.packages !== undefined ? `${d.packages.toLocaleString("en-GB")} طرد` : "", d.grossKg !== undefined ? `${d.grossKg.toLocaleString("en-GB")} كغ` : ""].filter(Boolean).join(" · "));
+  fragment(msg("check.validity.pass", { certs: { list: [...(d.packages !== undefined ? [counted("package", d.packages)] : []),
+    ...(d.grossKg !== undefined ? [{ text: { en: kgIn(d.grossKg.toLocaleString("en-GB"), "en"), ar: kgIn(d.grossKg.toLocaleString("en-GB"), "ar") } }] : [])], join: "dot" } }));
 
 /** A company that claimed its account from a link: where Sila sent the link to set its password. */
 export const claimedWords = (org: Pick<Org, "email">): Bi => renderBi(msg("link.draftCheckWords.2", { email: { code: `${org.email}` } }));

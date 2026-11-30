@@ -32,7 +32,7 @@ export function papersPage(st: State, o: Org, ws: string | undefined, now: numbe
   const how: Bi = o.kind === "bank" && verified ? b("Verified by Sila's team, which opened your bank's account.", "وثّقها فريق صلة عند فتح حساب بنككم.")
     : !isHome(o.country) && o.kind !== "bank" ? (verified ? b("Your documents show as coming from a verified company.", "تظهر مستنداتكم صادرة عن شركة موثّقة.") : b("Sila's reviewer checks what you gave before verifying the company.", "يراجع مراجع صلة ما قدّمتموه قبل توثيق الشركة."))
       // turned down: the reviewer's reason, and what to do (the same words as the banner: kyb.ts verifyingWords)
-      : turned?.why ? b(`${turned.why.map((x) => x.en).join(" ")} ${turned.banner.en}`, `${turned.why.map((x) => x.ar).join(" ")} ${turned.banner.ar}`)
+      : turned?.why ? b([...turned.why, turned.banner].map((x) => x.en).join(" "), [...turned.why, turned.banner].map((x) => x.ar).join(" "))
         : !verified ? b("Sila's reviewer checks each paper with its issuer before verifying the company.", "يتحقق مراجع صلة من كل ورقة لدى الجهة المصدرة لها قبل توثيق الشركة.")
           : decided?.handChecked && Object.keys(decided.handChecked).length ? b("Sila's reviewer checked each paper with its issuer.", "تحقّق مراجع صلة من كل ورقة لدى الجهة المصدرة لها.") : b("Verified by Sila's reviewer from these papers.", "وثّقها مراجع صلة من هذه الأوراق.");
   const used = st.shipments.filter((s) => s.importer === o.id && !isCancelled(s)).length;

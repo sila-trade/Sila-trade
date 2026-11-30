@@ -130,7 +130,7 @@ export function valueReview(st: State, s: Shipment) {
   });
   const exportStake = Math.round((exported?.under.reduce((a, g) => a + g.stake, 0) ?? 0) * 1000) / 1000;
   const exportFinding: ValueFinding = !exported ? { state: "none", text: b("Not on the file", "ليس في الملف") }
-    : exported.under.length ? { state: "bad", text: b(`The invoice is lower than the export declaration ${exported.doc.number}${exportStake ? `: about ${whole(exportStake).en} of duty at stake` : ""}`, `الفاتورة أقل من بيان التصدير ${exported.doc.number}${exportStake ? `: نحو ${whole(exportStake).ar} من الرسوم معرّضة للخطر` : ""}`), ...(exportStake ? { stake: exportStake } : {}) }
+    : exported.under.length ? { state: "bad", text: renderBi(msg("signals.underExport", { decl: { docType: "EXPORTDECL" }, number: { code: exported.doc.number ?? "" }, staked: { key: exportStake ? "yes" : "no" }, stake: { text: whole(exportStake) } })), ...(exportStake ? { stake: exportStake } : {}) }
       : { state: "ok", text: renderBi(msg("signals.valueReview.5", { number: { code: `${exported.doc.number}` } })) };
   const stake = Math.round((lines.reduce((a, x) => a + (x.bench.stake ?? 0), 0) + exportStake) * 1000) / 1000;
   return { lines, export: exportFinding, stake };

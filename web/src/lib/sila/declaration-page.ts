@@ -1,4 +1,5 @@
-import { lowerFirst, tidy, type Bi } from "../i18n";
+import { msg, renderBi } from "./msg";
+import { lowerFirst, type Bi } from "../i18n";
 import { releaseByImporterWords } from "./broker-words";
 import { declarationCard } from "./declaration-card";
 import { dutySaid } from "./filing";
@@ -41,8 +42,7 @@ export function declarationSteps(st: State, s: Shipment, a: Actor): PageStep[] {
         "أدخلوا القيم أدناه في النظام الجمركي وأرفقوا ملف التقديم أو كل مستند على حدة. وتسجيل رقم البيان المؤقت هنا اختياري."),
       meta: d.tempNo ? { ref: d.tempNo, at: d.filedAt } : undefined,
       text: [
-        b(`In the customs system, key the values below and attach the filing package.${duty ? tidy(` Sila's duty estimate: ${lowerFirst(duty.en)}.`) : ""}`,
-          `في النظام الجمركي، أدخلوا القيم أدناه وأرفقوا ملف التقديم.${duty ? tidy(` تقدير صلة للرسوم: ${duty.ar}.`) : ""}`),
+        renderBi(msg("decl.page.keyIn", { hasDuty: { key: duty ? "yes" : "no" }, duty: { text: duty ? b(lowerFirst(duty.en), duty.ar) : b("", "") } })),
         // (the Ministry of Foreign Affairs' attestation is requested in the customs system itself, before the declaration
         // is created: Customs Instruction 24/2024, in force from 2 June 2024 under 28/2024; the broker holds the documents)
         hasCoo

@@ -71,8 +71,7 @@ export const addPersonAtWords = (org: string): Bi => renderBi(msg("orgWords.top.
 export const removeFromSilaWords = (org: string): Bi => renderBi(msg("orgWords.top.28", { same: { code: `${org}` } }));
 export const whyDeletedWords = (person: string): Bi => renderBi(msg("orgWords.top.29", { person: { code: `${person}` } }));
 /** A company in the admin's list: the files it is on and its people. */
-export const orgCountsWords = (files?: number, people?: number): Bi => b(`${files !== undefined ? ` · ${countOf("file", files).en}` : ""}${people !== undefined ? ` · ${countOf("person", people).en}` : ""}`,
-  `${files !== undefined ? ` · ${countOf("file", files).ar}` : ""}${people !== undefined ? ` · ${countOf("person", people).ar}` : ""}`);
+export const orgCountsWords = (files?: number, people?: number): Bi => edged(fragment(msg("check.validity.pass", { certs: { list: [...(files !== undefined ? [{ text: countOf("file", files) }] : []), ...(people !== undefined ? [{ text: countOf("person", people) }] : [])], join: "dot" } })), files !== undefined || people !== undefined ? " · " : "");
 /** Closing a company's account: everyone loses access; its declared and cancelled files stay. */
 export const closeAccountWords = (org: string): Bi => renderBi(msg("orgWords.top.30", { same: { code: `${org}` } }));
 export const closeTitleWords = (org: string): Bi => renderBi(msg("orgWords.top.31", { same: { code: `${org}` } }));

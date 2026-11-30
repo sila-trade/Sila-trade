@@ -67,16 +67,6 @@ export const orderIssuerField = (m?: Mode): Bi => m === "air"
   : m === "sea" ? b("Issued by (the shipping agent, or the forwarder's agent under its house bill)", "الجهة المصدرة (الوكيل الملاحي، أو وكيل الشحن بموجب سند الشحن الفرعي)")
   : b("Issued by (the carrier's agent, or the forwarder's agent under its house bill)", "الجهة المصدرة (وكيل الناقل، أو وكيل الشحن بموجب سند الشحن الفرعي)");
 
-/** The form's ask for the day the goods leave: "Give the flight date." */
-export const departureDateAsk = (m?: Mode): Bi => { const t = modeTerms(m).departureDate; return b(`Give ${t.en}.`, `أدخلوا ${t.ar}.`); };
-/** The form's ask for the carrier's agent where the goods arrive: "Name the agent at the arrival airport, with an e-mail." */
-export const agentAsk = (m?: Mode): Bi => { const t = modeTerms(m).arrivalAt; return b(`Name the agent at ${t.en}, with an e-mail.`, `سمّوا الوكيل في ${t.ar} مع بريده الإلكتروني.`); };
-/** The new-shipment page's line on what comes later, by the mode chosen (or before one is). */
-export const knownLaterWords = (m?: Mode): Bi => {
-  const t = modeTerms(m).loadedAt;
-  return b(`Only what you know today. Dates, ${t.en}, the invoice number, weights and packages come later, from the booking and the supplier's own documents.`,
-    `بما تعرفونه اليوم فقط. المواعيد و${t.ar} ورقم الفاتورة والأوزان والطرود تأتي لاحقاً من الحجز ومن مستندات المورد نفسها.`);
-};
 
 /** How the goods travel, the supplier's to change before they ship (party-cards.ts carriageCard): by sea in containers
  * or in bulk on a chartered vessel, by road under the truck's consignment note or under one multimodal bill from

@@ -7,6 +7,7 @@ import { notAskedUntilWords } from "@core/sign-words";
 import { learnMoreWords } from "@core/site-words";
 import { autofillWords } from "@core/upload-words";
 import { fmtDate } from "../../web/src/lib/format";
+import type { Shipment, State } from "@core/types";
 
 // The last lines the screens composed, now from the rules core: counts in passing, the admin's queue, documents sent on
 // as they come in, a party sending for another, originals received, signing, the reader's fill and the site's links.
@@ -37,7 +38,9 @@ describe("the last screen lines", () => {
     expect(datesNowWords(false)).toBeUndefined();
     expect(datesNowWords(true)?.en).toBe("Saved. Everyone on the file is told.");
     expect(sentOnToWords(["Broker"], "", gov).ar).toBe("إلى Broker");
-    expect(sendsForYouWords({ en: "Atlas", ar: "الوكيل Atlas" }, AT, 2).en).toBe(`Atlas sends 2 of your documents for you, since ${fmtDate(AT, "en")}.`);
+    // (the company by its id: its part on the file before its name in Arabic, as everywhere a company is named)
+    const atlas = { orgs: { atlas: { id: "atlas", kind: "forwarder", short: { en: "Atlas", ar: "Atlas" } } } } as unknown as State;
+    expect(sendsForYouWords(atlas, { id: "S1", importer: "imp", exporter: "exp", forwarder: "atlas" } as unknown as Shipment, "atlas", AT, 2).en).toBe(`Atlas sends 2 of your documents for you, since ${fmtDate(AT, "en")}.`);
     expect(billsReachedWords({ en: "the 3 original bills of lading", ar: "أصول سند الشحن الثلاثة" }, "Gulf Bank", { courier: "DHL", ref: "123" }).en).toBe("The 3 original bills of lading, sent by DHL (123), reached you from Gulf Bank.");
     expect(heldByWords([{ en: "Customs release", ar: "إفراج الجمارك" }]).en).toBe("Held: customs release");
   });

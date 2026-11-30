@@ -1,3 +1,4 @@
+import { fragment, msg } from "./msg";
 import { type Bi, listBi } from "../i18n";
 import { eblActive, isEbl } from "./bills";
 import { docAs } from "./catalog";
@@ -243,7 +244,8 @@ export function collectionStepList(st: State, s: Shipment, org: string, a: Actor
   if (!m) return undefined;
   const { words: w, set, take, ended } = m, answer = collectingOf(s);
   const act = (k: BankActKind) => lastAct(set, k);
-  const meta = (x?: BankAct, extra?: Bi): Meta | undefined => x ? { ref: x.ref, at: x.at, extra: extra ?? (x.note || actMatures(x) ? b(`${actMatures(x)?.en ?? ""}${x.note ? ` · ${x.note}` : ""}`.replace(/^ · /, ""), `${actMatures(x)?.ar ?? ""}${x.note ? ` · ${x.note}` : ""}`.replace(/^ · /, "")) : undefined) } : undefined;
+  const meta = (x?: BankAct, extra?: Bi): Meta | undefined => x ? { ref: x.ref, at: x.at, extra: extra ?? (x.note || actMatures(x)
+    ? fragment(msg("check.validity.pass", { certs: { list: [...(actMatures(x) ? [{ text: actMatures(x)! }] : []), ...(x.note ? [{ code: x.note }] : [])], join: "dot" } })) : undefined) } : undefined;
   const docNames = set ? listBi(set.docs.map((id) => docAs(s, st.docs[id])), { things: true, and: false }) : undefined;
   // (and what it advised of them, as the set's page has it: a short set otherwise vanishes from its own step; E6 file D)
   const setInfo = set ? [docNames!, ...(shortOf(set) ? [shortList(st, s, set)] : []), ...(w.sentBy ? [w.sentBy] : []), ...(w.noHold ? [w.noHold] : [])] : [];

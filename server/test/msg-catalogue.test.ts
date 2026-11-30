@@ -286,6 +286,10 @@ describe("every count from the catalogue", () => {
       ["request.subject", "link.linkHeadWords.documentsFor"],
       // (on a file, "في"; on a platform, "على")
       ["notice.placeEbl.2", "act.onPlatform"],
+      // (the tariff codes counted, and in Arabic "of the customs lines")
+      ["n.tariffCode", "watch.tariffCodes"],
+      // (a country inside a sentence, and a US list, "الأمريكية" after its name)
+      ["word.landIn", "kyb.usList"],
     ];
     const noun = (id: string) => id.replace(/\.(of|obj)$/, "");
     const by = new Map<string, string[]>();

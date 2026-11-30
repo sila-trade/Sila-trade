@@ -1,5 +1,5 @@
 import { edged, msg, renderBi, fragment } from "./msg";
-import { type Bi, isolate, lowerFirst, listIn } from "../i18n";
+import { type Bi, isolate, lowerFirst, listBi } from "../i18n";
 import { fmtFils, fmtMoney } from "../format";
 import type { BlKind, Financing, Mode, Payment, Shipment, State } from "./types";
 import { financeable, throughBanks } from "./types";
@@ -125,9 +125,9 @@ export const autoSendWords = (listed: number) => (listed
  * scrambled around the name, 7 November).
  */
 export function orderGoesWords(o: { name: string; email?: string; payment: string; credit?: string; docs: number }): Bi {
-  const who = b(o.name ? `, ${o.name}${o.email ? ` (${o.email})` : ""},` : "", o.name ? ` ${isolate(o.name)}${o.email ? ` (${isolate(o.email)})` : ""}` : "");
+  const who = { name: { text: b(o.name, isolate(o.name)) }, email: { text: b(o.email ?? "", o.email ? isolate(o.email) : "") }, named: { key: o.name ? "yes" : "no" }, mailed: { key: o.email ? "yes" : "no" } };
   const how = o.payment === "lc" && o.credit ? "credit" : o.payment === "lc" || o.payment === "advance" || o.payment === "cad" ? o.payment : "other";
-  return renderBi(msg("order.goes", { who: { text: who }, how: { key: how }, docs: { n: o.docs }, others: { n: o.docs - 1 }, credit: { text: b(o.credit ?? "", o.credit ? isolate(o.credit) : "") }, proforma: { docType: "PROFORMA" }, lc: { docType: "LC" } }));
+  return renderBi(msg("order.goes", { ...who, how: { key: how }, docs: { n: o.docs }, others: { n: o.docs - 1 }, credit: { text: b(o.credit ?? "", o.credit ? isolate(o.credit) : "") }, proforma: { docType: "PROFORMA" }, lc: { docType: "LC" } }));
 }
 
 /**
@@ -181,7 +181,7 @@ export const openingWords = {
    * Nothing to say where it owes nothing.
    */
   forwarderAsk: (docs: Bi[], freight: boolean): { first?: Bi; freight: boolean } | undefined =>
-    docs.length || freight ? { first: docs.length ? b(listIn(docs.map((d) => `the ${lowerFirst(d.en)}`), "en"), listIn(docs.map((d) => d.ar), "ar")) : undefined, freight } : undefined,
+    docs.length || freight ? { first: docs.length ? listBi(docs.map((d) => fragment(msg("plan.owed.docs", { docs: { list: [{ text: d, noun: true }] } })))) : undefined, freight } : undefined,
   ownRequest: (ask: { first?: Bi; freight: boolean }): Bi => (!ask.first
     ? b("It gets its own request for its freight invoice once the goods are loaded.", "يصله طلب خاص بفاتورة الشحن بعد تحميل البضاعة.")
     : ask.freight ? renderBi(msg("goods.dealMeansWords.2", { doc: { docType: "FREIGHT" }, first: { text: ask.first } }))

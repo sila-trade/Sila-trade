@@ -10,7 +10,6 @@ import { amendmentCard, collectionStepList, collectionTermsRows, comingCard, goo
 import { billIssuedOnce, billIssuer, billShipper, billStage, draftBill, guaranteeLine, guaranteeOf, handOverBy, isEbl } from "./bills";
 import { askedAgain, billRow, DOC_GROUPS, docAs, docOn, isBill, sellerCarries, TRANSPORT_ITEMS } from "./catalog";
 import { agentOf, declStage, dueOf, handable, handOf, hasArrived, isAsk, isDeclared, isOpen, owedBy, reasonNow, ruleNote, verifyAsk } from "./engine";
-import { partAr } from "./parties";
 import { sendsForYouWords } from "./file-words";
 import { clock } from "./env";
 import { arrivedWords, brokerWaitsWords, dutyExemptWords, guideItemLine, industryCoverWords, paymentStepWords } from "./guide-words";
@@ -211,8 +210,7 @@ export function handOverCard(st: State, s: Shipment, org: string, a: Actor, back
   const mine = handOverBy(s, org);
   if (mine) {
     if (!back) return undefined;
-    const them = st.orgs[mine.to]?.short ?? b("", "");
-    return { handed: true, line: sendsForYouWords(b(them.en, `${partAr(s, mine.to, st.orgs[mine.to]?.kind)} ${them.ar}`), mine.at, mine.keys?.length) };
+    return { handed: true, line: sendsForYouWords(st, s, mine.to, mine.at, mine.keys?.length) };
   }
   return canHandOver(st, s, a) ? { handed: false, line: handOverAskWords(s, org) } : undefined;
 }

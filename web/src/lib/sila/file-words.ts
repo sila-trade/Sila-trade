@@ -295,9 +295,9 @@ export const sentOnToWords = (who: string[], gov: "share" | "invoice" | "", govN
 export const nowWords = (step: Bi): Bi => renderBi(msg("fileWords.now", { step: { text: { en: step.en.toLowerCase(), ar: step.ar } } }));
 export const heldByWords = (steps: Bi[]): Bi => renderBi(msg("fileWords.held", { steps: { list: steps.map((x) => ({ text: { en: x.en.toLowerCase(), ar: x.ar } })), join: "bare" } }));
 /** A party that sends the reader's documents for it, since when (some of them, or all). */
-export const sendsForYouWords = (them: Bi, at: string, n?: number): Bi => n !== undefined
-  ? renderBi(msg("fileWords.sendsForYou", { them: { text: them }, n: { n }, at: { date: at } }))
-  : fragment(msg("fileWords.declarationCardWords.1", { them: { text: them }, at: { date: at } }));
+export const sendsForYouWords = (st: State, s: Shipment, them: string, at: string, n?: number): Bi => n !== undefined
+  ? renderBi(msg("fileWords.sendsForYou", { them: { org: them, role: true }, n: { n }, at: { date: at } }), { st, s })
+  : fragment(msg("fileWords.declarationCardWords.1", { them: { org: them, role: true }, at: { date: at } }), { st, s });
 /** Original bills that reached the reader: what, by which courier and reference, from whom. */
 export const billsReachedWords = (what: Bi, from: string, sent?: { courier?: string; ref?: string }): Bi =>
   renderBi(msg("fileWords.billsReached", { what: { text: { en: upperFirst(what.en), ar: what.ar } }, courier: { code: sent?.courier ?? "" }, ref: { code: sent?.courier ? sent.ref ?? "" : "" }, from: { code: from } }));
