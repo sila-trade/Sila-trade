@@ -7433,9 +7433,9 @@ export function publishBan(st: State, a: Actor, c: { body: string; ref: string; 
     tell(st, "measure.published", { s, kind: k, body: o, ref: c.ref, what });
     recheck(st, s);
   }
-  const kind = c.action === "test" ? b("every consignment sampled", "سحب عينات من كل إرسالية") : b("a ban", "حظر");
+  const kind = c.action === "test" ? "test" : "ban";
   const how = readingTaken(change?.proposal, { action: c.action ?? "ban", body: c.body, ref: c.ref.trim(), issued: kwDay(since), product: c.product, hazard: c.hazard, hs, countries });
-  audit(st, a, "admin", renderBi(countries.length ? msg("audit.publishBan.from", { body: { text: o.short }, ref: { code: c.ref.trim() }, kind: { text: kind }, hs: { list: hs.map((h) => ({ code: h })), join: "bare" }, countries: { list: countries.map((x) => ({ code: x })) }, how: { text: how } }) : msg("audit.publishBan.1", { body: { text: o.short }, ref: { code: c.ref.trim() }, kind: { text: kind }, hs: { list: hs.map((h) => ({ code: h })), join: "bare" }, how: { text: how } })));
+  audit(st, a, "admin", renderBi(countries.length ? msg("audit.publishBan.from", { body: { org: o.id }, ref: { code: c.ref.trim() }, kind: { key: kind }, hs: { list: hs.map((h) => ({ code: h })), join: "bare" }, countries: { list: countries.map((x) => ({ code: x })) }, how: { key: how } }) : msg("audit.publishBan.1", { body: { org: o.id }, ref: { code: c.ref.trim() }, kind: { key: kind }, hs: { list: hs.map((h) => ({ code: h })), join: "bare" }, how: { key: how } }), { st }));
   return made.map((m) => m.id);
 }
 
@@ -7468,16 +7468,16 @@ export function liftBan(st: State, a: Actor, c: { body: string; lifts: string[];
     recheck(st, s);
   }
   const how = readingTaken(change?.proposal, { action: "lift", body: c.body, ref, issued: kwDay(issued), lifts: lifted });
-  audit(st, a, "admin", renderBi(msg("audit.liftBan.1", { body: { text: short }, ref: { code: ref }, lifted: { list: lifted.map((h) => ({ code: h })), join: "bare" }, how: { text: how } })));
+  audit(st, a, "admin", renderBi(msg("audit.liftBan.1", { body: { text: short }, ref: { code: ref }, lifted: { list: lifted.map((h) => ({ code: h })), join: "bare" }, how: { key: how } })));
 }
 
 /** Whether the reviewer recorded what Sila read in a circular as it read it, or corrected it: said in the audit. */
-function readingTaken(read: CircularReading | undefined, got: Omit<CircularReading, "hs" | "countries" | "missing"> & Partial<Pick<CircularReading, "hs" | "countries">>): Bi {
-  if (!read) return b("", "");
+function readingTaken(read: CircularReading | undefined, got: Omit<CircularReading, "hs" | "countries" | "missing"> & Partial<Pick<CircularReading, "hs" | "countries">>): "none" | "as" | "corrected" {
+  if (!read) return "none";
   const same = (x?: string[], y?: string[]) => [...(x ?? [])].sort().join() === [...(y ?? [])].sort().join();
   const as = read.action === got.action && read.body === got.body && read.ref === got.ref && read.issued === got.issued
     && (got.action === "lift" ? same(read.lifts, got.lifts) : read.product?.en === got.product?.en && read.hazard?.en === got.hazard?.en && same(read.hs, got.hs) && same(read.countries, got.countries));
-  return as ? b(", as Sila read it", "، كما قرأته صلة") : b(", correcting what Sila read", "، مع تصحيح ما قرأته صلة");
+  return as ? "as" : "corrected";
 }
 
 // ------------------------------------------------------------------ verification of foreign companies
