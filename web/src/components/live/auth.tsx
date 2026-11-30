@@ -11,7 +11,7 @@ import { Logo } from "@/components/logo";
 import { LangToggle } from "@/components/lang-toggle";
 import { btn, cx, field, label } from "@/components/ui";
 import { domainOnlyWords, weakPasswordWords } from "@/lib/sila/org-words";
-import { A_AUTH_UI } from "@/lib/sila/account-ui";
+import { A_AUTH_UI, A_REGISTER_UI } from "@/lib/sila/account-ui";
 import { UI } from "@/lib/sila/ui-words";
 
 // Live mode's account screens: confirming an e-mail, a forgotten password, an invitation, and where Keycloak's
@@ -156,12 +156,12 @@ export function LiveLoginForm() {
   );
 }
 
-/** The test platform's own sign-in: the account's e-mail and the test access code its settings hold, no Keycloak. */
+/** The test platform's own sign-in: everyone's own e-mail and password, checked without Keycloak running. */
 function SandboxSignIn() {
   const tx = useTx(), say = useSay();
   const { lang } = useT();
   const [email, setEmail] = useState("");
-  const [code, setCode] = useState("");
+  const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   return (
@@ -170,12 +170,12 @@ function SandboxSignIn() {
       setBusy(true);
       setProblem(null);
       try {
-        const r = await api<{ home: string }>("POST", "/api/auth/test-sign-in", { email: email.trim(), code });
+        const r = await api<{ home: string }>("POST", "/api/auth/test-sign-in", { email: email.trim(), password });
         window.location.replace(r.home);
       } catch (x) {
         setBusy(false);
         const c = x instanceof ApiError ? x.code : "";
-        setProblem(c === "wrong_code" ? say(A_AUTH_UI.thatCodeIsnTRight) : c === "too_many_attempts" ? say(A_AUTH_UI.tooManyAttemptsWaitA)
+        setProblem(c === "wrong_password" ? say(A_AUTH_UI.thatEmailOrPasswordIsn) : c === "too_many_attempts" ? say(A_AUTH_UI.tooManyAttemptsWaitA)
           : c === "invalid_request" ? say(A_AUTH_UI.someDetailsAreMissingOr) : x instanceof ApiError ? signInProblem(c, tx) : say(A_AUTH_UI.silaCanTBeReached));
       }
     }}>
@@ -183,12 +183,12 @@ function SandboxSignIn() {
       <Problem text={problem} />
       <div><label htmlFor="sandbox-email" className={label}>{say(A_AUTH_UI.yourEMailAddress)}</label>
         <input id="sandbox-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" required className={cx(field, "ltr")} /></div>
-      <div><label htmlFor="sandbox-code" className={label}>{say(A_AUTH_UI.testAccessCode)}</label>
-        <input id="sandbox-code" type="password" value={code} onChange={(e) => setCode(e.target.value)} autoComplete="current-password" required className={cx(field, "ltr")} /></div>
+      <div><label htmlFor="sandbox-password" className={label}>{say(A_REGISTER_UI.yourPassword)}</label>
+        <input id="sandbox-password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required className={cx(field, "ltr")} /></div>
       <button type="submit" disabled={busy} className={cx(btn.primary, "group w-full py-2.5")}>
         {busy && <Loader2 className="size-4 animate-spin" />}{say(UI.signIn)}<ArrowRight className="size-4 transition group-hover:translate-x-0.5 rtl:-scale-x-100" />
       </button>
-      <a href={signInUrl({ lang })} className="block text-[12.5px] font-medium text-accent-text">{say(A_AUTH_UI.signInWithAPasswordInstead)}</a>
+      <a href={signInUrl({ lang })} className="block text-[12.5px] font-medium text-accent-text">{say(A_AUTH_UI.signInOnTheUsualPage)}</a>
     </form>
   );
 }

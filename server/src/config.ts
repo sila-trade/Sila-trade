@@ -136,10 +136,13 @@ const Schema = z.object({
   // a sandbox (ADR 0017): a deployment holding test data only, where Sila's admins can open any party's seat and read
   // every e-mail Sila sent. Never on a deployment that holds real companies' data.
   SANDBOX: z.enum(["off", "on"]).default("off"),
-  /** the sandbox's own sign-in (routes/test-sign-in.ts): an account's e-mail and this code, which only the sandbox's
-   * settings hold, open a session without Keycloak, for a test platform whose Keycloak is asleep or off (the owner, 30
-   * November). Refused outside a sandbox, and on Production's address or database whatever else its settings say */
-  TEST_SIGN_IN_CODE: z.string().min(32).optional(),
+  /** the sandbox's own sign-in (routes/test-sign-in.ts): on a test platform whose Keycloak is asleep or off, everyone
+   * signs in with the e-mail and the password they already have, checked against the password Keycloak keeps for them in
+   * its schema of the same database (the owner, 30 November). Refused outside a sandbox, and on Production's address or
+   * database whatever else its settings say */
+  TEST_SIGN_IN: z.enum(["off", "on"]).default("off"),
+  /** the schema Keycloak's tables are in, in the app's own database (the test platform: `keycloak`) */
+  TEST_SIGN_IN_SCHEMA: z.string().regex(/^[a-z_][a-z0-9_]{0,62}$/).default("keycloak"),
   /** eBLs issued, received and passed on in Sila (core env.ts); production keeps them off until Sila's eBL rulebook is in
    * force, and a file's bill is then on paper or a sea waybill */
   EBL: z.enum(["off", "on"]).default("on"),
@@ -221,8 +224,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   }
   const c = parsed.data;
   if (c.NODE_ENV === "production" && c.TEST_ROUTES) throw new Error("TEST_ROUTES is refused in production");
-  if (c.TEST_SIGN_IN_CODE && c.SANDBOX !== "on") throw new Error("TEST_SIGN_IN_CODE needs SANDBOX=on: the sandbox's own sign-in is for test data only");
-  if (c.TEST_SIGN_IN_CODE && onProduction(c)) throw new Error("TEST_SIGN_IN_CODE is refused on Production");
+  if (c.TEST_SIGN_IN === "on" && c.SANDBOX !== "on") throw new Error("TEST_SIGN_IN needs SANDBOX=on: the sandbox's own sign-in is for test data only");
+  if (c.TEST_SIGN_IN === "on" && onProduction(c)) throw new Error("TEST_SIGN_IN is refused on Production");
   // where the test routes read each e-mail as it is sent, nothing waits unless asked to
   c.MAIL_BATCH_MINUTES ??= c.TEST_ROUTES ? 0 : 5;
   if (c.MAIL_TRANSPORT === "smtp" && !c.SMTP_URL) throw new Error("MAIL_TRANSPORT=smtp needs SMTP_URL");

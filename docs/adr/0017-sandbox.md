@@ -8,11 +8,13 @@
 > bank is listed, and a tester signed in at one company can act through another party's link, recorded at the keys.
 >
 > **The sandbox's own sign-in (30 November 2026).** On a test deployment whose Keycloak is asleep or off (the Test
-> sign-in on Render's free plan, suspended), `TEST_SIGN_IN_CODE` lets a tester sign in by an account's e-mail and that
-> code, which only the test deployment's settings hold (`server/src/routes/test-sign-in.ts`). The session has no
-> Keycloak session behind it and signs its statements as it signed in, recorded as `sandbox`, never as Keycloak's
-> re-authentication. The setting is refused without `SANDBOX=on`, and on Production's address or database whatever
-> else the settings say (`config.ts` onProduction), so Production never has the route.
+> sign-in on Render's free plan, suspended), `TEST_SIGN_IN=on` lets everyone sign in with the e-mail and the password
+> they already have: the server checks the password against the one Keycloak keeps for them (argon2id) in Keycloak's
+> schema of the same database, read only (`server/src/auth/keycloak-db.ts`, `server/src/routes/test-sign-in.ts`); nobody
+> changes anything (the owner). Tries are capped per address and per account; an authenticator code isn't asked. The
+> session has no Keycloak session behind it and signs its statements as it signed in, recorded as `sandbox`, never as
+> Keycloak's re-authentication. The setting is refused without `SANDBOX=on`, and on Production's address or database
+> whatever else the settings say (`config.ts` onProduction), so Production never has the route.
 
 **Context.** The owner tests the live product end to end with made-up companies, goods and documents, and wants to
 reach every party in that scenario the way the demo's chooser opened every workspace. On a real deployment no one can
