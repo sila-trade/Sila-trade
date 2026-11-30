@@ -4,6 +4,7 @@ import { owns } from "../../i18n";
 import { surrenderee } from "../parties";
 import type { Me, Shipment, State } from "../types";
 import { stepsOf, type Step } from "../process";
+import { isOpen, issuerOf, UNNAMED_AGENT } from "../engine";
 import { creditPending, requestName, unpaidInstructionKind } from "../bank";
 import type { Action, Plan, Words } from "../plan";
 import { bankSetHref, correctable, partyLabel, reachable } from "../plan";
@@ -262,7 +263,10 @@ export function stepsFromActs(st: State, s: Shipment, now: number): Step[] {
     const was = dated.get(x.key), rows = x.acts.flatMap((a) => (a.row ? s.checklist.filter((i) => i.key === a.row) : []));
     // (who does it: whoever has an act in it still to do; finished, whoever did it)
     const doing = x.acts.filter((a) => a.state !== "done" && !!a.org);
-    const who = [...new Set((doing.length ? doing : x.acts).map((a) => a.org).filter((o): o is string => !!o))];
+    // (a document of the step its issuer, the carrier's agent, is to send before the file names it: the step is that
+    // agent's, as the file's brief says it; manual run 1, M3)
+    const unnamed = rows.some((i) => isOpen(i) && issuerOf(s, i) === UNNAMED_AGENT);
+    const who = unnamed ? [UNNAMED_AGENT] : [...new Set((doing.length ? doing : x.acts).map((a) => a.org).filter((o): o is string => !!o))];
     return { key: x.key, state: x.state, who, items: rows, ...(was?.when ? { when: was.when } : {}), ...(was?.since ? { since: was.since } : {}), ...(was?.released ? { released: true as const } : {}) };
   });
 }

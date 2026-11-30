@@ -8,7 +8,7 @@ import { nowIso } from "./env";
 import { PERIODS } from "./periods";
 import { HOME } from "./home";
 import { byHand, titleNext, type TitleStep } from "./parties";
-import { collectingAnswer, releasedToImporter } from "./money";
+import { advanceReceivedOf, collectingAnswer, releasedToImporter } from "./money";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 /** The transport documents a file's carriage is shown by, any of which a credit's call for one accepts (UCP 600, Art. 19–25). */
@@ -137,6 +137,10 @@ export const creditPending = (st: Pick<State, "docs" | "orgs">, s: Shipment) => 
  * wait.
  */
 export const BEFORE_PAYMENT: DocType[] = ["PROFORMA", "GTEC", "SDS"];
+/** Paid in advance in the order practice runs it: the proforma first, then the importer's transfer against it (a file
+ * opened before that order came first runs as it did, with no payment step: advance.test.ts). */
+export const advanceFirst = (s: Pick<Shipment, "payment" | "checklist" | "advanceReceived">) =>
+  s.payment === "advance" && (s.checklist.some((i) => i.rule === "P-PROFORMA" || i.rule === "P-SETTLE") || !!advanceReceivedOf(s));
 export const advancePending = (s: Shipment) => s.advancePending
   ?? (s.payment === "advance" && !s.advanceReceived && !isDeclared(s) && !s.shippedAtOpening && s.checklist.some((x) => x.rule === "P-PROFORMA"));
 export const heldForAdvance = (s: Shipment, i: { owner: string; type: string }) =>

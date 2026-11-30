@@ -1,9 +1,9 @@
+import { fileSteps } from "@core/workflow/act-plan";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
 import { FORM } from "./form";
 import { standsCard } from "@core/customs-card";
 import { resetEnv, setEnv } from "@core/env";
-import { stepsOf } from "@core/process";
 import { releasedDocWords } from "@core/link-words";
 import { creditOf } from "@core/bank";
 import { foldersOf } from "@core/inbox";
@@ -50,12 +50,12 @@ describe("review after batch AC, run A", () => {
     const v = viewFor(st, "mirqab"), s = v.shipments.find((x) => x.id === id)!;
     // (sent by hand: the broker holds none of the supplier's documents yet)
     expect(s.checklist.filter((i) => i.type === "INV").every((i) => !i.doc || !v.docs[i.doc])).toBe(true);
-    const keys = stepsOf(s, now, true, [], v.docs).map((x) => x.key);
+    const keys = fileSteps(v, s, now).map((x) => x.key);
     expect(keys.indexOf("order")).toBeGreaterThanOrEqual(0);
     expect(keys.indexOf("order")).toBeLessThan(keys.indexOf("supplier"));
     // and the importer, who holds them, reads the same order
     const mine = viewFor(st, "gulf"), f = mine.shipments.find((x) => x.id === id)!;
-    const own = stepsOf(f, now, true, [], mine.docs).map((x) => x.key);
+    const own = fileSteps(mine, f, now).map((x) => x.key);
     expect(own.indexOf("order")).toBeLessThan(own.indexOf("supplier"));
   });
 
@@ -65,7 +65,7 @@ describe("review after batch AC, run A", () => {
     now += 5 * 24 * HOUR;
     const t = file(id).checklist.find((i) => ["BL", "SWB"].includes(i.type))!.type;
     send(id, t, seller, { consignee: "gulf", date: "2026-10-01" });
-    const day = (org: string) => { const v = viewFor(st, org), s = v.shipments.find((x) => x.id === id)!; return stepsOf(s, now, true, [], v.docs).find((x) => x.key === "shipping"); };
+    const day = (org: string) => { const v = viewFor(st, org), s = v.shipments.find((x) => x.id === id)!; return fileSteps(v, s, now).find((x) => x.key === "shipping"); };
     const mine = day("gulf"), theirs = day("mirqab");
     expect(mine?.state).toBe("done");
     expect(mine?.when?.slice(0, 10)).toBe(theirs?.when?.slice(0, 10));

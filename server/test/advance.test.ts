@@ -1,3 +1,4 @@
+import { fileSteps } from "@core/workflow/act-plan";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
 import { FORM } from "./form";
@@ -7,7 +8,6 @@ import { resetEnv, setEnv } from "@core/env";
 import { planFor } from "@core/plan";
 import { canConfirmPayment, canMarkPaid } from "@core/policy";
 import { flags, submitBlockers } from "@core/procedure";
-import { stepsOf } from "@core/process";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
 import { seesDoc, viewFor } from "@core/view";
@@ -156,7 +156,7 @@ describe("advance payment, in the order practice runs it", () => {
     expect(st.notices.some((n) => n.org === "gulf" && /confirmed your payment arrived/.test(n.title.en))).toBe(true);
     expect(planOf("ningbo", id).title).toMatch(/^(Submit|Send) /);
     // the file's stages: the payment done, the supplier's documents now
-    const steps = stepsOf(s, now, true);
+    const steps = fileSteps(st, s, now);
     expect(steps.find((x) => x.key === "advance")?.state).toBe("done");
     expect(steps.find((x) => x.key === "supplier")?.state).not.toBe("upcoming");
   });
@@ -180,10 +180,11 @@ describe("advance payment, in the order practice runs it", () => {
 
   it("the order and the payment, open on a file just opened, show no date: the day it opened is no deadline (D376)", () => {
     const id = open();
-    const steps = stepsOf(file(id), now, true);
+    const steps = fileSteps(st, file(id), now);
     for (const k of ["order", "advance"] as const) {
       const x = steps.find((y) => y.key === k)!;
-      expect(x.state).toBe("now");
+      // (the order now, the payment after it: it waits on the supplier's acceptance and its proforma, as the table has it)
+      expect(x.state).toBe(k === "order" ? "now" : "upcoming");
       expect(x.when).toBeUndefined();
       // (it keeps its place in the order by the day the file opened)
       expect(x.since).toBe(file(id).createdAt);
@@ -227,7 +228,7 @@ describe("advance payment, in the order practice runs it", () => {
     s.checklist = s.checklist.filter((i) => i.rule !== "P-PROFORMA" && i.rule !== "P-SETTLE");
     expect(advancePending(s)).toBe(false);
     expect(heldBack(st, s, item(id, "INV"))).toBe(false);
-    expect(stepsOf(s, now, true).some((x) => x.key === "advance")).toBe(false);
+    expect(fileSteps(st, s, now).some((x) => x.key === "advance")).toBe(false);
     expect(() => COMMANDS.confirmPayment(st, seller, id)).toThrow(expect.objectContaining({ code: "not_now" }));
   });
 });

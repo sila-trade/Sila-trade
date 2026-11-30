@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import { fileSteps } from "@core/workflow/act-plan";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
 import { FORM } from "./form";
@@ -14,7 +15,6 @@ import { asksCorrected, byArrival, dueOf, fileCodeAt, handOf, isDueSoon, isOverd
 import { askedBriefWords, askedDeskLine, askedLine, brokerDeclineLine, brokerDeclineTitle } from "@core/requests-words";
 import { shipmentsAskedOf } from "@core/requests-card";
 import { dueAcross } from "@core/desk-card";
-import { stepsOf } from "@core/process";
 import { canAskDocument, partDone } from "@core/policy";
 import { deskPage } from "@core/desk-page";
 import { declarationCard } from "@core/declaration-card";
@@ -977,7 +977,7 @@ describe("an order the supplier declined (manual run E2)", () => {
   it("its step stays open with no day of its own: the day is the acceptance's, never the decline's", async () => {
     const id = COMMANDS.createShipment(st, imp, { mode: "sea", country: "CN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "CIF Shuwaikh",
       codes: ["841451100001"], share: false, payment: "open", billKind: "swb" }) as string;
-    const order = () => stepsOf(st.shipments.find((x) => x.id === id)!, Date.parse(AT)).find((x) => x.key === "order")!;
+    const order = () => fileSteps(st, st.shipments.find((x) => x.id === id)!, Date.parse(AT)).find((x) => x.key === "order")!;
     COMMANDS.answerOrder(st, supplier, id, false, "Our line is booked until February");
     expect(order().state).toBe("now");
     expect(order().when).toBeUndefined();

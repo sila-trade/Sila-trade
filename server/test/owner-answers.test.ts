@@ -1,3 +1,4 @@
+import { fileSteps } from "@core/workflow/act-plan";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
 import { FORM } from "./form";
@@ -8,7 +9,6 @@ import { reusedHere } from "@core/engine";
 import { resetEnv, setEnv } from "@core/env";
 import { filingLeftOut } from "@core/filing";
 import { planFor } from "@core/plan";
-import { stepsOf } from "@core/process";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
 import { viewFor } from "@core/view";
@@ -49,22 +49,22 @@ describe("2. the purchase order comes first: the supplier accepts it, then sends
     COMMANDS.acceptShipment(st, { org: "mirqab", person: "p-khalid" }, id);
     COMMANDS.appointBroker(st, imp, "mirqab", true, id);
     // (the broker's appointment, signed as the file opened, is done before it: finished steps lead)
-    const steps = stepsOf(file(id), now, true, st.bankSets ?? [], st.docs), keys = steps.map((x) => x.key);
+    const steps = fileSteps(st, file(id), now), keys = steps.map((x) => x.key);
     expect(steps.find((x) => x.state !== "done")).toMatchObject({ key: "order", who: ["ningbo"], state: "now" });
     expect(keys.indexOf("order")).toBeLessThan(keys.indexOf("proforma"));
-    expect(stepsOf(file(open()), now, true, st.bankSets ?? [], st.docs)[0].key).toBe("order");
+    expect(fileSteps(st, file(open()), now)[0].key).toBe("order");
     const p = planOf("gulf", id);
     expect(p.title).toMatch(/^Waiting for .+ to accept your order$/);
     expect(p.body).toMatch(/^Once it accepts, it sends the proforma invoice\. /);
     COMMANDS.answerOrder(st, supplier, id, true);
-    expect(stepsOf(file(id), now, true, st.bankSets ?? [], st.docs).find((x) => x.key === "order")?.state).toBe("done");
+    expect(fileSteps(st, file(id), now).find((x) => x.key === "order")?.state).toBe("done");
     expect(planOf("gulf", id).title).toMatch(/^Waiting for /);
   });
 
   it("taken as accepted with the supplier's first document", () => {
     const id = open();
     FORM.submitDocument(st, supplier, id, item(id, "PROFORMA").key, pdf("pi"), "link", undefined, { number: "PI-1", currency: "USD", lines: [{ ...lamp } as never] } as never);
-    expect(stepsOf(file(id), now, true, st.bankSets ?? [], st.docs).find((x) => x.key === "order")?.state).toBe("done");
+    expect(fileSteps(st, file(id), now).find((x) => x.key === "order")?.state).toBe("done");
   });
 });
 

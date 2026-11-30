@@ -1,8 +1,8 @@
+import { fileSteps } from "@core/workflow/act-plan";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
 import { FORM } from "./form";
 import { isOpen } from "@core/engine";
-import { stepsOf } from "@core/process";
 import { lawRequires } from "@core/agency";
 import { goodToAdd } from "@core/engine";
 import { resetEnv, setEnv } from "@core/env";
@@ -97,7 +97,7 @@ describe("documents an agency asks for again", () => {
   it("sit with the supplier's documents, not with the declaration", () => {
     const id = sentIn();
     COMMANDS.askDocuments(st, pafn(), id, ASKS);
-    const steps = stepsOf(file(id), Date.parse(AT));
+    const steps = fileSteps(st, file(id), Date.parse(AT));
     const supplierStep = steps.find((x) => x.key === "supplier")!;
     expect(supplierStep.items.filter((i) => i.question)).toHaveLength(2);
     expect(supplierStep.state).not.toBe("done");

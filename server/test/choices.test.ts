@@ -1,3 +1,4 @@
+import { fileSteps } from "@core/workflow/act-plan";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS, type NewShipment } from "@core/actions";
 import { FORM } from "./form";
@@ -6,7 +7,6 @@ import { docOf, fileParties, momentPassed, namedParties, rowDueWords, stage } fr
 import { askableOf, askRefusal, handTargets, paymentFixed, releaseTargets, shareTargets } from "@core/policy";
 import { fileContacts } from "@core/plan";
 import { rowNotes } from "@core/file-page";
-import { stepsOf } from "@core/process";
 import { resetEnv, setEnv } from "@core/env";
 import { originalsOwed } from "@core/originals";
 import { askedDueWords, originalsCardWords } from "@core/link-words";
@@ -435,7 +435,7 @@ describe("documents beyond the law's", () => {
     expect(file(id).checklist.find((i) => i.label.en === "Loading supervision report")).toMatchObject({ owner: insp.id, asker: "ningbo" });
     expect(askableOf(st, file(id), as(insp.id)).sort()).toEqual(["gulf", "ningbo"]);
     // the steps: what the supplier was asked under its documents; what another company was asked in a step of its own
-    const steps = stepsOf(file(id), Date.parse(AT), true);
+    const steps = fileSteps(st, file(id), Date.parse(AT));
     expect(steps.find((x) => x.key === "asked")!.items.map((i) => i.owner)).toEqual([insp.id, insp.id]);
     expect(steps.find((x) => x.key === "supplier")!.items.some((i) => i.owner === insp.id)).toBe(false);
     expect(steps.filter((x) => x.items.some((i) => i.owner === insp.id)).map((x) => x.key)).toEqual(["asked"]);

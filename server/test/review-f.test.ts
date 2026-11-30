@@ -1,3 +1,4 @@
+import { fileSteps } from "@core/workflow/act-plan";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { eblIssuerOf } from "@core/bills";
 import { resetEnv, setEnv } from "@core/env";
@@ -11,7 +12,7 @@ import { goodsName, lineOf, officialAr } from "@core/tariff";
 import { DOC } from "@core/catalog";
 import { kwDay } from "../../web/src/lib/format";
 
-import { STEP, stepsOf } from "@core/process";
+import { STEP } from "@core/process";
 import { seed } from "@core/seed";
 import type { Shipment, State } from "@core/types";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
@@ -43,7 +44,7 @@ describe("run F", () => {
 
   it("the order's step is the supplier's, named for its act: never 'The purchase order' by the supplier", () => {
     const s = st.shipments.find((x) => x.exporter && !x.shippedAtOpening)!;
-    const order = stepsOf(s, Date.parse(AT)).find((x) => x.key === "order")!;
+    const order = fileSteps(st, s, Date.parse(AT)).find((x) => x.key === "order")!;
     expect(order.who).toEqual([s.exporter]);
     expect(STEP.order.title).toEqual({ en: "Order acceptance", ar: "قبول الطلب" });
     // the broker's step isn't named as its one row, the appointment (D377)
@@ -111,7 +112,7 @@ describe("run F", () => {
 
   it("the payment step under a credit is the supplier's, the bank's and the importer's: the importer settles", () => {
     const s = { ...st.shipments.find((x) => x.payment === "lc")!, bank: Object.values(st.orgs).find((o) => o.kind === "bank")!.id };
-    const pay = stepsOf(s, Date.parse(AT)).find((x) => x.key === "payment")!;
+    const pay = fileSteps(st, s, Date.parse(AT)).find((x) => x.key === "payment")!;
     expect(pay.who).toEqual([s.exporter, s.bank, s.importer]);
   });
 

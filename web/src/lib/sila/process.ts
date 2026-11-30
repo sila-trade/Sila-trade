@@ -8,12 +8,12 @@ import { GOODS, MODE, PERMIT_DOCS, TRANSPORT_ITEMS } from "./catalog";
 import { modeTerms } from "./mode-words";
 import type { BankSet, ChecklistItem, ClearanceBy, Doc, DocType, Financing, Mode, Rule, Shipment } from "./types";
 import { throughBanks } from "./types";
-import { advancePending, BEFORE_PAYMENT, bankOpen, docsWithBank, proformaPending } from "./bank";
+import { advanceFirst, advancePending, BEFORE_PAYMENT, bankOpen, docsWithBank, proformaPending } from "./bank";
 import { choicesOf, holds, ORDERS } from "./workflow/flows";
 import { telexRelease } from "./bills";
 import { askedByBank, isRequested, rowDocId } from "./rows";
 import { brokerAskedOn, brokerAwaited, clearanceOf, clearanceRole, openedShipped, orderAnswer } from "./stage";
-import { actsOf, advanceReceivedOf, bankReleaseOf, financingKind, financingOf, presentedOn, releasedToImporter, replacementOf } from "./money";
+import { actsOf, bankReleaseOf, financingKind, financingOf, presentedOn, releasedToImporter, replacementOf } from "./money";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
@@ -150,7 +150,7 @@ export function stepsOf(s: Shipment, now: number, creditIn = true, sets: Pick<Ba
   const bankAsk = (i: ChecklistItem) => askedByBank(i);
   // paid in advance (files opened with the proforma first): the proforma and the product's own papers, the importer's
   // transfer against it, and the seller's word that the money arrived
-  const prepaid = s.payment === "advance" && (s.checklist.some((i) => i.rule === "P-PROFORMA" || i.rule === "P-SETTLE") || !!advanceReceivedOf(s));
+  const prepaid = advanceFirst(s);
   const advance = prepaid ? items((i) => !bankAsk(i) && (i.type === "SETTLE" || (i.owner === s.exporter && BEFORE_PAYMENT.includes(i.type)))) : [];
   const credit = items((i) => (CREDIT.includes(i.type) && !advance.includes(i)) || bankAsk(i));
   // (the freight invoice is the carriage's, issued with the booking: it goes with the transport document; so does the

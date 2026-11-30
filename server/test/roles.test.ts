@@ -1,3 +1,4 @@
+import { fileSteps } from "@core/workflow/act-plan";
 import { describe, expect, it } from "vitest";
 
 // Names and sentences that follow a company's role and the file it opens.
@@ -33,14 +34,13 @@ describe("the broker's appointment, signed as the file opens and waiting on the 
     const { resetEnv } = await import("@core/env");
     const { seed } = await import("@core/seed");
     const { COMMANDS } = await import("@core/actions");
-    const { stepsOf } = await import("@core/process");
     const { sheetWords } = await import("@core/sheet-words");
     installServerEnv(); loadTariffFile(tariffPath()); resetEnv();
     const AT = "2026-10-01T09:00:00.000Z", st = seed(AT), imp = { org: "gulf", person: "p-fatima" };
     const id = COMMANDS.createShipment(st, imp, { mode: "sea", country: "CN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "CFR Shuwaikh", codes: ["940330100000"], payment: "open", share: false, broker: "mirqab" }) as string;
     const s = st.shipments.find((x) => x.id === id)!;
     expect(s.awaitingBroker && s.brokerAskedAt && !s.broker).toBeTruthy();
-    expect(stepsOf(s, Date.parse(AT)).find((x) => x.key === "papers")?.who).toEqual([s.awaitingBroker]);
+    expect(fileSteps(st, s, Date.parse(AT)).find((x) => x.key === "papers")?.who).toEqual([s.awaitingBroker]);
     const it = s.checklist.find((i) => i.type === "MANDATE")!;
     expect(sheetWords(st, s, it, imp, Date.parse(AT)).appointLine?.en).toBe("Signed by you");
   });

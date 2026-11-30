@@ -1,3 +1,4 @@
+import { fileSteps } from "@core/workflow/act-plan";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
 import { FORM } from "./form";
@@ -6,7 +7,6 @@ import { resetEnv, setEnv } from "@core/env";
 import { askRefusal } from "@core/policy";
 import { releasedCard } from "@core/link-card";
 import { prepareBlockers, submitBlockers } from "@core/procedure";
-import { stepsOf } from "@core/process";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
 import { seesDoc, viewFor } from "@core/view";
@@ -59,7 +59,7 @@ describe("the importer's bank asks the importer for a document", () => {
     COMMANDS.askDocument(st, desk, id, "CONTRACT", "gulf");
     COMMANDS.askDocument(st, desk, id, "PO", "gulf");
     FORM.submitDocument(st, desk, id, item(id, "LC")!.key, pdf("lc"), "link", undefined, { number: "LC-1", currency: "USD", total: 30000 });
-    const steps = stepsOf(file(id), Date.parse(AT));
+    const steps = fileSteps(st, file(id), Date.parse(AT));
     expect(steps.find((x) => x.key === "supplier")!.items.map((i) => i.type)).not.toContain("CONTRACT");
     expect(steps.find((x) => x.key === "supplier")!.state).not.toBe("upcoming");
     const all = { ...file(id), checklist: file(id).checklist.map((i) => (i.asker ? i : { ...i, state: "checked" as const })) };

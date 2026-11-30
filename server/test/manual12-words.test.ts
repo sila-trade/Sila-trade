@@ -1,3 +1,4 @@
+import { fileSteps } from "@core/workflow/act-plan";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
 import { FORM } from "./form";
@@ -274,11 +275,10 @@ describe("the history names the documents sent inside its sentence, each in lowe
 
 describe("the importer's own papers for the goods are its permits' step, never the supplier's documents (D673, manual run 5 M75)", () => {
   it("a cosmetics file: the release request letter to the Ministry of Health is in \"Permits and approvals\"", async () => {
-    const { stepsOf } = await import("@core/process");
     const id = open({ country: "FR", codes: ["330410000000"], currency: "EUR", incoterm: "CIF Shuwaikh", exporter: "ningbo" });
     const s = file(id);
     expect(s.checklist.some((i) => i.type === "RELREQ"), "the file asks for the release request letter").toBe(true);
-    const steps = stepsOf(s, Date.parse(AT));
+    const steps = fileSteps(st, s, Date.parse(AT));
     const stepOf = (t: string) => steps.find((x) => x.items.some((i) => i.type === t))?.key;
     expect(stepOf("RELREQ")).toBe("approvals");
     // (the supplier's step holds only what the supplier owes)

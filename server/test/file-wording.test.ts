@@ -1,3 +1,4 @@
+import { fileViewHere, guideSteps } from "@core/file-page";
 import { writeFileSync } from "node:fs";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS, type Entered, type NewShipment } from "@core/actions";
@@ -8,7 +9,7 @@ import { fromFiling, gateOf, isActionable, isOpen } from "@core/engine";
 import { resetEnv, setEnv } from "@core/env";
 import { planFor } from "@core/plan";
 import { approveBlockers, prepareBlockers, submitBlockers } from "@core/procedure";
-import { stepDetail, stepsOf, stepTitle } from "@core/process";
+import { stepDetail, stepTitle } from "@core/process";
 import { titleNext } from "@core/parties";
 import { seed } from "@core/seed";
 import type { BlKind, Mode, Payment, Shipment, State } from "@core/types";
@@ -164,7 +165,8 @@ function texts(id: string, where: string): { where: string; en: string; ar: stri
     for (const i of x.checklist) { add(`${org} row`, i.label); add(`${org} row reason`, i.reason); }
     for (const e of x.events) add(`${org} event`, e.action);
     for (const c of x.checks ?? []) { add(`${org} check`, c.label); add(`${org} check detail`, c.detail); }
-    for (const step of stepsOf(x, now)) { add(`${org} step`, stepTitle(x, step.key)); add(`${org} step detail`, stepDetail(x, step.key)); }
+    // (the steps as its page shows them, to the importer and its broker: file-page.ts guideSteps, fileViewHere)
+    if (fileViewHere(x, org)) for (const step of guideSteps(v, x, org, now)) { add(`${org} step`, stepTitle(x, step.key)); add(`${org} step detail`, stepDetail(x, step.key)); }
     for (const d of x.docs) if (v.docs[d]) add(`${org} document`, docOn(x, v.docs[d].type));
     for (const n of v.notices.filter((y) => y.org === org && y.href.includes(id))) { add(`${org} notice`, n.title); add(`${org} notice body`, n.body); }
     for (const i of x.checklist.filter((y) => y.owner === org && isOpen(y))) for (const bl of submitBlockers(v, x, actor(org), i)) add(`${org} refusal`, bl.reason);

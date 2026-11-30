@@ -1,10 +1,10 @@
+import { fileSteps } from "@core/workflow/act-plan";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
 import { isDeclared, isOpen, runChecks } from "@core/engine";
 import { declarationCard } from "@core/declaration-card";
 import { isLicensed } from "@core/roles";
 import { docRef } from "@core/catalog";
-import { stepsOf } from "@core/process";
 import { partiesUsingWords } from "@core/plan";
 import { goodsName, lineOf } from "@core/tariff";
 import { govUses } from "@core/gov";
@@ -93,7 +93,7 @@ describe("run G", () => {
     const base = st.shipments[0];
     const nd = { key: "x-nodispose", type: "NODISPOSE", owner: base.importer, state: "pending", label: { en: "Undertaking not to dispose (chemicals)", ar: "تعهد بعدم التصرف (المواد الكيميائية)" }, due: "before_declaration" };
     const s = { ...base, checklist: [...base.checklist, nd] } as never as Shipment;
-    const steps = stepsOf(s, Date.parse(AT));
+    const steps = fileSteps(st, s, Date.parse(AT));
     expect(steps.find((x) => x.key === "approvals")?.items.map((i) => i.key)).toContain("x-nodispose");
     expect(steps.find((x) => x.key === "supplier")?.items.map((i) => i.key) ?? []).not.toContain("x-nodispose");
     expect(govUses(st, CUSTOMS)).toContain("NODISPOSE");

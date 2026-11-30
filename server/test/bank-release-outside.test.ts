@@ -1,3 +1,4 @@
+import { fileSteps } from "@core/workflow/act-plan";
 import { beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
 import { docsWithBank } from "@core/bank";
@@ -5,7 +6,6 @@ import { resetEnv, setEnv } from "@core/env";
 import { planFor } from "@core/plan";
 import { canRecordBankRelease, canRecordBankReleaseFromNotice } from "@core/policy";
 import { approveBlockers } from "@core/procedure";
-import { stepsOf } from "@core/process";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
 import type { Bi } from "../../web/src/lib/i18n";
@@ -58,7 +58,7 @@ describe("the release by a bank not on Sila", () => {
     // with the bank's reference, on a day from the file's opening to today
     expect(() => COMMANDS.recordBankRelease(st, imp, FILE, "  ")).toThrow(expect.objectContaining({ code: "no_ref" }));
     expect(() => COMMANDS.recordBankRelease(st, imp, FILE, "QB-REL-1", "2099-01-01")).toThrow(expect.objectContaining({ code: "bad_day" }));
-    const payment = () => stepsOf(file(), Date.parse(AT), true, st.bankSets).find((x) => x.key === "payment")?.state;
+    const payment = () => fileSteps(st, file(), Date.parse(AT)).find((x) => x.key === "payment")?.state;
     expect(payment()).not.toBe("done");
     COMMANDS.recordBankRelease(st, imp, FILE, "QB-REL-1");
     expect(file().bankRelease).toMatchObject({ bank: file().bank, ref: "QB-REL-1", by: imp.person });

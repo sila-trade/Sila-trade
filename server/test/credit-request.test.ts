@@ -1,3 +1,4 @@
+import { fileSteps } from "@core/workflow/act-plan";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
 import { FORM } from "./form";
@@ -6,7 +7,7 @@ import { paperOf } from "@core/engine";
 import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
-import { permitsFirst, stepRank, stepsOf } from "@core/process";
+import { permitsFirst, stepRank } from "@core/process";
 import { govShare, seesDoc, toRelease, usersOf } from "@core/view";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 
@@ -52,7 +53,7 @@ describe("goods that need an import permit before they ship, under a credit", ()
     expect(permit.map((i) => i.type)).toEqual(["PAAF"]);
     expect(stepRank(item(id, "PROFORMA")!)).toBeLessThan(stepRank(permit[0]));
     expect(stepRank(permit[0])).toBeLessThan(stepRank(item(id, "LC")!));
-    const steps = stepsOf(file(id), Date.parse(AT)), keys = steps.map((x) => x.key);
+    const steps = fileSteps(st, file(id), Date.parse(AT)), keys = steps.map((x) => x.key);
     // the proforma in a step of its own, before the permit; the credit after it
     expect(keys.indexOf("proforma")).toBeLessThan(keys.indexOf("approvals"));
     expect(keys.indexOf("approvals")).toBeLessThan(keys.indexOf("credit"));
@@ -173,19 +174,14 @@ describe("the request for a credit", () => {
 describe("the credit's payment and insurance", () => {
   it("follows the payment under the credit: the supplier presents once its documents and the bill are in, then the bank decides", () => {
     const { id, bank } = asked();
-    const at = (s: ReturnType<typeof file>) => stepsOf(s, Date.parse(AT), true, sets).find((x) => x.key === "payment")!;
-    let sets: Parameters<typeof stepsOf>[3] = [];
-    expect(at(file(id))).toMatchObject({ state: "upcoming", who: ["ningbo", bank, file(id).importer], items: [] });
-    // everything in: the supplier's turn to present
-    const all = { ...file(id), checklist: file(id).checklist.map((i) => ({ ...i, state: "checked" as const })) };
-    expect(at(all).state).toBe("now");
-    // presented: the bank's turn; honoured and released: done
-    sets = [{ id: "BS-1", shipment: id, to: bank, presentedAt: "2026-10-20T08:00:00.000Z", acts: [] }];
-    expect(at(all)).toMatchObject({ state: "now", when: "2026-10-20T08:00:00.000Z" });
-    sets = [{ ...sets[0], acts: [{ kind: "complying", ref: "R-1", at: "2026-10-22T08:00:00.000Z", by: "p" }, { kind: "released", ref: "R-2", at: "2026-10-22T09:00:00.000Z", by: "p" }] }];
-    expect(at(all).state).toBe("done");
+    // (the step as the act table has it, every party's step list: its later states, the supplier presenting, the bank
+    // deciding and releasing, are walked in every configuration, journeys.test.ts, its steps recorded at each step)
+    const at = (s: ReturnType<typeof file>) => fileSteps(st, s, Date.parse(AT)).find((x) => x.key === "payment")!;
+    expect(at(file(id))).toMatchObject({ state: "upcoming", items: [] });
+    expect(at(file(id)).who).toEqual(expect.arrayContaining([bank]));
+    const all = file(id);
     // a file paid on open account has no such step
-    expect(stepsOf({ ...all, payment: "open" }, Date.parse(AT), true, sets).some((x) => x.key === "payment")).toBe(false);
+    expect(fileSteps(st, { ...all, payment: "open" }, Date.parse(AT)).some((x) => x.key === "payment")).toBe(false);
   });
 
   it("under CIF the seller insures: the credit calls for its insurance certificate, not the applicant's cover", () => {

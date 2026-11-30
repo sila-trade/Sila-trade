@@ -1,3 +1,4 @@
+import { fileSteps } from "@core/workflow/act-plan";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { applyCredit, COMMANDS } from "@core/actions";
 import { FORM } from "./form";
@@ -27,7 +28,6 @@ import { forwarderAsks, issuerOf, openedSinceAsked, supplierChoices, UNNAMED_AGE
 import { openingWords } from "@core/goods-words";
 import { askedBrief } from "@core/view";
 import { briefCard } from "@core/requests-card";
-import { stepsOf } from "@core/process";
 import { payBankLabels, standsInBlock } from "@core/entry-words";
 import { emptyForm, wizardModel } from "@core/wizard-page";
 import { extrasFor, fileRoleOf } from "@core/library";
@@ -343,7 +343,7 @@ describe("who issues a row is said one way by every reader (engine.ts issuerOf; 
     expect(entry.who?.en).toBe("Shipping agent");
     expect(briefCard(st, brief, Date.parse(AT)).docs.find((d) => d.data.owner === UNNAMED_AGENT)?.who.en).toBe("Shipping agent");
     // and the importer's steps give the arrival to the same party
-    expect(stepsOf(s, Date.parse(AT), true, [], st.docs).find((x) => x.key === "arrival")?.who).toEqual([UNNAMED_AGENT]);
+    expect(fileSteps(st, s, Date.parse(AT)).find((x) => x.key === "arrival")?.who).toEqual([UNNAMED_AGENT]);
   });
 });
 
