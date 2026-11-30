@@ -7,7 +7,7 @@ import { agentRoleOf, askedOnly, askerOfDoc, askersOf, askOfDoc, CHECK, creditOn
 import { answersFor, CUSTOMS, govNeeds, govSkips, isGov } from "./gov";
 import { valuationUses } from "./value";
 import { agenciesOn, agencyPreview, clock } from "./env";
-import { actsSeenBy, MONEY_STAGES } from "./workflow/acts";
+import { actsSeenBy, MONEY_STAGES, stepsNow } from "./workflow/acts";
 import { sellerCarries } from "./incoterms";
 import { advancePending, bankSetDefault, creditConfirmed, creditOf, creditPending, docsWithBank, notForBank, proformaPending } from "./bank";
 import { goodsName, tariffLines } from "./tariff";
@@ -547,7 +547,7 @@ function releasedTo(st: State, org: string): State {
       if (!theirs.size && s.checklist.every((i) => inAsk(i, org))) return sides === s.agencies ? s : { ...s, agencies: sides };
       hiddenOn.set(s.id, theirs);
       changed = true;
-      return { ...s, agencies: sides, stepOrder: s.stepOrder ?? stepOrderOf(s, clock(), !creditPending(st, s), st.bankSets ?? [], st.docs), docs: s.docs.filter((id) => !theirs.has(id)), checklist: s.checklist.filter((i) => inAsk(i, org)),
+      return { ...s, agencies: sides, stepOrder: s.stepOrder ?? stepOrderOf(s, clock(), !creditPending(st, s), st.bankSets ?? [], st.docs, new Map(stepsNow(st, s, clock()).map((x) => [x.key, x.state]))), docs: s.docs.filter((id) => !theirs.has(id)), checklist: s.checklist.filter((i) => inAsk(i, org)),
         checks: s.checks.filter((c) => !c.docs.some((id) => theirs.has(id))),
         releases: s.releases?.filter((r) => !r.docs.length || r.docs.some((id) => !theirs.has(id))).map((r) => ({ ...r, docs: r.docs.filter((id) => !theirs.has(id)) })) };
     }
@@ -653,7 +653,7 @@ function releasedTo(st: State, org: string): State {
       // (the file's steps in the order the whole file has them, so every party reads them in the one order: process.ts
       // inFileOrder; a view made again of a view, as the browser makes its party's of what the server sent, keeps the
       // order the whole file gave, never one worked out from the party's part of it: manual run 7, M113)
-      stepOrder: s.stepOrder ?? stepOrderOf(s, clock(), !creditPending(st, s), st.bankSets ?? [], st.docs),
+      stepOrder: s.stepOrder ?? stepOrderOf(s, clock(), !creditPending(st, s), st.bankSets ?? [], st.docs, new Map(stepsNow(st, s, clock()).map((x) => [x.key, x.state]))),
       docs: s.docs.filter(ok),
       // the number of a document it isn't sent stays with the document: the commercial invoice's is the sale's (manual
       // run E1 again: the shipping agent's link read "SF-26-01024 · CAZ-EXP-26-0818")

@@ -133,7 +133,7 @@ export const permitsFirst = (s: Pick<Shipment, "payment" | "checklist">) =>
  * the file's own choices in (arranged). Several steps can be under way at once (the supplier's documents and an
  * approval, say). With the file's documents (`docs`), a finished step is dated by when it finished.
  */
-export function stepsOf(s: Shipment, now: number, creditIn = true, sets: Pick<BankSet, "id" | "shipment" | "to" | "acts" | "replacedBy" | "presentedAt">[] = [], docs?: Record<string, Pick<Doc, "at">>): Step[] {
+export function stepsOf(s: Shipment, now: number, creditIn = true, sets: Pick<BankSet, "id" | "shipment" | "to" | "acts" | "replacedBy" | "presentedAt">[] = [], docs?: Record<string, Pick<Doc, "at">>, live?: ReadonlyMap<string, StepState>): Step[] {
   const d = declarationOf(s);
   const filed = isDeclared(s);
   // a document customs or an agency asks for is in the step of the document, with whoever owes it
@@ -235,6 +235,8 @@ export function stepsOf(s: Shipment, now: number, creditIn = true, sets: Pick<Ba
   // opening, the file's first step; not signed yet, where it is due)
   // (signed and waiting on the broker named to accept it, the step is the broker's: a first-time run read "By you", 7 November)
   steps.push({ key: "papers", who: !s.broker && brokerAwaited(s) && brokerAskedOn(s) ? [brokerAwaited(s)!] : [s.importer], items: papers, state: docState(papers), when: firstDue(papers) });
+  // (where each step stands is the act table's, as every party reads it: workflow/acts.ts stepsNow; consolidation phase 6)
+  if (live) for (const x of steps) x.state = live.get(x.key) ?? x.state;
   // a finished step is dated by when it finished: its last document in (to a party that doesn't hold the documents, the
   // broker before the importer sends them on, when their senders sent them, as the file's history has it: never the day
   // they were due, which put the order after the documents it came before; review after batch AC, D312)
@@ -346,8 +348,8 @@ function inFileOrder(s: Pick<Shipment, "stepOrder">, own: Step[]): Step[] {
 }
 
 /** The file's steps in their order, from everything on it (view.ts gives each party this order: inFileOrder). */
-export const stepOrderOf = (s: Shipment, now: number, creditIn: boolean, sets: Parameters<typeof stepsOf>[3], docs: Parameters<typeof stepsOf>[4]): string[] =>
-  stepsOf({ ...s, stepOrder: undefined }, now, creditIn, sets, docs).map((x) => x.key);
+export const stepOrderOf = (s: Shipment, now: number, creditIn: boolean, sets: Parameters<typeof stepsOf>[3], docs: Parameters<typeof stepsOf>[4], live?: ReadonlyMap<string, StepState>): string[] =>
+  stepsOf({ ...s, stepOrder: undefined }, now, creditIn, sets, docs, live).map((x) => x.key);
 
 /** Each step in plain words: its name, and what happens in it. `{x}` placeholders are filled by the screen. */
 export const STEP: Record<StepKey, { title: Bi; sea?: Bi; air?: Bi; land?: Bi; swb?: Bi; telex?: Bi; paper?: Bi; ebl?: Bi; detail: Bi; detailBy?: Partial<Record<Mode, Bi>> }> = {

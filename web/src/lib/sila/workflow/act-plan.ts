@@ -249,12 +249,13 @@ function placeOf(s: Shipment, me: Me, a: ActNow, label: (m: Msg) => string, mess
  * documents its acts send. A step's day is the one the file's dates give it (process.ts stepsOf).
  */
 export function stepsFromActs(st: State, s: Shipment, now: number): Step[] {
-  const drawn = stepsOf(s, now, !creditPending(st, s), st.bankSets ?? [], st.docs), dated = new Map(drawn.map((x) => [x.key, x]));
+  const live = stepsNow(st, s, now);
+  const drawn = stepsOf(s, now, !creditPending(st, s), st.bankSets ?? [], st.docs, new Map(live.map((x) => [x.key, x.state]))), dated = new Map(drawn.map((x) => [x.key, x]));
   // (in the order the file's steps fall due, as every party reads them: the broker's papers where they are due, after the
   // supplier's documents and before the loading; steps-order, manual run 2)
   // (the whole file's order where the view carries it, so a party shown less of the file reads its steps in the same
   // order as everyone; a step that order doesn't have stays after the step it followed: one rank each, a total order)
-  const order = s.stepOrder?.length ? s.stepOrder : drawn.map((x) => x.key), live = stepsNow(st, s, now);
+  const order = s.stepOrder?.length ? s.stepOrder : drawn.map((x) => x.key);
   let prev = -1;
   const rank = new Map(live.map((x) => { const i = order.indexOf(x.key); prev = i >= 0 ? i : prev + 0.001; return [x.key, prev] as const; }));
   return [...live].sort((x, y) => rank.get(x.key)! - rank.get(y.key)!).map((x): Step => {

@@ -9,6 +9,7 @@ import { cmpDate, isActionable } from "@core/engine";
 import { planFor } from "@core/plan";
 import { viewFor } from "@core/view";
 import { guideSteps } from "@core/file-page";
+import { stepsNow } from "@core/workflow/acts";
 import { kwStart } from "../../web/src/lib/format";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 
@@ -86,7 +87,8 @@ describe("the file's steps, in the order the trade runs its choices", () => {
     const day = new Date(now).toISOString().slice(0, 10);
     COMMANDS.updateDates(st, as("wafra"), id, kwStart(day), kwStart(new Date(now + 20 * 86_400_000).toISOString().slice(0, 10)));
     COMMANDS.acceptShipment(st, as("mirqab"), id);
-    const whole = steps(id).map((x) => x.key);
+    // (the whole file's order, each step where the act table has it: consolidation phase 6)
+    const whole = stepsOf(file(id), now, true, st.bankSets ?? [], st.docs, new Map(stepsNow(st, file(id), now).map((x) => [x.key, x.state]))).map((x) => x.key);
     for (const org of ["gulf", "mirqab", "wafra", "ningbo"]) {
       const v = viewFor(st, org), seen = v.shipments.find((x) => x.id === id);
       if (!seen) continue;
