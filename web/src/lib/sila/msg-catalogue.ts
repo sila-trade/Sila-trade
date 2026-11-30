@@ -1617,6 +1617,7 @@ export const MESSAGES = {
   "notice.declineAppointment.none": { en: "Choose another broker when you need one.", ar: "اختاروا مخلّصاً آخر حين تحتاجون." },
   "notice.declineShipment.another": { en: "Choose another broker for it.", ar: "اختاروا مخلّصاً آخر لها." },
   "notice.submitDocument.amendIn": { en: "Accept or reject it on the shipment: the credit stands as it was until you do", ar: "اقبلوه أو ارفضوه في الشحنة: يبقى الاعتماد كما كان حتى تفعلوا" },
+  "notice.applyRules.notNeeded": { en: "This shipment no longer needs it from you: there is nothing to send for it.", ar: "{g, select, f {لم تعد هذه الشحنة تحتاجها منكم: لا شيء لإرساله.} other {لم تعد هذه الشحنة تحتاجه منكم: لا شيء لإرساله.}}", p: { g: "key" } },
   "notice.readyAllIn": { en: "Every document is in and checked", ar: "جميع المستندات مقدّمة ومفحوصة" },
   "notice.suspendOrg.own": { en: "{state, select, suspended {Your company's account is suspended} other {Your company's account is active again}}", ar: "{state, select, suspended {عُلّق حساب شركتكم} other {أُعيد تفعيل حساب شركتكم}}", p: { state: "key" } },
   "notice.suspendOrg.ownWhy": { en: "{reason, select, none {You can work in Sila again.} other {{reason}}}", ar: "{reason, select, none {يمكنكم العمل في صلة مجدداً.} other {{reason}}}", p: { reason: "code" },

@@ -343,6 +343,39 @@ export const EVENTS = {
   /** The importer's side added an invoice the supplier is asked for: the supplier hears which, and what goes with it. */
   "invoice.added": (_st: unknown, x: { s: Pick<Shipment, "id">; to: string; n: string; with: "both" | "coo" | "pl" | "none"; cooName: Bi }): EventNotice[] =>
     [{ to: x.to, title: msg("notice.addInvoice.1", { n: { code: x.n }, with: { key: x.with }, pl: { docType: "PL" }, coo: { text: x.cooName }, file: { code: x.s.id } }), body: msg("notice.addInvoice.2"), href: "", file: x.s.id }],
+  /** A document the rules no longer call for: whoever was to send it hears there is nothing to send. */
+  "rules.notNeeded": (_st: unknown, x: { s: Shipment; to: string; label: Bi; fem: boolean }): EventNotice[] =>
+    [{ to: x.to, title: fileTitle(x.s, renderBi(msg("title.applyRules.notNeeded", { label: { text: x.label }, g: { key: x.fem ? "f" : "m" } }))),
+      body: msg("notice.applyRules.notNeeded", { g: { key: x.fem ? "f" : "m" } }), href: "", file: x.s.id, mail: "update" }],
+  /** The rules changed what someone sends: the importer and its broker hear each document now needed, no longer needed,
+   * or now from another company, in whole sentences (the morning e-mail reads "<title>: <these>"). */
+  "rules.changed": (st: State, x: { s: Pick<Shipment, "id" | "importer" | "broker">; more: ChecklistItem[]; fewer: ChecklistItem[]; moved: ChecklistItem[] }): EventNotice[] =>
+    [...new Set([x.s.importer, x.s.broker].filter((o): o is string => !!o && !!st.orgs[o]))].map((to) => {
+      const from = (it: ChecklistItem) => ({ you: { key: it.owner === to ? "yes" : "no" }, from: { org: it.owner } });
+      const lines = [
+        ...x.more.map((it) => renderBi(msg("act.applyRules.needed", { label: { text: it.label, noun: true }, ...from(it) }), { st })),
+        ...x.fewer.map((it) => renderBi(msg("act.applyRules.notNeeded", { label: { text: it.label, noun: true } }))),
+        ...x.moved.map((it) => renderBi(msg("act.applyRules.comesFrom", { label: { text: it.label, noun: true }, ...from(it) }), { st })),
+      ];
+      return { to, title: msg("notice.applyRules.1", { file: { code: x.s.id } }), body: msg("notice.applyRules.lines", { lines: { list: lines.map((l) => ({ text: l })), join: "stop" } }), href: "", file: x.s.id };
+    }),
+  /** The holder of the original bills had them released by telex: the importer and its broker hear the agent issues the
+   * delivery order without them, and the agent hears it may. */
+  "bills.telexReleased": (st: Pick<State, "orgs">, x: { s: Pick<Shipment, "id" | "importer" | "broker" | "agent">; by: string; title: Bi; agent: Bi; imp: Bi }): EventNotice[] => [
+    ...[...new Set([x.s.importer, x.s.broker].filter((o): o is string => !!o && !!st.orgs[o] && o !== x.by))].map((to): EventNotice => ({ to, title: x.title,
+      body: to === x.s.importer ? msg("notice.releaseByTelex.2", { agent: { text: x.agent }, order: { docType: "DO" } }) : msg("notice.releaseByTelex.3", { imp: { text: x.imp }, agent: { text: x.agent }, order: { docType: "DO" } }),
+      href: "", file: x.s.id, mail: "update" })),
+    ...(x.s.agent && st.orgs[x.s.agent] && x.s.agent !== x.by ? [{ to: x.s.agent, title: x.title, body: msg("notice.releaseByTelex.1", { order: { docType: "DO" }, imp: { text: x.imp } }), href: "", file: x.s.id, mail: "update" as const }] : []),
+  ],
+  /** A bank named on the file under a credit, not working by link: it hears it is named, and for what. */
+  "bank.namedUnderCredit": (_st: unknown, x: { s: Shipment; bank: string; by: string; what: Bi }): EventNotice[] =>
+    [{ to: x.bank, title: msg("notice.nameBank.2", { org: { org: x.by, role: true }, what: { text: x.what } }), body: fileLine(x.s), href: "", file: x.s.id }],
+  /** An amendment to a bill issued in Sila ended: the issuer declined it (the one who asked hears why), or the one who
+   * asked withdrew it (the issuer hears). */
+  "blAmendment.ended": (_st: unknown, x: { s: Pick<Shipment, "id">; number: string; byIssuer: boolean; to?: string; why: string; who: Bi }): EventNotice[] =>
+    !x.to ? [] : [x.byIssuer
+      ? { to: x.to, title: msg("notice.endBlAmendment.1", { number: { code: x.number } }), body: msg("notice.endBlAmendment.2", { why: { code: x.why } }), href: "", file: x.s.id, mail: "decision" }
+      : { to: x.to, title: msg("notice.endBlAmendment.3", { number: { code: x.number } }), body: msg("notice.endBlAmendment.4", { who: { text: x.who } }), href: "", file: x.s.id, mail: "update" }],
 } as const;
 
 /** The seller's bank by the part it plays: the bank the credit nominates, or the remitting bank (URC 522 Art. 3). */

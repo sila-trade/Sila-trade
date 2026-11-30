@@ -171,24 +171,11 @@ export function applyRules(st: State, s: Shipment, before: Rule[]) {
       : renderBi(msg("history.applyRules.1", { label: { text: it.label, noun: true } })), sila);
     if (was.owner !== it.owner) { unask(it, was.owner); ask(it); moved.push(it); }
   }
-  for (const { org, it } of withdrawn) notify(st, wsOf(st, org), org, fileTitle(s, renderBi(msg("title.applyRules.notNeeded", { label: { text: it.label }, g: { key: arFem(it.label.ar) ? "f" : "m" } }))),
-    b("This shipment no longer needs it from you: there is nothing to send for it.", arFem(it.label.ar) ? "لم تعد هذه الشحنة تحتاجها منكم: لا شيء لإرساله." : "لم تعد هذه الشحنة تحتاجه منكم: لا شيء لإرساله."), fileHref(wsOf(st, org), s.id), { mail: "update" });
+  for (const { org, it } of withdrawn) tell(st, "rules.notNeeded", { s, to: org, label: it.label, fem: arFem(it.label.ar) });
   // the importer and its broker hear only what changes what someone sends: a document now needed, one no longer needed,
   // or one now from another company; nothing where the change asks nothing of anyone
   const more = [...asked, ...packed.added], fewer = [...dropped, ...packed.dropped];
-  if (more.length || fewer.length || moved.length) {
-    for (const p of new Set([s.importer, s.broker].filter((x): x is string => !!x && !!st.orgs[x]))) {
-      const from = (it: ChecklistItem) => ({ you: { key: it.owner === p ? "yes" : "no" }, from: { org: it.owner } });
-      // (whole sentences: the morning e-mail reads "<title>: <these>")
-      const lines = [
-        ...more.map((it) => renderBi(msg("act.applyRules.needed", { label: { text: it.label, noun: true }, ...from(it) }), { st })),
-        ...fewer.map((it) => renderBi(msg("act.applyRules.notNeeded", { label: { text: it.label, noun: true } }))),
-        ...moved.map((it) => renderBi(msg("act.applyRules.comesFrom", { label: { text: it.label, noun: true }, ...from(it) }), { st })),
-      ];
-      notify(st, wsOf(st, p), p, msg("notice.applyRules.1", { file: { code: s.id } }),
-        msg("notice.applyRules.lines", { lines: { list: lines.map((l) => ({ text: l })), join: "stop" } }), fileHref(wsOf(st, p), s.id));
-    }
-  }
+  if (more.length || fewer.length || moved.length) tell(st, "rules.changed", { s, more, fewer, moved });
   // (what the payment sets the day for keeps its day: under a credit, by the last day to present)
   paymentDates(st, s);
   recheck(st, s);
@@ -2639,10 +2626,10 @@ export function endBlAmendment(st: State, a: Actor, shipId: string, reason = "")
   const asker = st.people[by]?.org;
   if (issuer) {
     addEvent(s, t, renderBi(msg("history.endBlAmendment.1", { who: { text: who }, text: { code: `${text}` }, why: { code: `${why}` } })), nameOf(st, a));
-    if (asker) notify(st, wsOf(st, asker), asker, msg("notice.endBlAmendment.1", { number: { code: `${s.bl.number}` } }), msg("notice.endBlAmendment.2", { why: { code: `${why}` } }), fileHref(wsOf(st, asker), s.id), { mail: "decision" });
+    tell(st, "blAmendment.ended", { s, number: `${s.bl.number}`, byIssuer: true, to: asker, why: `${why}`, who });
   } else {
     addEvent(s, t, renderBi(msg("history.endBlAmendment.2", { who: { text: who }, text: { code: `${text}` } })), nameOf(st, a));
-    notify(st, wsOf(st, s.bl.issuer), s.bl.issuer, msg("notice.endBlAmendment.3", { number: { code: `${s.bl.number}` } }), msg("notice.endBlAmendment.4", { who: { text: who } }), fileHref(wsOf(st, s.bl.issuer), s.id), { mail: "update" });
+    tell(st, "blAmendment.ended", { s, number: `${s.bl.number}`, byIssuer: false, to: s.bl.issuer, why: `${why}`, who });
   }
   audit(st, a, wsOf(st, a.org), issuer ? renderBi(msg("audit.endBlAmendment.1", { id: { code: `${s.id}` } })) : renderBi(msg("audit.endBlAmendment.2", { id: { code: `${s.id}` } })));
 }
@@ -3757,11 +3744,7 @@ export function releaseByTelex(st: State, a: Actor, shipId: string, ref = "") {
   const imp = orgName(st, s.importer), agent = s.agent ? orgName(st, s.agent) : agentOf(st, s);
   addEvent(s, now(), renderBi(msg("history.releaseByTelex.surrendered", { from: { org: a.org, role: true }, ref: { code: refIn(no) } }), { st, s }), nameOf(st, a));
   const title = fileTitle(s, renderBi(msg("title.releaseByTelex.1", { from: { org: a.org, role: true }, bill: { docType: "BL" } }), { st, s }));
-  for (const p of [...new Set([s.importer, s.broker].filter((x): x is string => !!x && !!st.orgs[x] && x !== a.org))])
-    notify(st, wsOf(st, p), p, title, p === s.importer ? msg("notice.releaseByTelex.2", { agent: { text: agent }, order: { docType: "DO" } })
-      : msg("notice.releaseByTelex.3", { imp: { text: imp }, agent: { text: agent }, order: { docType: "DO" } }), fileHref(wsOf(st, p), s.id), { mail: "update" });
-  if (s.agent && st.orgs[s.agent] && s.agent !== a.org)
-    notify(st, wsOf(st, s.agent), s.agent, title, msg("notice.releaseByTelex.1", { order: { docType: "DO" }, imp: { text: imp } }), fileHref(wsOf(st, s.agent), s.id), { mail: "update" });
+  tell(st, "bills.telexReleased", { s, by: a.org, title, agent, imp });
   audit(st, a, wsOf(st, a.org), renderBi(msg("audit.releaseByTelex.1", { bill: { docType: "BL" }, id: { code: `${s.id}` } }), { st, s }));
 }
 
@@ -4160,7 +4143,7 @@ export function nameBank(st: State, a: Actor, shipId: string, bank: string | New
   if (s.payment === "cad") notify(st, "trade", id, msg("notice.nameBank.1", { org: { org: a.org, role: true }, file: { code: s.id } }),
     // (what comes, never what to do: the e-mail's request says that, mail.ts; run K, 10 November, said it twice)
     msg("notice.nameBank.4", { exporter: { org: s.exporter, owns: true } }), `/trade/shipment/?id=${s.id}`, { mail: "collection_asked", act: "collection.bank" });
-  else if (!byLink(st, id)) notify(st, "trade", id, msg("notice.nameBank.2", { org: { org: a.org, role: true }, what: { text: { en: what.en, ar: arFor(what.ar) } } }), fileLine(s), `/trade/shipment/?id=${s.id}`);
+  else if (!byLink(st, id)) tell(st, "bank.namedUnderCredit", { s, bank: id, by: a.org, what: { en: what.en, ar: arFor(what.ar) } });
   // the seller presents to it: it hears which bank that is (under a credit, with the credit itself: askUnderCredit)
   // the seller hears which bank collects: its collection instruction names it, and its documents go to it (URC 522 Art. 4)
   if (s.payment !== "lc") tellCollectingBank(st, s, a, id);
