@@ -159,15 +159,15 @@ export function applyRules(st: State, s: Shipment, before: Rule[]) {
   // (said as what the file now needs, never as "the rules": the owner, 9 November, of a morning e-mail listing "The
   // document rules changed" on four files where nothing had changed for its reader)
   // (the Arabic agrees with the document's name: «مطلوبة الآن أيضاً: الشهادة…», «لم تعد مطلوبة: الشهادة…»)
-  const nowNeeded = (it: ChecklistItem, from: Bi) => renderBi(msg("act.applyRules.1", { arFem: { key: arFem(it.label.ar) ? "yes" : "no" }, label: { text: it.label }, from: { text: from } }));
+  const nowNeeded = (it: ChecklistItem) => renderBi(msg("act.applyRules.1", { arFem: { key: arFem(it.label.ar) ? "yes" : "no" }, label: { text: it.label }, from: { org: it.owner } }), { st });
   const noLonger = (it: ChecklistItem) => renderBi(msg("title.applyRules.notNeeded", { label: { text: it.label }, g: { key: arFem(it.label.ar) ? "f" : "m" } }));
-  const nowFrom = (it: ChecklistItem, from: Bi) => fragment(msg("act.applyRules.2", { label: { text: it.label }, from: { text: from } }));
-  for (const it of asked) { addEvent(s, t, nowNeeded(it, orgName(st, it.owner)), sila); ask(it); }
+  const nowFrom = (it: ChecklistItem) => fragment(msg("act.applyRules.2", { label: { text: it.label }, from: { org: it.owner } }), { st });
+  for (const it of asked) { addEvent(s, t, nowNeeded(it), sila); ask(it); }
   for (const it of dropped) { addEvent(s, t, noLonger(it), sila); unask(it); }
   const moved: ChecklistItem[] = [];
   for (const { it, was } of changed) {
     // (a change that leaves who sends it as it was asks nothing of anyone: the file's history keeps it)
-    addEvent(s, t, was.owner !== it.owner ? nowFrom(it, orgName(st, it.owner))
+    addEvent(s, t, was.owner !== it.owner ? nowFrom(it)
       : renderBi(msg("history.applyRules.1", { label: { text: it.label, noun: true } })), sila);
     if (was.owner !== it.owner) { unask(it, was.owner); ask(it); moved.push(it); }
   }
@@ -255,8 +255,10 @@ function creditDocs(st: State, s: Shipment) {
   for (const r of st.requests) if (r.shipment === s.id) r.keys = r.keys.filter((k) => !dropped.some((i) => i.key === k));
   const sila = b("Sila", "صلة");
   for (const it of dropped) addEvent(s, now(), renderBi(msg("history.creditDocs.1", { credit: { docType: "LC", short: true }, ref: { code: `${ref}` }, label: { text: it.label } }), { st, s }), sila, "banks");
+  // (each after the first a common noun, lower case in English: the first as its row names it)
   const names = { en: listIn(added.map((i) => i.label.en), "en", { and: false, things: true }), ar: listIn(added.map((i) => i.label.ar), "ar", { and: false }) };
-  if (added.length) addEvent(s, now(), renderBi(by ? msg("history.creditDocs.calledBy", { credit: { docType: "LC", short: true }, ref: { code: ref }, names: { text: names }, exporter: { org: s.exporter }, day: { date: by } }) : msg("history.creditDocs.called", { credit: { docType: "LC", short: true }, ref: { code: ref }, names: { text: names }, exporter: { org: s.exporter } }), { st, s }), sila, "banks");
+  const called = { list: added.map((i, n) => (n ? { text: i.label, noun: true as const } : { text: i.label })), join: "bare" as const };
+  if (added.length) addEvent(s, now(), renderBi(by ? msg("history.creditDocs.calledBy", { credit: { docType: "LC", short: true }, ref: { code: ref }, names: called, exporter: { org: s.exporter }, day: { date: by } }) : msg("history.creditDocs.called", { credit: { docType: "LC", short: true }, ref: { code: ref }, names: called, exporter: { org: s.exporter } }), { st, s }), sila, "banks");
   const first = !creditAskedOf(st, s);
   // the proforma was what the credit was applied for with: once the credit counts it is no longer asked for
   const pf = s.checklist.filter((i) => i.type === "PROFORMA" && i.rule === "P-PROFORMA" && isOpen(i) && !i.doc);
@@ -1189,12 +1191,12 @@ function askSupplier(st: State, s: Shipment, a: Actor) {
   const dealFirst = proformaPending(s) && !fabricating();
   // (the order comes first: the supplier reads it, and is asked for its proforma once it accepts it)
   const ordered = orderAwaited(s);
-  const head = fragment(msg("act.askSupplier.head", { ordered: { key: ordered ? "yes" : "no" }, sup: { org: s.exporter }, pro: { docType: "PROFORMA" } }), { st });
+  const said = msg("act.askSupplier.head", { ordered: { key: ordered ? "yes" : "no" }, sup: { org: s.exporter }, pro: { docType: "PROFORMA" } }), head = fragment(said, { st });
   if (underCredit) addEvent(s, now(), renderBi(msg("history.askSupplier.1", { credit: { docType: "LC" }, head: { text: head } }), { st, s }), nameOf(st, a));
-  if (inAdvance) addEvent(s, now(), renderBi(msg("history.askSupplier.2", { head: { text: head } })), nameOf(st, a));
+  if (inAdvance) addEvent(s, now(), renderBi(msg("history.askSupplier.2", { head: { msg: said } }), { st }), nameOf(st, a));
   if (dealFirst) addEvent(s, now(), s.payment === "cad"
-    ? renderBi(msg("history.askSupplier.3", { head: { text: head } }))
-    : renderBi(msg("history.askSupplier.4", { head: { text: head } })), nameOf(st, a));
+    ? renderBi(msg("history.askSupplier.3", { head: { msg: said } }), { st })
+    : renderBi(msg("history.askSupplier.4", { head: { msg: said } }), { st }), nameOf(st, a));
   const owed = s.checklist.filter((i) => i.owner === s.exporter && isOpen(i) && (!underCredit || BEFORE_PAYMENT.includes(i.type)) && (!inAdvance || BEFORE_PAYMENT.includes(i.type)) && (!dealFirst || i.type === "PROFORMA")).map((i) => i.key);
   if (!owed.length) return;
   requestOf(st, s, s.exporter, s.importer, owed);
@@ -1821,17 +1823,8 @@ export function surrenderElsewhere(st: State, a: Actor, shipId: string, docId: s
 }
 
 /** Why another platform didn't take an eBL, in words, from its answer (DCSA's response codes, or Sila's own). */
-export function refusal(code: string): Bi {
-  switch (code) {
-    case "BSIG": return b("a signature didn't check out there", "لم يُتحقق من أحد التواقيع هناك");
-    case "BENV": return b("it couldn't take the eBL for that party", "تعذّر قبول سند الشحن لذلك الطرف");
-    case "DISE": return b("it disputes the eBL's chain of transfers", "تعترض على سلسلة نقل سند الشحن");
-    case "NOPARTNER": return b("Sila isn't connected to that platform", "صلة غير متصلة بتلك المنصة");
-    case "INCOMPLETE": return b("the transport document is missing details", "تنقص مستند النقل تفاصيل");
-    case "MDOC": return b("a document it needs didn't arrive", "لم يصل مستند تحتاجه");
-    default: return b("it refused the request", "رفضت الطلب");
-  }
-}
+export const refusalOf = (code: string) => msg("ebl.refusal", { code: { key: code } });
+export const refusal = (code: string): Bi => fragment(refusalOf(code));
 
 /**
  * The other platform answered: received (the eBL is held there now, or surrendered to its carrier there) or refused
@@ -1851,13 +1844,12 @@ export function eblAnswered(st: State, _a: Actor | null, docId: string, received
   if (received && surrender) doc.ebl.holder = doc.ebl.carrier;
   doc.ebl.steps.push({ at: t, kind: surrender ? "surrendered" : "transferred", by, to: by, platform: to?.platform, party: to?.name, code });
   if (s) {
-    const why = refusal(code);
     addEvent(s, t, received
       ? surrender ? renderBi(msg("history.eblAnswered.surrendered", { name: { code: to?.name ?? "" }, platform: { code: to?.platform ?? "" } })) : renderBi(msg("history.eblAnswered.received", { name: { code: to?.name ?? "" }, platform: { code: to?.platform ?? "" } }))
-      : renderBi(msg("history.eblAnswered.refused", { platform: { code: to?.platform ?? "" }, why: { text: why } })), b("Sila", "صلة"));
+      : renderBi(msg("history.eblAnswered.refused", { platform: { code: to?.platform ?? "" }, why: { msg: refusalOf(code) } })), b("Sila", "صلة"));
     tellParties(st, s, OPERATOR, received
       ? surrender ? fileTitle(s, renderBi(msg("title.eblAnswered.surrendered", { name: { code: to?.name ?? "" } }))) : fileTitle(s, renderBi(msg("title.eblAnswered.held", { platform: { code: to?.platform ?? "" } })))
-      : fileTitle(s, renderBi(msg("title.eblAnswered.refused", { platform: { code: to?.platform ?? "" } }))), received ? renderBi(msg("act.onPlatform", { platform: { code: to?.platform ?? "" } })) : msg("notice.eblAnswered.1", { why: { text: why } }));
+      : fileTitle(s, renderBi(msg("title.eblAnswered.refused", { platform: { code: to?.platform ?? "" } }))), received ? renderBi(msg("act.onPlatform", { platform: { code: to?.platform ?? "" } })) : msg("notice.eblAnswered.1", { why: { msg: refusalOf(code) } }));
   }
 }
 
@@ -2049,9 +2041,8 @@ export function askLine(st: State, a: Actor, shipId: string, line: string | NewP
   // an eBL the line issues in Sila; a paper bill or a sea waybill it sends as it issued it (its e-mail asks it to send
   // the documents: "Open the transport document" asked it to open one it hadn't sent, 9 November)
   const ebl = s.billKind === "ebl";
-  const act = ebl ? b("issue", "إصدار") : b("send", "إرسال");
   tell(st, "line.asked", { s, to: id, by: a.org, ebl: !!ebl, order: order ? (hasArrived(s) ? "now" : "later") : "none", asks: ebl ? [] : s.checklist.filter((i) => i.owner === id && isOpen(i)).map((i) => i.key) });
-  addEvent(s, now(), renderBi(msg("history.askLine.1", { id: { org: id }, act: { text: act }, billOn: { docType: billType(s) } }), { st, s }), nameOf(st, a));
+  addEvent(s, now(), renderBi(msg("history.askLine.1", { id: { org: id }, act: { key: ebl ? "issue" : "send" }, billOn: { docType: billType(s) } }), { st, s }), nameOf(st, a));
   tellParties(st, s, [a.org, id], ebl ? fileTitle(s, renderBi(msg("title.askLine.1", { billOn: { docType: billType(s) }, id: { org: id } }), { st, s }))
     : fileTitle(s, renderBi(msg("title.askLine.2", { billOn: { text: billOn(s) }, id: { org: id } }), { st })), msg("notice.askLine.2", { org: { org: a.org } }));
 }
@@ -2080,7 +2071,6 @@ export function handOver(st: State, a: Actor, shipId: string, to: string | NewPa
   const asked = new Set(mine.flatMap((r) => r.keys));
   const sent = s.checklist.filter((i) => isOpen(i) && !i.doc && sendsFor(s, { org: id!, person: "" }, i) && !heldBack(st, s, i) && (!mine.length || asked.has(i.key))).map((i) => i.key);
   requestOf(st, s, id!, a.org, sent);
-  const them = orgName(st, id!);
   // (none asked yet: told what they wait for, never "0 documents to send", manual run E2)
   const wait = heldOn(st, s, id!);
   if (sent.length) askHanded(st, s, a.org, id!, sent);
@@ -2088,7 +2078,7 @@ export function handOver(st: State, a: Actor, shipId: string, to: string | NewPa
   addEvent(s, now(), chosen ? renderBi(msg("history.handOver.some", { from: { org: a.org, role: true }, count: { n: chosen.length }, them: { org: id!, role: true } }), { st, s })
     : renderBi(msg("history.handOver.all", { from: { org: a.org, role: true }, them: { org: id!, role: true } }), { st, s }), nameOf(st, a));
   tellParties(st, s, [a.org, id!], msg("notice.handOver.3", { them: { org: id!, role: true }, from: { org: a.org }, file: { code: s.id } }), renderBi(msg("act.handOver.line", { some: { key: chosen ? "yes" : "no" }, docs: { text: chosen ? { en: String(chosen.length), ar: countOf("document", chosen.length, "obj").ar } : b("", "") }, from: { org: a.org } }), { st }));
-  audit(st, a, wsOf(st, a.org), renderBi(msg("audit.handOver.1", { id: { code: `${s.id}` }, them: { text: them } })));
+  audit(st, a, wsOf(st, a.org), renderBi(msg("audit.handOver.1", { id: { code: `${s.id}` }, them: { org: id! } }), { st }));
 }
 
 /** A company another handed its documents to is asked for those it sends for it, as it gives them over (handOver). */
@@ -2474,7 +2464,7 @@ export function transferEbl(st: State, a: Actor, shipId: string, docId: string, 
     // a straight bill passes by hand, unendorsed
     : doc.ebl.form === "straight" ? renderBi(msg("act.transferEbl.2", { from: { org: a.org }, toName: { org: to }, trim: { code: ref.trim() ? `${ref.trim()}` : "" } }), { st })
     : hand ? fragment(msg("act.transferEbl.3", { from: { org: a.org }, toName: { org: to }, trim: { code: ref.trim() ? `${ref.trim()}` : "" } }), { st })
-    : fragment(msg("act.transferEbl.4", { from: { text: orgName(st, a.org) }, toName: { text: orgName(st, to) }, trim: { code: ref.trim() ? `${ref.trim()}` : "" } }));
+    : fragment(msg("act.transferEbl.4", { from: { org: a.org }, toName: { text: orgName(st, to) }, trim: { code: ref.trim() ? `${ref.trim()}` : "" } }), { st });
   addEvent(s, t, said, nameOf(st, a), st.orgs[a.org]?.kind === "bank" || st.orgs[to]?.kind === "bank" ? "banks" : undefined);
   // (the eBL reaching the importer outside the banks completes the sale's handing over, whoever passed it: the seller, or a
   // bank the goods were consigned to on a file no longer paid through the banks)
@@ -2857,9 +2847,9 @@ export function answerOrder(st: State, a: Actor, shipId: string, accept: boolean
     : fragment(msg("act.answerOrder.1", { why: { code: `${why}` } }));
   // under Murabaha the purchase is made through the importer's bank once it agrees: accepted before then, subject to it
   // (the owner, 3 November)
-  const subject = accept && s.financing?.kind === "murabaha" && !s.financing.answer?.granted
-    ? fragment(msg("act.subjectToFinancing", { named: { key: s.bank ? "yes" : "no" }, bank: { org: s.bank ?? "", owns: true }, imp: { org: s.importer, owns: true } }), { st }) : b("", "");
-  addEvent(s, t, accept ? renderBi(msg("history.answerOrder.1", { sup: { org: a.org }, subject: { text: subject } }), { st }) : renderBi(msg("history.answerOrder.2", { sup: { org: a.org }, why: { code: `${why}` } }), { st }), nameOf(st, a));
+  const subjected = accept && s.financing?.kind === "murabaha" && !s.financing.answer?.granted;
+  const subject = msg("act.subjectToFinancing", { named: { key: s.bank ? "yes" : "no" }, bank: { org: s.bank ?? "", owns: true }, imp: { org: s.importer, owns: true } });
+  addEvent(s, t, accept ? renderBi(msg("history.answerOrder.1", { sup: { org: a.org }, subject: { msg: subject }, subj: { key: subjected ? "yes" : "no" } }), { st }) : renderBi(msg("history.answerOrder.2", { sup: { org: a.org }, why: { code: `${why}` } }), { st }), nameOf(st, a));
   // (accepted, they hear it from the act table: order.accept)
   if (!accept) tell(st, "order.declinedTold", { s, title, body });
   // declined: the forwarder and the agent already asked hold off until the importer names another supplier or cancels
@@ -4022,9 +4012,9 @@ export function returnOriginals(st: State, a: Actor, shipId: string, courier: st
   const back = s.originalsBack!;
   back.sent = { at: now(), by: a.person, courier: courier.trim(), ...(ref.trim() ? { ref: ref.trim() } : {}) };
   const via = msg("act.returnOriginals.1", { trim: { code: `${courier.trim()}` }, trim2: { code: ref.trim() ? `${ref.trim()}` : "" } });
-  addEvent(s, now(), renderBi(msg("history.returnOriginals.1", { from: { org: a.org, role: true }, to: { org: back.to }, via: { text: fragment(via) } }), { st, s }), nameOf(st, a));
+  addEvent(s, now(), renderBi(msg("history.returnOriginals.1", { from: { org: a.org, role: true }, to: { org: back.to }, via: { msg: via } }), { st, s }), nameOf(st, a));
   tell(st, "originals.returned", { s, by: a.org, to: back.to, via });
-  audit(st, a, wsOf(st, a.org), renderBi(msg("audit.returnOriginals.1", { id: { code: `${s.id}` }, via: { text: fragment(via) } })));
+  audit(st, a, wsOf(st, a.org), renderBi(msg("audit.returnOriginals.1", { id: { code: `${s.id}` }, via: { msg: via } })));
 }
 /** The seller hears which bank collects: its collection instruction names it, and its documents go to it (URC 522 Art. 4;
  * a collection's, told by the act table, act-words.ts "collection.bank", this its words where the table tells it nothing). */
@@ -4103,7 +4093,7 @@ const FINANCING_NAME: Record<Financing, Bi> = {
 /** The bank hears the importer asks it to finance the goods (Sila e-mails no bank that hasn't joined the file). */
 function financingAsked(st: State, s: Shipment, a: Actor) {
   const f = s.financing!, what = FINANCING_NAME[f.kind];
-  addEvent(s, now(), renderBi(s.bank ? msg("history.passOn.1", { actor: { org: s.importer, role: true }, to: { org: s.bank }, theirs: { list: [{ text: what }] } }) : msg("history.financingAsked.own", { imp: { org: s.importer }, what: { text: what } }), { st, s }), nameOf(st, a), "applicant");
+  addEvent(s, now(), renderBi(s.bank ? msg("history.passOn.1", { actor: { org: s.importer, role: true }, to: { org: s.bank }, theirs: { list: [{ text: what }] } }) : msg("history.financingAsked.own", { imp: { org: s.importer }, what: { msg: msg("word.financing", { kind: { key: f.kind } }) } }), { st, s }), nameOf(st, a), "applicant");
   if (s.bank && remindable(st, s, s.bank)) tell(st, "financing.asked", { s, bank: s.bank, what });
 }
 
@@ -4140,11 +4130,12 @@ export function answerFinancing(st: State, a: Actor, shipId: string, granted: bo
   // granted, recorded by the importer: once it has added the bank's letter, seen by the importer and its bank only (the
   // owner, 3 November)
   need(!granted || a.org !== s.importer || s.docs.some((id) => st.docs[id]?.type === "FINLETTER" && st.docs[id].submittedBy === a.org), "no_letter", "Add the bank's letter granting it first", "أضيفوا أولاً خطاب البنك بمنحه");
-  const f = s.financing!, bank = orgName(st, s.bank), what = FINANCING_NAME[f.kind];
+  const f = s.financing!, bank = orgName(st, s.bank);
   f.answer = { granted, ref: theirs, at: t, by: a.person, recordedBy: a.org, ...(granted && due ? { due: new Date(due).toISOString() } : {}), ...(!granted ? { reason: reason.trim().slice(0, 300) } : {}) };
-  const by = a.org === s.importer ? fragment(msg("act.answerFinancing.1", { imp: { org: s.importer } }), { st }) : b("", "");
-  addEvent(s, t, granted ? renderBi(due ? msg("history.answerFinancing.grantedDue", { bank: { org: s.bank ?? "" }, what: { text: what }, ref: { code: refIn(theirs) }, until: { key: f.kind === "murabaha" ? "murabaha" : "loan" }, due: { date: due }, by: { text: by } }) : msg("history.answerFinancing.granted", { bank: { org: s.bank ?? "" }, what: { text: what }, ref: { code: refIn(theirs) }, by: { text: by } }), { st })
-    : renderBi(msg("history.answerFinancing.1", { bank: { org: s.bank ?? "" }, what: { text: what }, theirs: { code: `${refIn(theirs)}` }, trim: { code: `${reason.trim()}` }, by: { text: by } }), { st }), nameOf(st, a), "applicant");
+  const recorder = msg("act.answerFinancing.1", { imp: { org: s.importer } });
+  const financing = msg("word.financing", { kind: { key: f.kind } });
+  addEvent(s, t, granted ? renderBi(due ? msg("history.answerFinancing.grantedDue", { bank: { org: s.bank ?? "" }, what: { msg: financing }, ref: { code: refIn(theirs) }, until: { key: f.kind === "murabaha" ? "murabaha" : "loan" }, due: { date: due }, by: { msg: recorder }, recorded: { key: a.org === s.importer ? "yes" : "no" } }) : msg("history.answerFinancing.granted", { bank: { org: s.bank ?? "" }, what: { msg: financing }, ref: { code: refIn(theirs) }, by: { msg: recorder }, recorded: { key: a.org === s.importer ? "yes" : "no" } }), { st })
+    : renderBi(msg("history.answerFinancing.1", { bank: { org: s.bank ?? "" }, what: { msg: financing }, theirs: { code: `${refIn(theirs)}` }, trim: { code: `${reason.trim()}` }, by: { msg: recorder }, recorded: { key: a.org === s.importer ? "yes" : "no" } }), { st }), nameOf(st, a), "applicant");
   // (the importer hears its bank's answer from the act table: financing.answer)
   audit(st, a, wsOf(st, a.org), renderBi(msg("audit.answerFinancing.1", { id: { code: `${s.id}` }, theirs: { code: `${refIn(theirs)}` } })));
   // under Murabaha, the order the supplier accepted subject to the bank's financing now stands firm: the purchase is made
@@ -4526,7 +4517,7 @@ export function sendSetOriginals(st: State, a: Actor, shipId: string, setId: str
     set.short!.sent = { at: t, by: a.person, courier: courier.trim().slice(0, 80), ...(tracking ? { ref: tracking } : {}) };
     addEvent(s, t, renderBi(msg("history.sendSetOriginals.1", { seller: { org: a.org }, bank: { text: bank }, id: { code: `${set.id}` }, list: { text: list }, via: { text: via } }), { st }), nameOf(st, a), "banks");
     tell(st, "short.sent", { s, bank: set.to!, seller: a.org, set: set.id, list, via });
-    audit(st, a, wsOf(st, a.org), renderBi(msg("audit.sendSetOriginals.1", { bank: { text: bank }, id: { code: `${set.id}` } })));
+    audit(st, a, wsOf(st, a.org), renderBi(msg("audit.sendSetOriginals.1", { bank: { org: set.to! }, id: { code: `${set.id}` } }), { st }));
     return;
   }
   // (under eUCP the paper goes beside the presentation in Sila, which the bank may examine without waiting for it; its
@@ -4535,7 +4526,7 @@ export function sendSetOriginals(st: State, a: Actor, shipId: string, setId: str
   set.originalsSent = { at: t, by: a.person, courier: courier.trim().slice(0, 80), ...(tracking ? { ref: tracking } : {}), ...(electronic ? { beside: true as const } : {}) };
   addEvent(s, t, renderBi(msg("history.sendSetOriginals.2", { seller: { org: a.org }, id: { code: `${set.id}` }, bank: { text: bank }, via: { text: via } }), { st }), nameOf(st, a), "banks");
   // (the bank and the importer hear it from the act table: set.originals)
-  audit(st, a, wsOf(st, a.org), renderBi(msg("audit.sendSetOriginals.2", { id: { code: `${set.id}` }, bank: { text: bank } })));
+  audit(st, a, wsOf(st, a.org), renderBi(msg("audit.sendSetOriginals.2", { id: { code: `${set.id}` }, bank: { org: set.to! } }), { st }));
 }
 
 /**
@@ -4621,8 +4612,8 @@ export function answerAmendment(st: State, a: Actor, shipId: string, docId: stri
   need(canAnswerAmendment(st, s, a, docId), "not_now", "Only the credit's beneficiary answers an amendment still open", "لا يجيب على التعديل المفتوح إلا المستفيد من الاعتماد");
   const d = st.docs[docId], am = d.amendment!;
   d.amendment = { ...am, state: accept ? "accepted" : "rejected", at: now(), by: a.person };
-  const said = fragment(msg("word.amendmentAnswered", { a: { key: accept ? "yes" : "no" } }));
-  addEvent(s, now(), renderBi(msg("history.answerAmendment.1", { credit: { docType: "LC", short: true }, org: { org: a.org }, said: { text: said }, no: { code: `${am.no}` }, number: { code: `${d.number}` } }), { st, s }), nameOf(st, a), "banks");
+  const answered = msg("word.amendmentAnswered", { a: { key: accept ? "yes" : "no" } }), said = fragment(answered);
+  addEvent(s, now(), renderBi(msg("history.answerAmendment.1", { credit: { docType: "LC", short: true }, org: { org: a.org }, said: { msg: answered }, no: { code: `${am.no}` }, number: { code: `${d.number}` } }), { st, s }), nameOf(st, a), "banks");
   if (accept) { recheck(st, s); applyCredit(st, s); }
   // the issuing bank and the applicant, and the bank that advised it to the beneficiary (UCP 600, Art. 9(d), 10(c))
   for (const p of [...new Set([d.submittedBy, s.importer, ...(s.sellerBank ? [s.sellerBank] : [])])].filter((x) => !!st.orgs[x]))
@@ -4676,8 +4667,7 @@ export function markPaid(st: State, a: Actor, shipId: string) {
   const t = now();
   const day = t;
   s.advanceSent = { on: day, at: t, by: a.person };
-  const what = b("what its proforma invoice asks", "ما تطلبه فاتورتها المبدئية");
-  addEvent(s, t, renderBi(msg("history.markPaid.1", { imp: { org: s.importer }, seller: { org: s.exporter }, what: { text: what }, day: { date: day } }), { st }), nameOf(st, a), "banks");
+  addEvent(s, t, renderBi(msg("history.markPaid.1", { imp: { org: s.importer }, seller: { org: s.exporter }, pro: { docType: "PROFORMA" }, day: { date: day } }), { st }), nameOf(st, a), "banks");
   // (the seller hears it from the act table: advance.confirm)
   audit(st, a, wsOf(st, a.org), renderBi(msg("audit.markPaid.1", { id: { code: `${s.id}` } })));
 }
@@ -4802,10 +4792,9 @@ export function instructCollection(st: State, a: Actor, shipId: string, setId: s
     ...(kind === "deliver" ? { to, ...(against !== undefined ? { against } : {}), ...(drawee ? { drawee: true as const } : {}) } : {}) };
   if (kind === "amend") set.amended = { ...(amount !== undefined ? { amount } : {}), ...(terms.waiveCharges ? { waiveCharges: true } : {}), at: t, by: a.person };
   const what = instructionWhat(st, s, set, set.instruction);
-  const bank = orgName(st, set.to!);
   addEvent(s, t, renderBi(note.trim() ? msg("history.instructCollection.note", { seller: { org: a.org }, bank: { org: set.to! }, what: { text: what }, note: { code: note.trim() } }) : msg("history.instructCollection.1", { seller: { org: a.org }, bank: { org: set.to! }, what: { text: what } }), { st }), nameOf(st, a), "banks");
   tell(st, "unpaid.instructed", { s, bank: set.to!, seller: a.org, what, set: set.id, note: note.trim() });
-  audit(st, a, wsOf(st, a.org), renderBi(msg("audit.instructCollection.1", { bank: { text: bank }, id: { code: `${set.id}` }, what: { text: what } })));
+  audit(st, a, wsOf(st, a.org), renderBi(msg("audit.instructCollection.1", { bank: { org: set.to! }, id: { code: `${set.id}` }, what: { text: what } }), { st }));
 }
 
 /**
@@ -4858,13 +4847,13 @@ export function recordGuarantee(st: State, a: Actor, shipId: string, ref: string
   need(!on || (!Number.isNaN(Date.parse(on)) && kwDay(on) <= kwDay(t) && kwDay(on) >= bankActFrom(st, s)), "bad_day", `Give the day the bank issued it: from ${fmtDate(bankActFrom(st, s), "en")} to today`, `أدخلوا يوم إصدار البنك له: من ${fmtDate(bankActFrom(st, s), "ar")} إلى اليوم`);
   const day = on ? new Date(on).toISOString() : t;
   s.guarantee = { ...(s.bank ? { bank: s.bank } : {}), ref: theirs, on: day, at: t, by: a.person };
-  const bank = s.bank ? orgName(st, s.bank) : fragment(msg("lead.planOf.89", { owns: { org: a.org, owns: true } }), { st });
+  const bankOr = msg("lead.planOf.89", { owns: { org: a.org, owns: true } }), bank = s.bank ? orgName(st, s.bank) : fragment(bankOr, { st });
   const agent = s.agent ? orgName(st, s.agent) : agentOf(st, s);
   // under Murabaha the importer takes delivery as the bank's agent, the goods the bank's until it sells them (the owner, 3 November)
   const murabahaAgent = s.financing?.kind === "murabaha" && s.financing.answer?.granted && !s.financing.sold
-    ? fragment(msg("act.recordGuarantee.2", { imp: { org: a.org }, bank: { text: bank, owns: true } }), { st }) : b("", "");
+    ? fragment(msg("act.recordGuarantee.2", { imp: { org: a.org }, bank: { org: s.bank ?? "", owns: true, or: bankOr } }), { st }) : b("", "");
   addEvent(s, t, renderBi(msg("history.recordGuarantee", { imp: { org: a.org }, bank: { text: bank, owns: true }, day: { date: day }, ref: { code: refIn(theirs) }, named: { key: s.agent ? "yes" : "no" }, agent: { org: s.agent ?? "", role: true }, agentRole: { text: agent }, order: { docType: "DO" }, murabaha: { text: murabahaAgent } }), { st, s }), nameOf(st, a), "banks");
-  audit(st, a, "trade", renderBi(msg("audit.recordGuarantee.1", { bank: { text: bank, owns: true }, id: { code: `${s.id}` }, theirs: { code: `${refIn(theirs)}` } })));
+  audit(st, a, "trade", renderBi(msg("audit.recordGuarantee.1", { bank: { org: s.bank ?? "", owns: true, or: bankOr }, id: { code: `${s.id}` }, theirs: { code: `${refIn(theirs)}` } }), { st }));
   // the agent issues the delivery order against it, and the broker collects it there (the broker isn't told which bank)
   tell(st, "guarantee.recorded", { s, importer: a.org, bank: s.bank, theirs, ref: refIn(theirs) });
 }
@@ -4899,9 +4888,9 @@ export function returnGuaranteeToBank(st: State, a: Actor, shipId: string) {
   need(canReturnGuaranteeToBank(st, s, a), "not_now", "Only the importer records the shipping guarantee returned to its bank, once, after the shipping agent gave it back", "لا يسجّل إعادة الضمان الملاحي إلى البنك إلا المستورد، مرة واحدة، بعد أن يعيده الوكيل الملاحي");
   const g = s.guarantee!, t = now();
   g.returned = { at: t, by: a.person };
-  const bank = g.bank ? orgName(st, g.bank) : fragment(msg("lead.planOf.89", { owns: { org: s.importer, owns: true } }), { st });
-  addEvent(s, t, renderBi(msg("history.returnGuaranteeToBank.1", { imp: { org: s.importer }, bank: { text: bank, owns: true }, ref: { code: `${refIn(g.ref)}` } }), { st }), nameOf(st, a), "banks");
-  audit(st, a, "trade", renderBi(msg("audit.returnGuaranteeToBank.1", { bank: { text: bank }, id: { code: `${s.id}` }, ref: { code: `${refIn(g.ref)}` } })));
+  const bankOr = msg("lead.planOf.89", { owns: { org: s.importer, owns: true } });
+  addEvent(s, t, renderBi(msg("history.returnGuaranteeToBank.1", { imp: { org: s.importer }, bank: { org: g.bank ?? "", owns: true, or: bankOr }, ref: { code: `${refIn(g.ref)}` } }), { st }), nameOf(st, a), "banks");
+  audit(st, a, "trade", renderBi(msg("audit.returnGuaranteeToBank.1", { bank: { org: g.bank ?? "", or: bankOr }, id: { code: `${s.id}` }, ref: { code: `${refIn(g.ref)}` } }), { st }));
   // (the bank hears it from the act table: guarantee.toBank)
 }
 
@@ -4914,8 +4903,7 @@ export function cancelGuarantee(st: State, a: Actor, shipId: string) {
   need(canCancelGuarantee(st, s, a), "not_now", "Only the bank that issued the shipping guarantee records it cancelled, once, after an original bill of lading was handed in in its place", "لا يسجّل إلغاء الضمان الملاحي إلا البنك الذي أصدره، مرة واحدة، بعد تسليم أصل من سند الشحن بدلاً منه");
   const g = s.guarantee!, t = now();
   g.cancelled = { at: t, by: a.person };
-  const bank = orgName(st, g.bank!);
-  addEvent(s, t, renderBi(msg("history.cancelGuarantee.1", { bank: { text: bank }, ref: { code: `${refIn(g.ref)}` } })), nameOf(st, a), "banks");
+  addEvent(s, t, renderBi(msg("history.cancelGuarantee.1", { bank: { org: g.bank! }, ref: { code: `${refIn(g.ref)}` } }), { st }), nameOf(st, a), "banks");
   audit(st, a, wsOf(st, a.org), renderBi(msg("audit.cancelGuarantee.1", { id: { code: `${s.id}` }, ref: { code: `${refIn(g.ref)}` } })));
   // (the importer hears it from the act table: guarantee.cancel)
 }
@@ -5988,7 +5976,7 @@ function checkLicence(st: State, p: Person) {
   const id = uid("KYB");
   st.verifications.unshift({ id, org: p.org, person: p.id, at: now(), state: "pending_review", evidence: [
     { label: b("Customs broker licence", "رخصة التخليص الجمركي"), ok: null, note: fragment(msg("act.registerCompany.2", { trim: { code: `${p.licence ?? ""}` } })) },
-    { label: b("Added by", "أضافه"), ok: true, note: renderBi(msg("act.checkLicence.2", { o: { text: o.short } }), { st }) },
+    { label: b("Added by", "أضافه"), ok: true, note: renderBi(msg("act.checkLicence.2", { o: { org: o.id } }), { st }) },
   ] });
   p.checking = id;
   tell(st, "licence.toCheck", { short: o.short, person: p.name });
@@ -6282,7 +6270,7 @@ export function deleteAccountOf(st: State, a: Actor, personId: string, reason: s
   const o = st.orgs[p.org];
   leavesBehind(st, p, "theirs");
   seatEnds(st, p);
-  audit(st, a, "admin", renderBi(msg("audit.deleteAccountOf.1", { p: { text: p.name, owns: true }, o: { text: o.short }, why: { code: `${why}` } }), { st }));
+  audit(st, a, "admin", renderBi(msg("audit.deleteAccountOf.1", { p: { text: p.name, owns: true }, o: { org: o.id }, why: { code: `${why}` } }), { st }));
 }
 
 /**
@@ -6911,8 +6899,8 @@ export function sendDigests(st: State, _a: Actor) {
       for (const s of files.filter((x) => !!x.eta && kwDay(x.eta) === today && (x.importer === p.org || x.broker === p.org)))
         due.push(renderBi(msg("act.sendDigests.2", { id: { code: `${s.id}` }, goods: { text: s.goods } })));
     }
-    const lines = [...due.slice(0, 10), ...(due.length > 10 ? [fragment(msg("act.sendDigests.3", { length: { code: `${due.length - 10}` } }))] : []), ...news.slice(0, 12)];
-    if (news.length > 12) lines.push(fragment(msg("act.sendDigests.4", { length: { code: `${news.length - 12}` } })));
+    const lines = [...due.slice(0, 10), ...(due.length > 10 ? [fragment(msg("act.sendDigests.3", { length: { n: due.length - 10 } }))] : []), ...news.slice(0, 12)];
+    if (news.length > 12) lines.push(fragment(msg("act.sendDigests.4", { length: { n: news.length - 12 } })));
     // the count says how many things are new, the ones counted in "and N more" too
     let count = news.length;
     if (ws === "customs" && p.digest) {
@@ -7296,8 +7284,8 @@ export function planAgency(st: State, a: Actor, shipId: string, path: AgencyPath
   need(!until || kwDay(until) >= kwDay(booking!.on), "until_before", "The quarantine ends on or after the day it starts", "ينتهي الحجر في يوم بدئه أو بعده");
   side.booked = booking ? { on: booking.on, kind: bookingKind(path), place: booking.place, by: a.person, at: now(),
     ...(ref ? { ref } : {}), ...(units?.length ? { units } : {}), ...(inspector ? { inspector } : {}), ...(booking.cold ? { cold: true } : {}), ...(until ? { until } : {}) } : undefined;
-  const what = fragment(msg("act.planAgency.1", { o: { text: o.short }, path: { text: pathName(o, path), noun: true }, on: { date: booking?.on }, place: { text: booking ? booking.place : { en: "", ar: "" } }, booking: { key: booking ? "yes" : "no" } }), { st });
-  addEvent(s, now(), again ? renderBi(msg("history.planAgency.1", { what: { text: what } })) : what, deskActor(o), deskAudience());
+  const planned = msg("act.planAgency.1", { o: { org: o.id }, path: { text: pathName(o, path), noun: true }, on: { date: booking?.on }, place: { text: booking ? booking.place : { en: "", ar: "" } }, booking: { key: booking ? "yes" : "no" } }), what = fragment(planned, { st });
+  addEvent(s, now(), again ? renderBi(msg("history.planAgency.1", { what: { msg: planned } }), { st }) : what, deskActor(o), deskAudience());
   if (agenciesAct()) tellImporter(st, s, fileTitle(s, renderBi(msg("title.planCheck.1", { org: { org: a.org }, again: { key: again ? "yes" : "no" } }), { st })), what, "update");
   audit(st, a, "agency", what);
 }
@@ -7432,9 +7420,9 @@ export function publishBan(st: State, a: Actor, c: { body: string; ref: string; 
     tell(st, "measure.published", { s, kind: k, body: o, ref: c.ref, what });
     recheck(st, s);
   }
-  const kind = c.action === "test" ? b("every consignment sampled", "سحب عينات من كل إرسالية") : b("a ban", "حظر");
+  const kind = c.action === "test" ? "test" : "ban";
   const how = readingTaken(change?.proposal, { action: c.action ?? "ban", body: c.body, ref: c.ref.trim(), issued: kwDay(since), product: c.product, hazard: c.hazard, hs, countries });
-  audit(st, a, "admin", renderBi(countries.length ? msg("audit.publishBan.from", { body: { text: o.short }, ref: { code: c.ref.trim() }, kind: { text: kind }, hs: { list: hs.map((h) => ({ code: h })), join: "bare" }, countries: { list: countries.map((x) => ({ code: x })) }, how: { text: how } }) : msg("audit.publishBan.1", { body: { text: o.short }, ref: { code: c.ref.trim() }, kind: { text: kind }, hs: { list: hs.map((h) => ({ code: h })), join: "bare" }, how: { text: how } })));
+  audit(st, a, "admin", renderBi(countries.length ? msg("audit.publishBan.from", { body: { org: o.id }, ref: { code: c.ref.trim() }, kind: { key: kind }, hs: { list: hs.map((h) => ({ code: h })), join: "bare" }, countries: { list: countries.map((x) => ({ code: x })) }, how: { key: how } }) : msg("audit.publishBan.1", { body: { org: o.id }, ref: { code: c.ref.trim() }, kind: { key: kind }, hs: { list: hs.map((h) => ({ code: h })), join: "bare" }, how: { key: how } }), { st }));
   return made.map((m) => m.id);
 }
 
@@ -7467,16 +7455,16 @@ export function liftBan(st: State, a: Actor, c: { body: string; lifts: string[];
     recheck(st, s);
   }
   const how = readingTaken(change?.proposal, { action: "lift", body: c.body, ref, issued: kwDay(issued), lifts: lifted });
-  audit(st, a, "admin", renderBi(msg("audit.liftBan.1", { body: { text: short }, ref: { code: ref }, lifted: { list: lifted.map((h) => ({ code: h })), join: "bare" }, how: { text: how } })));
+  audit(st, a, "admin", renderBi(msg("audit.liftBan.1", { body: { text: short }, ref: { code: ref }, lifted: { list: lifted.map((h) => ({ code: h })), join: "bare" }, how: { key: how } })));
 }
 
 /** Whether the reviewer recorded what Sila read in a circular as it read it, or corrected it: said in the audit. */
-function readingTaken(read: CircularReading | undefined, got: Omit<CircularReading, "hs" | "countries" | "missing"> & Partial<Pick<CircularReading, "hs" | "countries">>): Bi {
-  if (!read) return b("", "");
+function readingTaken(read: CircularReading | undefined, got: Omit<CircularReading, "hs" | "countries" | "missing"> & Partial<Pick<CircularReading, "hs" | "countries">>): "none" | "as" | "corrected" {
+  if (!read) return "none";
   const same = (x?: string[], y?: string[]) => [...(x ?? [])].sort().join() === [...(y ?? [])].sort().join();
   const as = read.action === got.action && read.body === got.body && read.ref === got.ref && read.issued === got.issued
     && (got.action === "lift" ? same(read.lifts, got.lifts) : read.product?.en === got.product?.en && read.hazard?.en === got.hazard?.en && same(read.hs, got.hs) && same(read.countries, got.countries));
-  return as ? b(", as Sila read it", "، كما قرأته صلة") : b(", correcting what Sila read", "، مع تصحيح ما قرأته صلة");
+  return as ? "as" : "corrected";
 }
 
 // ------------------------------------------------------------------ verification of foreign companies
@@ -7500,10 +7488,10 @@ export function decideAlert(st: State, a: Actor, org: string, alert: string, cle
     const on = usListsOf(al);
     for (const s of st.shipments) if (partiesOf(s).includes(org)) {
       recheck(st, s);
-      tellParties(st, s, org, msg("notice.decideAlert.1", { short: { text: o.short }, on: { text: on }, file: { code: s.id } }),
+      tellParties(st, s, org, msg("notice.decideAlert.1", { short: { org: o.id }, on: { text: on }, file: { code: s.id } }),
         msg("notice.decideAlert.2"), "update");
     }
-    audit(st, a, "admin", renderBi(msg("audit.decideAlert.1", { short: { text: o.short }, on: { text: on }, note: { code: `${note}` } }), { st }));
+    audit(st, a, "admin", renderBi(msg("audit.decideAlert.1", { short: { org: o.id }, on: { text: on }, note: { code: `${note}` } }), { st }));
     return;
   }
   if (!clear) o.suspended = { at: now(), reason: note };
@@ -7511,7 +7499,7 @@ export function decideAlert(st: State, a: Actor, org: string, alert: string, cle
     recheck(st, s);
     if (!clear) tellParties(st, s, org, msg("notice.suspendOrg.1", { o: { text: o.short }, id: { code: s.id } }), { en: note, ar: note }, "update");
   }
-  audit(st, a, "admin", clear ? renderBi(msg("audit.decideAlert.2", { short: { text: o.short }, text: { text: al.text } }), { st }) : renderBi(msg("audit.suspendOrg.suspended", { org: { org: o.id }, reason: { code: `${note}` } }), { st }));
+  audit(st, a, "admin", clear ? renderBi(msg("audit.decideAlert.2", { short: { org: o.id }, text: { text: al.text } }), { st }) : renderBi(msg("audit.suspendOrg.suspended", { org: { org: o.id }, reason: { code: `${note}` } }), { st }));
 }
 
 /**
@@ -7589,14 +7577,12 @@ function toldOfKybChange(st: State, o: Org) {
   c.told = true;
   const what = c.what;
   const kybList = { list: what.map((k) => ({ text: { en: KYB_NAME[k].en.toLowerCase(), ar: KYB_NAME[k].ar } })), join: "bare" as const };
-  const from = c.from === "link" ? b("from its request link", "من رابط الطلب") : b("in its workspace", "من مساحة عمله");
-  const on = b(fmtDate(c.at, "en"), fmtDate(c.at, "ar"));
   const files = st.shipments.filter((s) => s.exporter === o.id && !s.cancelled && !isDeclared(s));
   tell(st, "kyb.changedForImporters", { short: o.short, what: what.map((k) => KYB_NAME[k]), via: c.from === "link" ? "link" : "workspace", at: c.at,
     importers: [...new Set(files.map((s) => s.importer))].map((imp) => ({ org: imp, files: files.filter((s) => s.importer === imp).map((s) => s.id) })) });
   // the company's own address hears of it too
   if (o.email) st.mails.unshift({ id: uid("ML"), at: now(), to: o.id, email: o.email, subject: renderBi(msg("act.kybChanged.subject", { what: kybList })),
-    body: renderBi(msg("act.toldOfKybChange.1", { from: { text: from }, on: { text: on }, cONTACT: { code: `${CONTACT}` } })), kind: "verification" });
+    body: renderBi(msg("act.toldOfKybChange.1", { from: { key: c.from === "link" ? "link" : "other" }, on: { date: c.at }, cONTACT: { code: `${CONTACT}` } })), kind: "verification" });
   st.audit.unshift({ at: now(), who: AUTO, what: renderBi(msg("act.kybChanged.told", { org: { org: o.id, owns: true }, what: kybList }), { st }), ws: "admin", org: OPERATOR, id: uid("AU") });
 }
 
@@ -7824,7 +7810,7 @@ export function reviewFinding(st: State, a: Actor, org: string, key: DdKey, rele
   need(note.trim(), "no_reason", "Say why", "اذكر السبب");
   c.review = { relevant, by: a.person, at: now(), note: note.trim() };
   const o = st.orgs[org];
-  audit(st, a, "admin", renderBi(msg("audit.reviewFinding.1", { check: { text: DD_NAME[key] }, org: { text: o.short }, relevant: { key: relevant ? "yes" : "no" }, note: { code: note.trim() } }), { st }));
+  audit(st, a, "admin", renderBi(msg("audit.reviewFinding.1", { check: { text: DD_NAME[key] }, org: { org: o.id }, relevant: { key: relevant ? "yes" : "no" }, note: { code: note.trim() } }), { st }));
 }
 
 // ------------------------------------------------------------------ Sila's automatic checks: the verdict acted on
@@ -8015,12 +8001,11 @@ export function decideVerification(st: State, a: Actor, id: string, approve: boo
       o.verified = "unverified";
       supplierRejected(st, o);
     }
-    audit(st, a, "admin", renderBi(note.trim() ? msg("audit.decideVerification.orgNote", { answer: { key: approve ? "yes" : "no" }, org: { text: o.short }, note: { code: note.trim() } }) : msg("audit.decideVerification.org", { answer: { key: approve ? "yes" : "no" }, org: { text: o.short } })));
+    audit(st, a, "admin", renderBi(note.trim() ? msg("audit.decideVerification.orgNote", { answer: { key: approve ? "yes" : "no" }, org: { org: o.id }, note: { code: note.trim() } }) : msg("audit.decideVerification.org", { answer: { key: approve ? "yes" : "no" }, org: { org: o.id } }), { st }));
     return;
   }
   settled(st, v, approve, note);
-  const o = st.orgs[v.org];
-  audit(st, a, "admin", renderBi(msg("audit.decideVerification.org", { answer: { key: approve ? "yes" : "no" }, org: { text: o?.short ?? b("—", "—") } })));
+  audit(st, a, "admin", renderBi(msg("audit.decideVerification.org", { answer: { key: approve ? "yes" : "no" }, org: { org: v.org } }), { st }));
 }
 
 /**
@@ -8127,7 +8112,7 @@ export function removeOrg(st: State, a: Actor, id: string, reason: string) {
       tellParties(st, s, id, msg("notice.removeOrg.2", { short: { text: o.short }, file: { code: s.id } }), msg("notice.removeOrg.3"), "update");
     }
   }
-  audit(st, a, "admin", renderBi(msg("audit.removeOrg.1", { short: { text: o.short }, why: { code: `${why}` } }), { st }));
+  audit(st, a, "admin", renderBi(msg("audit.removeOrg.1", { short: { org: o.id }, why: { code: `${why}` } }), { st }));
 }
 
 export type OrgDetails = {

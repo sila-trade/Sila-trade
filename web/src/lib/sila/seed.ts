@@ -479,7 +479,7 @@ function seedWorld(nowIso: string): State {
   // (the agency's plan and its check before arrival, in the words its desk writes them: planAgency, markAgencyChecked)
   const planned = (x: Shipment, id: string, booked: { on: string; place: Bi }) => {
     const o = st.orgs[id], path = x.agencies![id].plan!.path;
-    addEvent(x, at(-2, 11), fragment(msg("act.planAgency.1", { o: { text: o.short }, path: { text: pathName(o, path), noun: true }, on: { date: booked.on }, place: { text: booked.place }, booking: { key: "yes" } }), { st }), o.short, "gov");
+    addEvent(x, at(-2, 11), fragment(msg("act.planAgency.1", { o: { org: id }, path: { text: pathName(o, path), noun: true }, on: { date: booked.on }, place: { text: booked.place }, booking: { key: "yes" } }), { st }), o.short, "gov");
     addEvent(x, at(-2, 11), renderBi(msg("history.markAgencyChecked.1", { short: { text: o.short } }), { st }), o.short, "gov");
   };
   side("SF-26-0415", "pai", (x) => {
@@ -591,7 +591,7 @@ function buildShipment(st: State, d: Def, at: (days: number, hour?: number) => s
     st.docs[doc.id] = doc;
     it.doc = doc.id; it.state = sub.review ? "in_review" : "checked"; s.docs.push(doc.id);
     // (in the commands' own words: the shipper endorsing the eBL to the importer, transferEbl; a document sent, submitDocument)
-    addEvent(s, doc.at, sub.ebl ? fragment(msg("act.transferEbl.4", { from: { text: st.orgs[org].short }, toName: { text: imp.short }, trim: { code: "" } }))
+    addEvent(s, doc.at, sub.ebl ? fragment(msg("act.transferEbl.4", { from: { org: org }, toName: { text: imp.short }, trim: { code: "" } }), { st })
       : renderBi(msg("history.submitDocument.submitted", { type: { docType: sub.type } }), { st, s }), st.orgs[org].short, BANK_DOCS.includes(sub.type) || sub.type === "BOE" || it.addedBy === "credit" ? "banks" : undefined, sub.type);
     if (sub.review) st.reviews.push({ id: `RV-${s.id.slice(-4)}-${sub.type}`, shipment: s.id, doc: doc.id, field: sub.review.field, read: sub.review.read, confidence: sub.review.confidence, at: doc.at, state: "open" });
   }
