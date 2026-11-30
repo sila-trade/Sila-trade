@@ -91,7 +91,6 @@ export function checklistRowWords(st: State, s: Shipment, it: ChecklistItem, a: 
 
 /** The checklist's head: how many are in, what waits for the reader, and what is with the importer, not sent on yet. */
 export function checklistHeadWords(st: Pick<State, "orgs">, s: Shipment, { in: n, open, toConfirm, mineNow, answering = 0 }: { in: number; open: number; toConfirm: number; mineNow: number; answering?: number }) {
-  const importer = short(st, s.importer, b("the importer", "المستورد"));
   // (the documents to send, and those the broker asked about that wait on the importer's answer: checklist-card.ts)
   const sends = mineNow - answering;
   return {
@@ -99,7 +98,7 @@ export function checklistHeadWords(st: Pick<State, "orgs">, s: Shipment, { in: n
     toConfirm: fragment(msg("checklist.checklistHeadWords.2", { toConfirm: { code: `${toConfirm}` } })),
     mineNow: listBi([...(sends ? [fragment(msg("checklist.checklistHeadWords.3", { mineNow: { code: `${sends}` } }))] : []),
       ...(answering ? [fragment(msg("checklist.checklistHeadWords.5", { n: { code: `${answering}` } }))] : [])]),
-    withImporter: renderBi(msg("bills.originalsWhere.2", { bank: { text: importer } })),
+    withImporter: renderBi(msg("bills.originalsWhere.2", { bank: { org: s.importer, or: msg("part.importer") } }), { st }),
   };
 }
 
