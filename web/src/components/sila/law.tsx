@@ -34,7 +34,8 @@ export function useLaw(id: string | undefined) {
 
 /** The citations in words, each instrument a link to its articles. */
 export function Cites({ cs, className }: { cs?: Cite[]; className?: string }) {
-  const { L, lang } = useT();
+  // (an instrument's body by its initials to its own people, spelled out to any other reader: spell.ts ownInitials)
+  const { lang } = useT(), L = useSay();
   const [open, setOpen] = useState<string | null>(null);
   if (!cs?.length) return null;
   const laws = [...new Set(cs.map((c) => c.law))];

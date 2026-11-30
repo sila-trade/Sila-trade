@@ -43,7 +43,8 @@ export { agencyLive, releaseOf } from "@/lib/sila/agency";
  */
 export function AgencyRow({ s, st, inTodo }: { s: Shipment; st: State; inTodo?: boolean }) {
   const me = useMe();
-  const { L, lang } = useT();
+  const { lang } = useT();
+  const L = useSay();
   if (!me) return null;
   const exp = st.orgs[s.exporter];
   // what the row says: the rules core decides (agency-page.ts agencyRowCard)
@@ -73,7 +74,7 @@ const MARK_TONE = { pass: "text-ok", fail: "text-bad", warn: "text-warn", pendin
 
 /** Everything Sila checked on the documents, on demand: each check, what it found, and the rule behind it. */
 function CheckRows({ checks }: { checks: AgencyCheck[] }) {
-  const { L } = useT();
+  const L = useSay();
   return (
     <ul className="divide-y divide-line rounded-lg border border-line bg-surface-solid">
       {checks.map((c) => {
@@ -99,8 +100,7 @@ function CheckRows({ checks }: { checks: AgencyCheck[] }) {
  * to come and what's in order are one line each; every check and its rule open on demand.
  */
 function DocumentCheck({ s, me, checks, ahead, readOnly }: { s: Shipment; me: Me; checks: AgencyCheck[]; ahead: boolean; readOnly?: boolean }) {
-  const { L } = useT();
-  const say = useSay();
+  const say = useSay(), L = say;
   const groups = byDocument(checks);
   const wrong = groups.filter((g) => worst(g) === "fail" || worst(g) === "warn");
   const coming = groups.filter((g) => worst(g) === "pending");
@@ -208,8 +208,8 @@ export function AgencySteps({ s, me, block, onPlan }: { s: Shipment; me: Me; blo
  * The appointment itself is made in the agency's own system.
  */
 function PlanForm({ s, me, onDone, onCancel }: { s: Shipment; me: Me; onDone: () => void; onCancel?: () => void }) {
-  const { L, lang } = useT();
-  const say = useSay();
+  const { lang } = useT();
+  const say = useSay(), L = say;
   const side = s.agencies?.[me.org.id];
   const call = suggestPath(me.st, s, me.org);
   const paths = agencyScope(me.org)?.paths ?? [];
@@ -321,7 +321,7 @@ function PlanForm({ s, me, onDone, onCancel }: { s: Shipment; me: Me; onDone: ()
 type Call = ReturnType<typeof suggestPath>;
 /** Reasons the rules give, each with its law. */
 function Reasons({ rs, tone }: { rs?: { text: Bi; cite: Cite[] }[]; tone?: "bad" }) {
-  const { L } = useT();
+  const L = useSay();
   if (!rs?.length) return null;
   return (
     <ul className={cx("space-y-1.5 text-[12.5px]", tone === "bad" ? "text-bad" : "text-fg")}>
@@ -331,8 +331,7 @@ function Reasons({ rs, tone }: { rs?: { text: Bi; cite: Cite[] }[]; tone?: "bad"
 }
 /** Every rule that sets the agency's plan, in order, and what applies to every consignment, on demand. */
 function AllRules({ me, call }: { me: Me; call: Call }) {
-  const { L } = useT();
-  const say = useSay();
+  const say = useSay(), L = say;
   const rules = PLAN_RULES[authority(me.org)] ?? [];
   if (!rules.length && !call?.always?.length) return null;
   return (
@@ -368,13 +367,12 @@ function Why({ call }: { call: Call }) {
 }
 /** The goods can't come in: nothing to plan. */
 function NoEntry({ call }: { call: NonNullable<Call> }) {
-  const { L } = useT();
+  const L = useSay();
   return <div className="rounded-xl bg-bad-soft px-3 py-2.5 text-bad"><div className="font-medium">{L(call.required ?? call.why)}</div><Cites cs={call.cite} /></div>;
 }
 /** The condition under which the rules allow the other plan. */
 function Or({ me, call }: { me: Me; call: Call }) {
-  const { L } = useT();
-  const say = useSay();
+  const say = useSay(), L = say;
   if (!call?.path || call.set || !call.alt || !call.altWhen) return null;
   return <p className="text-[12.5px] text-muted"><span className="font-medium text-fg">{say(AG_SCREEN_UI.or)} {L(pathShort(me.org, call.alt)).toLowerCase()}</span>: {L(call.altWhen.text)} <Cites cs={call.altWhen.cite} /></p>;
 }
@@ -385,8 +383,8 @@ function Or({ me, call }: { me: Me; call: Call }) {
  * agency decides in its own system.
  */
 export function AgencyReview({ s, me }: { s: Shipment; me: Me }) {
-  const { L, lang } = useT();
-  const say = useSay();
+  const { lang } = useT();
+  const say = useSay(), L = say;
   const now = useNow();
   const st = me.st;
   const checks = agencyChecks(st, s, me.org);
@@ -434,8 +432,8 @@ export function AgencyReview({ s, me }: { s: Shipment; me: Me }) {
 
 /** The goods lines that need the agency, with their risk (food) or KUCAS class, as Kuwait's tariff names them. */
 export function AgencyGoods({ s, me }: { s: Shipment; me: Me }) {
-  const { L, lang } = useT();
-  const say = useSay();
+  const { lang } = useT();
+  const say = useSay(), L = say;
   const lines = agencyLines(me.st, s, me.org);
   const pl = s.checklist.find((i) => i.type === "PL" && rowDocId(i));
   const plLines = pl ? rowDoc(me.st, pl)?.lines ?? [] : [];
@@ -484,8 +482,7 @@ function Opens({ label, children }: { label: React.ReactNode; children: React.Re
 }
 
 export function AgencyConformity({ s, me }: { s: Shipment; me: Me }) {
-  const { L } = useT();
-  const say = useSay();
+  const say = useSay(), L = say;
   const { consignment, groups } = standingOf(me.st, s, me.org);
   if (!groups.length) return null;
   const asked = (type?: DocType) => s.customs.questions.find((q) => q.org === me.org.id && q.type === type && q.state === "open");
@@ -544,8 +541,7 @@ export function AgencyConformity({ s, me }: { s: Shipment; me: Me }) {
 
 /** Proof Kuwait accepts that isn't on the file: what it is, and the question to the broker (or when it was asked). */
 function MissingProof({ p, q, onAsk }: { p: Proof; q?: { at: string }; onAsk?: () => void }) {
-  const { L } = useT();
-  const say = useSay();
+  const say = useSay(), L = say;
   return (
     <div className="flex flex-wrap items-start gap-x-3 gap-y-1.5">
       <TriangleAlert className="mt-0.5 size-4 shrink-0 text-warn" />
@@ -557,7 +553,7 @@ function MissingProof({ p, q, onAsk }: { p: Proof; q?: { at: string }; onAsk?: (
 }
 
 function OnFileProof({ p }: { p: Proof }) {
-  const { L } = useT();
+  const L = useSay();
   return (
     <div className="flex items-start gap-3">
       <CircleCheck className="mt-0.5 size-4 shrink-0 text-ok" />
@@ -568,8 +564,8 @@ function OnFileProof({ p }: { p: Proof }) {
 
 /** The agency's views of the file, which the trader sees too. */
 export function AgencyViews({ s, me }: { s: Shipment; me: Me }) {
-  const { L, lang } = useT();
-  const say = useSay();
+  const { lang } = useT();
+  const say = useSay(), L = say;
   const views = s.agencies?.[me.org.id]?.views ?? [];
   return (
     <Card>
@@ -601,8 +597,8 @@ export function AgencyNote({ s, st, it, className }: { s: Shipment; st: State; i
  * An agency that hasn't acted yet is listed all the same.
  */
 export function AgenciesCard({ s, me }: { s: Shipment; me: Me }) {
-  const { L, lang } = useT();
-  const say = useSay();
+  const { lang } = useT();
+  const say = useSay(), L = say;
   const measures = measuresFor(me.st, s);
   const needed = Object.values(me.st.orgs).filter((o) => o.kind === "agency" && !o.removed && forAgency(me.st, s, o)).map((o) => o.id);
   const ids = [...new Set([...needed, ...Object.keys(s.agencies ?? {}), ...measures.map((m) => m.org)])];
@@ -669,8 +665,7 @@ function EarlyOutcome({ s, me, open }: { s: Shipment; me: Me; open: Blocker[] })
 
 /** Each test or inspection point with its result: conforms or not, and the report it is in (behind "The results" when `open` is unset). */
 function TestList({ tests, open }: { tests: DeskTest[]; open?: boolean }) {
-  const { L } = useT();
-  const say = useSay();
+  const say = useSay(), L = say;
   const list = (
     <ul className="my-1.5 space-y-1 text-[12.5px]">
       {tests.map((t) => <li key={t.test.en} className="flex flex-wrap items-center gap-2">
@@ -712,8 +707,7 @@ function LabForms({ s, me, work, all, onDone }: { s: Shipment; me: Me; work: Ret
 
 /** A sample drawn from the goods: which goods, the batch, how much, the seal, who drew it and when, the laboratory. */
 function SampleForm({ s, me, onDone }: { s: Shipment; me: Me; onDone: () => void }) {
-  const { L } = useT();
-  const say = useSay();
+  const say = useSay(), L = say;
   const now = useNow();
   const work = deskWork(me.st, s, me.org), last = work.samples.at(-1)?.sample;
   const people = Object.values(me.st.people).filter((p) => p.org === me.org.id && !p.left);
@@ -748,8 +742,7 @@ function SampleForm({ s, me, onDone }: { s: Shipment; me: Me; onDone: () => void
 
 /** What the laboratory found on a sample (`sample`: its number), or the inspector on the consignment (null), test by test, with the report. */
 function ResultsForm({ s, me, sample, tests, onDone }: { s: Shipment; me: Me; sample: number | null; tests: DeskTest[]; onDone: () => void }) {
-  const { L } = useT();
-  const say = useSay();
+  const say = useSay(), L = say;
   const now = useNow();
   const [marks, setMarks] = useState<Record<string, boolean>>(() => Object.fromEntries(tests.flatMap((t) => (t.result ? [[t.test.en, t.result.pass]] : []))));
   const [report, setReport] = useState("");
@@ -781,8 +774,7 @@ function ResultsForm({ s, me, sample, tests, onDone }: { s: Shipment; me: Me; sa
 }
 
 function OutcomeForm({ s, me, open = [] }: { s: Shipment; me: Me; open?: Blocker[] }) {
-  const { L } = useT();
-  const say = useSay();
+  const say = useSay(), L = say;
   const kinds = outcomesOf(me.org);
   const [kind, setKind] = useState<Outcome | null>(null);
   const [ref, setRef] = useState("");
@@ -810,8 +802,8 @@ function OutcomeForm({ s, me, open = [] }: { s: Shipment; me: Me; open?: Blocker
 
 /** The supplier's consignments this agency refused (its record, which raises the risk), as lines. */
 export function SupplierRecord({ s, me }: { s: Shipment; me: Me }) {
-  const { L, lang } = useT();
-  const say = useSay();
+  const { lang } = useT();
+  const say = useSay(), L = say;
   const rs = refusals(me.st, s.exporter, me.org.id);
   return (
     <div className="border-t border-line px-5 py-3 text-[12.5px]">
@@ -827,8 +819,8 @@ export function SupplierRecord({ s, me }: { s: Shipment; me: Me }) {
 
 /** One measure in a list: what it covers, since when, under which reference. */
 export function MeasureRow({ m, st, action }: { m: Measure; st: State; action?: React.ReactNode }) {
-  const { L, lang } = useT();
-  const say = useSay();
+  const { lang } = useT();
+  const say = useSay(), L = say;
   return (
     <li className="flex items-start justify-between gap-3 px-5 py-3 text-[12.5px]">
       <span className="min-w-0">
