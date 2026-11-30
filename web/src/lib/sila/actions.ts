@@ -714,7 +714,7 @@ function tell<K extends EventKey>(st: State, key: K, x: Parameters<(typeof EVENT
       // (a notice opening on a part of the file's page, its questions, has gone out with no file of its own and so no
       // e-mail, its link's "#questions" read into the file's id; the walks and the message catalogue hold it so, and the
       // owner decides whether the question and its answer are e-mailed: 30 November)
-      { ...(n.file && !n.part ? { shipment: n.file } : {}), ...(n.post ? { post: n.post } : {}), ...(n.person ? { person: n.person } : {}), ...(n.mail ? { mail: n.mail } : {}) } as NoticeTo);
+      { ...(n.file && !n.part ? { shipment: n.file } : {}), ...(n.post ? { post: n.post } : {}), ...(n.person ? { person: n.person } : {}), ...(n.mail ? { mail: n.mail } : {}), ...(n.lines ? { lines: n.lines } : {}) } as NoticeTo);
   }
 }
 /** What a notice says, or, for one asking for documents, what it says of those asked of its reader (their count). */
@@ -2936,8 +2936,7 @@ export function answerOrder(st: State, a: Actor, shipId: string, accept: boolean
   for (const o of [s.importer, s.broker].filter((x): x is string => !!x && !!st.orgs[x]))
     notify(st, wsOf(st, o), o, title, body, fileHref(wsOf(st, o), s.id), { ...(accept ? { act: "order.accept" } : {}), mail: accept ? "update" : "declined" });
   // declined: the forwarder and the agent already asked hold off until the importer names another supplier or cancels
-  if (!accept) for (const o of [...new Set([s.forwarder, s.agent])].filter((x): x is string => !!x && !!st.orgs[x] && x !== a.org))
-    notify(st, wsOf(st, o), o, title, msg("notice.answerOrder.1", { importer: { org: s.importer } }), fileHref(wsOf(st, o), s.id), { mail: "decision" });
+  if (!accept) tell(st, "order.declined", { s, by: a.org, title });
   audit(st, a, wsOf(st, a.org), accept ? renderBi(msg("audit.answerOrder.1", { id: { code: `${s.id}` } })) : renderBi(msg("audit.answerOrder.2", { id: { code: `${s.id}` } })));
 }
 
@@ -2948,10 +2947,8 @@ function putOrderChange(st: State, a: Actor, s: Shipment, put: { c: OrderTerms; 
   // (the terms it changes, by name: each from what to what is in what the supplier reads)
   const what = { en: listIn(put.lines.map((x) => lowerFirst(x.en.split(": ")[0])), "en", { and: false }), ar: listIn(put.lines.map((x) => x.ar.split(": ")[0]), "ar", { and: false }) };
   addEvent(s, t, renderBi(msg("history.putOrderChange.1", { sup: { text: sup }, what: { text: what } })), nameOf(st, a));
-  notify(st, wsOf(st, s.exporter), s.exporter, msg("notice.putOrderChange.1", { by: { text: by }, file: { code: s.id } }),
-    // (what stands; what to do is the e-mail's request, and the screen's step: said once)
-    b("The order stands as you accepted it until you answer.", "ويبقى الطلب كما قبلتموه حتى تجيبوا."),
-    fileHref(wsOf(st, s.exporter), s.id), { mail: "order_change", lines: put.lines });
+  // (what stands; what to do is the e-mail's request, and the screen's step: said once)
+  tell(st, "orderChange.put", { s, byName: by, lines: put.lines });
   audit(st, a, wsOf(st, a.org), renderBi(msg("audit.putOrderChange.1", { id: { code: `${s.id}` }, sup: { text: sup } })));
 }
 
@@ -2975,10 +2972,8 @@ export function answerOrderChange(st: State, a: Actor, shipId: string, accept: b
   if (accept) correctDetails(st, { org: ch!.org, person: ch!.by }, s.id, { ...ch!.c }, "agreed");
   delete s.order!.change;
   const title = accept ? fileTitle(s, renderBi(msg("history.answerOrderChange.1", { sup: { text: sup } }))) : fileTitle(s, renderBi(msg("title.answerOrderChange.2", { sup: { text: sup } })));
-  const body = accept ? b("The file follows the new terms.", "يسير الملف على الشروط الجديدة.") : fragment(msg("act.answerOrderChange.1", { why: { code: `${why}` } }));
   // (the broker hears of an accepted change as of any correction)
-  for (const o of new Set([s.importer, ch!.org].filter((x) => !!st.orgs[x])))
-    notify(st, wsOf(st, o), o, title, body, fileHref(wsOf(st, o), s.id), { mail: "decision", lines: ch!.lines });
+  tell(st, "orderChange.answered", { s, by: ch!.org, title, accepted: accept, why, lines: ch!.lines });
   audit(st, a, wsOf(st, a.org), accept ? renderBi(msg("audit.answerOrderChange.1", { id: { code: `${s.id}` } })) : renderBi(msg("audit.answerOrderChange.2", { id: { code: `${s.id}` } })));
 }
 
@@ -2991,8 +2986,7 @@ export function withdrawOrderChange(st: State, a: Actor, shipId: string) {
   delete s.order!.change;
   const by = orgName(st, a.org);
   addEvent(s, now(), renderBi(msg("history.withdrawOrderChange")), nameOf(st, a));
-  notify(st, wsOf(st, s.exporter), s.exporter, msg("notice.withdrawOrderChange.1", { by: { text: by }, file: { code: s.id } }),
-    msg("notice.withdrawOrderChange.2"), fileHref(wsOf(st, s.exporter), s.id), { mail: "update", lines: ch!.lines });
+  tell(st, "orderChange.withdrawn", { s, byName: by, lines: ch!.lines });
   audit(st, a, wsOf(st, a.org), renderBi(msg("audit.withdrawOrderChange.1", { id: { code: `${s.id}` } })));
 }
 

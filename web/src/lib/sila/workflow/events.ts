@@ -32,6 +32,8 @@ export type EventNotice = {
   person?: string;
   /** a part of the page it opens on */
   part?: "questions";
+  /** the lines its e-mail lists (each term of an order change, from what to what) */
+  lines?: Bi[];
   mail?: MailKind;
 };
 
@@ -198,6 +200,21 @@ export const EVENTS = {
     ...(x.bank && st.orgs[x.bank] && x.bankJoined ? [{ to: x.bank, title: msg("notice.returnGuarantee.5", { bill: { docType: "BL" }, file: { code: x.s.id } }),
       body: msg("notice.returnGuarantee.6", { bill: { docType: "BL" }, agent: { text: x.agentName }, ref: { code: x.ref }, imp: { text: x.impName } }), href: "", file: x.s.id, mail: "update" as const }] : []),
   ],
+  /** The supplier declined the order: the forwarder and the agent already asked hold off until the importer names another
+   * supplier or cancels. */
+  "order.declined": (st: Pick<State, "orgs">, x: { s: Pick<Shipment, "id" | "importer" | "forwarder" | "agent">; by: string; title: Bi }): EventNotice[] =>
+    [...new Set([x.s.forwarder, x.s.agent])].filter((o): o is string => !!o && !!st.orgs[o] && o !== x.by).map((to) => ({ to, title: x.title,
+      body: msg("notice.answerOrder.1", { importer: { org: x.s.importer } }), href: "", file: x.s.id, mail: "decision" as const })),
+  /** A change to the order put to the supplier: it hears each term from what to what; the order stands until it answers. */
+  "orderChange.put": (_st: unknown, x: { s: Pick<Shipment, "id" | "exporter">; byName: Bi; lines: Bi[] }): EventNotice[] =>
+    [{ to: x.s.exporter, title: msg("notice.putOrderChange.1", { by: { text: x.byName }, file: { code: x.s.id } }), body: msg("notice.putOrderChange.stands"), href: "", file: x.s.id, mail: "order_change", lines: x.lines }],
+  /** The supplier answered it: the importer, and the party that made the change, hear the answer with the terms. */
+  "orderChange.answered": (st: Pick<State, "orgs">, x: { s: Pick<Shipment, "id" | "importer">; by: string; title: Bi; accepted: boolean; why: string; lines: Bi[] }): EventNotice[] =>
+    [...new Set([x.s.importer, x.by].filter((o) => !!st.orgs[o]))].map((to) => ({ to, title: x.title,
+      body: x.accepted ? msg("notice.answerOrderChange.follows") : fragment(msg("act.answerOrderChange.1", { why: { code: x.why } })), href: "", file: x.s.id, mail: "decision" as const, lines: x.lines })),
+  /** The importer's side withdrew it before the supplier answered: the order stands as accepted. */
+  "orderChange.withdrawn": (_st: unknown, x: { s: Pick<Shipment, "id" | "exporter">; byName: Bi; lines: Bi[] }): EventNotice[] =>
+    [{ to: x.s.exporter, title: msg("notice.withdrawOrderChange.1", { by: { text: x.byName }, file: { code: x.s.id } }), body: msg("notice.withdrawOrderChange.2"), href: "", file: x.s.id, mail: "update", lines: x.lines }],
 } as const;
 
 /** The seller's bank by the part it plays: the bank the credit nominates, or the remitting bank (URC 522 Art. 3). */

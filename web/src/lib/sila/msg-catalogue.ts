@@ -1611,6 +1611,8 @@ export const MESSAGES = {
   "notice.documentAskedIn": { en: "The document you asked for is in", ar: "وصل المستند الذي طلبتموه" },
   "word.sellerBankRole": { en: "{pay, select, lc {the bank the credit nominates} other {the remitting bank}}", ar: "{pay, select, lc {البنك الذي يسمّيه الاعتماد} other {البنك المرسِل}}", p: { pay: "key" } },
   "notice.declineRequest.next": { en: "{as, select, forwarder {Name another forwarder.} other {Name the line that carries the goods.}}", ar: "{as, select, forwarder {سمّوا وكيل شحن آخر.} other {سمّوا الخط الذي ينقل البضاعة.}}", p: { as: "key" } },
+  "notice.putOrderChange.stands": { en: "The order stands as you accepted it until you answer.", ar: "ويبقى الطلب كما قبلتموه حتى تجيبوا." },
+  "notice.answerOrderChange.follows": { en: "The file follows the new terms.", ar: "يسير الملف على الشروط الجديدة." },
   "notice.readyAllIn": { en: "Every document is in and checked", ar: "جميع المستندات مقدّمة ومفحوصة" },
   "notice.suspendOrg.own": { en: "{state, select, suspended {Your company's account is suspended} other {Your company's account is active again}}", ar: "{state, select, suspended {عُلّق حساب شركتكم} other {أُعيد تفعيل حساب شركتكم}}", p: { state: "key" } },
   "notice.suspendOrg.ownWhy": { en: "{reason, select, none {You can work in Sila again.} other {{reason}}}", ar: "{reason, select, none {يمكنكم العمل في صلة مجدداً.} other {{reason}}}", p: { reason: "code" },
