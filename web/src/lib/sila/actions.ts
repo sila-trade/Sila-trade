@@ -5035,10 +5035,7 @@ export function recordGuarantee(st: State, a: Actor, shipId: string, ref: string
   addEvent(s, t, renderBi(s.agent ? msg("history.recordGuarantee.named", { imp: { org: a.org }, bank: { text: bank, owns: true }, day: { date: day }, ref: { code: refIn(theirs) }, agent: { org: s.agent, role: true }, order: { docType: "DO" }, murabaha: { text: murabahaAgent } }) : msg("history.recordGuarantee.unnamed", { imp: { org: a.org }, bank: { text: bank, owns: true }, day: { date: day }, ref: { code: refIn(theirs) }, agent: { text: agent }, order: { docType: "DO" }, murabaha: { text: murabahaAgent } }), { st, s }), nameOf(st, a), "banks");
   audit(st, a, "trade", renderBi(msg("audit.recordGuarantee.1", { bank: { text: bank, owns: true }, id: { code: `${s.id}` }, theirs: { code: `${refIn(theirs)}` } })));
   // the agent issues the delivery order against it, and the broker collects it there (the broker isn't told which bank)
-  if (s.agent && st.orgs[s.agent]) notify(st, wsOf(st, s.agent), s.agent, s.bank ? fileTitle(s, renderBi(msg("title.recordGuarantee.1", { bank: { text: bank }, imp: { text: imp } }))) : fileTitle(s, renderBi(msg("title.recordGuarantee.2", { bank: { text: bank } }))),
-    msg("notice.recordGuarantee.1", { bill: { docType: "BL" }, order: { docType: "DO" }, theirs: { code: `${theirs}` } }), fileHref(wsOf(st, s.agent), s.id), { mail: "update" });
-  if (s.broker && st.orgs[s.broker]) notify(st, "broker", s.broker, msg("notice.recordGuarantee.2", { imp: { org: a.org, owns: true }, file: { code: s.id } }),
-    msg("notice.recordGuarantee.3", { order: { docType: "DO" }, bill: { docType: "BL" }, part2: { code: `${refIn(theirs)}` } }), fileHref("broker", s.id), { mail: "update" });
+  tell(st, "guarantee.recorded", { s, importer: a.org, bankNamed: !!s.bank, bankName: bank, impName: imp, theirs, ref: refIn(theirs) });
 }
 
 /**
@@ -5058,11 +5055,9 @@ export function returnGuarantee(st: State, a: Actor, shipId: string) {
   // (the act whole in each title; the line what it was for and what follows)
   if (a.org === s.importer && s.agent && st.orgs[s.agent]) notify(st, wsOf(st, s.agent), s.agent, msg("notice.returnGuarantee.1", { bill: { docType: "BL" }, imp: { text: imp }, file: { code: s.id } }),
     msg("notice.returnGuarantee.2", { bank: { text: bank, owns: true }, ref: { code: `${g.ref}` } }), fileHref(wsOf(st, s.agent), s.id), { mail: "update", act: "guarantee.handIn" });
-  if (a.org !== s.importer) notify(st, "trade", s.importer, msg("notice.returnGuarantee.3", { agent: { text: { en: agent.en, ar: s.agent ? subjAr(st, s, s.agent) : agent.ar } }, file: { code: s.id } }),
-    msg("notice.returnGuarantee.4", { bill: { docType: "BL" }, bank: { text: bank, owns: true }, ref: { code: `${g.ref}` } }), fileHref("trade", s.id), { mail: "update" });
-  // the bank's liability under it ends once it is back with it and cancelled (Sila e-mails no bank that hasn't joined the file)
-  if (g.bank && st.orgs[g.bank] && remindable(st, s, g.bank)) notify(st, wsOf(st, g.bank), g.bank, msg("notice.returnGuarantee.5", { bill: { docType: "BL" }, file: { code: s.id } }),
-    msg("notice.returnGuarantee.6", { bill: { docType: "BL" }, agent: { text: agent }, ref: { code: `${g.ref}` }, imp: { text: imp } }), fileHref(wsOf(st, g.bank), s.id), { mail: "update" });
+  // (the importer reads the agent as an Arabic sentence's subject: its part on the file, then its name)
+  tell(st, "guarantee.returned", { s, by: a.org, bank: g.bank, bankJoined: !!g.bank && remindable(st, s, g.bank), bankName: bank, impName: imp, ref: g.ref,
+    agentName: agent, agentSubject: { en: agent.en, ar: s.agent ? subjAr(st, s, s.agent) : agent.ar } });
 }
 
 /**

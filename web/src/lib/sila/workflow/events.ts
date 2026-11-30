@@ -181,6 +181,23 @@ export const EVENTS = {
       ...agenciesReached(s).map((to) => ({ to, title, body: x.why, href: "/agency/" })),
     ];
   },
+  /** The importer took delivery against its bank's shipping guarantee: the shipping agent issues the delivery order
+   * against it, and the broker collects it there (the broker isn't told which bank). */
+  "guarantee.recorded": (st: Pick<State, "orgs">, x: { s: Pick<Shipment, "id" | "agent" | "broker">; importer: string; bankNamed: boolean; bankName: Bi; impName: Bi; theirs: string; ref: string }): EventNotice[] => [
+    ...(x.s.agent && st.orgs[x.s.agent] ? [{ to: x.s.agent,
+      title: fileTitle(x.s, renderBi(x.bankNamed ? msg("title.recordGuarantee.1", { bank: { text: x.bankName }, imp: { text: x.impName } }) : msg("title.recordGuarantee.2", { bank: { text: x.bankName } }))),
+      body: msg("notice.recordGuarantee.1", { bill: { docType: "BL" }, order: { docType: "DO" }, theirs: { code: x.theirs } }), href: "", file: x.s.id, mail: "update" as const }] : []),
+    ...(x.s.broker && st.orgs[x.s.broker] ? [{ to: x.s.broker, title: msg("notice.recordGuarantee.2", { imp: { org: x.importer, owns: true }, file: { code: x.s.id } }),
+      body: msg("notice.recordGuarantee.3", { order: { docType: "DO" }, bill: { docType: "BL" }, part2: { code: x.ref } }), href: "", file: x.s.id, mail: "update" as const }] : []),
+  ],
+  /** The guarantee came back for an original bill: the importer hears it when the agent recorded it, and its bank, whose
+   * liability under it ends once it is back with it and cancelled (Sila e-mails no bank that hasn't joined the file). */
+  "guarantee.returned": (st: Pick<State, "orgs">, x: { s: Pick<Shipment, "id" | "importer">; by: string; bank?: string; bankJoined: boolean; agentName: Bi; agentSubject: Bi; bankName: Bi; impName: Bi; ref: string }): EventNotice[] => [
+    ...(x.by !== x.s.importer ? [{ to: x.s.importer, title: msg("notice.returnGuarantee.3", { agent: { text: x.agentSubject }, file: { code: x.s.id } }),
+      body: msg("notice.returnGuarantee.4", { bill: { docType: "BL" }, bank: { text: x.bankName, owns: true }, ref: { code: x.ref } }), href: "", file: x.s.id, mail: "update" as const }] : []),
+    ...(x.bank && st.orgs[x.bank] && x.bankJoined ? [{ to: x.bank, title: msg("notice.returnGuarantee.5", { bill: { docType: "BL" }, file: { code: x.s.id } }),
+      body: msg("notice.returnGuarantee.6", { bill: { docType: "BL" }, agent: { text: x.agentName }, ref: { code: x.ref }, imp: { text: x.impName } }), href: "", file: x.s.id, mail: "update" as const }] : []),
+  ],
 } as const;
 
 /** The seller's bank by the part it plays: the bank the credit nominates, or the remitting bank (URC 522 Art. 3). */
