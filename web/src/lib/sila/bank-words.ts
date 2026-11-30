@@ -857,7 +857,7 @@ export function recordGuaranteeWords(st: Pick<State, "orgs" | "docs">, s: Shipme
   const agent = (s.agent && st.orgs[s.agent]?.short) || agentOf(st, s);
   return {
     body: renderBi(msg("bank.guarantee.body", { bl: { docType: "BL" }, bank: { text: { en: upperFirst(owns(bank.en)), ar: bank.ar } }, agent: { text: agent }, named: { key: s.agent ? "yes" : "no" }, do: { docType: "DO" } })),
-    signTitle: renderBi(msg("bank.recordGuaranteeWords.1", { bank: { text: bank } })),
+    signTitle: renderBi(msg("bank.recordGuaranteeWords.1", { bank: { org: s.bank ?? "", or: msg("part.yourBank") } }), { st }),
   };
 }
 
@@ -868,25 +868,22 @@ export function recordGuaranteeWords(st: Pick<State, "orgs" | "docs">, s: Shipme
 export function returnGuaranteeWords(st: Pick<State, "orgs" | "docs">, s: Shipment, org: string): { title: Bi; body: Bi } | undefined {
   const g = guaranteeOf(s);
   if (!g) return undefined;
-  const bank = (g.bank && st.orgs[g.bank]?.short) || b("the bank", "البنك");
   const agent = (s.agent && st.orgs[s.agent]?.short) || agentOf(st, s);
-  const imp = st.orgs[s.importer]?.short ?? b("the importer", "المستورد");
   if (guaranteeGivenBack(s) && org === g.bank) return { title: b("Record the shipping guarantee cancelled", "سجّلوا إلغاء الضمان الملاحي"),
     body: renderBi(msg("bank.returnGuaranteeWords.1", { ref: { code: `${g.ref}` } })) };
   if (guaranteeGivenBack(s)) return { title: b("Record the shipping guarantee returned", "سجّلوا إعادة الضمان الملاحي"),
-    body: renderBi(msg("bank.returnGuaranteeWords.2", { ref: { code: `${g.ref}` }, bank: { text: bank } })) };
+    body: renderBi(msg("bank.returnGuaranteeWords.2", { ref: { code: `${g.ref}` }, bank: { org: g.bank ?? "", or: msg("part.bank") } }), { st }) };
   return org === s.agent ? { title: b("Record the original bill of lading taken", "سجّلوا تسلّم أصل سند الشحن"),
-    body: renderBi(msg("bank.returnGuaranteeWords.3", { bill: { docType: "BL" }, imp: { text: imp }, bank: { text: bank, owns: true }, ref: { code: `${g.ref}` } }), { st, s }) }
+    body: renderBi(msg("bank.returnGuaranteeWords.3", { bill: { docType: "BL" }, imp: { org: s.importer, or: msg("part.importer") }, bank: { org: g.bank ?? "", or: msg("part.bank"), owns: true }, ref: { code: `${g.ref}` } }), { st, s }) }
     : { title: b("Record the original bill of lading handed in", "سجّلوا تسليم أصل سند الشحن"),
-      body: renderBi(msg("bank.returnGuaranteeWords.4", { bill: { docType: "BL" }, agent: { text: agent }, bank: { text: bank, owns: true }, ref: { code: `${g.ref}` } }), { st, s }) };
+      body: renderBi(msg("bank.returnGuaranteeWords.4", { bill: { docType: "BL" }, agent: { text: agent }, bank: { org: g.bank ?? "", or: msg("part.bank"), owns: true }, ref: { code: `${g.ref}` } }), { st, s }) };
 }
 
 /** Asking another bank for the credit, before one is issued (bank-space.tsx AnotherBank): the first bank's request is
  * withdrawn, and the other is asked with what the first was sent. */
 export function anotherBankWords(st: Pick<State, "orgs">, s: Shipment): { title: Bi; body: Bi; cta: Bi } {
-  const was = (s.bank && st.orgs[s.bank]?.short) || b("the bank", "البنك");
   return { title: b("Ask another bank for the credit", "اطلبوا الاعتماد من بنك آخر"),
-    body: renderBi(msg("bank.anotherBankWords.1", { was: { text: was } })),
+    body: renderBi(msg("bank.anotherBankWords.1", { was: { org: s.bank ?? "", or: msg("part.bank") } }), { st }),
     cta: b("Ask this bank", "اطلبوه من هذا البنك") };
 }
 

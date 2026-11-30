@@ -13,15 +13,13 @@ import { codesConfirmed, keptByImporter, sentBack } from "./rows";
 // 5 November: every sentence about a file is a function in the core, the screens lay it out).
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
-const short = (st: Pick<State, "orgs">, id: string | undefined, or: Bi): Bi => (id && st.orgs[id]?.short) || or;
 
 /** Before the invoice's lines are on the file: with the importer until it sends it on, or still to come from its sender. */
 export function goodsWaitingWords(st: Pick<State, "orgs">, s: Shipment) {
   const it = s.checklist.find((i) => i.type === "INV");
   // in, but with the importer until it releases it (docs/adr/0014)
   if (keptByImporter(it) && !sentBack(it)) {
-    const imp = short(st, s.importer, b("the importer", "المستورد"));
-    return { title: renderBi(msg("goods.goodsWaitingWords.1", { imp: { text: imp } })), sub: renderBi(msg("goods.goodsWaitingWords.2", { imp: { text: imp } })) };
+    return { title: renderBi(msg("goods.goodsWaitingWords.1", { imp: { org: s.importer, or: msg("part.importer") } }), { st }), sub: renderBi(msg("goods.goodsWaitingWords.2", { imp: { org: s.importer, or: msg("part.importer") } }), { st }) };
   }
   const by = it?.owner ?? s.exporter;
   return { title: b("Waiting for the supplier's invoice", "بانتظار فاتورة المورد"),

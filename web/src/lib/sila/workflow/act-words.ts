@@ -328,13 +328,13 @@ const ACT_BODY: Record<string, (st: St, s: Shipment, now: number) => Msg | Msg[]
     }
     // (under a credit, the bank honoured the documents, or the applicant's waiver of them, and asks to be reimbursed; UCP 600 Art. 7, 16(b))
     if (s.payment === "lc") return msg("plan.honour.credit.body", { waived: { key: (actsOf(x) ?? []).some((k) => k.kind === "discrepant") ? "yes" : "no" },
-      line: { msg: msg("bankRules.adviceLine.1", { adviceTotal: { code: adviceTotal(adv) }, by: { text: payByOf(adv.payBy) }, bank: { text: { en: lowerFirst(renderBi(msg("lead.planOf.127")).en), ar: renderBi(msg("lead.planOf.127")).ar } } }) } });
+      line: { msg: msg("bankRules.adviceLine.1", { adviceTotal: { code: adviceTotal(adv) }, by: { text: payByOf(adv.payBy) }, bank: { text: { en: lowerFirst(renderBi(msg("part.bank")).en), ar: renderBi(msg("part.bank")).ar } } }) } });
     if (s.payment !== "cad") return undefined;
     const ebl = (x.docs ?? []).some((d) => !!eblOf(st.docs[d]) && !eblBackOnPaper(st.docs[d]));
     return msg("plan.honour.body", { anew: { key: (actsOf(x) ?? []).some((k) => k.kind === "unpaid") ? "yes" : "no" }, sellerOwns: { org: s.exporter, owns: true },
       count: counted("document", x.docs.length), day: { date: last.at }, request: { text: requestName(s) }, hasNo: { key: last.ref ? "yes" : "no" }, no: { code: last.ref ?? "" },
       kind: { key: s.collection === "da" ? "da" : "other" }, payBy: { text: payByOf(adv.payBy) }, ebl: { key: ebl ? "yes" : "no" },
-      line: { msg: msg("bankRules.adviceLine.1", { adviceTotal: { code: adviceTotal(adv) }, by: { text: payByOf(adv.payBy) }, bank: { text: { en: lowerFirst(renderBi(msg("lead.planOf.127")).en), ar: renderBi(msg("lead.planOf.127")).ar } } }) },
+      line: { msg: msg("bankRules.adviceLine.1", { adviceTotal: { code: adviceTotal(adv) }, by: { text: payByOf(adv.payBy) }, bank: { text: { en: lowerFirst(renderBi(msg("part.bank")).en), ar: renderBi(msg("part.bank")).ar } } }) },
       charges: { key: chargesOnImporter(s, x) ? "yes" : "no" } }); },
   // (the collection unpaid, or the draft not accepted or unpaid at maturity: what the bank recorded, the importer's reason,
   // what the seller may instruct, and the day the bank may return them without its word; URC 522 Art. 26(c)(iii))

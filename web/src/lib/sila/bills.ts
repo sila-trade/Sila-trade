@@ -117,7 +117,7 @@ export function originalsWhere(st: Pick<State, "orgs" | "docs"> & { bankSets?: B
     case "bank": return r === "bank" ? b("With you", "لديكم") : renderBi(msg("bills.originalsWhere.2", { bank: { text: bank } }));
     case "viaBank": return b("Through the banks", "عبر البنوك");
     case "toImporter": return s.originalsSent ? (r === "importer" ? b("On their way to you", "في طريقها إليكم") : renderBi(msg("bills.originalsWhere.1", { bank: { text: imp } })))
-      : r === "importer" ? b("Coming to you by courier", "تصلكم بالبريد السريع") : renderBi(msg("bills.originalsWhere.4", { imp: { text: imp } }));
+      : r === "importer" ? b("Coming to you by courier", "تصلكم بالبريد السريع") : renderBi(msg("bills.originalsWhere.4", { imp: { org: s.importer, or: msg("part.importer") } }), { st });
     case "importer": return r === "importer" ? b("With you", "لديكم") : renderBi(msg("bills.originalsWhere.2", { bank: { text: imp } }));
     case "agent": return r === "agent" ? b("One handed in to you", "سُلّم إليكم أصل منها") : renderBi(msg("bills.originalsWhere.6", { agent: { text: agent } }));
   }
@@ -152,7 +152,7 @@ export function guaranteeLine(st: Pick<State, "orgs" | "docs">, s: Shipment, org
   // (the agent's part ends with the original in its hands and the guarantee given back: what the bank does after is not its)
   if (g.back && r === "agent") {
     const d = dated(g.back.at);
-    return renderBi(msg("bills.guaranteeLine.2", { bill: { text: bill }, d: { text: d }, bank: { text: bank, owns: true }, ref: { code: `${g.ref}` }, imp: { text: imp } }));
+    return renderBi(msg("bills.guaranteeLine.2", { bill: { text: bill }, d: { text: d }, bank: { text: bank, owns: true }, ref: { code: `${g.ref}` }, imp: { org: s.importer, or: msg("part.importer") } }), { st });
   }
   if (stage === "cancelled") {
     const d = dated(g.cancelled!.at);
@@ -161,15 +161,15 @@ export function guaranteeLine(st: Pick<State, "orgs" | "docs">, s: Shipment, org
   }
   if (stage === "returned") {
     const d = dated(g.returned!.at);
-    return r === "bank" ? fragment(msg("bills.guaranteeLine.5", { imp: { text: imp }, ref: { code: `${g.ref}` }, d: { text: d }, bill: { text: bill }, agent: { text: agent } }))
+    return r === "bank" ? fragment(msg("bills.guaranteeLine.5", { imp: { org: s.importer, or: msg("part.importer") }, ref: { code: `${g.ref}` }, d: { text: d }, bill: { text: bill }, agent: { text: agent } }), { st })
       : r === "importer" ? renderBi(msg("bills.guaranteeLine.6", { ref: { code: `${g.ref}` }, bank: { text: bank }, d: { text: d }, bill: { text: bill }, agent: { text: agent } }))
       : renderBi(msg("bills.guaranteeLine.7", { ref: { code: `${g.ref}` }, bank: { text: bank }, d: { text: d }, bill: { text: bill }, agent: { text: agent } }));
   }
   if (stage === "handedIn") {
     const d = dated(g.back!.at);
-    return r === "bank" ? renderBi(msg("bills.guaranteeLine.8", { bill: { text: bill }, agent: { text: agent }, d: { text: d }, ref: { code: `${g.ref}` }, imp: { text: imp } }))
+    return r === "bank" ? renderBi(msg("bills.guaranteeLine.8", { bill: { text: bill }, agent: { text: agent }, d: { text: d }, ref: { code: `${g.ref}` }, imp: { org: s.importer, or: msg("part.importer") } }), { st })
       : r === "importer" ? renderBi(msg("bills.guaranteeLine.9", { bill: { text: bill }, agent: { text: agent }, d: { text: d }, ref: { code: `${g.ref}` } }))
-      : renderBi(msg("bills.guaranteeLine.10", { bill: { text: bill }, agent: { text: agent }, d: { text: d }, ref: { code: `${g.ref}` }, imp: { text: imp } }));
+      : renderBi(msg("bills.guaranteeLine.10", { bill: { text: bill }, agent: { text: agent }, d: { text: d }, ref: { code: `${g.ref}` }, imp: { org: s.importer, or: msg("part.importer") } }), { st });
   }
   if (stage === "delivered")
     return r === "bank" ? fragment(msg("bills.guaranteeLine.11", { doc: { docType: "DO" }, agent: { text: agent }, ref: { code: `${g.ref}` }, on: { text: on }, bill: { text: bill } }))

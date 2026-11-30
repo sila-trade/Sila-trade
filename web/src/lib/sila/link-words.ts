@@ -110,7 +110,7 @@ export function linkHeadWords(st: Pick<State, "orgs">, s: Shipment, org: Org, { 
 export function lineIssuesWords(st: Pick<State, "orgs">, s: Shipment, owner: string): Bi {
   const line = short(st, owner, b("The line", "الخط"));
   // (an eBL is issued in Sila, its draft checked by the shipper first; a paper bill or sea waybill is sent as issued)
-  return s.billKind === "ebl" ? fragment(msg("link.lineIssuesWords.1", { line: { text: line } }))
+  return s.billKind === "ebl" ? fragment(msg("link.lineIssuesWords.1", { line: { org: owner, or: msg("part.line") } }), { st })
     // (by the document's own gender: "سند الشحن … يرسلها" under a bill of lading, audit of 15 November)
     : renderBi(msg("link.lineIssuesWords.sends", { line: { text: line }, fem: { key: arFem(docOn(s, "BL").ar) ? "yes" : "no" } }));
 }

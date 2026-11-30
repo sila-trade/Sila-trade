@@ -200,11 +200,10 @@ export const supplierClearsWords = (rule: string): Bi => /^(DAP|DPU)\b/i.test(ru
 
 /** Correcting the file's details (file-view.tsx DetailsModal): what is fixed and why, and the choices that name the file. */
 export function amendWords(st: Pick<State, "orgs" | "docs">, s: Shipment, { rule, place }: { rule: string; place?: string }) {
-  const seller = short(st, s.exporter, b("the supplier", "المورد"));
   return {
     seaOnly: renderBi(msg("fileWords.amendWords.1", { rule: { code: `${rule}` } })),
     // the order the supplier accepted changes only as it agrees
-    toSupplier: renderBi(msg("fileWords.amendWords.2", { seller: { text: seller } })),
+    toSupplier: renderBi(msg("fileWords.amendWords.2", { seller: { org: s.exporter, or: msg("part.supplier") } }), { st }),
     place: place ? renderBi(msg("fileWords.amendWords.3", { place: { code: `${place}` } })) : b("Its place, if the contract names it", "مكانه، إن ذكره العقد"),
     agentStays: s.mode === "land" ? undefined : renderBi(msg("fileWords.amendWords.4", { agentOf: { text: agentOf(st, s) }, agent: { org: s.agent ?? "" } }), { st }) };
 }
@@ -229,14 +228,14 @@ export function closeOf(st: State, s: Shipment, a: Actor) {
 export function closeWords(st: State, s: Shipment, a: Actor) {
   const c = closeOf(st, s, a), k = c.credit, seller = short(st, s.exporter, b("the supplier", "المورد"));
   const issuer = k ? short(st, st.docs[k.doc]?.submittedBy, b("your bank", "بنككم")) : b("", ""), importer = short(st, s.importer, b("the importer", "المستورد"));
-  const bank = short(st, c.bank, b("The bank", "البنك")), holder = c.holder === a.org ? undefined : short(st, c.holder, b("Its holder", "حامله"));
+  const holder = c.holder === a.org ? undefined : short(st, c.holder, b("Its holder", "حامله"));
   return {
     title: renderBi(msg("fileWords.closeWords.1", { id: { code: `${s.id}` } })),
     button: k ? renderBi(msg("fileWords.closeWords.2", { issuer: { text: issuer } })) : b("Close the file", "أغلقوا الملف"),
     body: c.deletes ? b("Nobody else has worked on this file yet, so it is deleted: its documents, requests and messages go, and its links stop working. Your company's papers stay on your account. This can't be undone.",
         "لم يعمل أحد غيركم على هذا الملف بعد، فيُحذف: تُحذف مستنداته وطلباته ورسائله، وتتوقف روابطه. وتبقى أوراق شركتكم في حسابكم. ولا يمكن التراجع عن ذلك.")
-      : c.bank ? fragment(msg("fileWords.closeWords.3", { bank: { text: bank } }))
-      : c.goods ? ((g: Bi) => fragment(msg("fileWords.closeWords.4", { g: { text: g }, seller: { text: seller } })))(short(st, c.goods, b("The bank", "البنك")))
+      : c.bank ? fragment(msg("fileWords.closeWords.3", { bank: { org: c.bank, or: msg("part.bank") } }), { st })
+      : c.goods ? ((g: Bi) => fragment(msg("fileWords.closeWords.4", { g: { text: g }, seller: { org: s.exporter, or: msg("part.supplier") } }), { st }))(short(st, c.goods, b("The bank", "البنك")))
       : c.holder !== undefined ? fragment(msg("fileWords.closeWords.5", { holder: { key: holder ? "yes" : "no" }, holder2: { text: holder ?? { en: "", ar: "" } } }))
       : k ? renderBi(msg("fileWords.close.creditStands", { credit: { docType: "LC" }, ref: { code: k.ref }, seller: { text: seller, owns: true }, byImporter: { key: c.byImporter ? "yes" : "no" }, issuer: { text: issuer }, importer: { text: importer } }))
       : b("Others have already worked on this file, so it stays in everyone's records as cancelled, with your reason. Its requests stop working and everyone on it is told.",

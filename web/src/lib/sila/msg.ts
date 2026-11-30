@@ -23,8 +23,9 @@ export type RefOf = {
   docType: { docType: DocType; short?: true };
   /** a company: its name; "you" to the company reading (`{x, select, you {…} other {…}}`). `owns`: as the one whose
    * thing it is ("Sinotrans'", "Gulf Line's"); `role`: an Arabic sentence's subject, the part it plays on the file
-   * before its name ("المورد …"; English is its name alone) */
-  org: { org: string; owns?: true; role?: true };
+   * before its name ("المورد …"; English is its name alone); `or`: the part it plays, said where it isn't named yet ("the
+   * supplier", a message of the catalogue's parts) */
+  org: { org: string; owns?: true; role?: true; or?: Msg };
   person: { person: string };
   /** a day (`year: false`: without its year, for a date this season); none yet (`date` unset) chooses `none` */
   date: { date: string | undefined; year?: false };
@@ -155,7 +156,10 @@ function argOf(kind: MsgKind, r: Ref, lang: Lang, ctx: MsgCtx): MsgArg {
     }
     case "org": {
       // (customs by the post the file's goods enter at, "Customs at Shuwaikh Port", where the file says)
-      const x = r as RefOf["org"], o = ctx.st?.orgs[x.org], name = (o?.kind === "customs" && ctx.s && "post" in ctx.s && ctx.s.post ? customsAt(ctx.s.post as string)[lang] : undefined) ?? o?.short[lang] ?? "—";
+      const x = r as RefOf["org"], o = ctx.st?.orgs[x.org];
+      // (not named yet: the part it plays, as the catalogue says it, a sentence's capital where it opens one)
+      if (!o && x.or) { const or = x.or; return { text: (start) => { const t = render(or, lang, ctx, start); return lang === "en" && x.owns ? owns(t) : t; }, key: "other" }; }
+      const name = (o?.kind === "customs" && ctx.s && "post" in ctx.s && ctx.s.post ? customsAt(ctx.s.post as string)[lang] : undefined) ?? o?.short[lang] ?? "—";
       const text = lang === "en" ? (x.owns ? owns(name) : name) : x.role ? `${partAr(ctx.s ?? undefined, x.org, o?.kind)} ${name}` : name;
       return { text, key: ctx.viewer === x.org ? "you" : "other" };
     }

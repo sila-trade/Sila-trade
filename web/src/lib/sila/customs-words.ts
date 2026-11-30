@@ -45,8 +45,8 @@ export const freeZoneWords = (zone: Bi): Bi => edged(fragment(msg("customs.freeZ
 
 /** The export declaration, not on the file: asked of the importer (and passed to the supplier), or what it would show. */
 export function exportDeclWords(st: Pick<State, "orgs">, s: Shipment, asked?: { at: string }, passed = false): Bi {
-  const imp = st.orgs[s.importer]?.short ?? b("the importer", "المستورد"), exp = st.orgs[s.exporter]?.short ?? b("", ""), where = s.origin.from ?? s.origin.country;
-  return asked ? renderBi(msg("customs.exportDeclWords.1", { imp: { text: imp }, at: { date: asked.at }, exp: { text: exp }, passed: { key: passed ? "yes" : "no" } }))
+  const exp = st.orgs[s.exporter]?.short ?? b("", ""), where = s.origin.from ?? s.origin.country;
+  return asked ? renderBi(msg("customs.exportDeclWords.1", { imp: { org: s.importer, or: msg("part.importer") }, at: { date: asked.at }, exp: { text: exp }, passed: { key: passed ? "yes" : "no" } }), { st })
     : renderBi(msg("customs.exportDecl.notOnFile", { decl: { docType: "EXPORTDECL" }, land: { text: landIn(where) } }), { s });
 }
 

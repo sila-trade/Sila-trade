@@ -382,10 +382,10 @@ export function consigneeLine(st: Pick<State, "docs" | "orgs">, s: Shipment): Bi
     : renderBi(msg("guide.consignee", { order: { key: "no" }, named: { key: bn ? "yes" : "no" }, bank: { text: bn ?? b("", "") }, lc: { docType: "LC", short: true }, imp: { text: imp } }));
   if (s.payment === "cad") return bill
     ? b("Consignee: to the shipper's order, endorsed in blank, so the bill passes through the banks", "المرسل إليه: لأمر الشاحن، مظهّرة على بياض، لتمر سند الشحن عبر البنوك")
-    : spelled(renderBi(msg("guideRules.consigneeLine.1", { imp: { text: imp } })));
+    : spelled(renderBi(msg("guideRules.consigneeLine.1", { imp: { org: s.importer, or: msg("part.importer") } }), { st }));
   return bill
-    ? spelled(renderBi(msg("guideRules.consigneeLine.2", { imp: { text: imp } })))
-    : spelled(renderBi(msg("guideRules.consigneeLine.3", { imp: { text: imp } })));
+    ? spelled(renderBi(msg("guideRules.consigneeLine.2", { imp: { org: s.importer, or: msg("part.importer") } }), { st }))
+    : spelled(renderBi(msg("guideRules.consigneeLine.3", { imp: { org: s.importer, or: msg("part.importer") } }), { st }));
 }
 
 /** Who issues a transport document, as the file books the transport: a forwarder's house bill only where one carries. */

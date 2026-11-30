@@ -45,7 +45,7 @@ export const seenByOrgs = (st: State, s: Shipment, a: Actor, doc: string) => rel
  */
 export function checklistRowWords(st: State, s: Shipment, it: ChecklistItem, a: Actor, { later, surrender }: { later?: boolean; surrender?: string } = {}) {
   const org = a.org, doc = rowDoc(st, it), isImporter = org === s.importer, ctx = { st, s, viewer: org };
-  const importer = short(st, s.importer, b("the importer", "المستورد")), awaited = short(st, brokerAwaited(s), b("the broker", "المخلّص"));
+  const awaited = short(st, brokerAwaited(s), b("the broker", "المخلّص"));
   const arranger = short(st, clearanceParty(s), b("the party arranging the clearance", "الجهة التي تتولى التخليص"));
   // the broker's appointment is signed in Sila, never uploaded: where it stands, and the importer's step on it
   const stage = it.type === "MANDATE" && isOpen(it) ? appointStage(st, s) : undefined;
@@ -60,9 +60,9 @@ export function checklistRowWords(st: State, s: Shipment, it: ChecklistItem, a: 
     : stage === "choose" && clearanceOpen(s) ? (org === clearanceParty(s) ? b("Name the customs broker for this shipment", "سمّوا المخلّص الجمركي لهذه الشحنة")
       : isImporter ? renderBi(msg("checklist.checklistRowWords.1", { arranger: { text: arranger } }))
       : renderBi(msg("checklist.checklistRowWords.2", { arranger: { text: arranger } })))
-    : stage === "choose" ? (isImporter ? b("Your appointment of the broker you choose covers it", "يغطّيه تفويضكم للمخلّص الذي تختارونه") : renderBi(msg("checklist.checklistRowWords.3", { importer: { text: importer } })))
+    : stage === "choose" ? (isImporter ? b("Your appointment of the broker you choose covers it", "يغطّيه تفويضكم للمخلّص الذي تختارونه") : renderBi(msg("checklist.checklistRowWords.3", { importer: { org: s.importer, or: msg("part.importer") } }), { st }))
     : stage === "invited" ? renderBi(msg("checklist.checklistRowWords.4", { awaited: { text: awaited } }))
-    : stage === "sign" ? (isImporter ? fragment(msg("checklist.checklistRowWords.5", { awaited: { text: awaited } })) : renderBi(msg("checklist.checklistRowWords.6", { importer: { text: importer } })))
+    : stage === "sign" ? (isImporter ? fragment(msg("checklist.checklistRowWords.5", { awaited: { text: awaited } })) : renderBi(msg("checklist.checklistRowWords.6", { importer: { org: s.importer, or: msg("part.importer") } }), { st }))
     : stage === "asked" ? fragment(msg("checklist.checklistRowWords.7", { signedOn: { date: signedOn }, awaited: { text: awaited } }))
     : later ? laterWords(it, s, st) : undefined;
   const e = eblOf(doc), eStage = eblStage(doc), held = eblHolderOf(doc);

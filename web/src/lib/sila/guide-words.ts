@@ -29,7 +29,7 @@ export function arrivedWords(st: Parameters<typeof originalsLine>[0], s: Shipmen
 }
 
 /** The declaration step to the broker, with documents in the importer hasn't sent it yet. */
-export const brokerWaitsWords = (st: Pick<State, "orgs">, s: Shipment): Bi => { const n = short(st, s.importer, b("the importer", "المستورد")); return renderBi(msg("guide.brokerWaitsWords.1", { n: { text: n } })); };
+export const brokerWaitsWords = (st: Pick<State, "orgs">, s: Shipment): Bi => { return renderBi(msg("guide.brokerWaitsWords.1", { n: { org: s.importer, or: msg("part.importer") } }), { st }); };
 
 /** The shipment's exemption from duty, under the body's decision and its reference; and PAI's industrial exemption the
  * importer's certificate covers, to record. */
@@ -101,7 +101,7 @@ export function paymentStepWords(st: State, s: Shipment, org: string, nowIso: st
   const r = bankReleaseOf(s);
   if (r) return { text: org === s.importer
     ? fragment(msg("guide.paymentStepWords.1", { bank: { text: bank }, on: { date: r.on }, ref: { code: `${refIn(r.ref)}` } }))
-    : fragment(msg("guide.paymentStepWords.2", { bank: { text: bank }, on: { date: r.on }, ref: { code: `${refIn(r.ref)}` }, importer: { text: importer } })) };
+    : fragment(msg("guide.paymentStepWords.2", { bank: { text: bank }, on: { date: r.on }, ref: { code: `${refIn(r.ref)}` }, importer: { org: s.importer, or: msg("part.importer") } }), { st }) };
   const presented = (st.bankSets ?? []).filter((x) => x.shipment === s.id && !!x.to && !!presentedOn(x) && !replacementOf(x)).sort((a, c) => presentedOn(a)!.localeCompare(presentedOn(c)!));
   const last = presented.at(-1);
   if (!last) {
