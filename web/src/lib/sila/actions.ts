@@ -490,8 +490,7 @@ function askFreight(st: State, s: Shipment) {
   const fr = s.checklist.find((i) => i.type === "FREIGHT" && isOpen(i) && !onImporterSide(s, i.owner) && !st.requests.some((r) => r.shipment === s.id && r.to === i.owner && r.keys.includes(i.key)));
   if (!fr || !st.orgs[fr.owner]) return;
   askOwner(st, s, fr.owner, [fr.key], s.importer);
-  notify(st, wsOf(st, fr.owner), fr.owner, msg("notice.askFreight.1", { importer: { org: s.importer }, label: { text: fr.label, noun: true } }),
-    fileLine(s), fileHref(wsOf(st, fr.owner), s.id), { mail: "documents_asked", asks: [fr.key] });
+  tell(st, "freight.asked", { s, to: fr.owner, label: fr.label, key: fr.key });
 }
 /** The documents a "needs N documents" notice asks for, each by name: its e-mail says "Upload what is asked above", so
  * they are what is above (manual run M4 F41, 12 November: "needs 1 document" over nothing). */
@@ -511,8 +510,7 @@ function askForwarder(st: State, s: Shipment, from = s.importer) {
   const fw = forwarderAsks(s).map((i) => i.key), to = s.forwarder;
   if (!to || !fw.length || !st.orgs[to]) return;
   askOwner(st, s, to, fw, from);
-  notify(st, wsOf(st, to), to, (asks) => msg("notice.nameForwarder.1", { org: { org: from, role: true }, count: counted("document", asks.length, "obj") }),
-    fileLine(s), fileHref(wsOf(st, to), s.id), { mail: "documents_asked", asks: fw });
+  tell(st, "forwarder.asked", { s, to, from, keys: fw });
 }
 
 /**
@@ -1176,8 +1174,7 @@ export function createShipment(st: State, a: Actor, d: NewShipment): string {
     askForwarder(st, s, a.org);
   }
   // (the file given to a broker at once: one only asked hears of it in the ask, and gets it once it accepts)
-  if (s.broker && s.broker !== a.org) notify(st, "broker", s.broker, msg("notice.createShipment.1", { org: { org: a.org } }), msg("notice.createShipment.2", { file: { code: `${id}` }, goods: { text: goods } }), `/broker/file/?id=${id}`, { mail: "new_file" });
-  if (importer !== a.org) notify(st, "trade", importer, msg("notice.createShipment.3", { org: { org: a.org } }), msg("notice.createShipment.2", { file: { code: `${id}` }, goods: { text: goods } }), `/trade/shipment/?id=${id}`, { mail: "new_file" });
+  tell(st, "file.opened", { s, by: a.org });
   audit(st, a, wsOf(st, a.org), renderBi(importer !== a.org ? msg("audit.createShipment.openedFor", { id: { code: id }, importer: { org: importer } }) : msg("audit.createShipment.opened", { id: { code: id } }), { st }));
   return id;
 }
@@ -1215,7 +1212,7 @@ function askSupplier(st: State, s: Shipment, a: Actor) {
   if (!owed.length) return;
   requestOf(st, s, s.exporter, s.importer, owed);
   if (ordered) { orderSent(st, s); return; }
-  notify(st, "trade", s.exporter, owed.length === 1 && (underCredit || inAdvance || dealFirst) ? msg("notice.askSupplier.1", { importer: { org: s.importer }, proforma: { docType: "PROFORMA" } }) : msg("notice.nameForwarder.1", { org: { org: s.importer, role: true }, count: counted("document", owed.length, "obj") }), fileLine(s), `/trade/shipment/?id=${s.id}`, { mail: "documents_asked", asks: owed });
+  tell(st, "supplier.asked", { s, keys: owed, proforma: owed.length === 1 && !!(underCredit || inAdvance || dealFirst) });
 }
 
 /**
@@ -1223,27 +1220,13 @@ function askSupplier(st: State, s: Shipment, a: Actor) {
  * documents, and under a collection for its collection instruction to the importer's bank, which they go with (URC 522
  * Art. 4); the importer's forwarder, under E and F terms, books the carriage now and issues its transport document.
  */
-/** What the seller has to send once its proforma is in, by when: before the goods ship, and its transport document,
- * issued at loading, before they arrive. It read "3 documents to send, before the goods ship" with the CMR among them
- * (run L9 on Test, 11 November; D464). */
-export function owedWhen(s: Pick<Shipment, "checklist">, keys: string[]): Bi {
-  const items = s.checklist.filter((i) => keys.includes(i.key)), first = items.filter((i) => i.due === "before_shipping").length, later = items.length - first;
-  // (each count as the catalogue says it: "مستندان للإرسال", never "مستندين للإرسال" as a subject)
-  return renderBi(msg("request.docsToSend", { n: { n: items.length }, when: { key: !later ? "ship" : !first ? "arrive" : "both" }, first: { n: first }, later: { n: later } }));
-}
 function askAfterProforma(st: State, s: Shipment) {
   const imp = orgName(st, s.importer);
   const owed = s.checklist.filter((i) => i.owner === s.exporter && isOpen(i) && i.type !== "PROFORMA").map((i) => i.key);
   if (owed.length && st.orgs[s.exporter]) {
     askOwner(st, s, s.exporter, owed, s.importer);
     const bank = s.bank ? orgName(st, s.bank) : undefined;
-    notify(st, wsOf(st, s.exporter), s.exporter, msg("notice.askAfterProforma.1", { imp: { org: s.importer }, file: { code: s.id } }),
-      (asks) => s.payment === "cad" ? bank
-        ? msg("notice.askAfterProforma.2", { count: counted("document", asks.length), bank: { text: bank } })
-        : msg("notice.askAfterProforma.3", { count: counted("document", asks.length), imp: { text: imp } })
-        : owedWhen(s, asks),
-      // (its e-mail says "Upload what is asked above": the documents are what is above, manual run 2, 15 November)
-      fileHref(wsOf(st, s.exporter), s.id), { mail: "documents_asked", asks: owed });
+    tell(st, "supplier.askedAfterProforma", { s, keys: owed, bank, imp });
   }
   askForwarder(st, s);
   addEvent(s, now(), renderBi(msg(s.payment === "cad" ? "history.askAfterProforma.inCollection" : "history.askAfterProforma.in", { seller: { org: s.exporter }, proforma: { docType: "PROFORMA" } }), { st, s }), b("Sila", "صلة"));
@@ -1358,11 +1341,8 @@ function askAgent(st: State, s: Shipment, from: string, by = from) {
   // once its charges are paid)
   const when = s.eta ? edged(fragment(msg("act.askAgent.1", { eta: { date: s.eta } })), " ", "") : b("", "");
   const as = agentOf(st, s);
-  notify(st, wsOf(st, s.agent), s.agent, msg("notice.askAgent.1", { by: { org: by, role: true }, as: { text: as } }),
-    // (the transport document consigns the goods to a bank: its release comes first; manual run 26)
-    hasArrived(s) && s.bankHold && !s.bankHold.released ? msg("notice.askAgent.3", { order: { docType: "DO" }, bank: { org: s.bankHold.bank } })
-      : hasArrived(s) ? b("The goods are in: issue the delivery order into this file once its charges are paid", "وصلت البضاعة: أصدروا إذن التسليم في هذا الملف بعد دفع رسومه")
-      : msg("notice.askAgent.2", { order: { docType: "DO" }, when: { text: when } }), fileHref(wsOf(st, s.agent), s.id), { mail: "documents_asked", asks: keys });
+  // (the transport document consigns the goods to a bank: its release comes first; manual run 26)
+  tell(st, "agent.asked", { s, to: s.agent, by, as, keys, arrived: hasArrived(s), heldBy: s.bankHold && !s.bankHold.released ? s.bankHold.bank : undefined, when });
 }
 
 /**
@@ -1796,8 +1776,7 @@ export function answerSurrender(st: State, a: Actor, shipId: string, docId: stri
     doc.ebl.state = "active";
     const what = paper ? fragment(msg("act.answerSurrender.1", { by: { text: by }, why: { code: `${why}` } })) : fragment(msg("act.answerSurrender.2", { by: { text: by }, why: { code: `${why}` } }));
     addEvent(s, t, what, nameOf(st, a));
-    notify(st, wsOf(st, holder), holder, paper ? fileTitle(s, b(`Paper originals refused`, `رُفض طلب الأصول الورقية`)) : fileTitle(s, b(`eBL surrender refused`, `رُفض تسلّم سند الشحن`)),
-      msg("notice.answerSurrender.1", { why: { code: `${why}` } }), fileHref(wsOf(st, holder), s.id), { mail: "decision" });
+    tell(st, "ebl.surrenderRefused", { s, holder, title: paper ? fileTitle(s, b(`Paper originals refused`, `رُفض طلب الأصول الورقية`)) : fileTitle(s, b(`eBL surrender refused`, `رُفض تسلّم سند الشحن`)), why: `${why}` });
     audit(st, a, wsOf(st, a.org), what);
     return;
   }
@@ -1809,7 +1788,7 @@ export function answerSurrender(st: State, a: Actor, shipId: string, docId: stri
     const switched = fileTitle(s, b(`eBL switched to paper`, `حُوّل سند الشحن الإلكتروني إلى سند ورقي`));
     // (the holder hears it as its own: the originals come to it)
     tellParties(st, s, [a.org, holder], switched, what);
-    if (st.orgs[holder]) notify(st, wsOf(st, holder), holder, switched, msg("notice.answerSurrender.2", { by: { text: by } }), fileHref(wsOf(st, holder), s.id));
+    tell(st, "ebl.switchedToPaper", { s, holder, title: switched, by });
     audit(st, a, wsOf(st, a.org), what);
     return;
   }
@@ -3580,7 +3559,7 @@ export function correctDetails(st: State, a: Actor, shipId: string, c: Correctio
   if (putTo && !(s.awaitingBroker === c.broker && s.brokerAskedAt)) askBroker(st, a, s, c.broker!);
   if (!putTo && c.broker && c.broker !== s.broker && inForce(st, s.importer, c.broker)) {
     giveToBroker(st, s, c.broker);
-    notify(st, "broker", c.broker, msg("notice.createShipment.1", { org: { org: s.importer } }), fileLine(s), `/broker/file/?id=${s.id}`, { mail: "new_file" });
+    tell(st, "file.givenToBroker", { s, broker: c.broker });
     changed.push(b("broker", "المخلّص"));
   }
   if (c.awaiting && c.awaiting !== s.awaitingBroker) {
@@ -6505,14 +6484,14 @@ export function answerBrokerAsk(st: State, a: Actor, shipId: string, key: string
     if (canReturn(st, a, s, it)) returnItem(st, a, shipId, key, ask.reason);
     else addToCorrection(st, a, shipId, key, ask.reason);
     it.brokerAsk = { ...ask, answer: { at: now(), by: a.person, seller: true } };
-    if (s.broker) notify(st, "broker", s.broker, msg("notice.answerBrokerAsk.seller", { org: { org: a.org }, seller: { org: it.owner }, doc, file: { code: s.id } }), ask.reason, `/broker/shipment/?id=${s.id}`);
+    tell(st, "brokerAsk.answered", { s, by: a.org, it, seller: true, said: ask.reason });
     audit(st, a, "trade", renderBi(msg("audit.answerBrokerAsk.seller", { doc, file: { code: s.id } }), { st, s }));
     return;
   }
   const text = answer.text.trim();
   need(text, "no_answer", "Write your answer", "اكتبوا ردكم");
   it.brokerAsk = { ...ask, answer: { at: now(), by: a.person, text } };
-  if (s.broker) notify(st, "broker", s.broker, msg("notice.answerBrokerAsk.words", { org: { org: a.org }, doc, file: { code: s.id } }), b(text, text), `/broker/shipment/?id=${s.id}`);
+  tell(st, "brokerAsk.answered", { s, by: a.org, it, seller: false, said: b(text, text) });
   audit(st, a, "trade", renderBi(msg("audit.answerBrokerAsk.words", { doc, file: { code: s.id } }), { st, s }));
 }
 

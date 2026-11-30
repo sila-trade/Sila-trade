@@ -41,9 +41,9 @@
   }
  },
  "notices": {
-  "total": 129,
+  "total": 117,
   "files": {
-   "web/src/lib/sila/actions.ts": 129
+   "web/src/lib/sila/actions.ts": 117
   }
  },
  "moved": 1637

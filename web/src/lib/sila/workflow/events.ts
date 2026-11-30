@@ -19,8 +19,9 @@ import { brokerAwaited, clearanceParty } from "../stage";
 /** One notice an event sends: to whom, what it says, where it opens, and the e-mail it goes as. */
 export type EventNotice = {
   to: string;
-  title: Words;
-  body: Words;
+  /** (a notice asking for documents may say what it says of those asked of its reader: their count) */
+  title: Words | ((asks: string[]) => Words);
+  body: Words | ((asks: string[]) => Words);
   /** where it opens: a page, the page in the reader's workspace, or the file in the reader's workspace */
   href: string | ((ws: Ws) => string);
   file?: string;
@@ -38,6 +39,15 @@ export type EventNotice = {
   asks?: string[];
   mail?: MailKind;
 };
+
+/** What the seller has to send once its proforma is in, by when: before the goods ship, and its transport document,
+ * issued at loading, before they arrive. It read "3 documents to send, before the goods ship" with the CMR among them
+ * (run L9 on Test, 11 November; D464). */
+export function owedWhen(s: Pick<Shipment, "checklist">, keys: string[]): Bi {
+  const items = s.checklist.filter((i) => keys.includes(i.key)), first = items.filter((i) => i.due === "before_shipping").length, later = items.length - first;
+  // (each count as the catalogue says it: "مستندان للإرسال", never "مستندين للإرسال" as a subject)
+  return renderBi(msg("request.docsToSend", { n: { n: items.length }, when: { key: !later ? "ship" : !first ? "arrive" : "both" }, first: { n: first }, later: { n: later } }));
+}
 
 const home = (ws: Ws) => (ws === "broker" ? "/broker/" : "/trade/");
 /** who asks on a file: the agency by its name, or customs */
@@ -376,6 +386,53 @@ export const EVENTS = {
     !x.to ? [] : [x.byIssuer
       ? { to: x.to, title: msg("notice.endBlAmendment.1", { number: { code: x.number } }), body: msg("notice.endBlAmendment.2", { why: { code: x.why } }), href: "", file: x.s.id, mail: "decision" }
       : { to: x.to, title: msg("notice.endBlAmendment.3", { number: { code: x.number } }), body: msg("notice.endBlAmendment.4", { who: { text: x.who } }), href: "", file: x.s.id, mail: "update" }],
+  /** A file opened: the broker it was given to at once, and the importer it was opened for, hear of it (one only asked
+   * hears of it in the ask, and gets it once it accepts). */
+  "file.opened": (_st: unknown, x: { s: Pick<Shipment, "id" | "importer" | "broker" | "goods">; by: string }): EventNotice[] => [
+    ...(x.s.broker && x.s.broker !== x.by ? [{ to: x.s.broker, title: msg("notice.createShipment.1", { org: { org: x.by } }), body: msg("notice.createShipment.2", { file: { code: x.s.id }, goods: { text: x.s.goods } }), href: "", file: x.s.id, mail: "new_file" as const }] : []),
+    ...(x.s.importer !== x.by ? [{ to: x.s.importer, title: msg("notice.createShipment.3", { org: { org: x.by } }), body: msg("notice.createShipment.2", { file: { code: x.s.id }, goods: { text: x.s.goods } }), href: "", file: x.s.id, mail: "new_file" as const }] : []),
+  ],
+  /** The importer gave its file to a broker it has an appointment with: the broker has it now. */
+  "file.givenToBroker": (_st: unknown, x: { s: Shipment; broker: string }): EventNotice[] =>
+    [{ to: x.broker, title: msg("notice.createShipment.1", { org: { org: x.s.importer } }), body: fileLine(x.s), href: "", file: x.s.id, mail: "new_file" }],
+  /** The eBL's carrier refused its surrender, or the paper originals asked for: the holder hears why. */
+  "ebl.surrenderRefused": (_st: unknown, x: { s: Pick<Shipment, "id">; holder: string; title: Bi; why: string }): EventNotice[] =>
+    [{ to: x.holder, title: x.title, body: msg("notice.answerSurrender.1", { why: { code: x.why } }), href: "", file: x.s.id, mail: "decision" }],
+  /** The eBL was switched to paper: its holder hears the originals come to it. */
+  "ebl.switchedToPaper": (st: Pick<State, "orgs">, x: { s: Pick<Shipment, "id">; holder: string; title: Bi; by: Bi }): EventNotice[] =>
+    st.orgs[x.holder] ? [{ to: x.holder, title: x.title, body: msg("notice.answerSurrender.2", { by: { text: x.by } }), href: "", file: x.s.id }] : [],
+  /** The importer answered its broker's request on a document: it asked the seller for the correction, or answered in
+   * its own words. */
+  "brokerAsk.answered": (_st: unknown, x: { s: Pick<Shipment, "id" | "broker">; by: string; it: Pick<ChecklistItem, "owner" | "type">; seller: boolean; said: Bi }): EventNotice[] =>
+    !x.s.broker ? [] : [{ to: x.s.broker, title: x.seller ? msg("notice.answerBrokerAsk.seller", { org: { org: x.by }, seller: { org: x.it.owner }, doc: { docType: x.it.type }, file: { code: x.s.id } })
+      : msg("notice.answerBrokerAsk.words", { org: { org: x.by }, doc: { docType: x.it.type }, file: { code: x.s.id } }), body: x.said, href: `/broker/shipment/?id=${x.s.id}` }],
+  /** Whoever sends the freight invoice is asked for it. */
+  "freight.asked": (_st: unknown, x: { s: Shipment; to: string; label: Bi; key: string }): EventNotice[] =>
+    [{ to: x.to, title: msg("notice.askFreight.1", { importer: { org: x.s.importer }, label: { text: x.label, noun: true } }), body: fileLine(x.s), href: "", file: x.s.id, mail: "documents_asked", asks: [x.key] }],
+  /** The forwarder is asked for what it sends: how many, from whom. */
+  "forwarder.asked": (_st: unknown, x: { s: Shipment; to: string; from: string; keys: string[] }): EventNotice[] =>
+    [{ to: x.to, title: (asks: string[]) => msg("notice.nameForwarder.1", { org: { org: x.from, role: true }, count: counted("document", asks.length, "obj") }), body: fileLine(x.s), href: "", file: x.s.id, mail: "documents_asked", asks: x.keys }],
+  /** The supplier is asked for its documents: its proforma alone where the deal waits for it, else how many. */
+  "supplier.asked": (_st: unknown, x: { s: Shipment; keys: string[]; proforma: boolean }): EventNotice[] =>
+    [{ to: x.s.exporter, title: x.proforma ? msg("notice.askSupplier.1", { importer: { org: x.s.importer }, proforma: { docType: "PROFORMA" } }) : msg("notice.nameForwarder.1", { org: { org: x.s.importer, role: true }, count: counted("document", x.keys.length, "obj") }),
+      body: fileLine(x.s), href: "", file: x.s.id, mail: "documents_asked", asks: x.keys }],
+  /** The proforma in: the supplier is asked for the rest, by when (by collection, through the bank or the importer). Its
+   * e-mail says "Upload what is asked above": the documents are what is above (manual run 2, 15 November). */
+  "supplier.askedAfterProforma": (_st: unknown, x: { s: Shipment; keys: string[]; bank?: Bi; imp: Bi }): EventNotice[] =>
+    [{ to: x.s.exporter, title: msg("notice.askAfterProforma.1", { imp: { org: x.s.importer }, file: { code: x.s.id } }),
+      body: (asks: string[]) => x.s.payment === "cad" ? x.bank
+        ? msg("notice.askAfterProforma.2", { count: counted("document", asks.length), bank: { text: x.bank } })
+        : msg("notice.askAfterProforma.3", { count: counted("document", asks.length), imp: { text: x.imp } })
+        : owedWhen(x.s, asks),
+      href: "", file: x.s.id, mail: "documents_asked", asks: x.keys }],
+  /** The shipping agent's one request, told once as it is asked: the delivery order, issued into the file when the goods
+   * arrive (on the release of the bank they are consigned to, once its charges are paid). */
+  "agent.asked": (_st: unknown, x: { s: Shipment; to: string; by: string; as: Bi; keys: string[]; arrived: boolean; heldBy?: string; when: Bi }): EventNotice[] =>
+    [{ to: x.to, title: msg("notice.askAgent.1", { by: { org: x.by, role: true }, as: { text: x.as } }),
+      body: x.arrived && x.heldBy ? msg("notice.askAgent.3", { order: { docType: "DO" }, bank: { org: x.heldBy } })
+        : x.arrived ? msg("notice.askAgent.in", { order: { docType: "DO" } })
+        : msg("notice.askAgent.2", { order: { docType: "DO" }, when: { text: x.when } }),
+      href: "", file: x.s.id, mail: "documents_asked", asks: x.keys }],
 } as const;
 
 /** The seller's bank by the part it plays: the bank the credit nominates, or the remitting bank (URC 522 Art. 3). */
