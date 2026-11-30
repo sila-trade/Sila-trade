@@ -61,7 +61,7 @@ export const isMessage = (x: unknown): x is Msg => !!x && typeof x === "object" 
 
 /** What a message's values are read against: the state (companies, people, documents), the file, and who reads it. */
 export type MsgCtx = {
-  st?: Pick<State, "orgs" | "docs"> & Partial<Pick<State, "people">>;
+  st?: Pick<State, "orgs"> & Partial<Pick<State, "docs" | "people">>;
   s?: OnFile;
   /** the company reading: its own name reads "you" where the message says so */
   viewer?: string;
@@ -145,7 +145,7 @@ const dayOf = (iso: string, lang: Lang) => dateFormat(HOME.locale[lang], { day: 
 function argOf(kind: MsgKind, r: Ref, lang: Lang, ctx: MsgCtx): MsgArg {
   switch (kind) {
     case "doc": {
-      const x = r as RefOf["doc"], d = ctx.st?.docs[x.doc];
+      const x = r as RefOf["doc"], d = ctx.st?.docs?.[x.doc];
       if (!d) throw new Error(`no document ${x.doc}`);
       return docName(docNamed(ctx.s, d, x.short ? "short" : "name"), lang, x.numbered ? d.number : undefined);
     }

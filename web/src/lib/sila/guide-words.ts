@@ -107,8 +107,8 @@ export function paymentStepWords(st: State, s: Shipment, org: string, nowIso: st
   if (!last) {
     const by = s.payment === "lc" ? presentBy(st, s) : undefined;
     const due = presentationDue(st, s, nowIso);
-    if (due?.held.length) return { text: renderBi(msg("guide.paymentStepWords.3", { bank: { text: bank }, seller: { text: seller } })) };
-    if (due) return { text: fragment(msg("guide.paymentStepWords.4", { seller: { text: seller, owns: true }, bank: { text: bank } })) };
+    if (due?.held.length) return { text: renderBi(msg("guide.paymentStepWords.3", { bank: { text: bank }, seller: { org: s.exporter } }), { st }) };
+    if (due) return { text: fragment(msg("guide.paymentStepWords.4", { seller: { org: s.exporter, owns: true }, bank: { text: bank } }), { st }) };
     // a collection: the bank takes it on first, and the documents go to it with the last of them (URC 522 Art. 1(c))
     if (s.payment === "cad") return { text: collectingAnswer(s) === "accepted"
       ? renderBi(msg("guide.cad.toBank", { seller: { text: seller, owns: true }, bank: { text: bank }, you: { key: org === s.importer ? "you" : "other" }, importer: { text: importer } }))

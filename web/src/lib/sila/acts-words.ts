@@ -38,13 +38,13 @@ export function surrenderAnswerWords(st: Pick<State, "orgs">, s: Shipment, doc: 
 export function creditCancelWords(st: Pick<State, "orgs" | "docs">, s: Shipment, viewer?: string) {
   const cc = creditCancelOf(s), k = creditOf(st, s);
   if (!cc || !k) return undefined;
-  const issuer = st.docs[k.doc]?.submittedBy, bank = short(st, issuer), buyer = short(st, s.importer), seller = short(st, s.exporter);
+  const issuer = st.docs[k.doc]?.submittedBy, buyer = short(st, s.importer), seller = short(st, s.exporter);
   // (each said to whoever reads it: its own company is "you")
   const parts = [renderBi(msg("acts.cancel.asked", { who: { key: viewer === s.importer ? "you" : "other" }, buyer: { text: buyer }, at: { date: cc.at }, reason: { text: { en: trim(cc.reason.en), ar: trim(cc.reason.ar) } } }))];
   const sentRef = cancelSent(s)?.ref ? ` (${cancelSent(s)!.ref})` : "";
-  if (cancelSent(s)) parts.push(viewer && viewer === issuer ? renderBi(msg("acts.creditCancelWords.1", { seller: { text: seller }, at: { date: cancelSent(s)!.at }, sentRef: { code: `${sentRef}` } }))
-    : viewer === s.exporter ? fragment(msg("acts.creditCancelWords.2", { bank: { text: bank }, at: { date: cancelSent(s)!.at }, sentRef: { code: `${sentRef}` } }))
-    : fragment(msg("acts.creditCancelWords.3", { bank: { text: bank }, seller: { text: seller }, at: { date: cancelSent(s)!.at }, sentRef: { code: `${sentRef}` } })));
+  if (cancelSent(s)) parts.push(viewer && viewer === issuer ? renderBi(msg("acts.creditCancelWords.1", { seller: { org: s.exporter }, at: { date: cancelSent(s)!.at }, sentRef: { code: `${sentRef}` } }), { st })
+    : viewer === s.exporter ? fragment(msg("acts.creditCancelWords.2", { bank: { org: issuer }, at: { date: cancelSent(s)!.at }, sentRef: { code: `${sentRef}` } }), { st })
+    : fragment(msg("acts.creditCancelWords.3", { bank: { org: issuer }, seller: { org: s.exporter }, at: { date: cancelSent(s)!.at }, sentRef: { code: `${sentRef}` } }), { st }));
   const said = cancelAnswer(s)?.why, why = { said: { key: said ? "yes" : "none" }, why: { text: said ? { en: trim(said.en), ar: trim(said.ar) } : b("", "") } };
   // (the sentence before names the seller it was sent to: "It agreed", not its name again; audit of 15 November)
   const it = { key: cancelSent(s) ? "it" : "other" };

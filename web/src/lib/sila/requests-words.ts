@@ -14,13 +14,12 @@ const short = (st: Pick<State, "orgs">, id: string | undefined): Bi => (id && st
 
 /** The broker's answer, said back once: a shipment or an appointment, accepted or declined. */
 export function brokerAnsweredWords(st: Pick<State, "orgs">, a: { importer: string; file?: string; yes: boolean }): Bi {
-  const n = short(st, a.importer);
-  if (a.file) return a.yes ? edged(renderBi(msg("requests.brokerAnsweredWords.3", { file: { code: `${a.file}` } })), "", " ") : renderBi(msg("requests.brokerAnsweredWords.1", { file: { code: `${a.file}` }, n: { text: n } }));
-  return a.yes ? edged(renderBi(msg("requests.brokerAnsweredWords.4", { n: { text: n, owns: true } })), "", " ") : renderBi(msg("requests.brokerAnsweredWords.2", { n: { text: n, owns: true } }));
+  if (a.file) return a.yes ? edged(renderBi(msg("requests.brokerAnsweredWords.3", { file: { code: `${a.file}` } })), "", " ") : renderBi(msg("requests.brokerAnsweredWords.1", { file: { code: `${a.file}` }, n: { text: short(st, a.importer) } }));
+  return a.yes ? edged(renderBi(msg("requests.brokerAnsweredWords.4", { n: { org: a.importer, owns: true } }), { st }), "", " ") : renderBi(msg("requests.brokerAnsweredWords.2", { n: { org: a.importer, owns: true } }), { st });
 }
 
 /** Declining a shipment, or an importer's appointment. */
-export const brokerDeclineTitle = (st: Pick<State, "orgs">, d: { importer: string; file?: string }): Bi => { const n = short(st, d.importer); return d.file ? renderBi(msg("requests.brokerDeclineTitle.1", { file: { code: `${d.file}` } })) : renderBi(msg("requests.brokerDeclineTitle.2", { n: { text: n, owns: true } })); };
+export const brokerDeclineTitle = (st: Pick<State, "orgs">, d: { importer: string; file?: string }): Bi => (d.file ? renderBi(msg("requests.brokerDeclineTitle.1", { file: { code: `${d.file}` } })) : renderBi(msg("requests.brokerDeclineTitle.2", { n: { org: d.importer, owns: true } }), { st }));
 
 /**
  * What declining does, under its title: the importer is told and chooses another broker. A shipment's title names only
@@ -49,20 +48,19 @@ export function askedLine(st: Pick<State, "orgs">, x: Asked, client: boolean, to
 /** What the broker reads of a shipment before it accepts: who, the route, the dates, and customs before arrival.
  * `today`: the Kuwait day. */
 export function askedBriefWords(st: Pick<State, "orgs">, x: Asked, today = kwDay(clock())) {
-  const imp = short(st, x.importer), exp = short(st, x.exporter);
   const from = (l: "en" | "ar") => (x.origin ? [x.origin.place ? x.origin.place[l] : "", COUNTRY[x.origin.from ?? x.origin.country] ? COUNTRY[x.origin.from ?? x.origin.country][l] : ""].filter(Boolean).join(l === "ar" ? "، " : ", ") : "");
   const made = x.origin && x.origin.from && x.origin.from !== x.origin.country && COUNTRY[x.origin.country] ? COUNTRY[x.origin.country] : undefined;
   return {
     title: renderBi(msg("docWords.mandateForWords.1", { shipment: { code: `${x.id}` } })),
-    supplier: fragment(msg("requests.askedBriefWords.2", { exp: { text: exp }, made: { text: made ?? { en: "", ar: "" } }, made2: { key: made ? "yes" : "no" } })),
+    supplier: fragment(msg("requests.askedBriefWords.2", { exp: { org: x.exporter }, made: { text: made ?? { en: "", ar: "" } }, made2: { key: made ? "yes" : "no" } }), { st }),
     route: renderBi(msg("requests.route", { by: { text: travelsBy(x) }, known: { key: from("en") ? "yes" : "no" }, from: { text: { en: from("en"), ar: from("ar") } }, post: { text: POSTS[x.post]?.name ?? b(x.post, x.post) } })),
     dates: x.etd || x.eta ? (() => {
       const left = x.etd ? (reached(x.etd, today) ? renderBi(msg("requests.askedBriefWords.3", { etd: { date: x.etd } })) : renderBi(msg("requests.askedBriefWords.4", { etd: { date: x.etd } }))) : undefined;
       const at = x.eta ? arrivalWords(x.eta, today) : undefined;
       return b([left?.en ?? "", at?.en ?? ""].filter(Boolean).join(" · "), [left?.ar ?? "", at?.ar ?? ""].filter(Boolean).join(" · "));
     })() : b("With the booking", "مع الحجز"),
-    customs: x.customs === undefined ? undefined : x.customs ? (agenciesOn() ? fragment(msg("requests.askedBriefWords.5", { imp: { text: imp } }))
-      : fragment(msg("requests.askedBriefWords.6", { imp: { text: imp } }))) : b("Not before arrival", "ليس قبل الوصول") };
+    customs: x.customs === undefined ? undefined : x.customs ? (agenciesOn() ? fragment(msg("requests.askedBriefWords.5", { imp: { org: x.importer } }), { st })
+      : fragment(msg("requests.askedBriefWords.6", { imp: { org: x.importer } }), { st })) : b("Not before arrival", "ليس قبل الوصول") };
 }
 
 /** The broker's desk (broker/page.tsx): what is asked of it, what it owes, and each client's card. */

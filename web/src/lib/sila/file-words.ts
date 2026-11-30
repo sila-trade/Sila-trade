@@ -103,12 +103,11 @@ export function partyOwesWords(st: Pick<State, "orgs">, s: Shipment, o: string):
 }
 /** A party reached by a link: whether it opened it, whether Sila e-mailed it, and the link to see what it sees. */
 export function partyLinkWords(st: Pick<State, "orgs">, r: { to: string; opened?: string; sent?: string }, now: number) {
-  const n = short(st, r.to);
   return {
     opened: r.opened ? renderBi(msg("fileWords.opened", { when: { text: { en: relDays(r.opened, "en", now), ar: relDays(r.opened, "ar", now) } } })) : b("Not opened yet", "لم يُفتح بعد"),
     // only what Sila itself sent: an e-mail from the importer's own mailbox, Sila can't see
     emailed: r.sent ? renderBi(msg("fileWords.emailed", { when: { text: { en: relDays(r.sent, "en", now), ar: relDays(r.sent, "ar", now) } } })) : b("Not e-mailed by Sila", "لم ترسله صلة بالبريد"),
-    seesWhat: renderBi(msg("fileWords.partyLinkWords.1", { n: { text: n } })) };
+    seesWhat: renderBi(msg("fileWords.partyLinkWords.1", { n: { org: r.to } }), { st }) };
 }
 /** How many of the documents a party uses it has been sent. */
 export const sentCountWords = (n: number, of: number): Bi => fragment(msg("fileWords.partyLinkWords.2", { n: { code: `${n}` }, same: { code: `${of}` } }));
@@ -117,15 +116,15 @@ export const sentCountWords = (n: number, of: number): Bi => fragment(msg("fileW
 export function originalsBackWords(st: Pick<State, "orgs">, s: Shipment) {
   const back = originalsToReturn(s);
   if (!back) return undefined;
-  const to = short(st, back.to), n = originalsRecord(s)?.issued;
+  const n = originalsRecord(s)?.issued;
   return {
-    title: renderBi(msg("fileWords.originalsBackWords.1", { to: { text: to } })),
+    title: renderBi(msg("fileWords.originalsBackWords.1", { to: { org: back.to } }), { st }),
     body: renderBi(msg("fileWords.originalsBackWords.2", { n: { code: n ? `${n}` : "" } })) };
 }
 
 /** The file's overview rows that say something of where it stands (file-view.tsx Overview). */
 export function overviewWords(st: Pick<State, "orgs" | "docs">, s: Shipment, org?: string) {
-  const k = creditOf(st, s), o = originalsRecord(s), d = declarationOf(s), order = orderOf(s), seller = short(st, s.exporter);
+  const k = creditOf(st, s), o = originalsRecord(s), d = declarationOf(s), order = orderOf(s);
   // where the originals are, as the one answer every screen reads (bills.ts originalsAt), else how they travel
   const where = org ? originalsWhere(st as Parameters<typeof originalsWhere>[0], s, org) : undefined;
   // the courier and its tracking number while they are on their way (bills.ts originalsTracking)
@@ -142,10 +141,10 @@ export function overviewWords(st: Pick<State, "orgs" | "docs">, s: Shipment, org
     declaration: releaseOf(s) ? renderBi(msg("fileWords.overviewWords.3", { on: { date: releaseOf(s)!.on } }))
       : !d.tempNo ? undefined : renderBi(msg("fileWords.overviewWords.7", { filedAt: { date: d.filedAt } })),
     accepted: order && orderAnswer(s) === "accepted" ? order.sent
-      ? fragment(msg("fileWords.overviewWords.4", { seller: { text: seller }, at: { date: order.at } }))
-      : fragment(msg("fileWords.overviewWords.5", { seller: { text: seller }, at: { date: order.at } })) : undefined,
+      ? fragment(msg("fileWords.overviewWords.4", { seller: { org: s.exporter }, at: { date: order.at } }), { st })
+      : fragment(msg("fileWords.overviewWords.5", { seller: { org: s.exporter }, at: { date: order.at } }), { st }) : undefined,
     // a change to the order put to the supplier: the order stands as accepted until it answers
-    change: orderChange(s) ? renderBi(msg("fileWords.overviewWords.6", { seller: { text: seller }, at: { date: orderChange(s)!.at } })) : undefined };
+    change: orderChange(s) ? renderBi(msg("fileWords.overviewWords.6", { seller: { org: s.exporter }, at: { date: orderChange(s)!.at } }), { st }) : undefined };
 }
 
 /** The duty as the file's estimate has it, where there is some: paid by the supplier under DDP, or the figure. None is
@@ -201,13 +200,13 @@ export const supplierClearsWords = (rule: string): Bi => /^(DAP|DPU)\b/i.test(ru
 
 /** Correcting the file's details (file-view.tsx DetailsModal): what is fixed and why, and the choices that name the file. */
 export function amendWords(st: Pick<State, "orgs" | "docs">, s: Shipment, { rule, place }: { rule: string; place?: string }) {
-  const seller = short(st, s.exporter, b("the supplier", "المورد")), agent = short(st, s.agent);
+  const seller = short(st, s.exporter, b("the supplier", "المورد"));
   return {
     seaOnly: renderBi(msg("fileWords.amendWords.1", { rule: { code: `${rule}` } })),
     // the order the supplier accepted changes only as it agrees
     toSupplier: renderBi(msg("fileWords.amendWords.2", { seller: { text: seller } })),
     place: place ? renderBi(msg("fileWords.amendWords.3", { place: { code: `${place}` } })) : b("Its place, if the contract names it", "مكانه، إن ذكره العقد"),
-    agentStays: s.mode === "land" ? undefined : renderBi(msg("fileWords.amendWords.4", { agentOf: { text: agentOf(st, s) }, agent: { text: agent } })) };
+    agentStays: s.mode === "land" ? undefined : renderBi(msg("fileWords.amendWords.4", { agentOf: { text: agentOf(st, s) }, agent: { org: s.agent ?? "" } }), { st }) };
 }
 /** A credit the importer already drew under on another file, offered for this one. */
 export const creditDrawWords = (k: { ref: string; file: string }): Bi => renderBi(msg("fileWords.amendWords.5", { ref: { code: `${k.ref}` }, file: { code: `${k.file}` } }));
@@ -260,8 +259,7 @@ export function correctionAskWords(st: State, s: Shipment, a: Actor, it: Checkli
 }
 export function returnReasonWords(st: Pick<State, "orgs">, it: ChecklistItem, org: string): Bi {
   if (it.owner === org) return b("You see your reason on the checklist and send a corrected version.", "ترون السبب في قائمة المستندات وترسلون نسخة مصححة.");
-  const by = short(st, it.owner);
-  return fragment(msg("fileWords.returnReasonWords.1", { by: { text: by } }));
+  return fragment(msg("fileWords.returnReasonWords.1", { by: { org: it.owner } }), { st });
 }
 
 

@@ -43,22 +43,22 @@ export function blIssueWords(st: Pick<State, "orgs" | "docs">, s: Shipment & { b
     // the eBL passes only between verified companies: its issuer, and the shipper it is issued to
     eblBlocked: !eblReady(st, org) ? b("Sila is still verifying your company", "ما زالت صلة تتحقق من شركتكم")
       : holder && !eblReady(st, holder) ? fragment(msg("blWords.blIssueWords.1", { holder: { org: holder } }), { st }) : undefined,
-    status: stage === "checking" ? renderBi(msg("blWords.blIssueWords.2", { shipper: { text: shipper } }))
-      : stage === "changes" ? fragment(msg("blWords.blIssueWords.3", { shipper: { text: shipper }, text: { code: `${lastNote?.text ?? ""}` }, lastNote: { key: lastNote ? "yes" : "no" } }))
-      : stage === "approved" ? fragment(msg("blWords.blIssueWords.4", { shipper: { text: shipper } }))
+    status: stage === "checking" ? renderBi(msg("blWords.blIssueWords.2", { shipper: { org: bl.shipper } }), { st })
+      : stage === "changes" ? fragment(msg("blWords.blIssueWords.3", { shipper: { org: bl.shipper }, text: { code: `${lastNote?.text ?? ""}` }, lastNote: { key: lastNote ? "yes" : "no" } }), { st })
+      : stage === "approved" ? fragment(msg("blWords.blIssueWords.4", { shipper: { org: bl.shipper } }), { st })
       : stage === "issued" ? renderBi(msg("bl.issued", { as: { text: { en: issuedAs, ar: blKindName(bl.kind ?? "ebl", bl.toOrder).ar } }, on: { date: issued?.at }, holder: { key: !holderNow ? "none" : eblStage(issued) === "surrendered" ? "surrendered" : "held" }, h: { text: holderNow ?? b("", "") } }))
       : amending ? renderBi(msg("bl.amendAsked", { named: { key: asker ? "yes" : "no" }, asker: { text: asker ?? b("", "") }, asked: { key: billAmendAsked(s) ? "yes" : "no" }, text: { code: billAmendAsked(s) ? billAmendText(s)!.replace(/[.\s]+$/, "") : "" }, v: { code: String(billVersion(s) + 1) } }))
       : renderBi(msg("bl.draftToCheck", { pdf: { key: bl.source === "pdf" ? "yes" : "no" }, vessel: { text: modeTerms("sea").booked }, shipper: { text: shipper } })),
     amendTitle: renderBi(msg("blWords.blIssueWords.5", { billOn: { text: billOn(s) } })),
-    early: renderBi(msg("blWords.blIssueWords.6", { shipper: { text: shipper } })),
+    early: renderBi(msg("blWords.blIssueWords.6", { shipper: { org: bl.shipper } }), { st }),
     // the form the deal suggests, when the file doesn't record one agreed
     suggested: (pay: string | undefined, kind: BlKind) => (pay && PAID[pay] ? renderBi(msg("bl.suggested", { paid: { text: PAID[pay] }, kind: { text: blKindName(kind, bl.toOrder) } })) : undefined),
     // the day the goods actually went on board: the bill is issued once they are (UCP 600 Art. 20(a)(ii))
     onBoard: (day: string) => renderBi(msg("blWords.blIssueWords.7", { day: { date: day } })),
     reissue: renderBi(msg("blWords.blIssueWords.8", { version: { code: `${billVersion(s) + 1}` } })),
-    send: renderBi(msg("blWords.blIssueWords.9", { shipper: { text: shipper } })),
+    send: renderBi(msg("blWords.blIssueWords.9", { shipper: { org: bl.shipper } }), { st }),
     signTitle: (kind: BlKind) => (amending ? renderBi(msg("blWords.blIssueWords.10", { number: { code: `${bl.number}` }, version: { code: `${billVersion(s) + 1}` } })) : renderBi(msg("blWords.blIssueWords.11", { number: { code: `${bl.number}` }, toOrder: { text: blKindName(kind, bl.toOrder) } }))),
-    notApproved: renderBi(msg("blWords.blIssueWords.12", { shipper: { text: shipper } })),
+    notApproved: renderBi(msg("blWords.blIssueWords.12", { shipper: { org: bl.shipper } }), { st }),
   };
 }
 

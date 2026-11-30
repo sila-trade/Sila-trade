@@ -60,7 +60,7 @@ export function linkClosedWords(st: Pick<State, "orgs">, s: Shipment, org: Org) 
     // (read by the company the link is for: its own account, never named as someone else's)
     signedOut: { title: b("Open it in your Sila account", "افتحوه من حسابكم في صلة"), sub: renderBi(msg("link.linkClosedWords.3", { id: { code: `${s.id}` } })) },
     // a bank's space closed: the importer may send the file again
-    spaceClosed: fragment(msg("link.linkClosedWords.4", { buyer: { text: buyer } })),
+    spaceClosed: fragment(msg("link.linkClosedWords.4", { buyer: { org: s.importer } }), { st }),
   };
 }
 
@@ -75,15 +75,15 @@ const agentOnly = (s: Shipment, org: string) => {
  * in time, and the draft bill the shipper answered. `from`: who sent the link; `space`: a bank's exchange space.
  */
 export function linkHeadWords(st: Pick<State, "orgs">, s: Shipment, org: Org, { from, space, now }: { from?: string; space?: { from?: string; until?: string }; now: number }) {
-  const buyer = short(st, s.importer), bank = org.kind === "bank", order = orderOf(s);
+  const bank = org.kind === "bank", order = orderOf(s);
   const issuer = (or: string) => short(st, billIssuer(s), b(or, "المُصدِر"));
   const day = (iso: string) => kwDay(iso) <= kwDay(now);
   return {
     preview: renderBi(msg("link.linkHeadWords.1", { v: { org: org.id }, id: { code: `${s.id}` } }), { st: { docs: {}, ...st } }),
     acting: renderBi(msg("link.linkHeadWords.2", { v: { org: org.id }, id: { code: `${s.id}` } }), { st: { docs: {}, ...st } }),
     secure: renderBi(msg("link.linkHeadWords.3", { v: { org: org.id } }), { st: { docs: {}, ...st } }),
-    title: bank ? org.id === s.bank && s.payment === "lc" ? fragment(msg("link.linkHeadWords.4", { doc: { docType: "LC" }, buyer: { text: buyer, owns: true } }))
-      : org.id === s.bank && s.payment === "cad" ? fragment(msg("link.linkHeadWords.5", { buyer: { text: buyer, owns: true } }))
+    title: bank ? org.id === s.bank && s.payment === "lc" ? fragment(msg("link.linkHeadWords.4", { doc: { docType: "LC" }, buyer: { org: s.importer, owns: true } }), { st })
+      : org.id === s.bank && s.payment === "cad" ? fragment(msg("link.linkHeadWords.5", { buyer: { org: s.importer, owns: true } }), { st })
       : renderBi(msg("link.linkHeadWords.sharedBy", { org: { text: short(st, space?.from ?? s.importer) } }))
       // the shipping agent asked only for the delivery order (and its arrival notice) is titled by it: never a forwarder
       // that gives it with its own transport document and freight invoice, whatever it has still to send (manual run 5,
@@ -224,15 +224,14 @@ export function declinedWords(st: Pick<State, "orgs">, s: Shipment, as: "forward
 /** The supplier's answer to the order (party-screen.tsx OrderAnswer): goods shipped before the file opened (only a
  * supplier named wrongly declines), the order to read, a Murabaha purchase through the buyer's bank, the route. */
 export function orderAnswerWords(st: Pick<State, "orgs">, s: Shipment) {
-  const buyer = short(st, s.importer);
   const from = (l: "en" | "ar") => listIn([s.origin.place ? s.origin.place[l] : "", COUNTRY[s.origin.from ?? s.origin.country] ? COUNTRY[s.origin.from ?? s.origin.country][l] : ""].filter(Boolean), "en", { and: false });
   const made = (l: "en" | "ar") => (s.origin.from && s.origin.from !== s.origin.country && COUNTRY[s.origin.country] ? COUNTRY[s.origin.country][l] : "");
   const post = (l: "en" | "ar") => (POSTS[s.post] ? POSTS[s.post].name[l] : s.post);
   return {
-    shipped: renderBi(msg("link.orderAnswerWords.1", { buyer: { text: buyer } })),
-    title: fragment(msg("lead.planOf.658", { owns: { text: buyer, owns: true } })),
+    shipped: renderBi(msg("link.orderAnswerWords.1", { buyer: { org: s.importer } }), { st }),
+    title: fragment(msg("lead.planOf.658", { owns: { org: s.importer, owns: true } }), { st }),
     // under Murabaha the buyer's bank buys: accepted subject to its financing, firm once it agrees (the owner, 3 November)
-    murabaha: financingKind(s) === "murabaha" && !financingGranted(s) ? fragment(msg("link.orderAnswerWords.3", { buyer: { text: buyer } })) : undefined,
+    murabaha: financingKind(s) === "murabaha" && !financingGranted(s) ? fragment(msg("link.orderAnswerWords.3", { buyer: { org: s.importer } }), { st }) : undefined,
     route: renderBi(msg("link.route", { by: { text: travelsBy(s) }, hasFrom: { key: from("en") ? "yes" : "no" }, from: { text: { en: from("en"), ar: from("ar") } }, post: { text: { en: post("en"), ar: post("ar") } }, hasMade: { key: made("en") ? "yes" : "no" }, made: { text: { en: made("en"), ar: made("ar") } } })),
     why: renderBi(msg("decline.why", { who: { org: s.importer, role: true } }), { st: st as never, s }),
   };
@@ -240,9 +239,8 @@ export function orderAnswerWords(st: Pick<State, "orgs">, s: Shipment) {
 
 /** A change to the accepted order, put to the supplier (party-screen.tsx OrderChange). */
 export function orderChangeWords(st: Pick<State, "orgs">, s: Shipment) {
-  const buyer = short(st, s.importer);
   return {
-    title: fragment(msg("link.orderChangeWords.1", { buyer: { text: buyer } })),
+    title: fragment(msg("link.orderChangeWords.1", { buyer: { org: s.importer } }), { st }),
     why: renderBi(msg("decline.why", { who: { org: s.importer, role: true } }), { st: st as never, s }),
   };
 }
@@ -278,8 +276,8 @@ export function forwarderSendsLine(st: Pick<State, "orgs" | "docs">, s: Shipment
   // (sent, where the seller may not open it, its view holding the row's state without the document: the declaration at
   // the first point of entry is the broker's and customs'; manual run 8, M125, read "Asked of your forwarder" for one in)
   if (!d && !toSend(it)) return renderBi(msg("row.fwdSent", { name: { text: fwd } }));
-  return d ? renderBi(msg("link.forwarderSendsLine.2", { fwd: { text: fwd }, at: { date: d.at }, number: { code: d.number ? `${d.number}` : "" } }))
-    : renderBi(msg("link.forwarderSendsLine.1", { fwd: { text: fwd } }));
+  return d ? renderBi(msg("link.forwarderSendsLine.2", { fwd: { org: s.forwarder ?? "" }, at: { date: d.at }, number: { code: d.number ? `${d.number}` : "" } }), { st })
+    : renderBi(msg("link.forwarderSendsLine.1", { fwd: { org: s.forwarder ?? "" } }), { st });
 }
 
 /** A document this party asked another company for has come in (party-screen.tsx CameIn). */
@@ -293,8 +291,8 @@ export function cameInWords(st: Pick<State, "orgs" | "docs">, s: Shipment, it: C
 
 /** A document this party asked of another company: asked, or once in, from whom and when (party-screen.tsx RequestedByYou). */
 export function requestedLine(st: Pick<State, "orgs" | "docs">, it: ChecklistItem): Bi {
-  const from = short(st, it.owner), d = rowDoc(st, it);
-  return d ? renderBi(msg("link.requestedLine.1", { from: { text: from }, at: { date: d.at } })) : renderBi(msg("link.requestedLine.2", { from: { text: from } }));
+  const d = rowDoc(st, it);
+  return d ? renderBi(msg("link.requestedLine.1", { from: { org: it.owner }, at: { date: d.at } }), { st }) : renderBi(msg("link.requestedLine.2", { from: { org: it.owner } }), { st });
 }
 
 /**
@@ -333,9 +331,9 @@ export function originalsCardWords(st: Pick<State, "orgs" | "docs" | "bankSets">
     how: b("", "") };
   const owed = originalsFor(st, s, org);
   if (!owed || owed.from !== org || owed.how === "bank") return undefined;
-  const sent = originalsSentBy(s, org), what = originalsWhat(s, sent ? sentSet(sent, owed) : owed), to = short(st, owed.to);
+  const sent = originalsSentBy(s, org), what = originalsWhat(s, sent ? sentSet(sent, owed) : owed);
   return {
-    title: renderBi(msg("link.originalsCardWords.1", { to: { text: to } })),
+    title: renderBi(msg("link.originalsCardWords.1", { to: { org: owed.to } }), { st }),
     // (what went and how, never "Sent (ref) on day" alone: under the CMR's own row saying it was sent that day with that
     // number, the page took it for said and left the card a bare heading; manual run 6, M92)
     sent: sent ? renderBi(msg("link.originals.sent", { what: { text: what }, truck: { key: owed.how === "truck" ? "yes" : "no" }, courier: { code: sent.courier ?? "" }, ref: { code: refIn(sent.ref) }, at: { date: sent.at } })) : undefined,
@@ -450,7 +448,7 @@ export function takenBackWords(): { title: Bi; sub: Bi } {
 }
 
 /** A party's own document it handed to another company (handOver): that company sends it for it. */
-export const handedRowWords = (st: Pick<State, "orgs">, to: string): Bi => { const n = short(st, to); return fragment(msg("link.takenBackWords.1", { n: { text: n } })); };
+export const handedRowWords = (st: Pick<State, "orgs">, to: string): Bi => fragment(msg("link.takenBackWords.1", { n: { org: to } }), { st });
 
 /** A link whose request was withdrawn by whoever asked it (D244): the importer asked another bank for the credit. */
 export function withdrawnWords(): { title: Bi; sub: Bi } {
