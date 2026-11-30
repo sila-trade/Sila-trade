@@ -1387,7 +1387,7 @@ export const MESSAGES = {
   "history.submitDocument.amendIn": { en: "Amendment {no} to {credit} {ref} from {org}: {exporter} accepts or rejects it", ar: "التعديل {no} على {credit} {ref} من {org}: يقبله المورد {exporter} أو يرفضه", p: { no: "code", credit: "docType", ref: "code", org: "org", exporter: "org" } },
   "history.eblAnswered.surrendered": { en: "Surrender received by {name} on {platform}", ar: "استلم {name} سند الشحن المُعاد على {platform}", p: { name: "code", platform: "code" } },
   "history.eblAnswered.received": { en: "eBL received by {name} on {platform}", ar: "استلم {name} سند الشحن الإلكتروني على {platform}", p: { name: "code", platform: "code" } },
-  "history.eblAnswered.refused": { en: "eBL not taken by {platform}: {why}; it stays with the holder", ar: "لم تقبل {platform} سند الشحن الإلكتروني: {why}؛ يبقى لدى حامله", p: { platform: "code", why: "text" }, moved: true },
+  "history.eblAnswered.refused": { en: "eBL not taken by {platform}: {why}; it stays with the holder", ar: "لم تقبل {platform} سند الشحن الإلكتروني: {why}؛ يبقى لدى حامله", p: { platform: "code", why: "msg" } },
   "audit.askSurrender.paper": { en: "Asked {carrier} to take the eBL for {id} back for paper originals", ar: "طلب من {carrier} استعادة سند الشحن للملف {id} لإصدار أصول ورقية", p: { carrier: "org", id: "code" } },
   "audit.askSurrender.delivery": { en: "Asked {carrier} to take the eBL for {id} for delivery", ar: "طلب من {carrier} قبول سند الشحن للملف {id} لاستلام البضاعة", p: { carrier: "org", id: "code" } },
   "history.attachTo.from": { en: "eBL {number} received from {platform}", ar: "استُلم سند الشحن الإلكتروني {number} من {platform}", p: { number: "code", platform: "text" } },
@@ -1533,7 +1533,13 @@ export const MESSAGES = {
   "notice.submitDocument.13": { en: "By {by}: a new copy, the same details", ar: "من {by}: نسخة جديدة بالتفاصيل نفسها", p: { by: "org" } },
   "notice.askBack.2": { en: "Asked by {holder}. Issue the paper bill in place of the eBL, or keep the eBL and give your reason.", ar: "طلبها {holder}. أصدروا سند الشحن الورقي بدلاً من الإلكتروني، أو أبقوه إلكترونياً مع ذكر السبب.", p: { holder: "text" }, moved: true },
   "notice.askBack.3": { en: "Surrendered by {holder}. Accept it and issue the {order}, or refuse it with your reason.", ar: "سلّمه {holder}. اقبلوه وأصدروا {order}، أو ارفضوه مع ذكر السبب.", p: { holder: "org", order: "docType" } },
-  "notice.eblAnswered.1": { en: "{why}. It stays with the holder.", ar: "{why}. ويبقى لدى حامله.", p: { why: "text" }, moved: true },
+  // (why another platform didn't take an eBL, from its answer: DCSA's response codes, or Sila's own)
+  "ebl.refusal": {
+    en: "{code, select, BSIG {a signature didn't check out there} BENV {it couldn't take the eBL for that party} DISE {it disputes the eBL's chain of transfers} NOPARTNER {Sila isn't connected to that platform} INCOMPLETE {the transport document is missing details} MDOC {a document it needs didn't arrive} other {it refused the request}}",
+    ar: "{code, select, BSIG {لم يُتحقق من أحد التواقيع هناك} BENV {تعذّر قبول سند الشحن لذلك الطرف} DISE {تعترض على سلسلة نقل سند الشحن} NOPARTNER {صلة غير متصلة بتلك المنصة} INCOMPLETE {تنقص مستند النقل تفاصيل} MDOC {لم يصل مستند تحتاجه} other {رفضت الطلب}}",
+    p: { code: "key" },
+  },
+  "notice.eblAnswered.1": { en: "{why}. It stays with the holder.", ar: "{why}. ويبقى لدى حامله.", p: { why: "msg" } },
   "notice.placeEbl.2": { en: "On {id}", ar: "في {id}", p: { id: "code" } },
   "notice.eblIssuable.2": { en: "Sila has verified {v}: issue the eBL now.", ar: "وثّقت صلة {v}: أصدروا سند الشحن الإلكتروني الآن.", p: { v: "org" } },
   "notice.agenciesOnArrival.1": { en: "The goods now arrive after your planned {k}", ar: "تصل البضاعة بعد موعد {k} المخطط", p: { k: "text" }, moved: true },

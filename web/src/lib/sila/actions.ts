@@ -1823,17 +1823,8 @@ export function surrenderElsewhere(st: State, a: Actor, shipId: string, docId: s
 }
 
 /** Why another platform didn't take an eBL, in words, from its answer (DCSA's response codes, or Sila's own). */
-export function refusal(code: string): Bi {
-  switch (code) {
-    case "BSIG": return b("a signature didn't check out there", "لم يُتحقق من أحد التواقيع هناك");
-    case "BENV": return b("it couldn't take the eBL for that party", "تعذّر قبول سند الشحن لذلك الطرف");
-    case "DISE": return b("it disputes the eBL's chain of transfers", "تعترض على سلسلة نقل سند الشحن");
-    case "NOPARTNER": return b("Sila isn't connected to that platform", "صلة غير متصلة بتلك المنصة");
-    case "INCOMPLETE": return b("the transport document is missing details", "تنقص مستند النقل تفاصيل");
-    case "MDOC": return b("a document it needs didn't arrive", "لم يصل مستند تحتاجه");
-    default: return b("it refused the request", "رفضت الطلب");
-  }
-}
+export const refusalOf = (code: string) => msg("ebl.refusal", { code: { key: code } });
+export const refusal = (code: string): Bi => fragment(refusalOf(code));
 
 /**
  * The other platform answered: received (the eBL is held there now, or surrendered to its carrier there) or refused
@@ -1853,13 +1844,12 @@ export function eblAnswered(st: State, _a: Actor | null, docId: string, received
   if (received && surrender) doc.ebl.holder = doc.ebl.carrier;
   doc.ebl.steps.push({ at: t, kind: surrender ? "surrendered" : "transferred", by, to: by, platform: to?.platform, party: to?.name, code });
   if (s) {
-    const why = refusal(code);
     addEvent(s, t, received
       ? surrender ? renderBi(msg("history.eblAnswered.surrendered", { name: { code: to?.name ?? "" }, platform: { code: to?.platform ?? "" } })) : renderBi(msg("history.eblAnswered.received", { name: { code: to?.name ?? "" }, platform: { code: to?.platform ?? "" } }))
-      : renderBi(msg("history.eblAnswered.refused", { platform: { code: to?.platform ?? "" }, why: { text: why } })), b("Sila", "صلة"));
+      : renderBi(msg("history.eblAnswered.refused", { platform: { code: to?.platform ?? "" }, why: { msg: refusalOf(code) } })), b("Sila", "صلة"));
     tellParties(st, s, OPERATOR, received
       ? surrender ? fileTitle(s, renderBi(msg("title.eblAnswered.surrendered", { name: { code: to?.name ?? "" } }))) : fileTitle(s, renderBi(msg("title.eblAnswered.held", { platform: { code: to?.platform ?? "" } })))
-      : fileTitle(s, renderBi(msg("title.eblAnswered.refused", { platform: { code: to?.platform ?? "" } }))), received ? renderBi(msg("act.onPlatform", { platform: { code: to?.platform ?? "" } })) : msg("notice.eblAnswered.1", { why: { text: why } }));
+      : fileTitle(s, renderBi(msg("title.eblAnswered.refused", { platform: { code: to?.platform ?? "" } }))), received ? renderBi(msg("act.onPlatform", { platform: { code: to?.platform ?? "" } })) : msg("notice.eblAnswered.1", { why: { msg: refusalOf(code) } }));
   }
 }
 
