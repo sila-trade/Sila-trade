@@ -80,12 +80,20 @@ const closeAt = (src, j) => { let depth = 1, q = j;
     if (c === '"' || c === "'" || c === "`") { let e = q + 1; while (e < src.length && src[e] !== c) { if (src[e] === "\\") e++; e++; } q = e + 1; continue; }
     if ("([{".includes(c)) depth++; else if (")]}".includes(c)) depth--; q++; }
   return q; };
+// (the render call's values split at its own commas: the message, or a choice of messages, then the state)
+const topArgs = (src, j, end) => { const out = []; let depth = 0, from = j;
+  for (let q = j; q < end; q++) { const c = src[q];
+    if (c === '"' || c === "'" || c === "`") { let e = q + 1; while (e < end && src[e] !== c) { if (src[e] === "\\") e++; e++; } q = e; continue; }
+    if ("([{".includes(c)) depth++; else if (")]}".includes(c)) depth--; else if (c === "," && !depth) { out.push(src.slice(from, q)); from = q + 1; } }
+  out.push(src.slice(from, end)); return out.map((x) => x.trim()); };
 const blind = files(path.join(root, "web/src")).filter((f) => !/msg-catalogue\.ts$|\.test\.ts$/.test(f)).flatMap((f) => {
   const src = fs.readFileSync(f, "utf8");
-  return [...src.matchAll(/\b(?:renderBi|fragment|inLang)\((?:tx, |words\.tx, )?msg\("([^"]+)"/g)].filter((m) => takesOrg.has(m[1])).filter((m) => {
-    const q = closeAt(src, src.indexOf("msg(", m.index) + 4);
-    return !/^,\s*(\{[^}]*\bst\b|ctx\b|[a-z]\w*Ctx\b)/.test(src.slice(q, q + 300));
-  }).map((m) => `${path.relative(root, f)}:${src.slice(0, m.index).split("\n").length}: ${m[1]}`);
+  return [...src.matchAll(/\b(?:renderBi|fragment|inLang)\(/g)].flatMap((m) => {
+    const j = m.index + m[0].length, end = closeAt(src, j) - 1, args = topArgs(src, j, end);
+    const said = /^(tx|words\.tx|\w+\.tx)$/.test(args[0] ?? "") ? args.slice(1) : args;
+    const ids = [...(said[0] ?? "").matchAll(/\bmsg\("([^"]+)"/g)].map((x) => x[1]).filter((id) => takesOrg.has(id));
+    return ids.length && !/^(\{[^}]*\bst\b|ctx\b|[a-z]\w*Ctx\b)/.test(said[1] ?? "") ? [`${path.relative(root, f)}:${src.slice(0, m.index).split("\n").length}: ${ids[0]}`] : [];
+  });
 });
 for (const x of blind) console.error(`${x} takes a company and is rendered without the state to read it from: give its render call { st } (it reads "—")`);
 if (blind.length) process.exit(1);
