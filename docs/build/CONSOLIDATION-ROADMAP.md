@@ -14,7 +14,7 @@ for every state read, the page models for every window. A command changes the fi
 |---|---|---|---|---|
 | Acts on the table | 77 of 77 | 0 | 0 | `workflow/acts.ts` |
 | A party's lead and step list from the table | all | 0 | 0 | the hand-written lead deleted (batch EE) |
-| Notices from the table | the act table, and 130 events on the event table (30 November: every notice a command sent of its own words) | 55 fallbacks: a command's words of an act the act table tells, sent only where the table told that company nothing of the file | (agencies tell nothing in the preview) | `actions.ts` notify calls; the act probe over every walk |
+| Notices from the table | all: the act table, and 154 events on the event table (30 November); `notify` called only by the two tables and its own hold | 22 fallbacks on the event table, tagged to their act: the command's words where the act table told that company nothing of the file (the act probe: 26 deleted that it always covered) | (agencies tell nothing in the preview) | check-wording.mjs (4 calls: the tables' own); the act probe over every walk |
 | Sentences from the catalogue | 3,076 messages | 15: law.ts 13 (the law table's names), the tariff heading and a diligence label (values joined, not sentences); seed.ts 13 (demo data) | 65, in agency.ts, agency-words.ts, conformity.ts, desk.ts, agency-page.ts | check-wording.mjs (since 30 November every b( or tx( call with a template anywhere in its arguments) |
 | History lines from the catalogue | 145 of 187 | 42 with hand-written words | | `actions.ts` addEvent calls |
 | State read only in fact functions | all | 0 | 0 | check-reads.mjs |
@@ -46,6 +46,10 @@ those named on purpose; `scripts/check.sh`; the release run. A guard ratchets ea
      goes to one event table beside the acts, keyed by the event, with its words and its readers;
    - then the commands' fallback words are deleted, family by family, once the record shows the table tells every case.
    End: `notify` is called only by the act table and the event table; a guard refuses a notice call anywhere else.
+   Where it stands (30 November): reached. Every command's own notice is an event on the event table; the fallbacks
+   the act probe found the act table always covered are deleted (26); 22 remain, each sent only where its act's row
+   told that company nothing (a corrected advice, a bank's act to a party the row doesn't name, the presentation to a
+   bank that is itself the actor). Folding each into its row, then deleting it, is the last of the phase.
 3. **Every history line from the catalogue (core).** The 42 history lines with hand-written words become messages; then
    each act's history line comes from its row's done form (who, the act, its reference), as its notice does. End: a
    guard refuses `addEvent` with words of its own.
