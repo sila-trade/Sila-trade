@@ -45,8 +45,8 @@ export const seenByOrgs = (st: State, s: Shipment, a: Actor, doc: string) => rel
  */
 export function checklistRowWords(st: State, s: Shipment, it: ChecklistItem, a: Actor, { later, surrender }: { later?: boolean; surrender?: string } = {}) {
   const org = a.org, doc = rowDoc(st, it), isImporter = org === s.importer, ctx = { st, s, viewer: org };
-  const awaited = short(st, brokerAwaited(s), b("the broker", "المخلّص"));
-  const arranger = short(st, clearanceParty(s), b("the party arranging the clearance", "الجهة التي تتولى التخليص"));
+  const awaited = { org: brokerAwaited(s) ?? "", or: msg("part.broker") };
+  const arranger = { org: clearanceParty(s) ?? "", or: msg("part.clearanceArranger") };
   // the broker's appointment is signed in Sila, never uploaded: where it stands, and the importer's step on it
   const stage = it.type === "MANDATE" && isOpen(it) ? appointStage(st, s) : undefined;
   const signedOn = stage === "asked" ? st.mandates.find((m) => m.importer === s.importer && m.broker === brokerAwaited(s) && m.state === "requested")?.from : undefined;
@@ -58,10 +58,10 @@ export function checklistRowWords(st: State, s: Shipment, it: ChecklistItem, a: 
     : keptByImporter(it) ? (sentBack(it) ? b("Being corrected by its sender", "يصحّحه مرسله") : undefined)
     // (left to another party until it names the brokerage: the importer may still choose one itself)
     : stage === "choose" && clearanceOpen(s) ? (org === clearanceParty(s) ? b("Name the customs broker for this shipment", "سمّوا المخلّص الجمركي لهذه الشحنة")
-      : isImporter ? renderBi(msg("checklist.checklistRowWords.1", { arranger: { text: arranger } }))
-      : renderBi(msg("checklist.checklistRowWords.2", { arranger: { text: arranger } })))
+      : isImporter ? renderBi(msg("checklist.checklistRowWords.1", { arranger }), { st })
+      : renderBi(msg("checklist.checklistRowWords.2", { arranger }), { st }))
     : stage === "choose" ? (isImporter ? b("Your appointment of the broker you choose covers it", "يغطّيه تفويضكم للمخلّص الذي تختارونه") : renderBi(msg("checklist.checklistRowWords.3", { importer: { org: s.importer, or: msg("part.importer") } }), { st }))
-    : stage === "invited" ? renderBi(msg("checklist.checklistRowWords.4", { awaited: { text: awaited } }))
+    : stage === "invited" ? renderBi(msg("checklist.checklistRowWords.4", { awaited }), { st })
     : stage === "sign" ? (isImporter ? fragment(msg("checklist.checklistRowWords.5", { awaited: { org: brokerAwaited(s) ?? "", or: msg("part.broker") } }), ctx) : renderBi(msg("checklist.checklistRowWords.6", { importer: { org: s.importer, or: msg("part.importer") } }), { st }))
     : stage === "asked" ? fragment(msg("checklist.checklistRowWords.7", { signedOn: { date: signedOn }, awaited: { org: brokerAwaited(s) ?? "", or: msg("part.broker") } }), ctx)
     : later ? laterWords(it, s, st) : undefined;
@@ -73,7 +73,7 @@ export function checklistRowWords(st: State, s: Shipment, it: ChecklistItem, a: 
   // the bill prepared in Sila, where it stands: drafted, with the shipper, approved, or being amended by its issuer
   const bl = isBill(it.type) ? billInDraft(s) : undefined;
   return {
-    requested: isRequested(it) && it.asker ? (it.asker === org ? b("Requested by you", "طلبتموه") : renderBi(msg("checklist.checklistRowWords.8", { asker: { text: partyLabel(st, s, it.asker) } }))) : undefined,
+    requested: isRequested(it) && it.asker ? (it.asker === org ? b("Requested by you", "طلبتموه") : renderBi(msg("checklist.checklistRowWords.8", { asker: { org: it.asker } }), { st, s })) : undefined,
     // while the agencies aren't on Sila, customs gets the goods' own documents: the agency each is for
     requiredBy: agencyOf(it) ? renderBi(msg("checklist.row.requiredBy", { agency: { text: agencyOf(it)! } })) : undefined,
     status,

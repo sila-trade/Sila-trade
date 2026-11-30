@@ -184,8 +184,8 @@ export const stepTone = (s: Shipment, me: Me, now: number): Plan["tone"] => plan
 const collectAgreeWait = (tx: Words["tx"], st: State, bank: string) => inLang(tx, msg("lead.collectAgreeWait.1", { bank: { org: bank } }), { st });
 /** The brokerage the importer named, waited on: to register on Sila first, then to accept; the step and the file's lead
  * alike (manual run 3, 15 November: the lead said the appointment was "in its requests" of a brokerage not on Sila yet). */
-const brokerWait = (tx: Words["tx"], st: State, id: string, broker: string, joined: boolean) => joined
-  ? inLang(tx, msg("lead.brokerWait.1", { broker: { org: id } }), { st }) : inLang(tx, msg("checklist.checklistRowWords.4", { awaited: { text: { en: String(broker), ar: String(broker) } } }));
+const brokerWait = (tx: Words["tx"], st: State, id: string, joined: boolean) => joined
+  ? inLang(tx, msg("lead.brokerWait.1", { broker: { org: id } }), { st }) : inLang(tx, msg("checklist.checklistRowWords.4", { awaited: { org: id } }), { st });
 const brokerInvited = (tx: Words["tx"]) => inLang(tx, msg("lead.brokerInvited.1"));
 
 /** The accepted draft as the importer reads it, wherever it does (its lead, the line under another): its amount and the
@@ -276,7 +276,7 @@ function asksOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Ask[]
     const b = brokerAwaited(s) && !s.broker ? brokerAwaited(s) : "";
     if (b) {
       const joined = !!st.orgs[b]?.member;
-      add(brokerAskedOn(s), brokerWait(tx, st, b, name(b), joined),
+      add(brokerAskedOn(s), brokerWait(tx, st, b, joined),
         joined ? inLang(tx, msg("lead.asksOf.23")) : brokerInvited(tx),
         on(brokerAskedOn(s), "asked", "طُلب"), b, has(name(b)));
     }

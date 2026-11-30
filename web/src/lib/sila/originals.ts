@@ -95,10 +95,14 @@ export const certsToBank = (st: Pick<State, "docs">, s: Shipment, docs: string[]
 /** The originals in words: "the 3 original bills of lading and the original health certificate". */
 export function originalsWhat(s: Shipment, owed: { bills: boolean; certs: DocType[] }): Bi {
   const parts: Bi[] = [];
-  if (owed.bills) parts.push(fragment(msg("originals.theBills", { issued: { code: s.originals?.issued ? `${s.originals.issued}` : "" }, bills: { text: { en: billOn(s).en.replace("bill of", "bills of"), ar: billOn(s).ar } } })));
+  if (owed.bills) parts.push(fragment(theBills(s)));
   for (const t of owed.certs) parts.push(fragment(msg("originals.theOriginal", { doc: { docType: t } }), { s }));
   return listBi(parts);
 }
+/** The same, as a message value (rendered with the file: { s }). */
+export const originalsWhatList = (s: Shipment, owed: { bills: boolean; certs: DocType[] }) =>
+  ({ list: [...(owed.bills ? [{ msg: theBills(s) }] : []), ...owed.certs.map((t) => ({ msg: msg("originals.theOriginal", { doc: { docType: t } }) }))] });
+const theBills = (s: Shipment) => msg("originals.theBills", { issued: { code: s.originals?.issued ? `${s.originals.issued}` : "" }, bills: { text: { en: billOn(s).en.replace("bill of", "bills of"), ar: billOn(s).ar } } });
 
 /** How a paper bill's originals travel, as the file has it (actions.ts originalsHow): through the banks under a credit
  * or a collection, else by courier or, as the importer agreed with the supplier, surrendered at origin. */

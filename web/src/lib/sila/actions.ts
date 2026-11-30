@@ -14,7 +14,7 @@ import { placeCheck, placeOf, placeOn } from "./places";
 import { entryProblem } from "./entry-rules";
 import { agenciesAct, agenciesOn, agencyDesksOn, clock, digest, eblOn, fabricating, fileRef, helpOn, newToken, nowIso, partialState } from "./env";
 import { agencyOf, permitsFirst } from "./process";
-import { agencyDue, agencyScope, agencyWhen, bodyOf, BOOKING, bookingKind, finalFor, forAgency, isRefusal, lawRequires, measuresFor, measureText, outcomeName, outcomesOf, pathName } from "./agency";
+import { agencyDue, agencyScope, agencyWhen, bodyOf, bookingKind, finalFor, forAgency, isRefusal, lawRequires, measuresFor, measureText, outcomeName, outcomesOf, pathName } from "./agency";
 import { citeText, AGENCY_BODIES, authority, bodyShort, DESKS } from "./law";
 import { closerMatch, kybByHand, KYB_KEYS, kybKeysOf, KYB_NAME, plainAccount, SANCTION_LIST, UNCHECKED, usListsOf, usListsOnly, verifiedAccounts } from "./kyb";
 import { accountOf, accountProblem, checked as ddChecked, DD_NAME, findingKey } from "./diligence";
@@ -35,7 +35,7 @@ import { financeable, throughBanks, DUTY_BASES, MODES, SHORTS } from "./types";
 import { DUTY_BASIS, RETURNED } from "./exemptions";
 import { checkLabel } from "./monitoring";
 import { endingOf, type Recorded, recordable } from "./ending";
-import { originalsFor, originalsOwed, originalsSentBy, originalsWhat, certsToBank, sentSet } from "./originals";
+import { originalsFor, originalsOwed, originalsSentBy, originalsWhat, originalsWhatList, certsToBank, sentSet } from "./originals";
 import type { Request, DutyBasis, AgencyPath, BankActKind, Financing, BankSet, BlForm, ClearanceBy, Disposal, DdCheck, DdKey, KybGiven, BlKind, ChecklistItem, Doc, DocFile, DocType, Ebl, EblElsewhere, EblStep, Goods, Org, KybCheck, KybKey, Line, Measure, Message, Mode, Notice, OtherPlatformParty, Outcome, Question, PaperFinding, Payment, Person, RegChange, Rule, SanctionMatch, Shipment, State, Verification, Ws, Collection, CollectionInstruction, Short, UnpaidInstruction, OrderTerms } from "./types";
 import { fileLine, fileTitle, readyTitle } from "./titles";
 import { countOf, counted, fragment, isMessage, type Msg, msg, type Ref, type RefOf, renderBi, type Words, wordsOf, edged } from "./msg";
@@ -1327,7 +1327,7 @@ function askAgent(st: State, s: Shipment, from: string, by = from) {
   // told once, when it is asked: the delivery order is issued into the file when the goods arrive (once they are in,
   // once its charges are paid)
   const when = s.eta ? edged(fragment(msg("act.askAgent.1", { eta: { date: s.eta } })), " ", "") : b("", "");
-  const as = agentOf(st, s);
+  const as = agentPartOf(st, s);
   // (the transport document consigns the goods to a bank: its release comes first; manual run 26)
   tell(st, "agent.asked", { s, to: s.agent, by, as, keys, arrived: hasArrived(s), heldBy: s.bankHold && !s.bankHold.released ? s.bankHold.bank : undefined, when });
 }
@@ -2775,8 +2775,7 @@ function agenciesOnArrival(st: State, s: Shipment, was?: string) {
   const eta = s.eta;
   if (!eta || !was || kwDay(was) === kwDay(eta)) return;
   for (const [o, side] of Object.entries(s.agencies ?? {})) if (side.booked && !side.outcome) {
-    const k = BOOKING[side.booked.kind], late = !datesInOrder(eta, side.booked.on), on = b(fmtDate(eta, "en"), fmtDate(eta, "ar")), then = b(fmtDate(side.booked.on, "en"), fmtDate(side.booked.on, "ar"));
-    tell(st, "agency.arrivalMoved", { s, to: o, booking: k, late, on, then });
+    tell(st, "agency.arrivalMoved", { s, to: o, kind: side.booked.kind, late: !datesInOrder(eta, side.booked.on), on: eta, then: side.booked.on });
   }
 }
 
@@ -3656,10 +3655,9 @@ export function releaseByTelex(st: State, a: Actor, shipId: string, ref = "") {
     "لا يطلب الإفراج البرقي إلا حامل أصول سند الشحن، ما دامت لديه ولا يحمله بنك");
   const no = ref.trim().slice(0, 80);
   s.originals = { ...s.originals!, how: "telex", ...(no ? { ref: no } : {}) };
-  const agent = s.agent ? orgName(st, s.agent) : agentOf(st, s);
   addEvent(s, now(), renderBi(msg("history.releaseByTelex.surrendered", { from: { org: a.org, role: true }, ref: { code: refIn(no) } }), { st, s }), nameOf(st, a));
   const title = fileTitle(s, renderBi(msg("title.releaseByTelex.1", { from: { org: a.org, role: true }, bill: { docType: "BL" } }), { st, s }));
-  tell(st, "bills.telexReleased", { s, by: a.org, title, agent });
+  tell(st, "bills.telexReleased", { s, by: a.org, title, agent: agentIs(st, s) });
   audit(st, a, wsOf(st, a.org), renderBi(msg("audit.releaseByTelex.1", { bill: { docType: "BL" }, id: { code: `${s.id}` } }), { st, s }));
 }
 
@@ -3994,8 +3992,8 @@ export function receiveBills(st: State, a: Actor, shipId: string) {
   need(canReceiveBills(st, s, a), "not_now", "Only the importer records the original bills of lading received, once, while they are on their way to it", "لا يسجّل استلام أصول سند الشحن إلا المستورد، مرة واحدة، ما دامت في طريقها إليه");
   const t = now(), owed = originalsOwed(st, s)!, sent = s.originalsSent;
   s.originals = { ...(s.originals ?? { how: originalsHow(s) }), receivedAt: t };
-  const what = originalsWhat(s, sentSet(sent, owed));
-  addEvent(s, t, renderBi(sent?.courier ? msg("history.receiveBills.by", { imp: { org: a.org }, what: { text: what }, courier: { code: sent.courier }, ref: { code: refIn(sent.ref ?? "") } }) : msg("history.receiveBills.1", { imp: { org: a.org }, what: { text: what } }), { st }), nameOf(st, a));
+  const what = originalsWhatList(s, sentSet(sent, owed));
+  addEvent(s, t, renderBi(sent?.courier ? msg("history.receiveBills.by", { imp: { org: a.org }, what, courier: { code: sent.courier }, ref: { code: refIn(sent.ref ?? "") } }) : msg("history.receiveBills.1", { imp: { org: a.org }, what }), { st, s }), nameOf(st, a));
   audit(st, a, "trade", renderBi(msg("audit.receiveBills.1", { id: { code: `${s.id}` } })));
   // whoever collects the delivery order with one hears it, and the agent that issues it
   // (the broker hears it from the act table: originals.receive)
@@ -4224,17 +4222,16 @@ function presentSet(st: State, a: Actor, s: Shipment, set: BankSet, through: str
   // presented bank's
   if (s.sellerBank && st.orgs[s.sellerBank]) set.via = s.sellerBank;
   s.releases = [...(s.releases ?? []), { id: uid("RL"), at: t, org: a.org, by: a.person, to: [bank, ...(set.via ? [set.via] : [])], docs: set.docs, until: space.until, set: set.id }];
-  const via = set.through ? edged(fragment(msg("act.presentSet.3", { through: { code: `${set.through}` } })), " ", "") : b("", "");
-  const kindOf = fragment(msg("word.kindOf", { lc: { key: s.payment === "lc" ? "yes" : "no" }, credit: { docType: "LC" } }));
-  const instead = earlier.length ? fragment(msg("act.inPlaceOf", { ids: { list: earlier.map((x) => ({ code: x.id })), join: "bare" } })) : b("", "");
+  const via = { code: set.through ?? "" }, kindOf = { msg: msg("word.kindOf", { lc: { key: s.payment === "lc" ? "yes" : "no" }, credit: { docType: "LC" } }) };
+  const replaced = { key: earlier.length ? "yes" : "no" }, instead = { msg: msg("act.inPlaceOf", { ids: { list: earlier.map((x) => ({ code: x.id })), join: "bare" } }) };
   addEvent(s, t, auto
-    ? s.payment === "lc" ? renderBi(msg("history.presentSet.1", { bank: { org: bank }, via: { text: via }, kindOf: { text: kindOf }, instead: { text: instead }, id: { code: `${set.id}` } }), { st })
-      : renderBi(msg("history.presentSet.2", { bank: { org: bank }, via: { text: via }, instead: { text: instead }, id: { code: `${set.id}` } }), { st })
-    : s.payment === "lc" ? renderBi(msg("history.presentSet.3", { id: { code: `${set.id}` }, bank: { org: bank }, via: { text: via }, kindOf: { text: kindOf }, instead: { text: instead } }), { st })
-    : renderBi(msg("history.presentSet.4", { id: { code: `${set.id}` }, bank: { org: bank }, via: { text: via }, instead: { text: instead } }), { st }), auto ? b("Sila", "صلة") : nameOf(st, a), "banks");
+    ? s.payment === "lc" ? renderBi(msg("history.presentSet.1", { bank: { org: bank }, through: via, kindOf, replaced, instead, id: { code: `${set.id}` } }), { st })
+      : renderBi(msg("history.presentSet.2", { bank: { org: bank }, through: via, replaced, instead, id: { code: `${set.id}` } }), { st })
+    : s.payment === "lc" ? renderBi(msg("history.presentSet.3", { id: { code: `${set.id}` }, bank: { org: bank }, through: via, kindOf, replaced, instead }), { st })
+    : renderBi(msg("history.presentSet.4", { id: { code: `${set.id}` }, bank: { org: bank }, through: via, replaced, instead }), { st }), auto ? b("Sila", "صلة") : nameOf(st, a), "banks");
   // (the scans now, to check ahead; the originals follow by courier, and the bank examines or presents them once it has
   // them; the seller too, when Sila presented on its last document)
-  tell(st, "set.presented", { s, set, bank, by: a.org, kindOf, electronic, eblAway: !!eblAway, auto: !!auto, how: s.docs.some((d) => !!st.docs[d]?.ebl) ? "ebl" : electronic ? "eucp" : "other" });
+  tell(st, "set.presented", { s, set, bank, by: a.org, electronic, eblAway: !!eblAway, auto: !!auto, how: s.docs.some((d) => !!st.docs[d]?.ebl) ? "ebl" : electronic ? "eucp" : "other" });
   // (under a collection the seller sends the documents for collection; the collecting bank presents them: URC 522, audit
   // 15 November, N12)
   tell(st, "set.presentedToImporter", { s, by: a.org, bank, set });
@@ -4509,13 +4506,13 @@ export function sendSetOriginals(st: State, a: Actor, shipId: string, setId: str
   need(set, "no_set", "There is no such document set on the file", "لا توجد هذه المجموعة في الملف");
   need(canSendSetOriginals(st, s, a, set), "not_now", "Only the seller records sending the originals, until the bank has them", "لا يسجّل إرسال الأصول إلا البائع، إلى أن يتسلّمها البنك");
   need(courier.trim(), "no_courier", "Name the courier", "اذكروا شركة الشحن السريع");
-  const t = now(), bank = orgName(st, set.to!), tracking = ref.trim().slice(0, 80);
-  const via = fragment(msg("act.returnOriginals.1", { trim: { code: `${courier.trim()}` }, trim2: { code: tracking ? `${tracking}` : "" } }));
+  const t = now(), tracking = ref.trim().slice(0, 80);
+  const via = { msg: msg("act.returnOriginals.1", { trim: { code: `${courier.trim()}` }, trim2: { code: tracking ? `${tracking}` : "" } }) };
   // the ones the collecting bank advised missing or other than listed (URC 522 Art. 12(a)): sent to it now
   if (shortOwed(set)) {
     const list = shortList(st, s, set, false);
     set.short!.sent = { at: t, by: a.person, courier: courier.trim().slice(0, 80), ...(tracking ? { ref: tracking } : {}) };
-    addEvent(s, t, renderBi(msg("history.sendSetOriginals.1", { seller: { org: a.org }, bank: { text: bank }, id: { code: `${set.id}` }, list: { text: list }, via: { text: via } }), { st }), nameOf(st, a), "banks");
+    addEvent(s, t, renderBi(msg("history.sendSetOriginals.1", { seller: { org: a.org }, bank: { org: set.to! }, id: { code: `${set.id}` }, list: { text: list }, via }), { st }), nameOf(st, a), "banks");
     tell(st, "short.sent", { s, bank: set.to!, seller: a.org, set: set.id, list, via });
     audit(st, a, wsOf(st, a.org), renderBi(msg("audit.sendSetOriginals.1", { bank: { org: set.to! }, id: { code: `${set.id}` } }), { st }));
     return;
@@ -4524,7 +4521,7 @@ export function sendSetOriginals(st: State, a: Actor, shipId: string, setId: str
   // five days run from the paper's receipt: bank.ts examineBy)
   const electronic = s.payment === "lc" && eucp(st, s);
   set.originalsSent = { at: t, by: a.person, courier: courier.trim().slice(0, 80), ...(tracking ? { ref: tracking } : {}), ...(electronic ? { beside: true as const } : {}) };
-  addEvent(s, t, renderBi(msg("history.sendSetOriginals.2", { seller: { org: a.org }, id: { code: `${set.id}` }, bank: { text: bank }, via: { text: via } }), { st }), nameOf(st, a), "banks");
+  addEvent(s, t, renderBi(msg("history.sendSetOriginals.2", { seller: { org: a.org }, id: { code: `${set.id}` }, bank: { org: set.to! }, via }), { st }), nameOf(st, a), "banks");
   // (the bank and the importer hear it from the act table: set.originals)
   audit(st, a, wsOf(st, a.org), renderBi(msg("audit.sendSetOriginals.2", { id: { code: `${set.id}` }, bank: { org: set.to! } }), { st }));
 }
@@ -4582,11 +4579,11 @@ export function receiveOriginals(st: State, a: Actor, shipId: string, setId: str
   if (title && !title.steps.some((x) => x.to === a.org)) {
     set.paperIn = { at: t, by: a.person, ...(yours ? { ref: yours } : {}) };
     // (named, a bill of exchange among them: the owner, 6 November)
-    const paper = certsToBank(st, s, set.docs), named = paper.some((d) => st.docs[d]?.type === "BOE") ? originalsWhat(s, { bills: false, certs: paper.map((d) => st.docs[d].type) }) : undefined;
-    addEvent(s, t, named ? renderBi(msg("history.receiveOriginals.4", { bank: { org: a.org }, named: { text: named }, id: { code: `${set.id}` }, yours: { code: `${refIn(yours)}` } }), { st })
+    const paper = certsToBank(st, s, set.docs), named = paper.some((d) => st.docs[d]?.type === "BOE") ? originalsWhatList(s, { bills: false, certs: paper.map((d) => st.docs[d].type) }) : undefined;
+    addEvent(s, t, named ? renderBi(msg("history.receiveOriginals.4", { bank: { org: a.org }, named, id: { code: `${set.id}` }, yours: { code: `${refIn(yours)}` } }), { st, s })
       : renderBi(msg("history.receiveOriginals.5", { bank: { org: a.org }, id: { code: `${set.id}` }, yours: { code: `${refIn(yours)}` } }), { st }), bank, "banks");
     advise();
-    audit(st, a, "trade", named ? renderBi(msg("audit.receiveOriginals.3", { named: { text: named }, id: { code: `${set.id}` }, yours: { code: `${refIn(yours)}` } })) : renderBi(msg("audit.receiveOriginals.4", { id: { code: `${set.id}` }, yours: { code: `${refIn(yours)}` } })));
+    audit(st, a, "trade", named ? renderBi(msg("audit.receiveOriginals.3", { named, id: { code: `${set.id}` }, yours: { code: `${refIn(yours)}` } }), { s }) : renderBi(msg("audit.receiveOriginals.4", { id: { code: `${set.id}` }, yours: { code: `${refIn(yours)}` } })));
     return;
   }
   set.received = { at: t, by: a.person, ...(yours ? { ref: yours } : {}) };

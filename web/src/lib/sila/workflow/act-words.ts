@@ -1281,7 +1281,7 @@ const presentedSet = (st: St, s: Shipment) => {
 const cancelNews = (st: St, s: Shipment, to: string, by: string, step: "send" | "answer" | "record"): Form | null => {
   const k = creditOf(st as never, s), c = creditCancelOf(s);
   if (!k || !c || !st.orgs?.[to]) return null;
-  const name = (o: string) => ({ text: { ...shortOf(st, o), org: o } }), file = { code: s.id }, credit = { docType: "LC" as const, short: true as const };
+  const name = (o: string) => ({ org: o }), file = { code: s.id }, credit = { docType: "LC" as const, short: true as const };
   const until = { date: k.expiry };
   if (step === "send") {
     if (to === s.exporter || to === s.sellerBank) return { title: msg("notice.sendCreditCancel.1", { credit, bank: { org: by }, ref: { code: `${k.ref}` }, file }), mail: "update",
@@ -1302,7 +1302,7 @@ const cancelNews = (st: St, s: Shipment, to: string, by: string, step: "send" | 
 const waiverNews = (st: St, s: Shipment, to: string, by: string): Form | null => {
   let set: BankSet | undefined;
   for (const x of st.bankSets ?? []) { const w = waiverOf(x); if (x.shipment === s.id && w && (!set || w.at >= waiverOf(set)!.at)) set = x; }
-  const bank = set?.to, waive = !!waives(set), name = (o: string) => ({ text: { ...shortOf(st, o), org: o } });
+  const bank = set?.to, waive = !!waives(set), name = (o: string) => ({ org: o });
   if (!set || !bank) return null;
   const title = msg("title.answerWaiver.1", { org: { org: by }, waive: { key: waive ? "yes" : "no" }, file: { code: s.id } });
   if (to === bank) return { title, body: msg("notice.answerWaiver.1", { file: { code: set.id } }), mail: "bank_act" };
@@ -1313,14 +1313,14 @@ const originalsNews = (st: St, s: Shipment, to: string, by: string, step: Origin
   const last = originalsLast(st as never, s, step), set = last?.set, bank = set?.to;
   if (!last || !set || !bank) return null;
   const file = { code: s.id }, known = (o?: string) => !!o && !!st.orgs?.[o];
-  const via = fragment(msg("act.returnOriginals.1", { trim: { code: last.courier ?? "" }, trim2: { code: last.ref ?? "" } })), lc = s.payment === "lc";
+  const via = { msg: msg("act.returnOriginals.1", { trim: { code: last.courier ?? "" }, trim2: { code: last.ref ?? "" } }) }, lc = s.payment === "lc";
   if (step === "sent") {
     if (to === bank) return { title: msg("notice.sendOriginals.1", { from: { org: by, role: true }, file }), mail: "bank_act",
-      body: lc && eucp(st as never, s) ? msg("notice.sendSetOriginals.6", { id: { code: set.id }, via: { text: via } })
-        : msg("notice.sendSetOriginals.7", { id: { code: set.id }, via: { text: via }, lc: { key: lc ? "yes" : "no" } }) };
-    return to === s.importer && known(s.importer) ? { title: msg("notice.sendSetOriginals.4", { seller: { org: by }, bank: { org: bank }, file }), body: msg("notice.sendSetOriginals.5", { file: { code: set.id }, via: { text: via } }), mail: "update" } : null;
+      body: lc && eucp(st as never, s) ? msg("notice.sendSetOriginals.6", { id: { code: set.id }, via })
+        : msg("notice.sendSetOriginals.7", { id: { code: set.id }, via, lc: { key: lc ? "yes" : "no" } }) };
+    return to === s.importer && known(s.importer) ? { title: msg("notice.sendSetOriginals.4", { seller: { org: by }, bank: { org: bank }, file }), body: msg("notice.sendSetOriginals.5", { file: { code: set.id }, via }), mail: "update" } : null;
   }
-  if (step === "shortSent") return to === bank ? { title: msg("notice.sendSetOriginals.1", { seller: { org: by }, file }), body: msg("notice.sendSetOriginals.2", { file: { code: set.id }, list: { text: shortList(st as never, s, set, false) }, via: { text: via } }), mail: "bank_act" } : null;
+  if (step === "shortSent") return to === bank ? { title: msg("notice.sendSetOriginals.1", { seller: { org: by }, file }), body: msg("notice.sendSetOriginals.2", { file: { code: set.id }, list: { text: shortList(st as never, s, set, false) }, via }), mail: "bank_act" } : null;
   const from = [s.exporter, set.via].filter((o): o is string => known(o) && o !== bank), ref = last.ref ?? "";
   if (step === "shortIn") return from.includes(to) ? { title: msg("notice.receiveOriginals.1", { bank: { org: bank ?? "" }, file }), body: msg("notice.receiveOriginals.2", { file: { code: set.id }, list: { text: shortList(st as never, s, set, false) }, r: { key: ref ? "yes" : "no" }, ref: { code: ref } }), mail: "update" } : null;
   // (received with documents missing or other than listed: the seller and its bank hear the advice, which says it all)
@@ -1337,15 +1337,15 @@ const titled = (st: St, s: Shipment, m: Msg): Msg => msg("notice.toldTaken.1", {
 const presentedNews = (st: St, s: Shipment, to: string, by: string): Form | null => {
   const set = presentedSet(st, s), bank = set?.to;
   if (!set || !bank) return null;
-  const lc = s.payment === "lc", count = countOf("document", set.docs.length), kindOf = fragment(msg("word.kindOf", { lc: { key: lc ? "yes" : "no" }, credit: { docType: "LC" } }));
-  if (to === set.via) return { title: titled(st, s, lc ? msg("title.presentSet.1", { kindOf: { text: kindOf } }) : msg("title.presentSet.sent", { via: { key: "yes" } })),
+  const lc = s.payment === "lc", count = countOf("document", set.docs.length), kindOf = { msg: msg("word.kindOf", { lc: { key: lc ? "yes" : "no" }, credit: { docType: "LC" } }) };
+  if (to === set.via) return { title: titled(st, s, lc ? msg("title.presentSet.1", { kindOf }) : msg("title.presentSet.sent", { via: { key: "yes" } })),
     body: msg("notice.presentSet.1", { org: { org: by }, bank: { org: bank }, part2: { text: count } }), mail: "update" };
   if (to === bank) {
     const electronic = eucp(st as never, s), holder = eblActiveHolder(st as never, s), eblAway = !!holder && holder !== bank;
     const via = { code: set.through ?? "" };
     const body = electronic ? msg("act.presentSet.1", { eblAway: { key: eblAway ? "yes" : "no" }, actor: { org: by }, via, count: counted("document", set.docs.length) })
       : msg("act.presentSet.2", { actor: { org: by }, via, count: counted("document", set.docs.length) });
-    return { title: titled(st, s, lc ? msg("title.presentSet.2", { kindOf: { text: kindOf } }) : msg("title.presentSet.sent", { via: { key: "no" } })), body: renderBi(body, { st: st as never }) as never, mail: "bank_act", href: `/trade/shipment/?id=${s.id}` };
+    return { title: titled(st, s, lc ? msg("title.presentSet.2", { kindOf }) : msg("title.presentSet.sent", { via: { key: "no" } })), body: renderBi(body, { st: st as never }) as never, mail: "bank_act", href: `/trade/shipment/?id=${s.id}` };
   }
   // (the importer hears it by the command's own words beside the document that made it: two notices of one change,
   // actions.ts presentSet)
@@ -1404,10 +1404,10 @@ const DONE: Record<string, (s: Shipment, st: St, to: string, by: string, now?: n
     const ans = financingAnswer(s), granted = !!financingGranted(s), kind = financingKind(s), bank = s.bank;
     if (!ans || !kind || !bank) return null;
     if (to === s.importer && ans.recordedBy === bank) {
-      const ref = ans.ref ?? "", named = { ...shortOf(st, bank), org: bank }, what = fragment(msg("word.financing", { kind: { key: kind } }));
+      const ref = ans.ref ?? "", named = { org: bank }, what = fragment(msg("word.financing", { kind: { key: kind } }));
       const body = granted ? renderBi(msg("act.answerFinancing.2", { what: { text: what }, theirs: { code: refIn(ref) }, until: { text: fragment(msg("word.financingUntil", { kind: { key: kind } })) }, due: { date: ans.due } }), { st: st as never })
         : fragment(msg("act.answerFinancing.3", { theirs: { code: ref }, replace: { code: (ans.reason ?? "").replace(/[.\s]+$/, "") } }));
-      return { title: titled(st, s, msg(granted ? "title.answerFinancing.1" : "title.answerFinancing.2", { bank: { text: named } })), body: body as never, mail: "update", href: `/trade/shipment/?id=${s.id}` };
+      return { title: titled(st, s, msg(granted ? "title.answerFinancing.1" : "title.answerFinancing.2", { bank: named })), body: body as never, mail: "update", href: `/trade/shipment/?id=${s.id}` };
     }
     return to === s.exporter && granted && kind === "murabaha" && orderAnswer(s) === "accepted" && st.orgs?.[s.exporter]
       ? { title: msg("notice.answerFinancing.1", { file: { code: s.id } }), body: msg("notice.answerFinancing.2", { imp: { org: s.importer, owns: true }, lc: { key: s.payment === "lc" ? "yes" : "no" }, credit: { docType: "LC" } }), mail: "update" } : null;
@@ -1545,9 +1545,9 @@ const DONE: Record<string, (s: Shipment, st: St, to: string, by: string, now?: n
 const RECEIPT: Record<string, (s: Shipment, st: St) => { title: Msg; body?: Msg } | undefined> = {
   "set.present": (s, st) => { const set = presentedSet(st, s), bank = set?.to;
     if (!set || !bank) return undefined;
-    const kindOf = fragment(msg("word.kindOf", { lc: { key: s.payment === "lc" ? "yes" : "no" }, credit: { docType: "LC" } }));
+    const kindOf = { msg: msg("word.kindOf", { lc: { key: s.payment === "lc" ? "yes" : "no" }, credit: { docType: "LC" } }) };
     return { title: titled(st, s, s.payment === "lc" ? msg("title.presentSet.3", { bank: { org: bank } }) : msg("title.presentSet.4", { bank: { org: bank } })),
-      body: msg("notice.presentSet.yours", { n: { n: set.docs.length }, kindOf: { text: kindOf },
+      body: msg("notice.presentSet.yours", { n: { n: set.docs.length }, kindOf,
         how: { key: eblOnFile(st as never, s) ? "ebl" : eucp(st as never, s) ? "eucp" : "other" }, bank: { org: bank } }) }; },
 };
 /** The line under an act's notice once done, where what follows from it is news: the order accepted, its documents come. */
