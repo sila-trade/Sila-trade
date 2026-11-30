@@ -23,7 +23,8 @@ for every state read, the page models for every window. A command changes the fi
 | Windows drawn from their page models | every page | 0 | 0 | the walks read each model |
 | Screens with text of their own | 0 | 0 | 0 | check-wording.mjs |
 | Sentences said twice in values of different forms | 0 (54 messages folded or deleted, 30 November) | 0 | 0 | msg-catalogue.test.ts (the fold list is empty) |
-| Messages moved as written (their values words made in code) | 364 typed | 1,209 | | check-wording.mjs (`moved: true`) |
+| Messages moved as written (their values words made in code) | 485 typed | 1,088 | | check-wording.mjs (`moved: true`) |
+| A document named once, by the library | the bill (billOn), the bank's request (requestName), the transport document where the consignee is said, the release, gate pass and food release steps, the eBL's labels, the broker appointment's signing title (30 November) | 2 names the library gives two documents (owner's decision) | | ui-words.test.ts (D493), msg-catalogue.test.ts |
 
 Of the commands' own notices, the largest families: the bank's acts outside the table (bankAct 8), the file closed (6),
 the reminders (remindDue 5), the rules applied (3), documents added, sent back and corrected (addInvoice, returnItem,
@@ -105,8 +106,16 @@ those named on purpose; `scripts/check.sh`; the release run. A guard ratchets ea
    at every call, and the flag goes once nothing in the message is made in code. 30 November: 364 typed (27 company values, 5
    days, 2 counts, 4 names in one language; 341 whose values were typed already). Kept as words on purpose: a
    company suspended or removed (a party's view leaves it out, so it would read "—"), an authority whose Arabic verb
-   agrees with its name, a circular's issuing body (no company on Sila). Left: 1,209, about 540 of their values a
-   company's name; the rest text whose making the review can't see from the call.
+   agrees with its name, a circular's issuing body (no company on Sila). Later on 30 November: 121 more (the importer's
+   waiting lines, 102 company names on screens and in leads, the bill and the transport document as their document
+   types); names with a fallback of their own ("the supplier" where none is named yet) stay words, as the company kind
+   reads "—" there. Left: 1,088; the rest text whose making the review can't see from the call.
+9. **A document named once.** A name written beside the library's drifts: the road consignment note read "إشعار الشحن"
+   (the shipping advice's Arabic) where the consignee was said, the gate pass "تصريح الخروج" on the file's last steps,
+   the eBL "سند الشحن" (the paper bill's) on five labels. billOn() and requestName() wrote again the names docOn()
+   gives; both now read it (a probe over the core tests changed no name). Open, for the owner: the library itself
+   gives "تقرير الفحص" to both KUCAS's inspection report (KTIR, short) and Sila's check report (CHECKREP, short), and
+   "Request for payment" to both the seller's payment request (PAYREQ) and the bank's request (BANKADV, short).
 ## Found by the manual run of 29 November (agency desks in preview)
 
 Fixed in batch FF: a file didn't open from an agency's list ("Not sent to you"); an agency's file named another body's
