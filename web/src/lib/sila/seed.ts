@@ -479,8 +479,8 @@ function seedWorld(nowIso: string): State {
   // (the agency's plan and its check before arrival, in the words its desk writes them: planAgency, markAgencyChecked)
   const planned = (x: Shipment, id: string, booked: { on: string; place: Bi }) => {
     const o = st.orgs[id], path = x.agencies![id].plan!.path;
-    addEvent(x, at(-2, 11), fragment(msg("act.planAgency.1", { o: { text: o.short }, path: { text: pathName(o, path), noun: true }, on: { date: booked.on }, place: { text: booked.place }, booking: { key: "yes" } })), o.short, "gov");
-    addEvent(x, at(-2, 11), renderBi(msg("history.markAgencyChecked.1", { short: { text: o.short } })), o.short, "gov");
+    addEvent(x, at(-2, 11), fragment(msg("act.planAgency.1", { o: { text: o.short }, path: { text: pathName(o, path), noun: true }, on: { date: booked.on }, place: { text: booked.place }, booking: { key: "yes" } }), { st }), o.short, "gov");
+    addEvent(x, at(-2, 11), renderBi(msg("history.markAgencyChecked.1", { short: { text: o.short } }), { st }), o.short, "gov");
   };
   side("SF-26-0415", "pai", (x) => {
     const a = x.agencies!.pai;

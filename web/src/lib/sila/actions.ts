@@ -5760,7 +5760,7 @@ export function inviteBroker(st: State, a: Actor, name: string, email: string, f
     if (s) {
       s.awaitingBroker = known.id;
       delete s.brokerAskedAt;
-      addEvent(s, now(), renderBi(msg("history.inviteBroker.1", { short: { text: known.short } })), nameOf(st, a));
+      addEvent(s, now(), renderBi(msg("history.inviteBroker.1", { short: { org: known.id } }), { st }), nameOf(st, a));
     }
     return known.id;
   }
@@ -5802,12 +5802,12 @@ export function changeEmail(st: State, a: Actor, org: string, email: string): st
     const s = st.shipments.find((x) => x.id === r.shipment);
     if (!s || s.cancelled) continue;
     r.token = newToken(); delete r.opened; delete r.sent;
-    addEvent(s, now(), renderBi(msg("history.changeEmail.1", { o: { text: o.short, owns: true }, e: { code: `${e}` } })), nameOf(st, a));
+    addEvent(s, now(), renderBi(msg("history.changeEmail.1", { o: { org: o.id, owns: true }, e: { code: `${e}` } }), { st }), nameOf(st, a));
     // (the order it never received: sent again now, to the address corrected)
     if (s.exporter === org && orderAwaited(s)) orderSent(st, s);
   }
   const invited = st.mandates.some((x) => x.state === "pending" && (x.broker === org || x.importer === org)) ? org : undefined;
-  audit(st, a, wsOf(st, a.org), renderBi(msg("audit.changeEmail.1", { short: { text: o.short }, was: { code: `${was}` }, e: { code: `${e}` } })));
+  audit(st, a, wsOf(st, a.org), renderBi(msg("audit.changeEmail.1", { short: { org: o.id }, was: { code: `${was}` }, e: { code: `${e}` } }), { st }));
   return invited;
 }
 
@@ -6003,7 +6003,7 @@ function checkLicence(st: State, p: Person) {
   const id = uid("KYB");
   st.verifications.unshift({ id, org: p.org, person: p.id, at: now(), state: "pending_review", evidence: [
     { label: b("Customs broker licence", "رخصة التخليص الجمركي"), ok: null, note: fragment(msg("act.registerCompany.2", { trim: { code: `${p.licence ?? ""}` } })) },
-    { label: b("Added by", "أضافه"), ok: true, note: renderBi(msg("act.checkLicence.2", { o: { text: o.short } })) },
+    { label: b("Added by", "أضافه"), ok: true, note: renderBi(msg("act.checkLicence.2", { o: { text: o.short } }), { st }) },
   ] });
   p.checking = id;
   tell(st, "licence.toCheck", { short: o.short, person: p.name });
@@ -6169,9 +6169,9 @@ export function addPersonAt(st: State, a: Actor, org: string, m: NewMember & { p
   // there and gives its papers to Sila's reviewer instead
   if ((o.kind === "bank" || o.kind === "carrier") && (!o.member || o.verified !== "verified")) {
     o.member = true; o.verified = "verified";
-    audit(st, a, "admin", renderBi(msg("audit.addPersonAt.2", { o: { text: o.short, owns: true } })));
+    audit(st, a, "admin", renderBi(msg("audit.addPersonAt.2", { o: { org: o.id, owns: true } }), { st }));
   }
-  audit(st, a, "admin", renderBi(msg("audit.addPersonAt.1", { name: { text: name }, trim: { code: `${m.email.trim()}` }, short: { text: o.short } })));
+  audit(st, a, "admin", renderBi(msg("audit.addPersonAt.1", { name: { text: name }, trim: { code: `${m.email.trim()}` }, short: { org: o.id } }), { st }));
   return id;
 }
 
@@ -6180,7 +6180,7 @@ export function removePersonAt(st: State, a: Actor, org: string, personId: strin
   need(canRemovePersonAt(st, a, org, personId), "not_removable", "Sila removes people it added at customs, the agencies, lines and banks", "تزيل صلة من أضافتهم في الجمارك والجهات والخطوط والبنوك");
   const p = st.people[personId], o = st.orgs[org];
   seatEnds(st, p);
-  audit(st, a, "admin", renderBi(msg("audit.removePersonAt.1", { p: { text: p.name, owns: true }, o: { text: o.short } })), p.post);
+  audit(st, a, "admin", renderBi(msg("audit.removePersonAt.1", { p: { text: p.name, owns: true }, o: { org: o.id } }), { st }), p.post);
 }
 
 /** Sila corrects the name of someone at customs, an agency, a line or a bank. */
@@ -6297,7 +6297,7 @@ export function deleteAccountOf(st: State, a: Actor, personId: string, reason: s
   const o = st.orgs[p.org];
   leavesBehind(st, p, "theirs");
   seatEnds(st, p);
-  audit(st, a, "admin", renderBi(msg("audit.deleteAccountOf.1", { p: { text: p.name, owns: true }, o: { text: o.short }, why: { code: `${why}` } })));
+  audit(st, a, "admin", renderBi(msg("audit.deleteAccountOf.1", { p: { text: p.name, owns: true }, o: { text: o.short }, why: { code: `${why}` } }), { st }));
 }
 
 /**
@@ -7283,8 +7283,8 @@ export function markAgencyChecked(st: State, a: Actor, shipId: string) {
   const decided = s.agencies?.[a.org]?.outcome;
   need(!decided || !finalFor(o, decided.kind), "already_decided", "The outcome on the goods is recorded: there is nothing left to check or plan", "سُجّلت النتيجة على البضاعة: لم يبق ما يُراجع أو يُخطط له");
   sideOf(s, a.org).checked = { by: a.person, at: now() };
-  addEvent(s, now(), renderBi(msg("history.markAgencyChecked.1", { short: { text: o.short } })), deskActor(o), deskAudience());
-  if (agenciesAct()) tellImporter(st, s, fileTitle(s, renderBi(msg("title.markAgencyChecked.1", { o: { text: o.short } }))), b("Checked before arrival.", "رُوجعت قبل الوصول."));
+  addEvent(s, now(), renderBi(msg("history.markAgencyChecked.1", { short: { text: o.short } }), { st }), deskActor(o), deskAudience());
+  if (agenciesAct()) tellImporter(st, s, fileTitle(s, renderBi(msg("title.markAgencyChecked.1", { o: { text: o.short } }), { st })), b("Checked before arrival.", "رُوجعت قبل الوصول."));
   audit(st, a, "agency", renderBi(msg("audit.markAgencyChecked.1", { id: { code: `${s.id}` } })));
 }
 
@@ -7312,7 +7312,7 @@ export function planAgency(st: State, a: Actor, shipId: string, path: AgencyPath
   need(!until || kwDay(until) >= kwDay(booking!.on), "until_before", "The quarantine ends on or after the day it starts", "ينتهي الحجر في يوم بدئه أو بعده");
   side.booked = booking ? { on: booking.on, kind: bookingKind(path), place: booking.place, by: a.person, at: now(),
     ...(ref ? { ref } : {}), ...(units?.length ? { units } : {}), ...(inspector ? { inspector } : {}), ...(booking.cold ? { cold: true } : {}), ...(until ? { until } : {}) } : undefined;
-  const what = fragment(msg("act.planAgency.1", { o: { text: o.short }, path: { text: pathName(o, path), noun: true }, on: { date: booking?.on }, place: { text: booking ? booking.place : { en: "", ar: "" } }, booking: { key: booking ? "yes" : "no" } }));
+  const what = fragment(msg("act.planAgency.1", { o: { text: o.short }, path: { text: pathName(o, path), noun: true }, on: { date: booking?.on }, place: { text: booking ? booking.place : { en: "", ar: "" } }, booking: { key: booking ? "yes" : "no" } }), { st });
   addEvent(s, now(), again ? renderBi(msg("history.planAgency.1", { what: { text: what } })) : what, deskActor(o), deskAudience());
   if (agenciesAct()) tellImporter(st, s, fileTitle(s, renderBi(msg("title.planCheck.1", { org: { org: a.org }, again: { key: again ? "yes" : "no" } }), { st })), what, "update");
   audit(st, a, "agency", what);
@@ -7395,7 +7395,7 @@ export function recordOutcome(st: State, a: Actor, shipId: string, kind: Outcome
     it.doc = id; it.state = "checked"; endCorrection(it);
     if (!s.docs.includes(id)) s.docs.push(id);
   }
-  const what = fragment(msg("act.recordOutcome.1", { o: { text: o.short }, kind: { text: outcomeName(o, kind) }, trim: { code: `${ref.trim()}` }, note: { code: note ? `${note}` : "" } }));
+  const what = fragment(msg("act.recordOutcome.1", { o: { text: o.short }, kind: { text: outcomeName(o, kind) }, trim: { code: `${ref.trim()}` }, note: { code: note ? `${note}` : "" } }), { st });
   addEvent(s, now(), what, deskActor(o), deskAudience());
   if (agenciesAct()) goneAhead(st, s, a, `outcome:${a.org}`, open);
   const exp = st.orgs[s.exporter];
@@ -7443,7 +7443,7 @@ export function publishBan(st: State, a: Actor, c: { body: string; ref: string; 
     const hit = measuresFor(st, s).filter((m) => made.some((x) => x.id === m.id));
     if (!hit.length) continue;
     const what = { en: hit.map((m) => measureText(st, m).en).join(" "), ar: hit.map((m) => measureText(st, m).ar).join(" ") };
-    addEvent(s, now(), renderBi(msg("history.publishBan.1", { short: { text: o.short }, trim: { code: `${c.ref.trim()}` }, what: { text: what } })), o.short, "gov");
+    addEvent(s, now(), renderBi(msg("history.publishBan.1", { short: { text: o.short }, trim: { code: `${c.ref.trim()}` }, what: { text: what } }), { st }), o.short, "gov");
     const k = measureKind(hit);
     tell(st, "measure.published", { s, kind: k, body: o, ref: c.ref, what });
     recheck(st, s);
@@ -7519,7 +7519,7 @@ export function decideAlert(st: State, a: Actor, org: string, alert: string, cle
       tellParties(st, s, org, msg("notice.decideAlert.1", { short: { text: o.short }, on: { text: on }, file: { code: s.id } }),
         msg("notice.decideAlert.2"), "update");
     }
-    audit(st, a, "admin", renderBi(msg("audit.decideAlert.1", { short: { text: o.short }, on: { text: on }, note: { code: `${note}` } })));
+    audit(st, a, "admin", renderBi(msg("audit.decideAlert.1", { short: { text: o.short }, on: { text: on }, note: { code: `${note}` } }), { st }));
     return;
   }
   if (!clear) o.suspended = { at: now(), reason: note };
@@ -7527,7 +7527,7 @@ export function decideAlert(st: State, a: Actor, org: string, alert: string, cle
     recheck(st, s);
     if (!clear) tellParties(st, s, org, msg("notice.suspendOrg.1", { o: { text: o.short }, id: { code: s.id } }), { en: note, ar: note }, "update");
   }
-  audit(st, a, "admin", clear ? renderBi(msg("audit.decideAlert.2", { short: { text: o.short }, text: { text: al.text } })) : renderBi(msg("audit.suspendOrg.suspended", { org: { org: o.id }, reason: { code: `${note}` } }), { st }));
+  audit(st, a, "admin", clear ? renderBi(msg("audit.decideAlert.2", { short: { text: o.short }, text: { text: al.text } }), { st }) : renderBi(msg("audit.suspendOrg.suspended", { org: { org: o.id }, reason: { code: `${note}` } }), { st }));
 }
 
 /**
@@ -7551,7 +7551,7 @@ function accountsByRules(st: State, o: Org, read: (LetterRead & { id: string })[
     const c = COUNTRY[at.country] ?? b(at.country, at.country);
     // (its row names the account: the check says only what Sila found)
     acc.check = { state: "ok", at: now(), ref: acc.iban, source: fragment(msg("act.accountsByRules.3", { bic: { key: at.bic ? "yes" : "no" }, bic2: { code: at.bic ? `${at.bic}` : "" }, c: { text: c } })) };
-    st.audit.unshift({ at: now(), who: AUTO, what: renderBi(msg("act.accountsByRules.2", { o: { text: o.short, owns: true }, iban: { code: `${acc.iban}` } })), ws: "admin", org: OPERATOR, id: uid("AU") });
+    st.audit.unshift({ at: now(), who: AUTO, what: renderBi(msg("act.accountsByRules.2", { o: { org: o.id, owns: true }, iban: { code: `${acc.iban}` } }), { st }), ws: "admin", org: OPERATOR, id: uid("AU") });
   }
 }
 
@@ -7840,7 +7840,7 @@ export function reviewFinding(st: State, a: Actor, org: string, key: DdKey, rele
   need(note.trim(), "no_reason", "Say why", "اذكر السبب");
   c.review = { relevant, by: a.person, at: now(), note: note.trim() };
   const o = st.orgs[org];
-  audit(st, a, "admin", renderBi(msg("audit.reviewFinding.1", { check: { text: DD_NAME[key] }, org: { text: o.short }, relevant: { key: relevant ? "yes" : "no" }, note: { code: note.trim() } })));
+  audit(st, a, "admin", renderBi(msg("audit.reviewFinding.1", { check: { text: DD_NAME[key] }, org: { text: o.short }, relevant: { key: relevant ? "yes" : "no" }, note: { code: note.trim() } }), { st }));
 }
 
 // ------------------------------------------------------------------ Sila's automatic checks: the verdict acted on
@@ -8143,7 +8143,7 @@ export function removeOrg(st: State, a: Actor, id: string, reason: string) {
       tellParties(st, s, id, msg("notice.removeOrg.2", { short: { text: o.short }, file: { code: s.id } }), msg("notice.removeOrg.3"), "update");
     }
   }
-  audit(st, a, "admin", renderBi(msg("audit.removeOrg.1", { short: { text: o.short }, why: { code: `${why}` } })));
+  audit(st, a, "admin", renderBi(msg("audit.removeOrg.1", { short: { text: o.short }, why: { code: `${why}` } }), { st }));
 }
 
 export type OrgDetails = {
@@ -8167,7 +8167,7 @@ export function editOrg(st: State, a: Actor, id: string, d: OrgDetails) {
   if (d.street !== undefined) o.address = d.street.trim() ? { street: d.street.trim(), postCode: d.postCode?.trim() || undefined } : undefined;
   if (o.kind === "carrier" && d.modes !== undefined) o.modes = d.modes.length ? MODES.filter((m) => d.modes!.includes(m)) : undefined;
   if (o.kind === "carrier" && d.carrierCode !== undefined) o.carrier = d.carrierCode.trim() ? { code: d.carrierCode.trim().toUpperCase(), provider: d.carrierProvider ?? "SMDG", terms: d.terms?.trim() || undefined } : undefined;
-  audit(st, a, "admin", renderBi(msg("audit.editOrg.1", { short: { text: o.short } })));
+  audit(st, a, "admin", renderBi(msg("audit.editOrg.1", { short: { org: o.id } }), { st }));
 }
 
 /** A new document rule from Sila's rules editor. Like any change to the rules, running files take it (applyRules). */

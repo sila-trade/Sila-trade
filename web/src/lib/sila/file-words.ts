@@ -165,9 +165,9 @@ export function brokerLineWords(st: Pick<State, "orgs">, s: Shipment, asked: boo
   const byAr = by ? `${partAr(s, by, st.orgs[by]?.kind)} ${byName.ar}` : "";
   if (awaited) {
     // (the answer still to come is the page's lead: "Waiting for … to accept the file", plan.ts; said once)
-    if (asked) return fragment(msg("fileWords.brokerLineWords.1", { awaited: { text: awaited.short } }));
+    if (asked) return fragment(msg("fileWords.brokerLineWords.1", { awaited: { org: awaited.id } }), { st: { docs: {}, ...st } });
     if (awaited.member && namedBroker(s) === awaited.id) return renderBi(msg("fileWords.broker.namedSign", { broker: { text: awaited.short }, by: { text: { en: byName.en, ar: byAr } } }));
-    return awaited.member ? fragment(msg("fileWords.brokerLineWords.2", { awaited: { text: awaited.short } })) : fragment(msg("fileWords.brokerLineWords.3", { awaited: { text: awaited.short } }));
+    return awaited.member ? fragment(msg("fileWords.brokerLineWords.2", { awaited: { org: awaited.id } }), { st: { docs: {}, ...st } }) : fragment(msg("fileWords.brokerLineWords.3", { awaited: { org: awaited.id } }), { st: { docs: {}, ...st } });
   }
   // the clearance left to another party, which names the broker
   if (clearanceOf(s) && !clearanceNaming(s)) return renderBi(msg("fileWords.broker.namesIt", { by: { text: { en: byName.en, ar: byAr } } }));

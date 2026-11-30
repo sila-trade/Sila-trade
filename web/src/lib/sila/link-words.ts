@@ -79,9 +79,9 @@ export function linkHeadWords(st: Pick<State, "orgs">, s: Shipment, org: Org, { 
   const issuer = (or: string) => short(st, billIssuer(s), b(or, "المُصدِر"));
   const day = (iso: string) => kwDay(iso) <= kwDay(now);
   return {
-    preview: renderBi(msg("link.linkHeadWords.1", { v: { text: org.short }, id: { code: `${s.id}` } })),
-    acting: renderBi(msg("link.linkHeadWords.2", { v: { text: org.short }, id: { code: `${s.id}` } })),
-    secure: renderBi(msg("link.linkHeadWords.3", { v: { text: org.short } })),
+    preview: renderBi(msg("link.linkHeadWords.1", { v: { org: org.id }, id: { code: `${s.id}` } }), { st: { docs: {}, ...st } }),
+    acting: renderBi(msg("link.linkHeadWords.2", { v: { org: org.id }, id: { code: `${s.id}` } }), { st: { docs: {}, ...st } }),
+    secure: renderBi(msg("link.linkHeadWords.3", { v: { org: org.id } }), { st: { docs: {}, ...st } }),
     title: bank ? org.id === s.bank && s.payment === "lc" ? fragment(msg("link.linkHeadWords.4", { doc: { docType: "LC" }, buyer: { text: buyer, owns: true } }))
       : org.id === s.bank && s.payment === "cad" ? fragment(msg("link.linkHeadWords.5", { buyer: { text: buyer, owns: true } }))
       : renderBi(msg("link.linkHeadWords.sharedBy", { org: { text: short(st, space?.from ?? s.importer) } }))

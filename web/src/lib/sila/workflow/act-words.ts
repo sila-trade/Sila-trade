@@ -25,7 +25,7 @@ import { originalsOwed, originalsWhat, sentSet } from "../originals";
 import { brokerDeclinedOf, cancellationOf, clearanceParty, isCancelled, lastTurnedDown, namedBroker, openedShipped, orderAnswer, orderOf } from "../stage";
 import { eblReady, kybStatus } from "../kyb";
 import { awaitsVerification, bankJoined, bankKeepsGoods, byLink, canReclassify, collectedForBank, papersMissing, remindable } from "../policy";
-import { fmtDate, kwDay, sentences } from "../../format";
+import { kwDay, sentences } from "../../format";
 import { amendmentWaiting, shippedOn, shipped as transportIn } from "../engine";
 import { datesInOrder, departureCome } from "../arrival";
 import { isAsk, agentOf, agentRoleOf, issuerOf, UNNAMED_AGENT, AGENT_ISSUES, reusedHere, suppliersOf, deliveredAgainst, askedRecently, CHECK, dueOf, isActionable, rowSender, isDeclared, isDueSoon, isOpen, isOverdue, momentPassed, namedParties, openedSinceAsked, releaseOf, remindedToday, transportDoc, underHouseBill, partiesOf } from "../engine";
@@ -220,8 +220,8 @@ const ACT_BODY: Record<string, (st: St, s: Shipment, now: number) => Msg | Msg[]
     // now; the same act releases the goods consigned to the bank)
     const withGoods = goods ? msg("plan.goods.withRelease", { held: { key: held ? "yes" : "no" } }) : undefined, part2 = { text: withGoods ? fragment(withGoods) : { en: "", ar: "" } };
     const sold = financedBy(s) === "murabaha" ? financingSold(s) : undefined;
-    if (sold) return joined([msg("lead.planOf.366", { ref: { code: sold.ref || "none" }, day: { text: { en: fmtDate(sold.at, "en"), ar: fmtDate(sold.at, "ar") } } }), msg(held ? "lead.planOf.367" : "lead.planOf.368", { part2 })]);
-    if (financedBy(s) === "trust_receipt") return joined([msg("lead.planOf.369", { day: { text: { en: fmtDate(said.on ?? said.at, "en"), ar: fmtDate(said.on ?? said.at, "ar") } } }), msg(held ? "lead.planOf.370" : "lead.planOf.371", { part2 })]);
+    if (sold) return joined([msg("lead.planOf.366", { ref: { code: sold.ref || "none" }, day: { date: sold.at } }), msg(held ? "lead.planOf.367" : "lead.planOf.368", { part2 })]);
+    if (financedBy(s) === "trust_receipt") return joined([msg("lead.planOf.369", { day: { date: said.on ?? said.at } }), msg(held ? "lead.planOf.370" : "lead.planOf.371", { part2 })]);
     if (financedBy(s) || s.collection === "da") return undefined;
     return msg("plan.release.marked", { lc: { key: s.payment === "lc" ? "yes" : "no" }, day: { date: said.on ?? said.at }, ref: { code: said.ref ?? "" },
       release: { msg: held ? msg("lead.planOf.360") : s.payment === "lc" ? msg("lead.planOf.372") : msg("lead.planOf.361") }, goods: { key: !goods ? "no" : held ? "held" : "yes" } }); },
@@ -593,7 +593,7 @@ function fileCondition(st: St, s: Shipment, org: string): LeadWords | undefined 
   const answer = orderAnswer(s) === "declined" ? orderOf(s) : undefined;
   if (answer) {
     const reason = answer.reason ? [line({ en: answer.reason, ar: answer.reason })] : [];
-    if (org === s.exporter) return { tone: "done", title: msg("lead.planOf.51", { day: { text: { en: fmtDate(answer.at, "en"), ar: fmtDate(answer.at, "ar") } } }), also: [...reason, msg("lead.planOf.52")] };
+    if (org === s.exporter) return { tone: "done", title: msg("lead.planOf.51", { day: { date: answer.at } }), also: [...reason, msg("lead.planOf.52")] };
     if (importer) return { tone: "fix", fix: "supplier", title: msg("plan.declined", { org: { org: s.exporter } }), also: [...reason, msg("lead.planOf.54")] };
     return { tone: "wait", title: msg("plan.declined", { org: { org: s.exporter } }), body: msg("plan.declinedWait", { org: { org: s.importer } }) };
   }
@@ -836,7 +836,7 @@ const WAIT_BODY: Record<string, (st: St, s: Shipment, org: string, now: number) 
     // (a transfer that differs from the proforma, into another account or currency: said first, as the money may have gone
     // where a forged e-mail sent it; B4 by hand on Test, 8 November)
     const off = s.checks.find((c) => c.key === "transfer" && c.state !== "pass"), differs = off ? msg("notice.applyRules.2", { note: { text: { en: off.detail.en.replace(/[.\s]+$/, ""), ar: off.detail.ar.replace(/[.\s]+$/, "") } } }) : undefined;
-    const line = mt ? msg("lead.asksOf.32", { part2: { code: doc?.number ? ` ${doc.number}` : "" } }) : said ? msg("lead.planOf.677", { day: { text: { en: fmtDate(said.on, "en"), ar: fmtDate(said.on, "ar") } } }) : undefined;
+    const line = mt ? msg("lead.asksOf.32", { part2: { code: doc?.number ? ` ${doc.number}` : "" } }) : said ? msg("lead.planOf.677", { day: { date: said.on } }) : undefined;
     // (then what to do if the money went astray, and who has the confirmation, as before)
     const astray = differs ? msg("plan.two", { a: { msg: differs }, b: { msg: msg("lead.transferOff.do", { proforma: { docType: "PROFORMA" } }) } }) : undefined;
     return astray && line ? msg("plan.two", { a: { msg: astray }, b: { msg: line } }) : astray ?? line; },
@@ -1078,7 +1078,7 @@ function leadWordsOf(st: St, s: Shipment, now: number, org: string, l: ReturnTyp
     const d = declarationOf(s), at = d.filedAt ?? d.approvedAt;
     return { tone: "wait", title: msg("lead.planOf.480"), body: joined([
       ...(s.broker && at ? [msg("plan.release.declared", { filed: { key: d.filedAt ? "yes" : "no" }, broker: { org: s.broker }, at: { date: at }, no: { code: d.tempNo ?? "none" } })] : []),
-      s.eta ? msg("lead.planOf.466", { day: { text: { en: fmtDate(s.eta, "en"), ar: fmtDate(s.eta, "ar") } } }) : msg("lead.planOf.467"), msg("lead.planOf.468")]) };
+      s.eta ? msg("lead.planOf.466", { day: { date: s.eta } }) : msg("lead.planOf.467"), msg("lead.planOf.468")]) };
   }
   // (its own act waiting only for a time: the act, once that time comes)
   if (on && !("time" in on) && on.act.id === l.act.act.id && on.row === l.act.row && mine) {
