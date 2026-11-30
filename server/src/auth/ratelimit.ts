@@ -29,6 +29,8 @@ export const LIMITS = {
   join: (link: string): Limit => ({ key: `join:${link}`, max: 30, windowSeconds: 3600 }),
   /** a holder checking who a party code names on another platform, before sending an eBL there */
   receiver: (org: string): Limit => ({ key: `receiver:${org}`, max: 60, windowSeconds: 3600 }),
+  /** the sandbox's own sign-ins tried, per address (routes/test-sign-in.ts) */
+  testSignIn: (ip: string): Limit => ({ key: `testsignin:${ip}`, max: 30, windowSeconds: 900 }),
   /** sign-ins started, per address (a flow is kept ten minutes for each) */
   oidc: (ip: string): Limit => ({ key: `oidc:${ip}`, max: 3000, windowSeconds: 600 }),
   /** links that don't exist, per address */

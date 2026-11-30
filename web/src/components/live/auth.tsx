@@ -127,11 +127,16 @@ export function LiveLoginForm() {
   const [resent, setResent] = useState(false);
   // the page is built ahead without the address's question: the first render matches it, what it says comes after
   const mounted = useSyncExternalStore(noop, () => true, () => false);
+  // on the test platform, its own sign-in (server routes/test-sign-in.ts): asked before the page sends anyone to Keycloak,
+  // and a server without it sends them there as before
+  const [sandbox, setSandbox] = useState<boolean>();
+  useEffect(() => { api<{ on?: boolean }>("GET", "/api/auth/test-sign-in").then((r) => setSandbox(!!r?.on), () => setSandbox(false)); }, []);
   useEffect(() => {
-    if (s === null && !error && !deleted) window.location.replace(signInUrl({ lang }));
-  }, [s, error, deleted, lang]);
+    if (s === null && !error && !deleted && sandbox === false) window.location.replace(signInUrl({ lang }));
+  }, [s, error, deleted, lang, sandbox]);
 
   if (mounted && deleted) return <Done title={say(A_AUTH_UI.yourAccountIsDeleted)}>{say(A_AUTH_UI.yourSignInAndE)}</Done>;
+  if (mounted && sandbox && s === null) return <SandboxSignIn />;
   if (!mounted || !error) return <p className="flex items-center gap-2 text-[13px] text-muted"><Loader2 className="size-4 animate-spin" />{say(A_AUTH_UI.openingTheSignIn)}</p>;
   return (
     <div className="w-full space-y-4">
@@ -148,6 +153,43 @@ export function LiveLoginForm() {
       </a>
       <Link href="/forgot-password/" className="block text-[12.5px] font-medium text-accent-text">{say(A_AUTH_UI.forgotYourPassword)}</Link>
     </div>
+  );
+}
+
+/** The test platform's own sign-in: the account's e-mail and the test access code its settings hold, no Keycloak. */
+function SandboxSignIn() {
+  const tx = useTx(), say = useSay();
+  const { lang } = useT();
+  const [email, setEmail] = useState("");
+  const [code, setCode] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  return (
+    <form className="w-full space-y-4" onSubmit={async (e) => {
+      e.preventDefault();
+      setBusy(true);
+      setProblem(null);
+      try {
+        const r = await api<{ home: string }>("POST", "/api/auth/test-sign-in", { email: email.trim(), code });
+        window.location.replace(r.home);
+      } catch (x) {
+        setBusy(false);
+        const c = x instanceof ApiError ? x.code : "";
+        setProblem(c === "wrong_code" ? say(A_AUTH_UI.thatCodeIsnTRight) : c === "too_many_attempts" ? say(A_AUTH_UI.tooManyAttemptsWaitA)
+          : c === "invalid_request" ? say(A_AUTH_UI.someDetailsAreMissingOr) : x instanceof ApiError ? signInProblem(c, tx) : say(A_AUTH_UI.silaCanTBeReached));
+      }
+    }}>
+      <p className="text-[12.5px] text-muted">{say(A_AUTH_UI.testPlatformSignIn)}</p>
+      <Problem text={problem} />
+      <div><label htmlFor="sandbox-email" className={label}>{say(A_AUTH_UI.yourEMailAddress)}</label>
+        <input id="sandbox-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" required className={cx(field, "ltr")} /></div>
+      <div><label htmlFor="sandbox-code" className={label}>{say(A_AUTH_UI.testAccessCode)}</label>
+        <input id="sandbox-code" type="password" value={code} onChange={(e) => setCode(e.target.value)} autoComplete="current-password" required className={cx(field, "ltr")} /></div>
+      <button type="submit" disabled={busy} className={cx(btn.primary, "group w-full py-2.5")}>
+        {busy && <Loader2 className="size-4 animate-spin" />}{say(UI.signIn)}<ArrowRight className="size-4 transition group-hover:translate-x-0.5 rtl:-scale-x-100" />
+      </button>
+      <a href={signInUrl({ lang })} className="block text-[12.5px] font-medium text-accent-text">{say(A_AUTH_UI.signInWithAPasswordInstead)}</a>
+    </form>
   );
 }
 

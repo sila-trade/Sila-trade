@@ -32,6 +32,7 @@ import { regulationFrom, type RegulationCtx } from "./regulation/watch";
 import { suggestionRoutes } from "./routes/suggestions";
 import { verifyRoutes } from "./routes/verify";
 import { testRoutes } from "./routes/test";
+import { testSignInRoutes } from "./routes/test-sign-in";
 import { touch } from "./ops/idle";
 
 // The app server (docs/adr/0005): the API and the live web build from one origin.
@@ -130,6 +131,8 @@ export async function buildApp(config: Config, pool: Pool, bus = new Bus(), dcsa
   // a request to Sila wakes Keycloak too, on a host that sleeps when idle, before anyone presses "Sign in"
   if (keycloakOn(config)) app.addHook("onRequest", async () => { wakeIdp(config); });
   authRoutes(app, pool, config, bus);
+  // the sandbox's own sign-in, where its settings hold the code (refused on Production: config.ts)
+  testSignInRoutes(app, pool, config);
   // a Sila session lives as long as the Keycloak session it came from (docs/adr/0015)
   checkSessionsWith(keycloakOn(config) ? idpCheck(pool, config) : null);
   endSessionsWith(keycloakOn(config) ? idpEnd(config) : null);

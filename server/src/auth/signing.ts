@@ -112,6 +112,12 @@ export async function beginSigning(pool: Pool, config: Config, w: Who, s: Statem
   }
   // on a link, the signer is one of the people the company's papers name, when it has given them
   if (!signer.userId) { const signatories = await signersOf(pool, signer.org); return { id, digest, methods: ["name"] as Method[], ...(signatories.length ? { signatories } : {}) }; }
+  // in the sandbox, a session its own sign-in opened (routes/test-sign-in.ts: no Keycloak session behind it) signs as it
+  // signed in, by the sandbox's code, and is recorded so ("sandbox"), never as Keycloak's re-authentication
+  if (config.TEST_SIGN_IN_CODE && signer.sessionId && (await pool.query("select 1 from sessions where id = $1 and kc_refresh is null", [signer.sessionId])).rowCount) {
+    await pool.query("update signatures set state = 'signed', method = 'sandbox', signed_at = now(), evidence = $2 where id = $1 and state = 'pending'", [id, { sandbox: true }]);
+    return { id, digest, methods: ["idp"] as Method[], confirmed: { at, until: new Date(Date.parse(at) + SIGNING_WINDOW * 60_000).toISOString() } };
+  }
   // signed in again for a statement a little while ago, in this same session: this one signs on that, without the password
   // again (an act on an eBL's title always takes its own)
   const recent = TITLE.has(act.name) ? undefined : (await pool.query<{ id: string; evidence: { authTime: number; issuer: string } }>(
@@ -144,7 +150,7 @@ export async function finishSigning(pool: Pool, config: Config, w: Who, id: stri
   if (!signer.userId && row.state === "signed" && row.method === "code" && row.evidence?.codeOf) return { signature: id, method: "code" as const };
   if (proof.method === "idp") {
     if (!signer.userId) throw new HttpError(422, "type_your_name");
-    if (row.state !== "signed" || row.method !== "idp") throw new HttpError(409, "not_signed_yet", "sign in again in the signing window");
+    if (row.state !== "signed" || (row.method !== "idp" && !(row.method === "sandbox" && config.TEST_SIGN_IN_CODE))) throw new HttpError(409, "not_signed_yet", "sign in again in the signing window");
     return { signature: id, method: "idp" as const };
   }
   if (row.state !== "pending") throw new HttpError(404, "no_signature", "start signing again");

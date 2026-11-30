@@ -159,6 +159,11 @@ export const A_AUTH_UI = {
   hidePassword: b("Hide password", "إخفاء كلمة المرور"),
   ifThereSAnAccount: b("If there's an account for that address, a new confirmation link is on its way.", "إن وُجد حساب بهذا العنوان فرابط تأكيد جديد في الطريق."),
   openingTheSignIn: b("Opening the sign-in…", "جارٍ فتح صفحة الدخول…"),
+  // the test platform's own sign-in (server routes/test-sign-in.ts), where its Keycloak is asleep or off
+  testPlatformSignIn: b("Test platform: sign in with the account's e-mail and the test access code.", "منصة الاختبار: سجّلوا الدخول ببريد الحساب ورمز الدخول إلى منصة الاختبار."),
+  testAccessCode: b("Test access code", "رمز الدخول إلى منصة الاختبار"),
+  thatCodeIsnTRight: b("That code isn't right.", "هذا الرمز غير صحيح."),
+  signInWithAPasswordInstead: b("Sign in with a password instead", "الدخول بكلمة المرور بدلاً من ذلك"),
   sendTheLinkAgain: b("Send the link again", "أرسلوا الرابط مجدداً"),
   showPassword: b("Show password", "إظهار كلمة المرور"),
   signInDidnTFinish: b("Sign-in didn't finish. Try again.", "لم يكتمل الدخول. حاولوا مجدداً."),
