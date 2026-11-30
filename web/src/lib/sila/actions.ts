@@ -4113,7 +4113,7 @@ const FINANCING_NAME: Record<Financing, Bi> = {
 /** The bank hears the importer asks it to finance the goods (Sila e-mails no bank that hasn't joined the file). */
 function financingAsked(st: State, s: Shipment, a: Actor) {
   const f = s.financing!, what = FINANCING_NAME[f.kind];
-  addEvent(s, now(), renderBi(s.bank ? msg("history.passOn.1", { actor: { org: s.importer, role: true }, to: { org: s.bank }, theirs: { list: [{ text: what }] } }) : msg("history.financingAsked.own", { imp: { org: s.importer }, what: { text: what } }), { st }), nameOf(st, a), "applicant");
+  addEvent(s, now(), renderBi(s.bank ? msg("history.passOn.1", { actor: { org: s.importer, role: true }, to: { org: s.bank }, theirs: { list: [{ text: what }] } }) : msg("history.financingAsked.own", { imp: { org: s.importer }, what: { text: what } }), { st, s }), nameOf(st, a), "applicant");
   if (s.bank && remindable(st, s, s.bank)) tell(st, "financing.asked", { s, bank: s.bank, what });
 }
 
