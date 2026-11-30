@@ -668,9 +668,10 @@ export const presentedSetOf = (st: Partial<Pick<State, "bankSets">>, s: Shipment
  * documents you can, and ask … to have the credit amended for the rest" and the card "Correct the document, and ask …
  * to have the credit amended for the rest" (manual run E5, F36).
  */
-export function heldNext(held: { credit?: boolean }[], buyer: Bi): Bi {
-  return held.every((r) => r.credit) ? renderBi(msg("lead.planOf.748", { name: { text: buyer } }))
-    : held.some((r) => r.credit) ? renderBi(msg("lead.planOf.749", { name: { text: buyer } }))
+export function heldNext(held: { credit?: boolean }[], st: Pick<State, "orgs">, buyer: string | undefined): Bi {
+  const name = { org: buyer ?? "", or: msg("part.buyer") };
+  return held.every((r) => r.credit) ? renderBi(msg("lead.planOf.748", { name }), { st })
+    : held.some((r) => r.credit) ? renderBi(msg("lead.planOf.749", { name }), { st })
     : renderBi(msg("lead.planOf.750"));
 }
 
@@ -704,7 +705,7 @@ export function presentToBankWords(st: Pick<State, "orgs" | "docs" | "bankSets">
       : !lc && !s.collectionTerms ? b("They go to the bank with your collection instruction, once you give it.", "تُرسل إلى البنك مع تعليمات التحصيل بعد أن تعطوها.")
       : renderBi(msg("bank.set.eachGoes", { lc: { key: lc ? "yes" : "no" }, ref: { code: ref ?? "" }, last: { date: last } })),
     // held by the pre-check: correct, have the credit amended, or present them as they are (the bank decides)
-    heldWhat: held.length ? heldNext(held, buyer) : undefined,
+    heldWhat: held.length ? heldNext(held, st, s.importer) : undefined,
     button: !lc ? held.length ? (eblGoes ? b("Send them as they are, with the eBL", "أرسلوها كما هي مع سند الشحن الإلكتروني") : b("Send them as they are", "أرسلوها كما هي"))
         : eblGoes ? renderBi(msg("bank.presentToBankWords.4", { named, bank: { org: s.bank ?? "" } }), { st }) : renderBi(msg("bank.presentToBankWords.5", { named, bank: { org: s.bank ?? "" } }), { st })
       : held.length ? (eblGoes ? b("Present them as they are, with the eBL", "قدّموها كما هي مع سند الشحن الإلكتروني") : b("Present them as they are", "قدّموها كما هي"))
@@ -1135,9 +1136,9 @@ const partyBi = (st: Pick<State, "orgs">, id: string): Bi & { org?: string } => 
  * given to the carrier's agent for it (`other`: the party the seller named after its collection went unpaid). */
 export function releaseHow(st: Pick<State, "orgs" | "docs">, s: Shipment, p?: string, other?: string): Bi {
   const imp = other ? b(other, other) : partyBi(st, s.importer), agent = s.agent ? partyBi(st, s.agent) : undefined, tr = transportDoc(st as never, s);
-  const you = { key: !other && p === s.importer ? "yes" : "no" }, forI = fragment(msg("notice.release.for", { you, imp: { text: imp } }));
+  const you = { key: !other && p === s.importer ? "yes" : "no" }, forI = msg("notice.release.for", { you, imp: { text: imp } });
   return (tr ? orderBill(tr, s) : billOfTitle(s)) ? fragment(msg("notice.release.how", { endorsed: { key: "yes" }, bill: { docType: "BL" }, you, imp: { text: imp }, agentYou: { key: "no" }, agent: { text: b("", "") } }))
-    : agent ? fragment(msg("notice.release.how", { endorsed: { key: "no" }, bill: { docType: "BL" }, you, imp: { text: imp }, agentYou: { key: p === s.agent ? "yes" : "no" }, agent: { text: agent } })) : fragment(msg("act.bankReleased.2", { forI: { text: forI } }));
+    : agent ? fragment(msg("notice.release.how", { endorsed: { key: "no" }, bill: { docType: "BL" }, you, imp: { text: imp }, agentYou: { key: p === s.agent ? "yes" : "no" }, agent: { text: agent } })) : fragment(msg("act.bankReleased.2", { forI: { msg: forI } }));
 }
 
 /** What the seller hears of the bank the importer named for its collection: what comes first, and what goes to it then
