@@ -534,7 +534,7 @@ function consignedToBank(st: State, s: Shipment, bank: string) {
   const title = fileTitle(s, renderBi(msg("title.consignedToBank.1", { what: { text: what, noun: true }, nm: { org: bank } }), { st }));
   const line = ok
     ? b("It need not take delivery of them without its agreement. It agrees by taking on the collection, then releases them once paid.", "ولا يلزمه استلامها دون موافقته. ويوافق بقبوله التحصيل، ثم يفرج عنها بعد السداد.")
-    : renderBi(msg("act.consigned.notCollecting", { declined: { key: declined ? "yes" : "no" }, named: { text: orgName(st, s.bank || s.importer) }, nm: { text: nm } }));
+    : renderBi(msg("act.consigned.notCollecting", { declined: { key: declined ? "yes" : "no" }, named: { org: s.bank || s.importer }, nm: { text: nm } }), { st });
   tell(st, "goods.consignedToBank", { s, title, line, agreed: ok });
 }
 
@@ -990,7 +990,7 @@ export function recheckFiles(st: State, _a: Actor): number {
 /** A company that registers with its papers works once they are on its account (policy: papersMissing). */
 function needPapers(st: State, org: string) {
   const missing = papersMissing(st, org);
-  const said = renderBi(msg("register.papersMissing", { org: { text: orgName(st, org) }, docs: { list: missing.map((t) => ({ docType: t })), join: "bare" } }), { st });
+  const said = renderBi(msg("register.papersMissing", { org: { org }, docs: { list: missing.map((t) => ({ docType: t })), join: "bare" } }), { st });
   need(!missing.length, "papers_missing", said.en, said.ar);
 }
 
@@ -2859,7 +2859,7 @@ export function answerOrder(st: State, a: Actor, shipId: string, accept: boolean
   // under Murabaha the purchase is made through the importer's bank once it agrees: accepted before then, subject to it
   // (the owner, 3 November)
   const subject = accept && s.financing?.kind === "murabaha" && !s.financing.answer?.granted
-    ? fragment(msg("act.subjectToFinancing", { named: { key: s.bank ? "yes" : "no" }, bank: { text: orgName(st, s.bank), owns: true }, imp: { text: orgName(st, s.importer), owns: true } })) : b("", "");
+    ? fragment(msg("act.subjectToFinancing", { named: { key: s.bank ? "yes" : "no" }, bank: { org: s.bank ?? "", owns: true }, imp: { org: s.importer, owns: true } }), { st }) : b("", "");
   addEvent(s, t, accept ? renderBi(msg("history.answerOrder.1", { sup: { org: a.org }, subject: { text: subject } }), { st }) : renderBi(msg("history.answerOrder.2", { sup: { org: a.org }, why: { code: `${why}` } }), { st }), nameOf(st, a));
   // (accepted, they hear it from the act table: order.accept)
   if (!accept) tell(st, "order.declinedTold", { s, title, body });
@@ -4648,8 +4648,7 @@ export function answerWaiver(st: State, a: Actor, shipId: string, setId: string,
   need(a.org !== s.importer || set.acts?.at(-1)?.kind !== "discrepant" || set.waiver || ["holding", "waiver"].includes(disposal ?? ""), "not_held", `${orgName(st, set.to ?? "").en} isn't holding the documents for your waiver: ${lowerFirst(DISPOSAL[disposal ?? "returning"].en)}`, `لا يحتفظ ${orgName(st, set.to ?? "").ar} بالمستندات لتنازلكم: ${DISPOSAL[disposal ?? "returning"].ar}`);
   need(canAnswerWaiver(st, s, a, set), "not_now", "Only the applicant answers its bank's refusal, once", "لا يجيب على رفض البنك إلا طالب الاعتماد، مرة واحدة");
   set.waiver = { waive, at: now(), by: a.person };
-  const bank = orgName(st, set.to!);
-  addEvent(s, now(), renderBi(msg("act.waiverAnswered", { waive: { key: waive ? "yes" : "no" }, org: { text: orgName(st, a.org) }, set: { code: set.id }, bank: { text: bank } })), nameOf(st, a), "applicant");
+  addEvent(s, now(), renderBi(msg("act.waiverAnswered", { waive: { key: waive ? "yes" : "no" }, org: { org: a.org }, set: { code: set.id }, bank: { org: set.to! } }), { st }), nameOf(st, a), "applicant");
   // (the bank hears it, and the presenter: its documents are taken up or come back, or it presents corrected ones; told
   // from the act's row, act-words.ts waiverNews)
   audit(st, a, "trade", renderBi(msg("audit.answerWaiver.1", { set: { code: set.id }, waive: { key: waive ? "yes" : "no" } })));

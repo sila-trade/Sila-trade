@@ -267,7 +267,7 @@ describe("the history names the documents sent inside its sentence, each in lowe
   });
   it("a company's papers still to add: \"…: commercial registration certificate, …\"", async () => {
     const { renderBi, msg } = await import("@core/msg");
-    const said = renderBi(msg("register.papersMissing", { org: { text: { en: "Gulf Horizon Trading", ar: "الأفق" } }, docs: { list: [{ docType: "CR" }, { docType: "IL" }], join: "bare" } }), { st });
+    const said = renderBi(msg("register.papersMissing", { org: { org: "gulf" }, docs: { list: [{ docType: "CR" }, { docType: "IL" }], join: "bare" } }), { st });
     expect(said.en).toMatch(/^Gulf Horizon Trading hasn't finished registering: [a-z]/);
     expect(said.en).not.toMatch(/: [A-Z]/);
   });
