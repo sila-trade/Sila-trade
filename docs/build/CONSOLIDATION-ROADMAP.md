@@ -54,6 +54,10 @@ those named on purpose; `scripts/check.sh`; the release run. A guard ratchets ea
    under a credit and the goods instruction always fall back in the walks though their rows have words (to trace walk
    by walk), the collection sent to a bank that is itself the actor (the table never tells the actor), and the rest
    sometimes (a corrected document after its act is done, a bank's act to a party the row doesn't name).
+   Traced (30 November): the bank's advice under a credit falls back because the importer's next step (importer.honour)
+   opens with it, an act the command opens with its own words; those words are the same formula as the act table's
+   (bank-words.ts adviceNoticeWords), told through the event table, so no text varies. Moving it would change only which
+   table sends it.
 3. **Every history line from the catalogue (core).** The 42 history lines with hand-written words become messages; then
    each act's history line comes from its row's done form (who, the act, its reference), as its notice does. End: a
    guard refuses `addEvent` with words of its own.
