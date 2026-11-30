@@ -4107,7 +4107,7 @@ const FINANCING_NAME: Record<Financing, Bi> = {
 /** The bank hears the importer asks it to finance the goods (Sila e-mails no bank that hasn't joined the file). */
 function financingAsked(st: State, s: Shipment, a: Actor) {
   const f = s.financing!, what = FINANCING_NAME[f.kind];
-  addEvent(s, now(), renderBi(s.bank ? msg("history.passOn.1", { actor: { org: s.importer, role: true }, to: { org: s.bank }, theirs: { list: [{ text: what }] } }) : msg("history.financingAsked.own", { imp: { org: s.importer }, what: { text: what } }), { st, s }), nameOf(st, a), "applicant");
+  addEvent(s, now(), renderBi(s.bank ? msg("history.passOn.1", { actor: { org: s.importer, role: true }, to: { org: s.bank }, theirs: { list: [{ text: what }] } }) : msg("history.financingAsked.own", { imp: { org: s.importer }, what: { msg: msg("word.financing", { kind: { key: f.kind } }) } }), { st, s }), nameOf(st, a), "applicant");
   if (s.bank && remindable(st, s, s.bank)) tell(st, "financing.asked", { s, bank: s.bank, what });
 }
 
@@ -4144,11 +4144,12 @@ export function answerFinancing(st: State, a: Actor, shipId: string, granted: bo
   // granted, recorded by the importer: once it has added the bank's letter, seen by the importer and its bank only (the
   // owner, 3 November)
   need(!granted || a.org !== s.importer || s.docs.some((id) => st.docs[id]?.type === "FINLETTER" && st.docs[id].submittedBy === a.org), "no_letter", "Add the bank's letter granting it first", "أضيفوا أولاً خطاب البنك بمنحه");
-  const f = s.financing!, bank = orgName(st, s.bank), what = FINANCING_NAME[f.kind];
+  const f = s.financing!, bank = orgName(st, s.bank);
   f.answer = { granted, ref: theirs, at: t, by: a.person, recordedBy: a.org, ...(granted && due ? { due: new Date(due).toISOString() } : {}), ...(!granted ? { reason: reason.trim().slice(0, 300) } : {}) };
-  const by = a.org === s.importer ? fragment(msg("act.answerFinancing.1", { imp: { org: s.importer } }), { st }) : b("", "");
-  addEvent(s, t, granted ? renderBi(due ? msg("history.answerFinancing.grantedDue", { bank: { org: s.bank ?? "" }, what: { text: what }, ref: { code: refIn(theirs) }, until: { key: f.kind === "murabaha" ? "murabaha" : "loan" }, due: { date: due }, by: { text: by } }) : msg("history.answerFinancing.granted", { bank: { org: s.bank ?? "" }, what: { text: what }, ref: { code: refIn(theirs) }, by: { text: by } }), { st })
-    : renderBi(msg("history.answerFinancing.1", { bank: { org: s.bank ?? "" }, what: { text: what }, theirs: { code: `${refIn(theirs)}` }, trim: { code: `${reason.trim()}` }, by: { text: by } }), { st }), nameOf(st, a), "applicant");
+  const recorder = msg("act.answerFinancing.1", { imp: { org: s.importer } });
+  const financing = msg("word.financing", { kind: { key: f.kind } });
+  addEvent(s, t, granted ? renderBi(due ? msg("history.answerFinancing.grantedDue", { bank: { org: s.bank ?? "" }, what: { msg: financing }, ref: { code: refIn(theirs) }, until: { key: f.kind === "murabaha" ? "murabaha" : "loan" }, due: { date: due }, by: { msg: recorder }, recorded: { key: a.org === s.importer ? "yes" : "no" } }) : msg("history.answerFinancing.granted", { bank: { org: s.bank ?? "" }, what: { msg: financing }, ref: { code: refIn(theirs) }, by: { msg: recorder }, recorded: { key: a.org === s.importer ? "yes" : "no" } }), { st })
+    : renderBi(msg("history.answerFinancing.1", { bank: { org: s.bank ?? "" }, what: { msg: financing }, theirs: { code: `${refIn(theirs)}` }, trim: { code: `${reason.trim()}` }, by: { msg: recorder }, recorded: { key: a.org === s.importer ? "yes" : "no" } }), { st }), nameOf(st, a), "applicant");
   // (the importer hears its bank's answer from the act table: financing.answer)
   audit(st, a, wsOf(st, a.org), renderBi(msg("audit.answerFinancing.1", { id: { code: `${s.id}` }, theirs: { code: `${refIn(theirs)}` } })));
   // under Murabaha, the order the supplier accepted subject to the bank's financing now stands firm: the purchase is made
