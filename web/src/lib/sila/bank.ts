@@ -1,6 +1,6 @@
 import { counted, msg, renderBi, fragment, edged } from "./msg";
 import { type Bi, listBi, lowerFirst, listIn } from "../i18n";
-import { CARRIAGE_TYPES, DOC_GROUPS, docOn, incotermOf, ORIGINAL_CERTS, PAPER_TYPES, POSTS, sellerCarries, TRANSPORT_ITEMS } from "./catalog";
+import { CARRIAGE_TYPES, DOC_GROUPS, docOn, incotermOf, type OnFile, ORIGINAL_CERTS, PAPER_TYPES, POSTS, sellerCarries, TRANSPORT_ITEMS } from "./catalog";
 import { addDays, asksOf, bankDocsFor, CHECK, creditBank, creditCallsFor, creditDoc, DAY, docOf, drawnElsewhere, insuranceAgainst, insuranceDoc, isDeclared, land, leavesFrom, madeOutTo, meant, orderBill, owedBy, shippedOn } from "./engine";
 import { financeable, throughBanks, SHORTS, type Advice, type BankActKind, type BankSet, type ChecklistItem, type Disposal, type Doc, type DocType, type Shipment, type Short, type State, type UnpaidInstruction } from "./types";
 import { fmtAmount, fmtMoney, kwDay, kwDays } from "../format";
@@ -630,11 +630,10 @@ export const money = (currency: string, n: number) => fmtMoney(n, currency, "en"
  */
 export const financedBy = (s: Pick<Shipment, "payment" | "collection"> & Partial<Pick<Shipment, "financing">>) =>
   financeable(s) && s.financing?.answer?.granted ? s.financing.kind : undefined;
-export const requestName = (s: Pick<Shipment, "payment" | "collection"> & Partial<Pick<Shipment, "financing">>): Bi => {
-  const fin = financedBy(s);
-  return fin === "murabaha" ? b("Murabaha contract", "عقد المرابحة") : fin === "trust_receipt" ? b("trust receipt", "إيصال الأمانة")
-    : s.payment === "cad" && s.collection === "da" ? b("request for acceptance", "طلب القبول") : b("request for payment", "طلب السداد");
-};
+/** The bank's request as a sentence names it (lower case in English), named as the file names the document (docOn):
+ * its Murabaha contract or trust receipt where it financed the goods, its request for acceptance under documents against
+ * acceptance, else its request for payment. */
+export const requestName = (s: OnFile): Bi => { const d = docOn(s, "BANKADV", "short"); return { en: lowerFirst(d.en), ar: d.ar }; };
 /**
  * The day a bank's request asks to pay or accept by, as the request prints it: said as passed once it has, never
  * refused (the owner, 31 October: a past day is flagged, no judgement for the parties). " by 23 Oct 2026".
