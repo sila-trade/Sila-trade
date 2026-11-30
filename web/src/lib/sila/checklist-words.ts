@@ -108,8 +108,7 @@ export const askForWords = (st: Pick<State, "orgs">, by: string | undefined): Bi
 /** Asking each company a document good to add would come from (several suppliers, each for its own goods). */
 export const askEachForWords = (st: Pick<State, "orgs">, by: string[]): Bi => {
   if (by.length < 2) return askForWords(st, by[0]);
-  const names = listBi(by.map((o) => short(st, o, b("the supplier", "المورد"))));
-  return renderBi(msg("checklist.askEachForWords.1", { names: { text: names } }));
+  return renderBi(msg("checklist.askEachForWords.1", { names: { list: by.map((o) => ({ org: o, or: msg("part.supplier") })) } }), { st });
 };
 /** Taking an invoice not sent yet off the file. */
 export const dropInvoiceWords = (n: string | number): Bi => renderBi(msg("checklist.dropInvoiceWords.1", { n: { code: `${n}` } }));
