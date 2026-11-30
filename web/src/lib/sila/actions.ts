@@ -1189,12 +1189,12 @@ function askSupplier(st: State, s: Shipment, a: Actor) {
   const dealFirst = proformaPending(s) && !fabricating();
   // (the order comes first: the supplier reads it, and is asked for its proforma once it accepts it)
   const ordered = orderAwaited(s);
-  const head = fragment(msg("act.askSupplier.head", { ordered: { key: ordered ? "yes" : "no" }, sup: { org: s.exporter }, pro: { docType: "PROFORMA" } }), { st });
+  const said = msg("act.askSupplier.head", { ordered: { key: ordered ? "yes" : "no" }, sup: { org: s.exporter }, pro: { docType: "PROFORMA" } }), head = fragment(said, { st });
   if (underCredit) addEvent(s, now(), renderBi(msg("history.askSupplier.1", { credit: { docType: "LC" }, head: { text: head } }), { st, s }), nameOf(st, a));
-  if (inAdvance) addEvent(s, now(), renderBi(msg("history.askSupplier.2", { head: { text: head } })), nameOf(st, a));
+  if (inAdvance) addEvent(s, now(), renderBi(msg("history.askSupplier.2", { head: { msg: said } }), { st }), nameOf(st, a));
   if (dealFirst) addEvent(s, now(), s.payment === "cad"
-    ? renderBi(msg("history.askSupplier.3", { head: { text: head } }))
-    : renderBi(msg("history.askSupplier.4", { head: { text: head } })), nameOf(st, a));
+    ? renderBi(msg("history.askSupplier.3", { head: { msg: said } }), { st })
+    : renderBi(msg("history.askSupplier.4", { head: { msg: said } }), { st }), nameOf(st, a));
   const owed = s.checklist.filter((i) => i.owner === s.exporter && isOpen(i) && (!underCredit || BEFORE_PAYMENT.includes(i.type)) && (!inAdvance || BEFORE_PAYMENT.includes(i.type)) && (!dealFirst || i.type === "PROFORMA")).map((i) => i.key);
   if (!owed.length) return;
   requestOf(st, s, s.exporter, s.importer, owed);
@@ -2051,7 +2051,7 @@ export function askLine(st: State, a: Actor, shipId: string, line: string | NewP
   const ebl = s.billKind === "ebl";
   const act = ebl ? b("issue", "إصدار") : b("send", "إرسال");
   tell(st, "line.asked", { s, to: id, by: a.org, act, ebl: !!ebl, order: order ? (hasArrived(s) ? "now" : "later") : "none", asks: ebl ? [] : s.checklist.filter((i) => i.owner === id && isOpen(i)).map((i) => i.key) });
-  addEvent(s, now(), renderBi(msg("history.askLine.1", { id: { org: id }, act: { text: act }, billOn: { docType: billType(s) } }), { st, s }), nameOf(st, a));
+  addEvent(s, now(), renderBi(msg("history.askLine.1", { id: { org: id }, act: { key: ebl ? "issue" : "send" }, billOn: { docType: billType(s) } }), { st, s }), nameOf(st, a));
   tellParties(st, s, [a.org, id], ebl ? fileTitle(s, renderBi(msg("title.askLine.1", { billOn: { docType: billType(s) }, id: { org: id } }), { st, s }))
     : fileTitle(s, renderBi(msg("title.askLine.2", { billOn: { text: billOn(s) }, id: { org: id } }), { st })), msg("notice.askLine.2", { org: { org: a.org } }));
 }
@@ -4623,8 +4623,8 @@ export function answerAmendment(st: State, a: Actor, shipId: string, docId: stri
   need(canAnswerAmendment(st, s, a, docId), "not_now", "Only the credit's beneficiary answers an amendment still open", "لا يجيب على التعديل المفتوح إلا المستفيد من الاعتماد");
   const d = st.docs[docId], am = d.amendment!;
   d.amendment = { ...am, state: accept ? "accepted" : "rejected", at: now(), by: a.person };
-  const said = fragment(msg("word.amendmentAnswered", { a: { key: accept ? "yes" : "no" } }));
-  addEvent(s, now(), renderBi(msg("history.answerAmendment.1", { credit: { docType: "LC", short: true }, org: { org: a.org }, said: { text: said }, no: { code: `${am.no}` }, number: { code: `${d.number}` } }), { st, s }), nameOf(st, a), "banks");
+  const answered = msg("word.amendmentAnswered", { a: { key: accept ? "yes" : "no" } }), said = fragment(answered);
+  addEvent(s, now(), renderBi(msg("history.answerAmendment.1", { credit: { docType: "LC", short: true }, org: { org: a.org }, said: { msg: answered }, no: { code: `${am.no}` }, number: { code: `${d.number}` } }), { st, s }), nameOf(st, a), "banks");
   if (accept) { recheck(st, s); applyCredit(st, s); }
   // the issuing bank and the applicant, and the bank that advised it to the beneficiary (UCP 600, Art. 9(d), 10(c))
   for (const p of [...new Set([d.submittedBy, s.importer, ...(s.sellerBank ? [s.sellerBank] : [])])].filter((x) => !!st.orgs[x]))
@@ -4859,13 +4859,13 @@ export function recordGuarantee(st: State, a: Actor, shipId: string, ref: string
   need(!on || (!Number.isNaN(Date.parse(on)) && kwDay(on) <= kwDay(t) && kwDay(on) >= bankActFrom(st, s)), "bad_day", `Give the day the bank issued it: from ${fmtDate(bankActFrom(st, s), "en")} to today`, `أدخلوا يوم إصدار البنك له: من ${fmtDate(bankActFrom(st, s), "ar")} إلى اليوم`);
   const day = on ? new Date(on).toISOString() : t;
   s.guarantee = { ...(s.bank ? { bank: s.bank } : {}), ref: theirs, on: day, at: t, by: a.person };
-  const imp = orgName(st, a.org), bank = s.bank ? orgName(st, s.bank) : fragment(msg("lead.planOf.89", { owns: { text: imp, owns: true } }));
+  const imp = orgName(st, a.org), bankOr = msg("lead.planOf.89", { owns: { org: a.org, owns: true } }), bank = s.bank ? orgName(st, s.bank) : fragment(bankOr, { st });
   const agent = s.agent ? orgName(st, s.agent) : agentOf(st, s);
   // under Murabaha the importer takes delivery as the bank's agent, the goods the bank's until it sells them (the owner, 3 November)
   const murabahaAgent = s.financing?.kind === "murabaha" && s.financing.answer?.granted && !s.financing.sold
-    ? fragment(msg("act.recordGuarantee.2", { imp: { org: a.org }, bank: { text: bank, owns: true } }), { st }) : b("", "");
+    ? fragment(msg("act.recordGuarantee.2", { imp: { org: a.org }, bank: { org: s.bank ?? "", owns: true, or: bankOr } }), { st }) : b("", "");
   addEvent(s, t, renderBi(msg("history.recordGuarantee", { imp: { org: a.org }, bank: { text: bank, owns: true }, day: { date: day }, ref: { code: refIn(theirs) }, named: { key: s.agent ? "yes" : "no" }, agent: { org: s.agent ?? "", role: true }, agentRole: { text: agent }, order: { docType: "DO" }, murabaha: { text: murabahaAgent } }), { st, s }), nameOf(st, a), "banks");
-  audit(st, a, "trade", renderBi(msg("audit.recordGuarantee.1", { bank: { text: bank, owns: true }, id: { code: `${s.id}` }, theirs: { code: `${refIn(theirs)}` } })));
+  audit(st, a, "trade", renderBi(msg("audit.recordGuarantee.1", { bank: { org: s.bank ?? "", owns: true, or: bankOr }, id: { code: `${s.id}` }, theirs: { code: `${refIn(theirs)}` } }), { st }));
   // the agent issues the delivery order against it, and the broker collects it there (the broker isn't told which bank)
   tell(st, "guarantee.recorded", { s, importer: a.org, bankNamed: !!s.bank, bankName: bank, impName: imp, theirs, ref: refIn(theirs) });
 }
@@ -4880,7 +4880,7 @@ export function returnGuarantee(st: State, a: Actor, shipId: string) {
   need(canReturnGuarantee(st, s, a), "not_now", "Recorded once, by the importer or the shipping agent, after the delivery order against the guarantee and once the bank has released the original bills", "يُسجَّل مرة واحدة، من المستورد أو الوكيل الملاحي، بعد إذن التسليم مقابل الضمان وبعد إفراج البنك عن أصول سند الشحن");
   const g = s.guarantee!, t = now();
   g.back = { at: t, by: a.person };
-  const imp = orgName(st, s.importer), bank = g.bank ? orgName(st, g.bank) : fragment(msg("lead.planOf.89", { owns: { text: imp, owns: true } }));
+  const imp = orgName(st, s.importer), bank = g.bank ? orgName(st, g.bank) : fragment(msg("lead.planOf.89", { owns: { org: s.importer, owns: true } }), { st });
   const agent = s.agent ? orgName(st, s.agent) : agentOf(st, s);
   addEvent(s, t, renderBi(msg("history.returnGuarantee.1", { bill: { docType: "BL" }, agent: { text: agent }, bank: { text: bank, owns: true }, ref: { code: `${refIn(g.ref)}` }, imp: { org: s.importer } }), { st, s }), nameOf(st, a), "banks");
   audit(st, a, wsOf(st, a.org), renderBi(msg("audit.returnGuarantee.1", { bill: { docType: "BL" }, id: { code: `${s.id}` }, ref: { code: `${refIn(g.ref)}` } }), { st, s }));
@@ -4900,9 +4900,9 @@ export function returnGuaranteeToBank(st: State, a: Actor, shipId: string) {
   need(canReturnGuaranteeToBank(st, s, a), "not_now", "Only the importer records the shipping guarantee returned to its bank, once, after the shipping agent gave it back", "لا يسجّل إعادة الضمان الملاحي إلى البنك إلا المستورد، مرة واحدة، بعد أن يعيده الوكيل الملاحي");
   const g = s.guarantee!, t = now();
   g.returned = { at: t, by: a.person };
-  const imp = orgName(st, s.importer), bank = g.bank ? orgName(st, g.bank) : fragment(msg("lead.planOf.89", { owns: { text: imp, owns: true } }));
-  addEvent(s, t, renderBi(msg("history.returnGuaranteeToBank.1", { imp: { org: s.importer }, bank: { text: bank, owns: true }, ref: { code: `${refIn(g.ref)}` } }), { st }), nameOf(st, a), "banks");
-  audit(st, a, "trade", renderBi(msg("audit.returnGuaranteeToBank.1", { bank: { text: bank }, id: { code: `${s.id}` }, ref: { code: `${refIn(g.ref)}` } })));
+  const bankOr = msg("lead.planOf.89", { owns: { org: s.importer, owns: true } });
+  addEvent(s, t, renderBi(msg("history.returnGuaranteeToBank.1", { imp: { org: s.importer }, bank: { org: g.bank ?? "", owns: true, or: bankOr }, ref: { code: `${refIn(g.ref)}` } }), { st }), nameOf(st, a), "banks");
+  audit(st, a, "trade", renderBi(msg("audit.returnGuaranteeToBank.1", { bank: { org: g.bank ?? "", or: bankOr }, id: { code: `${s.id}` }, ref: { code: `${refIn(g.ref)}` } }), { st }));
   // (the bank hears it from the act table: guarantee.toBank)
 }
 
@@ -4915,8 +4915,7 @@ export function cancelGuarantee(st: State, a: Actor, shipId: string) {
   need(canCancelGuarantee(st, s, a), "not_now", "Only the bank that issued the shipping guarantee records it cancelled, once, after an original bill of lading was handed in in its place", "لا يسجّل إلغاء الضمان الملاحي إلا البنك الذي أصدره، مرة واحدة، بعد تسليم أصل من سند الشحن بدلاً منه");
   const g = s.guarantee!, t = now();
   g.cancelled = { at: t, by: a.person };
-  const bank = orgName(st, g.bank!);
-  addEvent(s, t, renderBi(msg("history.cancelGuarantee.1", { bank: { text: bank }, ref: { code: `${refIn(g.ref)}` } })), nameOf(st, a), "banks");
+  addEvent(s, t, renderBi(msg("history.cancelGuarantee.1", { bank: { org: g.bank! }, ref: { code: `${refIn(g.ref)}` } }), { st }), nameOf(st, a), "banks");
   audit(st, a, wsOf(st, a.org), renderBi(msg("audit.cancelGuarantee.1", { id: { code: `${s.id}` }, ref: { code: `${refIn(g.ref)}` } })));
   // (the importer hears it from the act table: guarantee.cancel)
 }
