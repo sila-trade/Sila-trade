@@ -1,6 +1,5 @@
 import { countOf, msg, renderBi, fragment, counted } from "./msg";
 import { type Bi, listBi } from "../i18n";
-import { fmtDate } from "../format";
 import { agencyChecks, agencyScope, BOOKING, checkSummary, finalFor, outcomeName, pathName, PLACES, regimeOf, releaseOf, type AgencyCheck } from "./agency";
 import { againName, DOC, POSTS, reissuedByIssuer } from "./catalog";
 import { hasArrived, isOpen } from "./engine";
@@ -12,7 +11,6 @@ import type { AgencyPath, AgencySample, AgencySide, DocType, Line, Measure, Org,
 // owner, 5 November: every sentence about a file is a function in the core, the screens lay it out).
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
-const on = (iso: string) => b(fmtDate(iso, "en"), fmtDate(iso, "ar"));
 const NO_NAME = b("", "");
 
 /** A plan's short name, the part before its conditions ("Release; sample if…" → "Release"). */
@@ -134,8 +132,7 @@ export function agencyViewWords(s: Shipment, now: number | string): Bi {
   const filed = s.declaration.finalNo ?? s.declaration.tempNo;
   if (filed) return renderBi(msg("agency.agencyViewWords.1", { filed: { code: `${filed}` } }));
   if (!s.eta) return b("Arrival date not known yet", "لم يُعرف موعد الوصول بعد");
-  const d = on(s.eta);
-  return hasArrived(s, now) ? renderBi(msg("agency.agencyViewWords.2", { d: { text: d } })) : renderBi(msg("agency.agencyViewWords.3", { d: { text: d } }));
+  return hasArrived(s, now) ? renderBi(msg("agency.agencyViewWords.2", { d: { date: s.eta } })) : renderBi(msg("agency.agencyViewWords.3", { d: { date: s.eta } }));
 }
 /** Who records the agency's decision: the broker or the importer, from its notice; once recorded, who did. */
 export function decisionRecordWords(st: Pick<State, "orgs">, s: Shipment, rec?: { org?: string }): Bi {
@@ -172,7 +169,7 @@ export const liftedWords = (lifted: NonNullable<Measure["lifted"]>): Bi => lifte
   : fragment(msg("agency.liftedWords.1", { at: { date: lifted.at } }));
 
 /** The days the agency waits before its backstop: set, or the default. */
-export const backstopSetWords = (days: number, dflt: number): Bi => renderBi(msg("agency.backstopSetWords.1", { days: { n: days }, dflt: { code: `${dflt}` } }));
+export const backstopSetWords = (days: number, dflt: number): Bi => renderBi(msg("agency.backstopSetWords.1", { days: { n: days }, dflt: { n: dflt } }));
 export const backstopDefaultWords = (dflt: number): Bi => renderBi(msg("agency.backstopDefaultWords.1", { count: counted("day", dflt) }));
 /** The terms of sale, with their named place. */
 export const termsOfSaleWords = (terms: Bi): Bi => renderBi(msg("agency.termsOfSaleWords.1", { terms: { text: terms } }));

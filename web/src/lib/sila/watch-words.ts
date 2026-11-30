@@ -15,12 +15,12 @@ export const linesChangedWords = (n: number): Bi => fragment(msg("watch.linesCha
 export const moreAtSourceWords = (n: number): Bi => fragment(msg("watch.moreAtSourceWords.1", { n: { n: n } }));
 /** How often the watcher reads its sources (every N hours, or days, or a day, or a week). */
 export function readEveryWords(hours: number): Bi {
-  const every = fragment(msg("watch.every", { unit: { key: hours === 168 ? "week" : hours % 24 === 0 ? "day" : "hour" }, n: { n: hours % 24 === 0 ? hours / 24 : hours } }));
-  return renderBi(msg("watch.readEveryWords.1", { every: { text: every } }));
+  const every = msg("watch.every", { unit: { key: hours === 168 ? "week" : hours % 24 === 0 ? "day" : "hour" }, n: { n: hours % 24 === 0 ? hours / 24 : hours } });
+  return renderBi(msg("watch.readEveryWords.1", { every: { msg: every } }));
 }
 /** What a read found: the sources that changed, and those that couldn't be read. */
 export const readFoundWords = (changed: number, failed: number): Bi => {
-  const c = changed ? fragment(msg("watch.readFoundWords.1", { changed: { code: `${changed}` } })) : b("Nothing changed", "لم يتغيّر شيء");
+  const c = changed ? fragment(msg("watch.readFoundWords.1", { changed: { n: changed } })) : b("Nothing changed", "لم يتغيّر شيء");
   return failed ? fragment(msg("watch.readFoundWords.2", { c: { text: c }, failed: { code: `${failed}` } })) : c;
 };
 /** What the reviewer decided on a change: no change to the rules, a ban recorded, or the rules it touches. */

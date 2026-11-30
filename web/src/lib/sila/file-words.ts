@@ -110,7 +110,7 @@ export function partyLinkWords(st: Pick<State, "orgs">, r: { to: string; opened?
     seesWhat: renderBi(msg("fileWords.partyLinkWords.1", { n: { org: r.to } }), { st }) };
 }
 /** How many of the documents a party uses it has been sent. */
-export const sentCountWords = (n: number, of: number): Bi => fragment(msg("fileWords.partyLinkWords.2", { n: { code: `${n}` }, same: { code: `${of}` } }));
+export const sentCountWords = (n: number, of: number): Bi => fragment(msg("fileWords.partyLinkWords.2", { n: { n }, same: { n: of } }));
 
 /** A paper bill sent back for correction once its originals were out (file-view.tsx OriginalsBackCard). */
 export function originalsBackWords(st: Pick<State, "orgs">, s: Shipment) {

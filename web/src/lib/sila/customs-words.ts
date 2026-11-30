@@ -65,7 +65,7 @@ export function packWords(st: Pick<State, "orgs">, s: Shipment, { arrived, revie
   };
 }
 /** How many of the file's documents are in. */
-export const docsInWords = (done: number, total: number): Bi => fragment(msg("fileWords.partyLinkWords.2", { n: { code: `${done}` }, same: { code: `${total}` } }));
+export const docsInWords = (done: number, total: number): Bi => fragment(msg("fileWords.partyLinkWords.2", { n: { n: done }, same: { n: total } }));
 /** The officer's ask (questions.tsx): a question in words, or with it the documents picked (askDocuments). */
 export const askSendWords = (n: number): Bi => (n === 0 ? b("Send", "أرسلوا") : n === 1 ? b("Ask for this document", "اطلبوا هذا المستند")
   : renderBi(msg("customs.askThese", { n: { n } })));

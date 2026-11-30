@@ -59,12 +59,12 @@ export const ratesWords = (date: string): Bi => renderBi(msg("goods.codesConfirm
 
 /** The file's checks, counted (checks.tsx): what failed, what to note, what passed, what waits for documents. */
 export function checksCountWords({ fails, warns, passed, waiting }: { fails: number; warns: number; passed: number; waiting: number }): Bi {
-  const head = fails ? fragment(msg("goods.checksCountWords.1", { fails: { code: `${fails}` } })) : warns ? fragment(msg("goods.checksCountWords.2", { warns: { code: `${warns}` } })) : waiting ? fragment(msg("goods.checksCountWords.3", { passed: { code: `${passed}` } })) : b("All passed", "اجتازت كلها");
-  const parts = [head, fails > 0 && warns > 0 ? fragment(msg("goods.checksCountWords.2", { warns: { code: `${warns}` } })) : undefined, waiting > 0 ? fragment(msg("goods.checksCountWords.5", { waiting: { code: `${waiting}` } })) : undefined].filter((x): x is Bi => !!x);
+  const head = fails ? fragment(msg("goods.checksCountWords.1", { fails: { n: fails } })) : warns ? fragment(msg("goods.checksCountWords.2", { warns: { n: warns } })) : waiting ? fragment(msg("goods.checksCountWords.3", { passed: { n: passed } })) : b("All passed", "اجتازت كلها");
+  const parts = [head, fails > 0 && warns > 0 ? fragment(msg("goods.checksCountWords.2", { warns: { n: warns } })) : undefined, waiting > 0 ? fragment(msg("goods.checksCountWords.5", { waiting: { n: waiting } })) : undefined].filter((x): x is Bi => !!x);
   return b(parts.map((x) => x.en).join(" · "), parts.map((x) => x.ar).join(" · "));
 }
 /** The checks folded away: the others, with how many. */
-export const moreChecksWords = (rest: number, issues: boolean): Bi => (issues ? renderBi(msg("goods.checksCountWords.6", { rest: { code: `${rest}` } })) : renderBi(msg("goods.checksCountWords.7", { rest: { code: `${rest}` } })));
+export const moreChecksWords = (rest: number, issues: boolean): Bi => (issues ? renderBi(msg("goods.checksCountWords.6", { rest: { n: rest } })) : renderBi(msg("goods.checksCountWords.7", { rest: { n: rest } })));
 /** Customs asks for a corrected copy of a document. */
 export const askCorrectedWords = (doc: Bi): Bi => renderBi(msg("goods.checksCountWords.8", { doc: { text: doc, noun: true } }));
 
@@ -78,7 +78,7 @@ export function supplierPickWords(total: number) {
   return {
     search: b("Search your suppliers", "ابحثوا في مورّديكم"),
     placeholder: b("Name, e-mail or country", "الاسم أو البريد أو الدولة"),
-    recent: total > SUPPLIERS_SHOWN ? renderBi(msg("goods.supplierPickWords.1", { sUPPLIERSSHOWN: { code: `${SUPPLIERS_SHOWN}` }, total: { code: `${total}` } })) : undefined,
+    recent: total > SUPPLIERS_SHOWN ? renderBi(msg("goods.supplierPickWords.1", { sUPPLIERSSHOWN: { n: SUPPLIERS_SHOWN }, total: { n: total } })) : undefined,
     none: b("None of your suppliers matches. Check the spelling, or add it as a new supplier.", "لا يطابق البحثَ أيٌّ من مورّديكم. تحقّقوا من الكتابة، أو أضيفوه مورداً جديداً.") };
 }
 

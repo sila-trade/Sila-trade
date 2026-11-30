@@ -40,4 +40,4 @@ export function reviewLineWords(n: ReturnType<typeof reviewSummary>): Bi {
   return renderBi(msg("review.silaChecks", { parts: { list: parts.map((p) => ({ text: p })), join: "dot" } }));
 }
 /** The checks that passed, on demand. */
-export const passedWords = (n: number): Bi => fragment(msg("goods.checksCountWords.3", { passed: { code: `${n}` } }));
+export const passedWords = (n: number): Bi => fragment(msg("goods.checksCountWords.3", { passed: { n } }));

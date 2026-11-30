@@ -1890,7 +1890,7 @@ export const MESSAGES = {
   "engine.runChecks.1": { en: "Lines total {currency} {sum}", ar: "مجموع البنود {currency} {sum}", p: { currency: "code", sum: "code" } },
   "engine.runChecks.2": { en: "Invoice {number}: {said}", ar: "الفاتورة {number}: {said}", p: { number: "code", said: "text" } },
   "engine.runChecks.3": { en: "{number}: its last digit should be {slice}", ar: "{number}: رقمها الأخير يجب أن يكون {slice}", p: { number: "text", slice: "code" }, moved: true },
-  "engine.runChecks.4": { en: "container {c} on the {v}: its check digit should be {c2}", ar: "الحاوية {c} في {v}: رقم التحقق يجب أن يكون {c2}", p: { c: "code", v: "text", c2: "code" }, moved: true },
+  "engine.runChecks.4": { en: "container {c} on the {v}: its check digit should be {c2}", ar: "الحاوية {c} في {v}: رقم التحقق يجب أن يكون {c2}", p: { c: "code", v: "docType", c2: "code" } },
   "engine.runChecks.5": { en: "The consignee on the {type} isn't the holder of {doc} {number}", ar: "المرسل إليه في {type} ليس صاحب {doc} {number}", p: { type: "docType", number: "code", doc: "docType" } },
   "engine.runChecks.6": { en: "dated {date}, after the goods left on {left}", ar: "ومؤرخة في {date}، بعد خروج البضاعة في {left}", p: { date: "date", left: "date" } },
   "engine.runChecks.7": { en: "{number} is dated {date}, after the goods left on {left}", ar: "{number} مؤرخة في {date}، بعد خروج البضاعة في {left}", p: { number: "text", date: "date", left: "date" }, moved: true },
@@ -1960,9 +1960,9 @@ export const MESSAGES = {
   "link.lineIssuesWords.1": { en: "{line} issues it in Sila. Its draft comes here for you to check first.", ar: "يصدره {line} في صلة، وتصل مسودته إلى هنا لتراجعوها أولاً.", p: { line: "org" } },
   "link.askedWords.heldCredit": { en: "Nothing yet. Your documents are asked once the {credit} is in.", ar: "لا شيء بعد. تُطلب مستنداتكم بعد ورود {credit}.", p: { credit: "docType" } },
   "link.askedWords.1": { en: "Asked of you by {by}", ar: "المطلوب منكم من {by}", p: { by: "text" }, moved: true },
-  "link.askedWords.2": { en: "{fixes} to correct", ar: "{fixes} للتصحيح", p: { fixes: "code" }, moved: true },
-  "link.askedWords.3": { en: "{fixes} of {items} not submitted yet, {fixes2} to correct", ar: "{fixes} من {items} لم تُقدَّم بعد، و{fixes2} للتصحيح", p: { fixes: "code", items: "code", fixes2: "code" }, moved: true },
-  "link.askedWords.4": { en: "{left} of {items} not submitted yet", ar: "{left} من {items} لم تُقدَّم بعد", p: { left: "n", items: "code" }, moved: true },
+  "link.askedWords.2": { en: "{fixes} to correct", ar: "{fixes} للتصحيح", p: { fixes: "n" } },
+  "link.askedWords.3": { en: "{fixes} of {items} not submitted yet, {fixes2} to correct", ar: "{fixes} من {items} لم تُقدَّم بعد، و{fixes2} للتصحيح", p: { fixes: "n", items: "n", fixes2: "n" } },
+  "link.askedWords.4": { en: "{left} of {items} not submitted yet", ar: "{left} من {items} لم تُقدَّم بعد", p: { left: "n", items: "n" } },
   "link.declineAskedWords.1": { en: "Decline the {billOn}", ar: "اعتذروا عن {billOn}", p: { billOn: "docType" } },
   "link.declinedWords.1": { en: "You declined the {billOn}", ar: "اعتذرتم عن {billOn}", p: { billOn: "docType" } },
   "link.orderAnswerWords.1": { en: "If you didn't sell these goods to {buyer}, decline and say why: {buyer} names the supplier that did.", ar: "إن لم تبيعوا هذه البضاعة إلى {buyer}، فاعتذروا واذكروا السبب: يسمّي المستورد {buyer} المورّد الذي باعها.", p: { buyer: "org" } },
@@ -1992,7 +1992,7 @@ export const MESSAGES = {
   "fileWords.customsSwitchWords.2": { en: "{count} not sent on yet", ar: "لم يُرسل بعد: {count}", p: { count: "msg" } },
   "fileWords.partyOwesWords.1": { en: "Named {n} as the customs broker", ar: "سمّى {n} مخلّصاً جمركياً", p: { n: "text" }, moved: true },
   "fileWords.partyLinkWords.1": { en: "See what {n} sees", ar: "اعرضوا ما يراه {n}", p: { n: "org" } },
-  "fileWords.partyLinkWords.2": { en: "{n} of {same}", ar: "{n} من {same}", p: { n: "code", same: "code" }, moved: true },
+  "fileWords.partyLinkWords.2": { en: "{n} of {same}", ar: "{n} من {same}", p: { n: "n", same: "n" } },
   "fileWords.originalsBackWords.1": { en: "Send the original bills of lading back to {to}", ar: "أعيدوا أصول سند الشحن إلى {to}", p: { to: "org" } },
   "fileWords.overviewWords.1": { en: "Cancelled {at}", ar: "أُلغي {at}", p: { at: "date" } },
   "fileWords.overviewWords.2": { en: "Expires {expiry}", ar: "ينتهي {expiry}", p: { expiry: "date" } },
@@ -2041,7 +2041,7 @@ export const MESSAGES = {
   "orgWords.top.16": { en: "Ask to join {where} on Sila: {url}", ar: "اطلبوا الانضمام إلى {where} في صلة: {url}", p: { where: "code", url: "code" }, moved: true },
   "orgWords.top.18": { en: "asked {at}{by}", ar: "طلب في {at}{by}", p: { at: "date", by: "text" }, moved: true },
   "orgWords.top.19": { en: "Sent to {to}.", ar: "أُرسل إلى {to}.", p: { to: "text" }, moved: true },
-  "orgWords.top.20": { en: "Invitation sent to {to}.", ar: "أُرسلت الدعوة إلى {to}.", p: { to: "code" }, moved: true },
+  "orgWords.top.20": { en: "Invitation sent to {to}.", ar: "أُرسلت الدعوة إلى {to}.", p: { to: "code" } },
   "orgWords.top.21": { en: "{person} is an admin", ar: "{person} مسؤول", p: { person: "code" }, moved: true },
   "orgWords.top.22": { en: "{person} is a licensed broker", ar: "{person} مخلّص مرخّص", p: { person: "code" }, moved: true },
   "orgWords.top.23": { en: "Remove {who}?", ar: "إزالة {who}؟", p: { who: "code" }, moved: true },
@@ -2126,14 +2126,14 @@ export const MESSAGES = {
   "goods.goodsWaitingWords.5": { en: "Specific duty: {note}. Estimated at 5%.", ar: "رسوم نوعية: {note}. التقدير على 5%.", p: { note: "code" } },
   "goods.codesConfirmedWords.1": { en: "Codes confirmed by {by}, {at}", ar: "أكّد الرموز {by}، {at}", p: { by: "text", at: "date" }, moved: true },
   "goods.codesConfirmedWords.2": { en: "At the Central Bank of Kuwait's rates of {date}.", ar: "بأسعار صرف بنك الكويت المركزي في {date}.", p: { date: "date" } },
-  "goods.checksCountWords.1": { en: "{fails} failed", ar: "{fails} لم تجتز", p: { fails: "code" }, moved: true },
-  "goods.checksCountWords.2": { en: "{warns} to note", ar: "{warns} للملاحظة", p: { warns: "code" }, moved: true },
-  "goods.checksCountWords.3": { en: "{passed} passed", ar: "{passed} اجتازت", p: { passed: "code" }, moved: true },
-  "goods.checksCountWords.5": { en: "{waiting} waiting for documents", ar: "{waiting} بانتظار المستندات", p: { waiting: "code" }, moved: true },
-  "goods.checksCountWords.6": { en: "Show the other {rest}", ar: "اعرضوا الفحوصات الأخرى ({rest})", p: { rest: "code" }, moved: true },
-  "goods.checksCountWords.7": { en: "Show the {rest} checks", ar: "اعرضوا الفحوصات ({rest})", p: { rest: "code" }, moved: true },
+  "goods.checksCountWords.1": { en: "{fails} failed", ar: "{fails} لم تجتز", p: { fails: "n" } },
+  "goods.checksCountWords.2": { en: "{warns} to note", ar: "{warns} للملاحظة", p: { warns: "n" } },
+  "goods.checksCountWords.3": { en: "{passed} passed", ar: "{passed} اجتازت", p: { passed: "n" } },
+  "goods.checksCountWords.5": { en: "{waiting} waiting for documents", ar: "{waiting} بانتظار المستندات", p: { waiting: "n" } },
+  "goods.checksCountWords.6": { en: "Show the other {rest}", ar: "اعرضوا الفحوصات الأخرى ({rest})", p: { rest: "n" } },
+  "goods.checksCountWords.7": { en: "Show the {rest} checks", ar: "اعرضوا الفحوصات ({rest})", p: { rest: "n" } },
   "goods.checksCountWords.8": { en: "Ask for a corrected {doc}", ar: "اطلبوا نسخة مصحّحة من {doc}", p: { doc: "text" } },
-  "goods.supplierPickWords.1": { en: "Your {sUPPLIERSSHOWN} most recent of {total}. Search to find the others.", ar: "أحدث {sUPPLIERSSHOWN} من أصل {total}. ابحثوا للعثور على البقية.", p: { sUPPLIERSSHOWN: "code", total: "code" }, moved: true },
+  "goods.supplierPickWords.1": { en: "Your {sUPPLIERSSHOWN} most recent of {total}. Search to find the others.", ar: "أحدث {sUPPLIERSSHOWN} من أصل {total}. ابحثوا للعثور على البقية.", p: { sUPPLIERSSHOWN: "n", total: "n" } },
   "goods.dealMeansWords.2": { en: "It gets its own request for {first}, and for its {doc} once the goods are loaded.", ar: "يصله طلب خاص بـ{first}، وب{doc} بعد تحميل البضاعة.", p: { first: "text", doc: "docType" }, moved: true },
   "goods.dealMeansWords.3": { en: "It gets its own request for {first}.", ar: "يصله طلب خاص بـ{first}.", p: { first: "text" }, moved: true },
   "goods.dealMeansWords.4": { en: "The forwarder, {same}, is asked for its {doc} once the goods are loaded.", ar: "يُطلب من وكيل الشحن {same} {doc} بعد تحميل البضاعة.", p: { same: "code", doc: "docType" }, moved: true },
@@ -2686,13 +2686,13 @@ export const MESSAGES = {
   "agency.agencyStatusWords.5": { en: "Arrived on {eta}{has, select, yes { · {kind} on {on}} other {}}", ar: "وصلت في {eta}{has, select, yes { · {kind} في {on}} other {}}", p: { eta: "date", has: "key", kind: "text", on: "date" } },
   "agency.agencyStatusWords.6": { en: "Ready for arrival on {eta}", ar: "جاهز للوصول في {eta}", p: { eta: "date" } },
   "agency.agencyViewWords.1": { en: "Filed in the customs system as {filed}", ar: "قُدّم في النظام الجمركي برقم {filed}", p: { filed: "code" } },
-  "agency.agencyViewWords.2": { en: "Arrived on {d}", ar: "وصلت في {d}", p: { d: "text" }, moved: true },
-  "agency.agencyViewWords.3": { en: "Arrives on {d}", ar: "تصل في {d}", p: { d: "text" }, moved: true },
+  "agency.agencyViewWords.2": { en: "Arrived on {d}", ar: "وصلت في {d}", p: { d: "date" } },
+  "agency.agencyViewWords.3": { en: "Arrives on {d}", ar: "تصل في {d}", p: { d: "date" } },
   "agency.recordedByWords.1": { en: "recorded by {n}", ar: "سجّله {n}", p: { n: "text" }, moved: true },
   "agency.refusalRecordWords.1": { en: "A refusal goes on {exp} record. Two refusals make its food high risk.", ar: "يُسجَّل الرفض في سجل {exp}. ورفضان يجعلان أغذيته عالية الخطورة.", p: { exp: "text" }, moved: true },
   "agency.refusalRecordWords.2": { en: "A refusal goes on {exp} record, shown on its next files.", ar: "يُسجَّل الرفض في سجل {exp}، ويظهر في ملفاته التالية.", p: { exp: "text" }, moved: true },
   "agency.liftedWords.1": { en: "lifted {at}", ar: "رُفع {at}", p: { at: "date" } },
-  "agency.backstopSetWords.1": { en: "Set to {days}. Clear it to go back to {dflt}.", ar: "محدَّد بـ{days}. امسحوه للعودة إلى {dflt}.", p: { days: "n", dflt: "code" }, moved: true },
+  "agency.backstopSetWords.1": { en: "Set to {days}. Clear it to go back to {dflt}.", ar: "محدَّد بـ{days}. امسحوه للعودة إلى {dflt}.", p: { days: "n", dflt: "n" } },
   "agency.backstopDefaultWords.1": { en: "Not set: {count}.", ar: "غير محدَّد: {count}.", p: { count: "msg" } },
   "agency.termsOfSaleWords.1": { en: "Terms of sale: {terms}", ar: "شروط البيع: {terms}", p: { terms: "text" }, moved: true },
 
@@ -2714,15 +2714,15 @@ export const MESSAGES = {
   "checklist.row.ebl": { en: "eBL · {stage, select, active {title held by {holder, select, you {you} other {{holder}}}} surrendered {surrendered for delivery} transferring {on its way to {platform, select, none {another platform} other {{platform}}}} elsewhere {held on {platform, select, none {another platform} other {{platform}}}} other {switched to paper}}", ar: "سند شحن إلكتروني · {stage, select, active {الملكية {holder, select, you {لديكم} other {لدى {holder}}}} surrendered {سُلّم لاستلام البضاعة} transferring {في طريقه إلى {platform, select, none {منصة أخرى} other {{platform}}}} elsewhere {على {platform, select, none {منصة أخرى} other {{platform}}}} other {حُوّل إلى سند ورقي}}", p: { stage: "key", holder: "org", platform: "code" } },
   "checklist.row.requiredBy": { en: "Required by {agency}", ar: "الجهة المختصة: {agency}", p: { agency: "text" } },
   "checklist.checklistHeadWords.1": { en: "{n} of {length} in", ar: "{n} من {length} مقدّمة", p: { n: "n", length: "n" } },
-  "checklist.checklistHeadWords.2": { en: "{toConfirm} on your documents", ar: "{toConfirm} في مستنداتكم", p: { toConfirm: "code" }, moved: true },
-  "checklist.checklistHeadWords.3": { en: "{mineNow} to send", ar: "{mineNow} للإرسال", p: { mineNow: "code" }, moved: true },
+  "checklist.checklistHeadWords.2": { en: "{toConfirm} on your documents", ar: "{toConfirm} في مستنداتكم", p: { toConfirm: "n" } },
+  "checklist.checklistHeadWords.3": { en: "{mineNow} to send", ar: "{mineNow} للإرسال", p: { mineNow: "n" } },
   "checklist.checklistHeadWords.5": { en: "{n} to answer", ar: "{n} للرد عليها", p: { n: "code" } },
   "checklist.askEachForWords.1": { en: "Ask {names} for it, each for its own goods", ar: "اطلبوه من {names}، كلٌّ لبضاعته", p: { names: "text" }, moved: true },
   "checklist.dropInvoiceWords.1": { en: "Take invoice {n} off", ar: "احذفوا الفاتورة {n}", p: { n: "code" } },
   "checklist.shareTitle.1": { en: "Share the {v}", ar: "شاركوا {v}", p: { v: "text" } },
-  "checklist.exemptWords.1": { en: "Exempted by {n}? Record it", ar: "أعفت {n} هذه البضاعة منه؟ سجّلوا ذلك", p: { n: "text" }, moved: true },
-  "checklist.exemptWords.2": { en: "{n} reference", ar: "مرجع {n}", p: { n: "text" }, moved: true },
-  "checklist.exemptionLine.1": { en: "{label}: {n} exempted these goods on {on}, reference {ref}", ar: "{label}: أعفت {n} هذه البضاعة في {on}، المرجع {ref}", p: { label: "text", n: "text", on: "date", ref: "code" }, moved: true },
+  "checklist.exemptWords.1": { en: "Exempted by {n}? Record it", ar: "أعفت {n} هذه البضاعة منه؟ سجّلوا ذلك", p: { n: "text" } },
+  "checklist.exemptWords.2": { en: "{n} reference", ar: "مرجع {n}", p: { n: "text" } },
+  "checklist.exemptionLine.1": { en: "{label}: {n} exempted these goods on {on}, reference {ref}", ar: "{label}: أعفت {n} هذه البضاعة في {on}، المرجع {ref}", p: { label: "text", n: "text", on: "date", ref: "code" } },
   "checklist.readToConfirmWords.1": { en: "Waiting for {uploader} to confirm the {f}", ar: "بانتظار تأكيد {uploader} {f}", p: { uploader: "text", f: "text" }, moved: true },
   "checklist.readToConfirmWords.2": { en: "Sila read the {f} as \"{read}\" ({confidence}% sure). Is that what your document says?", ar: "قرأت صلة {f} على أنه «{read}» (بثقة {confidence}%). هل هذا ما يقوله مستندكم؟", p: { f: "text", read: "code", confidence: "code" }, moved: true },
   "checklist.readToConfirmWords.3": { en: "The {f} on the document", ar: "{f} في المستند", p: { f: "text" }, moved: true },
@@ -2768,8 +2768,8 @@ export const MESSAGES = {
 
   // ---------------------------------------------------------------- watch-words.ts, as it says each
   "watch.moreAtSourceWords.1": { en: "and {n} more at the source", ar: "و{n} غيرها في المصدر", p: { n: "n" } },
-  "watch.readEveryWords.1": { en: "Read {every}", ar: "تُقرأ {every}", p: { every: "text" }, moved: true },
-  "watch.readFoundWords.1": { en: "{changed} changed", ar: "تغيّر {changed}", p: { changed: "code" }, moved: true },
+  "watch.readEveryWords.1": { en: "Read {every}", ar: "تُقرأ {every}", p: { every: "msg" } },
+  "watch.readFoundWords.1": { en: "{changed} changed", ar: "تغيّر {changed}", p: { changed: "n" } },
   "watch.readFoundWords.2": { en: "{c} · {failed} couldn't be read", ar: "{c} · تعذّرت قراءة {failed}", p: { c: "text", failed: "code" }, moved: true },
   "watch.changeDecidedWords.1": { en: "ban recorded: {note}", ar: "سُجّل الحظر: {note}", p: { note: "code" } },
   "watch.couldntReadWords.1": { en: "Sila couldn't read {fields}: give them before you record it.", ar: "لم تقرأ صلة {fields}: أدخلوها قبل التسجيل.", p: { fields: "text" }, moved: true },
@@ -2791,7 +2791,7 @@ export const MESSAGES = {
   "link.askedItemLine.4": { en: "Corrected {at}{number, select, none {} other { · {number}}}", ar: "{fem, select, yes {صُحّحت} other {صُحّح}} {at}{number, select, none {} other { · {number}}}", p: { fem: "key", at: "date", number: "code" } },
   "link.askedItemLine.5": { en: "Sent {at}{number, select, none {} other { · {number}}}", ar: "{fem, select, yes {أُرسلت} other {أُرسل}} {at}{number, select, none {} other { · {number}}}", p: { fem: "key", at: "date", number: "code" } },
   "link.forwarderSendsLine.2": { en: "Sent by {fwd} {at}{number, select, none {} other { · {number}}}", ar: "أرسله {fwd} في {at}{number, select, none {} other { · {number}}}", p: { fwd: "org", at: "date", number: "code" } },
-  "link.releasedDocWords.2": { en: "{number, select, yes {sent} other {Sent}} {when}", ar: "تاريخ الإرسال {when}", p: { number: "key", when: "text" }, moved: true },
+  "link.releasedDocWords.2": { en: "{number, select, yes {sent} other {Sent}} {when}", ar: "تاريخ الإرسال {when}", p: { number: "key", when: "date" } },
   "link.draftCheckWords.3": { en: "{i, select, yes {} other {your }}{type} {number} states {said}", ar: "في {type} {number} لديكم {said}", p: { i: "key", type: "docType", number: "code", said: "text" }, moved: true },
 
   // ---------------------------------------------------------------- customs-words.ts, as it says each
@@ -2844,10 +2844,10 @@ export const MESSAGES = {
 
   // ---------------------------------------------------------------- broker-words.ts, as it says each
   "broker.declarationStatusWords.1": { en: "Waiting for {n} to approve and sign", ar: "بانتظار اعتماد {n} وتوقيعه", p: { n: "text" }, moved: true },
-  "broker.declarationStatusWords.2": { en: "Ready to sign once {toPrepare2} more {toPrepare, select, yes {is} other {are}} in", ar: "جاهز للتوقيع بعد اكتمال {toPrepare2}", p: { toPrepare: "key", toPrepare2: "code" }, moved: true },
+  "broker.declarationStatusWords.2": { en: "Ready to sign once {toPrepare2} more {toPrepare, select, yes {is} other {are}} in", ar: "جاهز للتوقيع بعد اكتمال {toPrepare2}", p: { toPrepare: "key", toPrepare2: "n" } },
   "broker.onlyLicensedWords.1": { en: "Only a licensed broker approves and signs it{approver2, select, yes {: {approver} has been told} other {}}.", ar: "لا يعتمده ويوقّعه إلا مخلّص مرخّص{approver2, select, yes {، وقد أُبلغ {approver}} other {}}.", p: { approver: "text", approver2: "key" }, moved: true },
-  "broker.filingPackageWords.2": { en: "All {passed} passed", ar: "اجتازت كلها ({passed})", p: { passed: "code" }, moved: true },
-  "broker.filingPackageWords.3": { en: "Or attach each document on its own ({attached})", ar: "أو أرفقوا كل مستند على حدة ({attached})", p: { attached: "code" }, moved: true },
+  "broker.filingPackageWords.2": { en: "All {passed} passed", ar: "اجتازت كلها ({passed})", p: { passed: "n" } },
+  "broker.filingPackageWords.3": { en: "Or attach each document on its own ({attached})", ar: "أو أرفقوا كل مستند على حدة ({attached})", p: { attached: "n" } },
   "broker.approveTitle.1": { en: "Approve the declaration for {id}", ar: "اعتماد البيان للملف {id}", p: { id: "code" } },
   "broker.askedOfYouWords.1": { en: "Shipment {id} waits for your answer", ar: "الشحنة {id} بانتظار ردّكم", p: { id: "code" } },
   "broker.pastFilesWords.1": { en: "Past files · {n}", ar: "الملفات السابقة · {n}", p: { n: "n" } },
@@ -2855,7 +2855,7 @@ export const MESSAGES = {
   "broker.dueWords.1": { en: "due {when}", ar: "الموعد {when}", p: { when: "text" }, moved: true },
   "broker.printoutWords.1": { en: "Printout: {same}", ar: "المطبوع: {same}", p: { same: "code" }, moved: true },
   "broker.packageVerifyWords.1": { en: "Each document is signed by the company that sent it and can be verified at {host} by its number or verification code. The cross-checks compare the documents with each other. They do not certify compliance.", ar: "كل مستند موقّع من الشركة التي أرسلته، ويمكن التحقق منه على {host} برقمه أو رمز التحقق. وتقارن المطابقات المستندات ببعضها، ولا تشهد بالمطابقة للقواعد.", p: { host: "code" } },
-  "broker.attachmentOfWords.1": { en: "Attachment {i} of {n}", ar: "المرفق {i} من {n}", p: { i: "code", n: "n" }, moved: true },
+  "broker.attachmentOfWords.1": { en: "Attachment {i} of {n}", ar: "المرفق {i} من {n}", p: { i: "n", n: "n" } },
   "broker.waitingOnWords.1": { en: "Waiting on {same}", ar: "بانتظار {same}", p: { same: "code" }, moved: true },
   "broker.stillNeededDocsWords.1": { en: "{count} still needed", ar: "مطلوب بعد: {count}", p: { count: "msg" } },
   "broker.preparedApprovedWords.1": { en: "{prepared} prepared · {approved} approved", ar: "{prepared} معدّة · {approved} معتمدة", p: { prepared: "code", approved: "code" }, moved: true },
@@ -3121,7 +3121,7 @@ export const MESSAGES = {
   "platform.mailSendsWords.2": { en: "Sent through {transport}.", ar: "يُرسل عبر {transport}.", p: { transport: "code" } },
   "platform.mailCountsWords.1": { en: "{sent} sent · {waiting} waiting{more}", ar: "{sent} أُرسلت · {waiting} بالانتظار{more}", p: { sent: "code", waiting: "code", more: "text" }, moved: true },
   "platform.mailConnectedOnWords.1": { en: "connected {at}", ar: "رُبط {at}", p: { at: "date" } },
-  "platform.mailConnectedWords.1": { en: "Connected: Sila now sends from {email}, starting with the {waiting} waiting.", ar: "تم الربط: تُرسل صلة الآن من {email}، بدءاً بالرسائل المنتظرة ({waiting}).", p: { email: "code", waiting: "code" }, moved: true },
+  "platform.mailConnectedWords.1": { en: "Connected: Sila now sends from {email}, starting with the {waiting} waiting.", ar: "تم الربط: تُرسل صلة الآن من {email}، بدءاً بالرسائل المنتظرة ({waiting}).", p: { email: "code", waiting: "n" } },
   "platform.mailStatusWords.1": { en: "Sent in one e-mail with #{into}", ar: "أُرسلت في رسالة واحدة مع #{into}", p: { into: "code" } },
   "platform.mailStatusWords.2": { en: "Not sent, with #{into}", ar: "لم تُرسل، مع #{into}", p: { into: "code" } },
   "platform.mailStatusWords.3": { en: "Failed: {error}", ar: "تعذّر الإرسال: {error}", p: { error: "code" } },
@@ -3177,7 +3177,7 @@ export const MESSAGES = {
 
   // ---------------------------------------------------------------- sheet-words.ts, as it says each
   "sheetWords.sheetWords.26": { en: "Waiting for {bName} to register on Sila.{isImporter, select, yes { You sign its appointment once it has.} other {}}", ar: "بانتظار تسجيل {bName} في صلة.{isImporter, select, yes { توقّع تفويضه بعد تسجيله.} other {}}", p: { isImporter: "key", bName: "text" }, moved: true },
-  "sheetWords.sheetWords.27": { en: "Corrected {at}.", ar: "{fem, select, yes {صُحّحت} other {صُحّح}} {at}.", p: { fem: "key", at: "text" }, moved: true },
+  "sheetWords.sheetWords.27": { en: "Corrected {at}.", ar: "{fem, select, yes {صُحّحت} other {صُحّح}} {at}.", p: { fem: "key", at: "date" } },
   "sheetWords.sheetWords.28": { en: "Waiting for {ownerName}{dueAt2, select, yes {, due by {dueAt}} other {}}. There is nothing for you to do until then.", ar: "بانتظار {ownerName}{dueAt2, select, yes {، وموعده {dueAt}} other {}}. لا شيء مطلوب منكم حتى ذلك الحين.", p: { ownerName: "text", dueAt: "text", dueAt2: "key" }, moved: true },
 
   // ---------------------------------------------------------------- acts-words.ts, as it says each
@@ -3231,7 +3231,7 @@ export const MESSAGES = {
 
   // ---------------------------------------------------------------- entry-words.ts, as it says each
   "entry.toShipperOrderWords.1": { en: "To order of the shipper, {shipper}", ar: "لأمر الشاحن، {shipper}", p: { shipper: "text" }, moved: true },
-  "entry.presentationDaysWords.1": { en: "Days after shipment to present the documents ({presentationDays} if it doesn't say)", ar: "أيام تقديم المستندات بعد الشحن ({presentationDays} إن لم يذكرها)", p: { presentationDays: "code" }, moved: true },
+  "entry.presentationDaysWords.1": { en: "Days after shipment to present the documents ({presentationDays} if it doesn't say)", ar: "أيام تقديم المستندات بعد الشحن ({presentationDays} إن لم يذكرها)", p: { presentationDays: "n" } },
   "entry.lineNoWords.1": { en: "Line {n}", ar: "البند {n}", p: { n: "n" } },
   "entry.grossBelowNet": { en: "Line {n}: the gross weight is less than the net weight. Check both against the document; if the document states them so, its issuer corrects it.", ar: "البند {n}: الوزن القائم أقل من الوزن الصافي. راجعوا الوزنين في المستند؛ وإن ذكرهما المستند هكذا فمُصدره يصحّحه.", p: { n: "code" } },
   "entry.removeLineWords.1": { en: "Remove line {n}", ar: "احذفوا البند {n}", p: { n: "n" } },
@@ -3323,13 +3323,13 @@ export const MESSAGES = {
   // ---------------------------------------------------------------- signals.ts, more as it says each
 
   // ---------------------------------------------------------------- broker-words.ts, more as it says each
-  "broker.filingPackageWords.4": { en: "One PDF to attach in the customs system: the check report, the values and the {attached, select, yes {signed document} other {{attached2} signed documents}}.", ar: "ملف PDF واحد يُرفق في النظام الجمركي: تقرير فحص صلة والقيم {attached, select, yes {والمستند الموقّع} other {والمستندات الموقّعة ({attached2})}}.", p: { attached: "key", attached2: "code" }, moved: true },
+  "broker.filingPackageWords.4": { en: "One PDF to attach in the customs system: the check report, the values and the {attached, select, yes {signed document} other {{attached2} signed documents}}.", ar: "ملف PDF واحد يُرفق في النظام الجمركي: تقرير فحص صلة والقيم {attached, select, yes {والمستند الموقّع} other {والمستندات الموقّعة ({attached2})}}.", p: { attached: "key", attached2: "n" } },
 
   // ---------------------------------------------------------------- chain-words.ts, more as it says each
-  "chain.stepsStampedWords.1": { en: "{count} · {stamped} time-stamped{waiting, select, yes { · {waiting2} waiting} other {}}", ar: "{count} · المختومة بالوقت {stamped}{waiting, select, yes { · {waiting2} بالانتظار} other {}}", p: { waiting: "key", count: "msg", stamped: "code", waiting2: "code" }, moved: true },
+  "chain.stepsStampedWords.1": { en: "{count} · {stamped} time-stamped{waiting, select, yes { · {waiting2} waiting} other {}}", ar: "{count} · المختومة بالوقت {stamped}{waiting, select, yes { · {waiting2} بالانتظار} other {}}", p: { waiting: "key", count: "msg", stamped: "n", waiting2: "n" } },
   "chain.recomputedWords.1": { en: "Nothing changed or removed: {count} recomputed in this browser", ar: "لم يُغيَّر أو يُحذف شيء: أُعيد حساب {count} في هذا المتصفح", p: { count: "msg" } },
   "chain.linkUpWords.1": { en: "{recorded} recorded events link up, and {anchored} of them are anchored on the public chain{waiting, select, none {} other {, {waiting} waiting for the next anchor}}.", ar: "الأحداث المسجّلة ({recorded}) مترابطة؛ {anchored} منها مثبتة على السلسلة العامة{waiting, select, none {} other {، و{waiting} بانتظار التثبيت التالي}}.", p: { recorded: "code", anchored: "code", waiting: "code" }, moved: true },
-  "chain.keptByIssuerWords.1": { en: "Steps 1–{firstSeq} are kept by the platform that issued it.", ar: "الخطوات 1–{firstSeq} تحفظها المنصة التي أصدرتها.", p: { firstSeq: "code" }, moved: true },
+  "chain.keptByIssuerWords.1": { en: "Steps 1–{firstSeq} are kept by the platform that issued it.", ar: "الخطوات 1–{firstSeq} تحفظها المنصة التي أصدرتها.", p: { firstSeq: "n" } },
   "chain.eblActWords.1": { en: "eBL{number, select, none {} other { {number}}}: {act}{to, select, none {} other { to {to}}}", ar: "سند الشحن الإلكتروني{number, select, none {} other { {number}}}: {act}{to, select, none {} other { إلى {to}}}", p: { number: "code", act: "text", to: "code" }, moved: true },
   "chain.nextRoundWords.1": { en: "{n} waiting for the next round, within minutes", ar: "{n} بانتظار الجولة التالية، خلال دقائق", p: { n: "n" } },
   "chain.showAllWords.1": { en: "Show all {n}", ar: "اعرضوا الكل ({n})", p: { n: "n" } },
@@ -3360,7 +3360,7 @@ export const MESSAGES = {
   "libraryPage.circularRow.1": { en: "{kind} {n} · {date}{subject2, select, yes { · {subject}} other {}}", ar: "{kind} {n} · {date}{subject2, select, yes { · {subject}} other {}}", p: { kind: "text", n: "code", date: "date", subject: "text", subject2: "key" }, moved: true },
 
   // ---------------------------------------------------------------- platform-words.ts, more as it says each
-  "platform.mailCountsWords.2": { en: "· {unsure} not confirmed by the provider, not sent again", ar: "· {unsure} لم يؤكّد المزوّد إرسالها، ولا تُرسل مجدداً", p: { unsure: "code" }, moved: true },
+  "platform.mailCountsWords.2": { en: "· {unsure} not confirmed by the provider, not sent again", ar: "· {unsure} لم يؤكّد المزوّد إرسالها، ولا تُرسل مجدداً", p: { unsure: "n" } },
   "platform.chainCountsWords.2": { en: "· {done} on chain · {waiting} waiting", ar: "· {done} على السلسلة · {waiting} بالانتظار", p: { done: "code", waiting: "code" } },
 
 
@@ -3405,7 +3405,7 @@ export const MESSAGES = {
   "placeWords.countryOfWords.1": { en: "Country: {same}", ar: "البلد: {same}", p: { same: "code" }, moved: true },
 
   // ---------------------------------------------------------------- upload-words.ts, more as it says each
-  "upload.autofillWords.2": { en: "{unsure2} {unsure, select, yes {is} other {are}} marked where Sila isn't sure.", ar: "{unsure2} منها مؤشَّرة حيث لا تتأكد صلة.", p: { unsure: "key", unsure2: "code" }, moved: true },
+  "upload.autofillWords.2": { en: "{unsure2} {unsure, select, yes {is} other {are}} marked where Sila isn't sure.", ar: "{unsure2} منها مؤشَّرة حيث لا تتأكد صلة.", p: { unsure: "key", unsure2: "n" } },
 
   // ---------------------------------------------------------------- bl-words.ts, more as it says each
 
@@ -3498,10 +3498,10 @@ export const MESSAGES = {
   "conformity.standingOf.8": { en: "Lab analysis {number}", ar: "شهادة التحليل {number}", p: { number: "code" } },
   "conformity.standingOf.9": { en: "PAFN's system sets the path: {either}", ar: "يحدد نظام الهيئة المسار: {either}", p: { either: "text" }, moved: true },
   "conformity.testsOwed.1": { en: "{who} inspects the shipment at {arrivalAt}: no inspection report on the file", ar: "تفحص {who} الشحنة في {arrivalAt}: لا تقرير فحص في الملف", p: { who: "text", arrivalAt: "text" }, moved: true },
-  "conformity.testsOwed.2": { en: "{who} takes samples from this shipment and holds the food until the results", ar: "تسحب {who} عينات من هذه الشحنة، ويُتحفّظ على الغذاء حتى ظهور النتائج", p: { who: "text" }, moved: true },
-  "conformity.testsOwed.3": { en: "{who} inspects the food on arrival, with samples for its laboratory as the risk calls for", ar: "تفحص {who} الغذاء عند الوصول، مع عينات لمختبرها بحسب درجة الخطورة", p: { who: "text" }, moved: true },
-  "conformity.testsOwed.4": { en: "{who} tests a sample on arrival: no lab test report on the file", ar: "تختبر {who} عينة عند الوصول: لا تقرير اختبار في الملف", p: { who: "text" }, moved: true },
-  "conformity.testsOwed.5": { en: "{who} tests the goods before release, as its law sets", ar: "تختبر {who} البضاعة قبل الإفراج كما ينص قانونها", p: { who: "text" }, moved: true },
+  "conformity.testsOwed.2": { en: "{who} takes samples from this shipment and holds the food until the results", ar: "تسحب {who} عينات من هذه الشحنة، ويُتحفّظ على الغذاء حتى ظهور النتائج", p: { who: "text" } },
+  "conformity.testsOwed.3": { en: "{who} inspects the food on arrival, with samples for its laboratory as the risk calls for", ar: "تفحص {who} الغذاء عند الوصول، مع عينات لمختبرها بحسب درجة الخطورة", p: { who: "text" } },
+  "conformity.testsOwed.4": { en: "{who} tests a sample on arrival: no lab test report on the file", ar: "تختبر {who} عينة عند الوصول: لا تقرير اختبار في الملف", p: { who: "text" } },
+  "conformity.testsOwed.5": { en: "{who} tests the goods before release, as its law sets", ar: "تختبر {who} البضاعة قبل الإفراج كما ينص قانونها", p: { who: "text" } },
 
   // ---------------------------------------------------------------- guide.ts, as it says each
   "guideRules.SHEET.1": { en: "PAI standards and conformity services ({kSMSITE})", ar: "خدمات المواصفات والمطابقة لدى هيئة الصناعة ({kSMSITE})", p: { kSMSITE: "code" } },
@@ -3545,17 +3545,17 @@ export const MESSAGES = {
   "filing.sheetRows.4": { en: "Commercial samples, value up to SAR {uS} (GCC Common Customs Law Art. 104 bis)", ar: "عينات تجارية لا تتجاوز قيمتها {uS} ريال سعودي (قانون الجمارك الموحد، المادة 104 مكرر)", p: { uS: "code" }, moved: true },
 
   // ---------------------------------------------------------------- limits.ts, more as it says each
-  "limits.overLimit.1": { en: "Sila takes up to {lines} lines on one document: add the rest as a further invoice.", ar: "تقبل صلة حتى {lines} بند في المستند الواحد: أضيفوا الباقي فاتورةً أخرى.", p: { lines: "code" }, moved: true },
-  "limits.overLimit.2": { en: "Line {bad}: packages are a whole number.", ar: "البند {bad}: عدد الطرود عدد صحيح.", p: { bad: "code" }, moved: true },
-  "limits.overLimit.3": { en: "Sila takes up to {batches} batch numbers on one certificate.", ar: "تقبل صلة حتى {batches} رقم دفعة في الشهادة الواحدة.", p: { batches: "code" }, moved: true },
-  "limits.overLimit.4": { en: "A batch number is up to {count}: check \"{slice}…\".", ar: "رقم الدفعة حتى {count}: راجعوا «{slice}…».", p: { count: "msg", slice: "code" }, moved: true },
-  "limits.overLimit.5": { en: "Sila takes up to {models} models on one document.", ar: "تقبل صلة حتى {models} طرازاً في المستند الواحد.", p: { models: "code" }, moved: true },
-  "limits.overLimit.6": { en: "A model is up to {count}: check \"{slice}…\".", ar: "اسم الطراز حتى {count}: راجعوا «{slice}…».", p: { count: "msg", slice: "code" }, moved: true },
+  "limits.overLimit.1": { en: "Sila takes up to {lines} lines on one document: add the rest as a further invoice.", ar: "تقبل صلة حتى {lines} بند في المستند الواحد: أضيفوا الباقي فاتورةً أخرى.", p: { lines: "n" } },
+  "limits.overLimit.2": { en: "Line {bad}: packages are a whole number.", ar: "البند {bad}: عدد الطرود عدد صحيح.", p: { bad: "n" } },
+  "limits.overLimit.3": { en: "Sila takes up to {batches} batch numbers on one certificate.", ar: "تقبل صلة حتى {batches} رقم دفعة في الشهادة الواحدة.", p: { batches: "n" } },
+  "limits.overLimit.4": { en: "A batch number is up to {count}: check \"{slice}…\".", ar: "رقم الدفعة حتى {count}: راجعوا «{slice}…».", p: { count: "msg", slice: "code" } },
+  "limits.overLimit.5": { en: "Sila takes up to {models} models on one document.", ar: "تقبل صلة حتى {models} طرازاً في المستند الواحد.", p: { models: "n" } },
+  "limits.overLimit.6": { en: "A model is up to {count}: check \"{slice}…\".", ar: "اسم الطراز حتى {count}: راجعوا «{slice}…».", p: { count: "msg", slice: "code" } },
   "limits.overLimit.7": { en: "The test report's number is up to {count}.", ar: "رقم تقرير الاختبار حتى {count}.", p: { count: "msg" } },
   "limits.overLimit.8": { en: "Sila takes up to {count} a credit calls for.", ar: "تقبل صلة حتى {count} يطلبها الاعتماد.", p: { count: "msg" } },
-  "limits.overLimit.9": { en: "The cover is between {coverMin}% and {coverMax}% of the value.", ar: "نسبة التغطية بين {coverMin}% و{coverMax}% من القيمة.", p: { coverMin: "code", coverMax: "code" }, moved: true },
-  "limits.overLimit.10": { en: "The period for presentation is a whole number of days, {presentationMin} to {presentationMax}.", ar: "مدة التقديم عدد صحيح من الأيام، من {presentationMin} إلى {presentationMax}.", p: { presentationMin: "code", presentationMax: "code" }, moved: true },
-  "limits.overLimit.11": { en: "The tolerance is 0% to {toleranceMax}%.", ar: "نسبة التفاوت من 0% إلى {toleranceMax}%.", p: { toleranceMax: "code" }, moved: true },
+  "limits.overLimit.9": { en: "The cover is between {coverMin}% and {coverMax}% of the value.", ar: "نسبة التغطية بين {coverMin}% و{coverMax}% من القيمة.", p: { coverMin: "n", coverMax: "n" } },
+  "limits.overLimit.10": { en: "The period for presentation is a whole number of days, {presentationMin} to {presentationMax}.", ar: "مدة التقديم عدد صحيح من الأيام، من {presentationMin} إلى {presentationMax}.", p: { presentationMin: "n", presentationMax: "n" } },
+  "limits.overLimit.11": { en: "The tolerance is 0% to {toleranceMax}%.", ar: "نسبة التفاوت من 0% إلى {toleranceMax}%.", p: { toleranceMax: "n" } },
 
   // ---------------------------------------------------------------- plan.ts, more as it says each
   "lead.planOf.889": { en: "{start, select, yes {Due} other {due}} before the goods ship", ar: "الموعد قبل شحن البضاعة", p: { start: "key" } },

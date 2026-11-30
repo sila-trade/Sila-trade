@@ -191,7 +191,7 @@ export function sheetWords(st: State, s: Shipment, it: ChecklistItem, a: Actor, 
   const fem = arFem(it.label.ar);
   const nowText: Bi | undefined = appoint ? appointNow : !open
     // (the verb agrees with the document's Arabic name: «الفاتورة التجارية · أُرسلت»)
-    ? (awaitsConfirm(it) ? renderBi(msg("sheet.sent", { fem: { key: fem ? "yes" : "no" }, on: { date: doc?.at }, confirm: { key: "yes" } })) : doc ? (doc.version > 1 ? renderBi(msg("sheetWords.sheetWords.27", { fem: { key: fem ? "yes" : "no" }, at: { text: day(doc.at) } })) : renderBi(msg("sheet.sent", { fem: { key: fem ? "yes" : "no" }, on: { date: doc.at }, confirm: { key: "no" } }))) : undefined)
+    ? (awaitsConfirm(it) ? renderBi(msg("sheet.sent", { fem: { key: fem ? "yes" : "no" }, on: { date: doc?.at }, confirm: { key: "yes" } })) : doc ? (doc.version > 1 ? renderBi(msg("sheetWords.sheetWords.27", { fem: { key: fem ? "yes" : "no" }, at: { date: doc.at } })) : renderBi(msg("sheet.sent", { fem: { key: fem ? "yes" : "no" }, on: { date: doc.at }, confirm: { key: "no" } }))) : undefined)
     : mine
       ? sentBack(it) ? reusedHere(s, it) ? b("Returned to you: it is on another file. Send the one issued for this shipment.", "أُعيد إليكم لأنه في ملف آخر. أرسلوا المستند الصادر لهذه الشحنة.") : b("Returned to you. Send a corrected version.", "أُعيد إليكم. أرسلوا نسخة مصحّحة.")
         : later && after ? renderBi(msg("sheetWords.sheetWords.20", { after: { text: after }, youDo: { text: youDo }, due }))
