@@ -5,9 +5,9 @@ import { CARRIAGE_TYPES } from "../catalog";
 import { sellerCarries } from "../incoterms";
 import { advanceFirst, BEFORE_PAYMENT, eucp, shortAsked, unpaidAdvice, unpaidCalls, unpaidInstruction } from "../bank";
 import { brokerAwaited, clearanceOf, clearanceParty, openedShipped } from "../stage";
-import { byDue, isApproval, permitsFirst, type StepKey } from "../process";
+import { byDue, isApproval, permitsFirst, stepOfRow, type StepKey } from "../process";
 import { AGENT_ISSUES, dueOf, rowSender, fromFiling, gateOf, isActionable, isOpen, MADE_FROM, ON_ARRIVAL } from "../engine";
-import { isRequested, requestOpen } from "../rows";
+import { requestOpen } from "../rows";
 import { releasePlan } from "../view";
 import { atCustoms, bankJoined, bankSettlesOutside } from "../policy";
 import { CUSTOMS, isGov } from "../gov";
@@ -497,7 +497,7 @@ export function docActs(s: Shipment): Act[] {
     // (the transport document, whoever books the carriage: the seller under C and D terms, else the buyer; Incoterms 2020 A4/B4)
     asks: (i.asker && roleOf(i.asker)) || (AGENT_ISSUES.includes(i.type) && (s.broker || brokerAwaited(s)) ? "broker"
       : CARRIAGE_TYPES.includes(i.type as never) && sellerCarries(s.incoterm) ? "supplier" : "importer"),
-    stage: stageOfRow(s, i), done: `in:${i.type}`, ...(CARRIAGE_TYPES.includes(i.type as never) && !draftBill(s) ? { early: true as const } : {}),
+    stage: stepOfRow(s, i), done: `in:${i.type}`, ...(CARRIAGE_TYPES.includes(i.type as never) && !draftBill(s) ? { early: true as const } : {}),
     ...(rowDue(s, i).length ? { due: rowDue(s, i) } : {}) }));
 }
 
@@ -533,19 +533,6 @@ export const stagesOf = (s: Shipment): StepKey[] => permitsFirst(s).length ? ["o
 const at = (s: Shipment, k: StepKey) => stagesOf(s).indexOf(k);
 const byStage = (s: Shipment) => (x: ActNow, y: ActNow) => at(s, x.act.stage) - at(s, y.act.stage);
 
-/** The step a checklist row's sending belongs to. */
-function stageOfRow(s: Shipment, i: ChecklistItem): StepKey {
-  if (i.type === "MANDATE") return "papers";
-  // (the proforma is the credit's step under a credit, the advance's when paid in advance, the deal's own otherwise)
-  if (i.type === "LC") return "credit";
-  if (i.type === "PROFORMA") return permitsFirst(s).length || (s.payment !== "lc" && s.payment !== "advance") ? "proforma" : s.payment === "lc" ? "credit" : "advance";
-  if (i.type === "SETTLE") return "advance";
-  if (CARRIAGE_TYPES.includes(i.type as never) || i.type === "FREIGHT") return "shipping";
-  if (AGENT_ISSUES.includes(i.type)) return "arrival";
-  if (isApproval(i.type) || (i.layer === "goods" && i.owner === s.importer)) return "approvals";
-  if (isRequested(i) && i.owner !== s.exporter && !(s.suppliers ?? []).includes(i.owner)) return "asked";
-  return "supplier";
-}
 
 /** The events that come with time, and the step each comes in: the goods loaded, arrived, an accepted draft falling due
  * (within a week, when paying it becomes the drawee's step; and at maturity). */

@@ -4,11 +4,11 @@ import { homeAt, kwDay } from "../format";
 import { triggerText } from "./regulation/words";
 import { AGENT_ISSUES, cmpDate, declarationOf, dueOf, fromFiling, orderOf } from "./engine";
 import { agencyNames, agencyRef } from "./tariff";
-import { GOODS, MODE, PERMIT_DOCS, TRANSPORT_ITEMS } from "./catalog";
+import { CARRIAGE_TYPES, GOODS, MODE, PERMIT_DOCS, TRANSPORT_ITEMS } from "./catalog";
 import { modeTerms } from "./mode-words";
 import type { BankSet, ChecklistItem, ClearanceBy, Doc, DocType, Financing, Mode, Rule, Shipment } from "./types";
 import { throughBanks } from "./types";
-import { advanceFirst, BEFORE_PAYMENT, bankOpen } from "./bank";
+import { advanceFirst, bankOpen } from "./bank";
 import { choicesOf, holds, ORDERS } from "./workflow/flows";
 import { telexRelease } from "./bills";
 import { askedByBank, isRequested, rowDocId } from "./rows";
@@ -39,6 +39,26 @@ const APPROVALS: DocType[] = PERMIT_DOCS;
 const CREDIT: DocType[] = ["PROFORMA", "LC"];
 /** An approval from another agency: applied for, sometimes inspected or sampled, then a certificate. */
 export const isApproval = (t: DocType) => APPROVALS.includes(t);
+
+/**
+ * The step a document of the file belongs to: one rule, for the act table's acts (workflow/acts.ts docActs) and the
+ * days and order of the steps (stepsOf). A land pre-clearance is the declaration's, done in customs' system.
+ */
+export function stepOfRow(s: Shipment, i: ChecklistItem): StepKey {
+  if (fromFiling(i)) return "declaration";
+  if (i.type === "MANDATE") return "papers";
+  // (the proforma is the credit's step under a credit, the advance's when paid in advance, the deal's own otherwise)
+  if (i.type === "LC") return "credit";
+  if (i.type === "PROFORMA") return permitsFirst(s).length || (s.payment !== "lc" && s.payment !== "advance") ? "proforma" : s.payment === "lc" ? "credit" : "advance";
+  if (i.type === "SETTLE") return "advance";
+  // (the freight invoice is the carriage's, issued with the booking: it goes with the transport document; so does the
+  // declaration at the first GCC port a multimodal bill's goods enter, on their way to the border)
+  if (CARRIAGE_TYPES.includes(i.type as never) || i.type === "FREIGHT" || (i.type === "ENTRYDECL" && !!s.multimodal)) return "shipping";
+  if (AGENT_ISSUES.includes(i.type)) return "arrival";
+  if (isApproval(i.type) || (i.layer === "goods" && i.owner === s.importer)) return "approvals";
+  if (isRequested(i) && i.owner !== s.exporter && !(s.suppliers ?? []).includes(i.owner)) return "asked";
+  return "supplier";
+}
 /** The agency that grants each approval. */
 export const AGENCY: Partial<Record<DocType, Bi>> = {
   COC: b("the Public Authority for Industry (KUCAS)", "الهيئة العامة للصناعة (KUCAS)"),
@@ -140,36 +160,13 @@ export function stepsOf(s: Shipment, now: number, creditIn: boolean, sets: Pick<
   // (where each step stands is the act table's, as every party reads it: workflow/acts.ts stepsNow)
   const at = (k: StepKey): StepState => live.get(k) ?? "upcoming";
   const d = declarationOf(s);
-  // a document customs or an agency asks for is in the step of the document, with whoever owes it
-  // (a document a company on the file asked another for, of anyone but the supplier: a step of its own, in no other)
-  const askedElse = (i: ChecklistItem) => isRequested(i) && i.owner !== s.exporter && !(s.suppliers ?? []).includes(i.owner);
-  const items = (types: DocType[] | ((i: ChecklistItem) => boolean)) => s.checklist.filter((i) => !askedElse(i) && (typeof types === "function" ? types(i) : types.includes(i.type)));
+  // (each document in the step the one rule gives it, as the act table has it: stepOfRow)
+  const of = (k: StepKey) => s.checklist.filter((i) => stepOfRow(s, i) === k);
   const firstDue = (its: ChecklistItem[]) => its.map((i) => dueOf(i)).sort()[0];
-
-  const papers = items(PAPERS);
-  // the credit: the pro-forma it is applied for with, the credit itself, and what its bank asked the importer for
-  const bankAsk = (i: ChecklistItem) => askedByBank(i);
-  // paid in advance (files opened with the proforma first): the proforma and the product's own papers, the importer's
-  // transfer against it, and the seller's word that the money arrived
-  const prepaid = advanceFirst(s);
-  const advance = prepaid ? items((i) => !bankAsk(i) && (i.type === "SETTLE" || (i.owner === s.exporter && BEFORE_PAYMENT.includes(i.type)))) : [];
-  const credit = items((i) => (CREDIT.includes(i.type) && !advance.includes(i)) || bankAsk(i));
-  // (the freight invoice is the carriage's, issued with the booking: it goes with the transport document; so does the
-  // declaration at the first GCC port a multimodal bill's goods enter, on their way to the border. Goods a seller in the
-  // GCC sends from its stock were declared before the sale: that declaration is among the seller's documents)
-  const carriage = (i: ChecklistItem) => TRANSPORT.includes(i.type) || i.type === "FREIGHT" || (i.type === "ENTRYDECL" && !!s.multimodal);
-  const asked = s.checklist.filter(askedElse);
-  // the importer's own papers for the goods: its permits and approvals, and whatever else a goods rule asks of it (its
-  // letter asking the Ministry of Health to release cosmetics, its undertaking not to dispose of chemicals), by the rule
-  // that asks for them, not a list of types: never among the supplier's documents (manual run 5, M75: "The supplier's
-  // documents, by Maison Lumière Cosmétiques SAS and you")
-  const permit = (i: ChecklistItem) => APPROVALS.includes(i.type) || (i.layer === "goods" && i.owner === s.importer);
-  const supplier = items((i) => !bankAsk(i) && !advance.includes(i) && !PAPERS.includes(i.type) && !CREDIT.includes(i.type) && !carriage(i) && !permit(i) && !ARRIVAL.includes(i.type));
-  const approvals = items(permit);
-  const shipping = items(carriage);
-  // by land the pre-clearance is the declaration itself, filed before the truck reaches the border: it is in that step
-  const arrival = items((i) => ARRIVAL.includes(i.type) && !fromFiling(i));
-  const preclear = items(fromFiling);
+  const papers = of("papers"), credit = of("credit"), supplier = of("supplier"), asked = of("asked"), approvals = of("approvals");
+  const shipping = of("shipping"), arrival = of("arrival"), preclear = of("declaration"), proforma = of("proforma");
+  // (paid in advance the way practice runs it, the proforma first: its step, the payment against it)
+  const prepaid = advanceFirst(s), advance = prepaid ? of("advance") : [];
 
   // the document steps in the order their dates fall; the customs steps always follow them
   // the permits the goods need before they ship come before the supplier's documents, whatever the payment: the
@@ -177,10 +174,8 @@ export function stepsOf(s: Shipment, now: number, creditIn: boolean, sets: Pick<
   // Quarantine Law, Art. 15(2)); under a credit they come before it too, as the bank opens the credit against them
   const approvalsStep: DatedStep = { key: "approvals", items: approvals, state: at("approvals"), when: firstDue(approvals) };
   const permitsBefore = approvals.some((i) => i.due === "before_shipping");
-  // the proforma the permits are applied for with comes before them, in a step of its own; by collection or on open
-  // account it is the deal's own first step, the rest following it
-  const proforma = permitsBefore || s.payment === "cad" || s.payment === "open" ? items((i) => i.type === "PROFORMA" && !bankAsk(i)) : [];
-  const after = (its: ChecklistItem[]) => its.filter((i) => !proforma.includes(i));
+  // (the proforma the permits are applied for with comes before them, in a step of its own; by collection or on open
+  // account it is the deal's own first step, the rest following it: stepOfRow)
   // the importer's purchase order, which the supplier accepts before anything of its own (TRADE-FLOWS S2–S3; the owner,
   // 31 October): by its answer, or by its first document (orderOf). A file opened once the goods had shipped stands on
   // an order long accepted; declined, it stays open until the importer names another supplier, with no day of its own
@@ -191,8 +186,8 @@ export function stepsOf(s: Shipment, now: number, creditIn: boolean, sets: Pick<
     ...(proforma.length ? [{ key: "proforma" as const, items: proforma, state: at("proforma"), when: firstDue(proforma) }] : []),
     ...(permitsBefore ? [approvalsStep] : []),
     // (the importer applies for the credit, with the supplier's proforma, and its bank issues it)
-    ...(after(credit).length ? [{ key: "credit" as const, items: after(credit), state: at("credit"), when: firstDue(after(credit)) }] : []),
-    ...(prepaid ? [{ key: "advance" as const, items: after(advance), state: at("advance"), when: firstDue(after(advance)), since: s.createdAt }] : []),
+    ...(credit.length ? [{ key: "credit" as const, items: credit, state: at("credit"), when: firstDue(credit) }] : []),
+    ...(prepaid ? [{ key: "advance" as const, items: advance, state: at("advance"), when: firstDue(advance), since: s.createdAt }] : []),
     // under a credit the supplier is asked for the rest once the credit is in (what its bank asks the importer for
     // doesn't hold the supplier back)
     { key: "supplier", items: supplier, state: at("supplier"), when: firstDue(supplier) ?? s.etd },
