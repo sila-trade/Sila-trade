@@ -3,7 +3,7 @@ import { fileTitle } from "./titles";
 import { type Bi, lowerFirst, owns, upperFirst, listIn } from "../i18n";
 import { fmtDate, fmtMoney, kwDay } from "../format";
 import { clock } from "./env";
-import { actName, actTo, adviceLine, adviceTotal, callsOnFile, chargesOnImporter, creditNames, creditOf, dueFrom, eblWithPresentation, eucp, financedBy, goodsInstructionWhat, importerAsk, type ImporterAsk, instructionWhat, maturityOf, nextActs, payByOf, presentationDue, presentBy, proformaPending, protestOnReturn, refIn, requestName, shortAsked, shortDue, shortIn, shortList, shortOwed, tenorText, type TermRow, titleBankStep, titleNextNow, unpaidAdvice, unpaidInstruction, unpaidInstructionKind } from "./bank";
+import { actName, actTo, adviceLine, adviceTotal, callsOnFile, chargesOnImporter, creditNames, creditOf, dueFrom, eblWithPresentation, eucp, financedBy, goodsInstructionWhat, importerAsk, type ImporterAsk, instructionWhat, maturityOf, nextActs, payByOf, presentationDue, presentBy, proformaPending, protestOnReturn, requestName, shortAsked, shortDue, shortIn, shortList, shortOwed, tenorText, type TermRow, titleBankStep, titleNextNow, unpaidAdvice, unpaidInstruction, unpaidInstructionKind } from "./bank";
 import { billAmendingDoc, billIssuer, eblActive, eblHolderOf, eblOf, eblOnFile, eblStage, guaranteeBank, guaranteeGivenBack, guaranteeLine, guaranteeOf, guaranteeStage, holdsActiveEbl, surrenderAsk } from "./bills";
 import { docAs, docOn, billOfTitle, CARRIAGE_TYPES, itemsNamed } from "./catalog";
 import { agentOf, isOpen, orderBill, transportDoc } from "./engine";
@@ -1064,11 +1064,12 @@ export const heldFound = (held: Pick<TermRow, "detail">[]): Bi => {
  * table's notice of the credit's advice, workflow/act-words.ts). `again`: sent again on the seller's new terms;
  * `corrected`: a new request in place of the last.
  */
-export function adviceNoticeWords(st: Pick<State, "orgs" | "docs" | "bankSets">, s: Shipment, set: BankSet, bank: Bi, again = false, corrected = false): { title: Bi; body: Msg; href: string } | undefined {
+export function adviceNoticeWords(st: Pick<State, "orgs" | "docs" | "bankSets">, s: Shipment, set: BankSet, bank: Bi & { org?: string }, again = false, corrected = false): { title: Bi; body: Msg; href: string } | undefined {
   const adv = adviceOf(set);
   if (!adv || !st.orgs[s.importer]) return undefined;
   const da = s.payment === "cad" && s.collection === "da", lc = s.payment === "lc", seller = sellerName(st, s.exporter);
   const docs = set.docs.map((id) => st.docs[id]).filter(Boolean);
+  const bk = { org: bank.org ?? "" }, sl = { org: s.exporter, owns: true as const };
   const line = adviceLine(adv, bank), total = adviceTotal(adv), rq = requestName(s), ref = adv.ref ? ` ${adv.ref}` : "";
   // (what came with it, by number, is on the file: the notice says who presented what, and what to do)
   const n = docs.length, tenor = da && s.collectionTerms?.tenor ? tenorText(s.collectionTerms.tenor) : undefined;
@@ -1078,25 +1079,25 @@ export function adviceNoticeWords(st: Pick<State, "orgs" | "docs" | "bankSets">,
   // (financed by the bank: the importer signs its trust receipt, or agrees its Murabaha sale, and pays nothing now)
   // (under a collection against payment, the bank pays for the documents, or buys the goods on them)
   const fin = financedBy(s) ? financingKind(s) : undefined, fa = financedBy(s) ? financingAnswer(s) : undefined;
-  const head = fin === "trust_receipt" ? lc ? fileTitle(s, renderBi(msg("title.adviceNotice.1", { bank: { text: bank }, seller: { text: seller, owns: true }, total: { code: `${total}` } })))
-      : fileTitle(s, renderBi(msg("title.adviceNotice.2", { bank: { text: bank }, seller: { text: seller, owns: true }, total: { code: `${total}` } })))
-    : fin === "murabaha" ? lc ? fileTitle(s, renderBi(msg("title.adviceNotice.3", { bank: { text: bank }, seller: { text: seller, owns: true } })))
-      : fileTitle(s, renderBi(msg("title.adviceNotice.4", { bank: { text: bank }, seller: { text: seller, owns: true } })))
-    : lc ? fileTitle(s, renderBi(msg("title.adviceNotice.5", { bank: { text: bank }, seller: { text: seller, owns: true }, total: { code: `${total}` } })))
-    : da ? fileTitle(s, renderBi(msg("title.adviceNotice.6", { bank: { text: bank }, total: { code: `${total}` } })))
-    : fileTitle(s, renderBi(msg("title.adviceNotice.7", { bank: { text: bank }, total: { code: `${total}` }, seller: { text: seller, owns: true } })));
+  const head = fin === "trust_receipt" ? lc ? fileTitle(s, renderBi(msg("title.adviceNotice.1", { bank: bk, seller: sl, total: { code: `${total}` } }), { st }))
+      : fileTitle(s, renderBi(msg("title.adviceNotice.2", { bank: bk, seller: sl, total: { code: `${total}` } }), { st }))
+    : fin === "murabaha" ? lc ? fileTitle(s, renderBi(msg("title.adviceNotice.3", { bank: bk, seller: sl }), { st }))
+      : fileTitle(s, renderBi(msg("title.adviceNotice.4", { bank: bk, seller: sl }), { st }))
+    : lc ? fileTitle(s, renderBi(msg("title.adviceNotice.5", { bank: bk, seller: sl, total: { code: `${total}` } }), { st }))
+    : da ? fileTitle(s, renderBi(msg("title.adviceNotice.6", { bank: bk, total: { code: `${total}` } }), { st }))
+    : fileTitle(s, renderBi(msg("title.adviceNotice.7", { bank: bk, total: { code: `${total}` }, seller: sl }), { st }));
   const by = fa?.due ? edged(fragment(msg("lead.planOf.785", { dueAt: { date: fa.due } })), " ", "") : b("", ""), fr = fa?.ref?.trim();
   const what = fin === "trust_receipt"
-    ? fragment(msg("act.adviceNotice.1", { intro: { text: intro }, fr: { code: fr ? `${fr}` : "" }, bank: { text: bank }, by: { text: by } }))
+    ? fragment(msg("act.adviceNotice.1", { intro: { text: intro }, fr: { code: fr ? `${fr}` : "" }, bank: bk, by: { text: by } }), { st })
     : fin === "murabaha"
     ? renderBi(msg("notice.advice.murabaha", { intro: { text: intro }, hasRef: { key: fr ? "yes" : "no" }, fr: { code: fr ?? "" }, hasBy: { key: by.en ? "yes" : "no" }, by: { text: by }, bank: { text: bank } }))
     : da
-    ? fragment(msg("act.adviceNotice.2", { intro: { text: intro }, bank: { text: bank }, payBy: { date: adv.payBy } }))
+    ? fragment(msg("act.adviceNotice.2", { intro: { text: intro }, bank: bk, payBy: { date: adv.payBy } }), { st })
     : renderBi(msg("notice.advice.settle", { intro: { text: intro }, line: { text: line }, lc: { key: lc ? "yes" : "no" } }));
-  const lead = again ? edged(renderBi(msg("act.adviceNotice.4", { seller: { text: seller, owns: true } })), "", " ") : corrected ? b("A new request in place of the last. ", "طلب جديد بدلاً من السابق. ") : b("", "");
+  const lead = again ? edged(renderBi(msg("act.adviceNotice.4", { seller: sl }), { st }), "", " ") : corrected ? b("A new request in place of the last. ", "طلب جديد بدلاً من السابق. ") : b("", "");
   // presented as received: what didn't reach the bank as listed, which it advised to the seller (URC 522 Art. 5, 12(a))
   const short = shortAsked(set) && !shortIn(set) ? shortList(st, s, set) : undefined;
-  const lacking = short ? edged(fragment(msg("act.adviceNotice.5", { bank: { text: bank }, seller: { text: seller }, v: { text: short } })), " ", "") : b("", "");
+  const lacking = short ? edged(fragment(msg("act.adviceNotice.5", { bank: bk, seller: { org: s.exporter }, v: { text: short } }), { st }), " ", "") : b("", "");
   return { title: head, body: msg("notice.adviceNotice.1", { lead: { text: lead }, what: { text: what }, lacking: { text: lacking } }), href: `/trade/bank-set/?id=${s.id}&set=${set.id}` };
 }
 const sellerName = (st: Pick<State, "orgs">, id: string): Bi & { org?: string } => (st.orgs[id] ? { ...st.orgs[id].short, org: id } : { en: "—", ar: "—" });
@@ -1108,23 +1109,23 @@ const sellerName = (st: Pick<State, "orgs">, id: string): Bi & { org?: string } 
  */
 export function answerNoticeWords(st: Pick<State, "orgs">, s: Shipment, set: BankSet, ask: ImporterAsk, answer: { pay: boolean; on?: string; ref?: string; reason?: string; at: string }) {
   const pay = answer.pay, day = answer.on ?? answer.at, yours = answer.ref ?? "";
-  const imp = partyBi(st, s.importer), bank = partyBi(st, set.to!), adv = adviceOf(set)?.ref ? ` ${adviceOf(set)!.ref}` : "";
-  const when = b(fmtDate(day, "en"), fmtDate(day, "ar")), theirs = fragment(msg("bank.itsReference", { ref: { code: yours ?? "" } }));
+  const imp = { org: s.importer }, bank = { org: set.to! }, adv = { code: adviceOf(set)?.ref ?? "" };
+  const when = { date: day }, theirs = { msg: msg("bank.itsReference", { ref: { code: yours ?? "" } }) }, ref = { code: yours.trim() };
   const said = {
-    pay: pay ? fragment(msg("act.answerPresentation.1", { imp: { text: imp }, bank: { text: bank, owns: true }, adv: { code: `${adv}` }, when: { text: when }, yours: { code: `${refIn(yours)}` } })) : fragment(msg("act.answerPresentation.2", { imp: { text: imp } })),
-    accept: pay ? fragment(msg("act.answerPresentation.3", { imp: { text: imp }, bank: { text: bank }, when: { text: when } })) : fragment(msg("act.answerPresentation.4", { imp: { text: imp } })),
-    settle: fragment(msg("act.answerPresentation.5", { imp: { text: imp }, bank: { text: bank, owns: true }, adv: { code: `${adv}` }, when: { text: when }, yours: { code: `${refIn(yours)}` } })),
-    maturity: pay ? fragment(msg("act.answerPresentation.6", { imp: { text: imp }, when: { text: when }, yours: { code: `${refIn(yours)}` } })) : fragment(msg("act.answerPresentation.7", { imp: { text: imp } })) }[ask];
+    pay: pay ? fragment(msg("act.answerPresentation.1", { imp, bank: { ...bank, owns: true as const }, adv, when, yours: ref }), { st }) : fragment(msg("act.answerPresentation.2", { imp }), { st }),
+    accept: pay ? fragment(msg("act.answerPresentation.3", { imp, bank, when }), { st }) : fragment(msg("act.answerPresentation.4", { imp }), { st }),
+    settle: fragment(msg("act.answerPresentation.5", { imp, bank: { ...bank, owns: true as const }, adv, when, yours: ref }), { st }),
+    maturity: pay ? fragment(msg("act.answerPresentation.6", { imp, when, yours: ref }), { st }) : fragment(msg("act.answerPresentation.7", { imp }), { st }) }[ask];
   const head = {
-    pay: fragment(msg("act.answerPresentation.8", { imp: { text: imp }, adv: { code: `${adv}` } })),
-    accept: fragment(msg("act.answerPresentation.9", { imp: { text: imp } })),
-    settle: fragment(msg("act.answerPresentation.10", { imp: { text: imp }, adv: { code: `${adv}` } })),
-    maturity: fragment(msg("act.answerPresentation.11", { imp: { text: imp } })) }[ask];
+    pay: fragment(msg("act.answerPresentation.8", { imp, adv }), { st }),
+    accept: fragment(msg("act.answerPresentation.9", { imp }), { st }),
+    settle: fragment(msg("act.answerPresentation.10", { imp, adv }), { st }),
+    maturity: fragment(msg("act.answerPresentation.11", { imp }), { st }) }[ask];
   const then = {
-    pay: renderBi(msg("act.answerPresentation.12", { when: { text: when }, theirs: { text: theirs } })),
-    accept: renderBi(msg("act.answerPresentation.13", { when: { text: when } })),
-    settle: renderBi(msg("act.answerPresentation.14", { when: { text: when }, theirs: { text: theirs } })),
-    maturity: renderBi(msg("act.answerPresentation.15", { when: { text: when }, theirs: { text: theirs } })) }[ask];
+    pay: renderBi(msg("act.answerPresentation.12", { when, theirs }), { st }),
+    accept: renderBi(msg("act.answerPresentation.13", { when }), { st }),
+    settle: renderBi(msg("act.answerPresentation.14", { when, theirs }), { st }),
+    maturity: renderBi(msg("act.answerPresentation.15", { when, theirs }), { st }) }[ask];
   const unpaid = ask === "maturity" ? b("the draft as not paid at maturity", "الكمبيالة غير مسددة عند الاستحقاق") : ask === "accept" ? b("the draft as not accepted", "الكمبيالة غير مقبولة") : b("the documents as unpaid", "المستندات غير مسددة");
   return { said, head, then, unpaid };
 }
