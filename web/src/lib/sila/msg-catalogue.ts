@@ -717,7 +717,7 @@ export const MESSAGES = {
   "lead.planOf.87": { en: "\"{ended}\" Answer it, and the officer sees your answer in the file.", ar: "«{ended}» أجيبوا عنه، ويرى الموظف إجابتكم في الملف.", p: { ended: "text" }, moved: true },
   "lead.planOf.89": { en: "{owns} bank", ar: "بنك {owns}", p: { owns: "text" }, moved: true },
   "lead.planOf.90": { en: "Record a shipping guarantee", ar: "سجّلوا ضماناً ملاحياً" },
-  "lead.planOf.93": { en: "It says {read}", ar: "يذكر {read}", p: { read: "code" }, moved: true },
+  "lead.planOf.93": { en: "It says {read}", ar: "يذكر {read}", p: { read: "code" } },
   "lead.planOf.96": { en: "{by} refused the eBL's surrender", ar: "رفض {by} تسلّم سند الشحن الإلكتروني", p: { by: "org" } },
   "lead.planOf.97": { en: "{why, select, none {} other {\"{why}.\" }}Put it right, then surrender the eBL again for the {order}.", ar: "{why, select, none {} other {«{why}». }}عالجوا ذلك ثم سلّموا سند الشحن مجدداً ل{order}.", p: { order: "docType", why: "code" }, moved: true },
   "lead.planOf.98": { en: "Surrender again to {by}", ar: "سلّموه مجدداً إلى {by}", p: { by: "org" } },
@@ -1894,21 +1894,21 @@ export const MESSAGES = {
   "engine.runChecks.5": { en: "The consignee on the {type} isn't the holder of {doc} {number}", ar: "المرسل إليه في {type} ليس صاحب {doc} {number}", p: { type: "docType", number: "code", doc: "docType" } },
   "engine.runChecks.6": { en: "dated {date}, after the goods left on {left}", ar: "ومؤرخة في {date}، بعد خروج البضاعة في {left}", p: { date: "date", left: "date" } },
   "engine.runChecks.7": { en: "{number} is dated {date}, after the goods left on {left}", ar: "{number} مؤرخة في {date}، بعد خروج البضاعة في {left}", p: { number: "text", date: "date", left: "date" }, moved: true },
-  "engine.runChecks.8": { en: "the transfer is in {sent}, but the proforma asks {cur}", ar: "التحويل بعملة {sent}، والفاتورة المبدئية تطلب {cur}", p: { sent: "code", cur: "code" }, moved: true },
+  "engine.runChecks.8": { en: "the transfer is in {sent}, but the proforma asks {cur}", ar: "التحويل بعملة {sent}، والفاتورة المبدئية تطلب {cur}", p: { sent: "code", cur: "code" } },
   "engine.runChecks.9": { en: "it went to account {payAccount}, not the proforma's {payAccount2}", ar: "ذهب إلى الحساب {payAccount}، لا إلى حساب الفاتورة المبدئية {payAccount2}", p: { payAccount: "code", payAccount2: "code" } },
   "engine.runChecks.10": { en: "the batch and the manufacturing and expiry dates of line {lines}", ar: "رقم التشغيلة وتاريخي التصنيع والانتهاء للبند {lines}", p: { lines: "code" }, moved: true },
-  "engine.runChecks.11": { en: "The first to run out, {desc}, is good to {expires}", ar: "أقربها انتهاءً، {desc}، صالح حتى {expires}", p: { desc: "text", expires: "date" }, moved: true },
+  "engine.runChecks.11": { en: "The first to run out, {desc}, is good to {expires}", ar: "أقربها انتهاءً، {desc}، صالح حتى {expires}", p: { desc: "text", expires: "date" } },
   "engine.runChecks.12": { en: "{number}: the goods were inspected on {inspectedAt}, after they shipped ({etd})", ar: "{number}: فُحصت البضاعة في {inspectedAt}، بعد شحنها ({etd})", p: { number: "text", inspectedAt: "date", etd: "date" }, moved: true },
   "engine.runChecks.13": { en: "{g}: HS {hs} on the file, {hs2} on {on}", ar: "{g}: الرمز {hs} في الملف و{hs2} في {on}", p: { g: "text", hs: "code", hs2: "code", on: "text" }, moved: true },
   "engine.runChecks.13b": { en: "HS {hs} on the file, {hs2} on {on}", ar: "الرمز {hs} في الملف و{hs2} في {on}", p: { hs: "code", hs2: "code", on: "text" } },
   "engine.proformaCheck.1": { en: "the invoice is in {ic}, the proforma in {cur}", ar: "الفاتورة بعملة {ic}، والفاتورة المبدئية بعملة {cur}", p: { ic: "code", cur: "code" } },
   "engine.proformaCheck.2": { en: "the invoice totals {ic} {ic2}, the proforma {ic3} {ic4}", ar: "إجمالي الفاتورة {ic} {ic2}، والفاتورة المبدئية {ic3} {ic4}", p: { ic: "code", ic2: "code", ic3: "code", ic4: "code" } },
-  "engine.termsOfAll.1": { en: "{incoterm} on the file and its {length} invoices", ar: "{incoterm} في الملف وفواتيره ({length})", p: { incoterm: "code", length: "n" }, moved: true },
+  "engine.termsOfAll.1": { en: "{incoterm} on the file and its {length} invoices", ar: "{incoterm} في الملف وفواتيره ({length})", p: { incoterm: "code", length: "n" } },
   "engine.termsCheck.1": { en: "{named, select, yes {Invoice {number}} other {The invoice}} doesn't state its delivery terms, so the file's {incoterm} applies", ar: "لا تذكر {named, select, yes {الفاتورة {number}} other {الفاتورة}} شرط التسليم، فيسري شرط الملف {incoterm}", p: { named: "key", number: "code", incoterm: "code" } },
   "engine.reuseCheck.1": { en: "Invoice {number} ships in partial shipments: this is the first", ar: "الفاتورة {number} مشحونة على شحنات جزئية: هذه أولاها", p: { number: "code" } },
   "engine.reuseCheck.2": { en: "{number} appears only on this file", ar: "{number} لا يظهر إلا في هذا الملف", p: { number: "code" } },
-  "engine.madeOutTo.1": { en: "invoice made out to {imp}", ar: "الفاتورة صادرة باسم {imp}", p: { imp: "text" }, moved: true },
-  "engine.madeOutTo.2": { en: "the invoice is made out to {named}, not the applicant {imp}", ar: "الفاتورة صادرة باسم {named}، لا باسم طالب فتح الاعتماد {imp}", p: { named: "code", imp: "text" }, moved: true },
+  "engine.madeOutTo.1": { en: "invoice made out to {imp}", ar: "الفاتورة صادرة باسم {imp}", p: { imp: "text" } },
+  "engine.madeOutTo.2": { en: "the invoice is made out to {named}, not the applicant {imp}", ar: "الفاتورة صادرة باسم {named}، لا باسم طالب فتح الاعتماد {imp}", p: { named: "code", imp: "text" } },
   "engine.insuranceAgainst.1": { en: "the insurance is in {nc}, but the credit is in {cur}", ar: "التأمين بعملة {nc} والاعتماد بعملة {cur}", p: { nc: "code", cur: "code" } },
   "engine.insuranceAgainst.2": { en: "the insurance covers {nc} {total}, under the {pct} % of the invoice the credit calls for ({cur} {min})", ar: "التأمين يغطي {nc} {total}، أقل من {pct}% من الفاتورة التي يطلبها الاعتماد ({cur} {min})", p: { nc: "code", total: "code", pct: "code", cur: "code", min: "code" }, moved: true },
   "engine.insuranceAgainst.3": { en: "insured for {nc} {total}", ar: "مؤمَّن عليها بمبلغ {nc} {total}", p: { nc: "code", total: "code" } },
@@ -1936,12 +1936,12 @@ export const MESSAGES = {
   "engine.exportCheck.4": { en: "{from} {doc} {number}: the same goods{values}", ar: "{doc} {number} من {from}: البضاعة نفسها{values}", p: { from: "text", number: "code", values: "text", doc: "docType" }, moved: true },
   "engine.containerSlip.1": { en: "Its check digit should be {c}: check the number.", ar: "رقم التحقق فيه يجب أن يكون {c}: راجعوا الرقم.", p: { c: "code" } },
   "engine.readDocument.1": { en: "Customs of {cc}", ar: "جمارك {cc}", p: { cc: "text" }, moved: true },
-  "engine.readDocument.2": { en: "{body} (PAI-approved inspection body)", ar: "{body} (جهة فحص معتمدة لدى الهيئة العامة للصناعة)", p: { body: "code" }, moved: true },
-  "engine.readDocument.3": { en: "{body} (GSO notified body)", ar: "{body} (جهة مُخطَرة لدى هيئة التقييس الخليجية)", p: { body: "code" }, moved: true },
+  "engine.readDocument.2": { en: "{body} (PAI-approved inspection body)", ar: "{body} (جهة فحص معتمدة لدى الهيئة العامة للصناعة)", p: { body: "code" } },
+  "engine.readDocument.3": { en: "{body} (GSO notified body)", ar: "{body} (جهة مُخطَرة لدى هيئة التقييس الخليجية)", p: { body: "code" } },
 
   // ---------------------------------------------------------------- link-words.ts, as it says each
   "link.eblRegisterWords.1": { en: "{lead} {act}", ar: "{lead} {act}", p: { lead: "text", act: "text" }, moved: true },
-  "link.linkClosedWords.1": { en: "{reason}. Contact Sila to reinstate it.", ar: "{reason}. تواصلوا مع صلة لإعادة تفعيله.", p: { reason: "code" }, moved: true },
+  "link.linkClosedWords.1": { en: "{reason}. Contact Sila to reinstate it.", ar: "{reason}. تواصلوا مع صلة لإعادة تفعيله.", p: { reason: "code" } },
   "link.linkClosedWords.2": { en: "Cancelled on {at}", ar: "أُلغي في {at}", p: { at: "date" } },
   "link.linkClosedWords.3": { en: "Your company works in Sila: sign in to open {id} there.", ar: "تعمل شركتكم في صلة: سجّلوا الدخول لفتح {id} هناك.", p: { id: "code" } },
   "link.linkClosedWords.4": { en: "{buyer} can send you the file again.", ar: "يمكن لـ{buyer} إرسال الملف إليكم مجدداً.", p: { buyer: "org" } },
@@ -2008,11 +2008,11 @@ export const MESSAGES = {
   "fileWords.brokerLineWords.4": { en: "{n}, asked: the file goes to it once it accepts", ar: "{n}، طُلب: يصله الملف عند قبوله", p: { n: "text" }, moved: true },
   "fileWords.brokerModalWords.1": { en: "Change the broker for shipment {id}", ar: "تغيير المخلّص للشحنة {id}", p: { id: "code" } },
   "fileWords.brokerModalWords.2": { en: "Broker for shipment {id}", ar: "المخلّص للشحنة {id}", p: { id: "code" } },
-  "fileWords.brokerModalWords.3": { en: "Sila e-mailed {invited} an invitation. Your signed appointment, and this shipment with it, wait for its answer once it registers. To reach it faster, send it the link yourself:", ar: "أرسلت صلة دعوة إلى {invited} بالبريد، وينتظر تفويضكم الموقّع ومعه هذه الشحنة ردّه عند تسجيله. لتصله أسرع، أرسلوا إليه الرابط بأنفسكم:", p: { invited: "code" }, moved: true },
-  "fileWords.brokerModalWords.4": { en: "Delivering under {rule}, it has the goods cleared here through its forwarder, and names the broker", ar: "يسلّم بموجب {rule}، فيتولى تخليص البضاعة هنا عبر وكيل شحنه، ويسمّي المخلّص", p: { rule: "code" }, moved: true },
-  "fileWords.amendWords.1": { en: "Under {rule} the goods go by sea: change the delivery terms first.", ar: "بموجب {rule} تُنقل البضاعة بحراً: غيّروا شروط التسليم أولاً.", p: { rule: "code" }, moved: true },
+  "fileWords.brokerModalWords.3": { en: "Sila e-mailed {invited} an invitation. Your signed appointment, and this shipment with it, wait for its answer once it registers. To reach it faster, send it the link yourself:", ar: "أرسلت صلة دعوة إلى {invited} بالبريد، وينتظر تفويضكم الموقّع ومعه هذه الشحنة ردّه عند تسجيله. لتصله أسرع، أرسلوا إليه الرابط بأنفسكم:", p: { invited: "code" } },
+  "fileWords.brokerModalWords.4": { en: "Delivering under {rule}, it has the goods cleared here through its forwarder, and names the broker", ar: "يسلّم بموجب {rule}، فيتولى تخليص البضاعة هنا عبر وكيل شحنه، ويسمّي المخلّص", p: { rule: "code" } },
+  "fileWords.amendWords.1": { en: "Under {rule} the goods go by sea: change the delivery terms first.", ar: "بموجب {rule} تُنقل البضاعة بحراً: غيّروا شروط التسليم أولاً.", p: { rule: "code" } },
   "fileWords.amendWords.2": { en: "A change to the goods, the delivery terms, the payment or the transport document goes to {seller} to accept. The order stands as accepted until it does.", ar: "يُعرض أي تغيير في البضاعة أو شروط التسليم أو الدفع أو مستند النقل على {seller} لتقبله، ويبقى الطلب كما قُبل حتى تقبله.", p: { seller: "org" } },
-  "fileWords.amendWords.3": { en: "Its place: {place}", ar: "مكانه: {place}", p: { place: "code" }, moved: true },
+  "fileWords.amendWords.3": { en: "Its place: {place}", ar: "مكانه: {place}", p: { place: "code" } },
   "fileWords.amendWords.4": { en: "{agentOf}: {agent}. It has sent documents, so it stays.", ar: "{agentOf}: {agent}. أرسل مستندات، فيبقى.", p: { agentOf: "text", agent: "org" }, moved: true },
   "fileWords.amendWords.5": { en: "Under {ref}, first drawn on {file}", ar: "بموجب {ref}، المسحوب أولاً على {file}", p: { ref: "code", file: "code" } },
   "fileWords.closeWords.1": { en: "Close {id}?", ar: "إغلاق {id}؟", p: { id: "code" } },
@@ -2121,9 +2121,9 @@ export const MESSAGES = {
   "goods.creditAsked": { en: "With the supplier's {pro}, {has, select, yes {apply for the {permits}, then ask} other {ask}} your bank for the {lc} from the file: it uploads it through its own link.", ar: "{pro, select, other {بفاتورة المورد المبدئية}} {has, select, yes {اطلبوا {permits}، ثم اطلبوا} other {اطلبوا}} من بنككم {lc} من الملف، فيرفعه عبر رابطه الخاص.", p: { pro: "docType", has: "key", permits: "list", lc: "docType" } },
   "goods.gcc.entered": { en: "The goods entered the GCC in {country}: its {decl} is asked. Where it shows the duty paid there, Kuwait doesn't charge it again.", ar: "دخلت البضاعة دول المجلس في {country}: {decl, select, other {يُطلب بيانها الجمركي هناك}}. وإذا أثبت سداد الرسوم، لا تُحصّل مرة أخرى في الكويت.", p: { country: "text", decl: "docType" } },
   "goods.goodsWaitingWords.2": { en: "Each line's code, duty and approvals show here once {imp} sends it to you.", ar: "يظهر هنا رمز كل بند ورسومه وموافقاته بعد أن يرسلها المستورد {imp} إليكم.", p: { imp: "org" } },
-  "goods.goodsWaitingWords.3": { en: "in the {rule} price", ar: "ضمن سعر {rule}", p: { rule: "code" }, moved: true },
+  "goods.goodsWaitingWords.3": { en: "in the {rule} price", ar: "ضمن سعر {rule}", p: { rule: "code" } },
   "goods.goodsWaitingWords.4": { en: "Needs all 12 digits (has {length})", ar: "يحتاج 12 رقماً (فيه {length})", p: { length: "n" } },
-  "goods.goodsWaitingWords.5": { en: "Specific duty: {note}. Estimated at 5%.", ar: "رسوم نوعية: {note}. التقدير على 5%.", p: { note: "code" }, moved: true },
+  "goods.goodsWaitingWords.5": { en: "Specific duty: {note}. Estimated at 5%.", ar: "رسوم نوعية: {note}. التقدير على 5%.", p: { note: "code" } },
   "goods.codesConfirmedWords.1": { en: "Codes confirmed by {by}, {at}", ar: "أكّد الرموز {by}، {at}", p: { by: "text", at: "date" }, moved: true },
   "goods.codesConfirmedWords.2": { en: "At the Central Bank of Kuwait's rates of {date}.", ar: "بأسعار صرف بنك الكويت المركزي في {date}.", p: { date: "date" } },
   "goods.checksCountWords.1": { en: "{fails} failed", ar: "{fails} لم تجتز", p: { fails: "code" }, moved: true },
@@ -2145,7 +2145,7 @@ export const MESSAGES = {
   "goods.dealMeansWords.11": { en: "Your copy of {doc} {ref} goes on the file from {file}, with the bank that issued it. What that file drew on it comes off what it has left.", ar: "تُضاف نسختكم من {doc} {ref} إلى الملف من {file} مع البنك الذي أصدره، ويُخصم مما تبقّى منه ما سُحب عليه في ذلك الملف.", p: { ref: "code", file: "code", doc: "docType" } },
   "goods.dealMeansWords.12": { en: "Your appointment of {broker} covers this shipment. Once it accepts, it gets the file and prepares the declaration from the checked documents.", ar: "يغطّي تفويضكم لـ{broker} هذه الشحنة، وعند قبوله يصله الملف ويُعدّ البيان من المستندات المفحوصة.", p: { broker: "code" }, moved: true },
   "goods.dealMeansWords.13": { en: "Made in {country}", ar: "صُنع في {country}", p: { country: "text" }, moved: true },
-  "goods.dealMeansWords.14": { en: "{rule} terms", ar: "شرط التسليم {rule}", p: { rule: "code" }, moved: true },
+  "goods.dealMeansWords.14": { en: "{rule} terms", ar: "شرط التسليم {rule}", p: { rule: "code" } },
   "goods.dealMeansWords.15": { en: "From the {zone}.", ar: "من {zone}.", p: { zone: "text" }, moved: true },
   "goods.dealMeansWords.16": { en: "Imported into {country}, the duty paid there.", ar: "مستوردة إلى {country} وسُدّدت رسومها هناك.", p: { country: "text" }, moved: true },
   "goods.dealMeansWords.17": { en: "Held in a free zone in {country}, not imported there.", ar: "محفوظة في منطقة حرة في {country} دون استيرادها.", p: { country: "text" }, moved: true },
@@ -2188,8 +2188,8 @@ export const MESSAGES = {
   "ebl.eblHolderWords.10": { en: "Surrender the eBL for {id} for delivery", ar: "تسليم سند الشحن الإلكتروني للملف {id} لاستلام البضاعة", p: { id: "code" } },
   "ebl.eblHolderWords.11": { en: "Ask for paper originals in place of the eBL for {id}", ar: "طلب أصول ورقية بدلاً من سند الشحن الإلكتروني للملف {id}", p: { id: "code" } },
   "ebl.eblHolderWords.12": { en: "{platform} doesn't know a party with this code that can receive eBLs.", ar: "لا تعرف {platform} طرفاً بهذا الرمز يمكنه استلام سندات الشحن الإلكترونية.", p: { platform: "code" } },
-  "ebl.eblHolderWords.13": { en: "{platform} names this code {party}.", ar: "تعرّف {platform} هذا الرمز باسم {party}.", p: { platform: "code", party: "code" }, moved: true },
-  "ebl.eblHolderWords.15": { en: "Send the eBL for {id} to {party} on {platform}", ar: "إرسال سند الشحن الإلكتروني للملف {id} إلى {party} على {platform}", p: { id: "code", party: "code", platform: "code" }, moved: true },
+  "ebl.eblHolderWords.13": { en: "{platform} names this code {party}.", ar: "تعرّف {platform} هذا الرمز باسم {party}.", p: { platform: "code", party: "code" } },
+  "ebl.eblHolderWords.15": { en: "Send the eBL for {id} to {party} on {platform}", ar: "إرسال سند الشحن الإلكتروني للملف {id} إلى {party} على {platform}", p: { id: "code", party: "code", platform: "code" } },
   "ebl.eblWhereWords.1": { en: "with {holder}", ar: "لدى {holder}", p: { holder: "text" }, moved: true },
   "ebl.eblWhereWords.2": { en: "surrendered to {holder}", ar: "سُلّمت إلى {holder}", p: { holder: "text" }, moved: true },
 
@@ -2472,7 +2472,7 @@ export const MESSAGES = {
   "engine.runChecks.15": { en: "its test report {number}{tested, select, none {} other { (tested {tested})}} runs out before the goods arrive", ar: "تقرير الاختبار {number}{tested, select, none {} other { (اختُبر {tested})}} ينتهي قبل وصول البضاعة", p: { number: "code", tested: "date" } },
   "engine.onOther.1": { en: "{what} {many, select, yes {are} other {is}} also on file {id}", ar: "يحمل الملف {id} أيضاً {what}", p: { many: "key", what: "text", id: "code" }, moved: true },
   "engine.onOther.2": { en: "{what} {many, select, yes {are} other {is}} also on another importer's file", ar: "يحمل ملف مستورد آخر أيضاً {what}", p: { many: "key", what: "text" }, moved: true },
-  "engine.originClaim.5": { en: "{number}{issuingBody2, select, yes {, {issuingBody}} other {}}", ar: "{number}{issuingBody2, select, yes {، {issuingBody}} other {}}", p: { number: "code", issuingBody: "text", issuingBody2: "key" }, moved: true },
+  "engine.originClaim.5": { en: "{number}{issuingBody2, select, yes {, {issuingBody}} other {}}", ar: "{number}{issuingBody2, select, yes {، {issuingBody}} other {}}", p: { number: "code", issuingBody: "text", issuingBody2: "key" } },
   "engine.originLine.1": { en: "{need}{detail2, select, yes { ({detail})} other {}}, {cite}", ar: "{need}{detail2, select, yes { ({detail})} other {}}، {cite}", p: { need: "text", detail: "text", cite: "text", detail2: "key" }, moved: true },
   "engine.exportCheck.5": { en: "{desc}: declared for export from {from} at {currency} {export}, while the invoice says {currency2} {invoice}, {pct}% {lower, select, yes {less} other {more}}", ar: "{desc}: صُرّح بها للتصدير من {from} بقيمة {currency} {export}، والفاتورة تذكر {currency2} {invoice}، أي {lower, select, yes {أقل} other {أكثر}} بنسبة {pct}%", p: { lower: "key", desc: "text", from: "text", currency: "code", export: "code", currency2: "code", invoice: "code", pct: "code" }, moved: true },
   // (engine.ts: the checks' own sentences, D758)
@@ -2681,11 +2681,11 @@ export const MESSAGES = {
   "agency.arrivesAfterWords.1": { en: "The goods now arrive on {eta}, after this day.", ar: "تصل البضاعة الآن في {eta}، بعد هذا اليوم.", p: { eta: "date" } },
   "agency.agencyStatusWords.1": { en: "{n} on {at} · {ref}", ar: "{n} في {at} · {ref}", p: { n: "text", at: "date", ref: "text" }, note: "What happened on a day, then where or under what reference: an outcome and its reference, a booking and its place." },
   "agency.agencyStatusWords.2": { en: "{n} ({ref}). The final outcome is decided in your system. You may record it", ar: "{n} ({ref}). تُقرَّر النتيجة النهائية في نظامكم، ويمكنكم تسجيلها", p: { n: "text", ref: "code" }, moved: true },
-  "agency.agencyStatusWords.3": { en: "Filed in the customs system as {filed}. The outcome is decided in your system. You may record it", ar: "قُدّم في النظام الجمركي برقم {filed}. تُقرَّر النتيجة في نظامكم، ويمكنكم تسجيلها", p: { filed: "code" }, moved: true },
+  "agency.agencyStatusWords.3": { en: "Filed in the customs system as {filed}. The outcome is decided in your system. You may record it", ar: "قُدّم في النظام الجمركي برقم {filed}. تُقرَّر النتيجة في نظامكم، ويمكنكم تسجيلها", p: { filed: "code" } },
   "agency.agencyStatusWords.4": { en: "To plan before arrival on {eta}", ar: "للتخطيط قبل الوصول في {eta}", p: { eta: "date" } },
   "agency.agencyStatusWords.5": { en: "Arrived on {eta}{has, select, yes { · {kind} on {on}} other {}}", ar: "وصلت في {eta}{has, select, yes { · {kind} في {on}} other {}}", p: { eta: "date", has: "key", kind: "text", on: "date" } },
   "agency.agencyStatusWords.6": { en: "Ready for arrival on {eta}", ar: "جاهز للوصول في {eta}", p: { eta: "date" } },
-  "agency.agencyViewWords.1": { en: "Filed in the customs system as {filed}", ar: "قُدّم في النظام الجمركي برقم {filed}", p: { filed: "code" }, moved: true },
+  "agency.agencyViewWords.1": { en: "Filed in the customs system as {filed}", ar: "قُدّم في النظام الجمركي برقم {filed}", p: { filed: "code" } },
   "agency.agencyViewWords.2": { en: "Arrived on {d}", ar: "وصلت في {d}", p: { d: "text" }, moved: true },
   "agency.agencyViewWords.3": { en: "Arrives on {d}", ar: "تصل في {d}", p: { d: "text" }, moved: true },
   "agency.recordedByWords.1": { en: "recorded by {n}", ar: "سجّله {n}", p: { n: "text" }, moved: true },
@@ -2736,15 +2736,15 @@ export const MESSAGES = {
   "diligence.findingOf.5": { en: "{domain} is a free mail service: anyone can open an address there", ar: "{domain} خدمة بريد مجانية: يمكن لأي شخص فتح عنوان فيها", p: { domain: "code" } },
   "diligence.findingOf.6": { en: "{domain} is reserved for examples", ar: "{domain} محجوز للأمثلة", p: { domain: "code" } },
   "diligence.findingOf.7": { en: "{domain} isn't registered, so mail to it can't arrive", ar: "{domain} غير مسجّل، فلا يصل إليه البريد", p: { domain: "code" } },
-  "diligence.findingOf.8": { en: "Mail for {domain} goes to {throwaway}, where anyone can make an inbox for a day", ar: "يصل بريد {domain} إلى {throwaway}، حيث يمكن لأي شخص إنشاء صندوق بريد ليوم واحد", p: { domain: "code", throwaway: "code" }, moved: true },
+  "diligence.findingOf.8": { en: "Mail for {domain} goes to {throwaway}, where anyone can make an inbox for a day", ar: "يصل بريد {domain} إلى {throwaway}، حيث يمكن لأي شخص إنشاء صندوق بريد ليوم واحد", p: { domain: "code", throwaway: "code" } },
   "diligence.registryProblem.1": { en: "The registration number given, {trim}, isn't {what}", ar: "رقم التسجيل المقدَّم، {trim}، ليس {what}", p: { trim: "code", what: "text" }, moved: true },
-  "diligence.accountProblem.1": { en: "The account number given, {same}, isn't a valid IBAN", ar: "رقم الحساب المقدَّم، {same}، ليس رقم آيبان صحيحاً", p: { same: "code" }, moved: true },
-  "diligence.accountProblem.2": { en: "The account number given, {same}, is the example IBAN SWIFT publishes, not an account", ar: "رقم الحساب المقدَّم، {same}، هو رقم الآيبان المثال الذي تنشره سويفت، وليس حساباً", p: { same: "code" }, moved: true },
-  "diligence.accountProblem.3": { en: "The account given, {same}, isn't an account number", ar: "الحساب المقدَّم، {same}، ليس رقم حساب", p: { same: "code" }, moved: true },
+  "diligence.accountProblem.1": { en: "The account number given, {same}, isn't a valid IBAN", ar: "رقم الحساب المقدَّم، {same}، ليس رقم آيبان صحيحاً", p: { same: "code" } },
+  "diligence.accountProblem.2": { en: "The account number given, {same}, is the example IBAN SWIFT publishes, not an account", ar: "رقم الحساب المقدَّم، {same}، هو رقم الآيبان المثال الذي تنشره سويفت، وليس حساباً", p: { same: "code" } },
+  "diligence.accountProblem.3": { en: "The account given, {same}, isn't an account number", ar: "الحساب المقدَّم، {same}، ليس رقم حساب", p: { same: "code" } },
   "diligence.accountOf.1": { en: "The SWIFT code {bic} is a bank in {country}; the IBAN is an account in {country2}", ar: "رمز السويفت {bic} لبنك في {country}، والآيبان لحساب في {country2}", p: { bic: "code", country: "text", country2: "text" }, moved: true },
-  "diligence.domainFail.1": { en: "The e-mail address is on {d}, a domain reserved for examples that no company can hold", ar: "البريد على {d}، نطاق محجوز للأمثلة لا تملكه أي شركة", p: { d: "code" }, moved: true },
-  "diligence.domainFail.2": { en: "Mail for {d} goes to {throwaway}, a throwaway mail service: not an address a company holds", ar: "يصل بريد {d} إلى {throwaway}، وهي خدمة بريد مؤقت: ليس عنواناً تملكه شركة", p: { d: "code", throwaway: "code" }, moved: true },
-  "diligence.domainFail.3": { en: "The e-mail domain {d} doesn't exist", ar: "نطاق البريد {d} غير موجود", p: { d: "code" }, moved: true },
+  "diligence.domainFail.1": { en: "The e-mail address is on {d}, a domain reserved for examples that no company can hold", ar: "البريد على {d}، نطاق محجوز للأمثلة لا تملكه أي شركة", p: { d: "code" } },
+  "diligence.domainFail.2": { en: "Mail for {d} goes to {throwaway}, a throwaway mail service: not an address a company holds", ar: "يصل بريد {d} إلى {throwaway}، وهي خدمة بريد مؤقت: ليس عنواناً تملكه شركة", p: { d: "code", throwaway: "code" } },
+  "diligence.domainFail.3": { en: "The e-mail domain {d} doesn't exist", ar: "نطاق البريد {d} غير موجود", p: { d: "code" } },
   "diligence.givenProblems.1": { en: "The bank account is in {country}, {embargo}", ar: "الحساب المصرفي في {country}، {embargo}", p: { country: "text", embargo: "text" }, moved: true },
   "guide.issuedBy": { en: "Issued by {by}", ar: "يصدره {by}", p: { by: "org" } },
   "guide.financed": { en: "You marked {fin, select, murabaha {its Murabaha sale agreed} other {its trust receipt signed}} on {on}. {bank} {fin, select, murabaha {records its sale to you, then releases the documents} other {releases the documents against it}}", ar: "{fin, select, murabaha {علّمتم بيع المرابحة موافقاً عليه في {on}، ويسجّل {bank} بيعه لكم ثم يفرج عن المستندات} other {علّمتم إيصال الأمانة موقّعاً في {on}، ويفرج {bank} عن المستندات مقابله}}", p: { fin: "key", on: "date", bank: "text" } },
@@ -2771,7 +2771,7 @@ export const MESSAGES = {
   "watch.readEveryWords.1": { en: "Read {every}", ar: "تُقرأ {every}", p: { every: "text" }, moved: true },
   "watch.readFoundWords.1": { en: "{changed} changed", ar: "تغيّر {changed}", p: { changed: "code" }, moved: true },
   "watch.readFoundWords.2": { en: "{c} · {failed} couldn't be read", ar: "{c} · تعذّرت قراءة {failed}", p: { c: "text", failed: "code" }, moved: true },
-  "watch.changeDecidedWords.1": { en: "ban recorded: {note}", ar: "سُجّل الحظر: {note}", p: { note: "code" }, moved: true },
+  "watch.changeDecidedWords.1": { en: "ban recorded: {note}", ar: "سُجّل الحظر: {note}", p: { note: "code" } },
   "watch.couldntReadWords.1": { en: "Sila couldn't read {fields}: give them before you record it.", ar: "لم تقرأ صلة {fields}: أدخلوها قبل التسجيل.", p: { fields: "text" }, moved: true },
   "watch.removeCountryWords.1": { en: "Remove {country}", ar: "إزالة {country}", p: { country: "text" }, moved: true },
   "watch.liftingCircularWords.1": { en: "{body}: the circular that lifts it", ar: "{body}: التعميم الذي يرفعه", p: { body: "code" }, moved: true },
@@ -2781,7 +2781,7 @@ export const MESSAGES = {
   "watch.requirementsWords.1": { en: "{n} requirements", ar: "{n} متطلبات", p: { n: "n" } },
   "watch.latestWords.1": { en: "Latest {at}", ar: "آخرها {at}", p: { at: "date" } },
   "watch.notALineWords.1": { en: "{code} isn't a line of Kuwait's tariff.", ar: "{code} ليس بنداً في التعرفة الكويتية.", p: { code: "code" } },
-  "watch.specificDutyWords.1": { en: "Specific: {note}", ar: "نوعية: {note}", p: { note: "code" }, moved: true },
+  "watch.specificDutyWords.1": { en: "Specific: {note}", ar: "نوعية: {note}", p: { note: "code" } },
   "watch.citedWholeWords.1": { en: "Cited as a whole: {n} articles.", ar: "مذكورة كاملة: {n} مادة.", p: { n: "n" } },
   "watch.rateDutyWords.1": { en: "{rate}% duty", ar: "رسوم {rate}%", p: { rate: "code" }, moved: true },
 
@@ -2815,10 +2815,10 @@ export const MESSAGES = {
   "docWords.docDetailsWords.4": { en: "Waiting for {from} to confirm the {field} (read as \"{read}\", {confidence}% sure).", ar: "بانتظار تأكيد {from} {field} (قُرئ «{read}» بثقة {confidence}%).", p: { from: "text", field: "text", read: "code", confidence: "code" }, moved: true },
   "docWords.docDetailsWords.5": { en: "Issued on {platform}", ar: "صدرت على {platform}", p: { platform: "text" }, moved: true },
   "docWords.docDetailsWords.6": { en: "Signed and sent by {signer}", ar: "وقّعه وأرسله {signer}", p: { signer: "text" }, moved: true },
-  "docWords.mandateForWords.1": { en: "Shipment {shipment}", ar: "الشحنة {shipment}", p: { shipment: "code" }, moved: true },
+  "docWords.mandateForWords.1": { en: "Shipment {shipment}", ar: "الشحنة {shipment}", p: { shipment: "code" } },
   "docWords.mandateForWords.2": { en: "Until {validUntil}", ar: "حتى {validUntil}", p: { validUntil: "date" } },
-  "docWords.originWords.1": { en: "Origin {origin}", ar: "المنشأ {origin}", p: { origin: "code" }, moved: true },
-  "docWords.verifyAtWords.1": { en: "Verify at {host}", ar: "تحققوا عبر {host}", p: { host: "code" }, moved: true },
+  "docWords.originWords.1": { en: "Origin {origin}", ar: "المنشأ {origin}", p: { origin: "code" } },
+  "docWords.verifyAtWords.1": { en: "Verify at {host}", ar: "تحققوا عبر {host}", p: { host: "code" } },
   "docWords.versionChanges.1": { en: "lines {length} → {length2}", ar: "البنود من {length} إلى {length2}", p: { length: "n", length2: "n" } },
   "docWords.wrongTitleWords.1": { en: "This file is titled \"{r}\", but this is for the {w}. Check you chose the right file.", ar: "عنوان هذا الملف «{r}»، وهذا الموضع لـ{w}. تأكدوا من اختيار الملف الصحيح.", p: { r: "text", w: "text" }, moved: true },
   "docWords.proformaDiffWords.1": { en: "Differs from your proforma: {detail}{fix, select, yes {. If it's a mistake, send a corrected version} other {}}", ar: "تختلف عن فاتورتكم المبدئية: {detail}{fix, select, yes {. إن كان ذلك خطأ، أرسلوا نسخة مصححة} other {}}", p: { detail: "text", fix: "key" } },
@@ -2854,12 +2854,12 @@ export const MESSAGES = {
   "broker.issuedByWords.1": { en: "issued by {v}", ar: "تصدره {v}", p: { v: "text" }, moved: true },
   "broker.dueWords.1": { en: "due {when}", ar: "الموعد {when}", p: { when: "text" }, moved: true },
   "broker.printoutWords.1": { en: "Printout: {same}", ar: "المطبوع: {same}", p: { same: "code" }, moved: true },
-  "broker.packageVerifyWords.1": { en: "Each document is signed by the company that sent it and can be verified at {host} by its number or verification code. The cross-checks compare the documents with each other. They do not certify compliance.", ar: "كل مستند موقّع من الشركة التي أرسلته، ويمكن التحقق منه على {host} برقمه أو رمز التحقق. وتقارن المطابقات المستندات ببعضها، ولا تشهد بالمطابقة للقواعد.", p: { host: "code" }, moved: true },
+  "broker.packageVerifyWords.1": { en: "Each document is signed by the company that sent it and can be verified at {host} by its number or verification code. The cross-checks compare the documents with each other. They do not certify compliance.", ar: "كل مستند موقّع من الشركة التي أرسلته، ويمكن التحقق منه على {host} برقمه أو رمز التحقق. وتقارن المطابقات المستندات ببعضها، ولا تشهد بالمطابقة للقواعد.", p: { host: "code" } },
   "broker.attachmentOfWords.1": { en: "Attachment {i} of {n}", ar: "المرفق {i} من {n}", p: { i: "code", n: "n" }, moved: true },
   "broker.waitingOnWords.1": { en: "Waiting on {same}", ar: "بانتظار {same}", p: { same: "code" }, moved: true },
   "broker.stillNeededDocsWords.1": { en: "{count} still needed", ar: "مطلوب بعد: {count}", p: { count: "msg" } },
   "broker.preparedApprovedWords.1": { en: "{prepared} prepared · {approved} approved", ar: "{prepared} معدّة · {approved} معتمدة", p: { prepared: "code", approved: "code" }, moved: true },
-  "broker.brokerNextStep.1": { en: "Filed · {tempNo} · mark it released once customs releases it", ar: "قُدّم · {tempNo} · سجّلوا الإفراج حين تفرج الجمارك عنه", p: { tempNo: "code" }, moved: true },
+  "broker.brokerNextStep.1": { en: "Filed · {tempNo} · mark it released once customs releases it", ar: "قُدّم · {tempNo} · سجّلوا الإفراج حين تفرج الجمارك عنه", p: { tempNo: "code" } },
 
   // ---------------------------------------------------------------- file-words.ts, as it says each
   "fileWords.originalsBackWords.2": { en: "The full set{n, select, none {} other { of {n}}}, by courier: the corrected bill is issued against it.", ar: "المجموعة الكاملة{n, select, none {} other { ({n})}}، بالبريد السريع: يصدر سند الشحن المصحح مقابلها.", p: { n: "code" } },
@@ -3095,20 +3095,20 @@ export const MESSAGES = {
   "blWords.freightByTermsWords.2": { en: "From the terms: {incoterm}", ar: "من شرط التسليم: {incoterm}", p: { incoterm: "code" } },
 
   // ---------------------------------------------------------------- review.ts, as it says each
-  "review.registrationLines.1": { en: "{registered} registered; the paper isn't uploaded yet", ar: "{registered} مسجّل؛ لم تُرفع الورقة بعد", p: { registered: "code" }, moved: true },
+  "review.registrationLines.1": { en: "{registered} registered; the paper isn't uploaded yet", ar: "{registered} مسجّل؛ لم تُرفع الورقة بعد", p: { registered: "code" } },
   "review.registrationLines.2": { en: "Checked with {who} by {by}, {at}", ar: "تحقّق منه {by} لدى {who}، {at}", p: { who: "text", by: "text", at: "date" }, moved: true },
-  "review.registrationLines.4": { en: "The paper says {number}; the company registered {registered}", ar: "الرقم في الورقة {number}، والشركة سجّلت {registered}", p: { number: "code", registered: "code" }, moved: true },
+  "review.registrationLines.4": { en: "The paper says {number}; the company registered {registered}", ar: "الرقم في الورقة {number}، والشركة سجّلت {registered}", p: { number: "code", registered: "code" } },
   "review.registrationLines.5": { en: "Expired on {validUntil}", ar: "انتهت في {validUntil}", p: { validUntil: "date" } },
   "review.registrationLines.6": { en: "A scan or a photo: Sila couldn't read {number} on it. Compare it by eye", ar: "صورة أو مسح ضوئي: تعذّر على صلة قراءة {number} فيها. قارنوه بالنظر", p: { number: "code" } },
   "review.registrationLines.7": { en: "Sila didn't find {number} in the file's text. Compare it by eye", ar: "لم تجد صلة {number} في نص الملف. قارنوه بالنظر", p: { number: "code" } },
   "review.registrationLines.8": { en: ", valid until {validUntil}", ar: "، سارية حتى {validUntil}", p: { validUntil: "date" } },
   "review.registrationLines.9": { en: "{number}{until}. {checkedNote}", ar: "{number}{until}. {checkedNote}", p: { number: "code", until: "text", checkedNote: "text" }, moved: true },
   "review.registrationLines.10": { en: "{number}{registered, select, yes {, as registered} other {}}{until}. Sila can't check it with {who}: confirm the paper with the issuer", ar: "{number}{registered, select, yes { كما سُجّل} other {}}{until}. لا تستطيع صلة التحقق منه لدى {who}: تحقّقوا من الورقة لدى الجهة المُصدِرة", p: { registered: "key", number: "code", until: "text", who: "text" }, moved: true },
-  "review.registrationLines.11": { en: "{lic}, held by {holder}, the licensed broker who registered", ar: "{lic}، يحملها {holder}، المخلّص المرخّص الذي سجّل", p: { lic: "code", holder: "text" }, moved: true },
-  "review.registrationLines.12": { en: "{lic} registered, but no one at the brokerage holds it", ar: "{lic} مسجّلة، ولا يحملها أحد في المكتب", p: { lic: "code" }, moved: true },
-  "review.registrationLines.14": { en: "Licence {brokerLicence} is {dupLic} on Sila", ar: "الرخصة {brokerLicence} لـ{dupLic} في صلة", p: { brokerLicence: "code", dupLic: "text" }, moved: true },
+  "review.registrationLines.11": { en: "{lic}, held by {holder}, the licensed broker who registered", ar: "{lic}، يحملها {holder}، المخلّص المرخّص الذي سجّل", p: { lic: "code", holder: "text" } },
+  "review.registrationLines.12": { en: "{lic} registered, but no one at the brokerage holds it", ar: "{lic} مسجّلة، ولا يحملها أحد في المكتب", p: { lic: "code" } },
+  "review.registrationLines.14": { en: "Licence {brokerLicence} is {dupLic} on Sila", ar: "الرخصة {brokerLicence} لـ{dupLic} في صلة", p: { brokerLicence: "code", dupLic: "text" } },
   "review.sameNameLine.1": { en: "{v} is on Sila already: the same company twice, or one passing as another", ar: "{v} في صلة من قبل: الشركة نفسها مرتين، أو شركة تنتحل صفة أخرى", p: { v: "text" }, moved: true },
-  "review.sanctionsLine.1": { en: "{text} (confirmed by Sila's reviewer)", ar: "{text} (أكّده مراجع صلة)", p: { text: "text" }, moved: true },
+  "review.sanctionsLine.1": { en: "{text} (confirmed by Sila's reviewer)", ar: "{text} (أكّده مراجع صلة)", p: { text: "text" } },
   "review.sanctionsLine.2": { en: "No match for the company or its people on the {lists}, {at}", ar: "لا تطابق للشركة أو موظفيها في {lists}، {at}", p: { lists: "text", at: "date" }, moved: true },
   "review.supplierLines.1": { en: "{t}, {at}", ar: "{t}، {at}", p: { t: "text", at: "date" }, moved: true },
 
@@ -3118,29 +3118,29 @@ export const MESSAGES = {
 
   // ---------------------------------------------------------------- platform-words.ts, as it says each
   "platform.mailSendsWords.1": { en: "Sent from {email}{replyTo, select, none {} other {; replies to {replyTo}}}.", ar: "يُرسل من {email}{replyTo, select, none {} other {؛ والردود إلى {replyTo}}}.", p: { email: "code", replyTo: "code" } },
-  "platform.mailSendsWords.2": { en: "Sent through {transport}.", ar: "يُرسل عبر {transport}.", p: { transport: "code" }, moved: true },
+  "platform.mailSendsWords.2": { en: "Sent through {transport}.", ar: "يُرسل عبر {transport}.", p: { transport: "code" } },
   "platform.mailCountsWords.1": { en: "{sent} sent · {waiting} waiting{more}", ar: "{sent} أُرسلت · {waiting} بالانتظار{more}", p: { sent: "code", waiting: "code", more: "text" }, moved: true },
   "platform.mailConnectedOnWords.1": { en: "connected {at}", ar: "رُبط {at}", p: { at: "date" } },
   "platform.mailConnectedWords.1": { en: "Connected: Sila now sends from {email}, starting with the {waiting} waiting.", ar: "تم الربط: تُرسل صلة الآن من {email}، بدءاً بالرسائل المنتظرة ({waiting}).", p: { email: "code", waiting: "code" }, moved: true },
-  "platform.mailStatusWords.1": { en: "Sent in one e-mail with #{into}", ar: "أُرسلت في رسالة واحدة مع #{into}", p: { into: "code" }, moved: true },
-  "platform.mailStatusWords.2": { en: "Not sent, with #{into}", ar: "لم تُرسل، مع #{into}", p: { into: "code" }, moved: true },
-  "platform.mailStatusWords.3": { en: "Failed: {error}", ar: "تعذّر الإرسال: {error}", p: { error: "code" }, moved: true },
+  "platform.mailStatusWords.1": { en: "Sent in one e-mail with #{into}", ar: "أُرسلت في رسالة واحدة مع #{into}", p: { into: "code" } },
+  "platform.mailStatusWords.2": { en: "Not sent, with #{into}", ar: "لم تُرسل، مع #{into}", p: { into: "code" } },
+  "platform.mailStatusWords.3": { en: "Failed: {error}", ar: "تعذّر الإرسال: {error}", p: { error: "code" } },
   "platform.mailTextGoneWords.1": { en: "#{id} · the text isn't kept once it is out", ar: "#{id} · لا يُحفظ النص بعد إرساله", p: { id: "code" } },
   "platform.chainCountsWords.1": { en: "{deliveries} deliveries and {titles} title moves recorded{more}", ar: "{deliveries} تسليماً و{titles} نقلة ملكية مسجّلة{more}", p: { deliveries: "code", titles: "code", more: "text" }, moved: true },
   "platform.chainRefusedWords.1": { en: "{n} refused by the contract: see the server log", ar: "{n} رفضها العقد: راجعوا سجل الخادم", p: { n: "n" } },
 
   // ---------------------------------------------------------------- account-words.ts, as it says each
   "account.companyPapersWords.1": { en: "{same}'s registration, broker licence and signatories, as Sila holds them.", ar: "سجل {same} ورخصة التخليص والمفوّضون بالتوقيع، كما تحفظها صلة.", p: { same: "code" }, moved: true },
-  "account.setUpOnWords.1": { en: "Set up {at}", ar: "أُعدّ {at}", p: { at: "text" }, moved: true },
-  "account.addedOnWords.1": { en: "Added {at}", ar: "أُضيف {at}", p: { at: "text" }, moved: true },
+  "account.setUpOnWords.1": { en: "Set up {at}", ar: "أُعدّ {at}", p: { at: "date" } },
+  "account.addedOnWords.1": { en: "Added {at}", ar: "أُضيف {at}", p: { at: "date" } },
   "account.apiKeysWords.1": { en: "Your own systems use Sila as you, at {same}. A key never signs: acts that need your signature stay in Sila.", ar: "تستخدم أنظمتكم صلة باسمكم لدى {same}. لا يوقّع المفتاح أبداً: الأعمال التي تحتاج توقيعكم تبقى في صلة.", p: { same: "code" }, moved: true },
-  "account.tooManyKeysWords.1": { en: "You have {max} keys. Revoke one first.", ar: "لديكم {max} مفاتيح. ألغوا أحدها أولاً.", p: { max: "code" }, moved: true },
-  "account.revokeKeyWords.1": { en: "Revoke {same}", ar: "إلغاء {same}", p: { same: "code" }, moved: true },
-  "account.emailLinkSentWords.1": { en: "Open the link sent to {to}", ar: "افتحوا الرابط المرسل إلى {to}", p: { to: "code" }, moved: true },
+  "account.tooManyKeysWords.1": { en: "You have {max} keys. Revoke one first.", ar: "لديكم {max} مفاتيح. ألغوا أحدها أولاً.", p: { max: "n" } },
+  "account.revokeKeyWords.1": { en: "Revoke {same}", ar: "إلغاء {same}", p: { same: "code" } },
+  "account.emailLinkSentWords.1": { en: "Open the link sent to {to}", ar: "افتحوا الرابط المرسل إلى {to}", p: { to: "code" } },
   "account.emailUntilWords.1": { en: "Until then Sila writes to {current}.", ar: "حتى ذلك الحين تراسلكم صلة على {current}.", p: { current: "code" } },
   "account.deviceZoneWords.1": { en: "Your device's{z}", ar: "منطقة جهازكم{z}", p: { z: "code" }, moved: true },
   "account.renewPaperWords.1": { en: "Renew your {doc}", ar: "جدّد {doc}", p: { doc: "text" } },
-  "account.paperExpiresWords.1": { en: "Expires {at}. Every new file uses it", ar: "تنتهي {at}، وتُستخدم في كل ملف جديد", p: { at: "text" }, moved: true },
+  "account.paperExpiresWords.1": { en: "Expires {at}. Every new file uses it", ar: "تنتهي {at}، وتُستخدم في كل ملف جديد", p: { at: "date" } },
   "account.papersNeededWords.1": { en: "{r}: add your company's papers.", ar: "{r}: أضيفوا أوراق شركتكم.", p: { r: "text" }, moved: true },
   "account.papersNeededWords.2": { en: "{r}. Sila is checking your papers.", ar: "{r}. تراجع صلة أوراقكم.", p: { r: "text" }, moved: true },
 
@@ -3190,12 +3190,12 @@ export const MESSAGES = {
   // ---------------------------------------------------------------- ebl-words.ts, as it says each
   "ebl.eblStepWords.16": { en: "Surrendered for delivery by {by} to {party} on {platform}", ar: "سلّمها {by} إلى {party} على {platform} لاستلام البضاعة", p: { by: "text", party: "code", platform: "code" }, moved: true },
   "ebl.eblStepWords.18": { en: "Sent by {by} to {party} on {platform}", ar: "أرسلها {by} إلى {party} على {platform}", p: { by: "text", party: "code", platform: "code" }, moved: true },
-  "ebl.eblStepWords.19": { en: "Received by {party} on {platform}", ar: "استلمها {party} على {platform}", p: { party: "code", platform: "code" }, moved: true },
+  "ebl.eblStepWords.19": { en: "Received by {party} on {platform}", ar: "استلمها {party} على {platform}", p: { party: "code", platform: "code" } },
   "ebl.eblStepWords.20": { en: "Not taken by {platform}: {code}. Back with {to}", ar: "لم تقبلها {platform}: {code}، عادت إلى {to}", p: { platform: "code", code: "text", to: "text" }, moved: true },
   "ebl.toIssueWords.1": { en: "Shipper {shipper}{ebl}{st82, select, yes { · {st8}} other {}}", ar: "الشاحن {shipper}{ebl}{st82, select, yes { · {st8}} other {}}", p: { shipper: "text", ebl: "text", st8: "text", st82: "key" }, moved: true },
   "ebl.eblWhereWords.3": { en: "with {holder}, {paper, select, yes {paper originals} other {surrender}} asked of {to}", ar: "لدى {holder}، {paper, select, yes {طُلبت أصول ورقية} other {طُلب التسليم}} من {to}", p: { paper: "key", holder: "text", to: "text" }, moved: true },
   "ebl.issuedByVesselWords.1": { en: "Issued by {issuer} · {vessel}", ar: "أصدرها {issuer} · {vessel}", p: { issuer: "code", vessel: "code" }, moved: true },
-  "ebl.fromPlatformVesselWords.1": { en: "From {platform} · {vessel}", ar: "من {platform} · {vessel}", p: { platform: "code", vessel: "code" }, moved: true },
+  "ebl.fromPlatformVesselWords.1": { en: "From {platform} · {vessel}", ar: "من {platform} · {vessel}", p: { platform: "code", vessel: "code" } },
 
   // ---------------------------------------------------------------- incoterm-words.ts, as it says each
   "incoterm.HINTS.1": { en: "The supplier hands the goods to the carrier at its terminal and pays the sea freight to {country}. You insure the goods", ar: "يدفع المورد الشحن البحري حتى {country} ويسلّم البضاعة للناقل في محطته، وتؤمّنون أنتم البضاعة", p: { country: "text" }, moved: true },
@@ -3340,7 +3340,7 @@ export const MESSAGES = {
   "item.laterWords.9": { en: "{v, select, yes {once} other {Once}} the bank releases the documents", ar: "بعد أن يفرج البنك عن المستندات", p: { v: "key" } },
 
   // ---------------------------------------------------------------- sign-words.ts, more as it says each
-  "sign.codeSentToWords.1": { en: "Sent to {to}, then not asked again for 15 minutes", ar: "أُرسل إلى {to}، ثم لا يُطلب مجدداً لمدة 15 دقيقة", p: { to: "code" }, moved: true },
+  "sign.codeSentToWords.1": { en: "Sent to {to}, then not asked again for 15 minutes", ar: "أُرسل إلى {to}، ثم لا يُطلب مجدداً لمدة 15 دقيقة", p: { to: "code" } },
   "sign.mobileIdCodeWords.1": { en: "Open Kuwait Mobile ID on your phone and confirm the code {code}.", ar: "افتحوا تطبيق هويتي على هاتفكم وأكّدوا الرمز {code}.", p: { code: "code" } },
   "sign.rulebookAcceptWords.1": { en: "Your signature also accepts Sila's eBL Rulebook (version {version}) for {same}, once.", ar: "يقبل توقيعكم أيضاً قواعد صلة لسند الشحن الإلكتروني (الإصدار {version}) عن {same}، مرة واحدة.", p: { version: "code", same: "code" }, moved: true },
   "sign.rulebookAcceptedWords.1": { en: "Version {version}, accepted for {same}", ar: "الإصدار {version}، مقبولة عن {same}", p: { version: "code", same: "code" }, moved: true },
@@ -3355,7 +3355,7 @@ export const MESSAGES = {
   "libraryPage.requirementRow.1": { en: "{by}{where2, select, yes { · where {where}} other {}}{unmet2, select, yes { · otherwise: {unmet}} other {}}", ar: "{by}{where2, select, yes { · حيث {where}} other {}}{unmet2, select, yes { · وإلا: {unmet}} other {}}", p: { by: "text", where: "text", unmet: "text", where2: "key", unmet2: "key" }, moved: true },
   "libraryPage.requirementRow.2": { en: "Document: {d}", ar: "المستند: {d}", p: { d: "text" }, moved: true },
   "libraryPage.requirementRow.3": { en: "Applies where it is on {onList}", ar: "ينطبق حيث يرد في {onList}", p: { onList: "text" }, moved: true },
-  "libraryPage.lineCard.1": { en: "{rate}% of the CIF value", ar: "{rate}% من القيمة (CIF)", p: { rate: "code" }, moved: true },
+  "libraryPage.lineCard.1": { en: "{rate}% of the CIF value", ar: "{rate}% من القيمة (CIF)", p: { rate: "code" } },
   "libraryPage.lineCard.2": { en: "{fmtDate}; {only}", ar: "{fmtDate}، {only}", p: { fmtDate: "text", only: "text" }, moved: true },
   "libraryPage.circularRow.1": { en: "{kind} {n} · {date}{subject2, select, yes { · {subject}} other {}}", ar: "{kind} {n} · {date}{subject2, select, yes { · {subject}} other {}}", p: { kind: "text", n: "code", date: "date", subject: "text", subject2: "key" }, moved: true },
 
@@ -3393,9 +3393,9 @@ export const MESSAGES = {
   "agencyPage.agencyStepList.2": { en: "{label} issued {number}", ar: "{label} صدر {number}", p: { label: "text", number: "code" }, moved: true },
 
   // ---------------------------------------------------------------- kyb.ts, more as it says each
-  "kyb.kybGiven.1": { en: "{authority}, no. {registryNo}", ar: "{authority}، رقم {registryNo}", p: { authority: "code", registryNo: "code" }, moved: true },
-  "kyb.kybGiven.2": { en: "{signatory}{title, select, none {} other {, {title}}}", ar: "{signatory}{title, select, none {} other {، {title}}}", p: { signatory: "code", title: "code" }, moved: true },
-  "kyb.kybGiven.3": { en: "{iban}{bank, select, none {} other { ({bank})}}", ar: "{iban}{bank, select, none {} other { ({bank})}}", p: { iban: "code", bank: "code" }, moved: true },
+  "kyb.kybGiven.1": { en: "{authority}, no. {registryNo}", ar: "{authority}، رقم {registryNo}", p: { authority: "code", registryNo: "code" } },
+  "kyb.kybGiven.2": { en: "{signatory}{title, select, none {} other {, {title}}}", ar: "{signatory}{title, select, none {} other {، {title}}}", p: { signatory: "code", title: "code" } },
+  "kyb.kybGiven.3": { en: "{iban}{bank, select, none {} other { ({bank})}}", ar: "{iban}{bank, select, none {} other { ({bank})}}", p: { iban: "code", bank: "code" } },
   "kyb.kybByHand.1": { en: "{given}: checked {how} by {who}", ar: "{given}: تحقّق منه {who} {how}", p: { given: "text", how: "text", who: "text" }, moved: true },
 
   // ---------------------------------------------------------------- place-words.ts, more as it says each
@@ -3417,7 +3417,7 @@ export const MESSAGES = {
 
 
   // ---------------------------------------------------------------- package-page.ts, more as it says each
-  "packagePage.packagePage.1": { en: "· {cr}", ar: "· {cr}", p: { cr: "code" }, moved: true },
+  "packagePage.packagePage.1": { en: "· {cr}", ar: "· {cr}", p: { cr: "code" } },
 
   // ---------------------------------------------------------------- regulation/words.ts, more as it says each
 
@@ -3426,10 +3426,10 @@ export const MESSAGES = {
 
 
   // ---------------------------------------------------------------- account-words.ts, more as it says each
-  "account.keyDatesWords.1": { en: "until {until} · {last, select, yes {last used {last2}} other {not used yet}}", ar: "حتى {until} · {last, select, yes {آخر استخدام {last2}} other {لم يُستخدم بعد}}", p: { last: "key", until: "text", last2: "text" }, moved: true },
+  "account.keyDatesWords.1": { en: "until {until} · {last, select, yes {last used {last2}} other {not used yet}}", ar: "حتى {until} · {last, select, yes {آخر استخدام {last2}} other {لم يُستخدم بعد}}", p: { last: "key", until: "date", last2: "date" } },
 
   // ---------------------------------------------------------------- desk-card.ts, more as it says each
-  "deskCard.bookedOn.1": { en: "Booked on {v}", ar: "حُجزت على السفينة {v}", p: { v: "code" }, moved: true },
+  "deskCard.bookedOn.1": { en: "Booked on {v}", ar: "حُجزت على السفينة {v}", p: { v: "code" } },
   "deskCard.whereNow.1": { en: "Ships {etd}", ar: "تُشحن {etd}", p: { etd: "date" } },
 
   // ---------------------------------------------------------------- papers-page.ts, more as it says each
@@ -3462,7 +3462,7 @@ export const MESSAGES = {
   "partnersPage.partnersPage.1": { en: "Licence {brokerLicence} · {from}", ar: "رخصة {brokerLicence} · {from}", p: { brokerLicence: "code", from: "text" }, moved: true },
 
   // ---------------------------------------------------------------- party-words.ts, more as it says each
-  "partyWords.PARTY_UI.1": { en: "Write to {cONTACT} to reinstate it.", ar: "راسلونا على {cONTACT} لإعادة تفعيله.", p: { cONTACT: "code" }, moved: true },
+  "partyWords.PARTY_UI.1": { en: "Write to {cONTACT} to reinstate it.", ar: "راسلونا على {cONTACT} لإعادة تفعيله.", p: { cONTACT: "code" } },
 
   // ---------------------------------------------------------------- regulation/impact.ts, more as it says each
   "impact.nameOf.1": { en: "Chapter {code}", ar: "الفصل {code}", p: { code: "code" } },
@@ -3476,25 +3476,25 @@ export const MESSAGES = {
   "settingsPage.settingsPage.1": { en: "{platform} · {id}", ar: "{platform} · {id}", p: { platform: "code", id: "code" } },
 
   // ---------------------------------------------------------------- shell-ui.ts, more as it says each
-  "shellUi.SHELL_UI.1": { en: "Correct this and give your papers again, or write to {cONTACT}.", ar: "صحّحوا ذلك وقدّموا أوراقكم مجدداً، أو راسلونا على {cONTACT}.", p: { cONTACT: "code" }, moved: true },
+  "shellUi.SHELL_UI.1": { en: "Correct this and give your papers again, or write to {cONTACT}.", ar: "صحّحوا ذلك وقدّموا أوراقكم مجدداً، أو راسلونا على {cONTACT}.", p: { cONTACT: "code" } },
 
   // ---------------------------------------------------------------- agency.ts, as it says each
   "agencyRules.agencyWhen.1": { en: "{you, select, yes {You get each file} other {{o} gets the file}} when the goods ship, or once the documents {you, select, yes {you use} other {it uses}} are in and checked; at the latest {count} before arrival.", ar: "{you, select, yes {تتسلّمون كل ملف} other {تتسلّم {o} الملف}} عند شحن البضاعة، أو حين تكتمل المستندات التي {you, select, yes {تستخدمونها} other {تستخدمها}} وتجتاز الفحص؛ وفي موعد أقصاه {count} قبل الوصول.", p: { you: "key", o: "text", count: "msg" }, moved: true },
   "agencyRules.measureText.1": { en: "Imports of {p} from {where} are suspended: {hazard}", ar: "استيراد {p} من {where} موقوف: {hazard}", p: { p: "text", where: "text", hazard: "text" }, moved: true },
   "agencyRules.measureText.2": { en: "Every consignment of {p} from {where} is sampled for {hazard}", ar: "تُسحب عينات من كل شحنة {p} من {where} لفحص {hazard}", p: { p: "text", where: "text", hazard: "text" }, moved: true },
-  "agencyRules.paiChecks.2": { en: "GCC conformity certificate {gcc}: no technical evaluation needed", ar: "شهادة مطابقة خليجية {gcc}: لا يلزم تقييم فني", p: { gcc: "code" }, moved: true },
+  "agencyRules.paiChecks.2": { en: "GCC conformity certificate {gcc}: no technical evaluation needed", ar: "شهادة مطابقة خليجية {gcc}: لا يلزم تقييم فني", p: { gcc: "code" } },
   "agencyRules.CHECKS.1": { en: "Arriving at {post}, which has a veterinary quarantine", ar: "تصل إلى {post}، وفيه محجر بيطري", p: { post: "text" }, moved: true },
   "agencyRules.lineAs.1": { en: "{desc} ({hs}): {what}", ar: "{desc} ({hs}): {what}", p: { desc: "text", hs: "code", what: "text" }, moved: true },
   "agencyRules.STEPS.1": { en: "{desc} ({hs}): imported by {imp} before", ar: "{desc} ({hs}): سبق أن استوردها {imp}", p: { desc: "text", hs: "code", imp: "text" }, moved: true },
   "agencyRules.STEPS.2": { en: "First import of {desc} by {imp} on record", ar: "أول استيراد لـ{desc} من {imp} حسب السجل", p: { desc: "text", imp: "org" }, moved: true },
   "agencyRules.STEPS.3": { en: "{desc} ({hs}): {kind} is high-risk food", ar: "{desc} ({hs}): {kind} من الأغذية عالية الخطورة", p: { desc: "text", hs: "code", kind: "text" }, moved: true },
-  "agencyRules.STEPS.4": { en: "{desc} ({hs}): Art. 1 names no risk class for it; its path is set in PAFN's automated system for imported food", ar: "{desc} ({hs}): لا تسمي له المادة 1 درجة خطورة؛ ويحدد مساره النظام الآلي للأغذية المستوردة", p: { desc: "text", hs: "code" }, moved: true },
+  "agencyRules.STEPS.4": { en: "{desc} ({hs}): Art. 1 names no risk class for it; its path is set in PAFN's automated system for imported food", ar: "{desc} ({hs}): لا تسمي له المادة 1 درجة خطورة؛ ويحدد مساره النظام الآلي للأغذية المستوردة", p: { desc: "text", hs: "code" } },
   "agencyRules.pafnFacts.2": { en: "Samples for the lab after the visual inspection; {hold}", ar: "عينات للمختبر بعد الفحص الظاهري، {hold}", p: { hold: "text" }, moved: true },
 
   // ---------------------------------------------------------------- conformity.ts, as it says each
   "conformity.standingOf.1": { en: "Inspection report {number}", ar: "تقرير الفحص {number}", p: { number: "code" } },
   "conformity.standingOf.2": { en: "Without it, PAI inspects at {arrivalAt}", ar: "ومن دونه تفحص هيئة الصناعة في {arrivalAt}", p: { arrivalAt: "text" }, moved: true },
-  "conformity.standingOf.4": { en: "GCC certificate {gcc}", ar: "الشهادة الخليجية {gcc}", p: { gcc: "code" }, moved: true },
+  "conformity.standingOf.4": { en: "GCC certificate {gcc}", ar: "الشهادة الخليجية {gcc}", p: { gcc: "code" } },
   "conformity.standingOf.8": { en: "Lab analysis {number}", ar: "شهادة التحليل {number}", p: { number: "code" } },
   "conformity.standingOf.9": { en: "PAFN's system sets the path: {either}", ar: "يحدد نظام الهيئة المسار: {either}", p: { either: "text" }, moved: true },
   "conformity.testsOwed.1": { en: "{who} inspects the shipment at {arrivalAt}: no inspection report on the file", ar: "تفحص {who} الشحنة في {arrivalAt}: لا تقرير فحص في الملف", p: { who: "text", arrivalAt: "text" }, moved: true },
@@ -3504,7 +3504,7 @@ export const MESSAGES = {
   "conformity.testsOwed.5": { en: "{who} tests the goods before release, as its law sets", ar: "تختبر {who} البضاعة قبل الإفراج كما ينص قانونها", p: { who: "text" }, moved: true },
 
   // ---------------------------------------------------------------- guide.ts, as it says each
-  "guideRules.SHEET.1": { en: "PAI standards and conformity services ({kSMSITE})", ar: "خدمات المواصفات والمطابقة لدى هيئة الصناعة ({kSMSITE})", p: { kSMSITE: "code" }, moved: true },
+  "guideRules.SHEET.1": { en: "PAI standards and conformity services ({kSMSITE})", ar: "خدمات المواصفات والمطابقة لدى هيئة الصناعة ({kSMSITE})", p: { kSMSITE: "code" } },
   "guideRules.consigneeLine.1": { en: "Consignee: {imp}, or the collecting bank where it agreed to it", ar: "المرسل إليه: {imp}، أو البنك المحصّل إذا وافق على ذلك", p: { imp: "org" } },
   "guideRules.consigneeLine.2": { en: "Consignee: {imp}, the import-licence holder, or to order", ar: "المرسل إليه: {imp}، صاحب رخصة الاستيراد، أو لأمر", p: { imp: "org" } },
   "guideRules.consigneeLine.3": { en: "Consignee: {imp}, the import-licence holder", ar: "المرسل إليه: {imp}، صاحب رخصة الاستيراد", p: { imp: "org" } },
@@ -3524,12 +3524,12 @@ export const MESSAGES = {
   "filing.dutySaid.1": { en: "None, paid at the first point of entry{at2, select, yes {, {at}} other {}}, declaration {number}", ar: "لا رسوم: سُدّدت في منفذ الدخول الأول{at2, select, yes {، {at}} other {}}، البيان {number}", p: { at: "text", number: "code", at2: "key" }, moved: true },
   "filing.dutySaid.2": { en: "On the value the repair added alone ({named} {ref})", ar: "على ما أضافه الإصلاح من قيمة فقط ({named} {ref})", p: { named: "text", ref: "code" } },
   "filing.dutySaid.3": { en: "None, under {named} {ref}", ar: "لا رسوم، بموجب {named} {ref}", p: { named: "text", ref: "code" } },
-  "filing.sheetRows.1": { en: "In the {rule} price", ar: "ضمن سعر {rule}", p: { rule: "code" }, moved: true },
-  "filing.sheetRows.2": { en: "({source}, {date})", ar: "({source}، {date})", p: { source: "text", date: "date" }, moved: true },
+  "filing.sheetRows.1": { en: "In the {rule} price", ar: "ضمن سعر {rule}", p: { rule: "code" } },
+  "filing.sheetRows.2": { en: "({source}, {date})", ar: "({source}، {date})", p: { source: "text", date: "date" } },
   "filing.rateOf": { en: "{cur}{rated, select, yes { · 1 {cur} = {rate} {home}} no { · no exchange rate loaded} other {}}", ar: "{cur}{rated, select, yes { · 1 {cur} = {rate} {home}} no { · لم يُحمَّل سعر الصرف} other {}}", p: { cur: "code", rated: "key", rate: "code", home: "text" },
     note: "A currency the invoice is in, at the rate customs converts it by (rated), with no rate loaded (no), or the home currency itself (home)." },
   "filing.rateSource": { en: "{rates}{fx, select, yes { {source}} other { (indicative)}}", ar: "{rates}{fx, select, yes { {source}} other { (تقريبي)}}", p: { rates: "list", fx: "key", source: "text" } },
-  "filing.sheetRows.3": { en: "certificate {cert}", ar: "الشهادة {cert}", p: { cert: "code" }, moved: true },
+  "filing.sheetRows.3": { en: "certificate {cert}", ar: "الشهادة {cert}", p: { cert: "code" } },
   // a number of packages and their kind, as the packing list gives it: the count said by the catalogue, the kind after it
   // (manual run 29: "1 cartons", "1 كراتين")
   "filing.packagesOfKind": { en: "{count} ({kind})", ar: "{count} ({kind})", p: { count: "msg", kind: "text" } },
