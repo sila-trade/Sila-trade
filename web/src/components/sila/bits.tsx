@@ -13,7 +13,8 @@ import { throughBanks } from "@/lib/sila/types";
 import { KYB_STATUS, kybStatus } from "@/lib/sila/kyb";
 import { awaitsVerification, papersWhy } from "@/lib/sila/policy";
 import { fileBadge, fileRow } from "@/lib/sila/list-page";
-import { useSila } from "@/lib/sila/store";
+import { useOwnInitials, useSila } from "@/lib/sila/store";
+import { useSession } from "@/lib/auth";
 import { useMe } from "@/lib/sila/me";
 import { dateFormat, homeAt, kwDay, relDays } from "@/lib/format";
 import { useT } from "../i18n-provider";
@@ -83,7 +84,9 @@ export function useTx() {
   // dozens of times a second: the gap audit of 7 November)
   // (in Arabic a Latin company name keeps its full stop at its end, as L() keeps it: i18n.ts isolateNames; a broker's
   // request line read ".Brightway Housewares Co., Ltd" on a phone, 7 November)
-  return useCallback((en: string, ar: string) => (lang === "ar" ? isolateNames(tidy(ar)) : tidy(spellOut(en))), [lang]);
+  // (a body's own initials, and its scheme's, are never spelled out to its own people: spell.ts ownInitials)
+  const own = useOwnInitials(useSession()?.org ?? undefined);
+  return useCallback((en: string, ar: string) => (lang === "ar" ? isolateNames(tidy(ar)) : tidy(spellOut(en, own ? own.split(",") : []))), [lang, own]);
 }
 /** A sentence the rules core says about a file (its words functions), laid out as useTx lays out its own. */
 export function useSay() {

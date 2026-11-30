@@ -1,4 +1,5 @@
 "use client";
+import { ownInitials } from "./spell";
 import { useSyncExternalStore } from "react";
 import { applyTariff, COMMANDS, type CommandName, Missing, type NewShipment, Refused, type Registration } from "./actions";
 import { reportProblem } from "../problems";
@@ -80,6 +81,11 @@ export function useSila(): State {
   const st = useSyncExternalStore(subscribe, load, () => (LIVE ? EMPTY : SERVER ?? (seedCache ??= seed("2026-10-01T09:00:00.000Z"))));
   namesOf(st);
   return st;
+}
+/** A body's own initials (and its scheme's), for its own people's screens: read narrowly, so a screen re-renders only
+ * when they change (spell.ts ownInitials). */
+export function useOwnInitials(org: string | undefined): string {
+  return useSyncExternalStore(subscribe, () => { const o = org ? load().orgs[org] : undefined; return o && (o.kind === "agency" || o.kind === "customs") ? ownInitials(o.short.en).join(",") : ""; }, () => "");
 }
 /** The companies' names the Arabic screens set apart (i18n.ts isolateNames), each time the companies change. */
 let namesFor: State["orgs"] | null = null;

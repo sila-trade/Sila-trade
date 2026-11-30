@@ -36,10 +36,14 @@ const INITIALS = new RegExp(`(?<![A-Za-z(]|[A-Za-z0-9][-/])(${Object.keys(SPELLE
  * Initials spelled out, each body once (the first time the text names it), the abbreviation kept in brackets after. A
  * possessive reads as one ("PAI's list" is "the Public Authority for Industry's list", not "…Industry (PAI)'s list").
  */
-export function spellOut(en: string): string {
-  const seen = new Set<string>();
+export function spellOut(en: string, own: readonly string[] = []): string {
+  const seen = new Set<string>(own);
+  // (`own`: the reader's own initials, and the scheme it runs, never spelled out to it: PAFN's desk read "Public
+  // Authority for Food and Nutrition (PAFN) Resolution 6/2023" three times on one card, manual run of 30 November)
+  for (const k of own) if (SPELLED[k]) en = en.split(`${SPELLED[k]} (${k})`).join(k).split(`the ${SPELLED[k]}${SPELLED[k].endsWith("s") ? "'" : "'s"}`).join(`${k}'s`).split(`The ${SPELLED[k]}${SPELLED[k].endsWith("s") ? "'" : "'s"}`).join(`${k}'s`);
   return en.replace(INITIALS, (m: string, abbr: string, poss: string | undefined, at: number) => {
     const name = SPELLED[abbr];
+    if (own.includes(abbr)) return m;
     if (poss) {
       if (seen.has(abbr) || en.includes(`${name} (${abbr})`)) return m;
       const start = at === 0 || /[.:]\s*$/.test(en.slice(0, at));
@@ -56,6 +60,10 @@ export function spellOut(en: string): string {
     return `${article}${name} (${abbr})`;
   });
 }
+
+/** The initials a body's own people read as they are: its own, and the scheme it runs. */
+const RUNS: Record<string, string[]> = { PAI: ["KUCAS"] };
+export const ownInitials = (short: string | undefined): string[] => (short && SPELLED[short] ? [short, ...(RUNS[short] ?? [])] : []);
 
 /** A message (or any wording) with the bodies' initials spelled out in its English, as spellOut does a text. */
 export const spelled = (x: Bi): Bi => ({ en: spellOut(x.en), ar: x.ar });

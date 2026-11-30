@@ -84,7 +84,7 @@ describe("KUCAS goods (PAI)", () => {
     r.body = "Acme Testing Labs";
     let c = check(s, "inspection-report")!;
     expect(c.state).toBe("fail");
-    expect(c.detail.en).toMatch(/issued by Acme Testing Labs, which the Public Authority for Industry doesn't approve/);
+    expect(c.detail.en).toMatch(/issued by Acme Testing Labs, which PAI doesn't approve/);
     expect(row(s, "KTIR").state).toBe("needs_correction");
     r.body = "SGS-CSTC Standards Technical Services";
     doc(s, "INV").lines![0].model = "RF-450";

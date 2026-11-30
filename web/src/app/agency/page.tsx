@@ -92,7 +92,7 @@ function Desk({ me }: { me: Me }) {
 
   return (
     <>
-      <PageHeader title={say(AG_AGENCY_UI.files)} sub={acts ? undefined : L(agencyWhen(me.org))} actions={
+      <PageHeader title={say(AG_AGENCY_UI.files)} sub={acts ? undefined : L(agencyWhen(me.org, true))} actions={
         <div className="flex flex-wrap items-center gap-2">
           {views && (
             <Select value={view} onChange={(e) => setView(e.target.value)} aria-label={say(AG_AGENCY_UI.view)} className={cx(field, "w-auto min-w-0 py-2 text-fg")}>

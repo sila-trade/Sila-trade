@@ -53,7 +53,7 @@ export function customsCardWords(st: Pick<State, "orgs" | "docs">, s: Shipment, 
     post: post.pilot && !arrived ? fragment(msg("fileWords.customsCardWords.2", { post: { text: post.name } })) : post.name,
     viewed: last ? renderBi(msg("fileWords.viewed", { times: { text: countOf("time", views.length) }, when: { text: { en: relDays(last, "en", now), ar: relDays(last, "ar", now) } } })) : b("not yet", "ليس بعد"),
     // an agency gets the file at its own milestone, later than the post: when, for each one it hasn't reached
-    agencyWhen: sharedWithCustoms(s) ? agencies.filter((o) => !customsSide(s).agencies?.includes(o.id)).map(agencyWhen) : [],
+    agencyWhen: sharedWithCustoms(s) ? agencies.filter((o) => !customsSide(s).agencies?.includes(o.id)).map((o) => agencyWhen(o)) : [],
     alsoSeen: atCustoms(s) && agencies.length && !canShare ? renderBi(msg("fileWords.alsoSeen", { arrived: { key: arrived ? "yes" : "no" }, bodies: { list: agencies.map((o) => ({ text: govName(o) })), join: "and" }, many: { key: agencies.length > 1 ? "yes" : "no" } })) : undefined,
     // what goes with it: the documents in now that the post and the agencies use
     theySee: sends.length ? renderBi(msg("file.switchSends", { docs: { list: sends.map((t) => ({ docType: t })) }, how: { key: s.autoRelease ? "auto" : "other" } }), { s, st }) : undefined };

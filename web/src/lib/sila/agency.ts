@@ -211,10 +211,11 @@ export function agencyDue(s: Shipment, o: Org): boolean {
   return !!s.eta && kwDays(s.eta, clock()) <= backstopDays(o);
 }
 
-/** When the desk gets the file, in words for the importer and its broker. */
-export const agencyWhen = (o: Org): Bi => {
+/** When the desk gets the file: in words for the importer and its broker, or to the desk itself (`own`: "You get each
+ * file", never its own name in the third person, manual run of 30 November). */
+export const agencyWhen = (o: Org, own = false): Bi => {
   const n = backstopDays(o);
-  return spelled(fragment(msg("agencyRules.agencyWhen.1", { o: { text: o.short }, count: counted("day", n) })));
+  return spelled(fragment(msg("agencyRules.agencyWhen.1", { you: { key: own ? "yes" : "no" }, o: { text: o.short }, count: counted("day", n) })));
 };
 
 /** The agency's own approval on the file (food release, conformity certificate) already issued: nothing left to plan. */
@@ -262,7 +263,7 @@ export function sidesFor(st: Pick<State, "orgs">, s: Shipment, it: ChecklistItem
 
 /** Resolution 6/2023's risk classes (Art. 1), and "unset" for a food its examples don't name: PAFN's system sets its path (Art. 32). */
 export type Risk = "high" | "medium" | "low" | "unset";
-export const RISK: Record<Risk, Bi> = { high: b("High risk", "عالية الخطورة"), medium: b("Medium risk", "متوسطة الخطورة"), low: b("Low risk", "منخفضة الخطورة"), unset: b("Risk set in the system of the Public Authority for Food and Nutrition (PAFN)", "الخطورة يحددها نظام الهيئة") };
+export const RISK: Record<Risk, Bi> = { high: b("High risk", "عالية الخطورة"), medium: b("Medium risk", "متوسطة الخطورة"), low: b("Low risk", "منخفضة الخطورة"), unset: b("Risk set in PAFN's system", "الخطورة يحددها نظام الهيئة") };
 
 /**
  * By type, as Resolution 6/2023 Art. 1 names the classes, by example: high, meat of all kinds and their products, birds,
@@ -624,10 +625,10 @@ export function lawRequires(st: Pick<State, "docs" | "orgs">, s: Shipment, type:
   if (type === "PL") {
     // each food item: by the file's code for its line, or the list's own, or else by the file's goods
     const goods = linesOf(st, s), fileFood = goods.some((l) => isFood(l.hs));
-    const why = b("Required for food in Kuwait: Resolution 6/2023 of the Public Authority for Food and Nutrition, Art. 15", "مطلوب للأغذية في الكويت: قرار الهيئة العامة للغذاء والتغذية رقم 6/2023، المادة 15");
+    const why = b("Required for food in Kuwait: PAFN Resolution 6/2023, Art. 15", "مطلوب للأغذية في الكويت: قرار الهيئة العامة للغذاء والتغذية رقم 6/2023، المادة 15");
     (e.lines ?? []).forEach((l, i) => { const code = goods[i]?.hs || l.hs; if (code ? isFood(code) : fileFood) out.push({ key: `lines.${i}.batch`, why }, { key: `lines.${i}.expires`, why }); });
   }
-  if (type === "HEALTH") out.push({ key: "verifyRef", why: b("Required in Kuwait, to check the certificate with the authority that issued it: Resolution 6/2023 of the Public Authority for Food and Nutrition, Art. 19", "مطلوب في الكويت للتحقق من الشهادة لدى الجهة التي أصدرتها: قرار الهيئة العامة للغذاء والتغذية رقم 6/2023، المادة 19") });
+  if (type === "HEALTH") out.push({ key: "verifyRef", why: b("Required in Kuwait, to check the certificate with the authority that issued it: PAFN Resolution 6/2023, Art. 19", "مطلوب في الكويت للتحقق من الشهادة لدى الجهة التي أصدرتها: قرار الهيئة العامة للغذاء والتغذية رقم 6/2023، المادة 19") });
   return out;
 }
 
@@ -724,7 +725,7 @@ const STEPS: Record<string, (x: Ctx, step: Step) => PlanCall | undefined> = {
       : { text: spelled(fragment(msg("agencyRules.STEPS.4", { desc: { text: top.l.desc }, hs: { code: `${dotted(top.l.hs)}` } }))), cite: art6("1", "32") };
     return {
       path: "sample", alt: "documents", set: false, why: classed.text, basis: res("32", "34", "35"), cite: art6("32", "34", "35"), required: f.sampled,
-      altWhen: { text: b("where the risk programme of the Public Authority for Food and Nutrition (PAFN) for this food provides for it, in PAFN's automated system for imported food", "حيث ينص على ذلك برنامج الهيئة لدرجة خطورة هذا الغذاء، في النظام الآلي للأغذية المستوردة"), cite: art6("32", "35") },
+      altWhen: { text: b("where PAFN's risk programme for this food provides for it, in PAFN's automated system for imported food", "حيث ينص على ذلك برنامج الهيئة لدرجة خطورة هذا الغذاء، في النظام الآلي للأغذية المستوردة"), cite: art6("32", "35") },
       triggers: [classed], seizure: f.seizure, always: f.always,
     };
   },
@@ -738,7 +739,7 @@ const STEPS: Record<string, (x: Ctx, step: Step) => PlanCall | undefined> = {
   "pai-fails": (x) => {
     const fails = paiChecks(x.st, x.s, x.o).filter((c) => c.state === "fail");
     return fails.length ? { path: "sample", set: true, why: renderBi(msg("agencyRules.reportFails", { detail: { text: fails[0].detail, noun: true } })), basis: PLAN_RULES.pai[1].basis, cite: PLAN_RULES.pai[1].cite,
-      required: b("Local procedures: technical inspection, and a sample tested in full in the laboratory of the Public Authority for Industry (PAI); where the test takes more than 4 days, a temporary clearance against the importer's undertaking not to dispose of the goods", "الإجراءات المحلية: فحص فني، وعينة تُختبر كاملة في مختبر الهيئة؛ وإذا تجاوز الاختبار 4 أيام، إفراج مؤقت مقابل تعهد المستورد بعدم التصرف في البضاعة"),
+      required: b("Local procedures: technical inspection, and a sample tested in full in PAI's laboratory; where the test takes more than 4 days, a temporary clearance against the importer's undertaking not to dispose of the goods", "الإجراءات المحلية: فحص فني، وعينة تُختبر كاملة في مختبر الهيئة؛ وإذا تجاوز الاختبار 4 أيام، إفراج مؤقت مقابل تعهد المستورد بعدم التصرف في البضاعة"),
       triggers: fails.map((c) => ({ text: fragment(msg("check.place.same", { doc: { text: c.label }, here: { text: c.detail, noun: true } })), cite: c.cite })), always: x.d.always } : undefined;
   },
   // no report on the file and none asked for: the importer takes the goods through the local route; one not yet checkable
@@ -754,19 +755,19 @@ const STEPS: Record<string, (x: Ctx, step: Step) => PlanCall | undefined> = {
   },
   "pai-in-order": (x) => {
     const proc = x.lines.filter((l) => kucasClass(l.hs) === "process");
-    const select = { text: b("where the risk assessment system of the Public Authority for Industry (PAI) selects the consignment for technical inspection and samples: frequently for process products, from time to time for others", "حيث يختار نظام تقييم المخاطر لدى الهيئة الإرسالية للفحص الفني وأخذ العينات: كثيراً لمنتجات التصنيع على دفعات، ومن حين لآخر لغيرها"), cite: ks("3") };
+    const select = { text: b("where PAI's risk assessment system selects the consignment for technical inspection and samples: frequently for process products, from time to time for others", "حيث يختار نظام تقييم المخاطر لدى الهيئة الإرسالية للفحص الفني وأخذ العينات: كثيراً لمنتجات التصنيع على دفعات، ومن حين لآخر لغيرها"), cite: ks("3") };
     const triggers: Reason[] = (proc.length ? proc : x.lines).map((l) => ({ text: fragment(msg("agencyRules.lineAs.1", { desc: { text: l.desc }, hs: { code: `${dotted(l.hs)}` }, what: { text: CLASS[kucasClass(l.hs)], noun: true } })), cite: ks("1", "3") }));
     return proc.length
       ? { path: "sample", alt: "documents", set: false, why: renderBi(msg("agencyRules.reportInOrder", { cls: { text: CLASS.process, noun: true } })), basis: PLAN_RULES.pai[3].basis, cite: PLAN_RULES.pai[3].cite,
         required: b("Samples tested for the essential requirements, as process products are sampled frequently", "عينات تُختبر للمتطلبات الأساسية، إذ تُسحب عينات منتجات التصنيع على دفعات كثيراً"),
-        altWhen: { text: b("where the risk assessment system of the Public Authority for Industry (PAI) doesn't select the consignment for samples", "حيث لا يختار نظام تقييم المخاطر لدى الهيئة الإرسالية لأخذ العينات"), cite: ks("3", "4") }, triggers, always: x.d.always }
+        altWhen: { text: b("where PAI's risk assessment system doesn't select the consignment for samples", "حيث لا يختار نظام تقييم المخاطر لدى الهيئة الإرسالية لأخذ العينات"), cite: ks("3", "4") }, triggers, always: x.d.always }
       : { path: "documents", alt: "sample", set: false, why: renderBi(msg("agencyRules.reportInOrder", { cls: { text: CLASS.non_process, noun: true } })), basis: PLAN_RULES.pai[3].basis, cite: PLAN_RULES.pai[3].cite,
         required: b("Clearance Approval on the inspection report from the PAI-approved body", "موافقة إفراج على تقرير الفحص من الجهة المعتمدة لدى الهيئة"), altWhen: select, triggers, always: x.d.always };
   },
 };
 
 /** The local route under KUCAS: the Conformity Unit's inspection at the port. */
-const PAI_LOCAL = b("Technical inspection at the point of entry by the Conformity Unit of the Public Authority for Industry (PAI), which issues the Certificate of Conformity or the Clearance Approval", "فحص فني في المنفذ من وحدة المطابقة بالهيئة، التي تصدر شهادة المطابقة أو موافقة الإفراج");
+const PAI_LOCAL = b("Technical inspection at the point of entry by PAI's Conformity Unit, which issues the Certificate of Conformity or the Clearance Approval", "فحص فني في المنفذ من وحدة المطابقة بالهيئة، التي تصدر شهادة المطابقة أو موافقة الإفراج");
 
 /** What PAFN's steps share: the measures, what it does on every consignment, and the documents that are grounds to seize. */
 function pafnFacts(x: Ctx) {

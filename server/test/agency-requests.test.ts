@@ -132,7 +132,7 @@ describe("what the law asks a document to state", () => {
     const lines = [{ desc: { en: "Rice", ar: "أرز" }, hs: "100630000000", qty: 1, unit: "kg", unitPrice: 1, value: 1, netKg: 1, grossKg: 1, packages: 1, origin: "IN" }];
     const pl = lawRequires(st, file(id), "PL", { lines });
     expect(pl.map((f) => f.key)).toEqual(["lines.0.batch", "lines.0.expires"]);
-    expect(pl[0].why.en).toMatch(/Resolution 6\/2023 .* Art\. 15/);
+    expect(pl[0].why.en).toMatch(/Food and Nutrition \(PAFN\) Resolution 6\/2023, Art\. 15/);
     expect(lawRequires(st, file(id), "HEALTH", {}).map((f) => f.key)).toEqual(["verifyRef"]);
     // nothing on the invoice; a line is the file's line at its place (rice, whatever code the list prints), and a line
     // beyond the file's goods goes by its own code: one that isn't food asks nothing
