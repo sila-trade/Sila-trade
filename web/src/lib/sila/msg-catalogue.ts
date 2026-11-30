@@ -1359,8 +1359,8 @@ export const MESSAGES = {
   "history.withdrawAsk.1": { en: "{actor} no longer asks for the {label}", ar: "سحب {actor} طلب {label}", p: { actor: "org", label: "text" } },
   "history.applyGoods.added": { en: "Added from Kuwait's tariff: {label}", ar: "أُضيف من التعرفة الكويتية: {label}", p: { label: "text" } },
   "history.applyGoods.addedBy": { en: "Added from Kuwait's tariff: {label}, released by {by}", ar: "أُضيف من التعرفة الكويتية: {label}، تُفرج عنه {by}", p: { label: "text", by: "text" }, moved: true },
-  "history.creditDocs.called": { en: "Called for by the {credit} {ref}: {names}, from {exporter}", ar: "يطلبه {credit} {ref}: {names}، من {exporter}", p: { credit: "docType", ref: "code", names: "text", exporter: "org" }, moved: true },
-  "history.creditDocs.calledBy": { en: "Called for by the {credit} {ref}: {names}, from {exporter}, by {day}", ar: "يطلبه {credit} {ref}: {names}، من {exporter}، بحلول {day}", p: { credit: "docType", ref: "code", names: "text", exporter: "org", day: "date" }, moved: true },
+  "history.creditDocs.called": { en: "Called for by the {credit} {ref}: {names}, from {exporter}", ar: "يطلبه {credit} {ref}: {names}، من {exporter}", p: { credit: "docType", ref: "code", names: "list", exporter: "org" } },
+  "history.creditDocs.calledBy": { en: "Called for by the {credit} {ref}: {names}, from {exporter}, by {day}", ar: "يطلبه {credit} {ref}: {names}، من {exporter}، بحلول {day}", p: { credit: "docType", ref: "code", names: "list", exporter: "org", day: "date" } },
   "history.goneAhead.1": { en: "Went ahead with this still open: {open}", ar: "مضى قدماً مع بقاء ما يلي مفتوحاً: {open}", p: { open: "list" } },
   // ---------------------------------------------------------------- a step taken with something still open (went-ahead.ts)
   "wentAhead.title": { en: "Steps taken with something still open", ar: "خطوات اتُّخذت مع بقاء أمور مفتوحة" },
