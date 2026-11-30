@@ -231,7 +231,7 @@ export const ACTS: Act[] = [
   // (refused and held for the applicant's waiver, or the presenter's word: the applicant may waive the discrepancies, and
   // the bank decides on it, taking the documents up or returning them; UCP 600 Art. 16(b), (c)(iii)(a)-(b))
   { id: "waiver.answer", fromRow: true, quietOpen: true, name: b("Answer the bank's refusal", "الرد على رفض البنك"), source: "UCP 600 Art. 16(b), (c)(iii)(a)-(b)",
-    by: "importer", asks: "bank", stage: "payment", done: "waiver:answered", entry: [], due: ["refusal:held"], fix: true, exit: ["bank:complying", "credit:returned", "set:again"], when: { payment: ["lc"] },
+    by: "importer", asks: "bank", tells: ["supplier"], stage: "payment", done: "waiver:answered", entry: [], due: ["refusal:held"], fix: true, exit: ["bank:complying", "credit:returned", "set:again"], when: { payment: ["lc"] },
     if: (st, s) => creditHeld(st, s) },
   { id: "credit.decide", fromRow: true, quietOpen: true, name: b("Decide on the refused documents", "البتّ في المستندات المرفوضة"), source: "UCP 600 Art. 16(b), (c)(iii)",
     by: "bank", asks: "importer", stage: "payment", done: "bank:complying|credit:returned", entry: [], due: ["waiver:answered"], exit: ["set:again"], when: { payment: ["lc"] },

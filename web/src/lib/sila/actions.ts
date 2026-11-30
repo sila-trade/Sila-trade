@@ -4707,11 +4707,8 @@ export function answerWaiver(st: State, a: Actor, shipId: string, setId: string,
   set.waiver = { waive, at: now(), by: a.person };
   const bank = orgName(st, set.to!);
   addEvent(s, now(), renderBi(msg("act.waiverAnswered", { waive: { key: waive ? "yes" : "no" }, org: { text: orgName(st, a.org) }, set: { code: set.id }, bank: { text: bank } })), nameOf(st, a), "applicant");
-  const title = msg("title.answerWaiver.1", { org: { text: orgName(st, a.org) }, waive: { key: waive ? "yes" : "no" }, file: { code: s.id } });
-  notify(st, wsOf(st, set.to!), set.to!, title, msg("notice.answerWaiver.1", { file: { code: `${set.id}` } }), fileHref(wsOf(st, set.to!), s.id), { mail: "bank_act", act: "waiver.answer" });
-  // the presenter hears it: its documents are taken up or come back, or it presents corrected ones
-  if (st.orgs[s.exporter]) notify(st, wsOf(st, s.exporter), s.exporter, title,
-    waive ? msg("notice.answerWaiver.2", { bank: { text: bank } }) : msg("notice.answerWaiver.3", { bank: { text: bank } }), fileHref(wsOf(st, s.exporter), s.id), { mail: "decision", act: "waiver.answer" });
+  // (the bank hears it, and the presenter: its documents are taken up or come back, or it presents corrected ones; told
+  // from the act's row, act-words.ts waiverNews)
   audit(st, a, "trade", renderBi(msg("audit.answerWaiver.1", { set: { code: set.id }, waive: { key: waive ? "yes" : "no" } })));
 }
 

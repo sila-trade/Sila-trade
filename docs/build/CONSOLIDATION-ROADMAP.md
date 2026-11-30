@@ -14,7 +14,7 @@ for every state read, the page models for every window. A command changes the fi
 |---|---|---|---|---|
 | Acts on the table | 77 of 77 | 0 | 0 | `workflow/acts.ts` |
 | A party's lead and step list from the table | all | 0 | 0 | the hand-written lead deleted (batch EE) |
-| Notices from the table | 60 of 218 notice calls tagged to an act | 158 commands' own notices, in 113 commands | (agencies tell nothing in the preview) | `actions.ts` notify calls |
+| Notices from the table | the act table, and 130 events on the event table (30 November: every notice a command sent of its own words) | 55 fallbacks: a command's words of an act the act table tells, sent only where the table told that company nothing of the file | (agencies tell nothing in the preview) | `actions.ts` notify calls; the act probe over every walk |
 | Sentences from the catalogue | 3,076 messages | 15: law.ts 13 (the law table's names), the tariff heading and a diligence label (values joined, not sentences); seed.ts 13 (demo data) | 65, in agency.ts, agency-words.ts, conformity.ts, desk.ts, agency-page.ts | check-wording.mjs (since 30 November every b( or tx( call with a template anywhere in its arguments) |
 | History lines from the catalogue | 145 of 187 | 42 with hand-written words | | `actions.ts` addEvent calls |
 | State read only in fact functions | all | 0 | 0 | check-reads.mjs |
