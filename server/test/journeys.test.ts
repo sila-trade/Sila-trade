@@ -871,7 +871,7 @@ function english(text: string): string[] {
  * trade leaves the two in either order.
  */
 function stepOrderProblems(s: Shipment): string[] {
-  const steps = stepsOf(s, now, !creditPending(st, s), st.bankSets ?? [], st.docs).filter((x) => x.key !== "declaration");
+  const steps = stepsOf(s, now, !creditPending(st, s), st.bankSets ?? [], st.docs, new Map(stepsNow(st, s, now).map((x) => [x.key, x.state]))).filter((x) => x.key !== "declaration");
   const next = stepsAfter(s, steps), pos = new Map(steps.map((x, i) => [x.key, i])), out: string[] = [];
   const reach = (a: string, b: string) => {
     const todo = [a], seen = new Set<string>();
@@ -882,10 +882,16 @@ function stepOrderProblems(s: Shipment): string[] {
   // a step under way is one someone on it has been asked to act on (or the importer's own): not before the deal, the
   // credit or the payment lets them
   const asked = new Set(st.requests.filter((r) => r.shipment === s.id).flatMap((r) => r.keys));
-  // (the deal's steps: the arrival is under way with the goods, whatever is asked)
-  for (const x of steps.filter((y) => y.state === "now" && y.items.length && ["proforma", "supplier", "shipping", "approvals"].includes(y.key)))
-    if (!x.items.some((i) => isOpen(i) && (asked.has(i.key) || i.owner === s.importer || i.state === "needs_correction" || ["do", "fix"].includes(planOf(i.owner)?.tone ?? ""))))
+  // (the deal's steps: the arrival is under way with the goods, whatever is asked; under way as the act table has it, by
+  // an act open to a company asked for it, the importer itself, or one its own step tells to act)
+  for (const x of stepsNow(st, s, now).filter((y) => y.state === "now" && ["proforma", "supplier", "shipping", "approvals"].includes(y.key))) {
+    // (its documents: an act that is no document, the bill drafted or approved, the carriage booked, is told by its doer's
+    // own step, checked with every party's lead)
+    const open = x.acts.filter((a) => a.state === "open" && !!a.org && !!a.row);
+    const row = (a: ActNow) => (a.row ? s.checklist.find((i) => i.key === a.row) : undefined);
+    if (open.length && !open.some((a) => a.org === s.importer || (!!a.row && asked.has(a.row)) || row(a)?.state === "needs_correction" || ["do", "fix"].includes(planOf(a.org!)?.tone ?? "")))
       out.push(`the importer's steps show ${x.key} under way, but nobody on it has been asked yet`);
+  }
   const done = steps.filter((x) => x.state === "done" && x.when);
   for (let i = 0; i < done.length; i++) for (let j = i + 1; j < done.length; j++)
     if (Date.parse(done[i].when!) > Date.parse(done[j].when!) && !reach(done[i].key, done[j].key)) out.push(`the importer's steps list ${done[i].key} (finished ${done[i].when!.slice(0, 16)}) above ${done[j].key} (finished ${done[j].when!.slice(0, 16)})`);
@@ -1334,10 +1340,6 @@ function screens(where: string, notices: State["notices"], mails: State["mails"]
   if (OFFERED) offered(where);
   // (ACTS_OUT=<file>: every party's lead as the screens give it, beside the act table's (workflow/acts.ts), one JSON line
   // each: the comparison the switch-over is proved by, docs/build/PROCESS-MODEL.md step 4)
-  if (process.env.ACTS_OUT) {
-    const s = file(), old = stepsOf(s, now, !creditPending(st, s), st.bankSets ?? [], st.docs).map((x) => `${x.key}:${x.state}`);
-    fs.appendFileSync(process.env.ACTS_OUT, JSON.stringify({ config, where, steps: { old, new: stepsNow(st, s, now).map((x) => `${x.key}:${x.state}`) } }) + "\n");
-  }
   if (process.env.ACTS_OUT) for (const org of parties()) {
     const p = planOf(org), n = leadAct(st, file(), now, org);
     const actOf = (x: ActNow | undefined) => x && { id: x.act.id.startsWith("send.") ? `send.${x.act.doc}` : x.act.id, by: x.org ? nm(x.org) : undefined };
@@ -1631,7 +1633,7 @@ function snapshotOf(where: string) {
   const prepared = s.declaration.state === "draft" && s.declaration.preparedBy ? st.people[s.declaration.preparedBy]?.org : undefined;
   if (prepared && prepared !== s.broker) problems.push(`${where}: the declaration waiting for approval was prepared by ${nm(prepared)}, ${s.broker ? `not the file's broker ${nm(s.broker)}` : "and the file has no broker"}`);
   // (in the trace, as the importer's file lists them: done, under way, to come)
-  if (OUT) log.push(`  steps: ${stepsOf(s, now, !creditPending(st, s), st.bankSets ?? [], st.docs).map((x) => `${x.key}${x.state === "done" ? " ✓" : x.state === "now" ? " ◉" : ""}${x.when ? ` ${x.when.slice(5, 10)}` : ""}`).join(" · ")}`);
+  if (OUT) log.push(`  steps: ${stepsOf(s, now, !creditPending(st, s), st.bankSets ?? [], st.docs, new Map(stepsNow(st, s, now).map((x) => [x.key, x.state]))).map((x) => `${x.key}${x.state === "done" ? " ✓" : x.state === "now" ? " ◉" : ""}${x.when ? ` ${x.when.slice(5, 10)}` : ""}`).join(" · ")}`);
   // what each party is told speaks of the payment the file was opened with: a credit only under a credit, a
   // collection only under a collection
   const said = (who: string, text: string) => {

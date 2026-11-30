@@ -2,17 +2,17 @@ import { fragment, msg } from "./msg";
 import { type Bi, lowerFirst, listIn } from "../i18n";
 import { homeAt, kwDay } from "../format";
 import { triggerText } from "./regulation/words";
-import { AGENT_ISSUES, cmpDate, declarationOf, declStage, dueOf, fromFiling, hasArrived, isActionable, isDeclared, isOpen, issuerOf, orderOf, preparable, UNNAMED_AGENT } from "./engine";
+import { AGENT_ISSUES, cmpDate, declarationOf, dueOf, fromFiling, orderOf } from "./engine";
 import { agencyNames, agencyRef } from "./tariff";
 import { GOODS, MODE, PERMIT_DOCS, TRANSPORT_ITEMS } from "./catalog";
 import { modeTerms } from "./mode-words";
 import type { BankSet, ChecklistItem, ClearanceBy, Doc, DocType, Financing, Mode, Rule, Shipment } from "./types";
 import { throughBanks } from "./types";
-import { advanceFirst, advancePending, BEFORE_PAYMENT, bankOpen, docsWithBank, proformaPending } from "./bank";
+import { advanceFirst, BEFORE_PAYMENT, bankOpen } from "./bank";
 import { choicesOf, holds, ORDERS } from "./workflow/flows";
 import { telexRelease } from "./bills";
 import { askedByBank, isRequested, rowDocId } from "./rows";
-import { brokerAskedOn, brokerAwaited, clearanceOf, clearanceRole, openedShipped, orderAnswer } from "./stage";
+import { clearanceOf, clearanceRole, openedShipped, orderAnswer } from "./stage";
 import { actsOf, bankReleaseOf, financingKind, financingOf, presentedOn, releasedToImporter, replacementOf } from "./money";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
@@ -26,6 +26,9 @@ export type StepState = "done" | "now" | "upcoming";
  *  when it has no such date: the order sent and the payment asked for on opening the file, still open, carry no date of
  *  their own, and the day the file opened read as a deadline beside them (run H, 10 November: D376). */
 export type Step = { key: StepKey; who: string[]; items: ChecklistItem[]; state: StepState; when?: string; since?: string; released?: true };
+/** A step as the file's dates and the trade's order place it (stepsOf): where it stands is the act table's, who does it
+ * too (workflow/act-plan.ts stepsFromActs); consolidation phase 6. */
+export type DatedStep = Omit<Step, "who">;
 export { UNNAMED_AGENT } from "./engine";
 
 /** the broker's appointment (the company's own papers are its account's, not a file's) */
@@ -133,16 +136,14 @@ export const permitsFirst = (s: Pick<Shipment, "payment" | "checklist">) =>
  * the file's own choices in (arranged). Several steps can be under way at once (the supplier's documents and an
  * approval, say). With the file's documents (`docs`), a finished step is dated by when it finished.
  */
-export function stepsOf(s: Shipment, now: number, creditIn = true, sets: Pick<BankSet, "id" | "shipment" | "to" | "acts" | "replacedBy" | "presentedAt">[] = [], docs?: Record<string, Pick<Doc, "at">>, live?: ReadonlyMap<string, StepState>): Step[] {
+export function stepsOf(s: Shipment, now: number, creditIn: boolean, sets: Pick<BankSet, "id" | "shipment" | "to" | "acts" | "replacedBy" | "presentedAt">[], docs: Record<string, Pick<Doc, "at">> | undefined, live: ReadonlyMap<string, StepState>): DatedStep[] {
+  // (where each step stands is the act table's, as every party reads it: workflow/acts.ts stepsNow)
+  const at = (k: StepKey): StepState => live.get(k) ?? "upcoming";
   const d = declarationOf(s);
-  const filed = isDeclared(s);
   // a document customs or an agency asks for is in the step of the document, with whoever owes it
   // (a document a company on the file asked another for, of anyone but the supplier: a step of its own, in no other)
   const askedElse = (i: ChecklistItem) => isRequested(i) && i.owner !== s.exporter && !(s.suppliers ?? []).includes(i.owner);
   const items = (types: DocType[] | ((i: ChecklistItem) => boolean)) => s.checklist.filter((i) => !askedElse(i) && (typeof types === "function" ? types(i) : types.includes(i.type)));
-  const docState = (its: ChecklistItem[]): StepState =>
-    filed || its.every((i) => !isOpen(i)) ? "done" : its.some((i) => isActionable(i, s, now)) ? "now" : "upcoming";
-  const owners = (its: ChecklistItem[]) => [...new Set(its.map((i) => i.owner))];
   const firstDue = (its: ChecklistItem[]) => its.map((i) => dueOf(i)).sort()[0];
 
   const papers = items(PAPERS);
@@ -164,79 +165,63 @@ export function stepsOf(s: Shipment, now: number, creditIn = true, sets: Pick<Ba
   // documents, by Maison Lumière Cosmétiques SAS and you")
   const permit = (i: ChecklistItem) => APPROVALS.includes(i.type) || (i.layer === "goods" && i.owner === s.importer);
   const supplier = items((i) => !bankAsk(i) && !advance.includes(i) && !PAPERS.includes(i.type) && !CREDIT.includes(i.type) && !carriage(i) && !permit(i) && !ARRIVAL.includes(i.type));
-  // (a broker or forwarder sees neither the proforma nor the transfer, but is told the payment is pending)
-  const paying = s.payment === "advance" && advancePending(s) && !filed;
   const approvals = items(permit);
   const shipping = items(carriage);
   // by land the pre-clearance is the declaration itself, filed before the truck reaches the border: it is in that step
   const arrival = items((i) => ARRIVAL.includes(i.type) && !fromFiling(i));
   const preclear = items(fromFiling);
-  // (what the importer's bank asked it for is between the two of them: it holds neither the credit nor the declaration)
-  const docsDone = s.checklist.every((i) => !isOpen(i) || fromFiling(i) || bankAsk(i));
 
   // the document steps in the order their dates fall; the customs steps always follow them
   // the permits the goods need before they ship come before the supplier's documents, whatever the payment: the
   // exporting country's certificate has to meet the permit's conditions before the goods leave (GCC Agricultural
   // Quarantine Law, Art. 15(2)); under a credit they come before it too, as the bank opens the credit against them
-  const approvalsStep: Step = { key: "approvals", who: owners(approvals), items: approvals, state: docState(approvals), when: firstDue(approvals) };
+  const approvalsStep: DatedStep = { key: "approvals", items: approvals, state: at("approvals"), when: firstDue(approvals) };
   const permitsBefore = approvals.some((i) => i.due === "before_shipping");
   // the proforma the permits are applied for with comes before them, in a step of its own; by collection or on open
   // account it is the deal's own first step, the rest following it
   const proforma = permitsBefore || s.payment === "cad" || s.payment === "open" ? items((i) => i.type === "PROFORMA" && !bankAsk(i)) : [];
-  const dealFirst = proformaPending(s) && !filed;
   const after = (its: ChecklistItem[]) => its.filter((i) => !proforma.includes(i));
-  // what holds the supplier and whoever books the carriage until the deal stands: the proforma, the credit, the payment
-  // in advance (bank.ts heldBack)
-  // (and, on a file its broker opened, until the importer names its supplier: nobody is asked before)
-  const unnamed = !s.exporter && !filed;
-  const held = unnamed || (s.payment === "lc" && !filed && (credit.some((i) => !bankAsk(i) && isOpen(i)) || !creditIn)) || paying || dealFirst;
   // the importer's purchase order, which the supplier accepts before anything of its own (TRADE-FLOWS S2–S3; the owner,
   // 31 October): by its answer, or by its first document (orderOf). A file opened once the goods had shipped stands on
   // an order long accepted; declined, it stays open until the importer names another supplier, with no day of its own
   // (the day is the acceptance's: a declined order's read as if accepted on it, manual run E2)
   const answer = orderOf(s);
-  const steps: Step[] = [
-    ...(s.exporter && !openedShipped(s) ? [{ key: "order" as const, who: [s.exporter], items: [], state: filed || orderAnswer(s) === "accepted" ? "done" as const : "now" as const, when: orderAnswer(s) === "accepted" ? answer?.at : undefined, since: s.createdAt }] : []),
-    ...(proforma.length ? [{ key: "proforma" as const, who: owners(proforma), items: proforma, state: unnamed ? "upcoming" as const : docState(proforma), when: firstDue(proforma) }] : []),
+  const steps: DatedStep[] = [
+    ...(s.exporter && !openedShipped(s) ? [{ key: "order" as const, items: [], state: at("order"), when: orderAnswer(s) === "accepted" ? answer?.at : undefined, since: s.createdAt }] : []),
+    ...(proforma.length ? [{ key: "proforma" as const, items: proforma, state: at("proforma"), when: firstDue(proforma) }] : []),
     ...(permitsBefore ? [approvalsStep] : []),
     // (the importer applies for the credit, with the supplier's proforma, and its bank issues it)
-    ...(after(credit).length ? [{ key: "credit" as const, who: [...new Set([s.importer, ...owners(after(credit).filter((i) => i.type !== "PROFORMA"))])], items: after(credit), state: docState(after(credit).filter((i) => !bankAsk(i))), when: firstDue(after(credit)) }] : []),
-    ...(prepaid ? [{ key: "advance" as const, who: [s.exporter, s.importer], items: after(advance), state: paying ? "now" as const : "done" as const, when: firstDue(after(advance)), since: s.createdAt }] : []),
+    ...(after(credit).length ? [{ key: "credit" as const, items: after(credit), state: at("credit"), when: firstDue(after(credit)) }] : []),
+    ...(prepaid ? [{ key: "advance" as const, items: after(advance), state: at("advance"), when: firstDue(after(advance)), since: s.createdAt }] : []),
     // under a credit the supplier is asked for the rest once the credit is in (what its bank asks the importer for
     // doesn't hold the supplier back)
-    { key: "supplier", who: owners(supplier).length ? owners(supplier) : [s.exporter], items: supplier, state: held ? "upcoming" : docState(supplier), when: firstDue(supplier) ?? s.etd },
+    { key: "supplier", items: supplier, state: at("supplier"), when: firstDue(supplier) ?? s.etd },
   ];
-  if (asked.length) steps.push({ key: "asked", who: owners(asked), items: asked, state: docState(asked), when: firstDue(asked) });
+  if (asked.length) steps.push({ key: "asked", items: asked, state: at("asked"), when: firstDue(asked) });
   if (approvals.length && !permitsBefore) steps.push(approvalsStep);
   // (the carriage is booked once the deal stands, as the supplier is asked: held as it is)
-  steps.push({ key: "shipping", who: owners(shipping).length ? owners(shipping) : [s.forwarder ?? s.exporter], items: shipping, state: held && docState(shipping) !== "done" ? "upcoming" : docState(shipping), when: s.etd });
+  steps.push({ key: "shipping", items: shipping, state: at("shipping"), when: s.etd });
   // under a credit or a collection, the money: the supplier presents the documents to the importer's bank once they are
   // in and the goods have shipped, and the bank decides (its own decision, recorded with its reference)
   if (throughBanks(s)) {
     const presented = sets.filter((x) => x.shipment === s.id && !!x.to && !!presentedOn(x) && !replacementOf(x)).sort((a, c) => presentedOn(a)!.localeCompare(presentedOn(c)!));
     const last = presented.at(-1);
-    const due = docState(supplier) === "done" && docState(shipping) === "done";
     // (a bank not on Sila released the documents in its own system, and the importer recorded it with the bank's reference)
-    const state: StepState = bankReleaseOf(s) ? "done" : last ? (bankOpen(s, last, presented) ? "now" : "done") : due ? "now" : "upcoming";
+    const finished = !!bankReleaseOf(s) || (!!last && !bankOpen(s, last, presented));
     // (dated by what is next on it: the presentation, or the accepted draft's maturity; finished, the bank's last act)
     const acts = actsOf(last) ?? [], maturity = acts.find((x) => x.kind === "accepted")?.maturity;
-    const when = state === "done" ? bankReleaseOf(s)?.on ?? acts.at(-1)?.at ?? presentedOn(last) : maturity ?? presentedOn(last);
+    const when = finished ? bankReleaseOf(s)?.on ?? acts.at(-1)?.at ?? presentedOn(last) : maturity ?? presentedOn(last);
     const out = releasedToImporter(last);
     // (the supplier presents, the bank decides, and the importer settles, pays or accepts: all three are the step's, run
     // F, 10 November: "By Ningbo Kaida and Sila Test Bank" while the importer's step was to settle)
-    steps.push({ key: "payment", who: s.bank ? [s.exporter, s.bank, s.importer] : [s.exporter, s.importer], items: [], state, when, ...(out ? { released: true as const } : {}) });
+    steps.push({ key: "payment", items: [], state: at("payment"), when, ...(out ? { released: true as const } : {}) });
   }
-  // the carrier's agent gives what arrives with the goods; until the file names it, the items wait with the importer or its
-  // broker, but the step is still the agent's to take
-  // (once the goods are in, the step is under way, whatever its documents still wait on)
-  const landed = !!s.eta && hasArrived(s, now);
-  if (arrival.length) steps.push({ key: "arrival", who: arrival.some((i) => issuerOf(s, i) === UNNAMED_AGENT) ? [UNNAMED_AGENT] : owners(arrival), items: arrival, state: docState(arrival) === "upcoming" && landed ? "now" : docState(arrival), when: s.eta });
+  // the carrier's agent gives what arrives with the goods
+  if (arrival.length) steps.push({ key: "arrival", items: arrival, state: at("arrival"), when: s.eta });
   // the broker's appointment: any time once the broker is named, and before it declares (where it was signed at
   // opening, the file's first step; not signed yet, where it is due)
   // (signed and waiting on the broker named to accept it, the step is the broker's: a first-time run read "By you", 7 November)
-  steps.push({ key: "papers", who: !s.broker && brokerAwaited(s) && brokerAskedOn(s) ? [brokerAwaited(s)!] : [s.importer], items: papers, state: docState(papers), when: firstDue(papers) });
-  // (where each step stands is the act table's, as every party reads it: workflow/acts.ts stepsNow; consolidation phase 6)
-  if (live) for (const x of steps) x.state = live.get(x.key) ?? x.state;
+  steps.push({ key: "papers", items: papers, state: at("papers"), when: firstDue(papers) });
   // a finished step is dated by when it finished: its last document in (to a party that doesn't hold the documents, the
   // broker before the importer sends them on, when their senders sent them, as the file's history has it: never the day
   // they were due, which put the order after the documents it came before; review after batch AC, D312)
@@ -249,11 +234,8 @@ export function stepsOf(s: Shipment, now: number, creditIn = true, sets: Pick<Ba
     if (last) x.when = last;
   }
   const arranged = inFileOrder(s, arrange(s, steps));
-  // paid for through the banks, the declaration follows the bank's release of the documents (docsWithBank): the broker
-  // may prepare it from the copies on the file meanwhile
-  const atBank = !!docsWithBank({ bankSets: sets }, s);
   arranged.push(
-    { key: "declaration", who: s.broker ? [s.broker] : [], items: preclear, state: filed ? "done" : declStage(s) !== "not_ready" || (!atBank && (docsDone || preparable(s))) ? "now" : "upcoming", when: d.approvedAt ?? d.filedAt },
+    { key: "declaration", items: preclear, state: at("declaration"), when: d.approvedAt ?? d.filedAt },
   );
   return arranged;
 }
@@ -309,22 +291,22 @@ export function stepsAfter(s: Shipment, steps: (Pick<Step, "key" | "items"> & Pa
  * before the open, then by their dates: a finished step by when it finished, the rest by when they are due (one with no date yet keeps its place after the
  * step before it); at the same moment, in the import's usual order.
  */
-function arrange(s: Shipment, steps: Step[]): Step[] {
+function arrange(s: Shipment, steps: DatedStep[]): DatedStep[] {
   const next = stepsAfter(s, steps);
   let last = 0;
   // (a step dated by a day, the sailing or the arrival, happened some time that day: after that day's acts of the hour,
   // never at its midnight. The day is read as every date rule reads it, its Kuwait day (arrival.ts, format.ts kwDay),
   // whatever form it is kept in: a bare date (run H, D380: "Loading and the sea waybill" above the order's acceptance)
   // or the start of Kuwait's day a date field sends (manual run 2, 15 November: the same, on the broker's file))
-  const byDay = (x: Step, t: string) => /^\d{4}-\d{2}-\d{2}$/.test(t) || (x.key === "shipping" && t === s.etd) || (x.key === "arrival" && t === s.eta);
-  const instant = (x: Step, t: string) => Date.parse(byDay(x, t) ? homeAt(kwDay(t), "23:59") : t);
+  const byDay = (x: DatedStep, t: string) => /^\d{4}-\d{2}-\d{2}$/.test(t) || (x.key === "shipping" && t === s.etd) || (x.key === "arrival" && t === s.eta);
+  const instant = (x: DatedStep, t: string) => Date.parse(byDay(x, t) ? homeAt(kwDay(t), "23:59") : t);
   const at = new Map(steps.map((x) => { const t = x.when ?? x.since; last = t ? instant(x, t) || last : last; return [x.key, last] as const; }));
   const place = new Map(steps.map((x, i) => [x.key, i]));
-  const out: Step[] = [], left = [...steps];
+  const out: DatedStep[] = [], left = [...steps];
   while (left.length) {
     const ready = left.filter((x) => !left.some((y) => next.get(y.key)!.has(x.key)));
     // (what is finished before what is still open: goods taken against a shipping guarantee arrive before the payment)
-    const open = (x: Step) => (x.state === "done" ? 0 : 1);
+    const open = (x: DatedStep) => (x.state === "done" ? 0 : 1);
     const first = ready.sort((a, b) => open(a) - open(b) || at.get(a.key)! - at.get(b.key)! || place.get(a.key)! - place.get(b.key)!)[0];
     out.push(first);
     left.splice(left.indexOf(first), 1);
@@ -339,7 +321,7 @@ function arrange(s: Shipment, steps: Step[]): Step[] {
  * November; the same as D312, D380 and D445, each of which gave the views one more fact). A step the whole file
  * doesn't have stays after the step it followed.
  */
-function inFileOrder(s: Pick<Shipment, "stepOrder">, own: Step[]): Step[] {
+function inFileOrder<T extends Pick<Step, "key">>(s: Pick<Shipment, "stepOrder">, own: T[]): T[] {
   const order = s.stepOrder;
   if (!order?.length) return own;
   let prev = -1;
@@ -348,7 +330,7 @@ function inFileOrder(s: Pick<Shipment, "stepOrder">, own: Step[]): Step[] {
 }
 
 /** The file's steps in their order, from everything on it (view.ts gives each party this order: inFileOrder). */
-export const stepOrderOf = (s: Shipment, now: number, creditIn: boolean, sets: Parameters<typeof stepsOf>[3], docs: Parameters<typeof stepsOf>[4], live?: ReadonlyMap<string, StepState>): string[] =>
+export const stepOrderOf = (s: Shipment, now: number, creditIn: boolean, sets: Parameters<typeof stepsOf>[3], docs: Parameters<typeof stepsOf>[4], live: ReadonlyMap<string, StepState>): string[] =>
   stepsOf({ ...s, stepOrder: undefined }, now, creditIn, sets, docs, live).map((x) => x.key);
 
 /** Each step in plain words: its name, and what happens in it. `{x}` placeholders are filled by the screen. */

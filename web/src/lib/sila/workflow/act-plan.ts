@@ -262,11 +262,14 @@ export function stepsFromActs(st: State, s: Shipment, now: number): Step[] {
   return [...live].sort((x, y) => rank.get(x.key)! - rank.get(y.key)!).map((x): Step => {
     const was = dated.get(x.key), rows = x.acts.flatMap((a) => (a.row ? s.checklist.filter((i) => i.key === a.row) : []));
     // (who does it: whoever has an act in it still to do; finished, whoever did it)
-    const doing = x.acts.filter((a) => a.state !== "done" && !!a.org);
+    // (the credit is the importer's to apply for and its bank's to issue: the supplier's proforma is in the step, never the
+    // supplier, steps-order.test.ts)
+    const inStep = (a: ActNow) => !(x.key === "credit" && a.row && s.checklist.find((i) => i.key === a.row)?.type === "PROFORMA");
+    const doing = x.acts.filter((a) => a.state !== "done" && !!a.org && inStep(a));
     // (a document of the step its issuer, the carrier's agent, is to send before the file names it: the step is that
     // agent's, as the file's brief says it; manual run 1, M3)
     const unnamed = rows.some((i) => isOpen(i) && issuerOf(s, i) === UNNAMED_AGENT);
-    const who = unnamed ? [UNNAMED_AGENT] : [...new Set((doing.length ? doing : x.acts).map((a) => a.org).filter((o): o is string => !!o))];
+    const who = unnamed ? [UNNAMED_AGENT] : [...new Set((doing.length ? doing : x.acts.filter(inStep)).map((a) => a.org).filter((o): o is string => !!o))];
     return { key: x.key, state: x.state, who, items: rows, ...(was?.when ? { when: was.when } : {}), ...(was?.since ? { since: was.since } : {}), ...(was?.released ? { released: true as const } : {}) };
   });
 }

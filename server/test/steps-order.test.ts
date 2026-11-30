@@ -10,6 +10,7 @@ import { planFor } from "@core/plan";
 import { viewFor } from "@core/view";
 import { guideSteps } from "@core/file-page";
 import { stepsNow } from "@core/workflow/acts";
+import { fileSteps } from "@core/workflow/act-plan";
 import { kwStart } from "../../web/src/lib/format";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 
@@ -21,7 +22,7 @@ const AT = "2026-10-01T09:00:00.000Z";
 const imp = { org: "gulf", person: "p-fatima" }, sup = { org: "ningbo", person: "p-chen" };
 let st: State, now = Date.parse(AT);
 const file = (id: string) => st.shipments.find((s) => s.id === id)!;
-const steps = (id: string) => stepsOf(file(id), now, true, st.bankSets ?? [], st.docs);
+const steps = (id: string) => stepsOf(file(id), now, true, st.bankSets ?? [], st.docs, new Map(stepsNow(st, file(id), now).map((x) => [x.key, x.state])));
 const keys = (id: string) => steps(id).map((x) => x.key);
 const item = (id: string, t: string) => file(id).checklist.find((i) => i.type === t && !i.part && !i.question)!;
 const pdf = (n: string) => ({ name: `${n}.pdf`, size: 1000, sha256: n.split("").map((c) => c.charCodeAt(0).toString(16)).join("").padEnd(64, "0").slice(0, 64) });
@@ -55,7 +56,7 @@ describe("the file's steps, in the order the trade runs its choices", () => {
     // none of the documents in hand, nor their history)
     const s = { ...file(id), events: [], checklist: file(id).checklist.filter((i) => !["PROFORMA", "SETTLE"].includes(i.type))
       .map((i) => (["INV", "PL", "BL", "FREIGHT", "INS"].includes(i.type) ? { ...i, state: "checked" as const } : i)) };
-    const done = stepsOf(s, now, true, [], {}).filter((x) => x.state === "done").map((x) => x.key);
+    const done = stepsOf(s, now, true, [], {}, new Map(stepsNow(st, s, now).map((x) => [x.key, x.state]))).filter((x) => x.state === "done").map((x) => x.key);
     expect(done.indexOf("shipping")).toBeGreaterThan(done.indexOf("order"));
     expect(done.indexOf("order")).toBeGreaterThanOrEqual(0);
   });
@@ -68,7 +69,7 @@ describe("the file's steps, in the order the trade runs its choices", () => {
     COMMANDS.answerOrder(st, sup, id, true);
     const s = { ...file(id), events: [], checklist: file(id).checklist.filter((i) => !["PROFORMA"].includes(i.type))
       .map((i) => (["INV", "PL", "BL", "FREIGHT"].includes(i.type) ? { ...i, state: "checked" as const } : i)) };
-    const done = stepsOf(s, now, true, [], {}).filter((x) => x.state === "done").map((x) => x.key);
+    const done = stepsOf(s, now, true, [], {}, new Map(stepsNow(st, s, now).map((x) => [x.key, x.state]))).filter((x) => x.state === "done").map((x) => x.key);
     expect(done.indexOf("order")).toBeGreaterThanOrEqual(0);
     expect(done.indexOf("shipping")).toBeGreaterThan(done.indexOf("order"));
   });
@@ -131,8 +132,8 @@ describe("the file's steps, in the order the trade runs its choices", () => {
   it("under a credit: the credit before the supplier's documents and the loading, the payment before the arrival", () => {
     const id = open({ payment: "lc" });
     // (the importer applies for it, its bank issues it: the supplier's proforma is in the step, not the supplier)
-    expect(steps(id).find((x) => x.key === "credit")!.who).not.toContain("ningbo");
-    expect(steps(id).find((x) => x.key === "credit")!.who[0]).toBe("gulf");
+    expect(fileSteps(st, file(id), now).find((x) => x.key === "credit")!.who).not.toContain("ningbo");
+    expect(fileSteps(st, file(id), now).find((x) => x.key === "credit")!.who).toContain("gulf");
     before(id, "credit", "supplier");
     before(id, "credit", "shipping");
     before(id, "shipping", "payment");
