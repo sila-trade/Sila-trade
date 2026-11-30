@@ -1718,7 +1718,7 @@ export const MESSAGES = {
   "bank.setPageWords.2": { en: "Replaced by v{version} since", ar: "حلّ محله الإصدار {version} بعد ذلك", p: { version: "n" } },
   "bank.setPageWords.4": { en: "Document {i} of {n}", ar: "المستند {i} من {n}", p: { i: "n", n: "n" } },
   "bank.setPageWords.5": { en: "Page {n}", ar: "الصفحة {n}", p: { n: "n" } },
-  "bank.importerBanksSub.1": { en: "Send documents to your bank through a link, open for {bankSpaceDays} or until you close it.", ar: "أرسلوا المستندات إلى بنككم عبر رابط مفتوح {bankSpaceDays} أو حتى تغلقوه.", p: { bankSpaceDays: "text" }, moved: true },
+  "bank.importerBanksSub.1": { en: "Send documents to your bank through a link, open for {bankSpaceDays} or until you close it.", ar: "أرسلوا المستندات إلى بنككم عبر رابط مفتوح {bankSpaceDays} أو حتى تغلقوه.", p: { bankSpaceDays: "msg" } },
   "bank.importerBankRow.1": { en: "{shared} sent", ar: "{shared} مرسلة", p: { shared: "n" } },
   "bank.importerBankRow.2": { en: "Finished {bankSettled}", ar: "انتهت {bankSettled}", p: { bankSettled: "date" } },
   "bank.importerBankRow.3": { en: "Open until {until}", ar: "مفتوحة حتى {until}", p: { until: "date" } },
@@ -1766,7 +1766,7 @@ export const MESSAGES = {
   "bank.eblCardWords.13": { en: "With {holder}. It comes back to you when surrendered for delivery.", ar: "لدى {holder}، ويعود إليكم عند تسليمه لاستلام البضاعة.", p: { holder: "org" } },
   "bank.eblCardWords.14": { en: "With {holder}.", ar: "لدى {holder}.", p: { holder: "org" } },
   "bank.eblCardWords.15": { en: "With {holder}: it comes to you once passed on.", ar: "لدى {holder}: يصلكم عند نقله.", p: { holder: "org" } },
-  "bank.askVsInvoiceWords.1": { en: "Asked by {bank}", ar: "بطلب من {bank}", p: { bank: "text" }, moved: true },
+  "bank.askVsInvoiceWords.1": { en: "Asked by {bank}", ar: "بطلب من {bank}", p: { bank: "org" } },
   "bank.askVsInvoiceWords.2": { en: "Asked {at}", ar: "طُلب {at}", p: { at: "date" } },
 
   // ---------------------------------------------------------------- engine.ts, as it says each

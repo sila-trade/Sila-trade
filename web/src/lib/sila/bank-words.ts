@@ -14,7 +14,7 @@ import { eblReady } from "./kyb";
 import { byHand, partyNamed, surrenderee } from "./parties";
 import type { BankAct, BankActKind, BankSet, ChecklistItem, Doc, DocType, Shipment, State } from "./types";
 import { throughBanks } from "./types";
-import { PERIODS, periodText } from "./periods";
+import { PERIODS, periodMsg } from "./periods";
 import { permitsFirst } from "./process";
 import { bankRole, bankSpace, currentDocs, released } from "./view";
 import { awaitsConfirm, docIn, keptByImporter, requestUntil, sentBack } from "./rows";
@@ -785,7 +785,7 @@ export function importerBanksSub(st: Pick<State, "orgs">, s: Shipment, unnamed: 
   // them, URC 522 Art. 2: the card said "presents" for both, audit of 15 November)
   return s.bank || unnamed ? renderBi(msg("bank.space.sub", { named: { key: s.bank ? "yes" : "no" }, bank: { org: s.bank ?? "" }, lc: { key: s.payment === "lc" ? "yes" : "no" }, credit: { docType: "LC" }, known: { key: seller ? "yes" : "no" }, seller: { text: seller ?? b("", "") } }), { st })
     : s.payment === "lc" ? b("Send documents to your bank and ask it for the letter of credit, through a link that stays open while the credit runs.", "أرسلوا المستندات إلى بنككم واطلبوا منه الاعتماد المستندي عبر رابط يبقى مفتوحاً ما دام الاعتماد سارياً.")
-    : renderBi(msg("bank.importerBanksSub.1", { bankSpaceDays: { text: periodText(PERIODS.bankSpaceDays) } }));
+    : renderBi(msg("bank.importerBanksSub.1", { bankSpaceDays: { msg: periodMsg(PERIODS.bankSpaceDays) } }));
 }
 
 /** One bank's row in the importer's card: whether its space is open, what went to it and what it is waiting for. */
@@ -1045,7 +1045,7 @@ export function askVsInvoiceWords(d: { asked: string; invoiced: string }, req: B
 /** The credit the importer asks for, to its bank; and what the bank asked the importer for, and when. */
 /** (to the importer itself, with no name: the credit it asks for) */
 export const creditAskedByWords = (importer?: Bi): Bi => fragment(msg("bank.credit.askedBy", { named: { key: importer ? "yes" : "no" }, imp: { text: importer ?? b("", "") } }));
-export const askedByWords = (bank: Bi): Bi => renderBi(msg("bank.askVsInvoiceWords.1", { bank: { text: bank } }));
+export const askedByWords = (st: Pick<State, "orgs">, bank: string | undefined): Bi => renderBi(msg("bank.askVsInvoiceWords.1", { bank: { org: bank ?? "", or: msg("part.yourBank") } }), { st });
 export const askedOnWords = (at: string): Bi => renderBi(msg("bank.askVsInvoiceWords.2", { at: { date: at } }));
 
 /**
