@@ -303,7 +303,7 @@ function asksOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Ask[]
     if (cadSet && stopped && (stopped.kind === "unpaid" || stopped.kind === "dishonoured")) {
       const ins = unpaidInstruction(cadSet), k = unpaidInstructionKind(cadSet) ?? s.collectionTerms?.onUnpaid, bank = name(s.bank), seller = name(s.exporter), draft = stopped.kind === "dishonoured";
       const what = ins ? instructionWhat(st, s, cadSet, ins) : k === "protest" || k === "return" || k === "hold" ? instructionWhat(st, s, cadSet, { kind: k, at: "", by: "" }) : undefined;
-      add(stopped.at, inLang(tx, msg("lead.asksOf.26", { bank: { code: `${bank}` }, part2: { text: { en: draft ? "accepted draft" : "documents", ar: draft ? "بالكمبيالة المقبولة" : "بالمستندات" } }, seller: { code: `${seller}` } })),
+      add(stopped.at, inLang(tx, msg("lead.asksOf.26", { bank: { code: `${bank}` }, what: { key: draft ? "draft" : "documents" }, seller: { code: `${seller}` } })),
         // (the seller is named in the line above: the line under it names nobody again)
         what ? (ins ? inLang(tx, msg("lead.asksOf.27", { what: { text: what } })) : inLang(tx, msg("lead.asksOf.28", { what: { text: what } })))
           : inLang(tx, msg("lead.asksOf.29")),

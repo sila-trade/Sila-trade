@@ -643,7 +643,7 @@ function collectionEnded(st: St, s: Shipment, org: string, w: LeadWords, l: Retu
   if (last.kind === "returned" && acts.some((k) => k.kind === "dishonoured")) {
     const how = { text: protest ? { en: ", protested", ar: " مع الاحتجاج" } : { en: "", ar: "" } };
     return org === s.exporter
-      ? { tone: "done", title: msg("lead.planOf.296", { at: { org: x.to! } }), body: msg("lead.planOf.297", { part2: { text: protest ? { en: "had it protested and returned it", ar: "أعادها البنك بعد الاحتجاج عليها" } : { en: "returned it", ar: "أعادها البنك" } }, day: { date: last.at }, ref: { code: refIn(last.ref) }, name: { org: s.importer } }) }
+      ? { tone: "done", title: msg("lead.planOf.296", { at: { org: x.to! } }), body: msg("lead.planOf.297", { protested: { key: protest ? "yes" : "no" }, day: { date: last.at }, ref: { code: refIn(last.ref) }, name: { org: s.importer } }) }
       : { tone: "wait", title: msg("lead.planOf.139", { name: { org: s.exporter } }), body: msg("lead.planOf.140", { bankName: { org: x.to! }, day: { date: last.at }, part2: how, ref }) };
   }
   // (the documents back with the seller, never accepted: the goods are still the seller's, to settle with the buyer outside
@@ -1115,7 +1115,7 @@ function leadWordsOf(st: St, s: Shipment, now: number, org: string, l: ReturnTyp
     // supplier is asked for its shipping documents once it confirms the money reached it; card-names, run H on Test)
     if (on.act.id === "advance.pay" || on.act.id === "advance.confirm") { const sent = on.act.id === "advance.confirm", seller = st.orgs?.[s.exporter]?.short;
       return { tone: "wait", title: sent ? msg("lead.planOf.613", { name: { org: s.exporter }, owns: { org: s.importer, owns: true } }) : msg("lead.planOf.609", { owns: { org: s.importer, owns: true } }),
-        body: msg("lead.planOf.776", { part2: { text: sent || !seller ? { en: "the supplier", ar: "" } : { en: seller.en, ar: " " + seller.ar } } }) }; }
+        body: msg("lead.planOf.776", { named: { key: sent || !seller ? "no" : "yes" }, seller: { org: s.exporter } }) }; }
     const time = need && "time" in need ? need.time : l.act.on.find((e) => ["loaded", "arrived", "maturing", "matured"].includes(e));
     if (mine && time) return { tone: "wait", title: onceMsg(s, l.act, time, st) };
     // (an act it asked of a company it knows: that company is who it waits for, whatever that company waits on in turn)
