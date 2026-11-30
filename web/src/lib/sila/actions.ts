@@ -6911,8 +6911,8 @@ export function sendDigests(st: State, _a: Actor) {
       for (const s of files.filter((x) => !!x.eta && kwDay(x.eta) === today && (x.importer === p.org || x.broker === p.org)))
         due.push(renderBi(msg("act.sendDigests.2", { id: { code: `${s.id}` }, goods: { text: s.goods } })));
     }
-    const lines = [...due.slice(0, 10), ...(due.length > 10 ? [fragment(msg("act.sendDigests.3", { length: { code: `${due.length - 10}` } }))] : []), ...news.slice(0, 12)];
-    if (news.length > 12) lines.push(fragment(msg("act.sendDigests.4", { length: { code: `${news.length - 12}` } })));
+    const lines = [...due.slice(0, 10), ...(due.length > 10 ? [fragment(msg("act.sendDigests.3", { length: { n: due.length - 10 } }))] : []), ...news.slice(0, 12)];
+    if (news.length > 12) lines.push(fragment(msg("act.sendDigests.4", { length: { n: news.length - 12 } })));
     // the count says how many things are new, the ones counted in "and N more" too
     let count = news.length;
     if (ws === "customs" && p.digest) {
@@ -7296,8 +7296,8 @@ export function planAgency(st: State, a: Actor, shipId: string, path: AgencyPath
   need(!until || kwDay(until) >= kwDay(booking!.on), "until_before", "The quarantine ends on or after the day it starts", "ينتهي الحجر في يوم بدئه أو بعده");
   side.booked = booking ? { on: booking.on, kind: bookingKind(path), place: booking.place, by: a.person, at: now(),
     ...(ref ? { ref } : {}), ...(units?.length ? { units } : {}), ...(inspector ? { inspector } : {}), ...(booking.cold ? { cold: true } : {}), ...(until ? { until } : {}) } : undefined;
-  const what = fragment(msg("act.planAgency.1", { o: { org: o.id }, path: { text: pathName(o, path), noun: true }, on: { date: booking?.on }, place: { text: booking ? booking.place : { en: "", ar: "" } }, booking: { key: booking ? "yes" : "no" } }), { st });
-  addEvent(s, now(), again ? renderBi(msg("history.planAgency.1", { what: { text: what } })) : what, deskActor(o), deskAudience());
+  const planned = msg("act.planAgency.1", { o: { org: o.id }, path: { text: pathName(o, path), noun: true }, on: { date: booking?.on }, place: { text: booking ? booking.place : { en: "", ar: "" } }, booking: { key: booking ? "yes" : "no" } }), what = fragment(planned, { st });
+  addEvent(s, now(), again ? renderBi(msg("history.planAgency.1", { what: { msg: planned } }), { st }) : what, deskActor(o), deskAudience());
   if (agenciesAct()) tellImporter(st, s, fileTitle(s, renderBi(msg("title.planCheck.1", { org: { org: a.org }, again: { key: again ? "yes" : "no" } }), { st })), what, "update");
   audit(st, a, "agency", what);
 }
@@ -7596,7 +7596,7 @@ function toldOfKybChange(st: State, o: Org) {
     importers: [...new Set(files.map((s) => s.importer))].map((imp) => ({ org: imp, files: files.filter((s) => s.importer === imp).map((s) => s.id) })) });
   // the company's own address hears of it too
   if (o.email) st.mails.unshift({ id: uid("ML"), at: now(), to: o.id, email: o.email, subject: renderBi(msg("act.kybChanged.subject", { what: kybList })),
-    body: renderBi(msg("act.toldOfKybChange.1", { from: { text: from }, on: { text: on }, cONTACT: { code: `${CONTACT}` } })), kind: "verification" });
+    body: renderBi(msg("act.toldOfKybChange.1", { from: { key: c.from === "link" ? "link" : "other" }, on: { date: c.at }, cONTACT: { code: `${CONTACT}` } })), kind: "verification" });
   st.audit.unshift({ at: now(), who: AUTO, what: renderBi(msg("act.kybChanged.told", { org: { org: o.id, owns: true }, what: kybList }), { st }), ws: "admin", org: OPERATOR, id: uid("AU") });
 }
 
