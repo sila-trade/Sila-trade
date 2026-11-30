@@ -181,11 +181,11 @@ const ENGLISH: Words = { L: (b) => b.en, lang: "en", tx: (en) => en };
 export const stepTone = (s: Shipment, me: Me, now: number): Plan["tone"] => planFor(s, me, now, ENGLISH).tone;
 /** What a collection waits on before its bank takes it on, said once for the step and the line under another step alike
  * (URC 522 Art. 1(c): a bank is never bound to handle a collection). */
-const collectAgreeWait = (tx: Words["tx"], bank: string) => inLang(tx, msg("lead.collectAgreeWait.1", { bank: { code: `${bank}` } }));
+const collectAgreeWait = (tx: Words["tx"], st: State, bank: string) => inLang(tx, msg("lead.collectAgreeWait.1", { bank: { org: bank } }), { st });
 /** The brokerage the importer named, waited on: to register on Sila first, then to accept; the step and the file's lead
  * alike (manual run 3, 15 November: the lead said the appointment was "in its requests" of a brokerage not on Sila yet). */
-const brokerWait = (tx: Words["tx"], broker: string, joined: boolean) => joined
-  ? inLang(tx, msg("lead.brokerWait.1", { broker: { code: `${broker}` } })) : inLang(tx, msg("checklist.checklistRowWords.4", { awaited: { text: { en: String(broker), ar: String(broker) } } }));
+const brokerWait = (tx: Words["tx"], st: State, id: string, broker: string, joined: boolean) => joined
+  ? inLang(tx, msg("lead.brokerWait.1", { broker: { org: id } }), { st }) : inLang(tx, msg("checklist.checklistRowWords.4", { awaited: { text: { en: String(broker), ar: String(broker) } } }));
 const brokerInvited = (tx: Words["tx"]) => inLang(tx, msg("lead.brokerInvited.1"));
 
 /** The accepted draft as the importer reads it, wherever it does (its lead, the line under another): its amount and the
@@ -211,34 +211,33 @@ function asksOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Ask[]
     // under a credit, the broker's request to the importer on a document presented to the bank, until it answers
     if (mine === s.broker && mine !== s.importer && brokerAskOpen(i)) {
       const label = L(i.label), the = lang === "en" ? `the ${lowerFirst(label)}` : label, ask = brokerRequest(i)!;
-      add(ask.at, inLang(tx, msg("lead.asksOf.broker", { who: { code: `${name(s.importer)}` }, the: { text: { en: the, ar: label } } })),
+      add(ask.at, inLang(tx, msg("lead.asksOf.broker", { who: { org: s.importer }, the: { text: { en: the, ar: label } } }), { st }),
         inLang(tx, msg("lead.asksOf.6", { reason: { code: `${L(ask.reason).replace(/[.\s]+$/, "")}` } })),
         on(ask.at, "asked", "طُلب"), s.importer, has(label, tokenOf(s.importer)));
       continue;
     }
     if (i.owner === mine || !isOpen(i)) continue;
-    const label = L(i.label), the = lang === "en" ? `the ${lowerFirst(label)}` : label, who = name(i.owner);
+    const label = L(i.label), the = lang === "en" ? `the ${lowerFirst(label)}` : label;
     // sent back for correction: on the importer's side, by it, its broker or Sila's checks; a bank's refusal in a
     // presentation, by the bank (the importer's step says the bank refused them). A credit is amended, never corrected,
     // below; an eBL is amended by its issuer in place
     if (sentBack(i) && i.type !== "LC" && !(rowDocId(i) && isEbl(rowDoc(st, i))) && (refusingBank(i) ? refusingBank(i) === mine : importerSide)) {
       const reason = rowReason(i) ? L(rowReason(i)!).replace(/[.\s]+$/, "") : "";
-      add(sentBackAt(i), inLang(tx, msg("lead.asksOf.5", { who: { code: `${who}` }, the: { text: { en: the, ar: label } } })),
+      add(sentBackAt(i), inLang(tx, msg("lead.asksOf.5", { who: { org: i.owner }, the: { text: { en: the, ar: label } } }), { st }),
         `${reason ? inLang(tx, msg("lead.asksOf.6", { reason: { code: `${reason}` } })) : ""} ${inLang(tx, msg("lead.asksOf.7"))}`,
         on(sentBackAt(i), "returned", "أُعيد"), i.owner, has(label, tokenOf(i.owner)), true);
       continue;
     }
     // asked by this party, beyond what the rules ask
     if (toSend(i) && (i.asker === mine || (askedByBank(i) && askingBank(i) === mine)))
-      add(rowAskedAt(i), inLang(tx, msg("lead.asksOf.8", { who: { code: `${who}` }, the: { text: { en: the, ar: label } } })),
+      add(rowAskedAt(i), inLang(tx, msg("lead.asksOf.8", { who: { org: i.owner }, the: { text: { en: the, ar: label } } }), { st }),
         inLang(tx, msg("lead.asksOf.9", { when: { key: !rowAskedAt(i) ? "none" : kwDay(rowAskedAt(i)!) === kwDay(now) ? "today" : "other" }, day: { date: rowAskedAt(i) } })),
         on(rowAskedAt(i), "asked", "طُلب"), i.owner, has(label, tokenOf(i.owner)), true);
   }
   // the order, until the supplier answers it: the file moves on once it accepts
   // (the importer's own: its broker's step doesn't wait on it)
   if (mine === s.importer && !orderOf(s) && !openedShipped(s) && st.orgs[s.exporter] && !s.checklist.some((i) => i.owner === s.exporter && docIn(i))) {
-    const order = inLang(tx, msg("lead.asksOf.10"));
-    add(s.createdAt, inLang(tx, msg("lead.asksOf.11", { name: { code: `${name(s.exporter)}` }, order: { code: `${order}` } })),
+    add(s.createdAt, inLang(tx, msg("lead.asksOf.11", { name: { org: s.exporter }, order: { msg: msg("lead.asksOf.10") } }), { st }),
       inLang(tx, msg("lead.asksOf.12", { onDay: { code: `${onDay(s.createdAt)}` } })),
       on(s.createdAt, "sent", "أُرسل"), s.exporter, (t) => t.includes(tokenOf(s.exporter)) && /order/i.test(t));
   }
@@ -247,31 +246,29 @@ function asksOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Ask[]
     const lc = s.checklist.find((i) => i.type === "LC" && !!amendmentAsked(i));
     const amend = amendmentAsked(lc);
     if (lc && amend) {
-      const bank = name(lc.owner), reason = { en: amend.reason.en.replace(/[.\s]+$/, ""), ar: amend.reason.ar.replace(/[.\s]+$/, "") };
-      add(amend.at, inLang(tx, msg("lead.asksOf.13", { credit: { docType: "LC" }, bank: { code: `${bank}` } }), { s }),
+      const reason = { en: amend.reason.en.replace(/[.\s]+$/, ""), ar: amend.reason.ar.replace(/[.\s]+$/, "") };
+      add(amend.at, inLang(tx, msg("lead.asksOf.13", { credit: { docType: "LC" }, bank: { org: lc.owner } }), { s, st }),
         `${inLang(tx, msg("lead.asksOf.14", { reason: { text: reason } }))} ${inLang(tx, msg("lead.asksOf.15", { name: { org: s.exporter } }), { s, st, viewer: me.org.id })}`,
         on(amend.at, "asked", "طُلب"), lc.owner, (t) => /amend|تعديل/i.test(t));
     }
     // the letter of credit it asked its bank for, not issued yet
     const credit = s.payment === "lc" ? s.checklist.find((i) => i.type === "LC" && i.owner !== mine && toSend(i)) : undefined;
     if (credit && s.bank && credit.owner === s.bank) {
-      const bank = name(s.bank), asked = (st.requests ?? []).filter((r) => r.shipment === s.id && r.to === s.bank && r.keys.includes(credit.key)).map((r) => r.at).sort()[0];
-      add(asked, inLang(tx, msg("lead.asksOf.16", { credit: { docType: "LC" }, bank: { code: `${bank}` } }), { s }),
-        inLang(tx, msg("lead.asksOf.17", { part2: { code: `${asked ? ` ${onDay(asked)}` : ""}` }, name: { code: `${name(s.exporter)}` } })),
+      const asked = (st.requests ?? []).filter((r) => r.shipment === s.id && r.to === s.bank && r.keys.includes(credit.key)).map((r) => r.at).sort()[0];
+      add(asked, inLang(tx, msg("lead.asksOf.16", { credit: { docType: "LC" }, bank: { org: s.bank } }), { s, st }),
+        inLang(tx, msg("lead.asksOf.17", { part2: { code: `${asked ? ` ${onDay(asked)}` : ""}` }, name: { org: s.exporter } }), { st }),
         on(asked, "asked", "طُلب"), s.bank, (t) => /letter of credit|الاعتماد المستندي/i.test(t));
     }
     // its bank's decision on the financing asked with the file
     const f = financingOf(s);
     if (f && !financingAnswer(s) && s.bank) {
-      const bank = name(s.bank), kind = financingKind(s) === "murabaha" ? inLang(tx, msg("lead.asksOf.18")) : inLang(tx, msg("lead.asksOf.19"));
-      add(undefined, inLang(tx, msg("lead.asksOf.20", { bank: { code: `${bank}` }, kind: { code: `${kind}` } })),
+      add(undefined, inLang(tx, msg("lead.asksOf.20", { bank: { org: s.bank }, kind: { msg: financingKind(s) === "murabaha" ? msg("lead.asksOf.18") : msg("lead.asksOf.19") } }), { st }),
         inLang(tx, msg("lead.asksOf.21")),
         "", s.bank, (t) => /financ|murabaha|trust receipt|تمويل|مرابحة|إيصال الأمانة/i.test(t));
     }
     // its bank's answer to the collection: it handles it, or declines it (a bank is never bound to, URC 522 Art. 1(c))
     if (s.payment === "cad" && s.bank && !collectingOf(s)) {
-      const bank = name(s.bank);
-      add(undefined, collectAgreeWait(tx, bank),
+      add(undefined, collectAgreeWait(tx, st, s.bank),
         inLang(tx, msg("lead.asksOf.22")),
         "", s.bank, (t) => /handle the collection|للتحصيل|التحصيل/i.test(t));
     }
@@ -279,7 +276,7 @@ function asksOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Ask[]
     const b = brokerAwaited(s) && !s.broker ? brokerAwaited(s) : "";
     if (b) {
       const joined = !!st.orgs[b]?.member;
-      add(brokerAskedOn(s), brokerWait(tx, name(b), joined),
+      add(brokerAskedOn(s), brokerWait(tx, st, b, name(b), joined),
         joined ? inLang(tx, msg("lead.asksOf.23")) : brokerInvited(tx),
         on(brokerAskedOn(s), "asked", "طُلب"), b, has(name(b)));
     }
@@ -289,9 +286,8 @@ function asksOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Ask[]
     const daSet = s.payment === "cad" && s.collection === "da" && s.bank ? (st.bankSets ?? []).filter((x) => x.shipment === s.id && x.to === s.bank && !replacementOf(x)).sort((a, c) => (presentedOn(c) ?? "").localeCompare(presentedOn(a) ?? ""))[0] : undefined;
     const accepted = actsOf(daSet)?.[actsOf(daSet)!.length - 1]?.kind === "accepted" && !maturityAnswer(daSet) ? daSet : undefined;
     if (accepted) {
-      const bank = name(s.bank);
       add(undefined, draftAccepted(tx, collectionDue(st, accepted), accepted),
-        inLang(tx, msg("lead.asksOf.25", { bank: { code: `${bank}` } })),
+        inLang(tx, msg("lead.asksOf.25", { bank: { org: s.bank ?? "" } }), { st }),
         "", s.bank, (t) => /draft|الكمبيالة/i.test(t));
     }
     // the collection not paid (or the draft not accepted, or unpaid at maturity): the bank holds the documents, or the
@@ -301,9 +297,9 @@ function asksOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Ask[]
     const cadSet = s.payment === "cad" && s.bank && mine === s.importer ? (st.bankSets ?? []).filter((x) => x.shipment === s.id && x.to === s.bank && !replacementOf(x)).sort((a, c) => (presentedOn(c) ?? "").localeCompare(presentedOn(a) ?? ""))[0] : undefined;
     const stopped = actsOf(cadSet)?.[actsOf(cadSet)!.length - 1];
     if (cadSet && stopped && (stopped.kind === "unpaid" || stopped.kind === "dishonoured")) {
-      const ins = unpaidInstruction(cadSet), k = unpaidInstructionKind(cadSet) ?? s.collectionTerms?.onUnpaid, bank = name(s.bank), seller = name(s.exporter), draft = stopped.kind === "dishonoured";
+      const ins = unpaidInstruction(cadSet), k = unpaidInstructionKind(cadSet) ?? s.collectionTerms?.onUnpaid, draft = stopped.kind === "dishonoured";
       const what = ins ? instructionWhat(st, s, cadSet, ins) : k === "protest" || k === "return" || k === "hold" ? instructionWhat(st, s, cadSet, { kind: k, at: "", by: "" }) : undefined;
-      add(stopped.at, inLang(tx, msg("lead.asksOf.26", { bank: { code: `${bank}` }, what: { key: draft ? "draft" : "documents" }, seller: { code: `${seller}` } })),
+      add(stopped.at, inLang(tx, msg("lead.asksOf.26", { bank: { org: s.bank ?? "" }, what: { key: draft ? "draft" : "documents" }, seller: { org: s.exporter } }), { st }),
         // (the seller is named in the line above: the line under it names nobody again)
         what ? (ins ? inLang(tx, msg("lead.asksOf.27", { what: { text: what } })) : inLang(tx, msg("lead.asksOf.28", { what: { text: what } })))
           : inLang(tx, msg("lead.asksOf.29")),
@@ -313,7 +309,7 @@ function asksOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Ask[]
     // still waiting on its broker says this too: before shipment, the money is what the supplier waits on)
     const sent = advanceSentOf(s), transfer = s.checklist.find((i) => i.type === "SETTLE" && i.rule === "P-SETTLE" && docIn(i)), mt = transfer ? rowDoc(st, transfer) : undefined;
     // (the title names the supplier: the body doesn't again, D499)
-    const paidWait = inLang(tx, msg("lead.asksOf.30", { name: { code: `${name(s.exporter)}` } })), seenPaid = (t: string) => /payment|paid|money|دفع|مدفوع|المبلغ/i.test(t);
+    const paidWait = inLang(tx, msg("lead.asksOf.30", { name: { org: s.exporter } }), { st }), seenPaid = (t: string) => /payment|paid|money|دفع|مدفوع|المبلغ/i.test(t);
     // (a transfer that differs from the proforma, in another account or currency, said here as the seller reads it: the
     // importer's money may have gone where a forged e-mail sent it, B4 by hand on Test, 8 Nov)
     const off = s.checks.find((c) => c.key === "transfer" && c.state !== "pass"), differs = off ? `${L(off.detail).replace(/[.\s]+$/, "")}. ` : "";
@@ -327,7 +323,7 @@ function asksOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Ask[]
   // a change to the order, made after the supplier accepted it, until the supplier answers it
   const ch = orderChange(s);
   if (ch && importerSide)
-    add(ch.at, inLang(tx, msg("lead.asksOf.33", { name: { code: `${name(s.exporter)}` } })),
+    add(ch.at, inLang(tx, msg("lead.asksOf.33", { name: { org: s.exporter } }), { st }),
       inLang(tx, msg("lead.asksOf.34")),
       on(ch.at, "asked", "طُلب"), s.exporter, (t) => /change|تعديل/i.test(t));
   return out.sort((x, y) => cmpDate(x.at, y.at));
