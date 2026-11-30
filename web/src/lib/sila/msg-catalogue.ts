@@ -2563,6 +2563,7 @@ export const MESSAGES = {
   "agencyRules.inspectedAfter": { en: "{dated, select, yes {The goods were inspected on {at}, after they shipped ({etd})} other {Gives no date the goods were inspected}}", ar: "{dated, select, yes {فُحصت البضاعة في {at}، بعد شحنها ({etd})} other {لا يذكر تاريخ فحص البضاعة}}", p: { dated: "key", at: "date", etd: "date" } },
   "agencyRules.refusedByPafn": { en: "{n, plural, one {# consignment} other {# consignments}} from {exp} refused by PAFN, the last on {last}: repeated non-compliance", ar: "رفضت الهيئة {n, plural, zero {# شحنات} one {شحنة واحدة} two {شحنتين} few {# شحنات} many {# شحنة} other {# شحنة}} من {exp}، آخرها في {last}: تكرار عدم المطابقة", p: { n: "n", exp: "org", last: "date" } },
   "agencyRules.foodRisk": { en: "{desc} ({hs}): {kind}, {risk} food", ar: "{desc} ({hs}): {kind}، أغذية {risk}", p: { desc: "text", hs: "code", kind: "text", risk: "text" } },
+  "agencyRules.checkNotMet": { en: "Not met: {label}", ar: "غير مستوفى: {label}", p: { label: "text" } },
   "agencyRules.reportFails": { en: "The inspection report doesn't stand: {detail}", ar: "تقرير الفحص لا يُعتد به: {detail}", p: { detail: "text" } },
   "agencyRules.reportInOrder": { en: "Inspection report in order; {cls}", ar: "تقرير الفحص سليم؛ {cls}", p: { cls: "text" } },
   "agency.decidesOwn": { en: "{o} decides on the declaration in its own system.", ar: "تبتّ {o} في البيان في نظامها.", p: { o: "text" } },

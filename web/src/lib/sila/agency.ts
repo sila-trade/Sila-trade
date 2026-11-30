@@ -740,7 +740,8 @@ const STEPS: Record<string, (x: Ctx, step: Step) => PlanCall | undefined> = {
     const fails = paiChecks(x.st, x.s, x.o).filter((c) => c.state === "fail");
     return fails.length ? { path: "sample", set: true, why: renderBi(msg("agencyRules.reportFails", { detail: { text: fails[0].detail, noun: true } })), basis: PLAN_RULES.pai[1].basis, cite: PLAN_RULES.pai[1].cite,
       required: b("Local procedures: technical inspection, and a sample tested in full in PAI's laboratory; where the test takes more than 4 days, a temporary clearance against the importer's undertaking not to dispose of the goods", "الإجراءات المحلية: فحص فني، وعينة تُختبر كاملة في مختبر الهيئة؛ وإذا تجاوز الاختبار 4 أيام، إفراج مؤقت مقابل تعهد المستورد بعدم التصرف في البضاعة"),
-      triggers: fails.map((c) => ({ text: fragment(msg("check.place.same", { doc: { text: c.label }, here: { text: c.detail, noun: true } })), cite: c.cite })), always: x.d.always } : undefined;
+      // (the check by its name: what it found is said once, under the documents; PAI's desk read it twice, 30 November)
+      triggers: fails.map((c) => ({ text: fragment(msg("agencyRules.checkNotMet", { label: { text: c.label } })), cite: c.cite })), always: x.d.always } : undefined;
   },
   // no report on the file and none asked for: the importer takes the goods through the local route; one not yet checkable
   "pai-no-report": (x) => {
