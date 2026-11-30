@@ -5,7 +5,7 @@ import { surrenderee } from "../parties";
 import type { Me, Shipment, State } from "../types";
 import { stepsOf, type Step } from "../process";
 import { isOpen, issuerOf, UNNAMED_AGENT } from "../engine";
-import { creditPending, requestName, unpaidInstructionKind } from "../bank";
+import { creditPending, unpaidInstructionKind } from "../bank";
 import type { Action, Plan, Words } from "../plan";
 import { bankSetHref, correctable, partyLabel, reachable } from "../plan";
 import { bankSpace } from "../view";
@@ -178,7 +178,7 @@ function placeOf(s: Shipment, me: Me, a: ActNow, label: (m: Msg) => string, mess
     // (and what the collecting bank advised missing, sent the same way; URC 522 Art. 12(a))
     case "set.originals": case "short.send": return { primary: atSet("#set-originals") };
     // (the bank's own document, its request for payment or acceptance: sending it is presenting them; URC 522 Art. 5)
-    case "credit.advise": case "collection.present": return { step, primary: { ...atSet("#advice"), label: label(msg("lead.planOf.313", { requestName: { text: requestName(s) } })) } };
+    case "credit.advise": case "collection.present": return { step, primary: { ...atSet("#advice"), label: label(msg("lead.planOf.313", { requestName: { docType: "BANKADV", short: true } })) } };
     // (the seller presents from its bank card on the file; held by Sila's check, it reviews and decides there)
     case "set.present": return { step, primary: { kind: "link", href: "#bank", label: label(msg(held ? "lead.planOf.751" : "lead.planOf.755")) } };
     // (the importer opens the bank's request for payment: its advice, the documents it holds)

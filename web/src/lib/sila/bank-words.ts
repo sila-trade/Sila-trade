@@ -257,7 +257,7 @@ export function collectionStepsWords(st: Readable & Partial<Pick<State, "bankSet
     },
     present: {
       name: renderBi(msg("bank.collectionStepsWords.10", { imp: { org: s.importer }, toPay: { text: toPay, noun: true } }), { st }), done: renderBi(msg("bank.setStandingWords.3", { to: { text: imp } })),
-      hint: renderBi(msg("bank.collectionStepsWords.12", { requestName: { text: requestName(s) } })),
+      hint: renderBi(msg("bank.collectionStepsWords.12", { requestName: { docType: "BANKADV", short: true } }), { s }),
       // (what follows presenting is the list's next steps, each saying its own: never narrated here, RUN-PLAN D431)
     },
     // the importer's answer: accepts the draft (D/A), or pays, or takes the bank's financing in place of paying (D/P)
@@ -431,7 +431,7 @@ export function presentationAnswerWords(st: Pick<State, "orgs">, s: Shipment, se
     why: renderBi(msg("bank.presentationAnswerWords.4", { bank: { org: set.to ?? "" }, seller: { org: s.exporter } }), { st }),
     sendTo: renderBi(msg("bank.presentationAnswerWords.5", { bank: { text: bank } })),
     // no advice yet: nothing to pay against (the accepted draft at maturity is paid on the advice given with it)
-    waiting: !adv && ask !== "maturity" ? { title: renderBi(msg("lead.planOf.164", { owns: { text: bank, owns: true }, requestName: { text: requestName(s) } })), body: renderBi(msg("bank.presentationAnswerWords.7", { bank: { org: set.to ?? "" }, requestName: { text: requestName(s) } }), { st }) } : undefined,
+    waiting: !adv && ask !== "maturity" ? { title: renderBi(msg("lead.planOf.164", { owns: { text: bank, owns: true }, requestName: { docType: "BANKADV", short: true } }), { s }), body: renderBi(msg("bank.presentationAnswerWords.7", { bank: { org: set.to ?? "" }, requestName: { docType: "BANKADV", short: true } }), { s, st }) } : undefined,
     what: !adv && ask !== "maturity" ? undefined
       : fin === "trust_receipt" ? renderBi(msg("bank.importer.trust", { bank: { org: set.to ?? "", owns: true }, total: { code: `${total}` }, repaid: { date: repaid } }), { st })
       : fin === "murabaha" ? renderBi(msg("bank.importer.murabaha", { bank: { org: set.to ?? "", owns: true }, repaid: { date: repaid } }), { st })

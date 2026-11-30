@@ -4,7 +4,7 @@ import { agencyDecides } from "../agency";
 import { byHand, surrenderee } from "../parties";
 import { throughBanks, type BankAct, type BankActKind, type BankSet, type ChecklistItem, type Doc, type DocType, type Shipment, type State, type Ebl } from "../types";
 import { billForm, customsAt, DOC, docOn, docsNamed, dueWords, incotermOf, papersFor, sellerCarries, TRANSPORT_ITEMS, transportDocType, billType } from "../catalog";
-import { actName, actTo, eucp, goodsInstructionWhat, originalsLast, type OriginalsStep, adviceTotal, chargesOnImporter, creditNames, creditOf, DISPOSAL, financedBy, refIn, heldOn, shortAsked, shortList, shortSentOf, instructionWhat, payByOf, presentationDue, presentBy, requestName, returnFreeFrom, unpaidAdvice, unpaidCalls, unpaidInstruction, unpaidInstructionKind, askAnswered } from "../bank";
+import { actName, actTo, eucp, goodsInstructionWhat, originalsLast, type OriginalsStep, adviceTotal, chargesOnImporter, creditNames, creditOf, DISPOSAL, financedBy, refIn, heldOn, shortAsked, shortList, shortSentOf, instructionWhat, payByOf, presentationDue, presentBy, returnFreeFrom, unpaidAdvice, unpaidCalls, unpaidInstruction, unpaidInstructionKind, askAnswered } from "../bank";
 import { setAtBank } from "./act-rules";
 import { adviceNoticeWords, answerNoticeWords, collectingBankLine, creditRequestGoes, heldNext, releaseHow, tenorOff } from "../bank-words";
 import { fileTitle } from "../titles";
@@ -324,7 +324,7 @@ const ACT_BODY: Record<string, (st: St, s: Shipment, now: number) => Msg | Msg[]
       const how = msg(fin === "trust_receipt" ? "lead.planOf.173" : "lead.planOf.172");
       if (s.payment === "lc") return [msg((actsOf(x) ?? []).some((k) => k.kind === "discrepant") ? "lead.planOf.835" : "lead.planOf.836", { ref: { code: refIn(last.ref) } }), line, how];
       return [msg("plan.honour.presented", { anew: { key: (actsOf(x) ?? []).some((k) => k.kind === "unpaid") ? "yes" : "no" }, sellerOwns: { org: s.exporter, owns: true }, count: counted("document", x.docs.length),
-        day: { date: last.at }, request: { text: requestName(s), noun: true }, ref: { code: last.ref ? ` ${last.ref}` : "" } }), line, how];
+        day: { date: last.at }, request: { docType: "BANKADV", short: true }, ref: { code: last.ref ? ` ${last.ref}` : "" } }), line, how];
     }
     // (under a credit, the bank honoured the documents, or the applicant's waiver of them, and asks to be reimbursed; UCP 600 Art. 7, 16(b))
     if (s.payment === "lc") return msg("plan.honour.credit.body", { waived: { key: (actsOf(x) ?? []).some((k) => k.kind === "discrepant") ? "yes" : "no" },
@@ -332,7 +332,7 @@ const ACT_BODY: Record<string, (st: St, s: Shipment, now: number) => Msg | Msg[]
     if (s.payment !== "cad") return undefined;
     const ebl = (x.docs ?? []).some((d) => !!eblOf(st.docs[d]) && !eblBackOnPaper(st.docs[d]));
     return msg("plan.honour.body", { anew: { key: (actsOf(x) ?? []).some((k) => k.kind === "unpaid") ? "yes" : "no" }, sellerOwns: { org: s.exporter, owns: true },
-      count: counted("document", x.docs.length), day: { date: last.at }, request: { text: requestName(s) }, hasNo: { key: last.ref ? "yes" : "no" }, no: { code: last.ref ?? "" },
+      count: counted("document", x.docs.length), day: { date: last.at }, request: { docType: "BANKADV", short: true }, hasNo: { key: last.ref ? "yes" : "no" }, no: { code: last.ref ?? "" },
       kind: { key: s.collection === "da" ? "da" : "other" }, payBy: { text: payByOf(adv.payBy) }, ebl: { key: ebl ? "yes" : "no" },
       line: { msg: msg("bankRules.adviceLine.1", { adviceTotal: { code: adviceTotal(adv) }, by: { text: payByOf(adv.payBy) }, bank: { text: { en: lowerFirst(renderBi(msg("part.bank")).en), ar: renderBi(msg("part.bank")).ar } } }) },
       charges: { key: chargesOnImporter(s, x) ? "yes" : "no" } }); },
@@ -348,7 +348,7 @@ const ACT_BODY: Record<string, (st: St, s: Shipment, now: number) => Msg | Msg[]
   // (the seller's instruction on the documents unpaid, as the bank acts on it; URC 522 Art. 26(c)(iii))
   "unpaid.act": (st, s) => { const x = setAtBank(st, s), ins = x ? unpaidInstruction(x) : undefined; if (!x || !ins) return undefined;
     // (what the seller instructed is the step's heading: here only how the bank records it)
-    return msg("plan.unpaid.act.body", { what: { text: instructionWhat(st, s, x, ins) }, kind: { key: unpaidInstructionKind(x) === "amend" ? "amend" : "other" }, request: { text: requestName(s) } }); },
+    return msg("plan.unpaid.act.body", { what: { text: instructionWhat(st, s, x, ins) }, kind: { key: unpaidInstructionKind(x) === "amend" ? "amend" : "other" }, request: { docType: "BANKADV", short: true } }); },
   // (paid, by the importer or the party the seller had the documents released to: the proceeds to the seller's account, less
   // the bank's charges unless the importer bears them; URC 522 Art. 16, 21)
   "proceeds.remit": (st, s) => { const x = setAtBank(st, s), last = x ? actsOf(x)?.at(-1) : undefined; if (!x) return undefined;
@@ -373,7 +373,7 @@ const ACT_BODY: Record<string, (st: St, s: Shipment, now: number) => Msg | Msg[]
   "credit.advise": (_st, s) => financedBy(s) === "trust_receipt" ? msg("lead.planOf.359") : msg("plan.credit.advise.body", { fin: { key: financedBy(s) === "murabaha" ? "murabaha" : "other" } }),
   // (the documents in for collection: its request to the drawee is its presentation; URC 522 Art. 5)
   "collection.present": (st, s) => { const x = setAtBank(st, s); if (!x) return undefined;
-    return msg("plan.collection.present.body", { seller: { org: s.exporter }, count: counted("document", x.docs.length), da: { key: s.collection === "da" ? "yes" : "no" }, request: { text: requestName(s), noun: true } }); },
+    return msg("plan.collection.present.body", { seller: { org: s.exporter }, count: counted("document", x.docs.length), da: { key: s.collection === "da" ? "yes" : "no" }, request: { docType: "BANKADV", short: true } }); },
   // (the accepted draft at maturity: where the importer accepted it and the day it falls due; URC 522 Art. 6, 11)
   "draft.pay": (st, s) => draftWords(st, s, s.importer),
   // (what the collecting bank advised missing or other than listed: the seller sends it, the bank records it in; URC 522
@@ -426,7 +426,7 @@ export const ACT_VALUES: Record<string, (s: Shipment, st?: Pick<State, "docs" | 
   // (presented again after a refusal, the bank holding the first originals: only the corrected ones go; UCP 600 Art. 16(c)(iii)(a))
   "short.send": (s) => ({ bank: bank(s) }),
   "set.originals": (s, st) => { const x = st && setAtBank(st, s), kept = keptOf(x) ?? []; return { bank: bank(s), kept: { key: kept.length ? "yes" : "no" }, fresh: { n: (x?.docs ?? []).filter((d) => !kept.includes(d)).length } }; },
-  "collection.present": (s) => ({ importer: { org: s.importer }, what: { text: requestName(s), noun: true } }),
+  "collection.present": (s) => ({ importer: { org: s.importer }, what: { docType: "BANKADV", short: true } }),
   // (the importer says it paid at the bank: the bank confirms the funds and releases; URC 522 Art. 7)
   "documents.release": (s, st) => ({ paid: { key: st && setAtBank(st, s)?.drawee?.pay ? "yes" : "no" }, importer: { org: s.importer, owns: true } }),
   "originals.send": (s, st) => ({ importer: { org: (st && originalsOwed(st, s)?.to) || s.importer }, what: owedWords(s, st) }),
@@ -472,7 +472,7 @@ export const ACT_VALUES: Record<string, (s: Shipment, st?: Pick<State, "docs" | 
   "cancel.record": () => ({ doc: { docType: "LC" } }),
   "ebl.release": (s) => ({ importer: { org: s.importer } }),
   "ebl.give": (s) => ({ importer: { org: s.importer } }),
-  "credit.advise": (s) => ({ importer: { org: s.importer }, what: { text: requestName(s), noun: true } }),
+  "credit.advise": (s) => ({ importer: { org: s.importer }, what: { docType: "BANKADV", short: true } }),
   "declaration.prepare": () => ({ doc: { docType: "DECL" } }),
   "declaration.approve": () => ({ doc: { docType: "DECL" } }),
   "declaration.file": () => ({ doc: { docType: "DECL", short: true } }),
@@ -1069,7 +1069,7 @@ function leadWordsOf(st: St, s: Shipment, now: number, org: string, l: ReturnTyp
   if (besides && on && !("time" in on) && on.org === s.exporter && on.row && s.checklist.find((i) => i.key === on.row)?.type === "PROFORMA" && st.orgs && heldOn({ docs: st.docs, orgs: st.orgs }, s, org) === "proforma") {
     const handers = [...new Set(s.checklist.filter((i) => rowSender(s, i) === org && i.owner !== org).map((i) => i.owner))];
     const handed = !s.checklist.some((i) => i.owner === org && isOpen(i)), by = handers.length === 1 && handers[0] !== s.exporter ? handers[0] : undefined;
-    return { tone: "wait", title: msg("lead.planOf.164", { owns: { text: shortOf(st, s.exporter), owns: true }, requestName: { text: docOn(s, "PROFORMA"), noun: true } }),
+    return { tone: "wait", title: msg("lead.planOf.164", { owns: { text: shortOf(st, s.exporter), owns: true }, requestName: { docType: "PROFORMA" } }),
       body: !handed ? msg("lead.planOf.616") : by ? msg("lead.heldHanded.proforma.named", { from: { org: by } }) : msg("lead.heldHanded.proforma.it") };
   }
   // (the importer marks the release once the goods are here: where the declaration stands, when they arrive, and the mark
@@ -1096,7 +1096,7 @@ function leadWordsOf(st: St, s: Shipment, now: number, org: string, l: ReturnTyp
   }
   // (a company's act waiting on a document of its own this party's view doesn't hold, as the supplier's proforma the
   // broker doesn't read: that company's document is what it waits for; run 1, R1-F1)
-  if (on && !("time" in on) && on.unseen && on.org && on.org !== org) return { tone: "wait", title: msg("lead.planOf.164", { owns: { text: shortOf(st, on.org), owns: true }, requestName: { text: docOn(s, on.unseen as DocType), noun: true } }) };
+  if (on && !("time" in on) && on.unseen && on.org && on.org !== org) return { tone: "wait", title: msg("lead.planOf.164", { owns: { text: shortOf(st, on.org), owns: true }, requestName: { docType: on.unseen as DocType } }) };
   if (on && "time" in on) return { tone: "wait", title: mine ? onceMsg(s, l.act, on.time, st) : msg("plan.waitingTime", { time: { key: timeKey(on.time) } }) };
   // (waiting on a company its view doesn't name, as a company asked only for its own part: nothing for it now, and its own
   // act next; the owner, 1 November)

@@ -4505,8 +4505,8 @@ export function sendAdvice(st: State, a: Actor, shipId: string, setId: string, f
   // under a collection the advice presents the documents to the importer (and again, on the seller's new terms)
   if (s.payment === "cad" && nextActs(s, set, st.bankSets).includes("presented")) return bankAct(st, a, s, set.id, "presented", doc.number ?? "");
   const bank = orgName(st, a.org);
-  addEvent(s, t, renderBi(msg(old ? "history.sendAdvice.new" : "history.sendAdvice.sent", { bank: { org: a.org }, request: { text: requestName(s), noun: true }, imp: { org: s.importer }, ref: { code: refIn(doc.number) }, total: { code: adviceTotal(set.advice) } }), { st }), bank, "banks");
-  audit(st, a, "trade", renderBi(msg("audit.sendAdvice.1", { requestName: { text: requestName(s) }, id: { code: `${set.id}` }, number: { code: `${refIn(doc.number)}` } })));
+  addEvent(s, t, renderBi(msg(old ? "history.sendAdvice.new" : "history.sendAdvice.sent", { bank: { org: a.org }, request: { docType: "BANKADV", short: true }, imp: { org: s.importer }, ref: { code: refIn(doc.number) }, total: { code: adviceTotal(set.advice) } }), { s, st }), bank, "banks");
+  audit(st, a, "trade", renderBi(msg("audit.sendAdvice.1", { requestName: { docType: "BANKADV", short: true }, id: { code: `${set.id}` }, number: { code: `${refIn(doc.number)}` } }), { s }));
   adviceNotice(st, s, set, bank, false, !!old);
 }
 

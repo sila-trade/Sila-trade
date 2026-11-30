@@ -1,6 +1,6 @@
 import { msg, renderBi, fragment, counted } from "./msg";
 import { type Bi, upperFirst } from "../i18n";
-import { actName, actTo, adviceTotal, collectionDue, financedBy, presentationDue, presentBy, refIn, requestName } from "./bank";
+import { actName, actTo, adviceTotal, collectionDue, financedBy, presentationDue, presentBy, refIn } from "./bank";
 import { toBank, toBankYou } from "./bank-words";
 import { originalsLine } from "./bills";
 import { availableFrom, customsQuestions, dueOf, isLater, isOpen } from "./engine";
@@ -119,7 +119,7 @@ export function paymentStepWords(st: State, s: Shipment, org: string, nowIso: st
   if (act && org === s.importer && ((s.payment === "lc" && act.kind === "complying") || (s.payment === "cad" && s.collection === "da" && act.kind === "accepted"))) {
     const lc = s.payment === "lc", said = lc ? last.drawee : maturityAnswer(last);
     if (said?.pay) return { text: financedWords(s, bank, said) ?? renderBi(msg("guide.marked.paid", { bank: { text: opening(bank) }, lc: { key: lc ? "yes" : "no" } })) };
-    if (!adviceOf(last) && lc) return { text: renderBi(msg("lead.planOf.164", { owns: { text: bank, owns: true }, requestName: { text: requestName(s) } })) };
+    if (!adviceOf(last) && lc) return { text: renderBi(msg("lead.planOf.164", { owns: { text: bank, owns: true }, requestName: { docType: "BANKADV", short: true } }), { s }) };
     if (said) return { text: renderBi(msg("guide.paymentStepWords.7", { bank: { text: bank } })) };
     return { open: last.id };
   }
@@ -127,7 +127,7 @@ export function paymentStepWords(st: State, s: Shipment, org: string, nowIso: st
   if (act && s.payment === "cad" && org === s.importer && (act.kind === "presented" || act.kind === "unpaid")) {
     const da = s.collection === "da", said = last.drawee;
     if (said?.pay) return { text: (da ? undefined : financedWords(s, bank, said)) ?? renderBi(msg("guide.marked.presented", { da: { key: da ? "yes" : "no" }, on: { date: said.on ?? said.at }, bank: { text: opening(bank) } })) };
-    if (!adviceOf(last) && act.kind === "presented") return { text: renderBi(msg("lead.planOf.164", { owns: { text: bank, owns: true }, requestName: { text: requestName(s) } })) };
+    if (!adviceOf(last) && act.kind === "presented") return { text: renderBi(msg("lead.planOf.164", { owns: { text: bank, owns: true }, requestName: { docType: "BANKADV", short: true } }), { s }) };
     if (act.kind === "unpaid") { const n = actTo(actName(s, act.kind), "importer"); return { text: fragment(msg("guide.paymentStepWords.9", { bank: { text: bank }, n: { text: n }, ref: { code: `${refIn(act.ref)}` } })) }; }
     if (said) return { text: da ? b("You refused to accept the draft", "رفضتم قبول الكمبيالة") : b("You refused the documents", "رفضتم المستندات") };
     // what the bank asks, and for how much, once: here unless the step at the top of the file says it
