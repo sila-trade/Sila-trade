@@ -3357,7 +3357,7 @@ export const MESSAGES = {
   "libraryPage.requirementRow.3": { en: "Applies where it is on {onList}", ar: "ينطبق حيث يرد في {onList}", p: { onList: "text" } },
   "libraryPage.lineCard.1": { en: "{rate}% of the CIF value", ar: "{rate}% من القيمة (CIF)", p: { rate: "code" } },
   "libraryPage.lineCard.2": { en: "{fmtDate}; {only}", ar: "{fmtDate}، {only}", p: { fmtDate: "text", only: "text" }, moved: true },
-  "libraryPage.circularRow.1": { en: "{kind} {n} · {date}{subject2, select, yes { · {subject}} other {}}", ar: "{kind} {n} · {date}{subject2, select, yes { · {subject}} other {}}", p: { kind: "text", n: "code", date: "date", subject: "text", subject2: "key" }, moved: true },
+  "libraryPage.circularRow.1": { en: "{kind, select, instruction {Customs instruction} circular {Customs circular} other {Customs document}} {n} · {date}{subject2, select, yes { · {subject}} other {}}", ar: "{kind, select, instruction {تعليمات جمركية} circular {تعميم جمركي} other {مستند جمركي}} {n} · {date}{subject2, select, yes { · {subject}} other {}}", p: { kind: "key", n: "code", date: "date", subject: "text", subject2: "key" } },
 
   // ---------------------------------------------------------------- platform-words.ts, more as it says each
   "platform.mailCountsWords.2": { en: "· {unsure} not confirmed by the provider, not sent again", ar: "· {unsure} لم يؤكّد المزوّد إرسالها، ولا تُرسل مجدداً", p: { unsure: "n" } },
@@ -3521,7 +3521,7 @@ export const MESSAGES = {
 
 
   // ---------------------------------------------------------------- filing.ts, more as it says each
-  "filing.dutySaid.1": { en: "None, paid at the first point of entry{at2, select, yes {, {at}} other {}}, declaration {number}", ar: "لا رسوم: سُدّدت في منفذ الدخول الأول{at2, select, yes {، {at}} other {}}، البيان {number}", p: { at: "text", number: "code", at2: "key" }, moved: true },
+  "filing.dutySaid.1": { en: "None, paid at the first point of entry{at2, select, yes {, {at}} other {}}, declaration {number}", ar: "لا رسوم: سُدّدت في منفذ الدخول الأول{at2, select, yes {، {at}} other {}}، البيان {number}", p: { at: "text", number: "code", at2: "key" } },
   "filing.dutySaid.2": { en: "On the value the repair added alone ({named} {ref})", ar: "على ما أضافه الإصلاح من قيمة فقط ({named} {ref})", p: { named: "text", ref: "code" } },
   "filing.dutySaid.3": { en: "None, under {named} {ref}", ar: "لا رسوم، بموجب {named} {ref}", p: { named: "text", ref: "code" } },
   "filing.sheetRows.1": { en: "In the {rule} price", ar: "ضمن سعر {rule}", p: { rule: "code" } },
@@ -3542,7 +3542,7 @@ export const MESSAGES = {
   "lead.codesDiffer": { en: "The codes on the documents differ from the file's: {detail}. The goods' classification is yours and your broker's: if a document's code is right, correct the file's, since the declaration states the file's.", ar: "رموز البضائع في المستندات تختلف عن رموز الملف: {detail}. تصنيف البضائع قراركم وقرار مخلّصكم: إن كان رمز المستند صحيحاً فصحّحوا رمز الملف، لأن البيان يذكر رموز الملف.", p: { detail: "text" } },
   "lead.referenceFails": { en: "{detail}. Check it against your own copy, and send the document corrected if it was mistyped.", ar: "{detail}. راجعوه على نسختكم، وأرسلوا المستند مصحّحاً إن كان فيه خطأ في الكتابة.", p: { detail: "text" } },
   "engine.originOpened": { en: "{said} on the invoice, {file} when the file was opened", ar: "{said} في الفاتورة، و{file} عند فتح الملف", p: { said: "text", file: "text" } },
-  "filing.sheetRows.4": { en: "Commercial samples, value up to SAR {uS} (GCC Common Customs Law Art. 104 bis)", ar: "عينات تجارية لا تتجاوز قيمتها {uS} ريال سعودي (قانون الجمارك الموحد، المادة 104 مكرر)", p: { uS: "code" }, moved: true },
+  "filing.sheetRows.4": { en: "Commercial samples, value up to SAR {uS} (GCC Common Customs Law Art. 104 bis)", ar: "عينات تجارية لا تتجاوز قيمتها {uS} ريال سعودي (قانون الجمارك الموحد، المادة 104 مكرر)", p: { uS: "n" } },
 
   // ---------------------------------------------------------------- limits.ts, more as it says each
   "limits.overLimit.1": { en: "Sila takes up to {lines} lines on one document: add the rest as a further invoice.", ar: "تقبل صلة حتى {lines} بند في المستند الواحد: أضيفوا الباقي فاتورةً أخرى.", p: { lines: "n" } },
