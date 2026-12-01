@@ -40,8 +40,7 @@ export function kybGiven(o: Org, key: KybKey): Bi {
  */
 export function kybByHand(o: Org, key: KybKey, who: Bi): Bi {
   const given = kybGiven(o, key);
-  const how = key === "registry" ? b("with the registry", "لدى السجل") : key === "signatory" ? b("against the registry extract", "مقابل مستخرج السجل") : b("with the bank", "لدى البنك");
-  return fragment(msg("kyb.kybByHand.1", { given: { text: given }, how: { text: how }, who: { text: who } }));
+  return fragment(msg("kyb.kybByHand.1", { given: { text: given }, how: { key }, who: { text: who } }));
 }
 
 export const ALERT_KIND: Record<KybAlert["kind"], Bi> = {

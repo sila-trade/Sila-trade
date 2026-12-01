@@ -33,7 +33,7 @@ export function briefSummaryWords(st: Pick<State, "orgs">, g: BriefFigures): Bi[
   const avg = g.noticeDays;
   out.push(renderBi(msg("brief.sentAhead", { when: { key: avg > 0 ? "before" : avg < 0 ? "after" : "on" }, days: { text: countAfter("day", Math.abs(avg)) } })));
   out.push(renderBi(msg("brief.caught", { problems: { text: countAfter("docProblem", g.caught) } })));
-  if (g.stake > 0) out.push(renderBi(msg("brief.stake", { money: { text: money(g.stake) }, files: { text: files(g.staked) }, source: { code: "UN Comtrade" }, decl: { docType: "EXPORTDECL" } })));
+  if (g.stake > 0) out.push(renderBi(msg("brief.stake", { money: { text: money(g.stake) }, files: { text: files(g.staked) }, decl: { docType: "EXPORTDECL" } })));
   if (g.invoices > 0) out.push(renderBi(msg("brief.signedByVerified", { signed: { n: g.signedByVerified }, invoices: { n: g.invoices } })));
   const held = g.onHold.map((id) => st.orgs[id]).filter((o) => !!o);
   if (held.length) out.push(renderBi(msg("brief.onHold", { names: { list: held.map((o) => ({ text: o.short })), join: "bare" } })));

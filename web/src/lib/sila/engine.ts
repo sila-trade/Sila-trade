@@ -1283,7 +1283,7 @@ export function deliveredAgainst(s: Shipment, st: Pick<State, "docs">, you = fal
   }
   const bl = SEA_BILLS.map((t) => docOf(st, s, t)).find(Boolean);
   // an eBL held on another platform is surrendered there, to the carrier; one switched to paper is a paper bill now
-  if (bl?.ebl?.state === "elsewhere" || (bl?.ebl?.state === "surrendered" && bl.ebl.dcsa?.purpose === "surrender")) return fragment(msg("engine.eblSurrenderedAway", { platform: { text: bl.ebl.dcsa?.to?.platform ? b(bl.ebl.dcsa.to.platform, bl.ebl.dcsa.to.platform) : b("its platform", "منصته") } }));
+  if (bl?.ebl?.state === "elsewhere" || (bl?.ebl?.state === "surrendered" && bl.ebl.dcsa?.purpose === "surrender")) return fragment(msg("engine.eblSurrenderedAway", { named: { key: bl.ebl.dcsa?.to?.platform ? "yes" : "no" }, platform: { code: bl.ebl.dcsa?.to?.platform ?? "" } }));
   if ((bl?.ebl && bl.ebl.state !== "paper") || (!bl && s.billKind === "ebl")) return you ? b("the eBL surrendered to you", "تسليم سند الشحن الإلكتروني إليكم") : b("the eBL surrendered to it", "تسليم سند الشحن الإلكتروني إليه");
   if (bl?.type === "SWB" || s.billKind === "swb") return b("the identity of the consignee the waybill names, with no original", "إثبات هوية المرسل إليه المذكور في مستند الشحن البحري، دون أصل");
   if (s.originals?.how === "telex") return b("the origin office's surrender of the bill (telex release)", "تسليم سند الشحن في مكتب بلد الشحن (إفراج برقي)");

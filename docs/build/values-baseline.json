@@ -1,6 +1,6 @@
 {
  "note": "Message values still made in code, by message, value and what it is (server/scripts/check-values.mjs): each may only go, as it is typed; a new one fails.",
- "total": 181,
+ "total": 178,
  "values": {
   "account.papersNeededWords.1|r|words written in code": 1,
   "account.papersNeededWords.2|r|words written in code": 1,
@@ -41,7 +41,6 @@
   "bills.doAgainst.give|c|a company's name": 1,
   "bills.doAgainst.issued|imp|a company's name": 1,
   "bills.originals.where|bank|a company's name": 1,
-  "brief.stake|source|words written in code": 1,
   "broker.declarationStatusWords.1|n|words written in code": 1,
   "check.place.same|doc|a company's name": 2,
   "check.place.same|doc|a document's name": 1,
@@ -69,7 +68,6 @@
   "engine.dutyFree|as|words written in code": 1,
   "engine.dutyFree|under|words written in code": 1,
   "engine.dutyFree|what|a message rendered and passed as text": 1,
-  "engine.eblSurrenderedAway|platform|words written in code": 1,
   "engine.measureBan|body|a company's name": 1,
   "engine.measureBan|where|words written in code": 1,
   "engine.originCheck.1|cite|a company's name": 1,
@@ -99,7 +97,6 @@
   "history.shareAsk.1|names|a company's name": 1,
   "item.laterWords.1|who|a company's name": 1,
   "item.laterWords.2|t|a document's name": 1,
-  "kyb.kybByHand.1|how|words written in code": 1,
   "lead.asksOf.12|onDay|a day formatted by hand": 1,
   "lead.asksOf.17|part2|a day formatted by hand": 1,
   "lead.asksOf.2|fmtWhen|a day formatted by hand": 1,
