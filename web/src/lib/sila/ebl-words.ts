@@ -72,9 +72,9 @@ export function eblTitleWords(st: Pick<State, "orgs" | "bankSets">, doc: Doc, sh
   const asked = eblSurrender(doc);
   const to = e.dcsa?.to;
   return {
-    state: stage === "active" ? (ship ? heldBy(st, ship, holder) : renderBi(msg("ebl.eblTitleWords.1", { holder: { org: holder } }), { st }))
-      : stage === "surrendered" ? renderBi(msg("ebl.eblTitleWords.2", { holder: { org: holder } }), { st })
-      : asked ? (asked.why === "paper" ? renderBi(msg("ebl.eblTitleWords.3", { to: { org: asked.to } }), { st }) : renderBi(msg("ebl.eblTitleWords.4", { to: { org: asked.to } }), { st }))
+    state: stage === "active" ? (ship ? heldBy(st, ship, holder) : renderBi(msg("ebl.eblTitleWords.1", { holder: { org: holder, or: msg("part.holder") } }), { st }))
+      : stage === "surrendered" ? renderBi(msg("ebl.eblTitleWords.2", { holder: { org: holder, or: msg("part.holder") } }), { st })
+      : asked ? (asked.why === "paper" ? renderBi(msg("ebl.eblTitleWords.3", { to: { org: asked.to, or: msg("part.line") } }), { st }) : renderBi(msg("ebl.eblTitleWords.4", { to: { org: asked.to, or: msg("part.line") } }), { st }))
       : stage === "transferring" || stage === "elsewhere" ? renderBi(msg("ebl.away", { stage: { key: stage }, name: { code: to?.name ?? "" }, platform: { code: to?.platform ?? "" } }))
       : b("Switched to paper", "حُوّلت إلى ورقية"),
     form: e.form === "to_order" ? b("to order", "لأمر") : b("straight", "لاسم محدد"),
@@ -97,12 +97,12 @@ export function eblHolderWords(st: Pick<State, "orgs">, doc: Doc, ship: Shipment
   return {
     elsewhere: reach ? { button: renderBi(msg("ebl.eblHolderWords.1", { reach: { code: `${reach.name}` } })), body: renderBi(msg("ebl.eblHolderWords.2", { platform: { code: `${reach.platform}` } })) } : undefined,
     through: renderBi(msg("ebl.eblHolderWords.3", { platform: { text: e.platform } })),
-    surrender: e.dcsa?.api ? fragment(msg("ebl.eblHolderWords.4", { carrier: { org: e.carrier } }), { st })
+    surrender: e.dcsa?.api ? fragment(msg("ebl.eblHolderWords.4", { carrier: { org: e.carrier, or: msg("part.line") } }), { st })
       : agent && unregistered ? fragment(msg("ebl.eblHolderWords.5", { agent: { org: ship.agent! }, agent2: { org: agent } }), { st })
       : agent && agent === e.carrier ? renderBi(msg("ebl.eblHolderWords.6", { doc: { docType: "DO" }, agent: { org: agent } }), { st })
       : agent ? fragment(msg("ebl.eblHolderWords.7", { doc: { docType: "DO" }, agent: { org: agent } }), { st })
       : b("Name the carrier's agent in Kuwait on this file first.", "أضيفوا وكيل الناقل في الكويت إلى هذا الملف أولاً."),
-    paper: fragment(msg("ebl.eblHolderWords.8", { carrier: { org: e.carrier } }), { st }),
+    paper: fragment(msg("ebl.eblHolderWords.8", { carrier: { org: e.carrier, or: msg("part.line") } }), { st }),
     amendAsked: billAmendAsked(ship) ? renderBi(msg("history.askAmendment.1", { trim: { code: `${billAmendText(ship)}` } })) : undefined,
     signTitle: (act: "surrender" | "paper") => act === "surrender" ? renderBi(msg("ebl.eblHolderWords.10", { id: { code: `${ship.id}` } })) : renderBi(msg("ebl.eblHolderWords.11", { id: { code: `${ship.id}` } })),
   };
@@ -127,9 +127,9 @@ export function toIssueWords(st: Pick<State, "orgs">, s: Pick<Shipment, "exporte
 /** Where an issued eBL is now: with its holder, being surrendered, surrendered, switched to paper, or on another platform. */
 export function eblWhereWords(st: Pick<State, "orgs">, d: Pick<Doc, "ebl">): Bi {
   const stage = eblStage(d), holder = eblHolderOf(d), asked = eblSurrender(d);
-  if (stage === "active") return fragment(msg("ebl.eblWhereWords.1", { holder: { org: holder ?? "" } }), { st });
-  if (asked) return fragment(msg("ebl.eblWhereWords.3", { paper: { key: asked.why === "paper" ? "yes" : "no" }, holder: { org: holder ?? "" }, to: { org: asked.to ?? "" } }), { st });
-  if (stage === "surrendered") return fragment(msg("ebl.eblWhereWords.2", { holder: { org: holder ?? "" } }), { st });
+  if (stage === "active") return fragment(msg("ebl.eblWhereWords.1", { holder: { org: holder ?? "", or: msg("part.holder") } }), { st });
+  if (asked) return fragment(msg("ebl.eblWhereWords.3", { paper: { key: asked.why === "paper" ? "yes" : "no" }, holder: { org: holder ?? "", or: msg("part.holder") }, to: { org: asked.to ?? "", or: msg("part.line") } }), { st });
+  if (stage === "surrendered") return fragment(msg("ebl.eblWhereWords.2", { holder: { org: holder ?? "", or: msg("part.holder") } }), { st });
   return stage === "paper" ? b("switched to paper", "حُوّلت إلى ورقية") : b("on another platform", "على منصة أخرى");
 }
 /** An eBL in the importer's documents: who issued it (or the platform it came from), and the vessel. */

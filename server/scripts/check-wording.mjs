@@ -110,10 +110,11 @@ const overPlaced = Object.entries(nowPlaced).filter(([f, n]) => n > (wasPlaced.f
 // the core: its sentences composed by hand (the catalogue and its formatter aside, and tests)
 const OBJ = /\ben:\s*`((?:[^`\\]|\\.)*\$\{(?:[^`\\]|\\.)*)`/g;
 // (every b( or tx( call with a template holding a value anywhere in its arguments, a ternary's branch or a join's part
-// too, "b(cond ? `…${x}` : …)": 131 of them hid from a count of the first argument alone, 30 November)
+// too, "b(cond ? `…${x}` : …)": 131 of them hid from a count of the first argument alone, 30 November; and every reason
+// a command refuses or flags with, need(, blocker( and flag(: 80 more hid there, 1 December)
 const callsComposed = (src) => {
   let n = 0;
-  for (const m of src.matchAll(/\b(?:b|tx)\(/g)) {
+  for (const m of src.matchAll(/\b(?:b|tx|blocker|flag|need)\(/g)) {
     // the call's arguments, to its closing parenthesis (strings and templates read as wholes)
     let i = m.index + m[0].length, depth = 1, args = "";
     while (i < src.length && depth) {
