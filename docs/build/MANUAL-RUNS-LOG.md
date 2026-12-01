@@ -1876,3 +1876,27 @@ Findings:
   (2517.10).
 
 Tests: manual-r4.test.ts.
+
+### Multimodal by hand: by sea to Jebel Ali, on by road through Nuwaiseeb, CPT, open account (SF-26-01008)
+
+Ningbo Everbright Lighting (on Sila) to Gulf Horizon Trading, office swivel chairs (9401.39), USD 36,000 CPT Shuwaikh
+Industrial, open account; one FIATA multimodal bill from Ningbo (three originals by courier) and the declaration at the
+first point of entry (Jebel Ali, in transit to Kuwait); Al-Mirqab declaring before the truck reaches Nuwaiseeb;
+documents sent on automatically. Every party's window screenshotted at each step. Run to the goods released.
+
+What held: the wizard's multimodal bill under land ("One bill from origin: by sea to a GCC port, then on by truck";
+its originals by courier or through the banks, not with the truck); the first point of entry's form (the country, the
+customs office, the entitlement number, whether the duty was paid there or the goods are in transit), named on the
+sheet as the transit declaration it is; the courier record; the sheet's pre-clearance reference.
+
+Findings:
+- M312 (fixed): by land the importer recording the originals read "so that Al-Mirqab Brokerage can collect the delivery
+  order from the shipping agent against one of them", and the broker heard "Gulf Horizon Trading gives you one,
+  endorsed, to collect the delivery order from the shipping agent": by land there is no agent and no delivery order.
+  Both now say the goods are delivered against one, endorsed.
+- V25 (for the owner): the multimodal bill's form asks no port of discharge, the GCC port where the sea leg ends and the
+  goods first enter.
+- Not a finding: "CFR" was picked by mistake at first (its description by road begins as CPT's does, then names CPT as
+  the rule for road); corrected to CPT.
+
+Tests: manual-r4.test.ts.

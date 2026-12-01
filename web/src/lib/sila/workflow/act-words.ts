@@ -253,7 +253,10 @@ const ACT_BODY: Record<string, (st: St, s: Shipment, now: number) => Msg | Msg[]
     if (!g || !s.agent || !deliveredOnGuarantee(s)) { const sent = originalsSending(s), from = originalsOwed(st, s)?.from ?? s.exporter;
       if (!sent || throughBanks(s)) return undefined;
       return msg("plan.originals.receive.body", { name: { org: from, role: true }, courier: { code: sent.courier?.trim() || "none" }, day: { date: sent.at }, ref: { code: sent.ref?.trim() || "none" },
-        broker: { org: s.broker ?? s.importer, role: true }, order: { docType: "DO" }, agent: agentIs(st as never, s) }); }
+        broker: { org: s.broker ?? s.importer, role: true }, order: { docType: "DO" }, agent: agentIs(st as never, s),
+        // (by land, a multimodal bill's goods are delivered against an original: no agent, no delivery order; manual run
+        // of 1 December, multimodal)
+        land: { key: s.mode === "land" ? "yes" : "no" } }); }
     const from = originalsOwed(st, s)?.from ?? s.exporter, sent = originalsSending(s);
     const where = sent ? msg("lead.planOf.215", { name: { org: from, role: true }, courier: { code: sent.courier ?? "" }, day: { date: sent.at } }) : msg("lead.planOf.216", { name: { org: from, role: true } });
     return msg("lead.planOf.219", { agent: { org: s.agent, role: true }, bank: { org: g.bank ?? s.bank ?? s.importer, owns: true }, ref: { code: g.ref }, where: { msg: where } }); },
@@ -1218,6 +1221,8 @@ const originalsSentNews = (st: St, s: Shipment): Form | undefined => {
 export const billsInLine = (st: Partial<Pick<State, "orgs">>, s: Shipment): Msg => {
   const agent = s.agent && st.orgs?.[s.agent] ? st.orgs[s.agent].short : agentOf(st as never, s);
   return guaranteeOut(s) ? msg("notice.receiveBills.3", { imp: { org: s.importer }, agent: agentIs(st as never, s) })
+    // (by land, a multimodal bill's goods are delivered against an original: no agent, no delivery order)
+    : s.mode === "land" ? msg("notice.receiveBills.land", { imp: { org: s.importer, role: true } })
     : msg("notice.receiveBills.4", { imp: { org: s.importer, role: true }, agent: { text: { en: agent.en.replace(/\.$/, ""), ar: agent.ar.replace(/\.$/, "") } }, order: { docType: "DO" } });
 };
 /** The shipment a brokerage is asked to clear, for its request's e-mail: its goods, and from whom. */
