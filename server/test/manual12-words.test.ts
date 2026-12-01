@@ -141,7 +141,7 @@ describe("the leads name the company their title names once (D571, M1 F2)", () =
     const p = planOf("gulf", id);
     expect(p.title).toMatch(/^Waiting for Ningbo Everbright Lighting to accept your order$/);
     // (what follows the acceptance, in order: no "The file moves on once it is accepted" after it, manual run of 1 December)
-    expect(p.body).toMatch(/^Once it accepts, it sends the proforma invoice\./);
+    expect(p.body).toMatch(/^Sent today\. Once it accepts, it sends the proforma invoice\.$/);
     expect(p.body).not.toMatch(/Ningbo|moves on/);
   });
 });

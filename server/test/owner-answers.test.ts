@@ -55,7 +55,7 @@ describe("2. the purchase order comes first: the supplier accepts it, then sends
     expect(fileSteps(st, file(open()), now)[0].key).toBe("order");
     const p = planOf("gulf", id);
     expect(p.title).toMatch(/^Waiting for .+ to accept your order$/);
-    expect(p.body).toMatch(/^Once it accepts, it sends the proforma invoice\. /);
+    expect(p.body).toMatch(/^(Sent today\. )?Once it accepts, it sends the proforma invoice\./);
     COMMANDS.answerOrder(st, supplier, id, true);
     expect(fileSteps(st, file(id), now).find((x) => x.key === "order")?.state).toBe("done");
     expect(planOf("gulf", id).title).toMatch(/^Waiting for /);

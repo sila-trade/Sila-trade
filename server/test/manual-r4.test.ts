@@ -13,6 +13,7 @@ import { acceptRulebook, titleNext } from "@core/parties";
 import { declarationStatusWords } from "@core/broker-words";
 import { onePage } from "@core/page";
 import { partyFilePage } from "@core/file-page";
+import { sheetRows } from "@core/filing";
 import { msg, renderBi } from "@core/msg";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 import { FORM } from "./form";
@@ -169,7 +170,8 @@ describe("paid in advance: the order and the payment in the buyer's and the sell
   it("M306: the buyer reads what follows the acceptance in order, with no \"once it is accepted\" after its payment", () => {
     const p = planOf(advance(), "gulf");
     expect(p?.title).toMatch(/^Waiting for .+ to accept your order$/);
-    expect(p?.body).toMatch(/^Once it accepts, it sends the proforma invoice\. Then you pay against it through your bank, and upload its transfer confirmation\./);
+    // (when the order went first, then what follows the acceptance: "Sent today" after the proforma read as the proforma sent)
+    expect(p?.body).toBe("Sent today. Once it accepts, it sends the proforma invoice. Then you pay against it through your bank, and upload its transfer confirmation.");
     expect(p?.body).not.toMatch(/moves on once it is accepted/);
   });
 
@@ -189,5 +191,39 @@ describe("paid in advance: the order and the payment in the buyer's and the sell
     const p = planOf(id, "ningbo");
     expect(`${p?.title} ${p?.body}`).toMatch(/confirm the payment reached your account/);
     expect(`${p?.title} ${p?.body}`).not.toMatch(/reached its account/);
+  });
+});
+
+// The third run of 1 December by hand: air, FCA Paris CDG, open account, perfumes from a new supplier by link, the
+// importer's own new forwarder booking the flight and issuing the house air waybill and the delivery order
+// (SF-26-01005 on the local copy).
+describe("air, the importer's forwarder booking", () => {
+  it("M308: the forwarder booking the carriage isn't asked to name a forwarder; the importer booking itself is", () => {
+    const ready = (id: string) => {
+      COMMANDS.answerOrder(st, supplier, id, true);
+      const pi = file(id).checklist.find((i) => i.type === "PROFORMA")!;
+      FORM.submitDocument(st, supplier, id, pi.key, { name: "pi.pdf", size: 1000 }, "member", undefined, {
+        number: "PI-1", date: "2026-10-01", currency: "USD", incoterm: "FOB Izmir", total: 28000,
+        lines: [{ desc: { en: "Terry cotton towels", ar: "مناشف قطنية" }, hs: "630260000000", qty: 4000, unit: "pcs", unitPrice: 7, value: 28000, netKg: 2880, grossKg: 3120, packages: 160, origin: "TR" }] });
+      return id;
+    };
+    const fw = planOf(ready(open({ country: "TR", codes: ["630260000000"] })), "wafra");
+    expect(fw?.title).toMatch(/^Book the carriage/);
+    expect(fw?.secondary).toBeUndefined();
+    const p = planOf(ready(open({ forwarder: undefined, country: "TR", codes: ["630260000000"] })), "gulf");
+    expect(p?.title).toMatch(/^Book the carriage/);
+    expect(p?.secondary?.label).toBe("Name your forwarder");
+  });
+
+  it("M309: the importer waiting on its broker reads what the acceptance brings, not the title again", () => {
+    expect(renderBi(msg("lead.asksOf.23")).en).toBe("Once it accepts, it gets the file and prepares the declaration from the checked documents.");
+  });
+
+  it("M310: the sheet names a forwarder that is its own agent at arrival as the parties card does", () => {
+    const id = open();
+    Object.assign(file(id), { agent: "wafra" });
+    const rows = sheetRows(st, file(id), st.orgs.mirqab, words as never);
+    expect(rows.find((r) => r.v.startsWith("Al-Wafra"))?.k).toBe("Forwarder and agent at the arrival port");
+    expect(rows.some((r) => r.k === "Forwarder's agent")).toBe(false);
   });
 });

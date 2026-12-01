@@ -9,7 +9,7 @@ import { agentRoleOf, docOf, goodsLines, hash, inParts, invoiceCurrency, isAsk, 
 export { paidAtEntry } from "./engine";
 import { CUSTOMS, govNeeds, govUses } from "./gov";
 import { bodyName } from "./law";
-import { loadedField, sheetCraftField } from "./mode-words";
+import { loadedField, modeTerms, sheetCraftField } from "./mode-words";
 import { currentDocs, SALE_CHECKS } from "./view";
 import { clock } from "./env";
 import { kgPer } from "./units";
@@ -245,7 +245,9 @@ export function sheetRows(st: State, s: Shipment, broker: Org, { L, tx, lang }: 
       { k: tx("Exporter", "المصدّر"), v: sellers.length ? sellers.map((o) => `${L(o.name)} · ${country(o.country)}`).join("; ") : "—", from: inv },
       { k: tx("Customs broker", "المخلّص الجمركي"), v: L(broker.name) },
       { k: tx("Broker licence", "رخصة المخلّص"), v: broker.ids.brokerLicence ?? "—", id: true },
-      ...(s.agent && st.orgs[s.agent] ? [{ k: tx(agentRoleOf(st, s).en, agentRoleOf(st, s).ar), v: L(st.orgs[s.agent].name) }] : []),
+      // (the forwarder that is its own agent at arrival named as the parties card names it, not as "Forwarder's agent":
+      // manual run of 1 December, air)
+      ...(s.agent && st.orgs[s.agent] ? [((role) => ({ k: tx(role.en, role.ar), v: L(st.orgs[s.agent!].name) }))(s.agent === s.forwarder ? renderBi(msg("parties.forwarderAndAgent", { where: { text: modeTerms(s.mode).arrivalAt } })) : agentRoleOf(st, s))] : []),
       ...(s.mode === "land" && tr?.issuingBody?.en ? [{ k: tx("Carrier", "الناقل"), v: L(tr.issuingBody), from: tr }] : []),
     ],
     [

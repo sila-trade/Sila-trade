@@ -1801,3 +1801,30 @@ Findings:
   because the run typed a sailing date three weeks back.
 
 Tests: manual-r4.test.ts, manual12-words.test.ts.
+
+### Air by hand: FCA Paris CDG, open account, the importer's forwarder (SF-26-01005)
+
+Maison Lavande Parfums (France, new, by its link) to Gulf Horizon Trading, liquid perfumes (3303.00.10), EUR 42,000 FCA
+Paris CDG, open account; Falcon Air Cargo, the importer's own forwarder, new by its link, booking the flight, issuing
+the house air waybill, its freight invoice and the delivery order; the Ministry of Health's release request letter from
+the importer; Al-Mirqab declaring; documents sent on automatically. Every party's window screenshotted at each step.
+Run to the goods released.
+
+What held: the wizard (FCA and the sea rules marked for air; the forwarder asked for the air waybill and the delivery
+order, the checklist saying so); the e-mails in the reader's language first (Arabic to the Kuwaiti forwarder, English to
+the French supplier); the forwarder's booking dates, house air waybill and freight invoice; the invoice's batch,
+production and expiry per line for the Ministry of Health (Resolution 340/2025, Art. 3) and the certificate of analysis
+naming the batch; the sheet (the freight from the freight invoice under FCA, the release request among the permits).
+
+Findings:
+- M308 (fixed): the forwarder booking the flight for the importer had "Name your forwarder" beside "Add the booking's
+  dates", a button meant for the importer booking its own carriage (act-plan.ts carriage.book).
+- M309 (fixed): the importer waiting on its broker read "Once it accepts, it becomes the file's broker.", the title
+  again. It reads what the acceptance brings: "Once it accepts, it gets the file and prepares the declaration from the
+  checked documents."
+- M310 (fixed): the sheet named Falcon Air Cargo "Forwarder's agent", though it is the forwarder, its own agent at the
+  arrival airport. It reads "Forwarder and agent at the arrival airport", as the parties card does.
+- V18 (nit, for the owner): the forwarder issuing its own delivery order is asked "Issued by (the airline's handling
+  agent or the cargo terminal)", a field for an order received from another.
+
+Tests: manual-r4.test.ts.
