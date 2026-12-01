@@ -20,8 +20,8 @@ export function readEveryWords(hours: number): Bi {
 }
 /** What a read found: the sources that changed, and those that couldn't be read. */
 export const readFoundWords = (changed: number, failed: number): Bi => {
-  const c = changed ? fragment(msg("watch.readFoundWords.1", { changed: { n: changed } })) : b("Nothing changed", "لم يتغيّر شيء");
-  return failed ? fragment(msg("watch.readFoundWords.2", { c: { text: c }, failed: { code: `${failed}` } })) : c;
+  const c = { msg: changed ? msg("watch.readFoundWords.1", { changed: { n: changed } }) : msg("watch.nothingChanged") };
+  return failed ? fragment(msg("watch.readFoundWords.2", { c, failed: { code: `${failed}` } })) : fragment(c.msg);
 };
 /** What the reviewer decided on a change: no change to the rules, a ban recorded, or the rules it touches. */
 export const changeDecidedWords = (state: string, note?: string, rules: string[] = []): Bi => state === "no_change" ? b("no change to the rules", "لا تغيير في القواعد")

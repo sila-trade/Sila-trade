@@ -74,9 +74,9 @@ function bankBlocks(me: Me, now: number): PageBlock[] {
           more: [step,
             k ? renderBi(msg("desk.creditLine", { ref: { code: k.ref ?? "" }, priced: { key: k.amount !== undefined ? "yes" : "no" },
               amount: { money: k.amount ?? 0, currency: k.currency }, expiry: { date: k.expiry } })) : undefined,
-            ...sets.map((x) => { const how = s.payment === "lc" ? (x.to === org ? b("Presented to you", "مقدّمة إليكم") : b("Presented through you", "مقدّمة عبركم")) : x.to === org ? b("Sent to you for collection", "مرسلة إليكم للتحصيل") : b("Sent for collection through you", "مرسلة للتحصيل عبركم");
+            ...sets.map((x) => { const how = { lc: { key: s.payment === "lc" ? "yes" : "no" }, yours: { key: x.to === org ? "yes" : "no" } };
               const standing = actsOf(x)?.length ? setStandingWords(st, s, x, org) : undefined;
-              return fragment(msg("deskPage.bankBlocks.1", { how: { text: how }, id: { code: `${x.id}` }, standing: { text: standing ?? { en: "", ar: "" } }, standing2: { key: standing ? "yes" : "no" } })); }),
+              return fragment(msg("deskPage.bankBlocks.1", { ...how, id: { code: `${x.id}` }, standing: { text: standing ?? { en: "", ar: "" } }, standing2: { key: standing ? "yes" : "no" } })); }),
             line.released].filter((t): t is Bi => !!t) };
       }) };
   });

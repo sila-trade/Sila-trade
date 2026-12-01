@@ -70,7 +70,6 @@ export function customsSwitchWords(st: Pick<State, "orgs" | "docs" | "posts">, s
   const pending = !sharedWithCustoms(s) && !!sharesOnAccept(s), arrived = hasArrived(s);
   const post = POSTS[s.post].name, agencies = agenciesFor(st, s).map(govName);
   // the declaration the broker files: the importer's broker's, or, to the broker, its own
-  const decl = org === s.importer ? b("your broker's declaration", "بيان مخلّصكم") : org === s.broker ? b("your declaration", "بيانكم") : b("the broker's declaration", "بيان المخلّص");
   const all = [customsAt(s.post), ...agencies];
   const who = listBi(all);
   // (customs alone is one body: it sees the file and the documents it uses; with the agencies, they see it: manual runs
@@ -84,7 +83,7 @@ export function customsSwitchWords(st: Pick<State, "orgs" | "docs" | "posts">, s
     state: sharedWithCustoms(s) || pending
       ? renderBi(msg("fileWords.share.state", { when: { key: sharedWithCustoms(s) ? "now" : "pending" }, gov: { text: who }, one: { key: one ? "yes" : "no" },
         how: { key: sharedWithCustoms(s) && atCustoms(s) ? "seen" : s.autoRelease ? "invoice" : "send" } }))
-      : renderBi(msg("fileWords.customsSwitchWords.1", { decl: { text: decl } })),
+      : renderBi(msg("fileWords.customsSwitchWords.1", { reader: { key: org === s.importer ? "importer" : org === s.broker ? "broker" : "other" } })),
     // (and, the goods not in yet, the review before they arrive goes with it)
     stop: renderBi(msg("fileWords.share.stop", { now: { key: pending || !atCustoms(s) ? "no" : "yes" }, gov: { text: who }, arrived: { key: arrived ? "yes" : "no" } })) };
 }

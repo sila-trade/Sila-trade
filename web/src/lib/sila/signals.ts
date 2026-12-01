@@ -182,10 +182,9 @@ export function signalsOf(st: State, s: Shipment, now = clock()): Signal[] {
   const exp = st.orgs[s.exporter];
   const confirmed = [...(exp?.kyb?.alerts ?? []), ...(exp?.alerts ?? [])].filter((x) => x.kind === "sanctions" && x.state === "confirmed");
   for (const a of exp ? [...openAlerts(exp).filter((x) => x.kind === "registry"), ...confirmed] : []) {
-    const sure = a.state === "confirmed" ? b(". Sila's reviewer confirmed it", ". أكّده مراجع صلة") : b("", "");
     const why = a.kind === "sanctions" ? b("Because the supplier is on a sanctions list, as Sila's reviewer confirmed", "لأن المورد مدرج في قائمة عقوبات، كما أكّد مراجع صلة")
       : b("Because the supplier's registry record changed and nobody has cleared the change", "لأن سجل المورد التجاري تغيّر ولم يُراجع التغيير أحد");
-    out.push({ key: `supplier-${a.id}`, level: "high", why, text: fragment(msg("signals.signalsOf.3", { exp: { text: exp!.short }, text: { text: a.text, noun: true }, sure: { text: sure } })) });
+    out.push({ key: `supplier-${a.id}`, level: "high", why, text: fragment(msg("signals.signalsOf.3", { exp: { text: exp!.short }, text: { text: a.text, noun: true }, sure: { key: a.state === "confirmed" ? "yes" : "no" } })) });
   }
   // a GCC anti-dumping duty in force on the goods, from the file's codes and origin as soon as it opens, well before the
   // declaration: its rate, whose rate it is and the instruction, and its amount once the invoice gives the value
@@ -216,7 +215,6 @@ export function signalsOf(st: State, s: Shipment, now = clock()): Signal[] {
   // duty at stake (not for a product the export declaration already prices: that is the stronger evidence)
   const priced = new Set(exported?.under.map((g) => g.hs) ?? []);
   const uplift = cifUplift(st, s), level = LOOK_CLOSELY, pct = Math.round(level * 100), rateOf = stakeRate(st, s);
-  const whose = b("the level of the EU's published method", "وهو مستوى الطريقة المنشورة للاتحاد الأوروبي");
   for (const l of uplift === undefined ? [] : weighedLines(st, s)) {
     const at = { currency: l.currency ?? invoiceCurrency(st, s), uplift, rate: rateOf(l) };
     // far above them, more than three times their price on the measure kinder to the trader, whatever the duty: medium,
@@ -229,17 +227,17 @@ export function signalsOf(st: State, s: Shipment, now = clock()): Signal[] {
     // (nothing at stake, duty-free goods included: no signal. Comtrade's prices, by six-digit code and per kilo, are too
     // coarse to say goods are other than declared: the owner, 30 October)
     if (!v || v.ratio >= level || v.stake <= 0) continue;
-    out.push({ key: `valuation-${l.hs}`, level: "high", why: renderBi(msg("signals.signalsOf.6", { pct: { code: `${pct}` }, whose: { text: whose } })), text: valuationText(l, v), stake: v.stake });
+    out.push({ key: `valuation-${l.hs}`, level: "high", why: renderBi(msg("signals.signalsOf.6", { pct: { code: `${pct}` } })), text: valuationText(l, v), stake: v.stake });
   }
   // an approval still missing close to arrival
   // (only once the arrival date is known)
   const days = daysToArrival(s.eta, now) ?? Infinity;
-  const when = days < 0 ? b("the goods were due already", "وقد حلّ موعد وصول البضاعة") : days === 0 ? b("the goods arrive today", "والبضاعة تصل اليوم") : days === 1 ? b("the goods arrive tomorrow", "والبضاعة تصل غداً") : fragment(msg("signals.signalsOf.7", { days: counted("day", days, "of") }));
+  const when = { msg: msg("signals.signalsOf.7", { when: { key: days < 0 ? "past" : days === 0 ? "today" : days === 1 ? "tomorrow" : "later" }, days: counted("day", Math.max(days, 0), "of") }) };
   // (not when the agency has booked its inspection or sampling: the approval follows that, after arrival; nor an agency's
   // release, which it gives on the filed declaration, after arrival)
   for (const it of s.checklist) if (isApproval(it.type) && gateOf(it) === "declaration" && isOpen(it) && days <= 7 && !sidesFor(st, s, it).some((x) => x.side.booked)) {
     out.push({ key: `approval-${it.type}`, level: "medium", why: b("Because the approval is still missing within 7 days of arrival", "لأن الموافقة ما زالت ناقصة قبل الوصول بسبعة أيام أو أقل"),
-      text: fragment(msg("signals.signalsOf.8", { label: { text: it.label }, when: { text: when } })) });
+      text: fragment(msg("signals.signalsOf.8", { label: { text: it.label }, when })) });
   }
   // less notice than the post's head asks for
   const want = postNotice(st, s.post);

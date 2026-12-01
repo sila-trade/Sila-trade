@@ -341,12 +341,12 @@ export const isRefusal = (k: Outcome) => k === "reexport" || k === "destroy" || 
 const lower = (x: Bi): Bi => ({ en: lowerFirst(x.en), ar: x.ar });
 /** A measure in words: "Every consignment of dried chillies from India is sampled for aflatoxins". */
 export function measureText(st: Pick<State, "orgs">, m: Measure): Bi {
-  const exp = m.exporter ? st.orgs[m.exporter]?.short : undefined;
-  const where = exp ?? (m.country ? landIn(m.country) : b("any country", "أي بلد"));
+  // (where from: the exporter the measure names, its country, or any)
+  const where = { from: { key: m.exporter && st.orgs[m.exporter] ? "exp" : m.country ? "land" : "any" }, exp: { org: m.exporter ?? "" }, land: { text: m.country ? landIn(m.country) : { en: "", ar: "" } } };
   const p = lower(m.product);
   return m.action === "ban"
-    ? spelled(renderBi(msg("agencyRules.measureText.1", { p: { text: p }, where: { text: where }, hazard: { text: m.hazard } })))
-    : spelled(renderBi(msg("agencyRules.measureText.2", { p: { text: p }, where: { text: where }, hazard: { text: m.hazard } })));
+    ? spelled(renderBi(msg("agencyRules.measureText.1", { p: { text: p }, ...where, hazard: { text: m.hazard } }), { st }))
+    : spelled(renderBi(msg("agencyRules.measureText.2", { p: { text: p }, ...where, hazard: { text: m.hazard } }), { st }));
 }
 
 /** The measures in force on a file's goods (engine.ts measuresOn), of one agency where named. */

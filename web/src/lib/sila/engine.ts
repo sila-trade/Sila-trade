@@ -1407,8 +1407,8 @@ function lawBars(st: Pick<State, "docs" | "orgs"> & Partial<Pick<State, "measure
   // a ban the deciding body put on these goods: its measure, with its reference; the decision stays the body's
   const bans = measuresOn(st, s).filter((m) => m.action === "ban");
   if (bans.length) {
-    const said = bans.map((m) => { const o = { org: m.org, or: msg("part.anAgency") }, p = lowerFirst(m.product.en), where = m.country ? COUNTRY[m.country] ?? b(m.country, m.country) : b("any country", "أي بلد");
-      return renderBi(msg("engine.measureBan", { body: o, ref: { code: m.ref }, product: { text: b(p, m.product.ar) }, where: { text: where }, hazard: { text: m.hazard } }), { st }); });
+    const said = bans.map((m) => { const o = { org: m.org, or: msg("part.anAgency") }, p = lowerFirst(m.product.en), land = m.country ? COUNTRY[m.country] ?? b(m.country, m.country) : { en: "", ar: "" };
+      return renderBi(msg("engine.measureBan", { body: o, ref: { code: m.ref }, product: { text: b(p, m.product.ar) }, from: { key: m.country ? "land" : "any" }, land: { text: land }, hazard: { text: m.hazard } }), { st }); });
     out.push({ key: "measures", label: b("No ban on these goods", "لا حظر على هذه البضاعة"), state: "fail", docs: [], bars: b("Only the body that imposed it can lift it.", "لا يرفعه إلا الجهة التي فرضته."), detail: { en: [...new Set(said.map((x) => x.en))].join(" "), ar: [...new Set(said.map((x) => x.ar))].join(" ") } });
   }
   if (conditions.length) out.push({ key: "conditions", label: b("Conditions the law sets on these goods", "شروط القانون على هذه البضاعة"), state: "warn", docs: [],
@@ -2377,10 +2377,8 @@ export function originLine(c: NonNullable<ReturnType<typeof originClaim>>): Bi {
   const what = fragment(msg("said.itemsMore", { items: { list: names.map((x) => ({ text: x, noun: true as const })), join: "semi" }, more: { code: more ? `${more}` : "" } }));
   // (the goods of their country, then the agreement they come under: "Arab goods of Iraq under GAFTA", never "under GAFTA
   // of Iraq"; in Arabic the noun after بوصفها in the accusative, "سلعاً"; manual run 12, M146)
-  const as = c.group === "gcc" ? b("GCC national products", "منتجات وطنية خليجية") : b("Arab goods", "سلعاً عربية");
-  const under = c.group === "gcc" ? b("", "") : b(" under GAFTA", " ضمن منطقة التجارة الحرة العربية الكبرى");
   const open = c.proofs.filter((p) => p.state !== "ok");
-  const said = (claimed: boolean) => renderBi(msg("engine.dutyFree", { claimed: { key: claimed ? "yes" : "no" }, as: { text: as }, land: { text: { en: landIn(c.country).en, ar: land(c.country).ar } }, under: { text: under }, what: { text: what } }));
+  const said = (claimed: boolean) => renderBi(msg("engine.dutyFree", { claimed: { key: claimed ? "yes" : "no" }, group: { key: c.group === "gcc" ? "gcc" : "arab" }, land: { text: { en: landIn(c.country).en, ar: land(c.country).ar } }, what: { text: what } }));
   const head = said(false);
   if (!open.length) return head;
   // (a claim not yet borne out is said as claimed, never as granted: "Duty-free as … Not met" read as both; manual run 3)
@@ -2520,18 +2518,20 @@ function originCheck(st: Pick<State, "docs" | "orgs">, s: Shipment, inv?: Doc): 
     return { key: "origin", label, state: "warn", docs: [coo.id],
       detail: fragment(msg("said.itemsMore", { items: { list: each.map((x) => ({ text: x })), join: "semi" }, more: { code: more ? `${more}` : "" } })) };
   }
-  const body = coo.issuingBody ?? b("chamber of commerce", "غرفة التجارة");
   // a duty-free claim the certificate doesn't back is customs' to decide: flagged with the duty at stake, the
   // certificate never sent back for it
   // what is in question then is the claim, not the certificate's agreement
   if (claim?.state === "fail" || claim?.state === "warn") return { key: "origin", label: b("Duty-free origin claim", "الإعفاء من الرسوم بالمنشأ"), state: "warn", docs: [coo.id], detail: originLine(claim) };
-  const form = claim ? (claim.group === "gcc" ? b("GCC certificate", "الشهادة الخليجية") : b("Arab certificate", "الشهادة العربية")) : b("certificate", "الشهادة");
-  const via = s.origin.from && s.origin.from !== s.origin.country ? fragment(msg("engine.origin.via", { free: { key: s.origin.freeZone ? "yes" : "no" }, land: { text: { en: landIn(s.origin.from).en, ar: land(s.origin.from).ar } } })) : b("", "");
-  const free = claim?.producer ? renderBi(msg("engine.originCheck.3", { producer: { org: claim.producer.id } }), { st }) : b("", "");
+  // (the certificate's form by the claim; its issuer as it says, else the chamber of commerce; who made the goods where a
+  // claim names them; and the country it was shipped from, where not the origin)
+  const from = s.origin.from && s.origin.from !== s.origin.country ? s.origin.from : undefined;
+  const said = { form: { key: claim ? (claim.group === "gcc" ? "gcc" : "arab") : "plain" }, named: { key: coo.issuingBody ? "yes" : "no" }, body: { text: coo.issuingBody ?? { en: "", ar: "" } },
+    made: { key: claim?.producer ? "yes" : "no" }, free: { msg: msg("engine.originCheck.3", { producer: { org: claim?.producer?.id ?? "" } }) },
+    shipped: { key: from ? "yes" : "no" }, via: { msg: msg("engine.origin.via", { free: { key: s.origin.freeZone ? "yes" : "no" }, land: { text: from ? { en: landIn(from).en, ar: land(from).ar } : { en: "", ar: "" } } }) } };
   const opened = originOpened(s, inv);
   if (opened) return { ...opened, label };
   return { key: "origin", label, state: "pass", docs: [inv.id, coo.id],
-    detail: fragment(msg("engine.originCheck.4", { where: { text: where }, form: { text: form }, body: { text: body }, free: { text: free }, via: { text: via } })) };
+    detail: fragment(msg("engine.originCheck.4", { where: { text: where }, ...said }), { st }) };
 }
 
 /** The exporting country's export declaration on a file: answered on its checklist, or added by its sender. */

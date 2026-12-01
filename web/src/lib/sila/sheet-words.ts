@@ -116,7 +116,7 @@ export function sheetWords(st: State, s: Shipment, it: ChecklistItem, a: Actor, 
   // what the reader does, getting it and then submitting it (an eBL is issued in Sila: nothing to submit)
   const youDo = fragment(msg("sheet.youDo", { act: { text: how.you }, submit }));
   // who uses it next, and for what
-  const declares = brokerIsMe ? b("You declare with it in the customs system", "تقدّمون البيان بموجبه في النظام الجمركي") : fragment(msg("sheetWords.sheetWords.1", { brokerName: { org: s.broker ?? "", or: msg("part.broker") } }), { st });
+  const declares = { msg: msg("sheetWords.sheetWords.1", { you: { key: brokerIsMe ? "yes" : "no" }, brokerName: { org: s.broker ?? "", or: msg("part.broker") } }) };
   const agentV = agentIs(st, s);
   const uses: Partial<Record<string, Bi>> = {
     // a sea waybill or a bill surrendered at origin is never handed in: the agent releases on the consignee's identity or
@@ -126,7 +126,7 @@ export function sheetWords(st: State, s: Shipment, it: ChecklistItem, a: Actor, 
       : s.billKind === "swb" || telexRelease(s) ? renderBi(msg("sheetWords.sheetWords.3", { doc: { docType: "DO" }, agentIs: agentV, against: { text: against } }), { st })
       : brokerIsMe ? renderBi(msg("sheetWords.sheetWords.4", { doc: { docType: "DO" }, agentIs: agentV }), { st }) : fragment(msg("sheetWords.sheetWords.5", { doc: { docType: "DO" }, brokerName: { org: s.broker ?? "", or: msg("part.broker") }, agentIs: agentV }), { st }),
     EBL: renderBi(msg("sheetWords.sheetWords.2", { doc: { docType: "DO" }, agentIs: agentV }), { st }),
-    DO: fragment(msg("sheetWords.sheetWords.7", { declares: { text: declares }, arrivalAt: { text: modeTerms(s.mode).arrivalAt } })),
+    DO: fragment(msg("sheetWords.sheetWords.7", { declares, arrivalAt: { text: modeTerms(s.mode).arrivalAt } }), { st }),
     CMR: b("Presented at the border post when the truck arrives", "يُقدَّم في المنفذ البري عند وصول الشاحنة"),
     PRE: b("The truck clears the border without waiting", "تعبر الشاحنة المنفذ دون انتظار"),
     LC: b("The bank examines the supplier's documents against it before paying", "يفحص البنك مستندات المورد مقابله قبل الدفع"),
@@ -136,9 +136,9 @@ export function sheetWords(st: State, s: Shipment, it: ChecklistItem, a: Actor, 
     PROFORMA: s.payment === "lc" ? b("The bank issues the credit against it", "يصدر البنك الاعتماد بموجبها")
       : s.payment === "advance" ? fragment(msg("sheetWords.sheetWords.29", { isImporter: { key: isImporter ? "yes" : "no" }, impName0: { org: s.importer, or: msg("part.importer") } }), { st })
       : b("The commercial invoice follows it when the goods ship", "تتبعها الفاتورة التجارية عند الشحن"),
-    KTIR: fragment(msg("sheetWords.sheetWords.9", { declares: { text: declares } })),
+    KTIR: fragment(msg("sheetWords.sheetWords.9", { declares }), { st }),
   };
-  const use = uses[it.type] ?? declares;
+  const use = uses[it.type] ?? renderBi(declares.msg, { st });
 
   // the broker's appointment is never uploaded: the importer signs it in Sila once per broker, and it covers every
   // shipment the importer gives that broker, who accepts each (the owner, 7 November)
@@ -152,7 +152,7 @@ export function sheetWords(st: State, s: Shipment, it: ChecklistItem, a: Actor, 
       when: signedOn ? day(signedOn) : undefined, state: signedOn ? "done" : appoint === "invited" ? "next" : "now" },
     // the broker accepts each shipment
     ...(appoint === "in" ? [] : [{ text: named ? fragment(msg("sheetWords.sheetWords.11", { bName: { org: named ?? "", or: msg("part.broker") } }), { st }) : b("The broker accepts this shipment", "يقبل المخلّص هذه الشحنة"), state: appoint === "asked" ? "now" as const : "next" as const }]),
-    { text: named ? (brokerIsMe ? b("You declare with it in the customs system", "تقدّمون البيان بموجبه في النظام الجمركي") : fragment(msg("sheetWords.sheetWords.1", { brokerName: { org: named ?? "", or: msg("part.broker") } }), { st })) : b("The broker declares with it in the customs system", "يقدّم المخلّص البيان بموجبه في النظام الجمركي"), state: isDeclared(s) ? "done" : "next" },
+    { text: named ? fragment(msg("sheetWords.sheetWords.1", { you: { key: brokerIsMe ? "yes" : "no" }, brokerName: { org: named ?? "", or: msg("part.broker") } }), { st }) : b("The broker declares with it in the customs system", "يقدّم المخلّص البيان بموجبه في النظام الجمركي"), state: isDeclared(s) ? "done" : "next" },
   ];
   const appointNow = appoint === "in" ? renderBi(msg("sheetWords.sheetWords.13", { signedOn: { date: signedOn }, bName: { org: named ?? "", or: msg("part.broker") } }), { st })
     : appoint === "asked" ? mandate?.state === "requested"

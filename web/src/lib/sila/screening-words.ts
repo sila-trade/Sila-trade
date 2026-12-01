@@ -45,7 +45,5 @@ export const showMatchesWords = (n: number): Bi => renderBi(msg("screening.showM
 export const unmatchedWords = (ours: string[], listed: string[]): Bi => fragment(msg("check.validity.pass", { certs: { list: [...ours.map((w) => ["ours", w] as const), ...listed.map((w) => ["listed", w] as const)].map(([side, w]) => ({ msg: msg("screening.unmatchedWord", { word: { code: w }, side: { key: side } }) })), join: "dot" } }));
 /** What a verified supplier changed in what verifies it, when, from where, and whether Sila is checking it. */
 export const changedItsWords = (what: Bi, at: string, fromLink: boolean, checking: boolean): Bi => {
-  const from = fromLink ? b("from its request link", "من رابط الطلب") : b("in its workspace", "من مساحة عملها");
-  const end = checking ? b(". Sila is checking the new details.", ". تتحقق صلة من البيانات الجديدة.") : b(".", ".");
-  return renderBi(msg("screening.changedItsWords.1", { what: { text: what }, at: { date: at }, from: { text: from }, end: { text: end } }));
+  return renderBi(msg("screening.changedItsWords.1", { what: { text: what }, at: { date: at }, from: { key: fromLink ? "link" : "workspace" }, checking: { key: checking ? "yes" : "no" } }));
 };

@@ -833,11 +833,10 @@ export function nameBankWords(s: Shipment) {
 
 /** The importer records the release its bank gave outside Sila (bank-space.tsx RecordBankRelease). */
 export function bankReleaseWords(st: Pick<State, "orgs">, s: Shipment) {
-  const given = s.mode === "sea" && (s.billKind ?? "paper") === "paper" ? b("the bill of lading endorsed to you, or its release letter", "بتظهير سند الشحن إليكم أو بخطاب الإفراج") : b("its release letter", "بخطاب الإفراج");
   const how = s.payment === "lc" ? "lc" : s.collection === "da" ? "da" : "pay";
   return {
     title: renderBi(msg("bank.bankReleaseWords.1", { bank: { org: s.bank ?? "" } }), { st }),
-    body: renderBi(msg("bank.bankReleaseWords.2", { bank: { org: s.bank ?? "" }, how: { key: how }, given: { text: given } }), { st }),
+    body: renderBi(msg("bank.bankReleaseWords.2", { bank: { org: s.bank ?? "" }, how: { key: how }, paper: { key: s.mode === "sea" && (s.billKind ?? "paper") === "paper" ? "yes" : "no" }, bl: { docType: "BL" } }), { st, s }),
     signTitle: renderBi(msg("bank.bankReleaseWords.3", { bank: { org: s.bank ?? "" } }), { st }),
   };
 }

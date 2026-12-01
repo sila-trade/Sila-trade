@@ -893,7 +893,7 @@ function eblThroughBanks(s: Shipment, st: St, to: string, from: string | undefin
   if (to === holder) return { title: msg("notice.eblHeld.1", { file: { code: s.id } }), body: msg("notice.transferEbl.1", { number: { code: d.number }, from: { org: step.by } }), mail: "ebl" };
   if (byLink(st as never, to) || !partiesOf(s).includes(to)) return SILENT;
   if (holder !== s.importer && to !== s.importer && to !== s.exporter) return SILENT;
-  return { title: msg("notice.transferEbl.2", { moved: { text: eblMovedLast(d) }, file: { code: s.id } }), body: msg("notice.transferEbl.3", { toName: { org: holder } }), mail: null };
+  return { title: msg("notice.transferEbl.2", { how: { key: eblMovedLast(d) }, file: { code: s.id } }), body: msg("notice.transferEbl.3", { toName: { org: holder } }), mail: null };
 }
 /** The letter of credit its bank issued, or its amendment, as the importer is told it (actions.ts submitDocument). */
 function creditIn(s: Shipment, st: St, to: string, by: string, amended: boolean): Form | typeof SILENT {
@@ -1219,8 +1219,8 @@ const brokerNamedNews = (st: St, s: Shipment): Form | undefined => {
 };
 /** How title passed on an eBL, by the step that passed it: a straight bill transferred, one to a named party's order
  * handed over to that party, endorsed from there on (parties.ts byHand). */
-export const eblMoved = (e: { form: "to_order" | "straight"; steps: { to: string }[] }, consignee?: string): Bi =>
-  e.form === "straight" ? { en: "transferred", ar: "نُقل" } : byHand(e, consignee) ? { en: "handed over", ar: "سُلّم" } : { en: "endorsed", ar: "ظُهّر" };
+export const eblMoved = (e: { form: "to_order" | "straight"; steps: { to: string }[] }, consignee?: string): "straight" | "hand" | "endorsed" =>
+  e.form === "straight" ? "straight" : byHand(e, consignee) ? "hand" : "endorsed";
 /** How title passed by the eBL's last step. */
 const eblMovedLast = (d: { ebl?: Ebl; consignee?: string }) => { const e = eblOf(d)!; return eblMoved({ form: e.form, steps: e.steps.slice(0, -1) }, d.consignee); };
 /** The file's eBL surrendered for delivery: the document, who surrendered it and to whom. */
@@ -1520,7 +1520,7 @@ const DONE: Record<string, (s: Shipment, st: St, to: string, by: string, now?: n
     // (from whoever passed it: the seller, or the bank the goods were consigned to, endorsing it on)
     if (to === s.importer) return { title: msg("notice.eblHeld.1", { file: { code: s.id } }), body: msg("notice.transferEbl.1", { number: { code: d.number }, from: { org: eblLastStep(d)?.by ?? by } }), mail: "ebl" };
     if (byLink(st as never, to) || !partiesOf(s).includes(to)) return null;
-    return { title: msg("notice.transferEbl.2", { moved: { text: eblMovedLast(d) }, file: { code: s.id } }), body: msg("notice.transferEbl.3", { toName: { org: s.importer } }), mail: null }; },
+    return { title: msg("notice.transferEbl.2", { how: { key: eblMovedLast(d) }, file: { code: s.id } }), body: msg("notice.transferEbl.3", { toName: { org: s.importer } }), mail: null }; },
   // (the eBL surrendered, and the surrender accepted: to the file's parties, the line not among them; no e-mail, nor to
   // those on a link)
   "ebl.surrender": (s, st, to) => { const x = surrendered(st, s);

@@ -49,8 +49,7 @@ export const joinLinkWords = (where: string, link?: { until: string; domain?: st
 export const joinShareWords = (where: string, url: string) => ({ title: renderBi(msg("orgWords.top.7", { same: { code: `${where}` } })), chat: renderBi(msg("orgWords.top.16", { where: { code: `${where}` }, url: { code: `${url}` } })) });
 /** Someone who asked to join: when, and from whose link. */
 export const askedJoinWords = (at: string, from?: "you" | string): Bi => {
-  const by = from === "you" ? b(" · from your link", " · من رابطكم") : from ? edged(fragment(msg("orgWords.askedJoinWords.1", { from: { code: `${from}` } })), " ", "") : b("", "");
-  return fragment(msg("orgWords.top.18", { at: { date: at }, by: { text: by } }));
+  return fragment(msg("orgWords.top.18", { at: { date: at }, via: { key: from === "you" ? "you" : from ? "named" : "none" }, named: { msg: msg("orgWords.askedJoinWords.1", { from: { code: from ?? "" } }) } }));
 };
 export const sentToWords = (to: string[]): Bi => renderBi(msg("orgWords.top.19", { to: { text: list(to) } }));
 export const invitationSentWords = (to: string): Bi => renderBi(msg("orgWords.top.20", { to: { code: `${to}` } }));
