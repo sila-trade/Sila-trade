@@ -466,10 +466,9 @@ export function againstTerms(st: Pick<State, "docs"> & Partial<Pick<State, "orgs
       : !bank ? null : tr.consignee === bank && (k.consignee !== "order_issuing_bank" || order);
     const named = nm(tr.consignee) ?? (tr.consignee ? b(tr.consignee, tr.consignee) : undefined);
     const has = named ? (order ? fragment(msg("bankRules.againstTerms.13", { named: { text: named } })) : fragment(msg("bankRules.againstTerms.11", { bankName: { text: named } }))) : undefined;
-    const doc = docOn(s, tr.type);
     rows.push({ label: b("Consignee the credit asks for", "المرسل إليه الذي يطلبه الاعتماد"), ok,
       detail: ok ? renderBi(msg("bankRules.againstTerms.15", { want: { msg: wanted }, ref: { code: `${k.ref}` } }))
-        : ok === false ? renderBi(msg("bankRules.againstTerms.madeOut", { ref: { code: k.ref }, doc: { text: doc, noun: true }, want: { text: want }, has: { text: has ?? b("", "") } }))
+        : ok === false ? renderBi(msg("bankRules.againstTerms.madeOut", { ref: { code: k.ref }, doc: { docType: tr.type }, want: { text: want }, has: { text: has ?? b("", "") } }), { s })
         : !tr.consignee ? fragment(msg("bankRules.againstTerms.16", { ref: { code: `${k.ref}` }, doc: { docType: tr.type }, want: { msg: wanted } }), { s })
         : fragment(msg("bankRules.againstTerms.17", { ref: { code: `${k.ref}` }, doc: { docType: tr.type }, want: { msg: wanted } }), { s }), docs: [tr.id] });
   }
@@ -918,8 +917,8 @@ export function setFooter(s: NonNullable<Parameters<typeof docOn>[0]> & Pick<Shi
   if (transport?.ebl?.state === "paper") parts.push({ en: "The eBL here is a copy, switched to paper since: title passes with the paper originals the carrier issued in its place.", ar: "سند الشحن الإلكتروني هنا نسخة، وقد حُوّل إلى ورقي بعد ذلك: تنتقل الملكية بالأصول الورقية التي أصدرها الناقل بدلاً منه." });
   else if (transport?.ebl) parts.push({ en: "The eBL here is a copy: title passes only by its transfer in Sila.", ar: "سند الشحن الإلكتروني هنا نسخة: تنتقل الملكية فقط بنقله في صلة." });
   else if (transport && (transport.type === "SWB" || s.billKind === "swb")) parts.push({ en: "The sea waybill is not a document of title: the carrier delivers the goods to the consignee it names, without it being presented.", ar: "مستند الشحن البحري غير القابل للتداول ليس سند ملكية: يسلّم الناقل البضاعة إلى المرسل إليه المسمّى فيه دون تقديمه." });
-  else if (bill && s.originals?.how === "telex") parts.push(renderBi(msg("bank.setFooter.telex", { bill: { text: bill, noun: true }, telex: { docType: "TELEX" } })));
-  else if (bill) parts.push(renderBi(msg("bank.setFooter.copy", { bill: { text: bill, noun: true }, issued: { code: s.originals?.issued ? String(s.originals.issued) : "" }, lc: { key: lc ? "yes" : "no" } })));
+  else if (bill && s.originals?.how === "telex") parts.push(renderBi(msg("bank.setFooter.telex", { bill: { docType: transport!.type }, telex: { docType: "TELEX" } }), { s }));
+  else if (bill) parts.push(renderBi(msg("bank.setFooter.copy", { bill: { docType: transport!.type }, issued: { code: s.originals?.issued ? String(s.originals.issued) : "" }, lc: { key: lc ? "yes" : "no" } }), { s }));
   return { en: parts.map((p) => p.en).join(" "), ar: parts.map((p) => p.ar).join(" ") };
 }
 

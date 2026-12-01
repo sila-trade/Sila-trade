@@ -1290,9 +1290,9 @@ export function deliveredAgainst(s: Shipment, st: Pick<State, "docs">, you = fal
   // a straight bill names its consignee and is not to order: an original handed in by it, with no endorsement
   // (Maritime Commercial Law, Art. 178(1), 185)
   // (the bill by the name the file gives it: a charter party bill of lading on a bulk file; release run 304)
-  const named = docOn(s, bl?.type ?? "BL");
-  if (s.bl?.state === "issued" && !s.bl.toOrder) return fragment(msg("engine.deliveredAgainst.4", { named: { text: named, noun: true } }));
-  return fragment(msg("engine.deliveredAgainst.5", { named: { text: named, noun: true } }));
+  const named = { docType: bl?.type ?? "BL" };
+  if (s.bl?.state === "issued" && !s.bl.toOrder) return fragment(msg("engine.deliveredAgainst.4", { named }), { s });
+  return fragment(msg("engine.deliveredAgainst.5", { named }), { s });
 }
 
 /** A company's paper of a kind, as its account holds it now. */
@@ -2393,9 +2393,9 @@ export function originLine(c: NonNullable<ReturnType<typeof originClaim>>): Bi {
 /** What the origin check waits for: the invoice, the certificate of origin by the name the file asks it (the GCC's, the
  * Arab one), or both (the origin card on customs' page says the same, customs-card.ts). */
 export function originWaitWords(s: Parameters<typeof docOn>[0], invoice: boolean, certificate: boolean): Bi {
-  const c = docOn(s, "COO");
-  return invoice && certificate ? renderBi(msg("engine.originWaitWords.1", { c: { text: c, noun: true } }))
-    : certificate ? renderBi(msg("engine.originWaitWords.2", { c: { text: c, noun: true } })) : b("Waiting for the invoice", "بانتظار الفاتورة");
+  const c = { docType: "COO" as const };
+  return invoice && certificate ? renderBi(msg("engine.originWaitWords.1", { c }), { s })
+    : certificate ? renderBi(msg("engine.originWaitWords.2", { c: { text: docOn(s, "COO"), noun: true } })) : b("Waiting for the invoice", "بانتظار الفاتورة");
 }
 
 /**
