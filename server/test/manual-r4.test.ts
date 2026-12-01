@@ -9,7 +9,7 @@ import { blIssuePage } from "@core/bl-page";
 import { blIssueWords } from "@core/bl-words";
 import { blActionWords } from "@core/party-words";
 import { linkHeadWords } from "@core/link-words";
-import { titleNext } from "@core/parties";
+import { acceptRulebook, titleNext } from "@core/parties";
 import { declarationStatusWords } from "@core/broker-words";
 import { onePage } from "@core/page";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
@@ -56,6 +56,18 @@ describe("the eBL's page for its issuer", () => {
     expect(page.find((b) => b.id === "where it stands")?.line?.en).toMatch(/^Issued as an eBL to order on /);
     expect(page.find((b) => b.id === "the bill as issued")?.shown).toBe(true);
     expect(page.find((b) => b.id === "the form")?.shown).toBe(false);
+  });
+
+  it("V15: surrendered to the issuer, its own page says \"to you\", not its own name", () => {
+    const id = open({ billKind: "ebl" });
+    draft(id); COMMANDS.answerBl(st, supplier, id, true);
+    COMMANDS.issueBl(st, fwd, id, "ebl", true);
+    const doc = bill(id).doc!;
+    for (const o of ["ningbo", "gulf", "wafra"]) acceptRulebook(st.orgs[o], "test", AT);
+    COMMANDS.transferEbl(st, supplier, id, doc, "gulf", "", "");
+    COMMANDS.surrenderEbl(st, imp, id, doc);
+    COMMANDS.answerSurrender(st, fwd, id, doc, true);
+    expect(blIssueWords(st, file(id) as never, "wafra").status.en).toMatch(/^Issued as an eBL to order on .+\. Surrendered to you for delivery\.$/);
   });
 
   it("a block that draws a document of its own stays when its heading was said above it", () => {
