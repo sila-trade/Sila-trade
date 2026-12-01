@@ -11,7 +11,6 @@ import { billAmendAsked, billAmendText, billIssuedOnce, billShipper, billStage, 
 // the screens lay it out). The walks call them at every step (server/test/journeys.test.ts).
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
-const nameOf = (st: Pick<State, "orgs">, id: string): Bi => st.orgs[id]?.short ?? b(id, id);
 
 /** The bill's consignee box as the bill writes it: a bill to order "To the order of" the party named, or "To order" blank
  * (as on the draft the shipper approved, bill.tsx); a straight bill the consignee itself (R22b). */
@@ -118,11 +117,9 @@ export const sendEblTitleWords = (id: string, party: string, platform: string): 
 
 /** A bill the carrier is to issue, in one line: the shipper, an eBL, and where its draft stands. */
 export function toIssueWords(st: Pick<State, "orgs">, s: Pick<Shipment, "exporter" | "billKind" | "bl">): Bi {
-  const shipper = nameOf(st, billShipper(s) ?? s.exporter), stage = billStage(s);
-  const ebl = s.billKind === "ebl" ? b(" · eBL", " · سند شحن إلكتروني") : b("", "");
-  const st8 = stage && !billIssuedOnce(s) ? (stage === "approved" ? b("draft approved", "المسودة معتمدة") : stage === "checking" ? b("draft with the shipper", "المسودة لدى الشاحن")
-    : stage === "changes" ? b("changes asked by the shipper", "طلب الشاحن تعديلات") : b("draft", "مسودة")) : undefined;
-  return renderBi(msg("ebl.toIssueWords.1", { shipper: { text: shipper }, ebl: { text: ebl }, st8: { text: st8 ?? { en: "", ar: "" } }, st82: { key: st8 ? "yes" : "no" } }));
+  const stage = billStage(s);
+  const draft = stage && !billIssuedOnce(s) ? (stage === "approved" || stage === "checking" || stage === "changes" ? stage : "draft") : "none";
+  return renderBi(msg("ebl.toIssueWords.1", { shipper: { org: billShipper(s) ?? s.exporter }, ebl: { key: s.billKind === "ebl" ? "yes" : "no" }, draft: { key: draft } }), { st });
 }
 /** Where an issued eBL is now: with its holder, being surrendered, surrendered, switched to paper, or on another platform. */
 export function eblWhereWords(st: Pick<State, "orgs">, d: Pick<Doc, "ebl">): Bi {

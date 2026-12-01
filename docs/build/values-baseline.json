@@ -1,6 +1,6 @@
 {
  "note": "Message values still made in code, by message, value and what it is (server/scripts/check-values.mjs): each may only go, as it is typed; a new one fails.",
- "total": 183,
+ "total": 181,
  "values": {
   "account.papersNeededWords.1|r|words written in code": 1,
   "account.papersNeededWords.2|r|words written in code": 1,
@@ -64,8 +64,6 @@
   "diligence.paper|doc|a document's name": 1,
   "docWords.wrongTitleWords.1|r|a document's name": 1,
   "docWords.wrongTitleWords.1|w|a document's name": 1,
-  "ebl.toIssueWords.1|ebl|words written in code": 1,
-  "ebl.toIssueWords.1|shipper|a company's name": 1,
   "engine.declared.agree|docs|a document's name": 1,
   "engine.declared.lineCount|n|a number turned into text": 1,
   "engine.dutyFree|as|words written in code": 1,
