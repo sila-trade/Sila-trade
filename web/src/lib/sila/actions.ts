@@ -1635,7 +1635,6 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
   } else {
     // back for correction, it is with its sender; sent on automatically, the day's e-mail tells it; kept for the
     // importer to send, it is the importer's to review and send on
-    const back = orgName(st, s.checklist.find((i) => i.key === key)?.owner ?? a.org);
     const why = it.reason ? fragment(msg("act.submitDocument.1", { reason: { text: it.reason, noun: true } })) : b("", "");
     // (what Sila found may run to several sentences: the notice ends as each of them does)
     // (a document Sila doesn't know by its kind, by the name it was asked by)
@@ -1653,7 +1652,7 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
     // (the Arabic verb agrees with the document's name: "قُدّمت شهادة المنشأ", "قُدّم إذن التسليم")
     const fem = arFem(what.ar);
     if (importers && failed) tellImporterOf(st, s, a, msg("notice.submitDocument.7", { what: { text: what }, file: { code: s.id } }),
-      renderBi(msg("act.backForCorrection", { back: { text: back }, why: { text: { en: noStop(why.en), ar: noStop(why.ar) } }, fem: { key: fem ? "yes" : "no" } })), "update");
+      renderBi(msg("act.backForCorrection", { back: { org: s.checklist.find((i) => i.key === key)?.owner ?? a.org }, why: { text: { en: noStop(why.en), ar: noStop(why.ar) } }, fem: { key: fem ? "yes" : "no" } }), { st }), "update");
     // (an ask's document goes on to nobody)
     // a corrected version replacing one the importer had: said as a correction, with what it changed (the owner, 7 Nov)
     else if (importers && corrected) tellImporterOf(st, s, a, msg("notice.submitDocument.fixed", { what: { text: what, noun: true }, file: { code: s.id } }),
@@ -5433,7 +5432,7 @@ function fromPaper(st: State, a: Actor, type: DocType, docId: string, details?: 
   const verified = o.verified === "verified";
   const key = ({ CR: "cr", IL: "importLicence", CBL: "brokerLicence", KCCI: "chamber" } as const)[type as "CR" | "IL" | "CBL" | "KCCI"];
   // (its own line, beside the paper's: "Import licence number IL-1 → IL-2")
-  if (key && verified) change(fragment(msg("act.docNumber", { doc: { text: DOC[type].name } })), o.ids[key], d.number, (v) => { o.ids = { ...o.ids, [key]: v }; });
+  if (key && verified) change(renderBi(msg("act.docNumber", { doc: { docType: type } })), o.ids[key], d.number, (v) => { o.ids = { ...o.ids, [key]: v }; });
   if (type === "CR" && details) {
     change(b("Legal name", "الاسم القانوني"), o.name.en, details.name, (v) => {
       if (o.short.en === o.short.ar && o.short.en === o.name.en) o.short = { en: v, ar: v };
@@ -5513,7 +5512,7 @@ export function renewPaper(st: State, a: Actor, type: DocType, file?: DocFile, e
   if (file) attachToVerification(st, a.org, type, id);
   fromPaper(st, a, type, id, details);
   intoOpenFiles(st, a.org);
-  audit(st, a, wsOf(st, a.org), renderBi(msg("audit.renewPaper.1", { name: { text: DOC[type].name } })));
+  audit(st, a, wsOf(st, a.org), renderBi(msg("audit.renewPaper.1", { name: { docType: type } })));
 }
 
 /**
@@ -5537,7 +5536,7 @@ export function addPaper(st: State, a: Actor, type: DocType, file?: DocFile, ent
   if (file) attachToVerification(st, a.org, type, id);
   fromPaper(st, a, type, id, details);
   intoOpenFiles(st, a.org);
-  audit(st, a, wsOf(st, a.org), renderBi(msg("audit.addPaper.1", { name: { text: DOC[type].name }, number: { code: `${doc.number}` } })));
+  audit(st, a, wsOf(st, a.org), renderBi(msg("audit.addPaper.1", { name: { docType: type }, number: { code: `${doc.number}` } })));
 }
 
 /**
@@ -8041,8 +8040,8 @@ export function resolveReview(st: State, a: Actor, id: string, value?: string) {
   const it = s.checklist.find((i) => i.doc === r.doc);
   if (it && it.state === "in_review") it.state = "checked";
   recheck(st, s);
-  const f = readField(r.field), name = DOC[d.type].name, o = orgName(st, a.org);
-  const what = renderBi(msg("act.fieldConfirmed", { corrected: { key: r.state === "corrected" ? "yes" : "no" }, org: { text: { en: o.en, ar: subjAr(st, s, a.org) } }, field: { text: f }, doc: { text: name, noun: true }, v: { code: String(v) }, read: { code: String(r.read ?? "") } }));
+  const f = readField(r.field);
+  const what = renderBi(msg("act.fieldConfirmed", { corrected: { key: r.state === "corrected" ? "yes" : "no" }, org: { org: a.org, role: true }, field: { text: f }, doc: { docType: d.type }, v: { code: String(v) }, read: { code: String(r.read ?? "") } }), { st, s });
   addEvent(s, now(), what, nameOf(st, a));
   tellParties(st, s, a.org, fileTitle(s, renderBi(msg("title.confirmField.1", { field: { text: f } }))), what);
   audit(st, a, wsOf(st, a.org), what);
@@ -8134,7 +8133,7 @@ export function addRule(st: State, a: Actor, r: Omit<Rule, "id" | "active">) {
   need(st.rules.filter((x) => x.id.startsWith("R-")).length < 500, "too_many_rules", "There are 500 rules added by Sila's staff already: turn off or merge some first", "أضاف موظفو صلة 500 قاعدة بالفعل: أوقفوا بعضها أو ادمجوها أولاً");
   const id = `R-${uid("").slice(1, 6)}`;
   changingRules(st, () => st.rules.push({ ...r, id, active: true }));
-  audit(st, a, "admin", renderBi(msg("audit.addRule.1", { id: { code: `${id}` }, name: { text: DOC[r.type].name } })));
+  audit(st, a, "admin", renderBi(msg("audit.addRule.1", { id: { code: `${id}` }, name: { docType: r.type } })));
 }
 
 export { canonRule };
