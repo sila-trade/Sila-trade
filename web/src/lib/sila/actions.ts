@@ -7701,8 +7701,8 @@ function registryConfirmed(st: State, o: Org) {
   if (!o.kyb || !given || reg?.state !== "clear" || !reg.lei || !reg.registeredAs || plain(reg.registeredAs) !== plain(given)) return;
   if (o.kyb.checks.registry.state === "ok" || o.kyb.checks.registry.state === "suspended") return;
   o.kyb.checks.registry = { state: "ok", at: now(), ref: `LEI ${reg.lei}`,
-    source: renderBi(msg("act.leiRegister", { leiName: { code: "LEI" }, reg: { code: reg.registeredAs }, lei: { code: reg.lei } })) };
-  st.audit.unshift({ at: now(), who: AUTO, what: renderBi(msg("act.leiConfirmed", { org: { org: o.id }, leiName: { code: "LEI" }, reg: { code: reg.registeredAs } }), { st }), ws: "admin", org: OPERATOR, id: uid("AU") });
+    source: renderBi(msg("act.leiRegister", { reg: { code: reg.registeredAs }, lei: { code: reg.lei } })) };
+  st.audit.unshift({ at: now(), who: AUTO, what: renderBi(msg("act.leiConfirmed", { org: { org: o.id }, reg: { code: reg.registeredAs } }), { st }), ws: "admin", org: OPERATOR, id: uid("AU") });
   for (const s of st.shipments) if (partiesOf(s).includes(o.id)) recheck(st, s);
 }
 
@@ -7730,7 +7730,7 @@ function kybByRules(st: State, o: Org, r: Diligenced) {
   const usable = !found("made") && !found("copied");
   const unread = b("Sila couldn't read the extract's text (a scan or a photo): give the PDF the registry issued", "تعذّر على صلة قراءة نص المستخرج (صورة أو مسح ضوئي): قدّموا ملف PDF الذي أصدره السجل");
   if (open("registry")) {
-    if (r.vat?.valid && r.vat.fits) make("registry", renderBi(msg("act.viesValid", { vies: { code: "VIES" }, number: { code: r.vat.number ?? "" }, name: { code: r.vat.name ?? "" } })), `VAT ${r.vat.number}`);
+    if (r.vat?.valid && r.vat.fits) make("registry", renderBi(msg("act.viesValid", { number: { code: r.vat.number ?? "" }, name: { code: r.vat.name ?? "" } })), `VAT ${r.vat.number}`);
     else if (x?.read && x.number && x.name && usable && !found("old"))
       make("registry", renderBi(msg("act.extractPrinted", { authority: { code: g.authority ?? "" }, no: { code: g.registryNo ?? "" }, on: { date: g.issued ?? doc?.date ?? g.at } })), g.registryNo);
     else if (x && !x.read) ask("registry", unread, "medium");

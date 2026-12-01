@@ -335,7 +335,7 @@ function leiState(entity?: string, registration?: string): Bi {
   const said = (x: string) => LEI_STATUS[x] ?? b(x.toLowerCase().replace(/_/g, " "), x);
   const parts: Bi[] = [];
   if (entity && entity !== "ACTIVE") parts.push(fragment(msg("diligence.leiState.1", { entity: { text: said(entity) } })));
-  if (registration && !["ISSUED", "PENDING_TRANSFER", "PENDING_ARCHIVAL"].includes(registration)) parts.push(fragment(msg("diligence.lei.registration", { lei: { code: "LEI" }, said: { text: said(registration) } })));
+  if (registration && !["ISSUED", "PENDING_TRANSFER", "PENDING_ARCHIVAL"].includes(registration)) parts.push(fragment(msg("diligence.lei.registration", { said: { text: said(registration) } })));
   const en = parts.map((p) => p.en).join("; "), ar = parts.map((p) => p.ar).join("؛ ");
   return b(en.charAt(0).toUpperCase() + en.slice(1), ar);
 }

@@ -71,9 +71,9 @@ function noBenchmark(st: Pick<State, "benchmarkStates">, hs6: string, origin: st
   const states = st.benchmarkStates;
   const each = [`${hs6}-${origin}`, `${hs6}-WLD`].map((k) => states?.[k]);
   if (!states || each.every((x) => x?.state === "none"))
-    return renderBi(msg("signals.noBenchmark", { why: { key: "none" }, hs: { code: hs6 }, from: { text: from }, source: { code: "UN Comtrade" }, on: { date: undefined } }));
+    return renderBi(msg("signals.noBenchmark", { why: { key: "none" }, hs: { code: hs6 }, from: { text: from }, on: { date: undefined } }));
   const failed = each.find((x): x is { state: "failed"; at: string } => x?.state === "failed");
-  return renderBi(msg("signals.noBenchmark", { why: { key: failed ? "failed" : "fetching" }, hs: { code: hs6 }, from: { text: from }, source: { code: "UN Comtrade" }, on: { date: failed?.at } }));
+  return renderBi(msg("signals.noBenchmark", { why: { key: failed ? "failed" : "fetching" }, hs: { code: hs6 }, from: { text: from }, on: { date: failed?.at } }));
 }
 
 /** One comparison of a declared value: what it found (in line, or under the level worth a close look), or why there was none. */
@@ -117,7 +117,7 @@ export function valueReview(st: State, s: Shipment) {
         // where it stands first, then the two prices it rests on; duty-free goods have no duty at stake however low
         const free = lineOf(l.hs)?.rate === 0 && v.ratio < LOOK_CLOSELY;
         const at = renderBi(msg("signals.benchmark", { stand: { text: stand.word }, pct: { code: String(pct) }, declared: { text: money(v.declared) }, per: { text: v.per }, src: { text: src },
-          benchmark: { text: money(v.benchmark) }, source: { code: "UN Comtrade" }, years: { text: yearsSaid(v.years) }, free: { key: free ? "yes" : "no" } }));
+          benchmark: { text: money(v.benchmark) }, years: { text: yearsSaid(v.years) }, free: { key: free ? "yes" : "no" } }));
         // the export declaration, when it prices the line, gives the duty at stake instead
         const stake = state !== "ok" && !priced.has(hs6) && v.stake > 0 ? v.stake : undefined;
         bench = { state, text: stake ? fragment(msg("signals.valueReview.3", { at: { text: at }, stake: { text: whole(stake) } })) : at, ...(stake ? { stake } : {}) };
