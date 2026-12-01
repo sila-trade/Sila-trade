@@ -342,7 +342,9 @@ function flows(k) {
     ok(pkg.subarray(0, 5).toString() === "%PDF-" && seenPkg.by === "package", `${id}: the broker saves the filing package, Sila's PDF of the file, verifiable by its fingerprint (${seenPkg.package?.report ?? "not found"})`);
     await go(brk, `/broker/declaration/?id=${id}`, 1500);
     const est = (await main(brk)).match(/Sila's duty estimate: (KWD.[\d,]+\.\d{3}|none[^.]*)/)?.[1];
-    ok(/Approved\. File it in the customs system/.test(await main(brk)) && !(await brk.getByRole("button", { name: /Record the (declaration|result|release)/ }).count()),
+    // (the steps say it: "Approved and signed", then the filing step; no line above them repeats it, M304)
+    const shown = await main(brk);
+    ok(/Approved and signed/.test(shown) && /In the customs system, key the values below/.test(shown) && !(await brk.getByRole("button", { name: /Record the (declaration|result|release)/ }).count()),
       `${id}: approved and signed, Sila's last step; the broker files it in MicroClear from the sheet (Sila's estimate ${est})`);
     await shot(brk, `${id}-declaration-approved`);
     return { est };
