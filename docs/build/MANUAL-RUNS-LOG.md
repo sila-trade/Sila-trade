@@ -1852,3 +1852,27 @@ Findings:
   calls recording it optional, and nothing carries it to the supplier or its trucker.
 
 Tests: manual-r4.test.ts.
+
+### Bulk by hand: a chartered vessel, CFR Shuaiba, open account, GCC origin (SF-26-01007)
+
+Sohar Aggregates LLC (Oman, new, by its link) to Gulf Horizon Trading, crushed aggregates for concrete
+(2517.10.00.00.01), about KWD 310,000 CFR Shuaiba, open account; in bulk on a chartered vessel under a charter party
+bill (three originals by courier) and a draft-survey weight certificate in place of a packing list; Gulf Maritime
+Agencies issuing the delivery order against an original; Al-Mirqab declaring; documents sent on automatically. Every
+party's window screenshotted at each step. Run to the goods released.
+
+What held: the wizard's bulk choice under a paper bill ("a charter party bill of lading, and no containers"; a weight
+certificate for the packing list); the weight certificate's form; the GCC certificate from Oman's ministry; the charter
+party bill's own date and originals; the courier record and the importer's "Record them received" naming the courier
+and tracking number; the broker collecting the delivery order against an endorsed original; the sheet's "In bulk"
+packages and the weight from the weight certificate.
+
+Findings:
+- V22, V24 (fixed): the bulk invoice asked "Shipping marks, as printed on the packages", and the charter party bill's
+  form container numbers and packages: goods in bulk have none of them. A bulk file's forms leave them out.
+- V21 (nit): the reminded order wait reads "Sila reminded it today. Sent today. Once it accepts …", the reminder before
+  the sending (seen in the walk record of M306).
+- V23 (data, for the owner): the goods search finds nothing for "gabbro", the Gulf's usual name for crushed aggregate
+  (2517.10).
+
+Tests: manual-r4.test.ts.

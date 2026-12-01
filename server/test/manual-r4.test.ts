@@ -15,6 +15,7 @@ import { onePage } from "@core/page";
 import { partyFilePage } from "@core/file-page";
 import { sheetRows } from "@core/filing";
 import { emptyForm, wizardModel } from "@core/wizard-page";
+import { shownRows } from "@core/doc-fields";
 import { msg, renderBi } from "@core/msg";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 import { FORM } from "./form";
@@ -240,5 +241,20 @@ describe("the new-shipment page's count of what the supplier is asked for (M311)
     expect(theirs.some((i) => i.type === "PL")).toBe(true);
     // the proforma, the invoice, the GCC certificate of origin and the CMR: four, the packing list not among them
     expect(m.fromSupplier).toBe(4);
+  });
+});
+
+// The fifth run of 1 December by hand: bulk aggregates from Oman on a chartered vessel, a charter party bill and a
+// weight certificate, CFR Shuaiba (SF-26-01007 on the local copy).
+describe("goods in bulk: the forms ask no containers, packages or marks (V22, V24)", () => {
+  it("the invoice and the charter party bill leave them out for a bulk file, and keep them otherwise", () => {
+    const id = open({ billKind: "paper" });
+    const keys = (type: "INV" | "BL", bulk: boolean) => shownRows({ type, value: {} as never, s: { ...file(id), ...(bulk ? { bulk: true as const } : {}) }, st }).map((r) => r.key);
+    expect(keys("INV", false)).toContain("marks");
+    expect(keys("INV", true)).not.toContain("marks");
+    expect(keys("BL", false)).toEqual(expect.arrayContaining(["container", "packages"]));
+    expect(keys("BL", true)).not.toContain("container");
+    expect(keys("BL", true)).not.toContain("packages");
+    expect(keys("BL", true)).toContain("grossKg");
   });
 });

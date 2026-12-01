@@ -148,8 +148,10 @@ export function docFields(type: DocType): Row[] {
       // (where the goods come in: the ports by sea, the airport by air, the border posts by land; by air Kuwait's one airport)
       { key: "pod", widget: "post", label: (c) => carried(c) === "land" ? BORDER_OF_ENTRY : carried(c) === "air" ? ENTRY_UI.arrivesAt : ENTRY_UI.dischargedAt, read: "pod",
         start: () => { const air = AIR.includes(type) ? Object.values(POSTS).filter((p) => p.mode === "air") : []; return air.length === 1 ? air[0].name.en : ""; } });
-    if (SEA.includes(type)) add(text("container", ui(ENTRY_UI.containerNumbersAsOnThe), { ltr: true, wide: true, placeholder: "MSKU1234565, MSKU7654321", start: () => "" }));
-    add(num("packages", ui(ENTRY_UI.packages)), num("grossKg", ui(ENTRY_UI.grossWeightKg)),
+    // (goods in bulk on a chartered vessel come in no containers and no packages: the charter party bill states their
+    // weight; manual run of 1 December, bulk)
+    if (SEA.includes(type)) add(text("container", ui(ENTRY_UI.containerNumbersAsOnThe), { ltr: true, wide: true, placeholder: "MSKU1234565, MSKU7654321", start: () => "", show: (c) => !c.s?.bulk }));
+    add(num("packages", ui(ENTRY_UI.packages), { show: (c) => !c.s?.bulk }), num("grossKg", ui(ENTRY_UI.grossWeightKg)),
       { key: "consignee", widget: "consignee", label: ui(ENTRY_UI.consigneeNamedOnIt), read: "consigneeName", wide: true, empty: (v) => v === undefined,
         need: () => b("Pick the consignee the document names.", "اختاروا المرسل إليه المذكور في المستند.") },
       // (the expected arrival, from the carrier's schedule, is confirmed in the sending step: sailing.tsx)
@@ -255,7 +257,8 @@ export function docFields(type: DocType): Row[] {
   if (type === "KTIR") add({ key: "covers.qty", widget: "number", label: ui(ENTRY_UI.quantityItCovers), place: "covers" });
   // the marks printed on the packages: with each line's packages and weights the invoice stands for the packing list
   // (Customs Instruction 43/2024), and they are the declaration's "marks and numbers"
-  if (type === "INV") add(text("marks", ui(ENTRY_UI.shippingMarksAsPrintedOn), { ltr: true, placeholder: "AL-SANABEL / KUWAIT / 1-900", place: "after" }));
+  // (goods in bulk have no packages to mark: the weight certificate gives their weight; manual run of 1 December, bulk)
+  if (type === "INV") add(text("marks", ui(ENTRY_UI.shippingMarksAsPrintedOn), { ltr: true, placeholder: "AL-SANABEL / KUWAIT / 1-900", place: "after", show: (c) => !c.s?.bulk }));
   return rows;
 }
 
