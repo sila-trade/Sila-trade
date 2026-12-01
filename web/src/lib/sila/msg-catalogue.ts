@@ -2141,6 +2141,7 @@ export const MESSAGES = {
   "refuse.giveRef": { en: "Give {ref}", ar: "أدخلوا {ref}", p: { ref: "text" } },
   "refuse.issuedFrom": { en: "Give the day it was issued: from {from} to today", ar: "أدخلوا تاريخ إصداره: من {from} إلى اليوم", p: { from: "date" } },
   "refuse.prohibitedCodes": { en: "Kuwait prohibits importing {codes} ({by})", ar: "تحظر الكويت استيراد {codes} ({by})", p: { codes: "list", by: "list" } },
+  "refuse.transportIn": { en: "The {doc} is in: the goods travel as it says", ar: "وصل {doc}: تُنقل البضاعة كما يذكر", p: { doc: "docType" } },
   "decl.bank.releaseTo": { en: "The goods are consigned to {bank}: {land, select, yes {the carrier hands them over on its release} other {the {do} follows its release}} to {imp}", ar: "البضاعة مرسلة إلى {bank}: {land, select, yes {يسلّمها الناقل} other {يصدر {do}}} بعد إفراجه عنها إلى {imp}", p: { bank: "org", land: "key", do: "docType", imp: "org" } },
   "decl.alreadyIn": { en: "The {doc} is already in", ar: "{doc} {doc, select, f {مقدّمة} other {مقدّم}} بالفعل", p: { doc: "text" } },
   "decl.madeFrom.settle": { en: "You pay against the {pre}, which isn't in yet", ar: "تدفعون بموجب {pre}، ولم تُقدَّم بعد", p: { pre: "text" } },

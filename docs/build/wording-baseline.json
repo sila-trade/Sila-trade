@@ -15,10 +15,10 @@
   }
  },
  "composed": {
-  "total": 28,
+  "total": 25,
   "files": {
    "web/src/lib/sila/law.ts": 13,
-   "web/src/lib/sila/actions.ts": 11,
+   "web/src/lib/sila/actions.ts": 8,
    "web/src/lib/sila/desk.ts": 1,
    "web/src/lib/sila/diligence.ts": 1,
    "web/src/lib/sila/library-page.ts": 1,

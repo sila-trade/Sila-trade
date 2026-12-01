@@ -693,6 +693,8 @@ function tell<K extends EventKey>(st: State, key: K, x: Parameters<(typeof EVENT
       { ...(n.file && !n.part ? { shipment: n.file } : n.about ? { shipment: n.about } : {}), ...(n.post ? { post: n.post } : {}), ...(n.person ? { person: n.person } : {}), ...(n.mail ? { mail: n.mail } : {}), ...(n.lines ? { lines: n.lines } : {}), ...(n.asks ? { asks: n.asks } : {}), ...(n.act ? { act: n.act } : {}) } as NoticeTo);
   }
 }
+/** One e-mail address, no list of them and no display name around it. */
+const ONE_EMAIL = /^[^\s@,;<>"()]+@[^\s@,;<>"()]+\.[^\s@,;<>"()]+$/;
 /** A flag said by a message of the catalogue, its values typed. */
 const flagSaid = (code: string, m: Msg, ctx: MsgCtx = {}): Blocker => { const r = renderBi(m, ctx); return flag(code, r.en, r.ar); };
 /** A refusal said by a message of the catalogue, its values typed: rendered only when it refuses. */
@@ -3581,7 +3583,7 @@ export function setCarriage(st: State, a: Actor, shipId: string, c: Carriage) {
   const moving = (c.mode !== undefined && c.mode !== s.mode) || (c.post !== undefined && c.post !== s.post);
   need(canSetCarriage(st, s, a) && (!moving || amends(st, s, a)), "not_yours", "The importer, the seller contracting the carriage, or the forwarder issuing the transport document states how the goods travel",
     "يحدّد طريقةَ نقل البضاعة المستوردُ، أو البائعُ المتعاقد على النقل، أو وكيلُ الشحن مُصدرُ مستند النقل");
-  need(!shipped(s) && s.bl?.state !== "issued", "transport_in", `The ${lowerFirst(transportName(s).en)} is in: the goods travel as it says`, `وصل ${transportName(s).ar}: تُنقل البضاعة كما يذكر`);
+  needSaid(!shipped(s) && s.bl?.state !== "issued", "transport_in", msg("refuse.transportIn", { doc: { docType: transportRow(s)?.type ?? transportRowType(s) } }), { s });
   need(s.payment !== "lc" || !creditOf(st, s), "credit_in", "The letter of credit states the transport document: it changes by an amendment to the credit", "يحدّد الاعتماد المستندي مستند النقل: ويتغيّر بتعديل الاعتماد");
   const mode = c.mode ?? s.mode, post = c.post ?? (mode === s.mode ? s.post : ""), at = POSTS[post], from = s.origin.from ?? s.origin.country;
   need(!!at && at.mode === mode, "post_mode", "That post doesn't take goods arriving that way: pick one for how they travel", "لا يستقبل هذا المنفذ البضاعة الواصلة بهذه الطريقة: اختاروا منفذاً يناسب وسيلة النقل");
@@ -4700,8 +4702,6 @@ export function confirmPayment(st: State, a: Actor, shipId: string) {
   audit(st, a, wsOf(st, a.org), renderBi(msg("audit.confirmPayment.1", { id: { code: `${s.id}` } })));
 }
 
-/** The file's transport document by name: the bill of lading (or sea waybill), the air waybill, the consignment note. */
-const transportName = (s: Shipment): Bi => docOn(s, transportRow(s)?.type ?? transportRowType(s));
 
 /**
  * The credit's bank declines the applicant's request to amend it, with its reference and reason: the credit stands as
@@ -7114,7 +7114,7 @@ export function askDocument(st: State, a: Actor, shipId: string, type: DocType, 
   // airline's cargo agent before it is named): asked by its name and e-mail, it is on the file through what it is asked
   // and sees only what it sends and what is sent to it (the owner, 31 October: any party related to the shipment)
   const email = typeof to === "string" ? "" : to.email.trim().toLowerCase();
-  need(typeof to === "string" || (!!to.name.trim() && /^[^\s@,;<>"()]+@[^\s@,;<>"()]+\.[^\s@,;<>"()]+$/.test(email)), "no_company", "Name the company and give its e-mail", "اذكروا اسم الشركة وبريدها الإلكتروني");
+  need(typeof to === "string" || (!!to.name.trim() && ONE_EMAIL.test(email)), "no_company", "Name the company and give its e-mail", "اذكروا اسم الشركة وبريدها الإلكتروني");
   const named = name.trim().slice(0, 80);
   // (as "Request a document" offers it, policy.ts askRefusal; a company named by its e-mail joins the file by it, one on
   // the file already by that e-mail asked as itself, and nothing is recorded of a company new to Sila before the checks)
@@ -8116,7 +8116,7 @@ export function editOrg(st: State, a: Actor, id: string, d: OrgDetails) {
   need(o, "no_company", "There is no such company", "لا توجد هذه الشركة");
   const name = d.name.trim();
   if (name && name !== o.name.en) { o.name = { en: name, ar: o.name.ar === o.name.en ? name : o.name.ar }; if (o.short.en === o.short.ar) o.short = { en: name, ar: name }; }
-  need(!d.email.trim() || /^[^\s@,;<>"()]+@[^\s@,;<>"()]+\.[^\s@,;<>"()]+$/.test(d.email.trim()), "bad_email", "Give one e-mail address", "أدخلوا عنوان بريد إلكتروني واحداً");
+  need(!d.email.trim() || ONE_EMAIL.test(d.email.trim()), "bad_email", "Give one e-mail address", "أدخلوا عنوان بريد إلكتروني واحداً");
   o.email = d.email.trim() || o.email;
   // a company not on Sila yet: the contact Sila writes to is a placeholder, and takes the corrected address
   if (!o.member) for (const p of Object.values(st.people)) if (p.org === id && !p.left) p.email = o.email;
