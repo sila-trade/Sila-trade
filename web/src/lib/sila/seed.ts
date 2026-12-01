@@ -370,7 +370,7 @@ function seedWorld(nowIso: string): State {
   f15.releases = [...(f15.releases ?? []), { id: "RL-0415-B", at: at(-9, 10), org: "kap", by: "p-kap", to: ["qibla"], docs: shared, until: at(14, 12) }];
   // (in the commands' own words: the importer asked its bank for the credit, then sent it the documents; askDocument, sendDocs)
   const lcRow = f15.checklist.find((i) => i.type === "LC");
-  addEvent(f15, at(-16, 12), renderBi(msg("history.askDocument.asked", { by: { org: "kap", role: true }, them: { org: "qibla" }, label: { text: lcRow?.label ?? DOC.LC.name, noun: true } }), { st, s: f15 }), st.orgs.kap.short);
+  addEvent(f15, at(-16, 12), renderBi(msg("history.askDocument.asked", { by: { org: "kap", role: true }, them: { org: "qibla" }, label: { row: lcRow!.key } }), { st, s: f15 }), st.orgs.kap.short);
   addEvent(f15, at(-9, 10), renderBi(msg("history.sent", { auto: { key: "no" }, count: counted("document", shared.length, "obj"), to: { list: [{ org: "qibla" }] }, docs: { list: shared.map((d) => ({ doc: d })), join: "bare" } }), { st, s: f15 }), st.orgs.kap.short);
   // (the credit reaches the supplier, its beneficiary, once it counts: view.ts, never sent on by the importer)
   // the shipping agent on the demo file: the delivery order when the ship is in

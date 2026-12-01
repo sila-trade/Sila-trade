@@ -13,7 +13,7 @@
  * where there is none), n (a count), code (a number or reference, as written), key (a choice's key), text (words a
  * person typed), msg (another message), list (of any of these).
  */
-export type MsgKind = "doc" | "docType" | "org" | "person" | "date" | "n" | "code" | "key" | "text" | "msg" | "list";
+export type MsgKind = "doc" | "docType" | "row" | "org" | "person" | "date" | "n" | "code" | "key" | "text" | "msg" | "list";
 export type MsgEntry = { en: string; ar: string; p?: Record<string, MsgKind>; note?: string; /** moved as written: its values still carry words made in code */ moved?: true };
 
 export const MESSAGES = {
@@ -1363,10 +1363,10 @@ export const MESSAGES = {
   "audit.deleteAccountOf.1": { en: "Deleted {p} account at {o}: {why}", ar: "حذف حساب {p} في {o}: {why}", p: { p: "text", o: "org", why: "code" } },
   "audit.askDocuments.1": { en: "Asked for {items} on {id}", ar: "طلب {items} في {id}", p: { items: "list", id: "code" } },
   "history.passOn.1": { en: "{actor} asked {to} for {theirs}", ar: "طلب {actor} من {to} {theirs}", p: { actor: "org", to: "org", theirs: "list" } },
-  "history.askOptional.1": { en: "{actor} added the {label} to its documents", ar: "أضاف {actor} {label} إلى مستنداته", p: { actor: "org", label: "text" } },
-  "audit.askDocument.1": { en: "Asked {them} for the {label} on {id}", ar: "طلب من {them} {label} في {id}", p: { them: "org", label: "text", id: "code" } },
-  "audit.openAsked.1": { en: "Opened the {label} it asked for on {id}", ar: "فتح {label} الذي طلبه في {id}", p: { label: "text", id: "code" } },
-  "history.shareAsk.1": { en: "{actor} shared the {label} with {names}", ar: "شارك {actor} {label} مع {names}", p: { actor: "org", label: "text", names: "list" } },
+  "history.askOptional.1": { en: "{actor} added the {label} to its documents", ar: "أضاف {actor} {label} إلى مستنداته", p: { actor: "org", label: "row" } },
+  "audit.askDocument.1": { en: "Asked {them} for the {label} on {id}", ar: "طلب من {them} {label} في {id}", p: { them: "org", label: "row", id: "code" } },
+  "audit.openAsked.1": { en: "Opened the {label} it asked for on {id}", ar: "فتح {label} الذي طلبه في {id}", p: { label: "row", id: "code" } },
+  "history.shareAsk.1": { en: "{actor} shared the {label} with {names}", ar: "شارك {actor} {label} مع {names}", p: { actor: "org", label: "row", names: "list" } },
   "audit.sendDoc.1": { en: "Sent the {what}{no} on {id} to {names}", ar: "أرسل {what}{no} في {id} إلى {names}", p: { what: "text", no: "code", id: "code", names: "list" } },
   "history.withdrawAsk.1": { en: "{actor} no longer asks for the {label}", ar: "سحب {actor} طلب {label}", p: { actor: "org", label: "text" } },
   "history.applyGoods.added": { en: "Added from Kuwait's tariff: {label}", ar: "أُضيف من التعرفة الكويتية: {label}", p: { label: "text" } },
@@ -1387,8 +1387,8 @@ export const MESSAGES = {
   "wentAhead.aStep": { en: "A step taken", ar: "خطوة اتُّخذت" },
   // (what the file keeps of a flag gone past, of the parties by name: refuse.ts flag's record)
   "wentAhead.record.asksOpen": { en: "{bank} asked {importer} for the {what}: not in yet", ar: "طلب {bank} من {importer} {what}: لم تصل بعد", p: { bank: "org", importer: "org", what: "list" } },
-  "wentAhead.record.paidAgainst": { en: "Paid against the {doc}, which isn't in yet", ar: "دُفع بموجب {doc}، ولم تُقدَّم بعد", p: { doc: "text" } },
-  "wentAhead.record.withImporter": { en: "The {doc} is in, with {importer} to send to {to}", ar: "{doc} مقدّمة، وتنتظر أن يرسلها {importer} إلى {to}", p: { doc: "text", importer: "org", to: "org" } },
+  "wentAhead.record.paidAgainst": { en: "Paid against the {doc}, which isn't in yet", ar: "دُفع بموجب {doc}، ولم تُقدَّم بعد", p: { doc: "row" } },
+  "wentAhead.record.withImporter": { en: "The {doc} is in, with {importer} to send to {to}", ar: "{doc} مقدّمة، وتنتظر أن يرسلها {importer} إلى {to}", p: { doc: "row", importer: "org", to: "org" } },
   "audit.createShipment.opened": { en: "Opened {id}", ar: "فتح الملف {id}", p: { id: "code" } },
   "audit.createShipment.openedFor": { en: "Opened {id} for {importer}", ar: "فتح الملف {id} لـ{importer}", p: { id: "code", importer: "org" } },
   "history.askAfterProforma.in": { en: "{seller}'s {proforma} is in: it is asked now for its shipping documents", ar: "وردت {proforma} من المورد {seller}: تُطلب منه الآن مستندات الشحن", p: { seller: "org", proforma: "docType" } },
@@ -1450,7 +1450,7 @@ export const MESSAGES = {
   "history.remindDue.1": { en: "Sila reminded {org}: {items}", ar: "ذكّرت صلة {org}: {items}", p: { org: "org", items: "list" } },
   "history.askQuestion.1": { en: "{who} asked: {text}", ar: "سألت {who}: {text}", p: { who: "org", text: "text" } },
   "history.askDocuments.1": { en: "{who} asked {owner} for {label}: {text}", ar: "طلبت {who} من {owner} {label}: {text}", p: { who: "org", owner: "org", label: "text", text: "text" }, moved: true },
-  "history.askDocument.asked": { en: "{by} asked {them} for the {label}", ar: "طلب {by} من {them} {label}", p: { by: "org", them: "org", label: "text" } },
+  "history.askDocument.asked": { en: "{by} asked {them} for the {label}", ar: "طلب {by} من {them} {label}", p: { by: "org", them: "org", label: "row" } },
   "history.sendDoc.1": { en: "{from} sent the {what}{no} to {names}", ar: "أرسل {from} {what}{no} إلى {names}", p: { from: "org", what: "text", no: "code", names: "list" } },
   "audit.publishBan.1": { en: "Recorded {body} {ref}: {kind, select, test {every consignment sampled} other {a ban}} on {hs}{how, select, as {, as Sila read it} corrected {, correcting what Sila read} other {}}", ar: "سجّل {body} {ref}: {kind, select, test {سحب عينات من كل إرسالية} other {حظر}} على {hs}{how, select, as {، كما قرأته صلة} corrected {، مع تصحيح ما قرأته صلة} other {}}", p: { body: "org", ref: "code", kind: "key", hs: "list", how: "key" } },
   "audit.publishBan.from": { en: "Recorded {body} {ref}: {kind, select, test {every consignment sampled} other {a ban}} on {hs} from {countries}{how, select, as {, as Sila read it} corrected {, correcting what Sila read} other {}}", ar: "سجّل {body} {ref}: {kind, select, test {سحب عينات من كل إرسالية} other {حظر}} على {hs} من {countries}{how, select, as {، كما قرأته صلة} corrected {، مع تصحيح ما قرأته صلة} other {}}", p: { body: "org", ref: "code", kind: "key", hs: "list", countries: "list", how: "key" } },
@@ -2088,22 +2088,22 @@ export const MESSAGES = {
   // ---------------------------------------------------------------- goods-words.ts, as it says each
   "goods.goodsWaitingWords.1": { en: "The invoice is with {imp}", ar: "الفاتورة لدى {imp}", p: { imp: "org" } },
   "decl.card.sub": { en: "{stands, select, waits {Signing waits for these.} free {Signing doesn't wait for these.} sign {You can approve and sign it now, or once these are in.} other {You can send it to a licensed broker now, or once these are in.}}{agencies, select, yes { An agency's release comes after the declaration.} other {}}", ar: "{stands, select, waits {ينتظر التوقيع ما يلي.} free {لا ينتظر التوقيع ما يلي.} sign {يمكنكم اعتماد البيان وتوقيعه الآن أو بعد ورود ما يلي.} other {يمكنكم إرساله إلى مخلّص مرخّص الآن أو بعد ورود ما يلي.}}{agencies, select, yes { ويأتي إفراج الجهات بعد البيان.} other {}}", p: { stands: "key", agencies: "key" } },
-  "decl.backForCorrection": { en: "The {doc} is back with {owner} for correction{then, select, yes {. Approve the declaration once the corrected one is in} other {}}", ar: "{doc} لدى {owner} للتصحيح{then, select, yes {. ويُعتمد البيان بعد ورود المصحّح} other {}}", p: { doc: "text", owner: "org", then: "key" } },
-  "decl.notReleased": { en: "The {doc} is in, and {imp} still has to send it to you{then, select, yes {. Approve the declaration once you have it} other {}}", ar: "{doc} {doc, select, f {مقدّمة} other {مقدّم}}، وما زال على {imp} {doc, select, f {إرسالها} other {إرساله}} إليكم{then, select, yes {. ويُعتمد البيان بعد {doc, select, f {وصولها} other {وصوله}}} other {}}", p: { doc: "text", imp: "org", then: "key" } },
-  "decl.toConfirm": { en: "The {doc} waits for {owner} to confirm what Sila read", ar: "{doc} بانتظار أن يؤكد {owner} ما قرأته صلة", p: { doc: "text", owner: "org" } },
-  "decl.notSent": { en: "{you, select, you {You haven't} other {{owner} hasn't}} sent the {doc} yet{then, select, yes {. Approve the declaration once it is in} other {}}", ar: "{you, select, you {لم ترسلوا} other {لم يرسل {owner}}} {doc} بعد{then, select, yes {. ويُعتمد البيان بعد {doc, select, f {ورودها} other {وروده}}} other {}}", p: { you: "key", owner: "org", doc: "text", then: "key" } },
-  "decl.askedCorrected": { en: "{detail}. Sila asked {owner} for a corrected {doc}{then, select, yes {. Approve the declaration once it is in} other {}}", ar: "{detail}. وطلبت صلة من {owner} تصحيح {doc}{then, select, yes {. ويُعتمد البيان بعد {doc, select, f {ورودها} other {وروده}}} other {}}", p: { detail: "text", owner: "org", doc: "text", then: "key" } },
-  "decl.differs": { en: "The {doc} differs from the other documents", ar: "{doc} {doc, select, f {تختلف} other {يختلف}} عن المستندات الأخرى", p: { doc: "text" } },
+  "decl.backForCorrection": { en: "The {doc} is back with {owner} for correction{then, select, yes {. Approve the declaration once the corrected one is in} other {}}", ar: "{doc} لدى {owner} للتصحيح{then, select, yes {. ويُعتمد البيان بعد ورود المصحّح} other {}}", p: { doc: "row", owner: "org", then: "key" } },
+  "decl.notReleased": { en: "The {doc} is in, and {imp} still has to send it to you{then, select, yes {. Approve the declaration once you have it} other {}}", ar: "{doc} {doc, select, f {مقدّمة} other {مقدّم}}، وما زال على {imp} {doc, select, f {إرسالها} other {إرساله}} إليكم{then, select, yes {. ويُعتمد البيان بعد {doc, select, f {وصولها} other {وصوله}}} other {}}", p: { doc: "row", imp: "org", then: "key" } },
+  "decl.toConfirm": { en: "The {doc} waits for {owner} to confirm what Sila read", ar: "{doc} بانتظار أن يؤكد {owner} ما قرأته صلة", p: { doc: "row", owner: "org" } },
+  "decl.notSent": { en: "{you, select, you {You haven't} other {{owner} hasn't}} sent the {doc} yet{then, select, yes {. Approve the declaration once it is in} other {}}", ar: "{you, select, you {لم ترسلوا} other {لم يرسل {owner}}} {doc} بعد{then, select, yes {. ويُعتمد البيان بعد {doc, select, f {ورودها} other {وروده}}} other {}}", p: { you: "key", owner: "org", doc: "row", then: "key" } },
+  "decl.askedCorrected": { en: "{detail}. Sila asked {owner} for a corrected {doc}{then, select, yes {. Approve the declaration once it is in} other {}}", ar: "{detail}. وطلبت صلة من {owner} تصحيح {doc}{then, select, yes {. ويُعتمد البيان بعد {doc, select, f {ورودها} other {وروده}}} other {}}", p: { detail: "text", owner: "org", doc: "row", then: "key" } },
+  "decl.differs": { en: "The {doc} differs from the other documents", ar: "{doc} {doc, select, f {تختلف} other {يختلف}} عن المستندات الأخرى", p: { doc: "row" } },
   "decl.gaps": { en: "The declaration doesn't state {said} yet, which customs requires{then, select, yes {. Approve it once the file gives {n, plural, one {it} other {them}}} other {}}", ar: "لا يذكر البيان بعد {said}، وتشترطه الجمارك{then, select, yes {. ويُعتمد بعد أن {n, plural, zero {يذكرها} one {يذكره} two {يذكرها} few {يذكرها} many {يذكرها} other {يذكرها}} الملف} other {}}", p: { said: "text", n: "n", then: "key" } },
   "decl.noArrival": { en: "{sent, select, yes {The arrival date isn't on the file, because {who} sent the {doc} without it} other {The arrival date comes with the {doc}, which {who} hasn't sent yet}}. The customs system files a declaration against the arrival", ar: "{sent, select, yes {موعد الوصول غير مذكور في الملف، لأن {who} أرسل {doc} دونه. ويُقدَّم} other {يأتي موعد الوصول مع {doc}، ولم يرسله {who} بعد. يُقدَّم}} البيان في النظام الجمركي على الوصول", p: { sent: "key", who: "org", doc: "text" } },
   // (why a party can't act on a document yet, said to it: procedure.ts)
-  "decl.notYours": { en: "The {doc} is {owner} to send", ar: "{doc} يرسلها {owner}", p: { doc: "text", owner: "org" } },
+  "decl.notYours": { en: "The {doc} is {owner} to send", ar: "{doc} يرسلها {owner}", p: { doc: "row", owner: "org" } },
   "decl.originalsBackFirst": { en: "The corrected bill is issued against the full set of originals: {from} sends them back first", ar: "يصدر سند الشحن المصحح مقابل المجموعة الكاملة من الأصول: يعيدها {from} أولاً", p: { from: "org" } },
   "decl.permitsFirst": { en: "The {docs} {docs, plural, one {isn't} other {aren't}} in yet: without {docs, plural, one {it} other {them}} the goods may not be let in", ar: "{docs, select, f {لم ترد} other {لم يرد}} {docs} بعد: من {docs, select, f {دونها} other {دونه}} قد لا يُسمح بدخول البضاعة", p: { docs: "list" } },
   "decl.asksOpen": { en: "You asked {imp} for {docs}: not in yet", ar: "طلبتم من {imp} {docs}: لم تصل بعد", p: { imp: "org", docs: "list" } },
-  "decl.sentBackOf": { en: "The {doc} was sent back for correction ({owner})", ar: "أُعيدت {doc} للتصحيح ({owner})", p: { doc: "text", owner: "org" } },
-  "decl.withImporter": { en: "The {doc} is in, with {imp} to send to you", ar: "{doc} مقدّمة، وتنتظر أن يرسلها {imp} إليكم", p: { doc: "text", imp: "org" } },
-  "decl.notInOf": { en: "The {doc} isn't in yet ({owner})", ar: "{doc} لم تُقدَّم بعد ({owner})", p: { doc: "text", owner: "org" } },
+  "decl.sentBackOf": { en: "The {doc} was sent back for correction ({owner})", ar: "أُعيدت {doc} للتصحيح ({owner})", p: { doc: "row", owner: "org" } },
+  "decl.withImporter": { en: "The {doc} is in, with {imp} to send to you", ar: "{doc} مقدّمة، وتنتظر أن يرسلها {imp} إليكم", p: { doc: "row", imp: "org" } },
+  "decl.notInOf": { en: "The {doc} isn't in yet ({owner})", ar: "{doc} لم تُقدَّم بعد ({owner})", p: { doc: "row", owner: "org" } },
   // (why a command refuses, said to the one it refuses: actions.ts needSaid)
   "refuse.bill.othersToArrange": { en: "The {bill} is another party's to arrange", ar: "يتولى طرف آخر {bill}", p: { bill: "docType" } },
   "refuse.bill.othersToIssue": { en: "The {bill} is another party's to issue", ar: "يصدر {bill} طرف آخر", p: { bill: "docType" } },
@@ -2151,10 +2151,10 @@ export const MESSAGES = {
   "refuse.checkPapersFirst": { en: "Check each paper with its issuer first: {papers}", ar: "تحقّقوا أولاً من كل ورقة لدى الجهة المصدرة: {papers}", p: { papers: "list" } },
   "refuse.transportIn": { en: "The {doc} is in: the goods travel as it says", ar: "وصل {doc}: تُنقل البضاعة كما يذكر", p: { doc: "docType" } },
   "decl.bank.releaseTo": { en: "The goods are consigned to {bank}: {land, select, yes {the carrier hands them over on its release} other {the {do} follows its release}} to {imp}", ar: "البضاعة مرسلة إلى {bank}: {land, select, yes {يسلّمها الناقل} other {يصدر {do}}} بعد إفراجه عنها إلى {imp}", p: { bank: "org", land: "key", do: "docType", imp: "org" } },
-  "decl.alreadyIn": { en: "The {doc} is already in", ar: "{doc} {doc, select, f {مقدّمة} other {مقدّم}} بالفعل", p: { doc: "text" } },
-  "decl.madeFrom.settle": { en: "You pay against the {pre}, which isn't in yet", ar: "تدفعون بموجب {pre}، ولم تُقدَّم بعد", p: { pre: "text" } },
-  "decl.madeFrom.applied": { en: "The {doc} is applied for with the {pre}, which isn't in yet", ar: "يُطلب {doc} بموجب {pre}، ولم تُقدَّم بعد", p: { doc: "text", pre: "text" } },
-  "decl.madeFrom.made": { en: "The {doc} is made from the {pre}, which isn't in yet", ar: "تُصدر {doc} بناءً على {pre}، ولم تُقدَّم بعد", p: { doc: "text", pre: "text" } },
+  "decl.alreadyIn": { en: "The {doc} is already in", ar: "{doc} {doc, select, f {مقدّمة} other {مقدّم}} بالفعل", p: { doc: "row" } },
+  "decl.madeFrom.settle": { en: "You pay against the {pre}, which isn't in yet", ar: "تدفعون بموجب {pre}، ولم تُقدَّم بعد", p: { pre: "row" } },
+  "decl.madeFrom.applied": { en: "The {doc} is applied for with the {pre}, which isn't in yet", ar: "يُطلب {doc} بموجب {pre}، ولم تُقدَّم بعد", p: { doc: "row", pre: "row" } },
+  "decl.madeFrom.made": { en: "The {doc} is made from the {pre}, which isn't in yet", ar: "تُصدر {doc} بناءً على {pre}، ولم تُقدَّم بعد", p: { doc: "row", pre: "row" } },
   "decl.doOnArrival": { en: "The {do} is issued once the goods arrive, on {eta}", ar: "يصدر {do} بعد وصول البضاعة في {eta}", p: { do: "docType", eta: "date" } },
   "decl.carrierOnArrival": { en: "The carrier gives this once the goods arrive, on {eta}", ar: "يقدّمه الناقل بعد وصول البضاعة في {eta}", p: { eta: "date" } },
   "decl.doAgainstBill": { en: "The {do} is issued against the {bill}, which isn't in yet", ar: "يصدر {do} مقابل {bill}، ولم تُقدَّم بعد", p: { do: "docType", bill: "docType" } },
@@ -2162,7 +2162,7 @@ export const MESSAGES = {
   "decl.eblHeld": { en: "The {do} is issued against the eBL's surrender for delivery, and {holder} still holds it", ar: "يصدر {do} مقابل تسليم سند الشحن الإلكتروني لاستلام البضاعة، وما زال لدى {holder}", p: { do: "docType", holder: "org" } },
   "decl.notArrived": { en: "The goods aren't here yet: they arrive on {eta}", ar: "لم تصل البضاعة بعد: تصل في {eta}", p: { eta: "date" } },
   "decl.alreadyDecided": { en: "The outcome is already recorded: {outcome} (ref {ref})", ar: "النتيجة مسجّلة بالفعل: {outcome} (المرجع {ref})", p: { outcome: "text", ref: "code" } },
-  "decl.preparedWithout": { en: "Prepared while the {doc} wasn't in", ar: "أُعدّ البيان قبل تقديم {doc}", p: { doc: "text" } },
+  "decl.preparedWithout": { en: "Prepared while the {doc} wasn't in", ar: "أُعدّ البيان قبل تقديم {doc}", p: { doc: "row" } },
   "decl.outcomeEarly": { en: "{agency} recorded its outcome before the goods arrived", ar: "سُجّلت نتيجة {agency} قبل وصول البضاعة", p: { agency: "org" } },
   "decl.bank.billEnded": { en: "{bank} {ended, select, returned {returned the documents to {seller} unpaid} other {released the documents to another party on {sellerOf} instruction}}, the original bills of lading with them: the {do} is issued against one handed in", ar: "{ended, select, returned {أعاد {bank} المستندات إلى {seller} دون سداد} other {أفرج {bank} عن المستندات لطرف آخر بتعليمات {sellerOf}}}، ومعها أصول سند الشحن: يصدر {do} مقابل أصل يُسلَّم", p: { bank: "org", ended: "key", seller: "org", sellerOf: "org", do: "docType" } },
   "decl.bank.billHeld": { en: "The original bills of lading are with {bank} until {imp} {ask, select, settle {settles under the credit} accept {accepts the draft} other {pays for the documents}}: the {do} is issued against one handed in, or against the bank's shipping guarantee", ar: "أصول سند الشحن لدى {bank} حتى {ask, select, settle {تسدّد بموجب الاعتماد} accept {تقبل الكمبيالة} other {تدفع قيمة المستندات}} {imp}: يصدر {do} مقابل أصل يُسلَّم، أو مقابل الضمان الملاحي من البنك", p: { bank: "org", imp: "org", ask: "key", do: "docType" } },
@@ -3140,7 +3140,7 @@ export const MESSAGES = {
   "broker.approveOnceReleased": { en: "Approve once {named, select, yes {{bank}} other {the bank}} releases the documents", ar: "يُعتمد بعد أن يُفرج {named, select, yes {{bank}} other {البنك}} عن المستندات", p: { named: "key", bank: "org" } },
   "broker.toFix": { en: "{doc} to fix · {who}", ar: "{doc} للتصحيح · {who}", p: { doc: "docType", who: "org" } },
   "broker.youOwe": { en: "You owe: {docs}", ar: "عليكم: {docs}", p: { docs: "list" } },
-  "policy.alreadyAsked": { en: "Already asked of {named, select, yes {{them}} other {them}} on this file, as the {doc}", ar: "مطلوب بالفعل {named, select, yes {من {them}} other {منهم}} في هذا الملف: {doc}", p: { named: "key", them: "org", doc: "text" } },
+  "policy.alreadyAsked": { en: "Already asked of {named, select, yes {{them}} other {them}} on this file, as the {doc}", ar: "مطلوب بالفعل {named, select, yes {من {them}} other {منهم}} في هذا الملف: {doc}", p: { named: "key", them: "org", doc: "row" } },
   "policy.onlyLicensed": { en: "{own, select, yes {You are} other {{name} is}} the only licensed broker at {org}, and {files}{more, select, none {} other { and {more} more}} wait for a declaration {own, select, yes {you approve} other {they approve}}: add another licensed broker first", ar: "{own, select, yes {أنتم} other {{name}}} المخلّص المرخّص الوحيد في {org}، و{files}{more, select, none {} other { و{more} غيرها}} بانتظار بيان {own, select, yes {تعتمدونه} other {يعتمده}}: أضيفوا مخلّصاً مرخّصاً آخر أولاً", p: { own: "key", name: "text", org: "org", files: "list", more: "code" } },
   "policy.onlyPerson": { en: "{own, select, yes {You are the only person at {org}: close the company's account instead} other {{name} is the only person at {org}: remove the company instead}}", ar: "{own, select, yes {أنتم الشخص الوحيد في {org}: أغلقوا حساب الشركة بدلاً من ذلك} other {لا أحد غير {name} في {org}: أزيلوا الشركة بدلاً من ذلك}}", p: { own: "key", name: "text", org: "text" } },
   "policy.onlyAdmin": { en: "{own, select, yes {Make a colleague an admin of {org} first} other {{name} is the only admin at {org}: a colleague is made admin first}}", ar: "{own, select, yes {اجعلوا أحد الزملاء مسؤولاً في {org} أولاً} other {لا مسؤول غير {name} في {org}: يُعيَّن زميل مسؤولاً أولاً}}", p: { own: "key", name: "text", org: "text" } },
@@ -3254,7 +3254,7 @@ export const MESSAGES = {
   "credit.creditDetails.8": { en: "{v} for at least 110% of the {cIF} value", ar: "{v} بما لا يقل عن 110% من قيمة {cIF}", p: { v: "text", cIF: "code" }, moved: true },
 
   // ---------------------------------------------------------------- item-words.ts, as it says each
-  "item.laterWords.1": { en: "{v, select, yes {after} other {After}} {who} {label}", ar: "بعد {label} من {who}", p: { v: "key", who: "org", label: "text" }, moved: true },
+  "item.laterWords.1": { en: "{v, select, yes {after} other {After}} {who} {label}", ar: "بعد {label} من {who}", p: { v: "key", who: "org", label: "row" } },
   "item.laterWords.2": { en: "{v, select, yes {once} other {Once}} the {t} is in", ar: "بعد ورود {t}", p: { v: "key", t: "docType" } },
   "item.laterWords.3": { en: "When the goods arrive, around {eta}", ar: "عند وصول البضاعة، نحو {eta}", p: { eta: "date" } },
   "item.laterWords.4": { en: "Once the goods are loaded, around {etd}", ar: "بعد تحميل البضاعة، نحو {etd}", p: { etd: "date" } },

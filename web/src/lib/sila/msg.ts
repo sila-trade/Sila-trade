@@ -5,7 +5,7 @@ import { HOME } from "./home";
 import { partAr } from "./parties";
 import { formatMessage, type MsgArg } from "./msg-format";
 import { type CountNoun, MESSAGES, type MsgEntry, type MsgId, type MsgKind } from "./msg-catalogue";
-import type { DocType, State } from "./types";
+import type { ChecklistItem, DocType, State } from "./types";
 
 /**
  * A catalogue message with its values, and how each kind of value reads (docs/build/WORDING-ARCHITECTURE.md). Code
@@ -21,6 +21,9 @@ export type RefOf = {
   doc: { doc: string; short?: true; numbered?: true };
   /** a kind of document on the file: named as the file names it */
   docType: { docType: DocType; short?: true };
+  /** a row of the file's checklist, by its key: its own label, read as a document's name (lower case inside an English
+   * sentence, its capital where it opens one, its Arabic gender) */
+  row: { row: string };
   /** a company: its name; "you" to the company reading (`{x, select, you {…} other {…}}`). `owns`: as the one whose
    * thing it is ("Sinotrans'", "Gulf Line's"); `role`: an Arabic sentence's subject, the part it plays on the file
    * before its name ("المورد …"; English is its name alone); `or`: the part it plays, said where it isn't named yet ("the
@@ -155,6 +158,11 @@ function argOf(kind: MsgKind, r: Ref, lang: Lang, ctx: MsgCtx): MsgArg {
       const x = r as RefOf["docType"];
       return docName(docOn(ctx.s, x.docType, x.short ? "short" : "name"), lang);
     }
+    case "row": {
+      const x = r as RefOf["row"], it = (ctx.s as { checklist?: ChecklistItem[] } | undefined)?.checklist?.find((i) => i.key === x.row);
+      if (!it) throw new Error(`no row ${x.row}`);
+      return docName(it.label, lang);
+    }
     case "org": {
       // (customs by the post the file's goods enter at, "Customs at Shuwaikh Port", where the file says)
       const x = r as RefOf["org"], o = ctx.st?.orgs[x.org];
@@ -193,7 +201,7 @@ function argOf(kind: MsgKind, r: Ref, lang: Lang, ctx: MsgCtx): MsgArg {
       const args = x.list.map((item) => argOf(kindOf(item), item, lang, ctx));
       const items = (start: boolean) => args.map((a, i) => textOf(a, start && i === 0));
       // (documents agree as Arabic agrees with things: one by its own gender, several as a feminine singular)
-      const things = x.list.every((item) => "doc" in item || "docType" in item);
+      const things = x.list.every((item) => "doc" in item || "docType" in item || "row" in item);
       return {
         text: (start) => (x.join === "dot" ? items(start).join(" · ") : x.join === "stop" ? items(start).join(". ") : x.join === "semi" ? items(start).join(lang === "ar" ? "؛ " : "; ") : listIn(items(start), lang, x.join === "or" ? { or: true } : x.join === "bare" ? { and: false } : x.join === "serial" ? { serial: true } : {})),
         n: x.list.length,
@@ -203,6 +211,6 @@ function argOf(kind: MsgKind, r: Ref, lang: Lang, ctx: MsgCtx): MsgArg {
   }
 }
 /** an item of a list: its kind from its shape */
-const kindOf = (r: Ref): MsgKind => ("doc" in r ? "doc" : "docType" in r ? "docType" : "org" in r ? "org" : "person" in r ? "person" : "date" in r ? "date" : "n" in r ? "n"
+const kindOf = (r: Ref): MsgKind => ("doc" in r ? "doc" : "docType" in r ? "docType" : "row" in r ? "row" : "org" in r ? "org" : "person" in r ? "person" : "date" in r ? "date" : "n" in r ? "n"
   : "code" in r ? "code" : "key" in r ? "key" : "text" in r ? "text" : "msg" in r ? "msg" : "list");
 const textOf = (a: MsgArg, start: boolean) => (typeof a === "object" ? (typeof a.text === "function" ? a.text(start) : a.text) : String(a));

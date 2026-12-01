@@ -31,7 +31,7 @@ export function laterWords(it: ChecklistItem, s: Shipment, st: Pick<State, "orgs
   const pre = waitsFor(it, s);
   if (pre) {
     // (from the supplier, when the file doesn't name it yet)
-    return fragment(msg("item.laterWords.1", { v: { key: short ? "yes" : "no" }, who: { org: pre.owner, owns: true, or: msg("part.supplier") }, label: { text: pre.label, noun: true } }), { st });
+    return fragment(msg("item.laterWords.1", { v: { key: short ? "yes" : "no" }, who: { org: pre.owner, owns: true, or: msg("part.supplier") }, label: { row: pre.key } }), { st, s });
   }
   // an agency's release, or a pre-clearance that follows the filing: given on the declaration, in the agency's own system
   if (gateOf(it) === "release") return short ? b("after the declaration", "بعد البيان الجمركي") : b("After the declaration, in the agency's own system", "بعد البيان الجمركي، في نظام الجهة");

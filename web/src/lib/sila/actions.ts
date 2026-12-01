@@ -3128,9 +3128,9 @@ export function recordExemption(st: State, a: Actor, shipId: string, key: string
   s.exemptions = [...(s.exemptions ?? []), { rule: it.rule!, type: it.type, label: it.label, body: q.body, ref: no, on: day, by: a.person, at: t }];
   s.checklist = s.checklist.filter((i) => i !== it);
   for (const r of st.requests) if (r.shipment === s.id) r.keys = r.keys.filter((k) => k !== key);
-  addEvent(s, t, renderBi(msg("history.recordExemption.1", { body: { text: body }, label: { text: it.label, noun: true }, no: { code: `${no}` }, day: { date: day } })), nameOf(st, a));
+  addEvent(s, t, renderBi(msg("history.recordExemption.1", { body: { text: body }, label: { text: it.label, noun: true }, no: { code: `${no}` }, day: { date: day } }), { s }), nameOf(st, a));
   recheck(st, s);
-  audit(st, a, wsOf(st, a.org), renderBi(msg("audit.recordExemption.1", { body: { text: body, owns: true }, label: { text: it.label, noun: true }, id: { code: `${s.id}` }, no: { code: `${no}` } })));
+  audit(st, a, wsOf(st, a.org), renderBi(msg("audit.recordExemption.1", { body: { text: body, owns: true }, label: { text: it.label, noun: true }, id: { code: `${s.id}` }, no: { code: `${no}` } }), { s }));
 }
 
 /**
@@ -7087,8 +7087,8 @@ export function askOptional(st: State, a: Actor, shipId: string, ruleId: string)
   const each = [it, ...goodsSender(st, s, [it]).filter((x) => x !== it)];
   for (const x of each) owedFrom(x, now());
   // (its own document, the importer's insurance certificate: it adds it)
-  for (const x of each) addEvent(s, now(), x.owner === a.org ? renderBi(msg("history.askOptional.1", { actor: { org: a.org, role: true }, label: { text: x.label, noun: true } }), { st, s })
-    : renderBi(msg("history.askDocument.asked", { by: { org: a.org, role: true }, them: { org: x.owner }, label: { text: x.label, noun: true } }), { st, s }), nameOf(st, a));
+  for (const x of each) addEvent(s, now(), x.owner === a.org ? renderBi(msg("history.askOptional.1", { actor: { org: a.org, role: true }, label: { row: x.key } }), { st, s })
+    : renderBi(msg("history.askDocument.asked", { by: { org: a.org, role: true }, them: { org: x.owner }, label: { row: x.key } }), { st, s }), nameOf(st, a));
   // (what the seller makes for the shipment waits, like its other documents, for the deal, the credit or the payment
   // in advance: it is asked with them then)
   for (const x of each) {
@@ -7124,8 +7124,8 @@ export function askDocument(st: State, a: Actor, shipId: string, type: DocType, 
   const label = named ? b(upperFirst(named), upperFirst(named)) : { ...docOn(s, type) };
   const it: ChecklistItem = { key: `A-${uid("K")}`, type, label, owner: from, due: "before_arrival", state: "to_submit", addedBy: "asked", asker: a.org, askedAt: now() };
   s.checklist.push(it);
-  addEvent(s, now(), renderBi(msg("history.askDocument.asked", { by: { org: a.org, role: true }, them: { org: from }, label: { text: label, noun: true } }), { st, s }), nameOf(st, a));
-  audit(st, a, wsOf(st, a.org), renderBi(msg("audit.askDocument.1", { them: { org: from }, label: { text: label, noun: true }, id: { code: `${s.id}` } }), { st }));
+  addEvent(s, now(), renderBi(msg("history.askDocument.asked", { by: { org: a.org, role: true }, them: { org: from }, label: { row: it.key } }), { st, s }), nameOf(st, a));
+  audit(st, a, wsOf(st, a.org), renderBi(msg("audit.askDocument.1", { them: { org: from }, label: { row: it.key }, id: { code: `${s.id}` } }), { st, s }));
   // (what the seller makes for the shipment waits, like its other documents, for the deal, the credit or the payment in
   // advance: it is asked with them then)
   if (heldBack(st, s, it)) return;
@@ -7145,7 +7145,7 @@ export function openAsked(st: State, a: Actor, shipId: string, key: string) {
   if (it?.opened && it.asker === a.org) return;
   need(canOpenAsked(st, s, a, key), "not_yours", "Only who asked for it opens what was sent for it", "لا يفتح ما أُرسل إلا من طلبه");
   it!.opened = { by: a.person, at: now() };
-  audit(st, a, wsOf(st, a.org), renderBi(msg("audit.openAsked.1", { label: { text: it!.label, noun: true }, id: { code: `${s.id}` } })));
+  audit(st, a, wsOf(st, a.org), renderBi(msg("audit.openAsked.1", { label: { row: it!.key }, id: { code: `${s.id}` } }), { s }));
 }
 
 /**
@@ -7162,7 +7162,7 @@ export function shareAsk(st: State, a: Actor, shipId: string, key: string, to: s
   const targets = shareTargets(st, s, a, it), chosen = [...new Set(to)];
   need(chosen.length > 0 && chosen.every((o) => targets.includes(o)), "not_on_file", "Share it with a company on the file", "شاركوه مع شركة في الملف");
   it.sharedWith = [...(it.sharedWith ?? []), ...chosen];
-  addEvent(s, now(), renderBi(msg("history.shareAsk.1", { actor: { org: a.org, role: true }, label: { text: it.label, noun: true }, names: { list: chosen.map((o) => ({ org: o })), join: "and" } }), { st, s }), nameOf(st, a));
+  addEvent(s, now(), renderBi(msg("history.shareAsk.1", { actor: { org: a.org, role: true }, label: { row: it.key }, names: { list: chosen.map((o) => ({ org: o })), join: "and" } }), { st, s }), nameOf(st, a));
   if (it.doc) tellShared(st, s, a.org, it, chosen);
 }
 /**

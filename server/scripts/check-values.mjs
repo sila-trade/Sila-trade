@@ -24,6 +24,8 @@ const CLASSES = [
   ["a company's name", "{ org: id } (with or: msg(\"part.…\") where none is named yet)", /\b(?:orgName|shortOf2?|nameOf|subjAr)\(|\bshort\(st\b|\.orgs\??\.?\[[^\]]*\]\??\.short\b|\bo\.short\b/],
   ["a day formatted by hand", "{ date: iso } (year: false without its year)", /\bfmt(?:Date|When)\(|\b(?:day|dayOf|onDay)\(/],
   ["a document's name", "{ docType: T } (the render carries the file: { s })", /\bdocOn\(|\bDOC\[|\bDOC\.[A-Z_]+\.(?:name|short)\b|\b(?:billOn|requestName)\(/],
+  // (a checklist row named by copying its label: since 1 December the row itself, by its key, read from the file)
+  ["a row's label copied", "{ row: it.key } for a row of the file's checklist (the render carries the file: { s })", /^[a-z]\w*!?\.label$/],
   ["a number turned into text", "{ n: number }", /^`\$\{[\w.!?]*\b(?:length|count)\}`$/],
   ["a message rendered and passed as text", "{ msg: msg(\"…\") }", /^(?:spelled\()?(?:fragment|renderBi)\((?:msg\(|MSG\b)/],
   ["words written in code", "a message of the catalogue ({ msg: msg(\"…\") }) or a choice of the message ({ key })", /\bb\(\s*["'`][^"'`]*[A-Za-zء-ي]{2}|^["'][^"']*[A-Za-zء-ي]{2}[^"']*["']$|^`(?:[^`$]|\$(?!\{))*[A-Za-zء-ي]{2}/],

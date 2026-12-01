@@ -41,7 +41,7 @@ const holds = (code: string, m: Msg, ctx?: MsgCtx): Blocker => { const r = rende
 const notes = (code: string, m: Msg, ctx?: MsgCtx): Blocker => { const r = renderBi(m, ctx); return flag(code, r.en, r.ar); };
 /** A message in both languages, as a flag takes them beside the line it records. */
 const inBoth = (m: Msg, ctx: MsgCtx): [string, string] => { const r = renderBi(m, ctx); return [r.en, r.ar]; };
-const labelOf = (it: ChecklistItem) => ({ text: it.label, noun: true as const });
+const labelOf = (it: ChecklistItem) => ({ row: it.key });
 const then = (yes: boolean) => ({ key: yes ? "yes" : "no" });
 
 const cancelled = (s: Shipment): Blocker[] => (isCancelled(s) ? [blocker("cancelled", "The file was cancelled", "أُلغي الملف")] : []);
@@ -130,7 +130,7 @@ export function submitBlockers(st: St, s: Shipment, a: Actor, it: ChecklistItem)
   // new version takes its place, and they go to the bank once nothing holds them)
   const toCorrect = s.payment === "lc" && docIn(it) && it.owner === a.org && !inBankSet(st, s, rowDocId(it)!)
     && againstTerms(st, s).some((r) => r.ok === false && !r.credit && r.docs.includes(rowDocId(it)!));
-  if (!isOpen(it) && !amending && !refused && !toCorrect && !correctsOwn(st, s, a, it)) out.push(holds("already_in", msg("decl.alreadyIn", { doc: labelOf(it) })));
+  if (!isOpen(it) && !amending && !refused && !toCorrect && !correctsOwn(st, s, a, it)) out.push(holds("already_in", msg("decl.alreadyIn", { doc: labelOf(it) }), { s }));
   // a paper bill sent back once its originals were out: the corrected one is issued against the full set, which comes back
   // first from whoever holds it
   const back = originalsToReturn(s);
@@ -169,10 +169,10 @@ export function submitBlockers(st: St, s: Shipment, a: Actor, it: ChecklistItem)
   }
   const pre = waitsFor(it, s);
   // (a transfer is paid against the proforma; a certificate or a credit is issued from what it is made from)
-  if (pre) out.push(it.type === "SETTLE" ? flag("made_from", ...inBoth(msg("decl.madeFrom.settle", { pre: labelOf(pre) }), {}),
-      renderBi(msg("wentAhead.record.paidAgainst", { doc: { text: pre.label, noun: true } })))
-    : it.type === "PAAF" || it.type === "CHEM" ? notes("made_from", msg("decl.madeFrom.applied", { doc: labelOf(it), pre: labelOf(pre) }))
-    : notes("made_from", msg("decl.madeFrom.made", { doc: labelOf(it), pre: labelOf(pre) })));
+  if (pre) out.push(it.type === "SETTLE" ? flag("made_from", ...inBoth(msg("decl.madeFrom.settle", { pre: labelOf(pre) }), { s }),
+      renderBi(msg("wentAhead.record.paidAgainst", { doc: { row: pre.key } }), { s }))
+    : it.type === "PAAF" || it.type === "CHEM" ? notes("made_from", msg("decl.madeFrom.applied", { doc: labelOf(it), pre: labelOf(pre) }), { s })
+    : notes("made_from", msg("decl.madeFrom.made", { doc: labelOf(it), pre: labelOf(pre) }), { s }));
   // what the carrier gives with the goods comes once they have arrived: the delivery order (the shipping agent's to give,
   // against its charges and the bill as it decides), the temperature records of the journey, the master's report
   if (ON_ARRIVAL.includes(it.type) && !fabricating() && !(s.eta && hasArrived(s))) out.push(it.type === "DO"
@@ -246,7 +246,7 @@ export function prepareBlockers(st: St, s: Shipment, a: Actor): Blocker[] {
     if (sentBack(it)) out.push(notes("correction", msg("decl.sentBackOf", { doc: labelOf(it), owner }), { st, s }));
     else if (gateOf(it) === "release" || fromFiling(it)) continue; // follows the declaration, outside Sila (files from before)
     else if (keptByImporter(it) || (rowDocId(it) && !seesDoc(st, s, a.org, rowDocId(it)!))) out.push(flag("not_released", ...inBoth(msg("decl.withImporter", { doc: labelOf(it), imp: { org: s.importer, or: msg("part.importer") } }), { st, s }),
-      renderBi(msg("wentAhead.record.withImporter", { doc: { text: it.label, noun: true }, importer: { org: s.importer }, to: { org: a.org } }), { st, s })));
+      renderBi(msg("wentAhead.record.withImporter", { doc: { row: it.key }, importer: { org: s.importer }, to: { org: a.org } }), { st, s })));
     else if (awaitsConfirm(it)) out.push(notes("to_confirm", msg("decl.toConfirm", { doc: labelOf(it), owner }), { st, s }));
     else if (!rowChecked(it)) out.push(notes("missing", msg("decl.notInOf", { doc: labelOf(it), owner }), { st, s }));
     for (const x of out.slice(n)) x.on = it.key;
@@ -321,7 +321,7 @@ export function approveBlockers(st: St, s: Shipment, a: Actor): Blocker[] {
     for (const it of asked) {
       if (plain.some((c) => docIn(it) && c.docs.includes(rowDocId(it)!))) continue;
       const owner = { org: it.owner ?? "", or: msg("part.sender") };
-      const why = rowReason(it) ?? fragment(msg("decl.differs", { doc: labelOf(it) }));
+      const why = rowReason(it) ?? fragment(msg("decl.differs", { doc: labelOf(it) }), { s });
       // (about the document sent back: a page that lists it says it there, once: declaration-card.ts, D436)
       out.push({ ...notes("flagged", msg("decl.askedCorrected", { detail: { text: { en: noStop(why.en), ar: noStop(why.ar) } }, owner, doc: labelOf(it), then: then(false) }), { st, s }), on: it.key });
     }
@@ -338,7 +338,7 @@ export function approveBlockers(st: St, s: Shipment, a: Actor): Blocker[] {
   const tr = s.checklist.find((i) => TRANSPORT_ITEMS.includes(i.type));
   // (a transport document not in yet is said once, as missing)
   if (!s.eta && !(tr && !docIn(tr) && out.some((x) => x.code === "missing" && x.reason.en.includes(lower(tr.label.en))))) {
-    out.push(holds("no_arrival", msg("decl.noArrival", { sent: { key: rowDocId(tr) ? "yes" : "no" }, who: { org: tr?.owner ?? "", or: msg("part.sender") }, doc: tr ? labelOf(tr) : { text: { en: "transport document", ar: "مستند النقل" }, noun: true } }), { st, s }));
+    out.push(holds("no_arrival", msg("decl.noArrival", { sent: { key: rowDocId(tr) ? "yes" : "no" }, who: { org: tr?.owner ?? "", or: msg("part.sender") }, doc: tr ? { text: tr.label, noun: true } : { text: { en: "transport document", ar: "مستند النقل" }, noun: true } }), { st, s }));
   }
   out.push(...beforeGoods(s), ...ownedByBank(st, s), ...docsAtBank(st, s));
   return out;
@@ -476,7 +476,7 @@ export function outOfOrder(st: Pick<State, "shipments" | "docs" | "orgs">): OutO
     // the declaration: prepared (past what was open, at the broker's call), then approved by a licensed broker
     if (declStage(s) === "draft" || declStage(s) === "approved")
       for (const it of s.checklist) if (gateOf(it) === "declaration" && !fromFiling(it) && !fromQuestion(it) && it.type !== "DO" && toSend(it))
-        past(["prepare"], holds("prepared_without", msg("decl.preparedWithout", { doc: labelOf(it) })));
+        past(["prepare"], holds("prepared_without", msg("decl.preparedWithout", { doc: labelOf(it) }), { s }));
     if (declStage(s) === "approved" && !d.approvedBy) bad(blocker("approved_unsigned", "Approved without a licensed broker", "اعتُمد دون مخلّص مرخّص"));
     if (early(d.approvedAt, d.preparedAt)) bad(blocker("approved_before_prepared", "Approved before it was prepared", "اعتُمد قبل إعداده"));
 
