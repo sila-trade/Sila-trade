@@ -9,6 +9,7 @@ import { PERIODS } from "./periods";
 import { HOME } from "./home";
 import { byHand, titleNext, type TitleStep } from "./parties";
 import { advanceReceivedOf, collectingAnswer, releasedToImporter } from "./money";
+import { orderAwaited } from "./stage";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 /** The transport documents a file's carriage is shown by, any of which a credit's call for one accepts (UCP 600, Art. 19–25). */
@@ -173,6 +174,11 @@ export const heldOn = (st: Pick<State, "docs" | "orgs">, s: Shipment, org: strin
 export const askedNow = (st: Pick<State, "docs" | "orgs">, s: Shipment, org: string) => asksOf(s, org).filter((i) => !heldBack(st, s, i));
 /** What the seller (or the importer's forwarder) isn't asked for yet: it waits for the proforma, the credit, or the payment. */
 export const heldBack = (st: Pick<State, "docs" | "orgs">, s: Shipment, i: { owner: string; type: string }) => heldForCredit(st, s, i) || heldForAdvance(s, i) || heldForProforma(s, i);
+/** The supplier's documents (and those of the forwarder it hands them to) while it hasn't accepted the order, its
+ * proforma aside: none is due yet, as the reader's lists show them (item-words.ts notYet; manual run M276: the importer's
+ * Documents tab listed them due in 3 days, with Remind). */
+export const heldForOrder = (s: Shipment, i: { owner: string; type: string }) =>
+  orderAwaited(s) && i.type !== "PROFORMA" && (i.owner === s.exporter || (!!s.forwarder && s.forwarder !== s.exporter && i.owner === s.forwarder));
 
 /** The bank a credit names to take the documents, where it names one ("Any bank" names none). */
 export const creditNames = (k?: Credit) => (k?.availableWith?.trim() && !/^(any|all) banks?\b/i.test(k.availableWith.trim()) ? k.availableWith.trim() : undefined);

@@ -120,7 +120,7 @@ export function standsCard(st: State, s: Shipment, a: Actor) {
   const r = customsReview(s), arrived = hasArrived(s), declared = isDeclared(s), d = declarationOf(s);
   const person = (id?: string): Bi => (id ? st.people[id]?.name ?? b("", "") : b("", ""));
   const broker = st.orgs[s.broker ?? ""]?.short ?? b("the broker", "المخلّص");
-  const open = s.checklist.filter((i) => isOpen(i) && gateOf(i) !== "release" && !fromFiling(i)).length;
+  const open = s.checklist.filter((i) => isOpen(i) && gateOf(i) !== "release" && !fromFiling(i)).map((i) => i.key);
   const pw = packWords(st, s, { arrived, reviewed: !!r, open });
   // who and when, in one line: a name, then the day and time
   const byOn = (who: Bi, at?: string): Bi => (at ? fragment(msg("requests.askedDeskLine.1", { goods: { text: who }, at: { text: b(fmtDate(at, "en", true), fmtDate(at, "ar", true)) } })) : who);

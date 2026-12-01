@@ -56,7 +56,7 @@ export function actMsg(s: Shipment, a: ActNow, form: "do" | "other" | "done" | "
   // (a document another company sends for its owner, handed to it: "Send the commercial invoice for Ningbo Everbright
   // Lighting"; seller-forwarder)
   const forOwner = row && a.org && row.owner !== a.org && rowSender(s, row) === a.org ? row.owner : undefined;
-  if (a.row && a.act.doc) return msg("plan.send", { form: { key: form }, org: { org: a.org ?? s.importer, role: true }, verb: { key: (form === "other" || form === "next") && row && sentBack(row) ? "correct" : forOwner ? "for" : ["line", "forwarder", "agent", "bank"].includes(a.act.by) ? "issue" : a.act.by === "supplier" && SUPPLIER_OWN.includes(a.act.doc) ? "own" : "send" }, doc: { docType: a.act.doc }, owner: { org: forOwner ?? s.importer } });
+  if (a.row && a.act.doc) return msg("plan.send", { form: { key: form }, org: { org: a.org ?? s.importer, role: true }, verb: { key: (form === "other" || form === "next" || form === "do") && row && sentBack(row) ? "correct" : forOwner ? "for" : ["line", "forwarder", "agent", "bank"].includes(a.act.by) ? "issue" : a.act.by === "supplier" && SUPPLIER_OWN.includes(a.act.doc) ? "own" : "send" }, doc: { docType: a.act.doc }, owner: { org: forOwner ?? s.importer } });
   // (the importer's answer to its bank: settling under a credit, paying or accepting under a collection)
   if (a.act.id === "importer.honour") { const adv = st ? adviceOf(setAtBank(st, s)) : undefined, fin = financedBy(s);
     // (financed by its bank: it agrees the bank's Murabaha sale, or signs its trust receipt for the amount)
@@ -717,7 +717,8 @@ export function leadWords(st: St, s: Shipment, now: number, org: string): LeadWo
   const other = on.org && on.org !== org ? on.org : undefined;
   // (how the order reached a supplier asked by link goes first: the order's own words end on when the file moves on; its
   // sending day is said there already)
-  if (on.act.id === "order.accept") return { ...w, body: joined([...(other ? asking(st, s, org, other, now).filter((m) => m.id !== "plan.request.today") : []), WAIT_BODY["order.accept"](st, s, org, now)!]) };
+  if (on.act.id === "order.accept") { const ask = other ? asking(st, s, org, other, now).filter((m) => m.id !== "plan.request.today") : [];
+    return { ...w, body: joined([...ask, WAIT_BODY["order.accept"](st, s, org, now, ask.some((m) => m.id === "plan.request.link"))!]) }; }
   // (its own act next, said last in place of "nothing for you to do until then")
   const next = w.body?.id === "plan.next" ? w.body : undefined;
   if (w.body && !next) return w;
@@ -811,7 +812,7 @@ const WAIT_ROW_BODY: Partial<Record<DocType, (st: St, s: Shipment, org: string) 
 };
 /** The waits whose words say the reader's own act next already: never "Next for you" after them. */
 const SAYS_NEXT = new Set(["collection.instruct", "set.originals"]);
-const WAIT_BODY: Record<string, (st: St, s: Shipment, org: string, now: number) => Msg | undefined> = {
+const WAIT_BODY: Record<string, (st: St, s: Shipment, org: string, now: number, told?: boolean) => Msg | undefined> = {
   // (the brokerage invited by e-mail, to register: Sila e-mailed it the invitation, and it is the file's broker once it
   // registers and accepts; D626)
   "broker.join": () => msg("lead.brokerInvited.1"),
@@ -834,9 +835,11 @@ const WAIT_BODY: Record<string, (st: St, s: Shipment, org: string, now: number) 
     const held = s.checklist.filter((i) => keptByImporter(i) && !sentBack(i) && usersOf(st as never, s, i.type).includes(org));
     return held.length ? msg("lead.planOf.883", { held: rowsList(s, held) }) : undefined; },
   // (the order sent to the supplier: when, and what follows its acceptance as the importer reads it)
-  "order.accept": (_st, s, org, now) => { const today = kwDay(s.createdAt) === kwDay(now);
+  // (`told`: the line before it already gives the day the request went, "Sila e-mailed the request on …": the day isn't
+  // said twice; manual run M281)
+  "order.accept": (_st, s, org, now, told) => { const today = kwDay(s.createdAt) === kwDay(now);
     return msg("plan.order.wait", { buyer: { key: org === s.importer ? "yes" : "no" }, proforma: { docType: "PROFORMA" }, advance: { key: s.payment === "advance" ? "yes" : "no" },
-      sent: { date: today ? undefined : s.createdAt } }); },
+      sent: { date: today ? undefined : s.createdAt }, told: { key: told ? "yes" : "no" } }); },
   // (the importer's payment with the seller: its transfer confirmation in, or its word that it paid)
   "advance.confirm": (st, s, org) => { if (org !== s.importer) return undefined;
     const mt = s.checklist.find((i) => i.type === "SETTLE" && docIn(i)), doc = rowDoc(st, mt), said = advanceSentOf(s);
@@ -1704,8 +1707,12 @@ export function actNotices(st: St & Pick<State, "mandates">, s: Shipment, before
   // has words for that company: the bank instructed on the goods hears the instruction, not nothing; the act probe, 30
   // November)
   const worded = new Set(told.filter((n) => !n.silent).map((n) => n.to));
-  for (const n of [...todo, ...told.filter((x) => !x.silent || !worded.has(x.to)), ...told.filter((x) => x.silent && worded.has(x.to))]) if (n.beside || !seen.has(n.to)) { if (!n.beside) seen.add(n.to);
-    if (n.silent) continue;
-    if (!only || (n.asks ? only("asks") : n.named ? only("named") : n.act.split(",").every((k) => only(k.split("|")[0])))) out.push(n); }
+  // (a notice the command sends itself, `only` leaving it out, keeps no company's one place: the seller whose eBL was
+  // issued, its bill of exchange newly asked by the same change, heard neither; walk record pg33, 1 December)
+  for (const n of [...todo, ...told.filter((x) => !x.silent || !worded.has(x.to)), ...told.filter((x) => x.silent && worded.has(x.to))]) if (n.beside || !seen.has(n.to)) {
+    const kept = n.silent || !only || (n.asks ? only("asks") : n.named ? only("named") : n.act.split(",").every((k) => only(k.split("|")[0])));
+    if (!kept) continue;
+    if (!n.beside) seen.add(n.to);
+    if (!n.silent) out.push(n); }
   return out;
 }

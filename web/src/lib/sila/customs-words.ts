@@ -51,7 +51,7 @@ export function exportDeclWords(st: Pick<State, "orgs">, s: Shipment, asked?: { 
 }
 
 /** The customs pack's head (customs/pack/page.tsx): where the file stands in one line, and what the broker does next. */
-export function packWords(st: Pick<State, "orgs">, s: Shipment, { arrived, reviewed, open }: { arrived: boolean; reviewed: boolean; open: number }) {
+export function packWords(st: Pick<State, "orgs">, s: Shipment, { arrived, reviewed, open }: { arrived: boolean; reviewed: boolean; open: string[] }) {
   const d = declarationOf(s);
   return {
     title: releaseOf(s) ? (releaseOf(s)!.ref ? renderBi(msg("customs.packWords.1", { ref: { code: `${releaseOf(s)!.ref}` } })) : renderBi(msg("customs.packWords.2", { on: { date: releaseOf(s)!.on } })))
@@ -60,7 +60,8 @@ export function packWords(st: Pick<State, "orgs">, s: Shipment, { arrived, revie
       : declStage(s) === "draft" ? b("Declaration prepared, waiting for the licensed broker's approval", "البيان مُعدّ، بانتظار اعتماد المخلّص المرخّص")
       : arrived ? b("Arrived, not declared yet", "وصلت، ولم يُقدَّم البيان بعد")
       : reviewed ? b("Reviewed before arrival", "رُوجع قبل الوصول") : b("Pre-arrival review", "المراجعة قبل الوصول"),
-    preparing: open ? renderBi(msg("desk.preparing", { broker: { org: s.broker ?? "", or: msg("part.broker") }, n: { n: open } }), { st }) : renderBi(msg("customs.packWords.4", { broker: { org: s.broker ?? "", or: msg("part.broker") } }), { st }),
+    // (the documents still to come, named: "one is still open" left customs to find which; manual run M275)
+    preparing: open.length ? renderBi(msg("desk.preparing", { broker: { org: s.broker ?? "", or: msg("part.broker") }, open: { list: open.map((row) => ({ row })) } }), { st, s }) : renderBi(msg("customs.packWords.4", { broker: { org: s.broker ?? "", or: msg("part.broker") } }), { st }),
     files: fragment(msg("customs.packWords.5", { broker: { org: s.broker ?? "", or: msg("part.broker") } }), { st }),
   };
 }

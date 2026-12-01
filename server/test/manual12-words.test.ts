@@ -663,13 +663,14 @@ describe("a view made again of a view is the same view, for every party (D707, m
   });
 });
 
-describe("the customs pack counts the documents still open with their noun (D708, manual run 7, M115)", () => {
-  it("\"one is still open\", \"3 are still open\", never a bare number", async () => {
+describe("the customs pack names the documents still to come (D708, manual run 7, M115; M275, 1 December)", () => {
+  it("\"the delivery order is still to come\", never a bare count customs has to look up", async () => {
     const { packWords } = await import("@core/customs-words");
     const s = file(open());
-    expect(packWords(st, s, { arrived: false, reviewed: false, open: 1 }).preparing.en).toMatch(/from the documents: one is still open\.$/);
-    expect(packWords(st, s, { arrived: false, reviewed: false, open: 3 }).preparing.en).toMatch(/: 3 are still open\.$/);
-    expect(packWords(st, s, { arrived: false, reviewed: false, open: 1 }).preparing.ar).toMatch(/ما زال مستند واحد منها مفتوحاً\.$/);
+    const key = (t: string) => s.checklist.find((i) => i.type === t)!.key;
+    expect(packWords(st, s, { arrived: false, reviewed: false, open: [key("DO")] }).preparing.en).toMatch(/from the documents: the delivery order is still to come\.$/);
+    expect(packWords(st, s, { arrived: false, reviewed: false, open: [key("INV"), key("BL")] }).preparing.en).toMatch(/: the commercial invoice and sea waybill are still to come\.$/);
+    expect(packWords(st, s, { arrived: false, reviewed: false, open: [key("DO")] }).preparing.ar).toMatch(/وبقي منها: إذن التسليم\.$/);
   });
 });
 

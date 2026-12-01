@@ -13,6 +13,8 @@ import { FORM } from "./form";
 import { actMsg, rowsList } from "@core/workflow/act-words";
 import { ACTS, actsNow, type ActNow } from "@core/workflow/acts";
 import { consigneeOptionWords } from "@core/entry-words";
+import { checklistCard } from "@core/checklist-card";
+import { orderAwaited } from "@core/stage";
 import { msg, renderBi } from "@core/msg";
 
 // The fixes from the third round of by-hand runs on the local copy (1 December): run 24, a collection against
@@ -185,5 +187,43 @@ describe("M296: a wait on an act that waits only for the goods to arrive says so
     COMMANDS.recordBankAct(st, bank, FILE, set, "released", "QB-REL-2");
     file().eta = new Date(now + 19 * 864e5).toISOString();
     expect(planOf("kap")?.title).toBe("Waiting for Al-Bahar Clearing to collect the delivery order from the shipping agent once the goods arrive");
+  });
+});
+
+describe("M281: the order's wait says the day the request went once", () => {
+  it("\"Sila e-mailed the request on …\" is not followed by \"Sent on …\"", () => {
+    const s = st.shipments.find((x) => x.id === "SF-26-0405")!;
+    const p = planIn(s.broker ?? s.importer, s.id);
+    expect(p.title).toMatch(/to accept the order$/);
+    if (/e-mailed the request on/.test(p.body ?? "")) expect(p.body).not.toMatch(/Sent on/);
+    expect((p.body ?? "").match(/\d{1,2} [A-Z][a-z]{2} \d{4}/g)?.length ?? 0).toBeLessThanOrEqual(1);
+  });
+});
+
+describe("M276: before the supplier accepts the order, its documents aren't due", () => {
+  it("the importer's Documents tab lists them as later, never waited on with a reminder", () => {
+    // (SF-26-0412, paid in advance with no proforma on the file: nothing else held the supplier's documents back)
+    const id = "SF-26-0412", s = st.shipments.find((x) => x.id === id)!;
+    expect(orderAwaited(s)).toBe(true);
+    const card = checklistCard(st, s, s.importer, now, true);
+    const theirs = s.checklist.filter((i) => i.owner === s.exporter);
+    expect(theirs.length).toBeGreaterThan(0);
+    for (const i of theirs) { expect(card.data.othersNow).not.toContain(i); expect(card.data.later).toContain(i); }
+    COMMANDS.answerOrder(st, actor(s.exporter), id, true);
+    const after = checklistCard(st, s, s.importer, now, true);
+    expect(after.data.later.filter((i) => i.owner === s.exporter).length).toBeLessThan(theirs.length);
+  });
+});
+
+describe("M282: a document sent back is corrected, as its sender reads it too", () => {
+  it("the supplier's own lead reads \"Correct the commercial invoice\", never \"Send\" it again as if never sent", () => {
+    installServerEnv(); loadTariffFile(tariffPath());
+    const id = openFile({ payment: "open", share: true });
+    COMMANDS.answerOrder(st, actor("ningbo"), id, true);
+    send(id, "PROFORMA", { number: "PI-1", currency: "USD", incoterm: "CFR Shuwaikh", total: 10_000, lines: [lamps] });
+    send(id, "INV", { number: "INV-1", currency: "USD", incoterm: "CFR Shuwaikh", total: 10_000, lines: [lamps], marks: "GHT/1-100" });
+    const s = st.shipments.find((x) => x.id === id)!, inv = s.checklist.find((i) => i.type === "INV")!;
+    COMMANDS.returnItem(st, imp2, id, inv.key, { en: "The total doesn't match the proforma", ar: "المجموع لا يطابق الفاتورة المبدئية" });
+    expect(planIn("ningbo", id).title).toMatch(/^Correct the commercial invoice/);
   });
 });

@@ -1,7 +1,7 @@
 import { msg, renderBi, fragment, type Msg } from "./msg";
 import { type Bi } from "../i18n";
 
-import { heldBack, heldForCredit, heldForProforma } from "./bank";
+import { heldBack, heldForCredit, heldForOrder, heldForProforma } from "./bank";
 import { availableFrom, billsAwaited, customsQuestions, fromFiling, gateOf, hasArrived, heldByBank, isLater, isOpen, ON_ARRIVAL, waitsFor } from "./engine";
 import { TRANSPORT_ITEMS } from "./catalog";
 import type { Actor } from "./policy";
@@ -28,6 +28,8 @@ export function laterWords(it: ChecklistItem, s: Shipment, st: Pick<State, "orgs
     ? onceIn(msg("item.onceIn", { doc: { docType: "LC" } }), short)
     : heldForProforma(s, it) ? onceIn(msg("item.onceIn", { doc: { docType: "PROFORMA" } }), short)
     : fragment(msg("item.laterWords.7", { v: { key: short ? "yes" : "no" } }));
+  // (the supplier's, before it accepts the order: nothing is asked of it yet; manual run M276)
+  if (isOpen(it) && heldForOrder(s, it)) return fragment(msg("item.laterWords.order", { v: { key: short ? "yes" : "no" } }));
   const pre = waitsFor(it, s);
   if (pre) {
     // (from the supplier, when the file doesn't name it yet)
@@ -54,7 +56,7 @@ export function laterWords(it: ChecklistItem, s: Shipment, st: Pick<State, "orgs
  * Not for now: it can't be sent yet (isLater), or it isn't asked yet, held until the credit is in or the seller confirms
  * the payment reached it. Either way it is neither due nor reminded.
  */
-export const notYet = (st: Pick<State, "orgs" | "docs">, s: Shipment, it: ChecklistItem, now: number) => isLater(it, s, now) || (isOpen(it) && heldBack(st, s, it));
+export const notYet = (st: Pick<State, "orgs" | "docs">, s: Shipment, it: ChecklistItem, now: number) => isLater(it, s, now) || (isOpen(it) && (heldBack(st, s, it) || heldForOrder(s, it)));
 
 /**
  * Beside a document its party may send now all the same: when it is usually sent (its date, or what comes first), or

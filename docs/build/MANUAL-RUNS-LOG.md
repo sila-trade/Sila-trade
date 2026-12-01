@@ -1586,8 +1586,8 @@ Findings:
 - M282 (words, a correction): SF-26-0389, the CMR sent back (23,140 kg against 21,900 kg on the invoice and packing
   list), the importer and the broker wait for "Najd Food Industries to correct the road consignment note", while the
   supplier's lead reads "Send the road consignment note (CMR) · Due 1 Dec 2026".
-- M283 (words): the declaration sheet's subtitle on SF-26-0389 ends on an empty separator: "Dried dates and date
-  molasses · ".
+- M283 (withdrawn): the declaration sheet's subtitle doesn't end on a separator: on screen the "·" stands between the
+  goods and the importer's flag and name, which the text read left out (seen on SF-26-01001's sheet, 1 December).
 
 ### Run 24 by hand: documents against acceptance, sea, paper bill, CIF (SF-26-01001)
 
@@ -1672,3 +1672,40 @@ attestation note on filing.
   time now says it: "… once the goods arrive" (workflow/act-words.ts). Test: manual-r3.test.ts.
 - M280 again: the line's page on this file is headed "Documents for Ningbo Everbright Lighting" (the shipper), while
   its lead issues the delivery order for Gulf Horizon Trading.
+
+### The screens of runs 24 and 13, looked at (1 December)
+
+Each party's page in each file was screenshotted and looked at, on a 1366-wide window, once at phone width (390) and
+once in Arabic. The layouts hold: step lists, the bank's link pages, the declaration sheet, customs' pack and the key
+facts read cleanly, with nothing cut off or overlapping except as below.
+
+- V1 (the owner's design): the Suggestions pill sits over the right-hand column while scrolling: the key facts'
+  Payment and Invoice values on the importer's file, the check mark of a row on the supplier's page, a step's title at
+  phone width. The pages leave room below their last row, so nothing stays hidden; the pill is as the owner asked it
+  ("clear enough to be seen while working").
+- V2 (the owner's call): the sign-in page shows a render of the word SILA in serif crystal letters over the sea film,
+  where the design rules keep the crystal S beside the sans wordmark and no serif faces.
+- V3 (rule, for the owner): a released file says "Released" four times on one screen: the header's badge, the lead
+  "Released by customs", the tracker and the key facts' declaration line ("a status shows once per screen").
+- V4 (nits): at phone width a step's "· 1 document, all in" wraps onto a line of its own, opening on its separator; the
+  order line breaks "1 Dec 2026" over two lines on both widths.
+- Times read "(UTC)" only because the hand's browser ran on UTC; from now on its windows run on Kuwait time.
+
+### The earlier findings of this round, settled (1 December)
+
+- M275 (fixed): customs' pack named no document when it said "one is still open". It now names them: "Al-Mirqab
+  Brokerage prepares the declaration from the documents: the delivery order is still to come." Test:
+  manual12-words.test.ts.
+- M276 (fixed): before the supplier accepts the order its documents (and its forwarder's), its proforma aside, list as
+  later on every reader's lists, "once the supplier accepts the order", with no due day and no Remind (item-words.ts
+  notYet, bank.ts heldForOrder). SF-26-0412, paid in advance with no proforma on the file, had nothing else holding
+  them. Test: manual-r3.test.ts.
+- (found by the walk record of these fixes) a company asked for a document by the same change that told it something
+  else heard neither: the seller whose eBL was issued, its bill of exchange newly asked by the issue, lost "eBL issued,
+  held by you". A notice the command sends itself no longer takes the company's one place (workflow/act-words.ts).
+- M280 (withdrawn): "Documents for …" names the company that asked for them (the shipper for its bill, the broker for
+  the forwarder it asked), as designed.
+- M281 (fixed): the order's wait gives the day the request went once ("Sila e-mailed the request on …"), not again as
+  "Sent on …". Test: manual-r3.test.ts.
+- M282 (fixed): a document sent back reads as a correction to its sender too: "Correct the commercial invoice", where
+  its lead read "Send …" as if it had never been sent. Test: manual-r3.test.ts.
