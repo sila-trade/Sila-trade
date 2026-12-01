@@ -43,7 +43,7 @@ export function TitlePass({ s, doc, me }: { s: Shipment; doc: Doc; me: Me }) {
   const [note, setNote] = useState("");
   // the act's signature accepts Sila's eBL Rulebook for the company, once a version (eBL Rulebook, 2.2)
   const needsRulebook = !rulebookAccepted(me.org);
-  const rulebookField = useRulebookField(me.org);
+  const rulebookField = useRulebookField(me.st, me.org);
   const [sign, setSign] = useState(false);
   const [maturity, setMaturity] = useState("");
   if (!holdsActiveEbl(doc, me.org.id)) return null;
@@ -78,7 +78,7 @@ export function TitlePass({ s, doc, me }: { s: Shipment; doc: Doc; me: Me }) {
       {w.withDocs && !pick && <p className="text-[12.5px] text-muted">{say(w.withDocs)}</p>}
       {w.first && !pick && <p className="text-[12.5px] text-muted">{say(w.first)}</p>}
       {w.presented && !pick && <p className="text-[12.5px] text-muted">{say(w.presented)}</p>}
-      {!pick && <RulebookNote org={me.org} />}
+      {!pick && <RulebookNote st={me.st} org={me.org} />}
       {!pick || plain(pick) ? next.map((x) => (
         <div key={`${x.kind}-${x.to}`}>
           <button disabled={!!unregistered || (plain(x) && (!ready(me.org.id) || !ready(x.to)))} onClick={() => choose(x)} className={cx(lead(x) ? btn.primary : btn.secondary, "w-full", x.kind === "return" && "bg-surface-solid text-bad")}>
@@ -97,7 +97,7 @@ export function TitlePass({ s, doc, me }: { s: Shipment; doc: Doc; me: Me }) {
           {pick.kind === "return" && <div><label htmlFor="tp-note" className={label}>{say(TITLE_PASS_UI.theDiscrepancies)}</label><textarea id="tp-note" rows={2} value={note} onChange={(x) => setNote(x.target.value)} className={field} /></div>}
           {accepting && <div><label htmlFor="tp-mat" className={label}>{say(TITLE_PASS_UI.maturityDateOfTheDraft)}</label><input id="tp-mat" type="date" value={maturity} onChange={(x) => setMaturity(x.target.value)} className={cx(field, "ltr")} /></div>}
           {differs && <p className="text-[12.5px] text-warn">{say(differs)}</p>}
-          <RulebookNote org={me.org} />
+          <RulebookNote st={me.st} org={me.org} />
           {!ready(me.org.id) && <p className="text-[12px] text-warn">{say(TITLE_PASS_UI.yourCompanyIsnTVerified)}</p>}
           <div className="flex flex-wrap gap-2">
             <button disabled={!ok} onClick={() => setSign(true)} className={btn.primary}>{say(TITLE_PASS_UI.sign)}</button>

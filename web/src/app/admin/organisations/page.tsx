@@ -228,7 +228,7 @@ export default function Organisations() {
         <label className={label} htmlFor="o-why">{say(AD_ORGANISATIONS_UI.reason)}</label>
         <input id="o-why" value={why} onChange={(e) => setWhy(e.target.value)} className={field} placeholder={say(AD_ORGANISATIONS_UI.eGCommercialRegistrationExpired)} />
       </Modal>
-      <Modal open={!!crew} onClose={() => setCrew(null)} title={say(peopleAtWords(crew ? L(crew.short) : ""))}
+      <Modal open={!!crew} onClose={() => setCrew(null)} title={say(peopleAtWords(st, crew?.id ?? ""))}
         footer={<button onClick={() => setCrew(null)} className={btn.secondary}>{say(AD_ORGANISATIONS_UI.close)}</button>}>
         <ul className="divide-y divide-line text-[13px]">
           {crew && Object.values(st.people).filter((p) => p.org === crew.id && !p.left).map((p) => (

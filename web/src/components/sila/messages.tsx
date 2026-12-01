@@ -174,7 +174,6 @@ export function Thread({ me, other, person: asked, shipment, files, types, class
     .filter((m) => !to || !m.toPerson || (m.by === self && m.toPerson === to.id) || (m.by === to.id && m.toPerson === self));
   const unread = msgs.some((m) => m.to === me.org.id && !m.read);
   const oneFile = !!shipment && !general;
-  const toName = to ? L(to.name) : L(o?.short ?? { en: "", ar: "" });
 
   useEffect(() => { if (unread) readMessages({ org: me.org.id, person: self }, other, shipment, to?.id); }, [unread, me.org.id, self, other, shipment, to?.id]);
   useEffect(() => { const el = list.current; if (el) el.scrollTop = el.scrollHeight; }, [msgs.length, other, shipment]);
@@ -203,7 +202,7 @@ export function Thread({ me, other, person: asked, shipment, files, types, class
     <div className={cx("flex min-h-0 flex-col", className)}>
       {/* who at the company: one conversation each, read only by the two people in it */}
       {chips.length > 1 && (
-        <div className="scroll-row flex shrink-0 gap-1.5 overflow-x-auto border-b border-line px-3 py-2 sm:px-4" role="tablist" aria-label={say(peopleAtWords(name(o?.short)))}>
+        <div className="scroll-row flex shrink-0 gap-1.5 overflow-x-auto border-b border-line px-3 py-2 sm:px-4" role="tablist" aria-label={say(peopleAtWords(me.st, other))}>
           {chips.map((p) => (
             <button key={p.id} type="button" role="tab" aria-selected={p.id === to?.id} onClick={() => setChosen(p.id)}
               className={cx("flex shrink-0 items-center gap-2 rounded-full py-1 pe-3 ps-1 text-[12.5px] transition", p.id === to?.id ? "bg-ice-100 font-medium text-fg" : "text-muted hover:bg-surface-2")}>
@@ -218,8 +217,8 @@ export function Thread({ me, other, person: asked, shipment, files, types, class
         {msgs.length === 0 && (
           <div className="flex h-full flex-col items-center justify-center px-6 py-10 text-center">
             {to ? <Avatar id={to.id} name={to.name} className="size-12 text-[15px]" /> : o && <Avatar id={o.id} name={o.short} className="size-12 text-[15px]" />}
-            {shut ? <p className="mt-3 text-[14px] font-medium text-fg">{say(noMessagesWords(toName))}</p> : <>
-            <p className="mt-3 text-[14px] font-medium text-fg">{say(startWithWords(toName))}</p>
+            {shut ? <p className="mt-3 text-[14px] font-medium text-fg">{say(noMessagesWords(me.st, to?.id ?? "", other))}</p> : <>
+            <p className="mt-3 text-[14px] font-medium text-fg">{say(startWithWords(me.st, to?.id ?? "", other))}</p>
             {to && <p className="mt-0.5 text-[12.5px] text-muted">{[to.role && L(to.role), L(o?.short ?? { en: "", ar: "" })].filter(Boolean).join(" · ")}</p>}
             <p className="mt-1 max-w-xs text-[12.5px] text-muted">{say(MESSAGES_UI.documentsGoIntoTheFile)}</p></>}
           </div>
@@ -280,7 +279,7 @@ export function Thread({ me, other, person: asked, shipment, files, types, class
           )}
           <textarea ref={box} value={text} onChange={(e) => setText(e.target.value)} rows={1}
             onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send(); } }}
-            placeholder={say(messageToWords(toName))} aria-label={say(messageToWords(toName))} style={{ outline: "none" }}
+            placeholder={say(messageToWords(me.st, to?.id ?? "", other))} aria-label={say(messageToWords(me.st, to?.id ?? "", other))} style={{ outline: "none" }}
             className="block w-full resize-none bg-transparent px-3.5 pb-1 pt-2.5 text-[14px] text-fg outline-none placeholder:text-faint max-sm:text-[16px]" />
           <div className="flex items-center justify-between gap-2 px-1.5 pb-1.5">
             <LinkMenu files={openFiles} file={file} setFile={setFile} types={docTypes} setType={setType} oneFile={oneFile} />

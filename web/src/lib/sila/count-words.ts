@@ -11,7 +11,7 @@ export const openFilesWords = (n: number): Bi => countOf("openFile", n);
 export const sinceWords = (at: string): Bi => fragment(msg("countWords.sinceWords.1", { at: { date: at } }));
 export const dueOnWords = (at: string): Bi => fragment(msg("guide.guideItemLine.4", { dueAt: { date: at } }));
 /** A page of a long list: which rows, of how many. */
-export const pageRangeWords = (from: number, to: number, total: number): Bi => fragment(msg("countWords.pageRangeWords.1", { from: { code: `${from}` }, to: { code: `${to}` }, total: { code: `${total}` } }));
+export const pageRangeWords = (from: number, to: number, total: number): Bi => fragment(msg("countWords.pageRangeWords.1", { from: { n: from }, to: { n: to }, total: { n: total } }));
 /** A search's results. */
 export const matchesForWords = (n: number, q: string): Bi => fragment(msg("countWords.matchesForWords.1", { count: counted("match", n), q: { code: `${q}` } }));
 /** Files finished long ago, folded. */
@@ -21,7 +21,7 @@ export const stillOpenThingsWords = (n: number): Bi => renderBi(msg("count.still
 /** A list cut short, and how many more. */
 export const andMoreWords = (n: number): Bi => fragment(msg("countWords.andMoreWords.1", { n: { n: n } }));
 /** Questions still open, of all asked. */
-export const openOfWords = (open: number, total: number): Bi => fragment(msg("countWords.openOfWords.1", { open: { code: `${open}` }, total: { code: `${total}` } }));
+export const openOfWords = (open: number, total: number): Bi => fragment(msg("countWords.openOfWords.1", { open: { n: open }, total: { n: total } }));
 /** Checks that found nothing, folded (after others, or alone). */
 export const quietChecksWords = (n: number, more: boolean): Bi => more
   ? fragment(msg("countWords.quietChecksWords.1", { count: counted("moreCheck", n) }))

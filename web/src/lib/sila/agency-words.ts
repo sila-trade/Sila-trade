@@ -141,8 +141,7 @@ export function decisionRecordWords(st: Pick<State, "orgs">, s: Shipment, rec?: 
 }
 /** Who recorded a body's decision from its notice: the person, or its company where the reader doesn't see its people. */
 export const recordedByWords = (st: Pick<State, "people" | "orgs">, by: string, org: string): Bi => {
-  const n = st.people[by]?.name ?? st.orgs[org]?.short ?? NO_NAME;
-  return fragment(msg("agency.recordedByWords.1", { n: { text: n } }));
+  return fragment(msg("agency.recordedByWords.1", { n: { person: by, org } }), { st });
 };
 
 /** On an approval, for the importer and the broker: what the agency plans, the day expected, and its documents checked. */

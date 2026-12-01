@@ -83,7 +83,7 @@ export const packageIntroWords = (n: number): Bi => renderBi(msg("broker.package
 export const packageVerifyWords = (host: string): Bi => renderBi(msg("broker.packageVerifyWords.1", { host: { code: `${host}` } }));
 export const attachmentOfWords = (i: number, n: number): Bi => renderBi(msg("broker.attachmentOfWords.1", { i: { n: i }, n: { n: n } }));
 /** Who owes what was asked; what a client owes the brokerage; what its declarations stand at. */
-export const waitingOnWords = (org: string): Bi => renderBi(msg("broker.waitingOnWords.1", { same: { code: `${org}` } }));
+export const waitingOnWords = (st: Pick<State, "orgs">, org: string): Bi => renderBi(msg("broker.waitingOnWords.1", { same: { org } }), { st });
 export const youOweWords = (n: number): Bi => renderBi(msg("label.youOwe", { n: { n } }));
 export const stillNeededDocsWords = (n: number): Bi => fragment(msg("broker.stillNeededDocsWords.1", { count: counted("document", n) }));
 export const preparedApprovedWords = (prepared: number, approved: number): Bi => fragment(msg("broker.preparedApprovedWords.1", { prepared: { code: `${prepared}` }, approved: { code: `${approved}` } }));

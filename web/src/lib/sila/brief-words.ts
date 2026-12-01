@@ -2,7 +2,6 @@ import { countOf, msg, renderBi, fragment, edged } from "./msg";
 import type { Bi } from "../i18n";
 import type { BriefFigures } from "./brief";
 import { POSTS } from "./catalog";
-import { fmtHomeAt } from "../format";
 import type { Brief, State } from "./types";
 
 // What the integrity brief says to the head of a post (app/customs/brief/page.tsx): its summary, the hints under its
@@ -10,7 +9,6 @@ import type { Brief, State } from "./types";
 // sentence a screen shows from data is a function in the core, the screens lay it out).
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
-const money = (n: number): Bi => ({ en: fmtHomeAt(n, "en"), ar: fmtHomeAt(n, "ar") });
 // (a count after a preposition in Arabic: "بمتوسط يومين")
 const countAfter = (noun: Parameters<typeof countOf>[0], n: number): Bi => ({ en: countOf(noun, n).en, ar: countOf(noun, n, "of").ar });
 const files = (n: number) => countOf("file", n, "of");
@@ -33,7 +31,7 @@ export function briefSummaryWords(st: Pick<State, "orgs">, g: BriefFigures): Bi[
   const avg = g.noticeDays;
   out.push(renderBi(msg("brief.sentAhead", { when: { key: avg > 0 ? "before" : avg < 0 ? "after" : "on" }, days: { text: countAfter("day", Math.abs(avg)) } })));
   out.push(renderBi(msg("brief.caught", { problems: { text: countAfter("docProblem", g.caught) } })));
-  if (g.stake > 0) out.push(renderBi(msg("brief.stake", { money: { text: money(g.stake) }, files: { text: files(g.staked) }, decl: { docType: "EXPORTDECL" } })));
+  if (g.stake > 0) out.push(renderBi(msg("brief.stake", { money: { money: g.stake }, files: { text: files(g.staked) }, decl: { docType: "EXPORTDECL" } })));
   if (g.invoices > 0) out.push(renderBi(msg("brief.signedByVerified", { signed: { n: g.signedByVerified }, invoices: { n: g.invoices } })));
   const held = g.onHold.map((id) => st.orgs[id]).filter((o) => !!o);
   if (held.length) out.push(renderBi(msg("brief.onHold", { names: { list: held.map((o) => ({ text: o.short })), join: "bare" } })));
@@ -43,6 +41,6 @@ export function briefSummaryWords(st: Pick<State, "orgs">, g: BriefFigures): Bi[
 /** A month's brief as Sila kept it, in one line: files sent in, problems caught, duty at stake, the post, when made. */
 export function monthBriefWords(m: Pick<Brief, "figures" | "post" | "at">): Bi {
   const f = m.figures, post = POSTS[m.post]?.name ?? b(m.post, m.post);
-  const stake = f.stake > 0 ? edged(fragment(msg("brief.monthBriefWords.1", { stake: { text: money(f.stake) } })), " ", "") : b("", "");
+  const stake = f.stake > 0 ? edged(fragment(msg("brief.monthBriefWords.1", { stake: { money: f.stake } })), " ", "") : b("", "");
   return renderBi(msg("brief.line", { files: { n: f.files }, caught: { n: f.caught }, stake: { text: stake }, post: { text: post }, at: { date: m.at } }));
 }

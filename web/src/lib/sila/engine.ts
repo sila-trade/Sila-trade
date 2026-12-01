@@ -10,7 +10,7 @@ import { agencyName, agencyRef, barredBy, dutyLine, hasRate, type KwLine, lineNa
 import type { BlForm, BlKind, Check, ChecklistItem, Collection, Doc, DocType, Goods, ItemState, LedgerEvent, Line, Measure, Milestone, Mode, Org, Originals, Payment, Request, Rule, Shipment, Stage, State } from "./types";
 import { throughBanks } from "./types";
 import { listBi, lowerFirst, noStop, listIn, unitIn } from "../i18n";
-import { dayStart, fmtAmount, fmtHomeAt, fmtPrice, kwDay, kwDays, minorUnits } from "../format";
+import { dayStart, fmtAmount, fmtPrice, kwDay, kwDays, minorUnits } from "../format";
 import { authorityOf, BODY, BODY_BY_KGAC, type BodyId, bodyName, type Cite, cite, citeText, goodsOfNumber, isFoodBy, numbersOf } from "./law";
 import { agenciesNamed, type FileFacts, fileMeets, linesMeeting, meets, readsLines } from "./regulation/trigger";
 import { REQUIREMENTS, type Requirement } from "./regulation/requirements";
@@ -2514,7 +2514,7 @@ function originCheck(st: Pick<State, "docs" | "orgs">, s: Shipment, inv?: Doc): 
       const arab = originGroup(l.origin) === "arab" && coo.form !== "arab";
       const duty = Math.round(toKwd(l.value, l.currency ?? invoiceCurrency(st, s)) * stakeRate(st, s)({ ...l, origin: "" }) * 10) / 1000;
       return fragment(msg("engine.origin.leftOut", { goods: { text: l.desc }, land: { text: landIn(l.origin) }, form: { key: coo.form === "gcc" ? "gcc" : "arab" }, coo: { docType: "COO" }, arab: { key: arab ? "yes" : "no" },
-        priced: { key: duty ? "yes" : "no" }, due: { text: { en: fmtHomeAt(duty, "en", 0), ar: fmtHomeAt(duty, "ar", 0) } } }));
+        priced: { key: duty ? "yes" : "no" }, due: { money: duty, digits: 0 } }));
     });
     const more = left.length - each.length;
     return { key: "origin", label, state: "warn", docs: [coo.id],

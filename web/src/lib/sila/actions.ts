@@ -1,4 +1,4 @@
-import { fmtDate, fmtMoney, kwDay, kwDays, sentences } from "../format";
+import { fmtDate, kwDay, kwDays, sentences } from "../format";
 import { carriageName } from "./mode-words";
 import { billAmending, billDraftOpen, eblActive, eblLive } from "./bills";
 import { versionChanges } from "./doc-words";
@@ -5853,7 +5853,7 @@ export function recordDutyExempt(st: State, a: Actor, shipId: string, basis: Dut
   s.dutyExempt = { basis, ref: theirs, on: day, ...(cert ? { cert } : {}), codes, ...(basis === "repaired" ? { added } : {}), by: a.person, at: t };
   const n = s.lines.filter((l) => codes.includes(l.hs)).length;
   const under = cert ? fragment(msg("act.recordDutyExempt.1", { cert: { code: `${cert}` } })) : b("", "");
-  const what = basis === "repaired" ? renderBi(msg("dutyExempt.repairedValue", { amount: { text: b(fmtMoney(added!, invoiceCurrency(st, s), "en"), fmtMoney(added!, invoiceCurrency(st, s), "ar")) } })) : fragment(msg("act.exempt.ofLines", { n: { code: String(n) }, total: { n: s.lines.length } }));
+  const what = basis === "repaired" ? renderBi(msg("dutyExempt.repairedValue", { amount: { money: added!, currency: invoiceCurrency(st, s) } })) : fragment(msg("act.exempt.ofLines", { n: { code: String(n) }, total: { n: s.lines.length } }));
   addEvent(s, t, renderBi(msg("history.recordDutyExempt.1", { imp: { org: s.importer }, exemption: { text: x.name, noun: true }, theirs: { code: `${theirs}` }, under: { text: under }, what: { text: what } }), { st }), nameOf(st, a));
   audit(st, a, "trade", renderBi(msg("audit.recordDutyExempt.1", { exemption: { text: x.name, noun: true }, id: { code: `${s.id}` }, theirs: { code: `${refIn(theirs)}` } })));
   // the broker claims it on the declaration

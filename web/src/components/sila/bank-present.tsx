@@ -53,7 +53,7 @@ export function PresentToBank({ s, me, token, className, block }: { s: Shipment;
   const { L } = useT();
   const say = useSay();
   const [signing, setSigning] = useState(false);
-  const rulebookField = useRulebookField(me.org);
+  const rulebookField = useRulebookField(me.st, me.org);
   const st = me.st;
   // whether it shows, what it holds and what it says: the rules core decides (bank-card.ts presentCard)
   const m = (block?.card as ReturnType<typeof presentCard> | undefined) ?? presentCard(st, s, me.org.id, me.actor, new Date(clock()).toISOString());
@@ -65,7 +65,7 @@ export function PresentToBank({ s, me, token, className, block }: { s: Shipment;
   const ref = creditOf(st, s)?.ref;
   const eblDoc = ebl ? st.docs[ebl.doc] : undefined;
   // the signature accepts Sila's eBL Rulebook for the company too, once a version (eBL Rulebook, 2.2)
-  const termsLine = eblGoes && <RulebookNote org={me.org} className="mt-3 text-[12.5px] text-muted" />;
+  const termsLine = eblGoes && <RulebookNote st={me.st} org={me.org} className="mt-3 text-[12.5px] text-muted" />;
   // presented: where the bank stands on them, and the set itself
   if (set && w.presented) {
     return (

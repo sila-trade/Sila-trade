@@ -1,6 +1,5 @@
 import { counted, msg, renderBi, fragment } from "./msg";
 import { type Bi, listBi, noStop } from "../i18n";
-import { fmtHomeAt } from "../format";
 import { atCustoms } from "./policy";
 import { clock } from "./env";
 import { docOf, noticeDays, exportGaps, gateOf, goodsLines, invoiceCurrency, isOpen, land, originClaim, paidAtEntry, postNotice, shipped, shippedInvoice, stakeRate, withOrigin, CHECK, meant } from "./engine";
@@ -89,9 +88,7 @@ export function valueReview(st: State, s: Shipment) {
   const inv = docOf(st, s, "INV");
   if (!inv?.lines?.length) return undefined;
   const currency = invoiceCurrency(st, s), uplift = cifUplift(st, s), cv = customsValue(st, s);
-  const money = (x: number): Bi => ({ en: fmtHomeAt(x, "en", 2), ar: fmtHomeAt(x, "ar", 2) });
   // (duty at stake in whole dinars, as the card's heading says it: one figure on the screen)
-  const whole = (x: number): Bi => ({ en: fmtHomeAt(x, "en", 0), ar: fmtHomeAt(x, "ar", 0) });
   const exported = exportGaps(st, s);
   const priced = new Set(exported?.under.map((g) => g.hs) ?? []);
   const rateOf = stakeRate(st, s);
@@ -116,18 +113,18 @@ export function valueReview(st: State, s: Shipment) {
         const src = v.world ? fragment(msg("signals.valueReview.1", { from: { text: from } })) : from;
         // where it stands first, then the two prices it rests on; duty-free goods have no duty at stake however low
         const free = lineOf(l.hs)?.rate === 0 && v.ratio < LOOK_CLOSELY;
-        const at = renderBi(msg("signals.benchmark", { stand: { text: stand.word }, pct: { code: String(pct) }, declared: { text: money(v.declared) }, per: { text: v.per }, src: { text: src },
-          benchmark: { text: money(v.benchmark) }, years: { text: yearsSaid(v.years) }, free: { key: free ? "yes" : "no" } }));
+        const at = renderBi(msg("signals.benchmark", { stand: { text: stand.word }, pct: { code: String(pct) }, declared: { money: v.declared, digits: 2 }, per: { text: v.per }, src: { text: src },
+          benchmark: { money: v.benchmark, digits: 2 }, years: { text: yearsSaid(v.years) }, free: { key: free ? "yes" : "no" } }));
         // the export declaration, when it prices the line, gives the duty at stake instead
         const stake = state !== "ok" && !priced.has(hs6) && v.stake > 0 ? v.stake : undefined;
-        bench = { state, text: stake ? fragment(msg("signals.valueReview.3", { at: { text: at }, stake: { text: whole(stake) } })) : at, ...(stake ? { stake } : {}) };
+        bench = { state, text: stake ? fragment(msg("signals.valueReview.3", { at: { text: at }, stake: { money: stake, digits: 0 } })) : at, ...(stake ? { stake } : {}) };
       }
     }
     return { line: l, bench };
   });
   const exportStake = Math.round((exported?.under.reduce((a, g) => a + g.stake, 0) ?? 0) * 1000) / 1000;
   const exportFinding: ValueFinding = !exported ? { state: "none", text: b("Not on the file", "ليس في الملف") }
-    : exported.under.length ? { state: "bad", text: renderBi(msg("signals.underExport", { decl: { docType: "EXPORTDECL" }, number: { code: exported.doc.number ?? "" }, staked: { key: exportStake ? "yes" : "no" }, stake: { text: whole(exportStake) } })), ...(exportStake ? { stake: exportStake } : {}) }
+    : exported.under.length ? { state: "bad", text: renderBi(msg("signals.underExport", { decl: { docType: "EXPORTDECL" }, number: { code: exported.doc.number ?? "" }, staked: { key: exportStake ? "yes" : "no" }, stake: { money: exportStake, digits: 0 } })), ...(exportStake ? { stake: exportStake } : {}) }
       : { state: "ok", text: renderBi(msg("signals.valueReview.5", { number: { code: `${exported.doc.number}` } })) };
   const stake = Math.round((lines.reduce((a, x) => a + (x.bench.stake ?? 0), 0) + exportStake) * 1000) / 1000;
   return { lines, export: exportFinding, stake };
@@ -212,7 +209,7 @@ export function signalsOf(st: State, s: Shipment, now = clock()): Signal[] {
     const said = antiDumpingSaid(g.ad);
     const named = listBi(g.descs, { things: true });
     out.push({ key: `antidumping-${g.hs}`, level: "medium", why: b("Because a GCC anti-dumping duty in force covers these goods from this origin", "لأن رسماً خليجياً لمكافحة الإغراق سارياً يشمل هذه البضاعة من هذا المنشأ"),
-      text: fragment(msg("signals.signalsOf.4", { named: { text: named }, said: { text: said, noun: true }, priced: { key: due > 0 ? "yes" : "no" }, due: { text: { en: fmtHomeAt(due, "en", 0), ar: fmtHomeAt(due, "ar", 0) } } })),
+      text: fragment(msg("signals.signalsOf.4", { named: { text: named }, said: { text: said, noun: true }, priced: { key: due > 0 ? "yes" : "no" }, due: { money: due, digits: 0 } })),
       more: measureSaid(g.ad.measure!) });
   }
   // the invoice's values against Kuwait's imports of the same product from the same country, under the one level: the

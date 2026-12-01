@@ -142,7 +142,7 @@ function Editor({ s, st, org, person }: { s: Shipment; st: State; org: string; p
   const [kind, setKind] = useState<BlKind>(bl.kind ?? suggested);
   // issuing signs Sila's eBL Rulebook for the issuer's company too, once a version (eBL Rulebook, 2.2)
   const needsRulebook = !rulebookAccepted(st.orgs[org]);
-  const rulebookField = useRulebookField(st.orgs[org]);
+  const rulebookField = useRulebookField(st, st.orgs[org]);
   const [sign, setSign] = useState(false);
   const [saved, setSaved] = useState(false);
   // issuing before the shipper approved the draft: the issuer's call, recorded on the file
@@ -203,7 +203,7 @@ function Editor({ s, st, org, person }: { s: Shipment; st: State; org: string; p
               );
             })}
             {asksAgent && <div className="pt-2"><AgentPicker id="bl-agent" mode="sea" s={s} value={agent} onChange={setAgent} st={st} title={say(SEA_BILL_SCREEN.dischargeAgent)} /></div>}
-            {kind === "ebl" && <RulebookNote org={st.orgs[org]} className="pt-1 text-[12.5px] text-muted" />}
+            {kind === "ebl" && <RulebookNote st={st} org={st.orgs[org]} className="pt-1 text-[12.5px] text-muted" />}
             {/* the day the goods actually went on board: the draft's day was planned (UCP 600 Art. 20(a)(ii)) */}
             {!amending && <div className="pt-2"><label className={label} htmlFor="bl-onboard-at">{say(T_BL_SCREEN_UI.shippedOnBoard)}</label>
               <input id="bl-onboard-at" type="date" value={boardDay} onChange={(e) => setBoardDay(e.target.value)} className={field} /></div>}

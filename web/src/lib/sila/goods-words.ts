@@ -1,6 +1,5 @@
 import { edged, msg, renderBi, fragment } from "./msg";
 import { type Bi, isolate, lowerFirst, listBi } from "../i18n";
-import { fmtFils, fmtMoney } from "../format";
 import type { BlKind, Financing, Mode, Payment, Shipment, State } from "./types";
 import { financeable, throughBanks } from "./types";
 import { buyerCarries } from "./incoterms";
@@ -33,7 +32,7 @@ export const inPriceWords = (rule: string): Bi => fragment(msg("goods.goodsWaiti
 export const afterImportField: Bi = b("Duty and delivery after import included in the price, if the invoice shows them apart", "الرسوم والتوصيل بعد الاستيراد المشمولة في السعر، إن فصلتها الفاتورة");
 /** A D-term price's costs after import, shown apart on the invoice and taken off the customs value (value.ts afterImport). */
 export const afterImportWords = (a: { amount: number; currency: string }): { line: Bi; note: Bi } => ({
-  line: renderBi(msg("goods.afterImportOff", { amount: { text: { en: fmtMoney(a.amount, a.currency, "en"), ar: fmtMoney(a.amount, a.currency, "ar") } } })),
+  line: renderBi(msg("goods.afterImportOff", { amount: { money: a.amount, currency: a.currency } })),
   note: b("The duty and the delivery after import that the invoice shows apart are taken off the value. ", "وتُطرح من القيمة الرسوم والتوصيل بعد الاستيراد كما تبيّنها الفاتورة. ") });
 /** A line's code that isn't Kuwait's twelve digits, and a specific duty estimated at 5%. */
 export const shortCodeWords = (hs: string): Bi => renderBi(msg("goods.goodsWaitingWords.4", { length: { n: hs.length } }));
@@ -41,8 +40,8 @@ export const specificDutyWords = (note: string): Bi => renderBi(msg("goods.goods
 
 /** The duty a duty-free claim leaves at stake: not met (with why), or none once the certificate of origin backs it. */
 export const claimWords = (unbacked: number, problems?: Bi[]): Bi => problems
-  ? renderBi(msg("goods.claimNotMet", { problems: { list: problems.map((x) => ({ text: x })), join: "semi" }, amount: { text: { en: fmtFils(unbacked, "en"), ar: fmtFils(unbacked, "ar") } } }))
-  : edged(renderBi(msg("filing.duty.claim", { met: { key: "unshown" }, duty: { text: { en: fmtFils(unbacked, "en"), ar: fmtFils(unbacked, "ar") } }, coo: { docType: "COO" } })), "", ".");
+  ? renderBi(msg("goods.claimNotMet", { problems: { list: problems.map((x) => ({ text: x })), join: "semi" }, amount: { money: unbacked, fils: true } }))
+  : edged(renderBi(msg("filing.duty.claim", { met: { key: "unshown" }, duty: { money: unbacked, fils: true }, coo: { docType: "COO" } })), "", ".");
 
 /** The customs system's figure against Sila's estimate. `gap`: the share it differs by. */
 export const dutyGapWords = (gap: number): Bi => { const pct = Math.round(Math.abs(gap) * 100); return fragment(msg("goods.dutyGapWords.1", { gap: { key: (gap > 0) ? "yes" : "no" }, pct: { code: `${pct}` } })); };

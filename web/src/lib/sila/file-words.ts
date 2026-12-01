@@ -1,6 +1,6 @@
 import { countOf, msg, renderBi, counted, fragment } from "./msg";
 import { type Bi, listBi, upperFirst } from "../i18n";
-import { fmtFils, relDays } from "../format";
+import { relDays } from "../format";
 import { agencyWhen, forAgency } from "./agency";
 import { answersCall, bankCalls, creditConfirmed, creditOf } from "./bank";
 import { customsAt, DECL_STATE, incotermOf, itemsNamed, POSTS } from "./catalog";
@@ -150,8 +150,8 @@ export function overviewWords(st: Pick<State, "orgs" | "docs">, s: Shipment, org
 /** The duty as the file's estimate has it, where there is some: paid by the supplier under DDP, or the figure. None is
  * said as the declaration sheet says it, with its reason (filing.ts dutySaid). */
 export function dutyAboutWords({ kwd, inPrice }: { kwd: number; inPrice: boolean }): Bi {
-  const f = b(fmtFils(kwd, "en"), fmtFils(kwd, "ar"));
-  return inPrice ? fragment(msg("fileWords.dutyAboutWords.1", { f: { text: f } })) : fragment(msg("fileWords.dutyAboutWords.2", { f: { text: f } }));
+  const f = { money: kwd, fils: true as const };
+  return inPrice ? fragment(msg("fileWords.dutyAboutWords.1", { f })) : fragment(msg("fileWords.dutyAboutWords.2", { f }));
 }
 
 /**

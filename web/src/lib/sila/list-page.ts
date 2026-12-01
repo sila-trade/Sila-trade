@@ -108,7 +108,7 @@ function questionRow(st: State, { s, q }: Asked, org: string, gov: boolean) {
     about: q.type ? docOn(s, q.type, "short") : undefined,
     asker: gov ? undefined : q.org ? st.orgs[q.org]?.short : b("Customs", "الجمارك"),
     state: gov ? undefined : questionOpen(q) ? b("Open", "مفتوح") : b("Answered", "تمت الإجابة"),
-    waiting: gov || !owed ? undefined : item!.owner === org ? b("From you", "منكم") : b(waitingOnWords(st.orgs[item!.owner]?.short.en ?? "").en, waitingOnWords(st.orgs[item!.owner]?.short.ar ?? "").ar),
+    waiting: gov || !owed ? undefined : item!.owner === org ? b("From you", "منكم") : waitingOnWords(st, item!.owner),
     due: gov || !owed || !dueOf(item!) ? undefined : dueOnWords(dueOf(item!)!),
   };
 }

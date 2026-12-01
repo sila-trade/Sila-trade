@@ -1,4 +1,4 @@
-import { dateFormat, fmtDate, numberFormat } from "../format";
+import { dateFormat, fmtDate, fmtFils, fmtHomeAt, fmtMoney, numberFormat } from "../format";
 import { type Bi, type Lang, arFem, listIn, lowerFirst, owns, tidy } from "../i18n";
 import { customsAt, docNamed, docOn, type OnFile } from "./catalog";
 import { HOME } from "./home";
@@ -30,7 +30,10 @@ export type RefOf = {
    * supplier", a message of the catalogue's parts) */
   org: { org: string; owns?: true; role?: true; or?: Msg };
   /** `or`: the part the person plays, from the catalogue, where none is named yet ("the broker") */
-  person: { person: string; or?: Msg };
+  person: { person: string; or?: Msg; org?: string };
+  /** an amount: with `currency`, as documents write it ("USD 12,400.50"); without, in the home currency, in fils
+   * (`fils`) or to `digits` decimals ("KWD 1,234") */
+  money: { money: number; currency?: string; digits?: number; fils?: true };
   /** a day (`year: false`: without its year, for a date this season); none yet (`date` unset) chooses `none` */
   date: { date: string | undefined; year?: false };
   n: { n: number };
@@ -173,9 +176,14 @@ function argOf(kind: MsgKind, r: Ref, lang: Lang, ctx: MsgCtx): MsgArg {
       return { text, key: ctx.viewer === x.org ? "you" : "other" };
     }
     case "person": {
-      const x = r as RefOf["person"], name = ctx.st?.people?.[x.person]?.name[lang];
+      // (`org`: the person's company, named where the person isn't known to the reader)
+      const x = r as RefOf["person"], name = ctx.st?.people?.[x.person]?.name[lang] ?? (x.org ? ctx.st?.orgs[x.org]?.short[lang] : undefined);
       if (!name && x.or) { const or = x.or; return { text: (start) => render(or, lang, ctx, start) }; }
       return name ?? "—";
+    }
+    case "money": {
+      const x = r as RefOf["money"];
+      return "currency" in x ? fmtMoney(x.money, x.currency, lang) : x.fils ? fmtFils(x.money, lang) : fmtHomeAt(x.money, lang, x.digits);
     }
     case "date": {
       const x = r as RefOf["date"];
@@ -211,6 +219,6 @@ function argOf(kind: MsgKind, r: Ref, lang: Lang, ctx: MsgCtx): MsgArg {
   }
 }
 /** an item of a list: its kind from its shape */
-const kindOf = (r: Ref): MsgKind => ("doc" in r ? "doc" : "docType" in r ? "docType" : "row" in r ? "row" : "org" in r ? "org" : "person" in r ? "person" : "date" in r ? "date" : "n" in r ? "n"
+const kindOf = (r: Ref): MsgKind => ("doc" in r ? "doc" : "docType" in r ? "docType" : "row" in r ? "row" : "org" in r ? "org" : "person" in r ? "person" : "money" in r ? "money" : "date" in r ? "date" : "n" in r ? "n"
   : "code" in r ? "code" : "key" in r ? "key" : "text" in r ? "text" : "msg" in r ? "msg" : "list");
 const textOf = (a: MsgArg, start: boolean) => (typeof a === "object" ? (typeof a.text === "function" ? a.text(start) : a.text) : String(a));

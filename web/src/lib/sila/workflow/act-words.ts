@@ -226,8 +226,8 @@ const ACT_BODY: Record<string, (st: St, s: Shipment, now: number) => Msg | Msg[]
     return msg("plan.release.marked", { lc: { key: s.payment === "lc" ? "yes" : "no" }, day: { date: said.on ?? said.at }, ref: { code: said.ref ?? "" },
       release: { msg: held ? msg("lead.planOf.360") : s.payment === "lc" ? msg("lead.planOf.372") : msg("lead.planOf.361") }, goods: { key: !goods ? "no" : held ? "held" : "yes" } }); },
   // (the broker files the approved declaration: who approved it and when, and that the importer marks the goods released)
-  "declaration.file": (st, s) => { const d = declarationOf(s), who = d.approvedBy ? (st as Partial<Pick<State, "people">>).people?.[d.approvedBy]?.name : undefined;
-    return msg("lead.planOf.488", { by: { text: who ?? st.orgs?.[s.broker ?? ""]?.short ?? { en: "", ar: "" } }, on: { date: d.approvedAt }, name: { org: s.importer } }); },
+  "declaration.file": (_st, s) => { const d = declarationOf(s);
+    return msg("lead.planOf.488", { by: { person: d.approvedBy ?? "", org: s.broker ?? "" }, on: { date: d.approvedAt }, name: { org: s.importer } }); },
   // (the originals on paper, by courier or with the truck: what they are, and who acts on one of them; manual run 9, M134)
   "originals.send": (st, s) => { const o = originalsOwed(st, s); if (!o) return undefined;
     const what = originalsWhat(s, o), one = !o.bills && o.certs.length === 1;

@@ -13,7 +13,7 @@
  * where there is none), n (a count), code (a number or reference, as written), key (a choice's key), text (words a
  * person typed), msg (another message), list (of any of these).
  */
-export type MsgKind = "doc" | "docType" | "row" | "org" | "person" | "date" | "n" | "code" | "key" | "text" | "msg" | "list";
+export type MsgKind = "doc" | "docType" | "row" | "money" | "org" | "person" | "date" | "n" | "code" | "key" | "text" | "msg" | "list";
 export type MsgEntry = { en: string; ar: string; p?: Record<string, MsgKind>; note?: string; /** moved as written: its values still carry words made in code */ moved?: true };
 
 export const MESSAGES = {
@@ -578,7 +578,7 @@ export const MESSAGES = {
   "notice.endMandate.4": { en: "Its files not yet declared are no longer with you.", ar: "لم تعد ملفاته التي لم يُقدَّم بيانها بعد معكم." },
   "notice.brokerOff.1": { en: "Choose a broker for {file}", ar: "اختاروا مخلّصاً للملف {file}", p: { file: "code" } },
   "notice.brokerOff.2": { en: "{broker} appointment ended", ar: "انتهى تفويض {broker}", p: { broker: "org" } },
-  "dutyExempt.repairedValue": { en: "duty only on the value the repair added, {amount}", ar: "الرسوم على ما أضافه الإصلاح فقط، {amount}", p: { amount: "text" } },
+  "dutyExempt.repairedValue": { en: "duty only on the value the repair added, {amount}", ar: "الرسوم على ما أضافه الإصلاح فقط، {amount}", p: { amount: "money" } },
   "notice.recordDutyExempt.1": { en: "{imp} recorded {exemption} · {file}", ar: "سجّل المستورد {imp} {exemption} · {file}", p: { imp: "org", exemption: "text", file: "code" }, moved: true },
   "notice.claimAccount.1": { en: "New verification to review", ar: "توثيق جديد للمراجعة" },
   "notice.claimAccount.2": { en: "{short} finished sign-up from a request link", ar: "اكتمل تسجيل {short} من رابط طلب", p: { short: "text" } },
@@ -840,7 +840,7 @@ export const MESSAGES = {
   "lead.planOf.483": { en: "Mark as released", ar: "سجّلوا الإفراج" },
   "lead.planOf.484": { en: "Filed in the customs system", ar: "قُدّم في النظام الجمركي" },
   "lead.planOf.485": { en: "Temporary declaration {no}{at, select, none {} other { on {at}}}. {name} marks the goods released once customs releases them.", ar: "البيان المؤقت {no}{at, select, none {} other { في {at}}}. ويسجّل {name} الإفراج حين تفرج الجمارك عن البضاعة.", p: { no: "code", at: "date", name: "org" } },
-  "lead.planOf.488": { en: "{by} approved it{on, select, none {} other { on {on}}}. Enter it in the customs system from the declaration sheet. {name} marks the goods released once customs releases them.", ar: "اعتُمد{on, select, none {} other { في {on}}} بتوقيع {by}. أدخلوه في النظام الجمركي من ورقة البيان، ويسجّل {name} الإفراج حين تفرج الجمارك عن البضاعة.", p: { by: "text", on: "date", name: "org" }, moved: true },
+  "lead.planOf.488": { en: "{by} approved it{on, select, none {} other { on {on}}}. Enter it in the customs system from the declaration sheet. {name} marks the goods released once customs releases them.", ar: "اعتُمد{on, select, none {} other { في {on}}} بتوقيع {by}. أدخلوه في النظام الجمركي من ورقة البيان، ويسجّل {name} الإفراج حين تفرج الجمارك عن البضاعة.", p: { by: "person", on: "date", name: "org" } },
   "lead.planOf.491": { en: "Declaration approved", ar: "اعتُمد البيان" },
   "lead.planOf.508": { en: "Waiting for Sila to check {owns} broker licence", ar: "بانتظار تحقق صلة من رخصة {owns} للتخليص الجمركي", p: { owns: "text" }, moved: true },
   "lead.planOf.509": { en: "Record a broker licence on your team", ar: "سجّلوا رخصة تخليص جمركي في فريقكم" },
@@ -1897,13 +1897,13 @@ export const MESSAGES = {
   "request.invite": { en: "{as, select, appointed {{named, select, yes {Hello {to},} other {Hello,}} {by} has appointed you as its customs broker on Sila. Register from this link to accept:} broker {{named, select, yes {Hello {to},} other {Hello,}} {by} invites you to Sila as its customs broker. Register from this link:} other {Hello {to}, {by} invites you to Sila to appoint it as your customs broker. Register from this link:}}", ar: "{as, select, appointed {{named, select, yes {مرحباً {to}،} other {مرحباً،}} فوّضكم المستورد {by} مخلّصاً جمركياً له في صلة. سجّلوا من هذا الرابط لقبول التفويض:} broker {{named, select, yes {مرحباً {to}،} other {مرحباً،}} يدعوكم المستورد {by} إلى صلة مخلّصاً جمركياً له. سجّلوا من هذا الرابط:} other {مرحباً {to}، يدعوكم {by} إلى صلة لتفويضه مخلّصاً جمركياً لكم. سجّلوا من هذا الرابط:}}", p: { as: "key", named: "key", to: "text", by: "text" } },
   "filing.origin.byItem": { en: "By item: {cs}", ar: "حسب البند: {cs}", p: { cs: "list" } },
   "filing.value.partOf": { en: "{part}, this partial shipment's part of {whole}", ar: "{part}، جزء هذه الشحنة الجزئية من {whole}", p: { part: "code", whole: "code" } },
-  "filing.cif": { en: "{value}{freight, select, without { without the freight} other {}}{after, select, apart {, without the duty and delivery after import the invoice shows apart ({apart})} ddp {, the DDP price with Kuwait's duty and delivery after import in it: declare it without them where the invoice shows them apart} other {}}", ar: "{value}{freight, select, without { دون أجور الشحن} other {}}{after, select, apart {، دون الرسوم والتوصيل بعد الاستيراد كما تبيّنها الفاتورة ({apart})} ddp {، سعر DDP شاملاً الرسوم الكويتية والتوصيل بعد الاستيراد: يُصرَّح بها دونهما متى فصلتهما الفاتورة} other {}}", p: { value: "text", freight: "key", after: "key", apart: "text" } },
-  "filing.exempt.added": { en: "value added {amount}", ar: "القيمة المضافة {amount}", p: { amount: "code" } },
+  "filing.cif": { en: "{value}{freight, select, without { without the freight} other {}}{after, select, apart {, without the duty and delivery after import the invoice shows apart ({apart})} ddp {, the DDP price with Kuwait's duty and delivery after import in it: declare it without them where the invoice shows them apart} other {}}", ar: "{value}{freight, select, without { دون أجور الشحن} other {}}{after, select, apart {، دون الرسوم والتوصيل بعد الاستيراد كما تبيّنها الفاتورة ({apart})} ddp {، سعر DDP شاملاً الرسوم الكويتية والتوصيل بعد الاستيراد: يُصرَّح بها دونهما متى فصلتهما الفاتورة} other {}}", p: { value: "money", freight: "key", after: "key", apart: "money" } },
+  "filing.exempt.added": { en: "value added {amount}", ar: "القيمة المضافة {amount}", p: { amount: "money" } },
   "filing.gaps.at": { en: "{at, select, every {every item's {words}} items {the {words} of items {nums}} other {item {nums}'s {words}}}", ar: "{at, select, every {{words} لكل البنود} items {{words} للبنود {nums}} other {{words} للبند {nums}}}", p: { at: "key", words: "text", nums: "list" } },
-  "filing.duty.samples": { en: "None if customs grants the commercial samples exemption (GCC Common Customs Law Art. 104 bis). {duty} otherwise", ar: "لا رسوم إن منحت الجمارك إعفاء العينات التجارية (قانون الجمارك الموحد، المادة 104 مكرر)، و{duty} دونه", p: { duty: "text" } },
-  "filing.duty.repaired": { en: "{duty}, on the value the repair added ({named} {ref})", ar: "{duty}، على ما أضافه الإصلاح من قيمة ({named} {ref})", p: { duty: "text", named: "text", ref: "code" } },
-  "filing.duty.exemptLeftOut": { en: "{duty}, the lines exempt under {named} {ref} left out", ar: "{duty}، دون البنود المعفاة بموجب {named} {ref}", p: { duty: "text", named: "text", ref: "code" } },
-  "filing.duty.claim": { en: "{met, select, fail {About {duty}: the duty-free claim isn't met} other {None once the {coo} backs the duty-free claim. About {duty} otherwise}}", ar: "{met, select, fail {نحو {duty}: لم يثبت الإعفاء} other {لا رسوم بعد أن تثبت {coo} الإعفاء، ونحو {duty} دونها}}", p: { met: "key", duty: "text", coo: "docType" } },
+  "filing.duty.samples": { en: "None if customs grants the commercial samples exemption (GCC Common Customs Law Art. 104 bis). {duty} otherwise", ar: "لا رسوم إن منحت الجمارك إعفاء العينات التجارية (قانون الجمارك الموحد، المادة 104 مكرر)، و{duty} دونه", p: { duty: "money" } },
+  "filing.duty.repaired": { en: "{duty}, on the value the repair added ({named} {ref})", ar: "{duty}، على ما أضافه الإصلاح من قيمة ({named} {ref})", p: { duty: "money", named: "text", ref: "code" } },
+  "filing.duty.exemptLeftOut": { en: "{duty}, the lines exempt under {named} {ref} left out", ar: "{duty}، دون البنود المعفاة بموجب {named} {ref}", p: { duty: "money", named: "text", ref: "code" } },
+  "filing.duty.claim": { en: "{met, select, fail {About {duty}: the duty-free claim isn't met} other {None once the {coo} backs the duty-free claim. About {duty} otherwise}}", ar: "{met, select, fail {نحو {duty}: لم يثبت الإعفاء} other {لا رسوم بعد أن تثبت {coo} الإعفاء، ونحو {duty} دونها}}", p: { met: "key", duty: "money", coo: "docType" } },
   "engine.lawBars.1": { en: "The invoice gives no year of manufacture for line {unknown}", ar: "لا تذكر الفاتورة سنة الصنع للبند {unknown}", p: { unknown: "code" } },
   "engine.runChecks.1": { en: "Lines total {currency} {sum}", ar: "مجموع البنود {currency} {sum}", p: { currency: "code", sum: "code" } },
   "engine.runChecks.2": { en: "Invoice {number}: {said}", ar: "الفاتورة {number}: {said}", p: { number: "code", said: "text" } },
@@ -2018,8 +2018,8 @@ export const MESSAGES = {
   "fileWords.overviewWords.4": { en: "{seller} accepted it with its first document · {at}", ar: "قبِله المورد ⁨{seller}⁩ بأول مستند أرسله · {at}", p: { seller: "org", at: "date" } },
   "fileWords.overviewWords.5": { en: "{seller} accepted it · {at}", ar: "قبِله المورد ⁨{seller}⁩ · {at}", p: { seller: "org", at: "date" } },
   "fileWords.overviewWords.6": { en: "Change to the order, waiting for {seller} to accept it · {at}", ar: "تغيير في الطلب بانتظار قبول {seller} · {at}", p: { seller: "org", at: "date" } },
-  "fileWords.dutyAboutWords.1": { en: "about {f}, paid by the supplier under DDP", ar: "نحو {f}، يدفعها المورد بموجب DDP", p: { f: "text" }, moved: true },
-  "fileWords.dutyAboutWords.2": { en: "about {f}", ar: "نحو {f}", p: { f: "text" }, moved: true },
+  "fileWords.dutyAboutWords.1": { en: "about {f}, paid by the supplier under DDP", ar: "نحو {f}، يدفعها المورد بموجب DDP", p: { f: "money" } },
+  "fileWords.dutyAboutWords.2": { en: "about {f}", ar: "نحو {f}", p: { f: "money" } },
   "fileWords.brokerLineWords.1": { en: "{awaited}, asked", ar: "{awaited}، طُلب", p: { awaited: "org" } },
   "fileWords.brokerLineWords.2": { en: "{awaited}, registered: sign its appointment", ar: "{awaited}، سجّل: وقّعوا تفويضه", p: { awaited: "org" } },
   "fileWords.brokerLineWords.3": { en: "{awaited}, invited: waiting for it to register", ar: "{awaited}، مدعو: بانتظار تسجيله", p: { awaited: "org" } },
@@ -2400,7 +2400,7 @@ export const MESSAGES = {
   "sheetWords.sheetWords.25": { en: "Ask {agentName} for it", ar: "اطلبوه من {agentName}", p: { agentName: "org" } },
 
   // ---------------------------------------------------------------- plan.ts, as it says each
-  "lead.planFor.3": { en: "The goods are {bank}'s until it sells them to you under its Murabaha: don't use or sell them before.", ar: "البضاعة ملك {bank} حتى يبيعها لكم مرابحةً: لا تتصرفوا فيها قبل ذلك.", p: { bank: "code" }, moved: true },
+  "lead.planFor.3": { en: "The goods are {bank} until it sells them to you under its Murabaha: don't use or sell them before.", ar: "البضاعة ملك {bank} حتى يبيعها لكم مرابحةً: لا تتصرفوا فيها قبل ذلك.", p: { bank: "org" } },
   "lead.planOf.830": { en: "\"{reason}\"", ar: "«{reason}»", p: { reason: "code" } },
   "lead.planOf.831": { en: "By {answerBy}.", ar: "بحلول {answerBy}.", p: { answerBy: "date" } },
   "lead.planOf.835": { en: "The bank accepted your waiver and honours the documents{ref}.", ar: "قبل البنك تنازلكم ويسدّد قيمة المستندات{ref}.", p: { ref: "code" } },
@@ -2569,7 +2569,7 @@ export const MESSAGES = {
   "engine.containerNos": { en: "{n, plural, one {container} other {containers}} {boxes}", ar: "{n, plural, zero {الحاويات} one {الحاوية} two {الحاويتان} few {الحاويات} many {الحاويات} other {الحاويات}} {boxes}", p: { n: "n", boxes: "list" } },
   "engine.origin.leftOut": { en: "{goods}, of {land}, isn't on the {form, select, gcc {GCC certificate} other {Arab certificate}}: no {coo} on the file covers it{arab, select, yes { (duty-free under GAFTA needs an Arab {coo})} other {}}{priced, select, yes {; about {due} duty without one} other {}}",
     ar: "{goods}، منشؤها {land}، ليست في {form, select, gcc {الشهادة الخليجية} other {الشهادة العربية}}: لا تغطيها {coo, select, other {شهادة منشأ}} في الملف{arab, select, yes { (الإعفاء ضمن منطقة التجارة الحرة العربية يحتاج {coo, select, other {شهادة منشأ عربية}})} other {}}{priced, select, yes {؛ نحو {due} رسوماً دونها} other {}}",
-    p: { goods: "text", land: "text", form: "key", coo: "docType", arab: "key", priced: "key", due: "text" },
+    p: { goods: "text", land: "text", form: "key", coo: "docType", arab: "key", priced: "key", due: "money" },
     note: "Goods a GCC or Arab certificate of origin leaves out, of another origin: the certificate in general, never as the file names its own (docOn), as no certificate covers them." },
   "engine.linesTotal": { en: "Lines total {sum} but the invoice says {total}", ar: "مجموع البنود {sum} والفاتورة تذكر {total}", p: { sum: "code", total: "code" } },
   "engine.licenceRunsOut": { en: "{licence} {number} {ran, select, yes {ran out} other {runs out}} on {date}{before, select, yes {, before the goods arrive} other {}}: {importer} renews it on its account", ar: "{licence} {number} {ran, select, yes {انتهت} other {تنتهي}} في {date}{before, select, yes {، قبل وصول البضاعة} other {}}: {importer} يجدّدها في حسابه", p: { licence: "docType", number: "code", ran: "key", date: "date", before: "key", importer: "org" } },
@@ -2704,7 +2704,7 @@ export const MESSAGES = {
   "brief.reviewedOf": { en: "{reviewed} of {of, plural, one {# current file} other {# current files}}", ar: "{reviewed} من {of, plural, zero {# ملفات حالية} one {ملف حالي واحد} two {ملفين حاليين} few {# ملفات حالية} many {# ملفاً حالياً} other {# ملف حالي}}", p: { reviewed: "n", of: "n" } },
   "brief.sentAhead": { en: "Files were sent {when, select, before {{days} before arrival} after {{days} after arrival} other {on the day of arrival}} on average.", ar: "{when, select, before {أُرسلت الملفات قبل الوصول بمتوسط {days}} after {أُرسلت الملفات بعد الوصول بمتوسط {days}} other {أُرسلت الملفات في يوم الوصول في المتوسط}}.", p: { when: "key", days: "text" } },
   "brief.caught": { en: "The checks found {problems} before declaration.", ar: "كشفت الفحوص قبل البيان عن {problems}.", p: { problems: "text" } },
-  "brief.stake": { en: "About {money} of duty rests on {files}: invoice values well under Kuwait's imports of the same goods (UN Comtrade) or under the {decl}, and duty-free origins the certificate doesn't back.", ar: "نحو {money} من الرسوم في {files}: قيم فواتير دون واردات الكويت من السلع نفسها بكثير (UN Comtrade) أو دون {decl}، ومنشأ معفى لا تُثبته الشهادة.", p: { money: "text", files: "text", decl: "docType" } },
+  "brief.stake": { en: "About {money} of duty rests on {files}: invoice values well under Kuwait's imports of the same goods (UN Comtrade) or under the {decl}, and duty-free origins the certificate doesn't back.", ar: "نحو {money} من الرسوم في {files}: قيم فواتير دون واردات الكويت من السلع نفسها بكثير (UN Comtrade) أو دون {decl}، ومنشأ معفى لا تُثبته الشهادة.", p: { money: "money", files: "text", decl: "docType" } },
   "brief.signedByVerified": { en: "{signed} of {invoices, plural, one {# invoice} other {# invoices}} {signed, plural, one {was} other {were}} signed by a verified exporter.", ar: "{signed} من {invoices, plural, zero {# فواتير} one {فاتورة واحدة} two {فاتورتين} few {# فواتير} many {# فاتورة} other {# فاتورة}} وقّعها مصدّر موثّق.", p: { signed: "n", invoices: "n" } },
   "brief.onHold": { en: "Verification on hold: {names}, after a change Sila is checking again.", ar: "التوثيق معلّق: {names}، بعد تغيير تعيد صلة التحقق منه.", p: { names: "list" } },
   "bankRules.partials.refused": { en: "{ref} doesn't allow partial shipments (field {field}), and is also drawn on {files}", ar: "لا يجيز {ref} الشحن الجزئي (الحقل {field})، ويُسحب منه أيضاً على {files}", p: { ref: "code", field: "code", files: "list" } },
@@ -2730,8 +2730,8 @@ export const MESSAGES = {
   "docWords.amendment.pending": { en: "{you, select, yes {Amendment {no} waits for your answer} other {Amendment {no} with the beneficiary to accept or reject}}", ar: "{you, select, yes {التعديل {no} بانتظار ردكم} other {التعديل {no} لدى المستفيد ليقبله أو يرفضه}}", p: { no: "code", you: "key" } },
   "docWords.amendment.accepted": { en: "{you, select, yes {You accepted amendment {no}} other {Amendment {no} accepted by the beneficiary}}{at, select, none {} other { on {at}}}", ar: "{you, select, yes {قبلتم التعديل {no}} other {قبل المستفيد التعديل {no}}}{at, select, none {} other { في {at}}}", p: { no: "code", you: "key", at: "date" } },
   "docWords.amendment.rejected": { en: "{you, select, yes {You rejected amendment {no}} other {Amendment {no} rejected by the beneficiary}}{at, select, none {} other { on {at}}}; the credit stands as it was", ar: "{you, select, yes {رفضتم التعديل {no}} other {رفض المستفيد التعديل {no}}}{at, select, none {} other { في {at}}}، ويبقى الاعتماد كما كان", p: { no: "code", you: "key", at: "date" } },
-  "goods.afterImportOff": { en: "Duty and delivery after import, taken off · {amount}", ar: "الرسوم والتوصيل بعد الاستيراد، تُطرح · {amount}", p: { amount: "text" } },
-  "goods.claimNotMet": { en: "The duty-free claim isn't met ({problems}): about {amount} at the tariff's rates.", ar: "لم يثبت الإعفاء ({problems}): نحو {amount} بأسعار التعرفة.", p: { problems: "list", amount: "text" } },
+  "goods.afterImportOff": { en: "Duty and delivery after import, taken off · {amount}", ar: "الرسوم والتوصيل بعد الاستيراد، تُطرح · {amount}", p: { amount: "money" } },
+  "goods.claimNotMet": { en: "The duty-free claim isn't met ({problems}): about {amount} at the tariff's rates.", ar: "لم يثبت الإعفاء ({problems}): نحو {amount} بأسعار التعرفة.", p: { problems: "list", amount: "money" } },
   "goods.signing": { en: "You sign {broker} appointment. Once it accepts, it gets your company papers and this file.", ar: "توقّعون تفويض {broker}، وعند قبوله تصله أوراق شركتكم وهذا الملف.", p: { broker: "text" } },
   "goods.carryingOn": { en: "Carrying on with the shipment you started: {chosen}.", ar: "متابعة الشحنة التي بدأتموها: {chosen}.", p: { chosen: "list" } },
   "engine.health.pass": { en: "{number}{has, select, yes {: batches {batches}} other {}}{left, select, yes {; issued before the goods left} other {}}", ar: "{number}{has, select, yes {: التشغيلات {batches}} other {}}{left, select, yes {؛ صدرت قبل خروج البضاعة} other {}}", p: { number: "code", has: "key", batches: "list", left: "key" } },
@@ -2774,7 +2774,7 @@ export const MESSAGES = {
   "agency.agencyViewWords.1": { en: "Filed in the customs system as {filed}", ar: "قُدّم في النظام الجمركي برقم {filed}", p: { filed: "code" } },
   "agency.agencyViewWords.2": { en: "Arrived on {d}", ar: "وصلت في {d}", p: { d: "date" } },
   "agency.agencyViewWords.3": { en: "Arrives on {d}", ar: "تصل في {d}", p: { d: "date" } },
-  "agency.recordedByWords.1": { en: "recorded by {n}", ar: "سجّله {n}", p: { n: "text" }, moved: true },
+  "agency.recordedByWords.1": { en: "recorded by {n}", ar: "سجّله {n}", p: { n: "person" } },
   "agency.refusalRecordWords.1": { en: "A refusal goes on {exp} record. Two refusals make its food high risk.", ar: "يُسجَّل الرفض في سجل {exp}. ورفضان يجعلان أغذيته عالية الخطورة.", p: { exp: "org" } },
   "agency.refusalRecordWords.2": { en: "A refusal goes on {exp} record, shown on its next files.", ar: "يُسجَّل الرفض في سجل {exp}، ويظهر في ملفاته التالية.", p: { exp: "org" } },
   "agency.liftedWords.1": { en: "lifted {at}", ar: "رُفع {at}", p: { at: "date" } },
@@ -2942,7 +2942,7 @@ export const MESSAGES = {
   "broker.printoutWords.1": { en: "Printout: {same}", ar: "المطبوع: {same}", p: { same: "code" }, moved: true },
   "broker.packageVerifyWords.1": { en: "Each document is signed by the company that sent it and can be verified at {host} by its number or verification code. The cross-checks compare the documents with each other. They do not certify compliance.", ar: "كل مستند موقّع من الشركة التي أرسلته، ويمكن التحقق منه على {host} برقمه أو رمز التحقق. وتقارن المطابقات المستندات ببعضها، ولا تشهد بالمطابقة للقواعد.", p: { host: "code" } },
   "broker.attachmentOfWords.1": { en: "Attachment {i} of {n}", ar: "المرفق {i} من {n}", p: { i: "n", n: "n" } },
-  "broker.waitingOnWords.1": { en: "Waiting on {same}", ar: "بانتظار {same}", p: { same: "code" }, moved: true },
+  "broker.waitingOnWords.1": { en: "Waiting on {same}", ar: "بانتظار {same}", p: { same: "org" } },
   "broker.stillNeededDocsWords.1": { en: "{count} still needed", ar: "مطلوب بعد: {count}", p: { count: "msg" } },
   "broker.preparedApprovedWords.1": { en: "{prepared} prepared · {approved} approved", ar: "{prepared} معدّة · {approved} معتمدة", p: { prepared: "code", approved: "code" }, moved: true },
   "broker.brokerNextStep.1": { en: "Filed · {tempNo} · mark it released once customs releases it", ar: "قُدّم · {tempNo} · سجّلوا الإفراج حين تفرج الجمارك عنه", p: { tempNo: "code" } },
@@ -2976,12 +2976,12 @@ export const MESSAGES = {
 
   // ---------------------------------------------------------------- signals.ts, as it says each
   "signals.valueReview.1": { en: "all countries (none priced from {from})", ar: "جميع الدول (لا أسعار من {from})", p: { from: "text" }, moved: true },
-  "signals.valueReview.3": { en: "{at}. About {stake} of duty at stake", ar: "{at}. نحو {stake} من الرسوم معرّضة للخطر", p: { at: "text", stake: "text" }, moved: true },
+  "signals.valueReview.3": { en: "{at}. About {stake} of duty at stake", ar: "{at}. نحو {stake} من الرسوم معرّضة للخطر", p: { at: "text", stake: "money" }, moved: true },
   "signals.valueReview.5": { en: "Matches the invoice ({number})", ar: "يطابق الفاتورة ({number})", p: { number: "code" } },
   "signals.signalsOf.1": { en: "Because {o} has suspended these imports", ar: "لأن {o} أوقفت هذه الواردات", p: { o: "text" }, moved: true },
   "signals.signalsOf.2": { en: "{o} measure {ref}: {t}", ar: "إجراء {o} {ref}: {t}", p: { o: "org", ref: "code", t: "text" }, moved: true },
   "signals.signalsOf.3": { en: "{exp}, the supplier: {text}{sure}", ar: "{exp}، المورد: {text}{sure}", p: { exp: "text", text: "text", sure: "text" }, moved: true },
-  "signals.signalsOf.4": { en: "{named}: {said}{priced, select, yes {. About {due}} other {}}", ar: "{named}: {said}{priced, select, yes {. نحو {due}} other {}}", p: { named: "text", said: "text", priced: "key", due: "text" } },
+  "signals.signalsOf.4": { en: "{named}: {said}{priced, select, yes {. About {due}} other {}}", ar: "{named}: {said}{priced, select, yes {. نحو {due}} other {}}", p: { named: "text", said: "text", priced: "key", due: "money" } },
   "kyb.usLists": { en: "the US {lists}", ar: "{lists}", p: { lists: "list" } },
   "kyb.usList": { en: "{the, select, yes {the {name}} other {{name}}}", ar: "{name} الأمريكية", p: { the: "key", name: "text" } },
   "act.handOver.line": { en: "{some, select, yes {{docs} of them} other {All of them}}, as {from} gives them over", ar: "{some, select, yes {{docs} منها} other {كلها}}، كما يسلّمها {from}", p: { some: "key", docs: "text", from: "org" } },
@@ -3071,7 +3071,7 @@ export const MESSAGES = {
   "originals.theOriginal": { en: "the original {doc}", ar: "أصل {doc}", p: { doc: "docType" } },
   "own.signedBy": { en: "Signed by {by} · {org} · {on}", ar: "وقّعها {by} · {org} · {on}", p: { by: "text", org: "text", on: "date" } },
   "period.months": { en: "{m, plural, one {# month} other {# months}}", ar: "{m, plural, zero {# أشهر} one {شهر واحد} two {شهران} few {# أشهر} many {# شهراً} other {# شهر}}", p: { m: "n" } },
-  "valuation.line": { en: "{line}: {stand}, {pct}% of it. {declared} {per}, against {benchmark} on Kuwait's imports of this product from {from} ({source}, {years}, CIF).{stake, select, yes { Duty at stake: about {atStake}} other {}}", ar: "{line}: {stand}، {pct}% منه. {declared} {per}، مقابل {benchmark} في واردات الكويت من هذا المنتج من {from} ({source}، {years}، CIF).{stake, select, yes { الرسوم المعرّضة للخطر: نحو {atStake}} other {}}", p: { line: "text", stand: "text", pct: "code", declared: "text", per: "text", benchmark: "text", from: "text", source: "code", years: "text", stake: "key", atStake: "text" } },
+  "valuation.line": { en: "{line}: {stand}, {pct}% of it. {declared} {per}, against {benchmark} on Kuwait's imports of this product from {from} ({source}, {years}, CIF).{stake, select, yes { Duty at stake: about {atStake}} other {}}", ar: "{line}: {stand}، {pct}% منه. {declared} {per}، مقابل {benchmark} في واردات الكويت من هذا المنتج من {from} ({source}، {years}، CIF).{stake, select, yes { الرسوم المعرّضة للخطر: نحو {atStake}} other {}}", p: { line: "text", stand: "text", pct: "code", declared: "money", per: "text", benchmark: "money", from: "text", source: "code", years: "text", stake: "key", atStake: "money" } },
   "entry.giveDeparture": { en: "Give {date}.", ar: "أدخلوا {date}.", p: { date: "text" } },
   "entry.nameAgent": { en: "Name the agent at {place}, with an e-mail.", ar: "سمّوا الوكيل في {place} مع بريده الإلكتروني.", p: { place: "text" } },
   "entry.knownLater": { en: "Only what you know today. Dates, {loaded}, the invoice number, weights and packages come later, from the booking and the supplier's own documents.", ar: "بما تعرفونه اليوم فقط. المواعيد و{loaded} ورقم الفاتورة والأوزان والطرود تأتي لاحقاً من الحجز ومن مستندات المورد نفسها.", p: { loaded: "text" } },
@@ -3150,7 +3150,7 @@ export const MESSAGES = {
   "screening.listed": { en: "{n} listed", ar: "القيود المدرجة: {n}", p: { n: "n" } },
   "screening.extractFrom": { en: "The extract from {country} company registry, issued in the last six months.", ar: "المستخرج من سجل الشركات في {country}، صادر خلال الأشهر الستة الماضية.", p: { country: "text" } },
   "signals.noRate": { en: "No exchange rate for {cur}", ar: "لا سعر صرف لعملة {cur}", p: { cur: "code" } },
-  "signals.benchmark": { en: "{stand}: {pct}% of it. Declared {declared} {per}; Kuwait's imports from {src}: {benchmark} {per} (UN Comtrade, {years}, CIF){free, select, yes {. No duty at stake: the goods are duty-free} other {}}", ar: "{stand}: {pct}% منه. المصرّح به {declared} {per}؛ واردات الكويت من {src}: {benchmark} {per} (UN Comtrade، {years}، CIF){free, select, yes {. لا رسوم معرّضة للخطر: البضاعة معفاة من الرسوم} other {}}", p: { stand: "text", pct: "code", declared: "text", per: "text", src: "text", benchmark: "text", years: "text", free: "key" } },
+  "signals.benchmark": { en: "{stand}: {pct}% of it. Declared {declared} {per}; Kuwait's imports from {src}: {benchmark} {per} (UN Comtrade, {years}, CIF){free, select, yes {. No duty at stake: the goods are duty-free} other {}}", ar: "{stand}: {pct}% منه. المصرّح به {declared} {per}؛ واردات الكويت من {src}: {benchmark} {per} (UN Comtrade، {years}، CIF){free, select, yes {. لا رسوم معرّضة للخطر: البضاعة معفاة من الرسوم} other {}}", p: { stand: "text", pct: "code", declared: "money", per: "text", src: "text", benchmark: "money", years: "text", free: "key" } },
   "signals.noBenchmark": { en: "{why, select, none {No reference price: Kuwait's import statistics (UN Comtrade) have no priced imports of HS {hs}, from {from} or from any country} failed {No reference price yet: UN Comtrade couldn't be reached for HS {hs} on {on}; Sila tries again} other {No reference price yet: Kuwait's import prices for HS {hs} are being fetched from UN Comtrade}}", ar: "{why, select, none {لا سعر مرجعي: لا تذكر إحصاءات واردات الكويت (UN Comtrade) واردات مسعّرة من الرمز {hs}، لا من {from} ولا من أي دولة} failed {لا سعر مرجعي بعد: تعذّر الوصول إلى UN Comtrade للرمز {hs} في {on}، وتعيد صلة المحاولة} other {لا سعر مرجعي بعد: يجري جلب أسعار واردات الكويت للرمز {hs} من UN Comtrade}}", p: { why: "key", hs: "code", from: "text", on: "date" } },
   "signals.signalsOf.5": { en: "Because the value is more than {fARABOVE} times Kuwait's import price", ar: "لأن القيمة تزيد على {fARABOVE} أضعاف سعر واردات الكويت", p: { fARABOVE: "n" } },
   "signals.signalsOf.6": { en: "Because the value is under {pct}% of Kuwait's import price, {whose}", ar: "لأن القيمة أقل من {pct}% من سعر واردات الكويت، {whose}", p: { pct: "code", whose: "text" }, moved: true },
@@ -3300,11 +3300,11 @@ export const MESSAGES = {
 
   // ---------------------------------------------------------------- count-words.ts, as it says each
   "countWords.sinceWords.1": { en: "since {at}", ar: "منذ {at}", p: { at: "date" } },
-  "countWords.pageRangeWords.1": { en: "{from}–{to} of {total}", ar: "{from}–{to} من {total}", p: { from: "code", to: "code", total: "code" }, moved: true },
+  "countWords.pageRangeWords.1": { en: "{from}–{to} of {total}", ar: "{from}–{to} من {total}", p: { from: "n", to: "n", total: "n" } },
   "countWords.matchesForWords.1": { en: "{count} for \"{q}\"", ar: "{count} لـ\"{q}\"", p: { count: "msg", q: "code" } },
   "countWords.finishedLongAgoWords.1": { en: "{count} finished more than 90 days ago.", ar: "أُنجز {count} قبل أكثر من 90 يوماً.", p: { count: "msg" } },
   "countWords.andMoreWords.1": { en: ", and {n} more", ar: "، و{n} غيرها", p: { n: "n" } },
-  "countWords.openOfWords.1": { en: "{open} open of {total}", ar: "{open} مفتوحة من {total}", p: { open: "code", total: "code" }, moved: true },
+  "countWords.openOfWords.1": { en: "{open} open of {total}", ar: "{open} مفتوحة من {total}", p: { open: "n", total: "n" } },
   "countWords.quietChecksWords.1": { en: "{count}: nothing found", ar: "{count}: لم يُعثر على شيء", p: { count: "msg" } },
 
   // ---------------------------------------------------------------- upload-words.ts, as it says each
@@ -3348,9 +3348,9 @@ export const MESSAGES = {
   "bank.tenorOff": { en: "(the tenor in the collection instruction gives {due})", ar: "(يعطي أجلها في تعليمات التحصيل {due})", p: { due: "date" } },
   "bank.collectionStepsWords.29": { en: "{length, select, yes {The document is in} other {All {count} are in}}. They reach you as the seller presents them.", ar: "وصلت المستندات كلها ({count}). وتصلكم حين يقدّمها البائع.", p: { length: "key", count: "msg" } },
   "bank.collectionStepsWords.30": { en: "{length, select, yes {The document is in} other {All {count} are in}}. They reach you with the seller's collection instruction (the amount, the account it is paid to, who bears the charges, what you do if the importer doesn't {da, select, yes {accept} other {pay}}), which the seller gives on its file next. Nothing is yours to do until then: you're told when they arrive.", ar: "وصلت المستندات كلها ({count}). وتصلكم مع تعليمات التحصيل من البائع (المبلغ والحساب الذي يُحوَّل إليه ومن يتحمّل الرسوم وما تفعلونه إن لم {da, select, yes {يقبل} other {يسدّد}} المستورد)، ويعطيها البائع في ملفه تالياً. لا شيء عليكم حتى ذلك الحين: ويصلكم إشعار عند وصولها.", p: { length: "key", da: "key", count: "msg" } },
-  "desk.creditLine": { en: "Credit {ref}{priced, select, yes { · {amount}} other {}}{expiry, select, none {} other { · expires {expiry}}}", ar: "الاعتماد {ref}{priced, select, yes { · {amount}} other {}}{expiry, select, none {} other { · ينتهي {expiry}}}", p: { ref: "code", priced: "key", amount: "text", expiry: "date" } },
+  "desk.creditLine": { en: "Credit {ref}{priced, select, yes { · {amount}} other {}}{expiry, select, none {} other { · expires {expiry}}}", ar: "الاعتماد {ref}{priced, select, yes { · {amount}} other {}}{expiry, select, none {} other { · ينتهي {expiry}}}", p: { ref: "code", priced: "key", amount: "money", expiry: "date" } },
   "requests.route": { en: "{by}{known, select, yes { from {from}} other {}} to {post}", ar: "{by}{known, select, yes { من {from}} other {}} إلى {post}", p: { by: "text", known: "key", from: "text", post: "text" } },
-  "signals.underExport": { en: "The invoice is lower than the {decl} {number}{staked, select, yes {: about {stake} of duty at stake} other {}}", ar: "الفاتورة أقل من {decl} {number}{staked, select, yes {: نحو {stake} من الرسوم معرّضة للخطر} other {}}", p: { decl: "docType", number: "code", staked: "key", stake: "text" } },
+  "signals.underExport": { en: "The invoice is lower than the {decl} {number}{staked, select, yes {: about {stake} of duty at stake} other {}}", ar: "الفاتورة أقل من {decl} {number}{staked, select, yes {: نحو {stake} من الرسوم معرّضة للخطر} other {}}", p: { decl: "docType", number: "code", staked: "key", stake: "money" } },
   "bank.bankFileLine.2": { en: "· expires {expiry}", ar: "· ينتهي {expiry}", p: { expiry: "date" } },
 
   // ---------------------------------------------------------------- link-words.ts, more as it says each
@@ -3389,7 +3389,7 @@ export const MESSAGES = {
 
 
   // ---------------------------------------------------------------- brief-words.ts, more as it says each
-  "brief.monthBriefWords.1": { en: "· {stake} at stake", ar: "· {stake} معرّضة للخطر", p: { stake: "text" }, moved: true },
+  "brief.monthBriefWords.1": { en: "· {stake} at stake", ar: "· {stake} معرّضة للخطر", p: { stake: "money" } },
 
   // ---------------------------------------------------------------- checklist-words.ts, more as it says each
 
@@ -3428,8 +3428,8 @@ export const MESSAGES = {
   // ---------------------------------------------------------------- sign-words.ts, more as it says each
   "sign.codeSentToWords.1": { en: "Sent to {to}, then not asked again for 15 minutes", ar: "أُرسل إلى {to}، ثم لا يُطلب مجدداً لمدة 15 دقيقة", p: { to: "code" } },
   "sign.mobileIdCodeWords.1": { en: "Open Kuwait Mobile ID on your phone and confirm the code {code}.", ar: "افتحوا تطبيق هويتي على هاتفكم وأكّدوا الرمز {code}.", p: { code: "code" } },
-  "sign.rulebookAcceptWords.1": { en: "Your signature also accepts Sila's eBL Rulebook (version {version}) for {same}, once.", ar: "يقبل توقيعكم أيضاً قواعد صلة لسند الشحن الإلكتروني (الإصدار {version}) عن {same}، مرة واحدة.", p: { version: "code", same: "code" }, moved: true },
-  "sign.rulebookAcceptedWords.1": { en: "Version {version}, accepted for {same}", ar: "الإصدار {version}، مقبولة عن {same}", p: { version: "code", same: "code" }, moved: true },
+  "sign.rulebookAcceptWords.1": { en: "Your signature also accepts Sila's eBL Rulebook (version {version}) for {same}, once.", ar: "يقبل توقيعكم أيضاً قواعد صلة لسند الشحن الإلكتروني (الإصدار {version}) عن {same}، مرة واحدة.", p: { version: "code", same: "org" } },
+  "sign.rulebookAcceptedWords.1": { en: "Version {version}, accepted for {same}", ar: "الإصدار {version}، مقبولة عن {same}", p: { version: "code", same: "org" } },
 
   // ---------------------------------------------------------------- file-page.ts, more as it says each
   "filePage.amendmentBlock.1": { en: "{was} → {now}", ar: "{was} ← {now}", p: { was: "text", now: "text" } },
@@ -3468,10 +3468,10 @@ export const MESSAGES = {
   "requests.brokerAnsweredWords.4": { en: "You accepted {n} appointment.", ar: "قبلتم تفويض {n}.", p: { n: "org" } },
 
   // ---------------------------------------------------------------- talk-words.ts, more as it says each
-  "talkWords.peopleAtWords.1": { en: "People at {same}", ar: "الأشخاص في {same}", p: { same: "code" }, moved: true },
-  "talkWords.noMessagesWords.1": { en: "No messages with {to} about this file", ar: "لا رسائل مع {to} عن هذا الملف", p: { to: "code" }, moved: true },
-  "talkWords.startWithWords.1": { en: "Start a conversation with {to}", ar: "ابدأوا محادثة مع {to}", p: { to: "code" }, moved: true },
-  "talkWords.messageToWords.1": { en: "Message {to}", ar: "رسالة إلى {to}", p: { to: "code" }, moved: true },
+  "talkWords.peopleAtWords.1": { en: "People at {same}", ar: "الأشخاص في {same}", p: { same: "org" } },
+  "talkWords.noMessagesWords.1": { en: "No messages with {to} about this file", ar: "لا رسائل مع {to} عن هذا الملف", p: { to: "person" } },
+  "talkWords.startWithWords.1": { en: "Start a conversation with {to}", ar: "ابدأوا محادثة مع {to}", p: { to: "person" } },
+  "talkWords.messageToWords.1": { en: "Message {to}", ar: "رسالة إلى {to}", p: { to: "person" } },
   "talkWords.aboutFileWords.1": { en: "About {id}:", ar: "بخصوص {id}:", p: { id: "code" } },
 
   // ---------------------------------------------------------------- agency-page.ts, more as it says each

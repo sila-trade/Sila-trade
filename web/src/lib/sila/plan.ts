@@ -385,8 +385,7 @@ export function planFor(s: Shipment, me: Me, now: number, words: Words): Plan {
   // under Murabaha the importer took delivery against the bank's shipping guarantee as its agent: whatever it does next
   // (the delivery order to customs, the declaration), the goods are the bank's until it sells them (the owner, 3 November)
   if (me.org.id === s.importer && collectedForBank(s) && p.tone === "do" && !/Murabaha/.test(unnamed(me.st, s, en.title))) {
-    const bank = words.L(me.st.orgs[s.bank ?? ""]?.short ?? { en: "the bank", ar: "البنك" });
-    p = { ...p, body: `${p.body} ${inLang(words.tx, msg("lead.planFor.3", { bank: { code: `${bank}` } }))}` };
+    p = { ...p, body: `${p.body} ${inLang(words.tx, msg("lead.planFor.3", { bank: { org: s.bank ?? "", owns: true, or: msg("part.bank") } }), { st: me.st, s })}` };
   }
   const body = leadSaysOnce(s, me, p, words.lang, now);
   return { ...p, title: read(p.title), body: read(body), ...(p.body.trim() && !body.trim() ? { below: true as const } : {}) };

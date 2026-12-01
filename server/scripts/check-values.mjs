@@ -26,6 +26,8 @@ const CLASSES = [
   ["a document's name", "{ docType: T } (the render carries the file: { s })", /\bdocOn\(|\bDOC\[|\bDOC\.[A-Z_]+\.(?:name|short)\b|\b(?:billOn|requestName)\(/],
   // (a checklist row named by copying its label: since 1 December the row itself, by its key, read from the file)
   ["a row's label copied", "{ row: it.key } for a row of the file's checklist (the render carries the file: { s })", /^[a-z]\w*!?\.label$/],
+  // (an amount formatted before the message: since 1 December the formatter formats it, by its currency or the home one)
+  ["an amount formatted by hand", "{ money: amount, currency } (the home currency: { money, fils: true } or { money, digits })", /\bfmt(?:Fils|Money|HomeAt|Amount)\(|\b(?:money|whole)\(/],
   ["a number turned into text", "{ n: number }", /^`\$\{[\w.!?]*\b(?:length|count)\}`$/],
   ["a message rendered and passed as text", "{ msg: msg(\"…\") }", /^(?:spelled\()?(?:fragment|renderBi)\((?:msg\(|MSG\b)/],
   ["words written in code", "a message of the catalogue ({ msg: msg(\"…\") }) or a choice of the message ({ key })", /\bb\(\s*["'`][^"'`]*[A-Za-zء-ي]{2}|^["'][^"']*[A-Za-zء-ي]{2}[^"']*["']$|^`(?:[^`$]|\$(?!\{))*[A-Za-zء-ي]{2}/],
