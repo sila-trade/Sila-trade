@@ -158,8 +158,8 @@ export function askedItemLine(st: Pick<State, "orgs" | "docs">, s: Shipment, it:
   // returned by the bank as refused: who returned it, and the last day to present again under the credit (not its first
   // milestone, long past: the owner, 3 November)
   if (refusingBank(it) && sentBack(it)) {
-    const by = short(st, refusingBank(it), b("the bank", "البنك")), last = presentBy(st, s);
-    return renderBi(msg("link.due.returned", { bank: { text: by }, fem: { key: fem ? "yes" : "no" }, last: { date: last }, rel: { text: last ? { en: relDays(last, "en", now), ar: relDays(last, "ar", now) } : b("", "") } }));
+    const last = presentBy(st, s);
+    return renderBi(msg("link.due.returned", { bank: { org: refusingBank(it) ?? "", or: msg("part.bank") }, fem: { key: fem ? "yes" : "no" }, last: { date: last }, rel: { text: last ? { en: relDays(last, "en", now), ar: relDays(last, "ar", now) } : b("", "") } }), { st });
   }
   return undefined;
 }
@@ -311,7 +311,7 @@ export function releasedDocWords(st: Pick<State, "orgs">, s: Shipment, d: Doc, f
     // sent back to its sender for correction: this copy is the one being put right
     returned: s.checklist.some((i) => rowDocId(i) === d.id && sentBack(i)) ? renderBi(msg("link.releasedDocWords.1", { submittedBy: { org: d.submittedBy } }), { st: { docs: {}, ...st } }) : undefined,
     // the credit, to its beneficiary: a copy for reference; the operative one is what its own bank advised (UCP 600, Art. 9)
-    creditCopy: d.type === "LC" ? renderBi(msg("link.creditCopy", { bank: { text: { en: short(st, d.submittedBy, b("the issuing bank", "البنك المصدر")).en, ar: short(st, d.submittedBy, b("", "البنك المصدر")).ar } } })) : undefined,
+    creditCopy: d.type === "LC" ? renderBi(msg("link.creditCopy", { bank: { org: d.submittedBy ?? "", or: msg("part.issuingBank") } }), { st }) : undefined,
   };
 }
 

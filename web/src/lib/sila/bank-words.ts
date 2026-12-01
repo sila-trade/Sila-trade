@@ -674,7 +674,6 @@ export function heldNext(held: { credit?: boolean }[], st: Pick<State, "orgs">, 
 
 export function presentToBankWords(st: Pick<State, "orgs" | "docs" | "bankSets">, s: Shipment, org: string, due: { held: { credit?: boolean }[] } | undefined, eblGoes: boolean) {
   const lc = s.payment === "lc";
-  const buyer = s.importer && st.orgs[s.importer] ? short(st, s.importer) : b("the buyer", "المشتري");
   const set = presentedSetOf(st, s);
   const last = lc ? presentBy(st, s) : undefined, ref = creditOf(st, s)?.ref;
   // (a collection's bank, once the buyer names it: until then the documents go "for collection", to no bank by name)
@@ -693,7 +692,7 @@ export function presentToBankWords(st: Pick<State, "orgs" | "docs" | "bankSets">
   return {
     presented: false as const,
     title: s.bank ? renderBi(msg("bank.presentToBankWords.2", { bank: { org: s.bank } }), { st }) : b("Your documents for the bank", "مستنداتكم إلى البنك"),
-    sub: !s.bank ? renderBi(msg("bank.set.toBuyersBank", { buyer: { text: buyer, owns: true }, known: { key: s.importer && st.orgs[s.importer] ? "yes" : "no" } }))
+    sub: !s.bank ? renderBi(msg("bank.set.toBuyersBank", { buyer: { org: s.importer ?? "", or: msg("part.buyer"), owns: true }, known: { key: s.importer && st.orgs[s.importer] ? "yes" : "no" } }), { st })
       // (held: the step leading the page says what Sila found, the rows each finding: D475)
       : held.length ? undefined
       : due ? b("All in.", "اكتملت.")
