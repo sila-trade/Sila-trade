@@ -23,8 +23,8 @@ for every state read, the page models for every window. A command changes the fi
 | Windows drawn from their page models | every page | 0 | 0 | the walks read each model |
 | Screens with text of their own | 0 | 0 | 0 | check-wording.mjs |
 | Sentences said twice in values of different forms | 0 (54 messages folded or deleted, 30 November) | 0 | 0 | msg-catalogue.test.ts (the fold list is empty) |
-| Messages moved as written (their values words made in code) | 1,191 typed (and counts, days, document types typed in others) | 382 | | check-wording.mjs (`moved: true`); the 240 values still made in code held by check-values.mjs (only shrinking) |
-| Refusals and flags from the catalogue (need, blocker, flag) | 68 (1 December): the declaration procedure's and the commands' refusals, said by `needSaid`/`flagSaid` and the procedure's `holds`/`notes` | 28 composed by hand, all files (actions.ts 11, law.ts 13, desk.ts, diligence.ts, library-page.ts, procedure.ts 1 each) | | check-wording.mjs (since 1 December the rule reads need(, blocker( and flag( too: 80 hid there) |
+| Messages moved as written (their values words made in code) | 1,197 typed (and counts, days, document types typed in others) | 376 | | check-wording.mjs (`moved: true`); the 190 values still made in code held by check-values.mjs (only shrinking) |
+| Refusals and flags from the catalogue (need, blocker, flag) | 71 (1 December): the declaration procedure's and the commands' refusals, said by `needSaid`/`flagSaid` and the procedure's `holds`/`notes` | 25 composed by hand, all files (actions.ts 8, law.ts 13, desk.ts, diligence.ts, library-page.ts, procedure.ts 1 each) | | check-wording.mjs (since 1 December the rule reads need(, blocker( and flag( too: 80 hid there) |
 | A company not named yet said by its part | 38 names with a fallback read `or`: a message of the catalogue's parts (part.supplier, part.yourBank, ...) | conditional fallbacks (the reader's "your bank" or the importer's), 12 files | | msg.ts (org `or`) |
 | A document named once, by the library | the bill (billOn), the bank's request (requestName), the transport document where the consignee is said, the release, gate pass and food release steps, the eBL's labels, the broker appointment's signing title (30 November) | 2 names the library gives two documents (owner's decision) | | ui-words.test.ts (D493), msg-catalogue.test.ts |
 
@@ -129,6 +129,11 @@ those named on purpose; `scripts/check.sh`; the release run. A guard ratchets ea
    kind and days, the presentation's words, the answer titles, the checklist's arranger and awaited broker
    (part.clearanceArranger), the declaration's bank lines and approval blockers (part.sender): 483 -> 382; values made
    in code 346 -> 240. Each batch proved by a walk record: zero differences but the unseen "Presented to —" words gone.
+   Then the documents named by their type on the file (the certificate, the bill a straight or endorsed original is
+   handed in for, the set's footer), the broker's ask and the set's lines as companies, a document's issuer
+   (part.itsIssuer), the register names written in their sentences (LEI, VIES, SHA-256, UN Comtrade: kept in Latin in the
+   Arabic as the trade writes them), the agency rules' importer and supplier, the asker of customs' and the agencies'
+   questions, and a person with a part where none is named (the person kind's `or`): 376 left; values 190.
 9. **A document named once.** A name written beside the library's drifts: the road consignment note read "إشعار الشحن"
    (the shipping advice's Arabic) where the consignee was said, the gate pass "تصريح الخروج" on the file's last steps,
    the eBL "سند الشحن" (the paper bill's) on five labels. billOn() and requestName() wrote again the names docOn()
