@@ -23,7 +23,7 @@ for every state read, the page models for every window. A command changes the fi
 | Windows drawn from their page models | every page | 0 | 0 | the walks read each model |
 | Screens with text of their own | 0 | 0 | 0 | check-wording.mjs |
 | Sentences said twice in values of different forms | 0 (54 messages folded or deleted, 30 November) | 0 | 0 | msg-catalogue.test.ts (the fold list is empty) |
-| Messages moved as written (their values words made in code) | 1,265 typed (and counts, days, document types typed in others) | 308 | | check-wording.mjs (`moved: true`); the 91 values still made in code held by check-values.mjs (6 of them amounts formatted by hand: since 1 December the `money` kind formats an amount, by its currency or the home one, 23 so far), and since 1 December 49 checklist rows named by copying their label (the `row` kind names a row by its key, read from the file: 23 messages so far, the declaration procedure's all; a row removed before its line is written, an exemption's, or a notice held until the command ends, keeps its label) (only shrinking) |
+| Messages moved as written (their values words made in code) | 1,266 typed (and counts, days, document types typed in others) | 307 | | check-wording.mjs (`moved: true`); the 88 values still made in code held by check-values.mjs (6 of them amounts formatted by hand: since 1 December the `money` kind formats an amount, by its currency or the home one, 23 so far), and since 1 December 49 checklist rows named by copying their label (the `row` kind names a row by its key, read from the file: 23 messages so far, the declaration procedure's all; a row removed before its line is written, an exemption's, or a notice held until the command ends, keeps its label) (only shrinking) |
 | Refusals and flags from the catalogue (need, blocker, flag) | 77 (1 December): the declaration procedure's and the commands' refusals, said by `needSaid`/`flagSaid` and the procedure's `holds`/`notes` | 19 composed by hand, all files (actions.ts 3, law.ts 13, desk.ts, diligence.ts, library-page.ts 1 each) | | check-wording.mjs (since 1 December the rule reads need(, blocker( and flag( too: 80 hid there) |
 | A company not named yet said by its part | 38 names with a fallback read `or`: a message of the catalogue's parts (part.supplier, part.yourBank, ...) | conditional fallbacks (the reader's "your bank" or the importer's), 12 files | | msg.ts (org `or`) |
 | A document named once, by the library | the bill (billOn), the bank's request (requestName), the transport document where the consignee is said, the release, gate pass and food release steps, the eBL's labels, the broker appointment's signing title (30 November) | 2 names the library gives two documents (owner's decision) | | ui-words.test.ts (D493), msg-catalogue.test.ts |
@@ -33,6 +33,22 @@ the reminders (remindDue 5), the rules applied (3), documents added, sent back a
 correctDetails, submitDocument: 12), the company registered, verified, suspended or screened (9), the guarantees (4),
 the broker's appointment, its end and its answers (10), the order changes (3), the credit's and the collection's answers
 (5), the eBL's surrender and amendment (4), and one each in 60 more commands.
+
+## The commands' fallbacks that still fire (probe of 1 December, every quick walk, on 3989a8a)
+
+A command's notice of an act told from its row is held back and sent only where the table told that company nothing of
+the file (`notify`'s hold, flushed after the command). Logged where it is sent, over every walk: 2,245 sends, 59 kinds,
+41 acts. Each family moves onto its act row (the act's recipients and its words) and is proved by the walk record.
+
+| Family | Acts | Command | Heard by | Sends |
+|---|---|---|---|---|
+| A document submitted or corrected, its act done already | send.* (13 document types) | submitDocument | the importer | ~650 |
+| A presentation completed | set.present | submitDocument, issueBl, setCollectionTerms, recordBankAct, answerCollection | the bank, the importer | ~600 |
+| The credit advised | credit.advise | sendAdvice | the importer | 400 |
+| The collection honoured | importer.honour | honourCollection | the bank | 192 |
+| The bank's acts recorded | credit.examine, credit.return, draft.record, documents.release, proceeds.remit, collection.unpaid, goods.instruct, unpaid.instruct, collection.present | recordBankAct, instructBankOnGoods, instructCollection, sendAdvice | the bank, the importer | ~180 |
+| The collecting bank named | collection.bank | nameBank | the bank, the importer | 168 |
+| Smaller | cancel.record, cancel.send, set.receive, order.accept, ebl.pass, goods.release, originals.receive, bl.issue, broker.accept, amendment.answer | their commands | | 79 |
 
 ## The order of work
 

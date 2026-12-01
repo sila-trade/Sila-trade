@@ -90,7 +90,7 @@ const FEMININE_BY_NAME = new Set(["history.askDocuments.1", "history.askQuestion
   // ({from} is what changed in the company's papers, not a company)
   "act.toldOfKybChange.1",
   // (an agency's desk, feminine by name: الهيئة، الوزارة)
-  "history.markAgencyChecked.1", "title.markAgencyChecked.1", "act.recordOutcome.1", "agencyRules.agencyWhen.1"]);
+  "history.markAgencyChecked.1", "title.markAgencyChecked.1", "act.recordOutcome.1", "agencyRules.agencyWhen.1", "signals.signalsOf.1"]);
 const NOT_A_VERB = new Set(["تسلّم", "صلاحيته"]);
 const WORDS_AR = new Set(entries.flatMap(([, e]) => literal(e.ar).split(/[\s،.:؛()«»]+/).filter(Boolean)));
 const verbOf = (word: string): "f" | "m" | "" => {

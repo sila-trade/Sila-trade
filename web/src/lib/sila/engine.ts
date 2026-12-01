@@ -1850,7 +1850,7 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
         const own = d.id === coo?.id && (d.form === "gcc" || d.form === "arab") ? cooLines(d, s.lines) : undefined;
         const mine = own ? s.lines.filter((l, i) => own[i] || originGroup(l.origin) === d.form).length : s.lines.length;
         if (own && own.filter(Boolean).length < d.lines!.length) diffs.push({ doc: d.id, text: renderBi(msg("engine.declared.notDeclared", { on }), { st, s }) });
-        else if (d.lines!.length !== mine) diffs.push({ doc: d.id, also: parts.map((p) => p.id), text: fragment(msg("engine.declared.lineCount", { lines: { text: { en: countOf("tariffLine", mine).en, ar: `${mine}` } }, origin: { key: own ? d.form ?? "other" : "other" }, on, n: { code: `${d.lines!.length}` } }), { st, s }) });
+        else if (d.lines!.length !== mine) diffs.push({ doc: d.id, also: parts.map((p) => p.id), text: fragment(msg("engine.declared.lineCount", { lines: { text: { en: countOf("tariffLine", mine).en, ar: `${mine}` } }, origin: { key: own ? d.form ?? "other" : "other" }, on, n: { n: d.lines!.length } }), { st, s }) });
         s.lines.forEach((l, i) => {
           const x = own ? own[i] : d.lines![i];
           if (!x) return;
@@ -2374,11 +2374,11 @@ export function originLine(c: NonNullable<ReturnType<typeof originClaim>>): Bi {
   // (the country before the goods, and the goods apart by semicolons: a description has commas of its own, "tank, 1,000
   // litres, vertical, tank, 2,000 litres" read as one; run D on Test, 10 November)
   const names = c.lines.slice(0, 2).map((l) => l.desc), more = c.lines.length - names.length;
-  const what = fragment(msg("said.itemsMore", { items: { list: names.map((x) => ({ text: x, noun: true as const })), join: "semi" }, more: { code: more ? `${more}` : "" } }));
+  const what = { msg: msg("said.itemsMore", { items: { list: names.map((x) => ({ text: x, noun: true as const })), join: "semi" }, more: { code: more ? `${more}` : "" } }) };
   // (the goods of their country, then the agreement they come under: "Arab goods of Iraq under GAFTA", never "under GAFTA
   // of Iraq"; in Arabic the noun after بوصفها in the accusative, "سلعاً"; manual run 12, M146)
   const open = c.proofs.filter((p) => p.state !== "ok");
-  const said = (claimed: boolean) => renderBi(msg("engine.dutyFree", { claimed: { key: claimed ? "yes" : "no" }, group: { key: c.group === "gcc" ? "gcc" : "arab" }, land: { text: { en: landIn(c.country).en, ar: land(c.country).ar } }, what: { text: what } }));
+  const said = (claimed: boolean) => renderBi(msg("engine.dutyFree", { claimed: { key: claimed ? "yes" : "no" }, group: { key: c.group === "gcc" ? "gcc" : "arab" }, land: { text: { en: landIn(c.country).en, ar: land(c.country).ar } }, what }));
   const head = said(false);
   if (!open.length) return head;
   // (a claim not yet borne out is said as claimed, never as granted: "Duty-free as … Not met" read as both; manual run 3)
