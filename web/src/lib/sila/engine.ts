@@ -1840,7 +1840,7 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
       // classification is theirs, so it is flagged and nothing is sent back for it, the owner, 8 November)
       const diffs: { text: Bi; doc: string; also?: string[]; code?: true }[] = [];
       for (const d of ds) {
-        const on = fragment(msg("plan.owed.docs", { docs: { list: [{ docType: d.type }] } }), { st, s });
+        const on = { msg: msg("plan.owed.docs", { docs: { list: [{ docType: d.type }] } }) };
         // (several invoices or packing lists read as one: a line's difference is the part's that lists it, a
         // count that differs every part's)
         const parts = PARTED.includes(d.type) ? partDocs(st, s, d.type) : [d];
@@ -1849,16 +1849,16 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
         // (the origin check says which goods no certificate covers)
         const own = d.id === coo?.id && (d.form === "gcc" || d.form === "arab") ? cooLines(d, s.lines) : undefined;
         const mine = own ? s.lines.filter((l, i) => own[i] || originGroup(l.origin) === d.form).length : s.lines.length;
-        if (own && own.filter(Boolean).length < d.lines!.length) diffs.push({ doc: d.id, text: renderBi(msg("engine.declared.notDeclared", { on: { text: on } })) });
-        else if (d.lines!.length !== mine) diffs.push({ doc: d.id, also: parts.map((p) => p.id), text: fragment(msg("engine.declared.lineCount", { lines: { text: { en: countOf("tariffLine", mine).en, ar: `${mine}` } }, origin: { key: own ? d.form ?? "other" : "other" }, on: { text: on }, n: { code: `${d.lines!.length}` } })) });
+        if (own && own.filter(Boolean).length < d.lines!.length) diffs.push({ doc: d.id, text: renderBi(msg("engine.declared.notDeclared", { on }), { st, s }) });
+        else if (d.lines!.length !== mine) diffs.push({ doc: d.id, also: parts.map((p) => p.id), text: fragment(msg("engine.declared.lineCount", { lines: { text: { en: countOf("tariffLine", mine).en, ar: `${mine}` } }, origin: { key: own ? d.form ?? "other" : "other" }, on, n: { code: `${d.lines!.length}` } }), { st, s }) });
         s.lines.forEach((l, i) => {
           const x = own ? own[i] : d.lines![i];
           if (!x) return;
           // (the goods line named where the file has several: one alone is the file's goods, named beside it already)
           const g = b(noStop(l.desc.en), noStop(l.desc.ar)), many = s.lines.length > 1;
           // (a packing list that gives no code for a line has nothing to compare)
-          if (x.hs && six(x.hs) !== six(l.hs)) diffs.push({ code: true, doc: own ? d.id : from(i), text: fragment(many ? msg("engine.runChecks.13", { g: { text: g }, hs: { code: `${six(l.hs)}` }, hs2: { code: `${six(x.hs)}` }, on: { text: on } }) : msg("engine.runChecks.13b", { hs: { code: `${six(l.hs)}` }, hs2: { code: `${six(x.hs)}` }, on: { text: on } })) });
-          if (!l.estimate && d.id === inv.id && x.qty !== l.qty) diffs.push({ doc: from(i), text: fragment(msg("engine.declared.qty", { many: { key: many ? "yes" : "no" }, goods: { text: g }, qty: { code: fmt(l.qty) }, unit: { text: { en: l.unit, ar: unitIn(l.unit, "ar") } }, other: { code: fmt(x.qty) }, on: { text: on } })) });
+          if (x.hs && six(x.hs) !== six(l.hs)) diffs.push({ code: true, doc: own ? d.id : from(i), text: fragment(many ? msg("engine.runChecks.13", { g: { text: g }, hs: { code: `${six(l.hs)}` }, hs2: { code: `${six(x.hs)}` }, on }) : msg("engine.runChecks.13b", { hs: { code: `${six(l.hs)}` }, hs2: { code: `${six(x.hs)}` }, on }), { st, s }) });
+          if (!l.estimate && d.id === inv.id && x.qty !== l.qty) diffs.push({ doc: from(i), text: fragment(msg("engine.declared.qty", { many: { key: many ? "yes" : "no" }, goods: { text: g }, qty: { code: fmt(l.qty) }, unit: { text: { en: l.unit, ar: unitIn(l.unit, "ar") } }, other: { code: fmt(x.qty) }, on }), { st, s }) });
         });
       }
       // what goes back is only what its sender puts right (a quantity, a line); the codes that differ are said too

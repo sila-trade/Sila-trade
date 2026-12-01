@@ -198,8 +198,8 @@ export function sheetWords(st: State, s: Shipment, it: ChecklistItem, a: Actor, 
           : renderBi(msg("sheetWords.sheetWords.21", { youDo: { text: youDo }, due }))
       : sentBack(it) ? renderBi(msg("sheetWords.sheetWords.22", { ownerName: { text: ownerName } }))
         : later ? renderBi(msg("sheet.theySubmitLater", { owner: { text: ownerName }, when: { key: after ? "after" : from ? "from" : dueOf(it) ? "by" : "none" }, after: { text: after ?? b("", "") }, from: { date: from }, due }))
-          : isOverdue(it, now) ? renderBi(msg("sheetWords.sheetWords.23", { ownerName: { text: ownerName }, dueAt: { text: day(dueOf(it)) } }))
-            : renderBi(msg("sheetWords.sheetWords.28", { ownerName: { text: ownerName }, dueAt: { text: day(dueOf(it)) }, dueAt2: { key: dueOf(it) ? "yes" : "no" } }));
+          : isOverdue(it, now) ? renderBi(msg("sheetWords.sheetWords.23", { ownerName: { text: ownerName }, dueAt: { date: dueOf(it) ?? "" } }))
+            : renderBi(msg("sheetWords.sheetWords.28", { ownerName: { text: ownerName }, dueAt: { date: dueOf(it) ?? "" }, dueAt2: { key: dueOf(it) ? "yes" : "no" } }));
   // the appointment's line to the importer: signed once it is, waiting on the broker's acceptance as much as after it
   // (a first-time run read "Yours to sign" over "Signed 7 Nov 2026. Waiting for … to accept it", 7 November)
   const appointLine = appoint ? (open && appoint === "choose" ? b("Yours: choose the broker", "عليكم اختيار المخلّص") : open && appoint !== "asked" ? b("Yours to sign", "عليكم توقيعه") : b("Signed by you", "وقّعتموه")) : undefined;
