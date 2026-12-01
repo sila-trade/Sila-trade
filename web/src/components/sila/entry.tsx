@@ -5,7 +5,7 @@ import type { Entered } from "@/lib/sila/actions";
 import { APPROVED_BODIES } from "@/lib/sila/agency";
 import { BANK_TYPES, creditCallsUsual } from "@/lib/sila/bank";
 import { countriesBy, DOC, INCOTERMS, incotermOf, onList, PACKAGE_KINDS, POSTS, TRANSPORT_ITEMS, VEHICLES } from "@/lib/sila/catalog";
-import { codesAt, fileCodeAt } from "@/lib/sila/engine";
+import { codesAt, containerList, containerSlip, fileCodeAt } from "@/lib/sila/engine";
 import { currencies, lineName, lineOf, tariffReady } from "@/lib/sila/tariff";
 import { type Bi, listIn } from "@/lib/i18n";
 import { type DocType, type Line, type Mode, type Shipment, type State } from "@/lib/sila/types";
@@ -119,7 +119,10 @@ function Fields({ type, value, onChange, s, st, doubt, filled, by, part }: { typ
     const id = fieldId(r), v = get(r);
     switch (r.widget) {
       case "text": return wrap(r, <>{head(r, id)}
-        <input id={id} value={String(v ?? "")} onChange={(e) => put(r, e.target.value)} placeholder={r.placeholder} className={cx(field, r.ltr && "ltr", d(r.key))} /></>);
+        <input id={id} value={String(v ?? "")} onChange={(e) => put(r, e.target.value)} placeholder={r.placeholder} className={cx(field, r.ltr && "ltr", d(r.key))} />
+        {/* a container number that fails its check digit, said beside the field as Sila's form for the eBL says it, before
+            the file's check flags it once signed (manual run of 1 December, the sea waybill) */}
+        {r.key === "container" && containerList(String(v ?? "")).map((c) => containerSlip(c) && <p key={c} className="mt-1 text-[12px] text-warn"><span className="ltr font-mono">{c}</span> · {say(containerSlip(c)!)}</p>)}</>);
       case "body": return wrap(r, <>{head(r, id)}
         <input id={id} list="e-bodies" value={String(v ?? "")} onChange={(e) => put(r, e.target.value)} className={cx(field, d(r.key))} />
         <datalist id="e-bodies">{APPROVED_BODIES.map((x) => <option key={x} value={x} />)}</datalist></>);

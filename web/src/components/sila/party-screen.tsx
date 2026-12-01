@@ -998,12 +998,14 @@ function EblHeld({ s, me, block }: { s: Shipment; me: Me; block?: PageBlock }) {
         action={<button onClick={() => setViewing(true)} className={cx(btn.secondary, "shrink-0 px-2.5 py-1.5 text-[12.5px]")}>{say(PARTY_UI.ebl.view)}</button>} />
       {held && <div className="px-5 py-4"><TitlePass s={s} doc={doc} me={me} /></div>}
       {askedMe && <div className="px-5 py-4"><SurrenderAnswer s={s} me={me} doc={doc} bare /></div>}
-      {/* surrendered to this agent: the bill's particulars it issues the delivery order against */}
-      {((eblStage(doc) === "surrendered" && eblHolderOf(doc) === org) || (askedMe && ask!.why === "delivery")) && (
+      {/* surrendered to this agent: the bill's particulars it issues the delivery order against, until it has (then the
+          surrender is finished work, its one line above; the bill opens from View the eBL) */}
+      {((eblStage(doc) === "surrendered" && eblHolderOf(doc) === org && !s.checklist.some((i) => i.type === "DO" && docIn(i))) || (askedMe && ask!.why === "delivery")) && (
         <dl className="grid grid-cols-1 gap-x-6 gap-y-2 border-t border-line px-5 py-4 text-[12.5px] sm:grid-cols-2">
           {([
             [say(PARTY_UI.ebl.number), doc.number, true],
-            [say(PARTY_UI.ebl.vessel), [doc.vessel, doc.voyage].filter(Boolean).join(" · "), true],
+            // (a vessel is a name, set as text; the bill's number and the containers are codes)
+            [say(PARTY_UI.ebl.vessel), [doc.vessel, doc.voyage].filter(Boolean).join(" · "), false],
             [say(PARTY_UI.ebl.containers), doc.container ?? "", true],
             [say(PARTY_UI.ebl.packages), say(packagesWeight(doc)), false],
             [say(PARTY_UI.ebl.consignee), L(consigneeBox(me.st, doc) ?? { en: "", ar: "" }), false],

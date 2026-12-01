@@ -12,6 +12,8 @@ import { linkHeadWords } from "@core/link-words";
 import { acceptRulebook, titleNext } from "@core/parties";
 import { declarationStatusWords } from "@core/broker-words";
 import { onePage } from "@core/page";
+import { partyFilePage } from "@core/file-page";
+import { msg, renderBi } from "@core/msg";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 import { FORM } from "./form";
 
@@ -108,6 +110,16 @@ describe("the shipper's page while the eBL is drafted and issued", () => {
     expect(linkHeadWords(st, file(id), st.orgs.ningbo, { now }).draft?.sub.en).toMatch(/^Waiting for .+ to issue the eBL\.$/);
   });
 
+  it("V8: under a lead that waits on the issue too, the page says the wait once", () => {
+    const id = open({ billKind: "ebl" });
+    draft(id); COMMANDS.answerBl(st, supplier, id, true);
+    const wait = linkHeadWords(st, file(id), st.orgs.ningbo, { now }).draft!.sub;
+    const lead = { title: { en: wait.en.replace(/\.$/, ""), ar: wait.ar.replace(/\.$/, "") }, body: { en: "Next for you: hand over the eBL", ar: "التالي لكم: تسليم سند الشحن الإلكتروني" } };
+    const page = partyFilePage(st, file(id), "ningbo", supplier, lead, now);
+    const block = page.find((b) => b.id === "the draft answered");
+    expect(block?.line).toBeUndefined();
+  });
+
   it("M302: on open account the hand-over to the buyer says why: it takes delivery with it", () => {
     const id = open({ billKind: "ebl" });
     draft(id); COMMANDS.answerBl(st, supplier, id, true);
@@ -146,5 +158,36 @@ describe("a type approval for the models (M303)", () => {
 
   it("an invoice naming the approved model passes, as before", () => {
     expect(typed(["X-100"]).state).toBe("pass");
+  });
+});
+
+// The second run of 1 December by hand: a new supplier by link, paid in advance, a sea waybill, CFR Shuwaikh
+// (SF-26-01004 on the local copy), the importer sending documents on itself.
+describe("paid in advance: the order and the payment in the buyer's and the seller's words", () => {
+  const advance = () => open({ payment: "advance", billKind: "swb", forwarder: undefined, incoterm: "CFR", country: "TR", codes: ["630260000000"] });
+
+  it("M306: the buyer reads what follows the acceptance in order, with no \"once it is accepted\" after its payment", () => {
+    const p = planOf(advance(), "gulf");
+    expect(p?.title).toMatch(/^Waiting for .+ to accept your order$/);
+    expect(p?.body).toMatch(/^Once it accepts, it sends the proforma invoice\. Then you pay against it through your bank, and upload its transfer confirmation\./);
+    expect(p?.body).not.toMatch(/moves on once it is accepted/);
+  });
+
+  it("M306: the others still read that the file waits on the acceptance", () => {
+    const said = renderBi(msg("plan.order.wait", { buyer: { key: "no" }, proforma: { docType: "PROFORMA" }, advance: { key: "no" }, sent: { date: undefined }, told: { key: "no" } }));
+    expect(said.en).toBe("Sent today. The file moves on once it is accepted. There is nothing for you to do until then.");
+    expect(said.ar).toBe("أُرسل اليوم، ويتقدّم الملف عند قبوله. ولا شيء مطلوب منكم حتى ذلك الحين.");
+  });
+
+  it("M307: the seller waiting on the payment reads its next act to itself: \"your account\"", () => {
+    const id = advance();
+    COMMANDS.answerOrder(st, supplier, id, true);
+    const pi = file(id).checklist.find((i) => i.type === "PROFORMA")!;
+    FORM.submitDocument(st, supplier, id, pi.key, { name: "pi.pdf", size: 1000 }, "member", undefined, {
+      number: "PI-1", date: "2026-10-01", currency: "USD", incoterm: "CFR Shuwaikh", total: 28000, payBank: "Garanti BBVA", payBic: "TGBATRIS", payAccount: "TR090006200012340006299801",
+      lines: [{ desc: { en: "Terry cotton towels", ar: "مناشف قطنية" }, hs: "630260000000", qty: 4000, unit: "pcs", unitPrice: 7, value: 28000, netKg: 2880, grossKg: 3120, packages: 160, origin: "TR" }] });
+    const p = planOf(id, "ningbo");
+    expect(`${p?.title} ${p?.body}`).toMatch(/confirm the payment reached your account/);
+    expect(`${p?.title} ${p?.body}`).not.toMatch(/reached its account/);
   });
 });

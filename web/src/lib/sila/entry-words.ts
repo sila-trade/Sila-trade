@@ -103,4 +103,6 @@ export const departureDateAsk = (m?: Mode): Bi => renderBi(msg("entry.giveDepart
 /** The form's ask for the carrier's agent where the goods arrive: "Name the agent at the arrival airport, with an e-mail." */
 export const agentAsk = (m?: Mode): Bi => renderBi(msg("entry.nameAgent", { place: { text: modeTerms(m).arrivalAt } }));
 /** The new-shipment page's line on what comes later, by the mode chosen (or before one is). */
-export const knownLaterWords = (m?: Mode): Bi => renderBi(msg("entry.knownLater", { loaded: { text: modeTerms(m).loadedAt } }));
+// (before a mode is chosen, the place of loading: the country the goods ship from is asked on the form now, manual run of
+// 1 December)
+export const knownLaterWords = (m?: Mode): Bi => renderBi(msg("entry.knownLater", { loaded: { text: modeTerms(m).loadedAt }, moded: { key: m ? "yes" : "no" } }));

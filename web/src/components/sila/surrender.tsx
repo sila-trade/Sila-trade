@@ -24,10 +24,11 @@ export function SurrenderSign({ s, me, doc, onClose }: { s: Shipment; me: Me; do
   const name = (org?: string) => L(me.st.orgs[org ?? ""]?.name ?? { en: "", ar: "" });
   const e = eblOf(d), to = e ? (!s.agent && !LIVE ? AGENT : surrenderee(me.st, s, e)) : undefined;
   return (
-    // (opened for the eBL's holder only: the one the surrender is for, policy.ts holdsEbl)
+    // (opened for the eBL's holder only: the one the surrender is for, policy.ts holdsEbl; surrendered to the carrier
+    // itself, it is named once, as the carrier, and to its agent at arrival, the agent beside it)
     <SignDrawer open={!!e && !!d && holdsEbl(d, me.actor)} onClose={onClose} tone="company" act={{ name: "surrenderEbl", subject: s.id }}
       title={L(surrenderTitle(d))}
-      fields={[{ label: say(SURRENDER_UI.ebl), value: d?.number ?? "", mono: true }, { label: say(SURRENDER_UI.carrier), value: name(e?.carrier) }, { label: say(SURRENDER_UI.surrenderTo), value: name(to) }]}
+      fields={[{ label: say(SURRENDER_UI.ebl), value: d?.number ?? "", mono: true }, { label: say(SURRENDER_UI.carrier), value: name(e?.carrier) }, ...(to !== e?.carrier ? [{ label: say(SURRENDER_UI.surrenderTo), value: name(to) }] : [])]}
       confirmLabel={say(SURRENDER_UI.surrenderForDelivery)}
       onSigned={() => { if (d) surrenderEbl(me.actor, s.id, d.id); onClose(); }} />
   );

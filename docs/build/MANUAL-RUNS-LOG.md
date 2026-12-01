@@ -1709,3 +1709,95 @@ facts read cleanly, with nothing cut off or overlapping except as below.
   "Sent on …". Test: manual-r3.test.ts.
 - M282 (fixed): a document sent back reads as a correction to its sender too: "Correct the commercial invoice", where
   its lead read "Send …" as if it had never been sent. Test: manual-r3.test.ts.
+
+### eBL by hand: open account, sea, CIF (SF-26-01003)
+
+Jebel Ali Distribution to Gulf Horizon Trading, routers and hubs (8517.62.20.00.04, made in Taiwan, shipped from the UAE;
+CITRA type approval and the Ministry of Information's approval before shipping), USD 45,000 CIF Shuwaikh, open account;
+Pearl Gulf Line issuing the eBL in Sila and the delivery order; Al-Mirqab declaring; customs seeing the file; the
+importer sending documents on automatically. Every party's window screenshotted at each step (1366 wide; the importer
+once at phone width in Arabic), on Kuwait time. Run to the goods released; the line moved the arrival to the day of the
+run.
+
+What held: the order and proforma; the supplier naming the line for its bill, the line's draft (its container check
+digit caught a mistyped number), the supplier's approval, the issue to the shipper and the hand-over to the buyer; the
+packing list asked while the invoice gave no packages or weights, and off again once a corrected invoice gave them; the
+permits; the broker's acceptance with the documents sent on to it; customs' pack, its short-notice signal and its
+further tests; the surrender, the delivery order against it, the sheet, the filing and the release.
+
+Findings:
+- M297 (fixed): the line's file said one act three ways: the lead "Send the draft eBL to Jebel Ali Distribution", its
+  button "Draft the eBL in Sila", and the bill's row "Issue the eBL in Sila" before any draft existed. The row now
+  says "Draft the eBL in Sila" (party-words.ts blActionWords).
+- M298 (fixed): the shipper's lead "Check the draft eBL from Pearl Gulf Line" had the button "Open the documents" for
+  one draft. It reads "Open the draft".
+- M300 (fixed): once issued, the line's bill page showed only "Issued as an eBL to order on 1 Dec 2026. Held by Jebel
+  Ali Distribution.": the bill itself was gone. The page builder dropped the block because its heading "As issued" was
+  said by the line above it, though the block's body is the bill. A block that draws a document of its own stays
+  (page.ts drawn).
+- M302 (fixed): on open account the hand-over button had under it "The buyer" and the law's article, a role and no
+  reason. It reads "The buyer, who takes delivery of the goods with it", as the bank paths give theirs.
+- M303 (fixed): "Type approval for the models" passed ("CITRA-TA-26-1187: GHR-300") while the invoice named no model:
+  nothing was compared. An invoice line with no model under a certificate for named models (CITRA's type approval,
+  the Gulf type-examination certificate) is flagged: "The invoice names no model to match: type approval … covers …".
+- M304 (fixed): the sheet's filing step calls recording the temporary declaration number optional (the importer's
+  release waits only on the approval), while the line above it, once approved, read "Approved. File it in the
+  customs system, then record its number". The steps say it; the line goes.
+- M305 (withdrawn): the importer's "The customs declaration · By you" names whoever still has an act in the step (the
+  broker not yet appointed, then only the release left); done, it reads "By Al-Mirqab Brokerage and you".
+- V5 (fixed): before a mode is chosen the new-shipment page said "where the goods leave from … come later" above the
+  question "Where do the goods ship from?". It now says "the place of loading" comes later.
+- V6 (for the owner): the line's home shows its one act twice, in "Needs you" and as the button of the "Bills of
+  lading" card ("Send the draft eBL to Jebel Ali Distribution"), the card built so on purpose (D461).
+- V7 (fixed): the bill named the port of discharge with its country ("Shuwaikh Port, Kuwait") and the port of loading
+  without ("Jebel Ali"). Both now carry the country.
+- V8 (fixed): the shipper's page said the same wait twice: the lead "Waiting for Pearl Gulf Line to issue the eBL" and,
+  under "You approved the draft eBL", "Pearl Gulf Line issues the eBL next.". The card says it in the lead's words,
+  so the page says it once; under another lead it stays.
+- V9 (fixed): with the eBL agreed on the file, the line read "Choose how to issue it" over one form, already chosen. It
+  says so only where there is a choice.
+- V10, V11 (fixed, nits): the importer's own signing sheet said "Into the file of: Gulf Horizon Trading", its own; its
+  surrender sheet named Pearl Gulf Line twice, as carrier and as "Surrender to". Each is said once.
+- V12, V13 (fixed): the line's surrender card set the vessel's name as code, and kept the bill's six particulars once
+  the delivery order was out. The vessel reads as text; the particulars show until the order is issued.
+- V14 (data, for the owner): in Arabic the port of loading reads "Jebel Ali" in Latin letters beside "ميناء الشويخ":
+  foreign ports come from UN/LOCODE without Arabic names.
+- V15 (fixed): once surrendered, the line's own bill page read "Surrendered to Pearl Gulf Line for delivery". It reads
+  "Surrendered to you".
+- Not findings: the packing list asked while the invoice gave no packages or weights is the rule (its form has "Add
+  packages and weights", which the run missed at first); the invoice's correction leaves its total blank, to be added
+  up again from the corrected lines (entry-rules.ts fromPrevious); no exchange rate is loaded on the local copy, so the
+  sheet's KWD value is blank there.
+
+Tests: manual-r4.test.ts.
+
+### Sea waybill by hand: advance payment, CFR, a new supplier by link (SF-26-01004)
+
+Anatolia Home Textiles (Türkiye, new, by its link, signing with the e-mailed code) to Gulf Horizon Trading, terry cotton
+towels (6302.60), USD 28,000 CFR Shuwaikh, paid in advance against the proforma; a sea waybill the supplier uploads as
+its carrier issued it; Gulf Maritime Agencies issuing the delivery order; Al-Mirqab declaring; customs seeing the file;
+the importer sending documents on itself. Every party's window screenshotted at each step. Run to the goods released,
+the importer marking the release with no filing number recorded (the optional path).
+
+What held: the order, the proforma with the seller's bank (its IBAN check caught a mistyped number), the MT103 and the
+seller's confirmation, the invoice with its packages and weights (no packing list asked), the waybill and its
+correction, the importer's sending on (the invoice and waybill to the broker and customs, its appointment to customs;
+the delivery order to customs, the broker having it as the party collecting it), the sheet without a notional
+insurance (the GCC value rules set none), the release, customs' "sent on or after arrival" signal.
+
+Findings:
+- M306 (fixed): the importer waiting on the order read "Once it accepts, it sends the proforma invoice. Then you pay
+  against it through your bank, and upload its transfer confirmation. The file moves on once it is accepted.", as if
+  the payment were what is accepted. To the buyer the last sentence goes; the others still read that the file waits
+  on the acceptance.
+- M307 (fixed): the seller waiting on the payment read "Next for you: confirm the payment reached its account". The
+  act's own "next" words now say "your account".
+- V16 (fixed): the form for an uploaded transport document took a container number without the check-digit warning
+  Sila's eBL form shows beside it; the file's check flagged it only once signed. The form says it beside the field.
+- V17 (for the owner): the agent issuing the delivery order against a sea waybill sees no waybill particulars on its
+  page (number, consignee), where the line answering an eBL surrender sees the bill's.
+- Not findings: the send-on lead names no documents when the importer's own papers are among them (its rule: the title
+  alone, the dialog listing each with whom it goes to); the goods shipped before the advance was confirmed only
+  because the run typed a sailing date three weeks back.
+
+Tests: manual-r4.test.ts, manual12-words.test.ts.
