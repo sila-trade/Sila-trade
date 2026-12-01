@@ -1,6 +1,6 @@
 {
  "note": "Message values still made in code, by message, value and what it is (server/scripts/check-values.mjs): each may only go, as it is typed; a new one fails.",
- "total": 195,
+ "total": 190,
  "values": {
   "account.papersNeededWords.1|r|words written in code": 1,
   "account.papersNeededWords.2|r|words written in code": 1,
@@ -77,7 +77,6 @@
   "engine.eblSurrenderedAway|platform|words written in code": 1,
   "engine.measureBan|body|a company's name": 1,
   "engine.measureBan|where|words written in code": 1,
-  "engine.origin.freeZone|who|words written in code": 1,
   "engine.originCheck.1|cite|a company's name": 1,
   "engine.originCheck.1|what|a company's name": 1,
   "engine.originCheck.4|body|words written in code": 1,
@@ -89,7 +88,6 @@
   "fileWords.alsoToBank|bank|a company's name": 1,
   "fileWords.customsSwitchWords.1|decl|words written in code": 1,
   "fileWords.originals|where|words written in code": 1,
-  "goods.codesConfirmedWords.1|by|words written in code": 1,
   "goods.deal.bulk|supplier|words written in code": 1,
   "goods.dealMeansWords.19|sup|words written in code": 1,
   "goods.dealMeansWords.22|sup|words written in code": 1,
@@ -100,8 +98,6 @@
   "history.answerPresentation.reason|said|words written in code": 1,
   "history.answerQuestion.1|by|words written in code": 1,
   "history.askDocument.asked|label|a document's name": 2,
-  "history.askDocuments.1|who|words written in code": 1,
-  "history.askQuestion.1|who|words written in code": 2,
   "history.declineRequest.1|what|a message rendered and passed as text": 1,
   "history.markAgencyChecked.1|short|a company's name": 2,
   "history.publishBan.1|short|a company's name": 1,

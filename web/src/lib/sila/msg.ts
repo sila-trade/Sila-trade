@@ -26,7 +26,8 @@ export type RefOf = {
    * before its name ("المورد …"; English is its name alone); `or`: the part it plays, said where it isn't named yet ("the
    * supplier", a message of the catalogue's parts) */
   org: { org: string; owns?: true; role?: true; or?: Msg };
-  person: { person: string };
+  /** `or`: the part the person plays, from the catalogue, where none is named yet ("the broker") */
+  person: { person: string; or?: Msg };
   /** a day (`year: false`: without its year, for a date this season); none yet (`date` unset) chooses `none` */
   date: { date: string | undefined; year?: false };
   n: { n: number };
@@ -164,8 +165,9 @@ function argOf(kind: MsgKind, r: Ref, lang: Lang, ctx: MsgCtx): MsgArg {
       return { text, key: ctx.viewer === x.org ? "you" : "other" };
     }
     case "person": {
-      const id = (r as RefOf["person"]).person;
-      return ctx.st?.people?.[id]?.name[lang] ?? "—";
+      const x = r as RefOf["person"], name = ctx.st?.people?.[x.person]?.name[lang];
+      if (!name && x.or) { const or = x.or; return { text: (start) => render(or, lang, ctx, start) }; }
+      return name ?? "—";
     }
     case "date": {
       const x = r as RefOf["date"];

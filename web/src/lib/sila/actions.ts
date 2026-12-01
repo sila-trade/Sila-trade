@@ -6987,7 +6987,7 @@ export function askQuestion(st: State, a: Actor, shipId: string, text: Bi, type?
   const who = agency?.short ?? b("Customs", "الجمارك");
   s.customs.questions.push({ id: uid("Q"), by: a.person, ...(agency ? { org: agency.id } : {}), at: now(), text, state: "open" });
   // a question in words is answered in words, in the file's conversation with the officer
-  addEvent(s, now(), renderBi(msg("history.askQuestion.1", { who: { text: who }, text: { text } })), who, "gov");
+  addEvent(s, now(), renderBi(msg("history.askQuestion.1", { who: { org: agency?.id ?? CUSTOMS }, text: { text } }), { st }), who, "gov");
   tell(st, "question.asked", { s, by: agency?.id, text });
   audit(st, a, agency ? "agency" : "customs", renderBi(msg("audit.askQuestion.1", { id: { code: `${s.id}` } })), s.post);
 }
@@ -7027,7 +7027,7 @@ export function askDocuments(st: State, a: Actor, shipId: string, asks: { type: 
       owner, due: "before_arrival", ...(answerBy ? { dueAt: answerBy } : {}), state: "to_submit", addedBy: "customs", reason: text, question: qid,
       ...(issuer && !onImporterSide(s, issuer) ? { from: issuer } : {}) };
     s.checklist.push(item);
-    addEvent(s, now(), renderBi(msg("history.askDocuments.1", { who: { text: who }, owner: { org: owner }, label: { text: label, noun: true }, text: { text } }), { st }), who, "gov");
+    addEvent(s, now(), renderBi(msg("history.askDocuments.1", { who: { org: agency?.id ?? CUSTOMS }, owner: { org: owner }, label: { text: label, noun: true }, text: { text } }), { st }), who, "gov");
     return item;
   });
   // one line per document (the notice and the e-mail end each with a full stop)

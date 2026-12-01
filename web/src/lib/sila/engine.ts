@@ -2352,7 +2352,7 @@ export function originClaim(st: Pick<State, "docs" | "orgs">, s: Shipment) {
   // not out of a free zone
   if (coo) proofs.push({ key: "zone", cite: ccl("85", "88"),
     need: b("Not out of a free zone (goods from one count as foreign goods)", "لم تخرج من منطقة حرة (تُعامل البضائع الخارجة منها معاملة الأجنبية)"),
-    ...(zone ? { state: "fails" as const, detail: renderBi(msg("engine.origin.freeZone", { who: { text: (producer?.freeZone ? producer : exp)?.short ?? b("The seller", "البائع") }, zone: { text: zone } })) }
+    ...(zone ? { state: "fails" as const, detail: renderBi(msg("engine.origin.freeZone", { who: { org: (producer?.freeZone ? producer : exp)?.id ?? "", or: msg("part.seller") }, zone: { text: zone } }), { st }) }
       : exp?.freeZone && producer ? { state: "open" as const, detail: fragment(msg("engine.originClaim.3", { exp: { text: exp.short }, freeZone: { text: exp.freeZone }, producer: { text: producer.short, owns: true } }), { st }) }
         : { state: "ok" as const }) });
   const bad = proofs.filter((p) => p.state === "fails"), unsure = proofs.filter((p) => p.state === "open" || (p.state === "missing" && p.key !== "form"));

@@ -1445,8 +1445,8 @@ export const MESSAGES = {
   "audit.decideJoin.refused": { en: "Refused {name} ask to join ({email})", ar: "رفض طلب {name} الانضمام ({email})", p: { name: "text", email: "code" } },
   "audit.renamePersonAt.1": { en: "Renamed {was} to {to} at {org}", ar: "غيّر اسم {was} إلى {to} في {org}", p: { was: "text", to: "text", org: "org" } },
   "history.remindDue.1": { en: "Sila reminded {org}: {items}", ar: "ذكّرت صلة {org}: {items}", p: { org: "org", items: "list" } },
-  "history.askQuestion.1": { en: "{who} asked: {text}", ar: "سألت {who}: {text}", p: { who: "text", text: "text" }, moved: true },
-  "history.askDocuments.1": { en: "{who} asked {owner} for {label}: {text}", ar: "طلبت {who} من {owner} {label}: {text}", p: { who: "text", owner: "org", label: "text", text: "text" }, moved: true },
+  "history.askQuestion.1": { en: "{who} asked: {text}", ar: "سألت {who}: {text}", p: { who: "org", text: "text" } },
+  "history.askDocuments.1": { en: "{who} asked {owner} for {label}: {text}", ar: "طلبت {who} من {owner} {label}: {text}", p: { who: "org", owner: "org", label: "text", text: "text" }, moved: true },
   "history.askDocument.asked": { en: "{by} asked {them} for the {label}", ar: "طلب {by} من {them} {label}", p: { by: "org", them: "org", label: "text" } },
   "history.sendDoc.1": { en: "{from} sent the {what}{no} to {names}", ar: "أرسل {from} {what}{no} إلى {names}", p: { from: "org", what: "text", no: "code", names: "text" }, moved: true },
   "audit.publishBan.1": { en: "Recorded {body} {ref}: {kind, select, test {every consignment sampled} other {a ban}} on {hs}{how, select, as {, as Sila read it} corrected {, correcting what Sila read} other {}}", ar: "سجّل {body} {ref}: {kind, select, test {سحب عينات من كل إرسالية} other {حظر}} على {hs}{how, select, as {، كما قرأته صلة} corrected {، مع تصحيح ما قرأته صلة} other {}}", p: { body: "org", ref: "code", kind: "key", hs: "list", how: "key" } },
@@ -2203,7 +2203,7 @@ export const MESSAGES = {
   "goods.goodsWaitingWords.3": { en: "in the {rule} price", ar: "ضمن سعر {rule}", p: { rule: "code" } },
   "goods.goodsWaitingWords.4": { en: "Needs all 12 digits (has {length})", ar: "يحتاج 12 رقماً (فيه {length})", p: { length: "n" } },
   "goods.goodsWaitingWords.5": { en: "Specific duty: {note}. Estimated at 5%.", ar: "رسوم نوعية: {note}. التقدير على 5%.", p: { note: "code" } },
-  "goods.codesConfirmedWords.1": { en: "Codes confirmed by {by}, {at}", ar: "أكّد الرموز {by}، {at}", p: { by: "text", at: "date" }, moved: true },
+  "goods.codesConfirmedWords.1": { en: "Codes confirmed by {by}, {at}", ar: "أكّد الرموز {by}، {at}", p: { by: "person", at: "date" } },
   "goods.codesConfirmedWords.2": { en: "At the Central Bank of Kuwait's rates of {date}.", ar: "بأسعار صرف بنك الكويت المركزي في {date}.", p: { date: "date" } },
   "goods.checksCountWords.1": { en: "{fails} failed", ar: "{fails} لم تجتز", p: { fails: "n" } },
   "goods.checksCountWords.2": { en: "{warns} to note", ar: "{warns} للملاحظة", p: { warns: "n" } },
@@ -2594,7 +2594,7 @@ export const MESSAGES = {
   "engine.origin.issuedIn": { en: "Issued in {at}", ar: "صادرة في {at}", p: { at: "text" } },
   "engine.origin.producerNeed": { en: "Names its producer in {at}", ar: "تذكر منتِجها في {at}", p: { at: "text" } },
   "engine.origin.producerAbroad": { en: "{producer} is a company in {at}", ar: "{producer} شركة في {at}", p: { producer: "org", at: "text" } },
-  "engine.origin.freeZone": { en: "{who} is in the {zone}", ar: "{who} في {zone}", p: { who: "text", zone: "text" } },
+  "engine.origin.freeZone": { en: "{who} is in the {zone}", ar: "{who} في {zone}", p: { who: "org", zone: "text" } },
   // (things said one after another: the list joins them, "; " or ". ", in the reader's language)
   "engine.added.label": { en: "Documents added beyond the checklist agree", ar: "المستندات المضافة خارج القائمة متطابقة" },
   "engine.added.pass": { en: "They agree with the file's own documents.", ar: "تتطابق مع مستندات الملف." },
@@ -2889,7 +2889,7 @@ export const MESSAGES = {
 
   // ---------------------------------------------------------------- doc-words.ts, as it says each
   "docWords.docDetailsWords.1": { en: "Its parties, on {platform}", ar: "أطرافها، على {platform}", p: { platform: "text" } },
-  "docWords.docDetailsWords.2": { en: "From {issuer}, received outside Sila. Added by {from}, not signed by {issuer}", ar: "من {issuer}، استُلم خارج صلة، أضافه {from} دون توقيع {issuer}", p: { issuer: "org", from: "org" }, moved: true },
+  "docWords.docDetailsWords.2": { en: "From {issuer}, received outside Sila. Added by {from}, not signed by {issuer}", ar: "من {issuer}، استُلم خارج صلة، أضافه {from} دون توقيع {issuer}", p: { issuer: "org", from: "org" } },
   "docWords.docDetailsWords.3": { en: "Transferred to Sila as an eBL from {platform}", ar: "نُقل إلى صلة سندَ شحن إلكترونياً من {platform}", p: { platform: "text" } },
   "docWords.docDetailsWords.4": { en: "Waiting for {from} to confirm the {field} (read as \"{read}\", {confidence}% sure).", ar: "بانتظار تأكيد {from} {field} (قُرئ «{read}» بثقة {confidence}%).", p: { from: "org", field: "text", read: "code", confidence: "code" }, moved: true },
   "docWords.docDetailsWords.5": { en: "Issued on {platform}", ar: "صدرت على {platform}", p: { platform: "text" } },

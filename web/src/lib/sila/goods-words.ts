@@ -48,11 +48,10 @@ export const claimWords = (unbacked: number, problems?: Bi[]): Bi => problems
 export const dutyGapWords = (gap: number): Bi => { const pct = Math.round(Math.abs(gap) * 100); return fragment(msg("goods.dutyGapWords.1", { gap: { key: (gap > 0) ? "yes" : "no" }, pct: { code: `${pct}` } })); };
 
 /** The codes the broker confirmed, by whom and when. */
-export function codesConfirmedWords(st: Pick<State, "people">, s: Shipment): Bi | undefined {
+export function codesConfirmedWords(st: Pick<State, "people" | "orgs">, s: Shipment): Bi | undefined {
   const c = codesConfirmed(s);
   if (!c) return undefined;
-  const by = st.people[c.by]?.name ?? b("the broker", "المخلّص");
-  return renderBi(msg("goods.codesConfirmedWords.1", { by: { text: by }, at: { date: c.at } }));
+  return renderBi(msg("goods.codesConfirmedWords.1", { by: { person: c.by, or: msg("part.broker") }, at: { date: c.at } }), { st });
 }
 /** The exchange rates the estimate uses: the Central Bank of Kuwait's of a day. */
 export const ratesWords = (date: string): Bi => renderBi(msg("goods.codesConfirmedWords.2", { date: { date: date } }));

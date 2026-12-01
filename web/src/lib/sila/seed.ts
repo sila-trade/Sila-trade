@@ -607,7 +607,7 @@ function buildShipment(st: State, d: Def, at: (days: number, hour?: number) => s
         answer: { text: b("Export declaration submitted", "قُدّم بيان التصدير"), by: signer(org), at: doc.at, doc: doc.id } });
       s.checklist.push({ key: `Q-${qid}`, type: "EXPORTDECL", label: b("Export declaration, asked by customs", "بيان التصدير، بطلب من الجمارك"), owner: org, due: "before_arrival",
         dueAt: at(e.asked.at + 2, 10), state: "checked", addedBy: "customs", reason: e.asked.text, question: qid, doc: doc.id });
-      addEvent(s, at(e.asked.at, 10), renderBi(msg("history.askQuestion.1", { who: { text: b("Customs", "الجمارك") }, text: { text: e.asked.text } })), b("Customs", "الجمارك"));
+      addEvent(s, at(e.asked.at, 10), renderBi(msg("history.askQuestion.1", { who: { org: "kgac" }, text: { text: e.asked.text } }), { st }), b("Customs", "الجمارك"));
     }
     addEvent(s, doc.at, renderBi(msg("history.submitDocument.submitted", { type: { docType: "EXPORTDECL" } }), { s }), st.orgs[org].short);
   }
