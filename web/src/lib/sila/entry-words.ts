@@ -5,6 +5,8 @@ import type { Entered } from "./actions";
 import { DOC, originGroup } from "./catalog";
 import { detailedInvoice, isAsk, packingKept, statesOrigin, suppliersOf } from "./engine";
 import { ENTRY_UI } from "./entry-ui";
+import { toOrderOffered } from "./entry-rules";
+import { creditOf } from "./bank";
 import { PERIODS } from "./periods";
 import type { Shipment, State } from "./types";
 import { msg, renderBi, fragment } from "./msg";
@@ -19,6 +21,19 @@ const b = (en: string, ar: string): Bi => ({ en, ar });
 
 /** A transport document made out to the order of the shipper (its name). */
 export const toShipperOrderWords = (shipper: Bi): Bi => renderBi(msg("entry.toShipperOrderWords.1", { shipper: { text: shipper } }));
+/**
+ * A party offered as the transport document's consignee, as the bill names it: the shipper's own order, a bank's order
+ * where the bill is negotiable (a credit's bill is made out "to the order of" its issuing bank, UCP 600 Art. 20; unless
+ * the credit asks for the bank itself, field 46A), else the company by its name (manual run 13, M294: the line's form
+ * offered "Gulf Bank" against a credit asking for a bill to its order).
+ */
+export function consigneeOptionWords(st: Pick<State, "orgs" | "docs">, s: Shipment | undefined, type: Parameters<typeof toOrderOffered>[0], p: string): Bi {
+  const name = st.orgs[p]?.name ?? { en: p, ar: p };
+  if (!s || !toOrderOffered(type, s)) return name;
+  if (p === s.exporter) return toShipperOrderWords(name);
+  if (st.orgs[p]?.kind === "bank" && creditOf(st, s)?.consignee !== "issuing_bank") return renderBi(msg("ebl.consigneeBox.1", { o: { text: name } }));
+  return name;
+}
 /** A certificate of origin naming the supplier as the producer. */
 export const namesProducerWords = (supplier?: Bi): Bi => renderBi(msg("entry.namesProducer", { named: { key: supplier ? "yes" : "no" }, sup: { text: supplier ?? b("", "") } }));
 /** The days a credit gives to present the documents, and UCP 600's when it doesn't say (Art. 14(c)). */

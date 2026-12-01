@@ -319,7 +319,8 @@ export const ACTS: Act[] = [
   { id: "ebl.toPaper", fromRow: true, openByCommand: true, name: b("Ask the line for paper originals in place of the eBL", "طلب أصول ورقية من الخط بدلاً من سند الشحن الإلكتروني"), source: "DCSA eBL 3.0 (switch to paper); Sila's eBL rulebook",
     by: "supplier", who: (st, s) => eblHolderOf(eblLive(st, s)), stage: "payment", done: "ebl:none", entry: [], due: ["collection:over"], when: { payment: ["cad"] }, if: (st, s) => overOn(st, s) && !!eblLive(st, s) },
   { id: "draft.pay", fromRow: true, openByCommand: true, name: b("Pay the accepted draft at maturity", "سداد الكمبيالة المقبولة عند الاستحقاق"), source: "URC 522 Art. 6, 11",
-    by: "importer", asks: "bank", stage: "payment", done: "draft:paid|bank:paid", due: ["bank:accepted", "maturing"], exit: ["draft:refused", "bank:returned"], when: { payment: ["cad"], collection: ["da"] } },
+    // (its name says when: "at maturity once the draft falls due" said it twice, manual run 24, 1 December)
+    by: "importer", asks: "bank", stage: "payment", done: "draft:paid|bank:paid", due: ["bank:accepted", "maturing"], exit: ["draft:refused", "bank:returned"], when: { payment: ["cad"], collection: ["da"] }, saysWhen: true },
   { id: "draft.record", fromRow: true, quietOpen: true, tells: ["supplier"], name: b("Record the draft's payment", "تسجيل سداد الكمبيالة"), source: "URC 522 Art. 16",
     by: "bank", stage: "payment", done: "bank:paid", due: ["matured"], exit: ["draft:refused", "draft:held", "bank:returned"], when: { payment: ["cad"], collection: ["da"] } },
   { id: "proceeds.remit", fromRow: true, quietOpen: true, name: b("Remit the proceeds", "تحويل حصيلة التحصيل"), source: "URC 522 Art. 16",
@@ -508,6 +509,9 @@ export function docActs(s: Shipment): Act[] {
  */
 function rowDue(s: Shipment, i: ChecklistItem): string[] {
   if (i.type === "FREIGHT") return ["in:transport"];
+  // (the draft is drawn last, on the shipping documents' figures and date: asked once the transport document is in;
+  // manual run 24, 1 December: "Send your bill of exchange" while the bill of lading was still to come from the line)
+  if (i.type === "BOE") return ["in:transport"];
   // (a paper bill sent back once its originals were out: corrected against the full set, which comes back first)
   if (i.type === "BL" && originalsToReturn(s)) return ["originals:back"];
   // (issued at the port on the goods' arrival: the master's report on live animals, the temperature record; engine.ts ON_ARRIVAL)

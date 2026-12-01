@@ -232,6 +232,11 @@ export function stepsOf(s: Shipment, now: number, creditIn: boolean, sets: Pick<
   arranged.push(
     { key: "declaration", items: preclear, state: at("declaration"), when: d.approvedAt ?? d.filedAt },
   );
+  // the documents released against an accepted draft, the payment left is the draft at its maturity, long after the goods
+  // are cleared: it follows the declaration (manual run 24, 1 December: "Payment … 1 Mar 2027" above the declaration
+  // done on 1 Dec)
+  const pay = arranged.findIndex((x) => x.key === "payment" && x.released && x.state !== "done");
+  if (pay >= 0) arranged.push(...arranged.splice(pay, 1));
   return arranged;
 }
 

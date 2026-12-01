@@ -383,12 +383,14 @@ export function guideStepList(st: State, s: Shipment, org: string, a: Actor, now
 }
 
 /** The steps of "How this import goes" a party sees (the Guide draws these, and the page model lays them out): the
- * broker's appointment is between the importer and its broker, the payment the sale's parties' and their banks'. */
+ * broker's appointment is between the importer and its broker, the payment and the proforma it is agreed on the sale's
+ * parties' and their banks' (manual run 24, 1 December: the broker read "The proforma invoice · By Gulf Horizon Trading",
+ * undated, a document it never sees, sent by the supplier). */
 export function guideSteps(st: State, s: Shipment, org: string, now: number): Step[] {
   const kind = st.orgs[org]?.kind;
   const sale = org === s.importer || org === s.exporter || kind === "bank" || kind === "operator";
   return fileSteps(st, s, now)
-    .filter((x) => (x.key !== "papers" || org === s.importer || org === s.broker || kind === "operator") && (x.key !== "payment" || sale));
+    .filter((x) => (x.key !== "papers" || org === s.importer || org === s.broker || kind === "operator") && ((x.key !== "payment" && x.key !== "proforma") || sale));
 }
 
 /** Who does a step of the Guide, one line under its title ("By Ningbo Brightway and you"). */

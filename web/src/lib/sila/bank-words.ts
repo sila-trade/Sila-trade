@@ -171,14 +171,18 @@ export function setAtBankWords(st: Readable, s: Shipment, set: BankSet, org: str
 
 /** A draft's maturity, after the act that records it (the bank's step rows). */
 export const actMatures = (x: Pick<BankAct, "maturity" | "tenorDue"> | undefined): Bi | undefined =>
-  x?.maturity ? edged(fragment(msg("bank.actMatures.1", { maturity: { date: x.maturity } })), " ", tenorOff(x)) : undefined;
+  x?.maturity ? edged(maturesOf(x)!, " · ") : undefined;
+/** The same, standing alone in a line its parts are joined in ("GB-IC-26-5520 · 1 Dec 2026 · matures 1 Mar 2027"): the
+ * dotted form read "· ·" there (manual run 24, 1 December). */
+export const maturesOf = (x: Pick<BankAct, "maturity" | "tenorDue"> | undefined): Bi | undefined =>
+  x?.maturity ? edged(fragment(msg("bank.actMatures.1", { maturity: { date: x.maturity } })), "", tenorOff(x)) : undefined;
 /** Beside an accepted draft's maturity, wherever it shows: the day the tenor in the seller's instruction gives, where the
  * bank recorded another (" (the tenor in the collection instruction gives 10 Jan 2027)"; manual run E6, file D). */
 export const tenorOff = (x: Pick<BankAct, "tenorDue"> | undefined): Bi => x?.tenorDue ? edged(fragment(msg("bank.tenorOff", { due: { date: x.tenorDue } })), " ", "") : b("", "");
 /** A bank act's finished line wherever it shows (the bank's steps, a set's page): who, its reference, its day, and an
  * accepted draft's maturity (manual run E6, F14: the set page left the maturity off the acceptance the bank recorded). */
 export const actMeta = (x: Pick<BankAct, "ref" | "at" | "maturity" | "tenorDue">, who?: Bi): { who?: Bi; ref?: string; at: string; extra?: Bi } =>
-  ({ ...(who ? { who } : {}), ref: x.ref || undefined, at: x.at, ...(actMatures(x) ? { extra: actMatures(x) } : {}) });
+  ({ ...(who ? { who } : {}), ref: x.ref || undefined, at: x.at, ...(maturesOf(x) ? { extra: maturesOf(x) } : {}) });
 
 /** The set the collecting bank works on: the latest presented to it, neither replaced nor declined. */
 export const collectionSetOf = (st: Partial<Pick<State, "bankSets">>, s: Shipment, bank: string) =>
@@ -235,6 +239,10 @@ export function collectionStepsWords(st: Readable & Partial<Pick<State, "bankSet
       ? renderBi(msg("bank.collectionStepsWords.3", { presentedAt: { date: presentedOn(set) } }))
       : renderBi(msg("bank.collectionStepsWords.4", { presentedAt: { date: presentedOn(set) } }))
       : renderBi(msg("bank.collectionStepsWords.27", { presentedAt: { date: presentedOn(set) }, through: { code: set.through ? `${set.through}` : "" } })),
+    // how the originals travel, while the bank waits for them: the courier and tracking number their sender recorded
+    // (manual run 24, 1 December: the bank was asked to record them received and never told how they came)
+    couriered: set && setOriginalsSent(set)?.courier && !receivedOf(set) ? renderBi(msg("bank.collectionStepsWords.couriered", { by: { org: st.people[setOriginalsSent(set)!.by]?.org ?? s.exporter },
+      courier: { code: setOriginalsSent(set)!.courier! }, ref: { code: setOriginalsSent(set)!.ref?.trim() ?? "" }, at: { date: setOriginalsSent(set)!.at } }), { st }) : undefined,
     printSet: set ? renderBi(msg("bank.collectionStepsWords.5", { id: { code: `${set.id}` } })) : undefined,
     noHold: noHold ? renderBi(msg("bank.collectionStepsWords.6", { type: { docType: tr!.type }, imp: { org: s.importer } }), { st, s }) : undefined,
     matures: (["accepted"] as const).map((k) => actMatures(act(k))),

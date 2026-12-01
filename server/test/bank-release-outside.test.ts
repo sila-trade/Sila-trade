@@ -116,7 +116,7 @@ describe("the release by a bank not on Sila", () => {
     const p = planOf();
     expect(p).toMatchObject({ tone: "do", title: "Settle with Qibla Bank to receive the documents", primary: { kind: "bankRelease" } });
     // (the bank issued the credit from its link: it isn't told it isn't on Sila, and settles here or in its own system)
-    expect(p.body).toMatch(/^The bank is examining the documents presented under your letter of credit\. .*record the release with the bank's reference/);
+    expect(p.body).toMatch(/^The bank examines the documents presented under your letter of credit once it has them, within five banking days, and asks you to settle\. .*record the release with the bank's reference/);
     expect(p.body).not.toMatch(/isn't on Sila/);
     COMMANDS.recordBankRelease(st, imp, FILE, "QB-REL-1");
     // the documents are the importer's: nothing more waits on the bank

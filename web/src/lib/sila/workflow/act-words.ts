@@ -44,7 +44,7 @@ type St = Pick<State, "requests" | "notices" | "bankSets" | "docs" | "orgs" | "m
 /** The supplier's own documents, issued by it: "your proforma invoice". */
 const SUPPLIER_OWN: string[] = ["PROFORMA", "INV", "PL", "BOE"];
 
-export function actMsg(s: Shipment, a: ActNow, form: "do" | "other" | "done" | "yours", st?: Pick<State, "docs" | "bankSets"> & Partial<Pick<State, "orgs" | "papers">>): Msg {
+export function actMsg(s: Shipment, a: ActNow, form: "do" | "other" | "done" | "yours" | "next", st?: Pick<State, "docs" | "bankSets"> & Partial<Pick<State, "orgs" | "papers">>): Msg {
   // (what customs or an agency asked for: by whom, as the party asked reads it; manual run E4)
   const row = a.row ? s.checklist.find((i) => i.key === a.row) : undefined;
   if (row && fromQuestion(row)) return msg("plan.asked", { form: { key: form }, org: { org: a.org ?? s.importer, role: true }, by: { text: askerOf(s, row, st) }, doc: { text: askedName(row) } });
@@ -56,7 +56,7 @@ export function actMsg(s: Shipment, a: ActNow, form: "do" | "other" | "done" | "
   // (a document another company sends for its owner, handed to it: "Send the commercial invoice for Ningbo Everbright
   // Lighting"; seller-forwarder)
   const forOwner = row && a.org && row.owner !== a.org && rowSender(s, row) === a.org ? row.owner : undefined;
-  if (a.row && a.act.doc) return msg("plan.send", { form: { key: form }, org: { org: a.org ?? s.importer, role: true }, verb: { key: form === "other" && row && sentBack(row) ? "correct" : forOwner ? "for" : ["line", "forwarder", "agent", "bank"].includes(a.act.by) ? "issue" : a.act.by === "supplier" && SUPPLIER_OWN.includes(a.act.doc) ? "own" : "send" }, doc: { docType: a.act.doc }, owner: { org: forOwner ?? s.importer } });
+  if (a.row && a.act.doc) return msg("plan.send", { form: { key: form }, org: { org: a.org ?? s.importer, role: true }, verb: { key: (form === "other" || form === "next") && row && sentBack(row) ? "correct" : forOwner ? "for" : ["line", "forwarder", "agent", "bank"].includes(a.act.by) ? "issue" : a.act.by === "supplier" && SUPPLIER_OWN.includes(a.act.doc) ? "own" : "send" }, doc: { docType: a.act.doc }, owner: { org: forOwner ?? s.importer } });
   // (the importer's answer to its bank: settling under a credit, paying or accepting under a collection)
   if (a.act.id === "importer.honour") { const adv = st ? adviceOf(setAtBank(st, s)) : undefined, fin = financedBy(s);
     // (financed by its bank: it agrees the bank's Murabaha sale, or signs its trust receipt for the amount)
@@ -116,7 +116,7 @@ const askedName = (row: ChecklistItem): Bi => ({ en: lowerFirst(row.label.en.rep
 
 /** A company's verification for the eBL, as it stands: to register from its link, to give its papers, to give what
  * verifies it, to give it again once refused; once given, Sila's reviewer is verifying it (kyb.ts kybStatus). */
-function verifyMsg(a: ActNow, form: "do" | "other" | "done" | "yours", st?: Pick<State, "docs" | "bankSets"> & Partial<Pick<State, "orgs" | "papers">>): Msg {
+function verifyMsg(a: ActNow, form: "do" | "other" | "done" | "yours" | "next", st?: Pick<State, "docs" | "bankSets"> & Partial<Pick<State, "orgs" | "papers">>): Msg {
   const o = a.org ? st?.orgs?.[a.org] : undefined;
   if (form !== "do" || !o) return msg("plan.verify", { form: { key: form }, org: { org: a.org ?? "", role: true } });
   const k = kybStatus(o);
@@ -410,7 +410,10 @@ export const ACT_VALUES: Record<string, (s: Shipment, st?: Pick<State, "docs" | 
   "bank.settle": (s) => ({ kind: { key: s.payment === "lc" ? "lc" : s.collection === "da" ? "da" : "other" }, bank: { org: s.bank ?? s.importer } }),
   // (what the importer sends on, and to whom, where every document goes to the same parties: named as the step's title;
   // else the parties that use them; view.ts releasePlan)
-  "documents.sendOn": (s, st) => { const g = st?.orgs ? releasePlan(st as Parameters<typeof releasePlan>[0], s) : undefined;
+  // (named only where the reader sees every document it holds: in another party's view the importer's documents are
+  // held back, and the plan read from what is left named the broker appointment going to customs to the broker waiting
+  // for the invoice; manual run 13, 1 December)
+  "documents.sendOn": (s, st) => { const g = st?.orgs && !s.checklist.some(keptByImporter) ? releasePlan(st as Parameters<typeof releasePlan>[0], s) : undefined;
     if (!g || !g.to.length || !g.plan.every((x) => x.to.length === g.to.length)) return { named: { key: "no" }, what: { list: [] }, to: { list: [] } };
     const types = g.docs.map((id) => st!.docs[id]?.type).filter((x): x is DocType => !!x), kinds = [...new Set(types)];
     return { named: { key: "yes" }, what: { list: kinds.map((k) => { const n = docsNamed(s, k, types.filter((x) => x === k).length); return { text: { en: lowerFirst(n.en), ar: n.ar } }; }) },
@@ -428,7 +431,9 @@ export const ACT_VALUES: Record<string, (s: Shipment, st?: Pick<State, "docs" | 
   "set.originals": (s, st) => { const x = st && setAtBank(st, s), kept = keptOf(x) ?? []; return { bank: bank(s), kept: { key: kept.length ? "yes" : "no" }, fresh: { n: (x?.docs ?? []).filter((d) => !kept.includes(d)).length } }; },
   "collection.present": (s) => ({ importer: { org: s.importer }, what: { docType: "BANKADV", short: true } }),
   // (the importer says it paid at the bank: the bank confirms the funds and releases; URC 522 Art. 7)
-  "documents.release": (s, st) => ({ paid: { key: st && setAtBank(st, s)?.drawee?.pay ? "yes" : "no" }, importer: { org: s.importer, owns: true } }),
+  // (a draft accepted under documents against acceptance is no payment: the bank confirms the acceptance, URC 522 Art. 7;
+  // manual run 24, 1 December: "Confirm Gulf Horizon Trading's payment" over an accepted draft)
+  "documents.release": (s, st) => ({ paid: { key: !(st && setAtBank(st, s)?.drawee?.pay) ? "no" : s.payment === "cad" && s.collection === "da" ? "accepted" : "yes" }, importer: { org: s.importer, owns: true } }),
   "originals.send": (s, st) => ({ importer: { org: (st && originalsOwed(st, s)?.to) || s.importer }, what: owedWords(s, st) }),
   "originals.receive": (s, st) => ({ what: owedWords(s, st) }),
   "goods.release": (s) => ({ importer: { org: s.importer } }),
@@ -728,7 +733,9 @@ export function leadWords(st: St, s: Shipment, now: number, org: string): LeadWo
   // (a document the carrier's agent gives, not on Sila, that the broker or the importer collects from it: the wait says so)
   const row = on.row ? s.checklist.find((i) => i.key === on.row) : undefined;
   const title = row && other && (other === s.broker || other === s.importer) && AGENT_ISSUES.includes(row.type) && issuerOf(s, row) === UNNAMED_AGENT
-    ? msg("lead.collectWait", { name: { org: other }, doc: { docType: row.type }, agent: { text: (({ en, ar }) => ({ en: en.charAt(0).toLowerCase() + en.slice(1), ar }))(agentRoleOf(st as never, s)) } }) : w.title;
+    ? msg("lead.collectWait", { name: { org: other }, doc: { docType: row.type }, agent: { text: (({ en, ar }) => ({ en: en.charAt(0).toLowerCase() + en.slice(1), ar }))(agentRoleOf(st as never, s)) },
+      // (collected once the goods are in: said while they aren't, never as if under way; manual run 13, M296)
+      time: { key: on.state === "waiting" && on.on.length > 0 && on.on.every((e) => !!TIMES[e]) ? timeKey(on.on[0]) : "none" } }) : w.title;
   return all.length ? { ...w, title, body: joined(all) } : { ...w, title };
 }
 
@@ -1123,8 +1130,8 @@ function leadWordsOf(st: St, s: Shipment, now: number, org: string, l: ReturnTyp
     const acts = actsNow(st, s, now), seen = l.act.on.flatMap((e) => producers(s, acts, e)).find((p) => !!p.org && p.org !== org && p.state !== "done");
     // (the order not yet accepted: nothing moves until it is, and it is said so; run 1, R1-F1)
     if (seen?.org && seen.act.id === "order.accept") return { tone: "wait", title: msg("plan.waitingFor", { org: { org: seen.org }, act: { msg: actMsg(s, seen, "other", st) } }), body: WAIT_BODY["order.accept"](st, s, org, now)! };
-    if (seen?.org) return { tone: "wait", title: msg("plan.waitingFor", { org: { org: seen.org }, act: { msg: waited(seen) } }), ...(mine ? { body: msg("plan.next", { act: { msg: actMsg(s, l.act, "other", st) } }) } : {}) };
-    return { tone: "done", title: msg("lead.planOf.757"), ...(mine ? { body: msg("plan.next", { act: { msg: actMsg(s, l.act, "other", st) } }) } : {}) };
+    if (seen?.org) return { tone: "wait", title: msg("plan.waitingFor", { org: { org: seen.org }, act: { msg: waited(seen) } }), ...(mine ? { body: msg("plan.next", { act: { msg: actMsg(s, l.act, "next", st) } }) } : {}) };
+    return { tone: "done", title: msg("lead.planOf.757"), ...(mine ? { body: msg("plan.next", { act: { msg: actMsg(s, l.act, "next", st) } }) } : {}) };
   }
   const by = on?.org ?? l.act.org;
   // (several documents it owes now, named each with its day in the lines under the title: the title says whose they are,
@@ -1133,9 +1140,16 @@ function leadWordsOf(st: St, s: Shipment, now: number, org: string, l: ReturnTyp
   const several = !!on && !!on.row && !!on.act.doc && !!by && by !== org && s.checklist.find((i) => i.key === on.row)?.asker !== org
     && actsNow(st, s, now).filter((a) => a.org === by && a.state === "open" && !!a.row && !a.offline).length > 1;
   // (another company's act it asked for, waiting on nothing it can name: that company, and its act)
-  const title = several ? msg("lead.planOf.793", { owns: { org: by!, owns: true } }) : on && by ? msg("plan.waitingFor", { org: { org: by }, act: { msg: waited(on) } })
+  // (the act it waits on waits itself only for a time: said with it, never as if under way now; the importer read
+  // "Waiting for Al-Mirqab Brokerage to collect the delivery order" 19 days before the goods arrived, manual run 13)
+  // (a document waited on with others is named with them, each with its own time: never the one time for all)
+  const onTime = on && on.state === "waiting" && on.on.length > 0 && on.on.every((e) => !!TIMES[e]) ? on.on[0] : undefined;
+  const onWords = on ? waited(on) : undefined;
+  const title = several ? msg("lead.planOf.793", { owns: { org: by!, owns: true } })
+    : on && by && onTime && onWords!.id !== "plan.sendMany" ? msg("plan.waitingForOnce", { org: { org: by }, act: { msg: onWords! }, time: { key: timeKey(onTime) } })
+    : on && by ? msg("plan.waitingFor", { org: { org: by }, act: { msg: waited(on) } })
     : !mine && l.act.org ? msg("plan.waitingFor", { org: { org: l.act.org }, act: { msg: waited(l.act) } }) : actMsg(s, l.act, "do", st);
-  return { tone: "wait", title, ...(mine && on && on.act.id !== l.act.act.id ? { body: msg("plan.next", { act: { msg: actMsg(s, l.act, "other", st) } }) } : {}) };
+  return { tone: "wait", title, ...(mine && on && on.act.id !== l.act.act.id ? { body: msg("plan.next", { act: { msg: actMsg(s, l.act, "next", st) } }) } : {}) };
 }
 
 /** One step of the file's list: its title, where it stands, and, while it is under way, who does what in it now. */

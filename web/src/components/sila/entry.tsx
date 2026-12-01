@@ -12,7 +12,7 @@ import { type DocType, type Line, type Mode, type Shipment, type State } from "@
 import { useT } from "../i18n-provider";
 import { btn, cx, field, label, Select } from "../ui";
 import { useSay, useTx } from "./bits";
-import { callsForWords, fileDeclaresWords, formSeller, standsInBlock, lineNoWords, removeLineWords, toShipperOrderWords } from "@/lib/sila/entry-words";
+import { callsForWords, fileDeclaresWords, formSeller, standsInBlock, lineNoWords, removeLineWords, consigneeOptionWords } from "@/lib/sila/entry-words";
 import { PortPicker } from "./place-picker";
 import { HOME } from "@/lib/sila/home";
 import { fmtMoney } from "@/lib/format";
@@ -24,7 +24,7 @@ import { isFoodBy } from "@/lib/sila/law";
 // the other. Sila's reader fills the form from the document's own file when the sender asks (Autofill), and the sender
 // confirms every field.
 
-import { kindOf, asksLineCode, bareLine, blank, r2, entryMissing, SEA, AIR, COVERS_GOODS, weighsOnly, toOrderOffered, type Kind } from "@/lib/sila/entry-rules";
+import { kindOf, asksLineCode, bareLine, blank, r2, entryMissing, SEA, AIR, COVERS_GOODS, weighsOnly, type Kind } from "@/lib/sila/entry-rules";
 import { ENTRY_UI } from "@/lib/sila/entry-ui";
 import { fieldId, shownRows, valueAt, type FieldCtx, type Row } from "@/lib/sila/doc-fields";
 export { startEntry, fromPrevious, entryProblem, fileCodes, entryMissing, entryOut } from "@/lib/sila/entry-rules";
@@ -193,7 +193,7 @@ function Fields({ type, value, onChange, s, st, doubt, filled, by, part }: { typ
         <Select id={id} value={value.consignee === undefined ? "" : value.consignee || "__other"} onChange={(e) => set({ consignee: e.target.value === "__other" ? "" : e.target.value || undefined })} className={cx(field, d(r.key))}>
           <option value="">—</option>
           {/* a bill made out "to order" is to the shipper's order, endorsed on (URC 522, UCP 600 Art. 20) */}
-          {parties.map((p) => <option key={p} value={p}>{p === s?.exporter && toOrderOffered(type, s) ? say(toShipperOrderWords(st.orgs[p]?.name ?? { en: p, ar: p })) : tx(st.orgs[p]?.name.en ?? p, st.orgs[p]?.name.ar ?? p)}</option>)}
+          {parties.map((p) => <option key={p} value={p}>{say(consigneeOptionWords(st, s ?? undefined, type, p))}</option>)}
           <option value="__other">{say(ENTRY_UI.someoneElse)}</option>
         </Select></>);
       case "calls": {

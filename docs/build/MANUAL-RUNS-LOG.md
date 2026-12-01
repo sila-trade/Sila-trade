@@ -1544,3 +1544,131 @@ Owner questions:
 - The declaration sheet's "Shipping agent" row names Gulf Star Container Line, the party on the file, while the
   delivery order it filed was issued by Gulf Star Shipping Agency, the line's agent. The delivery order's form doesn't
   take its issuer. Read the issuer from the delivery order and give it on the sheet?
+
+## Round of 1 December: every party's window, by hand, on the current code (134b39c)
+
+A local copy of 134b39c (its own Postgres and Keycloak, the live web build, the sandbox; the reader off, so senders
+type), reset to the demo scenario. One browser window per person, driven one action at a time (each click decided from
+what the screen said). First pass: the eleven demo files (sea, air and road; open account, advance, a D/P collection,
+a credit), each read from every party's window: the importer, the supplier, the broker, the bank, the line and its
+agent, the forwarder, customs' pre-arrival desk. Acted by hand on SF-26-0415: Siam Tyre confirmed the certificate of
+origin's stamp reading, which presented the set to Qibla Bank.
+
+Findings:
+- M273 (when, the importer's lead): on SF-26-0418 (at sea, the delivery order from 5 Dec, the declaration later) and
+  SF-26-0416 (two corrections open), the lead's title is a later act, "Mark the goods released once customs releases
+  them", while its button is the act due now ("Record the originals received"). The lead names what is due now.
+- M274 (dates): the same step reads two dates. SF-26-0418's "The supplier's documents" is 27 Nov 2026 to the importer
+  and 29 Nov 2026 to the shipping agent (the day they reached it), both "3 documents, all in".
+- M275 (customs' window): "Al-Mirqab Brokerage prepares the declaration from the documents: one is still open" and
+  "Documents in 5 of 6" without naming it (the delivery order, due from the arrival), while the broker's lead says all
+  the declaration's documents are in and checked.
+- M276 (when documents are asked): SF-26-0412, the order not accepted yet (the importer's lead "Waiting for Ningbo
+  Everbright Lighting to accept your order"; the supplier's "Your documents are asked once you accept"), the
+  importer's Documents tab and home list the supplier's invoice, packing list, KUCAS report and bill of lading as due
+  in 3 days, each with Remind.
+- M277 (when, a credit): SF-26-0415, the seller not yet presenting (the bank: "Waiting for Siam Tyre Industry to present
+  the documents"), the importer's lead says "Settle with Qibla Bank to receive the documents. The bank is examining the
+  documents presented under your letter of credit" with "Record the release"; its own step list says the documents are
+  presented with the last one. After the presentation the bank waits for the originals and examines within five
+  banking days of receipt, while the importer still reads that it is examining. The act bank.settle opens once the
+  seller's documents are in Sila and the bank settles outside (policy.ts bankSettlesOutside), whatever was presented.
+- M278 (the lead, a dead button): SF-26-0415, the supplier's lead "Present the documents to Qibla Bank · Present them"
+  goes to #bank, a part the page doesn't have, while what was due was confirming the certificate of origin's stamp
+  ("Sila read … 58% sure"), on the Documents tab. Confirmed, the set was presented with it.
+- M279 (demo data): Qibla Bank has a person signed in, with its workspace, while its company is `member: false` (reached
+  by request links only): the importer's window treats the bank as outside Sila (M277), the bank's as on it.
+- M280 (title): the supplier's page on SF-26-0405 and the forwarder's on SF-26-0409 read "Documents for Al-Mirqab
+  Brokerage", the company that sent the link; Ningbo Everbright's on SF-26-0412 reads "Documents for Gulf Horizon
+  Trading", the buyer.
+- M281 (words): the broker's wait on SF-26-0405 says the day twice: "Sila e-mailed the request on 25 Nov 2026, and it has
+  been opened. Sent on 25 Nov 2026."
+- M282 (words, a correction): SF-26-0389, the CMR sent back (23,140 kg against 21,900 kg on the invoice and packing
+  list), the importer and the broker wait for "Najd Food Industries to correct the road consignment note", while the
+  supplier's lead reads "Send the road consignment note (CMR) · Due 1 Dec 2026".
+- M283 (words): the declaration sheet's subtitle on SF-26-0389 ends on an empty separator: "Dried dates and date
+  molasses · ".
+
+### Run 24 by hand: documents against acceptance, sea, paper bill, CIF (SF-26-01001)
+
+Jebel Ali Distribution to Gulf Horizon Trading, swivel seats (9401.39), USD 38,500, Shuwaikh; Gulf Bank not on Sila,
+reached by its request link and signing with the e-mailed code; Pearl Gulf Line issuing the bill and the delivery
+order; Al-Mirqab declaring. Run to the goods released; the draft's payment at maturity (1 Mar 2027) is past the local
+clock. The arrival was moved to the day of the run by the line, for the same reason.
+
+What held: the order, proforma and collection instruction (URC 522 Art. 4 fields: account, charges, tenor, protest,
+non-acceptance) in order; the packing list asked once the invoice gave no packages or weights; Customs Instruction
+43/2024 shown on the invoice (origin stated on each line, no certificate asked); the container check digit caught on
+the bill (ISO 6346) and corrected by the line; the set sent for collection with the last document; the originals by
+courier; the bank's request for acceptance as its presentation; the importer's acceptance, then the bank's record with
+the maturity; the delivery order against an endorsed original bill; the attestation note (Customs Instruction 24/2024)
+on filing; the importer marking the release with customs' reference.
+
+- M284 (who, fixed): the broker's step list read "The proforma invoice · By Gulf Horizon Trading", undated, while the
+  importer's had it done on 1 Dec by "you, Gulf Bank and Jebel Ali Distribution": the broker never sees the proforma.
+  The proforma's step is now the sale's parties' and their banks', as the payment's already was (file-page.ts
+  guideSteps). Test: manual-r3.test.ts.
+- M285 (words, fixed): Gulf Bank, asked to record the originals received, wasn't told how they came, though the supplier
+  recorded the courier and tracking number (its own set page and the importer's notice had them). The bank's step now
+  reads "Jebel Ali Distribution sent the originals by DHL Express on 1 Dec 2026, tracking number 4417902233." until it
+  has them. Test: manual-r3.test.ts.
+- M286 (words, fixed): under documents against acceptance the bank's step read "Confirm Gulf Horizon Trading's payment
+  and release the documents" over the importer's accepted draft. It now reads "Confirm Gulf Horizon Trading's
+  acceptance of the draft and release the documents" (URC 522 Art. 7). Test: manual-r3.test.ts.
+- M287 (words, fixed): the bank's act line read "GB-IC-26-5520/ACC · 1 Dec 2026 · · matures 1 Mar 2027". Test:
+  manual-r3.test.ts.
+- M288 (words, fixed): the importer's title said when twice: "Pay the accepted draft at maturity once the draft falls
+  due". Test: manual-r3.test.ts.
+- M289 (order, fixed by practice): once the goods are released the importer's step list read "Payment under the
+  documentary collection · 1 Mar 2027" above "The customs declaration · 1 Dec 2026", done. The documents released
+  against an accepted draft, what is left of the payment is the draft at maturity, long after clearance: that step now
+  follows the declaration (process.ts). Test: manual-r3.test.ts.
+- M290 (when, fixed by practice): the supplier's lead asked for the bill of exchange before the bill of lading was
+  issued. The draft is drawn last, on the shipping documents' figures and date: it is now asked once the transport
+  document is in (workflow/acts.ts rowDue). Test: manual-r3.test.ts.
+- M291 (when, no change): the line issued the delivery order with no separate record of an original bill handed in.
+  The carrier's agent issuing the order is its record of the original surrendered (with a bank's guarantee instead, the
+  guarantee's own steps): the key facts read the original as with the agent once the order is in (bills.ts
+  originalsAt). Nothing to add.
+- M275 again on customs' window ("one is still open", unnamed: the delivery order).
+
+### Run 13 by hand: letter of credit, sea, paper bill to the issuing bank's order, CIF (SF-26-01002)
+
+Ningbo Everbright Lighting to Gulf Horizon Trading, LED lamps (8539.52, KUCAS), USD 64,000; Gulf Bank by its link,
+signing with the e-mailed code; Pearl Gulf Line; Al-Mirqab declaring; the importer sending the documents on itself;
+customs seeing the file before arrival. Run to the goods released, the arrival moved to the day of the run by the line.
+
+What held: the proforma with the beneficiary's bank; the bank's request page (applicant, beneficiary and advising
+bank, the documents to call for, the import licence with its validity); the credit's fields (40E, 43P, 46A
+consignee, presentation days, insurance cover); the supplier's lead under the credit (ship by, expiry, amendment
+before shipping); the invoice standing for the certificate of origin and the packing list (Customs Instruction
+43/2024); the copy of the credit "for reference, the advised credit operative"; the originals by courier with the
+tracking number on the set; examination within five banking days of receipt; honour, the bank's request for payment,
+the importer's settlement, the release with the goods consigned to the bank; customs' review before arrival; the
+attestation note on filing.
+
+- M292 (words, fixed): the supplier waiting for the credit read "Next for you: send its commercial invoice". "Next for
+  you" now takes the act in the second person ("send your commercial invoice"; workflow/act-words.ts, form "next").
+  Test: manual-r3.test.ts.
+- M293 (words, fixed): naming the bank said "Sila sends it the proforma invoice and your import licence with your
+  request for the credit", and the lead that followed said Sila doesn't e-mail a bank outside Sila and the importer
+  sends it the link. Now "With your request for the credit it gets …".
+- M295 (words, fixed): the broker, waiting for the importer to send the documents on, read "Waiting for Gulf Horizon
+  Trading to send the broker appointment to Customs at Shuwaikh Port" over "commercial invoice and bill of lading are
+  in.": the importer's release plan was read in the broker's view, where the invoice and the bill are held back, so it
+  named the one document left. The documents are named only where the reader sees them all; the line starts with a
+  capital. Test: manual-r3.test.ts.
+- M277 again, fixed by practice: the bank examines only once it has the documents (UCP 600 Art. 14(b)). The
+  importer's settlement stays open as soon as the seller's documents are in, since the seller may present outside Sila
+  on paper through its own bank, but now reads "The bank examines the documents presented under your letter of credit
+  once it has them, within five banking days, and asks you to settle", never that it is examining. Test:
+  manual-r3.test.ts.
+- M294 (title, fixed by practice): the credit called for a bill "to the order of the issuing bank" (46A) and the line's
+  form offered the consignee as "Gulf Bank". A negotiable bill names a bank to its order: the form now offers it as "To
+  the order of Gulf Bank", unless the credit asks for the bank itself (entry-words.ts consigneeOptionWords). Test:
+  manual-r3.test.ts.
+- M296 (when, fixed): from the documents' release the importer read "Waiting for Al-Mirqab Brokerage to collect the
+  delivery order", 19 days before the arrival the order is issued on. A wait on an act that itself waits only for a
+  time now says it: "… once the goods arrive" (workflow/act-words.ts). Test: manual-r3.test.ts.
+- M280 again: the line's page on this file is headed "Documents for Ningbo Everbright Lighting" (the shipper), while
+  its lead issues the delivery order for Gulf Horizon Trading.

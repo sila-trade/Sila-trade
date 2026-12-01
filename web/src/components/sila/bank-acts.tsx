@@ -844,6 +844,7 @@ export function CollectionSteps({ s, me, token, lead }: { s: Shipment; me: Me; t
     <ul className="flex flex-wrap gap-x-3 gap-y-1">{set.docs.map((id) => <li key={id}><button onClick={() => setView(id)} className="font-medium text-accent-text hover:underline">{named(id)}</button></li>)}</ul>
     <div>{say(w.sentBy)}{" "}
       <Link href={bankSetHref(me, s, set.id, token)} className="inline-flex items-center gap-1 font-medium text-accent-text"><Printer className="size-3.5" />{say(w.printSet)}</Link></div>
+    {w.couriered && <div>{say(w.couriered)}</div>}
     {w.noHold && <div className="text-fg">{say(w.noHold)}</div>}
   </div>;
   const answerStep = (recorded: BankActKind) => set && <>{act(recorded) && <p className="text-muted">{say(w.settle.recorded)} · {line(act(recorded))}</p>}{act("presented") && m.sendAdvice && <SendAdvice s={s} me={me} set={set} bare />}{instructed}{answering && <><RecordAnswer key={`${said?.at ?? "-"}${ins?.at ?? ""}`} s={s} me={me} set={set} acts={answerActs} answered={m.answerOpen || !!act(recorded)} label={say(w.settle.record)} /></>}</>;
