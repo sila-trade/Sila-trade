@@ -695,7 +695,9 @@
    "en": "{name} confirmed the payment reached its account · {file}",
    "ar": "أكّد المورد {name} استلام الدفعة في حسابه · {file}",
    "to": [
-    "forwarder"
+    "forwarder",
+    "forwarder's agent",
+    "supplier's agent"
    ],
    "mail": [
     "update"

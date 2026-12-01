@@ -374,11 +374,12 @@ for the file's particulars.
 | Temperature records needs correction · {file} | سجلات الحرارة بحاجة إلى تصحيح · {file} | correction |
 | The goods changed: revise the draft eBL · {file} | تغيّرت البضاعة: عدّلوا مسودة سند الشحن الإلكتروني · {file} | bill_of_lading |
 
-## To the forwarder's agent (1)
+## To the forwarder's agent (2)
 
 | English | Arabic | E-mail |
 |---|---|---|
 | {name} asks you to send its documents · {file} | تطلب منكم {name} إرسال مستنداتها · {file} | documents_asked, update |
+| {name} confirmed the payment reached its account · {file} | أكّد المورد {name} استلام الدفعة في حسابه · {file} | update |
 
 ## To the importer (273)
 
@@ -907,11 +908,12 @@ for the file's particulars.
 | Your documents are presented to {name} · {file} | قُدّمت مستنداتكم إلى {name} · {file} | update |
 | Your documents are sent for collection to {name} · {file} | أُرسلت مستنداتكم للتحصيل إلى {name} · {file} | update |
 
-## To the supplier's agent (1)
+## To the supplier's agent (2)
 
 | English | Arabic | E-mail |
 |---|---|---|
 | {name} asks you to send its documents · {file} | تطلب منكم {name} إرسال مستنداتها · {file} | documents_asked, update |
+| {name} confirmed the payment reached its account · {file} | أكّد المورد {name} استلام الدفعة في حسابه · {file} | update |
 
 ## To the supplier's bank (15)
 
