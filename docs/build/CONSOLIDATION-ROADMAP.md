@@ -23,7 +23,8 @@ for every state read, the page models for every window. A command changes the fi
 | Windows drawn from their page models | every page | 0 | 0 | the walks read each model |
 | Screens with text of their own | 0 | 0 | 0 | check-wording.mjs |
 | Sentences said twice in values of different forms | 0 (54 messages folded or deleted, 30 November) | 0 | 0 | msg-catalogue.test.ts (the fold list is empty) |
-| Messages moved as written (their values words made in code) | 1,090 typed (and counts, days, document types typed in others) | 483 | | check-wording.mjs (`moved: true`); the 346 values still made in code held by check-values.mjs (only shrinking) |
+| Messages moved as written (their values words made in code) | 1,191 typed (and counts, days, document types typed in others) | 382 | | check-wording.mjs (`moved: true`); the 240 values still made in code held by check-values.mjs (only shrinking) |
+| Refusals and flags from the catalogue (need, blocker, flag) | 68 (1 December): the declaration procedure's and the commands' refusals, said by `needSaid`/`flagSaid` and the procedure's `holds`/`notes` | 28 composed by hand, all files (actions.ts 11, law.ts 13, desk.ts, diligence.ts, library-page.ts, procedure.ts 1 each) | | check-wording.mjs (since 1 December the rule reads need(, blocker( and flag( too: 80 hid there) |
 | A company not named yet said by its part | 38 names with a fallback read `or`: a message of the catalogue's parts (part.supplier, part.yourBank, ...) | conditional fallbacks (the reader's "your bank" or the importer's), 12 files | | msg.ts (org `or`) |
 | A document named once, by the library | the bill (billOn), the bank's request (requestName), the transport document where the consignee is said, the release, gate pass and food release steps, the eBL's labels, the broker appointment's signing title (30 November) | 2 names the library gives two documents (owner's decision) | | ui-words.test.ts (D493), msg-catalogue.test.ts |
 
@@ -123,6 +124,11 @@ those named on purpose; `scripts/check.sh`; the release run. A guard ratchets ea
    fallback that reads other than "—" (the arranger rows, "its issuer"); an Arabic verb before the company; words still
    made in code (instructionWhat, originalsWhat, the mode words, the shipping agent's part); a value of two kinds at
    one call. Each needs a message or a kind of its own, not a patch.
+   1 December: the shipping agent by its part from one catalogue entry (part.agent; the forwarder's agent's place
+   words stay in mode-words.ts), the eBL's parties, the originals' courier and contents, the arrival-moved notice's
+   kind and days, the presentation's words, the answer titles, the checklist's arranger and awaited broker
+   (part.clearanceArranger), the declaration's bank lines and approval blockers (part.sender): 483 -> 382; values made
+   in code 346 -> 240. Each batch proved by a walk record: zero differences but the unseen "Presented to —" words gone.
 9. **A document named once.** A name written beside the library's drifts: the road consignment note read "إشعار الشحن"
    (the shipping advice's Arabic) where the consignee was said, the gate pass "تصريح الخروج" on the file's last steps,
    the eBL "سند الشحن" (the paper bill's) on five labels. billOn() and requestName() wrote again the names docOn()
