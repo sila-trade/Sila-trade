@@ -62,7 +62,8 @@ export function blActionWords(s: Pick<Shipment, "bl">): { checking?: Bi; label: 
   const state = billStage(s);
   if (state === "checking") return { checking: b("With the shipper to check", "لدى الشاحن للمراجعة"), label: b("", "") };
   return {
-    label: !draftBill(s) ? b("Issue the eBL in Sila", "أصدروا سند الشحن الإلكتروني في صلة")
+    // (the draft comes first, checked by the shipper: the lead's own words, "Draft the eBL in Sila")
+    label: !draftBill(s) ? b("Draft the eBL in Sila", "أعدّوا سند الشحن الإلكتروني في صلة")
       : billIssuedOnce(s) ? (state === "changes" ? b("Make the change", "أجروا التعديل") : b("Amend it", "عدّلوها"))
       : state === "approved" ? b("Issue it", "أصدروها") : state === "changes" ? b("Make the change", "أجروا التعديل") : b("Continue", "تابعوا"),
   };

@@ -170,6 +170,12 @@ export const MESSAGES = {
     p: { doc: "doc", models: "list" },
     note: "The type-examination certificate against the goods' models: those it doesn't name, listed without \"and\".",
   },
+  "check.models.unnamed": {
+    en: "The invoice names no model to match: {doc} covers {models}",
+    ar: "لا تذكر الفاتورة طرازاً للمطابقة: {doc} {doc, select, f {تشمل} other {يشمل}} {models}",
+    p: { doc: "doc", models: "list" },
+    note: "A certificate for named models (a type approval, a type-examination certificate) against goods lines that give no model: nothing to compare, so the check flags it (manual run of 1 December, SF-26-01003).",
+  },
   // ---------------------------------------------------------------- sentences that agree with a count
   "account.shipmentsUse": {
     en: "{n, plural, one {Your shipment uses them from here.} other {Your # shipments use them from here.}}",
@@ -1869,7 +1875,7 @@ export const MESSAGES = {
   "fileWords.containersAsOn": { en: "Container numbers, as on the {bill}", ar: "أرقام الحاويات كما في {bill}", p: { bill: "text" } },
   "link.cancelled.sub": { en: "{buyer} cancelled this shipment on {at}: {reason}. Nothing more is needed from you for it.", ar: "ألغى {buyer} هذه الشحنة في {at}: {reason}. لا شيء مطلوب منكم بعد الآن لهذه الشحنة.", p: { buyer: "text", at: "date", reason: "text" } },
   "link.cancelled.closed": { en: "{buyer} cancelled this shipment: {why}. Nothing more is needed from you for it.", ar: "ألغى المستورد {buyer} هذه الشحنة: {why}. لا شيء مطلوب منكم بعد الآن لهذه الشحنة.", p: { buyer: "org", why: "text" } },
-  "link.draft.next": { en: "{changes, select, yes {{issuer} sends a new draft for you to check.} other {{issuer} issues the eBL next.}}", ar: "{changes, select, yes {يرسل {issuer} مسودة جديدة لتراجعوها.} other {يصدر {issuer} سند الشحن الإلكتروني تالياً.}}", p: { issuer: "text", changes: "key" } },
+  "link.draft.next": { en: "{changes, select, yes {{issuer} sends a new draft for you to check.} other {Waiting for {issuer} to issue the eBL.}}", ar: "{changes, select, yes {يرسل {issuer} مسودة جديدة لتراجعوها.} other {بانتظار أن يصدر {issuer} سند الشحن الإلكتروني.}}", p: { issuer: "text", changes: "key" } },
   "link.asked.left": { en: "{left} of {items} not submitted yet · {some, select, yes {{due} } other {}}due {date} ({rel})", ar: "{left} من {items} لم تُقدَّم بعد · {some, select, yes {{due} منها } other {}}الموعد {date} ({rel})", p: { left: "n", items: "code", some: "key", due: "code", date: "date", rel: "text" } },
   "link.due.credit": { en: "For the {credit}{ref, select, none {} other { {ref}}}{due, select, none {} other { · present by {due} ({rel})}}", ar: "{credit, select, other {للاعتماد المستندي}}{ref, select, none {} other { {ref}}}{due, select, none {} other { · يُقدَّم بحلول {due} ({rel})}}", p: { credit: "docType", ref: "code", due: "date", rel: "text" } },
   "link.due.returned": { en: "Returned by {bank}{last, select, none {} other { · present again by {last} ({rel})}}", ar: "{fem, select, yes {أعادها} other {أعاده}} {bank}{last, select, none {} other { · {fem, select, yes {تُقدَّم} other {يُقدَّم}} مجدداً بحلول {last} ({rel})}}", p: { bank: "org", fem: "key", last: "date", rel: "text" } },
@@ -2412,6 +2418,7 @@ export const MESSAGES = {
   "lead.planOf.853": { en: "on {approvedAt}", ar: "في {approvedAt}", p: { approvedAt: "date" } },
   "lead.planOf.858": { en: "You handed it your documents on {at}, and {length2} {length, select, yes {is} other {are}} still to send. Take them back if you want to send them yourselves.", ar: "سلّمتموه مستنداتكم في {at}، وما زال {length2} للإرسال. استعيدوها إن أردتم إرسالها بأنفسكم.", p: { length: "key", at: "date", length2: "n" } },
   "lead.planOf.865": { en: "The goods are due to ship on {etd}, after the credit's latest shipment date of {latestShipment}, so ask {importer} for an amendment.", ar: "موعد شحن البضاعة {etd}، بعد آخر موعد للشحن في الاعتماد وهو {latestShipment}، فاطلبوا من {importer} تعديله.", p: { etd: "date", latestShipment: "date", importer: "org" } },
+  "lead.planOf.openDraft": { en: "Open the draft", ar: "افتحوا المسودة" },
   "lead.planOf.sentBack": { en: "{who, select, you {You} it {It} other {{bank}}} sent the {docs} back to {seller} for correction.", ar: "{who, select, you {أعدتم} it {وأعاد} other {أعاد {bank}}} {docs} إلى المورد {seller} {docs, select, m {لتصحيحه} other {لتصحيحها}}.", p: { who: "key", bank: "org", docs: "list", seller: "org" } },
   "lead.planOf.shippedLate": { en: "The goods shipped on {etd}, after the credit's latest shipment date of {latestShipment}: the bank may refuse the documents unless {importer} has the credit amended.", ar: "شُحنت البضاعة في {etd}، بعد آخر موعد للشحن في الاعتماد وهو {latestShipment}، وقد يرفض البنك المستندات ما لم يعدّل المستورد {importer} الاعتماد.", p: { etd: "date", latestShipment: "date", importer: "org" } },
   "lead.planOf.866": { en: "The credit's latest shipment date, {latestShipment}, has passed, so ask {importer} for an amendment before you ship.", ar: "مضى آخر موعد للشحن في الاعتماد وهو {latestShipment}، فاطلبوا من {importer} تعديله قبل الشحن.", p: { latestShipment: "date", importer: "org" } },
@@ -3167,7 +3174,7 @@ export const MESSAGES = {
   "blWords.blIssueWords.1": { en: "{holder} isn't verified on Sila yet", ar: "{holder} غير موثّقة في صلة بعد", p: { holder: "org" } },
   "blWords.blIssueWords.2": { en: "With {shipper} to check. You'll get an e-mail when it answers.", ar: "لدى {shipper} للمراجعة، ويصلكم بريد عند ردّه.", p: { shipper: "org" } },
   "blWords.blIssueWords.3": { en: "{shipper} asked for a change{lastNote, select, yes {: \"{text}\"} other {}}. Edit and send it again.", ar: "طلب {shipper} تعديلاً{lastNote, select, yes {: «{text}»} other {}}. عدّلوها وأرسلوها مجدداً.", p: { shipper: "org", text: "code", lastNote: "key" }, moved: true },
-  "blWords.blIssueWords.4": { en: "{shipper} approved the draft. Choose how to issue it.", ar: "اعتمد {shipper} المسودة. اختاروا طريقة الإصدار.", p: { shipper: "org" } },
+  "blWords.blIssueWords.4": { en: "{shipper} approved the draft.{choose, select, yes { Choose how to issue it.} other {}}", ar: "اعتمد {shipper} المسودة.{choose, select, yes { اختاروا طريقة الإصدار.} other {}}", p: { shipper: "org", choose: "key" } },
   "blWords.blIssueWords.5": { en: "Amend the {billOn}", ar: "عدّلوا {billOn}", p: { billOn: "docType" } },
   "blWords.blIssueWords.6": { en: "Issue without waiting for {shipper}", ar: "أصدروه دون انتظار {shipper}", p: { shipper: "org" } },
   "blWords.blIssueWords.7": { en: "The goods go on board on {day}. The bill is issued once they are.", ar: "تُشحن البضاعة في {day}. ويصدر سند الشحن بعد شحنها.", p: { day: "date" } },

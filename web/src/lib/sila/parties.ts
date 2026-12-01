@@ -251,7 +251,7 @@ export function titleNext(st: Pick<State, "orgs">, s: Shipment, e: { form: "to_o
       ? [{ org: seller, why: b("The remitting bank, to send the documents for collection", "البنك المرسِل، لإرسال المستندات للتحصيل"), cite: urc("3") },
         { org: bank, why: b("The collecting bank, to present the documents to the buyer", "البنك المحصِّل، لتقديم المستندات إلى المشتري"), cite: urc("3", "5") },
         { org: s.importer, why: b("The buyer, on payment or acceptance", "المشتري، عند الدفع أو القبول"), cite: [...urc("7"), ...mar("178")] }]
-      : [{ org: s.importer, why: b("The buyer", "المشتري"), cite: mar("178") }];
+      : [{ org: s.importer, why: b("The buyer, who takes delivery of the goods with it", "المشتري، الذي يستلم البضاعة بموجبه"), cite: mar("178") }];
   // a bill to the order of a bank: only that bank passes it to the buyer, so it is on the path before the buyer
   const held = holdingBank(s);
   if (held && !path.some((p) => p.org === held))

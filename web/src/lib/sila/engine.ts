@@ -1789,11 +1789,14 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
     if (list2.length && g) {
       const models = list2.map((l) => l.model).filter((x): x is string => !!x);
       const missing = g.covers?.models?.length ? models.filter((m) => !g.covers!.models!.includes(m)) : [];
+      // (a line with no model gives the certificate nothing to match: flagged, never passed unseen)
+      const unnamed = !!g.covers?.models?.length && list2.some((l) => !l.model);
       const lapsed = !!g.validUntil && kwDay(g.validUntil) < kwDay(s.eta ?? clock());
       const doc = { doc: g.id, short: true as const, numbered: true as const }, said = { st, s };
-      checks.push({ key: "gmark", label: b("Type-examination certificate for the models, in force on arrival", "شهادة فحص النوع للطرازات، سارية عند الوصول"), state: lapsed || missing.length ? "fail" : "pass",
+      checks.push({ key: "gmark", label: b("Type-examination certificate for the models, in force on arrival", "شهادة فحص النوع للطرازات، سارية عند الوصول"), state: lapsed || missing.length ? "fail" : unnamed ? "warn" : "pass",
         detail: renderBi(lapsed ? msg("check.validity.out", { doc, ran: { key: kwDay(g.validUntil!) < kwDay(clock()) ? "yes" : "no" }, until: { date: g.validUntil } })
           : missing.length ? msg("check.models.missing", { doc, models: { list: missing.map((m) => ({ code: m })), join: "bare" } })
+            : unnamed ? msg("check.models.unnamed", { doc, models: { list: g.covers!.models!.map((m) => ({ code: m })), join: "bare" } })
             : g.validUntil ? msg("check.validity.one", { doc, until: { date: g.validUntil } }) : msg("check.doc", { doc }), said),
         docs: [g.id] });
     }
@@ -1806,8 +1809,11 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
     if (radio.length && t?.covers?.models?.length) {
       const approved = t.covers.models;
       const missing = [...new Set(radio.map((l) => l.model).filter((m): m is string => !!m && !approved.includes(m)))];
-      checks.push({ key: "type-approval", label: b("Type approval for the models", "اعتماد النوع للطرازات"), state: missing.length ? "fail" : "pass",
+      // (a line with no model gives the approval nothing to match: flagged, never passed unseen; manual run of 1 December)
+      const unnamed = radio.some((l) => !l.model);
+      checks.push({ key: "type-approval", label: b("Type approval for the models", "اعتماد النوع للطرازات"), state: missing.length ? "fail" : unnamed ? "warn" : "pass",
         detail: missing.length ? renderBi(msg("engine.typeApproval.missing", { name: { docType: "TYPE", short: true }, number: { code: t.number ?? "" }, models: { list: missing.map((x) => ({ code: x })), join: "bare" } }), { st, s })
+          : unnamed ? renderBi(msg("check.models.unnamed", { doc: { doc: t.id, short: true, numbered: true }, models: { list: approved.map((x) => ({ code: x })), join: "bare" } }), { st, s })
           : fragment(msg("engine.typeApproval.covers", { number: { code: t.number ?? "" }, models: { list: approved.map((x) => ({ code: x })), join: "bare" } })),
         docs: [t.id] });
     }

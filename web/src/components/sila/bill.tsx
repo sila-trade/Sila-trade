@@ -31,6 +31,7 @@ export function BlPaper({ f, st, kind, className }: { f: BlForm; st: State; kind
     const city = o.city?.en ? L(o.city) : "";
     return `${order ? say(BILL_UI.toTheOrderOf) : ""}${L(o.name)}${city ? `, ${city}` : ""}${country && !city.includes(country) ? `, ${country}` : ""}`;
   };
+  const polCountry = f.polCode && COUNTRY[f.polCode.slice(0, 2)] ? L(COUNTRY[f.polCode.slice(0, 2)]) : "";
   const k = kind ?? f.kind ?? "ebl";
   const title = k === "swb" ? say(DOC.SWB.name) : f.house ? say(DOC.HBL.name) : say(DOC.BL.name);
   const box = (head: string, body: React.ReactNode, wide = false) => (
@@ -54,7 +55,8 @@ export function BlPaper({ f, st, kind, className }: { f: BlForm; st: State; kind
         {box(say(SEA_BILL_FIELDS.vesselAndVoyage), <span className="ltr">{[f.vessel, f.voyage].filter(Boolean).join(" · ") || "—"}</span>)}
         {box(say(BILL_UI.shippedOnBoard), f.onBoard ? fmtDate(f.onBoard, lang) : "—")}
         {box(say(BILL_UI.expectedArrival), f.eta ? fmtDate(f.eta, lang) : "—")}
-        {box(say(SEA_BILL_FIELDS.portOfLoading), f.pol || "—")}
+        {/* (its country beside it, as the port of discharge has: the port's code names it, UN/LOCODE) */}
+        {box(say(SEA_BILL_FIELDS.portOfLoading), f.pol ? `${f.pol}${polCountry && !f.pol.includes(polCountry) ? `, ${polCountry}` : ""}` : "—")}
         {box(say(SEA_BILL_FIELDS.portOfDischarge), POSTS[f.pod] ? `${L(POSTS[f.pod].name)}, ${say(BILL_UI.kuwait)}` : f.pod)}
       </div>
       <div className="border-b border-line-strong px-3 py-2">

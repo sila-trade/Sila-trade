@@ -171,7 +171,7 @@ let t;
   };
   await fw.goto("about:blank"); await fw.goto(`${B}/request/?t=${fwdToken}`); await fw.waitForTimeout(1800);
   // (a forwarder with its account on Sila issues it there)
-  await fw.getByRole("link", { name: /^(Issue the bill of lading|Issue it in Sila|Issue the eBL in Sila)$/ }).click(); await fw.waitForURL(/request\/bl|trade\/bl/); await fw.waitForTimeout(1200);
+  await fw.getByRole("link", { name: /^(Issue the bill of lading|Issue it in Sila|Issue the eBL in Sila|Draft the eBL in Sila)$/ }).first().click(); await fw.waitForURL(/request\/bl|trade\/bl/); await fw.waitForTimeout(1200);
   const blPage = fw.url();
   { const fill = fw.getByRole("button", { name: /Fill in the form/ }); if (await fill.count()) { await fill.click(); await fw.waitForTimeout(500); } }
   { const shared = fw.locator("label").filter({ hasText: "Part of a shared container" }).locator("input[type=checkbox]"); if (await shared.count() && await shared.isChecked()) { await shared.uncheck(); await fw.waitForTimeout(300); } }

@@ -126,7 +126,7 @@ stage("rice", async (k) => {
   // ---------------------------------------------------------------- the eBL: drafted, approved, issued to order, endorsed when paid
   const fwTok = o.fwdTok;
   await go(fw, `/request/?t=${fwTok}`);
-  await fw.getByRole("link", { name: /^(Issue the bill of lading|Issue it in Sila|Issue the eBL in Sila)$/ }).click(); await fw.waitForURL(/(request|trade)\/bl/); await fw.waitForTimeout(1200);
+  await fw.getByRole("link", { name: /^(Issue the bill of lading|Issue it in Sila|Issue the eBL in Sila|Draft the eBL in Sila)$/ }).first().click(); await fw.waitForURL(/(request|trade)\/bl/); await fw.waitForTimeout(1200);
   const fillForm = fw.getByRole("button", { name: /Fill in the form/ });
   if (await fillForm.count()) { await fillForm.click(); await fw.waitForTimeout(500); }
   const sharedBox = fw.locator("label").filter({ hasText: "Part of a shared container" }).locator("input[type=checkbox]");

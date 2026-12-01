@@ -1,0 +1,138 @@
+import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { COMMANDS } from "@core/actions";
+import { resetEnv, setEnv } from "@core/env";
+import { seed } from "@core/seed";
+import type { Doc, State } from "@core/types";
+import { viewFor } from "@core/view";
+import { planFor } from "@core/plan";
+import { blIssuePage } from "@core/bl-page";
+import { blIssueWords } from "@core/bl-words";
+import { blActionWords } from "@core/party-words";
+import { linkHeadWords } from "@core/link-words";
+import { titleNext } from "@core/parties";
+import { declarationStatusWords } from "@core/broker-words";
+import { onePage } from "@core/page";
+import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
+import { FORM } from "./form";
+
+// The fixes from the by-hand run of 1 December on an eBL under open account (SF-26-01003 on the local copy: Jebel Ali
+// Distribution to Gulf Horizon Trading, routers, CIF Shuwaikh; docs/build/MANUAL-RUNS-LOG.md). Here the eBL is the
+// forwarder's house bill on a file opened from the seed, which takes the same steps.
+
+const AT = "2026-10-01T09:00:00.000Z";
+const imp = { org: "gulf", person: "p-fatima" };
+const fwd = { org: "wafra", person: "p-bader" };
+const supplier = { org: "ningbo", person: "p-chen" };
+let st: State;
+const now = Date.parse(AT);
+const file = (id: string) => st.shipments.find((s) => s.id === id)!;
+const bill = (id: string) => file(id).checklist.find((i) => i.type === "BL" || i.type === "EBL")!;
+const words = { L: (b: { en: string }) => b.en, lang: "en" as const, tx: (en: string) => en };
+const planOf = (id: string, org: string) => {
+  const v = viewFor(st, org), s = v.shipments.find((x) => x.id === id)!, o = v.orgs[org], p = Object.values(v.people).find((x) => x.org === org)!;
+  return planFor(s, { ws: "trade", org: o, person: p, actor: { org, person: p.id }, admin: true, licensed: true, st: v } as never, now, words as never);
+};
+
+beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); });
+beforeEach(() => { resetEnv(); setEnv({ now: () => now } as never); st = seed(AT); setEnv({ fabricate: false }); });
+
+const open = (more: Record<string, unknown> = {}) => COMMANDS.createShipment(st, imp, {
+  mode: "sea", country: "IN", post: "shuwaikh", exporter: "ningbo", forwarder: "wafra", currency: "USD", incoterm: "FOB",
+  codes: ["100630000000"], share: false, broker: "mirqab", payment: "open", ...more,
+}) as string;
+const draft = (id: string) => {
+  COMMANDS.startBl(st, fwd, id, "form");
+  COMMANDS.saveBl(st, fwd, id, { number: "WAF-26-0042", booking: "BK-0042", vessel: "MSC Aurora", voyage: "AR241E", pol: "Mundra", onBoard: "2026-09-30T06:00:00.000Z", eta: "2026-10-20T06:00:00.000Z",
+    goods: [{ desc: "1121 Basmati rice", packages: 1000, kind: "bags", grossKg: 25200, cbm: 34, hs: "100630" }], containers: [{ no: "TCLU1234568", seal: "SL0042" }] });
+  COMMANDS.sendBlForCheck(st, fwd, id);
+};
+
+describe("the eBL's page for its issuer", () => {
+  it("M300: once issued, the bill itself stays on the page under the line that says it was issued", () => {
+    const id = open({ billKind: "ebl" });
+    draft(id); COMMANDS.answerBl(st, supplier, id, true);
+    COMMANDS.issueBl(st, fwd, id, "ebl", true);
+    const s = file(id), page = blIssuePage(st, s as never, "wafra", { early: false, offered: ["ebl"], suggested: "ebl" });
+    expect(page.find((b) => b.id === "where it stands")?.line?.en).toMatch(/^Issued as an eBL to order on /);
+    expect(page.find((b) => b.id === "the bill as issued")?.shown).toBe(true);
+    expect(page.find((b) => b.id === "the form")?.shown).toBe(false);
+  });
+
+  it("a block that draws a document of its own stays when its heading was said above it", () => {
+    const said = { en: "Issued as an eBL to order on 1 Dec 2026.", ar: "صدر سنداً إلكترونياً لأمر في 1 ديسمبر 2026." };
+    const out = onePage([{ id: "a", shown: true, line: said }, { id: "b", shown: true, drawn: true, title: { en: "As issued", ar: "كما صدر" } }], [], []);
+    expect(out[1].shown).toBe(true);
+    const plain = onePage([{ id: "a", shown: true, line: said }, { id: "b", shown: true, title: { en: "As issued", ar: "كما صدر" } }], [], []);
+    expect(plain[1].shown).toBe(false);
+  });
+
+  it("V9: the approved draft asks to choose how to issue it only where there is a choice", () => {
+    const agreed = open({ billKind: "ebl" });
+    draft(agreed); COMMANDS.answerBl(st, supplier, agreed, true);
+    expect(blIssueWords(st, file(agreed) as never, "wafra").status.en).toMatch(/^.+ approved the draft\.$/);
+    // (a file whose bill the buyer and seller left open: the issuer chooses its form)
+    file(agreed).billKind = undefined;
+    expect(blIssueWords(st, file(agreed) as never, "wafra").status.en).toMatch(/approved the draft\. Choose how to issue it\.$/);
+  });
+
+  it("M297: before a draft exists, the issuer's row says what its lead says: draft the eBL", () => {
+    expect(blActionWords({ bl: undefined }).label.en).toBe("Draft the eBL in Sila");
+  });
+});
+
+describe("the shipper's page while the eBL is drafted and issued", () => {
+  it("M298: the shipper's lead opens the draft, one document", () => {
+    const id = open({ billKind: "ebl" });
+    Object.assign(file(id), { order: { org: "ningbo", answer: "accepted", at: AT, by: "p-chen" } });
+    draft(id);
+    const p = planOf(id, "ningbo");
+    expect(p?.title).toMatch(/^Check the draft eBL from /);
+    expect((p?.primary as { label?: string } | undefined)?.label).toBe("Open the draft");
+  });
+
+  it("V8: the draft approved, its card says the wait in the lead's words, so the page says it once", () => {
+    const id = open({ billKind: "ebl" });
+    draft(id); COMMANDS.answerBl(st, supplier, id, true);
+    expect(linkHeadWords(st, file(id), st.orgs.ningbo, { now }).draft?.sub.en).toMatch(/^Waiting for .+ to issue the eBL\.$/);
+  });
+
+  it("M302: on open account the hand-over to the buyer says why: it takes delivery with it", () => {
+    const id = open({ billKind: "ebl" });
+    draft(id); COMMANDS.answerBl(st, supplier, id, true);
+    COMMANDS.issueBl(st, fwd, id, "ebl", true);
+    const e = (st.docs[bill(id).doc!] as Doc).ebl!;
+    const to = titleNext(st, file(id), e as never).find((x) => x.to === "gulf");
+    expect(to?.why.en).toBe("The buyer, who takes delivery of the goods with it");
+  });
+});
+
+describe("the declaration sheet", () => {
+  it("M304: approved, the steps say it: no line asking to record the number the filing step calls optional", () => {
+    const id = open();
+    file(id).declaration.state = "approved" as never;
+    expect(declarationStatusWords(st, file(id), { licensed: true, held: [], toPrepare: 0 })).toBeUndefined();
+  });
+});
+
+describe("a type approval for the models (M303)", () => {
+  const typed = (models: (string | undefined)[]) => {
+    const id = COMMANDS.createShipment(st, imp, { mode: "sea", country: "CN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "CFR", codes: ["851711000000"], share: false, broker: "mirqab", payment: "open" }) as string;
+    const type = file(id).checklist.find((i) => i.type === "TYPE")!;
+    FORM.submitDocument(st, imp, id, type.key, { name: "type.pdf", size: 1000 }, "member", undefined, { number: "CITRA-TA-25-3310", validUntil: "2028-09-30", covers: { models: ["X-100"] } });
+    const inv = file(id).checklist.find((i) => i.type === "INV")!;
+    FORM.submitDocument(st, supplier, id, inv.key, { name: "inv.pdf", size: 1000 }, "link", undefined, {
+      number: "INV-1", date: "2026-10-01", currency: "USD", incoterm: "CFR Shuwaikh",
+      lines: models.map((model) => ({ desc: { en: "Cordless telephone sets", ar: "أجهزة هاتف لاسلكية" }, hs: "851711000000", ...(model ? { model } : {}), qty: 100, unit: "pcs", unitPrice: 50, value: 5000, netKg: 20, grossKg: 25, packages: 5, origin: "CN" })) });
+    return file(id).checks.find((x) => x.key === "type-approval")!;
+  };
+
+  it("an invoice that names no model is flagged, not passed: there is nothing to match", () => {
+    const c = typed([undefined]);
+    expect(c.state).toBe("warn");
+    expect(c.detail.en).toBe("The invoice names no model to match: type approval CITRA-TA-25-3310 covers X-100");
+  });
+
+  it("an invoice naming the approved model passes, as before", () => {
+    expect(typed(["X-100"]).state).toBe("pass");
+  });
+});

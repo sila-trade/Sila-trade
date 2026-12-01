@@ -42,7 +42,7 @@ stage("repeat", async (k) => {
 
   // ---------------------------------------------------------------- the eBL: drafted, approved, issued to order
   await open(fw, fwTok);
-  const issueLink = fw.getByRole("link", { name: /^(Issue the bill of lading|Issue it in Sila|Issue the eBL in Sila)$/ });
+  const issueLink = fw.getByRole("link", { name: /^(Issue the bill of lading|Issue it in Sila|Issue the eBL in Sila|Draft the eBL in Sila)$/ }).first();
   if (await issueLink.count()) {
     await issueLink.click(); await fw.waitForURL(/(request|trade)\/bl/); await fw.waitForTimeout(1200);
     const fillForm = fw.getByRole("button", { name: /Fill in the form/ });

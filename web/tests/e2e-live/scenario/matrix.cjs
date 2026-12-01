@@ -481,7 +481,7 @@ function matrix(k) {
       const b = p.getByRole("button", { name });
       if (await b.count() && await b.first().isEnabled()) { const l = (await b.first().innerText()).trim(); await b.first().click(); await p.waitForTimeout(500); await signIfAsked(p, who); R.log(who, l); return true; }
     }
-    const issue = p.getByRole("link", { name: /^(Issue the eBL in Sila|Issue it|Continue|Make the change|Issue the bill of lading)$/ });
+    const issue = p.getByRole("link", { name: /^(Draft the eBL in Sila|Issue the eBL in Sila|Issue it|Continue|Make the change|Issue the bill of lading)$/ });
     if (await issue.count()) { await issue.first().click(); await p.waitForURL(/request\/bl/).catch(() => {}); await p.waitForTimeout(1200); return await issueBill(R, who); }
     // the transport document's row asks the supplier who sends it: its forwarder, or the line (an eBL the line issues)
     if (who.key === "supplier" && !R.carrierNamed && await p.getByRole("button", { name: /^(Your forwarder|The shipping line)$/ }).count()) return await nameCarrier(R, who);

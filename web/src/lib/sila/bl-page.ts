@@ -67,7 +67,8 @@ export function blIssuePage(st: State, s: Shipment & { bl: NonNullable<Shipment[
       }) },
     // once issued, the bill is the record: the form behind it goes away
     { id: "the form", shown: !(stage === "issued" && !amending), act: true },
-    { id: "the bill as issued", shown: true, title: stage === "issued" && !amending ? b("As issued", "كما صدر") : b("As it will be issued", "كما سيصدر") },
+    // (the bill itself under its heading: once issued, "Issued as an eBL to order on …" above says the heading, not the bill)
+    { id: "the bill as issued", shown: true, drawn: true, title: stage === "issued" && !amending ? b("As issued", "كما صدر") : b("As it will be issued", "كما سيصدر") },
   ];
   return onePage(blocks, pageNames(st, s), pageThings(s));
 }

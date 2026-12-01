@@ -31,8 +31,9 @@ export function declarationStatusWords(st: Pick<State, "orgs" | "people">, s: Sh
       : held.length ? b("Not ready to sign yet", "لا يوقَّع بعد")
       : !toPrepare ? b("Ready for you to approve and sign", "جاهز لاعتمادكم وتوقيعكم") : renderBi(msg("broker.declarationStatusWords.2", { toPrepare: { key: (toPrepare === 1) ? "yes" : "no" }, toPrepare2: { n: toPrepare } }));
   }
-  // filed: the last step says so, with the customs system's number
-  return declStage(s) === "approved" ? b("Approved. File it in the customs system, then record its number", "معتمد. قدّموه في النظام الجمركي ثم سجّلوا رقمه") : undefined;
+  // approved or filed: the steps say it, the approval done and the filing in hand (no "then record its number", which the
+  // filing step calls optional: the release waits only on the approval, acts.ts release.record; manual run of 1 December)
+  return undefined;
 }
 
 /** By sea and air the customs system files it against the delivery order, which the agent at arrival issues. */

@@ -47,6 +47,9 @@ export type PageBlock = { id: string; shown: boolean; title?: Bi; line?: Bi; ste
   /** it carries its own form or button (an upload, a release, a signature): it stays on the page when everything it
    * would say is said above it, and shows the form alone */
   act?: true;
+  /** it draws a document of its own (the bill of lading as issued): it stays on the page when its heading is said above,
+   * the document alone */
+  drawn?: true;
   /** which of several blocks of one kind it is (a card for each company that sent documents: its company) */
   key?: string;
   /** the element id the screen gives it, where a step's link takes the party to the act it carries ("#goods"): the
@@ -164,7 +167,7 @@ export function onePage(blocks: PageBlock[], names: string[], things: string[]):
     for (const x of b.steps ?? []) { const v = stepSeen(x); hear(v.heading); v.line.forEach(hear); }
     // (a heading whose line the page had already said is no card of its own: "The originals for Bayan Foods Trading" over
     // nothing; manual run 6, M92)
-    const shows = !words || !!((title && !saidAbove) || line || text.length || b.rows?.length || b.steps?.length || b.act);
+    const shows = !words || !!((title && !saidAbove) || line || text.length || b.rows?.length || b.steps?.length || b.act || b.drawn);
     return shows ? out : { ...out, shown: false };
   });
 }

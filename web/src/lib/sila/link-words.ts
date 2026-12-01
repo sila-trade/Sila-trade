@@ -102,7 +102,8 @@ export function linkHeadWords(st: Pick<State, "orgs">, s: Shipment, org: Org, { 
     draft: billShipper(s) === org.id && !billIssuedOnce(s) && (billStage(s) === "changes" || billStage(s) === "approved") ? billStage(s) === "changes"
       // (a draft in Sila is an eBL's, said so as the lead says it; the eBL issued is masculine in Arabic, D463, D473)
       ? { title: b("You asked for a change to the draft eBL", "طلبتم تعديلاً على مسودة سند الشحن الإلكتروني"), sub: renderBi(msg("link.draft.next", { issuer: { text: { en: issuer("The issuer").en, ar: issuer("المُصدِر").ar } }, changes: { key: "yes" } })) }
-      : { title: b("You approved the draft eBL", "اعتمدتم مسودة سند الشحن الإلكتروني"), sub: renderBi(msg("link.draft.next", { issuer: { text: { en: issuer("The issuer").en, ar: issuer("المُصدِر").ar } }, changes: { key: "no" } })) } : undefined,
+      // (said as the wait it is: under a lead that waits on the issue too, the page says it once, page.ts onePage)
+      : { title: b("You approved the draft eBL", "اعتمدتم مسودة سند الشحن الإلكتروني"), sub: renderBi(msg("link.draft.next", { issuer: { text: { en: issuer("the issuer").en, ar: issuer("المُصدِر").ar } }, changes: { key: "no" } })) } : undefined,
   };
 }
 
