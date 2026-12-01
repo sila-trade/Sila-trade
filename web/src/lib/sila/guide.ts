@@ -377,8 +377,8 @@ export function consigneeLine(st: Pick<State, "docs" | "orgs">, s: Shipment): Bi
   const bank = creditBank(st, s), bn = bank ? st.orgs[bank]?.short : undefined;
   const bill = s.mode === "sea" && s.billKind !== "swb";
   if (s.payment === "lc") return bill
-    ? renderBi(msg("guide.consignee", { order: { key: "yes" }, named: { key: bn ? "yes" : "no" }, bank: { text: bn ?? b("", "") }, lc: { docType: "LC", short: true }, imp: { org: s.importer, or: msg("part.importer") } }), { st })
-    : renderBi(msg("guide.consignee", { order: { key: "no" }, named: { key: bn ? "yes" : "no" }, bank: { text: bn ?? b("", "") }, lc: { docType: "LC", short: true }, imp: { org: s.importer, or: msg("part.importer") } }), { st });
+    ? renderBi(msg("guide.consignee", { order: { key: "yes" }, named: { key: bn ? "yes" : "no" }, bank: { org: bank ?? "" }, lc: { docType: "LC", short: true }, imp: { org: s.importer, or: msg("part.importer") } }), { st })
+    : renderBi(msg("guide.consignee", { order: { key: "no" }, named: { key: bn ? "yes" : "no" }, bank: { org: bank ?? "" }, lc: { docType: "LC", short: true }, imp: { org: s.importer, or: msg("part.importer") } }), { st });
   if (s.payment === "cad") return bill
     ? b("Consignee: to the shipper's order, endorsed in blank, so the bill passes through the banks", "المرسل إليه: لأمر الشاحن، مظهّرة على بياض، لتمر سند الشحن عبر البنوك")
     : spelled(renderBi(msg("guideRules.consigneeLine.1", { imp: { org: s.importer, or: msg("part.importer") } }), { st }));

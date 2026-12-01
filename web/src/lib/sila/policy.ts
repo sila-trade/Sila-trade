@@ -509,7 +509,7 @@ export function askRefusal(st: St, s: Shipment, a: Actor, type: DocType, from: s
   const open = s.checklist.find((i) => i.type === type && i.owner === from && isOpen(i) && (type !== "OTHER" || i.label.en === name.trim().slice(0, 80))
     && (isAsk(i) ? i.asker === a.org : a.org === s.importer || usersOf(st, s, type).includes(a.org)));
   if (open) {
-    const them = st.orgs[from]?.short, r = renderBi(msg("policy.alreadyAsked", { named: { key: them ? "yes" : "no" }, them: { text: them ?? { en: "", ar: "" } }, doc: { text: open.label, noun: true } }));
+    const r = renderBi(msg("policy.alreadyAsked", { named: { key: st.orgs[from] ? "yes" : "no" }, them: { org: from }, doc: { text: open.label, noun: true } }), { st });
     return { code: "already_asked", en: r.en, ar: r.ar };
   }
   return undefined;

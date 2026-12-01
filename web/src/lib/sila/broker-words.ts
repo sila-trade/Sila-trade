@@ -100,7 +100,7 @@ export function brokerNextStep(s: Shipment, st: State, me: string, now = Date.no
     // paid for through the banks: approved once the importer's bank releases the documents to it
     const bank = docsWithBank(st, s);
     const bn = bank?.bank ? st.orgs[bank.bank]?.short : undefined;
-    if (declStage(s) === "draft" && bank) return { text: renderBi(msg("broker.approveOnceReleased", { named: { key: bn ? "yes" : "no" }, bank: { text: bn ?? b("", "") } })), tone: "neutral" };
+    if (declStage(s) === "draft" && bank) return { text: renderBi(msg("broker.approveOnceReleased", { named: { key: bn ? "yes" : "no" }, bank: { org: bank?.bank ?? "" } }), { st }), tone: "neutral" };
     if (declStage(s) === "draft") return { text: b("Approve the declaration", "اعتمدوا البيان"), tone: "ok" };
     if (declStage(s) === "approved") return { text: b("Key into the customs system, record the number", "أدخلوه في النظام الجمركي وسجّلوا الرقم"), tone: "ok" };
     return { text: b("Approve and sign the declaration", "اعتمدوا البيان ووقّعوه"), tone: "ok" };
@@ -109,8 +109,7 @@ export function brokerNextStep(s: Shipment, st: State, me: string, now = Date.no
   if (k === "held") return { text: b("Held: a body's ban covers the goods", "موقوفة: يشمل حظرُ جهةٍ البضاعة"), tone: "bad" };
   if (k === "problems") {
     const it = s.checklist.find((i) => sentBack(i));
-    const who = it ? st.orgs[it.owner]?.short : undefined;
-    return { text: it ? renderBi(msg("broker.toFix", { doc: { docType: it.type, short: true }, who: { text: who ?? b("", "") } }), { s }) : b("A check failed", "فحص لم ينجح"), tone: "bad" };
+    return { text: it ? renderBi(msg("broker.toFix", { doc: { docType: it.type, short: true }, who: { org: it.owner } }), { st, s }) : b("A check failed", "فحص لم ينجح"), tone: "bad" };
   }
   const mine = s.checklist.filter((i) => i.owner === me && isActionable(i, s, now));
   const others = s.checklist.filter((i) => i.owner !== me && isOpen(i));

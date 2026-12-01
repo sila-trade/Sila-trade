@@ -46,8 +46,8 @@ export function blIssueWords(st: Pick<State, "orgs" | "docs">, s: Shipment & { b
     status: stage === "checking" ? renderBi(msg("blWords.blIssueWords.2", { shipper: { org: bl.shipper } }), { st })
       : stage === "changes" ? fragment(msg("blWords.blIssueWords.3", { shipper: { org: bl.shipper }, text: { code: `${lastNote?.text ?? ""}` }, lastNote: { key: lastNote ? "yes" : "no" } }), { st })
       : stage === "approved" ? fragment(msg("blWords.blIssueWords.4", { shipper: { org: bl.shipper } }), { st })
-      : stage === "issued" ? renderBi(msg("bl.issued", { as: { text: { en: issuedAs, ar: blKindName(bl.kind ?? "ebl", bl.toOrder).ar } }, on: { date: issued?.at }, holder: { key: !holderNow ? "none" : eblStage(issued) === "surrendered" ? "surrendered" : "held" }, h: { text: holderNow ?? b("", "") } }))
-      : amending ? renderBi(msg("bl.amendAsked", { named: { key: asker ? "yes" : "no" }, asker: { text: asker ?? b("", "") }, asked: { key: billAmendAsked(s) ? "yes" : "no" }, text: { code: billAmendAsked(s) ? billAmendText(s)!.replace(/[.\s]+$/, "") : "" }, v: { code: String(billVersion(s) + 1) } }))
+      : stage === "issued" ? renderBi(msg("bl.issued", { as: { text: { en: issuedAs, ar: blKindName(bl.kind ?? "ebl", bl.toOrder).ar } }, on: { date: issued?.at }, holder: { key: !holderNow ? "none" : eblStage(issued) === "surrendered" ? "surrendered" : "held" }, h: { org: isEbl(issued) ? eblHolderOf(issued) ?? "" : "" } }), { st })
+      : amending ? renderBi(msg("bl.amendAsked", { named: { key: asker ? "yes" : "no" }, asker: { org: issued ? eblHolderOf(issued) ?? "" : "" }, asked: { key: billAmendAsked(s) ? "yes" : "no" }, text: { code: billAmendAsked(s) ? billAmendText(s)!.replace(/[.\s]+$/, "") : "" }, v: { code: String(billVersion(s) + 1) } }), { st })
       : renderBi(msg("bl.draftToCheck", { pdf: { key: bl.source === "pdf" ? "yes" : "no" }, vessel: { text: modeTerms("sea").booked }, shipper: { org: bl.shipper } }), { st }),
     amendTitle: renderBi(msg("blWords.blIssueWords.5", { billOn: { docType: billType(s) } }), { s }),
     early: renderBi(msg("blWords.blIssueWords.6", { shipper: { org: bl.shipper } }), { st }),

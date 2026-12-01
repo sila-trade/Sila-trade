@@ -153,8 +153,7 @@ export function wrongTitleWords(s: (Pick<Shipment, "mode" | "billKind"> & { paym
   if (!read || kindOf(read) === kindOf(slot)) return undefined;
   // (goods of no commercial value: the invoice's place is the supplier's proforma invoice, stating their value for customs)
   if (s?.payment === "ncv" && slot === "INV" && read === "PROFORMA") return undefined;
-  const r = docOn(s, read), w = docOn(s, slot);
-  return renderBi(msg("docWords.wrongTitleWords.1", { r: { text: r }, w: { text: w, noun: true } }));
+  return renderBi(msg("docWords.wrongTitleWords.1", { r: { text: docOn(s, read) }, w: { docType: slot } }), { s });
 }
 
 /**

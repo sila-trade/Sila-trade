@@ -88,9 +88,9 @@ export function creditDetails(st: Pick<State, "docs" | "orgs" | "papers">, s: Sh
         // (a charter party bill marks its freight as the charter party says: "freight payable as per charter party")
         const paid = s.bulk && termsOf(term)?.carriage !== "seller" ? b("marked freight payable as per charter party", "مؤشراً عليه أن أجرة الشحن تُدفع وفق مشارطة الإيجار")
           : term ? (termsOf(term)?.carriage === "seller" ? b("marked freight prepaid", "مؤشراً عليه أن أجرة الشحن مدفوعة مقدماً") : b("marked freight collect", "مؤشراً عليه أن أجرة الشحن تُدفع عند الوصول")) : undefined;
-        return listBi([fragment(msg("credit.toOrder", { doc: { text: name }, bank: { text: bank } })), ...(paid ? [paid] : []), fragment(msg("credit.notify", applicant))], { and: false });
+        return listBi([fragment(msg("credit.toOrder", { doc: { text: name }, bank: { org: s.bank ?? "" } }), { st }), ...(paid ? [paid] : []), fragment(msg("credit.notify", applicant))], { and: false });
       })()
-      : fragment(msg("credit.consignedTo", { doc: { text: name }, bank: { text: bank }, ...applicant }));
+      : fragment(msg("credit.consignedTo", { doc: { text: name }, bank: { org: s.bank ?? "" }, ...applicant }), { st });
     if (d === "INSCERT") return fragment(msg("credit.creditDetails.8", { v: { text: name }, cIF: { code: `${rule || "CIF"}` } }));
     // the commercial invoice giving what stands for the certificate of origin and the packing list at customs (Customs
     // Instruction 43/2024), but what the credit calls for itself

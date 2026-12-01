@@ -374,7 +374,7 @@ export function sendAdviceWords(st: Pick<State, "orgs" | "bankSets">, s: Shipmen
       : adviceOf(set) ? (fin ? renderBi(msg("bank.sendAdviceWords.3", { what: { docType: "BANKADV", short: true } }), { s }) : b("Send a new request", "أرسلوا طلباً جديداً")) : renderBi(msg("bank.sendAdviceWords.4", { buyer: { org: s.importer }, what: { docType: "BANKADV", short: true } }), { st, s }),
     sub: presenting ? renderBi(msg("bank.sendAdviceWords.5", { what: { docType: "BANKADV", short: true } }), { s })
       // (until the importer answers it, a new one can replace the last)
-      : adviceOf(set) ? renderBi(msg("bank.advice.replace", { ref: { code: adviceOf(set)!.ref ?? "" }, fin: { key: fin ? "yes" : "no" }, what: { text: what } }))
+      : adviceOf(set) ? renderBi(msg("bank.advice.replace", { ref: { code: adviceOf(set)!.ref ?? "" }, fin: { key: fin ? "yes" : "no" }, what: { docType: "BANKADV", short: true } }), { s })
       : fin === "trust_receipt" ? b("Upload it as your system issues it. The importer signs it with you and marks it here, then you release the documents against it.", `ارفعوه كما يصدره نظامكم. يوقّعه المستورد لديكم ويعلّمه هنا، ثم تفرجون عن المستندات مقابله.`)
       : fin === "murabaha" ? b("Upload it as your system issues it. The importer agrees it with you here, then you record the sale and release the documents.", `ارفعوه كما يصدره نظامكم. يوافق عليه المستورد معكم هنا، ثم تسجّلون البيع وتفرجون عن المستندات.`)
       : renderBi(msg("bank.advice.upload", { how: { key: lc ? "lc" : da ? "da" : "pay" } })),

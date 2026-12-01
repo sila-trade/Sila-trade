@@ -3,7 +3,7 @@ import { type Bi } from "../i18n";
 
 import { heldBack, heldForCredit, heldForProforma } from "./bank";
 import { availableFrom, billsAwaited, customsQuestions, fromFiling, gateOf, hasArrived, heldByBank, isLater, isOpen, ON_ARRIVAL, waitsFor } from "./engine";
-import { docOn, TRANSPORT_ITEMS } from "./catalog";
+import { TRANSPORT_ITEMS } from "./catalog";
 import type { Actor } from "./policy";
 import { submitBlockers } from "./procedure";
 import type { ChecklistItem, Shipment, State } from "./types";
@@ -41,7 +41,7 @@ export function laterWords(it: ChecklistItem, s: Shipment, st: Pick<State, "orgs
   // at the first GCC port; then the delivery order on the bank's release, or an original bill (or the bank's guarantee)
   // (the delivery order waits for a bill not in yet; the freight invoice and the declaration for one not checked either)
   const transport = s.checklist.find((i) => TRANSPORT_ITEMS.includes(i.type) && isOpen(i) && (it.type !== "DO" || !docIn(i)));
-  const waitTransport = () => { const t = docOn(s, transport!.type); return fragment(msg("item.laterWords.2", { v: { key: short ? "yes" : "no" }, t: { text: t, noun: true } })); };
+  const waitTransport = () => fragment(msg("item.laterWords.2", { v: { key: short ? "yes" : "no" }, t: { docType: transport!.type } }), { s });
   if (ON_ARRIVAL.includes(it.type) && (!s.eta || !hasArrived(s))) return short || !s.eta ? b(short ? "when the goods arrive" : "When the goods arrive", "عند وصول البضاعة") : renderBi(msg("item.laterWords.3", { eta: { date: s.eta } }));
   if (transport && (it.type === "DO" || it.type === "FREIGHT" || it.type === "ENTRYDECL")) return waitTransport();
   if (it.type === "DO" && heldByBank(s)) return fragment(msg("item.laterWords.9", { v: { key: short ? "yes" : "no" } }));
@@ -70,5 +70,5 @@ export function usuallyWords(st: State, s: Shipment, a: Actor, it: ChecklistItem
 export function questionTag(s: Pick<Shipment, "customs">, st: Pick<State, "orgs">, it: Pick<ChecklistItem, "question">): Bi {
   const org = customsQuestions(s).find((q) => q.id === rowQuestion(it))?.org;
   const a = org ? st.orgs[org]?.short : undefined;
-  return renderBi(msg("item.requestedBy", { named: { key: a ? "yes" : "no" }, by: { text: a ?? b("", "") } }));
+  return renderBi(msg("item.requestedBy", { named: { key: a ? "yes" : "no" }, by: { org: org ?? "" } }), { st });
 }

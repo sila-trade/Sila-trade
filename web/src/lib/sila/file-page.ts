@@ -332,7 +332,7 @@ export function rowNotes(st: State, s: Shipment, it: ChecklistItem, org: string,
   // a document another company on the file asked of it: who asked (manual run E1 again: the broker's request for a
   // packing list reached the supplier as "Submit the packing list", no word of who wanted it)
   const asker = isAsk(it) && isOpen(it) && !!it.asker && it.asker !== org ? st.orgs[it.asker]?.short : undefined;
-  const askedBy = asker ? renderBi(msg("filePage.rowNotes.asked", { n: { text: asker } })) : undefined;
+  const askedBy = asker ? renderBi(msg("filePage.rowNotes.asked", { n: { org: it.asker! } }), { st }) : undefined;
   const also = brokerAskWords(st, s, it, org).also;
   return [...(askedBy ? [askedBy] : []), ...(amendmentAsked(it) ? [amendmentAsked(it)!.reason] : []), ...ownWarnings(s, it, org, correctable(st, s, a, it)), ...(reason ? [reason] : []), ...(also ? [also] : [])];
 }
