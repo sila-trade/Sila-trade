@@ -1,7 +1,7 @@
 import { type Bi, lowerFirst } from "../i18n";
 import { COUNTRY, docOn, GCC, originGroup, PAYMENTS, POSTS, transportRowType } from "./catalog";
 import { creditsToDraw } from "./policy";
-import { agentAtOpening, agentRoleOf, barredOrigin, buildChecklist, forwarderAsks, goodsOf, partnersOf, ruleApplies, rulesAt, standInLines, supplierChoices, issuerOf, UNNAMED_AGENT } from "./engine";
+import { agentAtOpening, agentRoleOf, barredOrigin, buildChecklist, forwarderAsks, goodsOf, packingKept, partnersOf, ruleApplies, rulesAt, standInLines, supplierChoices, issuerOf, UNNAMED_AGENT } from "./engine";
 import { buyerCarries } from "./incoterms";
 import { incotermChoices } from "./incoterm-words";
 import { goodsName, tariffLines } from "./tariff";
@@ -232,8 +232,11 @@ export function wizardModel(st: State, importer: string, f: WizardForm, supQuery
     { key: "terms", title: wizardWords.terms(incoterm) },
     { key: "payment", title: payBi ?? b("Payment", "الدفع") },
   ];
-  // everything the supplier's request asks for, the transport document too when the seller ships it
-  const fromSupplier = checklist.filter((i) => i.owner === draft.exporter).length;
+  // everything the supplier's request asks for, the transport document too when the seller ships it; the packing list
+  // only where it is kept (food, a credit's call), not one asked later only if the invoice leaves out packages and
+  // weights: the order the supplier reads names no such list (manual run of 1 December, road: "its 4 other documents"
+  // over an order naming three)
+  const fromSupplier = checklist.filter((i) => i.owner === draft.exporter && !(i.type === "PL" && !packingKept(st, { ...draft, checklist } as Shipment))).length;
   // what the forwarder is asked for when it books, as the file will ask it (engine.ts forwarderAsks), and whether its
   // freight invoice follows the loading
   const fwdAsk = openingWords.forwarderAsk(forwarderAsks({ ...draft, checklist }).map((i) => i.label), checklist.some((i) => i.type === "FREIGHT" && i.owner === draft.forwarder));

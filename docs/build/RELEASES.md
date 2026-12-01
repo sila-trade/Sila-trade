@@ -10,7 +10,7 @@ updated with every release.
 |---|---|---|---|
 | **Production** | `main` (at 97d60f53) | 97d60f53 (app); sign-in 90c77dda | Test's version: batches A–W, shipped on the owner's command (7 Nov, after release run 278) |
 | **Test** | `sila-redesign` (at 7a8056ab, batch HH) | 7a8056ab (app, 1 Dec, 14:35 UTC, release run 418 passed); sign-in 6e46dfbc, suspended by Render for billing since 27 Nov (free plan hours spent): people sign in with their own e-mail and password through the test platform's own sign-in (TEST_SIGN_IN=on, ADR 0017) until the owner moves it to a paid plan | Batches A–HH, with SANDBOX on (the agencies' desks in preview, view only) |
-| **Work branch** | `wip/library-2026-10-30` | (as Test) | Nothing after batch HH |
+| **Work branch** | `wip/library-2026-10-30` | (after Test) | After batch HH, the by-hand runs of 1 December (an eBL on open account, a sea waybill paid in advance, air with the importer's forwarder: MANUAL-RUNS-LOG.md), each proven by the walk record: the issued eBL kept on its issuer's page, the draft and wait words, a models check flagged when the invoice names no model, the forwarder's booking, the sheet's agent. Not on Test |
 
 ## Batches, in order (nothing waits for Production)
 

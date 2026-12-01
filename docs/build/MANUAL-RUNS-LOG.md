@@ -1828,3 +1828,27 @@ Findings:
   agent or the cargo terminal)", a field for an order received from another.
 
 Tests: manual-r4.test.ts.
+
+### Road by hand: DAP, open account, GCC origin (SF-26-01006)
+
+Al-Jazira Plastics Factory (Saudi Arabia, new, by its link) to Gulf Horizon Trading, food containers (3924.10.10.00.02),
+SAR 65,000 DAP Shuwaikh Industrial, open account; a CMR from the supplier's trucker; Nuwaiseeb; Al-Mirqab declaring
+before the truck reaches the border (pre-clearance); documents sent on automatically. Every party's window
+screenshotted at each step. Run to the goods released.
+
+What held: the GCC certificate of origin asked for Saudi goods (duty-free entry); the e-mail to the Saudi supplier in
+Arabic first; the DAP place from the importer's address; the CMR form (truck plate, the border post of entry); the
+duty-free origin claim check caught a GCC certificate issued by a chamber of commerce, where the GCC rule wants the
+producing state's government agency (GCC Unified Economic Agreement, Art. 3(2)), and cleared on the corrected one; the
+sheet's pre-clearance reference; customs' late-notice signal.
+
+Findings:
+- M311 (fixed): the new-shipment page said the supplier would be asked "for its 4 other documents" once its proforma
+  was in, counting the packing list asked only if the invoice gives no packages or weights; the order it then reads
+  names three. The count leaves that list out where it isn't kept (food, a credit's call).
+- V19 (for the owner): while the origin claim check flagged the certificate, the sheet's duty estimate still read
+  "None, as the goods are of GCC origin under certificate …", resting on the claim the check doubted.
+- V20 (for the owner): by land the declaration's number is the truck's pre-clearance reference, yet the sheet still
+  calls recording it optional, and nothing carries it to the supplier or its trucker.
+
+Tests: manual-r4.test.ts.

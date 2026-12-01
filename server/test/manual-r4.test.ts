@@ -14,6 +14,7 @@ import { declarationStatusWords } from "@core/broker-words";
 import { onePage } from "@core/page";
 import { partyFilePage } from "@core/file-page";
 import { sheetRows } from "@core/filing";
+import { emptyForm, wizardModel } from "@core/wizard-page";
 import { msg, renderBi } from "@core/msg";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 import { FORM } from "./form";
@@ -225,5 +226,19 @@ describe("air, the importer's forwarder booking", () => {
     const rows = sheetRows(st, file(id), st.orgs.mirqab, words as never);
     expect(rows.find((r) => r.v.startsWith("Al-Wafra"))?.k).toBe("Forwarder and agent at the arrival port");
     expect(rows.some((r) => r.k === "Forwarder's agent")).toBe(false);
+  });
+});
+
+// The fourth run of 1 December by hand: road from Saudi Arabia, DAP, open account, a GCC certificate of origin
+// (SF-26-01006 on the local copy).
+describe("the new-shipment page's count of what the supplier is asked for (M311)", () => {
+  it("leaves out the packing list asked only if the invoice gives no packages and weights", () => {
+    const f = { ...emptyForm(), exporter: "__new", newName: "Najd", newEmail: "x@najd.sa", newCountry: "SA", origin: "SA", codes: ["392410100002"],
+      mode: "land" as const, incoterm: "DAP", payment: "open" as const, post: "nuwaiseeb" };
+    const m = wizardModel(st, "gulf", f as never, "");
+    const theirs = m.checklist.filter((i) => i.owner === "__new" || i.owner === m.draft?.exporter);
+    expect(theirs.some((i) => i.type === "PL")).toBe(true);
+    // the proforma, the invoice, the GCC certificate of origin and the CMR: four, the packing list not among them
+    expect(m.fromSupplier).toBe(4);
   });
 });
