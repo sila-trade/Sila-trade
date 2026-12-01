@@ -297,11 +297,10 @@ function importedBefore(st: Pick<State, "orgs" | "shipments" | "docs">, s: Shipm
  */
 export function lineRisk(st: Pick<State, "orgs" | "shipments" | "docs">, s: Shipment, l: Line, o: Pick<Org, "id">): { risk: Risk; reason: Bi } {
   const t = riskByType(l.hs, l.desc.en);
-  const imp = st.orgs[s.importer], exp = st.orgs[s.exporter];
   const failed = refusals(st, s.exporter, o.id);
   const raised = [
-    ...(importedBefore(st, s, l) ? [] : [fragment(msg("agencyRules.firstImport", { imp: { text: imp?.short ?? b("the importer", "المستورد") } }))]),
-    ...(failed.length > 1 ? [fragment(msg("agencyRules.refusedBefore", { n: { n: failed.length }, exp: { text: exp?.short ?? b("the supplier", "المورد") }, last: { date: failed[0].at } }))] : []),
+    ...(importedBefore(st, s, l) ? [] : [fragment(msg("agencyRules.firstImport", { imp: { org: s.importer, or: msg("part.importer") } }), { st })]),
+    ...(failed.length > 1 ? [fragment(msg("agencyRules.refusedBefore", { n: { n: failed.length }, exp: { org: s.exporter, or: msg("part.supplier") }, last: { date: failed[0].at } }), { st })] : []),
   ];
   return raised.length ? { risk: "high", reason: b(raised.map((x) => x.en).join("; "), raised.map((x) => x.ar).join("؛ ")) } : { risk: t.risk, reason: t.kind };
 }
@@ -461,7 +460,7 @@ function paiChecks(st: State, s: Shipment, o: Org): AgencyCheck[] {
   out.push({ key: "tir", doc: "KTIR", ...by(ks("1", "3")), label: b("Inspection report from a PAI-approved body", "تقرير فحص من جهة معتمدة لدى الهيئة العامة للصناعة"),
     ...(!r ? { state: "pending" as const, detail: waiting(name) }
       : approvedBody(r.body) ? { state: "pass" as const, detail: spelled(fragment(msg("settingsPage.settingsPage.1", { platform: { code: `${r.body}` }, id: { code: `${r.number}` } }))) }
-        : { state: "fail" as const, detail: renderBi(msg("agencyRules.bodyNotApproved", { body: { text: r.body ? { en: r.body, ar: r.body } : b("a body", "جهة") } })) }) });
+        : { state: "fail" as const, detail: renderBi(msg("agencyRules.bodyNotApproved", { named: { key: r.body ? "yes" : "no" }, body: { code: r.body ?? "" } })) }) });
   // one report per consignment: the same report on another file
   const other = r && st.shipments.find((x) => x.id !== s.id && x.createdAt < s.createdAt && docOf(st, x, "KTIR")?.number === r.number);
   const otherDoc = other ? docOf(st, other, "KTIR") : undefined;
@@ -470,7 +469,7 @@ function paiChecks(st: State, s: Shipment, o: Org): AgencyCheck[] {
   const notCovered = r?.covers?.models?.length ? models.filter((m) => !r.covers!.models!.includes(m)) : [];
   out.push({ key: "tir-covers", doc: "KTIR", ...by(ks("3", "4")), label: b("Report covers this consignment: its models and quantity", "التقرير يشمل هذه الشحنة: طرازاتها وكميتها"),
     ...(!r ? { state: "pending" as const, detail: waiting(name) }
-      : other ? { state: "fail" as const, detail: renderBi(msg("agencyRules.usedBefore", { number: { code: `${r.number}` }, other: { text: forAgency(st, other, o) ? { en: other.id, ar: other.id } : b("another consignment", "شحنة أخرى") }, hasQty: { key: otherDoc?.covers?.qty ? "yes" : "no" }, qty: { n: otherDoc?.covers?.qty ?? 0 }, unit: { text: unitOf(lines[0]?.unit) } })) }
+      : other ? { state: "fail" as const, detail: renderBi(msg("agencyRules.usedBefore", { number: { code: `${r.number}` }, known: { key: forAgency(st, other, o) ? "yes" : "no" }, other: { code: other.id }, hasQty: { key: otherDoc?.covers?.qty ? "yes" : "no" }, qty: { n: otherDoc?.covers?.qty ?? 0 }, unit: { text: unitOf(lines[0]?.unit) } })) }
         : notCovered.length ? { state: "fail" as const, detail: spelled(renderBi(msg("agencyRules.modelsNotCovered", { fem: { key: arFem(DOC.KTIR.name.ar) ? "yes" : "no" }, models: { list: notCovered.map((x) => ({ code: x })), join: "bare" } }))) }
           : r.covers?.qty !== undefined && r.covers.qty < qty ? { state: "fail" as const, detail: spelled(renderBi(msg("agencyRules.coversQty", { covered: { code: r.covers.qty.toLocaleString("en") }, qty: { code: qty.toLocaleString("en") } }))) }
             : { state: "pass" as const, detail: renderBi(msg("agencyRules.linesQty", { all: { key: models.length ? "no" : "yes" }, models: { list: models.map((x) => ({ code: x })), join: "bare" }, qty: { n: qty }, unit: { text: unitOf(lines[0]?.unit) } })) }) });

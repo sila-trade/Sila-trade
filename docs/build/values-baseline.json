@@ -1,6 +1,6 @@
 {
  "note": "Message values still made in code, by message, value and what it is (server/scripts/check-values.mjs): each may only go, as it is typed; a new one fails.",
- "total": 199,
+ "total": 195,
  "values": {
   "account.papersNeededWords.1|r|words written in code": 1,
   "account.papersNeededWords.2|r|words written in code": 1,
@@ -20,13 +20,9 @@
   "agency.refusalRecordWords.1|exp|words written in code": 1,
   "agency.refusalRecordWords.2|exp|words written in code": 1,
   "agencyRules.agencyWhen.1|o|a company's name": 1,
-  "agencyRules.bodyNotApproved|body|words written in code": 1,
-  "agencyRules.firstImport|imp|words written in code": 1,
   "agencyRules.measureText.1|where|words written in code": 1,
   "agencyRules.measureText.2|where|words written in code": 1,
   "agencyRules.pafnFacts.2|hold|words written in code": 1,
-  "agencyRules.refusedBefore|exp|words written in code": 1,
-  "agencyRules.usedBefore|other|words written in code": 1,
   "audit.askDocument.1|label|a document's name": 1,
   "audit.declineRequest.1|what|a message rendered and passed as text": 1,
   "audit.recordAfterFiling.1|what|a message rendered and passed as text": 1,
