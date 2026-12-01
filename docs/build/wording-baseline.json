@@ -15,9 +15,9 @@
   }
  },
  "composed": {
-  "total": 81,
+  "total": 38,
   "files": {
-   "web/src/lib/sila/actions.ts": 64,
+   "web/src/lib/sila/actions.ts": 21,
    "web/src/lib/sila/law.ts": 13,
    "web/src/lib/sila/desk.ts": 1,
    "web/src/lib/sila/diligence.ts": 1,
