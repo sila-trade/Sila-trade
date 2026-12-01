@@ -310,34 +310,34 @@ export const MESSAGES = {
     en: "Record the originals received", ar: "سجّلوا استلام الأصول",
   },
   "row.fwdSent": {
-    en: "Sent by {name}", ar: "أرسله {name}", p: { name: "text" },
+    en: "Sent by {name}", ar: "أرسله {name}", p: { name: "org" },
   },
   "row.brokerAsk.button": {
-    en: "Ask {importer} for a correction", ar: "اطلبوا التصحيح من {importer}", p: { importer: "text" },
+    en: "Ask {importer} for a correction", ar: "اطلبوا التصحيح من {importer}", p: { importer: "org" },
   },
   "row.brokerAsk.hint": {
-    en: "{importer} sees what you write and decides how the document is corrected.", ar: "يرى المستورد {importer} ما تكتبونه ويقرّر كيف يُصحَّح المستند.", p: { importer: "text" },
+    en: "{importer} sees what you write and decides how the document is corrected.", ar: "يرى المستورد {importer} ما تكتبونه ويقرّر كيف يُصحَّح المستند.", p: { importer: "org" },
   },
   "row.brokerAsk.asked": {
-    en: "Asked of {importer}: {reason}", ar: "طُلب من {importer}: {reason}", p: { importer: "text", reason: "text" },
+    en: "Asked of {importer}: {reason}", ar: "طُلب من {importer}: {reason}", p: { importer: "org", reason: "text" },
   },
   "row.brokerAsk.seller": {
-    en: "{importer} asked {seller} for the correction", ar: "طلب المستورد {importer} التصحيح من {seller}", p: { importer: "text", seller: "text" },
+    en: "{importer} asked {seller} for the correction", ar: "طلب المستورد {importer} التصحيح من {seller}", p: { importer: "org", seller: "org" },
   },
   "row.brokerAsk.words": {
-    en: "{importer} answered: {text}", ar: "ردّ المستورد {importer}: {text}", p: { importer: "text", text: "text" },
+    en: "{importer} answered: {text}", ar: "ردّ المستورد {importer}: {text}", p: { importer: "org", text: "text" },
   },
   "row.brokerAsk.toImporter": {
-    en: "{broker} asks for a correction: {reason}", ar: "يطلب المخلّص {broker} التصحيح: {reason}", p: { broker: "text", reason: "text" },
+    en: "{broker} asks for a correction: {reason}", ar: "يطلب المخلّص {broker} التصحيح: {reason}", p: { broker: "org", reason: "text" },
   },
   "row.brokerAsk.askSeller": {
-    en: "Ask {seller} for the correction", ar: "اطلبوا التصحيح من {seller}", p: { seller: "text" },
+    en: "Ask {seller} for the correction", ar: "اطلبوا التصحيح من {seller}", p: { seller: "org" },
   },
   "row.brokerAsk.answer": {
-    en: "Answer {broker}", ar: "الرد على {broker}", p: { broker: "text" },
+    en: "Answer {broker}", ar: "الرد على {broker}", p: { broker: "org" },
   },
   "row.alsoAsked": {
-    en: "{importer} also asks: {reason}", ar: "يطلب المستورد {importer} أيضاً: {reason}", p: { importer: "text", reason: "text" },
+    en: "{importer} also asks: {reason}", ar: "يطلب المستورد {importer} أيضاً: {reason}", p: { importer: "org", reason: "text" },
   },
   "check.place.same": {
     en: "{doc}: {here}", ar: "{doc}: {here}", p: { doc: "text", here: "text" },
@@ -1835,8 +1835,8 @@ export const MESSAGES = {
   "bank.set.eachGoes": { en: "Each goes to the bank as it comes in. With the last one they are {lc, select, yes {presented under {ref, select, none {the credit} other {{ref}}}, and it checks them} other {sent for collection, and it presents them to the buyer}}.{last, select, none {} other { Last day: {last}.}}", ar: "يصل كل مستند إلى البنك عند وروده، ومع آخرها {lc, select, yes {تُقدَّم بموجب {ref, select, none {الاعتماد} other {{ref}}}، فيفحصها} other {تُرسل للتحصيل، فيقدّمها إلى المشتري}}.{last, select, none {} other { آخر يوم: {last}.}}", p: { lc: "key", ref: "code", last: "date" } },
   "bank.doc.notSentYet": { en: "In the file. {buyer} hasn't sent it to you yet", ar: "في الملف، لم يرسله {buyer} إليكم بعد", p: { buyer: "text" } },
   "bank.space.sub": { en: "{named, select, yes {{bank} is your bank for the {lc, select, yes {{credit}} other {collection}}: {known, select, yes {{seller}} other {the supplier}} {lc, select, yes {presents the documents to it} other {sends the documents to it for collection}}, and it records what it does with them here.} other {Name the bank your {lc, select, yes {{credit}} other {collection}} goes through. {known, select, yes {{seller}} other {The supplier}} {lc, select, yes {presents the documents to it} other {sends the documents to it for collection}} in Sila.}}", ar: "{named, select, yes {{bank} بنككم {lc, select, yes {للاعتماد المستندي} other {للتحصيل المستندي}}: {lc, select, yes {يقدّم} other {يرسل}} المورد{known, select, yes { {seller}} other {}} {lc, select, yes {المستندات إليه} other {المستندات إليه للتحصيل}}، ويسجّل هنا ما يقوم به.} other {سمّوا البنك الذي يمر عبره {lc, select, yes {{credit}} other {التحصيل المستندي}}، و{lc, select, yes {يقدّم} other {يرسل}} المورد{known, select, yes { {seller}} other {}} {lc, select, yes {المستندات إليه} other {المستندات إليه للتحصيل}} في صلة.}}", p: { named: "key", bank: "org", lc: "key", credit: "docType", known: "key", seller: "text" }, note: "The importer's card for its banks: the bank the credit or collection goes through, or naming one. A credit's documents are presented to the bank; a collection's sent to it for collection (URC 522 Art. 2)." },
-  "bank.set.presentedToYou": { en: "{bank} presented {count} to you", ar: "قدّم {bank} إليكم {count}", p: { bank: "text", count: "text" } },
-  "bank.set.made": { en: "{count}, made {at} by {by}.", ar: "{count}، من إعداد {by} في {at}.", p: { count: "text", at: "date", by: "text" } },
+  "bank.set.presentedToYou": { en: "{bank} presented {count} to you", ar: "قدّم {bank} إليكم {count}", p: { bank: "org", count: "msg" } },
+  "bank.set.made": { en: "{count}, made {at} by {by}.", ar: "{count}، من إعداد {by} في {at}.", p: { count: "msg", at: "date", by: "org" } },
   "bank.credit.sends": { en: "Sila sends it {items} with your request for the credit. It asks you here for anything else it needs.", ar: "ترسل صلة إليه {items} مع طلبكم فتح الاعتماد، ويطلب منكم هنا أي مستند آخر يحتاجه.", p: { items: "list" } },
   "bank.credit.issuer": { en: "The bank that issues your {credit}. {goes}", ar: "{credit, select, other {البنك الذي يصدر اعتمادكم المستندي.}} {goes}", p: { credit: "docType", goes: "text" }, note: "The Arabic says the credit as the importer's own (\"اعتمادكم المستندي\"), its name a possessive the value can't give." },
   "bank.permits.out": { en: "{permits} isn't in yet. The bank checks the goods may be imported before it opens the credit: get it first.", ar: "لم يرد {permits} بعد. يتحقق البنك من جواز استيراد البضاعة قبل فتح الاعتماد، فاحصلوا عليه أولاً.", p: { permits: "text" } },
@@ -2377,8 +2377,8 @@ export const MESSAGES = {
   "sheetWords.sheetWords.17": { en: "{asker} receives it and shares it where it is needed", ar: "يتسلّمه {asker} ويشاركه حيث يلزم", p: { asker: "text" }, moved: true },
   "sheetWords.sheetWords.20": { en: "Your step, {after}: {youDo}{due, select, none {} other { by {due}}}.", ar: "خطوتكم، {after}: {youDo}{due, select, none {} other { بحلول {due}}}.", p: { after: "text", youDo: "text", due: "date" } },
   "sheetWords.sheetWords.21": { en: "Your step: {youDo}{due, select, none {} other { by {due}}}.", ar: "خطوتكم: {youDo}{due, select, none {} other { بحلول {due}}}.", p: { youDo: "text", due: "date" } },
-  "sheet.appoint.signedWaiting": { en: "Signed {on}. Waiting for {broker} to accept it{told, select, yes {. You're told when it answers} other {}}.", ar: "وُقّع {on}، وبانتظار قبول {broker}{told, select, yes {، ويصلكم ردّه} other {}}.", p: { on: "date", broker: "text", told: "key" } },
-  "sheet.appoint.waiting": { en: "Waiting for {broker} to accept this shipment{told, select, yes {. You're told when it answers} other {}}.", ar: "بانتظار قبول {broker} لهذه الشحنة{told, select, yes {، ويصلكم ردّه} other {}}.", p: { broker: "text", told: "key" } },
+  "sheet.appoint.signedWaiting": { en: "Signed {on}. Waiting for {broker} to accept it{told, select, yes {. You're told when it answers} other {}}.", ar: "وُقّع {on}، وبانتظار قبول {broker}{told, select, yes {، ويصلكم ردّه} other {}}.", p: { on: "date", broker: "org", told: "key" } },
+  "sheet.appoint.waiting": { en: "Waiting for {broker} to accept this shipment{told, select, yes {. You're told when it answers} other {}}.", ar: "بانتظار قبول {broker} لهذه الشحنة{told, select, yes {، ويصلكم ردّه} other {}}.", p: { broker: "org", told: "key" } },
   "sheet.youDo": { en: "{act}{submit, select, yes { and submit it} other {}}", ar: "{act}{submit, select, yes { ثم قدّموا المستند} other {}}", p: { act: "text", submit: "key" } },
   "sheet.step.you": { en: "You {youDo}", ar: "{youDo}", p: { youDo: "text" } },
   "sheet.step.they": { en: "{owner} {act}{submit, select, yes { and submits it} other {}}", ar: "{owner} {act}{submit, select, yes { ثم يقدّم المستند} other {}}", p: { owner: "text", act: "text", submit: "key" } },

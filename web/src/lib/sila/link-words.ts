@@ -270,11 +270,11 @@ export function questionByWords(st: Pick<State, "orgs">, s: Shipment, it: Checkl
  *  is correcting it (sent back: manual run 8, M123, read "Sent by" while it was out for correction). The state is the
  *  item's: the document itself may be one the seller doesn't see. */
 export function forwarderSendsLine(st: Pick<State, "orgs" | "docs">, s: Shipment, it: ChecklistItem): Bi {
-  const fwd = short(st, s.forwarder), d = rowDoc(st, it);
+  const d = rowDoc(st, it);
   if (sentBack(it)) return renderBi(msg("bank.callStatus.1", { who: { org: s.forwarder ?? "" } }), { st });
   // (sent, where the seller may not open it, its view holding the row's state without the document: the declaration at
   // the first point of entry is the broker's and customs'; manual run 8, M125, read "Asked of your forwarder" for one in)
-  if (!d && !toSend(it)) return renderBi(msg("row.fwdSent", { name: { text: fwd } }));
+  if (!d && !toSend(it)) return renderBi(msg("row.fwdSent", { name: { org: s.forwarder ?? "" } }), { st });
   return d ? renderBi(msg("link.forwarderSendsLine.2", { fwd: { org: s.forwarder ?? "" }, at: { date: d.at }, number: { code: d.number ? `${d.number}` : "" } }), { st })
     : renderBi(msg("link.forwarderSendsLine.1", { fwd: { org: s.forwarder ?? "" } }), { st });
 }

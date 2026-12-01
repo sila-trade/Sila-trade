@@ -144,7 +144,6 @@ export function sheetWords(st: State, s: Shipment, it: ChecklistItem, a: Actor, 
   // shipment the importer gives that broker, who accepts each (the owner, 7 November)
   const appoint = it.type === "MANDATE" ? appointStage(st, s) : undefined;
   const named = s.broker ?? brokerAwaited(s);
-  const bName = st.orgs[named ?? ""]?.short ?? b("the broker", "المخلّص");
   const mandate = named ? st.mandates.find((m) => m.importer === s.importer && m.broker === named && m.state !== "ended") : undefined;
   // signed: the copy on the file is dated as the appointment was; one asked and not answered yet, as it was signed
   const signedOn = doc?.date ?? (mandate?.state === "active" || mandate?.state === "requested" ? mandate.signed?.at ?? mandate.from : undefined);
@@ -157,8 +156,8 @@ export function sheetWords(st: State, s: Shipment, it: ChecklistItem, a: Actor, 
   ];
   const appointNow = appoint === "in" ? renderBi(msg("sheetWords.sheetWords.13", { signedOn: { date: signedOn }, bName: { org: named ?? "", or: msg("part.broker") } }), { st })
     : appoint === "asked" ? mandate?.state === "requested"
-      ? renderBi(msg("sheet.appoint.signedWaiting", { on: { date: signedOn }, broker: { text: bName }, told: { key: isImporter ? "yes" : "no" } }))
-      : renderBi(msg("sheet.appoint.waiting", { broker: { text: bName }, told: { key: isImporter ? "yes" : "no" } }))
+      ? renderBi(msg("sheet.appoint.signedWaiting", { on: { date: signedOn }, broker: { org: named ?? "", or: msg("part.broker") }, told: { key: isImporter ? "yes" : "no" } }), { st })
+      : renderBi(msg("sheet.appoint.waiting", { broker: { org: named ?? "", or: msg("part.broker") }, told: { key: isImporter ? "yes" : "no" } }), { st })
     : appoint === "sign" ? isImporter ? renderBi(msg("sheetWords.sheetWords.14", { bName: { org: named ?? "", or: msg("part.broker"), owns: true } }), { st })
       : renderBi(msg("sheetWords.sheetWords.15", { impName: { org: s.importer, or: msg("part.importer") }, bName: { org: named ?? "", or: msg("part.broker"), owns: true } }), { st })
     : appoint === "invited" ? renderBi(msg("sheetWords.sheetWords.26", { isImporter: { key: isImporter ? "yes" : "no" }, bName: { org: named ?? "", or: msg("part.broker") } }), { st })

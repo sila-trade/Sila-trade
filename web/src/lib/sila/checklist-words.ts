@@ -145,21 +145,21 @@ export const agentPickerWords = (st: Pick<State, "docs" | "orgs">, s: Pick<Shipm
  * answers' labels); and the point the importer added to the seller's correction, said to the seller.
  */
 export function brokerAskWords(st: Pick<State, "orgs">, s: Shipment, it: ChecklistItem, org: string) {
-  const importer = short(st, s.importer, b("the importer", "المستورد")), broker = short(st, s.broker, b("your broker", "مخلّصكم"));
-  const seller = short(st, it.owner, b("the supplier", "المورد")), ask = brokerRequest(it), also = addedPoint(it);
+  const importer = { org: s.importer, or: msg("part.importer") }, broker = { org: s.broker ?? "", or: msg("part.yourBroker") };
+  const seller = { org: it.owner, or: msg("part.supplier") }, ask = brokerRequest(it), also = addedPoint(it);
   const note = !ask ? undefined
-    : org === s.broker ? (!ask.answer ? renderBi(msg("row.brokerAsk.asked", { importer: { text: importer }, reason: { text: ask.reason } }))
-      : ask.answer.seller ? renderBi(msg("row.brokerAsk.seller", { importer: { text: importer }, seller: { text: seller } }))
-      : renderBi(msg("row.brokerAsk.words", { importer: { text: importer }, text: { text: b(ask.answer.text ?? "", ask.answer.text ?? "") } })))
-    : org === s.importer && brokerAskOpen(it) ? renderBi(msg("row.brokerAsk.toImporter", { broker: { text: broker }, reason: { text: ask.reason } }))
+    : org === s.broker ? (!ask.answer ? renderBi(msg("row.brokerAsk.asked", { importer, reason: { text: ask.reason } }), { st })
+      : ask.answer.seller ? renderBi(msg("row.brokerAsk.seller", { importer, seller }), { st })
+      : renderBi(msg("row.brokerAsk.words", { importer, text: { text: b(ask.answer.text ?? "", ask.answer.text ?? "") } }), { st }))
+    : org === s.importer && brokerAskOpen(it) ? renderBi(msg("row.brokerAsk.toImporter", { broker, reason: { text: ask.reason } }), { st })
     : undefined;
   return {
     note,
     // the seller correcting what the bank refused: the importer's own point beside the bank's
-    also: also && org === it.owner ? renderBi(msg("row.alsoAsked", { importer: { text: importer }, reason: { text: also.reason } })) : undefined,
-    button: renderBi(msg("row.brokerAsk.button", { importer: { text: importer } })),
-    hint: renderBi(msg("row.brokerAsk.hint", { importer: { text: importer } })),
-    askSeller: renderBi(msg("row.brokerAsk.askSeller", { seller: { text: seller } })),
-    answer: renderBi(msg("row.brokerAsk.answer", { broker: { text: broker } })),
+    also: also && org === it.owner ? renderBi(msg("row.alsoAsked", { importer, reason: { text: also.reason } }), { st }) : undefined,
+    button: renderBi(msg("row.brokerAsk.button", { importer }), { st }),
+    hint: renderBi(msg("row.brokerAsk.hint", { importer }), { st }),
+    askSeller: renderBi(msg("row.brokerAsk.askSeller", { seller }), { st }),
+    answer: renderBi(msg("row.brokerAsk.answer", { broker }), { st }),
   };
 }

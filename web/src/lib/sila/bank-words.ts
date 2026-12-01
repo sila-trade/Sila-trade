@@ -753,14 +753,13 @@ export function notToPick(st: Pick<State, "orgs">, s: Shipment, t: DocType): Bi 
 
 /** A set's page (bank-set.tsx): what it is, for the importer it was presented to or for the others who see it. `org`: the reader. */
 export function setPageWords(st: Pick<State, "orgs">, s: Shipment, set: BankSet, docs: number, org: string) {
-  const name = (id?: string) => (id && st.orgs[id]?.short) || b("—", "—");
   // to the importer, a collection's documents its bank presented to it, to pay for
   const toDrawee = s.payment === "cad" && org === s.importer && set.to === s.bank ? lastAct(set, "presented") : undefined;
   return {
     // (the act whole in the title, the line what it adds: the line said "presented" again, the walks' heading check)
-    title: toDrawee ? renderBi(msg("bank.set.presentedToYou", { bank: { text: name(set.to) }, count: { text: countOf("document", docs) } })) : b("Document set for the bank", "مجموعة مستندات للبنك"),
+    title: toDrawee ? renderBi(msg("bank.set.presentedToYou", { bank: { org: set.to ?? "" }, count: counted("document", docs) }), { st }) : b("Document set for the bank", "مجموعة مستندات للبنك"),
     sub: toDrawee ? renderBi(msg("bank.setPageWords.1", { set: { org: set.org ?? "" }, at: { date: toDrawee.at } }), { st })
-      : renderBi(msg("bank.set.made", { count: { text: countOf("document", docs) }, at: { date: set.at }, by: { text: name(set.org) } })),
+      : renderBi(msg("bank.set.made", { count: counted("document", docs), at: { date: set.at }, by: { org: set.org ?? "" } }), { st }),
   };
 }
 
@@ -768,7 +767,7 @@ export function setPageWords(st: Pick<State, "orgs">, s: Shipment, set: BankSet,
 export const replacedSince = (version: number): Bi => renderBi(msg("bank.setPageWords.2", { version: { n: version } }));
 
 /** Who issued a transport document a party other than a carrier or a forwarder sent (the set's list). */
-export const sentByOrg = (st: Pick<State, "orgs">, org?: string): Bi => { const n = (org && st.orgs[org]?.short) || b("—", "—"); return renderBi(msg("row.fwdSent", { name: { text: n } })); };
+export const sentByOrg = (st: Pick<State, "orgs">, org?: string): Bi => renderBi(msg("row.fwdSent", { name: { org: org ?? "" } }), { st });
 
 /** The set's printed pages: which document a page is, and its page number (the cover is page 1). */
 export const docOfSet = (i: number, n: number): Bi => renderBi(msg("bank.setPageWords.4", { i: { n: i }, n: { n: n } }));
