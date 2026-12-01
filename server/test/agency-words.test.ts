@@ -90,11 +90,11 @@ describe("the agency's plan and its record", () => {
     expect(placesFor(file(id), "quarantine")).toEqual([{ en: "Veterinary quarantine, Shuwaikh Port", ar: "المحجر البيطري، ميناء الشويخ" }]);
     expect(placesFor(file(id))[0].en).toBe("Inspection yard, Shuwaikh Port");
     const on = "2027-03-16T06:00:00.000Z";
-    const note = agencyNoteWords(st.orgs.pafn, { views: [], booked: { kind: "sample", on, place: { en: "Inspection yard, Shuwaikh Port", ar: "ساحة المعاينة، ميناء الشويخ" }, by: "p-ahmad", at: AT }, checked: { by: "p-ahmad", at: AT } });
+    const note = agencyNoteWords(st, st.orgs.pafn, { views: [], booked: { kind: "sample", on, place: { en: "Inspection yard, Shuwaikh Port", ar: "ساحة المعاينة، ميناء الشويخ" }, by: "p-ahmad", at: AT }, checked: { by: "p-ahmad", at: AT } });
     expect(note?.en).toBe(`Sampling expected ${fmtDate(on, "en")}, Inspection yard, Shuwaikh Port · PAFN checked the documents`);
-    expect(agencyNoteWords(st.orgs.pafn, { views: [] })).toBeUndefined();
-    expect(refusalRecordWords(st.orgs.pafn, st.orgs.ningbo.short).en).toBe(`A refusal goes on ${st.orgs.ningbo.short.en}'s record. Two refusals make its food high risk.`.replace(/s's record/, "s' record"));
-    expect(refusalRecordWords(st.orgs.pai).en).toBe("A refusal goes on the supplier's record, shown on its next files.");
+    expect(agencyNoteWords(st, st.orgs.pafn, { views: [] })).toBeUndefined();
+    expect(refusalRecordWords(st, st.orgs.pafn, "ningbo").en).toBe(`A refusal goes on ${st.orgs.ningbo.short.en}'s record. Two refusals make its food high risk.`.replace(/s's record/, "s' record"));
+    expect(refusalRecordWords(st, st.orgs.pai).en).toBe("A refusal goes on the supplier's record, shown on its next files.");
     expect(refusedTimesWords(1).en).toBe("Refused by you once");
     expect(refusedTimesWords(3)).toEqual({ en: "Refused by you 3 times", ar: "رفضتم شحناته 3 مرات" });
     expect(liftedWords({ at: AT, by: "p-dana", circular: { ref: "PAFN-C-9", issued: AT } } as never).en).toBe(`lifted by PAFN-C-9, ${fmtDate(AT, "en")}`);

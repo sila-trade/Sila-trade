@@ -146,20 +146,20 @@ export const recordedByWords = (st: Pick<State, "people" | "orgs">, by: string, 
 };
 
 /** On an approval, for the importer and the broker: what the agency plans, the day expected, and its documents checked. */
-export function agencyNoteWords(o: Pick<Org, "id" | "agencies" | "short">, side: AgencySide): Bi | undefined {
+export function agencyNoteWords(st: Pick<State, "orgs">, o: Pick<Org, "id" | "agencies" | "short">, side: AgencySide): Bi | undefined {
   const parts: Bi[] = [];
   if (side.plan) { const p = pathShort(o, side.plan.path); parts.push(fragment(msg("check.place.same", { doc: { text: o.short }, here: { text: p } }))); }
   if (side.booked) parts.push(fragment(msg("agency.bookedExpected", { kind: { text: BOOKING[side.booked.kind] }, on: { date: side.booked.on }, place: { text: side.booked.place } })));
-  if (side.checked) parts.push(fragment(msg("title.markAgencyChecked.1", { o: { text: o.short } })));
+  if (side.checked) parts.push(fragment(msg("title.markAgencyChecked.1", { o: { org: o.id } }), { st }));
   return parts.length ? b(parts.map((x) => x.en).join(" · "), parts.map((x) => x.ar).join(" · ")) : undefined;
 }
 
 /** What a refusal does to the supplier: it goes on its record; under the food scheme two make its food high risk. */
-export function refusalRecordWords(org: Pick<Org, "id" | "agencies">, supplier?: Bi): Bi {
-  const exp = supplier ?? b("the supplier", "المورد");
+export function refusalRecordWords(st: Pick<State, "orgs">, org: Pick<Org, "id" | "agencies">, supplier?: string): Bi {
+  const exp = { org: supplier ?? "", owns: true as const, or: msg("part.supplier") };
   return regimeOf(org)?.scheme === "food"
-    ? renderBi(msg("agency.refusalRecordWords.1", { exp: { text: exp, owns: true } }))
-    : renderBi(msg("agency.refusalRecordWords.2", { exp: { text: exp, owns: true } }));
+    ? renderBi(msg("agency.refusalRecordWords.1", { exp }), { st })
+    : renderBi(msg("agency.refusalRecordWords.2", { exp }), { st });
 }
 /** How often the agency refused the supplier's consignments. */
 export const refusedTimesWords = (n: number): Bi => renderBi(msg("agency.refusedTimes", { n: { n } }));

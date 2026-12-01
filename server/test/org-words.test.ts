@@ -21,7 +21,7 @@ describe("onboarding and team words", () => {
     expect(papersOnceWords("bank", "Gulf Bank").en).toMatch(/an eBL passes only between verified companies\.$/);
     expect(papersOnceWords("broker", "Mirqab").en).toBe("Mirqab's papers, given once. Your clients' appointments and files reach you once they are in.");
     expect(papersOnceWords("trader", "Gulf").en).toMatch(/^Gulf's papers, given once\. Every shipment/);
-    expect(closeTitleWords("Gulf").en).toBe("Close Gulf's account on Sila");
+    expect(closeTitleWords({ orgs: { gulf: { short: { en: "Gulf", ar: "الخليج" } } } } as never, "gulf").en).toBe("Close Gulf's account on Sila");
     expect(orgCountsWords(1, 3).en).toBe(" · 1 file · 3 people");
     expect(officerCountsWords(1, 2, 0).map((w) => w.en)).toEqual(["1 view", "2 reviews", "0 questions"]);
   });

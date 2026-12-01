@@ -23,12 +23,12 @@ export default function DeskSettings() {
   const head = <Card className="p-8 text-center text-muted">{say(AG_SETTINGS_UI.forTheHeadOfThe)}</Card>;
   if (!me.admin) return head;
   // (agencies only view on Sila: nothing to set, the timing stands as the law and Sila give it)
-  if (!agenciesAct()) return <PageHeader title={say(AG_SETTINGS_UI.deskSettings)} sub={L(agencyWhen(me.org, true))} />;
+  if (!agenciesAct()) return <PageHeader title={say(AG_SETTINGS_UI.deskSettings)} sub={L(agencyWhen(me.st, me.org, true))} />;
   if (!canSetBackstop(me.st, me.actor)) return head;
   const set = me.org.backstop?.days;
   return (
     <>
-      <PageHeader title={say(AG_SETTINGS_UI.deskSettings)} sub={L(agencyWhen(me.org, true))} />
+      <PageHeader title={say(AG_SETTINGS_UI.deskSettings)} sub={L(agencyWhen(me.st, me.org, true))} />
       <Card className="max-w-2xl">
         <CardHeader title={say(AG_SETTINGS_UI.whenFilesReachTheDesk)} />
         <div className="px-5 py-4 text-[13px]">

@@ -22,7 +22,6 @@ export function NameBroker({ s, me, open, onClose }: { s: Shipment; me: Me; open
   const { L } = useT();
   const say = useSay();
   const st = me.st;
-  const importer = L(st.orgs[s.importer]?.short ?? { en: "", ar: "" });
   // (the importer's own appointed brokers first, marked: the rules core's list, engine.ts brokersToName)
   const onSila = brokersToName(st, s);
   const [pick, setPick] = useState("");
@@ -37,12 +36,12 @@ export function NameBroker({ s, me, open, onClose }: { s: Shipment; me: Me; open
       footer={<><button onClick={onClose} className={btn.secondary}>{say(UI.cancel)}</button>
         <button disabled={!ok} onClick={go} className={btn.primary}>{say(T_NAME_BROKER_UI.nameTheBroker)}</button></>}>
       <div className="space-y-3">
-        <p className="text-[13px] text-muted">{say(brokerageTakesWords(importer))}</p>
+        <p className="text-[13px] text-muted">{say(brokerageTakesWords(st, s.importer))}</p>
         <div>
           <label className={label} htmlFor="nb-broker">{say(T_NAME_BROKER_UI.customsBrokerage)}</label>
           <Select id="nb-broker" value={pick} onChange={(e) => setPick(e.target.value)} className={field}>
             <option value="" disabled>{say(UI.choose)}</option>
-            {onSila.map(({ org: o, appointed }) => <option key={o.id} value={o.id}>{L(o.name)}{o.ids.brokerLicence ? ` · ${o.ids.brokerLicence}` : ""}{appointed ? ` · ${say(appointedByWords(importer))}` : ""}</option>)}
+            {onSila.map(({ org: o, appointed }) => <option key={o.id} value={o.id}>{L(o.name)}{o.ids.brokerLicence ? ` · ${o.ids.brokerLicence}` : ""}{appointed ? ` · ${say(appointedByWords(st, s.importer))}` : ""}</option>)}
             <option value="__email">{say(T_NAME_BROKER_UI.anotherBrokerageByItsE)}</option>
           </Select>
         </div>

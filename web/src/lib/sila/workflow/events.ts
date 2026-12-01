@@ -88,7 +88,7 @@ export const EVENTS = {
     return [
       { to: x.org.id, title: msg("notice.suspendOrg.own", { state: { key: reason ? "suspended" : "active" } }), body: msg("notice.suspendOrg.ownWhy", { reason: { code: reason } }), href: home, mail: "account" },
       ...x.files.flatMap((f) => [...new Set([f.importer, f.broker])].filter((o): o is string => !!o && o !== x.org.id && !!st.orgs[o]).map((to): EventNotice => ({
-        to, title: msg(reason ? "notice.suspendOrg.1" : "notice.suspendOrg.2", { o: { text: x.org.short }, id: { code: f.id } }),
+        to, title: msg(reason ? "notice.suspendOrg.1" : "notice.suspendOrg.2", { o: { org: x.org.id }, id: { code: f.id } }),
         body: reason ? msg("notice.suspendOrg.3", { replace: { code: reason.replace(/[.\s]+$/, "") } }) : msg("notice.suspendOrg.4"), href: "", file: f.id, mail: "update" }))),
     ];
   },
@@ -664,8 +664,8 @@ export const EVENTS = {
     [x.s.importer, x.s.broker].filter((o): o is string => !!o && !!st.orgs[o]).map((to) => ({ to, title: x.title, body: x.body, href: "", file: x.s.id, mail: "declined" as const })),
   /** The bank the goods are consigned to released them: the importer, and the carrier's agent (the act table tells it,
    * goods.release), each as it reads it. */
-  "goods.releasedByBank": (_st: unknown, x: { s: Shipment; bank: Bi; ref: string; told: { to: string; how: Bi }[] }): EventNotice[] =>
-    x.told.map((t) => ({ to: t.to, title: msg("notice.bankReleased.1", { bank: { text: x.bank }, part2: { text: t.how }, file: { code: x.s.id } }),
+  "goods.releasedByBank": (_st: unknown, x: { s: Shipment; bank: string; ref: string; told: { to: string; how: Bi }[] }): EventNotice[] =>
+    x.told.map((t) => ({ to: t.to, title: msg("notice.bankReleased.1", { bank: { org: x.bank }, part2: { text: t.how }, file: { code: x.s.id } }),
       body: x.ref ? msg("notice.bankReleased.2", { trim: { code: x.ref } }) : fileLine(x.s), href: "", file: x.s.id, mail: "update" as const, ...(t.to === x.s.agent ? { act: "goods.release" } : {}) })),
   /** The seller instructed the bank the goods are consigned to. */
   "goods.instructed": (_st: unknown, x: { s: Pick<Shipment, "id">; bank: string; seller: string; what: Bi; kind: string }): EventNotice[] =>

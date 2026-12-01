@@ -108,9 +108,9 @@ export function TeamCard({ me }: { me: Me }) {
                 </span>
                 {(edit || remove) && (
                   <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                    {edit && <label className="flex items-center gap-1.5 text-[12.5px]"><input type="checkbox" checked={!!p.admin} onChange={(e) => setAccess(me.actor, p.id, { admin: e.target.checked })} aria-label={say(isAdminWords(L(p.name)))} className="size-4 accent-sea-500" />{L(access.admin.name)}</label>}
-                    {edit && broker && <label className="flex items-center gap-1.5 text-[12.5px]"><input type="checkbox" checked={!!p.licence || licence?.id === p.id} onChange={(e) => e.target.checked ? setLicence({ id: p.id, value: "" }) : (setLicence(null), setAccess(me.actor, p.id, { licence: null }))} aria-label={say(isLicensedWords(L(p.name)))} className="size-4 accent-sea-500" />{say(A_TEAM_UI.licensed)}</label>}
-                    {remove && <button onClick={() => ask({ title: say(removeWho(L(p.name))), body: say(A_TEAM_UI.theirAccessEndsNowTheir), confirm: say(A_TEAM_UI.remove), danger: true, run: () => removeMember(me.actor, p.id) })} className={cx(btn.ghost, "px-2 py-1 text-[12.5px]")}>{say(A_TEAM_UI.remove)}</button>}
+                    {edit && <label className="flex items-center gap-1.5 text-[12.5px]"><input type="checkbox" checked={!!p.admin} onChange={(e) => setAccess(me.actor, p.id, { admin: e.target.checked })} aria-label={say(isAdminWords(me.st, p.id))} className="size-4 accent-sea-500" />{L(access.admin.name)}</label>}
+                    {edit && broker && <label className="flex items-center gap-1.5 text-[12.5px]"><input type="checkbox" checked={!!p.licence || licence?.id === p.id} onChange={(e) => e.target.checked ? setLicence({ id: p.id, value: "" }) : (setLicence(null), setAccess(me.actor, p.id, { licence: null }))} aria-label={say(isLicensedWords(me.st, p.id))} className="size-4 accent-sea-500" />{say(A_TEAM_UI.licensed)}</label>}
+                    {remove && <button onClick={() => ask({ title: say(removeWho(me.st, p.id)), body: say(A_TEAM_UI.theirAccessEndsNowTheir), confirm: say(A_TEAM_UI.remove), danger: true, run: () => removeMember(me.actor, p.id) })} className={cx(btn.ghost, "px-2 py-1 text-[12.5px]")}>{say(A_TEAM_UI.remove)}</button>}
                   </span>
                 )}
               </div>

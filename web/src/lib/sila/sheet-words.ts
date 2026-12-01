@@ -167,7 +167,7 @@ export function sheetWords(st: State, s: Shipment, it: ChecklistItem, a: Actor, 
   // a document asked beyond the checklist is neither checked against the file nor declared with: Sila can't tell what it
   // is for (the owner, 9 November). It reaches whoever asked for it, who shares it where it is needed
   const asker = isAsk(it) ? (it.asker === org ? undefined : st.orgs[it.asker ?? ""]?.short ?? b("", "")) : null;
-  const askedUse: Bi = asker ? fragment(msg("sheetWords.sheetWords.17", { asker: { text: asker } }))
+  const askedUse: Bi = asker ? fragment(msg("sheetWords.sheetWords.17", { asker: { org: it.asker ?? "" } }), { st })
     : b("You receive it and share it where it is needed", "تتسلّمونه وتشاركونه حيث يلزم");
   const steps: { text: Bi; when?: Bi; state: SheetStepState }[] = appoint ? appointSteps : [
     {

@@ -14,7 +14,7 @@ const short = (st: Pick<State, "orgs">, id: string | undefined): Bi => (id && st
 
 /** The broker's answer, said back once: a shipment or an appointment, accepted or declined. */
 export function brokerAnsweredWords(st: Pick<State, "orgs">, a: { importer: string; file?: string; yes: boolean }): Bi {
-  if (a.file) return a.yes ? edged(renderBi(msg("requests.brokerAnsweredWords.3", { file: { code: `${a.file}` } })), "", " ") : renderBi(msg("requests.brokerAnsweredWords.1", { file: { code: `${a.file}` }, n: { text: short(st, a.importer) } }));
+  if (a.file) return a.yes ? edged(renderBi(msg("requests.brokerAnsweredWords.3", { file: { code: `${a.file}` } })), "", " ") : renderBi(msg("requests.brokerAnsweredWords.1", { file: { code: `${a.file}` }, n: { org: a.importer } }), { st });
   return a.yes ? edged(renderBi(msg("requests.brokerAnsweredWords.4", { n: { org: a.importer, owns: true } }), { st }), "", " ") : renderBi(msg("requests.brokerAnsweredWords.2", { n: { org: a.importer, owns: true } }), { st });
 }
 

@@ -3,7 +3,7 @@ import { type Bi, listIn } from "../i18n";
 import { regimeOf } from "./agency";
 import { POSTS } from "./catalog";
 import { PARTY, roleOf } from "./parties";
-import type { Me } from "./types";
+import type { Me, State } from "./types";
 import { CONTACT } from "./home";
 
 // What registering, joining and running a team say (register, accept, join, join-link, team, close-account,
@@ -58,21 +58,21 @@ export const invitationSentWords = (to: string): Bi => renderBi(msg("orgWords.to
 // people and access
 /** A post's officers, as its head sees them; heads are the customs administration's to appoint. */
 export const officersAtWords = (post?: string, unplaced = false): Bi => renderBi(msg("org.officersAt", { post: { code: post ?? "" }, unplaced: { key: unplaced ? "yes" : "no" } }));
-export const isAdminWords = (person: string): Bi => fragment(msg("orgWords.top.21", { person: { code: `${person}` } }));
-export const isLicensedWords = (person: string): Bi => fragment(msg("orgWords.top.22", { person: { code: `${person}` } }));
+export const isAdminWords = (st: Pick<State, "orgs" | "people">, person: string): Bi => fragment(msg("orgWords.top.21", { person: { person } }), { st });
+export const isLicensedWords = (st: Pick<State, "orgs" | "people">, person: string): Bi => fragment(msg("orgWords.top.22", { person: { person } }), { st });
 /** Questions before acting on someone or a company. */
-export const removeWho = (who: string): Bi => renderBi(msg("orgWords.top.23", { who: { code: `${who}` } }));
+export const removeWho = (st: Pick<State, "orgs" | "people">, person: string): Bi => renderBi(msg("orgWords.top.23", { who: { person } }), { st });
 export const refuseWho = (who: string): Bi => renderBi(msg("orgWords.top.24", { who: { code: `${who}` } }));
-export const editWho = (who: string): Bi => renderBi(msg("orgWords.top.25", { who: { code: `${who}` } }));
-export const suspendWho = (who: string): Bi => renderBi(msg("orgWords.top.26", { who: { code: `${who}` } }));
-export const addPersonAtWords = (org: string): Bi => renderBi(msg("orgWords.top.27", { same: { code: `${org}` } }));
-export const removeFromSilaWords = (org: string): Bi => renderBi(msg("orgWords.top.28", { same: { code: `${org}` } }));
-export const whyDeletedWords = (person: string): Bi => renderBi(msg("orgWords.top.29", { person: { code: `${person}` } }));
+export const editWho = (st: Pick<State, "orgs">, org: string): Bi => renderBi(msg("orgWords.top.25", { who: { org } }), { st });
+export const suspendWho = (st: Pick<State, "orgs">, org: string): Bi => renderBi(msg("orgWords.top.26", { who: { org } }), { st });
+export const addPersonAtWords = (st: Pick<State, "orgs">, org: string): Bi => renderBi(msg("orgWords.top.27", { same: { org } }), { st });
+export const removeFromSilaWords = (st: Pick<State, "orgs">, org: string): Bi => renderBi(msg("orgWords.top.28", { same: { org } }), { st });
+export const whyDeletedWords = (st: Pick<State, "orgs" | "people">, person: string): Bi => renderBi(msg("orgWords.top.29", { person: { person } }), { st });
 /** A company in the admin's list: the files it is on and its people. */
 export const orgCountsWords = (files?: number, people?: number): Bi => edged(fragment(msg("check.validity.pass", { certs: { list: [...(files !== undefined ? [{ text: countOf("file", files) }] : []), ...(people !== undefined ? [{ text: countOf("person", people) }] : [])], join: "dot" } })), files !== undefined || people !== undefined ? " · " : "");
 /** Closing a company's account: everyone loses access; its declared and cancelled files stay. */
-export const closeAccountWords = (org: string): Bi => renderBi(msg("orgWords.top.30", { same: { code: `${org}` } }));
-export const closeTitleWords = (org: string): Bi => renderBi(msg("orgWords.top.31", { same: { code: `${org}` } }));
+export const closeAccountWords = (st: Pick<State, "orgs">, org: string): Bi => renderBi(msg("orgWords.top.30", { same: { org } }), { st });
+export const closeTitleWords = (st: Pick<State, "orgs">, org: string): Bi => renderBi(msg("orgWords.top.31", { same: { org } }), { st });
 /** A post's log of every file sent and view; an officer's counts. */
 export const postLogWords = (post: string): Bi => fragment(msg("orgWords.top.32", { post: { code: `${post}` } }));
 export const officerCountsWords = (views: number, reviews: number, questions: number): Bi[] => [
@@ -88,10 +88,10 @@ export const signAppointmentWords = (broker: string): Bi => renderBi(msg("org.si
 /** A broker the importer invited or appointed, until it registers; then, on Sila, its appointment to sign. */
 export const invitedOnWords = (at: string): Bi => renderBi(msg("orgWords.top.34", { at: { date: at } }));
 export const appointmentSignedOnWords = (at: string): Bi => renderBi(msg("orgWords.top.35", { at: { date: at } }));
-export const onSilaSignWords = (broker: string): Bi => fragment(msg("orgWords.top.36", { broker: { code: `${broker}` } }));
-export const invitationEmailedWords = (broker: string): Bi => renderBi(msg("orgWords.top.37", { broker: { code: `${broker}` } }));
+export const onSilaSignWords = (st: Pick<State, "orgs">, broker: string): Bi => fragment(msg("orgWords.top.36", { broker: { org: broker } }), { st });
+export const invitationEmailedWords = (st: Pick<State, "orgs">, broker: string): Bi => renderBi(msg("orgWords.top.37", { broker: { org: broker } }), { st });
 /** A brokerage's conversation with a client, each message tied to its file. */
-export const conversationWithWords = (org: string): Bi => renderBi(msg("orgWords.top.38", { same: { code: `${org}` } }));
+export const conversationWithWords = (st: Pick<State, "orgs">, org: string): Bi => renderBi(msg("orgWords.top.38", { same: { org } }), { st });
 /** A company's e-mail, and a person's address moved or back. */
 export const orgEmailWords = (org: string): Bi => fragment(msg("org.email", { org: { text: { en: org, ar: org }, owns: true } }));
 export const accountBackWords = (email: string): Bi => renderBi(msg("orgWords.top.39", { email: { code: `${email}` } }));
@@ -111,9 +111,9 @@ export const weakPasswordWords = (detail: string, ar?: string): Bi => renderBi(m
 export const domainOnlyWords = (detail: string): Bi => renderBi(msg("org.join.domainOnly", { domain: { code: /\bat (\S+) only\b/.exec(detail)?.[1] ?? "" } }));
 /** Naming the broker for a shipment: one appointed already takes it on accepting; one new is appointed first. */
 /** A brokerage in the supplier's list that the importer appointed already (name-broker.tsx). */
-export const appointedByWords = (importer: string): Bi => fragment(msg("orgWords.top.44", { importer: { code: `${importer}` } }));
+export const appointedByWords = (st: Pick<State, "orgs">, importer: string): Bi => fragment(msg("orgWords.top.44", { importer: { org: importer } }), { st });
 export const nameBrokerForWords = (id: string): Bi => renderBi(msg("lead.planOf.71", { file: { code: `${id}` } }));
-export const brokerageTakesWords = (importer: string): Bi => renderBi(msg("orgWords.top.46", { importer: { code: `${importer}` } }));
+export const brokerageTakesWords = (st: Pick<State, "orgs">, importer: string): Bi => renderBi(msg("orgWords.top.46", { importer: { org: importer } }), { st });
 
 /** What a seat is, under its company's name in the workspace's header (components/shell.tsx): an importer and whether
  * it is verified, a brokerage by its licence, a customs officer by their post, an agency by its desk, any other trade

@@ -149,7 +149,7 @@ export default function Organisations() {
         </div>
         </>}
       </div>{pager}</Card>
-      <Modal open={!!edit} onClose={() => setEdit(null)} title={say(editWho(edit ? L(edit.short) : ""))}
+      <Modal open={!!edit} onClose={() => setEdit(null)} title={say(editWho(st, edit?.id ?? ""))}
         footer={<><button onClick={() => setEdit(null)} className={btn.secondary}>{say(UI.cancel)}</button><button disabled={!f.name.trim()} onClick={() => { if (edit) editOrg(me.actor, edit.id, f); setEdit(null); }} className={btn.primary}>{say(AD_ORGANISATIONS_UI.save)}</button></>}>
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="sm:col-span-2"><label className={label} htmlFor="o-name">{say(AD_ORGANISATIONS_UI.legalName)}</label><input id="o-name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} className={field} /></div>
@@ -209,7 +209,7 @@ export default function Organisations() {
           <div><label className={label} htmlFor="b-email">{say(AD_ORGANISATIONS_UI.itsContactEMail)}</label><input id="b-email" type="email" value={body.email} onChange={(e) => setBody({ ...body, email: e.target.value })} className={cx(field, "ltr")} /></div>
         </div>}
       </Modal>
-      <Modal open={!!at} onClose={() => setAt(null)} title={say(addPersonAtWords(at ? L(at.short) : ""))}
+      <Modal open={!!at} onClose={() => setAt(null)} title={say(addPersonAtWords(st, at?.id ?? ""))}
         footer={<><button onClick={() => setAt(null)} className={btn.secondary}>{say(UI.cancel)}</button><button disabled={!m.name.trim() || !emailOk(m.email)} onClick={() => { if (at) addPersonAt(me.actor, at.id, { name: m.name, email: m.email.trim(), title: m.title || undefined, post: at.kind === "customs" && m.post ? m.post : undefined }); setAt(null); }} className={btn.primary}>{say(AD_ORGANISATIONS_UI.addAndInvite)}</button></>}>
         <p className="mb-3 text-[13px] text-muted">{say(AD_ORGANISATIONS_UI.theyGetAnInvitationBy)}{(at?.kind === "bank" || at?.kind === "carrier") && (!at.member || at.verified !== "verified") ? say(opensAccountWords(at.short)) : ""}</p>
         <div className="grid gap-3 sm:grid-cols-2">
@@ -222,7 +222,7 @@ export default function Organisations() {
             </Select></div>}
         </div>
       </Modal>
-      <Modal open={!!suspend} onClose={() => setSuspend(null)} title={say(suspendWho(suspend ? L(suspend.short) : ""))}
+      <Modal open={!!suspend} onClose={() => setSuspend(null)} title={say(suspendWho(st, suspend?.id ?? ""))}
         footer={<><button onClick={() => setSuspend(null)} className={btn.secondary}>{say(UI.cancel)}</button><button disabled={!why.trim()} onClick={() => { if (suspend) suspendOrg(me.actor, suspend.id, why); setSuspend(null); }} className={btn.danger}>{say(AD_ORGANISATIONS_UI.suspend)}</button></>}>
         <p className="mb-3 text-[13px] text-muted">{say(AD_ORGANISATIONS_UI.itsPeopleCanTAct)}</p>
         <label className={label} htmlFor="o-why">{say(AD_ORGANISATIONS_UI.reason)}</label>
@@ -242,7 +242,7 @@ export default function Organisations() {
           ))}
           {crew && erasing && st.people[erasing.id]?.org === crew.id && (
             <li className="space-y-2 py-3">
-              <label className={label} htmlFor="p-erase">{say(whyDeletedWords(L(st.people[erasing.id].name)))}</label>
+              <label className={label} htmlFor="p-erase">{say(whyDeletedWords(st, erasing.id))}</label>
               <input id="p-erase" value={erasing.why} onChange={(e) => setErasing({ ...erasing, why: e.target.value, problem: undefined })} className={field} placeholder={say(AD_ORGANISATIONS_UI.eGAskedByE)} />
               {erasing.problem && <p role="alert" className="text-[12.5px] text-bad">{erasing.problem}</p>}
               <p className="text-[12px] text-muted">{say(AD_ORGANISATIONS_UI.everySeatTheAccountHolds)}</p>
@@ -251,7 +251,7 @@ export default function Organisations() {
           )}
         </ul>
       </Modal>
-      <Modal open={!!remove} onClose={() => setRemove(null)} title={say(removeFromSilaWords(remove ? L(remove.short) : ""))}
+      <Modal open={!!remove} onClose={() => setRemove(null)} title={say(removeFromSilaWords(st, remove?.id ?? ""))}
         footer={<><button onClick={() => setRemove(null)} className={btn.secondary}>{say(UI.cancel)}</button><button disabled={!why.trim()} onClick={() => { if (remove) removeOrg(me.actor, remove.id, why); setRemove(null); }} className={btn.danger}>{say(AD_ORGANISATIONS_UI.remove)}</button></>}>
         <p className="mb-3 text-[13px] text-muted">{say(AD_ORGANISATIONS_UI.itGoesFromEveryList)}</p>
         <label className={label} htmlFor="o-rm">{say(AD_ORGANISATIONS_UI.reason)}</label>

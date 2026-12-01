@@ -213,9 +213,9 @@ export function agencyDue(s: Shipment, o: Org): boolean {
 
 /** When the desk gets the file: in words for the importer and its broker, or to the desk itself (`own`: "You get each
  * file", never its own name in the third person, manual run of 30 November). */
-export const agencyWhen = (o: Org, own = false): Bi => {
+export const agencyWhen = (st: Pick<State, "orgs">, o: Org, own = false): Bi => {
   const n = backstopDays(o);
-  return spelled(fragment(msg("agencyRules.agencyWhen.1", { you: { key: own ? "yes" : "no" }, o: { text: o.short }, count: counted("day", n) })));
+  return spelled(fragment(msg("agencyRules.agencyWhen.1", { you: { key: own ? "yes" : "no" }, o: { org: o.id }, count: counted("day", n) }), { st }));
 };
 
 /** The agency's own approval on the file (food release, conformity certificate) already issued: nothing left to plan. */
@@ -784,10 +784,9 @@ function pafnFacts(x: Ctx) {
   const seizure: Reason[] = pafnChecks(st, s, o).filter((c) => c.state === "fail" && SEIZURE[c.key]).map((c) => ({ text: fragment(msg("check.place.same", { doc: { text: SEIZURE[c.key].text }, here: { text: c.detail, noun: true } })), cite: SEIZURE[c.key].cite }));
   // meat, poultry and birds without their halal slaughter certificate: ground (7) (a meat product's halal certificate, Art. 26, is required but not listed as a ground)
   if (!docOf(st, s, "HALAL") && lines.some((l) => onList(MEAT_HS, l.hs))) seizure.push({ text: b("No halal slaughter certificate on the file for the meat", "لا شهادة ذبح حلال في الملف للحوم"), cite: art6("23", "54.7") });
-  const hold = b("the food held until the results", "ويُتحفظ على الغذاء حتى ظهور النتائج");
   return {
     ban: ms.find((m) => m.action === "ban"), every: ms.find((m) => m.action !== "ban"), text, always, seizure,
-    sampled: spelled(renderBi(msg("agencyRules.pafnFacts.2", { hold: { text: hold } }))),
+    sampled: spelled(renderBi(msg("agencyRules.pafnFacts.2"))),
   };
 }
 

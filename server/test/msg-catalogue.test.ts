@@ -19,7 +19,7 @@ const CHOICES: Partial<Record<MsgKind, RegExp>> = { org: /^(you|other)$/, doc: /
 /** Latin words an Arabic sentence keeps as the trade writes them */
 // (and the codes the trade writes in Latin in Arabic too: an Incoterm, a SWIFT message type, the registers and standards
 // named by their own initials: LEI, VIES, SHA-256, UN Comtrade)
-const LATIN_IN_AR = /\b(eBL|UCP|URC|ISBP|eUCP|SWIFT|BIC|PDF|KUCAS|CITRA|MOH|PAFN|PAI|KGAC|HS|DCSA|ID|LEI|VIES|SHA|UN|Comtrade|Incoterms|EXW|FCA|FAS|FOB|CFR|CIF|CPT|CIP|DAP|DPU|DDP|MT\d{3})\b/g;
+const LATIN_IN_AR = /\b(eBL|UCP|URC|ISBP|eUCP|SWIFT|BIC|PDF|KUCAS|CITRA|MOH|PAFN|PAI|KGAC|HS|DCSA|ID|LEI|VIES|CB|SHA|UN|Comtrade|Incoterms|EXW|FCA|FAS|FOB|CFR|CIF|CPT|CIP|DAP|DPU|DDP|MT\d{3})\b/g;
 /** the documents' names, which a message takes as a value (doc, docType) rather than typing */
 // ("other document" is the library's name for a document of no kind of its own, and plain English: "its other documents")
 const NAMES = [...new Set(Object.values(DOC).map((d) => d.name.en.toLowerCase()))].filter((n) => n.split(" ").length > 1 && n !== "other document");
@@ -88,7 +88,9 @@ const COMPANY_VALUE = /^(org|name\d*|bank\d*|agent\w*|imp|importer|exporter|sell
 const FEMININE_BY_NAME = new Set(["history.askDocuments.1", "history.askQuestion.1", "lead.planOf.77", "lead.planOf.78", "lead.planOf.83",
   "notice.replyQuestion.1", "conformity.testsOwed.1", "conformity.testsOwed.3",
   // ({from} is what changed in the company's papers, not a company)
-  "act.toldOfKybChange.1"]);
+  "act.toldOfKybChange.1",
+  // (an agency's desk, feminine by name: الهيئة، الوزارة)
+  "history.markAgencyChecked.1", "title.markAgencyChecked.1", "act.recordOutcome.1", "agencyRules.agencyWhen.1"]);
 const NOT_A_VERB = new Set(["تسلّم", "صلاحيته"]);
 const WORDS_AR = new Set(entries.flatMap(([, e]) => literal(e.ar).split(/[\s،.:؛()«»]+/).filter(Boolean)));
 const verbOf = (word: string): "f" | "m" | "" => {
@@ -198,7 +200,7 @@ describe("each kind of value reads one way", () => {
     expect(back).toEqual({ en: "Gulf Trading took its documents back from Bahar Ships", ar: "استعاد المستورد الخليج للتجارة مستنداته من سفن البحر" });
   });
   it("a row's own label reads as a document's name: lower case inside an English sentence, its capital where it opens one, its Arabic agreeing", () => {
-    const sent = renderBi(msg("history.sendDoc.1", { from: { org: "gulf" }, what: { text: { en: "Packing list", ar: "قائمة التعبئة" }, noun: true }, no: { code: " PL-7" }, names: { text: { en: "Bahar Ships", ar: "سفن البحر" } } }), { st });
+    const sent = renderBi(msg("history.sendDoc.1", { from: { org: "gulf" }, what: { text: { en: "Packing list", ar: "قائمة التعبئة" }, noun: true }, no: { code: " PL-7" }, names: { list: [{ org: "ships" }] } }), { st });
     expect(sent.en).toBe("Gulf Trading sent the packing list PL-7 to Bahar Ships");
     const corrected = (what: { en: string; ar: string }) => renderBi(msg("notice.submitDocument.fixed", { what: { text: what, noun: true }, file: { code: "SF-1" } }));
     expect(corrected({ en: "eBL", ar: "سند الشحن الإلكتروني" })).toEqual({ en: "eBL corrected · SF-1", ar: "صُحّح سند الشحن الإلكتروني · SF-1" });

@@ -1438,8 +1438,8 @@ const DONE: Record<string, (s: Shipment, st: St, to: string, by: string, now?: n
   // with the documents' release, or by the command where nothing else tells it; URC 522 Art. 10)
   "goods.release": (s, st, to, by) => { const r = holdReleased(s);
     if (!r || to !== s.agent || eblActive(st as never, s)) return SILENT;
-    const held = holdingBank(s) ?? by, bank = { ...shortOf(st, held), org: held };
-    return { title: msg("notice.bankReleased.1", { bank: { text: bank }, part2: { text: releaseHow(st as never, s, to, r.to) }, file: { code: s.id } }),
+    const held = holdingBank(s) ?? by;
+    return { title: msg("notice.bankReleased.1", { bank: { org: held }, part2: { text: releaseHow(st as never, s, to, r.to) }, file: { code: s.id } }),
       ...(r.ref.trim() ? { body: msg("notice.bankReleased.2", { trim: { code: r.ref.trim() } }) } : {}), mail: "update" }; },
   // (the bank the importer named for its collection: the bank, asked to take it on, and the seller, whose documents go to
   // it; URC 522 Art. 1(c), 3, 4)

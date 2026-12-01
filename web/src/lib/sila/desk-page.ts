@@ -117,7 +117,7 @@ export function deskPage(me: Me, now: number): PageBlock[] {
   const mine: Row[] = files.filter((s) => plans.get(s.id)!.mine).sort((a, z) => cmpDate(a.eta, z.eta)).map((s) => {
     const p = plans.get(s.id)!.p;
     // a line that names its shipment says what it carries and from whom instead
-    return { kind: "file", key: s.id, heading: p.title, line: p.title.en.includes(s.id) ? fragment(msg("desk.goodsFrom", { goods: { text: s.goods }, from: { text: st.orgs[s.exporter]?.short ?? { en: "", ar: "" } } })) : s.goods, meta: p.title.en.includes(s.id) ? undefined : { ref: s.id } };
+    return { kind: "file", key: s.id, heading: p.title, line: p.title.en.includes(s.id) ? fragment(msg("desk.goodsFrom", { goods: { text: s.goods }, from: { org: s.exporter } }), { st }) : s.goods, meta: p.title.en.includes(s.id) ? undefined : { ref: s.id } };
   });
   const due: Row[] = dueAcross(st, files, org.id, me.actor, now, carrier).map((g) => ({ kind: g.late ? "overdue" : "due", key: `${g.s.id} ${g.data.owner}`, heading: g.who, line: g.names, meta: { ref: g.s.id, status: g.when } }));
   const owed = new Set(due.map((r) => r.meta?.ref).filter(Boolean));

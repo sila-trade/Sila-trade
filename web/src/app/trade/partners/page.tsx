@@ -92,12 +92,12 @@ export default function Partners() {
               <div className="border-t border-line px-5 py-4">
                 {sent && st.orgs[sent]?.member ? (
                   <div className="flex flex-wrap items-center gap-3">
-                    <p className="min-w-0 flex-1 text-[13px] text-muted">{say(onSilaSignWords(L(st.orgs[sent].short)))}</p>
+                    <p className="min-w-0 flex-1 text-[13px] text-muted">{say(onSilaSignWords(st, sent))}</p>
                     <button onClick={() => { setPick(sent); setSent(""); setSign(true); }} className={cx(btn.primary, "px-3 py-1.5 text-[12.5px]")}><Handshake className="size-4" />{say(T_PARTNERS_UI.signTheAppointment)}</button>
                   </div>
                 ) : sent ? (
                   <div className="space-y-2.5">
-                    <p className="text-[13px] text-muted">{say(invitationEmailedWords(L(me.st.orgs[sent]?.short ?? { en: "", ar: "" })))}</p>
+                    <p className="text-[13px] text-muted">{say(invitationEmailedWords(me.st, sent))}</p>
                     <div className="flex flex-wrap items-center gap-2"><InvitationLink st={me.st} from={me.org.id} org={sent} /><button onClick={() => setSent("")} className={cx(btn.ghost, "px-3 py-1.5 text-[12.5px]")}>{say(T_PARTNERS_UI.done)}</button></div>
                   </div>
                 ) : invite !== null ? (

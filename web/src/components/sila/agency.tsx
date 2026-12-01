@@ -585,7 +585,7 @@ export function AgencyNote({ s, st, it, className }: { s: Shipment; st: State; i
   return (
     <>
       {sides.map(({ o, side }) => (
-        <div key={o.id} className={cx("mt-1 text-[12px] font-medium text-sea-600", className)}>{say(agencyNoteWords(o, side))}</div>
+        <div key={o.id} className={cx("mt-1 text-[12px] font-medium text-sea-600", className)}>{say(agencyNoteWords(st, o, side))}</div>
       ))}
     </>
   );
@@ -794,7 +794,7 @@ function OutcomeForm({ s, me, open = [] }: { s: Shipment; me: Me; open?: Blocker
       </fieldset>
       <div><label htmlFor="out-ref" className={label}>{say(AG_SCREEN_UI.reference)}</label><input id="out-ref" value={ref} onChange={(e) => setRef(e.target.value)} className={cx(field, "ltr py-2")} /></div>
       {refused && <div><label htmlFor="out-note" className={label}>{say(AG_SCREEN_UI.reason)}</label><input id="out-note" value={note} onChange={(e) => setNote(e.target.value)} className={cx(field, "py-2")} placeholder={say(AG_SCREEN_UI.eGAflatoxinsAboveThe)} /></div>}
-      {refused && <p className="text-muted">{say(refusalRecordWords(me.org, me.st.orgs[s.exporter]?.short))}</p>}
+      {refused && <p className="text-muted">{say(refusalRecordWords(me.st, me.org, s.exporter))}</p>}
       <GoAhead disabled={!ready} open={open} listed={open.length > 0} anyway={say(AG_SCREEN_UI.recordItAnyway)} onGo={() => kind && recordOutcome(me.actor, s.id, kind, ref, note.trim())} className={btn.primary}>{say(AG_SCREEN_UI.recordTheOutcome)}</GoAhead>
     </div>
   );

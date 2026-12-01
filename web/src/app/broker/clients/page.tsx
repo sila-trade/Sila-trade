@@ -87,7 +87,7 @@ function Profile() {
           {org.member && (
             <div id="messages" className={cx("scroll-mt-20", view !== "messages" && "max-xl:hidden")}>
               <Card className="overflow-hidden">
-                <CardHeader title={say(BROKER_CLIENTS_UI.messages)} count={unread || undefined} sub={say(conversationWithWords(L(org.short)))} />
+                <CardHeader title={say(BROKER_CLIENTS_UI.messages)} count={unread || undefined} sub={say(conversationWithWords(st, org.id))} />
                 <Thread key={id} me={me} other={id} files={c.files} className="h-[460px]" />
               </Card>
             </div>

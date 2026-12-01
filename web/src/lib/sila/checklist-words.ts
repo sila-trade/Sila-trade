@@ -19,7 +19,6 @@ import { brokerAskedOn, brokerAwaited, clearanceParty } from "./stage";
 // says (server/test/journeys.test.ts).
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
-const short = (st: Pick<State, "orgs">, id: string | undefined, or: Bi = b("", "")): Bi => (id && st.orgs[id]?.short) || or;
 
 /**
  * Where the broker's appointment stands for the file: the broker to choose, invited, on Sila with its appointment to
@@ -123,9 +122,9 @@ export const exemptionLine = (x: { label: Bi; body: string; on: string; ref: str
 /** A field Sila read with low confidence: whom it waits on, and to the company that uploaded it, what it read. Only the
  * sender confirms or corrects it (research/21_AI_SCOPE.md). */
 export function readToConfirmWords(st: Pick<State, "orgs" | "docs">, r: { field: string; read: string; confidence: number; doc: string }) {
-  const f = readField(r.field), uploader = short(st, st.docs[r.doc]?.submittedBy);
+  const f = readField(r.field);
   return {
-    waiting: renderBi(msg("checklist.readToConfirmWords.1", { uploader: { text: uploader }, f: { text: f } })),
+    waiting: renderBi(msg("checklist.readToConfirmWords.1", { uploader: { org: st.docs[r.doc]?.submittedBy ?? "" }, f: { text: f } }), { st }),
     read: renderBi(msg("checklist.readToConfirmWords.2", { f: { text: f }, read: { code: `${r.read}` }, confidence: { code: `${r.confidence}` } })),
     field: renderBi(msg("checklist.readToConfirmWords.3", { f: { text: f } })),
     itSays: renderBi(msg("lead.planOf.93", { read: { code: `${r.read}` } })),
