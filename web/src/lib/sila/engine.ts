@@ -2588,19 +2588,18 @@ function exportCheck(st: Pick<State, "docs">, s: Shipment, inv?: Doc): Check | u
   if (!g || !inv) return undefined;
   const label = b("Invoice matches the export declaration", "الفاتورة تطابق بيان التصدير");
   const from = land(s.origin.from ?? s.origin.country);
-  const money = (v: number, cur?: string) => `${cur ?? s.currency} ${fmt(Math.round(v))}`;
   const diffs: Bi[] = [
     ...g.qty.map((x) => fragment(msg("engine.exportCheck.1", { doc: { docType: "EXPORTDECL" }, desc: { text: x.desc }, exportQty: { code: `${fmt(x.exportQty)}` }, unit: { code: `${x.unit}` }, invoiceQty: { code: `${fmt(x.invoiceQty)}` } }))),
     ...g.values.map((x) => {
       const pct = Math.round(Math.abs(x.invoiceValue / x.exportValue - 1) * 100), lower = x.invoiceValue < x.exportValue;
-      return fragment(msg("engine.exportCheck.5", { lower: { key: lower ? "yes" : "no" }, desc: { text: x.desc }, from: { text: from }, currency: { code: `${money(x.exportValue, g.doc.currency)}` }, export: { code: `${g.rules.export}` }, currency2: { code: `${money(x.invoiceValue, g.inv.currency)}` }, invoice: { code: `${g.rules.invoice}` }, pct: { code: `${pct}` } }));
+      return fragment(msg("engine.exportCheck.5", { lower: { key: lower ? "yes" : "no" }, desc: { text: x.desc }, from: { text: from }, currency: { money: Math.round(x.exportValue), currency: g.doc.currency ?? s.currency }, export: { code: `${g.rules.export}` }, currency2: { money: Math.round(x.invoiceValue), currency: g.inv.currency ?? s.currency }, invoice: { code: `${g.rules.invoice}` }, pct: { code: `${pct}` } }));
     }),
   ];
   if (diffs.length) return { key: "export", label, state: "fail", detail: b(diffs.map((d) => d.en).join(". "), diffs.map((d) => d.ar).join(". ")), docs: [g.doc.id, inv.id] };
   const total = g.groups.reduce((a, x) => a + x.exportValue, 0);
   // in two currencies, or on terms the invoice doesn't state, only the goods and their quantities are compared
   const [ec, ic] = [g.doc.currency ?? s.currency, g.inv.currency ?? s.currency];
-  const values = g.valued ? renderBi(msg("engine.exportCheck.2", { currency: { code: `${money(total, g.doc.currency)}` }, export: { code: `${g.rules.export}` } }))
+  const values = g.valued ? renderBi(msg("engine.exportCheck.2", { currency: { money: Math.round(total), currency: g.doc.currency ?? s.currency }, export: { code: `${g.rules.export}` } }))
     : g.rules.invoice ? renderBi(msg("engine.exportCheck.3", { ec: { code: `${ec}` }, ic: { code: `${ic}` } }))
       : b(". The invoice states no Incoterms rule, so the values are not compared", ". لا تذكر الفاتورة قاعدة إنكوترمز، فلم تُقارن القيمتان");
   return { key: "export", label, state: "pass", docs: [g.doc.id, inv.id],

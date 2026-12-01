@@ -1,6 +1,6 @@
 {
  "note": "Message values still made in code, by message, value and what it is (server/scripts/check-values.mjs): each may only go, as it is typed; a new one fails.",
- "total": 137,
+ "total": 132,
  "values": {
   "account.papersNeededWords.1|r|words written in code": 1,
   "account.papersNeededWords.2|r|words written in code": 1,
@@ -40,10 +40,6 @@
   "diligence.paper|doc|a document's name": 1,
   "docWords.wrongTitleWords.1|r|a document's name": 1,
   "engine.declared.agree|docs|a document's name": 1,
-  "engine.exportCheck.2|currency|an amount formatted by hand": 1,
-  "engine.exportCheck.4|values|an amount formatted by hand": 1,
-  "engine.exportCheck.5|currency|an amount formatted by hand": 1,
-  "engine.exportCheck.5|currency2|an amount formatted by hand": 1,
   "engine.originCheck.1|cite|a company's name": 1,
   "engine.originCheck.1|what|a company's name": 1,
   "engine.originWaitWords.2|c|a document's name": 2,
@@ -85,7 +81,6 @@
   "lead.planOf.867|presentAt|a company's name": 1,
   "libraryPage.requirementRow.1|by|a message rendered and passed as text": 1,
   "libraryPage.requirementRow.2|d|a document's name": 1,
-  "link.doc.issuedBy|when|a day formatted by hand": 1,
   "link.due.by|day|a day formatted by hand": 1,
   "link.eblRegisterWords.1|act|words written in code": 1,
   "link.eblRegisterWords.1|lead|words written in code": 1,

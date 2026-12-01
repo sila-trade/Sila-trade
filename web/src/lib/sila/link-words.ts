@@ -302,10 +302,9 @@ export const youAskedLine = (it: ChecklistItem): Bi => (rowAskedAt(it) ? renderB
 export function releasedDocWords(st: Pick<State, "orgs">, s: Shipment, d: Doc, from: string, at: string) {
   // issued by another company than the one that sent it here (a supplier's pro-forma the importer sent on)
   const by = d.issuer && d.issuer !== from && st.orgs[d.issuer] ? short(st, d.issuer) : undefined;
-  const when = b(fmtDate(at, "en"), fmtDate(at, "ar"));
   return {
     // (a transport document is the carrier's: the company it was sent for is its shipper, never its issuer)
-    line: by ? fragment(msg("link.doc.issuedBy", { transport: { key: TRANSPORT_ITEMS.includes(d.type) ? "yes" : "no" }, numbered: { key: d.number ? "yes" : "no" }, by: { org: d.issuer!, role: true }, date: { date: d.date }, when: { text: when } }), { st: st as never, s })
+    line: by ? fragment(msg("link.doc.issuedBy", { transport: { key: TRANSPORT_ITEMS.includes(d.type) ? "yes" : "no" }, numbered: { key: d.number ? "yes" : "no" }, by: { org: d.issuer!, role: true }, date: { date: d.date }, when: { date: at } }), { st: st as never, s })
       : fragment(msg("link.releasedDocWords.2", { number: { key: d.number ? "yes" : "no" }, when: { date: at } })),
     // sent back to its sender for correction: this copy is the one being put right
     returned: s.checklist.some((i) => rowDocId(i) === d.id && sentBack(i)) ? renderBi(msg("link.releasedDocWords.1", { submittedBy: { org: d.submittedBy } }), { st: { docs: {}, ...st } }) : undefined,
