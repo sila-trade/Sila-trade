@@ -2735,6 +2735,16 @@ export function containerSlip(no: string): Bi | undefined {
   return /^[A-Z]{4}\d{7}$/.test(c) && !containerOk(c) ? renderBi(msg("engine.containerSlip.1", { c: { code: `${containerDigit(c)}` } })) : undefined;
 }
 
+/**
+ * An air waybill number typed on a form that fails its own check digit (the serial's first seven digits modulo 7, IATA
+ * Resolution 600a): said beside the field, as the file's check says it once the document is in (manual run of 1
+ * December, no commercial value by air).
+ */
+export function awbSlip(no: string): Bi | undefined {
+  const d = no.replace(/\D/g, ""), serial = d.length === 11 ? d.slice(3) : "";
+  return serial && Number(serial.slice(0, 7)) % 7 !== Number(serial[7]) ? renderBi(msg("engine.awbSlip.1", { d: { code: `${Number(serial.slice(0, 7)) % 7}` } })) : undefined;
+}
+
 export function containerList(text?: string): string[] {
   const t = (text ?? "").toUpperCase();
   const iso = [...t.matchAll(/\b([A-Z]{4})\s*(\d{6})\s*-?\s*(\d)\b/g)].map((m) => `${m[1]}${m[2]}${m[3]}`);

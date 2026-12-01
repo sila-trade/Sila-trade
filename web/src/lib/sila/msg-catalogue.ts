@@ -1962,6 +1962,7 @@ export const MESSAGES = {
   "engine.exportCheck.2": { en: ", declared at {currency} {export}", ar: "، بقيمة {currency} {export}", p: { currency: "money", export: "code" }, moved: true },
   "engine.exportCheck.3": { en: ". Its value is in {ec} and the invoice's in {ic}, so they are not compared", ar: ". قيمته بعملة {ec} وقيمة الفاتورة بعملة {ic}، فلم تُقارنا", p: { ec: "code", ic: "code" }, moved: true },
   "engine.exportCheck.4": { en: "{from} {doc} {number}: the same goods{values}", ar: "{doc} {number} من {from}: البضاعة نفسها{values}", p: { from: "text", number: "code", values: "text", doc: "docType" }, moved: true },
+  "engine.awbSlip.1": { en: "Its last digit should be {d}: check the number.", ar: "رقمها الأخير يجب أن يكون {d}: راجعوا الرقم.", p: { d: "code" } },
   "engine.containerSlip.1": { en: "Its check digit should be {c}: check the number.", ar: "رقم التحقق فيه يجب أن يكون {c}: راجعوا الرقم.", p: { c: "code" } },
   "engine.readDocument.1": { en: "Customs of {cc}", ar: "جمارك {cc}", p: { cc: "text" } },
   "engine.readDocument.2": { en: "{body} (PAI-approved inspection body)", ar: "{body} (جهة فحص معتمدة لدى الهيئة العامة للصناعة)", p: { body: "code" } },

@@ -1900,3 +1900,20 @@ Findings:
   the rule for road); corrected to CPT.
 
 Tests: manual-r4.test.ts.
+
+### No commercial value by air: CPT Kuwait International Airport, from Jebel Ali (SF-26-01009), not finished
+
+Jebel Ali Distribution (on Sila, in JAFZA) to Gulf Horizon Trading, pump impellers made in Germany (8413.91), no
+commercial value, by air CPT Kuwait International Airport; documents sent on automatically; Al-Mirqab declaring. Run
+as far as the broker's delivery order: the order accepted, the no-commercial-value proforma invoice (JAD-NCV-26-019),
+the air waybill and its correction, the broker's acceptance. The local copy was then reset for the demo film, so the
+run stopped there.
+
+Findings:
+- V27 (fixed): the supplier typed the air waybill 176-44120931 and nothing on the form said its check digit was wrong;
+  the file's check flagged "its last digit should be 0" only once it was signed. The form now says it under the number
+  as it is typed, as it does for a container number (engine.ts awbSlip).
+- V26 (for the owner): the air waybill's list of the airline's cargo agents offers Gulf Maritime Agencies, a shipping
+  agency.
+
+Tests: manual-r4.test.ts.

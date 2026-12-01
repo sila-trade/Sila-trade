@@ -18,6 +18,7 @@ import { emptyForm, wizardModel } from "@core/wizard-page";
 import { shownRows } from "@core/doc-fields";
 import { billsInLine } from "@core/workflow/act-words";
 import { msg, renderBi } from "@core/msg";
+import { awbSlip } from "@core/engine";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 import { FORM } from "./form";
 
@@ -275,5 +276,17 @@ describe("by land under a multimodal bill: no agent and no delivery order (M312)
     const s = { ...file(open()), mode: "land" as const };
     expect(renderBi(billsInLine(st, s), { st }).en).toBe("Gulf Horizon Trading holds them: the goods are delivered against one of them, endorsed.");
     expect(renderBi(billsInLine(st, file(open())), { st }).en).toMatch(/to collect the delivery order from/);
+  });
+});
+
+// The seventh run of 1 December by hand: no commercial value by air (SF-26-01009 on the local copy). The supplier typed
+// the air waybill 176-44120931; the file's check flagged its last digit only once it was signed.
+describe("an air waybill number that fails its check digit is said beside the field (V16 for air)", () => {
+  it("names the digit it should end in, and says nothing for a good number or one not yet whole", () => {
+    expect(awbSlip("176-44120931")?.en).toBe("Its last digit should be 0: check the number.");
+    expect(awbSlip("176-44120931")?.ar).toBe("رقمها الأخير يجب أن يكون 0: راجعوا الرقم.");
+    expect(awbSlip("176-44120930")).toBeUndefined();
+    expect(awbSlip("176 4412 0930")).toBeUndefined();
+    expect(awbSlip("176-4412")).toBeUndefined();
   });
 });
