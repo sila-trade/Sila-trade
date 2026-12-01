@@ -73,8 +73,7 @@ function registrationLines(st: State, o: Org, today: string, v?: Verification): 
     // every paper uploaded is the reviewer's to check with its issuer, whatever else Sila found on it: done, it says who
     // and when beside what was found
     const who = ISSUER[type] ?? b("its issuer", "الجهة المصدرة"), done = v?.handChecked?.[key];
-    const by = done ? st.people[done.by]?.name ?? b("Sila's reviewer", "مراجع صلة") : undefined;
-    const checkedNote = done && by ? renderBi(msg("review.registrationLines.2", { who: { text: who }, by: { text: by }, at: { date: done.at } })) : undefined;
+    const checkedNote = done ? renderBi(msg("review.registrationLines.2", { who: { text: who }, by: { person: done.by, or: msg("part.silaReviewer") }, at: { date: done.at } }), { st }) : undefined;
     const found_ = (line: ReviewCheck): number => out.push({ ...line, ...(checkedNote && line.state === "issue" ? { note: fragment(msg("bank.collectionStepsWords.2", { dishonoured: { text: line.note }, acts: { text: checkedNote } })) } : {}), byHand: done ?? {} });
     // what the files Sila holds say about it: one Sila made itself, or another company gave first (unless the reviewer
     // found that not relevant)

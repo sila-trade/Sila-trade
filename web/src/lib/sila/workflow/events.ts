@@ -583,7 +583,7 @@ export const EVENTS = {
   /** The importer passed on what customs or an agency asked to whoever issues it: it hears what, for whom, by when. */
   "question.passedOn": (_st: unknown, x: { s: Pick<Shipment, "id" | "importer">; to: string; what: Bi; askers: Bi; due?: string; lines: Bi[] }): EventNotice[] =>
     [{ to: x.to, title: msg("notice.passOn.1", { importer: { org: x.s.importer }, what: { text: x.what } }),
-      body: msg("notice.passOn.2", { part2: { text: x.askers }, part3: { text: fragment(msg("act.passOn.1", { due: { date: x.due } })) } }), href: "", file: x.s.id, mail: "question", lines: x.lines }],
+      body: msg("notice.passOn.2", { part2: { text: x.askers }, part3: { msg: msg("act.passOn.1", { due: { date: x.due } }) } }), href: "", file: x.s.id, mail: "question", lines: x.lines }],
   /** The importer's side asked for a document the rules leave optional: its sender hears why it may help. */
   "rule.optionalAsked": (_st: unknown, x: { s: Pick<Shipment, "id" | "importer">; to: string; label: Bi; key: string; note: Bi }): EventNotice[] =>
     [{ to: x.to, title: msg("notice.askOptional.1", { importer: { org: x.s.importer }, label: { text: x.label, noun: true } }), body: msg("notice.applyRules.2", { note: { text: x.note } }),
@@ -745,8 +745,8 @@ export const EVENTS = {
     [{ to: x.to, title: msg("notice.receiveOriginals.5", { bank: { org: x.bank }, file: { code: x.s.id } }), body: msg("notice.receiveOriginals.6", { file: { code: x.set }, r: { key: x.yours ? "yes" : "no" }, ref: { code: x.yours ?? "" }, then: { text: x.then } }),
       href: "", file: x.s.id, mail: "update", act: "set.receive" }],
   /** The beneficiary answered an amendment: the issuing bank, the applicant, and the bank that advised it (UCP 600 Art. 9(d), 10(c)). */
-  "amendment.answered": (_st: unknown, x: { s: Pick<Shipment, "id">; to: string; by: string; said: Bi; no: string; number: string }): EventNotice[] =>
-    [{ to: x.to, title: msg("notice.answerAmendment.1", { org: { org: x.by }, said: { text: x.said }, no: { code: x.no }, file: { code: x.s.id } }), body: msg("notice.answerAmendment.2", { credit: { docType: "LC", short: true }, number: { code: x.number } }),
+  "amendment.answered": (_st: unknown, x: { s: Pick<Shipment, "id">; to: string; by: string; said: Msg; no: string; number: string }): EventNotice[] =>
+    [{ to: x.to, title: msg("notice.answerAmendment.1", { org: { org: x.by }, said: { msg: x.said }, no: { code: x.no }, file: { code: x.s.id } }), body: msg("notice.answerAmendment.2", { credit: { docType: "LC", short: true }, number: { code: x.number } }),
       href: "", file: x.s.id, mail: "update", act: "amendment.answer" }],
   /** The seller instructed the collecting bank on documents unpaid. */
   "unpaid.instructed": (_st: unknown, x: { s: Pick<Shipment, "id">; bank: string; seller: string; what: Bi; set: string; note: string }): EventNotice[] =>

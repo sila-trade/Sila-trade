@@ -77,6 +77,6 @@ export const signalStakeWords = (n: number): Bi => edged(fragment(msg("customs.s
 /** No signals: the checks still waiting for documents, or what they note. */
 export function noSignalsWords(waiting: number, checks: number, noted: Bi[]): Bi {
   if (waiting) return renderBi(msg("customs.noSignals.waiting", { waiting: { n: waiting }, checks: { n: checks } }));
-  if (noted.length) return renderBi(msg("customs.noSignals.noted", { head: { text: renderBi(msg("customs.checksNote", { n: { n: noted.length } })) }, notes: { list: noted.map((c) => ({ text: { en: lowerFirst(noStop(c.en)), ar: noStop(c.ar) } })), join: "semi" } }));
+  if (noted.length) return renderBi(msg("customs.noSignals.noted", { head: { msg: msg("customs.checksNote", { n: { n: noted.length } }) }, notes: { list: noted.map((c) => ({ text: { en: lowerFirst(noStop(c.en)), ar: noStop(c.ar) } })), join: "semi" } }));
   return b("No signals. The checks pass.", "لا مؤشرات. الفحوصات سليمة.");
 }

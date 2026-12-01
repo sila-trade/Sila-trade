@@ -2946,12 +2946,12 @@ export function declineRequest(st: State, a: Actor, shipId: string, reason: stri
   const back = moved.filter((i) => i.owner === s.exporter && !heldBack(st, s, i)).map((i) => i.key);
   if (back.length) askOwner(st, s, s.exporter, back, s.importer);
   (s.turnedDown ??= []).push({ org: a.org, as, at: t, by: a.person, reason: why });
-  const what = fragment(msg("act.declined.what", { as: { key: as }, bill: { docType: billType(s) }, do: { docType: "DO" } }), { s });
+  const what = { msg: msg("act.declined.what", { as: { key: as }, bill: { docType: billType(s) }, do: { docType: "DO" } }) };
   const next = as === "agent" ? renderBi(msg("lead.planOf.626", { agentOf: { text: lowerAgent(s.mode) } })) : renderBi(msg("notice.declineRequest.next", { as: { key: as } }));
-  const title = fileTitle(s, renderBi(msg("title.declineRequest.1", { who: { text: b(who.en, subj) }, what: { text: what } })));
-  addEvent(s, t, renderBi(msg("history.declineRequest.1", { who: { text: b(who.en, subj) }, what: { text: what }, why: { code: why } })), nameOf(st, a));
+  const title = fileTitle(s, renderBi(msg("title.declineRequest.1", { who: { text: b(who.en, subj) }, what }), { s }));
+  addEvent(s, t, renderBi(msg("history.declineRequest.1", { who: { text: b(who.en, subj) }, what, why: { code: why } }), { s }), nameOf(st, a));
   tell(st, "request.declined", { s, by: a.org, as, namer, title, why, next });
-  audit(st, a, wsOf(st, a.org), renderBi(msg("audit.declineRequest.1", { what: { text: what }, id: { code: `${s.id}` } })));
+  audit(st, a, wsOf(st, a.org), renderBi(msg("audit.declineRequest.1", { what, id: { code: `${s.id}` } }), { s }));
 }
 
 /** Cancelling a file (opened by mistake, the order fell through): its links stop working and everyone is told. */
@@ -3761,7 +3761,7 @@ function sendDocs(st: State, a: Actor, s: Shipment, to: string[], docs: string[]
     if (!gs.length) return;
     const docs = [...new Set(gs.flatMap((g) => g.docs))], k = docs.length;
     const cnt = counted("document", k, "obj"), how = { key: auto ? "yes" : "no" };
-    const to = (xs: string[]) => ({ text: listBi(xs.map((o) => partyName(st, s, o))) });
+    const to = (xs: string[]) => ({ list: xs.map((o) => ({ org: o })) });
     // (the documents as typed values: inside the sentence each reads in lower case, as the catalogue places it; manual
     // run 5, M73: "…: Certificate of analysis, commercial invoice")
     const said = gs.length === 1 ? msg("history.sent", { auto: how, count: cnt, to: to(gs[0].to), docs: docRefs(docs) })
@@ -4607,12 +4607,12 @@ export function answerAmendment(st: State, a: Actor, shipId: string, docId: stri
   need(canAnswerAmendment(st, s, a, docId), "not_now", "Only the credit's beneficiary answers an amendment still open", "لا يجيب على التعديل المفتوح إلا المستفيد من الاعتماد");
   const d = st.docs[docId], am = d.amendment!;
   d.amendment = { ...am, state: accept ? "accepted" : "rejected", at: now(), by: a.person };
-  const answered = msg("word.amendmentAnswered", { a: { key: accept ? "yes" : "no" } }), said = fragment(answered);
+  const answered = msg("word.amendmentAnswered", { a: { key: accept ? "yes" : "no" } });
   addEvent(s, now(), renderBi(msg("history.answerAmendment.1", { credit: { docType: "LC", short: true }, org: { org: a.org }, said: { msg: answered }, no: { code: `${am.no}` }, number: { code: `${d.number}` } }), { st, s }), nameOf(st, a), "banks");
   if (accept) { recheck(st, s); applyCredit(st, s); }
   // the issuing bank and the applicant, and the bank that advised it to the beneficiary (UCP 600, Art. 9(d), 10(c))
   for (const p of [...new Set([d.submittedBy, s.importer, ...(s.sellerBank ? [s.sellerBank] : [])])].filter((x) => !!st.orgs[x]))
-    tell(st, "amendment.answered", { s, to: p, by: a.org, said, no: `${am.no}`, number: `${d.number}` });
+    tell(st, "amendment.answered", { s, to: p, by: a.org, said: answered, no: `${am.no}`, number: `${d.number}` });
   audit(st, a, wsOf(st, a.org), renderBi(msg("audit.answerAmendment.1", { answer: { key: accept ? "accept" : "reject" }, no: { code: String(am.no) }, id: { code: s.id } })));
 }
 

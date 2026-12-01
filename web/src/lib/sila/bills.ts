@@ -70,14 +70,12 @@ export function doAgainstWords(st: Pick<State, "orgs" | "docs"> & { bankSets?: B
   const r = readerOf(s, org), collector = s.broker ?? s.importer;
   if (r === "importer" && collector !== s.importer && at === "importer") {
     // (`named`: the company the line's heading already names, said "it" here)
-    const c = named === collector ? b("it", "إليه") : nameOf(st, collector, b("your broker", "مخلّصكم"));
-    return renderBi(msg("bills.doAgainst.give", { named: { key: named === collector ? "yes" : "no" }, c: { text: c }, bl: { docType: "BL" }, do: { docType: "DO" } }));
+    return renderBi(msg("bills.doAgainst.give", { named: { key: named === collector ? "yes" : "no" }, c: { org: collector, or: msg("part.yourBroker") }, bl: { docType: "BL" }, do: { docType: "DO" } }), { st });
   }
   // (who issues it is the card's own title, by the name the file gives that agent: never renamed "the shipping agent"
   // here; and the importer that endorses the bill and holds the originals is named once, hosted run n3114, D500)
-  const imp = r === "importer" ? b("you", "منكم") : nameOf(st, s.importer, b("the importer", "المستورد"));
   if (at === "importer" && r !== "importer") return renderBi(msg("bills.doAgainstWords.2", { doc: { docType: "BL" }, imp: { org: s.importer ?? "", or: msg("part.importer") } }), { st, s });
-  return renderBi(msg("bills.doAgainst.issued", { bl: { docType: "BL" }, imp: { text: imp }, you: { key: r === "importer" ? "yes" : "no" }, line: { text: line } }));
+  return renderBi(msg("bills.doAgainst.issued", { bl: { docType: "BL" }, imp: { org: s.importer ?? "", or: msg("part.importer") }, you: { key: r === "importer" ? "yes" : "no" }, line: { text: line } }), { st });
 }
 
 /** Where the originals are, as `org` reads it: a sentence's middle ("the original bills of lading are with your bank"). */

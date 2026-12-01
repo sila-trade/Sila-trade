@@ -1,12 +1,12 @@
 import { counted, fragment, msg, renderBi } from "./msg";
 import { checked as ddChecked, domainOf } from "./diligence";
-import { type Bi, listBi } from "../i18n";
-import { customsAt, DOC, POSTS, RULES } from "./catalog";
+import type { Bi } from "../i18n";
+import { DOC, POSTS, RULES } from "./catalog";
 import { forAgency, pathName } from "./agency";
 import { placesFor } from "./agency-words";
 import { BANK_DOCS, creditAsks } from "./bank";
 import { addDays, addEvent, blDraft, buildChecklist, hash, isOpen, readDocument, recheck } from "./engine";
-import { partyName, recordOutcome } from "./actions";
+import { recordOutcome } from "./actions";
 import { withEnv } from "./env";
 import { fileTitle } from "./titles";
 import type { DocType, Doc, KybAlert, KybCheck, KybKey, Line, Mandate, Org, Payment, Person, Shipment, State } from "./types";
@@ -371,7 +371,7 @@ function seedWorld(nowIso: string): State {
   // (in the commands' own words: the importer asked its bank for the credit, then sent it the documents; askDocument, sendDocs)
   const lcRow = f15.checklist.find((i) => i.type === "LC");
   addEvent(f15, at(-16, 12), renderBi(msg("history.askDocument.asked", { by: { org: "kap", role: true }, them: { org: "qibla" }, label: { text: lcRow?.label ?? DOC.LC.name, noun: true } }), { st, s: f15 }), st.orgs.kap.short);
-  addEvent(f15, at(-9, 10), renderBi(msg("history.sent", { auto: { key: "no" }, count: counted("document", shared.length, "obj"), to: { text: listBi([partyName(st, f15, "qibla")]) }, docs: { list: shared.map((d) => ({ doc: d })), join: "bare" } }), { st, s: f15 }), st.orgs.kap.short);
+  addEvent(f15, at(-9, 10), renderBi(msg("history.sent", { auto: { key: "no" }, count: counted("document", shared.length, "obj"), to: { list: [{ org: "qibla" }] }, docs: { list: shared.map((d) => ({ doc: d })), join: "bare" } }), { st, s: f15 }), st.orgs.kap.short);
   // (the credit reaches the supplier, its beneficiary, once it counts: view.ts, never sent on by the importer)
   // the shipping agent on the demo file: the delivery order when the ship is in
   st.requests.push({ id: "REQ-0412-A", shipment: "SF-26-0412", from: "gulf", to: "gma", keys: ["DO"], at: at(-1, 11), token: "t-0412-a", via: "sila", state: "open", sent: at(-1, 11) });
@@ -619,7 +619,7 @@ function buildShipment(st: State, d: Def, at: (days: number, hour?: number) => s
     const to = [d.broker, ...(s.customs.shared ? ["kgac", ...Object.values(st.orgs).filter((o) => o.kind === "agency" && forAgency(st, s, o)).map((o) => o.id)] : [])];
     s.releases = [{ id: `RL-${s.id.slice(-4)}`, at: last, org: d.importer, by: signer(d.importer), to, docs: on }];
     // (said as the act says it, actions.ts releaseDocuments: one message, the documents as typed values)
-    addEvent(s, last, renderBi(msg("history.sent", { auto: { key: "no" }, count: counted("document", on.length, "obj"), to: { text: listBi(to.map((o) => (o === "kgac" ? customsAt(s.post) : st.orgs[o].short))) },
+    addEvent(s, last, renderBi(msg("history.sent", { auto: { key: "no" }, count: counted("document", on.length, "obj"), to: { list: to.map((o) => ({ org: o })) },
       docs: { list: on.map((d) => ({ doc: d })), join: "bare" } }), { st, s }), imp.short);
   }
   if (d.reviewed !== undefined) {

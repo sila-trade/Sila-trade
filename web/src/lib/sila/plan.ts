@@ -370,9 +370,8 @@ export function planFor(s: Shipment, me: Me, now: number, words: Words): Plan {
   const flags = flagsFor(me.st, s, me.org.id);
   const priced = canConfirmPriceChange(me.st, s, me.actor) ? flags.find((f) => f.kind === "price")?.check : undefined;
   if (priced) {
-    const sup = words.L(me.st.orgs[s.exporter]?.short ?? { en: "the supplier", ar: "المورد" });
     const title = words.tx("The invoice's prices differ from the proforma", "أسعار الفاتورة تختلف عن الفاتورة المبدئية");
-    const ask = inLang(words.tx, msg("plan.priceChange.ask", { sup: { code: sup }, inv: { docType: "INV" } }));
+    const ask = inLang(words.tx, msg("plan.priceChange.ask", { sup: { org: s.exporter ?? "", or: msg("part.supplier") }, inv: { docType: "INV" } }), { st: me.st, s });
     p = p.tone === "wait" && !p.hold
       ? { tone: "do", title, body: `${noStop(words.L(priced.detail))}. ${ask}`, primary: { kind: "link", href: "#documents", label: words.tx("Review the prices", "راجعوا الأسعار") }, also: [read(p.title), ...(p.also ?? [])] }
       : { ...p, also: [...(p.also ?? []), read(`${title}: ${noStop(words.L(priced.detail))}. ${ask}`)] };

@@ -63,7 +63,7 @@ export function declarationCard(st: State, s: Shipment, a: Actor) {
     data: { toPrepare, held, flagged },
     licensed,
     // where the declaration stands, in one line: who acts next
-    status: declarationStatusWords(s, { licensed, held: held.map((x) => x.code), toPrepare: toPrepare.length, approver: approver?.name }),
+    status: declarationStatusWords(st, s, { licensed, held: held.map((x) => x.code), toPrepare: toPrepare.length, approver: approver?.id }),
     // what is still open before it is prepared, and what that means for this person
     open: toPrepare.length ? {
       sub: renderBi(msg("decl.card.sub", { stands: { key: refused.length || (licensed && listedHold) ? "waits" : licensed && held.length ? "free" : licensed ? "sign" : "send" }, agencies: { key: agenciesOn() ? "yes" : "no" } })),

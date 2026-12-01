@@ -210,7 +210,7 @@ const ACT_BODY: Record<string, (st: St, s: Shipment, now: number) => Msg | Msg[]
   "murabaha.sell": (st, s) => { if (collectedForBank(s) && guaranteeOf(s)) return msg("lead.planOf.329", { refIn: { code: refIn(guaranteeOf(s)!.ref) } });
     const x = setAtBank(st, s), bank = x?.to; if (!x?.drawee?.pay || !bank) return undefined;
     const how = eblHeldDoc(st, s, bank) ? "ebl" : s.mode === "sea" && s.billKind !== "swb" ? "order" : "other";
-    return msg("lead.planOf.364", { refIn: { code: refIn(financingAnswer(s)?.ref) }, part2: { text: fragment(msg("plan.murabaha.held", { how: { key: how }, doc: { docType: transportDocType(s) } }), { s }) } }); },
+    return msg("lead.planOf.364", { refIn: { code: refIn(financingAnswer(s)?.ref) }, part2: { msg: msg("plan.murabaha.held", { how: { key: how }, doc: { docType: transportDocType(s) } }) } }); },
   // (the importer marked the bank's request paid: when, its reference, and the release once the funds are in; the same
   // act releases the goods consigned to the bank; run K3 on Test, 10 November)
   "documents.release": (st, s) => { const x = setAtBank(st, s), said = x?.drawee, bank = x?.to;
@@ -561,11 +561,11 @@ function fileCondition(st: St, s: Shipment, org: string): LeadWords | undefined 
     const q = customsQuestions(s).find((x) => questionOpen(x) && (!x.type || !s.checklist.some((i) => rowQuestion(i) === x.id
       && (isOpen(i) || (docIn(i) && !seesDoc(st as never, s, x.org ?? CUSTOMS, rowDocId(i)!))))));
     if (q) {
-      const by = (q.org && st.orgs[q.org]?.short) || customsAt(s.post), thread = questionThread(q), last = thread[thread.length - 1];
+      const by = { org: q.org ?? CUSTOMS }, thread = questionThread(q), last = thread[thread.length - 1];
       const end = (x: Bi): Bi => ({ en: /[.?!؟]$/.test(x.en.trim()) ? x.en.trim() : `${x.en.trim()}.`, ar: /[.?!؟]$/.test(x.ar.trim()) ? x.ar.trim() : `${x.ar.trim()}.` });
-      if (q.type && !last && !importer) return { tone: "wait", title: msg("lead.planOf.83", { by: { text: by }, name: { org: s.importer }, what: { docType: q.type } }),
+      if (q.type && !last && !importer) return { tone: "wait", title: msg("lead.planOf.83", { by, name: { org: s.importer }, what: { docType: q.type } }),
         body: joined([...(q.answerBy ? [msg("lead.planOf.831", { answerBy: { date: q.answerBy } })] : []), msg("lead.planOf.84")]) };
-      return { tone: "do", title: msg("lead.planOf.86", { by: { text: by } }), body: msg("lead.planOf.87", { ended: { text: end(last?.text ?? q.text) } }) };
+      return { tone: "do", title: msg("lead.planOf.86", { by }), body: msg("lead.planOf.87", { ended: { text: end(last?.text ?? q.text) } }) };
     }
   }
   if (own) return importer ? { tone: "fix", fix: "details", title: msg("lead.planOf.46"), body: line(own.detail) }
@@ -658,7 +658,7 @@ function collectionEnded(st: St, s: Shipment, org: string, w: LeadWords, l: Retu
     const title = msg("plan.collection.over", { kind: { key: "returned" }, bank: { org: x.to! }, seller: { org: s.exporter } });
     if (bankKeepsGoods(st, s)) return { ...w, tone: "wait", title, body: msg("lead.planOf.129", { ref, day: { date: last.at }, ...protestedEn }) };
     const holder = eblHolderOf(eblLive(st, s));
-    if (holder) return { ...w, tone: w.tone === "do" ? "do" : "wait", title, body: msg("lead.planOf.130", { ref, day: { date: last.at }, ...protestedEn, offWhenEbl: { text: renderBi(msg("plan.collection.offWhenEbl", { who: { key: holder === s.exporter ? "seller" : holder === s.bank ? "bank" : "other" }, holder: { org: holder, role: true } }), { st, s }) } }) };
+    if (holder) return { ...w, tone: w.tone === "do" ? "do" : "wait", title, body: msg("lead.planOf.130", { ref, day: { date: last.at }, ...protestedEn, offWhenEbl: { msg: msg("plan.collection.offWhenEbl", { who: { key: holder === s.exporter ? "seller" : holder === s.bank ? "bank" : "other" }, holder: { org: holder, role: true } }) } }) };
     return { ...w, tone: w.tone === "do" ? "do" : "wait", title, body: msg("lead.planOf.131", { ref, day: { date: last.at }, ...protestedEn }) };
   }
   // (released to another party the seller named, the importer out of it)
@@ -1404,8 +1404,8 @@ const DONE: Record<string, (s: Shipment, st: St, to: string, by: string, now?: n
     const ans = financingAnswer(s), granted = !!financingGranted(s), kind = financingKind(s), bank = s.bank;
     if (!ans || !kind || !bank) return null;
     if (to === s.importer && ans.recordedBy === bank) {
-      const ref = ans.ref ?? "", named = { org: bank }, what = fragment(msg("word.financing", { kind: { key: kind } }));
-      const body = granted ? renderBi(msg("act.answerFinancing.2", { what: { text: what }, theirs: { code: refIn(ref) }, until: { text: fragment(msg("word.financingUntil", { kind: { key: kind } })) }, due: { date: ans.due } }), { st: st as never })
+      const ref = ans.ref ?? "", named = { org: bank }, what = { msg: msg("word.financing", { kind: { key: kind } }) };
+      const body = granted ? renderBi(msg("act.answerFinancing.2", { what, theirs: { code: refIn(ref) }, until: { msg: msg("word.financingUntil", { kind: { key: kind } }) }, due: { date: ans.due } }), { st: st as never })
         : fragment(msg("act.answerFinancing.3", { theirs: { code: ref }, replace: { code: (ans.reason ?? "").replace(/[.\s]+$/, "") } }));
       return { title: titled(st, s, msg(granted ? "title.answerFinancing.1" : "title.answerFinancing.2", { bank: named })), body: body as never, mail: "update", href: `/trade/shipment/?id=${s.id}` };
     }
@@ -1471,8 +1471,8 @@ const DONE: Record<string, (s: Shipment, st: St, to: string, by: string, now?: n
     let d: Doc | undefined;
     for (const id of s.docs) { const x = st.docs?.[id], k = amendmentState(x); if ((k === "accepted" || k === "rejected") && (!d || (amendmentOf(x)!.at ?? "") >= (amendmentOf(d)!.at ?? ""))) d = x; }
     if (!d || ![d.submittedBy, s.importer, s.sellerBank].includes(to) || !st.orgs?.[to]) return null;
-    const said = fragment(msg("word.amendmentAnswered", { a: { key: amendmentState(d) === "accepted" ? "yes" : "no" } }));
-    return { title: msg("notice.answerAmendment.1", { org: { org: by }, said: { text: said }, no: { code: `${amendmentOf(d)!.no}` }, file: { code: s.id } }),
+    const said = msg("word.amendmentAnswered", { a: { key: amendmentState(d) === "accepted" ? "yes" : "no" } });
+    return { title: msg("notice.answerAmendment.1", { org: { org: by }, said: { msg: said }, no: { code: `${amendmentOf(d)!.no}` }, file: { code: s.id } }),
       body: msg("notice.answerAmendment.2", { credit: { docType: "LC", short: true }, number: { code: `${d.number}` } }), mail: "update" };
   },
   // (the collecting bank takes on the collection: the importer and the seller, who gives its instruction next if it hasn't)
