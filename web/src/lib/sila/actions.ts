@@ -371,7 +371,7 @@ export function addInvoice(st: State, a: Actor, shipId: string, from?: string | 
   const home = (typeof from === "string" ? st.orgs[from]?.country : from?.country) || s.origin.country;
   need(!codes?.length || !!origin || originGroup(home) === "other", "origin_needed", "Say where its goods are made: a GCC or Arab origin is a duty-free claim", "اذكروا أين تُصنع بضاعته: فالمنشأ الخليجي أو العربي مطالبة بالإعفاء من الرسوم");
   const barredOther = origin ? barredOrigin(origin) : undefined;
-  need(!barredOther, "prohibited", `${barredOther?.what.en} (${barredOther ? citeText(barredOther.cite).en : ""})`, `${barredOther?.what.ar} (${barredOther ? citeText(barredOther.cite).ar : ""})`);
+  needSaid(!barredOther, "prohibited", msg("engine.originCheck.1", { what: { text: barredOther?.what ?? b("", "") }, cite: { text: barredOther ? citeText(barredOther.cite) : b("", "") } }));
   need(!other || (sup && sup !== s.exporter && !partiesOf({ ...s, suppliers: [] }).includes(sup)), "not_a_supplier", "Pick the supplier from your list, or invite it by its e-mail", "اختاروا المورد من قائمتكم، أو ادعوه ببريده الإلكتروني");
   const first = (type: DocType) => s.checklist.find((i) => i.type === type && !i.part && !i.question);
   // (the first invoice's packing list, or, where that invoice stood for it, Customs Instruction 43/2024, the rule's: the
@@ -933,8 +933,7 @@ export type NewShipment = {
 function notProhibited(kw?: KwLine[]) {
   const banned = kw?.filter((l) => l.prohibited.length) ?? [];
   const by = [...new Map(banned.flatMap(barredBy).map((x) => [x.en, x])).values()];
-  need(!banned.length, "prohibited", `Kuwait prohibits importing ${listIn(banned.map((l) => l.code), "en", { and: false })} (${listIn(by.map((x) => x.en), "en", { and: false })})`,
-    `تحظر الكويت استيراد ${listIn(banned.map((l) => l.code), "ar", { and: false })} (${listIn(by.map((x) => x.ar), "ar", { and: false })})`);
+  needSaid(!banned.length, "prohibited", msg("refuse.prohibitedCodes", { codes: { list: banned.map((l) => ({ code: l.code })), join: "bare" }, by: { list: by.map((x) => ({ text: x })), join: "bare" } }));
 }
 
 /**
@@ -1049,13 +1048,13 @@ export function createShipment(st: State, a: Actor, d: NewShipment): string {
   need(others.every((o) => !!o.origin || originGroup(st.orgs[o.exporter]?.country ?? "") === "other"), "origin_needed",
     "Say where each other supplier's goods are made: a GCC or Arab origin is a duty-free claim", "اذكروا أين تُصنع بضاعة كل مورد آخر: فالمنشأ الخليجي أو العربي مطالبة بالإعفاء من الرسوم");
   const barredOther = others.map((o) => barredOrigin(madeIn(o))).find(Boolean);
-  need(!barredOther, "prohibited", `${barredOther?.what.en} (${barredOther ? citeText(barredOther.cite).en : ""})`, `${barredOther?.what.ar} (${barredOther ? citeText(barredOther.cite).ar : ""})`);
+  needSaid(!barredOther, "prohibited", msg("engine.originCheck.1", { what: { text: barredOther?.what ?? b("", "") }, cite: { text: barredOther ? citeText(barredOther.cite) : b("", "") } }));
   const kw = tariffLines(d.lines ?? [...(d.codes ?? []), ...others.flatMap((o) => o.codes)].map((hs) => ({ hs })));
   need(!!kw || !tariffReady(), "goods_from_tariff", "Pick the goods from Kuwait's customs tariff, line by line", "اختاروا البضاعة من التعرفة الجمركية الكويتية، بنداً بنداً");
   notProhibited(kw);
   // nor goods of an origin the law bars outright (the boycott law): the importer states the origin as it opens the file
   const barred = barredOrigin(d.country);
-  need(!barred, "prohibited", `${barred?.what.en} (${barred ? citeText(barred.cite).en : ""})`, `${barred?.what.ar} (${barred ? citeText(barred.cite).ar : ""})`);
+  needSaid(!barred, "prohibited", msg("engine.originCheck.1", { what: { text: barred?.what ?? b("", "") }, cite: { text: barred ? citeText(barred.cite) : b("", "") } }));
   const goods = kw ? goodsName(kw) : d.goods ?? { en: "", ar: "" };
   // where the goods leave from is a place of UN/LOCODE's, in the country they leave
   const at = d.locode ? placeOf(d.locode) : undefined;
@@ -1570,7 +1569,7 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
   // a waybill carries no title: one naming the importer as consignee lets the goods go to it whatever the banks hold
   // (URC 522, Art. 10(a)): kept on the file for the sale's parties and banks, like a telex release
   if (WAYBILLS.includes(type) && throughBanks(s) && !!doc.consignee && doc.consignee === s.importer)
-    goneAhead(st, s, a, "consigned", [flag("consigned_to_buyer", `The ${lowerFirst(docOn(s, type).en)} names ${orgName(st, s.importer).en} as consignee: the goods are delivered to it without the banks`, `يذكر ${docOn(s, type).ar} ${orgName(st, s.importer).ar} مرسلاً إليه: تُسلَّم إليه البضاعة دون البنوك`)], type);
+    goneAhead(st, s, a, "consigned", [flagSaid("consigned_to_buyer", msg("refuse.consignedToBuyer", { doc: { docType: type }, imp: { org: s.importer } }), { st, s })], type);
   if (!s.docs.includes(doc.id)) s.docs.push(doc.id);
   // a bank's paper, or one only the credit calls for, is the sale's and its banks': marked so, and with its kind
   const banks = BANK_DOCS.includes(type) || type === "BOE" || it.addedBy === "credit" ? "banks" as const : undefined;
@@ -3305,7 +3304,7 @@ export function correctDetails(st: State, a: Actor, shipId: string, c: Correctio
   // the country of origin: one of the world's, and not one the law bars
   const barred = c.origin ? barredOrigin(c.origin) : undefined;
   need(!c.origin || !!COUNTRY[c.origin], "not_a_country", "Pick the country of origin from the list", "اختاروا بلد المنشأ من القائمة");
-  need(!barred, "prohibited", `${barred?.what.en} (${barred ? citeText(barred.cite).en : ""})`, `${barred?.what.ar} (${barred ? citeText(barred.cite).ar : ""})`);
+  needSaid(!barred, "prohibited", msg("engine.originCheck.1", { what: { text: barred?.what ?? b("", "") }, cite: { text: barred ? citeText(barred.cite) : b("", "") } }));
   need(!c.awaiting || (!s.broker && !c.broker && st.mandates.some((m) => m.importer === s.importer && m.broker === c.awaiting && (m.state === "requested" || (m.state === "pending" && !st.orgs[c.awaiting!]?.member)))), "not_invited",
     "A file waits only for a brokerage you invited or asked, while it has no broker", "لا ينتظر الملف إلا مكتب تخليص دعوته أو طلبته، ما دام بلا مخلّص");
   // the order the supplier accepted changes only as it agrees (the goods ordered, the delivery terms, the payment, the
@@ -4022,9 +4021,8 @@ export function nameBank(st: State, a: Actor, shipId: string, bank: string | New
   const s = ship(st, shipId);
   // a credit issued binds its bank until it is cancelled with the beneficiary's agreement (UCP 600, Art. 7(b), 10(a))
   const issued = s.payment === "lc" && s.bank ? creditOf(st, s) : undefined;
-  need(!(issued && a.org === s.importer && st.docs[issued.doc]?.submittedBy === s.bank), "credit_issued",
-    `Letter of credit ${issued?.ref ?? ""} is issued by ${orgName(st, s.bank).en}: it binds it until it is cancelled with ${orgName(st, s.exporter).en}'s agreement, and only then can another bank be named`,
-    `صدر الاعتماد ${issued?.ref ?? ""} من ${orgName(st, s.bank).ar}: يلزمه حتى يُلغى بموافقة ${orgName(st, s.exporter).ar}، ولا يُسمّى بنك آخر إلا بعد ذلك`);
+  needSaid(!(issued && a.org === s.importer && st.docs[issued.doc]?.submittedBy === s.bank), "credit_issued",
+    msg("refuse.creditIssued", { credit: { docType: "LC", short: true }, ref: { code: issued?.ref ?? "" }, bank: { org: s.bank ?? "" }, seller: { org: s.exporter, owns: true } }), { st, s });
   need(canNameBank(st, s, a), "not_importer", "Only the importer names its bank, on a file paid through the banks", "لا يسمّي البنك إلا المستورد، في ملف يُدفع عبر البنوك");
   need(typeof bank !== "string" || st.orgs[bank]?.kind === "bank", "not_a_bank", "Name the bank by its trade finance e-mail", "اذكر البنك ببريد تمويل التجارة لديه");
   licensedBank(st, a, bank);
@@ -4626,7 +4624,7 @@ export function answerWaiver(st: State, a: Actor, shipId: string, setId: string,
   const set = (st.bankSets ?? []).find((x) => x.id === setId && x.shipment === s.id);
   need(set, "no_set", "There is no such document set on the file", "لا توجد هذه المجموعة في الملف");
   const disposal = set.acts?.at(-1)?.disposal;
-  need(a.org !== s.importer || set.acts?.at(-1)?.kind !== "discrepant" || set.waiver || ["holding", "waiver"].includes(disposal ?? ""), "not_held", `${orgName(st, set.to ?? "").en} isn't holding the documents for your waiver: ${lowerFirst(DISPOSAL[disposal ?? "returning"].en)}`, `لا يحتفظ ${orgName(st, set.to ?? "").ar} بالمستندات لتنازلكم: ${DISPOSAL[disposal ?? "returning"].ar}`);
+  needSaid(a.org !== s.importer || set.acts?.at(-1)?.kind !== "discrepant" || set.waiver || ["holding", "waiver"].includes(disposal ?? ""), "not_held", msg("refuse.notHeld", { bank: { org: set.to ?? "" }, disposal: { text: DISPOSAL[disposal ?? "returning"], noun: true } }), { st });
   need(canAnswerWaiver(st, s, a, set), "not_now", "Only the applicant answers its bank's refusal, once", "لا يجيب على رفض البنك إلا طالب الاعتماد، مرة واحدة");
   set.waiver = { waive, at: now(), by: a.person };
   addEvent(s, now(), renderBi(msg("act.waiverAnswered", { waive: { key: waive ? "yes" : "no" }, org: { org: a.org }, set: { code: set.id }, bank: { org: set.to! } }), { st }), nameOf(st, a), "applicant");
@@ -5837,12 +5835,12 @@ export function recordDutyExempt(st: State, a: Actor, shipId: string, basis: Dut
   need(canRecordDutyExempt(st, s, a, basis), "not_now", basis === "industry" ? "Only the importer records PAI's exemption for a shipment, once, before it is declared, for goods its certificate covers" : "Only the importer records a duty exemption for a shipment, once, before it is declared",
     basis === "industry" ? "لا يسجّل إعفاء الهيئة للشحنة إلا المستورد، مرة واحدة، قبل التصريح بها، لبضاعة تشملها شهادته" : "لا يسجّل إعفاء الشحنة من الرسوم إلا المستورد، مرة واحدة، قبل التصريح بها");
   const theirs = ref.trim().slice(0, 80), t = now();
-  need(theirs, "no_ref", `Give ${lowerFirst(x.ref.en)}`, `أدخلوا ${x.ref.ar}`);
+  needSaid(theirs, "no_ref", msg("refuse.giveRef", { ref: { text: x.ref, noun: true } }));
   // the body's decision for this shipment comes after the invoice it rests on; an export declaration before it
   const returned = RETURNED.includes(basis);
-  need(!on || (!Number.isNaN(Date.parse(on)) && kwDay(on) <= kwDay(t) && (returned || kwDay(on) >= exemptionFrom(st, s))), "bad_day",
-    returned ? "Give the export declaration's day, up to today" : `Give the day it was issued: from ${fmtDate(exemptionFrom(st, s), "en")} to today`,
-    returned ? "أدخلوا تاريخ بيان التصدير، حتى اليوم" : `أدخلوا تاريخ إصداره: من ${fmtDate(exemptionFrom(st, s), "ar")} إلى اليوم`);
+  const dayOk = !on || (!Number.isNaN(Date.parse(on)) && kwDay(on) <= kwDay(t) && (returned || kwDay(on) >= exemptionFrom(st, s)));
+  if (returned) need(dayOk, "bad_day", "Give the export declaration's day, up to today", "أدخلوا تاريخ بيان التصدير، حتى اليوم");
+  else needSaid(dayOk, "bad_day", msg("refuse.issuedFrom", { from: { date: exemptionFrom(st, s) } }));
   need(!returned || on, "no_day", "Give the export declaration's day", "أدخلوا تاريخ بيان التصدير");
   const day = on ? new Date(on).toISOString() : t;
   const may = exemptLines(st, s, basis), codes = basis === "industry" || !lines?.length ? may : [...new Set(lines)];
