@@ -94,7 +94,7 @@ let t;
     const form = await dlg.innerText();
     seen("supplier's packing list form, batch and expiry empty", form.split("\n").filter((l) => /batch|expir|Required|marked red/i.test(l)).join(" / "));
     const signBtn = dlg.getByRole("button", { name: /Sign and (send into the file|add)/ });
-    ok(/Required for food in Kuwait: Resolution 6\/2023 of the Public Authority for Food and Nutrition, Art\. 15/.test(form) && /Fill the fields marked red/.test(form) && await signBtn.isDisabled(),
+    ok(/Required for food in Kuwait: Public Authority for Food and Nutrition \(PAFN\) Resolution 6\/2023, Art\. 15/.test(form) && /Fill the fields marked red/.test(form) && await signBtn.isDisabled(),
       "the batch and expiry are marked required, red, with the article that requires them, and the form can't be signed without them");
     ok(!/can seize|what follows/i.test(form), "no warning about what follows: only what the law requires, where it is required");
     await sp.screenshot({ path: `${t.OUT}/meat-0-supplier-form.png`, fullPage: true });
