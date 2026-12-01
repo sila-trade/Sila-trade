@@ -1407,8 +1407,8 @@ function lawBars(st: Pick<State, "docs" | "orgs"> & Partial<Pick<State, "measure
   // a ban the deciding body put on these goods: its measure, with its reference; the decision stays the body's
   const bans = measuresOn(st, s).filter((m) => m.action === "ban");
   if (bans.length) {
-    const said = bans.map((m) => { const o = st.orgs[m.org]?.short ?? b("An agency", "جهة"), p = lowerFirst(m.product.en), where = m.country ? COUNTRY[m.country] ?? b(m.country, m.country) : b("any country", "أي بلد");
-      return renderBi(msg("engine.measureBan", { body: { text: o }, ref: { code: m.ref }, product: { text: b(p, m.product.ar) }, where: { text: where }, hazard: { text: m.hazard } })); });
+    const said = bans.map((m) => { const o = { org: m.org, or: msg("part.anAgency") }, p = lowerFirst(m.product.en), where = m.country ? COUNTRY[m.country] ?? b(m.country, m.country) : b("any country", "أي بلد");
+      return renderBi(msg("engine.measureBan", { body: o, ref: { code: m.ref }, product: { text: b(p, m.product.ar) }, where: { text: where }, hazard: { text: m.hazard } }), { st }); });
     out.push({ key: "measures", label: b("No ban on these goods", "لا حظر على هذه البضاعة"), state: "fail", docs: [], bars: b("Only the body that imposed it can lift it.", "لا يرفعه إلا الجهة التي فرضته."), detail: { en: [...new Set(said.map((x) => x.en))].join(" "), ar: [...new Set(said.map((x) => x.ar))].join(" ") } });
   }
   if (conditions.length) out.push({ key: "conditions", label: b("Conditions the law sets on these goods", "شروط القانون على هذه البضاعة"), state: "warn", docs: [],

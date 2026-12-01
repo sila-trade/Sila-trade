@@ -35,6 +35,7 @@ export const MESSAGES = {
   "part.anotherParty": { en: "another party", ar: "طرف آخر" },
   "part.theHolder": { en: "the holder", ar: "حاملها" },
   "part.agency": { en: "the agency", ar: "الجهة" },
+  "part.anAgency": { en: "an agency", ar: "جهة" },
   "part.itsIssuer": { en: "its issuer", ar: "مُصدره" },
   "part.clearanceArranger": { en: "the party arranging the clearance", ar: "الجهة التي تتولى التخليص" },
   "part.yourBroker": { en: "your broker", ar: "مخلّصكم" },
@@ -244,7 +245,7 @@ export const MESSAGES = {
   // still open")
   "desk.preparing": { en: "{broker} prepares the declaration from the documents: {n, plural, one {one is} other {# are}} still open.",
     ar: "يُعدّ {broker} البيان من المستندات: {n, plural, =0 {ولم يبقَ منها شيء} one {ما زال مستند واحد منها مفتوحاً} two {ما زال مستندان منها مفتوحين} few {ما زالت # مستندات منها مفتوحة} many {ما زال # مستنداً منها مفتوحاً} other {ما زال # مستند منها مفتوحاً}}.",
-    p: { broker: "text", n: "n" } },
+    p: { broker: "org", n: "n" } },
   // the importer waiting on a document of the carrier's agent that its broker collects, no agent on the file: the broker
   // collects it from the agent, never "sends" it (manual run 7, M116)
   "lead.collectWait": { en: "Waiting for {name} to collect the {doc} from the {agent}", ar: "بانتظار أن يستلم {name} {doc} من {agent}", p: { name: "org", doc: "docType", agent: "text" } },
@@ -1793,7 +1794,7 @@ export const MESSAGES = {
   "engine.vehicleAge.exempted": { en: "Line {lines}: made in {made}, more than {years} before {by}, exempted by the Ministry of Commerce and Industry, decision {decision} ({law})", ar: "البند {lines}: صُنع في {made}، قبل {by} بأكثر من {years}، واستثنته وزارة التجارة والصناعة بالقرار {decision} ({law})", p: { lines: "code", made: "code", years: "text", by: "code", decision: "code", law: "text" } },
   "engine.vehicleAge.old": { en: "Line {lines}: made in {made}, more than {years} before {by}. {what} ({law})", ar: "البند {lines}: صُنع في {made}، قبل {by} بأكثر من {years}. {what} ({law})", p: { lines: "code", made: "code", years: "text", by: "code", what: "text", law: "text" } },
   "engine.vehicleAge.within": { en: "Made in {made}: within {years} of {by} ({law})", ar: "صُنعت في {made}: ضمن {years} من {by} ({law})", p: { made: "code", years: "text", by: "code", law: "text" } },
-  "engine.measureBan": { en: "{body} {ref}: imports of {product} from {where} are suspended ({hazard}).", ar: "{body} {ref}: استيراد {product} من {where} موقوف ({hazard}).", p: { body: "text", ref: "code", product: "text", where: "text", hazard: "text" } },
+  "engine.measureBan": { en: "{body} {ref}: imports of {product} from {where} are suspended ({hazard}).", ar: "{body} {ref}: استيراد {product} من {where} موقوف ({hazard}).", p: { body: "org", ref: "code", product: "text", where: "text", hazard: "text" } },
   "engine.health.otherBatches": { en: "{cert} names {word} {other}, not on {packing} ({packed})", ar: "{cert} تذكر {word} {other}، وليست في {packing} ({packed})", p: { cert: "text", word: "text", other: "list", packing: "text", packed: "list" } },
   "engine.health.leftOut": { en: "{w} doesn't name {word} {left} on {packing}", ar: "{named, select, yes {{w} } other {}}لا تذكر {word} {left} المذكورة في {packing}", p: { w: "text", named: "key", word: "text", left: "list", packing: "text" } },
   "engine.analysis.without": { en: "{word} {batches} on {packing} {many, select, yes {have} other {has}} no {coa}", ar: "لا تذكر {coa} {word} {batches} الواردة في {packing}", p: { coa: "docType", word: "text", batches: "list", packing: "text", many: "key" } },
@@ -2827,8 +2828,8 @@ export const MESSAGES = {
   "diligence.givenProblems.1": { en: "The bank account is in {country}, {embargo}", ar: "الحساب المصرفي في {country}، {embargo}", p: { country: "text", embargo: "text" }, moved: true },
   "guide.issuedBy": { en: "Issued by {by}", ar: "يصدره {by}", p: { by: "org" } },
   "guide.financed": { en: "You marked {fin, select, murabaha {its Murabaha sale agreed} other {its trust receipt signed}} on {on}. {bank} {fin, select, murabaha {records its sale to you, then releases the documents} other {releases the documents against it}}", ar: "{fin, select, murabaha {علّمتم بيع المرابحة موافقاً عليه في {on}، ويسجّل {bank} بيعه لكم ثم يفرج عن المستندات} other {علّمتم إيصال الأمانة موقّعاً في {on}، ويفرج {bank} عن المستندات مقابله}}", p: { fin: "key", on: "date", bank: "text" } },
-  "guide.cad.toBank": { en: "{seller} documents go to {bank} with the last one in. The bank then presents them to {you, select, you {you} other {{importer}}}", ar: "تُرسل مستندات {seller} إلى {bank} مع آخرها، ثم يقدّمها البنك {you, select, you {إليكم} other {إلى {importer}}}", p: { seller: "org", bank: "text", you: "key", importer: "org" } },
-  "guide.cad.first": { en: "{bank} agrees to handle the collection first. {seller} documents then go to it with the last one in", ar: "يقبل {bank} التحصيل أولاً، ثم تُرسل إليه مستندات {seller} مع آخرها", p: { bank: "text", seller: "org" } },
+  "guide.cad.toBank": { en: "{seller} documents go to {bank} with the last one in. The bank then presents them to {you, select, you {you} other {{importer}}}", ar: "تُرسل مستندات {seller} إلى {bank} مع آخرها، ثم يقدّمها البنك {you, select, you {إليكم} other {إلى {importer}}}", p: { seller: "org", bank: "org", you: "key", importer: "org" } },
+  "guide.cad.first": { en: "{bank} agrees to handle the collection first. {seller} documents then go to it with the last one in", ar: "يقبل {bank} التحصيل أولاً، ثم تُرسل إليه مستندات {seller} مع آخرها", p: { bank: "org", seller: "org" } },
   "guide.marked.paid": { en: "You marked it paid. {bank} confirms it{lc, select, yes { and releases the documents} other {}}", ar: "علّمتموه مسدّداً، ويؤكّده {bank}{lc, select, yes { ويفرج عن المستندات} other {}}", p: { bank: "text", lc: "key" } },
   "guide.marked.presented": { en: "You marked {da, select, yes {the draft accepted on {on}. {bank} releases the documents} other {it paid on {on}. {bank} releases the documents once it has the funds}}", ar: "{da, select, yes {علّمتم الكمبيالة مقبولة في {on}، ويفرج {bank} عن المستندات} other {علّمتموه مسدّداً في {on}، ويفرج {bank} عن المستندات بعد وصول المبلغ}}", p: { da: "key", on: "date", bank: "text" } },
   "diligence.pepNone": { en: "None of the {n} people who act for it holds or recently held a public position there", ar: "لا أحد من {n} يعملون لديها يشغل أو شغل مؤخراً منصباً عاماً فيها", p: { n: "n" } },
@@ -2972,7 +2973,7 @@ export const MESSAGES = {
   "signals.valueReview.3": { en: "{at}. About {stake} of duty at stake", ar: "{at}. نحو {stake} من الرسوم معرّضة للخطر", p: { at: "text", stake: "text" }, moved: true },
   "signals.valueReview.5": { en: "Matches the invoice ({number})", ar: "يطابق الفاتورة ({number})", p: { number: "code" } },
   "signals.signalsOf.1": { en: "Because {o} has suspended these imports", ar: "لأن {o} أوقفت هذه الواردات", p: { o: "text" }, moved: true },
-  "signals.signalsOf.2": { en: "{o} measure {ref}: {t}", ar: "إجراء {o} {ref}: {t}", p: { o: "text", ref: "code", t: "text" }, moved: true },
+  "signals.signalsOf.2": { en: "{o} measure {ref}: {t}", ar: "إجراء {o} {ref}: {t}", p: { o: "org", ref: "code", t: "text" }, moved: true },
   "signals.signalsOf.3": { en: "{exp}, the supplier: {text}{sure}", ar: "{exp}، المورد: {text}{sure}", p: { exp: "text", text: "text", sure: "text" }, moved: true },
   "signals.signalsOf.4": { en: "{named}: {said}{priced, select, yes {. About {due}} other {}}", ar: "{named}: {said}{priced, select, yes {. نحو {due}} other {}}", p: { named: "text", said: "text", priced: "key", due: "text" } },
   "kyb.usLists": { en: "the US {lists}", ar: "{lists}", p: { lists: "list" } },
@@ -3247,7 +3248,7 @@ export const MESSAGES = {
   "credit.creditDetails.8": { en: "{v} for at least 110% of the {cIF} value", ar: "{v} بما لا يقل عن 110% من قيمة {cIF}", p: { v: "text", cIF: "code" }, moved: true },
 
   // ---------------------------------------------------------------- item-words.ts, as it says each
-  "item.laterWords.1": { en: "{v, select, yes {after} other {After}} {who} {label}", ar: "بعد {label} من {who}", p: { v: "key", who: "text", label: "text" }, moved: true },
+  "item.laterWords.1": { en: "{v, select, yes {after} other {After}} {who} {label}", ar: "بعد {label} من {who}", p: { v: "key", who: "org", label: "text" }, moved: true },
   "item.laterWords.2": { en: "{v, select, yes {once} other {Once}} the {t} is in", ar: "بعد ورود {t}", p: { v: "key", t: "text" } },
   "item.laterWords.3": { en: "When the goods arrive, around {eta}", ar: "عند وصول البضاعة، نحو {eta}", p: { eta: "date" } },
   "item.laterWords.4": { en: "Once the goods are loaded, around {etd}", ar: "بعد تحميل البضاعة، نحو {etd}", p: { etd: "date" } },

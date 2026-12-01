@@ -111,8 +111,8 @@ export function paymentStepWords(st: State, s: Shipment, org: string, nowIso: st
     if (due) return { text: fragment(msg("guide.paymentStepWords.4", { seller: { org: s.exporter, owns: true }, bank: bankOrg }), { st }) };
     // a collection: the bank takes it on first, and the documents go to it with the last of them (URC 522 Art. 1(c))
     if (s.payment === "cad") return { text: collectingAnswer(s) === "accepted"
-      ? renderBi(msg("guide.cad.toBank", { seller: { org: s.exporter, owns: true }, bank: { text: bank }, you: { key: org === s.importer ? "you" : "other" }, importer: { org: s.importer, or: msg("part.importer") } }), { st })
-      : renderBi(msg("guide.cad.first", { bank: { text: bank }, seller: { org: s.exporter, owns: true } }), { st }) };
+      ? renderBi(msg("guide.cad.toBank", { seller: { org: s.exporter, owns: true }, bank: bankOrg, you: { key: org === s.importer ? "you" : "other" }, importer: { org: s.importer, or: msg("part.importer") } }), { st })
+      : renderBi(msg("guide.cad.first", { bank: bankOrg, seller: { org: s.exporter, owns: true } }), { st }) };
     return { text: renderBi(msg("guide.paymentStepWords.5", { bank: bankOrg, by: { date: by } }), { st }) };
   }
   const act = actsOf(last)?.at(-1);

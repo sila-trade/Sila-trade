@@ -175,9 +175,9 @@ export function signalsOf(st: State, s: Shipment, now = clock()): Signal[] {
   }
   // an agency has suspended imports of the goods
   for (const m of measuresFor(st, s).filter((x) => x.action === "ban")) {
-    const o = st.orgs[m.org]?.short ?? b("An agency", "جهة");
+    const o = { org: m.org, or: msg("part.anAgency") };
     const t = measureText(st, m);
-    out.push({ key: `measure-${m.id}`, level: "high", why: renderBi(msg("signals.signalsOf.1", { o: { text: o } })), text: fragment(msg("signals.signalsOf.2", { o: { text: o }, ref: { code: `${m.ref}` }, t: { text: t } })) });
+    out.push({ key: `measure-${m.id}`, level: "high", why: renderBi(msg("signals.signalsOf.1", { o: { text: st.orgs[m.org]?.short ?? b("An agency", "جهة") } })), text: fragment(msg("signals.signalsOf.2", { o, ref: { code: `${m.ref}` }, t: { text: t } }), { st }) });
   }
   // the supplier: only what outside sources found on it, a change in its registry nobody has cleared yet, or a sanctions
   // match Sila's reviewer confirmed (a possible match it hasn't looked at is name likeness, not a finding); how far Sila's
