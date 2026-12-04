@@ -487,7 +487,7 @@ export const MESSAGES = {
   "notice.releaseByTelex.1": { en: "Issue the {order} for {imp} once your carrier's release reaches you.", ar: "أصدروا {order} لصالح {imp} بعد وصول إفراج الناقل إليكم.", p: { imp: "org", order: "docType" } },
   "notice.setShared.1": { en: "{org} sent the file to you again · {file}", ar: "أرسل {org} الملف إليكم مجدداً · {file}", p: { org: "org", file: "code" } },
   "notice.setShared.2": { en: "{org} withdrew the file · {file}", ar: "سحب {org} الملف · {file}", p: { org: "text", file: "code" }, moved: true },
-  "notice.setShared.3": { en: "It no longer shows on your desk.", ar: "ولم يعد يظهر لديكم." },
+  "notice.setShared.3": { en: "Access withdrawn: your desk keeps its number only.", ar: "سُحب الإذن بالاطلاع: يبقى لديكم رقمه فقط." },
   "notice.sendOriginals.1": { en: "{from} sent the originals · {file}", ar: "أرسل {from} الأصول · {file}", p: { from: "org", file: "code" } },
   "notice.sendOriginals.2": { en: "{what}, {via}.", ar: "{what}، {via}.", p: { what: "text", via: "text" }, moved: true },
   "notice.receiveBills.1": { en: "Original bills of lading received · {file}", ar: "استُلمت أصول سند الشحن · {file}", p: { file: "code" } },

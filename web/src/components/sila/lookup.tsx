@@ -12,7 +12,7 @@ import { LIVE } from "@/lib/mode";
 import { lookUp } from "@/lib/live/state";
 import type { Shipment, State } from "@/lib/sila/types";
 import { lookupPage } from "@/lib/sila/lookup";
-import { LOOKUP_UI } from "@/lib/sila/customs-ui";
+import { CUSTOMS_DESK_UI, LOOKUP_UI } from "@/lib/sila/customs-ui";
 import { UI } from "@/lib/sila/ui-words";
 
 /**
@@ -68,10 +68,11 @@ export function Lookup({ files: visible, Row, examples }: { files: Shipment[]; R
 
       {page && (
         <div className="space-y-6">
-          <Card>
+          {(files.length > 0 || !page.data.withdrawn.length) && <Card>
             <CardHeader title={say(page.title)} />
             {files.length ? <div className="divide-y divide-line">{files.map((s) => <Row key={s.id} s={s} st={st} />)}</div> : <div className="space-y-1 px-5 py-4"><p className="text-[12.5px] text-muted">{say(page.none)}</p><OlderFiles /></div>}
-          </Card>
+          </Card>}
+          {page.data.withdrawn.length > 0 && <WithdrawnCard ids={page.data.withdrawn} />}
           {page.docs.length > 0 && (
             <Card>
               <CardHeader title={say(LOOKUP_UI.registeredDocuments)} />
@@ -92,5 +93,17 @@ export function Lookup({ files: visible, Row, examples }: { files: Shipment[]; R
       )}
       <DocModal docId={view} st={st} onClose={() => setView(null)} />
     </>
+  );
+}
+
+/** Files whose importer withdrew customs' access after they reached it: their numbers alone (audit PRC-02, the owner,
+ * 5 December: "Access withdrawn" and nothing more). */
+export function WithdrawnCard({ ids }: { ids: string[] }) {
+  const say = useSay();
+  return (
+    <Card>
+      <CardHeader title={say(CUSTOMS_DESK_UI.accessWithdrawn)} count={ids.length} />
+      <ul className="divide-y divide-line">{ids.map((id) => <li key={id} className="ltr px-5 py-2.5 text-start font-mono text-[12.5px]">{id}</li>)}</ul>
+    </Card>
   );
 }

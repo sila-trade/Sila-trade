@@ -3680,7 +3680,9 @@ export function setShared(st: State, a: Actor, shipId: string, shared: boolean) 
   }
   if (s.customs.shared === shared) return;
   s.customs.shared = shared;
-  if (shared) { s.customs.sharedAt = now(); s.customs.sharedBy = a.person; }
+  if (shared) { s.customs.sharedAt = now(); s.customs.sharedBy = a.person; delete s.customs.withdrawnAt; }
+  // (withdrawn from a desk that had it: the desk keeps its number alone, "Access withdrawn"; audit PRC-02)
+  else if (s.customs.reachedAt) s.customs.withdrawnAt = now();
   addEvent(s, now(), renderBi(msg("history.setShared", { shared: { key: shared ? "yes" : "no" } })), nameOf(st, a), "gov");
   // only a desk the file had reached hears of it again, or that it is withdrawn; consent alone sends nothing
   const reached = [...(s.customs.reachedAt ? [CUSTOMS] : []), ...(s.customs.agencies ?? [])];

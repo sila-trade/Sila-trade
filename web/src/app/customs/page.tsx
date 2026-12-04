@@ -15,6 +15,8 @@ import type { Shipment } from "@/lib/sila/types";
 import { morningMailWords } from "@/lib/sila/org-words";
 import { CUSTOMS_DESK_UI } from "@/lib/sila/customs-ui";
 import { arrivalAhead, arrivesWithin } from "@/lib/sila/arrival";
+import { withdrawnAt } from "@/lib/sila/brief";
+import { WithdrawnCard } from "@/components/sila/lookup";
 
 /** Look up any number. */
 function QuickLookup() {
@@ -77,6 +79,7 @@ export default function CustomsDesk() {
   const { shown, top, pager } = useGroupPages(groups, `${tab}|${post}|${win}`);
   if (!me) return null;
   const st = me.st;
+  const gone = withdrawnAt(st, post === "all" ? ALL_POSTS : post);
 
   return (
     <>
@@ -112,6 +115,8 @@ export default function CustomsDesk() {
         </div>
         {pager}
       </>) : <Card><Empty icon="filings" title={tab === "reviewed" ? say(CUSTOMS_DESK_UI.nothingReviewedHere) : say(CUSTOMS_DESK_UI.nothingHere)} /></Card>}
+      {/* (a file whose importer withdrew its access after it reached the desk: its number alone; audit PRC-02) */}
+      {gone.length > 0 && <div className="mt-5"><WithdrawnCard ids={gone.map((w) => w.id)} /></div>}
       <label className="mt-5 flex cursor-pointer items-center gap-2 text-[12.5px] text-muted">
         <input type="checkbox" checked={!!me.person.digest} onChange={(e) => setDigest(me.actor, e.target.checked)} className="size-4 accent-sea-500" />
         {me.person.post

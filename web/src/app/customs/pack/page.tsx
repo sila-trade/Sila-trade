@@ -33,7 +33,9 @@ import type { Me } from "@/lib/sila/me";
 import type { Shipment } from "@/lib/sila/types";
 import { useFileById } from "@/lib/live/state";
 import { TermHelp } from "@/components/sila/explain";
-import { PACK_UI } from "@/lib/sila/customs-ui";
+import { CUSTOMS_DESK_UI, PACK_UI } from "@/lib/sila/customs-ui";
+import { withdrawnAt } from "@/lib/sila/brief";
+import { ALL_POSTS } from "@/lib/sila/customs-card";
 import { questionOpen } from "@/lib/sila/rows";
 import { isCancelled } from "@/lib/sila/stage";
 
@@ -60,6 +62,8 @@ function Inner() {
   const meId = me?.person.id;
   useEffect(() => { if (s && me) viewPack(me.actor, s.id); }, [s?.id, meId]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!me) return null;
+  // (its importer withdrew the access it gave: the number alone, "Access withdrawn"; audit PRC-02, the owner, 5 December)
+  if (!s && withdrawnAt(me.st, ALL_POSTS).some((w) => w.id === id)) return <Card><Empty icon="verify" title={say(CUSTOMS_DESK_UI.accessWithdrawn)} /></Card>;
   if (!s) return waiting ? null : <Card><Empty icon="verify" title={say(PACK_UI.notSentToCustoms)} sub={say(PACK_UI.customsOnlySeesFilesThe)} /></Card>;
   // a signal's link also brings the tab into view
   const go = (t: Tab, reveal = false) => {

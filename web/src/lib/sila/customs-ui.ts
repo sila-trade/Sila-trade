@@ -100,6 +100,7 @@ export const PACK_UI = {
 } as const;
 
 export const CUSTOMS_DESK_UI = {
+  accessWithdrawn: b("Access withdrawn", "سُحب الإذن بالاطلاع"),
   all: b("All", "الكل"),
   anyDate: b("Any date", "أي موعد"),
   arriving: b("Arriving", "الوصول"),

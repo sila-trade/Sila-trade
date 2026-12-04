@@ -744,6 +744,9 @@ export type CustomsSide = {
    * them). Consent alone sends nothing; until then the post neither lists the file nor hears of it.
    */
   reachedAt?: string;
+  /** When the importer withdrew customs' access to a file that had reached it (audit PRC-02, the owner, 5 December):
+   * customs' desk keeps only its number, "Access withdrawn". Gone once it is shared again. */
+  withdrawnAt?: string;
   /** The agencies the file reached: each was sent documents it uses, once the invoice confirmed the goods are its own. */
   agencies?: string[];
   /** The importer consented when it opened the file, before its broker accepted: shared once the broker does. */
@@ -1390,6 +1393,9 @@ export type State = {
   regChanges?: RegChange[];
   /** the sources the watcher reads and how each stood at its last check (the real product, Sila's own view) */
   regulation?: { every: number; sources: RegSource[] };
+  /** customs' desk: the files that reached it whose importer withdrew access since, by number, post and day alone
+   * (audit PRC-02, the owner, 5 December: "Access withdrawn" and nothing more) */
+  withdrawn?: { id: string; post: string; at?: string }[];
   /** the company this state was made for by the view (view.ts viewFor): what the view works out from what it then leaves
    * out (which documents went to a bank, whether the bank still holds them) is said once, where it was worked out */
   viewedFor?: string;

@@ -95,6 +95,13 @@ export function briefOf(st: State, files: Shipment[], now: number): BriefFigures
   };
 }
 
+/** The files whose importer withdrew customs' access after they reached it, for the posts given: number, post and day
+ * alone (audit PRC-02, the owner, 5 December). */
+export const withdrawnAt = (st: State, posts: string | string[]) => {
+  const set = new Set(Array.isArray(posts) ? posts : [posts]);
+  return (st.withdrawn ?? []).filter((w) => set.has(w.post));
+};
+
 /** Shipments the trader shared with customs, for the posts given (need to know, 07 §4). */
 export const sharedAt = (st: State, posts: string | string[]) => {
   const set = new Set(Array.isArray(posts) ? posts : [posts]);

@@ -152,6 +152,13 @@ export async function lookupFiles(pool: Pool, v: Viewer, q: string): Promise<str
   return st.shipments.filter((s) => carries(st, s, k) || s.docs.some((id) => docs.has(id))).map((s) => s.id);
 }
 
+/** The files customs had and their importer withdrew access to: number, post and day, nothing else of the file. */
+async function withdrawnFiles(q: Q): Promise<NonNullable<State["withdrawn"]>> {
+  const { rows: r } = await q.query<{ id: string; post: string; at: string | null }>(
+    `select id, post, data->'customs'->>'withdrawnAt' as at from shipments where not shared and not cancelled and data->'customs'->>'withdrawnAt' is not null and ${CURRENT} order by 3 desc limit 200`);
+  return r.map((x) => ({ id: x.id, post: x.post, ...(x.at ? { at: x.at } : {}) }));
+}
+
 /** Which integrity briefs a viewer may read, as a where clause and its parameters (none: null). */
 export async function briefsSeen(q: Q, v: Viewer): Promise<[string, unknown[]] | null> {
   if (v.kind !== "seat") return null;
@@ -210,6 +217,10 @@ async function project(q: Q, v: Viewer, reach: Reach = {}): Promise<State> {
   // each month's integrity brief: the post's head's (the head of the pre-arrival desk: every post's), and Sila's
   const briefs = await briefsSeen(q, v);
   if (briefs) st.briefs = await rows(q, "briefs", briefs[0], briefs[1], "order by id desc");
+  // customs: the files that reached it whose importer withdrew access since, by number, post and day alone, never the
+  // file (audit PRC-02, the owner, 5 December: "Access withdrawn" and nothing more); read whole on every read, a change's
+  // too, so the screen's merge keeps the list as a whole read has it
+  if (v.kind === "seat" && v.ws === "customs") st.withdrawn = await withdrawnFiles(q);
   if (admin) {
     st.regChanges = await rows(q, "reg_changes", "true", [], "order by at desc limit 500");
     st.regulation = await regulationState(q);
