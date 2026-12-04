@@ -1325,6 +1325,10 @@ export type Rule = {
 };
 
 /** `post` and `person`: at customs, a notice for one post's officers, or for one officer (an assignment). */
+/** A file customs can't open (State.noAccess): who is on it and when it arrives, by name alone; `withdrawnAt` where its
+ * importer withdrew the access customs had, none where it was never granted. */
+export type NoAccess = { id: string; post: string; eta?: string; importer?: Bi; exporter?: Bi; broker?: Bi; withdrawnAt?: string };
+
 export type Notice = { id: string; ws: Ws; org: string; at: string; title: Bi; body: Bi; href: string; read: boolean; post?: string; person?: string;
   /** what it says as catalogue messages with their values (docs/build/WORDING-ARCHITECTURE.md): drawn for the reader
    * when read (actions.ts noticesFor); `title` and `body` keep the words as they were first said, and what was e-mailed */
@@ -1397,9 +1401,10 @@ export type State = {
   regChanges?: RegChange[];
   /** the sources the watcher reads and how each stood at its last check (the real product, Sila's own view) */
   regulation?: { every: number; sources: RegSource[] };
-  /** customs' desk: the files that reached it whose importer withdrew access since, by number, post and day alone
-   * (audit PRC-02, the owner, 5 December: "Access withdrawn" and nothing more) */
-  withdrawn?: { id: string; post: string; at?: string }[];
+  /** customs' desk: the files arriving at a post that customs can't open, never shared or their access withdrawn since
+   * they reached it (audit PRC-02; the owner, 5 December: a tab "Arriving, no access", "access withdrawn" or "not
+   * granted" inside it). Their number, the companies on them, the post and the arrival day: nothing else of the file. */
+  noAccess?: NoAccess[];
   /** the company this state was made for by the view (view.ts viewFor): what the view works out from what it then leaves
    * out (which documents went to a bank, whether the bank still holds them) is said once, where it was worked out */
   viewedFor?: string;

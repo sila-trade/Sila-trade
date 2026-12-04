@@ -5,6 +5,7 @@ import { askedOnly, askersOf, inReleaseOrder, nameGoods, nameItems, partiesOf, s
 import { askedBrief, seesDoc, seesGovSide, viewFor } from "@core/view";
 import { carries, lookupKey, registered } from "@core/lookup";
 import { VERSION } from "@core/seed";
+import type { Bi } from "../../../web/src/lib/i18n";
 import type { Doc, KybAlert, Org, Person, Shipment, State, Ws } from "@core/types";
 import { snapshot, type Q } from "../db/q";
 import { benchmarkStatesFor, benchmarksFor } from "../reference/comtrade";
@@ -153,10 +154,17 @@ export async function lookupFiles(pool: Pool, v: Viewer, q: string): Promise<str
 }
 
 /** The files customs had and their importer withdrew access to: number, post and day, nothing else of the file. */
-async function withdrawnFiles(q: Q): Promise<NonNullable<State["withdrawn"]>> {
-  const { rows: r } = await q.query<{ id: string; post: string; at: string | null }>(
-    `select id, post, data->'customs'->>'withdrawnAt' as at from shipments where not shared and not cancelled and data->'customs'->>'withdrawnAt' is not null and ${CURRENT} order by 3 desc limit 200`);
-  return r.map((x) => ({ id: x.id, post: x.post, ...(x.at ? { at: x.at } : {}) }));
+async function noAccessFiles(q: Q): Promise<NonNullable<State["noAccess"]>> {
+  // (never the file's data but its customs side's day of withdrawal: the companies' names come from their own records)
+  const { rows: r } = await q.query<{ id: string; post: string; eta: Date | null; at: string | null; importer: Bi | null; exporter: Bi | null; broker: Bi | null }>(
+    `select s.id, s.post, s.eta, s.data->'customs'->>'withdrawnAt' as at,
+       coalesce(i.data->'short', i.data->'name') as importer, coalesce(e.data->'short', e.data->'name') as exporter, coalesce(b.data->'short', b.data->'name') as broker
+     from shipments s left join orgs i on i.id = s.importer left join orgs e on e.id = s.exporter left join orgs b on b.id = s.broker
+     where not s.shared and not s.cancelled and s.decl_state not in ${DECLARED}
+       and (s.data->'customs'->>'withdrawnAt' is not null or (s.eta is not null and s.eta > now() - interval '1 day' and s.eta < now() + interval '60 days'))
+     order by s.eta nulls last, s.id limit 300`);
+  return r.map((x) => ({ id: x.id, post: x.post, ...(x.eta ? { eta: new Date(x.eta).toISOString() } : {}), ...(x.importer ? { importer: x.importer } : {}),
+    ...(x.exporter ? { exporter: x.exporter } : {}), ...(x.broker ? { broker: x.broker } : {}), ...(x.at ? { withdrawnAt: x.at } : {}) }));
 }
 
 /** Which integrity briefs a viewer may read, as a where clause and its parameters (none: null). */
@@ -220,7 +228,7 @@ async function project(q: Q, v: Viewer, reach: Reach = {}): Promise<State> {
   // customs: the files that reached it whose importer withdrew access since, by number, post and day alone, never the
   // file (audit PRC-02, the owner, 5 December: "Access withdrawn" and nothing more); read whole on every read, a change's
   // too, so the screen's merge keeps the list as a whole read has it
-  if (v.kind === "seat" && v.ws === "customs") st.withdrawn = await withdrawnFiles(q);
+  if (v.kind === "seat" && v.ws === "customs") st.noAccess = await noAccessFiles(q);
   if (admin) {
     st.regChanges = await rows(q, "reg_changes", "true", [], "order by at desc limit 500");
     st.regulation = await regulationState(q);
