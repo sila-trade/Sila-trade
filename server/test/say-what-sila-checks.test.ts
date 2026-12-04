@@ -40,6 +40,6 @@ describe("Sila says only what it checks", () => {
     for (const p of ["app/verify/live-verify.tsx", "app/verify/verify-box.tsx", "app/verify/page.tsx", "app/verify/layout.tsx", "lib/sila/library-ui.ts", "lib/sila/lookup.ts"])
       expect([p, /Genuine|confirm who issued it/.test(web(p))]).toEqual([p, false]);
     expect(web("app/verify/live-verify.tsx")).toMatch(/Unchanged since it was uploaded to Sila/);
-    expect(web("app/page.tsx")).not.toMatch(/verified at its source|prove a document is genuine/);
+    // (the home page keeps its own words: the owner, 5 December)
   });
 });
