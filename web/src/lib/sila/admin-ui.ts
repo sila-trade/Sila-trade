@@ -328,3 +328,18 @@ export const AD_ADMIN_UI = {
   signedIntoShipmentFilesLast: b("Signed into shipment files, last 14 days.", "الموقّعة في ملفات الشحن، آخر 14 يوماً."),
   tradingCompanies: b("Trading companies", "شركات تجارية"),
 } as const;
+
+// The words of admin/team (components/sila/sila-team.tsx): Sila's own seats and their permissions.
+export const SILA_TEAM_UI = {
+  title: b("Sila's team", "فريق صلة"),
+  sub: b("Each seat holds the permissions ticked for it. The owner holds them all and can't be removed.", "يملك كل مقعد الصلاحيات المحددة له، ويملكها المالك كلها ولا يمكن إزالته."),
+  subReader: b("Ask someone who manages admins to add a seat or change its permissions.", "اطلبوا ممن يدير المسؤولين إضافة مقعد أو تغيير صلاحياته."),
+  addASeat: b("Add a seat", "أضيفوا مقعداً"),
+  permissions: b("Permissions", "الصلاحيات"),
+  noPermissions: b("No permissions: sees the workspace only", "بلا صلاحيات: يطّلع على مساحة العمل فقط"),
+  onlyYours: b("You give only the permissions you hold.", "تمنحون الصلاحيات التي تملكونها فقط."),
+  makeOwner: b("Make owner", "اجعلوه المالك"),
+  makeOwnerTitle: b("Hand Sila's ownership over?", "نقل ملكية صلة؟"),
+  makeOwnerBody: b("They will hold every permission and can't be removed. You stay an admin with every permission until someone who manages admins changes that.", "سيملك كل الصلاحيات ولا يمكن إزالته. وتبقون مسؤولاً بكل الصلاحيات حتى يغيّرها من يدير المسؤولين."),
+  whatEachAllows: b("What each permission allows", "ما تتيحه كل صلاحية"),
+};

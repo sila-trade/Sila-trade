@@ -70,6 +70,9 @@ describe("Sila's admin removes companies for good", () => {
   it("finds again the companies each worked with: Sila's admin's alone, the preview adding nothing", async () => {
     const fatima = await seat("fatima2@routes.example", "p-yousef"), mariam = await seat("mariam2@routes.example", "p-omar");
     expect((await fatima("POST", "/api/admin/partners/restore", { preview: true })).statusCode).toBe(403);
+    // (p-omar is Sila's rules editor: a staff seat without the permission is refused too, audit SEC-02; given it, they restore)
+    expect((await mariam("POST", "/api/admin/partners/restore", { preview: true })).statusCode).toBe(403);
+    await pool.query(`update people set data = data || '{"perms": ["partners"]}' where id = 'p-omar'`);
     const before = (await pool.query("select count(*)::int as n from audit")).rows[0].n;
     const preview = await mariam("POST", "/api/admin/partners/restore", { preview: true });
     expect(preview.statusCode).toBe(200);

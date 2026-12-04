@@ -84,7 +84,8 @@ export function partiesCard(st: State, s: Shipment, org: string, a: Actor, ws: s
         // the supplier's documents wait on its answer to the order until it gives it
         unanswered: !!r && o === s.exporter && !orderOf(s) ? b("Hasn't answered the order yet", "لم يُجب على الطلب بعد") : undefined,
         owes: r ? partyOwesWords(st, s, o) : undefined,
-        link: link && requestOpen(r!) ? { emailed: lw!.emailed, seesWhat: lw!.seesWhat } : undefined,
+        // (only for whoever holds its link: the company that sent it; nobody else on the file, Sila's staff included, does)
+        link: link && requestOpen(r!) && !!r!.token ? { emailed: lw!.emailed, seesWhat: lw!.seesWhat } : undefined,
         // (as the documents' list: a party asked or reminded today isn't reminded again that day)
         remind: !keys.length ? undefined : today(requestReminded(r!)) ? b("Reminded today", "ذُكّر اليوم") : today(r!.at) ? b("Asked today", "طُلب اليوم") : undefined,
         canRemind: keys.length > 0 && !today(requestReminded(r!)) && !today(r!.at),

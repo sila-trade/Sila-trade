@@ -12,8 +12,8 @@ import { msg, renderBi } from "./msg";
 import { eblReady } from "./kyb";
 import { certsToBank, originalsOwed } from "./originals";
 import { billAmendAsked, billIssuer, billShipper, originalsBackFrom, originalsReceived, originalsSentOut, eblActedBy, eblActive, straightEblHeldBy, eblFile, eblHeldBy, eblHolderOf, eblOnFile, eblParties, deliveredOnGuarantee, guaranteeBank, guaranteeOut, guaranteeStage, holdsActiveEbl, isEbl, issuedBillDoc } from "./bills";
-import { isAdmin, isLicensed } from "./roles";
-import type { BankSet, ChecklistItem, Doc, DocType, DutyBasis, JoinAsk, JoinLink, Org, Person, Shipment, State, Verification } from "./types";
+import { isAdmin, isLicensed, silaOwner, permsOf } from "./roles";
+import type { BankSet, ChecklistItem, Doc, DocType, DutyBasis, JoinAsk, JoinLink, Org, Perm, Person, Shipment, State, Verification } from "./types";
 import { financeable, throughBanks } from "./types";
 import { bankAtWork, bankSpace, CUSTOMS, docsOn, seesDoc, sentFromFile, getsLater, usersOf } from "./view";
 import { addedPoint, amendmentAsked, askerOpened, brokerAskOpen, docIn, fromQuestion, refusingBank, replacedIn, requestOpened, rowAskedBy, rowDoc, rowDocId, rowSharedWith, sentBack, toAskOf, toSend } from "./rows";
@@ -128,6 +128,31 @@ export const canSetBackstop = (st: St, a: Actor) => agenciesAct() && kind(st, a)
 
 /** Sila's own staff. */
 export const isSila = (st: St, a: Actor) => kind(st, a) === "operator" && !!person(st, a);
+/** Someone at Sila holding a permission (roles.ts permsOf): what each of Sila's own acts asks of whoever takes it. */
+export const staffCan = (st: St, a: Actor, perm: Perm) => isSila(st, a) && permsOf(person(st, a), kind(st, a)).includes(perm);
+/**
+ * Changes a seat at Sila (adds it, sets its permissions, removes it): someone holding "admins", for someone else, never
+ * the owner, and never a seat holding a permission they don't hold themselves (no one gives or takes more than they
+ * hold: the owner, 5 December).
+ */
+export const changesSilaSeat = (st: St, a: Actor, personId: string) => {
+  const p = st.people[personId];
+  if (!staffCan(st, a, "admins") || !p || p.left || p.org !== a.org || personId === a.person || p.owner) return false;
+  const mine = permsOf(person(st, a), kind(st, a));
+  return permsOf(p, kind(st, a)).every((x) => mine.includes(x));
+};
+/** Someone else's seat, never one's own: nobody changes their own access (the same at every company). */
+export const othersSeat = (a: Actor, personId: string) => personId !== a.person;
+/** The seat named Sila's owner at a start with none: one of its admins from before there were permissions (no list). */
+export const firstOwnerAt = (st: St, personId: string) => {
+  const p = st.people[personId];
+  return !silaOwner(st) && !!p && !p.left && st.orgs[p.org]?.kind === "operator" && isAdmin(p) && !p.perms;
+};
+/** Hands Sila's ownership to another seat there, signed in already: its owner. */
+export const canHandOwnership = (st: St, a: Actor, personId: string) => {
+  const p = st.people[personId];
+  return isSila(st, a) && silaOwner(st)?.id === a.person && !!p && !p.left && !p.invited && p.org === a.org && personId !== a.person;
+};
 /**
  * On the file: its supplier, forwarder, shipping agent, importer or broker, the line asked to issue its bill of lading,
  * or the party the importer left the customs clearance to.
@@ -185,11 +210,12 @@ export const isFileBroker = (s: Pick<Shipment, "broker">, a: Actor) => !!s.broke
 /** Takes back sending its own documents from a company it handed them to: the company that handed them, by its people. */
 export const takesBack = (st: St, s: Pick<Shipment, "handedTo">, a: Actor) => !!person(st, a) && handedBy(s, a.org);
 /** Changes its company's team (adds, changes access, removes) or closes its account: an admin of the company. */
-export const isTeamAdmin = (st: St, a: Actor) => isAdmin(person(st, a));
+export const isTeamAdmin = (st: St, a: Actor) => kind(st, a) === "operator" ? staffCan(st, a, "admins") : isAdmin(person(st, a));
 /** Someone on the actor's own team, still on it. */
 export const onTeam = (st: St, a: Actor, personId: string) => { const p = st.people[personId]; return !!p && !p.left && p.org === a.org; };
 /** Changes a colleague's access or removes them: an admin, for someone else on the team (never its own access). */
-export const changesAccess = (st: St, a: Actor, personId: string) => isTeamAdmin(st, a) && onTeam(st, a, personId) && personId !== a.person;
+export const changesAccess = (st: St, a: Actor, personId: string) =>
+  kind(st, a) === "operator" ? changesSilaSeat(st, a, personId) : isTeamAdmin(st, a) && onTeam(st, a, personId) && personId !== a.person;
 /** Sets a customs post's notice: the head of that post. */
 export const headsPost = (st: St, a: Actor, post: string) => { const p = person(st, a); return isAdmin(p) && p?.post === post; };
 /** Confirms or corrects what Sila read on a document: its sender. */
@@ -1052,15 +1078,15 @@ const staffedBySila = (st: St, org: string) => !!st.orgs[org] && st.orgs[org].ki
  * brokerage, which hears of it (the owner, 30 October and 3 November).
  */
 export const canAddPersonAt = (st: St, a: Actor, org: string) =>
-  isSila(st, a) && !!st.orgs[org] && !st.orgs[org].removed && (staffedBySila(st, org) || !!st.orgs[org].member);
+  staffCan(st, a, "companies") && !!st.orgs[org] && !st.orgs[org].removed && (staffedBySila(st, org) || !!st.orgs[org].member);
 /** ...and removes someone it added at a company it staffs (Sila's own staff are managed apart). */
 export const canRemovePersonAt = (st: St, a: Actor, org: string, person: string) =>
-  isSila(st, a) && staffedBySila(st, org) && st.orgs[org].kind !== "operator" && st.people[person]?.org === org && !st.people[person].left;
+  staffCan(st, a, "companies") && staffedBySila(st, org) && st.orgs[org].kind !== "operator" && st.people[person]?.org === org && !st.people[person].left;
 /** ...and corrects the name of anyone there, one who has left included (the history names them). */
 export const canRenamePersonAt = (st: St, a: Actor, org: string, person: string) =>
-  isSila(st, a) && staffedBySila(st, org) && st.orgs[org].kind !== "operator" && st.people[person]?.org === org;
+  staffCan(st, a, "companies") && staffedBySila(st, org) && st.orgs[org].kind !== "operator" && st.people[person]?.org === org;
 /** Sila keeps the directory of shipping lines and agents that files name. */
-export const canAddOrg = (st: St, a: Actor) => isSila(st, a);
+export const canAddOrg = (st: St, a: Actor) => staffCan(st, a, "companies");
 
 // ---------------------------------------------------------------- people asking to join customs from a colleague's link
 /** A head at customs (at any post, or none): who decides who works there. */
@@ -1095,7 +1121,7 @@ export const claimsAccount = (o?: Pick<State["orgs"][string], "kind">) => o?.kin
 export const canRecordExemption = (st: St & Pick<State, "rules" | "posts">, s: Shipment, a: Actor, it: ChecklistItem) =>
   amends(st, s, a) && isOpen(it) && !docIn(it) && !isClosed(s) && !!exemptible(st, s, it);
 /** clearing every shipment file at once: Sila's staff, in a sandbox only (files elsewhere are records others keep) */
-export const canClearFiles = (st: St, a: Actor) => isSila(st, a) && inSandbox();
+export const canClearFiles = (st: St, a: Actor) => staffCan(st, a, "ops") && inSandbox();
 /** The companies that close their own account, as Sila removes them (canRemoveOrg): not customs, an agency or Sila. */
 export const closesOwnAccount = (o: Pick<Org, "kind"> | undefined) => !!o && ["trading", "broker", "carrier", "bank"].includes(o.kind);
 /** A company's admin closes its account (actions.ts closeCompany says what files still stop it). */
@@ -1123,6 +1149,8 @@ export function licenceEndBlock(st: Pick<State, "orgs" | "people"> & { shipments
 }
 
 export function seatEndBlock(st: Pick<State, "orgs" | "people"> & { shipments?: Shipment[] }, p: Person, who: "own" | "theirs"): { code: string; reason: Bi } | null {
+  // (Sila's owner hands its ownership over before their seat ends, by anyone: the owner, 5 December)
+  if (p.owner && !p.left) return { code: "owner_stays", reason: renderBi(msg("refuse.ownerStays")) };
   const o = st.orgs[p.org], others = Object.values(st.people).filter((x) => x.org === p.org && !x.left && x.id !== p.id);
   const said = { own: { key: who === "own" ? "yes" : "no" }, name: { text: p.name }, org: { text: o.short } };
   if (!others.length && closesOwnAccount(o)) return { code: "close_company_first", reason: renderBi(msg("policy.onlyPerson", said)) };
@@ -1130,9 +1158,9 @@ export function seatEndBlock(st: Pick<State, "orgs" | "people"> & { shipments?: 
   return licenceEndBlock(st, p, who);
 }
 export const canRemoveOrg = (st: St, a: Actor, org: string) =>
-  isSila(st, a) && !!st.orgs[org] && !st.orgs[org].removed && ["trading", "broker", "carrier", "bank"].includes(st.orgs[org].kind);
+  staffCan(st, a, "remove") && !!st.orgs[org] && !st.orgs[org].removed && ["trading", "broker", "carrier", "bank"].includes(st.orgs[org].kind);
 /** Sila's reviewer says what a change at a government source means for Sila's own rules (ADR 0016). */
-export const canReviewRegulation = (st: St, a: Actor) => isSila(st, a);
+export const canReviewRegulation = (st: St, a: Actor) => staffCan(st, a, "approve");
 export { eblReady };
 /** The title holder may send an active eBL to a party on another platform (its own people, verified company). */
 export const canSendEblAway = (st: St, a: Actor, doc: { ebl?: { state: string; holder: string } }) =>
@@ -1210,7 +1238,7 @@ export function applicationComplete(st: Pick<State, "orgs" | "papers" | "docs">,
 export const reviewQueue = (st: Pick<State, "orgs" | "papers" | "docs" | "verifications">) =>
   st.verifications.filter((v) => v.state === "pending_review" && applicationComplete(st, v));
 /** Checking a company's paper with its issuer, on an application still to decide: Sila's reviewers. */
-export const canCheckByHand = (st: St, a: Actor, v?: Verification) => isSila(st, a) && v?.state === "pending_review";
+export const canCheckByHand = (st: St, a: Actor, v?: Verification) => staffCan(st, a, "companies") && v?.state === "pending_review";
 
 export function papersMissing(st: Pick<State, "orgs" | "papers" | "docs">, org: string): DocType[] {
   const o = st.orgs[org];

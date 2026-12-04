@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { staffWith } from "../http/staff";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import type { Pool } from "pg";
 import { z } from "zod";
@@ -131,8 +132,7 @@ export function dcsaRoutes(app: FastifyInstance, pool: Pool, config: Config, ctx
 
   /** Sila's view of the platforms it works with, and transfers waiting or stuck. */
   route("GET", "/api/dcsa/partners", async (req) => {
-    const w = await member(req);
-    if (w.viewer.kind !== "seat" || w.viewer.ws !== "admin") throw new HttpError(403, "forbidden");
+    staffWith(await member(req), ["ops"]);
     const partners = (await pool.query("select id, kind, name, platform, org, base_url as \"baseUrl\", jsonb_array_length(keys) as keys, outbound_sealed is not null as \"canCall\", inbound_key_hash is not null as \"canBeCalled\", created_at as \"at\" from dcsa_partners order by name")).rows;
     const transfers = (await pool.query("select ref, kind, payload->>'job' as job, status, attempts, last_error as \"lastError\", next_at as \"nextAt\" from outbox where kind in ('pint', 'dcsa') and status <> 'sent' order by id desc limit 100")).rows;
     return { on: !!ctx, platform: ctx?.platform ?? null, partners, transfers };
@@ -141,8 +141,7 @@ export function dcsaRoutes(app: FastifyInstance, pool: Pool, config: Config, ctx
   /** Sila sends a stuck transfer again (the eBL stayed on its way; the envelope is the same bytes). */
   route("POST", "/api/dcsa/retry", async (req) => {
     on();
-    const w = await member(req, true);
-    if (w.viewer.kind !== "seat" || w.viewer.ws !== "admin") throw new HttpError(403, "forbidden");
+    staffWith(await member(req, true), ["ops"]);
     const doc = String((req.body as { doc?: string } | undefined)?.doc ?? "");
     const r = await pool.query("update outbox set status = 'pending', next_at = now(), attempts = 0 where kind in ('pint', 'dcsa') and ref = $1 and status = 'failed'", [doc]);
     if (!r.rowCount) throw new HttpError(404, "not_found");

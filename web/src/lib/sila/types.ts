@@ -8,6 +8,12 @@ import type { MailKind } from "./mail";
 // its checklist through Sila; customs reads shared files; Sila admin keeps the rules and verifies parties.
 
 export const WORKSPACES = ["trade", "broker", "customs", "agency", "admin"] as const;
+/**
+ * What a seat at Sila's own company may do beyond seeing its workspace (the owner, 5 December: admin seats with chosen
+ * permissions, one owner who holds them all). roles.ts `permsOf` says who holds which; policy.ts `staffCan` checks one.
+ */
+export const PERMS = ["admins", "companies", "remove", "accounts", "partners", "mail", "ops", "preview", "rules", "approve"] as const;
+export type Perm = (typeof PERMS)[number];
 export type Ws = (typeof WORKSPACES)[number];
 export type OrgKind = "trading" | "broker" | "customs" | "agency" | "operator" | "carrier" | "bank";
 /** Who arranges the customs clearance, where the importer leaves it to another party (Shipment.clearance). */
@@ -185,7 +191,12 @@ export type Person = { id: string; org: string; name: Bi; role: Bi; email: strin
   /** when the last day's e-mail went */
   digestAt?: string;
   /** a request link's contact Sila knows only by e-mail: named by the name they sign with, or give at sign-up */
-  unnamed?: true };
+  unnamed?: true;
+  /** at Sila's own company: what this seat may do (none given: every permission with the admin switch on, the
+   * everyday work without it, roles.ts permsOf) */
+  perms?: Perm[];
+  /** at Sila's own company: its owner, who holds every permission and can't be removed; one at a time */
+  owner?: true };
 
 /**
  * A customs post's own settings, approved by its head (research/10 A5): how many days' notice it asks for, and which

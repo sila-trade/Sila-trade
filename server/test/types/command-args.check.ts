@@ -31,7 +31,7 @@ type Internal =
   // the bill's form sends only its editable fields (blEdits, BL_EDITABLE); the rest is the issuer's record of the bill
   | `saveBl[1].${"shipper" | "kind" | "source" | "doc" | "issuer" | "version" | "state" | "house" | "notes" | "amend" | "revise"}`
   // Sila's admin adds a person by name, e-mail, title and post; their rights are set by the company (setAccess)
-  | `addPersonAt[1].${"licence" | "admin"}`
+  | `addPersonAt[1].${"licence" | "admin" | "perms"}`
   // the server sends the due-diligence result to the rules itself (diligence.ts), not through the command endpoint
   | `diligenced[1].${"checks[].items[].doc" | "checks[].scans" | "accounts"}`
   // the rules page adds a rule by its mode, origin or goods; a rule's trigger and its being off come from the catalog

@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { CommandName } from "@core/actions";
-import { AGENCY_PATHS, BANK_ACTS, COLLECTIONS, DISPOSALS, DOC_TYPES, DUTY_BASES, ENTERED_LIMITS as L, ENTERED_MAX as M, FINANCING, GOODS_KINDS, LAYERS, LINE_MAX, MILESTONES, MODES, ORIGIN_GROUPS, OUTCOMES, PAYMENT_KINDS, RULE_OWNERS, SHORTS, WORKSPACES, type Ws } from "@core/types";
+import { AGENCY_PATHS, BANK_ACTS, COLLECTIONS, DISPOSALS, DOC_TYPES, DUTY_BASES, ENTERED_LIMITS as L, ENTERED_MAX as M, FINANCING, GOODS_KINDS, LAYERS, LINE_MAX, MILESTONES, MODES, ORIGIN_GROUPS, OUTCOMES, PAYMENT_KINDS, PERMS, RULE_OWNERS, SHORTS, WORKSPACES, type Ws } from "@core/types";
 import { DECLARED } from "./rows";
 import type { Need } from "./slice";
 import { OPERATOR } from "@core/gov";
@@ -366,7 +366,7 @@ export const TYPED = {
   // a new version of Kuwait's tariff active: the files not yet declared take it (actions.ts retariffFiles)
   retariffFiles: spec(t(), () => ({ filesWhere: [{ where: `not cancelled and decl_state not in ${DECLARED}`, params: [] }] }), { system: true }),
   changeEmail: spec(t(id, email), (a) => ({ orgs: [a[0] as string], mandatesOf: [a[0] as string], filesWhere: [{ where: "$1 = any(parties) and not cancelled", params: [a[0]] }] }), { ws: ["trade", "broker"] }),
-  addMember: spec(t(z.object({ name: text(200), email, title: text(120).optional(), admin: z.boolean().optional(), licence: text(60).optional() }).strict()), () => ({})),
+  addMember: spec(t(z.object({ name: text(200), email, title: text(120).optional(), admin: z.boolean().optional(), licence: text(60).optional(), perms: z.array(z.enum(PERMS)).max(PERMS.length).optional() }).strict()), () => ({})),
   addOrg: spec(t(z.union([
     z.object({ kind: z.literal("carrier"), name: z.object({ en: text(200), ar: text(200) }).strict(), email, country: z.string().length(2), city: text(120).optional(), modes: z.array(z.enum(MODES)).max(3).optional() }).strict(),
     z.object({ kind: z.literal("bank"), name: z.object({ en: text(200), ar: text(200) }).strict(), email, country: z.string().length(2), city: text(120).optional() }).strict(),
@@ -374,6 +374,11 @@ export const TYPED = {
   ])), (a) => { const d = a[0] as { kind: string; email: string }; return d.kind === "carrier" || d.kind === "bank" ? { partyEmails: [{ email: d.email, kind: d.kind }] } : {}; }, { ws: ["admin"] }),
   addPersonAt: spec(t(id, z.object({ name: text(200), email, title: text(120).optional(), post: id.optional() }).strict()), (a) => ({ orgs: [a[0] as string] }), { ws: ["admin"] }),
   setAccess: spec(t(id, z.object({ admin: z.boolean().optional(), licence: text(60).nullable().optional() }).strict()), () => ({})),
+  // a seat at Sila: what it may do, set by someone holding "admins"; its ownership, handed by its owner (actions.ts)
+  setPerms: spec(t(id, z.array(z.enum(PERMS)).max(PERMS.length)), () => ({}), { ws: ["admin"] }),
+  handOwnership: spec(t(id), () => ({}), { ws: ["admin"] }),
+  // the first admin named owner at a start with none (main.ts)
+  fillOwner: spec(t(id), () => ({}), { system: true }),
   removeMember: spec(t(id), () => ({})),
   // deleting one's own account: each seat it holds, its company's people loaded to keep an admin (routes/auth.ts)
   closeAccount: spec(t(), () => ({})),

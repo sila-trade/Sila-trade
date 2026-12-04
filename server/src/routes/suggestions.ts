@@ -1,4 +1,5 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
+import { staffWith } from "../http/staff";
 import type { Pool } from "pg";
 import { z } from "zod";
 import { hit, LIMITS } from "../auth/ratelimit";
@@ -40,9 +41,7 @@ export function suggestionRoutes(app: FastifyInstance, pool: Pool, config: Confi
   });
 
   const admin = async (req: FastifyRequest, write = false) => {
-    const w = await who(pool, config, req, { link: false, write });
-    if (w.kind !== "seat" || w.viewer.kind !== "seat" || w.viewer.ws !== "admin") throw new HttpError(403, "forbidden");
-    return w;
+    return staffWith(await who(pool, config, req, { link: false, write }), ["ops"]);
   };
 
   // newest first: what was sent, from where, by whom, and whether it was handled

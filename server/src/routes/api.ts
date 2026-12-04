@@ -1,4 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
+import { staffWith } from "../http/staff";
 import fs from "node:fs";
 import path from "node:path";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
@@ -122,8 +123,7 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
 
   // the customs and agency desks Sila's admin may view as their people, read-only (http/caller.ts, previewOf)
   route("GET", "/api/preview/desks", async (req) => {
-    const w = await who(pool, config, req);
-    if (w.kind !== "seat" || w.viewer.kind !== "seat" || w.viewer.ws !== "admin") throw new HttpError(403, "sila_admins_only");
+    staffWith(await who(pool, config, req), ["preview"], "sila_admins_only");
     const rows = (await pool.query<{ p: Person; o: Org }>(
       `select p.data as p, o.data as o from people p join orgs o on o.id = p.org
         where not p."left" and o.data->>'kind' in ('customs', 'agency') order by o.id, p.id`)).rows;
@@ -136,8 +136,7 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
   // Sila's admin takes companies out for good, test companies made up on a deployment with real ones
   // (ops/remove-companies.ts): `preview` says what would go and changes nothing
   route("POST", "/api/admin/companies/remove", async (req) => {
-    const w = await who(pool, config, req, { write: true });
-    if (w.kind !== "seat" || w.viewer.kind !== "seat" || w.viewer.ws !== "admin") throw new HttpError(403, "sila_admins_only");
+    const w = staffWith(await who(pool, config, req, { write: true }), ["remove"], "sila_admins_only");
     const b = z.object({ orgs: z.array(z.string().max(60)).min(1).max(100), preview: z.boolean() }).strict().safeParse(req.body);
     if (!b.success) throw new HttpError(422, "invalid");
     const r = await removeCompanies(pool, config, { orgs: b.data.orgs, by: w.caller.actor, preview: b.data.preview || undefined });
@@ -155,8 +154,7 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
   // Sila's admin deletes someone's account at their request (auth/account-deletion.ts): every seat the account holds,
   // or the one seat of someone invited who never signed in
   route("POST", "/api/admin/people/delete", async (req) => {
-    const w = await who(pool, config, req, { write: true });
-    if (w.kind !== "seat" || w.viewer.kind !== "seat" || w.viewer.ws !== "admin" || w.caller.kind !== "seat") throw new HttpError(403, "sila_admins_only");
+    const w = staffWith(await who(pool, config, req, { write: true }), ["accounts"], "sila_admins_only");
     const b = z.object({ person: z.string().max(60), reason: z.string().trim().min(1).max(500) }).strict().safeParse(req.body);
     if (!b.success) throw new HttpError(422, "invalid");
     const p = (await pool.query<{ user_id: string | null }>(`select user_id from people where id = $1 and not "left"`, [b.data.person])).rows[0];
@@ -170,8 +168,7 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
   // Sila's admin finds again the companies each company worked with on files since deleted or cleared
   // (ops/restore-partners.ts), each change recorded in the ledger: `preview` says what would be added and changes nothing
   route("POST", "/api/admin/partners/restore", async (req) => {
-    const w = await who(pool, config, req, { write: true });
-    if (w.kind !== "seat" || w.viewer.kind !== "seat" || w.viewer.ws !== "admin") throw new HttpError(403, "sila_admins_only");
+    const w = staffWith(await who(pool, config, req, { write: true }), ["partners"], "sila_admins_only");
     const b = z.object({ preview: z.boolean() }).strict().safeParse(req.body);
     if (!b.success) throw new HttpError(422, "invalid");
     const r = await restorePartners(pool, { by: w.caller.actor, preview: b.data.preview || undefined });

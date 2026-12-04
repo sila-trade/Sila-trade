@@ -1368,6 +1368,23 @@ export const MESSAGES = {
   "audit.removePersonAt.1": { en: "Removed {p} access at {o}", ar: "ألغى صلاحية {p} في {o}", p: { p: "text", o: "org" } },
   "audit.setAccess.4": { en: "Added {p} broker licence {licence}", ar: "أضاف رخصة {p} للتخليص الجمركي {licence}", p: { p: "text", licence: "code" } },
   "audit.removeMember.1": { en: "Removed {p} access", ar: "ألغى صلاحية {p}", p: { p: "text" } },
+  // ---------------------------------------------------------------- the seats at Sila and their permissions (roles.ts permsOf)
+  "perm.name": {
+    en: "{perm, select, admins {Manage admins} companies {Verify companies} remove {Suspend and remove companies} accounts {Delete accounts} partners {Restore partners} mail {Sila's e-mail} ops {Operations} preview {Preview desks} rules {Edit rules} other {Approve rule and ban changes}}",
+    ar: "{perm, select, admins {إدارة المسؤولين} companies {توثيق الشركات} remove {تعليق الشركات وإزالتها} accounts {حذف الحسابات} partners {استعادة الشركاء} mail {بريد صلة} ops {العمليات} preview {معاينة المكاتب} rules {تعديل القواعد} other {اعتماد تغييرات القواعد والحظر}}",
+    p: { perm: "key" } },
+  "perm.can": {
+    en: "{perm, select, admins {Adds, changes and removes Sila's seats and their permissions} companies {Verifies companies, adds them and their people, corrects their details, and reviews due diligence and monitoring} remove {Suspends, reinstates and removes companies for good} accounts {Deletes a person's account at their request} partners {Restores the companies each company worked with} mail {Reads the e-mails Sila sent and connects the account it sends from} ops {Sees operations, the ledger, screening, the reader and suggestions} preview {Views a customs or agency desk as its officers see it, read-only} rules {Adds document rules and switches them on and off} other {Decides what the law watcher found, and records bans and their lifting}}",
+    ar: "{perm, select, admins {يضيف مقاعد صلة وصلاحياتها ويغيّرها ويزيلها} companies {يوثّق الشركات ويضيفها هي وأشخاصها ويصحّح بياناتها ويراجع نتائج العناية الواجبة والرقابة} remove {يعلّق الشركات ويعيد تفعيلها ويزيلها نهائياً} accounts {يحذف حساب الشخص بناءً على طلبه} partners {يعيد الشركات التي تعاملت معها كل شركة} mail {يطّلع على الرسائل التي أرسلتها صلة ويربط الحساب الذي ترسل منه} ops {يطّلع على العمليات والسجل والفحص والقارئ والاقتراحات} preview {يعرض مكتب الجمارك أو الجهة كما يراه موظفوها للاطلاع فقط} rules {يضيف قواعد المستندات ويفعّلها ويوقفها} other {يبتّ فيما وجده رصد التشريعات ويسجّل الحظر ورفعه}}",
+    p: { perm: "key" } },
+  "perm.owner": { en: "Owner", ar: "المالك" },
+  "refuse.noPermission": { en: "This needs the “{perm}” permission at Sila", ar: "يتطلب هذا صلاحية «{perm}» في صلة", p: { perm: "msg" } },
+  "refuse.ownerStays": { en: "Sila's owner holds every permission and stays: hand ownership to someone else first", ar: "يملك مالك صلة كل الصلاحيات ويبقى: انقلوا الملكية إلى غيره أولاً" },
+  "refuse.beyondYours": { en: "You give and take only the permissions you hold yourself", ar: "تمنحون وتسحبون الصلاحيات التي تملكونها أنتم فقط" },
+  "refuse.ownerOnly": { en: "Only Sila's owner hands its ownership over, to someone at Sila who has signed in", ar: "لا ينقل ملكية صلة إلا مالكها، إلى شخص في صلة سبق أن سجّل الدخول" },
+  "audit.setPerms": { en: "{name}'s permissions at Sila: {none, select, yes {none} other {{perms}}}", ar: "صلاحيات {name} في صلة: {none, select, yes {لا شيء} other {{perms}}}", p: { name: "text", none: "key", perms: "list" } },
+  "audit.ownerHanded": { en: "Handed Sila's ownership to {name}", ar: "نقل ملكية صلة إلى {name}", p: { name: "text" } },
+  "audit.ownerFirst": { en: "{name} is Sila's owner, as its first admin", ar: "{name} مالك صلة بصفته أول مسؤول فيها", p: { name: "text" } },
   "audit.deleteAccountOf.1": { en: "Deleted {p} account at {o}: {why}", ar: "حذف حساب {p} في {o}: {why}", p: { p: "text", o: "org", why: "code" } },
   "audit.askDocuments.1": { en: "Asked for {items} on {id}", ar: "طلب {items} في {id}", p: { items: "list", id: "code" } },
   "history.passOn.1": { en: "{actor} asked {to} for {theirs}", ar: "طلب {actor} من {to} {theirs}", p: { actor: "org", to: "org", theirs: "list" } },

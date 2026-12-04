@@ -11,7 +11,7 @@ import type { Bi } from "../../../web/src/lib/i18n";
 import { readApiKey } from "../auth/apikeys";
 import { sha256hex, safeEqual } from "../auth/crypto";
 import { hit, LIMITS, within } from "../auth/ratelimit";
-import { ownSeat, sandboxOn, silaAdminSeat } from "../auth/sandbox";
+import { ownSeat, sandboxOn, silaAdminSeat, silaSeatWith } from "../auth/sandbox";
 import { COOKIE, csrfFor, readSession, type Session } from "../auth/sessions";
 import type { Config } from "../config";
 import { HttpError, type Caller } from "../core/execute";
@@ -156,7 +156,8 @@ const previewed = new Set<string>();
 /** A real officer's desk, as they see it, for Sila's admin: nothing written from it. */
 async function previewOf(pool: Pool, session: Session, target: string, write: boolean): Promise<Who> {
   if (write) throw new HttpError(403, "preview_read_only");
-  const admin = await silaAdminSeat(pool, session.userId);
+  // (someone at Sila holding the permission to preview desks: SEC-02)
+  const admin = await silaSeatWith(pool, session.userId, "preview");
   if (!admin) throw new HttpError(403, "sila_admins_only");
   const r = (await pool.query<{ p: Person; o: Org }>(
     `select p.data as p, o.data as o from people p join orgs o on o.id = p.org

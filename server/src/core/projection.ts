@@ -233,6 +233,8 @@ async function project(q: Q, v: Viewer, reach: Reach = {}): Promise<State> {
     st.messages = await recent("messages", MESSAGES, [v.org, v.person]);
     // the e-mails Sila sent this company; what it sent another company (a request, a message's copy) is theirs alone
     st.mails = admin ? await recent("mails", "true", []) : await recent("mails", "to_org = $1", [v.org]);
+    // (Sila's staff see that a company's e-mail went, never the link in it: SEC-03)
+    if (admin) st.mails = st.mails.map((m) => (m.to === v.org || !m.token ? m : { ...m, token: undefined }));
     st.audit = admin ? await recent("audit", "true", [])
       : v.ws === "customs" ? await recent("audit", "ws = 'customs' and ($1::text is null or post = $1)", [v.post ?? null])
         : await recent("audit", "org = $1", [v.org]);
@@ -318,8 +320,10 @@ async function project(q: Q, v: Viewer, reach: Reach = {}): Promise<State> {
     const names = people.filter((p) => p.org === v.org).map((p) => `${p.name.en} (`);
     st.audit = st.audit.filter((e) => !e.who.en.includes(" (") || names.some((x) => e.who.en.startsWith(x)));
   }
-  // a request link is between the company that sent it and the one it is for: nobody else on the file holds it
-  st.requests = st.requests.map((r) => (admin || r.from === v.org || r.to === v.org ? r : { ...r, token: "" }));
+  // a request link is between the company that sent it and the one it is for: nobody else on the file holds it, Sila's
+  // staff neither (they support a party from the desk preview and the history, never by acting through its link: audit
+  // SEC-03)
+  st.requests = st.requests.map((r) => (r.from === v.org || r.to === v.org ? r : { ...r, token: "" }));
   // UN Comtrade's benchmarks for the products and origins on the goods lines in view, and each product from every country:
   // customs' alone, so a trader never sees the reference prices its values are compared with
   const keys = new Set<string>();

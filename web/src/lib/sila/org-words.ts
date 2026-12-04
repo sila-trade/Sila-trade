@@ -3,7 +3,8 @@ import { type Bi, listIn } from "../i18n";
 import { regimeOf } from "./agency";
 import { POSTS } from "./catalog";
 import { PARTY, roleOf } from "./parties";
-import type { Me, State } from "./types";
+import type { Me, Perm, State } from "./types";
+import { permsOf } from "./roles";
 import { CONTACT } from "./home";
 
 // What registering, joining and running a team say (register, accept, join, join-link, team, close-account,
@@ -126,3 +127,13 @@ export function seatWords(me: Pick<Me, "ws" | "org" | "person">): Bi {
     : me.ws === "trade" ? (() => { const r = roleOf(me.org); return r ? PARTY[r].name : b("", ""); })()
     : b("Platform operator", "مشغّل المنصة");
 }
+
+// Sila's own seats and their permissions (roles.ts permsOf)
+/** A permission: its name, and what it allows. */
+export const permWords = (perm: Perm): { name: Bi; can: Bi } =>
+  ({ name: renderBi(msg("perm.name", { perm: { key: perm } })), can: renderBi(msg("perm.can", { perm: { key: perm } })) });
+/** The permissions a seat at Sila holds, named, as the team lists them. */
+export const heldWords = (st: Pick<State, "orgs" | "people">, person: string): Bi[] =>
+  permsOf(st.people[person], st.orgs[st.people[person]?.org ?? ""]?.kind).map((x) => permWords(x).name);
+/** "Owner" beside Sila's owner. */
+export const ownerWords = (): Bi => renderBi(msg("perm.owner"));

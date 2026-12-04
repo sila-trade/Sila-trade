@@ -115,6 +115,7 @@ export const SHELL_NAV_UI = {
   sentAndReceived: b("Sent and received", "المرسلة والمستلمة"),
   shipments: b("Shipments", "الشحنات"),
   startOver: b("Start over", "البدء من جديد"),
+  silaTeam: b("Sila's team", "فريق صلة"),
   suggestions: b("Suggestions", "الاقتراحات"),
   team: b("Team", "الفريق"),
   trust: b("Trust", "الثقة"),

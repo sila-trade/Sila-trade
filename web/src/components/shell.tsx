@@ -37,7 +37,7 @@ import type { Words } from "@/lib/sila/plan";
 import { liveFiles, needsYou } from "./sila/overview";
 import { requestsOf, shipmentsAskedOf, toAppointAlone } from "./sila/appoint";
 import { FinishRegistering } from "./sila/finish-registering";
-import { atCustoms, awaitsVerification, papersMissing, registersPapers, reviewQueue } from "@/lib/sila/policy";
+import { atCustoms, awaitsVerification, papersMissing, registersPapers, reviewQueue, staffCan } from "@/lib/sila/policy";
 import { seatWords } from "@/lib/sila/org-words";
 import { cx, useFocusTrap } from "./ui";
 import { PERIODS } from "@/lib/sila/periods";
@@ -131,15 +131,17 @@ const NAV: Record<Ws, Group[]> = {
       ...(LIVE ? [{ href: "/admin/suggestions", label: SHELL_NAV_UI.suggestions, icon: Lightbulb }] : []),
     ] },
     { title: SHELL_NAV_UI.platform, items: [
-      ...(LIVE ? [{ href: "/admin/health", label: SHELL_NAV_UI.platformHealth, icon: Activity }] : []),
+      ...(LIVE ? [{ href: "/admin/health", label: SHELL_NAV_UI.platformHealth, icon: Activity, show: (me: Me) => staffCan(me.st, me.actor, "ops") }] : []),
       { href: "/admin/rules", label: SHELL_NAV_UI.documentRules, icon: Files, count: (me) => (me.st.regChanges ?? []).filter((c) => c.state === "open").length },
       // how well Sila reads each type of document onto senders' forms
       { href: "/admin/reviews", label: SHELL_NAV_UI.autofill, icon: ListChecks },
       // customs and the agencies as their officers see Sila, read-only (live/preview.ts)
-      ...(LIVE ? [{ href: "/admin/desks", label: agenciesOn() ? SHELL_NAV_UI.customsAndAgencies : SHELL_NAV_UI.customsDesks, icon: Landmark }] : []),
+      ...(LIVE ? [{ href: "/admin/desks", label: agenciesOn() ? SHELL_NAV_UI.customsAndAgencies : SHELL_NAV_UI.customsDesks, icon: Landmark, show: (me: Me) => staffCan(me.st, me.actor, "preview") }] : []),
+      // Sila's own seats and their permissions (sila-team.tsx)
+      { href: "/admin/team", label: SHELL_NAV_UI.silaTeam, icon: Users },
       { href: "/admin/audit", label: SHELL_NAV_UI.auditLog, icon: Archive },
       // live, only a sandbox starts over (by clearing its files)
-      { href: "/admin/reset", label: SHELL_NAV_UI.startOver, icon: RotateCcw, show: () => !LIVE || inSandbox() },
+      { href: "/admin/reset", label: SHELL_NAV_UI.startOver, icon: RotateCcw, show: (me: Me) => (!LIVE || inSandbox()) && staffCan(me.st, me.actor, "ops") },
     ] },
   ],
 };

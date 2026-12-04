@@ -25,6 +25,7 @@ import { relockGmail } from "./mail/gmail";
 import { anchoringFrom, anchorPending } from "./ledger/anchor";
 import { chainFrom, chainRound, recordRound, recordsFrom } from "./chain/chain";
 import { buildBatch } from "./ledger/batch";
+import { ensureOwner } from "./ops/owner";
 import { ensureGenesis } from "./ledger/genesis";
 import { checkSources, regulationFrom, waitingFor, watchingEvery } from "./regulation/watch";
 import { diligenceDue, diligenceFrom } from "./diligence/diligence";
@@ -66,6 +67,11 @@ await ensureGenesis(pool);
   if (k.wrongKey) { console.error(keysMessage(k)); await close(); process.exit(78); }
   if (k.files.lost || k.links.lost) console.warn(`keys: ${k.files.lost} document${k.files.lost === 1 ? "" : "s"} and ${k.links.lost} request link${k.links.lost === 1 ? "" : "s"} (of those checked) open under no key Sila holds`);
   if (config.APP_SECRET_PREVIOUS && !k.links.previousOnly) console.log("keys: no request link checked still needs APP_SECRET_PREVIOUS (the start's moves below finish the rest)");
+}
+// Sila's owner: its first admin on a deployment from before there were permissions (ops/owner.ts)
+{
+  const named = await ensureOwner(pool);
+  if (named) console.log(`owner: ${named}, Sila's first admin, now holds every permission and can't be removed`);
 }
 // the tariff the rules read is the active version in the reference tables too
 const tariff = await importTariff(pool, tariffPath(config.TARIFF_FILE));

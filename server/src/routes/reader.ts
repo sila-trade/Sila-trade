@@ -1,4 +1,5 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
+import { staffWith } from "../http/staff";
 import type { Pool } from "pg";
 import { z } from "zod";
 import { DOC_TYPES, type DocType } from "@core/types";
@@ -18,9 +19,7 @@ export function readerRoutes(app: FastifyInstance, pool: Pool, config: Config, r
   const route = (method: "GET" | "POST", url: string, handler: (req: FastifyRequest, reply: FastifyReply) => Promise<unknown>) =>
     app.route({ method, url, handler: async (req, reply) => { try { return await handler(req, reply); } catch (e) { return sendError(reply, e); } } });
   const admin = async (req: FastifyRequest, write = false) => {
-    const w = await who(pool, config, req, { write, link: false });
-    if (w.viewer.kind !== "seat" || w.viewer.ws !== "admin") throw new HttpError(403, "forbidden");
-    return w;
+    return staffWith(await who(pool, config, req, { write, link: false }), ["ops"]);
   };
 
   route("POST", "/api/reader/read", async (req) => {

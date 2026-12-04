@@ -1,5 +1,6 @@
 import type { Bi } from "../i18n";
-import type { Me, Person, State, Ws } from "./types";
+import type { Me, Perm, Person, State, Ws } from "./types";
+import { PERMS } from "./types";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
@@ -35,6 +36,23 @@ export const ACCESS: Record<Ws, Access> = {
 };
 
 export const isAdmin = (p?: Person) => !!p && !!p.admin && !p.left;
+
+/** What a seat at Sila with no list of its own does: what Sila's staff did before there were permissions. */
+const EVERYDAY: readonly Perm[] = ["companies", "rules"];
+/**
+ * The permissions a person holds: none outside Sila's own company, or once they've left. Sila's owner holds every one;
+ * a seat with a list holds that list; one without (from before there were permissions) every one with the admin switch
+ * on, the everyday work without it (verifying companies and keeping the document rules).
+ */
+export function permsOf(p: Person | undefined, orgKind: string | undefined): Perm[] {
+  if (!p || p.left || orgKind !== "operator") return [];
+  if (p.owner) return [...PERMS];
+  if (p.perms) return PERMS.filter((x) => p.perms!.includes(x));
+  return p.admin ? [...PERMS] : [...EVERYDAY];
+}
+/** Sila's owner: the one seat at its own company marked so, still there. */
+export const silaOwner = (st: Pick<State, "people" | "orgs">) =>
+  Object.values(st.people).find((p) => p.owner && !p.left && st.orgs[p.org]?.kind === "operator");
 /** Approves declarations: holds a licence Sila has checked. */
 export const isLicensed = (p?: Person) => !!p && !!p.licence && !p.checking && !p.left;
 

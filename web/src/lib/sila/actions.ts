@@ -24,19 +24,19 @@ import { PERIODS } from "./periods";
 import { actName, actTo, advancePending, chargesOnImporter, shortAdviceOk, maturityFrom, adviceTotal, againstTerms, askedNow, awaitingOriginals, BANK_DOCS, bankCalls, bankSetDocs, BEFORE_PAYMENT, collectionDue, creditAsks, creditConfirmed, creditOf, DISPOSAL, docsWithBank, dueFrom, eblWithPresentation, eucp, goodsInstructionWhat, heldBack, heldForAdvance, heldForCredit, heldForProforma, heldOn, importerAsk, inDue, instructionWhat, maturityDiffers, maturityOf, nextActs, notForBank, presentationDue, presentBy, proformaPending, protestOnReturn, refIn, returnFreeFrom, shortDue, shortList, shortOwed, titleNextNow, UNPAID_WAIT_DAYS, unpaidAdvice, unpaidCalls, unpaidInstruction } from "./bank";
 import { bankEmailDomain, kwBank } from "./banks";
 import { type BriefFigures, monthName } from "./brief";
-import { isAdmin, isLicensed } from "./roles";
+import { isAdmin, isLicensed, silaOwner, permsOf } from "./roles";
 import { sendsFor, addsFor, approveBlockers, fileBlockers, outcomeBlockers, prepareBlockers, submitBlockers } from "./procedure";
 import { flag, need, needNone, Refused, type Blocker } from "./refuse";
-import { bankActFrom, exemptionFrom, bankKeepsGoods, instructsBankOnGoods, bankCredit, fromBank, namesCompany, issuesTheBill, checksDraftBill, asksBillAmendment, isFileBroker, takesBack, isTeamAdmin, onTeam, changesAccess, headsPost, confirmsReading, verifiedAsSupplier, actsAsImporter, actsAsSeller, ownsBill, issuesEbl, canSendOriginals, appointsBroker, invitesBroker, invitesClients, canSetMandateSharing, canEndMandate, canShareAsk, canWithdrawAsk, canSendDoc, messageable, canWithdrawBlAmendment, askRefusal, canUndoReview, shareTargets, canAskDocument, canAddSupplier, canChooseSender, senderChoosable, canAskFinancing, canAnswerFinancing, canRecordSale, saleBeforeRelease, canHandOver, handTargets, canReleaseByTelex, canSetCarriage, bankJoined, creditsToDraw, remindable, canRecordGuarantee, canAskAnotherBank, canReturnGuarantee, canReturnGuaranteeToBank, canCancelGuarantee, canReceiveBills, canRecordDutyExempt, exemptLines, canReturnOriginals, canRecordAfterFiling, canConfirmPayment, canMarkPaid, canConfirmPriceChange, releaseDue, goodsHere, takesDelivery, canOpenAsked, canSendAdvice, canSendSetOriginals, canReceiveOriginals, unpaidEnded, byLink, agencySees, onBanksSide, canPlanAgency, canRecordSamples, canRecordResults, ofAgency, amends, atCustoms, eblReady, isLive, canNameForwarder, canAskForOrder, canAddOrg, claimsAccount, canClearFiles, canRecordExemption, canRemoveOrg, canRemovePersonAt, canRenamePersonAt, canCloseCompany, seatEndBlock, canReplace, canSetDistribution, canDelete, leftFile, applicationComplete, canCheckByHand, canAddPersonAt, canChangeEmail, canAnswerAppointment, canAnswerShipment, canKeepPapers, canSetContact, canSetCustomsCode, canSetOwnEmail, canMakeBankSet, papersMissing, canAddToCorrection, canAnswerBrokerAsk, canAskImporter, canAskSellerFor, canReturn, canReviewRegulation, canSendEblAway, canAnswerSurrender, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canNameSellerBank, canTransferEbl, canPresentSet, canPresentNow, canActOnSet, canAnswerAmendment, canAnswerWaiver, canAnswerPresentation, canDeclineCredit, canAcceptOrder, canDeclineOrder, canAnswerOrderChange, canWithdrawOrderChange, canAnswerCollection, canReleaseGoods, billNotHeld, canReplyQuestion, canPassOn, awaitsVerification, givesPapers, canSetCollectionTerms, canInstructCollection, canDeclineAmendment, declinableAs, bankHolds, creditStands, canSendCreditCancel, canAnswerCreditCancel, canRecordCreditCancel, canRecordBankReleaseFromNotice, canSetBackstop, canRecordStep, canAddInvoice, canDropInvoice, canNameBroker, canOpenJoinLink, canCloseJoinLink, canDecideJoin, joinLinkOpen, sendRecipients, canReclassify, holdsEbl } from "./policy";
+import { bankActFrom, exemptionFrom, bankKeepsGoods, instructsBankOnGoods, bankCredit, fromBank, namesCompany, issuesTheBill, checksDraftBill, asksBillAmendment, isFileBroker, takesBack, isTeamAdmin, onTeam, changesAccess, headsPost, confirmsReading, verifiedAsSupplier, actsAsImporter, actsAsSeller, ownsBill, issuesEbl, canSendOriginals, appointsBroker, invitesBroker, invitesClients, canSetMandateSharing, canEndMandate, canShareAsk, canWithdrawAsk, canSendDoc, messageable, canWithdrawBlAmendment, askRefusal, canUndoReview, shareTargets, canAskDocument, canAddSupplier, canChooseSender, senderChoosable, canAskFinancing, canAnswerFinancing, canRecordSale, saleBeforeRelease, canHandOver, handTargets, canReleaseByTelex, canSetCarriage, bankJoined, creditsToDraw, remindable, canRecordGuarantee, canAskAnotherBank, canReturnGuarantee, canReturnGuaranteeToBank, canCancelGuarantee, canReceiveBills, canRecordDutyExempt, exemptLines, canReturnOriginals, canRecordAfterFiling, canConfirmPayment, canMarkPaid, canConfirmPriceChange, releaseDue, goodsHere, takesDelivery, canOpenAsked, canSendAdvice, canSendSetOriginals, canReceiveOriginals, unpaidEnded, byLink, agencySees, onBanksSide, canPlanAgency, canRecordSamples, canRecordResults, ofAgency, amends, atCustoms, eblReady, isLive, canNameForwarder, canAskForOrder, canAddOrg, claimsAccount, canClearFiles, canRecordExemption, canRemoveOrg, canRemovePersonAt, canRenamePersonAt, canCloseCompany, seatEndBlock, canReplace, canSetDistribution, canDelete, leftFile, applicationComplete, canCheckByHand, canAddPersonAt, canChangeEmail, canAnswerAppointment, canAnswerShipment, canKeepPapers, canSetContact, canSetCustomsCode, canSetOwnEmail, canMakeBankSet, papersMissing, canAddToCorrection, canAnswerBrokerAsk, canAskImporter, canAskSellerFor, canReturn, canReviewRegulation, canSendEblAway, canAnswerSurrender, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canNameSellerBank, canTransferEbl, canPresentSet, canPresentNow, canActOnSet, canAnswerAmendment, canAnswerWaiver, canAnswerPresentation, canDeclineCredit, canAcceptOrder, canDeclineOrder, canAnswerOrderChange, canWithdrawOrderChange, canAnswerCollection, canReleaseGoods, billNotHeld, canReplyQuestion, canPassOn, awaitsVerification, givesPapers, canSetCollectionTerms, canInstructCollection, canDeclineAmendment, declinableAs, bankHolds, creditStands, canSendCreditCancel, canAnswerCreditCancel, canRecordCreditCancel, canRecordBankReleaseFromNotice, canSetBackstop, canRecordStep, canAddInvoice, canDropInvoice, canNameBroker, canOpenJoinLink, canCloseJoinLink, canDecideJoin, joinLinkOpen, sendRecipients, canReclassify, holdsEbl, staffCan, changesSilaSeat, canHandOwnership, othersSeat, firstOwnerAt } from "./policy";
 import { acceptRulebook, byHand, entitledHolder, NAMES_SIGNERS, rulebookAccepted, namedAs, partAr, surrenderee, validBic, validCarrierCode, validLei } from "./parties";
 import { BANK_PAPERS, bankAtWork, bankSpace, commercialSet, CUSTOMS, docsOn, inForce, needsDoc, releasePlan, seesChecklist, seesDoc, toRelease, usersOf, getsLater } from "./view";
 import type { MailKind } from "./mail";
-import { financeable, throughBanks, DUTY_BASES, MODES, SHORTS } from "./types";
+import { financeable, throughBanks, DUTY_BASES, MODES, PERMS, SHORTS } from "./types";
 import { DUTY_BASIS, RETURNED } from "./exemptions";
 import { checkLabel } from "./monitoring";
 import { endingOf, type Recorded, recordable } from "./ending";
 import { originalsFor, originalsOwed, originalsSentBy, originalsWhat, originalsWhatList, certsToBank, sentSet } from "./originals";
-import type { Request, DutyBasis, AgencyPath, BankActKind, Financing, BankSet, BlForm, ClearanceBy, Disposal, DdCheck, DdKey, KybGiven, BlKind, ChecklistItem, Doc, DocFile, DocType, Ebl, EblElsewhere, EblStep, Goods, Org, KybCheck, KybKey, Line, Measure, Message, Mode, Notice, OtherPlatformParty, Outcome, Question, PaperFinding, Payment, Person, RegChange, Rule, SanctionMatch, Shipment, State, Verification, Ws, Collection, CollectionInstruction, Short, UnpaidInstruction, OrderTerms } from "./types";
+import type { Request, DutyBasis, AgencyPath, BankActKind, Financing, BankSet, BlForm, ClearanceBy, Disposal, DdCheck, DdKey, KybGiven, BlKind, ChecklistItem, Doc, DocFile, DocType, Ebl, EblElsewhere, EblStep, Goods, Org, KybCheck, KybKey, Line, Measure, Message, Mode, Notice, OtherPlatformParty, Outcome, Perm, Question, PaperFinding, Payment, Person, RegChange, Rule, SanctionMatch, Shipment, State, Verification, Ws, Collection, CollectionInstruction, Short, UnpaidInstruction, OrderTerms } from "./types";
 import { fileLine, fileTitle, readyTitle } from "./titles";
 import { countOf, counted, fragment, isMessage, type Msg, type MsgCtx, msg, type Ref, type RefOf, renderBi, type Words, wordsOf, edged } from "./msg";
 import { flagsFor } from "./open";
@@ -697,6 +697,11 @@ function tell<K extends EventKey>(st: State, key: K, x: Parameters<(typeof EVENT
 const ONE_EMAIL = /^[^\s@,;<>"()]+@[^\s@,;<>"()]+\.[^\s@,;<>"()]+$/;
 /** A flag said by a message of the catalogue, its values typed. */
 const flagSaid = (code: string, m: Msg, ctx: MsgCtx = {}): Blocker => { const r = renderBi(m, ctx); return flag(code, r.en, r.ar); };
+/** Refused unless the actor holds the permission at Sila (roles.ts permsOf), naming it. */
+function needPerm(st: State, a: Actor, perm: Perm) {
+  // (someone outside Sila is refused as before, "not_sila"; someone at Sila without it, "no_permission")
+  needSaid(staffCan(st, a, perm), isSila(st, a) ? "no_permission" : "not_sila", msg("refuse.noPermission", { perm: { msg: msg("perm.name", { perm: { key: perm } }) } }));
+}
 /** A refusal said by a message of the catalogue, its values typed: rendered only when it refuses. */
 function needSaid(ok: unknown, code: string, m: Msg, ctx: MsgCtx = {}): asserts ok {
   if (!ok) throw new Refused(code, renderBi(m, ctx));
@@ -5958,7 +5963,9 @@ export function registerCompany(st: State, _a: Actor | null, r: Registration, in
 
 // ------------------------------------------------------------------ teams
 
-export type NewMember = { name: string; email: string; title?: string; admin?: boolean; licence?: string };
+export type NewMember = { name: string; email: string; title?: string; admin?: boolean; licence?: string;
+  /** at Sila: what the new seat may do, each held by whoever adds it (none: nothing beyond seeing the workspace) */
+  perms?: Perm[] };
 
 /** Sila checks a broker's own licence with customs before they can approve declarations. */
 function checkLicence(st: State, p: Person) {
@@ -5998,7 +6005,11 @@ export function addMember(st: State, a: Actor, m: NewMember): string | undefined
   {
     const by = st.people[a.person];
     const ws = wsOf(st, a.org);
+    if (ws === "admin") needPerm(st, a, "admins");
     need(isTeamAdmin(st, a), "not_admin", "Only an admin of the company changes its team", "لا يغيّر فريق الشركة إلا مسؤولها");
+    // (at Sila, the seat gets the permissions it is given, each one its adder holds: the owner, 5 December)
+    const perms = ws === "admin" ? PERMS.filter((x) => m.perms?.includes(x)) : undefined;
+    needSaid(!perms || perms.every((x) => staffCan(st, a, x)), "beyond_yours", msg("refuse.beyondYours"));
     const email = m.email.trim().toLowerCase();
     need(!Object.values(st.people).some((x) => x.org === a.org && !x.left && x.email?.trim().toLowerCase() === email), "already_on_team", "Someone on the team already has this e-mail", "لدى أحد أعضاء الفريق هذا البريد بالفعل");
     const name = { en: m.name.trim(), ar: m.name.trim() };
@@ -6006,10 +6017,11 @@ export function addMember(st: State, a: Actor, m: NewMember): string | undefined
     const title = m.title?.trim();
     const p: Person = { id, org: a.org, name, email: m.email.trim(), invited: now(),
       role: title ? { en: title, ar: title } : ws === "customs" && by.post ? fragment(msg("people.customsRole", { head: { key: "no" }, post: { text: POSTS[by.post].name } })) : b("", ""),
-      admin: ws === "customs" ? undefined : m.admin || undefined, licence, post: ws === "customs" ? by.post : undefined };
+      admin: ws === "customs" ? undefined : perms ? perms.includes("admins") || undefined : m.admin || undefined, licence, post: ws === "customs" ? by.post : undefined, ...(perms ? { perms } : {}) };
     st.people[id] = p;
     if (licence) checkLicence(st, p);
     audit(st, a, ws, renderBi(msg("audit.addMember.1", { name: { text: name }, email: { code: `${p.email}` } })), p.post);
+    if (perms) auditPerms(st, a, p);
   }
   return id;
 }
@@ -6200,6 +6212,11 @@ export function addOrg(st: State, a: Actor, d: NewOrg): string | undefined {
 export function setAccess(st: State, a: Actor, personId: string, change: { admin?: boolean; licence?: string | null }) {
   const p = st.people[personId];
   const ws = wsOf(st, a.org);
+  // (at Sila, the admin switch is the permission to manage admins, set with the others)
+  if (ws === "admin") {
+    if (change.admin !== undefined) setPerms(st, a, personId, change.admin ? [...permsOf(p, "operator"), "admins"] : permsOf(p, "operator").filter((x) => x !== "admins"));
+    return;
+  }
   need(isTeamAdmin(st, a), "not_admin", "Only an admin of the company changes its team", "لا يغيّر فريق الشركة إلا مسؤولها");
   need(onTeam(st, a, personId), "not_colleague", "That person isn't on your team", "هذا الشخص ليس في فريقكم");
   need(changesAccess(st, a, personId), "own_access", "Admins change others' access, not their own", "يغيّر المسؤول صلاحيات غيره لا صلاحياته");
@@ -6220,6 +6237,7 @@ export function setAccess(st: State, a: Actor, personId: string, change: { admin
 export function removeMember(st: State, a: Actor, personId: string) {
   const by = st.people[a.person], p = st.people[personId];
   const ws = wsOf(st, a.org);
+  if (ws === "admin") silaSeatChange(st, a, personId);
   need(isTeamAdmin(st, a), "not_admin", "Only an admin of the company changes its team", "لا يغيّر فريق الشركة إلا مسؤولها");
   need(onTeam(st, a, personId), "not_colleague", "That person isn't on your team", "هذا الشخص ليس في فريقكم");
   need(changesAccess(st, a, personId), "own_access", "Admins change others' access, not their own", "يغيّر المسؤول صلاحيات غيره لا صلاحياته");
@@ -6228,6 +6246,67 @@ export function removeMember(st: State, a: Actor, personId: string) {
   leavesBehind(st, p, "theirs");
   seatEnds(st, p);
   audit(st, a, ws, renderBi(msg("audit.removeMember.1", { p: { text: p.name, owns: true } })), p.post);
+}
+
+/**
+ * A seat at Sila changed by someone else there: they hold "admins", it is a colleague's (never their own), not the
+ * owner's, and holds no permission they don't (policy.ts changesSilaSeat), each refusal said.
+ */
+function silaSeatChange(st: State, a: Actor, personId: string) {
+  needPerm(st, a, "admins");
+  const p = st.people[personId];
+  need(onTeam(st, a, personId), "not_colleague", "That person isn't on your team", "هذا الشخص ليس في فريقكم");
+  need(othersSeat(a, personId), "own_access", "Admins change others' access, not their own", "يغيّر المسؤول صلاحيات غيره لا صلاحياته");
+  needSaid(!p.owner, "owner_stays", msg("refuse.ownerStays"));
+  needSaid(changesSilaSeat(st, a, personId), "beyond_yours", msg("refuse.beyondYours"));
+}
+/** The history line saying a seat's permissions at Sila, each named. */
+function auditPerms(st: State, a: Actor, p: Person) {
+  const has = permsOf(p, "operator");
+  audit(st, a, "admin", renderBi(msg("audit.setPerms", { name: { text: p.name }, none: { key: has.length ? "no" : "yes" }, perms: { list: has.map((x) => ({ msg: msg("perm.name", { perm: { key: x } }) })), join: "and" } })));
+}
+
+/**
+ * Setting what a seat at Sila may do (the owner, 5 December): by someone holding "admins", for a colleague, never the
+ * owner, and changing only permissions they hold themselves. The admin switch follows "admins".
+ */
+export function setPerms(st: State, a: Actor, personId: string, perms: Perm[]) {
+  silaSeatChange(st, a, personId);
+  const p = st.people[personId], was = permsOf(p, "operator"), next = PERMS.filter((x) => perms.includes(x));
+  const changed = PERMS.filter((x) => was.includes(x) !== next.includes(x));
+  needSaid(changed.every((x) => staffCan(st, a, x)), "beyond_yours", msg("refuse.beyondYours"));
+  if (!changed.length && p.perms) return;
+  p.perms = next;
+  p.admin = next.includes("admins") || undefined;
+  auditPerms(st, a, p);
+}
+
+/**
+ * Sila's owner hands its ownership to another seat there, one signed in already. The new owner holds every permission;
+ * the one before stays an admin with every permission, until someone with "admins" changes that.
+ */
+export function handOwnership(st: State, a: Actor, personId: string) {
+  needSaid(canHandOwnership(st, a, personId), "owner_only", msg("refuse.ownerOnly"));
+  const was = st.people[a.person], to = st.people[personId];
+  delete was.owner;
+  was.perms = [...PERMS];
+  was.admin = true;
+  to.owner = true;
+  delete to.perms;
+  to.admin = true;
+  audit(st, a, "admin", renderBi(msg("audit.ownerHanded", { name: { text: to.name } })));
+}
+
+/**
+ * At a start with no owner at Sila (before there were permissions): the server names its first admin, the seat made
+ * earliest with the admin switch on and no list of permissions, its owner. Nothing changes once there is one.
+ */
+export function fillOwner(st: State, a: Actor, personId: string) {
+  if (silaOwner(st)) return;
+  const p = st.people[personId];
+  need(firstOwnerAt(st, personId), "not_admin", "The owner is one of Sila's admins", "المالك أحد مسؤولي صلة");
+  p.owner = true;
+  audit(st, a, "admin", renderBi(msg("audit.ownerFirst", { name: { text: p.name } })));
 }
 
 /** What ending a seat would leave its company without (policy.ts seatEndBlock), refused. */
@@ -6253,9 +6332,12 @@ export function closeAccount(st: State, a: Actor) {
  * routes/admin.ts), on the same terms as their own deletion.
  */
 export function deleteAccountOf(st: State, a: Actor, personId: string, reason: string) {
-  need(isSila(st, a), "not_sila", "Only Sila's staff delete someone else's account", "لا يحذف حساب شخص آخر إلا موظفو صلة");
+  needPerm(st, a, "accounts");
   const p = st.people[personId], why = reason.trim();
   need(p && !p.left, "no_person", "There is no such person on Sila", "لا يوجد هذا الشخص في صلة");
+  // (a seat at Sila itself: never one holding more than whoever deletes it, as when a seat is removed; never the owner's,
+  // seatEndBlock)
+  needSaid(st.orgs[p.org]?.kind !== "operator" || permsOf(p, "operator").every((x) => staffCan(st, a, x)), "beyond_yours", msg("refuse.beyondYours"));
   need(why, "no_reason", "Say why the account is deleted", "اذكروا سبب حذف الحساب");
   const o = st.orgs[p.org];
   leavesBehind(st, p, "theirs");
@@ -7461,7 +7543,7 @@ function readingTaken(read: CircularReading | undefined, got: Omit<CircularReadi
  * company is suspended, and every file it is on shows it.
  */
 export function decideAlert(st: State, a: Actor, org: string, alert: string, clear: boolean, note: string) {
-  need(isSila(st, a), "not_sila", "Only Sila's staff decide what monitoring found", "لا يبتّ في التنبيهات إلا موظفو صلة");
+  needPerm(st, a, "companies");
   const o = st.orgs[org];
   const al = [...(o?.kyb?.alerts ?? []), ...(o?.alerts ?? [])].find((x) => x.id === alert);
   need(o && al, "no_alert", "There is no such alert", "لا يوجد هذا التنبيه");
@@ -7790,7 +7872,7 @@ function kybChecked(st: State, o: Org, made: KybKey[]) {
  * not, with why. The party's risk follows from what is left (diligence.ts).
  */
 export function reviewFinding(st: State, a: Actor, org: string, key: DdKey, relevant: boolean, note: string) {
-  need(isSila(st, a), "not_sila", "Only Sila's staff review what due diligence found", "لا يراجع نتائج العناية الواجبة إلا موظفو صلة");
+  needPerm(st, a, "companies");
   const c = st.orgs[org]?.dd?.checks.find((x) => x.key === key);
   need(c && c.state === "found", "no_finding", "There is nothing found to review", "لا توجد نتيجة للمراجعة");
   need(!c.review, "already_reviewed", "This finding is already reviewed", "روجعت هذه النتيجة بالفعل");
@@ -7937,7 +8019,7 @@ function kybRound(st: State) {
  * goods or trade them (a duty-free GCC or Arab origin needs a producer that makes them).
  */
 export function decideVerification(st: State, a: Actor, id: string, approve: boolean, note = "", activity?: "maker" | "trader") {
-  need(isSila(st, a), "not_sila", "Only Sila's staff decide a verification", "لا يبتّ في التوثيق إلا موظفو صلة");
+  needPerm(st, a, "companies");
   const v = st.verifications.find((x) => x.id === id);
   need(v, "no_verification", "There is no such verification", "لا يوجد هذا التوثيق");
   need(v.state === "pending_review", "already_decided", "The verification is already decided", "بُتّ في التوثيق بالفعل");
@@ -8048,7 +8130,7 @@ export function resolveReview(st: State, a: Actor, id: string, value?: string) {
 
 /** Sila suspends a company (its licence lapsed, a registry problem) or reinstates it. Everyone on its files is told. */
 export function suspendOrg(st: State, a: Actor, id: string, reason: string | null) {
-  need(isSila(st, a), "not_sila", "Only Sila's staff suspend or reinstate a company", "لا يعلّق الشركة أو يعيد تفعيلها إلا موظفو صلة");
+  needPerm(st, a, "remove");
   const o = st.orgs[id];
   need(o && o.kind !== "operator" && o.kind !== "customs", "not_suspendable", "Sila suspends companies on the platform, not customs or Sila itself", "تعلّق صلة الشركات على المنصة، لا الجمارك ولا صلة نفسها");
   need(reason === null || reason.trim(), "no_reason", "Say why the company is suspended", "اذكر سبب تعليق الشركة");
@@ -8109,7 +8191,7 @@ export type OrgDetails = {
 
 /** Sila fixing a company's details (a typo in the name, a renewed licence number), recorded in the audit log. */
 export function editOrg(st: State, a: Actor, id: string, d: OrgDetails) {
-  need(isSila(st, a), "not_sila", "Only Sila's staff correct a company's details", "لا يصحّح بيانات الشركة إلا موظفو صلة");
+  needPerm(st, a, "companies");
   const o = st.orgs[id];
   need(o, "no_company", "There is no such company", "لا توجد هذه الشركة");
   const name = d.name.trim();
@@ -8128,7 +8210,7 @@ export function editOrg(st: State, a: Actor, id: string, d: OrgDetails) {
 
 /** A new document rule from Sila's rules editor. Like any change to the rules, running files take it (applyRules). */
 export function addRule(st: State, a: Actor, r: Omit<Rule, "id" | "active">) {
-  need(isSila(st, a), "not_sila", "Only Sila's staff change the document rules", "لا يغيّر قواعد المستندات إلا موظفو صلة");
+  needPerm(st, a, "rules");
   need(st.rules.filter((x) => x.id.startsWith("R-")).length < 500, "too_many_rules", "There are 500 rules added by Sila's staff already: turn off or merge some first", "أضاف موظفو صلة 500 قاعدة بالفعل: أوقفوا بعضها أو ادمجوها أولاً");
   const id = `R-${uid("").slice(1, 6)}`;
   changingRules(st, () => st.rules.push({ ...r, id, active: true }));
@@ -8169,7 +8251,7 @@ export function publishRules(st: State, a: Actor) {
 }
 
 export function toggleRule(st: State, a: Actor, id: string) {
-  need(isSila(st, a), "not_sila", "Only Sila's staff change the document rules", "لا يغيّر قواعد المستندات إلا موظفو صلة");
+  needPerm(st, a, "rules");
   const r = st.rules.find((x) => x.id === id);
   need(r, "no_rule", "There is no such rule", "لا توجد هذه القاعدة");
   changingRules(st, () => { r.active = !r.active; if (r.active) delete r.offByAdmin; else r.offByAdmin = true; });
@@ -8335,7 +8417,7 @@ const RAW = {
   openedLink, createShipment, submitDocument, surrenderEbl, eblToPaper, answerSurrender, sendEblAway, surrenderElsewhere, eblAnswered, askSurrender, surrenderAnswered, receiveEbl, eblIssuedByCarrier, attachEbl, askLine, askForOrder, nameForwarder, nameSupplier, startBl, saveBl, sendBlForCheck,
   answerBl, issueBl, endorseEbl, transferEbl, nameSellerBank, askAmendment, endBlAmendment, addDocument, confirmCodes, requestItems, updateDates, addInvoice, dropInvoice,
   cancelShipment, sendCreditCancel, answerCreditCancel, recordCreditCancel, deleteShipment, clearFiles, recordExemption, correctDetails, answerOrder, answerOrderChange, withdrawOrderChange, declineRequest, answerCollection, confirmPayment, markPaid, confirmPriceChange, recordRelease, openAsked, sendAdvice, sendSetOriginals, receiveOriginals, setShared, releaseDocuments, shareWithBank, closeBankSpace, releaseGoods, instructBankOnGoods, appointBroker, appointBrokerByEmail, chooseBroker, setMandateSharing, renewPaper, addPaper, endMandate, inviteOrg,
-  papersToAccounts, recheckFiles, retariffFiles, inviteClient, inviteBroker, askImporter, answerBrokerAsk, changeEmail, setContact, setCustomsCode, setOwnEmail, acceptAppointment, declineAppointment, acceptShipment, declineShipment, nameBroker, claimAccount, registerCompany, addMember, addPersonAt, renamePersonAt, addOrg, setAccess, removeMember, closeAccount, deleteAccountOf, closeCompany, joined, openJoinLink, closeJoinLink, askToJoin, decideJoin, returnItem,
+  papersToAccounts, recheckFiles, retariffFiles, inviteClient, inviteBroker, askImporter, answerBrokerAsk, changeEmail, setContact, setCustomsCode, setOwnEmail, acceptAppointment, declineAppointment, acceptShipment, declineShipment, nameBroker, claimAccount, registerCompany, addMember, addPersonAt, renamePersonAt, addOrg, setAccess, setPerms, handOwnership, fillOwner, removeMember, closeAccount, deleteAccountOf, closeCompany, joined, openJoinLink, closeJoinLink, askToJoin, decideJoin, returnItem,
   prepareDeclaration, approveDeclaration, recordFiled, recordAfterFiling,
   makeBankSet, nameBank, askFinancing, answerFinancing, recordMurabahaSale, sendOriginals, receiveBills, handOver, takeBack, chooseSender, returnOriginals, setCarriage, releaseByTelex, arrangeClearance, askDocument, withdrawAsk, shareAsk, sendDoc, setCollectionTerms, instructCollection, declineAmendment, presentBankSet, presentAsTheyAre, recordBankAct, answerAmendment, answerWaiver, honourCollection, refuseCollection, recordBankRelease, recordGuarantee, returnGuarantee, returnGuaranteeToBank, cancelGuarantee, askAnotherBank, setIndustry, recordIndustry, recordDutyExempt, declineCredit, recordSetPdf, recordPackagePdf, recordBrief, opsAlert, answerQuestion, replyQuestion, viewPack, setDigest, setPostConfig, setBackstop, recordStep,
   markReviewed, undoReview, askQuestion, askDocuments, passOn, askOptional, viewAgencyFile, markAgencyChecked, planAgency, recordSample, recordResults,

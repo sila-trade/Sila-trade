@@ -1,4 +1,5 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
+import { staffWith } from "../http/staff";
 import type { Pool } from "pg";
 import { isHex32, verifyChain, type EventBody } from "@ledger/index";
 import { hit, LIMITS, lookerOf } from "../auth/ratelimit";
@@ -21,9 +22,7 @@ export function ledgerRoutes(app: FastifyInstance, pool: Pool, config: Config) {
     app.route({ method, url, handler: async (req, reply) => { try { return await handler(req, reply); } catch (e) { return sendError(reply, e); } } });
   const limited = async (req: FastifyRequest) => { if (!(await hit(pool, LIMITS.proof(lookerOf(await sessionOf(pool, req), req.ip))))) throw new HttpError(429, "too_many_attempts"); };
   const admin = async (req: FastifyRequest) => {
-    const w = await who(pool, config, req, { write: req.method === "POST" });
-    if (w.kind !== "seat" || w.viewer.kind !== "seat" || w.viewer.ws !== "admin") throw new HttpError(403, "forbidden");
-    return w;
+    return staffWith(await who(pool, config, req, { write: req.method === "POST" }), ["ops"]);
   };
 
   /** Every event that records a file with this SHA-256, each with its Merkle proof once batched. */
