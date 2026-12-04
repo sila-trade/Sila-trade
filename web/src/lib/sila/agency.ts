@@ -3,7 +3,7 @@ import { spellOut, spelled } from "./spell";
 import { kwDay, kwDays } from "../format";
 import { agenciesOn, agencyDeskActs, agencyPreview, clock } from "./env";
 import { type Bi, arFem, lowerFirst, unitIn } from "../i18n";
-import { docOf, hasArrived, isDeclared, isOpen, landIn, measuresOn, RELEASED_BY, shipped, CHECK } from "./engine";
+import { docOf, hasArrived, healthCover, isDeclared, isOpen, landIn, measuresOn, RELEASED_BY, shipped, CHECK } from "./engine";
 import { PERIODS } from "./periods";
 import { called, DESK, type Desk, type DeskCheck, GERMPLASM, MEDICAL_DEVICES, PLAN_RULES, type Step, VET_POSTS } from "./desk";
 export { PLAN_RULES } from "./desk";
@@ -392,11 +392,14 @@ function pafnChecks(st: State, s: Shipment, o: Org): AgencyCheck[] {
   // the health certificate covers the batches on the packing list
   const batches = food.map((l) => l.batch).filter(Boolean) as string[];
   const uncovered = hc?.covers?.batches ? batches.filter((x) => !hc.covers!.batches!.includes(x)) : [];
+  const cover = healthCover(st, s);
   out.push({ key: "hc-match", doc: "HEALTH", ...by(art6("19", "54.2")), label: b("Health certificate covers the goods and their batches", "الشهادة الصحية تشمل البضائع وتشغيلاتها"),
     ...(!hc ? { state: "pending" as const, detail: waiting(b("Health certificate", "الشهادة الصحية")) }
       // a certificate that names no batches can't be matched to the packing list's: nothing passes on an empty field
       : batches.length && !hc.covers?.batches?.length ? { state: "warn" as const, detail: b("Lists no batch numbers, so it can't be matched to the goods on the packing list", "لا تذكر أرقام التشغيلات، فلا يمكن مطابقتها بالبضاعة في قائمة التعبئة") }
       : uncovered.length ? { state: "fail" as const, detail: renderBi(msg("agencyRules.batchesNotOnList", { batches: { list: uncovered.map((x) => ({ code: x })), join: "bare" }, list: { docType: "PL" } })) }
+        // (and as much of the goods that need it as is shipped: audit DOP-02, a certificate for 7 of 100 packages passed)
+        : cover?.shortSaid ? { state: "fail" as const, detail: cover.shortSaid }
         : { state: "pass" as const, detail: renderBi(msg("agencyRules.hcPackages", { number: { code: `${hc.number}` }, all: { key: hc.covers?.packages == null ? "yes" : "no" }, packages: { code: `${hc.covers?.packages ?? ""}` } })) }) });
   // it can be verified with the authority that issued it
   out.push({ key: "hc-verify", doc: "HEALTH", ...by(art6("19", "54.3")), label: b("Health certificate can be verified with the issuing authority", "يمكن التحقق من الشهادة الصحية لدى الجهة المصدرة"),

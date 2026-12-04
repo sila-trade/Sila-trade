@@ -1071,6 +1071,34 @@ export function fileCodeAt(fileCodes: string[], codes: string[], i: number, hs: 
   return under.length === 1 ? under[0] : undefined;
 }
 
+/**
+ * What a health certificate covers against the goods that need it (audit DOP-02; the owner, 5 December: per goods line
+ * that needs the certificate, never the whole shipment black and white): the food lines (PAFN, isFoodBy) with their
+ * packages and net weight from the packing list's line for each (else the invoice's), totalled, against the packages and
+ * net weight the certificate states. `short`: each measure the goods exceed it by; none stated on the certificate is
+ * said, never taken as all. Undefined without a certificate or goods that need it.
+ */
+export function healthCover(st: Pick<State, "docs"> & Partial<Pick<State, "papers">>, s: Shipment) {
+  const hc = docOf(st, s, "HEALTH");
+  if (!hc) return undefined;
+  const goods = goodsLines(st, s), pl = docOf(st, s, "PL");
+  const at = pl?.lines?.length ? linesAnswering(goods, pl.lines) : [];
+  const need = goods.map((l, i) => ({ l, p: at[i] === undefined ? undefined : pl!.lines![at[i]!] })).filter(({ l }) => !!l.hs && isFoodBy(lineOf(l.hs)?.agencies ?? []));
+  if (!need.length) return undefined;
+  const pk = need.reduce((t, { l, p }) => t + (p?.packages || l.packages || 0), 0), kg = need.reduce((t, { l, p }) => t + (p?.netKg || l.netKg || 0), 0);
+  const cert = { text: docRef(docOn(s, "HEALTH", "short"), hc.number) }, from = { msg: msg("plan.owed.docs", { docs: { list: [{ docType: pl ? "PL" : "INV" }] } }) };
+  // (which goods need it, where not all of them do)
+  const which = need.length < goods.length ? { list: need.map(({ l }) => ({ text: b(noStop(l.desc.en), noStop(l.desc.ar)) })) } : undefined;
+  const goodsSaid = { all: { key: which ? "no" : "yes" }, lines: which ?? { list: [] } };
+  const short: Bi[] = [];
+  const cp = hc.covers?.packages, ck = hc.covers?.netKg;
+  if (cp && pk > cp) short.push(fragment(msg("engine.health.shortPk", { cert, cover: { code: fmt(cp) }, need: { code: fmt(pk) }, from, ...goodsSaid })));
+  if (ck && kg >= ck + 1) short.push(fragment(msg("engine.health.shortKg", { cert, cover: { code: fmt(ck) }, need: { code: fmt(kg) }, from, ...goodsSaid })));
+  const said = fragment(msg("engine.health.covers", { cert, pk: { code: cp ? fmt(cp) : "none" }, kg: { code: ck ? fmt(ck) : "none" } }));
+  const shortSaid = short.length ? fragment(msg("check.validity.pass", { certs: { list: short.map((x) => ({ text: x })), join: "semi" } })) : undefined;
+  return { hc, short, shortSaid, said, packages: pk, netKg: kg };
+}
+
 /** A goods description's words, as two documents' lines are matched on them: lower case, letters and digits only. */
 const goodsWords = (d?: Pick<Bi, "en">) => new Set((d?.en ?? "").toLowerCase().normalize("NFKD").replace(/[^\p{L}\p{N}\s]/gu, " ").split(/\s+/).filter((w) => w.length > 1));
 /** How alike two descriptions are: the share of their words they have in common (0 to 1). */
@@ -1454,7 +1482,7 @@ function lawBars(st: Pick<State, "docs" | "orgs"> & Partial<Pick<State, "measure
  * or gone fails to compile; what a kind of check means for every reader (a bar, customs' weight, the parties' own) is
  * a property of the check, set below where the checks are made, never a list of names in each reader (the owner, 9 Nov).
  */
-export const CHECK = { added: "added", analysisBatches: "analysis-batches", certificateGoods: "certificate-goods", conditions: "conditions", consignee: "consignee", credit: "credit", place: "place", declared: "declared", duplicate: "duplicate", entry: "entry", export: "export", form: "form", gmark: "gmark", hs: "hs", inspectionReport: "inspection-report", invoiceMaker: "invoice-maker", issued: "issued", issuer: "issuer", licence: "licence", maker: "maker", math: "math", measures: "measures", origin: "origin", producer: "producer", proforma: "proforma", references: "references", shelfLife: "shelf-life", terms: "terms", typeApproval: "type-approval", validity: "validity", vehicleAge: "vehicle-age", weights: "weights", zone: "zone" } as const;
+export const CHECK = { added: "added", analysisBatches: "analysis-batches", certificateCover: "certificate-cover", certificateGoods: "certificate-goods", conditions: "conditions", consignee: "consignee", credit: "credit", place: "place", declared: "declared", duplicate: "duplicate", entry: "entry", export: "export", form: "form", gmark: "gmark", hs: "hs", inspectionReport: "inspection-report", invoiceMaker: "invoice-maker", issued: "issued", issuer: "issuer", licence: "licence", maker: "maker", math: "math", measures: "measures", origin: "origin", producer: "producer", proforma: "proforma", references: "references", shelfLife: "shelf-life", terms: "terms", typeApproval: "type-approval", validity: "validity", vehicleAge: "vehicle-age", weights: "weights", zone: "zone" } as const;
 export type CheckKey = (typeof CHECK)[keyof typeof CHECK];
 export const checkOf = (s: Pick<Shipment, "checks">, k: CheckKey) => s.checks.find((c) => c.key === k);
 /** The invoice's price against the proforma's, waiting on the importer's decision: it agreed the change, or asks the
@@ -1700,6 +1728,15 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
           : fragment(msg("engine.health.pass", { number: { code: hc.number ?? "" }, has: { key: named.length ? "yes" : "no" }, batches: { list: named.map((x) => ({ code: x })), join: "bare" }, left: { key: left ? "yes" : "no" } })),
         docs: [hc.id] });
     }
+  }
+  // 5c'. and it covers as much of those goods as is shipped: only the goods lines that need it, against the packages and
+  //      net weight it states (the owner, 5 December, audit DOP-02: a certificate for 7 of 100 packages passed). A
+  //      difference goes back to its sender to adjust, and holds nobody (not a plain error)
+  {
+    // (said only where the certificate states what it covers: one that states neither is said so on PAFN's desk)
+    const c = healthCover(st, s);
+    if (c && (c.hc.covers?.packages || c.hc.covers?.netKg)) checks.push({ key: CHECK.certificateCover, label: b("Health certificate covers the quantity shipped", "الشهادة الصحية تشمل الكمية المشحونة"), state: c.short.length ? "fail" : "pass",
+      detail: c.shortSaid ?? c.said, docs: [c.hc.id] });
   }
   // 5d. a certificate of analysis reports on one batch: every batch the packing list ships has one naming it, and none
   //     names a batch not shipped (MOH Resolution 340/2025 Art. 3(2): the batch's certificate; PAFN: the batch's analysis).
@@ -2681,7 +2718,7 @@ function blame(st: Pick<State, "docs">, s: Shipment, c: Check): DocType[] {
   // a certificate that has run out, or runs out before arrival: a valid one in its place
   // (or a health certificate for other batches, or issued after the goods left, or certificates of analysis that miss a
   // batch shipped or name one that isn't: the ones for these goods in their place)
-  if (c.key === "validity" || c.key === "certificate-goods" || c.key === "analysis-batches") return c.docs.map((id) => st.docs[id]?.type).filter((t): t is DocType => !!t);
+  if (c.key === "validity" || c.key === "certificate-goods" || c.key === "certificate-cover" || c.key === "analysis-batches") return c.docs.map((id) => st.docs[id]?.type).filter((t): t is DocType => !!t);
   // an inspection report or type-examination certificate that isn't for these goods, and food that runs out before it
   // lands: back to the sender, for the right paper or other goods
   if (c.key === "inspection-report" || c.key === "gmark" || c.key === "type-approval" || c.key === "shelf-life") return c.docs.map((id) => st.docs[id]?.type).filter((t): t is DocType => !!t);

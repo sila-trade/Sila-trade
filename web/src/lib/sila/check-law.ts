@@ -57,6 +57,8 @@ export const CHECK_LAW: Record<string, { rule: Bi; cite: Cite[]; practice?: Bi }
     cite: cite("gcc-ccl", "48") },
   "certificate-goods": { rule: b("The health certificate is for the goods on the invoice.", "الشهادة الصحية صادرة للبضاعة الواردة في الفاتورة."),
     cite: cite("pafn-res-6-2023", "18", "19", "20") },
+  "certificate-cover": { rule: b("The health certificate gives the number of packages and the weight of the goods it covers, matching the other documents.", "تذكر الشهادة الصحية عدد طرود البضاعة التي تشملها ووزنها، مطابقةً للمستندات الأخرى."),
+    cite: cite("pafn-res-6-2023", "19", "54") },
   "shelf-life": { rule: b("Each food item's expiry date on the packing list falls after it arrives.", "يقع تاريخ انتهاء صلاحية كل صنف غذائي في قائمة التعبئة بعد وصوله."),
     cite: cite("pafn-res-6-2023", "15", "17") },
   "invoice-maker": { rule: b("The invoice names the maker, each batch and its dates.", "تذكر الفاتورة الشركة المصنّعة وكل تشغيلة وتواريخها."),
