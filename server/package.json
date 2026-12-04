@@ -22,6 +22,7 @@
     "ledger": "tsx --env-file-if-exists=.env scripts/ledger.ts",
     "verify-proof": "tsx scripts/verify-proof.ts",
     "check-order": "tsx --env-file-if-exists=.env scripts/check-order.ts",
+    "check-keys": "tsx --env-file-if-exists=.env scripts/check-keys.ts",
     "load": "tsx --env-file-if-exists=.env scripts/load-test.ts",
     "scale": "tsx --env-file-if-exists=.env scripts/scale.ts",
     "dcsa": "tsx --env-file-if-exists=.env scripts/dcsa.ts",

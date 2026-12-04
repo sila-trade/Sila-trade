@@ -36,10 +36,13 @@ hosting accounts.
 3. Check it: `npm run --silent check-order` (every file in the procedure's order), then the ledger against the chain
    (`/api/ledger/check`): every anchored batch must match. A mismatch means the restore point is wrong or the data was
    altered: stop and investigate.
-4. Point the app at it (`DATABASE_URL`), start, run the health checks (`/api/health`, `/api/health/jobs`).
-5. Anything after the restore point: the parties are told which steps to repeat; documents re-sent through Sila keep
+4. Check that it opens, not only that it has its rows: `npm run check-keys` against it, with the keys the app will
+   run with. Every document and link checked must open and a sample of documents read back whole (audit ARC-01). The
+   keys move with the database every time: `docs/build/MOVING-SERVERS.md`.
+5. Point the app at it (`DATABASE_URL`), start, run the health checks (`/api/health`, `/api/health/jobs`).
+6. Anything after the restore point: the parties are told which steps to repeat; documents re-sent through Sila keep
    their fingerprints, so duplicates are recognised.
-6. Write the review within 10 working days.
+7. Write the review within 10 working days.
 
 ## Loss of a provider
 
@@ -53,5 +56,5 @@ hosting accounts.
 
 ## Drill record
 
-Each drill: date, restore point chosen, time to service, the ledger check result, what went wrong, actions. Kept with
+Each drill: date, restore point chosen, time to service, the ledger check result, the keys check result, what went wrong, actions. Kept with
 this system.

@@ -1,4 +1,4 @@
-import { open, seal } from "../auth/crypto";
+import { open, openAny, seal } from "../auth/crypto";
 import type { Q } from "../db/q";
 
 // A request link's token, kept sealed where it is stored (SECURITY_BACKLOG.md O2): on its request, and on the e-mail
@@ -8,7 +8,9 @@ import type { Q } from "../db/q";
 
 const IN = new Set(["requests", "mails"]);
 let secret: string | null = null;
-export const useRowSecret = (s: string) => { secret = s; };
+/** the app's secret before this one, while a change of secret settles: what it sealed still opens (resealTokens moves it) */
+let previous: string | undefined;
+export const useRowSecret = (s: string, before?: string) => { secret = s; previous = before; };
 
 type Row = Record<string, unknown>;
 
@@ -25,7 +27,7 @@ export function openRow<T>(table: string, data: T): T {
   const r = data as Row | undefined;
   if (!secret || !IN.has(table) || !r || typeof r.tokenSealed !== "string") return data;
   const { tokenSealed, ...rest } = r;
-  return { ...rest, token: open(secret, "link-token", tokenSealed as string) } as T;
+  return { ...rest, token: openAny([secret, previous], "link-token", tokenSealed as string) } as T;
 }
 
 /**
@@ -42,4 +44,45 @@ export async function sealOldTokens(pool: Q, n = 200) {
     for (const r of rows) done += (await pool.query(`update ${table} set data = $2 where id = $1 and jsonb_typeof(data->'token') = 'string'`, [r.id, sealRow(table, r.data)])).rowCount ?? 0;
   }
   return done;
+}
+
+/** Whether a token, as stored, opens under the current secret alone. */
+const opensNow = (sealed: unknown) => { if (typeof sealed !== "string" || !secret) return true; try { open(secret, "link-token", sealed); return true; } catch { return false; } };
+
+/**
+ * After a change of secret: tokens sealed under the previous one, sealed again under the current one, up to `n` rows a
+ * table (the row's content is the same to the rules and the ledger). Returns how many; run until it returns 0. A token
+ * neither secret opens is left as it is and counted in `left` (keysHold reports it).
+ */
+export async function resealTokens(pool: Q, n = 200) {
+  if (!secret || !previous) return 0;
+  let done = 0;
+  for (const table of IN) {
+    const rows = (await pool.query<{ id: string; data: Row }>(`select id, data from ${table} where data ? 'tokenSealed'`)).rows;
+    for (const r of rows) {
+      if (done >= n) return done;
+      if (opensNow(r.data.tokenSealed)) continue;
+      let token: string;
+      try { token = open(previous, "link-token", r.data.tokenSealed as string); } catch { continue; }
+      const { tokenSealed: _, ...rest } = r.data;
+      done += (await pool.query(`update ${table} set data = $2 where id = $1`, [r.id, { ...rest, tokenSealed: seal(secret, "link-token", token) }])).rowCount ?? 0;
+    }
+  }
+  return done;
+}
+
+/** Stored tokens that open under neither secret Sila holds, and how many still need the previous one (ops/keys.ts). */
+export async function tokensHeld(pool: Q): Promise<{ lost: number; previousOnly: number; sample: number }> {
+  let lost = 0, previousOnly = 0, sample = 0;
+  if (!secret) return { lost, previousOnly, sample };
+  for (const table of IN) {
+    const rows = (await pool.query<{ data: Row }>(`select data from ${table} where data ? 'tokenSealed' limit 500`)).rows;
+    for (const r of rows) {
+      sample++;
+      if (opensNow(r.data.tokenSealed)) continue;
+      try { if (previous) { open(previous, "link-token", r.data.tokenSealed as string); previousOnly++; continue; } } catch { /* neither */ }
+      lost++;
+    }
+  }
+  return { lost, previousOnly, sample };
 }

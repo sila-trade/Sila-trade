@@ -12,6 +12,10 @@ const Schema = z.object({
   DB_DRIVER: z.enum(["pg", "neon"]).default("pg"),
   DB_POOL: z.coerce.number().int().default(10),
   APP_SECRET: z.string().min(32, "APP_SECRET must be at least 32 characters"),
+  /** the app's secret before the current one, while a change of secret settles (docs/build/MOVING-SERVERS.md): what it
+   * sealed (request links, sign-ins kept, the Gmail connection, files' keys derived from it) still opens, and is moved
+   * to the current secret as it is read or at start; remove it once the start log says nothing is left under it */
+  APP_SECRET_PREVIOUS: z.string().min(32, "APP_SECRET_PREVIOUS must be at least 32 characters").optional(),
   /** the key every file's own key is wrapped under (core/blobs.ts): 32 bytes, 64 hex characters or base64; one derived
    * from APP_SECRET where none is set. The one before it (FILES_KEY_PREVIOUS) opens what it wrapped while rewrapFiles runs */
   FILES_KEY: z.string().optional(),

@@ -19,7 +19,9 @@ import { sweepRateLimits } from "./auth/ratelimit";
 import { sweepSessions } from "./auth/sessions";
 import { sweepSignatures } from "./auth/signing";
 import { rewrapFiles, sealOldFiles, sweepBlobs, useFilesKey } from "./core/blobs";
-import { sealOldTokens, useRowSecret } from "./core/sealed";
+import { resealTokens, sealOldTokens, useRowSecret } from "./core/sealed";
+import { keysHold, keysMessage } from "./ops/keys";
+import { relockGmail } from "./mail/gmail";
 import { anchoringFrom, anchorPending } from "./ledger/anchor";
 import { chainFrom, chainRound, recordRound, recordsFrom } from "./chain/chain";
 import { buildBatch } from "./ledger/batch";
@@ -53,10 +55,18 @@ if (config.EBL === "off") setEnv({ ebl: false });
 if (config.AGENCY_PREVIEW === "on" || (config.AGENCY_PREVIEW === "sandbox" && sandboxOn(config))) setEnv({ agencyPreview: true });
 loadTariffFile(tariffPath(config.TARIFF_FILE));
 useFilesKey(config);
-useRowSecret(config.APP_SECRET);
+useRowSecret(config.APP_SECRET, config.APP_SECRET_PREVIOUS);
 const { db, pool, close } = await connect(config.DATABASE_URL, config.DB_DRIVER, config.DB_POOL);
 if (process.env.MIGRATE_ON_START !== "false") await migrate(db, config.DB_DRIVER);
 await ensureGenesis(pool);
+// the keys Sila was given open what it keeps, before anything reads a row: a wrong secret is said once, plainly, and
+// Sila stops without changing anything (ops/keys.ts, docs/build/MOVING-SERVERS.md)
+{
+  const k = await keysHold(pool);
+  if (k.wrongKey) { console.error(keysMessage(k)); await close(); process.exit(78); }
+  if (k.files.lost || k.links.lost) console.warn(`keys: ${k.files.lost} document${k.files.lost === 1 ? "" : "s"} and ${k.links.lost} request link${k.links.lost === 1 ? "" : "s"} (of those checked) open under no key Sila holds`);
+  if (config.APP_SECRET_PREVIOUS && !k.links.previousOnly) console.log("keys: no request link checked still needs APP_SECRET_PREVIOUS (the start's moves below finish the rest)");
+}
 // the tariff the rules read is the active version in the reference tables too
 const tariff = await importTariff(pool, tariffPath(config.TARIFF_FILE));
 if (tariff.imported) console.log(`tariff version ${tariff.id} imported and active: ${tariff.lines} lines (${tariff.checksum.slice(0, 12)})`);
@@ -131,6 +141,14 @@ if (config.ROLE !== "web") {
     let t = 0;
     try { while (!stopping && (k = await sealOldTokens(pool, 200)) > 0) t += k; } catch (e) { log.error({ err: (e as Error).message }, "sealing older links"); }
     if (t) log.info(`${t} stored link${t === 1 ? "" : "s"} sealed`);
+    // after a change of secret: what the previous one sealed, moved to the current one (APP_SECRET_PREVIOUS)
+    if (config.APP_SECRET_PREVIOUS) {
+      let r = 0;
+      try { while (!stopping && (k = await resealTokens(pool, 200)) > 0) r += k; } catch (e) { log.error({ err: (e as Error).message }, "resealing links under the current secret"); }
+      if (r) log.info(`${r} stored link${r === 1 ? "" : "s"} moved to the current secret`);
+      try { const g = await relockGmail(pool, config); if (g === "moved") log.info("the Gmail connection moved to the current secret"); if (g === "lost") log.warn("the Gmail connection opens under neither secret: connect Gmail again"); } catch (e) { log.error({ err: (e as Error).message }, "moving the Gmail connection"); }
+      log.info("APP_SECRET_PREVIOUS: once the lines above say nothing is left to move, remove it (docs/build/MOVING-SERVERS.md)");
+    }
   })();
   let running = false, again = false;
   const work = async () => {
