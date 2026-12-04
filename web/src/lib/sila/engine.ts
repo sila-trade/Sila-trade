@@ -1071,6 +1071,39 @@ export function fileCodeAt(fileCodes: string[], codes: string[], i: number, hs: 
   return under.length === 1 ? under[0] : undefined;
 }
 
+/** A goods description's words, as two documents' lines are matched on them: lower case, letters and digits only. */
+const goodsWords = (d?: Pick<Bi, "en">) => new Set((d?.en ?? "").toLowerCase().normalize("NFKD").replace(/[^\p{L}\p{N}\s]/gu, " ").split(/\s+/).filter((w) => w.length > 1));
+/** How alike two descriptions are: the share of their words they have in common (0 to 1). */
+const wordsAlike = (x: Set<string>, y: Set<string>) => {
+  if (!x.size || !y.size) return 0;
+  let n = 0;
+  for (const w of x) if (y.has(w)) n++;
+  return n / (x.size + y.size - n);
+};
+
+/**
+ * Which of another document's lines answers each of the file's goods lines (audit DCT-01: a packing list listing the
+ * goods in another order took the invoice's codes, and gave the declaration its weights, by place). The line with the
+ * same twelve digits, then the same six, then the most alike description (half its words or more in common), each line
+ * once, the nearer place first where two are as alike; then, of what is left, one line on each side is paired. By place
+ * only where the other document names neither a code nor goods on any line.
+ */
+export function linesAnswering(lines: Pick<Line, "hs" | "desc">[], other: Pick<Line, "hs" | "desc">[]): (number | undefined)[] {
+  if (other.every((x) => !x.hs && !goodsWords(x.desc).size)) return lines.map((_, i) => (i < other.length ? i : undefined));
+  const pairs: { i: number; j: number; score: number }[] = [];
+  lines.forEach((l, i) => other.forEach((x, j) => {
+    const alike = wordsAlike(goodsWords(l.desc), goodsWords(x.desc));
+    const code = l.hs && x.hs ? (l.hs === x.hs ? 3 : l.hs.slice(0, 6) === x.hs.slice(0, 6) ? 2 : 0) : 0;
+    if (code || alike >= 0.5) pairs.push({ i, j, score: code + alike });
+  }));
+  pairs.sort((a, b) => b.score - a.score || Math.abs(a.i - a.j) - Math.abs(b.i - b.j));
+  const out: (number | undefined)[] = lines.map(() => undefined), used = new Set<number>();
+  for (const p of pairs) if (out[p.i] === undefined && !used.has(p.j)) { out[p.i] = p.j; used.add(p.j); }
+  const left = lines.map((_, i) => i).filter((i) => out[i] === undefined), free = other.map((_, j) => j).filter((j) => !used.has(j));
+  if (left.length === 1 && free.length === 1) out[left[0]] = free[0];
+  return out;
+}
+
 /** Each invoice (or packing list) on the file in sent order: the first, then each further part, as sent last. */
 export function partDocs(st: Pick<State, "docs"> & Partial<Pick<State, "papers">>, s: Shipment, type: DocType): Doc[] {
   const first = oneDocOf(st, s, type);
@@ -1857,15 +1890,37 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
         const mine = own ? s.lines.filter((l, i) => own[i] || originGroup(l.origin) === d.form).length : s.lines.length;
         if (own && own.filter(Boolean).length < d.lines!.length) diffs.push({ doc: d.id, text: renderBi(msg("engine.declared.notDeclared", { on }), { st, s }) });
         else if (d.lines!.length !== mine) diffs.push({ doc: d.id, also: parts.map((p) => p.id), text: fragment(msg("engine.declared.lineCount", { lines: { text: { en: countOf("tariffLine", mine).en, ar: `${mine}` } }, origin: { key: own ? d.form ?? "other" : "other" }, on, n: { n: d.lines!.length } }), { st, s }) });
+        // (the invoice's lines are the file's, in its order; any other document's are matched to them by code and goods,
+        // never by place: audit DCT-01, a packing list's lines in reverse order passed as agreeing)
+        const at = own || d.id === inv.id ? undefined : linesAnswering(s.lines, d.lines!);
         s.lines.forEach((l, i) => {
-          const x = own ? own[i] : d.lines![i];
+          const j = at ? at[i] : i;
+          const x = own ? own[i] : j === undefined ? undefined : d.lines![j];
           if (!x) return;
           // (the goods line named where the file has several: one alone is the file's goods, named beside it already)
           const g = b(noStop(l.desc.en), noStop(l.desc.ar)), many = s.lines.length > 1;
           // (a packing list that gives no code for a line has nothing to compare)
-          if (x.hs && six(x.hs) !== six(l.hs)) diffs.push({ code: true, doc: own ? d.id : from(i), text: fragment(many ? msg("engine.runChecks.13", { g: { text: g }, hs: { code: `${six(l.hs)}` }, hs2: { code: `${six(x.hs)}` }, on }) : msg("engine.runChecks.13b", { hs: { code: `${six(l.hs)}` }, hs2: { code: `${six(x.hs)}` }, on }), { st, s }) });
+          if (x.hs && six(x.hs) !== six(l.hs)) diffs.push({ code: true, doc: own ? d.id : from(j!), text: fragment(many ? msg("engine.runChecks.13", { g: { text: g }, hs: { code: `${six(l.hs)}` }, hs2: { code: `${six(x.hs)}` }, on }) : msg("engine.runChecks.13b", { hs: { code: `${six(l.hs)}` }, hs2: { code: `${six(x.hs)}` }, on }), { st, s }) });
           if (!l.estimate && d.id === inv.id && x.qty !== l.qty) diffs.push({ doc: from(i), text: fragment(msg("engine.declared.qty", { many: { key: many ? "yes" : "no" }, goods: { text: g }, qty: { code: fmt(l.qty) }, unit: { text: { en: l.unit, ar: unitIn(l.unit, "ar") } }, other: { code: fmt(x.qty) }, on }), { st, s }) });
+          // the packing list against the invoice, line by line, where both state it: the quantity, the packages, the net and
+          // gross weights (audit DCT-01: every quantity and net weight differed, and every check passed). Its sender is
+          // asked for a corrected one; the licensed broker isn't held (open.ts: not a plain error)
+          if (d.type === "PL" && !l.estimate) {
+            const stated = (k: "qty" | "packages" | "netKg" | "grossKg") => !!l[k] && !!x[k] && (k === "netKg" || k === "grossKg" ? !kgAgree(l[k], x[k]) : l[k] !== x[k]);
+            if (stated("qty")) diffs.push({ doc: from(j!), text: fragment(msg("engine.declared.qty", { many: { key: many ? "yes" : "no" }, goods: { text: g }, qty: { code: fmt(l.qty) }, unit: { text: { en: l.unit, ar: unitIn(l.unit, "ar") } }, other: { code: fmt(x.qty) }, on }), { st, s }) });
+            for (const k of ["packages", "netKg", "grossKg"] as const) if (stated(k))
+              diffs.push({ doc: from(j!), text: fragment(msg("engine.declared.packed", { many: { key: many ? "yes" : "no" }, goods: { text: g }, what: { key: k }, inv: { msg: msg("plan.owed.docs", { docs: { list: [{ docType: "INV" }] } }) }, mine: { code: fmt(l[k]) }, other: { code: fmt(x[k]) }, on }), { st, s }) });
+          }
         });
+      }
+      // the shipping marks, where more than one document states them: the invoice's, else the packing list's, against the
+      // others' (audit DCT-01: the packing list's other marks went onto the declaration). Compared as printed, without
+      // spaces and strokes
+      {
+        const pl = wholeDocOf(st, s, "PL"), mark = (d?: Doc) => (d?.marks ?? "").toUpperCase().replace(/[^\p{L}\p{N}]/gu, "");
+        const ref = [inv, pl].find((d) => !!mark(d));
+        for (const d of [pl, tr]) if (d && ref && d !== ref && mark(d) && mark(d) !== mark(ref))
+          diffs.push({ doc: d.id, text: fragment(msg("engine.declared.marks", { on: { msg: msg("plan.owed.docs", { docs: { list: [{ docType: d.type }] } }) }, ref: { msg: msg("plan.owed.docs", { docs: { list: [{ docType: ref.type }] } }) }, mine: { code: d.marks!.trim() }, other: { code: ref.marks!.trim() } }), { st, s }) });
       }
       // what goes back is only what its sender puts right (a quantity, a line); the codes that differ are said too
       const errs = diffs.filter((x) => !x.code), ordered = [...errs, ...diffs.filter((x) => x.code)];
