@@ -287,10 +287,10 @@ export function customsSees(st: St, a: Actor, s: Shipment) {
  */
 /**
  * The goods released by customs, marked by the importer: its goods, its file to close (the owner, 6 November). Once its
- * broker approved the declaration, which is filed in the customs system from there; the number that system gives is the
- * broker's to record if it wants, and nothing waits on it.
+ * broker filed the declaration in the customs system and recorded the number it gave (the owner, 5 December: Sila
+ * records the release customs gives, so never before the declaration is in customs' hands; audit PRC-01).
  */
-export const releaseDue = (st: St, a: Actor, s: Shipment) => (declStage(s) === "approved" || declStage(s) === "filed") && !releaseOf(s) && !isCancelled(s)
+export const releaseDue = (st: St, a: Actor, s: Shipment) => declStage(s) === "filed" && !releaseOf(s) && !isCancelled(s)
   && a.org === s.importer && !!person(st, a);
 /** Marked once the goods have arrived: customs releases goods that are here (the owner, 6 November). */
 export const canRecordRelease = (st: St, a: Actor, s: Shipment) => releaseDue(st, a, s) && hasArrived(s);

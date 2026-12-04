@@ -6533,19 +6533,20 @@ export function recordFiled(st: State, a: Actor, shipId: string, number: string,
 }
 
 /**
- * Customs released the goods: the importer marks it, once its broker has approved the declaration (the owner, 1
- * November) and the goods have arrived (the owner, 6 November: customs releases goods that are here), confirming the
- * day and, where it has it, the customs system's reference (nothing waits on that number). The file stays on both
+ * Customs released the goods: the importer marks it, once its broker has filed the declaration in the customs system
+ * and recorded its number (the owner, 5 December: never before the declaration is in customs' hands, audit PRC-01) and
+ * the goods have arrived (the owner, 6 November: customs releases goods that are here), confirming the day and, where
+ * it has it, customs' release reference. The file stays on both
  * desks until then, and its story ends on it. The release is customs' decision, in MicroClear; Sila records who
  * marked it and when.
  */
 export function recordRelease(st: State, a: Actor, shipId: string, d: { on?: string; ref?: string } = {}) {
   const s = ship(st, shipId);
-  need(releaseDue(st, a, s), "not_now", "Only the importer marks its goods released, once its broker has approved the declaration, once", "لا يسجّل الإفراج عن البضاعة إلا المستورد، بعد اعتماد مخلّصه البيان، مرة واحدة");
+  needSaid(releaseDue(st, a, s), "not_now", msg("refuse.releaseFiled"));
   need(hasArrived(s), "not_arrived", "The goods haven't arrived yet: customs releases them once they have. If they came early, change the arrival date first", "لم تصل البضاعة بعد، والجمارك تفرج عنها بعد وصولها. وإن وصلت مبكراً فعدّلوا موعد الوصول أولاً");
   const t = now(), ref = d.ref?.trim().toUpperCase();
   need(!d.on || kwDay(d.on) <= kwDay(t), "future", "Give the day it happened, not a day to come", "أدخلوا اليوم الذي حدث فيه، لا يوماً قادماً");
-  need(!d.on || !s.declaration.approvedAt || kwDay(d.on) >= kwDay(s.declaration.approvedAt), "before_approval", "Customs releases the goods after the declaration is approved: give a day from then", "تفرج الجمارك عن البضاعة بعد اعتماد البيان: أدخلوا يوماً من ذلك الحين");
+  needSaid(!d.on || !s.declaration.filedAt || kwDay(d.on) >= kwDay(s.declaration.filedAt), "before_filing", msg("refuse.releaseBeforeFiling"));
   need(!ref || /^[A-Z0-9][A-Z0-9/.-]{2,39}$/.test(ref), "bad_ref", "The customs reference is letters and numbers as the customs system shows it", "مرجع الجمارك حروف وأرقام كما يظهر في النظام الجمركي");
   s.declaration.release = { ...(ref ? { ref } : {}), on: d.on ?? t, by: a.person, org: a.org, at: t };
   const what = renderBi(msg("act.recordRelease.1", { ref: { code: ref ?? "" } }));

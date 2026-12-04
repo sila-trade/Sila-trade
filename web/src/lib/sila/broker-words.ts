@@ -31,8 +31,8 @@ export function declarationStatusWords(st: Pick<State, "orgs" | "people">, s: Sh
       : held.length ? b("Not ready to sign yet", "لا يوقَّع بعد")
       : !toPrepare ? b("Ready for you to approve and sign", "جاهز لاعتمادكم وتوقيعكم") : renderBi(msg("broker.declarationStatusWords.2", { toPrepare: { key: (toPrepare === 1) ? "yes" : "no" }, toPrepare2: { n: toPrepare } }));
   }
-  // approved or filed: the steps say it, the approval done and the filing in hand (no "then record its number", which the
-  // filing step calls optional: the release waits only on the approval, acts.ts release.record; manual run of 1 December)
+  // approved or filed: the steps say it, the approval done and the filing in hand (the filing step asks for its number:
+  // the release waits on it, acts.ts release.record; the owner, 5 December)
   return undefined;
 }
 

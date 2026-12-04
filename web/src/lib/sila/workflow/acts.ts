@@ -416,8 +416,9 @@ export const ACTS: Act[] = [
   { id: "declaration.approve", tells: ["customs"], name: b("Approve the customs declaration", "اعتماد البيان الجمركي"), source: "Kuwait customs (MicroClear); TRADE-FLOWS S14; CCL Art. 48 (the approvals the declaration needs)",
     by: "broker", stage: "declaration", done: "decl:approved", due: ["in:approvals", "goods:free"], fromRow: true, quietOpen: true },
   { id: "release.record", tells: ["broker", "customs"], name: b("Record the goods released by customs", "تسجيل إفراج الجمارك عن البضاعة"), source: "Kuwait customs (MicroClear release)",
-    // (marked from the declaration's approval on: never before it is in customs' hands; filed.test, manual run 7 M116)
-    by: "importer", stage: "declaration", done: "goods:released", due: ["decl:approved"], fromRow: true, quietOpen: true, saysWhen: true },
+    // (marked once the declaration is filed in the customs system, its number on the file: never before it is in customs'
+    // hands; the owner, 5 December, audit PRC-01; filed.test)
+    by: "importer", stage: "declaration", done: "goods:released", due: ["decl:filed"], fromRow: true, quietOpen: true, saysWhen: true },
   { id: "declaration.file", tells: ["customs"], name: b("File the declaration in MicroClear", "تقديم البيان في MicroClear"), source: "Kuwait customs (MicroClear); TRADE-FLOWS S14",
     // (customs released the goods: the filing is past, whether or not its number was recorded; arrival)
     by: "broker", stage: "declaration", done: "decl:filed", exit: ["goods:released"], fromRow: true, quietOpen: true },

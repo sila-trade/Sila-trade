@@ -3058,9 +3058,9 @@ function moveOnce(): boolean {
     if (p?.tone === "do" && p.primary?.kind === "link" && p.primary.href === "#order-change" && org === file().exporter) { doing(org, "reads the change to the order and accepts it", () => COMMANDS.answerOrderChange(st, actor(org), id, true)); return true; }
     // paid in advance: the seller confirms the importer's payment reached its account
     if (p?.tone === "do" && p.primary?.kind === "payment" && p.primary.act === "arrived") { doing(org, "confirms the payment reached it", () => COMMANDS.confirmPayment(st, actor(org), id)); return true; }
-    // approved or filed: customs releases the goods in its system, and the importer marks it (the owner, 6 November);
-    // as in practice, after its broker filed the declaration where the broker still has that to do
-    if (p?.primary?.kind === "released" && org === file().importer && (file().declaration.state === "filed" || !file().broker || planOf(file().broker!)?.tone !== "do")) { doing(org, "marks the goods released by customs", () => COMMANDS.recordRelease(st, actor(org), id)); return true; }
+    // filed: customs releases the goods in its system, and the importer marks it (the owner, 6 November); only once the
+    // broker has filed the declaration and recorded its number (audit PRC-01, the owner, 5 December)
+    if (p?.primary?.kind === "released" && org === file().importer && file().declaration.state === "filed") { doing(org, "marks the goods released by customs", () => COMMANDS.recordRelease(st, actor(org), id)); return true; }
     // the arrival date the transport document didn't give: the importer adds it from the carrier's notice
     if (p?.tone === "do" && p.primary?.kind === "link" && p.primary.href === "#dates" && org === file().importer) { doing(org, "adds when the goods arrive", () => COMMANDS.updateDates(st, actor(org), id, undefined, field(Math.max(ETA, Date.parse(file().etd ?? iso(ETD)) + 20 * DAY)))); return true; }
     if (p?.tone === "do" && p.primary?.kind === "link" && p.primary.href === "#originals") {

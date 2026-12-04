@@ -1085,8 +1085,9 @@ function leadWordsOf(st: St, s: Shipment, now: number, org: string, l: ReturnTyp
       body: !handed ? msg("lead.planOf.616") : by ? msg("lead.heldHanded.proforma.named", { from: { org: by } }) : msg("lead.heldHanded.proforma.it") };
   }
   // (the importer marks the release once the goods are here: where the declaration stands, when they arrive, and the mark
-  // once customs releases them; customs releases goods that have arrived, the owner, 6 November)
-  if (mine && l.act.act.id === "release.record" && l.act.on.length > 0 && l.act.on.every((e) => e === "arrived")) {
+  // once customs releases them; customs releases goods that have arrived, the owner, 6 November. The filing still to come
+  // is said there too, its broker's, once approved: the release waits on it, the owner, 5 December)
+  if (mine && l.act.act.id === "release.record" && l.act.on.includes("arrived") && l.act.on.every((e) => e === "arrived" || (e === "decl:filed" && declStage(s) === "approved"))) {
     const d = declarationOf(s), at = d.filedAt ?? d.approvedAt;
     return { tone: "wait", title: msg("lead.planOf.480"), body: joined([
       ...(s.broker && at ? [msg("plan.release.declared", { filed: { key: d.filedAt ? "yes" : "no" }, broker: { org: s.broker }, at: { date: at }, no: { code: d.tempNo ?? "none" } })] : []),
