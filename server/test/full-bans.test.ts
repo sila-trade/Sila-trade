@@ -3,7 +3,7 @@ import path from "node:path";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS, type NewShipment } from "@core/actions";
 import { resetEnv, setEnv } from "@core/env";
-import { plainError, runChecks } from "@core/engine";
+import { flaggedError, plainError, runChecks } from "@core/engine";
 import { seed } from "@core/seed";
 import type { Check, State } from "@core/types";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
@@ -57,12 +57,15 @@ describe("full bans block, the rest flags", () => {
     } else expect(said).toBe("prohibited");
   });
 
-  it("lets only plain errors hold the declaration: the list as it stands, for the owner to review", () => {
-    // what holds the licensed broker's approval today (engine.ts plainError); every other finding flags
-    const holds = ["math", "consignee", "licence", "duplicate", "hs", "validity", "certificate-goods", "analysis-batches", "measures"]
-      .filter((key) => plainError({ key, state: "fail", docs: ["x"] } as unknown as Check));
-    expect(holds).toEqual(["math", "consignee", "licence", "duplicate", "hs", "validity", "certificate-goods", "analysis-batches", "measures"]);
-    // the findings this work plan made flags stay flags
+  it("lets only a full ban hold the declaration: every other error flags (the owner, 5 December)", () => {
+    // a full ban holds the licensed broker's approval (engine.ts plainError)
+    for (const key of ["hs", "measures", "origin"]) expect([key, plainError({ key, state: "fail", docs: [], ban: true } as unknown as Check)]).toEqual([key, true]);
+    // the errors that held it until 5 December flag now, still said and recorded
+    for (const key of ["math", "consignee", "licence", "duplicate", "hs", "validity", "certificate-goods", "analysis-batches"]) {
+      const c = { key, state: "fail", docs: ["x"] } as unknown as Check;
+      expect([key, plainError(c), flaggedError(c)]).toEqual([key, false, true]);
+    }
+    // and the findings this work plan made flags stay flags
     for (const key of ["declared", "weights", "certificate-cover", "vehicle-age", "conditions", "proforma"])
       expect([key, plainError({ key, state: "fail", docs: ["x"] } as unknown as Check)]).toEqual([key, false]);
   });

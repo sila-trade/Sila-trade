@@ -263,7 +263,7 @@ describe("a failing check on the declaration sheet", () => {
     const who = Object.values(st.people).find((p) => p.org === s.broker && isLicensed(p))!;
     s.checklist = s.checklist.map((i) => ({ ...i, state: "checked", reason: undefined, held: undefined }));
     const bar = { en: "Goods of Israeli origin may not be imported into Kuwait (Boycott Law 21/1964)", ar: "لا يجوز استيراد بضائع منشؤها إسرائيل إلى الكويت (قانون المقاطعة 21/1964)" };
-    s.checks = [...s.checks.filter((c) => c.key !== "origin"), { key: "origin", label: { en: "Origin", ar: "المنشأ" }, state: "fail", detail: bar, docs: [] }];
+    s.checks = [...s.checks.filter((c) => c.key !== "origin"), { key: "origin", label: { en: "Origin", ar: "المنشأ" }, state: "fail", detail: bar, docs: [], ban: true }];
     expect(plainError(s.checks[s.checks.length - 1])).toBe(true);
     const page = declarationSheetPage(st, s, { org: s.broker!, person: who.id });
     for (const lang of ["en", "ar"] as const) {

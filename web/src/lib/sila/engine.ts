@@ -1470,7 +1470,7 @@ function lawBars(st: Pick<State, "docs" | "orgs"> & Partial<Pick<State, "measure
   if (bans.length) {
     const said = bans.map((m) => { const o = { org: m.org, or: msg("part.anAgency") }, p = lowerFirst(m.product.en), land = m.country ? COUNTRY[m.country] ?? b(m.country, m.country) : { en: "", ar: "" };
       return renderBi(msg("engine.measureBan", { body: o, ref: { code: m.ref }, product: { text: b(p, m.product.ar) }, from: { key: m.country ? "land" : "any" }, land: { text: land }, hazard: { text: m.hazard } }), { st }); });
-    out.push({ key: "measures", label: b("No ban on these goods", "لا حظر على هذه البضاعة"), state: "fail", docs: [], bars: b("Only the body that imposed it can lift it.", "لا يرفعه إلا الجهة التي فرضته."), detail: { en: [...new Set(said.map((x) => x.en))].join(" "), ar: [...new Set(said.map((x) => x.ar))].join(" ") } });
+    out.push({ key: "measures", label: b("No ban on these goods", "لا حظر على هذه البضاعة"), state: "fail", docs: [], ban: true, bars: b("Only the body that imposed it can lift it.", "لا يرفعه إلا الجهة التي فرضته."), detail: { en: [...new Set(said.map((x) => x.en))].join(" "), ar: [...new Set(said.map((x) => x.ar))].join(" ") } });
   }
   if (conditions.length) out.push({ key: "conditions", label: b("Conditions the law sets on these goods", "شروط القانون على هذه البضاعة"), state: "warn", docs: [],
     detail: { en: conditions.map((r) => `${r.what.en.replace(/[.\s]+$/, "")} (${citeText(r.cite).en}).`).join(" "), ar: conditions.map((r) => `${r.what.ar.replace(/[.\s]+$/, "")} (${citeText(r.cite).ar}).`).join(" ") } });
@@ -1561,7 +1561,7 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
             : tariffReady()
               ? renderBi(msg("check.tariffLines", { n: { n } }))
               : renderBi(msg("check.tariffDigits", { n: { n } }));
-      checks.push({ key: "hs", label, state: fileBad.length || banned.length ? "fail" : short.length || unknown.length ? "warn" : "pass", detail,
+      checks.push({ key: "hs", label, state: fileBad.length || banned.length ? "fail" : short.length || unknown.length ? "warn" : "pass", detail, ...(banned.length ? { ban: true as const } : {}),
         // (a file line to correct sends nothing back: the classification is the file's)
         docs: fileBad.length ? [] : [inv.id] });
     }
@@ -2581,7 +2581,7 @@ function originCheck(st: Pick<State, "docs" | "orgs">, s: Shipment, inv?: Doc): 
   const file = originFile(s, inv);
   const origins = new Set([...file, ...(inv?.lines ?? []), ...(coo?.lines ?? [])].map((l) => l.origin));
   const barred = BARRED_ORIGINS.find((x) => x.countries.some((c) => origins.has(c)));
-  if (barred) return { key: "origin", label, state: "fail", docs: [],
+  if (barred) return { key: "origin", label, state: "fail", docs: [], ban: true,
     detail: fragment(msg("engine.originCheck.1", { what: { text: barred.r.what }, cite: { text: citeText(barred.r.cite) } })),
     bars: b("Only a document that states the origin wrongly, corrected by the supplier, lifts it.", "لا يرفعه إلا تصحيح المورد لمستند يذكر المنشأ خطأً.") };
   if (!inv || owed) return { key: "origin", label, state: "pending", docs: [],
@@ -2751,16 +2751,21 @@ function blame(st: Pick<State, "docs">, s: Shipment, c: Check): DocType[] {
 export const holdsApproval = (it: ChecklistItem) => it.state === "needs_correction" && !!it.returnedBy;
 
 /**
- * A failed check that is a plain error, not a difference to weigh: the invoice doesn't add up, the consignee isn't the
- * import licence's holder (or the licence lapses before arrival), a certificate runs out before arrival, a health
- * certificate is for other batches or was issued after the goods left, a batch shipped has no certificate of analysis
- * or one is for a batch not shipped, a document was used on another file, a code isn't a line of Kuwait's tariff or its
- * goods are prohibited, or the origin is barred (the boycott check, which names no document); or a body's ban covers the
- * goods from their origin (GCC Common Customs Law Art. 24), until the body lifts it. The declaration isn't approved on
- * one until it is put right.
+ * A failed check that holds the licensed broker's approval: a full ban alone (Check.ban), goods the tariff prohibits
+ * outright, a body's ban on them from their origin (GCC Common Customs Law Art. 24) until the body lifts it, or a barred
+ * origin. The declaration isn't approved on one (the owner, 5 December: "a full ban is a full ban").
  */
-export const plainError = (c: Check) => c.state === "fail"
-  && (["math", "consignee", "licence", "duplicate", "hs", "validity", "certificate-goods", "analysis-batches", "measures"].includes(c.key) || (c.key === "origin" && !c.docs.length));
+export const plainError = (c: Check) => c.state === "fail" && !!c.ban;
+
+/**
+ * The errors that held the approval until 5 December and now flag, like every other finding (the owner: "flag, never
+ * block"): the invoice doesn't add up, the consignee isn't the import licence's holder (or the licence lapses before
+ * arrival), a certificate runs out before arrival, a health certificate is for other batches or was issued after the
+ * goods left, a batch shipped has no certificate of analysis, a document was used on another file, a code isn't a line
+ * of Kuwait's tariff. Each is still said, to its sender and on the broker's approval, and recorded once approved over.
+ */
+export const flaggedError = (c: Check) => c.state === "fail" && !c.ban
+  && ["math", "consignee", "licence", "duplicate", "hs", "validity", "certificate-goods", "analysis-batches"].includes(c.key);
 
 /** Re-run the checks and set item states: submitted items become checked, or need correction with the reason. */
 export function recheck(st: Pick<State, "docs" | "orgs" | "shipments" | "papers">, s: Shipment) {

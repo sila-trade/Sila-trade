@@ -1413,6 +1413,8 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
   if (it.question || (isClosed(s) && (isOpen(it) || (it.type === "LC" && onBanksSide(s, a.org))))) need(!s.cancelled, "cancelled", "The file was cancelled", "أُلغي الملف");
   else stillOpen(s);
   const open = needNone(submitBlockers(st, s, a, it));
+  // (what was back with its sender, and why, before this document: what it sends back is told at once, below)
+  const backBefore = new Map(s.checklist.map((i) => [i.key, i.state === "needs_correction" ? i.reason?.en ?? "" : undefined]));
   // (whether the supplier had answered the order, before this document's own event reads as its acting on the file)
   const answered = !!orderOf(s);
   // by collection or on open account, the seller's proforma is what the rest waits for
@@ -1666,6 +1668,7 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
       renderBi(msg("act.submitDocument.2", { fem: { key: fem ? "yes" : "no" }, by: { org: a.org } }), { st, s }), undefined, `send.${key}`);
     else if (importers) tellImporterOf(st, s, a, msg("notice.submitDocument.in", { what: { text: what, noun: true }, file: { code: s.id } }), msg("notice.addDocument.1", { org: { org: a.org } }), "received", `send.${key}`);
   }
+  tellMisaligned(st, s, a, backBefore, failed ? key : undefined);
   tellBrokerIfReady(st, s);
   // the supplier's first document takes the order on, when it hadn't answered it
   if (a.org === s.exporter && it.owner === s.exporter && !answered) {
@@ -1673,6 +1676,19 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
     addEvent(s, now(), renderBi(msg("history.submitDocument.3", { actor: { org: a.org, role: true } }), { st, s }), nameOf(st, a));
   }
   audit(st, a, wsOf(st, a.org), renderBi(msg("audit.submitDocument.1", { type: { docType: type }, id: { code: `${s.id}` } }), { st, s }));
+}
+
+/**
+ * The documents this one shows no longer agree with the file, back with their senders: each sender, the importer and the
+ * file's broker hear it at once (workflow/events.ts documents.backForCorrection). `told`: the row whose going back the
+ * importer heard of already, the document just sent.
+ */
+function tellMisaligned(st: State, s: Shipment, a: Actor, before: Map<string, string | undefined>, told?: string) {
+  const rows = s.checklist.filter((i) => i.doc && i.state === "needs_correction" && !i.returnedBy && before.get(i.key) !== (i.reason?.en ?? ""));
+  if (!rows.length) return;
+  // (each said as a document sent back to its sender, with what the checks found: notice.returnItem.3)
+  tell(st, "documents.backForCorrection", { s, by: a.org, told, rows: rows.map((i) => ({ key: i.key, owner: i.owner, type: i.type,
+    brokerSees: !!s.broker && seesDoc(st, s, s.broker, i.doc!), reason: i.reason ?? b("", "") })) });
 }
 
 // ------------------------------------------------------------------ electronic bills of lading (research/08 §2.2)

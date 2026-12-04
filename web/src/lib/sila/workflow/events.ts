@@ -634,6 +634,18 @@ export const EVENTS = {
   /** A document came in: it goes to the importer first, who releases it to the parties (docs/adr/0014). */
   "importer.told": (_st: unknown, x: { s: Pick<Shipment, "id" | "importer">; by: string; title: Words; body: Words; mail?: MailKind; act?: string }): EventNotice[] =>
     x.by === x.s.importer ? [] : [{ to: x.s.importer, title: x.title, body: x.body, href: "", file: x.s.id, ...(x.mail ? { mail: x.mail } : {}), ...(x.act ? { act: x.act } : {}) }],
+  /**
+   * Documents on the file no longer agree, and the checks sent some back to their senders (audit DCT-01; the owner, 5
+   * December: "everyone necessary is notified live on doc misalignment"): each document's sender, to correct it, the
+   * importer, and the file's broker where it sees the document (released to it), each told at once. Not whoever sent the document that
+   * showed it (the result is on its screen as it sends), nor the importer of the document it already heard of.
+   */
+  "documents.backForCorrection": (_st: unknown, x: { s: Pick<Shipment, "id" | "importer" | "broker">; by: string; told?: string;
+    rows: { key: string; owner: string; type: DocType; brokerSees: boolean; reason: Bi }[] }): EventNotice[] =>
+    x.rows.flatMap((r) => [...new Set([r.owner, ...(r.key === x.told ? [] : [x.s.importer]), ...(r.brokerSees && x.s.broker ? [x.s.broker] : [])])]
+      .filter((to) => !!to && to !== x.by)
+      .map((to) => ({ to, title: msg("notice.returnItem.3", { part2: { docType: r.type }, owner: { org: r.owner }, file: { code: x.s.id } }), body: r.reason, href: "", file: x.s.id,
+        mail: to === r.owner ? "correction" as const : "update" as const }))),
   /** Every party on the file but those acting; `here`: only those working the goods in Kuwait, not the seller. A notice
    * with no e-mail is for the workspace: a party on a link sees it on its link and isn't e-mailed for it, nor for a plain
    * update once it has nothing left to send (the file as it stands is on its link). */

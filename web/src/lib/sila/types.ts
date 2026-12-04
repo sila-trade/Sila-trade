@@ -654,6 +654,10 @@ export type Check = { key: string; label: Bi; state: CheckState; detail: Bi; doc
    * said where the check is made. Every reader takes the bar from here, never from a list of check names: the importer's
    * next step flags it, customs' signals weigh it (the owner, 9 November: a new bar reaches every reader by itself). */
   bars?: Bi;
+  /** A full ban: goods the tariff prohibits outright, a body's ban on them from their origin, or a barred origin. The one
+   * finding that holds the licensed broker's approval; every other one flags (the owner, 5 December: "a full ban is a
+   * full ban", everything else a flag). */
+  ban?: true;
   /** Told to customs from the file's opening, before the goods ship (a duty-free claim, an export declaration, a document
    * on another file). */
   early?: true;

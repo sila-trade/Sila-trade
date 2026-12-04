@@ -2,7 +2,7 @@ import { exemptWords } from "@core/checklist-words";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
 import { FORM } from "./form";
-import { exemptible, plainError, recheck, runChecks } from "@core/engine";
+import { exemptible, flaggedError, plainError, recheck, runChecks } from "@core/engine";
 import { planFor } from "@core/plan";
 import { viewFor } from "@core/view";
 import { resetEnv, setEnv } from "@core/env";
@@ -59,10 +59,12 @@ describe("MOH Resolution 340/2025: a cosmetic is released on the documents of Ar
     // one naming a batch not shipped is no certificate for these goods
     coa.covers = { batches: ["L-24", "L-25", "L-99"] };
     expect(check(id, "analysis-batches")!.detail.en).toMatch(/names batch L-99, not on the packing list/);
-    // a plain error: back to its sender for the batches' own, and the declaration waits for them
+    // a plain error: back to its sender for the batches' own; it flags, the broker's approval not held (the owner, 5
+    // December: only a full ban holds)
     recheck(st, file(id));
     expect(file(id).checklist.find((i) => i.type === "COA")).toMatchObject({ state: "needs_correction" });
-    expect(plainError(check(id, "analysis-batches")!)).toBe(true);
+    expect(plainError(check(id, "analysis-batches")!)).toBe(false);
+    expect(flaggedError(check(id, "analysis-batches")!)).toBe(true);
     // the corrected certificate stands in its place, the first staying on the record
     file(id).docs.push(coa.id);
     put(id, "COA", { covers: { batches: ["L-24", "L-25"] }, supersedes: coa.id, version: 2 });
