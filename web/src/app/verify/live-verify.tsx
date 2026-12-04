@@ -124,7 +124,7 @@ export function LiveVerifyBox({ initial = "" }: { initial?: string }) {
           <div className="rise">
             <div className={cx("flex items-center gap-2 text-[13px] font-semibold", hit.newer ? "text-warn" : "text-ok")}>
               {hit.newer ? <History className="size-5" /> : <ShieldCheck className="size-5" />}
-              {hit.newer ? tx("Found, but a newer version exists", "موجود، لكن توجد نسخة أحدث", "Найден, но есть более новая версия") : byFile ? tx("Genuine and unchanged", "أصلي ولم يتغير", "Подлинный и не изменён") : tx("Found on Sila", "موجود في صلة", "Найден в Sila")}
+              {hit.newer ? tx("Found, but a newer version exists", "موجود، لكن توجد نسخة أحدث", "Найден, но есть более новая версия") : byFile ? tx("Unchanged since it was uploaded to Sila", "لم يتغير منذ رفعه إلى صلة", "Не изменён с момента загрузки в Sila") : tx("Found on Sila", "موجود في صلة", "Найден в Sila")}
             </div>
             <div className="title mt-3 text-[20px] text-fg">{L(hit.name ?? DOC[hit.type]?.name ?? { en: hit.type, ar: hit.type })}</div>
             <div className="mt-1 text-[12px] text-muted"><span className="ltr font-mono">{hit.number}</span>{hit.version > 1 ? ` · ${say(versionWords(hit.version))}` : ""}</div>
@@ -205,7 +205,7 @@ function LiveMade({ res }: { res: Resp }) {
   const made = p ?? br!;
   return (
     <div className="rise">
-      <div className="flex items-center gap-2 text-[13px] font-semibold text-ok"><ShieldCheck className="size-5" />{tx("Genuine and unchanged", "أصلي ولم يتغير", "Подлинный и не изменён")}</div>
+      <div className="flex items-center gap-2 text-[13px] font-semibold text-ok"><ShieldCheck className="size-5" />{tx("Unchanged since it was uploaded to Sila", "لم يتغير منذ رفعه إلى صلة", "Не изменён с момента загрузки в Sila")}</div>
       <div className="title mt-3 text-[20px] text-fg">{p ? tx("Filing package", "ملف التقديم", "Пакет для подачи") : tx("Integrity brief", "تقرير النزاهة", "Сводка о добросовестности")}</div>
       <div className="mt-1 text-[12px] text-muted">
         <span className="ltr font-mono">{p ? p.report : br!.id}</span>
@@ -232,7 +232,7 @@ function LiveSet({ set, asked }: { set: NonNullable<Resp["set"]>; asked: string 
       <div className={cx("flex items-center gap-2 text-[13px] font-semibold", replaced ? "text-warn" : "text-ok")}>
         {replaced ? <History className="size-5" /> : <ShieldCheck className="size-5" />}
         {replaced ? say(setReplacedWords(replaced))
-          : set.pdf?.sha256 === asked.toLowerCase() ? tx("Genuine and unchanged: the PDF Sila made of this set", "أصلي ولم يتغير: ملف PDF الذي أعدّته صلة لهذه المجموعة", "Подлинный и не изменён: PDF этого комплекта, сформированный Sila") : tx("Found on Sila", "موجودة في صلة", "Найдено в Sila")}
+          : set.pdf?.sha256 === asked.toLowerCase() ? tx("Unchanged since Sila made it: the PDF of this set", "لم يتغير منذ أعدّته صلة: ملف PDF لهذه المجموعة", "Не изменён с момента создания в Sila: PDF этого комплекта") : tx("Found on Sila", "موجودة في صلة", "Найдено в Sila")}
       </div>
       <div className="title mt-3 text-[20px] text-fg">{tx("Document set for a bank", "مجموعة مستندات لبنك", "Комплект документов для банка")}</div>
       <div className="mt-1 text-[12px] text-muted"><span className="ltr font-mono">{set.id}</span> · {say(setMadeByWords(L(set.maker.name)))} · {fmtDate(set.at, lang, true)}</div>

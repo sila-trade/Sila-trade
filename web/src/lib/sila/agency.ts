@@ -418,8 +418,10 @@ function pafnChecks(st: State, s: Shipment, o: Org): AgencyCheck[] {
   // meat, poultry and animal-origin ingredients: a halal certificate
   if (food.some((l) => onList(HALAL_HS, l.hs))) {
     const halal = docOf(st, s, "HALAL");
-    out.push({ key: "halal", doc: "HALAL", ...by(art6("23", "26", "54.7", "54.8")), label: b("Halal certificate from an Islamic body Kuwait accredits", "شهادة حلال من جهة إسلامية معتمدة في الكويت"),
-      ...(halal ? { state: "pass" as const, detail: b(halal.number, halal.number) } : { state: "pending" as const, detail: waiting(b("Halal certificate", "شهادة الحلال")) }) });
+    out.push({ key: "halal", doc: "HALAL", ...by(art6("23", "26", "54.7", "54.8")), label: b("Halal certificate present", "شهادة الحلال مرفقة"),
+      // (present, and who issued it: whether Kuwait accredits that body isn't something Sila checks, audit EAA-03; the owner,
+      // 5 December: say only what Sila checks)
+      ...(halal ? { state: "pass" as const, detail: renderBi(msg("agencyRules.halalPresent", { number: { code: halal.number }, issuer: halal.issuingBody ? { text: halal.issuingBody } : { text: b("", "") }, named: { key: halal.issuingBody ? "yes" : "no" } })) } : { state: "pending" as const, detail: waiting(b("Halal certificate", "شهادة الحلال")) }) });
     // its dates (Art. 54.5–54.6): issued by the day the goods shipped; for meat, the halal slaughter certificate issued by
     // the day the meat was produced (no meat produced before it)
     if (halal?.date) {

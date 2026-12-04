@@ -37,7 +37,7 @@ export function lookupPage(st: State, visible: Shipment[], q: string, agency: bo
     docs: registered(st, k).map((d) => ({
       data: { doc: d.id, open: visible.some((x) => x.id === d.shipment) || !d.shipment },
       name: DOC[d.type].name, from: st.orgs[d.submittedBy]?.short,
-      closed: agency ? b("Genuine. File not sent to you", "أصلي، الملف غير مرسل إليكم") : b("Genuine. File not sent to customs", "أصلي، الملف غير مرسل إلى الجمارك"),
+      closed: agency ? b("Registered on Sila. File not sent to you", "مسجّل في صلة، والملف غير مرسل إليكم") : b("Registered on Sila. File not sent to customs", "مسجّل في صلة، والملف غير مرسل إلى الجمارك"),
     })),
   };
 }

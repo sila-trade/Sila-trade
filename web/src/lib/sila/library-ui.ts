@@ -239,7 +239,7 @@ export const L_VERIFY_BOX_UI = {
   foundButANewerVersion: b("Found, but a newer version exists", "موجود، لكن توجد نسخة أحدث"),
   foundOnSila: b("Found on Sila", "موجود في صلة"),
   foundOnSila2: b("Found on Sila", "موجودة في صلة"),
-  genuineAndUnchanged: b("Genuine and unchanged", "أصلي ولم يتغير"),
+  genuineAndUnchanged: b("Unchanged since it was uploaded to Sila", "لم يتغير منذ رفعه إلى صلة"),
   newestVersion: b("Newest version", "أحدث نسخة"),
   notFoundOnSila: b("Not found on Sila", "غير موجود في صلة"),
   notYet: b("Not yet", "ليس بعد"),

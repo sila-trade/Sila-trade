@@ -40,8 +40,8 @@ export default function Home() {
         "تنتقل ملكية البضاعة إلى المشتري بتوقيع رقمي دون أصول ورقية تُرسل بالبريد، وتتسلّم البنوك مستندات موقّعة للاعتمادات المستندية والتحصيل المستندي عبر رابط آمن.", "Право собственности на товар переходит к покупателю по цифровой подписи, без бумажных оригиналов и курьеров, а банки получают подписанные документы по аккредитивам и инкассо через защищённую ссылку.") },
     { scene: "history", href: "/platform/security/",
       title: tx("Records no one can alter", "سجلات لا يمكن لأحد تغييرها", "Записи, которые никто не может изменить"),
-      line: tx("Every document and every step is anchored to a public blockchain: no one, Sila included, can change or delete it without it showing, and anyone can prove a document is genuine.",
-        "يُثبَّت كل مستند وكل خطوة على سلسلة كتل عامة: لا يستطيع أحد، ولا صلة نفسها، تغييره أو حذفه دون أن يظهر ذلك، ويستطيع أي شخص إثبات أن المستند أصلي.", "Каждый документ и каждый шаг закрепляются в публичном блокчейне: никто, включая саму Sila, не может изменить или удалить их незаметно, и любой может доказать подлинность документа.") },
+      line: tx("Every document and every step is anchored to a public blockchain: no one, Sila included, can change or delete it without it showing, and anyone can prove a document is unchanged.",
+        "يُثبَّت كل مستند وكل خطوة على سلسلة كتل عامة: لا يستطيع أحد، ولا صلة نفسها، تغييره أو حذفه دون أن يظهر ذلك، ويستطيع أي شخص إثبات أن المستند لم يتغير.", "Каждый документ и каждый шаг закрепляются в публичном блокчейне: никто, включая саму Sila, не может изменить или удалить их незаметно, и любой может доказать, что документ не изменён.") },
   ];
 
   return (
@@ -51,8 +51,8 @@ export default function Home() {
         <section className="mx-auto max-w-[1040px] px-5 pb-12 pt-24 sm:px-8 sm:pb-16 sm:pt-32">
           <h1 className="hx-display max-w-[44rem] text-fg">{tx("Trade and customs on one platform", "التجارة والجمارك على منصة واحدة", "Торговля и таможня на одной платформе")}</h1>
           <p className="mt-6 max-w-2xl text-[18px] leading-relaxed text-fg/75 sm:text-[19px]">
-            {tx("From the supplier's invoice to customs release: every document verified at its source, every party working from one file, and customs ready before the goods arrive.",
-              "من فاتورة المورد إلى الإفراج الجمركي: كل مستند موثّق من مصدره، وكل الأطراف تعمل على ملف واحد، والجمارك جاهزة قبل وصول البضاعة.", "От инвойса поставщика до таможенного выпуска: каждый документ подтверждён его источником, все участники работают в одном файле, а таможня готова до прибытия товаров.")}
+            {tx("From the supplier's invoice to customs release: every document signed by its sender and checked against the others, every party working from one file, and customs ready before the goods arrive.",
+              "من فاتورة المورد إلى الإفراج الجمركي: كل مستند موقّع من مرسله ومطابَق مع المستندات الأخرى، وكل الأطراف تعمل على ملف واحد، والجمارك جاهزة قبل وصول البضاعة.", "От инвойса поставщика до таможенного выпуска: каждый документ подписан отправителем и сверен с остальными, все участники работают в одном файле, а таможня готова до прибытия товаров.")}
           </p>
           <div className="mt-8"><Link href="/contact/" className={btnLg.primary}>{tx("Talk to us", "تواصلوا معنا", "Связаться с нами")}<ArrowRight className="size-4 rtl:-scale-x-100" /></Link></div>
         </section>
