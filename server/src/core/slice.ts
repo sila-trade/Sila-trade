@@ -191,9 +191,12 @@ export class Slice {
     await this.relatedNumbers(numbersOn(this.st, files));
   }
 
-  async relatedNumbers(all: string[]) {
+  /** With `lock`, for a paper's number a command has just put on a file: one command at a time for a number, so that of
+   * two files sent the same paper at the same moment, the second waits for the first and sees it (audit DAT-01). */
+  async relatedNumbers(all: string[], lock = false) {
     const fresh = [...new Set(all.filter((n) => !this.numbers.has(n)))];
     if (!fresh.length) return;
+    if (lock) for (const n of fresh.filter((x) => x.startsWith("once:")).sort()) await this.q.query("select pg_advisory_xact_lock(hashtext($1))", [`paper:${n}`]);
     for (const n of fresh) this.numbers.add(n);
     const refsOf = (kind: string) => [...new Set(fresh.filter((n) => n.startsWith(`${kind}:`)).map((n) => n.slice(kind.length + 1)))];
     for (const [types, refs, read] of [[ONCE, refsOf("once"), ONCE], [["LC"], refsOf("credit"), ["LC", "INV"]]] as const) {

@@ -131,7 +131,7 @@ export async function execute(pool: Pool, caller: Caller, name: CommandName, arg
         const fn = COMMANDS[name] as (st: State, a: Actor | null, ...rest: unknown[]) => unknown;
 
         // run on a copy; if the change put a paper's number on a file whose other files aren't loaded, load them and run
-        // again from the start (the reuse check compares against them)
+        // again from the start (the reuse check compares against them), under a lock on the number and at the time after it
         // a link's contact Sila knows only by e-mail is named by the name it signs with (docs/adr/0011): before the act,
         // so the act's own history names them
         const typed = caller.kind === "link" && !caller.sandbox && opts.signature
@@ -160,7 +160,7 @@ export async function execute(pool: Pool, caller: Caller, name: CommandName, arg
           finally { const p = work.people[caller.actor.person]; if (contact && p) p.name = contact; }
           const missing = slice.missingNumbers(work);
           if (!missing.length || pass > 0) break;
-          await slice.relatedNumbers(missing);
+          await slice.relatedNumbers(missing, true);
           pristine = structuredClone(slice.st);
         }
 

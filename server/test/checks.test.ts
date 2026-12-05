@@ -307,6 +307,31 @@ describe("the checks on a file's documents", () => {
     expect(dup().state).toBe("pass");
   });
 
+  it("duplicate: the file the paper was sent to second is the duplicate, whichever file was opened first (audit DAT-01)", () => {
+    const at = (iso: string) => setEnv({ now: () => Date.parse(iso) });
+    const open = () => COMMANDS.createShipment(st, importer, { mode: "sea", country: "CN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "CFR Shuwaikh", payment: "open", billKind: "swb", share: true, codes: GOODS.map((g) => g.hs) }) as string;
+    at("2026-10-02T08:00:00.000Z"); const older = open();
+    at("2026-10-03T08:00:00.000Z"); const newer = open();
+    const f = (id: string) => st.shipments.find((x) => x.id === id)!;
+    const inv = (id: string) => f(id).checklist.find((i) => i.type === "INV")!;
+    const sendTo = (id: string) => FORM.submitDocument(st, supplier, id, inv(id).key, { name: "INV.pdf", size: 1000 }, "link", undefined, structuredClone(INV));
+    const dup = (id: string) => runChecks(st, f(id)).find((c) => c.key === "duplicate")!;
+    // the invoice goes to the newer file first, then the same invoice to the older one
+    at("2026-10-04T08:00:00.000Z"); sendTo(newer);
+    at("2026-10-05T08:00:00.000Z"); sendTo(older);
+    expect(dup(older)).toMatchObject({ state: "fail", detail: { en: `Invoice NB-INV-26-0091 is also on file ${newer}` } });
+    expect(dup(newer).state).toBe("pass");
+    // run again on each file (any later act on it): still the older file's duplicate, and the genuine file isn't sent back
+    recheck(st, f(newer)); recheck(st, f(older));
+    expect(inv(newer).state).not.toBe("needs_correction");
+    expect(inv(older)).toMatchObject({ state: "needs_correction", reason: { en: `Invoice NB-INV-26-0091 is also on file ${newer}` } });
+    // a corrected copy on the genuine file keeps the paper's place: it was there first
+    at("2026-10-06T08:00:00.000Z"); COMMANDS.returnItem(st, importer, newer, inv(newer).key, { en: "Check it", ar: "راجعها" }); sendTo(newer);
+    expect(st.docs[inv(newer).doc!].version).toBe(2);
+    expect(dup(newer).state).toBe("pass");
+    expect(dup(older).state).toBe("fail");
+  });
+
   it("duplicate: every paper issued for one consignment, not only the invoice; each goes back with its own reason", () => {
     send("PL", PL); send("INV", INV); askCoo(); send("COO", COO);
     expect(check("duplicate").detail.en).toBe("None of the 3 documents is on another file");

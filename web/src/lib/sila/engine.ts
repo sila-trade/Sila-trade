@@ -2179,11 +2179,33 @@ function termsCheck(s: Shipment, inv?: Doc, number?: string): Check {
 export const ONCE: DocType[] = ["INV", "PL", "WEIGHT", ...CARRIAGE_TYPES, "DO", "COO", "HEALTH", "VET", "PHYTO", "FOOD", "FUMIGATION", "INSPECTION", "INSCERT", "EXPORTDECL"];
 const sameKind = (x: DocType, y: DocType) => x === y || (CARRIAGE_TYPES.includes(x) && CARRIAGE_TYPES.includes(y));
 const refOf = (x?: string) => (x ?? "").replace(/[\s\-/.]/g, "").toUpperCase();
+/** When a paper first came to its file: the time its first version with the same number was sent (a corrected copy
+ * keeps the paper's place). */
+const firstSent = (st: Pick<State, "docs">, d: Doc): string => {
+  let at = d.at, cur = d;
+  for (let k = 0; cur.supersedes && k < 100; k++) {
+    const prev = st.docs[cur.supersedes];
+    if (!prev || refOf(prev.number) !== refOf(d.number)) break;
+    if (prev.at < at) at = prev.at;
+    cur = prev;
+  }
+  return at;
+};
 /**
- * Each paper on the file issued for one consignment that an earlier live file already carries: the same kind and number,
- * from the same supplier, or from the same issuer where both name it (a chamber's certificate, a carrier's bill). Another
- * supplier's invoice that happens to carry the same number is no duplicate; nor is an invoice both files ship in partial
- * shipments (lotsOver holds the parts to it).
+ * Whether another file's copy of a paper came before this file's: by when each was sent, whichever file was opened first
+ * (audit DAT-01: a paper sent on a newer file and then again on an older one is the older file's duplicate). Sent at the
+ * same moment, the file opened first keeps it. The server takes a lock on the paper's number and sends again after it,
+ * so of two files sent it at once, the second waits, sees the first and is the later (core/slice.ts relatedNumbers).
+ */
+const cameFirst = (st: Pick<State, "docs">, o: Shipment, theirs: Doc, s: Shipment, mine: Doc) => {
+  const a = firstSent(st, theirs), b = firstSent(st, mine);
+  return a !== b ? a < b : o.createdAt < s.createdAt;
+};
+/**
+ * Each paper on the file issued for one consignment that another live file carried first (cameFirst): the same kind and
+ * number, from the same supplier, or from the same issuer where both name it (a chamber's certificate, a carrier's bill).
+ * Another supplier's invoice that happens to carry the same number is no duplicate; nor is an invoice both files ship in
+ * partial shipments (lotsOver holds the parts to it).
  */
 export function reusedOn(st: Pick<State, "docs" | "shipments">, s: Shipment): { item: ChecklistItem; doc: Doc; other: Shipment }[] {
   const out: { item: ChecklistItem; doc: Doc; other: Shipment }[] = [];
@@ -2191,20 +2213,20 @@ export function reusedOn(st: Pick<State, "docs" | "shipments">, s: Shipment): { 
     const doc = item.doc ? st.docs[item.doc] : undefined;
     if (!doc || isAsk(item) || !ONCE.includes(item.type) || !refOf(doc.number)) continue;
     const body = refOf(doc.issuingBody?.en);
-    const other = st.shipments.find((o) => o.id !== s.id && !o.cancelled && o.createdAt < s.createdAt && o.checklist.some((i) => {
+    const other = st.shipments.find((o) => o.id !== s.id && !o.cancelled && o.checklist.some((i) => {
       const d = i.doc ? st.docs[i.doc] : undefined;
       if (!d || isAsk(i) || !sameKind(i.type, item.type) || refOf(d.number) !== refOf(doc.number)) return false;
       if (item.type === "INV" && doc.partial && d.partial) return false;
-      return o.exporter === s.exporter || (!!body && refOf(d.issuingBody?.en) === body);
+      return (o.exporter === s.exporter || (!!body && refOf(d.issuingBody?.en) === body)) && cameFirst(st, o, d, s, doc);
     }));
     if (other) out.push({ item, doc, other });
   }
   return out;
 }
-/** The parts of an invoice shipped in partial shipments that earlier live files of the same supplier's carry. */
+/** The parts of an invoice shipped in partial shipments that other live files of the same supplier's were sent first. */
 const earlierParts = (st: Pick<State, "docs" | "shipments">, s: Shipment, inv: Doc) => st.shipments
-  .filter((o) => o.id !== s.id && !o.cancelled && o.createdAt < s.createdAt && o.exporter === s.exporter)
-  .flatMap((o) => invoicePairs(st, o).filter((p) => p.inv.partial && refOf(p.inv.number) === refOf(inv.number)).map((p) => ({ o, lot: lotOf(p.inv, p.pl) ?? [] })));
+  .filter((o) => o.id !== s.id && !o.cancelled && o.exporter === s.exporter)
+  .flatMap((o) => invoicePairs(st, o).filter((p) => p.inv.partial && refOf(p.inv.number) === refOf(inv.number) && cameFirst(st, o, p.inv, s, inv)).map((p) => ({ o, lot: lotOf(p.inv, p.pl) ?? [] })));
 /**
  * An invoice shipped in partial shipments, against the parts earlier live files of the same supplier's carry: each of its
  * lines whose parts, this file's with theirs, come to more than the invoice lists.
