@@ -10,11 +10,13 @@ import type { ChecklistItem, Shipment, State } from "./types";
 import { fabricating } from "./env";
 import { inForce, seesDoc, usersOf } from "./view";
 import { eblBill, TRANSPORT_ITEMS, isBill } from "./catalog";
+import { CUSTOMS } from "./gov";
+import { customsQuestions } from "./declared";
 import { permitsFirst } from "./process";
 import { declarationGaps, gapsSaid } from "./filing";
 import { lowerFirst, noStop } from "../i18n";
 import { fragment, msg, renderBi, type Msg, type MsgCtx } from "./msg";
-import { askingBank, awaitsConfirm, docIn, fromQuestion, keptByImporter, optionalAsked, refusingBank, rowChecked, rowDoc, rowDocId, rowReason, sentBack, toSend } from "./rows";
+import { askingBank, awaitsConfirm, docIn, fromQuestion, keptByImporter, optionalAsked, questionOpen, refusingBank, rowChecked, rowDoc, rowDocId, rowReason, sentBack, toSend } from "./rows";
 import { filedNumber, isCancelled, orderAnswer, wentAheadOf } from "./stage";
 import { paperNumber } from "./paper-number";
 import { actsOf, bankHoldOf, bankSettledAt, holdingBank, inBankSet, replacementOf } from "./money";
@@ -320,6 +322,11 @@ export function approveBlockers(st: St, s: Shipment, a: Actor): Blocker[] {
       out.push({ ...holds("incomplete", said(true)), fact: renderBi(said(false)) });
     }
     // and one a check asked its sender to correct for any other difference: the broker may approve without it
+    // a question customs or an agency asked on the file that is still open: flagged, and kept on the file with the
+    // approval if the broker goes ahead (customs may hold the goods and ask for supporting documents, GCC Common Customs
+    // Law Art. 58; audit PRC-08)
+    for (const q of customsQuestions(s).filter(questionOpen))
+      out.push(notes("question_open", msg("decl.questionOpen", { by: { org: q.org ?? CUSTOMS }, on: { date: q.at }, question: { text: q.text } }), { st, s }));
     const asked = flaggedOpen(st, s, a.org);
     for (const it of asked) {
       if (plain.some((c) => docIn(it) && c.docs.includes(rowDocId(it)!))) continue;
