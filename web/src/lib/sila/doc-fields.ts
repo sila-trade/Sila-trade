@@ -22,6 +22,8 @@ const G = DOC_GROUPS as Record<string, DocType[]>;
 export const COMMERCIAL = G.commercial, PACKING = G.packing, SEA = G.sea, AIR = G.air, ROAD = G.road, CERTIFICATE = G.certificate,
   PAPER = G.paper, COVERS_GOODS = G.coversGoods, CHARGES = G.charges;
 export const TRANSPORT = [...SEA, ...AIR, ...ROAD];
+/** The documents whose form requires the date printed on them (audit DCT-02). */
+export const DATED: DocType[] = [...COMMERCIAL, ...PACKING, ...TRANSPORT, "DO"];
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
 /** What a row's rules read: the document's type, what is on its form, and, where the form is open, its file. */
@@ -110,7 +112,9 @@ export function docFields(type: DocType): Row[] {
   const add = (...r: Row[]) => rows.push(...r);
   const inv = ofInvoice(type);
   add(text("number", ui(ENTRY_UI.numberOnTheDocument), { ltr: true, need: () => b("Enter the number on the document.", "أدخلوا الرقم الوارد في المستند."), start: () => "" }));
-  add(day("date", ui(ENTRY_UI.dateOnTheDocument)));
+  // the date printed on the invoice, the packing list, the transport document and the delivery order: never the day it
+  // was sent (audit DCT-02: the declaration prints the invoice's, and a credit's periods count from the bill's)
+  add(day("date", ui(ENTRY_UI.dateOnTheDocument), DATED.includes(type) ? { need: () => b("Enter the date printed on the document.", "أدخلوا التاريخ المطبوع على المستند.") } : {}));
   if (COMMERCIAL.includes(type)) add(currencyRow(() => b("Pick the currency the document is in.", "اختاروا عملة المستند.")),
     { key: "incoterm", widget: "incoterm", label: ui(ENTRY_UI.incotermAndPlace), read: "incoterm", start: () => "" });
   // the total the document prints, which its lines are checked against (engine.ts "Invoice adds up"): shown for its sender

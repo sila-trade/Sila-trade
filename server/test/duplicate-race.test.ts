@@ -16,7 +16,7 @@ import { freshDb } from "./db";
 const AT = "2026-10-01T09:00:00.000Z";
 const seat = (org: string, person: string): Caller => ({ kind: "seat", userId: "00000000-0000-0000-0000-000000000000", sessionId: "test", ws: "trade", actor: { org, person } });
 const link = (shipment: string): Caller => ({ kind: "link", requestId: "REQ-ningbo", shipment, actor: { org: "ningbo", person: "p-chen" } });
-const INV = (number: string) => ({ number, currency: "USD", incoterm: "CFR Shuwaikh", payBank: "Bank of China, Ningbo Branch", payBic: "BKCHCNBJ92A", payAccount: "CN-NB-0042-7781", lines: [{ desc: { en: "LED lamps", ar: "مصابيح LED" }, hs: "940542000000", qty: 100, unit: "pcs", unitPrice: 2, value: 200, netKg: 0, grossKg: 0, packages: 0, origin: "CN" }] });
+const INV = (number: string) => ({ date: "2026-09-28", number, currency: "USD", incoterm: "CFR Shuwaikh", payBank: "Bank of China, Ningbo Branch", payBic: "BKCHCNBJ92A", payAccount: "CN-NB-0042-7781", lines: [{ desc: { en: "LED lamps", ar: "مصابيح LED" }, hs: "940542000000", qty: 100, unit: "pcs", unitPrice: 2, value: 200, netKg: 0, grossKg: 0, packages: 0, origin: "CN" }] });
 
 describe("the same paper on two files, on the server", () => {
   let pool: Pool, close: () => Promise<void>, n = 0;

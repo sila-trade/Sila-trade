@@ -8,7 +8,9 @@ import { COMMANDS, type Entered } from "@core/actions";
 import { lawRequires } from "@core/agency";
 import { asksBank, codesAt, partStart } from "@core/engine";
 import { creditCallsOnFile } from "@core/bank";
-import { fabricating } from "@core/env";
+import { clock, fabricating } from "@core/env";
+import { DATED } from "@core/doc-fields";
+import { kwDay } from "../../web/src/lib/format";
 import { AIR, badCode, bareLine, kindOf, STATES_AMOUNT, TRANSPORT, weighsOnly } from "@core/entry-rules";
 import { POSTS } from "@core/catalog";
 import type { Actor } from "@core/policy";
@@ -82,6 +84,8 @@ export function formFilled(st: State, s: Shipment, _a: Actor, type: DocType, par
       l[m![2]] = m![2] === "year" ? 2024 : m![2] === "batch" ? batchOnFile(st, s) : m![2] === "produced" ? addDays(AT(), -60) : addDays(AT(), 365);
     }
   }
+  // (the date printed on it, where the form requires one: the day it is sent, as a sender's own paper of that day reads)
+  if (DATED.includes(type) && !e.date?.trim()) e.date = kwDay(clock());
   if ((k === "invoice" || STATES_AMOUNT[type]) && !e.currency) e.currency = s.currency || "USD";
   // (a bill of exchange is drawn for the invoice's amount, as its seller draws it: the file's invoice, to the cent)
   const invoiced = type === "BOE" ? s.docs.map((d) => st.docs[d]).find((d) => d?.type === "INV" && d.total)?.total : undefined;

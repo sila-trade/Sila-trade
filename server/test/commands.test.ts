@@ -79,7 +79,7 @@ async function both(caller: Caller, name: string, args: unknown[]) {
 const CASES: [string, Caller, string, unknown[]][] = [
   // (the packing list before the invoice: an invoice giving each line's packages and weights stands for one still to send,
   // Customs Instruction 43/2024)
-  ["supplier submits the packing list", link("SF-26-0412", "ningbo", "p-chen"), "submitDocument", ["SF-26-0412", "PL", { name: "pl.pdf", size: 80_000 }, null, null, { number: "NB-PL-26-0091", packages: 320, grossKg: 3860, netKg: 3360,
+  ["supplier submits the packing list", link("SF-26-0412", "ningbo", "p-chen"), "submitDocument", ["SF-26-0412", "PL", { name: "pl.pdf", size: 80_000 }, null, null, { date: "2026-09-28", number: "NB-PL-26-0091", packages: 320, grossKg: 3860, netKg: 3360,
     lines: [{ desc: { en: "LED lamps 9 W", ar: "مصابيح LED 9 واط" }, hs: "", qty: 12000, unit: "pcs", unitPrice: 0, value: 0, packages: 120, grossKg: 1140, netKg: 960, origin: "" },
       { desc: { en: "LED panel fittings", ar: "وحدات إنارة LED" }, hs: "", qty: 800, unit: "pcs", unitPrice: 0, value: 0, packages: 200, grossKg: 2720, netKg: 2400, origin: "" }] }]],
   ["supplier submits the invoice on its link, with its lines", link("SF-26-0412", "ningbo", "p-chen"), "submitDocument", ["SF-26-0412", "INV", { name: "invoice.pdf", size: 120_000 }, null, null, {
@@ -95,7 +95,7 @@ const CASES: [string, Caller, string, unknown[]][] = [
   ["importer opens a new file", seat("trade", "gulf", "p-fatima"), "createShipment", [{ mode: "sea", country: "CN", locode: "CNNBO", post: "shuwaikh", etd: "2026-10-10T06:00:00.000Z", eta: "2026-11-02T06:00:00.000Z", exporter: "ningbo", broker: "mirqab", currency: "USD", incoterm: "FOB Ningbo", codes: ["940330100000"], value: 18000, share: true, payment: "open" }]],
   ["importer opens a file before the goods are booked: no dates, no port of loading", seat("trade", "gulf", "p-fatima"), "createShipment", [{ mode: "sea", country: "CN", post: "shuwaikh", exporter: "ningbo", broker: "mirqab", currency: "USD", incoterm: "CFR Shuwaikh", codes: ["940330100000"], share: false, payment: "open" }]],
   // by sea and not paid in advance the bill is an eBL, issued to the supplier's order: it registers from its link first
-  ["supplier submits its bill of lading, naming the line's agent by e-mail", link("SF-26-0405", "izmir", "p-emre"), "submitDocument", ["SF-26-0405", "BL", { name: "bl.pdf", size: 90_000 }, null, { dates: { etd: "2026-10-03T06:00:00.000Z", eta: "2026-10-24T06:00:00.000Z" }, agent: { name: "Gulf Maritime", email: "DO@gulfmaritime.com.kw", country: "KW" }, containers: "TCLU1234568" }, { number: "IZM-BL-26-0042", vessel: "MSC Aurora", voyage: "AR241E", consignee: "izmir" }]],
+  ["supplier submits its bill of lading, naming the line's agent by e-mail", link("SF-26-0405", "izmir", "p-emre"), "submitDocument", ["SF-26-0405", "BL", { name: "bl.pdf", size: 90_000 }, null, { dates: { etd: "2026-10-03T06:00:00.000Z", eta: "2026-10-24T06:00:00.000Z" }, agent: { name: "Gulf Maritime", email: "DO@gulfmaritime.com.kw", country: "KW" }, containers: "TCLU1234568" }, { number: "IZM-BL-26-0042", date: "2026-10-01", vessel: "MSC Aurora", voyage: "AR241E", consignee: "izmir" }]],
   ["importer invites a new supplier", seat("trade", "gulf", "p-fatima"), "inviteOrg", ["Tianjin Lamps Co.", "CN", "sales@tianjin-lamps.example", "exporter"]],
   ["broker confirms the codes", seat("broker", "mirqab", "p-khalid"), "confirmCodes", ["SF-26-0398"]],
   ["licensed broker approves the declaration", seat("broker", "mirqab", "p-khalid"), "approveDeclaration", ["SF-26-0398"]],
@@ -150,10 +150,10 @@ describe("commands on a slice match the whole state", () => {
     const item = (id: string, t: string) => world.shipments.find((x) => x.id === id)!.checklist.find((i) => i.type === t)!;
     const a = (await both(imp, "createShipment", [opening])).result as string;
     await both(imp, "submitDocument", [a, item(a, "LC").key, { name: "lc.pdf", size: 1000 }, null, null, { number: "ILC-26-77", currency: "USD", total: 30000, validUntil: "2027-04-30", calls: ["INV", "SWB"] }]);
-    await both(sup, "submitDocument", [a, item(a, "INV").key, { name: "inv-a.pdf", size: 1000 }, null, null, { number: "NB-INV-26-77", currency: "USD", total: 20000, lines: [{ desc: { en: "Wooden office desks", ar: "مكاتب خشبية" }, hs: "940330100000", qty: 2000, unit: "pcs", unitPrice: 10, value: 20000, netKg: 0, grossKg: 0, packages: 0, origin: "CN" }] }]);
+    await both(sup, "submitDocument", [a, item(a, "INV").key, { name: "inv-a.pdf", size: 1000 }, null, null, { date: "2026-09-28", number: "NB-INV-26-77", currency: "USD", total: 20000, lines: [{ desc: { en: "Wooden office desks", ar: "مكاتب خشبية" }, hs: "940330100000", qty: 2000, unit: "pcs", unitPrice: 10, value: 20000, netKg: 0, grossKg: 0, packages: 0, origin: "CN" }] }]);
     const b = (await both(imp, "createShipment", [{ ...opening, credit: a }])).result as string;
     expect(world.shipments.find((x) => x.id === b)?.drawnUnder).toEqual({ file: a, ref: "ILC-26-77" });
-    await both(sup, "submitDocument", [b, item(b, "INV").key, { name: "inv-b.pdf", size: 1000 }, null, null, { number: "NB-INV-26-78", currency: "USD", total: 12000, lines: [{ desc: { en: "Wooden office desks", ar: "مكاتب خشبية" }, hs: "940330100000", qty: 1200, unit: "pcs", unitPrice: 10, value: 12000, netKg: 0, grossKg: 0, packages: 0, origin: "CN" }] }]);
+    await both(sup, "submitDocument", [b, item(b, "INV").key, { name: "inv-b.pdf", size: 1000 }, null, null, { date: "2026-09-28", number: "NB-INV-26-78", currency: "USD", total: 12000, lines: [{ desc: { en: "Wooden office desks", ar: "مكاتب خشبية" }, hs: "940330100000", qty: 1200, unit: "pcs", unitPrice: 10, value: 12000, netKg: 0, grossKg: 0, packages: 0, origin: "CN" }] }]);
     expect(world.shipments.find((x) => x.id === b)!.checks.find((c) => c.key === "credit")?.detail.en).toMatch(new RegExp(`USD 20,000 of the credit's USD 30,000 is drawn on ${a}, leaving USD 10,000`));
   });
   it("importer releases what the supplier sent to its broker and customs", async () => {

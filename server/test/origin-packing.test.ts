@@ -156,7 +156,7 @@ describe("the packing list under Customs Instruction 43/2024", () => {
     expect(extrasFor(file(id), "importer", Date.parse(AT)).map((e) => e.type)).not.toContain("PL");
     const sent = releasePlan(st, file(id))!;
     COMMANDS.releaseDocuments(st, imp, id, sent.to, sent.docs, sent.plan);
-    COMMANDS.addDocument(st, seller, id, "PL", pdf(`PL-${id}`), { number: `PL-${id}`, marks: "GULF / KUWAIT / 1-100", lines: [fans(weighed)] } as unknown as Entered);
+    COMMANDS.addDocument(st, seller, id, "PL", pdf(`PL-${id}`), { number: `PL-${id}`, date: "2026-09-28", marks: "GULF / KUWAIT / 1-100", lines: [fans(weighed)] } as unknown as Entered);
     expect(file(id).docs.map((d) => st.docs[d]?.type)).toContain("PL");
     // the importer sends it on to those that use it, never told the file needs it: the invoice stood in for it (manual
     // run E1, "The packing list from Cerámica Azahar S.L. is in. It is needed for this shipment.")
@@ -172,7 +172,7 @@ describe("the packing list under Customs Instruction 43/2024", () => {
     const id = open();
     invoice(id, [fans(weighed)]);
     // the supplier's packing list states 1,000 kg less than its invoice (manual run E1 read "All passed")
-    COMMANDS.addDocument(st, seller, id, "PL", pdf(`PL-${id}`), { number: `PL-${id}`, marks: "GULF / KUWAIT / 1-100", packages: 100, grossKg: 1000, netKg: 900,
+    COMMANDS.addDocument(st, seller, id, "PL", pdf(`PL-${id}`), { number: `PL-${id}`, date: "2026-09-28", marks: "GULF / KUWAIT / 1-100", packages: 100, grossKg: 1000, netKg: 900,
       lines: [fans({ ...weighed, grossKg: 1000, netKg: 900 })] } as unknown as Entered);
     const pl = file(id).docs.map((d) => st.docs[d]!).find((d) => d.type === "PL")!;
     expect(file(id).checks.find((c) => c.key === "added")).toMatchObject({ state: "warn", docs: [pl.id] });
@@ -184,7 +184,7 @@ describe("the packing list under Customs Instruction 43/2024", () => {
     file(id).releases = [...(file(id).releases ?? []), { id: "RL-PL", at: AT, org: "gulf", by: "p-fatima", to: [CUSTOMS], docs: [pl.id] }];
     expect(seesDoc(st, file(id), CUSTOMS, pl.id)).toBe(false);
     // a corrected version that agrees clears the flag
-    COMMANDS.addDocument(st, seller, id, "PL", pdf(`PL2-${id}`), { number: `PL-${id}`, marks: "GULF / KUWAIT / 1-100", ...weighed, lines: [fans(weighed)] } as unknown as Entered, pl.id);
+    COMMANDS.addDocument(st, seller, id, "PL", pdf(`PL2-${id}`), { number: `PL-${id}`, date: "2026-09-28", marks: "GULF / KUWAIT / 1-100", ...weighed, lines: [fans(weighed)] } as unknown as Entered, pl.id);
     expect(file(id).checks.find((c) => c.key === "added")?.state).toBe("pass");
   });
 
