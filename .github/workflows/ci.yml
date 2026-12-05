@@ -213,6 +213,8 @@ jobs:
           cache-dependency-path: web/package-lock.json
       - run: npm ci
       - run: npx tsc --noEmit -p .
+      # (a published fix for what the site ships is taken, as the server's job does: audit SEC-07)
+      - run: npm audit --omit=dev --audit-level=high
       # (a state field is read by its fact function only: the reads left elsewhere may fall, never grow; it needs the web
       # project's TypeScript, hence here: docs/build/FACTS-PLAN.md)
       - run: node ../server/scripts/check-reads.mjs
