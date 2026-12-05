@@ -61,7 +61,10 @@ const plan = (org: string, where: string, title: RegExp, tone?: Plan["tone"]) =>
 
 /** What each document's sender states on it. The transport document names the consignee as the payment has it. */
 function entered(type: string): Entered {
-  const s = file(), day = iso(now).slice(0, 10), base = { number: `${type}-${n}`, date: day } as Entered;
+  // (an air waybill's number as IATA forms it: the airline's prefix, a seven-digit serial and its check digit, the
+  // serial's remainder by seven)
+  const serial = String(1_000_000 + n).slice(-7), awb = `176-${serial}${Number(serial) % 7}`;
+  const s = file(), day = iso(now).slice(0, 10), base = { number: type === "AWB" ? awb : `${type}-${n}`, date: day } as Entered;
   const lines = s.lines.map((l) => ({ ...l, desc: l.desc ?? { en: "Lamps", ar: "مصابيح" }, qty: 100, unit: "pcs", unitPrice: 10, value: 1000, netKg: 100, grossKg: 110, packages: 10, origin: s.origin.country }));
   // (the invoice states the goods' origin, certified by the exporter: Customs Instruction 43/2024)
   // (and the shipping marks, with each line's packages and weights: then no packing list either)

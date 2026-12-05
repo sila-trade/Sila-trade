@@ -1629,11 +1629,17 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
     const awb = tr.type === "AWB" ? (tr.number ?? "").replace(/\D/g, "") : "";
     const serial = awb.length === 11 ? awb.slice(3) : "";
     const badAwb = !!serial && Number(serial.slice(0, 7)) % 7 !== Number(serial[7]);
-    const boxes = LADING_DOCS.includes(tr.type) ? containerList(s.refs.container).filter((c) => /^[A-Z]{4}\d{7}$/.test(c)) : [];
+    // (audit DAT-08) every container typed, each one an owner's code (three letters and U, J or Z: ISO 6346's category),
+    // six digits and a check digit; an air waybill number, the airline's three-digit prefix and an eight-digit serial
+    const typed = LADING_DOCS.includes(tr.type) ? containerList(s.refs.container) : [];
+    const boxes = typed.filter((c) => /^[A-Z]{3}[UJZ]\d{7}$/.test(c)), odd = typed.filter((c) => !boxes.includes(c));
     const badBoxes = boxes.filter((c) => !containerOk(c));
-    if (serial || boxes.length) {
+    const awbOdd = tr.type === "AWB" && /\d/.test(tr.number ?? "") && awb.length !== 11;
+    if (serial || typed.length || awbOdd) {
       const name = docOn(s, tr.type, "short");
       const bad = [...(badAwb ? [fragment(msg("engine.runChecks.3", { number: { text: docRef(name, tr.number) }, slice: { code: `${Number(serial.slice(0, 7)) % 7}` } }))] : []),
+        ...(awbOdd ? [fragment(msg("engine.awbShape", { number: { code: (tr.number ?? "").trim() }, v: { docType: "AWB" } }), { s })] : []),
+        ...odd.map((c) => fragment(msg("engine.containerShape", { c: { code: c }, v: { docType: tr.type, short: true }, u: { code: "U" }, j: { code: "J" }, z: { code: "Z" } }), { s })),
         ...badBoxes.map((c) => fragment(msg("engine.runChecks.4", { c: { code: `${c}` }, v: { docType: tr.type, short: true }, c2: { code: `${containerDigit(c)}` } }), { s }))];
       checks.push({ key: "references", label: b("Transport references are well formed", "مراجع النقل سليمة"), state: bad.length ? "warn" : "pass",
         // (one sentence: each note after the first starts in lower case, "…should be 2; container BCLU4012246…", manual
@@ -2933,10 +2939,23 @@ export function awbSlip(no: string): Bi | undefined {
   return serial && Number(serial.slice(0, 7)) % 7 !== Number(serial[7]) ? renderBi(msg("engine.awbSlip.1", { d: { code: `${Number(serial.slice(0, 7)) % 7}` } })) : undefined;
 }
 
+const ISO_BOX = /\b([A-Z]{4})\s*(\d{6})\s*-?\s*(\d)\b/g;
+/** What may stand beside a container's number without being one: a remark in brackets, its size and type ("40HC",
+ * "20' GP", ISO 6346's "45G1"), "and". */
+const BESIDE = /\([^)]*\)|\b(?:20|40|45)\s*'?\s*(?:GP|HC|HQ|DV|DC|RF|RH|OT|FR|ST|PL|TK|NOR)\b|\b\d{2}[A-Z]\d\b|\bAND\b|&/g;
+/**
+ * Every container the sender typed, in its order: a number in ISO 6346's form as one (with or without the space and the
+ * dash); anything else kept as typed, one per comma or line, for the references check to say it isn't a container
+ * number (audit DAT-08: a mistyped one was dropped once another matched, and the check said the references held).
+ */
 export function containerList(text?: string): string[] {
-  const t = (text ?? "").toUpperCase();
-  const iso = [...t.matchAll(/\b([A-Z]{4})\s*(\d{6})\s*-?\s*(\d)\b/g)].map((m) => `${m[1]}${m[2]}${m[3]}`);
-  return iso.length ? [...new Set(iso)] : t.split(/[,;\n]+/).map((x) => x.trim()).filter(Boolean);
+  const out: string[] = [];
+  for (const piece of (text ?? "").toUpperCase().split(/[,;\n]+/)) {
+    for (const m of piece.matchAll(ISO_BOX)) out.push(`${m[1]}${m[2]}${m[3]}`);
+    const left = piece.replace(ISO_BOX, " ").replace(BESIDE, " ").replace(/\s+/g, " ").trim();
+    if (/[A-Z0-9]/.test(left)) out.push(left);
+  }
+  return [...new Set(out)];
 }
 
 export function readContainers(s: Shipment) {

@@ -1941,6 +1941,8 @@ export const MESSAGES = {
   "engine.runChecks.1": { en: "Lines total {currency} {sum}", ar: "مجموع البنود {currency} {sum}", p: { currency: "code", sum: "code" } },
   "engine.runChecks.2": { en: "Invoice {number}: {said}", ar: "الفاتورة {number}: {said}", p: { number: "code", said: "text" } },
   "engine.runChecks.3": { en: "{number}: its last digit should be {slice}", ar: "{number}: رقمها الأخير يجب أن يكون {slice}", p: { number: "text", slice: "code" }, moved: true },
+  "engine.containerShape": { en: "{c} on the {v} isn't a container number: four letters (the owner's three, then {u}, {j} or {z}), six digits and a check digit", ar: "{c} في {v} ليس رقم حاوية: أربعة أحرف (ثلاثة لرمز المالك ثم {u} أو {j} أو {z}) وستة أرقام ورقم تحقق", p: { c: "code", v: "docType", u: "code", j: "code", z: "code" } },
+  "engine.awbShape": { en: "{number} on the {v} isn't the airline's three-digit prefix and an eight-digit serial", ar: "{number} في {v} ليس بادئة شركة الطيران من ثلاثة أرقام ثم رقماً تسلسلياً من ثمانية أرقام", p: { number: "code", v: "docType" } },
   "engine.runChecks.4": { en: "container {c} on the {v}: its check digit should be {c2}", ar: "الحاوية {c} في {v}: رقم التحقق يجب أن يكون {c2}", p: { c: "code", v: "docType", c2: "code" } },
   "engine.runChecks.5": { en: "The consignee on the {type} isn't the holder of {doc} {number}", ar: "المرسل إليه في {type} ليس صاحب {doc} {number}", p: { type: "docType", number: "code", doc: "docType" } },
   "engine.runChecks.6": { en: "dated {date}, after the goods left on {left}", ar: "ومؤرخة في {date}، بعد خروج البضاعة في {left}", p: { date: "date", left: "date" } },
