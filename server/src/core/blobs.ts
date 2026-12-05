@@ -185,15 +185,16 @@ export async function rewrapFiles(pool: Pool, n = 200) {
 
 /**
  * Uploads nobody ever named, two days on: a file becomes a document only through a command that names it, so one no
- * document holds and no command named is gone (Sila's own PDFs and what partner platforms sent are not uploads).
+ * document holds and no command named is gone (Sila's own PDFs and what partner platforms sent are not uploads). A
+ * command marks the files it names as it is logged (`named_at`, core/execute.ts), so this reads an index, never the
+ * whole command log once per file (audit ARC-12).
  */
 export async function sweepBlobs(pool: Pool) {
   await pool.query(`
     with gone as (
       select b.sha256 from blobs b
-       where b.created_by ~ '^(user|link):' and b.created_at < now() - interval '2 days'
+       where b.named_at is null and b.created_at < now() - interval '2 days' and b.created_by ~ '^(user|link):'
          and not exists (select 1 from docs d where d.blob = b.sha256 or d.data->'file'->>'sha256' = b.sha256)
-         and not exists (select 1 from commands c where c.status <> 'refused' and c.args::text like '%' || b.sha256 || '%')
        limit 200),
     c as (delete from blob_chunks where sha256 in (select sha256 from gone)),
     u as (delete from blob_uploads where sha256 in (select sha256 from gone))

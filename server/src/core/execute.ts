@@ -219,6 +219,9 @@ export async function execute(pool: Pool, caller: Caller, name: CommandName, arg
             JSON.stringify(args), JSON.stringify(result ?? null), changes.length ? "changed" : "unchanged",
             { orgs: written.orgs, shipments: written.shipments, tables, rows: changes.length }, Date.now() - started],
         );
+        // the uploads it names are named now, and stay (core/blobs.ts sweepBlobs reads this, never the log: audit ARC-12)
+        const named = [...new Set(JSON.stringify(args).match(/[0-9a-f]{64}/g) ?? [])];
+        if (named.length) await q.query("update blobs set named_at = now() where sha256 = any($1) and named_at is null", [named]);
         return { result: result ?? null, changed: changes.length > 0, orgs: written.orgs, shipments: written.shipments, tables, gone, mails: written.mails, quiet: QUIET.includes(name) };
       });
     } catch (e) {

@@ -355,7 +355,10 @@ export const blobs = pgTable("blobs", {
   key: text("key"),
   createdBy: text("created_by"),
   createdAt: created(),
-});
+  /** when a command that changed something first named the file (core/execute.ts): an upload never named is swept after
+   *  two days without searching the command log for it (core/blobs.ts sweepBlobs; audit ARC-12) */
+  namedAt: ts("named_at"),
+}, (t) => [index("blobs_unnamed").on(t.createdAt).where(sql`named_at is null`)]);
 /** Everyone who uploaded a file, the first (`blobs.created_by`) and any who uploaded the same bytes after: each may name it. */
 export const blobUploads = pgTable("blob_uploads", {
   sha256: text("sha256").notNull(),
