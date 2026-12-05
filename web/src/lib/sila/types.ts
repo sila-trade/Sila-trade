@@ -240,7 +240,8 @@ export const LINE_MAX = { desc: 500, unit: 30, batch: 60, model: 120 } as const;
 /** How many of a document's lists Sila takes, and the ranges of its figures: the server holds them (core/registry.ts),
  *  and the form says each before signing, with its field. */
 export const ENTERED_LIMITS = {
-  lines: 500, batches: 500, models: 500, calls: 40, terNumber: 80,
+  // (a consolidated invoice of spare parts or building materials runs to thousands of lines: audit ARC-11)
+  lines: 5000, batches: 500, models: 500, calls: 40, terNumber: 80,
   coverMin: 100, coverMax: 200, presentationMin: 1, presentationMax: 365, toleranceMax: 50,
 } as const;
 

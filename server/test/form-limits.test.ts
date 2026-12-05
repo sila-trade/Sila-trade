@@ -11,7 +11,7 @@ const fans = { hs: "841451100001", desc: { en: "Table fans", ar: "مراوح" },
 const server = (e: Partial<Entered>) => REGISTRY.submitDocument!.args.safeParse(["SF-26-0001", "k", { name: "d.pdf", size: 1000 }, "member", undefined, { number: "D-1", ...e }]).success;
 
 const cases: [string, Partial<Entered>, Partial<Entered>, RegExp][] = [
-  ["an invoice's lines", { lines: Array(501).fill(fans) }, { lines: Array(500).fill(fans) }, /up to 500 lines/],
+  ["an invoice's lines", { lines: Array(5001).fill(fans) }, { lines: Array(5000).fill(fans) }, /up to 5,000 lines/],
   ["a line's packages, a whole number", { lines: [{ ...fans, packages: 2.5 }] }, { lines: [{ ...fans, packages: 2 }] }, /^Line 1: packages are a whole number/],
   ["a certificate's batch numbers", { covers: { batches: Array(501).fill("B1") } }, { covers: { batches: Array(500).fill("B1") } }, /up to 500 batch numbers/],
   ["a batch number's length", { covers: { batches: ["X".repeat(61)] } }, { covers: { batches: ["X".repeat(60)] } }, /A batch number is up to 60 characters/],
