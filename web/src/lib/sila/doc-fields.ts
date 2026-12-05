@@ -29,6 +29,7 @@ const b = (en: string, ar: string): Bi => ({ en, ar });
 
 /** What a row's rules read: the document's type, what is on its form, and, where the form is open, its file. */
 export type FieldCtx = { type: DocType; value: Entered; payment?: Payment;
+  /** goods in bulk (no packages): where the form isn't open on the file, as the server knows it */ bulk?: boolean;
   /** the company filling the form in is the seller (its own bank, "your account") */ seller?: boolean;
   s?: Shipment; st?: Pick<State, "orgs" | "docs">; by?: string };
 
@@ -163,14 +164,19 @@ export function docFields(type: DocType): Row[] {
       options: () => [{ value: "prepaid", label: ENTRY_UI.freightPrepaid }, { value: "collect", label: ENTRY_UI.freightCollect }] });
     if (AIR.includes(type)) add(text("flight", () => craftField("air"), { ltr: true, start: () => "" }));
     if (ROAD.includes(type)) add(text("plate", ui(ENTRY_UI.truckPlate), { ltr: true, start: () => "" }));
-    add({ key: "pol", widget: "port", label: ui(ENTRY_UI.loadedAt), read: "pol", start: () => "" },
+    // the particulars the manifest carries (Common Customs Law Art. 30(b): packages, gross weight, port of loading; audit
+    // DCT-04), required as the date is
+    add({ key: "pol", widget: "port", label: ui(ENTRY_UI.loadedAt), read: "pol", start: () => "",
+        need: (c) => (c.value.polCode ? undefined : b("Pick the place the goods were loaded at.", "اختاروا مكان تحميل البضاعة.")) },
       // (where the goods come in: the ports by sea, the airport by air, the border posts by land; by air Kuwait's one airport)
       { key: "pod", widget: "post", label: (c) => carried(c) === "land" ? BORDER_OF_ENTRY : carried(c) === "air" ? ENTRY_UI.arrivesAt : ENTRY_UI.dischargedAt, read: "pod",
         start: () => { const air = AIR.includes(type) ? Object.values(POSTS).filter((p) => p.mode === "air") : []; return air.length === 1 ? air[0].name.en : ""; } });
     // (goods in bulk on a chartered vessel come in no containers and no packages: the charter party bill states their
     // weight; manual run of 1 December, bulk)
     if (SEA.includes(type)) add(text("container", ui(ENTRY_UI.containerNumbersAsOnThe), { ltr: true, wide: true, placeholder: "MSKU1234565, MSKU7654321", start: () => "", show: (c) => !c.s?.bulk }));
-    add(num("packages", ui(ENTRY_UI.packages), { show: (c) => !c.s?.bulk }), num("grossKg", ui(ENTRY_UI.grossWeightKg)),
+    add(num("packages", ui(ENTRY_UI.packages), { show: (c) => !c.s?.bulk, empty: positive,
+        need: (c) => ((c.bulk ?? c.s?.bulk) ? undefined : b("Enter the number of packages the document states.", "أدخلوا عدد الطرود الوارد في المستند.")) }),
+      num("grossKg", ui(ENTRY_UI.grossWeightKg), { empty: positive, need: () => b("Enter the gross weight the document states.", "أدخلوا الوزن القائم الوارد في المستند.") }),
       { key: "consignee", widget: "consignee", label: ui(ENTRY_UI.consigneeNamedOnIt), read: "consigneeName", wide: true, empty: (v) => v === undefined,
         need: () => b("Pick the consignee the document names.", "اختاروا المرسل إليه المذكور في المستند.") },
       // (the expected arrival, from the carrier's schedule, is confirmed in the sending step: sailing.tsx)

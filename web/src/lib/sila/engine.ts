@@ -6,7 +6,7 @@ const batchWord = (n: number) => fragment(msg("word.batch", { n: { n } }));
 import type { Bi } from "../i18n";
 import { HOME } from "./home";
 import { clock, demoHash, digest, eblOn, fabricating, newId } from "./env";
-import { ORIGINALS_BILLS, dueWords, agentName, agentPart, agentRole, docRef, hasAgent, eblBill, HOUSE_BILLS, approvedBody, APPROVED_BODIES, CARRIAGE_TYPES, TITLE_BILLS, SEA_BILLS, LADING_DOCS, transportRow, transportRowType, transportDocType, COUNTRY, DOC, docOn, entryKind, GCC, GMARK_LIST2, GOODS, incotermOf, MEAT_HS, nthOf, onList, originGroup, PAPER_TYPES, POSTS, RULES, sellerCarries, termsOf, TRANSPORT_ITEMS } from "./catalog";
+import { ORIGINALS_BILLS, dueWords, agentName, agentPart, agentRole, docRef, hasAgent, eblBill, HOUSE_BILLS, approvedBody, APPROVED_BODIES, CARRIAGE_TYPES, TITLE_BILLS, SEA_BILLS, LADING_DOCS, transportRow, transportRowType, transportDocType, COUNTRY, DOC, docOn, entryKind, GCC, GMARK_LIST2, GOODS, incotermOf, MEAT_HS, nthOf, onList, originGroup, PAPER_TYPES, POSTS, postNamed, RULES, sellerCarries, termsOf, TRANSPORT_ITEMS } from "./catalog";
 import { agencyName, agencyRef, barredBy, dutyLine, hasRate, type KwLine, lineName, lineOf, nameFileGoods, tariffLines, tariffReady, toKwd } from "./tariff";
 import type { BlForm, BlKind, Check, ChecklistItem, Collection, Doc, DocType, Goods, ItemState, LedgerEvent, Line, Measure, Milestone, Mode, Org, Originals, Payment, Request, Rule, Shipment, Stage, State } from "./types";
 import { throughBanks } from "./types";
@@ -1657,12 +1657,16 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
   //     A place that is none of the posts (a GCC port a multimodal bill's sea leg ends at) is no comparison
   //     (manual run 8, M122)
   if (tr) {
-    const at = Object.keys(POSTS).find((k) => (!!tr.podCode && POSTS[k].locode === tr.podCode) || (!!tr.pod?.en && POSTS[k].name.en === tr.pod.en));
+    // (a place typed rather than picked is read by its name in either language: audit DCT-04)
+    const at = postNamed(tr.pod?.en, tr.podCode);
     if (at) {
       const doc = { text: docOn(s, tr.type, "short") }, there = { text: POSTS[at].name }, here = { text: POSTS[s.post]?.name ?? b(s.post, s.post) };
       checks.push({ key: "place", label: b("Transport document names the file's port of entry", "مستند النقل يذكر منفذ الدخول في الملف"), state: at === s.post ? "pass" : "fail",
         detail: renderBi(at === s.post ? msg("check.place.same", { doc, here }) : msg("check.place.other", { doc, there, here })), docs: [tr.id] });
-    }
+    } else if (tr.pod?.en && !s.multimodal)
+      // a place that is none of the posts, where the document's carriage ends in Kuwait: said, for its sender to check
+      checks.push({ key: "place", label: b("Transport document names the file's port of entry", "مستند النقل يذكر منفذ الدخول في الملف"), state: "warn",
+        detail: renderBi(msg("check.place.none", { doc: { docType: tr.type }, there: { text: tr.pod }, here: { text: POSTS[s.post]?.name ?? b(s.post, s.post) } }), { s }), docs: [tr.id] });
   }
   // 4. Kuwaiti licence holder named as consignee; licence valid
   {

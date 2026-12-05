@@ -353,6 +353,9 @@ export const MESSAGES = {
   "check.place.same": {
     en: "{doc}: {here}", ar: "{doc}: {here}", p: { doc: "text", here: "text" },
   },
+  "check.place.none": {
+    en: "{doc}: {there}, which isn't one of Kuwait's ports of entry; the file's is {here}", ar: "{doc}: {there}، وهو ليس من منافذ الدخول في الكويت؛ ومنفذ الدخول في الملف {here}", p: { doc: "docType", there: "text", here: "text" },
+  },
   "check.place.other": {
     en: "{doc}: {there}, not {here}, the file's port of entry", ar: "{doc}: {there}، وليس {here} منفذ الدخول في الملف", p: { doc: "text", there: "text", here: "text" },
   },

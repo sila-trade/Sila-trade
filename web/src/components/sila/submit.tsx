@@ -112,7 +112,7 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
   // why it can't be signed yet, in a word: the document's fields, then the sailing
   // what the law asks this document to state on this file: the form stars it, and won't sign while it's empty
   const law = LIVE && entered ? lawRequires(me.st, s, it.type, entered) : [];
-  const entryWrong = (LIVE ? (entered ? entryProblem(it.type, entered, tx, codesAt(me.st, s, it.type, it.part), me.org.id === s.exporter, s.payment) ?? (lawMissing(entered, law).length ? say(SUBMIT_UI.fillTheFieldsMarkedRed) : null) : say(SUBMIT_UI.chooseTheFileFirst)) : null)
+  const entryWrong = (LIVE ? (entered ? entryProblem(it.type, entered, tx, codesAt(me.st, s, it.type, it.part), me.org.id === s.exporter, s.payment, !!s.bulk) ?? (lawMissing(entered, law).length ? say(SUBMIT_UI.fillTheFieldsMarkedRed) : null) : say(SUBMIT_UI.chooseTheFileFirst)) : null)
     ?? (sailOk ? null : !sail.etd ? tx(departureDateAsk(s.mode).en, departureDateAsk(s.mode).ar)
       : !sail.eta ? say(SUBMIT_UI.giveTheExpectedArrivalFrom)
       : sail.eta < sail.etd ? say(SUBMIT_UI.theArrivalCanTBe) : tx(agentAsk(s.mode).en, agentAsk(s.mode).ar));

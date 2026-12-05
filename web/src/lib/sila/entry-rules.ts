@@ -151,7 +151,7 @@ export function tooLong(e: Entered): { key: keyof typeof FIELD_NAMES; max: numbe
   }
 }
 
-export function entryProblem(type: DocType, e: Entered, tx: (en: string, ar: string) => string, codes: string[] = [], seller = false, payment?: Payment): string | null {
+export function entryProblem(type: DocType, e: Entered, tx: (en: string, ar: string) => string, codes: string[] = [], seller = false, payment?: Payment, bulk = false): string | null {
   // as the server holds them: a field that ran on (a reading of a whole routing as its flight) is shortened before signing
   const long = tooLong(e);
   if (long) {
@@ -161,7 +161,7 @@ export function entryProblem(type: DocType, e: Entered, tx: (en: string, ar: str
   const over = overLimit(e, tx);
   if (over) return over;
   // what signing needs and is empty, field by field, as the document's table has it (doc-fields.ts): its number first
-  const needs = stillNeeded({ type, value: e, payment, seller });
+  const needs = stillNeeded({ type, value: e, payment, seller, bulk });
   const said = (x?: { say: Bi }) => (x ? tx(x.say.en, x.say.ar) : null);
   if (needs[0]?.key === "number") return said(needs[0]);
   // as the server holds it: a document isn't dated after today (a day's grace for an issuer ahead of Kuwait)

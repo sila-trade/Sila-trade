@@ -1425,7 +1425,7 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
   need(st.orgs[a.org]?.kind !== "bank" || !!bankSpace(st, s, a.org), "space_closed", "The space opened for you on this file is closed", "المساحة المفتوحة لكم في هذا الملف مغلقة");
   // the real product takes a document only with what it says: at least its own number
   need(fabricating() || entered?.number?.trim(), "no_number", "Give the document's own number, as it is printed on it", "أدخلوا رقم المستند كما هو مطبوع عليه");
-  formStated(it.type, entered, codesAt(st, s, it.type, it.part), a.org === s.exporter, s.payment);
+  formStated(it.type, entered, codesAt(st, s, it.type, it.part), a.org === s.exporter, s.payment, !!s.bulk);
   lawStated(st, s, it.type, entered);
   // a company paper (its registration, import licence, signatory) the importer sends on a shipment is kept on its
   // papers: this shipment and its other open ones take it, and so does every shipment it opens while the paper is valid
@@ -2704,10 +2704,10 @@ function goodsByInvoice(st: State, s: Shipment, est: Line[]): Line[] | undefined
  * seller's bank where money moves on it). The form won't sign without it, and the server holds every document to the same
  * rule however it is sent, so nothing incomplete is signed through another way in (D591).
  */
-function formStated(type: DocType, e: Entered | undefined, codes: string[] = [], seller = false, payment?: Payment) {
+function formStated(type: DocType, e: Entered | undefined, codes: string[] = [], seller = false, payment?: Payment, bulk = false) {
   if (fabricating()) return;
   if (e) enteredSound(e);
-  const say = (ar: boolean) => entryProblem(type, e ?? {}, (en, a) => (ar ? a : en), codes, seller, payment);
+  const say = (ar: boolean) => entryProblem(type, e ?? {}, (en, a) => (ar ? a : en), codes, seller, payment, bulk);
   const en = say(false);
   need(!en, "incomplete", en ?? "", say(true) ?? "");
 }
@@ -2739,7 +2739,7 @@ export function addDocument(st: State, a: Actor, shipId: string, type: DocType, 
   if (!onBanksSide(s, a.org)) stillOpen(s);
   need(isParty(s, a.org), "not_on_file", "Only the parties on the file add documents to it", "لا يضيف المستندات إلى الملف إلا أطرافه");
   need(fabricating() || entered?.number?.trim(), "no_number", "Give the document's own number, as it is printed on it", "أدخلوا رقم المستند كما هو مطبوع عليه");
-  formStated(type, entered, s.lines.map((l) => l.hs), a.org === s.exporter, s.payment);
+  formStated(type, entered, s.lines.map((l) => l.hs), a.org === s.exporter, s.payment, !!s.bulk);
   lawStated(st, s, type, entered);
   // a new version of a document the company added itself (a corrected insurance certificate, say): it replaces the
   // latest one, and goes to whoever had it

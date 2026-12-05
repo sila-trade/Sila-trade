@@ -805,13 +805,15 @@ describe("a transport document naming another port of entry than the file's goes
     expect([it.state, it.doc]).toEqual(["checked", undefined]);
     expect(forwarderSendsLine(v, s, it).en).toBe("Sent by Harbourline Multimodal Logistics Co., Ltd.");
   });
-  it("a sea bill discharging at the file's port by its code passes; a place none of the posts makes no check", () => {
+  it("a sea bill discharging at the file's port by its code passes; a place none of the posts is said (audit DCT-04)", () => {
     const id = open({ etd: "2026-09-28", eta: "2026-10-20" });
     send(id, "BL", { number: "SWB-1", date: "2026-09-30", pod: "Shuwaikh Port", podCode: "KWSWK" });
     expect(file(id).checks.find((c) => c.key === "place")?.state).toBe("pass");
     const other = open({ etd: "2026-09-28", eta: "2026-10-20" });
     send(other, "BL", { number: "SWB-2", date: "2026-09-30", pod: "Dammam" });
-    expect(file(other).checks.find((c) => c.key === "place")).toBeUndefined();
+    // (a sea bill on a file arriving by sea: a place none of Kuwait's posts is said, for its sender to check; only the sea
+    // leg of a multimodal bill ends at such a port, audit DCT-04)
+    expect(file(other).checks.find((c) => c.key === "place")?.state).toBe("warn");
   });
 });
 

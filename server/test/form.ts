@@ -23,6 +23,10 @@ export const SELLER_PAY = { payBank: "Bank of Ningbo, Trade Finance", payBic: "B
 const AT = () => new Date().toISOString().slice(0, 10);
 const addDays = (iso: string | undefined, n: number) => new Date(new Date(iso ?? Date.now()).getTime() + n * 864e5).toISOString().slice(0, 10);
 
+/** A port each origin's goods are loaded at, as UN/LOCODE lists it: where a file names none of its own. */
+const LOADED_AT: Record<string, string> = { CN: "CNNGB", IN: "INNSA", SA: "SADMM", TH: "THLCH", TR: "TRIST", AE: "AEJEA", DE: "DEHAM", NO: "NOOSL", FR: "FRLEH", EG: "EGALY", BR: "BRSSZ",
+  IR: "IRBND", AU: "AUSYD", JO: "JOAQJ", IQ: "IQUQR", OM: "OMSOH", KR: "KRPUS", IL: "ILHFA", ES: "ESVLC", VN: "VNSGN", JP: "JPTYO", KW: "KWSWK", US: "USNYC", IT: "ITGOA", GB: "GBFXT" };
+
 /** The goods lines a sender types off the document: this supplier's own goods, as the file has them. A further supplier's
  * follow the earlier suppliers' (engine.ts partStart), unless the file marks each line with its supplier's part (a
  * supplier's own view of it). */
@@ -97,6 +101,17 @@ export function formFilled(st: State, s: Shipment, _a: Actor, type: DocType, par
   if (type === "LC" && !e.calls?.length) e.calls = creditCallsOnFile(st, s) as Entered["calls"];
   // the consignee the transport document names: under a credit or a collection, the bank's order or the shipper's
   // (a paper bill), else the importer
+  // (the manifest's particulars, as the sender reads them off the transport document: the place the goods were loaded at,
+  // picked from the list (the file's own, else the first its country's list has), the packages and the gross weight the
+  // file's goods add up to)
+  if (TRANSPORT.includes(type)) {
+    if (!e.pol?.trim() && !e.polCode) e.polCode = s.origin.locode ?? LOADED_AT[s.origin.from ?? s.origin.country] ?? "CNNGB";
+    // (as the file's packing list, else its invoice, states them; else the file's goods, as a packing list's lines are typed)
+    const packed = s.docs.map((d) => st.docs[d]).filter((d) => d && (d.type === "PL" || d.type === "INV" || d.type === "WEIGHT"))
+      .sort((x, y) => (x!.type === "PL" ? -1 : 1) - (y!.type === "PL" ? -1 : 1))[0];
+    if (!s.bulk && !(Number(e.packages) > 0)) e.packages = packed?.packages || s.lines.reduce((n, l) => n + (l.packages || 1), 0) || 1;
+    if (!(Number(e.grossKg) > 0)) e.grossKg = packed?.grossKg || s.lines.reduce((n, l) => n + (l.grossKg || 10), 0) || 10;
+  }
   if (TRANSPORT.includes(type) && e.consignee === undefined) e.consignee = s.payment === "lc" || s.payment === "cad" ? (s.billKind === "paper" ? s.exporter : s.bank ?? s.importer) : s.importer;
   // (a bill of title under a credit or a collection says whether it is made out to order: to order, as those usually ask)
   if ((type === "BL" || type === "FBL") && throughBanks(s) && !e.madeOut) e.madeOut = "to_order";

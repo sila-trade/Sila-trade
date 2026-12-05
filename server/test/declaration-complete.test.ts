@@ -92,9 +92,11 @@ describe("goods in bulk are weighed by the weight certificate, so the declaratio
     const id = bulkFile({ qty: 30000, unit: "mtq", unitPrice: 40, value: 1_200_000 });
     send(id, "WEIGHT", { number: "SGS-BND-DS-26-3117", date: "2026-09-30", lines: [cement({ netKg: 1 })] });
     send(id, "BL", { number: "GP2611-BND-02", date: "2026-09-30", vessel: "MV Gulf Pioneer", voyage: "GP-2611", consignee: "gulf", grossKg: 0, charterParty: "2026-09-02" });
-    // (the form takes no weight certificate without a weight: one kept from before it did, stating none, is still a gap)
+    // (the form takes no weight certificate, nor a bill, without a weight: ones kept from before it did, stating none, are
+    // still a gap)
     const ws = st.docs[file(id).checklist.find((i) => i.type === "WEIGHT")!.doc!];
     Object.assign(ws, { netKg: 0, grossKg: 0, lines: ws.lines?.map((l) => ({ ...l, netKg: 0, grossKg: 0 })) });
+    st.docs[file(id).checklist.find((i) => i.type === "BL")!.doc!].grossKg = 0;
     expect(gapsSaid(declarationGaps(st, file(id)), 1).en).toBe("item 1's gross and net weight");
     // (as the broker prepares it: the gap is what holds the signature)
     const s = file(id), prepared = { ...s, declaration: { ...s.declaration, state: "draft" as const } };

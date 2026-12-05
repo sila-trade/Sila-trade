@@ -681,7 +681,7 @@ describe("uploads", () => {
     expect(up.statusCode, up.body).toBe(201);
     const { sha256 } = up.json();
     expect(sha256).toMatch(/^[0-9a-f]{64}$/);
-    expect((await s.cmd("submitDocument", ["SF-26-0412", "BL", { name: "bl.pdf", size: pdf.length, sha256 }, null, null, { date: "2026-09-28", number: "COSU6123456780", vessel: "COSCO Taurus", voyage: "041W", consignee: "gulf" }])).json().changed).toBe(true);
+    expect((await s.cmd("submitDocument", ["SF-26-0412", "BL", { name: "bl.pdf", size: pdf.length, sha256 }, null, null, { date: "2026-09-28", number: "COSU6123456780", vessel: "COSCO Taurus", voyage: "041W", pol: "Ningbo", polCode: "CNNGB", packages: 320, grossKg: 3860, consignee: "gulf" }])).json().changed).toBe(true);
     const doc = (await pool.query("select data from docs where blob = $1", [sha256])).rows[0]?.data;
     expect(doc?.fingerprint).toBe(sha256);
 
