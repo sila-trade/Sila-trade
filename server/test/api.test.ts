@@ -75,7 +75,7 @@ describe("registration", () => {
   });
   it("refuses a weak password, and says nothing about whether an address has an account", async () => {
     const b = new Browser();
-    const base = { kind: "trading", company: { name: "X Co", cr: "1", city: "Block 1, Street 1, Shuwaikh", email: "x@x.example", licence: "IL-1", customsCode: "100001" }, person: { name: "Xavier", role: "", email: "xavier@x.example" } };
+    const base = { kind: "trading", company: { name: "X Co", cr: "CR 100001", city: "Block 1, Street 1, Shuwaikh", email: "x@x.example", licence: "IL-10001", customsCode: "100001" }, person: { name: "Xavier", role: "", email: "xavier@x.example" } };
     expect((await b.call("POST", "/api/auth/register", { ...base, password: "short" })).json().error).toBe("weak_password");
     // an address with a confirmed account gets the same answer as a new one; its owner is told, nothing is made
     const users = (await pool.query("select count(*)::int as n from users")).rows[0].n;

@@ -70,13 +70,20 @@ describe("changing the sign-in address", () => {
 describe("an account nobody confirmed", () => {
   it("is taken over by a registration with the same address: the squatter's password and seats go", async () => {
     const reg = (password: string, company: string) => new Browser().call("POST", "/api/auth/register", {
-      kind: "trading", company: { name: company, cr: `CR-${company.length}`, city: "Kuwait", email: `info@${company.split(" ")[0].toLowerCase()}.example`, licence: "IL-77", customsCode: "100077" },
+      kind: "trading", company: { name: company, cr: `CR-${company.length}0077`, city: "Kuwait", email: `info@${company.split(" ")[0].toLowerCase()}.example`, licence: "IL-77", customsCode: "100077" },
       person: { name: "Thuraya Al-Sabah", role: "Owner", email: "thuraya@thuraya.example" }, password,
     });
     // a trading company registers with its code in Kuwait Customs' system: the one its declarations are filed under
     const noCode = await new Browser().call("POST", "/api/auth/register", { kind: "trading", company: { name: "No Code Co", cr: "CR-1", city: "Kuwait", email: "info@nocode.example", licence: "IL-1" },
       person: { name: "Nawaf", role: "", email: "nawaf@nocode.example" }, password: "a-long-enough-password-1" });
     expect([noCode.statusCode, noCode.json().error]).toEqual([422, "customs_code_needed"]);
+    // numbers that can't be a registration's, licence's or customs code's are refused, each with its reason (audit DAT-07)
+    const bad = (company: Record<string, string>) => new Browser().call("POST", "/api/auth/register", { kind: "trading", company: { name: "Bad Numbers Co", cr: "CR 771099", city: "Kuwait", email: "info@badnumbers.example", licence: "IL-77099", customsCode: "100099", ...company },
+      person: { name: "Thuraya Al-Sabah", role: "Owner", email: "owner@badnumbers.example" }, password: "a-long-enough-password-77" });
+    for (const [company, error] of [[{ cr: "N/A" }, "cr_invalid"], [{ cr: "CR-1" }, "cr_invalid"], [{ licence: "none" }, "licence_invalid"], [{ customsCode: "-" }, "customs_code_invalid"]] as const) {
+      const r = await bad(company);
+      expect([r.statusCode, r.json().error], JSON.stringify(company)).toEqual([422, error]);
+    }
     expect((await reg("squatter-pass-2026-xx", "Squatter Co")).statusCode).toBe(201);
     const squatterSeat = (await pool.query<{ id: string }>("select p.id from people p join users u on u.id = p.user_id where lower(u.email) = 'thuraya@thuraya.example'")).rows[0].id;
     // the owner of the address registers: the same answer, and the account is theirs to confirm from the mailbox

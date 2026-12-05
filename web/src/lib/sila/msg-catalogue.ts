@@ -3104,6 +3104,7 @@ export const MESSAGES = {
   "library.accepts": { en: "Accepts: {docs}", ar: "تقبل: {docs}", p: { docs: "list" } },
   "plan.priceChange.ask": { en: "If the change was agreed with {sup}, confirm it; if not, ask for a corrected {inv}.", ar: "إن اتُّفق على التغيير مع {sup} فأكّدوه، وإلا فاطلبوا {inv, select, other {فاتورة تجارية}} مصحّحة.", p: { sup: "org", inv: "docType" } },
   "process.baseWith": { en: "{base} ({parts})", ar: "{base} ({parts})", p: { base: "text", parts: "list" } },
+  "review.customsCodeTaken": { en: "Customs code {number} is {name} on Sila", ar: "الكود الجمركي {number} لـ{name} في صلة", p: { number: "code", name: "text" } },
   "review.crTaken": { en: "{cr} {number} is {name} on Sila", ar: "{cr} {number} لـ{name} في صلة", p: { cr: "docType", number: "code", name: "text" } },
   "review.ddRetry": { en: "{names} couldn't be read; tried again shortly", ar: "تعذّرت قراءة {names}، وتُعاد قريباً", p: { names: "list" } },
   "view.shipperAsks": { en: "{named, select, yes {{shipper}} other {The shipper}} asks for {ebl, select, yes {an amendment, which its holder asks of you} other {an amended copy}}", ar: "يطلب {named, select, yes {{shipper}} other {الشاحن}} {ebl, select, yes {تعديلها، ويطلبه منكم حاملها} other {نسخة معدّلة}}", p: { named: "key", shipper: "org", ebl: "key" } },

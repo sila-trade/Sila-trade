@@ -5,6 +5,7 @@ import { z } from "zod";
 import { langOfCountry } from "@core/countries";
 import { roleOf } from "@core/parties";
 import { claimsAccount } from "@core/policy";
+import { registrationNumberOk } from "@core/review";
 import type { Org, Person } from "@core/types";
 import { confirmEmail, createAccount, giveSignIn, keycloakOn, moveEmail, setPassword } from "../auth/accounts";
 import { open } from "../auth/crypto";
@@ -95,6 +96,10 @@ export function authRoutes(app: FastifyInstance, pool: Pool, config: Config, bus
     if (!b.company.licence) throw new HttpError(422, "licence_needed");
     // an importer's code in Kuwait Customs' system: the one its declarations are filed under
     if (b.kind === "trading" && !b.company.customsCode) throw new HttpError(422, "customs_code_needed");
+    // each a number as the register prints it, never text that can't be one (audit DAT-07)
+    if (!registrationNumberOk(b.company.cr)) throw new HttpError(422, "cr_invalid");
+    if (!registrationNumberOk(b.company.licence)) throw new HttpError(422, "licence_invalid");
+    if (b.company.customsCode && !registrationNumberOk(b.company.customsCode)) throw new HttpError(422, "customs_code_invalid");
     const problem = passwordProblem(b.password, b.person.email);
     if (problem) throw new HttpError(422, "weak_password", problem);
     // the same answer whether the address has an account or not: its owner hears of it, nothing else happens
