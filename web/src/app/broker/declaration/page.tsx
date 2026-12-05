@@ -111,9 +111,11 @@ function Inner() {
   const n = (x: number) => fmtNum(x, lang);
   const header = sheetRows(st, s, me.org, { L, tx, lang });
   const est = sheetDuty(st, s);
-  // (a GCC line whose duty-free claim the certificate doesn't bear out says so beside its 0%, as the duty above does)
+  // (a line whose duty-free origin claim the certificate doesn't bear out: the tariff's rate the estimate takes, and that
+  // the claim isn't met, as the duty above says; audit ASG-05)
   const unmet = gccClaimUnmet(st, s);
-  const gccRate = tx(unmet ? "0% GCC: claim not met" : "0% GCC", unmet ? "0% خليجي: لم يثبت الإعفاء" : "0% خليجي");
+  const gccRate = say(DECLARATION_UI.gccFree), notMet = say(DECLARATION_UI.claimNotMet);
+  const claimed = (e: { gcc: boolean; arab: boolean }) => (e.gcc || e.arab) && unmet;
   const reportId = reportIdOf(s);
   const pkg = `/broker/package/?id=${s.id}`;
   // where the declaration stands, what holds the signing and what only flags, as this person reads it
@@ -274,7 +276,7 @@ function Inner() {
                   <div className="flex items-center justify-between gap-2"><span className="text-muted">{say(DECLARATION_UI.packagesTariffQuantity)}</span><span className="flex items-center gap-1 tabular-nums">{packagesIn(plLine.packages, plLine.kind, lang)} · {tq ? `${n(tq.qty)} ${L(tariffUnitWord(tq.qty, tq.unit))}` : "—"}{tq && <CopyBtn value={String(tq.qty)} />}</span></div>
                   <div className="flex items-center justify-between gap-2"><span className="text-muted">{say(DECLARATION_UI.quantityNetGross)}</span><span className="tabular-nums">{n(l.qty)} {unitIn(l.unit, lang)} · {n(plLine.netKg)} · {kgIn(n(plLine.grossKg), lang)}</span></div>
                   <div className="flex items-center justify-between gap-2"><span className="text-muted">{say(DECLARATION_UI.value)} ({inv?.currency})</span><span className="flex items-center gap-1 tabular-nums">{n(l.value)}<CopyBtn value={String(l.value)} /></span></div>
-                  <div className="flex items-center justify-between gap-2"><span className="text-muted">{say(DECLARATION_UI.rateDutyEst)}</span><span className={cx("tabular-nums", ((!e.free && (!e.tariff || e.specific)) || (e.gcc && unmet)) && "text-warn")}>{e.gcc ? gccRate : `${e.rate}%${!e.tariff || e.specific ? "?" : ""}`} · {fmtFils(e.kwd, lang)}</span></div>
+                  <div className="flex items-center justify-between gap-2"><span className="text-muted">{say(DECLARATION_UI.rateDutyEst)}</span><span className={cx("tabular-nums", ((!e.free && (!e.tariff || e.specific)) || claimed(e)) && "text-warn")}>{e.gcc && !unmet ? gccRate : `${e.rate}%${!e.tariff || e.specific ? "?" : ""}${claimed(e) ? `, ${notMet}` : ""}`} · {fmtFils(e.kwd, lang)}</span></div>
                 </li>
               );
             })}
@@ -305,7 +307,7 @@ function Inner() {
                       <td className="px-3 py-3 text-end tabular-nums">{n(plLine.netKg)}</td>
                       <td className="px-3 py-3 text-end tabular-nums">{n(plLine.grossKg)}</td>
                       <td className="px-3 py-3 text-end tabular-nums"><div className="flex items-center justify-end gap-1">{n(l.value)}<CopyBtn value={String(l.value)} /></div></td>
-                      <td className={cx("px-3 py-3 text-end tabular-nums", ((!est.each[i].free && (!est.each[i].tariff || est.each[i].specific || est.each[i].postponed)) || (est.each[i].gcc && unmet)) && "text-warn")}>{est.each[i].gcc ? gccRate : `${est.each[i].rate}%${!est.each[i].tariff || est.each[i].specific || est.each[i].postponed ? "?" : ""}${est.each[i].antiDumping ? ` + ${est.each[i].antiDumping!.rate}%` : ""}`}</td>
+                      <td className={cx("px-3 py-3 text-end tabular-nums", ((!est.each[i].free && (!est.each[i].tariff || est.each[i].specific || est.each[i].postponed)) || claimed(est.each[i])) && "text-warn")}>{est.each[i].gcc && !unmet ? gccRate : `${est.each[i].rate}%${!est.each[i].tariff || est.each[i].specific || est.each[i].postponed ? "?" : ""}${est.each[i].antiDumping ? ` + ${est.each[i].antiDumping!.rate}%` : ""}${claimed(est.each[i]) ? `, ${notMet}` : ""}`}</td>
                       <td className="px-3 py-3 text-end tabular-nums">{fmtFilsNum(est.each[i].kwd, lang)}</td>
                     </tr>
                   );

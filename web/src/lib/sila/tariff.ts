@@ -1003,10 +1003,12 @@ export const currencies = () => { const all = Object.keys(table()); return [...n
 export const POSTPONED: Record<string, string> = {
   "240412110000": "kgac-instr-101-2022", "240412120000": "kgac-instr-101-2022", "240412210000": "kgac-instr-101-2022", "240412220000": "kgac-instr-101-2022",
 };
-export function dutyLine(l: Line, s: Pick<Shipment, "currency">, exempt = false, who?: Who) {
+export function dutyLine(l: Line, s: Pick<Shipment, "currency">, exempt = false, who?: Who, unmet = false) {
   const t = lineOf(l.hs);
-  const gcc = GCC.includes(l.origin), arab = GAFTA.includes(l.origin), free = gcc || arab;
+  const gcc = GCC.includes(l.origin), arab = GAFTA.includes(l.origin), free = (gcc || arab) && !unmet;
   // goods of GCC origin are duty-free under the customs union, and of Arab origin under GAFTA with its certificate;
+  // a duty-free claim the file's certificate doesn't bear out (`unmet`, engine.ts originClaim) is estimated at the
+  // tariff's rate, as customs would charge it (GCC Common Customs Law Art. 85; audit ASG-05);
   // a specific duty, or a rate customs has postponed, is estimated at the general 5%
   const postponed = !free && !exempt && l.hs ? POSTPONED[l.hs] : undefined;
   const rate = free || exempt ? 0 : postponed ? 5 : t?.rate ?? 5;
@@ -1035,9 +1037,10 @@ export type Who = { names: string[]; day: string; from?: string };
  * `exempt`: the codes PAI's industrial exemption for the shipment covers.
  * `who`: who made or sold the goods, and the day, for an anti-dumping duty in force (without it, none is added); each
  * line's own where the file's suppliers differ (filing.ts makers).
+ * `unmet`: the file's duty-free origin claim fails (filing.ts gccClaimUnmet): its lines are estimated at the tariff's rate.
  */
-export function dutyEstimate(lines: Line[], s: Pick<Shipment, "currency">, uplift = 1, exempt: string[] = [], who?: Who | ((l: Line, at: number) => Who)) {
-  const each = lines.map((l, i) => { const x = dutyLine(l, s, exempt.some((c) => !!l.hs && l.hs.startsWith(c)), typeof who === "function" ? who(l, i) : who); return uplift === 1 ? x : { ...x, kwd: Math.round(x.kwd * uplift * 1000) / 1000 }; });
+export function dutyEstimate(lines: Line[], s: Pick<Shipment, "currency">, uplift = 1, exempt: string[] = [], who?: Who | ((l: Line, at: number) => Who), unmet = false) {
+  const each = lines.map((l, i) => { const x = dutyLine(l, s, exempt.some((c) => !!l.hs && l.hs.startsWith(c)), typeof who === "function" ? who(l, i) : who, unmet); return uplift === 1 ? x : { ...x, kwd: Math.round(x.kwd * uplift * 1000) / 1000 }; });
   return { kwd: Math.round(each.reduce((a, x) => a + x.kwd, 0) * 1000) / 1000, unknown: each.filter((x) => !x.tariff).length, each, rated: lines.every((l) => hasRate(l.currency ?? s.currency)) && hasRate(s.currency) };
 }
 
