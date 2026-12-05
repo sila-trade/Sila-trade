@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Pool } from "pg";
 import { resetEnv } from "@core/env";
+import { OUT_RANGES, paperNumber, paperNumberSql } from "@core/paper-number";
 import type { Check, Shipment } from "@core/types";
 import { execute, type Caller } from "../src/core/execute";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
@@ -9,7 +10,8 @@ import { freshDb } from "./db";
 
 // The same paper on two files, on the server (audit DAT-01): the file it was sent to second is the duplicate, whichever
 // file was opened first; and of two files sent it at the same moment, one is told, never neither (a lock on the number:
-// core/slice.ts relatedNumbers).
+// core/slice.ts relatedNumbers). However its number was typed (DAT-03), the database finds the files the rules compare:
+// both read a number by one rule (paper-number.ts).
 
 const AT = "2026-10-01T09:00:00.000Z";
 const seat = (org: string, person: string): Caller => ({ kind: "seat", userId: "00000000-0000-0000-0000-000000000000", sessionId: "test", ws: "trade", actor: { org, person } });
@@ -41,6 +43,28 @@ describe("the same paper on two files, on the server", () => {
     await send(older, "NEL-MX964577-B");
     expect(await dup(older)).toMatchObject({ state: "fail", detail: { en: `Invoice NEL-MX964577-B is also on file ${newer}` } });
     expect((await dup(newer)).state).toBe("pass");
+  });
+
+  it("the database reads a number as the rules do: each form, each character taken out, and letters it keeps", async () => {
+    const out = OUT_RANGES.flatMap(([a, z]) => Array.from({ length: z - a + 1 }, (_, i) => String.fromCodePoint(a + i)));
+    const forms = ["NEL 64P5L 101", "NEL-64P5L-١٠١", "nel-64p5l-۱۰۱", "NEL–64P5L–101", "NEL_64P5L_101", "NEL\u200B64P5L\u200B101", "NEL\u00A064P5L\u00A0101",
+      "ＮＥＬ－６４Ｐ５Ｌ－１０１", "No. NEL-64P5L-101", "رقم NEL-64P5L-101", "No 123", "NO123", "NOR-123", "No: 7", "", "é-ß-ﬁ-Ω-ı", "INV'7",
+      ...out.map((c) => `A${c}1`), ...out.map((c) => `${c}No.${c}9`)];
+    const { rows } = await pool.query<{ i: number; ref: string }>(`select i::int, ${paperNumberSql("x")} as ref from unnest($1::text[]) with ordinality as t(x, i)`, [forms]);
+    const differ = rows.filter((r) => r.ref !== paperNumber(forms[r.i - 1])).map((r) => `${JSON.stringify(forms[r.i - 1])}: ${r.ref} / ${paperNumber(forms[r.i - 1])}`);
+    expect(differ).toEqual([]);
+    expect(rows.slice(0, 10).every((r) => r.ref === "NEL64P5L101")).toBe(true);
+  });
+
+  it("a number typed with Arabic digits, no-break spaces or a label on one file: the server finds it from the other", async () => {
+    for (const [number, form] of [["NEL-64P5L-102", "NEL-64P5L-١٠٢"], ["NEL-64P5L-103", "NEL\u00A064P5L\u00A0103"], ["NEL-64P5L-104", "No. NEL_64P5L_104"]]) {
+      // the form on the first file: the database must read it as the rules do to load that file at all
+      const first = await open(), second = await open();
+      await send(first, form);
+      await send(second, number);
+      expect(await dup(second)).toMatchObject({ state: "fail" });
+      expect((await dup(second)).detail.en).toContain(`is also on file ${first}`);
+    }
   });
 
   it("sent to two files at the same moment: one of them is told, the other not", async () => {

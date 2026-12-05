@@ -1,5 +1,6 @@
 import { hasArrived } from "./arrival";
 import { countOf, counted, fragment, msg, renderBi } from "./msg";
+import { paperNumber } from "./paper-number";
 /** "batch" or "batches" before their numbers, in both languages */
 const batchWord = (n: number) => fragment(msg("word.batch", { n: { n } }));
 import type { Bi } from "../i18n";
@@ -2178,7 +2179,8 @@ function termsCheck(s: Shipment, inv?: Doc, number?: string): Check {
  */
 export const ONCE: DocType[] = ["INV", "PL", "WEIGHT", ...CARRIAGE_TYPES, "DO", "COO", "HEALTH", "VET", "PHYTO", "FOOD", "FUMIGATION", "INSPECTION", "INSCERT", "EXPORTDECL"];
 const sameKind = (x: DocType, y: DocType) => x === y || (CARRIAGE_TYPES.includes(x) && CARRIAGE_TYPES.includes(y));
-const refOf = (x?: string) => (x ?? "").replace(/[\s\-/.]/g, "").toUpperCase();
+/** A paper's number as the checks compare it, however it was typed (paper-number.ts). */
+const refOf = (x?: string) => paperNumber(x);
 /** When a paper first came to its file: the time its first version with the same number was sent (a corrected copy
  * keeps the paper's place). */
 const firstSent = (st: Pick<State, "docs">, d: Doc): string => {

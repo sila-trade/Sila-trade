@@ -1,5 +1,6 @@
 import { DIGEST_DAYS } from "@core/actions";
 import { inReleaseOrder, ONCE } from "@core/engine";
+import { paperNumber, paperNumberSql } from "@core/paper-number";
 import { registersPapers } from "@core/policy";
 import type { Shipment, State } from "@core/types";
 import type { Q } from "../db/q";
@@ -68,9 +69,10 @@ export type Need = {
 
 type Row = { id: string; data: unknown; version: number };
 
-/** A paper's number as the reuse check compares it (engine.ts): no spaces, dashes, slashes or dots, upper case. */
-const REF = "upper(regexp_replace(coalesce(number, ''), '[[:space:]/.-]', '', 'g'))";
-const refOf = (x?: string) => (x ?? "").replace(/[\s\-/.]/g, "").toUpperCase();
+/** A paper's number as the reuse check compares it (engine.ts), the same rule in SQL as in the rules (paper-number.ts):
+ * this finds every file the check would name. */
+const REF = paperNumberSql("number");
+const refOf = (x?: string) => paperNumber(x);
 /** Every number on the files' papers issued for one consignment (`once:number`), and on their letters of credit, which
  * other files may draw on too (`credit:number`, partial shipments). */
 const numbersOn = (st: State, files: Shipment[]) => [...new Set(files.flatMap((s) => [
