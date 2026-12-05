@@ -129,7 +129,10 @@ export function docFields(type: DocType): Row[] {
     text("releases", (c) => orderReleasesField(carried(c)), { ltr: true, read: undefined, start: () => "",
       need: () => b("Enter the number of the transport document the order releases the goods under.", "أدخلوا رقم مستند النقل الذي يُفرج الإذن بموجبه عن البضاعة.") }),
     { key: "consignee", widget: "consignee", label: ui(ENTRY_UI.releasedTo), wide: true, empty: (v) => v === undefined },
-    text("container", ui(ENTRY_UI.containerNumbersAsOnThe), { ltr: true, wide: true, read: undefined, start: () => "", show: (c) => carried(c) === "sea" && !c.s?.bulk }));
+    text("container", ui(ENTRY_UI.containerNumbersAsOnThe), { ltr: true, wide: true, read: undefined, start: () => "", show: (c) => carried(c) === "sea" && !c.s?.bulk }),
+    // what landed: the packages and gross weight it releases, against the transport document's (a short or excess
+    // landing, Common Customs Law Arts. 33-34; audit HRD-05). Where the order states them.
+    num("packages", ui(ENTRY_UI.packagesItReleases), { show: (c) => !c.s?.bulk }), num("grossKg", ui(ENTRY_UI.grossWeightItReleases)));
   if (type === "EXPORTDECL") add(currencyRow(() => b("Pick the currency the document is in.", "اختاروا عملة المستند.")));
   // the marks printed on the packages: the declaration's "marks and numbers"
   if (PACKING.includes(type) && type !== "WEIGHT") add(text("marks", ui(ENTRY_UI.shippingMarksAsPrintedOn), { ltr: true, wide: true, placeholder: "AL-SANABEL / KUWAIT / 1-900", start: () => "" }));

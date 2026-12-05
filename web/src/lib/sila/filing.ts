@@ -226,6 +226,10 @@ function sheetRowsNow(st: State, s: Shipment, broker: Org, { L, tx, lang }: Word
   // the packages' kind, where the packing list gives one kind for all of them
   const kinds = [...new Set((packed?.lines ?? []).map((l) => l.kind))];
   const kind = kinds.length === 1 ? kinds[0] : undefined;
+  // what landed, where the delivery order releases other packages or another gross weight than the sheet's: the
+  // declaration states what landed, once the carrier justifies the difference or amends the manifest (audit HRD-05)
+  const off = (x?: number, y?: number, by = 0) => !!x && !!y && Math.abs(x - y) > by;
+  const outturn = dO && (off(dO.packages, packedAll.total.packages) || off(dO.grossKg, packedAll.total.grossKg, 0.999)) ? dO : undefined;
   // the certificates and permits the declaration lists: everything attached beyond the invoice, packing list and transport document
   // (and the certificates an agency reviews the declaration on, the health certificate for the food authority)
   const forAgency = currentDocs(st, s).map((id) => st.docs[id]).filter((d): d is Doc => !!d && Object.values(st.orgs).some((o) => o.kind === "agency" && govUses(st, o.id).includes(d.type)));
@@ -274,6 +278,8 @@ function sheetRowsNow(st: State, s: Shipment, broker: Org, { L, tx, lang }: Word
       { k: tx("Country of origin", "بلد المنشأ"), v: (() => { const cs = [...new Set(s.lines.map((l) => l.origin).filter(Boolean))]; return cs.length > 1 ? inLang(tx, msg("filing.origin.byItem", { cs: { list: cs.map((c) => ({ text: COUNTRY[c] ?? { en: c, ar: c } })), join: "bare" } })) : country(cs[0] ?? s.origin.country); })(), from: coo ?? inv },
       { k: tx("Packages · gross · net", "الطرود · القائم · الصافي"), v: s.bulk && packedAll.total.grossKg ? `${tx("In bulk", "سائبة")} · ${n(packedAll.total.grossKg)} ${unitIn("kg", lang)} · ${packedAll.total.netKg ? `${n(packedAll.total.netKg)} ${unitIn("kg", lang)}` : "—"}`
         : packedAll.total.packages || packedAll.total.grossKg ? `${packagesIn(packedAll.total.packages ?? 0, kind, lang)} · ${n(packedAll.total.grossKg ?? 0)} ${unitIn("kg", lang)} · ${n(packedAll.total.netKg ?? 0)} ${unitIn("kg", lang)}` : "—", from: packed ?? bulkWeight?.doc },
+      ...(outturn ? [{ k: tx("Landed, as the delivery order releases: packages · gross", "الواصل كما يُفرج عنه إذن التسليم: الطرود · القائم"),
+        v: `${outturn.packages ? packagesIn(outturn.packages, kind, lang) : "—"} · ${outturn.grossKg ? `${n(outturn.grossKg)} ${unitIn("kg", lang)}` : "—"}`, from: outturn }] : []),
       { k: tx("Marks and numbers", "العلامات والأرقام"), v: marked?.marks || "—", from: marked, id: !!marked },
       { k: tx("Lines", "البنود"), v: String((shippedInvoice(st, s) ?? inv)?.lines?.length ?? 0), from: inv },
     ],

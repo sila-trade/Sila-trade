@@ -98,6 +98,8 @@ export const ENTRY_UI = {
   notNeededEveryLineGives2: b("Not needed: every line gives its packages and weights, and the invoice its shipping marks.", "لا تلزم: يذكر كل بند طروده وأوزانه، وتذكر الفاتورة علامات الشحن."),
   notStated: b("Not stated", "غير مذكور"),
   releasedTo: b("Released to", "يُسلَّم إلى"),
+  packagesItReleases: b("Packages it releases, if the order states them", "الطرود التي يُفرج عنها، إن ذكرها الإذن"),
+  grossWeightItReleases: b("Gross weight it releases, kg, if the order states it", "الوزن القائم الذي يُفرج عنه، كغ، إن ذكره الإذن"),
   // (an uploaded bill's own statements: audit DCT-03)
   shippedOrReceived: b("Shipped on board or received for shipment", "مشحونة على متن السفينة أم مستلمة برسم الشحن"),
   shippedOnBoard: b("Shipped on board", "مشحونة على متن السفينة"),

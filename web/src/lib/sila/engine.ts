@@ -1533,7 +1533,7 @@ function lawBars(st: Pick<State, "docs" | "orgs"> & Partial<Pick<State, "measure
  * or gone fails to compile; what a kind of check means for every reader (a bar, customs' weight, the parties' own) is
  * a property of the check, set below where the checks are made, never a list of names in each reader (the owner, 9 Nov).
  */
-export const CHECK = { added: "added", deliveryOrder: "delivery-order", packingCodes: "packing-codes", analysisBatches: "analysis-batches", certificateCover: "certificate-cover", certificateGoods: "certificate-goods", conditions: "conditions", consignee: "consignee", credit: "credit", place: "place", declared: "declared", duplicate: "duplicate", entry: "entry", export: "export", form: "form", gmark: "gmark", hs: "hs", inspectionReport: "inspection-report", invoiceMaker: "invoice-maker", issued: "issued", issuer: "issuer", licence: "licence", maker: "maker", math: "math", measures: "measures", origin: "origin", producer: "producer", proforma: "proforma", references: "references", shelfLife: "shelf-life", terms: "terms", typeApproval: "type-approval", validity: "validity", vehicleAge: "vehicle-age", weights: "weights", zone: "zone" } as const;
+export const CHECK = { added: "added", deliveryOrder: "delivery-order", packingCodes: "packing-codes", analysisBatches: "analysis-batches", certificateCover: "certificate-cover", certificateGoods: "certificate-goods", conditions: "conditions", consignee: "consignee", credit: "credit", place: "place", declared: "declared", duplicate: "duplicate", entry: "entry", export: "export", form: "form", gmark: "gmark", hs: "hs", inspectionReport: "inspection-report", invoiceMaker: "invoice-maker", issued: "issued", issuer: "issuer", landed: "landed", licence: "licence", maker: "maker", math: "math", measures: "measures", origin: "origin", producer: "producer", proforma: "proforma", references: "references", shelfLife: "shelf-life", terms: "terms", typeApproval: "type-approval", validity: "validity", vehicleAge: "vehicle-age", weights: "weights", zone: "zone" } as const;
 export type CheckKey = (typeof CHECK)[keyof typeof CHECK];
 export const checkOf = (s: Pick<Shipment, "checks">, k: CheckKey) => s.checks.find((c) => c.key === k);
 /** The invoice's price against the proforma's, waiting on the importer's decision: it agreed the change, or asks the
@@ -1693,6 +1693,14 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
     const named = { docType: "DO" as DocType }, no = { code: order.number }, theirs = tr.container ?? s.refs.container;
     const boxes = containerList(order.container), onFile = containerList(theirs), extra = onFile.length ? boxes.filter((c) => !onFile.includes(c)) : [];
     const takers = [s.importer, s.broker, s.forwarder, tr.consignee].filter(Boolean);
+    // what landed against what the transport document states, where both state it: a short or excess landing, which the
+    // carrier justifies or amends the manifest for (Common Customs Law Arts. 33-34) and the declaration states as landed
+    // (audit HRD-05). Flagged, never holding the approval (the owner, 5 December)
+    const pkOff = !!order.packages && !!tr.packages && order.packages !== tr.packages, kgOff = !!order.grossKg && !!tr.grossKg && !kgAgree(order.grossKg, tr.grossKg);
+    const kg = { text: { en: unitIn("kg", "en"), ar: unitIn("kg", "ar") } };
+    const part = (k: "packages" | "gross", n: number) => ({ msg: msg("doc.weights", { part: { key: k }, n: { n }, kg }) });
+    const stated = (d: Doc) => ({ list: [...(pkOff ? [part("packages", d.packages!)] : []), ...(kgOff ? [part("gross", d.grossKg!)] : [])], join: "and" as const });
+    const short = pkOff ? order.packages! < tr.packages! : (order.grossKg ?? 0) < (tr.grossKg ?? 0);
     const wrong = [
       ...(order.releases?.trim() && paperNumber(order.releases) !== paperNumber(tr.number) ? [msg("engine.orderReleases", { order: named, number: no, tr: { docType: tr.type }, given: { code: order.releases.trim() }, theirs: { code: tr.number } })] : []),
       ...(order.consignee && !takers.includes(order.consignee) ? [msg("engine.orderTo", { order: named, number: no, to: { text: st.orgs[order.consignee]?.name ?? b(order.consignee, order.consignee) } })] : []),
@@ -1702,6 +1710,12 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
       checks.push({ key: CHECK.deliveryOrder, label: b("Delivery order matches the transport document", "إذن التسليم يطابق مستند النقل"), state: wrong.length ? "fail" : "pass",
         detail: wrong.length ? renderBi(msg("check.validity.pass", { certs: { list: wrong.map((m) => ({ msg: m })), join: "semi" } }), { st, s })
           : renderBi(msg("engine.orderMatches", { order: named, number: no, tr: { docType: tr.type }, theirs: { code: tr.number } }), { st, s }), docs: [order.id] });
+    // (the order is right: the difference is the carrier's to explain, so the transport document leads and nothing is
+    // sent back)
+    if (pkOff || kgOff)
+      checks.push({ key: CHECK.landed, label: b("What landed matches the transport document", "ما وصل يطابق مستند النقل"), state: "fail",
+        detail: renderBi(msg("engine.orderLanded", { order: named, number: no, landed: stated(order), short: { key: short ? "yes" : "no" }, theirs: stated(tr), tr: { docType: tr.type }, manifest: { docType: "MANIFEST" } }), { st, s }),
+        docs: [tr.id, order.id] });
   }
   // 3c. where the transport document brings the goods in, against the file's port of entry: the port a bill discharges
   //     at, the airport a waybill arrives at, the border post a consignment note or a multimodal bill delivers at. The

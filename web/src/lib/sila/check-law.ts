@@ -47,6 +47,8 @@ export const CHECK_LAW: Record<string, { rule: Bi; cite: Cite[]; practice?: Bi }
   // (a delivery order releases the goods the transport document it names carries: audit DCT-05)
   "delivery-order": { rule: b("The delivery order names the file's transport document, is made out to the importer or a party acting for it, and releases the file's containers.", "يذكر إذن التسليم مستند النقل في الملف، ويصدر للمستورد أو لطرف يعمل عنه، ويُفرج عن حاويات الملف."),
     cite: cite("gcc-ccl", "48"), practice: b("A delivery order releases the goods under the bill of lading or air waybill it names, to the party it names.", "يُفرج إذن التسليم عن البضاعة بموجب سند الشحن أو وثيقة الشحن الجوي التي يذكرها، للطرف الذي يذكره.") },
+  landed: { rule: b("The packages and gross weight the delivery order releases equal those the transport document states; a short or excess landing is the carrier's to justify, and the declaration states what landed.", "عدد الطرود والوزن القائم اللذان يُفرج عنهما إذن التسليم يطابقان ما يذكره مستند النقل؛ ويبرّر الناقل النقص أو الزيادة في التفريغ، ويُصرَّح في البيان بما وصل فعلاً."),
+    cite: cite("gcc-ccl", "33", "34") },
   references: { rule: b("Container and transport document numbers in their standard form.", "أرقام الحاويات ومستندات النقل بصيغتها القياسية."),
     cite: cite("gcc-ccl", "30") },
   origin: { rule: b("The invoice states the goods' origin, certified by the exporter, or a certificate of origin stands for it; a duty-free origin claim rests on a certificate of origin in the agreement's form, from the body the agreement names.", "تذكر الفاتورة منشأ البضاعة مصدّقاً من المصدِّر، أو تقوم مقامها شهادة منشأ؛ ويستند طلب الإعفاء بحكم المنشأ إلى شهادة منشأ بنموذج الاتفاقية صادرة من الجهة التي تحددها الاتفاقية."),
