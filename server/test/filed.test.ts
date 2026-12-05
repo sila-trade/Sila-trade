@@ -45,6 +45,23 @@ describe("recording the filing in MicroClear", () => {
     expect(() => COMMANDS.recordFiled(st, broker, OPEN, "IM-2026-999999")).toThrow(/already recorded/);
   });
 
+  it("refuses a number already recorded on another live file, however typed: the customs system gives each its own (audit DAT-05)", () => {
+    const mine = st.shipments.find((x) => x.id !== OPEN && x.importer === "gulf")!;
+    const theirs = st.shipments.find((x) => x.importer !== "gulf" && x.broker !== "mirqab")!;
+    mine.declaration = { ...mine.declaration, state: "filed", tempNo: "IM-2026-118204" };
+    COMMANDS.approveDeclaration(st, broker, OPEN);
+    // the same importer's file is named
+    expect(() => COMMANDS.recordFiled(st, broker, OPEN, "im/2026/118204")).toThrow(`Declaration IM/2026/118204 is already recorded on file ${mine.id}: check the number the customs system gave`);
+    // another importer's, with another broker, is not
+    mine.declaration = { ...mine.declaration, tempNo: undefined };
+    theirs.declaration = { ...theirs.declaration, state: "filed", tempNo: "IM-2026-118204" };
+    expect(() => COMMANDS.recordFiled(st, broker, OPEN, "IM-2026-118204")).toThrow("Declaration IM-2026-118204 is already recorded on another file: check the number the customs system gave");
+    // a cancelled file's number doesn't count
+    theirs.cancelled = { at: AT, by: "p-hamad", reason: { en: "Order cancelled", ar: "أُلغي الطلب" } };
+    COMMANDS.recordFiled(st, broker, OPEN, "IM-2026-118204");
+    expect(file().declaration.tempNo).toBe("IM-2026-118204");
+  });
+
   it("after the filing, the broker may record what MicroClear shows: the examination and the release", () => {
     // (what follows the filing: a later stage, off in the MVP)
     setEnv({ afterFiling: true });

@@ -5,6 +5,7 @@ import { DECLARED } from "./rows";
 import type { Need } from "./slice";
 import { OPERATOR } from "@core/gov";
 import { researchIds, type ResearchRecord } from "@core/regulation/research";
+import { paperNumber, paperNumberSql } from "@core/paper-number";
 
 // Every command the API accepts: its arguments (checked before the rules see them), what it reads from the database,
 // and who may send it. The rules themselves check policy.ts as they run; this is the outer wall (docs/adr/0003).
@@ -317,7 +318,9 @@ export const TYPED = {
   answerBrokerAsk: spec(t(id, id, z.union([z.object({ seller: z.literal(true) }).strict(), z.object({ text: text(1000) }).strict()])), onFile, { ws: ["trade"] }),
   prepareDeclaration: spec(t(id), onFile, { ws: ["broker"] }),
   approveDeclaration: spec(t(id), onFile, { ws: ["broker"] }),
-  recordFiled: spec(t(id, z.string().trim().min(3).max(40), file.optional()), onFile, { ws: ["broker"] }),
+  // and any live file the number is already recorded on (DAT-05: the customs system gives each declaration its own)
+  recordFiled: spec(t(id, z.string().trim().min(3).max(40), file.optional()), (a) => ({ files: [a[0] as string],
+    filesWhere: [{ where: `id <> $1 and not cancelled and ${paperNumberSql("data->'declaration'->>'tempNo'")} = $2`, params: [a[0], paperNumber(a[1] as string)] }] }), { ws: ["broker"] }),
   // what follows the declaration, recorded by the importer or its broker (ending.ts)
   recordStep: spec(t(id, z.string().trim().min(3).max(60), z.object({ ref: z.string().trim().max(40).optional(), on: iso.optional(), kind: z.enum(["released", "refused", "temporary"]).optional(), note: text(500).optional() }).strict()), onFile, { ws: ["trade", "broker"] }),
   recordAfterFiling: spec(t(id, z.enum(["examination", "release", "reexport", "destroy"]), z.object({ result: z.enum(["matches", "differs"]).optional(), note: text(500).optional(), ref: z.string().trim().max(40).optional(), on: iso.optional() }).strict()), onFile, { ws: ["customs", "broker"] }),

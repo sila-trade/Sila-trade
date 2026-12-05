@@ -15,7 +15,8 @@ import { declarationGaps, gapsSaid } from "./filing";
 import { lowerFirst, noStop } from "../i18n";
 import { fragment, msg, renderBi, type Msg, type MsgCtx } from "./msg";
 import { askingBank, awaitsConfirm, docIn, fromQuestion, keptByImporter, optionalAsked, refusingBank, rowChecked, rowDoc, rowDocId, rowReason, sentBack, toSend } from "./rows";
-import { isCancelled, orderAnswer, wentAheadOf } from "./stage";
+import { filedNumber, isCancelled, orderAnswer, wentAheadOf } from "./stage";
+import { paperNumber } from "./paper-number";
 import { actsOf, bankHoldOf, bankSettledAt, holdingBank, inBankSet, replacementOf } from "./money";
 
 // The import's procedure as far as Sila goes, in one place: what each step of a file waits for, in the order Kuwait's
@@ -31,7 +32,7 @@ import { actsOf, bankHoldOf, bankSettledAt, holdingBank, inBankSet, replacementO
 //   That is Sila's last step: the broker files the declaration in MicroClear from its sheet, and customs' result, the
 //   duty, the agencies' releases, customs' release and the port follow in the systems that own them.
 
-type St = Pick<State, "orgs" | "people" | "mandates" | "docs"> & Partial<Pick<State, "bankSets">>;
+type St = Pick<State, "orgs" | "people" | "mandates" | "docs"> & Partial<Pick<State, "bankSets" | "shipments">>;
 
 /** A label mid-sentence: "Packing list" → "packing list", but "GCC certificate" stays. */
 const lower = lowerFirst;
@@ -410,6 +411,10 @@ export function fileBlockers(st: St, s: Shipment, a: Actor, number: string): Blo
   if (beingPrepared(s)) out.push(blocker("not_approved", "The licensed broker approves the declaration first", "يعتمد المخلّص المرخّص البيان أولاً"));
   else if (declStage(s) !== "approved") out.push(blocker("already_filed", "The filing is already recorded", "تقديم البيان مسجّل بالفعل"));
   if (!/^[A-Za-z0-9][A-Za-z0-9/.-]{2,39}$/.test(number.trim())) out.push(blocker("bad_number", "Give the temporary declaration number the customs system shows", "أدخلوا رقم البيان كما يظهر في النظام الجمركي"));
+  // the customs system gives each declaration its own number: one already on another live file is a mistyped number
+  // (audit DAT-05). The other file is named where it is the broker's or the same importer's.
+  const other = (st.shipments ?? []).find((o) => o.id !== s.id && !isCancelled(o) && !!filedNumber(o) && paperNumber(filedNumber(o)) === paperNumber(number));
+  if (other) out.push({ code: "number_used", reason: renderBi(msg("decl.numberUsed", { no: { code: number.trim().toUpperCase() }, on: { key: other.broker === a.org || other.importer === s.importer ? "file" : "other" }, id: { code: other.id } })) });
   return out;
 }
 
