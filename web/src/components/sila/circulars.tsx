@@ -8,7 +8,7 @@ import { upperFirst, listIn } from "@/lib/i18n";
 import { COUNTRY } from "@/lib/sila/catalog";
 import { clock } from "@/lib/sila/env";
 import { isGov } from "@/lib/sila/gov";
-import { authorityOf, type BodyId, bodyShort } from "@/lib/sila/law";
+import { authorityOf, BODY, type BodyId, bodyShort } from "@/lib/sila/law";
 import { REQUIREMENT } from "@/lib/sila/regulation";
 import { type CircularReading, proposes, readCircular } from "@/lib/sila/regulation/circular";
 import { filesUnder, impactOf } from "@/lib/sila/regulation/impact";
@@ -28,6 +28,8 @@ import { UI } from "@/lib/sila/ui-words";
 // A measure comes onto Sila only this way: from the body's circular, never from one person's say.
 
 const country = (cc: string) => COUNTRY[cc] ?? { en: cc, ar: cc };
+/** The authorities whose decisions bar goods at Kuwait's border, where the decision isn't the applying body's own. */
+const ISSUERS: BodyId[] = ["moci", "paaf", "paaf-animal", "paaf-plant", "pafn", "kgac"];
 
 /** What a text touches, as the fixed rules read it. */
 export function ImpactOf({ st, text }: { st: State; text: string }) {
@@ -99,25 +101,42 @@ export function BanForm({ st, open, onClose, text, change }: { st: State; open: 
   const r = useMemo(() => change?.proposal ?? readCircular(st, text, change?.source), [st, text, change]);
   const bodies = Object.values(st.orgs).filter((o) => isGov(st, o.id));
   const [f, setF] = useState(() => ({ body: r.body ?? "kgac", ref: r.ref ?? "", issued: r.issued ?? kwDay(clock()), url: change?.url ?? "", action: (r.action === "test" ? "test" : "ban") as Measure["action"],
-    productEn: r.product?.en ?? "", productAr: r.product?.ar ?? "", hazardEn: r.hazard?.en ?? "", hazardAr: r.hazard?.ar ?? "", hs: listIn(r.hs, "en", { and: false }), countries: r.countries }));
-  const hs = f.hs.split(/[\s,،;]+/).map((c) => c.replace(/\D/g, "")).filter(Boolean);
+    productEn: r.product?.en ?? "", productAr: r.product?.ar ?? "", hazardEn: r.hazard?.en ?? "", hazardAr: r.hazard?.ar ?? "", hs: listIn(r.hs, "en", { and: false }), countries: r.countries,
+    issuer: "", instrument: "", regionsEn: "", regionsAr: "", exceptEn: "", exceptAr: "", exceptOn: "", conditionsEn: "", conditionsAr: "" }));
+  const codes = (x: string) => x.split(/[\s,،;]+/).map((c) => c.replace(/\D/g, "")).filter(Boolean);
+  const hs = codes(f.hs);
+  // the regions, matched line by line in the two languages (an Arabic line left out reads as the English)
+  const regionsEn = f.regionsEn.split("\n").map((x) => x.trim()).filter(Boolean), regionsAr = f.regionsAr.split("\n").map((x) => x.trim()).filter(Boolean);
+  const regions = regionsEn.map((en, i) => ({ en, ar: regionsAr[i] || en }));
+  const both = (en: string, ar: string) => (en.trim() ? { en: en.trim(), ar: ar.trim() || en.trim() } : undefined);
   const reaches = filesUnder(st, hs, f.countries).length;
-  const ok = !!f.ref.trim() && !!f.productEn.trim() && !!f.hazardEn.trim() && hs.length > 0;
+  const ok = !!f.ref.trim() && !!f.productEn.trim() && !!f.hazardEn.trim() && hs.length > 0 && (!regions.length || f.countries.length === 1);
   const save = () => {
     if (!me) return;
     publishBan(me.actor, { body: f.body, ref: f.ref.trim(), issued: `${f.issued}T09:00:00+03:00`, ...(f.url.trim() ? { url: f.url.trim() } : {}), ...(change ? { change: change.id } : {}),
-      product: { en: f.productEn.trim(), ar: f.productAr.trim() || f.productEn.trim() }, hazard: { en: f.hazardEn.trim(), ar: f.hazardAr.trim() || f.hazardEn.trim() }, hs, countries: f.countries, action: f.action });
+      product: { en: f.productEn.trim(), ar: f.productAr.trim() || f.productEn.trim() }, hazard: { en: f.hazardEn.trim(), ar: f.hazardAr.trim() || f.hazardEn.trim() }, hs, countries: f.countries, action: f.action,
+      ...(f.issuer ? { issuer: f.issuer } : {}), ...(f.instrument.trim() ? { instrument: f.instrument.trim() } : {}), ...(regions.length ? { regions } : {}),
+      ...(both(f.exceptEn, f.exceptAr) ? { except: both(f.exceptEn, f.exceptAr), exceptOn: codes(f.exceptOn) } : {}), ...(both(f.conditionsEn, f.conditionsAr) ? { conditions: both(f.conditionsEn, f.conditionsAr) } : {}) });
     onClose();
   };
   const input = (id: string, lab: string, k: keyof typeof f, ltr = false) => (
     <div><label htmlFor={id} className={label}>{lab}</label><input id={id} value={f[k] as string} onChange={(e) => setF({ ...f, [k]: e.target.value })} className={cx(field, ltr && "ltr")} /></div>
   );
+  const area = (id: string, lab: string, k: keyof typeof f) => (
+    <div><label htmlFor={id} className={label}>{lab}</label><textarea id={id} rows={3} value={f[k] as string} onChange={(e) => setF({ ...f, [k]: e.target.value })} className={field} /></div>
+  );
   return (
     <Modal open={open} onClose={onClose} wide title={say(L_CIRCULARS_UI.recordTheBodySMeasure)}
       footer={<><button onClick={onClose} className={btn.ghost}>{say(UI.cancel)}</button><button disabled={!ok} onClick={save} className={btn.primary}>{say(L_CIRCULARS_UI.recordIt)}</button></>}>
       <div className="grid gap-3 sm:grid-cols-2">
-        <div><label htmlFor="ban-body" className={label}>{say(L_CIRCULARS_UI.issuedBy)}</label>
+        <div><label htmlFor="ban-issuer" className={label}>{say(L_CIRCULARS_UI.issuedBy)}</label>
+          <Select id="ban-issuer" value={f.issuer} onChange={(e) => setF({ ...f, issuer: e.target.value })} className={field}>
+            <option value="">{L(st.orgs[f.body]?.name ?? { en: "", ar: "" })}</option>
+            {ISSUERS.filter((x) => x !== f.body).map((x) => <option key={x} value={x}>{L(BODY[x].name)}</option>)}
+          </Select></div>
+        <div><label htmlFor="ban-body" className={label}>{say(L_CIRCULARS_UI.appliedBy)}</label>
           <Select id="ban-body" value={f.body} onChange={(e) => setF({ ...f, body: e.target.value })} className={field}>{bodies.map((o) => <option key={o.id} value={o.id}>{L(o.name)}</option>)}</Select></div>
+        {input("ban-instrument", say(L_CIRCULARS_UI.instrument), "instrument")}
         {input("ban-ref", say(L_CIRCULARS_UI.circularNumber), "ref")}
         <div><label htmlFor="ban-issued" className={label}>{say(L_CIRCULARS_UI.dated)}</label><input id="ban-issued" type="date" value={f.issued} onChange={(e) => setF({ ...f, issued: e.target.value })} className={cx(field, "ltr")} /></div>
         {input("ban-url", say(L_CIRCULARS_UI.whereItIsPublished), "url", true)}
@@ -150,6 +169,16 @@ export function BanForm({ st, open, onClose, text, change }: { st: State; open: 
         </div>
         {!f.countries.length && <p className="mt-1 text-[12px] text-muted">{say(L_CIRCULARS_UI.noneItCoversTheGoods)}</p>}
       </fieldset>
+      <div className="mt-3 grid gap-3 sm:grid-cols-2">
+        {area("ban-regions", say(L_CIRCULARS_UI.regionsInEnglish), "regionsEn")}
+        {area("ban-regions-ar", say(L_CIRCULARS_UI.regionsInArabic), "regionsAr")}
+        {regions.length > 0 && f.countries.length !== 1 && <p className="text-[12px] text-muted sm:col-span-2">{say(L_CIRCULARS_UI.regionsOneCountry)}</p>}
+        {input("ban-except", say(L_CIRCULARS_UI.exceptInEnglish), "exceptEn")}
+        {input("ban-except-ar", say(L_CIRCULARS_UI.exceptInArabic), "exceptAr")}
+        {f.exceptEn.trim() && <div className="sm:col-span-2">{input("ban-except-hs", say(L_CIRCULARS_UI.exceptCodes), "exceptOn", true)}</div>}
+        {input("ban-conditions", say(L_CIRCULARS_UI.conditionsInEnglish), "conditionsEn")}
+        {input("ban-conditions-ar", say(L_CIRCULARS_UI.conditionsInArabic), "conditionsAr")}
+      </div>
       <p className="mt-3 text-[12.5px] text-muted">{reaches === 1 ? say(L_CIRCULARS_UI.n1OpenFileHasThese) : say(measureReachesWords(reaches))}</p>
     </Modal>
   );

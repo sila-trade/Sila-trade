@@ -342,10 +342,10 @@ const lower = (x: Bi): Bi => ({ en: lowerFirst(x.en), ar: x.ar });
 /** A measure in words: "Every consignment of dried chillies from India is sampled for aflatoxins". */
 export function measureText(st: Pick<State, "orgs">, m: Measure): Bi {
   // (where from: the exporter the measure names, its country, or any)
-  const where = { from: { key: m.exporter && st.orgs[m.exporter] ? "exp" : m.country ? "land" : "any" }, exp: { org: m.exporter ?? "" }, land: { text: m.country ? landIn(m.country) : { en: "", ar: "" } } };
+  const where = { from: { key: m.exporter && st.orgs[m.exporter] ? "exp" : m.country ? "land" : "any" }, exp: { org: m.exporter ?? "" }, land: { text: m.country ? m.regions?.length ? fragment(msg("word.regionsIn", { regions: { list: m.regions.map((r) => ({ text: r })) }, land: { text: landIn(m.country) } })) : landIn(m.country) : { en: "", ar: "" } } };
   const p = lower(m.product);
   return m.action === "ban"
-    ? spelled(renderBi(msg("agencyRules.measureText.1", { p: { text: p }, ...where, hazard: { text: m.hazard } }), { st }))
+    ? spelled(renderBi(msg("agencyRules.measureText.1", { p: { text: p }, ...where, hazard: { text: m.hazard }, ex: { key: m.except ? "yes" : "no" }, exText: { text: m.except ?? { en: "", ar: "" } } }), { st }))
     : spelled(renderBi(msg("agencyRules.measureText.2", { p: { text: p }, ...where, hazard: { text: m.hazard } }), { st }));
 }
 

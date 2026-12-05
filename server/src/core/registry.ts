@@ -518,6 +518,8 @@ export const TYPED = {
     body: id, ref: text(80), issued: iso, url: z.string().url().max(500).optional(), change: id.optional(), product: bi, hazard: bi,
     hs: z.array(z.string().regex(/^(\d{2}|\d{4}|\d{6}|\d{8}|\d{10}|\d{12})$/)).min(1).max(100), countries: z.array(z.string().length(2)).max(250),
     action: z.enum(["ban", "test"]).optional(),
+    issuer: id.optional(), instrument: text(120).optional(), regions: z.array(bi).max(500).optional(), except: bi.optional(),
+    exceptOn: z.array(z.string().regex(/^(\d{2}|\d{4}|\d{6}|\d{8}|\d{10}|\d{12})$/)).max(100).optional(), conditions: bi.optional(),
   }).strict()), (a) => ({ ...((a[0] as { change?: string }).change ? { regChanges: [(a[0] as { change: string }).change] } : {}), filesWhere: [{ where: `not cancelled and decl_state not in ${DECLARED}`, params: [] }] }), { ws: ["admin"] }),
   // the body's circular lifting its measure, recorded by Sila's reviewer: every open file it can be on is loaded
   liftBan: spec(t(z.object({ body: id, lifts: z.array(text(80)).min(1).max(20), ref: text(80), issued: iso, url: z.string().url().max(500).optional(), change: id.optional() }).strict()),

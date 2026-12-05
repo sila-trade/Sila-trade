@@ -6,7 +6,7 @@ import { CONTACT, HOME, isHome } from "./home";
 import { type Bi, listBi, lowerFirst, arFem, arFor, noStop, side, termsIn, upperFirst, listIn } from "../i18n";
 import { issuesOriginals, CONSIGNMENT_NOTES, customsAt, itemsNamed, ruleName, nthOf, openingPlace, termsWords, originGroup, isBill, billRow, transportRow, transportRowType, transportDocType, LADING_DOCS, CARRIAGE_TYPES, againName, AGENT_NAME, BILL_KINDS, WAYBILLS, COUNTRY, DOC, DOC_GROUPS, billOn, docAs, docNamed, docOn, FROM_ABROAD, hasAgent, incotermOf, PAPER_TYPES, papersFor, PAYMENTS, POSTS, readField, RULES, sellerCarries, TRANSPORT_ITEMS, paymentOf, givesSailing, billType } from "./catalog";
 import { INCOTERM_RULES } from "./incoterms";
-import { addDays, addEvent, agentAtOpening, agentIs, agentPartOf, agentRoleOf, arrivalCome, barredOrigin, blComplete, blDraft, buildChecklist, canonRule, codesAt, containerList, creditBank, creditDoc, datesInOrder, DAY, docOf, dueAt, exemptible, fileCodeAt, fileParties, forwarderAsks, goodsBySupplier, goodsCallFor, goodsOf, goodToAdd, handable, hasArrived, inParts, invoiceCurrency, isActionable, isAsk, isClosed, isDeclared, isDone, isOpen, isReleased, itemFor, linesAnswering, kybNeed, land, namedParties, nameItems, openedSinceAsked, orderOf, originalsHow, owedBy, owedFrom, ownerOf, packingKept, packingListOwed, paperOf, partDocs, partiesOf, partLabel, postNotice, priceDecision, readDocument, recarry, recheck, RELEASED_BY, reorigin, repack, repay, rerule, retariff, reterms, rowSender, ruleApplies, ruleDueAt, ruleNote, rulesAt, shipped, shippedInvoice, stage, standInLines, strangersOn, suppliersOf, uid, wanted } from "./engine";
+import { addDays, addEvent, measureBody, agentAtOpening, agentIs, agentPartOf, agentRoleOf, arrivalCome, barredOrigin, blComplete, blDraft, buildChecklist, canonRule, codesAt, containerList, creditBank, creditDoc, datesInOrder, DAY, docOf, dueAt, exemptible, fileCodeAt, fileParties, forwarderAsks, goodsBySupplier, goodsCallFor, goodsOf, goodToAdd, handable, hasArrived, inParts, invoiceCurrency, isActionable, isAsk, isClosed, isDeclared, isDone, isOpen, isReleased, itemFor, linesAnswering, kybNeed, land, namedParties, nameItems, openedSinceAsked, orderOf, originalsHow, owedBy, owedFrom, ownerOf, packingKept, packingListOwed, paperOf, partDocs, partiesOf, partLabel, postNotice, priceDecision, readDocument, recarry, recheck, RELEASED_BY, reorigin, repack, repay, rerule, retariff, reterms, rowSender, ruleApplies, ruleDueAt, ruleNote, rulesAt, shipped, shippedInvoice, stage, standInLines, strangersOn, suppliersOf, uid, wanted } from "./engine";
 import { barredBy, dotted, goodsName, type KwLine, linesUnder, nameFileGoods, tariffLines, tariffReady } from "./tariff";
 import { filesUnder } from "./regulation/impact";
 import { type CircularReading, proposes, readCircular } from "./regulation/circular";
@@ -15,7 +15,7 @@ import { entryProblem } from "./entry-rules";
 import { agenciesAct, agenciesOn, agencyDesksOn, clock, digest, eblOn, fabricating, fileRef, helpOn, newToken, nowIso, partialState } from "./env";
 import { agencyOf, permitsFirst } from "./process";
 import { agencyDue, agencyScope, agencyWhen, bodyOf, bookingKind, finalFor, forAgency, isRefusal, lawRequires, measuresFor, measureText, outcomeName, outcomesOf, pathName } from "./agency";
-import { citeText, AGENCY_BODIES, authority, bodyShort, DESKS } from "./law";
+import { citeText, AGENCY_BODIES, authority, BODY, type BodyId, bodyShort, DESKS } from "./law";
 import { closerMatch, kybByHand, KYB_KEYS, kybKeysOf, KYB_NAME, plainAccount, SANCTION_LIST, UNCHECKED, usListsOf, usListsOnly, verifiedAccounts } from "./kyb";
 import { accountOf, accountProblem, checked as ddChecked, DD_NAME, findingKey } from "./diligence";
 import { isGov, OPERATOR } from "./gov";
@@ -7485,7 +7485,8 @@ export function recordOutcome(st: State, a: Actor, shipId: string, kind: Outcome
  * Sila records it, and lifts it when the body's circular does. Found in a change at a source, the change is reviewed
  * by it.
  */
-export function publishBan(st: State, a: Actor, c: { body: string; ref: string; issued: string; url?: string; change?: string; product: Bi; hazard: Bi; hs: string[]; countries: string[]; action?: Measure["action"] }) {
+export function publishBan(st: State, a: Actor, c: { body: string; ref: string; issued: string; url?: string; change?: string; product: Bi; hazard: Bi; hs: string[]; countries: string[]; action?: Measure["action"];
+  issuer?: string; instrument?: string; regions?: Bi[]; except?: Bi; exceptOn?: string[]; conditions?: Bi }) {
   need(canReviewRegulation(st, a), "not_sila", "Only Sila's reviewers record a body's circulars", "لا يسجّل تعاميم الجهات إلا مراجعو صلة");
   need(isGov(st, c.body) && !!st.orgs[c.body], "no_body", "Name the body that issued the circular", "سمّوا الجهة التي أصدرت التعميم");
   need(c.ref.trim(), "no_reference", "Give the circular's number", "أدخلوا رقم التعميم");
@@ -7494,28 +7495,40 @@ export function publishBan(st: State, a: Actor, c: { body: string; ref: string; 
   need(hs.length && hs.every((x) => [2, 4, 6, 8, 10, 12].includes(x.length) && (!tariffReady() || linesUnder(x, 1).length > 0)), "hs_not_in_tariff", "Give the codes the circular covers, each one that Kuwait's tariff has lines under", "أدخلوا الرموز التي يشملها التعميم، وكل منها تندرج تحته بنود في التعرفة الكويتية");
   const countries = [...new Set(c.countries)];
   need(countries.every((x) => !!COUNTRY[x]), "no_country", "A country the circular names isn't one Sila knows", "دولة ذكرها التعميم ليست من الدول المعروفة");
+  // the authority whose decision it is, where that isn't the body applying it (MOCI's decision on PAFN's letter): one
+  // of the bodies of Kuwait's law Sila knows
+  need(!c.issuer || !!BODY[c.issuer as BodyId], "no_issuer", "Name the authority that issued the decision", "سمّوا الجهة التي أصدرت القرار");
+  // a ban on some of a country's regions names the country they are in
+  const regions = (c.regions ?? []).filter((r) => r.en.trim());
+  need(!regions.length || countries.length === 1, "regions_one_country", "Give the regions of one country at a time", "أدخلوا مناطق دولة واحدة في كل مرة");
+  const exceptOn = [...new Set((c.exceptOn ?? []).map((x) => x.replace(/\D/g, "")).filter(Boolean))];
+  need(!exceptOn.length || (!!c.except?.en.trim() && exceptOn.every((x) => hs.some((h) => x.startsWith(h) || h.startsWith(x)))), "except_not_covered", "Say what the exception covers, on codes the decision bans", "اذكروا ما يشمله الاستثناء، على رموز يحظرها القرار");
   const change = c.change ? st.regChanges?.find((x) => x.id === c.change) : undefined;
   need(!c.change || change?.state === "open", "already_decided", "The change is already reviewed", "رُوجع التغيير بالفعل");
   const since = c.issued ? new Date(c.issued).toISOString() : now();
   const made: Measure[] = hs.flatMap((code) => (countries.length ? countries : [undefined]).map((country) => ({
     id: uid("PM"), org: c.body, ref: c.ref.trim(), hs: code, product: c.product, ...(country ? { country } : {}), action: c.action ?? "ban", hazard: c.hazard, since, by: a.person,
-    circular: { ...(c.url ? { url: c.url } : {}), ...(change ? { change: change.id } : {}) } })));
+    circular: { ...(c.url ? { url: c.url } : {}), ...(change ? { change: change.id } : {}) },
+    ...(c.issuer && c.issuer !== c.body ? { issuer: c.issuer } : {}), ...(c.instrument?.trim() ? { instrument: c.instrument.trim() } : {}),
+    ...(regions.length ? { regions } : {}), ...(c.except?.en.trim() ? { except: c.except } : {}),
+    ...(exceptOn.filter((x) => x.startsWith(code) || code.startsWith(x)).length ? { exceptOn: exceptOn.filter((x) => x.startsWith(code) || code.startsWith(x)) } : {}),
+    ...(c.conditions?.en.trim() ? { conditions: c.conditions } : {}) })));
   st.measures = [...(st.measures ?? []), ...made];
-  if (change) { change.state = "measure"; change.decided = { by: a.person, at: now(), note: `${st.orgs[c.body].short.en} ${c.ref.trim()}`, rules: [], measures: made.map((m) => m.id) }; }
-  const o = st.orgs[c.body];
+  const o = st.orgs[c.body], by = measureBody(st, made[0]);
+  if (change) { change.state = "measure"; change.decided = { by: a.person, at: now(), note: `${by.en} ${c.ref.trim()}`, rules: [], measures: made.map((m) => m.id) }; }
   // every open file whose goods it covers: on its history, to its importer and broker, and its checks run again
   for (const s of filesUnder(st, hs, countries)) {
     const hit = measuresFor(st, s).filter((m) => made.some((x) => x.id === m.id));
     if (!hit.length) continue;
     const what = { en: hit.map((m) => measureText(st, m).en).join(" "), ar: hit.map((m) => measureText(st, m).ar).join(" ") };
-    addEvent(s, now(), renderBi(msg("history.publishBan.1", { short: { org: o.id }, trim: { code: `${c.ref.trim()}` }, what: { text: what } }), { st }), o.short, "gov");
+    addEvent(s, now(), renderBi(msg("history.publishBan.1", { short: { text: by }, trim: { code: `${c.ref.trim()}` }, what: { text: what } }), { st }), o.short, "gov");
     const k = measureKind(hit);
-    tell(st, "measure.published", { s, kind: k, body: o, ref: c.ref, what });
+    tell(st, "measure.published", { s, kind: k, body: { short: by }, ref: c.ref, what });
     recheck(st, s);
   }
   const kind = c.action === "test" ? "test" : "ban";
   const how = readingTaken(change?.proposal, { action: c.action ?? "ban", body: c.body, ref: c.ref.trim(), issued: kwDay(since), product: c.product, hazard: c.hazard, hs, countries });
-  audit(st, a, "admin", renderBi(countries.length ? msg("audit.publishBan.from", { body: { org: o.id }, ref: { code: c.ref.trim() }, kind: { key: kind }, hs: { list: hs.map((h) => ({ code: h })), join: "bare" }, countries: { list: countries.map((x) => ({ code: x })) }, how: { key: how } }) : msg("audit.publishBan.1", { body: { org: o.id }, ref: { code: c.ref.trim() }, kind: { key: kind }, hs: { list: hs.map((h) => ({ code: h })), join: "bare" }, how: { key: how } }), { st }));
+  audit(st, a, "admin", renderBi(countries.length ? msg("audit.publishBan.from", { body: { text: by }, ref: { code: c.ref.trim() }, kind: { key: kind }, hs: { list: hs.map((h) => ({ code: h })), join: "bare" }, countries: { list: countries.map((x) => ({ code: x })) }, how: { key: how } }) : msg("audit.publishBan.1", { body: { text: by }, ref: { code: c.ref.trim() }, kind: { key: kind }, hs: { list: hs.map((h) => ({ code: h })), join: "bare" }, how: { key: how } }), { st }));
   return made.map((m) => m.id);
 }
 

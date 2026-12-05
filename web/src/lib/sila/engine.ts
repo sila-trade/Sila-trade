@@ -11,7 +11,7 @@ import type { BlForm, BlKind, Check, ChecklistItem, Collection, Doc, DocType, Go
 import { throughBanks } from "./types";
 import { listBi, lowerFirst, noStop, listIn, unitIn } from "../i18n";
 import { dayStart, fmtAmount, fmtPrice, kwDay, kwDays, minorUnits } from "../format";
-import { authorityOf, BODY, BODY_BY_KGAC, type BodyId, bodyName, type Cite, cite, citeText, goodsOfNumber, isFoodBy, numbersOf } from "./law";
+import { authorityOf, BODY, BODY_BY_KGAC, type BodyId, bodyName, bodyShort, type Cite, cite, citeText, goodsOfNumber, isFoodBy, numbersOf } from "./law";
 import { agenciesNamed, type FileFacts, fileMeets, linesMeeting, meets, readsLines } from "./regulation/trigger";
 import { REQUIREMENTS, type Requirement } from "./regulation/requirements";
 import { eblReady, kybStatus } from "./kyb";
@@ -1420,8 +1420,26 @@ export function weightMismatch(s: Pick<Shipment, "mode" | "billKind">, all: Doc[
  */
 export function measuresOn(st: Pick<State, "docs"> & Partial<Pick<State, "measures">>, s: Shipment): Measure[] {
   const lines = docOf(st, s, "INV")?.lines ?? s.lines;
-  return (st.measures ?? []).filter((m) => !m.lifted && (!m.exporter || m.exporter === s.exporter)
-    && lines.some((l) => l.hs.replace(/\D/g, "").startsWith(m.hs) && (!m.country || m.country === (l.origin || s.origin.country))));
+  return (st.measures ?? []).filter((m) => !m.lifted && (!m.exporter || m.exporter === s.exporter) && codesUnder(lines, s, m).length > 0);
+}
+
+/** A file's codes a measure covers: under its code, from its country. */
+const codesUnder = (lines: { hs: string; origin?: string }[], s: Shipment, m: Measure) => lines.map((l) => ({ code: l.hs.replace(/\D/g, ""), from: l.origin || s.origin.country }))
+  .filter((l) => l.code.startsWith(m.hs) && (!m.country || m.country === l.from)).map((l) => l.code);
+
+/** The body a measure is said to come from: the authority whose decision it is (MOCI on PAAF's letter), else the agency
+ * on Sila that applies it. */
+export function measureBody(st: Pick<State, "orgs">, m: Pick<Measure, "org" | "issuer">): Bi {
+  if (m.issuer && BODY[m.issuer as BodyId]) return bodyShort(m.issuer as BodyId);
+  return st.orgs[m.org]?.short ?? fragment(msg("part.anAgency"));
+}
+
+/** Whether a measure bans a file's goods outright: on the whole country, with no condition the goods can meet, on a line
+ * its exception can't cover. One on some of a country's regions, with a condition, or only on lines the goods may be
+ * excepted on, turns on what the file doesn't show. */
+export function wholeBan(st: Pick<State, "docs">, s: Shipment, m: Measure): boolean {
+  if (m.action !== "ban" || m.regions?.length || m.conditions) return false;
+  return codesUnder(docOf(st, s, "INV")?.lines ?? s.lines, s, m).some((code) => !(m.exceptOn ?? []).some((x) => code.startsWith(x)));
 }
 
 /**
@@ -1466,14 +1484,19 @@ function lawBars(st: Pick<State, "docs" | "orgs"> & Partial<Pick<State, "measure
         : { key: "vehicle-age", label, state: "pass", docs: [inv.id], detail: renderBi(msg("engine.vehicleAge.within", { made: { code: made(lines) }, years: { text: years }, by: { code: `${by}` }, law: { text: law } })) });
   }
   // a ban the deciding body put on these goods: its measure, with its reference; the decision stays the body's
-  const bans = measuresOn(st, s).filter((m) => m.action === "ban");
+  const inForce = measuresOn(st, s).filter((m) => m.action === "ban"), bans = inForce.filter((m) => wholeBan(st, s, m));
+  const banWords = (m: Measure) => ({ body: { text: measureBody(st, m) }, ref: { code: m.ref }, product: { text: b(lowerFirst(m.product.en), m.product.ar) }, land: { text: m.country ? COUNTRY[m.country] ? landIn(m.country) : b(m.country, m.country) : { en: "", ar: "" } },
+    hazard: { text: m.hazard }, ex: { key: m.except ? "yes" : "no" }, exText: { text: m.except ?? b("", "") } });
   if (bans.length) {
-    const said = bans.map((m) => { const o = { org: m.org, or: msg("part.anAgency") }, p = lowerFirst(m.product.en), land = m.country ? COUNTRY[m.country] ?? b(m.country, m.country) : { en: "", ar: "" };
-      return renderBi(msg("engine.measureBan", { body: o, ref: { code: m.ref }, product: { text: b(p, m.product.ar) }, from: { key: m.country ? "land" : "any" }, land: { text: land }, hazard: { text: m.hazard } }), { st }); });
+    const said = bans.map((m) => renderBi(msg("engine.measureBan", { ...banWords(m), from: { key: m.country ? "land" : "any" } }), { st }));
     out.push({ key: "measures", label: b("No ban on these goods", "لا حظر على هذه البضاعة"), state: "fail", docs: [], ban: true, bars: b("Only the body that imposed it can lift it.", "لا يرفعه إلا الجهة التي فرضته."), detail: { en: [...new Set(said.map((x) => x.en))].join(" "), ar: [...new Set(said.map((x) => x.ar))].join(" ") } });
   }
-  if (conditions.length) out.push({ key: "conditions", label: b("Conditions the law sets on these goods", "شروط القانون على هذه البضاعة"), state: "warn", docs: [],
-    detail: { en: conditions.map((r) => `${r.what.en.replace(/[.\s]+$/, "")} (${citeText(r.cite).en}).`).join(" "), ar: conditions.map((r) => `${r.what.ar.replace(/[.\s]+$/, "")} (${citeText(r.cite).ar}).`).join(" ") } });
+  // a ban on some of a country's regions, or one the goods can meet a condition of: the file doesn't say which, so the
+  // body that applies it decides, on the certificate that says where and how the goods were produced
+  const partial = inForce.filter((m) => !wholeBan(st, s, m)).map((m) => renderBi(msg("engine.measureWhere", { ...banWords(m), where: { key: m.regions?.length ? "regions" : "land" },
+    regions: { list: (m.regions ?? []).map((r) => ({ text: r })) }, cond: { key: m.conditions ? "yes" : m.regions?.length ? "regions" : "except" }, condText: { text: m.conditions ?? b("", ""), clause: true } }), { st }));
+  if (conditions.length || partial.length) out.push({ key: "conditions", label: b("Conditions the law sets on these goods", "شروط القانون على هذه البضاعة"), state: "warn", docs: [],
+    detail: { en: [...conditions.map((r) => `${r.what.en.replace(/[.\s]+$/, "")} (${citeText(r.cite).en}).`), ...new Set(partial.map((x) => x.en))].join(" "), ar: [...conditions.map((r) => `${r.what.ar.replace(/[.\s]+$/, "")} (${citeText(r.cite).ar}).`), ...new Set(partial.map((x) => x.ar))].join(" ") } });
   return out;
 }
 

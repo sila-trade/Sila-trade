@@ -1589,6 +1589,18 @@ export type Measure = {
   /** a measure the body took in its own circular, which Sila's reviewer recorded with the circular's reference: where
    * it is published, and the change at a source it was found in */
   circular?: { url?: string; change?: string };
+  /** the authority whose decision it is, where that isn't the body on Sila that applies it (law.ts BodyId: MOCI's
+   * decision on PAAF's letter, applied at the border by customs), and the decision's own name for itself */
+  issuer?: string; instrument?: string;
+  /** the regions of `country` it covers (counties, states, provinces), where not the whole country: the file doesn't
+   * say where in a country goods were produced, so a file from that country shows it as a condition, not a ban */
+  regions?: Bi[];
+  /** the goods it leaves out, in its words (MOCI's Decision 143: poultry products heat-treated enough to kill the virus),
+   * and the codes under `hs` such goods can be under (prepared poultry, 1602): on those lines the file doesn't say
+   * whether the goods are excepted, so it shows as a condition, not a ban; on the others (raw meat) it stays a ban */
+  except?: Bi; exceptOn?: string[];
+  /** what goods must meet to come in despite it (a certificate of heat treatment): shown as a condition, not a ban */
+  conditions?: Bi;
 };
 
 /** What the agency decided on the goods in its own system, recorded on the file with its reference. */
