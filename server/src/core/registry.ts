@@ -4,6 +4,7 @@ import { AGENCY_PATHS, BANK_ACTS, COLLECTIONS, DISPOSALS, DOC_TYPES, DUTY_BASES,
 import { DECLARED } from "./rows";
 import type { Need } from "./slice";
 import { OPERATOR } from "@core/gov";
+import { researchIds, type ResearchRecord } from "@core/regulation/research";
 
 // Every command the API accepts: its arguments (checked before the rules see them), what it reads from the database,
 // and who may send it. The rules themselves check policy.ts as they run; this is the outer wall (docs/adr/0003).
@@ -11,6 +12,17 @@ import { OPERATOR } from "@core/gov";
 const id = z.string().min(1).max(120);
 const text = (max = 2000) => z.string().max(max);
 const bi = z.object({ en: text(), ar: text() });
+/** A research record as the research prompt asks for it (regulation/research.ts ResearchRecord): every field but its id
+ * optional, the texts bounded; fields past these are refused. */
+const short = text(500).optional(), codes = z.array(z.string().max(20)).max(200).optional();
+const researchRecord = z.object({
+  id: text(60).pipe(z.string().min(1)), topic: short, issuer: short, instrument: short, number: short, date_issued: short, in_force_from: short, status: short, lifted_or_amended_by: short,
+  scope: z.object({ countries: z.array(z.string().max(3)).max(250).optional(), regions: z.array(text(200)).max(500).optional(), regions_ar: z.array(text(200)).max(500).optional(),
+    hs: codes, goods: text(1000).optional(), goods_ar: text(1000).optional(), except_hs: codes }).strict().optional(),
+  exceptions: text(1000).optional(), exceptions_ar: text(1000).optional(), conditions: text(1000).optional(), conditions_ar: text(1000).optional(),
+  hazard: short, hazard_ar: short, applied_by: short, text_ar: text(4000).optional(), summary_en: text(2000).optional(), source_url: text(500).optional(),
+  file: short, grade: short, checked_on: short, notes: text(2000).optional(),
+}).strict();
 const iso = z.string().max(40).refine((v) => !Number.isNaN(Date.parse(v)), "a date");
 const docType = z.enum(DOC_TYPES);
 const email = z.string().email().max(254);
@@ -513,6 +525,10 @@ export const TYPED = {
     added: z.array(text(1000)).max(200), removed: z.array(text(1000)).max(200), more: z.number().int().min(0).optional(), file: z.literal(true).optional(),
   }).strict()), () => ({ orgs: [OPERATOR] }), { system: true }),
   decideRegChange: spec(t(id, z.enum(["no_change", "rules_changed"]), z.string().trim().min(1).max(2000), z.array(id).max(200).optional()), (a) => ({ regChanges: [a[0] as string] }), { ws: ["admin"] }),
+  // research records loaded by Sila's reviewer (regulation/research.ts): each decision waits as a change, under an id
+  // its own decision gives, so the ones already there are loaded to be left out
+  loadResearch: spec(t(z.object({ records: z.array(researchRecord).min(1).max(2000) }).strict()),
+    (a) => ({ regChanges: researchIds((a[0] as { records: ResearchRecord[] }).records) }), { ws: ["admin"] }),
   // a body's ban from its circular, recorded by Sila's reviewer: every open file reads it, so every one is loaded
   publishBan: spec(t(z.object({
     body: id, ref: text(80), issued: iso, url: z.string().url().max(500).optional(), change: id.optional(), product: bi, hazard: bi,

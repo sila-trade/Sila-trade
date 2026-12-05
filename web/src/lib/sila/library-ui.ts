@@ -25,6 +25,9 @@ export const L_CIRCULARS_UI = {
   importsSuspended2: b("Imports suspended", "الاستيراد موقوف"),
   issuedBy: b("Issued by", "الجهة المصدرة"),
   appliedBy: b("Applied by", "الجهة المطبقة"),
+  regions: b("Regions", "المناطق"),
+  except: b("Except", "باستثناء"),
+  conditions: b("Conditions", "الشروط"),
   instrument: b("Kind of decision", "نوع القرار"),
   instrumentHint: b("As the decision calls itself: Administrative Decision, Circular", "كما يسمي القرار نفسه: قرار إداري، تعميم"),
   regionsInEnglish: b("Regions it covers, in English, one a line", "المناطق التي يشملها بالإنجليزية، واحدة في كل سطر"),
@@ -120,6 +123,10 @@ export const L_LAW_UI = {
 } as const;
 
 export const L_REGULATION_UI = {
+  researchRecords: b("Research records", "سجلات البحث"),
+  researchRecordsSub: b("A file of decisions gathered from the primary sources; each one waits under Changes at the sources until a reviewer records it", "ملف بالقرارات المجمّعة من المصادر الأصلية؛ ينتظر كل منها في تغييرات المصادر حتى يسجّله مراجع"),
+  loadAFile: b("Load a file", "حمّلوا ملفاً"),
+  notAResearchFile: b("The file isn't a list of research records", "الملف ليس قائمة بسجلات بحث"),
   answersOnlyFromKuwaitRead: b("Answers only from Kuwait: read once Sila is hosted there", "يجيب من الكويت فقط: يُقرأ عند استضافة صلة هناك"),
   approve: b("Approve", "اعتمدوه"),
   changesAtTheSources: b("Changes at the sources", "تغييرات في المصادر"),

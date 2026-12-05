@@ -1,0 +1,206 @@
+[
+  {
+    "id": "T2-001",
+    "topic": "food import ban",
+    "issuer": "MOCI",
+    "instrument": "Administrative Decision",
+    "date_issued": "2026-02-12",
+    "in_force_from": "2026-02-12",
+    "status": "in force",
+    "lifted_or_amended_by": "",
+    "exceptions": "poultry products heat-treated enough to kill the virus that causes the disease",
+    "exceptions_ar": "فيما عدا المعالجة حراريا بدرجة كافية للقضاء على الفيروس المسبب للمرض",
+    "conditions": "",
+    "source_url": "https://nifs.pafn.gov.kw",
+    "grade": "Text",
+    "checked_on": "2026-12-04",
+    "number": "138",
+    "scope": {
+      "countries": [
+        "PT"
+      ],
+      "regions": [],
+      "regions_ar": [],
+      "hs": [
+        "0207",
+        "160231",
+        "160232",
+        "160239",
+        "040721"
+      ],
+      "goods": "poultry meat (fresh, chilled, frozen and processed) of all kinds, its derivatives and products, and table eggs",
+      "goods_ar": "لحوم الطيور (الطازجة – المبردة – المجمدة – المصنعة) بكافة أنواعها ومشتقاتها ومنتجاتها وبيض المائدة",
+      "except_hs": [
+        "1602"
+      ]
+    },
+    "text_ar": "حظر استيراد لحوم الطيور (الطازجة – المبردة -المجمدة - المصنعة) بكافة أنواعها ومشتقاتها ومنتجاتها وبيض المائدة فيما عدا المعالجة حراريا بدرجة كافية للقضاء على الفيروس المسبب للمرض",
+    "summary_en": "MOCI Administrative Decision 138/2026, on PAFN's letter 407 of 8 February 2026, bans poultry, its products and table eggs from PT for highly pathogenic avian influenza, except products heat-treated enough to kill the virus.",
+    "hazard": "highly pathogenic avian influenza",
+    "hazard_ar": "تفشي إنفلونزا الطيور",
+    "file": "",
+    "notes": "Whole country. Scan read on PAFN's site. Replaces the regional Santarem ban (2167 of 27 Nov 2025)."
+  },
+  {
+    "id": "T2-002",
+    "topic": "food import ban",
+    "issuer": "MOCI",
+    "instrument": "Administrative Decision",
+    "date_issued": "2026-02-12",
+    "in_force_from": "2026-02-12",
+    "status": "in force",
+    "lifted_or_amended_by": "",
+    "exceptions": "poultry products heat-treated enough to kill the virus that causes the disease",
+    "exceptions_ar": "فيما عدا المعالجة حراريا بدرجة كافية للقضاء على الفيروس المسبب للمرض",
+    "conditions": "",
+    "source_url": "https://nifs.pafn.gov.kw",
+    "grade": "Body",
+    "checked_on": "2026-12-04",
+    "number": "141",
+    "scope": {
+      "countries": [
+        "LR"
+      ],
+      "regions": [],
+      "regions_ar": [],
+      "hs": [
+        "0207",
+        "160231",
+        "160232",
+        "160239",
+        "040721"
+      ],
+      "goods": "poultry meat (fresh, chilled, frozen and processed) of all kinds, its derivatives and products, and table eggs",
+      "goods_ar": "لحوم الطيور (الطازجة – المبردة – المجمدة – المصنعة) بكافة أنواعها ومشتقاتها ومنتجاتها وبيض المائدة",
+      "except_hs": [
+        "1602"
+      ]
+    },
+    "text_ar": "حظر استيراد لحوم الطيور (الطازجة – المبردة -المجمدة - المصنعة) بكافة أنواعها ومشتقاتها ومنتجاتها وبيض المائدة فيما عدا المعالجة حراريا بدرجة كافية للقضاء على الفيروس المسبب للمرض",
+    "summary_en": "MOCI Administrative Decision 141/2026, on PAFN's letter 407 of 8 February 2026, bans poultry, its products and table eggs from LR for highly pathogenic avian influenza, except products heat-treated enough to kill the virus.",
+    "hazard": "highly pathogenic avian influenza",
+    "hazard_ar": "تفشي إنفلونزا الطيور",
+    "file": "",
+    "notes": "From PAFN's list; the scan was not opened."
+  },
+  {
+    "id": "T2-003",
+    "topic": "food import ban",
+    "issuer": "MOCI",
+    "instrument": "Administrative Decision",
+    "date_issued": "2026-02-12",
+    "in_force_from": "2026-02-12",
+    "status": "in force",
+    "lifted_or_amended_by": "",
+    "exceptions": "poultry products heat-treated enough to kill the virus that causes the disease",
+    "exceptions_ar": "فيما عدا المعالجة حراريا بدرجة كافية للقضاء على الفيروس المسبب للمرض",
+    "conditions": "",
+    "source_url": "https://nifs.pafn.gov.kw",
+    "grade": "Text",
+    "checked_on": "2026-12-04",
+    "number": "142",
+    "scope": {
+      "countries": [
+        "AT"
+      ],
+      "regions": [],
+      "regions_ar": [],
+      "hs": [
+        "0207",
+        "160231",
+        "160232",
+        "160239",
+        "040721"
+      ],
+      "goods": "poultry meat (fresh, chilled, frozen and processed) of all kinds, its derivatives and products, and table eggs",
+      "goods_ar": "لحوم الطيور (الطازجة – المبردة – المجمدة – المصنعة) بكافة أنواعها ومشتقاتها ومنتجاتها وبيض المائدة",
+      "except_hs": [
+        "1602"
+      ]
+    },
+    "text_ar": "حظر استيراد لحوم الطيور (الطازجة – المبردة -المجمدة - المصنعة) بكافة أنواعها ومشتقاتها ومنتجاتها وبيض المائدة فيما عدا المعالجة حراريا بدرجة كافية للقضاء على الفيروس المسبب للمرض",
+    "summary_en": "MOCI Administrative Decision 142/2026, on PAFN's letter 407 of 8 February 2026, bans poultry, its products and table eggs from AT for highly pathogenic avian influenza, except products heat-treated enough to kill the virus.",
+    "hazard": "highly pathogenic avian influenza",
+    "hazard_ar": "تفشي إنفلونزا الطيور",
+    "file": "",
+    "notes": "Whole country. Scan read on PAFN's site."
+  },
+  {
+    "id": "T2-004",
+    "topic": "food import ban",
+    "issuer": "MOCI",
+    "instrument": "Administrative Decision",
+    "date_issued": "2026-02-12",
+    "in_force_from": "2026-02-12",
+    "status": "in force",
+    "lifted_or_amended_by": "",
+    "exceptions": "poultry products heat-treated enough to kill the virus that causes the disease",
+    "exceptions_ar": "فيما عدا المعالجة حراريا بدرجة كافية للقضاء على الفيروس المسبب للمرض",
+    "conditions": "",
+    "source_url": "https://nifs.pafn.gov.kw",
+    "grade": "Text",
+    "checked_on": "2026-12-04",
+    "number": "143",
+    "scope": {
+      "countries": [
+        "US"
+      ],
+      "regions": [
+        "Edmunds County, South Dakota",
+        "Spink County, South Dakota",
+        "Butte County, California",
+        "Sonoma County, California",
+        "Richland County, North Dakota",
+        "Kandiyohi County, Minnesota",
+        "Becker County, Minnesota",
+        "Le Sueur County, Minnesota",
+        "Stearns County, Minnesota",
+        "Meeker County, Minnesota",
+        "Swift County, Minnesota",
+        "Waseca County, Minnesota",
+        "Lewis County, Washington",
+        "Snohomish County, Washington",
+        "Ottawa County, Michigan",
+        "Allegan County, Michigan",
+        "Hamilton County, Iowa"
+      ],
+      "regions_ar": [
+        "مقاطعة إدموندز، داكوتا الجنوبية",
+        "مقاطعة سبينك، داكوتا الجنوبية",
+        "مقاطعة بيوت، كاليفورنيا",
+        "مقاطعة سونوما، كاليفورنيا",
+        "مقاطعة ريتشلاند، داكوتا الشمالية",
+        "مقاطعة كانديوهاي، مينيسوتا",
+        "مقاطعة بيكر، مينيسوتا",
+        "مقاطعة لو سور، مينيسوتا",
+        "مقاطعة ستيرنز، مينيسوتا",
+        "مقاطعة ميكر، مينيسوتا",
+        "مقاطعة سويفت، مينيسوتا",
+        "مقاطعة واسيكا، مينيسوتا",
+        "مقاطعة لويس، واشنطن",
+        "مقاطعة سنوهوميش، واشنطن",
+        "مقاطعة أوتاوا، ميشيغان",
+        "مقاطعة أليغان، ميشيغان",
+        "مقاطعة هاميلتون، آيوا"
+      ],
+      "hs": [
+        "0207",
+        "160231",
+        "160232",
+        "160239",
+        "040721"
+      ],
+      "goods": "poultry meat (fresh, chilled, frozen and processed) of all kinds, its derivatives and products, and table eggs",
+      "goods_ar": "لحوم الطيور (الطازجة – المبردة – المجمدة – المصنعة) بكافة أنواعها ومشتقاتها ومنتجاتها وبيض المائدة",
+      "except_hs": [
+        "1602"
+      ]
+    },
+    "text_ar": "حظر استيراد لحوم الطيور (الطازجة – المبردة -المجمدة - المصنعة) بكافة أنواعها ومشتقاتها ومنتجاتها وبيض المائدة فيما عدا المعالجة حراريا بدرجة كافية للقضاء على الفيروس المسبب للمرض",
+    "summary_en": "MOCI Administrative Decision 143/2026, on PAFN's letter 407 of 8 February 2026, bans poultry, its products and table eggs from the listed areas of US for highly pathogenic avian influenza, except products heat-treated enough to kill the virus.",
+    "hazard": "highly pathogenic avian influenza",
+    "hazard_ar": "تفشي إنفلونزا الطيور",
+    "file": "",
+    "notes": "Counties as PAFN's list names them; Arabic county names are Sila's transliteration, not the decision's (it names them in English). Scan read on PAFN's site."
+  }
+]

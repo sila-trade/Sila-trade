@@ -1338,6 +1338,8 @@ export const MESSAGES = {
   "audit.removeOrg.1": { en: "Removed {short}: {why}", ar: "أزال {short}: {why}", p: { short: "org", why: "code" } },
   "audit.editOrg.1": { en: "Corrected the details of {short}", ar: "صحّح بيانات {short}", p: { short: "org" } },
   "audit.addRule.1": { en: "Added rule {id}: {name}", ar: "أضاف القاعدة {id}: {name}", p: { id: "code", name: "docType" } },
+  "audit.loadResearch.1": { en: "Loaded {n, plural, =0 {no decisions} one {# decision} other {# decisions}} from {records, plural, =0 {no research records} one {# research record} other {# research records}} for review", ar: "حمّل {n, plural, =0 {لا قرارات} one {قراراً واحداً} two {قرارين} few {# قرارات} many {# قراراً} other {# قرار}} من {records, plural, =0 {لا سجلات بحث} one {سجل بحث واحد} two {سجلي بحث} few {# سجلات بحث} many {# سجل بحث} other {# سجل بحث}} للمراجعة", p: { n: "n", records: "n" } },
+  "reg.researchTitle": { en: "{issuer} {kind} {ref}", ar: "{kind} {issuer} رقم {ref}", p: { issuer: "text", kind: "text", ref: "code" } },
   "audit.regulationChanged.1": { en: "The regulation watcher found a change: {title} ({publisher})", ar: "وجد مراقب الأنظمة تغييراً: {title} ({publisher})", p: { title: "text", publisher: "text" } },
   "audit.decideRegChange.1": { en: "Reviewed the change to {title} ({publisher}): no change to the rules. {why}", ar: "راجع التغيير في {title} ({publisher}): لا تغيير في القواعد. {why}", p: { title: "text", publisher: "text", why: "code" } },
 
@@ -2894,6 +2896,8 @@ export const MESSAGES = {
   // ---------------------------------------------------------------- watch-words.ts, as it says each
   "watch.moreAtSourceWords.1": { en: "and {n} more at the source", ar: "و{n} غيرها في المصدر", p: { n: "n" } },
   "watch.readEveryWords.1": { en: "Read {every}", ar: "تُقرأ {every}", p: { every: "msg" } },
+  "watch.researchLoaded": { en: "{loaded, plural, =0 {No decision} one {# decision} other {# decisions}} waiting for review{left, plural, =0 {} one { · # record left out} other { · # records left out}}", ar: "{loaded, plural, =0 {لا قرار} one {قرار واحد} two {قراران} few {# قرارات} many {# قراراً} other {# قرار}} بانتظار المراجعة{left, plural, =0 {} one { · سجل واحد لم يُحمَّل} two { · سجلان لم يُحمَّلا} few { · # سجلات لم تُحمَّل} many { · # سجلاً لم يُحمَّل} other { · # سجل لم يُحمَّل}}", p: { loaded: "n", left: "n" } },
+  "watch.researchSkip": { en: "{why, select, not_in_force {not in force} not_found {not found} no_issuer {no issuer Sila knows} nothing_to_lift {the ban it lifts isn't on Sila} already_on_sila {already on Sila} other {already waiting or reviewed}}", ar: "{why, select, not_in_force {غير سارٍ} not_found {لم يُعثر عليه} no_issuer {جهة إصدار لا تعرفها صلة} nothing_to_lift {الحظر الذي يرفعه ليس في صلة} already_on_sila {موجود في صلة} other {بانتظار المراجعة أو رُوجع}}", p: { why: "key" } },
   "watch.readFoundWords.1": { en: "{changed} changed", ar: "تغيّر {changed}", p: { changed: "n" } },
   "watch.nothingChanged": { en: "Nothing changed", ar: "لم يتغيّر شيء" },
   "watch.readFoundWords.2": { en: "{c} · {failed} couldn't be read", ar: "{c} · تعذّرت قراءة {failed}", p: { c: "msg", failed: "code" }, moved: true },

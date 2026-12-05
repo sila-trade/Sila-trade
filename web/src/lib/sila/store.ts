@@ -417,6 +417,7 @@ export const addRule = (a: Actor, ...args: Args<"addRule">) => { command("addRul
 export const toggleRule = (a: Actor, ...args: Args<"toggleRule">) => { command("toggleRule", a, ...args); };
 export const decideRegChange = (a: Actor, ...args: Args<"decideRegChange">) => { command("decideRegChange", a, ...args); };
 export const publishBan = (a: Actor, ...args: Args<"publishBan">) => command("publishBan", a, ...args);
+export const loadResearch = (a: Actor, ...args: Args<"loadResearch">) => command("loadResearch", a, ...args);
 export const liftBan = (a: Actor, ...args: Args<"liftBan">) => { command("liftBan", a, ...args); };
 export const sendMessage = (a: Actor, ...args: Args<"sendMessage">) => { command("sendMessage", a, ...args); };
 export const submitDocument = (a: Actor, ...args: Args<"submitDocument">) => { command("submitDocument", a, ...args); };

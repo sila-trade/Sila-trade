@@ -72,7 +72,7 @@ export function ReadingOf({ st, r }: { st: State; r: CircularReading }) {
   const { L, lang } = useT();
   const say = useSay();
   const o = r.body ? st.orgs[r.body] : undefined;
-  const head = [o ? L(o.short) : "", r.ref ?? ""].filter(Boolean).join(" ");
+  const head = [r.issuer && BODY[r.issuer as BodyId] ? L(bodyShort(r.issuer as BodyId)) : o ? L(o.short) : "", r.ref ?? ""].filter(Boolean).join(" ");
   const what = r.action === "lift" ? say(liftsWords(r.lifts ?? []))
     : [r.action === "test" ? say(L_CIRCULARS_UI.everyConsignmentSampled) : r.action === "ban" ? say(L_CIRCULARS_UI.importsSuspended) : "",
       r.product ? L(r.product) : "", r.countries.length ? say(fromCountriesWords(r.countries.map(country))) : "", r.hazard ? upperFirst(L(r.hazard)) : ""].filter(Boolean).join(" · ");
@@ -80,6 +80,9 @@ export function ReadingOf({ st, r }: { st: State; r: CircularReading }) {
     <div className="rounded-lg border border-line bg-surface-2/60 px-3 py-2.5 text-[12.5px]">
       <div className="font-medium">{say(L_CIRCULARS_UI.silaRead)}: {head}{head && r.issued ? `, ${fmtDate(r.issued, lang)}` : ""}{head || r.issued ? ": " : ""}{what}</div>
       {r.action !== "lift" && r.hs.length > 0 && <div className="mt-0.5 text-faint"><span className="ltr font-mono">{listIn(r.hs.map(dotted), "en", { and: false })}</span></div>}
+      {!!r.regions?.length && <div className="mt-0.5">{say(L_CIRCULARS_UI.regions)}: {r.regions.map((x) => L(x)).join(say(L_CIRCULARS_UI.text))}</div>}
+      {r.except && <div className="mt-0.5">{say(L_CIRCULARS_UI.except)}: {L(r.except)}{r.exceptOn?.length ? <span className="ltr font-mono text-faint"> ({listIn(r.exceptOn.map(dotted), "en", { and: false })})</span> : null}</div>}
+      {r.conditions && <div className="mt-0.5">{say(L_CIRCULARS_UI.conditions)}: {L(r.conditions)}</div>}
       {r.missing.length > 0 && <div className="mt-0.5 text-muted">{say(couldntReadWords(r.missing.map((m) => missingOf(r, m))))}</div>}
     </div>
   );
@@ -90,7 +93,9 @@ export function approveReading(actor: { org: string; person: string }, r: Circul
   if (r.missing.length || !r.body || !r.ref || !r.issued) return;
   const issued = `${r.issued}T09:00:00+03:00`, from = { ...(change?.url ? { url: change.url } : {}), ...(change ? { change: change.id } : {}) };
   if (r.action === "lift") liftBan(actor, { body: r.body, lifts: r.lifts ?? [], ref: r.ref, issued, ...from });
-  else if (r.action && r.product && r.hazard) publishBan(actor, { body: r.body, ref: r.ref, issued, product: r.product, hazard: r.hazard, hs: r.hs, countries: r.countries, action: r.action, ...from });
+  else if (r.action && r.product && r.hazard) publishBan(actor, { body: r.body, ref: r.ref, issued, product: r.product, hazard: r.hazard, hs: r.hs, countries: r.countries, action: r.action, ...from,
+    ...(r.issuer ? { issuer: r.issuer } : {}), ...(r.instrument ? { instrument: r.instrument } : {}), ...(r.regions?.length ? { regions: r.regions } : {}),
+    ...(r.except ? { except: r.except, exceptOn: r.exceptOn ?? [] } : {}), ...(r.conditions ? { conditions: r.conditions } : {}) });
 }
 
 /** The measure the reviewer records from a circular: what Sila read in it, corrected where it needs to be. */
@@ -102,7 +107,8 @@ export function BanForm({ st, open, onClose, text, change }: { st: State; open: 
   const bodies = Object.values(st.orgs).filter((o) => isGov(st, o.id));
   const [f, setF] = useState(() => ({ body: r.body ?? "kgac", ref: r.ref ?? "", issued: r.issued ?? kwDay(clock()), url: change?.url ?? "", action: (r.action === "test" ? "test" : "ban") as Measure["action"],
     productEn: r.product?.en ?? "", productAr: r.product?.ar ?? "", hazardEn: r.hazard?.en ?? "", hazardAr: r.hazard?.ar ?? "", hs: listIn(r.hs, "en", { and: false }), countries: r.countries,
-    issuer: "", instrument: "", regionsEn: "", regionsAr: "", exceptEn: "", exceptAr: "", exceptOn: "", conditionsEn: "", conditionsAr: "" }));
+    issuer: r.issuer && r.issuer !== (r.body ?? "kgac") ? r.issuer : "", instrument: r.instrument ?? "", regionsEn: (r.regions ?? []).map((x) => x.en).join("\n"), regionsAr: (r.regions ?? []).map((x) => x.ar).join("\n"),
+    exceptEn: r.except?.en ?? "", exceptAr: r.except?.ar ?? "", exceptOn: listIn(r.exceptOn ?? [], "en", { and: false }), conditionsEn: r.conditions?.en ?? "", conditionsAr: r.conditions?.ar ?? "" }));
   const codes = (x: string) => x.split(/[\s,،;]+/).map((c) => c.replace(/\D/g, "")).filter(Boolean);
   const hs = codes(f.hs);
   // the regions, matched line by line in the two languages (an Arabic line left out reads as the English)

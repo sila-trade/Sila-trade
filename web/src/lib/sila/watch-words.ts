@@ -23,6 +23,10 @@ export const readFoundWords = (changed: number, failed: number): Bi => {
   const c = { msg: changed ? msg("watch.readFoundWords.1", { changed: { n: changed } }) : msg("watch.nothingChanged") };
   return failed ? fragment(msg("watch.readFoundWords.2", { c, failed: { code: `${failed}` } })) : fragment(c.msg);
 };
+/** What loading research records did: the decisions now waiting for review, and the records left out. */
+export const researchLoadedWords = (loaded: number, left: number): Bi => fragment(msg("watch.researchLoaded", { loaded: { n: loaded }, left: { n: left } }));
+/** Why a research record made no decision for review (regulation/research.ts Skip). */
+export const researchSkipWords = (why: string): Bi => fragment(msg("watch.researchSkip", { why: { key: why } }));
 /** What the reviewer decided on a change: no change to the rules, a ban recorded, or the rules it touches. */
 export const changeDecidedWords = (state: string, note?: string, rules: string[] = []): Bi => state === "no_change" ? b("no change to the rules", "لا تغيير في القواعد")
   : state === "measure" ? fragment(msg("watch.changeDecidedWords.1", { note: { code: `${note ?? ""}` } }))

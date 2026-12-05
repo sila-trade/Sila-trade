@@ -10,6 +10,7 @@ import { addDays, addEvent, measureBody, agentAtOpening, agentIs, agentPartOf, a
 import { barredBy, dotted, goodsName, type KwLine, linesUnder, nameFileGoods, tariffLines, tariffReady } from "./tariff";
 import { filesUnder } from "./regulation/impact";
 import { type CircularReading, proposes, readCircular } from "./regulation/circular";
+import { decisionsOf, type ResearchRecord } from "./regulation/research";
 import { placeCheck, placeOf, placeOn } from "./places";
 import { entryProblem } from "./entry-rules";
 import { agenciesAct, agenciesOn, agencyDesksOn, clock, digest, eblOn, fabricating, fileRef, helpOn, newToken, nowIso, partialState } from "./env";
@@ -8317,6 +8318,29 @@ export function regulationChanged(st: State, a: Actor, c: RegFound) {
   audit(st, a, "admin", renderBi(msg("audit.regulationChanged.1", { title: { text: c.title }, publisher: { text: c.publisher } })));
 }
 
+/** A decision's kind, as Kuwait's instruments are called in Arabic; another kind keeps the research's words. */
+const INSTRUMENT: Record<string, string> = { "administrative decision": "قرار إداري", "ministerial decision": "قرار وزاري", decision: "قرار", circular: "تعميم", resolution: "قرار" };
+
+/**
+ * Sila's reviewer loads research records (regulation/research.ts): each decision they make waits as a change, with the
+ * measure read from them for the reviewer to approve as read, correct or set aside, exactly as a change the watcher
+ * found. Nothing reaches a file until the reviewer records it. Records not in force, not found, of an issuer Sila
+ * doesn't know, or of a decision already on Sila or already waiting, make none, and are said back.
+ */
+export function loadResearch(st: State, a: Actor, c: { records: ResearchRecord[] }) {
+  need(canReviewRegulation(st, a), "not_sila", "Only Sila's reviewers load research into the rules", "لا يحمّل البحث في القواعد إلا مراجعو صلة");
+  need(c.records.length, "no_records", "The file has no records", "لا سجلات في الملف");
+  const { decisions, skipped } = decisionsOf(st, c.records);
+  for (const d of decisions) {
+    const issuer = BODY[d.issuer], name = issuer.abbr ? b(issuer.abbr, bodyShort(d.issuer).ar) : bodyShort(d.issuer);
+    const kind = b(d.instrument, INSTRUMENT[d.instrument.toLowerCase()] ?? d.instrument);
+    const title = renderBi(msg("reg.researchTitle", { issuer: { text: name }, kind: { text: kind }, ref: { code: d.reading.ref ?? "" } }));
+    (st.regChanges ??= []).unshift({ id: d.id, source: "research", at: now(), publisher: issuer.name, title, url: d.url, rules: [], added: d.lines, removed: [], state: "open", proposal: d.reading });
+  }
+  if (decisions.length) audit(st, a, "admin", renderBi(msg("audit.loadResearch.1", { n: { n: decisions.length }, records: { n: c.records.length } })));
+  return { loaded: decisions.map((d) => d.id), skipped };
+}
+
 /**
  * Sila's reviewer reads a change and says what it means for Sila's own rules: nothing, or the rules changed for it
  * (in the rules editor, or in a release). Signed. What the publisher decided stays the publisher's; this records what
@@ -8460,7 +8484,7 @@ const RAW = {
   markReviewed, undoReview, askQuestion, askDocuments, passOn, askOptional, viewAgencyFile, markAgencyChecked, planAgency, recordSample, recordResults,
   recordOutcome, decideAlert, checkByHand, screened, diligenced, reviewFinding, addAccount, pickAccount,
   decideVerification, resolveReview, suspendOrg, removeOrg, removePersonAt, editOrg, addRule, toggleRule, publishRules, remindDue, sendDigests, sendMessage, readMessages, markRead,
-  regulationChanged, decideRegChange, publishBan, liftBan, setDistribution, giveKyb, kybCarried } as const;
+  regulationChanged, decideRegChange, loadResearch, publishBan, liftBan, setDistribution, giveKyb, kybCarried } as const;
 
 /** What a company Sila hasn't verified yet may do: finish registering (its papers, its team, its own details), and read. */
 const BEFORE_VERIFIED = new Set<string>(["openedLink", "claimAccount", "registerCompany", "joined", "addPaper", "renewPaper", "papersToAccounts", "recheckFiles", "retariffFiles",
