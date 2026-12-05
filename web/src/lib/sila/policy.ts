@@ -4,7 +4,7 @@ import { advancePending, adviceDue, awaitingOriginals, creditConfirmed, creditOf
 import { DOC_GROUPS, hasAgent, PAPER_TYPES, papersFor, sellerCarries, TRANSPORT_ITEMS, billRow } from "./catalog";
 import { LIBRARY } from "./library";
 import { lineOf } from "./tariff";
-import { amendmentWaiting, askedOnly, askersOf, beingPrepared, billsOut, collectingOf, customsReview, customsSide, declarationOf, declStage, docOf, exemptible, filedInCustoms, fileParties, handable, handedBy, hasArrived, isAsk, isClosed, isDeclared, isDone, isOpen, isReleased, namedParties, orderBill, orderOf, owedBy, paperBills, partiesOf, priceDecision, reachedCustomsAt, releaseOf, sharedWithCustoms, strangersOn } from "./engine";
+import { amendmentWaiting, importerSide, askedOnly, askersOf, beingPrepared, billsOut, collectingOf, customsReview, customsSide, declarationOf, declStage, docOf, exemptible, filedInCustoms, fileParties, handable, handedBy, hasArrived, isAsk, isClosed, isDeclared, isDone, isOpen, isReleased, namedParties, orderBill, orderOf, owedBy, paperBills, partiesOf, priceDecision, reachedCustomsAt, releaseOf, sharedWithCustoms, strangersOn } from "./engine";
 import { afterFilingOn, agenciesAct, agencyDeskActs, clock, inSandbox } from "./env";
 import { kwDay } from "../format";
 import type { Bi } from "../i18n";
@@ -231,8 +231,8 @@ export const namesCompany = (st: St, a: Actor) => !!person(st, a) && !["customs"
 export const canSendDoc = (st: St, s: Shipment, a: Actor, doc: string) => seesDoc(st, s, a.org, doc);
 
 export const canNameBroker = (s: Shipment, a: Actor) => clearanceOpen(s) && clearanceParty(s) === a.org;
-/** The buyer's side of the file: the importer and its broker. */
-export const onImporterSide = (s: Shipment, org: string) => org === s.importer || org === s.broker;
+/** The buyer's side of the file: the importer and its broker (one fact, engine.ts importerSide, which the rules read too). */
+export const onImporterSide = (s: Shipment, org: string) => importerSide(s, org);
 /** The officer who marked a file reviewed before arrival takes the mark back, the same day in Kuwait (a slip; the owner, 1 November). */
 export const canUndoReview = (s: Shipment, a: Actor) =>
   !!customsReview(s) && customsReview(s)!.by === a.person && !isCancelled(s) && kwDay(customsReview(s)!.at) === kwDay(new Date(clock()).toISOString())

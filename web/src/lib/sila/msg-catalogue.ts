@@ -86,6 +86,12 @@ export const MESSAGES = {
     p: { why: "key", credit: "docType" },
     note: "Why a file keeps its packing list whatever the invoice gives (engine.ts packingKept; why: food, credit, partial).",
   },
+  // (the certificate of origin asked because the invoice was added for its supplier: engine.ts certifiesOrigin, audit DCT-08)
+  "coo.invoiceUnsigned": {
+    en: "The {inv} was added for {supplier} as received outside Sila, so it doesn't carry their signature certifying the origin: a {coo} from the chamber of commerce states it. Not needed once {supplier} sends the invoice through Sila",
+    ar: "أُضيفت {inv} عن {supplier} كما استُلمت خارج صلة، فليس عليها توقيعه الذي يصدّق المنشأ: تذكره {coo} من غرفة التجارة. ولا تلزم إذا أرسل {supplier} الفاتورة عبر صلة",
+    p: { inv: "docType", supplier: "org", coo: "docType" },
+  },
   "pl.noteKept": {
     en: "Packages and weights per line, stamped. {needed}", ar: "الطرود والأوزان لكل بند، مختومة. {needed}", p: { needed: "msg" },
     note: "The packing list's note on a file that keeps it: the reason in place of the rule's \"not needed where…\" (manual run 6, M83).",

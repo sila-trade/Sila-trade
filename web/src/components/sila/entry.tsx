@@ -5,7 +5,7 @@ import type { Entered } from "@/lib/sila/actions";
 import { APPROVED_BODIES } from "@/lib/sila/agency";
 import { BANK_TYPES, creditCallsUsual } from "@/lib/sila/bank";
 import { countriesBy, DOC, INCOTERMS, incotermOf, onList, PACKAGE_KINDS, POSTS, TRANSPORT_ITEMS, VEHICLES } from "@/lib/sila/catalog";
-import { awbSlip, codesAt, containerList, containerSlip, fileCodeAt } from "@/lib/sila/engine";
+import { awbSlip, codesAt, containerList, containerSlip, fileCodeAt, importerSide } from "@/lib/sila/engine";
 import { currencies, lineName, lineOf, tariffReady } from "@/lib/sila/tariff";
 import { type Bi, listIn } from "@/lib/i18n";
 import { type DocType, type Line, type Mode, type Shipment, type State } from "@/lib/sila/types";
@@ -226,7 +226,8 @@ function Fields({ type, value, onChange, s, st, doubt, filled, by, part }: { typ
         codes={codesAt(st, s, type, part)} fileCodes={s?.lines.map((l) => l.hs) ?? []} foodGoods={!!s?.lines.some((l) => isFoodBy(lineOf(l.hs)?.agencies ?? []))} />}
       {/* (the marks printed on the packages: with each line's packages and weights the invoice stands for the packing list) */}
       {at("after").map((r) => <div key={r.key} className="mt-3">{draw(r)}</div>)}
-      {type === "INV" && s && <StandsIn value={value} s={s} st={st} />}
+      {/* (an invoice the importer or its broker adds for its supplier certifies no origin: engine.ts certifiesOrigin) */}
+      {type === "INV" && s && <StandsIn value={value} s={s} st={st} signed={!importerSide(s, by)} />}
     </div>
   );
 }
@@ -346,9 +347,9 @@ function LinesEditor({ kind, type, lines, onChange, origin, currency, codes, fil
 }
 
 /** On the commercial invoice: the certificate of origin and the packing list it can stand in for (entry-words.ts standsInBlock). */
-function StandsIn({ value, s, st }: { value: Entered; s: Shipment; st: Pick<State, "docs"> }) {
+function StandsIn({ value, s, st, signed }: { value: Entered; s: Shipment; st: Pick<State, "docs">; signed: boolean }) {
   const say = useSay();
-  const m = standsInBlock(st, s, value);
+  const m = standsInBlock(st, s, value, signed);
   if (!m) return null;
   return (
     <div className="mt-4 rounded-xl border border-line">

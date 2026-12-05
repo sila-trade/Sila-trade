@@ -86,6 +86,8 @@ export const ENTRY_UI = {
   modelsItApproves: b("Models it approves", "الطرازات المعتمدة"),
   modelsItCovers: b("Models it covers", "الطرازات التي يشملها"),
   modelsItLists: b("Models it lists", "الطرازات الواردة فيها"),
+  // (an invoice added for its supplier: the countries on it aren't the supplier's certification, engine.ts certifiesOrigin)
+  neededAddedForSupplier: b("Needed: you are adding the supplier's invoice as you received it, so it doesn't carry their signature certifying the origin.", "تلزم: تضيفون فاتورة المورد كما استلمتموها، فليس عليها توقيعه الذي يصدّق المنشأ."),
   neededUnlessEveryLineAbove: b("Needed, unless every line above gives its origin.", "تلزم، ما لم يذكر كل بند أعلاه منشأه."),
   neededUnlessEveryLineAbove2: b("Needed, unless every line above gives its packages, net weight and gross weight, and the invoice its shipping marks.", "تلزم، ما لم يذكر كل بند أعلاه طروده ووزنه الصافي والقائم، وتذكر الفاتورة علامات الشحن."),
   netKg: b("Net kg", "الصافي كغ"),

@@ -374,11 +374,11 @@ const SWB_NOTE: Bi = { en: "Not a document of title and not negotiable: the good
  * proforma's, by how the file is paid for. */
 // (closed with its stop, as a sentence: the notes are kept without one, and shown alone the upload form's line read "…,
 // or to order and endorsed" with none; manual run 7, M106. A sentence that goes on after it drops it: plan.ts sentence)
-export function ruleNote(r: Pick<Rule, "law" | "note"> & Partial<Pick<Rule, "id">>, s?: Pick<Shipment, "lines" | "mode" | "origin"> & Partial<Pick<Shipment, "payment" | "billKind">>, st?: Pick<State, "docs">): Bi {
+export function ruleNote(r: Pick<Rule, "law" | "note"> & Partial<Pick<Rule, "id">>, s?: Pick<Shipment, "lines" | "mode" | "origin"> & Partial<Pick<Shipment, "payment" | "billKind">>, st?: Pick<State, "docs" | "orgs">): Bi {
   const n = noteOf(r, s, st), stop = (x: string) => (/[.!?؟]$/.test(x.trim()) ? x.trim() : `${x.trim()}.`);
   return { en: stop(n.en), ar: stop(n.ar) };
 }
-function noteOf(r: Pick<Rule, "law" | "note"> & Partial<Pick<Rule, "id">>, s?: Pick<Shipment, "lines" | "mode" | "origin"> & Partial<Pick<Shipment, "payment" | "billKind">>, st?: Pick<State, "docs">): Bi {
+function noteOf(r: Pick<Rule, "law" | "note"> & Partial<Pick<Rule, "id">>, s?: Pick<Shipment, "lines" | "mode" | "origin"> & Partial<Pick<Shipment, "payment" | "billKind">>, st?: Pick<State, "docs" | "orgs">): Bi {
   if (r.id === "P-PROFORMA" && s?.payment && PROFORMA_NOTE[s.payment]) return PROFORMA_NOTE[s.payment]!;
   // a packing list the file keeps whatever the invoice gives (food, a credit calling for it): its reason, never the rule's
   // "not needed where the invoice gives…" (manual run 6, M83)
@@ -387,6 +387,9 @@ function noteOf(r: Pick<Rule, "law" | "note"> & Partial<Pick<Rule, "id">>, s?: P
   // a sea waybill has no originals and is never to order: the bill's note isn't its own (a line read "Shows the number
   // of originals… to order and endorsed" on a sea waybill, 7 November)
   if (r.id === "M-BL" && s?.billKind === "swb") return SWB_NOTE;
+  // an invoice that gives every line's origin but was added for its supplier: why the certificate is still asked
+  const unsigned = r.id === "O-COO-INV" && s && st && "id" in s ? uncertifiedInvoices(st, s as Shipment).map((i) => st.docs[i.doc!]).find((d) => statesOrigin(d)) : undefined;
+  if (unsigned) return renderBi(msg("coo.invoiceUnsigned", { inv: { docType: "INV" }, supplier: { org: unsigned.addedFor! }, coo: { docType: "COO" } }), { st });
   if (!s || !r.law || r.law.length < 2) return r.note;
   const notes = [...new Map(askedHere(r, s).flatMap((q) => (q.ask ? [[q.ask.note.en, q.ask.note] as const] : []))).values()];
   return notes.length === 1 ? notes[0] : r.note;
@@ -665,6 +668,16 @@ export function repack(st: Pick<State, "docs" | "rules" | "posts">, s: Shipment,
  * (Customs Instruction 43/2024: the detailed original invoice, certified by the exporter, states the origin).
  */
 export const statesOrigin = (d?: Pick<Doc, "lines">) => !(d?.lines ?? []).some((l) => !l.origin);
+/**
+ * An invoice certifies the origin it states only as its supplier's own: sent by the supplier, or by the company the
+ * supplier handed its documents to (procedure.ts sendsFor). One the importer or its broker added for the supplier, as
+ * received outside Sila, carries no signature of the supplier's, so the countries on its lines are the importer's word,
+ * not the exporter's certification Instruction 43/2024 accepts in place of the certificate (audit DCT-08).
+ */
+export const certifiesOrigin = (d: Pick<Doc, "lines" | "addedFor" | "submittedBy"> | undefined, s: Pick<Shipment, "importer" | "broker">) =>
+  statesOrigin(d) && !(d?.addedFor && importerSide(s, d.submittedBy));
+/** The importer or its broker: who adds a document for a party that won't use its link (procedure.ts addsFor). */
+export const importerSide = (s: Pick<Shipment, "importer" | "broker">, org?: string) => !!org && (org === s.importer || org === s.broker);
 
 /**
  * A document a party asked for on the file (Request a document) is between the company that asked and the company asked
@@ -708,9 +721,10 @@ export const importersAsk = (st: Pick<State, "docs">, s: Pick<Shipment, "checkli
 export const askedOfImporter = (s: Pick<Shipment, "checklist" | "importer">, org: string) =>
   s.checklist.filter((i) => i.owner === s.importer && (i.askedBy === org || (isAsk(i) && i.asker === org)));
 
-/** The file's invoices in that don't give each line's origin (Customs Instruction 43/2024). */
+/** The file's invoices in that don't certify each line's origin: one that doesn't give it, or one the importer or its
+ * broker added for its supplier (certifiesOrigin; Customs Instruction 43/2024). */
 export const uncertifiedInvoices = (st: Pick<State, "docs">, s: Shipment) =>
-  s.checklist.filter((i) => i.type === "INV" && !i.question && !isAsk(i) && !!i.doc && !!st.docs[i.doc] && !statesOrigin(st.docs[i.doc]));
+  s.checklist.filter((i) => i.type === "INV" && !i.question && !isAsk(i) && !!i.doc && !!st.docs[i.doc] && !certifiesOrigin(st.docs[i.doc], s));
 
 /**
  * The certificate of origin follows each invoice as its packing list does (repack): of goods from outside the GCC and
