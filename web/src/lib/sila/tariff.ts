@@ -1015,8 +1015,10 @@ export function dutyLine(l: Line, s: Pick<Shipment, "currency">, exempt = false,
   const postponed = !free && !exempt && l.hs ? POSTPONED[l.hs] : undefined;
   const rate = free || exempt ? 0 : postponed ? 5 : t?.rate ?? 5;
   // an anti-dumping duty in force on the line's code and origin, on the same value, on top of the tariff's
-  // (regulation/antidumping.ts): whether an exemption covers it too is customs' to decide, so it stays in the estimate
-  const ad = who && !free ? antiDumping(l.hs, l.origin, who.names, who.day, who.from) : undefined;
+  // (regulation/antidumping.ts): whether an exemption covers it too is customs' to decide, so it stays in the estimate.
+  // Goods of GCC origin are inside the customs union the measures protect; goods of Arab origin are not exempt from them
+  // by GAFTA's preference, certificate or not (the GCC's common anti-dumping law has no such exemption: audit EAA-07)
+  const ad = who && !gcc ? antiDumping(l.hs, l.origin, who.names, who.day, who.from) : undefined;
   return {
     tariff: t, gcc, arab, free, rate, exempt: exempt && !free, specific: !free && !exempt && !!t && t.rate === null, postponed,
     agencies: agencyNames(t?.agencies ?? []), prohibited: t ? barredBy(t) : [], antiDumping: ad,
