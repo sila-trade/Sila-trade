@@ -42,6 +42,9 @@ const SCENARIOS: Scenario[] = [
 ];
 
 let st: State;
+/** the day the goods went on board, as the line states it at issue (audit DCT-09) */
+const loadedOn = (id: string) => { const s = st.shipments.find((x) => x.id === id)!; return s.bl?.onBoard || s.etd; };
+
 let now = AT;
 const imp = { org: "gulf", person: "p-fatima" };
 const file = (id: string) => st.shipments.find((s) => s.id === id)!;
@@ -113,7 +116,7 @@ function issueEbl(id: string, key: string, n: number) {
     goods: [{ desc: "Goods", packages: 10, kind: "cartons", grossKg: 110, cbm: 2, hs: s.lines[0]?.hs.slice(0, 6) ?? "940542" }], containers: [{ no: "TCLU1234568", seal: "S1" }] });
   COMMANDS.sendBlForCheck(st, by, id);
   COMMANDS.answerBl(st, actor(s.exporter), id, true);
-  COMMANDS.issueBl(st, by, id, "ebl", true);
+  COMMANDS.issueBl(st, by, id, "ebl", true, undefined, loadedOn(id));
 }
 
 /** The party that sends an item: its owner, on its link or in its workspace. */

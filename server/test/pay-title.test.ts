@@ -36,6 +36,8 @@ const words = { L: (b: { en: string }) => b.en, lang: "en" as const, tx: (en: st
 const BANK_PAPERS = ["LC", "BOE"], SELLERS = ["INV", "PL", "COO", "INSCERT", "BOE"], TRANSPORT = ["BL", "SWB", "EBL", "AWB", "CMR"];
 
 let st: State, now = AT, n = 1, id = "", problems: string[] = [];
+/** the day the goods went on board, as the line states it at issue (audit DCT-09) */
+const loadedOn = (id: string) => { const s = st.shipments.find((x) => x.id === id)!; return s.bl?.onBoard || s.etd; };
 const file = () => st.shipments.find((x) => x.id === id)!;
 const actor = (org: string) => ({ org, person: Object.values(st.people).find((p) => p.org === org && !p.left)!.id });
 const item = (type: string) => file().checklist.find((i) => i.type === type || (type === "BL" && TRANSPORT.includes(i.type)))!;
@@ -181,7 +183,7 @@ describe("payment and title, every combination", () => {
         goods: [{ desc: "Lamps", packages: 10, kind: "cartons", grossKg: 110, cbm: 2, hs: "940542" }], containers: [{ no: "TCLU1234568", seal: "S1" }] });
       COMMANDS.sendBlForCheck(st, pearl, id);
       COMMANDS.answerBl(st, actor("ningbo"), id, true);
-      COMMANDS.issueBl(st, pearl, id, "ebl", true, agent ? "gma" : undefined);
+      COMMANDS.issueBl(st, pearl, id, "ebl", true, agent ? "gma" : undefined, loadedOn(id));
     } else {
       send(item("BL").type, { dates: { etd: iso(now), eta: iso(ETA) }, ...(agent ? { agent: "gma" } : {}) });
     }

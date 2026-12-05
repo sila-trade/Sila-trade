@@ -723,6 +723,8 @@ let extra = "";
 const newSupplier = (country: string) => COMMANDS.inviteOrg(st, actor("gulf"), country === "IQ" ? "Basra Date Packing Co" : "Fresh Source Trading", country, country === "IQ" ? "sales@basra-dates.example" : "sales@fresh-source.example") as string;
 
 let st: State, now = AT, n = 1, id = "", log: string[] = [], problems: string[] = [];
+/** the day the goods went on board, as the line states it at issue (audit DCT-09) */
+const loadedOn = (file: string) => { const x = st.shipments.find((f) => f.id === file)!; return x.bl?.onBoard || x.etd; };
 const file = () => st.shipments.find((x) => x.id === id)!;
 // each party's view of the state, worked out once within a step of the walker until a command changes the state or the
 // clock moves (the checks at every step ask for it many times over); a test's own edits to the state, outside a step,
@@ -2178,7 +2180,7 @@ function eblMove(): boolean {
     const sailed = (file().shippedAtOpening || pace === "presents-late") && file().etd ? Date.parse(file().etd!) : ETD;
     if (now < sailed) return false;
     if (!isDo(bl.issuer) || !/issue/i.test(planOf(bl.issuer)?.title ?? "")) problems.push(`step ${step}: the approved draft waits for ${nm(bl.issuer)} to issue it, but it is told "${toldLine(bl.issuer)}"`);
-    doing(bl.issuer, "issues the eBL, naming the agent at the port", () => COMMANDS.issueBl(st, actor(bl.issuer), id, "ebl", true, agentNamed()));
+    doing(bl.issuer, "issues the eBL, naming the agent at the port", () => COMMANDS.issueBl(st, actor(bl.issuer), id, "ebl", true, agentNamed(), loadedOn(id)));
     return true;
   }
   // surrendered, or paper asked: the line or its agent it was asked of answers when its step says so
@@ -4233,7 +4235,7 @@ on("paths")("the eBL's paths that go wrong", () => {
   // (the deal first, as on any file: the order accepted and the seller's proforma in before the bill is drafted)
   const deal = () => { if (!orderAnswered(file())) COMMANDS.answerOrder(st, actor("ningbo"), id, true);
     const pf = file().checklist.find((i) => i.type === "PROFORMA"); if (pf && !pf.doc) submit(pf.key); };
-  const issue = () => { deal(); COMMANDS.askLine(st, actor("ningbo"), id, "pearl"); draft(); COMMANDS.answerBl(st, actor("ningbo"), id, true); now = ETD + DAY; COMMANDS.issueBl(st, actor("pearl"), id, "ebl", true, "gma"); };
+  const issue = () => { deal(); COMMANDS.askLine(st, actor("ningbo"), id, "pearl"); draft(); COMMANDS.answerBl(st, actor("ningbo"), id, true); now = ETD + DAY; COMMANDS.issueBl(st, actor("pearl"), id, "ebl", true, "gma", loadedOn(id)); };
 
   it("the draft: the supplier asks for a change, the line makes it, and issues it once the goods are on board", () => {
     openFile("open", "ebl");
@@ -4252,7 +4254,7 @@ on("paths")("the eBL's paths that go wrong", () => {
     COMMANDS.saveBl(st, actor("pearl"), id, { voyage: "AR242E" });
     COMMANDS.sendBlForCheck(st, actor("pearl"), id);
     COMMANDS.answerBl(st, actor("ningbo"), id, true);
-    expect(() => COMMANDS.issueBl(st, actor("pearl"), id, "ebl", true, "gma")).toThrow(expect.objectContaining({ code: "not_on_board" }));
+    expect(() => COMMANDS.issueBl(st, actor("pearl"), id, "ebl", true, "gma", loadedOn(id))).toThrow(expect.objectContaining({ code: "not_on_board" }));
     expect(planOf("pearl")?.tone).toBe("wait");
     now = ETD + DAY;
     expect(planOf("pearl")).toMatchObject({ tone: "do", title: expect.stringMatching(/^Issue the eBL( from its approved draft)?$/) });
@@ -4286,7 +4288,7 @@ on("paths")("the eBL's paths that go wrong", () => {
     // (its consignee and its form stay as issued: D164)
     expect(() => COMMANDS.saveBl(st, actor("pearl"), id, { toOrder: !file().bl!.toOrder })).toThrow(expect.objectContaining({ code: "title_fixed" }));
     COMMANDS.saveBl(st, actor("pearl"), id, { voyage: "AR250E", containers: [{ no: "TCLU1234560", seal: "SL0042" }] });
-    COMMANDS.issueBl(st, actor("pearl"), id, "ebl", true);
+    COMMANDS.issueBl(st, actor("pearl"), id, "ebl", true, undefined, loadedOn(id));
     expect(ebl()?.container).toBe("TCLU1234560");
     expect(refs()?.detail.en).toMatch(/TCLU1234560/);
     expect(ebl()?.ebl?.holder).toBe("ningbo");
@@ -4448,7 +4450,7 @@ on("paths")("the eBL's paths that go wrong", () => {
   it("the line that issues the delivery order itself messages the eBL's holder it waits on, not its shipper (M57, manual run 4)", () => {
     openFile("open", "ebl");
     COMMANDS.askLine(st, actor("ningbo"), id, "pearl"); draft(); COMMANDS.answerBl(st, actor("ningbo"), id, true); now = ETD + DAY;
-    COMMANDS.issueBl(st, actor("pearl"), id, "ebl", true);
+    COMMANDS.issueBl(st, actor("pearl"), id, "ebl", true, undefined, loadedOn(id));
     COMMANDS.endorseEbl(st, actor("ningbo"), id, ebl()!.id, true);
     now = ETA + DAY;
     expect(planOf("pearl")).toMatchObject({ tone: "wait", primary: { kind: "message", org: "gulf" } });
@@ -4501,7 +4503,7 @@ on("paths")("the eBL's paths that go wrong", () => {
     COMMANDS.sendBlForCheck(st, actor("pearl"), id);
     COMMANDS.answerBl(st, actor("ningbo"), id, true);
     now = ETD + DAY;
-    COMMANDS.issueBl(st, actor("pearl"), id, "ebl", true, "gma");
+    COMMANDS.issueBl(st, actor("pearl"), id, "ebl", true, "gma", loadedOn(id));
     expect(ebl()?.ebl?.form).toBe("straight");
     // (its step says so too, whatever the payment, once its documents are in: D158)
     for (const i of file().checklist.filter((x) => x.owner === "ningbo" && !x.doc)) submit(i.key);
@@ -4551,7 +4553,7 @@ on("paths")("the eBL's paths that go wrong", () => {
     draft();
     COMMANDS.answerBl(st, actor("ningbo"), id, true);
     now = ETD + DAY;
-    expect(() => COMMANDS.issueBl(st, actor("pearl"), id, "ebl", true, "gma")).toThrow(expect.objectContaining({ code: "not_verified" }));
+    expect(() => COMMANDS.issueBl(st, actor("pearl"), id, "ebl", true, "gma", loadedOn(id))).toThrow(expect.objectContaining({ code: "not_verified" }));
     expect(planOf("pearl")?.tone).toBe("wait");
     expect(titleOf("pearl")).toMatch(/^Waiting for Ningbo Everbright Lighting('s verification| to be verified) on Sila$/);
   });
@@ -4568,12 +4570,12 @@ on("paths")("the eBL's paths that go wrong", () => {
     COMMANDS.answerBl(st, actor("ningbo"), id, true);
     expect(file().bl?.toOrder).toBe(false);
     now = ETD + DAY;
-    expect(() => COMMANDS.issueBl(st, actor("pearl"), id, "ebl", true, "gma")).toThrow(expect.objectContaining({ code: "not_verified" }));
+    expect(() => COMMANDS.issueBl(st, actor("pearl"), id, "ebl", true, "gma", loadedOn(id))).toThrow(expect.objectContaining({ code: "not_verified" }));
     expect(planOf("pearl")?.tone).toBe("wait");
     expect(titleOf("pearl")).toMatch(/^Waiting for Ningbo Everbright Lighting('s verification| to be verified) on Sila$/);
     // verified, it is issued to the supplier, which hands it to the importer it names
     st.orgs.ningbo = { ...st.orgs.ningbo, verified: "verified" } as typeof st.orgs.ningbo;
-    COMMANDS.issueBl(st, actor("pearl"), id, "ebl", true, "gma");
+    COMMANDS.issueBl(st, actor("pearl"), id, "ebl", true, "gma", loadedOn(id));
     const e = st.docs[file().bl!.doc!].ebl!;
     expect([e.form, e.holder]).toEqual(["straight", "ningbo"]);
   });

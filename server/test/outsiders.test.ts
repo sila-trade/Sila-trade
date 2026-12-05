@@ -19,6 +19,8 @@ import { outsiders } from "./outsiders";
 const AT = "2026-10-01T09:00:00.000Z";
 const DAY = 86_400_000;
 let st: State;
+/** the day the goods went on board, as the line states it at issue (audit DCT-09) */
+const loadedOn = (id: string) => { const s = st.shipments.find((x) => x.id === id)!; return s.bl?.onBoard || s.etd; };
 type Run = (st: State, a: Actor, ...args: unknown[]) => unknown;
 const run = (name: string) => COMMANDS[name as keyof typeof COMMANDS] as unknown as Run;
 const actor = (org: string, base = st): Actor => ({ org, person: Object.values(base.people).find((p) => p.org === org && !p.left)!.id });
@@ -87,7 +89,7 @@ function issueBill(id: string, kind: "ebl") {
     goods: [{ desc: "Lamps", packages: 10, kind: "cartons", grossKg: 110, cbm: 2, hs: "940542" }], containers: [{ no: "TCLU1234568", seal: "S1" }] });
   COMMANDS.sendBlForCheck(st, by, id);
   COMMANDS.answerBl(st, actor(s.exporter), id, true);
-  COMMANDS.issueBl(st, by, id, kind, true);
+  COMMANDS.issueBl(st, by, id, kind, true, undefined, loadedOn(id));
   return file(id).bl!.doc!;
 }
 

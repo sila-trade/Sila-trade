@@ -2341,6 +2341,8 @@ export function issueBl(st: State, a: Actor, shipId: string, kind: BlKind, accep
 // only an eBL is issued in Sila: a paper bill or a sea waybill is uploaded as its issuer issued it (startBl)
   need(kind === "ebl", "upload_only", UPLOAD_ONLY.en, UPLOAD_ONLY.ar);
   need(eblOn(), "ebl_off", EBL_OFF.en, EBL_OFF.ar);
+  // (stated at issue, never the planned departure the draft carried: audit DCT-09)
+  needSaid(!!onBoard || billAmending(s) || fabricating(), "on_board_unstated", msg("refuse.onBoardUnstated", { bill: { docType: billType(s) } }), { s });
   // (the eBL is issued to its shipper, a straight one too, which hands it to the consignee it names: both the issuer and
   // that first holder verified, as the line's step says, plan.ts)
   need(eblReady(st, a.org) && eblReady(st, bl.shipper), "not_verified", "An eBL is issued only between companies Sila has verified", "لا يصدر سند الشحن الإلكتروني إلا بين شركات وثّقتها صلة");

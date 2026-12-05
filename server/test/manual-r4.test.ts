@@ -31,6 +31,8 @@ const imp = { org: "gulf", person: "p-fatima" };
 const fwd = { org: "wafra", person: "p-bader" };
 const supplier = { org: "ningbo", person: "p-chen" };
 let st: State;
+/** the day the goods went on board, as the line states it at issue (audit DCT-09) */
+const loadedOn = (id: string) => { const s = st.shipments.find((x) => x.id === id)!; return s.bl?.onBoard || s.etd; };
 const now = Date.parse(AT);
 const file = (id: string) => st.shipments.find((s) => s.id === id)!;
 const bill = (id: string) => file(id).checklist.find((i) => i.type === "BL" || i.type === "EBL")!;
@@ -58,7 +60,7 @@ describe("the eBL's page for its issuer", () => {
   it("M300: once issued, the bill itself stays on the page under the line that says it was issued", () => {
     const id = open({ billKind: "ebl" });
     draft(id); COMMANDS.answerBl(st, supplier, id, true);
-    COMMANDS.issueBl(st, fwd, id, "ebl", true);
+    COMMANDS.issueBl(st, fwd, id, "ebl", true, undefined, loadedOn(id));
     const s = file(id), page = blIssuePage(st, s as never, "wafra", { early: false, offered: ["ebl"], suggested: "ebl" });
     expect(page.find((b) => b.id === "where it stands")?.line?.en).toMatch(/^Issued as an eBL to order on /);
     expect(page.find((b) => b.id === "the bill as issued")?.shown).toBe(true);
@@ -68,7 +70,7 @@ describe("the eBL's page for its issuer", () => {
   it("V15: surrendered to the issuer, its own page says \"to you\", not its own name", () => {
     const id = open({ billKind: "ebl" });
     draft(id); COMMANDS.answerBl(st, supplier, id, true);
-    COMMANDS.issueBl(st, fwd, id, "ebl", true);
+    COMMANDS.issueBl(st, fwd, id, "ebl", true, undefined, loadedOn(id));
     const doc = bill(id).doc!;
     for (const o of ["ningbo", "gulf", "wafra"]) acceptRulebook(st.orgs[o], "test", AT);
     COMMANDS.transferEbl(st, supplier, id, doc, "gulf", "", "");
@@ -128,7 +130,7 @@ describe("the shipper's page while the eBL is drafted and issued", () => {
   it("M302: on open account the hand-over to the buyer says why: it takes delivery with it", () => {
     const id = open({ billKind: "ebl" });
     draft(id); COMMANDS.answerBl(st, supplier, id, true);
-    COMMANDS.issueBl(st, fwd, id, "ebl", true);
+    COMMANDS.issueBl(st, fwd, id, "ebl", true, undefined, loadedOn(id));
     const e = (st.docs[bill(id).doc!] as Doc).ebl!;
     const to = titleNext(st, file(id), e as never).find((x) => x.to === "gulf");
     expect(to?.why.en).toBe("The buyer, who takes delivery of the goods with it");

@@ -47,6 +47,8 @@ import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 const AT = "2026-10-01T09:00:00.000Z";
 const imp = { org: "gulf", person: "p-fatima" };
 let st: State;
+/** the day the goods went on board, as the line states it at issue (audit DCT-09) */
+const loadedOn = (id: string) => { const s = st.shipments.find((x) => x.id === id)!; return s.bl?.onBoard || s.etd; };
 const file = (id: string) => st.shipments.find((s) => s.id === id)!;
 const actor = (org: string) => ({ org, person: Object.values(st.people).find((p) => p.org === org && !p.left)!.id });
 const tx = (en: string) => en;
@@ -811,7 +813,7 @@ describe("a file whose eBL Sila issued is an eBL file whether or not its documen
       goods: [{ desc: "Wi-Fi routers", packages: 240, kind: "cartons", grossKg: 2640, cbm: 18, hs: "851762" }], containers: [{ no: "FPCU4011049", seal: "S1" }] } as never);
     COMMANDS.sendBlForCheck(st, line, id);
     COMMANDS.answerBl(st, sup, id, true);
-    COMMANDS.issueBl(st, line, id, "ebl", true);
+    COMMANDS.issueBl(st, line, id, "ebl", true, undefined, loadedOn(id));
     const s = file(id);
     expect(eblFile(st, s)).toBe(true);
     expect(eblFile({ docs: {} }, s)).toBe(true);

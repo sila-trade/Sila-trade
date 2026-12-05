@@ -28,6 +28,8 @@ import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 const AT = "2026-10-01T09:00:00.000Z";
 const imp = { org: "gulf", person: "p-fatima" };
 let st: State;
+/** the day the goods went on board, as the line states it at issue (audit DCT-09) */
+const loadedOn = (id: string) => { const s = st.shipments.find((x) => x.id === id)!; return s.bl?.onBoard || s.etd; };
 const file = (id: string) => st.shipments.find((s) => s.id === id)!;
 const actor = (org: string) => ({ org, person: Object.values(st.people).find((p) => p.org === org && !p.left)!.id });
 const item = (id: string, t: string) => file(id).checklist.find((i) => i.type === t)!;
@@ -105,7 +107,7 @@ describe("the eBL held: its holder reads \"you\", its charges are the line's own
       goods: [{ desc: "Water heaters", packages: 1200, kind: "cartons", grossKg: 24000, cbm: 60, hs: "851610" }], containers: [{ no: "TCLU1234568", seal: "S1" }] } as never);
     COMMANDS.sendBlForCheck(st, line, id);
     COMMANDS.answerBl(st, sup, id, true);
-    COMMANDS.issueBl(st, line, id, "ebl", true, "gma");
+    COMMANDS.issueBl(st, line, id, "ebl", true, "gma", loadedOn(id));
     const e = st.docs[file(id).bl!.doc!];
     COMMANDS.transferEbl(st, sup, id, e.id, "gulf", "", "", true);
     const held = (org: string) => submitBlockers(st, file(id), actor(org), item(id, "DO")).find((x) => x.code === "ebl_not_surrendered")?.reason.en;

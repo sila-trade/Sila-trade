@@ -145,6 +145,8 @@ stage("rice", async (k) => {
   await fw.selectOption("#bl-agent", "__new"); await fw.fill("#bl-agent-name", f.agent.name); await fw.fill("#bl-agent-email", f.agent.email);
   const terms = fw.getByText("We accept Sila's eBL terms", { exact: false });
   if (await terms.count()) await terms.first().click();
+  // the day on board, stated as the line issues (audit DCT-09): today, in Kuwait
+  { const at = fw.locator("#bl-onboard-at"); if (await at.count() && !(await at.inputValue())) await at.fill(new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10)); }
   await fw.getByRole("button", { name: /Sign and issue/ }).click(); await fw.waitForTimeout(400);
   await F.sign(fw, f.forwarder.contact);
   const issued = await until(col, (st) => Object.values(st.docs).some((d) => d.ebl && d.number === f.bl), 20000);

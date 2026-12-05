@@ -25,7 +25,7 @@ import type { NewParty } from "@/lib/sila/actions";
 import { useSay, useTx } from "@/components/sila/bits";
 import { blIssueWords, blStartWords } from "@/lib/sila/bl-words";
 import { btn, Card, cx, Empty, field, label } from "@/components/ui";
-import { fmtDate, kwDay } from "@/lib/format";
+import { fmtDate } from "@/lib/format";
 import { paymentOf, billRow } from "@/lib/sila/catalog";
 import { blComplete } from "@/lib/sila/engine";
 import { endBlAmendment, issueBl, onBoardYet, saveBl, sendBlForCheck, startBl, useSila } from "@/lib/sila/store";
@@ -152,9 +152,10 @@ function Editor({ s, st, org, person }: { s: Shipment; st: State; org: string; p
   // the agent at the port of discharge, who issues the delivery order: the line's, or a forwarder abroad's (a forwarder
   // in Kuwait issues its house bill's itself)
   const [agent, setAgent] = useState<string | NewParty | undefined>(undefined);
-  // the day on board as the issuer states it at issue: the draft's, unless the goods went on board another day
-  const [boardDay, setBoardDay] = useState(bl.onBoard ? kwDay(bl.onBoard) : "");
-  const boarded = boardDay ? onDay(bl.onBoard || s.etd, boardDay) : bl.onBoard;
+  // the day on board as the issuer states it at issue, typed then: the draft's day was the planned departure (audit
+  // DCT-09); an amendment keeps the bill's
+  const [boardDay, setBoardDay] = useState("");
+  const boarded = boardDay ? onDay(bl.onBoard || s.etd, boardDay) : billAmending(s) ? bl.onBoard : undefined;
   const asksAgent = LIVE && s.mode === "sea" && !(bl.house && isHome(st.orgs[org].country)) && !s.agent;
   const actor = { org, person: person.id };
   const set = (p: Partial<BlForm>) => { edited.current = true; setF((x) => ({ ...x, ...p })); setSaved(false); };
@@ -207,7 +208,7 @@ function Editor({ s, st, org, person }: { s: Shipment; st: State; org: string; p
             {/* the day the goods actually went on board: the draft's day was planned (UCP 600 Art. 20(a)(ii)) */}
             {!amending && <div className="pt-2"><label className={label} htmlFor="bl-onboard-at">{say(T_BL_SCREEN_UI.shippedOnBoard)}</label>
               <input id="bl-onboard-at" type="date" value={boardDay} onChange={(e) => setBoardDay(e.target.value)} className={field} /></div>}
-            <button disabled={(kind === "ebl" && !!eblBlocked) || !partyOk(agent) || !onBoardYet({ onBoard: boarded })} onClick={() => setSign(true)} className={cx(btn.primary, "mt-2 w-full")}>{say(T_BL_SCREEN_UI.signAndIssue)}</button>
+            <button disabled={(kind === "ebl" && !!eblBlocked) || !partyOk(agent) || (!amending && !boarded) || !onBoardYet({ onBoard: boarded })} onClick={() => setSign(true)} className={cx(btn.primary, "mt-2 w-full")}>{say(T_BL_SCREEN_UI.signAndIssue)}</button>
             {!onBoardYet({ onBoard: boarded }) && <p className="text-[12.5px] text-muted">{say(bw.onBoard(boarded!))}</p>}
           </div>
         </Card>
@@ -247,7 +248,7 @@ function Editor({ s, st, org, person }: { s: Shipment; st: State; org: string; p
         title={say(bw.signTitle(kind))}
         fields={[{ label: say(T_BL_SCREEN_UI.number), value: bl.number, mono: true }, { label: say(T_BL_SCREEN_UI.shipment), value: s.id, mono: true }, { label: say(T_BL_SCREEN_UI.issuedAs), value: kindOf(amending ? bl.kind ?? kind : kind).name }, ...(!amending && stage !== "approved" ? [{ label: say(T_BL_SCREEN_UI.draft), value: say(bw.notApproved) }] : []), { label: say(T_BL_SCREEN_UI.to), value: L(st.orgs[bl.shipper]?.name ?? { en: "", ar: "" }) }, { label: say(SEA_BILL_FIELDS.vessel), value: `${f.vessel} · ${f.voyage}` }, ...(!amending && boarded ? [{ label: say(T_BL_SCREEN_UI.shippedOnBoard), value: tx(fmtDate(boarded, "en"), fmtDate(boarded, "ar")) }] : []), ...(kind === "ebl" ? rulebookField : [])]}
         confirmLabel={amending ? say(T_BL_SCREEN_UI.reissue) : say(T_BL_SCREEN_UI.issue)}
-        onSigned={() => issueBl(actor, s.id, amending ? bl.kind ?? kind : kind, needsRulebook, asksAgent ? agent : undefined, !amending && boarded !== bl.onBoard ? boarded : undefined)} />
+        onSigned={() => issueBl(actor, s.id, amending ? bl.kind ?? kind : kind, needsRulebook, asksAgent ? agent : undefined, !amending ? boarded : undefined)} />
     </>
   );
 }
