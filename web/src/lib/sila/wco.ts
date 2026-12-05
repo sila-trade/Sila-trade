@@ -1,10 +1,11 @@
 import { docOn, originGroup, POSTS, TRANSPORT_ITEMS } from "./catalog";
 import { HOME } from "./home";
 import { nowIso } from "./env";
-import { docOf, exportDeclOf, leavesFrom, linesOf, shippedInvoice, withOrigin } from "./engine";
-import { marksDoc, packedLines, tariffQty } from "./filing";
-import type { Doc, DocType, Shipment, State } from "./types";
+import { docOf, exportDeclOf, goodsLines, leavesFrom, shippedInvoice } from "./engine";
+import { marksDoc, type Packed, packedLines, tariffQty, tariffUnitNamed } from "./filing";
+import type { Doc, DocType, Line, Shipment, State } from "./types";
 import { replacedIn, rowDocId } from "./rows";
+import { kgPer } from "./units";
 
 /**
  * A file as a goods declaration for import, laid out on the WCO Data Model (the classes customs systems built on it
@@ -19,16 +20,33 @@ const DOC_CODE: Partial<Record<DocType, string>> = {
 };
 /** UN/ECE Recommendation 19 transport mode codes. */
 const MODE: Record<Shipment["mode"], string> = { sea: "1", land: "3", air: "4" };
+/**
+ * UN/ECE Recommendation 20 unit codes for the tariff's units (audit DEC-09, REF-05): a quantity in the data carries the
+ * code, never Sila's name for the unit. A count of units or of packages is "one" (C62); a thousand pieces T3; a thousand
+ * kWh a megawatt hour (MWH); a carat the metric carat (CTM).
+ */
+export const REC20: Record<string, string> = {
+  kg: "KGM", unit: "C62", packages: "C62", litre: "LTR", metre: "MTR", "m²": "MTK", "m³": "MTQ", pairs: "PR", carat: "CTM", "1,000 pieces": "T3", "1,000 kWh": "MWH",
+};
+/** The Rec. 20 code of an invoice's own unit, where Sila reads one in it ("pcs", "cbm", "kg", "MT"). */
+const invoiceUnitCode = (text?: string): string | undefined => {
+  const named = tariffUnitNamed(text);
+  return named ? REC20[named] : kgPer(text) === 1000 ? "TNE" : undefined;
+};
 
 export function wcoDataset(st: State, s: Shipment) {
   // (of an invoice shipped in partial shipments, the part this file carries)
-  const inv = shippedInvoice(st, s), pl = docOf(st, s, "PL"), coo = docOf(st, s, "COO");
+  const inv = shippedInvoice(st, s), coo = docOf(st, s, "COO");
   const tr = TRANSPORT_ITEMS.map((t) => docOf(st, s, t)).find(Boolean);
-  const lines = inv?.lines ? withOrigin(st, s, inv.lines) : linesOf(s);
+  // (the goods and their packages, weights and totals as the declaration sheet reads them, one reading for both: audit
+  // DEC-09, the transport document's gross here against the packing list's on the sheet)
+  const lines = goodsLines(st, s);
   const packed = packedLines(st, s, lines);
-  const party = (id?: string) => {
+  const party = (id?: string, licensed?: boolean) => {
     const o = id ? st.orgs[id] : undefined;
-    return o ? { Name: o.name.en, ID: o.ids.cr ?? o.ids.brokerLicence ?? o.kyb?.checks.registry.ref ?? o.id, Address: { Line: o.city.en, CountryCode: o.country } } : undefined;
+    // (the declarant by its customs broker licence, the one customs accepts declarations under; others by their registration)
+    const ID = (licensed ? o?.ids.brokerLicence : undefined) ?? o?.ids.cr ?? o?.ids.brokerLicence ?? o?.kyb?.checks.registry.ref ?? o?.id;
+    return o ? { Name: o.name.en, ID, Address: { Line: o.city.en, CountryCode: o.country } } : undefined;
   };
   const docs = [...new Set([...s.checklist.map((i) => rowDocId(i)), ...s.docs])].filter(Boolean).map((id) => st.docs[id!]).filter((d): d is Doc => !!d)
     .filter((d) => !replacedIn(Object.values(st.docs), d.id));
@@ -41,13 +59,13 @@ export function wcoDataset(st: State, s: Shipment) {
       FunctionalReferenceID: s.id,
       IssueDateTime: nowIso(),
       GoodsItemQuantity: lines.length,
-      TotalPackageQuantity: pl?.packages ?? inv?.packages ?? lines.reduce((a, l) => a + l.packages, 0),
+      TotalPackageQuantity: packed.total.packages || undefined,
       InvoiceAmount: { value: inv?.total ?? lines.reduce((a, l) => a + l.value, 0), currencyID: inv?.currency ?? s.currency },
       // each post by its UN/LOCODE (catalog.ts POSTS); the land posts have none, and are named until Kuwait Customs' own
       // office codes replace these
       DeclarationOffice: { ID: POSTS[s.post]?.locode, Name: POSTS[s.post]?.name.en },
-      Declarant: party(s.broker),
-      Agent: s.broker ? { ...party(s.broker), FunctionCode: "2" } : undefined,
+      Declarant: party(s.broker, true),
+      Agent: s.broker ? { ...party(s.broker, true), FunctionCode: "2" } : undefined,
       Exporter: party(s.exporter),
       Importer: { ...party(s.importer), ImportLicenceID: st.orgs[s.importer]?.ids.importLicence, CustomsCodeID: st.orgs[s.importer]?.ids.customsCode },
       BorderTransportMeans: { ModeCode: MODE[s.mode], ID: s.refs.vessel ?? s.refs.flight ?? s.refs.plate, JourneyID: s.refs.voyage },
@@ -61,7 +79,7 @@ export function wcoDataset(st: State, s: Shipment) {
           LoadingLocation: { Name: leavesFrom(s).en },
           TransportContractDocument: tr ? { ID: tr.number, TypeCode: DOC_CODE[tr.type] } : undefined,
           TransportEquipment: (s.refs.container ?? "").split(/,\s*/).filter(Boolean).map((id, i) => ({ SequenceNumeric: i + 1, ID: id.replace(/\s/g, "") })),
-          GrossMassMeasure: { value: tr?.grossKg ?? pl?.grossKg ?? docOf(st, s, "WEIGHT")?.grossKg, unitCode: "KGM" },
+          GrossMassMeasure: { value: packed.total.grossKg || undefined, unitCode: "KGM" },
         },
         PreviousDocument: exported ? [{ ID: exported.number, TypeCode: DOC_CODE.EXPORTDECL, IssuingCountryCode: s.origin.from ?? s.origin.country }] : [],
         GovernmentAgencyGoodsItem: lines.map((l, i) => ({
@@ -70,7 +88,7 @@ export function wcoDataset(st: State, s: Shipment) {
           Commodity: {
             Description: l.desc.en,
             Classification: [{ ID: l.hs, IdentificationTypeCode: "TSP" }],
-            GoodsMeasure: { GrossMassMeasure: { value: packed.lines[i].grossKg, unitCode: "KGM" }, NetNetWeightMeasure: { value: packed.lines[i].netKg, unitCode: "KGM" }, TariffQuantity: ((q) => (q ? { value: q.qty, unitCode: q.unit.en } : { value: l.qty, unitCode: l.unit }))(tariffQty(l, packed.lines[i])) },
+            GoodsMeasure: { GrossMassMeasure: { value: packed.lines[i].grossKg, unitCode: "KGM" }, NetNetWeightMeasure: { value: packed.lines[i].netKg, unitCode: "KGM" }, TariffQuantity: tariffQuantity(l, packed.lines[i]) },
             InvoiceLine: { ItemChargeAmount: { value: l.value, currencyID: inv?.currency ?? s.currency } },
           },
           Origin: { CountryCode: l.origin, TypeCode: originGroup(l.origin) === "other" ? "1" : "2" },
@@ -85,6 +103,15 @@ export function wcoDataset(st: State, s: Shipment) {
       checks: s.checks.map((c) => ({ check: c.label.en, result: c.state, detail: c.detail.en })),
     },
   };
+}
+
+/** An item's quantity in its tariff unit, by the unit's Rec. 20 code; else the invoice's, where its unit is one Sila
+ * reads; else none, rather than a unit customs can't read. */
+function tariffQuantity(l: Line, packed: Packed) {
+  const q = tariffQty(l, packed);
+  if (q && REC20[q.unit.en]) return { value: q.qty, unitCode: REC20[q.unit.en] };
+  const code = invoiceUnitCode(l.unit);
+  return code && l.qty ? { value: l.qty, unitCode: code } : undefined;
 }
 
 /** The dataset as a JSON file to download. */

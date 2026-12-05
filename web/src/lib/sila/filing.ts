@@ -331,6 +331,14 @@ const COUNTED: Record<string, RegExp> = {
   "1,000 kWh": /^mwh$/,
 };
 
+/** The tariff unit an invoice's own unit text names ("pcs" is a unit, "cbm" a cubic metre), where it names one. */
+export function tariffUnitNamed(text?: string): string | undefined {
+  const u = (text ?? "").trim().toLowerCase().replace(/\.$/, "");
+  if (!u) return;
+  if (kgPer(u) === 1) return "kg";
+  return Object.keys(COUNTED).find((k) => COUNTED[k].test(u));
+}
+
 /**
  * Each goods line's packages and weights as the declaration states them, with the totals: the packing list's line, else
  * the invoice's own (it stands for the packing list, Customs Instruction 43/2024). Goods in bulk come in no packages: their
