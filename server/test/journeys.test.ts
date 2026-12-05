@@ -3700,6 +3700,8 @@ on("regulated")("goods bringing in every requirement of the registry, walked", (
     // (the prohibited lines never open a file: their requirements are met by the refusal; the boycott by the barred origin's walk)
     for (const code of Object.values(PROHIBITED)) for (const r of REQUIREMENTS) if (fileMeets(r.when, tariffLines([{ hs: code }]), { mode: "sea", origin: "CN", originGroup: "other" }) === true) hit.add(r.id);
     for (const r of REQUIREMENTS) if ("country" in r.when && r.when.country.includes("IL")) hit.add(r.id);
+    // (no seller of the walks is in Somalia: the UN's ban on Somali charcoal is met on its own file, somali-charcoal.test.ts)
+    for (const r of REQUIREMENTS) if (fileMeets(r.when, tariffLines([{ hs: "440290000001" }]), { mode: "sea", origin: "SO", from: "SO", originGroup: "other" }) === true) hit.add(r.id);
     expect(REQUIREMENTS.filter((r) => !hit.has(r.id)).map((r) => r.id)).toEqual([]);
   });
   (SHARE === 1 ? it : it.skip)("goods Kuwait prohibits open no file, with the reason", () => {

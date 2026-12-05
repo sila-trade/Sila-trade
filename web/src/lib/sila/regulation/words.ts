@@ -24,6 +24,7 @@ export function triggerText(t: Trigger): Bi {
   if ("origin" in t) return t.origin === "gcc" ? b("goods of a GCC State", "بضائع منشؤها دولة خليجية") : t.origin === "non_gcc" ? b("goods from outside the GCC", "بضائع من خارج دول المجلس")
     : t.origin === "arab" ? b("goods of an Arab State", "بضائع منشؤها دولة عربية") : b("goods of neither a GCC nor an Arab State", "بضائع من غير دول المجلس والدول العربية");
   if ("country" in t) { const n = t.country.map((c) => COUNTRY[c] ?? b(c, c)); return fragment(msg("regulation.goodsOf", { countries: { list: n.map((x) => ({ text: x })), join: "bare" } })); }
+  if ("shippedFrom" in t) { const n = t.shippedFrom.map((c) => COUNTRY[c] ?? b(c, c)); return fragment(msg("regulation.shippedFrom", { countries: { list: n.map((x) => ({ text: x })), join: "or" } })); }
   if ("from" in t) return fragment(msg("regulation.triggerText.2", { from: { date: t.from } }));
   if ("mode" in t) return fragment(msg("regulation.byMode", { modes: { list: t.mode.map((m) => ({ text: MODE[m] })), join: "or" } }));
   if ("firstImport" in t) return b("the product's first import", "أول استيراد للمنتج");

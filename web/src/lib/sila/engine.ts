@@ -115,7 +115,8 @@ export { orderOf } from "./stage";
 const aboutGoods = (r: Rule) => !!(r.when.goods || r.when.trigger || r.when.agencies || r.when.hs || r.when.conformity);
 /** What a requirement's trigger reads of the file itself: where the goods come from, how they travel. */
 export const factsOf = (s: Pick<Shipment, "mode" | "origin"> & { eta?: string }): FileFacts =>
-  ({ mode: s.mode, on: kwDay(s.eta ?? clock()), ...(s.origin?.country ? { originGroup: originGroup(s.origin.country), origin: s.origin.country } : {}) });
+  ({ mode: s.mode, on: kwDay(s.eta ?? clock()), ...(s.origin?.country ? { originGroup: originGroup(s.origin.country), origin: s.origin.country } : {}),
+    ...(s.origin?.from ?? s.origin?.country ? { from: s.origin.from ?? s.origin.country } : {}) });
 /**
  * The tariff lines that bring a goods rule in, with the agencies behind it: the rule's trigger (the requirements it is
  * built from, regulation/), or for a rule Sila's staff added, the agencies, codes and conformity list it names.

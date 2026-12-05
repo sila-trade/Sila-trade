@@ -3161,6 +3161,7 @@ export const MESSAGES = {
   "guide.consignee": { en: "Consignee: {order, select, yes {to the order of } other {}}{named, select, yes {{bank}} other {the issuing bank}}, as the {lc} says{order, select, yes {} other {, with {imp} to be notified}}", ar: "المرسل إليه: {order, select, yes {لأمر } other {}}{named, select, yes {{bank}} other {البنك المصدِر}}، كما ينص {lc}{order, select, yes {} other {، مع إخطار {imp}}}", p: { order: "key", named: "key", bank: "org", lc: "docType", imp: "org" } },
   "regulation.codes": { en: "codes {codes}{more, select, yes {…} other {}}", ar: "الرموز {codes}{more, select, yes {…} other {}}", p: { codes: "list", more: "key" } },
   "regulation.goodsOf": { en: "goods of {countries}", ar: "بضائع منشؤها {countries}", p: { countries: "list" } },
+  "regulation.shippedFrom": { en: "goods shipped from {countries}", ar: "بضائع مشحونة من {countries}", p: { countries: "list" } },
   "regulation.byMode": { en: "by {modes}", ar: "عن طريق {modes}", p: { modes: "list" } },
   "requests.invited": { en: "Invited {when}: waiting for it to register and appoint you", ar: "دُعي {when}: بانتظار تسجيله وتفويضكم", p: { when: "text" } },
   "requests.andMore": { en: "and {n} more", ar: "و{n, plural, zero {# ملفات أخرى} one {ملف آخر} two {ملفان آخران} few {# ملفات أخرى} many {# ملفاً آخر} other {# ملف آخر}}", p: { n: "n" } },
