@@ -428,6 +428,9 @@ export type Doc = {
   /** an uploaded bill of lading: shipped on board, or received for shipment, whose on-board notation then dates the
    * shipment (UCP 600 Art. 20(a)(ii); audit DCT-03) */
   boarding?: "shipped" | "received";
+  /** a delivery order: the number of the transport document it releases the goods under (the house bill's, under a
+   * forwarder's; audit DCT-05) */
+  releases?: string;
   /** an uploaded bill of title: made out to order, or straight to the consignee it names (ISBP 821 E5, E6) */
   madeOut?: "to_order" | "straight";
   /** the freight as the transport document states it: prepaid, or collect at destination */

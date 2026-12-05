@@ -70,6 +70,11 @@ export const orderIssuerField = (m?: Mode): Bi => m === "air"
   : b("Issued by (the carrier's agent, or the forwarder's agent under its house bill)", "الجهة المصدرة (وكيل الناقل، أو وكيل الشحن بموجب سند الشحن الفرعي)");
 
 
+/** A delivery order's reference to the transport document it releases the goods under (audit DCT-05). */
+export const orderReleasesField = (m?: Mode): Bi => m === "air"
+  ? b("Air waybill it releases the goods under (the house air waybill, under a forwarder's)", "وثيقة الشحن الجوي التي يُفرج بموجبها عن البضاعة (الوثيقة الفرعية، عند وكيل الشحن)")
+  : b("Bill of lading it releases the goods under (the house bill, under a forwarder's)", "سند الشحن الذي يُفرج بموجبه عن البضاعة (السند الفرعي، عند وكيل الشحن)");
+
 /** How the goods travel, the supplier's to change before they ship (party-cards.ts carriageCard): by sea in containers
  * or in bulk on a chartered vessel, by road under the truck's consignment note or under one multimodal bill from
  * origin. Each: how they go now, the change offered, and what the change means. */

@@ -7,7 +7,7 @@ import { ENTRY_UI, originIssuerLabel } from "./entry-ui";
 import { formSeller, namesProducerWords, payBankLabels, presentationDaysWords } from "./entry-words";
 import { afterImportField } from "./goods-words";
 import { BILL_UI } from "./bill-ui";
-import { BORDER_OF_ENTRY, craftField, orderIssuerField, SEA_BILL_FIELDS } from "./mode-words";
+import { BORDER_OF_ENTRY, craftField, orderIssuerField, orderReleasesField, SEA_BILL_FIELDS } from "./mode-words";
 import type { DocType, Mode, Payment, Shipment, State } from "./types";
 import { throughBanks } from "./types";
 
@@ -124,7 +124,12 @@ export function docFields(type: DocType): Row[] {
   if (inv) add(num("total", ui(ENTRY_UI.totalAsTheDocumentStates)));
   if (type === "DO") add(day("freeUntil", ui(ENTRY_UI.lastDayOfFreeTime), { start: () => "" }),
     // (uploaded by the importer's side as received, it names who issued it, the agent or the cargo terminal)
-    text("issuingBody", (c) => orderIssuerField(carried(c)), { wide: true, start: () => "", show: (c) => c.st?.orgs[c.by ?? ""]?.kind !== "carrier" }));
+    text("issuingBody", (c) => orderIssuerField(carried(c)), { wide: true, start: () => "", show: (c) => c.st?.orgs[c.by ?? ""]?.kind !== "carrier" }),
+    // what it releases, to whom, and (by sea) which containers: checked against the file's transport document (audit DCT-05)
+    text("releases", (c) => orderReleasesField(carried(c)), { ltr: true, read: undefined, start: () => "",
+      need: () => b("Enter the number of the transport document the order releases the goods under.", "أدخلوا رقم مستند النقل الذي يُفرج الإذن بموجبه عن البضاعة.") }),
+    { key: "consignee", widget: "consignee", label: ui(ENTRY_UI.releasedTo), wide: true, empty: (v) => v === undefined },
+    text("container", ui(ENTRY_UI.containerNumbersAsOnThe), { ltr: true, wide: true, read: undefined, start: () => "", show: (c) => carried(c) === "sea" && !c.s?.bulk }));
   if (type === "EXPORTDECL") add(currencyRow(() => b("Pick the currency the document is in.", "اختاروا عملة المستند.")));
   // the marks printed on the packages: the declaration's "marks and numbers"
   if (PACKING.includes(type) && type !== "WEIGHT") add(text("marks", ui(ENTRY_UI.shippingMarksAsPrintedOn), { ltr: true, wide: true, placeholder: "AL-SANABEL / KUWAIT / 1-900", start: () => "" }));

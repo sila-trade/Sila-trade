@@ -355,6 +355,7 @@
         "boarding": "recorded",
         "madeOut": "recorded",
         "freight": "recorded",
+        "releases": "recorded",
         "flight": "recorded",
         "plate": "recorded",
         "container": "recorded",

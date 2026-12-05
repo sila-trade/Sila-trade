@@ -62,6 +62,8 @@ const enteredFields = {
   pol: text(M.pol).optional(), pod: text(M.pod).optional(), polCode: locode.optional(), podCode: locode.optional(),
   // (an uploaded bill's own statements: shipped or received, its on-board notation, to order or straight, its freight)
   onBoard: iso.optional(), boarding: z.enum(["shipped", "received"]).optional(), madeOut: z.enum(["to_order", "straight"]).optional(), freight: z.enum(["prepaid", "collect"]).optional(),
+  // (a delivery order: the transport document it releases the goods under)
+  releases: text(M.number).optional(),
   latestShipment: iso.optional(), creditBy: iso.optional(), freeUntil: iso.optional(), calls: z.array(docType).max(L.calls).optional(), creditRef: text(M.creditRef).optional(), buyerName: text(M.buyerName).optional(), premium: money.optional(), effective: iso.optional(), cover: z.number().min(L.coverMin).max(L.coverMax).optional(), availableWith: text(M.availableWith).optional(), rules: text(M.rules).optional(), presentationDays: z.number().int().min(L.presentationMin).max(L.presentationMax).optional(), tolerance: z.number().min(0).max(L.toleranceMax).optional(), partials: z.enum(["allowed", "not allowed"]).optional(), consigneeAsked: z.enum(["order_issuing_bank", "issuing_bank", "applicant", "order_shipper"]).optional(), charterParty: iso.optional(),
   amendment: text(M.amendment).optional(),
   // (a D-term invoice: what its price includes after import, shown apart: value.ts afterImport)

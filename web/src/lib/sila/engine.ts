@@ -1506,7 +1506,7 @@ function lawBars(st: Pick<State, "docs" | "orgs"> & Partial<Pick<State, "measure
  * or gone fails to compile; what a kind of check means for every reader (a bar, customs' weight, the parties' own) is
  * a property of the check, set below where the checks are made, never a list of names in each reader (the owner, 9 Nov).
  */
-export const CHECK = { added: "added", analysisBatches: "analysis-batches", certificateCover: "certificate-cover", certificateGoods: "certificate-goods", conditions: "conditions", consignee: "consignee", credit: "credit", place: "place", declared: "declared", duplicate: "duplicate", entry: "entry", export: "export", form: "form", gmark: "gmark", hs: "hs", inspectionReport: "inspection-report", invoiceMaker: "invoice-maker", issued: "issued", issuer: "issuer", licence: "licence", maker: "maker", math: "math", measures: "measures", origin: "origin", producer: "producer", proforma: "proforma", references: "references", shelfLife: "shelf-life", terms: "terms", typeApproval: "type-approval", validity: "validity", vehicleAge: "vehicle-age", weights: "weights", zone: "zone" } as const;
+export const CHECK = { added: "added", deliveryOrder: "delivery-order", analysisBatches: "analysis-batches", certificateCover: "certificate-cover", certificateGoods: "certificate-goods", conditions: "conditions", consignee: "consignee", credit: "credit", place: "place", declared: "declared", duplicate: "duplicate", entry: "entry", export: "export", form: "form", gmark: "gmark", hs: "hs", inspectionReport: "inspection-report", invoiceMaker: "invoice-maker", issued: "issued", issuer: "issuer", licence: "licence", maker: "maker", math: "math", measures: "measures", origin: "origin", producer: "producer", proforma: "proforma", references: "references", shelfLife: "shelf-life", terms: "terms", typeApproval: "type-approval", validity: "validity", vehicleAge: "vehicle-age", weights: "weights", zone: "zone" } as const;
 export type CheckKey = (typeof CHECK)[keyof typeof CHECK];
 export const checkOf = (s: Pick<Shipment, "checks">, k: CheckKey) => s.checks.find((c) => c.key === k);
 /** The invoice's price against the proforma's, waiting on the importer's decision: it agreed the change, or asks the
@@ -1649,6 +1649,24 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
             ...(boxes.length ? [{ msg: msg("engine.containerNos", { n: { n: boxes.length }, boxes: { list: boxes.map((c) => ({ code: c })), join: "bare" } }) }] : [])], join: "bare" } })),
         docs: [tr.id] });
     }
+  }
+  // 3b'. the delivery order against the transport document it releases the goods under, the party it releases them to
+  //     and (by sea) the containers (audit DCT-05): an order for another bill, another consignee or other containers is
+  //     sent back to its issuer
+  const order = docOf(st, s, "DO");
+  if (order && tr) {
+    const named = { docType: "DO" as DocType }, no = { code: order.number }, theirs = tr.container ?? s.refs.container;
+    const boxes = containerList(order.container), onFile = containerList(theirs), extra = onFile.length ? boxes.filter((c) => !onFile.includes(c)) : [];
+    const takers = [s.importer, s.broker, s.forwarder, tr.consignee].filter(Boolean);
+    const wrong = [
+      ...(order.releases?.trim() && paperNumber(order.releases) !== paperNumber(tr.number) ? [msg("engine.orderReleases", { order: named, number: no, tr: { docType: tr.type }, given: { code: order.releases.trim() }, theirs: { code: tr.number } })] : []),
+      ...(order.consignee && !takers.includes(order.consignee) ? [msg("engine.orderTo", { order: named, number: no, to: { text: st.orgs[order.consignee]?.name ?? b(order.consignee, order.consignee) } })] : []),
+      ...(extra.length ? [msg("engine.orderBoxes", { order: named, number: no, boxes: { list: extra.map((c) => ({ code: c })), join: "and" }, tr: { docType: tr.type } })] : []),
+    ];
+    if (order.releases?.trim() || order.consignee || boxes.length)
+      checks.push({ key: CHECK.deliveryOrder, label: b("Delivery order matches the transport document", "إذن التسليم يطابق مستند النقل"), state: wrong.length ? "fail" : "pass",
+        detail: wrong.length ? renderBi(msg("check.validity.pass", { certs: { list: wrong.map((m) => ({ msg: m })), join: "semi" } }), { st, s })
+          : renderBi(msg("engine.orderMatches", { order: named, number: no, tr: { docType: tr.type }, theirs: { code: tr.number } }), { st, s }), docs: [order.id] });
   }
   // 3c. where the transport document brings the goods in, against the file's port of entry: the port a bill discharges
   //     at, the airport a waybill arrives at, the border post a consignment note or a multimodal bill delivers at. The

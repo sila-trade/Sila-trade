@@ -95,6 +95,7 @@ export const ENTRY_UI = {
   notNeededEveryLineGives: b("Not needed: every line gives its origin, and your signature certifies it.", "لا تلزم: يذكر كل بند منشأه، ويصدّق عليه توقيعكم."),
   notNeededEveryLineGives2: b("Not needed: every line gives its packages and weights, and the invoice its shipping marks.", "لا تلزم: يذكر كل بند طروده وأوزانه، وتذكر الفاتورة علامات الشحن."),
   notStated: b("Not stated", "غير مذكور"),
+  releasedTo: b("Released to", "يُسلَّم إلى"),
   // (an uploaded bill's own statements: audit DCT-03)
   shippedOrReceived: b("Shipped on board or received for shipment", "مشحونة على متن السفينة أم مستلمة برسم الشحن"),
   shippedOnBoard: b("Shipped on board", "مشحونة على متن السفينة"),

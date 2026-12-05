@@ -113,6 +113,8 @@ export function formFilled(st: State, s: Shipment, _a: Actor, type: DocType, par
     if (!(Number(e.grossKg) > 0)) e.grossKg = packed?.grossKg || s.lines.reduce((n, l) => n + (l.grossKg || 10), 0) || 10;
   }
   if (TRANSPORT.includes(type) && e.consignee === undefined) e.consignee = s.payment === "lc" || s.payment === "cad" ? (s.billKind === "paper" ? s.exporter : s.bank ?? s.importer) : s.importer;
+  // (a delivery order names the transport document it releases the goods under: the file's, as its agent issues it)
+  if (type === "DO" && !e.releases?.trim()) e.releases = [...s.docs].reverse().map((d) => st.docs[d]).find((d) => d && TRANSPORT.includes(d.type))?.number || `BL-${s.id.slice(-4)}`;
   // (a bill of title under a credit or a collection says whether it is made out to order: to order, as those usually ask)
   if ((type === "BL" || type === "FBL") && throughBanks(s) && !e.madeOut) e.madeOut = "to_order";
   // places are picked from the list: the file's own port of loading, and Kuwait's port or airport
