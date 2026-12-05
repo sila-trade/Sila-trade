@@ -111,14 +111,33 @@ function checkRegistered(slice: Slice, caller: Caller, name: string) {
   if (s && mustRegister(slice.st, s, caller.actor.org)) throw new HttpError(403, slice.st.orgs[caller.actor.org]?.kind === "bank" ? "bank_by_contact" : "register_first");
 }
 
-export async function execute(pool: Pool, caller: Caller, name: CommandName, args: unknown[], key: string, opts: { publicUrl?: string; signature?: string; config?: Config } = {}): Promise<Outcome> {
+/** JSON with its objects' keys in order: arguments compared as the command log's jsonb keeps them. */
+const canon = (x: unknown): unknown => (Array.isArray(x) ? x.map(canon) : x && typeof x === "object" ? Object.fromEntries(Object.keys(x).sort().map((k) => [k, canon((x as Record<string, unknown>)[k])])) : x);
+const sameArgs = (kept: unknown, args: unknown[]) => JSON.stringify(canon(kept)) === JSON.stringify(canon(JSON.parse(JSON.stringify(args))));
+const fingerprint = (args: unknown[]) => createHash("sha256").update(JSON.stringify(args)).digest("hex");
+
+/**
+ * The command already in the log under its key: refused again, or answered with its result. Read before every attempt, so
+ * the same command sent twice at once is answered with the first one's result once it is in, never "changed at the same
+ * time" (audit DAT-13). `strictKey`: a key sent again with other arguments is refused, never answered as done.
+ */
+async function answered(pool: Pool, cmdId: string, args: unknown[], strictKey: boolean): Promise<Outcome | undefined> {
+  const seen = await pool.query<{ result: unknown; status: string; args: unknown }>("select result, status, args from commands where id = $1", [cmdId]);
+  const row = seen.rows[0];
+  if (!row) return undefined;
+  const same = row.status === "refused" ? (row.args as { sha256?: string } | null)?.sha256 === fingerprint(args) : sameArgs(row.args, args);
+  if (strictKey && !same) throw new HttpError(422, "key_reused", "That key was used for another change: send this one with a key of its own");
+  if (row.status === "refused") { const r = row.result as { code: string; reason: Bi }; throw refusedError(r.code, r.reason); }
+  return { result: row.result, changed: row.status === "changed", orgs: [], shipments: [], mails: [], quiet: true, replay: true };
+}
+
+export async function execute(pool: Pool, caller: Caller, name: CommandName, args: unknown[], key: string, opts: { publicUrl?: string; signature?: string; config?: Config; strictKey?: boolean } = {}): Promise<Outcome> {
   const spec = REGISTRY[name]!;
   const cmdId = `${caller.kind === "seat" ? caller.userId : caller.kind === "link" ? `link:${caller.requestId}` : "system"}:${key}`;
-  const seen = await pool.query<{ result: unknown; status: string; changed: { orgs: string[]; shipments: string[] } | null }>("select result, status, changed from commands where id = $1", [cmdId]);
-  if (seen.rows[0]?.status === "refused") { const r = seen.rows[0].result as { code: string; reason: Bi }; throw refusedError(r.code, r.reason); }
-  if (seen.rows[0]) return { result: seen.rows[0].result, changed: seen.rows[0].status === "changed", orgs: [], shipments: [], mails: [], quiet: true, replay: true };
 
   for (let attempt = 1; ; attempt++) {
+    const done = await answered(pool, cmdId, args, !!opts.strictKey);
+    if (done) return done;
     const started = Date.now();
     try {
       return await tx(pool, async (q) => {
@@ -212,7 +231,7 @@ export async function execute(pool: Pool, caller: Caller, name: CommandName, arg
           "insert into commands (id, name, user_id, person, org, request, args, result, status, changed, ms) values ($1, $2, $3, $4, $5, $6, $7, $8, 'refused', null, $9) on conflict (id) do nothing",
           [cmdId, name, caller.kind === "system" ? null : caller.userId ?? null, caller.actor.person, caller.actor.org, caller.kind === "link" ? caller.requestId : null,
             // a refused command changed nothing: what it carried is kept by its fingerprint and size, not in full
-            (() => { const a = JSON.stringify(args); return JSON.stringify({ sha256: createHash("sha256").update(a).digest("hex"), bytes: Buffer.byteLength(a) }); })(),
+            JSON.stringify({ sha256: fingerprint(args), bytes: Buffer.byteLength(JSON.stringify(args)) }),
             JSON.stringify({ code: e.code, reason: e.reason }), Date.now() - started],
         );
         throw refusedError(e.code, e.reason);
