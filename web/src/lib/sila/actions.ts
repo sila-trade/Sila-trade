@@ -3,6 +3,7 @@ import { carriageName } from "./mode-words";
 import { billAmending, billDraftOpen, eblActive, eblLive } from "./bills";
 import { versionChanges } from "./doc-words";
 import { CONTACT, HOME, isHome } from "./home";
+import { latinDigits } from "./paper-number";
 import { type Bi, listBi, lowerFirst, arFem, arFor, noStop, side, termsIn, upperFirst, listIn } from "../i18n";
 import { issuesOriginals, CONSIGNMENT_NOTES, customsAt, itemsNamed, ruleName, nthOf, openingPlace, termsWords, originGroup, postTakes, isBill, billRow, transportRow, transportRowType, transportDocType, LADING_DOCS, CARRIAGE_TYPES, againName, AGENT_NAME, BILL_KINDS, WAYBILLS, COUNTRY, DOC, DOC_GROUPS, billOn, docAs, docNamed, docOn, FROM_ABROAD, hasAgent, incotermOf, PAPER_TYPES, papersFor, PAYMENTS, POSTS, readField, RULES, sellerCarries, TRANSPORT_ITEMS, paymentOf, givesSailing, billType } from "./catalog";
 import { INCOTERM_RULES } from "./incoterms";
@@ -6557,8 +6558,10 @@ const keptRatesNow = (s: Shipment) => { const r = keepRates() ?? s.declaration.r
  * The broker filed the approved declaration in MicroClear and records the number MicroClear gave it: the file is done
  * on Sila, with that reference. What customs decides on it (the duty, an inspection, the release) stays in MicroClear.
  */
-export function recordFiled(st: State, a: Actor, shipId: string, number: string, printout?: DocFile) {
+export function recordFiled(st: State, a: Actor, shipId: string, typed: string, printout?: DocFile) {
   const s = ship(st, shipId);
+  // (typed on an Arabic keyboard, its digits as the customs system shows them: audit DAT-12)
+  const number = latinDigits(typed);
   needNone(fileBlockers(st, s, a, number));
   const no = number.trim().toUpperCase();
   s.declaration = { ...s.declaration, state: "filed", tempNo: no, filedAt: now(), ...keptRatesNow(s) };
@@ -6616,7 +6619,7 @@ export function recordAfterFiling(st: State, a: Actor, shipId: string, kind: "ex
   need(canRecordAfterFiling(st, a, s), "not_yours", "Customs or the file's broker records what the customs system shows, once the declaration is filed", "تسجّل الجمارك أو مخلّص الملف ما يظهر في النظام الجمركي بعد تقديم البيان");
   need(!d.on || kwDay(d.on) <= kwDay(now()), "future", "Give the day it happened, not a day to come", "أدخلوا اليوم الذي حدث فيه، لا يوماً قادماً");
   const t = now(), on = d.on ?? t, who = { by: a.person, org: a.org, at: t };
-  const note = d.note?.trim(), ref = d.ref?.trim().toUpperCase();
+  const note = d.note?.trim(), ref = d.ref && latinDigits(d.ref).trim().toUpperCase();
   const wasFree = endingOf(st, s).find((x) => x.id === "free")?.state === "done";
   let what: Bi;
   if (kind === "examination") {
@@ -6662,7 +6665,7 @@ export function recordStep(st: State, a: Actor, shipId: string, step: string, d:
   // a body's decision or hold, from its notice: what it decided, in its own terms
   const decision = !!it!.says;
   need(!decision || it!.says!.some((x) => x.kind === d.kind), "no_kind", "Say what the body decided, as its notice reads", "حدّدوا ما قرّرته الجهة كما يرد في إشعارها");
-  const ref = d.ref?.trim().toUpperCase(), note = d.note?.trim();
+  const ref = d.ref && latinDigits(d.ref).trim().toUpperCase(), note = d.note?.trim();
   need(step === "delivered" || /^[A-Za-z0-9][A-Za-z0-9/.-]{2,39}$/.test(ref ?? ""), "bad_number", "Give the reference the body or the system gave it", "أدخلوا المرجع الذي أعطته الجهة أو النظام");
   need(!d.on || kwDay(d.on) <= kwDay(now()), "future", "Give the day it happened, not a day to come", "أدخلوا اليوم الذي حدث فيه، لا يوماً قادماً");
   const wasFree = endingOf(st, s).find((x) => x.id === "free")?.state === "done";

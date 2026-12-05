@@ -13,6 +13,7 @@ import { useSay } from "./bits";
 import { bodyDecidesWords, certCoversWords } from "@/lib/sila/watch-words";
 import { A_INDUSTRY_UI } from "@/lib/sila/account-ui";
 import { UI } from "@/lib/sila/ui-words";
+import { NumberField } from "@/components/sila/number-field";
 
 /**
  * A body's duty exemption for this shipment: the importer applied to the body (PAI under its certificate, KDIPA, the
@@ -58,7 +59,7 @@ export function RecordIndustry({ s, me, open, onClose, basis: fixed }: { s: Ship
         {k && <div className="grid gap-3 sm:grid-cols-2">
           <div><label className={label} htmlFor="ie-ref">{L(x!.ref)}</label><input id="ie-ref" value={ref} maxLength={80} onChange={(e) => setRef(e.target.value)} className={cx(field, "ltr")} /></div>
           <div><label className={label} htmlFor="ie-on">{returned ? say(A_INDUSTRY_UI.exportedOn) : say(A_INDUSTRY_UI.issuedOn)}</label><input id="ie-on" type="date" value={on} min={from} max={today} onChange={(e) => setOn(e.target.value)} className={cx(field, "ltr")} /></div>
-          {k === "repaired" && <div><label className={label} htmlFor="ie-added">{say(A_INDUSTRY_UI.valueTheRepairAddedIn)}</label><input id="ie-added" type="number" min={0} step="any" value={added} onChange={(e) => setAdded(e.target.value)} className={cx(field, "ltr")} /></div>}
+          {k === "repaired" && <div><label className={label} htmlFor="ie-added">{say(A_INDUSTRY_UI.valueTheRepairAddedIn)}</label><NumberField id="ie-added" value={added} onValue={(_, t) => setAdded(t)} className={cx(field, "ltr")} /></div>}
         </div>}
         {k && k !== "industry" && lines.length > 1 && <fieldset><legend className={label}>{say(A_INDUSTRY_UI.theLinesItCovers)}</legend>
           <div className="space-y-1">{lines.map((l) => <label key={l.hs} className="flex items-center gap-2 text-[13px]"><input type="checkbox" checked={!left.includes(l.hs)} onChange={(e) => setLeft(e.target.checked ? left.filter((c) => c !== l.hs) : [...left, l.hs])} /><span className="ltr">{l.hs}</span> {L(l.desc)}</label>)}</div>

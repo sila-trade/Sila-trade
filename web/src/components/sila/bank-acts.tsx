@@ -32,6 +32,7 @@ import { BANK_ACTS_UI } from "@/lib/sila/bank-ui";
 import { UI } from "@/lib/sila/ui-words";
 import { rowDocId } from "@/lib/sila/rows";
 import { actsOf, lastAct, instructionOf, adviceOf, amendmentOf, bankHoldOf, holdingBank, holdInstruction, holdReleased, maturityAnswer } from "@/lib/sila/money";
+import { NumberField } from "@/components/sila/number-field";
 
 const signer = (me: Me) => ({ name: me.person.name, role: me.person.role, org: me.org.name, unnamed: me.person.unnamed });
 
@@ -313,7 +314,7 @@ function InstructBank({ s, me, set }: { s: Shipment; me: Me; set: BankSet }) {
       </div>
       {kind === "amend" && (
         <div className="mt-3 grid max-w-lg gap-3 sm:grid-cols-2">
-          <div><label className={label} htmlFor="ins-amt">{say(w.newAmount)}</label><input id="ins-amt" type="number" min="0" step="0.01" inputMode="decimal" value={amount} placeholder={full?.total !== undefined ? String(full.total) : ""} onChange={(e) => setAmount(e.target.value)} className={cx(field, "ltr")} /></div>
+          <div><label className={label} htmlFor="ins-amt">{say(w.newAmount)}</label><NumberField id="ins-amt" value={amount} placeholder={full?.total !== undefined ? String(full.total) : ""} onValue={(_, t) => setAmount(t)} className={cx(field, "ltr")} /></div>
           {chargesOnImporter(s, set) && <label className="flex items-center gap-2.5 self-end pb-2 text-[13px]"><input type="checkbox" checked={waive} onChange={(e) => setWaive(e.target.checked)} className="size-4 accent-sea-500" />{say(BANK_ACTS_UI.waiveTheCollectionCharges)}</label>}
         </div>
       )}
@@ -323,7 +324,7 @@ function InstructBank({ s, me, set }: { s: Shipment; me: Me; set: BankSet }) {
             <label className="flex items-center gap-2.5 text-[13px]"><input type="radio" name="ins-whom" checked={toBuyer === true} onChange={() => setToBuyer(true)} className="size-4 accent-sea-500" />{buyer}</label>
             <label className="flex items-center gap-2.5 text-[13px]"><input type="radio" name="ins-whom" checked={toBuyer === false} onChange={() => setToBuyer(false)} className="size-4 accent-sea-500" />{say(BANK_ACTS_UI.anotherParty)}</label></fieldset>
           {toBuyer === false && <div className="sm:col-span-2"><label className={label} htmlFor="ins-to">{say(BANK_ACTS_UI.itsNameAndAddress)}</label><input id="ins-to" value={to} maxLength={200} onChange={(e) => setTo(e.target.value)} className={field} /></div>}
-          <div><label className={label} htmlFor="ins-pay">{say(w.against)}</label><input id="ins-pay" type="number" min="0" step="0.01" inputMode="decimal" value={against} onChange={(e) => setAgainst(e.target.value)} className={cx(field, "ltr")} /><p className="mt-1 text-[12px] text-muted">{say(BANK_ACTS_UI.leaveItEmptyToRelease)}</p></div>
+          <div><label className={label} htmlFor="ins-pay">{say(w.against)}</label><NumberField id="ins-pay" value={against} onValue={(_, t) => setAgainst(t)} className={cx(field, "ltr")} /><p className="mt-1 text-[12px] text-muted">{say(BANK_ACTS_UI.leaveItEmptyToRelease)}</p></div>
         </div>
       )}
       <div className="mt-3 max-w-lg"><label htmlFor="ins-note" className={label}>{say(BANK_ACTS_UI.noteToTheBankOptional)}</label><input id="ins-note" value={note} onChange={(e) => setNote(e.target.value)} maxLength={1000} className={field} /></div>
@@ -416,7 +417,7 @@ export function CollectionTerms({ s, me, card }: { s: Shipment; me: Me; card?: u
           {da && <div><div className={label}>{say(BANK_ACTS_UI.protestTheDraftIfIt)}</div><div className="flex flex-wrap gap-2">{opt(!protest, () => setProtest(false), say(BANK_ACTS_UI.no))}{opt(protest, () => setProtest(true), say(BANK_ACTS_UI.yes))}</div></div>}
           <div><div className={label}>{say(w.ifUnpaid)}</div><div className="flex flex-wrap gap-2">{(draft ? ["hold", "return", "protest"] as const : ["hold", "return"] as const).map((x) => <Fragment key={x}>{opt(onUnpaid === x, () => setOnUnpaid(x), say(unpaidDo(x)))}</Fragment>)}</div></div>
           {da && <div className="flex flex-wrap items-end gap-3">
-            <div className="w-28"><label htmlFor="ct-days" className={label}>{say(BANK_ACTS_UI.tenorDays)}</label><input id="ct-days" type="number" min={1} max={360} value={days} onChange={(e) => setDays(e.target.value)} className={field} /></div>
+            <div className="w-28"><label htmlFor="ct-days" className={label}>{say(BANK_ACTS_UI.tenorDays)}</label><NumberField id="ct-days" integer value={days} onValue={(_, t) => setDays(t)} className={field} /></div>
             <div className="flex flex-wrap gap-2">{opt(from === "sight", () => setFrom("sight"), say(BANK_ACTS_UI.afterSight))}{opt(from === "bl", () => setFrom("bl"), say(BANK_ACTS_UI.afterTheTransportDocumentS))}</div>
           </div>}
           {/* anything else for the bank, in the seller's words (interest, a case-of-need, a waiver): carried as written */}

@@ -29,6 +29,10 @@ const label = new RegExp(LABEL), out = new RegExp(CLASS, "g");
 /** The characters a number loses (for the test that the two sides agree on each). */
 export const OUT_RANGES: readonly [number, number][] = OUT;
 
+/** Arabic-Indic and Persian digits as 0-9, what an Arabic keyboard types (audit DAT-12): for a reference as it is kept
+ * and checked, and an amount as it is read. */
+export const latinDigits = (x: string) => x.replace(/[٠-٩۰-۹]/g, (d) => WESTERN[ARABIC.indexOf(d)]);
+
 /** A paper's number as Sila compares it. */
 export function paperNumber(x?: string | null): string {
   const s = (x ?? "").normalize("NFKC")
