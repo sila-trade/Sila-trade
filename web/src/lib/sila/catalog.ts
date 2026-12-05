@@ -321,6 +321,14 @@ export const POSTS: Record<string, { name: Bi; customs: Bi; mode: Mode; pilot: b
   salmi: { name: b("Salmi border", "منفذ السالمي"), customs: b("Customs at Salmi border", "جمارك منفذ السالمي"), mode: "land", pilot: false, faces: "SA" },
   abdali: { name: b("Abdali border", "منفذ العبدلي"), customs: b("Customs at Abdali border", "جمارك منفذ العبدلي"), mode: "land", pilot: false, faces: "IQ" },
 };
+/** Whether goods by road from `from` can come in at `post` (a land border takes the trucks from the neighbour it faces):
+ * a truck from the other GCC States (the UAE, Qatar, Oman, Bahrain) reaches Kuwait through Saudi Arabia, so at Nuwaiseeb
+ * or Salmi, never at Abdali on the Iraqi border (audit ASG-08); one from elsewhere, at the border facing its country if
+ * Kuwait has one. */
+export function postTakes(post: (typeof POSTS)[string], from: string): boolean {
+  const via = GCC.includes(from) && from !== "KW" ? "SA" : from;
+  return !post.faces || !Object.values(POSTS).some((x) => x.faces === via) || post.faces === via;
+}
 // (the words a place's name carries beside its own: "Shuaiba", "SHUAIBA PORT, KUWAIT" and "ميناء الشعيبة" are one port)
 const PLACE_NOISE = /\b(?:port|airport|international|intl|border|post|crossing|terminal|state|of|the|kuwait)\b|ميناء|مطار|منفذ|الدولي|دولة|الكويت|[^\p{L}]/giu;
 const placeWord = (x: string) => x.normalize("NFKC").toLowerCase().replace(PLACE_NOISE, "");
