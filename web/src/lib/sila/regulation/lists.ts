@@ -80,6 +80,9 @@ export const GMARK_LIST2 = [
   "85094000", "85167200", "85163100", "85163200", "85163300", "85162910", // kitchen and hair appliances, toasters, heaters
   "85165000", "85166000", "85161010", "85164000", // microwaves, ovens and cookers, water heaters, irons
   "85444221", "85444229", "85366910", "85366920", "85369091", "85044013", // plugs, sockets, adaptors, cord sets, chargers
+  // (category 12's chargers as Kuwait's 2025 tariff splits them: for mobile phones and tablets, and for laptop computers;
+  // the list's 8504.40.13 is now chargers for dry batteries alone. Audit DOP-09)
+  "85044011", "85044012",
   "84151010", "84151020", // air conditioners
 ];
 
