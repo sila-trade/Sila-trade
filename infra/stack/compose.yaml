@@ -51,6 +51,8 @@ x-app-env: &app-env
   CLAMAV: clamav:3310
   READER_OCR_URL: http://ocr:8090
   READER_OCR_TOKEN: ${OCR_TOKEN}
+  # the monitor's token: with it /api/health/jobs names what is stuck, without it only how many
+  MONITOR_TOKEN: ${MONITOR_TOKEN}
   # the model reader stays off: reading is Sila's rules over the PDF's text and the OCR's
   READER_PROVIDER: "off"
   # the live suites against this stack (never in production): the test routes, and the reset under the schema's owner
@@ -214,6 +216,7 @@ services:
     environment:
       ALERT_WEBHOOK: ${ALERT_WEBHOOK:-}
       ALERT_NAME: ${ALERT_NAME:-Sila}
+      MONITOR_TOKEN: ${MONITOR_TOKEN}
       MONITOR_EVERY_SECONDS: ${MONITOR_EVERY_SECONDS:-60}
       WEB_EXPECTED: ${WEB_REPLICAS:-2}
       BACKUP_MAX_MINUTES: ${BACKUP_MAX_MINUTES:-30}

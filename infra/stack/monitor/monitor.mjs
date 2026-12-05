@@ -1,7 +1,7 @@
 // Sila's alerts (compose.yaml, docs/architecture/ARCHITECTURE.md §19), watched from outside the app every
 // MONITOR_EVERY_SECONDS:
 //   web        every web instance the stack runs (WEB_EXPECTED) answers /api/health
-//   jobs       the background work keeps up (/api/health/jobs names what is stuck)
+//   jobs       the background work keeps up (/api/health/jobs names what is stuck to the monitor's MONITOR_TOKEN)
 //   signin     Keycloak is ready
 //   errors     server errors stay under 2% of the requests through the front end over the last five minutes
 //   backup     last night's backup finished within 26 hours, in BACKUP_MAX_MINUTES at most (30: past it, documents move
@@ -22,8 +22,9 @@ const GRACE = Number(process.env.MONITOR_GRACE_SECONDS ?? 180) * 1000, STARTED =
 const state = new Map(); // check → { ok, since, told }
 const samples = []; // { at, total, errors } from the front end's counts
 
-const get = async (url, ms = 10_000) => {
-  const r = await fetch(url, { signal: AbortSignal.timeout(ms) });
+const TOKEN = process.env.MONITOR_TOKEN || "";
+const get = async (url, ms = 10_000, headers = {}) => {
+  const r = await fetch(url, { headers, signal: AbortSignal.timeout(ms) });
   return { status: r.status, text: await r.text() };
 };
 const log = (o) => console.log(JSON.stringify({ time: new Date().toISOString(), service: "monitor", ...o }));
@@ -46,9 +47,10 @@ async function web() {
   return [down.length === 0, down.length ? `${down.length} of ${ips.length} not answering: ${down.join(", ")}` : `${ips.length} answering`];
 }
 async function jobs() {
-  const r = await get("http://web:8080/api/health/jobs", 40_000);
+  const r = await get("http://web:8080/api/health/jobs", 40_000, TOKEN ? { authorization: `Bearer ${TOKEN}` } : {});
   if (r.status === 200) return [true, "keeping up"];
-  try { return [false, `stuck: ${JSON.parse(r.text).stuck.join(", ")}`]; } catch { return [false, `answered ${r.status}`]; }
+  try { const j = JSON.parse(r.text); return [false, j.names ? `stuck: ${j.names.join(", ")}` : `${j.stuck} stuck (set MONITOR_TOKEN to hear which)`]; }
+  catch { return [false, `answered ${r.status}`]; }
 }
 async function signin() {
   const r = await get("http://keycloak:9000/health/ready");

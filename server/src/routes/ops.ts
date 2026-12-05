@@ -9,11 +9,13 @@ import { NETWORKS, type Config } from "../config";
 import { chainFrom, recordsFrom } from "../chain/chain";
 import { clients } from "../ledger/anchor";
 import { HttpError } from "../core/execute";
+import { safeEqual } from "../auth/crypto";
 import { sendError, who } from "../http/caller";
 import { opsStatus, type Jobs } from "../ops/status";
 import { connectGmail, consentUrl, gmailLink, pendingConsent, spendConsent, stateOk } from "../mail/gmail";
 
-// Is the background work keeping up? An uptime monitor asks `/api/health/jobs` (503 and the names of what is stuck);
+// Is the background work keeping up? An uptime monitor asks `/api/health/jobs` (503 and how many checks are stuck; their
+// names only to the stack's monitor, which sends MONITOR_TOKEN: which source fails is Sila's own business);
 // Sila's admin sees each check in detail at `/api/ops`, and how Sila's e-mail goes out at `/api/admin/mail`, where it
 // connects the Gmail account Sila sends from (once, on Google's consent page).
 
@@ -32,11 +34,16 @@ export function opsRoutes(app: FastifyInstance, pool: Pool, config: Config, jobs
     }
     return probed.p;
   };
-  route("GET", "/api/health/jobs", async (_req, reply) => {
+  const monitor = (req: FastifyRequest) => {
+    const m = /^Bearer (.+)$/.exec(req.headers.authorization ?? "");
+    return !!config.MONITOR_TOKEN && !!m && safeEqual(m[1], config.MONITOR_TOKEN);
+  };
+  route("GET", "/api/health/jobs", async (req, reply) => {
     const s = await probe();
     reply.header("cache-control", "no-store");
     if (!s.ok) reply.code(503);
-    return { ok: s.ok, stuck: s.checks.filter((c) => !c.ok).map((c) => c.name) };
+    const stuck = s.checks.filter((c) => !c.ok).map((c) => c.name);
+    return monitor(req) ? { ok: s.ok, stuck: stuck.length, names: stuck } : { ok: s.ok, stuck: stuck.length };
   });
 
   const admin = async (req: FastifyRequest, perm: "ops" | "mail") => {

@@ -45,7 +45,8 @@ const mirror: Getter = async (url) => {
   const body = served[id] ?? (file.endsWith(".csv") ? csv(id) : xml(id));
   return { status: 200, body: Buffer.from(body), type: file.endsWith(".csv") ? "text/csv" : "application/xml", url };
 };
-const config = loadConfig({ ...process.env, SCREENING: "on", SANCTIONS_MIRROR: "http://mirror.test/lists" });
+const MONITOR = "monitor-token-for-the-test-only-0123";
+const config = loadConfig({ ...process.env, SCREENING: "on", SANCTIONS_MIRROR: "http://mirror.test/lists", MONITOR_TOKEN: MONITOR });
 let ctx: ScreeningCtx;
 
 beforeAll(async () => {
@@ -251,13 +252,23 @@ describe("screening on Sila", () => {
     expect((await imp.call("GET", "/api/screening")).statusCode).toBe(403);
   });
 
-  it("an uptime monitor sees a job that isn't keeping up; Sila's admin sees each check", async () => {
-    // the US list's last fetch failed (above): the monitor hears it, without the details
+  it("an uptime monitor sees a job that isn't keeping up, and only the stack's monitor which; Sila's admin sees each check", async () => {
+    // the US list's last fetch failed (above): the stack's monitor hears which, without the details
     // (a check on reference data kept in the code, such as the FATF lists, may be behind on the day the test runs)
-    const stuck = (j: { stuck: string[] }) => ({ ...j, stuck: j.stuck.filter((n) => n !== "reference:country-risk") });
-    const h = await new Browser().call("GET", "/api/health/jobs");
+    const asMonitor = () => new Browser().call("GET", "/api/health/jobs", undefined, { authorization: `Bearer ${MONITOR}` });
+    const stuck = (j: { ok: boolean; names: string[] }) => ({ ok: j.ok, names: j.names.filter((n) => n !== "reference:country-risk") });
+    const h = await asMonitor();
     expect(h.statusCode).toBe(503);
-    expect(stuck(h.json())).toEqual({ ok: false, stuck: ["sanctions:ofac"] });
+    expect(stuck(h.json())).toEqual({ ok: false, names: ["sanctions:ofac"] });
+    expect(h.json().stuck).toBe(h.json().names.length);
+    // anyone else hears that something is stuck and how many, never which (audit LIV-03): not without the token, nor
+    // with a wrong one
+    for (const auth of [{}, { authorization: "Bearer monitor-token-for-the-test-only-0124" }, { authorization: MONITOR }] as Record<string, string>[]) {
+      const pub = await new Browser().call("GET", "/api/health/jobs", undefined, auth);
+      expect(pub.statusCode).toBe(503);
+      expect(pub.json()).toEqual({ ok: false, stuck: h.json().stuck });
+      expect(pub.body).not.toContain("sanctions");
+    }
     const ops = (await admin.call("GET", "/api/ops")).json();
     // each check in Arabic too, as the admin reads it in either language
     expect(ops.checks.filter((c: { ar?: string }) => !/[\u0600-\u06FF]/.test(c.ar ?? "")).map((c: { name: string }) => c.name)).toEqual([]);
@@ -283,11 +294,11 @@ describe("screening on Sila", () => {
     delete served.ofac;
     await refreshLists(pool, ctx, quiet, true, heard);
     // the monitor's answer is a look at most 30 seconds old, however often it asks
-    expect(stuck((await new Browser().call("GET", "/api/health/jobs")).json())).toEqual({ ok: false, stuck: ["sanctions:ofac"] });
+    expect(stuck((await asMonitor()).json())).toEqual({ ok: false, names: ["sanctions:ofac"] });
     vi.setSystemTime(Date.now() + 31_000);
     try {
-      const all = (await new Browser().call("GET", "/api/health/jobs")).json();
-      expect(stuck(all).stuck).toEqual([]);
+      const all = (await asMonitor()).json();
+      expect(stuck(all).names).toEqual([]);
     } finally { vi.useRealTimers(); }
   });
   it("the reviewer is behind only on complete applications: one a company is still completing waits on the company", async () => {

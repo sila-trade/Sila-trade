@@ -20,6 +20,9 @@ const Schema = z.object({
    * from APP_SECRET where none is set. The one before it (FILES_KEY_PREVIOUS) opens what it wrapped while rewrapFiles runs */
   FILES_KEY: z.string().optional(),
   FILES_KEY_PREVIOUS: z.string().optional(),
+  /** the token the stack's monitor sends to /api/health/jobs to hear which checks are stuck; anyone else hears only
+   * how many (the names stay with Sila's team: Monitoring, and the alerts) */
+  MONITOR_TOKEN: z.string().min(24, "MONITOR_TOKEN must be at least 24 characters").optional(),
   PUBLIC_URL: z.string().url().default("http://localhost:8080"),
   // which proxies in front of the server are trusted to say the client's address: a number of hops (the hosted app
   // sits behind Cloudflare and Render's balancer: 2), a list of their addresses, or "true" for every proxy (a client
