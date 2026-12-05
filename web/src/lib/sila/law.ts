@@ -1,6 +1,6 @@
 import { spellOut } from "./spell";
 import type { Bi } from "../i18n";
-import type { Goods } from "./types";
+import type { DocType, Goods } from "./types";
 import { listIn } from "../i18n";
 
 // Sila's regulatory corpus (docs/adr/0025): the bodies that take part in an import into Kuwait, the instruments they act
@@ -117,6 +117,19 @@ export const bodyOf = (o?: { id: string; agencies?: number[] }): string => o?.ag
 export const goodsOfNumber = (n: number): Goods | undefined => { const id = BODY_BY_KGAC[n]; return id ? BODY[id].goods ?? BODY[authorityOf(id) as BodyId]?.goods : undefined; };
 /** A tariff line's agencies make it food: the food authority's approval (goods "food" in the corpus). */
 export const isFoodBy = (agencies: number[]) => agencies.some((n) => goodsOfNumber(n) === "food");
+/**
+ * The documents only one of Kuwait's bodies issues: its own approval, permit or release (audit DOP-08). Each is the
+ * body's document by its name in the library: CITRA's type approval, EPA's import approval, PAAF's import permit, PAFN's
+ * food release, the Ministry of Health's clearance.
+ */
+export const ISSUED_ONLY_BY: Partial<Record<DocType, BodyId>> = { TYPE: "citra", CHEM: "epa", PAAF: "paaf", FOOD: "pafn", MOH: "moh" };
+/** The issuer a document names is the body, or one of its departments: by its initials or its name, in either language. */
+export function namesBody(text: string, id: BodyId): boolean {
+  const norm = (x: string) => x.toLowerCase().replace(/[\u064B-\u0652]/g, "").replace(/ؤ/g, "ئ").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+  const said = ` ${norm(text)} `;
+  return BODIES.filter((x) => x.id === id || x.parent === id)
+    .some((x) => [x.abbr, x.name.en, x.name.ar, x.short?.en, x.short?.ar].some((n) => !!n && said.includes(` ${norm(n)} `)));
+}
 /** The authority a body belongs to: PAAF for its Animal Health Department, the body itself otherwise. */
 export const authorityOf = (id: string): string => BODY[id as BodyId]?.parent ?? id;
 /** The authority an agency on Sila is (bodyOf, then authorityOf). */

@@ -12,7 +12,7 @@ import type { BlForm, BlKind, Check, ChecklistItem, Collection, Doc, DocType, Go
 import { throughBanks } from "./types";
 import { listBi, lowerFirst, noStop, listIn, unitIn } from "../i18n";
 import { dayStart, fmtAmount, fmtPrice, kwDay, kwDays, minorUnits } from "../format";
-import { authorityOf, BODY, BODY_BY_KGAC, type BodyId, bodyName, bodyShort, type Cite, cite, citeText, goodsOfNumber, isFoodBy, numbersOf } from "./law";
+import { authority, authorityOf, BODY, BODY_BY_KGAC, type BodyId, bodyName, bodyShort, ISSUED_ONLY_BY, namesBody, type Cite, cite, citeText, goodsOfNumber, isFoodBy, numbersOf } from "./law";
 import { agenciesNamed, type FileFacts, fileMeets, linesMeeting, meets, readsLines } from "./regulation/trigger";
 import { REQUIREMENTS, type Requirement } from "./regulation/requirements";
 import { eblReady, kybStatus } from "./kyb";
@@ -1533,7 +1533,7 @@ function lawBars(st: Pick<State, "docs" | "orgs"> & Partial<Pick<State, "measure
  * or gone fails to compile; what a kind of check means for every reader (a bar, customs' weight, the parties' own) is
  * a property of the check, set below where the checks are made, never a list of names in each reader (the owner, 9 Nov).
  */
-export const CHECK = { added: "added", deliveryOrder: "delivery-order", packingCodes: "packing-codes", analysisBatches: "analysis-batches", certificateCover: "certificate-cover", certificateGoods: "certificate-goods", conditions: "conditions", consignee: "consignee", credit: "credit", place: "place", declared: "declared", duplicate: "duplicate", entry: "entry", export: "export", form: "form", gmark: "gmark", hs: "hs", inspectionReport: "inspection-report", invoiceMaker: "invoice-maker", issued: "issued", issuer: "issuer", landed: "landed", licence: "licence", maker: "maker", math: "math", measures: "measures", origin: "origin", producer: "producer", proforma: "proforma", references: "references", shelfLife: "shelf-life", terms: "terms", typeApproval: "type-approval", validity: "validity", vehicleAge: "vehicle-age", weights: "weights", zone: "zone" } as const;
+export const CHECK = { added: "added", deliveryOrder: "delivery-order", packingCodes: "packing-codes", analysisBatches: "analysis-batches", certificateCover: "certificate-cover", certificateGoods: "certificate-goods", conditions: "conditions", consignee: "consignee", credit: "credit", place: "place", declared: "declared", duplicate: "duplicate", entry: "entry", export: "export", form: "form", gmark: "gmark", hs: "hs", inspectionReport: "inspection-report", invoiceMaker: "invoice-maker", permitIssuer: "permit-issuer", issued: "issued", issuer: "issuer", landed: "landed", licence: "licence", maker: "maker", math: "math", measures: "measures", origin: "origin", producer: "producer", proforma: "proforma", references: "references", shelfLife: "shelf-life", terms: "terms", typeApproval: "type-approval", validity: "validity", vehicleAge: "vehicle-age", weights: "weights", zone: "zone" } as const;
 export type CheckKey = (typeof CHECK)[keyof typeof CHECK];
 export const checkOf = (s: Pick<Shipment, "checks">, k: CheckKey) => s.checks.find((c) => c.key === k);
 /** The invoice's price against the proforma's, waiting on the importer's decision: it agreed the change, or asks the
@@ -2002,6 +2002,25 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
       const post = POSTS[s.post]?.name ?? b(s.post, s.post);
       checks.push({ key: "entry", label: b("Live animals enter at a post with a veterinary quarantine", "الحيوانات الحية تدخل من منفذ فيه محجر بيطري"), state: "fail",
         detail: renderBi(msg("engine.entry.noQuarantine", { post: { text: post }, posts: { list: VET_POSTS.map((p) => ({ text: POSTS[p].name })) } })), docs: [] });
+    }
+  }
+  // 5d. an approval, permit or release only one body issues names that body as its issuer, or came from it on Sila
+  //     (audit DOP-08): one naming another issuer (a test lab, a broker's office, the importer) is flagged and back with
+  //     its sender for the body's own. One that names no issuer is left to the body's own release.
+  {
+    const permits = (Object.keys(ISSUED_ONLY_BY) as DocType[]).map((t) => docOf(st, s, t)).filter((d): d is Doc => !!d);
+    const said = permits.map((d) => {
+      const id = ISSUED_ONLY_BY[d.type]!, from = authority(st.orgs[d.submittedBy ?? ""]) === id, named = `${d.issuingBody?.en ?? ""}`.trim() || `${d.issuingBody?.ar ?? ""}`.trim();
+      return { d, id, ok: from || (!!named && namesBody(named, id)), named, stated: from || !!named };
+    }).filter((x) => x.stated);
+    if (said.length) {
+      const wrong = said.filter((x) => !x.ok);
+      checks.push({ key: CHECK.permitIssuer, label: b("Permits issued by the body that issues them", "الأذونات صادرة من الجهة التي تصدرها"), state: wrong.length ? "fail" : "pass",
+        detail: renderBi(msg("check.validity.pass", { certs: { list: (wrong.length ? wrong : said).map((x) => {
+          const doc = { docType: x.d.type }, number = { code: x.d.number ?? "" }, body = { text: bodyName(x.id) };
+          return { msg: x.ok ? msg("engine.permitIssuer.by", { doc, number, body }) : msg("engine.permitIssuer.other", { doc, number, named: { text: { en: x.named, ar: x.named } }, body }) };
+        }), join: "semi" } }), { st, s }),
+        docs: (wrong.length ? wrong : said).map((x) => x.d.id) });
     }
   }
   // 6. the documents say what the file declares: each line's code on the invoice, the packing list and the certificate
@@ -2903,7 +2922,8 @@ function blame(st: Pick<State, "docs">, s: Shipment, c: Check): DocType[] {
   if (c.key === "validity" || c.key === "certificate-goods" || c.key === "certificate-cover" || c.key === "analysis-batches") return c.docs.map((id) => st.docs[id]?.type).filter((t): t is DocType => !!t);
   // an inspection report or type-examination certificate that isn't for these goods, and food that runs out before it
   // lands: back to the sender, for the right paper or other goods
-  if (c.key === "inspection-report" || c.key === "gmark" || c.key === "type-approval" || c.key === "shelf-life") return c.docs.map((id) => st.docs[id]?.type).filter((t): t is DocType => !!t);
+  // (a permit naming another issuer than the body that issues it: back for the body's own, audit DOP-08)
+  if (c.key === "inspection-report" || c.key === "permit-issuer" || c.key === "gmark" || c.key === "type-approval" || c.key === "shelf-life") return c.docs.map((id) => st.docs[id]?.type).filter((t): t is DocType => !!t);
   // the documents that differ from what the file declares, or don't back its origin
   if (c.key === "declared" || c.key === "origin") return c.docs.map((id) => st.docs[id]?.type).filter((t): t is DocType => !!t);
   // the invoice states less than the goods were declared for export at
