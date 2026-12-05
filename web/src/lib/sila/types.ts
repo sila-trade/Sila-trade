@@ -425,6 +425,13 @@ export type Doc = {
   /** a bill of lading subject to a charter party: the charter party's date, as the bill states it ("freight payable as
    * per charter party dated ...", UCP 600 Art. 22 a) */
   charterParty?: string;
+  /** an uploaded bill of lading: shipped on board, or received for shipment, whose on-board notation then dates the
+   * shipment (UCP 600 Art. 20(a)(ii); audit DCT-03) */
+  boarding?: "shipped" | "received";
+  /** an uploaded bill of title: made out to order, or straight to the consignee it names (ISBP 821 E5, E6) */
+  madeOut?: "to_order" | "straight";
+  /** the freight as the transport document states it: prepaid, or collect at destination */
+  freight?: "prepaid" | "collect";
   flight?: string;
   plate?: string;
   container?: string;

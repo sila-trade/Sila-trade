@@ -3240,7 +3240,9 @@ export function readDocument(
   // a transport document, the sea waybill as much as the bills (catalog.ts TRANSPORT_ITEMS): its vessel and voyage on one by
   // sea (SEA_BILLS), its flight on an air waybill
   if (TRANSPORT_ITEMS.includes(type))
-    return { ...base, packages, grossKg: gross, consignee: flaws.includes("consignee") ? s.forwarder ?? s.exporter : s.importer, pol: leavesFrom(s), container: s.refs.container, plate: s.refs.plate, vessel: SEA_BILLS.includes(type) ? s.refs.vessel ?? VESSEL[s.id.length % VESSEL.length] : undefined, voyage: SEA_BILLS.includes(type) ? s.refs.voyage : undefined, flight: type === "AWB" ? s.refs.flight ?? "KU 382" : undefined, ...opts.extra };
+    return { ...base, packages, grossKg: gross, consignee: flaws.includes("consignee") ? s.forwarder ?? s.exporter : s.importer, pol: leavesFrom(s), container: s.refs.container, plate: s.refs.plate, vessel: SEA_BILLS.includes(type) ? s.refs.vessel ?? VESSEL[s.id.length % VESSEL.length] : undefined, voyage: SEA_BILLS.includes(type) ? s.refs.voyage : undefined, flight: type === "AWB" ? s.refs.flight ?? "KU 382" : undefined,
+      // (a bill of title under a credit or a collection, made out to order as those usually ask: audit DCT-03)
+      ...(TITLE_BILLS.includes(type) && throughBanks(s) ? { madeOut: "to_order" as const } : {}), ...opts.extra };
   switch (type) {
     case "INV": return { ...base, currency: s.currency, incoterm: s.incoterm, lines, total, packages, grossKg: gross, netKg: net, ...(s.payment === "lc" ? { creditRef: docNumber(s, "LC") } : {}), ...opts.extra };
     case "PL": return { ...base, lines: food, packages, grossKg: flaws.includes("weight") ? gross - 360 : gross, netKg: net, ...opts.extra };

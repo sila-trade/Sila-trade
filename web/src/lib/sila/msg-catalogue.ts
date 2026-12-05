@@ -2331,6 +2331,7 @@ export const MESSAGES = {
   "bankRules.againstTerms.orderShipper": { en: "made out to the shipper's order and endorsed", ar: "لأمر الشاحن ومظهَّراً" },
   "bankRules.againstTerms.15": { en: "{want}, as {ref} asks", ar: "{want}، كما يطلب {ref}", p: { want: "msg", ref: "code" } },
   "bankRules.againstTerms.16": { en: "{ref} asks for the {doc} {want}; the {doc} doesn't say whom it is made out to here", ar: "يطلب {ref} أن يكون {doc} {want}، ولا يذكر {doc} هنا لمن صدر", p: { ref: "code", doc: "docType", want: "msg" } },
+  "bankRules.orderUnstated": { en: "{ref} asks for the {doc} {want}; the {doc} doesn't say whether it is made out to order", ar: "يطلب {ref} أن يكون {doc} {want}، ولا يذكر {doc} هل صدر لأمر", p: { ref: "code", doc: "docType", want: "msg" } },
   "bankRules.againstTerms.17": { en: "{ref} asks for the {doc} {want}: the bank checks it", ar: "يطلب {ref} أن يكون {doc} {want}: ويتحقق البنك من ذلك", p: { ref: "code", doc: "docType", want: "msg" } },
   "bankRules.heldBy.1": { en: "Held by {h} for {exporter}", ar: "لدى {h} لحساب {exporter}", p: { h: "org", exporter: "org" } },
   "bankRules.heldBy.2": { en: "Held by {h} until it releases the documents to {importer}", ar: "لدى {h} حتى يفرج عن المستندات لـ{importer}", p: { h: "org", importer: "org" } },

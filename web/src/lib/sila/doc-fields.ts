@@ -1,7 +1,7 @@
 import type { Bi } from "../i18n";
 import type { Entered } from "./actions";
 import { financedBy } from "./bank";
-import { COUNTRY, DOC_GROUPS, GCC, incotermOf, issuesOriginals, POSTS } from "./catalog";
+import { COUNTRY, DOC_GROUPS, GCC, incotermOf, issuesOriginals, POSTS, TITLE_BILLS } from "./catalog";
 import { amendmentWaiting, asksBank } from "./engine";
 import { ENTRY_UI, originIssuerLabel } from "./entry-ui";
 import { formSeller, namesProducerWords, payBankLabels, presentationDaysWords } from "./entry-words";
@@ -9,6 +9,7 @@ import { afterImportField } from "./goods-words";
 import { BILL_UI } from "./bill-ui";
 import { BORDER_OF_ENTRY, craftField, orderIssuerField, SEA_BILL_FIELDS } from "./mode-words";
 import type { DocType, Mode, Payment, Shipment, State } from "./types";
+import { throughBanks } from "./types";
 
 // What each document states, one table (docs/build/FACTS-PLAN.md step 7, the owner, 18 November: "ensure that the
 // system around it works identically"). Each type's rows: the field, how the form asks it, when it shows, when signing
@@ -146,6 +147,20 @@ export function docFields(type: DocType): Row[] {
     if (SEA.includes(type)) add(text("vessel", ui(SEA_BILL_FIELDS.vessel), { ltr: true, start: () => "" }), text("voyage", ui(SEA_BILL_FIELDS.voyage), { ltr: true, start: () => "" }));
     // (bulk on a chartered vessel: the bill is subject to the charter party, of which date, UCP 600 Art. 22 a)
     if (type === "BL") add(day("charterParty", ui(ENTRY_UI.charterPartyDatedAsThe), { show: (c) => !!c.s?.bulk }));
+    // what an uploaded bill states of itself (audit DCT-03): shipped on board or received for shipment, a received one's
+    // on-board notation (its date is the date of shipment, UCP 600 Art. 20(a)(ii)), and a bill of title made out to
+    // order or straight (ISBP 821 E5, E6), which a credit or a collection turns on. An eBL states these in its own record.
+    if (SEA.includes(type) && type !== "EBL") add(
+      { key: "boarding", widget: "choice", label: ui(ENTRY_UI.shippedOrReceived), unpicked: ENTRY_UI.notStated, put: (v) => ({ boarding: (v || undefined) as Entered["boarding"] }),
+        options: () => [{ value: "shipped", label: ENTRY_UI.shippedOnBoard }, { value: "received", label: ENTRY_UI.receivedForShipment }] },
+      day("onBoard", ui(ENTRY_UI.onBoardNotationDated), { read: undefined, start: () => "",
+        need: (c) => (c.value.boarding === "received" ? b("A bill received for shipment is shipped on the day of its on-board notation: enter that date.", "سند الشحن المستلم برسم الشحن يُشحن في يوم تأشيرة الشحن على متن السفينة: أدخلوا ذلك التاريخ.") : undefined) }));
+    if (TITLE_BILLS.includes(type) && type !== "EBL") add(
+      { key: "madeOut", widget: "choice", label: ui(ENTRY_UI.toOrderOrStraight), unpicked: ENTRY_UI.notStated, put: (v) => ({ madeOut: (v || undefined) as Entered["madeOut"] }),
+        options: () => [{ value: "to_order", label: ENTRY_UI.toOrder }, { value: "straight", label: ENTRY_UI.straightToTheConsignee }],
+        need: (c) => (throughBanks({ payment: c.payment ?? c.s?.payment }) ? b("Say whether the bill is made out to order or straight to the consignee.", "حدّدوا هل سند الشحن صادر لأمر أم باسم المرسل إليه.") : undefined) });
+    add({ key: "freight", widget: "choice", label: ui(ENTRY_UI.freightAsStated), unpicked: ENTRY_UI.notStated, put: (v) => ({ freight: (v || undefined) as Entered["freight"] }),
+      options: () => [{ value: "prepaid", label: ENTRY_UI.freightPrepaid }, { value: "collect", label: ENTRY_UI.freightCollect }] });
     if (AIR.includes(type)) add(text("flight", () => craftField("air"), { ltr: true, start: () => "" }));
     if (ROAD.includes(type)) add(text("plate", ui(ENTRY_UI.truckPlate), { ltr: true, start: () => "" }));
     add({ key: "pol", widget: "port", label: ui(ENTRY_UI.loadedAt), read: "pol", start: () => "" },

@@ -15,6 +15,7 @@ import { AIR, badCode, bareLine, kindOf, STATES_AMOUNT, TRANSPORT, weighsOnly } 
 import { POSTS } from "@core/catalog";
 import type { Actor } from "@core/policy";
 import type { DocType, Line, Shipment, State } from "@core/types";
+import { throughBanks } from "@core/types";
 
 /** The seller's bank as the walks' suppliers state it (Bank of Ningbo), and an account in its plain form (not an IBAN). */
 export const SELLER_PAY = { payBank: "Bank of Ningbo, Trade Finance", payBic: "BKNBCN2NXXX", payAccount: "6222 0212 3456 7890" };
@@ -97,6 +98,8 @@ export function formFilled(st: State, s: Shipment, _a: Actor, type: DocType, par
   // the consignee the transport document names: under a credit or a collection, the bank's order or the shipper's
   // (a paper bill), else the importer
   if (TRANSPORT.includes(type) && e.consignee === undefined) e.consignee = s.payment === "lc" || s.payment === "cad" ? (s.billKind === "paper" ? s.exporter : s.bank ?? s.importer) : s.importer;
+  // (a bill of title under a credit or a collection says whether it is made out to order: to order, as those usually ask)
+  if ((type === "BL" || type === "FBL") && throughBanks(s) && !e.madeOut) e.madeOut = "to_order";
   // places are picked from the list: the file's own port of loading, and Kuwait's port or airport
   if ((TRANSPORT.includes(type) || type === "INSCERT" || type === "INSPOL") && e.pol?.trim() && !e.polCode) e.polCode = s.origin.locode ?? "CNNGB";
   if ((type === "INSCERT" || type === "INSPOL") && e.pod?.trim() && !e.podCode) e.podCode = POSTS[s.post]?.locode ?? (AIR.includes(type) ? "KWKWI" : "KWSWK");
