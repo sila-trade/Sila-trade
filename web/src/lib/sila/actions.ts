@@ -2840,6 +2840,14 @@ export function updateDates(st: State, a: Actor, shipId: string, setEtd?: string
   for (const it of s.checklist) if (it.addedBy === "rules") it.dueAt = ruleDueAt(it, s);
   // the credit's documents are due by its last day to present, which counts from the ship date
   applyCredit(st, s);
+  // the checks run again on the new dates, so every screen shows what they find now; one a declaration approved on the
+  // old dates now fails is told to the importer and its broker at once (audit HRD-08)
+  const failedBefore = new Set(s.checks.filter((c) => c.state === "fail").map((c) => c.key));
+  const backBefore = new Map(s.checklist.map((i) => [i.key, i.state === "needs_correction" ? i.reason?.en ?? "" : undefined]));
+  recheck(st, s);
+  // (a document the new dates send back is told to its sender, the importer and the broker, as any other: tellMisaligned)
+  tellMisaligned(st, s, a, backBefore);
+  const contradicted = isDeclared(s) ? s.checks.filter((c) => c.state === "fail" && !failedBefore.has(c.key)) : [];
   // each date moved: a day that has come reads in the past ("arrived 10 Nov", never "arrives 10 Nov" on the day the goods
   // came in; run K, 10 November), and a moved date says what it was ("arrived 15 Nov, not 5 Dec"; manual run 4, M56)
   const moved = (which: "ship" | "arrive", to: string | undefined, from: string | undefined): Ref[] => (to && from !== to
@@ -2848,6 +2856,8 @@ export function updateDates(st: State, a: Actor, shipId: string, setEtd?: string
   addEvent(s, now(), renderBi(msg("dates.history", { first: { key: was.etd || was.eta ? "no" : "yes" }, changes }), { st, s }), nameOf(st, a));
   // (the parties hear who moved them, as the file's history says: "By Formosa Pacific Container Line: arrived 15 Nov, not 5 Dec")
   tellParties(st, s, a.org, msg("dates.new.title", { file: { code: s.id } }), msg("dates.new.body", { by: { org: a.org }, changes }), "update");
+  if (contradicted.length) tellDeclarant(st, s, a.org, msg("notice.datesContradict.title", { file: { code: s.id } }),
+    msg("notice.datesContradict.body", { by: { org: a.org }, found: { list: contradicted.map((c) => ({ text: { en: noStop(c.detail.en), ar: noStop(c.detail.ar) } })), join: "semi" } }), "update");
   agenciesOnArrival(st, s, was.eta);
   audit(st, a, wsOf(st, a.org), renderBi(msg("dates.audit", { file: { code: s.id } })));
 }
