@@ -94,7 +94,11 @@ const SHIPPED: FatfLists = {
   callForAction: ["KP", "IR", "MM"],
   monitored: ["AO", "BO", "BA", "BG", "CM", "CI", "CD", "HT", "IQ", "KE", "KW", "LA", "LB", "MC", "NP", "PG", "SS", "SY", "VE", "VN", "VG", "YE"],
 };
-/** comprehensive embargo: the US Treasury's (OFAC) country programmes */
+/**
+ * Under a comprehensive embargo of the US Treasury's (OFAC) country programmes. It binds US persons, not a buyer in
+ * Kuwait (audit LWC-03): said as the US's, a risk the bank weighs. Where FATF also calls on every jurisdiction to apply
+ * countermeasures (Iran, North Korea), an account there fails, said as FATF's.
+ */
 export const EMBARGO: readonly string[] = ["CU", "IR", "KP"];
 let fatf: FatfLists = SHIPPED;
 /** The FATF lists the rules weigh countries by now. */
@@ -116,10 +120,12 @@ const countryName = (c: string) => COUNTRY[c] ?? b(c, c);
 // (a count of days after a preposition in Arabic: "قبل 12 يوماً")
 const daysAfter = (n: number): Bi => ({ en: countOf("day", n).en, ar: countOf("day", n, "of").ar });
 const RISK_TEXT: Record<CountryRisk, Bi> = {
-  embargo: b("under a comprehensive embargo", "تحت حظر شامل"),
+  embargo: b("under a US embargo (OFAC)", "تحت حظر أمريكي (مكتب مراقبة الأصول الأجنبية)"),
   callForAction: b("on FATF's list of high-risk jurisdictions", "على قائمة مجموعة العمل المالي للدول عالية المخاطر"),
   monitored: b("under FATF increased monitoring", "تحت المراقبة المعزّزة لمجموعة العمل المالي"),
 };
+/** A country's risk as said: FATF's call for action where it and a US embargo both stand, the stronger for a buyer in Kuwait. */
+const riskText = (c: string, r: CountryRisk): Bi => (r === "embargo" && fatf.callForAction.includes(c) ? RISK_TEXT.callForAction : RISK_TEXT[r]);
 
 /** IBAN lengths by country (SWIFT's IBAN registry), for the countries Sila's parties bank in most. */
 const IBAN_LENGTH: Record<string, number> = {
@@ -313,15 +319,17 @@ export function verdict(o?: Org): { fail: Bi[]; review: Bi[] } {
 /**
  * What can't be so in what a supplier gave, by the line it is about: a registration number not in its register's form;
  * an account number that fails its own digits or is SWIFT's example, a SWIFT code of a bank in another country than
- * the IBAN's, or an account in a country under a comprehensive embargo (no buyer in Kuwait may pay into it).
+ * the IBAN's, or an account in a country FATF calls countermeasures on and the US embargoes (no buyer in Kuwait pays into it).
  */
 export function givenProblems(o: Org): { registry?: Bi; bank?: Bi } {
   const g = o.kyb?.given;
   const registry = g?.registryNo ? registryProblem(g.registryNo, o.country) : undefined;
   const acct = g?.iban ? accountProblem(g.iban, o.country) : undefined;
   const at = g?.iban && !acct ? accountOf(g.iban, g.bank) : undefined;
-  const embargo = at?.country && countryRisk(at.country) === "embargo"
-    ? renderBi(msg("diligence.givenProblems.1", { country: { text: countryName(at.country) }, embargo: { text: RISK_TEXT.embargo } })) : undefined;
+  // (an account in a country FATF calls countermeasures on and the US embargoes: no buyer in Kuwait pays into it. One under
+  // a US embargo alone is a risk the bank weighs: riskOf, audit LWC-03)
+  const embargo = at?.country && countryRisk(at.country) === "embargo" && fatf.callForAction.includes(at.country)
+    ? renderBi(msg("diligence.givenProblems.1", { country: { text: countryName(at.country) }, embargo: { text: riskText(at.country, "embargo") } })) : undefined;
   const bank = acct ?? at?.problem ?? embargo;
   return { ...(registry ? { registry } : {}), ...(bank ? { bank } : {}) };
 }
@@ -372,14 +380,21 @@ export function riskOf(o?: Org): { risk: Risk; level: DdLevel; factors: Factor[]
   }
   // the company's own country
   const cr = countryRisk(o.country);
-  if (cr) f.push({ risk: cr === "monitored" ? "medium" : "high", on: "country", text: renderBi(msg("diligence.risk", { on: { key: "country" }, country: { text: countryName(o.country) }, risk: { text: RISK_TEXT[cr] } })) });
+  if (cr) f.push({ risk: cr === "monitored" ? "medium" : "high", on: "country", text: renderBi(msg("diligence.risk", { on: { key: "country" }, country: { text: countryName(o.country) }, risk: { text: riskText(o.country ?? "", cr) } })) });
   // the bank account on its record
   const acct = o.kyb && o.kyb.checks.bank.state !== "missing" ? iban(o.kyb.checks.bank.source.en) : undefined;
   if (acct && !acct.valid) f.push({ risk: "medium", on: "bank", text: renderBi(msg("diligence.riskOf.3", { iban: { code: `${acct.iban}` } })) });
   else if (acct) {
     const ar = countryRisk(acct.country);
-    if (ar) f.push({ risk: ar === "monitored" ? "medium" : "high", on: "bank", text: renderBi(msg("diligence.risk", { on: { key: "bank" }, country: { text: countryName(acct.country) }, risk: { text: RISK_TEXT[ar] } })) });
+    if (ar) f.push({ risk: ar === "monitored" ? "medium" : "high", on: "bank", text: renderBi(msg("diligence.risk", { on: { key: "bank" }, country: { text: countryName(acct.country) }, risk: { text: riskText(acct.country!, ar) } })) });
     else if (o.country && acct.country !== o.country) f.push({ risk: "medium", on: "bank", text: renderBi(msg("diligence.riskOf.4", { country: { text: countryName(acct.country) } })) });
+  }
+  // the account it gave, where its record holds none at risk and it doesn't fail on its own (givenProblems): by its IBAN,
+  // or the SWIFT code beside it. An account under a US embargo alone is said here (audit LWC-03)
+  const g = o.kyb?.given;
+  if (g?.iban && !f.some((x) => x.on === "bank") && !givenProblems(o).bank) {
+    const at = accountOf(g.iban, g.bank), gr = at.country && !at.problem ? countryRisk(at.country) : undefined;
+    if (gr) f.push({ risk: gr === "monitored" ? "medium" : "high", on: "bank", text: renderBi(msg("diligence.risk", { on: { key: "bank" }, country: { text: countryName(at.country!) }, risk: { text: riskText(at.country!, gr) } })) });
   }
   // politically exposed people
   const pep = check(o, "pep");
@@ -397,7 +412,7 @@ export function riskOf(o?: Org): { risk: Risk; level: DdLevel; factors: Factor[]
   else if (relevant(own)) f.push({ risk: "high", on: "ownership", text: b("A parent company is on a sanctions list", "شركة أم في قائمة عقوبات") });
   for (const c of new Set(own?.countries ?? [])) {
     const r = countryRisk(c);
-    if (r) f.push({ risk: r === "monitored" ? "medium" : "high", on: "ownership", text: renderBi(msg("diligence.risk", { on: { key: "parent" }, country: { text: countryName(c) }, risk: { text: RISK_TEXT[r] } })) });
+    if (r) f.push({ risk: r === "monitored" ? "medium" : "high", on: "ownership", text: renderBi(msg("diligence.risk", { on: { key: "parent" }, country: { text: countryName(c) }, risk: { text: riskText(c, r) } })) });
   }
   // the contact domain
   const dom = check(o, "domain");
