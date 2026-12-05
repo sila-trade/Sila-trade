@@ -166,6 +166,16 @@ export const MESSAGES = {
     en: "{doc} valid to {until}", ar: "{doc} {doc, select, f {سارية} other {ساري}} حتى {until}", p: { doc: "doc", until: "date" },
     note: "Named as the file names the document (an agency's approval by its own row, M55); the Arabic agrees with the name (a document's value chooses f when its name is feminine).",
   },
+  "check.validity.term": {
+    en: "{doc} valid to {until}, three years from its issue", ar: "{doc} {doc, select, f {سارية} other {ساري}} حتى {until}، ثلاث سنوات من تاريخ الإصدار", p: { doc: "doc", until: "date" },
+    note: "A type approval that states no expiry of its own: valid three years from its issue (CITRA Decision 153/2021, engine.ts validTo; audit DOP-07).",
+  },
+  "check.validity.undated": {
+    en: "{doc} gives no expiry date: whether it is in force when the goods arrive isn't known",
+    ar: "{doc} {doc, select, f {لا تذكر} other {لا يذكر}} تاريخ انتهاء: لا يُعرف إن {doc, select, f {كانت سارية} other {كان سارياً}} عند وصول البضاعة",
+    p: { doc: "doc" },
+    note: "A certificate whose validity is printed on it (engine.ts EXPIRING), sent without its expiry: flagged, never said to be in force (audit DOP-07).",
+  },
   "check.doc": {
     en: "{doc}", ar: "{doc}", p: { doc: "doc" },
     note: "A document by its name and number, where nothing more is to be said of it.",

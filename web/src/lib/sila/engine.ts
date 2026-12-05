@@ -34,6 +34,19 @@ export const hash = demoHash;
 
 export const DAY = 86_400_000;
 export const addDays = (iso: string, days: number) => new Date(new Date(iso).getTime() + days * DAY).toISOString();
+/** The same day `years` years on. */
+const addYears = (iso: string, years: number) => { const d = new Date(iso); d.setUTCFullYear(d.getUTCFullYear() + years); return d.toISOString(); };
+/**
+ * The certificates whose validity is printed on them, so one given without its expiry is a gap, not a certificate that
+ * never runs out (audit DOP-07): the Gulf type-examination certificate (GSO guidance for the low-voltage regulation,
+ * §1.4: it shows its dates of issue and expiry) and CITRA's type approval. (PAAF's import permit: whether it always
+ * states an expiry isn't confirmed from PAAF's own text yet, so one without is taken as it is.)
+ */
+export const EXPIRING: DocType[] = ["GTEC", "TYPE"];
+/** The day a certificate is valid to: the expiry it states, else a type approval's three years from its issue (CITRA
+ * Decision 153/2021, Art. 11: valid three years for every unit of the approved type). */
+export const validTo = (d: Pick<Doc, "type" | "validUntil" | "date">): string | undefined =>
+  d.validUntil ?? (d.type === "TYPE" && d.date ? addYears(d.date, 3) : undefined);
 
 // ------------------------------------------------------------------ checklist
 
@@ -1753,21 +1766,25 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
   // 5. no paper issued for one consignment is on another file
   checks.push(reuseCheck(st, s));
   // 5b. every certificate on the file in force when the goods arrive (through its last day), or today while the arrival
-  //     isn't known: one that has run out is no certificate for these goods
+  //     isn't known: one that has run out is no certificate for these goods. One whose validity is printed on it but
+  //     wasn't given is flagged, never passed unseen (audit DOP-07)
   {
-    const certs = s.checklist.filter((i) => i.doc && !isAsk(i) && entryKind(i.type) === "certificate").map((i) => st.docs[i.doc!]).filter((d): d is Doc => !!d?.validUntil);
-    if (certs.length) {
+    const held = s.checklist.filter((i) => i.doc && !isAsk(i) && entryKind(i.type) === "certificate").map((i) => st.docs[i.doc!]).filter((d): d is Doc => !!d);
+    const certs = held.filter((d) => !!validTo(d)), undated = held.filter((d) => !validTo(d) && EXPIRING.includes(d.type));
+    if (certs.length || undated.length) {
       const by = kwDay(s.eta ?? clock());
-      const out = certs.filter((d) => kwDay(d.validUntil!) < by);
-      const ran = (d: Doc) => kwDay(d.validUntil!) < kwDay(clock());
-      const said = { st, s };
-      checks.push({ key: "validity", label: b("Certificates in force on arrival", "الشهادات سارية عند الوصول"), state: out.length ? "fail" : "pass",
+      const out = certs.filter((d) => kwDay(validTo(d)!) < by);
+      const ran = (d: Doc) => kwDay(validTo(d)!) < kwDay(clock());
+      const said = { st, s }, doc = (d: Doc) => ({ doc: d.id, short: true as const, numbered: true as const });
+      const unsaid = undated.map((d) => ({ msg: msg("check.validity.undated", { doc: doc(d) }) }));
+      checks.push({ key: "validity", label: b("Certificates in force on arrival", "الشهادات سارية عند الوصول"), state: out.length ? "fail" : undated.length ? "warn" : "pass",
         // each by name and date, as the one that runs out is: never a count, as the check is the file's and a viewer's
         // list names only the certificates released to it
         detail: out.length
-          ? renderBi(msg("check.validity.pass", { certs: { list: out.map((d) => ({ msg: msg("check.validity.out", { doc: { doc: d.id, short: true, numbered: true }, ran: { key: ran(d) ? "yes" : "no" }, until: { date: d.validUntil } }) })), join: "semi" } }), said)
-          : renderBi(msg("check.validity.pass", { certs: { list: certs.map((d) => ({ msg: msg("check.validity.one", { doc: { doc: d.id, short: true, numbered: true }, until: { date: d.validUntil } }) })), join: "semi" } }), said),
-        docs: (out.length ? out : certs).map((d) => d.id) });
+          ? renderBi(msg("check.validity.pass", { certs: { list: [...out.map((d) => ({ msg: msg("check.validity.out", { doc: doc(d), ran: { key: ran(d) ? "yes" : "no" }, until: { date: validTo(d) } }) })), ...unsaid], join: "semi" } }), said)
+          : renderBi(msg("check.validity.pass", { certs: { list: [...certs.map((d) => ({ msg: d.validUntil ? msg("check.validity.one", { doc: doc(d), until: { date: d.validUntil } })
+            : msg("check.validity.term", { doc: doc(d), until: { date: validTo(d) } }) })), ...unsaid], join: "semi" } }), said),
+        docs: [...(out.length ? out : certs), ...undated].map((d) => d.id) });
     }
   }
   // 5c. a health certificate is for these goods: the batches it names are the packing list's, and it was issued before
@@ -1937,11 +1954,12 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
       const unnamed = !!g.covers?.models?.length && list2.some((l) => !l.model);
       const lapsed = !!g.validUntil && kwDay(g.validUntil) < kwDay(s.eta ?? clock());
       const doc = { doc: g.id, short: true as const, numbered: true as const }, said = { st, s };
-      checks.push({ key: "gmark", label: b("Type-examination certificate for the models, in force on arrival", "شهادة فحص النوع للطرازات، سارية عند الوصول"), state: lapsed || missing.length ? "fail" : unnamed ? "warn" : "pass",
+      // (one that gives no expiry is never said to be in force: audit DOP-07)
+      checks.push({ key: "gmark", label: b("Type-examination certificate for the models, in force on arrival", "شهادة فحص النوع للطرازات، سارية عند الوصول"), state: lapsed || missing.length ? "fail" : unnamed || !g.validUntil ? "warn" : "pass",
         detail: renderBi(lapsed ? msg("check.validity.out", { doc, ran: { key: kwDay(g.validUntil!) < kwDay(clock()) ? "yes" : "no" }, until: { date: g.validUntil } })
           : missing.length ? msg("check.models.missing", { doc, models: { list: missing.map((m) => ({ code: m })), join: "bare" } })
             : unnamed ? msg("check.models.unnamed", { doc, models: { list: g.covers!.models!.map((m) => ({ code: m })), join: "bare" } })
-            : g.validUntil ? msg("check.validity.one", { doc, until: { date: g.validUntil } }) : msg("check.doc", { doc }), said),
+            : g.validUntil ? msg("check.validity.one", { doc, until: { date: g.validUntil } }) : msg("check.validity.undated", { doc }), said),
         docs: [g.id] });
     }
   }

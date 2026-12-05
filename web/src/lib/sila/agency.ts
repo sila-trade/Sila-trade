@@ -499,6 +499,8 @@ function paiChecks(st: State, s: Shipment, o: Org): AgencyCheck[] {
       ...(!g ? { state: "pending" as const, detail: waiting(certName) }
         : lapsed ? { state: "fail" as const, detail: spelled(renderBi(msg("agencyRules.runsOut", { fem: { key: arFem(DOC.GTEC.name.ar) ? "yes" : "no" }, number: { code: `${g.number}` }, until: { date: g.validUntil! } }))) }
           : gMissing.length ? { state: "fail" as const, detail: spelled(renderBi(msg("agencyRules.modelsNotCoveredShort", { models: { list: gMissing.map((x) => ({ code: x })), join: "bare" } }))) }
+            // (one that gives no expiry is never said to be in force: audit DOP-07)
+            : !g.validUntil ? { state: "warn" as const, detail: spelled(renderBi(msg("check.validity.undated", { doc: { doc: g.id, numbered: true } }), { st, s })) }
             : { state: "pass" as const, detail: spelled(renderBi(msg("agencyRules.gmarkPass", { number: { code: `${g.number}` }, hasBody: { key: g.issuingBody ? "yes" : "no" }, body: { text: g.issuingBody ?? { en: "", ar: "" } }, until: { date: g.validUntil } }))) }) });
   }
   // inspected before the goods left
