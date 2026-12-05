@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { CommandName } from "@core/actions";
 import { AGENCY_PATHS, BANK_ACTS, COLLECTIONS, DISPOSALS, DOC_TYPES, DUTY_BASES, ENTERED_LIMITS as L, ENTERED_MAX as M, FINANCING, GOODS_KINDS, LAYERS, LINE_MAX, MILESTONES, MODES, ORIGIN_GROUPS, OUTCOMES, PAYMENT_KINDS, PERMS, RULE_OWNERS, SHORTS, WORKSPACES, type Ws } from "@core/types";
-import { DECLARED } from "./rows";
+import { DECLARED, UNRELEASED } from "./rows";
 import type { Need } from "./slice";
 import { OPERATOR } from "@core/gov";
 import { researchIds, type ResearchRecord } from "@core/regulation/research";
@@ -381,7 +381,7 @@ export const TYPED = {
   setOwnEmail: spec(t(email), () => ({}), { system: true }),
   // the files still being prepared that list the company papers as shipment documents, from before they were the account's
   papersToAccounts: spec(t(), () => ({ filesWhere: [{ where: `decl_state not in ${DECLARED} and not cancelled and data->'checklist' @> '[{"fromPapers": true}]'`, params: [] }] }), { system: true }),
-  recheckFiles: spec(t(), () => ({ filesWhere: [{ where: "not cancelled and decl_state <> 'released' and data->'declaration'->'release' is null", params: [] }] }), { system: true }),
+  recheckFiles: spec(t(), () => ({ filesWhere: [{ where: UNRELEASED, params: [] }] }), { system: true }),
   // a new version of Kuwait's tariff active: the files not yet declared take it (actions.ts retariffFiles)
   retariffFiles: spec(t(), () => ({ filesWhere: [{ where: `not cancelled and decl_state not in ${DECLARED}`, params: [] }] }), { system: true }),
   changeEmail: spec(t(id, email), (a) => ({ orgs: [a[0] as string], mandatesOf: [a[0] as string], filesWhere: [{ where: "$1 = any(parties) and not cancelled", params: [a[0]] }] }), { ws: ["trade", "broker"] }),
@@ -536,17 +536,18 @@ export const TYPED = {
   // its own decision gives, so the ones already there are loaded to be left out
   loadResearch: spec(t(z.object({ records: z.array(researchRecord).min(1).max(2000) }).strict()),
     (a) => ({ regChanges: researchIds((a[0] as { records: ResearchRecord[] }).records) }), { ws: ["admin"] }),
-  // a body's ban from its circular, recorded by Sila's reviewer: every open file reads it, so every one is loaded
+  // a body's ban from its circular, recorded by Sila's reviewer: every file whose goods aren't released reads it, declared
+  // or not (a ban after the approval holds the filing and the release: audit HRD-03), so every one is loaded
   publishBan: spec(t(z.object({
     body: id, ref: text(80), issued: iso, url: z.string().url().max(500).optional(), change: id.optional(), product: bi, hazard: bi,
     hs: z.array(z.string().regex(/^(\d{2}|\d{4}|\d{6}|\d{8}|\d{10}|\d{12})$/)).min(1).max(100), countries: z.array(z.string().length(2)).max(250),
     action: z.enum(["ban", "test"]).optional(),
     issuer: id.optional(), instrument: text(120).optional(), regions: z.array(bi).max(500).optional(), except: bi.optional(),
     exceptOn: z.array(z.string().regex(/^(\d{2}|\d{4}|\d{6}|\d{8}|\d{10}|\d{12})$/)).max(100).optional(), conditions: bi.optional(),
-  }).strict()), (a) => ({ ...((a[0] as { change?: string }).change ? { regChanges: [(a[0] as { change: string }).change] } : {}), filesWhere: [{ where: `not cancelled and decl_state not in ${DECLARED}`, params: [] }] }), { ws: ["admin"] }),
-  // the body's circular lifting its measure, recorded by Sila's reviewer: every open file it can be on is loaded
+  }).strict()), (a) => ({ ...((a[0] as { change?: string }).change ? { regChanges: [(a[0] as { change: string }).change] } : {}), filesWhere: [{ where: UNRELEASED, params: [] }] }), { ws: ["admin"] }),
+  // the body's circular lifting its measure, recorded by Sila's reviewer: every file it can be on, its goods not released, is loaded
   liftBan: spec(t(z.object({ body: id, lifts: z.array(text(80)).min(1).max(20), ref: text(80), issued: iso, url: z.string().url().max(500).optional(), change: id.optional() }).strict()),
-    (a) => ({ ...((a[0] as { change?: string }).change ? { regChanges: [(a[0] as { change: string }).change] } : {}), filesWhere: [{ where: `not cancelled and decl_state not in ${DECLARED}`, params: [] }] }), { ws: ["admin"] }),
+    (a) => ({ ...((a[0] as { change?: string }).change ? { regChanges: [(a[0] as { change: string }).change] } : {}), filesWhere: [{ where: UNRELEASED, params: [] }] }), { ws: ["admin"] }),
 } satisfies Partial<Record<CommandName, unknown>>;
 export const REGISTRY: Partial<Record<CommandName, Spec>> = TYPED;
 

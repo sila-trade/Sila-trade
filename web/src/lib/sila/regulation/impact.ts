@@ -2,7 +2,7 @@ import { msg, renderBi } from "../msg";
 import type { Bi } from "../../i18n";
 import { COUNTRY } from "../catalog";
 import { ISO_COUNTRIES } from "../countries";
-import { isDeclared } from "../engine";
+import { isReleased } from "../engine";
 import { codeName, dotted, lineOf, linesUnder, type KwLine } from "../tariff";
 import type { Shipment, State } from "../types";
 import { REQUIREMENTS } from "./requirements";
@@ -113,9 +113,13 @@ function nameOf(code: string): Bi {
   return code.length === 12 && l ? l.desc : l ? l.heading : b(dotted(code), dotted(code));
 }
 
-/** The files a set of codes and countries reaches: open, not yet declared, with a goods line under a code from one of the countries. */
+/**
+ * The files a set of codes and countries reaches: not cancelled and not yet released, declared or not (a ban published
+ * after the declaration is approved or filed still catches goods not yet released: audit HRD-03), with a goods line
+ * under a code from one of the countries.
+ */
 export function filesUnder(st: Pick<State, "shipments">, codes: string[], countries: string[]): Shipment[] {
-  return st.shipments.filter((s) => !isCancelled(s) && !isDeclared(s)
+  return st.shipments.filter((s) => !isCancelled(s) && !isReleased(s)
     && s.lines.some((l) => codes.some((c) => l.hs.replace(/\D/g, "").startsWith(c)) && (!countries.length || countries.includes(l.origin || s.origin.country))));
 }
 

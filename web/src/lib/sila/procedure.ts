@@ -1,4 +1,4 @@
-import { flagsOnFile } from "./open";
+import { banHolding, flagsOnFile } from "./open";
 import type { Bi } from "../i18n";
 import { finalFor, outcomeName } from "./agency";
 import { againstTerms, docsWithBank, heldForAdvance, heldForCredit, heldForProforma } from "./bank";
@@ -407,6 +407,9 @@ export function fileBlockers(st: St, s: Shipment, a: Actor, number: string): Blo
   if (a.org !== s.broker) return [...out, blocker("not_the_broker", "Only the file's broker records its filing", "لا يسجّل تقديم البيان إلا مخلّص الملف")];
   // the appointment counts when the declaration was approved under it: one that lapses before MicroClear's number is
   // keyed in doesn't undo the approval
+  // a full ban on the goods published after the approval: the filing waits until the body lifts it, said first (audit HRD-03)
+  const ban = banHolding(st, s);
+  if (ban) out.push({ ...blocker("plain_error", ban.detail.en, ban.detail.ar), check: ban.key });
   out.push(...beforeGoods(s), ...ownedByBank(st, s));
   if (beingPrepared(s)) out.push(blocker("not_approved", "The licensed broker approves the declaration first", "يعتمد المخلّص المرخّص البيان أولاً"));
   else if (declStage(s) !== "approved") out.push(blocker("already_filed", "The filing is already recorded", "تقديم البيان مسجّل بالفعل"));

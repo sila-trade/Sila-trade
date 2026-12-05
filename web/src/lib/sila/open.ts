@@ -55,6 +55,11 @@ export function flagsOnFile(st: Pick<State, "docs">, s: Pick<Shipment, "checks" 
   return out;
 }
 
+/** The full ban on the file's goods that holds it, if one does (the first such finding): it holds the approval, the
+ * filing and the release mark alike until the body that imposed it lifts it (audit HRD-03). */
+export const banHolding = (st: Pick<State, "docs">, s: Pick<Shipment, "checks" | "checklist" | "importer" | "declaration">): Check | undefined =>
+  flagsOnFile(st, s).find((f) => f.holds)?.check;
+
 /** What a company settles of them. */
 export const flagsFor = (st: Pick<State, "docs">, s: Pick<Shipment, "checks" | "checklist" | "importer" | "declaration">, org: string) =>
   flagsOnFile(st, s).filter((f) => f.settles === org);

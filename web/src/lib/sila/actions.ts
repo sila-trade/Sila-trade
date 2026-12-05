@@ -40,7 +40,7 @@ import { originalsFor, originalsOwed, originalsSentBy, originalsWhat, originalsW
 import type { Request, DutyBasis, AgencyPath, BankActKind, Financing, BankSet, BlForm, ClearanceBy, Disposal, DdCheck, DdKey, KybGiven, BlKind, ChecklistItem, Doc, DocFile, DocType, Ebl, EblElsewhere, EblStep, Goods, Org, KybCheck, KybKey, Line, Measure, Message, Mode, Notice, OtherPlatformParty, Outcome, Perm, Question, PaperFinding, Payment, Person, RegChange, Rule, SanctionMatch, Shipment, State, Verification, Ws, Collection, CollectionInstruction, Short, UnpaidInstruction, OrderTerms } from "./types";
 import { fileLine, fileTitle, readyTitle } from "./titles";
 import { countOf, counted, fragment, isMessage, type Msg, type MsgCtx, msg, type Ref, type RefOf, renderBi, type Words, wordsOf, edged } from "./msg";
-import { flagsFor } from "./open";
+import { banHolding, flagsFor } from "./open";
 import { flagTitle } from "./flag-words";
 import { amendmentAsked, brokerAskOpen, brokerRequest, sentBack } from "./rows";
 import { wentAheadAudience, wentAheadSaid } from "./went-ahead";
@@ -6577,6 +6577,9 @@ export function recordFiled(st: State, a: Actor, shipId: string, number: string,
  */
 export function recordRelease(st: State, a: Actor, shipId: string, d: { on?: string; ref?: string } = {}) {
   const s = ship(st, shipId);
+  // a full ban on the goods published after the filing: never marked released while it stands (audit HRD-03)
+  const ban = banHolding(st, s);
+  need(!ban, "plain_error", ban?.detail.en ?? "", ban?.detail.ar ?? "");
   needSaid(releaseDue(st, a, s), "not_now", msg("refuse.releaseFiled"));
   need(hasArrived(s), "not_arrived", "The goods haven't arrived yet: customs releases them once they have. If they came early, change the arrival date first", "لم تصل البضاعة بعد، والجمارك تفرج عنها بعد وصولها. وإن وصلت مبكراً فعدّلوا موعد الوصول أولاً");
   const t = now(), ref = d.ref?.trim().toUpperCase();
