@@ -2,6 +2,7 @@ import { incotermOf, insuranceInPrice, sellerCarries, termsOf } from "./catalog"
 import { docOf, shippedInvoice } from "./engine";
 import { atRates, hasRate, toKwd } from "./tariff";
 import { declRates } from "./stage";
+import { minorUnits } from "../format";
 import type { Doc, Shipment, State } from "./types";
 
 // The value customs charges duty on: the price on the supplier's invoice, plus what the price leaves out of the cost of
@@ -69,7 +70,8 @@ function customsValueNow(st: Pick<State, "docs"> & Partial<Pick<State, "papers">
   // invoices in more than one currency (each line keeps its own: docOf), each currency's sum converted at its own rate
   const sums = new Map<string, number>();
   if (inv && inv.total === undefined) for (const l of inv.lines ?? []) { const c = l.currency?.trim().toUpperCase() || cur(inv); sums.set(c, (sums.get(c) ?? 0) + (l.value || 0)); }
-  const byCurrency = sums.size > 1 ? [...sums].map(([currency, sum]) => ({ currency, amount: Math.round(sum * 100) / 100 })) : undefined;
+  // (each sum to its currency's own smallest unit: the fils of a dinar line are kept, audit DAT-14)
+  const byCurrency = sums.size > 1 ? [...sums].map(([currency, sum]) => ({ currency, amount: Math.round(sum * 10 ** minorUnits(currency)) / 10 ** minorUnits(currency) })) : undefined;
   const invoice = !inv ? undefined : byCurrency ? { kwd: round3(byCurrency.reduce((n, x) => n + kwdOf(x.amount, x.currency), 0)), amount, currency: cur(inv), doc: inv, byCurrency }
     : { kwd: kwdOf(amount, cur(inv)), amount, currency: cur(inv), doc: inv };
   const part = (included: boolean, d: Doc | undefined, figure: number | undefined, owed: boolean): ValuePart => {
