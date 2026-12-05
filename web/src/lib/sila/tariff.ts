@@ -969,6 +969,19 @@ export function setRates(kwd: Record<string, number>, asOf?: { date: string; sou
 const table = () => (fxAsOf || !fabricating() ? KWD : { ...DEMO_RATES, ...KWD });
 /** The day and source of the rates in use; none while there is no table (the demo's round figures aside). */
 export const ratesAsOf = () => fxAsOf;
+/** The rate table a declaration was approved or filed at, kept on it: its sheet converts as on that day, whatever table
+ * is newest when it is read (audit DAT-06; customs converts at the rate of the day the declaration is registered). */
+export type KeptRates = { kwd: Record<string, number>; date: string; source: string };
+/** The table in use, to keep; none without the bank's table (nothing is kept from the demo's round figures). */
+export const keepRates = (): KeptRates | undefined =>
+  fxAsOf ? { kwd: Object.fromEntries(Object.entries(KWD).filter(([c]) => c !== HOME.currency.code)), date: fxAsOf.date, source: fxAsOf.source } : undefined;
+/** Work out something at a kept table (the one in use where none was kept), then put the one in use back. */
+export function atRates<T>(r: KeptRates | undefined, fn: () => T): T {
+  if (!r) return fn();
+  const was = { KWD, fxAsOf };
+  KWD = { ...r.kwd, [HOME.currency.code]: 1 }; fxAsOf = { date: r.date, source: r.source };
+  try { return fn(); } finally { KWD = was.KWD; fxAsOf = was.fxAsOf; }
+}
 /** Whether there is a rate for a currency: nothing is estimated or compared at a guessed one. */
 export const hasRate = (currency?: string) => !!currency && table()[currency.trim().toUpperCase()] !== undefined;
 /** An amount in dinars; NaN in a currency without a rate. */

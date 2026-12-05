@@ -1,6 +1,7 @@
 import { incotermOf, insuranceInPrice, sellerCarries, termsOf } from "./catalog";
 import { docOf, shippedInvoice } from "./engine";
-import { hasRate, toKwd } from "./tariff";
+import { atRates, hasRate, toKwd } from "./tariff";
+import { declRates } from "./stage";
 import type { Doc, Shipment, State } from "./types";
 
 // The value customs charges duty on: the price on the supplier's invoice, plus what the price leaves out of the cost of
@@ -53,7 +54,7 @@ const round3 = (n: number) => Math.round(n * 1000) / 1000;
 const latest = (st: Pick<State, "docs"> & Partial<Pick<State, "papers">>, s: Shipment, type: Doc["type"]) =>
   docOf(st, s, type) ?? s.docs.map((id) => st.docs[id]).filter((d): d is Doc => d?.type === type).sort((a, b) => b.at.localeCompare(a.at))[0];
 
-export function customsValue(st: Pick<State, "docs"> & Partial<Pick<State, "papers">>, s: Shipment): CustomsValue {
+function customsValueNow(st: Pick<State, "docs"> & Partial<Pick<State, "papers">>, s: Shipment): CustomsValue {
   // (of an invoice shipped in partial shipments, the part this file carries: the goods imported are what customs values)
   const inv = shippedInvoice(st, s);
   const rule = incotermOf(inv?.incoterm).rule || incotermOf(s.incoterm).rule;
@@ -102,3 +103,5 @@ export const valueRestsOn = (st: Pick<State, "docs"> & Partial<Pick<State, "pape
   const v = customsValue(st, s);
   return [v.freight.doc, v.insurance.doc].filter((d): d is Doc => !!d);
 };
+/** (at the rates kept on the declaration, once approved: audit DAT-06) */
+export const customsValue = (st: Pick<State, "docs"> & Partial<Pick<State, "papers">>, s: Shipment): CustomsValue => atRates(declRates(s), () => customsValueNow(st, s));

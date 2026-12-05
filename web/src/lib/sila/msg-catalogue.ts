@@ -3665,7 +3665,7 @@ export const MESSAGES = {
   "filing.sheetRows.2": { en: "({source}, {date})", ar: "({source}، {date})", p: { source: "text", date: "date" } },
   "filing.rateOf": { en: "{cur}{rated, select, yes { · 1 {cur} = {rate} {home}} no { · no exchange rate loaded} other {}}", ar: "{cur}{rated, select, yes { · 1 {cur} = {rate} {home}} no { · لم يُحمَّل سعر الصرف} other {}}", p: { cur: "code", rated: "key", rate: "code", home: "text" },
     note: "A currency the invoice is in, at the rate customs converts it by (rated), with no rate loaded (no), or the home currency itself (home)." },
-  "filing.rateSource": { en: "{rates}{fx, select, yes { {source}} other { (indicative)}}", ar: "{rates}{fx, select, yes { {source}} other { (تقريبي)}}", p: { rates: "list", fx: "key", source: "text" } },
+  "filing.rateSource": { en: "{rates}{fx, select, yes { {source}{kept, select, yes {} other {: today's rate, kept once the declaration is approved}}} other { (indicative)}}", ar: "{rates}{fx, select, yes { {source}{kept, select, yes {} other {: سعر اليوم، ويُثبَّت عند اعتماد البيان}}} other { (تقريبي)}}", p: { rates: "list", fx: "key", source: "text", kept: "key" } },
   "filing.sheetRows.3": { en: "certificate {cert}", ar: "الشهادة {cert}", p: { cert: "code" } },
   // a number of packages and their kind, as the packing list gives it: the count said by the catalogue, the kind after it
   // (manual run 29: "1 cartons", "1 كراتين")

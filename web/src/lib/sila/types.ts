@@ -682,6 +682,8 @@ export type Declaration = {
   approvedAt?: string;
   tempNo?: string;
   filedAt?: string;
+  /** the exchange rates the declaration was approved, then filed, at (tariff.ts keepRates): its sheet converts at them */
+  rates?: import("./tariff").KeptRates;
   finalNo?: string;
   outcome?: Bi;
   auditedAt?: string;

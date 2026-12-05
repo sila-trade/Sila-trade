@@ -7,7 +7,7 @@ import { type Bi, listBi, lowerFirst, arFem, arFor, noStop, side, termsIn, upper
 import { issuesOriginals, CONSIGNMENT_NOTES, customsAt, itemsNamed, ruleName, nthOf, openingPlace, termsWords, originGroup, isBill, billRow, transportRow, transportRowType, transportDocType, LADING_DOCS, CARRIAGE_TYPES, againName, AGENT_NAME, BILL_KINDS, WAYBILLS, COUNTRY, DOC, DOC_GROUPS, billOn, docAs, docNamed, docOn, FROM_ABROAD, hasAgent, incotermOf, PAPER_TYPES, papersFor, PAYMENTS, POSTS, readField, RULES, sellerCarries, TRANSPORT_ITEMS, paymentOf, givesSailing, billType } from "./catalog";
 import { INCOTERM_RULES } from "./incoterms";
 import { addDays, addEvent, measureBody, agentAtOpening, agentIs, agentPartOf, agentRoleOf, arrivalCome, barredOrigin, blComplete, blDraft, buildChecklist, canonRule, codesAt, containerList, creditBank, creditDoc, datesInOrder, DAY, docOf, dueAt, exemptible, fileCodeAt, fileParties, forwarderAsks, goodsBySupplier, goodsCallFor, goodsOf, goodToAdd, handable, hasArrived, inParts, invoiceCurrency, isActionable, isAsk, isClosed, isDeclared, isDone, isOpen, isReleased, itemFor, linesAnswering, kybNeed, land, namedParties, nameItems, openedSinceAsked, orderOf, originalsHow, owedBy, owedFrom, ownerOf, packingKept, packingListOwed, paperOf, partDocs, partiesOf, partLabel, postNotice, priceDecision, readDocument, recarry, recheck, RELEASED_BY, reorigin, repack, repay, rerule, retariff, reterms, rowSender, ruleApplies, ruleDueAt, ruleNote, rulesAt, shipped, shippedInvoice, stage, standInLines, strangersOn, suppliersOf, uid, wanted } from "./engine";
-import { barredBy, dotted, goodsName, type KwLine, linesUnder, nameFileGoods, tariffLines, tariffReady } from "./tariff";
+import { barredBy, dotted, goodsName, type KwLine, linesUnder, nameFileGoods, tariffLines, tariffReady, keepRates } from "./tariff";
 import { filesUnder } from "./regulation/impact";
 import { type CircularReading, proposes, readCircular } from "./regulation/circular";
 import { decisionsOf, type ResearchRecord } from "./regulation/research";
@@ -6519,7 +6519,7 @@ export function prepareDeclaration(st: State, a: Actor, shipId: string) {
 export function approveDeclaration(st: State, a: Actor, shipId: string) {
   const s = ship(st, shipId);
   const open = needNone(approveBlockers(st, s, a));
-  s.declaration = { ...s.declaration, state: "approved", approvedBy: a.person, approvedAt: now() };
+  s.declaration = { ...s.declaration, state: "approved", approvedBy: a.person, approvedAt: now(), ...keptRatesNow(s) };
   addEvent(s, now(), renderBi(msg("history.approveDeclaration")), nameOf(st, a), "gov");
   // approved past what only flags (a difference a check found, a reading its sender hasn't confirmed, a document the
   // importer chose to add): the file records it, for customs to read beside the declaration
@@ -6530,6 +6530,10 @@ export function approveDeclaration(st: State, a: Actor, shipId: string) {
   audit(st, a, "broker", renderBi(msg("audit.approveDeclaration.1", { id: { code: `${s.id}` } })));
 }
 
+/** The rate table in use, kept on the declaration as it is approved and as it is filed (audit DAT-06); the one kept
+ * before stays where there is no table to keep. */
+const keptRatesNow = (s: Shipment) => { const r = keepRates() ?? s.declaration.rates; return r ? { rates: r } : {}; };
+
 /**
  * The broker filed the approved declaration in MicroClear and records the number MicroClear gave it: the file is done
  * on Sila, with that reference. What customs decides on it (the duty, an inspection, the release) stays in MicroClear.
@@ -6538,7 +6542,7 @@ export function recordFiled(st: State, a: Actor, shipId: string, number: string,
   const s = ship(st, shipId);
   needNone(fileBlockers(st, s, a, number));
   const no = number.trim().toUpperCase();
-  s.declaration = { ...s.declaration, state: "filed", tempNo: no, filedAt: now() };
+  s.declaration = { ...s.declaration, state: "filed", tempNo: no, filedAt: now(), ...keptRatesNow(s) };
   // MicroClear's printout, when the broker took the number from it: kept on the file as the declaration
   if (printout) {
     const doc = readDocument(s, "DECL", a.org, a.person, now(), { source: "member" });

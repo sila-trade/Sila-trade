@@ -1,5 +1,7 @@
 import type { Bi } from "../i18n";
 import type { Line } from "./types";
+import { kwDay } from "../format";
+import { clock } from "./env";
 import { ANTI_DUMPING, covers, inForce, type AntiDumping } from "./regulation/antidumping";
 import { acceptedFor, groupFor } from "./conformity";
 import { authorityOf, BODY_BY_KGAC } from "./law";
@@ -60,7 +62,8 @@ export type LineReference = {
   groups: { group: Group; accepts: Bi[] }[];
 };
 
-export function lineReference(code: string, day = new Date().toISOString().slice(0, 10)): LineReference | undefined {
+/** (the measures in force on a day in Kuwait: today's, unless asked of another: audit DAT-06) */
+export function lineReference(code: string, day = kwDay(clock())): LineReference | undefined {
   const line = lineOf(code);
   if (!line) return undefined;
   const t = { code: line.code, agencies: line.agencies, prohibited: line.prohibited, decree: line.decree };

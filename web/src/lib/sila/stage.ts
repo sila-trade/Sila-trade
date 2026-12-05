@@ -7,6 +7,10 @@ import type { Shipment } from "./types";
 
 /** Cancelled before it was declared (opened by mistake, the order fell through). */
 export const isCancelled = (s: Pick<Shipment, "cancelled">) => !!s.cancelled;
+/** The exchange rates kept on the declaration when it was approved, then filed (tariff.ts atRates). */
+export const declRates = (s: Pick<Shipment, "declaration">) => s.declaration.rates;
+/** The day the declaration is the customs system's: filed, else approved for filing; none before. */
+export const declaredAt = (s: Pick<Shipment, "declaration">) => s.declaration.filedAt ?? s.declaration.approvedAt;
 /** The number the customs system gave the declaration, once the broker recorded its filing. */
 export const filedNumber = (s: Pick<Shipment, "declaration">) => s.declaration.tempNo;
 /** The cancellation's record: who, when, why. */
