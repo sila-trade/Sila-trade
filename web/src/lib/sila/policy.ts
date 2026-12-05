@@ -5,7 +5,7 @@ import { DOC_GROUPS, hasAgent, PAPER_TYPES, papersFor, sellerCarries, TRANSPORT_
 import { LIBRARY } from "./library";
 import { banHolding } from "./open";
 import { lineOf } from "./tariff";
-import { amendmentWaiting, importerSide, askedOnly, askersOf, beingPrepared, billsOut, collectingOf, customsReview, customsSide, declarationOf, declStage, docOf, exemptible, filedInCustoms, fileParties, suppliersOf, handable, handedBy, hasArrived, isAsk, isClosed, isDeclared, isDone, isOpen, isReleased, namedParties, orderBill, orderOf, owedBy, paperBills, partiesOf, priceDecision, reachedCustomsAt, releaseOf, sharedWithCustoms, strangersOn } from "./engine";
+import { amendmentWaiting, importerSide, paperOf, askedOnly, askersOf, beingPrepared, billsOut, collectingOf, customsReview, customsSide, declarationOf, declStage, docOf, exemptible, filedInCustoms, fileParties, suppliersOf, handable, handedBy, hasArrived, isAsk, isClosed, isDeclared, isDone, isOpen, isReleased, namedParties, orderBill, orderOf, owedBy, paperBills, partiesOf, priceDecision, reachedCustomsAt, releaseOf, sharedWithCustoms, strangersOn } from "./engine";
 import { afterFilingOn, agenciesAct, agencyDeskActs, clock, inSandbox } from "./env";
 import { kwDay } from "../format";
 import type { Bi } from "../i18n";
@@ -270,6 +270,16 @@ export const partDone = (s: Shipment, org: string) => {
 };
 /** The file's broker, acting through a licensed broker (approving a declaration). */
 export const isLicensedOn = (st: St, a: Actor, s: Shipment) => a.org === s.broker && isLicensed(person(st, a));
+/**
+ * The brokerage's customs broker licence on Sila, where it has run out (audit PRC-04): the profession is exercised on a
+ * licence from customs, which accepts declarations only from licensed brokers (GCC Common Customs Law Arts. 109,
+ * 110(2)), so an expired one approves and files nothing until it is renewed. A licence with no expiry on it, or none on
+ * Sila, is the reviewer's verification's.
+ */
+export function licenceLapsed(st: Pick<State, "docs"> & Partial<Pick<State, "papers">>, org: string) {
+  const d = paperOf(st, org, "CBL");
+  return d?.validUntil && kwDay(d.validUntil) < kwDay(new Date(clock()).toISOString()) ? d : undefined;
+}
 
 /**
  * The file reached the post: the importer consents to customs seeing it before arrival, and customs was sent the

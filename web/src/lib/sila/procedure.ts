@@ -4,7 +4,7 @@ import { finalFor, outcomeName } from "./agency";
 import { againstTerms, docsWithBank, heldForAdvance, heldForCredit, heldForProforma } from "./bank";
 import { eblHeldByView, eblHolderOf, eblInHand, eblSurrenderedTo, guaranteeOf, isEbl, issuedBillDoc, originalsLine, originalsSentOut, originalsToReturn, telexRelease } from "./bills";
 import { arrivalCome, askedOfImporter, bankReleasedAt, beingPrepared, datesInOrder, declarationOf, declStage, filedInCustoms, fromFiling, gateOf, goodsLines, hasArrived, heldByBank, holdsApproval, isAsk, isDeclared, isOpen, meant, ON_ARRIVAL, rowSender, waitsFor } from "./engine";
-import { inChain, isLicensedOn, type Actor } from "./policy";
+import { inChain, isLicensedOn, licenceLapsed, type Actor } from "./policy";
 import { blocker, flag, refusals, flags, type Blocker } from "./refuse";
 import type { ChecklistItem, Shipment, State } from "./types";
 import { fabricating } from "./env";
@@ -32,7 +32,7 @@ import { actsOf, bankHoldOf, bankSettledAt, holdingBank, inBankSet, replacementO
 //   That is Sila's last step: the broker files the declaration in MicroClear from its sheet, and customs' result, the
 //   duty, the agencies' releases, customs' release and the port follow in the systems that own them.
 
-type St = Pick<State, "orgs" | "people" | "mandates" | "docs"> & Partial<Pick<State, "bankSets" | "shipments">>;
+type St = Pick<State, "orgs" | "people" | "mandates" | "docs"> & Partial<Pick<State, "bankSets" | "shipments" | "papers">>;
 
 /** A label mid-sentence: "Packing list" → "packing list", but "GCC certificate" stays. */
 const lower = lowerFirst;
@@ -272,6 +272,8 @@ export function approveBlockers(st: St, s: Shipment, a: Actor): Blocker[] {
   if (a.org !== s.broker) return [...out, blocker("not_the_broker", "Only the file's broker approves its declaration", "لا يعتمد البيان إلا مخلّص الملف")];
   if (!inForce(st, s.importer, a.org)) return [...out, NOT_APPOINTED];
   if (!isLicensedOn(st, a, s)) out.push(blocker("not_licensed", "Only a licensed broker approves a declaration", "لا يعتمد البيان إلا مخلّص مرخّص"));
+  const lapsed = licenceLapsed(st, a.org);
+  if (lapsed) out.push(holds("licence_lapsed", msg("decl.licenceLapsed", { org: { org: a.org }, licence: { docType: "CBL" }, number: { code: lapsed.number ?? "" }, on: { date: lapsed.validUntil! } }), { st, s }));
   if (declStage(s) === "not_ready") out.push(blocker("not_prepared", "The declaration isn't prepared yet", "لم يُعدّ البيان بعد"));
   else if (declStage(s) !== "draft") out.push(blocker("already_approved", "The declaration is already approved", "البيان معتمد بالفعل"));
   else {
@@ -411,6 +413,8 @@ export function fileBlockers(st: St, s: Shipment, a: Actor, number: string): Blo
   const ban = banHolding(st, s);
   if (ban) out.push({ ...blocker("plain_error", ban.detail.en, ban.detail.ar), check: ban.key });
   out.push(...beforeGoods(s), ...ownedByBank(st, s));
+  const lapsed = licenceLapsed(st, a.org);
+  if (lapsed) out.push(holds("licence_lapsed", msg("decl.licenceLapsed", { org: { org: a.org }, licence: { docType: "CBL" }, number: { code: lapsed.number ?? "" }, on: { date: lapsed.validUntil! } }), { st, s }));
   if (beingPrepared(s)) out.push(blocker("not_approved", "The licensed broker approves the declaration first", "يعتمد المخلّص المرخّص البيان أولاً"));
   else if (declStage(s) !== "approved") out.push(blocker("already_filed", "The filing is already recorded", "تقديم البيان مسجّل بالفعل"));
   if (!/^[A-Za-z0-9][A-Za-z0-9/.-]{2,39}$/.test(number.trim())) out.push(blocker("bad_number", "Give the temporary declaration number the customs system shows", "أدخلوا رقم البيان كما يظهر في النظام الجمركي"));

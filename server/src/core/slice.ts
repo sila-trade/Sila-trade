@@ -178,7 +178,9 @@ export class Slice {
     await this.rows("bankSets", "shipment = any($1)", [ids]);
     const importers = [...new Set(files.map((s) => s.importer))];
     await this.rows("mandates", "importer = any($1)", [importers]);
-    await this.rows("papers", "org = any($1)", [importers]);
+    // (and the brokers': an expired customs broker licence approves and files nothing, policy.ts licenceLapsed)
+    const brokers = files.map((s) => s.broker).filter((o): o is string => !!o);
+    await this.rows("papers", "org = any($1)", [[...new Set([...importers, ...brokers])]]);
     const orgs = files.flatMap((s) => [
       ...[s.importer, s.exporter, s.forwarder, s.agent, s.broker, s.line, s.bank, s.bankHold?.bank, s.awaitingBroker, s.createdBy, s.bl?.issuer, s.bl?.shipper, s.bl?.consignee, s.clearance?.by].filter((x): x is string => !!x),
       ...Object.keys(s.agencies ?? {}),
