@@ -1506,7 +1506,7 @@ function lawBars(st: Pick<State, "docs" | "orgs"> & Partial<Pick<State, "measure
  * or gone fails to compile; what a kind of check means for every reader (a bar, customs' weight, the parties' own) is
  * a property of the check, set below where the checks are made, never a list of names in each reader (the owner, 9 Nov).
  */
-export const CHECK = { added: "added", deliveryOrder: "delivery-order", analysisBatches: "analysis-batches", certificateCover: "certificate-cover", certificateGoods: "certificate-goods", conditions: "conditions", consignee: "consignee", credit: "credit", place: "place", declared: "declared", duplicate: "duplicate", entry: "entry", export: "export", form: "form", gmark: "gmark", hs: "hs", inspectionReport: "inspection-report", invoiceMaker: "invoice-maker", issued: "issued", issuer: "issuer", licence: "licence", maker: "maker", math: "math", measures: "measures", origin: "origin", producer: "producer", proforma: "proforma", references: "references", shelfLife: "shelf-life", terms: "terms", typeApproval: "type-approval", validity: "validity", vehicleAge: "vehicle-age", weights: "weights", zone: "zone" } as const;
+export const CHECK = { added: "added", deliveryOrder: "delivery-order", packingCodes: "packing-codes", analysisBatches: "analysis-batches", certificateCover: "certificate-cover", certificateGoods: "certificate-goods", conditions: "conditions", consignee: "consignee", credit: "credit", place: "place", declared: "declared", duplicate: "duplicate", entry: "entry", export: "export", form: "form", gmark: "gmark", hs: "hs", inspectionReport: "inspection-report", invoiceMaker: "invoice-maker", issued: "issued", issuer: "issuer", licence: "licence", maker: "maker", math: "math", measures: "measures", origin: "origin", producer: "producer", proforma: "proforma", references: "references", shelfLife: "shelf-life", terms: "terms", typeApproval: "type-approval", validity: "validity", vehicleAge: "vehicle-age", weights: "weights", zone: "zone" } as const;
 export type CheckKey = (typeof CHECK)[keyof typeof CHECK];
 export const checkOf = (s: Pick<Shipment, "checks">, k: CheckKey) => s.checks.find((c) => c.key === k);
 /** The invoice's price against the proforma's, waiting on the importer's decision: it agreed the change, or asks the
@@ -1649,6 +1649,14 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
             ...(boxes.length ? [{ msg: msg("engine.containerNos", { n: { n: boxes.length }, boxes: { list: boxes.map((c) => ({ code: c })), join: "bare" } }) }] : [])], join: "bare" } })),
         docs: [tr.id] });
     }
+  }
+  // 3a'. a packing list of several items states each one's HS code (audit DCT-07): one that gives none is taken, its lines
+  //     matched to the file's goods by description (linesAnswering), and the codes it shows said to be the file's
+  {
+    const uncoded = (pl?.lines ?? []).filter((l) => l.fileCode);
+    if (pl && (pl.lines?.length ?? 0) > 1 && uncoded.length)
+      checks.push({ key: CHECK.packingCodes, label: b("Packing list states each item's HS code", "قائمة التعبئة تذكر رمز كل صنف"), state: "warn",
+        detail: renderBi(msg("engine.packingCodes", { pl: { docType: "PL" }, number: { code: pl.number }, n: { n: uncoded.length } }), { st, s }), docs: [pl.id] });
   }
   // 3b'. the delivery order against the transport document it releases the goods under, the party it releases them to
   //     and (by sea) the containers (audit DCT-05): an order for another bill, another consignee or other containers is

@@ -2645,7 +2645,8 @@ function keepFileCodes(st: State, s: Shipment, doc: ReturnType<typeof readDocume
   doc.lines = doc.lines.map((l, i) => {
     const k = mine ? mine[i] : i;
     const f = k < 0 ? fileCodeAt(fileCodes, [], i, l.hs) : fileCodeAt(fileCodes, codes, k, l.hs);
-    return f && (!l.hs || l.hs.slice(0, 6) === f.slice(0, 6)) ? { ...l, hs: f } : l;
+    // (a line that gave no code of its own says so: its code is the file's, audit DCT-07)
+    return f && (!l.hs || l.hs.slice(0, 6) === f.slice(0, 6)) ? { ...l, hs: f, ...(!l.hs?.trim() ? { fileCode: true as const } : {}) } : l;
   });
 }
 /**

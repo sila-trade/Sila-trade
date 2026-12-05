@@ -307,6 +307,8 @@ export type OriginGroup = (typeof ORIGIN_GROUPS)[number];
 export type Line = {
   desc: Bi;
   hs: string; // 12-digit GCC tariff code
+  /** the code is the file's: the document gave none, and Sila matched the line to the file's goods (audit DCT-07) */
+  fileCode?: true;
   qty: number;
   unit: string;
   unitPrice: number;

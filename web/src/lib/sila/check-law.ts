@@ -41,6 +41,9 @@ export const CHECK_LAW: Record<string, { rule: Bi; cite: Cite[]; practice?: Bi }
   // and by land, the first customs office they reach; manual run 8, M122)
   place: { rule: b("The transport document brings the goods in at the file's port of entry, whose customs office sees the file.", "يُدخل مستند النقل البضاعة من منفذ الدخول المذكور في الملف، الذي يطّلع مكتبه الجمركي على الملف."),
     cite: cite("gcc-ccl", "30", "36") },
+  // (audit DCT-07: the unified guide isn't in the law table yet; its rule is said as practice)
+  "packing-codes": { rule: b("A packing list of several items states each item's HS code.", "تذكر قائمة التعبئة لعدة أصناف رمز النظام المنسق لكل صنف."),
+    cite: [], practice: b("The GCC's unified guide to customs procedures at the first points of entry asks a packing list of several items to state each item's code.", "يطلب الدليل الموحد للإجراءات الجمركية في منافذ الدخول الأولى لدول المجلس أن تذكر قائمة التعبئة لعدة أصناف رمز كل صنف.") },
   // (a delivery order releases the goods the transport document it names carries: audit DCT-05)
   "delivery-order": { rule: b("The delivery order names the file's transport document, is made out to the importer or a party acting for it, and releases the file's containers.", "يذكر إذن التسليم مستند النقل في الملف، ويصدر للمستورد أو لطرف يعمل عنه، ويُفرج عن حاويات الملف."),
     cite: cite("gcc-ccl", "48"), practice: b("A delivery order releases the goods under the bill of lading or air waybill it names, to the party it names.", "يُفرج إذن التسليم عن البضاعة بموجب سند الشحن أو وثيقة الشحن الجوي التي يذكرها، للطرف الذي يذكره.") },

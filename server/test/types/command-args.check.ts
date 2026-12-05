@@ -26,8 +26,9 @@ type Refused = { [N in keyof typeof TYPED]: Unknown<Rest<(typeof COMMANDS)[N]>, 
 /** The fields the rules' types allow that no screen or link sends, each for its reason. */
 type Internal =
   // a goods line's invoice currency and supplier part are the rules' own, set on the file's lines (docOf, standInLines);
-  // a document's lines come from its form or the reader, which give neither (entryOut, reader/fields.ts)
-  | `${"createShipment[0]" | "submitDocument[5]" | "addDocument[3]" | "sendAdvice[3]" | "renewPaper[2]" | "addPaper[2]"}.lines[].${"currency" | "part"}`
+  // a document's lines come from its form or the reader, which give neither (entryOut, reader/fields.ts); a line's code
+  // being the file's is marked by the rules when they fill a code the document left out (keepFileCodes, audit DCT-07)
+  | `${"createShipment[0]" | "submitDocument[5]" | "addDocument[3]" | "sendAdvice[3]" | "renewPaper[2]" | "addPaper[2]"}.lines[].${"currency" | "part" | "fileCode"}`
   // the bill's form sends only its editable fields (blEdits, BL_EDITABLE); the rest is the issuer's record of the bill
   | `saveBl[1].${"shipper" | "kind" | "source" | "doc" | "issuer" | "version" | "state" | "house" | "notes" | "amend" | "revise"}`
   // Sila's admin adds a person by name, e-mail, title and post; their rights are set by the company (setAccess)
