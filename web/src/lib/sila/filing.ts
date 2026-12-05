@@ -85,7 +85,7 @@ export function makers(st: State, s: Shipment): (l: Pick<Line, "part">, at?: num
     const seller = part ? invs.find((i) => i.part === part)?.owner ?? s.exporter : s.exporter;
     const row = s.checklist.find((i) => i.type === "COO" && (i.part ?? 1) === (part ?? 1) && docIn(i) && !fromQuestion(i) && !isAsk(i));
     const coo = (row ? rowDoc(st, row) : undefined) ?? certs.find((d) => d.submittedBy === seller) ?? (one ? certs[0] : undefined);
-    return { names: [coo?.producer ? name(coo.producer) : coo?.producerName, name(seller)].filter((x): x is string => !!x), day };
+    return { names: [coo?.producer ? name(coo.producer) : coo?.producerName, name(seller)].filter((x): x is string => !!x), day, ...(s.origin.from ? { from: s.origin.from } : {}) };
   };
 }
 

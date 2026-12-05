@@ -999,7 +999,7 @@ export function dutyLine(l: Line, s: Pick<Shipment, "currency">, exempt = false,
   const rate = free || exempt ? 0 : postponed ? 5 : t?.rate ?? 5;
   // an anti-dumping duty in force on the line's code and origin, on the same value, on top of the tariff's
   // (regulation/antidumping.ts): whether an exemption covers it too is customs' to decide, so it stays in the estimate
-  const ad = who && !free ? antiDumping(l.hs, l.origin, who.names, who.day) : undefined;
+  const ad = who && !free ? antiDumping(l.hs, l.origin, who.names, who.day, who.from) : undefined;
   return {
     tariff: t, gcc, arab, free, rate, exempt: exempt && !free, specific: !free && !exempt && !!t && t.rate === null, postponed,
     agencies: agencyNames(t?.agencies ?? []), prohibited: t ? barredBy(t) : [], antiDumping: ad,
@@ -1012,7 +1012,8 @@ export function postponedSaid(law: string, rate?: number | null): Bi {
   return renderBi(msg("tariff.postponed", { rate: { code: String(rate ?? 100) }, by: { text: by } }));
 }
 /** Who made or sold the goods (the certificate of origin's producer, then the exporter) and the day, for the anti-dumping duties. */
-export type Who = { names: string[]; day: string };
+/** Who made or sold a line's goods, the day, and the country the goods are shipped from where not their origin. */
+export type Who = { names: string[]; day: string; from?: string };
 
 /**
  * The duty on all the lines, as an estimate on the invoice value, in the invoice's currency (`s.currency`: pass the
