@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Pool } from "pg";
 import { resetEnv, setEnv } from "@core/env";
@@ -44,7 +45,8 @@ const open = (bs: Blocker[]) => { expect(bs.every((b) => b.flag), JSON.stringify
 const file = async (): Promise<Shipment> => (await dbState(pool)).shipments.find((s) => s.id === FILE)!;
 const item = async (type: string) => (await file()).checklist.find((i) => i.type === type)!;
 const day = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString();
-const pdf = (n: string) => ({ name: `${n}.pdf`, size: 40_000, sha256: n.padEnd(64, "0").replace(/[^0-9a-f]/g, "a").slice(0, 64) });
+// each document its own file: a fingerprint of its name (two documents never share a PDF unless a test means them to)
+const pdf = (n: string) => ({ name: `${n}.pdf`, size: 40_000, sha256: createHash("sha256").update(n).digest("hex") });
 
 beforeAll(async () => {
   resetEnv();

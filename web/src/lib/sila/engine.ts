@@ -2225,6 +2225,40 @@ export function reusedOn(st: Pick<State, "docs" | "shipments">, s: Shipment): { 
   }
   return out;
 }
+/** The seller's commercial papers, which it may issue as one PDF: a combined commercial invoice and packing list, with
+ * the weights. */
+const COMBINED: DocType[] = ["INV", "PL", "WEIGHT"];
+const shaOf = (d?: Doc) => d?.file?.sha256 || undefined;
+export type SamePdf = { item: ChecklistItem; doc: Doc; theirs: { item: ChecklistItem; doc: Doc }; other?: Shipment };
+/**
+ * Each paper on the file issued for one consignment whose uploaded PDF (the same bytes, by SHA-256) is already another
+ * paper (audit DAT-04): on another live file, which had it first (cameFirst), whatever its number; or on this file as a
+ * paper of another kind, sent before it (the invoice's PDF sent as the bill of lading). The seller's invoice, packing
+ * list and weight certificate may be one PDF; so may an invoice both files ship in partial shipments.
+ */
+export function samePdfOn(st: Pick<State, "docs" | "shipments">, s: Shipment): SamePdf[] {
+  const out: SamePdf[] = [];
+  const mine = s.checklist.filter((i) => i.doc && !isAsk(i) && ONCE.includes(i.type) && shaOf(st.docs[i.doc]));
+  const before = (x: ChecklistItem, y: ChecklistItem) => {
+    const a = firstSent(st, st.docs[x.doc!]!), b = firstSent(st, st.docs[y.doc!]!);
+    return a !== b ? a < b : s.checklist.indexOf(x) < s.checklist.indexOf(y);
+  };
+  for (const item of mine) {
+    const doc = st.docs[item.doc!]!, sha = shaOf(doc)!;
+    const here = mine.find((i) => i !== item && !sameKind(i.type, item.type) && !(COMBINED.includes(i.type) && COMBINED.includes(item.type))
+      && shaOf(st.docs[i.doc!]) === sha && before(i, item));
+    if (here) { out.push({ item, doc, theirs: { item: here, doc: st.docs[here.doc!]! } }); continue; }
+    for (const o of st.shipments) {
+      if (o.id === s.id || o.cancelled) continue;
+      const i = o.checklist.find((x) => {
+        const d = x.doc ? st.docs[x.doc] : undefined;
+        return !!d && !isAsk(x) && ONCE.includes(x.type) && shaOf(d) === sha && !(x.type === "INV" && item.type === "INV" && d.partial && doc.partial) && cameFirst(st, o, d, s, doc);
+      });
+      if (i) { out.push({ item, doc, other: o, theirs: { item: i, doc: st.docs[i.doc!]! } }); break; }
+    }
+  }
+  return out;
+}
 /** The parts of an invoice shipped in partial shipments that other live files of the same supplier's were sent first. */
 const earlierParts = (st: Pick<State, "docs" | "shipments">, s: Shipment, inv: Doc) => st.shipments
   .filter((o) => o.id !== s.id && !o.cancelled && o.exporter === s.exporter)
@@ -2266,9 +2300,11 @@ function reuseCheck(st: Pick<State, "docs" | "shipments">, s: Shipment): Check {
   const mine = s.checklist.filter((i) => i.doc && !isAsk(i) && ONCE.includes(i.type) && refOf(st.docs[i.doc]?.number)).map((i) => st.docs[i.doc!]!);
   if (!mine.length) return { key: "duplicate", label, state: "pending", detail: b("Waiting for the invoice", "بانتظار الفاتورة"), docs: [] };
   const found = reusedOn(st, s), over = lotsOver(st, s);
+  // the same PDF as another paper, where the number didn't already say so
+  const pdf = samePdfOn(st, s).filter((p) => !found.some((f) => f.doc.id === p.doc.id));
   // an invoice this file ships part of: what its parts come to so far
   const parted = invoicePairs(st, s).map((p) => p.inv).filter((d) => d.partial && refOf(d.number));
-  if (!found.length && !over.length) {
+  if (!found.length && !over.length && !pdf.length) {
     const lots = parted.map((d) => { const k = new Set(earlierParts(st, s, d).map((x) => x.o.id)).size; return k
       ? renderBi(msg("engine.partial.within", { inv: { docType: "INV", short: true }, number: { code: d.number }, before: { key: k === 1 ? "one" : "more" }, k: { code: `${k}` } }), { s })
       : renderBi(msg("engine.reuseCheck.1", { number: { code: `${d.number}` } })); });
@@ -2284,6 +2320,12 @@ function reuseCheck(st: Pick<State, "docs" | "shipments">, s: Shipment): Check {
   for (const f of found) why[f.doc.id] = onOther(s, f.other, paperNamed(f.item, f.doc, true), false);
   const groups = [...new Set(found.map((f) => f.other.id))].map((id) => found.filter((f) => f.other.id === id));
   const parts = groups.map((g) => onOther(s, g[0].other, listOf(g.map((f, i) => paperNamed(f.item, f.doc, i === 0))), g.length > 1));
+  for (const p of pdf) {
+    const on = !p.other ? "here" : p.other.importer === s.importer ? "file" : "other";
+    const x = fragment(msg("engine.samePdf", { what: { text: paperNamed(p.item, p.doc, true) }, theirs: { text: paperNamed(p.theirs.item, p.theirs.doc, false) }, on: { key: on }, id: { code: p.other?.id ?? "" } }));
+    why[p.doc.id] = x;
+    parts.push(x);
+  }
   // a partial shipment that takes more of a line than the invoice has: back to its packing list, which lists this part
   for (const o of over) {
     const g = b(noStop(o.line.desc.en), noStop(o.line.desc.ar)), k = o.earlier.length, u = o.line.unit;
@@ -2292,7 +2334,9 @@ function reuseCheck(st: Pick<State, "docs" | "shipments">, s: Shipment): Check {
     why[at] = why[at] ? fragment(msg("check.validity.pass", { certs: { list: [{ text: why[at] }, { text: x }], join: "semi" } })) : x;
     parts.push(x);
   }
-  return { key: "duplicate", label, state: "fail", docs: [...new Set([...found.map((f) => f.doc.id), ...over.map((o) => (o.pl ?? o.inv).id)])], why, ...(found.length ? { reused: [...new Set(found.map((f) => f.doc.id))] } : {}),
+  // a paper on another file is replaced, never corrected (reusedHere)
+  const reused = [...new Set([...found.map((f) => f.doc.id), ...pdf.filter((p) => p.other).map((p) => p.doc.id)])];
+  return { key: "duplicate", label, state: "fail", docs: [...new Set([...found.map((f) => f.doc.id), ...pdf.map((p) => p.doc.id), ...over.map((o) => (o.pl ?? o.inv).id)])], why, ...(reused.length ? { reused } : {}),
     detail: fragment(msg("check.validity.pass", { certs: { list: parts.map((x) => ({ text: x })), join: "semi" } })) };
 }
 

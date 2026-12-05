@@ -73,10 +73,12 @@ type Row = { id: string; data: unknown; version: number };
  * this finds every file the check would name. */
 const REF = paperNumberSql("number");
 const refOf = (x?: string) => paperNumber(x);
-/** Every number on the files' papers issued for one consignment (`once:number`), and on their letters of credit, which
- * other files may draw on too (`credit:number`, partial shipments). */
+/** Every number on the files' papers issued for one consignment (`once:number`) and their uploaded PDFs (`file:sha256`,
+ * the same bytes as another paper: audit DAT-04), and on their letters of credit, which other files may draw on too
+ * (`credit:number`, partial shipments). */
 const numbersOn = (st: State, files: Shipment[]) => [...new Set(files.flatMap((s) => [
   ...s.checklist.filter((i) => i.doc && ONCE.includes(i.type)).map((i) => refOf(st.docs[i.doc!]?.number)).filter(Boolean).map((n) => `once:${n}`),
+  ...s.checklist.filter((i) => i.doc && ONCE.includes(i.type)).map((i) => st.docs[i.doc!]?.file?.sha256).filter(Boolean).map((h) => `file:${h}`),
   ...s.checklist.filter((i) => i.doc && i.type === "LC").map((i) => refOf(st.docs[i.doc!]?.number)).filter(Boolean).map((n) => `credit:${n}`),
 ]))];
 
@@ -198,12 +200,12 @@ export class Slice {
   async relatedNumbers(all: string[], lock = false) {
     const fresh = [...new Set(all.filter((n) => !this.numbers.has(n)))];
     if (!fresh.length) return;
-    if (lock) for (const n of fresh.filter((x) => x.startsWith("once:")).sort()) await this.q.query("select pg_advisory_xact_lock(hashtext($1))", [`paper:${n}`]);
+    if (lock) for (const n of fresh.filter((x) => !x.startsWith("credit:")).sort()) await this.q.query("select pg_advisory_xact_lock(hashtext($1))", [`paper:${n}`]);
     for (const n of fresh) this.numbers.add(n);
     const refsOf = (kind: string) => [...new Set(fresh.filter((n) => n.startsWith(`${kind}:`)).map((n) => n.slice(kind.length + 1)))];
-    for (const [types, refs, read] of [[ONCE, refsOf("once"), ONCE], [["LC"], refsOf("credit"), ["LC", "INV"]]] as const) {
+    for (const [types, refs, read, by] of [[ONCE, refsOf("once"), ONCE, REF], [ONCE, refsOf("file"), ONCE, "blob"], [["LC"], refsOf("credit"), ["LC", "INV"], REF]] as const) {
       if (!refs.length) continue;
-      const { rows } = await this.q.query<{ shipment: string }>(`select distinct shipment from docs where type = any($1) and ${REF} = any($2) and shipment is not null`, [types, refs]);
+      const { rows } = await this.q.query<{ shipment: string }>(`select distinct shipment from docs where type = any($1) and ${by} = any($2) and shipment is not null`, [types, refs]);
       const others = rows.map((r) => r.shipment).filter((id) => !this.files.has(id));
       if (!others.length) continue;
       const loaded = await this.rows("shipments", "id = any($1)", [others], true);

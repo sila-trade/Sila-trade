@@ -31,9 +31,9 @@ describe("the same paper on two files, on the server", () => {
 
   const open = async () => (await execute(pool, seat("gulf", "p-fatima"), "createShipment", [{ mode: "sea", country: "CN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "CFR Shuwaikh", payment: "open", billKind: "swb", share: true, codes: ["940542000000"] }], `o${n++}`)).result as string;
   const file = async (id: string) => (await pool.query<{ data: Shipment }>("select data from shipments where id = $1", [id])).rows[0].data;
-  const send = async (id: string, number: string) => {
+  const send = async (id: string, number: string, sha256?: string) => {
     const key = (await file(id)).checklist.find((i) => i.type === "INV")!.key;
-    return execute(pool, link(id), "submitDocument", [id, key, { name: "inv.pdf", size: 1000 }, "link", undefined, INV(number)], `s${n++}`);
+    return execute(pool, link(id), "submitDocument", [id, key, { name: "inv.pdf", size: 1000, ...(sha256 ? { sha256 } : {}) }, "link", undefined, INV(number)], `s${n++}`);
   };
   const dup = async (id: string) => ((await file(id)).checks as Check[]).find((c) => c.key === "duplicate")!;
 
@@ -65,6 +65,18 @@ describe("the same paper on two files, on the server", () => {
       expect(await dup(second)).toMatchObject({ state: "fail" });
       expect((await dup(second)).detail.en).toContain(`is also on file ${first}`);
     }
+  });
+
+  it("one PDF as the invoice of two files under two numbers: the server finds the first file by the PDF (DAT-04)", async () => {
+    const sha = "e1965610".repeat(8);
+    await pool.query("insert into blobs (sha256, size, mime, created_by) values ($1, 1000, 'application/pdf', 'ningbo')", [sha]);
+    await pool.query("insert into blob_chunks (sha256, seq, bytes) values ($1, 0, $2)", [sha, Buffer.from("pdf")]);
+    await pool.query("insert into blob_uploads (sha256, by) values ($1, 'ningbo')", [sha]);
+    const first = await open(), second = await open();
+    await send(first, "NEL-6CFIK-A", sha);
+    await send(second, "NEL-6CFIK-B", sha);
+    expect(await dup(second)).toMatchObject({ state: "fail", detail: { en: `Invoice NEL-6CFIK-B was sent as the same PDF as invoice NEL-6CFIK-A on file ${first}` } });
+    expect((await dup(first)).state).toBe("pass");
   });
 
   it("sent to two files at the same moment: one of them is told, the other not", async () => {
