@@ -1,5 +1,5 @@
 import { DIGEST_DAYS } from "@core/actions";
-import { inReleaseOrder, ONCE } from "@core/engine";
+import { inReleaseOrder, issuedOnce, ONCE_KINDS } from "@core/engine";
 import { paperNumber, paperNumberSql } from "@core/paper-number";
 import { registersPapers } from "@core/policy";
 import type { Shipment, State } from "@core/types";
@@ -77,8 +77,8 @@ const refOf = (x?: string) => paperNumber(x);
  * the same bytes as another paper: audit DAT-04), and on their letters of credit, which other files may draw on too
  * (`credit:number`, partial shipments). */
 const numbersOn = (st: State, files: Shipment[]) => [...new Set(files.flatMap((s) => [
-  ...s.checklist.filter((i) => i.doc && ONCE.includes(i.type)).map((i) => refOf(st.docs[i.doc!]?.number)).filter(Boolean).map((n) => `once:${n}`),
-  ...s.checklist.filter((i) => i.doc && ONCE.includes(i.type)).map((i) => st.docs[i.doc!]?.file?.sha256).filter(Boolean).map((h) => `file:${h}`),
+  ...s.checklist.filter((i) => i.doc && issuedOnce(s, i.type)).map((i) => refOf(st.docs[i.doc!]?.number)).filter(Boolean).map((n) => `once:${n}`),
+  ...s.checklist.filter((i) => i.doc && issuedOnce(s, i.type)).map((i) => st.docs[i.doc!]?.file?.sha256).filter(Boolean).map((h) => `file:${h}`),
   ...s.checklist.filter((i) => i.doc && i.type === "LC").map((i) => refOf(st.docs[i.doc!]?.number)).filter(Boolean).map((n) => `credit:${n}`),
 ]))];
 
@@ -206,7 +206,7 @@ export class Slice {
     if (lock) for (const n of fresh.filter((x) => !x.startsWith("credit:")).sort()) await this.q.query("select pg_advisory_xact_lock(hashtext($1))", [`paper:${n}`]);
     for (const n of fresh) this.numbers.add(n);
     const refsOf = (kind: string) => [...new Set(fresh.filter((n) => n.startsWith(`${kind}:`)).map((n) => n.slice(kind.length + 1)))];
-    for (const [types, refs, read, by] of [[ONCE, refsOf("once"), ONCE, REF], [ONCE, refsOf("file"), ONCE, "blob"], [["LC"], refsOf("credit"), ["LC", "INV"], REF]] as const) {
+    for (const [types, refs, read, by] of [[ONCE_KINDS, refsOf("once"), ONCE_KINDS, REF], [ONCE_KINDS, refsOf("file"), ONCE_KINDS, "blob"], [["LC"], refsOf("credit"), ["LC", "INV"], REF]] as const) {
       if (!refs.length) continue;
       const { rows } = await this.q.query<{ shipment: string }>(`select distinct shipment from docs where type = any($1) and ${by} = any($2) and shipment is not null`, [types, refs]);
       const others = rows.map((r) => r.shipment).filter((id) => !this.files.has(id));

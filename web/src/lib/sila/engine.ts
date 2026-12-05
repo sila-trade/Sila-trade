@@ -2228,6 +2228,15 @@ function termsCheck(s: Shipment, inv?: Doc, number?: string): Check {
  * allow partial shipments).
  */
 export const ONCE: DocType[] = ["INV", "PL", "WEIGHT", ...CARRIAGE_TYPES, "DO", "COO", "HEALTH", "VET", "PHYTO", "FOOD", "FUMIGATION", "INSPECTION", "INSCERT", "EXPORTDECL"];
+/**
+ * Whether a paper of this kind on this file was issued for this consignment alone: the kinds above, and the halal
+ * certificate on a file of meat, where it is the halal slaughter certificate, giving the quantities of the consignment
+ * it was issued for (PAFN Resolution 6/2023 Art. 23(3)-(4)). A halal certificate for food made with ingredients of
+ * animal origin (Art. 26) may be a product's, covering many shipments (audit DOP-04).
+ */
+export const issuedOnce = (s: Pick<Shipment, "lines">, t: DocType) => ONCE.includes(t) || (t === "HALAL" && s.lines.some((l) => onList(MEAT_HS, l.hs)));
+/** Every kind a paper issued for one consignment may be (issuedOnce): the server loads the other files carrying its number. */
+export const ONCE_KINDS: DocType[] = [...ONCE, "HALAL"];
 const sameKind = (x: DocType, y: DocType) => x === y || (CARRIAGE_TYPES.includes(x) && CARRIAGE_TYPES.includes(y));
 /** A paper's number as the checks compare it, however it was typed (paper-number.ts). */
 const refOf = (x?: string) => paperNumber(x);
@@ -2263,11 +2272,11 @@ export function reusedOn(st: Pick<State, "docs" | "shipments">, s: Shipment): { 
   const out: { item: ChecklistItem; doc: Doc; other: Shipment }[] = [];
   for (const item of s.checklist) {
     const doc = item.doc ? st.docs[item.doc] : undefined;
-    if (!doc || isAsk(item) || !ONCE.includes(item.type) || !refOf(doc.number)) continue;
+    if (!doc || isAsk(item) || !issuedOnce(s, item.type) || !refOf(doc.number)) continue;
     const body = refOf(doc.issuingBody?.en);
     const other = st.shipments.find((o) => o.id !== s.id && !o.cancelled && o.checklist.some((i) => {
       const d = i.doc ? st.docs[i.doc] : undefined;
-      if (!d || isAsk(i) || !sameKind(i.type, item.type) || refOf(d.number) !== refOf(doc.number)) return false;
+      if (!d || isAsk(i) || !sameKind(i.type, item.type) || !issuedOnce(o, i.type) || refOf(d.number) !== refOf(doc.number)) return false;
       if (item.type === "INV" && doc.partial && d.partial) return false;
       return (o.exporter === s.exporter || (!!body && refOf(d.issuingBody?.en) === body)) && cameFirst(st, o, d, s, doc);
     }));
@@ -2288,7 +2297,7 @@ export type SamePdf = { item: ChecklistItem; doc: Doc; theirs: { item: Checklist
  */
 export function samePdfOn(st: Pick<State, "docs" | "shipments">, s: Shipment): SamePdf[] {
   const out: SamePdf[] = [];
-  const mine = s.checklist.filter((i) => i.doc && !isAsk(i) && ONCE.includes(i.type) && shaOf(st.docs[i.doc]));
+  const mine = s.checklist.filter((i) => i.doc && !isAsk(i) && issuedOnce(s, i.type) && shaOf(st.docs[i.doc]));
   const before = (x: ChecklistItem, y: ChecklistItem) => {
     const a = firstSent(st, st.docs[x.doc!]!), b = firstSent(st, st.docs[y.doc!]!);
     return a !== b ? a < b : s.checklist.indexOf(x) < s.checklist.indexOf(y);
@@ -2302,7 +2311,7 @@ export function samePdfOn(st: Pick<State, "docs" | "shipments">, s: Shipment): S
       if (o.id === s.id || o.cancelled) continue;
       const i = o.checklist.find((x) => {
         const d = x.doc ? st.docs[x.doc] : undefined;
-        return !!d && !isAsk(x) && ONCE.includes(x.type) && shaOf(d) === sha && !(x.type === "INV" && item.type === "INV" && d.partial && doc.partial) && cameFirst(st, o, d, s, doc);
+        return !!d && !isAsk(x) && issuedOnce(o, x.type) && shaOf(d) === sha && !(x.type === "INV" && item.type === "INV" && d.partial && doc.partial) && cameFirst(st, o, d, s, doc);
       });
       if (i) { out.push({ item, doc, other: o, theirs: { item: i, doc: st.docs[i.doc!]! } }); break; }
     }
@@ -2347,7 +2356,7 @@ const onOther = (s: Shipment, other: Shipment, what: Bi, many: boolean): Bi => o
 
 function reuseCheck(st: Pick<State, "docs" | "shipments">, s: Shipment): Check {
   const label = b("Documents not used on another file", "المستندات غير مستخدمة في ملف آخر");
-  const mine = s.checklist.filter((i) => i.doc && !isAsk(i) && ONCE.includes(i.type) && refOf(st.docs[i.doc]?.number)).map((i) => st.docs[i.doc!]!);
+  const mine = s.checklist.filter((i) => i.doc && !isAsk(i) && issuedOnce(s, i.type) && refOf(st.docs[i.doc]?.number)).map((i) => st.docs[i.doc!]!);
   if (!mine.length) return { key: "duplicate", label, state: "pending", detail: b("Waiting for the invoice", "بانتظار الفاتورة"), docs: [] };
   const found = reusedOn(st, s), over = lotsOver(st, s);
   // the same PDF as another paper, where the number didn't already say so
