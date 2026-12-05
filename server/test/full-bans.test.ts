@@ -38,6 +38,14 @@ describe("full bans block, the rest flags", () => {
     expect(open("520821000000")).toBe("opened");
   });
 
+  it("refuses a prohibited line given to an open file's goods afterwards (the owner, 5 December: never selectable)", () => {
+    const id = COMMANDS.createShipment(st, imp, { country: "CN", from: "CN", exporter: "ningbo", currency: "USD", incoterm: "CFR", codes: ["520821000000"], value: 10000, share: true, broker: "mirqab", mode: "sea", post: "shuwaikh", payment: "open" } as unknown as NewShipment) as string;
+    let said = "accepted";
+    try { COMMANDS.correctDetails(st, imp, id, { codes: ["220830000000"] } as never); } catch (e) { said = (e as { code?: string }).code ?? "refused"; }
+    expect(said).toBe("prohibited");
+    expect(st.shipments.find((s) => s.id === id)!.lines.map((l) => l.hs)).toEqual(["520821000000"]);
+  });
+
   it("holds the declaration on an invoice listing a line the tariff prohibits: a plain error", () => {
     const id = COMMANDS.createShipment(st, imp, { country: "CN", from: "CN", exporter: "ningbo", currency: "USD", incoterm: "CFR", codes: ["520821000000"], value: 10000, share: true, broker: "mirqab", mode: "sea", post: "shuwaikh", payment: "open" } as unknown as NewShipment) as string;
     const s = st.shipments.find((x) => x.id === id)!;
