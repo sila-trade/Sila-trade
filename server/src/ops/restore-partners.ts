@@ -29,7 +29,9 @@ const MET = `
 export async function restorePartners(pool: Pool, o: { by: { org: string; person: string }; preview?: boolean }): Promise<PartnersRestored> {
   return tx(pool, async (q) => {
     const found = (await q.query<{ org: string; list: string[] }>(MET)).rows;
-    const rows = new Map((await q.query<{ id: string; data: Org }>("select id, data from orgs where id = any($1)", [found.map((x) => x.org)])).rows.map((r) => [r.id, r.data]));
+    // (locked as read, so a command changing one of them between this read and the write waits, and then works on what
+    // this wrote: the write below carries no version check, audit DAT-15)
+    const rows = new Map((await q.query<{ id: string; data: Org }>("select id, data from orgs where id = any($1) for update", [found.map((x) => x.org)])).rows.map((r) => [r.id, r.data]));
     const r: PartnersRestored = { orgs: [], events: 0 };
     const changes: Change[] = [];
     for (const { org, list } of found) {

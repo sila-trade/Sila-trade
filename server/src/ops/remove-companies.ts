@@ -80,7 +80,9 @@ export async function removeCompanies(pool: Pool, config: Config, o: { orgs: str
 
       // another company's file waiting on one of them as its broker waits on none
       const waiting = (await q.query<{ id: string; data: Shipment }>(
-        "select id, data from shipments where id not in (select id from gone_files) and awaiting_broker in (select id from gone_orgs)")).rows;
+        // (locked as read, so a command on one of them between this read and the write waits, and then works on what
+        // this wrote: the write below carries no version check, audit DAT-15)
+        "select id, data from shipments where id not in (select id from gone_files) and awaiting_broker in (select id from gone_orgs) for update")).rows;
       const changes: Change[] = waiting.map((x) => { const row = { ...x.data }; delete row.awaitingBroker; return { table: "shipments", id: x.id, op: "update" as const, row, was: x.data }; });
       r.released = waiting.map((x) => x.id);
 
