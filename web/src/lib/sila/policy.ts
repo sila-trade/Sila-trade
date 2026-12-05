@@ -1,10 +1,10 @@
 import { agencyScope, forAgency, previewDesk } from "./agency";
 import { isHome } from "./home";
 import { advancePending, adviceDue, awaitingOriginals, creditConfirmed, creditOf, docsWithBank, eucp, importerAsk, nextActs, proformaPending, shortDue, shortOwed, unpaidInstruction, unpaidInstructionKind } from "./bank";
-import { DOC_GROUPS, hasAgent, PAPER_TYPES, papersFor, sellerCarries, TRANSPORT_ITEMS, billRow } from "./catalog";
+import { DOC_GROUPS, hasAgent, PAPER_TYPES, papersFor, sellerCarries, TRANSPORT_ITEMS, billRow, transportRow } from "./catalog";
 import { LIBRARY } from "./library";
 import { lineOf } from "./tariff";
-import { amendmentWaiting, importerSide, askedOnly, askersOf, beingPrepared, billsOut, collectingOf, customsReview, customsSide, declarationOf, declStage, docOf, exemptible, filedInCustoms, fileParties, handable, handedBy, hasArrived, isAsk, isClosed, isDeclared, isDone, isOpen, isReleased, namedParties, orderBill, orderOf, owedBy, paperBills, partiesOf, priceDecision, reachedCustomsAt, releaseOf, sharedWithCustoms, strangersOn } from "./engine";
+import { amendmentWaiting, importerSide, askedOnly, askersOf, beingPrepared, billsOut, collectingOf, customsReview, customsSide, declarationOf, declStage, docOf, exemptible, filedInCustoms, fileParties, suppliersOf, handable, handedBy, hasArrived, isAsk, isClosed, isDeclared, isDone, isOpen, isReleased, namedParties, orderBill, orderOf, owedBy, paperBills, partiesOf, priceDecision, reachedCustomsAt, releaseOf, sharedWithCustoms, strangersOn } from "./engine";
 import { afterFilingOn, agenciesAct, agencyDeskActs, clock, inSandbox } from "./env";
 import { kwDay } from "../format";
 import type { Bi } from "../i18n";
@@ -425,7 +425,19 @@ export const declinedOrder = (s: Shipment, a: Actor) => a.org === s.exporter && 
 /** Adding a document from the library: anyone on the file. */
 export const canAddDocument = (s: Shipment, a: Actor) => (isLive(s) || onBanksSide(s, a.org)) && isParty(s, a.org) && !declinedOrder(s, a);
 /** Moving the dates: anyone on the file, until the goods are released (filed before arrival, they may come early or late). */
-export const canDate = (s: Shipment, a: Actor) => !isCancelled(s) && !isReleased(s) && isParty(s, a.org) && !declinedOrder(s, a);
+export const canDate = (s: Shipment, a: Actor) => !isCancelled(s) && !isReleased(s) && isParty(s, a.org) && !declinedOrder(s, a) && !datesClosedTo(s, a.org);
+/**
+ * Whether the file's dates are closed to a company, and why (audit PRC-03). The manifest and the arrival are the
+ * carrier's to state (GCC Common Customs Law Arts. 30, 39): once the declaration is filed, the dates the customs system
+ * holds are corrected only by the carrier (the company the transport document is asked of, or the line), its agent at
+ * arrival, or the broker; once the goods have shipped (the transport document is in), they follow the carrier's
+ * documents, and a supplier that doesn't carry them no longer moves them.
+ */
+export const datesClosedTo = (s: Shipment, org: string): "filed" | "shipped" | undefined => {
+  const tr = transportRow(s), carriage = [tr?.owner, s.line, s.agent].includes(org);
+  if (filedInCustoms(s)) return carriage || org === s.broker ? undefined : "filed";
+  return tr && docIn(tr) && !carriage && suppliersOf(s).includes(org) ? "shipped" : undefined;
+};
 /**
  * The importer or its broker asks the agent at arrival for the delivery order (by sea or air): the line on the file, or
  * another agent by its company and e-mail, while the delivery order is still to come.
