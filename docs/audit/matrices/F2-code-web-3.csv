@@ -1,0 +1,62 @@
+file,lines,reviewed,defects,notes
+components/sila/checks.tsx,201,yes,,"read line by line; Explain's acts gated by canConfirmPriceChange/canReturn (policy.ts) as the acts require; customs ask buttons gated by ws only, act needs customsSees and a live file (see unknowns 3); #questions anchor exists (questions.tsx:80)"
+components/sila/bill.tsx,228,yes,CR10-001;CR10-005,read line by line; :193-194 decimals typed become x10 figures (probe); :192 HS drops Arabic digits; :190 packages and :193-194 Arabic digits already CR3-010
+components/sila/tariff-codes.tsx,200,yes,CR10-006,"read line by line; failed tariff load never retried, picker disabled with 'Loading' for ever (:17, :82-83, lib tariff.ts:110); :82 search Arabic digits already CR7-004"
+components/sila/goods.tsx,136,yes,CR10-002,read line by line; confirm button disabled on short/unknown/prohibited codes but confirmCodes (actions.ts:2773) checks none (probe)
+components/sila/kb.tsx,273,yes,CR10-005;CR10-006,read line by line; circular search (lib kb.ts:42) finds nothing with Arabic-Indic digits (probe); library shares the stuck tariff load (:85)
+components/sila/on-chain.tsx,88,yes,CR10-009,read line by line; read again only when the file's events change: 'waiting' rows stay stale (:44-50); errors swallowed (:48)
+components/sila/questions.tsx,162,yes,CR10-004,"read line by line; reply gated by canReplyQuestion (:108) as replyQuestion requires; typed reply/question cleared before Sila answers (:74, :77, :143)"
+components/sila/appoint.tsx,77,yes,,read line by line; AppointButton gated by appointsBroker; appointBroker also needs the company's papers (needPapers) and refuses with its reason after signing: not raised
+components/sila/name-broker.tsx,58,yes,CR10-004,read line by line; gate canNameBroker matches nameBroker; modal closes on refusal (:110)
+components/sila/name-supplier.tsx,70,yes,CR10-004,"read line by line; gate actsAsImporter, parent next-step.tsx:165 adds !s.exporter; modal closes on refusal (:40)"
+components/sila/hand-over.tsx,85,yes,CR10-004,"read line by line; form closes on refusal (:115-117); new forwarder's country set to the hander's own (:116) with no choice: noted, not raised"
+components/sila/send-doc.tsx,48,yes,,read line by line again; only CR7-006 item 1 (:44/:28); targets from sendTargets match canSendDoc
+components/sila/industry.tsx,70,yes,CR10-004,read line by line; NumberField text is Western digits (number-field.tsx:21) so Number(added) is safe; modal closes on refusal (:46)
+components/sila/credit-cancel.tsx,66,yes,,"read line by line; each act gated by its can... rule (policy.ts:839-848); signed-act outcome not read back (CR3-003 class, SignDrawer)"
+components/sila/bank-present.tsx,130,yes,,read line by line; presentAsTheyAre gated by canPresentNow as the act; nothing new
+components/sila/team.tsx,136,yes,CR10-004,read line by line; 'Invitation sent' shown when addMember refuses (probe: already_on_team) (:43-47)
+components/sila/sila-team.tsx,118,yes,CR10-004,read line by line; same as team.tsx (:36-40); Owner badge already CR3-019
+components/sila/join-link.tsx,124,yes,CR10-012,"read line by line; skip reasons match server (api.ts:345-348); link address failure swallowed (:44); day names and list join outside the catalogue (:105, :111)"
+components/sila/verify-company.tsx,174,yes,CR10-004;CR10-012,"read line by line; modal closes and typed details are dropped on refusal (:169-170, start() resets); readForForm catches (reader.ts:16); inline ta() texts outside the catalogue"
+components/sila/change-email.tsx,162,yes,,"read line by line; gates match setContact/setCustomsCode/setIndustry; :41,80,115,156 already CR3-003; :105 already CR7-004"
+components/sila/share-link.tsx,70,yes,CR10-004,"read line by line; 'Link copied' shown when the clipboard is missing or refuses (:34); invitation link failure leaves nothing (:51, :56)"
+components/sila/credit-request.tsx,70,yes,,read; display only
+components/sila/financing.tsx,113,partly,,controls grepped only (:58-100)
+app/account/page.tsx,366,yes,CR10-012;CR10-013,read line by line; API key revoked on one press (:247); passkey count as a badge (:116); :141 already CR3-014
+app/admin/page.tsx,112,yes,CR10-008,read line by line; 'Needs you' offers Review/Decide to seats without companies/rules (:41-47)
+app/admin/audit/page.tsx,61,yes,,read line by line; read-only
+app/admin/suggestions/page.tsx,76,yes,CR10-004;CR10-008,"read line by line; a failed mark is wiped by the reload's success (:93); route needs ops, nav shows it to every seat (shell.tsx:131)"
+app/admin/organisations/page.tsx,281,yes,CR10-004;CR10-008,"read line by line; Add a bank/carrier/agency (:83-85) without canAddOrg; Delete account (:240) needs 'accounts' (api.ts:157), everyday seats lack it; add modals close on refusal (:175,187,203,213); :117-142 already CR3-007"
+app/admin/verifications/page.tsx,180,yes,,"read line by line; hand checks and high-weight note enforced by decideVerification too (actions.ts); :114-115 already CR3-007, :126 CR7-006"
+app/admin/monitoring/page.tsx,222,yes,CR10-004;CR10-008;CR10-012,"read line by line; lists tab needs ops and shows raw e.message (:199-200,205); inline rule headings outside the catalogue (:166); dialog closes on refusal (:62); :92-111 already CR3-007"
+app/admin/rules/page.tsx,116,yes,CR10-005;CR10-008;CR10-012,"read line by line; rule on/off checkbox (:104) to seats without 'rules'; tariff codes field refuses Arabic digits (catalog.ts:646-647, probe); LAYER_HINT outside the catalogue (:22-29); :61 already CR3-007"
+app/admin/reviews/page.tsx,118,yes,CR10-008,"read line by line; stats and mode need ops (reader.ts:21-22), nav shows the page to every seat, which then shows 'no_permission' raw (:35,:41)"
+app/customs/brief/page.tsx,132,yes,,read line by line; heads only; PDF failure said (:126)
+app/customs/officers/page.tsx,64,yes,,read line by line; heads' tabs gated by me.admin
+app/customs/post/page.tsx,83,yes,,"read line by line; notice field disabled unless headsPost; a command per keystroke (:112), no audit: not raised"
+app/customs/page.tsx,144,yes,,read line by line; desk filters; digest checkbox
+app/customs/lookup/page.tsx,15,yes,,read; demo examples only when not LIVE (lookup.tsx:64)
+app/customs/arrivals/page.tsx,7,yes,,read
+app/customs/library/page.tsx,7,yes,,read
+app/customs/layout.tsx,5,yes,,read
+app/customs/questions/page.tsx,63,yes,,"read line by line; list only, rows are links"
+app/broker/questions/page.tsx,74,yes,CR10-007;CR10-004,"read line by line; reply box gated by questionOpen, not canReplyQuestion: shown on a cancelled file, refused not_in_conversation (probe); text cleared before the answer (:63)"
+app/broker/requests/page.tsx,187,yes,,read line by line; :116-122 already CR3-003
+app/agency/page.tsx,133,yes,,"read line by line; arrival window keeps past arrivals (:81), see unknowns 4"
+app/agency/file/page.tsx,119,yes,,read line by line
+app/agency/questions/page.tsx,64,yes,,read
+app/agency/measures/page.tsx,47,yes,,read
+app/agency/settings/page.tsx,46,yes,,read; gated by canSetBackstop
+app/agency/lookup/page.tsx,19,yes,,read
+app/agency/layout.tsx,5,yes,,read
+app/verify/page.tsx,44,yes,,read
+app/verify/layout.tsx,7,yes,,read
+app/verify/verify-box.tsx,163,yes,,read line by line; demo only (not LIVE)
+app/verify/live-verify.tsx,253,yes,CR10-003,"read line by line; only docs[0] shown of up to 5 (by number) or 10 (by file) the server returns (verify.ts:80,94)"
+components/site/shell.tsx,521,partly,CR10-010,"header and tabs logic read (:40-160, :370-430), footer links grepped; Verify link only at xl and not in the footer"
+components/site/legal.tsx,73,yes,CR10-011,read line by line; Arabic legal title and date marked lang=en (:51-52)
+components/site/solution.tsx,64,yes,,read; display only
+components/site/faq.tsx,15,yes,,read
+components/site/product-shot.tsx,24,yes,,read
+lib/legal.ts,450,partly,,"data only: functions grepped, none with logic beyond b()"
+lib/legal-ebl.ts,263,partly,,data only: grepped
