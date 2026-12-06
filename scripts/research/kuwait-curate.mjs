@@ -10,11 +10,14 @@ import path from "node:path";
 const here = path.dirname(new URL(import.meta.url).pathname), dir = path.resolve(here, "../../research/kuwait");
 const src = (f) => JSON.parse(fs.readFileSync(path.join(dir, "source-2026-12-05", f), "utf8"));
 
-// the goods as the records name them, their codes, and their Arabic (customs' own words in its lists)
+// the goods as the records name them, their codes, and their Arabic (customs' own words in its lists). "All kinds of live
+// birds" (جميع أنواع الطيور الحية, every bird decision's subject line) is poultry (0105) and the other birds (0106.31 birds
+// of prey, .32 parrots, .33 ostriches, .39 the rest, pigeons among them): audit W1-004
+const BIRDS = ["0105", "010631", "010632", "010633", "010639"];
 const GOODS = [
   [/^live birds, hatching eggs, day-old chicks|^live birds\/hatching eggs\/chicks|^live birds, chicks, hatching eggs|^live birds, their waste/i,
-    ["0105", "040711", "040719"], "live birds, hatching eggs and day-old chicks", "الطيور الحية وبيض التفقيس والصيصان عمر يوم"],
-  [/^live birds$/i, ["0105"], "live birds", "الطيور الحية"],
+    [...BIRDS, "040711", "040719"], "live birds, hatching eggs and day-old chicks", "الطيور الحية وبيض التفقيس والصيصان عمر يوم"],
+  [/^live birds$/i, BIRDS, "live birds", "الطيور الحية"],
   [/^live ruminants and camels/i, ["0102", "0104", "010613"], "live ruminants and camels", "الحيوانات المجترة الحية والإبل"],
   [/^live ruminants/i, ["0102", "0104"], "live ruminants (cattle, sheep and goats)", "الحيوانات المجترة الحية (الأبقار والأغنام والماعز)"],
   [/^live cattle$/i, ["0102"], "live cattle", "الأبقار الحية"],
@@ -34,7 +37,7 @@ const HAZARD = [
 // ban covers, a producer it excepts, the camels it names or leaves out, the eggs it doesn't name; and, for the rows of
 // customs' 2012 list, the countries a later decision lifted (left out here) and the ones still banned under a row he
 // marked amended because one of its countries was lifted (made a record of their own)
-const BIRDS_ONLY = ["0105"], RUMINANTS = ["0102", "0104"], WITH_CAMELS = ["0102", "0104", "010613"];
+const BIRDS_ONLY = BIRDS, RUMINANTS = ["0102", "0104"], WITH_CAMELS = ["0102", "0104", "010613"];
 const FIX = {
   "T1-023": { hs: BIRDS_ONLY, goods: "live birds", goods_ar: "الطيور الحية" },
   "T1-056": { hs: BIRDS_ONLY, goods: "live birds", goods_ar: "الطيور الحية" },
@@ -60,6 +63,32 @@ const OLD = {
   ar: "مذكور في قائمة الجمارك للبضائع الممنوع استيرادها لعام 2012، ولا يرفعه تعميم لاحق. قائمة التعاميم غير مكتملة قبل 2018: راجعوا الهيئة العامة لشؤون الزراعة والثروة السمكية قبل الشحن",
 };
 
+// the decision a record is recorded under is the instrument read (audit W1-003): PAAF's decision where the record gives
+// its number, else customs' circular (تعاميم) or instruction (تعليمات), never the row of customs' 2012 list, which stays
+// in the notes with the instrument as the research wrote it
+function reference(r) {
+  const i = (r.instrument ?? "").trim();
+  const paaf = i.match(/PAAF decisions? (\d+)(?:\/(\d{4})| of (\d{1,2})\/(\d{1,2})\/(\d{4})| \((?:registered \d{1,2}\/\d{1,2}\/)?(\d{4})\))?/i);
+  if (paaf) {
+    const y = paaf[2] ?? paaf[5] ?? paaf[6], day = paaf[5] ? `${paaf[5]}-${paaf[4].padStart(2, "0")}-${paaf[3].padStart(2, "0")}` : undefined;
+    return { issuer: "PAAF", instrument: "Decision", number: y ? `${paaf[1]}/${y}` : paaf[1], ...(day && !r.date_issued ? { date_issued: day } : {}) };
+  }
+  const circular = i.match(/^Customs (تعاميم|تعليمات) (\d+)$/);
+  if (circular) return { issuer: "KGAC", instrument: circular[1] === "تعاميم" ? "Circular" : "Instruction", number: circular[2] };
+  const instruction = i.match(/customs instructions? (\d+)\/(\d{4})/i);
+  if (instruction) return { issuer: "KGAC", instrument: "Instruction", number: `${instruction[1]}/${instruction[2]}` };
+  throw new Error(`T1: no reference read from ${r.id}: ${i}`);
+}
+
+// the codes a record gives, else its goods'; a decision on all kinds of live birds that gives poultry's (0105) covers the
+// other birds too
+const ALL_BIRDS = /جميع\s+([اأ]نواع\s+)?الطيور/;
+function hsOf(r, mapped) {
+  const own = r.scope?.hs ?? [];
+  if (!own.length) return mapped;
+  return own.includes("0105") && ALL_BIRDS.test(r.text_ar ?? "") ? [...new Set(own.flatMap((c) => (c === "0105" ? BIRDS : [c])))] : own;
+}
+
 function curateT1(records) {
   const out = [];
   const one = (r) => {
@@ -70,9 +99,11 @@ function curateT1(records) {
     const year = +(r.date_issued ?? "").slice(0, 4) || 0;
     const listed = /list 3\.2/i.test(r.instrument ?? "") || /prohibited-imports list/i.test(r.issuer ?? "");
     const old = /\bban\b/i.test(r.topic) && (listed || (year > 0 && year < 2018));
+    const ref = reference(r);
     return {
-      ...r, issuer: "PAAF", ...(f.exceptions ? { exceptions: f.exceptions, exceptions_ar: f.exceptions_ar } : {}),
-      scope: { ...r.scope, countries: f.countries ?? r.scope?.countries, hs: f.hs ?? (r.scope?.hs?.length ? r.scope.hs : g[1]),
+      ...r, ...ref, notes: [r.notes, `Sila: recorded under ${ref.issuer} ${ref.instrument.toLowerCase()} ${ref.number}, read from "${r.instrument}".`].filter(Boolean).join(" "),
+      ...(f.exceptions ? { exceptions: f.exceptions, exceptions_ar: f.exceptions_ar } : {}),
+      scope: { ...r.scope, countries: f.countries ?? r.scope?.countries, hs: f.hs ?? hsOf(r, g[1]),
         goods: f.goods ?? g[2], goods_ar: f.goods_ar ?? g[3], ...(f.regions ? { regions: f.regions, regions_ar: f.regions_ar } : {}) },
       ...(h ? { hazard: h[1], hazard_ar: h[2] } : {}),
       ...(old ? { conditions: OLD.en, conditions_ar: OLD.ar } : {}),
@@ -86,7 +117,7 @@ function curateT1(records) {
     const r = records.find((y) => y.id === x.from);
     const made = one({ ...r, id: x.id, status: "in force", lifted_or_amended_by: "" });
     out.push({ ...made, scope: { ...made.scope, countries: x.countries, ...(x.hs ? { hs: x.hs, goods: x.goods, goods_ar: x.goods_ar } : {}) },
-      notes: `${r.notes} Sila: made from ${x.from} for the countries its later decisions didn't lift.` });
+      notes: `${made.notes} Sila: made from ${x.from} for the countries its later decisions didn't lift.` });
   }
   return out;
 }

@@ -8387,7 +8387,7 @@ export function regulationChanged(st: State, a: Actor, c: RegFound) {
 }
 
 /** A decision's kind, as Kuwait's instruments are called in Arabic; another kind keeps the research's words. */
-const INSTRUMENT: Record<string, string> = { "administrative decision": "قرار إداري", "ministerial decision": "قرار وزاري", decision: "قرار", circular: "تعميم", resolution: "قرار" };
+const INSTRUMENT: Record<string, string> = { "administrative decision": "قرار إداري", "ministerial decision": "قرار وزاري", decision: "قرار", circular: "تعميم", instruction: "تعليمات", resolution: "قرار" };
 
 /**
  * Sila's reviewer loads research records (regulation/research.ts): each decision they make waits as a change, with the

@@ -3,7 +3,7 @@
     "id": "T1-001",
     "topic": "live-animal ban",
     "issuer": "PAAF",
-    "instrument": "PAAF decision 2241/2021; Customs Instruction 20/2022",
+    "instrument": "Decision",
     "number": "2241/2021",
     "date_issued": "",
     "in_force_from": "",
@@ -16,6 +16,10 @@
       "regions": [],
       "hs": [
         "0105",
+        "010631",
+        "010632",
+        "010633",
+        "010639",
         "040711",
         "040719"
       ],
@@ -30,7 +34,7 @@
     "file": "sources/T1-PAAF-2241-2021.pdf",
     "grade": "Text",
     "checked_on": "2026-12-05",
-    "notes": "Arabic copied from the OCR of the PDF (checked: country, decision number, dates). PAAF letter 2895, registered at customs 23/1/2022. The same instruction is also listed as 'instruction 20 of 9/2/2022' (server file 8007869700). No later lift in the customs list to 23/9/2026, so 'in force' is derived from the list; PAAF's own site was not reachable.",
+    "notes": "Arabic copied from the OCR of the PDF (checked: country, decision number, dates). PAAF letter 2895, registered at customs 23/1/2022. The same instruction is also listed as 'instruction 20 of 9/2/2022' (server file 8007869700). No later lift in the customs list to 23/9/2026, so 'in force' is derived from the list; PAAF's own site was not reachable. Sila: recorded under PAAF decision 2241/2021, read from \"PAAF decision 2241/2021; Customs Instruction 20/2022\".",
     "hazard": "highly pathogenic avian influenza",
     "hazard_ar": "إنفلونزا الطيور شديدة الضراوة"
   },
@@ -38,7 +42,7 @@
     "id": "T1-002",
     "topic": "live-animal ban",
     "issuer": "PAAF",
-    "instrument": "PAAF decision 2045/2021; Customs Instruction 10/2022",
+    "instrument": "Decision",
     "number": "2045/2021",
     "date_issued": "2021-11-30",
     "in_force_from": "2021-11-30",
@@ -51,6 +55,10 @@
       "regions": [],
       "hs": [
         "0105",
+        "010631",
+        "010632",
+        "010633",
+        "010639",
         "040711",
         "040719"
       ],
@@ -65,7 +73,7 @@
     "file": "sources/T1-PAAF-2045-2021.pdf",
     "grade": "Text",
     "checked_on": "2026-12-05",
-    "notes": "Arabic copied from the OCR of the PDF (checked: country, decision number, dates). Customs instruction dated 14/3/2022 says the PAAF decision applies from its issue date 2021-11-30. No later lift in the customs list to 23/9/2026 (derived 'in force').",
+    "notes": "Arabic copied from the OCR of the PDF (checked: country, decision number, dates). Customs instruction dated 14/3/2022 says the PAAF decision applies from its issue date 2021-11-30. No later lift in the customs list to 23/9/2026 (derived 'in force'). Sila: recorded under PAAF decision 2045/2021, read from \"PAAF decision 2045/2021; Customs Instruction 10/2022\".",
     "hazard": "highly pathogenic avian influenza",
     "hazard_ar": "إنفلونزا الطيور شديدة الضراوة"
   },
@@ -73,7 +81,7 @@
     "id": "T1-003",
     "topic": "live-animal ban",
     "issuer": "PAAF",
-    "instrument": "PAAF decision 2079/2021; Customs Instruction 11/2022",
+    "instrument": "Decision",
     "number": "2079/2021",
     "date_issued": "2021-12-06",
     "in_force_from": "2021-12-06",
@@ -86,6 +94,10 @@
       "regions": [],
       "hs": [
         "0105",
+        "010631",
+        "010632",
+        "010633",
+        "010639",
         "040711",
         "040719"
       ],
@@ -100,7 +112,7 @@
     "file": "sources/T1-PAAF-2079-2021.pdf",
     "grade": "Text",
     "checked_on": "2026-12-05",
-    "notes": "Arabic copied from the OCR of the PDF (checked: country, decision number, dates). Customs instruction dated 14/3/2022 says the PAAF decision applies from its issue date 2021-12-06. No later lift in the customs list to 23/9/2026 (derived 'in force').",
+    "notes": "Arabic copied from the OCR of the PDF (checked: country, decision number, dates). Customs instruction dated 14/3/2022 says the PAAF decision applies from its issue date 2021-12-06. No later lift in the customs list to 23/9/2026 (derived 'in force'). Sila: recorded under PAAF decision 2079/2021, read from \"PAAF decision 2079/2021; Customs Instruction 11/2022\".",
     "hazard": "highly pathogenic avian influenza",
     "hazard_ar": "إنفلونزا الطيور شديدة الضراوة"
   },
@@ -108,7 +120,7 @@
     "id": "T1-004",
     "topic": "live-animal ban",
     "issuer": "PAAF",
-    "instrument": "PAAF decision 2127/2021; Customs Instruction 13/2022",
+    "instrument": "Decision",
     "number": "2127/2021",
     "date_issued": "2021-12-16",
     "in_force_from": "2021-12-16",
@@ -121,6 +133,10 @@
       "regions": [],
       "hs": [
         "0105",
+        "010631",
+        "010632",
+        "010633",
+        "010639",
         "040711",
         "040719"
       ],
@@ -135,7 +151,7 @@
     "file": "sources/T1-PAAF-2127-2021.pdf",
     "grade": "Text",
     "checked_on": "2026-12-05",
-    "notes": "Arabic copied from the OCR of the PDF (checked: country, decision number, dates). Customs instruction dated 14/3/2022 says the PAAF decision applies from its issue date 2021-12-16. No later lift in the customs list to 23/9/2026 (derived 'in force'). Pakistan and Belgium texts say 'شديد الضراوة'.",
+    "notes": "Arabic copied from the OCR of the PDF (checked: country, decision number, dates). Customs instruction dated 14/3/2022 says the PAAF decision applies from its issue date 2021-12-16. No later lift in the customs list to 23/9/2026 (derived 'in force'). Pakistan and Belgium texts say 'شديد الضراوة'. Sila: recorded under PAAF decision 2127/2021, read from \"PAAF decision 2127/2021; Customs Instruction 13/2022\".",
     "hazard": "highly pathogenic avian influenza",
     "hazard_ar": "إنفلونزا الطيور شديدة الضراوة"
   },
@@ -143,7 +159,7 @@
     "id": "T1-005",
     "topic": "live-animal ban",
     "issuer": "PAAF",
-    "instrument": "PAAF decision 2126/2021; Customs Instruction 14/2022",
+    "instrument": "Decision",
     "number": "2126/2021",
     "date_issued": "2021-12-16",
     "in_force_from": "2021-12-16",
@@ -156,6 +172,10 @@
       "regions": [],
       "hs": [
         "0105",
+        "010631",
+        "010632",
+        "010633",
+        "010639",
         "040711",
         "040719"
       ],
@@ -170,7 +190,7 @@
     "file": "sources/T1-PAAF-2126-2021.pdf",
     "grade": "Text",
     "checked_on": "2026-12-05",
-    "notes": "Arabic copied from the OCR of the PDF (checked: country, decision number, dates). Customs instruction dated 14/3/2022 says the PAAF decision applies from its issue date 2021-12-16. No later lift in the customs list to 23/9/2026 (derived 'in force'). Pakistan and Belgium texts say 'شديد الضراوة'.",
+    "notes": "Arabic copied from the OCR of the PDF (checked: country, decision number, dates). Customs instruction dated 14/3/2022 says the PAAF decision applies from its issue date 2021-12-16. No later lift in the customs list to 23/9/2026 (derived 'in force'). Pakistan and Belgium texts say 'شديد الضراوة'. Sila: recorded under PAAF decision 2126/2021, read from \"PAAF decision 2126/2021; Customs Instruction 14/2022\".",
     "hazard": "highly pathogenic avian influenza",
     "hazard_ar": "إنفلونزا الطيور شديدة الضراوة"
   },
@@ -178,7 +198,7 @@
     "id": "T1-006",
     "topic": "live-animal ban",
     "issuer": "PAAF",
-    "instrument": "PAAF decision 2121/2021; Customs Instruction 15/2022",
+    "instrument": "Decision",
     "number": "2121/2021",
     "date_issued": "2021-12-14",
     "in_force_from": "2021-12-14",
@@ -191,6 +211,10 @@
       "regions": [],
       "hs": [
         "0105",
+        "010631",
+        "010632",
+        "010633",
+        "010639",
         "040711",
         "040719"
       ],
@@ -205,7 +229,7 @@
     "file": "sources/T1-PAAF-2121-2021.pdf",
     "grade": "Text",
     "checked_on": "2026-12-05",
-    "notes": "Arabic copied from the OCR of the PDF (checked: country, decision number, dates). Customs instruction dated 14/3/2022 says the PAAF decision applies from its issue date 2021-12-14. No later lift in the customs list to 23/9/2026 (derived 'in force').",
+    "notes": "Arabic copied from the OCR of the PDF (checked: country, decision number, dates). Customs instruction dated 14/3/2022 says the PAAF decision applies from its issue date 2021-12-14. No later lift in the customs list to 23/9/2026 (derived 'in force'). Sila: recorded under PAAF decision 2121/2021, read from \"PAAF decision 2121/2021; Customs Instruction 15/2022\".",
     "hazard": "highly pathogenic avian influenza",
     "hazard_ar": "إنفلونزا الطيور شديدة الضراوة"
   },
@@ -213,7 +237,7 @@
     "id": "T1-007",
     "topic": "live-animal ban",
     "issuer": "PAAF",
-    "instrument": "PAAF decision 239/2022; Customs Instruction 39/2022",
+    "instrument": "Decision",
     "number": "239/2022",
     "date_issued": "",
     "in_force_from": "",
@@ -226,6 +250,10 @@
       "regions": [],
       "hs": [
         "0105",
+        "010631",
+        "010632",
+        "010633",
+        "010639",
         "040711",
         "040719"
       ],
@@ -240,7 +268,7 @@
     "file": "sources/T1-PAAF-239-2022.pdf",
     "grade": "Text",
     "checked_on": "2026-12-05",
-    "notes": "Read from the page image. Registered at customs 8/3/2022; applies from publication in the Gazette (date not shown). No later lift in the customs list to 23/9/2026.",
+    "notes": "Read from the page image. Registered at customs 8/3/2022; applies from publication in the Gazette (date not shown). No later lift in the customs list to 23/9/2026. Sila: recorded under PAAF decision 239/2022, read from \"PAAF decision 239/2022; Customs Instruction 39/2022\".",
     "hazard": "highly pathogenic avian influenza",
     "hazard_ar": "إنفلونزا الطيور شديدة الضراوة"
   },
@@ -248,7 +276,7 @@
     "id": "T1-008",
     "topic": "live-animal lift",
     "issuer": "PAAF",
-    "instrument": "PAAF decision 240/2022; Customs Instruction 38/2022",
+    "instrument": "Decision",
     "number": "240/2022",
     "date_issued": "",
     "in_force_from": "",
@@ -273,7 +301,7 @@
     "file": "sources/T1-PAAF-240-2022.pdf",
     "grade": "Text",
     "checked_on": "2026-12-05",
-    "notes": "Arabic copied from the OCR of the PDF (checked: country, decision number, dates). Applies from Gazette publication. Lifts cattle only; sheep, goats and camels from Germany remain under circular 9/2019 (list subject line; text not held).",
+    "notes": "Arabic copied from the OCR of the PDF (checked: country, decision number, dates). Applies from Gazette publication. Lifts cattle only; sheep, goats and camels from Germany remain under circular 9/2019 (list subject line; text not held). Sila: recorded under PAAF decision 240/2022, read from \"PAAF decision 240/2022; Customs Instruction 38/2022\".",
     "hazard": "bluetongue",
     "hazard_ar": "مرض اللسان الأزرق"
   },
@@ -281,7 +309,7 @@
     "id": "T1-009",
     "topic": "live-animal lift",
     "issuer": "PAAF",
-    "instrument": "PAAF decision 1093/2022; Customs Instruction 63/2022 and 86/2022",
+    "instrument": "Decision",
     "number": "1093/2022",
     "date_issued": "2022-07-20",
     "in_force_from": "2022-07-20",
@@ -308,7 +336,7 @@
     "file": "sources/T1-PAAF-1093-2022.pdf",
     "grade": "Text",
     "checked_on": "2026-12-05",
-    "notes": "Arabic copied from the OCR of the PDF (checked: country, decision number, dates). Relayed twice: Instruction 63/2022 (1/8/2022, PAAF letter 2022/15417 of 20/7/2022) and Instruction 86/2022 (13/9/2022).",
+    "notes": "Arabic copied from the OCR of the PDF (checked: country, decision number, dates). Relayed twice: Instruction 63/2022 (1/8/2022, PAAF letter 2022/15417 of 20/7/2022) and Instruction 86/2022 (13/9/2022). Sila: recorded under PAAF decision 1093/2022, read from \"PAAF decision 1093/2022; Customs Instruction 63/2022 and 86/2022\".",
     "hazard": "bluetongue",
     "hazard_ar": "مرض اللسان الأزرق"
   },
@@ -316,7 +344,7 @@
     "id": "T1-010",
     "topic": "live-animal lift",
     "issuer": "PAAF",
-    "instrument": "PAAF decision 1095/2022; Customs Instruction 64/2022 and 85/2022",
+    "instrument": "Decision",
     "number": "1095/2022",
     "date_issued": "2022-07-20",
     "in_force_from": "2022-07-20",
@@ -329,6 +357,10 @@
       "regions": [],
       "hs": [
         "0105",
+        "010631",
+        "010632",
+        "010633",
+        "010639",
         "040711",
         "040719"
       ],
@@ -343,7 +375,7 @@
     "file": "sources/T1-PAAF-1095-2022.pdf",
     "grade": "Text",
     "checked_on": "2026-12-05",
-    "notes": "Arabic copied from the OCR of the PDF (checked: country, decision number, dates). Relayed by Instruction 64/2022 (1/8/2022) and Instruction 85/2022 (13/9/2022). Applies from 20/7/2022.",
+    "notes": "Arabic copied from the OCR of the PDF (checked: country, decision number, dates). Relayed by Instruction 64/2022 (1/8/2022) and Instruction 85/2022 (13/9/2022). Applies from 20/7/2022. Sila: recorded under PAAF decision 1095/2022, read from \"PAAF decision 1095/2022; Customs Instruction 64/2022 and 85/2022\".",
     "hazard": "highly pathogenic avian influenza",
     "hazard_ar": "إنفلونزا الطيور شديدة الضراوة"
   },
@@ -351,7 +383,7 @@
     "id": "T1-011",
     "topic": "live-animal lift",
     "issuer": "PAAF",
-    "instrument": "PAAF decision 1094/2022; Customs Instruction 65/2022 and 88/2022",
+    "instrument": "Decision",
     "number": "1094/2022",
     "date_issued": "2022-07-20",
     "in_force_from": "2022-07-20",
@@ -364,6 +396,10 @@
       "regions": [],
       "hs": [
         "0105",
+        "010631",
+        "010632",
+        "010633",
+        "010639",
         "040711",
         "040719"
       ],
@@ -378,7 +414,7 @@
     "file": "sources/T1-PAAF-1094-2022.pdf",
     "grade": "Text",
     "checked_on": "2026-12-05",
-    "notes": "Arabic copied from the OCR of the PDF (checked: country, decision number, dates). Relayed by Instruction 65/2022 (1/8/2022) and Instruction 88/2022 (13/9/2022). The decision preamble cites Decree-Law 10/1964 and Law 94/1983 establishing PAAF.",
+    "notes": "Arabic copied from the OCR of the PDF (checked: country, decision number, dates). Relayed by Instruction 65/2022 (1/8/2022) and Instruction 88/2022 (13/9/2022). The decision preamble cites Decree-Law 10/1964 and Law 94/1983 establishing PAAF. Sila: recorded under PAAF decision 1094/2022, read from \"PAAF decision 1094/2022; Customs Instruction 65/2022 and 88/2022\".",
     "hazard": "West Nile fever",
     "hazard_ar": "حمى غرب النيل"
   },
@@ -386,7 +422,7 @@
     "id": "T1-012",
     "topic": "live-animal lift",
     "issuer": "PAAF",
-    "instrument": "PAAF decision 1087/2022; Customs Instruction 67/2022",
+    "instrument": "Decision",
     "number": "1087/2022",
     "date_issued": "2022-07-19",
     "in_force_from": "2022-07-19",
@@ -411,13 +447,13 @@
     "file": "sources/T1-PAAF-1087-2022.pdf",
     "grade": "Text",
     "checked_on": "2026-12-05",
-    "notes": "Read from the page image: deputy director-general decision PAAF 15311 2022 of 19/7/2022 attaching administrative decision 1087/2022. Lifts camels only; the customs prohibited-imports list 3.2 (dated 1/2/2012) item 34 still lists live ruminants and camels from Iraq, so sheep, goats and cattle from Iraq: no lift found."
+    "notes": "Read from the page image: deputy director-general decision PAAF 15311 2022 of 19/7/2022 attaching administrative decision 1087/2022. Lifts camels only; the customs prohibited-imports list 3.2 (dated 1/2/2012) item 34 still lists live ruminants and camels from Iraq, so sheep, goats and cattle from Iraq: no lift found. Sila: recorded under PAAF decision 1087/2022, read from \"PAAF decision 1087/2022; Customs Instruction 67/2022\"."
   },
   {
     "id": "T1-013",
     "topic": "live-animal lift",
     "issuer": "PAAF",
-    "instrument": "PAAF decision 1090/2022; Customs Instruction 68/2022",
+    "instrument": "Decision",
     "number": "1090/2022",
     "date_issued": "2022-07-20",
     "in_force_from": "2022-07-20",
@@ -442,7 +478,7 @@
     "file": "sources/T1-PAAF-1090-2022.pdf",
     "grade": "Text",
     "checked_on": "2026-12-05",
-    "notes": "Read from the page image: decision PAAF 15330 2022 of 20/7/2022 attaching administrative decision 1090/2022.",
+    "notes": "Read from the page image: decision PAAF 15330 2022 of 20/7/2022 attaching administrative decision 1090/2022. Sila: recorded under PAAF decision 1090/2022, read from \"PAAF decision 1090/2022; Customs Instruction 68/2022\".",
     "hazard": "bluetongue",
     "hazard_ar": "مرض اللسان الأزرق"
   },
@@ -450,7 +486,7 @@
     "id": "T1-014",
     "topic": "live-animal lift",
     "issuer": "PAAF",
-    "instrument": "PAAF decision 1217/2022; Customs Instruction 74/2022",
+    "instrument": "Decision",
     "number": "1217/2022",
     "date_issued": "2022-08-07",
     "in_force_from": "2022-08-07",
@@ -463,6 +499,10 @@
       "regions": [],
       "hs": [
         "0105",
+        "010631",
+        "010632",
+        "010633",
+        "010639",
         "040711",
         "040719"
       ],
@@ -477,7 +517,7 @@
     "file": "sources/T1-PAAF-1217-2022.pdf",
     "grade": "Text",
     "checked_on": "2026-12-05",
-    "notes": "Read from the page image: PAAF decision 1217/2022, registered at customs 9/8/2022; deputy DG decision of 7/8/2022.",
+    "notes": "Read from the page image: PAAF decision 1217/2022, registered at customs 9/8/2022; deputy DG decision of 7/8/2022. Sila: recorded under PAAF decision 1217/2022, read from \"PAAF decision 1217/2022; Customs Instruction 74/2022\".",
     "hazard": "highly pathogenic avian influenza",
     "hazard_ar": "إنفلونزا الطيور شديدة الضراوة"
   },
@@ -485,7 +525,7 @@
     "id": "T1-015",
     "topic": "live-animal lift",
     "issuer": "PAAF",
-    "instrument": "PAAF decision 788/2024; Customs Instruction 32/2024",
+    "instrument": "Decision",
     "number": "788/2024",
     "date_issued": "2024-06-11",
     "in_force_from": "2024-06-11",
@@ -498,6 +538,10 @@
       "regions": [],
       "hs": [
         "0105",
+        "010631",
+        "010632",
+        "010633",
+        "010639",
         "040711",
         "040719"
       ],
@@ -512,15 +556,15 @@
     "file": "sources/T1-PAAF-788-2024.pdf",
     "grade": "Text",
     "checked_on": "2026-12-05",
-    "notes": "Read from the page image: PAAF decision 788/2024 dated 11/6/2024, registered at customs 20/6/2024. Note: poultry MEAT from Czechia is a separate MOCI ban (Instruction 27/2025, MOCI 969/2025).",
+    "notes": "Read from the page image: PAAF decision 788/2024 dated 11/6/2024, registered at customs 20/6/2024. Note: poultry MEAT from Czechia is a separate MOCI ban (Instruction 27/2025, MOCI 969/2025). Sila: recorded under PAAF decision 788/2024, read from \"PAAF decision 788/2024; Customs Instruction 32/2024\".",
     "hazard": "highly pathogenic avian influenza",
     "hazard_ar": "إنفلونزا الطيور شديدة الضراوة"
   },
   {
     "id": "T1-018",
     "topic": "live-animal lift",
-    "issuer": "PAAF",
-    "instrument": "Customs تعاميم 81",
+    "issuer": "KGAC",
+    "instrument": "Circular",
     "number": "81",
     "date_issued": "2019-07-08",
     "in_force_from": "",
@@ -533,6 +577,10 @@
       "regions": [],
       "hs": [
         "0105",
+        "010631",
+        "010632",
+        "010633",
+        "010639",
         "040711",
         "040719"
       ],
@@ -547,15 +595,15 @@
     "file": "",
     "grade": "Body",
     "checked_on": "2026-12-05",
-    "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it.",
+    "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it. Sila: recorded under KGAC circular 81, read from \"Customs تعاميم 81\".",
     "hazard": "highly pathogenic avian influenza",
     "hazard_ar": "إنفلونزا الطيور شديدة الضراوة"
   },
   {
     "id": "T1-019",
     "topic": "live-animal lift",
-    "issuer": "PAAF",
-    "instrument": "Customs تعاميم 190",
+    "issuer": "KGAC",
+    "instrument": "Circular",
     "number": "190",
     "date_issued": "2018-10-23",
     "in_force_from": "",
@@ -568,6 +616,10 @@
       "regions": [],
       "hs": [
         "0105",
+        "010631",
+        "010632",
+        "010633",
+        "010639",
         "040711",
         "040719"
       ],
@@ -582,15 +634,15 @@
     "file": "",
     "grade": "Body",
     "checked_on": "2026-12-05",
-    "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it.",
+    "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it. Sila: recorded under KGAC circular 190, read from \"Customs تعاميم 190\".",
     "hazard": "highly pathogenic avian influenza",
     "hazard_ar": "إنفلونزا الطيور شديدة الضراوة"
   },
   {
     "id": "T1-020",
     "topic": "live-animal lift",
-    "issuer": "PAAF",
-    "instrument": "Customs تعاميم 191",
+    "issuer": "KGAC",
+    "instrument": "Circular",
     "number": "191",
     "date_issued": "2018-11-01",
     "in_force_from": "",
@@ -603,6 +655,10 @@
       "regions": [],
       "hs": [
         "0105",
+        "010631",
+        "010632",
+        "010633",
+        "010639",
         "040711",
         "040719"
       ],
@@ -617,15 +673,15 @@
     "file": "",
     "grade": "Body",
     "checked_on": "2026-12-05",
-    "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it.",
+    "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it. Sila: recorded under KGAC circular 191, read from \"Customs تعاميم 191\".",
     "hazard": "highly pathogenic avian influenza",
     "hazard_ar": "إنفلونزا الطيور شديدة الضراوة"
   },
   {
     "id": "T1-021",
     "topic": "live-animal lift",
-    "issuer": "PAAF",
-    "instrument": "Customs تعاميم 85",
+    "issuer": "KGAC",
+    "instrument": "Circular",
     "number": "85",
     "date_issued": "2018-04-29",
     "in_force_from": "",
@@ -638,6 +694,10 @@
       "regions": [],
       "hs": [
         "0105",
+        "010631",
+        "010632",
+        "010633",
+        "010639",
         "040711",
         "040719"
       ],
@@ -652,15 +712,15 @@
     "file": "",
     "grade": "Body",
     "checked_on": "2026-12-05",
-    "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it.",
+    "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it. Sila: recorded under KGAC circular 85, read from \"Customs تعاميم 85\".",
     "hazard": "highly pathogenic avian influenza",
     "hazard_ar": "إنفلونزا الطيور شديدة الضراوة"
   },
   {
     "id": "T1-022",
     "topic": "live-animal lift",
-    "issuer": "PAAF",
-    "instrument": "Customs تعاميم 30",
+    "issuer": "KGAC",
+    "instrument": "Circular",
     "number": "30",
     "date_issued": "2019-02-20",
     "in_force_from": "",
@@ -685,13 +745,13 @@
     "file": "",
     "grade": "Body",
     "checked_on": "2026-12-05",
-    "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it."
+    "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it. Sila: recorded under KGAC circular 30, read from \"Customs تعاميم 30\"."
   },
   {
     "id": "T1-023",
     "topic": "live-animal ban",
-    "issuer": "PAAF",
-    "instrument": "Customs تعاميم 186",
+    "issuer": "KGAC",
+    "instrument": "Circular",
     "number": "186",
     "date_issued": "2018-11-01",
     "in_force_from": "",
@@ -703,7 +763,11 @@
       ],
       "regions": [],
       "hs": [
-        "0105"
+        "0105",
+        "010631",
+        "010632",
+        "010633",
+        "010639"
       ],
       "goods": "live birds",
       "goods_ar": "الطيور الحية"
@@ -716,15 +780,15 @@
     "file": "",
     "grade": "Body",
     "checked_on": "2026-12-05",
-    "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it.",
+    "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it. Sila: recorded under KGAC circular 186, read from \"Customs تعاميم 186\".",
     "hazard": "West Nile fever",
     "hazard_ar": "حمى غرب النيل"
   },
   {
     "id": "T1-024",
     "topic": "live-animal ban",
-    "issuer": "PAAF",
-    "instrument": "Customs تعاميم 9",
+    "issuer": "KGAC",
+    "instrument": "Circular",
     "number": "9",
     "date_issued": "2019-01-16",
     "in_force_from": "",
@@ -751,15 +815,15 @@
     "file": "",
     "grade": "Body",
     "checked_on": "2026-12-05",
-    "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it.",
+    "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it. Sila: recorded under KGAC circular 9, read from \"Customs تعاميم 9\".",
     "hazard": "bluetongue",
     "hazard_ar": "مرض اللسان الأزرق"
   },
   {
     "id": "T1-025",
     "topic": "live-animal ban",
-    "issuer": "PAAF",
-    "instrument": "Customs تعاميم 80",
+    "issuer": "KGAC",
+    "instrument": "Circular",
     "number": "80",
     "date_issued": "2018-04-29",
     "in_force_from": "",
@@ -772,6 +836,10 @@
       "regions": [],
       "hs": [
         "0105",
+        "010631",
+        "010632",
+        "010633",
+        "010639",
         "040711",
         "040719"
       ],
@@ -786,15 +854,15 @@
     "file": "",
     "grade": "Body",
     "checked_on": "2026-12-05",
-    "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it.",
+    "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it. Sila: recorded under KGAC circular 80, read from \"Customs تعاميم 80\".",
     "hazard": "highly pathogenic avian influenza",
     "hazard_ar": "إنفلونزا الطيور شديدة الضراوة"
   },
   {
     "id": "T1-027",
     "topic": "live-animal ban",
-    "issuer": "PAAF",
-    "instrument": "Customs تعاميم 44",
+    "issuer": "KGAC",
+    "instrument": "Circular",
     "number": "44",
     "date_issued": "2019-03-20",
     "in_force_from": "",
@@ -807,6 +875,10 @@
       "regions": [],
       "hs": [
         "0105",
+        "010631",
+        "010632",
+        "010633",
+        "010639",
         "040711",
         "040719"
       ],
@@ -821,15 +893,15 @@
     "file": "",
     "grade": "Body",
     "checked_on": "2026-12-05",
-    "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it.",
+    "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it. Sila: recorded under KGAC circular 44, read from \"Customs تعاميم 44\".",
     "hazard": "highly pathogenic avian influenza",
     "hazard_ar": "إنفلونزا الطيور شديدة الضراوة"
   },
   {
     "id": "T1-028",
     "topic": "live-animal lift",
-    "issuer": "PAAF",
-    "instrument": "Customs تعاميم 87",
+    "issuer": "KGAC",
+    "instrument": "Circular",
     "number": "87",
     "date_issued": "2020-06-29",
     "in_force_from": "",
@@ -842,6 +914,10 @@
       "regions": [],
       "hs": [
         "0105",
+        "010631",
+        "010632",
+        "010633",
+        "010639",
         "040711",
         "040719"
       ],
@@ -856,15 +932,15 @@
     "file": "",
     "grade": "Body",
     "checked_on": "2026-12-05",
-    "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it.",
+    "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it. Sila: recorded under KGAC circular 87, read from \"Customs تعاميم 87\".",
     "hazard": "highly pathogenic avian influenza",
     "hazard_ar": "إنفلونزا الطيور شديدة الضراوة"
   },
   {
     "id": "T1-029",
     "topic": "live-animal ban",
-    "issuer": "PAAF",
-    "instrument": "Customs تعاميم 60",
+    "issuer": "KGAC",
+    "instrument": "Circular",
     "number": "60",
     "date_issued": "2021-06-07",
     "in_force_from": "",
@@ -877,6 +953,10 @@
       "regions": [],
       "hs": [
         "0105",
+        "010631",
+        "010632",
+        "010633",
+        "010639",
         "040711",
         "040719"
       ],
@@ -891,15 +971,15 @@
     "file": "",
     "grade": "Body",
     "checked_on": "2026-12-05",
-    "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it.",
+    "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it. Sila: recorded under KGAC circular 60, read from \"Customs تعاميم 60\".",
     "hazard": "highly pathogenic avian influenza",
     "hazard_ar": "إنفلونزا الطيور شديدة الضراوة"
   },
   {
     "id": "T1-030",
     "topic": "live-animal lift",
-    "issuer": "PAAF",
-    "instrument": "Customs تعاميم 185",
+    "issuer": "KGAC",
+    "instrument": "Circular",
     "number": "185",
     "date_issued": "2018-11-01",
     "in_force_from": "",
@@ -924,13 +1004,13 @@
     "file": "",
     "grade": "Body",
     "checked_on": "2026-12-05",
-    "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it."
+    "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it. Sila: recorded under KGAC circular 185, read from \"Customs تعاميم 185\"."
   },
   {
     "id": "T1-031",
     "topic": "live-animal lift",
-    "issuer": "PAAF",
-    "instrument": "Customs تعاميم 89",
+    "issuer": "KGAC",
+    "instrument": "Circular",
     "number": "89",
     "date_issued": "2020-06-29",
     "in_force_from": "",
@@ -943,6 +1023,10 @@
       "regions": [],
       "hs": [
         "0105",
+        "010631",
+        "010632",
+        "010633",
+        "010639",
         "040711",
         "040719"
       ],
@@ -957,15 +1041,15 @@
     "file": "",
     "grade": "Body",
     "checked_on": "2026-12-05",
-    "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it.",
+    "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it. Sila: recorded under KGAC circular 89, read from \"Customs تعاميم 89\".",
     "hazard": "West Nile fever",
     "hazard_ar": "حمى غرب النيل"
   },
   {
     "id": "T1-032",
     "topic": "live-animal lift",
-    "issuer": "PAAF",
-    "instrument": "Customs تعليمات 88",
+    "issuer": "KGAC",
+    "instrument": "Instruction",
     "number": "88",
     "date_issued": "2007-11-24",
     "in_force_from": "",
@@ -991,13 +1075,13 @@
     "file": "",
     "grade": "Body",
     "checked_on": "2026-12-05",
-    "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it."
+    "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it. Sila: recorded under KGAC instruction 88, read from \"Customs تعليمات 88\"."
   },
   {
     "id": "T1-033",
     "topic": "live-animal ban",
-    "issuer": "PAAF",
-    "instrument": "Customs تعاميم 59",
+    "issuer": "KGAC",
+    "instrument": "Circular",
     "number": "59",
     "date_issued": "2021-06-07",
     "in_force_from": "",
@@ -1010,6 +1094,10 @@
       "regions": [],
       "hs": [
         "0105",
+        "010631",
+        "010632",
+        "010633",
+        "010639",
         "040711",
         "040719"
       ],
@@ -1024,15 +1112,15 @@
     "file": "",
     "grade": "Body",
     "checked_on": "2026-12-05",
-    "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it.",
+    "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it. Sila: recorded under KGAC circular 59, read from \"Customs تعاميم 59\".",
     "hazard": "highly pathogenic avian influenza",
     "hazard_ar": "إنفلونزا الطيور شديدة الضراوة"
   },
   {
     "id": "T1-035",
     "topic": "live-animal lift",
-    "issuer": "PAAF",
-    "instrument": "Customs تعاميم 90",
+    "issuer": "KGAC",
+    "instrument": "Circular",
     "number": "90",
     "date_issued": "2020-07-05",
     "in_force_from": "",
@@ -1045,6 +1133,10 @@
       "regions": [],
       "hs": [
         "0105",
+        "010631",
+        "010632",
+        "010633",
+        "010639",
         "040711",
         "040719"
       ],
@@ -1059,15 +1151,15 @@
     "file": "",
     "grade": "Body",
     "checked_on": "2026-12-05",
-    "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it.",
+    "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it. Sila: recorded under KGAC circular 90, read from \"Customs تعاميم 90\".",
     "hazard": "highly pathogenic avian influenza",
     "hazard_ar": "إنفلونزا الطيور شديدة الضراوة"
   },
   {
     "id": "T1-036",
     "topic": "live-animal lift",
-    "issuer": "PAAF",
-    "instrument": "Customs تعاميم 84",
+    "issuer": "KGAC",
+    "instrument": "Circular",
     "number": "84",
     "date_issued": "2019-07-08",
     "in_force_from": "",
@@ -1080,6 +1172,10 @@
       "regions": [],
       "hs": [
         "0105",
+        "010631",
+        "010632",
+        "010633",
+        "010639",
         "040711",
         "040719"
       ],
@@ -1094,15 +1190,15 @@
     "file": "",
     "grade": "Body",
     "checked_on": "2026-12-05",
-    "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it.",
+    "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it. Sila: recorded under KGAC circular 84, read from \"Customs تعاميم 84\".",
     "hazard": "highly pathogenic avian influenza",
     "hazard_ar": "إنفلونزا الطيور شديدة الضراوة"
   },
   {
     "id": "T1-037",
     "topic": "live-animal ban",
-    "issuer": "PAAF",
-    "instrument": "Customs تعاميم 52",
+    "issuer": "KGAC",
+    "instrument": "Circular",
     "number": "52",
     "date_issued": "2021-05-25",
     "in_force_from": "",
@@ -1128,13 +1224,13 @@
     "file": "",
     "grade": "Body",
     "checked_on": "2026-12-05",
-    "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it."
+    "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it. Sila: recorded under KGAC circular 52, read from \"Customs تعاميم 52\"."
   },
   {
     "id": "T1-038",
     "topic": "live-animal lift",
-    "issuer": "PAAF",
-    "instrument": "Customs تعاميم 75",
+    "issuer": "KGAC",
+    "instrument": "Circular",
     "number": "75",
     "date_issued": "2019-06-24",
     "in_force_from": "",
@@ -1147,6 +1243,10 @@
       "regions": [],
       "hs": [
         "0105",
+        "010631",
+        "010632",
+        "010633",
+        "010639",
         "040711",
         "040719"
       ],
@@ -1161,15 +1261,15 @@
     "file": "",
     "grade": "Body",
     "checked_on": "2026-12-05",
-    "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it.",
+    "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it. Sila: recorded under KGAC circular 75, read from \"Customs تعاميم 75\".",
     "hazard": "highly pathogenic avian influenza",
     "hazard_ar": "إنفلونزا الطيور شديدة الضراوة"
   },
   {
     "id": "T1-041",
     "topic": "live-animal ban",
-    "issuer": "PAAF",
-    "instrument": "Customs تعاميم 22",
+    "issuer": "KGAC",
+    "instrument": "Circular",
     "number": "22",
     "date_issued": "2019-02-03",
     "in_force_from": "",
@@ -1182,6 +1282,10 @@
       "regions": [],
       "hs": [
         "0105",
+        "010631",
+        "010632",
+        "010633",
+        "010639",
         "040711",
         "040719"
       ],
@@ -1196,7 +1300,7 @@
     "file": "",
     "grade": "Body",
     "checked_on": "2026-12-05",
-    "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it.",
+    "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it. Sila: recorded under KGAC circular 22, read from \"Customs تعاميم 22\".",
     "exceptions_ar": "باستثناء فينكيز في مدينة بونا",
     "hazard": "highly pathogenic avian influenza",
     "hazard_ar": "إنفلونزا الطيور شديدة الضراوة"
@@ -1204,8 +1308,8 @@
   {
     "id": "T1-043",
     "topic": "live-animal ban",
-    "issuer": "PAAF",
-    "instrument": "Customs تعاميم 217",
+    "issuer": "KGAC",
+    "instrument": "Circular",
     "number": "217",
     "date_issued": "2018-12-30",
     "in_force_from": "",
@@ -1218,6 +1322,10 @@
       "regions": [],
       "hs": [
         "0105",
+        "010631",
+        "010632",
+        "010633",
+        "010639",
         "040711",
         "040719"
       ],
@@ -1232,15 +1340,15 @@
     "file": "",
     "grade": "Body",
     "checked_on": "2026-12-05",
-    "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it.",
+    "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it. Sila: recorded under KGAC circular 217, read from \"Customs تعاميم 217\".",
     "hazard": "highly pathogenic avian influenza",
     "hazard_ar": "إنفلونزا الطيور شديدة الضراوة"
   },
   {
     "id": "T1-044",
     "topic": "live-animal lift",
-    "issuer": "PAAF",
-    "instrument": "Customs تعاميم 87",
+    "issuer": "KGAC",
+    "instrument": "Circular",
     "number": "87",
     "date_issued": "2018-04-29",
     "in_force_from": "",
@@ -1253,6 +1361,10 @@
       "regions": [],
       "hs": [
         "0105",
+        "010631",
+        "010632",
+        "010633",
+        "010639",
         "040711",
         "040719"
       ],
@@ -1267,13 +1379,13 @@
     "file": "",
     "grade": "Body",
     "checked_on": "2026-12-05",
-    "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it."
+    "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it. Sila: recorded under KGAC circular 87, read from \"Customs تعاميم 87\"."
   },
   {
     "id": "T1-045",
     "topic": "live-animal ban",
-    "issuer": "PAAF",
-    "instrument": "Customs تعاميم 100",
+    "issuer": "KGAC",
+    "instrument": "Circular",
     "number": "100",
     "date_issued": "2020-07-19",
     "in_force_from": "",
@@ -1299,7 +1411,7 @@
     "file": "",
     "grade": "Body",
     "checked_on": "2026-12-05",
-    "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it.",
+    "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it. Sila: recorded under KGAC circular 100, read from \"Customs تعاميم 100\".",
     "exceptions_ar": "ما عدا الإبل",
     "hazard": "foot-and-mouth disease",
     "hazard_ar": "الحمى القلاعية"
@@ -1307,8 +1419,8 @@
   {
     "id": "T1-046",
     "topic": "live-animal ban",
-    "issuer": "PAAF",
-    "instrument": "Customs تعاميم 101",
+    "issuer": "KGAC",
+    "instrument": "Circular",
     "number": "101",
     "date_issued": "2020-07-19",
     "in_force_from": "",
@@ -1334,7 +1446,7 @@
     "file": "",
     "grade": "Body",
     "checked_on": "2026-12-05",
-    "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it.",
+    "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it. Sila: recorded under KGAC circular 101, read from \"Customs تعاميم 101\".",
     "exceptions_ar": "ما عدا الإبل",
     "hazard": "Rift Valley fever",
     "hazard_ar": "حمى الوادي المتصدع"
@@ -1342,8 +1454,8 @@
   {
     "id": "T1-047",
     "topic": "live-animal lift",
-    "issuer": "PAAF",
-    "instrument": "Customs تعاميم 7",
+    "issuer": "KGAC",
+    "instrument": "Circular",
     "number": "7",
     "date_issued": "2020-02-02",
     "in_force_from": "",
@@ -1369,13 +1481,13 @@
     "file": "",
     "grade": "Body",
     "checked_on": "2026-12-05",
-    "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it."
+    "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it. Sila: recorded under KGAC circular 7, read from \"Customs تعاميم 7\"."
   },
   {
     "id": "T1-049",
     "topic": "live-animal lift",
-    "issuer": "PAAF",
-    "instrument": "Customs تعاميم 106",
+    "issuer": "KGAC",
+    "instrument": "Circular",
     "number": "106",
     "date_issued": "2018-06-13",
     "in_force_from": "",
@@ -1388,6 +1500,10 @@
       "regions": [],
       "hs": [
         "0105",
+        "010631",
+        "010632",
+        "010633",
+        "010639",
         "040711",
         "040719"
       ],
@@ -1402,15 +1518,15 @@
     "file": "",
     "grade": "Body",
     "checked_on": "2026-12-05",
-    "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it.",
+    "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it. Sila: recorded under KGAC circular 106, read from \"Customs تعاميم 106\".",
     "hazard": "highly pathogenic avian influenza",
     "hazard_ar": "إنفلونزا الطيور شديدة الضراوة"
   },
   {
     "id": "T1-050",
     "topic": "live-animal ban",
-    "issuer": "PAAF",
-    "instrument": "Customs تعاميم 53",
+    "issuer": "KGAC",
+    "instrument": "Circular",
     "number": "53",
     "date_issued": "2021-05-25",
     "in_force_from": "",
@@ -1436,13 +1552,13 @@
     "file": "",
     "grade": "Body",
     "checked_on": "2026-12-05",
-    "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it."
+    "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it. Sila: recorded under KGAC circular 53, read from \"Customs تعاميم 53\"."
   },
   {
     "id": "T1-051",
     "topic": "live-animal ban",
-    "issuer": "PAAF",
-    "instrument": "Customs تعاميم 83",
+    "issuer": "KGAC",
+    "instrument": "Circular",
     "number": "83",
     "date_issued": "2018-04-29",
     "in_force_from": "",
@@ -1455,6 +1571,10 @@
       "regions": [],
       "hs": [
         "0105",
+        "010631",
+        "010632",
+        "010633",
+        "010639",
         "040711",
         "040719"
       ],
@@ -1469,15 +1589,15 @@
     "file": "",
     "grade": "Body",
     "checked_on": "2026-12-05",
-    "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it.",
+    "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it. Sila: recorded under KGAC circular 83, read from \"Customs تعاميم 83\".",
     "hazard": "highly pathogenic avian influenza",
     "hazard_ar": "إنفلونزا الطيور شديدة الضراوة"
   },
   {
     "id": "T1-052",
     "topic": "live-animal lift",
-    "issuer": "PAAF",
-    "instrument": "Customs تعاميم 170",
+    "issuer": "KGAC",
+    "instrument": "Circular",
     "number": "170",
     "date_issued": "2018-09-23",
     "in_force_from": "",
@@ -1490,6 +1610,10 @@
       "regions": [],
       "hs": [
         "0105",
+        "010631",
+        "010632",
+        "010633",
+        "010639",
         "040711",
         "040719"
       ],
@@ -1504,15 +1628,15 @@
     "file": "",
     "grade": "Body",
     "checked_on": "2026-12-05",
-    "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it.",
+    "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it. Sila: recorded under KGAC circular 170, read from \"Customs تعاميم 170\".",
     "hazard": "highly pathogenic avian influenza",
     "hazard_ar": "إنفلونزا الطيور شديدة الضراوة"
   },
   {
     "id": "T1-053",
     "topic": "live-animal ban",
-    "issuer": "PAAF",
-    "instrument": "Customs تعاميم 53",
+    "issuer": "KGAC",
+    "instrument": "Circular",
     "number": "53",
     "date_issued": "2019-05-12",
     "in_force_from": "",
@@ -1525,6 +1649,10 @@
       "regions": [],
       "hs": [
         "0105",
+        "010631",
+        "010632",
+        "010633",
+        "010639",
         "040711",
         "040719"
       ],
@@ -1539,15 +1667,15 @@
     "file": "",
     "grade": "Body",
     "checked_on": "2026-12-05",
-    "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it.",
+    "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it. Sila: recorded under KGAC circular 53, read from \"Customs تعاميم 53\".",
     "hazard": "highly pathogenic avian influenza",
     "hazard_ar": "إنفلونزا الطيور شديدة الضراوة"
   },
   {
     "id": "T1-054",
     "topic": "live-animal ban",
-    "issuer": "PAAF",
-    "instrument": "Customs تعاميم 68",
+    "issuer": "KGAC",
+    "instrument": "Circular",
     "number": "68",
     "date_issued": "2019-05-12",
     "in_force_from": "",
@@ -1560,6 +1688,10 @@
       "regions": [],
       "hs": [
         "0105",
+        "010631",
+        "010632",
+        "010633",
+        "010639",
         "040711",
         "040719"
       ],
@@ -1574,15 +1706,15 @@
     "file": "",
     "grade": "Body",
     "checked_on": "2026-12-05",
-    "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it.",
+    "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it. Sila: recorded under KGAC circular 68, read from \"Customs تعاميم 68\".",
     "hazard": "highly pathogenic avian influenza",
     "hazard_ar": "إنفلونزا الطيور شديدة الضراوة"
   },
   {
     "id": "T1-056",
     "topic": "live-animal ban",
-    "issuer": "PAAF",
-    "instrument": "Customs تعاميم 189",
+    "issuer": "KGAC",
+    "instrument": "Circular",
     "number": "189",
     "date_issued": "2018-11-01",
     "in_force_from": "",
@@ -1594,7 +1726,11 @@
       ],
       "regions": [],
       "hs": [
-        "0105"
+        "0105",
+        "010631",
+        "010632",
+        "010633",
+        "010639"
       ],
       "goods": "live birds",
       "goods_ar": "الطيور الحية"
@@ -1607,15 +1743,15 @@
     "file": "",
     "grade": "Body",
     "checked_on": "2026-12-05",
-    "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it.",
+    "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it. Sila: recorded under KGAC circular 189, read from \"Customs تعاميم 189\".",
     "hazard": "West Nile fever",
     "hazard_ar": "حمى غرب النيل"
   },
   {
     "id": "T1-057",
     "topic": "live-animal lift",
-    "issuer": "PAAF",
-    "instrument": "Customs تعاميم 10",
+    "issuer": "KGAC",
+    "instrument": "Circular",
     "number": "10",
     "date_issued": "2019-01-14",
     "in_force_from": "",
@@ -1628,6 +1764,10 @@
       "regions": [],
       "hs": [
         "0105",
+        "010631",
+        "010632",
+        "010633",
+        "010639",
         "040711",
         "040719"
       ],
@@ -1642,15 +1782,15 @@
     "file": "",
     "grade": "Body",
     "checked_on": "2026-12-05",
-    "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it.",
+    "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it. Sila: recorded under KGAC circular 10, read from \"Customs تعاميم 10\".",
     "hazard": "highly pathogenic avian influenza",
     "hazard_ar": "إنفلونزا الطيور شديدة الضراوة"
   },
   {
     "id": "T1-059",
     "topic": "live-animal ban",
-    "issuer": "PAAF",
-    "instrument": "Customs تعاميم 1",
+    "issuer": "KGAC",
+    "instrument": "Circular",
     "number": "1",
     "date_issued": "2020-01-07",
     "in_force_from": "",
@@ -1677,15 +1817,15 @@
     "file": "",
     "grade": "Body",
     "checked_on": "2026-12-05",
-    "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it.",
+    "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it. Sila: recorded under KGAC circular 1, read from \"Customs تعاميم 1\".",
     "hazard": "Rift Valley fever",
     "hazard_ar": "حمى الوادي المتصدع"
   },
   {
     "id": "T1-060",
     "topic": "live-animal ban",
-    "issuer": "PAAF",
-    "instrument": "Customs تعاميم 76",
+    "issuer": "KGAC",
+    "instrument": "Circular",
     "number": "76",
     "date_issued": "2018-04-29",
     "in_force_from": "",
@@ -1698,6 +1838,10 @@
       "regions": [],
       "hs": [
         "0105",
+        "010631",
+        "010632",
+        "010633",
+        "010639",
         "040711",
         "040719"
       ],
@@ -1712,15 +1856,15 @@
     "file": "",
     "grade": "Body",
     "checked_on": "2026-12-05",
-    "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it.",
+    "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it. Sila: recorded under KGAC circular 76, read from \"Customs تعاميم 76\".",
     "hazard": "highly pathogenic avian influenza",
     "hazard_ar": "إنفلونزا الطيور شديدة الضراوة"
   },
   {
     "id": "T1-061",
     "topic": "live-animal lift",
-    "issuer": "PAAF",
-    "instrument": "Customs تعاميم 78",
+    "issuer": "KGAC",
+    "instrument": "Circular",
     "number": "78",
     "date_issued": "2018-04-30",
     "in_force_from": "",
@@ -1733,6 +1877,10 @@
       "regions": [],
       "hs": [
         "0105",
+        "010631",
+        "010632",
+        "010633",
+        "010639",
         "040711",
         "040719"
       ],
@@ -1747,15 +1895,15 @@
     "file": "",
     "grade": "Body",
     "checked_on": "2026-12-05",
-    "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it.",
+    "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it. Sila: recorded under KGAC circular 78, read from \"Customs تعاميم 78\".",
     "hazard": "highly pathogenic avian influenza",
     "hazard_ar": "إنفلونزا الطيور شديدة الضراوة"
   },
   {
     "id": "T1-062",
     "topic": "live-animal ban",
-    "issuer": "PAAF",
-    "instrument": "Customs تعاميم 54",
+    "issuer": "KGAC",
+    "instrument": "Circular",
     "number": "54",
     "date_issued": "2021-05-25",
     "in_force_from": "",
@@ -1781,13 +1929,13 @@
     "file": "",
     "grade": "Body",
     "checked_on": "2026-12-05",
-    "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it."
+    "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it. Sila: recorded under KGAC circular 54, read from \"Customs تعاميم 54\"."
   },
   {
     "id": "T1-063",
     "topic": "live-animal lift",
-    "issuer": "PAAF",
-    "instrument": "Customs تعليمات 79",
+    "issuer": "KGAC",
+    "instrument": "Instruction",
     "number": "79",
     "date_issued": "2008-11-19",
     "in_force_from": "",
@@ -1813,13 +1961,13 @@
     "file": "",
     "grade": "Body",
     "checked_on": "2026-12-05",
-    "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it."
+    "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it. Sila: recorded under KGAC instruction 79, read from \"Customs تعليمات 79\"."
   },
   {
     "id": "T1-064",
     "topic": "live-animal ban",
-    "issuer": "PAAF",
-    "instrument": "Customs تعاميم 92",
+    "issuer": "KGAC",
+    "instrument": "Circular",
     "number": "92",
     "date_issued": "2018-07-08",
     "in_force_from": "",
@@ -1832,6 +1980,10 @@
       "regions": [],
       "hs": [
         "0105",
+        "010631",
+        "010632",
+        "010633",
+        "010639",
         "040711",
         "040719"
       ],
@@ -1846,15 +1998,15 @@
     "file": "",
     "grade": "Body",
     "checked_on": "2026-12-05",
-    "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it.",
+    "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it. Sila: recorded under KGAC circular 92, read from \"Customs تعاميم 92\".",
     "hazard": "highly pathogenic avian influenza",
     "hazard_ar": "إنفلونزا الطيور شديدة الضراوة"
   },
   {
     "id": "T1-065",
     "topic": "live-animal lift",
-    "issuer": "PAAF",
-    "instrument": "Customs تعاميم 80",
+    "issuer": "KGAC",
+    "instrument": "Circular",
     "number": "80",
     "date_issued": "2019-07-08",
     "in_force_from": "",
@@ -1867,6 +2019,10 @@
       "regions": [],
       "hs": [
         "0105",
+        "010631",
+        "010632",
+        "010633",
+        "010639",
         "040711",
         "040719"
       ],
@@ -1881,15 +2037,15 @@
     "file": "",
     "grade": "Body",
     "checked_on": "2026-12-05",
-    "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it.",
+    "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it. Sila: recorded under KGAC circular 80, read from \"Customs تعاميم 80\".",
     "hazard": "highly pathogenic avian influenza",
     "hazard_ar": "إنفلونزا الطيور شديدة الضراوة"
   },
   {
     "id": "T1-066",
     "topic": "live-animal ban",
-    "issuer": "PAAF",
-    "instrument": "Customs تعاميم 7",
+    "issuer": "KGAC",
+    "instrument": "Circular",
     "number": "7",
     "date_issued": "2019-01-14",
     "in_force_from": "",
@@ -1914,15 +2070,15 @@
     "file": "",
     "grade": "Body",
     "checked_on": "2026-12-05",
-    "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it.",
+    "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it. Sila: recorded under KGAC circular 7, read from \"Customs تعاميم 7\".",
     "hazard": "West Nile fever",
     "hazard_ar": "حمى غرب النيل"
   },
   {
     "id": "T1-067",
     "topic": "live-animal ban",
-    "issuer": "PAAF",
-    "instrument": "Customs تعاميم 214",
+    "issuer": "KGAC",
+    "instrument": "Circular",
     "number": "214",
     "date_issued": "2018-12-20",
     "in_force_from": "",
@@ -1949,15 +2105,15 @@
     "file": "",
     "grade": "Body",
     "checked_on": "2026-12-05",
-    "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it.",
+    "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it. Sila: recorded under KGAC circular 214, read from \"Customs تعاميم 214\".",
     "hazard": "bluetongue",
     "hazard_ar": "مرض اللسان الأزرق"
   },
   {
     "id": "T1-068",
     "topic": "live-animal lift",
-    "issuer": "PAAF",
-    "instrument": "Customs تعاميم 83",
+    "issuer": "KGAC",
+    "instrument": "Circular",
     "number": "83",
     "date_issued": "2020-06-29",
     "in_force_from": "",
@@ -1970,6 +2126,10 @@
       "regions": [],
       "hs": [
         "0105",
+        "010631",
+        "010632",
+        "010633",
+        "010639",
         "040711",
         "040719"
       ],
@@ -1984,15 +2144,15 @@
     "file": "",
     "grade": "Body",
     "checked_on": "2026-12-05",
-    "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it.",
+    "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it. Sila: recorded under KGAC circular 83, read from \"Customs تعاميم 83\".",
     "hazard": "highly pathogenic avian influenza",
     "hazard_ar": "إنفلونزا الطيور شديدة الضراوة"
   },
   {
     "id": "T1-069",
     "topic": "live-animal lift",
-    "issuer": "PAAF",
-    "instrument": "Customs تعليمات 88",
+    "issuer": "KGAC",
+    "instrument": "Instruction",
     "number": "88",
     "date_issued": "2007-11-24",
     "in_force_from": "",
@@ -2018,13 +2178,13 @@
     "file": "",
     "grade": "Body",
     "checked_on": "2026-12-05",
-    "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it."
+    "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it. Sila: recorded under KGAC instruction 88, read from \"Customs تعليمات 88\"."
   },
   {
     "id": "T1-071",
     "topic": "live-animal ban",
-    "issuer": "PAAF",
-    "instrument": "Customs تعاميم 31",
+    "issuer": "KGAC",
+    "instrument": "Circular",
     "number": "31",
     "date_issued": "2019-02-20",
     "in_force_from": "",
@@ -2039,6 +2199,10 @@
       ],
       "hs": [
         "0105",
+        "010631",
+        "010632",
+        "010633",
+        "010639",
         "040711",
         "040719"
       ],
@@ -2056,16 +2220,16 @@
     "file": "",
     "grade": "Body",
     "checked_on": "2026-12-05",
-    "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it.",
+    "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it. Sila: recorded under KGAC circular 31, read from \"Customs تعاميم 31\".",
     "hazard": "highly pathogenic avian influenza",
     "hazard_ar": "إنفلونزا الطيور شديدة الضراوة"
   },
   {
     "id": "T1-073",
     "topic": "live-animal ban",
-    "issuer": "PAAF",
-    "instrument": "Customs list 3.2 item 127; customs instruction 45/2011",
-    "number": "127",
+    "issuer": "KGAC",
+    "instrument": "Instruction",
+    "number": "45/2011",
     "date_issued": "",
     "in_force_from": "",
     "status": "in force",
@@ -2089,15 +2253,15 @@
     "file": "sources/T4-KGAC-list3.2-2012.pdf",
     "grade": "Body",
     "checked_on": "2026-12-05",
-    "notes": "Customs list 3.2 'prohibited imports' (قائمة البضائع الممنوع استيرادها), dated 1/2/2012, 139 items, still published on customs.gov.kw in Oct 2026; read by OCR of the table cell (OCR, unverified for numbers). The customs circulars list has few entries for 2009-2017, so a lift in those years may be missing; 'in force' means no later lift was found, not that PAAF confirmed it.",
+    "notes": "Customs list 3.2 'prohibited imports' (قائمة البضائع الممنوع استيرادها), dated 1/2/2012, 139 items, still published on customs.gov.kw in Oct 2026; read by OCR of the table cell (OCR, unverified for numbers). The customs circulars list has few entries for 2009-2017, so a lift in those years may be missing; 'in force' means no later lift was found, not that PAAF confirmed it. Sila: recorded under KGAC instruction 45/2011, read from \"Customs list 3.2 item 127; customs instruction 45/2011\".",
     "conditions_ar": "مذكور في قائمة الجمارك للبضائع الممنوع استيرادها لعام 2012، ولا يرفعه تعميم لاحق. قائمة التعاميم غير مكتملة قبل 2018: راجعوا الهيئة العامة لشؤون الزراعة والثروة السمكية قبل الشحن"
   },
   {
     "id": "T1-074",
     "topic": "live-animal ban",
     "issuer": "PAAF",
-    "instrument": "Customs list 3.2 item 79; PAAF decision 724/2006; customs instruction 85/2006",
-    "number": "79",
+    "instrument": "Decision",
+    "number": "724/2006",
     "date_issued": "",
     "in_force_from": "",
     "status": "in force",
@@ -2109,6 +2273,10 @@
       "regions": [],
       "hs": [
         "0105",
+        "010631",
+        "010632",
+        "010633",
+        "010639",
         "040711",
         "040719"
       ],
@@ -2123,15 +2291,15 @@
     "file": "sources/T4-KGAC-list3.2-2012.pdf",
     "grade": "Body",
     "checked_on": "2026-12-05",
-    "notes": "Denmark later had its own chain (2018-2020) ending in a lift (circular 87 of 29/6/2020); Djibouti: no lift found. Customs list 3.2 'prohibited imports' (قائمة البضائع الممنوع استيرادها), dated 1/2/2012, 139 items, still published on customs.gov.kw in Oct 2026; read by OCR of the table cell (OCR, unverified for numbers). The customs circulars list has few entries for 2009-2017, so a lift in those years may be missing; 'in force' means no later lift was found, not that PAAF confirmed it.",
+    "notes": "Denmark later had its own chain (2018-2020) ending in a lift (circular 87 of 29/6/2020); Djibouti: no lift found. Customs list 3.2 'prohibited imports' (قائمة البضائع الممنوع استيرادها), dated 1/2/2012, 139 items, still published on customs.gov.kw in Oct 2026; read by OCR of the table cell (OCR, unverified for numbers). The customs circulars list has few entries for 2009-2017, so a lift in those years may be missing; 'in force' means no later lift was found, not that PAAF confirmed it. Sila: recorded under PAAF decision 724/2006, read from \"Customs list 3.2 item 79; PAAF decision 724/2006; customs instruction 85/2006\".",
     "conditions_ar": "مذكور في قائمة الجمارك للبضائع الممنوع استيرادها لعام 2012، ولا يرفعه تعميم لاحق. قائمة التعاميم غير مكتملة قبل 2018: راجعوا الهيئة العامة لشؤون الزراعة والثروة السمكية قبل الشحن"
   },
   {
     "id": "T1-075",
     "topic": "live-animal ban",
     "issuer": "PAAF",
-    "instrument": "Customs list 3.2 item 71; PAAF decision 522/2006; customs instruction 61/2006",
-    "number": "71",
+    "instrument": "Decision",
+    "number": "522/2006",
     "date_issued": "",
     "in_force_from": "",
     "status": "in force",
@@ -2143,6 +2311,10 @@
       "regions": [],
       "hs": [
         "0105",
+        "010631",
+        "010632",
+        "010633",
+        "010639",
         "040711",
         "040719"
       ],
@@ -2157,15 +2329,15 @@
     "file": "sources/T4-KGAC-list3.2-2012.pdf",
     "grade": "Body",
     "checked_on": "2026-12-05",
-    "notes": "Customs list 3.2 'prohibited imports' (قائمة البضائع الممنوع استيرادها), dated 1/2/2012, 139 items, still published on customs.gov.kw in Oct 2026; read by OCR of the table cell (OCR, unverified for numbers). The customs circulars list has few entries for 2009-2017, so a lift in those years may be missing; 'in force' means no later lift was found, not that PAAF confirmed it.",
+    "notes": "Customs list 3.2 'prohibited imports' (قائمة البضائع الممنوع استيرادها), dated 1/2/2012, 139 items, still published on customs.gov.kw in Oct 2026; read by OCR of the table cell (OCR, unverified for numbers). The customs circulars list has few entries for 2009-2017, so a lift in those years may be missing; 'in force' means no later lift was found, not that PAAF confirmed it. Sila: recorded under PAAF decision 522/2006, read from \"Customs list 3.2 item 71; PAAF decision 522/2006; customs instruction 61/2006\".",
     "conditions_ar": "مذكور في قائمة الجمارك للبضائع الممنوع استيرادها لعام 2012، ولا يرفعه تعميم لاحق. قائمة التعاميم غير مكتملة قبل 2018: راجعوا الهيئة العامة لشؤون الزراعة والثروة السمكية قبل الشحن"
   },
   {
     "id": "T1-076",
     "topic": "live-animal ban",
     "issuer": "PAAF",
-    "instrument": "Customs list 3.2 item 101; PAAF decision 1291 (registered 20/12/2008); customs instructions 91/2008, 31/2009",
-    "number": "101",
+    "instrument": "Decision",
+    "number": "1291/2008",
     "date_issued": "",
     "in_force_from": "",
     "status": "in force",
@@ -2189,15 +2361,15 @@
     "file": "sources/T4-KGAC-list3.2-2012.pdf",
     "grade": "Body",
     "checked_on": "2026-12-05",
-    "notes": "Customs list 3.2 'prohibited imports' (قائمة البضائع الممنوع استيرادها), dated 1/2/2012, 139 items, still published on customs.gov.kw in Oct 2026; read by OCR of the table cell (OCR, unverified for numbers). The customs circulars list has few entries for 2009-2017, so a lift in those years may be missing; 'in force' means no later lift was found, not that PAAF confirmed it.",
+    "notes": "Customs list 3.2 'prohibited imports' (قائمة البضائع الممنوع استيرادها), dated 1/2/2012, 139 items, still published on customs.gov.kw in Oct 2026; read by OCR of the table cell (OCR, unverified for numbers). The customs circulars list has few entries for 2009-2017, so a lift in those years may be missing; 'in force' means no later lift was found, not that PAAF confirmed it. Sila: recorded under PAAF decision 1291/2008, read from \"Customs list 3.2 item 101; PAAF decision 1291 (registered 20/12/2008); customs instructions 91/2008, 31/2009\".",
     "conditions_ar": "مذكور في قائمة الجمارك للبضائع الممنوع استيرادها لعام 2012، ولا يرفعه تعميم لاحق. قائمة التعاميم غير مكتملة قبل 2018: راجعوا الهيئة العامة لشؤون الزراعة والثروة السمكية قبل الشحن"
   },
   {
     "id": "T1-077",
     "topic": "live-animal ban",
     "issuer": "PAAF",
-    "instrument": "Customs list 3.2 item 33; PAAF decision 611/2004 (OCR); customs instruction 72 (year unclear in OCR)",
-    "number": "33",
+    "instrument": "Decision",
+    "number": "611/2004",
     "date_issued": "",
     "in_force_from": "",
     "status": "in force",
@@ -2222,16 +2394,16 @@
     "file": "sources/T4-KGAC-list3.2-2012.pdf",
     "grade": "Body",
     "checked_on": "2026-12-05",
-    "notes": "Customs list 3.2 'prohibited imports' (قائمة البضائع الممنوع استيرادها), dated 1/2/2012, 139 items, still published on customs.gov.kw in Oct 2026; read by OCR of the table cell (OCR, unverified for numbers). The customs circulars list has few entries for 2009-2017, so a lift in those years may be missing; 'in force' means no later lift was found, not that PAAF confirmed it.",
+    "notes": "Customs list 3.2 'prohibited imports' (قائمة البضائع الممنوع استيرادها), dated 1/2/2012, 139 items, still published on customs.gov.kw in Oct 2026; read by OCR of the table cell (OCR, unverified for numbers). The customs circulars list has few entries for 2009-2017, so a lift in those years may be missing; 'in force' means no later lift was found, not that PAAF confirmed it. Sila: recorded under PAAF decision 611/2004, read from \"Customs list 3.2 item 33; PAAF decision 611/2004 (OCR); customs instruction 72 (year unclear in OCR)\".",
     "conditions_ar": "مذكور في قائمة الجمارك للبضائع الممنوع استيرادها لعام 2012، ولا يرفعه تعميم لاحق. قائمة التعاميم غير مكتملة قبل 2018: راجعوا الهيئة العامة لشؤون الزراعة والثروة السمكية قبل الشحن"
   },
   {
     "id": "T1-078",
     "topic": "live-animal ban",
     "issuer": "PAAF",
-    "instrument": "Customs list 3.2 item 89; PAAF decision 877 of 18/10/2007; customs instruction 90/2007",
-    "number": "89",
-    "date_issued": "",
+    "instrument": "Decision",
+    "number": "877/2007",
+    "date_issued": "2007-10-18",
     "in_force_from": "",
     "status": "in force",
     "lifted_or_amended_by": "",
@@ -2254,15 +2426,15 @@
     "file": "sources/T4-KGAC-list3.2-2012.pdf",
     "grade": "Body",
     "checked_on": "2026-12-05",
-    "notes": "Customs list 3.2 'prohibited imports' (قائمة البضائع الممنوع استيرادها), dated 1/2/2012, 139 items, still published on customs.gov.kw in Oct 2026; read by OCR of the table cell (OCR, unverified for numbers). The customs circulars list has few entries for 2009-2017, so a lift in those years may be missing; 'in force' means no later lift was found, not that PAAF confirmed it.",
+    "notes": "Customs list 3.2 'prohibited imports' (قائمة البضائع الممنوع استيرادها), dated 1/2/2012, 139 items, still published on customs.gov.kw in Oct 2026; read by OCR of the table cell (OCR, unverified for numbers). The customs circulars list has few entries for 2009-2017, so a lift in those years may be missing; 'in force' means no later lift was found, not that PAAF confirmed it. Sila: recorded under PAAF decision 877/2007, read from \"Customs list 3.2 item 89; PAAF decision 877 of 18/10/2007; customs instruction 90/2007\".",
     "conditions_ar": "مذكور في قائمة الجمارك للبضائع الممنوع استيرادها لعام 2012، ولا يرفعه تعميم لاحق. قائمة التعاميم غير مكتملة قبل 2018: راجعوا الهيئة العامة لشؤون الزراعة والثروة السمكية قبل الشحن"
   },
   {
     "id": "T1-081",
     "topic": "live-animal ban",
     "issuer": "PAAF",
-    "instrument": "Customs list 3.2 item 56; PAAF decision 154 (2006); customs instruction 12/2006",
-    "number": "56",
+    "instrument": "Decision",
+    "number": "154/2006",
     "date_issued": "",
     "in_force_from": "",
     "status": "in force",
@@ -2276,6 +2448,10 @@
       "regions": [],
       "hs": [
         "0105",
+        "010631",
+        "010632",
+        "010633",
+        "010639",
         "040711",
         "040719"
       ],
@@ -2290,15 +2466,15 @@
     "file": "sources/T4-KGAC-list3.2-2012.pdf",
     "grade": "Body",
     "checked_on": "2026-12-05",
-    "notes": "Slovenia lifted 2018 (circular 78 of 30/4/2018); Bulgaria re-banned 2021 (PAAF 2121/2021). Iraq: no lift found. Customs list 3.2 'prohibited imports' (قائمة البضائع الممنوع استيرادها), dated 1/2/2012, 139 items, still published on customs.gov.kw in Oct 2026; read by OCR of the table cell (OCR, unverified for numbers). The customs circulars list has few entries for 2009-2017, so a lift in those years may be missing; 'in force' means no later lift was found, not that PAAF confirmed it.",
+    "notes": "Slovenia lifted 2018 (circular 78 of 30/4/2018); Bulgaria re-banned 2021 (PAAF 2121/2021). Iraq: no lift found. Customs list 3.2 'prohibited imports' (قائمة البضائع الممنوع استيرادها), dated 1/2/2012, 139 items, still published on customs.gov.kw in Oct 2026; read by OCR of the table cell (OCR, unverified for numbers). The customs circulars list has few entries for 2009-2017, so a lift in those years may be missing; 'in force' means no later lift was found, not that PAAF confirmed it. Sila: recorded under PAAF decision 154/2006, read from \"Customs list 3.2 item 56; PAAF decision 154 (2006); customs instruction 12/2006\".",
     "conditions_ar": "مذكور في قائمة الجمارك للبضائع الممنوع استيرادها لعام 2012، ولا يرفعه تعميم لاحق. قائمة التعاميم غير مكتملة قبل 2018: راجعوا الهيئة العامة لشؤون الزراعة والثروة السمكية قبل الشحن"
   },
   {
     "id": "T1-082",
     "topic": "live-animal ban",
     "issuer": "PAAF",
-    "instrument": "Customs list 3.2 item 59; PAAF decision 169 (2006); customs instruction 14/2006",
-    "number": "59",
+    "instrument": "Decision",
+    "number": "169/2006",
     "date_issued": "",
     "in_force_from": "",
     "status": "in force",
@@ -2311,6 +2487,10 @@
       "regions": [],
       "hs": [
         "0105",
+        "010631",
+        "010632",
+        "010633",
+        "010639",
         "040711",
         "040719"
       ],
@@ -2325,15 +2505,15 @@
     "file": "sources/T4-KGAC-list3.2-2012.pdf",
     "grade": "Body",
     "checked_on": "2026-12-05",
-    "notes": "Iran: later bans 108/2018 and 217/2018 (circular subject lines), no lift found. Customs list 3.2 'prohibited imports' (قائمة البضائع الممنوع استيرادها), dated 1/2/2012, 139 items, still published on customs.gov.kw in Oct 2026; read by OCR of the table cell (OCR, unverified for numbers). The customs circulars list has few entries for 2009-2017, so a lift in those years may be missing; 'in force' means no later lift was found, not that PAAF confirmed it.",
+    "notes": "Iran: later bans 108/2018 and 217/2018 (circular subject lines), no lift found. Customs list 3.2 'prohibited imports' (قائمة البضائع الممنوع استيرادها), dated 1/2/2012, 139 items, still published on customs.gov.kw in Oct 2026; read by OCR of the table cell (OCR, unverified for numbers). The customs circulars list has few entries for 2009-2017, so a lift in those years may be missing; 'in force' means no later lift was found, not that PAAF confirmed it. Sila: recorded under PAAF decision 169/2006, read from \"Customs list 3.2 item 59; PAAF decision 169 (2006); customs instruction 14/2006\".",
     "conditions_ar": "مذكور في قائمة الجمارك للبضائع الممنوع استيرادها لعام 2012، ولا يرفعه تعميم لاحق. قائمة التعاميم غير مكتملة قبل 2018: راجعوا الهيئة العامة لشؤون الزراعة والثروة السمكية قبل الشحن"
   },
   {
     "id": "T1-083",
     "topic": "live-animal ban",
     "issuer": "PAAF",
-    "instrument": "Customs list 3.2 item 49; PAAF decision 875/2005; customs instruction 82/2005",
-    "number": "49",
+    "instrument": "Decision",
+    "number": "875/2005",
     "date_issued": "",
     "in_force_from": "",
     "status": "in force",
@@ -2344,7 +2524,11 @@
       ],
       "regions": [],
       "hs": [
-        "0105"
+        "0105",
+        "010631",
+        "010632",
+        "010633",
+        "010639"
       ],
       "goods": "live birds",
       "goods_ar": "الطيور الحية"
@@ -2357,15 +2541,15 @@
     "file": "sources/T4-KGAC-list3.2-2012.pdf",
     "grade": "Body",
     "checked_on": "2026-12-05",
-    "notes": "Türkiye: no lift found in the circulars list (which is thin for 2009-2017). Romania: lifted 2009 (instruction 67 of 5/8/2009), re-banned 2018 for West Nile fever (circular 189/2018). Customs list 3.2 'prohibited imports' (قائمة البضائع الممنوع استيرادها), dated 1/2/2012, 139 items, still published on customs.gov.kw in Oct 2026; read by OCR of the table cell (OCR, unverified for numbers). The customs circulars list has few entries for 2009-2017, so a lift in those years may be missing; 'in force' means no later lift was found, not that PAAF confirmed it.",
+    "notes": "Türkiye: no lift found in the circulars list (which is thin for 2009-2017). Romania: lifted 2009 (instruction 67 of 5/8/2009), re-banned 2018 for West Nile fever (circular 189/2018). Customs list 3.2 'prohibited imports' (قائمة البضائع الممنوع استيرادها), dated 1/2/2012, 139 items, still published on customs.gov.kw in Oct 2026; read by OCR of the table cell (OCR, unverified for numbers). The customs circulars list has few entries for 2009-2017, so a lift in those years may be missing; 'in force' means no later lift was found, not that PAAF confirmed it. Sila: recorded under PAAF decision 875/2005, read from \"Customs list 3.2 item 49; PAAF decision 875/2005; customs instruction 82/2005\".",
     "conditions_ar": "مذكور في قائمة الجمارك للبضائع الممنوع استيرادها لعام 2012، ولا يرفعه تعميم لاحق. قائمة التعاميم غير مكتملة قبل 2018: راجعوا الهيئة العامة لشؤون الزراعة والثروة السمكية قبل الشحن"
   },
   {
     "id": "T1-079-AF",
     "topic": "live-animal ban",
     "issuer": "PAAF",
-    "instrument": "Customs list 3.2 item 68; PAAF decisions 415/2006 (ban) and 880/2006 (lift for Jordan); customs instruction 50/2006",
-    "number": "68",
+    "instrument": "Decision",
+    "number": "415/2006",
     "date_issued": "",
     "in_force_from": "",
     "status": "in force",
@@ -2377,6 +2561,10 @@
       "regions": [],
       "hs": [
         "0105",
+        "010631",
+        "010632",
+        "010633",
+        "010639",
         "040711",
         "040719"
       ],
@@ -2391,15 +2579,15 @@
     "file": "sources/T4-KGAC-list3.2-2012.pdf",
     "grade": "Body",
     "checked_on": "2026-12-05",
-    "notes": "Jordan: lifted. Afghanistan: no lift found. Customs list 3.2 'prohibited imports' (قائمة البضائع الممنوع استيرادها), dated 1/2/2012, 139 items, still published on customs.gov.kw in Oct 2026; read by OCR of the table cell (OCR, unverified for numbers). The customs circulars list has few entries for 2009-2017, so a lift in those years may be missing; 'in force' means no later lift was found, not that PAAF confirmed it. Sila: made from T1-079 for the countries its later decisions didn't lift.",
+    "notes": "Jordan: lifted. Afghanistan: no lift found. Customs list 3.2 'prohibited imports' (قائمة البضائع الممنوع استيرادها), dated 1/2/2012, 139 items, still published on customs.gov.kw in Oct 2026; read by OCR of the table cell (OCR, unverified for numbers). The customs circulars list has few entries for 2009-2017, so a lift in those years may be missing; 'in force' means no later lift was found, not that PAAF confirmed it. Sila: recorded under PAAF decision 415/2006, read from \"Customs list 3.2 item 68; PAAF decisions 415/2006 (ban) and 880/2006 (lift for Jordan); customs instruction 50/2006\". Sila: made from T1-079 for the countries its later decisions didn't lift.",
     "conditions_ar": "مذكور في قائمة الجمارك للبضائع الممنوع استيرادها لعام 2012، ولا يرفعه تعميم لاحق. قائمة التعاميم غير مكتملة قبل 2018: راجعوا الهيئة العامة لشؤون الزراعة والثروة السمكية قبل الشحن"
   },
   {
     "id": "T1-080-IQ",
     "topic": "live-animal ban",
-    "issuer": "PAAF",
-    "instrument": "Customs list 3.2 item 34; PAAF decisions (2004, 2006, numbers unclear in OCR); customs instructions 80/2004, 36/2007",
-    "number": "34",
+    "issuer": "KGAC",
+    "instrument": "Instruction",
+    "number": "80/2004",
     "date_issued": "",
     "in_force_from": "",
     "status": "in force",
@@ -2424,15 +2612,15 @@
     "file": "sources/T4-KGAC-list3.2-2012.pdf",
     "grade": "Body",
     "checked_on": "2026-12-05",
-    "notes": "Sheep, goats and cattle from Iraq: no lift found. Customs list 3.2 'prohibited imports' (قائمة البضائع الممنوع استيرادها), dated 1/2/2012, 139 items, still published on customs.gov.kw in Oct 2026; read by OCR of the table cell (OCR, unverified for numbers). The customs circulars list has few entries for 2009-2017, so a lift in those years may be missing; 'in force' means no later lift was found, not that PAAF confirmed it. Sila: made from T1-080 for the countries its later decisions didn't lift.",
+    "notes": "Sheep, goats and cattle from Iraq: no lift found. Customs list 3.2 'prohibited imports' (قائمة البضائع الممنوع استيرادها), dated 1/2/2012, 139 items, still published on customs.gov.kw in Oct 2026; read by OCR of the table cell (OCR, unverified for numbers). The customs circulars list has few entries for 2009-2017, so a lift in those years may be missing; 'in force' means no later lift was found, not that PAAF confirmed it. Sila: recorded under KGAC instruction 80/2004, read from \"Customs list 3.2 item 34; PAAF decisions (2004, 2006, numbers unclear in OCR); customs instructions 80/2004, 36/2007\". Sila: made from T1-080 for the countries its later decisions didn't lift.",
     "conditions_ar": "مذكور في قائمة الجمارك للبضائع الممنوع استيرادها لعام 2012، ولا يرفعه تعميم لاحق. قائمة التعاميم غير مكتملة قبل 2018: راجعوا الهيئة العامة لشؤون الزراعة والثروة السمكية قبل الشحن"
   },
   {
     "id": "T1-072-KEERTZ",
     "topic": "live-animal ban",
     "issuer": "PAAF",
-    "instrument": "Customs list 3.2 item 84; PAAF decision 181/2007; customs instructions 31/2007, 108/2007, 16/2010",
-    "number": "84",
+    "instrument": "Decision",
+    "number": "181/2007",
     "date_issued": "",
     "in_force_from": "",
     "status": "in force",
@@ -2459,7 +2647,7 @@
     "file": "sources/T4-KGAC-list3.2-2012.pdf",
     "grade": "Body",
     "checked_on": "2026-12-05",
-    "notes": "Ethiopia, Sudan and Uganda were lifted by Instruction 88/2007 and Somalia conditionally by Instruction 79/2008 (subject lines). The list still carries the item in 2012 with Instruction 16/2010 appended, whose content is not known. Customs list 3.2 'prohibited imports' (قائمة البضائع الممنوع استيرادها), dated 1/2/2012, 139 items, still published on customs.gov.kw in Oct 2026; read by OCR of the table cell (OCR, unverified for numbers). The customs circulars list has few entries for 2009-2017, so a lift in those years may be missing; 'in force' means no later lift was found, not that PAAF confirmed it. Sila: made from T1-072 for the countries its later decisions didn't lift.",
+    "notes": "Ethiopia, Sudan and Uganda were lifted by Instruction 88/2007 and Somalia conditionally by Instruction 79/2008 (subject lines). The list still carries the item in 2012 with Instruction 16/2010 appended, whose content is not known. Customs list 3.2 'prohibited imports' (قائمة البضائع الممنوع استيرادها), dated 1/2/2012, 139 items, still published on customs.gov.kw in Oct 2026; read by OCR of the table cell (OCR, unverified for numbers). The customs circulars list has few entries for 2009-2017, so a lift in those years may be missing; 'in force' means no later lift was found, not that PAAF confirmed it. Sila: recorded under PAAF decision 181/2007, read from \"Customs list 3.2 item 84; PAAF decision 181/2007; customs instructions 31/2007, 108/2007, 16/2010\". Sila: made from T1-072 for the countries its later decisions didn't lift.",
     "conditions_ar": "مذكور في قائمة الجمارك للبضائع الممنوع استيرادها لعام 2012، ولا يرفعه تعميم لاحق. قائمة التعاميم غير مكتملة قبل 2018: راجعوا الهيئة العامة لشؤون الزراعة والثروة السمكية قبل الشحن"
   }
 ]

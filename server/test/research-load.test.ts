@@ -6,6 +6,7 @@ import { runChecks } from "@core/engine";
 import { resetEnv } from "@core/env";
 import { researchIds, type ResearchRecord } from "@core/regulation/research";
 import { seed } from "@core/seed";
+import { linesUnder } from "@core/tariff";
 import type { RegChange, State } from "@core/types";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 
@@ -18,6 +19,8 @@ const AT = "2026-10-01T09:00:00.000Z";
 const reviewer = { org: "sila", person: "p-mariam" }, importer = { org: "gulf", person: "p-fatima" };
 const read = (f: string): ResearchRecord[] => JSON.parse(fs.readFileSync(path.resolve(__dirname, "../../research/kuwait", f), "utf8"));
 const T2 = read("T2-moci-poultry-2026.json");
+/** All kinds of live birds: poultry (0105) and the other birds (0106.31 to .39). */
+const BIRDS = ["0105", "010631", "010632", "010633", "010639"];
 let st: State;
 const open = (codes: string[], country: string) => COMMANDS.createShipment(st, importer, { mode: "sea", country, post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "CFR Shuwaikh", payment: "open", billKind: "swb", share: true, codes }) as string;
 const file = (id: string) => st.shipments.find((s) => s.id === id)!;
@@ -115,25 +118,47 @@ describe("the Kuwait research of 5 December 2026", () => {
     // lifts in force whose bans Sila hasn't got make nothing, never a ban; a lift of a ban in the same file is taken off it:
     // PAAF 240/2022 lifts German cattle (0102) from customs circular 9/2019, whose sheep, goats and camels stay banned
     expect(out.skipped.filter((x) => x.why !== "nothing_to_lift")).toEqual([{ id: "T1-008", why: "applied_in_load" }]);
-    expect(change("RC-R-paaf-9-2019-DE").proposal).toMatchObject({ hs: ["0104", "010613"], countries: ["DE"] });
+    expect(change("RC-R-kgac-9-2019-DE").proposal).toMatchObject({ issuer: "kgac", ref: "9/2019", hs: ["0104", "010613"], countries: ["DE"] });
     const pt = change("RC-R-paaf-2241-2021-PT");
-    expect(pt.proposal).toMatchObject({ action: "ban", body: "kgac", issuer: "paaf", countries: ["PT"], hs: ["0105", "040711", "040719"] });
+    expect(pt.proposal).toMatchObject({ action: "ban", body: "kgac", issuer: "paaf", countries: ["PT"], hs: [...BIRDS, "040711", "040719"] });
     expect(pt.proposal!.conditions).toBeUndefined();
     const birds = open(["010511000000"], "PT");
     // the record gives no date for the decision; the reviewer gives it (customs registered PAAF's letter on 23/1/2022)
     expect(pt.proposal!.missing).toEqual(["issued"]);
     approve({ ...pt, proposal: { ...pt.proposal!, issued: "2022-01-23" } });
     expect(runChecks(st, file(birds)).find((x) => x.key === "measures")).toMatchObject({ state: "fail", ban: true });
-    const dj = change("RC-R-paaf-127-DJ");
+    // a row of the 2012 list is recorded under the instrument it names, never under its row number (audit W1-003)
+    const dj = change("RC-R-kgac-45-2011-DJ");
+    expect(dj.proposal).toMatchObject({ issuer: "kgac", ref: "45/2011" });
     expect(dj.proposal!.conditions!.en).toContain("2012");
     const horses = open(["010121100001"], "DJ");
     approve({ ...dj, proposal: { ...dj.proposal!, issued: "2011-01-01", hazard: { en: "not stated", ar: "غير مذكور" } } });
     expect(runChecks(st, file(horses)).find((x) => x.key === "measures")?.ban).not.toBe(true);
     // the rows of the 2012 list keep only the countries no later decision lifted
-    expect(change("RC-R-paaf-56-IQITNG").proposal!.countries).toEqual(["IQ", "IT", "NG"]);
-    expect(change("RC-R-paaf-84-ERKETZ").proposal!.countries).toEqual(["ER", "KE", "TZ"]);
+    expect(change("RC-R-paaf-154-2006-IQITNG").proposal!.countries).toEqual(["IQ", "IT", "NG"]);
+    expect(change("RC-R-paaf-181-2007-ERKETZ").proposal!.countries).toEqual(["ER", "KE", "TZ"]);
     // a subject line's area and exception come with it
-    expect(change("RC-R-paaf-31-2019-US").proposal!.regions).toEqual([{ en: "California", ar: "كاليفورنيا" }]);
+    expect(change("RC-R-kgac-31-2019-US").proposal!.regions).toEqual([{ en: "California", ar: "كاليفورنيا" }]);
+  });
+
+  it("each record is recorded under the instrument read, and all kinds of live birds are every bird (audit W1-003, W1-004)", () => {
+    const records = read("T1-paaf-live-animals.json");
+    for (const r of records) {
+      const source = r.notes?.match(/read from "([^"]*)"/)?.[1] ?? "", n = (r.number ?? "").split("/")[0];
+      // PAAF's own decision number, or customs' circular or instruction: never a row of customs' 2012 list
+      const from = r.issuer === "PAAF" ? new RegExp(`PAAF decisions? ${n}\\b`) : new RegExp(`(تعاميم|تعليمات|instructions?) ${n}\\b`, "i");
+      expect(source, r.id).toMatch(from);
+      expect(source.match(/item (\d+)/)?.[1], r.id).not.toBe(n);
+      if (/جميع\s+([اأ]نواع\s+)?الطيور/.test(r.text_ar ?? "")) expect(r.scope?.hs, r.id).toEqual(expect.arrayContaining(BIRDS));
+    }
+    expect(records.filter((r) => r.issuer === "PAAF").length).toBeGreaterThan(0);
+    expect(records.filter((r) => r.issuer === "KGAC").length).toBeGreaterThan(0);
+    // a falcon from a country banned for all kinds of live birds is banned too
+    COMMANDS.loadResearch(st, reviewer, { records });
+    const pt = change("RC-R-paaf-2241-2021-PT");
+    approve({ ...pt, proposal: { ...pt.proposal!, issued: "2022-01-23" } });
+    const falcon = open([linesUnder("010631", 1)[0].code], "PT");
+    expect(runChecks(st, file(falcon)).find((x) => x.key === "measures")).toMatchObject({ state: "fail", ban: true });
   });
 
   it("the research as delivered makes no ban of what isn't one: country summaries, searches, names, lifts in force", () => {
