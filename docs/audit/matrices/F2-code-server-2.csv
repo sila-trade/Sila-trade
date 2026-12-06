@@ -1,0 +1,177 @@
+file,lines,reviewed,defects,notes
+server/drizzle/0000_init.sql,361,partly,,CR2's scan stands; not taken further
+server/drizzle/0001_audit_append_only.sql,10,partly,,CR2's scan stands; not taken further
+server/drizzle/0002_totp_replay.sql,1,partly,,CR2's scan stands; not taken further
+server/drizzle/0003_usernames.sql,2,partly,,CR2's scan stands; not taken further
+server/drizzle/0004_ledger.sql,39,partly,,CR2's scan stands; not taken further
+server/drizzle/0005_ledger_append_only.sql,29,partly,,CR2's scan stands; not taken further
+server/drizzle/0006_dcsa.sql,32,partly,,CR2's scan stands; not taken further
+server/drizzle/0007_ebl_td_unique.sql,2,partly,,CR2's scan stands; not taken further
+server/drizzle/0008_dcsa_requests.sql,17,partly,,CR2's scan stands; not taken further
+server/drizzle/0009_signatures.sql,52,partly,,CR2's scan stands; not taken further
+server/drizzle/0010_reader.sql,26,partly,,CR2's scan stands; not taken further
+server/drizzle/0011_sanctions.sql,47,partly,,CR2's scan stands; not taken further
+server/drizzle/0012_benchmarks.sql,11,partly,,CR2's scan stands; not taken further
+server/drizzle/0013_directory_contacts.sql,14,partly,,CR2's scan stands; not taken further
+server/drizzle/0014_fx_rates.sql,8,partly,,CR2's scan stands; not taken further
+server/drizzle/0015_keycloak.sql,20,partly,,CR2's scan stands; not taken further
+server/drizzle/0016_regulation_watch.sql,23,partly,,CR2's scan stands; not taken further
+server/drizzle/0017_sandbox.sql,1,partly,,CR2's scan stands; not taken further
+server/drizzle/0018_registry_watch.sql,9,partly,,CR2's scan stands; not taken further
+server/drizzle/0019_briefs.sql,10,partly,,CR2's scan stands; not taken further
+server/drizzle/0020_settings.sql,5,partly,,CR2's scan stands; not taken further
+server/drizzle/0021_shipment_dates_optional.sql,1,partly,,CR2's scan stands; not taken further
+server/drizzle/0022_diligence.sql,6,partly,,CR2's scan stands; not taken further
+server/drizzle/0023_chain.sql,48,partly,,CR2's scan stands; not taken further
+server/drizzle/0024_chain_keys.sql,11,partly,,CR2's scan stands; not taken further
+server/drizzle/0025_blob_uploads.sql,8,partly,,CR2's scan stands; not taken further
+server/drizzle/0026_signature_act.sql,46,partly,,CR2's scan stands; not taken further
+server/drizzle/0028_api_keys.sql,17,partly,,CR2's scan stands; not taken further
+server/drizzle/0029_sanction_no_score.sql,1,partly,,CR2's scan stands; not taken further
+server/drizzle/0030_sanction_words.sql,1,partly,,CR2's scan stands; not taken further
+server/drizzle/0031_legacy_sign_in.sql,10,partly,,CR2's scan stands; not taken further
+server/drizzle/0032_partial_reads.sql,14,partly,,CR2's scan stands; not taken further
+server/drizzle/0033_kept_reads.sql,3,partly,,CR2's scan stands; not taken further
+server/drizzle/0034_agencies_live.sql,5,partly,,CR2's scan stands; not taken further
+server/drizzle/0035_country_risk.sql,8,partly,,CR2's scan stands; not taken further
+server/drizzle/0036_benchmark_tries.sql,10,partly,,CR2's scan stands; not taken further
+server/drizzle/0037_suggestions.sql,15,partly,,CR2's scan stands; not taken further
+server/drizzle/0038_files_encrypted.sql,1,partly,,CR2's scan stands; not taken further
+server/drizzle/0039_messages_people.sql,4,partly,,CR2's scan stands; not taken further
+server/drizzle/meta/0000_snapshot.json,2620,no,,generated snapshot: not taken
+server/drizzle/meta/0001_snapshot.json,2620,no,,generated snapshot: not taken
+server/drizzle/meta/0002_snapshot.json,2626,no,,generated snapshot: not taken
+server/drizzle/meta/0003_snapshot.json,2647,no,,generated snapshot: not taken
+server/drizzle/meta/0004_snapshot.json,2938,no,,generated snapshot: not taken
+server/drizzle/meta/0005_snapshot.json,2938,no,,generated snapshot: not taken
+server/drizzle/meta/0006_snapshot.json,3163,no,,generated snapshot: not taken
+server/drizzle/meta/0007_snapshot.json,3163,no,,generated snapshot: not taken
+server/drizzle/meta/0008_snapshot.json,3299,no,,generated snapshot: not taken
+server/drizzle/meta/0009_snapshot.json,3544,no,,generated snapshot: not taken
+server/drizzle/meta/0010_snapshot.json,3729,no,,generated snapshot: not taken
+server/drizzle/meta/0011_snapshot.json,4029,no,,generated snapshot: not taken
+server/drizzle/meta/0012_snapshot.json,4096,no,,generated snapshot: not taken
+server/drizzle/meta/0013_snapshot.json,4096,no,,generated snapshot: not taken
+server/drizzle/meta/0014_snapshot.json,4147,no,,generated snapshot: not taken
+server/drizzle/meta/0015_snapshot.json,4292,no,,generated snapshot: not taken
+server/drizzle/meta/0016_snapshot.json,4435,no,,generated snapshot: not taken
+server/drizzle/meta/0017_snapshot.json,4441,no,,generated snapshot: not taken
+server/drizzle/meta/0018_snapshot.json,4496,no,,generated snapshot: not taken
+server/drizzle/meta/0019_snapshot.json,4564,no,,generated snapshot: not taken
+server/drizzle/meta/0020_snapshot.json,4596,no,,generated snapshot: not taken
+server/drizzle/meta/0021_snapshot.json,4596,no,,generated snapshot: not taken
+server/drizzle/meta/0022_snapshot.json,4634,no,,generated snapshot: not taken
+server/drizzle/meta/0023_snapshot.json,4980,no,,generated snapshot: not taken
+server/drizzle/meta/0024_snapshot.json,5062,no,,generated snapshot: not taken
+server/drizzle/meta/0025_snapshot.json,5102,no,,generated snapshot: not taken
+server/drizzle/meta/0026_snapshot.json,5189,no,,generated snapshot: not taken
+server/drizzle/meta/0027_snapshot.json,5189,no,,generated snapshot: not taken
+server/drizzle/meta/0028_snapshot.json,5306,no,,generated snapshot: not taken
+server/drizzle/meta/0029_snapshot.json,5300,no,,generated snapshot: not taken
+server/drizzle/meta/0030_snapshot.json,5307,no,,generated snapshot: not taken
+server/drizzle/meta/0031_snapshot.json,5184,no,,generated snapshot: not taken
+server/drizzle/meta/0032_snapshot.json,5290,no,,generated snapshot: not taken
+server/drizzle/meta/0033_snapshot.json,5297,no,,generated snapshot: not taken
+server/drizzle/meta/0034_snapshot.json,5318,no,,generated snapshot: not taken
+server/drizzle/meta/0035_snapshot.json,5367,no,,generated snapshot: not taken
+server/drizzle/meta/0036_snapshot.json,5387,no,,generated snapshot: not taken
+server/drizzle/meta/0037_snapshot.json,5484,no,,generated snapshot: not taken
+server/drizzle/meta/0038_snapshot.json,5490,no,,generated snapshot: not taken
+server/drizzle/meta/0039_snapshot.json,5502,no,,generated snapshot: not taken
+server/drizzle/meta/0040_snapshot.json,5525,no,,generated snapshot: not taken
+server/drizzle/meta/_journal.json,293,no,,generated snapshot: not taken
+server/scripts/build.mjs,22,no,,not reached by CR4
+server/scripts/check-core-boundary.mjs,34,no,,not reached by CR4
+server/scripts/check-facts.mjs,221,no,,not reached by CR4
+server/scripts/check-keys.ts,38,no,,not reached by CR4
+server/scripts/check-order.ts,29,no,,not reached by CR4
+server/scripts/check-reads.mjs,146,no,,not reached by CR4
+server/scripts/check-runplan.mjs,23,no,,not reached by CR4
+server/scripts/check-values.mjs,87,no,,not reached by CR4
+server/scripts/check-wording.mjs,231,no,,not reached by CR4
+server/scripts/countries.mjs,49,no,,not reached by CR4
+server/scripts/coverage-floor.json,67,no,,not reached by CR4
+server/scripts/coverage-floor.mjs,47,no,,not reached by CR4
+server/scripts/create-admin.ts,21,yes,,all
+server/scripts/db-reset.ts,18,yes,CR4-009,all
+server/scripts/dcsa.ts,108,partly,,usage and guards (lines 1-80)
+server/scripts/import-reference.ts,12,yes,,all
+server/scripts/ledger.ts,32,yes,,all
+server/scripts/load-test.ts,116,partly,,its guard (lines 20-35)
+server/scripts/phrasebook.mjs,105,no,,not reached by CR4
+server/scripts/problems.mjs,18,no,,not reached by CR4
+server/scripts/read-file.ts,26,no,,not reached by CR4
+server/scripts/reader-eval.ts,61,no,,not reached by CR4
+server/scripts/reader-samples.ts,127,no,,not reached by CR4
+server/scripts/real-checks.ts,106,partly,,its wipe guard (lines 45-60)
+server/scripts/record-diff.mjs,50,no,,not reached by CR4
+server/scripts/record.sh,14,no,,not reached by CR4
+server/scripts/refresh-locations.ts,110,no,,not reached by CR4
+server/scripts/refresh-tariff.ts,303,yes,,"all; duty() reads any text with FREE as 0% and PAI codes drop trailing zeros (latent, not seen in today's file): unknowns"
+server/scripts/scale.ts,151,partly,,its wipe guard (lines 80-105)
+server/scripts/seed.ts,18,yes,,all
+server/scripts/stress.ts,366,no,,not reached by CR4
+server/scripts/tariff/hs2022-headings.txt,1228,no,,not reached by CR4
+server/scripts/test.mjs,85,partly,,CR2's part stands (read for how the lanes pick DATABASE_URL; not reviewed for defects); not taken further by CR4
+server/scripts/text-audit.mjs,95,no,,not reached by CR4
+server/scripts/verify-ledger.ts,191,yes,,all (a report generator; the Pages section always counts as sourced)
+server/scripts/verify-proof.ts,43,yes,,all
+server/scripts/walk-coverage.mjs,53,no,,not reached by CR4
+server/scripts/weights.mjs,11,no,,not reached by CR4
+server/src/app.ts,193,yes,,all
+server/src/auth/account-deletion.ts,74,yes,,all; Keycloak deletion in the command's transaction: U-02
+server/src/auth/accounts.ts,107,yes,CR4-008,all
+server/src/auth/apikeys.ts,74,yes,,all
+server/src/auth/crypto.ts,40,yes,,all
+server/src/auth/email-change.ts,20,yes,,all
+server/src/auth/invitations.ts,25,yes,,all
+server/src/auth/join.ts,28,yes,,all
+server/src/auth/kc-admin.ts,131,yes,CR4-008,all
+server/src/auth/kc-session.ts,38,yes,,all; session kept when Keycloak unreachable is SEC-A010
+server/src/auth/keycloak-db.ts,42,yes,,all
+server/src/auth/oidc.ts,156,yes,,"all; token calls have no time-out (Keycloak's proxy answers 502 fast, so not proved harmful)"
+server/src/auth/passwords.ts,21,yes,,all
+server/src/auth/sandbox.ts,41,yes,,all
+server/src/auth/staff.ts,49,yes,,all; Keycloak user deleted inside the transaction (self-heals on a rerun; unknowns U-02)
+server/src/chain/abi.ts,79,no,,not reached by CR4
+server/src/chain/chain.ts,385,yes,,lines 140-385 here; U-10 dropped (documents are deleted only with their file)
+server/src/config.ts,269,yes,,all; SANDBOX has no Production guard (only TEST_SIGN_IN has): unknowns
+server/src/core/registry.ts,558,partly,,"CR2's part stands (lines 1-200 and the need of cancelShipment, deleteShipment, recordCreditCancel; ); not taken further by CR4"
+server/src/db/schema.ts,763,partly,,"users, unique indexes, aggregate tables (1-190) and CR2's reference tables; no foreign keys anywhere (by design)"
+server/src/dcsa/carrier.ts,190,no,,not reached by CR4
+server/src/dcsa/jws.ts,51,no,,not reached by CR4
+server/src/dcsa/pint.ts,527,yes,,"lines 120-527 here (receiving and sending), 1-120 by CR2; interop off (EBL_INTEROP false)"
+server/src/dcsa/schema.ts,50,partly,,CR2's part stands (); not taken further by CR4
+server/src/dcsa/spec/NOTICE.md,13,no,,not reached by CR4
+server/src/dcsa/spec/ebl-issuance-3.0.2.json,1,no,,not reached by CR4
+server/src/dcsa/spec/ebl-pint-3.0.0.json,1,no,,not reached by CR4
+server/src/dcsa/spec/ebl-surrender-3.0.2.json,1,no,,not reached by CR4
+server/src/dcsa/td.ts,113,no,,not reached by CR4
+server/src/diligence/extract.ts,75,yes,CR4-003,all
+server/src/diligence/sources.ts,137,yes,,all
+server/src/http/search.ts,63,no,,not reached by CR4
+server/src/http/staff.ts,16,yes,,all; reach by API keys is SEC-A002
+server/src/pdf/bank-set.ts,104,yes,CR4-002,all
+server/src/pdf/brief.ts,71,yes,,"all; English only (an M11/M12 matter, not a code defect)"
+server/src/pdf/filing.ts,136,yes,CR4-002,all
+server/src/pdf/kit.ts,158,yes,CR4-002,all
+server/src/pdf/seal.ts,127,yes,,all; CMS structure checked against RFC 5652 and ESS v2; openssl verifies it (seal.test.ts)
+server/src/reader/fields.ts,270,yes,CR4-007,all
+server/src/reader/rules.ts,1873,partly,CR2-004 CR4-004 CR4-005 CR4-006,"lines 1-135, 386-492 (value parsers), 646-795 (goods lines) and CR2's call sites; 796-1838 (per-type field rules) not read"
+server/src/reader/text.ts,204,yes,,"lines 55-150 here, the rest by CR2"
+server/src/registries/gleif.ts,72,yes,,all; an authority's name not found is cached for the process's life (minor)
+server/src/registries/vies.ts,54,yes,,all; FR key and SE suffix rules checked by hand
+server/src/routes/auth.ts,632,yes,,"all 632 lines; MFA, CSRF and test routes left to SEC"
+server/src/routes/dcsa.ts,150,yes,,all (interop off)
+server/src/routes/ledger.ts,152,yes,,all
+server/src/routes/oidc.ts,329,yes,,"all; flows, callback, back-channel, signing window"
+server/src/routes/ops.ts,135,no,,not reached by CR4
+server/src/routes/sign.ts,59,no,,not reached by CR4
+server/src/routes/test-sign-in.ts,64,yes,,all
+server/src/routes/test.ts,69,no,,not reached by CR4
+server/src/routes/verify.ts,97,yes,,all; what it shows the public is SEC-A017
+server/src/screening/lists.ts,196,yes,,all five parsers
+server/src/screening/match.ts,159,yes,CR4-001,all; the 1.5x length rule is deliberate (screening.test.ts:137): unknowns
+server/drizzle/0027_reached.sql,26,yes,,read for U-01 (updates file data outside the ledger)
+server/src/auth/sessions.ts,67,yes,,read again with kc-session (CR2 read it)
+server/src/auth/tokens.ts,53,yes,,read again: data->>'person' in the hooks matches no token (unknowns)
