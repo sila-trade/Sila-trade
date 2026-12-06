@@ -1,0 +1,247 @@
+file,lines,reviewed,defects,notes
+server/drizzle/0000_init.sql,361,partly,,"scanned for drop, delete, update and type changes only"
+server/drizzle/0001_audit_append_only.sql,10,partly,,"scanned for drop, delete, update and type changes only"
+server/drizzle/0002_totp_replay.sql,1,partly,,"scanned for drop, delete, update and type changes only"
+server/drizzle/0003_usernames.sql,2,partly,,"scanned for drop, delete, update and type changes only"
+server/drizzle/0004_ledger.sql,39,partly,,"scanned for drop, delete, update and type changes only"
+server/drizzle/0005_ledger_append_only.sql,29,partly,,"scanned for drop, delete, update and type changes only"
+server/drizzle/0006_dcsa.sql,32,partly,,"scanned for drop, delete, update and type changes only"
+server/drizzle/0007_ebl_td_unique.sql,2,partly,,"scanned for drop, delete, update and type changes only"
+server/drizzle/0008_dcsa_requests.sql,17,partly,,"scanned for drop, delete, update and type changes only"
+server/drizzle/0009_signatures.sql,52,partly,,"scanned for drop, delete, update and type changes only"
+server/drizzle/0010_reader.sql,26,partly,,"scanned for drop, delete, update and type changes only"
+server/drizzle/0011_sanctions.sql,47,partly,,"scanned for drop, delete, update and type changes only"
+server/drizzle/0012_benchmarks.sql,11,partly,,"scanned for drop, delete, update and type changes only"
+server/drizzle/0013_directory_contacts.sql,14,partly,,"scanned for drop, delete, update and type changes only"
+server/drizzle/0014_fx_rates.sql,8,partly,,"scanned for drop, delete, update and type changes only"
+server/drizzle/0015_keycloak.sql,20,partly,,"scanned for drop, delete, update and type changes only"
+server/drizzle/0016_regulation_watch.sql,23,partly,,"scanned for drop, delete, update and type changes only"
+server/drizzle/0017_sandbox.sql,1,partly,,"scanned for drop, delete, update and type changes only"
+server/drizzle/0018_registry_watch.sql,9,partly,,"scanned for drop, delete, update and type changes only"
+server/drizzle/0019_briefs.sql,10,partly,,"scanned for drop, delete, update and type changes only"
+server/drizzle/0020_settings.sql,5,partly,,"scanned for drop, delete, update and type changes only"
+server/drizzle/0021_shipment_dates_optional.sql,1,partly,,"scanned for drop, delete, update and type changes only"
+server/drizzle/0022_diligence.sql,6,partly,,"scanned for drop, delete, update and type changes only"
+server/drizzle/0023_chain.sql,48,partly,,"scanned for drop, delete, update and type changes only"
+server/drizzle/0024_chain_keys.sql,11,partly,,"scanned for drop, delete, update and type changes only"
+server/drizzle/0025_blob_uploads.sql,8,partly,,"scanned for drop, delete, update and type changes only"
+server/drizzle/0026_signature_act.sql,46,partly,,"lines 1-30 (signature guard, truncate triggers)"
+server/drizzle/0027_reached.sql,20,yes,,rewrites shipments.data outside the ledger (U-01)
+server/drizzle/0028_api_keys.sql,17,partly,,"scanned for drop, delete, update and type changes only"
+server/drizzle/0029_sanction_no_score.sql,1,partly,,"scanned for drop, delete, update and type changes only"
+server/drizzle/0030_sanction_words.sql,1,partly,,"scanned for drop, delete, update and type changes only"
+server/drizzle/0031_legacy_sign_in.sql,10,partly,,"scanned for drop, delete, update and type changes only"
+server/drizzle/0032_partial_reads.sql,14,partly,,"scanned for drop, delete, update and type changes only"
+server/drizzle/0033_kept_reads.sql,3,partly,,"scanned for drop, delete, update and type changes only"
+server/drizzle/0034_agencies_live.sql,5,partly,,"scanned for drop, delete, update and type changes only"
+server/drizzle/0035_country_risk.sql,8,partly,,"scanned for drop, delete, update and type changes only"
+server/drizzle/0036_benchmark_tries.sql,10,partly,,"scanned for drop, delete, update and type changes only"
+server/drizzle/0037_suggestions.sql,15,partly,,"scanned for drop, delete, update and type changes only"
+server/drizzle/0038_files_encrypted.sql,1,partly,,"scanned for drop, delete, update and type changes only"
+server/drizzle/0039_messages_people.sql,4,partly,,"scanned for drop, delete, update and type changes only"
+server/drizzle/0040_blobs_named.sql,5,yes,,
+server/drizzle/meta/0000_snapshot.json,2620,no,,generated snapshot
+server/drizzle/meta/0001_snapshot.json,2620,no,,generated snapshot
+server/drizzle/meta/0002_snapshot.json,2626,no,,generated snapshot
+server/drizzle/meta/0003_snapshot.json,2647,no,,generated snapshot
+server/drizzle/meta/0004_snapshot.json,2938,no,,generated snapshot
+server/drizzle/meta/0005_snapshot.json,2938,no,,generated snapshot
+server/drizzle/meta/0006_snapshot.json,3163,no,,generated snapshot
+server/drizzle/meta/0007_snapshot.json,3163,no,,generated snapshot
+server/drizzle/meta/0008_snapshot.json,3299,no,,generated snapshot
+server/drizzle/meta/0009_snapshot.json,3544,no,,generated snapshot
+server/drizzle/meta/0010_snapshot.json,3729,no,,generated snapshot
+server/drizzle/meta/0011_snapshot.json,4029,no,,generated snapshot
+server/drizzle/meta/0012_snapshot.json,4096,no,,generated snapshot
+server/drizzle/meta/0013_snapshot.json,4096,no,,generated snapshot
+server/drizzle/meta/0014_snapshot.json,4147,no,,generated snapshot
+server/drizzle/meta/0015_snapshot.json,4292,no,,generated snapshot
+server/drizzle/meta/0016_snapshot.json,4435,no,,generated snapshot
+server/drizzle/meta/0017_snapshot.json,4441,no,,generated snapshot
+server/drizzle/meta/0018_snapshot.json,4496,no,,generated snapshot
+server/drizzle/meta/0019_snapshot.json,4564,no,,generated snapshot
+server/drizzle/meta/0020_snapshot.json,4596,no,,generated snapshot
+server/drizzle/meta/0021_snapshot.json,4596,no,,generated snapshot
+server/drizzle/meta/0022_snapshot.json,4634,no,,generated snapshot
+server/drizzle/meta/0023_snapshot.json,4980,no,,generated snapshot
+server/drizzle/meta/0024_snapshot.json,5062,no,,generated snapshot
+server/drizzle/meta/0025_snapshot.json,5102,no,,generated snapshot
+server/drizzle/meta/0026_snapshot.json,5189,no,,generated snapshot
+server/drizzle/meta/0027_snapshot.json,5189,no,,generated snapshot
+server/drizzle/meta/0028_snapshot.json,5306,no,,generated snapshot
+server/drizzle/meta/0029_snapshot.json,5300,no,,generated snapshot
+server/drizzle/meta/0030_snapshot.json,5307,no,,generated snapshot
+server/drizzle/meta/0031_snapshot.json,5184,no,,generated snapshot
+server/drizzle/meta/0032_snapshot.json,5290,no,,generated snapshot
+server/drizzle/meta/0033_snapshot.json,5297,no,,generated snapshot
+server/drizzle/meta/0034_snapshot.json,5318,no,,generated snapshot
+server/drizzle/meta/0035_snapshot.json,5367,no,,generated snapshot
+server/drizzle/meta/0036_snapshot.json,5387,no,,generated snapshot
+server/drizzle/meta/0037_snapshot.json,5484,no,,generated snapshot
+server/drizzle/meta/0038_snapshot.json,5490,no,,generated snapshot
+server/drizzle/meta/0039_snapshot.json,5502,no,,generated snapshot
+server/drizzle/meta/0040_snapshot.json,5525,no,,generated snapshot
+server/drizzle/meta/_journal.json,293,no,,generated snapshot
+server/scripts/build.mjs,22,no,,
+server/scripts/check-core-boundary.mjs,34,no,,
+server/scripts/check-facts.mjs,221,no,,
+server/scripts/check-keys.ts,38,no,,
+server/scripts/check-order.ts,29,no,,
+server/scripts/check-reads.mjs,146,no,,
+server/scripts/check-runplan.mjs,23,no,,
+server/scripts/check-values.mjs,87,no,,
+server/scripts/check-wording.mjs,231,no,,
+server/scripts/countries.mjs,49,no,,
+server/scripts/coverage-floor.json,67,no,,
+server/scripts/coverage-floor.mjs,47,no,,
+server/scripts/create-admin.ts,21,no,,
+server/scripts/db-reset.ts,18,no,,
+server/scripts/dcsa.ts,108,no,,
+server/scripts/import-reference.ts,12,no,,
+server/scripts/ledger.ts,32,no,,
+server/scripts/load-test.ts,116,no,,
+server/scripts/phrasebook.mjs,105,no,,
+server/scripts/problems.mjs,18,no,,
+server/scripts/read-file.ts,26,no,,
+server/scripts/reader-eval.ts,61,no,,
+server/scripts/reader-samples.ts,127,no,,
+server/scripts/real-checks.ts,106,no,,
+server/scripts/record-diff.mjs,50,no,,
+server/scripts/record.sh,14,no,,
+server/scripts/refresh-locations.ts,110,no,,
+server/scripts/refresh-tariff.ts,303,no,,
+server/scripts/scale.ts,151,no,,
+server/scripts/seed.ts,18,no,,
+server/scripts/stress.ts,366,no,,
+server/scripts/tariff/hs2022-headings.txt,1228,no,,
+server/scripts/test.mjs,85,partly,,read for how the lanes pick DATABASE_URL; not reviewed for defects
+server/scripts/text-audit.mjs,95,no,,
+server/scripts/verify-ledger.ts,191,no,,
+server/scripts/verify-proof.ts,43,no,,
+server/scripts/walk-coverage.mjs,53,no,,
+server/scripts/weights.mjs,11,no,,
+server/src/app.ts,193,no,,
+server/src/auth/account-deletion.ts,74,partly,,lines 1-40
+server/src/auth/accounts.ts,107,partly,,lines 1-50
+server/src/auth/apikeys.ts,74,no,,
+server/src/auth/crypto.ts,40,no,,
+server/src/auth/email-change.ts,20,no,,
+server/src/auth/invitations.ts,25,no,,
+server/src/auth/join.ts,28,no,,
+server/src/auth/kc-admin.ts,131,no,,
+server/src/auth/kc-session.ts,38,no,,
+server/src/auth/keycloak-db.ts,42,no,,
+server/src/auth/oidc.ts,156,no,,
+server/src/auth/passwords.ts,21,no,,
+server/src/auth/ratelimit.ts,97,yes,,
+server/src/auth/sandbox.ts,41,no,,
+server/src/auth/sessions.ts,67,yes,,
+server/src/auth/signing.ts,202,yes,,wrong-code tries counted after the check (parallel tries; SEC area)
+server/src/auth/staff.ts,49,no,,
+server/src/auth/tokens.ts,53,yes,,
+server/src/chain/abi.ts,79,no,,
+server/src/chain/chain.ts,385,partly,,lines 1-140 (chain off)
+server/src/config.ts,269,no,,
+server/src/core/blobs.ts,202,yes,,"blobStream ends silently if a chunk row vanishes mid-download (low, not proved)"
+server/src/core/env.ts,84,yes,,
+server/src/core/execute.ts,245,yes,,idempotency by commands.id (user:key); refused kept by fingerprint; Conflict retried 6 times; hooks run in the tx
+server/src/core/fixtures.ts,72,yes,,
+server/src/core/hooks.ts,201,yes,,signInsGo deletes the Keycloak user inside the command tx before commit (unknowns U-02)
+server/src/core/persist.ts,138,yes,,
+server/src/core/projection.ts,441,yes,,
+server/src/core/registry.ts,558,partly,CR2-003,"lines 1-200 and the need of cancelShipment, deleteShipment, recordCreditCancel; the rest unread"
+server/src/core/rows.ts,86,yes,,
+server/src/core/sealed.ts,88,yes,,
+server/src/core/slice.ts,355,yes,CR2-003,a file loaded read-only as a related number is never made writable by a later need (CR2-003)
+server/src/db/client.ts,62,yes,,
+server/src/db/migrate-cli.ts,15,yes,,
+server/src/db/migrate.ts,20,yes,,
+server/src/db/q.ts,45,yes,,
+server/src/db/roles.ts,40,yes,,
+server/src/db/schema.ts,763,partly,,"ref_fx_rates, ref_country_risk, ref_benchmarks only"
+server/src/dcsa/carrier.ts,190,no,,
+server/src/dcsa/jws.ts,51,no,,
+server/src/dcsa/pint.ts,527,partly,,lines 1-120 (interop off: EBL_INTEROP false)
+server/src/dcsa/queue.ts,11,yes,,
+server/src/dcsa/schema.ts,50,partly,,
+server/src/dcsa/spec/NOTICE.md,13,no,,vendored DCSA spec
+server/src/dcsa/spec/ebl-issuance-3.0.2.json,1,no,,vendored DCSA spec
+server/src/dcsa/spec/ebl-pint-3.0.0.json,1,no,,vendored DCSA spec
+server/src/dcsa/spec/ebl-surrender-3.0.2.json,1,no,,vendored DCSA spec
+server/src/dcsa/td.ts,113,no,,
+server/src/dcsa/worker.ts,30,yes,,a leased job that kills the process is leased again with no cap (interop off)
+server/src/diligence/diligence.ts,322,yes,,input recorded before diligenced may set the registry LEI: one extra run (not a defect)
+server/src/diligence/extract.ts,75,no,,
+server/src/diligence/sources.ts,137,no,,
+server/src/http/bus.ts,113,yes,,
+server/src/http/caller.ts,187,yes,,previewed Set grows for the process lifetime (low)
+server/src/http/kept.ts,98,yes,,
+server/src/http/refresh.ts,33,yes,,
+server/src/http/search.ts,63,no,,
+server/src/http/staff.ts,16,no,,
+server/src/ledger/anchor.ts,106,yes,,
+server/src/ledger/batch.ts,57,yes,,
+server/src/ledger/check.ts,73,yes,CR2-001,"any write to a ledgered table outside appendEvents reads as tampering (CR2-001; migration 0027 too, U-01)"
+server/src/ledger/events.ts,56,yes,,
+server/src/ledger/genesis.ts,22,yes,,
+server/src/lib/get.ts,50,yes,,
+server/src/lib/image.ts,28,yes,,
+server/src/lib/scan.ts,196,yes,,
+server/src/lib/sniff.ts,36,yes,,
+server/src/mail/burst.ts,74,yes,,same-subject window holds a second e-mail to one address in 30 min (U-05)
+server/src/mail/gmail.ts,150,yes,,
+server/src/mail/once.ts,44,yes,,
+server/src/mail/outbox.ts,320,yes,CR2-001,"rewrites mails.href outside the ledger once an invitation is sent (non-sandbox) (CR2-001); comment says one e-mail in flight, three senders run"
+server/src/mail/templates.ts,189,yes,,
+server/src/main.ts,397,yes,,daily round gated by homeClock hour >= 7 Kuwait; keyed by kwDay; shutdown waits on the last work() only
+server/src/ops/alerts.ts,38,yes,,
+server/src/ops/briefs.ts,55,yes,,month bounds from homeAt (Kuwait midnight); key brief:id
+server/src/ops/columns.ts,43,yes,,
+server/src/ops/idle.ts,28,yes,,
+server/src/ops/keys.ts,31,yes,,
+server/src/ops/owner.ts,16,yes,,
+server/src/ops/papers.ts,29,yes,,
+server/src/ops/remove-companies.ts,144,yes,,
+server/src/ops/restore-partners.ts,50,yes,,
+server/src/ops/round.ts,23,yes,,pages re-split as files are added during the day; remindDue gaps per item keep it idempotent
+server/src/ops/status.ts,182,yes,,expired e-mails (not sent within 2 h) never counted (U-04)
+server/src/ops/storage.ts,30,yes,,
+server/src/pdf/bank-set.ts,104,partly,,date handling only (grep)
+server/src/pdf/brief.ts,71,partly,,date handling only (grep)
+server/src/pdf/filing.ts,136,partly,,date handling only (grep)
+server/src/pdf/kit.ts,158,partly,,date helpers only (grep)
+server/src/pdf/seal.ts,127,partly,,lines 1-60
+server/src/reader/claude.ts,41,yes,,
+server/src/reader/engine.ts,270,yes,CR2-004,drawSize(undefined) draws at 300 dpi whatever the page size (CR2-004)
+server/src/reader/fields.ts,270,no,,
+server/src/reader/ocr.ts,46,yes,,
+server/src/reader/queue.ts,6,yes,,
+server/src/reader/reader.ts,141,yes,,"reads leased 10 min, set aside after 6"
+server/src/reader/rules.ts,1873,partly,CR2-004,lines 795-835 and 1855-1873 (the OCR call sites) only
+server/src/reader/text.ts,204,partly,,lines 1-80 and 150-204 (pdfText)
+server/src/reference/comtrade.ts,169,yes,,
+server/src/reference/country-risk.ts,94,yes,,
+server/src/reference/fx.ts,46,yes,,day kept as text; latest day only; a currency missing from it drops out
+server/src/reference/rules.ts,50,yes,,
+server/src/reference/tariff.ts,45,yes,,
+server/src/registries/gleif.ts,72,no,,
+server/src/registries/vies.ts,54,no,,
+server/src/regulation/sources.ts,146,yes,,
+server/src/regulation/watch.ts,176,yes,CR2-002,regulationChanged keyed reg:<source>:<digest>: a text seen before replays (CR2-002)
+server/src/routes/api.ts,617,yes,,tariff search passes % and _ through to ILIKE (low); kybCarried key system:kyb-carried:<client key> shared across callers (low)
+server/src/routes/auth.ts,632,no,,
+server/src/routes/dcsa.ts,150,no,,
+server/src/routes/ledger.ts,152,no,,
+server/src/routes/oidc.ts,329,no,,
+server/src/routes/ops.ts,135,no,,
+server/src/routes/reader.ts,57,yes,,
+server/src/routes/regulation.ts,30,yes,,
+server/src/routes/screening.ts,43,yes,,
+server/src/routes/sign.ts,59,no,,
+server/src/routes/suggestions.ts,69,yes,,
+server/src/routes/test-sign-in.ts,64,no,,
+server/src/routes/test.ts,69,no,,
+server/src/routes/verify.ts,97,no,,
+server/src/screening/lists.ts,196,no,,
+server/src/screening/match.ts,159,no,,
+server/src/screening/screening.ts,228,yes,,a failing list is fetched again every 2 min (no back-off) (U-06)
