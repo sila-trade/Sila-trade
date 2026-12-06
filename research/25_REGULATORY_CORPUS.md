@@ -89,6 +89,9 @@ asbestos (its five articles and the first page of its table of codes; FAOLEX's c
 
 ## 5. Gaps
 
+The research in Kuwait of 5 December 2026 filled part of what follows: what it supplied and what is still missing is in
+`docs/build/REGULATORY-GAPS.md` ("From the research in Kuwait").
+
 What Kuwait bars or restricts, what was added on 20 October 2026 (bans by origin recorded from a body's circular, the
 conventions' pesticides, asbestos and ivory articles, fireworks, vehicle age, tobacco and nicotine registration), the
 corpus audit that locked the registry's connections into tests, and what isn't held yet (exports, KGAC's circulars

@@ -32,11 +32,19 @@ describe("the GCC's anti-dumping duties from its gazette", () => {
     expect(INSTRUMENT["gcc-tsaip-gazette-47"].short.en).toBe("GCC-TSAIP Gazette 47");
   });
 
-  it("Iranian cement: 67.5% until 27 May 2026, then the continued measure's 39.65% for all companies", () => {
+  it("Iranian cement: Kuwait's 67.5% stays; the GCC's 39.65% (gazette 56) waits for a Kuwaiti instruction (the owner, 6 December 2026)", () => {
     expect(antiDumping("252329100001", "IR", [], "2026-05-27")!.rate).toBe(67.5);
-    expect(antiDumping("252329100001", "IR", [], "2026-05-28")).toMatchObject({ law: "gcc-tsaip-gazette-56", rate: 39.65, one: true });
-    expect(antiDumping("252310000001", "IR", [], "2031-05-27")!.rate).toBe(39.65);
-    expect(antiDumping("252310000001", "IR", [], "2031-05-28")).toBeUndefined();
+    expect(antiDumping("252329100001", "IR", [], "2026-05-28")).toMatchObject({ law: "kgac-instr-22-2025", rate: 67.5, one: true });
+    expect(antiDumping("252329100001", "IR", [], "2026-05-28")!.noInstruction).toBeUndefined();
+    expect(ANTI_DUMPING.find((x) => x.law === "gcc-tsaip-gazette-56")!.noInstruction).toBe(true);
+  });
+
+  it("a GCC measure Kuwait's customs hasn't instructed is estimated and said so: Chinese switches and sockets", () => {
+    const ad = antiDumping("853650900001", "CN", [], day)!;
+    expect(ad.noInstruction).toBe(true);
+    expect(antiDumpingSaid(ad).en).toContain("customs may not collect it");
+    expect(antiDumpingSaid(ad).ar).toContain("قد لا تحصّله الجمارك");
+    expect(antiDumpingSaid(antiDumping("252329100001", "IR", [], day)!).en).not.toContain("may not collect");
   });
 
   it("goods originating in or exported from the country a measure names: tiles of Vietnamese origin shipped from China", () => {

@@ -127,8 +127,8 @@ describe("the registry's connections", () => {
 
   it("every requirement that reads the goods fires on some line, from outside the GCC or from a GCC State, by sea, land or air", () => {
     const files: FileFacts[] = [{ originGroup: "other", mode: "sea", on: "2027-06-01" }, { originGroup: "gcc", mode: "land", on: "2027-06-01" }, { originGroup: "other", mode: "air", firstImport: true, on: "2027-06-01" },
-      // (and from Somalia, for the UN's ban on its charcoal)
-      { originGroup: "other", origin: "SO", from: "SO", mode: "sea", on: "2027-06-01" }];
+      // (and from Somalia, for the UN's ban on its charcoal; from the Netherlands, for its beef's BSE certificate)
+      { originGroup: "other", origin: "SO", from: "SO", mode: "sea", on: "2027-06-01" }, { originGroup: "other", origin: "NL", from: "NL", mode: "sea", on: "2027-06-01" }];
     const dead = REQUIREMENTS.filter((r) => readsLines(r.when) && !LINES.some((l) => files.some((f) => meets(r.when, l, f) === true))).map((r) => r.id);
     expect(dead).toEqual([]);
   });

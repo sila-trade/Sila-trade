@@ -59,9 +59,10 @@ stage("rice", async (k) => {
   await shot(sp, "rice-supplier-link");
   await F.onLink(sp, supTok, "Commercial invoice", await k.pdf("rice-invoice.pdf", C.invoice(f, { number: f.invoiceNo, date: D.inv, payment: "Telegraphic transfer, 30 days from B/L" })), F.invoiceFields(f, f.invoiceNo, D.inv, "USD"), f.supplier.contact);
   await F.onLink(sp, supTok, "Packing list", await k.pdf("rice-packing.pdf", C.packing(f, { number: "SAA/PL/0418", date: D.pl })), F.packingFields(f, "SAA/PL/0418", D.pl), f.supplier.contact);
-  // (no certificate of origin: rice from India needs none, the invoice stating its origin, Customs Instruction 43/2024)
-  await go(sp, `/request/?t=${supTok}`);
-  ok(!(await sp.locator("li").filter({ hasText: "Certificate of origin" }).count()), "the supplier's link asks no certificate of origin: the invoice states the rice's origin");
+  // the certificate of origin PAFN asks with every food consignment (Res. 6/2023 Art. 18), from the exporter's chamber:
+  // customs needs none for rice from India (Instruction 43/2024), PAFN does
+  await F.onLink(sp, supTok, "Certificate of origin", await k.pdf("rice-origin.pdf", C.origin(f, { number: "FIEO-COO-26-418377", date: D.coo, chamber: "Federation of Indian Export Organisations", issuedIn: "India", chamberColor: "#7a3b12" })),
+    async (p) => { await p.fill("#e-number", "FIEO-COO-26-418377"); if (await p.locator("#e-issuingBody").count()) await p.fill("#e-issuingBody", "Federation of Indian Export Organisations"); if (await p.locator("#e-issuedIn").count()) await p.selectOption("#e-issuedIn", "IN"); await F.originLines(f)(p); }, f.supplier.contact);
   // the health certificate: its code to verify it with the issuer is required, the batches it covers good to add; the
   // first copy lists none
   const batches = f.lines.map((l) => l.batch).join(", ");
@@ -78,8 +79,8 @@ stage("rice", async (k) => {
   await F.onLink(sp, supTok, "Phytosanitary certificate", await k.pdf("rice-phyto.pdf", C.certificate(f, { title: "Phytosanitary certificate", number: "PQ/MUM/26/77412", date: D.phyto, issuer: "Plant Quarantine Station, Mumbai", issuerColor: "#335c2e",
     lines: ["Directorate of Plant Protection, Quarantine and Storage", "Government of India"], text: "This is to certify that the plants or plant products described have been inspected and found free from quarantine pests, and conform with the phytosanitary requirements of the importing country." })),
     F.certFields("PQ/MUM/26/77412", "Plant Quarantine Station, Mumbai", day(60), D.phyto), f.supplier.contact);
-  const sent = await until(col, (st) => ["INV", "PL", "HEALTH", "PHYTO"].every((t) => F.item(st, id, t)?.doc));
-  ok(["INV", "PL", "HEALTH", "PHYTO"].every((t) => F.item(sent, id, t)?.doc), `the supplier's four documents are on the file (${["INV", "PL", "HEALTH", "PHYTO"].map((t) => `${t} ${F.item(sent, id, t)?.state}`).join(", ")})`);
+  const sent = await until(col, (st) => ["INV", "PL", "COO", "HEALTH", "PHYTO"].every((t) => F.item(st, id, t)?.doc));
+  ok(["INV", "PL", "COO", "HEALTH", "PHYTO"].every((t) => F.item(sent, id, t)?.doc), `the supplier's five documents are on the file (${["INV", "PL", "COO", "HEALTH", "PHYTO"].map((t) => `${t} ${F.item(sent, id, t)?.state}`).join(", ")})`);
 
   // the importer reads the health certificate and sends it back: it lists no batches to match the packing list
   await go(imp, `/trade/shipment/?id=${id}#documents`, 2000);

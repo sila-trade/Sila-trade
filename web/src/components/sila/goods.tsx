@@ -102,6 +102,7 @@ export function GoodsCard({ s, me, card }: { s: Shipment; me: Me; card?: unknown
               </div>
               <div className="mt-0.5 text-muted"><span className={cx("ltr font-mono text-[12px]", (short || (ready && !x.tariff)) && "text-bad")}>{l.hs}</span> · {x.tariff ? L(lineName(x.tariff)) : !ready ? say(GOODS_UI.checkingKuwaitSTariff) : <span className="text-bad">{say(GOODS_UI.notALineInKuwait)}</span>}</div>
               {r.short && <div className="mt-0.5 text-bad">{say(r.short)}</div>}
+              {r.unlisted && <div className="mt-0.5 text-warn">{say(r.unlisted)}</div>}
               {r.specific && <div className="mt-0.5 text-warn">{say(r.specific)}</div>}
               {r.postponed && <div className="mt-0.5 text-warn">{L(r.postponed)}</div>}
               {r.antiDumping && <div className="mt-0.5 text-muted">{L(r.antiDumping)}</div>}

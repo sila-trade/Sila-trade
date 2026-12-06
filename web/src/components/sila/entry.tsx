@@ -149,14 +149,16 @@ function Fields({ type, value, onChange, s, st, doubt, filled, by, part }: { typ
       case "incoterm": {
         // (the Incoterms 2020 rule the document names, and its place as written; a rule typed in the place goes to the rule)
         const { rule, place } = incotermOf(value.incoterm);
-        const to = (ru: string, p: string) => { const m = p.match(new RegExp(`^\\s*(${INCOTERMS.join("|")})\\b\\s*(.*)$`, "i")); set({ incoterm: (m ? `${m[1].toUpperCase()} ${m[2]}` : `${ru} ${p}`).trim() }); };
+        // (the place shown as typed, its spaces kept while the person is still typing it: "Shuwaikh Port", not "ShuwaikhPort")
+        const typed = rule ? String(value.incoterm ?? "").replace(/^\s*\S+\s?/, "") : String(value.incoterm ?? "").trimStart();
+        const to = (ru: string, p: string) => { const m = p.match(new RegExp(`^\\s*(${INCOTERMS.join("|")})\\b\\s*(.*)$`, "i")); set({ incoterm: (m ? `${m[1].toUpperCase()} ${m[2]}` : `${ru} ${p}`).trimStart() }); };
         return wrap(r, <><span className={label}>{say(r.label(ctx))}</span>
           <div className="grid grid-cols-[6.5rem_minmax(0,1fr)] gap-2">
             <Select id="e-incoterm-rule" aria-label={say(ENTRY_UI.incoterm)} value={rule} onChange={(e) => to(e.target.value, place)} className={cx(field, "ltr", d("incoterm"))}>
               <option value="">—</option>
               {INCOTERMS.map((t) => <option key={t}>{t}</option>)}
             </Select>
-            <input id="e-incoterm" aria-label={say(ENTRY_UI.place)} value={place} onChange={(e) => to(rule, e.target.value)} placeholder={say(ENTRY_UI.placeAsOnTheDocument)} className={cx(field, "ltr", d("incoterm"))} />
+            <input id="e-incoterm" aria-label={say(ENTRY_UI.place)} value={typed} onChange={(e) => to(rule, e.target.value)} placeholder={say(ENTRY_UI.placeAsOnTheDocument)} className={cx(field, "ltr", d("incoterm"))} />
           </div></>);
       }
       case "check": return <label key={r.key} className={cx("flex gap-2 text-[13px]", r.hint ? "items-start" : "items-center self-end pb-2", r.wide && "sm:col-span-2")}>

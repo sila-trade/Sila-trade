@@ -35,6 +35,8 @@ export const afterImportWords = (a: { amount: number; currency: string }): { lin
   line: renderBi(msg("goods.afterImportOff", { amount: { money: a.amount, currency: a.currency } })),
   note: b("The duty and the delivery after import that the invoice shows apart are taken off the value. ", "وتُطرح من القيمة الرسوم والتوصيل بعد الاستيراد كما تبيّنها الفاتورة. ") });
 /** A line's code that isn't Kuwait's twelve digits, and a specific duty estimated at 5%. */
+/** A line customs' own HS search splits into others: the broker picks the subdivision. */
+export const unlistedCodeWords = (): Bi => renderBi(msg("goods.unlistedCode"));
 export const shortCodeWords = (hs: string): Bi => renderBi(msg("goods.goodsWaitingWords.4", { length: { n: hs.length } }));
 export const specificDutyWords = (note: string): Bi => renderBi(msg("goods.goodsWaitingWords.5", { note: { code: `${note}` } }));
 

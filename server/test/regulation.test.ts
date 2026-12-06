@@ -36,7 +36,10 @@ describe("the lines taken from the GCC tariff (HS 2022 goods Kuwait's copy lacke
     expect(added.length).toBeGreaterThan(0);
     for (const [code, like] of added) {
       expect(at(code), code).toBeTruthy();
-      expect(fired(at(code)), `${code} as ${like}`).toEqual(fired(at(like)));
+      // (less the requirements an instruction lists by the line's own 12-digit code: MOH's release on Instruction
+      // 26/2026's 53 lines names the new nicotine lines, not the ones they came from)
+      const own = (ids: string[]) => ids.filter((id) => !REQUIREMENTS.find((r) => r.id === id && "hs" in r.when && r.when.hs.some((h) => h.length === 12)));
+      expect(own(fired(at(code))), `${code} as ${like}`).toEqual(own(fired(at(like))));
       expect(tested(code), `${code} as ${like}`).toEqual(tested(like));
     }
   });

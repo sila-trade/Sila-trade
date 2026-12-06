@@ -27,6 +27,10 @@ export type AntiDumping = {
   /** by origin: each producer or exporter's margin, as the instruction names it, and the rate for all the others;
    * `annex`: the rate for the cooperating companies outside the sample an annex lists, where Sila doesn't hold the annex */
   origins: Record<string, { named: [string, number][]; others: number; annex?: number }>;
+  /** a GCC measure Kuwait's customs hasn't issued an instruction for: Kuwait collects a GCC measure only once customs
+   * instructs it (it suspended the tiles and cement duties in 2020–2025, Cabinet decision 851/2020, Instruction 92/2020).
+   * Estimated, and said so; a measure customs did instruct on the same goods comes first (the owner, 6 December 2026) */
+  noInstruction?: true;
 };
 
 /** A measure in force on the day. */
@@ -120,7 +124,8 @@ export const ANTI_DUMPING: AntiDumping[] = [
     law: "kgac-instr-22-2025",
     goods: b("Hydraulic cement of every kind, clinker included, coloured or not", "الأسمنت المائي بكافة أنواعه بما فيه الأسمنت المكتل غير المطحون المسمى كلنكر، وإن كان ملوناً"),
     hs: ["2523"],
-    from: "2025-05-08", until: "2026-05-27",
+    // the Kuwaiti rate stays until customs instructs the GCC's 39.65% (gazette 56, below): research of 5 December 2026
+    from: "2025-05-08",
     origins: { IR: { named: [], others: 67.5 } },
   },
   {
@@ -132,6 +137,7 @@ export const ANTI_DUMPING: AntiDumping[] = [
     hs: ["2523"],
     from: "2026-05-28", until: "2031-05-27",
     origins: { IR: { named: [], others: 39.65 } },
+    noInstruction: true,
   },
   {
     // GCC-wide from 26 September 2024 for five years (Gazette 47, items 1 to 3): the three sampled producers, the 34
@@ -140,6 +146,7 @@ export const ANTI_DUMPING: AntiDumping[] = [
     goods: b("Electrical connectors, switches, sockets and plugs for a voltage not exceeding 1000 V", "توصيلات ومفاتيح وقوابس ومقابس كهربائية لجهد كهربائي لا يتجاوز 1000 فولت"),
     hs: ["853650", "853669", "85444221", "85444291"],
     from: "2024-09-26", until: "2029-09-25",
+    noInstruction: true,
     origins: {
       CN: {
         named: [
@@ -241,13 +248,14 @@ const sameCompany = (a: string, c: string) => { const x = words(a), y = words(c)
  */
 export function antiDumping(hs: string | undefined, origin: string | undefined, names: string[], day: string, from?: string) {
   if (!hs || !origin) return undefined;
-  for (const m of ANTI_DUMPING) {
+  // a measure customs instructed comes before one it hasn't
+  for (const m of [...ANTI_DUMPING.filter((x) => !x.noInstruction), ...ANTI_DUMPING.filter((x) => x.noInstruction)]) {
     // goods "originating in or exported from" the country the measure names, as every measure says: by their origin,
     // else by the country they are shipped from
     const by = m.origins[origin] ? origin : from && m.origins[from] ? from : undefined, o = by ? m.origins[by] : undefined;
     if (!o || !inForce(m, day) || !covers(m, hs)) continue;
     const hit = names.map((n) => o.named.find(([c]) => sameCompany(n, c))).find(Boolean);
-    return { law: m.law, rate: hit ? hit[1] : o.others, named: hit?.[0], annex: hit ? undefined : o.annex, only: m.only, measure: m, one: namesNone(o), ...(by !== origin ? { exportedFrom: by } : {}) };
+    return { law: m.law, rate: hit ? hit[1] : o.others, named: hit?.[0], annex: hit ? undefined : o.annex, only: m.only, measure: m, one: namesNone(o), ...(by !== origin ? { exportedFrom: by } : {}), ...(m.noInstruction ? { noInstruction: true as const } : {}) };
   }
   return undefined;
 }

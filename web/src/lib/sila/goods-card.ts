@@ -1,6 +1,6 @@
 import { declStage, dutyOf, goodsLines, isClosed, originClaim } from "./engine";
 import { govChecks, sheetDuty } from "./filing";
-import { checksCountWords, claimWords, codesConfirmedWords, dutyGapWords, goodsWaitingWords, moreChecksWords, shortCodeWords, specificDutyWords } from "./goods-words";
+import { checksCountWords, claimWords, codesConfirmedWords, dutyGapWords, goodsWaitingWords, moreChecksWords, shortCodeWords, specificDutyWords, unlistedCodeWords } from "./goods-words";
 import { antiDumpingSaid } from "./regulation/words";
 import { isFileBroker } from "./policy";
 import { dutyGap, postponedSaid } from "./tariff";
@@ -27,6 +27,7 @@ export function dutyCard(st: State, s: Shipment, org: string, ws?: string, ready
     data: { lines, est },
     rows: est.each.map((x, i) => ({
       short: lines[i].hs.length !== 12 ? shortCodeWords(lines[i].hs) : undefined,
+      unlisted: x.tariff?.unlisted ? unlistedCodeWords() : undefined,
       specific: x.specific ? specificDutyWords(x.tariff?.note ?? "") : undefined,
       postponed: x.postponed ? postponedSaid(x.postponed, x.tariff?.rate) : undefined,
       antiDumping: x.antiDumping ? antiDumpingSaid(x.antiDumping) : undefined,

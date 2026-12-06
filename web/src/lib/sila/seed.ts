@@ -119,7 +119,7 @@ const DEFS: Def[] = [
       line({ desc: b("Dried red chillies, whole", "فلفل أحمر مجفف، كامل"), hs: "090421000000", qty: 180, unit: "bags", unitPrice: 74, netKg: 3600, grossKg: 3690, packages: 180, origin: "IN" }),
     ],
     refs: { invoice: "MSE/EX/26/0457", awb: "229-41877301", do: "DO-AIR-26-30551" },
-    submit: [{ type: "INV", at: -6 }, { type: "PL", at: -6 }, { type: "HEALTH", at: -5 }, { type: "AWB", at: -3, by: "wafra" }, { type: "DO", at: 0, by: "mirqab" }],
+    submit: [{ type: "INV", at: -6 }, { type: "PL", at: -6 }, { type: "COO", at: -6 }, { type: "HEALTH", at: -5 }, { type: "AWB", at: -3, by: "wafra" }, { type: "DO", at: 0, by: "mirqab" }],
     decl: { state: "draft", preparedBy: "p-mona", at: 0 }, shared: true },
   // waiting on a supplier who is not on Sila yet: request link sent, items overdue
   { id: "SF-26-0405", goods: b("Hot-rolled steel profiles", "مقاطع حديدية مدرفلة على الساخن"), category: "regulated", mode: "sea", country: "TR", place: b("Aliağa, Izmir, Türkiye", "علي آغا، إزمير، تركيا"), post: "shuaiba",

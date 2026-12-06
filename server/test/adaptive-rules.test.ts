@@ -127,7 +127,9 @@ describe("the origin or the carriage changed after the invoice", () => {
     expect(item(id, "PL")).toBeUndefined();
     expect(item(id, "WEIGHT")).toBeTruthy();
     invoice(id, false);
-    expect(coos(id).map((i) => i.rule)).toEqual(["O-COO-INV"]);
+    // rice is food: PAFN's certificate of origin is on the file from the start (Res. 6/2023 Art. 18), and it stands
+    // for the one an invoice without each line's origin would call for; never two
+    expect(coos(id).map((i) => i.rule)).toEqual(["G-COO-FOOD"]);
     file(id).mode = "sea";
     recarry(st, file(id));
     expect(item(id, "PL")).toBeUndefined();

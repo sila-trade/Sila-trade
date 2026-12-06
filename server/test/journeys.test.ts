@@ -3704,6 +3704,8 @@ on("regulated")("goods bringing in every requirement of the registry, walked", (
     for (const r of REQUIREMENTS) if ("country" in r.when && r.when.country.includes("IL")) hit.add(r.id);
     // (no seller of the walks is in Somalia: the UN's ban on Somali charcoal is met on its own file, somali-charcoal.test.ts)
     for (const r of REQUIREMENTS) if (fileMeets(r.when, tariffLines([{ hs: "440290000001" }]), { mode: "sea", origin: "SO", from: "SO", originGroup: "other" }) === true) hit.add(r.id);
+    // (nor in the Netherlands: the BSE statement on its beef, MOCI 143/2025, is met on its own line)
+    for (const r of REQUIREMENTS) if (fileMeets(r.when, tariffLines([{ hs: "020210000001" }]), { mode: "sea", origin: "NL", from: "NL", originGroup: "other" }) === true) hit.add(r.id);
     expect(REQUIREMENTS.filter((r) => !hit.has(r.id)).map((r) => r.id)).toEqual([]);
   });
   (SHARE === 1 ? it : it.skip)("goods Kuwait prohibits open no file, with the reason", () => {

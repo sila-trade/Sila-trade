@@ -113,8 +113,9 @@ let t;
   };
   await sp.goto("about:blank"); await sp.goto(`${B}/request/?t=${tok(sup)}`); await sp.waitForTimeout(1800); await acceptOrder(sp);
   const asked = (await sp.locator("li").allInnerTexts()).map((x) => x.split("\n")[0]).filter(Boolean);
-  // (no certificate of origin: rice from India needs none, the invoice stating its origin, Customs Instruction 43/2024)
-  ok(["Commercial invoice", "Packing list", "Health certificate"].every((x) => asked.includes(x)) && !asked.includes("Certificate of origin"), `the supplier's link asks for its invoice, packing list and health certificate, and no certificate of origin`);
+  // (the certificate of origin PAFN asks with every food consignment, Res. 6/2023 Art. 18: customs needs none for rice
+  // from India, Instruction 43/2024, PAFN does)
+  ok(["Commercial invoice", "Packing list", "Certificate of origin", "Health certificate"].every((x) => asked.includes(x)), `the supplier's link asks for its invoice, packing list, certificate of origin and health certificate`);
   await docOnLink("Commercial invoice", async () => {
     await sp.fill("#e-number", "DGE-INV-26-0388"); await sp.fill("#e-date", day(0)); await sp.selectOption("#e-currency", "USD");
     await sp.fill("#l0-desc", "Basmati rice, 1121 sella, 25 kg bags"); if (await sp.locator("#l0-hs").count()) await sp.fill("#l0-hs", "100630000000"); await sp.fill("#l0-qty", "38000"); await sp.fill("#l0-unitPrice", "1.12");
@@ -125,6 +126,13 @@ let t;
     await sp.fill("#e-number", "DGE-PL-26-0388"); await sp.fill("#e-date", day(0)); await sp.fill("#l0-desc", "Basmati rice, 1121 sella, 25 kg bags");
     await sp.fill("#l0-packages", "1520"); await sp.fill("#l0-netKg", "38000"); await sp.fill("#l0-grossKg", "38456");
     for (const [id, v] of [["#l0-batch", "DGE-B-2609-14"], ["#l0-produced", day(-20)], ["#l0-expires", day(700)]]) if (await sp.locator(id).count()) await sp.fill(id, v);
+  });
+  await docOnLink("Certificate of origin", async () => {
+    await sp.fill("#e-number", "FIEO-COO-26-0388"); if (await sp.locator("#e-date").count()) await sp.fill("#e-date", day(0));
+    if (await sp.locator("#e-issuingBody").count()) await sp.fill("#e-issuingBody", "Federation of Indian Export Organisations");
+    if (await sp.locator("#e-issuedIn").count()) await sp.selectOption("#e-issuedIn", "IN");
+    if (await sp.locator("#l0-desc").count()) await sp.fill("#l0-desc", "Basmati rice, 1121 sella, 25 kg bags");
+    if (await sp.locator("#l0-origin").count()) await sp.locator("#l0-origin").selectOption("IN");
   });
   await docOnLink("Health certificate", async () => {
     await sp.fill("#e-number", "EIC-HC-26-10944");

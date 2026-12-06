@@ -50,6 +50,39 @@ The one superseded instrument cited, the GCC Unified Economic Agreement of 1981,
 (Art. 3), which the customs union still follows. 24 instruments no rule cites are the library the corpus page shows
 (electronic transactions, data protection, payments, the ICC rules, the eBL standards).
 
+## From the research in Kuwait (5 December 2026)
+
+Fawaz's handback (`fawazalfares245-bot/Sila`, branch `kuwait-research-2026-12-05`; T1, T2 and its summary copied to
+`research/kuwait/source-2026-12-05`), read against Sila:
+
+- **Bans by origin for the reviewer:** PAAF's live-animal bans and lifts (39 decisions) and MOCI 216 and 217/2026
+  (poultry from 13 UK and 12 French areas, missing from PAFN's public list), curated by
+  `scripts/research/kuwait-curate.mjs` and loaded on the rules page. A ban known only from customs' 2012 list shows as a
+  condition, not a ban. The loader now reads the research as delivered without making a ban of what isn't one.
+- **Requirements:** PAFN's certificate of origin with every food consignment (Res. 6/2023 Art. 18(2), which customs'
+  43/2024 doesn't lift); the BSE statement on beef from the Netherlands (MOCI 143/2025); MOH's Occupational Health
+  release on the 53 lines of Customs Instruction 26/2026; halal bodies accredited by the GCC Accreditation Center and
+  one other Gulf state (PAFN halal guide, 7.20).
+- **Anti-dumping:** every rate Sila holds matches customs' instructions. A GCC measure customs hasn't instructed
+  (switches and sockets, gazette 47; Iran's cement at 39.65%, gazette 56) is estimated and said so, and Kuwait's 67.5%
+  on Iranian cement stays (Kuwait suspended the GCC's tile and cement duties in 2020–2025: a GCC measure is collected
+  only once customs instructs it).
+- **Tariff:** 37 lines customs' own HS search shows were added, and 9 Sila holds whole that customs splits are marked
+  (`scripts/tariff/kgac-search.py`). No duty differs on the 969 twelve-digit lines compared.
+- **Corpus:** the instruments the research read, registered as references (law.ts `KW_RESEARCH`): Customs Instructions
+  19/2024 (the declaration form), 13/2025 (broker fees), 17/2026 with PAFN Decision 5/2026, 18 and 19/2026, 26/2024,
+  3/2022, 72/2022, 114/2017, 92/2020, Circulars 76/2022 and 53/2025; MOCI Decisions 143/2025, 2165/2025, 216 and
+  217/2026. Their texts are page images, not yet in the corpus.
+- **Settled without a change:** tyres (customs' 1982 condition is superseded by KUCAS, which Sila applies: the
+  inspection report optional, the local route allowed); fish tests by origin and the 2009 red-tide measure (no circular
+  since; PAFN tests fish from every origin); Iranian sheep (Sila's veterinary certificate covers every non-GCC origin);
+  halal embassy attestation (not asked, as the 2025 guide and practice have it); the import law's name (Law 43 of 1964
+  on Import, as its enacting formula makes it; MOCI's decisions call it a Decree-Law).
+- **Still not obtained, from Kuwait:** the decision texts behind customs' circulars of 2018–2021 (the bans graded from
+  their subjects); MOH Decision 237/2026's start date (Sila assumes 1 January 2027); PAAF's plant rules (its document
+  server is down); MicroClear's code lists and office codes; the Gazette texts (subscription); customs' circulars after
+  23 September 2026; the agencies' official test lists; a list of approved halal bodies; the 75 broker questions.
+
 ## Not held yet
 
 Exports are out of scope until Sila covers the export side: Sila checks imports only. KGAC's list of goods barred from

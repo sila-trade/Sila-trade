@@ -162,7 +162,7 @@ describe("the officer's review mark is taken back only before the declaration is
 
 describe("a measure that names no producer for an origin says one rate, and asks no certificate to name one (D512, M10 F102)", () => {
   it("Iranian cement: one rate, no certificate of origin; Chinese tiles: the named producers' rates, the certificate asked", () => {
-    expect(antiDumpingSaid(antiDumping("252329100001", "IR", [], "2026-10-01")!).en).toMatch(/39\.65% of the CIF value on top of the duty, the one rate for every producer from this origin \(GCC-TSAIP Gazette 56\)/);
+    expect(antiDumpingSaid(antiDumping("252329100001", "IR", [], "2026-10-01")!).en).toMatch(/67\.5% of the CIF value on top of the duty, the one rate for every producer from this origin \(Customs Instruction 22\/2025\)/);
     const cement = open({ country: "IR", post: "shuaiba", incoterm: "CFR Shuaiba", codes: ["252329100001"], payment: "advance", billKind: "paper", bulk: true, etd: "2026-09-28", eta: "2026-10-20" });
     // (the certificate is "good to add" where naming the producer can lower the rate)
     expect(goodToAdd(st, file(cement)).some((x) => x.type === "COO")).toBe(false);

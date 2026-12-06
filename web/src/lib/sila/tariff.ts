@@ -33,6 +33,9 @@ export type TariffData = {
   added?: Record<string, string>;
   /** lines Kuwait's law marks where KGAC's copy leaves them unmarked: the instruments behind the marks Sila added (law.ts) */
   marked?: Record<string, string[]>;
+  /** lines Sila holds whole that Kuwait customs' own HS search splits into others (scripts/tariff/kgac-search.py): the
+   * month the search was read */
+  unlisted?: Record<string, string>;
   /** rate: duty in percent, null for a specific duty (in note); decree: index into decrees, or -1 */
   lines: [code: string, en: string, ar: string, rate: number | null, unit: number, agencies: number[], prohibited: number[], note: string, decree: number][];
 };
@@ -46,6 +49,8 @@ export type KwLine = {
   like?: string;
   /** the instruments behind marks the law sets on the line and KGAC's copy lacks (an agency, a prohibition) */
   law?: string[];
+  /** customs' own HS search lists this line's subdivisions instead of it: the month it was read */
+  unlisted?: string;
   /** KGAC's numbers for the agencies whose release the line needs */
   agencies: number[]; prohibited: number[];
   /** set when PAI lists the code under conformity (a KUCAS certificate): the ministerial decree, "" when not given */
@@ -122,7 +127,8 @@ const lineAt = ({ d }: Source, i: number): KwLine => {
   const u = d.units[unit] ?? ["", ""];
   const full = d.names?.[code];
   return { code, desc: { en, ar }, heading: { en: h[0], ar: h[1] }, sub: d.subheadings[code.slice(0, 6)], group: d.groups[code.slice(0, 5)], rate, note, unit: { en: u[0], ar: u[1] }, agencies, prohibited, decree: decree >= 0 ? d.decrees[decree] : undefined,
-    ...(full ? { full: { en: full[0], ar: full[1] } } : {}), ...(d.added?.[code] ? { like: d.added[code] } : {}), ...(d.marked?.[code] ? { law: d.marked[code] } : {}) };
+    ...(full ? { full: { en: full[0], ar: full[1] } } : {}), ...(d.added?.[code] ? { like: d.added[code] } : {}), ...(d.marked?.[code] ? { law: d.marked[code] } : {}),
+    ...(d.unlisted?.[code] ? { unlisted: d.unlisted[code] } : {}) };
 };
 
 const digits = (hs: string) => hs.replace(/\D/g, "");
