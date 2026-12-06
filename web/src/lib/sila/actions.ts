@@ -382,7 +382,19 @@ export function addInvoice(st: State, a: Actor, shipId: string, from?: string | 
   const r = rulesAt(st).find((x) => x.type === "PL" && x.layer === "baseline");
   // (a certificate of origin asked because the first invoice doesn't certify the origin is that invoice's, not the next's:
   // reorigin asks the next one's once it is in, if it doesn't either)
-  const inv = first("INV"), pl = first("PL") ?? (r && ruleApplies(r, s) && wanted(r, s) ? itemFor(r, s) : undefined), coo = first("COO")?.rule === "O-COO-INV" ? undefined : first("COO");
+  // (the next supplier's own certificate of origin is the one its goods' origin calls for, a GCC or an Arab one, or none:
+  // never the first supplier's kind, audit CR9-003)
+  const cooOf = (): ChecklistItem | undefined => {
+    const c = first("COO");
+    if (c?.rule === "O-COO-INV") return undefined;
+    if (!origin || (c && c.rule !== "O-COO-GCC" && c.rule !== "O-COO-ARAB")) return c;
+    const g = originGroup(origin), id = g === "gcc" ? "O-COO-GCC" : g === "arab" ? "O-COO-ARAB" : undefined;
+    if (!id) return undefined;
+    if (c?.rule === id) return c;
+    const theirs = rulesAt(st).find((x) => x.id === id && x.active);
+    return theirs ? (c ? { ...c, rule: id } : itemFor(theirs, s)) : undefined;
+  };
+  const inv = first("INV"), pl = first("PL") ?? (r && ruleApplies(r, s) && wanted(r, s) ? itemFor(r, s) : undefined), coo = cooOf();
   need(!!inv && !!pl, "no_invoice", "This file has no invoice and packing list to add to", "لا فاتورة ولا قائمة تعبئة في هذا الملف للإضافة إليهما");
   const n = Math.max(1, ...s.checklist.map((i) => i.part ?? 1)) + 1;
   const next = (base: ChecklistItem): ChecklistItem => ({ key: `${base.key}-${n}`, type: base.type, label: sup && sup !== s.exporter ? ruleName(base) : nthOf(ruleName(base), n),

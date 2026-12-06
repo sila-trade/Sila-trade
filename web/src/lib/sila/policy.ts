@@ -111,7 +111,8 @@ export const canAddSupplier = (st: St, a: Actor, s: Shipment) => !isCancelled(s)
  * invoice, nor what covers the whole shipment (the transport document, the insurance), the file's supplier's.
  */
 export const senderChoosable = (s: Shipment, it: ChecklistItem) => !it.part && !fromQuestion(it) && isOpen(it) && !docIn(it)
-  && [s.exporter, ...(s.suppliers ?? [])].includes(it.owner) && (CERTIFICATES.has(it.type) || it.type === "WEIGHT");
+  // (a certificate of origin among them: each supplier's goods have their own origin, audit CR9-003)
+  && [s.exporter, ...(s.suppliers ?? [])].includes(it.owner) && (CERTIFICATES.has(it.type) || it.type === "WEIGHT" || it.type === "COO");
 const CERTIFICATES = new Set(LIBRARY.filter((e) => e.family === "certificates").map((e) => e.type));
 /** With several suppliers on the file, the importer or its broker says which of them sends a document still to send. */
 export const canChooseSender = (st: St, a: Actor, s: Shipment) => !isCancelled(s) && !isClosed(s) && onImporterSide(s, a.org) && !!person(st, a) && (s.suppliers?.length ?? 0) > 0;

@@ -42,6 +42,8 @@ export type TariffData = {
 
 /** One line of Kuwait's tariff. `rate` is the duty in percent (null when the tariff gives a specific duty, in `note`). */
 export type KwLine = {
+  /** the goods' own origin, where read with it (kwFrom) */
+  origin?: string; originGroup?: "gcc" | "arab" | "other";
   code: string; desc: Bi; heading: Bi; sub?: string; group?: string; rate: number | null; note: string; unit: Bi;
   /** the GCC tariff's whole description, where the line's own name says little */
   full?: Bi;
@@ -150,9 +152,12 @@ export function lineOf(hs: string): KwLine | undefined {
  * Every goods line found in the tariff, or undefined when any of them isn't (a short code, a typo, or the tariff
  * still loading): then the type of goods the importer chose decides the approvals instead.
  */
-export function tariffLines(lines: { hs: string }[]): KwLine[] | undefined {
+/** A tariff line read with its goods' own origin (the requirements' origin triggers read it before the file's). */
+export const kwFrom = (k: KwLine | undefined, origin?: string): KwLine | undefined =>
+  k && origin ? { ...k, origin, originGroup: GCC.includes(origin) ? "gcc" : GAFTA.includes(origin) ? "arab" : "other" } : k;
+export function tariffLines(lines: { hs: string; origin?: string }[]): KwLine[] | undefined {
   if (!lines.length) return undefined;
-  const out = lines.map((l) => lineOf(l.hs));
+  const out = lines.map((l) => kwFrom(lineOf(l.hs), l.origin));
   return out.every(Boolean) ? (out as KwLine[]) : undefined;
 }
 

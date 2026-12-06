@@ -7,7 +7,7 @@ import type { Bi } from "../i18n";
 import { HOME } from "./home";
 import { clock, demoHash, digest, eblOn, fabricating, newId } from "./env";
 import { ORIGINALS_BILLS, dueWords, agentName, agentPart, agentRole, docRef, hasAgent, eblBill, HOUSE_BILLS, approvedBody, APPROVED_BODIES, CARRIAGE_TYPES, TITLE_BILLS, SEA_BILLS, LADING_DOCS, transportRow, transportRowType, transportDocType, COUNTRY, DOC, docOn, entryKind, GCC, GMARK_LIST2, GOODS, incotermOf, MEAT_HS, nthOf, onList, originGroup, PAPER_TYPES, POSTS, postNamed, RULES, sellerCarries, termsOf, TRANSPORT_ITEMS } from "./catalog";
-import { agencyName, agencyRef, barredBy, dutyLine, hasRate, type KwLine, lineName, lineOf, nameFileGoods, tariffLines, tariffReady, toKwd } from "./tariff";
+import { agencyName, agencyRef, barredBy, dutyLine, hasRate, type KwLine, lineName, lineOf, nameFileGoods, tariffLines, tariffReady, toKwd, kwFrom } from "./tariff";
 import type { BlForm, BlKind, Check, ChecklistItem, Collection, Doc, DocType, Goods, ItemState, LedgerEvent, Line, Measure, Milestone, Mode, Org, Originals, Payment, Request, Rule, Shipment, Stage, State } from "./types";
 import { throughBanks } from "./types";
 import { listBi, lowerFirst, noStop, listIn, unitIn } from "../i18n";
@@ -159,9 +159,9 @@ export function ruleApplies(r: Rule, s: Pick<Shipment, "mode" | "origin" | "cate
 }
 
 /** Do these goods call for a rule about goods? (a certificate's sender among several suppliers: actions.ts goodsSender) */
-export function goodsCallFor(r: Rule, s: Pick<Shipment, "mode" | "origin">, lines: Pick<Line, "hs">[]): boolean {
+export function goodsCallFor(r: Rule, s: Pick<Shipment, "mode" | "origin">, lines: (Pick<Line, "hs"> & { origin?: string })[]): boolean {
   if (!aboutGoods(r) || !lines.length) return false;
-  const kw = tariffLines(lines.map((l) => ({ hs: l.hs })));
+  const kw = tariffLines(lines.map((l) => ({ hs: l.hs, origin: l.origin })));
   return !!kw && tariffMatch(r, kw, s).hit;
 }
 
@@ -576,8 +576,12 @@ export function retariff(st: Pick<State, "docs" | "rules" | "posts">, s: Shipmen
   nameGoods(st, s);
   s.category = goodsOf(kw);
   const want = rules.filter((r) => aboutGoods(r) && ruleApplies(r, s, kw) && wanted(r, s));
+  const by = goodsBySupplier(st, s);
   for (const r of want) {
-    const it = s.checklist.find((i) => i.rule === r.id) ?? s.checklist.find((i) => i.type === r.type);
+    // (with several suppliers, a document of the same kind answers the rule only where its sender's goods call for it: a
+    // GCC certificate of origin for one supplier's dates is none for another's Indian pepper, audit CR9-003)
+    const same = s.checklist.filter((i) => i.type === r.type);
+    const it = s.checklist.find((i) => i.rule === r.id) ?? (by && by.size > 1 ? same.find((i) => !by.has(i.owner) || goodsCallFor(r, s, by.get(i.owner)!)) : same[0]);
     if (it) {
       // the agencies may be named now that the codes are known
       const fresh = itemFor(r, s, kw);
@@ -1479,7 +1483,7 @@ export function wholeBan(st: Pick<State, "docs">, s: Shipment, m: Measure): bool
  * bring them in from the start; the decision on them stays with the body that applies them.
  */
 function lawBars(st: Pick<State, "docs" | "orgs"> & Partial<Pick<State, "measures">>, s: Shipment, inv?: Doc): Check[] {
-  const kw = s.lines.map((l) => lineOf(l.hs)).filter((l): l is KwLine => !!l && !l.prohibited.length);
+  const kw = s.lines.map((l) => kwFrom(lineOf(l.hs), l.origin)).filter((l): l is KwLine => !!l && !l.prohibited.length);
   const facts = factsOf(s);
   const out: Check[] = [], conditions: Requirement[] = [];
   for (const r of REQUIREMENTS) {

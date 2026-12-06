@@ -34,7 +34,8 @@ export type Trigger =
   | { not: Trigger };
 
 /** A goods line as a trigger reads it (tariff.ts KwLine has these). */
-export type TariffLine = { code: string; agencies: number[]; prohibited?: number[]; decree?: string };
+/** `origin`: the line's own origin, where its supplier's goods come from elsewhere than the file's first (audit CR9-003). */
+export type TariffLine = { code: string; agencies: number[]; prohibited?: number[]; decree?: string; origin?: string; originGroup?: "gcc" | "arab" | "other" };
 /** The file as a trigger reads it: each fact undefined while the file doesn't say it; `on`, the Kuwait day the goods
  * arrive, or today's. */
 export type FileFacts = { originGroup?: "gcc" | "arab" | "other"; origin?: string; from?: string; mode?: Mode; firstImport?: boolean; on?: string };
@@ -49,12 +50,13 @@ export function meets(t: Trigger, line: TariffLine | undefined, file: FileFacts)
   if ("hs" in t) return line ? onList(t.hs, line.code) : undefined;
   if ("prohibited" in t) return line ? (line.prohibited?.length ?? 0) > 0 : undefined;
   if ("decree" in t) return line ? line.decree !== undefined : undefined;
+  // (the line's own origin where it has one, else the file's)
   if ("origin" in t) {
-    const g = file.originGroup;
+    const g = line?.originGroup ?? file.originGroup;
     if (!g) return undefined;
     return t.origin === "non_gcc" ? g !== "gcc" : g === t.origin;
   }
-  if ("country" in t) return file.origin ? t.country.includes(file.origin) : undefined;
+  if ("country" in t) { const c = line?.origin ?? file.origin; return c ? t.country.includes(c) : undefined; }
   if ("shippedFrom" in t) return file.from ? t.shippedFrom.includes(file.from) : undefined;
   if ("from" in t) return file.on ? file.on >= t.from : undefined;
   if ("mode" in t) return file.mode ? t.mode.includes(file.mode) : undefined;
@@ -80,6 +82,15 @@ export function readsLines(t: Trigger): boolean {
   return false;
 }
 
+/** The trigger reads the goods' origin. */
+function readsOrigin(t: Trigger): boolean {
+  if ("origin" in t || "country" in t) return true;
+  if ("all" in t) return t.all.some(readsOrigin);
+  if ("any" in t) return t.any.some(readsOrigin);
+  if ("not" in t) return readsOrigin(t.not);
+  return false;
+}
+
 /** The lines of a file that bring the requirement in. */
 export const linesMeeting = (t: Trigger, lines: TariffLine[], file: FileFacts) => lines.filter((l) => meets(t, l, file) === true);
 
@@ -88,7 +99,8 @@ export const linesMeeting = (t: Trigger, lines: TariffLine[], file: FileFacts) =
  * tariff line yet: then a trigger that reads the lines is undefined, and the caller decides on what stands in for them.
  */
 export function fileMeets(t: Trigger, lines: TariffLine[] | undefined, file: FileFacts): boolean | undefined {
-  if (!readsLines(t)) return meets(t, undefined, file);
+  // a trigger on the goods' origin alone: any line's origin, where the lines carry their own (several suppliers)
+  if (!readsLines(t)) return lines?.some((l) => !!l.origin) && readsOrigin(t) ? lines.some((l) => meets(t, l, file) === true) : meets(t, undefined, file);
   if (!lines) return meets(t, undefined, file) === false ? false : undefined;
   return lines.some((l) => meets(t, l, file) === true);
 }
