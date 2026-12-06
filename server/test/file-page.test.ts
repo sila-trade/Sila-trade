@@ -227,9 +227,17 @@ describe("a finished step's line", () => {
   });
 });
 
+/** A seeded file whose declaration the broker approved, before it is filed in the customs system (the seed's are filed). */
+const approvedOnly = () => {
+  const s = st.shipments.find((x) => !!x.broker && x.declaration.state === "filed" && !!x.declaration.approvedBy)!;
+  s.declaration = { ...s.declaration, state: "approved" };
+  delete s.declaration.tempNo; delete s.declaration.filedAt;
+  return s;
+};
+
 describe("the broker's declaration sheet as data", () => {
   it("each step says its own part, the approval its signer and day on one line, and nothing twice in either language", () => {
-    const s = st.shipments.find((x) => !!x.broker && x.declaration.state === "approved" && !!x.declaration.approvedBy)!;
+    const s = approvedOnly();
     const who = Object.values(st.people).find((p) => p.org === s.broker && isLicensed(p))!;
     const page = declarationSheetPage(st, s, { org: s.broker!, person: who.id });
     const steps = page.find((x) => x.id === "the declaration's steps")!.steps!;
@@ -246,7 +254,7 @@ describe("the broker's declaration sheet as data", () => {
 
 describe("the declaration sheet once the goods are released (manual run E1 again)", () => {
   it("the release says who marked it, the day and the customs reference on one line, as finished work does", () => {
-    const s = st.shipments.find((x) => !!x.broker && x.declaration.state === "approved" && !!x.declaration.approvedBy)!;
+    const s = approvedOnly();
     const who = Object.values(st.people).find((p) => p.org === s.broker && isLicensed(p))!;
     s.declaration = { ...s.declaration, state: "filed", tempNo: "TD-2026-0458213", filedAt: "2026-11-17T09:00:00.000Z",
       release: { ref: "RL-26-0458213", on: "2026-11-17", by: who.id, org: s.importer, at: "2026-11-17T10:00:00.000Z" } };

@@ -32,6 +32,7 @@ const ORGS: Org[] = [
   { id: "jebel", kind: "trading", profile: "exporter", activity: "trader", freeZone: b("Jebel Ali Free Zone", "المنطقة الحرة بجبل علي"), name: b("Jebel Ali Distribution FZE", "جبل علي للتوزيع"), short: b("Jebel Ali Distribution", "جبل علي للتوزيع"), country: "AE", city: b("Jebel Ali Free Zone, Dubai", "المنطقة الحرة بجبل علي، دبي"), verified: "verified", member: true, email: "shipping@jadist.ae", ids: {} },
   { id: "hansa", kind: "trading", profile: "exporter", activity: "maker", name: b("Hansa Antriebstechnik GmbH", "هانزا لتقنيات نقل الحركة"), short: b("Hansa Antriebstechnik", "هانزا"), country: "DE", city: b("Hamburg, Germany", "هامبورغ، ألمانيا"), verified: "verified", member: true, email: "export@hansa-antrieb.de", ids: {} },
   { id: "siam", kind: "trading", profile: "exporter", activity: "maker", name: b("Siam Tyre Industry Co.", "سيام لصناعة الإطارات"), short: b("Siam Tyre Industry", "سيام للإطارات"), country: "TH", city: b("Laem Chabang, Thailand", "لايم تشابانغ، تايلاند"), verified: "verified", member: true, email: "export@siamtyre.co.th", ids: {} },
+  { id: "shaoxing", kind: "trading", profile: "exporter", activity: "maker", name: b("Shaoxing Qianfeng Textile Co., Ltd.", "شاوشينغ تشيانفنغ للمنسوجات المحدودة"), short: b("Qianfeng Textile", "تشيانفنغ للمنسوجات"), country: "CN", city: b("Shaoxing, Zhejiang, China", "شاوشينغ، تشجيانغ، الصين"), verified: "verified", member: true, email: "export@qianfeng-textile.cn", ids: {} },
   { id: "levante", kind: "trading", profile: "exporter", activity: "maker", name: b("Cerámica Levante S.L.", "سيراميكا ليفانتي"), short: b("Cerámica Levante", "سيراميكا ليفانتي"), country: "ES", city: b("Castellón, Spain", "كاستيون، إسبانيا"), verified: "verified", member: true, email: "export@ceramicalevante.es", ids: {} },
   { id: "wafra", kind: "trading", profile: "forwarder", name: b("Al-Wafra Logistics & Freight", "الوفرة للخدمات اللوجستية والشحن"), short: b("Al-Wafra Logistics", "الوفرة للشحن"), country: "KW", city: b("Kuwait City", "مدينة الكويت"), verified: "verified", member: true, email: "air@alwafra.com.kw", ids: { cr: "CR 388104" } },
   // the carrier and its agent in Kuwait (eBLs are issued by the carrier and surrendered to its agent for the delivery order)
@@ -65,6 +66,7 @@ const PEOPLE: Person[] = [
   { id: "p-rashid", org: "jebel", name: b("Rashid Khan", "راشد خان"), role: b("Shipping", "الشحن"), admin: true, email: "rashid@jadist.ae" },
   { id: "p-jonas", org: "hansa", name: b("Jonas Weber", "يوناس فيبر"), role: b("Export", "التصدير"), admin: true, email: "j.weber@hansa-antrieb.de" },
   { id: "p-somchai", org: "siam", name: b("Somchai Prasert", "سومتشاي براسيرت"), role: b("Export", "التصدير"), admin: true, email: "somchai@siamtyre.co.th" },
+  { id: "p-zhangmin", org: "shaoxing", name: b("Zhang Min", "تشانغ مين"), role: b("Export manager · signatory", "مدير التصدير · مفوض بالتوقيع"), admin: true, email: "zhang.min@qianfeng-textile.cn" },
   { id: "p-elena", org: "levante", name: b("Elena Ruiz", "إيلينا رويث"), role: b("Export", "التصدير"), admin: true, email: "elena@ceramicalevante.es" },
   { id: "p-bader", org: "wafra", name: b("Bader Al-Azmi", "بدر العازمي"), role: b("Air freight", "الشحن الجوي"), admin: true, email: "bader@alwafra.com.kw" },
   { id: "p-pearl", org: "pearl", name: b("Anita Rao", "أنيتا راو"), role: b("Documentation", "المستندات"), admin: true, email: "ebl@pearlgulfline.ae" },
@@ -147,14 +149,14 @@ const DEFS: Def[] = [
     ],
     refs: { invoice: "JAD-26-7731", bl: "PGLU2690550", do: "DO-SWK-26-18820", container: "PGLU 448120-4" },
     submit: [{ type: "INV", at: -9 }, { type: "PL", at: -9 }, { type: "BL", at: -6, ebl: { surrendered: -2 } }, { type: "GTEC", at: -11 }, { type: "KTIR", at: -10 }, { type: "CHEM", at: -5, by: "gulf" }, { type: "AGENCY", at: -4, by: "mirqab" }, { type: "DO", at: -1, by: "gma" }],
-    shared: true, reviewed: -3, decl: { state: "approved", preparedBy: "p-ravi", approvedBy: "p-khalid", at: -1 } },
-  // released last week
+    shared: true, reviewed: -3, decl: { state: "filed", tempNo: "TD-26-0884731", preparedBy: "p-ravi", approvedBy: "p-khalid", at: -1 } },
+  // filed in the customs system last week
   { id: "SF-26-0361", goods: b("Cotton woven fabrics", "أقمشة قطنية منسوجة"), category: "general", mode: "sea", country: "CN", place: b("Ningbo-Zhoushan, China", "نينغبو-تشوشان، الصين"), post: "shuwaikh",
-    etd: -30, eta: -10, created: -38, importer: "gulf", exporter: "ningbo", broker: "mirqab", currency: "USD", incoterm: "CFR Shuwaikh", payment: "advance",
+    etd: -30, eta: -10, created: -38, importer: "gulf", exporter: "shaoxing", broker: "mirqab", currency: "USD", incoterm: "CFR Shuwaikh", payment: "advance",
     lines: [line({ desc: b("Cotton poplin, 150 cm, bleached", "قماش بوبلين قطني، 150 سم، مبيّض"), hs: "520821000000", qty: 42000, unit: "m", unitPrice: 1.36, netKg: 6300, grossKg: 6620, packages: 210, origin: "CN" })],
-    refs: { invoice: "NEL-INV-2608-097", bl: "COSU6281902277", do: "DO-SWK-26-17204", container: "CSNU 690331-2" },
+    refs: { invoice: "QFT-INV-2608-097", bl: "COSU6281902277", do: "DO-SWK-26-17204", container: "CSNU 690331-2" },
     submit: [{ type: "INV", at: -32 }, { type: "PL", at: -32 }, { type: "BL", at: -30 }, { type: "DO", at: -9, by: "mirqab" }],
-    shared: true, reviewed: -12, decl: { state: "approved", preparedBy: "p-mona", approvedBy: "p-khalid", at: -9 } },
+    shared: true, reviewed: -12, decl: { state: "filed", tempNo: "TD-26-0871206", preparedBy: "p-mona", approvedBy: "p-khalid", at: -9 } },
   // air, the forwarder still owes the air waybill
   { id: "SF-26-0409", goods: b("Gearbox transmission parts", "أجزاء نقل حركة لعلب التروس"), category: "general", mode: "air", country: "DE", place: b("Hamburg (HAM), Germany", "هامبورغ، ألمانيا"), post: "airport",
     etd: 1, eta: 2, created: -4, importer: "sahara", exporter: "hansa", forwarder: "wafra", broker: "mirqab", currency: "EUR", incoterm: "FCA Hamburg", payment: "open",
@@ -173,7 +175,7 @@ const DEFS: Def[] = [
     lines: [line({ desc: b("Porcelain tiles 60×60, matt", "بلاط بورسلين 60×60، مطفي"), hs: "690721000000", qty: 9600, unit: "m²", unitPrice: 8.4, netKg: 207000, grossKg: 209500, packages: 400, origin: "ES" })],
     refs: { invoice: "CL-2026-0871", bl: "CMDUVLC30441", do: "DO-SWK-26-15519", container: "CMAU 300115-5" },
     submit: [{ type: "INV", at: -50 }, { type: "PL", at: -50 }, { type: "BL", at: -48 }, { type: "KTIR", at: -50 }, { type: "DO", at: -25, by: "bahar" }],
-    shared: true, reviewed: -28, decl: { state: "approved", preparedBy: "p-ali", approvedBy: "p-ali", at: -25 }, exported: { at: -48 } },
+    shared: true, reviewed: -28, decl: { state: "filed", tempNo: "TD-26-0852317", preparedBy: "p-ali", approvedBy: "p-ali", at: -25 }, exported: { at: -48 } },
   { id: "SF-26-0416", goods: b("Porcelain floor tiles", "بلاط أرضيات بورسلين"), category: "regulated", mode: "sea", country: "ES", place: b("Valencia, Spain", "فالنسيا، إسبانيا"), post: "shuwaikh",
     etd: -17, eta: 3, created: -21, importer: "sahara", exporter: "levante", broker: "bahar", currency: "EUR", incoterm: "CFR Shuwaikh", payment: "open",
     lines: [line({ desc: b("Porcelain tiles 60×60, matt", "بلاط بورسلين 60×60، مطفي"), hs: "690721000000", qty: 7200, unit: "m²", unitPrice: 6.1, netKg: 155200, grossKg: 157100, packages: 300, origin: "ES" })],
@@ -501,7 +503,7 @@ function seedWorld(nowIso: string): State {
   const paiReleased = (id: string, when: string, ref: string) =>
     withEnv({ now: () => Date.parse(when), agenciesAct: true }, () => recordOutcome(st, { org: "pai", person: "p-faisal" }, id, "released", ref));
   paiReleased("SF-26-0353", at(-25, 14), "PAI-COC-26-11820");
-  // the fridges (SF-26-0377) are declared and here; PAI's decision on them is still to come
+  // the fridges (SF-26-0377) are filed and here; PAI's decision on them is still to come
   side("SF-26-0389", "pafn", (x) => {
     x.agencies!.pafn.views.push({ by: "p-ahmad", at: at(-3, 9) });
     x.customs.questions.push({ id: "Q-0389-P1", by: "p-ahmad", org: "pafn", at: at(-3, 9), type: "HEALTH", state: "answered",
@@ -638,6 +640,11 @@ function buildShipment(st: State, d: Def, at: (days: number, hour?: number) => s
     const t = at(dayAt ?? 0, 9);
     if (rest.preparedBy) { s.declaration.preparedAt = t; addEvent(s, t, renderBi(msg("history.prepareDeclaration")), st.people[rest.preparedBy].name); }
     if (rest.approvedBy) { s.declaration.approvedAt = at(dayAt ?? 0, 10); addEvent(s, s.declaration.approvedAt, renderBi(msg("history.approveDeclaration")), st.people[rest.approvedBy].name); }
+    // filed in MicroClear the same day, with the number it gave (as recordFiled records it)
+    if (rest.state === "filed" && rest.tempNo && rest.approvedBy) {
+      s.declaration.filedAt = at(dayAt ?? 0, 11);
+      addEvent(s, s.declaration.filedAt, renderBi(msg("history.recordFiled.1", { no: { code: rest.tempNo } })), st.people[rest.approvedBy].name);
+    }
   }
   // a shared file with its supplier's invoice in has reached the post and the agencies whose goods it is
   if (s.customs.shared && s.checklist.some((i) => i.type === "INV" && i.doc)) {
