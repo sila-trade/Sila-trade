@@ -1,0 +1,342 @@
+duplicate_of,id,group,severity,agent_severity,lead_note,title
+,ACT-001,ACT,high,critical,"Lead: the add-for path is designed for credits received outside Sila and the history says so; Sila never claims the bank issued it. High: the copy counts, the supplier is asked, the bank isn't told, even with the bank on Sila. Whether the broker may at all: owner decision.","The broker, and the importer, can put the letter of credit on the file in the issuing bank's place; it then counts, and the seller is asked to ship under it"
+,ACT-002,ACT,high,critical,"Lead: an unreferenced record of the bank's decline, attributed to its letter; harm limited (financing declined, the importer's own loss). High under principle 7.","The importer records its bank's decline of the financing with no reference and no letter; the record says ""from its letter"""
+,ACT-004,ACT,medium,medium,,Leads that name an act the party can't take now (beyond W1-001)
+,ACT-005,ACT,medium,medium,,The owner can't declare its own goods
+,ACT-003,ACT,low,low,,The act table and its rules are not held to each other
+,ACT-006,ACT,low,low,,Three commands no screen sends (G9)
+,ACT-007,ACT,low,low,,Acts the trade needs that Sila has no place for
+,AGT-001,AGT,medium,medium,,"New tyres, vehicles and motorcycles: Sila shows a KUCAS inspection report missing where PAI's procedure has none"
+,AGT-002,AGT,low,low,,Demo file SF-26-0415 asks the supplier a KUCAS report for new tyres
+,AGT-003,AGT,medium,medium,,Agencies named on a line with only the generic release: nothing of their own asked or shown
+,AGT-004,AGT,low,low,,"Agencies whose only rule is a generic ""approval from another agency"" document"
+,AGT-005,AGT,medium,medium,,LPG cylinders and their regulators: only KOTC and KNPC may import them; Sila says nothing
+,AGT-006,AGT,low,low,,PAFN's arrival list: three items Sila never shows
+,AGT-007,AGT,low,low,,"PAFN's decisions on the desk carry no article, and one is missing"
+,AGT-008,AGT,low,low,,Laws named in Sila's words but not registered
+,AGT-009,AGT,low,low,,"Three agency requirements claim basis ""text"" on instruments Sila holds by reference only"
+,AGT-010,AGT,medium,medium,,The agencies' governing instruments Sila doesn't hold or register
+,AGT-019,AGT,low,low,,"Desk gaps written down as ""to build"" (PAAF, EPA)"
+,AGT-020,AGT,low,low,,Weighing and measuring instruments: the optional KUCAS report offered where PAI's calibration lab releases
+,AGT-021,AGT,medium,medium,,PAI's energy-efficiency registration not on Sila
+,AGT-023,AGT,low,low,,Meat processed outside the raw meat's country: the processing country's halal certificate isn't asked
+,AGT-024,AGT,low,low,,Cinema equipment: the Ministry of Information's approval missing
+,CR1-001,CR1,medium,medium,,A presentation on the extended last day reads as late (UCP 600 Art. 29(a))
+,CR1-002,CR1,low,low,,"The rule shown beside the transfer check says the amount is checked; it isn't. ""account"" has a rule and no check, ""added"" a check and no rule"
+W1-001,CR1-003,CR1,medium,high,Lead: same finding as W1-001 and CR3-001 (kept as the one entry W1-001). Medium: a wrong lead and a button that opens nothing; no act is done wrongly.,"The importer is told to mark the goods released while they are at sea, and its button does another act"
+,CR1-004,CR1,low,low,,"Two invoices' after-import amounts are added to two decimals, not to the currency's unit"
+,CR1-005,CR1,low,low,,"""Within a year"" for re-imported foreign goods is counted in hours from the moment of recording"
+,CR1-006,CR1,low,low,,A failed load of a country's places is kept as an empty list until the page is reloaded
+,CR1-007,CR1,low,low,,"The delivery order holds the approval and the filing, under a comment that calls it a flag"
+,CR10-001,CR10,high,high,"Lead: verified, bill.tsx:193-194 a controlled number field drops the trailing dot as typed.",The B/L form turns a typed decimal into a figure ten times larger
+,CR10-002,CR10,medium,medium,,"The file's codes can be confirmed where the screen refuses to (a short code, a line not in the tariff, a prohibited line)"
+,CR10-003,CR10,medium,medium,,Public verification shows one document when several match the number or the file
+,CR10-004,CR10,medium,medium,,"More screens show a refused act as done, or drop what was typed (CR3-003 and CR7-006's class)"
+,CR10-005,CR10,low,low,,More fields drop Arabic-Indic digits (CR3-010 and CR7-004's class)
+,CR10-006,CR10,low,low,,"A failed load of Kuwait's tariff leaves the goods picker and the library ""loading"" for ever"
+,CR10-007,CR10,low,low,,"The broker's questions page offers a reply on a cancelled file, then refuses it with the wrong reason"
+,CR10-008,CR10,low,low,,"More admin controls and pages shown without their permission (CR3-007's class), and their refusals raw"
+,CR10-009,CR10,low,low,,"The file's on-chain card stays ""waiting for the next round"" after the round"
+,CR10-010,CR10,low,low,,The public site has no way to the Verify page at 1024 to 1279 px
+,CR10-011,CR10,low,low,,The legal pages mark Arabic text as English
+,CR10-012,CR10,low,low,,"More text outside the catalogue, and a count as a badge (CR3-002 and CR3-019's classes)"
+,CR10-013,CR10,low,low,,An API key is revoked on one press
+,CR11-001,CR11,medium,medium,,"A credit's amount in Kuwaiti dinars, read from its SWIFT message, is a thousand times too large and marked sure"
+,CR11-002,CR11,medium,medium,,A packing list's totals ignore the OCR's doubt and agree with their lines within 1%: a misread total is marked sure
+,CR11-003,CR11,low,low,,A certificate's net weight or quantity printed with a dot for thousands is read a thousand times too small
+,CR11-004,CR11,low,low,,"""Vessel / voyage: COSCO TAURUS / 10E"" keeps the separator on the vessel's name, marked sure"
+,CR11-005,CR11,low,low,,"An invoice that names no currency is read as in Kyrgyz som from its weights in ""KGS"""
+,CR11-006,CR11,low,low,,"A transport document numbered with eleven digits is rewritten as an air waybill number, sure when the check digit holds by chance"
+,CR11-007,CR11,low,low,,A bank's draft or a charges document's amount in prose drops the fils
+,CR11-008,CR11,low,low,,"E-mails dropped after two hours leave the health check green with no count of them (CR2's U-04, proved)"
+,CR11-009,CR11,low,low,,"A DCSA job is leased again however many times it was tried (CR2's U-09, proved)"
+,CR11-010,CR11,low,low,,"A download whose file is deleted mid-way ends short without an error (CR2's U-14, proved)"
+,CR11-011,CR11,low,low,,"""A day"" limits count the UTC day: a Kuwaiti day's invitations reset at 03:00 (CR2's U-07, proved)"
+,CR11-012,CR11,low,low,,"A bill issued in Sila goes to DCSA as a full container load whatever it says, and its number is cut to 20 characters"
+,CR11-013,CR11,low,low,,Onboarding: a platform and a carrier with the same code share every key and credential given to one
+,CR11-014,CR11,low,low,,"The core boundary guard passes a rules file that imports the browser shell, or React by import() or require"
+,CR11-015,CR11,low,low,,The stress run says the ledger is whole and only counts its events
+,CR11-016,CR11,low,low,,"A command's date argument is anything `Date.parse` takes, and is stored as typed"
+,CR12-001,CR12,medium,medium,,"Cancelling the file a paper came first on leaves another importer's file failing, its document sent back"
+,CR12-002,CR12,low,low,,A delivery order for another bill fails its check and is not sent back to its issuer
+,CR12-003,CR12,medium,medium,,"Food expiry read by the invoice's line order, not the packing list's: lapsed food passes"
+,CR12-004,CR12,medium,medium,,"The certificate of origin's lines are matched to the file's by place: a contradicting one passes, a right one goes back"
+,CR12-005,CR12,low,low,,"Any country named as the place passes the terms check, and one shared word makes two places the same"
+,CR12-006,CR12,medium,medium,,An invoice line the proforma doesn't have passes the proforma check
+,CR12-007,CR12,low,low,,"An import licence renewed leaves a prepared declaration's file failing ""licence ran out"""
+,CR12-008,CR12,low,low,,An eBL can be issued with its on-board day after its arrival day; the file then arrives before it leaves
+,CR12-009,CR12,low,low,,"""Codes confirmed by"" the broker survives a corrected invoice with goods it never saw"
+,CR12-010,CR12,medium,medium,,The importer's bank closes its account while its credit or collection runs on a file
+,CR12-011,CR12,low,low,,A question from customs is answered on a cancelled file (settles CR8 unknown 1)
+,CR2-001,CR2,medium,medium,,The outbox rewrites a sent invitation's e-mail outside the ledger: the ledger check then reports it as tampered
+,CR2-002,CR2,medium,medium,,The regulation watcher never reports a change to a text it reported once before
+,CR2-003,CR2,medium,medium,,Cancelling a file whose invoice another of the importer's open files repeats fails with a server error
+,CR2-004,CR2,low,low,,"Sila's OCR draws a PDF it has no page sizes for at full size, whatever the page's size"
+W1-001,CR3-001,CR3,medium,medium,Lead: duplicate of W1-001.,The importer's lead on a file at sea names one act and its button takes another
+,CR3-002,CR3,medium,medium,,"Screens and the live layer hold text of their own, and the wording check cannot see it"
+,CR3-003,CR3,medium,medium,,A refused or failed act is shown as done
+,CR3-004,CR3,medium,medium,,"Customs' look-up says ""no file carries this number"" when the look-up failed"
+,CR3-005,CR3,medium,medium,,A failed first read of the session leaves every signed-in page loading for ever
+,CR3-006,CR3,low,low,,"`/admin/reset` by address offers ""Clear every file"" to any Sila seat, outside a sandbox too"
+,CR3-007,CR3,low,low,,Sila's admin pages show acts to seats that lack the permission for them
+,CR3-008,CR3,low,low,,"The admin's read-only view of a customs or agency desk draws every act, and a signed act opens the drawer onto a raw code"
+,CR3-009,CR3,low,low,,"Unlisted server codes are shown raw, in English, on Arabic screens"
+,CR3-010,CR3,medium,medium,,Three number fields drop Arabic digits and thousands separators (DAT-12 again)
+,CR3-011,CR3,medium,medium,,File lists open a file only by mouse
+,CR3-012,CR3,low,low,,The Suggestions pill sits over the content of every working screen
+,CR3-013,CR3,low,low,,"Documents saved as PDF from the browser carry the viewer's time zone, not Kuwait's"
+,CR3-014,CR3,low,low,,Download and open failures are silent
+,CR3-015,CR3,low,low,,Account pages opened without their token wait for ever
+,CR3-016,CR3,low,low,,A Sila admin on a request link outside a sandbox gets an active page whose every act is refused
+,CR3-017,CR3,low,low,,The bank-set link page loses why a link closed
+,CR3-018,CR3,low,low,,"Files opened by address pile up in every state read, then the read drops all its filters"
+,CR3-019,CR3,low,low,,A badge for what is not a status
+,CR3-020,CR3,medium,medium,,"A history check that could not run reads as a failed integrity check, its reason in English"
+,CR4-001,CR4,medium,medium,,"Sanctions screening misses an Arabic name written with its article or ""Abd"" joined"
+,CR4-002,CR4,medium,medium,,"A protected PDF is accepted, then comes out unreadable in the bank set and the filing package"
+,CR4-003,CR4,medium,medium,,The registry extract check finds a registration number that is only digits run together from other figures
+,CR4-004,CR4,low,low,,A country of origin printed in a phrase is read as another country for five countries
+,CR4-005,CR4,low,low,,An impossible date is read as sure
+,CR4-006,CR4,low,low,,"An amount with four decimals loses its last digit, and can be read as sure"
+,CR4-007,CR4,low,low,,"A goods line read without its unit is prefilled as ""pcs"" and not marked for the sender"
+,CR4-008,CR4,low,low,,Keycloak answering with its host's error page makes registration and invitations fail with a bare 500
+,CR4-009,CR4,medium,medium,,`db:reset` wipes a database named for Production: its only guard is the shell's NODE_ENV
+,CR4-010,CR4,low,low,,"A sanctions list that keeps failing is downloaded again every two minutes (CR2's U-06, proved)"
+,CR4-011,CR4,medium,medium,,"A removal that fails after its hook leaves the person on the team with their sign-in deleted (CR2's U-02, proved)"
+,CR5-001,CR5,medium,medium,,Changing the post or the mode after the declaration is prepared leaves it prepared
+,CR5-002,CR5,low,low,,The seller's new amount on an unpaid collection is rounded to the cent (settles CR1 to-verify 5)
+,CR5-003,CR5,low,low,,What customs shows after the filing can be recorded with a day before the filing
+,CR5-004,CR5,medium,medium,,A collecting bank can surrender an eBL from another platform for delivery
+,CR5-005,CR5,low,low,,An eBL whose amendment is asked can still be sent to another platform
+,CR5-006,CR5,low,low,,"Goods under a heading the export declaration doesn't have read ""Infinity% more"""
+,CR5-007,CR5,low,low,,A tariff code typed in Arabic-Indic digits finds nothing
+,CR5-008,CR5,low,low,,A collecting bank replaced after it took the collection on keeps its space on the file and is not told
+,CR6-001,CR6,low,low,,"A test report ""valid 2 years from testing"" fails on its anniversary when a 29 February falls between"
+,CR6-002,CR6,low,low,,"A company paper reads ""Expired"" on its last valid day from 09:00 Kuwait time"
+,CR6-003,CR6,medium,medium,,"The WCO declaration data puts a second invoice's lines in the first invoice's currency, and adds the two currencies into one amount"
+,CR7-001,CR7,medium,medium,,A supplier can't move its ship date past the old arrival date
+,CR7-002,CR7,low,low,,Naming a new forwarder when its invitation is refused removes the file's forwarder
+,CR7-003,CR7,high,high,"Lead: verified by trace, package/page.tsx:60 whole invoice lines against sheetDuty's part lines; :191 '0% GCC' without the claim's state.",The filing package's items differ from the declaration sheet's
+,CR7-004,CR7,medium,medium,,"Six more fields drop Arabic-Indic digits (CR3-010's class, elsewhere)"
+,CR7-005,CR7,medium,medium,,Money rounded to two decimals whatever the currency
+,CR7-006,CR7,medium,medium,,"More screens show a refused act as done, or lose what was typed (CR3-003's class, elsewhere)"
+,CR7-007,CR7,low,low,,A bank declining a collection from its request link is sent to a signed-in page
+,CR7-008,CR7,low,low,,An agency's plan switched to quarantine keeps the other place's index
+,CR7-009,CR7,low,low,,Sending an eBL to another platform shows the server's English reasons on Arabic screens
+,CR7-010,CR7,low,low,,"Choices that don't say which one is chosen, and an English label on the copy buttons"
+,CR7-011,CR7,low,low,,The originals' tracking number and the telex release reference share one field
+,CR8-001,CR8,medium,medium,,"A file moved to another brokerage keeps the declaration the first one prepared, and the new one approves it"
+,CR8-002,CR8,medium,medium,,Customs' review mark survives a change to the file; the desk then lists it as reviewed
+,CR8-003,CR8,low,low,,"Customs can mark a file ""reviewed before arrival"" after the goods arrived, and the brief counts it"
+,CR8-004,CR8,low,low,,"A suspended brokerage is refused by `chooseBroker` but given the file by `appointBroker`, `correctDetails` and `createShipment`"
+,CR8-005,CR8,medium,medium,,"The seller changes the file's payment account after its collection instruction, from a link, on a cancelled file, and nobody is told"
+,CR8-006,CR8,low,low,,"A file opened at a customs post Sila doesn't have is accepted, and its broker's acceptance then crashes"
+,CR9-001,CR9,high,high,"Lead: verified, actions.ts:7578 lifts every measure with the reference, codes and countries ignored.",A lift of one code ends every code and every country of the ban it names
+,CR9-002,CR9,medium,medium,,"A ban whose country Sila doesn't know is read as a ban on every origin, and nothing is marked missing"
+,CR9-003,CR9,medium,medium,,"The goods' origin rules read the file's first origin, not each supplier's: an Indian supplier is asked a GCC certificate of origin, and PAFN's certificate of origin with food isn't asked"
+,CR9-004,CR9,low,low,,The ban on tobacco seeds fires on every seed for sowing
+,CR9-005,CR9,medium,medium,,"The permit-issuer check fails a genuine permit written with ""&"", ""of"", or a common Arabic spelling"
+,CR9-006,CR9,low,low,,"The veterinary inspection of chilled meat is shown for frozen lamb, mutton and goat meat"
+,CR9-007,CR9,low,low,,"Research records of one decision are merged across countries, and regions' Arabic is paired by position"
+,CR9-008,CR9,low,low,,"Customs Instruction 92/2020 is recorded as amending Instruction 22/2025, five years later"
+,CR9-009,CR9,low,low,,The research's links in the law registry are read by nothing but a test
+,CR9-010,CR9,low,low,,"The circular reader takes a clause number after ""البند"" or ""item"" as a tariff chapter"
+,CR9-011,CR9,low,low,,The walks' message check counts every agency as part of every file
+,DEF-001,DEF,medium,medium,,An invoice shipped in parts beside an invoice in another currency: the two are added in the first's currency
+,DEF-002,DEF,low,low,,Money rounded to cents at four more places (dinar amounts lose their fils)
+,DEF-003,DEF,low,low,,"The act table counts arrival, loading and a draft's maturing by the moment, the rest of Sila by Kuwait's day"
+,DEF-004,DEF,medium,medium,,Another supplier's invoice or a duty exemption added after the declaration is prepared leaves it prepared
+,DEF-005,DEF,medium,medium,,"Arabic-Indic digits are dropped or unmatched at seven more places, the signing code and customs' look-up among them"
+,DEF-006,DEF,medium,medium,,A credit expiring on Kuwait's weekend counts as expired on the extended last day: the importer's cancel then closes the file outright
+,DEF-007,DEF,low,low,,Five more screens go on as if a refused act went through
+,DEF-008,DEF,low,low,,Public holidays: the extended last day for presenting and the Ministry of Information's ten working days skip the weekend only
+,DOC-001,DOC,high,high,"Lead: verified, actions.ts:1623 tells the broker only while draft; sheetRows is live (only the rates are kept).",A corrected document after approval or filing silently changes the declaration sheet
+,DOC-002,DOC,medium,medium,,"Customs' ""reviewed"" mark survives a corrected document"
+,DOC-003,DOC,medium,medium,,Six check citations don't match what the check compares
+,DOC-004,DOC,medium,medium,,Insurance documents: the risks covered are neither read nor asked
+,DOC-005,DOC,medium,medium,,The date of shipment as UCP 600 defines it is read for no transport document
+,DOC-006,DOC,medium,medium,,Halal certificate dates are checked only on the agency desk
+,DOC-007,DOC,low,low,,"Health certificate: net weight asked where PAFN asks the total weight, and read from the first weight printed"
+,DOC-008,DOC,low,low,,Food packing list: per-container contents and package size are not carried
+,DOC-009,DOC,low,low,,MOH 340/2025: the invoice's local agent is not asked
+,DOC-010,DOC,low,low,,A TIR carnet is treated as a road transport document
+,DOC-011,DOC,low,low,,"Low-confidence reads after signing: no live path, and the demo's corrects a signed document unsigned"
+,DOC-012,DOC,low,low,,"Reader fields below four in five on the recorded measurements, and two sure-wrong reads"
+,DOC-013,DOC,low,low,,Documents of the trade Sila has no type for
+,DOC-014,DOC,low,low,,Seeded documents carry no number
+,DOC-015,DOC,low,low,,No path for a switch or split bill
+,DOC-016,DOC,low,low,,"House and charter-party bills are bills of title in the library, not on their forms"
+,FUN-001,FUN,medium,medium,,"Exports, re-exports and transit out of Kuwait have no file"
+,FUN-002,FUN,medium,medium,,"Documents can't be created in Sila: invoice, packing list, certificate of origin"
+,FUN-003,FUN,medium,medium,,No records or reports across files for the importer or the broker
+,FUN-004,FUN,medium,medium,,The broker's desk can't assign work or bill clients
+,FUN-005,FUN,low,low,,A forwarder can't consolidate
+,FUN-006,FUN,medium,medium,,The customs data channel demo and the pilot records were never built
+,FUN-007,FUN,low,low,,No cargo list from the shipping agent before arrival
+,FUN-008,FUN,low,low,,"Customs' desk has no assignment, no risk analyst and no lane"
+,FUN-009,FUN,low,low,,The flow and core stages' trade services are not started
+,FUN-010,FUN,low,low,,Claims after delivery have no path
+,FUN-011,FUN,low,low,,Three commands no screen sends
+,FUN-012,FUN,low,low,,Two commands serve no function and one has no test
+,FUN-013,FUN,low,low,,No integration surface for banks and other systems
+,FUN-014,FUN,low,low,,No public look-up of what a good needs before an account
+,FUN-015,FUN,low,low,,The warehouse release in `research/22` §4 has no command
+,FUN-016,FUN,medium,medium,,91 functions Sila has are proved by no live suite as their party
+,HLD-001,HLD,medium,medium,,Sila refuses to record customs' filing and release while a ban stands
+,HLD-002,HLD,low,low,,"Asking the supplier for documents before the credit, payment or proforma is refused; sending them only flags"
+,HLD-003,HLD,low,low,,"A party named by e-mail with no name is added; `no_line`, `not_a_carrier` and `not_a_bank` never refuse one"
+,HLD-004,HLD,low,low,,Refusal sites left dead by the brokers-invite-only rule (O15)
+,HLD-005,HLD,low,low,,ADR 0018 says what refuses and what flags; the approval's holds have moved past it
+,HLD-006,HLD,low,low,,"One code, many conditions"
+,INT-001,INT,medium,medium,,"Opening a file takes FAS, FOB, CFR and CIF by air and by road"
+,INT-002,INT,medium,medium,,The pre-check marks a presentation on the extended last day as late (UCP 600 Art. 29(a))
+,INT-003,INT,medium,medium,,"Credits available by deferred payment, acceptance or negotiation have no tenor and no maturity"
+,INT-004,INT,low,low,,"EXW with payment through the banks: the transport document is the buyer's, yet the credit summary says the seller presents it"
+,INT-005,INT,low,low,,"CIF and CIP: the seller's insurance is asked but never compared with Incoterms A5, and no one records its clauses"
+,INT-006,INT,low,low,,"Credit and collection instruments the rules provide, not modelled (decided later)"
+,INT-007,INT,low,low,,Standby credits (ISP98) and demand guarantees (URDG 758) are not on a file
+,INT-008,INT,low,low,,The collection instruction Sila carries doesn't say it is subject to URC 522
+,INT-009,INT,low,low,,"The act table cites ""Hague-Visby"" where Kuwait applies the Hague Rules 1924 and its Maritime Commercial Law"
+,INT-010,INT,low,low,,"A credit's tolerance is one figure ""either way""; field 39A states plus and minus apart"
+,INT-011,INT,low,low,,The help on FOB and CFR says the buyer insures; Incoterms 2020 B5 puts no obligation on it
+,LKW-001,LKW,low,low,,The corpus drops Article 121 of the GCC Common Customs Law
+,LKW-002,LKW,medium,medium,,The GCC Common Customs Law's 2021 and 2024 amendments are not recorded; advance rulings are not carried
+,LKW-003,LKW,medium,medium,,"Kuwait's implementing instruments of the CCL are not in the corpus, yet Sila cites them"
+,LKW-004,LKW,medium,medium,,"The GCC common anti-dumping law is not registered, and its other measure forms have no shape"
+,LKW-005,LKW,medium,medium,,"GCC national goods: the 2001 Agreement is not held, and a certificate of origin is asked where customs may take the invoice"
+,LKW-006,LKW,high,high,"Lead: verified, none of the named bans in code or curated files; Test's measures table holds 2 demo measures.",Food and meat bans by origin that customs' circulars show in force are not in Sila
+,LKW-007,LKW,medium,medium,,"The import licence is asked on every file, though the Import Law excludes fresh produce, livestock, diplomatic and State imports"
+,LKW-008,LKW,medium,medium,,Customs' release is recorded without customs' reference
+,LKW-009,LKW,low,low,,Data protection: CITRA's regulation is not in the corpus and the privacy policy names no Kuwaiti instrument
+,LKW-010,LKW,low,low,,"Customs regimes other than home use, and the statistical declaration, are not carried"
+,LKW-011,LKW,medium,medium,,The steps after the filing are missing or switched off
+,LKW-012,LKW,medium,medium,,"Exemption bases missing: personal effects, samples, SMEs, disability and relief"
+,LKW-013,LKW,low,low,,The broker's register of transactions is not offered
+,LKW-014,LKW,low,low,,GCC authorised economic operator status is not held
+,LKW-015,LKW,low,low,,No certified time-stamp; signatures are not protected signatures under Law 20/2014
+,LKW-016,LKW,medium,medium,,Bars by substance or product in customs' circulars have no place in the registry; the boycott law is not held
+,LKW-017,LKW,medium,medium,,"The declaration sheet has no producer per line, which customs makes mandatory"
+,LKW-018,LKW,medium,medium,,Preferential origin under the GCC-EFTA free trade agreement is not carried
+,PST-001,PST,medium,medium,,"A bank's five banking days skip the weekend only, never Kuwait's public holidays"
+,PST-002,PST,medium,medium,,The reader reads a decimal comma with three decimals as a thousands separator
+,PST-003,PST,medium,medium,,Faint text fails WCAG contrast; the 2 October proposal still waits
+,PST-008,PST,medium,medium,,"The tariff is a secondary copy of 2 October, refreshed by hand, never watched"
+,PST-009,PST,medium,medium,,"Customs' circulars are marked ""Kuwait only"" yet answer from outside; one newer circular is not held"
+LKW-006,PST-010,PST,high,high,Lead: duplicate of LKW-006; confirmed on Test's database (2 demo measures only).,The November research's PAFN ban chains in force were never loaded
+,PST-012,PST,medium,medium,,API keys can be made for customs and Sila staff seats
+,PST-013,PST,medium,medium,,Four coverage gaps from FINDINGS.md stand (G6 to G9)
+SEC-A005,PST-014,PST,high,high,"Lead: folds into SEC-A005, A006, A007, A008, A009, A011 (the same configuration, proved there).",Sila's own configuration still carries the Russian fork's OPS findings
+,PST-015,PST,?,?,,"Small open items from the fork, confirmed in Sila's core"
+,PST-004,PST,medium,medium,,"No retention end is implemented for trade records, though the privacy notice promises one"
+,PST-005,PST,low,low,,"The e-mails Sila wrote are kept for ever, though the notice says 12 months"
+,PST-006,PST,medium,medium,,"The command log and the suggestions are personal data the notice doesn't declare, kept for ever"
+,PST-007,PST,low,low,,A dead table keeps companies' LEI records
+,PST-011,PST,medium,medium,,"The release is recorded on the importer's word, customs' reference optional"
+,RUN-001,RUN,low,low,,The customs code is changed to anything of two characters; registration refuses the same value
+,RUN-002,RUN,medium,medium,,"A company closes its account while its declarations wait to be filed, and its broker is not told"
+,RUN-003,RUN,low,low,,"Asks made before the proforma reach no one, yet the supplier is told when one is withdrawn"
+,RUN-004,RUN,low,low,,The importer can't add a document of the library's types; a weight certificate can only go in unnamed
+,RUN-005,RUN,medium,medium,,"A beneficiary working in a seat can't answer the credit's cancellation; once the bank records it standing, both still wait for that answer"
+,RUN-006,RUN,low,low,,A party in a seat gets two e-mails on the same due documents each morning
+,RUN-007,RUN,low,low,,"With what follows the filing switched off, a filed file's later steps are refused for a reason that is already met"
+,RUN-008,RUN,low,low,,The WCO declaration data leaves out the certificates and permits the sheet lists
+,RUN-009,RUN,medium,medium,,Customs' look-up misses a container or air waybill number written in its usual plain form
+,RUN-010,RUN,medium,medium,,A file whose goods are no longer the agency's stays on its desk
+,RUN-011,RUN,medium,medium,,A new rule asking a weight certificate takes the packing list off open files
+,SCN-001,SCN,medium,medium,,"A file is closed with its goods at sea, and under a collection once the seller has instructed its bank"
+,SCN-002,SCN,medium,medium,,"The Incoterms rule is changed under an issued credit with no amendment, and the seller is told to match it"
+,SCN-003,SCN,medium,medium,,Goods that have arrived and can't be cleared have no way out: only clearing has a path
+,SCN-004,SCN,medium,medium,,"Split payment terms (a deposit, then the balance) have no path"
+,SCN-005,SCN,medium,medium,,"The carriage's exceptions have no path: a diversion, short or excess landing, damage, general average, a broken seal, demurrage"
+,SCN-006,SCN,low,low,,"The suspended supplier's lead offers ""Name another supplier"", which Sila then refuses"
+,SCN-007,SCN,low,low,,"A second supplier on a file paid in advance gets no order, proforma or payment of its own"
+,SCN-008,SCN,low,low,,"A file paid in advance is cancelled with the payment confirmed, and no refund is asked or recorded"
+,SCN-009,SCN,low,low,,The same company registers twice with the same commercial registration
+,SCR-001,SCR,medium,medium,,"Six clickable words are drawn in a colour that doesn't exist, so they read as plain text"
+,SCR-002,SCR,medium,medium,,"The filing package prints ""?"" wherever a label breaks onto a second line"
+,SCR-003,SCR,medium,medium,,"Sila's PDFs carry no embedded font and cannot print Arabic: Arabic text becomes ""?"""
+,SCR-004,SCR,medium,medium,,"On a phone in Arabic, the file's Customs tab scrolls sideways by 160 px"
+,SCR-005,SCR,medium,medium,,"""Declared"" counts declarations that were approved and not yet filed; the Arabic says ""under clearance"""
+,SCR-006,SCR,low,low,,"The order's route names the country twice, with a Latin comma in Arabic"
+,SCR-007,SCR,medium,medium,,"Customs sees a flagged invoice and packing list under ""Later, not due yet"", and ""still to come"""
+,SCR-008,SCR,low,low,,A Sila staff seat without a permission gets raw codes and failed calls on admin pages
+,SCR-009,SCR,low,low,,Two primary acts on one screen
+,SCR-010,SCR,medium,medium,,The keyboard focus ring is too faint to see against the page
+,SCR-011,SCR,low,low,,Search fields and customs' question box are labelled by their placeholder only
+,SCR-012,SCR,low,low,,The account page in Arabic lists the time zones in English
+,SEC-A001,SEC,high,high,,"MFA is never required, for customs officers and Sila's staff included (High)"
+,SEC-A002,SEC,high,high,,"A Sila staff API key reaches every admin route: account deletion, company removal, mail, previews (High)"
+,SEC-A003,SEC,high,high,,"In a sandbox, Sila's staff read every person's password reset link and can take the account (High on Test)"
+,SEC-A004,SEC,medium,medium,,"`TRUST_PROXY` defaults to ""true"": any client names its own address and walks past every per-address limit (Medium)"
+,SEC-A005,SEC,high,high,,"The app runs as the schema's owner: its own login lifts the append-only guards on the audit, the ledger and signatures (High)"
+,SEC-A006,SEC,medium,medium,,"No `FILES_KEY`: one secret, `APP_SECRET`, opens every file, every link and every Keycloak refresh token (Medium)"
+,SEC-A007,SEC,medium,medium,,No antivirus where Sila runs: a file carrying the EICAR test signature is kept (Medium)
+,SEC-A008,SEC,medium,medium,,"Mail transport `log`: nothing is delivered, and each recipient and subject goes to the host's log (Medium)"
+,SEC-A009,SEC,medium,medium,,"No backup apart from the provider, and no restore drill on record (Medium)"
+,SEC-A010,SEC,medium,medium,,A Sila session outlives Keycloak: a disabled officer keeps working while Keycloak can't be reached (Medium)
+,SEC-A011,SEC,high,high,,"Every document, declaration and person is held in Frankfurt; nothing is hosted in Kuwait (High against the north star)"
+,SEC-A012,SEC,low,low,,"Request links never expire on their own, and their tokens are kept sealed, not hashed (Low)"
+,SEC-A013,SEC,medium,medium,,"Personal data is kept forever: commands' arguments, signatures' IP address and browser (Medium)"
+,SEC-A014,SEC,low,low,,"Outbound fetches follow a redirect to any host, an internal address included (Low)"
+,SEC-A015,SEC,low,low,,The release run's OWASP ZAP scan can never fail it (Low)
+,SEC-A016,SEC,low,low,,"Account routes compare the CSRF header with `!==`, and sign-out takes none (Low)"
+,SEC-A017,SEC,low,low,,"`/api/verify` tells anyone who sent a document and when, and with the file's fingerprint the signer's name (Low)"
+,SEC-A018,SEC,low,low,,"The test routes answer anyone where they are on: reset the whole platform, read anyone's e-mail (Low)"
+,SEC-A019,SEC,low,low,,"A command named after an Object property answers 500 (Low, bug)"
+,SEC-A020,SEC,medium,medium,,"sila-trading.com has no SPF, DKIM or DMARC, and the configured sender would fail DMARC (Medium)"
+,SEC-A021,SEC,low,low,,"A busy brokerage's whole state is slow and large (Low, M15)"
+,SEC-A022,SEC,low,low,,Uploads accept polyglot files and PDFs with link actions (Low)
+,SEC-A023,SEC,low,low,,"No alert on attacks: failed sign-ins, refused keys or request spikes reach nobody (Low)"
+,SEC-A024,SEC,low,low,,"The session cookie has no `__Host-` prefix, and people can't see or end their other sessions (Low)"
+,SEC-A025,SEC,low,low,,"A deeply nested command body answers 500 (Low, bug)"
+,SEC-A026,SEC,low,low,,No software bill of materials is kept (Low)
+,W1-001,W1,medium,medium,,"The importer's lead on a file at sea names a later act, and its button is another act"
+,W1-002,W1,medium,medium,,The research loader does not resolve a lift against a ban in the same file
+,W1-003,W1,medium,medium,,PAAF's bans carry customs' circular numbers and the 2012 list's item numbers as PAAF's references
+,W1-004,W1,medium,medium,,"A ban on ""all kinds of live birds"" covers poultry only (0105)"
+,W1-005,W1,low,low,,"The curated Arabic says more than, or other than, the source"
+,W1-006,W1,low,low,,MOCI 216 and 217/2026's 25 areas have no Arabic
+,W1-007,W1,medium,medium,,Research the integration plan placed but that never landed
+,W1-008,W1,low,low,,"A check's cited rule and what it compares disagree, and the test that guards it can't see them"
+,W1-009,W1,low,low,,`no_delivery_order` is a refusal under a comment that calls these holds flags
+,W1-010,W1,low,low,,Seed files that don't hold together
+,W1-011,W1,low,low,,The goods title differs by language
+,W1-012,W1,low,low,,The Suggestions pill sits over the content
+,W1-013,W1,low,low,,Customs' and the agencies' screens in Sila's admin preview offer acts the admin can't take
+,W1-014,W1,low,low,,"`/admin/reset` offers ""Clear every file"" outside a sandbox"
+,W1-015,W1,low,low,,"Hosted settings drift from `render.yaml`, and one setting does nothing"
+,W1-016,W1,low,low,,RELEASES.md is behind
+,W1-017,W1,medium,medium,,Switched-off features with no decision on when they go on
+,W1-018,W1,low,low,,Coverage gaps G6 to G9 are still open
+,WRD-001,WRD,high,high,,"No legal entity: the terms, privacy policy and eBL Rulebook name no one"
+,WRD-002,WRD,high,high,,"The site, the terms and the privacy policy say every record is anchored to a public blockchain; nothing is anchored on the deployments"
+,WRD-003,WRD,high,high,,The privacy policy says Sila's staff and customs officers sign in with a second factor; nobody is required to
+,WRD-004,WRD,medium,medium,,The privacy policy doesn't say that people are screened against sanctions lists and checked for public positions
+,WRD-005,WRD,medium,medium,,eBL exchange with other platforms is presented as working; the owner set it aside on 5 November
+,WRD-006,WRD,medium,medium,,"""Release"" (الإفراج) names the importer's sending of documents in the terms and the film"
+,WRD-007,WRD,medium,medium,,Seed SF-26-0361: cotton woven fabrics sold by a lighting maker
+,WRD-008,WRD,medium,medium,,"Seed SF-26-0377: the broker says ""Filed yesterday"" on a file that waits for filing"
+,WRD-009,WRD,medium,medium,,Seed: PAI's release recorded on a declaration that was never filed
+,WRD-010,WRD,medium,medium,,The verify page says a document's number shows who signed it; by number Sila returns only the sender
+,WRD-011,WRD,medium,medium,,The privacy policy says the verify page reveals no document not presented to it; a set reference lists every document with its signer
+,WRD-012,WRD,medium,medium,,"Hosting: the site's ""data residency"" line can't be evidenced, and a deck says ""Hosted in Kuwait"""
+,WRD-013,WRD,medium,medium,,"The business plan has Sila filing declarations and taking brokers' fees; the site, the FAQ and the north star say Sila never files"
+,WRD-026,WRD,medium,medium,,Pricing and billing: the terms promise a price list that doesn't exist
+,WRD-027,WRD,medium,medium,,No data processing agreement and no named sub-processors
+,WRD-030,WRD,medium,medium,,"Retention promises with nothing behind them, and the FAQ contradicts the privacy policy"
+,WRD-037,WRD,medium,medium,,"""Every document verified at its source"": Sila verifies the sender, not the issuer"
+,WRD-014,WRD,low,low,,Trusted Trade Lane deck breaks the design rules
+,WRD-015,WRD,low,low,,"The demo signs with ""Kuwait Mobile ID · Qualified certificate · PACI""; no PACI integration exists"
+,WRD-016,WRD,low,low,,"Film narration: singular address, and a scene whose click no longer works"
+,WRD-017,WRD,low,low,,Arabic in the singular where the rule is the plural
+,WRD-018,WRD,low,low,,Two names for the broker appointment
+,WRD-019,WRD,low,low,,"A company called ""they"""
+,WRD-020,WRD,low,low,,Internal research files cited to the reader as sources
+,WRD-021,WRD,low,low,,"Sila speaks as ""we"" on a platform screen"
+,WRD-022,WRD,low,low,,Seeded people have addresses at real government domains
+,WRD-023,WRD,low,low,,"Who issues the authorised-signatory record: the guide says KCCI, the seed says the Public Authority for Manpower"
+,WRD-024,WRD,low,low,,"""Marked released by {org}"" loses the release in Arabic"
+,WRD-025,WRD,low,low,,"""Clear"" names the admin's wiping of every file"
+,WRD-031,WRD,low,low,,The privacy policy names Gmail as the sender; the deployment logs mail and sends from Proton
+,WRD-032,WRD,low,low,,The terms say Sila screens against the lists of any authority with jurisdiction; Kuwait's list isn't screened
+,WRD-035,WRD,low,low,,Casual or loose wording
