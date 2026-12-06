@@ -61,7 +61,7 @@ const byBody = (ids: string[]): [BodyId, number][] => {
 const MISSING: Record<CircularReading["missing"][number], { en: string; ar: string }> = {
   action: { en: "what it orders", ar: "ما يقرّره" }, body: { en: "the body that issued it", ar: "الجهة التي أصدرته" }, ref: { en: "its number", ar: "رقمه" },
   issued: { en: "its date", ar: "تاريخه" }, product: { en: "the goods", ar: "البضاعة" }, hazard: { en: "why", ar: "السبب" }, hs: { en: "the tariff codes", ar: "رموز التعرفة" },
-  lifts: { en: "the measure it lifts", ar: "الإجراء الذي يرفعه" },
+  lifts: { en: "the measure it lifts", ar: "الإجراء الذي يرفعه" }, countries: { en: "the countries", ar: "الدول" },
 };
 
 /** For a sampling measure the reason it gives is what each consignment is tested for. */
@@ -73,13 +73,13 @@ export function ReadingOf({ st, r }: { st: State; r: CircularReading }) {
   const say = useSay();
   const o = r.body ? st.orgs[r.body] : undefined;
   const head = [r.issuer && BODY[r.issuer as BodyId] ? L(bodyShort(r.issuer as BodyId)) : o ? L(o.short) : "", r.ref ?? ""].filter(Boolean).join(" ");
-  const what = r.action === "lift" ? say(liftsWords(r.lifts ?? []))
+  const what = r.action === "lift" ? [say(liftsWords(r.lifts ?? [])), r.countries.length ? say(fromCountriesWords(r.countries.map(country))) : ""].filter(Boolean).join(" · ")
     : [r.action === "test" ? say(L_CIRCULARS_UI.everyConsignmentSampled) : r.action === "ban" ? say(L_CIRCULARS_UI.importsSuspended) : "",
       r.product ? L(r.product) : "", r.countries.length ? say(fromCountriesWords(r.countries.map(country))) : "", r.hazard ? upperFirst(L(r.hazard)) : ""].filter(Boolean).join(" · ");
   return (
     <div className="rounded-lg border border-line bg-surface-2/60 px-3 py-2.5 text-[12.5px]">
       <div className="font-medium">{say(L_CIRCULARS_UI.silaRead)}: {head}{head && r.issued ? `, ${fmtDate(r.issued, lang)}` : ""}{head || r.issued ? ": " : ""}{what}</div>
-      {r.action !== "lift" && r.hs.length > 0 && <div className="mt-0.5 text-faint"><span className="ltr font-mono">{listIn(r.hs.map(dotted), "en", { and: false })}</span></div>}
+      {r.hs.length > 0 && <div className="mt-0.5 text-faint"><span className="ltr font-mono">{listIn(r.hs.map(dotted), "en", { and: false })}</span></div>}
       {!!r.regions?.length && <div className="mt-0.5">{say(L_CIRCULARS_UI.regions)}: {r.regions.map((x) => L(x)).join(say(L_CIRCULARS_UI.text))}</div>}
       {r.except && <div className="mt-0.5">{say(L_CIRCULARS_UI.except)}: {L(r.except)}{r.exceptOn?.length ? <span className="ltr font-mono text-faint"> ({listIn(r.exceptOn.map(dotted), "en", { and: false })})</span> : null}</div>}
       {r.conditions && <div className="mt-0.5">{say(L_CIRCULARS_UI.conditions)}: {L(r.conditions)}</div>}
@@ -88,11 +88,14 @@ export function ReadingOf({ st, r }: { st: State; r: CircularReading }) {
   );
 }
 
+/** The part of the circulars a lift ends, where Sila read one: its goods, countries and regions (audit CR9-001). */
+const liftScope = (r: CircularReading) => ({ ...(r.hs.length ? { hs: r.hs } : {}), ...(r.countries.length ? { countries: r.countries } : {}), ...(r.regions?.length ? { regions: r.regions } : {}) });
+
 /** Records what Sila read, as it read it: the measure, or the lift. Only a complete reading is approved this way. */
 export function approveReading(actor: { org: string; person: string }, r: CircularReading, change?: RegChange) {
   if (r.missing.length || !r.body || !r.ref || !r.issued) return;
   const issued = `${r.issued}T09:00:00+03:00`, from = { ...(change?.url ? { url: change.url } : {}), ...(change ? { change: change.id } : {}) };
-  if (r.action === "lift") liftBan(actor, { body: r.body, lifts: r.lifts ?? [], ref: r.ref, issued, ...from });
+  if (r.action === "lift") liftBan(actor, { body: r.body, lifts: r.lifts ?? [], ref: r.ref, issued, ...from, ...liftScope(r) });
   else if (r.action && r.product && r.hazard) publishBan(actor, { body: r.body, ref: r.ref, issued, product: r.product, hazard: r.hazard, hs: r.hs, countries: r.countries, action: r.action, ...from,
     ...(r.issuer ? { issuer: r.issuer } : {}), ...(r.instrument ? { instrument: r.instrument } : {}), ...(r.regions?.length ? { regions: r.regions } : {}),
     ...(r.except ? { except: r.except, exceptOn: r.exceptOn ?? [] } : {}), ...(r.conditions ? { conditions: r.conditions } : {}) });
@@ -196,11 +199,14 @@ export function LiftForm({ st, body, lifts, reading, change, onClose }: { st: St
   const { L } = useT();
   const say = useSay();
   const inForce = [...new Set((st.measures ?? []).filter((m) => m.circular && !m.lifted && m.org === body).map((m) => m.ref))];
-  const [f, setF] = useState(() => ({ ref: reading?.ref ?? "", issued: reading?.issued ?? kwDay(clock()), url: change?.url ?? "", lifts }));
+  // what Sila read it to end, where it read the goods, countries or regions it names (audit CR9-001); unticked, the whole circular
+  const named = !!reading && (reading.hs.length > 0 || reading.countries.length > 0 || !!reading.regions?.length);
+  const [f, setF] = useState(() => ({ ref: reading?.ref ?? "", issued: reading?.issued ?? kwDay(clock()), url: change?.url ?? "", lifts, scoped: named }));
   const ok = !!f.ref.trim() && f.lifts.length > 0;
   const save = () => {
     if (!me) return;
-    liftBan(me.actor, { body, lifts: f.lifts, ref: f.ref.trim(), issued: `${f.issued}T09:00:00+03:00`, ...(f.url.trim() ? { url: f.url.trim() } : {}), ...(change ? { change: change.id } : {}) });
+    liftBan(me.actor, { body, lifts: f.lifts, ref: f.ref.trim(), issued: `${f.issued}T09:00:00+03:00`, ...(f.url.trim() ? { url: f.url.trim() } : {}), ...(change ? { change: change.id } : {}),
+      ...(reading && f.scoped ? liftScope(reading) : {}) });
     onClose();
   };
   const o = st.orgs[body];
@@ -214,6 +220,11 @@ export function LiftForm({ st, body, lifts, reading, change, onClose }: { st: St
       </div>
       <fieldset className="mt-3">
         <legend className={label}>{say(L_CIRCULARS_UI.theMeasuresItLifts)}</legend>
+        {named && (
+          <label className="mb-1.5 flex cursor-pointer items-center gap-2 text-[13px]">
+            <input type="checkbox" checked={f.scoped} onChange={(e) => setF({ ...f, scoped: e.target.checked })} className="size-4" />{say(L_CIRCULARS_UI.onlyWhatItNames)}
+          </label>
+        )}
         <div className="space-y-1">
           {inForce.map((ref) => (
             <label key={ref} className="flex cursor-pointer items-center gap-2 text-[13px]">

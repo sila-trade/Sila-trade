@@ -174,7 +174,9 @@ describe("Sila reads a circular into the measure it orders, and its reviewer app
     expect(c.proposal).toMatchObject({ action: "lift", body: "kgac", ref: "44/2026", issued: "2026-05-01", lifts: ["31/2026"], missing: [] });
     expect(() => COMMANDS.liftBan(st, reviewer, { body: "kgac", lifts: ["31/2026"], ref: " ", issued: AT })).toThrow();
     expect(() => COMMANDS.liftBan(st, { org: "pafn", person: Object.values(st.people).find((p) => p.org === "pafn")!.id }, { body: "kgac", lifts: ["31/2026"], ref: "44/2026", issued: AT })).toThrow();
-    COMMANDS.liftBan(st, reviewer, { body: "kgac", lifts: c.proposal!.lifts!, ref: c.proposal!.ref!, issued: `${c.proposal!.issued}T09:00:00+03:00`, change: c.id });
+    // approved as read (circulars.tsx approveReading): on the goods and countries it names
+    COMMANDS.liftBan(st, reviewer, { body: "kgac", lifts: c.proposal!.lifts!, ref: c.proposal!.ref!, issued: `${c.proposal!.issued}T09:00:00+03:00`, change: c.id,
+      hs: c.proposal!.hs, countries: c.proposal!.countries });
     expect(st.measures!.find((m) => m.ref === "31/2026")!.lifted).toMatchObject({ circular: { ref: "44/2026", change: c.id } });
     expect(c.state).toBe("measure");
     expect(runChecks(st, file(id)).find((x) => x.key === "measures")).toBeUndefined();

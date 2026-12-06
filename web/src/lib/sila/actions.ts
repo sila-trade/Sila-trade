@@ -12,6 +12,7 @@ import { barredBy, dotted, goodsName, type KwLine, linesUnder, nameFileGoods, ta
 import { filesUnder } from "./regulation/impact";
 import { type CircularReading, proposes, readCircular } from "./regulation/circular";
 import { decisionsOf, type ResearchRecord } from "./regulation/research";
+import { codesLeft, codesMeet, regionsLeft, regionsMeet } from "./regulation/scope";
 import { placeCheck, placeOf, placeOn } from "./places";
 import { entryProblem } from "./entry-rules";
 import { agenciesAct, agenciesOn, agencyDesksOn, clock, digest, eblOn, fabricating, fileRef, helpOn, newToken, nowIso, partialState } from "./env";
@@ -7525,6 +7526,8 @@ export function publishBan(st: State, a: Actor, c: { body: string; ref: string; 
   need(hs.length && hs.every((x) => [2, 4, 6, 8, 10, 12].includes(x.length) && (!tariffReady() || linesUnder(x, 1).length > 0)), "hs_not_in_tariff", "Give the codes the circular covers, each one that Kuwait's tariff has lines under", "أدخلوا الرموز التي يشملها التعميم، وكل منها تندرج تحته بنود في التعرفة الكويتية");
   const countries = [...new Set(c.countries)];
   need(countries.every((x) => !!COUNTRY[x]), "no_country", "A country the circular names isn't one Sila knows", "دولة ذكرها التعميم ليست من الدول المعروفة");
+  // a ban read from research records is on the countries its records name, never every origin by a country Sila couldn't read (audit CR9-002)
+  need(countries.length || !c.change?.startsWith("RC-R-"), "no_country", "Give the countries the decision names", "أدخلوا الدول التي يذكرها القرار");
   // the authority whose decision it is, where that isn't the body applying it (MOCI's decision on PAFN's letter): one
   // of the bodies of Kuwait's law Sila knows
   need(!c.issuer || !!BODY[c.issuer as BodyId], "no_issuer", "Name the authority that issued the decision", "سمّوا الجهة التي أصدرت القرار");
@@ -7568,30 +7571,66 @@ const measureKind = (ms: Pick<Measure, "action">[]): Bi => ms.some((m) => m.acti
 
 /**
  * The body lifted its measure by another circular: Sila's reviewer records that circular's number and date (as Sila read
- * it in a change at a source, or corrected), the measures it lifts stop applying, and every open file they were on is
- * checked again, its importer and broker told.
+ * it in a change at a source, or corrected), and what it lifts: the circulars it ends, and, where it ends only part of
+ * them, the goods, the countries and the regions it names (PAAF 240/2022 lifts German cattle, 0102, from customs
+ * circular 9/2019 on German ruminants and camels). Only that part stops applying; the rest of the ban stays in force as
+ * it was, under its own circular (audit CR9-001). Every open file the lifted part was on is checked again, its importer
+ * and broker told.
  */
-export function liftBan(st: State, a: Actor, c: { body: string; lifts: string[]; ref: string; issued: string; url?: string; change?: string }) {
+export function liftBan(st: State, a: Actor, c: { body: string; lifts: string[]; ref: string; issued: string; url?: string; change?: string; hs?: string[]; countries?: string[]; regions?: Bi[] }) {
   need(canReviewRegulation(st, a), "not_sila", "Only Sila's reviewers record a body's circulars", "لا يسجّل تعاميم الجهات إلا مراجعو صلة");
   const ref = c.ref.trim();
   need(ref, "no_reference", "Give the number of the circular that lifts it", "أدخلوا رقم التعميم الذي يرفعه");
-  const ms = (st.measures ?? []).filter((m) => m.circular && m.org === c.body && c.lifts.includes(m.ref) && !m.lifted);
+  const codes = [...new Set((c.hs ?? []).map((x) => x.replace(/\D/g, "")).filter(Boolean))];
+  const countries = [...new Set(c.countries ?? [])];
+  const regions = (c.regions ?? []).filter((r) => r.en.trim());
+  need(countries.every((x) => !!COUNTRY[x]), "no_country", "A country the circular names isn't one Sila knows", "دولة ذكرها التعميم ليست من الدول المعروفة");
+  // the measures of the circulars it ends that it reaches: on its goods, from its countries, in its regions
+  const ms = (st.measures ?? []).filter((m) => m.circular && m.org === c.body && c.lifts.includes(m.ref) && !m.lifted
+    && (!countries.length || !m.country || countries.includes(m.country)) && codesMeet(m.hs, codes) && regionsMeet(m.regions ?? [], regions));
   need(ms.length, "no_measure", "No measure of that circular is in force", "لا يوجد إجراء سارٍ لهذا التعميم");
+  // a ban on every origin can't be lifted for some countries only, nor a ban on a whole country for some of its regions:
+  // the reviewer records the lift of the whole circular, then the ban that stands
+  need(!countries.length || ms.every((m) => !!m.country), "lift_every_origin", "The circular it ends bans every origin: record the lift of the whole circular, then the ban on the origins still banned",
+    "التعميم الذي يرفعه يحظر من كل المناشئ: سجّلوا رفعه كاملاً ثم الحظر على المناشئ التي بقي عليها");
+  need(!regions.length || ms.every((m) => !!m.regions?.length), "lift_whole_country", "The circular it ends bans the whole country: record the lift of the whole circular, then the ban on the regions still banned",
+    "التعميم الذي يرفعه يحظر من الدولة كلها: سجّلوا رفعه كاملاً ثم الحظر على المناطق التي بقي عليها");
+  // what each measure keeps: its goods outside the lift (in all its regions), and on the lifted goods, its regions outside the lift
+  const parts = ms.map((m) => {
+    const lifted = !codes.length || codes.some((x) => m.hs.startsWith(x)) ? [m.hs] : codes.filter((x) => x.startsWith(m.hs));
+    return { m, codes: codesLeft(m.hs, codes), lifted, regions: regions.length ? regionsLeft(m.regions ?? [], regions) : [] };
+  });
+  need(parts.every((x) => !!x.codes), "tariff_loading", "Kuwait's tariff is still loading: record the lift again in a moment", "ما زالت التعرفة الكويتية قيد التحميل: سجّلوا الرفع مرة أخرى بعد قليل");
   const change = c.change ? st.regChanges?.find((x) => x.id === c.change) : undefined;
   need(!c.change || change?.state === "open", "already_decided", "The change is already reviewed", "رُوجع التغيير بالفعل");
   const issued = c.issued ? new Date(c.issued).toISOString() : now();
   const files = st.shipments.filter((s) => measuresFor(st, s).some((m) => ms.includes(m)));
-  for (const m of ms) m.lifted = { by: a.person, at: now(), circular: { ref, issued, ...(c.url ? { url: c.url } : {}), ...(change ? { change: change.id } : {}) } };
+  const kept: Measure[] = [];
+  for (const { m, codes: left, lifted, regions: still } of parts) {
+    m.lifted = { by: a.person, at: now(), circular: { ref, issued, ...(c.url ? { url: c.url } : {}), ...(change ? { change: change.id } : {}) } };
+    const { lifted: _done, ...rest } = m;
+    const on = (code: string) => (m.exceptOn ?? []).filter((x) => x.startsWith(code) || code.startsWith(x));
+    const keep = (code: string, rs: Bi[] | undefined): Measure => {
+      const { exceptOn: _e, regions: _r, ...base } = rest;
+      return { ...base, id: uid("PM"), hs: code, ...(rs?.length ? { regions: rs } : {}), ...(on(code).length ? { exceptOn: on(code) } : {}) };
+    };
+    kept.push(...left!.map((code) => keep(code, m.regions)), ...(still.length ? lifted.map((code) => keep(code, still)) : []));
+  }
+  st.measures = [...(st.measures ?? []), ...kept];
   const o = st.orgs[c.body], short = o?.short ?? b(c.body, c.body), lifted = [...new Set(ms.map((m) => m.ref))];
-  if (change) { change.state = "measure"; change.decided = { by: a.person, at: now(), note: `${short.en} ${ref}: lifts ${listIn(lifted, "en", { and: false })}`, rules: [], measures: ms.map((m) => m.id) }; }
-  // every open file it was on: on its history, to its importer and broker, and its checks run again
+  if (change) { change.state = "measure"; change.decided = { by: a.person, at: now(), note: `${short.en} ${ref}: lifts ${listIn(lifted, "en", { and: false })}`, rules: [], measures: [...ms.map((m) => m.id), ...kept.map((m) => m.id)] }; }
+  // every open file the lifted part was on: on its history, to its importer and broker, and its checks run again (a file
+  // the rest of the ban still reaches hears nothing: nothing changed for it)
   const what = renderBi(msg("act.measureLifted", { body: { text: short }, ref: { code: ref }, codes: { list: lifted.map((x) => ({ code: x })), join: "bare" } }));
   for (const s of files) {
-    if (!isClosed(s) && !s.cancelled) { addEvent(s, now(), what, short, "gov"); tell(st, "measure.lifted", { s, kind: measureKind(ms), body: short, ref, what }); }
+    const still = measuresFor(st, s).some((m) => kept.includes(m));
+    if (!still && !isClosed(s) && !s.cancelled) { addEvent(s, now(), what, short, "gov"); tell(st, "measure.lifted", { s, kind: measureKind(ms), body: short, ref, what }); }
     recheck(st, s);
   }
-  const how = readingTaken(change?.proposal, { action: "lift", body: c.body, ref, issued: kwDay(issued), lifts: lifted });
+  const how = readingTaken(change?.proposal, { action: "lift", body: c.body, ref, issued: kwDay(issued), lifts: lifted, hs: codes, countries });
   audit(st, a, "admin", renderBi(msg("audit.liftBan.1", { body: { text: short }, ref: { code: ref }, lifted: { list: lifted.map((h) => ({ code: h })), join: "bare" }, how: { key: how } })));
+  if (kept.length) audit(st, a, "admin", renderBi(msg("audit.liftBan.kept", { ref: { code: ref }, lifted: { list: lifted.map((h) => ({ code: h })), join: "bare" },
+    codes: { list: [...new Set(kept.map((m) => m.hs))].map((h) => ({ code: h })), join: "bare" } })));
 }
 
 /** Whether the reviewer recorded what Sila read in a circular as it read it, or corrected it: said in the audit. */
@@ -7599,7 +7638,7 @@ function readingTaken(read: CircularReading | undefined, got: Omit<CircularReadi
   if (!read) return "none";
   const same = (x?: string[], y?: string[]) => [...(x ?? [])].sort().join() === [...(y ?? [])].sort().join();
   const as = read.action === got.action && read.body === got.body && read.ref === got.ref && read.issued === got.issued
-    && (got.action === "lift" ? same(read.lifts, got.lifts) : read.product?.en === got.product?.en && read.hazard?.en === got.hazard?.en && same(read.hs, got.hs) && same(read.countries, got.countries));
+    && (got.action === "lift" ? same(read.lifts, got.lifts) && same(read.hs, got.hs) && same(read.countries, got.countries) : read.product?.en === got.product?.en && read.hazard?.en === got.hazard?.en && same(read.hs, got.hs) && same(read.countries, got.countries));
   return as ? "as" : "corrected";
 }
 

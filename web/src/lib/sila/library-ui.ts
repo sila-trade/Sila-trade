@@ -58,6 +58,7 @@ export const L_CIRCULARS_UI = {
   theBodyLiftedIt: b("The body lifted it", "رفعته الجهة"),
   theCircularSText: b("The circular's text", "نص التعميم"),
   theMeasuresItLifts: b("The measures it lifts", "الإجراءات التي يرفعها"),
+  onlyWhatItNames: b("Only the goods and countries it names", "البضائع والدول التي يذكرها فقط"),
   whatItOrders: b("What it orders", "ما يقرّره"),
   whereItIsPublished: b("Where it is published", "مكان نشره"),
   whyInArabic: b("Why, in Arabic", "السبب بالعربية"),

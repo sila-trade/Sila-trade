@@ -112,8 +112,10 @@ describe("the Kuwait research of 5 December 2026", () => {
   it("PAAF's live-animal bans: a ban read from its decision blocks; one known only from customs' 2012 list shows as a condition", () => {
     const out = COMMANDS.loadResearch(st, reviewer, { records: read("T1-paaf-live-animals.json") });
     expect(out.loaded).toHaveLength(39);
-    // lifts in force whose bans Sila hasn't got make nothing, never a ban
-    expect(out.skipped.every((x) => x.why === "nothing_to_lift")).toBe(true);
+    // lifts in force whose bans Sila hasn't got make nothing, never a ban; a lift of a ban in the same file is taken off it:
+    // PAAF 240/2022 lifts German cattle (0102) from customs circular 9/2019, whose sheep, goats and camels stay banned
+    expect(out.skipped.filter((x) => x.why !== "nothing_to_lift")).toEqual([{ id: "T1-008", why: "applied_in_load" }]);
+    expect(change("RC-R-paaf-9-2019-DE").proposal).toMatchObject({ hs: ["0104", "010613"], countries: ["DE"] });
     const pt = change("RC-R-paaf-2241-2021-PT");
     expect(pt.proposal).toMatchObject({ action: "ban", body: "kgac", issuer: "paaf", countries: ["PT"], hs: ["0105", "040711", "040719"] });
     expect(pt.proposal!.conditions).toBeUndefined();

@@ -30,7 +30,7 @@ export type CircularReading = {
    * is, its kind, the regions it covers, the goods it leaves out and the codes they can be under, its conditions */
   issuer?: string; instrument?: string; regions?: Bi[]; except?: Bi; exceptOn?: string[]; conditions?: Bi;
   /** what the reviewer has to give: what Sila couldn't read */
-  missing: ("action" | "body" | "ref" | "issued" | "product" | "hazard" | "hs" | "lifts")[];
+  missing: ("action" | "body" | "ref" | "issued" | "product" | "hazard" | "hs" | "lifts" | "countries")[];
 };
 
 /** The words that say what a circular orders. A lift is looked for first: "lifting the ban" names a ban too. */
