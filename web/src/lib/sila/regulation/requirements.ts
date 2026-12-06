@@ -129,6 +129,11 @@ export const REQUIREMENTS: Requirement[] = [
     { unmet: { what: b("Not admitted", "لا تُقبل"), cite: ccl("24") } }),
   R("gcc-origin", "kgac", { origin: "gcc" }, "origin", b("Goods of national origin of a GCC State are exempt from duty. A manufactured product counts as national when the value added in the GCC is at least 40% of its final value and GCC citizens own at least 51% of the producing plant, and it comes with a certificate of origin authenticated by the producing State's competent government agency", "تُعفى منتجات دول المجلس الوطنية من الرسوم، ويُعد المنتج المصنع وطنياً إذا لم تقل القيمة المضافة في دول المجلس عن 40% من قيمته النهائية ولم تقل حصة مواطني دول المجلس في ملكية المصنع المنتج عن 51%، وكان مصحوباً بشهادة منشأ مصدقة من الجهة الحكومية المختصة في الدولة المنتجة"),
     "with-documents", [...cite("gcc-uea-1981", "1", "2", "3"), ...ccl("25")], "text", { doc: "COO", by: "exporter", unmet: { what: b("The goods pay the common external tariff's duty", "تخضع البضاعة للرسوم الجمركية للتعرفة الموحدة"), cite: tariff } }),
+  // the UN's ban on Somali charcoal, whether or not it originated there (audit EAA-04): named on the file for the broker
+  // and customs, which apply it; Sila decides nothing
+  R("unsc-somali-charcoal", "kgac", { all: [{ hs: ["4402"] }, { any: [{ country: ["SO"] }, { shippedFrom: ["SO"] }] }] }, "prohibition",
+    b("Charcoal from Somalia may not be imported, whether or not it originated there: every UN Member State prevents its direct or indirect import", "لا يجوز استيراد الفحم من الصومال، سواء كان منشؤه الصومال أم لا: تمنع جميع الدول الأعضاء في الأمم المتحدة استيراده بصورة مباشرة أو غير مباشرة"),
+    "before-import", [...cite("unsc-2036-2012", "22"), ...cite("unsc-2776-2025", "14")], "text"),
   R("boycott", "kgac", { country: ["IL"] }, "prohibition", b("Goods of Israeli origin may not be imported into Kuwait", "لا يجوز استيراد بضائع منشؤها إسرائيل إلى الكويت"), "before-import", cite("kw-law-21-1964"), "secondary",
     { unmet: { what: b("Not admitted", "لا تُقبل"), cite: cite("kw-law-21-1964") } }),
   R("free-zone", "kgac", { origin: "gcc" }, "origin", b("Goods taken out of a free zone are treated as foreign goods, even when made there", "تعامل البضائع الخارجة من المناطق الحرة معاملة البضائع الأجنبية، ولو صنعت فيها"), "with-documents", ccl("85", "88"), "text"),

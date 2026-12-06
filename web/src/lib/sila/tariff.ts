@@ -969,6 +969,19 @@ export function setRates(kwd: Record<string, number>, asOf?: { date: string; sou
 const table = () => (fxAsOf || !fabricating() ? KWD : { ...DEMO_RATES, ...KWD });
 /** The day and source of the rates in use; none while there is no table (the demo's round figures aside). */
 export const ratesAsOf = () => fxAsOf;
+/** The rate table a declaration was approved or filed at, kept on it: its sheet converts as on that day, whatever table
+ * is newest when it is read (audit DAT-06; customs converts at the rate of the day the declaration is registered). */
+export type KeptRates = { kwd: Record<string, number>; date: string; source: string };
+/** The table in use, to keep; none without the bank's table (nothing is kept from the demo's round figures). */
+export const keepRates = (): KeptRates | undefined =>
+  fxAsOf ? { kwd: Object.fromEntries(Object.entries(KWD).filter(([c]) => c !== HOME.currency.code)), date: fxAsOf.date, source: fxAsOf.source } : undefined;
+/** Work out something at a kept table (the one in use where none was kept), then put the one in use back. */
+export function atRates<T>(r: KeptRates | undefined, fn: () => T): T {
+  if (!r) return fn();
+  const was = { KWD, fxAsOf };
+  KWD = { ...r.kwd, [HOME.currency.code]: 1 }; fxAsOf = { date: r.date, source: r.source };
+  try { return fn(); } finally { KWD = was.KWD; fxAsOf = was.fxAsOf; }
+}
 /** Whether there is a rate for a currency: nothing is estimated or compared at a guessed one. */
 export const hasRate = (currency?: string) => !!currency && table()[currency.trim().toUpperCase()] !== undefined;
 /** An amount in dinars; NaN in a currency without a rate. */
@@ -990,20 +1003,26 @@ export const currencies = () => { const all = Object.keys(table()); return [...n
 export const POSTPONED: Record<string, string> = {
   "240412110000": "kgac-instr-101-2022", "240412120000": "kgac-instr-101-2022", "240412210000": "kgac-instr-101-2022", "240412220000": "kgac-instr-101-2022",
 };
-export function dutyLine(l: Line, s: Pick<Shipment, "currency">, exempt = false, who?: Who) {
+// `uplift`: the freight and insurance the price leaves out (dutyEstimate), applied before the duty is rounded to the fils,
+// once (audit DAT-14)
+export function dutyLine(l: Line, s: Pick<Shipment, "currency">, exempt = false, who?: Who, unmet = false, uplift = 1) {
   const t = lineOf(l.hs);
-  const gcc = GCC.includes(l.origin), arab = GAFTA.includes(l.origin), free = gcc || arab;
+  const gcc = GCC.includes(l.origin), arab = GAFTA.includes(l.origin), free = (gcc || arab) && !unmet;
   // goods of GCC origin are duty-free under the customs union, and of Arab origin under GAFTA with its certificate;
+  // a duty-free claim the file's certificate doesn't bear out (`unmet`, engine.ts originClaim) is estimated at the
+  // tariff's rate, as customs would charge it (GCC Common Customs Law Art. 85; audit ASG-05);
   // a specific duty, or a rate customs has postponed, is estimated at the general 5%
   const postponed = !free && !exempt && l.hs ? POSTPONED[l.hs] : undefined;
   const rate = free || exempt ? 0 : postponed ? 5 : t?.rate ?? 5;
   // an anti-dumping duty in force on the line's code and origin, on the same value, on top of the tariff's
-  // (regulation/antidumping.ts): whether an exemption covers it too is customs' to decide, so it stays in the estimate
-  const ad = who && !free ? antiDumping(l.hs, l.origin, who.names, who.day) : undefined;
+  // (regulation/antidumping.ts): whether an exemption covers it too is customs' to decide, so it stays in the estimate.
+  // Goods of GCC origin are inside the customs union the measures protect; goods of Arab origin are not exempt from them
+  // by GAFTA's preference, certificate or not (the GCC's common anti-dumping law has no such exemption: audit EAA-07)
+  const ad = who && !gcc ? antiDumping(l.hs, l.origin, who.names, who.day, who.from) : undefined;
   return {
     tariff: t, gcc, arab, free, rate, exempt: exempt && !free, specific: !free && !exempt && !!t && t.rate === null, postponed,
     agencies: agencyNames(t?.agencies ?? []), prohibited: t ? barredBy(t) : [], antiDumping: ad,
-    kwd: Math.round(toKwd(l.value, l.currency ?? s.currency) * (rate + (ad?.rate ?? 0)) * 10) / 1000,
+    kwd: Math.round(toKwd(l.value, l.currency ?? s.currency) * uplift * (rate + (ad?.rate ?? 0)) * 10) / 1000,
   };
 }
 /** A postponed rate, in words: what the tariff says, that customs put it off, and what Sila estimates meanwhile. */
@@ -1012,7 +1031,8 @@ export function postponedSaid(law: string, rate?: number | null): Bi {
   return renderBi(msg("tariff.postponed", { rate: { code: String(rate ?? 100) }, by: { text: by } }));
 }
 /** Who made or sold the goods (the certificate of origin's producer, then the exporter) and the day, for the anti-dumping duties. */
-export type Who = { names: string[]; day: string };
+/** Who made or sold a line's goods, the day, and the country the goods are shipped from where not their origin. */
+export type Who = { names: string[]; day: string; from?: string };
 
 /**
  * The duty on all the lines, as an estimate on the invoice value, in the invoice's currency (`s.currency`: pass the
@@ -1021,9 +1041,10 @@ export type Who = { names: string[]; day: string };
  * `exempt`: the codes PAI's industrial exemption for the shipment covers.
  * `who`: who made or sold the goods, and the day, for an anti-dumping duty in force (without it, none is added); each
  * line's own where the file's suppliers differ (filing.ts makers).
+ * `unmet`: the file's duty-free origin claim fails (filing.ts gccClaimUnmet): its lines are estimated at the tariff's rate.
  */
-export function dutyEstimate(lines: Line[], s: Pick<Shipment, "currency">, uplift = 1, exempt: string[] = [], who?: Who | ((l: Line, at: number) => Who)) {
-  const each = lines.map((l, i) => { const x = dutyLine(l, s, exempt.some((c) => !!l.hs && l.hs.startsWith(c)), typeof who === "function" ? who(l, i) : who); return uplift === 1 ? x : { ...x, kwd: Math.round(x.kwd * uplift * 1000) / 1000 }; });
+export function dutyEstimate(lines: Line[], s: Pick<Shipment, "currency">, uplift = 1, exempt: string[] = [], who?: Who | ((l: Line, at: number) => Who), unmet = false) {
+  const each = lines.map((l, i) => dutyLine(l, s, exempt.some((c) => !!l.hs && l.hs.startsWith(c)), typeof who === "function" ? who(l, i) : who, unmet, uplift));
   return { kwd: Math.round(each.reduce((a, x) => a + x.kwd, 0) * 1000) / 1000, unknown: each.filter((x) => !x.tariff).length, each, rated: lines.every((l) => hasRate(l.currency ?? s.currency)) && hasRate(s.currency) };
 }
 

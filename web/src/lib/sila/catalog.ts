@@ -321,6 +321,27 @@ export const POSTS: Record<string, { name: Bi; customs: Bi; mode: Mode; pilot: b
   salmi: { name: b("Salmi border", "منفذ السالمي"), customs: b("Customs at Salmi border", "جمارك منفذ السالمي"), mode: "land", pilot: false, faces: "SA" },
   abdali: { name: b("Abdali border", "منفذ العبدلي"), customs: b("Customs at Abdali border", "جمارك منفذ العبدلي"), mode: "land", pilot: false, faces: "IQ" },
 };
+/** Whether goods by road from `from` can come in at `post` (a land border takes the trucks from the neighbour it faces):
+ * a truck from the other GCC States (the UAE, Qatar, Oman, Bahrain) reaches Kuwait through Saudi Arabia, so at Nuwaiseeb
+ * or Salmi, never at Abdali on the Iraqi border (audit ASG-08); one from elsewhere, at the border facing its country if
+ * Kuwait has one. */
+export function postTakes(post: (typeof POSTS)[string], from: string): boolean {
+  const via = GCC.includes(from) && from !== "KW" ? "SA" : from;
+  return !post.faces || !Object.values(POSTS).some((x) => x.faces === via) || post.faces === via;
+}
+// (the words a place's name carries beside its own: "Shuaiba", "SHUAIBA PORT, KUWAIT" and "ميناء الشعيبة" are one port)
+const PLACE_NOISE = /\b(?:port|airport|international|intl|border|post|crossing|terminal|state|of|the|kuwait)\b|ميناء|مطار|منفذ|الدولي|دولة|الكويت|[^\p{L}]/giu;
+const placeWord = (x: string) => x.normalize("NFKC").toLowerCase().replace(PLACE_NOISE, "");
+/** The post a transport document names as where the goods come in, picked or typed (audit DCT-04): by its code, its
+ * name, or its own word in either language ("Shuaiba"); none for a place that isn't one of them. */
+export function postNamed(name?: string, code?: string): string | undefined {
+  const byCode = code ? Object.keys(POSTS).find((k) => POSTS[k].locode === code) : undefined;
+  if (byCode || !name?.trim()) return byCode;
+  const w = placeWord(name);
+  // (Kuwait's one airport, whose name is all such words)
+  if (!w) return /airport|مطار/i.test(name) ? Object.keys(POSTS).find((k) => POSTS[k].mode === "air") : undefined;
+  return Object.keys(POSTS).find((k) => [POSTS[k].name.en, POSTS[k].name.ar].some((n) => { const p = placeWord(n); return !!p && p === w; }));
+}
 /** Customs at a post, as every party, list and sentence names it: "Customs at Nuwaiseeb border", "جمارك منفذ النويصيب".
  *  One name per party (manual run 6, M95: "Customs (Nuwaiseeb border)" in the lead over "Customs at Nuwaiseeb border"
  *  in the switch below it, from three namers). */

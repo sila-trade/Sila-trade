@@ -38,10 +38,10 @@ describe("a document sent to the server is held to its form's rule", () => {
 
   it("refuses a bill of lading that names no consignee, and a line with no code, on an added document too", () => {
     const id = COMMANDS.createShipment(st, imp, { ...OPEN, share: false }) as string;
-    const bl = refusal(() => COMMANDS.addDocument(st, imp, id, "BL", PDF, { number: "BL-1" }));
+    const bl = refusal(() => COMMANDS.addDocument(st, imp, id, "BL", PDF, { number: "BL-1", date: "2026-09-28", pol: "Ningbo", polCode: "CNNGB", packages: 40, grossKg: 1200 }));
     expect(bl?.code).toBe("incomplete");
     expect(bl?.message).toBe("Pick the consignee the document names.");
-    const pl = refusal(() => COMMANDS.addDocument(st, imp, id, "PL", PDF, { number: "PL-1", lines: [{ desc: { en: "", ar: "" }, hs: "", qty: 1, unit: "pcs", unitPrice: 0, value: 0, netKg: 0, grossKg: 10, packages: 1, origin: "" }] }));
+    const pl = refusal(() => COMMANDS.addDocument(st, imp, id, "PL", PDF, { number: "PL-1", date: "2026-09-28", lines: [{ desc: { en: "", ar: "" }, hs: "", qty: 1, unit: "pcs", unitPrice: 0, value: 0, netKg: 0, grossKg: 10, packages: 1, origin: "" }] }));
     expect(pl?.code).toBe("incomplete");
     expect(pl?.message).toMatch(/^Line 1: a description/);
   });
@@ -49,10 +49,10 @@ describe("a document sent to the server is held to its form's rule", () => {
   it("refuses a line whose gross weight is below its net weight, on any document that gives both (manual run E1 again)", () => {
     const id = COMMANDS.createShipment(st, imp, { ...OPEN, share: false }) as string;
     const line = (net: number, gross: number) => ({ desc: { en: "Floor tiles", ar: "بلاط أرضيات" }, hs: "", qty: 1, unit: "pcs", unitPrice: 0, value: 0, netKg: net, grossKg: gross, packages: 24, origin: "" });
-    const pl = refusal(() => COMMANDS.addDocument(st, imp, id, "PL", PDF, { number: "PL-1", lines: [line(9600, 9984), line(14400, 13976)] }));
+    const pl = refusal(() => COMMANDS.addDocument(st, imp, id, "PL", PDF, { number: "PL-1", date: "2026-09-28", lines: [line(9600, 9984), line(14400, 13976)] }));
     expect(pl?.code).toBe("incomplete");
     expect(pl?.message).toMatch(/^Line 2: the gross weight is less than the net weight/);
-    expect(refusal(() => COMMANDS.addDocument(st, imp, id, "PL", PDF, { number: "PL-1", lines: [line(9600, 9984), line(14400, 14976)] }))).toBeUndefined();
+    expect(refusal(() => COMMANDS.addDocument(st, imp, id, "PL", PDF, { number: "PL-1", date: "2026-09-28", lines: [line(9600, 9984), line(14400, 14976)] }))).toBeUndefined();
   });
 
   it("isn't held where Sila makes the documents up (the demo), which fills no form", () => {

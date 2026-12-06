@@ -5,6 +5,7 @@ import { askedOnly, askersOf, inReleaseOrder, nameGoods, nameItems, partiesOf, s
 import { askedBrief, seesDoc, seesGovSide, viewFor } from "@core/view";
 import { carries, lookupKey, registered } from "@core/lookup";
 import { VERSION } from "@core/seed";
+import type { Bi } from "../../../web/src/lib/i18n";
 import type { Doc, KybAlert, Org, Person, Shipment, State, Ws } from "@core/types";
 import { snapshot, type Q } from "../db/q";
 import { benchmarkStatesFor, benchmarksFor } from "../reference/comtrade";
@@ -152,6 +153,20 @@ export async function lookupFiles(pool: Pool, v: Viewer, q: string): Promise<str
   return st.shipments.filter((s) => carries(st, s, k) || s.docs.some((id) => docs.has(id))).map((s) => s.id);
 }
 
+/** The files customs had and their importer withdrew access to: number, post and day, nothing else of the file. */
+async function noAccessFiles(q: Q): Promise<NonNullable<State["noAccess"]>> {
+  // (never the file's data but its customs side's day of withdrawal: the companies' names come from their own records)
+  const { rows: r } = await q.query<{ id: string; post: string; eta: Date | null; at: string | null; importer: Bi | null; exporter: Bi | null; broker: Bi | null }>(
+    `select s.id, s.post, s.eta, s.data->'customs'->>'withdrawnAt' as at,
+       coalesce(i.data->'short', i.data->'name') as importer, coalesce(e.data->'short', e.data->'name') as exporter, coalesce(b.data->'short', b.data->'name') as broker
+     from shipments s left join orgs i on i.id = s.importer left join orgs e on e.id = s.exporter left join orgs b on b.id = s.broker
+     where not s.shared and not s.cancelled and s.decl_state not in ${DECLARED}
+       and (s.data->'customs'->>'withdrawnAt' is not null or (s.eta is not null and s.eta > now() - interval '1 day' and s.eta < now() + interval '60 days'))
+     order by s.eta nulls last, s.id limit 300`);
+  return r.map((x) => ({ id: x.id, post: x.post, ...(x.eta ? { eta: new Date(x.eta).toISOString() } : {}), ...(x.importer ? { importer: x.importer } : {}),
+    ...(x.exporter ? { exporter: x.exporter } : {}), ...(x.broker ? { broker: x.broker } : {}), ...(x.at ? { withdrawnAt: x.at } : {}) }));
+}
+
 /** Which integrity briefs a viewer may read, as a where clause and its parameters (none: null). */
 export async function briefsSeen(q: Q, v: Viewer): Promise<[string, unknown[]] | null> {
   if (v.kind !== "seat") return null;
@@ -210,6 +225,10 @@ async function project(q: Q, v: Viewer, reach: Reach = {}): Promise<State> {
   // each month's integrity brief: the post's head's (the head of the pre-arrival desk: every post's), and Sila's
   const briefs = await briefsSeen(q, v);
   if (briefs) st.briefs = await rows(q, "briefs", briefs[0], briefs[1], "order by id desc");
+  // customs: the files that reached it whose importer withdrew access since, by number, post and day alone, never the
+  // file (audit PRC-02, the owner, 5 December: "Access withdrawn" and nothing more); read whole on every read, a change's
+  // too, so the screen's merge keeps the list as a whole read has it
+  if (v.kind === "seat" && v.ws === "customs") st.noAccess = await noAccessFiles(q);
   if (admin) {
     st.regChanges = await rows(q, "reg_changes", "true", [], "order by at desc limit 500");
     st.regulation = await regulationState(q);
@@ -233,6 +252,8 @@ async function project(q: Q, v: Viewer, reach: Reach = {}): Promise<State> {
     st.messages = await recent("messages", MESSAGES, [v.org, v.person]);
     // the e-mails Sila sent this company; what it sent another company (a request, a message's copy) is theirs alone
     st.mails = admin ? await recent("mails", "true", []) : await recent("mails", "to_org = $1", [v.org]);
+    // (Sila's staff see that a company's e-mail went, never the link in it: SEC-03)
+    if (admin) st.mails = st.mails.map((m) => (m.to === v.org || !m.token ? m : { ...m, token: undefined }));
     st.audit = admin ? await recent("audit", "true", [])
       : v.ws === "customs" ? await recent("audit", "ws = 'customs' and ($1::text is null or post = $1)", [v.post ?? null])
         : await recent("audit", "org = $1", [v.org]);
@@ -318,8 +339,10 @@ async function project(q: Q, v: Viewer, reach: Reach = {}): Promise<State> {
     const names = people.filter((p) => p.org === v.org).map((p) => `${p.name.en} (`);
     st.audit = st.audit.filter((e) => !e.who.en.includes(" (") || names.some((x) => e.who.en.startsWith(x)));
   }
-  // a request link is between the company that sent it and the one it is for: nobody else on the file holds it
-  st.requests = st.requests.map((r) => (admin || r.from === v.org || r.to === v.org ? r : { ...r, token: "" }));
+  // a request link is between the company that sent it and the one it is for: nobody else on the file holds it, Sila's
+  // staff neither (they support a party from the desk preview and the history, never by acting through its link: audit
+  // SEC-03)
+  st.requests = st.requests.map((r) => (r.from === v.org || r.to === v.org ? r : { ...r, token: "" }));
   // UN Comtrade's benchmarks for the products and origins on the goods lines in view, and each product from every country:
   // customs' alone, so a trader never sees the reference prices its values are compared with
   const keys = new Set<string>();

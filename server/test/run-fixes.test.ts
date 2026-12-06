@@ -926,7 +926,9 @@ describe("the file's code a document's line takes, one rule for the form and the
     const form = fs.readFileSync(path.join(import.meta.dirname, "../../web/src/components/sila/entry.tsx"), "utf8");
     const server = fs.readFileSync(path.join(import.meta.dirname, "../../web/src/lib/sila/actions.ts"), "utf8");
     expect(form).toMatch(/fileCodeAt\(fileCodes, codes, i, l\.hs\)/);
-    expect(server).toMatch(/fileCodeAt\(fileCodes, codes, i, l\.hs\)/);
+    // (the server's line is the file's line it answers, matched by code and goods for any document but the invoice:
+    // audit DCT-01)
+    expect(server).toMatch(/fileCodeAt\(fileCodes, codes, k, l\.hs\)/);
   });
 });
 

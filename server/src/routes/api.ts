@@ -1,4 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
+import { staffWith } from "../http/staff";
 import fs from "node:fs";
 import path from "node:path";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
@@ -122,8 +123,7 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
 
   // the customs and agency desks Sila's admin may view as their people, read-only (http/caller.ts, previewOf)
   route("GET", "/api/preview/desks", async (req) => {
-    const w = await who(pool, config, req);
-    if (w.kind !== "seat" || w.viewer.kind !== "seat" || w.viewer.ws !== "admin") throw new HttpError(403, "sila_admins_only");
+    staffWith(await who(pool, config, req), ["preview"], "sila_admins_only");
     const rows = (await pool.query<{ p: Person; o: Org }>(
       `select p.data as p, o.data as o from people p join orgs o on o.id = p.org
         where not p."left" and o.data->>'kind' in ('customs', 'agency') order by o.id, p.id`)).rows;
@@ -136,8 +136,7 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
   // Sila's admin takes companies out for good, test companies made up on a deployment with real ones
   // (ops/remove-companies.ts): `preview` says what would go and changes nothing
   route("POST", "/api/admin/companies/remove", async (req) => {
-    const w = await who(pool, config, req, { write: true });
-    if (w.kind !== "seat" || w.viewer.kind !== "seat" || w.viewer.ws !== "admin") throw new HttpError(403, "sila_admins_only");
+    const w = staffWith(await who(pool, config, req, { write: true }), ["remove"], "sila_admins_only");
     const b = z.object({ orgs: z.array(z.string().max(60)).min(1).max(100), preview: z.boolean() }).strict().safeParse(req.body);
     if (!b.success) throw new HttpError(422, "invalid");
     const r = await removeCompanies(pool, config, { orgs: b.data.orgs, by: w.caller.actor, preview: b.data.preview || undefined });
@@ -155,8 +154,7 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
   // Sila's admin deletes someone's account at their request (auth/account-deletion.ts): every seat the account holds,
   // or the one seat of someone invited who never signed in
   route("POST", "/api/admin/people/delete", async (req) => {
-    const w = await who(pool, config, req, { write: true });
-    if (w.kind !== "seat" || w.viewer.kind !== "seat" || w.viewer.ws !== "admin" || w.caller.kind !== "seat") throw new HttpError(403, "sila_admins_only");
+    const w = staffWith(await who(pool, config, req, { write: true }), ["accounts"], "sila_admins_only");
     const b = z.object({ person: z.string().max(60), reason: z.string().trim().min(1).max(500) }).strict().safeParse(req.body);
     if (!b.success) throw new HttpError(422, "invalid");
     const p = (await pool.query<{ user_id: string | null }>(`select user_id from people where id = $1 and not "left"`, [b.data.person])).rows[0];
@@ -170,8 +168,7 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
   // Sila's admin finds again the companies each company worked with on files since deleted or cleared
   // (ops/restore-partners.ts), each change recorded in the ledger: `preview` says what would be added and changes nothing
   route("POST", "/api/admin/partners/restore", async (req) => {
-    const w = await who(pool, config, req, { write: true });
-    if (w.kind !== "seat" || w.viewer.kind !== "seat" || w.viewer.ws !== "admin") throw new HttpError(403, "sila_admins_only");
+    const w = staffWith(await who(pool, config, req, { write: true }), ["partners"], "sila_admins_only");
     const b = z.object({ preview: z.boolean() }).strict().safeParse(req.body);
     if (!b.success) throw new HttpError(422, "invalid");
     const r = await restorePartners(pool, { by: w.caller.actor, preview: b.data.preview || undefined });
@@ -246,6 +243,8 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
     return { commands: catalogue };
   });
 
+  // (a command's body up to 4 MB: an invoice of thousands of lines, audit ARC-11; the hourly byte budget still holds
+  // each sender, LIMITS.commandBytes)
   route("POST", "/api/commands/:name", async (req) => {
     const w = await who(pool, config, req, { write: true });
     if (!(await hit(pool, LIMITS.commands(uploader(w))))) throw new HttpError(429, "too_many_attempts");
@@ -278,7 +277,7 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
     // a consequential act goes only with the signature made for it, and that is made by its person in Sila
     if (isSigned(name) && w.kind === "seat" && w.key) throw new HttpError(403, "sign_in_sila", "An act that needs your signature is signed in Sila, not through an API key");
     if (isSigned(name) && !b.data.signature) throw new HttpError(428, "signature_required", "sign the act first");
-    const out = await execute(pool, w.caller, name, args, b.data.key, { publicUrl: config.PUBLIC_URL, signature: isSigned(name) ? b.data.signature : undefined, config });
+    const out = await execute(pool, w.caller, name, args, b.data.key, { publicUrl: config.PUBLIC_URL, signature: isSigned(name) ? b.data.signature : undefined, config, strictKey: true });
     // (a quiet change, something read or marked, goes to the reads kept, not to the screens)
     if (out.changed) bus.publish({ ...changeOf(out), ...(out.quiet ? { quiet: true } : {}) });
     // a supplier verified from a link changed only the link's file: Sila carries where it stands to its other files
@@ -290,7 +289,7 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
     // what changed may be a party Sila checks (named, invited, its papers or details given): its checks run now
     if (out.changed && !out.replay) bus.wakeChecks();
     return { result: out.result, changed: out.changed, replay: !!out.replay, refresh: out.changed ? await refreshFor(pool, w.viewer, changeOf(out)) : { none: true } };
-  });
+  }, { bodyLimit: 4 * 1024 * 1024 });
 
   // a company invited to register, its link for the inviter to pass on themselves (copied, or through the device's share
   // sheet): the same one-time invitation Sila e-mails, while it waits; whoever registers from it still confirms their own

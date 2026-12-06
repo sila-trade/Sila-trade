@@ -30,11 +30,13 @@ export const parseFilesKey = (s: string) => {
  * The key files are kept under: FILES_KEY, or one derived from APP_SECRET. A key used before (FILES_KEY_PREVIOUS) still
  * opens what it wrapped, until rewrapFiles has moved those files to the current one.
  */
-export function useFilesKey(c: { FILES_KEY?: string; FILES_KEY_PREVIOUS?: string; APP_SECRET: string }) {
-  const derived = Buffer.from(hkdfSync("sha256", Buffer.from(c.APP_SECRET), Buffer.alloc(0), Buffer.from("sila:files"), 32));
+export function useFilesKey(c: { FILES_KEY?: string; FILES_KEY_PREVIOUS?: string; APP_SECRET: string; APP_SECRET_PREVIOUS?: string }) {
+  const derive = (secret: string) => Buffer.from(hkdfSync("sha256", Buffer.from(secret), Buffer.alloc(0), Buffer.from("sila:files"), 32));
+  const derived = derive(c.APP_SECRET);
   current = kekOf(c.FILES_KEY ? parseFilesKey(c.FILES_KEY) : derived);
   known.clear();
-  for (const k of [current.key, derived, ...(c.FILES_KEY_PREVIOUS ? [parseFilesKey(c.FILES_KEY_PREVIOUS)] : [])]) known.set(kekOf(k).id, k);
+  // (and the one derived from the app's previous secret: files kept under it open, and rewrapFiles moves them)
+  for (const k of [current.key, derived, ...(c.FILES_KEY_PREVIOUS ? [parseFilesKey(c.FILES_KEY_PREVIOUS)] : []), ...(c.APP_SECRET_PREVIOUS ? [derive(c.APP_SECRET_PREVIOUS)] : [])]) known.set(kekOf(k).id, k);
 }
 
 const need = () => { if (!current) throw new Error("the files key isn't set (useFilesKey)"); return current; };
@@ -46,6 +48,9 @@ function newFileKey() {
   const body = Buffer.concat([c.update(dek), c.final()]);
   return { dek, wrapped: [k.id, iv.toString("base64url"), body.toString("base64url"), c.getAuthTag().toString("base64url")].join(".") };
 }
+
+/** Whether a file's key, as kept on its row, opens under the keys Sila holds (the start's check, ops/keys.ts). */
+export function opensFileKey(wrapped: string) { try { unwrap(wrapped); return true; } catch { return false; } }
 
 function unwrap(wrapped: string): Buffer {
   const [id, iv, body, tag] = wrapped.split(".");
@@ -180,15 +185,16 @@ export async function rewrapFiles(pool: Pool, n = 200) {
 
 /**
  * Uploads nobody ever named, two days on: a file becomes a document only through a command that names it, so one no
- * document holds and no command named is gone (Sila's own PDFs and what partner platforms sent are not uploads).
+ * document holds and no command named is gone (Sila's own PDFs and what partner platforms sent are not uploads). A
+ * command marks the files it names as it is logged (`named_at`, core/execute.ts), so this reads an index, never the
+ * whole command log once per file (audit ARC-12).
  */
 export async function sweepBlobs(pool: Pool) {
   await pool.query(`
     with gone as (
       select b.sha256 from blobs b
-       where b.created_by ~ '^(user|link):' and b.created_at < now() - interval '2 days'
+       where b.named_at is null and b.created_at < now() - interval '2 days' and b.created_by ~ '^(user|link):'
          and not exists (select 1 from docs d where d.blob = b.sha256 or d.data->'file'->>'sha256' = b.sha256)
-         and not exists (select 1 from commands c where c.status <> 'refused' and c.args::text like '%' || b.sha256 || '%')
        limit 200),
     c as (delete from blob_chunks where sha256 in (select sha256 from gone)),
     u as (delete from blob_uploads where sha256 in (select sha256 from gone))

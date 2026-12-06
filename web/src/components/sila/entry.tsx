@@ -5,7 +5,7 @@ import type { Entered } from "@/lib/sila/actions";
 import { APPROVED_BODIES } from "@/lib/sila/agency";
 import { BANK_TYPES, creditCallsUsual } from "@/lib/sila/bank";
 import { countriesBy, DOC, INCOTERMS, incotermOf, onList, PACKAGE_KINDS, POSTS, TRANSPORT_ITEMS, VEHICLES } from "@/lib/sila/catalog";
-import { awbSlip, codesAt, containerList, containerSlip, fileCodeAt } from "@/lib/sila/engine";
+import { awbSlip, codesAt, containerList, containerSlip, fileCodeAt, importerSide } from "@/lib/sila/engine";
 import { currencies, lineName, lineOf, tariffReady } from "@/lib/sila/tariff";
 import { type Bi, listIn } from "@/lib/i18n";
 import { type DocType, type Line, type Mode, type Shipment, type State } from "@/lib/sila/types";
@@ -27,6 +27,7 @@ import { isFoodBy } from "@/lib/sila/law";
 import { kindOf, asksLineCode, bareLine, blank, r2, entryMissing, SEA, AIR, COVERS_GOODS, weighsOnly, type Kind } from "@/lib/sila/entry-rules";
 import { ENTRY_UI } from "@/lib/sila/entry-ui";
 import { fieldId, shownRows, valueAt, type FieldCtx, type Row } from "@/lib/sila/doc-fields";
+import { NumberField } from "@/components/sila/number-field";
 export { startEntry, fromPrevious, entryProblem, fileCodes, entryMissing, entryOut } from "@/lib/sila/entry-rules";
 
 /**
@@ -129,7 +130,7 @@ function Fields({ type, value, onChange, s, st, doubt, filled, by, part }: { typ
         <input id={id} list="e-bodies" value={String(v ?? "")} onChange={(e) => put(r, e.target.value)} className={cx(field, d(r.key))} />
         <datalist id="e-bodies">{APPROVED_BODIES.map((x) => <option key={x} value={x} />)}</datalist></>);
       case "number": return wrap(r, <>{head(r, id)}
-        <input id={id} type="number" min={0} step="any" value={v === undefined || v === null ? "" : String(v)} onChange={(e) => put(r, e.target.value === "" ? undefined : Number(e.target.value))} className={cx(field, "ltr", d(r.key))} /></>);
+        <NumberField id={id} value={v as number | undefined} onValue={(n) => put(r, n)} className={cx(field, "ltr", d(r.key))} /></>);
       case "date": return wrap(r, <>{head(r, id)}
         <input id={id} type="date" value={String(v ?? "").slice(0, 10)} onChange={(e) => put(r, e.target.value)} className={cx(field, "ltr", d(r.key))} /></>);
       case "list": return wrap(r, <>{head(r, id)}
@@ -226,7 +227,8 @@ function Fields({ type, value, onChange, s, st, doubt, filled, by, part }: { typ
         codes={codesAt(st, s, type, part)} fileCodes={s?.lines.map((l) => l.hs) ?? []} foodGoods={!!s?.lines.some((l) => isFoodBy(lineOf(l.hs)?.agencies ?? []))} />}
       {/* (the marks printed on the packages: with each line's packages and weights the invoice stands for the packing list) */}
       {at("after").map((r) => <div key={r.key} className="mt-3">{draw(r)}</div>)}
-      {type === "INV" && s && <StandsIn value={value} s={s} st={st} />}
+      {/* (an invoice the importer or its broker adds for its supplier certifies no origin: engine.ts certifiesOrigin) */}
+      {type === "INV" && s && <StandsIn value={value} s={s} st={st} signed={!importerSide(s, by)} />}
     </div>
   );
 }
@@ -251,7 +253,7 @@ function LinesEditor({ kind, type, lines, onChange, origin, currency, codes, fil
   }));
   const numIn = (i: number, k: keyof Line, lab: string, step = "any") => (
     <div><label htmlFor={`l${i}-${k}`} className={label}>{lab}</label>
-      <input id={`l${i}-${k}`} type="number" min={0} step={step} value={(lines[i][k] as number) || ""} onChange={(e) => put(i, { [k]: e.target.value === "" ? 0 : Number(e.target.value) } as Partial<Line>)} className={cx(field, "ltr", mark(`lines.${i}.${k}`))} /><Check k={`lines.${i}.${k}`} /></div>
+      <NumberField id={`l${i}-${k}`} integer={step === "1"} value={(lines[i][k] as number) || ""} onValue={(n) => put(i, { [k]: n ?? 0 } as Partial<Line>)} className={cx(field, "ltr", mark(`lines.${i}.${k}`))} /><Check k={`lines.${i}.${k}`} /></div>
   );
   // a food line asks its batch and dates: by the file's code for it, or the document's, or else by the shipment's goods
   const food = (hs: string) => (hs ? isFoodBy(lineOf(hs)?.agencies ?? []) : foodGoods);
@@ -332,7 +334,7 @@ function LinesEditor({ kind, type, lines, onChange, origin, currency, codes, fil
               {/* a vehicle's year of manufacture: its tariff line and whether it may be imported turn on it */}
               {type === "INV" && !!code && onList(VEHICLES, code) && <div className="mt-3 max-w-xs">
                 <label htmlFor={`l${i}-year`} className={label}>{say(ENTRY_UI.yearOfManufacture)}{law.some((x) => x.key === `lines.${i}.year`) && <span className="text-bad"> *</span>}</label>
-                <input id={`l${i}-year`} type="number" inputMode="numeric" min={1900} max={2100} step={1} value={l.year ?? ""} onChange={(e) => put(i, { year: e.target.value === "" ? undefined : Number(e.target.value) })} className={cx(field, "ltr", mark(`lines.${i}.year`))} /><Check k={`lines.${i}.year`} /></div>}
+                <NumberField id={`l${i}-year`} integer value={l.year ?? ""} onValue={(n) => put(i, { year: n })} className={cx(field, "ltr", mark(`lines.${i}.year`))} /><Check k={`lines.${i}.year`} /></div>}
             </li>
           );
         })}
@@ -346,9 +348,9 @@ function LinesEditor({ kind, type, lines, onChange, origin, currency, codes, fil
 }
 
 /** On the commercial invoice: the certificate of origin and the packing list it can stand in for (entry-words.ts standsInBlock). */
-function StandsIn({ value, s, st }: { value: Entered; s: Shipment; st: Pick<State, "docs"> }) {
+function StandsIn({ value, s, st, signed }: { value: Entered; s: Shipment; st: Pick<State, "docs">; signed: boolean }) {
   const say = useSay();
-  const m = standsInBlock(st, s, value);
+  const m = standsInBlock(st, s, value, signed);
   if (!m) return null;
   return (
     <div className="mt-4 rounded-xl border border-line">

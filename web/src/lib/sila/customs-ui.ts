@@ -100,9 +100,14 @@ export const PACK_UI = {
 } as const;
 
 export const CUSTOMS_DESK_UI = {
+  accessWithdrawn: b("Access withdrawn", "سُحب الإذن بالاطلاع"),
   all: b("All", "الكل"),
   anyDate: b("Any date", "أي موعد"),
   arriving: b("Arriving", "الوصول"),
+  arrivingNoAccess: b("Arriving, no access", "تصل دون إذن بالاطلاع"),
+  brokerIs: b("Broker", "المخلّص"),
+  notGranted: b("Not granted", "لم يُمنح الإذن"),
+  noAccessNote: b("Customs sees only the file's number and the companies on it until the importer shares it.", "لا ترى الجمارك إلا رقم الملف والشركات التي عليه حتى يشاركه المستورد."),
   eMailMeEachMorning: b("E-mail me each morning how many files arrive soon, post by post", "بريد كل صباح بعدد الملفات التي تصل قريباً، مركزاً بمركز"),
   fileContainerOrBillNumber: b("File, container or bill number", "رقم ملف أو حاوية أو سند شحن"),
   files: b("Files", "الملفات"),

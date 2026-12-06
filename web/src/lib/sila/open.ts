@@ -1,4 +1,4 @@
-import { asksCorrected, CHECK, isDeclared, plainError } from "./engine";
+import { asksCorrected, CHECK, flaggedError, isDeclared, plainError } from "./engine";
 import { rowDocId, sentBack } from "./rows";
 import type { Check, Shipment, State } from "./types";
 
@@ -13,7 +13,8 @@ import type { Check, Shipment, State } from "./types";
 export type Flag = {
   check: Check;
   /**
-   * `error`: a plain error (engine.ts plainError), which holds the approval until it is put right. `price`: the invoice's
+   * `error`: a plain error: a full ban (engine.ts plainError) holds the approval until it is lifted; any other
+   * (engine.ts flaggedError) flags, said to the broker and recorded once approved over. `price`: the invoice's
    * prices against the proforma, the importer's to confirm or have corrected. `difference`: a document that differs from
    * the file where the importer (and its broker) says which is right: the invoice's origin, a code. `reference`: a
    * transport reference that fails its own check digit, its sender's to correct.
@@ -40,6 +41,7 @@ const awaitsCorrection = (s: Pick<Shipment, "checklist">, c: Check) => s.checkli
 export function flagsOnFile(st: Pick<State, "docs">, s: Pick<Shipment, "checks" | "checklist" | "importer" | "declaration">): Flag[] {
   const out: Flag[] = [];
   for (const c of s.checks) if (plainError(c)) out.push({ check: c, kind: "error", holds: true, settles: senderOf(s, c) ?? s.importer });
+  for (const c of s.checks) if (flaggedError(c)) out.push({ check: c, kind: "error", holds: false, settles: senderOf(s, c) ?? s.importer });
   // (a decision on a document back with its sender waits for the corrected version: awaitsCorrection)
   const open = s.checks.filter((c) => !awaitsCorrection(s, c));
   for (const c of open) if (c.key === CHECK.proforma && c.state === "warn") out.push({ check: c, kind: "price", holds: false, settles: s.importer });
@@ -52,6 +54,11 @@ export function flagsOnFile(st: Pick<State, "docs">, s: Pick<Shipment, "checks" 
   for (const c of open) if (c.key === CHECK.references && c.state === "warn") out.push({ check: c, kind: "reference", holds: false, settles: senderOf(s, c) ?? s.importer });
   return out;
 }
+
+/** The full ban on the file's goods that holds it, if one does (the first such finding): it holds the approval, the
+ * filing and the release mark alike until the body that imposed it lifts it (audit HRD-03). */
+export const banHolding = (st: Pick<State, "docs">, s: Pick<Shipment, "checks" | "checklist" | "importer" | "declaration">): Check | undefined =>
+  flagsOnFile(st, s).find((f) => f.holds)?.check;
 
 /** What a company settles of them. */
 export const flagsFor = (st: Pick<State, "docs">, s: Pick<Shipment, "checks" | "checklist" | "importer" | "declaration">, org: string) =>

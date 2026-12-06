@@ -121,7 +121,8 @@ day's jobs while nobody is in (`server/src/ops/idle.ts`).
 ## Watching it
 
 - `GET /api/health`: the server answers and reaches its database.
-- `GET /api/health/jobs`: 503 with the names of whatever is stuck (an uptime monitor asks this): the outbox, the ledger's
+- `GET /api/health/jobs`: 503 with how many checks are stuck (an uptime monitor asks this); their names only with
+  `Authorization: Bearer <MONITOR_TOKEN>`, as the stack's monitor sends. The checks: the outbox, the ledger's
   batches and anchors, each sanctions list, the exchange rates, each government source, the tariff's
   age, document rules that differ from the release.
 - `GET /api/ops`, signed in as Sila's admin: each of those checks with its detail.

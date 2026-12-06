@@ -402,8 +402,10 @@ export function againstTerms(st: Pick<State, "docs"> & Partial<Pick<State, "orgs
     : { label: b("Shipped in time", "الشحن في موعده"), ok: null, detail: renderBi(msg("bankRules.shipped.waiting", { latest: { date: k.latestShipment } })), docs: [] });
   // the bill's freight under terms where the seller pays the carriage: prepaid, as the invoice's terms have it; a bill
   // marked freight collect there conflicts with the invoice and the credit (UCP 600 Art. 14(d))
-  if (lc && k && tr && s.bl?.doc === tr.id && sellerCarries(s.incoterm)) {
-    const rule = incotermOf(s.incoterm).rule, collect = s.bl.freight === "collect";
+  // (a bill drafted in Sila says it on its form; an uploaded one as its sender stated it: audit DCT-03)
+  const freight = !tr ? undefined : s.bl?.doc === tr.id ? s.bl.freight : tr.freight;
+  if (lc && k && tr && freight && sellerCarries(s.incoterm)) {
+    const rule = incotermOf(s.incoterm).rule, collect = freight === "collect";
     rows.push({ label: b("Freight on the bill", "أجرة الشحن في سند الشحن"), ok: !collect,
       detail: collect ? renderBi(msg("bankRules.againstTerms.3", { rule: { code: `${rule}` } }))
         : renderBi(msg("bankRules.againstTerms.4", { rule: { code: `${rule}` } })), docs: [tr.id], credit: true });
@@ -462,19 +464,23 @@ export function againstTerms(st: Pick<State, "docs"> & Partial<Pick<State, "orgs
     const bank = st.orgs ? creditBank(st as Pick<State, "docs" | "orgs">, s) : undefined;
     const nm = (id?: string) => (id ? st.orgs?.[id]?.short : undefined);
     const bankName = nm(bank) ?? k.bank ?? b("the issuing bank", "البنك المصدر"), imp = nm(s.importer) ?? b("the applicant", "طالب فتح الاعتماد");
-    const order = orderBill(tr, s) && (tr.ebl ? tr.ebl.form === "to_order" : s.bl?.doc === tr.id ? s.bl.toOrder !== false : true);
+    // made out to order: an eBL's record says it, a bill drafted in Sila its form, an uploaded one what its sender stated
+    // (none assumed: audit DCT-03)
+    const order = !orderBill(tr, s) ? false : tr.ebl ? tr.ebl.form === "to_order" : s.bl?.doc === tr.id ? s.bl.toOrder !== false : tr.madeOut ? tr.madeOut === "to_order" : undefined;
+    const toOrder = k.consignee === "order_issuing_bank" || k.consignee === "order_shipper";
     const wanted = k.consignee === "order_issuing_bank" ? msg("bankRules.againstTerms.10", { bankName: { text: bankName } })
       : k.consignee === "issuing_bank" ? msg("bankRules.againstTerms.11", { bankName: { text: bankName } })
       : k.consignee === "order_shipper" ? msg("bankRules.againstTerms.orderShipper") : msg("bankRules.againstTerms.11", { bankName: { text: imp } });
     const want = fragment(wanted);
     const ok = !tr.consignee ? null : k.consignee === "applicant" ? tr.consignee === s.importer
-      : k.consignee === "order_shipper" ? tr.consignee === s.exporter && order
-      : !bank ? null : tr.consignee === bank && (k.consignee !== "order_issuing_bank" || order);
+      : k.consignee === "order_shipper" ? (tr.consignee !== s.exporter ? false : order ?? null)
+      : !bank ? null : tr.consignee !== bank ? false : k.consignee !== "order_issuing_bank" ? true : order ?? null;
     const named = nm(tr.consignee) ?? (tr.consignee ? b(tr.consignee, tr.consignee) : undefined);
     const has = named ? (order ? fragment(msg("bankRules.againstTerms.13", { named: { text: named } })) : fragment(msg("bankRules.againstTerms.11", { bankName: { text: named } }))) : undefined;
     rows.push({ label: b("Consignee the credit asks for", "المرسل إليه الذي يطلبه الاعتماد"), ok,
       detail: ok ? renderBi(msg("bankRules.againstTerms.15", { want: { msg: wanted }, ref: { code: `${k.ref}` } }))
         : ok === false ? renderBi(msg("bankRules.againstTerms.madeOut", { ref: { code: k.ref }, doc: { docType: tr.type }, want: { text: want }, has: { text: has ?? b("", "") } }), { s })
+        : toOrder && order === undefined && tr.consignee ? fragment(msg("bankRules.orderUnstated", { ref: { code: k.ref }, doc: { docType: tr.type }, want: { msg: wanted } }), { s })
         : !tr.consignee ? fragment(msg("bankRules.againstTerms.16", { ref: { code: `${k.ref}` }, doc: { docType: tr.type }, want: { msg: wanted } }), { s })
         : fragment(msg("bankRules.againstTerms.17", { ref: { code: `${k.ref}` }, doc: { docType: tr.type }, want: { msg: wanted } }), { s }), docs: [tr.id] });
   }

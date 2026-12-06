@@ -1,5 +1,6 @@
 import type { Lang } from "./i18n";
 import { HOME } from "./sila/home";
+import { latinDigits } from "./sila/paper-number";
 
 // Arabic UI with Western digits, as is common in Kuwaiti business software.
 const loc = (lang: Lang) => (HOME.locale[lang as "en" | "ar"]);
@@ -181,4 +182,14 @@ export function relDays(iso: string | undefined, lang: "en" | "ar", now: number)
  * takes no second stop */
 export function sentences(lines: string[]): string {
   return lines.map((x) => x.trim()).filter(Boolean).map((x) => (/[.!?؟。]$/.test(x) ? x : `${x}.`)).join(" ");
+}
+
+/** An amount as typed, in Western digits with a full stop for its decimals (audit DAT-12): Arabic-Indic and Persian
+ * digits read as 0-9, the Arabic decimal separator (٫) as the full stop, and thousands separators (٬, the comma, spaces)
+ * dropped. "١٣٬٦٠٠٫٥٠٠" reads "13600.500". */
+export const amountText = (typed: string) => latinDigits(typed.normalize("NFKC")).replace(/٫/g, ".").replace(/[٬,\s]/g, "");
+/** An amount as typed, as a number: none when empty or not a number. */
+export function parseAmount(typed: string): number | undefined {
+  const t = amountText(typed);
+  return /^-?(\d+\.?\d*|\.\d+)$/.test(t) ? Number(t) : undefined;
 }

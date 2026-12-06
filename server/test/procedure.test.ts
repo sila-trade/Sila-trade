@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Pool } from "pg";
 import { resetEnv, setEnv } from "@core/env";
@@ -44,7 +45,8 @@ const open = (bs: Blocker[]) => { expect(bs.every((b) => b.flag), JSON.stringify
 const file = async (): Promise<Shipment> => (await dbState(pool)).shipments.find((s) => s.id === FILE)!;
 const item = async (type: string) => (await file()).checklist.find((i) => i.type === type)!;
 const day = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString();
-const pdf = (n: string) => ({ name: `${n}.pdf`, size: 40_000, sha256: n.padEnd(64, "0").replace(/[^0-9a-f]/g, "a").slice(0, 64) });
+// each document its own file: a fingerprint of its name (two documents never share a PDF unless a test means them to)
+const pdf = (n: string) => ({ name: `${n}.pdf`, size: 40_000, sha256: createHash("sha256").update(n).digest("hex") });
 
 beforeAll(async () => {
   resetEnv();
@@ -101,12 +103,13 @@ describe("a food import by land, step by step", () => {
     await refused(supplier, "submitDocument", [FILE, (await item("INV")).key, pdf("inv"), null, null, {}], "no_number");
     await send("INV", { number: "NFI-INV-26-3301", date: day(0), currency: "SAR", incoterm: "DAP Kuwait", total: 76800,
       lines: [{ desc: { en: "UHT milk 1 L, full cream", ar: "حليب طويل الأجل 1 لتر كامل الدسم" }, hs: "040110910000", qty: 24000, unit: "L", unitPrice: 3.2, value: 76800, netKg: 24720, grossKg: 26400, packages: 2000, origin: "SA" }] });
-    await send("PL", { number: "NFI-PL-26-3301", packages: 2000, grossKg: 26400, netKg: 24720,
+    await send("PL", { date: day(0), number: "NFI-PL-26-3301", packages: 2000, grossKg: 26400, netKg: 24720,
       lines: [{ desc: { en: "UHT milk 1 L, full cream", ar: "حليب طويل الأجل 1 لتر كامل الدسم" }, hs: "", qty: 24000, unit: "L", unitPrice: 0, value: 0, netKg: 24720, grossKg: 26400, packages: 2000, origin: "", batch: "NFI-B-3301", expires: day(180) }] });
     await send("COO", { number: "GCC-SA-26-118830", form: "gcc", issuedIn: "SA", producer: "najd", issuingBody: "Ministry of Industry and Mineral Resources",
       lines: [{ desc: { en: "UHT milk 1 L, full cream", ar: "حليب طويل الأجل 1 لتر كامل الدسم" }, hs: "040110910000", qty: 24000, unit: "L", unitPrice: 0, value: 0, netKg: 0, grossKg: 0, packages: 0, origin: "SA" }] });
-    await send("HEALTH", { number: "SFDA-HC-26-77120", issuingBody: "Saudi Food and Drug Authority", date: day(0), verifyRef: "SFDA-77120-QK" });
-    if ((await file()).checklist.some((i) => i.type === "CMR" && i.owner === "najd")) await send("CMR", { number: "CMR-SA-26-4410", plate: "RUH 7731", date: day(1), consignee: "dhow", packages: 2000, grossKg: 26400 });
+    // (issued before the truck leaves, two days ago: the checks run again as the dates move, audit HRD-08)
+    await send("HEALTH", { number: "SFDA-HC-26-77120", issuingBody: "Saudi Food and Drug Authority", date: day(-2), verifyRef: "SFDA-77120-QK" });
+    if ((await file()).checklist.some((i) => i.type === "CMR" && i.owner === "najd")) await send("CMR", { number: "CMR-SA-26-4410", plate: "RUH 7731", date: day(1), pol: "Dammam", polCode: "SADMM", consignee: "dhow", packages: 2000, grossKg: 26400 });
     // the importer's papers, uploaded as files
     for (const [t, n] of [["CR", "CR 377519"], ["IL", "IL-2025-097311"], ["SIG", "KCCI-SA-2026-38810"]] as const)
       await run(IMP, "addPaper", [t, pdf(t.toLowerCase()), { number: n, validUntil: day(300) }]);

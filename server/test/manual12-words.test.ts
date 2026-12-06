@@ -28,6 +28,8 @@ import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 const AT = "2026-10-01T09:00:00.000Z";
 const imp = { org: "gulf", person: "p-fatima" };
 let st: State;
+/** the day the goods went on board, as the line states it at issue (audit DCT-09) */
+const loadedOn = (id: string) => { const s = st.shipments.find((x) => x.id === id)!; return s.bl?.onBoard || s.etd; };
 const file = (id: string) => st.shipments.find((s) => s.id === id)!;
 const actor = (org: string) => ({ org, person: Object.values(st.people).find((p) => p.org === org && !p.left)!.id });
 const item = (id: string, t: string) => file(id).checklist.find((i) => i.type === t)!;
@@ -105,7 +107,7 @@ describe("the eBL held: its holder reads \"you\", its charges are the line's own
       goods: [{ desc: "Water heaters", packages: 1200, kind: "cartons", grossKg: 24000, cbm: 60, hs: "851610" }], containers: [{ no: "TCLU1234568", seal: "S1" }] } as never);
     COMMANDS.sendBlForCheck(st, line, id);
     COMMANDS.answerBl(st, sup, id, true);
-    COMMANDS.issueBl(st, line, id, "ebl", true, "gma");
+    COMMANDS.issueBl(st, line, id, "ebl", true, "gma", loadedOn(id));
     const e = st.docs[file(id).bl!.doc!];
     COMMANDS.transferEbl(st, sup, id, e.id, "gulf", "", "", true);
     const held = (org: string) => submitBlockers(st, file(id), actor(org), item(id, "DO")).find((x) => x.code === "ebl_not_surrendered")?.reason.en;
@@ -805,13 +807,15 @@ describe("a transport document naming another port of entry than the file's goes
     expect([it.state, it.doc]).toEqual(["checked", undefined]);
     expect(forwarderSendsLine(v, s, it).en).toBe("Sent by Harbourline Multimodal Logistics Co., Ltd.");
   });
-  it("a sea bill discharging at the file's port by its code passes; a place none of the posts makes no check", () => {
+  it("a sea bill discharging at the file's port by its code passes; a place none of the posts is said (audit DCT-04)", () => {
     const id = open({ etd: "2026-09-28", eta: "2026-10-20" });
     send(id, "BL", { number: "SWB-1", date: "2026-09-30", pod: "Shuwaikh Port", podCode: "KWSWK" });
     expect(file(id).checks.find((c) => c.key === "place")?.state).toBe("pass");
     const other = open({ etd: "2026-09-28", eta: "2026-10-20" });
     send(other, "BL", { number: "SWB-2", date: "2026-09-30", pod: "Dammam" });
-    expect(file(other).checks.find((c) => c.key === "place")).toBeUndefined();
+    // (a sea bill on a file arriving by sea: a place none of Kuwait's posts is said, for its sender to check; only the sea
+    // leg of a multimodal bill ends at such a port, audit DCT-04)
+    expect(file(other).checks.find((c) => c.key === "place")?.state).toBe("warn");
   });
 });
 

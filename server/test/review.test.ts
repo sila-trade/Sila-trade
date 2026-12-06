@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { addPaper, registerCompany, screened } from "@core/actions";
 import { resetEnv } from "@core/env";
-import { reviewOf, reviewSummary } from "@core/review";
+import { registrationNumberOk, reviewOf, reviewSummary } from "@core/review";
 import type { State } from "@core/types";
 import { installServerEnv } from "../src/core/env";
 import { scenarioState } from "../src/core/fixtures";
@@ -42,6 +42,23 @@ describe("Sila's review of a brokerage's registration", () => {
   it("says when another company on Sila holds the same registration or licence", () => {
     const { org } = registerCompany(st, null, { ...brokerage, name: "Fahaheel Clearing Again", email: "x@fahaheel2.example", person: { ...brokerage.person, email: "y@fahaheel2.example" } });
     expect(states(st, org).unique).toBe("high");
+  });
+
+  it("finds the same registration typed with Arabic-Indic digits and a register's label, and the same customs code (audit DAT-07)", () => {
+    const { org } = registerCompany(st, null, { ...brokerage, name: "Fahaheel Clearing Arabic", cr: "س.ت ٧٧١٠٢٠", licence: "CB-2026-990", email: "x@fahaheel3.example", person: { ...brokerage.person, email: "y@fahaheel3.example" } });
+    expect(states(st, org).unique).toBe("high");
+    expect(lines(st, org).find((c) => c.key === "unique")?.note.en).toBe("Commercial registration س.ت ٧٧١٠٢٠ is Fahaheel Clearing's on Sila");
+    // two importers under one customs code: the code their declarations are filed under
+    const trader = { kind: "trading" as const, name: "Jahra Foodstuff Trading", cr: "CR 66120", city: "Jahra", email: "office@jahra-food.example", licence: "IL-2026-4410", customsCode: "KW-445120", person: { name: "Hessa Al-Mutairi", role: "Manager", email: "hessa@jahra-food.example" } };
+    registerCompany(st, null, trader);
+    const second = registerCompany(st, null, { ...trader, name: "Salmiya Fine Foods", cr: "CR 99001", licence: "IL-2026-7781", customsCode: "kw ٤٤٥١٢٠", email: "office@salmiya-fine.example", person: { ...trader.person, email: "noor@salmiya-fine.example" } }).org;
+    expect(states(st, second).unique).toBe("high");
+    expect(lines(st, second).find((c) => c.key === "unique")?.note.en).toBe("Customs code kw ٤٤٥١٢٠ is Jahra Foodstuff Trading's on Sila");
+  });
+
+  it("takes as a registration number only what can be one: three letters or digits at least, one a digit", () => {
+    for (const ok of ["771020", "CR 771020", "س.ت ٧٧١٠٢٠", "CB-2026-771", "KW/445120"]) expect(registrationNumberOk(ok), ok).toBe(true);
+    for (const bad of ["", "-", "N/A", "none", "12", "CR", "٧٧"]) expect(registrationNumberOk(bad), bad).toBe(false);
   });
 
   it("passes the screening once it found nothing, and asks for a look at a possible match", () => {

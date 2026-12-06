@@ -1,6 +1,8 @@
 import { incotermOf, insuranceInPrice, sellerCarries, termsOf } from "./catalog";
 import { docOf, shippedInvoice } from "./engine";
-import { hasRate, toKwd } from "./tariff";
+import { atRates, hasRate, toKwd } from "./tariff";
+import { declRates } from "./stage";
+import { minorUnits } from "../format";
 import type { Doc, Shipment, State } from "./types";
 
 // The value customs charges duty on: the price on the supplier's invoice, plus what the price leaves out of the cost of
@@ -53,7 +55,7 @@ const round3 = (n: number) => Math.round(n * 1000) / 1000;
 const latest = (st: Pick<State, "docs"> & Partial<Pick<State, "papers">>, s: Shipment, type: Doc["type"]) =>
   docOf(st, s, type) ?? s.docs.map((id) => st.docs[id]).filter((d): d is Doc => d?.type === type).sort((a, b) => b.at.localeCompare(a.at))[0];
 
-export function customsValue(st: Pick<State, "docs"> & Partial<Pick<State, "papers">>, s: Shipment): CustomsValue {
+function customsValueNow(st: Pick<State, "docs"> & Partial<Pick<State, "papers">>, s: Shipment): CustomsValue {
   // (of an invoice shipped in partial shipments, the part this file carries: the goods imported are what customs values)
   const inv = shippedInvoice(st, s);
   const rule = incotermOf(inv?.incoterm).rule || incotermOf(s.incoterm).rule;
@@ -68,7 +70,8 @@ export function customsValue(st: Pick<State, "docs"> & Partial<Pick<State, "pape
   // invoices in more than one currency (each line keeps its own: docOf), each currency's sum converted at its own rate
   const sums = new Map<string, number>();
   if (inv && inv.total === undefined) for (const l of inv.lines ?? []) { const c = l.currency?.trim().toUpperCase() || cur(inv); sums.set(c, (sums.get(c) ?? 0) + (l.value || 0)); }
-  const byCurrency = sums.size > 1 ? [...sums].map(([currency, sum]) => ({ currency, amount: Math.round(sum * 100) / 100 })) : undefined;
+  // (each sum to its currency's own smallest unit: the fils of a dinar line are kept, audit DAT-14)
+  const byCurrency = sums.size > 1 ? [...sums].map(([currency, sum]) => ({ currency, amount: Math.round(sum * 10 ** minorUnits(currency)) / 10 ** minorUnits(currency) })) : undefined;
   const invoice = !inv ? undefined : byCurrency ? { kwd: round3(byCurrency.reduce((n, x) => n + kwdOf(x.amount, x.currency), 0)), amount, currency: cur(inv), doc: inv, byCurrency }
     : { kwd: kwdOf(amount, cur(inv)), amount, currency: cur(inv), doc: inv };
   const part = (included: boolean, d: Doc | undefined, figure: number | undefined, owed: boolean): ValuePart => {
@@ -102,3 +105,5 @@ export const valueRestsOn = (st: Pick<State, "docs"> & Partial<Pick<State, "pape
   const v = customsValue(st, s);
   return [v.freight.doc, v.insurance.doc].filter((d): d is Doc => !!d);
 };
+/** (at the rates kept on the declaration, once approved: audit DAT-06) */
+export const customsValue = (st: Pick<State, "docs"> & Partial<Pick<State, "papers">>, s: Shipment): CustomsValue => atRates(declRates(s), () => customsValueNow(st, s));

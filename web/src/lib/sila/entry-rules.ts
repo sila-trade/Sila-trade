@@ -114,12 +114,12 @@ export function fromPrevious(e: Entered, prev: Doc): Entered {
   // corrected lines, never carried over from the version it replaces
   const summed = kindOf(prev.type) === "invoice" || kindOf(prev.type) === "packing" ? ["total", "packages", "grossKg", "netKg"] : [];
   for (const k of ["number", "currency", "incoterm", "total", "packages", "grossKg", "netKg", "vessel", "voyage", "flight", "plate", "container", "issuedIn", "entitlement", "form", "lines",
-    "consignee", "covers", "legalised", "holder", "producer", "producerName", "verifyRef", "body", "gcc", "calls", "polCode", "podCode", "creditRef", "premium", "cover", "availableWith", "rules", "presentationDays", "tolerance", "partials", "consigneeAsked", "charterParty", "marks", "payBank", "payBic", "payAccount"]) {
+    "consignee", "covers", "legalised", "holder", "producer", "producerName", "verifyRef", "body", "gcc", "calls", "polCode", "podCode", "creditRef", "premium", "cover", "availableWith", "rules", "presentationDays", "tolerance", "partials", "consigneeAsked", "charterParty", "marks", "payBank", "payBic", "payAccount", "boarding", "madeOut", "freight", "releases"]) {
     if (summed.includes(k)) continue;
     const v = was[k];
     if (v !== undefined && v !== null && v !== "" && !(k === "lines" && !(v as unknown[]).length)) out[k] = JSON.parse(JSON.stringify(v));
   }
-  for (const k of ["date", "validUntil", "produced", "inspectedAt", "latestShipment", "creditBy", "freeUntil"]) if (typeof was[k] === "string" && was[k]) out[k] = kwDay(was[k] as string);
+  for (const k of ["date", "validUntil", "produced", "inspectedAt", "latestShipment", "creditBy", "freeUntil", "onBoard"]) if (typeof was[k] === "string" && was[k]) out[k] = kwDay(was[k] as string);
   if (prev.ter) out.ter = { number: prev.ter.number, tested: kwDay(prev.ter.tested) };
   for (const k of ["issuingBody", "pol", "pod"] as const) if (prev[k]?.en) out[k] = prev[k]!.en;
   // a new version of a credit says whether it amends it (the bank's amendment number) or corrects the upload; an
@@ -151,7 +151,7 @@ export function tooLong(e: Entered): { key: keyof typeof FIELD_NAMES; max: numbe
   }
 }
 
-export function entryProblem(type: DocType, e: Entered, tx: (en: string, ar: string) => string, codes: string[] = [], seller = false, payment?: Payment): string | null {
+export function entryProblem(type: DocType, e: Entered, tx: (en: string, ar: string) => string, codes: string[] = [], seller = false, payment?: Payment, bulk = false): string | null {
   // as the server holds them: a field that ran on (a reading of a whole routing as its flight) is shortened before signing
   const long = tooLong(e);
   if (long) {
@@ -161,7 +161,7 @@ export function entryProblem(type: DocType, e: Entered, tx: (en: string, ar: str
   const over = overLimit(e, tx);
   if (over) return over;
   // what signing needs and is empty, field by field, as the document's table has it (doc-fields.ts): its number first
-  const needs = stillNeeded({ type, value: e, payment, seller });
+  const needs = stillNeeded({ type, value: e, payment, seller, bulk });
   const said = (x?: { say: Bi }) => (x ? tx(x.say.en, x.say.ar) : null);
   if (needs[0]?.key === "number") return said(needs[0]);
   // as the server holds it: a document isn't dated after today (a day's grace for an issuer ahead of Kuwait)

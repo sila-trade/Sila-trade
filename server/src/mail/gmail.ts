@@ -15,16 +15,35 @@ type Q = Pool | PoolClient;
 export type GmailLink = { email: string; at: string };
 export type Out = { to: string; subject: string; text: string; html: string; thread?: string };
 
-const cipherKey = (c: Config) => createHash("sha256").update(`gmail|${c.APP_SECRET}`).digest();
+const cipherKey = (c: Pick<Config, "APP_SECRET">) => createHash("sha256").update(`gmail|${c.APP_SECRET}`).digest();
 function lock(c: Config, text: string) {
   const iv = randomBytes(12), x = createCipheriv("aes-256-gcm", cipherKey(c), iv);
   const data = Buffer.concat([x.update(text, "utf8"), x.final()]);
   return { iv: iv.toString("base64"), data: data.toString("base64"), tag: x.getAuthTag().toString("base64") };
 }
+/** Opened under the app's secret, or the one before it while a change of secret settles (relockGmail moves it). */
 function unlock(c: Config, v: { iv: string; data: string; tag: string }) {
+  try { return unlockUnder(c, v); } catch (e) { if (!c.APP_SECRET_PREVIOUS) throw e; return unlockUnder({ APP_SECRET: c.APP_SECRET_PREVIOUS }, v); }
+}
+function unlockUnder(c: Pick<Config, "APP_SECRET">, v: { iv: string; data: string; tag: string }) {
   const x = createDecipheriv("aes-256-gcm", cipherKey(c), Buffer.from(v.iv, "base64"));
   x.setAuthTag(Buffer.from(v.tag, "base64"));
   return Buffer.concat([x.update(Buffer.from(v.data, "base64")), x.final()]).toString("utf8");
+}
+
+/**
+ * After a change of secret: the Gmail connection, locked under the previous secret, locked again under the current one.
+ * Returns whether it moved; false when there is nothing to move, or when neither secret opens it ("lost": connect again).
+ */
+export async function relockGmail(q: Q, c: Config): Promise<"moved" | "current" | "none" | "lost"> {
+  const r = (await q.query<{ value: { email: string; at: string; token: { iv: string; data: string; tag: string } } }>("select value from settings where key = $1", [KEY])).rows[0];
+  if (!r?.value?.token) return "none";
+  try { unlockUnder(c, r.value.token); return "current"; } catch { /* not under the current secret */ }
+  if (!c.APP_SECRET_PREVIOUS) return "lost";
+  let text: string;
+  try { text = unlockUnder({ APP_SECRET: c.APP_SECRET_PREVIOUS }, r.value.token); } catch { return "lost"; }
+  await q.query("update settings set value = $2, updated_at = now() where key = $1", [KEY, { ...r.value, token: lock(c, text) }]);
+  return "moved";
 }
 
 /** The account Sila sends from, once connected. */

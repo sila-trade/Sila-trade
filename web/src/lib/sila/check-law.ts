@@ -41,6 +41,16 @@ export const CHECK_LAW: Record<string, { rule: Bi; cite: Cite[]; practice?: Bi }
   // and by land, the first customs office they reach; manual run 8, M122)
   place: { rule: b("The transport document brings the goods in at the file's port of entry, whose customs office sees the file.", "يُدخل مستند النقل البضاعة من منفذ الدخول المذكور في الملف، الذي يطّلع مكتبه الجمركي على الملف."),
     cite: cite("gcc-ccl", "30", "36") },
+  // (audit DCT-07: the unified guide isn't in the law table yet; its rule is said as practice)
+  "packing-codes": { rule: b("A packing list of several items states each item's HS code.", "تذكر قائمة التعبئة لعدة أصناف رمز النظام المنسق لكل صنف."),
+    cite: [], practice: b("The GCC's unified guide to customs procedures at the first points of entry asks a packing list of several items to state each item's code.", "يطلب الدليل الموحد للإجراءات الجمركية في منافذ الدخول الأولى لدول المجلس أن تذكر قائمة التعبئة لعدة أصناف رمز كل صنف.") },
+  // (a delivery order releases the goods the transport document it names carries: audit DCT-05)
+  "delivery-order": { rule: b("The delivery order names the file's transport document, is made out to the importer or a party acting for it, and releases the file's containers.", "يذكر إذن التسليم مستند النقل في الملف، ويصدر للمستورد أو لطرف يعمل عنه، ويُفرج عن حاويات الملف."),
+    cite: cite("gcc-ccl", "48"), practice: b("A delivery order releases the goods under the bill of lading or air waybill it names, to the party it names.", "يُفرج إذن التسليم عن البضاعة بموجب سند الشحن أو وثيقة الشحن الجوي التي يذكرها، للطرف الذي يذكره.") },
+  "permit-issuer": { rule: b("An approval, permit or release only one body issues names that body as its issuer, or came from it on Sila.", "الموافقة أو الإذن أو الإفراج الذي لا تصدره إلا جهة واحدة يذكر تلك الجهة جهةً لإصداره، أو وصل منها في صلة."),
+    cite: [], practice: b("Each is the body's own document: CITRA's type approval, EPA's import approval, PAAF's import permit, PAFN's food release, the Ministry of Health's clearance.", "كل منها مستند الجهة نفسها: اعتماد النوع من هيئة الاتصالات، وموافقة الاستيراد من الهيئة العامة للبيئة، وإذن الاستيراد من الهيئة العامة للزراعة، وإفراج الغذاء من الهيئة العامة للغذاء والتغذية، وتخليص وزارة الصحة.") },
+  landed: { rule: b("The packages and gross weight the delivery order releases equal those the transport document states; a short or excess landing is the carrier's to justify, and the declaration states what landed.", "عدد الطرود والوزن القائم اللذان يُفرج عنهما إذن التسليم يطابقان ما يذكره مستند النقل؛ ويبرّر الناقل النقص أو الزيادة في التفريغ، ويُصرَّح في البيان بما وصل فعلاً."),
+    cite: cite("gcc-ccl", "33", "34") },
   references: { rule: b("Container and transport document numbers in their standard form.", "أرقام الحاويات ومستندات النقل بصيغتها القياسية."),
     cite: cite("gcc-ccl", "30") },
   origin: { rule: b("The invoice states the goods' origin, certified by the exporter, or a certificate of origin stands for it; a duty-free origin claim rests on a certificate of origin in the agreement's form, from the body the agreement names.", "تذكر الفاتورة منشأ البضاعة مصدّقاً من المصدِّر، أو تقوم مقامها شهادة منشأ؛ ويستند طلب الإعفاء بحكم المنشأ إلى شهادة منشأ بنموذج الاتفاقية صادرة من الجهة التي تحددها الاتفاقية."),
@@ -57,6 +67,8 @@ export const CHECK_LAW: Record<string, { rule: Bi; cite: Cite[]; practice?: Bi }
     cite: cite("gcc-ccl", "48") },
   "certificate-goods": { rule: b("The health certificate is for the goods on the invoice.", "الشهادة الصحية صادرة للبضاعة الواردة في الفاتورة."),
     cite: cite("pafn-res-6-2023", "18", "19", "20") },
+  "certificate-cover": { rule: b("The health certificate gives the number of packages and the weight of the goods it covers, matching the other documents.", "تذكر الشهادة الصحية عدد طرود البضاعة التي تشملها ووزنها، مطابقةً للمستندات الأخرى."),
+    cite: cite("pafn-res-6-2023", "19", "54") },
   "shelf-life": { rule: b("Each food item's expiry date on the packing list falls after it arrives.", "يقع تاريخ انتهاء صلاحية كل صنف غذائي في قائمة التعبئة بعد وصوله."),
     cite: cite("pafn-res-6-2023", "15", "17") },
   "invoice-maker": { rule: b("The invoice names the maker, each batch and its dates.", "تذكر الفاتورة الشركة المصنّعة وكل تشغيلة وتواريخها."),

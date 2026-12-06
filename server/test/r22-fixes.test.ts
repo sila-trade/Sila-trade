@@ -28,6 +28,9 @@ import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 const AT = "2026-11-06T08:00:00.000Z";
 const imp = { org: "gulf", person: "p-fatima" }, sup = { org: "ningbo", person: "p-chen" };
 let st: State;
+/** the day the goods went on board, as the line states it at issue (audit DCT-09) */
+const loadedOn = (id: string) => { const s = st.shipments.find((x) => x.id === id)!; return s.bl?.onBoard || s.etd; };
+
 const file = (id: string) => st.shipments.find((s) => s.id === id)!;
 const actor = (org: string) => ({ org, person: Object.values(st.people).find((p) => p.org === org && !p.left)!.id });
 const item = (id: string, t: string) => { const i = file(id).checklist.find((x) => x.type === t); if (!i) throw new Error(`${t} not asked: ${file(id).checklist.map((x) => x.type).join(",")}`); return i; };
@@ -154,7 +157,7 @@ describe("a holder not verified is asked for its verification, not to pass the e
       goods: [{ desc: "Combined water heaters, 50 l", packages: 1200, kind: "cartons", grossKg: 24000, cbm: 60, hs: "851610" }], containers: [{ no: "TCLU1234568", seal: "S1" }] } as never);
     COMMANDS.sendBlForCheck(st, line, id);
     COMMANDS.answerBl(st, sup, id, true);
-    COMMANDS.issueBl(st, line, id, "ebl", true);
+    COMMANDS.issueBl(st, line, id, "ebl", true, undefined, loadedOn(id));
     expect(sellerStep(id).title).toMatch(/^Hand over the eBL to /);
     st.orgs.ningbo = { ...st.orgs.ningbo, verified: "unverified", kyb: undefined } as typeof st.orgs.ningbo;
     expect(sellerStep(id)).toMatchObject({ title: "Verify your company on Sila" });
@@ -201,7 +204,7 @@ describe("a refused surrender: the holder reads who refused it and why, and surr
       goods: [{ desc: "Combined water heaters, 50 l", packages: 1200, kind: "cartons", grossKg: 24000, cbm: 60, hs: "851610" }], containers: [{ no: "TCLU1234568", seal: "S1" }] } as never);
     COMMANDS.sendBlForCheck(st, line, id);
     COMMANDS.answerBl(st, sup, id, true);
-    COMMANDS.issueBl(st, line, id, "ebl", true, "gma");
+    COMMANDS.issueBl(st, line, id, "ebl", true, "gma", loadedOn(id));
     const e = st.docs[file(id).bl!.doc!];
     COMMANDS.transferEbl(st, sup, id, e.id, "gulf", "", "", true);
     expect(e.ebl!.holder).toBe("gulf");
@@ -247,7 +250,7 @@ describe("a holder on its link that hasn't registered is asked to register, not 
         goods: [{ desc: "Combined water heaters, 50 l", packages: 1200, kind: "cartons", grossKg: 24000, cbm: 60, hs: "851610" }], containers: [{ no: "TCLU1234568", seal: "S1" }] } as never);
       COMMANDS.sendBlForCheck(st, line, id);
       COMMANDS.answerBl(st, sup, id, true);
-      COMMANDS.issueBl(st, line, id, "ebl", true, "gma");
+      COMMANDS.issueBl(st, line, id, "ebl", true, "gma", loadedOn(id));
       const doc = st.docs[file(id).bl!.doc!];
       // the importer is told the eBL's number and who holds it, never "eBL" again under the title (manual run 10, M142)
       const told = st.notices.filter((n) => n.org === "gulf" && /issued/.test(n.title.en)).pop()!;
@@ -300,7 +303,7 @@ describe("an eBL switched to paper says who issued the originals, and to whom (R
       goods: [{ desc: "Combined water heaters, 50 l", packages: 1200, kind: "cartons", grossKg: 24000, cbm: 60, hs: "851610" }], containers: [{ no: "TCLU1234568", seal: "S1" }] } as never);
     COMMANDS.sendBlForCheck(st, line, id);
     COMMANDS.answerBl(st, sup, id, true);
-    COMMANDS.issueBl(st, line, id, "ebl", true, "gma");
+    COMMANDS.issueBl(st, line, id, "ebl", true, "gma", loadedOn(id));
     const doc = st.docs[file(id).bl!.doc!];
     COMMANDS.eblToPaper(st, sup, id, doc.id);
     const by = doc.ebl!.ask!.to, who = st.orgs[by].short.en;
@@ -340,7 +343,7 @@ describe("an eBL is a سند: masculine wherever its lines speak of it, and its 
       goods: [{ desc: "Combined water heaters, 50 l", packages: 1200, kind: "cartons", grossKg: 24000, cbm: 60, hs: "851610" }], containers: [{ no: "TCLU1234568", seal: "S1" }] } as never);
     COMMANDS.sendBlForCheck(st, line, id);
     COMMANDS.answerBl(st, sup, id, true);
-    COMMANDS.issueBl(st, line, id, "ebl", true, "gma");
+    COMMANDS.issueBl(st, line, id, "ebl", true, "gma", loadedOn(id));
     const doc = st.docs[file(id).bl!.doc!];
     // (held by its shipper: what to do with it)
     expect(eblCardWords(st, file(id), doc, "ningbo")!.sub?.ar).toMatch(/^(سلّموه|انقلوه|ظهّروه)/);

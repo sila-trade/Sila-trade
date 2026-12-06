@@ -103,8 +103,10 @@ describe("the rules in force (the Kuwait sources review)", () => {
     expect(antiDumping("850710000002", "KR", [], day)).toMatchObject({ rate: 25, only: { en: "not on AGM or EFB batteries" } });
     expect(antiDumping("850710009999", "KR", [], day)).toBeUndefined();
     expect(antiDumping("850710000007", "KR", [], "2027-06-25")).toBeUndefined();
-    // cement from Iran, and tiles from China and India but mosaic cubes: in force until the expiry review ends
-    expect(antiDumping("252329100001", "IR", [], "2029-01-01")).toMatchObject({ law: "kgac-instr-22-2025", rate: 67.5 });
+    // cement from Iran: Instruction 22/2025's rate while the expiry review ran, then the continued measure's reduced
+    // margin from 28 May 2026 (GCC-TSAIP Gazette 56); tiles from China and India but mosaic cubes
+    expect(antiDumping("252329100001", "IR", [], "2026-05-27")).toMatchObject({ law: "kgac-instr-22-2025", rate: 67.5 });
+    expect(antiDumping("252329100001", "IR", [], "2029-01-01")).toMatchObject({ law: "gcc-tsaip-gazette-56", rate: 39.65 });
     expect(antiDumping("252329100001", "IR", [], "2025-05-07")).toBeUndefined();
     expect(antiDumping("690721000000", "CN", ["Enping FENGZE Ceramics Co. Ltd"], day)).toMatchObject({ rate: 58 });
     expect(antiDumping("690722000000", "IN", ["Comet Granito Private Limited"], day)).toMatchObject({ rate: 17.6 });

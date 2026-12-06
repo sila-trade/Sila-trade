@@ -23,8 +23,8 @@ function Inner() {
   return (
     <SitePage>
       <PageHero crumb={tx("Verify a document", "التحقق من مستند", "Проверить документ")}
-        title={tx("Know a document is genuine before you act on it", "تأكّدوا أن المستند أصلي قبل أن تعتمدوا عليه", "Убедитесь в подлинности документа, прежде чем на него опираться")}
-        sub={tx("Anyone a Sila document reaches can confirm who issued it and that their copy is exactly what was signed, with no account.", "يستطيع كل من يصله مستند من صلة أن يتأكد من مُصدره ومن أن نسخته مطابقة تماماً لما وُقّع، دون الحاجة إلى حساب.", "Любой, к кому попал документ Sila, может без учётной записи подтвердить, кто его выдал и что его копия в точности совпадает с подписанной.")} />
+        title={tx("Check a document against Sila before you act on it", "تحقّقوا من المستند في صلة قبل أن تعتمدوا عليه", "Сверьте документ с Sila, прежде чем на него опираться")}
+        sub={tx("Anyone a Sila document reaches can see who sent it in Sila and that their copy is exactly what was uploaded, with no account. Sila doesn't check a certificate with the body that issued it.", "يستطيع كل من يصله مستند من صلة أن يعرف من أرسله فيها وأن نسخته مطابقة تماماً لما رُفع، دون الحاجة إلى حساب. لا تتحقق صلة من الشهادة لدى الجهة التي أصدرتها.", "Любой, к кому попал документ Sila, может без учётной записи узнать, кто отправил его в Sila, и что его копия в точности совпадает с загруженной. Sila не сверяет сертификат с выдавшим его органом.")} />
 
       <section data-show="verify" className="mx-auto -mt-4 max-w-[1240px] px-5 pb-12 sm:px-8 sm:pb-16 lg:pb-20">
         {LIVE ? <LiveVerifyBox initial={q} /> : <VerifyBox initial={q} />}

@@ -1,5 +1,6 @@
 import type { Pool } from "pg";
-import type { Org, Person } from "@core/types";
+import type { Org, Perm, Person } from "@core/types";
+import { permsOf } from "@core/roles";
 import type { Bi } from "../../../web/src/lib/i18n";
 import type { Config } from "../config";
 
@@ -15,6 +16,15 @@ export async function silaAdminSeat(pool: Pool, userId: string, person?: string)
       where p.user_id = $1 and not p."left" and o.data->>'kind' = 'operator' and (p.data->>'admin')::boolean is true and ($2::text is null or p.id = $2)
       order by p.id limit 1`, [userId, person ?? null]);
   return rows[0] ? { person: rows[0].p, org: rows[0].o } : null;
+}
+
+/** The account's seat at Sila holding a permission (roles.ts permsOf), or null. */
+export async function silaSeatWith(pool: Pool, userId: string, perm: Perm): Promise<{ person: Person; org: Org } | null> {
+  const { rows } = await pool.query<{ p: Person; o: Org }>(
+    `select p.data as p, o.data as o from people p join orgs o on o.id = p.org
+      where p.user_id = $1 and not p."left" and o.data->>'kind' = 'operator' order by p.id`, [userId]);
+  const r = rows.find((x) => permsOf(x.p, x.o.kind).includes(perm));
+  return r ? { person: r.p, org: r.o } : null;
 }
 
 /** The seat this account holds as this person, at whatever company (a tester's own seat in a sandbox), or null. */

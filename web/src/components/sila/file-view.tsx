@@ -17,7 +17,7 @@ import { Fragment, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, ArrowUpRight, BellRing, CalendarClock, Check, Eye, FileSignature, History, Mail, MessagesSquare, PencilLine, Plus, Share2, ShieldCheck, ShieldOff, XCircle } from "lucide-react";
 import { fmtDate,  kwDay, kwDayOf, kwStart } from "@/lib/format";
-import { billChoices, billRow, BILLS, countriesBy, DOC, docOn, GOODS, hasAgent, incotermOf, INCOTERMS, isBill, MODE, paymentOf, PAYMENTS, POSTS } from "@/lib/sila/catalog";
+import { billChoices, billRow, BILLS, countriesBy, DOC, docOn, GOODS, hasAgent, incotermOf, INCOTERMS, isBill, MODE, paymentOf, PAYMENTS, POSTS, postTakes } from "@/lib/sila/catalog";
 import type { Me } from "@/lib/sila/me";
 import { requestChat, requestMessage } from "@/lib/sila/request-message";
 import { InvitationLink, InvitationShare, ShareLink } from "./share-link";
@@ -682,7 +682,7 @@ function DetailsModal({ s, me, onClose, only }: { s: Shipment; me: Me; onClose: 
   const modeFixed = s.mode === "sea" && INCOTERM_RULES[was.rule as keyof typeof INCOTERM_RULES]?.seaOnly
     ? say(aw.seaOnly) : undefined;
   const leaves = s.origin.from ?? s.origin.country;
-  const fromHere = (p: (typeof POSTS)[string]) => !p.faces || !Object.values(POSTS).some((x) => x.faces === leaves) || p.faces === leaves;
+  const fromHere = (p: (typeof POSTS)[string]) => postTakes(p, leaves);
   const firstPost = (m: Mode) => Object.entries(POSTS).find(([, p]) => p.mode === m && fromHere(p))?.[0] ?? "";
   const wayChanged = !wayFixed && (way.mode !== s.mode || way.post !== s.post || way.bulk !== !!s.bulk || way.multimodal !== !!s.multimodal);
   // where the goods come from, as the supplier's invoice states it

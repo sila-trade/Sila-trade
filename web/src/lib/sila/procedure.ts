@@ -1,21 +1,24 @@
-import { flagsOnFile } from "./open";
+import { banHolding, flagsOnFile } from "./open";
 import type { Bi } from "../i18n";
 import { finalFor, outcomeName } from "./agency";
 import { againstTerms, docsWithBank, heldForAdvance, heldForCredit, heldForProforma } from "./bank";
 import { eblHeldByView, eblHolderOf, eblInHand, eblSurrenderedTo, guaranteeOf, isEbl, issuedBillDoc, originalsLine, originalsSentOut, originalsToReturn, telexRelease } from "./bills";
 import { arrivalCome, askedOfImporter, bankReleasedAt, beingPrepared, datesInOrder, declarationOf, declStage, filedInCustoms, fromFiling, gateOf, goodsLines, hasArrived, heldByBank, holdsApproval, isAsk, isDeclared, isOpen, meant, ON_ARRIVAL, rowSender, waitsFor } from "./engine";
-import { inChain, isLicensedOn, type Actor } from "./policy";
+import { inChain, isLicensedOn, licenceLapsed, type Actor } from "./policy";
 import { blocker, flag, refusals, flags, type Blocker } from "./refuse";
 import type { ChecklistItem, Shipment, State } from "./types";
 import { fabricating } from "./env";
 import { inForce, seesDoc, usersOf } from "./view";
 import { eblBill, TRANSPORT_ITEMS, isBill } from "./catalog";
+import { CUSTOMS } from "./gov";
+import { customsQuestions } from "./declared";
 import { permitsFirst } from "./process";
 import { declarationGaps, gapsSaid } from "./filing";
 import { lowerFirst, noStop } from "../i18n";
 import { fragment, msg, renderBi, type Msg, type MsgCtx } from "./msg";
-import { askingBank, awaitsConfirm, docIn, fromQuestion, keptByImporter, optionalAsked, refusingBank, rowChecked, rowDoc, rowDocId, rowReason, sentBack, toSend } from "./rows";
-import { isCancelled, orderAnswer, wentAheadOf } from "./stage";
+import { askingBank, awaitsConfirm, docIn, fromQuestion, keptByImporter, optionalAsked, questionOpen, refusingBank, rowChecked, rowDoc, rowDocId, rowReason, sentBack, toSend } from "./rows";
+import { filedNumber, isCancelled, orderAnswer, wentAheadOf } from "./stage";
+import { paperNumber } from "./paper-number";
 import { actsOf, bankHoldOf, bankSettledAt, holdingBank, inBankSet, replacementOf } from "./money";
 
 // The import's procedure as far as Sila goes, in one place: what each step of a file waits for, in the order Kuwait's
@@ -31,7 +34,7 @@ import { actsOf, bankHoldOf, bankSettledAt, holdingBank, inBankSet, replacementO
 //   That is Sila's last step: the broker files the declaration in MicroClear from its sheet, and customs' result, the
 //   duty, the agencies' releases, customs' release and the port follow in the systems that own them.
 
-type St = Pick<State, "orgs" | "people" | "mandates" | "docs"> & Partial<Pick<State, "bankSets">>;
+type St = Pick<State, "orgs" | "people" | "mandates" | "docs"> & Partial<Pick<State, "bankSets" | "shipments" | "papers">>;
 
 /** A label mid-sentence: "Packing list" → "packing list", but "GCC certificate" stays. */
 const lower = lowerFirst;
@@ -271,6 +274,8 @@ export function approveBlockers(st: St, s: Shipment, a: Actor): Blocker[] {
   if (a.org !== s.broker) return [...out, blocker("not_the_broker", "Only the file's broker approves its declaration", "لا يعتمد البيان إلا مخلّص الملف")];
   if (!inForce(st, s.importer, a.org)) return [...out, NOT_APPOINTED];
   if (!isLicensedOn(st, a, s)) out.push(blocker("not_licensed", "Only a licensed broker approves a declaration", "لا يعتمد البيان إلا مخلّص مرخّص"));
+  const lapsed = licenceLapsed(st, a.org);
+  if (lapsed) out.push(holds("licence_lapsed", msg("decl.licenceLapsed", { org: { org: a.org }, licence: { docType: "CBL" }, number: { code: lapsed.number ?? "" }, on: { date: lapsed.validUntil! } }), { st, s }));
   if (declStage(s) === "not_ready") out.push(blocker("not_prepared", "The declaration isn't prepared yet", "لم يُعدّ البيان بعد"));
   else if (declStage(s) !== "draft") out.push(blocker("already_approved", "The declaration is already approved", "البيان معتمد بالفعل"));
   else {
@@ -317,6 +322,11 @@ export function approveBlockers(st: St, s: Shipment, a: Actor): Blocker[] {
       out.push({ ...holds("incomplete", said(true)), fact: renderBi(said(false)) });
     }
     // and one a check asked its sender to correct for any other difference: the broker may approve without it
+    // a question customs or an agency asked on the file that is still open: flagged, and kept on the file with the
+    // approval if the broker goes ahead (customs may hold the goods and ask for supporting documents, GCC Common Customs
+    // Law Art. 58; audit PRC-08)
+    for (const q of customsQuestions(s).filter(questionOpen))
+      out.push(notes("question_open", msg("decl.questionOpen", { by: { org: q.org ?? CUSTOMS }, on: { date: q.at }, question: { text: q.text } }), { st, s }));
     const asked = flaggedOpen(st, s, a.org);
     for (const it of asked) {
       if (plain.some((c) => docIn(it) && c.docs.includes(rowDocId(it)!))) continue;
@@ -406,10 +416,19 @@ export function fileBlockers(st: St, s: Shipment, a: Actor, number: string): Blo
   if (a.org !== s.broker) return [...out, blocker("not_the_broker", "Only the file's broker records its filing", "لا يسجّل تقديم البيان إلا مخلّص الملف")];
   // the appointment counts when the declaration was approved under it: one that lapses before MicroClear's number is
   // keyed in doesn't undo the approval
+  // a full ban on the goods published after the approval: the filing waits until the body lifts it, said first (audit HRD-03)
+  const ban = banHolding(st, s);
+  if (ban) out.push({ ...blocker("plain_error", ban.detail.en, ban.detail.ar), check: ban.key });
   out.push(...beforeGoods(s), ...ownedByBank(st, s));
+  const lapsed = licenceLapsed(st, a.org);
+  if (lapsed) out.push(holds("licence_lapsed", msg("decl.licenceLapsed", { org: { org: a.org }, licence: { docType: "CBL" }, number: { code: lapsed.number ?? "" }, on: { date: lapsed.validUntil! } }), { st, s }));
   if (beingPrepared(s)) out.push(blocker("not_approved", "The licensed broker approves the declaration first", "يعتمد المخلّص المرخّص البيان أولاً"));
   else if (declStage(s) !== "approved") out.push(blocker("already_filed", "The filing is already recorded", "تقديم البيان مسجّل بالفعل"));
   if (!/^[A-Za-z0-9][A-Za-z0-9/.-]{2,39}$/.test(number.trim())) out.push(blocker("bad_number", "Give the temporary declaration number the customs system shows", "أدخلوا رقم البيان كما يظهر في النظام الجمركي"));
+  // the customs system gives each declaration its own number: one already on another live file is a mistyped number
+  // (audit DAT-05). The other file is named where it is the broker's or the same importer's.
+  const other = (st.shipments ?? []).find((o) => o.id !== s.id && !isCancelled(o) && !!filedNumber(o) && paperNumber(filedNumber(o)) === paperNumber(number));
+  if (other) out.push({ code: "number_used", reason: renderBi(msg("decl.numberUsed", { no: { code: number.trim().toUpperCase() }, on: { key: other.broker === a.org || other.importer === s.importer ? "file" : "other" }, id: { code: other.id } })) });
   return out;
 }
 

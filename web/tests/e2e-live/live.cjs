@@ -255,11 +255,11 @@ const photo = (shade) => {
   const pub = await page();
   await pub.goto(`${B}/verify/`); await pub.waitForTimeout(800);
   await pub.locator("input[type=file]").setInputFiles(path.join(OUT, "coc.pdf"));
-  await pub.getByText("Genuine and unchanged").waitFor({ timeout: 15000 }).catch(() => {});
+  await pub.getByText("Unchanged since it was uploaded to Sila").waitFor({ timeout: 15000 }).catch(() => {});
   const proofLine = pub.locator("details summary");
   await proofLine.waitFor({ timeout: 15000 }).catch(() => {});
   const vt = await main(pub);
-  ok(/Genuine and unchanged/.test(vt) && /GIG-MC-2026-0091/.test(vt), "the public verify page recognises the certificate from the file alone");
+  ok(/Unchanged since it was uploaded to Sila/.test(vt) && /GIG-MC-2026-0091/.test(vt), "the public verify page recognises the certificate from the file alone");
   ok(RPC ? /anchored on a public blockchain/.test(await proofLine.innerText()) : /Recorded in Sila's ledger, batch/.test(await proofLine.innerText()), `the proof, checked in the browser: ${await proofLine.innerText().catch(() => "")}`);
   await proofLine.click();
   const [dl] = await Promise.all([pub.waitForEvent("download"), pub.getByRole("button", { name: "Download the proof" }).click()]);

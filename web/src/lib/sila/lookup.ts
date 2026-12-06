@@ -28,14 +28,16 @@ export function lookupPage(st: State, visible: Shipment[], q: string, agency: bo
   if (!k) return undefined;
   const files = visible.filter((s) => carries(st, s, lookupKey(k)));
   const b = (en: string, ar: string): Bi => ({ en, ar });
+  // (customs: a file whose importer withdrew its access shows by its number alone, "Access withdrawn"; audit PRC-02)
+  const withdrawn = agency ? [] : (st.noAccess ?? []).filter((w) => !!w.withdrawnAt).filter((w) => !files.some((s) => s.id === w.id) && lookupKey(w.id).includes(lookupKey(k))).map((w) => w.id);
   return {
-    data: { files: files.map((s) => s.id) },
+    data: { files: files.map((s) => s.id), withdrawn },
     title: matchesForWords(files.length, q),
     none: agency ? b("No file sent to you carries this number.", "لا يحمل أي ملف مرسل إليكم هذا الرقم.") : b("No file sent to customs carries this number.", "لا يحمل أي ملف مرسل إلى الجمارك هذا الرقم."),
     docs: registered(st, k).map((d) => ({
       data: { doc: d.id, open: visible.some((x) => x.id === d.shipment) || !d.shipment },
       name: DOC[d.type].name, from: st.orgs[d.submittedBy]?.short,
-      closed: agency ? b("Genuine. File not sent to you", "أصلي، الملف غير مرسل إليكم") : b("Genuine. File not sent to customs", "أصلي، الملف غير مرسل إلى الجمارك"),
+      closed: agency ? b("Registered on Sila. File not sent to you", "مسجّل في صلة، والملف غير مرسل إليكم") : b("Registered on Sila. File not sent to customs", "مسجّل في صلة، والملف غير مرسل إلى الجمارك"),
     })),
   };
 }

@@ -3,7 +3,7 @@ import { spellOut, spelled } from "./spell";
 import { kwDay, kwDays } from "../format";
 import { agenciesOn, agencyDeskActs, agencyPreview, clock } from "./env";
 import { type Bi, arFem, lowerFirst, unitIn } from "../i18n";
-import { docOf, hasArrived, isDeclared, isOpen, landIn, measuresOn, RELEASED_BY, shipped, CHECK } from "./engine";
+import { docOf, hasArrived, healthCover, isDeclared, isOpen, landIn, measuresOn, RELEASED_BY, shipped, CHECK } from "./engine";
 import { PERIODS } from "./periods";
 import { called, DESK, type Desk, type DeskCheck, GERMPLASM, MEDICAL_DEVICES, PLAN_RULES, type Step, VET_POSTS } from "./desk";
 export { PLAN_RULES } from "./desk";
@@ -342,10 +342,10 @@ const lower = (x: Bi): Bi => ({ en: lowerFirst(x.en), ar: x.ar });
 /** A measure in words: "Every consignment of dried chillies from India is sampled for aflatoxins". */
 export function measureText(st: Pick<State, "orgs">, m: Measure): Bi {
   // (where from: the exporter the measure names, its country, or any)
-  const where = { from: { key: m.exporter && st.orgs[m.exporter] ? "exp" : m.country ? "land" : "any" }, exp: { org: m.exporter ?? "" }, land: { text: m.country ? landIn(m.country) : { en: "", ar: "" } } };
+  const where = { from: { key: m.exporter && st.orgs[m.exporter] ? "exp" : m.country ? "land" : "any" }, exp: { org: m.exporter ?? "" }, land: { text: m.country ? m.regions?.length ? fragment(msg("word.regionsIn", { regions: { list: m.regions.map((r) => ({ text: r })) }, land: { text: landIn(m.country) } })) : landIn(m.country) : { en: "", ar: "" } } };
   const p = lower(m.product);
   return m.action === "ban"
-    ? spelled(renderBi(msg("agencyRules.measureText.1", { p: { text: p }, ...where, hazard: { text: m.hazard } }), { st }))
+    ? spelled(renderBi(msg("agencyRules.measureText.1", { p: { text: p }, ...where, hazard: { text: m.hazard }, ex: { key: m.except ? "yes" : "no" }, exText: { text: m.except ?? { en: "", ar: "" } } }), { st }))
     : spelled(renderBi(msg("agencyRules.measureText.2", { p: { text: p }, ...where, hazard: { text: m.hazard } }), { st }));
 }
 
@@ -392,11 +392,14 @@ function pafnChecks(st: State, s: Shipment, o: Org): AgencyCheck[] {
   // the health certificate covers the batches on the packing list
   const batches = food.map((l) => l.batch).filter(Boolean) as string[];
   const uncovered = hc?.covers?.batches ? batches.filter((x) => !hc.covers!.batches!.includes(x)) : [];
+  const cover = healthCover(st, s);
   out.push({ key: "hc-match", doc: "HEALTH", ...by(art6("19", "54.2")), label: b("Health certificate covers the goods and their batches", "الشهادة الصحية تشمل البضائع وتشغيلاتها"),
     ...(!hc ? { state: "pending" as const, detail: waiting(b("Health certificate", "الشهادة الصحية")) }
       // a certificate that names no batches can't be matched to the packing list's: nothing passes on an empty field
       : batches.length && !hc.covers?.batches?.length ? { state: "warn" as const, detail: b("Lists no batch numbers, so it can't be matched to the goods on the packing list", "لا تذكر أرقام التشغيلات، فلا يمكن مطابقتها بالبضاعة في قائمة التعبئة") }
       : uncovered.length ? { state: "fail" as const, detail: renderBi(msg("agencyRules.batchesNotOnList", { batches: { list: uncovered.map((x) => ({ code: x })), join: "bare" }, list: { docType: "PL" } })) }
+        // (and as much of the goods that need it as is shipped: audit DOP-02, a certificate for 7 of 100 packages passed)
+        : cover?.shortSaid ? { state: "fail" as const, detail: cover.shortSaid }
         : { state: "pass" as const, detail: renderBi(msg("agencyRules.hcPackages", { number: { code: `${hc.number}` }, all: { key: hc.covers?.packages == null ? "yes" : "no" }, packages: { code: `${hc.covers?.packages ?? ""}` } })) }) });
   // it can be verified with the authority that issued it
   out.push({ key: "hc-verify", doc: "HEALTH", ...by(art6("19", "54.3")), label: b("Health certificate can be verified with the issuing authority", "يمكن التحقق من الشهادة الصحية لدى الجهة المصدرة"),
@@ -415,8 +418,10 @@ function pafnChecks(st: State, s: Shipment, o: Org): AgencyCheck[] {
   // meat, poultry and animal-origin ingredients: a halal certificate
   if (food.some((l) => onList(HALAL_HS, l.hs))) {
     const halal = docOf(st, s, "HALAL");
-    out.push({ key: "halal", doc: "HALAL", ...by(art6("23", "26", "54.7", "54.8")), label: b("Halal certificate from an Islamic body Kuwait accredits", "شهادة حلال من جهة إسلامية معتمدة في الكويت"),
-      ...(halal ? { state: "pass" as const, detail: b(halal.number, halal.number) } : { state: "pending" as const, detail: waiting(b("Halal certificate", "شهادة الحلال")) }) });
+    out.push({ key: "halal", doc: "HALAL", ...by(art6("23", "26", "54.7", "54.8")), label: b("Halal certificate present", "شهادة الحلال مرفقة"),
+      // (present, and who issued it: whether Kuwait accredits that body isn't something Sila checks, audit EAA-03; the owner,
+      // 5 December: say only what Sila checks)
+      ...(halal ? { state: "pass" as const, detail: renderBi(msg("agencyRules.halalPresent", { number: { code: halal.number }, issuer: halal.issuingBody ? { text: halal.issuingBody } : { text: b("", "") }, named: { key: halal.issuingBody ? "yes" : "no" } })) } : { state: "pending" as const, detail: waiting(b("Halal certificate", "شهادة الحلال")) }) });
     // its dates (Art. 54.5–54.6): issued by the day the goods shipped; for meat, the halal slaughter certificate issued by
     // the day the meat was produced (no meat produced before it)
     if (halal?.date) {
@@ -494,6 +499,8 @@ function paiChecks(st: State, s: Shipment, o: Org): AgencyCheck[] {
       ...(!g ? { state: "pending" as const, detail: waiting(certName) }
         : lapsed ? { state: "fail" as const, detail: spelled(renderBi(msg("agencyRules.runsOut", { fem: { key: arFem(DOC.GTEC.name.ar) ? "yes" : "no" }, number: { code: `${g.number}` }, until: { date: g.validUntil! } }))) }
           : gMissing.length ? { state: "fail" as const, detail: spelled(renderBi(msg("agencyRules.modelsNotCoveredShort", { models: { list: gMissing.map((x) => ({ code: x })), join: "bare" } }))) }
+            // (one that gives no expiry is never said to be in force: audit DOP-07)
+            : !g.validUntil ? { state: "warn" as const, detail: spelled(renderBi(msg("check.validity.undated", { doc: { doc: g.id, numbered: true } }), { st, s })) }
             : { state: "pass" as const, detail: spelled(renderBi(msg("agencyRules.gmarkPass", { number: { code: `${g.number}` }, hasBody: { key: g.issuingBody ? "yes" : "no" }, body: { text: g.issuingBody ?? { en: "", ar: "" } }, until: { date: g.validUntil } }))) }) });
   }
   // inspected before the goods left

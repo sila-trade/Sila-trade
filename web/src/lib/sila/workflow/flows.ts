@@ -193,8 +193,8 @@ export const ORDERS: Order[] = [
   { id: "file-after-approve", step: "S14", does: "decl:filed", after: ["decl:approved"],
     why: "Filed in the customs system once the licensed broker approves it.", rule: "CCL Art. 110; TRADE-FLOWS S14" },
   // (the importer marks the release; customs releases goods that are here, against the declaration: policy.ts canRecordRelease)
-  { id: "release-after-arrival", step: "S15", does: "goods:released", after: ["decl:approved", "arrived"],
-    why: "Customs releases goods that have arrived, against the declaration the broker approved; the importer marks the release once customs gives it.", rule: "CCL Art. 110; the owner, 6 November" },
+  { id: "release-after-arrival", step: "S15", does: "goods:released", after: ["decl:filed", "arrived"],
+    why: "Customs releases goods that have arrived, against the declaration filed in its system; the importer marks the release once customs gives it.", rule: "CCL Art. 110; the owner, 6 November and 5 December" },
 ];
 
 /** Each event the orders are written in, in words (trace.ts says when Sila records it). */

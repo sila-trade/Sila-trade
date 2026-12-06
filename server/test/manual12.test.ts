@@ -47,6 +47,8 @@ import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 const AT = "2026-10-01T09:00:00.000Z";
 const imp = { org: "gulf", person: "p-fatima" };
 let st: State;
+/** the day the goods went on board, as the line states it at issue (audit DCT-09) */
+const loadedOn = (id: string) => { const s = st.shipments.find((x) => x.id === id)!; return s.bl?.onBoard || s.etd; };
 const file = (id: string) => st.shipments.find((s) => s.id === id)!;
 const actor = (org: string) => ({ org, person: Object.values(st.people).find((p) => p.org === org && !p.left)!.id });
 const tx = (en: string) => en;
@@ -160,7 +162,7 @@ describe("the officer's review mark is taken back only before the declaration is
 
 describe("a measure that names no producer for an origin says one rate, and asks no certificate to name one (D512, M10 F102)", () => {
   it("Iranian cement: one rate, no certificate of origin; Chinese tiles: the named producers' rates, the certificate asked", () => {
-    expect(antiDumpingSaid(antiDumping("252329100001", "IR", [], "2026-10-01")!).en).toMatch(/67\.5% of the CIF value on top of the duty, the one rate for every producer from this origin \(/);
+    expect(antiDumpingSaid(antiDumping("252329100001", "IR", [], "2026-10-01")!).en).toMatch(/39\.65% of the CIF value on top of the duty, the one rate for every producer from this origin \(GCC-TSAIP Gazette 56\)/);
     const cement = open({ country: "IR", post: "shuaiba", incoterm: "CFR Shuaiba", codes: ["252329100001"], payment: "advance", billKind: "paper", bulk: true, etd: "2026-09-28", eta: "2026-10-20" });
     // (the certificate is "good to add" where naming the producer can lower the rate)
     expect(goodToAdd(st, file(cement)).some((x) => x.type === "COO")).toBe(false);
@@ -811,7 +813,7 @@ describe("a file whose eBL Sila issued is an eBL file whether or not its documen
       goods: [{ desc: "Wi-Fi routers", packages: 240, kind: "cartons", grossKg: 2640, cbm: 18, hs: "851762" }], containers: [{ no: "FPCU4011049", seal: "S1" }] } as never);
     COMMANDS.sendBlForCheck(st, line, id);
     COMMANDS.answerBl(st, sup, id, true);
-    COMMANDS.issueBl(st, line, id, "ebl", true);
+    COMMANDS.issueBl(st, line, id, "ebl", true, undefined, loadedOn(id));
     const s = file(id);
     expect(eblFile(st, s)).toBe(true);
     expect(eblFile({ docs: {} }, s)).toBe(true);

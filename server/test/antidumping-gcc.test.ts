@@ -1,0 +1,52 @@
+import { beforeAll, describe, expect, it } from "vitest";
+import { antiDumping, ANTI_DUMPING } from "@core/regulation/antidumping";
+import { antiDumpingSaid } from "@core/regulation/words";
+import { INSTRUMENT } from "@core/law";
+import { linesUnder } from "@core/tariff";
+import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
+
+// The GCC's anti-dumping duties the audit found missing or out of date (ASG-01, ASG-03, ASG-04), from the GCC
+// technical secretariat's official gazette, where Kuwait's own instruction applying them answers only from Kuwait:
+// electrical connectors, switches, sockets and plugs from China (Gazette 47, from 26 September 2024), Iranian cement's
+// reduced margin from 28 May 2026 (Gazette 56), and every measure on goods "originating in or exported from" the
+// country it names.
+
+describe("the GCC's anti-dumping duties from its gazette", () => {
+  beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); });
+  const day = "2026-12-05";
+
+  it("Chinese switches, sockets, plugs and connectors: the three sampled producers, the 34 cooperating ones, 42% for the others", () => {
+    expect(antiDumping("853650900001", "CN", [], day)).toMatchObject({ law: "gcc-tsaip-gazette-47", rate: 42, named: undefined });
+    expect(antiDumping("853669200002", "CN", ["Foshan Vpon Electric Co., Ltd"], day)).toMatchObject({ rate: 17.1 });
+    expect(antiDumping("854442210000", "CN", ["Zhongshan Visbo Electrical Co. Ltd."], day)).toMatchObject({ rate: 11.3 });
+    expect(antiDumping("854442910000", "CN", ["Zhejiang CHINT Electrics Co., Limited"], day)).toMatchObject({ rate: 12.2 });
+    const m = ANTI_DUMPING.find((x) => x.law === "gcc-tsaip-gazette-47")!;
+    expect(m.origins.CN.named).toHaveLength(37);
+    // not before it, not after its five years, not from elsewhere, not on other lines
+    expect(antiDumping("853650900001", "CN", [], "2024-09-25")).toBeUndefined();
+    expect(antiDumping("853650900001", "CN", [], "2029-09-26")).toBeUndefined();
+    expect(antiDumping("853650900001", "VN", [], day)).toBeUndefined();
+    expect(antiDumping("853690000000", "CN", [], day)).toBeUndefined();
+    // every code it names has lines in Kuwait's tariff
+    for (const c of m.hs) expect(linesUnder(c, 1).length, c).toBeGreaterThan(0);
+    expect(INSTRUMENT["gcc-tsaip-gazette-47"].short.en).toBe("GCC-TSAIP Gazette 47");
+  });
+
+  it("Iranian cement: 67.5% until 27 May 2026, then the continued measure's 39.65% for all companies", () => {
+    expect(antiDumping("252329100001", "IR", [], "2026-05-27")!.rate).toBe(67.5);
+    expect(antiDumping("252329100001", "IR", [], "2026-05-28")).toMatchObject({ law: "gcc-tsaip-gazette-56", rate: 39.65, one: true });
+    expect(antiDumping("252310000001", "IR", [], "2031-05-27")!.rate).toBe(39.65);
+    expect(antiDumping("252310000001", "IR", [], "2031-05-28")).toBeUndefined();
+  });
+
+  it("goods originating in or exported from the country a measure names: tiles of Vietnamese origin shipped from China", () => {
+    expect(antiDumping("690722000000", "VN", [], day)).toBeUndefined();
+    const ad = antiDumping("690722000000", "VN", [], day, "CN")!;
+    expect(ad).toMatchObject({ rate: 76, exportedFrom: "CN" });
+    expect(antiDumpingSaid(ad).en).toContain(", as goods shipped from China (");
+    expect(antiDumpingSaid(ad).ar).toContain("لأن البضاعة مشحونة من الصين");
+    // its own origin first, where a measure names it
+    expect(antiDumping("690722000000", "IN", [], day, "CN")).toMatchObject({ rate: 106 });
+    expect(antiDumping("690722000000", "IN", [], day, "CN")!.exportedFrom).toBeUndefined();
+  });
+});

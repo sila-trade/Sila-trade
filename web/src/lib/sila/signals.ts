@@ -2,7 +2,7 @@ import { counted, msg, renderBi, fragment } from "./msg";
 import { type Bi, listBi, noStop } from "../i18n";
 import { atCustoms } from "./policy";
 import { clock } from "./env";
-import { docOf, noticeDays, exportGaps, gateOf, goodsLines, invoiceCurrency, isOpen, land, originClaim, paidAtEntry, postNotice, shipped, shippedInvoice, stakeRate, withOrigin, CHECK, meant } from "./engine";
+import { docOf, noticeDays, exportGaps, gateOf, goodsLines, invoiceCurrency, isOpen, land, originClaim, paidAtEntry, postNotice, shipped, shippedInvoice, stakeRate, withOrigin, CHECK, meant, measureBody, wholeBan } from "./engine";
 import { isApproval } from "./process";
 import { dutyLine, hasRate, lineOf } from "./tariff";
 import type { Line, Shipment, State } from "./types";
@@ -172,9 +172,9 @@ export function signalsOf(st: State, s: Shipment, now = clock()): Signal[] {
   }
   // an agency has suspended imports of the goods
   for (const m of measuresFor(st, s).filter((x) => x.action === "ban")) {
-    const o = { org: m.org, or: msg("part.anAgency") };
+    const o = { text: measureBody(st, m) }, whole = wholeBan(st, s, m);
     const t = measureText(st, m);
-    out.push({ key: `measure-${m.id}`, level: "high", why: renderBi(msg("signals.signalsOf.1", { o }), { st }), text: fragment(msg("signals.signalsOf.2", { o, ref: { code: `${m.ref}` }, t: { text: t } }), { st }) });
+    out.push({ key: `measure-${m.id}`, level: whole ? "high" : "medium", why: renderBi(msg("signals.signalsOf.1", { o, part: { key: whole ? "no" : "yes" } }), { st }), text: fragment(msg("signals.signalsOf.2", { o, ref: { code: `${m.ref}` }, t: { text: t } }), { st }) });
   }
   // the supplier: only what outside sources found on it, a change in its registry nobody has cleared yet, or a sanctions
   // match Sila's reviewer confirmed (a possible match it hasn't looked at is name likeness, not a finding); how far Sila's

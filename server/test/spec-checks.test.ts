@@ -15,9 +15,15 @@ describe("each check holds or flags as its card says", () => {
   for (const c of CHECKS.filter((x) => x.key !== "required")) {
     it(`${c.key}: ${c.fails}`, () => {
       expect(ENGINE.includes(`"${c.key}"`)).toBe(true);
-      expect(plainError(failed(c.key))).toBe(c.fails === "holds");
+      // (what holds is a full ban, which the check marks: engine.ts plainError, the owner, 5 December)
+      expect(plainError({ ...failed(c.key), ...(c.fails === "holds" ? { ban: true as const } : {}) })).toBe(c.fails === "holds");
+      expect(plainError(failed(c.key))).toBe(false);
     });
   }
-  // a barred origin (the boycott) names no document: it holds whatever the origin card says of the duty-free claim
-  it("a barred origin holds", () => expect(plainError(failed("origin", []))).toBe(true));
+  // a barred origin (the boycott) and goods the tariff prohibits outright are full bans: they hold
+  it("a barred origin holds", () => expect(plainError({ ...failed("origin", []), ban: true })).toBe(true));
+  it("goods the tariff prohibits hold; a code that isn't a line of the tariff flags", () => {
+    expect(plainError({ ...failed("hs"), ban: true })).toBe(true);
+    expect(plainError(failed("hs"))).toBe(false);
+  });
 });

@@ -1,6 +1,6 @@
 import { spellOut } from "./spell";
 import type { Bi } from "../i18n";
-import type { Goods } from "./types";
+import type { DocType, Goods } from "./types";
 import { listIn } from "../i18n";
 
 // Sila's regulatory corpus (docs/adr/0025): the bodies that take part in an import into Kuwait, the instruments they act
@@ -117,6 +117,19 @@ export const bodyOf = (o?: { id: string; agencies?: number[] }): string => o?.ag
 export const goodsOfNumber = (n: number): Goods | undefined => { const id = BODY_BY_KGAC[n]; return id ? BODY[id].goods ?? BODY[authorityOf(id) as BodyId]?.goods : undefined; };
 /** A tariff line's agencies make it food: the food authority's approval (goods "food" in the corpus). */
 export const isFoodBy = (agencies: number[]) => agencies.some((n) => goodsOfNumber(n) === "food");
+/**
+ * The documents only one of Kuwait's bodies issues: its own approval, permit or release (audit DOP-08). Each is the
+ * body's document by its name in the library: CITRA's type approval, EPA's import approval, PAAF's import permit, PAFN's
+ * food release, the Ministry of Health's clearance.
+ */
+export const ISSUED_ONLY_BY: Partial<Record<DocType, BodyId>> = { TYPE: "citra", CHEM: "epa", PAAF: "paaf", FOOD: "pafn", MOH: "moh" };
+/** The issuer a document names is the body, or one of its departments: by its initials or its name, in either language. */
+export function namesBody(text: string, id: BodyId): boolean {
+  const norm = (x: string) => x.toLowerCase().replace(/[\u064B-\u0652]/g, "").replace(/ؤ/g, "ئ").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+  const said = ` ${norm(text)} `;
+  return BODIES.filter((x) => x.id === id || x.parent === id)
+    .some((x) => [x.abbr, x.name.en, x.name.ar, x.short?.en, x.short?.ar].some((n) => !!n && said.includes(` ${norm(n)} `)));
+}
 /** The authority a body belongs to: PAAF for its Animal Health Department, the body itself otherwise. */
 export const authorityOf = (id: string): string => BODY[id as BodyId]?.parent ?? id;
 /** The authority an agency on Sila is (bodyOf, then authorityOf). */
@@ -237,6 +250,12 @@ export const INSTRUMENTS: Instrument[] = [
     "https://www.customs.gov.kw/Content/Files/CustomsAnnouncement/5570593100_pdfFile.pdf", { issued: "2025-05-20", ...KGAC_PDF }),
   inst("kgac-instr-64-2025", "kgac", "instruction", b("Customs Instruction 64 of 2025 imposing final anti-dumping measures on lead-acid starter batteries from China and Malaysia", "التعليمات الجمركية رقم 64 لسنة 2025 بشأن فرض تدابير نهائية لمكافحة الإغراق ضد واردات دول مجلس التعاون من منتج مدخرات (جماعات) كهربائية بالرصاص والحامض من الأنواع المستعملة لإطلاق الحركة للمحركات ذات المكابس ذات منشأ أو المصدرة من جمهورية الصين الشعبية وماليزيا"), b("Customs Instruction 64/2025", "التعليمات الجمركية 64/2025"),
     "https://www.customs.gov.kw/Content/Files/CustomsAnnouncement/129236100_pdfFile.pdf", { issued: "2025-12-29", ...KGAC_PDF }),
+  // the GCC's anti-dumping decisions in the official gazette of its technical secretariat (GCC-TSAIP), read where
+  // Kuwait's own instruction applying them answers only from Kuwait (customs.gov.kw); the measure is GCC-wide
+  inst("gcc-tsaip-gazette-47", "gcc", "decision", b("GCC-TSAIP Official Gazette 47 (20 August 2024): final anti-dumping duties on electrical connectors, switches, sockets and plugs for a voltage not exceeding 1000 V from China", "النشرة الرسمية لمكتب الأمانة الفنية لمكافحة الممارسات الضارة في التجارة الدولية، العدد 47 (20 أغسطس 2024): فرض رسوم نهائية لمكافحة الإغراق على واردات دول المجلس من منتج توصيلات ومفاتيح وقوابس ومقابس كهربائية لجهد كهربائي لا يتجاوز 1000 فولت ذات منشأ أو المصدرة من جمهورية الصين الشعبية"), b("GCC-TSAIP Gazette 47", "النشرة الرسمية للأمانة الفنية 47"),
+    "https://gcc-sg.org/ar/JointGulf/Cooperation/TSAD/DocLib/النشرة_الرسمية_العدد_47.pdf", { issued: "2024-08-20", text: "reference", via: b("The GCC-TSAIP's official gazette as a PDF, read 4 December 2026; text not yet in the corpus", "النشرة الرسمية لمكتب الأمانة الفنية بصيغة PDF، قُرئت في 4 ديسمبر 2026؛ النص لم يُضَف إلى السجل بعد") }),
+  inst("gcc-tsaip-gazette-56", "gcc", "decision", b("GCC-TSAIP Official Gazette 56 (21 April 2026): continuation of the final anti-dumping duties on hydraulic cement and clinker from Iran, at a reduced margin from 28 May 2026", "النشرة الرسمية لمكتب الأمانة الفنية لمكافحة الممارسات الضارة في التجارة الدولية، العدد 56 (21 أبريل 2026): استمرار فرض الرسوم النهائية لمكافحة الإغراق على واردات دول المجلس من الأسمنت المائي والكلنكر ذي المنشأ أو المصدر من الجمهورية الإسلامية الإيرانية، بهامش مخفّض من 28 مايو 2026"), b("GCC-TSAIP Gazette 56", "النشرة الرسمية للأمانة الفنية 56"),
+    "https://gcc-sg.org/ar/JointGulf/Cooperation/TSAD/DocLib/النشرة الرسمية العدد. 56.pdf", { issued: "2026-04-21", text: "reference", via: b("The GCC-TSAIP's official gazette as a PDF, read 4 December 2026; text not yet in the corpus", "النشرة الرسمية لمكتب الأمانة الفنية بصيغة PDF، قُرئت في 4 ديسمبر 2026؛ النص لم يُضَف إلى السجل بعد") }),
   inst("kgac-instr-12-2008", "kgac", "instruction", b("Customs Instruction 12 of 2008 banning the import and export of persistent organic pollutants", "التعليمات الجمركية رقم 12 لسنة 2008 بحظر استيراد وتصدير الملوثات العضوية الثابتة"), b("Customs Instruction 12/2008", "التعليمات الجمركية 12/2008"),
     "https://www.exports2kuwait.com/resourcelibrary/managed/cc7f2350-cd83-4443-8445-036b341f8cb4.pdf", { text: "reference", kuwaitOnly: true, status: "unverified",
       note: b("Not among customs' published instructions: its list for 2008 holds 78 to 82, 128 and 129, none on persistent organic pollutants. The ban rests on the Environment Protection Law and the Stockholm and Rotterdam conventions, which the rule cites", "ليست ضمن التعليمات الجمركية المنشورة: قائمة عام 2008 تضم 78 إلى 82 و128 و129، وليس بينها ما يخص الملوثات العضوية الثابتة. ويستند الحظر إلى قانون حماية البيئة واتفاقيتي استكهولم وروتردام اللتين تذكرهما القاعدة"),
@@ -359,6 +378,12 @@ export const INSTRUMENTS: Instrument[] = [
   inst("rotterdam-1998", "un", "convention", b("Rotterdam Convention on the Prior Informed Consent Procedure for Certain Hazardous Chemicals and Pesticides in International Trade (1998)", "اتفاقية روتردام بشأن إجراء الموافقة المسبقة عن علم على مواد كيميائية ومبيدات آفات معينة خطرة متداولة في التجارة الدولية (1998)"), b("Rotterdam Convention", "اتفاقية روتردام"),
     "https://www.pic.int", { issued: "1998-09-10", text: "reference", via: b("The Environment Public Authority's list of the agreements Kuwait is party to; text not yet in the corpus", "قائمة الهيئة العامة للبيئة بالاتفاقيات التي انضمت إليها الكويت؛ النص لم يُضَف إلى السجل بعد"),
       note: b("In force for Kuwait by Law 12 of 2006.", "نافذة في الكويت بالقانون رقم 12 لسنة 2006.") }),
+  inst("unsc-2036-2012", "un", "decision", b("UN Security Council Resolution 2036 (2012) on Somalia", "قرار مجلس الأمن التابع للأمم المتحدة 2036 (2012) بشأن الصومال"), b("UN Security Council Resolution 2036 (2012)", "قرار مجلس الأمن 2036 (2012)"),
+    "https://www.importlicensing.wto.org/sites/default/files/members/74/UN%20Security%20Council%20Resolution%20No.2036%20-%20Charcoal%20Somalia_22.02.2012.pdf",
+    { issued: "2012-02-22", text: "reference", note: b("Para 22: every Member State takes the measures needed to prevent the direct or indirect import of charcoal from Somalia, whether or not it originated there.", "الفقرة 22: تتخذ جميع الدول الأعضاء التدابير اللازمة لمنع استيراد الفحم من الصومال، بصورة مباشرة أو غير مباشرة، سواء كان منشؤه الصومال أم لا.") }),
+  inst("unsc-2776-2025", "un", "decision", b("UN Security Council Resolution 2776 (2025) on Somalia", "قرار مجلس الأمن التابع للأمم المتحدة 2776 (2025) بشأن الصومال"), b("UN Security Council Resolution 2776 (2025)", "قرار مجلس الأمن 2776 (2025)"),
+    "https://digitallibrary.un.org/record/4077956/files/S_RES_2776_%282025%29-EN.pdf",
+    { issued: "2025-03-03", text: "reference", note: b("Para 14: reaffirms the ban on the import and export of Somali charcoal (Resolution 2036 (2012), para 22).", "الفقرة 14: يؤكد من جديد حظر استيراد الفحم الصومالي وتصديره (القرار 2036 (2012)، الفقرة 22).") }),
   inst("cites-1973", "un", "convention", b("Convention on International Trade in Endangered Species of Wild Fauna and Flora (CITES, 1973)", "اتفاقية الاتجار الدولي بأنواع الحيوانات والنباتات البرية المهددة بالانقراض (سايتس، 1973)"), b("CITES", "اتفاقية سايتس"),
     "https://cites.org/eng/disc/text.php", { issued: "1973-03-03", text: "reference", via: b("CITES Secretariat; text not yet in the corpus", "أمانة اتفاقية سايتس؛ النص لم يُضَف إلى السجل بعد"),
       note: b("Kuwait is a party since 2002; PAAF issues its permits and certificates, the Environment Public Authority is its focal point (Kuwait's CITES report, 2007–08).", "الكويت طرف فيها منذ 2002؛ تصدر الهيئة العامة للزراعة تصاريحها وشهاداتها، والهيئة العامة للبيئة جهة الاتصال (تقرير الكويت لاتفاقية سايتس 2007–2008).") }),

@@ -8,11 +8,11 @@ import { fmtDate } from "@/lib/format";
 import { api } from "@/lib/live/api";
 import { DOC } from "@/lib/sila/catalog";
 import { useMe } from "@/lib/sila/me";
-import { decideRegChange } from "@/lib/sila/store";
+import { decideRegChange, loadResearch } from "@/lib/sila/store";
 import { canReviewRegulation } from "@/lib/sila/policy";
 import type { RegChange, State } from "@/lib/sila/types";
 import { approveReading, BanFormFor, ImpactOf, LiftForm, ReadingOf } from "./circulars";
-import { changeDecidedWords, linesChangedWords, moreAtSourceWords, readEveryWords, readFoundWords } from "@/lib/sila/watch-words";
+import { changeDecidedWords, linesChangedWords, moreAtSourceWords, readEveryWords, readFoundWords, researchLoadedWords, researchSkipWords } from "@/lib/sila/watch-words";
 import { L_REGULATION_UI } from "@/lib/sila/library-ui";
 import { UI } from "@/lib/sila/ui-words";
 import { listIn } from "@/lib/i18n";
@@ -102,6 +102,39 @@ export function RegChanges({ st }: { st: State }) {
   );
 }
 
+/** Research records loaded by Sila's reviewer: each decision in them waits as a change, and the records left out are
+ * said with why. */
+function ResearchLoad() {
+  const me = useMe();
+  const say = useSay();
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState("");
+  const [done, setDone] = useState<{ loaded: string[]; skipped: { id: string; why: string }[] } | null>(null);
+  if (!me || !canReviewRegulation(me.st, me.actor)) return null;
+  const load = async (f?: File) => {
+    if (!f) return;
+    setBusy(true); setProblem(""); setDone(null);
+    try {
+      const records = JSON.parse(await f.text());
+      if (!Array.isArray(records) || !records.every((r) => r && typeof r.id === "string")) throw new Error("not_records");
+      setDone((await loadResearch(me.actor, { records })) ?? null);
+    } catch { setProblem(say(L_REGULATION_UI.notAResearchFile)); }
+    setBusy(false);
+  };
+  return (
+    <Card>
+      <CardHeader title={say(L_REGULATION_UI.researchRecords)} sub={say(L_REGULATION_UI.researchRecordsSub)}
+        action={<label className={cx(btn.secondary, "cursor-pointer px-3 py-1.5 text-[12.5px]", busy && "opacity-60")}>{say(L_REGULATION_UI.loadAFile)}
+          <input type="file" accept=".json,application/json" className="sr-only" disabled={busy} onChange={(e) => { void load(e.target.files?.[0]); e.target.value = ""; }} /></label>} />
+      {problem && <p role="alert" className="px-5 pb-3 text-[12.5px] text-bad">{problem}</p>}
+      {done && <div role="status" className="px-5 pb-3 text-[12.5px] text-muted">
+        <p>{say(researchLoadedWords(done.loaded.length, done.skipped.length))}</p>
+        {!!done.skipped.length && <ul className="mt-1 space-y-0.5">{done.skipped.map((x, i) => <li key={`${x.id}${i}`}><span className="ltr font-mono">{x.id}</span> · {say(researchSkipWords(x.why))}</li>)}</ul>}
+      </div>}
+    </Card>
+  );
+}
+
 /** The sources the watcher reads, how each last went, the changes already decided, and reading them all now. */
 export function RegSources({ st }: { st: State }) {
   const { L, lang } = useT();
@@ -116,6 +149,7 @@ export function RegSources({ st }: { st: State }) {
   const name = (id: string) => st.people[id]?.name ? L(st.people[id].name) : "";
   return (
     <div className="space-y-6">
+      <ResearchLoad />
       <Card>
         <CardHeader title={say(L_REGULATION_UI.sources)} count={r?.sources.length ?? 0} sub={r ? say(readEveryWords(r.every)) : undefined}
           action={<button onClick={run} disabled={busy} className={cx(btn.secondary, "px-3 py-1.5 text-[12.5px]")}>{busy ? say(L_REGULATION_UI.reading) : say(L_REGULATION_UI.readThemNow)}</button>} />

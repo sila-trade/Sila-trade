@@ -43,14 +43,18 @@ describe("a file is done once cancelled or released", () => {
     expect(isOpenForCustoms({ ...s, eta: AT })).toBe(true);
     expect(isOpenForCustoms({ ...s, eta: undefined })).toBe(true);
     expect(isOpenForCustoms({ ...s, declaration: { ...s.declaration, state: "filed", release: { on: AT, by: "p-fatima", org: "gulf", at: AT } } })).toBe(false);
-    // filed before the goods arrive, the arrival still moves (they come early or late), until they are released
-    file(id).declaration.state = "filed";
-    expect(canDate(file(id), imp)).toBe(true);
-    COMMANDS.updateDates(st, imp, id, undefined, "2026-11-18T00:00:00.000Z");
+    // filed before the goods arrive, the arrival still moves (they come early or late), until they are released: by the
+    // carrier, its agent or the broker, no longer the importer (audit PRC-03, test/dates-who.test.ts)
+    // (a declaration filed is filed by the file's broker)
+    file(id).declaration.state = "filed"; file(id).broker = "mirqab";
+    const broker = { org: "mirqab", person: Object.values(st.people).find((p) => p.org === "mirqab" && !p.left)!.id };
+    expect(canDate(file(id), imp)).toBe(false);
+    expect(canDate(file(id), broker)).toBe(true);
+    COMMANDS.updateDates(st, broker, id, undefined, "2026-11-18T00:00:00.000Z");
     expect(file(id).eta).toBe("2026-11-18T00:00:00.000Z");
     // a file whose released dates stand
     file(id).declaration.release = { on: AT, by: "p-fatima", org: "gulf", at: AT };
-    expect(canDate(file(id), imp)).toBe(false);
-    expect(() => COMMANDS.updateDates(st, imp, id, "2026-11-06T00:00:00.000Z", "2026-11-21T00:00:00.000Z")).toThrow(/released/);
+    expect(canDate(file(id), broker)).toBe(false);
+    expect(() => COMMANDS.updateDates(st, broker, id, "2026-11-06T00:00:00.000Z", "2026-11-21T00:00:00.000Z")).toThrow(/released/);
   });
 });

@@ -87,7 +87,7 @@ physical controls are covered by their ISO 27001 certificates and SOC 2 reports,
 | # | Control | Applies | How and where | Status |
 |---|---|---|---|---|
 | 8.1 | User end point devices | Yes | `policies.md` §7 | In place |
-| 8.2 | Privileged access rights | Yes | Sila's admin workspace separate from companies' seats; admin actions in the audit log; production and provider consoles with their own second factor; the sandbox's seat-opening only where `SANDBOX=on` | In place |
+| 8.2 | Privileged access rights | Yes | Sila's admin workspace separate from companies' seats; within it, named permissions per seat, one owner, no one granting beyond what they hold (`server/test/sila-seats.test.ts`, `sila-permissions.test.ts`); admin actions in the audit log; production and provider consoles with their own second factor; the sandbox's seat-opening only where `SANDBOX=on` | In place |
 | 8.3 | Information access restriction | Yes | 5.15; documents released per party; customs sees shared files at its post only; request links scoped to one file and request | In place: `isolation.test.ts`, `unauthenticated.test.ts` |
 | 8.4 | Access to source code | Yes | Private repository; branch pushes by named accounts; secrets never committed (`scripts/secret-scan.mjs` in CI) | In place |
 | 8.5 | Secure authentication | Yes | Keycloak: brute-force protection (10 failures, waits up to 15 minutes), password policy, second factor offered, passkeys; sessions `HttpOnly`, `Secure`, `SameSite=Lax`; idle timeout 30 minutes for customs and Sila staff, 12 hours otherwise; consequential acts signed again (ADR 0011) | In place: `server/test/api.test.ts`, `sign.test.ts` |

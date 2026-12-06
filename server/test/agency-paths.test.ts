@@ -152,7 +152,10 @@ describe("the importer's file once its declaration is approved", () => {
     const s = file("SF-26-0398");
     const agency = deciders(st, s).find((d) => d.org)!.org!;
     s.declaration = { ...s.declaration, state: "approved", approvedAt: AT };
-    // (its own step once approved: marking its goods released, the owner, 6 November)
+    // (approved: the broker files it first, and only then is the release the importer's; audit PRC-01, the owner, 5 December)
+    expect(importerPlan(s.id).tone).toBe("wait");
+    s.declaration = { ...s.declaration, state: "filed", filedAt: AT, tempNo: "TD-1" };
+    // (its own step once filed: marking its goods released, the owner, 6 November)
     const before = importerPlan(s.id);
     expect(before).toMatchObject({ tone: "do", title: "Mark the goods released once customs releases them" });
     expect(before.body).not.toMatch(/Nothing more is needed/);

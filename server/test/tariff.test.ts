@@ -198,8 +198,8 @@ describe("where the goods leave from is a place of UN/LOCODE's", () => {
     const id = (await run(IMP, "createShipment", [{ ...base, locode: "SADMM" }])).result as string;
     const cmr = (await fileOf(id)).checklist.find((i) => i.type === "CMR")!;
     const supplier = await supplierOf(id, "najd", "p-qahtani");
-    await expect(run(supplier, "submitDocument", [id, cmr.key, pdf("cmr-unknown"), null, null, { number: "NJD-CMR-1", polCode: "SAZZZ", consignee: (await fileOf(id)).importer }])).rejects.toMatchObject({ refused: "place_from_list" });
-    await run(supplier, "submitDocument", [id, cmr.key, pdf("cmr-dammam"), null, null, { number: "NJD-CMR-2", pol: "Dammam port", polCode: "SADMM", pod: "Nuwaiseeb border", consignee: (await fileOf(id)).importer }]);
+    await expect(run(supplier, "submitDocument", [id, cmr.key, pdf("cmr-unknown"), null, null, { date: "2026-09-28", number: "NJD-CMR-1", polCode: "SAZZZ", packages: 400, grossKg: 4900, consignee: (await fileOf(id)).importer }])).rejects.toMatchObject({ refused: "place_from_list" });
+    await run(supplier, "submitDocument", [id, cmr.key, pdf("cmr-dammam"), null, null, { date: "2026-09-28", number: "NJD-CMR-2", pol: "Dammam port", polCode: "SADMM", packages: 400, grossKg: 4900, pod: "Nuwaiseeb border", consignee: (await fileOf(id)).importer }]);
     const doc = Object.values((await dbState(pool)).docs).find((d) => d.number === "NJD-CMR-2")!;
     expect(doc).toMatchObject({ pol: { en: "Ad Dammam" }, polCode: "SADMM", pod: { en: "Nuwaiseeb border" } });
   });

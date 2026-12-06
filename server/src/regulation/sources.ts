@@ -73,6 +73,30 @@ const BASE: Source[] = [
     until: /^التواصل الاجتماع[يى]$/,
   },
   {
+    // the decisions banning and lifting food imports (MOCI's administrative decisions on PAFN's letter), newest first:
+    // a new decision shows at the top of the list
+    id: "pafn-bans",
+    publisher: { en: "Public Authority for Food and Nutrition", ar: "الهيئة العامة للغذاء والتغذية" },
+    title: { en: "Ban and lift decisions on imported food", ar: "قرارات الحظر ورفع الحظر" },
+    url: "https://www.pafn.gov.kw/AR/Form?PageID=55",
+    rules: ["G-HEALTH"],
+    // the list runs from the search form's last field to the footer's social media heading
+    from: /^تاريخ إل[يى] :$/,
+    until: /^التواصل الاجتماع[يى]$/,
+  },
+  {
+    // the GCC-wide anti-dumping, countervailing and safeguard measures, ongoing, in force and expired, as Saudi Arabia's
+    // General Authority for Foreign Trade lists them from the GCC technical secretariat's gazettes: a new or ended
+    // measure is reviewed against the gazette (regulation/antidumping.ts); the GCC secretariat's own list needs a browser
+    id: "gaft-gcc-remedies",
+    publisher: { en: "General Authority for Foreign Trade (Saudi Arabia)", ar: "الهيئة العامة للتجارة الخارجية (السعودية)" },
+    title: { en: "GCC-wide trade remedies: investigations, measures in force and expired", ar: "المعالجات التجارية الخليجية: التحقيقات والتدابير السارية والمنتهية" },
+    url: "https://gaft.gov.sa/en/trade-remedies/follow-up-trade-remedies-investigations/",
+    rules: ["O-COO"],
+    from: /^Second: Investigations according to the GCC Common Law/,
+    until: /^Last modified date:$/,
+  },
+  {
     id: "ita-kuwait-import",
     publisher: { en: "US International Trade Administration", ar: "إدارة التجارة الدولية الأمريكية" },
     title: { en: "Kuwait: import requirements and documentation", ar: "الكويت: متطلبات الاستيراد ومستنداته" },

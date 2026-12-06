@@ -27,6 +27,10 @@ yearly and when someone with access leaves or any compromise is suspected; produ
 ## 4. Access control
 
 Least privilege: each person has their seat at each company and nothing more; Sila admins have no production keys.
+At Sila itself each seat holds named permissions (`web/src/lib/sila/roles.ts` `permsOf`; Sila's team page): one owner
+holds them all and can't be removed; only a seat holding "Manage admins" changes seats, never its own and never beyond
+what it holds, each change in the audit log. Every staff route asks for its permission (`server/src/http/staff.ts`).
+Staff hold no company's request links.
 Provider consoles (Render, Neon, GitHub, Google) need a second factor. Access reviewed every quarter and on every
 leaver. Sandbox seat-opening exists only where `SANDBOX=on` and is logged.
 

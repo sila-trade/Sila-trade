@@ -1,6 +1,7 @@
 import { msg, renderBi, fragment } from "./msg";
 import { nameWords } from "./legal-forms";
 import { kwDay } from "../format";
+import { paperNumber } from "./paper-number";
 import { isHome } from "./home";
 import type { Bi } from "../i18n";
 import { DOC, papersFor } from "./catalog";
@@ -25,10 +26,14 @@ export type ReviewState = "pass" | "issue" | "manual" | "waiting";
 /** `byHand`: a paper Sila can't check with its issuer, for the reviewer to (with who did and when, once done) */
 export type ReviewCheck = { key: string; label: Bi; state: ReviewState; severity?: Severity; note: Bi; doc?: string; matches?: SanctionMatch[]; byHand?: { by?: string; at?: string } };
 
-/** A number as written on a paper and as registered: the same, whatever the spaces, dashes and case, and whether or not
- * the register's label stands before it (the ministry prints 498221; a registrant types CR 498221, as the form shows). */
-const norm = (x?: string) => (x ?? "").toUpperCase().replace(/^\s*(?:C\.?\s?R\.?|NO\.?|س\.?\s?ت\.?|رقم)(?=[\s\-:#.]*\d)/, "").replace(/[\s\-–./:#]/g, "");
+/** A number as written on a paper and as registered: the same, whatever the spaces, dashes, digits (Arabic-Indic or
+ * Western) and case, and whether or not the register's label stands before it (the ministry prints 498221; a registrant
+ * types CR 498221, as the form shows): a paper's number as Sila compares it (paper-number.ts), without the label. */
+const norm = (x?: string) => paperNumber((x ?? "").normalize("NFKC").toUpperCase().replace(/^\s*(?:C\.?\s?R\.?|NO\.?|س\.?\s?ت\.?)(?=[\s\-:#.]*[\d٠-٩۰-۹])/, ""));
 const sameNumber = (a?: string, c?: string) => !!norm(a) && norm(a) === norm(c);
+/** A value that can be a company's registration number, licence number or customs code: three letters or digits at
+ * least, one of them a digit, as compared (audit DAT-07). */
+export const registrationNumberOk = (x?: string) => /^[A-Z0-9]{3,30}$/.test(norm(x)) && /[0-9]/.test(norm(x));
 const pass = (key: string, label: Bi, note: Bi, doc?: string): ReviewCheck => ({ key, label, state: "pass", note, ...(doc ? { doc } : {}) });
 const issue = (key: string, label: Bi, severity: Severity, note: Bi, doc?: string): ReviewCheck => ({ key, label, state: "issue", severity, note, ...(doc ? { doc } : {}) });
 const waiting = (key: string, label: Bi, note: Bi, doc?: string): ReviewCheck => ({ key, label, state: "waiting", note, ...(doc ? { doc } : {}) });
@@ -114,14 +119,17 @@ function registrationLines(st: State, o: Org, today: string, v?: Verification): 
   const others = Object.values(st.orgs).filter((x) => x.id !== o.id && x.member && !x.removed);
   const twin = (pick: (x: Org) => string | undefined, mine?: string) => (mine ? others.find((x) => sameNumber(pick(x), mine)) : undefined);
   const dupCr = twin((x) => x.ids.cr, o.ids.cr), dupLic = o.kind === "broker" ? twin((x) => x.ids.brokerLicence, o.ids.brokerLicence) : undefined;
+  // the code its declarations are filed under in the customs system (audit DAT-07)
+  const dupCode = twin((x) => x.ids.customsCode, o.ids.customsCode);
   const unique = b("Not on Sila already", "غير مسجّلة في صلة من قبل");
   const named = sameNameOn(st, o);
-  out.push(dupCr || dupLic
+  out.push(dupCr || dupLic || dupCode
     ? issue("unique", unique, "high", dupCr
       ? renderBi(msg("review.crTaken", { cr: { docType: "CR" }, number: { code: o.ids.cr ?? "" }, name: { text: dupCr.name, owns: true } }))
-      : renderBi(msg("review.registrationLines.14", { brokerLicence: { code: `${o.ids.brokerLicence}` }, dupLic: { text: dupLic!.name, owns: true } })))
+      : dupLic ? renderBi(msg("review.registrationLines.14", { brokerLicence: { code: `${o.ids.brokerLicence}` }, dupLic: { text: dupLic.name, owns: true } }))
+      : renderBi(msg("review.customsCodeTaken", { number: { code: o.ids.customsCode ?? "" }, name: { text: dupCode!.name, owns: true } })))
     : named ? sameNameLine(named)
-    : pass("unique", unique, b("No other company on Sila holds its registration, licence or name", "لا تحمل شركة أخرى في صلة سجلها أو رخصتها أو اسمها")));
+    : pass("unique", unique, b("No other company on Sila holds its registration, licence, customs code or name", "لا تحمل شركة أخرى في صلة سجلها أو رخصتها أو كودها الجمركي أو اسمها")));
   return out;
 }
 

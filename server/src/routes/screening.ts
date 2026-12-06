@@ -1,4 +1,5 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
+import { staffWith } from "../http/staff";
 import type { Pool } from "pg";
 import type { Config } from "../config";
 import { HttpError } from "../core/execute";
@@ -15,9 +16,7 @@ export function screeningRoutes(app: FastifyInstance, pool: Pool, config: Config
   const route = (method: "GET" | "POST", url: string, handler: (req: FastifyRequest, reply: FastifyReply) => Promise<unknown>) =>
     app.route({ method, url, handler: async (req, reply) => { try { return await handler(req, reply); } catch (e) { return sendError(reply, e); } } });
   const admin = async (req: FastifyRequest, write = false) => {
-    const w = await who(pool, config, req, { write, link: false });
-    if (w.viewer.kind !== "seat" || w.viewer.ws !== "admin") throw new HttpError(403, "forbidden");
-    return w;
+    return staffWith(await who(pool, config, req, { write, link: false }), ["ops"]);
   };
   const quiet = { info: (o: object, m?: string) => app.log.info(o, m), warn: (o: object, m?: string) => app.log.warn(o, m) };
 

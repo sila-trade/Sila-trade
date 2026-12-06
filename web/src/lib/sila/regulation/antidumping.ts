@@ -115,12 +115,54 @@ export const ANTI_DUMPING: AntiDumping[] = [
     },
   },
   {
-    // under the GCC's expiry review of the 2020 measure (Instruction 92/2020): in force until the review ends
+    // under the GCC's expiry review of the 2020 measure (Instruction 92/2020), until the review ended: from 28 May 2026
+    // the continued measure's reduced margin (GCC-TSAIP Gazette 56, below)
     law: "kgac-instr-22-2025",
     goods: b("Hydraulic cement of every kind, clinker included, coloured or not", "الأسمنت المائي بكافة أنواعه بما فيه الأسمنت المكتل غير المطحون المسمى كلنكر، وإن كان ملوناً"),
     hs: ["2523"],
-    from: "2025-05-08",
+    from: "2025-05-08", until: "2026-05-27",
     origins: { IR: { named: [], others: 67.5 } },
+  },
+  {
+    // continued for five more years after the expiry review (Permanent Committee decision 69/3ADR/2025), the reduced
+    // margin from 28 May 2026 "for the remaining period of the additional five years" (Gazette 56, items 2 and 3); the
+    // end, 27 May 2031, as the GCC-wide list of Saudi Arabia's General Authority for Foreign Trade gives it
+    law: "gcc-tsaip-gazette-56",
+    goods: b("Hydraulic cement of every kind, clinker included, coloured or not", "الأسمنت المائي بكافة أنواعه بما فيه الأسمنت المكتل غير المطحون المسمى كلنكر، وإن كان ملوناً"),
+    hs: ["2523"],
+    from: "2026-05-28", until: "2031-05-27",
+    origins: { IR: { named: [], others: 39.65 } },
+  },
+  {
+    // GCC-wide from 26 September 2024 for five years (Gazette 47, items 1 to 3): the three sampled producers, the 34
+    // cooperating producers outside the sample its Attachment 1 lists, and all others; names as the gazette prints them
+    law: "gcc-tsaip-gazette-47",
+    goods: b("Electrical connectors, switches, sockets and plugs for a voltage not exceeding 1000 V", "توصيلات ومفاتيح وقوابس ومقابس كهربائية لجهد كهربائي لا يتجاوز 1000 فولت"),
+    hs: ["853650", "853669", "85444221", "85444291"],
+    from: "2024-09-26", until: "2029-09-25",
+    origins: {
+      CN: {
+        named: [
+          ["ZHONGSHAN VISBO ELECTRICAL CO., LTD.", 11.3],
+          ["FOSHAN VPON ELECTRIC CO., LTD", 17.1],
+          ["ZHEJIANG TAO'S ELECTRIC CO., LTD", 11.3],
+          ...([
+            "WENZHOU VICTROIA ELECTRONICS CO.,LTD.", "Wenzhou Tasen Electric Co., LTD", "Guangdong JUNON Songtian Electrical Appliance Co., Ltd",
+            "WENZHOU WALTON ELECTRICAL CO.,LTD", "Ningbo Jinding Electrical CO., LTD", "WEIHAISHI HONGLIN ELECTRONIC CO., LTD", "Wenzhou Youda Electric Co.,Ltd",
+            "Hangzhou Haile Electrical Co., Ltd", "Ningbo Landlink Electrical Appliance Co., Ltd.", "WENZHOU LANDLINK TECHNOLOGY CO., LTD",
+            "Dongguan Wing Fat Ukase Electrical Appliance Manufacturing Limited", "Wenzhou guipai Electric Co.,Ltd", "WENZHOU CHEZHOU AUTOMOBILE PARTS CO., LTD.",
+            "WENZHOU WEINUOXI TECHNOLOGY CO.,LTD", "Wenzhou Weimai Electric Co. Ltd", "ZHEJIANG GENO ELECTRICAL CO., LTD.", "Maxge Electric Technology Co, Ltd",
+            "WENZHOU TUOBO ELECTRIC CO., LTD.", "SUNNYDAY IMPORTS AND EXPORTS COMPANY (SHANGHAI) LIMTED", "Foshan Nanhai Guanglong Electrial Appliance Factory",
+            "WENZHOU DAGUAN ELECTRIC CO., LTD.", "Foshan Shunde Merger Electric Co., Ltd", "ZHEJIANG AULMO INDUSTRIAL CO.,LTD",
+            "Holder Electrical Accessories (Dong Guan) Limited", "FUNG YIP ELECTRICAL MFG.(HE YUAN)LTD", "WENZHOU TIAOXING ELECTRIC TECHNOLOGY CO.,LTD",
+            "Zhejiang LEFOO Controls Co., Ltd.", "YUEQNG COMBO ELECTRIC CO., LTD.", "Ningbo Everrising Intelligent Technology CO., LTD",
+            "ZHEJIANG CHUANGAO ELECTRIC CO.,LTD", "Foshan Shunde Ouben Lighting Co., Ltd.", "Zhejiang CHINT Electrics Co., Ltd",
+            "ZHEJIANG CHINT BUILDING ELECTRICS CO., LTD.", "Whenzhou Hualun Electric Co.,Ltd.",
+          ].map((n): [string, number] => [n, 12.2])),
+        ],
+        others: 42,
+      },
+    },
   },
   {
     law: "kgac-instr-22-2025",
@@ -192,17 +234,20 @@ const words = (x: string) => x.normalize("NFD").replace(/\p{M}/gu, "").toLowerCa
 const sameCompany = (a: string, c: string) => { const x = words(a), y = words(c); return x.length > 0 && x.join(" ") === y.join(" "); };
 
 /**
- * The anti-dumping duty on a line, where a measure in force covers its code and origin on the day: the margin of the
+ * The anti-dumping duty on a line, where a measure in force covers its code and its origin, or the country it is shipped
+ * from, on the day: the margin of the
  * producer or exporter the file names (the certificate of origin's producer, then the exporter), or the rate for all
  * the others. A fixed rule on the line's code, its origin and the confirmed names.
  */
-export function antiDumping(hs: string | undefined, origin: string | undefined, names: string[], day: string) {
+export function antiDumping(hs: string | undefined, origin: string | undefined, names: string[], day: string, from?: string) {
   if (!hs || !origin) return undefined;
   for (const m of ANTI_DUMPING) {
-    const o = m.origins[origin];
+    // goods "originating in or exported from" the country the measure names, as every measure says: by their origin,
+    // else by the country they are shipped from
+    const by = m.origins[origin] ? origin : from && m.origins[from] ? from : undefined, o = by ? m.origins[by] : undefined;
     if (!o || !inForce(m, day) || !covers(m, hs)) continue;
     const hit = names.map((n) => o.named.find(([c]) => sameCompany(n, c))).find(Boolean);
-    return { law: m.law, rate: hit ? hit[1] : o.others, named: hit?.[0], annex: hit ? undefined : o.annex, only: m.only, measure: m, one: namesNone(o) };
+    return { law: m.law, rate: hit ? hit[1] : o.others, named: hit?.[0], annex: hit ? undefined : o.annex, only: m.only, measure: m, one: namesNone(o), ...(by !== origin ? { exportedFrom: by } : {}) };
   }
   return undefined;
 }

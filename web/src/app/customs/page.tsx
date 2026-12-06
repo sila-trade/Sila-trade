@@ -7,7 +7,7 @@ import { useNow, useSay } from "@/components/sila/bits";
 import { ALL_POSTS, isOpenForCustoms, LocationPicker, PackRow, sharedAt, useLocation } from "@/components/sila/customs";
 import { useGroupPages } from "@/components/sila/pages";
 import { customsDesk } from "@/lib/sila/desk-groups";
-import { btn, Card, cx, Empty, field, PageHeader, Select, TabBar, useHashTab } from "@/components/ui";
+import { btn, Card, cx, Empty, field, PageHeader, Select, TabBar, Tabs, useHashTab } from "@/components/ui";
 import { POSTS } from "@/lib/sila/catalog";
 import { useMe } from "@/lib/sila/me";
 import { setDigest } from "@/lib/sila/store";
@@ -15,6 +15,8 @@ import type { Shipment } from "@/lib/sila/types";
 import { morningMailWords } from "@/lib/sila/org-words";
 import { CUSTOMS_DESK_UI } from "@/lib/sila/customs-ui";
 import { arrivalAhead, arrivesWithin } from "@/lib/sila/arrival";
+import { noAccessAt } from "@/lib/sila/brief";
+import { NoAccessRow } from "@/components/sila/lookup";
 
 /** Look up any number. */
 function QuickLookup() {
@@ -71,12 +73,17 @@ export default function CustomsDesk() {
   const desk = customsDesk(me?.st ?? ({ shipments: [] } as never), files, now), { lists, toReview, noneLabel } = desk;
   const open = lists.all;
   // opens on every file, the most serious first
-  const { tab, go, bar } = useHashTab(["all", "close", "check", "none", "reviewed"] as const, "all");
+  const { tab, go, bar } = useHashTab(["all", "close", "check", "none", "reviewed", "noaccess"] as const, "all");
+  // inside "Arriving, no access": every such file, those never shared, or those whose access was withdrawn
+  const [which, setWhich] = useState<"all" | "never" | "withdrawn">("all");
   // in pages that fit the screen: each group a card, a row per file
-  const groups = (me ? desk.groups(tab) : []).map((g) => ({ key: g.key!, title: g.title, files: (g.rows ?? []).map((r) => r.key!) }));
+  const groups = (me && tab !== "noaccess" ? desk.groups(tab) : []).map((g) => ({ key: g.key!, title: g.title, files: (g.rows ?? []).map((r) => r.key!) }));
   const { shown, top, pager } = useGroupPages(groups, `${tab}|${post}|${win}`);
   if (!me) return null;
   const st = me.st;
+  // (files arriving that customs can't open, in the arrival window picked; one withdrawn shows whatever its arrival)
+  const closed = noAccessAt(st, post === "all" ? ALL_POSTS : post).filter((w) => w.withdrawnAt || win === "all" || (!!w.eta && arrivalAhead(w.eta, now) && arrivesWithin(w.eta, Number(win), now)));
+  const shownClosed = closed.filter((w) => which === "all" || (which === "withdrawn") === !!w.withdrawnAt);
 
   return (
     <>
@@ -100,8 +107,22 @@ export default function CustomsDesk() {
         { value: "check", label: say(CUSTOMS_DESK_UI.worthACheck), count: lists.check.length, tone: toReview(lists.check) ? "warn" : undefined },
         { value: "none", label: L(noneLabel), count: lists.none.length },
         { value: "reviewed", label: say(CUSTOMS_DESK_UI.reviewed), count: lists.reviewed.length },
+        // (files arriving that customs can't open, never shared or withdrawn: their number and the companies on them alone;
+        // audit PRC-02, the owner, 5 December)
+        { value: "noaccess", label: say(CUSTOMS_DESK_UI.arrivingNoAccess), count: closed.length },
       ]} />
-      {groups.length ? (<>
+      {tab === "noaccess" ? (<>
+        <div className="mb-3"><Tabs value={which} onChange={setWhich} label={say(CUSTOMS_DESK_UI.arrivingNoAccess)} items={[
+          { value: "all", label: say(CUSTOMS_DESK_UI.all), count: closed.length },
+          { value: "never", label: say(CUSTOMS_DESK_UI.notGranted), count: closed.filter((w) => !w.withdrawnAt).length },
+          { value: "withdrawn", label: say(CUSTOMS_DESK_UI.accessWithdrawn), count: closed.filter((w) => !!w.withdrawnAt).length },
+        ]} /></div>
+        {shownClosed.length
+          ? <Card><div className="divide-y divide-line">{shownClosed.map((w) => <NoAccessRow key={w.id} w={w} status={which === "all"} />)}</div></Card>
+          : <Card><Empty icon="filings" title={say(CUSTOMS_DESK_UI.nothingHere)} /></Card>}
+        <p className="mt-3 text-[12.5px] text-muted">{say(CUSTOMS_DESK_UI.noAccessNote)}</p>
+      </>)
+      : groups.length ? (<>
         <div ref={top} className="space-y-5">
           {shown.map((d) => (
             <Card key={d.key}>

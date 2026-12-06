@@ -36,6 +36,9 @@ export const DECLARATION_UI = {
   quantityNetGross: b("Quantity · net · gross", "الكمية · الصافي · القائم"),
   rate: b("Rate", "النسبة"),
   rateDutyEst: b("Rate · duty, est.", "النسبة · الرسوم التقديرية"),
+  // (an item's rate: a GCC line duty-free, or one whose duty-free origin claim isn't met beside the tariff's: audit ASG-05)
+  gccFree: b("0% GCC", "0% خليجي"),
+  claimNotMet: b("claim not met", "لم يثبت الإعفاء"),
   readFromThePrintoutCheck: b("Read from the printout: check it against the customs system before you record it.", "قُرئ من المطبوع: طابقوه مع النظام الجمركي قبل التسجيل."),
   readingThePrintout: b("Reading the printout…", "جارٍ قراءة المطبوع…"),
   recordAsFiled: b("Record as filed", "سجّلوا التقديم"),

@@ -413,6 +413,8 @@ function matrix(k) {
     const order = p.locator("label").filter({ hasText: /eBL to order/ });
     if (await order.count()) await order.first().click();
     if (await p.locator("#bl-agent").count() && R.agentOrg) await p.selectOption("#bl-agent", R.agentOrg).catch(() => {});
+    // the day on board, stated as the line issues (audit DCT-09): today, in Kuwait
+    { const at = p.locator("#bl-onboard-at"); if (await at.count() && !(await at.inputValue())) await at.fill(new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10)); }
     const issue = p.getByRole("button", { name: /Sign and issue/ });
     if (await issue.count() && await issue.isEnabled()) { await issue.click(); await p.waitForTimeout(400); await signIfAsked(p, who); R.log(who, "issues the eBL to order, signed"); return true; }
     R.gap(`${who.name}: the eBL editor has nothing to send or issue: ${(await main(p)).split("\n").filter(Boolean).slice(-8).join(" / ")}`);

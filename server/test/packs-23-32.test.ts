@@ -24,6 +24,8 @@ const NOW = "2026-11-06T08:00:00.000Z";
 type A = { org: string; person: string };
 const imp: A = { org: "gulf", person: "p-fatima" }, sup: A = { org: "fawaz", person: "p-fawaz" };
 let st: State;
+/** the day the goods went on board, as the line states it at issue (audit DCT-09) */
+const loadedOn = (id: string) => { const s = st.shipments.find((x) => x.id === id)!; return s.bl?.onBoard || s.etd; };
 const file = (id: string) => st.shipments.find((s) => s.id === id)!;
 const item = (id: string, t: string) => { const i = [...file(id).checklist].reverse().find((x) => x.type === t && !x.doc) ?? file(id).checklist.find((x) => x.type === t); if (!i) throw new Error(`${t} not asked: ${asked(id)}`); return i; };
 const asked = (id: string) => file(id).checklist.map((i) => `${i.type}(${i.owner}${i.doc ? "" : ", open"})`).join(", ");
@@ -273,7 +275,7 @@ describe("packs 23 to 32 through Sila's rules", () => {
       goods: f.lines.map((l: F) => ({ desc: l.desc, packages: l.packages, kind: "pallets", grossKg: l.gross, cbm: 40, hs: l.hs.slice(0, 6) })), containers: f.containers.map((c: string, i: number) => ({ no: c, seal: `${f.seal.slice(0, -1)}${i}` })) } as never);
     COMMANDS.sendBlForCheck(st, line, id);
     COMMANDS.answerBl(st, sup, id, true);
-    COMMANDS.issueBl(st, line, id, "ebl", true, LINE as never);
+    COMMANDS.issueBl(st, line, id, "ebl", true, LINE as never, loadedOn(id));
     log(`31 after the eBL: ${asked(id)}`);
     invoice(id, f, { prices: { 0: f.badPrice }, total: 124000, tag: "inv-v1" });
     send(id, sup, "PL", { number: f.plNo, date: f.dates.inv, lines: lines(f) });

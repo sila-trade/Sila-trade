@@ -10,9 +10,11 @@ import { btn, Card, CardHeader, cx, PageHeader } from "../ui";
 import { useMe } from "@/lib/sila/me";
 import { LIVE } from "@/lib/mode";
 import { lookUp } from "@/lib/live/state";
-import type { Shipment, State } from "@/lib/sila/types";
+import type { NoAccess, Shipment, State } from "@/lib/sila/types";
+import { fmtDate } from "@/lib/format";
+import { POSTS } from "@/lib/sila/catalog";
 import { lookupPage } from "@/lib/sila/lookup";
-import { LOOKUP_UI } from "@/lib/sila/customs-ui";
+import { CUSTOMS_DESK_UI, LOOKUP_UI } from "@/lib/sila/customs-ui";
 import { UI } from "@/lib/sila/ui-words";
 
 /**
@@ -68,10 +70,11 @@ export function Lookup({ files: visible, Row, examples }: { files: Shipment[]; R
 
       {page && (
         <div className="space-y-6">
-          <Card>
+          {(files.length > 0 || !page.data.withdrawn.length) && <Card>
             <CardHeader title={say(page.title)} />
             {files.length ? <div className="divide-y divide-line">{files.map((s) => <Row key={s.id} s={s} st={st} />)}</div> : <div className="space-y-1 px-5 py-4"><p className="text-[12.5px] text-muted">{say(page.none)}</p><OlderFiles /></div>}
-          </Card>
+          </Card>}
+          {page.data.withdrawn.length > 0 && <WithdrawnCard ids={page.data.withdrawn} />}
           {page.docs.length > 0 && (
             <Card>
               <CardHeader title={say(LOOKUP_UI.registeredDocuments)} />
@@ -92,5 +95,37 @@ export function Lookup({ files: visible, Row, examples }: { files: Shipment[]; R
       )}
       <DocModal docId={view} st={st} onClose={() => setView(null)} />
     </>
+  );
+}
+
+/** Files whose importer withdrew customs' access after they reached it: their numbers alone (audit PRC-02, the owner,
+ * 5 December: "Access withdrawn" and nothing more). */
+export function WithdrawnCard({ ids }: { ids: string[] }) {
+  const say = useSay();
+  return (
+    <Card>
+      <CardHeader title={say(CUSTOMS_DESK_UI.accessWithdrawn)} count={ids.length} />
+      <ul className="divide-y divide-line">{ids.map((id) => <li key={id} className="ltr px-5 py-2.5 text-start font-mono text-[12.5px]">{id}</li>)}</ul>
+    </Card>
+  );
+}
+
+/** A file arriving that customs can't open (State.noAccess): its number, the companies on it, the post and the day it
+ * arrives, and whether access was never granted or withdrawn. It doesn't open. */
+export function NoAccessRow({ w, status }: { w: NoAccess; status: boolean }) {
+  const { L, lang } = useT();
+  const say = useSay();
+  return (
+    <div className="px-5 py-3" data-row>
+      <div className="flex items-baseline justify-between gap-3">
+        <span className="flex min-w-0 items-baseline gap-2"><span className="ltr shrink-0 font-mono text-[12px] text-faint">{w.id}</span>
+          <span className="truncate text-[13.5px] font-semibold">{w.exporter ? `${L(w.exporter)} → ` : ""}{w.importer ? L(w.importer) : ""}</span></span>
+        <span className="shrink-0 text-[12.5px] font-medium">{w.eta ? fmtDate(w.eta, lang) : ""}</span>
+      </div>
+      <div className="mt-0.5 flex items-baseline justify-between gap-3 text-[12px] text-muted">
+        <span className="min-w-0 truncate">{L(POSTS[w.post]?.name ?? { en: w.post, ar: w.post })}{w.broker ? ` · ${say(CUSTOMS_DESK_UI.brokerIs)}: ${L(w.broker)}` : ""}</span>
+        {status && <span className="shrink-0">{say(w.withdrawnAt ? CUSTOMS_DESK_UI.accessWithdrawn : CUSTOMS_DESK_UI.notGranted)}</span>}
+      </div>
+    </div>
   );
 }

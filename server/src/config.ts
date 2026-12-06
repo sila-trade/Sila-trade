@@ -12,10 +12,17 @@ const Schema = z.object({
   DB_DRIVER: z.enum(["pg", "neon"]).default("pg"),
   DB_POOL: z.coerce.number().int().default(10),
   APP_SECRET: z.string().min(32, "APP_SECRET must be at least 32 characters"),
+  /** the app's secret before the current one, while a change of secret settles (docs/build/MOVING-SERVERS.md): what it
+   * sealed (request links, sign-ins kept, the Gmail connection, files' keys derived from it) still opens, and is moved
+   * to the current secret as it is read or at start; remove it once the start log says nothing is left under it */
+  APP_SECRET_PREVIOUS: z.string().min(32, "APP_SECRET_PREVIOUS must be at least 32 characters").optional(),
   /** the key every file's own key is wrapped under (core/blobs.ts): 32 bytes, 64 hex characters or base64; one derived
    * from APP_SECRET where none is set. The one before it (FILES_KEY_PREVIOUS) opens what it wrapped while rewrapFiles runs */
   FILES_KEY: z.string().optional(),
   FILES_KEY_PREVIOUS: z.string().optional(),
+  /** the token the stack's monitor sends to /api/health/jobs to hear which checks are stuck; anyone else hears only
+   * how many (the names stay with Sila's team: Monitoring, and the alerts) */
+  MONITOR_TOKEN: z.string().min(24, "MONITOR_TOKEN must be at least 24 characters").optional(),
   PUBLIC_URL: z.string().url().default("http://localhost:8080"),
   // which proxies in front of the server are trusted to say the client's address: a number of hops (the hosted app
   // sits behind Cloudflare and Render's balancer: 2), a list of their addresses, or "true" for every proxy (a client

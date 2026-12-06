@@ -207,7 +207,7 @@ describe("deleting a file, on the server", () => {
     await pool.query("insert into blob_chunks (sha256, seq, bytes) values ($1, 0, $2)", [sha, Buffer.from("pdf")]);
     await pool.query("insert into blob_uploads (sha256, by) values ($1, 'ningbo')", [sha]);
     const key = (await pool.query<{ data: { checklist: { type: string; key: string }[] } }>("select data from shipments where id = $1", [id])).rows[0].data.checklist.find((i) => i.type === "INV")!.key;
-    await execute(pool, link(id, "ningbo", "p-chen"), "submitDocument", [id, key, { name: "inv.pdf", size: 3, sha256: sha }, "link", undefined, { number: "NB-INV-26-0091", currency: "USD", lines: [{ desc: { en: "LED lamps", ar: "مصابيح LED" }, hs: "940542000000", qty: 100, unit: "pcs", unitPrice: 2, value: 200, netKg: 0, grossKg: 0, packages: 0, origin: "CN" }] }], "d1");
+    await execute(pool, link(id, "ningbo", "p-chen"), "submitDocument", [id, key, { name: "inv.pdf", size: 3, sha256: sha }, "link", undefined, { date: "2026-09-28", number: "NB-INV-26-0091", currency: "USD", lines: [{ desc: { en: "LED lamps", ar: "مصابيح LED" }, hs: "940542000000", qty: 100, unit: "pcs", unitPrice: 2, value: 200, netKg: 0, grossKg: 0, packages: 0, origin: "CN" }] }], "d1");
     const doc = (await pool.query<{ id: string }>("select id from docs where shipment = $1 and type = 'INV'", [id])).rows[0].id;
     await pool.query("insert into readings (id, sha256, type, reader, doc) values (gen_random_uuid(), $1, 'INV', 'rules', $2)", [sha, doc]);
     await execute(pool, seat("gulf", "p-fatima"), "sendMessage", ["mirqab", { en: "The invoice is in", ar: "وصلت الفاتورة" }, id], "d2");

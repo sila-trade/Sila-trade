@@ -73,3 +73,22 @@ describe("what a command reads", () => {
     expect(Object.values(st.people).some((p) => p.org === "ningbo" && p.email === "li.na@everbright-light.cn")).toBe(true);
   });
 });
+
+describe("the companies holding a company's numbers", () => {
+  // (audit DAT-07) found by the digits of each number, however typed: Arabic-Indic digits, a register's label, a dash;
+  // the customs code too, the code declarations are filed under
+  const org = (id: string, ids: Record<string, string>) => pool.query(`insert into orgs (id, kind, email, verified, data, version) values ($1, 'trading', $2, 'unverified',
+    jsonb_build_object('id', $1::text, 'kind', 'trading', 'name', jsonb_build_object('en', $3::text, 'ar', $3::text), 'short', jsonb_build_object('en', $3::text, 'ar', $3::text),
+      'country', 'KW', 'verified', 'unverified', 'member', true, 'email', $2::text, 'ids', $4::jsonb), 1)`, [id, `${id}@twins.example`, `${id} Trading`, JSON.stringify(ids)]);
+  it("loads them for the review, whichever way the digits were typed", async () => {
+    await org("twin-a1", { cr: "CR 771020" });
+    await org("twin-b2", { cr: "س.ت ٧٧١٠٢٠" });
+    await org("twin-c3", { cr: "500001", customsCode: "KW-445120" });
+    await org("twin-d4", { cr: "500002", customsCode: "kw ٤٤٥١٢٠" });
+    await org("twin-e5", { cr: "6600123" });
+    const twinsOf = (id: string) => tx(pool, async (q) => { const s = new Slice(q); await s.orgs([id]); await s.twins(id); return Object.keys(s.st.orgs).filter((x) => x.startsWith("twin-")).sort(); });
+    expect(await twinsOf("twin-b2")).toEqual(["twin-a1", "twin-b2"]);
+    expect(await twinsOf("twin-d4")).toEqual(["twin-c3", "twin-d4"]);
+    expect(await twinsOf("twin-e5")).toEqual(["twin-e5"]);
+  });
+});

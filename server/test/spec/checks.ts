@@ -2,8 +2,9 @@
 // from the law, the trade's rules and the owner's decisions, apart from the app's code. Stage 2's tests compare the
 // app's checks with it; a difference means the app or the card is wrong, and each one is decided.
 //
-// The owner's decision of 18 October (PRACTICE-REVIEW.md, "Checks"): missing documents and plain errors HOLD the licensed
-// broker's approval until put right; every other difference FLAGS, and the broker may approve past it, the approval
+// The owner's decision of 18 October (PRACTICE-REVIEW.md, "Checks"), narrowed on 5 December ("a full ban is a full ban";
+// everything else flags): missing documents and a full ban (goods the tariff prohibits outright, a body's ban, a barred
+// origin) HOLD the licensed broker's approval until put right; every other difference, plain errors among them, FLAGS, and the broker may approve past it, the approval
 // recording what it went past (customs reads it where the file stands). A document a person sent back still holds the
 // approval. Preparing the declaration is never held. Decisions stay with whoever owns them: where an agency, customs or a
 // bank decides, Sila shows what it found and the decision stays theirs (CLAUDE.md).
@@ -27,10 +28,10 @@ const CCL = (...a: string[]) => r("gcc-ccl", ...a);
 export const CHECKS: CheckCard[] = [
   {
     key: "hs", rule: "Every invoice line carries a 12-digit line of Kuwait's tariff, and no line is prohibited.",
-    fails: "holds", corrects: "sender",
+    fails: "flags", corrects: "sender",
     cases: [
       { given: "a 12-digit code that is a line of the tariff", then: "passes" },
-      { given: "an 8- or 10-digit code, or 12 digits that are no line", then: "holds" },
+      { given: "an 8- or 10-digit code, or 12 digits that are no line", then: "flags" },
       { given: "a line the tariff marks prohibited (its prohibition column 99)", then: "holds" },
       { given: "agency number 99 alone, without the prohibition (preserved oranges, 2008.30)", then: "passes" },
     ],
@@ -38,10 +39,10 @@ export const CHECKS: CheckCard[] = [
   },
   {
     key: "math", rule: "On the invoice, quantity × unit price makes each line's amount, and the lines add up to the total.",
-    fails: "holds", corrects: "sender",
+    fails: "flags", corrects: "sender",
     cases: [
       { given: "each line and the total agree to the currency's smallest unit", then: "passes" },
-      { given: "a line or the total off by more than the rounding of one line", then: "holds" },
+      { given: "a line or the total off by more than the rounding of one line", then: "flags" },
     ],
     cite: [CCL("27")],
   },
@@ -57,29 +58,29 @@ export const CHECKS: CheckCard[] = [
   },
   {
     key: "consignee", rule: "The goods are consigned to the holder of a Kuwaiti import licence valid on arrival: the importer, or a bank's order under the importer's credit or collection, the importer the party notified and the one the bill is endorsed to.",
-    fails: "holds", corrects: "carrier",
+    fails: "flags", corrects: "carrier",
     cases: [
       { given: "consigned to the importer, which holds a licence valid on arrival", then: "passes" },
       { given: "to the order of the importer's issuing or collecting bank, the importer notified", then: "passes" },
-      { given: "consigned to a company that holds no import licence", then: "holds" },
+      { given: "consigned to a company that holds no import licence", then: "flags" },
     ],
     cite: [r("kw-law-43-1964", "1"), r("icc-ucp600", "20")],
   },
   {
     key: "licence", rule: "The importer's import licence is in force on the day the goods arrive.",
-    fails: "holds", corrects: "importer",
+    fails: "flags", corrects: "importer",
     cases: [
       { given: "a licence in force past the arrival date", then: "passes" },
-      { given: "a licence lapsing before the arrival date", then: "holds" },
+      { given: "a licence lapsing before the arrival date", then: "flags" },
     ],
     cite: [r("kw-law-43-1964", "1")],
   },
   {
     key: "duplicate", rule: "Each consignment's invoice, packing list, transport document and certificates are on no other file, unless the invoice is split across files and each file states its lot.",
-    fails: "holds", corrects: "sender",
+    fails: "flags", corrects: "sender",
     cases: [
       { given: "a document on this file only", then: "passes" },
-      { given: "the same document number and issuer on another open file", then: "holds" },
+      { given: "the same document number and issuer on another open file", then: "flags" },
       { given: "one invoice split across two files, each with its lot", then: "passes" },
     ],
     cite: [CCL("27")],
@@ -192,17 +193,17 @@ export const CHECKS: CheckCard[] = [
   },
   {
     key: "validity", rule: "Each certificate is in force on the day the goods arrive: one that has lapsed is no valid required document (PAFN Art. 19: the health certificate in date), so it holds like a missing one. Clearing without a required document against a guarantee or undertaking is customs' to allow, in its own system (CCL Art. 48).",
-    fails: "holds", corrects: "sender",
+    fails: "flags", corrects: "sender",
     cases: [
       { given: "valid past the arrival date", then: "passes" },
-      { given: "lapsing before the arrival date", then: "holds" },
+      { given: "lapsing before the arrival date", then: "flags" },
     ],
     cite: [CCL("48"), r("pafn-res-6-2023", "18", "19")],
   },
   {
     key: "certificate-goods", rule: "The health certificate is for the goods on the invoice: their batches, and issued after they were produced and before they left. One for other batches, or issued after the goods left, is no certificate for this consignment (PAFN Art. 19), so it holds like a missing one.",
-    fails: "holds", corrects: "sender",
-    cases: [{ given: "a certificate for other batches, or issued after the goods left", then: "holds" }],
+    fails: "flags", corrects: "sender",
+    cases: [{ given: "a certificate for other batches, or issued after the goods left", then: "flags" }],
     cite: [r("pafn-res-6-2023", "18", "19", "20")],
   },
   {
@@ -224,10 +225,10 @@ export const CHECKS: CheckCard[] = [
   },
   {
     key: "analysis-batches", rule: "A certificate of analysis for each batch on the packing list, and none for a batch not shipped. A shipped batch without one lacks a required document, so it holds.",
-    fails: "holds", corrects: "sender",
+    fails: "flags", corrects: "sender",
     cases: [
       { given: "one certificate per shipped batch", then: "passes" },
-      { given: "a shipped batch without one, or one for a batch not shipped", then: "holds" },
+      { given: "a shipped batch without one, or one for a batch not shipped", then: "flags" },
     ],
     cite: [r("moh-211-2022", "3"), r("moh-340-2025", "3")],
   },

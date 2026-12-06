@@ -1,6 +1,6 @@
 import type { Pool } from "pg";
 import type { Config } from "../config";
-import { open, seal } from "./crypto";
+import { openAny, seal } from "./crypto";
 import { endAtIdp, idpOf, refresh } from "./oidc";
 import type { IdpCheck } from "./sessions";
 
@@ -16,7 +16,7 @@ export function idpCheck(pool: Pool, config: Config): IdpCheck {
     if (s.kcCheckedAt && Date.now() - Date.parse(s.kcCheckedAt) < EVERY) return true;
     // a refresh token Sila can't open any more (sealed under an earlier key) proves nothing: the session ends
     let rt: string;
-    try { rt = open(config.APP_SECRET, "kc-refresh", s.kcRefresh); } catch { return false; }
+    try { rt = openAny([config.APP_SECRET, config.APP_SECRET_PREVIOUS], "kc-refresh", s.kcRefresh); } catch { return false; }
     try {
       const t = await refresh(await idpOf(config), rt);
       if (!t) return false;
@@ -32,7 +32,7 @@ export function idpCheck(pool: Pool, config: Config): IdpCheck {
 export function idpEnd(config: Config) {
   return async (kcRefresh: string) => {
     let rt: string;
-    try { rt = open(config.APP_SECRET, "kc-refresh", kcRefresh); } catch { return; }
+    try { rt = openAny([config.APP_SECRET, config.APP_SECRET_PREVIOUS], "kc-refresh", kcRefresh); } catch { return; }
     await endAtIdp(await idpOf(config), rt);
   };
 }

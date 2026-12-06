@@ -10,6 +10,7 @@ import { canSetBackstop } from "@/lib/sila/policy";
 import { agenciesAct } from "@/lib/sila/env";
 import { backstopDefaultWords, backstopSetWords } from "@/lib/sila/agency-words";
 import { AG_SETTINGS_UI } from "@/lib/sila/agency-ui";
+import { NumberField } from "@/components/sila/number-field";
 
 /**
  * The desk's own way of working, for its head: how many days before arrival it gets a file at the latest, where the
@@ -33,8 +34,8 @@ export default function DeskSettings() {
         <CardHeader title={say(AG_SETTINGS_UI.whenFilesReachTheDesk)} />
         <div className="px-5 py-4 text-[13px]">
           <label className={label} htmlFor="backstop">{say(AG_SETTINGS_UI.daysBeforeArrivalAtThe)}</label>
-          <input id="backstop" type="number" min={1} max={30} value={set ?? ""} placeholder={String(PERIODS.agencyBackstopDays)}
-            onChange={(e) => setBackstop(me.actor, Math.max(0, Math.min(30, Math.round(Number(e.target.value) || 0))))} className={cx(field, "mt-1 w-32")} />
+          <NumberField id="backstop" integer value={set ?? ""} placeholder={String(PERIODS.agencyBackstopDays)}
+            onValue={(n) => setBackstop(me.actor, Math.max(0, Math.min(30, Math.round(n ?? 0))))} className={cx(field, "mt-1 w-32")} />
           <p className="mt-2 text-[12.5px] text-muted">{set
             ? say(backstopSetWords(backstopDays(me.org), PERIODS.agencyBackstopDays))
             : say(backstopDefaultWords(PERIODS.agencyBackstopDays))}</p>

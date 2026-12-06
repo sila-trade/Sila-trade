@@ -8,6 +8,12 @@ import type { MailKind } from "./mail";
 // its checklist through Sila; customs reads shared files; Sila admin keeps the rules and verifies parties.
 
 export const WORKSPACES = ["trade", "broker", "customs", "agency", "admin"] as const;
+/**
+ * What a seat at Sila's own company may do beyond seeing its workspace (the owner, 5 December: admin seats with chosen
+ * permissions, one owner who holds them all). roles.ts `permsOf` says who holds which; policy.ts `staffCan` checks one.
+ */
+export const PERMS = ["admins", "companies", "remove", "accounts", "partners", "mail", "ops", "preview", "rules", "approve"] as const;
+export type Perm = (typeof PERMS)[number];
 export type Ws = (typeof WORKSPACES)[number];
 export type OrgKind = "trading" | "broker" | "customs" | "agency" | "operator" | "carrier" | "bank";
 /** Who arranges the customs clearance, where the importer leaves it to another party (Shipment.clearance). */
@@ -185,7 +191,12 @@ export type Person = { id: string; org: string; name: Bi; role: Bi; email: strin
   /** when the last day's e-mail went */
   digestAt?: string;
   /** a request link's contact Sila knows only by e-mail: named by the name they sign with, or give at sign-up */
-  unnamed?: true };
+  unnamed?: true;
+  /** at Sila's own company: what this seat may do (none given: every permission with the admin switch on, the
+   * everyday work without it, roles.ts permsOf) */
+  perms?: Perm[];
+  /** at Sila's own company: its owner, who holds every permission and can't be removed; one at a time */
+  owner?: true };
 
 /**
  * A customs post's own settings, approved by its head (research/10 A5): how many days' notice it asks for, and which
@@ -229,7 +240,8 @@ export const LINE_MAX = { desc: 500, unit: 30, batch: 60, model: 120 } as const;
 /** How many of a document's lists Sila takes, and the ranges of its figures: the server holds them (core/registry.ts),
  *  and the form says each before signing, with its field. */
 export const ENTERED_LIMITS = {
-  lines: 500, batches: 500, models: 500, calls: 40, terNumber: 80,
+  // (a consolidated invoice of spare parts or building materials runs to thousands of lines: audit ARC-11)
+  lines: 5000, batches: 500, models: 500, calls: 40, terNumber: 80,
   coverMin: 100, coverMax: 200, presentationMin: 1, presentationMax: 365, toleranceMax: 50,
 } as const;
 
@@ -296,6 +308,8 @@ export type OriginGroup = (typeof ORIGIN_GROUPS)[number];
 export type Line = {
   desc: Bi;
   hs: string; // 12-digit GCC tariff code
+  /** the code is the file's: the document gave none, and Sila matched the line to the file's goods (audit DCT-07) */
+  fileCode?: true;
   qty: number;
   unit: string;
   unitPrice: number;
@@ -414,6 +428,16 @@ export type Doc = {
   /** a bill of lading subject to a charter party: the charter party's date, as the bill states it ("freight payable as
    * per charter party dated ...", UCP 600 Art. 22 a) */
   charterParty?: string;
+  /** an uploaded bill of lading: shipped on board, or received for shipment, whose on-board notation then dates the
+   * shipment (UCP 600 Art. 20(a)(ii); audit DCT-03) */
+  boarding?: "shipped" | "received";
+  /** a delivery order: the number of the transport document it releases the goods under (the house bill's, under a
+   * forwarder's; audit DCT-05) */
+  releases?: string;
+  /** an uploaded bill of title: made out to order, or straight to the consignee it names (ISBP 821 E5, E6) */
+  madeOut?: "to_order" | "straight";
+  /** the freight as the transport document states it: prepaid, or collect at destination */
+  freight?: "prepaid" | "collect";
   flight?: string;
   plate?: string;
   container?: string;
@@ -643,6 +667,10 @@ export type Check = { key: string; label: Bi; state: CheckState; detail: Bi; doc
    * said where the check is made. Every reader takes the bar from here, never from a list of check names: the importer's
    * next step flags it, customs' signals weigh it (the owner, 9 November: a new bar reaches every reader by itself). */
   bars?: Bi;
+  /** A full ban: goods the tariff prohibits outright, a body's ban on them from their origin, or a barred origin. The one
+   * finding that holds the licensed broker's approval; every other one flags (the owner, 5 December: "a full ban is a
+   * full ban", everything else a flag). */
+  ban?: true;
   /** Told to customs from the file's opening, before the goods ship (a duty-free claim, an export declaration, a document
    * on another file). */
   early?: true;
@@ -667,6 +695,8 @@ export type Declaration = {
   approvedAt?: string;
   tempNo?: string;
   filedAt?: string;
+  /** the exchange rates the declaration was approved, then filed, at (tariff.ts keepRates): its sheet converts at them */
+  rates?: import("./tariff").KeptRates;
   finalNo?: string;
   outcome?: Bi;
   auditedAt?: string;
@@ -733,6 +763,9 @@ export type CustomsSide = {
    * them). Consent alone sends nothing; until then the post neither lists the file nor hears of it.
    */
   reachedAt?: string;
+  /** When the importer withdrew customs' access to a file that had reached it (audit PRC-02, the owner, 5 December):
+   * customs' desk keeps only its number, "Access withdrawn". Gone once it is shared again. */
+  withdrawnAt?: string;
   /** The agencies the file reached: each was sent documents it uses, once the invoice confirmed the goods are its own. */
   agencies?: string[];
   /** The importer consented when it opened the file, before its broker accepted: shared once the broker does. */
@@ -1307,6 +1340,10 @@ export type Rule = {
 };
 
 /** `post` and `person`: at customs, a notice for one post's officers, or for one officer (an assignment). */
+/** A file customs can't open (State.noAccess): who is on it and when it arrives, by name alone; `withdrawnAt` where its
+ * importer withdrew the access customs had, none where it was never granted. */
+export type NoAccess = { id: string; post: string; eta?: string; importer?: Bi; exporter?: Bi; broker?: Bi; withdrawnAt?: string };
+
 export type Notice = { id: string; ws: Ws; org: string; at: string; title: Bi; body: Bi; href: string; read: boolean; post?: string; person?: string;
   /** what it says as catalogue messages with their values (docs/build/WORDING-ARCHITECTURE.md): drawn for the reader
    * when read (actions.ts noticesFor); `title` and `body` keep the words as they were first said, and what was e-mailed */
@@ -1379,6 +1416,10 @@ export type State = {
   regChanges?: RegChange[];
   /** the sources the watcher reads and how each stood at its last check (the real product, Sila's own view) */
   regulation?: { every: number; sources: RegSource[] };
+  /** customs' desk: the files arriving at a post that customs can't open, never shared or their access withdrawn since
+   * they reached it (audit PRC-02; the owner, 5 December: a tab "Arriving, no access", "access withdrawn" or "not
+   * granted" inside it). Their number, the companies on them, the post and the arrival day: nothing else of the file. */
+  noAccess?: NoAccess[];
   /** the company this state was made for by the view (view.ts viewFor): what the view works out from what it then leaves
    * out (which documents went to a bank, whether the bank still holds them) is said once, where it was worked out */
   viewedFor?: string;
@@ -1563,6 +1604,18 @@ export type Measure = {
   /** a measure the body took in its own circular, which Sila's reviewer recorded with the circular's reference: where
    * it is published, and the change at a source it was found in */
   circular?: { url?: string; change?: string };
+  /** the authority whose decision it is, where that isn't the body on Sila that applies it (law.ts BodyId: MOCI's
+   * decision on PAAF's letter, applied at the border by customs), and the decision's own name for itself */
+  issuer?: string; instrument?: string;
+  /** the regions of `country` it covers (counties, states, provinces), where not the whole country: the file doesn't
+   * say where in a country goods were produced, so a file from that country shows it as a condition, not a ban */
+  regions?: Bi[];
+  /** the goods it leaves out, in its words (MOCI's Decision 143: poultry products heat-treated enough to kill the virus),
+   * and the codes under `hs` such goods can be under (prepared poultry, 1602): on those lines the file doesn't say
+   * whether the goods are excepted, so it shows as a condition, not a ban; on the others (raw meat) it stays a ban */
+  except?: Bi; exceptOn?: string[];
+  /** what goods must meet to come in despite it (a certificate of heat treatment): shown as a condition, not a ban */
+  conditions?: Bi;
 };
 
 /** What the agency decided on the goods in its own system, recorded on the file with its reference. */

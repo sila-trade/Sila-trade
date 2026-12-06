@@ -1,4 +1,7 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
+import { permsOf } from "@core/roles";
+import type { Person } from "@core/types";
+import { staffWith } from "../http/staff";
 import { OPERATOR } from "@core/gov";
 import { reservedEmail } from "@core/banks";
 import type { Pool } from "pg";
@@ -6,11 +9,13 @@ import { NETWORKS, type Config } from "../config";
 import { chainFrom, recordsFrom } from "../chain/chain";
 import { clients } from "../ledger/anchor";
 import { HttpError } from "../core/execute";
+import { safeEqual } from "../auth/crypto";
 import { sendError, who } from "../http/caller";
 import { opsStatus, type Jobs } from "../ops/status";
 import { connectGmail, consentUrl, gmailLink, pendingConsent, spendConsent, stateOk } from "../mail/gmail";
 
-// Is the background work keeping up? An uptime monitor asks `/api/health/jobs` (503 and the names of what is stuck);
+// Is the background work keeping up? An uptime monitor asks `/api/health/jobs` (503 and how many checks are stuck; their
+// names only to the stack's monitor, which sends MONITOR_TOKEN: which source fails is Sila's own business);
 // Sila's admin sees each check in detail at `/api/ops`, and how Sila's e-mail goes out at `/api/admin/mail`, where it
 // connects the Gmail account Sila sends from (once, on Google's consent page).
 
@@ -29,27 +34,31 @@ export function opsRoutes(app: FastifyInstance, pool: Pool, config: Config, jobs
     }
     return probed.p;
   };
-  route("GET", "/api/health/jobs", async (_req, reply) => {
+  const monitor = (req: FastifyRequest) => {
+    const m = /^Bearer (.+)$/.exec(req.headers.authorization ?? "");
+    return !!config.MONITOR_TOKEN && !!m && safeEqual(m[1], config.MONITOR_TOKEN);
+  };
+  route("GET", "/api/health/jobs", async (req, reply) => {
     const s = await probe();
     reply.header("cache-control", "no-store");
     if (!s.ok) reply.code(503);
-    return { ok: s.ok, stuck: s.checks.filter((c) => !c.ok).map((c) => c.name) };
+    const stuck = s.checks.filter((c) => !c.ok).map((c) => c.name);
+    return monitor(req) ? { ok: s.ok, stuck: stuck.length, names: stuck } : { ok: s.ok, stuck: stuck.length };
   });
 
-  const admin = async (req: FastifyRequest) => {
-    const w = await who(pool, config, req, { link: false });
-    if (w.viewer.kind !== "seat" || w.viewer.ws !== "admin") throw new HttpError(403, "forbidden");
-    return w.viewer;
+  const admin = async (req: FastifyRequest, perm: "ops" | "mail") => {
+    const w = staffWith(await who(pool, config, req, { link: false }), [perm]);
+    return w.viewer as Extract<typeof w.viewer, { kind: "seat" }>;
   };
 
   route("GET", "/api/ops", async (req) => {
-    await admin(req);
+    await admin(req, "ops");
     return opsStatus(pool, config, jobs);
   });
 
   // how Sila's e-mail goes out: the transport, the account it sends from, where replies go, what is waiting or failing
   route("GET", "/api/admin/mail", async (req) => {
-    await admin(req);
+    await admin(req, "mail");
     const counts = (await pool.query<{ status: string; n: string }>("select status, count(*) as n from outbox where kind in ('account', 'mail') group by status")).rows;
     const last = (await pool.query<{ last_error: string | null }>("select last_error from outbox where last_error is not null order by id desc limit 1")).rows[0]?.last_error ?? null;
     return { transport: config.MAIL_TRANSPORT, gmail: config.MAIL_TRANSPORT === "gmail" ? { ready: !!(config.GMAIL_CLIENT_ID && config.GMAIL_CLIENT_SECRET), account: await gmailLink(pool) } : undefined,
@@ -59,7 +68,7 @@ export function opsRoutes(app: FastifyInstance, pool: Pool, config: Config, jobs
   // the last fifty e-mails, or those to an address: when, to whom, what, and whether it went (and why not). The text
   // only in a sandbox, which keeps the links in it (outbox.ts): elsewhere they are gone once it is out
   route("GET", "/api/admin/mail/recent", async (req) => {
-    await admin(req);
+    await admin(req, "mail");
     const to = String((req.query as { to?: string }).to ?? "").trim().toLowerCase().slice(0, 200);
     const { rows } = await pool.query<{ id: number; status: string; at: Date; sent: Date | null; error: string | null; to: string | null; subject: string | null; text: string | null; held: string | null; seen: boolean | null; into: string | null; together: number | null }>(
       `select o.id, o.status, o.created_at as at, o.sent_at as sent, o.last_error as error,
@@ -78,7 +87,7 @@ export function opsRoutes(app: FastifyInstance, pool: Pool, config: Config, jobs
   // the public chain (docs/adr/0022): the network planned or connected, what is recorded and what is on chain, the
   // relayer's balance when connected; and the companies and keys there
   route("GET", "/api/admin/chain", async (req) => {
-    await admin(req);
+    await admin(req, "ops");
     const ch = chainFrom(config), recording = !!recordsFrom(config);
     const net = config.CHAIN_NETWORK ? { id: config.CHAIN_NETWORK, ...NETWORKS[config.CHAIN_NETWORK] } : null;
     const acts = (await pool.query<{ kind: string; state: string; n: number }>("select kind, state, count(*)::int as n from chain_acts group by kind, state")).rows;
@@ -104,7 +113,7 @@ export function opsRoutes(app: FastifyInstance, pool: Pool, config: Config, jobs
   // once)
   route("GET", "/api/admin/gmail/start", async (req, reply) => {
     let v;
-    try { v = await admin(req); } catch (e) {
+    try { v = await admin(req, "mail"); } catch (e) {
       if (e instanceof HttpError && e.status === 401) return reply.redirect(`/api/auth/oidc/start?return=${encodeURIComponent("/api/admin/gmail/start")}`);
       throw e;
     }
@@ -114,8 +123,9 @@ export function opsRoutes(app: FastifyInstance, pool: Pool, config: Config, jobs
   route("GET", "/api/admin/gmail/callback", async (req, reply) => {
     const q = req.query as { code?: string; state?: string; error?: string };
     const person = q.state?.split(".")[0] ?? "";
-    // the state names the admin who asked; it still has to be one of Sila's admins
-    const isAdmin = !!person && (await pool.query("select 1 from people where id = $1 and org = $2 and not \"left\" and (data->>'admin')::boolean", [person, OPERATOR])).rowCount;
+    // the state names the admin who asked; it still has to be someone at Sila holding the e-mail's permission
+    const asker = person ? (await pool.query<{ data: Person }>("select data from people where id = $1 and org = $2 and not \"left\"", [person, OPERATOR])).rows[0]?.data : undefined;
+    const isAdmin = permsOf(asker, "operator").includes("mail");
     // the state works once, for the round trip the admin started last (spent even when Google answers with an error)
     const spent = !!q.state && stateOk(config, q.state, person) && (await spendConsent(pool, q.state, person));
     if (q.error || !q.code || !isAdmin || !spent) return reply.redirect("/admin/health/?mail=refused");

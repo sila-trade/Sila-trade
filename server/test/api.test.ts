@@ -75,7 +75,7 @@ describe("registration", () => {
   });
   it("refuses a weak password, and says nothing about whether an address has an account", async () => {
     const b = new Browser();
-    const base = { kind: "trading", company: { name: "X Co", cr: "1", city: "Block 1, Street 1, Shuwaikh", email: "x@x.example", licence: "IL-1", customsCode: "100001" }, person: { name: "Xavier", role: "", email: "xavier@x.example" } };
+    const base = { kind: "trading", company: { name: "X Co", cr: "CR 100001", city: "Block 1, Street 1, Shuwaikh", email: "x@x.example", licence: "IL-10001", customsCode: "100001" }, person: { name: "Xavier", role: "", email: "xavier@x.example" } };
     expect((await b.call("POST", "/api/auth/register", { ...base, password: "short" })).json().error).toBe("weak_password");
     // an address with a confirmed account gets the same answer as a new one; its owner is told, nothing is made
     const users = (await pool.query("select count(*)::int as n from users")).rows[0].n;
@@ -440,7 +440,7 @@ describe("request links", () => {
     expect(st.shipments.map((x: { id: string }) => x.id)).toEqual(["SF-26-0412"]);
     // (its packing list: the lamps from China need no certificate of origin, Customs Instruction 43/2024)
     expect((await s.cmd("submitDocument", ["SF-26-0412", "PL"])).json().error).toBe("invalid_arguments");
-    expect((await s.cmd("submitDocument", ["SF-26-0412", "PL", null, null, null, { number: "NB-PL-26-1", packages: 10, grossKg: 100, lines: packed(10, 100) }])).json().changed).toBe(true);
+    expect((await s.cmd("submitDocument", ["SF-26-0412", "PL", null, null, null, { date: "2026-09-28", number: "NB-PL-26-1", packages: 10, grossKg: 100, lines: packed(10, 100) }])).json().changed).toBe(true);
     expect((await s.cmd("confirmCodes", ["SF-26-0412"])).json().error).toBe("not_from_a_link");
     expect((await s.cmd("updateDates", ["SF-26-0361", "2026-10-06T06:00:00.000Z", "2026-10-26T06:00:00.000Z"])).json().error).toBe("outside_the_link");
     s.link = "t-not-a-real-link";
@@ -451,7 +451,7 @@ describe("request links", () => {
     await imp.login("fatima@gulfhorizon.com.kw");
     imp.link = "t-0412";
     expect((await imp.call("GET", "/api/state")).statusCode).toBe(200);
-    const sent = await imp.cmd("submitDocument", ["SF-26-0412", "PL", null, null, null, { number: "NB-PL-26-9", packages: 10, grossKg: 100, lines: packed(10, 100) }]);
+    const sent = await imp.cmd("submitDocument", ["SF-26-0412", "PL", null, null, null, { date: "2026-09-28", number: "NB-PL-26-9", packages: 10, grossKg: 100, lines: packed(10, 100) }]);
     expect([sent.statusCode, sent.json().error]).toEqual([403, "preview_only"]);
   });
   it("a link stops working once its party is off the file, the file is cancelled, or a bank's space has closed", async () => {
@@ -548,7 +548,7 @@ describe("request links", () => {
     const linkOf = async (file: string, org: string) => ((await imp.call("GET", "/api/state")).json().state.requests as { shipment: string; to: string; token: string }[]).find((r) => r.shipment === file && r.to === org)!.token;
     // (its proforma, the first of its documents on any payment: the packing list waits for the commercial invoice, which
     // decides it, Customs Instruction 43/2024)
-    const pl = { number: "HY-PI-26-0091", currency: "USD", total: 18000, lines: tyres(600, 30) };
+    const pl = { date: "2026-09-28", number: "HY-PI-26-0091", currency: "USD", total: 18000, lines: tyres(600, 30) };
     // the buyer and seller agreed on an eBL, to the supplier's order: its link opens the file and takes its documents,
     // and it acts on the eBL's title only once it registered
     const seller = (await imp.cmd("inviteOrg", ["Hat Yai Rubber Co", "TH", "export@hatyai-rubber.example", "exporter"])).json().result as string;
@@ -681,7 +681,7 @@ describe("uploads", () => {
     expect(up.statusCode, up.body).toBe(201);
     const { sha256 } = up.json();
     expect(sha256).toMatch(/^[0-9a-f]{64}$/);
-    expect((await s.cmd("submitDocument", ["SF-26-0412", "BL", { name: "bl.pdf", size: pdf.length, sha256 }, null, null, { number: "COSU6123456780", vessel: "COSCO Taurus", voyage: "041W", consignee: "gulf" }])).json().changed).toBe(true);
+    expect((await s.cmd("submitDocument", ["SF-26-0412", "BL", { name: "bl.pdf", size: pdf.length, sha256 }, null, null, { date: "2026-09-28", number: "COSU6123456780", vessel: "COSCO Taurus", voyage: "041W", pol: "Ningbo", polCode: "CNNGB", packages: 320, grossKg: 3860, consignee: "gulf" }])).json().changed).toBe(true);
     const doc = (await pool.query("select data from docs where blob = $1", [sha256])).rows[0]?.data;
     expect(doc?.fingerprint).toBe(sha256);
 
@@ -723,7 +723,7 @@ describe("uploads", () => {
     const other = new Browser();
     await other.login("fatima@gulfhorizon.com.kw");
     const up = (await other.call("POST", "/api/blobs", Buffer.concat([pdf, Buffer.from("x")]), { "content-type": "application/pdf" })).json();
-    const r = await s.cmd("submitDocument", ["SF-26-0412", "PL", { name: "pl.pdf", size: 10, sha256: up.sha256 }, null, null, { number: "PL-1", packages: 10, grossKg: 100, lines: packed(10, 100) }]);
+    const r = await s.cmd("submitDocument", ["SF-26-0412", "PL", { name: "pl.pdf", size: 10, sha256: up.sha256 }, null, null, { date: "2026-09-28", number: "PL-1", packages: 10, grossKg: 100, lines: packed(10, 100) }]);
     expect(r.json().error, r.body).toBe("unknown_file");
   });
   it("joins a paper document's photos, page by page, into one PDF the sender then names", async () => {
@@ -758,7 +758,7 @@ describe("ledger", () => {
     const s = new Browser();
     s.link = "t-0412";
     const { sha256 } = (await s.call("POST", "/api/blobs", pdf, { "content-type": "application/pdf" })).json();
-    expect((await s.cmd("submitDocument", ["SF-26-0412", "PL", { name: "pl.pdf", size: pdf.length, sha256 }, null, null, { number: "NB-PL-LEDGER", packages: 10, grossKg: 100, lines: packed(10, 100) }])).json().changed).toBe(true);
+    expect((await s.cmd("submitDocument", ["SF-26-0412", "PL", { name: "pl.pdf", size: pdf.length, sha256 }, null, null, { date: "2026-09-28", number: "NB-PL-LEDGER", packages: 10, grossKg: 100, lines: packed(10, 100) }])).json().changed).toBe(true);
 
     const anyone = new Browser();
     const pending = (await anyone.call("GET", `/api/ledger/proof?file=${sha256}`)).json();

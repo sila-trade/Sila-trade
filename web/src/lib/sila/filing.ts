@@ -1,20 +1,21 @@
 import { counted, fragment, msg, renderBi, inLang } from "./msg";
-import { fmtAmount, fmtDate, fmtFils, fmtNum } from "../format";
+import { fmtAmount, fmtDate, fmtFils, fmtNum, kwDay } from "../format";
 import { HOME } from "./home";
 import { withVersion } from "./doc-words";
 import { listBi, termsIn, unitIn, type Bi, type Lang, listIn } from "../i18n";
 import { DUTY_BASIS, inSentence } from "./exemptions";
 import { CARRIAGE_TYPES, COUNTRY, docNamed, docOn, MODE, PACKAGE_KINDS, paymentOf, POSTS, termsOf, TRANSPORT_ITEMS } from "./catalog";
-import { agentRoleOf, docOf, goodsLines, hash, inParts, invoiceCurrency, isAsk, originClaim, paidAtEntry, partDocs, partStart, shippedInvoice, suppliersOf } from "./engine";
+import { agentRoleOf, docOf, goodsLines, hash, inParts, invoiceCurrency, isAsk, linesAnswering, originClaim, paidAtEntry, partDocs, partStart, shippedInvoice, suppliersOf } from "./engine";
 export { paidAtEntry } from "./engine";
 import { CUSTOMS, govNeeds, govUses } from "./gov";
 import { bodyName } from "./law";
 import { loadedField, modeTerms, sheetCraftField } from "./mode-words";
 import { currentDocs, SALE_CHECKS } from "./view";
 import { clock } from "./env";
+import { declaredAt, declRates } from "./stage";
 import { kgPer } from "./units";
 import type { Doc, DocType, Line, Org, Shipment, State } from "./types";
-import { dutyEstimate, FX_CBK, hasRate, lineOf, ratesAsOf, toKwd, type Who } from "./tariff";
+import { atRates, dutyEstimate, FX_CBK, hasRate, lineOf, ratesAsOf, toKwd, type Who } from "./tariff";
 import { customsValue, type ValuePart, valueRestsOn, valueUplift } from "./value";
 import { draftBill, isSilaBill } from "./bills";
 import { docIn, fromQuestion, rowDoc, rowDocId } from "./rows";
@@ -51,7 +52,7 @@ export const reportIdOf = (s: Shipment) =>
   `SCR-${s.id.slice(3)}-${hash(s.id + (s.events[s.events.length - 1]?.hash ?? "")).slice(-6).toUpperCase()}`;
 
 /** What the importer reads about the duty once the declaration is filed: none to pay where Sila's estimate puts none on the goods. */
-export function dutyOnFiling(st: State, s: Shipment): Bi {
+function dutyOnFilingNow(st: State, s: Shipment): Bi {
   if (paidAtEntry(st, s)) return { en: "The duty was paid at the goods' first point of entry into the GCC; the customs system doesn't charge it again.", ar: "سُدّدت الرسوم في منفذ دخول البضاعة الأول إلى دول المجلس، ولا يحصّلها النظام الجمركي مرة أخرى." };
   const est = sheetDuty(st, s);
   return est.rated && est.each.length && !est.unknown && est.kwd === 0
@@ -72,7 +73,8 @@ export function dutyOnFiling(st: State, s: Shipment): Bi {
  * is between the two and stands for none of the file's.
  */
 export function makers(st: State, s: Shipment): (l: Pick<Line, "part">, at?: number) => Who {
-  const day = new Date(clock()).toISOString().slice(0, 10), name = (o?: string) => (o ? st.orgs[o]?.name.en : undefined);
+  // measures in force on the declaration's day, in Kuwait (audit DAT-06): the day it was filed or approved, else today
+  const day = kwDay(declaredAt(s) ?? clock()), name = (o?: string) => (o ? st.orgs[o]?.name.en : undefined);
   const asked = new Set(s.checklist.filter(isAsk).map((i) => rowDocId(i)));
   const certs = currentDocs(st, s).filter((id) => !asked.has(id)).map((id) => st.docs[id]).filter((d): d is Doc => d?.type === "COO");
   const one = suppliersOf(s).length < 2;
@@ -85,7 +87,7 @@ export function makers(st: State, s: Shipment): (l: Pick<Line, "part">, at?: num
     const seller = part ? invs.find((i) => i.part === part)?.owner ?? s.exporter : s.exporter;
     const row = s.checklist.find((i) => i.type === "COO" && (i.part ?? 1) === (part ?? 1) && docIn(i) && !fromQuestion(i) && !isAsk(i));
     const coo = (row ? rowDoc(st, row) : undefined) ?? certs.find((d) => d.submittedBy === seller) ?? (one ? certs[0] : undefined);
-    return { names: [coo?.producer ? name(coo.producer) : coo?.producerName, name(seller)].filter((x): x is string => !!x), day };
+    return { names: [coo?.producer ? name(coo.producer) : coo?.producerName, name(seller)].filter((x): x is string => !!x), day, ...(s.origin.from ? { from: s.origin.from } : {}) };
   };
 }
 
@@ -93,13 +95,14 @@ export function makers(st: State, s: Shipment): (l: Pick<Line, "part">, at?: num
 export const gccClaimUnmet = (st: State, s: Shipment) => originClaim(st, s)?.state === "fail";
 
 /** Sila's duty estimate for the file's invoice lines, on the customs value (the same figure on the sheet, its items and the PDF). */
-export function sheetDuty(st: State, s: Shipment) {
+function sheetDutyNow(st: State, s: Shipment) {
   const inv = docOf(st, s, "INV");
   // (goods returned after repair abroad: the duty falls only on the value the repair added, a share of the invoice's)
   const ex = s.dutyExempt, total = inv?.total ?? (inv?.lines ?? []).reduce((a, l) => a + (l.value ?? 0), 0);
   const share = ex?.basis === "repaired" && ex.added !== undefined && total > 0 ? Math.min(1, ex.added / total) : 1;
+  // (a duty-free origin claim the certificate doesn't bear out: the tariff's rate, as the origin check says; audit ASG-05)
   const est = dutyEstimate(inv?.lines?.length ? goodsLines(st, s) : [], { currency: inv?.currency?.trim().toUpperCase() || s.currency }, valueUplift(customsValue(st, s)) * share, ex && ex.basis !== "repaired" ? ex.codes : [],
-    makers(st, s));
+    makers(st, s), gccClaimUnmet(st, s));
   // (duty paid at the goods' first point of entry into the GCC: none here)
   return paidAtEntry(st, s) ? { ...est, kwd: 0, each: est.each.map((x) => ({ ...x, kwd: 0 })) } : est;
 }
@@ -116,7 +119,7 @@ export function sheetDuty(st: State, s: Shipment) {
  * The sheet states the claim and the duty it would lift (owner, 13 November; manual run M7, F74).
  */
 export const SAMPLES_LIMIT_SAR = 5000;
-export function samplesClaim(st: Pick<State, "docs"> & Partial<Pick<State, "papers">>, s: Shipment): { valueKwd: number; limitKwd: number } | undefined {
+function samplesClaimNow(st: Pick<State, "docs"> & Partial<Pick<State, "papers">>, s: Shipment): { valueKwd: number; limitKwd: number } | undefined {
   if (s.payment !== "ncv" || s.dutyExempt) return undefined;
   const inv = docOf(st, s, "INV");
   if (!inv) return undefined;
@@ -131,7 +134,7 @@ export function samplesClaim(st: Pick<State, "docs"> & Partial<Pick<State, "pape
  */
 export const ownDuty = (st: State, s: Shipment, w: Words): string | undefined => (s.dutyExempt || paidAtEntry(st, s) || samplesClaim(st, s) ? dutySaid(st, s, w) : undefined);
 
-export function dutySaid(st: State, s: Shipment, { tx, lang }: Words): string | undefined {
+function dutySaidNow(st: State, s: Shipment, { tx, lang }: Words): string | undefined {
   const entry = paidAtEntry(st, s);
   if (entry) { const at = entry.issuedIn ? COUNTRY[entry.issuedIn] : undefined;
     return inLang(tx, msg("filing.dutySaid.1", { at: { text: at ?? { en: "", ar: "" } }, number: { code: `${entry.number}` }, at2: { key: at ? "yes" : "no" } })); }
@@ -179,7 +182,7 @@ const NOT_PAPERS: DocType[] = ["INV", "PL", "DO", "PRE", "FREIGHT", "INSCERT", "
  */
 export const marksDoc = (st: State, s: Shipment): Doc | undefined => [docOf(st, s, "PL"), docOf(st, s, "INV")].find((d) => !!d?.marks?.trim());
 
-export function sheetRows(st: State, s: Shipment, broker: Org, { L, tx, lang }: Words): SheetRow[] {
+function sheetRowsNow(st: State, s: Shipment, broker: Org, { L, tx, lang }: Words): SheetRow[] {
   const imp = st.orgs[s.importer], exp = st.orgs[s.exporter];
   const sellers = [...new Set([exp?.id, ...partDocs(st, s, "INV").map((d) => d.issuer)].filter((x): x is string => !!x && !!st.orgs[x]))].map((o) => st.orgs[o]);
   const inv = docOf(st, s, "INV"), pl = docOf(st, s, "PL"), coo = docOf(st, s, "COO"), il = docOf(st, s, "IL");
@@ -207,7 +210,7 @@ export function sheetRows(st: State, s: Shipment, broker: Org, { L, tx, lang }: 
         home: { text: { en: HOME.currency.code, ar: HOME.currency.ar } } }) }; });
     const rated = curs.some((c) => c !== HOME.currency.code && hasRate(c));
     return !rated ? inLang(tx, msg("check.validity.pass", { certs: { list: each, join: "semi" } }))
-      : inLang(tx, msg("filing.rateSource", { rates: { list: each, join: "semi" }, fx: { key: fx ? "yes" : "no" },
+      : inLang(tx, msg("filing.rateSource", { rates: { list: each, join: "semi" }, fx: { key: fx ? "yes" : "no" }, kept: { key: declRates(s) ? "yes" : "no" },
         source: { text: fx ? fragment(msg("filing.sheetRows.2", { source: { text: fx.source === FX_CBK ? bodyName("cbk") : { en: fx.source, ar: fx.source } }, date: { date: fx.date } })) : { en: "", ar: "" } } }));
   };
   const part = (p: ValuePart) => p.state === "in" ? { v: `${p.currency} ${fmtAmount(p.amount ?? 0, p.currency ?? "", lang)}`, from: p.doc }
@@ -223,6 +226,10 @@ export function sheetRows(st: State, s: Shipment, broker: Org, { L, tx, lang }: 
   // the packages' kind, where the packing list gives one kind for all of them
   const kinds = [...new Set((packed?.lines ?? []).map((l) => l.kind))];
   const kind = kinds.length === 1 ? kinds[0] : undefined;
+  // what landed, where the delivery order releases other packages or another gross weight than the sheet's: the
+  // declaration states what landed, once the carrier justifies the difference or amends the manifest (audit HRD-05)
+  const off = (x?: number, y?: number, by = 0) => !!x && !!y && Math.abs(x - y) > by;
+  const outturn = dO && (off(dO.packages, packedAll.total.packages) || off(dO.grossKg, packedAll.total.grossKg, 0.999)) ? dO : undefined;
   // the certificates and permits the declaration lists: everything attached beyond the invoice, packing list and transport document
   // (and the certificates an agency reviews the declaration on, the health certificate for the food authority)
   const forAgency = currentDocs(st, s).map((id) => st.docs[id]).filter((d): d is Doc => !!d && Object.values(st.orgs).some((o) => o.kind === "agency" && govUses(st, o.id).includes(d.type)));
@@ -271,6 +278,8 @@ export function sheetRows(st: State, s: Shipment, broker: Org, { L, tx, lang }: 
       { k: tx("Country of origin", "بلد المنشأ"), v: (() => { const cs = [...new Set(s.lines.map((l) => l.origin).filter(Boolean))]; return cs.length > 1 ? inLang(tx, msg("filing.origin.byItem", { cs: { list: cs.map((c) => ({ text: COUNTRY[c] ?? { en: c, ar: c } })), join: "bare" } })) : country(cs[0] ?? s.origin.country); })(), from: coo ?? inv },
       { k: tx("Packages · gross · net", "الطرود · القائم · الصافي"), v: s.bulk && packedAll.total.grossKg ? `${tx("In bulk", "سائبة")} · ${n(packedAll.total.grossKg)} ${unitIn("kg", lang)} · ${packedAll.total.netKg ? `${n(packedAll.total.netKg)} ${unitIn("kg", lang)}` : "—"}`
         : packedAll.total.packages || packedAll.total.grossKg ? `${packagesIn(packedAll.total.packages ?? 0, kind, lang)} · ${n(packedAll.total.grossKg ?? 0)} ${unitIn("kg", lang)} · ${n(packedAll.total.netKg ?? 0)} ${unitIn("kg", lang)}` : "—", from: packed ?? bulkWeight?.doc },
+      ...(outturn ? [{ k: tx("Landed, as the delivery order releases: packages · gross", "الواصل كما يُفرج عنه إذن التسليم: الطرود · القائم"),
+        v: `${outturn.packages ? packagesIn(outturn.packages, kind, lang) : "—"} · ${outturn.grossKg ? `${n(outturn.grossKg)} ${unitIn("kg", lang)}` : "—"}`, from: outturn }] : []),
       { k: tx("Marks and numbers", "العلامات والأرقام"), v: marked?.marks || "—", from: marked, id: !!marked },
       { k: tx("Lines", "البنود"), v: String((shippedInvoice(st, s) ?? inv)?.lines?.length ?? 0), from: inv },
     ],
@@ -322,6 +331,14 @@ const COUNTED: Record<string, RegExp> = {
   "1,000 kWh": /^mwh$/,
 };
 
+/** The tariff unit an invoice's own unit text names ("pcs" is a unit, "cbm" a cubic metre), where it names one. */
+export function tariffUnitNamed(text?: string): string | undefined {
+  const u = (text ?? "").trim().toLowerCase().replace(/\.$/, "");
+  if (!u) return;
+  if (kgPer(u) === 1) return "kg";
+  return Object.keys(COUNTED).find((k) => COUNTED[k].test(u));
+}
+
 /**
  * Each goods line's packages and weights as the declaration states them, with the totals: the packing list's line, else
  * the invoice's own (it stands for the packing list, Customs Instruction 43/2024). Goods in bulk come in no packages: their
@@ -346,8 +363,11 @@ export function packedLines(st: Pick<State, "docs"> & Partial<Pick<State, "paper
   const pl = docOf(st, s, "PL");
   const weight = s.bulk && !pl ? docOf(st, s, "WEIGHT") : undefined;
   const tr = s.bulk && !pl ? TRANSPORT_ITEMS.map((t) => docOf(st, s, t)).find(Boolean) : undefined;
+  // (each item's packing list line by its code and goods, never by place: audit DCT-01, a list in another order gave
+  // one item the other's weights)
+  const at = pl?.lines ? linesAnswering(lines, pl.lines) : [];
   const out = lines.map((l, i): Packed => {
-    const p = pl?.lines?.[i];
+    const p = at[i] === undefined ? undefined : pl?.lines?.[at[i]!];
     if (p) return { packages: p.packages || l.packages || 0, kind: p.kind, netKg: p.netKg ?? l.netKg ?? 0, grossKg: p.grossKg ?? l.grossKg ?? 0 };
     if (!s.bulk) return { packages: l.packages || 0, netKg: l.netKg || 0, grossKg: l.grossKg || 0 };
     const w = weight?.lines?.[i], one = lines.length === 1;
@@ -496,3 +516,13 @@ export function filingDocs(st: State, s: Shipment): Doc[] {
   for (const d of valueRestsOn(st, s)) if (!seen.has(d.id) && govNeeds(st, s, CUSTOMS, d.id)) { seen.add(d.id); out.push(d); }
   return out;
 }
+/** (at the rates kept on the declaration, once approved: audit DAT-06) */
+export const dutyOnFiling = (st: State, s: Shipment): Bi => atRates(declRates(s), () => dutyOnFilingNow(st, s));
+/** (at the rates kept on the declaration, once approved: audit DAT-06) */
+export const sheetDuty = (st: State, s: Shipment) => atRates(declRates(s), () => sheetDutyNow(st, s));
+/** (at the rates kept on the declaration, once approved: audit DAT-06) */
+export const samplesClaim = (st: Pick<State, "docs"> & Partial<Pick<State, "papers">>, s: Shipment) => atRates(declRates(s), () => samplesClaimNow(st, s));
+/** (at the rates kept on the declaration, once approved: audit DAT-06) */
+export const dutySaid = (st: State, s: Shipment, w: Words) => atRates(declRates(s), () => dutySaidNow(st, s, w));
+/** (at the rates kept on the declaration, once approved: audit DAT-06) */
+export const sheetRows = (st: State, s: Shipment, broker: Org, w: Words) => atRates(declRates(s), () => sheetRowsNow(st, s, broker, w));

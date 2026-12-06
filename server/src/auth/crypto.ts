@@ -24,6 +24,13 @@ export function seal(secret: string, purpose: string, plain: string) {
   return `v1.${iv.toString("base64url")}.${body.toString("base64url")}.${c.getAuthTag().toString("base64url")}`;
 }
 
+/** Opened under the first of the secrets that opens it (the current one first, then the one before it). */
+export function openAny(secrets: (string | undefined)[], purpose: string, sealed: string) {
+  let last: unknown = new Error("no secret");
+  for (const s of secrets) { if (!s) continue; try { return open(s, purpose, sealed); } catch (e) { last = e; } }
+  throw last;
+}
+
 export function open(secret: string, purpose: string, sealed: string) {
   const [v, iv, body, tag] = sealed.split(".");
   if (v !== "v1") throw new Error("unknown sealed format");

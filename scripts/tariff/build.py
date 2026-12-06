@@ -86,6 +86,12 @@ MARKED = {
     **{c: ([4], [], ["kgac-instr-26-2026"]) for c in ["240399210000", "382499999999", "854340100000", "854340200000", "854340300000", "854340900000"]},
 }
 # lines whose marks Kuwait's copy lost when HS 2022 divided a subheading: the marks of the lines beside them
+# lines the copy names with the next line's words, each with the Arabic customs' own HS search gives it
+# (customs.gov.kw/HSCode, read 4 Dec 2026; audit REF-03) and that Arabic's English
+RENAMED = {
+    "420211910000": ("Sports bags", "حقائب رياضية"),
+    "420211990000": ("Other trunks and suitcases", "صناديق وحقائب امتعة أخر"),
+}
 CORRECTED = {
     # wine in containers over 2 l but not over 10 l, split out of 2204.29 by HS 2022: barred like every other wine line
     # (Kuwait's Penal Code, Art. 206, bars importing alcoholic drinks)
@@ -158,6 +164,8 @@ def build(d: dict, wco_dir: Path, gcc: dict):
     kw = {l[0]: l for l in d["lines"]}
     for code, like in CORRECTED.items():
         kw[code][5], kw[code][6] = list(kw[like][5]), list(kw[like][6])
+    for code, (en, ar) in RENAMED.items():
+        kw[code][1], kw[code][2] = en, ar
     for code, (agencies, prohibited, _) in MARKED.items():
         kw[code][5] = sorted(set(kw[code][5]) | set(agencies))
         kw[code][6] = sorted(set(kw[code][6]) | set(prohibited))

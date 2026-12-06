@@ -251,7 +251,8 @@ describe("a party on a link with nothing left to send", () => {
     COMMANDS.updateDates(st, imp, FILE, "2026-10-06T06:00:00.000Z", "2026-10-26T06:00:00.000Z");
     expect(mailsTo()).toBe(0);
     // a document sent back for correction: it owes one again, and the next change reaches its mailbox
-    s.checklist.find((i) => i.owner === "jebel")!.state = "needs_correction";
+    // (sent back by the importer, so the checks the date change runs again keep it back: audit HRD-08)
+    Object.assign(s.checklist.find((i) => i.owner === "jebel")!, { state: "needs_correction", returnedBy: "gulf" });
     COMMANDS.updateDates(st, imp, FILE, "2026-10-07T06:00:00.000Z", "2026-10-27T06:00:00.000Z");
     expect(mailsTo()).toBe(1);
   });

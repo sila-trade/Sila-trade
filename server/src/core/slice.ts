@@ -1,5 +1,6 @@
 import { DIGEST_DAYS } from "@core/actions";
-import { inReleaseOrder, ONCE } from "@core/engine";
+import { inReleaseOrder, issuedOnce, ONCE_KINDS } from "@core/engine";
+import { paperNumber, paperNumberSql } from "@core/paper-number";
 import { registersPapers } from "@core/policy";
 import type { Shipment, State } from "@core/types";
 import type { Q } from "../db/q";
@@ -68,13 +69,16 @@ export type Need = {
 
 type Row = { id: string; data: unknown; version: number };
 
-/** A paper's number as the reuse check compares it (engine.ts): no spaces, dashes, slashes or dots, upper case. */
-const REF = "upper(regexp_replace(coalesce(number, ''), '[[:space:]/.-]', '', 'g'))";
-const refOf = (x?: string) => (x ?? "").replace(/[\s\-/.]/g, "").toUpperCase();
-/** Every number on the files' papers issued for one consignment (`once:number`), and on their letters of credit, which
- * other files may draw on too (`credit:number`, partial shipments). */
+/** A paper's number as the reuse check compares it (engine.ts), the same rule in SQL as in the rules (paper-number.ts):
+ * this finds every file the check would name. */
+const REF = paperNumberSql("number");
+const refOf = (x?: string) => paperNumber(x);
+/** Every number on the files' papers issued for one consignment (`once:number`) and their uploaded PDFs (`file:sha256`,
+ * the same bytes as another paper: audit DAT-04), and on their letters of credit, which other files may draw on too
+ * (`credit:number`, partial shipments). */
 const numbersOn = (st: State, files: Shipment[]) => [...new Set(files.flatMap((s) => [
-  ...s.checklist.filter((i) => i.doc && ONCE.includes(i.type)).map((i) => refOf(st.docs[i.doc!]?.number)).filter(Boolean).map((n) => `once:${n}`),
+  ...s.checklist.filter((i) => i.doc && issuedOnce(s, i.type)).map((i) => refOf(st.docs[i.doc!]?.number)).filter(Boolean).map((n) => `once:${n}`),
+  ...s.checklist.filter((i) => i.doc && issuedOnce(s, i.type)).map((i) => st.docs[i.doc!]?.file?.sha256).filter(Boolean).map((h) => `file:${h}`),
   ...s.checklist.filter((i) => i.doc && i.type === "LC").map((i) => refOf(st.docs[i.doc!]?.number)).filter(Boolean).map((n) => `credit:${n}`),
 ]))];
 
@@ -134,12 +138,15 @@ export class Slice {
   /** The companies holding the same registration or broker licence as this one, or a name that reads the same (review.ts nameKey). */
   async twins(id: string) {
     const o = this.st.orgs[id];
-    const keys = [o?.ids?.cr, o?.ids?.brokerLicence].filter((x): x is string => !!x).map((x) => x.replace(/[\s\-–./]/g, "").toUpperCase());
-    const norm = (f: string) => `upper(regexp_replace(coalesce(data->'ids'->>'${f}', ''), '[[:space:]./–-]', '', 'g'))`;
+    // by the digits of each number, read by the rule papers' numbers are (paper-number.ts): Arabic-Indic digits, a register's
+    // label or a dash don't hide a twin (audit DAT-07); the review compares the numbers themselves
+    const digits = (x: string) => paperNumber(x).replace(/[^0-9]/g, "");
+    const keys = [o?.ids?.cr, o?.ids?.brokerLicence, o?.ids?.customsCode].filter((x): x is string => !!x).map(digits).filter((x) => x.length >= 3);
+    const norm = (f: string) => `regexp_replace(${paperNumberSql(`data->'ids'->>'${f}'`)}, '[^0-9]', '', 'g')`;
     // a name: every company whose name, letters and digits only, begins as this one's does, for the rules to compare
     const head = (o?.name?.en ?? "").toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 6);
     if (!keys.length && head.length < 3) return;
-    const found = await this.q.query<{ id: string }>(`select id from orgs where id <> $2 and (${norm("cr")} = any($1) or ${norm("brokerLicence")} = any($1)
+    const found = await this.q.query<{ id: string }>(`select id from orgs where id <> $2 and (${norm("cr")} = any($1) or ${norm("brokerLicence")} = any($1) or ${norm("customsCode")} = any($1)
       or ($3 <> '' and regexp_replace(lower(data->'name'->>'en'), '[^a-z0-9]', '', 'g') like $3 || '%'))`, [keys, id, head.length >= 3 ? head : ""]);
     if (found.rows.length) await this.orgs(found.rows.map((r) => r.id));
   }
@@ -171,7 +178,9 @@ export class Slice {
     await this.rows("bankSets", "shipment = any($1)", [ids]);
     const importers = [...new Set(files.map((s) => s.importer))];
     await this.rows("mandates", "importer = any($1)", [importers]);
-    await this.rows("papers", "org = any($1)", [importers]);
+    // (and the brokers': an expired customs broker licence approves and files nothing, policy.ts licenceLapsed)
+    const brokers = files.map((s) => s.broker).filter((o): o is string => !!o);
+    await this.rows("papers", "org = any($1)", [[...new Set([...importers, ...brokers])]]);
     const orgs = files.flatMap((s) => [
       ...[s.importer, s.exporter, s.forwarder, s.agent, s.broker, s.line, s.bank, s.bankHold?.bank, s.awaitingBroker, s.createdBy, s.bl?.issuer, s.bl?.shipper, s.bl?.consignee, s.clearance?.by].filter((x): x is string => !!x),
       ...Object.keys(s.agencies ?? {}),
@@ -191,14 +200,17 @@ export class Slice {
     await this.relatedNumbers(numbersOn(this.st, files));
   }
 
-  async relatedNumbers(all: string[]) {
+  /** With `lock`, for a paper's number a command has just put on a file: one command at a time for a number, so that of
+   * two files sent the same paper at the same moment, the second waits for the first and sees it (audit DAT-01). */
+  async relatedNumbers(all: string[], lock = false) {
     const fresh = [...new Set(all.filter((n) => !this.numbers.has(n)))];
     if (!fresh.length) return;
+    if (lock) for (const n of fresh.filter((x) => !x.startsWith("credit:")).sort()) await this.q.query("select pg_advisory_xact_lock(hashtext($1))", [`paper:${n}`]);
     for (const n of fresh) this.numbers.add(n);
     const refsOf = (kind: string) => [...new Set(fresh.filter((n) => n.startsWith(`${kind}:`)).map((n) => n.slice(kind.length + 1)))];
-    for (const [types, refs, read] of [[ONCE, refsOf("once"), ONCE], [["LC"], refsOf("credit"), ["LC", "INV"]]] as const) {
+    for (const [types, refs, read, by] of [[ONCE_KINDS, refsOf("once"), ONCE_KINDS, REF], [ONCE_KINDS, refsOf("file"), ONCE_KINDS, "blob"], [["LC"], refsOf("credit"), ["LC", "INV"], REF]] as const) {
       if (!refs.length) continue;
-      const { rows } = await this.q.query<{ shipment: string }>(`select distinct shipment from docs where type = any($1) and ${REF} = any($2) and shipment is not null`, [types, refs]);
+      const { rows } = await this.q.query<{ shipment: string }>(`select distinct shipment from docs where type = any($1) and ${by} = any($2) and shipment is not null`, [types, refs]);
       const others = rows.map((r) => r.shipment).filter((id) => !this.files.has(id));
       if (!others.length) continue;
       const loaded = await this.rows("shipments", "id = any($1)", [others], true);

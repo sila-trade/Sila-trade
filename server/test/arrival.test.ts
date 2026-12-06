@@ -34,15 +34,19 @@ describe("marking the goods released", () => {
     ahead();
     COMMANDS.approveDeclaration(st, broker, OPEN);
     expect(canRecordRelease(st, owner, file(OPEN))).toBe(false);
-    expect(() => COMMANDS.recordRelease(st, owner, OPEN)).toThrow(expect.objectContaining({ code: "not_arrived" }));
+    // (approved, not filed: the filing comes first, PRC-01)
+    expect(() => COMMANDS.recordRelease(st, owner, OPEN)).toThrow(expect.objectContaining({ code: "not_now" }));
     // (the original health certificate the agency releases against, still to come from the supplier: it leads, the
     // supplier the one to write to; once it is on its way, the goods' arrival)
     expect(step(OPEN, "dhow")).toMatchObject({ tone: "wait", title: "Waiting for Mumbai Spice Exports to send the original health certificate", primary: { kind: "message", org: "mumbai" } });
     COMMANDS.sendOriginals(st, { org: "mumbai", person: "p-priya" }, OPEN, "DHL", "1234567890");
+    // (the goods not here yet and the declaration not filed: both said, the filing its broker's)
+    expect(step(OPEN, "dhow")).toMatchObject({ tone: "wait", title: "Waiting for the goods to arrive" });
+    expect(String(step(OPEN, "dhow").body)).toMatch(/^.+ approved the declaration on .+ and files it in the customs system\. The goods arrive on /);
+    COMMANDS.recordFiled(st, broker, OPEN, "IM-2026-118204");
+    expect(() => COMMANDS.recordRelease(st, owner, OPEN)).toThrow(expect.objectContaining({ code: "not_arrived" }));
     expect(step(OPEN, "dhow")).toMatchObject({ tone: "wait", title: "Waiting for the goods to arrive" });
     expect(String(step(OPEN, "dhow").body)).toMatch(/The goods arrive on .+\. Once they have and customs releases them, mark it\.$/);
-    COMMANDS.recordFiled(st, broker, OPEN, "IM-2026-118204");
-    expect(step(OPEN, "dhow")).toMatchObject({ tone: "wait", title: "Waiting for the goods to arrive" });
     expect(String(step(OPEN, "dhow").body)).toMatch(/^.+ filed it in the customs system on .+, temporary declaration IM-2026-118204\. The goods arrive on /);
     // the day they arrive, the mark is the importer's step
     now += 7 * DAY;
@@ -52,9 +56,10 @@ describe("marking the goods released", () => {
 
   it("is marked with the day customs released them and its reference, where the importer has it", () => {
     COMMANDS.approveDeclaration(st, broker, OPEN);
+    COMMANDS.recordFiled(st, broker, OPEN, "IM-2026-118204");
     const today = new Date(now).toISOString().slice(0, 10), tomorrow = new Date(now + DAY).toISOString().slice(0, 10);
     expect(() => COMMANDS.recordRelease(st, owner, OPEN, { on: tomorrow })).toThrow(expect.objectContaining({ code: "future" }));
-    expect(() => COMMANDS.recordRelease(st, owner, OPEN, { on: "2026-09-01" })).toThrow(expect.objectContaining({ code: "before_approval" }));
+    expect(() => COMMANDS.recordRelease(st, owner, OPEN, { on: "2026-09-01" })).toThrow(expect.objectContaining({ code: "before_filing" }));
     expect(() => COMMANDS.recordRelease(st, owner, OPEN, { ref: "a b" })).toThrow(expect.objectContaining({ code: "bad_ref" }));
     COMMANDS.recordRelease(st, owner, OPEN, { on: today, ref: " rel-2026-5531 " });
     expect(file(OPEN).declaration.release).toMatchObject({ on: today, ref: "REL-2026-5531", org: "dhow", by: "p-saud" });
@@ -65,8 +70,9 @@ describe("marking the goods released", () => {
     expect(String(step(OPEN, "mirqab").body)).toMatch(/ marked it released on .+, customs reference REL-2026-5531\.$/);
   });
 
-  it("without a reference it reads as before: nothing waits on the customs system's number", () => {
+  it("without a release reference it reads as before", () => {
     COMMANDS.approveDeclaration(st, broker, OPEN);
+    COMMANDS.recordFiled(st, broker, OPEN, "IM-2026-118204");
     COMMANDS.recordRelease(st, owner, OPEN);
     expect(file(OPEN).declaration.release?.ref).toBeUndefined();
     expect(file(OPEN).events.at(-1)?.action.en).toBe("Released by customs");

@@ -16,6 +16,9 @@ const imp = { org: "gulf", person: "p-fatima" };
 const fwd = { org: "wafra", person: "p-bader" };
 const supplier = { org: "ningbo", person: "p-chen" };
 let st: State;
+/** the day the goods went on board, as the line states it at issue (audit DCT-09) */
+const loadedOn = (id: string) => { const s = st.shipments.find((x) => x.id === id)!; return s.bl?.onBoard || s.etd; };
+
 const file = (id: string) => st.shipments.find((s) => s.id === id)!;
 const bill = (id: string) => file(id).checklist.find((i) => i.type === "BL" || i.type === "EBL")!;
 
@@ -76,7 +79,7 @@ describe("the bill of lading the buyer and seller agreed", () => {
     drafted(id);
     expect(file(id).bl!).toMatchObject({ kind: "ebl", toOrder: true });
     expect(() => COMMANDS.issueBl(st, fwd, id, "swb")).toThrow(expect.objectContaining({ code: "bill_kind_agreed" }));
-    COMMANDS.issueBl(st, fwd, id, "ebl", true);
+    COMMANDS.issueBl(st, fwd, id, "ebl", true, undefined, loadedOn(id));
     expect(st.docs[bill(id).doc!].ebl).toMatchObject({ holder: "ningbo" });
     expect(file(id).originals).toBeUndefined();
     expect(() => COMMANDS.correctDetails(st, imp, id, { billKind: "paper" })).toThrow(expect.objectContaining({ code: "bill_in" }));

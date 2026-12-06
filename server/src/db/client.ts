@@ -25,12 +25,14 @@ export async function connect(url: string, driver: "pg" | "neon", max = 10): Pro
     // a request waits for a connection a while (the database may be waking), never for ever
     const pool = new NeonPool({ connectionString: url, max, connectionTimeoutMillis: 30_000 }) as unknown as Pool;
     pool.on("error", dropped);
+    pool.on("connect", (c) => c.on("error", lost));
     const db = drizzleNeon(pool as unknown as NeonPool, { schema }) as unknown as Db;
     return { db, pool, close: () => pool.end() };
   }
   const ssl = /sslmode=(require|verify-full|verify-ca)/.test(url) ? { rejectUnauthorized: true } : undefined;
   const pool = new pg.Pool({ connectionString: url.replace(/[?&]sslmode=[^&]+/, (m) => (m.startsWith("?") ? "?" : "")).replace(/\?$/, ""), max, ssl, application_name: "sila", connectionTimeoutMillis: 30_000 });
   pool.on("error", dropped);
+  pool.on("connect", (c) => c.on("error", lost));
   const db = drizzlePg(pool, { schema });
   return { db, pool, close: () => pool.end() };
 }
@@ -40,6 +42,13 @@ export async function connect(url: string, driver: "pg" | "neon", max = 10): Pro
  * it and opens a new one on the next query. Without this, the pool's error would stop the server.
  */
 const dropped = (e: Error) => { console.warn(`database: an idle connection closed (${e.message}); the next query opens a new one`); };
+
+/**
+ * A connection lost while in use (a database restart, a failover, a network reset, a killed backend): its query fails
+ * and only the request using it gets the error; the pool discards the connection when it is released. Without a
+ * listener on the connection itself, `pg` raises the error as unhandled and the whole server stops (audit DAT-02).
+ */
+const lost = (e: Error) => { console.warn(`database: a connection in use was lost (${e.message}); its request fails, the server goes on`); };
 
 /** Neon over WebSocket, through the HTTPS proxy when one is set (CI and sandboxes). */
 async function proxiedWebSocket(): Promise<typeof WebSocket> {
