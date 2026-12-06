@@ -1,0 +1,198 @@
+file,lines,reviewed,defects,notes
+web/src/lib/sila/account-page.ts,78,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/account-ui.ts,322,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/account-words.ts,53,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/actions.ts,8595,partly,"CR1-003,CR1-004,CR1-005","registry (COMMANDS wrapper, SIGNED, BEFORE_VERIFIED) read; script listed commands with no policy.ts call (cmd-policy.txt in scratchpad); read updateDates, recordRelease, recordDutyExempt, instructCollection, remindDue, appointBrokerByEmail, renewPaper, honour/refuseCollection, decideAlert, suspendOrg, editOrg, addRule, toggleRule, markRead, endorseEbl, releaseDocuments, recordBankAct, reviewFinding, addPaper, noticeWords; the rest (about 7,500 lines) not read"
+web/src/lib/sila/acts-words.ts,115,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/admin-ui.ts,345,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/admin-words.ts,25,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/agency-page.ts,156,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/agency-ui.ts,171,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/agency-words.ts,184,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/agency.ts,807,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/arrival.ts,45,yes,,Kuwait-day helpers read; correct
+web/src/lib/sila/bank-card.ts,297,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/bank-ui.ts,253,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/bank-words.ts,1152,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/bank.ts,992,partly,CR1-001,"lines 1-800 read (credit, banking days, presentation, againstTerms, maturity, dues); 800-992 not read; examineBy is unused (dead); againstTerms crashes on a transport document without a date (unknowns item 1)"
+web/src/lib/sila/banks.ts,66,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/bidi.ts,37,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/bill-ui.ts,119,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/bills.ts,363,partly,,lines 1-120 read; the rest not read
+web/src/lib/sila/bl-page.ts,74,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/bl-words.ts,87,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/brief-page.ts,29,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/brief-words.ts,46,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/brief.ts,135,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/broker-ui.ts,318,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/broker-window.ts,59,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/broker-words.ts,152,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/carrier.ts,55,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/catalog.ts,736,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/chain-words.ts,25,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/check-law.ts,86,yes,CR1-002,every entry compared with engine.ts CHECK keys by script
+web/src/lib/sila/checklist-card.ts,57,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/checklist-words.ts,164,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/client-page.ts,49,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/conformity.ts,306,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/connections.ts,49,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/count-words.ts,28,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/countries.ts,262,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/credit.ts,110,yes,,credit application rows read; no defect found
+web/src/lib/sila/customs-card.ts,219,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/customs-page.ts,45,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/customs-ui.ts,174,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/customs-words.ts,83,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/declaration-card.ts,96,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/declaration-form.ts,94,yes,,box lists and labels read
+web/src/lib/sila/declaration-page.ts,78,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/declared.ts,34,yes,,accessors
+web/src/lib/sila/deliveries.ts,115,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/desk-card.ts,83,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/desk-groups.ts,82,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/desk-page.ts,142,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/desk.ts,273,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/diligence.ts,450,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/doc-fields.ts,333,partly,,"DATED and the date/total/DO rows (27, 119-140) read"
+web/src/lib/sila/doc-ui.ts,242,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/doc-words.ts,204,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/ebl-words.ts,134,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/ending.ts,183,partly,,workingDaysAfter and endingOf head read (off in every build: afterFilingOn)
+web/src/lib/sila/engine.ts,3504,partly,"CR1-002,CR1-004","CHECK keys, weights and math checks (1403-1680), transfer check (1867-1888), together/shippedInvoice/lotOf (1185-1270), drawnElsewhere, shippedOn read; the rest (about 3,000 lines) not read"
+web/src/lib/sila/entry-rules.ts,309,partly,,"entryProblem, badCode, entryMissing (150-225) read"
+web/src/lib/sila/entry-ui.ts,183,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/entry-words.ts,109,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/env.ts,124,yes,,"switches read; defaults are the demo's (fabricate true, eBL on): unknowns item 14"
+web/src/lib/sila/exemptions.ts,45,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/facts-card.ts,68,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/file-page.ts,569,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/file-ui.ts,155,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/file-words.ts,323,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/filing.ts,554,partly,,"lines 1-130 (makers, sheetDuty) and the value rows read; the rest not read"
+web/src/lib/sila/flag-words.ts,27,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/form-reading.ts,67,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/goods-card.ts,59,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/goods-words.ts,243,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/gov.ts,118,yes,,"what customs and each agency uses and sees (govNeeds, govSkips) read; no defect found"
+web/src/lib/sila/guide-words.ts,143,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/guide.ts,507,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/home.ts,23,yes,,constants
+web/src/lib/sila/hs-chapters.ts,134,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/inbox.ts,80,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/incoterm-words.ts,49,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/incoterms.ts,41,yes,,"rules table checked against Incoterms 2020 (carriage, insurance, risk); incotermOf read"
+web/src/lib/sila/item-words.ts,76,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/journey.ts,40,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/kb.ts,86,partly,CR1-006,circulars loader (line 35) read: same caching of a failed load
+web/src/lib/sila/kyb-ui.ts,50,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/kyb.ts,214,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/law.ts,521,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/legal-forms.ts,36,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/library-page.ts,100,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/library-ui.ts,293,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/library.ts,413,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/limits.ts,29,yes,,overLimit read
+web/src/lib/sila/link-card.ts,48,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/link-words.ts,465,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/list-page.ts,174,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/lookup.ts,43,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/mail.ts,84,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/me.ts,23,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/merge.ts,52,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/messages-ui.ts,38,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/mode-words.ts,147,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/money.ts,133,yes,,accessors only; releasedToImporter read against URC 522 Arts. 7 and 26
+web/src/lib/sila/monitoring.ts,19,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/msg-catalogue.ts,3975,partly,,only the entries the findings cite
+web/src/lib/sila/msg-format.ts,189,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/msg.ts,224,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/open.ts,65,yes,,"flagsOnFile and banHolding read: banHolding is the first ban (plainError = a fail with a ban), consistent with its callers"
+web/src/lib/sila/org-words.ts,139,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/originals.ts,113,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/own-cards.ts,137,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/own-page.ts,81,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/package-page.ts,42,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/page-opens.ts,175,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/page.ts,227,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/paper-number.ts,49,yes,,normalisation and its SQL twin read
+web/src/lib/sila/papers-page.ts,62,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/parties-card.ts,95,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/parties.ts,339,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/partners-page.ts,51,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/party-cards.ts,186,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/party-words.ts,83,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/periods.ts,41,yes,,constants and periodMsg
+web/src/lib/sila/place-words.ts,11,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/places.ts,160,partly,CR1-006,loadPlaces read
+web/src/lib/sila/plan.ts,438,partly,CR1-003,planFor (340-372) read
+web/src/lib/sila/platform-words.ts,93,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/policy.ts,1276,partly,,"lines 1-140 read, plus canKeepPapers, canRecordDutyExempt, exemptLines, canSetCustomsCode; the rest not read"
+web/src/lib/sila/post-page.ts,33,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/procedure.ts,526,yes,CR1-007,"every blocker builder read; no_delivery_order built as a refusal under a comment calling it a flag (CR1-007); 27 refusals and 6 flags written as literal bilingual strings, not catalogue messages (unknowns item 11); the no-arrival dedupe matches an English label in a rendered sentence (unknowns item 15)"
+web/src/lib/sila/process.ts,473,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/refuse.ts,47,yes,,"Blocker, flag, needNone read"
+web/src/lib/sila/regulation/antidumping.ts,279,partly,,"inForce, covers, antiDumping, sameCompany read; the measures' data not checked (M4's)"
+web/src/lib/sila/regulation/checklist.ts,58,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/regulation/circular.ts,144,partly,,"the reading of a circular (action, hazards, dates, references, body) read; its regex reader feeds the reviewer, who confirms"
+web/src/lib/sila/regulation/impact.ts,137,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/regulation/index.ts,39,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/regulation/lists.ts,121,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/regulation/requirements.ts,388,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/regulation/research.ts,153,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/regulation/tests.ts,250,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/regulation/trigger.ts,102,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/regulation/words.ts,50,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/request-message.ts,107,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/requests-card.ts,110,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/requests-words.ts,87,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/review-words.ts,43,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/review.ts,254,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/roles.ts,107,yes,,"access names, permsOf, isLicensed read; no defect found"
+web/src/lib/sila/rows.ts,125,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/screening-words.ts,49,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/seats-page.ts,54,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/seed.ts,657,partly,,used through probes; demo data consistency is F2 method 7's
+web/src/lib/sila/set-page.ts,137,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/settings-page.ts,39,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/sheet-words.ts,216,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/shell-ui.ts,122,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/sign-words.ts,20,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/signals.ts,253,partly,,"valuation signal callers (100-130, 205-235) read"
+web/src/lib/sila/site-words.ts,9,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/spell.ts,69,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/stage.ts,66,yes,,accessors; orderOf read
+web/src/lib/sila/store.ts,423,partly,,the two storage catch sites read
+web/src/lib/sila/talk-words.ts,17,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/tariff-core.ts,5,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/tariff.ts,1065,partly,,"FX table, atRates, keepRates, dutyLine, dutyEstimate, dutyGap read; search, names and Arabic tidying (lines 195-960) not read"
+web/src/lib/sila/team-page.ts,47,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/terms.ts,82,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/titles.ts,13,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/trade-ui.ts,380,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/types.ts,1638,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/ui-words.ts,50,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/units.ts,12,yes,,kgPer read
+web/src/lib/sila/upload-words.ts,29,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/valuation.ts,117,partly,,"valuationOf, priceStand, valuationText read"
+web/src/lib/sila/value.ts,109,yes,,"customs value, multi-currency sums, after-import deduction read; rounding to the fils correct here (DAT-14)"
+web/src/lib/sila/verify-words.ts,70,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/view.ts,820,partly,,"viewFor, withActs, ownWorkers, withoutRefusals, banking, releasedTo head (392-593) read; the rest not read"
+web/src/lib/sila/watch-words.ts,66,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/wco.ts,144,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/went-ahead.ts,76,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/wizard-page.ts,254,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/wizard-ui.ts,143,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/workflow/act-plan.ts,279,partly,CR1-003,wait lead primary/secondary (95-135) read
+web/src/lib/sila/workflow/act-rules.ts,125,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/workflow/act-words.ts,1724,partly,CR1-003,"lead words (85-130, 1080-1100) read"
+web/src/lib/sila/workflow/acts.ts,754,partly,CR1-003,"release.record, declaration acts and payment acts (240-425) read"
+web/src/lib/sila/workflow/check.ts,29,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/workflow/combos.ts,120,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/workflow/events.ts,780,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/workflow/flows.ts,334,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/workflow/messages.ts,80,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/workflow/sees.ts,72,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/workflow/sheet-props.ts,44,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/workflow/table.ts,115,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/workflow/text-props.ts,389,no,,not reviewed: out of time (see the report's list)
+web/src/lib/sila/workflow/trace.ts,355,no,,not reviewed: out of time (see the report's list)
