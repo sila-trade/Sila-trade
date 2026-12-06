@@ -2,7 +2,9 @@ import { docOn, originGroup, POSTS, TRANSPORT_ITEMS } from "./catalog";
 import { HOME } from "./home";
 import { nowIso } from "./env";
 import { docOf, exportDeclOf, goodsLines, leavesFrom, shippedInvoice } from "./engine";
-import { marksDoc, type Packed, packedLines, tariffQty, tariffUnitNamed } from "./filing";
+import { marksDoc, type Packed, packedLines, sheetDuty, tariffQty, tariffUnitNamed } from "./filing";
+import { atRates, hasRate, toKwd } from "./tariff";
+import { declRates } from "./stage";
 import type { Doc, DocType, Line, Shipment, State } from "./types";
 import { replacedIn, rowDocId } from "./rows";
 import { kgPer } from "./units";
@@ -51,6 +53,13 @@ export function wcoDataset(st: State, s: Shipment) {
   const docs = [...new Set([...s.checklist.map((i) => rowDocId(i)), ...s.docs])].filter(Boolean).map((id) => st.docs[id!]).filter((d): d is Doc => !!d)
     .filter((d) => !replacedIn(Object.values(st.docs), d.id));
   const exported = exportDeclOf(st, s);
+  // the duties as the declaration sheet estimates them, box by box (declaration-form.ts): each item's value in dinars
+  // (box 28), its customs duty (29, 31) and its anti-dumping duty apart (37A, 37B), the totals (48, 48C). Never VAT or
+  // excise (48A, 48B): Kuwait levies neither. Sila's estimates: customs assesses the duty.
+  const est = inv?.lines?.length ? sheetDuty(st, s) : undefined, home = HOME.currency.code;
+  const cur = inv?.currency?.trim().toUpperCase() || s.currency;
+  const rate = cur !== home ? atRates(declRates(s), () => (hasRate(cur) ? +toKwd(1, cur).toPrecision(6) : undefined)) : undefined;
+  const kwd = (x?: number) => (x !== undefined && Number.isFinite(x) ? { value: x, currencyID: home } : undefined);
   return {
     dataModel: "WCO Data Model, goods declaration for import",
     source: { system: "Sila", file: s.id, generatedAt: nowIso() },
@@ -61,6 +70,8 @@ export function wcoDataset(st: State, s: Shipment) {
       GoodsItemQuantity: lines.length,
       TotalPackageQuantity: packed.total.packages || undefined,
       InvoiceAmount: { value: inv?.total ?? lines.reduce((a, l) => a + l.value, 0), currencyID: inv?.currency ?? s.currency },
+      // (boxes 26 and 27: the invoice's currency at the rate the sheet converts it by)
+      CurrencyExchange: rate ? [{ CurrencyTypeCode: cur, RateNumeric: rate }] : [],
       // each post by its UN/LOCODE (catalog.ts POSTS); the land posts have none, and are named until Kuwait Customs' own
       // office codes replace these
       DeclarationOffice: { ID: POSTS[s.post]?.locode, Name: POSTS[s.post]?.name.en },
@@ -94,6 +105,13 @@ export function wcoDataset(st: State, s: Shipment) {
           Origin: { CountryCode: l.origin, TypeCode: originGroup(l.origin) === "other" ? "1" : "2" },
           Packaging: [{ SequenceNumeric: 1, QuantityQuantity: packed.lines[i].packages, TypeCode: packed.lines[i].kind, MarksNumbersID: marksDoc(st, s)?.marks }],
           AdditionalDocument: coo ? [{ ID: coo.number, TypeCode: DOC_CODE.COO, CategoryCode: coo.form === "general" ? "N" : "P" }] : [],
+          // (box 28, and the duties by their UN/EDIFACT 5153 codes: CUD the customs duty, boxes 29 and 31; ADD the
+          // anti-dumping duty, box 37B)
+          CustomsValueAmount: kwd(est?.each[i]?.cifKwd),
+          DutyTaxFee: est?.each[i] ? [
+            { TypeCode: "CUD", TaxRateNumeric: est.each[i].rate, AdValoremTaxBaseAmount: kwd(est.each[i].cifKwd), Payment: { TaxAssessedAmount: kwd(est.each[i].dutyKwd) } },
+            ...(est.each[i].antiDumping ? [{ TypeCode: "ADD", TaxRateNumeric: est.each[i].antiDumping!.rate, AdValoremTaxBaseAmount: kwd(est.each[i].cifKwd), Payment: { TaxAssessedAmount: kwd(est.each[i].antiDumpingKwd) } }] : []),
+          ] : [],
         })),
       },
       AdditionalDocument: docs.filter((d) => DOC_CODE[d.type] && d.type !== "COO").map((d) => ({ ID: d.number, TypeCode: DOC_CODE[d.type], Name: docOn(s, d.type).en, EffectiveDateTime: d.date })),
@@ -101,6 +119,14 @@ export function wcoDataset(st: State, s: Shipment) {
     sila: {
       documents: docs.map((d) => ({ type: d.type, name: docOn(s, d.type).en, number: d.number, version: d.version, signedBy: st.orgs[d.submittedBy]?.name.en, signedAt: d.at, fingerprint: d.fingerprint })),
       checks: s.checks.map((c) => ({ check: c.label.en, result: c.state, detail: c.detail.en })),
+      // the customs declaration's boxes for the duties, as the sheet shows them (Customs Instruction 19/2024's form);
+      // estimates, the binding amounts are customs'
+      declarationBoxes: est ? {
+        estimate: true,
+        items: est.each.map((e, i) => ({ item: i + 1, "28": kwd(e.cifKwd), "29": e.rate, "31": kwd(e.dutyKwd),
+          ...(e.antiDumping ? { "37A": e.bulletin ?? null, "37B": kwd(e.antiDumpingKwd), measure: e.antiDumping.law, rate: e.antiDumping.rate } : {}) })),
+        "48": kwd(est.dutyKwd), "48A": null, "48B": null, "48C": est.antiDumpingKwd > 0 ? kwd(est.antiDumpingKwd) : null,
+      } : undefined,
     },
   };
 }

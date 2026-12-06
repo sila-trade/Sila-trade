@@ -76,6 +76,11 @@ export const dueWords = (when: Bi): Bi => fragment(msg("broker.dueWords.1", { wh
 export const printoutWords = (name: string): Bi => renderBi(msg("broker.printoutWords.1", { same: { code: `${name}` } }));
 /** The estimated duty column, in the home currency. */
 export const dutyEstWords = (): Bi => fragment(msg("broker.dutyEst", { cur: { text: { en: HOME.currency.code, ar: HOME.currency.ar } } }));
+/** The items' columns for the customs declaration's boxes 28, 37A and 37B: each item's value in the home currency and its
+ * anti-dumping measure, Sila's estimates (declaration-form.ts ITEM_BOXES). */
+export const cifEstWords = (): Bi => fragment(msg("declForm.cifColumn", { cur: { text: { en: HOME.currency.code, ar: HOME.currency.ar } } }));
+export const antiDumpingEstWords = (): Bi => fragment(msg("declForm.antiDumpingColumn", { cur: { text: { en: HOME.currency.code, ar: HOME.currency.ar } } }));
+export const bulletinWords = (): Bi => renderBi(msg("declForm.bulletinColumn"));
 /** A tariff code the brokerage used on earlier files. */
 export const usedBeforeWords = (n: number): Bi => fragment(msg("broker.usedBefore", { files: { text: { en: countOf("earlierFile", n).en, ar: countOf("earlierFile", n, "of").ar } } }));
 
