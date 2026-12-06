@@ -31,8 +31,8 @@ these is true and checked by the test or run named:
 6. Numbers are what was typed and read: Arabic digits, decimals and three-decimal dinars everywhere (CR10-001, the
    digits class, the cents class, the reader's number classes): checked by the F2-defect-classes matrix rerun with no
    site left "recurs".
-7. Every party's lead names an act it can take now, with its own button (W1-001, ACT-004), and no refused act shows
-   as done (CR3-003 class): checked by the M8 lead probe over every walk state and the screen runs.
+7. Every party's lead names an act it can take now, with its own button (W1-001, ACT-004), no act that ends or removes
+   happens on one press (SCR-013), and no refused act shows as done (CR3-003 class): checked by the M8 lead probe over every walk state and the screen runs.
 8. Arabic prints: every PDF embeds an Arabic font (SCR-003) and the package prints its labels (SCR-002): checked by
    the PDF tests reading the text back.
 9. What Sila says publicly is true: a named legal entity in the terms, privacy notice and Rulebook (WRD-001); no claim
@@ -126,11 +126,14 @@ release reference required or optional, against D270 and Omar's PRC-01).
 
 ### R5. Screens that tell the truth (L)
 
-1. Leads: W1-001, ACT-004, ACT-003 (the act table checked against its rules by a test).
+1. SCR-013 first: ending a broker's appointment, and every other act that ends, removes, cancels or signs, opens a
+   confirming dialog naming its effect. Leads: W1-001 and SCR-015, ACT-004, ACT-003 (the act table checked against
+   its rules by a test).
 2. Refused acts shown as refused, typed work kept (CR3-003, CR7-006, CR10-004, DEF-007), failures said (CR3-004,
    CR3-005, CR3-020, CR10-006).
 3. The admin screens by permission (CR3-006, CR3-007, CR3-008, CR10-008), the Suggestions pill (W1-012), contrast and
-   focus (PST-003, SCR-010), keyboard (CR3-011), phone and Arabic (SCR-004, SCR-005, SCR-007, W1-011), SCR-001.
+   focus (PST-003, SCR-010), keyboard (CR3-011), phone and Arabic (SCR-004, SCR-005, SCR-007, SCR-006, SCR-012, W1-011), SCR-001, SCR-008, SCR-009, SCR-011,
+   SCR-014, SCR-018; search by Arabic digits and plain numbers (SCR-016, with R3's parser); SCR-017 with CR4-002.
 4. The clickable-words rule, once the owner settles it (`SCREENS.md`).
 5. CR3-002: the wording check sees the screens' own text.
 6. Proof: the screen runs (M11) repeated; the live suites.

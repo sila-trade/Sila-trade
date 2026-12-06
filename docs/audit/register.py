@@ -13,6 +13,8 @@ OVERRIDE = {
   "DOC-001": ("high", "Lead: verified, actions.ts:1623 tells the broker only while draft; sheetRows is live (only the rates are kept)."),
   "CR9-001": ("high", "Lead: verified, actions.ts:7578 lifts every measure with the reference, codes and countries ignored."),
   "CR10-001": ("high", "Lead: verified, bill.tsx:193-194 a controlled number field drops the trailing dot as typed."),
+  "SCR-013": ("high", "Lead: verified, app/trade/partners/page.tsx:79 sends endMandate on one press; the broker's side (broker/clients) confirms first."),
+  "SCR-015": ("medium", "Lead: same file as W1-001; kept separate: the button opens nothing (CR3-001 saw the same)."),
   "LKW-006": ("high", "Lead: verified, none of the named bans in code or curated files; Test's measures table holds 2 demo measures."),
 }
 for f in sorted(glob.glob(D + "/*.md")):

@@ -264,6 +264,12 @@ SEC-A005,PST-014,PST,high,high,"Lead: folds into SEC-A005, A006, A007, A008, A00
 ,SCR-010,SCR,medium,medium,,The keyboard focus ring is too faint to see against the page
 ,SCR-011,SCR,low,low,,Search fields and customs' question box are labelled by their placeholder only
 ,SCR-012,SCR,low,low,,The account page in Arabic lists the time zones in English
+,SCR-013,SCR,high,high,"Lead: verified, app/trade/partners/page.tsx:79 sends endMandate on one press; the broker's side (broker/clients) confirms first.","One press on a grey ""End"" ends the broker's appointment, with two files open, without asking"
+,SCR-014,SCR,low,low,,Most clickable words are below the 24 px minimum target and far below 44 px
+,SCR-015,SCR,medium,medium,Lead: same file as W1-001; kept separate: the button opens nothing (CR3-001 saw the same).,The importer's lead button on SF-26-0418 does nothing when pressed
+,SCR-016,SCR,medium,medium,,Arabic-Indic digits and look-alike hyphens find nothing in the goods search and customs' look-up
+,SCR-017,SCR,medium,medium,,"A password-protected PDF is taken as a document, with a blank preview and no warning"
+,SCR-018,SCR,low,low,,"Entry forms show ""Required"" in red before anything is typed"
 ,SEC-A001,SEC,high,high,,"MFA is never required, for customs officers and Sila's staff included (High)"
 ,SEC-A002,SEC,high,high,,"A Sila staff API key reaches every admin route: account deletion, company removal, mail, previews (High)"
 ,SEC-A003,SEC,high,high,,"In a sandbox, Sila's staff read every person's password reset link and can take the account (High on Test)"
