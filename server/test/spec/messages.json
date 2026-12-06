@@ -4108,6 +4108,14 @@
    ]
   },
   {
+   "en": "Changed since it was reviewed · {file}",
+   "ar": "تغيّر بعد مراجعته · {file}",
+   "to": [
+    "customs"
+   ],
+   "mail": []
+  },
+  {
    "en": "Charter party bill of lading submitted · {file}",
    "ar": "قُدّم سند الشحن بموجب مشارطة الإيجار · {file}",
    "to": [
@@ -5891,6 +5899,16 @@
    ],
    "mail": [
     "update"
+   ]
+  },
+  {
+   "en": "The approved declaration is back to draft · {file}",
+   "ar": "عاد البيان المعتمد إلى المسودة · {file}",
+   "to": [
+    "broker"
+   ],
+   "mail": [
+    "approve"
    ]
   },
   {

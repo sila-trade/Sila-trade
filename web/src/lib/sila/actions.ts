@@ -7,7 +7,7 @@ import { latinDigits } from "./paper-number";
 import { type Bi, listBi, lowerFirst, arFem, arFor, noStop, side, termsIn, upperFirst, listIn } from "../i18n";
 import { issuesOriginals, CONSIGNMENT_NOTES, customsAt, itemsNamed, ruleName, nthOf, openingPlace, termsWords, originGroup, postTakes, isBill, billRow, transportRow, transportRowType, transportDocType, LADING_DOCS, CARRIAGE_TYPES, againName, AGENT_NAME, BILL_KINDS, WAYBILLS, COUNTRY, DOC, DOC_GROUPS, billOn, docAs, docNamed, docOn, FROM_ABROAD, hasAgent, incotermOf, PAPER_TYPES, papersFor, PAYMENTS, POSTS, readField, RULES, sellerCarries, TRANSPORT_ITEMS, paymentOf, givesSailing, billType } from "./catalog";
 import { INCOTERM_RULES } from "./incoterms";
-import { addDays, addEvent, measureBody, agentAtOpening, agentIs, agentPartOf, agentRoleOf, arrivalCome, barredOrigin, blComplete, blDraft, buildChecklist, canonRule, codesAt, containerList, creditBank, creditDoc, datesInOrder, DAY, docOf, dueAt, exemptible, fileCodeAt, fileParties, forwarderAsks, goodsBySupplier, goodsCallFor, goodsOf, goodToAdd, handable, hasArrived, inParts, invoiceCurrency, isActionable, isAsk, isClosed, isDeclared, isDone, isOpen, isReleased, itemFor, linesAnswering, kybNeed, land, namedParties, nameItems, openedSinceAsked, orderOf, originalsHow, owedBy, owedFrom, ownerOf, packingKept, packingListOwed, paperOf, partDocs, partiesOf, partLabel, postNotice, priceDecision, readDocument, recarry, recheck, RELEASED_BY, reorigin, repack, repay, rerule, retariff, reterms, rowSender, ruleApplies, ruleDueAt, ruleNote, rulesAt, shipped, shippedInvoice, stage, standInLines, strangersOn, suppliersOf, uid, wanted } from "./engine";
+import { addDays, addEvent, filedInCustoms, goodsLines, measureBody, agentAtOpening, agentIs, agentPartOf, agentRoleOf, arrivalCome, barredOrigin, blComplete, blDraft, buildChecklist, canonRule, codesAt, containerList, creditBank, creditDoc, datesInOrder, DAY, docOf, dueAt, exemptible, fileCodeAt, fileParties, forwarderAsks, goodsBySupplier, goodsCallFor, goodsOf, goodToAdd, handable, hasArrived, inParts, invoiceCurrency, isActionable, isAsk, isClosed, isDeclared, isDone, isOpen, isReleased, itemFor, linesAnswering, kybNeed, land, namedParties, nameItems, openedSinceAsked, orderOf, originalsHow, owedBy, owedFrom, ownerOf, packingKept, packingListOwed, paperOf, partDocs, partiesOf, partLabel, postNotice, priceDecision, readDocument, recarry, recheck, RELEASED_BY, reorigin, repack, repay, rerule, retariff, reterms, rowSender, ruleApplies, ruleDueAt, ruleNote, rulesAt, shipped, shippedInvoice, stage, standInLines, strangersOn, suppliersOf, uid, wanted } from "./engine";
 import { barredBy, dotted, goodsName, type KwLine, linesUnder, nameFileGoods, tariffLines, tariffReady, keepRates } from "./tariff";
 import { filesUnder } from "./regulation/impact";
 import { type CircularReading, proposes, readCircular } from "./regulation/circular";
@@ -21,7 +21,7 @@ import { agencyDue, agencyScope, agencyWhen, bodyOf, bookingKind, finalFor, forA
 import { citeText, AGENCY_BODIES, authority, BODY, type BodyId, bodyShort, DESKS } from "./law";
 import { closerMatch, kybByHand, KYB_KEYS, kybKeysOf, KYB_NAME, plainAccount, SANCTION_LIST, UNCHECKED, usListsOf, usListsOnly, verifiedAccounts } from "./kyb";
 import { accountOf, accountProblem, checked as ddChecked, DD_NAME, findingKey } from "./diligence";
-import { isGov, OPERATOR } from "./gov";
+import { govNeeds, isGov, OPERATOR } from "./gov";
 import { handChecks, highOn, reviewOf, reviewSummary } from "./review";
 import { PERIODS } from "./periods";
 import { actName, actTo, advancePending, chargesOnImporter, shortAdviceOk, maturityFrom, adviceTotal, againstTerms, askedNow, awaitingOriginals, BANK_DOCS, bankCalls, bankSetDocs, BEFORE_PAYMENT, collectionDue, creditAsks, creditConfirmed, creditOf, DISPOSAL, docsWithBank, dueFrom, eblWithPresentation, eucp, goodsInstructionWhat, heldBack, heldForAdvance, heldForCredit, heldForProforma, heldOn, importerAsk, inDue, instructionWhat, maturityDiffers, maturityOf, nextActs, notForBank, presentationDue, presentBy, proformaPending, protestOnReturn, refIn, returnFreeFrom, shortDue, shortList, shortOwed, titleNextNow, UNPAID_WAIT_DAYS, unpaidAdvice, unpaidCalls, unpaidInstruction } from "./bank";
@@ -431,6 +431,8 @@ export function addInvoice(st: State, a: Actor, shipId: string, from?: string | 
     tell(st, "invoice.supplierAsked", { s, to: sup, keys: mine.map((i) => i.key) });
     const what = renderBi(msg("act.addInvoice.1", { n: { n: n }, sup: { org: sup } }), { st });
     addEvent(s, now(), what, nameOf(st, a));
+    // (another supplier's goods on the declaration: audit DEF-004)
+    declarationChanged(st, s);
     audit(st, a, a.org === s.broker ? "broker" : "trade", fileTitle(s, what));
     recheck(st, s);
     return;
@@ -446,6 +448,7 @@ export function addInvoice(st: State, a: Actor, shipId: string, from?: string | 
     : coo ? renderBi(msg("act.addInvoice.3", { n: { n: n }, cooName: { text: cooName } }))
     : renderBi(msg("act.addInvoice.5", { n: { n: n } }));
   addEvent(s, now(), what, nameOf(st, a));
+  declarationChanged(st, s);
   if (a.org !== inv!.owner && askedNow.some((i) => i.type === "INV")) tell(st, "invoice.added", { s, to: inv!.owner, n: `${n}`, with: coo && withPl ? "both" : coo ? "coo" : withPl ? "pl" : "none", cooName });
   audit(st, a, a.org === s.broker ? "broker" : "trade", fileTitle(s, what));
   recheck(st, s);
@@ -625,6 +628,42 @@ type Actor = import("./policy").Actor;
 
 const ship = (st: State, id: string) => { const s = st.shipments.find((x) => x.id === id); if (!s) throw new Missing(id); return s; };
 /** A file still being worked: not cancelled, and not closed (a finished file is archived, kept as it is). */
+/** The documents the declaration sheet is made from (filing.ts): the invoice, packing list, certificate of origin,
+ * transport document, delivery order, land pre-clearance and weight certificate. */
+const SHEET_TYPES: DocType[] = ["INV", "PL", "COO", "DO", "PRE", "WEIGHT", ...TRANSPORT_ITEMS];
+/** Whether a document sent on this row changes what the declaration was made from: a document on its sheet, or a new
+ * version of one its filing package carries for customs. */
+const changesDeclaration = (st: State, s: Shipment, it: ChecklistItem) => SHEET_TYPES.includes(it.type) || (!!it.doc && govNeeds(st, s, CUSTOMS, it.doc));
+/**
+ * What the declaration is made from changed while it is prepared or approved and not yet filed (the owner, DOC-001;
+ * audit CR5-001, CR8-001, DEF-004): a prepared one is prepared again from the file as it now stands; an approved one goes
+ * back to draft, for its licensed broker to approve again, who is told. After filing nothing on the file changes.
+ */
+function declarationChanged(st: State, s: Shipment) {
+  reviewLapsed(st, s);
+  if (s.declaration.state === "draft") {
+    s.declaration = { ...s.declaration, state: "not_ready" };
+    delete s.declaration.preparedBy; delete s.declaration.preparedAt;
+    addEvent(s, now(), renderBi(msg("history.correctDetails.prepareAgain")), b("Sila", "صلة"), "gov");
+  } else if (s.declaration.state === "approved") {
+    s.declaration = { ...s.declaration, state: "draft" };
+    delete s.declaration.approvedBy; delete s.declaration.approvedAt;
+    addEvent(s, now(), renderBi(msg("history.declaration.approveAgain")), b("Sila", "صلة"), "gov");
+    if (s.broker && st.orgs[s.broker]) tell(st, "declaration.approveAgain", { s, broker: s.broker });
+  }
+}
+/**
+ * Customs reviewed the file as it was: once what the declaration is made from changes, the mark comes off, the file is to
+ * review again on the post's desk, and its history says why (audit DOC-002, CR8-002). An agency's check, the same.
+ */
+function reviewLapsed(st: State, s: Shipment) {
+  if (s.customs.reviewed) {
+    delete s.customs.reviewed;
+    addEvent(s, now(), renderBi(msg("history.reviewLapsed")), b("Sila", "صلة"), "gov");
+    tell(st, "customs.reviewLapsed", { s });
+  }
+  for (const a of Object.values(s.agencies ?? {})) delete a.checked;
+}
 const stillOpen = (s: Shipment) => {
   need(!s.cancelled, "cancelled", "The file was cancelled", "أُلغي الملف");
   need(!isClosed(s), "closed", "The file is closed and archived", "الملف مغلق ومؤرشف");
@@ -1428,6 +1467,12 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
   // a document a bank refused, one only the credit calls for, the credit's amendments (UCP 600, Art. 4, 10, 16)
   if (it.question || (isClosed(s) && (isOpen(it) || (it.type === "LC" && onBanksSide(s, a.org))))) need(!s.cancelled, "cancelled", "The file was cancelled", "أُلغي الملف");
   else stillOpen(s);
+  // filed in the customs system: the documents it was filed with stay as they are on Sila (the owner, DOC-001)
+  need(it.question || !filedInCustoms(s) || !changesDeclaration(st, s, it), "filed", "The declaration is filed in the customs system: the documents it was filed with stay as they are",
+    "قُدّم البيان في النظام الجمركي: تبقى المستندات التي قُدّم بها كما هي");
+  const changesIt = !it.question && changesDeclaration(st, s, it);
+  // (the goods' codes as the file reads them before this document: an invoice may change them, audit CR12-009)
+  const codesWere = it.type === "INV" && s.codes ? goodsLines(st, s).map((l) => l.hs).join() : undefined;
   const open = needNone(submitBlockers(st, s, a, it));
   // (what was back with its sender, and why, before this document: what it sends back is told at once, below)
   const backBefore = new Map(s.checklist.map((i) => [i.key, i.state === "needs_correction" ? i.reason?.en ?? "" : undefined]));
@@ -1632,8 +1677,14 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
     }
     answerWith(st, s, doc.id);
   }
+  // goods the broker never classified: its confirmation of the codes covered the goods as they were (CR12-009)
+  if (codesWere !== undefined && goodsLines(st, s).map((l) => l.hs).join() !== codesWere) delete s.codes;
+  // a document the approved declaration is made from, sent after the approval: back to draft (DOC-001); a new version of
+  // one customs reviewed the file with: to review again (DOC-002)
+  if (s.declaration.state === "approved" && changesIt) declarationChanged(st, s);
+  else if (changesIt && doc.version > 1) reviewLapsed(st, s);
   // a document the prepared declaration is made from, sent again: the broker checks the sheet against it before approving
-  if (s.declaration.state === "draft" && s.broker && a.org !== s.broker && doc.version > 1 && !doc.asker && usersOf(st, s, type).includes(s.broker) && st.orgs[s.broker])
+  else if (s.declaration.state === "draft" && s.broker && a.org !== s.broker && doc.version > 1 && !doc.asker && usersOf(st, s, type).includes(s.broker) && st.orgs[s.broker])
     tell(st, "declaration.sourceResent", { s, broker: s.broker, type });
   // asked by the importer's bank: the importer's upload is its answer, and goes to that bank as it is sent
   if (it.askedBy && a.org === s.importer && st.orgs[it.askedBy]) {
@@ -3577,10 +3628,7 @@ export function correctDetails(st: State, a: Actor, shipId: string, c: Correctio
   // what changed said to its broker (the licensed broker approves it on the file as it now stands)
   const onSheet = ["goods", "payment", "delivery terms", "country of origin", "supplier", "transport document", "originals", "letter of credit"];
   const reprepare = s.declaration.state === "draft" && changed.some((x) => onSheet.includes(x.en));
-  if (reprepare) {
-    s.declaration = { ...s.declaration, state: "not_ready", preparedBy: undefined, preparedAt: undefined };
-    addEvent(s, now(), renderBi(msg("history.correctDetails.prepareAgain")), b("Sila", "صلة"), "gov");
-  }
+  if (changed.some((x) => onSheet.includes(x.en))) declarationChanged(st, s);
   // (the goods' codes, each one changed from what to what: a classification is on record by its codes, never only by the
   // goods' new name; run G, 10 November: the broker's change read "Details corrected: goods")
   const recoded = before.codes.length === s.lines.length ? s.lines.map((l, i) => [before.codes[i], l.hs] as const).filter(([x, y]) => x !== y) : [];
@@ -3697,6 +3745,8 @@ export function setCarriage(st: State, a: Actor, shipId: string, c: Carriage) {
     termsMoved && fragment(msg("act.change", { field: { key: "terms" }, role: { text: { en: "", ar: "" } }, from: { text: { en: termsWere.en, ar: side(termsWere.ar) } }, to: { text: { en: s.incoterm ?? "", ar: side(termsWords(s).ar) } } })),
   ].filter((x): x is Bi => !!x);
   addEvent(s, now(), renderBi(msg("history.setCarriage.how", { lines: { list: lines.map((x) => ({ text: x })), join: "semi" } })), nameOf(st, a));
+  // (the post, the mode or the terms the declaration is made from: audit CR5-001)
+  declarationChanged(st, s);
   for (const p of new Set(partiesOf(s))) if (p !== a.org && !doneOnLink(st, s, p))
     // (each change once: the lines say them, in the notice and the e-mail alike; the line said them again before it)
     tell(st, "carriage.set", { s, to: p, by: a.org, lines });
@@ -5428,6 +5478,13 @@ function attachAppointment(st: State, s: Shipment, broker: string) {
 /** A file goes to its broker: what the one before owed on it moves to them, and a copy of its appointment in force is the file's paper. */
 function giveToBroker(st: State, s: Shipment, broker: string) {
   delete s.brokerDeclined;
+  // the declaration another brokerage prepared or approved was its act under its appointment: the new broker prepares
+  // its own (Common Customs Law Art. 110-111; audit CR8-001)
+  if (s.broker && s.broker !== broker && (s.declaration.state === "draft" || s.declaration.state === "approved")) {
+    s.declaration = { ...s.declaration, state: "not_ready" };
+    delete s.declaration.preparedBy; delete s.declaration.preparedAt; delete s.declaration.approvedBy; delete s.declaration.approvedAt;
+    addEvent(s, now(), renderBi(msg("history.correctDetails.prepareAgain")), b("Sila", "صلة"), "gov");
+  }
   if (s.broker && s.broker !== broker) swapParty(st, s, s.broker, broker);
   // the file had no broker: what the rules give the broker (the agencies' approvals, collecting the delivery order
   // with no agent known) the importer held meanwhile, unless it has applied already; it is the broker's now
@@ -5917,6 +5974,7 @@ export function recordDutyExempt(st: State, a: Actor, shipId: string, basis: Dut
   const n = s.lines.filter((l) => codes.includes(l.hs)).length;
   const under = cert ? fragment(msg("act.recordDutyExempt.1", { cert: { code: `${cert}` } })) : b("", "");
   const what = basis === "repaired" ? renderBi(msg("dutyExempt.repairedValue", { amount: { money: added!, currency: invoiceCurrency(st, s) } })) : fragment(msg("act.exempt.ofLines", { n: { code: String(n) }, total: { n: s.lines.length } }));
+  declarationChanged(st, s);
   addEvent(s, t, renderBi(msg("history.recordDutyExempt.1", { imp: { org: s.importer }, exemption: { text: x.name, noun: true }, theirs: { code: `${theirs}` }, under: { text: under }, what: { text: what } }), { st }), nameOf(st, a));
   audit(st, a, "trade", renderBi(msg("audit.recordDutyExempt.1", { exemption: { text: x.name, noun: true }, id: { code: `${s.id}` }, theirs: { code: `${refIn(theirs)}` } })));
   // the broker claims it on the declaration

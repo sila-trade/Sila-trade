@@ -78,7 +78,7 @@ for the file's particulars.
 |---|---|---|
 | Credit request withdrawn · {file} | سُحب طلب الاعتماد · {file} | bank |
 
-## To the broker (168)
+## To the broker (169)
 
 | English | Arabic | E-mail |
 |---|---|---|
@@ -249,6 +249,7 @@ for the file's particulars.
 | Reviewed by customs before arrival · {file} | راجعته {name} قبل الوصول · {file} | notice only |
 | Sea waybill: {name} sends it · {file} | مستند الشحن البحري غير القابل للتداول: يرسلها {name} · {file} | notice only |
 | Supplier: {name} · {file} | المورد: {name} · {file} | notice only |
+| The approved declaration is back to draft · {file} | عاد البيان المعتمد إلى المسودة · {file} | approve |
 | The delivery order changed after the declaration was prepared · {file} | تغيّرت إذن التسليم بعد إعداد البيان · {file} | update |
 
 ## To the clearance (4)
@@ -260,7 +261,7 @@ for the file's particulars.
 | {name} declined to clear shipment {file} | اعتذر {name} عن تخليص الشحنة {file} | update |
 | Cancelled · {file} | أُلغي · {file} | update |
 
-## To the customs (31)
+## To the customs (32)
 
 | English | Arabic | E-mail |
 |---|---|---|
@@ -274,6 +275,7 @@ for the file's particulars.
 | Another government agency: Released · {file} | جهة حكومية أخرى: أُفرج عنها · {file} | update |
 | Cancelled · {file} | أُلغي · {file} | update |
 | Central Bank of Kuwait (CBK): Released · {file} | بنك الكويت المركزي: أُفرج عنها · {file} | update |
+| Changed since it was reviewed · {file} | تغيّر بعد مراجعته · {file} | notice only |
 | Communication and Information Technology Regulatory Authority (CITRA): Released · {file} | الهيئة العامة للاتصالات وتقنية المعلومات: أُفرج عنها · {file} | update |
 | Declaration approved · {file} | اعتُمد البيان · {file} | update |
 | Directorate General of Civil Aviation (DGCA): Released · {file} | الإدارة العامة للطيران المدني: أُفرج عنها · {file} | update |

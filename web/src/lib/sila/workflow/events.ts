@@ -315,6 +315,12 @@ export const EVENTS = {
     [{ to: x.s.exporter, title: renderBi(msg("act.amendment.title", { no: { code: String(x.no) }, lc: { docType: "LC", short: true }, ref: { code: x.ref }, corrected: { key: x.corrected ? "yes" : "no" } }), { s: x.s }),
       body: x.corrected ? msg("notice.submitDocument.9", { actor: { org: x.by } }) : msg("notice.submitDocument.amendIn"), href: "", file: x.s.id, mail: "amendment" }],
   /** A document the prepared declaration is made from was sent again: the broker checks the sheet against it. */
+  /** A document the approved declaration was made from changed before it was filed: back to draft, the broker approves again. */
+  /** What the declaration is made from changed after customs reviewed the file: on the post's desk to review again. */
+  "customs.reviewLapsed": (_st: unknown, x: { s: Pick<Shipment, "id" | "post"> }): EventNotice[] =>
+    [{ to: CUSTOMS, title: msg("notice.reviewLapsed.1", { file: { code: x.s.id } }), body: msg("notice.reviewLapsed.2"), href: "", file: x.s.id, post: x.s.post }],
+  "declaration.approveAgain": (_st: unknown, x: { s: Pick<Shipment, "id">; broker: string }): EventNotice[] =>
+    [{ to: x.broker, title: msg("notice.approveAgain.1", { file: { code: x.s.id } }), body: msg("notice.approveAgain.2"), href: `/broker/declaration/?id=${x.s.id}`, mail: "approve" }],
   "declaration.sourceResent": (_st: unknown, x: { s: Pick<Shipment, "id">; broker: string; type: DocType }): EventNotice[] =>
     [{ to: x.broker, title: msg("notice.submitDocument.1", { doc: { docType: x.type }, file: { code: x.s.id } }), body: msg("notice.submitDocument.2"), href: `/broker/declaration/?id=${x.s.id}`, mail: "update" }],
   /** The importer's bank asked for a document: the importer's upload is its answer, and goes to the bank as it is sent. */
