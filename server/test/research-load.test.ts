@@ -161,6 +161,29 @@ describe("the Kuwait research of 5 December 2026", () => {
     expect(runChecks(st, file(falcon)).find((x) => x.key === "measures")).toMatchObject({ state: "fail", ban: true });
   });
 
+  it("PAFN's food bans in force since 2018 (the November chains): every one waits for the reviewer, and once approved a ban blocks (audit LKW-006, PST-010, W1-007)", () => {
+    const records = read("T3-pafn-food-bans-2018-2026.json");
+    const out = COMMANDS.loadResearch(st, reviewer, { records });
+    // one decision for each chain in force, none left out
+    expect(out.skipped).toEqual([]);
+    expect(out.loaded).toHaveLength(records.length);
+    for (const id of out.loaded) expect(change(id).proposal, id).toMatchObject({ action: "ban", body: "pafn" });
+    // Spain's instruction 44/2025: frozen chicken held, chicken heat-treated at 70 °C (1602) let through as its exception says
+    const es = change("RC-R-kgac-44-2025-ES");
+    expect(es.proposal).toMatchObject({ issuer: "kgac", ref: "44/2025", issued: "2025-10-05", countries: ["ES"], exceptOn: ["1602"], missing: [] });
+    approve(es);
+    const chicken = open([linesUnder("020712", 1)[0].code], "ES");
+    expect(runChecks(st, file(chicken)).find((x) => x.key === "measures")).toMatchObject({ state: "fail", ban: true });
+    // Mexico: MOCI's own decision 2166/2025, relayed by customs' circular 57/2026
+    expect(change("RC-R-moci-2166-2025-MX").proposal).toMatchObject({ issuer: "moci", ref: "2166/2025", countries: ["MX"] });
+    // England and Scotland: regional bans on the United Kingdom
+    expect(change("RC-R-kgac-13-2021-GB").proposal!.regions).toEqual([{ en: "England", ar: "إنجلترا" }]);
+    // where the subject line doesn't settle the scope, a condition (a flag), never a ban: Laos, Kenya
+    for (const id of ["RC-R-kgac-130-2020-LA", "RC-R-kgac-14-2021-KE"]) expect(change(id).proposal!.conditions?.en, id).toMatch(/check .*with PAFN/);
+    // Madagascar's names no disease: the reviewer gives it
+    expect(change("RC-R-kgac-57-2021-MG").proposal!.missing).toEqual(["hazard"]);
+  });
+
   it("the research as delivered makes no ban of what isn't one: country summaries, searches, names, lifts in force", () => {
     const raw = read("source-2026-12-05/T2-food-bans.json");
     const out = COMMANDS.loadResearch(st, reviewer, { records: raw });

@@ -40,7 +40,9 @@ row; P3 completes the corpus.
    Instr. 36 to 41/2021, Circ. 11 to 15/2021, 58/2022, 57/2021, 130/2020, 14, 17, 18/2020, 5/2020, 72/2019, 222/2018,
    127/2018, 102/2018, 70/2018, 14/2021 (Kenya ruminant meat: a ban or a condition?), 62/2021 (food vessels from Iran
    and Iraq); PAFN decisions 2161 to 2167/2025, 926/2025, 565/2025, 1444 and 1445/2024; the US state and county tables
-   of Instructions 41, 42, 43 and 48/2025 read by eye.
+   of Instructions 41, 42, 43 and 48/2025 read by eye. Meanwhile the 30 chains in force are loaded from customs'
+   subject lines (`research/kuwait/T3-pafn-food-bans-2018-2026.json`, R1): the texts confirm or correct them, and
+   settle Laos's 130/2020 (its subject bans heat-treated poultry meat) and Madagascar's 57/2021 (no disease named).
 4. Grade: Text.
 5. Settles: 30 M1-circulars rows Missing and 15 Unknown under LKW-006; LKW-006 and PST-010 (high); W1-002.
 6. Merges: U-LKW-05; LKW to-verify 2; REGGAP-K4 ("decision texts behind customs' circulars of 2018 to 2021"); November

@@ -30,3 +30,14 @@ Sila's additions to the prompt's format, all optional:
   ban: only a ban read from its decision or customs' own circular blocks (the owner, 6 December 2026).
   - T2 adds MOCI 216/2026 (13 UK areas) and 217/2026 (12 French areas), relayed by Customs Instructions 18 and
     19/2026 and missing from PAFN's public list, and the lifts 139 and 140/2026.
+- `source-2026-11-13/`: the November border-agencies research (`fawazalfares245-bot/sila`,
+  `research-border-agencies-2026-11` at 0708a1b), copied unchanged: PAFN's answer sheet, whose Appendix A gives the
+  ban and lift chains by origin, and customs' list of 841 circulars (2006 to 2026) it was built from.
+- `T3-pafn-food-bans-2018-2026.json`: made from those by the same script. The 30 poultry and red-meat bans whose chain
+  no later circular lifts, each read from customs' circular as its subject line gives it (and its PDF where held), with
+  the exception and disease the subject names. All are customs' circulars of 2018 to 2026, so each blocks once
+  approved. Laos's (its subject bans heat-treated poultry meat) and Kenya's (its subject doesn't say ban) carry a
+  condition instead. Mexico's is MOCI's decision 2166/2025, which PAFN's list gives. Left out: Portugal's Santarém ban
+  (MOCI 138/2026 replaced it with the whole country), the US counties of instructions 41 and 42/2025 and Denmark's
+  instruction's US regions (their tables must be read from the PDFs), the UK's and France's 2026 areas (in T2), and the
+  2025 lifts for China, Turkey and Bangladesh (MOCI 2161, 2162, 2164), which end bans Sila doesn't hold.

@@ -139,8 +139,110 @@ function curateT2(records, feb) {
   return out;
 }
 
+// The November research's PAFN food-ban chains in force (the PAFN answer sheet's Appendix A, built from customs' list
+// of 841 circulars, research-border-agencies-2026-11 at 0708a1b; both copied unchanged to source-2026-11-13): one
+// record per ban whose chain no later circular lifts, read from customs' circular as its subject line gives it (audit
+// LKW-006, PST-010, W1-007). All are customs' circulars of 2018 to 2026, which block once approved (the owner's rule, 6
+// December 2026); PAFN applies them. Left out, with the reason: Portugal's Santarém ban (MOCI 2167/2025, circular
+// 56/2026), which MOCI 138/2026 replaced with the whole country; the US counties of instructions 41 and 42/2025 and
+// Denmark's instruction's US regions, whose tables must be read from the PDFs; the UK's and France's 2026 areas (MOCI
+// 216 and 217/2026, in T2 already); and the lifts of 2025 (MOCI 2161, 2162, 2164: China, Turkey, Bangladesh), which end
+// bans Sila doesn't hold.
+const POULTRY = ["0207", "160231", "160232", "160239"], EGGS = ["040721"];
+const RUMINANT = ["0201", "0202", "0204", "020610", "020621", "020622", "020629", "020680", "020690", "021020", "160250", "160290"];
+const BEEF = ["0201", "0202", "020610", "020621", "020622", "020629", "021020", "160250"];
+const MEAT = {
+  poultry: ["poultry meat (fresh, chilled, frozen and processed) of all kinds, its derivatives and products", "لحوم الطيور (الطازجة والمبردة والمجمدة والمصنعة) بكافة أنواعها ومشتقاتها ومنتجاتها"],
+  eggs: ["poultry meat (fresh, chilled, frozen and processed) of all kinds, its derivatives and products, and table eggs", "لحوم الطيور (الطازجة والمبردة والمجمدة والمصنعة) بكافة أنواعها ومشتقاتها ومنتجاتها وبيض المائدة"],
+  ruminant: ["meat of ruminants (cattle, sheep and goats; fresh, chilled, frozen and processed), its products and derivatives", "لحوم المجترات (الأبقار والأغنام والماعز؛ الطازجة والمبردة والمجمدة والمصنعة) ومنتجاتها ومشتقاتها"],
+  beef: ["beef and its products (fresh, chilled and processed)", "لحوم الأبقار ومنتجاتها (الطازجة والمبردة والمصنعة)"],
+};
+const DISEASE = {
+  hpai: ["highly pathogenic avian influenza", "إنفلونزا الطيور شديدة الضراوة"], rvf: ["Rift Valley fever", "حمى الوادي المتصدع"],
+  anthrax: ["anthrax", "الجمرة الخبيثة"], fmd: ["foot-and-mouth disease", "الحمى القلاعية"],
+};
+// the exception as the subject line words it: at 70 °C, or heat-treated enough to kill the virus (as MOCI's 2026 decisions)
+const HEATED = { en: "products heat-treated at 70 °C", ar: "فيما عدا المعالجة حرارياً على درجة حرارة 70 درجة مئوية" };
+const KILLED = { en: "poultry products heat-treated enough to kill the virus that causes the disease", ar: "فيما عدا المعالجة حراريا بدرجة كافية للقضاء على الفيروس المسبب للمرض" };
+const NAME = { ES: "Spain", AR: "Argentina", CZ: "the Czech Republic", DZ: "Algeria", DK: "Denmark", MX: "Mexico", GB: "the United Kingdom", CA: "Canada",
+  NL: "the Netherlands", SE: "Sweden", SN: "Senegal", BE: "Belgium", NE: "Niger", RO: "Romania", SK: "Slovakia", LS: "Lesotho", PL: "Poland", HU: "Hungary",
+  IN: "India", LA: "Laos", TG: "Togo", BI: "Burundi", MG: "Madagascar", KE: "Kenya", BW: "Botswana", NA: "Namibia", KR: "South Korea", RU: "Russia" };
+// [id, country, regions (English, Arabic), goods, disease, customs' series, its date, its number, MOCI's decision where its list or text gives it, condition]
+const CHAINS = [
+  ["T3-ES", "ES", null, "eggs", "hpai", "تعليمات", "5/10/2025", "44"],
+  ["T3-AR", "AR", null, "eggs", "hpai", "تعليمات", "5/10/2025", "47"],
+  ["T3-CZ", "CZ", null, "eggs", "hpai", "تعليمات", "11/6/2025", "27"],
+  ["T3-DZ", "DZ", null, "eggs", "hpai", "تعليمات", "28/11/2022", "97"],
+  ["T3-DK", "DK", null, "eggs", "hpai", "تعليمات", "13/11/2023", "42"],
+  ["T3-MX", "MX", null, "eggs", "hpai", "تعاميم", "4/1/2026", "57", { number: "2166/2025", date: "2025-11-27" }],
+  ["T3-GB-ENG", "GB", [["England", "إنجلترا"]], "poultry", "hpai", "تعاميم", "10/2/2021", "13"],
+  ["T3-GB-SCT", "GB", [["Scotland", "اسكتلندا"]], "poultry", "hpai", "تعليمات", "6/4/2021", "38"],
+  ["T3-CA", "CA", null, "poultry", "hpai", "تعليمات", "5/9/2022", "83"],
+  ["T3-NL", "NL", null, "poultry", "hpai", "تعاميم", "10/2/2021", "15"],
+  ["T3-SE", "SE", null, "poultry", "hpai", "تعاميم", "10/2/2021", "11"],
+  ["T3-SN", "SN", null, "poultry", "hpai", "تعاميم", "10/2/2021", "12"],
+  ["T3-BE", "BE", null, "poultry", "hpai", "تعليمات", "6/4/2021", "36"],
+  ["T3-NE", "NE", null, "poultry", "hpai", "تعليمات", "6/4/2021", "37"],
+  ["T3-RO", "RO", null, "poultry", "hpai", "تعليمات", "6/4/2021", "40"],
+  ["T3-SK", "SK", null, "poultry", "hpai", "تعليمات", "6/4/2021", "41"],
+  ["T3-LS", "LS", null, "poultry", "hpai", "تعاميم", "23/6/2021", "67"],
+  ["T3-PL", "PL", null, "eggs", "hpai", "تعاميم", "16/2/2020", "18"],
+  ["T3-HU", "HU", null, "eggs", "hpai", "تعاميم", "16/2/2020", "14"],
+  ["T3-IN", "IN", null, "eggs", "hpai", "تعاميم", "16/2/2020", "17"],
+  ["T3-LA", "LA", null, "poultry", "hpai", "تعاميم", "14/12/2020", "130", null, {
+    en: "Customs' subject line bans heat-treated poultry meat from Laos, the opposite of every other avian influenza ban, and its text isn't held: check its scope with PAFN before shipping",
+    ar: "يحظر عنوان التعميم لحوم الطيور المعالجة حرارياً من لاوس، خلافاً لسائر قرارات حظر إنفلونزا الطيور، ونصه غير متوفر: راجعوا الهيئة العامة للغذاء والتغذية بشأن نطاقه قبل الشحن" }],
+  ["T3-TG", "TG", null, "eggs", "hpai", "تعاميم", "15/7/2018", "127"],
+  ["T3-BI", "BI", null, "ruminant", "rvf", "تعاميم", "25/7/2022", "58"],
+  ["T3-MG", "MG", null, "ruminant", null, "تعاميم", "7/6/2021", "57"],
+  ["T3-KE", "KE", null, "ruminant", "rvf", "تعاميم", "10/2/2021", "14", null, {
+    en: "Customs' subject line concerns importing ruminant meat from Kenya for Rift Valley fever without saying ban, and its text isn't held: check with PAFN before shipping",
+    ar: "يتعلق عنوان التعميم باستيراد لحوم المجترات من كينيا بسبب حمى الوادي المتصدع دون أن يذكر الحظر، ونصه غير متوفر: راجعوا الهيئة العامة للغذاء والتغذية قبل الشحن" }],
+  ["T3-HU-MEAT", "HU", null, "ruminant", "anthrax", "تعاميم", "26/5/2019", "72"],
+  ["T3-BW", "BW", null, "ruminant", "anthrax", "تعاميم", "26/1/2020", "5"],
+  ["T3-NA", "NA", null, "ruminant", "anthrax", "تعليمات", "30/12/2018", "222"],
+  ["T3-KR", "KR", null, "beef", "fmd", "تعاميم", "13/6/2018", "102"],
+  ["T3-RU", "RU", null, "ruminant", "fmd", "تعاميم", "24/4/2018", "70"],
+];
+
+function curateT3(tsv) {
+  const rows = tsv.split("\n").slice(1).map((l) => l.split("\t")).filter((x) => x.length >= 7);
+  const iso = (d) => { const [dd, mm, yy] = d.split("/"); return `${yy}-${mm.padStart(2, "0")}-${dd.padStart(2, "0")}`; };
+  return CHAINS.map(([id, country, regions, goods, disease, series, date, num, moci, condition]) => {
+    const row = rows.find((x) => x[2] === series && x[3] === date && x[4] === num);
+    if (!row) throw new Error(`T3: no circular ${series} ${num} of ${date} in customs' list`);
+    const subject = row[6].trim(), pdf = (row[7] ?? "").trim();
+    const meat = goods === "eggs" || goods === "poultry";
+    const circular = `${series === "تعاميم" ? "Circular" : "Instruction"} ${num}/${date.split("/")[2]}`;
+    const read = `customs' ${circular.toLowerCase()} (${series} ${num} of ${date})`;
+    return {
+      id, topic: "food import ban", ...(moci
+        ? { issuer: "MOCI", instrument: "Administrative Decision", number: moci.number, date_issued: moci.date }
+        : { issuer: "KGAC", instrument: series === "تعاميم" ? "Circular" : "Instruction", number: num, date_issued: iso(date) }),
+      applied_by: "pafn", status: "in force", lifted_or_amended_by: "",
+      ...(meat && !condition ? (/للقضاء على الفيروس/.test(subject) ? { exceptions: KILLED.en, exceptions_ar: KILLED.ar } : { exceptions: HEATED.en, exceptions_ar: HEATED.ar }) : {}),
+      ...(condition ? { conditions: condition.en, conditions_ar: condition.ar } : {}),
+      source_url: "https://www.customs.gov.kw", grade: pdf ? "Text" : "Body", checked_on: "2026-11-13",
+      scope: {
+        countries: [country], regions: (regions ?? []).map((r) => r[0]), regions_ar: (regions ?? []).map((r) => r[1]),
+        hs: goods === "eggs" ? [...POULTRY, ...EGGS] : goods === "poultry" ? POULTRY : goods === "beef" ? BEEF : RUMINANT,
+        goods: MEAT[goods][0], goods_ar: MEAT[goods][1], ...(meat ? { except_hs: ["1602"] } : {}),
+      },
+      text_ar: subject,
+      summary_en: `${moci ? `MOCI Administrative Decision ${moci.number}, relayed by ${read}` : `${circular[0].toUpperCase()}${circular.slice(1)} of the General Administration of Customs (${series} ${num} of ${date})`}: a ban on ${MEAT[goods][0]} from ${NAME[country]}${regions ? ` (${regions.map((r) => r[0]).join(", ")})` : ""}${disease ? ` for ${DISEASE[disease][0]}` : ""}.`,
+      ...(disease ? { hazard: DISEASE[disease][0], hazard_ar: DISEASE[disease][1] } : {}),
+      file: pdf,
+      notes: [`Read from customs' list of circulars (subject line)${pdf ? ` and its PDF (${pdf}, OCR)` : ""}; no later circular in the list lifts it (PAFN answer sheet, Appendix A).`,
+        meat && !/فيما عدا|المعالج/.test(subject) ? "The heat-treated exception is the one every avian influenza text read carries; this subject line doesn't state it." : "",
+        goods === "ruminant" && !disease ? "The subject line names no disease: the reviewer gives it." : "",
+        id === "T3-DK" ? "The same instruction bans US regions, whose table must be read from the PDF: Denmark only here." : ""].filter(Boolean).join(" "),
+    };
+  });
+}
+
 const feb = JSON.parse(fs.readFileSync(path.join(dir, "T2-moci-poultry-2026.json"), "utf8"));
 const write = (f, x) => fs.writeFileSync(path.join(dir, f), JSON.stringify(x, null, 2) + "\n");
 write("T1-paaf-live-animals.json", curateT1(src("T1-paaf-bans.json")));
 write("T2-moci-poultry-2026-march.json", curateT2(src("T2-food-bans.json"), feb));
+write("T3-pafn-food-bans-2018-2026.json", curateT3(fs.readFileSync(path.join(dir, "source-2026-11-13", "customs-circulars-list-841.tsv"), "utf8")));
 console.log("curated");
