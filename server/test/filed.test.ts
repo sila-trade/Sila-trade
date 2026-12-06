@@ -91,14 +91,14 @@ describe("marking the goods released", () => {
   const approved = () => COMMANDS.approveDeclaration(st, broker, OPEN);
   const filed = () => { approved(); COMMANDS.recordFiled(st, broker, OPEN, "IM-2026-118204"); };
 
-  it("is open to the importer alone, once the declaration is filed and its number recorded, not at its approval", () => {
+  it("is open to the importer alone, once the declaration is approved: no filing number demanded (the owner, OD-08)", () => {
     expect(canRecordRelease(st, owner, file())).toBe(false);
     expect(() => COMMANDS.recordRelease(st, owner, OPEN)).toThrow(expect.objectContaining({ code: "not_now" }));
     approved();
-    // (approved but not filed: not in customs' hands yet, so nothing for customs to release; PRC-01)
+    // (approved, its filing not recorded on Sila: the importer may mark customs' release all the same, the owner on OD-08;
+    // its step still waits for the filing first)
     expect(awaitingRelease(file())).toBe(false);
-    expect(canRecordRelease(st, owner, file())).toBe(false);
-    expect(() => COMMANDS.recordRelease(st, owner, OPEN)).toThrow(/after its broker files the declaration in the customs system and records its number/);
+    expect(canRecordRelease(st, owner, file())).toBe(true);
     expect(canRecordRelease(st, { org: "ningbo", person: "p-chen" }, file())).toBe(false);
     COMMANDS.recordFiled(st, broker, OPEN, "IM-2026-118204");
     expect(() => COMMANDS.recordRelease(st, broker, OPEN)).toThrow(expect.objectContaining({ code: "not_now" }));
@@ -142,10 +142,10 @@ describe("marking the goods released", () => {
     expect(step("dhow")).toMatchObject({ tone: "done", title: "Released by customs" });
   });
 
-  it("is refused straight after the approval, with no number recorded: the file isn't marked released (PRC-01)", () => {
+  it("is recorded straight after the approval, with no filing number recorded (the owner, OD-08; PRC-01 undone)", () => {
     approved();
-    expect(() => COMMANDS.recordRelease(st, owner, OPEN)).toThrow(expect.objectContaining({ code: "not_now" }));
+    COMMANDS.recordRelease(st, owner, OPEN);
     expect(file().declaration.state).toBe("approved");
-    expect(file().declaration.release).toBeUndefined();
+    expect(file().declaration.release).toMatchObject({ org: "dhow", by: "p-saud" });
   });
 });

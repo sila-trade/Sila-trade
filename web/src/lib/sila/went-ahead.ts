@@ -45,6 +45,9 @@ export const WENT_AHEAD = {
   prepare: { name: () => msg("wentAhead.prepared"), audience: "gov" },
   approve: { name: () => msg("lead.planOf.491"), audience: "gov" },
   outcome: { name: () => msg("wentAhead.outcome") },
+  // a ban published after the approval: the filing and customs' release recorded as made, the ban kept with them (HLD-001)
+  file: { name: () => msg("wentAhead.filed"), audience: "gov" },
+  release: { name: () => msg("wentAhead.released"), audience: "gov" },
 } satisfies Record<string, Kind>;
 export type WentKind = keyof typeof WENT_AHEAD;
 

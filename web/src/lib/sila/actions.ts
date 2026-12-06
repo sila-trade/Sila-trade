@@ -28,7 +28,7 @@ import { actName, actTo, advancePending, chargesOnImporter, shortAdviceOk, matur
 import { bankEmailDomain, kwBank } from "./banks";
 import { type BriefFigures, monthName } from "./brief";
 import { isAdmin, isLicensed, silaOwner, permsOf } from "./roles";
-import { sendsFor, addsFor, approveBlockers, fileBlockers, outcomeBlockers, prepareBlockers, submitBlockers } from "./procedure";
+import { sendsFor, addsFor, approveBlockers, fileBlockers, SHEET_TYPES, outcomeBlockers, prepareBlockers, submitBlockers } from "./procedure";
 import { flag, need, needNone, Refused, type Blocker } from "./refuse";
 import { bankActFrom, datesClosedTo, exemptionFrom, bankKeepsGoods, instructsBankOnGoods, bankCredit, fromBank, namesCompany, issuesTheBill, checksDraftBill, asksBillAmendment, isFileBroker, takesBack, isTeamAdmin, onTeam, changesAccess, headsPost, confirmsReading, verifiedAsSupplier, actsAsImporter, actsAsSeller, ownsBill, issuesEbl, canSendOriginals, appointsBroker, invitesBroker, invitesClients, canSetMandateSharing, canEndMandate, canShareAsk, canWithdrawAsk, canSendDoc, messageable, canWithdrawBlAmendment, askRefusal, canUndoReview, shareTargets, canAskDocument, canAddSupplier, canChooseSender, senderChoosable, canAskFinancing, canAnswerFinancing, canRecordSale, saleBeforeRelease, canHandOver, handTargets, canReleaseByTelex, canSetCarriage, bankJoined, creditsToDraw, remindable, canRecordGuarantee, canAskAnotherBank, canReturnGuarantee, canReturnGuaranteeToBank, canCancelGuarantee, canReceiveBills, canRecordDutyExempt, exemptLines, canReturnOriginals, canRecordAfterFiling, canConfirmPayment, canMarkPaid, canConfirmPriceChange, releaseDue, goodsHere, takesDelivery, canOpenAsked, canSendAdvice, canSendSetOriginals, canReceiveOriginals, unpaidEnded, byLink, agencySees, onBanksSide, canPlanAgency, canRecordSamples, canRecordResults, ofAgency, amends, atCustoms, eblReady, isLive, canNameForwarder, canAskForOrder, canAddOrg, claimsAccount, canClearFiles, canRecordExemption, canRemoveOrg, canRemovePersonAt, canRenamePersonAt, canCloseCompany, seatEndBlock, canReplace, canSetDistribution, canDelete, leftFile, applicationComplete, canCheckByHand, canAddPersonAt, canChangeEmail, canAnswerAppointment, canAnswerShipment, canKeepPapers, canSetContact, canSetCustomsCode, canSetOwnEmail, canMakeBankSet, papersMissing, canAddToCorrection, canAnswerBrokerAsk, canAskImporter, canAskSellerFor, canReturn, canReviewRegulation, canSendEblAway, canAnswerSurrender, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canNameSellerBank, canTransferEbl, canPresentSet, canPresentNow, canActOnSet, canAnswerAmendment, canAnswerWaiver, canAnswerPresentation, canDeclineCredit, canAcceptOrder, canDeclineOrder, canAnswerOrderChange, canWithdrawOrderChange, canAnswerCollection, canReleaseGoods, billNotHeld, canReplyQuestion, canPassOn, awaitsVerification, givesPapers, canSetCollectionTerms, canInstructCollection, canDeclineAmendment, declinableAs, bankHolds, creditStands, canSendCreditCancel, canAnswerCreditCancel, canRecordCreditCancel, canRecordBankReleaseFromNotice, canSetBackstop, canRecordStep, canAddInvoice, canDropInvoice, canNameBroker, canOpenJoinLink, canCloseJoinLink, canDecideJoin, joinLinkOpen, sendRecipients, canReclassify, holdsEbl, staffCan, changesSilaSeat, canHandOwnership, othersSeat, firstOwnerAt } from "./policy";
 import { acceptRulebook, byHand, entitledHolder, NAMES_SIGNERS, rulebookAccepted, namedAs, partAr, surrenderee, validBic, validCarrierCode, validLei } from "./parties";
@@ -628,9 +628,6 @@ type Actor = import("./policy").Actor;
 
 const ship = (st: State, id: string) => { const s = st.shipments.find((x) => x.id === id); if (!s) throw new Missing(id); return s; };
 /** A file still being worked: not cancelled, and not closed (a finished file is archived, kept as it is). */
-/** The documents the declaration sheet is made from (filing.ts): the invoice, packing list, certificate of origin,
- * transport document, delivery order, land pre-clearance and weight certificate. */
-const SHEET_TYPES: DocType[] = ["INV", "PL", "COO", "DO", "PRE", "WEIGHT", ...TRANSPORT_ITEMS];
 /** Whether a document sent on this row changes what the declaration was made from: a document on its sheet, or a new
  * version of one its filing package carries for customs. */
 const changesDeclaration = (st: State, s: Shipment, it: ChecklistItem) => SHEET_TYPES.includes(it.type) || (!!it.doc && govNeeds(st, s, CUSTOMS, it.doc));
@@ -6633,7 +6630,8 @@ export function recordFiled(st: State, a: Actor, shipId: string, typed: string, 
   const s = ship(st, shipId);
   // (typed on an Arabic keyboard, its digits as the customs system shows them: audit DAT-12)
   const number = latinDigits(typed);
-  needNone(fileBlockers(st, s, a, number));
+  // (a ban published after the approval flags only, kept on the file with the filing: the owner, HLD-001)
+  const flagged = needNone(fileBlockers(st, s, a, number));
   const no = number.trim().toUpperCase();
   s.declaration = { ...s.declaration, state: "filed", tempNo: no, filedAt: now(), ...keptRatesNow(s) };
   // MicroClear's printout, when the broker took the number from it: kept on the file as the declaration
@@ -6646,6 +6644,7 @@ export function recordFiled(st: State, a: Actor, shipId: string, typed: string, 
     shareOwn(st, a, s, doc.id);
   }
   addEvent(s, now(), renderBi(msg("history.recordFiled.1", { no: { code: `${no}` } })), nameOf(st, a), "gov");
+  goneAhead(st, s, a, "file", flagged);
   // (the importer, the broker and the post hear it from the act table: declaration.file)
   // MicroClear routes the declaration to each agency its lines name, which decides on it (S14–S15): the agencies the
   // file reached hear its number, to find it there
@@ -6663,9 +6662,9 @@ export function recordFiled(st: State, a: Actor, shipId: string, typed: string, 
  */
 export function recordRelease(st: State, a: Actor, shipId: string, d: { on?: string; ref?: string } = {}) {
   const s = ship(st, shipId);
-  // a full ban on the goods published after the filing: never marked released while it stands (audit HRD-03)
+  // customs' release is its decision, recorded as made: a full ban standing on the goods is kept on the file with it (the
+  // owner, HLD-001); the release waits on the approval, not on the filing's number (OD-08)
   const ban = banHolding(st, s);
-  need(!ban, "plain_error", ban?.detail.en ?? "", ban?.detail.ar ?? "");
   needSaid(releaseDue(st, a, s), "not_now", msg("refuse.releaseFiled"));
   need(hasArrived(s), "not_arrived", "The goods haven't arrived yet: customs releases them once they have. If they came early, change the arrival date first", "لم تصل البضاعة بعد، والجمارك تفرج عنها بعد وصولها. وإن وصلت مبكراً فعدّلوا موعد الوصول أولاً");
   const t = now(), ref = d.ref?.trim().toUpperCase();
@@ -6675,6 +6674,7 @@ export function recordRelease(st: State, a: Actor, shipId: string, d: { on?: str
   s.declaration.release = { ...(ref ? { ref } : {}), on: d.on ?? t, by: a.person, org: a.org, at: t };
   const what = renderBi(msg("act.recordRelease.1", { ref: { code: ref ?? "" } }));
   addEvent(s, t, what, nameOf(st, a), "gov");
+  if (ban) goneAhead(st, s, a, "release", [flag("banned", ban.detail.en, ban.detail.ar)]);
   // (the act whole in the title, the line customs' reference or the file: the line said the title again)
   // (the importer, the broker and the post hear it from the act table: release.record)
   audit(st, a, wsOf(st, a.org), renderBi(msg("audit.recordRelease.1", { id: { code: `${s.id}` } })));

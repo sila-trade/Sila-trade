@@ -1436,6 +1436,8 @@ export const MESSAGES = {
   "wentAhead.received": { en: "Documents received by the bank", ar: "استلام البنك للمستندات" },
   "wentAhead.prepared": { en: "Declaration prepared", ar: "إعداد البيان" },
   "wentAhead.outcome": { en: "An agency's outcome recorded", ar: "تسجيل قرار جهة" },
+  "wentAhead.filed": { en: "Filing in the customs system recorded", ar: "تسجيل تقديم البيان في النظام الجمركي" },
+  "wentAhead.released": { en: "Customs' release recorded", ar: "تسجيل إفراج الجمارك" },
   "wentAhead.aStep": { en: "A step taken", ar: "خطوة اتُّخذت" },
   // (what the file keeps of a flag gone past, of the parties by name: refuse.ts flag's record)
   "wentAhead.record.asksOpen": { en: "{bank} asked {importer} for the {what}: not in yet", ar: "طلب {bank} من {importer} {what}: لم تصل بعد", p: { bank: "org", importer: "org", what: "list" } },
@@ -2582,7 +2584,7 @@ export const MESSAGES = {
   "act.checkLicence.2": { en: "An admin of {o}", ar: "مسؤول في {o}", p: { o: "org" } },
   "act.recordRelease.1": { en: "Released by customs{ref, select, none {} other {, reference {ref}}}", ar: "أفرجت الجمارك عن البضاعة{ref, select, none {} other {، المرجع {ref}}}", p: { ref: "code" } },
   "act.recordRelease.2": { en: "Customs reference {ref}", ar: "مرجع الجمارك {ref}", p: { ref: "code" } },
-  "refuse.releaseFiled": { en: "Only the importer marks its goods released, once, after its broker files the declaration in the customs system and records its number", ar: "لا يسجّل الإفراج عن البضاعة إلا المستورد، مرة واحدة، بعد أن يقدّم مخلّصه البيان في النظام الجمركي ويسجّل رقمه" },
+  "refuse.releaseFiled": { en: "Only the importer marks its goods released, once, after its licensed broker approves the declaration", ar: "لا يسجّل الإفراج عن البضاعة إلا المستورد، مرة واحدة، بعد أن يعتمد مخلّصه المرخّص البيان" },
   "refuse.releaseBeforeFiling": { en: "Customs releases the goods after the declaration is filed: give a day from then", ar: "تفرج الجمارك عن البضاعة بعد تقديم البيان: أدخلوا يوماً من ذلك الحين" },
   "act.recordAfterFiling.1": { en: "Physical examination: {note}", ar: "المعاينة: {note}", p: { note: "code" } },
   "act.recordAfterFiling.2": { en: "Released by customs · {ref}", ar: "أفرجت الجمارك عن البضاعة · {ref}", p: { ref: "code" } },

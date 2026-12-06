@@ -3,7 +3,6 @@ import { isHome } from "./home";
 import { advancePending, adviceDue, awaitingOriginals, creditConfirmed, creditOf, docsWithBank, eucp, importerAsk, nextActs, proformaPending, shortDue, shortOwed, unpaidInstruction, unpaidInstructionKind } from "./bank";
 import { DOC_GROUPS, hasAgent, PAPER_TYPES, papersFor, sellerCarries, TRANSPORT_ITEMS, billRow, transportRow } from "./catalog";
 import { LIBRARY } from "./library";
-import { banHolding } from "./open";
 import { lineOf } from "./tariff";
 import { amendmentWaiting, importerSide, paperOf, askedOnly, askersOf, beingPrepared, billsOut, collectingOf, customsReview, customsSide, declarationOf, declStage, docOf, exemptible, filedInCustoms, fileParties, suppliersOf, handable, handedBy, hasArrived, isAsk, isClosed, isDeclared, isDone, isOpen, isReleased, namedParties, orderBill, orderOf, owedBy, paperBills, partiesOf, priceDecision, reachedCustomsAt, releaseOf, sharedWithCustoms, strangersOn } from "./engine";
 import { afterFilingOn, agenciesAct, agencyDeskActs, clock, inSandbox } from "./env";
@@ -302,8 +301,8 @@ export function customsSees(st: St, a: Actor, s: Shipment) {
  * broker filed the declaration in the customs system and recorded the number it gave (the owner, 5 December: Sila
  * records the release customs gives, so never before the declaration is in customs' hands; audit PRC-01).
  */
-export const releaseDue = (st: St, a: Actor, s: Shipment) => declStage(s) === "filed" && !releaseOf(s) && !isCancelled(s)
-  && a.org === s.importer && !!person(st, a) && !banHolding(st, s);
+export const releaseDue = (st: St, a: Actor, s: Shipment) => (declStage(s) === "approved" || declStage(s) === "filed") && !releaseOf(s) && !isCancelled(s)
+  && a.org === s.importer && !!person(st, a);
 /** Marked once the goods have arrived: customs releases goods that are here (the owner, 6 November). */
 export const canRecordRelease = (st: St, a: Actor, s: Shipment) => releaseDue(st, a, s) && hasArrived(s);
 export const canRecordAfterFiling = (st: St, a: Actor, s: Shipment) => afterFilingOn() && declStage(s) === "filed" && !isCancelled(s)

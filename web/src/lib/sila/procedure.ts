@@ -6,7 +6,7 @@ import { eblHeldByView, eblHolderOf, eblInHand, eblSurrenderedTo, guaranteeOf, i
 import { arrivalCome, askedOfImporter, bankReleasedAt, beingPrepared, datesInOrder, declarationOf, declStage, filedInCustoms, fromFiling, gateOf, goodsLines, hasArrived, heldByBank, holdsApproval, isAsk, isDeclared, isOpen, meant, ON_ARRIVAL, rowSender, waitsFor } from "./engine";
 import { inChain, isLicensedOn, licenceLapsed, type Actor } from "./policy";
 import { blocker, flag, refusals, flags, type Blocker } from "./refuse";
-import type { ChecklistItem, Shipment, State } from "./types";
+import type { ChecklistItem, DocType, Shipment, State } from "./types";
 import { fabricating } from "./env";
 import { inForce, seesDoc, usersOf } from "./view";
 import { eblBill, TRANSPORT_ITEMS, isBill } from "./catalog";
@@ -42,6 +42,10 @@ const lower = lowerFirst;
 // with its name ("مقدّمة" under "الفاتورة التجارية", "مقدّم" under "سند الشحن")
 const holds = (code: string, m: Msg, ctx?: MsgCtx): Blocker => { const r = renderBi(m, ctx); return blocker(code, r.en, r.ar); };
 const notes = (code: string, m: Msg, ctx?: MsgCtx): Blocker => { const r = renderBi(m, ctx); return flag(code, r.en, r.ar); };
+/** The documents whose figures fill the declaration's boxes (filing.ts): the invoice, packing list, certificate of
+ * origin, transport document, delivery order, land pre-clearance and weight certificate. Only these, out or out for
+ * correction, hold the approval; a certificate or permit not in yet flags (the owner, OD-04, OD-05). */
+export const SHEET_TYPES: DocType[] = ["INV", "PL", "COO", "DO", "PRE", "WEIGHT", ...TRANSPORT_ITEMS];
 /** A message in both languages, as a flag takes them beside the line it records. */
 const inBoth = (m: Msg, ctx: MsgCtx): [string, string] => { const r = renderBi(m, ctx); return [r.en, r.ar]; };
 const labelOf = (it: ChecklistItem) => ({ row: it.key });
@@ -286,14 +290,16 @@ export function approveBlockers(st: St, s: Shipment, a: Actor): Blocker[] {
     for (const it of correctionsOpen(st, s, a.org)) {
       const owner = { org: it.owner ?? "", or: msg("part.sender") };
       const said = (yes: boolean) => msg("decl.backForCorrection", { doc: labelOf(it), owner, then: then(yes) });
-      out.push({ ...holds("correction_open", said(true), { st, s }), on: it.key, fact: renderBi(said(false), { st, s }) });
+      const fact = renderBi(said(false), { st, s });
+      out.push(SHEET_TYPES.includes(it.type) ? { ...holds("correction_open", said(true), { st, s }), on: it.key, fact } : { ...flag("correction_open", fact.en, fact.ar), on: it.key, fact });
     }
     // a required document the declaration is made from that isn't in, or isn't with the broker: approved once it is
     for (const it of declaredFrom(st, s, a.org)) {
       if (sentBack(it) || gateOf(it) === "release" || fromFiling(it)) continue;
       const owner = { org: it.owner ?? "", or: msg("part.sender") }, n = out.length;
-      // a document no rule requires, that the importer chose to add, flags only
-      const optional = optionalAsked(s, it.rule);
+      // a document no rule requires, that the importer chose to add, flags only; so does one whose figures fill no box of
+      // the declaration (a certificate or permit not in yet: the owner, OD-05)
+      const optional = optionalAsked(s, it.rule) || !SHEET_TYPES.includes(it.type);
       // (what stands, and what to do about it where it holds the approval: a document only flagged never says to wait for
       // it, under "Signing doesn't wait for these", D466)
       // (the fact alone, and with what to do about it: the step waits on it)
@@ -373,7 +379,9 @@ function docsAtBank(st: St, s: Shipment): Blocker[] {
   const where = originalsLine(st, s, "") ?? fragment(msg("decl.bank.originalsThrough", { bank }), { st, s });
   if (guaranteeOf(s)) return [notes("originals_later", msg("decl.bank.guarantee", { where: { text: where }, imp: { ...imp, owns: true } }), { st, s })];
   // (before the bank is named, or after the one named declined, the documents still come through the importer's bank)
-  return [holds("bank_documents", msg("decl.bank.reach", { imp, ask: { key: w.ask }, named: { key: w.bank ? "yes" : "no" }, bank }), { st, s })];
+  // (the originals still at the bank flag only: customs may take the declaration on the copies against the importer's
+  // undertaking, CCL Art. 27(1) and 48; the owner, OD-04)
+  return [notes("bank_documents", msg("decl.bank.reach", { imp, ask: { key: w.ask }, named: { key: w.bank ? "yes" : "no" }, bank }), { st, s })];
 }
 
 /**
@@ -416,9 +424,11 @@ export function fileBlockers(st: St, s: Shipment, a: Actor, number: string): Blo
   if (a.org !== s.broker) return [...out, blocker("not_the_broker", "Only the file's broker records its filing", "لا يسجّل تقديم البيان إلا مخلّص الملف")];
   // the appointment counts when the declaration was approved under it: one that lapses before MicroClear's number is
   // keyed in doesn't undo the approval
-  // a full ban on the goods published after the approval: the filing waits until the body lifts it, said first (audit HRD-03)
+  // a full ban on the goods published after the approval: the filing is customs' fact in its system, recorded as made;
+  // the ban is flagged to the broker and kept on the file with the filing (the owner, HLD-001: whether the goods shipped
+  // before it pass is the body's and customs' to say)
   const ban = banHolding(st, s);
-  if (ban) out.push({ ...blocker("plain_error", ban.detail.en, ban.detail.ar), check: ban.key });
+  if (ban) out.push({ ...flag("banned", ban.detail.en, ban.detail.ar), check: ban.key });
   out.push(...beforeGoods(s), ...ownedByBank(st, s));
   const lapsed = licenceLapsed(st, a.org);
   if (lapsed) out.push(holds("licence_lapsed", msg("decl.licenceLapsed", { org: { org: a.org }, licence: { docType: "CBL" }, number: { code: lapsed.number ?? "" }, on: { date: lapsed.validUntil! } }), { st, s }));

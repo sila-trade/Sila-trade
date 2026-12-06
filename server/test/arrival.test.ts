@@ -34,8 +34,8 @@ describe("marking the goods released", () => {
     ahead();
     COMMANDS.approveDeclaration(st, broker, OPEN);
     expect(canRecordRelease(st, owner, file(OPEN))).toBe(false);
-    // (approved, not filed: the filing comes first, PRC-01)
-    expect(() => COMMANDS.recordRelease(st, owner, OPEN)).toThrow(expect.objectContaining({ code: "not_now" }));
+    // (approved, not filed: no filing number is demanded to mark the release, the owner on OD-08; the goods must be here)
+    expect(() => COMMANDS.recordRelease(st, owner, OPEN)).toThrow(expect.objectContaining({ code: "not_arrived" }));
     // (the original health certificate the agency releases against, still to come from the supplier: it leads, the
     // supplier the one to write to; once it is on its way, the goods' arrival)
     expect(step(OPEN, "dhow")).toMatchObject({ tone: "wait", title: "Waiting for Mumbai Spice Exports to send the original health certificate", primary: { kind: "message", org: "mumbai" } });
