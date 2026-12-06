@@ -1,0 +1,270 @@
+id,source,function,party,stage,verdict,where in Sila,exercised by,finding id
+F1-IMP-001,S22 §4 Accounts; P,"Register the importing company with its CR, import licence, signatory and KCCI papers",importer,MVP,has,registerCompany addPaper | /register /trade/papers,"walks: journeys; live: empty, parties",
+F1-IMP-002,S22 §4; P,Act on nothing until Sila verifies the company; finish registering meanwhile,importer,MVP,has,registerCompany addPaper | /trade /trade/papers | note: BEFORE_VERIFIED guard,"walks: journeys; live: empty, parties",
+F1-IMP-003,S22 §4; P,"Renew a company paper (licence, CR) and have files not yet declared read the new one",importer,MVP,has,renewPaper | /trade/papers,walks: journeys; live: scenario 6-exceptions,
+F1-IMP-004,P: KCCI/MOCI licences lapse yearly,"Be warned before a company paper expires, and see which open files it blocks",importer,MVP,has,/trade /trade/papers | note: desk-page.ts:113 warns papers about to expire (importer only; a broker's own licence is not on its desk),unexercised; wave 3,
+F1-IMP-005,S22 §4; P,"Add, change and remove colleagues; admin switch",importer,MVP,has,addMember setAccess removeMember joined | /trade/settings,walks: journeys; live: parties,
+F1-IMP-006,S22 §4,"Appoint a customs broker by signed appointment, valid a year",importer,MVP,has,appointBroker appointBrokerByEmail inviteBroker | /trade/partners,"walks: journeys walkthrough; live: empty, parties, everyone-air",
+F1-IMP-007,P (owner 7 Nov): several brokers,Work with several brokers and give each shipment to one,importer,MVP,has,chooseBroker | /trade/new /trade/shipment,"walks: journeys; live: everyone-air, clearance",
+F1-IMP-008,S22 §4,End a broker's appointment; files not declared come back,importer,MVP,has,endMandate | /trade/partners,walks: journeys; live: broker-quits,
+F1-IMP-009,S22 §4; Law 20/2014 Art.4 consent,Give or withdraw consent to share files with customs before arrival,importer,MVP,has,setMandateSharing setShared | /trade/partners /trade/shipment,"walks: journeys walkthrough; live: everyone-exceptions, stale, scenario 6-exceptions",
+F1-IMP-010,P; S07 §6.1,"See suppliers, forwarders, brokers and banks it has worked with",importer,MVP,has,/trade/partners,page opened only: crawl; wave 3,
+F1-IMP-011,P: importer's whole year,"See every shipment by stage with what each waits on, search by BL, invoice or supplier",importer,MVP,has,/trade /trade/shipments,"live: everyone, crawl; page opened only: crawl",
+F1-IMP-012,P: bank and auditors ask for a period's imports,"Report or export its shipments for a period (duty estimated, values, suppliers, documents) for its bank, auditors and the five-year record duty",importer,MVP,missing,note: account data download is personal data only (account.cjs),,FUN-003
+F1-IMP-013,P; S07 §6.1 Documents,See every document sent and received across files,importer,MVP,has,/trade/documents,page opened only: crawl; wave 3,
+F1-IMP-014,P: credit lines,See how much of each credit and bank facility its files have drawn,importer,flow,partly,/trade/shipment | note: one credit's drawings over several files; bank facilities are the bank's own (n/a),live: credit-draws,
+F1-IMP-015,S22 §4 Messages,"Message the parties on a file, or its broker generally",importer,MVP,has,sendMessage readMessages markRead | /trade/messages /trade/shipment,"walks: journeys; live: everyone-exceptions, apikeys",
+F1-IMP-016,S22 §4; P,Morning e-mail of today's tasks and arrivals; turn it off,importer,MVP,has,sendDigests setDigest | /account,walks: journeys; live: account,
+F1-IMP-017,P: customs code,Give its importer code in Kuwait Customs' system,importer,MVP,has,setCustomsCode | /trade/settings,walks: journeys; wave 3,
+F1-IMP-018,P,Close the company's account,importer,MVP,has,closeCompany | /trade/settings,core only: account-rules.test.ts; wave 3,
+F1-IMP-020,P: sourcing,"Find and vet a new supplier before ordering (registry, sanctions, bank account)",importer,MVP,partly,giveKyb screened diligenced decideVerification | /trade/partners | note: Sila verifies the supplier once it is on a file; nothing before an order; finding suppliers is not Sila's (n/a),"walks: journeys; live: screening, everyone-ebl",
+F1-IMP-021,P; S08 PO,"Place the order with the supplier (proforma, purchase order) and have it accepted or declined",importer,MVP,has,createShipment answerOrder | /trade/new /trade/shipment /request,"walks: journeys walk-commands walk-guards walkthrough; live: defects, advance-paper",
+F1-IMP-022,P,"Change an accepted order (goods, payment, Incoterm) and have the supplier accept it",importer,MVP,has,correctDetails answerOrderChange withdrawOrderChange | /trade/shipment,walks: journeys; wave 3,
+F1-IMP-023,P: invoice vs proforma,Accept that the invoice's prices differ from the proforma by agreement,importer,MVP,has,confirmPriceChange | /trade/shipment,core only: run-fixes.test.ts; wave 3,
+F1-IMP-024,P; S07 §5,"Open a file from the goods' tariff lines, mode, post, origin, Incoterm, payment and parties, with the checklist built from the law",importer,MVP,has,createShipment | /trade/new,"walks: journeys walk-commands walk-guards walkthrough; live: empty, everyone, everyone-air, everyone-road",INT-001
+F1-IMP-025,"P: one transport document, several invoices",Several suppliers' goods or several invoices under one transport document,importer,MVP,has,addInvoice dropInvoice chooseSender | /trade/shipment,"walks: journeys; live: consolidation, sharing",
+F1-IMP-026,P; S22 §4,Name the supplier on a file its broker opened,importer,MVP,has,nameSupplier | /trade/shipment,walks: journeys; live: defects,
+F1-IMP-027,P; S22 §4,Invite a supplier not on Sila; correct its e-mail,importer,MVP,has,inviteOrg changeEmail | /trade/shipment,"walks: journeys; live: screening, everyone",
+F1-IMP-028,P: Incoterms E/F,Name its forwarder when it books the carriage,importer,MVP,has,createShipment setCarriage | /trade/new /trade/shipment,walks: journeys walk-commands walk-guards walkthrough; live: everyone,
+F1-IMP-029,P,Leave the clearance to another party (forwarder) who names the broker,importer,MVP,has,arrangeClearance nameBroker | /trade/shipment,"walks: journeys; live: clearance, choices",
+F1-IMP-030,P,"Correct a file's details (goods, origin, payment, mode, broker) or move its dates",importer,MVP,has,correctDetails updateDates setCarriage | /trade/shipment,"walks: journeys; live: choices, scenario 4-dairy",DOC-001
+F1-IMP-031,S22 §4,"Cancel or delete a file opened by mistake; links close, parties told",importer,MVP,has,cancelShipment deleteShipment | /trade/shipment,"walks: journeys; live: stale, everyone-exceptions, scenario 6-exceptions",
+F1-IMP-040,P: advance payment,Pay in advance and have the supplier confirm the money arrived,importer,MVP,has,markPaid confirmPayment | /trade/shipment /request,"walks: journeys; live: advance-paper, defects-money",
+F1-IMP-041,P: BEC fraud,Be warned when the transfer went to an account the seller's verified accounts don't hold,importer,MVP,has,addAccount pickAccount | /trade/shipment,"walks: journeys; live: defects-money, scenario 5-breakers",
+F1-IMP-042,UCP 600; S16,"Apply for a letter of credit at its bank through a link, the bank uploading the credit",importer,MVP,has,shareWithBank submitDocument | /trade/shipment /request,"walks: journeys walkthrough; live: everyone, everyone-ebl-credit, scenario 3-desks",
+F1-IMP-043,P; UCP 600 Art.7(b),Ask another bank for the credit before one issues it,importer,MVP,has,askAnotherBank | /trade/shipment,live: consolidation,
+F1-IMP-044,UCP 600 Art.10,Ask its bank to amend or cancel the credit,importer,MVP,has,sendCreditCancel answerCreditCancel recordCreditCancel declineAmendment | /trade/shipment,walks: journeys; wave 3,INT-010
+F1-IMP-045,UCP 600 Art.16,Answer its bank's refusal: waive the discrepancies or not,importer,MVP,has,answerWaiver | /trade/shipment,walks: journeys; live: defects-money,
+F1-IMP-046,URC 522,"Name its collecting bank; pay or accept at the bank, or refuse the documents",importer,MVP,has,nameBank honourCollection refuseCollection | /trade/shipment,"walks: journeys; live: everyone-air, plant",INT-008
+F1-IMP-047,URC 522 Art.7; P,Record its bank's release when the bank is not on Sila,importer,MVP,has,recordBankRelease | /trade/shipment,core only: bank-release-outside.test.ts bills.test.ts guarantee.test.ts; wave 3,
+F1-IMP-048,"P: trust receipt, Murabaha",Ask its bank to finance the goods and record the bank's decision,importer,flow,has,askFinancing answerFinancing recordMurabahaSale | /trade/shipment,walks: journeys; live: sharing,
+F1-IMP-049,P: shipping guarantee,"Take delivery before the originals with the bank's shipping guarantee, then return it",importer,MVP,has,recordGuarantee returnGuarantee returnGuaranteeToBank cancelGuarantee | /trade/shipment,"walks: journeys; live: advance-paper, plant",
+F1-IMP-050,S16 §5; P,Give its bank an exchange space on the file and close it,importer,MVP,has,shareWithBank closeBankSpace | /trade/shipment,walks: journeys walkthrough; live: everyone-exceptions,
+F1-IMP-051,S16 §5.1,"Make a document set for any bank, verifiable by reference",importer,MVP,has,makeBankSet recordSetPdf | /trade/bank-set,"walks: journeys; live: everyone, defects-money",
+F1-IMP-052,P: deferred/acceptance credits,Track a usance credit's tenor and maturity,importer,flow,missing,,,INT-003
+F1-IMP-053,URDG 758; ISP98,Standby credits and guarantees on a file,importer,flow,missing,,,INT-007
+F1-IMP-054,P: cargo insurance,"Arrange and record the cargo insurance (cover, clauses) the Incoterm leaves to it",importer,MVP,partly,submitDocument | /trade/shipment | note: insurance certificate asked under CIF/CIP only; clauses not read,walks: journeys walkthrough; wave 3,INT-005; DOC-004
+F1-IMP-060,S22 §4,"Have each document asked of whoever issues it by link, reminded when due",importer,MVP,has,requestItems remindDue openedLink | /trade/shipment /request,"walks: journeys; live: empty, everyone",
+F1-IMP-061,S22 §4,Send a document back for correction with the reason,importer,MVP,has,returnItem | /trade/shipment,"walks: journeys; live: everyone-exceptions, defects",
+F1-IMP-062,S22 §4; owner 29 Oct,"Ask any party on the file for a document beyond the rules, withdraw or share the ask",importer,MVP,has,askDocument withdrawAsk shareAsk | /trade/shipment,walks: journeys; live: defects,
+F1-IMP-063,S22 §4,Ask for a document good to add (e.g. a KUCAS report) with what it gets the importer,importer,MVP,has,askOptional | /trade/shipment,walks: journeys; wave 3,AGT-020
+F1-IMP-064,ADR 0014,"Release documents to its broker, bank and customs, or send them automatically",importer,MVP,has,releaseDocuments setDistribution | /trade/shipment,"walks: journeys walkthrough; live: empty, everyone",WRD-006
+F1-IMP-065,owner 8 Nov,Send any document on to another company on the file,importer,MVP,has,sendDoc | /trade/shipment,core only: msg-catalogue.test.ts send-doc.test.ts several-suppliers.test.ts; wave 3,
+F1-IMP-066,S22 §4,Add any document from the library to the file,importer,MVP,has,addDocument | /trade/shipment /trade/library,walks: journeys; wave 3,
+F1-IMP-067,S22 §4; owner 1 Nov,"Open what came in for an ask, so the step moves on",importer,MVP,has,openAsked | /trade/shipment,walks: journeys; wave 3,
+F1-IMP-068,S22 §6.2,"See the checks on every document and what failed, with whom the correction lies",importer,MVP,has,/trade/shipment,"live: defects, everyone-meat",DOC-003; W1-008
+F1-IMP-069,S22 §4; R21,Have uploads read into fields and confirm or correct a low-confidence read,importer,MVP,partly,resolveReview | /trade/shipment | note: AI reader off on Test and Production; local OCR on,live: reader,DOC-011; DOC-012; W1-017
+F1-IMP-070,P: duty budgeting,"See the duty and the agencies' approvals the goods call for, before shipping",importer,MVP,has,/trade/new /trade/shipment | note: FX on hosted (REVIEW-ITEMS 3),"live: everyone, exempt",
+F1-IMP-071,GCC CCL Art.105; exemptions,"Record a duty exemption (PAI industrial, returned goods, a body's exemption) for the broker's sheet",importer,MVP,has,setIndustry recordDutyExempt recordExemption | /trade/shipment /trade/settings,"walks: journeys; live: plant, exempt",LKW-012
+F1-IMP-072,P: no commercial value,Import samples or goods of no commercial value,importer,MVP,has,createShipment | /trade/new,walks: journeys walk-commands walk-guards walkthrough; live: samples,
+F1-IMP-073,S22 §4,"Pass on what customs asked to the issuer, or answer without the document",importer,MVP,has,passOn answerQuestion replyQuestion | /trade/shipment,walks: journeys walkthrough; live: everyone-exceptions,
+F1-IMP-074,S22 §4,Answer its broker's ask for a corrected document under a credit,importer,MVP,has,answerBrokerAsk | /trade/shipment,walks: journeys; wave 3,
+F1-IMP-080,P: originals,Know where the paper originals are and record them received,importer,MVP,has,receiveBills sendOriginals | /trade/shipment,walks: journeys; live: advance-paper,W1-001
+F1-IMP-081,P: telex release,Agree a telex release in place of originals,importer,MVP,has,releaseByTelex | /trade/shipment,walks: journeys; live: choices,
+F1-IMP-082,S13; MLETR,"Hold, endorse and surrender an eBL; ask an amendment; switch it to paper",importer,flow,has,transferEbl surrenderEbl askAmendment eblToPaper | /trade/shipment,"walks: journeys; live: everyone-ebl, everyone-ebl-credit, scenario 5c-repeat",
+F1-IMP-083,P; S22 §4,Ask the agent at arrival for the delivery order,importer,MVP,has,askForOrder | /trade/shipment,"walks: journeys; live: everyone, advance-paper",
+F1-IMP-084,P: free time,"See the carrier's free time and what costs after it (demurrage, detention, storage)",importer,flow,partly,/trade/shipment | note: free time shown from the DO; no charges carried,core only: practice-dates.test.ts; wave 3,
+F1-IMP-085,P: vessel ETA,"Follow the vessel, flight or truck and see the arrival date move",importer,flow,partly,updateDates | /trade/shipment | note: dates typed by parties; no carrier or AIS feed,walks: journeys; live: choices,FUN-009
+F1-IMP-086,P: switch/split bills,Split or switch a bill of lading,importer,flow,missing,,,DOC-015
+F1-IMP-090,P; MVP-PLAN §1,Pay the duty and fees (KNET / customs e-payment),importer,flow,missing,"note: 07 §10 out of MVP; Fasah Pay, Al Nadeeb, TradePay do it",,FUN-009
+F1-IMP-091,LKW-011; MVP-PLAN §1,"Record customs' release, the gate pass, goods collected and container returned",importer,flow,partly,recordRelease recordStep recordAfterFiling | /trade/shipment | note: after filing set aside by the owner (27 Oct); recordRelease on,walks: journeys; wave 3,LKW-011; LKW-008; PST-011
+F1-IMP-092,"P: gate appointments, trucking",Book a gate appointment and truck to collect the goods,importer,flow,missing,,,FUN-009
+F1-IMP-093,P: cargo claims,"Claim against the carrier or insurer for shortage or damage (survey, damage report, claim)",importer,flow,missing,"note: DMG, SURVEY, CLAIM are library types only",,FUN-010
+F1-IMP-094,GCC CCL: objections,"Object to customs' classification or value, ask a refund or drawback",importer,core,missing,,,LKW-011; FUN-009
+F1-IMP-095,P; PST-004,Keep every file's documents and history for the legal period and retrieve them,importer,MVP,partly,/trade/shipments /trade/shipment | note: kept with no end; no retention or retrieval by period,page opened only: crawl; wave 3,PST-004; FUN-003
+F1-IMP-096,GCC CCL Art.105(3),Goods returned after repair abroad,importer,MVP,has,recordDutyExempt | /trade/shipment,walks: journeys; live: exempt,
+F1-IMP-097,P: re-export,Re-export goods refused or not released (agency outcome),importer,data,partly,recordOutcome | /trade/shipment | note: the outcome is recorded; no re-export file,walks: journeys; wave 3,FUN-001
+F1-SUP-001,S22 §4; W exporters,Open the buyer's request from an e-mailed link with no account,supplier,MVP,has,openedLink | /request,"walks: journeys; live: empty, everyone",
+F1-SUP-002,S22 §4,Finish a pre-filled sign-up from the link and work from an account,supplier,MVP,has,claimAccount | /request /register,"walks: journeys; live: everyone-ebl, scenario 2-rice",
+F1-SUP-003,S20 §2,Give Sila its registry extract and signatory to be verified once,supplier,MVP,has,giveKyb kybCarried | /request /trade,"walks: journeys; live: everyone-ebl, scenario 2-rice",
+F1-SUP-004,S20 §2; BEC,Register the bank accounts its invoices are paid to and name one per file,supplier,MVP,has,addAccount pickAccount | /trade/settings /request,walks: journeys; live: scenario 5-breakers,
+F1-SUP-005,P,Accept or decline the buyer's order with a reason,supplier,MVP,has,answerOrder answerOrderChange | /request,walks: journeys; live: defects,
+F1-SUP-006,W exporters,See what the destination requires of each document and who signs or legalises it,supplier,MVP,has,/request,"live: everyone, everyone-meat",
+F1-SUP-007,S22 §4,"Submit and sign each document, confirming what it says",supplier,MVP,has,submitDocument | /request,"walks: journeys walkthrough; live: empty, everyone, everyone-meat",
+F1-SUP-008,S17 §2,"Create its invoice, packing list and certificate of origin in Sila from the order",supplier,MVP,missing,"note: 17 §2: missing, to research",,FUN-002
+F1-SUP-009,S22 §4; Incoterms C/D,Name its forwarder or the shipping line,supplier,MVP,has,nameForwarder askLine | /request,"walks: journeys; live: everyone, scenario 6-exceptions",
+F1-SUP-010,P,"Hand its documents to its forwarder to send for it, or take them back",supplier,MVP,has,handOver takeBack | /request,walks: journeys; live: sharing,
+F1-SUP-011,S22 §4 BL,Check the draft bill of lading and approve or ask changes,supplier,MVP,has,answerBl | /request /request/bl,"walks: journeys; live: everyone, scenario 5c-repeat",
+F1-SUP-012,P,"Send the originals by courier with tracking, or through the banks",supplier,MVP,has,sendOriginals sendSetOriginals returnOriginals | /request,walks: journeys; live: advance-paper,
+F1-SUP-013,S13,Endorse the eBL to the buyer or its bank,supplier,flow,has,endorseEbl transferEbl | /request | note: endorseEbl sent by no screen; screens use transferEbl,"walks: journeys; live: everyone-ebl, everyone-ebl-credit",FUN-011
+F1-SUP-014,"UCP 600 Art.6,12",Name the bank it presents through,supplier,MVP,has,nameSellerBank | /request,walks: journeys; live: everyone-ebl-credit,
+F1-SUP-015,UCP 600; S16,"Make a set, present it to the buyer's bank, present as it is despite the pre-check, or present a corrected set",supplier,MVP,has,makeBankSet presentBankSet presentAsTheyAre | /request/bank-set /request,"walks: journeys; live: everyone-ebl-credit, defects-money",INT-002
+F1-SUP-016,UCP 600 Art.10,Accept or reject an amendment; agree to the credit's cancellation,supplier,MVP,has,answerAmendment answerCreditCancel | /request,walks: journeys; wave 3,
+F1-SUP-017,URC 522 Art.4,Give the collection instruction and instruct the bank when the buyer doesn't pay,supplier,MVP,has,setCollectionTerms instructCollection instructBankOnGoods | /request,walks: journeys; wave 3,INT-008
+F1-SUP-018,P,Confirm the advance payment reached its account,supplier,MVP,has,confirmPayment | /request,walks: journeys; live: advance-paper,
+F1-SUP-019,S22 §4,Message the buyer and its broker about the file,supplier,MVP,has,sendMessage | /request,walks: journeys; wave 3,
+F1-SUP-020,S07 §7,See all its Kuwaiti buyers' files in one account and reuse past documents,supplier,MVP,partly,/trade /trade/shipments | note: one account lists its files; no reuse of a past document into a new file found,live: scenario 5c-repeat,
+F1-SUP-021,P: exporting country,File its own export declaration (at origin),supplier,n/a,n/a,note: the origin country's procedure; Sila carries the document for the import check,,
+F1-FWD-001,S22 §4; W logistics,"Get the transport document asked by link, or in its account",forwarder,MVP,has,openedLink requestItems | /request,walks: journeys; live: everyone,
+F1-FWD-002,S22 §4,"Draft the house bill in Sila from the file, send it to the shipper, issue it as paper, sea waybill or eBL",forwarder,MVP,has,startBl saveBl sendBlForCheck issueBl | /request/bl /trade/bl,"walks: journeys walkthrough; live: everyone, everyone-ebl, everyone-ebl-credit",DOC-016
+F1-FWD-003,"P: house air waybill, CMR",Issue or upload the house air waybill or road consignment note,forwarder,MVP,has,submitDocument | /request,"walks: journeys walkthrough; live: everyone-air, everyone-road",
+F1-FWD-004,P: consolidation,Consolidate several shippers' or consignees' goods in one container under a master bill with house bills,forwarder,flow,missing,note: one file per import; addInvoice covers one consignee's invoices only,,FUN-005
+F1-FWD-005,W logistics,"See every client's files in one list, by stage and next action",forwarder,MVP,has,/trade /trade/shipments,page opened only: crawl; wave 3,
+F1-FWD-006,P,"Decline a booking it can't take, with its reason",forwarder,MVP,has,declineRequest | /request,walks: journeys; wave 3,
+F1-FWD-007,P,Act as agent at destination: arrival notice and delivery order for its house bill,forwarder,MVP,has,submitDocument | /request,walks: journeys walkthrough; live: everyone,
+F1-FWD-008,"P: booking, VGM, DGD","Booking confirmation, shipping instructions, VGM and dangerous goods declaration exchanged on the file",forwarder,flow,partly,addDocument sendDoc | /trade/shipment | note: library types; no rule or check uses them,walks: journeys; wave 3,
+F1-FWD-009,P,Name the brokerage when the importer leaves the clearance to it,forwarder,MVP,has,nameBroker | /request,walks: journeys; live: clearance,
+F1-FWD-010,W logistics; S13,Send and receive eBLs over DCSA PINT with other platforms,forwarder,flow,partly,sendEblAway receiveEbl attachEbl eblAnswered surrenderElsewhere | /trade/shipment | note: EBL_INTEROP=false,walks: journeys; live: scenario 5b-platforms; not in CI: ebl (not in CI),WRD-005; W1-017
+F1-LIN-001,S22 §4,Upload the bill as issued from the line's desk link,line,MVP,has,askLine submitDocument | /request,walks: journeys walkthrough; live: scenario 6-exceptions,
+F1-LIN-002,S13,"Issue the eBL from Sila, or from the carrier's own system over DCSA's issuance API",line,flow,partly,issueBl eblIssuedByCarrier | /request/bl | note: carrier API part of interop,walks: journeys; live: scenario 5b-platforms,W1-017
+F1-LIN-003,S13; DCSA,"Answer a surrender for delivery, or a switch to paper",line,flow,has,answerSurrender askSurrender surrenderAnswered | /request,walks: journeys; live: everyone-ebl,
+F1-LIN-004,S22 §4 BL,"Amend an issued bill, or decline the amendment",line,flow,has,askAmendment endBlAmendment saveBl issueBl | /request/bl,walks: journeys walkthrough; live: scenario 5c-repeat,
+F1-LIN-005,P,"Send the arrival notice and the delivery order (against originals, telex, surrendered eBL or guarantee)",agent,MVP,has,submitDocument | /request,"walks: journeys walkthrough; live: everyone, advance-paper, plant",
+F1-LIN-006,P: charges before DO,"Collect its charges (freight, DO fee, port) before issuing the delivery order",agent,flow,missing,,,FUN-009
+F1-LIN-007,S18 §6 build #3,"Give its cargo list before arrival: every Kuwait bill on the vessel, matched to Sila files",agent,data,missing,,,FUN-007
+F1-LIN-008,P,File the manifest in MicroClear,agent,n/a,n/a,note: in MicroClear; Sila never files (principle 2),,
+F1-LIN-009,P,Decline a request with its reason,agent,MVP,has,declineRequest | /request,walks: journeys; wave 3,
+F1-BRK-001,S22 §4,"Register the brokerage with its CR, customs broker licence, signatory and KCCI papers",broker,MVP,has,registerCompany addPaper | /register /broker/papers,"walks: journeys; live: empty, parties",
+F1-BRK-002,S22 §2,"Have each broker's own licence checked, so only a licensed broker approves",broker,MVP,has,setAccess decideVerification checkByHand | /broker/team /admin/verifications,"walks: journeys; live: parties, scenario 6-exceptions",
+F1-BRK-003,S22 §4,Add clerks and licensed brokers; remove them,broker,MVP,has,addMember setAccess removeMember | /broker/team,walks: journeys; live: parties,
+F1-BRK-004,S07 §6.3,"Assign clients or files to a clerk, and port tasks to a representative (mandoub)",broker,MVP,missing,,,FUN-004
+F1-BRK-005,S22 §4,Invite a client to register and appoint it,broker,MVP,has,inviteClient registerCompany | /broker/clients,"walks: journeys; live: scenario 1-parties, scenario 1b-fanar",
+F1-BRK-006,S22 §4,Accept or decline an appointment and each shipment asked of it,broker,MVP,has,acceptAppointment declineAppointment acceptShipment declineShipment | /broker/requests,"walks: journeys walkthrough; live: everyone-air, clearance",
+F1-BRK-007,S22 §4,End an appointment from the client's page,broker,MVP,has,endMandate | /broker/clients,walks: journeys; live: broker-quits,
+F1-BRK-008,S07 §6.3; W brokers,"See every client file on one desk by stage, the urgent first",broker,MVP,has,/broker /broker/files,"live: everyone, crawl; page opened only: crawl",
+F1-BRK-009,S07 §6.3,"See each client's appointment, papers, usual suppliers and HS codes used",broker,MVP,has,/broker/clients,page opened only: crawl; wave 3,
+F1-BRK-010,S22 §4,Open a file for a client that appointed it,broker,MVP,partly,createShipment | /broker/files | note: owner 3 Nov: a broker opens no shipment for its client (scenario 5-breakers); the spec still lists it,walks: journeys walk-commands walk-guards walkthrough; wave 3,
+F1-BRK-011,S22 §4,"Send a document back, ask for one, remind a party, pass on customs' asks",broker,MVP,has,returnItem askDocument requestItems passOn | /broker/file,"walks: journeys walkthrough; live: everyone-exceptions, defects",
+F1-BRK-012,S22 §4,Confirm the HS codes against the tariff,broker,MVP,has,confirmCodes | /broker/file,walks: journeys; wave 3,
+F1-BRK-013,S22 §4; Instr. 19/2024,Prepare the declaration sheet in MicroClear's field order from checked documents,broker,MVP,has,prepareDeclaration | /broker/declaration,"walks: journeys; live: empty, everyone, exempt, samples",LKW-017; DOC-001
+F1-BRK-014,S22 §4,Approve and sign the declaration as a licensed broker,broker,MVP,has,approveDeclaration | /broker/declaration,"walks: journeys; live: empty, everyone",
+F1-BRK-015,S05 §2; W brokers,Make the filing package: check report and every document in one verifiable PDF,broker,MVP,has,recordPackagePdf viewPack | /broker/package,walks: journeys; live: everyone,
+F1-BRK-016,S18 §10,Download the declaration data on the WCO Data Model,broker,data,has,/broker/declaration,core only: wco-data.test.ts; wave 3,
+F1-BRK-017,S22 §4,Record the number MicroClear gave the filed declaration,broker,MVP,has,recordFiled | /broker/file,walks: journeys; live: everyone,
+F1-BRK-018,S22 §4,Answer customs' questions across all files,broker,MVP,has,answerQuestion replyQuestion | /broker/questions,walks: journeys; live: everyone-exceptions,
+F1-BRK-019,P: credit,Ask the importer for a corrected copy of a document presented to the bank,broker,MVP,has,askImporter | /broker/file,walks: journeys; wave 3,
+F1-BRK-020,S16 §5.1,Make a document set for a bank,broker,MVP,has,makeBankSet | /broker/bank-set,walks: journeys; wave 3,
+F1-BRK-021,P: broker fees,Bill clients its clearance fees (Instruction 13/2025) and track what is paid,broker,data,missing,note: Instruction 13/2025 not connected (PROMPT §2),,FUN-004
+F1-BRK-022,LKW-013,Keep the broker's register of transactions,broker,MVP,missing,,,LKW-013
+F1-BRK-023,P: after filing,"Amend a filed declaration, follow inspection and release, record each body's decision",broker,flow,partly,recordAfterFiling recordStep | /broker/file | note: switched off (afterFilingOn),walks: journeys; wave 3,LKW-011
+F1-BRK-024,S22 §4,Message clients and parties on its files,broker,MVP,has,sendMessage | /broker/messages,walks: journeys; live: apikeys,
+F1-BRK-025,S08 search,"Search across all its files by number, client, supplier, document text",broker,data,partly,"/broker/files | note: list search by file, number, company; full text stage 2 (08)",core only: search.test.ts; wave 3,
+F1-BRK-026,P,"Track agency approvals on its files (applied, inspection day, reference)",broker,MVP,partly,recordStep | /broker/file | note: approvals are checklist documents; tracking is after filing (off),walks: journeys; wave 3,LKW-011
+F1-BNK-001,S16 §5; W banks,Work a credit or collection from a link with no account,bank,MVP,has,openedLink submitDocument | /request,"walks: journeys walkthrough; live: everyone, everyone-air",
+F1-BNK-002,research/26,Register and be verified to hold and endorse an eBL,bank,flow,has,addPersonAt addOrg decideVerification | /admin/organisations,walks: journeys; live: everyone-ebl-credit,
+F1-BNK-003,UCP 600 Art.7,Issue (upload) the credit and its amendments,bank,MVP,has,submitDocument | /request,"walks: journeys walkthrough; live: everyone, scenario 3-desks",
+F1-BNK-004,P; UCP 600,"Decline to issue the credit, with its reason",bank,MVP,has,declineCredit | /request,walks: journeys; wave 3,
+F1-BNK-005,UCP 600 Art.9,Advise the credit / send the advice of documents arrived,bank,MVP,has,sendAdvice | /request,walks: journeys; wave 3,
+F1-BNK-006,UCP 600 Art.14-16,"Examine a presentation, refuse with discrepancies, honour, release documents (its own decision recorded with its reference)",bank,MVP,has,recordBankAct | /request /request/bank-set,"walks: journeys; live: everyone-ebl-credit, defects-money",INT-002
+F1-BNK-007,URC 522,"Take on a collection, present to the drawee, record payment or acceptance or refusal",bank,MVP,has,answerCollection recordBankAct | /request,"walks: journeys; live: everyone-air, plant",
+F1-BNK-008,UCP 600 Art.10,Decline an amendment; send and record a cancellation,bank,MVP,has,declineAmendment sendCreditCancel recordCreditCancel | /request,walks: journeys; wave 3,
+F1-BNK-009,P,Record originals received under its reference,bank,MVP,has,receiveOriginals | /request,walks: journeys; wave 3,
+F1-BNK-010,P,Release goods consigned to it,bank,MVP,has,releaseGoods | /request,walks: journeys; wave 3,
+F1-BNK-011,P: financing,"Decide financing, sell under Murabaha",bank,flow,has,answerFinancing recordMurabahaSale | /request,walks: journeys; live: sharing,
+F1-BNK-012,P,"Issue, then cancel, a shipping guarantee",bank,MVP,has,recordGuarantee cancelGuarantee | /request,"walks: journeys; live: plant, advance-paper",
+F1-BNK-013,S13,Endorse an eBL on to the importer or back to the presenter,bank,flow,has,transferEbl | /request,walks: journeys; live: everyone-ebl-credit,
+F1-BNK-014,W banks,Verify a document set's PDF by its reference,bank,MVP,has,/verify,live: live,WRD-011
+F1-BNK-015,W banks,Ask the importer questions through the link,bank,MVP,has,sendMessage | /request,walks: journeys; wave 3,
+F1-BNK-016,P: trade-ops desk,See all its cases across files and customers in one list,bank,flow,partly,/trade/shipments | note: an account lists its files; no case view by credit or due date,unexercised; wave 3,
+F1-BNK-017,S05 §4; P,Check an invoice or bill isn't financed twice (duplicate financing),bank,data,partly,/trade/shipment | note: invoice reuse across files checked for customs; no bank-facing verification service,unexercised; wave 3,FUN-013
+F1-BNK-018,P: SWIFT,Exchange credits and messages with its own system (MT700/707/734/750),bank,flow,missing,,,FUN-013
+F1-BNK-019,INT-003,Deferred payment and acceptance credits with maturities,bank,flow,missing,,,INT-003
+F1-CUS-001,S22 §4,"Bring officers in (head adds, join link approved by a head)",customs,MVP,has,addMember openJoinLink closeJoinLink askToJoin decideJoin removeMember | /customs/officers /join,"walks: journeys; live: public, scenario 1-parties",
+F1-CUS-002,S22 §4,"See files that reached the post before arrival, filtered by post, the desk seeing every post",customs,MVP,has,viewPack | /customs /customs/arrivals,"live: empty, everyone-road",
+F1-CUS-003,S06; S22 §6.3,See risk signals with the duty at stake,customs,MVP,has,/customs /customs/pack | note: value card's acts unpressed (G6),live: scenario 3-desks,PST-013
+F1-CUS-004,S22 §4,"Mark a file reviewed before arrival, or undo the same day",customs,MVP,has,markReviewed undoReview | /customs/pack,walks: journeys; live: scenario 2-rice,DOC-002
+F1-CUS-005,S22 §4,"Ask a question or ask documents again, all at once",customs,MVP,has,askQuestion askDocuments replyQuestion | /customs/pack /customs/questions,"walks: journeys walkthrough; live: everyone-exceptions, scenario 3-desks",
+F1-CUS-006,S05 §2; W gov,"Look up a shipment by declaration, bill, AWB, CMR, container or plate number",customs,MVP,has,/customs/lookup,core only: lookup-refs.test.ts; page opened only: crawl; wave 3,
+F1-CUS-007,S05 §2,Verify a document by its number or by dropping the copy,customs,MVP,has,/verify /customs/lookup,live: live,WRD-010; SEC-A017
+F1-CUS-008,S07 §6.4,Scan a document with a phone's camera,customs,MVP,n/a,note: owner's QR decision (18 Oct): no QR printed,,
+F1-CUS-009,S05 §2,Heads-up of tomorrow's arrivals by e-mail,customs,MVP,has,setDigest sendDigests | /account,walks: journeys; wave 3,
+F1-CUS-010,S05 §2; W gov,Monthly integrity brief for the head of a post,customs,MVP,has,recordBrief | /customs/brief,core only: brief.test.ts; wave 3,
+F1-CUS-011,S22 §4,Post settings: notice period,customs,MVP,has,setPostConfig | /customs/post,core only: practice-dates.test.ts reach.test.ts rule-changes.test.ts; wave 3,
+F1-CUS-012,S07 §4,Every view logged and visible to the trader,customs,MVP,has,viewPack | /trade/shipment,core only: commands.test.ts outsiders.test.ts preview.test.ts; wave 3,
+F1-CUS-013,S10 A3; W gov,Read the filing package attached in MicroClear and verify it,customs,MVP,has,/verify,live: live,
+F1-CUS-014,S23 §12,Assign a file to an officer,customs,data,missing,,,FUN-008
+F1-CUS-015,S07 §9,Risk analyst role screening before arrival; a lane KGAC configures,customs,data,missing,,,FUN-008
+F1-CUS-016,S17 §4,"Receive Sila's pre-arrival dataset and send back references, declaration numbers and release (simulator first)",customs,data,missing,,,FUN-006
+F1-CUS-017,"S10 A1,A4",Pilot charter record; a Sila reference keyed to KGAC identifiers,customs,data,missing,,,FUN-006
+F1-CUS-018,S06; MVP-PLAN,"Every decision (duty, release) stays in MicroClear; Sila records its reference",customs,MVP,partly,recordRelease recordFiled | /trade/shipment | note: release recorded on the importer's word,walks: journeys; wave 3,LKW-008; PST-011
+F1-CUS-019,S18 §9,Compare the invoice with the export declaration,customs,MVP,has,/customs/pack,unexercised; wave 3,
+F1-CUS-020,P: GCC AEO,See a trader's AEO status,customs,data,missing,,,LKW-014
+F1-CUS-021,S07 §6.4 Head,"The post's numbers: files with a Sila pack, caught before filing",customs,MVP,has,/customs /customs/brief,unexercised; wave 3,
+F1-CUS-022,S06,See the law and the rules behind each requirement,customs,MVP,has,/customs/library,page opened only: crawl; wave 3,
+F1-AGY-001,S20; S22 §4,See regulated files before arrival; open one (logged),agency,data,partly,viewAgencyFile | /agency /agency/file | note: agencies off (agenciesOn); preview on Test,core only: commands.test.ts outsiders.test.ts; wave 3,W1-017
+F1-AGY-002,S22 §4,"Check the documents, plan the inspection with its day",agency,data,partly,markAgencyChecked planAgency | /agency/file | note: agenciesAct off,walks: journeys; wave 3,W1-017
+F1-AGY-003,Res. 6/2023 Art.34-37,Record samples drawn and laboratory results,agency,data,partly,recordSample recordResults | /agency/file,core only: agency-preview.test.ts commands.test.ts; wave 3,W1-017
+F1-AGY-004,S22 §4,"Record the outcome with the agency's reference (release, re-test, re-export, destruction)",agency,data,partly,recordOutcome | /agency/file,walks: journeys; wave 3,W1-017
+F1-AGY-005,S22 §4,Add or lift a precautionary measure,agency,MVP,has,publishBan liftBan | /agency/measures /admin/rules | note: recorded by Sila's reviewer in the MVP,walks: journeys; live: scenario 4-dairy,W1-002
+F1-AGY-006,S22 §4,Ask the importer questions and documents,agency,data,partly,askQuestion askDocuments | /agency/questions,walks: journeys walkthrough; wave 3,W1-017
+F1-AGY-007,S22 §4,Set the backstop days before arrival,agency,data,partly,setBackstop | /agency/settings,core only: agencies-view.test.ts agency-preview.test.ts api.test.ts; wave 3,W1-017
+F1-AGY-008,S29,"Desks for PAAF, MOH, EPA, CITRA beyond PAFN and PAI",agency,data,missing,,,AGT-019
+F1-AGY-009,S10 C3,Issue permits as electronic records,agency,core,missing,,,FUN-009
+F1-AGY-010,S22 §4,Look up and verify a document,agency,data,has,/agency/lookup,page opened only: crawl; wave 3,
+F1-AGY-011,S22 §4,Importer asks the warehouse release; the agency records its decision with its reference,agency,data,missing,note: no command; samples held and temporary release under undertaking go through planAgency and recordOutcome,,FUN-015
+F1-SIL-001,S22 §4,"Decide a company's or a broker licence's verification, checking papers with their issuer by hand",sila,MVP,has,decideVerification checkByHand | /admin/verifications,"walks: journeys; live: empty, parties",
+F1-SIL-002,S20 §2,Screen companies and signatories against sanctions lists daily; decide possible matches,sila,MVP,has,screened decideAlert | /admin/monitoring | note: Kuwaiti parties and denied-party lists not yet (17 §5 #2),walks: journeys; live: screening,WRD-004; WRD-032
+F1-SIL-003,ADR 0021,Due diligence on parties; review each finding,sila,MVP,has,diligenced reviewFinding | /admin/monitoring,walks: journeys; wave 3,
+F1-SIL-004,S22 §4,"Suspend, reinstate, fix, remove a company",sila,MVP,has,suspendOrg editOrg removeOrg | /admin/organisations,walks: journeys; wave 3,
+F1-SIL-005,S22 §4,"Add people at customs, agencies, lines and banks; rename; remove",sila,MVP,has,addPersonAt renamePersonAt removePersonAt addOrg | /admin/organisations | note: renamePersonAt sent by no screen,"walks: journeys; live: parties, everyone-ebl-credit",FUN-011
+F1-SIL-006,S22 §4,"Add, change and publish document rules; running files take them",sila,MVP,has,addRule toggleRule publishRules recheckFiles retariffFiles | /admin/rules,walks: journeys; wave 3,
+F1-SIL-007,ADR 0016,Watch government sources and review each change,sila,MVP,has,regulationChanged decideRegChange | /admin/rules,walks: journeys; live: regulation,PST-009
+F1-SIL-008,PROMPT §2,Load research records and approve the bans read from them,sila,MVP,has,loadResearch publishBan liftBan | /admin/rules,walks: journeys; wave 3,W1-002; W1-003; W1-004
+F1-SIL-009,S22 §4,Read uncertain reads and the audit log (read-only),sila,MVP,has,/admin/reviews /admin/audit,page opened only: crawl; wave 3,
+F1-SIL-010,owner 5 Dec,"Sila's own team, permissions and ownership",sila,MVP,has,setPerms handOwnership addMember removeMember | /admin/team,walks: journeys; wave 3,
+F1-SIL-011,owner 29 Oct,Platform health and alerts,sila,MVP,has,opsAlert | /admin/health,core only: health-cover.test.ts refusals-who.test.ts; wave 3,SEC-A023
+F1-SIL-012,S07 §6.5,"Overview: queues and adoption (files per day, documents sent by the parties abroad)",sila,MVP,has,/admin,page opened only: crawl; wave 3,
+F1-SIL-013,P,Read what users suggested from the screens,sila,MVP,has,/admin/suggestions,core only: suggestions.test.ts; wave 3,
+F1-SIL-014,PROMPT §2b,Help inside the product,sila,MVP,partly,/admin/help | note: helpOn set by nothing,unexercised; wave 3,W1-017
+F1-SIL-015,S10 A2; ADR 0017,A sandbox for trying Sila (training tenant): clear every file,sila,MVP,has,clearFiles | /admin/reset,walks: journeys; wave 3,W1-014
+F1-SIL-016,S22 §4,Delete a person's account at their request,sila,MVP,has,deleteAccountOf | /admin/organisations,core only: account-rules.test.ts sila-seats.test.ts; wave 3,
+F1-SIL-017,S05 §4; B 09,Price list and billing (free for brokers; who pays and when),sila,data,missing,note: 17 §2: not decided,,WRD-026
+F1-SIL-018,S03; ADR,Anchor the ledger to a public chain,sila,data,partly,note: no chain chosen,live: live,WRD-002; W1-017
+F1-SIL-019,S05; S23 §1,Host in Kuwait with ISO 27001,sila,MVP,missing,,,SEC-A011; WRD-012
+F1-SIL-020,S22 §9.4; S10 A9,Sign with PACI Mobile ID,sila,data,missing,note: signatures by passkey through Keycloak,,WRD-015
+F1-SIL-021,S17 §5 #2,Screen Kuwaiti parties and denied-party lists,sila,data,missing,,,WRD-032
+F1-SIL-022,S17 §3; S10 A8,"Verify issuers at source (MOCI origin, KCCI)",sila,data,missing,,,WRD-037
+F1-PUB-001,S05 §2; W,"Verify a document by its number or file, a set by its reference",public,MVP,has,/verify,"live: live, public",WRD-010; WRD-011; SEC-A017
+F1-PUB-002,S13,An eBL's public page,public,flow,has,/verify,live: everyone-ebl,
+F1-PUB-003,P,"Sign in, reset a password, confirm an e-mail, accept an invitation",public,MVP,has,joined setOwnEmail | /login /forgot-password /reset-password /verify-email /accept,"walks: journeys; live: live, public, account",
+F1-PUB-004,SEC,"Second factor, passkeys, sessions, API keys from the account page",public,MVP,partly,/account | note: never required,"live: account, apikeys",SEC-A001; WRD-003
+F1-PUB-005,privacy,Download what Sila holds about me; delete my account,public,MVP,has,closeAccount | /account,live: account,PST-004
+F1-PUB-006,P,Choose a workspace when one person works for several companies,public,MVP,has,/workspaces,page opened only: crawl; wave 3,
+F1-PUB-007,W,"Public site: what Sila is, per party, platform pages, FAQ, legal",public,MVP,has,/ /about /contact /faq /privacy /terms /ebl-rulebook /platform/checks /platform/ebl /platform/security /platform/shipment-files /solutions/banks /solutions/brokers /solutions/exporters /solutions/government /solutions/importers /solutions/logistics /show,live: public,WRD-001
+F1-PUB-008,"C: Bayan, Fasah; principle 1","Look up what importing a good requires and its duty, before an account",public,data,missing,,,FUN-014
+F1-PUB-009,P,Contact Sila and get support,public,MVP,partly,/contact | note: mailto only (M16-024),live: public,WRD-001
+F1-EXP-001,S17 §2; S05 §3,"Export from Kuwait: export declaration file, documents asked of the Kuwaiti exporter",exporter (Kuwait),data,missing,note: 17 §2 lists it under the MVP; MVP-PLAN §1 (26 Oct) defines an import-only core,,FUN-001
+F1-EXP-002,S17 §2,Re-export and transit through Kuwait,exporter (Kuwait),data,missing,,,FUN-001; LKW-010
+F1-EXP-003,LKW-010,"Temporary admission, bonded warehouse, free zone regimes",importer,data,missing,,,LKW-010
+F1-EXP-004,REGULATORY-GAPS,Exports' 18-item ban list,exporter (Kuwait),data,missing,,,FUN-001
+F1-CMP-001,C: CargoX envelopes,Send any typed document to any company on a file,importer,MVP,has,sendDoc askDocument addDocument | /trade/shipment,walks: journeys; wave 3,
+F1-CMP-002,C: CargoX API,"Public API with webhooks; structured intake (JSON, DCSA, EDIFACT); a CargoWise connector",importer,data,partly,/account | note: personal API keys only (ADR 0027); no webhooks,live: apikeys,FUN-013
+F1-CMP-003,C: CargoX maker/checker,A preparer and a signatory at trading companies,importer,data,partly,note: brokers only; S08 stage 2,unexercised; wave 3,
+F1-CMP-004,C: CargoX comments,Comment on a document for every party on the file,importer,MVP,has,sendMessage | /trade/shipment | note: a message about a file and one of its documents,walks: journeys; wave 3,
+F1-CMP-005,C: CargoX archive 10 years,Archive and retention stated and kept,importer,MVP,partly,,unexercised; wave 3,PST-004; WRD-030
+F1-CMP-006,"C: essDOCS, Bolero, WAVE BL","eBL issue, transfer, surrender, paper switch, amendments",line,flow,has,issueBl transferEbl surrenderEbl eblToPaper askAmendment | /request/bl /trade/shipment,"walks: journeys; live: everyone-ebl, everyone-ebl-credit",
+F1-CMP-007,"C: essDOCS ePresentation, Bolero Galileo",Electronic presentation of documents to banks under eUCP,bank,flow,has,presentBankSet recordBankAct | /request/bank-set,walks: journeys; live: everyone-ebl-credit,
+F1-CMP-008,C: IG P&I approval,Rulebook and approvals that make the eBL acceptable to P&I clubs,line,flow,partly,/ebl-rulebook | note: rulebook names no entity,live: public,WRD-001
+F1-CMP-009,"C: Fasah, Al Nadeeb, TradePay",Pay duties and fees electronically,importer,flow,missing,,,FUN-009
+F1-CMP-010,C: Fasah trucks; Dubai Trade gate pass,Truck reservation and gate pass,importer,flow,missing,,,FUN-009
+F1-CMP-011,C: Fasah tracking,Shipment tracking through port events,importer,flow,partly,/trade/shipment | note: status from Sila's own acts only,unexercised; wave 3,FUN-009
+F1-CMP-012,"C: Fasah, Bayan",Advance rulings on classification and value,importer,data,missing,,,LKW-002
+F1-CMP-013,C: Fasah,"Refund of duty, release of a guarantee",importer,core,missing,,,FUN-009
+F1-CMP-014,C: Bayan,"Apply for permits, licences and exemptions to the agencies",importer,core,partly,recordDutyExempt recordExemption | /trade/shipment | note: recorded after the body decides; applied for outside Sila,"walks: journeys; live: plant, exempt",
+F1-CMP-015,"C: Bayan, Fasah",Manifest submission by agents,agent,core,missing,,,FUN-007
+F1-CMP-016,C: Fasah,Directories of customs brokers and forwarders,importer,data,partly,/trade/new | note: brokers on Sila chosen by name; no public directory,unexercised; wave 3,
+F1-CMP-017,"C: Fasah, Al Nadeeb",Reports and statistics for traders and for customs,importer,data,partly,/customs/brief | note: customs has the brief; traders have no reports,unexercised; wave 3,FUN-003
+F1-CMP-018,"C: Contour, Komgo",Digital LC application and issuance between applicant and bank,bank,flow,has,shareWithBank submitDocument | /trade/shipment /request,walks: journeys walkthrough; live: everyone,
+F1-CMP-019,C: TF platforms,Receivables and supply-chain finance on verified invoices,bank,flow,missing,,,FUN-013
+F1-CMP-020,C: GCC AEO; Ofoq,Trusted trader status shown to customs,customs,data,missing,,,LKW-014
+F1-WEB-001,W home,Records anchored to a public blockchain,public,data,partly,/ /platform/security | note: not anchored on the deployments,unexercised; wave 3,WRD-002
+F1-WEB-002,W security,Uploads screened,public,MVP,partly,/platform/security | note: ClamAV off hosted,not in CI: uploads (not in CI); wave 3,SEC-A007
+F1-WEB-003,W security,Data residency; audited hosting,public,MVP,missing,/platform/security,,WRD-012; SEC-A011
+F1-WEB-004,W security,Secure sign-in with a second factor,public,MVP,partly,/platform/security,live: account,SEC-A001; WRD-003
+F1-WEB-005,W security,Recognised in law,public,MVP,partly,/platform/security,unexercised; wave 3,LKW-015
+F1-WEB-006,"W logistics, ebl",eBLs across platforms over DCSA,line,flow,partly,/platform/ebl /solutions/logistics,not in CI: ebl (not in CI); wave 3,WRD-005
+F1-WEB-007,W gov,"Data in the WCO structure, downloadable",customs,data,has,/broker/declaration /customs/pack,core only: wco-data.test.ts; wave 3,
+F1-WEB-008,B 09; WRD-013,Sila files declarations and takes broker fees (business plan),broker,core,n/a,note: the site and the north star say Sila never files,,WRD-013
+F1-WEB-009,W exporters,Verified once: every document carries the verified name,supplier,MVP,has,giveKyb decideVerification | /request,walks: journeys; live: everyone-ebl,
+F1-WEB-010,W importers,Requests and reminders when due,importer,MVP,has,remindDue | /request,walks: journeys; wave 3,
+F1-WEB-011,W FAQ,A forwarder submits for many clients,forwarder,MVP,has,handOver | /request /trade/shipments,walks: journeys; live: sharing,
+F1-AUT-001,S22 §4 Bank,(Automatic) every document a credit or collection calls for checked: the bank gets its link and the presentation,bank,MVP,has,presentBankSet | /request | note: presentWhenReady after each command,"walks: journeys; live: everyone, everyone-air",
+F1-AUT-002,S22 §4 Bank,"(Automatic) a credit's documents not on the checklist go on the seller's list, due by the last day to present",supplier,MVP,has,submitDocument | /request,walks: journeys walkthrough; live: everyone-ebl-credit,INT-002
+F1-AUT-003,S22 §4,"(Automatic) goods no longer an agency's: the agency told once, the file leaves its desk",agency,data,partly,correctDetails | /agency | note: agencies off,walks: journeys; wave 3,W1-017
+F1-AUT-004,S22 §4,(Automatic) the day's reminders to whoever owes a document due or overdue,importer,MVP,has,remindDue,walks: journeys; wave 3,
+F1-AUT-005,S22 §4,(Automatic) a supplier's standing carried to every file it is on,supplier,MVP,has,kybCarried,walks: journeys; wave 3,
+F1-SUP-022,S22 §4,"Change the bank account or signer: that check held, reviewers alerted, buyers see it",supplier,MVP,has,addAccount giveKyb decideAlert | /trade/settings,walks: journeys; live: scenario 5-breakers,
+F1-IMP-019,S22 §4,Give the company's own contact address,importer,MVP,has,setContact | /trade/settings /broker/team,walks: journeys; wave 3,
+F1-IMP-098,GCC Unified Industrial Regulation Art.17(1),"Record PAI's industrial exemption for this shipment, line by line",importer,MVP,partly,recordIndustry recordDutyExempt | /trade/shipment | note: recordIndustry sent by no screen; plant.cjs records it through recordDutyExempt,walks: journeys; live: plant,FUN-011
+F1-SIL-024,PROMPT §2b; agencyPreview,Preview customs' and the agencies' desks as Sila,sila,MVP,has,/admin/desks,page opened only: crawl; wave 3,W1-013
+F1-BRK-027,S08 §3,"The document library: every type, what it is, who issues it",broker,MVP,has,addDocument | /broker/library /trade/library /customs/library,walks: journeys; page opened only: crawl; wave 3,

@@ -1,0 +1,284 @@
+kind,command or page,functions,sent from (screens; commands only),tests naming it (commands only)
+command,openedLink,F1-IMP-060 F1-SUP-001 F1-FWD-001 F1-BNK-001,party-screen.tsx,walk mention; 5 core files
+command,createShipment,F1-IMP-021 F1-IMP-024 F1-IMP-028 F1-IMP-072 F1-BRK-010,new-shipment.tsx,walk mention; 163 core files
+command,submitDocument,F1-IMP-042 F1-IMP-054 F1-SUP-007 F1-FWD-003 F1-FWD-007 F1-LIN-001 F1-LIN-005 F1-BNK-001 F1-BNK-003 F1-CMP-018 F1-AUT-002,submit.tsx,walk mention; 136 core files
+command,surrenderEbl,F1-IMP-082 F1-CMP-006,paper.tsx surrender.tsx,walk mention; 8 core files
+command,eblToPaper,F1-IMP-082 F1-CMP-006,paper.tsx,walk mention; 2 core files
+command,answerSurrender,F1-LIN-003,surrender.tsx,walk mention; 6 core files
+command,sendEblAway,F1-FWD-010,send-elsewhere.tsx,walk mention; 1 core files
+command,surrenderElsewhere,F1-FWD-010,paper.tsx,walk mention; 1 core files
+command,eblAnswered,F1-FWD-010,server/system,walk mention; no core test
+command,askSurrender,F1-LIN-003,paper.tsx,walk mention; 1 core files
+command,surrenderAnswered,F1-LIN-003,server/system,walk mention; no core test
+command,receiveEbl,F1-FWD-010,server/system,walk mention; 3 core files
+command,eblIssuedByCarrier,F1-LIN-002,server/system,walk mention; 2 core files
+command,attachEbl,F1-FWD-010,app/trade/documents,walk mention; 1 core files
+command,askLine,F1-SUP-009 F1-LIN-001,party-screen.tsx,walk mention; 16 core files
+command,askForOrder,F1-IMP-083,sheet.tsx,walk mention; 5 core files
+command,nameForwarder,F1-SUP-009,party-screen.tsx,walk mention; 3 core files
+command,nameSupplier,F1-IMP-026,name-supplier.tsx,walk mention; no core test
+command,startBl,F1-FWD-002,bl-screen.tsx,walk mention; 14 core files
+command,saveBl,F1-FWD-002 F1-LIN-004,bl-screen.tsx,walk mention; 13 core files
+command,sendBlForCheck,F1-FWD-002,bl-screen.tsx,walk mention; 13 core files
+command,answerBl,F1-SUP-011,party-screen.tsx,walk mention; 13 core files
+command,issueBl,F1-FWD-002 F1-LIN-002 F1-LIN-004 F1-CMP-006,bl-screen.tsx,walk mention; 15 core files
+command,endorseEbl,F1-SUP-013,NO SCREEN,walk mention; 6 core files
+command,transferEbl,F1-IMP-082 F1-SUP-013 F1-BNK-013 F1-CMP-006,title-pass.tsx,walk mention; 9 core files
+command,nameSellerBank,F1-SUP-014,bank-space.tsx,walk mention; 1 core files
+command,askAmendment,F1-IMP-082 F1-LIN-004 F1-CMP-006,paper.tsx,walk mention; 1 core files
+command,endBlAmendment,F1-LIN-004,paper.tsx bl-screen.tsx,walk mention; no core test
+command,addDocument,F1-IMP-066 F1-FWD-008 F1-CMP-001 F1-BRK-027,add-document.tsx financing.tsx,walk mention; 25 core files
+command,confirmCodes,F1-BRK-012,goods.tsx,walk mention; 4 core files
+command,requestItems,F1-IMP-060 F1-FWD-001 F1-BRK-011,file-view.tsx change-email.tsx,walk mention; 8 core files
+command,updateDates,F1-IMP-030 F1-IMP-085,party-screen.tsx file-view.tsx,walk mention; 23 core files
+command,addInvoice,F1-IMP-025,checklist.tsx,walk mention; 9 core files
+command,dropInvoice,F1-IMP-025,checklist.tsx,3 core files
+command,cancelShipment,F1-IMP-031,file-view.tsx,walk mention; 17 core files
+command,sendCreditCancel,F1-IMP-044 F1-BNK-008,credit-cancel.tsx,walk mention; 1 core files
+command,answerCreditCancel,F1-IMP-044 F1-SUP-016,credit-cancel.tsx,walk mention; 1 core files
+command,recordCreditCancel,F1-IMP-044 F1-BNK-008,credit-cancel.tsx,walk mention; 1 core files
+command,deleteShipment,F1-IMP-031,file-view.tsx,walk mention; 5 core files
+command,clearFiles,F1-SIL-015,app/admin/reset,walk mention; 1 core files
+command,recordExemption,F1-IMP-071 F1-CMP-014,checklist.tsx,walk mention; 1 core files
+command,correctDetails,F1-IMP-022 F1-IMP-030 F1-AUT-003,checklist.tsx file-view.tsx,walk mention; 33 core files
+command,answerOrder,F1-IMP-021 F1-SUP-005,party-screen.tsx,walk mention; 41 core files
+command,answerOrderChange,F1-IMP-022 F1-SUP-005,party-screen.tsx,walk mention; 1 core files
+command,withdrawOrderChange,F1-IMP-022,file-view.tsx,walk mention; 1 core files
+command,declineRequest,F1-FWD-006 F1-LIN-009,party-screen.tsx,walk mention; 2 core files
+command,answerCollection,F1-BNK-007,bank-acts.tsx,walk mention; 15 core files
+command,confirmPayment,F1-IMP-040 F1-SUP-018,advance-payment.tsx next-step.tsx,walk mention; 11 core files
+command,markPaid,F1-IMP-040,advance-payment.tsx next-step.tsx,walk mention; 4 core files
+command,confirmPriceChange,F1-IMP-023,checks.tsx,1 core files
+command,recordRelease,F1-IMP-091 F1-CUS-018,released-mark.tsx,walk mention; 3 core files
+command,openAsked,F1-IMP-067,party-screen.tsx,walk mention; 1 core files
+command,sendAdvice,F1-BNK-005,bank-acts.tsx,walk mention; 15 core files
+command,sendSetOriginals,F1-SUP-012,bank-acts.tsx,walk mention; 6 core files
+command,receiveOriginals,F1-BNK-009,bank-acts.tsx,walk mention; 15 core files
+command,setShared,F1-IMP-009,file-view.tsx,walk mention; 9 core files
+command,releaseDocuments,F1-IMP-064,file-view.tsx release.tsx next-step.tsx,walk mention; 22 core files
+command,shareWithBank,F1-IMP-042 F1-IMP-050 F1-CMP-018,bank-space.tsx,walk mention; 26 core files
+command,closeBankSpace,F1-IMP-050,bank-space.tsx,walk mention; 2 core files
+command,releaseGoods,F1-BNK-010,bank-acts.tsx,walk mention; 7 core files
+command,instructBankOnGoods,F1-SUP-017,bank-acts.tsx,walk mention; 1 core files
+command,appointBroker,F1-IMP-006,file-view.tsx new-shipment.tsx appoint.tsx app/trade/partners,walk mention; 35 core files
+command,appointBrokerByEmail,F1-IMP-006,file-view.tsx new-shipment.tsx app/trade/partners,4 core files
+command,chooseBroker,F1-IMP-007,file-view.tsx,walk mention; 2 core files
+command,setMandateSharing,F1-IMP-009,app/trade/partners,walk mention; 2 core files
+command,renewPaper,F1-IMP-003,paper-upload.tsx,walk mention; 2 core files
+command,addPaper,F1-IMP-001 F1-IMP-002 F1-BRK-001,paper-upload.tsx,walk mention; 13 core files
+command,endMandate,F1-IMP-008 F1-BRK-007,appoint.tsx app/broker/clients app/trade/partners,walk mention; 8 core files
+command,inviteOrg,F1-IMP-027,file-view.tsx new-shipment.tsx,walk mention; 17 core files
+command,papersToAccounts,NONE,server/system,no core test
+command,recheckFiles,F1-SIL-006,server/system,1 core files
+command,retariffFiles,F1-SIL-006,server/system,walk mention; 2 core files
+command,inviteClient,F1-BRK-005,app/broker,walk mention; 2 core files
+command,inviteBroker,F1-IMP-006,change-email.tsx,walk mention; 7 core files
+command,askImporter,F1-BRK-019,file-view.tsx,walk mention; 2 core files
+command,answerBrokerAsk,F1-IMP-074,checklist.tsx next-step.tsx,walk mention; 2 core files
+command,changeEmail,F1-IMP-027,change-email.tsx,2 core files
+command,setContact,F1-IMP-019,change-email.tsx,walk mention; 1 core files
+command,setCustomsCode,F1-IMP-017,change-email.tsx,walk mention; 1 core files
+command,setOwnEmail,F1-PUB-003,server/system,walk mention; 1 core files
+command,acceptAppointment,F1-BRK-006,app/broker/requests,walk mention; 5 core files
+command,declineAppointment,F1-BRK-006,app/broker/requests,walk mention; 2 core files
+command,acceptShipment,F1-BRK-006,app/broker/requests,walk mention; 65 core files
+command,declineShipment,F1-BRK-006,app/broker/requests,walk mention; 4 core files
+command,nameBroker,F1-IMP-029 F1-FWD-009,next-step.tsx name-broker.tsx,walk mention; 6 core files
+command,claimAccount,F1-SUP-002,party-screen.tsx,walk mention; 5 core files
+command,registerCompany,F1-IMP-001 F1-IMP-002 F1-BRK-001 F1-BRK-005,app/register,walk mention; 8 core files
+command,addMember,F1-IMP-005 F1-BRK-003 F1-CUS-001 F1-SIL-010,team.tsx sila-team.tsx,walk mention; 7 core files
+command,addPersonAt,F1-BNK-002 F1-SIL-005,app/admin/organisations,walk mention; 4 core files
+command,renamePersonAt,F1-SIL-005,NO SCREEN,walk mention; 1 core files
+command,addOrg,F1-BNK-002 F1-SIL-005,app/admin/organisations,walk mention; 7 core files
+command,setAccess,F1-IMP-005 F1-BRK-002 F1-BRK-003,team.tsx,walk mention; 5 core files
+command,setPerms,F1-SIL-010,sila-team.tsx,1 core files
+command,handOwnership,F1-SIL-010,sila-team.tsx,1 core files
+command,fillOwner,NONE,server/system,1 core files
+command,removeMember,F1-IMP-005 F1-BRK-003 F1-CUS-001 F1-SIL-010,team.tsx sila-team.tsx,walk mention; 7 core files
+command,closeAccount,F1-PUB-005,server/system,3 core files
+command,deleteAccountOf,F1-SIL-016,server/system,2 core files
+command,closeCompany,F1-IMP-018,close-account.tsx,1 core files
+command,joined,F1-IMP-005 F1-PUB-003,shell.tsx team.tsx steps.tsx bank-space.tsx,walk mention; 11 core files
+command,openJoinLink,F1-CUS-001,join-link.tsx,2 core files
+command,closeJoinLink,F1-CUS-001,join-link.tsx,2 core files
+command,askToJoin,F1-CUS-001,app/join,1 core files
+command,decideJoin,F1-CUS-001,join-link.tsx,2 core files
+command,returnItem,F1-IMP-061 F1-BRK-011,file-view.tsx checks.tsx,walk mention; 18 core files
+command,prepareDeclaration,F1-BRK-013,app/broker/declaration,walk mention; 7 core files
+command,approveDeclaration,F1-BRK-014,app/broker/declaration,walk mention; 15 core files
+command,recordFiled,F1-BRK-017 F1-CUS-018,app/broker/declaration,walk mention; 7 core files
+command,recordAfterFiling,F1-IMP-091 F1-BRK-023,after-filing.tsx,walk mention; 3 core files
+command,makeBankSet,F1-IMP-051 F1-SUP-015 F1-BRK-020,bank-set.tsx,walk mention; 12 core files
+command,nameBank,F1-IMP-046,bank-space.tsx,walk mention; 22 core files
+command,askFinancing,F1-IMP-048,financing.tsx,walk mention; 1 core files
+command,answerFinancing,F1-IMP-048 F1-BNK-011,financing.tsx,walk mention; 2 core files
+command,recordMurabahaSale,F1-IMP-048 F1-BNK-011,financing.tsx,walk mention; 1 core files
+command,sendOriginals,F1-IMP-080 F1-SUP-012,party-screen.tsx bank-present.tsx bank-acts.tsx,walk mention; 8 core files
+command,receiveBills,F1-IMP-080,bills-in.tsx,walk mention; 5 core files
+command,handOver,F1-SUP-010 F1-WEB-011,hand-over.tsx title-pass.tsx,walk mention; 5 core files
+command,takeBack,F1-SUP-010,hand-over.tsx next-step.tsx app/verify-email,4 core files
+command,chooseSender,F1-IMP-025,checklist.tsx,walk mention; 1 core files
+command,returnOriginals,F1-SUP-012,file-view.tsx,walk mention; 1 core files
+command,setCarriage,F1-IMP-028 F1-IMP-030,party-screen.tsx file-view.tsx,walk mention; 4 core files
+command,releaseByTelex,F1-IMP-081,party-screen.tsx,walk mention; 1 core files
+command,arrangeClearance,F1-IMP-029,file-view.tsx,walk mention; 2 core files
+command,askDocument,F1-IMP-062 F1-BRK-011 F1-CMP-001,checklist.tsx,walk mention; 11 core files
+command,withdrawAsk,F1-IMP-062,party-screen.tsx checklist.tsx,walk mention; 2 core files
+command,shareAsk,F1-IMP-062,checklist.tsx submit.tsx,walk mention; 1 core files
+command,sendDoc,F1-IMP-065 F1-FWD-008 F1-CMP-001,send-doc.tsx,3 core files
+command,setCollectionTerms,F1-SUP-017,bank-acts.tsx,walk mention; 11 core files
+command,instructCollection,F1-SUP-017,bank-acts.tsx,walk mention; 1 core files
+command,declineAmendment,F1-IMP-044 F1-BNK-008,bank-acts.tsx,walk mention; 2 core files
+command,presentBankSet,F1-SUP-015 F1-CMP-007 F1-AUT-001,bank-acts.tsx,walk mention; 11 core files
+command,presentAsTheyAre,F1-SUP-015,bank-present.tsx,walk mention; 5 core files
+command,recordBankAct,F1-BNK-006 F1-BNK-007 F1-CMP-007,bank-acts.tsx,walk mention; 19 core files
+command,answerAmendment,F1-SUP-016,bank-acts.tsx,walk mention; 4 core files
+command,answerWaiver,F1-IMP-045,bank-acts.tsx,walk mention; 2 core files
+command,honourCollection,F1-IMP-046,bank-acts.tsx,walk mention; 6 core files
+command,refuseCollection,F1-IMP-046,bank-acts.tsx,walk mention; 1 core files
+command,recordBankRelease,F1-IMP-047,bank-space.tsx,5 core files
+command,recordGuarantee,F1-IMP-049 F1-BNK-012,bank-space.tsx,walk mention; 4 core files
+command,returnGuarantee,F1-IMP-049,bank-space.tsx,walk mention; 2 core files
+command,returnGuaranteeToBank,F1-IMP-049,bank-space.tsx,walk mention; 2 core files
+command,cancelGuarantee,F1-IMP-049 F1-BNK-012,bank-space.tsx,walk mention; 2 core files
+command,askAnotherBank,F1-IMP-043,bank-space.tsx,1 core files
+command,setIndustry,F1-IMP-071,change-email.tsx,walk mention; 2 core files
+command,recordIndustry,F1-IMP-098,NO SCREEN,walk mention; 2 core files
+command,recordDutyExempt,F1-IMP-071 F1-IMP-096 F1-CMP-014 F1-IMP-098,industry.tsx,walk mention; 2 core files
+command,declineCredit,F1-BNK-004,party-screen.tsx bank-acts.tsx,walk mention; 1 core files
+command,recordSetPdf,F1-IMP-051,server/system,walk mention; 1 core files
+command,recordPackagePdf,F1-BRK-015,server/system,walk mention; no core test
+command,recordBrief,F1-CUS-010,server/system,1 core files
+command,opsAlert,F1-SIL-011,server/system,1 core files
+command,answerQuestion,F1-IMP-073 F1-BRK-018,questions.tsx,walk mention; 3 core files
+command,replyQuestion,F1-IMP-073 F1-BRK-018 F1-CUS-005,questions.tsx app/broker/questions,walk mention; 6 core files
+command,viewPack,F1-BRK-015 F1-CUS-002 F1-CUS-012,app/customs/pack,4 core files
+command,setDigest,F1-IMP-016 F1-CUS-009,app/account app/customs,4 core files
+command,setPostConfig,F1-CUS-011,app/customs/post,3 core files
+command,setBackstop,F1-AGY-007,app/agency/settings,5 core files
+command,recordStep,F1-IMP-091 F1-BRK-023 F1-BRK-026,ending.tsx,walk mention; 3 core files
+command,markReviewed,F1-CUS-004,app/customs/pack,walk mention; 7 core files
+command,undoReview,F1-CUS-004,app/customs/pack,1 core files
+command,askQuestion,F1-CUS-005 F1-AGY-006,customs.tsx questions.tsx agency.tsx,walk mention; 14 core files
+command,askDocuments,F1-CUS-005 F1-AGY-006,customs.tsx questions.tsx checks.tsx agency.tsx,walk mention; 12 core files
+command,passOn,F1-IMP-073 F1-BRK-011,checklist.tsx sheet.tsx titles.tsx next-step.tsx,walk mention; 7 core files
+command,askOptional,F1-IMP-063,checklist.tsx,walk mention; 6 core files
+command,viewAgencyFile,F1-AGY-001,app/agency/file,2 core files
+command,markAgencyChecked,F1-AGY-002,agency.tsx,walk mention; 5 core files
+command,planAgency,F1-AGY-002,agency.tsx,walk mention; 6 core files
+command,recordSample,F1-AGY-003,agency.tsx,2 core files
+command,recordResults,F1-AGY-003,agency.tsx,2 core files
+command,recordOutcome,F1-IMP-097 F1-AGY-004,agency.tsx,walk mention; 8 core files
+command,decideAlert,F1-SIL-002 F1-SUP-022,app/admin/monitoring,walk mention; 2 core files
+command,checkByHand,F1-BRK-002 F1-SIL-001,app/admin/verifications,walk mention; 6 core files
+command,screened,F1-IMP-020 F1-SIL-002,kyb.tsx app/admin/monitoring app/platform/security app/solutions/banks,walk mention; 4 core files
+command,diligenced,F1-IMP-020 F1-SIL-003,server/system,walk mention; 2 core files
+command,reviewFinding,F1-SIL-003,app/admin/monitoring,walk mention; 1 core files
+command,addAccount,F1-IMP-041 F1-SUP-004 F1-SUP-022,kyb.tsx,walk mention; 2 core files
+command,pickAccount,F1-IMP-041 F1-SUP-004,kyb.tsx,1 core files
+command,decideVerification,F1-IMP-020 F1-BRK-002 F1-BNK-002 F1-SIL-001 F1-WEB-009,app/admin/verifications,walk mention; 13 core files
+command,resolveReview,F1-IMP-069,checklist.tsx next-step.tsx,6 core files
+command,suspendOrg,F1-SIL-004,app/admin/organisations,walk mention; 4 core files
+command,removeOrg,F1-SIL-004,app/admin/organisations,walk mention; 3 core files
+command,removePersonAt,F1-SIL-005,app/admin/organisations,walk mention; 3 core files
+command,editOrg,F1-SIL-004,app/admin/organisations,walk mention; 1 core files
+command,addRule,F1-SIL-006,app/admin/rules,walk mention; 3 core files
+command,toggleRule,F1-SIL-006,app/admin/rules,walk mention; 4 core files
+command,publishRules,F1-SIL-006,server/system,walk mention; 5 core files
+command,remindDue,F1-IMP-060 F1-WEB-010 F1-AUT-004,server/system,walk mention; 9 core files
+command,sendDigests,F1-IMP-016 F1-CUS-009,server/system,walk mention; 7 core files
+command,sendMessage,F1-IMP-015 F1-SUP-019 F1-BRK-024 F1-BNK-015 F1-CMP-004,help.tsx messages.tsx,walk mention; 14 core files
+command,readMessages,F1-IMP-015,messages.tsx,walk mention; 4 core files
+command,markRead,F1-IMP-015,shell.tsx,walk mention; 3 core files
+command,regulationChanged,F1-SIL-007,server/system,walk mention; 1 core files
+command,decideRegChange,F1-SIL-007,regulation.tsx,walk mention; 2 core files
+command,loadResearch,F1-SIL-008,regulation.tsx,1 core files
+command,publishBan,F1-AGY-005 F1-SIL-008,circulars.tsx,walk mention; 6 core files
+command,liftBan,F1-AGY-005 F1-SIL-008,circulars.tsx,walk mention; 2 core files
+command,setDistribution,F1-IMP-064,file-view.tsx next-step.tsx,walk mention; 16 core files
+command,giveKyb,F1-IMP-020 F1-SUP-003 F1-WEB-009 F1-SUP-022,verify-company.tsx,walk mention; 5 core files
+command,kybCarried,F1-SUP-003 F1-AUT-005,server/system,walk mention; 1 core files
+page,/about,F1-PUB-007,,
+page,/accept,F1-PUB-003,,
+page,/account,F1-IMP-016 F1-CUS-009 F1-PUB-004 F1-PUB-005 F1-CMP-002,,
+page,/admin/audit,F1-SIL-009,,
+page,/admin/desks,F1-SIL-024,,
+page,/admin/health,F1-SIL-011,,
+page,/admin/help,F1-SIL-014,,
+page,/admin/monitoring,F1-SIL-002 F1-SIL-003,,
+page,/admin/organisations,F1-BNK-002 F1-SIL-004 F1-SIL-005 F1-SIL-016,,
+page,/admin,F1-SIL-012,,
+page,/admin/reset,F1-SIL-015,,
+page,/admin/reviews,F1-SIL-009,,
+page,/admin/rules,F1-AGY-005 F1-SIL-006 F1-SIL-007 F1-SIL-008,,
+page,/admin/suggestions,F1-SIL-013,,
+page,/admin/team,F1-SIL-010,,
+page,/admin/verifications,F1-BRK-002 F1-SIL-001,,
+page,/agency/file,F1-AGY-001 F1-AGY-002 F1-AGY-003 F1-AGY-004,,
+page,/agency/lookup,F1-AGY-010,,
+page,/agency/measures,F1-AGY-005,,
+page,/agency,F1-AGY-001 F1-AUT-003,,
+page,/agency/questions,F1-AGY-006,,
+page,/agency/settings,F1-AGY-007,,
+page,/broker/bank-set,F1-BRK-020,,
+page,/broker/clients,F1-BRK-005 F1-BRK-007 F1-BRK-009,,
+page,/broker/declaration,F1-BRK-013 F1-BRK-014 F1-BRK-016 F1-WEB-007,,
+page,/broker/file,F1-BRK-011 F1-BRK-012 F1-BRK-017 F1-BRK-019 F1-BRK-023 F1-BRK-026,,
+page,/broker/files,F1-BRK-008 F1-BRK-010 F1-BRK-025,,
+page,/broker/library,F1-BRK-027,,
+page,/broker/messages,F1-BRK-024,,
+page,/broker/package,F1-BRK-015,,
+page,/broker,F1-BRK-008,,
+page,/broker/papers,F1-BRK-001,,
+page,/broker/questions,F1-BRK-018,,
+page,/broker/requests,F1-BRK-006,,
+page,/broker/team,F1-BRK-002 F1-BRK-003 F1-IMP-019,,
+page,/contact,F1-PUB-007 F1-PUB-009,,
+page,/customs/arrivals,F1-CUS-002,,
+page,/customs/brief,F1-CUS-010 F1-CUS-021 F1-CMP-017,,
+page,/customs/library,F1-CUS-022 F1-BRK-027,,
+page,/customs/lookup,F1-CUS-006 F1-CUS-007,,
+page,/customs/officers,F1-CUS-001,,
+page,/customs/pack,F1-CUS-003 F1-CUS-004 F1-CUS-005 F1-CUS-019 F1-WEB-007,,
+page,/customs,F1-CUS-002 F1-CUS-003 F1-CUS-021,,
+page,/customs/post,F1-CUS-011,,
+page,/customs/questions,F1-CUS-005,,
+page,/ebl-rulebook,F1-PUB-007 F1-CMP-008,,
+page,/faq,F1-PUB-007,,
+page,/forgot-password,F1-PUB-003,,
+page,/join,F1-CUS-001,,
+page,/login,F1-PUB-003,,
+page,/,F1-PUB-007 F1-WEB-001,,
+page,/platform/checks,F1-PUB-007,,
+page,/platform/ebl,F1-PUB-007 F1-WEB-006,,
+page,/platform/security,F1-PUB-007 F1-WEB-001 F1-WEB-002 F1-WEB-003 F1-WEB-004 F1-WEB-005,,
+page,/platform/shipment-files,F1-PUB-007,,
+page,/privacy,F1-PUB-007,,
+page,/register,F1-IMP-001 F1-SUP-002 F1-BRK-001,,
+page,/request/bank-set,F1-SUP-015 F1-BNK-006 F1-CMP-007,,
+page,/request/bl,F1-SUP-011 F1-FWD-002 F1-LIN-002 F1-LIN-004 F1-CMP-006,,
+page,/request,F1-IMP-021 F1-IMP-040 F1-IMP-042 F1-IMP-060 F1-SUP-001 F1-SUP-002 F1-SUP-003 F1-SUP-004 F1-SUP-005 F1-SUP-006 F1-SUP-007 F1-SUP-009 F1-SUP-010 F1-SUP-011 F1-SUP-012 F1-SUP-013 F1-SUP-014 F1-SUP-015 F1-SUP-016 F1-SUP-017 F1-SUP-018 F1-SUP-019 F1-FWD-001 F1-FWD-003 F1-FWD-006 F1-FWD-007 F1-FWD-009 F1-LIN-001 F1-LIN-003 F1-LIN-005 F1-LIN-009 F1-BNK-001 F1-BNK-003 F1-BNK-004 F1-BNK-005 F1-BNK-006 F1-BNK-007 F1-BNK-008 F1-BNK-009 F1-BNK-010 F1-BNK-011 F1-BNK-012 F1-BNK-013 F1-BNK-015 F1-CMP-018 F1-WEB-009 F1-WEB-010 F1-WEB-011 F1-AUT-001 F1-AUT-002,,
+page,/reset-password,F1-PUB-003,,
+page,/show,F1-PUB-007,,
+page,/solutions/banks,F1-PUB-007,,
+page,/solutions/brokers,F1-PUB-007,,
+page,/solutions/exporters,F1-PUB-007,,
+page,/solutions/government,F1-PUB-007,,
+page,/solutions/importers,F1-PUB-007,,
+page,/solutions/logistics,F1-PUB-007 F1-WEB-006,,
+page,/terms,F1-PUB-007,,
+page,/trade/bank-set,F1-IMP-051,,
+page,/trade/bl,F1-FWD-002,,
+page,/trade/documents,F1-IMP-013,,
+page,/trade/library,F1-IMP-066 F1-BRK-027,,
+page,/trade/messages,F1-IMP-015,,
+page,/trade/new,F1-IMP-007 F1-IMP-021 F1-IMP-024 F1-IMP-028 F1-IMP-070 F1-IMP-072 F1-CMP-016,,
+page,/trade,F1-IMP-002 F1-IMP-004 F1-IMP-011 F1-SUP-003 F1-SUP-020 F1-FWD-005,,
+page,/trade/papers,F1-IMP-001 F1-IMP-002 F1-IMP-003 F1-IMP-004,,
+page,/trade/partners,F1-IMP-006 F1-IMP-008 F1-IMP-009 F1-IMP-010 F1-IMP-020,,
+page,/trade/settings,F1-IMP-005 F1-IMP-017 F1-IMP-018 F1-IMP-071 F1-SUP-004 F1-SUP-022 F1-IMP-019,,
+page,/trade/shipment,F1-IMP-007 F1-IMP-009 F1-IMP-014 F1-IMP-015 F1-IMP-021 F1-IMP-022 F1-IMP-023 F1-IMP-025 F1-IMP-026 F1-IMP-027 F1-IMP-028 F1-IMP-029 F1-IMP-030 F1-IMP-031 F1-IMP-040 F1-IMP-041 F1-IMP-042 F1-IMP-043 F1-IMP-044 F1-IMP-045 F1-IMP-046 F1-IMP-047 F1-IMP-048 F1-IMP-049 F1-IMP-050 F1-IMP-054 F1-IMP-060 F1-IMP-061 F1-IMP-062 F1-IMP-063 F1-IMP-064 F1-IMP-065 F1-IMP-066 F1-IMP-067 F1-IMP-068 F1-IMP-069 F1-IMP-070 F1-IMP-071 F1-IMP-073 F1-IMP-074 F1-IMP-080 F1-IMP-081 F1-IMP-082 F1-IMP-083 F1-IMP-084 F1-IMP-085 F1-IMP-091 F1-IMP-095 F1-IMP-096 F1-IMP-097 F1-FWD-008 F1-FWD-010 F1-BNK-017 F1-CUS-012 F1-CUS-018 F1-CMP-001 F1-CMP-004 F1-CMP-006 F1-CMP-011 F1-CMP-014 F1-CMP-018 F1-IMP-098,,
+page,/trade/shipments,F1-IMP-011 F1-IMP-095 F1-SUP-020 F1-FWD-005 F1-BNK-016 F1-WEB-011,,
+page,/verify-email,F1-PUB-003,,
+page,/verify,F1-BNK-014 F1-CUS-007 F1-CUS-013 F1-PUB-001 F1-PUB-002,,
+page,/workspaces,F1-PUB-006,,
