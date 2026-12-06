@@ -103,3 +103,16 @@ describe("the declaration holds to what it was made from", () => {
     expect(t.codes).toBeDefined();
   });
 });
+
+describe("the broker's confirmation of the codes (audit CR10-002)", () => {
+  beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); });
+  beforeEach(() => { resetEnv(); setEnv({ fabricate: false, now: () => Date.parse(AT) }); st = seed(AT); });
+
+  it("is refused where the screen blocks it: a code short of 12 digits", () => {
+    const s = file("SF-26-0412");
+    s.lines = s.lines.map((l, i) => (i === 0 ? { ...l, hs: "84145110" } : l));
+    for (const it of s.checklist.filter((i) => i.type === "INV")) delete it.doc;
+    expect(code(() => COMMANDS.confirmCodes(st, { org: s.broker!, person: "p-khalid" }, s.id))).toBe("codes_blocked");
+    expect(s.codes).toBeUndefined();
+  });
+});

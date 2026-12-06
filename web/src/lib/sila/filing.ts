@@ -75,6 +75,23 @@ function dutyOnFilingNow(st: State, s: Shipment): Bi {
  * is between the two and stands for none of the file's.
  */
 export function makers(st: State, s: Shipment): (l: Pick<Line, "part">, at?: number) => Who {
+  const who = lineMakers(st, s);
+  return (l, at) => { const w = who(l, at); return { names: [w.producer, w.sellerName].filter((x): x is string => !!x), day: w.day, ...(s.origin.from ? { from: s.origin.from } : {}) }; };
+}
+
+/**
+ * The company that made each line's goods, as the broker keys it in the customs system (Customs Instruction 143/2017
+ * makes it mandatory; audit LKW-017): the producer its supplier's certificate of origin names, else that supplier where
+ * it makes what it sells. Undefined where neither says (a trader's goods with no certificate naming the maker): the
+ * broker asks it of the supplier.
+ */
+export function producerOf(st: State, s: Shipment): (l: Pick<Line, "part">, at?: number) => string | undefined {
+  const who = lineMakers(st, s);
+  return (l, at) => { const w = who(l, at); return w.producer ?? (st.orgs[w.seller]?.activity === "maker" ? w.sellerName : undefined); };
+}
+
+/** Each line's supplier and the producer its certificate of origin names (makers, producerOf). */
+function lineMakers(st: State, s: Shipment): (l: Pick<Line, "part">, at?: number) => { producer?: string; seller: string; sellerName?: string; day: string } {
   // measures in force on the declaration's day, in Kuwait (audit DAT-06): the day it was filed or approved, else today
   const day = kwDay(declaredAt(s) ?? clock()), name = (o?: string) => (o ? st.orgs[o]?.name.en : undefined);
   const asked = new Set(s.checklist.filter(isAsk).map((i) => rowDocId(i)));
@@ -89,7 +106,7 @@ export function makers(st: State, s: Shipment): (l: Pick<Line, "part">, at?: num
     const seller = part ? invs.find((i) => i.part === part)?.owner ?? s.exporter : s.exporter;
     const row = s.checklist.find((i) => i.type === "COO" && (i.part ?? 1) === (part ?? 1) && docIn(i) && !fromQuestion(i) && !isAsk(i));
     const coo = (row ? rowDoc(st, row) : undefined) ?? certs.find((d) => d.submittedBy === seller) ?? (one ? certs[0] : undefined);
-    return { names: [coo?.producer ? name(coo.producer) : coo?.producerName, name(seller)].filter((x): x is string => !!x), day, ...(s.origin.from ? { from: s.origin.from } : {}) };
+    return { producer: (coo?.producer ? name(coo.producer) : coo?.producerName) || undefined, seller, sellerName: name(seller), day };
   };
 }
 
@@ -551,4 +568,10 @@ export const samplesClaim = (st: Pick<State, "docs"> & Partial<Pick<State, "pape
 /** (at the rates kept on the declaration, once approved: audit DAT-06) */
 export const dutySaid = (st: State, s: Shipment, w: Words, part: "all" | "customs" = "all") => atRates(declRates(s), () => dutySaidNow(st, s, w, part));
 /** (at the rates kept on the declaration, once approved: audit DAT-06) */
+/** What keeps the broker from confirming the file's codes (audit CR10-002): a code short of 12 digits, a line not in
+ * Kuwait's tariff (once it is loaded), or a prohibited line. The screen disables the button on it; the act refuses it. */
+export function codesBlocked(st: State, s: Shipment, ready = true): boolean {
+  const est = sheetDuty(st, s);
+  return goodsLines(st, s).some((l) => l.hs.length !== 12) || (ready && est.unknown > 0) || est.each.some((x) => x.prohibited.length > 0);
+}
 export const sheetRows = (st: State, s: Shipment, broker: Org, w: Words) => atRates(declRates(s), () => sheetRowsNow(st, s, broker, w));

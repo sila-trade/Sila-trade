@@ -3372,7 +3372,10 @@ function wcoProblems(s: ReturnType<typeof file>): string[] {
     if (!(x.StatisticalValueAmount.value > 0) || !/^[A-Z]{3}$/.test(x.StatisticalValueAmount.currencyID ?? "")) out.push(`item ${i + 1}: no value in a currency`);
   }
   const sum = items.reduce((a, x) => a + x.StatisticalValueAmount.value, 0);
-  if (!(d.InvoiceAmount.value > 0) || Math.abs(sum - d.InvoiceAmount.value) > 0.01 * Math.max(1, items.length)) out.push(`the items add up to ${sum}, the invoice to ${d.InvoiceAmount.value}`);
+  // (one amount where the invoices are in one currency; none across currencies, each item in its own: audit CR6-003)
+  const currencies = new Set(items.map((x) => x.StatisticalValueAmount.currencyID));
+  if (currencies.size > 1 ? !!d.InvoiceAmount : !d.InvoiceAmount || !(d.InvoiceAmount.value > 0) || Math.abs(sum - d.InvoiceAmount.value) > 0.01 * Math.max(1, items.length))
+    out.push(`the items add up to ${sum} in ${[...currencies].join(", ")}, the invoice to ${d.InvoiceAmount?.value ?? "none"}`);
   if (!d.Importer?.ImportLicenceID || !d.Importer.CustomsCodeID) out.push("the importer's licence or customs code is missing");
   if (!d.Exporter?.Name) out.push("no exporter");
   if (s.checklist.some((i) => TRANSPORT.includes(i.type) && !!i.doc) && !d.GoodsShipment.Consignment.TransportContractDocument?.ID) out.push("no transport document");

@@ -1268,10 +1268,14 @@ export function shippedInvoice(st: Pick<State, "docs"> & Partial<Pick<State, "pa
   if (parts.some((x) => !x)) return undefined;
   const sum = (ls: Line[]) => ls.reduce((n, l) => n + (l.value || 0), 0);
   const whole = (d: Doc) => d.total ?? sum(d.lines ?? []);
+  // (invoices in more than one currency: each line keeps its own invoice's, to be converted at its own rate, and there
+  // is no one total, as together has it: audit DEF-001)
+  const oneCurrency = new Set(pairs.map((p) => p.inv.currency?.trim().toUpperCase()).filter(Boolean)).size <= 1;
+  const lines = pairs.flatMap((p, i) => (parts[i]! as Line[]).map((l) => (oneCurrency || !p.inv.currency ? l : { ...l, currency: p.inv.currency.trim().toUpperCase() })));
   const total = pairs.reduce((n, p, i) => n + (p.inv.partial ? sum(parts[i]!) : whole(p.inv)), 0);
   // (what a D-term price shows after import, the part's share of it: the file carries that part of the invoice)
   const after = pairs.reduce((n, p, i) => n + (!p.inv.afterImport ? 0 : !p.inv.partial ? p.inv.afterImport : whole(p.inv) > 0 ? p.inv.afterImport * sum(parts[i]!) / whole(p.inv) : 0), 0);
-  return { ...inv, lines: parts.flat() as Line[], total: Math.round(total * 100) / 100, afterImport: after > 0 ? Math.round(after * 100) / 100 : undefined };
+  return { ...inv, lines, total: oneCurrency ? Math.round(total * 100) / 100 : undefined, afterImport: oneCurrency && after > 0 ? Math.round(after * 100) / 100 : undefined };
 }
 
 /**

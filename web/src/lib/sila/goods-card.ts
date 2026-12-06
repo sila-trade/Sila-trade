@@ -1,5 +1,5 @@
 import { declStage, dutyOf, goodsLines, isClosed, originClaim } from "./engine";
-import { govChecks, sheetDuty } from "./filing";
+import { codesBlocked, govChecks, sheetDuty } from "./filing";
 import { checksCountWords, claimWords, codesConfirmedWords, dutyGapWords, goodsWaitingWords, moreChecksWords, shortCodeWords, specificDutyWords, unlistedCodeWords } from "./goods-words";
 import { antiDumpingSaid } from "./regulation/words";
 import { isFileBroker } from "./policy";
@@ -38,7 +38,7 @@ export function dutyCard(st: State, s: Shipment, org: string, ws?: string, ready
     // declaration is approved (its codes signed off with it), filed, or the file closed, nothing is left to confirm
     codes: codesConfirmed(s) ? { confirmed: codesConfirmedWords(st, s) }
       : isClosed(s) || declStage(s) === "approved" ? undefined
-      : ws === "broker" && isFileBroker(s, { org, person: "" }) ? { confirm: true, blocked: lines.some((l) => l.hs.length !== 12) || (ready && est.unknown > 0) || est.each.some((x) => x.prohibited.length > 0) }
+      : ws === "broker" && isFileBroker(s, { org, person: "" }) ? { confirm: true, blocked: (lines.length > 0 && lines.some((l) => l.hs.length !== 12)) || codesBlocked(st, s, ready) }
       : { byBroker: true },
   };
 }

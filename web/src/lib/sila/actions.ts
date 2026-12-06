@@ -22,6 +22,7 @@ import { citeText, AGENCY_BODIES, authority, BODY, type BodyId, bodyShort, DESKS
 import { closerMatch, kybByHand, KYB_KEYS, kybKeysOf, KYB_NAME, plainAccount, SANCTION_LIST, UNCHECKED, usListsOf, usListsOnly, verifiedAccounts } from "./kyb";
 import { accountOf, accountProblem, checked as ddChecked, DD_NAME, findingKey } from "./diligence";
 import { govNeeds, isGov, OPERATOR } from "./gov";
+import { codesBlocked } from "./filing";
 import { handChecks, highOn, reviewOf, reviewSummary } from "./review";
 import { PERIODS } from "./periods";
 import { actName, actTo, advancePending, chargesOnImporter, shortAdviceOk, maturityFrom, adviceTotal, againstTerms, askedNow, awaitingOriginals, BANK_DOCS, bankCalls, bankSetDocs, BEFORE_PAYMENT, collectionDue, creditAsks, creditConfirmed, creditOf, DISPOSAL, docsWithBank, dueFrom, eblWithPresentation, eucp, goodsInstructionWhat, heldBack, heldForAdvance, heldForCredit, heldForProforma, heldOn, importerAsk, inDue, instructionWhat, maturityDiffers, maturityOf, nextActs, notForBank, presentationDue, presentBy, proformaPending, protestOnReturn, refIn, returnFreeFrom, shortDue, shortList, shortOwed, titleNextNow, UNPAID_WAIT_DAYS, unpaidAdvice, unpaidCalls, unpaidInstruction } from "./bank";
@@ -2834,7 +2835,11 @@ export function addDocument(st: State, a: Actor, shipId: string, type: DocType, 
 export function confirmCodes(st: State, a: Actor, shipId: string) {
   const s = ship(st, shipId);
   need(isFileBroker(s, a), "not_the_broker", "Only the file's broker confirms the codes", "لا يؤكد الرموز إلا مخلّص الملف");
+  stillOpen(s);
   if (s.codes) return;
+  // (what the screen blocks, the act refuses: audit CR10-002)
+  need(!codesBlocked(st, s, tariffReady()), "codes_blocked", "A code isn't a 12-digit line of Kuwait's tariff, or a line is prohibited: correct the codes first",
+    "رمز ليس بنداً من 12 رقماً في التعرفة الكويتية، أو بند محظور: صحّحوا الرموز أولاً");
   s.codes = { by: a.person, at: now() };
   addEvent(s, now(), renderBi(msg("history.confirmCodes")), nameOf(st, a));
   tellParties(st, s, a.org, msg("notice.confirmCodes.1", { file: { code: s.id } }), msg("notice.addDocument.1", { org: { org: a.org } }));

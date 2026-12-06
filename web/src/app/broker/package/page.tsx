@@ -16,7 +16,8 @@ import { btn, Card, cx, Empty } from "@/components/ui";
 import { HasOwnBack } from "@/components/shell";
 import { fmtFilsNum, fmtNum, short } from "@/lib/format";
 import { DOC, docOn } from "@/lib/sila/catalog";
-import { docOf } from "@/lib/sila/engine";
+import { docOf, goodsLines, shippedInvoice } from "@/lib/sila/engine";
+import { gccClaimUnmet } from "@/lib/sila/filing";
 import { useMe } from "@/lib/sila/me";
 import { useFileById } from "@/lib/live/state";
 import { download } from "@/lib/live/api";
@@ -57,7 +58,10 @@ function Inner() {
   // the report as its model has it (package-page.ts packagePage): its facts, cross-checks and what it leaves out
   const page = packagePage(st, s, me.org), docs = page.data.docs, reportId = page.data.reportId;
   const n = (x: number) => fmtNum(x, lang);
-  const lines = inv?.lines ?? [];
+  // the goods the declaration states, as the sheet reads them: the file's lines (of an invoice shipped in parts, the part
+  // this file carries), and the rate as the sheet gives it (audit CR7-003)
+  const carried = shippedInvoice(st, s) ?? inv, unmet = gccClaimUnmet(st, s);
+  const lines = inv?.lines?.length ? goodsLines(st, s) : [];
   const packed = packedLines(st, s, lines);
   const est = sheetDuty(st, s), dumped = est.each.some((x) => x.antiDumping);
   const STATE = {
@@ -188,7 +192,7 @@ function Inner() {
                     <td className="py-1.5 pe-2 text-end tabular-nums">{n(packed.lines[i].grossKg)}</td>
                     <td className="py-1.5 pe-2 text-end tabular-nums">{n(l.value)}</td>
                     <td className="py-1.5 pe-2 text-end tabular-nums">{fmtFilsNum(est.each[i]?.cifKwd ?? NaN, lang)}</td>
-                    <td className="py-1.5 pe-2 text-end tabular-nums">{est.each[i]?.gcc ? say(BROKER_PACKAGE_UI.n0Gcc) : `${est.each[i]?.rate ?? 0}%`}</td>
+                    <td className="py-1.5 pe-2 text-end tabular-nums">{est.each[i]?.gcc && !unmet ? say(BROKER_PACKAGE_UI.n0Gcc) : `${est.each[i]?.rate ?? 0}%${(est.each[i]?.gcc || est.each[i]?.arab) && unmet ? `, ${say(BROKER_PACKAGE_UI.claimNotMet)}` : ""}`}</td>
                     <td className="py-1.5 text-end tabular-nums">{fmtNum(est.each[i]?.dutyKwd ?? 0, lang)}</td>
                     {dumped && <td className="py-1.5 ps-2 text-end tabular-nums">{est.each[i]?.antiDumping ? <>{fmtNum(est.each[i].antiDumpingKwd, lang)}<div className="text-muted">{est.each[i].antiDumping!.rate}% · <span className="ltr font-mono">{est.each[i].bulletin ?? "—"}</span></div></> : "—"}</td>}
                   </tr>
@@ -200,7 +204,7 @@ function Inner() {
                 <td />
                 <td className="py-1.5 pe-2 text-end tabular-nums">{n(packed.total.netKg)}</td>
                 <td className="py-1.5 pe-2 text-end tabular-nums">{n(packed.total.grossKg)}</td>
-                <td className="py-1.5 pe-2 text-end tabular-nums">{n(inv?.total ?? 0)}</td>
+                <td className="py-1.5 pe-2 text-end tabular-nums">{carried?.total !== undefined ? n(carried.total) : ""}</td>
                 <td className="py-1.5 pe-2 text-end tabular-nums">{fmtFilsNum(est.cifKwd, lang)}</td>
                 <td />
                 <td className="py-1.5 text-end tabular-nums">{fmtNum(est.dutyKwd, lang)}</td>

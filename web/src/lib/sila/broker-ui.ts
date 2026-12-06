@@ -39,6 +39,9 @@ export const DECLARATION_UI = {
   // (an item's rate: a GCC line duty-free, or one whose duty-free origin claim isn't met beside the tariff's: audit ASG-05)
   gccFree: b("0% GCC", "0% خليجي"),
   claimNotMet: b("claim not met", "لم يثبت الإعفاء"),
+  // (each item's producer, which the broker keys in the customs system: Customs Instruction 143/2017)
+  producer: b("Producer", "الشركة المصنعة"),
+  producerNotStated: b("Producer not stated: ask the supplier", "الشركة المصنعة غير مذكورة: اسألوا المورد"),
   readFromThePrintoutCheck: b("Read from the printout: check it against the customs system before you record it.", "قُرئ من المطبوع: طابقوه مع النظام الجمركي قبل التسجيل."),
   readingThePrintout: b("Reading the printout…", "جارٍ قراءة المطبوع…"),
   recordAsFiled: b("Record as filed", "سجّلوا التقديم"),
@@ -252,6 +255,7 @@ export const BROKER_PACKAGE_UI = {
   issuedBy: b("Issued by", "أصدره"),
   items: b("Items", "البنود"),
   n0Gcc: b("0% GCC", "0% خليجي"),
+  claimNotMet: b("claim not met", "لم يثبت الإعفاء"),
   netKg: b("Net kg", "الصافي كغ"),
   notInThisPackageChecks: b("Not in this package: checks on documents it doesn't carry", "ليست في هذا الملف: مطابقات على مستندات لا يحملها"),
   number: b("Number", "الرقم"),
