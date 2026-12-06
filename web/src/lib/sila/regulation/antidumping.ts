@@ -13,6 +13,9 @@ const b = (en: string, ar: string): Bi => ({ en, ar });
 export type AntiDumping = {
   /** the instrument in law.ts */
   law: string;
+  /** the number of the GCC-TSAIP Official Gazette (the bulletin) that published the measure, which the customs
+   * declaration states in box 37A (declaration-form.ts), where the instruction applying it names one */
+  bulletin?: string;
   goods: Bi;
   /** the tariff lines it covers: as the instruction names them at 8 digits (a 12-digit line under one is covered), or the
    * 12-digit lines that carry the goods it describes where the tariff splits the code */
@@ -37,6 +40,8 @@ export const covers = (m: AntiDumping, hs: string) => m.hs.some((c) => hs.starts
 export const ANTI_DUMPING: AntiDumping[] = [
   {
     law: "kgac-instr-16-2025",
+    // (the Permanent Committee's decision 14/59/2024, TSAIP bulletin 51 of 19 March 2025, as the instruction recites)
+    bulletin: "51",
     goods: b("Coated or painted aluminium alloy sheet, plates, coils and strips, 0.2 to 8 mm", "صفائح وألواح ولفائف وأشرطة من خلائط الألمنيوم مطلية أو ملونة بسمك 0.2 إلى 8 مليمتر"),
     // (the instruction names 7606.12.10, .20 and .30; Kuwait's tariff splits each at 12 digits into the uncoated line,
     // ending 0001, and the coated, polished or heat-treated one, ending 0002: the measure is on coated or painted sheet)
@@ -94,6 +99,8 @@ export const ANTI_DUMPING: AntiDumping[] = [
     // at the margins of the GCC secretariat's bulletin 10: Atlas BX is Hankook & Company since, Dong Ah Tire & Rubber is
     // DN Automotive (the bulletin's print of DN Automotive's margin is unclear; the ministerial committee's copy reads 25%)
     law: "kgac-instr-41-2023",
+    // (the continuation was published in TSAIP bulletin 40; its margins are those of bulletin 10, as the instruction says)
+    bulletin: "40",
     goods: b("Lead-acid car batteries of 35 to 115 Ah, for starting piston engines", "مدخرات كهربائية (بطاريات السيارات) بالرصاص والحامض سعة 35 إلى 115 أمبير، لإطلاق الحركة للمحركات ذات المكابس"),
     // (Kuwait's tariff splits 8507.10 by capacity: 35 Ah to 115 Ah are its lines ending 0002 to 0014; the rest is "Other")
     hs: ["850710000002", "850710000003", "850710000004", "850710000005", "850710000006", "850710000007", "850710000008", "850710000009",
@@ -128,6 +135,7 @@ export const ANTI_DUMPING: AntiDumping[] = [
     // margin from 28 May 2026 "for the remaining period of the additional five years" (Gazette 56, items 2 and 3); the
     // end, 27 May 2031, as the GCC-wide list of Saudi Arabia's General Authority for Foreign Trade gives it
     law: "gcc-tsaip-gazette-56",
+    bulletin: "56",
     goods: b("Hydraulic cement of every kind, clinker included, coloured or not", "الأسمنت المائي بكافة أنواعه بما فيه الأسمنت المكتل غير المطحون المسمى كلنكر، وإن كان ملوناً"),
     hs: ["2523"],
     from: "2026-05-28", until: "2031-05-27",
@@ -137,6 +145,7 @@ export const ANTI_DUMPING: AntiDumping[] = [
     // GCC-wide from 26 September 2024 for five years (Gazette 47, items 1 to 3): the three sampled producers, the 34
     // cooperating producers outside the sample its Attachment 1 lists, and all others; names as the gazette prints them
     law: "gcc-tsaip-gazette-47",
+    bulletin: "47",
     goods: b("Electrical connectors, switches, sockets and plugs for a voltage not exceeding 1000 V", "توصيلات ومفاتيح وقوابس ومقابس كهربائية لجهد كهربائي لا يتجاوز 1000 فولت"),
     hs: ["853650", "853669", "85444221", "85444291"],
     from: "2024-09-26", until: "2029-09-25",
@@ -247,7 +256,7 @@ export function antiDumping(hs: string | undefined, origin: string | undefined, 
     const by = m.origins[origin] ? origin : from && m.origins[from] ? from : undefined, o = by ? m.origins[by] : undefined;
     if (!o || !inForce(m, day) || !covers(m, hs)) continue;
     const hit = names.map((n) => o.named.find(([c]) => sameCompany(n, c))).find(Boolean);
-    return { law: m.law, rate: hit ? hit[1] : o.others, named: hit?.[0], annex: hit ? undefined : o.annex, only: m.only, measure: m, one: namesNone(o), ...(by !== origin ? { exportedFrom: by } : {}) };
+    return { law: m.law, bulletin: m.bulletin, rate: hit ? hit[1] : o.others, named: hit?.[0], annex: hit ? undefined : o.annex, only: m.only, measure: m, one: namesNone(o), ...(by !== origin ? { exportedFrom: by } : {}) };
   }
   return undefined;
 }

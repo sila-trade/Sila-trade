@@ -14,7 +14,7 @@ import { Original } from "@/components/live/original";
 import { Paper } from "@/components/sila/paper";
 import { btn, Card, cx, Empty } from "@/components/ui";
 import { HasOwnBack } from "@/components/shell";
-import { fmtNum, short } from "@/lib/format";
+import { fmtFilsNum, fmtNum, short } from "@/lib/format";
 import { DOC, docOn } from "@/lib/sila/catalog";
 import { docOf } from "@/lib/sila/engine";
 import { useMe } from "@/lib/sila/me";
@@ -22,7 +22,8 @@ import { useFileById } from "@/lib/live/state";
 import { download } from "@/lib/live/api";
 import { LIVE } from "@/lib/mode";
 import { verifyHost } from "@/components/verify-host";
-import { attachmentOfWords, dutyEstWords, packageIntroWords, packageVerifyWords } from "@/lib/sila/broker-words";
+import { antiDumpingEstWords, attachmentOfWords, cifEstWords, dutyEstWords, packageIntroWords, packageVerifyWords } from "@/lib/sila/broker-words";
+import { boxesSaid } from "@/lib/sila/declaration-form";
 import { BROKER_PACKAGE_UI } from "@/lib/sila/broker-ui";
 import { withVersion } from "@/lib/sila/doc-words";
 
@@ -58,7 +59,7 @@ function Inner() {
   const n = (x: number) => fmtNum(x, lang);
   const lines = inv?.lines ?? [];
   const packed = packedLines(st, s, lines);
-  const est = sheetDuty(st, s);
+  const est = sheetDuty(st, s), dumped = est.each.some((x) => x.antiDumping);
   const STATE = {
     pass: { icon: CircleCheck, cls: "text-ok" }, fail: { icon: CircleX, cls: "text-bad" },
     warn: { icon: ShieldAlert, cls: "text-warn" }, pending: { icon: ShieldAlert, cls: "text-faint" },
@@ -162,7 +163,7 @@ function Inner() {
             {rows.map((r, i) => (<div key={i}>
               {r.group !== rows[i - 1]?.group && <div className="border-t border-line pb-0.5 pt-2.5 text-[12px] font-semibold first:border-t-0">{L(SHEET_GROUPS[r.group])}</div>}
               <div className="grid grid-cols-[minmax(0,11rem)_minmax(0,1fr)_auto] items-baseline gap-x-3 border-t border-line/60 py-1.5">
-                <dt className="text-muted">{r.k}</dt>
+                <dt className="text-muted">{r.k}{r.box && <span className="block text-[11px] text-faint">{boxesSaid(r.box, lang, r.k)}</span>}</dt>
                 <dd className={cx("min-w-0 break-words font-medium", r.id && r.v !== "—" && "ltr text-start font-mono text-[12px]")}>{r.v}</dd>
                 <span className="whitespace-nowrap text-[11px] text-faint">{sheetSource(s, r, L) ?? ""}</span>
               </div>
@@ -170,9 +171,9 @@ function Inner() {
           </dl>
           <h3 className="mt-6 text-[14px] font-semibold">{say(BROKER_PACKAGE_UI.items)}</h3>
           <div className="mt-2 overflow-x-auto">
-            <table className="w-full min-w-[720px] text-[11.5px]">
+            <table className="w-full min-w-[800px] text-[11.5px]">
               <thead className="border-b border-line text-muted"><tr>
-                {["#", say(BROKER_PACKAGE_UI.description), say(BROKER_PACKAGE_UI.hsCode), say(BROKER_PACKAGE_UI.origin), say(BROKER_PACKAGE_UI.packages), say(BROKER_PACKAGE_UI.quantity), say(BROKER_PACKAGE_UI.netKg), say(BROKER_PACKAGE_UI.grossKg), `${say(BROKER_PACKAGE_UI.value)} (${inv?.currency ?? ""})`, say(BROKER_PACKAGE_UI.rate), say(dutyEstWords())].map((h, i) => <th key={i} className={cx("py-1.5 pe-2 font-medium", i >= 4 ? "text-end" : "text-start")}>{h}</th>)}
+                {["#", say(BROKER_PACKAGE_UI.description), say(BROKER_PACKAGE_UI.hsCode), say(BROKER_PACKAGE_UI.origin), say(BROKER_PACKAGE_UI.packages), say(BROKER_PACKAGE_UI.quantity), say(BROKER_PACKAGE_UI.netKg), say(BROKER_PACKAGE_UI.grossKg), `${say(BROKER_PACKAGE_UI.value)} (${inv?.currency ?? ""})`, say(cifEstWords()), say(BROKER_PACKAGE_UI.rate), say(dutyEstWords()), ...(dumped ? [say(antiDumpingEstWords())] : [])].map((h, i) => <th key={i} className={cx("py-1.5 pe-2 font-medium", i >= 4 ? "text-end" : "text-start")}>{h}</th>)}
               </tr></thead>
               <tbody className="divide-y divide-line">
                 {lines.map((l, i) => (
@@ -186,8 +187,10 @@ function Inner() {
                     <td className="py-1.5 pe-2 text-end tabular-nums">{n(packed.lines[i].netKg)}</td>
                     <td className="py-1.5 pe-2 text-end tabular-nums">{n(packed.lines[i].grossKg)}</td>
                     <td className="py-1.5 pe-2 text-end tabular-nums">{n(l.value)}</td>
+                    <td className="py-1.5 pe-2 text-end tabular-nums">{fmtFilsNum(est.each[i]?.cifKwd ?? NaN, lang)}</td>
                     <td className="py-1.5 pe-2 text-end tabular-nums">{est.each[i]?.gcc ? say(BROKER_PACKAGE_UI.n0Gcc) : `${est.each[i]?.rate ?? 0}%`}</td>
-                    <td className="py-1.5 text-end tabular-nums">{fmtNum(est.each[i]?.kwd ?? 0, lang)}</td>
+                    <td className="py-1.5 text-end tabular-nums">{fmtNum(est.each[i]?.dutyKwd ?? 0, lang)}</td>
+                    {dumped && <td className="py-1.5 ps-2 text-end tabular-nums">{est.each[i]?.antiDumping ? <>{fmtNum(est.each[i].antiDumpingKwd, lang)}<div className="text-muted">{est.each[i].antiDumping!.rate}% · <span className="ltr font-mono">{est.each[i].bulletin ?? "—"}</span></div></> : "—"}</td>}
                   </tr>
                 ))}
               </tbody>
@@ -198,8 +201,10 @@ function Inner() {
                 <td className="py-1.5 pe-2 text-end tabular-nums">{n(packed.total.netKg)}</td>
                 <td className="py-1.5 pe-2 text-end tabular-nums">{n(packed.total.grossKg)}</td>
                 <td className="py-1.5 pe-2 text-end tabular-nums">{n(inv?.total ?? 0)}</td>
+                <td className="py-1.5 pe-2 text-end tabular-nums">{fmtFilsNum(est.cifKwd, lang)}</td>
                 <td />
-                <td className="py-1.5 text-end tabular-nums">{fmtNum(est.kwd, lang)}</td>
+                <td className="py-1.5 text-end tabular-nums">{fmtNum(est.dutyKwd, lang)}</td>
+                {dumped && <td className="py-1.5 ps-2 text-end tabular-nums">{fmtNum(est.antiDumpingKwd, lang)}</td>}
               </tr></tfoot>
             </table>
           </div>

@@ -3714,6 +3714,21 @@ export const MESSAGES = {
   "lead.referenceFails": { en: "{detail}. Check it against your own copy, and send the document corrected if it was mistyped.", ar: "{detail}. راجعوه على نسختكم، وأرسلوا المستند مصحّحاً إن كان فيه خطأ في الكتابة.", p: { detail: "text" } },
   "engine.originOpened": { en: "{said} on the invoice, {file} when the file was opened", ar: "{said} في الفاتورة، و{file} عند فتح الملف", p: { said: "text", file: "text" } },
   "filing.sheetRows.4": { en: "Commercial samples, value up to SAR {uS} (GCC Common Customs Law Art. 104 bis)", ar: "عينات تجارية لا تتجاوز قيمتها {uS} ريال سعودي (قانون الجمارك الموحد، المادة 104 مكرر)", p: { uS: "n" } },
+  // ---------------------------------------------------------------- the customs declaration's boxes (declaration-form.ts)
+  // each box's own label on Kuwait's customs declaration, the developed GCC form (Customs Instruction 19/2024), by its
+  // number ("b37A"); the boxes naming a place are mode-words.ts FORM_PLACE_BOXES
+  "declForm.box": { en: "{box, select, b1 {Declaration no.} b2 {Declaration date} b3 {Declaration type} b4 {Port type} b6 {Importer / exporter} b7 {Net weight} b8 {Carrier / captain / driver} b10 {Gross weight} b11 {Carrier's name} b12 {Commercial reg. no.} b16 {No. of packages} b17 {B/L or AWB no. / manifest} b19 {Marks and numbers} b22 {H.S. code} b23 {Goods description} b24 {Origin} b25 {Foreign value} b26 {Currency: type} b27 {Currency: rate} b28 {CIF local value} b29 {Duty rate} b31 {Total duty in local currency} b32 {Packages: quantity} b33 {Packages: type} b34 {Item: quantity} b35 {Item: unit} b36 {Weight: net} b37 {Weight: gross} b37A {AIP: bulletin} b37B {AIP: duty} b38 {Clearing agent} b39 {Licence no.} b43 {Unified customs code} b45 {Other remarks} b48 {Total duty} b48A {VAT} b48B {Excise tax} b48C {Anti-dumping} other {}}", ar: "{box, select, b1 {رقم البيان} b2 {تاريخ البيان} b3 {نوع البيان} b4 {نوع المنفذ} b6 {المستورد / المصدّر} b7 {الوزن الصافي} b8 {الناقلة / القبطان / السائق} b10 {الوزن القائم} b11 {اسم الناقلة} b12 {رقم السجل التجاري} b16 {عدد الطرود} b17 {رقم البوليصة / المنافست} b19 {العلامات والأرقام} b22 {بند التعرفة} b23 {وصف البضاعة} b24 {بلد المنشأ} b25 {القيمة بالعملة الأجنبية} b26 {العملة: النوع} b27 {العملة: السعر} b28 {القيمة بالعملة المحلية} b29 {فئة الرسم} b31 {إجمالي الرسوم بعملة الدولة} b32 {الطرود: الكمية} b33 {الطرود: النوع} b34 {الصنف: الكمية} b35 {الصنف: الوحدة} b36 {الوزن: الصافي} b37 {الوزن: القائم} b37A {م. م. ضارة: النشرة} b37B {م. م. ضارة: الرسم} b38 {المخلص الجمركي} b39 {رقم الرخصة} b43 {الرقم المرجعي الموحد للمستورد / المصدّر} b45 {ملاحظات أخرى} b48 {الرسوم الجمركية} b48A {ضريبة القيمة المضافة} b48B {ضريبة انتقائية} b48C {رسم ممارسات ضارة} other {}}", p: { box: "key" },
+    note: "The form's labels as it prints them, in sentence case; AIP is the form's own abbreviation for anti-injurious practices, م. م. ضارة its Arabic." },
+  // (box 5, the delivery order's number, by the document's own name)
+  "declForm.box5": { en: "{order} no.", ar: "رقم {order}", p: { order: "docType" } },
+  "declForm.boxNo": { en: "Box {box}", ar: "الخانة {box}", p: { box: "code" } },
+  "declForm.boxIs": { en: "Box {box}: {label}", ar: "الخانة {box}: {label}", p: { box: "code", label: "text" } },
+  // the sheet's anti-dumping duty, apart from the customs duty (box 48C), and the items' columns for the value in the
+  // home currency (box 28) and the anti-dumping measure (boxes 37A, 37B): Sila's estimates, customs assesses them
+  "declForm.antiDumpingRow": { en: "Anti-dumping duty, Sila's estimate", ar: "رسوم مكافحة الإغراق، تقدير صلة" },
+  "declForm.cifColumn": { en: "CIF, est. ({cur})", ar: "قيمة CIF التقديرية ({cur})", p: { cur: "text" } },
+  "declForm.bulletinColumn": { en: "Anti-dumping bulletin", ar: "نشرة مكافحة الإغراق" },
+  "declForm.antiDumpingColumn": { en: "Anti-dumping, est. ({cur})", ar: "رسوم مكافحة الإغراق التقديرية ({cur})", p: { cur: "text" } },
 
   // ---------------------------------------------------------------- limits.ts, more as it says each
   "limits.overLimit.1": { en: "Sila takes up to {lines} lines on one document: add the rest as a further invoice.", ar: "تقبل صلة حتى {lines} بند في المستند الواحد: أضيفوا الباقي فاتورةً أخرى.", p: { lines: "n" } },

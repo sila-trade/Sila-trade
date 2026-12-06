@@ -100,6 +100,11 @@ export const VESSEL_VOYAGE = b("Vessel and voyage", "السفينة والرحل
 
 /** The declaration sheet's line for what carries the goods: the vessel and its voyage, the flight or the truck's plate. */
 export const sheetCraftField = (m?: Mode): Bi => m === "sea" || !m ? b("Vessel · voyage", "السفينة · الرحلة") : craftField(m);
+/** Where the goods are unloaded, as a field: the port of discharge, the airport of arrival or the place of delivery. */
+export const dischargedField = (m?: Mode): Bi => m === "air" ? b("Airport of arrival", "مطار الوصول") : m === "land" ? b("Place of delivery", "مكان التسليم") : b("Port of discharge", "ميناء التفريغ");
+/** The customs declaration's own labels for its boxes that name a place or a journey (declaration-form.ts): the form
+ * prints them whatever the mode, and they are held here with the other place words (check-wording.mjs). */
+export const FORM_PLACE_BOXES = { "14": b("Voyage / flight no.", "رقم الرحلة"), "18": b("Port of loading", "ميناء الشحن"), "20": b("Port of discharge", "ميناء التفريغ") } as const;
 /** Where the goods are loaded, as a field: the port of loading, the airport of departure or the place of loading. */
 export const loadedField = (m?: Mode): Bi => m === "air" ? b("Airport of departure", "مطار المغادرة") : m === "land" ? b("Place of loading", "مكان التحميل") : b("Port of loading", "ميناء الشحن");
 /** The forwarder's own agent where the goods arrive, under its house bill, in a sentence; by road the carrier's agent

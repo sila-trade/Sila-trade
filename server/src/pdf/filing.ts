@@ -3,6 +3,7 @@ import { COUNTRY, docNamed, MODE, POSTS } from "@core/catalog";
 import { declarationOf, docOf, goodsLines, shippedInvoice } from "@core/engine";
 import { filingChecks, filingDocs, filingLeftOut, gccClaimUnmet, packedLines, reportIdOf, SHEET_GROUPS, sheetDuty, sheetRows, tariffQty, tariffUnitWord } from "@core/filing";
 import { HOME } from "@core/home";
+import { boxesSaid, boxNumbers, type FormBox, ITEM_BOXES } from "@core/declaration-form";
 import type { Line, Org, Shipment, State } from "@core/types";
 import { A4, BAD, type Bytes, day, documentsPdf, type Fonts, fontsOf, M, MUTED, OK, shortHash, stamp, startsAfter, WARN, writer } from "./kit";
 import { finish, type Seal } from "./seal";
@@ -72,15 +73,21 @@ function leadPages(pdf: PDFDocument, f: Fonts, st: State, s: Shipment, broker: O
   const rows = sheetRows(st, s, broker, en);
   rows.forEach((r, i) => {
     if (r.group !== rows[i - 1]?.group) { v.space(i ? 4 : 0); v.text(SHEET_GROUPS[r.group].en, { size: 10, font: f.b, gap: 1 }); }
-    v.row([{ t: r.k, x: M, w: 170, color: MUTED }, { t: r.v, x: M + 180, w: 230, font: r.id ? f.m : f.r }, { t: r.from ? docNamed(s, r.from, "short").en : "", x: A4.w - M - 80, w: 80, color: MUTED }], 9);
+    // (with the box of the customs declaration it goes in, by the form's own label: declaration-form.ts)
+    v.row([{ t: r.box ? `${r.k}\n${boxesSaid(r.box, "en", r.k)}` : r.k, x: M, w: 170, color: MUTED }, { t: r.v, x: M + 180, w: 230, font: r.id ? f.m : f.r }, { t: r.from ? docNamed(s, r.from, "short").en : "", x: A4.w - M - 80, w: 80, color: MUTED }], 9);
   });
   // the goods the declaration states: the file's lines (of an invoice shipped in parts, the part this file carries)
   const inv = docOf(st, s, "INV"), shipped = shippedInvoice(st, s) ?? inv, lines = inv?.lines?.length ? goodsLines(st, s) : [], est = sheetDuty(st, s);
   v.space(10);
   v.text("Items", { size: 12, font: f.b, gap: 2 });
   // the same columns as the sheet's items: origin, then the rate and Sila's duty estimate
-  const ic = [{ h: "#", x: M, w: 12 }, { h: "Description", x: M + 14, w: 84 }, { h: "HS code", x: M + 100, w: 60 }, { h: "Origin", x: M + 162, w: 26 }, { h: "Pkgs", x: M + 190, w: 22 }, { h: "Quantity", x: M + 214, w: 54 },
-    { h: "Net kg", x: M + 270, w: 40 }, { h: "Gross kg", x: M + 312, w: 40 }, { h: `Value (${inv?.currency ?? "-"})`, x: M + 354, w: 52 }, { h: "Rate", x: M + 408, w: 34 }, { h: `Duty ${HOME.currency.code}`, x: M + 444, w: A4.w - 2 * M - 444 }];
+  // (each under the box of the customs declaration it goes in; the value in dinars, CIF, box 28, and the customs duty,
+  // box 31, Sila's estimates; an anti-dumping duty apart, boxes 37A and 37B, under the items)
+  const bx = (h: string, b?: readonly FormBox[]) => (b ? `${h}\n${boxNumbers(b, "en")}` : h);
+  const ic = [{ h: "#", x: M, w: 12 }, { h: bx("Description", ITEM_BOXES.desc), x: M + 14, w: 70 }, { h: bx("HS code", ITEM_BOXES.hs), x: M + 86, w: 58 }, { h: bx("Origin", ITEM_BOXES.origin), x: M + 146, w: 24 },
+    { h: bx("Pkgs", ITEM_BOXES.packages), x: M + 172, w: 22 }, { h: "Quantity", x: M + 196, w: 48 },
+    { h: bx("Net kg", ITEM_BOXES.netKg), x: M + 246, w: 36 }, { h: bx("Gross kg", ITEM_BOXES.grossKg), x: M + 284, w: 38 }, { h: bx(`Value (${inv?.currency ?? "-"})`, ITEM_BOXES.value), x: M + 324, w: 46 },
+    { h: bx(`CIF ${HOME.currency.code}, est.`, ITEM_BOXES.cif), x: M + 372, w: 46 }, { h: bx("Rate", ITEM_BOXES.rate), x: M + 420, w: 28 }, { h: bx(`Duty ${HOME.currency.code}, est.`, ITEM_BOXES.duty), x: M + 450, w: A4.w - 2 * M - 450 }];
   // under the invoiced quantity, the quantity in the tariff code's unit when it is counted another way and not by weight (filing.ts)
   const packed = packedLines(st, s, lines);
   const qty = (l: Line, i: number) => { const q = tariffQty(l, packed.lines[i]); return `${num(l.qty)} ${l.unit}${q && q.unit.en !== "kg" && q.qty !== l.qty ? `\n= ${num(q.qty)} ${tariffUnitWord(q.qty, q.unit).en}` : ""}`; };
@@ -90,12 +97,22 @@ function leadPages(pdf: PDFDocument, f: Fonts, st: State, s: Shipment, broker: O
     { t: `${num(packed.lines[i].packages)}${packed.lines[i].kind ? ` ${packed.lines[i].kind}` : ""}`, x: ic[4].x, w: ic[4].w }, { t: qty(l, i), x: ic[5].x, w: ic[5].w },
     { t: num(packed.lines[i].netKg), x: ic[6].x, w: ic[6].w },
     { t: num(packed.lines[i].grossKg), x: ic[7].x, w: ic[7].w }, { t: num(l.value), x: ic[8].x, w: ic[8].w },
-    { t: est.each[i]?.gcc ? (gccClaimUnmet(st, s) ? "0% GCC: claim not met" : "0% GCC") : `${est.each[i]?.rate ?? 0}%`, x: ic[9].x, w: ic[9].w, ...(est.each[i]?.gcc && gccClaimUnmet(st, s) ? { color: WARN } : {}) }, { t: num(est.each[i]?.kwd ?? 0), x: ic[10].x, w: ic[10].w },
+    { t: Number.isFinite(est.each[i]?.cifKwd) ? num(est.each[i].cifKwd) : "-", x: ic[9].x, w: ic[9].w },
+    { t: est.each[i]?.gcc ? (gccClaimUnmet(st, s) ? "0% GCC: claim not met" : "0% GCC") : `${est.each[i]?.rate ?? 0}%`, x: ic[10].x, w: ic[10].w, ...(est.each[i]?.gcc && gccClaimUnmet(st, s) ? { color: WARN } : {}) }, { t: num(est.each[i]?.dutyKwd ?? 0), x: ic[11].x, w: ic[11].w },
   ], 8));
   v.row([{ t: "Total", x: ic[0].x, w: 170, font: f.b }, { t: num(packed.total.packages), x: ic[4].x, w: ic[4].w, font: f.b },
     { t: num(packed.total.netKg), x: ic[6].x, w: ic[6].w, font: f.b },
     { t: num(packed.total.grossKg), x: ic[7].x, w: ic[7].w, font: f.b }, { t: num(shipped?.total ?? 0), x: ic[8].x, w: ic[8].w, font: f.b },
-    { t: num(est.kwd), x: ic[10].x, w: ic[10].w, font: f.b }], 8);
+    { t: Number.isFinite(est.cifKwd) ? num(est.cifKwd) : "-", x: ic[9].x, w: ic[9].w, font: f.b },
+    { t: num(est.dutyKwd), x: ic[11].x, w: ic[11].w, font: f.b }], 8);
+  // the anti-dumping duty on each item it falls on, apart from the customs duty: box 37A its bulletin, 37B the duty;
+  // its total in box 48C
+  const dumped = est.each.map((e, i) => ({ e, i })).filter(({ e }) => e.antiDumping);
+  if (dumped.length) {
+    v.space(6);
+    v.text(`Anti-dumping duty, Sila's estimate (boxes 37A, 37B; total in box 48C: ${HOME.currency.code} ${num(est.antiDumpingKwd)})`, { size: 9, font: f.b, gap: 2 });
+    for (const { e, i } of dumped) v.text(`Item ${i + 1}: ${HOME.currency.code} ${num(e.antiDumpingKwd)} at ${e.antiDumping!.rate}%; bulletin ${e.bulletin ?? "not held by Sila"}${e.measure ? ` (${e.measure.en})` : ""}`, { size: 8.5, gap: 1 });
+  }
   return v.pages();
 }
 
