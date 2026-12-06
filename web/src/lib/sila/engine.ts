@@ -18,7 +18,7 @@ import { REQUIREMENTS, type Requirement } from "./regulation/requirements";
 import { eblReady, kybStatus } from "./kyb";
 import { PERIODS } from "./periods";
 import { VET_POSTS } from "./desk";
-import { LIVE_ANIMALS } from "./regulation/lists";
+import { IMPORT_LAW_EXCLUDED, LIVE_ANIMALS } from "./regulation/lists";
 import { sameCompany } from "./parties";
 import { LIBRARY } from "./library";
 import { offChecklist } from "./rows";
@@ -1736,13 +1736,15 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
       checks.push({ key: "place", label: b("Transport document names the file's port of entry", "مستند النقل يذكر منفذ الدخول في الملف"), state: "warn",
         detail: renderBi(msg("check.place.none", { doc: { docType: tr.type }, there: { text: tr.pod }, here: { text: POSTS[s.post]?.name ?? b(s.post, s.post) } }), { s }), docs: [tr.id] });
   }
-  // 4. Kuwaiti licence holder named as consignee; licence valid
-  {
+  // 4. Kuwaiti licence holder named as consignee; licence valid. Goods the Import Law leaves outside it (fresh produce,
+  //    live animals for meat: Law 43/1964 Art. 4) need no licence: nothing asked of it where the file holds only them
+  const licensed = goodsLines(st, s).some((l) => !onList(IMPORT_LAW_EXCLUDED, l.hs)) || !goodsLines(st, s).length;
+  if (licensed || il) {
     // the licence in force on the day the goods arrive (through its last day), or today while the arrival isn't known:
     // the importer's to renew on its account, nothing on the file to send back
     const runsOut = !!il?.validUntil && kwDay(il.validUntil) < kwDay(s.eta ?? clock());
     const ran = !!il?.validUntil && kwDay(il.validUntil) < kwDay(clock());
-    if (il && runsOut) checks.push({ key: "licence", label: b("Import licence in force on arrival", "رخصة الاستيراد سارية عند الوصول"), state: "fail",
+    if (il && runsOut && licensed) checks.push({ key: "licence", label: b("Import licence in force on arrival", "رخصة الاستيراد سارية عند الوصول"), state: "fail",
       detail: renderBi(msg("engine.licenceRunsOut", { licence: { docType: "IL" }, number: { code: il.number }, ran: { key: ran ? "yes" : "no" }, date: { date: il.validUntil! },
         before: { key: s.eta && !ran ? "yes" : "no" }, importer: { org: s.importer } }), { st, s }), docs: [] });
     if (!tr || !il) checks.push({ key: "consignee", label: b("Licence holder is the consignee", "صاحب الرخصة هو المرسل إليه"), state: "pending", detail: !il ? b("Needs the importer's import licence on its account", "يلزم رخصة استيراد المستورد في حسابه") : b("Waiting for the transport document", "بانتظار مستند النقل"), docs: [] });

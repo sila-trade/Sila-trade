@@ -64,4 +64,15 @@ describe("a permit only one body issues", () => {
     expect(namesBody("Repairs Ltd", "epa")).toBe(false);
     expect(namesBody("PAFNX", "pafn")).toBe(false);
   });
+
+  it("the usual spellings of a body's name, in either language (audit CR9-005)", () => {
+    for (const [said, id] of [
+      ["Public Authority for Agriculture Affairs & Fish Resources", "paaf"], ["Public Authority of Agriculture Affairs and Fish Resources", "paaf"],
+      ["Public Authority for Food & Nutrition", "pafn"], ["Environmental Public Authority", "epa"],
+      ["Communication & Information Technology Regulatory Authority", "citra"],
+      ["الهيئه العامه لشئون الزراعه والثروه السمكيه", "paaf"], ["الهيئة العامة للغذاء و التغذية", "pafn"],
+    ] as const) expect(namesBody(said, id), said).toBe(true);
+    expect(namesBody("SGS Kuwait", "pafn")).toBe(false);
+    expect(namesBody("Public Authority for Industry", "pafn")).toBe(false);
+  });
 });

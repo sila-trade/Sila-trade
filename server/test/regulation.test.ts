@@ -135,6 +135,17 @@ describe("across the whole tariff, each rule asks on the goods its law covers", 
     expect(hits("G-MASTER", GCC_LAND)).toEqual([]);
   });
 
+  it("a bar sits only on the lines its text names: tobacco seed, sports exhausts for cars, chilled meat (audit CR9-004, OD-60, CR9-006)", () => {
+    const on = (id: string) => LINES.filter((l) => meets(REQUIREMENTS.find((r) => r.id === id)!.when, l, OUTSIDE) === true).map((l) => l.code);
+    expect(on("tobacco-seeds")).toEqual(["120999000000"]);
+    expect(on("exhausts").every((c) => /^8708922000(03|06)|^8708921000(03|06|07)/.test(c))).toBe(true);
+    expect(on("exhausts")).not.toContain("870892100002");
+    const vet = on("pafn-veterinary");
+    expect(vet).toEqual(expect.arrayContaining(["020410000003", "020423000002", "020450110003"]));
+    expect(vet.some((c) => c.startsWith("0201")) && vet.some((c) => c.startsWith("0207"))).toBe(true);
+    for (const frozen of ["020430000001", "020442000000", "020450120001", "020450320000"]) expect(vet, frozen).not.toContain(frozen);
+  });
+
   it("matches the reviewed table of what each rule asks across the tariff", async () => {
     await expect(table()).toMatchFileSnapshot("../../docs/build/REQUIREMENTS-TABLE.md");
   });

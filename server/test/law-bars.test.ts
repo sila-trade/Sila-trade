@@ -9,7 +9,7 @@ import { signalsOf } from "@core/signals";
 import { viewFor } from "@core/view";
 import { resetEnv, setEnv } from "@core/env";
 import { INSTRUMENT } from "@core/law";
-import { meets } from "@core/regulation";
+import { meets, REQUIREMENTS } from "@core/regulation";
 import { ASBESTOS, onList } from "@core/regulation/lists";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
@@ -94,11 +94,30 @@ describe("a file's goods against the law's bars", () => {
     expect(plainError(check(other, "vehicle-age")!)).toBe(false);
   });
 
+  it("the import licence: asked where the Import Law applies, not of fresh produce or live animals for meat alone (Law 43/1964 Art. 4; audit LKW-007)", () => {
+    const rule = (code: string) => meets(REQUIREMENTS.find((r) => r.id === "import-licence")!.when, { code, agencies: [], prohibited: [] }, { originGroup: "other", mode: "sea" });
+    expect([rule("070200000000"), rule("010410100000"), rule("020230000000")]).toEqual([false, false, true]);
+    // the importer's licence off its account (a company registers with it): nothing asked of it on a file of tomatoes;
+    // on frozen beef, it is
+    const tomatoes = open([tariff.lines.find((l) => l[0].startsWith("0702"))![0]], "JO"), beef = open([tariff.lines.find((l) => l[0].startsWith("020230"))![0]], "BR");
+    st.papers = st.papers.filter((p) => !(p.org === importer.org && p.type === "IL"));
+    expect(check(tomatoes, "consignee")).toBeUndefined();
+    expect(check(beef, "consignee")?.state).toBe("pending");
+  });
+
   it("a bar that turns on what the file doesn't show stands as a condition, with its instrument, from the file's codes", () => {
-    const exhaust = open(["870892000000"].map((c) => tariff.lines.find((l) => l[0].startsWith(c.slice(0, 6)))![0]), "DE");
+    // (sports exhausts: the car lines of 87.03 only, as the resolution names them, not a tractor's silencer: OD-60)
+    const exhaust = open(["870892100007"], "DE");
     const c = check(exhaust, "conditions")!;
     expect(c.state).toBe("warn");
     expect(c.detail.en).toContain("Resolution 76/2022");
+    expect(check(open(["870892100001"], "DE"), "conditions")).toBeUndefined();
+    // LPG cylinders: only KOTC and KNPC import them, which the file can't show (audit AGT-005)
+    const lpg = check(open(["731100300000"], "TR"), "conditions")!;
+    expect(lpg.state).toBe("warn");
+    expect(lpg.detail.en).toContain("Only Kuwait Oil Tanker Company and Kuwait National Petroleum Company import");
+    expect(lpg.detail.en).toContain("Decision 169/2025");
+    expect(check(open(["731100100000"], "TR"), "conditions")).toBeUndefined();
     const ivory = open(["960110000000"], "DE");
     expect(check(ivory, "conditions")!.detail.en).toContain("Environment Protection Law 42/2014, Art. 101");
     // goods no bar touches carry no such check

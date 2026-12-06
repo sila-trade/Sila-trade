@@ -123,12 +123,17 @@ export const isFoodBy = (agencies: number[]) => agencies.some((n) => goodsOfNumb
  * food release, the Ministry of Health's clearance.
  */
 export const ISSUED_ONLY_BY: Partial<Record<DocType, BodyId>> = { TYPE: "citra", CHEM: "epa", PAAF: "paaf", FOOD: "pafn", MOH: "moh" };
+/** The words of a body's name as a document may write them (audit CR9-005): "&" for "and", "of" or "for" or "the" left
+ * out, "Environmental" for "Environment"; in Arabic, ة written ه, ى written ي, the hamza forms of alef as a bare alef, and
+ * "و" written apart from the word it joins. */
+const bodyWords = (x: string) => x.toLowerCase().replace(/&/g, " and ").replace(/[\u064B-\u0652]/g, "").replace(/ؤ/g, "ئ")
+  .replace(/ة/g, "ه").replace(/ى/g, "ي").replace(/[أإآ]/g, "ا").replace(/[^\p{L}\p{N}]+/gu, " ").replace(/(^| )و (?=\S)/g, "$1و")
+  .split(" ").filter((w) => w && !["of", "for", "the"].includes(w)).map((w) => (w === "environmental" ? "environment" : w)).join(" ");
 /** The issuer a document names is the body, or one of its departments: by its initials or its name, in either language. */
 export function namesBody(text: string, id: BodyId): boolean {
-  const norm = (x: string) => x.toLowerCase().replace(/[\u064B-\u0652]/g, "").replace(/ؤ/g, "ئ").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
-  const said = ` ${norm(text)} `;
+  const said = ` ${bodyWords(text)} `;
   return BODIES.filter((x) => x.id === id || x.parent === id)
-    .some((x) => [x.abbr, x.name.en, x.name.ar, x.short?.en, x.short?.ar].some((n) => !!n && said.includes(` ${norm(n)} `)));
+    .some((x) => [x.abbr, x.name.en, x.name.ar, x.short?.en, x.short?.ar].some((n) => !!n && said.includes(` ${bodyWords(n)} `)));
 }
 /** The authority a body belongs to: PAAF for its Animal Health Department, the body itself otherwise. */
 export const authorityOf = (id: string): string => BODY[id as BodyId]?.parent ?? id;
@@ -306,6 +311,9 @@ export const INSTRUMENTS: Instrument[] = [
   inst("moci-143-2026", "moci", "decision", b("MOCI Administrative Decision 143 of 2026 banning poultry meat, its products and table eggs from 17 counties of the United States for avian influenza", "القرار الإداري رقم 143 لسنة 2026 بحظر استيراد لحوم الطيور ومنتجاتها وبيض المائدة من مقاطعات في الولايات المتحدة"), b("MOCI Decision 143/2026", "قرار وزارة التجارة 143/2026"), "https://nifs.pafn.gov.kw", { ...KW_RESEARCH, issued: "2026-02-12", via: b("PAFN's list of ban and lift decisions and the decision's PDF, read in Kuwait on 4 and 5 December 2026", "قائمة الهيئة العامة للغذاء والتغذية لقرارات الحظر والقرار نفسه، قُرئت في الكويت في 4 و5 ديسمبر 2026") }),
   inst("moci-216-2026", "moci", "decision", b("MOCI Administrative Decision 216 of 2026 banning poultry meat, its products and table eggs from 13 areas of the United Kingdom for avian influenza", "القرار الإداري رقم 216 لسنة 2026 بحظر استيراد لحوم الطيور ومنتجاتها وبيض المائدة من مناطق في المملكة المتحدة"), b("MOCI Decision 216/2026", "قرار وزارة التجارة 216/2026"), "https://www.customs.gov.kw/CustomAnnouncement", { ...KW_RESEARCH, issued: "2026-03-08" }),
   inst("moci-217-2026", "moci", "decision", b("MOCI Administrative Decision 217 of 2026 banning poultry meat, its products and table eggs from 12 areas of France for avian influenza", "القرار الإداري رقم 217 لسنة 2026 بحظر استيراد لحوم الطيور ومنتجاتها وبيض المائدة من مناطق في فرنسا"), b("MOCI Decision 217/2026", "قرار وزارة التجارة 217/2026"), "https://www.customs.gov.kw/CustomAnnouncement", { ...KW_RESEARCH, issued: "2026-03-11" }),
+  inst("moci-169-2025", "moci", "ministerial-resolution", b("MOCI Decision 169 of 2025 amending Decision 33 of 1986: only Kuwait Oil Tanker Company and Kuwait National Petroleum Company import and distribute gas cylinders and their accessories in Kuwait", "قرار وزارة التجارة والصناعة رقم 169 لسنة 2025 بتعديل القرار رقم 33 لسنة 1986: تختص شركة ناقلات النفط الكويتية وشركة البترول الوطنية الكويتية دون غيرهما باستيراد وتوزيع اسطوانات الغاز وملحقاتها"), b("MOCI Decision 169/2025", "قرار وزارة التجارة والصناعة 169/2025"), "https://www.customs.gov.kw/CustomAnnouncement",
+    { ...KGAC_PDF, note: b("Published in Kuwait Al-Youm 1757 of 21 September 2025; read from the OCR of Customs Instruction 45/2025, unverified", "منشور في الكويت اليوم العدد 1757 بتاريخ 21 سبتمبر 2025؛ قُرئ من النص الضوئي للتعليمات الجمركية 45/2025، غير مدقق") }),
+  inst("kgac-instr-45-2025", "kgac", "instruction", b("Customs Instruction 45 of 2025 relaying MOCI Decision 169 of 2025 on gas cylinders", "التعليمات الجمركية رقم 45 لسنة 2025 بشأن قرار وزارة التجارة والصناعة رقم 169 لسنة 2025 في اسطوانات الغاز"), b("Customs Instruction 45/2025", "التعليمات الجمركية 45/2025"), "https://www.customs.gov.kw/CustomAnnouncement", { ...KGAC_PDF, relays: ["moci-169-2025"], issued: "2025-10-05" }),
   inst("moci-76-2022", "moci", "ministerial-resolution", b("MOCI Resolution 76 of 2022 banning the import of modified sports exhaust systems", "قرار وزارة التجارة والصناعة رقم 76 لسنة 2022 بحظر استيراد أنظمة العوادم الرياضية المعدلة"), b("MOCI Resolution 76/2022", "قرار وزارة التجارة والصناعة 76/2022"), "https://naserlawyer.com"),
   inst("moci-59-2010", "moci", "ministerial-resolution", b("MOCI Resolution 59 of 2010 on the import of vehicles, Article 2 as amended in February 2021", "قرار وزارة التجارة والصناعة رقم 59 لسنة 2010 بشأن استيراد المركبات، والمادة الثانية منه بتعديلها في فبراير 2021"), b("MOCI Resolution 59/2010", "قرار وزارة التجارة والصناعة 59/2010"),
     "https://al-sharq.com/article/27/02/2021/%D8%A7%D9%84%D9%83%D9%88%D9%8A%D8%AA-%D8%AA%D8%AD%D8%B8%D8%B1-%D8%A7%D8%B3%D8%AA%D9%8A%D8%B1%D8%A7%D8%AF-%D8%A7%D9%84%D8%B3%D9%8A%D8%A7%D8%B1%D8%A7%D8%AA-%D8%A7%D9%84%D8%AA%D9%8A-%D9%85%D8%B6%D9%89-%D8%B9%D9%84%D9%89-%D8%B5%D9%86%D8%B9%D9%87%D8%A7-10-%D8%A3%D8%B9%D9%88%D8%A7%D9%85", { text: "reference",

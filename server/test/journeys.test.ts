@@ -530,8 +530,8 @@ const DEALS = running !== "deals" ? []
 const REGULATED: Record<string, string[]> = {
   orangutans: ["010611100001"], "pesticide (Rotterdam)": ["380859000000"], methanol: ["290511000000"], "ivory handles": ["821191200000"], bees: ["010641000000"],
   tobacco: ["240110100000"], "radioactive compounds": ["284443110000"], fireworks: ["360410100000"], HBFC: ["382712000000"], "radio transmitters": ["851771000001"],
-  "vehicle parts": ["870892100001"], drones: ["880623200000"], antiques: ["970610000000"], locusts: ["010649000001"], trout: ["030211000000"], "animal guts": ["050400110000"],
-  "ground pepper": ["090422000000"], "frankincense seeds": ["120799300000"], turkey: ["160231000000"], caviar: ["160431000000"], oranges: ["200830200000"],
+  "car exhausts": ["870892100007"], drones: ["880623200000"], antiques: ["970610000000"], locusts: ["010649000001"], trout: ["030211000000"], "animal guts": ["050400110000"],
+  "ground pepper": ["090422000000"], "frankincense seeds": ["120799300000"], "sowing seed": ["120999000000"], "gas cylinders": ["731100300000"], turkey: ["160231000000"], caviar: ["160431000000"], oranges: ["200830200000"],
   "pet food": ["230910000000"], sulphur: ["250300000001"], peat: ["270300100001"], "cinema film": ["370610100000"], "printed cards": ["490110100000"], pearls: ["710110000000"],
   coins: ["711810000000"], fans: ["841451100001"], printers: ["844331000000"], buses: ["870210000000"], "armoured vehicles": ["871000000001"], "clinical waste": ["382530000000"],
   // several regimes on one file: a conformity product, chilled meat and a cosmetic; a food, a chemical and a vehicle; a

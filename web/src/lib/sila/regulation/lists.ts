@@ -14,7 +14,27 @@ export const MEAT_HS = ["0201", "0202", "0204", "0205", "0206", "0207", "0208", 
 export const HALAL_HS = [...MEAT_HS, "0504", "1501", "1502", "1503", "1506", "3503", "2104", "190220"];
 
 /** Chilled carcasses and cuts, poultry and birds: the veterinary inspection at the border (Resolution 6/2023, Art. 31). */
-export const CHILLED_MEAT = ["0201", "0204", "02071", "02072", "02074", "02075", "02076"];
+export const CHILLED_MEAT = [
+  "0201", // bovine meat, fresh or chilled
+  "020410", "020421", "020422", "020423", "020443100001", "020443100002", // lamb and sheep, fresh or chilled (minced among them)
+  "02045011", "02045021", "02045031", // goat, fresh or chilled (carcasses, cuts, joints): not the frozen lines (audit CR9-006)
+  "02071", "02072", "02074", "02075", "02076", // poultry
+];
+/** Gas cylinders for domestic cooker gas (LPG) and their valves: only KOTC and KNPC import them (MOCI Decision 169/2025;
+ * audit AGT-005). The code can't tell whether the importer is one of them: a condition, never a block. */
+export const LPG_CYLINDERS = ["731100300000", "848180300000"];
+/**
+ * The goods the Import Law leaves outside it (Law 43/1964 Art. 4(1); audit LKW-007): fresh vegetables and fruit, and
+ * livestock and any live animal whose meat is eaten. A file of them alone needs no import licence. Fruit lines whose
+ * heading takes the dried fruit too (bananas, dates, figs, mangoes, nuts) stay inside it: the code can't tell.
+ */
+export const IMPORT_LAW_EXCLUDED = ["0701", "0702", "0703", "0704", "0705", "0706", "0707", "0708", "0709", "0805", "080610", "0807", "0808", "0809", "0810",
+  "0102", "0104", "0105", "010613"];
+/** Tobacco seed for sowing: the residual line of seeds for sowing (Law 15/1995 Art. 1 bars tobacco seed only; audit CR9-004). */
+export const TOBACCO_SEED = ["120999"];
+/** Sports exhausts: the silencers, exhaust pipes and sound amplifiers for the cars of 87.03 (MOCI Resolution 76/2022 Art.
+ * 1; the owner, OD-60), not the tractors', buses' or lorries'. */
+export const CAR_EXHAUSTS = ["870892100003", "870892100006", "870892100007", "870892200003", "870892200006"];
 /** High-risk food by its kind (Resolution 6/2023, Art. 1): meat of all kinds and their products, birds, poultry, fish, dairy and their products. */
 export const HIGH_RISK = ["02", "03", "04", "1601", "1602", "1603", "1604", "1605"];
 /**
