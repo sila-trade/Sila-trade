@@ -1917,3 +1917,102 @@ Findings:
   agency.
 
 Tests: manual-r4.test.ts.
+
+# Audit runs, 6 December 2026
+
+Agent SCN of the completion audit (`docs/audit/PROMPT.md` M9), on `release0` on the first local stack (server :8080,
+Keycloak :8180, database `sila_manual`), the reader off. Each run reset the demo scenario first (every seeded person on
+the audit password) and drove one browser window per person, signed in at Keycloak, one act at a time. Screenshots at
+deviceScaleFactor 1 in the session scratchpad `audit/SCN/shots/` (named `<run>-<n>-<what>.png`), each run's log in
+`audit/SCN/runs/<run>.log`. Findings in `docs/audit/findings/SCN.md`; every row in `docs/audit/matrices/M9-exceptions.csv`.
+
+1. **E8, cancelling at each stage (run E8).** Gulf Horizon Trading (Fatima Al-Mutawa), Jebel Ali Distribution, Gulf
+   Maritime Agencies, Al-Mirqab, Kuwait Auto Parts (Talal Al-Ajmi), Qibla Bank (Dalal Al-Ajmi), Siam Tyre. SF-26-0412
+   (nobody else had worked on it) deleted; SF-26-0418 (shipped 4 Dec, arriving 10 Dec, paper bill) closed with one
+   click, every party reading "Cancelled" (SCN-001); SF-26-0377 and SF-26-0361 (arrived) offer no Close; SF-26-0415
+   (credit issued) asks Qibla Bank to cancel the credit, the bank's lead "Send Siam Tyre Industry the request to
+   cancel". Shots E8-01 to E8-13.
+2. **E9, changing the file (run E9).** Gulf Horizon, Jebel Ali, Kuwait Auto Parts, Qibla Bank, Sahara (Hamad
+   Al-Shammari), Al-Bahar (Ali Al-Bahar), Al-Mirqab. On SF-26-0418 at sea: the payment to advance (applied; the supplier
+   reads the order to accept again), CFR to FOB (applied; freight invoice asked, the seller's invoice sent back), the
+   mode fixed once the bill is in, the dates dialog. On SF-26-0415 under the credit: the payment fixed; CFR to CIF
+   applied with no amendment, an insurance certificate asked of the seller, the bank not told (SCN-002). On SF-26-0405:
+   the broker changed to Al-Bahar, which finds it in its Requests. Shots E9-01 to E9-14.
+3. **E10, several parties (run E10).** Gulf Horizon, a new second supplier by link (Yiwu Sunrise Trading,
+   `export@yiwu-sunrise.example.com`), Jebel Ali. Another supplier's invoice added to SF-26-0412 (paid in advance): its
+   link asks its commercial invoice at once, with no order, proforma or payment of its own (SCN-007). Shots E10-01 to
+   E10-05.
+4. **E11, companies and people (runs E11, E11b).** Sila's reviewer (Mariam Al-Ali), Gulf Horizon, Jebel Ali. Jebel Ali
+   suspended: its people read "Your company's account is suspended"; the importer's lead on SF-26-0418 offers "Name
+   another supplier", which the form then refuses (SCN-006). Yousef Al-Hajri removed ("Their access ends now. Their name
+   stays on what they did."); Izmir Steel Profiles' verification rejected. Shots E11-01 to E11-09, E11b-01 to E11b-06.
+5. **E12, timing (run E12).** Gulf Horizon, Gulf Maritime Agencies, Sahara. SF-26-0418's arrival moved from 10 to 20
+   Dec (supplier, broker and agent e-mailed); the agent's own dates dialog; SF-26-0409's documents (nothing overdue, no
+   Remind); SF-26-0405 waiting for its bank to be named. Shots E12-01 to E12-06.
+6. **E4, agencies (runs E4, E4b).** The server has no setting that turns agencies' acts on, so what the trade sees was
+   run: Sila's reviewer checked and recorded PAFN 77/2026 (turmeric from India) and 78/2026 (dates from Saudi Arabia)
+   from their text, then the lift of 77/2026. SF-26-0398 (arrived) read Held, "You can also close the file" with no
+   Close offered (SCN-003); SF-26-0389 cancelled under the ban; after the lift SF-26-0398 read Ready to declare. Shots
+   E4-01 on, E4b-01 on.
+7. **Reproductions (runs REPRO1, REPRO2),** each on a fresh reset: SCN-006 (the dead "Name another supplier"), SCN-001
+   (SF-26-0418 closed at sea), SCN-002 (CFR to CIF under the credit). Shots REPRO1-01 to -05, REPRO2-01 to -05.
+8. **Configurations left on 1 December.** No commercial value by air: `samples.cjs` run unchanged (25 PASS, shots
+   NCVair-*), then continued by hand on SF-26-01001 (run ncv-air, shots NCVair2-*, NCVhand-01 to -05): Zhongshan
+   Brightway's air waybill 176-44120930 from its link, the cargo agent's delivery order KWI-DO-26-91001 from its link,
+   the clerk's preparation. The licensed broker's Approve and sign stayed disabled: the seller's insurance certificate
+   (CIP) was still to come and the air waybill not yet released to the broker (the sheet's Box 17, flight and airports
+   read "—"). Stopped there; the walk runs it to release. Goods returned after repair by air:
+   `exempt.cjs` run unchanged (25 PASS, shots repair-*). Credits by eBL, air, road and bulk, D/P by every carriage, D/A
+   by eBL, air and road, Murabaha: walked with every party's screen checked (`SILA_WALKS=full`, all 15 passed), not by
+   hand.
+
+## Audit runs, 6 December 2026
+
+### Agent RUN: wave 3 runs, importer (local stack three: 8082, 8182, sila_manual3, `release0`)
+Rows in `docs/audit/matrices/F1-runs.csv`; findings `docs/audit/findings/RUN.md`; screenshots in the session scratchpad
+`audit/RUN/shots/`. The demo scenario was the start of every run (no live suite was run to build `everyone*.cjs`
+states). The switches afterFilingOn, agenciesOn, agenciesAct, helpOn and EBL_INTEROP have no server setting, so each
+switch run is the off case only.
+
+1. W3-IMP-01 Company papers and settings: licence lapse named on Home; renewal read by the open file's consignee check;
+   customs code to box 43; contact changed. Bugs: any two characters taken as the customs code (RUN-001); a company
+   closes with declarations not yet filed and its broker is never told (RUN-002).
+2. W3-IMP-02 Lists outside a file: partners, documents, two seats for one person: right.
+3. W3-IMP-03 Order changed after acceptance (FOB to CFR, freight row gone; a withdrawn change), invoice prices differing
+   from the proforma confirmed by the importer: right.
+4. W3-IMP-04 Documents beyond the rules: asks before the proforma reach no one, a withdrawal does (RUN-003); the add
+   dialog lacks the library's types (RUN-004); KUCAS as good to add, share, send on, messages: right.
+5. W3-IMP-05 Credit amended, cancelled: the bank's decisions under its references, right; the beneficiary in a seat
+   can't answer the cancellation and both sides still wait after the bank records it (RUN-005). Decline to issue,
+   advice and the broker's ask not reachable from the demo.
+6. W3-IMP-06 Bank outside Sila, goods consigned to a bank: not reachable from the demo (no documents at a bank).
+7. W3-IMP-07 Insurance by Incoterm: CIF and CIP ask the same certificate, no clauses, no 110%, no currency check
+   (INT-005, DOC-004 again); FOB asks nothing.
+8. W3-IMP-08 Reminders: one per party on its open request; a seat also gets the day's e-mail on the same items
+   (RUN-006). Free time not reachable (no delivery order to issue in the demo, no test clock).
+9. W3-IMP-09 After filing (off): release refused before filing, taken after with no customs reference (LKW-008);
+   later steps refused with a reason already met (RUN-007).
+10. W3-IMP-10 Supplier's standing carried to a new file; messages only within the file: right.
+
+### Agent RUN: wave 3 runs, other parties (same stack)
+1. W3-SUP-01 Collection instruction (D/P, the demo has no D/A): refused before the collecting bank is named, then kept
+   with account, remitting bank, charges, protest; not said to be under URC 522 (INT-008). Bank acts not reachable.
+2. W3-FWD-01 Forwarder's desk, decline with reason (importer told, asked to name another; refused once documents
+   sent), booking confirmation added: right. No VGM on an air file (right).
+3. W3-LIN-01 Line declines the bill, supplier told: right. eBL to another platform refused (interop is a code constant,
+   off); the site still claims it (WRD-005).
+4. W3-BRK-01 Client page with usual suppliers and codes, codes confirmed and shown to the importer: right. WCO data
+   leaves out the certificates the sheet lists (RUN-008). Bank set refused to the broker on both kinds of file
+   (U-RUN-04).
+5. W3-BRK-02 No shipment opened by a broker: right. W3-BRK-03 desk search: right.
+6. W3-BNK-01 Bank's question through its link, importer answers, nobody else sees it: right.
+7. W3-CUS-01 Look-up by each number: right, but a container or air waybill in its plain form finds nothing and says no
+   file carries it (RUN-009).
+8. W3-CUS-02 Post notice and arrivals in the daily e-mail: right. W3-CUS-03 November brief and its PDF, verifiable:
+   right. W3-CUS-04 export declaration signal, views shown to the importer by post, the law behind a check: right.
+9. W3-AGY-01 PAFN's desk in preview: files shown, every act refused as view only; a file whose goods leave its remit
+   stays on the desk (RUN-010).
+10. W3-SIL-01 to 05: suspend, reinstate, remove, team permissions, account deletion, diligence, audit log: right. A
+    weight-certificate rule drops the packing list from open files (RUN-011). Outside a sandbox `/admin/reset` still
+    offers "Clear every file" (W1-014, CR3-006).
+11. W3-PUB-01 EICAR in a PDF kept with no antivirus; the security page says uploads are screened (SEC-A007).
