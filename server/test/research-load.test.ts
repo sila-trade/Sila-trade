@@ -16,7 +16,8 @@ import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 
 const AT = "2026-10-01T09:00:00.000Z";
 const reviewer = { org: "sila", person: "p-mariam" }, importer = { org: "gulf", person: "p-fatima" };
-const T2: ResearchRecord[] = JSON.parse(fs.readFileSync(path.resolve(__dirname, "../../research/kuwait/T2-moci-poultry-2026.json"), "utf8"));
+const read = (f: string): ResearchRecord[] => JSON.parse(fs.readFileSync(path.resolve(__dirname, "../../research/kuwait", f), "utf8"));
+const T2 = read("T2-moci-poultry-2026.json");
 let st: State;
 const open = (codes: string[], country: string) => COMMANDS.createShipment(st, importer, { mode: "sea", country, post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "CFR Shuwaikh", payment: "open", billKind: "swb", share: true, codes }) as string;
 const file = (id: string) => st.shipments.find((s) => s.id === id)!;
@@ -87,5 +88,59 @@ describe("research records loaded for review", () => {
   it("is Sila's reviewer's to load", () => {
     expect(() => COMMANDS.loadResearch(st, importer, { records: T2 })).toThrow();
     expect(st.regChanges ?? []).toEqual([]);
+  });
+});
+
+// Fawaz's research of 5 December 2026 (research/kuwait/source-2026-12-05, curated by scripts/research/kuwait-curate.mjs)
+describe("the Kuwait research of 5 December 2026", () => {
+  beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); });
+  beforeEach(() => { resetEnv(); installServerEnv(); st = seed(AT); });
+
+  it("MOCI's March decisions 216 and 217 wait with the 13 UK and 12 French areas their tables name, read as February's", () => {
+    const out = COMMANDS.loadResearch(st, reviewer, { records: read("T2-moci-poultry-2026-march.json") });
+    expect(out.loaded).toHaveLength(2);
+    // 139 and 140 lift bans Sila hasn't got (eight US counties' poultry, New Zealand's snails): nothing to lift
+    expect(out.skipped.filter((x) => x.why === "nothing_to_lift")).toHaveLength(2);
+    const gb = change("RC-R-moci-216-2026-GB"), fr = change("RC-R-moci-217-2026-FR");
+    expect(gb.proposal).toMatchObject({ action: "ban", body: "pafn", issuer: "moci", ref: "216/2026", issued: "2026-03-08", countries: ["GB"], exceptOn: ["1602"], missing: [] });
+    expect(gb.proposal!.hs).toEqual(T2[0].scope!.hs);
+    expect(gb.proposal!.regions!.map((x) => x.en)).toContain("Breckland");
+    expect(gb.proposal!.regions).toHaveLength(13);
+    expect(fr.proposal!.regions).toHaveLength(12);
+  });
+
+  it("PAAF's live-animal bans: a ban read from its decision blocks; one known only from customs' 2012 list shows as a condition", () => {
+    const out = COMMANDS.loadResearch(st, reviewer, { records: read("T1-paaf-live-animals.json") });
+    expect(out.loaded).toHaveLength(39);
+    // lifts in force whose bans Sila hasn't got make nothing, never a ban
+    expect(out.skipped.every((x) => x.why === "nothing_to_lift")).toBe(true);
+    const pt = change("RC-R-paaf-2241-2021-PT");
+    expect(pt.proposal).toMatchObject({ action: "ban", body: "kgac", issuer: "paaf", countries: ["PT"], hs: ["0105", "040711", "040719"] });
+    expect(pt.proposal!.conditions).toBeUndefined();
+    const birds = open(["010511000000"], "PT");
+    // the record gives no date for the decision; the reviewer gives it (customs registered PAAF's letter on 23/1/2022)
+    expect(pt.proposal!.missing).toEqual(["issued"]);
+    approve({ ...pt, proposal: { ...pt.proposal!, issued: "2022-01-23" } });
+    expect(runChecks(st, file(birds)).find((x) => x.key === "measures")).toMatchObject({ state: "fail", ban: true });
+    const dj = change("RC-R-paaf-127-DJ");
+    expect(dj.proposal!.conditions!.en).toContain("2012");
+    const horses = open(["010121100001"], "DJ");
+    approve({ ...dj, proposal: { ...dj.proposal!, issued: "2011-01-01", hazard: { en: "not stated", ar: "غير مذكور" } } });
+    expect(runChecks(st, file(horses)).find((x) => x.key === "measures")?.ban).not.toBe(true);
+    // the rows of the 2012 list keep only the countries no later decision lifted
+    expect(change("RC-R-paaf-56-IQITNG").proposal!.countries).toEqual(["IQ", "IT", "NG"]);
+    expect(change("RC-R-paaf-84-ERKETZ").proposal!.countries).toEqual(["ER", "KE", "TZ"]);
+    // a subject line's area and exception come with it
+    expect(change("RC-R-paaf-31-2019-US").proposal!.regions).toEqual([{ en: "California", ar: "كاليفورنيا" }]);
+  });
+
+  it("the research as delivered makes no ban of what isn't one: country summaries, searches, names, lifts in force", () => {
+    const raw = read("source-2026-12-05/T2-food-bans.json");
+    const out = COMMANDS.loadResearch(st, reviewer, { records: raw });
+    expect(out.loaded.sort()).toEqual(["RC-R-moci-138-2026-PT", "RC-R-moci-141-2026-LR", "RC-R-moci-142-2026-AT", "RC-R-moci-143-2026-US", "RC-R-moci-216-2026-GB", "RC-R-moci-217-2026-FR"]);
+    expect(out.skipped.filter((x) => x.why === "not_a_decision").map((x) => x.id).sort()).toEqual(["T2-027", "T2-028", "T2-029", "T2-036", "T2-037"]);
+    const t1 = COMMANDS.loadResearch(st, reviewer, { records: read("source-2026-12-05/T1-paaf-bans.json") });
+    expect(t1.loaded.every((id) => !id.endsWith("-lift"))).toBe(true);
+    expect(t1.skipped.filter((x) => x.why === "not_a_decision")).toHaveLength(13);
   });
 });

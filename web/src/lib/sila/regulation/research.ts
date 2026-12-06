@@ -21,7 +21,7 @@ export type ResearchRecord = {
 };
 
 /** Why a record became no decision for the reviewer. */
-export type Skip = "not_in_force" | "not_found" | "no_issuer" | "nothing_to_lift" | "already_on_sila" | "already_waiting";
+export type Skip = "not_in_force" | "not_found" | "no_issuer" | "not_a_decision" | "nothing_to_lift" | "already_on_sila" | "already_waiting";
 
 /** A decision read from its records: the reading the reviewer approves, where it came from, and the records it holds. */
 export type ResearchDecision = { id: string; reading: CircularReading; issuer: BodyId; instrument: string; url: string; lines: string[]; records: string[] };
@@ -29,11 +29,22 @@ export type ResearchDecision = { id: string; reading: CircularReading; issuer: B
 const both = (en?: string, ar?: string): Bi | undefined => (en?.trim() ? { en: en.trim(), ar: ar?.trim() ?? "" } : undefined);
 const digits = (x: string) => x.replace(/\D/g, "");
 
-/** The body a record names as its issuer, by its initials or its id ("MOCI", "paaf"). */
+/** The body a record names as its issuer, by its initials or its id ("MOCI", "paaf"): the name it starts with, as a
+ * researcher writes who relayed it after it ("MOCI (on PAFN's recommendation; relayed by KGAC)", "PAAF (per KGAC list
+ * 3.2)", "MOCI on PAFN letter 407 of 8/2/2026"). */
 export function issuerOf(name?: string): BodyId | undefined {
-  const x = (name ?? "").trim().toLowerCase();
+  const x = (name ?? "").trim().toLowerCase().match(/^[a-z][a-z-]*/)?.[0] ?? "";
   return x ? BODIES.find((b) => b.id === x || b.abbr?.toLowerCase() === x)?.id : undefined;
 }
+
+/** A record of one decision on goods by origin, its topic ending in what it is: a ban, or the lift of one. Records that
+ * sum up a country, report a search, settle a name or a wording, set a condition (a requirement, not a ban), or belong
+ * to another task (a duty, a tariff line, a box on the declaration, an entry of customs' lists) are not decisions, and a
+ * record naming two decisions at once isn't one. */
+const decision = (r: ResearchRecord) => /\b(ban|lift)\s*(\([^)]*\))?\s*$/i.test(r.topic ?? "") && !/\bexport\b/i.test(r.topic ?? "") &&
+  !/;|,/.test(r.number ?? "") && !!(r.number ?? "").trim();
+/** A lift recorded by the decision that lifts (its own record, in force), not by the ban it ended (status "lifted"). */
+const liftsItself = (r: ResearchRecord) => /\blift\b/i.test(r.topic ?? "");
 
 /** The agency on Sila that applies a decision: the one the record names; the issuer where it is one; MOCI's food bans,
  * issued on PAFN's letter, PAFN; everything else at the border, customs. */
@@ -67,9 +78,17 @@ export function decisionsOf(st: Pick<State, "orgs"> & Partial<Pick<State, "measu
   for (const r of records) {
     const status = (r.status ?? "").trim().toLowerCase(), grade = (r.grade ?? "").trim().toLowerCase();
     if (grade === "not found" || status === "not found") { skipped.push({ id: r.id, why: "not_found" }); continue; }
+    if (!decision(r)) { skipped.push({ id: r.id, why: "not_a_decision" }); continue; }
     if (status !== "in force" && status !== "lifted") { skipped.push({ id: r.id, why: "not_in_force" }); continue; }
     const issuer = issuerOf(r.issuer);
     if (!issuer) { skipped.push({ id: r.id, why: "no_issuer" }); continue; }
+    // the lifting decision's own record: it ends the body's bans in force on the same goods from the same country
+    if (liftsItself(r)) {
+      if (status !== "in force") { skipped.push({ id: r.id, why: "not_in_force" }); continue; }
+      const key = [issuer, refOf(r), "lifts", (r.scope?.countries ?? []).join(",")].join("|");
+      groups.set(key, [...(groups.get(key) ?? []), { r, issuer, lift: true }]);
+      continue;
+    }
     const lift = status === "lifted";
     const regions = !lift && (r.scope?.regions ?? []).some((x) => x.trim());
     const key = [issuer, refOf(r), lift ? `lift:${r.lifted_or_amended_by ?? ""}` : "ban", regions ? (r.scope?.countries ?? []).join(",") : ""].join("|");
@@ -82,6 +101,18 @@ export function decisionsOf(st: Pick<State, "orgs"> & Partial<Pick<State, "measu
     const countries = [...new Set(g.flatMap((x) => x.r.scope?.countries ?? []).map((c) => c.trim().toUpperCase()).filter((c) => !!COUNTRY[c]))].sort();
     const lines = [...new Set(g.flatMap((x) => [x.r.text_ar, x.r.summary_en].map((l) => l?.trim() ?? "").filter(Boolean)))];
     const base = { id: "", issuer, instrument: r.instrument?.trim() ?? "", url: r.source_url?.trim() ?? "", lines, records: ids };
+    if (lift && liftsItself(r)) {
+      // the lifting decision itself: the bans in force it ends are the body's on these goods from these countries
+      const codes = (r.scope?.hs ?? []).map(digits).filter(Boolean);
+      const ends = (st.measures ?? []).filter((m: Measure) => !m.lifted && m.org === body && !!m.country && countries.includes(m.country) &&
+        (!codes.length || codes.some((c) => m.hs.startsWith(c) || c.startsWith(m.hs))));
+      if (!ends.length || !ref) { for (const id of ids) skipped.push({ id, why: "nothing_to_lift" }); continue; }
+      const issued = (r.date_issued ?? "").match(/^\d{4}-\d{2}-\d{2}$/) ? r.date_issued : undefined;
+      const reading: CircularReading = { action: "lift", body, ref, ...(issued ? { issued } : {}), lifts: [...new Set(ends.map((m) => m.ref))], hs: [], countries, issuer,
+        missing: issued ? [] : ["issued"] };
+      decisions.push({ ...base, id: researchId(issuer, ref, countries, true), reading });
+      continue;
+    }
     if (lift) {
       // the decision lifting it, by its own reference; only a ban Sila has in force is lifted
       const by = { number: r.lifted_or_amended_by, date_issued: undefined };

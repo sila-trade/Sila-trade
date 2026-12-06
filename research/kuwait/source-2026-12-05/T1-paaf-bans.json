@@ -1,0 +1,2782 @@
+[
+ {
+  "id": "T1-001",
+  "topic": "live-animal ban",
+  "issuer": "PAAF (relayed by KGAC customs instruction)",
+  "instrument": "PAAF decision 2241/2021; Customs Instruction 20/2022",
+  "number": "2241/2021",
+  "date_issued": "",
+  "in_force_from": "",
+  "status": "in force",
+  "lifted_or_amended_by": "",
+  "scope": {
+   "countries": [
+    "PT"
+   ],
+   "regions": [],
+   "hs": [
+    "0105",
+    "040711",
+    "040719"
+   ],
+   "goods": "live birds, hatching eggs, day-old chicks (layers and broilers)"
+  },
+  "exceptions": "",
+  "conditions": "",
+  "text_ar": "فرض الحظر المؤقت عن استيراد جميع أنواع الطيور الحية وبيض التفريخ والصيصان عمر يوم واحد للدجاج البياض واللاحم من البرتغال وذلك لسبب ظهور مرض انفلونزا الطيور عالي الضراوة",
+  "summary_en": "Temporary ban on live birds, hatching eggs and day-old chicks from Portugal (HPAI).",
+  "source_url": "https://www.customs.gov.kw/Content/Files/CustomsAnnouncement/39269700_pdfFile.pdf",
+  "file": "sources/T1-PAAF-2241-2021.pdf",
+  "grade": "Text",
+  "checked_on": "2026-12-05",
+  "notes": "Arabic copied from the OCR of the PDF (checked: country, decision number, dates). PAAF letter 2895, registered at customs 23/1/2022. The same instruction is also listed as 'instruction 20 of 9/2/2022' (server file 8007869700). No later lift in the customs list to 23/9/2026, so 'in force' is derived from the list; PAAF's own site was not reachable."
+ },
+ {
+  "id": "T1-002",
+  "topic": "live-animal ban",
+  "issuer": "PAAF (relayed by KGAC customs instruction)",
+  "instrument": "PAAF decision 2045/2021; Customs Instruction 10/2022",
+  "number": "2045/2021",
+  "date_issued": "2021-11-30",
+  "in_force_from": "2021-11-30",
+  "status": "in force",
+  "lifted_or_amended_by": "",
+  "scope": {
+   "countries": [
+    "HR"
+   ],
+   "regions": [],
+   "hs": [
+    "0105",
+    "040711",
+    "040719"
+   ],
+   "goods": "live birds, hatching eggs, day-old chicks (layers and broilers)"
+  },
+  "exceptions": "",
+  "conditions": "",
+  "text_ar": "فرض الحظر المؤقت عن استيراد جميع انواع الطيور الحية وبيض التفريخ والصيصان عمر يوم واحد للدجاج البياض واللاحم من كرواتيا وذلك لسبب ظهور مرض انفلونزا الطيور عالي الضراوة",
+  "summary_en": "Temporary ban on live birds, hatching eggs and day-old chicks from HR (HPAI), PAAF decision 2045/2021.",
+  "source_url": "https://www.customs.gov.kw/Content/Files/CustomsAnnouncement/2410133200_pdfFile.pdf",
+  "file": "sources/T1-PAAF-2045-2021.pdf",
+  "grade": "Text",
+  "checked_on": "2026-12-05",
+  "notes": "Arabic copied from the OCR of the PDF (checked: country, decision number, dates). Customs instruction dated 14/3/2022 says the PAAF decision applies from its issue date 2021-11-30. No later lift in the customs list to 23/9/2026 (derived 'in force')."
+ },
+ {
+  "id": "T1-003",
+  "topic": "live-animal ban",
+  "issuer": "PAAF (relayed by KGAC customs instruction)",
+  "instrument": "PAAF decision 2079/2021; Customs Instruction 11/2022",
+  "number": "2079/2021",
+  "date_issued": "2021-12-06",
+  "in_force_from": "2021-12-06",
+  "status": "in force",
+  "lifted_or_amended_by": "",
+  "scope": {
+   "countries": [
+    "FR"
+   ],
+   "regions": [],
+   "hs": [
+    "0105",
+    "040711",
+    "040719"
+   ],
+   "goods": "live birds, hatching eggs, day-old chicks (layers and broilers)"
+  },
+  "exceptions": "",
+  "conditions": "",
+  "text_ar": "فرض الحظر المؤقت عن استيراد جميع انواع الطيور الحية وبيض التفريخ والصيصان عمر يوم واحد للدجاج البياض واللاحم من فرنسا وذلك لسبب ظهور مرض انفلونزا الطيور عالي الضراوة",
+  "summary_en": "Temporary ban on live birds, hatching eggs and day-old chicks from FR (HPAI), PAAF decision 2079/2021.",
+  "source_url": "https://www.customs.gov.kw/Content/Files/CustomsAnnouncement/5161973900_pdfFile.pdf",
+  "file": "sources/T1-PAAF-2079-2021.pdf",
+  "grade": "Text",
+  "checked_on": "2026-12-05",
+  "notes": "Arabic copied from the OCR of the PDF (checked: country, decision number, dates). Customs instruction dated 14/3/2022 says the PAAF decision applies from its issue date 2021-12-06. No later lift in the customs list to 23/9/2026 (derived 'in force')."
+ },
+ {
+  "id": "T1-004",
+  "topic": "live-animal ban",
+  "issuer": "PAAF (relayed by KGAC customs instruction)",
+  "instrument": "PAAF decision 2127/2021; Customs Instruction 13/2022",
+  "number": "2127/2021",
+  "date_issued": "2021-12-16",
+  "in_force_from": "2021-12-16",
+  "status": "in force",
+  "lifted_or_amended_by": "",
+  "scope": {
+   "countries": [
+    "BE"
+   ],
+   "regions": [],
+   "hs": [
+    "0105",
+    "040711",
+    "040719"
+   ],
+   "goods": "live birds, hatching eggs, day-old chicks (layers and broilers)"
+  },
+  "exceptions": "",
+  "conditions": "",
+  "text_ar": "فرض الحظر المؤقت عن استيراد جميع انواع الطيور الحية وبيض التفريخ والصيصان عمر يوم واحد للدجاج البياض واللاحم من بلجيكا وذلك لسبب ظهور مرض انفلونزا الطيور عالي الضراوة",
+  "summary_en": "Temporary ban on live birds, hatching eggs and day-old chicks from BE (HPAI), PAAF decision 2127/2021.",
+  "source_url": "https://www.customs.gov.kw/Content/Files/CustomsAnnouncement/1314079500_pdfFile.pdf",
+  "file": "sources/T1-PAAF-2127-2021.pdf",
+  "grade": "Text",
+  "checked_on": "2026-12-05",
+  "notes": "Arabic copied from the OCR of the PDF (checked: country, decision number, dates). Customs instruction dated 14/3/2022 says the PAAF decision applies from its issue date 2021-12-16. No later lift in the customs list to 23/9/2026 (derived 'in force'). Pakistan and Belgium texts say 'شديد الضراوة'."
+ },
+ {
+  "id": "T1-005",
+  "topic": "live-animal ban",
+  "issuer": "PAAF (relayed by KGAC customs instruction)",
+  "instrument": "PAAF decision 2126/2021; Customs Instruction 14/2022",
+  "number": "2126/2021",
+  "date_issued": "2021-12-16",
+  "in_force_from": "2021-12-16",
+  "status": "in force",
+  "lifted_or_amended_by": "",
+  "scope": {
+   "countries": [
+    "PK"
+   ],
+   "regions": [],
+   "hs": [
+    "0105",
+    "040711",
+    "040719"
+   ],
+   "goods": "live birds, hatching eggs, day-old chicks (layers and broilers)"
+  },
+  "exceptions": "",
+  "conditions": "",
+  "text_ar": "فرض الحظر المؤقت عن استيراد جميع انواع الطيور الحية وبيض التفريخ والصيصان عمر يوم واحد للدجاج البياض واللاحم من جمهورية باكستان وذلك لسبب ظهور مرض انفلونزا الطيور عالي الضراوة",
+  "summary_en": "Temporary ban on live birds, hatching eggs and day-old chicks from PK (HPAI), PAAF decision 2126/2021.",
+  "source_url": "https://www.customs.gov.kw/Content/Files/CustomsAnnouncement/1591070900_pdfFile.pdf",
+  "file": "sources/T1-PAAF-2126-2021.pdf",
+  "grade": "Text",
+  "checked_on": "2026-12-05",
+  "notes": "Arabic copied from the OCR of the PDF (checked: country, decision number, dates). Customs instruction dated 14/3/2022 says the PAAF decision applies from its issue date 2021-12-16. No later lift in the customs list to 23/9/2026 (derived 'in force'). Pakistan and Belgium texts say 'شديد الضراوة'."
+ },
+ {
+  "id": "T1-006",
+  "topic": "live-animal ban",
+  "issuer": "PAAF (relayed by KGAC customs instruction)",
+  "instrument": "PAAF decision 2121/2021; Customs Instruction 15/2022",
+  "number": "2121/2021",
+  "date_issued": "2021-12-14",
+  "in_force_from": "2021-12-14",
+  "status": "in force",
+  "lifted_or_amended_by": "",
+  "scope": {
+   "countries": [
+    "BG"
+   ],
+   "regions": [],
+   "hs": [
+    "0105",
+    "040711",
+    "040719"
+   ],
+   "goods": "live birds, hatching eggs, day-old chicks (layers and broilers)"
+  },
+  "exceptions": "",
+  "conditions": "",
+  "text_ar": "فرض الحظر المؤقت عن استيراد جميع انواع الطيور الحية وبيض التفريخ والصيصان عمر يوم واحد للدجاج البياض واللاحم من جمهورية بلغاريا وذلك لسبب ظهور مرض انفلونزا الطيور عالي الضراوة",
+  "summary_en": "Temporary ban on live birds, hatching eggs and day-old chicks from BG (HPAI), PAAF decision 2121/2021.",
+  "source_url": "https://www.customs.gov.kw/Content/Files/CustomsAnnouncement/1210293500_pdfFile.pdf",
+  "file": "sources/T1-PAAF-2121-2021.pdf",
+  "grade": "Text",
+  "checked_on": "2026-12-05",
+  "notes": "Arabic copied from the OCR of the PDF (checked: country, decision number, dates). Customs instruction dated 14/3/2022 says the PAAF decision applies from its issue date 2021-12-14. No later lift in the customs list to 23/9/2026 (derived 'in force')."
+ },
+ {
+  "id": "T1-007",
+  "topic": "live-animal ban",
+  "issuer": "PAAF (relayed by KGAC customs instruction)",
+  "instrument": "PAAF decision 239/2022; Customs Instruction 39/2022",
+  "number": "239/2022",
+  "date_issued": "",
+  "in_force_from": "",
+  "status": "in force",
+  "lifted_or_amended_by": "",
+  "scope": {
+   "countries": [
+    "PH"
+   ],
+   "regions": [],
+   "hs": [
+    "0105",
+    "040711",
+    "040719"
+   ],
+   "goods": "live birds, hatching eggs, day-old chicks (layers and broilers)"
+  },
+  "exceptions": "",
+  "conditions": "",
+  "text_ar": "فرض الحظر المؤقت عن استيراد جميع انواع الطيور الحية وبيض التفريخ والصيصان عمر يوم واحد للدجاج البياض واللاحم من الفلبين وذلك لسبب ظهور مرض انفلونزا الطيور عالي الضراوة H5N1",
+  "summary_en": "Temporary ban on live birds, hatching eggs and day-old chicks from the Philippines (HPAI H5N1).",
+  "source_url": "https://www.customs.gov.kw/Content/Files/CustomsAnnouncement/3677902200_pdfFile.pdf",
+  "file": "sources/T1-PAAF-239-2022.pdf",
+  "grade": "Text",
+  "checked_on": "2026-12-05",
+  "notes": "Read from the page image. Registered at customs 8/3/2022; applies from publication in the Gazette (date not shown). No later lift in the customs list to 23/9/2026."
+ },
+ {
+  "id": "T1-008",
+  "topic": "live-animal lift",
+  "issuer": "PAAF (relayed by KGAC customs instruction)",
+  "instrument": "PAAF decision 240/2022; Customs Instruction 38/2022",
+  "number": "240/2022",
+  "date_issued": "",
+  "in_force_from": "",
+  "status": "in force",
+  "lifted_or_amended_by": "",
+  "scope": {
+   "countries": [
+    "DE"
+   ],
+   "regions": [],
+   "hs": [
+    "0102"
+   ],
+   "goods": "live cattle"
+  },
+  "exceptions": "",
+  "conditions": "consignments subject to the Animal Health Department's veterinary measures",
+  "text_ar": "يرفع الحظر عن استيراد الابقار الحيه من المانيا",
+  "summary_en": "Ban on live cattle from Germany lifted (the 2019 bluetongue ban on live ruminants and camels from Germany, customs circular 9 of 16/1/2019, stays for the other species).",
+  "source_url": "https://www.customs.gov.kw/Content/Files/CustomsAnnouncement/6597750600_pdfFile.pdf",
+  "file": "sources/T1-PAAF-240-2022.pdf",
+  "grade": "Text",
+  "checked_on": "2026-12-05",
+  "notes": "Arabic copied from the OCR of the PDF (checked: country, decision number, dates). Applies from Gazette publication. Lifts cattle only; sheep, goats and camels from Germany remain under circular 9/2019 (list subject line; text not held)."
+ },
+ {
+  "id": "T1-009",
+  "topic": "live-animal lift",
+  "issuer": "PAAF (relayed by KGAC customs instruction)",
+  "instrument": "PAAF decision 1093/2022; Customs Instruction 63/2022 and 86/2022",
+  "number": "1093/2022",
+  "date_issued": "2022-07-20",
+  "in_force_from": "2022-07-20",
+  "status": "in force",
+  "lifted_or_amended_by": "",
+  "scope": {
+   "countries": [
+    "BE"
+   ],
+   "regions": [],
+   "hs": [
+    "0102",
+    "0104",
+    "010613"
+   ],
+   "goods": "live ruminants and camels"
+  },
+  "exceptions": "",
+  "conditions": "veterinary measures set by PAAF's Animal Health Department",
+  "text_ar": "يرفع الحظر عن استيراد الحيوانات الحية من فصيلة المجترات والإبل من بلجيكا الى الكويت وذلك بسبب انتهاء تفشي مرض اللسان الأزرق. تخضع جميع الإرساليات للإجراءات الصحية البيطرية التي تحددها إدارة الصحة الحيوانية بالهيئة",
+  "summary_en": "Ban on live ruminants and camels from Belgium lifted (end of bluetongue); consignments follow PAAF Animal Health Department measures.",
+  "source_url": "https://www.customs.gov.kw/Content/Files/CustomsAnnouncement/4629603000_pdfFile.pdf",
+  "file": "sources/T1-PAAF-1093-2022.pdf",
+  "grade": "Text",
+  "checked_on": "2026-12-05",
+  "notes": "Arabic copied from the OCR of the PDF (checked: country, decision number, dates). Relayed twice: Instruction 63/2022 (1/8/2022, PAAF letter 2022/15417 of 20/7/2022) and Instruction 86/2022 (13/9/2022)."
+ },
+ {
+  "id": "T1-010",
+  "topic": "live-animal lift",
+  "issuer": "PAAF (relayed by KGAC customs instruction)",
+  "instrument": "PAAF decision 1095/2022; Customs Instruction 64/2022 and 85/2022",
+  "number": "1095/2022",
+  "date_issued": "2022-07-20",
+  "in_force_from": "2022-07-20",
+  "status": "in force",
+  "lifted_or_amended_by": "",
+  "scope": {
+   "countries": [
+    "PL"
+   ],
+   "regions": [],
+   "hs": [
+    "0105",
+    "040711",
+    "040719"
+   ],
+   "goods": "live birds, hatching eggs, day-old chicks (layers and broilers)"
+  },
+  "exceptions": "",
+  "conditions": "veterinary measures set by PAAF's Animal Health Department",
+  "text_ar": "يرفع الحظر عن استيراد جميع أنواع الطيور الحية وبيض التفريخ والصيصان عمر يوم واحد للدجاج البياض واللاحم من بولندا. تخضع جميع الإرساليات للإجراءات الصحية البيطرية التي تحددها إدارة الصحة الحيوانية بالهيئة",
+  "summary_en": "Ban on live birds, hatching eggs and day-old chicks from Poland lifted (free of HPAI).",
+  "source_url": "https://www.customs.gov.kw/Content/Files/CustomsAnnouncement/2597886500_pdfFile.pdf",
+  "file": "sources/T1-PAAF-1095-2022.pdf",
+  "grade": "Text",
+  "checked_on": "2026-12-05",
+  "notes": "Arabic copied from the OCR of the PDF (checked: country, decision number, dates). Relayed by Instruction 64/2022 (1/8/2022) and Instruction 85/2022 (13/9/2022). Applies from 20/7/2022."
+ },
+ {
+  "id": "T1-011",
+  "topic": "live-animal lift",
+  "issuer": "PAAF (relayed by KGAC customs instruction)",
+  "instrument": "PAAF decision 1094/2022; Customs Instruction 65/2022 and 88/2022",
+  "number": "1094/2022",
+  "date_issued": "2022-07-20",
+  "in_force_from": "2022-07-20",
+  "status": "in force",
+  "lifted_or_amended_by": "",
+  "scope": {
+   "countries": [
+    "BR"
+   ],
+   "regions": [],
+   "hs": [
+    "0105",
+    "040711",
+    "040719"
+   ],
+   "goods": "live birds, hatching eggs, day-old chicks (layers and broilers)"
+  },
+  "exceptions": "",
+  "conditions": "veterinary measures set by PAAF's Animal Health Department",
+  "text_ar": "السماح باستيراد جميع انواع الطيور الحية من البرازيل وذلك لخلوها من مرض حمى النيل الغربي. تخضع جميع الارساليات للإجراءات الصحية البيطرية التي تحددها ادارة الصحة الحيوانية بالهيئة",
+  "summary_en": "Live birds from Brazil allowed again (free of West Nile fever); ends the 2018 ban (circular 188 of 1/11/2018).",
+  "source_url": "https://www.customs.gov.kw/Content/Files/CustomsAnnouncement/4007825100_pdfFile.pdf",
+  "file": "sources/T1-PAAF-1094-2022.pdf",
+  "grade": "Text",
+  "checked_on": "2026-12-05",
+  "notes": "Arabic copied from the OCR of the PDF (checked: country, decision number, dates). Relayed by Instruction 65/2022 (1/8/2022) and Instruction 88/2022 (13/9/2022). The decision preamble cites Decree-Law 10/1964 and Law 94/1983 establishing PAAF."
+ },
+ {
+  "id": "T1-012",
+  "topic": "live-animal lift",
+  "issuer": "PAAF (relayed by KGAC customs instruction)",
+  "instrument": "PAAF decision 1087/2022; Customs Instruction 67/2022",
+  "number": "1087/2022",
+  "date_issued": "2022-07-19",
+  "in_force_from": "2022-07-19",
+  "status": "in force",
+  "lifted_or_amended_by": "",
+  "scope": {
+   "countries": [
+    "IQ"
+   ],
+   "regions": [],
+   "hs": [
+    "010613"
+   ],
+   "goods": "live camels"
+  },
+  "exceptions": "",
+  "conditions": "veterinary measures set by PAAF's Animal Health Department",
+  "text_ar": "يرفع الحظر عن استيراد الإبل الحية من جمهورية العراق. تخضع جميع الإرساليات للإجراءات الصحية البيطرية التي تحددها إدارة الصحة الحيوانية بالهيئة",
+  "summary_en": "Ban on live camels from Iraq lifted; consignments follow PAAF Animal Health Department measures.",
+  "source_url": "https://www.customs.gov.kw/Content/Files/CustomsAnnouncement/9803830600_pdfFile.pdf",
+  "file": "sources/T1-PAAF-1087-2022.pdf",
+  "grade": "Text",
+  "checked_on": "2026-12-05",
+  "notes": "Read from the page image: deputy director-general decision PAAF 15311 2022 of 19/7/2022 attaching administrative decision 1087/2022. Lifts camels only; the customs prohibited-imports list 3.2 (dated 1/2/2012) item 34 still lists live ruminants and camels from Iraq, so sheep, goats and cattle from Iraq: no lift found."
+ },
+ {
+  "id": "T1-013",
+  "topic": "live-animal lift",
+  "issuer": "PAAF (relayed by KGAC customs instruction)",
+  "instrument": "PAAF decision 1090/2022; Customs Instruction 68/2022",
+  "number": "1090/2022",
+  "date_issued": "2022-07-20",
+  "in_force_from": "2022-07-20",
+  "status": "in force",
+  "lifted_or_amended_by": "",
+  "scope": {
+   "countries": [
+    "BG"
+   ],
+   "regions": [],
+   "hs": [
+    "0102"
+   ],
+   "goods": "live cattle"
+  },
+  "exceptions": "",
+  "conditions": "veterinary measures set by PAAF's Animal Health Department",
+  "text_ar": "يرفع الحظر عن استيراد الأبقار الحية من بلغاريا إلى الكويت وذلك بسبب انتهاء تفشي اللسان الأزرق. تخضع جميع الإرساليات للإجراءات الصحية البيطرية التي تحددها إدارة الصحة الحيوانية بالهيئة",
+  "summary_en": "Ban on live cattle from Bulgaria lifted (end of bluetongue).",
+  "source_url": "https://www.customs.gov.kw/Content/Files/CustomsAnnouncement/7612085500_pdfFile.pdf",
+  "file": "sources/T1-PAAF-1090-2022.pdf",
+  "grade": "Text",
+  "checked_on": "2026-12-05",
+  "notes": "Read from the page image: decision PAAF 15330 2022 of 20/7/2022 attaching administrative decision 1090/2022."
+ },
+ {
+  "id": "T1-014",
+  "topic": "live-animal lift",
+  "issuer": "PAAF (relayed by KGAC customs instruction)",
+  "instrument": "PAAF decision 1217/2022; Customs Instruction 74/2022",
+  "number": "1217/2022",
+  "date_issued": "2022-08-07",
+  "in_force_from": "2022-08-07",
+  "status": "in force",
+  "lifted_or_amended_by": "",
+  "scope": {
+   "countries": [
+    "SK"
+   ],
+   "regions": [],
+   "hs": [
+    "0105",
+    "040711",
+    "040719"
+   ],
+   "goods": "live birds, hatching eggs, day-old chicks (layers and broilers)"
+  },
+  "exceptions": "",
+  "conditions": "veterinary measures set by PAAF's Animal Health Department",
+  "text_ar": "يرفع الحظر عن استيراد جميع أنواع الطيور الحية وبيض التفريخ والصيصان عمر يوم واحد للدجاج البياض واللاحم من جمهورية سلوفاكيا لخلوها من مرض أنفلونزا الطيور عالي الضراوة H5N1",
+  "summary_en": "Ban on live birds, hatching eggs and day-old chicks from Slovakia lifted (free of HPAI H5N1).",
+  "source_url": "https://www.customs.gov.kw/Content/Files/CustomsAnnouncement/9307099900_pdfFile.pdf",
+  "file": "sources/T1-PAAF-1217-2022.pdf",
+  "grade": "Text",
+  "checked_on": "2026-12-05",
+  "notes": "Read from the page image: PAAF decision 1217/2022, registered at customs 9/8/2022; deputy DG decision of 7/8/2022."
+ },
+ {
+  "id": "T1-015",
+  "topic": "live-animal lift",
+  "issuer": "PAAF (relayed by KGAC customs instruction)",
+  "instrument": "PAAF decision 788/2024; Customs Instruction 32/2024",
+  "number": "788/2024",
+  "date_issued": "2024-06-11",
+  "in_force_from": "2024-06-11",
+  "status": "in force",
+  "lifted_or_amended_by": "",
+  "scope": {
+   "countries": [
+    "CZ"
+   ],
+   "regions": [],
+   "hs": [
+    "0105",
+    "040711",
+    "040719"
+   ],
+   "goods": "live birds, hatching eggs, day-old chicks (layers and broilers)"
+  },
+  "exceptions": "",
+  "conditions": "veterinary measures and conditions set by PAAF's Animal Health Department",
+  "text_ar": "يرفع الحظر عن استيراد جميع أنواع الطيور الحية وبيض التفريخ والصيصان عمر يوم واحد للدجاج البياض واللاحم من التشيك بسبب انتهاء تفشي مرض أنفلونزا الطيور عالي الضراوة H5N1. تخضع جميع الإرساليات للإجراءات الصحية البيطرية والشروط التي تحددها إدارة الصحة الحيوانية بالهيئة",
+  "summary_en": "Ban on live birds, hatching eggs and day-old chicks from Czechia lifted (end of HPAI H5N1).",
+  "source_url": "https://www.customs.gov.kw/Content/Files/CustomsAnnouncement/8317039100_pdfFile.pdf",
+  "file": "sources/T1-PAAF-788-2024.pdf",
+  "grade": "Text",
+  "checked_on": "2026-12-05",
+  "notes": "Read from the page image: PAAF decision 788/2024 dated 11/6/2024, registered at customs 20/6/2024. Note: poultry MEAT from Czechia is a separate MOCI ban (Instruction 27/2025, MOCI 969/2025)."
+ },
+ {
+  "id": "T1-016",
+  "topic": "live-animal import procedure",
+  "issuer": "PAAF (relayed by KGAC Circular 76/2022)",
+  "instrument": "PAAF letter 14355 of 22/6/2022; Customs Circular 76/2022",
+  "number": "76/2022",
+  "date_issued": "2022-07-23",
+  "in_force_from": "2022-07-23",
+  "status": "in force",
+  "lifted_or_amended_by": "",
+  "scope": {
+   "countries": [],
+   "regions": [],
+   "hs": [
+    "01"
+   ],
+   "goods": "all live animals"
+  },
+  "exceptions": "",
+  "conditions": "Documents on arrival: import permit; health certificate; medical examination if the permit says so; CITES certificate where applicable; customs declaration, certificate of origin and commercial invoice for commercial imports.",
+  "text_ar": "مطابقة المستندات الواردة مع الارسالية (شهادات صحية - شهادة سايتس للحيوانات التي تخضع لاتفاقية السايتس - بيان جمركي - شهادة منشأ - تصريح استيراد - فاتورة تجارية) على أن تكون الشهادة الصحية مطابقة لشروط دولة الكويت الخاصة بالاستيراد مع التأكد من أن تكون الدولة التي تم الاستيراد خالية من الامراض حسب نشرة منظمة الصحة الحيوانية (OIE)",
+  "summary_en": "Every live-animal consignment is checked against its documents; the exporting country must be disease-free per the WOAH (OIE) bulletin; quarantine and lab sampling where disease is suspected or the area is affected; non-compliant animals are returned or destroyed.",
+  "source_url": "https://www.customs.gov.kw/Content/Files/CustomsAnnouncement/1295519400_pdfFile.pdf",
+  "file": "sources/T1-KGAC-76-2022.pdf",
+  "grade": "Text",
+  "checked_on": "2026-12-05",
+  "notes": "Arabic of step 1 as read in the border-agencies OCR and checked against the page image in Nov 2026; not re-read in full here. Lists the veterinary quarantines: airport, Shuwaikh port, Doha port, Salmi, Nuwaiseeb."
+ },
+ {
+  "id": "T1-017",
+  "topic": "live-animal lift",
+  "issuer": "PAAF (relayed by KGAC; per customs list)",
+  "instrument": "Customs تعاميم 29",
+  "number": "29",
+  "date_issued": "2019-02-20",
+  "in_force_from": "",
+  "status": "amended",
+  "lifted_or_amended_by": "تعاميم 81 of 8/7/2019",
+  "scope": {
+   "countries": [
+    "CD"
+   ],
+   "regions": [],
+   "hs": [],
+   "goods": "live birds/hatching eggs/chicks"
+  },
+  "exceptions": "",
+  "conditions": "",
+  "text_ar": "بشأن رفع الحظر عن استيراد جميع أنواع لحوم الطيور الحية و بيض التفريخ و الصيصان عمر يوم واحد للدجاج البياض و اللاحم من جمهورية الكونغو الديمقراطية و ذلك لخلوها من مرض أنفلونزا الطيور",
+  "summary_en": "Lift on live birds/hatching eggs/chicks from CD (subject line of customs circular 29 of 20/2/2019).",
+  "source_url": "https://www.customs.gov.kw/Content/Files/CustomsAnnouncement/9906669800_pdfFile.pdf",
+  "file": "",
+  "grade": "Body",
+  "checked_on": "2026-12-05",
+  "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it."
+ },
+ {
+  "id": "T1-018",
+  "topic": "live-animal lift",
+  "issuer": "PAAF (relayed by KGAC; per customs list)",
+  "instrument": "Customs تعاميم 81",
+  "number": "81",
+  "date_issued": "2019-07-08",
+  "in_force_from": "",
+  "status": "in force",
+  "lifted_or_amended_by": "",
+  "scope": {
+   "countries": [
+    "CD"
+   ],
+   "regions": [],
+   "hs": [],
+   "goods": "live birds/hatching eggs/chicks"
+  },
+  "exceptions": "",
+  "conditions": "",
+  "text_ar": "تعليمات:بشأن رفع الحظر عن إستيراد جميع أنواع الطيور وبيض التفريخ والصيصان من جمهوريه الكونغو وذلك لخلوها من مرض انفلونزا الطيور",
+  "summary_en": "Lift on live birds/hatching eggs/chicks from CD (subject line of customs circular 81 of 8/7/2019).",
+  "source_url": "https://www.customs.gov.kw/Content/Files/CustomsAnnouncement/6544309500_pdfFile.pdf",
+  "file": "",
+  "grade": "Body",
+  "checked_on": "2026-12-05",
+  "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it."
+ },
+ {
+  "id": "T1-019",
+  "topic": "live-animal lift",
+  "issuer": "PAAF (relayed by KGAC; per customs list)",
+  "instrument": "Customs تعاميم 190",
+  "number": "190",
+  "date_issued": "2018-10-23",
+  "in_force_from": "",
+  "status": "in force",
+  "lifted_or_amended_by": "",
+  "scope": {
+   "countries": [
+    "CH"
+   ],
+   "regions": [],
+   "hs": [],
+   "goods": "live birds/hatching eggs/chicks"
+  },
+  "exceptions": "",
+  "conditions": "",
+  "text_ar": "السماح باستيراد جميع انواع الطيور الحيه و بيض التفريخ و الصيصات عمر يوم واحد للدجاج البياض و اللاحم من سويسرا لخلوها من مرض انفلونزا الطيور",
+  "summary_en": "Lift on live birds/hatching eggs/chicks from CH (subject line of customs circular 190 of 23/10/2018).",
+  "source_url": "https://www.customs.gov.kw/Content/Files/CustomsAnnouncement/8102500_pdfFile.pdf",
+  "file": "",
+  "grade": "Body",
+  "checked_on": "2026-12-05",
+  "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it."
+ },
+ {
+  "id": "T1-020",
+  "topic": "live-animal lift",
+  "issuer": "PAAF (relayed by KGAC; per customs list)",
+  "instrument": "Customs تعاميم 191",
+  "number": "191",
+  "date_issued": "2018-11-01",
+  "in_force_from": "",
+  "status": "in force",
+  "lifted_or_amended_by": "",
+  "scope": {
+   "countries": [
+    "CI"
+   ],
+   "regions": [],
+   "hs": [],
+   "goods": "live birds/hatching eggs/chicks"
+  },
+  "exceptions": "",
+  "conditions": "",
+  "text_ar": "بشأن السماح باستيراد جميع انواع الطيور الحية وبيض التفريخ والصيصان عمر يوم واحد للدجاج البياض واللاحم من جمهورية ساحل العاج وذلك لخلوها من مرض انفلونزا الطيور",
+  "summary_en": "Lift on live birds/hatching eggs/chicks from CI (subject line of customs circular 191 of 1/11/2018).",
+  "source_url": "https://www.customs.gov.kw/Content/Files/CustomsAnnouncement/9278199800_pdfFile.pdf",
+  "file": "",
+  "grade": "Body",
+  "checked_on": "2026-12-05",
+  "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it."
+ },
+ {
+  "id": "T1-021",
+  "topic": "live-animal lift",
+  "issuer": "PAAF (relayed by KGAC; per customs list)",
+  "instrument": "Customs تعاميم 85",
+  "number": "85",
+  "date_issued": "2018-04-29",
+  "in_force_from": "",
+  "status": "in force",
+  "lifted_or_amended_by": "",
+  "scope": {
+   "countries": [
+    "CM"
+   ],
+   "regions": [],
+   "hs": [],
+   "goods": "live birds/hatching eggs/chicks"
+  },
+  "exceptions": "",
+  "conditions": "",
+  "text_ar": "رفع حظر استيراد جميع انواع الطيور الحية وبيض التفريخ والصيصان للدجاج البياض واللاحم من جمهورية الكاميورن لخلوها من مرض انفلونزا الطيور",
+  "summary_en": "Lift on live birds/hatching eggs/chicks from CM (subject line of customs circular 85 of 29/4/2018).",
+  "source_url": "https://www.customs.gov.kw/Content/Files/CustomsAnnouncement/8015594300_pdfFile.pdf",
+  "file": "",
+  "grade": "Body",
+  "checked_on": "2026-12-05",
+  "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it."
+ },
+ {
+  "id": "T1-022",
+  "topic": "live-animal lift",
+  "issuer": "PAAF (relayed by KGAC; per customs list)",
+  "instrument": "Customs تعاميم 30",
+  "number": "30",
+  "date_issued": "2019-02-20",
+  "in_force_from": "",
+  "status": "in force",
+  "lifted_or_amended_by": "",
+  "scope": {
+   "countries": [
+    "DE"
+   ],
+   "regions": [],
+   "hs": [],
+   "goods": "equines"
+  },
+  "exceptions": "",
+  "conditions": "",
+  "text_ar": "بشأن السماح باستيراد جميع أنواع الفصيلة الخيلية من جمهورية ألمانيا و ذلك لخلوها من مرض الرعام glanders",
+  "summary_en": "Lift on equines from DE (subject line of customs circular 30 of 20/2/2019).",
+  "source_url": "https://www.customs.gov.kw/Content/Files/CustomsAnnouncement/9725112800_pdfFile.pdf",
+  "file": "",
+  "grade": "Body",
+  "checked_on": "2026-12-05",
+  "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it."
+ },
+ {
+  "id": "T1-023",
+  "topic": "live-animal ban",
+  "issuer": "PAAF (relayed by KGAC; per customs list)",
+  "instrument": "Customs تعاميم 186",
+  "number": "186",
+  "date_issued": "2018-11-01",
+  "in_force_from": "",
+  "status": "in force",
+  "lifted_or_amended_by": "",
+  "scope": {
+   "countries": [
+    "DE"
+   ],
+   "regions": [],
+   "hs": [],
+   "goods": "live birds/hatching eggs/chicks"
+  },
+  "exceptions": "",
+  "conditions": "",
+  "text_ar": "الحظر المؤقت عن استيراد جميع انواع الطيور الحية من المانيا وذلك بسبب ظهور مرض حمى النيل الغربي wnf",
+  "summary_en": "Ban on live birds/hatching eggs/chicks from DE (subject line of customs circular 186 of 1/11/2018).",
+  "source_url": "https://www.customs.gov.kw/Content/Files/CustomsAnnouncement/9049292500_pdfFile.pdf",
+  "file": "",
+  "grade": "Body",
+  "checked_on": "2026-12-05",
+  "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it."
+ },
+ {
+  "id": "T1-024",
+  "topic": "live-animal ban",
+  "issuer": "PAAF (relayed by KGAC; per customs list)",
+  "instrument": "Customs تعاميم 9",
+  "number": "9",
+  "date_issued": "2019-01-16",
+  "in_force_from": "",
+  "status": "in force",
+  "lifted_or_amended_by": "",
+  "scope": {
+   "countries": [
+    "DE"
+   ],
+   "regions": [],
+   "hs": [],
+   "goods": "live ruminants (and camels where named)"
+  },
+  "exceptions": "",
+  "conditions": "",
+  "text_ar": "بشأن الحظر المؤقت لاستيراد جميع أنواع الحيوانات الحية من فصيلة المجترات و الأبل من المانيا و ذلك لسبب ظهور مرض اللسان الازرق BLUETONGUE",
+  "summary_en": "Ban on live ruminants (and camels where named) from DE (subject line of customs circular 9 of 16/1/2019).",
+  "source_url": "https://www.customs.gov.kw/Content/Files/CustomsAnnouncement/4036266000_pdfFile.pdf",
+  "file": "",
+  "grade": "Body",
+  "checked_on": "2026-12-05",
+  "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it."
+ },
+ {
+  "id": "T1-025",
+  "topic": "live-animal ban",
+  "issuer": "PAAF (relayed by KGAC; per customs list)",
+  "instrument": "Customs تعاميم 80",
+  "number": "80",
+  "date_issued": "2018-04-29",
+  "in_force_from": "",
+  "status": "lifted",
+  "lifted_or_amended_by": "تعاميم 23 of 3/2/2019",
+  "scope": {
+   "countries": [
+    "DK"
+   ],
+   "regions": [],
+   "hs": [],
+   "goods": "live birds/hatching eggs/chicks"
+  },
+  "exceptions": "",
+  "conditions": "",
+  "text_ar": "بشأن حظر استيراد جميع انواع الطيور الحية وبيض التفريخ والصيصان للدجاج البياض والاحم من مملكة الدنمارك لظهور مرض انفلونزا الطيور",
+  "summary_en": "Ban on live birds/hatching eggs/chicks from DK (subject line of customs circular 80 of 29/4/2018).",
+  "source_url": "https://www.customs.gov.kw/Content/Files/CustomsAnnouncement/8912607000_pdfFile.pdf",
+  "file": "",
+  "grade": "Body",
+  "checked_on": "2026-12-05",
+  "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it."
+ },
+ {
+  "id": "T1-026",
+  "topic": "live-animal lift",
+  "issuer": "PAAF (relayed by KGAC; per customs list)",
+  "instrument": "Customs تعاميم 23",
+  "number": "23",
+  "date_issued": "2019-02-03",
+  "in_force_from": "",
+  "status": "amended",
+  "lifted_or_amended_by": "تعاميم 44 of 20/3/2019",
+  "scope": {
+   "countries": [
+    "DK"
+   ],
+   "regions": [],
+   "hs": [],
+   "goods": "live birds/hatching eggs/chicks"
+  },
+  "exceptions": "",
+  "conditions": "",
+  "text_ar": "بشأن السماح باستيراد جميع أنواع الطيور الحية و بيض التفريخ و الصيصان عمر يوم واحد للدجاج البياض و اللاحم من الدنمارك و ذلك لخلوها من مرض أنفلونزا الطيور",
+  "summary_en": "Lift on live birds/hatching eggs/chicks from DK (subject line of customs circular 23 of 3/2/2019).",
+  "source_url": "https://www.customs.gov.kw/Content/Files/CustomsAnnouncement/2370909200_pdfFile.pdf",
+  "file": "",
+  "grade": "Body",
+  "checked_on": "2026-12-05",
+  "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it."
+ },
+ {
+  "id": "T1-027",
+  "topic": "live-animal ban",
+  "issuer": "PAAF (relayed by KGAC; per customs list)",
+  "instrument": "Customs تعاميم 44",
+  "number": "44",
+  "date_issued": "2019-03-20",
+  "in_force_from": "",
+  "status": "lifted",
+  "lifted_or_amended_by": "تعاميم 87 of 29/6/2020",
+  "scope": {
+   "countries": [
+    "DK"
+   ],
+   "regions": [],
+   "hs": [],
+   "goods": "live birds/hatching eggs/chicks"
+  },
+  "exceptions": "",
+  "conditions": "",
+  "text_ar": "الحظر المؤقت عن استيراد جميع أنواع الطيور الحية و بيض التفريخ و الصيصان عمر يوم واحد للدجاج و البياض و اللاحم من الدنمارك و ذلك بسبب ظهور مرض انفلونزا الطيور",
+  "summary_en": "Ban on live birds/hatching eggs/chicks from DK (subject line of customs circular 44 of 20/3/2019).",
+  "source_url": "https://www.customs.gov.kw/Content/Files/CustomsAnnouncement/9581434100_pdfFile.pdf",
+  "file": "",
+  "grade": "Body",
+  "checked_on": "2026-12-05",
+  "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it."
+ },
+ {
+  "id": "T1-028",
+  "topic": "live-animal lift",
+  "issuer": "PAAF (relayed by KGAC; per customs list)",
+  "instrument": "Customs تعاميم 87",
+  "number": "87",
+  "date_issued": "2020-06-29",
+  "in_force_from": "",
+  "status": "in force",
+  "lifted_or_amended_by": "",
+  "scope": {
+   "countries": [
+    "DK"
+   ],
+   "regions": [],
+   "hs": [],
+   "goods": "live birds/hatching eggs/chicks"
+  },
+  "exceptions": "",
+  "conditions": "",
+  "text_ar": "السماح باستيراد جميع أنواع الطيور الحية وبيض التفريخ والصيصان عمر يوم واحد للدجاج البياض واللحم من مملكة الدنمارك الى دولة الكويت لسبب خلوها من مرض انفلونزا الطيور قليل الضراوة (H5N1)",
+  "summary_en": "Lift on live birds/hatching eggs/chicks from DK (subject line of customs circular 87 of 29/6/2020).",
+  "source_url": "https://www.customs.gov.kw/Content/Files/CustomsAnnouncement/6415233100_pdfFile.pdf",
+  "file": "",
+  "grade": "Body",
+  "checked_on": "2026-12-05",
+  "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it."
+ },
+ {
+  "id": "T1-029",
+  "topic": "live-animal ban",
+  "issuer": "PAAF (relayed by KGAC; per customs list)",
+  "instrument": "Customs تعاميم 60",
+  "number": "60",
+  "date_issued": "2021-06-07",
+  "in_force_from": "",
+  "status": "in force",
+  "lifted_or_amended_by": "",
+  "scope": {
+   "countries": [
+    "DZ"
+   ],
+   "regions": [],
+   "hs": [],
+   "goods": "live birds/hatching eggs/chicks"
+  },
+  "exceptions": "",
+  "conditions": "",
+  "text_ar": "تعليمات بشأن فرض الحظر المؤقت عن استيراد جميع انواع الطيور الحية وبيض التفريخ والصيصان عمر يوم واحد للدجاج البياض واللاحم من جمهورية الجزائر بسبب انفلونزا الطيور",
+  "summary_en": "Ban on live birds/hatching eggs/chicks from DZ (subject line of customs circular 60 of 7/6/2021).",
+  "source_url": "https://www.customs.gov.kw/Content/Files/CustomsAnnouncement/1914766300_pdfFile.pdf",
+  "file": "",
+  "grade": "Body",
+  "checked_on": "2026-12-05",
+  "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it."
+ },
+ {
+  "id": "T1-030",
+  "topic": "live-animal lift",
+  "issuer": "PAAF (relayed by KGAC; per customs list)",
+  "instrument": "Customs تعاميم 185",
+  "number": "185",
+  "date_issued": "2018-11-01",
+  "in_force_from": "",
+  "status": "in force",
+  "lifted_or_amended_by": "",
+  "scope": {
+   "countries": [
+    "ER"
+   ],
+   "regions": [],
+   "hs": [],
+   "goods": "live camels"
+  },
+  "exceptions": "",
+  "conditions": "",
+  "text_ar": "السماح بإستيراد الابل من ارتيريا وذلك لخلوها من مخاطر امراض الابل",
+  "summary_en": "Lift on live camels from ER (subject line of customs circular 185 of 1/11/2018).",
+  "source_url": "https://www.customs.gov.kw/Content/Files/CustomsAnnouncement/5497450500_pdfFile.pdf",
+  "file": "",
+  "grade": "Body",
+  "checked_on": "2026-12-05",
+  "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it."
+ },
+ {
+  "id": "T1-031",
+  "topic": "live-animal lift",
+  "issuer": "PAAF (relayed by KGAC; per customs list)",
+  "instrument": "Customs تعاميم 89",
+  "number": "89",
+  "date_issued": "2020-06-29",
+  "in_force_from": "",
+  "status": "in force",
+  "lifted_or_amended_by": "",
+  "scope": {
+   "countries": [
+    "ES"
+   ],
+   "regions": [],
+   "hs": [],
+   "goods": "live birds/hatching eggs/chicks"
+  },
+  "exceptions": "",
+  "conditions": "",
+  "text_ar": "السماح باستيراد جميع الطيور الحية من مملكة أسبانيا زذلك لسبب خلوها من مرض حمى النيل الغربي",
+  "summary_en": "Lift on live birds/hatching eggs/chicks from ES (subject line of customs circular 89 of 29/6/2020).",
+  "source_url": "https://www.customs.gov.kw/Content/Files/CustomsAnnouncement/8559314700_pdfFile.pdf",
+  "file": "",
+  "grade": "Body",
+  "checked_on": "2026-12-05",
+  "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it."
+ },
+ {
+  "id": "T1-032",
+  "topic": "live-animal lift",
+  "issuer": "PAAF (relayed by KGAC; per customs list)",
+  "instrument": "Customs تعليمات 88",
+  "number": "88",
+  "date_issued": "2007-11-24",
+  "in_force_from": "",
+  "status": "in force",
+  "lifted_or_amended_by": "",
+  "scope": {
+   "countries": [
+    "ET"
+   ],
+   "regions": [],
+   "hs": [],
+   "goods": "live ruminants (and camels where named)"
+  },
+  "exceptions": "",
+  "conditions": "",
+  "text_ar": "رفع الحظر عن استيراد الحيوانات من فصيلة المجترات من الدول - أثيوبيا و السودان و أوغندا",
+  "summary_en": "Lift on live ruminants (and camels where named) from ET (subject line of customs instruction 88 of 24/11/2007).",
+  "source_url": "https://www.customs.gov.kw/CustomAnnouncement",
+  "file": "",
+  "grade": "Body",
+  "checked_on": "2026-12-05",
+  "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it."
+ },
+ {
+  "id": "T1-033",
+  "topic": "live-animal ban",
+  "issuer": "PAAF (relayed by KGAC; per customs list)",
+  "instrument": "Customs تعاميم 59",
+  "number": "59",
+  "date_issued": "2021-06-07",
+  "in_force_from": "",
+  "status": "in force",
+  "lifted_or_amended_by": "",
+  "scope": {
+   "countries": [
+    "FI"
+   ],
+   "regions": [],
+   "hs": [],
+   "goods": "live birds/hatching eggs/chicks"
+  },
+  "exceptions": "",
+  "conditions": "",
+  "text_ar": "تعليمات بشأن فرض الحظر المؤقت عن استيراد جميع انواع الطيور الحية وبيض التفريخ والصيصان عمر يوم واحد للدجاج البياض واللاحم من جمهورية فنلندا بسبب انفلونزا الطيور",
+  "summary_en": "Ban on live birds/hatching eggs/chicks from FI (subject line of customs circular 59 of 7/6/2021).",
+  "source_url": "https://www.customs.gov.kw/Content/Files/CustomsAnnouncement/1907991700_pdfFile.pdf",
+  "file": "",
+  "grade": "Body",
+  "checked_on": "2026-12-05",
+  "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it."
+ },
+ {
+  "id": "T1-034",
+  "topic": "live-animal lift",
+  "issuer": "PAAF (relayed by KGAC; per customs list)",
+  "instrument": "Customs تعاميم 192",
+  "number": "192",
+  "date_issued": "2018-11-01",
+  "in_force_from": "",
+  "status": "amended",
+  "lifted_or_amended_by": "تعاميم 90 of 5/7/2020",
+  "scope": {
+   "countries": [
+    "GB"
+   ],
+   "regions": [],
+   "hs": [],
+   "goods": "live birds/hatching eggs/chicks"
+  },
+  "exceptions": "",
+  "conditions": "",
+  "text_ar": "بشأن السماح باستيراد جميع الطيور الحية وبيض التفريخ والصيصان عمر يوم واحد للدجاج البياض واللاحم من المملكة المتحدة وذلك لخلوها من مرض انفلونزا الطيور",
+  "summary_en": "Lift on live birds/hatching eggs/chicks from GB (subject line of customs circular 192 of 1/11/2018).",
+  "source_url": "https://www.customs.gov.kw/Content/Files/CustomsAnnouncement/6151151900_pdfFile.pdf",
+  "file": "",
+  "grade": "Body",
+  "checked_on": "2026-12-05",
+  "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it."
+ },
+ {
+  "id": "T1-035",
+  "topic": "live-animal lift",
+  "issuer": "PAAF (relayed by KGAC; per customs list)",
+  "instrument": "Customs تعاميم 90",
+  "number": "90",
+  "date_issued": "2020-07-05",
+  "in_force_from": "",
+  "status": "in force",
+  "lifted_or_amended_by": "",
+  "scope": {
+   "countries": [
+    "GB"
+   ],
+   "regions": [],
+   "hs": [],
+   "goods": "live birds/hatching eggs/chicks"
+  },
+  "exceptions": "",
+  "conditions": "",
+  "text_ar": "السماح باستيراد جميع أنواع الطيور الحية وبيض التفريخ والصيصان عمر يوم واحد للدجاج البياض واللحم من المملكة المتحدة الى دولة الكويت لسبب خلوها من مرض انفلونزا الطيور قليل الضراوة (H5N3)",
+  "summary_en": "Lift on live birds/hatching eggs/chicks from GB (subject line of customs circular 90 of 5/7/2020).",
+  "source_url": "https://www.customs.gov.kw/Content/Files/CustomsAnnouncement/547354500_pdfFile.pdf",
+  "file": "",
+  "grade": "Body",
+  "checked_on": "2026-12-05",
+  "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it."
+ },
+ {
+  "id": "T1-036",
+  "topic": "live-animal lift",
+  "issuer": "PAAF (relayed by KGAC; per customs list)",
+  "instrument": "Customs تعاميم 84",
+  "number": "84",
+  "date_issued": "2019-07-08",
+  "in_force_from": "",
+  "status": "in force",
+  "lifted_or_amended_by": "",
+  "scope": {
+   "countries": [
+    "GH"
+   ],
+   "regions": [],
+   "hs": [],
+   "goods": "live birds/hatching eggs/chicks"
+  },
+  "exceptions": "",
+  "conditions": "",
+  "text_ar": "تعليمات:بشأن رفع الحظر عن إستيراد جميع أنواع الطيور الحيه وبيض التفريخ والصيصان عمر يوم واحد للدجاج البياض واللاحم من جمهوريه غانا وذلك لخلوها من مرض انفلونزا الطيور",
+  "summary_en": "Lift on live birds/hatching eggs/chicks from GH (subject line of customs circular 84 of 8/7/2019).",
+  "source_url": "https://www.customs.gov.kw/Content/Files/CustomsAnnouncement/1455518700_pdfFile.pdf",
+  "file": "",
+  "grade": "Body",
+  "checked_on": "2026-12-05",
+  "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it."
+ },
+ {
+  "id": "T1-037",
+  "topic": "live-animal ban",
+  "issuer": "PAAF (relayed by KGAC; per customs list)",
+  "instrument": "Customs تعاميم 52",
+  "number": "52",
+  "date_issued": "2021-05-25",
+  "in_force_from": "",
+  "status": "in force",
+  "lifted_or_amended_by": "",
+  "scope": {
+   "countries": [
+    "HU"
+   ],
+   "regions": [],
+   "hs": [],
+   "goods": "live ruminants (and camels where named)"
+  },
+  "exceptions": "",
+  "conditions": "",
+  "text_ar": "تعليمات بشأن حظر استيراد جميع انواع المجترات بكافة انواعها من جمهورية المجرية هنغاريا",
+  "summary_en": "Ban on live ruminants (and camels where named) from HU (subject line of customs circular 52 of 25/5/2021).",
+  "source_url": "https://www.customs.gov.kw/Content/Files/CustomsAnnouncement/6136273400_pdfFile.pdf",
+  "file": "",
+  "grade": "Body",
+  "checked_on": "2026-12-05",
+  "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it."
+ },
+ {
+  "id": "T1-038",
+  "topic": "live-animal lift",
+  "issuer": "PAAF (relayed by KGAC; per customs list)",
+  "instrument": "Customs تعاميم 75",
+  "number": "75",
+  "date_issued": "2019-06-24",
+  "in_force_from": "",
+  "status": "in force",
+  "lifted_or_amended_by": "",
+  "scope": {
+   "countries": [
+    "IE"
+   ],
+   "regions": [],
+   "hs": [],
+   "goods": "live birds/hatching eggs/chicks"
+  },
+  "exceptions": "",
+  "conditions": "",
+  "text_ar": "بشأن رفع الحظر عن ستيراد جميع أنواع الطيور الحية وبيض التفريخ والصيصان عمر يوم واحد للدجاج البياض والاحم من جمهورية ايرلندا وذلك لخلوها من مرض أنفلونزا الطيور",
+  "summary_en": "Lift on live birds/hatching eggs/chicks from IE (subject line of customs circular 75 of 24/6/2019).",
+  "source_url": "https://www.customs.gov.kw/Content/Files/CustomsAnnouncement/280727200_pdfFile.pdf",
+  "file": "",
+  "grade": "Body",
+  "checked_on": "2026-12-05",
+  "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it."
+ },
+ {
+  "id": "T1-039",
+  "topic": "live-animal lift",
+  "issuer": "PAAF (relayed by KGAC; per customs list)",
+  "instrument": "Customs تعليمات 115",
+  "number": "115",
+  "date_issued": "2006-09-19",
+  "in_force_from": "",
+  "status": "amended",
+  "lifted_or_amended_by": "تعاميم 169 of 23/9/2018",
+  "scope": {
+   "countries": [
+    "IN"
+   ],
+   "regions": [],
+   "hs": [],
+   "goods": "live birds/hatching eggs/chicks"
+  },
+  "exceptions": "",
+  "conditions": "",
+  "text_ar": "رفع الحظر عن استيراد الصيصان عمر يوم واحد للاحم و البياض و البيض المخصب من دولة الهند",
+  "summary_en": "Lift on live birds/hatching eggs/chicks from IN (subject line of customs instruction 115 of 19/9/2006).",
+  "source_url": "https://www.customs.gov.kw/CustomAnnouncement",
+  "file": "",
+  "grade": "Body",
+  "checked_on": "2026-12-05",
+  "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it."
+ },
+ {
+  "id": "T1-040",
+  "topic": "live-animal lift",
+  "issuer": "PAAF (relayed by KGAC; per customs list)",
+  "instrument": "Customs تعاميم 169",
+  "number": "169",
+  "date_issued": "2018-09-23",
+  "in_force_from": "",
+  "status": "amended",
+  "lifted_or_amended_by": "تعاميم 22 of 3/2/2019",
+  "scope": {
+   "countries": [
+    "IN"
+   ],
+   "regions": [],
+   "hs": [],
+   "goods": "live birds/hatching eggs/chicks"
+  },
+  "exceptions": "",
+  "conditions": "",
+  "text_ar": "بشأن السماح باستيراد جميع أنواع الطيور الحية و بيض التفريخ و الصيصان عمر يوم واحد للدجاج البياض و اللاحم من الهند و ذلك لخلوها من مرض انفلونزا الطيور",
+  "summary_en": "Lift on live birds/hatching eggs/chicks from IN (subject line of customs circular 169 of 23/9/2018).",
+  "source_url": "https://www.customs.gov.kw/Content/Files/CustomsAnnouncement/2099744100_pdfFile.pdf",
+  "file": "",
+  "grade": "Body",
+  "checked_on": "2026-12-05",
+  "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it."
+ },
+ {
+  "id": "T1-041",
+  "topic": "live-animal ban",
+  "issuer": "PAAF (relayed by KGAC; per customs list)",
+  "instrument": "Customs تعاميم 22",
+  "number": "22",
+  "date_issued": "2019-02-03",
+  "in_force_from": "",
+  "status": "in force",
+  "lifted_or_amended_by": "",
+  "scope": {
+   "countries": [
+    "IN"
+   ],
+   "regions": [],
+   "hs": [],
+   "goods": "live birds/hatching eggs/chicks"
+  },
+  "exceptions": "",
+  "conditions": "",
+  "text_ar": "بشأن فرض الحظر عن استيراد جميع أنواع الطيور الحية و بيض التفريخ و الصيصان عمر يوم واحد للدجاج البياض و اللاحم من جمهورية الهند ( بإستثناء فينكيز في مدينة بونا ) و ذلك لسبب ظهور مرض أنفلونزا الطيور",
+  "summary_en": "Ban on live birds/hatching eggs/chicks from IN (subject line of customs circular 22 of 3/2/2019).",
+  "source_url": "https://www.customs.gov.kw/Content/Files/CustomsAnnouncement/7796989800_pdfFile.pdf",
+  "file": "",
+  "grade": "Body",
+  "checked_on": "2026-12-05",
+  "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it."
+ },
+ {
+  "id": "T1-042",
+  "topic": "live-animal ban",
+  "issuer": "PAAF (relayed by KGAC; per customs list)",
+  "instrument": "Customs تعاميم 108",
+  "number": "108",
+  "date_issued": "2018-06-26",
+  "in_force_from": "",
+  "status": "amended",
+  "lifted_or_amended_by": "تعاميم 217 of 30/12/2018",
+  "scope": {
+   "countries": [
+    "IR"
+   ],
+   "regions": [],
+   "hs": [],
+   "goods": "live birds/hatching eggs/chicks"
+  },
+  "exceptions": "",
+  "conditions": "",
+  "text_ar": "حظر استيراد جميع انواع الطيور الحية وبيض التفريخ والصيصان لدجاج البياض ولاحم من جمهورية الاسلامية الايرانية بسبب ظهور مرض انفلونزا الطيور",
+  "summary_en": "Ban on live birds/hatching eggs/chicks from IR (subject line of customs circular 108 of 26/6/2018).",
+  "source_url": "https://www.customs.gov.kw/Content/Files/CustomsAnnouncement/2818584400_pdfFile.pdf",
+  "file": "",
+  "grade": "Body",
+  "checked_on": "2026-12-05",
+  "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it."
+ },
+ {
+  "id": "T1-043",
+  "topic": "live-animal ban",
+  "issuer": "PAAF (relayed by KGAC; per customs list)",
+  "instrument": "Customs تعاميم 217",
+  "number": "217",
+  "date_issued": "2018-12-30",
+  "in_force_from": "",
+  "status": "in force",
+  "lifted_or_amended_by": "",
+  "scope": {
+   "countries": [
+    "IR"
+   ],
+   "regions": [],
+   "hs": [],
+   "goods": "live birds/hatching eggs/chicks"
+  },
+  "exceptions": "",
+  "conditions": "",
+  "text_ar": "فرض الحظر المؤقت عن استيراد جميع أنواع الطيور الحية و بيض التفريخ و الصيصان عمر يوم ةاحد للدجاج البياض و اللاحم من جمهورية إيران و ذلك لسبب ظهور مرض أنفلونزا الطيور",
+  "summary_en": "Ban on live birds/hatching eggs/chicks from IR (subject line of customs circular 217 of 30/12/2018).",
+  "source_url": "https://www.customs.gov.kw/Content/Files/CustomsAnnouncement/5510886000_pdfFile.pdf",
+  "file": "",
+  "grade": "Body",
+  "checked_on": "2026-12-05",
+  "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it."
+ },
+ {
+  "id": "T1-044",
+  "topic": "live-animal lift",
+  "issuer": "PAAF (relayed by KGAC; per customs list)",
+  "instrument": "Customs تعاميم 87",
+  "number": "87",
+  "date_issued": "2018-04-29",
+  "in_force_from": "",
+  "status": "in force",
+  "lifted_or_amended_by": "",
+  "scope": {
+   "countries": [
+    "LT"
+   ],
+   "regions": [],
+   "hs": [],
+   "goods": "live birds/hatching eggs/chicks"
+  },
+  "exceptions": "",
+  "conditions": "",
+  "text_ar": "رفع الحظر المؤقت عن استيراد جميع انواع الطيور الحية وبيض التفريخ والصيصان للدجاج البياض واللاحم من جمهورية ليتوانيا",
+  "summary_en": "Lift on live birds/hatching eggs/chicks from LT (subject line of customs circular 87 of 29/4/2018).",
+  "source_url": "https://www.customs.gov.kw/Content/Files/CustomsAnnouncement/2650262700_pdfFile.pdf",
+  "file": "",
+  "grade": "Body",
+  "checked_on": "2026-12-05",
+  "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it."
+ },
+ {
+  "id": "T1-045",
+  "topic": "live-animal ban",
+  "issuer": "PAAF (relayed by KGAC; per customs list)",
+  "instrument": "Customs تعاميم 100",
+  "number": "100",
+  "date_issued": "2020-07-19",
+  "in_force_from": "",
+  "status": "in force",
+  "lifted_or_amended_by": "",
+  "scope": {
+   "countries": [
+    "LY"
+   ],
+   "regions": [],
+   "hs": [],
+   "goods": "live ruminants (and camels where named)"
+  },
+  "exceptions": "",
+  "conditions": "",
+  "text_ar": "فرض الحظر المؤقت عن استيراد جميع أنواع المجترات الحية ما عدا الإبل من ليبا وذلك بسبب ظهور مرض الحمى القلاعية (FMD)",
+  "summary_en": "Ban on live ruminants (and camels where named) from LY (subject line of customs circular 100 of 19/7/2020).",
+  "source_url": "https://www.customs.gov.kw/Content/Files/CustomsAnnouncement/8954209400_pdfFile.pdf",
+  "file": "",
+  "grade": "Body",
+  "checked_on": "2026-12-05",
+  "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it."
+ },
+ {
+  "id": "T1-046",
+  "topic": "live-animal ban",
+  "issuer": "PAAF (relayed by KGAC; per customs list)",
+  "instrument": "Customs تعاميم 101",
+  "number": "101",
+  "date_issued": "2020-07-19",
+  "in_force_from": "",
+  "status": "in force",
+  "lifted_or_amended_by": "",
+  "scope": {
+   "countries": [
+    "LY"
+   ],
+   "regions": [],
+   "hs": [],
+   "goods": "live ruminants (and camels where named)"
+  },
+  "exceptions": "",
+  "conditions": "",
+  "text_ar": "فرض الحظر المؤقت عن استيراد جميع أنواع المجترات الحية ما عدا الإبل من ليبا وذلك بسبب ظهور مرض الحمى الوادي المتصدع (RVF)",
+  "summary_en": "Ban on live ruminants (and camels where named) from LY (subject line of customs circular 101 of 19/7/2020).",
+  "source_url": "https://www.customs.gov.kw/Content/Files/CustomsAnnouncement/9591534200_pdfFile.pdf",
+  "file": "",
+  "grade": "Body",
+  "checked_on": "2026-12-05",
+  "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it."
+ },
+ {
+  "id": "T1-047",
+  "topic": "live-animal lift",
+  "issuer": "PAAF (relayed by KGAC; per customs list)",
+  "instrument": "Customs تعاميم 7",
+  "number": "7",
+  "date_issued": "2020-02-02",
+  "in_force_from": "",
+  "status": "in force",
+  "lifted_or_amended_by": "",
+  "scope": {
+   "countries": [
+    "MA"
+   ],
+   "regions": [],
+   "hs": [],
+   "goods": "live ruminants (and camels where named)"
+  },
+  "exceptions": "",
+  "conditions": "",
+  "text_ar": "بشأن السماح باستيراد جميع أنواع الحيوانات الحية من فصيلة المجترات من المغرب",
+  "summary_en": "Lift on live ruminants (and camels where named) from MA (subject line of customs circular 7 of 2/2/2020).",
+  "source_url": "https://www.customs.gov.kw/Content/Files/CustomsAnnouncement/7993107000_pdfFile.pdf",
+  "file": "",
+  "grade": "Body",
+  "checked_on": "2026-12-05",
+  "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it."
+ },
+ {
+  "id": "T1-048",
+  "topic": "live-animal lift",
+  "issuer": "PAAF (relayed by KGAC; per customs list)",
+  "instrument": "Customs تعاميم 81",
+  "number": "81",
+  "date_issued": "2018-04-29",
+  "in_force_from": "",
+  "status": "amended",
+  "lifted_or_amended_by": "تعاميم 106 of 13/6/2018",
+  "scope": {
+   "countries": [
+    "ME"
+   ],
+   "regions": [],
+   "hs": [],
+   "goods": "live birds/hatching eggs/chicks"
+  },
+  "exceptions": "",
+  "conditions": "",
+  "text_ar": "رفع حظر عن استيراد انواع الطيور الحية وبيض التفريخ والصيصان للدجاج البياض واللاحم من دولة مونتينيغر لخلوها من مرض انفلونزا الطيور",
+  "summary_en": "Lift on live birds/hatching eggs/chicks from ME (subject line of customs circular 81 of 29/4/2018).",
+  "source_url": "https://www.customs.gov.kw/Content/Files/CustomsAnnouncement/372775100_pdfFile.pdf",
+  "file": "",
+  "grade": "Body",
+  "checked_on": "2026-12-05",
+  "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it."
+ },
+ {
+  "id": "T1-049",
+  "topic": "live-animal lift",
+  "issuer": "PAAF (relayed by KGAC; per customs list)",
+  "instrument": "Customs تعاميم 106",
+  "number": "106",
+  "date_issued": "2018-06-13",
+  "in_force_from": "",
+  "status": "in force",
+  "lifted_or_amended_by": "",
+  "scope": {
+   "countries": [
+    "ME"
+   ],
+   "regions": [],
+   "hs": [],
+   "goods": "live birds/hatching eggs/chicks"
+  },
+  "exceptions": "",
+  "conditions": "",
+  "text_ar": "السماح باستيراد جميع أنواع الطيور الحية وبيض التفريخ و الصيصان عمر يوم واحد للدجاج البياض واللاحم من مونتينيغر و ذلك لخوها من مرض أنفلونزا الطيور",
+  "summary_en": "Lift on live birds/hatching eggs/chicks from ME (subject line of customs circular 106 of 13/6/2018).",
+  "source_url": "https://www.customs.gov.kw/Content/Files/CustomsAnnouncement/6603723100_pdfFile.pdf",
+  "file": "",
+  "grade": "Body",
+  "checked_on": "2026-12-05",
+  "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it."
+ },
+ {
+  "id": "T1-050",
+  "topic": "live-animal ban",
+  "issuer": "PAAF (relayed by KGAC; per customs list)",
+  "instrument": "Customs تعاميم 53",
+  "number": "53",
+  "date_issued": "2021-05-25",
+  "in_force_from": "",
+  "status": "in force",
+  "lifted_or_amended_by": "",
+  "scope": {
+   "countries": [
+    "ML"
+   ],
+   "regions": [],
+   "hs": [],
+   "goods": "live ruminants (and camels where named)"
+  },
+  "exceptions": "",
+  "conditions": "",
+  "text_ar": "تعليمات بشأن حظر استيراد جميع انواع المجترات بكافة انواعها من جمهورية مالي",
+  "summary_en": "Ban on live ruminants (and camels where named) from ML (subject line of customs circular 53 of 25/5/2021).",
+  "source_url": "https://www.customs.gov.kw/Content/Files/CustomsAnnouncement/9063257600_pdfFile.pdf",
+  "file": "",
+  "grade": "Body",
+  "checked_on": "2026-12-05",
+  "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it."
+ },
+ {
+  "id": "T1-051",
+  "topic": "live-animal ban",
+  "issuer": "PAAF (relayed by KGAC; per customs list)",
+  "instrument": "Customs تعاميم 83",
+  "number": "83",
+  "date_issued": "2018-04-29",
+  "in_force_from": "",
+  "status": "in force",
+  "lifted_or_amended_by": "",
+  "scope": {
+   "countries": [
+    "MX"
+   ],
+   "regions": [],
+   "hs": [],
+   "goods": "live birds/hatching eggs/chicks"
+  },
+  "exceptions": "",
+  "conditions": "",
+  "text_ar": "بشان حظر استيراد جميع انواع الطيور الحية وبيض التفريخ والصيصان للدجاج البياض والاحم من دولة المكسيك لظهور مرض انفلونزا الطيور",
+  "summary_en": "Ban on live birds/hatching eggs/chicks from MX (subject line of customs circular 83 of 29/4/2018).",
+  "source_url": "https://www.customs.gov.kw/Content/Files/CustomsAnnouncement/1761138500_pdfFile.pdf",
+  "file": "",
+  "grade": "Body",
+  "checked_on": "2026-12-05",
+  "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it."
+ },
+ {
+  "id": "T1-052",
+  "topic": "live-animal lift",
+  "issuer": "PAAF (relayed by KGAC; per customs list)",
+  "instrument": "Customs تعاميم 170",
+  "number": "170",
+  "date_issued": "2018-09-23",
+  "in_force_from": "",
+  "status": "in force",
+  "lifted_or_amended_by": "",
+  "scope": {
+   "countries": [
+    "NL"
+   ],
+   "regions": [],
+   "hs": [],
+   "goods": "live birds/hatching eggs/chicks"
+  },
+  "exceptions": "",
+  "conditions": "",
+  "text_ar": "بشأن السماح باستيراد جميع أنواع الطيور الحية و بيض التفريخ و الصيصان عمر يوم واحد للدجاج البياض و اللاحم من هولندا و ذلك لخلوها من مرض انفلونزا الطيور",
+  "summary_en": "Lift on live birds/hatching eggs/chicks from NL (subject line of customs circular 170 of 23/9/2018).",
+  "source_url": "https://www.customs.gov.kw/Content/Files/CustomsAnnouncement/2870540700_pdfFile.pdf",
+  "file": "",
+  "grade": "Body",
+  "checked_on": "2026-12-05",
+  "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it."
+ },
+ {
+  "id": "T1-053",
+  "topic": "live-animal ban",
+  "issuer": "PAAF (relayed by KGAC; per customs list)",
+  "instrument": "Customs تعاميم 53",
+  "number": "53",
+  "date_issued": "2019-05-12",
+  "in_force_from": "",
+  "status": "in force",
+  "lifted_or_amended_by": "",
+  "scope": {
+   "countries": [
+    "NP"
+   ],
+   "regions": [],
+   "hs": [],
+   "goods": "live birds/hatching eggs/chicks"
+  },
+  "exceptions": "",
+  "conditions": "",
+  "text_ar": "بشأن حظر المؤقت عن استيراد جميع أنواع الطيور الحية وبيض التفريخ والصيصان عمر يوم واحد للدجاج البياض والاحم من نيبال وذلك لسبب ظهور مرض انفلونزا الطيور",
+  "summary_en": "Ban on live birds/hatching eggs/chicks from NP (subject line of customs circular 53 of 12/5/2019).",
+  "source_url": "https://www.customs.gov.kw/Content/Files/CustomsAnnouncement/4287935400_pdfFile.pdf",
+  "file": "",
+  "grade": "Body",
+  "checked_on": "2026-12-05",
+  "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it."
+ },
+ {
+  "id": "T1-054",
+  "topic": "live-animal ban",
+  "issuer": "PAAF (relayed by KGAC; per customs list)",
+  "instrument": "Customs تعاميم 68",
+  "number": "68",
+  "date_issued": "2019-05-12",
+  "in_force_from": "",
+  "status": "in force",
+  "lifted_or_amended_by": "",
+  "scope": {
+   "countries": [
+    "NP"
+   ],
+   "regions": [],
+   "hs": [],
+   "goods": "live birds/hatching eggs/chicks"
+  },
+  "exceptions": "",
+  "conditions": "",
+  "text_ar": "بشأن الحظر المؤقت لإستيراد جميع أنواع الطيور وبيض التفريخ والصيصان عمر يوم واحد للدجاج البياض واللاحم من نيبال وذلك لسبب ظهور إنفلونزا الطيور",
+  "summary_en": "Ban on live birds/hatching eggs/chicks from NP (subject line of customs circular 68 of 12/5/2019).",
+  "source_url": "https://www.customs.gov.kw/Content/Files/CustomsAnnouncement/318179100_pdfFile.pdf",
+  "file": "",
+  "grade": "Body",
+  "checked_on": "2026-12-05",
+  "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it."
+ },
+ {
+  "id": "T1-055",
+  "topic": "live-animal lift",
+  "issuer": "PAAF (relayed by KGAC; per customs list)",
+  "instrument": "Customs تعليمات 67",
+  "number": "67",
+  "date_issued": "2009-08-05",
+  "in_force_from": "",
+  "status": "amended",
+  "lifted_or_amended_by": "تعاميم 189 of 1/11/2018",
+  "scope": {
+   "countries": [
+    "RO"
+   ],
+   "regions": [],
+   "hs": [],
+   "goods": "live birds/hatching eggs/chicks"
+  },
+  "exceptions": "",
+  "conditions": "",
+  "text_ar": "رفع الحظر عن استيراد الصقور و طيور الزينة و الحمام و بيض التفريخ و الصيصان عمر يوم واحد للدجاج البياض و اللاحم للدواجن من جمهورية التشيك و جمهورية رومانيا",
+  "summary_en": "Lift on live birds/hatching eggs/chicks from RO (subject line of customs instruction 67 of 5/8/2009).",
+  "source_url": "https://www.customs.gov.kw/CustomAnnouncement",
+  "file": "",
+  "grade": "Body",
+  "checked_on": "2026-12-05",
+  "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it."
+ },
+ {
+  "id": "T1-056",
+  "topic": "live-animal ban",
+  "issuer": "PAAF (relayed by KGAC; per customs list)",
+  "instrument": "Customs تعاميم 189",
+  "number": "189",
+  "date_issued": "2018-11-01",
+  "in_force_from": "",
+  "status": "in force",
+  "lifted_or_amended_by": "",
+  "scope": {
+   "countries": [
+    "RO"
+   ],
+   "regions": [],
+   "hs": [],
+   "goods": "live birds/hatching eggs/chicks"
+  },
+  "exceptions": "",
+  "conditions": "",
+  "text_ar": "الحظر المؤقت من استيراد جميع انواع الطيور الحية من رومانيا وذلك بسبب الظهور مرض حمى النيل الغربي wnf",
+  "summary_en": "Ban on live birds/hatching eggs/chicks from RO (subject line of customs circular 189 of 1/11/2018).",
+  "source_url": "https://www.customs.gov.kw/Content/Files/CustomsAnnouncement/6823926900_pdfFile.pdf",
+  "file": "",
+  "grade": "Body",
+  "checked_on": "2026-12-05",
+  "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it."
+ },
+ {
+  "id": "T1-057",
+  "topic": "live-animal lift",
+  "issuer": "PAAF (relayed by KGAC; per customs list)",
+  "instrument": "Customs تعاميم 10",
+  "number": "10",
+  "date_issued": "2019-01-14",
+  "in_force_from": "",
+  "status": "in force",
+  "lifted_or_amended_by": "",
+  "scope": {
+   "countries": [
+    "SA"
+   ],
+   "regions": [],
+   "hs": [],
+   "goods": "live birds/hatching eggs/chicks"
+  },
+  "exceptions": "",
+  "conditions": "",
+  "text_ar": "بشأن السماح لاستيراد جميع أنواع الطيور الحية و بيض الفريخ و الصيصان عمر يوم واحد للدجاج البياض و اللاحم من المملكة العربية السعودية و ذلك لخلوها من مرض انفلونزا الطيور",
+  "summary_en": "Lift on live birds/hatching eggs/chicks from SA (subject line of customs circular 10 of 14/1/2019).",
+  "source_url": "https://www.customs.gov.kw/Content/Files/CustomsAnnouncement/4800869700_pdfFile.pdf",
+  "file": "",
+  "grade": "Body",
+  "checked_on": "2026-12-05",
+  "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it."
+ },
+ {
+  "id": "T1-058",
+  "topic": "live-animal lift",
+  "issuer": "PAAF (relayed by KGAC; per customs list)",
+  "instrument": "Customs تعليمات 88",
+  "number": "88",
+  "date_issued": "2007-11-24",
+  "in_force_from": "",
+  "status": "amended",
+  "lifted_or_amended_by": "تعاميم 1 of 7/1/2020",
+  "scope": {
+   "countries": [
+    "SD"
+   ],
+   "regions": [],
+   "hs": [],
+   "goods": "live ruminants (and camels where named)"
+  },
+  "exceptions": "",
+  "conditions": "",
+  "text_ar": "رفع الحظر عن استيراد الحيوانات من فصيلة المجترات من الدول - أثيوبيا و السودان و أوغندا",
+  "summary_en": "Lift on live ruminants (and camels where named) from SD (subject line of customs instruction 88 of 24/11/2007).",
+  "source_url": "https://www.customs.gov.kw/CustomAnnouncement",
+  "file": "",
+  "grade": "Body",
+  "checked_on": "2026-12-05",
+  "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it."
+ },
+ {
+  "id": "T1-059",
+  "topic": "live-animal ban",
+  "issuer": "PAAF (relayed by KGAC; per customs list)",
+  "instrument": "Customs تعاميم 1",
+  "number": "1",
+  "date_issued": "2020-01-07",
+  "in_force_from": "",
+  "status": "in force",
+  "lifted_or_amended_by": "",
+  "scope": {
+   "countries": [
+    "SD"
+   ],
+   "regions": [],
+   "hs": [],
+   "goods": "live ruminants (and camels where named)"
+  },
+  "exceptions": "",
+  "conditions": "",
+  "text_ar": "تعليمات:فرض الحظر المؤقت على إستيراد جميع أنواع المجترات الحيه بما فيها الإبل من السودان وذلك لسبب ظهور مرض حمى الوادي المتصدع RVF",
+  "summary_en": "Ban on live ruminants (and camels where named) from SD (subject line of customs circular 1 of 7/1/2020).",
+  "source_url": "https://www.customs.gov.kw/Content/Files/CustomsAnnouncement/3281806000_pdfFile.pdf",
+  "file": "",
+  "grade": "Body",
+  "checked_on": "2026-12-05",
+  "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it."
+ },
+ {
+  "id": "T1-060",
+  "topic": "live-animal ban",
+  "issuer": "PAAF (relayed by KGAC; per customs list)",
+  "instrument": "Customs تعاميم 76",
+  "number": "76",
+  "date_issued": "2018-04-29",
+  "in_force_from": "",
+  "status": "in force",
+  "lifted_or_amended_by": "",
+  "scope": {
+   "countries": [
+    "SE"
+   ],
+   "regions": [],
+   "hs": [],
+   "goods": "live birds/hatching eggs/chicks"
+  },
+  "exceptions": "",
+  "conditions": "",
+  "text_ar": "فرض الحظر الموؤقت عن استيراد جميع انواع الطيور الحية وبيض التفريخ والصيصان للدجاج البياض واللاحم من السويد لظهور مرض انفلونزا الطيور",
+  "summary_en": "Ban on live birds/hatching eggs/chicks from SE (subject line of customs circular 76 of 29/4/2018).",
+  "source_url": "https://www.customs.gov.kw/Content/Files/CustomsAnnouncement/4985605800_pdfFile.pdf",
+  "file": "",
+  "grade": "Body",
+  "checked_on": "2026-12-05",
+  "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it."
+ },
+ {
+  "id": "T1-061",
+  "topic": "live-animal lift",
+  "issuer": "PAAF (relayed by KGAC; per customs list)",
+  "instrument": "Customs تعاميم 78",
+  "number": "78",
+  "date_issued": "2018-04-30",
+  "in_force_from": "",
+  "status": "in force",
+  "lifted_or_amended_by": "",
+  "scope": {
+   "countries": [
+    "SI"
+   ],
+   "regions": [],
+   "hs": [],
+   "goods": "live birds/hatching eggs/chicks"
+  },
+  "exceptions": "",
+  "conditions": "",
+  "text_ar": "رفع الحظر المؤقت عن استيراد انواع الطيور الحية وبيض التفريخ والصيصان للدجاج البياض واللاحم من جمهورية سلوفينيا لخلوها من مرض انفلونزا الطيور",
+  "summary_en": "Lift on live birds/hatching eggs/chicks from SI (subject line of customs circular 78 of 30/4/2018).",
+  "source_url": "https://www.customs.gov.kw/Content/Files/CustomsAnnouncement/3423581300_pdfFile.pdf",
+  "file": "",
+  "grade": "Body",
+  "checked_on": "2026-12-05",
+  "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it."
+ },
+ {
+  "id": "T1-062",
+  "topic": "live-animal ban",
+  "issuer": "PAAF (relayed by KGAC; per customs list)",
+  "instrument": "Customs تعاميم 54",
+  "number": "54",
+  "date_issued": "2021-05-25",
+  "in_force_from": "",
+  "status": "in force",
+  "lifted_or_amended_by": "",
+  "scope": {
+   "countries": [
+    "SN"
+   ],
+   "regions": [],
+   "hs": [],
+   "goods": "live ruminants (and camels where named)"
+  },
+  "exceptions": "",
+  "conditions": "",
+  "text_ar": "تعليمات بشأن حظر استيراد جميع انواع المجترات بكافة انواعها من جمهورية السنغال",
+  "summary_en": "Ban on live ruminants (and camels where named) from SN (subject line of customs circular 54 of 25/5/2021).",
+  "source_url": "https://www.customs.gov.kw/Content/Files/CustomsAnnouncement/387174600_pdfFile.pdf",
+  "file": "",
+  "grade": "Body",
+  "checked_on": "2026-12-05",
+  "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it."
+ },
+ {
+  "id": "T1-063",
+  "topic": "live-animal lift",
+  "issuer": "PAAF (relayed by KGAC; per customs list)",
+  "instrument": "Customs تعليمات 79",
+  "number": "79",
+  "date_issued": "2008-11-19",
+  "in_force_from": "",
+  "status": "in force",
+  "lifted_or_amended_by": "",
+  "scope": {
+   "countries": [
+    "SO"
+   ],
+   "regions": [],
+   "hs": [],
+   "goods": "live ruminants (and camels where named)"
+  },
+  "exceptions": "",
+  "conditions": "",
+  "text_ar": "رفع الحظر عن استيراد الحيوانات من فصيلة المجترات من جمهورية الصومال عن طريق المحجر الصحي الاقليمي في كل من ميناء بربارة و ميناء بصاصو فقط بغرض الذبح",
+  "summary_en": "Lift on live ruminants (and camels where named) from SO (subject line of customs instruction 79 of 19/11/2008).",
+  "source_url": "https://www.customs.gov.kw/CustomAnnouncement",
+  "file": "",
+  "grade": "Body",
+  "checked_on": "2026-12-05",
+  "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it."
+ },
+ {
+  "id": "T1-064",
+  "topic": "live-animal ban",
+  "issuer": "PAAF (relayed by KGAC; per customs list)",
+  "instrument": "Customs تعاميم 92",
+  "number": "92",
+  "date_issued": "2018-07-08",
+  "in_force_from": "",
+  "status": "lifted",
+  "lifted_or_amended_by": "تعاميم 80 of 8/7/2019",
+  "scope": {
+   "countries": [
+    "TG"
+   ],
+   "regions": [],
+   "hs": [],
+   "goods": "live birds/hatching eggs/chicks"
+  },
+  "exceptions": "",
+  "conditions": "",
+  "text_ar": "بشأن فرض الحظر المؤقت عن استيراد جميع انواع الطيور الحية وبيض التفريخ والصيصان عمر يوم واحد للدجاج البياض واللاحم من توفو وذلك بسبب ظهور مرض انفلونزا الطيور",
+  "summary_en": "Ban on live birds/hatching eggs/chicks from TG (subject line of customs circular 92 of 8/7/2018).",
+  "source_url": "https://www.customs.gov.kw/Content/Files/CustomsAnnouncement/3477830600_pdfFile.pdf",
+  "file": "",
+  "grade": "Body",
+  "checked_on": "2026-12-05",
+  "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it."
+ },
+ {
+  "id": "T1-065",
+  "topic": "live-animal lift",
+  "issuer": "PAAF (relayed by KGAC; per customs list)",
+  "instrument": "Customs تعاميم 80",
+  "number": "80",
+  "date_issued": "2019-07-08",
+  "in_force_from": "",
+  "status": "in force",
+  "lifted_or_amended_by": "",
+  "scope": {
+   "countries": [
+    "TG"
+   ],
+   "regions": [],
+   "hs": [],
+   "goods": "live birds/hatching eggs/chicks"
+  },
+  "exceptions": "",
+  "conditions": "",
+  "text_ar": "تعليمات:بشأن رفع الحظر عن إستيراد جميع أنواع الطيور الحيه وبيض التفريخ والصيصان من جمهوريه توغو وذلك لخولها من مرض انفلونزا الطيور",
+  "summary_en": "Lift on live birds/hatching eggs/chicks from TG (subject line of customs circular 80 of 8/7/2019).",
+  "source_url": "https://www.customs.gov.kw/Content/Files/CustomsAnnouncement/7519826900_pdfFile.pdf",
+  "file": "",
+  "grade": "Body",
+  "checked_on": "2026-12-05",
+  "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it."
+ },
+ {
+  "id": "T1-066",
+  "topic": "live-animal ban",
+  "issuer": "PAAF (relayed by KGAC; per customs list)",
+  "instrument": "Customs تعاميم 7",
+  "number": "7",
+  "date_issued": "2019-01-14",
+  "in_force_from": "",
+  "status": "in force",
+  "lifted_or_amended_by": "",
+  "scope": {
+   "countries": [
+    "TN"
+   ],
+   "regions": [],
+   "hs": [],
+   "goods": "all live animals"
+  },
+  "exceptions": "",
+  "conditions": "",
+  "text_ar": "بشأن الحظر المؤقت لاستيراد جميع أنواع الحيوانات الحية من تونس و ذلك لسبب ظهور مرض حمى النيل الغربي WNF",
+  "summary_en": "Ban on all live animals from TN (subject line of customs circular 7 of 14/1/2019).",
+  "source_url": "https://www.customs.gov.kw/Content/Files/CustomsAnnouncement/9034259000_pdfFile.pdf",
+  "file": "",
+  "grade": "Body",
+  "checked_on": "2026-12-05",
+  "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it."
+ },
+ {
+  "id": "T1-067",
+  "topic": "live-animal ban",
+  "issuer": "PAAF (relayed by KGAC; per customs list)",
+  "instrument": "Customs تعاميم 214",
+  "number": "214",
+  "date_issued": "2018-12-20",
+  "in_force_from": "",
+  "status": "in force",
+  "lifted_or_amended_by": "",
+  "scope": {
+   "countries": [
+    "TN"
+   ],
+   "regions": [],
+   "hs": [],
+   "goods": "live ruminants (and camels where named)"
+  },
+  "exceptions": "",
+  "conditions": "",
+  "text_ar": "فرض الحظر المؤقت عن استيراد جميع أنواع الحيوانات الحية من فصيلة المجترات و الإبل من تونس و ذلك لسبب ظهور مرض اللسان الأزرق Bluetongue",
+  "summary_en": "Ban on live ruminants (and camels where named) from TN (subject line of customs circular 214 of 20/12/2018).",
+  "source_url": "https://www.customs.gov.kw/Content/Files/CustomsAnnouncement/7222857300_pdfFile.pdf",
+  "file": "",
+  "grade": "Body",
+  "checked_on": "2026-12-05",
+  "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it."
+ },
+ {
+  "id": "T1-068",
+  "topic": "live-animal lift",
+  "issuer": "PAAF (relayed by KGAC; per customs list)",
+  "instrument": "Customs تعاميم 83",
+  "number": "83",
+  "date_issued": "2020-06-29",
+  "in_force_from": "",
+  "status": "in force",
+  "lifted_or_amended_by": "",
+  "scope": {
+   "countries": [
+    "UA"
+   ],
+   "regions": [],
+   "hs": [],
+   "goods": "live birds/hatching eggs/chicks"
+  },
+  "exceptions": "",
+  "conditions": "",
+  "text_ar": "السماح باستيراد جميع أنواع الطيور الحية وبيض التفريخ والصيصان عمر يوم واحد للدجاج البياض واللحم من اوكرانيا الى دولة الكويت لسبب خلوها من مرض انفلونزا الطيور شديد الضراوة",
+  "summary_en": "Lift on live birds/hatching eggs/chicks from UA (subject line of customs circular 83 of 29/6/2020).",
+  "source_url": "https://www.customs.gov.kw/Content/Files/CustomsAnnouncement/7351076500_pdfFile.pdf",
+  "file": "",
+  "grade": "Body",
+  "checked_on": "2026-12-05",
+  "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it."
+ },
+ {
+  "id": "T1-069",
+  "topic": "live-animal lift",
+  "issuer": "PAAF (relayed by KGAC; per customs list)",
+  "instrument": "Customs تعليمات 88",
+  "number": "88",
+  "date_issued": "2007-11-24",
+  "in_force_from": "",
+  "status": "in force",
+  "lifted_or_amended_by": "",
+  "scope": {
+   "countries": [
+    "UG"
+   ],
+   "regions": [],
+   "hs": [],
+   "goods": "live ruminants (and camels where named)"
+  },
+  "exceptions": "",
+  "conditions": "",
+  "text_ar": "رفع الحظر عن استيراد الحيوانات من فصيلة المجترات من الدول - أثيوبيا و السودان و أوغندا",
+  "summary_en": "Lift on live ruminants (and camels where named) from UG (subject line of customs instruction 88 of 24/11/2007).",
+  "source_url": "https://www.customs.gov.kw/CustomAnnouncement",
+  "file": "",
+  "grade": "Body",
+  "checked_on": "2026-12-05",
+  "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it."
+ },
+ {
+  "id": "T1-070",
+  "topic": "live-animal ban",
+  "issuer": "PAAF (relayed by KGAC; per customs list)",
+  "instrument": "Customs تعاميم 82",
+  "number": "82",
+  "date_issued": "2018-04-29",
+  "in_force_from": "",
+  "status": "amended",
+  "lifted_or_amended_by": "تعاميم 31 of 20/2/2019",
+  "scope": {
+   "countries": [
+    "US"
+   ],
+   "regions": [],
+   "hs": [],
+   "goods": "live birds/hatching eggs/chicks"
+  },
+  "exceptions": "",
+  "conditions": "",
+  "text_ar": "بشأن حظر استيراد جميع انواع الطيور الحية وبيض التفريخ والصيصان البياض واللاحم من ولاية تكساس في الولايات المتحدة الامريكية لظهور مرض انفلونزا الطيور",
+  "summary_en": "Ban on live birds/hatching eggs/chicks from US (subject line of customs circular 82 of 29/4/2018).",
+  "source_url": "https://www.customs.gov.kw/Content/Files/CustomsAnnouncement/1747095500_pdfFile.pdf",
+  "file": "",
+  "grade": "Body",
+  "checked_on": "2026-12-05",
+  "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it."
+ },
+ {
+  "id": "T1-071",
+  "topic": "live-animal ban",
+  "issuer": "PAAF (relayed by KGAC; per customs list)",
+  "instrument": "Customs تعاميم 31",
+  "number": "31",
+  "date_issued": "2019-02-20",
+  "in_force_from": "",
+  "status": "in force",
+  "lifted_or_amended_by": "",
+  "scope": {
+   "countries": [
+    "US"
+   ],
+   "regions": [],
+   "hs": [],
+   "goods": "live birds/hatching eggs/chicks"
+  },
+  "exceptions": "",
+  "conditions": "",
+  "text_ar": "بشأن فرض الحظر المؤقت عن استيراد جميع أنواع الطيور الحية و بيض التفريخ و الصيصان عمر يوم واحد للدجاج البياض و الاحم من ولاية كاليفورنيا في الولايات المتحدة الأمريكية وذلك لسبب ظهور مرض أنفلونزا الطيور",
+  "summary_en": "Ban on live birds/hatching eggs/chicks from US (subject line of customs circular 31 of 20/2/2019).",
+  "source_url": "https://www.customs.gov.kw/Content/Files/CustomsAnnouncement/3254686400_pdfFile.pdf",
+  "file": "",
+  "grade": "Body",
+  "checked_on": "2026-12-05",
+  "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it."
+ },
+ {
+  "id": "T1-072",
+  "topic": "live-animal ban",
+  "issuer": "PAAF (per KGAC prohibited-imports list 3.2)",
+  "instrument": "Customs list 3.2 item 84; PAAF decision 181/2007; customs instructions 31/2007, 108/2007, 16/2010",
+  "number": "84",
+  "date_issued": "",
+  "in_force_from": "",
+  "status": "amended",
+  "lifted_or_amended_by": "Customs Instruction 79 of 19/11/2008 (Somalia, conditional lift: slaughter animals via Berbera and Bosaso quarantines only); Instruction 88 of 24/11/2007 (Ethiopia, Sudan, Uganda)",
+  "scope": {
+   "countries": [
+    "KE",
+    "SO",
+    "ER",
+    "TZ",
+    "UG"
+   ],
+   "regions": [],
+   "hs": [],
+   "goods": "live ruminants"
+  },
+  "exceptions": "",
+  "conditions": "",
+  "text_ar": "حظر استيراد جميع أنواع الحيوانات من فصيلة المجترات من كل من الدول الأفريقية التالية (كينيا - الصومال - أرتيريا - تنزانيا - أوغندا) - إعادة الحظر مرة ثانية على السودان وأوغندا - رفع الحظر عن السودان",
+  "summary_en": "Ban on live ruminants from Kenya, Somalia, Eritrea, Tanzania and Uganda; the row also records a re-ban and later lift for Sudan.",
+  "source_url": "https://www.customs.gov.kw/Content/Files/3.2.pdf",
+  "file": "sources/T4-KGAC-list3.2-2012.pdf",
+  "grade": "Body",
+  "checked_on": "2026-12-05",
+  "notes": "Ethiopia, Sudan and Uganda were lifted by Instruction 88/2007 and Somalia conditionally by Instruction 79/2008 (subject lines). The list still carries the item in 2012 with Instruction 16/2010 appended, whose content is not known. Customs list 3.2 'prohibited imports' (قائمة البضائع الممنوع استيرادها), dated 1/2/2012, 139 items, still published on customs.gov.kw in Oct 2026; read by OCR of the table cell (OCR, unverified for numbers). The customs circulars list has few entries for 2009-2017, so a lift in those years may be missing; 'in force' means no later lift was found, not that PAAF confirmed it."
+ },
+ {
+  "id": "T1-073",
+  "topic": "live-animal ban",
+  "issuer": "PAAF (per KGAC prohibited-imports list 3.2)",
+  "instrument": "Customs list 3.2 item 127; customs instruction 45/2011",
+  "number": "127",
+  "date_issued": "",
+  "in_force_from": "",
+  "status": "in force",
+  "lifted_or_amended_by": "",
+  "scope": {
+   "countries": [
+    "DJ"
+   ],
+   "regions": [],
+   "hs": [],
+   "goods": "all live animals"
+  },
+  "exceptions": "",
+  "conditions": "",
+  "text_ar": "بشأن الحظر المؤقت لجميع أنواع الحيوانات من جمهورية جيبوتي لحين إشعار آخر",
+  "summary_en": "Temporary ban on all animals from Djibouti until further notice.",
+  "source_url": "https://www.customs.gov.kw/Content/Files/3.2.pdf",
+  "file": "sources/T4-KGAC-list3.2-2012.pdf",
+  "grade": "Body",
+  "checked_on": "2026-12-05",
+  "notes": "Customs list 3.2 'prohibited imports' (قائمة البضائع الممنوع استيرادها), dated 1/2/2012, 139 items, still published on customs.gov.kw in Oct 2026; read by OCR of the table cell (OCR, unverified for numbers). The customs circulars list has few entries for 2009-2017, so a lift in those years may be missing; 'in force' means no later lift was found, not that PAAF confirmed it."
+ },
+ {
+  "id": "T1-074",
+  "topic": "live-animal ban",
+  "issuer": "PAAF (per KGAC prohibited-imports list 3.2)",
+  "instrument": "Customs list 3.2 item 79; PAAF decision 724/2006; customs instruction 85/2006",
+  "number": "79",
+  "date_issued": "",
+  "in_force_from": "",
+  "status": "in force",
+  "lifted_or_amended_by": "",
+  "scope": {
+   "countries": [
+    "DK",
+    "DJ"
+   ],
+   "regions": [],
+   "hs": [],
+   "goods": "live birds, their waste, day-old chicks, hatching eggs"
+  },
+  "exceptions": "",
+  "conditions": "",
+  "text_ar": "حظر استيراد جميع أنواع الطيور الحية ومخلفاتها والصيصان عمر يوم واحد وبيض التفريخ من دولة الدنمارك ودولة جيبوتي بصفة مؤقتة ولحين إشعار آخر",
+  "summary_en": "Temporary ban on live birds, chicks and hatching eggs from Denmark and Djibouti.",
+  "source_url": "https://www.customs.gov.kw/Content/Files/3.2.pdf",
+  "file": "sources/T4-KGAC-list3.2-2012.pdf",
+  "grade": "Body",
+  "checked_on": "2026-12-05",
+  "notes": "Denmark later had its own chain (2018-2020) ending in a lift (circular 87 of 29/6/2020); Djibouti: no lift found. Customs list 3.2 'prohibited imports' (قائمة البضائع الممنوع استيرادها), dated 1/2/2012, 139 items, still published on customs.gov.kw in Oct 2026; read by OCR of the table cell (OCR, unverified for numbers). The customs circulars list has few entries for 2009-2017, so a lift in those years may be missing; 'in force' means no later lift was found, not that PAAF confirmed it."
+ },
+ {
+  "id": "T1-075",
+  "topic": "live-animal ban",
+  "issuer": "PAAF (per KGAC prohibited-imports list 3.2)",
+  "instrument": "Customs list 3.2 item 71; PAAF decision 522/2006; customs instruction 61/2006",
+  "number": "71",
+  "date_issued": "",
+  "in_force_from": "",
+  "status": "in force",
+  "lifted_or_amended_by": "",
+  "scope": {
+   "countries": [
+    "SD"
+   ],
+   "regions": [],
+   "hs": [],
+   "goods": "live birds, their waste, day-old chicks, hatching eggs"
+  },
+  "exceptions": "",
+  "conditions": "",
+  "text_ar": "حظر استيراد جميع أنواع الطيور الحية ومخلفاتها والصيصان عمر يوم واحد وبيض التفريخ من دولة السودان بصفة مؤقتة ولحين إشعار آخر",
+  "summary_en": "Temporary ban on live birds, chicks and hatching eggs from Sudan.",
+  "source_url": "https://www.customs.gov.kw/Content/Files/3.2.pdf",
+  "file": "sources/T4-KGAC-list3.2-2012.pdf",
+  "grade": "Body",
+  "checked_on": "2026-12-05",
+  "notes": "Customs list 3.2 'prohibited imports' (قائمة البضائع الممنوع استيرادها), dated 1/2/2012, 139 items, still published on customs.gov.kw in Oct 2026; read by OCR of the table cell (OCR, unverified for numbers). The customs circulars list has few entries for 2009-2017, so a lift in those years may be missing; 'in force' means no later lift was found, not that PAAF confirmed it."
+ },
+ {
+  "id": "T1-076",
+  "topic": "live-animal ban",
+  "issuer": "PAAF (per KGAC prohibited-imports list 3.2)",
+  "instrument": "Customs list 3.2 item 101; PAAF decision 1291 (registered 20/12/2008); customs instructions 91/2008, 31/2009",
+  "number": "101",
+  "date_issued": "",
+  "in_force_from": "",
+  "status": "in force",
+  "lifted_or_amended_by": "",
+  "scope": {
+   "countries": [
+    "IN"
+   ],
+   "regions": [],
+   "hs": [],
+   "goods": "equines"
+  },
+  "exceptions": "",
+  "conditions": "",
+  "text_ar": "يحظر وبصفة مؤقتة على استيراد جميع أنواع الحيوانات من الفصيلة الخيلية من الهند",
+  "summary_en": "Temporary ban on all equines from India.",
+  "source_url": "https://www.customs.gov.kw/Content/Files/3.2.pdf",
+  "file": "sources/T4-KGAC-list3.2-2012.pdf",
+  "grade": "Body",
+  "checked_on": "2026-12-05",
+  "notes": "Customs list 3.2 'prohibited imports' (قائمة البضائع الممنوع استيرادها), dated 1/2/2012, 139 items, still published on customs.gov.kw in Oct 2026; read by OCR of the table cell (OCR, unverified for numbers). The customs circulars list has few entries for 2009-2017, so a lift in those years may be missing; 'in force' means no later lift was found, not that PAAF confirmed it."
+ },
+ {
+  "id": "T1-077",
+  "topic": "live-animal ban",
+  "issuer": "PAAF (per KGAC prohibited-imports list 3.2)",
+  "instrument": "Customs list 3.2 item 33; PAAF decision 611/2004 (OCR); customs instruction 72 (year unclear in OCR)",
+  "number": "33",
+  "date_issued": "",
+  "in_force_from": "",
+  "status": "in force",
+  "lifted_or_amended_by": "",
+  "scope": {
+   "countries": [
+    "BR"
+   ],
+   "regions": [],
+   "hs": [],
+   "goods": "live ruminants"
+  },
+  "exceptions": "",
+  "conditions": "",
+  "text_ar": "جميع أنواع الحيوانات الحية من فصيلة المجترات من جمهورية البرازيل بصفة مؤقتة ولحين إشعار آخر",
+  "summary_en": "Temporary ban on live ruminants from Brazil.",
+  "source_url": "https://www.customs.gov.kw/Content/Files/3.2.pdf",
+  "file": "sources/T4-KGAC-list3.2-2012.pdf",
+  "grade": "Body",
+  "checked_on": "2026-12-05",
+  "notes": "Customs list 3.2 'prohibited imports' (قائمة البضائع الممنوع استيرادها), dated 1/2/2012, 139 items, still published on customs.gov.kw in Oct 2026; read by OCR of the table cell (OCR, unverified for numbers). The customs circulars list has few entries for 2009-2017, so a lift in those years may be missing; 'in force' means no later lift was found, not that PAAF confirmed it."
+ },
+ {
+  "id": "T1-078",
+  "topic": "live-animal ban",
+  "issuer": "PAAF (per KGAC prohibited-imports list 3.2)",
+  "instrument": "Customs list 3.2 item 89; PAAF decision 877 of 18/10/2007; customs instruction 90/2007",
+  "number": "89",
+  "date_issued": "",
+  "in_force_from": "",
+  "status": "in force",
+  "lifted_or_amended_by": "",
+  "scope": {
+   "countries": [
+    "AU"
+   ],
+   "regions": [],
+   "hs": [],
+   "goods": "equines"
+  },
+  "exceptions": "",
+  "conditions": "",
+  "text_ar": "حظر استيراد جميع أنواع الحيوانات الفصيلة الخيلية بصفة مؤقتة من استراليا ولحين إشعار آخر",
+  "summary_en": "Temporary ban on all equines from Australia.",
+  "source_url": "https://www.customs.gov.kw/Content/Files/3.2.pdf",
+  "file": "sources/T4-KGAC-list3.2-2012.pdf",
+  "grade": "Body",
+  "checked_on": "2026-12-05",
+  "notes": "Customs list 3.2 'prohibited imports' (قائمة البضائع الممنوع استيرادها), dated 1/2/2012, 139 items, still published on customs.gov.kw in Oct 2026; read by OCR of the table cell (OCR, unverified for numbers). The customs circulars list has few entries for 2009-2017, so a lift in those years may be missing; 'in force' means no later lift was found, not that PAAF confirmed it."
+ },
+ {
+  "id": "T1-079",
+  "topic": "live-animal ban",
+  "issuer": "PAAF (per KGAC prohibited-imports list 3.2)",
+  "instrument": "Customs list 3.2 item 68; PAAF decisions 415/2006 (ban) and 880/2006 (lift for Jordan); customs instruction 50/2006",
+  "number": "68",
+  "date_issued": "",
+  "in_force_from": "",
+  "status": "amended",
+  "lifted_or_amended_by": "PAAF decision 880/2006 (lift for Jordan only)",
+  "scope": {
+   "countries": [
+    "JO",
+    "AF"
+   ],
+   "regions": [],
+   "hs": [],
+   "goods": "live birds, chicks, hatching eggs"
+  },
+  "exceptions": "",
+  "conditions": "",
+  "text_ar": "حظر استيراد جميع أنواع الطيور الحية ومخلفاتها وكذلك الصيصان عمر يوم واحد وبيض التفريخ من دولتي الأردن وأفغانستان بصفة مؤقتة ولحين إشعار آخر - رفع حظر الاستيراد من المملكة الأردنية الهاشمية",
+  "summary_en": "Ban on live birds from Jordan and Afghanistan; the same row records the lift for Jordan.",
+  "source_url": "https://www.customs.gov.kw/Content/Files/3.2.pdf",
+  "file": "sources/T4-KGAC-list3.2-2012.pdf",
+  "grade": "Body",
+  "checked_on": "2026-12-05",
+  "notes": "Jordan: lifted. Afghanistan: no lift found. Customs list 3.2 'prohibited imports' (قائمة البضائع الممنوع استيرادها), dated 1/2/2012, 139 items, still published on customs.gov.kw in Oct 2026; read by OCR of the table cell (OCR, unverified for numbers). The customs circulars list has few entries for 2009-2017, so a lift in those years may be missing; 'in force' means no later lift was found, not that PAAF confirmed it."
+ },
+ {
+  "id": "T1-080",
+  "topic": "live-animal ban",
+  "issuer": "PAAF (per KGAC prohibited-imports list 3.2)",
+  "instrument": "Customs list 3.2 item 34; PAAF decisions (2004, 2006, numbers unclear in OCR); customs instructions 80/2004, 36/2007",
+  "number": "34",
+  "date_issued": "",
+  "in_force_from": "",
+  "status": "amended",
+  "lifted_or_amended_by": "Customs Instruction 67/2022 (PAAF administrative decision 1087/2022) lifted camels only",
+  "scope": {
+   "countries": [
+    "IQ"
+   ],
+   "regions": [],
+   "hs": [],
+   "goods": "live ruminants and camels, including rams"
+  },
+  "exceptions": "",
+  "conditions": "",
+  "text_ar": "جميع أنواع الحيوانات الحية المجترة والإبل من جمهورية العراق بما فيها ذكور الأغنام سواء لأغراض شخصية أو تجارية وذلك بصفة مؤقتة ولحين إشعار آخر",
+  "summary_en": "Temporary ban on live ruminants and camels from Iraq, including rams, for personal or commercial purposes.",
+  "source_url": "https://www.customs.gov.kw/Content/Files/3.2.pdf",
+  "file": "sources/T4-KGAC-list3.2-2012.pdf",
+  "grade": "Body",
+  "checked_on": "2026-12-05",
+  "notes": "Sheep, goats and cattle from Iraq: no lift found. Customs list 3.2 'prohibited imports' (قائمة البضائع الممنوع استيرادها), dated 1/2/2012, 139 items, still published on customs.gov.kw in Oct 2026; read by OCR of the table cell (OCR, unverified for numbers). The customs circulars list has few entries for 2009-2017, so a lift in those years may be missing; 'in force' means no later lift was found, not that PAAF confirmed it."
+ },
+ {
+  "id": "T1-081",
+  "topic": "live-animal ban",
+  "issuer": "PAAF (per KGAC prohibited-imports list 3.2)",
+  "instrument": "Customs list 3.2 item 56; PAAF decision 154 (2006); customs instruction 12/2006",
+  "number": "56",
+  "date_issued": "",
+  "in_force_from": "",
+  "status": "in force",
+  "lifted_or_amended_by": "",
+  "scope": {
+   "countries": [
+    "IQ",
+    "NG",
+    "BG",
+    "IT",
+    "SI"
+   ],
+   "regions": [],
+   "hs": [],
+   "goods": "live birds, chicks, hatching eggs"
+  },
+  "exceptions": "",
+  "conditions": "",
+  "text_ar": "حظر استيراد جميع أنواع الطيور الحية ومخلفاتها والصيصان عمر يوم واحد والدجاج اللاحم وإنتاج البيض وبيض التفريخ من الجمهورية العراقية وجمهورية نيجيريا وجمهورية بلغاريا ودولة إيطاليا وجمهورية سلوفينيا وحتى إشعار آخر",
+  "summary_en": "Ban on live birds, chicks and hatching eggs from Iraq, Nigeria, Bulgaria, Italy and Slovenia.",
+  "source_url": "https://www.customs.gov.kw/Content/Files/3.2.pdf",
+  "file": "sources/T4-KGAC-list3.2-2012.pdf",
+  "grade": "Body",
+  "checked_on": "2026-12-05",
+  "notes": "Slovenia lifted 2018 (circular 78 of 30/4/2018); Bulgaria re-banned 2021 (PAAF 2121/2021). Iraq: no lift found. Customs list 3.2 'prohibited imports' (قائمة البضائع الممنوع استيرادها), dated 1/2/2012, 139 items, still published on customs.gov.kw in Oct 2026; read by OCR of the table cell (OCR, unverified for numbers). The customs circulars list has few entries for 2009-2017, so a lift in those years may be missing; 'in force' means no later lift was found, not that PAAF confirmed it."
+ },
+ {
+  "id": "T1-082",
+  "topic": "live-animal ban",
+  "issuer": "PAAF (per KGAC prohibited-imports list 3.2)",
+  "instrument": "Customs list 3.2 item 59; PAAF decision 169 (2006); customs instruction 14/2006",
+  "number": "59",
+  "date_issued": "",
+  "in_force_from": "",
+  "status": "in force",
+  "lifted_or_amended_by": "",
+  "scope": {
+   "countries": [
+    "IR",
+    "GR"
+   ],
+   "regions": [],
+   "hs": [],
+   "goods": "live birds, chicks, hatching eggs"
+  },
+  "exceptions": "",
+  "conditions": "",
+  "text_ar": "حظر استيراد جميع أنواع الطيور الحية ومخلفاتها والصيصان عمر يوم واحد وبيض التفريخ من جمهورية إيران الإسلامية ودولة اليونان حتى إشعار آخر",
+  "summary_en": "Ban on live birds, chicks and hatching eggs from Iran and Greece.",
+  "source_url": "https://www.customs.gov.kw/Content/Files/3.2.pdf",
+  "file": "sources/T4-KGAC-list3.2-2012.pdf",
+  "grade": "Body",
+  "checked_on": "2026-12-05",
+  "notes": "Iran: later bans 108/2018 and 217/2018 (circular subject lines), no lift found. Customs list 3.2 'prohibited imports' (قائمة البضائع الممنوع استيرادها), dated 1/2/2012, 139 items, still published on customs.gov.kw in Oct 2026; read by OCR of the table cell (OCR, unverified for numbers). The customs circulars list has few entries for 2009-2017, so a lift in those years may be missing; 'in force' means no later lift was found, not that PAAF confirmed it."
+ },
+ {
+  "id": "T1-083",
+  "topic": "live-animal ban",
+  "issuer": "PAAF (per KGAC prohibited-imports list 3.2)",
+  "instrument": "Customs list 3.2 item 49; PAAF decision 875/2005; customs instruction 82/2005",
+  "number": "49",
+  "date_issued": "",
+  "in_force_from": "",
+  "status": "in force",
+  "lifted_or_amended_by": "",
+  "scope": {
+   "countries": [
+    "TR",
+    "RO"
+   ],
+   "regions": [],
+   "hs": [],
+   "goods": "live birds"
+  },
+  "exceptions": "",
+  "conditions": "",
+  "text_ar": "حظر استيراد جميع أنواع الطيور الحية من الجمهورية التركية ودولة رومانيا ولحين إشعار آخر",
+  "summary_en": "Ban on live birds from Türkiye and Romania.",
+  "source_url": "https://www.customs.gov.kw/Content/Files/3.2.pdf",
+  "file": "sources/T4-KGAC-list3.2-2012.pdf",
+  "grade": "Body",
+  "checked_on": "2026-12-05",
+  "notes": "Türkiye: no lift found in the circulars list (which is thin for 2009-2017). Romania: lifted 2009 (instruction 67 of 5/8/2009), re-banned 2018 for West Nile fever (circular 189/2018). Customs list 3.2 'prohibited imports' (قائمة البضائع الممنوع استيرادها), dated 1/2/2012, 139 items, still published on customs.gov.kw in Oct 2026; read by OCR of the table cell (OCR, unverified for numbers). The customs circulars list has few entries for 2009-2017, so a lift in those years may be missing; 'in force' means no later lift was found, not that PAAF confirmed it."
+ },
+ {
+  "id": "T1-084",
+  "topic": "live-animal condition",
+  "issuer": "PAAF (per KGAC list 3.3)",
+  "instrument": "Customs list 3.3 item 22; PAAF decision 148/1999; customs instruction 14/1999",
+  "number": "22",
+  "date_issued": "",
+  "in_force_from": "",
+  "status": "in force",
+  "lifted_or_amended_by": "",
+  "scope": {
+   "countries": [
+    "IR"
+   ],
+   "regions": [],
+   "hs": [
+    "010410"
+   ],
+   "goods": "live sheep"
+  },
+  "exceptions": "",
+  "conditions": "veterinary health certificate",
+  "text_ar": "إرساليات الأغنام من جمهورية إيران الإسلامية إحضار شهادة صحية بيطرية ( الهيئة العامة لشئون الزراعة والثروة السمكية )",
+  "summary_en": "Sheep consignments from Iran must bring a veterinary health certificate (PAAF).",
+  "source_url": "https://www.customs.gov.kw/Content/Files/3.3.pdf",
+  "file": "sources/T4-KGAC-list3.3-2012.pdf",
+  "grade": "Body",
+  "checked_on": "2026-12-05",
+  "notes": "Customs list 3.3 'imports restricted by a customs procedure', dated 1/2/2012 (OCR of the table cell). Whether newer conditions replaced it: not found."
+ },
+ {
+  "id": "T1-085",
+  "topic": "country check (live animals)",
+  "issuer": "PAAF",
+  "instrument": "see the records for this country",
+  "number": "",
+  "date_issued": "",
+  "in_force_from": "",
+  "status": "amended",
+  "lifted_or_amended_by": "",
+  "scope": {
+   "countries": [
+    "SO"
+   ],
+   "regions": [],
+   "hs": [],
+   "goods": "live animals and birds"
+  },
+  "exceptions": "",
+  "conditions": "",
+  "text_ar": "",
+  "summary_en": "Somalia: Live ruminants: 2007 ban (PAAF 181/2007) on ruminants from Kenya, Somalia, Eritrea, Tanzania, Uganda; Instruction 79/2008 lifted it for Somalia for slaughter animals shipped through the regional quarantines at Berbera and Bosaso only (subject line). No later live-animal circular found to 23/9/2026. Current PAAF position: not found (PAAF site down/unreachable).",
+  "source_url": "https://www.customs.gov.kw/CustomAnnouncement",
+  "file": "",
+  "grade": "Body",
+  "checked_on": "2026-12-05",
+  "notes": "Summary of the records in this file for a country the brief names. PAAF's own ban list was not reachable (paaf.gov.kw pages hold no ban list; website.paaf.gov.kw down from Kuwait on 29/10/2026; eservices behind a login). Where looked: customs circulars list 2006-2026 (841 rows), customs lists 3.2 and 3.3 (2012), 2022-2026 circular PDFs. PAAF rechecked 5/12/2026 from Kuwait: the public site has no ban list; its news feed (/home/api/news) never answered and /home/api/ftp/list returned 502."
+ },
+ {
+  "id": "T1-086",
+  "topic": "country check (live animals)",
+  "issuer": "PAAF",
+  "instrument": "see the records for this country",
+  "number": "",
+  "date_issued": "",
+  "in_force_from": "",
+  "status": "in force",
+  "lifted_or_amended_by": "",
+  "scope": {
+   "countries": [
+    "SD"
+   ],
+   "regions": [],
+   "hs": [],
+   "goods": "live animals and birds"
+  },
+  "exceptions": "",
+  "conditions": "",
+  "text_ar": "",
+  "summary_en": "Sudan: Live ruminants including camels: temporary ban for Rift Valley fever, customs circular 1 of 7/1/2020 (subject line); no lift found to 23/9/2026. Live birds: 2006 ban (PAAF 522/2006, list 3.2 item 71); no lift found.",
+  "source_url": "https://www.customs.gov.kw/CustomAnnouncement",
+  "file": "",
+  "grade": "Body",
+  "checked_on": "2026-12-05",
+  "notes": "Summary of the records in this file for a country the brief names. PAAF's own ban list was not reachable (paaf.gov.kw pages hold no ban list; website.paaf.gov.kw down from Kuwait on 29/10/2026; eservices behind a login). Where looked: customs circulars list 2006-2026 (841 rows), customs lists 3.2 and 3.3 (2012), 2022-2026 circular PDFs. PAAF rechecked 5/12/2026 from Kuwait: the public site has no ban list; its news feed (/home/api/news) never answered and /home/api/ftp/list returned 502."
+ },
+ {
+  "id": "T1-087",
+  "topic": "country check (live animals)",
+  "issuer": "PAAF",
+  "instrument": "see the records for this country",
+  "number": "",
+  "date_issued": "",
+  "in_force_from": "",
+  "status": "in force",
+  "lifted_or_amended_by": "",
+  "scope": {
+   "countries": [
+    "DJ"
+   ],
+   "regions": [],
+   "hs": [],
+   "goods": "live animals and birds"
+  },
+  "exceptions": "",
+  "conditions": "",
+  "text_ar": "",
+  "summary_en": "Djibouti: All live animals: temporary ban, customs instruction 45/2011 (list 3.2 item 127). Live birds: PAAF 724/2006 (item 79). Sheep/goat/calf meat: instruction 72/2011 (item 135, MOCI side). No lift found, but the circulars list is thin for 2009-2017.",
+  "source_url": "https://www.customs.gov.kw/CustomAnnouncement",
+  "file": "",
+  "grade": "Body",
+  "checked_on": "2026-12-05",
+  "notes": "Summary of the records in this file for a country the brief names. PAAF's own ban list was not reachable (paaf.gov.kw pages hold no ban list; website.paaf.gov.kw down from Kuwait on 29/10/2026; eservices behind a login). Where looked: customs circulars list 2006-2026 (841 rows), customs lists 3.2 and 3.3 (2012), 2022-2026 circular PDFs. PAAF rechecked 5/12/2026 from Kuwait: the public site has no ban list; its news feed (/home/api/news) never answered and /home/api/ftp/list returned 502."
+ },
+ {
+  "id": "T1-088",
+  "topic": "country check (live animals)",
+  "issuer": "PAAF",
+  "instrument": "see the records for this country",
+  "number": "",
+  "date_issued": "",
+  "in_force_from": "",
+  "status": "lifted",
+  "lifted_or_amended_by": "",
+  "scope": {
+   "countries": [
+    "ET"
+   ],
+   "regions": [],
+   "hs": [],
+   "goods": "live animals and birds"
+  },
+  "exceptions": "",
+  "conditions": "",
+  "text_ar": "",
+  "summary_en": "Ethiopia: Ruminants: ban lifted by Instruction 88 of 24/11/2007 (with Sudan and Uganda). No later ban found.",
+  "source_url": "https://www.customs.gov.kw/CustomAnnouncement",
+  "file": "",
+  "grade": "Body",
+  "checked_on": "2026-12-05",
+  "notes": "Summary of the records in this file for a country the brief names. PAAF's own ban list was not reachable (paaf.gov.kw pages hold no ban list; website.paaf.gov.kw down from Kuwait on 29/10/2026; eservices behind a login). Where looked: customs circulars list 2006-2026 (841 rows), customs lists 3.2 and 3.3 (2012), 2022-2026 circular PDFs. PAAF rechecked 5/12/2026 from Kuwait: the public site has no ban list; its news feed (/home/api/news) never answered and /home/api/ftp/list returned 502."
+ },
+ {
+  "id": "T1-089",
+  "topic": "country check (live animals)",
+  "issuer": "PAAF",
+  "instrument": "see the records for this country",
+  "number": "",
+  "date_issued": "",
+  "in_force_from": "",
+  "status": "in force",
+  "lifted_or_amended_by": "",
+  "scope": {
+   "countries": [
+    "IN"
+   ],
+   "regions": [],
+   "hs": [],
+   "goods": "live animals and birds"
+  },
+  "exceptions": "",
+  "conditions": "",
+  "text_ar": "",
+  "summary_en": "India: Live birds, hatching eggs, chicks: ban circular 22 of 3/2/2019 except Venky's in Pune; no lift found. Equines: temporary ban, PAAF 1291 (2008), list 3.2 item 101; no lift found. Live ruminants: no ban found.",
+  "source_url": "https://www.customs.gov.kw/CustomAnnouncement",
+  "file": "",
+  "grade": "Body",
+  "checked_on": "2026-12-05",
+  "notes": "Summary of the records in this file for a country the brief names. PAAF's own ban list was not reachable (paaf.gov.kw pages hold no ban list; website.paaf.gov.kw down from Kuwait on 29/10/2026; eservices behind a login). Where looked: customs circulars list 2006-2026 (841 rows), customs lists 3.2 and 3.3 (2012), 2022-2026 circular PDFs. PAAF rechecked 5/12/2026 from Kuwait: the public site has no ban list; its news feed (/home/api/news) never answered and /home/api/ftp/list returned 502."
+ },
+ {
+  "id": "T1-090",
+  "topic": "country check (live animals)",
+  "issuer": "PAAF",
+  "instrument": "see the records for this country",
+  "number": "",
+  "date_issued": "",
+  "in_force_from": "",
+  "status": "amended",
+  "lifted_or_amended_by": "",
+  "scope": {
+   "countries": [
+    "BR"
+   ],
+   "regions": [],
+   "hs": [],
+   "goods": "live animals and birds"
+  },
+  "exceptions": "",
+  "conditions": "",
+  "text_ar": "",
+  "summary_en": "Brazil: Live birds: West Nile ban (circular 188/2018) lifted by PAAF 1094/2022 (Instructions 65 and 88/2022, Text). Live ruminants: temporary ban, list 3.2 item 33 (PAAF 2004); no lift found.",
+  "source_url": "https://www.customs.gov.kw/CustomAnnouncement",
+  "file": "",
+  "grade": "Body",
+  "checked_on": "2026-12-05",
+  "notes": "Summary of the records in this file for a country the brief names. PAAF's own ban list was not reachable (paaf.gov.kw pages hold no ban list; website.paaf.gov.kw down from Kuwait on 29/10/2026; eservices behind a login). Where looked: customs circulars list 2006-2026 (841 rows), customs lists 3.2 and 3.3 (2012), 2022-2026 circular PDFs. PAAF rechecked 5/12/2026 from Kuwait: the public site has no ban list; its news feed (/home/api/news) never answered and /home/api/ftp/list returned 502."
+ },
+ {
+  "id": "T1-091",
+  "topic": "country check (live animals)",
+  "issuer": "PAAF",
+  "instrument": "see the records for this country",
+  "number": "",
+  "date_issued": "",
+  "in_force_from": "",
+  "status": "in force",
+  "lifted_or_amended_by": "",
+  "scope": {
+   "countries": [
+    "AU"
+   ],
+   "regions": [],
+   "hs": [],
+   "goods": "live animals and birds"
+  },
+  "exceptions": "",
+  "conditions": "",
+  "text_ar": "",
+  "summary_en": "Australia: Equines: temporary ban, PAAF 877 of 18/10/2007, list 3.2 item 89; no lift found. Live sheep, cattle, goats: no ban found in the circulars list or list 3.2.",
+  "source_url": "https://www.customs.gov.kw/CustomAnnouncement",
+  "file": "",
+  "grade": "Body",
+  "checked_on": "2026-12-05",
+  "notes": "Summary of the records in this file for a country the brief names. PAAF's own ban list was not reachable (paaf.gov.kw pages hold no ban list; website.paaf.gov.kw down from Kuwait on 29/10/2026; eservices behind a login). Where looked: customs circulars list 2006-2026 (841 rows), customs lists 3.2 and 3.3 (2012), 2022-2026 circular PDFs. PAAF rechecked 5/12/2026 from Kuwait: the public site has no ban list; its news feed (/home/api/news) never answered and /home/api/ftp/list returned 502."
+ },
+ {
+  "id": "T1-092",
+  "topic": "country check (live animals)",
+  "issuer": "PAAF",
+  "instrument": "see the records for this country",
+  "number": "",
+  "date_issued": "",
+  "in_force_from": "",
+  "status": "lifted",
+  "lifted_or_amended_by": "",
+  "scope": {
+   "countries": [
+    "JO"
+   ],
+   "regions": [],
+   "hs": [],
+   "goods": "live animals and birds"
+  },
+  "exceptions": "",
+  "conditions": "",
+  "text_ar": "",
+  "summary_en": "Jordan: Live birds: 2006 ban lifted the same year (PAAF 880/2006, list 3.2 item 68). No other live-animal ban found.",
+  "source_url": "https://www.customs.gov.kw/CustomAnnouncement",
+  "file": "",
+  "grade": "Body",
+  "checked_on": "2026-12-05",
+  "notes": "Summary of the records in this file for a country the brief names. PAAF's own ban list was not reachable (paaf.gov.kw pages hold no ban list; website.paaf.gov.kw down from Kuwait on 29/10/2026; eservices behind a login). Where looked: customs circulars list 2006-2026 (841 rows), customs lists 3.2 and 3.3 (2012), 2022-2026 circular PDFs. PAAF rechecked 5/12/2026 from Kuwait: the public site has no ban list; its news feed (/home/api/news) never answered and /home/api/ftp/list returned 502."
+ },
+ {
+  "id": "T1-093",
+  "topic": "country check (live animals)",
+  "issuer": "PAAF",
+  "instrument": "see the records for this country",
+  "number": "",
+  "date_issued": "",
+  "in_force_from": "",
+  "status": "amended",
+  "lifted_or_amended_by": "",
+  "scope": {
+   "countries": [
+    "IQ"
+   ],
+   "regions": [],
+   "hs": [],
+   "goods": "live animals and birds"
+  },
+  "exceptions": "",
+  "conditions": "",
+  "text_ar": "",
+  "summary_en": "Iraq: Live ruminants and camels: temporary ban (list 3.2 item 34, 2004/2007); camels lifted by PAAF 1087/2022 (Instruction 67/2022, Text); sheep, goats, cattle: no lift found. Live birds: 2006 ban (item 56); no lift found.",
+  "source_url": "https://www.customs.gov.kw/CustomAnnouncement",
+  "file": "",
+  "grade": "Body",
+  "checked_on": "2026-12-05",
+  "notes": "Summary of the records in this file for a country the brief names. PAAF's own ban list was not reachable (paaf.gov.kw pages hold no ban list; website.paaf.gov.kw down from Kuwait on 29/10/2026; eservices behind a login). Where looked: customs circulars list 2006-2026 (841 rows), customs lists 3.2 and 3.3 (2012), 2022-2026 circular PDFs. PAAF rechecked 5/12/2026 from Kuwait: the public site has no ban list; its news feed (/home/api/news) never answered and /home/api/ftp/list returned 502."
+ },
+ {
+  "id": "T1-094",
+  "topic": "country check (live animals)",
+  "issuer": "PAAF",
+  "instrument": "see the records for this country",
+  "number": "",
+  "date_issued": "",
+  "in_force_from": "",
+  "status": "in force",
+  "lifted_or_amended_by": "",
+  "scope": {
+   "countries": [
+    "IR"
+   ],
+   "regions": [],
+   "hs": [],
+   "goods": "live animals and birds"
+  },
+  "exceptions": "",
+  "conditions": "",
+  "text_ar": "",
+  "summary_en": "Iran: Live birds: bans 108 of 26/6/2018 and 217 of 30/12/2018 (subject lines); no lift found. Sheep: veterinary health certificate required (list 3.3 item 22, PAAF 148/1999).",
+  "source_url": "https://www.customs.gov.kw/CustomAnnouncement",
+  "file": "",
+  "grade": "Body",
+  "checked_on": "2026-12-05",
+  "notes": "Summary of the records in this file for a country the brief names. PAAF's own ban list was not reachable (paaf.gov.kw pages hold no ban list; website.paaf.gov.kw down from Kuwait on 29/10/2026; eservices behind a login). Where looked: customs circulars list 2006-2026 (841 rows), customs lists 3.2 and 3.3 (2012), 2022-2026 circular PDFs. PAAF rechecked 5/12/2026 from Kuwait: the public site has no ban list; its news feed (/home/api/news) never answered and /home/api/ftp/list returned 502."
+ },
+ {
+  "id": "T1-095",
+  "topic": "country check (live animals)",
+  "issuer": "PAAF",
+  "instrument": "see the records for this country",
+  "number": "",
+  "date_issued": "",
+  "in_force_from": "",
+  "status": "in force",
+  "lifted_or_amended_by": "",
+  "scope": {
+   "countries": [
+    "TR"
+   ],
+   "regions": [],
+   "hs": [],
+   "goods": "live animals and birds"
+  },
+  "exceptions": "",
+  "conditions": "",
+  "text_ar": "",
+  "summary_en": "Türkiye: Live birds: ban PAAF 875/2005 (list 3.2 item 49); no lift found in the circulars list, which is thin for 2009-2017. Live ruminants: no ban found.",
+  "source_url": "https://www.customs.gov.kw/CustomAnnouncement",
+  "file": "",
+  "grade": "Body",
+  "checked_on": "2026-12-05",
+  "notes": "Summary of the records in this file for a country the brief names. PAAF's own ban list was not reachable (paaf.gov.kw pages hold no ban list; website.paaf.gov.kw down from Kuwait on 29/10/2026; eservices behind a login). Where looked: customs circulars list 2006-2026 (841 rows), customs lists 3.2 and 3.3 (2012), 2022-2026 circular PDFs. PAAF rechecked 5/12/2026 from Kuwait: the public site has no ban list; its news feed (/home/api/news) never answered and /home/api/ftp/list returned 502."
+ },
+ {
+  "id": "T1-096",
+  "topic": "plant ban",
+  "issuer": "PAAF",
+  "instrument": "",
+  "number": "",
+  "date_issued": "",
+  "in_force_from": "",
+  "status": "not found",
+  "lifted_or_amended_by": "",
+  "scope": {
+   "countries": [],
+   "regions": [],
+   "hs": [],
+   "goods": "plants and plant products"
+  },
+  "exceptions": "",
+  "conditions": "",
+  "text_ar": "",
+  "summary_en": "No PAAF ban or suspension on plants or plant products was found in force; the customs circulars list 2006-2026 holds only product-lot food bans (2018-2019), a 2019 ban on unroasted hemp seed (circular 3 of 7/1/2019), and procedural items (customs list 3.3: cut flowers and roses referred to PAAF, instruction 61/2008; wood, PAAF letter 1992; wooden packaging per PAAF 251/2009; seeds and seedlings need prior permit, list 3.1 item 14, PAAF 95/1995 and 582/2002).",
+  "source_url": "http://website.paaf.gov.kw/pls/portal/portal.pdf?ser=1907&no=1",
+  "file": "",
+  "grade": "Not found",
+  "checked_on": "2026-12-05",
+  "notes": "PAAF's page 'الاستيراد والتصدير - النباتات والمنتجات النباتية' (05-MAY-2019) and the Agricultural Quarantine regulation sit on website.paaf.gov.kw, which timed out from Kuwait on 28-29 Oct 2026 and cannot be reached from outside Kuwait. Next step: open those two PDFs from a Kuwaiti connection. Rechecked 5/12/2026 from Fawaz's Mac in Kuwait (built-in browser): www.paaf.gov.kw loads; its services page lists 'الاستيراد والتصدير - النباتات والمنتجات النباتية' (ser=1907, 05-MAY-19) and the Agricultural Quarantine regulation (ser=796, 25-JUL-10), but both are on website.paaf.gov.kw, which timed out again from Kuwait (two attempts, 50 s each)."
+ },
+ {
+  "id": "T1-097",
+  "topic": "PAAF site check",
+  "issuer": "PAAF",
+  "instrument": "",
+  "number": "",
+  "date_issued": "",
+  "in_force_from": "",
+  "status": "not found",
+  "lifted_or_amended_by": "",
+  "scope": {
+   "countries": [],
+   "regions": [],
+   "hs": [],
+   "goods": "live animals, plants"
+  },
+  "exceptions": "",
+  "conditions": "",
+  "text_ar": "",
+  "summary_en": "PAAF publishes no ban or lift list on www.paaf.gov.kw; its animal-wealth sector page says it monitors animal entry at ports and applies preventive decisions, without listing them. PAAF bans reach the public only through customs instructions.",
+  "source_url": "https://www.paaf.gov.kw/home/about.html",
+  "file": "sources/T1-PAAF-sitecheck-2026-12-05.txt",
+  "grade": "Body",
+  "checked_on": "2026-12-05",
+  "notes": "Checked 5/12/2026 about 22:10-22:20 Kuwait time in the built-in browser on Fawaz's Mac. Pages read: index, about, services, library. Document server website.paaf.gov.kw: timeout. E-services: login only."
+ }
+]

@@ -1,0 +1,1252 @@
+[
+ {
+  "id": "T2-001",
+  "topic": "food import ban (poultry, HPAI)",
+  "issuer": "MOCI (on PAFN's recommendation; relayed by KGAC)",
+  "instrument": "MOCI Administrative Decision; Customs Instruction 18/2026",
+  "number": "216/2026",
+  "date_issued": "2026-03-08",
+  "in_force_from": "2026-03-08",
+  "status": "in force",
+  "lifted_or_amended_by": "",
+  "scope": {
+   "countries": [
+    "GB"
+   ],
+   "regions": [
+    "Breckland"
+   ],
+   "hs": [
+    "0207",
+    "0210",
+    "1601",
+    "1602",
+    "0407"
+   ],
+   "goods": "poultry meat (fresh, chilled, frozen, processed), derivatives, products and table eggs"
+  },
+  "exceptions": "Products heat-treated enough to kill the virus (فيما عدا المعالج حراريا بدرجة كافية للقضاء على الفيروس). Unlike older decisions, no temperature (70 °C) is stated.",
+  "conditions": "",
+  "text_ar": "حظر استيراد جميع أنواع لحوم الطيور ( الطازجة / المبردة / المجمدة / المصنعة ) بكافة أنواعها ومشتقاتها ومنتجاتها وبيض المائدة فيما عدا المعالج حراريا بدرجة كافية للقضاء على الفيروس المسبب للمرض ، بسبب تفشي مرض أنفلونزا الطيور شديدة الضراوة على المناطق التالية في المملكة المتحدة وفقا للجدول التالي",
+  "summary_en": "Ban on poultry meat, products and table eggs from Breckland (United Kingdom) for HPAI, except heat-treated products.",
+  "source_url": "https://www.customs.gov.kw/Content/Files/CustomsAnnouncement/5601088300_pdfFile.pdf",
+  "file": "sources/T2-MOCI-216-2026.pdf",
+  "grade": "Text",
+  "checked_on": "2026-12-05",
+  "notes": "Read from the page image. MOCI administrative decision 216/2026 dated 8/3/2026 (Art. 2: applies from its issue date, to be published in the Gazette); transmitted to customs by letter of 15/3/2026; Customs Instruction 18/2026 issued 29/3/2026 (customs list shows it as 'circular 18 of 31/3/2026'). 'Breckland' appears twice in the decision's table. The Kuwait Al-Youm public index lists a decision 2026/216 in edition 1782 of 14/3/2026, p.116 — probably this decision (issuer not shown in the index). PAFN letter number not given in the customs text."
+ },
+ {
+  "id": "T2-002",
+  "topic": "food import ban (poultry, HPAI)",
+  "issuer": "MOCI (on PAFN's recommendation; relayed by KGAC)",
+  "instrument": "MOCI Administrative Decision; Customs Instruction 18/2026",
+  "number": "216/2026",
+  "date_issued": "2026-03-08",
+  "in_force_from": "2026-03-08",
+  "status": "in force",
+  "lifted_or_amended_by": "",
+  "scope": {
+   "countries": [
+    "GB"
+   ],
+   "regions": [
+    "West Lindsey"
+   ],
+   "hs": [
+    "0207",
+    "0210",
+    "1601",
+    "1602",
+    "0407"
+   ],
+   "goods": "poultry meat (fresh, chilled, frozen, processed), derivatives, products and table eggs"
+  },
+  "exceptions": "Products heat-treated enough to kill the virus (فيما عدا المعالج حراريا بدرجة كافية للقضاء على الفيروس). Unlike older decisions, no temperature (70 °C) is stated.",
+  "conditions": "",
+  "text_ar": "حظر استيراد جميع أنواع لحوم الطيور ( الطازجة / المبردة / المجمدة / المصنعة ) بكافة أنواعها ومشتقاتها ومنتجاتها وبيض المائدة فيما عدا المعالج حراريا بدرجة كافية للقضاء على الفيروس المسبب للمرض ، بسبب تفشي مرض أنفلونزا الطيور شديدة الضراوة على المناطق التالية في المملكة المتحدة وفقا للجدول التالي",
+  "summary_en": "Ban on poultry meat, products and table eggs from West Lindsey (United Kingdom) for HPAI, except heat-treated products.",
+  "source_url": "https://www.customs.gov.kw/Content/Files/CustomsAnnouncement/5601088300_pdfFile.pdf",
+  "file": "sources/T2-MOCI-216-2026.pdf",
+  "grade": "Text",
+  "checked_on": "2026-12-05",
+  "notes": "Read from the page image. MOCI administrative decision 216/2026 dated 8/3/2026 (Art. 2: applies from its issue date, to be published in the Gazette); transmitted to customs by letter of 15/3/2026; Customs Instruction 18/2026 issued 29/3/2026 (customs list shows it as 'circular 18 of 31/3/2026'). 'Breckland' appears twice in the decision's table. The Kuwait Al-Youm public index lists a decision 2026/216 in edition 1782 of 14/3/2026, p.116 — probably this decision (issuer not shown in the index). PAFN letter number not given in the customs text."
+ },
+ {
+  "id": "T2-003",
+  "topic": "food import ban (poultry, HPAI)",
+  "issuer": "MOCI (on PAFN's recommendation; relayed by KGAC)",
+  "instrument": "MOCI Administrative Decision; Customs Instruction 18/2026",
+  "number": "216/2026",
+  "date_issued": "2026-03-08",
+  "in_force_from": "2026-03-08",
+  "status": "in force",
+  "lifted_or_amended_by": "",
+  "scope": {
+   "countries": [
+    "GB"
+   ],
+   "regions": [
+    "East Cambridgeshire"
+   ],
+   "hs": [
+    "0207",
+    "0210",
+    "1601",
+    "1602",
+    "0407"
+   ],
+   "goods": "poultry meat (fresh, chilled, frozen, processed), derivatives, products and table eggs"
+  },
+  "exceptions": "Products heat-treated enough to kill the virus (فيما عدا المعالج حراريا بدرجة كافية للقضاء على الفيروس). Unlike older decisions, no temperature (70 °C) is stated.",
+  "conditions": "",
+  "text_ar": "حظر استيراد جميع أنواع لحوم الطيور ( الطازجة / المبردة / المجمدة / المصنعة ) بكافة أنواعها ومشتقاتها ومنتجاتها وبيض المائدة فيما عدا المعالج حراريا بدرجة كافية للقضاء على الفيروس المسبب للمرض ، بسبب تفشي مرض أنفلونزا الطيور شديدة الضراوة على المناطق التالية في المملكة المتحدة وفقا للجدول التالي",
+  "summary_en": "Ban on poultry meat, products and table eggs from East Cambridgeshire (United Kingdom) for HPAI, except heat-treated products.",
+  "source_url": "https://www.customs.gov.kw/Content/Files/CustomsAnnouncement/5601088300_pdfFile.pdf",
+  "file": "sources/T2-MOCI-216-2026.pdf",
+  "grade": "Text",
+  "checked_on": "2026-12-05",
+  "notes": "Read from the page image. MOCI administrative decision 216/2026 dated 8/3/2026 (Art. 2: applies from its issue date, to be published in the Gazette); transmitted to customs by letter of 15/3/2026; Customs Instruction 18/2026 issued 29/3/2026 (customs list shows it as 'circular 18 of 31/3/2026'). 'Breckland' appears twice in the decision's table. The Kuwait Al-Youm public index lists a decision 2026/216 in edition 1782 of 14/3/2026, p.116 — probably this decision (issuer not shown in the index). PAFN letter number not given in the customs text."
+ },
+ {
+  "id": "T2-004",
+  "topic": "food import ban (poultry, HPAI)",
+  "issuer": "MOCI (on PAFN's recommendation; relayed by KGAC)",
+  "instrument": "MOCI Administrative Decision; Customs Instruction 18/2026",
+  "number": "216/2026",
+  "date_issued": "2026-03-08",
+  "in_force_from": "2026-03-08",
+  "status": "in force",
+  "lifted_or_amended_by": "",
+  "scope": {
+   "countries": [
+    "GB"
+   ],
+   "regions": [
+    "Folkestone and Hythe"
+   ],
+   "hs": [
+    "0207",
+    "0210",
+    "1601",
+    "1602",
+    "0407"
+   ],
+   "goods": "poultry meat (fresh, chilled, frozen, processed), derivatives, products and table eggs"
+  },
+  "exceptions": "Products heat-treated enough to kill the virus (فيما عدا المعالج حراريا بدرجة كافية للقضاء على الفيروس). Unlike older decisions, no temperature (70 °C) is stated.",
+  "conditions": "",
+  "text_ar": "حظر استيراد جميع أنواع لحوم الطيور ( الطازجة / المبردة / المجمدة / المصنعة ) بكافة أنواعها ومشتقاتها ومنتجاتها وبيض المائدة فيما عدا المعالج حراريا بدرجة كافية للقضاء على الفيروس المسبب للمرض ، بسبب تفشي مرض أنفلونزا الطيور شديدة الضراوة على المناطق التالية في المملكة المتحدة وفقا للجدول التالي",
+  "summary_en": "Ban on poultry meat, products and table eggs from Folkestone and Hythe (United Kingdom) for HPAI, except heat-treated products.",
+  "source_url": "https://www.customs.gov.kw/Content/Files/CustomsAnnouncement/5601088300_pdfFile.pdf",
+  "file": "sources/T2-MOCI-216-2026.pdf",
+  "grade": "Text",
+  "checked_on": "2026-12-05",
+  "notes": "Read from the page image. MOCI administrative decision 216/2026 dated 8/3/2026 (Art. 2: applies from its issue date, to be published in the Gazette); transmitted to customs by letter of 15/3/2026; Customs Instruction 18/2026 issued 29/3/2026 (customs list shows it as 'circular 18 of 31/3/2026'). 'Breckland' appears twice in the decision's table. The Kuwait Al-Youm public index lists a decision 2026/216 in edition 1782 of 14/3/2026, p.116 — probably this decision (issuer not shown in the index). PAFN letter number not given in the customs text."
+ },
+ {
+  "id": "T2-005",
+  "topic": "food import ban (poultry, HPAI)",
+  "issuer": "MOCI (on PAFN's recommendation; relayed by KGAC)",
+  "instrument": "MOCI Administrative Decision; Customs Instruction 18/2026",
+  "number": "216/2026",
+  "date_issued": "2026-03-08",
+  "in_force_from": "2026-03-08",
+  "status": "in force",
+  "lifted_or_amended_by": "",
+  "scope": {
+   "countries": [
+    "GB"
+   ],
+   "regions": [
+    "Westmorland and Furness Council"
+   ],
+   "hs": [
+    "0207",
+    "0210",
+    "1601",
+    "1602",
+    "0407"
+   ],
+   "goods": "poultry meat (fresh, chilled, frozen, processed), derivatives, products and table eggs"
+  },
+  "exceptions": "Products heat-treated enough to kill the virus (فيما عدا المعالج حراريا بدرجة كافية للقضاء على الفيروس). Unlike older decisions, no temperature (70 °C) is stated.",
+  "conditions": "",
+  "text_ar": "حظر استيراد جميع أنواع لحوم الطيور ( الطازجة / المبردة / المجمدة / المصنعة ) بكافة أنواعها ومشتقاتها ومنتجاتها وبيض المائدة فيما عدا المعالج حراريا بدرجة كافية للقضاء على الفيروس المسبب للمرض ، بسبب تفشي مرض أنفلونزا الطيور شديدة الضراوة على المناطق التالية في المملكة المتحدة وفقا للجدول التالي",
+  "summary_en": "Ban on poultry meat, products and table eggs from Westmorland and Furness Council (United Kingdom) for HPAI, except heat-treated products.",
+  "source_url": "https://www.customs.gov.kw/Content/Files/CustomsAnnouncement/5601088300_pdfFile.pdf",
+  "file": "sources/T2-MOCI-216-2026.pdf",
+  "grade": "Text",
+  "checked_on": "2026-12-05",
+  "notes": "Read from the page image. MOCI administrative decision 216/2026 dated 8/3/2026 (Art. 2: applies from its issue date, to be published in the Gazette); transmitted to customs by letter of 15/3/2026; Customs Instruction 18/2026 issued 29/3/2026 (customs list shows it as 'circular 18 of 31/3/2026'). 'Breckland' appears twice in the decision's table. The Kuwait Al-Youm public index lists a decision 2026/216 in edition 1782 of 14/3/2026, p.116 — probably this decision (issuer not shown in the index). PAFN letter number not given in the customs text."
+ },
+ {
+  "id": "T2-006",
+  "topic": "food import ban (poultry, HPAI)",
+  "issuer": "MOCI (on PAFN's recommendation; relayed by KGAC)",
+  "instrument": "MOCI Administrative Decision; Customs Instruction 18/2026",
+  "number": "216/2026",
+  "date_issued": "2026-03-08",
+  "in_force_from": "2026-03-08",
+  "status": "in force",
+  "lifted_or_amended_by": "",
+  "scope": {
+   "countries": [
+    "GB"
+   ],
+   "regions": [
+    "East Suffolk"
+   ],
+   "hs": [
+    "0207",
+    "0210",
+    "1601",
+    "1602",
+    "0407"
+   ],
+   "goods": "poultry meat (fresh, chilled, frozen, processed), derivatives, products and table eggs"
+  },
+  "exceptions": "Products heat-treated enough to kill the virus (فيما عدا المعالج حراريا بدرجة كافية للقضاء على الفيروس). Unlike older decisions, no temperature (70 °C) is stated.",
+  "conditions": "",
+  "text_ar": "حظر استيراد جميع أنواع لحوم الطيور ( الطازجة / المبردة / المجمدة / المصنعة ) بكافة أنواعها ومشتقاتها ومنتجاتها وبيض المائدة فيما عدا المعالج حراريا بدرجة كافية للقضاء على الفيروس المسبب للمرض ، بسبب تفشي مرض أنفلونزا الطيور شديدة الضراوة على المناطق التالية في المملكة المتحدة وفقا للجدول التالي",
+  "summary_en": "Ban on poultry meat, products and table eggs from East Suffolk (United Kingdom) for HPAI, except heat-treated products.",
+  "source_url": "https://www.customs.gov.kw/Content/Files/CustomsAnnouncement/5601088300_pdfFile.pdf",
+  "file": "sources/T2-MOCI-216-2026.pdf",
+  "grade": "Text",
+  "checked_on": "2026-12-05",
+  "notes": "Read from the page image. MOCI administrative decision 216/2026 dated 8/3/2026 (Art. 2: applies from its issue date, to be published in the Gazette); transmitted to customs by letter of 15/3/2026; Customs Instruction 18/2026 issued 29/3/2026 (customs list shows it as 'circular 18 of 31/3/2026'). 'Breckland' appears twice in the decision's table. The Kuwait Al-Youm public index lists a decision 2026/216 in edition 1782 of 14/3/2026, p.116 — probably this decision (issuer not shown in the index). PAFN letter number not given in the customs text."
+ },
+ {
+  "id": "T2-007",
+  "topic": "food import ban (poultry, HPAI)",
+  "issuer": "MOCI (on PAFN's recommendation; relayed by KGAC)",
+  "instrument": "MOCI Administrative Decision; Customs Instruction 18/2026",
+  "number": "216/2026",
+  "date_issued": "2026-03-08",
+  "in_force_from": "2026-03-08",
+  "status": "in force",
+  "lifted_or_amended_by": "",
+  "scope": {
+   "countries": [
+    "GB"
+   ],
+   "regions": [
+    "Malvern Hills"
+   ],
+   "hs": [
+    "0207",
+    "0210",
+    "1601",
+    "1602",
+    "0407"
+   ],
+   "goods": "poultry meat (fresh, chilled, frozen, processed), derivatives, products and table eggs"
+  },
+  "exceptions": "Products heat-treated enough to kill the virus (فيما عدا المعالج حراريا بدرجة كافية للقضاء على الفيروس). Unlike older decisions, no temperature (70 °C) is stated.",
+  "conditions": "",
+  "text_ar": "حظر استيراد جميع أنواع لحوم الطيور ( الطازجة / المبردة / المجمدة / المصنعة ) بكافة أنواعها ومشتقاتها ومنتجاتها وبيض المائدة فيما عدا المعالج حراريا بدرجة كافية للقضاء على الفيروس المسبب للمرض ، بسبب تفشي مرض أنفلونزا الطيور شديدة الضراوة على المناطق التالية في المملكة المتحدة وفقا للجدول التالي",
+  "summary_en": "Ban on poultry meat, products and table eggs from Malvern Hills (United Kingdom) for HPAI, except heat-treated products.",
+  "source_url": "https://www.customs.gov.kw/Content/Files/CustomsAnnouncement/5601088300_pdfFile.pdf",
+  "file": "sources/T2-MOCI-216-2026.pdf",
+  "grade": "Text",
+  "checked_on": "2026-12-05",
+  "notes": "Read from the page image. MOCI administrative decision 216/2026 dated 8/3/2026 (Art. 2: applies from its issue date, to be published in the Gazette); transmitted to customs by letter of 15/3/2026; Customs Instruction 18/2026 issued 29/3/2026 (customs list shows it as 'circular 18 of 31/3/2026'). 'Breckland' appears twice in the decision's table. The Kuwait Al-Youm public index lists a decision 2026/216 in edition 1782 of 14/3/2026, p.116 — probably this decision (issuer not shown in the index). PAFN letter number not given in the customs text."
+ },
+ {
+  "id": "T2-008",
+  "topic": "food import ban (poultry, HPAI)",
+  "issuer": "MOCI (on PAFN's recommendation; relayed by KGAC)",
+  "instrument": "MOCI Administrative Decision; Customs Instruction 18/2026",
+  "number": "216/2026",
+  "date_issued": "2026-03-08",
+  "in_force_from": "2026-03-08",
+  "status": "in force",
+  "lifted_or_amended_by": "",
+  "scope": {
+   "countries": [
+    "GB"
+   ],
+   "regions": [
+    "Mid Suffolk"
+   ],
+   "hs": [
+    "0207",
+    "0210",
+    "1601",
+    "1602",
+    "0407"
+   ],
+   "goods": "poultry meat (fresh, chilled, frozen, processed), derivatives, products and table eggs"
+  },
+  "exceptions": "Products heat-treated enough to kill the virus (فيما عدا المعالج حراريا بدرجة كافية للقضاء على الفيروس). Unlike older decisions, no temperature (70 °C) is stated.",
+  "conditions": "",
+  "text_ar": "حظر استيراد جميع أنواع لحوم الطيور ( الطازجة / المبردة / المجمدة / المصنعة ) بكافة أنواعها ومشتقاتها ومنتجاتها وبيض المائدة فيما عدا المعالج حراريا بدرجة كافية للقضاء على الفيروس المسبب للمرض ، بسبب تفشي مرض أنفلونزا الطيور شديدة الضراوة على المناطق التالية في المملكة المتحدة وفقا للجدول التالي",
+  "summary_en": "Ban on poultry meat, products and table eggs from Mid Suffolk (United Kingdom) for HPAI, except heat-treated products.",
+  "source_url": "https://www.customs.gov.kw/Content/Files/CustomsAnnouncement/5601088300_pdfFile.pdf",
+  "file": "sources/T2-MOCI-216-2026.pdf",
+  "grade": "Text",
+  "checked_on": "2026-12-05",
+  "notes": "Read from the page image. MOCI administrative decision 216/2026 dated 8/3/2026 (Art. 2: applies from its issue date, to be published in the Gazette); transmitted to customs by letter of 15/3/2026; Customs Instruction 18/2026 issued 29/3/2026 (customs list shows it as 'circular 18 of 31/3/2026'). 'Breckland' appears twice in the decision's table. The Kuwait Al-Youm public index lists a decision 2026/216 in edition 1782 of 14/3/2026, p.116 — probably this decision (issuer not shown in the index). PAFN letter number not given in the customs text."
+ },
+ {
+  "id": "T2-009",
+  "topic": "food import ban (poultry, HPAI)",
+  "issuer": "MOCI (on PAFN's recommendation; relayed by KGAC)",
+  "instrument": "MOCI Administrative Decision; Customs Instruction 18/2026",
+  "number": "216/2026",
+  "date_issued": "2026-03-08",
+  "in_force_from": "2026-03-08",
+  "status": "in force",
+  "lifted_or_amended_by": "",
+  "scope": {
+   "countries": [
+    "GB"
+   ],
+   "regions": [
+    "York"
+   ],
+   "hs": [
+    "0207",
+    "0210",
+    "1601",
+    "1602",
+    "0407"
+   ],
+   "goods": "poultry meat (fresh, chilled, frozen, processed), derivatives, products and table eggs"
+  },
+  "exceptions": "Products heat-treated enough to kill the virus (فيما عدا المعالج حراريا بدرجة كافية للقضاء على الفيروس). Unlike older decisions, no temperature (70 °C) is stated.",
+  "conditions": "",
+  "text_ar": "حظر استيراد جميع أنواع لحوم الطيور ( الطازجة / المبردة / المجمدة / المصنعة ) بكافة أنواعها ومشتقاتها ومنتجاتها وبيض المائدة فيما عدا المعالج حراريا بدرجة كافية للقضاء على الفيروس المسبب للمرض ، بسبب تفشي مرض أنفلونزا الطيور شديدة الضراوة على المناطق التالية في المملكة المتحدة وفقا للجدول التالي",
+  "summary_en": "Ban on poultry meat, products and table eggs from York (United Kingdom) for HPAI, except heat-treated products.",
+  "source_url": "https://www.customs.gov.kw/Content/Files/CustomsAnnouncement/5601088300_pdfFile.pdf",
+  "file": "sources/T2-MOCI-216-2026.pdf",
+  "grade": "Text",
+  "checked_on": "2026-12-05",
+  "notes": "Read from the page image. MOCI administrative decision 216/2026 dated 8/3/2026 (Art. 2: applies from its issue date, to be published in the Gazette); transmitted to customs by letter of 15/3/2026; Customs Instruction 18/2026 issued 29/3/2026 (customs list shows it as 'circular 18 of 31/3/2026'). 'Breckland' appears twice in the decision's table. The Kuwait Al-Youm public index lists a decision 2026/216 in edition 1782 of 14/3/2026, p.116 — probably this decision (issuer not shown in the index). PAFN letter number not given in the customs text."
+ },
+ {
+  "id": "T2-010",
+  "topic": "food import ban (poultry, HPAI)",
+  "issuer": "MOCI (on PAFN's recommendation; relayed by KGAC)",
+  "instrument": "MOCI Administrative Decision; Customs Instruction 18/2026",
+  "number": "216/2026",
+  "date_issued": "2026-03-08",
+  "in_force_from": "2026-03-08",
+  "status": "in force",
+  "lifted_or_amended_by": "",
+  "scope": {
+   "countries": [
+    "GB"
+   ],
+   "regions": [
+    "Newark and Sherwood"
+   ],
+   "hs": [
+    "0207",
+    "0210",
+    "1601",
+    "1602",
+    "0407"
+   ],
+   "goods": "poultry meat (fresh, chilled, frozen, processed), derivatives, products and table eggs"
+  },
+  "exceptions": "Products heat-treated enough to kill the virus (فيما عدا المعالج حراريا بدرجة كافية للقضاء على الفيروس). Unlike older decisions, no temperature (70 °C) is stated.",
+  "conditions": "",
+  "text_ar": "حظر استيراد جميع أنواع لحوم الطيور ( الطازجة / المبردة / المجمدة / المصنعة ) بكافة أنواعها ومشتقاتها ومنتجاتها وبيض المائدة فيما عدا المعالج حراريا بدرجة كافية للقضاء على الفيروس المسبب للمرض ، بسبب تفشي مرض أنفلونزا الطيور شديدة الضراوة على المناطق التالية في المملكة المتحدة وفقا للجدول التالي",
+  "summary_en": "Ban on poultry meat, products and table eggs from Newark and Sherwood (United Kingdom) for HPAI, except heat-treated products.",
+  "source_url": "https://www.customs.gov.kw/Content/Files/CustomsAnnouncement/5601088300_pdfFile.pdf",
+  "file": "sources/T2-MOCI-216-2026.pdf",
+  "grade": "Text",
+  "checked_on": "2026-12-05",
+  "notes": "Read from the page image. MOCI administrative decision 216/2026 dated 8/3/2026 (Art. 2: applies from its issue date, to be published in the Gazette); transmitted to customs by letter of 15/3/2026; Customs Instruction 18/2026 issued 29/3/2026 (customs list shows it as 'circular 18 of 31/3/2026'). 'Breckland' appears twice in the decision's table. The Kuwait Al-Youm public index lists a decision 2026/216 in edition 1782 of 14/3/2026, p.116 — probably this decision (issuer not shown in the index). PAFN letter number not given in the customs text."
+ },
+ {
+  "id": "T2-011",
+  "topic": "food import ban (poultry, HPAI)",
+  "issuer": "MOCI (on PAFN's recommendation; relayed by KGAC)",
+  "instrument": "MOCI Administrative Decision; Customs Instruction 18/2026",
+  "number": "216/2026",
+  "date_issued": "2026-03-08",
+  "in_force_from": "2026-03-08",
+  "status": "in force",
+  "lifted_or_amended_by": "",
+  "scope": {
+   "countries": [
+    "GB"
+   ],
+   "regions": [
+    "Swale"
+   ],
+   "hs": [
+    "0207",
+    "0210",
+    "1601",
+    "1602",
+    "0407"
+   ],
+   "goods": "poultry meat (fresh, chilled, frozen, processed), derivatives, products and table eggs"
+  },
+  "exceptions": "Products heat-treated enough to kill the virus (فيما عدا المعالج حراريا بدرجة كافية للقضاء على الفيروس). Unlike older decisions, no temperature (70 °C) is stated.",
+  "conditions": "",
+  "text_ar": "حظر استيراد جميع أنواع لحوم الطيور ( الطازجة / المبردة / المجمدة / المصنعة ) بكافة أنواعها ومشتقاتها ومنتجاتها وبيض المائدة فيما عدا المعالج حراريا بدرجة كافية للقضاء على الفيروس المسبب للمرض ، بسبب تفشي مرض أنفلونزا الطيور شديدة الضراوة على المناطق التالية في المملكة المتحدة وفقا للجدول التالي",
+  "summary_en": "Ban on poultry meat, products and table eggs from Swale (United Kingdom) for HPAI, except heat-treated products.",
+  "source_url": "https://www.customs.gov.kw/Content/Files/CustomsAnnouncement/5601088300_pdfFile.pdf",
+  "file": "sources/T2-MOCI-216-2026.pdf",
+  "grade": "Text",
+  "checked_on": "2026-12-05",
+  "notes": "Read from the page image. MOCI administrative decision 216/2026 dated 8/3/2026 (Art. 2: applies from its issue date, to be published in the Gazette); transmitted to customs by letter of 15/3/2026; Customs Instruction 18/2026 issued 29/3/2026 (customs list shows it as 'circular 18 of 31/3/2026'). 'Breckland' appears twice in the decision's table. The Kuwait Al-Youm public index lists a decision 2026/216 in edition 1782 of 14/3/2026, p.116 — probably this decision (issuer not shown in the index). PAFN letter number not given in the customs text."
+ },
+ {
+  "id": "T2-012",
+  "topic": "food import ban (poultry, HPAI)",
+  "issuer": "MOCI (on PAFN's recommendation; relayed by KGAC)",
+  "instrument": "MOCI Administrative Decision; Customs Instruction 18/2026",
+  "number": "216/2026",
+  "date_issued": "2026-03-08",
+  "in_force_from": "2026-03-08",
+  "status": "in force",
+  "lifted_or_amended_by": "",
+  "scope": {
+   "countries": [
+    "GB"
+   ],
+   "regions": [
+    "West Suffolk"
+   ],
+   "hs": [
+    "0207",
+    "0210",
+    "1601",
+    "1602",
+    "0407"
+   ],
+   "goods": "poultry meat (fresh, chilled, frozen, processed), derivatives, products and table eggs"
+  },
+  "exceptions": "Products heat-treated enough to kill the virus (فيما عدا المعالج حراريا بدرجة كافية للقضاء على الفيروس). Unlike older decisions, no temperature (70 °C) is stated.",
+  "conditions": "",
+  "text_ar": "حظر استيراد جميع أنواع لحوم الطيور ( الطازجة / المبردة / المجمدة / المصنعة ) بكافة أنواعها ومشتقاتها ومنتجاتها وبيض المائدة فيما عدا المعالج حراريا بدرجة كافية للقضاء على الفيروس المسبب للمرض ، بسبب تفشي مرض أنفلونزا الطيور شديدة الضراوة على المناطق التالية في المملكة المتحدة وفقا للجدول التالي",
+  "summary_en": "Ban on poultry meat, products and table eggs from West Suffolk (United Kingdom) for HPAI, except heat-treated products.",
+  "source_url": "https://www.customs.gov.kw/Content/Files/CustomsAnnouncement/5601088300_pdfFile.pdf",
+  "file": "sources/T2-MOCI-216-2026.pdf",
+  "grade": "Text",
+  "checked_on": "2026-12-05",
+  "notes": "Read from the page image. MOCI administrative decision 216/2026 dated 8/3/2026 (Art. 2: applies from its issue date, to be published in the Gazette); transmitted to customs by letter of 15/3/2026; Customs Instruction 18/2026 issued 29/3/2026 (customs list shows it as 'circular 18 of 31/3/2026'). 'Breckland' appears twice in the decision's table. The Kuwait Al-Youm public index lists a decision 2026/216 in edition 1782 of 14/3/2026, p.116 — probably this decision (issuer not shown in the index). PAFN letter number not given in the customs text."
+ },
+ {
+  "id": "T2-013",
+  "topic": "food import ban (poultry, HPAI)",
+  "issuer": "MOCI (on PAFN's recommendation; relayed by KGAC)",
+  "instrument": "MOCI Administrative Decision; Customs Instruction 18/2026",
+  "number": "216/2026",
+  "date_issued": "2026-03-08",
+  "in_force_from": "2026-03-08",
+  "status": "in force",
+  "lifted_or_amended_by": "",
+  "scope": {
+   "countries": [
+    "GB"
+   ],
+   "regions": [
+    "Scottish Borders"
+   ],
+   "hs": [
+    "0207",
+    "0210",
+    "1601",
+    "1602",
+    "0407"
+   ],
+   "goods": "poultry meat (fresh, chilled, frozen, processed), derivatives, products and table eggs"
+  },
+  "exceptions": "Products heat-treated enough to kill the virus (فيما عدا المعالج حراريا بدرجة كافية للقضاء على الفيروس). Unlike older decisions, no temperature (70 °C) is stated.",
+  "conditions": "",
+  "text_ar": "حظر استيراد جميع أنواع لحوم الطيور ( الطازجة / المبردة / المجمدة / المصنعة ) بكافة أنواعها ومشتقاتها ومنتجاتها وبيض المائدة فيما عدا المعالج حراريا بدرجة كافية للقضاء على الفيروس المسبب للمرض ، بسبب تفشي مرض أنفلونزا الطيور شديدة الضراوة على المناطق التالية في المملكة المتحدة وفقا للجدول التالي",
+  "summary_en": "Ban on poultry meat, products and table eggs from Scottish Borders (United Kingdom) for HPAI, except heat-treated products.",
+  "source_url": "https://www.customs.gov.kw/Content/Files/CustomsAnnouncement/5601088300_pdfFile.pdf",
+  "file": "sources/T2-MOCI-216-2026.pdf",
+  "grade": "Text",
+  "checked_on": "2026-12-05",
+  "notes": "Read from the page image. MOCI administrative decision 216/2026 dated 8/3/2026 (Art. 2: applies from its issue date, to be published in the Gazette); transmitted to customs by letter of 15/3/2026; Customs Instruction 18/2026 issued 29/3/2026 (customs list shows it as 'circular 18 of 31/3/2026'). 'Breckland' appears twice in the decision's table. The Kuwait Al-Youm public index lists a decision 2026/216 in edition 1782 of 14/3/2026, p.116 — probably this decision (issuer not shown in the index). PAFN letter number not given in the customs text."
+ },
+ {
+  "id": "T2-014",
+  "topic": "food import ban (poultry, HPAI)",
+  "issuer": "MOCI (on PAFN's recommendation; relayed by KGAC)",
+  "instrument": "MOCI Administrative Decision; Customs Instruction 19/2026",
+  "number": "217/2026",
+  "date_issued": "2026-03-11",
+  "in_force_from": "2026-03-11",
+  "status": "in force",
+  "lifted_or_amended_by": "",
+  "scope": {
+   "countries": [
+    "FR"
+   ],
+   "regions": [
+    "Pas-de-Calais"
+   ],
+   "hs": [
+    "0207",
+    "0210",
+    "1601",
+    "1602",
+    "0407"
+   ],
+   "goods": "poultry meat (fresh, chilled, frozen, processed), derivatives, products and table eggs"
+  },
+  "exceptions": "Products heat-treated enough to kill the virus (فيما عدا المعالج حراريا بدرجة كافية للقضاء على الفيروس). Unlike older decisions, no temperature (70 °C) is stated.",
+  "conditions": "",
+  "text_ar": "حظر استيراد جميع أنواع لحوم الطيور ( الطازجة / المبردة / المجمدة / المصنعة ) بكافة أنواعها ومشتقاتها ومنتجاتها وبيض المائدة فيما عدا المعالج حراريا بدرجة كافية للقضاء على الفيروس المسبب للمرض ، بسبب تفشي مرض أنفلونزا الطيور شديدة الضراوة على المناطق التالية في جمهورية فرنسا وفقا للجدول التالي",
+  "summary_en": "Ban on poultry meat, products and table eggs from Pas-de-Calais (France) for HPAI, except heat-treated products.",
+  "source_url": "https://www.customs.gov.kw/Content/Files/CustomsAnnouncement/1260825300_pdfFile.pdf",
+  "file": "sources/T2-MOCI-217-2026.pdf",
+  "grade": "Text",
+  "checked_on": "2026-12-05",
+  "notes": "Read from the page image. MOCI administrative decision 217/2026 dated 11/3/2026; customs letter of 15/3/2026; Customs Instruction 19/2026 issued 29/3/2026. The table is headed 'المنطقة المصابة (The County)' and mixes departments (Pas-de-Calais, Vendée …) with towns (Dunkerque, Nantes …). Kuwait Al-Youm index: decision 2026/217 in edition 1782 of 14/3/2026, p.117 — probably this one."
+ },
+ {
+  "id": "T2-015",
+  "topic": "food import ban (poultry, HPAI)",
+  "issuer": "MOCI (on PAFN's recommendation; relayed by KGAC)",
+  "instrument": "MOCI Administrative Decision; Customs Instruction 19/2026",
+  "number": "217/2026",
+  "date_issued": "2026-03-11",
+  "in_force_from": "2026-03-11",
+  "status": "in force",
+  "lifted_or_amended_by": "",
+  "scope": {
+   "countries": [
+    "FR"
+   ],
+   "regions": [
+    "Vendée"
+   ],
+   "hs": [
+    "0207",
+    "0210",
+    "1601",
+    "1602",
+    "0407"
+   ],
+   "goods": "poultry meat (fresh, chilled, frozen, processed), derivatives, products and table eggs"
+  },
+  "exceptions": "Products heat-treated enough to kill the virus (فيما عدا المعالج حراريا بدرجة كافية للقضاء على الفيروس). Unlike older decisions, no temperature (70 °C) is stated.",
+  "conditions": "",
+  "text_ar": "حظر استيراد جميع أنواع لحوم الطيور ( الطازجة / المبردة / المجمدة / المصنعة ) بكافة أنواعها ومشتقاتها ومنتجاتها وبيض المائدة فيما عدا المعالج حراريا بدرجة كافية للقضاء على الفيروس المسبب للمرض ، بسبب تفشي مرض أنفلونزا الطيور شديدة الضراوة على المناطق التالية في جمهورية فرنسا وفقا للجدول التالي",
+  "summary_en": "Ban on poultry meat, products and table eggs from Vendée (France) for HPAI, except heat-treated products.",
+  "source_url": "https://www.customs.gov.kw/Content/Files/CustomsAnnouncement/1260825300_pdfFile.pdf",
+  "file": "sources/T2-MOCI-217-2026.pdf",
+  "grade": "Text",
+  "checked_on": "2026-12-05",
+  "notes": "Read from the page image. MOCI administrative decision 217/2026 dated 11/3/2026; customs letter of 15/3/2026; Customs Instruction 19/2026 issued 29/3/2026. The table is headed 'المنطقة المصابة (The County)' and mixes departments (Pas-de-Calais, Vendée …) with towns (Dunkerque, Nantes …). Kuwait Al-Youm index: decision 2026/217 in edition 1782 of 14/3/2026, p.117 — probably this one."
+ },
+ {
+  "id": "T2-016",
+  "topic": "food import ban (poultry, HPAI)",
+  "issuer": "MOCI (on PAFN's recommendation; relayed by KGAC)",
+  "instrument": "MOCI Administrative Decision; Customs Instruction 19/2026",
+  "number": "217/2026",
+  "date_issued": "2026-03-11",
+  "in_force_from": "2026-03-11",
+  "status": "in force",
+  "lifted_or_amended_by": "",
+  "scope": {
+   "countries": [
+    "FR"
+   ],
+   "regions": [
+    "Lot-et-Garonne"
+   ],
+   "hs": [
+    "0207",
+    "0210",
+    "1601",
+    "1602",
+    "0407"
+   ],
+   "goods": "poultry meat (fresh, chilled, frozen, processed), derivatives, products and table eggs"
+  },
+  "exceptions": "Products heat-treated enough to kill the virus (فيما عدا المعالج حراريا بدرجة كافية للقضاء على الفيروس). Unlike older decisions, no temperature (70 °C) is stated.",
+  "conditions": "",
+  "text_ar": "حظر استيراد جميع أنواع لحوم الطيور ( الطازجة / المبردة / المجمدة / المصنعة ) بكافة أنواعها ومشتقاتها ومنتجاتها وبيض المائدة فيما عدا المعالج حراريا بدرجة كافية للقضاء على الفيروس المسبب للمرض ، بسبب تفشي مرض أنفلونزا الطيور شديدة الضراوة على المناطق التالية في جمهورية فرنسا وفقا للجدول التالي",
+  "summary_en": "Ban on poultry meat, products and table eggs from Lot-et-Garonne (France) for HPAI, except heat-treated products.",
+  "source_url": "https://www.customs.gov.kw/Content/Files/CustomsAnnouncement/1260825300_pdfFile.pdf",
+  "file": "sources/T2-MOCI-217-2026.pdf",
+  "grade": "Text",
+  "checked_on": "2026-12-05",
+  "notes": "Read from the page image. MOCI administrative decision 217/2026 dated 11/3/2026; customs letter of 15/3/2026; Customs Instruction 19/2026 issued 29/3/2026. The table is headed 'المنطقة المصابة (The County)' and mixes departments (Pas-de-Calais, Vendée …) with towns (Dunkerque, Nantes …). Kuwait Al-Youm index: decision 2026/217 in edition 1782 of 14/3/2026, p.117 — probably this one."
+ },
+ {
+  "id": "T2-017",
+  "topic": "food import ban (poultry, HPAI)",
+  "issuer": "MOCI (on PAFN's recommendation; relayed by KGAC)",
+  "instrument": "MOCI Administrative Decision; Customs Instruction 19/2026",
+  "number": "217/2026",
+  "date_issued": "2026-03-11",
+  "in_force_from": "2026-03-11",
+  "status": "in force",
+  "lifted_or_amended_by": "",
+  "scope": {
+   "countries": [
+    "FR"
+   ],
+   "regions": [
+    "Allier"
+   ],
+   "hs": [
+    "0207",
+    "0210",
+    "1601",
+    "1602",
+    "0407"
+   ],
+   "goods": "poultry meat (fresh, chilled, frozen, processed), derivatives, products and table eggs"
+  },
+  "exceptions": "Products heat-treated enough to kill the virus (فيما عدا المعالج حراريا بدرجة كافية للقضاء على الفيروس). Unlike older decisions, no temperature (70 °C) is stated.",
+  "conditions": "",
+  "text_ar": "حظر استيراد جميع أنواع لحوم الطيور ( الطازجة / المبردة / المجمدة / المصنعة ) بكافة أنواعها ومشتقاتها ومنتجاتها وبيض المائدة فيما عدا المعالج حراريا بدرجة كافية للقضاء على الفيروس المسبب للمرض ، بسبب تفشي مرض أنفلونزا الطيور شديدة الضراوة على المناطق التالية في جمهورية فرنسا وفقا للجدول التالي",
+  "summary_en": "Ban on poultry meat, products and table eggs from Allier (France) for HPAI, except heat-treated products.",
+  "source_url": "https://www.customs.gov.kw/Content/Files/CustomsAnnouncement/1260825300_pdfFile.pdf",
+  "file": "sources/T2-MOCI-217-2026.pdf",
+  "grade": "Text",
+  "checked_on": "2026-12-05",
+  "notes": "Read from the page image. MOCI administrative decision 217/2026 dated 11/3/2026; customs letter of 15/3/2026; Customs Instruction 19/2026 issued 29/3/2026. The table is headed 'المنطقة المصابة (The County)' and mixes departments (Pas-de-Calais, Vendée …) with towns (Dunkerque, Nantes …). Kuwait Al-Youm index: decision 2026/217 in edition 1782 of 14/3/2026, p.117 — probably this one."
+ },
+ {
+  "id": "T2-018",
+  "topic": "food import ban (poultry, HPAI)",
+  "issuer": "MOCI (on PAFN's recommendation; relayed by KGAC)",
+  "instrument": "MOCI Administrative Decision; Customs Instruction 19/2026",
+  "number": "217/2026",
+  "date_issued": "2026-03-11",
+  "in_force_from": "2026-03-11",
+  "status": "in force",
+  "lifted_or_amended_by": "",
+  "scope": {
+   "countries": [
+    "FR"
+   ],
+   "regions": [
+    "Loire-Atlantique"
+   ],
+   "hs": [
+    "0207",
+    "0210",
+    "1601",
+    "1602",
+    "0407"
+   ],
+   "goods": "poultry meat (fresh, chilled, frozen, processed), derivatives, products and table eggs"
+  },
+  "exceptions": "Products heat-treated enough to kill the virus (فيما عدا المعالج حراريا بدرجة كافية للقضاء على الفيروس). Unlike older decisions, no temperature (70 °C) is stated.",
+  "conditions": "",
+  "text_ar": "حظر استيراد جميع أنواع لحوم الطيور ( الطازجة / المبردة / المجمدة / المصنعة ) بكافة أنواعها ومشتقاتها ومنتجاتها وبيض المائدة فيما عدا المعالج حراريا بدرجة كافية للقضاء على الفيروس المسبب للمرض ، بسبب تفشي مرض أنفلونزا الطيور شديدة الضراوة على المناطق التالية في جمهورية فرنسا وفقا للجدول التالي",
+  "summary_en": "Ban on poultry meat, products and table eggs from Loire-Atlantique (France) for HPAI, except heat-treated products.",
+  "source_url": "https://www.customs.gov.kw/Content/Files/CustomsAnnouncement/1260825300_pdfFile.pdf",
+  "file": "sources/T2-MOCI-217-2026.pdf",
+  "grade": "Text",
+  "checked_on": "2026-12-05",
+  "notes": "Read from the page image. MOCI administrative decision 217/2026 dated 11/3/2026; customs letter of 15/3/2026; Customs Instruction 19/2026 issued 29/3/2026. The table is headed 'المنطقة المصابة (The County)' and mixes departments (Pas-de-Calais, Vendée …) with towns (Dunkerque, Nantes …). Kuwait Al-Youm index: decision 2026/217 in edition 1782 of 14/3/2026, p.117 — probably this one."
+ },
+ {
+  "id": "T2-019",
+  "topic": "food import ban (poultry, HPAI)",
+  "issuer": "MOCI (on PAFN's recommendation; relayed by KGAC)",
+  "instrument": "MOCI Administrative Decision; Customs Instruction 19/2026",
+  "number": "217/2026",
+  "date_issued": "2026-03-11",
+  "in_force_from": "2026-03-11",
+  "status": "in force",
+  "lifted_or_amended_by": "",
+  "scope": {
+   "countries": [
+    "FR"
+   ],
+   "regions": [
+    "Deux-Sèvres"
+   ],
+   "hs": [
+    "0207",
+    "0210",
+    "1601",
+    "1602",
+    "0407"
+   ],
+   "goods": "poultry meat (fresh, chilled, frozen, processed), derivatives, products and table eggs"
+  },
+  "exceptions": "Products heat-treated enough to kill the virus (فيما عدا المعالج حراريا بدرجة كافية للقضاء على الفيروس). Unlike older decisions, no temperature (70 °C) is stated.",
+  "conditions": "",
+  "text_ar": "حظر استيراد جميع أنواع لحوم الطيور ( الطازجة / المبردة / المجمدة / المصنعة ) بكافة أنواعها ومشتقاتها ومنتجاتها وبيض المائدة فيما عدا المعالج حراريا بدرجة كافية للقضاء على الفيروس المسبب للمرض ، بسبب تفشي مرض أنفلونزا الطيور شديدة الضراوة على المناطق التالية في جمهورية فرنسا وفقا للجدول التالي",
+  "summary_en": "Ban on poultry meat, products and table eggs from Deux-Sèvres (France) for HPAI, except heat-treated products.",
+  "source_url": "https://www.customs.gov.kw/Content/Files/CustomsAnnouncement/1260825300_pdfFile.pdf",
+  "file": "sources/T2-MOCI-217-2026.pdf",
+  "grade": "Text",
+  "checked_on": "2026-12-05",
+  "notes": "Read from the page image. MOCI administrative decision 217/2026 dated 11/3/2026; customs letter of 15/3/2026; Customs Instruction 19/2026 issued 29/3/2026. The table is headed 'المنطقة المصابة (The County)' and mixes departments (Pas-de-Calais, Vendée …) with towns (Dunkerque, Nantes …). Kuwait Al-Youm index: decision 2026/217 in edition 1782 of 14/3/2026, p.117 — probably this one."
+ },
+ {
+  "id": "T2-020",
+  "topic": "food import ban (poultry, HPAI)",
+  "issuer": "MOCI (on PAFN's recommendation; relayed by KGAC)",
+  "instrument": "MOCI Administrative Decision; Customs Instruction 19/2026",
+  "number": "217/2026",
+  "date_issued": "2026-03-11",
+  "in_force_from": "2026-03-11",
+  "status": "in force",
+  "lifted_or_amended_by": "",
+  "scope": {
+   "countries": [
+    "FR"
+   ],
+   "regions": [
+    "Dunkerque"
+   ],
+   "hs": [
+    "0207",
+    "0210",
+    "1601",
+    "1602",
+    "0407"
+   ],
+   "goods": "poultry meat (fresh, chilled, frozen, processed), derivatives, products and table eggs"
+  },
+  "exceptions": "Products heat-treated enough to kill the virus (فيما عدا المعالج حراريا بدرجة كافية للقضاء على الفيروس). Unlike older decisions, no temperature (70 °C) is stated.",
+  "conditions": "",
+  "text_ar": "حظر استيراد جميع أنواع لحوم الطيور ( الطازجة / المبردة / المجمدة / المصنعة ) بكافة أنواعها ومشتقاتها ومنتجاتها وبيض المائدة فيما عدا المعالج حراريا بدرجة كافية للقضاء على الفيروس المسبب للمرض ، بسبب تفشي مرض أنفلونزا الطيور شديدة الضراوة على المناطق التالية في جمهورية فرنسا وفقا للجدول التالي",
+  "summary_en": "Ban on poultry meat, products and table eggs from Dunkerque (France) for HPAI, except heat-treated products.",
+  "source_url": "https://www.customs.gov.kw/Content/Files/CustomsAnnouncement/1260825300_pdfFile.pdf",
+  "file": "sources/T2-MOCI-217-2026.pdf",
+  "grade": "Text",
+  "checked_on": "2026-12-05",
+  "notes": "Read from the page image. MOCI administrative decision 217/2026 dated 11/3/2026; customs letter of 15/3/2026; Customs Instruction 19/2026 issued 29/3/2026. The table is headed 'المنطقة المصابة (The County)' and mixes departments (Pas-de-Calais, Vendée …) with towns (Dunkerque, Nantes …). Kuwait Al-Youm index: decision 2026/217 in edition 1782 of 14/3/2026, p.117 — probably this one."
+ },
+ {
+  "id": "T2-021",
+  "topic": "food import ban (poultry, HPAI)",
+  "issuer": "MOCI (on PAFN's recommendation; relayed by KGAC)",
+  "instrument": "MOCI Administrative Decision; Customs Instruction 19/2026",
+  "number": "217/2026",
+  "date_issued": "2026-03-11",
+  "in_force_from": "2026-03-11",
+  "status": "in force",
+  "lifted_or_amended_by": "",
+  "scope": {
+   "countries": [
+    "FR"
+   ],
+   "regions": [
+    "La Roche-sur-Yon"
+   ],
+   "hs": [
+    "0207",
+    "0210",
+    "1601",
+    "1602",
+    "0407"
+   ],
+   "goods": "poultry meat (fresh, chilled, frozen, processed), derivatives, products and table eggs"
+  },
+  "exceptions": "Products heat-treated enough to kill the virus (فيما عدا المعالج حراريا بدرجة كافية للقضاء على الفيروس). Unlike older decisions, no temperature (70 °C) is stated.",
+  "conditions": "",
+  "text_ar": "حظر استيراد جميع أنواع لحوم الطيور ( الطازجة / المبردة / المجمدة / المصنعة ) بكافة أنواعها ومشتقاتها ومنتجاتها وبيض المائدة فيما عدا المعالج حراريا بدرجة كافية للقضاء على الفيروس المسبب للمرض ، بسبب تفشي مرض أنفلونزا الطيور شديدة الضراوة على المناطق التالية في جمهورية فرنسا وفقا للجدول التالي",
+  "summary_en": "Ban on poultry meat, products and table eggs from La Roche-sur-Yon (France) for HPAI, except heat-treated products.",
+  "source_url": "https://www.customs.gov.kw/Content/Files/CustomsAnnouncement/1260825300_pdfFile.pdf",
+  "file": "sources/T2-MOCI-217-2026.pdf",
+  "grade": "Text",
+  "checked_on": "2026-12-05",
+  "notes": "Read from the page image. MOCI administrative decision 217/2026 dated 11/3/2026; customs letter of 15/3/2026; Customs Instruction 19/2026 issued 29/3/2026. The table is headed 'المنطقة المصابة (The County)' and mixes departments (Pas-de-Calais, Vendée …) with towns (Dunkerque, Nantes …). Kuwait Al-Youm index: decision 2026/217 in edition 1782 of 14/3/2026, p.117 — probably this one."
+ },
+ {
+  "id": "T2-022",
+  "topic": "food import ban (poultry, HPAI)",
+  "issuer": "MOCI (on PAFN's recommendation; relayed by KGAC)",
+  "instrument": "MOCI Administrative Decision; Customs Instruction 19/2026",
+  "number": "217/2026",
+  "date_issued": "2026-03-11",
+  "in_force_from": "2026-03-11",
+  "status": "in force",
+  "lifted_or_amended_by": "",
+  "scope": {
+   "countries": [
+    "FR"
+   ],
+   "regions": [
+    "Fontenay-le-Comte"
+   ],
+   "hs": [
+    "0207",
+    "0210",
+    "1601",
+    "1602",
+    "0407"
+   ],
+   "goods": "poultry meat (fresh, chilled, frozen, processed), derivatives, products and table eggs"
+  },
+  "exceptions": "Products heat-treated enough to kill the virus (فيما عدا المعالج حراريا بدرجة كافية للقضاء على الفيروس). Unlike older decisions, no temperature (70 °C) is stated.",
+  "conditions": "",
+  "text_ar": "حظر استيراد جميع أنواع لحوم الطيور ( الطازجة / المبردة / المجمدة / المصنعة ) بكافة أنواعها ومشتقاتها ومنتجاتها وبيض المائدة فيما عدا المعالج حراريا بدرجة كافية للقضاء على الفيروس المسبب للمرض ، بسبب تفشي مرض أنفلونزا الطيور شديدة الضراوة على المناطق التالية في جمهورية فرنسا وفقا للجدول التالي",
+  "summary_en": "Ban on poultry meat, products and table eggs from Fontenay-le-Comte (France) for HPAI, except heat-treated products.",
+  "source_url": "https://www.customs.gov.kw/Content/Files/CustomsAnnouncement/1260825300_pdfFile.pdf",
+  "file": "sources/T2-MOCI-217-2026.pdf",
+  "grade": "Text",
+  "checked_on": "2026-12-05",
+  "notes": "Read from the page image. MOCI administrative decision 217/2026 dated 11/3/2026; customs letter of 15/3/2026; Customs Instruction 19/2026 issued 29/3/2026. The table is headed 'المنطقة المصابة (The County)' and mixes departments (Pas-de-Calais, Vendée …) with towns (Dunkerque, Nantes …). Kuwait Al-Youm index: decision 2026/217 in edition 1782 of 14/3/2026, p.117 — probably this one."
+ },
+ {
+  "id": "T2-023",
+  "topic": "food import ban (poultry, HPAI)",
+  "issuer": "MOCI (on PAFN's recommendation; relayed by KGAC)",
+  "instrument": "MOCI Administrative Decision; Customs Instruction 19/2026",
+  "number": "217/2026",
+  "date_issued": "2026-03-11",
+  "in_force_from": "2026-03-11",
+  "status": "in force",
+  "lifted_or_amended_by": "",
+  "scope": {
+   "countries": [
+    "FR"
+   ],
+   "regions": [
+    "Saint-Nazaire"
+   ],
+   "hs": [
+    "0207",
+    "0210",
+    "1601",
+    "1602",
+    "0407"
+   ],
+   "goods": "poultry meat (fresh, chilled, frozen, processed), derivatives, products and table eggs"
+  },
+  "exceptions": "Products heat-treated enough to kill the virus (فيما عدا المعالج حراريا بدرجة كافية للقضاء على الفيروس). Unlike older decisions, no temperature (70 °C) is stated.",
+  "conditions": "",
+  "text_ar": "حظر استيراد جميع أنواع لحوم الطيور ( الطازجة / المبردة / المجمدة / المصنعة ) بكافة أنواعها ومشتقاتها ومنتجاتها وبيض المائدة فيما عدا المعالج حراريا بدرجة كافية للقضاء على الفيروس المسبب للمرض ، بسبب تفشي مرض أنفلونزا الطيور شديدة الضراوة على المناطق التالية في جمهورية فرنسا وفقا للجدول التالي",
+  "summary_en": "Ban on poultry meat, products and table eggs from Saint-Nazaire (France) for HPAI, except heat-treated products.",
+  "source_url": "https://www.customs.gov.kw/Content/Files/CustomsAnnouncement/1260825300_pdfFile.pdf",
+  "file": "sources/T2-MOCI-217-2026.pdf",
+  "grade": "Text",
+  "checked_on": "2026-12-05",
+  "notes": "Read from the page image. MOCI administrative decision 217/2026 dated 11/3/2026; customs letter of 15/3/2026; Customs Instruction 19/2026 issued 29/3/2026. The table is headed 'المنطقة المصابة (The County)' and mixes departments (Pas-de-Calais, Vendée …) with towns (Dunkerque, Nantes …). Kuwait Al-Youm index: decision 2026/217 in edition 1782 of 14/3/2026, p.117 — probably this one."
+ },
+ {
+  "id": "T2-024",
+  "topic": "food import ban (poultry, HPAI)",
+  "issuer": "MOCI (on PAFN's recommendation; relayed by KGAC)",
+  "instrument": "MOCI Administrative Decision; Customs Instruction 19/2026",
+  "number": "217/2026",
+  "date_issued": "2026-03-11",
+  "in_force_from": "2026-03-11",
+  "status": "in force",
+  "lifted_or_amended_by": "",
+  "scope": {
+   "countries": [
+    "FR"
+   ],
+   "regions": [
+    "Les Sables-d'Olonne"
+   ],
+   "hs": [
+    "0207",
+    "0210",
+    "1601",
+    "1602",
+    "0407"
+   ],
+   "goods": "poultry meat (fresh, chilled, frozen, processed), derivatives, products and table eggs"
+  },
+  "exceptions": "Products heat-treated enough to kill the virus (فيما عدا المعالج حراريا بدرجة كافية للقضاء على الفيروس). Unlike older decisions, no temperature (70 °C) is stated.",
+  "conditions": "",
+  "text_ar": "حظر استيراد جميع أنواع لحوم الطيور ( الطازجة / المبردة / المجمدة / المصنعة ) بكافة أنواعها ومشتقاتها ومنتجاتها وبيض المائدة فيما عدا المعالج حراريا بدرجة كافية للقضاء على الفيروس المسبب للمرض ، بسبب تفشي مرض أنفلونزا الطيور شديدة الضراوة على المناطق التالية في جمهورية فرنسا وفقا للجدول التالي",
+  "summary_en": "Ban on poultry meat, products and table eggs from Les Sables-d'Olonne (France) for HPAI, except heat-treated products.",
+  "source_url": "https://www.customs.gov.kw/Content/Files/CustomsAnnouncement/1260825300_pdfFile.pdf",
+  "file": "sources/T2-MOCI-217-2026.pdf",
+  "grade": "Text",
+  "checked_on": "2026-12-05",
+  "notes": "Read from the page image. MOCI administrative decision 217/2026 dated 11/3/2026; customs letter of 15/3/2026; Customs Instruction 19/2026 issued 29/3/2026. The table is headed 'المنطقة المصابة (The County)' and mixes departments (Pas-de-Calais, Vendée …) with towns (Dunkerque, Nantes …). Kuwait Al-Youm index: decision 2026/217 in edition 1782 of 14/3/2026, p.117 — probably this one."
+ },
+ {
+  "id": "T2-025",
+  "topic": "food import ban (poultry, HPAI)",
+  "issuer": "MOCI (on PAFN's recommendation; relayed by KGAC)",
+  "instrument": "MOCI Administrative Decision; Customs Instruction 19/2026",
+  "number": "217/2026",
+  "date_issued": "2026-03-11",
+  "in_force_from": "2026-03-11",
+  "status": "in force",
+  "lifted_or_amended_by": "",
+  "scope": {
+   "countries": [
+    "FR"
+   ],
+   "regions": [
+    "Nantes"
+   ],
+   "hs": [
+    "0207",
+    "0210",
+    "1601",
+    "1602",
+    "0407"
+   ],
+   "goods": "poultry meat (fresh, chilled, frozen, processed), derivatives, products and table eggs"
+  },
+  "exceptions": "Products heat-treated enough to kill the virus (فيما عدا المعالج حراريا بدرجة كافية للقضاء على الفيروس). Unlike older decisions, no temperature (70 °C) is stated.",
+  "conditions": "",
+  "text_ar": "حظر استيراد جميع أنواع لحوم الطيور ( الطازجة / المبردة / المجمدة / المصنعة ) بكافة أنواعها ومشتقاتها ومنتجاتها وبيض المائدة فيما عدا المعالج حراريا بدرجة كافية للقضاء على الفيروس المسبب للمرض ، بسبب تفشي مرض أنفلونزا الطيور شديدة الضراوة على المناطق التالية في جمهورية فرنسا وفقا للجدول التالي",
+  "summary_en": "Ban on poultry meat, products and table eggs from Nantes (France) for HPAI, except heat-treated products.",
+  "source_url": "https://www.customs.gov.kw/Content/Files/CustomsAnnouncement/1260825300_pdfFile.pdf",
+  "file": "sources/T2-MOCI-217-2026.pdf",
+  "grade": "Text",
+  "checked_on": "2026-12-05",
+  "notes": "Read from the page image. MOCI administrative decision 217/2026 dated 11/3/2026; customs letter of 15/3/2026; Customs Instruction 19/2026 issued 29/3/2026. The table is headed 'المنطقة المصابة (The County)' and mixes departments (Pas-de-Calais, Vendée …) with towns (Dunkerque, Nantes …). Kuwait Al-Youm index: decision 2026/217 in edition 1782 of 14/3/2026, p.117 — probably this one."
+ },
+ {
+  "id": "T2-026",
+  "topic": "search for later MOCI food-ban decisions",
+  "issuer": "MOCI / KGAC",
+  "instrument": "",
+  "number": "",
+  "date_issued": "",
+  "in_force_from": "",
+  "status": "not found",
+  "lifted_or_amended_by": "",
+  "scope": {
+   "countries": [],
+   "regions": [],
+   "hs": [],
+   "goods": "food"
+  },
+  "exceptions": "",
+  "conditions": "",
+  "text_ar": "",
+  "summary_en": "After 12/2/2026: customs relays two more MOCI food bans (216/2026 UK areas, 217/2026 French areas, March 2026) that are not on PAFN's list; PAFN's list (checked 5/12/2026) has nothing after 12/2/2026; the customs list has nothing on food bans up to its last entry (23/9/2026).",
+  "source_url": "https://www.customs.gov.kw/CustomAnnouncement",
+  "file": "",
+  "grade": "Not found",
+  "checked_on": "2026-12-05",
+  "notes": "Read on 5 Dec 2026 in the desktop app's built-in browser on Fawaz's Mac in Kuwait (PAFN ban list, 7 pages, 59 decisions). Also looked at: customs circulars list (to 23/9/2026); Kuwait Al-Youm public index. Not looked at: moci.gov.kw decisions page; customs circulars after 29/10/2026."
+ },
+ {
+  "id": "T2-027",
+  "topic": "other food measures after 12/2/2026",
+  "issuer": "MOCI (relayed by KGAC)",
+  "instrument": "MOCI Ministerial Decision 20/2026; Customs Instruction 15/2026",
+  "number": "20/2026",
+  "date_issued": "2026-03-01",
+  "in_force_from": "2026-03-01",
+  "status": "expired",
+  "lifted_or_amended_by": "",
+  "scope": {
+   "countries": [],
+   "regions": [],
+   "hs": [],
+   "goods": "all foodstuffs (export, not import)"
+  },
+  "exceptions": "",
+  "conditions": "",
+  "text_ar": "يحظر تصدير كافة أنواع السلع الغذائية إلى خارج البلاد إلا بموافقة خطية مسبقة من وزير التجارة والصناعة",
+  "summary_en": "Export (not import) of all foodstuffs banned for one month from 1/3/2026 except with the Minister's prior written approval; lapsed about 1/4/2026 unless renewed.",
+  "source_url": "https://www.customs.gov.kw/Content/Files/CustomsAnnouncement/2065491500_pdfFile.pdf",
+  "file": "sources/T2-MOCI-20-2026.pdf",
+  "grade": "Text",
+  "checked_on": "2026-12-05",
+  "notes": "Read from the page image: Art. 3 'يعمل بهذا القرار لمدة (شهر) من تاريخ صدوره'; customs applies it from 1/3/2026, instruction issued 4/3/2026. Listed so it is not mistaken for an import ban. No renewal found in the customs list to 23/9/2026."
+ },
+ {
+  "id": "T2-028",
+  "topic": "legal name of the 1964 import law",
+  "issuer": "MOCI",
+  "instrument": "MOCI Administrative Decision 324/2023 (preamble), reproduced in Customs Instruction 9/2023",
+  "number": "324/2023",
+  "date_issued": "2023-01-24",
+  "in_force_from": "",
+  "status": "in force",
+  "lifted_or_amended_by": "",
+  "scope": {
+   "countries": [],
+   "regions": [],
+   "hs": [],
+   "goods": ""
+  },
+  "exceptions": "",
+  "conditions": "",
+  "text_ar": "المرسوم بالقانون رقم (43) لسنة 1964م بشأن الإستيراد ولائحته التنفيذية.",
+  "summary_en": "MOCI's own decisions cite it as 'Decree-Law No. 43 of 1964 on Import and its executive regulation' (المرسوم بالقانون).",
+  "source_url": "https://www.customs.gov.kw/Content/Files/CustomsAnnouncement/2464499200_pdfFile.pdf",
+  "file": "sources/T2-MOCI-324-2023.pdf",
+  "grade": "Text",
+  "checked_on": "2026-12-05",
+  "notes": "Read from the page image (p.4 of Instruction 9/2023). The same wording appears in MOCI decision 2151/2022 reproduced in Instruction 97/2022 (OCR). But see the next record: the law's own enacting text says it was passed by the National Assembly, which makes it a Law, not a Decree-Law. The Gazette original was not opened. Confirmed on 5/12/2026 in MOCI decisions 138/2026 and 143/2026 (PDFs on PAFN's site): 'المرسوم بالقانون رقم (43) لسنة 1964م بشأن الاستيراد ولائحته التنفيذية'."
+ },
+ {
+  "id": "T2-029",
+  "topic": "legal name of the 1964 import law",
+  "issuer": "Government of Kuwait (e.gov.kw)",
+  "instrument": "Text of the import law as published on e.gov.kw",
+  "number": "43/1964",
+  "date_issued": "",
+  "in_force_from": "",
+  "status": "in force",
+  "lifted_or_amended_by": "",
+  "scope": {
+   "countries": [],
+   "regions": [],
+   "hs": [],
+   "goods": ""
+  },
+  "exceptions": "",
+  "conditions": "",
+  "text_ar": "نحن عبد الله السالم الصباح ، أمير الكويت ، بعد الاطلاع على الدستور ، وافق مجلس الامة على القانون الآتي نصه ، وقد صدقنا عليه واصدرناه",
+  "summary_en": "The enacting formula ('the National Assembly approved the following law, and We ratified and issued it') is that of an ordinary Law, so the accurate name is 'Law No. 43 of 1964 on Import'; MOCI's decision preambles call it a Decree-Law.",
+  "source_url": "https://e.gov.kw/sites/kgoenglish/Forms/ImportLaw.pdf",
+  "file": "sources/T2-EGOV-43-1964.pdf",
+  "grade": "Body",
+  "checked_on": "2026-12-05",
+  "notes": "e.gov.kw titles it 'قانون الاستيراد الكويتي رقم 43 لسنة 1964' (portal title, not the official one) and gives no Gazette reference; graded Body because it is the government portal's copy, not the Gazette. Art. 5 is the basis for import bans: 'يجوز لوزير التجارة بقرار منه محافظة على المصالح الاقتصادية رفض أو تحديد أو تقييد منح رخص الاستيراد لأي صنف من أصناف البضائع والمواد أو واردات بلد أو بلدان معينة'. Recommendation for Sila: cite 'Law No. 43 of 1964 on Import' and note that MOCI decisions style it a Decree-Law; settle it from the 1964 Gazette (Kuwait Al-Youm) when a subscriber copy is available."
+ },
+ {
+  "id": "T2-030",
+  "topic": "food import ban (poultry, HPAI)",
+  "issuer": "MOCI on PAFN letter 407 of 8/2/2026",
+  "instrument": "MOCI Administrative Decision 138/2026",
+  "number": "138/2026",
+  "date_issued": "2026-02-12",
+  "in_force_from": "2026-02-12",
+  "status": "in force",
+  "lifted_or_amended_by": "",
+  "scope": {
+   "countries": [
+    "PT"
+   ],
+   "regions": [],
+   "hs": [
+    "0207",
+    "0210",
+    "1601",
+    "1602",
+    "0407"
+   ],
+   "goods": "poultry meat (fresh, chilled, frozen, processed), derivatives, products and table eggs"
+  },
+  "exceptions": "Products heat-treated enough to kill the virus; no temperature stated.",
+  "conditions": "",
+  "text_ar": "حظر استيراد جميع أنواع لحوم الطيور (الطازجة – المبردة – المجمدة – المصنعة) بكافة أنواعها ومشتقاتها ومنتجاتها وبيض المائدة فيما عدا المعالج حراريا بدرجة كافية للقضاء على الفيروس المسبب للمرض، من البرتغال بسبب تفشي مرض انفلونزا الطيور شديد الضراوة.",
+  "summary_en": "Ban on poultry meat, products and table eggs from the whole of Portugal (HPAI), except adequately heat-treated products; applies from issue (Art. 2).",
+  "source_url": "https://nifs.pafn.gov.kw/Uploads/BanDecision/3660/2026/3/26/ac425_ac425ca5.pdf",
+  "file": "screens/T2-MOCI-138-2026-p1-p2.jpg",
+  "grade": "Text",
+  "checked_on": "2026-12-05",
+  "notes": "Read on 5 Dec 2026 in the desktop app's built-in browser on Fawaz's Mac in Kuwait (PAFN ban list, 7 pages, 59 decisions). Decision PDF read on screen (image-only PDF, 2 pages; screenshots in screens/). Signed by the MOCI undersecretary; preamble cites Decree-Law 43/1964, Decree-Law 10/1979, Decree-Law 68/1980, Decree 191/2015, Ministerial Decision 216/2014, Ministerial Decision 43/2025 (delegation) and PAFN letter 407 of 8/2/2026 on the recommendations of meeting 1/2026. The PDF could not be saved: PAFN's file server does not answer this workspace."
+ },
+ {
+  "id": "T2-031",
+  "topic": "food import lift",
+  "issuer": "MOCI on PAFN letter 407 of 8/2/2026",
+  "instrument": "MOCI Administrative Decision 139/2026",
+  "number": "139/2026",
+  "date_issued": "2026-02-12",
+  "in_force_from": "2026-02-12",
+  "status": "in force",
+  "lifted_or_amended_by": "",
+  "scope": {
+   "countries": [
+    "US"
+   ],
+   "regions": [
+    "Mcpherson-Jerauld, South Dakota",
+    "Los Angeles, California",
+    "Kidder, North Dakota",
+    "Maricopa, Arizona",
+    "Sheboygan, Wisconsin",
+    "Douglas, Illinois",
+    "Lancaster, Pennsylvania",
+    "Curry, New Mexico"
+   ],
+   "hs": [],
+   "goods": "poultry meat"
+  },
+  "exceptions": "",
+  "conditions": "",
+  "text_ar": "لحوم طيور | رفع الحظر",
+  "summary_en": "Ban on poultry meat lifted for eight US counties.",
+  "source_url": "https://nifs.pafn.gov.kw/Uploads/BanDecision/3660/2026/3/26/89e75_89e75dee.pdf",
+  "file": "sources/T2-PAFN-banlist-2026-12-05.txt",
+  "grade": "Body",
+  "checked_on": "2026-12-05",
+  "notes": "Read on 5 Dec 2026 in the desktop app's built-in browser on Fawaz's Mac in Kuwait (PAFN ban list, 7 pages, 59 decisions). From PAFN's list entry; the decision PDF was not opened. Same preamble as 138/2026."
+ },
+ {
+  "id": "T2-032",
+  "topic": "food import lift",
+  "issuer": "MOCI on PAFN letter 407 of 8/2/2026",
+  "instrument": "MOCI Administrative Decision 140/2026",
+  "number": "140/2026",
+  "date_issued": "2026-02-12",
+  "in_force_from": "2026-02-12",
+  "status": "in force",
+  "lifted_or_amended_by": "",
+  "scope": {
+   "countries": [
+    "NZ"
+   ],
+   "regions": [],
+   "hs": [],
+   "goods": "snails of all kinds"
+  },
+  "exceptions": "",
+  "conditions": "",
+  "text_ar": "القواقع بكافة أنواعها | رفع الحظر",
+  "summary_en": "Ban on snails of all kinds from New Zealand lifted (it ends PAFN decision 1443 of 17/10/2024, Perkinsus olseni).",
+  "source_url": "https://nifs.pafn.gov.kw/Uploads/BanDecision/3660/2026/3/26/a6512_a6512ef6.pdf",
+  "file": "sources/T2-PAFN-banlist-2026-12-05.txt",
+  "grade": "Body",
+  "checked_on": "2026-12-05",
+  "notes": "Read on 5 Dec 2026 in the desktop app's built-in browser on Fawaz's Mac in Kuwait (PAFN ban list, 7 pages, 59 decisions). From PAFN's list entry; the decision PDF was not opened. Same preamble as 138/2026."
+ },
+ {
+  "id": "T2-033",
+  "topic": "food import ban (poultry, HPAI)",
+  "issuer": "MOCI on PAFN letter 407 of 8/2/2026",
+  "instrument": "MOCI Administrative Decision 141/2026",
+  "number": "141/2026",
+  "date_issued": "2026-02-12",
+  "in_force_from": "2026-02-12",
+  "status": "in force",
+  "lifted_or_amended_by": "",
+  "scope": {
+   "countries": [
+    "LR"
+   ],
+   "regions": [],
+   "hs": [],
+   "goods": "poultry meat"
+  },
+  "exceptions": "",
+  "conditions": "",
+  "text_ar": "تفشي انفلونزا الطيور | جمهورية ليبيريا | لحوم طيور | حظر",
+  "summary_en": "Ban on poultry meat from Liberia (HPAI).",
+  "source_url": "https://nifs.pafn.gov.kw/Uploads/BanDecision/3660/2026/3/26/67b6d_67b6db2e.pdf",
+  "file": "sources/T2-PAFN-banlist-2026-12-05.txt",
+  "grade": "Body",
+  "checked_on": "2026-12-05",
+  "notes": "Read on 5 Dec 2026 in the desktop app's built-in browser on Fawaz's Mac in Kuwait (PAFN ban list, 7 pages, 59 decisions). From PAFN's list entry; the decision PDF was not opened. Same preamble as 138/2026."
+ },
+ {
+  "id": "T2-034",
+  "topic": "food import ban (poultry, HPAI)",
+  "issuer": "MOCI on PAFN letter 407 of 8/2/2026",
+  "instrument": "MOCI Administrative Decision 142/2026",
+  "number": "142/2026",
+  "date_issued": "2026-02-12",
+  "in_force_from": "2026-02-12",
+  "status": "in force",
+  "lifted_or_amended_by": "",
+  "scope": {
+   "countries": [
+    "AT"
+   ],
+   "regions": [],
+   "hs": [],
+   "goods": "poultry meat"
+  },
+  "exceptions": "",
+  "conditions": "",
+  "text_ar": "تفشي انفلونزا الطيور | جمهورية النمسا | لحوم طيور | حظر",
+  "summary_en": "Ban on poultry meat from Austria (HPAI), whole country.",
+  "source_url": "https://nifs.pafn.gov.kw/Uploads/BanDecision/3660/2026/3/26/6fce7_6fce7464.pdf",
+  "file": "sources/T2-PAFN-banlist-2026-12-05.txt",
+  "grade": "Body",
+  "checked_on": "2026-12-05",
+  "notes": "Read on 5 Dec 2026 in the desktop app's built-in browser on Fawaz's Mac in Kuwait (PAFN ban list, 7 pages, 59 decisions). From PAFN's list entry; the decision PDF was not opened. Same preamble as 138/2026."
+ },
+ {
+  "id": "T2-035",
+  "topic": "food import ban (poultry, HPAI)",
+  "issuer": "MOCI on PAFN letter 407 of 8/2/2026",
+  "instrument": "MOCI Administrative Decision 143/2026",
+  "number": "143/2026",
+  "date_issued": "2026-02-12",
+  "in_force_from": "2026-02-12",
+  "status": "in force",
+  "lifted_or_amended_by": "",
+  "scope": {
+   "countries": [
+    "US"
+   ],
+   "regions": [
+    "Edmunds – Spink, South Dakota",
+    "Butte – Sonoma, California",
+    "Richland, North Dakota",
+    "Kandiyohi, Becker, Le Sueur, Stearns, Meeker, Swift, Waseca, Minnesota",
+    "Lewis, Snohomish, Washington",
+    "Ottawa, Allegan, Michigan",
+    "Hamilton, Iowa"
+   ],
+   "hs": [],
+   "goods": "poultry meat"
+  },
+  "exceptions": "Products heat-treated enough to kill the virus; no temperature stated.",
+  "conditions": "",
+  "text_ar": "حظر استيراد جميع أنواع لحوم الطيور (الطازجة – المبردة – المجمدة – المصنعة) بكافة أنواعها ومشتقاتها ومنتجاتها وبيض المائدة فيما عدا المعالج حراريا بدرجة كافية للقضاء على الفيروس المسبب للمرض، بسبب تفشي مرض انفلونزا الطيور شديد الضراوة على المناطق التالية في الولايات المتحدة الأمريكية وفقاً للجدول التالي :",
+  "summary_en": "Ban on poultry meat from the listed US counties (HPAI), except adequately heat-treated products.",
+  "source_url": "https://nifs.pafn.gov.kw/Uploads/BanDecision/3660/2026/3/26/13f38_13f389d1.pdf",
+  "file": "screens/T2-MOCI-143-2026-p1.jpg",
+  "grade": "Text",
+  "checked_on": "2026-12-05",
+  "notes": "Read on 5 Dec 2026 in the desktop app's built-in browser on Fawaz's Mac in Kuwait (PAFN ban list, 7 pages, 59 decisions). Article 1 read on the decision PDF (page 1 screenshot); the county table (PDF pp.2-4) not read, counties taken from PAFN's list page. Same preamble as 138/2026."
+ },
+ {
+  "id": "T2-036",
+  "topic": "MOCI bans missing from PAFN's public list",
+  "issuer": "PAFN / MOCI",
+  "instrument": "PAFN ban list vs Customs Instructions 18 and 19/2026",
+  "number": "216/2026; 217/2026",
+  "date_issued": "",
+  "in_force_from": "",
+  "status": "in force",
+  "lifted_or_amended_by": "",
+  "scope": {
+   "countries": [
+    "GB",
+    "FR"
+   ],
+   "regions": [],
+   "hs": [],
+   "goods": "poultry meat, products, table eggs"
+  },
+  "exceptions": "",
+  "conditions": "",
+  "text_ar": "",
+  "summary_en": "MOCI decisions 216/2026 (13 UK areas) and 217/2026 (12 French areas), which customs applies, are not on PAFN's public ban list; PAFN's newest entries are 138-143 of 12/2/2026 and its latest UK entry is a 2024 lift, so the PAFN list alone shows UK poultry as allowed.",
+  "source_url": "https://www.pafn.gov.kw/AR/Form?PageID=55",
+  "file": "sources/T2-PAFN-banlist-2026-12-05.txt",
+  "grade": "Body",
+  "checked_on": "2026-12-05",
+  "notes": "Read on 5 Dec 2026 in the desktop app's built-in browser on Fawaz's Mac in Kuwait (PAFN ban list, 7 pages, 59 decisions). Searched all 7 pages for decision numbers 216/217 and for المملكة المتحدة / بريطانيا / فرنسا: no 2026 UK or France entry. Guard for Sila: read customs instructions as well as PAFN's list; PAFN's list is not complete."
+ },
+ {
+  "id": "T2-037",
+  "topic": "heat-treated exception wording",
+  "issuer": "MOCI / PAFN",
+  "instrument": "PAFN ban list entries 2024-2026",
+  "number": "",
+  "date_issued": "",
+  "in_force_from": "",
+  "status": "in force",
+  "lifted_or_amended_by": "",
+  "scope": {
+   "countries": [],
+   "regions": [],
+   "hs": [],
+   "goods": "poultry"
+  },
+  "exceptions": "",
+  "conditions": "",
+  "text_ar": "فيما عدا المعالجة حراريا بدرجة كافية للقضاء على الفيروس المسبب للمرض",
+  "summary_en": "Poultry bans up to mid-2025 exempted products heat-treated at 70 °C; from the November 2025 decisions (2161-2167) on, the exception is 'heat-treated enough to kill the virus' with no temperature. Decision 970/2025 (Brazil, Rio Grande do Sul) also asks for an official health certificate proving the virus is absent or destroyed.",
+  "source_url": "https://www.pafn.gov.kw/AR/Form?PageID=55",
+  "file": "sources/T2-PAFN-banlist-2026-12-05.txt",
+  "grade": "Body",
+  "checked_on": "2026-12-05",
+  "notes": "Read on 5 Dec 2026 in the desktop app's built-in browser on Fawaz's Mac in Kuwait (PAFN ban list, 7 pages, 59 decisions). Older wording: 'فيما عدا المعالجة حراريا على درجة حرارة 70 درجة مئوية' (e.g. 926/2025, 565/2025, 1444/2024)."
+ }
+]
