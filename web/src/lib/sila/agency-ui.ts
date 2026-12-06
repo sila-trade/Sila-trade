@@ -104,7 +104,8 @@ export const AG_SCREEN_UI = {
   goodsForYourRelease: b("Goods for your release", "البضائع الخاضعة لإفراجكم"),
   hasnTCheckedTheDocuments: b("Hasn't checked the documents yet", "لم تراجع المستندات بعد"),
   hide: b("Hide", "إخفاء"),
-  ifSampledTheLabChecks: b("If sampled, the lab checks", "إن سُحبت عينة يفحص المختبر"),
+  // (the tests the standards set for the goods: no agency publishes the list its laboratory runs, research T7)
+  ifSampledTheLabChecks: b("If sampled, the tests the standards set", "إن سُحبت عينة: الاختبارات التي تنص عليها المواصفات"),
   inOrder: b("In order: ", "سليمة: "),
   inspector: b("Inspector", "المفتش"),
   laboratory: b("Laboratory", "المختبر"),
@@ -154,7 +155,7 @@ export const AG_SCREEN_UI = {
   theFirstRuleThatApplies: b("The first rule that applies sets the plan.", "أول قاعدة تنطبق تحدد الخطة."),
   theResults: b("The results", "النتائج"),
   theSamples: b("The samples", "العينات"),
-  theTestCovers: b("The test covers", "يشمل الاختبار"),
+  theTestCovers: b("The tests the standards set", "الاختبارات التي تنص عليها المواصفات"),
   theirReleaseComesBeforeCustoms: b("Their release comes before customs releases the goods", "يسبق إفراجُها إفراجَ الجمارك عن البضاعة"),
   thisShipment: b("This shipment", "هذه الشحنة"),
   toPlan: b("To plan", "للتخطيط"),
