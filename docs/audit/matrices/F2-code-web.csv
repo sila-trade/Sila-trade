@@ -1,0 +1,259 @@
+file,lines,reviewed,defects,notes
+app/about/layout.tsx,7,partly,,"public site page: scanned for country naming, catalogue text and the defect patterns; site copy is exempt from the catalogue rule"
+app/about/page.tsx,26,partly,,"public site page: scanned for country naming, catalogue text and the defect patterns; site copy is exempt from the catalogue rule"
+app/accept/page.tsx,67,yes,CR3-015,
+app/account/page.tsx,366,partly,CR3-014,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+app/admin/audit/page.tsx,61,partly,,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+app/admin/desks/page.tsx,63,yes,,
+app/admin/health/page.tsx,26,yes,,
+app/admin/help/page.tsx,30,yes,,
+app/admin/layout.tsx,5,yes,,
+app/admin/monitoring/page.tsx,222,partly,CR3-002;CR3-007,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+app/admin/organisations/page.tsx,281,partly,CR3-002;CR3-007,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+app/admin/page.tsx,112,partly,,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+app/admin/reset/page.tsx,91,yes,CR3-006,LIVE renders Clear with no canClearFiles check
+app/admin/reviews/page.tsx,118,partly,,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+app/admin/rules/page.tsx,116,partly,CR3-002;CR3-007,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+app/admin/suggestions/page.tsx,76,partly,,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+app/admin/team/page.tsx,19,yes,,
+app/admin/verifications/page.tsx,180,partly,CR3-007,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+app/agency/file/page.tsx,119,partly,,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+app/agency/layout.tsx,5,partly,,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+app/agency/lookup/page.tsx,19,partly,,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+app/agency/measures/page.tsx,47,partly,,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+app/agency/page.tsx,133,partly,,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+app/agency/questions/page.tsx,64,partly,,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+app/agency/settings/page.tsx,46,partly,,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+app/apple-icon.png,65,yes,,asset or data file; nothing to execute
+app/broker/bank-set/page.tsx,28,partly,,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+app/broker/clients/page.tsx,159,partly,,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+app/broker/declaration/page.tsx,352,partly,,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+app/broker/file/page.tsx,36,partly,,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+app/broker/files/page.tsx,21,partly,,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+app/broker/layout.tsx,5,partly,,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+app/broker/library/page.tsx,7,partly,,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+app/broker/messages/page.tsx,29,partly,,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+app/broker/package/page.tsx,231,partly,,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+app/broker/page.tsx,182,partly,,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+app/broker/papers/page.tsx,2,partly,,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+app/broker/questions/page.tsx,74,partly,,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+app/broker/requests/page.tsx,187,partly,CR3-003,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+app/broker/team/page.tsx,54,partly,,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+app/contact/layout.tsx,7,partly,,"public site page: scanned for country naming, catalogue text and the defect patterns; site copy is exempt from the catalogue rule"
+app/contact/page.tsx,103,partly,,"public site page: scanned for country naming, catalogue text and the defect patterns; site copy is exempt from the catalogue rule"
+app/customs/arrivals/page.tsx,7,partly,,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+app/customs/brief/page.tsx,132,partly,,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+app/customs/layout.tsx,5,partly,,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+app/customs/library/page.tsx,7,partly,,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+app/customs/lookup/page.tsx,15,partly,,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+app/customs/officers/page.tsx,64,partly,,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+app/customs/pack/page.tsx,249,yes,,viewPack QUIET in preview; page from customsFilePage
+app/customs/page.tsx,144,partly,,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+app/customs/post/page.tsx,83,partly,,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+app/customs/questions/page.tsx,63,partly,,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+app/ebl-rulebook/page.tsx,8,partly,,"public site page: scanned for country naming, catalogue text and the defect patterns; site copy is exempt from the catalogue rule"
+app/faq/layout.tsx,7,partly,,"public site page: scanned for country naming, catalogue text and the defect patterns; site copy is exempt from the catalogue rule"
+app/faq/page.tsx,34,partly,,"public site page: scanned for country naming, catalogue text and the defect patterns; site copy is exempt from the catalogue rule"
+app/forgot-password/page.tsx,35,yes,,PLATFORM-REVIEW 5.7 (no live guard) dropped: only the live build is deployed (Dockerfile:9)
+app/globals.css,371,partly,,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+app/icon.svg,1,yes,,asset or data file; nothing to execute
+app/join/page.tsx,86,yes,CR3-015,
+app/layout.tsx,43,yes,,
+app/login/layout.tsx,7,yes,,
+app/login/login-form.tsx,81,yes,,
+app/login/page.tsx,74,yes,,
+app/not-found.tsx,28,partly,,"public site page: scanned for country naming, catalogue text and the defect patterns; site copy is exempt from the catalogue rule"
+app/opengraph-image.alt.txt,1,yes,,asset or data file; nothing to execute
+app/opengraph-image.png,514,yes,,asset or data file; nothing to execute
+app/page.tsx,76,partly,,"public site page: scanned for country naming, catalogue text and the defect patterns; site copy is exempt from the catalogue rule"
+app/platform/checks/layout.tsx,7,partly,,"public site page: scanned for country naming, catalogue text and the defect patterns; site copy is exempt from the catalogue rule"
+app/platform/checks/page.tsx,51,partly,,"public site page: scanned for country naming, catalogue text and the defect patterns; site copy is exempt from the catalogue rule"
+app/platform/ebl/layout.tsx,7,partly,,"public site page: scanned for country naming, catalogue text and the defect patterns; site copy is exempt from the catalogue rule"
+app/platform/ebl/page.tsx,33,partly,,"public site page: scanned for country naming, catalogue text and the defect patterns; site copy is exempt from the catalogue rule"
+app/platform/security/layout.tsx,7,partly,,"public site page: scanned for country naming, catalogue text and the defect patterns; site copy is exempt from the catalogue rule"
+app/platform/security/page.tsx,57,partly,,"public site page: scanned for country naming, catalogue text and the defect patterns; site copy is exempt from the catalogue rule"
+app/platform/shipment-files/layout.tsx,7,partly,,"public site page: scanned for country naming, catalogue text and the defect patterns; site copy is exempt from the catalogue rule"
+app/platform/shipment-files/page.tsx,29,partly,,"public site page: scanned for country naming, catalogue text and the defect patterns; site copy is exempt from the catalogue rule"
+app/privacy/page.tsx,8,partly,,"public site page: scanned for country naming, catalogue text and the defect patterns; site copy is exempt from the catalogue rule"
+app/register/page.tsx,211,yes,CR3-002,
+app/request/bank-set/page.tsx,55,yes,CR3-017,
+app/request/bl/page.tsx,13,yes,,
+app/request/page.tsx,13,yes,,
+app/reset-password/page.tsx,39,yes,,"same as forgot-password: no live guard, harmless in the deployed live build"
+app/show/layout.tsx,7,partly,,"public site page: scanned for country naming, catalogue text and the defect patterns; site copy is exempt from the catalogue rule"
+app/show/page.tsx,61,partly,,"public site page: scanned for country naming, catalogue text and the defect patterns; site copy is exempt from the catalogue rule"
+app/solutions/banks/layout.tsx,7,partly,,"public site page: scanned for country naming, catalogue text and the defect patterns; site copy is exempt from the catalogue rule"
+app/solutions/banks/page.tsx,37,partly,,"public site page: scanned for country naming, catalogue text and the defect patterns; site copy is exempt from the catalogue rule"
+app/solutions/brokers/layout.tsx,7,partly,,"public site page: scanned for country naming, catalogue text and the defect patterns; site copy is exempt from the catalogue rule"
+app/solutions/brokers/page.tsx,25,partly,,"public site page: scanned for country naming, catalogue text and the defect patterns; site copy is exempt from the catalogue rule"
+app/solutions/exporters/layout.tsx,7,partly,,"public site page: scanned for country naming, catalogue text and the defect patterns; site copy is exempt from the catalogue rule"
+app/solutions/exporters/page.tsx,25,partly,,"public site page: scanned for country naming, catalogue text and the defect patterns; site copy is exempt from the catalogue rule"
+app/solutions/government/layout.tsx,7,partly,,"public site page: scanned for country naming, catalogue text and the defect patterns; site copy is exempt from the catalogue rule"
+app/solutions/government/page.tsx,39,partly,,"public site page: scanned for country naming, catalogue text and the defect patterns; site copy is exempt from the catalogue rule"
+app/solutions/importers/layout.tsx,7,partly,,"public site page: scanned for country naming, catalogue text and the defect patterns; site copy is exempt from the catalogue rule"
+app/solutions/importers/page.tsx,25,partly,,"public site page: scanned for country naming, catalogue text and the defect patterns; site copy is exempt from the catalogue rule"
+app/solutions/logistics/layout.tsx,7,partly,,"public site page: scanned for country naming, catalogue text and the defect patterns; site copy is exempt from the catalogue rule"
+app/solutions/logistics/page.tsx,25,partly,,"public site page: scanned for country naming, catalogue text and the defect patterns; site copy is exempt from the catalogue rule"
+app/terms/page.tsx,8,partly,,"public site page: scanned for country naming, catalogue text and the defect patterns; site copy is exempt from the catalogue rule"
+app/trade/bank-set/page.tsx,32,partly,,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+app/trade/bl/page.tsx,27,partly,,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+app/trade/documents/page.tsx,118,partly,,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+app/trade/layout.tsx,5,partly,,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+app/trade/library/page.tsx,16,partly,,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+app/trade/messages/page.tsx,29,partly,,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+app/trade/new/page.tsx,7,partly,,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+app/trade/page.tsx,69,partly,,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+app/trade/papers/page.tsx,84,partly,,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+app/trade/partners/page.tsx,165,partly,,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+app/trade/settings/page.tsx,55,partly,,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+app/trade/shipment/page.tsx,45,partly,,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+app/trade/shipments/page.tsx,26,partly,,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+app/twitter-image.alt.txt,1,yes,,asset or data file; nothing to execute
+app/twitter-image.png,514,yes,,asset or data file; nothing to execute
+app/verify-email/page.tsx,69,yes,CR3-015,
+app/verify/layout.tsx,7,partly,,"public site page: scanned for country naming, catalogue text and the defect patterns; site copy is exempt from the catalogue rule"
+app/verify/live-verify.tsx,253,partly,,"public site page: scanned for country naming, catalogue text and the defect patterns; site copy is exempt from the catalogue rule"
+app/verify/page.tsx,44,partly,,"public site page: scanned for country naming, catalogue text and the defect patterns; site copy is exempt from the catalogue rule"
+app/verify/verify-box.tsx,163,partly,,"public site page: scanned for country naming, catalogue text and the defect patterns; site copy is exempt from the catalogue rule"
+app/workspaces/page.tsx,228,yes,CR3-005,
+components/film-intro.tsx,196,partly,,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+components/guard.tsx,51,yes,CR3-005,
+components/hero-video.tsx,273,partly,,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+components/i18n-provider.tsx,51,yes,,
+components/lang-toggle.tsx,59,yes,,
+components/ledger.tsx,180,yes,CR3-020,verify(): any error becomes phase broken with e.message
+components/live.tsx,63,yes,CR3-012,
+components/live/auth.tsx,230,yes,CR3-002;CR3-009,
+components/live/file.tsx,34,yes,CR3-014,
+components/live/original.tsx,76,yes,,
+components/logo.tsx,35,partly,,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+components/shell.tsx,485,yes,CR3-006;CR3-012,
+components/sign-drawer.tsx,333,yes,CR3-002;CR3-008;CR3-009,
+components/sila/add-document.tsx,178,partly,,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+components/sila/advance-payment.tsx,72,yes,CR3-002,
+components/sila/after-filing.tsx,76,partly,,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+components/sila/agency.tsx,835,partly,,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+components/sila/appoint.tsx,77,partly,,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+components/sila/asked-of-you.tsx,11,yes,,
+components/sila/autofill.tsx,155,partly,,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+components/sila/bank-acts.tsx,938,partly,CR3-002;CR3-003,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+components/sila/bank-present.tsx,130,partly,,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+components/sila/bank-set.tsx,342,partly,,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+components/sila/bank-space.tsx,451,partly,CR3-002,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+components/sila/bars.tsx,148,partly,,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+components/sila/bill.tsx,228,partly,CR3-010,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+components/sila/bills-in.tsx,33,yes,CR3-001,returns null when originalsOwed is null: the lead's billsIn button opens nothing on SF-26-0418
+components/sila/bits.tsx,334,partly,CR3-002,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+components/sila/bl-screen.tsx,255,partly,,effect setF(bl) on every state change while not edited: no loop (bl from state)
+components/sila/change-email.tsx,162,partly,CR3-003,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+components/sila/checklist.tsx,602,partly,CR3-002,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+components/sila/checks.tsx,201,partly,,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+components/sila/circulars.tsx,287,partly,CR3-002,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+components/sila/client.tsx,103,partly,,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+components/sila/close-account.tsx,93,yes,CR3-003,
+components/sila/credit-cancel.tsx,66,partly,,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+components/sila/credit-request.tsx,70,partly,,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+components/sila/customs.tsx,353,partly,CR3-002;CR3-010,declared value parsed with Number(replace); REMIT ask text inline; preview shows askDocuments
+components/sila/diligence.tsx,121,partly,,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+components/sila/doc-inline.tsx,44,partly,CR3-014,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+components/sila/ending.tsx,85,partly,,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+components/sila/entry.tsx,400,partly,,Incoterm place (149-161) proved working by probe zz-audit-CR3-incoterm; rest scanned
+components/sila/explain.tsx,85,partly,,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+components/sila/file-view.tsx,995,partly,,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+components/sila/financing.tsx,113,partly,CR3-002,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+components/sila/finish-registering.tsx,58,partly,,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+components/sila/go-ahead.tsx,40,partly,,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+components/sila/goods.tsx,136,partly,,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+components/sila/groups.tsx,34,partly,,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+components/sila/guide.tsx,181,partly,,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+components/sila/hand-over.tsx,85,partly,,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+components/sila/help.tsx,62,partly,,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+components/sila/industry.tsx,70,partly,,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+components/sila/join-link.tsx,124,partly,CR3-002,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+components/sila/kb.tsx,273,partly,,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+components/sila/kyb.tsx,212,partly,CR3-002,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+components/sila/law-corpus.tsx,139,partly,,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+components/sila/law.tsx,105,partly,CR3-002,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+components/sila/lookup.tsx,131,yes,CR3-004,lookUp failure swallowed then ran set: 'none' shown
+components/sila/messages.tsx,435,partly,CR3-003,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+components/sila/name-broker.tsx,58,partly,,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+components/sila/name-supplier.tsx,70,partly,,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+components/sila/new-company.tsx,38,partly,,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+components/sila/new-shipment.tsx,645,partly,CR3-002;CR3-010,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+components/sila/next-step.tsx,210,yes,CR3-001,"draws plan.title and plan.primary from one Plan; mismatch made in lib/sila/workflow/act-plan.ts:114-115,127; dialogs for released and guarantee-back drawn for primary only (probe: never offered as secondary on the seed)"
+components/sila/number-field.tsx,22,yes,,
+components/sila/on-chain.tsx,88,partly,,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+components/sila/overview.tsx,152,partly,,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+components/sila/page-block.tsx,25,yes,,
+components/sila/pages.tsx,93,partly,,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+components/sila/paper-upload.tsx,158,partly,CR3-002,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+components/sila/paper.tsx,414,partly,CR3-002;CR3-013;CR3-014,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+components/sila/party-screen.tsx,1035,partly,CR3-003;CR3-016,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+components/sila/party.tsx,62,partly,,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+components/sila/place-picker.tsx,134,partly,,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+components/sila/platform.tsx,190,partly,CR3-002,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+components/sila/questions.tsx,162,partly,,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+components/sila/regulation.tsx,193,partly,,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+components/sila/release.tsx,137,partly,,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+components/sila/released-mark.tsx,50,yes,,Kuwait days for today and the filing day; offered per canRecordRelease
+components/sila/rulebook.tsx,28,partly,,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+components/sila/sailing.tsx,83,partly,,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+components/sila/search.tsx,19,yes,,
+components/sila/send-doc.tsx,48,partly,,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+components/sila/send-elsewhere.tsx,137,partly,CR3-002,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+components/sila/share-link.tsx,70,partly,,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+components/sila/sheet.tsx,141,partly,,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+components/sila/sila-team.tsx,118,partly,CR3-019,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+components/sila/steps.tsx,64,partly,,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+components/sila/submit.tsx,230,partly,,sign then send; text kept in catalogue; no defect found in the parts read (30-120)
+components/sila/suggestions.tsx,65,yes,CR3-012,fixed pill bottom-end over content; role=dialog without focus or Escape
+components/sila/surrender.tsx,79,partly,,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+components/sila/table.tsx,109,partly,CR3-011,"row onClick on li/tr, no link or key handler"
+components/sila/tariff-codes.tsx,200,partly,,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+components/sila/team.tsx,136,partly,,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+components/sila/title-pass.tsx,122,partly,,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+components/sila/titles.tsx,168,partly,,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+components/sila/verify-company.tsx,174,partly,CR3-002,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+components/sila/wco.tsx,20,yes,,
+components/sila/went-ahead.tsx,27,yes,,
+components/site/faq.tsx,15,partly,,"public site page: scanned for country naming, catalogue text and the defect patterns; site copy is exempt from the catalogue rule"
+components/site/legal.tsx,73,partly,,"public site page: scanned for country naming, catalogue text and the defect patterns; site copy is exempt from the catalogue rule"
+components/site/product-shot.tsx,24,partly,,"public site page: scanned for country naming, catalogue text and the defect patterns; site copy is exempt from the catalogue rule"
+components/site/shell.tsx,521,partly,,"public site page: scanned for country naming, catalogue text and the defect patterns; site copy is exempt from the catalogue rule"
+components/site/solution.tsx,64,partly,,"public site page: scanned for country naming, catalogue text and the defect patterns; site copy is exempt from the catalogue rule"
+components/ui.tsx,360,partly,,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+components/verify-host.ts,2,yes,,
+lib/auth.ts,153,yes,CR3-005,CUSTOMS_HASH and login() are demo-only dead code in the live build
+lib/brand.ts,4,yes,,
+lib/drafts.ts,24,yes,,
+lib/faq.ts,107,partly,,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+lib/format.ts,195,yes,CR3-002,
+lib/i18n.ts,325,partly,CR3-002,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+lib/labels.ts,2,yes,,
+lib/ledger/abi.ts,13,partly,,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+lib/ledger/canonical.ts,23,partly,,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+lib/ledger/chain.ts,49,partly,,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+lib/ledger/hash.ts,49,partly,,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+lib/ledger/index.ts,6,partly,,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+lib/ledger/merkle.ts,54,partly,,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+lib/ledger/package.json,3,yes,,ledger package manifest
+lib/ledger/proof.ts,73,partly,,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+lib/ledger/records.ts,13,partly,,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+lib/legal-ebl.ts,263,partly,,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+lib/legal.ts,450,partly,,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+lib/live/api.ts,41,yes,,
+lib/live/fresh.ts,68,yes,,
+lib/live/keys.ts,16,yes,,
+lib/live/ledger.ts,96,yes,CR3-020,why strings English only
+lib/live/preview.ts,44,yes,,
+lib/live/reader.ts,53,yes,,
+lib/live/session.ts,76,yes,CR3-005,refreshMe rethrows non-401; me stays undefined; ensureMe void
+lib/live/sign.ts,63,yes,,
+lib/live/state.ts,362,yes,CR3-002;CR3-003;CR3-018,SAID/UPLOAD_REFUSED Bi text in lib/live; send() resolves undefined on failure; wanted set never pruned
+lib/live/wake.ts,31,yes,,
+lib/mode.ts,13,yes,,
+lib/problems.ts,10,yes,,
+lib/scene-prep.ts,25,yes,,
+lib/scenes.ts,78,partly,,"scanned for every defect class (swallowed errors, results ignored, clickable non-buttons, number parsing, inline text, date APIs, RTL classes, effects, preview gating); not read line by line"
+lib/site.ts,48,yes,,
+lib/time-zone.ts,24,yes,,
