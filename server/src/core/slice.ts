@@ -153,6 +153,18 @@ export class Slice {
 
   /** Files the command may change, with their documents, requests, reviews, bank sets and companies. */
   async loadFiles(ids: string[], ro = false) {
+    // a file loaded only to compare its papers' numbers that the command now needs to change (cancelling the file it
+    // shares an invoice with checks it again, audit CR2-003): writable, with its documents and everything else on it
+    const upgrade = ro ? [] : [...new Set(ids)].filter((id) => this.readonly.has(`shipments:${id}`));
+    if (upgrade.length) {
+      const files = this.st.shipments.filter((s) => upgrade.includes(s.id));
+      for (const s of files) {
+        this.readonly.delete(`shipments:${s.id}`);
+        for (const d of [...s.docs, ...s.checklist.map((i) => i.doc)]) if (d) this.readonly.delete(`docs:${d}`);
+      }
+      for (const d of Object.values(this.st.docs)) if (d.shipment && upgrade.includes(d.shipment)) this.readonly.delete(`docs:${d.id}`);
+      await this.fileParts(files, false);
+    }
     const want = ids.filter((id) => !this.files.has(id));
     if (!want.length) return;
     const rows = await this.rows("shipments", "id = any($1)", [want], ro);

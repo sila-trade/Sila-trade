@@ -37,9 +37,11 @@ export function plain(f: PDFFont, x: string) {
 
 /** the most a cell says: a longer text is cut, so one row never outgrows a page */
 const CELL = 600;
-function wrap(f: PDFFont, size: number, text: string, width: number): string[] {
+export function wrap(f: PDFFont, size: number, text: string, width: number): string[] {
   const out: string[] = [];
-  for (const para of plain(f, text.length > CELL ? `${text.slice(0, CELL)}...` : text).split("\n")) {
+  // (split on the line breaks first: plain() writes a character the font lacks, a line break among them, as "?":
+  // "Declaration type?Box 3" on every label of the filing package, audit SCR-002)
+  for (const para of (text.length > CELL ? `${text.slice(0, CELL)}...` : text).split("\n").map((x) => plain(f, x))) {
     let line = "";
     for (const word of para.split(/\s+/).filter(Boolean)) {
       const next = line ? `${line} ${word}` : word;

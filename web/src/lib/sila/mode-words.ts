@@ -79,8 +79,8 @@ export const orderReleasesField = (m?: Mode): Bi => m === "air"
  * or in bulk on a chartered vessel, by road under the truck's consignment note or under one multimodal bill from
  * origin. Each: how they go now, the change offered, and what the change means. */
 export const carriageWords = (sea: boolean, bulk: boolean, multimodal: boolean): { now: Bi; ask: Bi; then?: Bi } => sea
-  ? bulk ? { now: b("In bulk on a chartered vessel, under a charter party bill of lading.", "سائبة على سفينة مستأجرة، بسند شحن صادر بموجب مشارطة إيجار."), ask: b("In containers after all?", "في حاويات بدلاً من ذلك؟") }
-    : { now: b("In containers.", "في حاويات."), ask: b("In bulk, on a chartered vessel?", "سائبة، على سفينة مستأجرة؟"), then: b("The transport document becomes a charter party bill of lading, with a weight certificate in place of the packing list.", "يصبح مستند النقل سند شحن بموجب مشارطة إيجار، مع شهادة وزن بدلاً من قائمة التعبئة.") }
+  ? bulk ? { now: b("On a chartered vessel (in bulk or in bags), under a charter party bill of lading.", "على سفينة مستأجرة (سائبة أو في أكياس)، بسند شحن صادر بموجب مشارطة إيجار."), ask: b("In containers after all?", "في حاويات بدلاً من ذلك؟") }
+    : { now: b("In containers.", "في حاويات."), ask: b("On a chartered vessel (in bulk or in bags)?", "على سفينة مستأجرة (سائبة أو في أكياس)؟"), then: b("The transport document becomes a charter party bill of lading, with a weight certificate in place of the packing list.", "يصبح مستند النقل سند شحن بموجب مشارطة إيجار، مع شهادة وزن بدلاً من قائمة التعبئة.") }
   : multimodal ? { now: b("Under one multimodal bill of lading from origin.", "بموجب سند شحن واحد متعدد الوسائط من بلد الشحن."), ask: b("The truck's consignment note instead?", "سند النقل البري للشاحنة بدلاً منه؟") }
     : { now: b("By road, under the truck's consignment note.", "براً، بموجب سند النقل البري للشاحنة."), ask: b("One multimodal bill of lading from origin?", "سند شحن واحد متعدد الوسائط من بلد الشحن؟"), then: b("By sea to a GCC port and on by truck, on one bill in place of the road consignment note.", "بحراً إلى ميناء خليجي ثم بالشاحنة، بسند شحن واحد بدلاً من إشعار الشحن البري.") };
 
@@ -128,7 +128,8 @@ export const SEA_BILL_FIELDS = {
 } as const;
 
 /** Sea cargo carried loose in a chartered ship's hold, as an option beside containers. */
-export const BULK_CARGO = b("In bulk, on a chartered vessel", "سائبة، على سفينة مستأجرة");
+// (bagged cargo on a charter, break bulk, travels the same way: the owner, OD-80)
+export const BULK_CARGO = b("On a chartered vessel (in bulk or in bags)", "على سفينة مستأجرة (سائبة أو في أكياس)");
 /** who issues a charter party bill for bulk, on its help sheet: the vessel's owners, or their agent for the master (UCP 600
  * Art. 22; link-words.ts issuerWords; manual run M10, F105) */
 export const CHARTER_BILL_ISSUER = b("The vessel's owners issue it, or their agent for the master.", "يصدره ملاك السفينة، أو وكيلهم عن الربّان.");

@@ -291,13 +291,18 @@ function sheetRowsNow(st: State, s: Shipment, broker: Org, { L, tx, lang }: Word
       { k: tx("Broker licence", "رخصة المخلّص"), v: broker.ids.brokerLicence ?? "—", id: true, box: ["39"] },
       // (the forwarder that is its own agent at arrival named as the parties card names it, not as "Forwarder's agent":
       // manual run of 1 December, air)
-      ...(s.agent && st.orgs[s.agent] ? [((role) => ({ k: tx(role.en, role.ar), v: L(st.orgs[s.agent!].name) }))(s.agent === s.forwarder ? renderBi(msg("parties.forwarderAndAgent", { where: { text: modeTerms(s.mode).arrivalAt } })) : agentRoleOf(st, s))] : []),
+      // the ship's agent at the port: the one that issued the delivery order, where it names itself (the carrier's agent,
+      // whoever booked the carriage: the owner, OD-77); else the agent on the file
+      ...(dO?.issuingBody?.en?.trim() ? [((role) => ({ k: tx(role.en, role.ar), v: L(dO.issuingBody!), from: dO }))(agentRoleOf(st, s))]
+        : s.agent && st.orgs[s.agent] ? [((role) => ({ k: tx(role.en, role.ar), v: L(st.orgs[s.agent!].name) }))(s.agent === s.forwarder ? renderBi(msg("parties.forwarderAndAgent", { where: { text: modeTerms(s.mode).arrivalAt } })) : agentRoleOf(st, s))] : []),
       ...(s.mode === "land" && tr?.issuingBody?.en ? [{ k: tx("Carrier", "الناقل"), v: L(tr.issuingBody), from: tr, box: ["11"] as const }] : []),
     ],
     [
       { k: tx("Mode of transport", "وسيلة النقل"), v: L(MODE[s.mode]) },
       { k: L(sheetCraftField(s.mode)), v: means || "—", from: tr, id: !!means, box: s.mode === "sea" ? ["11", "14"] : s.mode === "air" ? ["14"] : ["8"] },
       { k: `${tx("Transport document", "مستند النقل")} (${L(MODE[s.mode])})`, v: tr?.number ?? "—", from: tr, id: true, box: ["17"] },
+      // (a house air waybill's master, which the airline's manifest carries: the owner, OD-79)
+      ...(tr?.masterNo?.trim() ? [{ k: tx("Master air waybill", "بوليصة الشحن الجوي الرئيسية"), v: tr.masterNo.trim(), from: tr, id: true }] : []),
       { k: L(loadedField(s.mode)), v: place(tr?.pol ?? (tr && isSilaBill(s, tr.id) && draftBill(s)!.pol.trim() ? { en: draftBill(s)!.pol.trim(), ar: draftBill(s)!.pol.trim() } : undefined), tr?.polCode ?? (tr && isSilaBill(s, tr.id) ? draftBill(s)!.polCode : undefined)), from: tr, box: ["18"] },
       { k: L(dischargedField(s.mode)), v: place(tr?.pod, tr?.podCode), from: tr, box: ["20"] },
       { k: tx("Country of export", "بلد التصدير"), v: country(s.origin.from ?? s.origin.country) },
@@ -314,7 +319,7 @@ function sheetRowsNow(st: State, s: Shipment, broker: Org, { L, tx, lang }: Word
     [
       // (goods of more than one origin: each item's is on its line)
       { k: tx("Country of origin", "بلد المنشأ"), v: (() => { const cs = [...new Set(s.lines.map((l) => l.origin).filter(Boolean))]; return cs.length > 1 ? inLang(tx, msg("filing.origin.byItem", { cs: { list: cs.map((c) => ({ text: COUNTRY[c] ?? { en: c, ar: c } })), join: "bare" } })) : country(cs[0] ?? s.origin.country); })(), from: coo ?? inv, box: ["24"] },
-      { k: tx("Packages · gross · net", "الطرود · القائم · الصافي"), v: s.bulk && packedAll.total.grossKg ? `${tx("In bulk", "سائبة")} · ${n(packedAll.total.grossKg)} ${unitIn("kg", lang)} · ${packedAll.total.netKg ? `${n(packedAll.total.netKg)} ${unitIn("kg", lang)}` : "—"}`
+      { k: tx("Packages · gross · net", "الطرود · القائم · الصافي"), v: s.bulk && packedAll.total.grossKg && !packedAll.total.packages ? `${tx("In bulk", "سائبة")} · ${n(packedAll.total.grossKg)} ${unitIn("kg", lang)} · ${packedAll.total.netKg ? `${n(packedAll.total.netKg)} ${unitIn("kg", lang)}` : "—"}`
         : packedAll.total.packages || packedAll.total.grossKg ? `${packagesIn(packedAll.total.packages ?? 0, kind, lang)} · ${n(packedAll.total.grossKg ?? 0)} ${unitIn("kg", lang)} · ${n(packedAll.total.netKg ?? 0)} ${unitIn("kg", lang)}` : "—", from: packed ?? bulkWeight?.doc, box: ["16", "10", "7"] },
       ...(outturn ? [{ k: tx("Landed, as the delivery order releases: packages · gross", "الواصل كما يُفرج عنه إذن التسليم: الطرود · القائم"),
         v: `${outturn.packages ? packagesIn(outturn.packages, kind, lang) : "—"} · ${outturn.grossKg ? `${n(outturn.grossKg)} ${unitIn("kg", lang)}` : "—"}`, from: outturn }] : []),
@@ -417,7 +422,10 @@ export function packedLines(st: Pick<State, "docs"> & Partial<Pick<State, "paper
     const stated = l.qty * (kgPer(l.unit) ?? 0);
     const netKg = l.netKg || w?.netKg || (one ? weight?.netKg : 0) || stated || 0;
     const grossKg = l.grossKg || w?.grossKg || (one ? weight?.grossKg || tr?.grossKg : 0) || netKg;
-    return { packages: 0, netKg, grossKg };
+    // (bagged cargo on a charter: the packages the weight certificate or the charter party bill states, where either
+    // states any; in bulk, none: the owner, OD-80)
+    const packages = l.packages || w?.packages || (one ? weight?.packages || tr?.packages : 0) || 0;
+    return { packages, netKg, grossKg };
   });
   const sum = (k: "packages" | "netKg" | "grossKg") => out.reduce((a, x) => a + (x[k] || 0), 0);
   return { lines: out, total: { packages: pl?.packages ?? sum("packages"), netKg: pl?.netKg ?? sum("netKg"), grossKg: pl?.grossKg ?? sum("grossKg") } };

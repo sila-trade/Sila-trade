@@ -79,6 +79,34 @@ describe("the same paper on two files, on the server", () => {
     expect((await dup(first)).state).toBe("pass");
   });
 
+  // audit CR2-003, CR12-001: the files carrying the same paper are written and checked again when one goes
+  it("the earlier file cancelled, the later one's duplicate check clears; the server answers, not a 500 (CR2-003)", async () => {
+    const earlier = await open(), later = await open();
+    await send(earlier, "NEL-CR2-003");
+    await send(later, "NEL-CR2-003");
+    expect((await dup(later)).state).toBe("fail");
+    await execute(pool, seat("gulf", "p-fatima"), "cancelShipment", [earlier, "Opened twice"], `c${n++}`);
+    expect((await dup(later)).state).toBe("pass");
+  });
+
+  it("another importer's earlier file cancelled or deleted: the later file is checked again (CR12-001)", async () => {
+    const theirs = (await execute(pool, seat("dhow", "p-saud"), "createShipment", [{ mode: "sea", country: "CN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "CFR Shuwaikh", payment: "open", billKind: "swb", share: true, codes: ["940542000000"] }], `o${n++}`)).result as string;
+    const mine = await open();
+    await send(theirs, "NEL-CR12-001");
+    await send(mine, "NEL-CR12-001");
+    expect(await dup(mine)).toMatchObject({ state: "fail", detail: { en: "Invoice NEL-CR12-001 is also on another importer's file" } });
+    await execute(pool, seat("dhow", "p-saud"), "cancelShipment", [theirs, "Not ordered"], `c${n++}`);
+    expect((await dup(mine)).state).toBe("pass");
+    // deleted rather than cancelled, the same
+    const again = (await execute(pool, seat("dhow", "p-saud"), "createShipment", [{ mode: "sea", country: "CN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "CFR Shuwaikh", payment: "open", billKind: "swb", share: true, codes: ["940542000000"] }], `o${n++}`)).result as string;
+    const next = await open();
+    await send(again, "NEL-CR12-002");
+    await send(next, "NEL-CR12-002");
+    expect((await dup(next)).state).toBe("fail");
+    await execute(pool, seat("dhow", "p-saud"), "deleteShipment", [again], `d${n++}`);
+    expect((await dup(next)).state).toBe("pass");
+  });
+
   it("sent to two files at the same moment: one of them is told, the other not", async () => {
     for (let round = 0; round < 3; round++) {
       const a = await open(), b = await open(), number = `RACE-INV-${round}`;

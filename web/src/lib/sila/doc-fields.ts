@@ -181,8 +181,12 @@ export function docFields(type: DocType): Row[] {
         start: () => { const air = AIR.includes(type) ? Object.values(POSTS).filter((p) => p.mode === "air") : []; return air.length === 1 ? air[0].name.en : ""; } });
     // (goods in bulk on a chartered vessel come in no containers and no packages: the charter party bill states their
     // weight; manual run of 1 December, bulk)
+    // (a consolidation: the master air waybill the airline carries it under, which the declaration carries beside the
+    // house one: the owner, OD-79)
+    if (AIR.includes(type)) add(text("masterNo", ui(ENTRY_UI.masterAirWaybill), { ltr: true, placeholder: "176-12345675", start: () => "" }));
     if (SEA.includes(type)) add(text("container", ui(ENTRY_UI.containerNumbersAsOnThe), { ltr: true, wide: true, placeholder: "MSKU1234565, MSKU7654321", start: () => "", show: (c) => !c.s?.bulk }));
-    add(num("packages", ui(ENTRY_UI.packages), { show: (c) => !c.s?.bulk, empty: positive,
+    // (on a chartered vessel, the bags or other packages the charter party bill states, where it states any: OD-80)
+    add(num("packages", ui(ENTRY_UI.packages), { empty: positive,
         need: (c) => ((c.bulk ?? c.s?.bulk) ? undefined : b("Enter the number of packages the document states.", "أدخلوا عدد الطرود الوارد في المستند.")) }),
       num("grossKg", ui(ENTRY_UI.grossWeightKg), { empty: positive, need: () => b("Enter the gross weight the document states.", "أدخلوا الوزن القائم الوارد في المستند.") }),
       { key: "consignee", widget: "consignee", label: ui(ENTRY_UI.consigneeNamedOnIt), read: "consigneeName", wide: true, empty: (v) => v === undefined,

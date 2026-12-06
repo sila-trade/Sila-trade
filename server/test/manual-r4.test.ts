@@ -251,14 +251,15 @@ describe("the new-shipment page's count of what the supplier is asked for (M311)
 // The fifth run of 1 December by hand: bulk aggregates from Oman on a chartered vessel, a charter party bill and a
 // weight certificate, CFR Shuaiba (SF-26-01007 on the local copy).
 describe("goods in bulk: the forms ask no containers, packages or marks (V22, V24)", () => {
-  it("the invoice and the charter party bill leave them out for a bulk file, and keep them otherwise", () => {
+  it("the invoice and the charter party bill leave out the marks and containers for a bulk file, the bill asking its bags where it has any (OD-80)", () => {
     const id = open({ billKind: "paper" });
     const keys = (type: "INV" | "BL", bulk: boolean) => shownRows({ type, value: {} as never, s: { ...file(id), ...(bulk ? { bulk: true as const } : {}) }, st }).map((r) => r.key);
     expect(keys("INV", false)).toContain("marks");
     expect(keys("INV", true)).not.toContain("marks");
     expect(keys("BL", false)).toEqual(expect.arrayContaining(["container", "packages"]));
     expect(keys("BL", true)).not.toContain("container");
-    expect(keys("BL", true)).not.toContain("packages");
+    // (bagged cargo on a charter states its bags: the owner, OD-80)
+    expect(keys("BL", true)).toContain("packages");
     expect(keys("BL", true)).toContain("grossKg");
   });
 });

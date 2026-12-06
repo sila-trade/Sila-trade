@@ -100,7 +100,7 @@ Paths are relative to the repository; probes are in the session scratchpad's `au
     verification.
 47. **[Moved: BROKER-QUESTIONS T13-047] CR9-8** GAFTA preferences for Syria.
 48. **[Moved: RESEARCH-BRIEF T37] CR9-9** Kuwait's banks against CBK's chart.
-49. **[Open] CR12-own-1** On the server, cancelling the earlier of two files with the same paper may fail
+49. **[Fixed: CR2-003] CR12-own-1** On the server, cancelling the earlier of two files with the same paper may fail
     (`slice.ts` loads the other read-only; `persist.ts:36` throws). Settle: a db-lane test cancelling SF-26-0353 with
     SF-26-0416 present. Related, proved: CR12-001, CR2-003.
 50. **[Open] CR12-own-2** A bank's release or guarantee can't be dated before the opening except on a paper bill

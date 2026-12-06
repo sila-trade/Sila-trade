@@ -6,6 +6,7 @@ import type { Need } from "./slice";
 import { OPERATOR } from "@core/gov";
 import { researchIds, type ResearchRecord } from "@core/regulation/research";
 import { paperNumber, paperNumberSql } from "@core/paper-number";
+import { ONCE_KINDS } from "@core/engine";
 
 // Every command the API accepts: its arguments (checked before the rules see them), what it reads from the database,
 // and who may send it. The rules themselves check policy.ts as they run; this is the outer wall (docs/adr/0003).
@@ -64,6 +65,8 @@ const enteredFields = {
   onBoard: iso.optional(), boarding: z.enum(["shipped", "received"]).optional(), madeOut: z.enum(["to_order", "straight"]).optional(), freight: z.enum(["prepaid", "collect"]).optional(),
   // (a delivery order: the transport document it releases the goods under)
   releases: text(M.number).optional(),
+  // (a house air waybill: the master air waybill it travels under)
+  masterNo: text(M.number).optional(),
   latestShipment: iso.optional(), creditBy: iso.optional(), freeUntil: iso.optional(), calls: z.array(docType).max(L.calls).optional(), creditRef: text(M.creditRef).optional(), buyerName: text(M.buyerName).optional(), premium: money.optional(), effective: iso.optional(), cover: z.number().min(L.coverMin).max(L.coverMax).optional(), availableWith: text(M.availableWith).optional(), rules: text(M.rules).optional(), presentationDays: z.number().int().min(L.presentationMin).max(L.presentationMax).optional(), tolerance: z.number().min(0).max(L.toleranceMax).optional(), partials: z.enum(["allowed", "not allowed"]).optional(), consigneeAsked: z.enum(["order_issuing_bank", "issuing_bank", "applicant", "order_shipper"]).optional(), charterParty: iso.optional(),
   amendment: text(M.amendment).optional(),
   // (a D-term invoice: what its price includes after import, shown apart: value.ts afterImport)
@@ -99,6 +102,13 @@ export const REMINDED = `not cancelled and (decl_state not in ${DECLARED} or (da
 const onFile = (a: never[]): Need => ({ files: [a[0] as string] });
 const spec = <A extends z.ZodType>(args: A, need: Spec["need"] = onFile, more: Partial<Spec> = {}) => ({ args, need, ...more }) as Omit<Spec, "args"> & { args: A };
 /** An importer's appointments, and its files waiting for a broker: what decides whether an unsigned one stays. */
+/** The files a file's going changes (audit CR2-003, CR12-001): those whose checks name it, and the other files, whoever's,
+ * carrying a paper issued for one consignment that it carries too, by number or by its PDF (the reuse checks' papers),
+ * each checked again, written. */
+const goneWith = (file: string) => [
+  { where: "(data->'checks')::text like '%' || $1 || '%'", params: [file] as unknown[] },
+  { where: `id in (select distinct o.shipment from docs d join docs o on o.type = any($2) and ((o.type = d.type and ${paperNumberSql("o.number")} = ${paperNumberSql("d.number")}) or (o.blob is not null and o.blob = d.blob)) where d.shipment = $1 and d.type = any($2) and o.shipment is not null and o.shipment <> $1)`, params: [file, ONCE_KINDS] as unknown[] },
+];
 const unsignedOf = (org: string) => ({ mandatesOf: [org], filesWhere: [{ where: "importer = $1 and awaiting_broker is not null and broker is null and not cancelled", params: [org] as unknown[] }] });
 /** The files still running (not cancelled, the declaration not approved): what a change to the rules reaches. */
 const running = () => ({ filesWhere: [{ where: `not cancelled and decl_state not in ${DECLARED}`, params: [] as unknown[] }] });
@@ -164,14 +174,15 @@ export const TYPED = {
       return { files: [a[0] as string, ...(c.credit ? [c.credit] : [])], orgs: [c.exporter, c.forwarder, c.broker, typeof c.agent === "string" ? c.agent : undefined].filter((x): x is string => !!x), partyEmails: partyEmail(c.agent, "carrier") }; }, { ws: ["trade", "broker"] }),
   // (the appointments the importer named on the file and never signed go with it, unless another of its files waits for
   // the broker: actions.ts dropUnsigned)
-  cancelShipment: spec(t(id, text(500)), (a, actor) => ({ files: [a[0] as string], ...unsignedOf(actor.org) }), { ws: ["trade", "broker"] }),
+  cancelShipment: spec(t(id, text(500)), (a, actor) => ({ files: [a[0] as string], ...unsignedOf(actor.org), filesWhere: [...unsignedOf(actor.org).filesWhere, ...goneWith(a[0] as string)] }), { ws: ["trade", "broker"] }),
   // the credit's cancellation (UCP 600 Art. 10(a)): its bank sends it and records the outcome, its beneficiary answers
   sendCreditCancel: spec(t(id, text(80).optional()), onFile, { link: true }),
   answerCreditCancel: spec(t(id, z.boolean(), text(1000).optional()), onFile, { link: true }),
-  recordCreditCancel: spec(t(id, z.boolean(), text(80).optional()), onFile, { link: true }),
+  // (a credit's cancellation can close its file: the files that go with it, as a cancelled file's)
+  recordCreditCancel: spec(t(id, z.boolean(), text(80).optional()), (a) => ({ files: [a[0] as string], filesWhere: goneWith(a[0] as string) }), { link: true }),
   recordExemption: spec(t(id, id, text(80), iso.optional()), onFile, { ws: ["trade", "broker"] }),
   // the file with everything on it, any file whose checks name it (checked again once it is gone), and its trail
-  deleteShipment: spec(t(id), (a, actor) => ({ filesWhere: [{ where: "id = $1 or (data->'checks')::text like '%' || $1 || '%'", params: [a[0]] }, ...unsignedOf(actor.org).filesWhere], mandatesOf: [actor.org], trailOf: a[0] as string }), { ws: ["trade", "broker"] }),
+  deleteShipment: spec(t(id), (a, actor) => ({ filesWhere: [{ where: "id = $1", params: [a[0]] }, ...goneWith(a[0] as string), ...unsignedOf(actor.org).filesWhere], mandatesOf: [actor.org], trailOf: a[0] as string }), { ws: ["trade", "broker"] }),
   // a sandbox's files, every one, with their trails (policy: canClearFiles)
   clearFiles: spec(t(text(500)), () => ({ filesWhere: [{ where: "true", params: [] }], trailOfFiles: true }), { ws: ["admin"] }),
   setShared: spec(t(id, z.boolean()), onFile, { ws: ["trade", "broker"] }),

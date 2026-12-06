@@ -1,6 +1,6 @@
 import { PDFDocument, StandardFonts } from "pdf-lib";
 import { describe, expect, it } from "vitest";
-import { plain } from "../src/pdf/kit";
+import { plain, wrap } from "../src/pdf/kit";
 import { sharedAhead } from "../src/pdf/brief";
 
 // Text in the PDFs Sila makes, drawn with the standard PDF fonts (ADR 0020): a name in a Latin script the fonts don't
@@ -14,6 +14,11 @@ describe("text in Sila's PDFs", () => {
     // what the fonts carry stays as it is
     expect(plain(f, "Türkiye · Société Générale · Straße")).toBe("Türkiye · Société Générale · Straße");
     expect(plain(f, "صلة")).toBe("???");
+  });
+
+  it("puts a label and its box on two lines, never a ? between them (audit SCR-002)", async () => {
+    const f = await (await PDFDocument.create()).embedFont(StandardFonts.Helvetica);
+    expect(wrap(f, 9, "Declaration type\nBox 3", 300)).toEqual(["Declaration type", "Box 3"]);
   });
 
   it("says how far ahead of arrival the files were shared, after it when they came late, never as minus days", () => {

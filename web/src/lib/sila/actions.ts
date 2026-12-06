@@ -3,11 +3,11 @@ import { carriageName } from "./mode-words";
 import { billAmending, billDraftOpen, eblActive, eblLive } from "./bills";
 import { versionChanges } from "./doc-words";
 import { CONTACT, HOME, isHome } from "./home";
-import { latinDigits } from "./paper-number";
+import { latinDigits, paperNumber } from "./paper-number";
 import { type Bi, listBi, lowerFirst, arFem, arFor, noStop, side, termsIn, upperFirst, listIn } from "../i18n";
 import { issuesOriginals, CONSIGNMENT_NOTES, customsAt, itemsNamed, ruleName, nthOf, openingPlace, termsWords, originGroup, postTakes, isBill, billRow, transportRow, transportRowType, transportDocType, LADING_DOCS, CARRIAGE_TYPES, againName, AGENT_NAME, BILL_KINDS, WAYBILLS, COUNTRY, DOC, DOC_GROUPS, billOn, docAs, docNamed, docOn, FROM_ABROAD, hasAgent, incotermOf, PAPER_TYPES, papersFor, PAYMENTS, POSTS, readField, RULES, sellerCarries, TRANSPORT_ITEMS, paymentOf, givesSailing, billType } from "./catalog";
 import { INCOTERM_RULES } from "./incoterms";
-import { addDays, addEvent, filedInCustoms, goodsLines, measureBody, agentAtOpening, agentIs, agentPartOf, agentRoleOf, arrivalCome, barredOrigin, blComplete, blDraft, buildChecklist, canonRule, codesAt, containerList, creditBank, creditDoc, datesInOrder, DAY, docOf, dueAt, exemptible, fileCodeAt, fileParties, forwarderAsks, goodsBySupplier, goodsCallFor, goodsOf, goodToAdd, handable, hasArrived, inParts, invoiceCurrency, isActionable, isAsk, isClosed, isDeclared, isDone, isOpen, isReleased, itemFor, linesAnswering, kybNeed, land, namedParties, nameItems, openedSinceAsked, orderOf, originalsHow, owedBy, owedFrom, ownerOf, packingKept, packingListOwed, paperOf, partDocs, partiesOf, partLabel, postNotice, priceDecision, readDocument, recarry, recheck, RELEASED_BY, reorigin, repack, repay, rerule, retariff, reterms, rowSender, ruleApplies, ruleDueAt, ruleNote, rulesAt, shipped, shippedInvoice, stage, standInLines, strangersOn, suppliersOf, uid, wanted } from "./engine";
+import { addDays, addEvent, filedInCustoms, ONCE_KINDS, goodsLines, measureBody, agentAtOpening, agentIs, agentPartOf, agentRoleOf, arrivalCome, barredOrigin, blComplete, blDraft, buildChecklist, canonRule, codesAt, containerList, creditBank, creditDoc, datesInOrder, DAY, docOf, dueAt, exemptible, fileCodeAt, fileParties, forwarderAsks, goodsBySupplier, goodsCallFor, goodsOf, goodToAdd, handable, hasArrived, inParts, invoiceCurrency, isActionable, isAsk, isClosed, isDeclared, isDone, isOpen, isReleased, itemFor, linesAnswering, kybNeed, land, namedParties, nameItems, openedSinceAsked, orderOf, originalsHow, owedBy, owedFrom, ownerOf, packingKept, packingListOwed, paperOf, partDocs, partiesOf, partLabel, postNotice, priceDecision, readDocument, recarry, recheck, RELEASED_BY, reorigin, repack, repay, rerule, retariff, reterms, rowSender, ruleApplies, ruleDueAt, ruleNote, rulesAt, shipped, shippedInvoice, stage, standInLines, strangersOn, suppliersOf, uid, wanted } from "./engine";
 import { barredBy, dotted, goodsName, type KwLine, linesUnder, nameFileGoods, tariffLines, tariffReady, keepRates } from "./tariff";
 import { filesUnder } from "./regulation/impact";
 import { type CircularReading, proposes, readCircular } from "./regulation/circular";
@@ -1328,7 +1328,7 @@ export type Entered = Partial<Pick<Doc,
   | "validUntil" | "issuedIn" | "form" | "lines" | "consignee" | "covers" | "legalised" | "dutyPaid" | "entitlement" | "partial" | "holder" | "producer" | "producerName" | "verifyRef" | "produced" | "body"
   | "inspectedAt" | "ter" | "gcc" | "basis" | "latestShipment" | "creditBy" | "freeUntil" | "calls" | "creditRef" | "buyerName" | "premium" | "effective" | "cover" | "availableWith" | "rules" | "presentationDays" | "tolerance" | "marks"
   | "payBank" | "payBic" | "payAccount" | "partials" | "consigneeAsked" | "charterParty" | "afterImport"
-  | "onBoard" | "boarding" | "madeOut" | "freight" | "releases">> & {
+  | "onBoard" | "boarding" | "madeOut" | "freight" | "releases" | "masterNo">> & {
   /** the authority, chamber, carrier or body named on the document as its issuer */
   issuingBody?: string;
   /** the ports or places of loading and discharge: picked from UN/LOCODE's list (the codes), or as the document words them */
@@ -3113,12 +3113,22 @@ function dropUnsigned(st: State, s: Shipment) {
   st.mandates = st.mandates.filter((m) => !(m.file === s.id && m.state === "pending" && !m.invitedBy && !waits(m.broker)));
 }
 
+/** The other live files a file's going changes: those whose checks name it, and those carrying one of its papers issued
+ * for one consignment, by number or by its PDF (reusedOn, samePdfOn, lotsOver), whoever's. */
+function sharing(st: State, s: Shipment): Shipment[] {
+  const mine = docsOn(s).map((d) => st.docs[d]).filter((d): d is Doc => !!d && ONCE_KINDS.includes(d.type));
+  const shares = (d: Doc) => mine.some((m) => (!!paperNumber(m.number) && paperNumber(m.number) === paperNumber(d.number)) || (!!m.file?.sha256 && m.file.sha256 === d.file?.sha256));
+  return st.shipments.filter((o) => o.id !== s.id && !o.cancelled
+    && (o.checks?.some((c) => c.detail.en.includes(s.id)) || docsOn(o).some((d) => !!st.docs[d] && ONCE_KINDS.includes(st.docs[d].type) && shares(st.docs[d]))));
+}
+
 function closeFile(st: State, s: Shipment, a: Actor, why: Bi, by = a.person, told: Bi = why, gone?: string) {
   s.cancelled = { at: now(), by, reason: why };
   dropUnsigned(st, s);
   for (const r of st.requests) if (r.shipment === s.id) r.state = "done";
-  // a file whose checks named this one (the same invoice on both) is checked again, without it
-  for (const o of st.shipments) if (o.id !== s.id && o.checks?.some((c) => c.detail.en.includes(s.id))) recheck(st, o);
+  // the files whose checks named this one, and every other live file carrying one of its papers (another importer's
+  // too, whose checks never name it: audit CR12-001), are checked again, without it
+  for (const o of sharing(st, s)) recheck(st, o);
   addEvent(s, now(), renderBi(msg("history.closeFile.1", { why: { text: why } })), nameOf(st, a));
   tell(st, "file.closed", { s, by: a.org, gone, told, why });
   audit(st, a, wsOf(st, a.org), renderBi(msg("audit.closeFile.1", { id: { code: `${s.id}` } })));
@@ -3184,11 +3194,12 @@ export function deleteShipment(st: State, a: Actor, shipId: string) {
   // the companies told (those working in Sila, besides whoever deletes it; a party on a link has nothing left to open);
   // customs never: a file that reached it is cancelled, never deleted
   const told = [...new Set([...partiesOf(s), s.bank, s.sellerBank].filter((x): x is string => !!x && x !== a.org && !!st.orgs[x] && !byLink(st, x)))];
+  const others = sharing(st, s);
   const gone = removeFile(st, s);
   const by = orgName(st, a.org);
   tell(st, "file.deleted", { id, told: [...told], bySubject: { en: by.en, ar: subjAr(st, s, a.org) } });
-  // a later file whose checks named this one is checked again, against the files there still are
-  for (const o of st.shipments) if (o.checks?.some((c) => c.detail.en.includes(id))) recheck(st, o);
+  // the files whose checks named this one, or that carry one of its papers, are checked again, against the files there still are
+  for (const o of others) recheck(st, o);
   audit(st, a, wsOf(st, a.org), renderBi(msg("audit.deleteShipment.1", { id: { code: `${id}` } })));
   return gone;
 }

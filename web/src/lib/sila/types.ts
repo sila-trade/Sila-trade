@@ -441,6 +441,8 @@ export type Doc = {
   flight?: string;
   plate?: string;
   container?: string;
+  /** a house air waybill's master air waybill, the one the airline carries the consolidation under (the owner, OD-79) */
+  masterNo?: string;
   pol?: Bi;
   pod?: Bi;
   /** the ports or places of loading and discharge as UN/LOCODE codes, when the sender picked them from its list (an

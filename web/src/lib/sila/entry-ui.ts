@@ -34,6 +34,7 @@ export const ENTRY_UI = {
   consigneeNamedOnIt: b("Consignee named on it", "المرسل إليه المذكور فيه"),
   consigneeTheCreditAsksFor: b("Consignee the credit asks for (field 46A)", "المرسل إليه الذي يطلبه الاعتماد (الحقل 46A)"),
   containerNumbersAsOnThe: b("Container numbers, as on the document", "أرقام الحاويات كما في المستند"),
+  masterAirWaybill: b("Master air waybill number, where it is a house air waybill", "رقم بوليصة الشحن الجوي الرئيسية، إن كانت هذه فرعية"),
   countryOfTheFirstPoint: b("Country of the first point of entry", "دولة منفذ الدخول الأول"),
   coverEffectiveFromIfIt: b("Cover effective from, if it states a date", "سريان التغطية من، إن ذكر تاريخاً"),
   currency: b("Currency", "العملة"),

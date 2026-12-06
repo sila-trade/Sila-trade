@@ -55,7 +55,7 @@ describe("how the goods travel, after opening", () => {
     expect(item(id, "WEIGHT")).toMatchObject({ owner: "ningbo" });
     expect(asked(id, "ningbo")).toContain(keyOf(id, "WEIGHT"));
     expect(asked(id, "ningbo")).not.toContain("PL");
-    expect(told("gulf", /In bulk, on a chartered vessel/)).toBe(true);
+    expect(told("gulf", /On a chartered vessel \(in bulk or in bags\)/)).toBe(true);
     // and back into containers, by the importer
     COMMANDS.setCarriage(st, imp, id, { bulk: false });
     expect(file(id).bulk).toBeUndefined();
