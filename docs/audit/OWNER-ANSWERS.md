@@ -201,3 +201,11 @@ Each can be overturned by the owner; until then it is the plan.
 1. The price per file: the owner asked what CargoX's Egypt fee is based on and includes. Answered (batch 7, Q1).
 2. **The first 3 files are free for a new importer.**
 3. **No refund** when a file is closed before the supplier accepts.
+
+## Batch 7 (6 December): answers
+
+1. OD-42: **KD 25 per shipment file** (the first 3 free, no refund).
+2. The owner proposed Stripe. Checked (December 2026): Stripe signs up businesses in the UAE only in the Gulf, not
+   Kuwait, and takes no KNET (cards, Apple Pay, Google Pay only); a Kuwaiti company would need a UAE entity, and its
+   KNET payers would be left out. Proposed instead: a gateway licensed by the Central Bank of Kuwait (Tap: KNET, cards,
+   Apple Pay, published rates, an API like Stripe's). Owner's answer pending.
