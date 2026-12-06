@@ -538,6 +538,8 @@ const REGULATED: Record<string, string[]> = {
   // plant, an animal product and telecoms equipment
   "lamps, beef and lipstick": ["940542000000", "020130000000", "330410000000"], "biscuits, methanol and buses": ["190531000000", "290511000000", "870210000000"],
   "tomatoes, guts and routers": ["070200000000", "050400110000", "851762100000"],
+  // the bars customs' circulars set by substance or product, each a condition: air conditioners, an amine, toys, ethanol
+  "air conditioners, amines, toys and ethanol": ["841510100001", "292149000000", "950300909999", "220710100000"],
   // each desk's own goods, walked with every desk on Sila: the Ministry of Health's release to the warehouse and its
   // permission to circulate, EPA's release on the licence, PAAF's veterinary quarantine
   medicines: ["300410000001"], "caustic soda": ["281511000000"], "live sheep": ["010410900001"],

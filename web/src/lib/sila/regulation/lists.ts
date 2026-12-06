@@ -30,6 +30,18 @@ export const LPG_CYLINDERS = ["731100300000", "848180300000"];
  */
 export const IMPORT_LAW_EXCLUDED = ["0701", "0702", "0703", "0704", "0705", "0706", "0707", "0708", "0709", "0805", "080610", "0807", "0808", "0809", "0810",
   "0102", "0104", "0105", "010613"];
+/** Air conditioners (8415): those working with R22 are barred (Customs Circular 16/2026), which the code can't tell. */
+export const AIR_CONDITIONERS = ["8415"];
+/** Cosmetics and toiletries (33.03 to 33.07): MOCI Decisions 165 and 168/2022 bar those containing listed carcinogens. */
+export const COSMETICS = ["3303", "3304", "3305", "3307"];
+/** Methanol (2905.11): only with the Ministry of Interior's and the Kuwait Fire Force's approval (Instruction 14/2023). */
+export const METHANOL = ["290511"];
+/** The residual aromatic monoamines (2921.49), where isopropylbenzylamine (MDA-19) falls (Customs Circular 21/2022). */
+export const AROMATIC_AMINES = ["292149"];
+/** The residual line of toys (9503.00.90 "other toys"), where magnetic bead toys fall (Customs Circular 24/2021). */
+export const OTHER_TOYS = ["950300909999"];
+/** Ethyl alcohol (22.07): Customs Circulars 36 and 37/2021 bar factories and companies from importing it. */
+export const ETHANOL = ["2207"];
 /** Tobacco seed for sowing: the residual line of seeds for sowing (Law 15/1995 Art. 1 bars tobacco seed only; audit CR9-004). */
 export const TOBACCO_SEED = ["120999"];
 /** Sports exhausts: the silencers, exhaust pipes and sound amplifiers for the cars of 87.03 (MOCI Resolution 76/2022 Art.

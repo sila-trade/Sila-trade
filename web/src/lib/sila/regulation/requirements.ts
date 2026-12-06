@@ -2,7 +2,7 @@ import { spellOut } from "../spell";
 import type { Bi } from "../../i18n";
 import { type BodyId, BODY_BY_KGAC, type Cite, cite } from "../law";
 import type { DocType, Goods, Milestone, Mode, RuleOwner } from "../types";
-import { ANIMAL_FEED, ASBESTOS, BARRED_ANIMALS, HAZARDOUS_WASTE, BEES, CAVIAR, CHEMICAL_PRODUCTS, CHILLED_MEAT, COLD_CHAIN, CONVENTION_PESTICIDES, DRONES, FIREWORKS, FISH_SHRIMP, GMARK_LIST2, GROUND_PEPPER, HALAL_HS, KUCAS_GROUP_III, CAR_EXHAUSTS, IMPORT_LAW_EXCLUDED, LPG_CYLINDERS, TOBACCO_SEED,
+import { ANIMAL_FEED, ASBESTOS, BARRED_ANIMALS, HAZARDOUS_WASTE, BEES, CAVIAR, CHEMICAL_PRODUCTS, CHILLED_MEAT, COLD_CHAIN, CONVENTION_PESTICIDES, DRONES, FIREWORKS, FISH_SHRIMP, GMARK_LIST2, GROUND_PEPPER, HALAL_HS, KUCAS_GROUP_III, CAR_EXHAUSTS, AIR_CONDITIONERS, COSMETICS, METHANOL, AROMATIC_AMINES, OTHER_TOYS, ETHANOL, IMPORT_LAW_EXCLUDED, LPG_CYLINDERS, TOBACCO_SEED,
   HIGH_RISK, IVORY, LIVE_ANIMALS, MEAT_HS, NATURAL_FERTILISERS, PESTICIDES, SOIL, MOH_OH_RELEASE, TOBACCO_NICOTINE, VEHICLES } from "./lists";
 import type { Trigger } from "./trigger";
 
@@ -377,6 +377,15 @@ export const REQUIREMENTS: Requirement[] = [
   release("other", [99], b("Another government agency's approval, as the tariff marks it", "موافقة جهة حكومية أخرى كما يحددها التعريف الجمركي"), [], "list"),
   R("lpg-cylinders", "moci", { hs: LPG_CYLINDERS }, "prohibition", b("Only Kuwait Oil Tanker Company and Kuwait National Petroleum Company import and distribute gas cylinders and their accessories (regulators, hoses, cookers) in Kuwait", "تختص شركة ناقلات النفط الكويتية وشركة البترول الوطنية الكويتية دون غيرهما باستيراد وتوزيع اسطوانات الغاز وملحقاتها (منظمات الغاز والخراطيم والأفران) داخل دولة الكويت"),
     "before-import", cite("moci-169-2025"), "text"),
+  // bars by substance or product, from customs' circulars (audit LKW-016). Where most goods under the code are lawful
+  // and the body that releases them checks (the refrigerant, the ingredients, the toy), the bar is what that body
+  // inspects, on its card; where the goods themselves are the bar's, a condition on the file
+  R("r22-air-conditioners", "epa-ozone", { hs: AIR_CONDITIONERS }, "inspection", b("Air conditioners working with R22 may not be imported", "يحظر استيراد أجهزة التكييف التي تعمل بوسيط R22"), "before-import", cite("kgac-circ-16-2026"), "text"),
+  R("cosmetic-carcinogens", "moh-drugs", { hs: COSMETICS }, "inspection", b("Cosmetics containing a substance MOCI Decisions 165 and 168/2022 list as carcinogenic may not be imported, sold or circulated", "يحظر استيراد وبيع وتداول مستحضرات التجميل التي تحتوي مادة يذكرها قرارا وزارة التجارة والصناعة 165 و168 لسنة 2022 بوصفها مسرطنة"), "before-import", cite("kgac-instr-102-2022"), "text"),
+  R("methanol", "kgac", { hs: METHANOL }, "prohibition", b("Methyl alcohol enters only with the approval of the Ministry of Interior and the Kuwait Fire Force", "لا يدخل الكحول الميثيلي إلا بعد الحصول على موافقة وزارة الداخلية وقوة الإطفاء العام"), "before-import", cite("kgac-instr-14-2023"), "text"),
+  R("mda-19", "kgac", { hs: AROMATIC_AMINES }, "prohibition", b("Isopropylbenzylamine (MDA-19) may not enter; customs confiscates it", "يُمنع دخول مادة الأيزوبروبيل بنزيل أمين (MDA-19) وتُصادر"), "before-import", cite("kgac-circ-21-2022"), "text"),
+  R("magnetic-beads", "pai-ksm", { hs: OTHER_TOYS }, "inspection", b("Magnetic bead toys may not be imported, displayed, sold or marketed", "يُمنع استيراد ألعاب الخرز المغناطيسي أو عرضها أو بيعها أو تسويقها"), "before-import", cite("kgac-circ-24-2021"), "text"),
+  R("ethanol", "kgac", { hs: ETHANOL }, "prohibition", b("Customs' circulars of 2021 bar factories and trading companies from importing ethanol; their text isn't held: check with customs before shipping", "يحظر تعميما الجمارك لعام 2021 على المصانع والشركات التجارية استيراد مادة الإيثانول، ونصهما غير متوفر: راجعوا الجمارك قبل الشحن"), "before-import", cite("kgac-circ-36-2021"), "text"),
   R("exhausts", "moci", { hs: CAR_EXHAUSTS }, "prohibition", b("Modified sports exhaust systems may not be imported", "يحظر استيراد أنظمة العوادم الرياضية المعدلة"), "before-import", cite("moci-76-2022", "1"), "text"),
   R("asbestos", "moci", { hs: ASBESTOS }, "prohibition", b("Asbestos materials, and the pipes, sheets and every other product made with asbestos, may not be imported", "يحظر استيراد مواد الأسبستوس وأنابيبه وألواحه وسائر المنتجات المصنوعة منه"), "before-import", cite("kw-decree-26-1995", "2", "annex"), "text",
     { unmet: { what: b("Not admitted", "لا تُقبل"), cite: cite("kw-decree-26-1995", "2") } }),

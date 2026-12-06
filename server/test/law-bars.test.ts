@@ -118,6 +118,19 @@ describe("a file's goods against the law's bars", () => {
     expect(lpg.detail.en).toContain("Only Kuwait Oil Tanker Company and Kuwait National Petroleum Company import");
     expect(lpg.detail.en).toContain("Decision 169/2025");
     expect(check(open(["731100100000"], "TR"), "conditions")).toBeUndefined();
+    // the bars customs' circulars set by substance or product (audit LKW-016), each with its circular
+    for (const [code, said, by] of [["290511000000", "approval of the Ministry of Interior and the Kuwait Fire Force", "Instruction 14/2023"], ["292149000000", "MDA-19", "Circular 21/2022"],
+      ["220710100000", "importing ethanol", "Circulars 36 and 37/2021"]]) {
+      const c = check(open([code], "CN"), "conditions")!;
+      expect(c?.state, code).toBe("warn");
+      expect(c.detail.en, code).toContain(said);
+      expect(c.detail.en, code).toContain(by);
+    }
+    // where most goods under the code are lawful, the body that releases them checks: on its card, no condition on the file
+    for (const [code, id] of [["841510100001", "r22-air-conditioners"], ["330499200000", "cosmetic-carcinogens"], ["950300909999", "magnetic-beads"]]) {
+      expect(check(open([code], "CN"), "conditions"), code).toBeUndefined();
+      expect(meets(REQUIREMENTS.find((r) => r.id === id)!.when, { code, agencies: [], prohibited: [] }, { originGroup: "other", mode: "sea" }), id).toBe(true);
+    }
     const ivory = open(["960110000000"], "DE");
     expect(check(ivory, "conditions")!.detail.en).toContain("Environment Protection Law 42/2014, Art. 101");
     // goods no bar touches carry no such check
