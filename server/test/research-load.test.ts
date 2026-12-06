@@ -144,3 +144,15 @@ describe("the Kuwait research of 5 December 2026", () => {
     expect(t1.skipped.filter((x) => x.why === "not_a_decision")).toHaveLength(13);
   });
 });
+
+describe("the research's instruments are connected", () => {
+  beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); });
+  it("each decision loaded from the research resolves to its instrument; every link between instruments points to one", async () => {
+    const { decisionLaw, INSTRUMENT, INSTRUMENTS } = await import("@core/law");
+    for (const f of ["T2-moci-poultry-2026.json", "T2-moci-poultry-2026-march.json"])
+      for (const r of read(f).filter((x) => x.status === "in force" && /ban/.test(x.topic ?? ""))) expect(decisionLaw("moci", `${r.number}/2026`), r.id).toBeTruthy();
+    for (const i of INSTRUMENTS) for (const id of [...(i.relays ?? []), ...(i.amends ?? [])]) expect(INSTRUMENT[id], `${i.id} -> ${id}`).toBeTruthy();
+    expect(INSTRUMENT["kgac-instr-18-2026"].relays).toEqual(["moci-216-2026"]);
+    expect(INSTRUMENT["kgac-instr-101-2022"].amends).toEqual(["kgac-instr-3-2022", "kgac-instr-72-2022"]);
+  });
+});

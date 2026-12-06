@@ -34,6 +34,8 @@ export type AntiDumping = {
    * instructs it (it suspended the tiles and cement duties in 2020–2025, Cabinet decision 851/2020, Instruction 92/2020).
    * Estimated, and said so; a measure customs did instruct on the same goods comes first (the owner, 6 December 2026) */
   noInstruction?: true;
+  /** the earlier instructions on the same measure in Kuwait (applied, suspended, continued): law.ts ids */
+  history?: string[];
 };
 
 /** A measure in force on the day. */
@@ -102,7 +104,7 @@ export const ANTI_DUMPING: AntiDumping[] = [
     // the 2017 measure (Instruction 114/2017, from 25 June 2017) continued for five years from the end of its first five,
     // at the margins of the GCC secretariat's bulletin 10: Atlas BX is Hankook & Company since, Dong Ah Tire & Rubber is
     // DN Automotive (the bulletin's print of DN Automotive's margin is unclear; the ministerial committee's copy reads 25%)
-    law: "kgac-instr-41-2023",
+    law: "kgac-instr-41-2023", history: ["kgac-instr-114-2017"],
     // (the continuation was published in TSAIP bulletin 40; its margins are those of bulletin 10, as the instruction says)
     bulletin: "40",
     goods: b("Lead-acid car batteries of 35 to 115 Ah, for starting piston engines", "مدخرات كهربائية (بطاريات السيارات) بالرصاص والحامض سعة 35 إلى 115 أمبير، لإطلاق الحركة للمحركات ذات المكابس"),
@@ -128,7 +130,7 @@ export const ANTI_DUMPING: AntiDumping[] = [
   {
     // under the GCC's expiry review of the 2020 measure (Instruction 92/2020), until the review ended: from 28 May 2026
     // the continued measure's reduced margin (GCC-TSAIP Gazette 56, below)
-    law: "kgac-instr-22-2025",
+    law: "kgac-instr-22-2025", history: ["kgac-instr-92-2020"],
     goods: b("Hydraulic cement of every kind, clinker included, coloured or not", "الأسمنت المائي بكافة أنواعه بما فيه الأسمنت المكتل غير المطحون المسمى كلنكر، وإن كان ملوناً"),
     hs: ["2523"],
     // the Kuwaiti rate stays until customs instructs the GCC's 39.65% (gazette 56, below): research of 5 December 2026
@@ -181,7 +183,7 @@ export const ANTI_DUMPING: AntiDumping[] = [
     },
   },
   {
-    law: "kgac-instr-22-2025",
+    law: "kgac-instr-22-2025", history: ["kgac-instr-92-2020"],
     goods: b("Ceramic and porcelain flags, paving and wall tiles", "بلاط السيراميك والبورسلان"),
     hs: ["6907"],
     except: ["690730"],

@@ -14,6 +14,9 @@ import { FORM_PLACE_BOXES } from "./mode-words";
  * 42) and "customs use" beside the duties and the payment (48 to 59). MicroClear's field guide and the code lists for
  * boxes 3, 30 and 42, and customs' office codes, are not published either (T10-068 to T10-072).
  */
+/** the instrument the form's boxes are numbered by: Customs Instruction 19/2024, the developed GCC declaration form
+ * applied from 14 April 2024 (law.ts) */
+export const FORM_LAW = "kgac-instr-19-2024";
 export const FORM_BOXES = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "12A", "13", "14", "15", "16", "17", "18", "19", "20",
   "21", "22", "23", "24", "25", "26", "27", "28", "29", "30", "31", "32", "33", "34", "35", "36", "37", "37A", "37B", "38", "39", "40", "41",
   "42", "43", "44", "45", "46", "47", "48", "48A", "48B", "48C", "49", "50", "51", "52", "53", "54", "55", "56", "57", "58", "59"] as const;
