@@ -1,204 +1,176 @@
 # Sila: the roadmap from `release0` to a finished product
 
-Made from the completion audit of 6 December 2026 (`PROMPT.md`), its register (`REGISTER.csv`, every finding with
-its group, severity and the lead's verification), the matrices (`matrices/`) and the open questions
-(`OWNER-DECISIONS.md`, `RESEARCH-BRIEF.md`, `BROKER-QUESTIONS.md`, `TO-VERIFY.md`). Finding ids point to
-`findings/<GROUP>.md`, where each has its evidence, rule, fix and guarding test.
+Rewritten on 6 December 2026 after the owner answered every question (`OWNER-ANSWERS.md`). It rests on the completion
+audit (`PROMPT.md`), its register (`REGISTER.csv`: every finding, its group, severity and the lead's verification) and
+the matrices (`matrices/`). Finding ids point to `findings/<GROUP>.md`, where each has its evidence, rule, fix and
+guarding test.
 
-Releases go one at a time, on the owner's word, by CLAUDE.md's gate: commits on a work branch, one merge into
-`sila-redesign`, CI's release run, Test, the owner's look, then `main` and Production on the owner's explicit command.
-Every fix lands with the test its finding names.
+How every release runs (CLAUDE.md): commits on a work branch, each with the tests it touches; one merge into
+`sila-redesign`; CI's release run; Test; the owner's look; `main` and Production only on the owner's command. Every
+fix lands with the test its finding names. One standing rule from the answers: **no notice without a purpose.**
 
-## 1. Definition of done
+## 1. Definition of done for the first product
 
-**The MVP** (documents and Sila for Customs, live in Production, in Kuwait, with real companies) is done when each of
-these is true and checked by the test or run named:
+The first product is done when each of these holds, each checked by the test or run named:
 
-1. Hosted in Kuwait, with the data, the files and the sign-in there (SEC-A011, WRD-012): checked by the hosting
-   record and a restore drill performed and timed on the new host (SEC-A009).
-2. Every finding graded high is fixed, and every medium is fixed or carries an owner decision: checked by
-   `REGISTER.csv` with no open high and each open medium linked to `OWNER-DECISIONS.md`.
-3. Sign-in is government-grade: a second factor required for customs and Sila's staff (SEC-A001), staff keys kept out
-   of the admin routes (SEC-A002, A003), the app's login unable to touch its own audit guards (SEC-A005), a separate
-   files key (A006), virus scanning on (A007), mail delivered from an authenticated domain (A008, A020): checked by
-   the M10 route matrix rerun and a penetration test by an outside firm.
-4. The rules are right for what Kuwait bans and asks today: every ban in force loaded and reviewed (LKW-006), lifts
-   lifting only what they name (CR9-001), the research loader sound (W1-002 to W1-004, CR9-002, CR9-007): checked by
-   the research-load tests and the M1-circulars matrix rerun with no "missing" ban in force.
-5. What the broker files is what Sila shows: the sheet, the package and the WCO data agree and are kept as approved
-   and filed (DOC-001, CR7-003, CR6-003, DEF-001, LKW-017): checked by a declaration test over a partial invoice, two
-   currencies and a correction after filing.
-6. Numbers are what was typed and read: Arabic digits, decimals and three-decimal dinars everywhere (CR10-001, the
-   digits class, the cents class, the reader's number classes): checked by the F2-defect-classes matrix rerun with no
-   site left "recurs".
-7. Every party's lead names an act it can take now, with its own button (W1-001, ACT-004), no act that ends or removes
-   happens on one press (SCR-013), and no refused act shows as done (CR3-003 class): checked by the M8 lead probe over every walk state and the screen runs.
-8. Arabic prints: every PDF embeds an Arabic font (SCR-003) and the package prints its labels (SCR-002): checked by
-   the PDF tests reading the text back.
-9. What Sila says publicly is true: a named legal entity in the terms, privacy notice and Rulebook (WRD-001); no claim
-   of anchoring, MFA, interop, residency or source verification that isn't so (WRD-002, 003, 005, 012, 037): checked
-   by the M12 matrix rerun.
-10. Every function the MVP lists runs end to end as its party in a live suite (FUN-016): checked by the release run.
-11. CI's release run passes on the commit, with the ZAP scan able to fail it (SEC-A015).
+1. **The rules are what Kuwait bans and asks today.** Every ban in force loaded and reviewed (LKW-006); a lift ends
+   only what it names (CR9-001); the research loader sound (W1-002 to W1-004, CR9-002, CR9-007). Checked by the
+   research-load tests and the M1-circulars matrix rerun with no ban in force missing.
+2. **What is filed is what Sila shows, and nothing changes after filing.** The sheet, the filing package and the WCO
+   data agree (CR7-003, CR6-003, DEF-001, RUN-008). A correction after approval sends the declaration back to draft
+   and tells the broker; after filing, nothing on the file changes (DOC-001). Checked by a declaration test over a
+   partial invoice, two currencies and a correction before and after filing.
+3. **The broker's approval stops only where it must:** a full ban; an empty box the declaration needs (invoice number,
+   transport document number, delivery order number, each line's code, origin, quantity, value, weights); a document
+   whose figures are on the sheet out for correction. Everything else warns everyone on the file. The delivery order
+   comes after arrival and approval after it (box 5 of the form). A ban published after approval lets the broker file,
+   flagged. Checked by the M13 holds matrix rerun.
+4. **Numbers are what was typed and read:** Arabic digits, decimals and three-decimal dinars everywhere (CR10-001 and
+   the digits, cents and reader classes). Checked by the F2 defect-classes matrix rerun with every site cleared.
+5. **Every screen tells the truth:** each party's lead names an act it can take now, with its own button (W1-001,
+   ACT-004); no refused act shows as done (CR3-003 class); every act is a button, one filled for the main act, links
+   only to open or view; anything that ends, removes or cancels asks to confirm (SCR-013); the help is written for each
+   party at each step. Checked by the lead probe over every walk state and the screen runs.
+6. **Arabic prints:** every PDF embeds Inter and IBM Plex Sans Arabic (SCR-003, SCR-002). Checked by reading the PDFs'
+   text back.
+7. **Security for real companies' data:** staff API keys kept off the admin routes (SEC-A002, A003, PST-012); a
+   separate app database login that can only add to the audit (SEC-A005); a files key (A006); virus scanning (A007);
+   mail from an authenticated domain (A008, A020); the rest of SEC's mediums. MFA stays optional, and the privacy
+   notice says so. Checked by the M10 routes matrix rerun and a penetration test by an outside firm.
+8. **Importers pay:** KD 25 per shipment file, the first 3 free, no refund; a top-up balance on the company's profile
+   or a one-off KNET or card payment when the shipment is set up; through Tap. Checked by a payment test in Tap's
+   sandbox.
+9. **Every function the first product lists runs end to end as its party in a live suite** (FUN-016). Checked by the
+   release run, with the ZAP scan able to fail it (SEC-A015).
 
-**Stage 2 (data: the pre-arrival screening pilot)** is done when customs' data channel and its simulator exist and
-are tested (FUN-006), the pilot's charter and agreement are recorded, the risk analyst role exists (FUN-008), sanctions
-screening matches Arabic names (CR4-001) and screens Kuwaiti parties, and every flow's data is marked confirmed by its
-sender or only read (M14).
-
-**Stage 3 (flow: the port community system)** is done when delivery orders, release and gate appointments run with
-KPA and the terminals (ACT-007, FUN-009), payments go through KNET, carriage exceptions have paths (SCN-005), split
-payments and refunds have paths (SCN-004, SCN-008), and eBL exchange with other platforms is live (W1-017, WRD-005).
-
-**Stage 4 (core: the single window)**: by design not started. Exports, re-exports and transit (FUN-001), the steps
-after filing (LKW-011), the exemptions not yet carried (LKW-012) and the regimes other than home use (LKW-010) are its
-prerequisites, unless the owner moves exports into the MVP (`OWNER-DECISIONS.md`).
+**Launch gates, outside the code:** the company incorporated, with a Kuwaiti bank account and Tap's merchant account;
+the terms, the privacy notice and the eBL Rulebook naming it, checked by counsel (licences, liability insurance,
+governing law, the data processing agreement, retention periods); hosting moved to Kuwait with a restore drill
+performed there (SEC-A011, SEC-A009); the site, the decks and the film set to what the product does at launch.
 
 ## 2. Releases, in order
 
-Sizes: S (a day), M (two to four days), L (a week or more), with one release run each.
+Sizes: S (a day), M (two to four days), L (a week or more), each with one release run.
 
 ### R0. `release0`, made safe to ship (M)
 
-`release0` carries the research's integration. Two of its parts are unsafe as they stand: a lift ends more than it
-names, and the loader misses lifts and mislabels references. It ships only with:
+1. The research loader and lifts: CR9-001 (a lift ends only the codes and countries it names, the rest of the ban
+   stays), W1-002 (lifts matched to bans in the same load, in date order), CR9-002 (an unknown country marked missing),
+   W1-003 (PAAF's own references), W1-004 (live birds, 0106 too), CR9-007.
+2. AGT-001: no KUCAS inspection report shown missing for Group III goods (new tyres, cars, motorcycles); AGT-002.
+3. The demo data made true (WRD-007, WRD-008, WRD-009, W1-010).
+4. Proof: the research-load and requirement tests, `scripts/check.sh`, CI's release run (never yet run on
+   `release0`), Test.
 
-1. CR9-001 (a lift ends only the codes and countries it names), W1-002 (lifts resolved against bans in the same load,
-   in date order), CR9-002 (an unknown country marked missing, never "every origin"), W1-003 (PAAF's own references,
-   the circular kept as the source), W1-004 (live birds: 0105 and 0106.31 to 0106.39), CR9-007.
-2. AGT-001 (Group III goods under the local procedure: no inspection report shown missing), AGT-002 (the demo file).
-3. The demo data made true (WRD-007, WRD-008, WRD-009, W1-010, AGT-002): the films, `/show` and the runs use it.
-4. Proof: the research-load and requirement tests, `scripts/check.sh`, CI's release run (never yet run on `release0`),
-   Test, the owner's look.
+### R1. Every ban in force (M)
 
-Waits on: nothing. Owner decisions: none.
+1. LKW-006 and PST-010: the 30 poultry and meat bans in force (customs' list and the November PAFN chains) curated and
+   loaded for the reviewer; MOCI 2161 to 2167/2025 (W1-007).
+2. LKW-016 (bars by substance), AGT-005 (LPG cylinders), LKW-007 (no import licence asked where the Import Law
+   excludes the goods), CR9-003 (origin rules per supplier), CR9-004, CR9-005, CR9-006, LKW-005, OD-60 (sports
+   exhausts narrowed), OD-61 (PAFN's risk classes, Jordan's electronic certificates of origin).
 
-### R1. Every ban in force, loaded (M)
+### R2. The declaration (L)
 
-1. LKW-006 and PST-010: the 30 poultry and meat bans in force from customs' list and the November PAFN chains,
-   curated like T1 and T2 and loaded for the reviewer; MOCI 2161 to 2167/2025 (W1-007).
-2. LKW-016 (bars by substance: R22, methanol, LPG cylinders, Minamata, Instruction 52/2022), AGT-005 (LPG cylinders,
-   KOTC and KNPC only).
-3. LKW-007 (the import licence not asked where the Import Law excludes the goods), CR9-003 (origin rules per
-   supplier), CR9-004, CR9-005, CR9-006, LKW-005 (a marked local invoice for GCC goods).
-4. Proof: M1-circulars rerun; the reviewer approves each ban on Test.
+1. DOC-001 as the owner set it (back to draft after approval; frozen after filing), DOC-002 and CR8-002 (customs'
+   reviewed mark cleared), CR5-001, CR8-001, DEF-004, CR12-009.
+2. The holds as set (definition of done, 3): OD-04, OD-05, HLD-001 (file with a ban flagged), OD-08 (no filing number
+   demanded to record the release; customs' reference optional).
+3. CR7-003, CR6-003, DEF-001, RUN-008, LKW-017 (a producer per line), CR10-002, OD-77, OD-79, OD-80.
+4. SCR-002, SCR-003 (PDFs, bilingual, Arabic first on customs' copies).
+5. CR2-003, CR12-001 (cancelling a file whose paper another repeats).
 
-Waits on: RESEARCH-BRIEF items for the 2018 to 2021 texts (not blocking: the owner's rule for Body-graded bans
-applies).
+### R3. Numbers (M)
 
-### R2. What is filed is what Sila shows (L)
+CR10-001; one shared parser for numbers and codes, Arabic digits and plain forms, used by every field and look-up
+(CR3-010, CR7-004, DEF-005, CR5-007, CR10-005, RUN-009, SCR-016); money in the currency's smallest unit (CR1-004,
+CR5-002, CR7-005, DEF-002); the reader's numbers and dates (PST-002, CR11-001 to CR11-007, CR4-005 to CR4-007,
+CR11-016). The reader stays OCR and fixed rules; the AI provider is off for good.
 
-1. DOC-001 (a correction after approval or filing: the declaration goes back to draft, or once filed the sheet is
-   kept as filed and the difference flagged; Art. 49), DOC-002 and CR8-002 (customs' reviewed mark cleared and customs
-   told), CR5-001, CR8-001, DEF-004, CR12-009 (every change that touches the sheet resets the preparation and the
-   codes' confirmation).
-2. CR7-003 (the package's items are the sheet's), CR6-003 and DEF-001 (each line in its own currency), RUN-008 (the WCO
-   data lists the certificates and permits), LKW-017 (a producer per line), CR10-002 (codes confirmed only as the
-   screen allows).
-3. SCR-002, SCR-003 (PDFs embed an Arabic font; labels print).
-4. CR2-003 and CR12-001 (cancelling a file whose paper another file repeats).
-5. Proof: a declaration test with a partial invoice, two currencies and corrections before and after filing; the PDF
-   text read back; M7 corrections rows rerun.
+### R4. The checks, the banks and the flow (L)
 
-Owner decisions first: HLD-001 (filing and release recorded while a ban stands), LKW-008 and PST-011 (customs'
-release reference required or optional, against D270 and Omar's PRC-01).
+1. Checks: CR12-002 to CR12-008, DOC-003, DOC-004 and OD-49 (the insurance clauses), DOC-005, DOC-006.
+2. Calendars: Kuwait's official public holidays as closed days (OD-47) and the weekend class (CR1-001, INT-002,
+   DEF-006, DEF-008, PST-001, CR6-001, CR6-002, DEF-003).
+3. Credits: the bank's credit is the one used when the bank submits it, otherwise the other party's (ACT-001); credits
+   paid later (deferred payment, acceptance), thought through end to end (INT-003); the seller's one-time consent to
+   presentation (OD-13); the credit application listing every document the file needs (OD-52); CR5-004, CR5-005,
+   CR8-005, CR12-010, RUN-005, SCN-002, INT-008, INT-010, OD-50, OD-53.
+4. Flow: any party asked for a document at any time (OD-09); closing refused once the transport document is issued,
+   the file ending when the goods are cleared or the seller takes them elsewhere (OD-17, worked through in full);
+   sea rules by air or road accepted the same way everywhere (INT-001); under EXW the transport document asked of
+   whoever books the carriage (OD-48); a company may close with declarations pending (OD-18); Sila's removal leaves
+   arrived files open (OD-16); the financing decline record and its notices removed (OD-11); OD-15, OD-20, OD-55,
+   OD-56, OD-57, OD-74 to OD-76, OD-78, OD-82, OD-83, OD-88.
 
-### R3. Numbers as typed and read (M)
+### R5. Screens (L)
 
-1. CR10-001 (decimals in the B/L form), the Arabic digits class everywhere (CR3-010, CR7-004, DEF-005, CR5-007,
-   CR10-005, RUN-009: one shared number and code parser, used by every field and every look-up).
-2. The cents class (CR1-004, CR5-002, CR7-005, DEF-002): money in the currency's smallest unit everywhere.
-3. The reader's numbers and dates (PST-002, CR11-001, CR11-002, CR11-003, CR11-006, CR11-007, CR4-005, CR4-006,
-   CR4-007), CR11-016 (dates parsed strictly).
-4. Proof: the F2-defect-classes matrix rerun with every site cleared; the reader tests on the recorded OCR set.
-
-### R4. The checks and the banks (L)
-
-1. The checks: CR12-003, CR12-004, CR12-005, CR12-006, CR12-002, CR12-007, CR12-008, DOC-003 (citations match the
-   checks), DOC-004 and INT-005 (insurance risks and 110%), DOC-005 (the date of shipment as UCP 600 defines it),
-   DOC-006.
-2. Calendars: the weekend and holiday class (CR1-001, INT-002, DEF-006, DEF-008, PST-001, CR6-001, CR6-002, DEF-003),
-   with Kuwait's public holidays as data.
-3. Banks and credits: INT-003 (deferred payment, acceptance, negotiation), ACT-001 and ACT-002 (per the owner's
-   decision), CR5-004, CR5-005, CR8-005, CR12-010, RUN-005, SCN-002 (a change of Incoterm under a credit goes to the
-   bank as an amendment), INT-001 (per the owner's decision), INT-004, INT-008, INT-010.
-4. Proof: the bank and credit walks, M6 rerun.
-
-### R5. Screens that tell the truth (L)
-
-1. SCR-013 first: ending a broker's appointment, and every other act that ends, removes, cancels or signs, opens a
-   confirming dialog naming its effect. Leads: W1-001 and SCR-015, ACT-004, ACT-003 (the act table checked against
-   its rules by a test).
-2. Refused acts shown as refused, typed work kept (CR3-003, CR7-006, CR10-004, DEF-007), failures said (CR3-004,
+1. SCR-013 first, then every act that ends, removes or cancels asks to confirm; W1-001 and SCR-015, ACT-004, ACT-003.
+2. The button rule (OD-63): every act a button, one filled for the main act; links only to open, view or make light
+   edits. The six clickable words become buttons or links (SCR-001).
+3. Refused acts shown as refused and typed work kept (CR3-003, CR7-006, CR10-004, DEF-007); failures said (CR3-004,
    CR3-005, CR3-020, CR10-006).
-3. The admin screens by permission (CR3-006, CR3-007, CR3-008, CR10-008), the Suggestions pill (W1-012), contrast and
-   focus (PST-003, SCR-010), keyboard (CR3-011), phone and Arabic (SCR-004, SCR-005, SCR-007, SCR-006, SCR-012, W1-011), SCR-001, SCR-008, SCR-009, SCR-011,
-   SCR-014, SCR-018; search by Arabic digits and plain numbers (SCR-016, with R3's parser); SCR-017 with CR4-002.
-4. The clickable-words rule, once the owner settles it (`SCREENS.md`).
-5. CR3-002: the wording check sees the screens' own text.
-6. Proof: the screen runs (M11) repeated; the live suites.
+4. The helper: the explainer boxes replaced by help written for each party at each step of the workflow (OD-69,
+   OD-24).
+5. Admin by permission (CR3-006 to CR3-008, CR10-008); the Suggestions pill never over content (OD-70); contrast and
+   focus to WCAG AA (OD-68, PST-003, SCR-010); keyboard (CR3-011); phone and Arabic (SCR-004 to SCR-007, SCR-012);
+   Inter with tabular figures (OD-64); date fields (OD-66); the 401 (OD-90); CR3-002.
 
-### R6. Launch configuration and security (M, beside R2 to R5)
+### R6. Security and launch configuration (M, beside R2 to R5)
 
-Settings and small code changes, each on Test first; on Production only on the owner's command each time.
+Settings and small code changes, on Test first; on Production only on the owner's command each time.
 
-1. SEC-A001 (MFA required for customs and Sila's staff), SEC-A002, SEC-A003, PST-012 (keys never for staff or customs
-   seats), SEC-A005 (a separate app login with insert-only audit), SEC-A006 (FILES_KEY), SEC-A007 (ClamAV),
-   SEC-A008 and SEC-A020 (a real mail transport; SPF, DKIM, DMARC on sila-trading.com), SEC-A004, SEC-A010,
-   SEC-A012 to A019, A022 to A026.
-2. CR4-009 (db:reset guarded by onProduction), CR2-001, CR4-011, CR4-001 and CR4-003 (screening and registry before
-   screening goes on), CR4-002.
-3. Retention: PST-004, PST-005, PST-006, SEC-A013, WRD-030 (purges built to the privacy notice, or the notice
-   changed).
-4. Proof: M10 routes rerun; a restore drill on Neon on a new branch, timed (SEC-A009).
+SEC-A002, SEC-A003, PST-012, SEC-A005, SEC-A006, SEC-A007, SEC-A008, SEC-A020, SEC-A004, SEC-A010, SEC-A012 to
+SEC-A019, SEC-A022 to SEC-A026; CR4-009, CR2-001, CR4-011, CR4-001 and CR4-003 with OD-87 (screening Arab names),
+CR4-002, SCR-017; retention to the periods counsel confirms (OD-73, PST-004 to PST-006, SEC-A013); the law watcher and
+screening as they run (OD-29, OD-30).
 
-### R7. The public word (S, beside any release)
+### R7. Payments (M, once the company is incorporated)
 
-WRD-001 (the legal entity, once the owner names it), WRD-002, WRD-003, WRD-004, WRD-005, WRD-006, WRD-010, WRD-011,
-WRD-012, WRD-013 (the business plan, the owner's), WRD-026, WRD-027, WRD-031, WRD-032, WRD-037, and the lows.
+The payment adapter and Tap (KNET, cards, Apple Pay): the company balance with top-ups, the one-off payment at
+shipment set-up, KD 25 per file charged once at set-up, the first 3 files free, no refund, receipts and the
+importer's statement. Tap's sandbox first; live with the merchant account.
 
-### R8. Gaps that the MVP decision puts in or out (sized after the decisions)
+### R8. The agencies (L, started now beside R1 to R5)
 
-FUN-001 exports, FUN-002 documents created in Sila, FUN-003 records and reports, FUN-004 the broker's desk work and
-billing, WRD-026 pricing, SCN-001 (closing a file with goods at sea), SCN-003 (goods that can't be cleared), SCN-004
-split payments, SCN-008 refunds, LKW-012 exemptions, LKW-018 GCC-EFTA origin, LKW-002 advance rulings, AGT-003,
-AGT-010, AGT-021 (the agencies' own instruments and lists), RUN-010, RUN-011.
+The owner: start the agencies' architecture now. The desks and their acts exist behind switches that the web client
+never sets. The release: a server setting per desk replacing the code switches; RUN-010, CR7-008 and the agency
+findings fixed; PAFN's desk run end to end with its acts on (E4 by the agency); then the next desk in the owner's
+order of 29 November. On for a real agency only with its written agreement to a pilot.
 
-## 3. The critical path to Production in Kuwait
+## 3. The critical path to Production with real companies
 
-1. The owner's decisions that block code: `OWNER-DECISIONS.md`, the first group (legal entity, hosting, MFA policy,
-   HLD-001, the release reference, the MVP scope).
-2. R0, then R1 and R2: the rules and the declaration, which customs and brokers rely on.
-3. R6 beside them: settings first on Test.
-4. The move to hosting in Kuwait (SEC-A011): a provider chosen, the data, the files and Keycloak moved, a restore
-   drill performed there.
-5. A penetration test on the Kuwait host by an outside firm; its findings fixed.
-6. R3, R4, R5 complete the MVP definition; R7 any time.
-7. Production with real companies, on the owner's command.
+1. R0, then R1 and R2 (the rules and the declaration, which customs and brokers rely on), with R6 beside them.
+2. R3, R4, R5; R8 beside them.
+3. The company incorporated; R7; the terms, the privacy notice and the Rulebook with counsel.
+4. Hosting moved to Kuwait; a restore drill there; a penetration test by an outside firm and its findings fixed.
+5. The site, the decks and the film set to the product as it launches.
+6. Production, on the owner's command.
 
 Beside it, not on it: the research brief for Fawaz (`RESEARCH-BRIEF.md`), the broker questions
-(`BROKER-QUESTIONS.md`), the agencies' wave 1 desks once agencies act on Sila.
+(`BROKER-QUESTIONS.md`).
 
-## 4. The consolidation tail
+## 4. Cut or later, by the owner's answers
 
-From `docs/build/CONSOLIDATION-ROADMAP.md`, placed in the releases that touch the same files:
+1. **Cut:** exports, re-exports and transit (FUN-001); creating invoices or other documents in Sila (FUN-002); Sila
+   filing declarations itself, for now (OD-41); an AI reader (OD-27); self-declaring by the owner of the goods (Kuwait
+   requires a licensed broker, ACT-005); clickable words (OD-63).
+2. **Later:** the steps after filing, until the baseline is consolidated (OD-23); deposits and balances (D170 stands);
+   assigning files to clerks and billing clients (OD-33); eBL exchange with other platforms and public chain anchoring
+   (OD-25, OD-26); the port community system's acts (ACT-007, FUN-009); carriage exceptions and split payments
+   (SCN-004, SCN-005); exemptions and regimes not yet carried (LKW-010, LKW-012); advance rulings and GCC-EFTA origin
+   (LKW-002, LKW-018).
 
-1. The 4 notices outside the act and event tables, and the 19 fallbacks on the event table: R5 (with ACT-003).
-2. The 19 sentences composed by hand and the 132 values still made in code: R5 (with CR3-002).
-3. The 307 messages moved as written: R7.
-4. The agencies' notices: when agencies act on Sila.
-5. The 2 document names the library gives to two documents: settled in consolidation phase 9 (CONS found no shared
-   name left in `library.ts`).
+## 5. The consolidation tail
 
-## 5. What this audit did not reach
+Placed in the releases that touch the same files: the notices outside the act and event tables and the event
+table's fallbacks (R5, with ACT-003); the sentences composed by hand and the values made in code (R5, with CR3-002);
+the messages moved as written (R5); the agencies' notices (R8).
 
-`COVERAGE-OF-THIS-AUDIT.md` lists it in full. In short:
+## 6. What the audit did not reach
 
-1. Code read line by line: 59,416 of 108,669 lines (55%). The server is 96% read, the screens 70%, the rules core
-   only 34%. The rest of the core was read in part or only by the probes that exercised it; 82 files were not read.
-   A second pass on the core belongs inside R2 to R4, file by file, as each is touched.
-2. The browser runs of states the demo can't reach: bank-held documents off Sila, goods consigned to a bank, agencies
-   acting.
-3. The sources only reachable from Kuwait (`RESEARCH-BRIEF.md`), and the ICC texts (graded Practice).
-4. 12,280 matrix rows are "works, unproven": the code has them, but no test or run proves them yet. FUN-016 and the
-   release run's live suites close most of them.
+`COVERAGE-OF-THIS-AUDIT.md` in full. In short: 55% of the code read line by line (server 96%, screens 70%, rules core
+34%), so each release reads the core files it touches line by line as it goes; the states the demo can't reach
+(bank-held documents off Sila, goods consigned to a bank, agencies acting: R8 runs the last); the sources only
+reachable from Kuwait; the ICC texts (graded Practice); 12,280 matrix rows "works, unproven", which the release run's
+live suites close as FUN-016 is done.

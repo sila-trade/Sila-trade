@@ -209,3 +209,10 @@ Each can be overturned by the owner; until then it is the plan.
    Kuwait, and takes no KNET (cards, Apple Pay, Google Pay only); a Kuwaiti company would need a UAE entity, and its
    KNET payers would be left out. Proposed instead: a gateway licensed by the Central Bank of Kuwait (Tap: KNET, cards,
    Apple Pay, published rates, an API like Stripe's). Owner's answer pending.
+3. **The payment gateway: the best Kuwaiti one** (the owner). Chosen: **Tap Payments** (licensed by the Central Bank
+   of Kuwait as a large e-payment provider; KNET, cards, Apple Pay; published rates; the fullest API, SDKs and test
+   environment of the Kuwaiti gateways; GCC-wide). Built behind one payment adapter, so another licensed gateway can
+   replace it.
+
+All questions from the audit are answered (6 December). Next: the roadmap rewritten to these answers, for the owner's
+review before any fix starts.
