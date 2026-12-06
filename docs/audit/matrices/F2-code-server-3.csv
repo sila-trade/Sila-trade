@@ -1,0 +1,50 @@
+file,lines,reviewed,defects,notes
+server/src/reader/rules.ts,1873,yes,CR11-001 CR11-002 CR11-003 CR11-004 CR11-005 CR11-006 CR11-007,"lines 796-1873 read for defects (readWithRules, titles, asShown, unreadOutOf, payByIn, SWIFT, readRows every field, originalsIn, readDeclarationNo); 136-385 and 493-645 read for context only; with CR4's ranges the file is now read whole. Known classes not re-raised: PST-002, CR4-004 to CR4-007, DOC-007, DOC-012"
+server/src/routes/ops.ts,135,yes,CR11-008,"health probe, /api/ops, admin mail views, chain view, Gmail consent; the escaping of the mail search is right"
+server/src/routes/sign.ts,59,yes,,"begin and finish; API keys refused; rate limit per seat or link; no defect found"
+server/src/routes/test.ts,69,yes,,"SEC-A018 (routes open to anyone where on) stands; guard NODE_ENV only, as SEC-A018 says; reset also deletes every Keycloak user of the configured realm"
+server/src/core/registry.ts,558,yes,CR11-016,"lines 200-558 here (CR2 read 1-200); U-08 and U-11 settled in unknowns/CR11.md"
+server/src/http/search.ts,63,yes,,"no defect proved; /register/ (invitation links carry a token in the query) is not in PRIVATE: unknowns"
+server/src/dcsa/carrier.ts,190,yes,,"issuance and surrender; interop off (EBL_INTEROP false); two unproved points in unknowns"
+server/src/dcsa/jws.ts,51,yes,,"no defect found"
+server/src/dcsa/td.ts,113,yes,CR11-012,"interop off"
+server/src/dcsa/schema.ts,50,yes,,"strict false: OpenAPI keywords ignored, extra fields accepted; no defect proved"
+server/src/dcsa/spec/NOTICE.md,13,yes,,
+server/src/dcsa/spec/ebl-issuance-3.0.2.json,1,partly,,"published spec; queried for the enums and limits td.ts and carrier.ts rely on, not read whole"
+server/src/dcsa/spec/ebl-pint-3.0.0.json,1,partly,,"published spec; TransportDocument limits (reference 20, cargo movement FCL/LCL) queried"
+server/src/dcsa/spec/ebl-surrender-3.0.2.json,1,partly,,"published spec; endorsement chain actionCode queried"
+server/src/chain/abi.ts,79,yes,,"ABI checked against the compiled contracts by contracts/test/abi.ts; EIP-712 types match the contracts' typehashes by reading (not covered by that test)"
+server/src/dcsa/worker.ts,30,yes,CR11-009,"read to settle CR2's U-09"
+server/src/mail/burst.ts,74,partly,CR11-011,"read to settle U-05 and U-07 (bump, queueWorkflowMails)"
+server/src/core/blobs.ts,202,partly,CR11-010,"blobStream and readBlob, to settle U-14"
+server/scripts/build.mjs,22,yes,,
+server/scripts/check-core-boundary.mjs,34,yes,CR11-014,"runs in CI through npm run check:core"
+server/scripts/check-facts.mjs,221,partly,,"its ratchet (per file and kind, may only fall; --update refuses a rise; a missing baseline fails) read; each kind's regex not verified against the code"
+server/scripts/check-keys.ts,38,yes,,"read only on the database it is pointed at"
+server/scripts/check-order.ts,29,yes,,"read only"
+server/scripts/check-reads.mjs,146,partly,,"lines 1-80 (fields classified by the type checker, baseline); the count and comparison not read"
+server/scripts/check-runplan.mjs,23,yes,,"checks only that a named test file exists, as it says"
+server/scripts/check-values.mjs,87,yes,,"scans msg() values written as key: { text: … } or { code: … } with single spaces; other spellings unproved (unknowns)"
+server/scripts/check-wording.mjs,231,partly,,"its comparison and update (lines 200-231) read; the detectors not read"
+server/scripts/countries.mjs,49,yes,,"writes web countries.ts from datasets/country-codes and CLDR; refuses under 240 countries"
+server/scripts/coverage-floor.json,67,yes,,"keys match the twelve files the script measures"
+server/scripts/coverage-floor.mjs,47,yes,,"a file missing from the run fails; checks what it says"
+server/scripts/dcsa.ts,108,yes,CR11-013,"lines 80-108 here (CR4 read 1-80); writes to whatever DATABASE_URL names (an onboarding tool meant for Production)"
+server/scripts/load-test.ts,116,yes,,"prepare guarded by NODE_ENV and a database named load or test; run only calls HTTP"
+server/scripts/phrasebook.mjs,105,partly,,"lines 1-60; an offline report from walk records"
+server/scripts/problems.mjs,18,yes,,
+server/scripts/read-file.ts,26,yes,,
+server/scripts/reader-eval.ts,61,yes,,"evaluation harness; READER_PROVIDER=claude sends the samples to an outside model (opt-in, labelled samples only)"
+server/scripts/reader-samples.ts,127,yes,,"synthetic samples; their container numbers are random and mostly fail ISO 6346 (unknowns)"
+server/scripts/real-checks.ts,106,yes,,"wipes a database whose name contains check or test; no Production URL or name passes that"
+server/scripts/record-diff.mjs,50,yes,,
+server/scripts/record.sh,14,yes,,
+server/scripts/refresh-locations.ts,110,yes,,"reads a GitHub mirror of UN/LOCODE (a secondary copy, named as such in index.json); rail-only places dropped, consistent with MODES (sea, air, land)"
+server/scripts/scale.ts,151,yes,,"guarded by NODE_ENV and a database named load or test; drops schema public there"
+server/scripts/stress.ts,366,partly,CR11-015,"lines 1-150 and 290-366; writes only through HTTP after /api/test/reset, which the server refuses where TEST_ROUTES is off"
+server/scripts/tariff/hs2022-headings.txt,1228,partly,,"data: 1,228 lines, the count of HS 2022 headings; entries not checked one by one"
+server/scripts/test.mjs,85,yes,,"the db-lane detector (freshDb or db/client import) catches every test that touches Postgres today (scan of server/test)"
+server/scripts/text-audit.mjs,95,yes,,"gate rules read; D1 (Sila deciding) reads the English only (unknowns)"
+server/scripts/walk-coverage.mjs,53,yes,,
+server/scripts/weights.mjs,11,yes,,
+server/drizzle/meta/*_snapshot.json (40 files),,no,,"generated snapshots: skipped, as the brief says"
