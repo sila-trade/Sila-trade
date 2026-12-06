@@ -1,0 +1,157 @@
+file,lines,reviewed,defects,notes
+web/src/lib/sila/account-page.ts,78,no,,not reviewed: out of time
+web/src/lib/sila/account-ui.ts,322,no,,not reviewed: out of time
+web/src/lib/sila/account-words.ts,53,no,,not reviewed: out of time
+web/src/lib/sila/acts-words.ts,115,no,,not reviewed: out of time
+web/src/lib/sila/admin-ui.ts,345,no,,not reviewed: out of time
+web/src/lib/sila/admin-words.ts,25,no,,not reviewed: out of time
+web/src/lib/sila/agency-page.ts,156,no,,not reviewed: out of time
+web/src/lib/sila/agency-ui.ts,171,no,,not reviewed: out of time
+web/src/lib/sila/agency-words.ts,184,no,,not reviewed: out of time
+web/src/lib/sila/agency.ts,807,partly,CR6-001,"agencyDue, deskTab, lineRisk, refusals, paiChecks, pafnChecks shelf life, CHECKS kinds (88-320, 436-600) read; regimes' words not read; off in every build (agenciesOn)"
+web/src/lib/sila/bank-card.ts,297,partly,,"not read line by line; exercised by the page-model sweep (zz-audit-CR6-sweep: every party, every seeded file, +0/+10/+40 days, demo on and off, 38,250 calls, no exception)"
+web/src/lib/sila/bank-ui.ts,253,no,,not reviewed: out of time
+web/src/lib/sila/bank-words.ts,1152,no,,not reviewed: out of time
+web/src/lib/sila/banks.ts,66,no,,not reviewed: out of time
+web/src/lib/sila/bidi.ts,37,no,,not reviewed: out of time
+web/src/lib/sila/bill-ui.ts,119,no,,not reviewed: out of time
+web/src/lib/sila/bl-page.ts,74,no,,not reviewed: out of time
+web/src/lib/sila/bl-words.ts,87,no,,not reviewed: out of time
+web/src/lib/sila/brief-page.ts,29,partly,,"not read line by line; exercised by the page-model sweep (zz-audit-CR6-sweep: every party, every seeded file, +0/+10/+40 days, demo on and off, 38,250 calls, no exception)"
+web/src/lib/sila/brief-words.ts,46,no,,not reviewed: out of time
+web/src/lib/sila/brief.ts,135,yes,,"briefOf, month helpers, sharedIn read; see unknowns CR6 (a measure signal is not one the brief counts)"
+web/src/lib/sila/broker-ui.ts,318,no,,not reviewed: out of time
+web/src/lib/sila/broker-window.ts,59,no,,not reviewed: out of time
+web/src/lib/sila/broker-words.ts,152,no,,not reviewed: out of time
+web/src/lib/sila/carrier.ts,55,yes,,"billCarrier, carrierNamed, agentsFor read; no defect"
+web/src/lib/sila/catalog.ts,736,no,,not reviewed: out of time
+web/src/lib/sila/chain-words.ts,25,no,,not reviewed: out of time
+web/src/lib/sila/checklist-card.ts,57,partly,,"not read line by line; exercised by the page-model sweep (zz-audit-CR6-sweep: every party, every seeded file, +0/+10/+40 days, demo on and off, 38,250 calls, no exception)"
+web/src/lib/sila/checklist-words.ts,164,no,,not reviewed: out of time
+web/src/lib/sila/client-page.ts,49,partly,CR6-002,papers rows (35-45) read: soon flag by the hour; sweep not run on it
+web/src/lib/sila/conformity.ts,306,partly,CR6-001,"validity rows (175-200) read: counts in calendar years, against engine and agency's 365 days"
+web/src/lib/sila/connections.ts,49,no,,not reviewed: out of time
+web/src/lib/sila/count-words.ts,28,yes,,count functions read; no defect
+web/src/lib/sila/countries.ts,262,no,,not reviewed: out of time
+web/src/lib/sila/customs-card.ts,219,partly,,"not read line by line; exercised by the page-model sweep (zz-audit-CR6-sweep: every party, every seeded file, +0/+10/+40 days, demo on and off, 38,250 calls, no exception)"
+web/src/lib/sila/customs-page.ts,45,partly,,"not read line by line; exercised by the page-model sweep (zz-audit-CR6-sweep: every party, every seeded file, +0/+10/+40 days, demo on and off, 38,250 calls, no exception)"
+web/src/lib/sila/customs-ui.ts,174,no,,not reviewed: out of time
+web/src/lib/sila/customs-words.ts,83,no,,not reviewed: out of time
+web/src/lib/sila/declaration-card.ts,96,no,,not reviewed: out of time
+web/src/lib/sila/declaration-page.ts,78,partly,,"not read line by line; exercised by the page-model sweep (zz-audit-CR6-sweep: every party, every seeded file, +0/+10/+40 days, demo on and off, 38,250 calls, no exception)"
+web/src/lib/sila/deliveries.ts,115,yes,,deliveryActs and titleMoves read; no defect
+web/src/lib/sila/desk-card.ts,83,partly,,"not read line by line; exercised by the page-model sweep (zz-audit-CR6-sweep: every party, every seeded file, +0/+10/+40 days, demo on and off, 38,250 calls, no exception)"
+web/src/lib/sila/desk-groups.ts,82,no,,not reviewed: out of time
+web/src/lib/sila/desk-page.ts,142,partly,CR6-002,papers block (110-116) read: soon by the hour; deskPage in the sweep (no throw)
+web/src/lib/sila/desk.ts,273,yes,,each desk's regime: data (paths, outcomes, checks, plan rules) with citations; no logic beyond PLAN_RULES
+web/src/lib/sila/diligence.ts,450,no,,not reviewed: out of time
+web/src/lib/sila/doc-ui.ts,242,no,,not reviewed: out of time
+web/src/lib/sila/doc-words.ts,204,no,,not reviewed: out of time
+web/src/lib/sila/ebl-words.ts,134,no,,not reviewed: out of time
+web/src/lib/sila/entry-ui.ts,183,no,,not reviewed: out of time
+web/src/lib/sila/entry-words.ts,109,no,,not reviewed: out of time
+web/src/lib/sila/exemptions.ts,45,yes,,data (DUTY_BASIS); no logic
+web/src/lib/sila/facts-card.ts,68,partly,,"not read line by line; exercised by the page-model sweep (zz-audit-CR6-sweep: every party, every seeded file, +0/+10/+40 days, demo on and off, 38,250 calls, no exception)"
+web/src/lib/sila/file-page.ts,569,partly,,"not read line by line; exercised by the page-model sweep (zz-audit-CR6-sweep: every party, every seeded file, +0/+10/+40 days, demo on and off, 38,250 calls, no exception)"
+web/src/lib/sila/file-ui.ts,155,no,,not reviewed: out of time
+web/src/lib/sila/file-words.ts,323,no,,not reviewed: out of time
+web/src/lib/sila/flag-words.ts,27,no,,not reviewed: out of time
+web/src/lib/sila/form-reading.ts,67,yes,,withReading read; see unknowns CR6 (party matched by a name contained in another)
+web/src/lib/sila/goods-card.ts,59,partly,,"not read line by line; exercised by the page-model sweep (zz-audit-CR6-sweep: every party, every seeded file, +0/+10/+40 days, demo on and off, 38,250 calls, no exception)"
+web/src/lib/sila/goods-words.ts,243,no,,not reviewed: out of time
+web/src/lib/sila/guide-words.ts,143,no,,not reviewed: out of time
+web/src/lib/sila/guide.ts,507,no,,not reviewed: out of time
+web/src/lib/sila/hs-chapters.ts,134,no,,not reviewed: out of time
+web/src/lib/sila/inbox.ts,80,yes,,"contactsOf, foldersOf, partyOpen, roleIn read; see unknowns CR6 item 6"
+web/src/lib/sila/incoterm-words.ts,49,no,,not reviewed: out of time
+web/src/lib/sila/item-words.ts,76,no,,not reviewed: out of time
+web/src/lib/sila/journey.ts,40,yes,,journeySteps reorder read; no defect
+web/src/lib/sila/kyb-ui.ts,50,no,,not reviewed: out of time
+web/src/lib/sila/kyb.ts,214,no,,not reviewed: out of time
+web/src/lib/sila/law.ts,521,no,,not reviewed: out of time
+web/src/lib/sila/legal-forms.ts,36,no,,not reviewed: out of time
+web/src/lib/sila/library-page.ts,100,no,,not reviewed: out of time
+web/src/lib/sila/library-ui.ts,293,no,,not reviewed: out of time
+web/src/lib/sila/library.ts,413,no,,not reviewed: out of time
+web/src/lib/sila/link-card.ts,48,no,,not reviewed: out of time
+web/src/lib/sila/link-words.ts,465,no,,not reviewed: out of time
+web/src/lib/sila/list-page.ts,174,yes,,"fileList tabs and counts, fileBadge, questions, documentsPage read; sweep (no throw)"
+web/src/lib/sila/lookup.ts,43,yes,,"carries, registered, lookupPage read with the server's lookupFiles (3 characters at least); no defect"
+web/src/lib/sila/mail.ts,84,no,,not reviewed: out of time
+web/src/lib/sila/me.ts,23,no,,not reviewed: out of time
+web/src/lib/sila/merge.ts,52,yes,,mergeFiles read; no defect
+web/src/lib/sila/messages-ui.ts,38,no,,not reviewed: out of time
+web/src/lib/sila/mode-words.ts,147,no,,not reviewed: out of time
+web/src/lib/sila/monitoring.ts,19,no,,not reviewed: out of time
+web/src/lib/sila/msg-format.ts,189,partly,,plural selection (130-170) read: CLDR forms; no defect
+web/src/lib/sila/msg.ts,224,no,,not reviewed: out of time
+web/src/lib/sila/org-words.ts,139,no,,not reviewed: out of time
+web/src/lib/sila/originals.ts,113,yes,,originalsOwed and helpers read; no defect proved
+web/src/lib/sila/own-cards.ts,137,partly,,"not read line by line; exercised by the page-model sweep (zz-audit-CR6-sweep: every party, every seeded file, +0/+10/+40 days, demo on and off, 38,250 calls, no exception)"
+web/src/lib/sila/own-page.ts,81,partly,,"not read line by line; exercised by the page-model sweep (zz-audit-CR6-sweep: every party, every seeded file, +0/+10/+40 days, demo on and off, 38,250 calls, no exception)"
+web/src/lib/sila/package-page.ts,42,partly,,"not read line by line; exercised by the page-model sweep (zz-audit-CR6-sweep: every party, every seeded file, +0/+10/+40 days, demo on and off, 38,250 calls, no exception)"
+web/src/lib/sila/page-opens.ts,175,partly,,"not read line by line; exercised by the page-model sweep (zz-audit-CR6-sweep: every party, every seeded file, +0/+10/+40 days, demo on and off, 38,250 calls, no exception)"
+web/src/lib/sila/page.ts,227,no,,not reviewed: out of time
+web/src/lib/sila/papers-page.ts,62,yes,CR6-002,expiry shown by the hour
+web/src/lib/sila/parties-card.ts,95,partly,,"not read line by line; exercised by the page-model sweep (zz-audit-CR6-sweep: every party, every seeded file, +0/+10/+40 days, demo on and off, 38,250 calls, no exception)"
+web/src/lib/sila/parties.ts,339,no,,not reviewed: out of time
+web/src/lib/sila/partners-page.ts,51,partly,,"not read line by line; exercised by the page-model sweep (zz-audit-CR6-sweep: every party, every seeded file, +0/+10/+40 days, demo on and off, 38,250 calls, no exception)"
+web/src/lib/sila/party-cards.ts,186,partly,,"not read line by line; exercised by the page-model sweep (zz-audit-CR6-sweep: every party, every seeded file, +0/+10/+40 days, demo on and off, 38,250 calls, no exception)"
+web/src/lib/sila/party-words.ts,83,no,,not reviewed: out of time
+web/src/lib/sila/place-words.ts,11,no,,not reviewed: out of time
+web/src/lib/sila/platform-words.ts,93,no,,not reviewed: out of time
+web/src/lib/sila/post-page.ts,33,no,,not reviewed: out of time
+web/src/lib/sila/process.ts,473,partly,,arrange (289-330) read; no defect
+web/src/lib/sila/regulation/checklist.ts,58,no,,not reviewed: out of time
+web/src/lib/sila/regulation/impact.ts,137,no,,not reviewed: out of time
+web/src/lib/sila/regulation/index.ts,39,no,,not reviewed: out of time
+web/src/lib/sila/regulation/lists.ts,121,no,,not reviewed: out of time
+web/src/lib/sila/regulation/requirements.ts,388,no,,not reviewed: out of time
+web/src/lib/sila/regulation/research.ts,153,no,,not reviewed: out of time
+web/src/lib/sila/regulation/tests.ts,250,no,,not reviewed: out of time
+web/src/lib/sila/regulation/trigger.ts,102,yes,,"meets, fileMeets read; callers compare === true, so unknown and false read alike, as intended"
+web/src/lib/sila/regulation/words.ts,50,no,,not reviewed: out of time
+web/src/lib/sila/request-message.ts,107,no,,not reviewed: out of time
+web/src/lib/sila/requests-card.ts,110,partly,,"not read line by line; exercised by the page-model sweep (zz-audit-CR6-sweep: every party, every seeded file, +0/+10/+40 days, demo on and off, 38,250 calls, no exception)"
+web/src/lib/sila/requests-words.ts,87,no,,not reviewed: out of time
+web/src/lib/sila/review-words.ts,43,no,,not reviewed: out of time
+web/src/lib/sila/review.ts,254,no,,not reviewed: out of time
+web/src/lib/sila/rows.ts,125,yes,,row and request accessors; no logic beyond state tests
+web/src/lib/sila/screening-words.ts,49,no,,not reviewed: out of time
+web/src/lib/sila/seats-page.ts,54,no,,not reviewed: out of time
+web/src/lib/sila/set-page.ts,137,no,,not reviewed: out of time
+web/src/lib/sila/settings-page.ts,39,no,,not reviewed: out of time
+web/src/lib/sila/sheet-words.ts,216,no,,not reviewed: out of time
+web/src/lib/sila/shell-ui.ts,122,no,,not reviewed: out of time
+web/src/lib/sila/sign-words.ts,20,no,,not reviewed: out of time
+web/src/lib/sila/site-words.ts,9,no,,not reviewed: out of time
+web/src/lib/sila/spell.ts,69,yes,,"spellOut read; low wording note left to WRD (a possessive spells the name without its initials, and a later bare use spells it again)"
+web/src/lib/sila/talk-words.ts,17,no,,not reviewed: out of time
+web/src/lib/sila/tariff-core.ts,5,no,,not reviewed: out of time
+web/src/lib/sila/team-page.ts,47,no,,not reviewed: out of time
+web/src/lib/sila/terms.ts,82,no,,not reviewed: out of time
+web/src/lib/sila/titles.ts,13,no,,not reviewed: out of time
+web/src/lib/sila/trade-ui.ts,380,no,,not reviewed: out of time
+web/src/lib/sila/types.ts,1638,no,,not reviewed: out of time
+web/src/lib/sila/ui-words.ts,50,no,,not reviewed: out of time
+web/src/lib/sila/upload-words.ts,29,no,,not reviewed: out of time
+web/src/lib/sila/verify-words.ts,70,no,,not reviewed: out of time
+web/src/lib/sila/watch-words.ts,66,no,,not reviewed: out of time
+web/src/lib/sila/wco.ts,144,partly,CR6-003,wcoDataset's amounts and currencies (39-105) read; tariffQuantity and the parties not read
+web/src/lib/sila/went-ahead.ts,76,no,,not reviewed: out of time
+web/src/lib/sila/wizard-page.ts,254,no,,not reviewed: out of time
+web/src/lib/sila/wizard-ui.ts,143,no,,not reviewed: out of time
+web/src/lib/sila/workflow/act-rules.ts,125,yes,,ACT_RULES read against policy names; no defect proved
+web/src/lib/sila/workflow/check.ts,29,yes,,breaches(): order check of a walk; no defect
+web/src/lib/sila/workflow/combos.ts,120,no,,not reviewed: out of time
+web/src/lib/sila/workflow/events.ts,780,yes,,"every event's notice read: recipients, dedupe, mail kind, href; no defect proved"
+web/src/lib/sila/workflow/flows.ts,334,partly,,"choicesOf, holds and the ORDERS table head (1-120, 290-334) read; the orders are checked by every walk"
+web/src/lib/sila/workflow/messages.ts,80,no,,not reviewed: out of time
+web/src/lib/sila/workflow/sees.ts,72,yes,,NEVER rules and leaks(); see unknowns CR6 item on sendDoc against NEVER
+web/src/lib/sila/workflow/sheet-props.ts,44,no,,not reviewed: out of time
+web/src/lib/sila/workflow/table.ts,115,yes,,generated workflow table; no defect
+web/src/lib/sila/workflow/text-props.ts,389,no,,not reviewed: out of time
+web/src/lib/sila/workflow/trace.ts,355,partly,,observe() 1-140 read; exercised by every walk (journeys)
+web/src/lib/sila/view.ts,820,partly,,"beyond CR1: 1-391 and 594-820 read (seesDoc, usersOf, toRelease, govShare, viewFor's file view); see unknowns CR6 (sendDoc against sees.ts NEVER)"
+web/src/lib/sila/signals.ts,253,partly,,beyond CR1: check signals (140-172) and approval/notice (232-250) read
+web/src/lib/sila/filing.ts,554,partly,,beyond CR1: sheetDutyNow (100-125) anti-dumping and CIF rounding read; no defect
