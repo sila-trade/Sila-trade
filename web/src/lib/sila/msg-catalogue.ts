@@ -3674,6 +3674,8 @@ export const MESSAGES = {
   "conformity.testsOwed.2": { en: "{who} takes samples from this shipment and holds the food until the results", ar: "تسحب {who} عينات من هذه الشحنة، ويُتحفّظ على الغذاء حتى ظهور النتائج", p: { who: "text" } },
   "conformity.testsOwed.3": { en: "{who} inspects the food on arrival, with samples for its laboratory as the risk calls for", ar: "تفحص {who} الغذاء عند الوصول، مع عينات لمختبرها بحسب درجة الخطورة", p: { who: "text" } },
   "conformity.testsOwed.4": { en: "{who} tests a sample on arrival: no lab test report on the file", ar: "تختبر {who} عينة عند الوصول: لا تقرير اختبار في الملف", p: { who: "text" } },
+  "conformity.testsOwed.6": { en: "{who} inspects and tests the goods at {arrivalAt}, under its local procedure", ar: "تفحص {who} البضاعة وتختبرها في {arrivalAt} وفق إجرائها المحلي", p: { who: "text", arrivalAt: "text" } },
+  "conformity.localProcedure": { en: "No report from abroad: PAI inspects and tests them at {arrivalAt}, under its local procedure.", ar: "لا تقرير من بلد التصدير: تفحصها هيئة الصناعة وتختبرها في {arrivalAt} وفق إجرائها المحلي.", p: { arrivalAt: "text" } },
   "conformity.testsOwed.5": { en: "{who} tests the goods before release, as its law sets", ar: "تختبر {who} البضاعة قبل الإفراج كما ينص قانونها", p: { who: "text" } },
 
   // ---------------------------------------------------------------- guide.ts, as it says each

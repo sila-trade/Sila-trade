@@ -113,6 +113,12 @@ export const DRONES = ["8806"];
  * people and for goods, special-purpose motor vehicles, and motorcycles with a combustion engine.
  */
 export const VEHICLES = ["8702", "8703", "8704", "8705", "87111", "87112", "87113", "87114", "87115"];
+/**
+ * KUCAS Group III: new tyres and motor vehicles (buses, cars, goods vehicles, special-purpose vehicles, motorcycles). PAI
+ * clears them under its local procedure at the port, with no technical inspection report from abroad (SGS's KUCAS data
+ * sheet, 26 June 2026); new vehicles holding a GCC Conformity Certificate are exempt from KUCAS (its guidelines, §D).
+ */
+export const KUCAS_GROUP_III = ["4011", "8702", "8703", "8704", "8705", "8711"];
 /** Tobacco and nicotine products (chapter 24) and the electronic smoking devices of 8543.40: MOH Decision 237/2026. */
 export const TOBACCO_NICOTINE = ["24", "854340"];
 /** The 53 lines customs releases only on the Ministry of Health's Occupational Health Department's release through the

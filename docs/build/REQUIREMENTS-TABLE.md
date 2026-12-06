@@ -15,7 +15,7 @@ Tariff lines: 13467. Lines are counted for goods from outside the GCC by sea, an
 | G-COO-VET | Certificate of origin | exporter | before_shipping | 381 | 0 | vet-origin |
 | G-COO-FOOD | Certificate of origin | exporter | before_shipping | 1845 | 0 | pafn-origin |
 | G-PAAF | Import permit (PAAF) | importer | before_shipping | 1192 | 1192 | pafn-fish-permit, vet-permit, plant-permit, plant-bees-permit, paaf-pesticides |
-| G-KTIR | Technical inspection report (KUCAS) (optional) | exporter | before_shipping | 1912 | 1912 | pai-report |
+| G-KTIR | Technical inspection report (KUCAS) (optional) | exporter | before_shipping | 1712 | 1712 | pai-report |
 | G-GTEC | Gulf type-examination certificate (G-mark) | exporter | before_shipping | 61 | 61 | gmark |
 | G-TYPE | Type approval (CITRA) | importer | before_declaration | 184 | 184 | citra-type |
 | G-CHEM | Import approval (EPA) | importer | before_declaration | 3057 | 3057 | epa-approval |
@@ -38,7 +38,7 @@ Tariff lines: 13467. Lines are counted for goods from outside the GCC by sea, an
 - **G-COO-VET**: 24 (275), 2+24 (76), 1 (14), 24+26 (7), 24+99 (7), 24+71 (1), 4+24+29 (1)
 - **G-COO-FOOD**: 2 (1376), 2+26 (235), 2+30 (70), 2+99 (60), 2+4+29 (41), 2+26+29 (15), 2+29+30+52+88 (15), 2+29 (10), 2+29+30 (7), 2+26+99 (5), 2+26+30 (4), 2+32 (2), 2+29+30+99 (1), 2+30+52 (1), 2+4+29+30 (1), 2+4+29+30+52+88 (1), 2+4+5+52+99 (1)
 - **G-PAAF**: 26 (319), 24 (275), 2+26 (235), 2 (198), 2+24 (76), 26+32 (16), 2+26+29 (15), 1 (14), 26+30 (9), 24+26 (7), 24+99 (7), 2+26+99 (5), 2+26+30 (4), 1+4+26+29+30+37 (3), 4+26+30 (3), 24+71 (1), 26+29+30+37 (1), 26+30+37 (1), 26+99 (1), 4+24+29 (1), 4+26+30+37 (1)
-- **G-KTIR**: 52 (799), 51 (445), 30+52 (94), 51+52 (84), 28+52 (63), 31+52 (63), 4+52 (53), 28+52+72 (32), 31+32+52 (28), 38+51 (28), 27+52 (25), none (22), 38+52 (16), 2+29+30+52+88 (15), 29+52 (15), 28+37+52 (13), 52+83 (11), 53 (10), 28+32+52+72 (8), 31+51+52 (7), 11+28+52+72 (5), 14+52 (5), 15+30+52 (5), 30+51 (5), 38+52+83 (5), 4+29+30+52 (5), 11+28+52 (4), 4+30+52 (4), 52+72 (4), 37+52 (3), 38+51+52 (3), 4+29+38+52 (3), 28+37+38+52 (2), 28+52+99 (2), 38 (2), 4+52+99 (2), 52+82 (2), 2+30+52 (1), 2+4+29+30+52+88 (1), 2+4+5+52+99 (1), 26+30+52 (1), 28+38+51+52 (1), 28+38+51+83 (1), 28+52+82 (1), 29+30+31+52 (1), 29+30+31+52+88 (1), 30+31+32+52 (1), 38+52+72 (1), 4+28+52 (1), 4+29+52 (1), 4+38+52 (1), 4+5 (1), 51+53 (1), 51+82 (1), 52+71 (1), 52+85 (1), 52+88 (1)
+- **G-KTIR**: 52 (615), 51 (445), 30+52 (94), 51+52 (84), 28+52 (63), 4+52 (53), 31+52 (49), 28+52+72 (32), 31+32+52 (28), 38+51 (28), 27+52 (25), none (22), 2+29+30+52+88 (15), 29+52 (15), 38+52 (15), 28+37+52 (13), 52+83 (11), 53 (10), 28+32+52+72 (8), 31+51+52 (7), 11+28+52+72 (5), 15+30+52 (5), 30+51 (5), 38+52+83 (5), 4+29+30+52 (5), 11+28+52 (4), 14+52 (4), 4+30+52 (4), 52+72 (4), 37+52 (3), 38+51+52 (3), 4+29+38+52 (3), 28+37+38+52 (2), 28+52+99 (2), 38 (2), 4+52+99 (2), 52+82 (2), 2+30+52 (1), 2+4+29+30+52+88 (1), 2+4+5+52+99 (1), 26+30+52 (1), 28+38+51+52 (1), 28+38+51+83 (1), 28+52+82 (1), 29+30+31+52 (1), 29+30+31+52+88 (1), 30+31+32+52 (1), 38+52+72 (1), 4+28+52 (1), 4+29+52 (1), 4+38+52 (1), 4+5 (1), 51+53 (1), 51+82 (1), 52+71 (1), 52+85 (1), 52+88 (1)
 - **G-GTEC**: 52 (48), 31+52 (7), 51+52 (3), 31 (2), 4+38+52 (1)
 - **G-TYPE**: 28+52 (63), 28 (40), 28+52+72 (32), 28+37+52 (13), 28+32+52+72 (8), 28+71 (8), 11+28+52+72 (5), 11+28+52 (4), 28+37+38+52 (2), 28+38 (2), 28+52+99 (2), 28+38+51+52 (1), 28+38+51+83 (1), 28+52+82 (1), 28+72 (1), 4+28+52 (1)
 - **G-CHEM**: 30 (1889), 29+30 (153), 30+88 (126), 30+52 (94), 30+38 (87), 30+81 (76), 2+30 (70), 15+30 (66), 31 (63), 31+52 (63), 26+30 (61), 32 (61), 31+32+52 (28), 30+37 (20), 26+32 (16), 4+29+30 (16), 2+29+30+52+88 (15), 29+30+88 (13), 29+30+37 (9), 30+31 (9), 26+30+81 (8), 28+32+52+72 (8), 32+99 (8), 2+29+30 (7), 29+30+81 (7), 31+51+52 (7), 14+30+31 (5), 15+30+52 (5), 30+32 (5), 30+38+88 (5), 30+51 (5), 4+29+30+52 (5), 2+26+30 (4), 27+32 (4), 4+30 (4), 4+30+52 (4), 1+4+26+29+30+37 (3), 15+26+30 (3), 4+26+30 (3), 4+30+37 (3), 2+32 (2), 29+30+99 (2), 1+29+30 (1), 1+4+29+30 (1), 14+30+81 (1), 2+29+30+99 (1), 2+30+52 (1), 2+4+29+30 (1), 2+4+29+30+52+88 (1), 26+29+30+37 (1), 26+30+37 (1), 26+30+52 (1), 29+30+31+52 (1), 29+30+31+52+88 (1), 29+30+37+88 (1), 30+31+32+52 (1), 4+26+30+37 (1)
@@ -66,7 +66,7 @@ Tariff lines: 13467. Lines are counted for goods from outside the GCC by sea, an
 | 11 Ministry of Communications | 19 | G-KTIR (9), G-TYPE (9), G-AGENCY (5) |
 | 12 Ministry of Defence | 3 | G-AGENCY (3) |
 | 13 DGCA | 83 | G-AGENCY (83) |
-| 14 KFF | 56 | G-KTIR (5), G-CHEM (6), G-SDS (6), G-COA (1), G-RELREQ (1), G-AGENCY (56), G-VEHEX (1), G-NODISPOSE (6) |
+| 14 KFF | 56 | G-KTIR (4), G-CHEM (6), G-SDS (6), G-COA (1), G-RELREQ (1), G-AGENCY (56), G-VEHEX (1), G-NODISPOSE (6) |
 | 15 KPC | 79 | G-KTIR (5), G-CHEM (74), G-SDS (74), G-AGENCY (79), G-NODISPOSE (74) |
 | 19 NCCAL | 5 | none: the agency's release only |
 | 24 PAAF, Animal Health Department | 367 | G-HEALTH (76), G-PHYTO (7), G-VET (367), G-COO-VET (367), G-PAAF (367), G-COA (1), G-RELREQ (1), G-TEMP (27), G-MASTER (145) |
@@ -75,12 +75,12 @@ Tariff lines: 13467. Lines are counted for goods from outside the GCC by sea, an
 | 28 CITRA | 184 | G-KTIR (133), G-TYPE (184), G-CHEM (8), G-SDS (8), G-AGENCY (66) |
 | 29 MOH, Drug and Medical Products Registration and Control Administration | 884 | G-HEALTH (91), G-PHYTO (15), G-VET (1), G-COO-VET (1), G-COO-FOOD (91), G-PAAF (20), G-KTIR (42), G-CHEM (239), G-SDS (239), G-COA (884), G-RELREQ (884), G-AGENCY (101), G-NODISPOSE (239) |
 | 30 EPA, Chemical Safety Department | 2797 | G-HEALTH (100), G-PHYTO (12), G-COO-FOOD (100), G-PAAF (22), G-KTIR (134), G-CHEM (2797), G-SDS (2797), G-COA (239), G-RELREQ (239), G-AGENCY (367), G-NODISPOSE (2797) |
-| 31 EPA, Air Quality Monitoring Department, Ozone Section | 178 | G-KTIR (101), G-GTEC (9), G-CHEM (178), G-SDS (45), G-COA (2), G-RELREQ (2), G-AGENCY (6), G-VEHEX (14), G-NODISPOSE (17) |
+| 31 EPA, Air Quality Monitoring Department, Ozone Section | 178 | G-KTIR (87), G-GTEC (9), G-CHEM (178), G-SDS (45), G-COA (2), G-RELREQ (2), G-AGENCY (6), G-VEHEX (14), G-NODISPOSE (17) |
 | 32 EPA, Waste Management Department | 133 | G-HEALTH (2), G-PHYTO (16), G-COO-FOOD (2), G-PAAF (16), G-KTIR (37), G-TYPE (8), G-CHEM (133), G-SDS (133), G-AGENCY (8), G-NODISPOSE (6) |
 | 37 MOH, Rodent Control Project | 65 | G-PAAF (6), G-KTIR (18), G-TYPE (15), G-CHEM (39), G-SDS (39), G-COA (14), G-RELREQ (14), G-AGENCY (65), G-NODISPOSE (39) |
-| 38 MOH, Radiation Protection Department | 316 | G-KTIR (63), G-GTEC (1), G-TYPE (6), G-CHEM (92), G-SDS (92), G-COA (55), G-RELREQ (55), G-AGENCY (316), G-VEHEX (1), G-NODISPOSE (92) |
+| 38 MOH, Radiation Protection Department | 316 | G-KTIR (62), G-GTEC (1), G-TYPE (6), G-CHEM (92), G-SDS (92), G-COA (55), G-RELREQ (55), G-AGENCY (316), G-VEHEX (1), G-NODISPOSE (92) |
 | 51 PAI, Customer Service Department | 576 | G-KTIR (576), G-GTEC (3), G-TYPE (2), G-CHEM (12), G-SDS (5), G-AGENCY (34), G-NODISPOSE (5) |
-| 52 PAI, Standards and Metrology Department | 1396 | G-HEALTH (18), G-COO-FOOD (18), G-KTIR (1396), G-GTEC (59), G-TYPE (132), G-CHEM (235), G-SDS (165), G-COA (42), G-RELREQ (42), G-AGENCY (140), G-VEHEX (188), G-NODISPOSE (129) |
+| 52 PAI, Standards and Metrology Department | 1396 | G-HEALTH (18), G-COO-FOOD (18), G-KTIR (1196), G-GTEC (59), G-TYPE (132), G-CHEM (235), G-SDS (165), G-COA (42), G-RELREQ (42), G-AGENCY (140), G-VEHEX (188), G-NODISPOSE (129) |
 | 53 PAI, Quality Laboratories Department | 11 | G-KTIR (11) |
 | 71 Ministry of Information, Artistic Works Department | 19 | G-VET (1), G-COO-VET (1), G-PAAF (1), G-KTIR (1), G-TYPE (8) |
 | 72 Ministry of Information, Engineering Affairs Sector | 54 | G-KTIR (50), G-TYPE (46), G-CHEM (8), G-SDS (8), G-AGENCY (54) |

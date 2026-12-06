@@ -203,7 +203,7 @@ const PAI: DeskCard = {
   ],
   pass: [{ code: "020712000002", goods: "frozen whole chickens" }],
   before: [
-    { doc: "KTIR", from: "exporter", due: "before_shipping", on: ["841810000000", "401110100000"], optional: true, cite: [kucas("1", "3")] },
+    { doc: "KTIR", from: "exporter", due: "before_shipping", on: ["841810000000", "853952000001"], optional: true, cite: [kucas("1", "3")] },
   ],
   checks: [
     { what: "the inspection report is from a PAI-approved body", doc: "KTIR", backTo: "exporter", cite: [kucas("1", "3")] },

@@ -86,7 +86,7 @@ describe("the message catalogue", () => {
 // and "تسلّم" reads as "received" or as "taking": manual run 1 of 22 November, D898)
 const COMPANY_VALUE = /^(org|name\d*|bank\d*|agent\w*|imp|importer|exporter|seller|buyer|broker|who|line|owner|to|from|by|actor|them|namer|arranger|supplier|carrier|forwarder|issuer|holder|sender|asker|drawee|party|was|first|other|same|said)$/;
 const FEMININE_BY_NAME = new Set(["history.askDocuments.1", "history.askQuestion.1", "lead.planOf.77", "lead.planOf.78", "lead.planOf.83", "lead.planOf.86",
-  "notice.replyQuestion.1", "conformity.testsOwed.1", "conformity.testsOwed.3",
+  "notice.replyQuestion.1", "conformity.testsOwed.1", "conformity.testsOwed.3", "conformity.testsOwed.6",
   // ({from} is what changed in the company's papers, not a company)
   "act.toldOfKybChange.1",
   // (an agency's desk, feminine by name: الهيئة، الوزارة)

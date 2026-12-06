@@ -2,7 +2,7 @@ import { spellOut } from "../spell";
 import type { Bi } from "../../i18n";
 import { type BodyId, BODY_BY_KGAC, type Cite, cite } from "../law";
 import type { DocType, Goods, Milestone, Mode, RuleOwner } from "../types";
-import { ANIMAL_FEED, ASBESTOS, BARRED_ANIMALS, HAZARDOUS_WASTE, BEES, CAVIAR, CHEMICAL_PRODUCTS, CHILLED_MEAT, COLD_CHAIN, CONVENTION_PESTICIDES, DRONES, FIREWORKS, FISH_SHRIMP, GMARK_LIST2, GROUND_PEPPER, HALAL_HS,
+import { ANIMAL_FEED, ASBESTOS, BARRED_ANIMALS, HAZARDOUS_WASTE, BEES, CAVIAR, CHEMICAL_PRODUCTS, CHILLED_MEAT, COLD_CHAIN, CONVENTION_PESTICIDES, DRONES, FIREWORKS, FISH_SHRIMP, GMARK_LIST2, GROUND_PEPPER, HALAL_HS, KUCAS_GROUP_III,
   HIGH_RISK, IVORY, LIVE_ANIMALS, MEAT_HS, NATURAL_FERTILISERS, PESTICIDES, SOIL, MOH_OH_RELEASE, TOBACCO_NICOTINE, VEHICLES } from "./lists";
 import type { Trigger } from "./trigger";
 
@@ -275,7 +275,8 @@ export const REQUIREMENTS: Requirement[] = [
   // ---------------------------------------------------------------- industry and conformity (PAI, KGAC agencies 5, 51, 52, 53)
   release("pai", [5, 51, 52, 53], b("PAI's conformity approval: on a technical inspection report from a PAI-approved body backed by a valid technical evaluation (the exporting-country route), or inspection and testing at the point of entry (the local route)", "موافقة المطابقة من الهيئة العامة للصناعة: على تقرير فحص فني من جهة معتمدة لدى الهيئة يستند إلى تقييم فني ساري (مسار بلد التصدير)، أو الفحص والاختبار في المنفذ (المسار المحلي)"),
     [...cite("kucas-guidelines"), ...cite("pai-conformity-list"), ...cite("kw-law-56-1996", "29")], "list"),
-  R("pai-report", "pai-ksm", { any: [{ kgac: [5, 51, 52, 53] }, { decree: true }] }, "document", b("A technical inspection report on the consignment from a PAI-approved body, before it ships: with it, PAI clears the goods on the report instead of inspecting them at the point of entry", "تقرير فحص فني للإرسالية من جهة معتمدة لدى الهيئة قبل شحنها: بوجوده تفرج الهيئة عن البضاعة بناءً على التقرير بدلاً من فحصها في المنفذ"),
+  // (not KUCAS Group III, new tyres and vehicles: PAI clears them under its local procedure at the port, with no report)
+  R("pai-report", "pai-ksm", { all: [{ any: [{ kgac: [5, 51, 52, 53] }, { decree: true }] }, { not: { hs: KUCAS_GROUP_III } }] }, "document", b("A technical inspection report on the consignment from a PAI-approved body, before it ships: with it, PAI clears the goods on the report instead of inspecting them at the point of entry", "تقرير فحص فني للإرسالية من جهة معتمدة لدى الهيئة قبل شحنها: بوجوده تفرج الهيئة عن البضاعة بناءً على التقرير بدلاً من فحصها في المنفذ"),
     "before-shipment", cite("kucas-guidelines", "1", "3"), "text", { doc: "KTIR", by: "exporter",
       ask: { rule: "G-KTIR", owner: "exporter", due: "before_shipping", goods: ["regulated"], source: b("KUCAS: technical inspection report from a PAI-approved certification and inspection body", "KUCAS: تقرير الفحص الفني من جهة اعتماد وفحص معتمدة لدى هيئة الصناعة"),
         note: b("From a PAI-approved inspection body (SGS, Bureau Veritas, Intertek or TÜV), before the goods ship", "من جهة فحص معتمدة لدى هيئة الصناعة (SGS أو بيرو فيريتاس أو إنترتك أو TÜV)، قبل شحن البضاعة"),

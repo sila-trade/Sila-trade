@@ -43,6 +43,17 @@ describe("customs, while the agencies aren't on Sila", () => {
     expect(testsOwed(st, lamps).map((x) => x.en).join(" ")).toMatch(/no inspection report on the file|no lab test report on the file/);
   });
 
+  it("new tyres and motor vehicles (KUCAS Group III): PAI inspects and tests them at the port under its local procedure, no report missing (audit AGT-001)", () => {
+    const tyres = st.shipments.find((x) => x.id === "SF-26-0415")!;
+    expect(tyres.checklist.some((i) => i.type === "KTIR")).toBe(false);
+    expect(testsOwed(st, tyres).map((x) => x.en)).toEqual(["Public Authority for Industry (PAI) inspects and tests the goods at the arrival port, under its local procedure"]);
+    // a car on the same file: still the local procedure; a lamp beside them: the report is the consignment's again
+    // (the goods as the file's lines give them, with its invoice and packing list taken off)
+    const goods = (...hs: string[]) => ({ ...tyres, checklist: tyres.checklist.filter((i) => i.type !== "INV" && i.type !== "PL"), lines: hs.map((h) => ({ ...tyres.lines[0], hs: h })) });
+    expect(testsOwed(st, goods("401110100000", "870323110001")).map((x) => x.en)).toEqual(testsOwed(st, tyres).map((x) => x.en));
+    expect(testsOwed(st, goods("401110100000", "853952000001")).map((x) => x.en).join(" ")).toMatch(/no inspection report on the file/);
+  });
+
   it("a food authority's measure sampling every consignment of the goods: customs reads that this shipment is sampled and held (R20 on Test)", () => {
     const dates = st.shipments.find((x) => x.id === "SF-26-0389")!;
     expect(testsOwed(st, dates).map((x) => x.en).join(" ")).toMatch(/inspects the food on arrival/);

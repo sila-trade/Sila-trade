@@ -2,6 +2,9 @@ import { describe, expect, it } from "vitest";
 import { GROUPS, groupFor, groupsOn, standingOf } from "@core/conformity";
 import { numbersOf } from "@core/law";
 import { loadTariffFile, tariffPath } from "../src/core/env";
+import { factsOf } from "@core/engine";
+import { requirementsAt } from "@core/regulation";
+import { lineOf } from "@core/tariff";
 import { seed } from "@core/seed";
 import type { Line, State } from "@core/types";
 
@@ -71,6 +74,18 @@ describe("on the example files", () => {
     for (const g of at("SF-26-0412", "pai")) expect([g.group.scheme, g.tests]).toEqual(["kucas", g.missing.length ? "needed" : "if-sampled"]);
     const [tyres] = at("SF-26-0415", "pai");
     expect(tyres.group.scheme).toBe("gcc");
+  });
+
+  it("KUCAS Group III, new tyres and motor vehicles: PAI's local procedure at the port; no inspection report asked or missing (audit AGT-001)", () => {
+    loadTariffFile(tariffPath());
+    const tyres = st.shipments.find((s) => s.id === "SF-26-0415")!;
+    const c = standingOf(st, tyres, st.orgs.pai);
+    expect(c.consignment).toBeUndefined();
+    expect(c.groups.map((g) => [g.group.id, g.local, g.missing.length, g.testing.en])).toEqual([["tyres", true, 0, "No report from abroad: Public Authority for Industry (PAI) inspects and tests them at the arrival port, under its local procedure."]]);
+    const facts = factsOf(tyres);
+    const asks = (hs: string) => requirementsAt("pai", [lineOf(hs)!], facts).some((x) => x.r.id === "pai-report");
+    expect(["401110100000", "870323110001", "871120000001", "870421110000"].map(asks)).toEqual([false, false, false, false]);
+    expect(asks("853952000001")).toBe(true);
   });
 
   it("food: the health certificate is the proof, and the risk says when PAFN samples", () => {

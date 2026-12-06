@@ -7,6 +7,7 @@ import { authority, BODY, type BodyId, bodyName, bodyShort, citeText, DESKS, INS
 import { DOC, docRef, HALAL_HS, onList } from "./catalog";
 import { docOf, factsOf } from "./engine";
 import { GROUPS, type Group, requirementsAt, type TariffLine, type TestItem } from "./regulation";
+import { KUCAS_GROUP_III } from "./regulation/lists";
 import { lineOf } from "./tariff";
 import { agenciesOn, clock } from "./env";
 import type { AgencyResult, DocType, Line, Org, Shipment, State } from "./types";
@@ -108,9 +109,15 @@ export type Proof = { doc?: DocType; what: Bi; detail?: Bi };
  * is, `testing` when the agency tests, in a line, and `tests` whether the tests below are the way to conformity
  * (`needed`) or only what a sample would be checked for (`if-sampled`).
  */
-export type Standing = { group: Group; lines: Line[]; missing: Proof[]; onFile: Proof[]; testing: Bi; tests: "needed" | "if-sampled"; held?: true };
+export type Standing = { group: Group; lines: Line[]; missing: Proof[]; onFile: Proof[]; testing: Bi; tests: "needed" | "if-sampled"; held?: true;
+  /** KUCAS Group III goods: PAI inspects and tests them at the port under its local procedure, no report asked */
+  local?: true };
 /** The consignment as a whole (KUCAS: one technical inspection report per consignment), then each kind of goods. */
 export type Conformity = { consignment?: { missing?: Proof; onFile?: Proof }; groups: Standing[] };
+
+/** KUCAS Group III goods only (new tyres, motor vehicles): PAI clears them under its local procedure at the port, with
+ * no technical inspection report from abroad (audit AGT-001). */
+const localProcedure = (lines: Line[]) => lines.length > 0 && lines.every((l) => KUCAS_GROUP_III.some((p) => digits(l.hs).startsWith(p)));
 
 const yearsAfter = (iso: string, n: number) => { const d = new Date(iso); d.setUTCFullYear(d.getUTCFullYear() + n); return d.toISOString(); };
 
@@ -167,7 +174,7 @@ export function standingOf(st: State, s: Shipment, o: Org): Conformity {
   const auth = authority(o);
   const all = GROUPS.some((g) => g.agency === auth) ? groupsOn(auth, agencyLines(st, s, o)) : lawGroups(auth, agencyLines(st, s, o), s);
   // each KUCAS consignment: inspected before shipping by a PAI-approved body, or by PAI at the port
-  const consignment = regimeOf(o)?.scheme !== "conformity" || !all.length ? undefined : tir
+  const consignment = regimeOf(o)?.scheme !== "conformity" || !all.length || (!tir && localProcedure(all.flatMap((g) => g.lines))) ? undefined : tir
     ? { onFile: { doc: "KTIR" as const, what: spelled(renderBi(msg("conformity.standingOf.1", { number: { code: `${tir.number}` } }))),
       ...(tir.body ?? tir.issuingBody ? { detail: b(tir.body ?? tir.issuingBody?.en ?? "", tir.body ?? tir.issuingBody?.ar ?? "") } : {}) } }
     : { missing: { doc: "KTIR" as const, what: b("Inspection report for this shipment", "تقرير فحص لهذه الشحنة"), detail: spelled(renderBi(msg("conformity.standingOf.2", { arrivalAt: { text: modeTerms(s.mode).arrivalAt } }))) } };
@@ -176,6 +183,9 @@ export function standingOf(st: State, s: Shipment, o: Org): Conformity {
     const sampled = () => kucasClass(lines[0].hs) === "process"
       ? b("No test needed. PAI often samples these.", "لا يلزم اختبار. تسحب هيئة الصناعة منها عينات كثيراً.")
       : b("No test needed. PAI may take a random sample.", "لا يلزم اختبار. قد تسحب هيئة الصناعة عينة عشوائية.");
+    if ((group.scheme === "kucas" || group.scheme === "gcc") && localProcedure(lines))
+      return { group, lines, missing, onFile, tests: "needed" as const, local: true as const,
+        testing: spelled(renderBi(msg("conformity.localProcedure", { arrivalAt: { text: modeTerms(s.mode).arrivalAt } }))) };
     if (group.scheme === "gmark") {
       const g = docOf(st, s, "GTEC");
       const lapsed = g?.validUntil && kwDay(g.validUntil) < kwDay(arrival);
@@ -255,7 +265,8 @@ export function testsOwed(st: State, s: Shipment): Bi[] {
     const { consignment, groups } = standingOf(st, s, o);
     if (consignment?.missing) out.push(spelled(fragment(msg("conformity.testsOwed.1", { who: { text: who }, arrivalAt: { text: modeTerms(s.mode).arrivalAt } }))));
     for (const g of groups) {
-      if (g.group.scheme === "food") out.push(g.held ? spelled(fragment(msg("conformity.testsOwed.2", { who: { text: who } })))
+      if (g.local) out.push(spelled(fragment(msg("conformity.testsOwed.6", { who: { text: who }, arrivalAt: { text: modeTerms(s.mode).arrivalAt } }))));
+      else if (g.group.scheme === "food") out.push(g.held ? spelled(fragment(msg("conformity.testsOwed.2", { who: { text: who } })))
         : spelled(fragment(msg("conformity.testsOwed.3", { who: { text: who } }))));
       else if ((g.group.scheme === "kucas" || g.group.scheme === "gcc") && g.tests === "needed") out.push(spelled(fragment(msg("conformity.testsOwed.4", { who: { text: who } }))));
       else if (g.group.scheme === "law" && g.group.tests.length && g.missing.length) out.push(spelled(fragment(msg("conformity.testsOwed.5", { who: { text: who } }))));
