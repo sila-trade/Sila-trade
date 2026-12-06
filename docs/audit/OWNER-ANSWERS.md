@@ -195,3 +195,9 @@ Each can be overturned by the owner; until then it is the plan.
 4. OD-69: **the explainer boxes become a helper: tailored to each party, at each step of the workflow** (with OD-24,
    help in the product).
 5. OD-33: **assigning files to clerks and billing clients through Sila: later.**
+
+## Batch 6 (6 December): answers
+
+1. The price per file: the owner asked what CargoX's Egypt fee is based on and includes. Answered (batch 7, Q1).
+2. **The first 3 files are free for a new importer.**
+3. **No refund** when a file is closed before the supplier accepts.
