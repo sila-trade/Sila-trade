@@ -8,18 +8,32 @@ export type Q = { query: <R = Record<string, unknown>>(text: string, params?: un
 /** A version check failed, or a unique key was taken: the command re-runs on fresh data. */
 export class Conflict extends Error {}
 
+/** What a transaction does outside the database once it has committed (a Keycloak user deleted): never before, so a
+ * rollback leaves nothing done elsewhere (audit CR4-011). */
+const later = new WeakMap<object, (() => Promise<unknown>)[]>();
+/** Run `fn` once `q`'s transaction commits; at once where `q` is no transaction. */
+export async function afterCommit(q: Q, fn: () => Promise<unknown>): Promise<void> {
+  const list = later.get(q as object);
+  if (list) list.push(fn); else await fn().catch(() => undefined);
+}
+
 export async function tx<T>(pool: Pool, fn: (q: Q) => Promise<T>): Promise<T> {
   const client: PoolClient = await pool.connect();
+  const queued: (() => Promise<unknown>)[] = [];
+  later.set(client, queued);
   try {
     await client.query("BEGIN");
     const out = await fn(client as unknown as Q);
     await client.query("COMMIT");
+    later.delete(client);
+    for (const f of queued) await f().catch(() => undefined);
     return out;
   } catch (e) {
     await client.query("ROLLBACK").catch(() => {});
     if ((e as { code?: string }).code === "23505" || (e as { code?: string }).code === "40001") throw new Conflict((e as Error).message);
     throw e;
   } finally {
+    later.delete(client);
     client.release();
   }
 }

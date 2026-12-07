@@ -1,7 +1,7 @@
 import { langOfCountry } from "@core/countries";
 import type { CommandName } from "@core/actions";
 import type { State } from "@core/types";
-import type { Q } from "../db/q";
+import { afterCommit, type Q } from "../db/q";
 import { keycloakOn } from "../auth/accounts";
 import { deleteKcUser } from "../auth/kc-admin";
 import { createAuthToken } from "../auth/tokens";
@@ -87,7 +87,8 @@ async function signInsGo(q: Q, kc: Config | undefined, people: string[]) {
   await q.query("update api_keys set revoked_at = now() where revoked_at is null and user_id = any($1)", [ids]);
   await q.query("update people set user_id = null where user_id = any($1)", [ids]);
   await q.query("delete from users where id = any($1)", [ids]);
-  if (kc && keycloakOn(kc)) for (const u of gone) if (u.kc_id) await deleteKcUser(kc, u.kc_id).catch(() => undefined);
+  // (Keycloak's user goes once the removal has committed: a rollback leaves the person signing in as before; CR4-011)
+  if (kc && keycloakOn(kc)) for (const u of gone) if (u.kc_id) await afterCommit(q, () => deleteKcUser(kc, u.kc_id!));
   return gone.length;
 }
 

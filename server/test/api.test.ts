@@ -10,6 +10,7 @@ import { loadScenario } from "../src/core/fixtures";
 import { allKcUsers, deleteKcUser, kcCredentialList, kcCredentials, kcUser, signOutKcUser, totpCredential, updateKcUser } from "../src/auth/kc-admin";
 import { createStaff } from "../src/auth/staff";
 import { drainOutbox } from "../src/mail/outbox";
+import { checkLedger } from "../src/ledger/check";
 import { browsers } from "./browser";
 import { freshDb, lastSignCode } from "./db";
 import { codeAt, stepNow } from "./totp";
@@ -841,6 +842,19 @@ describe("e-mail", () => {
     // a party on a link gets its link; someone working in Sila, a link into its workspace
     expect(texts.some((t) => t.includes("/request/?t="))).toBe(true);
     expect(texts.some((t) => /\/(trade|broker|customs|agency)\//.test(t) && !t.includes("/request/?t="))).toBe(true);
+  });
+  // (an invitation's one-time link, cut back once it is out, is Sila's own change in the mail's history: the ledger check
+  // finds nothing to report; audit CR2-001)
+  it("drops an invitation's token once sent, as an event of its own the ledger check reads as Sila's", async () => {
+    const imp = new Browser();
+    expect((await imp.login("fatima@gulfhorizon.com.kw")).ok).toBe(true);
+    await imp.me();
+    expect((await imp.cmd("inviteBroker", ["Ledger Brokerage", "ops@ledger-brokerage.example"])).statusCode).toBe(200);
+    await drainOutbox(pool, { ...config, TEST_ROUTES: false, SANDBOX: "off" } as typeof config, quiet, 500);
+    const mail = (await pool.query<{ id: string; data: { href: string } }>("select id, data from mails where data->>'email' = 'ops@ledger-brokerage.example'")).rows[0];
+    expect(mail.data.href).toBe("/register/");
+    const problems = (await checkLedger(pool)).problems.filter((x) => x.where === `mails:${mail.id}`);
+    expect(problems).toEqual([]);
   });
 });
 

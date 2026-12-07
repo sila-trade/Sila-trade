@@ -172,6 +172,9 @@ function inflatedSize(data: Buffer, stop: number): Promise<number> {
 /** Why a file isn't kept: a type Sila doesn't take, a PDF that does something, or what the antivirus says. */
 export type Refusal = { code: "unsupported_file" | "active_content" | "too_complex" | "image_too_large" | "infected" | "scan_unavailable"; status: number; message: string; signature?: string };
 
+/** A PDF protected with a security handler: its trailer names an /Encrypt dictionary. */
+export const encrypted = (bytes: Buffer) => /\/Encrypt\s*(?:\d+\s+\d+\s+R|<<)/.test(bytes.toString("latin1"));
+
 /** Markup a document or an image never holds as itself, and how far past a PDF's last end marker a file may run. */
 const MARKUP = /<(?:script|html|iframe|svg|object|embed)[\s>/]/i;
 const PAST_EOF = 2048;
@@ -196,6 +199,9 @@ export async function admissible(bytes: Buffer, clamav?: string): Promise<{ ok: 
   // PDF's end; audit SEC-A022)
   if (polyglot(bytes, mime)) return { ok: false, code: "active_content", status: 422, message: "The file carries more than its document. Save it again as a plain PDF or image and upload that." };
   if (mime === "application/pdf") {
+    // (a protected PDF, even one that opens without a password, copies blank into the bank set and the filing package:
+    // refused with what to do; audit CR4-002, SCR-017)
+    if (encrypted(bytes)) return { ok: false, code: "unsupported_file", status: 422, message: "This PDF is protected. Save it without protection (print to PDF) and upload that." };
     const active = await activePdf(bytes);
     if (active.length) return { ok: false, code: "active_content", status: 422, message: `The PDF carries ${active.join(", ")}. Save it as a plain PDF (print to PDF) and upload that.` };
     if (await pdfTooComplex(bytes)) return { ok: false, code: "too_complex", status: 422, message: "The PDF can't be read safely. Save it as a plain PDF (print to PDF) and upload that." };

@@ -14,6 +14,9 @@ import { Later, laterUntil, MaybeSent, sendOnce } from "./once";
 import { fileFacts, fileTopic, TEMPLATES, workflowMail, type Rendered, type Template } from "./templates";
 import { openRow } from "../core/sealed";
 import { rowDocId } from "@core/rows";
+import { OPERATOR } from "@core/gov";
+import { tx } from "../db/q";
+import { appendEvents } from "../ledger/events";
 
 // The outbox: every e-mail is a row written in the same transaction as the change that caused it, then sent here,
 // once: claimed before it goes and marked as soon as it went, each in its own step, so a stop, a restart or a lost
@@ -198,7 +201,12 @@ export async function drainOutbox(pool: Pool, c: Config, log: Log, max = 20, sto
     await pool.query(`update outbox set status = $2, sent_at = now()${status === "sent" ? ", attempts = attempts + 1" : ""}, payload = (payload${drop}) || $3 where id = $1`, [r.id, status, rendered ?? {}]);
     // a client's invitation to register carries its token in the e-mail's link: not kept once it is out
     // (and a screen that holds the e-mail is sent it again: projection.ts, recent)
-    if (!keepLinks && r.kind === "mail" && r.ref) await pool.query("update mails set data = jsonb_set(data, '{href}', '\"/register/\"'), version = version + 1, updated_at = now() where id = $1 and data->>'href' like '/register/?invite=%'", [r.ref]);
+    // (recorded in the mail's history as Sila's own change, as every change to a ledgered row is: never read later as one
+    // made outside the rules; audit CR2-001)
+    if (!keepLinks && r.kind === "mail" && r.ref) await tx(pool, async (q) => {
+      const up = (await q.query<{ data: Record<string, unknown> }>("update mails set data = jsonb_set(data, '{href}', '\"/register/\"'), version = version + 1, updated_at = now() where id = $1 and data->>'href' like '/register/?invite=%' returning data", [r.ref])).rows[0];
+      if (up) await appendEvents(q, { at: new Date().toISOString(), cmd: "mailSent", by: { org: OPERATOR, person: "", via: "system" }, changes: [{ table: "mails", id: String(r.ref), op: "update", row: up.data }] });
+    });
   };
   let sent = 0;
   for (let n = 0; n < max && !stop(); n++) {

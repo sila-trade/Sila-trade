@@ -160,3 +160,14 @@ describe("files that are two things at once", () => {
     expect(await admissible(tiff)).toMatchObject({ ok: false, code: "active_content" });
   });
 });
+
+// (a protected PDF is refused with what to do: audit CR4-002, SCR-017)
+describe("a protected PDF", () => {
+  it("is refused at upload, a plain one kept", async () => {
+    const pdf = await plain();
+    const locked = Buffer.concat([pdf, Buffer.from("\ntrailer\n<< /Encrypt 9 0 R >>\n%%EOF\n")]);
+    expect(locked.toString("latin1")).toContain("/Encrypt 9 0 R");
+    expect(await admissible(locked)).toMatchObject({ ok: false, status: 422, message: expect.stringMatching(/protected/) });
+    expect((await admissible(pdf)).ok).toBe(true);
+  });
+});
