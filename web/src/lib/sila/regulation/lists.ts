@@ -5,6 +5,22 @@
 /** The goods on a list of codes: a line's code starts with one of them. */
 export const onList = (list: readonly string[], hs: string) => { const code = hs.replace(/\D/g, ""); return list.some((p) => code.startsWith(p)); };
 
+/**
+ * The goods the UN Security Council bars every Member State from procuring from North Korea, whether or not they
+ * originate there (Chapter VII; binding on Kuwait by the UN Charter, Art. 25). Each code with the paragraph that bars it.
+ */
+export const DPRK_BANNED = [
+  "93", // arms and related materiel (Res. 1718 (2006), para. 8(b))
+  "2701", "2601", "7201", "7203", "7205", "7206", // coal, iron ore, iron (Res. 2371 (2017), para. 8)
+  "7108", "2614", "261590", "280530", "2846", // gold, titanium ore, vanadium ore, rare earth minerals (Res. 2270 (2016), para. 30)
+  "2603", "74", "2604", "75", "261610", "7106", "2608", "79", // copper, nickel, silver, zinc (Res. 2321 (2016), para. 28)
+  "9703", // statues (Res. 2321 (2016), para. 29)
+  "03", "1604", "1605", // seafood in all forms (Res. 2371 (2017), para. 9)
+  "2607", "78", // lead and lead ore (Res. 2371 (2017), para. 10)
+  "50", "51", "52", "53", "54", "55", "56", "57", "58", "59", "60", "61", "62", "63", // textiles (Res. 2375 (2017), para. 16)
+  "07", "08", "12", "25", "44", "84", "85", "89", // food and agricultural products, earth and stone, wood, machinery, electrical equipment, vessels (Res. 2397 (2017), para. 6)
+] as const;
+
 /** Meat of all kinds, poultry and birds and their products: a halal slaughter certificate (PAFN Resolution 6/2023 Art. 18.7, 23). */
 export const MEAT_HS = ["0201", "0202", "0204", "0205", "0206", "0207", "0208", "0209", "0210", "1601", "1602"];
 /**

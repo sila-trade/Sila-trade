@@ -3,7 +3,7 @@ import type { Bi } from "../../i18n";
 import { type BodyId, BODY_BY_KGAC, type Cite, cite } from "../law";
 import type { DocType, Goods, Milestone, Mode, RuleOwner } from "../types";
 import { ANIMAL_FEED, ASBESTOS, BARRED_ANIMALS, HAZARDOUS_WASTE, BEES, CAVIAR, CHEMICAL_PRODUCTS, CHILLED_MEAT, COLD_CHAIN, CONVENTION_PESTICIDES, DRONES, FIREWORKS, FISH_SHRIMP, GMARK_LIST2, GROUND_PEPPER, HALAL_HS, KUCAS_GROUP_III, CAR_EXHAUSTS, AIR_CONDITIONERS, COSMETICS, METHANOL, AROMATIC_AMINES, OTHER_TOYS, ETHANOL, IMPORT_LAW_EXCLUDED, LPG_CYLINDERS, TOBACCO_SEED,
-  HIGH_RISK, IVORY, LIVE_ANIMALS, MEAT_HS, NATURAL_FERTILISERS, PESTICIDES, SOIL, MOH_OH_RELEASE, TOBACCO_NICOTINE, VEHICLES } from "./lists";
+  HIGH_RISK, IVORY, LIVE_ANIMALS, MEAT_HS, NATURAL_FERTILISERS, PESTICIDES, SOIL, MOH_OH_RELEASE, TOBACCO_NICOTINE, VEHICLES, DPRK_BANNED } from "./lists";
 import type { Trigger } from "./trigger";
 
 // initials of a body spelled out the first time a text uses them (spell.ts)
@@ -141,6 +141,12 @@ export const REQUIREMENTS: Requirement[] = [
     "before-import", [...cite("unsc-2036-2012", "22"), ...cite("unsc-2776-2025", "14")], "text"),
   // the boycott law: goods made in Israel, goods shipped from there whatever their origin (Art. 2: "re-shipped from
   // Israel"), and dealings with anyone resident there (Art. 1), each a full ban (the owner, 7 December; audit LW-01)
+  // the UN's ban on procuring these goods from North Korea, whether or not they originated there (the owner, 7 December:
+  // a full ban; audit LW-02)
+  R("unsc-dprk", "kgac", { all: [{ hs: DPRK_BANNED }, { any: [{ country: ["KP"] }, { shippedFrom: ["KP"] }, { party: ["KP"] }] }] }, "prohibition",
+    b("These goods may not be procured from North Korea, whether or not they originated there: every UN Member State prohibits it", "لا يجوز شراء هذه البضائع من كوريا الشمالية، سواء كان منشؤها فيها أم لا: تحظر ذلك جميع الدول الأعضاء في الأمم المتحدة"),
+    "before-import", [...cite("unsc-1718-2006", "8"), ...cite("unsc-2270-2016", "30"), ...cite("unsc-2321-2016", "28", "29"), ...cite("unsc-2371-2017", "8", "9", "10"), ...cite("unsc-2375-2017", "16"), ...cite("unsc-2397-2017", "6")], "text",
+    { full: true, unmet: { what: b("Not admitted", "لا تُقبل"), cite: cite("unsc-2397-2017", "6") } }),
   R("boycott", "kgac", { any: [{ country: ["IL"] }, { shippedFrom: ["IL"] }, { party: ["IL"] }] }, "prohibition",
     b("Goods made in Israel, goods shipped from Israel, and goods bought from anyone resident there may not be imported into Kuwait", "لا يجوز استيراد البضائع المصنوعة في إسرائيل أو المشحونة منها أو المشتراة من أي مقيم فيها إلى الكويت"),
     "before-import", cite("kw-law-21-1964", "1", "2"), "secondary", { full: true, unmet: { what: b("Not admitted", "لا تُقبل"), cite: cite("kw-law-21-1964", "1", "2") } }),

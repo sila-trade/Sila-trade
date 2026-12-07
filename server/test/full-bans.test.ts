@@ -113,3 +113,28 @@ describe("the boycott law: made in, shipped from, or bought from Israel", () => 
     expect([c.state, c.ban]).toEqual(["fail", true]);
   });
 });
+
+// The UN's ban on procuring goods from North Korea, whether or not they originated there (Res. 1718, 2270, 2321, 2371,
+// 2375, 2397; binding on Kuwait by the UN Charter, Art. 25; the owner, 7 December: a full ban; audit LW-02, its proof
+// test moved here).
+describe("the UN's goods bans on North Korea", () => {
+  beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); });
+  beforeEach(() => { resetEnv(); installServerEnv(); setEnv({ fabricate: false, now: () => Date.parse(NOW) }); st = seed(NOW); });
+  const opening = (code: string, x: Record<string, unknown> = {}) => {
+    try { return COMMANDS.createShipment(st, imp, { mode: "sea", country: "KP", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "CFR Shuwaikh", codes: [code], payment: "open", billKind: "swb", share: false, ...x } as never) as string; }
+    catch (e) { return `refused:${(e as { code?: string }).code}`; }
+  };
+  for (const [what, code] of [["cotton T-shirts (Res. 2375, para. 16)", "610910000001"], ["shrimps (Res. 2371, para. 9)", "030617000000"],
+    ["iron ore (Res. 2371, para. 8)", "260111000001"], ["engines (Res. 2397, para. 6)", "840734100000"]] as const)
+    it(`refuses ${what} made in North Korea`, () => expect(opening(code)).toBe("refused:prohibited"));
+  it("refuses them shipped from North Korea whatever their origin, and bought from a supplier there", () => {
+    expect(opening("030617000000", { country: "CN", from: "KP" })).toBe("refused:prohibited");
+    const kp = COMMANDS.inviteOrg(st, imp, "Pyongyang Trading", "KP", "sales@example.com");
+    expect(opening("030617000000", { country: "CN", exporter: kp })).toBe("refused:prohibited");
+  });
+  it("opens the same T-shirts made in China, and North Korean goods the UN doesn't name", () => {
+    expect(opening("610910000001", { country: "CN" })).toMatch(/^SF-/);
+    // (pharmaceuticals, HS 30: not among the goods banned)
+    expect(opening("300490910001")).toMatch(/^SF-/);
+  });
+});
