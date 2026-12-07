@@ -1136,6 +1136,13 @@ export const canRenamePersonAt = (st: St, a: Actor, org: string, person: string)
   staffCan(st, a, "companies") && staffedBySila(st, org) && st.orgs[org].kind !== "operator" && st.people[person]?.org === org;
 /** Sila keeps the directory of shipping lines and agents that files name. */
 export const canAddOrg = (st: St, a: Actor) => staffCan(st, a, "companies");
+/** Sila's staff acts, each shown only to a seat holding its permission, as each command needs it (audit CR3-007, CR10-008). */
+export const canEditOrg = (st: St, a: Actor) => staffCan(st, a, "companies");
+export const canSuspendOrg = (st: St, a: Actor) => staffCan(st, a, "remove");
+export const canDecideVerification = (st: St, a: Actor) => staffCan(st, a, "companies");
+export const canDecideAlert = (st: St, a: Actor) => staffCan(st, a, "companies");
+export const canEditRules = (st: St, a: Actor) => staffCan(st, a, "rules");
+export const canDeleteAccount = (st: St, a: Actor) => staffCan(st, a, "accounts");
 
 // ---------------------------------------------------------------- people asking to join customs from a colleague's link
 /** A head at customs (at any post, or none): who decides who works there. */

@@ -29,16 +29,18 @@
   --color-line-strong: rgb(11 29 59 / 0.18);
   --color-fg: #0a1a33;
   --color-muted: #5a6f8e;
-  --color-faint: #8a9bb5;
+  /* (text colours hold 4.5:1 on white and on the page, WCAG 2.2 SC 1.4.3: the palette proposed on 2 October, research/19
+     D1; audit PST-003, OD-68; server/test/theme-contrast.test.ts) */
+  --color-faint: #5e6f89;
   --color-accent: #0e2a4f;
   --color-accent-hover: #1a3a6b;
   --color-accent-fg: #ffffff;
   --color-accent-soft: rgb(60 111 176 / 0.1);
   --color-accent-text: #2b5c9e;
 
-  --color-ok: #1b7f6b;
+  --color-ok: #18705e;
   --color-ok-soft: rgb(27 127 107 / 0.1);
-  --color-warn: #a86a12;
+  --color-warn: #8f5a0f;
   --color-warn-soft: rgb(196 138 32 / 0.13);
   --color-bad: #b83a48;
   --color-bad-soft: rgb(184 58 72 / 0.1);
@@ -264,8 +266,9 @@ html[lang="ar"] main p {
   white-space: nowrap;
 }
 
+/* (a ring that holds 3:1 against the page and a card, WCAG 2.2 SC 1.4.11 and 2.4.7: audit SCR-010) */
 :focus-visible {
-  outline: 2px solid var(--color-sea-400);
+  outline: 2px solid var(--color-accent);
   outline-offset: 2px;
 }
 

@@ -30,9 +30,10 @@ export function Suggestions() {
   };
   const close = () => { setOpen(false); if (state !== "sending") setState(""); };
   return (
-    <div className="fixed bottom-5 end-5 z-40 flex flex-col items-end gap-3 print:hidden">
+    // (in the header, seen while working and never over the page's content: owner V1, audit W1-012, OD-70)
+    <div className="relative print:hidden">
       {open && (
-        <div role="dialog" aria-labelledby="suggest-title" className="rise w-[min(22rem,calc(100vw-2rem))] rounded-xl border border-line bg-surface-solid p-4 shadow-2xl">
+        <div role="dialog" aria-labelledby="suggest-title" className="rise absolute end-0 top-full z-40 mt-2 w-[min(22rem,calc(100vw-2rem))] rounded-xl border border-line bg-surface-solid p-4 shadow-2xl">
           <div className="flex items-start justify-between gap-3">
             <h2 id="suggest-title" className="flex items-center gap-2 text-[14.5px] font-semibold text-fg"><span className="grid size-7 place-items-center rounded-full bg-accent-soft"><Lightbulb className="size-4 text-accent-text" /></span>{say(L_SUGGESTIONS_UI.suggestions)}</h2>
             <button onClick={close} className="-me-1 -mt-1 rounded-md p-1 text-muted hover:bg-surface-2 hover:text-fg" aria-label={say(L_SUGGESTIONS_UI.close)}><X className="size-4" /></button>
@@ -55,10 +56,10 @@ export function Suggestions() {
         </div>
       )}
       {/* clear enough to be seen while working: a labelled pill in Sila's navy, on a phone too */}
-      <button onClick={() => (open ? close() : setOpen(true))} aria-expanded={open}
-        className="group flex h-11 items-center gap-2.5 rounded-full bg-gradient-to-br from-accent to-sea-600 ps-1.5 pe-5 text-[14px] font-semibold text-white shadow-[0_2px_4px_rgb(6_18_42/0.18),0_12px_32px_-10px_rgb(14_42_79/0.6)] ring-1 ring-white/15 transition hover:-translate-y-0.5 hover:shadow-[0_2px_4px_rgb(6_18_42/0.2),0_16px_36px_-10px_rgb(14_42_79/0.7)] focus-visible:outline-2 focus-visible:outline-offset-2">
-        <span className="grid size-8 place-items-center rounded-full bg-white/15"><Lightbulb className="size-[18px] text-sea-200 transition group-hover:text-white" strokeWidth={2} /></span>
-        {say(L_SUGGESTIONS_UI.suggestions)}
+      <button onClick={() => (open ? close() : setOpen(true))} aria-expanded={open} aria-label={say(L_SUGGESTIONS_UI.suggestions)}
+        className="group flex h-9 items-center gap-2 rounded-full bg-gradient-to-br from-accent to-sea-600 ps-1 pe-1 text-[13px] font-semibold text-white shadow-[0_1px_2px_rgb(6_18_42/0.2)] sm:pe-4">
+        <span className="grid size-7 place-items-center rounded-full bg-white/15"><Lightbulb className="size-4 text-sea-200 transition group-hover:text-white" strokeWidth={2} /></span>
+        <span className="hidden sm:inline">{say(L_SUGGESTIONS_UI.suggestions)}</span>
       </button>
     </div>
   );

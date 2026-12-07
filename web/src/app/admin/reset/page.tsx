@@ -7,6 +7,7 @@ import { btn, Card, CardHeader, cx, PageHeader, useConfirm } from "@/components/
 import { fmtDate } from "@/lib/format";
 import { LIVE } from "@/lib/mode";
 import { useMe } from "@/lib/sila/me";
+import { canClearFiles } from "@/lib/sila/policy";
 import { clearFiles, resetDemo, restoreFile } from "@/lib/sila/store";
 import { clearAllFilesWords } from "@/lib/sila/admin-words";
 import { AD_RESET_UI } from "@/lib/sila/admin-ui";
@@ -19,7 +20,8 @@ export default function Reset() {
   const say = useSay();
   const [confirming, ask] = useConfirm();
   if (!me) return null;
-  if (LIVE) return <Clear />;
+  // (live, offered only where it can be done: a sandbox, a seat holding "ops"; audit CR3-006)
+  if (LIVE) return canClearFiles(me.st, me.actor) ? <Clear /> : <PageHeader title={say(AD_RESET_UI.startOver)} sub={say(AD_RESET_UI.notHere)} />;
   const st = me.st;
   // files opened since the start have no starting point to go back to
   const files = st.shipments.filter((s) => s.createdAt <= st.seededAt).sort((a, b) => a.id.localeCompare(b.id));

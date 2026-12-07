@@ -15,7 +15,7 @@ import { OpenFile } from "@/components/live/file";
 import { DocModal } from "@/components/sila/paper";
 import { useT } from "@/components/i18n-provider";
 import { handChecks, highOn, ORDER, reviewed, reviewOf, reviewSummary, sameNameOn, supplierApplication, type ReviewCheck } from "@/lib/sila/review";
-import { applicationComplete, canCheckByHand } from "@/lib/sila/policy";
+import { applicationComplete, canCheckByHand, canDecideVerification } from "@/lib/sila/policy";
 import { papersFor } from "@/lib/sila/catalog";
 import type { State, Verification } from "@/lib/sila/types";
 import { brokerLicenceWords, checkedWithIssuerWords, checkPapersWords, highFindingsWords, passedWords, reviewLineWords, sameNameWords, stillCompletingWords, stillToGiveWords } from "@/lib/sila/review-words";
@@ -105,7 +105,8 @@ export default function Verifications() {
                   })}
                 </ul>}
                 {inviter && <div className="border-t border-line px-5 py-3 text-[12px] text-muted">{say(AD_VERIFICATIONS_UI.invitedBy)} {L(st.orgs[inviter.from]?.short ?? { en: "", ar: "" })} · <span className="ltr font-mono">{inviter.shipment}</span></div>}
-                {v.state === "pending_review" ? (() => {
+                {/* (decided only by a seat holding "companies": audit CR3-007) */}
+                {v.state === "pending_review" && canDecideVerification(st, me.actor) ? (() => {
                   const unchecked = handChecks(st, v).filter((c) => !c.done);
                   return (
                     <div className="border-t border-line px-5 py-4">

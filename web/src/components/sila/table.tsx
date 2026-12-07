@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { LIVE } from "@/lib/mode";
@@ -54,6 +55,9 @@ export function ShipmentTable({ rows, st, href, me }: { rows: Shipment[]; st: St
     return list.inTab(tab, !!k).filter((s) => !k || [s.id, s.refs.invoice, s.refs.bl, s.refs.awb, s.refs.cmr, s.goods.en, s.goods.ar, st.orgs[s.exporter]?.short.en, st.orgs[s.importer]?.short.en].some((x) => x?.toLowerCase().includes(k)));
   }, [list, q, tab, st]);
   const { shown, top, pager } = usePages(filtered, `${tab}|${q}`);
+  // (the file's number and goods are a real link, for the keyboard, a screen reader and a new tab; the rest of the row
+  // opens it by mouse as well: audit CR3-011)
+  const open = (e: React.MouseEvent, s: Shipment) => { if (!(e.target as HTMLElement).closest("a, button")) router.push(href(s)); };
   return (
     <>
       <div className="mb-4 space-y-3">
@@ -71,9 +75,9 @@ export function ShipmentTable({ rows, st, href, me }: { rows: Shipment[]; st: St
           {/* on a phone, each file in a few lines: its goods and stage, who sends to whom, the arrival */}
           <ul className="divide-y divide-line md:hidden">
             {shown.map((s) => (
-              <li key={s.id} data-row onClick={() => router.push(href(s))} className="cursor-pointer px-4 py-3 transition hover:bg-surface-2">
+              <li key={s.id} data-row onClick={(e) => open(e, s)} className="cursor-pointer px-4 py-3 transition hover:bg-surface-2">
                 <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0"><div className="ltr text-start font-mono text-[12px] text-faint">{s.id}</div><div className="font-medium">{L(s.goods)}</div></div>
+                  <Link href={href(s)} className="min-w-0"><div className="ltr text-start font-mono text-[12px] text-faint">{s.id}</div><div className="font-medium">{L(s.goods)}</div></Link>
                   {badge(s)}
                 </div>
                 <FromTo s={s} st={st} self={self} />
@@ -88,8 +92,8 @@ export function ShipmentTable({ rows, st, href, me }: { rows: Shipment[]; st: St
               </tr></thead>
               <tbody className="divide-y divide-line">
                 {shown.map((s) => (
-                  <tr key={s.id} data-row onClick={() => router.push(href(s))} className="cursor-pointer transition hover:bg-surface-2">
-                    <Td><div className="ltr text-start font-mono text-[12px] text-faint">{s.id}</div><div className="max-w-[220px] truncate font-medium">{L(s.goods)}</div></Td>
+                  <tr key={s.id} data-row onClick={(e) => open(e, s)} className="cursor-pointer transition hover:bg-surface-2">
+                    <Td><Link href={href(s)} className="block"><div className="ltr text-start font-mono text-[12px] text-faint">{s.id}</div><div className="max-w-[220px] truncate font-medium">{L(s.goods)}</div></Link></Td>
                     <Td className="max-w-[15rem]"><ShipSide s={s} st={st} side="from" self={self} /></Td>
                     <Td className="max-w-[15rem]"><ShipSide s={s} st={st} side="to" self={self} /></Td>
                     <Td className="w-40"><Progress s={s} /></Td>

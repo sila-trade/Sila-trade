@@ -155,7 +155,9 @@ const previewed = new Set<string>();
 
 /** A real officer's desk, as they see it, for Sila's admin: nothing written from it. */
 async function previewOf(pool: Pool, session: Session, target: string, write: boolean): Promise<Who> {
-  if (write) throw new HttpError(403, "preview_read_only");
+  // (said in both languages, as the screen shows it: never the bare code; audit CR3-008)
+  if (write) { const reason = { en: "You're viewing this desk as its officer: acting stays with them.", ar: "تطّلع على هذا المكتب كما يراه موظفه، والتصرّف يبقى له." };
+    throw new HttpError(403, "preview_read_only", reason.en, reason); }
   // (someone at Sila holding the permission to preview desks: SEC-02)
   const admin = await silaSeatWith(pool, session.userId, "preview");
   if (!admin) throw new HttpError(403, "sila_admins_only");

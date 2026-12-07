@@ -11,6 +11,7 @@ import { DOC, GOODS, GOODS_ORDER, LAYER, MILESTONE, MILESTONES, MODE, PROFILE, t
 import { useMe } from "@/lib/sila/me";
 import { whenOf } from "@/lib/sila/process";
 import { addRule, toggleRule } from "@/lib/sila/store";
+import { canEditRules } from "@/lib/sila/policy";
 import { DOC_TYPES, type DocType, type Goods, type Layer, type Milestone, type Mode, type Rule } from "@/lib/sila/types";
 import { useT } from "@/components/i18n-provider";
 import { filesWords } from "@/lib/sila/count-words";
@@ -59,7 +60,8 @@ export default function Rules() {
     <>
       <PageHeader title={say(AD_RULES_UI.documentRules)}
         sub={say(AD_RULES_UI.aBaselineForEveryImport)}
-        actions={<button onClick={() => setAdding(true)} className={btn.primary}><Plus className="size-4" />{say(AD_RULES_UI.addARule)}</button>} />
+        // (rules are added and switched by a seat holding "rules": audit CR3-007, CR10-008)
+        actions={canEditRules(st, me.actor) && <button onClick={() => setAdding(true)} className={btn.primary}><Plus className="size-4" />{say(AD_RULES_UI.addARule)}</button>} />
       <Modal open={adding} onClose={() => setAdding(false)} title={say(AD_RULES_UI.addARule)} wide
         footer={<><button onClick={() => setAdding(false)} className={btn.secondary}>{say(UI.cancel)}</button><button disabled={!f.note.trim() || !f.source.trim() || (!!f.hs.trim() && !tariffCodes(f.hs).length)} onClick={save} className={btn.primary}>{say(AD_RULES_UI.addTheRule)}</button></>}>
         <div className="grid gap-3 sm:grid-cols-2">
@@ -102,7 +104,7 @@ export default function Rules() {
                     <div className="w-56 text-[12px] text-muted"><div>{when(r)}</div><div className="text-faint">{ownerName(r.owner)} · {L(MILESTONE[r.due].label)}</div></div>
                     <span className="w-16 text-[12.5px] tabular-nums text-muted">{say(filesWords(used(r.id)))}</span>
                     <label className="flex cursor-pointer items-center gap-2 text-[12px] text-muted">
-                      <input type="checkbox" checked={r.active} onChange={() => toggleRule(me.actor, r.id)} className="size-4 accent-[#0e2a4f]" />{r.active ? say(AD_RULES_UI.on) : say(AD_RULES_UI.off)}
+                      <input type="checkbox" checked={r.active} disabled={!canEditRules(st, me.actor)} onChange={() => toggleRule(me.actor, r.id)} className="size-4 accent-[#0e2a4f]" />{r.active ? say(AD_RULES_UI.on) : say(AD_RULES_UI.off)}
                     </label>
                   </li>
                 ))}

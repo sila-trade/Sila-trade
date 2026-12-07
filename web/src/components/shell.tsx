@@ -128,13 +128,14 @@ const NAV: Record<Ws, Group[]> = {
       // what companies ask Sila's team from the header's Help (help.tsx)
       { href: "/admin/help", label: SHELL_NAV_UI.help, icon: LifeBuoy, show: () => helpOn(), count: (me) => unreadFor(me.st, me.org.id) },
       // what people send from the corner of their screens (sila/suggestions.tsx)
-      ...(LIVE ? [{ href: "/admin/suggestions", label: SHELL_NAV_UI.suggestions, icon: Lightbulb }] : []),
+      // (pages that need "ops" offered only to a seat holding it: audit CR10-008)
+      ...(LIVE ? [{ href: "/admin/suggestions", label: SHELL_NAV_UI.suggestions, icon: Lightbulb, show: (me: Me) => staffCan(me.st, me.actor, "ops") }] : []),
     ] },
     { title: SHELL_NAV_UI.platform, items: [
       ...(LIVE ? [{ href: "/admin/health", label: SHELL_NAV_UI.platformHealth, icon: Activity, show: (me: Me) => staffCan(me.st, me.actor, "ops") }] : []),
       { href: "/admin/rules", label: SHELL_NAV_UI.documentRules, icon: Files, count: (me) => (me.st.regChanges ?? []).filter((c) => c.state === "open").length },
       // how well Sila reads each type of document onto senders' forms
-      { href: "/admin/reviews", label: SHELL_NAV_UI.autofill, icon: ListChecks },
+      { href: "/admin/reviews", label: SHELL_NAV_UI.autofill, icon: ListChecks, show: (me: Me) => !LIVE || staffCan(me.st, me.actor, "ops") },
       // customs and the agencies as their officers see Sila, read-only (live/preview.ts)
       ...(LIVE ? [{ href: "/admin/desks", label: agenciesOn() ? SHELL_NAV_UI.customsAndAgencies : SHELL_NAV_UI.customsDesks, icon: Landmark, show: (me: Me) => staffCan(me.st, me.actor, "preview") }] : []),
       // Sila's own seats and their permissions (sila-team.tsx)
@@ -416,6 +417,8 @@ export function Shell({ me, children }: { me: Me; children: React.ReactNode }) {
             {!backSay && !viewing && <Back me={me} path={path} />}
             <span className="hidden truncate text-[13.5px] font-medium text-muted sm:block">{L(me.org.name)}</span>
             <div className="ms-auto flex items-center gap-1">
+              {/* what is wrong or missing, sent to Sila's team (Sila's admin reads them, and a preview of a desk is read-only) */}
+              {me.ws !== "admin" && !viewing && <Suggestions />}
               <HelpButton me={me} />
               <Notifications me={me} />
               <LangToggle className="text-muted" />
@@ -447,9 +450,6 @@ export function Shell({ me, children }: { me: Me; children: React.ReactNode }) {
           ) : registering ? <FinishRegistering me={me} /> : verifying && !ownPages ? <BeingVerified me={me} /> : <OwnBack.Provider value={setBackSay}>{children}</OwnBack.Provider>}
         </main>
       </div>
-      {/* what is wrong or missing, sent to Sila's team from the corner of the screen (Sila's admin reads them, and a
-          preview of a desk is read-only) */}
-      {me.ws !== "admin" && !viewing && <Suggestions />}
     </div>
   );
 }

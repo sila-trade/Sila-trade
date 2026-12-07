@@ -18,6 +18,7 @@ import { Paged } from "@/components/sila/pages";
 import { found, SearchBox } from "@/components/sila/search";
 import { DocModal } from "@/components/sila/paper";
 import { decideAlert, reviewFinding } from "@/lib/sila/store";
+import { canDecideAlert } from "@/lib/sila/policy";
 import type { DdKey, SanctionList } from "@/lib/sila/types";
 import { askedPapersOnWords, gaveExtractOnWords, lastScreenedWords, listedWords, listingMeansWords, refusedOnWords, screenedWords, screeningActWords } from "@/lib/sila/screening-words";
 import { AD_MONITORING_UI } from "@/lib/sila/admin-ui";
@@ -89,10 +90,10 @@ export default function MonitoringPage() {
                       </div>
                     );
                   })()}
-                  <div className="flex gap-2">
+                  {canDecideAlert(me.st, me.actor) && <div className="flex gap-2">
                     <button onClick={() => { setNote(""); setReview({ org: o.id, key: c.key, relevant: false }); }} className={cx(btn.secondary, "px-3 py-1.5 text-[12.5px]")}>{say(AD_MONITORING_UI.notAConcern)}</button>
                     <button onClick={() => { setNote(""); setReview({ org: o.id, key: c.key, relevant: true }); }} className={cx(btn.danger, "px-3 py-1.5 text-[12.5px]")}>{say(AD_MONITORING_UI.countAsARisk)}</button>
-                  </div>
+                  </div>}
                 </li>
               ))}
               {alerts.filter((x) => (x.a.state === "open") === (tab === "alerts")).map(({ o, a }) => (
@@ -104,7 +105,7 @@ export default function MonitoringPage() {
                     <Matches a={a} />
                     {a.decided && <p className="mt-1 text-[12px] text-muted">{a.state === "cleared" ? say(AD_MONITORING_UI.cleared) : say(AD_MONITORING_UI.confirmedCompanySuspended)} · {L(st.people[a.decided.by]?.name ?? { en: "", ar: "" })} · {fmtDate(a.decided.at, lang)}{a.decided.note ? ` · ${a.decided.note}` : ""}</p>}
                   </div>
-                  {a.state === "open" && (
+                  {a.state === "open" && canDecideAlert(me.st, me.actor) && (
                     <div className="flex gap-2">
                       <button onClick={() => { setNote(""); setDecide({ org: o.id, alert: a.id, clear: true }); }} className={cx(btn.secondary, "px-3 py-1.5 text-[12.5px]")}>{a.kind === "sanctions" ? say(AD_MONITORING_UI.notAMatch) : say(AD_MONITORING_UI.noConcern)}</button>
                       {usListsOnly(a)

@@ -176,6 +176,7 @@ export const AD_ORGANISATIONS_UI = {
 } as const;
 
 export const AD_RESET_UI = {
+  notHere: b("Files are cleared only in a sandbox, by a seat holding operations.", "لا تُمسح الملفات إلا في بيئة تجريبية، ومن مقعد يملك صلاحية التشغيل."),
   arrives: b("Arrives", "الوصول"),
   clearEveryFile: b("Clear every file", "امسحوا كل الملفات"),
   clearsEveryShipmentFileIn: b("Clears every shipment file in this sandbox.", "يمسح كل ملفات الشحنات في بيئة التجربة هذه."),

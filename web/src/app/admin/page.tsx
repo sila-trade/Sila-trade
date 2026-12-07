@@ -14,7 +14,7 @@ import { openFindings } from "@/lib/sila/diligence";
 import { stage } from "@/lib/sila/engine";
 import { alertsOf } from "@/lib/sila/kyb";
 import { useMe } from "@/lib/sila/me";
-import { atCustoms, reviewQueue } from "@/lib/sila/policy";
+import { atCustoms, canDecideAlert, canDecideVerification, canEditRules, reviewQueue } from "@/lib/sila/policy";
 import { useT } from "@/components/i18n-provider";
 import { jobsBehindWords, listedOrgs, screeningToDecideWords, sentToCustomsWords, sourceChangesWords, verifyQueueWords, waitingSinceWords } from "@/lib/sila/admin-words";
 import { AD_ADMIN_UI } from "@/lib/sila/admin-ui";
@@ -38,12 +38,13 @@ export default function AdminHome() {
   const changes = (st.regChanges ?? []).filter((c) => c.state === "open").length;
   const behind = (ops?.checks ?? []).filter((c) => !c.ok);
   const needs: Need[] = [
-    ...(queue.length ? [{ key: "verify", icon: ShieldCheck, href: "/admin/verifications/", act: say(AD_ADMIN_UI.review),
+    // (only what this seat may decide: audit CR10-008)
+    ...(queue.length && canDecideVerification(st, me.actor) ? [{ key: "verify", icon: ShieldCheck, href: "/admin/verifications/", act: say(AD_ADMIN_UI.review),
       what: say(verifyQueueWords(queue.length)),
       when: oldest ? say(waitingSinceWords(oldest)) : undefined }] : []),
-    ...(toDecide ? [{ key: "screen", icon: Radar, href: "/admin/monitoring/", act: say(AD_ADMIN_UI.decide),
+    ...(toDecide && canDecideAlert(st, me.actor) ? [{ key: "screen", icon: Radar, href: "/admin/monitoring/", act: say(AD_ADMIN_UI.decide),
       what: say(screeningToDecideWords(toDecide)) }] : []),
-    ...(changes ? [{ key: "rules", icon: Files, href: "/admin/rules/", act: say(AD_ADMIN_UI.review),
+    ...(changes && canEditRules(st, me.actor) ? [{ key: "rules", icon: Files, href: "/admin/rules/", act: say(AD_ADMIN_UI.review),
       what: say(sourceChangesWords(changes)) }] : []),
     ...(behind.length ? [{ key: "health", icon: Building2, href: "/admin/health/", act: say(AD_ADMIN_UI.open),
       what: say(jobsBehindWords(behind.length)) }] : []),
