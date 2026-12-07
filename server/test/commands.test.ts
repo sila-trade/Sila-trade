@@ -120,7 +120,8 @@ const CASES: [string, Caller, string, unknown[]][] = [
   ["importer uploads its chamber membership", seat("trade", "gulf", "p-fatima"), "addPaper", ["KCCI", { name: "kcci.pdf", size: 40_000, sha256: "a".repeat(64) }, { number: "KCCI-77120", validUntil: "2027-03-31T06:00:00.000Z" }]],
   ["importer uploads its renewed import licence", seat("trade", "gulf", "p-fatima"), "addPaper", ["IL", { name: "il.pdf", size: 40_000, sha256: "b".repeat(64) }, { number: "IL-2026-4471", validUntil: "2027-09-30T06:00:00.000Z" }]],
   ["Sila adds a rule", seat("admin", "sila", "p-mariam"), "addRule", [{ layer: "goods", type: "SDS", owner: "exporter", due: "before_shipping", when: { goods: ["chemicals"] }, source: { en: "KGAC circular", ar: "تعميم الجمارك" }, note: { en: "Safety data sheet", ar: "صحيفة بيانات السلامة" } }]],
-  ["importer cancels a file", seat("trade", "gulf", "p-fatima"), "cancelShipment", ["SF-26-0418", "Order cancelled by the buyer"]],
+  // (its goods on their way: the seller ends it, taking them elsewhere; OD-17)
+  ["the seller ends a file whose goods are on their way", seat("trade", "jebel", "p-rashid"), "cancelShipment", ["SF-26-0418", "Sold to another buyer"]],
 ];
 
 describe("commands on a slice match the whole state", () => {

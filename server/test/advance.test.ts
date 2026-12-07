@@ -104,9 +104,10 @@ describe("advance payment, in the order practice runs it", () => {
     expect(item(other, "SETTLE").dueAt?.slice(0, 10)).toBe(valid);
   });
 
-  it("the shipping documents are neither asked for nor reminded before the payment; the seller may still send early, and it is noted", () => {
+  it("the importer may ask for the shipping documents before the payment (OD-09); the seller may send early, and it is noted", () => {
     const id = open();
-    expect(() => COMMANDS.requestItems(st, imp, id, "ningbo", [item(id, "INV").key])).toThrow(expect.objectContaining({ code: "wait_for_payment" }));
+    COMMANDS.requestItems(st, imp, id, "ningbo", [item(id, "INV").key]);
+    expect(st.requests.some((r) => r.shipment === id && r.to === "ningbo" && r.keys.includes(item(id, "INV").key))).toBe(true);
     expect(flags(submitBlockers(st, file(id), seller, item(id, "INV"))).map((f) => f.code)).toContain("before_payment");
     send(id, "INV");
     expect(item(id, "INV").doc).toBeTruthy();

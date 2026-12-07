@@ -77,7 +77,8 @@ describe("agencies set aside after a file reached a desk (the files on Sila from
     st.notices.unshift({ id: "N-PAFN-OLD", ws: "agency", org: "pafn", person: officer, at: "2026-10-01T10:00:00.000Z", title: { en: "Your question was answered", ar: "أُجيب عن سؤالكم" }, body: { en: "The certificate follows", ar: "تتبع الشهادة" }, href: `/agency/file/?id=${id}`, read: false });
     setEnv({ agencies: false, afterFiling: false });
     const notices = st.notices.filter((n) => n.org === "pafn").length, mails = st.mails.length;
-    COMMANDS.cancelShipment(st, imp, id, "Order cancelled by the buyer");
+    // (its goods on their way: the seller ends it, taking them elsewhere; OD-17)
+    COMMANDS.cancelShipment(st, supplier, id, "Sold to another buyer");
     expect(st.notices.filter((n) => n.org === "pafn").length).toBe(notices);
     COMMANDS.sendDigests(st, { org: "sila", person: "p-mariam" });
     expect(st.mails.slice(0, st.mails.length - mails).filter((m) => m.to === "pafn")).toEqual([]);

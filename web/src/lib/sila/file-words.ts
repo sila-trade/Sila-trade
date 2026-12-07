@@ -8,7 +8,7 @@ import { agentPartOf, customsSide, declarationOf, declStage, hasArrived, isOpen,
 import { eblHolderOf, eblLive, originalsRecord, originalsToReturn, originalsTracking, originalsWhere } from "./bills";
 import { govName } from "./law";
 import { partAr } from "./parties";
-import { atCustoms, bankCredit, bankHolds, bankKeepsGoods, canAskImporter, closeDeletes, creditStands, releaseTargets, type Actor } from "./policy";
+import { atCustoms, bankCredit, bankHolds, bankKeepsGoods, canAskImporter, closeDeletes, creditStands, releaseTargets, sellerEnds, type Actor } from "./policy";
 import { FILE_UI } from "./file-ui";
 import { brokerAskWords } from "./checklist-words";
 import { partyLabel } from "./plan";
@@ -200,7 +200,6 @@ export const supplierClearsWords = (rule: string): Bi => /^(DAP|DPU)\b/i.test(ru
 /** Correcting the file's details (file-view.tsx DetailsModal): what is fixed and why, and the choices that name the file. */
 export function amendWords(st: Pick<State, "orgs" | "docs">, s: Shipment, { rule, place }: { rule: string; place?: string }) {
   return {
-    seaOnly: renderBi(msg("fileWords.amendWords.1", { rule: { code: `${rule}` } })),
     // the order the supplier accepted changes only as it agrees
     toSupplier: renderBi(msg("fileWords.amendWords.2", { seller: { org: s.exporter, or: msg("part.supplier") } }), { st }),
     place: place ? renderBi(msg("fileWords.amendWords.3", { place: { code: `${place}` } })) : b("Its place, if the contract names it", "مكانه، إن ذكره العقد"),
@@ -222,7 +221,8 @@ export function closeOf(st: State, s: Shipment, a: Actor) {
   const goods = !deletes && !bank && bankKeepsGoods(st, s) ? holdingBank(s) : undefined;
   const live = !deletes && !bank && !goods ? eblLive(st, s) : undefined;
   const credit = !deletes && !bank && !goods && creditStands(st, s) ? creditOf(st, s) : undefined;
-  return { deletes, bank, goods, holder: eblHolderOf(live), credit, byImporter: a.org === s.importer };
+  // (the seller ending the file, the goods on their way: it takes them elsewhere; policy.ts sellerEnds, OD-17)
+  return { deletes, bank, goods, holder: eblHolderOf(live), credit, byImporter: a.org === s.importer, seller: !deletes && sellerEnds(st, s, a) };
 }
 export function closeWords(st: State, s: Shipment, a: Actor) {
   const c = closeOf(st, s, a), k = c.credit;
@@ -235,6 +235,7 @@ export function closeWords(st: State, s: Shipment, a: Actor) {
       : c.bank ? fragment(msg("fileWords.closeWords.3", { bank: { org: c.bank, or: msg("part.bank") } }), { st })
       : c.goods ? ((g: Bi) => fragment(msg("fileWords.closeWords.4", { g: { text: g }, seller: { org: s.exporter, or: msg("part.supplier") } }), { st }))(short(st, c.goods, b("The bank", "البنك")))
       : c.holder !== undefined ? fragment(msg("fileWords.closeWords.5", { holder: { key: holder ? "yes" : "no" }, holder2: { org: c.holder ?? "", or: msg("part.holder") } }), { st })
+      : c.seller && !k ? renderBi(msg("fileWords.close.seller", { importer: { org: s.importer, or: msg("part.importer") } }), { st })
       : k ? renderBi(msg("fileWords.close.creditStands", { credit: { docType: "LC" }, ref: { code: k.ref }, seller: { org: s.exporter, or: msg("part.supplier"), owns: true }, byImporter: { key: c.byImporter ? "yes" : "no" }, issuer: { org: st.docs[k.doc]?.submittedBy ?? "", or: msg("part.yourBank") }, importer: { org: s.importer, or: msg("part.importer") } }), { st })
       : b("Others have already worked on this file, so it stays in everyone's records as cancelled, with your reason. Its requests stop working and everyone on it is told.",
         "عمل آخرون على هذا الملف، فيبقى في سجلات الجميع ملغى مع السبب الذي تذكرونه. وتتوقف طلباته ويُبلَّغ كل أطرافه.") };

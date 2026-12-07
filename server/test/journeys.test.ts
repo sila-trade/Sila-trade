@@ -2351,6 +2351,20 @@ function moveOnce(): boolean {
     if (rules.canClose(st, s, actor(imp))) problems.push(`step ${step}: ${nm(imp)} is offered "Close this file" once its goods are here`);
     log.push(`[${++step}] ${nm(imp)}: can't close the file once its goods are here`); return true;
   }
+  // the goods on their way, or the seller's collection instructed: the importer can't call it off, and the seller ends
+  // the file as it takes the goods elsewhere (OD-17: Hague Rules Art. 3, URC 522 Art. 4)
+  const underway = rules.goodsUnderway(st, s) || rules.collectionInstructed(st, s);
+  if (stage[pace] && !turned && underway && !isDeclared(s) && !rules.bankHolds(st, s) && !eblLive(st, s) && !s.creditCancel && !rules.closeDeletes(st, s, actor(imp))) {
+    turned = true;
+    let code = "";
+    try { COMMANDS.cancelShipment(st, actor(imp), id, "The order fell through"); } catch (e) { code = (e as { code?: string }).code ?? ""; }
+    if (code !== "shipped" && code !== "collection_instructed") problems.push(`step ${step}: ${nm(imp)} closed the file with its goods on their way (${code || "closed"})`);
+    if (rules.canClose(st, s, actor(imp))) problems.push(`step ${step}: ${nm(imp)} is offered "Close this file" with its goods on their way`);
+    log.push(`[${++step}] ${nm(imp)}: can't close the file with its goods on their way`);
+    if (st.orgs[s.exporter] && rules.sellerEnds(st, s, actor(s.exporter)) && !(s.payment === "lc" && rules.creditStands(st, s)))
+      taking(s.exporter, "takes the goods elsewhere and closes the file", () => COMMANDS.cancelShipment(st, actor(s.exporter), id, "The goods were sold to another buyer"));
+    return true;
+  }
   if (stage[pace] && !turned && !isDeclared(s) && !rules.bankHolds(st, s) && !eblLive(st, s) && !s.creditCancel) { taking(imp, `cancels the file (${pace.replace("cancel-", "")})`, () => COMMANDS.cancelShipment(st, actor(imp), id, "The order fell through")); return true; }
   const proforma0 = s.checklist.find((i) => i.type === "PROFORMA");
   const before = !proforma0 || !proforma0.doc, transportIn = s.checklist.some((i) => TRANSPORT.includes(i.type) && !!i.doc);

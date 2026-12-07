@@ -114,10 +114,11 @@ describe("how the goods travel, after opening", () => {
     expect(asked(id, "ningbo")).toContain(keyOf(id, "AWB"));
     expect(asked(id, "ningbo")).not.toContain("BL");
     expect(item(id, "DO")).toBeDefined();
-    // the post fits the mode; a rule for the sea alone keeps the goods at sea; the supplier doesn't change the mode
+    // the post fits the mode; a sea rule moves with the goods to the air, read as its counterpart (INT-001); the supplier
+    // doesn't change the mode
     expect(refusal(() => COMMANDS.setCarriage(st, imp, id, { mode: "sea", post: "airport" }))).toBe("post_mode");
     const cif = open({ incoterm: "CIF Shuwaikh" });
-    expect(refusal(() => COMMANDS.setCarriage(st, imp, cif, { mode: "air", post: "airport" }))).toBe("terms_by_sea");
+    expect(refusal(() => COMMANDS.setCarriage(structuredClone(st), imp, cif, { mode: "air", post: "airport" }))).toBeNull();
     expect(refusal(() => COMMANDS.setCarriage(st, sup, id, { mode: "sea", post: "shuwaikh" }))).toBe("not_yours");
   });
 
@@ -557,9 +558,9 @@ describe("documents beyond the law's", () => {
     FORM.submitDocument(st, sup, ncv, keyOf(ncv, "INV"), pdf("ncv-inv"), "link", undefined, { number: "NCV-1", currency: "USD", total: 0 });
     expect(paymentFixed(st, file(ncv))?.en).toMatch(/no commercial value/);
     expect(refusal(() => COMMANDS.correctDetails(st, imp, ncv, { payment: "open" }))).toBe("ncv_sent");
-    // FAS, FOB, CFR and CIF are for goods by sea (Incoterms 2020): not offered on an air file, and refused if sent
+    // FAS, FOB, CFR and CIF by air are taken as the trade writes them, read as FCA, CPT and CIP (the owner, INT-001)
     const air = open({ mode: "air", post: "airport", incoterm: "CPT Kuwait", billKind: undefined });
-    for (const rule of ["FAS", "FOB", "CFR", "CIF"]) expect(refusal(() => COMMANDS.correctDetails(structuredClone(st), imp, air, { terms: { rule } }))).toBe("terms_by_sea");
+    for (const rule of ["FAS", "FOB", "CFR", "CIF"]) expect(refusal(() => COMMANDS.correctDetails(structuredClone(st), imp, air, { terms: { rule } }))).toBeNull();
     expect(refusal(() => COMMANDS.correctDetails(structuredClone(st), imp, air, { terms: { rule: "CIP" } }))).toBeNull();
   });
 

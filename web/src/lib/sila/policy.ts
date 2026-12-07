@@ -4,7 +4,7 @@ import { lastDayOf, advancePending, adviceDue, awaitingOriginals, creditConfirme
 import { DOC_GROUPS, hasAgent, PAPER_TYPES, papersFor, sellerCarries, TRANSPORT_ITEMS, billRow, transportRow } from "./catalog";
 import { LIBRARY } from "./library";
 import { lineOf } from "./tariff";
-import { amendmentWaiting, importerSide, paperOf, askedOnly, askersOf, beingPrepared, billsOut, collectingOf, customsReview, customsSide, declarationOf, declStage, docOf, exemptible, filedInCustoms, fileParties, suppliersOf, handable, handedBy, hasArrived, isAsk, isClosed, isDeclared, isDone, isOpen, isReleased, namedParties, orderBill, orderOf, owedBy, paperBills, partiesOf, priceDecision, reachedCustomsAt, releaseOf, sharedWithCustoms, strangersOn } from "./engine";
+import { amendmentWaiting, importerSide, paperOf, askedOnly, askersOf, beingPrepared, billsOut, collectingOf, customsReview, customsSide, declarationOf, declStage, docOf, exemptible, filedInCustoms, fileParties, suppliersOf, handable, handedBy, hasArrived, isAsk, isClosed, shipped, isDeclared, isDone, isOpen, isReleased, namedParties, orderBill, orderOf, owedBy, paperBills, partiesOf, priceDecision, reachedCustomsAt, releaseOf, sharedWithCustoms, strangersOn } from "./engine";
 import { afterFilingOn, agenciesAct, agencyDeskActs, clock, inSandbox } from "./env";
 import { kwDay } from "../format";
 import type { Bi } from "../i18n";
@@ -630,17 +630,37 @@ export const canDelete = (st: Pick<State, "mandates" | "docs" | "bankSets">, s: 
  * that (the owner, 6 November). A file nobody else touched is deleted still: nothing on it reached anyone.
  */
 export const canClose = (st: Pick<State, "mandates" | "docs" | "bankSets">, s: Shipment, a: Actor) =>
-  canAmend(st, s, a) && (closeDeletes(st, s, a) || !goodsHere(st, s));
+  (canAmend(st, s, a) && (closeDeletes(st, s, a) || (!goodsHere(st, s) && !goodsUnderway(st, s) && !collectionInstructed(st, s)))) || sellerEnds(st, s, a);
+/** The goods' documents went back to the seller, or to another party it named (a collection ended unpaid, a credit's
+ * refused documents returned): the goods are the seller's to deal with. */
+const docsGoneBack = (st: Pick<State, "bankSets">, s: Shipment) => (st.bankSets ?? []).some((x) => x.shipment === s.id && x.to === s.bank && !replacementOf(x)
+  && ((actsOf(x)?.at(-1)?.kind === "returned" && !actsOf(x)!.some((y) => y.kind === "accepted")) || (s.payment === "cad" && !!actsOf(x)?.some((y) => y.kind === "delivered") && !instructionOf(x)?.drawee)));
 /**
  * The goods are here and the importer's to clear: shipped (their transport document is on the file), arrived, and their
- * documents not gone back to the seller or to another party it named (a collection ended unpaid, a credit's refused
- * documents returned): goods whose documents went elsewhere are the seller's to deal with, and the importer's file closes.
+ * documents not gone back to the seller or to another party it named: goods whose documents went elsewhere are the
+ * seller's to deal with, and the importer's file closes.
  */
-export const goodsHere = (st: Pick<State, "bankSets">, s: Shipment) => hasArrived(s) && s.checklist.some((i) => TRANSPORT_ITEMS.includes(i.type) && docIn(i))
-  && !(st.bankSets ?? []).some((x) => x.shipment === s.id && x.to === s.bank && !replacementOf(x)
-    && ((actsOf(x)?.at(-1)?.kind === "returned" && !actsOf(x)!.some((y) => y.kind === "accepted")) || (s.payment === "cad" && !!actsOf(x)?.some((y) => y.kind === "delivered") && !instructionOf(x)?.drawee)));
+export const goodsHere = (st: Pick<State, "bankSets">, s: Shipment) => hasArrived(s) && s.checklist.some((i) => TRANSPORT_ITEMS.includes(i.type) && docIn(i)) && !docsGoneBack(st, s);
+/**
+ * The goods are on their way: their transport document is issued and they haven't arrived. The carrier delivers them
+ * against it whatever the sale does (Hague Rules 1924 Art. 3(3), (4)), and they reach customs to be cleared, sent back or
+ * given up: the importer can't close the file, which ends once they are cleared, or once the seller takes them elsewhere
+ * (the owner, batch 3, OD-17).
+ */
+export const goodsUnderway = (st: Pick<State, "bankSets">, s: Shipment) => shipped(s) && !hasArrived(s) && !docsGoneBack(st, s);
+/** Under a collection, the seller gave its collecting bank its instruction: the banks act on the seller's instructions
+ * only (URC 522 Arts. 3(a), 4(a)), and the importer has no power over the collection (OD-17). */
+export const collectionInstructed = (st: Pick<State, "bankSets">, s: Shipment) => s.payment === "cad" && !!s.collectionTerms && !docsGoneBack(st, s);
+/**
+ * The seller ends the file once the goods are on their way, or its collection instructed: it takes them elsewhere (sold
+ * to another buyer, carried back), which is its to decide as their shipper. Not once the declaration is approved: that
+ * stands with customs, and the broker withdraws it first.
+ */
+export const sellerEnds = (st: Pick<State, "bankSets">, s: Shipment, a: Actor) =>
+  a.org === s.exporter && !isCancelled(s) && !isDeclared(s) && !hasArrived(s) && (goodsUnderway(st, s) || collectionInstructed(st, s));
 export const closeDeletes = (st: Pick<State, "mandates" | "docs" | "bankSets">, s: Shipment, a: Actor) =>
-  canDelete(st, s, a) && !isCancelled(s) && !orderAnswered(s) && !docsOn(s).some((id) => {
+  // (the seller's collection instruction is work on it too: OD-17)
+  canDelete(st, s, a) && !isCancelled(s) && !orderAnswered(s) && !s.collectionTerms && !docsOn(s).some((id) => {
     const d = st.docs[id];
     return !!d && d.submittedBy !== a.org && d.source !== "papers" && d.type !== "MANDATE";
   });

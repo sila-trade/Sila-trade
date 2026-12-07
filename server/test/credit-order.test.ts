@@ -49,11 +49,12 @@ describe("under a letter of credit", () => {
     expect(asked(id)?.keys).toEqual([item(id, "PROFORMA").key]);
     FORM.submitDocument(st, supplier, id, item(id, "PROFORMA").key, pdf("pi"), "link", undefined, { number: "PI-1" });
     expect(item(id, "PROFORMA").doc).toBeDefined();
-    // nobody asks it for the rest meanwhile: not the importer's reminder, not Sila's
-    expect(() => COMMANDS.requestItems(st, imp, id, "ningbo", [item(id, "INV").key])).toThrow(expect.objectContaining({ code: "wait_for_credit" }));
+    // Sila's reminders don't ask it for the rest meanwhile; the importer may (OD-09: any party asked at any time)
     for (const i of file(id).checklist) if (i.owner === "ningbo") i.dueAt = "2026-10-02T09:00:00.000Z";
     COMMANDS.remindDue(st, { org: "sila", person: "system" });
     expect(asked(id)?.keys).toEqual([item(id, "PROFORMA").key]);
+    COMMANDS.requestItems(st, imp, id, "ningbo", [item(id, "INV").key]);
+    expect(asked(id)?.keys).toContain(item(id, "INV").key);
     // sending before the credit is the seller's call: a flag, kept with the banks' steps
     FORM.submitDocument(st, supplier, id, item(id, "INV").key, pdf("inv"), "link", undefined, { number: "INV-1" });
     expect(file(id).wentAhead?.some((w) => w.step === "credit:early")).toBe(true);

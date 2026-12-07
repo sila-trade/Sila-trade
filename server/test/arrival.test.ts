@@ -83,18 +83,23 @@ describe("marking the goods released", () => {
 describe("closing a file once the goods have arrived", () => {
   const imp = { org: "gulf", person: "p-fatima" };
 
-  it("is offered while the goods are to come, and refused once they are here", () => {
-    const id = "SF-26-0418"; // others have worked on it: closing cancels it; it arrives on 5 October
-    expect(canClose(st, file(id), imp)).toBe(true);
+  it("is the seller's while the goods are on their way, and nobody's once they are here", () => {
+    const id = "SF-26-0418"; // others have worked on it, its bill of lading is in: it arrives on 5 October
+    const seller = { org: "jebel", person: "p-rashid" };
+    // (on their way, the importer can't call it off: the seller ends it as it takes the goods elsewhere; OD-17)
+    expect(canClose(st, file(id), imp)).toBe(false);
+    expect(canClose(st, file(id), seller)).toBe(true);
     now = Date.parse("2026-10-06T09:00:00.000Z");
     expect(canClose(st, file(id), imp)).toBe(false);
+    expect(canClose(st, file(id), seller)).toBe(false);
     expect(() => COMMANDS.cancelShipment(st, imp, id, "Order cancelled by the supplier")).toThrow(expect.objectContaining({ code: "arrived" }));
     expect(file(id).cancelled).toBeFalsy();
   });
 
-  it("before arrival it is cancelled with its reason, as before", () => {
+  it("before arrival the seller ends it with its reason", () => {
     const id = "SF-26-0418";
-    COMMANDS.cancelShipment(st, imp, id, "Order cancelled by the supplier");
+    expect(() => COMMANDS.cancelShipment(st, imp, id, "Order cancelled by the supplier")).toThrow(expect.objectContaining({ code: "shipped" }));
+    COMMANDS.cancelShipment(st, { org: "jebel", person: "p-rashid" }, id, "Sold to another buyer");
     expect(file(id).cancelled).toBeTruthy();
   });
 
