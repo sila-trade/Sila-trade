@@ -219,6 +219,7 @@ function PlanForm({ s, me, onDone, onCancel }: { s: Shipment; me: Me; onDone: ()
   const [path, setPath] = useState<AgencyPath | undefined>(side?.plan?.path ?? call?.path ?? (paths.length === 1 ? paths[0] : undefined));
   const places = placesFor(s, path);
   const [day, setDay] = useState(() => kwDayOf(side?.booked?.on ?? s.eta));
+  // (an index into the places of the plan picked: back to the first when the plan changes; audit CR7-008)
   const [place, setPlace] = useState(() => Math.max(0, places.findIndex((p) => p.en === side?.booked?.place.en)));
   // (the appointment as the agency's own system made it: its reference, the containers, the inspector, cold storage)
   const units = containerList(s.refs.container);
@@ -282,7 +283,7 @@ function PlanForm({ s, me, onDone, onCancel }: { s: Shipment; me: Me; onDone: ()
         <legend className={label}>{say(AG_SCREEN_UI.onArrival)}</legend>
         {paths.map((p) => (
           <label key={p} className={cx("flex cursor-pointer items-center gap-2.5 rounded-lg border bg-surface-solid px-3 py-2", path === p ? "border-sea-400 bg-accent-soft" : "border-line")}>
-            <input type="radio" name="plan" checked={path === p} onChange={() => setPath(p)} className="size-4" />
+            <input type="radio" name="plan" checked={path === p} onChange={() => { setPath(p); setPlace(0); }} className="size-4" />
             <span className="text-[13px]">{L(pathName(me.org, p))}</span>
           </label>
         ))}

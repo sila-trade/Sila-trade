@@ -3,16 +3,16 @@ import { spellOut, spelled } from "./spell";
 import { kwDay, kwDays, validYearsFrom } from "../format";
 import { agenciesOn, agencyDeskActs, agencyPreview, clock } from "./env";
 import { type Bi, arFem, lowerFirst, unitIn } from "../i18n";
-import { docOf, hasArrived, healthCover, isDeclared, isOpen, landIn, measuresOn, RELEASED_BY, shipped, CHECK } from "./engine";
+import { docOf, hasArrived, healthCover, isDeclared, isOpen, landIn, measuresOn, RELEASED_BY, ruleApplies, shipped, CHECK } from "./engine";
 import { PERIODS } from "./periods";
 import { called, DESK, type Desk, type DeskCheck, GERMPLASM, MEDICAL_DEVICES, PLAN_RULES, type Step, VET_POSTS } from "./desk";
 export { PLAN_RULES } from "./desk";
-import { approvedBody, DOC, GMARK_LIST2, HALAL_HS, MEAT_HS, onList, POSTS, VEHICLES } from "./catalog";
+import { approvedBody, DOC, GMARK_LIST2, HALAL_HS, MEAT_HS, onList, POSTS, RULES, VEHICLES } from "./catalog";
 import { LIVE_ANIMALS } from "./regulation/lists";
 import { agencyOwn } from "./gov";
 import { docsOf } from "./regulation";
 import { authoritiesOf, authority, authorityOf, type BodyId, bodyName, bodyOf, type Cite, cite, citeText, isFoodBy } from "./law";
-import { dotted, goodsName, lineOf } from "./tariff";
+import { dotted, goodsName, lineOf, type KwLine } from "./tariff";
 import { finalOutcome, type AgencyPath, type AgencySide, type ChecklistItem, type DocType, type Line, type Measure, type Org, type Outcome, type Shipment, type State } from "./types";
 
 
@@ -87,14 +87,20 @@ export const PLACES: Bi[] = [b("Port inspection yard", "ساحة المعاين�
 export { APPROVED_BODIES, approvedBody } from "./catalog";
 
 /** The goods lines as the invoice gives them, or the file's own until it arrives. */
-const linesOf = (st: Pick<State, "docs">, s: Shipment): Line[] => docOf(st, s, "INV")?.lines ?? s.lines;
+// (the file's goods as declared, the codes the importer or its broker corrected among them, before the supplier's invoice
+// as it came: an agency's file is one whose declared goods are its own; audit RUN-010)
+const linesOf = (st: Pick<State, "docs">, s: Shipment): Line[] => (s.lines.length ? s.lines : docOf(st, s, "INV")?.lines ?? []);
 const hs6 = (hs: string) => hs.replace(/\D/g, "").slice(0, 6);
 /** A sentence carried into another, its first word lower-cased: never a number or a code ("BV-ES-26-1187 was used"). */
 
 /** The agencies Kuwait's tariff names for a file's goods, by KGAC's numbers. */
 export function agenciesOf(st: Pick<State, "docs">, s: Shipment): number[] {
   const fromLines = linesOf(st, s).flatMap((l) => lineOf(l.hs)?.agencies ?? []);
-  const fromItems = s.checklist.flatMap((i) => i.agencies ?? []);
+  // (a row a rule asked keeps its agency only while that rule still applies to the goods declared: a health certificate
+  // sent for dates is no longer the food authority's once the file declares lamps; audit RUN-010)
+  const kw = linesOf(st, s).map((l) => lineOf(l.hs)).filter((x): x is KwLine => !!x);
+  const asked = (i: ChecklistItem) => { const r = i.addedBy === "rules" && i.rule ? RULES.find((x) => x.id === i.rule) : undefined; return !r || ruleApplies(r, s, kw); };
+  const fromItems = s.checklist.filter(asked).flatMap((i) => i.agencies ?? []);
   return [...new Set([...fromLines, ...fromItems])];
 }
 

@@ -108,6 +108,8 @@ describe("the desk's own work, once agencies act on Sila", () => {
   it("the booking, the samples and what the laboratory and the inspector found, step by step", () => {
     const id = sentIn();
     COMMANDS.markAgencyChecked(st, pafn(), id);
+    // (a booking with no place is refused: audit CR7-008)
+    expect(() => COMMANDS.planAgency(st, pafn(), id, "sample", { on: "2026-10-20T09:00:00.000Z", place: undefined as never })).toThrow(expect.objectContaining({ code: "no_place" }));
     COMMANDS.planAgency(st, pafn(), id, "sample", { on: "2026-10-20T09:00:00.000Z", place: { en: "Yard", ar: "ساحة" }, ref: "PAFN-B-77", inspector: "p-ahmad", cold: true });
     expect(file(id).agencies!.pafn.booked).toMatchObject({ ref: "PAFN-B-77", inspector: "p-ahmad", cold: true });
     const keys = () => Object.fromEntries(agencyStepList(st, file(id), st.orgs.pafn, Date.parse(AT)).map((x) => [x.key, x.state]));

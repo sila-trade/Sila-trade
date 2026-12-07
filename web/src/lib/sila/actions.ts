@@ -7609,6 +7609,8 @@ export function planAgency(st: State, a: Actor, shipId: string, path: AgencyPath
   const again = !!side.plan;
   side.plan = { path, by: a.person, at: now() };
   // (the appointment as the agency's own system made it: its reference, the containers, the inspector, cold storage)
+  // (a booking names where the goods are seen: never one with no place; audit CR7-008)
+  need(!booking || !!booking.place?.en, "no_place", "Name where the goods are inspected", "حدّدوا مكان معاينة البضاعة");
   const inspector = booking?.inspector;
   need(!inspector || ofAgency(st, a, inspector), "not_member", "The inspector is one of your agency's people", "المفتش من موظفي جهتكم");
   const ref = booking?.ref?.trim(), units = booking?.units?.map((u) => u.trim()).filter(Boolean);
