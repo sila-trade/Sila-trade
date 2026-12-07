@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { openYearly } from "../auth/yearly";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import type { Pool } from "pg";
 import { z } from "zod";
@@ -232,7 +233,9 @@ export function authRoutes(app: FastifyInstance, pool: Pool, config: Config, bus
       account: { ...u, kc_id: undefined },
       seats: people.map((p) => ({ person: p.id, company: p.org, name: p.data.name, role: p.data.role, email: p.data.email, admin: !!p.data.admin, left: p.left })),
       sessions: await q("select created_at, last_seen_at, expires_at, ip, user_agent from sessions where user_id = $1 order by created_at", [s.userId]),
-      signatures: await q("select title, method, state, signed_at, ip, user_agent, digest from signatures where user_id = $1 order by created_at", [s.userId]),
+      // (the address and browser each was made from, opened with their year's key: gone once it is destroyed, OD-73)
+      signatures: await Promise.all((await q("select title, method, state, signed_at, ip, user_agent, digest from signatures where user_id = $1 order by created_at", [s.userId]))
+        .map(async (r) => ({ ...r, ip: await openYearly(pool, r.ip), user_agent: await openYearly(pool, r.user_agent) }))),
       documentsSent: await q("select id, data->>'type' as type, data->>'number' as number, shipment, data->>'at' as at from docs where data->>'person' = any($1) order by created_at", [ids]),
       messagesWritten: await q("select id, data->'text' as text, from_org, to_org, shipment, at from messages where data->>'by' = any($1) order by at", [ids]),
       // the API keys they made: which seat, what they may do, when used; never the key

@@ -4,6 +4,8 @@ import { resetEnv } from "@core/env";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 import { loadScenario } from "../src/core/fixtures";
 import { sweepRetention } from "../src/ops/retention";
+import { destroyOldKeys, forgetKeys, openYearly, sealYearly } from "../src/auth/yearly";
+import { execute, type Caller } from "../src/core/execute";
 import { freshDb } from "./db";
 
 // How long Sila keeps what (OD-73): the e-mails Sila wrote 12 months (PST-005), suggestions 5 years (PST-006); the LEI
@@ -41,5 +43,50 @@ describe("what Sila keeps, and for how long", () => {
 
   it("the LEI records nothing read are gone with their table", async () => {
     expect((await pool.query("select to_regclass('registry_watch') as t")).rows[0].t).toBeNull();
+  });
+});
+
+describe("personal data kept five years, then erased by destroying its year's key (SEC-A013, PST-006)", () => {
+  const yousef: Caller = { kind: "seat", userId: "00000000-0000-0000-0000-000000000000", sessionId: "test", ws: "trade", actor: { org: "gulf", person: "p-yousef" } };
+  const words = { en: "Our margin on this order is eleven percent", ar: "هامشنا في هذا الطلب أحد عشر بالمئة" };
+
+  it("a command's arguments are written sealed under the year's key, and the same command sent again is still answered", async () => {
+    const first = await execute(pool, yousef, "sendMessage", ["sila", words], "retention-1");
+    const row = (await pool.query<{ args: unknown }>("select args from commands where name = 'sendMessage' order by created_at desc limit 1")).rows[0];
+    expect(typeof row.args).toBe("string");
+    expect(String(row.args)).toMatch(/^y1\.\d{4}\./);
+    expect(JSON.stringify(row.args)).not.toContain("eleven percent");
+    expect(JSON.parse((await openYearly(pool, row.args as string))!)).toEqual(["sila", words]);
+    const again = await execute(pool, yousef, "sendMessage", ["sila", words], "retention-1");
+    expect(again).toMatchObject({ replay: true, result: first.result });
+  });
+
+  it("a signature's address and browser are sealed the same way", async () => {
+    const ip = await sealYearly(pool, "203.0.113.7"), ua = await sealYearly(pool, "Mozilla/5.0 (Test)");
+    expect(ip).not.toContain("203.0.113.7");
+    expect(await openYearly(pool, ip)).toBe("203.0.113.7");
+    expect(await openYearly(pool, ua)).toBe("Mozilla/5.0 (Test)");
+  });
+
+  it("past its five years the year's key is destroyed: what it sealed can't be read again", async () => {
+    const year = new Date().getUTCFullYear(), sealed = await sealYearly(pool, "203.0.113.7");
+    // five years on, kept
+    expect(await destroyOldKeys(pool, new Date(Date.UTC(year + 5, 11, 31)))).toEqual([]);
+    expect(await openYearly(pool, sealed)).toBe("203.0.113.7");
+    // in the sixth year after it, destroyed, here and once the keys are read again
+    expect(await destroyOldKeys(pool, new Date(Date.UTC(year + 6, 0, 1)))).toEqual([String(year)]);
+    expect(await openYearly(pool, sealed)).toBeNull();
+    forgetKeys();
+    expect(await openYearly(pool, sealed)).toBeNull();
+    expect((await pool.query("select sealed, destroyed_at from retention_keys where period = $1", [String(year)])).rows[0]).toMatchObject({ sealed: null, destroyed_at: expect.anything() });
+  });
+
+  it("what was written in the clear before the keys is emptied at the same age; a newer row keeps it", async () => {
+    const add = (id: string, years: number) => pool.query("insert into commands (id, name, person, org, args, result, status, created_at) values ($1, 'sendMessage', 'p-yousef', 'gulf', $2, 'null', 'changed', now() - make_interval(years => $3))", [id, JSON.stringify(["sila", words]), years]);
+    await add("old-clear", 6); await add("new-clear", 4);
+    await destroyOldKeys(pool);
+    const rows = Object.fromEntries((await pool.query<{ id: string; args: unknown }>("select id, args from commands where id in ('old-clear', 'new-clear')")).rows.map((r) => [r.id, r.args]));
+    expect(rows["old-clear"]).toBeNull();
+    expect(rows["new-clear"]).toEqual(["sila", words]);
   });
 });

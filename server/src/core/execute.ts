@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { isYearly, openYearly, sealYearly } from "../auth/yearly";
 import type { Pool } from "pg";
 import { COMMANDS, type CommandName, Missing, noteWork, Refused } from "@core/actions";
 import { agencySees, customsSees, isParty, mustRegister, type Actor } from "@core/policy";
@@ -126,7 +127,9 @@ async function answered(pool: Pool, cmdId: string, args: unknown[], strictKey: b
   const seen = await pool.query<{ result: unknown; status: string; args: unknown }>("select result, status, args from commands where id = $1", [cmdId]);
   const row = seen.rows[0];
   if (!row) return undefined;
-  const same = row.status === "refused" ? (row.args as { sha256?: string } | null)?.sha256 === fingerprint(args) : sameArgs(row.args, args);
+  // (what the command carried is sealed under its year's key: OD-73, auth/yearly.ts; gone with the key, it matches nothing)
+  const kept = isYearly(row.args) ? await openYearly(pool, row.args) : row.args;
+  const same = row.status === "refused" ? (row.args as { sha256?: string } | null)?.sha256 === fingerprint(args) : sameArgs(isYearly(row.args) ? (kept === null ? null : JSON.parse(kept as string)) : kept, args);
   if (strictKey && !same) throw new HttpError(422, "key_reused", "That key was used for another change: send this one with a key of its own");
   if (row.status === "refused") { const r = row.result as { code: string; reason: Bi }; throw refusedError(r.code, r.reason); }
   return { result: row.result, changed: row.status === "changed", orgs: [], shipments: [], mails: [], quiet: true, replay: true };
@@ -217,7 +220,7 @@ export async function execute(pool: Pool, caller: Caller, name: CommandName, arg
         await q.query(
           "insert into commands (id, name, user_id, person, org, request, args, result, status, changed, ms) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)",
           [cmdId, name, caller.kind === "system" ? null : caller.userId ?? null, caller.actor.person, caller.actor.org, caller.kind === "link" ? caller.requestId : null,
-            JSON.stringify(args), JSON.stringify(result ?? null), changes.length ? "changed" : "unchanged",
+            JSON.stringify(await sealYearly(q, JSON.stringify(args))), JSON.stringify(result ?? null), changes.length ? "changed" : "unchanged",
             { orgs: written.orgs, shipments: written.shipments, tables, rows: changes.length }, Date.now() - started],
         );
         // the uploads it names are named now, and stay (core/blobs.ts sweepBlobs reads this, never the log: audit ARC-12)

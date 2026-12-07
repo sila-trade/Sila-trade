@@ -19,6 +19,7 @@ import { idpCheck, idpEnd } from "./auth/kc-session";
 import { wakeIdp, wakeUrlOf } from "./auth/oidc";
 import { checkSessionsWith, endSessionsWith, secureSessionCookie } from "./auth/sessions";
 import { noteRefusal } from "./ops/refusals";
+import { useSecrets } from "./auth/yearly";
 import { dcsaFrom, type DcsaCtx } from "./dcsa/pint";
 import { dcsaRoutes } from "./routes/dcsa";
 import { ledgerRoutes } from "./routes/ledger";
@@ -139,6 +140,8 @@ export async function buildApp(config: Config, pool: Pool, bus = new Bus(), dcsa
   // a Sila session lives as long as the Keycloak session it came from (docs/adr/0015)
   // (the session cookie with the __Host- prefix on an https site: audit SEC-A024)
   secureSessionCookie(config.secure);
+  // (the years' keys for the personal data kept for a period, opened with the app's secrets: OD-73)
+  useSecrets(config.APP_SECRET, config.APP_SECRET_PREVIOUS);
   checkSessionsWith(keycloakOn(config) ? idpCheck(pool, config) : null);
   endSessionsWith(keycloakOn(config) ? idpEnd(config) : null);
   // Keycloak's back channel posts a form: only these routes read one, so a form posted anywhere else is still refused

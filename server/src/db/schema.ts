@@ -304,6 +304,17 @@ export const rateLimits = pgTable("rate_limits", {
 
 // ------------------------------------------------------------------ the command log and the outbox
 
+/**
+ * One key a year for the personal data kept for a period (auth/yearly.ts; OD-73): sealed with the app's secret, and
+ * destroyed (emptied, the row kept saying when) once the year is past its period.
+ */
+export const retentionKeys = pgTable("retention_keys", {
+  period: text("period").primaryKey(),
+  sealed: text("sealed"),
+  createdAt: created(),
+  destroyedAt: ts("destroyed_at"),
+});
+
 export const commands = pgTable("commands", {
   /** `<user or link>:<idempotency key>` */
   id: text("id").primaryKey(),

@@ -1,4 +1,5 @@
 import { typedDigits } from "@core/paper-number";
+import { sealYearly } from "./yearly";
 import { createHash, createHmac, randomBytes, randomInt, randomUUID } from "node:crypto";
 import type { Pool } from "pg";
 import { langOfCountry } from "@core/countries";
@@ -98,7 +99,9 @@ export async function beginSigning(pool: Pool, config: Config, w: Who, s: Statem
   const code = bank ? String(randomInt(0, 1_000_000)).padStart(6, "0") : null;
   await pool.query("insert into signatures (id, user_id, session_id, request, person, org, title, fields, digest, nonce, state, evidence, ip, user_agent, created_at, act, act_digest) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 'pending', $11, $12, $13, $14, $15, $16)",
     [id, signer.userId, signer.sessionId, signer.request, signer.person, signer.org, s.title, JSON.stringify(s.fields), digest, nonce,
-      bank && code ? { code: codeHash(config, id, code), to: bank.email, tries: 0 } satisfies Pending : null, meta.ip, meta.userAgent?.slice(0, 300) ?? null, at, act.name, actDigest(act, signer.org)]);
+      bank && code ? { code: codeHash(config, id, code), to: bank.email, tries: 0 } satisfies Pending : null,
+      // (the address and browser it was made from: personal data, sealed under the year's key, OD-73)
+      meta.ip ? await sealYearly(pool, meta.ip) : null, meta.userAgent ? await sealYearly(pool, meta.userAgent.slice(0, 300)) : null, at, act.name, actDigest(act, signer.org)]);
   if (sat) {
     await pool.query("update signatures set state = 'signed', method = 'code', signed_at = now(), evidence = $2 where id = $1 and state = 'pending'",
       [id, { name: sat.evidence.name, mailbox: sat.evidence.mailbox, codeOf: sat.id }]);
