@@ -748,6 +748,11 @@ describe("a route by sea and on by truck under one multimodal bill says both (D7
     const s = file(id);
     const x = { id, importer: s.importer, exporter: s.exporter, goods: { en: "Chairs", ar: "كراسي" }, mode: s.mode, multimodal: true as const, post: s.post, origin: s.origin };
     expect(askedBriefWords(st, x).route.en).toBe("Sea and land from China to Salmi border");
+    // a place that names its country already: the country once, and the Arabic comma in Arabic (audit SCR-006)
+    delete file(id).multimodal;
+    file(id).origin.place = { en: "Ningbo-Zhoushan, China", ar: "نينغبو-تشوشان، الصين" };
+    expect(orderAnswerWords(st, file(id)).route.en).toBe("Land from Ningbo-Zhoushan, China to Salmi border");
+    expect(orderAnswerWords(st, file(id)).route.ar).not.toMatch(/الصين[,،] الصين|,/);
   });
 });
 

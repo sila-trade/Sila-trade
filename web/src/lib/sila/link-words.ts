@@ -223,7 +223,9 @@ export function declinedWords(st: Pick<State, "orgs">, s: Shipment, as: "forward
 /** The supplier's answer to the order (party-screen.tsx OrderAnswer): goods shipped before the file opened (only a
  * supplier named wrongly declines), the order to read, a Murabaha purchase through the buyer's bank, the route. */
 export function orderAnswerWords(st: Pick<State, "orgs">, s: Shipment) {
-  const from = (l: "en" | "ar") => listIn([s.origin.place ? s.origin.place[l] : "", COUNTRY[s.origin.from ?? s.origin.country] ? COUNTRY[s.origin.from ?? s.origin.country][l] : ""].filter(Boolean), "en", { and: false });
+  // (the place, and its country where the place doesn't already end in it; listed in the reader's language: audit SCR-006)
+  const from = (l: "en" | "ar") => { const place = s.origin.place ? s.origin.place[l] : "", c = COUNTRY[s.origin.from ?? s.origin.country]?.[l] ?? "";
+    return listIn([place, place.trim().endsWith(c) ? "" : c].filter(Boolean), l, { and: false }); };
   const made = (l: "en" | "ar") => (s.origin.from && s.origin.from !== s.origin.country && COUNTRY[s.origin.country] ? COUNTRY[s.origin.country][l] : "");
   const post = (l: "en" | "ar") => (POSTS[s.post] ? POSTS[s.post].name[l] : s.post);
   return {

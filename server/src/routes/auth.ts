@@ -188,6 +188,9 @@ export function authRoutes(app: FastifyInstance, pool: Pool, config: Config, bus
 
   route("GET", "/api/auth/me", async (req) => {
     const s = await readSession(pool, req.cookies[COOKIE]);
+    // (asked quietly, by a page anyone may read: signed out is an answer, not an error in the browser's console; audit
+    // OD-90, FIND-73)
+    if (!s && (req.query as { quiet?: string } | undefined)?.quiet === "1") return { signedOut: true };
     if (!s) throw new HttpError(401, "signed_out");
     const u = await userById(s.userId);
     const seats = await seatsOf(u.id);

@@ -22,3 +22,12 @@ export function chooseZone(z: string | null) {
 export function allZones(): string[] {
   try { return (Intl as unknown as { supportedValuesOf?: (k: string) => string[] }).supportedValuesOf?.("timeZone") ?? []; } catch { return []; }
 }
+/** A zone as its reader names it: the zone's own name in the reader's language (the browser's, Intl), and its city as
+ * the zone's identifier gives it in English only (audit SCR-012: 891 Latin words on the Arabic account page). */
+export function zoneLabel(z: string, lang: "en" | "ar"): string {
+  const city = z.split("/").pop()!.replace(/_/g, " ");
+  try {
+    const name = new Intl.DateTimeFormat(lang, { timeZone: z, timeZoneName: "longGeneric" }).formatToParts(new Date()).find((p) => p.type === "timeZoneName")?.value;
+    return lang === "ar" ? name ?? city : name && name !== z ? `${city} · ${name}` : city;
+  } catch { return city; }
+}

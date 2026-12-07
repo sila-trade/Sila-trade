@@ -4,7 +4,8 @@
 @theme {
   --font-sans: "Inter Variable", "IBM Plex Sans Arabic", ui-sans-serif, system-ui, sans-serif;
   --font-arabic: "IBM Plex Sans Arabic", "Inter Variable", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "JetBrains Mono Variable", ui-monospace, SFMono-Regular, Menlo, monospace;
+  /* (references, numbers and fingerprints in the one sans family, its figures tabular: CLAUDE.md design, audit OD-64) */
+  --font-mono: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
 
   /* palette */
   --color-navy-950: #030a15;
@@ -260,7 +261,8 @@ html[lang="ar"] main p {
   text-align: right;
 }
 .font-mono {
-  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums slashed-zero;
+  letter-spacing: 0;
 }
 .nowrap {
   white-space: nowrap;

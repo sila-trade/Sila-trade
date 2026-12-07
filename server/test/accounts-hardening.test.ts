@@ -134,6 +134,10 @@ describe("sessions", () => {
     await pool.query("update sessions set kc_refresh = $1", [seal("another-secret-entirely-xxxxxxxxxxxxxxx", "kc-refresh", "t")]);
     expect((await b.call("POST", "/api/auth/logout")).statusCode).toBe(200);
     expect((await b.call("GET", "/api/auth/me")).statusCode).toBe(401);
+    // (asked quietly, as a page anyone may read asks: signed out is an answer, not a 401; audit OD-90)
+    const quiet = await b.call("GET", "/api/auth/me?quiet=1");
+    expect(quiet.statusCode).toBe(200);
+    expect(quiet.json()).toEqual({ signedOut: true });
   });
 });
 

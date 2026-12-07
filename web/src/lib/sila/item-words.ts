@@ -56,7 +56,9 @@ export function laterWords(it: ChecklistItem, s: Shipment, st: Pick<State, "orgs
  * Not for now: it can't be sent yet (isLater), or it isn't asked yet, held until the credit is in or the seller confirms
  * the payment reached it. Either way it is neither due nor reminded.
  */
-export const notYet = (st: Pick<State, "orgs" | "docs">, s: Shipment, it: ChecklistItem, now: number) => isLater(it, s, now) || (isOpen(it) && (heldBack(st, s, it) || heldForOrder(s, it)));
+// (a document already in, back for correction or waiting to be confirmed, is never "not due yet": it is what to look at
+// now; audit SCR-007, customs read a flagged invoice under "Later")
+export const notYet = (st: Pick<State, "orgs" | "docs">, s: Shipment, it: ChecklistItem, now: number) => !docIn(it) && (isLater(it, s, now) || (isOpen(it) && (heldBack(st, s, it) || heldForOrder(s, it))));
 
 /**
  * Beside a document its party may send now all the same: when it is usually sent (its date, or what comes first), or

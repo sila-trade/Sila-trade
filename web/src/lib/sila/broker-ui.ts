@@ -202,7 +202,8 @@ export const BROKER_DESK_UI = {
   clientsAppearHereWhenThey: b("Clients appear here when they appoint you.", "يظهر العملاء هنا عندما يفوّضونكم."),
   collecting: b("collecting", "قيد جمع المستندات"),
   companyName: b("Company name", "اسم الشركة"),
-  declared: b("declared", "قيد التخليص"),
+  // (the stage by the badge's own name: approved, filed in the customs system after; audit SCR-005)
+  declared: b("approved", "معتمدة"),
   desk: b("Desk", "المكتب"),
   done: b("Done", "تم"),
   due: b("Due", "المستحق"),

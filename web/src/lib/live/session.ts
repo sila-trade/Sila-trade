@@ -31,8 +31,9 @@ export const subscribeMe = (f: () => void) => { subs.add(f); return () => { subs
 export const currentMe = () => me;
 
 export function refreshMe(): Promise<void> {
-  loading = api<Me>("GET", "/api/auth/me")
-    .then((m) => { me = m; setCsrf(m.csrf); })
+  // (asked quietly: signed out comes back as an answer, never a 401 in the console of a page anyone may read; OD-90)
+  loading = api<Me | { signedOut: true }>("GET", "/api/auth/me?quiet=1")
+    .then((m) => { if ("signedOut" in m) { me = null; return; } me = m; setCsrf(m.csrf); })
     .catch((e) => { if (e instanceof ApiError && e.status === 401) me = null; else throw e; })
     .finally(() => { loading = null; emit(); });
   return loading;

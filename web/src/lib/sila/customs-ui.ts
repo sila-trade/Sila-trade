@@ -45,7 +45,8 @@ export const BRIEF_UI = {
   byTheWeekSent: b("By the week sent", "حسب أسبوع الإرسال"),
   collecting: b("Collecting", "جمع المستندات"),
   currentFilesByStage: b("Current files by stage", "الملفات الحالية حسب المرحلة"),
-  declared: b("Declared", "مقدّم"),
+  // (the stage by the badge's own name: audit SCR-005)
+  declared: b("Declaration approved", "اعتُمد البيان"),
   dutyAtStake: b("Duty at stake", "الرسوم المعرّضة للخطر"),
   filesCarryingEachSignal: b("Files carrying each signal", "الملفات التي تحمل كل مؤشر"),
   filesSentIn: b("Files sent in", "الملفات المرسلة"),
