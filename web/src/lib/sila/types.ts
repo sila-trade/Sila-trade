@@ -403,6 +403,9 @@ export type Doc = {
   /** (a transfer confirmation names the account it paid in `payAccount`) */
   /** an insurance certificate or policy: the premium paid for the cover (in `currency`), which customs adds to the value */
   premium?: number;
+  /** an insurance certificate or policy: the Institute Cargo Clauses it covers on, (A) the widest, or other cover
+   * (Incoterms 2020 CIF A5, CIP A5; UCP 600 Art. 28(g); OD-49) */
+  clauses?: "A" | "B" | "C" | "other";
   /** an insurance certificate or policy: the day its cover takes effect, where it states one apart from its own date
    * (dated after shipment, it must show cover effective by the shipment: UCP 600 Art. 28(e)) */
   effective?: string;

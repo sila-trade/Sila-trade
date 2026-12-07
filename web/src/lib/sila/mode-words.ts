@@ -97,6 +97,8 @@ export const forwarderArrangesWords = (m?: Mode): Bi => m === "land"
 export const BORDER_OF_ENTRY = b("Border post of entry", "منفذ الوصول");
 
 export const VESSEL_VOYAGE = b("Vessel and voyage", "السفينة والرحلة");
+/** An air waybill's date of shipment where it isn't its issue date: the flight notation's (UCP 600 Art. 23(a)(iii)). */
+export const ACTUAL_FLIGHT_DATE = b("Actual flight date, if not the issue date", "تاريخ الرحلة الفعلي، إن لم يكن تاريخ الإصدار");
 
 /** The declaration sheet's line for what carries the goods: the vessel and its voyage, the flight or the truck's plate. */
 export const sheetCraftField = (m?: Mode): Bi => m === "sea" || !m ? b("Vessel · voyage", "السفينة · الرحلة") : craftField(m);

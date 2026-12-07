@@ -104,6 +104,12 @@ export const ENTRY_UI = {
   // (an uploaded bill's own statements: audit DCT-03)
   shippedOrReceived: b("Shipped on board or received for shipment", "مشحونة على متن السفينة أم مستلمة برسم الشحن"),
   shippedOnBoard: b("Shipped on board", "مشحونة على متن السفينة"),
+  takenOverIfNotIssue: b("Goods taken over on, if not the issue date", "تاريخ استلام البضاعة، إن لم يكن تاريخ الإصدار"),
+  instituteCargoClauses: b("Institute Cargo Clauses", "شروط معهد البضائع (Institute Cargo Clauses)"),
+  clausesA: b("(A), all risks", "(A)، جميع الأخطار"),
+  clausesB: b("(B)", "(B)"),
+  clausesC: b("(C)", "(C)"),
+  clausesOther: b("Other cover", "تغطية أخرى"),
   receivedForShipment: b("Received for shipment", "مستلمة برسم الشحن"),
   onBoardNotationDated: b("On-board notation dated", "تاريخ تأشيرة الشحن على متن السفينة"),
   toOrderOrStraight: b("To order or straight", "لأمر أم باسم المرسل إليه"),

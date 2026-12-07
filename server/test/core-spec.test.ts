@@ -127,7 +127,11 @@ describe("every check Sila runs on the documents", () => {
     // the checks the engine makes (an origin claim's own proofs aside: they cite their agreement's articles themselves)
     const src = fs.readFileSync(new URL("../../web/src/lib/sila/engine.ts", import.meta.url), "utf8");
     const proofs = new Set(["form", "issued", "producer", "maker", "zone"]);
-    const keys = [...new Set([...src.matchAll(/key: "([a-z][a-z0-9-]*)"/g)].map((m) => m[1]))].filter((k) => !proofs.has(k));
+    // (written as a literal, or by its name in the CHECK constant: audit DOC-003)
+    const named = Object.fromEntries([...(/export const CHECK = \{([^}]*)\}/.exec(src)?.[1] ?? "").matchAll(/(\w+): "([a-z][a-z0-9-]*)"/g)].map((m) => [m[1], m[2]]));
+    const keys = [...new Set([...[...src.matchAll(/key: "([a-z][a-z0-9-]*)"/g)].map((m) => m[1]), ...[...src.matchAll(/key: CHECK\.(\w+)/g)].map((m) => named[m[1]]).filter(Boolean)])].filter((k) => !proofs.has(k));
+    // (and no rule for a check that no longer runs)
+    expect(Object.keys(CHECK_LAW).filter((k) => !keys.includes(k) && !proofs.has(k) && !src.includes(`"${k}"`))).toEqual([]);
     expect(keys.length).toBeGreaterThan(20);
     expect(keys.filter((k) => !CHECK_LAW[k] || (!CHECK_LAW[k].cite.length && !CHECK_LAW[k].practice))).toEqual([]);
     for (const [k, x] of Object.entries(CHECK_LAW)) expect(/[\u0600-\u06FF]/.test(x.rule.ar), `${k} in Arabic`).toBe(true);

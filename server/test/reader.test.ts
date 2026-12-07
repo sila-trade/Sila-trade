@@ -66,7 +66,7 @@ describe("what a reader reads", () => {
     expect(Object.keys(t.input_schema.properties)).toContain("producerName");
     expect(Object.keys(t.input_schema.properties)).not.toContain("issuingBody");
     // an insurance certificate: its charges, and the voyage it covers and the day its cover takes effect
-    expect(Object.keys(toolFor("INSCERT")!.input_schema.properties)).toEqual(["number", "date", "issuingBody", "currency", "total", "premium", "pol", "pod", "effective"]);
+    expect(Object.keys(toolFor("INSCERT")!.input_schema.properties)).toEqual(["number", "date", "issuingBody", "currency", "total", "premium", "clauses", "pol", "pod", "effective"]);
     expect(toolFor("NOTE")).toBeNull();
   });
   it("is compared field by field with what the sender stated, and marks what to check", () => {

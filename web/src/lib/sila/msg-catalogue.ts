@@ -162,6 +162,9 @@ export const MESSAGES = {
     p: { doc: "doc", ran: "key", until: "date" },
     note: "A certificate, by its name and number, that runs out before the goods arrive: `ran` yes when its day has passed.",
   },
+  "engine.clauses.below": { en: "{doc} covers on Institute Cargo Clauses ({has}); under {rule} the seller insures on at least clauses ({min})", ar: "{doc} {doc, select, f {تغطي} other {يغطي}} وفق شروط معهد البضائع ({has})، ووفق {rule} يؤمّن البائع على الشروط ({min}) على الأقل", p: { doc: "doc", has: "code", rule: "code", min: "code" } },
+  "engine.clauses.other": { en: "{doc} states other cover than the Institute Cargo Clauses; under {rule} the seller insures on at least clauses ({min})", ar: "{doc} {doc, select, f {تذكر} other {يذكر}} تغطية غير شروط معهد البضائع، ووفق {rule} يؤمّن البائع على الشروط ({min}) على الأقل", p: { doc: "doc", rule: "code", min: "code" } },
+  "engine.clauses.meets": { en: "{doc} covers on Institute Cargo Clauses ({has})", ar: "{doc} {doc, select, f {تغطي} other {يغطي}} وفق شروط معهد البضائع ({has})", p: { doc: "doc", has: "code" } },
   "check.validity.one": {
     en: "{doc} valid to {until}", ar: "{doc} {doc, select, f {سارية} other {ساري}} حتى {until}", p: { doc: "doc", until: "date" },
     note: "Named as the file names the document (an agency's approval by its own row, M55); the Arabic agrees with the name (a document's value chooses f when its name is feminine).",

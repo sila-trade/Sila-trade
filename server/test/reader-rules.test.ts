@@ -1772,6 +1772,24 @@ describe("the reader's numbers and dates", () => {
     expect(r.total?.value).toBe(1250.375);
   });
 
+  it("an insurance certificate's Institute Cargo Clauses, where it prints them (OD-49)", () => {
+    expect(readRows("charges", ocr([[30, 40, "Conditions: Institute Cargo Clauses (A) and Institute War Clauses (Cargo)"]])).clauses?.value).toBe("A");
+    expect(readRows("charges", ocr([[30, 40, "Covering ICC (C) from warehouse to warehouse"]])).clauses?.value).toBe("C");
+    const all = readRows("charges", ocr([[30, 40, "Covering all risks, warehouse to warehouse"]])).clauses;
+    expect([all?.value, (all?.confidence ?? 1) < 0.9]).toEqual(["A", true]);
+  });
+
+  it("a transport document's date of shipment where it isn't its issue date (DOC-005)", async () => {
+    const bl = await pdf([...row(100, [[48, "Bill of lading no."], [250, "Date of issue"]]), ...row(114, [[48, "COSU6283377410"], [250, "2026-10-01"]]),
+      { x: 48, y: 160, s: "RECEIVED FOR SHIPMENT in apparent good order and condition", size: 9 }, { x: 48, y: 180, s: "Shipped on board date: 2026-10-04", size: 9 }]);
+    const { reading: r } = await readWithRules("BL", bl);
+    expect([r.boarding?.value, r.onBoard?.value]).toEqual(["received", "2026-10-04"]);
+    expect(r.onBoard!.confidence).toBeLessThan(0.9);
+    const awb = await pdf([...row(100, [[48, "Air waybill no."], [250, "Executed on"]]), ...row(114, [[48, "176-12345675"], [250, "2026-10-01"]]),
+      { x: 48, y: 160, s: "Actual flight date: 03 Oct 2026", size: 9 }]);
+    expect((await readWithRules("AWB", awb)).reading.onBoard?.value).toBe("2026-10-03");
+  });
+
   it("a goods line read without its unit is left for the sender", () => {
     const { entered, doubt } = prefill({ lines: [{ desc: { value: "Steel shelving", confidence: 1, way: "table" }, qty: { value: 25000, confidence: 1, way: "table" } }] } as unknown as Parameters<typeof prefill>[0], 0.9);
     expect((entered.lines as { unit: string }[])[0].unit).toBe("");

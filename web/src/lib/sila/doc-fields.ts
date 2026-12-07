@@ -7,7 +7,7 @@ import { ENTRY_UI, originIssuerLabel } from "./entry-ui";
 import { formSeller, namesProducerWords, payBankLabels, presentationDaysWords } from "./entry-words";
 import { afterImportField } from "./goods-words";
 import { BILL_UI } from "./bill-ui";
-import { BORDER_OF_ENTRY, craftField, orderIssuerField, orderReleasesField, SEA_BILL_FIELDS } from "./mode-words";
+import { ACTUAL_FLIGHT_DATE, BORDER_OF_ENTRY, craftField, orderIssuerField, orderReleasesField, SEA_BILL_FIELDS } from "./mode-words";
 import type { DocType, Mode, Payment, Shipment, State } from "./types";
 import { throughBanks } from "./types";
 
@@ -160,9 +160,12 @@ export function docFields(type: DocType): Row[] {
     // on-board notation (its date is the date of shipment, UCP 600 Art. 20(a)(ii)), and a bill of title made out to
     // order or straight (ISBP 821 E5, E6), which a credit or a collection turns on. An eBL states these in its own record.
     if (SEA.includes(type) && type !== "EBL") add(
-      { key: "boarding", widget: "choice", label: ui(ENTRY_UI.shippedOrReceived), unpicked: ENTRY_UI.notStated, put: (v) => ({ boarding: (v || undefined) as Entered["boarding"] }),
-        options: () => [{ value: "shipped", label: ENTRY_UI.shippedOnBoard }, { value: "received", label: ENTRY_UI.receivedForShipment }] },
-      day("onBoard", ui(ENTRY_UI.onBoardNotationDated), { read: undefined, start: () => "",
+      // (said on a bill a credit or a collection goes with: its date of shipment turns on it, UCP 600 Art. 20(a)(ii);
+      // audit DOC-005)
+      { key: "boarding", widget: "choice", label: ui(ENTRY_UI.shippedOrReceived), unpicked: ENTRY_UI.notStated, read: "boarding", put: (v) => ({ boarding: (v || undefined) as Entered["boarding"] }),
+        options: () => [{ value: "shipped", label: ENTRY_UI.shippedOnBoard }, { value: "received", label: ENTRY_UI.receivedForShipment }],
+        need: (c) => (throughBanks({ payment: c.payment ?? c.s?.payment }) ? b("Say whether the bill is shipped on board or received for shipment.", "حدّدوا هل سند الشحن مشحون على متن السفينة أم مستلم برسم الشحن.") : undefined) },
+      day("onBoard", ui(ENTRY_UI.onBoardNotationDated), { start: () => "",
         need: (c) => (c.value.boarding === "received" ? b("A bill received for shipment is shipped on the day of its on-board notation: enter that date.", "سند الشحن المستلم برسم الشحن يُشحن في يوم تأشيرة الشحن على متن السفينة: أدخلوا ذلك التاريخ.") : undefined) }));
     if (TITLE_BILLS.includes(type) && type !== "EBL") add(
       { key: "madeOut", widget: "choice", label: ui(ENTRY_UI.toOrderOrStraight), unpicked: ENTRY_UI.notStated, put: (v) => ({ madeOut: (v || undefined) as Entered["madeOut"] }),
@@ -171,6 +174,10 @@ export function docFields(type: DocType): Row[] {
     add({ key: "freight", widget: "choice", label: ui(ENTRY_UI.freightAsStated), unpicked: ENTRY_UI.notStated, put: (v) => ({ freight: (v || undefined) as Entered["freight"] }),
       options: () => [{ value: "prepaid", label: ENTRY_UI.freightPrepaid }, { value: "collect", label: ENTRY_UI.freightCollect }] });
     if (AIR.includes(type)) add(text("flight", () => craftField("air"), { ltr: true, start: () => "" }));
+    // the date of shipment where it isn't the issue date: an air waybill's actual flight date (UCP 600 Art. 23(a)(iii)),
+    // a road or rail note's date the goods were taken over (Art. 24(a)(ii)); audit DOC-005
+    if (AIR.includes(type)) add(day("onBoard", ui(ACTUAL_FLIGHT_DATE), { start: () => "" }));
+    if (ROAD.includes(type)) add(day("onBoard", ui(ENTRY_UI.takenOverIfNotIssue), { start: () => "" }));
     if (ROAD.includes(type)) add(text("plate", ui(ENTRY_UI.truckPlate), { ltr: true, start: () => "" }));
     // the particulars the manifest carries (Common Customs Law Art. 30(b): packages, gross weight, port of loading; audit
     // DCT-04), required as the date is
@@ -250,6 +257,9 @@ export function docFields(type: DocType): Row[] {
       num("total", ui(type === "FREIGHT" ? ENTRY_UI.freightToKuwait : ENTRY_UI.sumInsured), type === "FREIGHT" ? { need: amountNeed, empty: positive } : {}));
     // (the voyage the insurance covers, and the day its cover takes effect: UCP 600 Art. 28(e), (f)(iii))
     if (type !== "FREIGHT") add(num("premium", ui(ENTRY_UI.premiumPaidIfItStates)),
+      // (the risks covered, which CIF and CIP set a minimum for: Incoterms 2020 A5; OD-49)
+      { key: "clauses", widget: "choice", label: ui(ENTRY_UI.instituteCargoClauses), unpicked: ENTRY_UI.notStated, read: "clauses", put: (v) => ({ clauses: (v || undefined) as Entered["clauses"] }),
+        options: () => [{ value: "A", label: ENTRY_UI.clausesA }, { value: "B", label: ENTRY_UI.clausesB }, { value: "C", label: ENTRY_UI.clausesC }, { value: "other", label: ENTRY_UI.clausesOther }] },
       { key: "pol", widget: "port", label: ui(ENTRY_UI.voyageFrom), read: "pol" },
       { key: "pod", widget: "port", label: ui(ENTRY_UI.voyageTo), read: "pod", home: true },
       day("effective", ui(ENTRY_UI.coverEffectiveFromIfIt)));

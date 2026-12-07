@@ -64,7 +64,7 @@ const enteredFields = {
   inspectedAt: iso.optional(), ter: z.object({ number: text(L.terNumber), tested: iso, cb: z.boolean().optional() }).strict().optional(), gcc: text(M.gcc).optional(), basis: z.enum(["ce", "lab", "mra"]).optional(),
   pol: text(M.pol).optional(), pod: text(M.pod).optional(), polCode: locode.optional(), podCode: locode.optional(),
   // (an uploaded bill's own statements: shipped or received, its on-board notation, to order or straight, its freight)
-  onBoard: iso.optional(), boarding: z.enum(["shipped", "received"]).optional(), madeOut: z.enum(["to_order", "straight"]).optional(), freight: z.enum(["prepaid", "collect"]).optional(),
+  onBoard: iso.optional(), boarding: z.enum(["shipped", "received"]).optional(), clauses: z.enum(["A", "B", "C", "other"]).optional(), madeOut: z.enum(["to_order", "straight"]).optional(), freight: z.enum(["prepaid", "collect"]).optional(),
   // (a delivery order: the transport document it releases the goods under)
   releases: text(M.number).optional(),
   // (a house air waybill: the master air waybill it travels under)

@@ -1,5 +1,7 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
+import { searchTariff } from "@core/tariff";
+import { FORM } from "./form";
 import { billDraftOpen } from "@core/bills";
 import { cooLines, docOf, proformaCheck, recheck, samePlace } from "@core/engine";
 import { resetEnv, setEnv } from "@core/env";
@@ -83,6 +85,54 @@ describe("the checks, as their rules say", () => {
     expect(prepared.checks?.find((c) => c.key === "licence")?.state).toBe("fail");
     COMMANDS.renewPaper(st, { org: "dhow", person: "p-saud" }, "IL", { name: "il.pdf", size: 1000 }, { number: "IL-2026-097311", date: "2026-09-29", validUntil: "2027-09-30" });
     expect(prepared.checks?.find((c) => c.key === "licence")?.state ?? "pass").not.toBe("fail");
+  });
+
+  it("a halal certificate dated after the goods shipped goes back to its sender, on the file (DOC-006)", () => {
+    // frozen lamb from Australia, the halal certificate sent by the seller
+    const code = searchTariff("020442").map((l) => l.code).find((c) => c.length === 12)!;
+    const id = COMMANDS.createShipment(st, { org: "gulf", person: "p-fatima" }, { mode: "sea", country: "AU", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "CIF Shuwaikh",
+      codes: [code], share: true, payment: "open", billKind: "swb" }) as string;
+    const s = file(id);
+    s.etd = "2026-09-20";
+    const item = s.checklist.find((i) => i.type === "HALAL")!;
+    expect(item, "a halal certificate asked").toBeDefined();
+    FORM.submitDocument(st, { org: "ningbo", person: "p-chen" }, id, item.key, { name: "halal.pdf", size: 1000 }, "link", undefined, { number: "HAL-AU-26-0091", date: "2026-09-15" });
+    const halal = docOf(st, s, "HALAL")!;
+    recheck(st, s);
+    expect(s.checks?.find((c) => c.key === "halal-dates")?.state).toBe("pass");
+    halal.date = new Date(Date.parse(s.etd!) + 3 * 864e5).toISOString().slice(0, 10);
+    recheck(st, s);
+    expect(s.checks?.find((c) => c.key === "halal-dates")).toMatchObject({ state: "fail", detail: { en: expect.stringMatching(/after the goods shipped/) } });
+    expect(s.checklist.find((i) => i.type === "HALAL")?.state).toBe("needs_correction");
+  });
+
+  it("insurance below the clauses the terms of sale set is flagged, never sent back (DOC-004, OD-49)", () => {
+    const id = COMMANDS.createShipment(st, { org: "gulf", person: "p-fatima" }, { mode: "sea", country: "CN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "CIP Shuwaikh",
+      codes: ["940542000000"], share: true, payment: "open", billKind: "swb" }) as string;
+    const s = file(id), item = s.checklist.find((i) => i.type === "INSCERT" || i.type === "INSPOL")!;
+    expect(item, "the insurance asked under CIP").toBeDefined();
+    const send = (clauses: "A" | "C") => FORM.submitDocument(st, { org: "ningbo", person: "p-chen" }, id, item.key, { name: `ins-${clauses}.pdf`, size: 1000 }, "link", undefined,
+      { number: `INS-26-${clauses}`, date: "2026-09-28", currency: "USD", total: 1100, clauses });
+    send("C");
+    expect(s.checks?.find((c) => c.key === "insurance-clauses")).toMatchObject({ state: "warn", detail: { en: expect.stringMatching(/\(C\); under CIP the seller insures on at least clauses \(A\)/) } });
+    expect(s.checklist.find((i) => i.key === item.key)?.state).not.toBe("needs_correction");
+    send("A");
+    expect(s.checks?.find((c) => c.key === "insurance-clauses")?.state).toBe("pass");
+  });
+
+  it("a bill received for shipment is shipped on its on-board notation's day, which the credit's latest shipment is read against (DOC-005)", () => {
+    const s = st.shipments.find((x) => x.payment === "lc" && !x.cancelled && docOf(st, x, "LC")?.latestShipment && (docOf(st, x, "BL") ?? docOf(st, x, "EBL")))!;
+    const lc = docOf(st, s, "LC")!, tr = (docOf(st, s, "BL") ?? docOf(st, s, "EBL"))!;
+    tr.date = lc.latestShipment!;
+    delete tr.onBoard;
+    recheck(st, s);
+    const before = s.checks?.find((c) => c.key === "credit")?.detail.en ?? "";
+    tr.boarding = "received";
+    tr.onBoard = new Date(Date.parse(lc.latestShipment!) + 3 * 864e5).toISOString().slice(0, 10);
+    recheck(st, s);
+    const after = s.checks?.find((c) => c.key === "credit");
+    expect(after?.state).not.toBe("pass");
+    expect(after?.detail.en).not.toBe(before);
   });
 
   it("a bill can't be on board after its own arrival day (CR12-008)", () => {

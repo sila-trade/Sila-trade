@@ -11,7 +11,7 @@ import { creditCallsOnFile } from "@core/bank";
 import { clock, fabricating } from "@core/env";
 import { DATED } from "@core/doc-fields";
 import { kwDay } from "../../web/src/lib/format";
-import { AIR, badCode, bareLine, kindOf, STATES_AMOUNT, TRANSPORT, weighsOnly } from "@core/entry-rules";
+import { AIR, badCode, bareLine, kindOf, SEA as SEA_TYPES, STATES_AMOUNT, TRANSPORT, weighsOnly } from "@core/entry-rules";
 import { POSTS } from "@core/catalog";
 import type { Actor } from "@core/policy";
 import type { DocType, Line, Shipment, State } from "@core/types";
@@ -117,6 +117,8 @@ export function formFilled(st: State, s: Shipment, _a: Actor, type: DocType, par
   if (type === "DO" && !e.releases?.trim()) e.releases = [...s.docs].reverse().map((d) => st.docs[d]).find((d) => d && TRANSPORT.includes(d.type))?.number || `BL-${s.id.slice(-4)}`;
   // (a bill of title under a credit or a collection says whether it is made out to order: to order, as those usually ask)
   if ((type === "BL" || type === "FBL") && throughBanks(s) && !e.madeOut) e.madeOut = "to_order";
+  // (and whether it is shipped on board or received for shipment: shipped, as most bills a bank takes are)
+  if (SEA_TYPES.includes(type) && type !== "EBL" && throughBanks(s) && !e.boarding) e.boarding = "shipped";
   // places are picked from the list: the file's own port of loading, and Kuwait's port or airport
   if ((TRANSPORT.includes(type) || type === "INSCERT" || type === "INSPOL") && e.pol?.trim() && !e.polCode) e.polCode = s.origin.locode ?? "CNNGB";
   if ((type === "INSCERT" || type === "INSPOL") && e.pod?.trim() && !e.podCode) e.podCode = POSTS[s.post]?.locode ?? (AIR.includes(type) ? "KWKWI" : "KWSWK");

@@ -1810,6 +1810,39 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
         docs: [...(out.length ? out : certs), ...undated].map((d) => d.id) });
     }
   }
+  // 5b'. the insurance's risks against what the terms of sale set (Incoterms 2020 A5): under CIF the seller insures on
+  //     at least Institute Cargo Clauses (C), under CIP (A); flagged for the buyer, never sent back, as the cover is
+  //     theirs to agree (OD-49, audit DOC-004)
+  {
+    const ins = docOf(st, s, "INSCERT") ?? docOf(st, s, "INSPOL"), rule = incotermOf(s.incoterm).rule;
+    const min = rule === "CIP" ? "A" : rule === "CIF" ? "C" : undefined;
+    if (ins?.clauses && min) {
+      const rank = { A: 3, B: 2, C: 1, other: 0 } as const, below = rank[ins.clauses] < rank[min];
+      const doc = { doc: ins.id, short: true as const, numbered: true as const };
+      checks.push({ key: "insurance-clauses", label: b("Insurance covers what the terms of sale ask", "التأمين يغطي ما تطلبه شروط البيع"), state: below ? "warn" : "pass",
+        detail: renderBi(ins.clauses === "other" ? msg("engine.clauses.other", { doc, rule: { code: rule }, min: { code: min } })
+          : below ? msg("engine.clauses.below", { doc, has: { code: ins.clauses }, rule: { code: rule }, min: { code: min } }) : msg("engine.clauses.meets", { doc, has: { code: ins.clauses } }), { st, s }),
+        docs: [ins.id] });
+    }
+  }
+  // 5c'. the halal certificate's dates, on the file as on the desk (PAFN Resolution 6/2023 Arts. 23, 26, 54(5)-(6)):
+  //     issued by the day the goods left, and for meat, after it was produced; one dated wrong is a ground for seizure
+  //     at the border, so it goes back to its sender now (audit DOC-006)
+  {
+    const halal = docOf(st, s, "HALAL"), left = s.etd ?? tr?.date;
+    if (halal?.date) {
+      const goods = goodsLines(st, s), answers = batched.lines.length ? linesAnswering(batched.lines, goods) : [];
+      const meat = batched.lines.filter((l, i) => { const g = answers[i] !== undefined ? goods[answers[i]!] : undefined; const hs = g?.hs || l.hs; return !!hs && onList(MEAT_HS, hs); });
+      const first = meat.map((l) => l.produced).filter((x): x is string => !!x).sort()[0];
+      const late = !!left && kwDay(halal.date) > kwDay(left), early = !!first && kwDay(halal.date) < kwDay(first);
+      checks.push({ key: "halal-dates", label: meat.length ? b("Halal slaughter certificate issued after production and by shipping", "شهادة الذبح الحلال صادرة بعد الإنتاج وبحلول الشحن") : b("Halal certificate issued before shipping", "شهادة الحلال صادرة قبل الشحن"),
+        state: late || early ? "fail" : "pass",
+        detail: late ? renderBi(msg("agencyRules.issuedAfterShipped", { at: { date: halal.date }, etd: { date: left! } }))
+          : early ? renderBi(msg("agencyRules.issuedBeforeMeat", { at: { date: halal.date }, made: { date: first! } }))
+          : left ? renderBi(msg("agencyRules.issuedShipped", { number: { code: halal.number }, at: { date: halal.date }, etd: { date: left } })) : renderBi(msg("agencyRules.issuedNoEtd", { at: { date: halal.date } })),
+        docs: [halal.id] });
+    }
+  }
   // 5c. a health certificate is for these goods: the batches it names are the packing list's, and it was issued before
   //     they left (PAFN Resolution 6/2023, Art. 19, 54): one for other batches, or dated after the goods shipped, is no
   //     certificate for this consignment
@@ -2953,7 +2986,7 @@ function blame(st: Pick<State, "docs">, s: Shipment, c: Check): DocType[] {
   // a certificate that has run out, or runs out before arrival: a valid one in its place
   // (or a health certificate for other batches, or issued after the goods left, or certificates of analysis that miss a
   // batch shipped or name one that isn't: the ones for these goods in their place)
-  if (c.key === "validity" || c.key === "certificate-goods" || c.key === "certificate-cover" || c.key === "analysis-batches") return c.docs.map((id) => st.docs[id]?.type).filter((t): t is DocType => !!t);
+  if (c.key === "validity" || c.key === "certificate-goods" || c.key === "halal-dates" || c.key === "certificate-cover" || c.key === "analysis-batches") return c.docs.map((id) => st.docs[id]?.type).filter((t): t is DocType => !!t);
   // an inspection report or type-examination certificate that isn't for these goods, and food that runs out before it
   // lands: back to the sender, for the right paper or other goods
   // (a permit naming another issuer than the body that issues it: back for the body's own, audit DOP-08)
@@ -3001,7 +3034,7 @@ export const plainError = (c: Check) => c.state === "fail" && !!c.ban;
  * of Kuwait's tariff. Each is still said, to its sender and on the broker's approval, and recorded once approved over.
  */
 export const flaggedError = (c: Check) => c.state === "fail" && !c.ban
-  && ["math", "consignee", "licence", "duplicate", "hs", "validity", "certificate-goods", "analysis-batches"].includes(c.key);
+  && ["math", "consignee", "licence", "duplicate", "hs", "validity", "certificate-goods", "halal-dates", "analysis-batches"].includes(c.key);
 
 /** Re-run the checks and set item states: submitted items become checked, or need correction with the reason. */
 export function recheck(st: Pick<State, "docs" | "orgs" | "shipments" | "papers">, s: Shipment) {

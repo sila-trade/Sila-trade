@@ -360,6 +360,7 @@
         "plate": "recorded",
         "container": "recorded",
         "masterNo": "recorded",
+        "clauses": "recorded",
         "pol": "recorded",
         "pod": "recorded",
         "polCode": "recorded",

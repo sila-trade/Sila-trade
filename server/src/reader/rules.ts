@@ -1551,6 +1551,30 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
     }
   }
   if (asked("premium")) { const f = labeled(rows, LABEL.premium!), n = f && amountIn(f.s); if (n !== undefined) put("premium", n, f!.way, f!.conf); }
+  // the date of shipment where it isn't the issue date (UCP 600 Arts. 20(a)(ii), 23(a)(iii), 24(a)(ii); audit DOC-005): a
+  // bill's own words, "shipped on board" or "received for shipment", and the date its on-board notation, an air
+  // waybill's flight notation or a road note's taking over gives; read for the sender to confirm
+  if (kind === "transport") {
+    const flat = text.replace(/\s+/g, " ");
+    if (asked("boarding")) {
+      // (a bill received for shipment says so in its own clause, and its on-board notation says "shipped on board" too:
+      // the clause says which bill it is)
+      if (/\breceived for shipment\b/i.test(flat)) put("boarding", "received", "prose", 0.85);
+      else if (/\b(?:shipped|laden) on board\b/i.test(flat)) put("boarding", "shipped", "prose", 0.85);
+    }
+    if (asked("onBoard")) {
+      const m = /\b(?:(?:shipped|laden) on board(?: date| on| the vessel)?|on[- ]board(?: notation)?(?: date)?|actual flight date|flight date|date of (?:taking over|dispatch)|(?:place and )?date of taking over the goods)\b[:\s]*([^;]{0,40})/i.exec(flat);
+      const d = m ? dateIn(m[1]) : undefined;
+      if (d) put("onBoard", d.s, "prose", Math.min(0.85, d.conf));
+    }
+  }
+  // the Institute Cargo Clauses it covers on, where it prints them: "Institute Cargo Clauses (A)", "ICC (C)"; "all
+  // risks" alone is (A) as the trade says it, for the sender to confirm (OD-49)
+  if (asked("clauses")) {
+    const flat = text.replace(/\s+/g, " "), m = /\b(?:institute cargo clauses|I\.?C\.?C\.?)\s*\(?\s*([ABC])\s*\)?(?![\w])/i.exec(flat);
+    if (m) put("clauses", m[1].toUpperCase(), "prose", 0.9);
+    else if (/\ball risks\b/i.test(flat)) put("clauses", "A", "prose", 0.6);
+  }
 
   // the goods table, and its totals checked against its lines
   // the country the document states for all its goods: under its own label (one that names a country: a goods table's
