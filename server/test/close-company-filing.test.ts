@@ -6,7 +6,7 @@ import { isLicensed } from "@core/roles";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
 
-// VF's check on FL-02's fix: the owner decided (batch 2, OD-18; actions.ts closeCompany) that a company may close its
+// A company closing keeps its approved declarations to file (audit FL-02's check by the verifier, moved here): the owner decided (batch 2, OD-18; actions.ts closeCompany) that a company may close its
 // account with declarations approved and still to file, its appointments ended, and the broker files them. A fix that
 // refuses recordFiled whenever the appointment is "ended" (FL-02's fileBlockers line as written) would refuse this too.
 // This test passes on 7f1b7a95 and must still pass after FL-02 is fixed.

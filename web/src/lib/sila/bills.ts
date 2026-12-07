@@ -191,6 +191,13 @@ export const billShipper = (s: Pick<Shipment, "bl">) => s.bl?.shipper;
 export const billAmendAsked = (s: Pick<Shipment, "bl">) => !!s.bl?.amend;
 /** The importer recorded the originals received, and the seller's sending of them (outside the banks). */
 export const originalsReceived = (s: Pick<Shipment, "originals">) => !!s.originals?.receivedAt;
+/**
+ * The importer has paid for the goods or holds title to them: its advance paid (said by it or confirmed by the seller),
+ * the original bills sent to it or received by it, its bank's release of the documents recorded, or the file's live eBL
+ * held by it. The seller then no longer takes the goods elsewhere on its own (the owner, 7 December; audit FL-01).
+ */
+export const titleWithImporter = (st: Pick<State, "docs">, s: Shipment) =>
+  !!s.advanceSent || !!s.advanceReceived || originalsReceived(s) || !!s.originalsSent?.what?.bills || !!s.bankRelease || eblActiveHolder(st, s) === s.importer;
 export const originalsSentOut = (s: Pick<Shipment, "originalsSent">) => !!s.originalsSent;
 /** The earlier originals of a corrected paper bill still to go back to the issuer: who holds them to send. */
 export const originalsBackFrom = (s: Pick<Shipment, "originalsBack">) => (s.originalsBack && !s.originalsBack.sent ? s.originalsBack.from : undefined);

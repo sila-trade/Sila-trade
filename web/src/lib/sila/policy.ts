@@ -11,7 +11,7 @@ import type { Bi } from "../i18n";
 import { msg, renderBi } from "./msg";
 import { eblReady } from "./kyb";
 import { certsToBank, originalsOwed } from "./originals";
-import { billAmendAsked, billAmendingDoc, billIssuer, billShipper, originalsBackFrom, originalsReceived, originalsSending, originalsSentOut, eblActedBy, eblActive, straightEblHeldBy, eblFile, eblHeldBy, eblHolderOf, eblOnFile, eblParties, deliveredOnGuarantee, guaranteeBank, guaranteeOut, guaranteeStage, holdsActiveEbl, isEbl, issuedBillDoc } from "./bills";
+import { billAmendAsked, billAmendingDoc, billIssuer, billShipper, originalsBackFrom, originalsReceived, originalsSending, originalsSentOut, eblActedBy, eblActive, straightEblHeldBy, eblFile, eblHeldBy, eblHolderOf, eblOnFile, eblParties, deliveredOnGuarantee, guaranteeBank, guaranteeOut, guaranteeStage, holdsActiveEbl, isEbl, issuedBillDoc, titleWithImporter } from "./bills";
 import { isAdmin, isLicensed, silaOwner, permsOf } from "./roles";
 import type { BankSet, ChecklistItem, Doc, DocType, DutyBasis, JoinAsk, JoinLink, Org, Perm, Person, Shipment, State, Verification } from "./types";
 import { financeable, throughBanks } from "./types";
@@ -654,10 +654,11 @@ export const collectionInstructed = (st: Pick<State, "bankSets">, s: Shipment) =
 /**
  * The seller ends the file once the goods are on their way, or its collection instructed: it takes them elsewhere (sold
  * to another buyer, carried back), which is its to decide as their shipper. Not once the declaration is approved: that
- * stands with customs, and the broker withdraws it first.
+ * stands with customs, and the broker withdraws it first. Not once the importer has paid or holds title (bills.ts
+ * titleWithImporter): closing is then for the two of them to agree (the owner, 7 December; audit FL-01).
  */
-export const sellerEnds = (st: Pick<State, "bankSets">, s: Shipment, a: Actor) =>
-  a.org === s.exporter && !isCancelled(s) && !isDeclared(s) && !hasArrived(s) && (goodsUnderway(st, s) || collectionInstructed(st, s));
+export const sellerEnds = (st: Pick<State, "bankSets" | "docs">, s: Shipment, a: Actor) =>
+  a.org === s.exporter && !isCancelled(s) && !isDeclared(s) && !hasArrived(s) && (goodsUnderway(st, s) || collectionInstructed(st, s)) && !titleWithImporter(st, s);
 export const closeDeletes = (st: Pick<State, "mandates" | "docs" | "bankSets">, s: Shipment, a: Actor) =>
   // (the seller's collection instruction is work on it too: OD-17)
   canDelete(st, s, a) && !isCancelled(s) && !orderAnswered(s) && !s.collectionTerms && !docsOn(s).some((id) => {

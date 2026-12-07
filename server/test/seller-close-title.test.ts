@@ -1,13 +1,13 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
-import { FORM } from "../../form";
+import { FORM } from "./form";
 import { resetEnv, setEnv } from "@core/env";
 import { sellerEnds } from "@core/policy";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
-import { installServerEnv, loadTariffFile, tariffPath } from "../../../src/core/env";
+import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 
-// FL-01: the seller ends the importer's file as "taking the goods elsewhere" though the importer has paid for them in
+// The seller can't end a file once the importer has paid or holds title (the owner, 7 December; audit FL-01, its proof test moved here). The audit found: the seller ends the importer's file as "taking the goods elsewhere" though the importer has paid for them in
 // advance, or holds the full set of original bills of lading (policy.ts sellerEnds reads neither payment nor title).
 
 const AT = "2026-10-01T09:00:00.000Z", DAY = 86_400_000;

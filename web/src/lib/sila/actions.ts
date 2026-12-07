@@ -1,6 +1,6 @@
 import { fmtDate, kwDay, kwDays, roundTo, sentences } from "../format";
 import { carriageName } from "./mode-words";
-import { billAmending, billDraftOpen, eblActive, eblLive } from "./bills";
+import { billAmending, billDraftOpen, eblActive, eblLive, titleWithImporter } from "./bills";
 import { versionChanges } from "./doc-words";
 import { CONTACT, HOME, isHome } from "./home";
 import { latinDigits, paperNumber } from "./paper-number";
@@ -3111,6 +3111,9 @@ export function cancelShipment(st: State, a: Actor, shipId: string, reason: stri
   // the goods on their way, or the collection instructed: the importer can't call it off; the seller ends the file once
   // it takes the goods elsewhere (policy.ts goodsUnderway, sellerEnds; OD-17)
   const seller = sellerEnds(st, s, a);
+  // (the seller, once the importer has paid or holds title: closing is the two of them to agree, never the seller alone)
+  need(seller || a.org !== s.exporter || !titleWithImporter(st, s), "paid_or_title_passed",
+    "The importer has paid for these goods or holds their title: closing the file is for the importer to agree to", "دفع المستورد ثمن هذه البضاعة أو يحوز سند ملكيتها: إغلاق الملف أمر يوافق عليه المستورد");
   if (seller) stillOpen(s);
   else needAmend(st, s, a);
   // goods that have arrived are cleared, sent back or given up to customs under its rules: calling the deal off doesn't
@@ -5848,7 +5851,9 @@ export function endMandate(st: State, a: Actor, id: string) {
     return;
   }
   m.state = "ended";
-  brokerOff(st, m.importer, m.broker);
+  // (an approved declaration not filed yet comes off too: the appointment it was approved under no longer authorises its
+  // filing, audit FL-02; a company closing keeps its approved declarations to file, OD-18, closeCompany)
+  brokerOff(st, m.importer, m.broker, true);
   audit(st, a, wsOf(st, a.org), renderBi(msg("audit.endMandate.2", { id: { code: `${id}` } })));
   // the other side is told, by e-mail too: an importer, to name another broker for its files not yet declared (manual
   // run E2: the brokerage ended it, the importer's files lost their broker, and the importer heard of it only in Sila)
@@ -5857,9 +5862,10 @@ export function endMandate(st: State, a: Actor, id: string) {
 
 /**
  * An appointment that ended authorises nothing (Common Customs Law, Art. 108–110): the broker comes off the importer's
- * files not yet declared, what it held goes back to the importer, and each file waits for a broker again.
+ * files not yet declared, what it held goes back to the importer, and each file waits for a broker again. `approved`: the
+ * files whose declaration is approved and not filed yet too (the importer or the broker ended the appointment).
  */
-function brokerOff(st: State, importer: string, broker: string) {
+function brokerOff(st: State, importer: string, broker: string, approved = false) {
   // (and the files that asked it and wait for its answer, or for it to register: each waits for another broker, told so
   // as the files it took are; manual run E2, the brokerage ended it while a file waited for it, which lost its broker
   // with nothing on the file or to the importer)
@@ -5868,7 +5874,7 @@ function brokerOff(st: State, importer: string, broker: string) {
     addEvent(s, now(), renderBi(msg("history.brokerOff.asked", { broker: { org: broker } }), { st }), b("Sila", "صلة"));
     tell(st, "broker.off", { s, broker });
   }
-  for (const s of st.shipments.filter((x) => x.importer === importer && x.broker === broker && !x.cancelled && !isDeclared(x))) {
+  for (const s of st.shipments.filter((x) => x.importer === importer && x.broker === broker && !x.cancelled && (!isDeclared(x) || (approved && x.declaration.state === "approved")))) {
     for (const it of s.checklist) {
       if (it.type === "MANDATE") { it.state = "to_submit"; delete it.doc; }
       else if (it.owner === broker && isOpen(it)) it.owner = importer;
@@ -5877,9 +5883,9 @@ function brokerOff(st: State, importer: string, broker: string) {
     addEvent(s, now(), renderBi(msg("history.brokerOff.1", { broker: { org: broker } }), { st }), b("Sila", "صلة"));
     // the declaration its people prepared was an act under the appointment: it doesn't pass to the next broker, which
     // is appointed as the first was and prepares its own (History keeps who prepared this one)
-    if (s.declaration.state === "draft") {
+    if (s.declaration.state === "draft" || s.declaration.state === "approved") {
       s.declaration = { ...s.declaration, state: "not_ready" };
-      delete s.declaration.preparedBy; delete s.declaration.preparedAt;
+      delete s.declaration.preparedBy; delete s.declaration.preparedAt; delete s.declaration.approvedBy; delete s.declaration.approvedAt; delete s.declaration.rates;
       addEvent(s, now(), renderBi(msg("history.brokerOff.2", { broker: { org: broker } }), { st }), b("Sila", "صلة"), "gov");
     }
     tell(st, "broker.off", { s, broker });

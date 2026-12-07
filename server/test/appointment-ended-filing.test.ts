@@ -5,7 +5,7 @@ import { isLicensed } from "@core/roles";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
 
-// FL-02: the importer ends its broker's appointment after the broker approved the declaration and before it is filed:
+// The importer ends its broker's appointment after the declaration was approved and before it was filed: the approval comes off with the broker, which can no longer record the filing, and the file waits for another broker (audit FL-02, its proof test moved here). The audit found: the importer ends its broker's appointment after the broker approved the declaration and before it is filed:
 // the broker stays on the file and records the filing; the importer can't give the file to another broker
 // (actions.ts brokerOff skips declared files; procedure.ts fileBlockers doesn't read the appointment).
 
@@ -26,5 +26,8 @@ describe("FL-02: an appointment the importer ended authorises no filing", () => 
     expect(m.state).toBe("ended");
     expect(() => COMMANDS.recordFiled(st, broker, FILE, "TD-26-778899")).toThrow();
     expect(s.declaration.state).not.toBe("filed");
+    // the file waits for another broker, its approval gone with the one before
+    expect(s.broker).toBeUndefined();
+    expect([s.declaration.state, s.declaration.approvedBy, s.declaration.rates]).toEqual(["not_ready", undefined, undefined]);
   });
 });
