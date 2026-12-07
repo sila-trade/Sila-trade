@@ -46,10 +46,10 @@ bans; that point stays marked uncertain.
     keep their look-up of any number inside the customs desk, and the parties on a file see its fingerprints there. The
     page, its links (header, footer, sign-in page, the not-found page, the FAQ entry), `GET /api/verify` and the
     monthly brief's line "Check this PDF at /verify/ by its SHA-256" go with it.
-11. **UI-07, the language of e-mails.** Every e-mail carries both languages, as today. Which comes first: the
-    person's own language once they have signed in; before that, Arabic first for customs, the agencies and companies
-    registered in Kuwait, and English first for everyone outside Kuwait (the owner: anyone outside Kuwait must see
-    English in any case).
+11. **UI-07, the language of e-mails.** Every e-mail carries both languages, as today (the owner: anyone outside
+    Kuwait must see English too). Which comes first: the person's own language once they have signed in; before that,
+    their company's country (Arabic first for Kuwait, customs, the agencies and other Arabic-speaking countries; English
+    first elsewhere).
 12. **DR-12, the AI reader.** The owner asked when this was decided: on 6 December, batch 5 of the first audit's
     questions (`docs/audit/OWNER-ANSWERS.md`, item 5, on OD-27): "no AI reader; Sila reads documents by OCR and fixed
     rules only; the AI provider stays off for good" (the owner: AI invents answers). Arabic is read by the same OCR.
