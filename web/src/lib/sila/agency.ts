@@ -3,7 +3,7 @@ import { spellOut, spelled } from "./spell";
 import { kwDay, kwDays, validYearsFrom } from "../format";
 import { agenciesOn, clock, deskActs, deskOn, deskPreview } from "./env";
 import { type Bi, arFem, lowerFirst, unitIn } from "../i18n";
-import { docOf, hasArrived, healthCover, isDeclared, isOpen, landIn, measuresOn, RELEASED_BY, ruleApplies, shipped, CHECK } from "./engine";
+import { docOf, hasArrived, healthCover, isDeclared, isOpen, landIn, measuresOn, RELEASED_BY, ruleApplies, shipped, CHECK, wholeBan } from "./engine";
 import { PERIODS } from "./periods";
 import { called, DESK, type Desk, type DeskCheck, GERMPLASM, MEDICAL_DEVICES, PLAN_RULES, type Step, VET_POSTS } from "./desk";
 export { PLAN_RULES } from "./desk";
@@ -459,7 +459,9 @@ function pafnChecks(st: State, s: Shipment, o: Org): AgencyCheck[] {
   }
   // a precautionary measure on the goods: imports suspended, or every consignment sampled
   const ms = measuresFor(st, s, o.id);
-  const ban = ms.find((m) => m.action === "ban");
+  // (a ban the goods may be excepted from, or on regions or a condition the file doesn't show, is the desk's to decide on
+  // the certificate: a warning, as the trade's own check reads it, engine.ts wholeBan; audit AG-01)
+  const ban = ms.find((m) => m.action === "ban" && wholeBan(st, s, m));
   out.push({ key: "measure", fixed: false, ...by(art6("57", "58")), label: b("Goods not under a precautionary measure", "البضاعة غير خاضعة لإجراء احترازي"),
     state: ban ? "fail" : ms.length ? "warn" : "pass",
     detail: ms.length ? renderBi(msg("check.validity.pass", { certs: { list: ms.map((m) => ({ msg: msg("word.numbered", { goods: { text: measureText(st, m) }, n: { code: `${m.ref}` } }) })), join: "semi" } })) : b("No measure on these goods or their origin", "لا إجراء على هذه البضاعة أو منشئها") });
@@ -697,7 +699,7 @@ const measureReason = (st: State, m: Measure, cs: Cite[]): Reason => ({ text: sp
 
 const STEPS: Record<string, (x: Ctx, step: Step) => PlanCall | undefined> = {
   // ---- any desk: its circulars' measures, and the plan its law gives otherwise
-  ban: (x, step) => { const m = measuresFor(x.st, x.s, x.o.id).find((y) => y.action === "ban"); return m ? stepCall(x, step, [measureReason(x.st, m, step.rule.cite)]) : undefined; },
+  ban: (x, step) => { const m = measuresFor(x.st, x.s, x.o.id).find((y) => y.action === "ban" && wholeBan(x.st, x.s, y)); return m ? stepCall(x, step, [measureReason(x.st, m, step.rule.cite)]) : undefined; },
   "every-sampled": (x, step) => { const m = measuresFor(x.st, x.s, x.o.id).find((y) => y.action !== "ban"); return m ? stepCall(x, step, [measureReason(x.st, m, step.rule.cite)]) : undefined; },
   default: (x, step) => stepCall(x, step, x.lines.map((l) => ({ text: lineAs(l, step.rule.when), cite: step.rule.cite }))),
   // ---- PAAF: live animals to the quarantine; semen, embryos and hatching eggs sampled
@@ -801,7 +803,9 @@ function pafnFacts(x: Ctx) {
   // meat, poultry and birds without their halal slaughter certificate: ground (7) (a meat product's halal certificate, Art. 26, is required but not listed as a ground)
   if (!docOf(st, s, "HALAL") && lines.some((l) => onList(MEAT_HS, l.hs))) seizure.push({ text: b("No halal slaughter certificate on the file for the meat", "لا شهادة ذبح حلال في الملف للحوم"), cite: art6("23", "54.7") });
   return {
-    ban: ms.find((m) => m.action === "ban"), every: ms.find((m) => m.action !== "ban"), text, always, seizure,
+    // (a ban outright only where the goods can't be excepted from it; one they may be, or on regions or a condition, is
+    // sampled to decide: audit AG-01)
+    ban: ms.find((m) => m.action === "ban" && wholeBan(st, s, m)), every: ms.find((m) => m.action !== "ban") ?? ms.find((m) => m.action === "ban" && !wholeBan(st, s, m)), text, always, seizure,
     sampled: spelled(renderBi(msg("agencyRules.pafnFacts.2"))),
   };
 }

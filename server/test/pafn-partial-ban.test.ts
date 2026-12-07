@@ -5,9 +5,9 @@ import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
 import { linesUnder } from "@core/tariff";
 import type { State } from "@core/types";
-import { installServerEnv, loadTariffFile, tariffPath } from "../../../src/core/env";
+import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 
-// AG-01: a ban on poultry from Spain that excepts products heat-treated at 70 °C (KGAC Instruction 44/2025, applied by
+// PAFN's desk reads a ban the goods may be excepted from as the trade does: a condition it decides on, sampled, not a ban outright (audit AG-01, its proof test moved here). The audit found: a ban on poultry from Spain that excepts products heat-treated at 70 °C (KGAC Instruction 44/2025, applied by
 // PAFN, as Sila's research record T3-ES holds it: hs 0207 and 1602.31-39, except_hs 1602), recorded by Sila's reviewer.
 // A file of cooked chicken (1602.32) from Spain: the trade's own check reads it as a condition the body decides
 // (engine.ts wholeBan: false, "conditions" warn). PAFN's desk reads the same measure as a ban on the goods outright: its
@@ -41,5 +41,16 @@ describe("AG-01 PAFN's desk and a ban with an exception", () => {
     const m = agencyChecks(st, s, st.orgs.pafn).find((c) => c.key === "measure");
     expect(m?.state, "PAFN's check on a measure the goods may be excepted from").not.toBe("fail");
     expect(suggestPath(st, s, st.orgs.pafn)?.path, "PAFN's plan for the goods").toBeDefined();
+  });
+
+  it("still reads frozen chicken, which the exception can't cover, as banned outright, with no plan to make", () => {
+    const reviewer = Object.values(st.people).find((p) => p.org === "sila" && !p.left && (p.perms?.includes("regulation" as never) || p.admin))!;
+    COMMANDS.publishBan(st, { org: "sila", person: reviewer.id }, { body: "pafn", issuer: "kgac", ref: "44/2025", issued: "2025-10-05", product: { en: "Poultry meat of all kinds, its derivatives and products, and table eggs", ar: "لحوم الطيور بكافة أنواعها ومشتقاتها ومنتجاتها وبيض المائدة" },
+      hazard: { en: "Avian influenza", ar: "إنفلونزا الطيور" }, hs: ["0207", "160231", "160232", "160239", "040721"], countries: ["ES"], action: "ban",
+      except: { en: "products heat-treated at 70 °C", ar: "فيما عدا المعالجة حرارياً على درجة حرارة 70 درجة مئوية" }, exceptOn: ["1602"] });
+    const id = COMMANDS.createShipment(st, imp, { mode: "sea", country: "ES", post: "shuwaikh", exporter: "ningbo", currency: "EUR", incoterm: "FOB", payment: "open", billKind: "paper",
+      codes: ["020714000015"], share: true, broker: "mirqab", etd: "2026-10-20T09:00:00.000Z", eta: "2026-11-10T09:00:00.000Z" } as never) as string;
+    expect(agencyChecks(st, file(id), st.orgs.pafn).find((c) => c.key === "measure")?.state).toBe("fail");
+    expect(suggestPath(st, file(id), st.orgs.pafn)?.path).toBeUndefined();
   });
 });
