@@ -107,3 +107,19 @@ export const valueRestsOn = (st: Pick<State, "docs"> & Partial<Pick<State, "pape
 };
 /** (at the rates kept on the declaration, once approved: audit DAT-06) */
 export const customsValue = (st: Pick<State, "docs"> & Partial<Pick<State, "papers">>, s: Shipment): CustomsValue => atRates(declRates(s), () => customsValueNow(st, s));
+
+/**
+ * The goods' value as the declaration sheet states it: in one currency, named once (`one`); with invoices in several,
+ * each item's currency beside its value and the total by currency, never added together (audit DT-01).
+ */
+export function valuesSaid(st: Pick<State, "docs"> & Partial<Pick<State, "papers">>, s: Shipment, lines: { value: number; currency?: string }[]):
+  { one?: string; currencyOf: (l: { currency?: string }) => string; totals: { currency: string; amount: number }[] } {
+  const inv = docOf(st, s, "INV"), shipped = shippedInvoice(st, s) ?? inv;
+  const base = inv?.currency?.trim().toUpperCase() || s.currency;
+  const currencyOf = (l: { currency?: string }) => l.currency?.trim().toUpperCase() || base;
+  const by = customsValue(st, s).invoice?.byCurrency;
+  if (!by && new Set(lines.map(currencyOf)).size <= 1) return { one: base, currencyOf, totals: shipped?.total !== undefined ? [{ currency: base, amount: shipped.total }] : [] };
+  const sums = new Map<string, number>();
+  for (const l of lines) sums.set(currencyOf(l), (sums.get(currencyOf(l)) ?? 0) + (l.value || 0));
+  return { currencyOf, totals: by ?? [...sums].map(([currency, amount]) => ({ currency, amount: Math.round(amount * 10 ** minorUnits(currency)) / 10 ** minorUnits(currency) })) };
+}

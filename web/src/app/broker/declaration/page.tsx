@@ -1,4 +1,5 @@
 "use client";
+import { valuesSaid } from "@/lib/sila/value";
 import { afterFilingOn } from "@/lib/sila/env";
 import Link from "next/link";
 import { WcoDownload } from "@/components/sila/wco";
@@ -113,6 +114,10 @@ function Inner() {
   const src = (r: SheetRow) => { const n = sheetSource(s, r, L); return n ? <span className="whitespace-nowrap text-[12px] text-faint">{n}</span> : null; };
   const history = (hs: string) => st.shipments.filter((o) => o.id !== s.id && o.importer === s.importer && o.checklist.some((i) => i.type === "INV" && rowDocId(i) && rowDoc(st, i)?.lines?.some((l) => l.hs === hs))).length;
   const n = (x: number) => fmtNum(x, lang);
+  // (the value in its one currency, named in the heading; with invoices in several, each item's beside it and the total by
+  // currency: audit DT-01)
+  const vs = valuesSaid(st, s, lines), val = (l: { value: number; currency?: string }) => (vs.one ? n(l.value) : `${vs.currencyOf(l)} ${n(l.value)}`);
+  const totalSaid = vs.one ? `${vs.one} ${n(shipped?.total ?? 0)}` : vs.totals.map((x) => `${x.currency} ${n(x.amount)}`).join(" + ");
   const header = sheetRows(st, s, me.org, { L, tx, lang });
   const est = sheetDuty(st, s), dumped = est.each.some((x) => x.antiDumping);
   // (a line whose duty-free origin claim the certificate doesn't bear out: the tariff's rate the estimate takes, and that
@@ -284,14 +289,14 @@ function Inner() {
                   <div className="flex items-center justify-between gap-2"><span className="text-muted">{say(DECLARATION_UI.hsCode)} · {L(COUNTRY[l.origin] ?? { en: l.origin, ar: l.origin })}{bx([...ITEM_BOXES.hs, ...ITEM_BOXES.origin])}</span><span className="flex items-center gap-1"><span className={cx("ltr font-mono", l.hs.length !== 12 && "text-bad")}>{l.hs}</span><CopyBtn value={l.hs} /></span></div>
                   <div className="flex items-center justify-between gap-2"><span className="text-muted">{say(DECLARATION_UI.packagesTariffQuantity)}{bx([...ITEM_BOXES.packages, ...ITEM_BOXES.tariffQty])}</span><span className="flex items-center gap-1 tabular-nums">{packagesIn(plLine.packages, plLine.kind, lang)} · {tq ? `${n(tq.qty)} ${L(tariffUnitWord(tq.qty, tq.unit))}` : "—"}{tq && <CopyBtn value={String(tq.qty)} />}</span></div>
                   <div className="flex items-center justify-between gap-2"><span className="text-muted">{say(DECLARATION_UI.quantityNetGross)}{bx([...ITEM_BOXES.netKg, ...ITEM_BOXES.grossKg])}</span><span className="tabular-nums">{n(l.qty)} {unitIn(l.unit, lang)} · {n(plLine.netKg)} · {kgIn(n(plLine.grossKg), lang)}</span></div>
-                  <div className="flex items-center justify-between gap-2"><span className="text-muted">{say(DECLARATION_UI.value)} ({inv?.currency}){bx(ITEM_BOXES.value)}</span><span className="flex items-center gap-1 tabular-nums">{n(l.value)}<CopyBtn value={String(l.value)} /></span></div>
+                  <div className="flex items-center justify-between gap-2"><span className="text-muted">{say(DECLARATION_UI.value)}{vs.one ? ` (${vs.one})` : ""}{bx(ITEM_BOXES.value)}</span><span className="flex items-center gap-1 tabular-nums">{val(l)}<CopyBtn value={String(l.value)} /></span></div>
                   <div className="flex items-center justify-between gap-2"><span className="text-muted">{say(cifEstWords())}{bx(ITEM_BOXES.cif)}</span><span className="flex items-center gap-1 tabular-nums">{fmtFilsNum(e.cifKwd, lang)}{Number.isFinite(e.cifKwd) && <CopyBtn value={String(e.cifKwd)} />}</span></div>
                   <div className="flex items-center justify-between gap-2"><span className="text-muted">{say(DECLARATION_UI.rateDutyEst)}{bx([...ITEM_BOXES.rate, ...ITEM_BOXES.duty])}</span><span className={cx("tabular-nums", ((!e.free && (!e.tariff || e.specific)) || claimed(e)) && "text-warn")}>{e.gcc && !unmet ? gccRate : `${e.rate}%${!e.tariff || e.specific ? "?" : ""}${claimed(e) ? `, ${notMet}` : ""}`} · {fmtFils(e.dutyKwd, lang)}</span></div>
                   {e.antiDumping && <div className="flex items-start justify-between gap-2"><span className="text-muted">{say(antiDumpingEstWords())}{bx([...ITEM_BOXES.bulletin, ...ITEM_BOXES.antiDumping])}</span><span className="text-end tabular-nums"><span className="ltr font-mono">{e.bulletin ?? "—"}</span> · {e.antiDumping.rate}% · {fmtFils(e.antiDumpingKwd, lang)}{e.measure && <span className="block text-[12px] text-muted">{L(e.measure)}</span>}</span></div>}
                 </li>
               );
             })}
-            <li className="flex items-center justify-between gap-2 px-5 py-3 font-semibold"><span>{say(DECLARATION_UI.total)}</span><span className="tabular-nums">{inv?.currency} {n(shipped?.total ?? 0)} · {fmtFils(est.dutyKwd, lang)}{est.antiDumpingKwd > 0 && <> + {fmtFils(est.antiDumpingKwd, lang)}</>}</span></li>
+            <li className="flex items-center justify-between gap-2 px-5 py-3 font-semibold"><span>{say(DECLARATION_UI.total)}</span><span className="tabular-nums">{totalSaid} · {fmtFils(est.dutyKwd, lang)}{est.antiDumpingKwd > 0 && <> + {fmtFils(est.antiDumpingKwd, lang)}</>}</span></li>
           </ul>
         )}
         {lines.length === 0 ? <p className="px-5 py-4 text-[12.5px] text-muted">{say(DECLARATION_UI.waitingForTheInvoice)}</p> : (
@@ -299,7 +304,7 @@ function Inner() {
             <table className="w-full min-w-[1100px] text-[12.5px]">
               <thead className="border-b border-line text-faint"><tr>
                 {/* each column with the box of the customs declaration it goes in */}
-                {([["#"], [say(DECLARATION_UI.description), ITEM_BOXES.desc], [say(DECLARATION_UI.hsCode), ITEM_BOXES.hs], [say(DECLARATION_UI.origin), ITEM_BOXES.origin], [say(DECLARATION_UI.packages), ITEM_BOXES.packages], [say(DECLARATION_UI.quantity)], [say(DECLARATION_UI.tariffQuantity), ITEM_BOXES.tariffQty], [say(DECLARATION_UI.netKg), ITEM_BOXES.netKg], [say(DECLARATION_UI.grossKg), ITEM_BOXES.grossKg], [`${say(DECLARATION_UI.value)} (${inv?.currency})`, ITEM_BOXES.value], [say(cifEstWords()), ITEM_BOXES.cif], [say(DECLARATION_UI.rate), ITEM_BOXES.rate], [say(dutyEstWords()), ITEM_BOXES.duty],
+                {([["#"], [say(DECLARATION_UI.description), ITEM_BOXES.desc], [say(DECLARATION_UI.hsCode), ITEM_BOXES.hs], [say(DECLARATION_UI.origin), ITEM_BOXES.origin], [say(DECLARATION_UI.packages), ITEM_BOXES.packages], [say(DECLARATION_UI.quantity)], [say(DECLARATION_UI.tariffQuantity), ITEM_BOXES.tariffQty], [say(DECLARATION_UI.netKg), ITEM_BOXES.netKg], [say(DECLARATION_UI.grossKg), ITEM_BOXES.grossKg], [`${say(DECLARATION_UI.value)}${vs.one ? ` (${vs.one})` : ""}`, ITEM_BOXES.value], [say(cifEstWords()), ITEM_BOXES.cif], [say(DECLARATION_UI.rate), ITEM_BOXES.rate], [say(dutyEstWords()), ITEM_BOXES.duty],
                   ...(dumped ? [[say(bulletinWords()), ITEM_BOXES.bulletin], [say(antiDumpingEstWords()), ITEM_BOXES.antiDumping]] : [])] as [string, (readonly FormBox[])?][]).map(([h, b], i) => <th key={i} className={cx("subhead px-3 py-3 align-bottom font-medium", i >= 4 ? "text-end" : "text-start")}>{h}{b && <span className="block font-normal text-faint">{boxNumbers(b, lang)}</span>}</th>)}
               </tr></thead>
               <tbody className="divide-y divide-line">
@@ -319,7 +324,7 @@ function Inner() {
                       <td className="px-3 py-3 text-end tabular-nums">{tq ? <div className="flex items-center justify-end gap-1">{n(tq.qty)} {L(tariffUnitWord(tq.qty, tq.unit))}<CopyBtn value={String(tq.qty)} /></div> : "—"}</td>
                       <td className="px-3 py-3 text-end tabular-nums">{n(plLine.netKg)}</td>
                       <td className="px-3 py-3 text-end tabular-nums">{n(plLine.grossKg)}</td>
-                      <td className="px-3 py-3 text-end tabular-nums"><div className="flex items-center justify-end gap-1">{n(l.value)}<CopyBtn value={String(l.value)} /></div></td>
+                      <td className="px-3 py-3 text-end tabular-nums"><div className="flex items-center justify-end gap-1">{val(l)}<CopyBtn value={String(l.value)} /></div></td>
                       <td className="px-3 py-3 text-end tabular-nums"><div className="flex items-center justify-end gap-1">{fmtFilsNum(est.each[i].cifKwd, lang)}{Number.isFinite(est.each[i].cifKwd) && <CopyBtn value={String(est.each[i].cifKwd)} />}</div></td>
                       <td className={cx("px-3 py-3 text-end tabular-nums", ((!est.each[i].free && (!est.each[i].tariff || est.each[i].specific || est.each[i].postponed)) || claimed(est.each[i])) && "text-warn")}>{est.each[i].gcc && !unmet ? gccRate : `${est.each[i].rate}%${!est.each[i].tariff || est.each[i].specific || est.each[i].postponed ? "?" : ""}${claimed(est.each[i]) ? `, ${notMet}` : ""}`}</td>
                       <td className="px-3 py-3 text-end tabular-nums">{fmtFilsNum(est.each[i].dutyKwd, lang)}</td>
@@ -335,7 +340,7 @@ function Inner() {
                 <td colSpan={2} />
                 <td className="px-3 py-3 text-end tabular-nums">{n(packed.total.netKg)}</td>
                 <td className="px-3 py-3 text-end tabular-nums">{n(packed.total.grossKg)}</td>
-                <td className="px-3 py-3 text-end tabular-nums">{n(shipped?.total ?? 0)}</td>
+                <td className="px-3 py-3 text-end tabular-nums">{vs.one ? n(shipped?.total ?? 0) : totalSaid}</td>
                 <td className="px-3 py-3 text-end tabular-nums">{fmtFilsNum(est.cifKwd, lang)}</td>
                 <td />
                 <td className="px-3 py-3 text-end tabular-nums">{fmtFilsNum(est.dutyKwd, lang)}</td>
@@ -346,7 +351,7 @@ function Inner() {
         )}
       </Card>
       <SignDrawer open={sign} onClose={() => setSign(false)} tone="broker" act={{ name: "approveDeclaration", subject: s.id }} title={say(approveTitle(s))}
-        fields={[{ label: say(DECLARATION_UI.file), value: s.id, mono: true }, { label: say(DECLARATION_UI.importer), value: L(imp.name) }, { label: say(DECLARATION_UI.lines), value: String(lines.length) }, { label: say(DECLARATION_UI.hsCodes), value: listIn([...new Set(lines.map((l) => l.hs))], "en", { and: false }), mono: true }, { label: say(DECLARATION_UI.invoiceTotal), value: `${inv?.currency ?? ""} ${n(shipped?.total ?? 0)}` }]}
+        fields={[{ label: say(DECLARATION_UI.file), value: s.id, mono: true }, { label: say(DECLARATION_UI.importer), value: L(imp.name) }, { label: say(DECLARATION_UI.lines), value: String(lines.length) }, { label: say(DECLARATION_UI.hsCodes), value: listIn([...new Set(lines.map((l) => l.hs))], "en", { and: false }), mono: true }, { label: say(DECLARATION_UI.invoiceTotal), value: totalSaid }]}
         confirmLabel={say(DECLARATION_UI.approveDeclaration)} onSigned={() => void (async () => { if (declStage(s) === "not_ready") await prepareDeclaration(me.actor, s.id); await approveDeclaration(me.actor, s.id); })()} />
     </>
   );

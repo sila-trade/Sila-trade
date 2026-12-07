@@ -1,4 +1,5 @@
 import { PDFDocument } from "pdf-lib";
+import { valuesSaid } from "@core/value";
 import { COUNTRY, docNamed, MODE, POSTS } from "@core/catalog";
 import { declarationOf, docOf, goodsLines, shippedInvoice } from "@core/engine";
 import { filingChecks, filingDocs, filingLeftOut, gccClaimUnmet, packedLines, reportIdOf, SHEET_GROUPS, sheetDuty, sheetRows, tariffQty, tariffUnitWord } from "@core/filing";
@@ -96,10 +97,11 @@ function leadPages(pdf: PDFDocument, f: Fonts, st: State, s: Shipment, broker: O
   // (each under the box of the customs declaration it goes in; the value in dinars, CIF, box 28, and the customs duty,
   // box 31, Sila's estimates; an anti-dumping duty apart, boxes 37A and 37B, under the items)
   const bx = (h: string, b?: readonly FormBox[]) => (b ? `${h}\n${boxNumbers(b, LEAD)}` : h);
-  const cur = inv?.currency ?? "-", kwd = HOME.currency.code;
+  // (the value in its one currency, named in the heading; in several, each item's beside it: audit DT-01)
+  const vs = valuesSaid(st, s, lines), cur = vs.one, kwd = HOME.currency.code;
   const ic = [{ h: "#", x: M, w: 12 }, { h: bx(w2("Description", "الوصف"), ITEM_BOXES.desc), x: M + 14, w: 70 }, { h: bx(w2("HS code", "الرمز"), ITEM_BOXES.hs), x: M + 86, w: 58 }, { h: bx(w2("Origin", "المنشأ"), ITEM_BOXES.origin), x: M + 146, w: 24 },
     { h: bx(w2("Pkgs", "الطرود"), ITEM_BOXES.packages), x: M + 172, w: 22 }, { h: w2("Quantity", "الكمية"), x: M + 196, w: 48 },
-    { h: bx(w2("Net kg", "الصافي كغ"), ITEM_BOXES.netKg), x: M + 246, w: 36 }, { h: bx(w2("Gross kg", "القائم كغ"), ITEM_BOXES.grossKg), x: M + 284, w: 38 }, { h: bx(w2(`Value (${cur})`, `القيمة (${cur})`), ITEM_BOXES.value), x: M + 324, w: 46 },
+    { h: bx(w2("Net kg", "الصافي كغ"), ITEM_BOXES.netKg), x: M + 246, w: 36 }, { h: bx(w2("Gross kg", "القائم كغ"), ITEM_BOXES.grossKg), x: M + 284, w: 38 }, { h: bx(cur ? w2(`Value (${cur})`, `القيمة (${cur})`) : w2("Value", "القيمة"), ITEM_BOXES.value), x: M + 324, w: 46 },
     { h: bx(w2(`CIF ${kwd}, est.`, `CIF ${kwd} تقديري`), ITEM_BOXES.cif), x: M + 372, w: 46 }, { h: bx(w2("Rate", "النسبة"), ITEM_BOXES.rate), x: M + 420, w: 28 }, { h: bx(w2(`Duty ${kwd}, est.`, `الرسم ${kwd} تقديري`), ITEM_BOXES.duty), x: M + 450, w: A4.w - 2 * M - 450 }];
   // under the invoiced quantity, the quantity in the tariff code's unit when it is counted another way and not by weight (filing.ts)
   const packed = packedLines(st, s, lines);
@@ -109,13 +111,13 @@ function leadPages(pdf: PDFDocument, f: Fonts, st: State, s: Shipment, broker: O
     { t: String(i + 1), x: ic[0].x, w: ic[0].w }, { t: t2(l.desc), x: ic[1].x, w: ic[1].w }, { t: l.hs, x: ic[2].x, w: ic[2].w, font: f.m }, { t: l.origin, x: ic[3].x, w: ic[3].w },
     { t: `${num(packed.lines[i].packages)}${packed.lines[i].kind ? ` ${packed.lines[i].kind}` : ""}`, x: ic[4].x, w: ic[4].w }, { t: qty(l, i), x: ic[5].x, w: ic[5].w },
     { t: num(packed.lines[i].netKg), x: ic[6].x, w: ic[6].w },
-    { t: num(packed.lines[i].grossKg), x: ic[7].x, w: ic[7].w }, { t: num(l.value), x: ic[8].x, w: ic[8].w },
+    { t: num(packed.lines[i].grossKg), x: ic[7].x, w: ic[7].w }, { t: cur ? num(l.value) : `${vs.currencyOf(l)} ${num(l.value)}`, x: ic[8].x, w: ic[8].w },
     { t: Number.isFinite(est.each[i]?.cifKwd) ? num(est.each[i].cifKwd) : "-", x: ic[9].x, w: ic[9].w },
     { t: est.each[i]?.gcc ? (gccClaimUnmet(st, s) ? w2("0% GCC: claim not met", "0% خليجي: المطالبة غير مستوفاة") : w2("0% GCC", "0% خليجي")) : `${est.each[i]?.rate ?? 0}%`, x: ic[10].x, w: ic[10].w, ...(est.each[i]?.gcc && gccClaimUnmet(st, s) ? { color: WARN } : {}) }, { t: num(est.each[i]?.dutyKwd ?? 0), x: ic[11].x, w: ic[11].w },
   ], 8));
   v.row([{ t: w2("Total", "الإجمالي"), x: ic[0].x, w: 70, font: f.b }, { t: num(packed.total.packages), x: ic[4].x, w: ic[4].w, font: f.b },
     { t: num(packed.total.netKg), x: ic[6].x, w: ic[6].w, font: f.b },
-    { t: num(packed.total.grossKg), x: ic[7].x, w: ic[7].w, font: f.b }, { t: num(shipped?.total ?? 0), x: ic[8].x, w: ic[8].w, font: f.b },
+    { t: num(packed.total.grossKg), x: ic[7].x, w: ic[7].w, font: f.b }, { t: cur ? num(shipped?.total ?? 0) : vs.totals.map((x) => `${x.currency} ${num(x.amount)}`).join(" + "), x: ic[8].x, w: ic[8].w, font: f.b },
     { t: Number.isFinite(est.cifKwd) ? num(est.cifKwd) : "-", x: ic[9].x, w: ic[9].w, font: f.b },
     { t: num(est.dutyKwd), x: ic[11].x, w: ic[11].w, font: f.b }], 8);
   // the anti-dumping duty on each item it falls on, apart from the customs duty: box 37A its bulletin, 37B the duty;

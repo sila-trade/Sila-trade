@@ -1,16 +1,16 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
-import { FORM } from "../../form";
+import { FORM } from "./form";
 import { resetEnv, setEnv } from "@core/env";
 import { sheetDuty } from "@core/filing";
 import { seed } from "@core/seed";
 import { setRates } from "@core/tariff";
 import type { State } from "@core/types";
-import { installServerEnv, loadTariffFile, tariffPath } from "../../../src/core/env";
-import { filingPdf } from "../../../src/pdf/filing";
-import { pdfText } from "../../../src/reader/text";
+import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
+import { filingPdf } from "../src/pdf/filing";
+import { pdfText } from "../src/reader/text";
 
-// DT-01: a file whose invoices are in two currencies (a USD invoice and a second supplier's EUR invoice). The filing
+// Invoices in two currencies: each item's value with its own currency, and the total by currency (audit DT-01, its proof test moved here). The audit found: a file whose invoices are in two currencies (a USD invoice and a second supplier's EUR invoice). The filing
 // package's items (and the declaration sheet's, broker/declaration/page.tsx, same code) label every item's value with the
 // first invoice's currency and print the items' value total as 0. Fails on 7f1b7a95.
 

@@ -1,4 +1,5 @@
 "use client";
+import { valuesSaid } from "@/lib/sila/value";
 import Link from "next/link";
 import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
@@ -62,6 +63,8 @@ function Inner() {
   // this file carries), and the rate as the sheet gives it (audit CR7-003)
   const carried = shippedInvoice(st, s) ?? inv, unmet = gccClaimUnmet(st, s);
   const lines = inv?.lines?.length ? goodsLines(st, s) : [];
+  // (the value in its one currency, or each item's beside it and the total by currency: audit DT-01)
+  const vs = valuesSaid(st, s, lines);
   const packed = packedLines(st, s, lines);
   const est = sheetDuty(st, s), dumped = est.each.some((x) => x.antiDumping);
   const STATE = {
@@ -177,7 +180,7 @@ function Inner() {
           <div className="mt-2 overflow-x-auto">
             <table className="w-full min-w-[800px] text-[11.5px]">
               <thead className="border-b border-line text-muted"><tr>
-                {["#", say(BROKER_PACKAGE_UI.description), say(BROKER_PACKAGE_UI.hsCode), say(BROKER_PACKAGE_UI.origin), say(BROKER_PACKAGE_UI.packages), say(BROKER_PACKAGE_UI.quantity), say(BROKER_PACKAGE_UI.netKg), say(BROKER_PACKAGE_UI.grossKg), `${say(BROKER_PACKAGE_UI.value)} (${inv?.currency ?? ""})`, say(cifEstWords()), say(BROKER_PACKAGE_UI.rate), say(dutyEstWords()), ...(dumped ? [say(antiDumpingEstWords())] : [])].map((h, i) => <th key={i} className={cx("py-1.5 pe-2 font-medium", i >= 4 ? "text-end" : "text-start")}>{h}</th>)}
+                {["#", say(BROKER_PACKAGE_UI.description), say(BROKER_PACKAGE_UI.hsCode), say(BROKER_PACKAGE_UI.origin), say(BROKER_PACKAGE_UI.packages), say(BROKER_PACKAGE_UI.quantity), say(BROKER_PACKAGE_UI.netKg), say(BROKER_PACKAGE_UI.grossKg), `${say(BROKER_PACKAGE_UI.value)}${vs.one ? ` (${vs.one})` : ""}`, say(cifEstWords()), say(BROKER_PACKAGE_UI.rate), say(dutyEstWords()), ...(dumped ? [say(antiDumpingEstWords())] : [])].map((h, i) => <th key={i} className={cx("py-1.5 pe-2 font-medium", i >= 4 ? "text-end" : "text-start")}>{h}</th>)}
               </tr></thead>
               <tbody className="divide-y divide-line">
                 {lines.map((l, i) => (
@@ -190,7 +193,7 @@ function Inner() {
                     <td className="py-1.5 pe-2 text-end tabular-nums">{n(l.qty)} {unitIn(l.unit, lang)}{(() => { const tq = tariffQty(l, packed.lines[i]); return tq && tq.unit.en !== "kg" && tq.qty !== l.qty && <div className="text-muted">= {n(tq.qty)} {L(tariffUnitWord(tq.qty, tq.unit))}</div>; })()}</td>
                     <td className="py-1.5 pe-2 text-end tabular-nums">{n(packed.lines[i].netKg)}</td>
                     <td className="py-1.5 pe-2 text-end tabular-nums">{n(packed.lines[i].grossKg)}</td>
-                    <td className="py-1.5 pe-2 text-end tabular-nums">{n(l.value)}</td>
+                    <td className="py-1.5 pe-2 text-end tabular-nums">{vs.one ? n(l.value) : `${vs.currencyOf(l)} ${n(l.value)}`}</td>
                     <td className="py-1.5 pe-2 text-end tabular-nums">{fmtFilsNum(est.each[i]?.cifKwd ?? NaN, lang)}</td>
                     <td className="py-1.5 pe-2 text-end tabular-nums">{est.each[i]?.gcc && !unmet ? say(BROKER_PACKAGE_UI.n0Gcc) : `${est.each[i]?.rate ?? 0}%${(est.each[i]?.gcc || est.each[i]?.arab) && unmet ? `, ${say(BROKER_PACKAGE_UI.claimNotMet)}` : ""}`}</td>
                     <td className="py-1.5 text-end tabular-nums">{fmtNum(est.each[i]?.dutyKwd ?? 0, lang)}</td>
@@ -204,7 +207,7 @@ function Inner() {
                 <td />
                 <td className="py-1.5 pe-2 text-end tabular-nums">{n(packed.total.netKg)}</td>
                 <td className="py-1.5 pe-2 text-end tabular-nums">{n(packed.total.grossKg)}</td>
-                <td className="py-1.5 pe-2 text-end tabular-nums">{carried?.total !== undefined ? n(carried.total) : ""}</td>
+                <td className="py-1.5 pe-2 text-end tabular-nums">{vs.one ? (carried?.total !== undefined ? n(carried.total) : "") : vs.totals.map((x) => `${x.currency} ${n(x.amount)}`).join(" + ")}</td>
                 <td className="py-1.5 pe-2 text-end tabular-nums">{fmtFilsNum(est.cifKwd, lang)}</td>
                 <td />
                 <td className="py-1.5 text-end tabular-nums">{fmtNum(est.dutyKwd, lang)}</td>
