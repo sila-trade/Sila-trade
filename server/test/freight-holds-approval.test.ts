@@ -6,9 +6,9 @@ import { sheetRows } from "@core/filing";
 import { approveBlockers, refusals } from "@core/procedure";
 import { customsValue } from "@core/value";
 import { setRates } from "@core/tariff";
-import { installServerEnv, loadTariffFile, tariffPath } from "../../../src/core/env";
+import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 
-// DT-02: under a rule where the buyer contracts the carriage (EXW, FCA, FAS, FOB) the price leaves out the freight, which
+// A missing freight invoice holds the approval where the value adds the freight (the owner, 7 December; audit DT-02, its proof test moved here). The audit found: under a rule where the buyer contracts the carriage (EXW, FCA, FAS, FOB) the price leaves out the freight, which
 // the customs value must add (GCC CCL Rules of Implementation, Art. 1(I)(5)). Sila asks the forwarder for the freight
 // invoice "before the declaration", yet its absence only flags the licensed broker's approval (procedure.ts
 // approveBlockers: FREIGHT is not in SHEET_TYPES, so it is treated as "a certificate or permit"): the declaration is

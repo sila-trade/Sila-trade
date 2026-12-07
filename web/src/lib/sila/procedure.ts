@@ -1,4 +1,5 @@
 import { banHolding, flagsOnFile } from "./open";
+import { valuationUses } from "./value";
 import type { Bi } from "../i18n";
 import { finalFor, outcomeName } from "./agency";
 import { againstTerms, docsWithBank, heldForAdvance, heldForCredit, heldForProforma } from "./bank";
@@ -302,8 +303,9 @@ export function approveBlockers(st: St, s: Shipment, a: Actor): Blocker[] {
       if (sentBack(it) || gateOf(it) === "release" || fromFiling(it)) continue;
       const owner = { org: it.owner ?? "", or: msg("part.sender") }, n = out.length;
       // a document no rule requires, that the importer chose to add, flags only; so does one whose figures fill no box of
-      // the declaration (a certificate or permit not in yet: the owner, OD-05)
-      const optional = optionalAsked(s, it.rule) || !SHEET_TYPES.includes(it.type);
+      // the declaration (a certificate or permit not in yet: the owner, OD-05). The freight invoice fills box 28 where the
+      // value adds the freight (EXW, FCA, FAS, FOB): missing, it holds the approval (the owner, 7 December; audit DT-02)
+      const optional = optionalAsked(s, it.rule) || (!SHEET_TYPES.includes(it.type) && !(it.type === "FREIGHT" && valuationUses(st, s, "FREIGHT")));
       // (what stands, and what to do about it where it holds the approval: a document only flagged never says to wait for
       // it, under "Signing doesn't wait for these", D466)
       // (the fact alone, and with what to do about it: the step waits on it)
