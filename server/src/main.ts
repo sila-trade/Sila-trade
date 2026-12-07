@@ -21,6 +21,7 @@ import { sweepSessions } from "./auth/sessions";
 import { sweepSignatures } from "./auth/signing";
 import { rewrapFiles, sealOldFiles, sweepBlobs, useFilesKey } from "./core/blobs";
 import { resealTokens, sealOldTokens, useRowSecret } from "./core/sealed";
+import { resealYearKeys } from "./auth/yearly";
 import { keysHold, keysMessage } from "./ops/keys";
 import { relockGmail } from "./mail/gmail";
 import { anchoringFrom, anchorPending } from "./ledger/anchor";
@@ -156,6 +157,10 @@ if (config.ROLE !== "web") {
       let r = 0;
       try { while (!stopping && (k = await resealTokens(pool, 200)) > 0) r += k; } catch (e) { log.error({ err: (e as Error).message }, "resealing links under the current secret"); }
       if (r) log.info(`${r} stored link${r === 1 ? "" : "s"} moved to the current secret`);
+      // (and the year keys the command log and the signatures are sealed under: audit SC-01)
+      let y = 0;
+      try { while (!stopping && (k = await resealYearKeys(pool, 200)) > 0) y += k; } catch (e) { log.error({ err: (e as Error).message }, "resealing the year keys under the current secret"); }
+      if (y) log.info(`${y} year key${y === 1 ? "" : "s"} moved to the current secret`);
       try { const g = await relockGmail(pool, config); if (g === "moved") log.info("the Gmail connection moved to the current secret"); if (g === "lost") log.warn("the Gmail connection opens under neither secret: connect Gmail again"); } catch (e) { log.error({ err: (e as Error).message }, "moving the Gmail connection"); }
       log.info("APP_SECRET_PREVIOUS: once the lines above say nothing is left to move, remove it (docs/build/MOVING-SERVERS.md)");
     }

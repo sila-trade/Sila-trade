@@ -20,7 +20,8 @@ try {
   const k = await keysHold(pool);
   console.log(`documents: ${k.files.sample - k.files.lost} of ${k.files.sample} checked open`);
   console.log(`request links: ${k.links.sample - k.links.lost} of ${k.links.sample} checked open${k.links.previousOnly ? ` (${k.links.previousOnly} still under APP_SECRET_PREVIOUS)` : ""}`);
-  if (k.files.lost || k.links.lost) { ok = false; console.log(keysMessage(k)); }
+  console.log(`year keys: ${k.years.sample - k.years.lost} of ${k.years.sample} open${k.years.previousOnly ? ` (${k.years.previousOnly} still under APP_SECRET_PREVIOUS)` : ""}`);
+  if (k.files.lost || k.links.lost || k.years.lost) { ok = false; console.log(keysMessage(k)); }
   // a few whole documents read back, each matching the fingerprint it is kept under
   const sample = (await pool.query<{ sha256: string }>("select sha256 from blobs order by random() limit 5")).rows;
   for (const { sha256 } of sample) {

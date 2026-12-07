@@ -220,7 +220,7 @@ export async function execute(pool: Pool, caller: Caller, name: CommandName, arg
         await q.query(
           "insert into commands (id, name, user_id, person, org, request, args, result, status, changed, ms) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)",
           [cmdId, name, caller.kind === "system" ? null : caller.userId ?? null, caller.actor.person, caller.actor.org, caller.kind === "link" ? caller.requestId : null,
-            JSON.stringify(await sealYearly(q, JSON.stringify(args))), JSON.stringify(result ?? null), changes.length ? "changed" : "unchanged",
+            JSON.stringify(await sealYearly(pool, JSON.stringify(args))), JSON.stringify(result ?? null), changes.length ? "changed" : "unchanged",
             { orgs: written.orgs, shipments: written.shipments, tables, rows: changes.length }, Date.now() - started],
         );
         // the uploads it names are named now, and stay (core/blobs.ts sweepBlobs reads this, never the log: audit ARC-12)

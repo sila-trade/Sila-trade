@@ -33,8 +33,9 @@ move with the database, every time.
 ## Changing the secret on purpose (after an incident, or to replace it)
 
 1. Set the new value as `APP_SECRET` and the old one as `APP_SECRET_PREVIOUS` (for `FILES_KEY`: `FILES_KEY_PREVIOUS`).
-2. Start Sila. At start it moves the links, documents' keys and the Gmail connection to the new value, and logs how many.
-3. When `npm run check-keys` shows nothing left under the previous value, remove `APP_SECRET_PREVIOUS`
+2. Start Sila. At start it moves the links, documents' keys, the Gmail connection and the year keys (what the command
+   log and the signatures are sealed under) to the new value, and logs how many.
+3. When `npm run check-keys` shows nothing left under the previous value (links and year keys alike), remove `APP_SECRET_PREVIOUS`
    (`FILES_KEY_PREVIOUS`).
 
 Changing `APP_SECRET` also ends everyone's session and voids join links already sent, which is the point after an
