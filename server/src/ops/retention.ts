@@ -1,5 +1,9 @@
 import type { Pool } from "pg";
 import { destroyOldKeys } from "../auth/yearly";
+import type { Change } from "../core/persist";
+import { tx } from "../db/q";
+import { appendEvents } from "../ledger/events";
+import { OPERATOR } from "@core/gov";
 
 // How long Sila keeps what (OD-73, the owner's answer of 6 December; counsel to confirm the periods against the
 // Commercial Law, Decree-Law 68/1980 Art. 32, and the AML Law 106/2013 Art. 11): trade records 10 years after the file
@@ -9,11 +13,63 @@ import { destroyOldKeys } from "../auth/yearly";
 
 export const KEPT = { mailMonths: 12, personalYears: 5, tradeYears: 10, suggestionYears: 5 } as const;
 
-/** What is past its period, gone: the e-mails Sila wrote, the suggestions, and the years' keys. */
-export async function sweepRetention(pool: Pool): Promise<{ mails: number; suggestions: number; keys: string[] }> {
+/** What is past its period, gone: the e-mails Sila wrote, the suggestions, the years' keys, and ended files. */
+export async function sweepRetention(pool: Pool): Promise<{ mails: number; suggestions: number; keys: string[]; files: string[] }> {
   const mails = (await pool.query("delete from mails where at < now() - make_interval(months => $1)", [KEPT.mailMonths])).rowCount ?? 0;
   const suggestions = (await pool.query("delete from suggestions where at < now() - make_interval(years => $1)", [KEPT.suggestionYears])).rowCount ?? 0;
   // personal data in the command log and signatures: each year's key destroyed once it is past its five years
   const keys = await destroyOldKeys(pool);
-  return { mails, suggestions, keys };
+  // trade records: ten years after the file closes
+  const files = await endFiles(pool);
+  return { mails, suggestions, keys, files };
+}
+
+/**
+ * A file closes when its declaration is filed (approved, where the filing isn't recorded) or it is cancelled; its trade
+ * records end ten years after that and after its last change, whichever is later. Each row goes with a ledger event
+ * saying so (the ledger keeps hashes only), with its readings, its stored files nothing else uses, the e-mails about it
+ * and its marks on the public chain. Which files ended.
+ */
+const ENDED = `select id from shipments where updated_at < $1::timestamptz - make_interval(years => $2) and coalesce(
+    data->'cancelled'->>'at', data->'declaration'->>'filedAt', data->'declaration'->>'approvedAt')::timestamptz < $1::timestamptz - make_interval(years => $2)`;
+/** The rows of the ledger-recorded tables an ended file takes with it. */
+const OF_FILE: [string, string][] = [
+  ["shipments", "id in (select id from ended_files)"],
+  ["docs", "shipment in (select id from ended_files)"],
+  ["requests", "shipment in (select id from ended_files)"],
+  ["reviews", "shipment in (select id from ended_files)"],
+  ["bank_sets", "shipment in (select id from ended_files)"],
+  ["messages", "shipment in (select id from ended_files)"],
+  ["mails", "shipment in (select id from ended_files)"],
+  ["notices", "substring(data->>'href' from '[?&]id=([^&#]+)') in (select id from ended_files)"],
+];
+
+export async function endFiles(pool: Pool, now = new Date()): Promise<string[]> {
+  return tx(pool, async (q) => {
+    await q.query(`create temp table ended_files on commit drop as ${ENDED}`, [now.toISOString(), KEPT.tradeYears]);
+    const files = (await q.query<{ id: string }>("select id from ended_files order by id")).rows.map((r) => r.id);
+    if (!files.length) return [];
+    const changes: Change[] = [], ids: Record<string, string[]> = {};
+    for (const [table, where] of OF_FILE) {
+      const rows = (await q.query<{ id: string; data: unknown }>(`select id, data from ${table} where ${where}`)).rows;
+      ids[table] = rows.map((r) => r.id);
+      for (const r of rows) changes.push({ table, id: r.id, op: "delete", was: r.data });
+    }
+    await appendEvents(q, { at: now.toISOString(), cmd: "endFiles", by: { org: OPERATOR, person: "", via: "system" }, changes });
+    const docs = changes.filter((c) => c.table === "docs").map((c) => c.was);
+    for (const [table, list] of Object.entries(ids)) if (list.length) await q.query(`delete from ${table} where id = any($1)`, [list]);
+    // what the ledger doesn't hold: the readings, the bytes nothing else uses, the record of sending the e-mails, the chain's marks
+    await q.query("delete from readings where doc = any($1)", [ids.docs ?? []]);
+    await q.query(`create temp table ended_blobs on commit drop as select sha256 from blobs b
+        where sha256 in (select data->'file'->>'sha256' from jsonb_array_elements($1::jsonb) as d(data) union select data->>'blob' from jsonb_array_elements($1::jsonb) as d(data))
+          and not exists (select 1 from docs d where d.blob = b.sha256 or d.data->'file'->>'sha256' = b.sha256)
+          and not exists (select 1 from papers x where strpos(x.data::text, b.sha256) > 0)
+          and not exists (select 1 from bank_sets x where strpos(x.data::text, b.sha256) > 0)
+          and not exists (select 1 from briefs x where strpos(x.data::text, b.sha256) > 0)`, [JSON.stringify(docs)]);
+    for (const t of ["readings", "blob_chunks", "blob_uploads", "blobs"]) await q.query(`delete from ${t} where sha256 in (select sha256 from ended_blobs)`);
+    await q.query("delete from outbox where kind = 'mail' and ref = any($1)", [ids.mails ?? []]);
+    await q.query("delete from chain_acts where shipment = any($1)", [files]);
+    await q.query("delete from chain_files where shipment = any($1)", [files]);
+    return files;
+  });
 }

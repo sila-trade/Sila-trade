@@ -13,16 +13,23 @@ Data Privacy Protection Regulation No. 26 of 2024, and the EU and UK GDPR for pe
 | Sessions | Users | Session times, IP address, browser | Keep sessions safe; end them on sign-out or misuse | Legitimate interest (security) | 12 hours at most, swept within the hour after they expire (`sweepSessions`) |
 | Seats and teams | Users | Company, role, admin and licensed broker switches, when they joined or left | Who may act for whom | Contract | While the company uses Sila, then with the files |
 | Files, documents, messages | People named in documents; users | Whatever the documents carry (names, signatures, addresses); messages | Carry trade documents between the parties and to customs, the agencies and banks | Contract with the company; its legal obligations to customs | As trade records (below) |
-| Signatures and the audit log | Users | Who acted, when, the method, IP address and browser, the digest signed | Evidence that holds under Law No. 20 of 2014 | Legal obligation; legitimate interest (evidence) | As trade records |
+| Signatures and the audit log | Users | Who acted, when, the method, IP address and browser, the digest signed | Evidence that holds under Law No. 20 of 2014 | Legal obligation; legitimate interest (evidence) | As trade records; the IP address and browser 5 years, then erased by destroying the year's key they were sealed under (`auth/yearly.ts`) |
 | Request links | Link recipients (supplier, forwarder, bank staff) | E-mail address, what they did through the link | Let parties without a seat send and receive documents | Legitimate interest of the company that asked | With the file |
-| E-mail notices | Users, link recipients | Address, the notice | Tell people what needs them | Contract; legitimate interest | 12 months |
+| E-mail notices | Users, link recipients | Address, the notice | Tell people what needs them | Contract; legitimate interest | 12 months (`sweepRetention`) |
+| The command log | Users, link recipients | Each act's name, who took it and when; what it carried (the text, names and addresses typed) | Answer the same request sent twice once, and show what was done | Legitimate interest (security, evidence) | The act as trade records; what it carried 5 years, sealed under the year's key and erased by destroying it. A refused act keeps only a fingerprint |
+| Suggestions | Users, link recipients | The text sent from a screen, the page, the company and person | Improve Sila | Legitimate interest | 5 years |
 | Sanctions screening | People at each party; companies | Names (English, Arabic), the lists matched, the score, the reviewer's decision | Not deal with sanctioned persons (Law No. 106 of 2013; UN, EU, US, UK lists) | Legal obligation of Sila's users; legitimate interest | 5 years after the relationship ends |
 | Due diligence | Companies (people only where named in public records) | Public registry, LEI, domain and news results | Know who a party is before it comes into play (ADR 0021) | Legitimate interest; users' legal obligations | 5 years after the relationship ends |
 | The reader | People named in documents | The document's content, sent to read fields that the sender then confirms | Save typing (research/21) | Contract | Not kept by the model's provider beyond the request; the reading kept with the document |
 | On the public chain | Users | A per-person address derived for signing, and hashes; no name, e-mail or document | Proof of deliveries and eBL title moves (ADR 0022) | Legitimate interest (evidence) | Permanent; the link from an address to a person exists only in Sila's database |
 
-Trade records (files, documents, signatures, the audit log, the ledger) are kept 5 years after the file closes, the
-period customs and AML law ask of the parties for their records, unless a company's own obligation is longer.
+Trade records (files, documents, messages, signatures) are kept 10 years after the file closes (its declaration filed,
+or the file cancelled) and after its last change: the Commercial Law's period for books (Decree-Law No. 68 of 1980,
+Art. 32), longer than the 5 years customs and AML law ask of the parties for their records (GCC Common Customs Law
+Art. 175; Law No. 106 of 2013, Art. 11). They then end (`endFiles`), each row with a ledger event saying so; the ledger
+and the audit log keep hashes and what was written, and nothing that can be read back into the documents. Request
+links stop when the file closes, except for a party that still owes something on it. Counsel is to confirm the periods
+(OD-73).
 
 ## Rights
 

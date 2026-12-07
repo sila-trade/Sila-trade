@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { resetEnv } from "@core/env";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 import { loadScenario } from "../src/core/fixtures";
-import { sweepRetention } from "../src/ops/retention";
+import { endFiles, sweepRetention } from "../src/ops/retention";
 import { destroyOldKeys, forgetKeys, openYearly, sealYearly } from "../src/auth/yearly";
 import { execute, type Caller } from "../src/core/execute";
 import { freshDb } from "./db";
@@ -88,5 +88,27 @@ describe("personal data kept five years, then erased by destroying its year's ke
     const rows = Object.fromEntries((await pool.query<{ id: string; args: unknown }>("select id, args from commands where id in ('old-clear', 'new-clear')")).rows.map((r) => [r.id, r.args]));
     expect(rows["old-clear"]).toBeNull();
     expect(rows["new-clear"]).toEqual(["sila", words]);
+  });
+});
+
+describe("trade records ten years after the file closes", () => {
+  it("a file declared or cancelled more than ten years ago ends, with what it carries; a newer one, or one changed since, stays", async () => {
+    const files = (await pool.query<{ id: string }>("select id from shipments order by id limit 3")).rows.map((r) => r.id);
+    const [old, recent, touched] = files;
+    const age = (id: string, closed: number, changed: number) => pool.query(
+      "update shipments set data = jsonb_set(data, '{cancelled}', jsonb_build_object('at', (now() - make_interval(years => $2))::text, 'by', 'p-yousef', 'reason', jsonb_build_object('en', 'x', 'ar', 'x'))), updated_at = now() - make_interval(years => $3) where id = $1",
+      [id, closed, changed]);
+    await age(old, 11, 11); await age(recent, 9, 9); await age(touched, 11, 2);
+    const docsOf = async (id: string) => Number((await pool.query("select count(*) from docs where shipment = $1", [id])).rows[0].count);
+    const before = await docsOf(old);
+    const events = Number((await pool.query("select count(*) from ledger_events")).rows[0].count);
+    expect(await endFiles(pool)).toEqual([old]);
+    expect((await pool.query("select id from shipments where id = any($1)", [files])).rows.map((r) => r.id).sort()).toEqual([recent, touched].sort());
+    expect(await docsOf(old)).toBe(0);
+    expect(await docsOf(recent)).toBeGreaterThanOrEqual(0);
+    // the ending is recorded in the ledger, in each history it belongs to
+    expect(before).toBeGreaterThan(0);
+    expect(Number((await pool.query("select count(*) from ledger_events")).rows[0].count)).toBeGreaterThan(events);
+    expect(await endFiles(pool)).toEqual([]);
   });
 });
