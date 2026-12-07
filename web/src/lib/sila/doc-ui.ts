@@ -210,6 +210,7 @@ export const SIGN_UI = {
   certified: b("Certified", "إقرار"),
   checking: b("Checking…", "جارٍ التحقق…"),
   chooseOneOfYourCompany: b("Choose one of your company's authorised signatories.", "اختاروا أحد المفوضين بالتوقيع لدى شركتكم."),
+  couldNotSign: b("Sila couldn't take this signature. Close it and try again; if it happens again, write to Sila's team.", "تعذّر على صلة أخذ هذا التوقيع. أغلقوه وحاولوا مجدداً، وإن تكرر فاكتبوا إلى فريق صلة."),
   chooseWhoSigns: b("Choose who signs.", "اختاروا من يوقّع."),
   confirmWithYourFingerprintFace: b("Confirm with your fingerprint, face or device PIN.", "أكّدوا باستخدام البصمة أو الوجه أو رمز الجهاز."),
   details: b("Details", "التفاصيل"),

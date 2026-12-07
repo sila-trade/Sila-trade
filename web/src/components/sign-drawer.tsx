@@ -105,8 +105,10 @@ function Panel({ onClose, onSigned, title, fields, tone = "company", confirmLabe
       if (e.code === "not_a_signatory") return say(SIGN_UI.chooseOneOfYourCompany);
       if (e.code === "wrong_code") return say(SIGN_UI.thatIsnTTheCode);
       if (e.code === "code_needed") return say(SIGN_UI.typeTheCodeSilaE);
+      // (a refusal by the rules, in their own words; never the server's text as sent: audit UI-01)
+      if (e.reason) return say(e.reason);
     }
-    return e instanceof Error ? e.message : String(e);
+    return say(SIGN_UI.couldNotSign);
   };
 
   // live: the statement is fixed (and hashed on the server) when the panel opens

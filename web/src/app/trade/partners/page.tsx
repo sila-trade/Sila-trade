@@ -8,7 +8,7 @@ import { EmailLine } from "@/components/sila/change-email";
 import { SupplierLine } from "@/components/sila/kyb";
 import { InvitationLink, InvitationShare } from "@/components/sila/share-link";
 import { SignDrawer } from "@/components/sign-drawer";
-import { Badge, btn, Card, CardHeader, cx, Empty, field, PageHeader } from "@/components/ui";
+import { Badge, btn, Card, CardHeader, cx, Empty, field, Modal, PageHeader } from "@/components/ui";
 import { DOC } from "@/lib/sila/catalog";
 import { useMe, type Me } from "@/lib/sila/me";
 import { usePages } from "@/components/sila/pages";
@@ -132,11 +132,15 @@ export default function Partners() {
             }} />
         );
       })()}
-      <SignDrawer open={!!ending} onClose={() => setEnding(null)} act={{ name: "endMandate", subject: ending?.id ?? "" }}
-        title={ending ? say(ending.title) : ""}
-        fields={ending ? [{ label: say(T_PARTNERS_UI.whatHappens), value: say(ending.what) }] : []}
-        confirmLabel={say(T_PARTNERS_UI.endTheAppointment)}
-        onSigned={async () => { if (ending && !(await endMandate(me.actor, ending.id))) return; setEnding(null); }} />
+      {/* ending an appointment is confirmed, not signed (the owner): the server takes it unsigned, as from the broker's side
+          (audit UI-01) */}
+      <Modal open={!!ending} onClose={() => setEnding(null)} title={ending ? say(ending.title) : ""}
+        footer={<>
+          <button onClick={() => setEnding(null)} className={btn.ghost}>{say(UI.cancel)}</button>
+          <button onClick={async () => { if (ending && !(await endMandate(me.actor, ending.id))) return; setEnding(null); }} className={btn.danger}>{say(T_PARTNERS_UI.endTheAppointment)}</button>
+        </>}>
+        {ending && <div className="space-y-1 text-[13px]"><p className="font-medium">{say(T_PARTNERS_UI.whatHappens)}</p><p className="text-muted">{say(ending.what)}</p></div>}
+      </Modal>
     </>
   );
 }
