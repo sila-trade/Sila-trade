@@ -612,6 +612,11 @@ export const EVENTS = {
   "kyb.changedForImporters": (_st: unknown, x: { short: Bi; what: Bi[]; via: "link" | "workspace"; at: string; importers: { org: string; files: string[] }[] }): EventNotice[] =>
     x.importers.map((i) => ({ to: i.org, title: msg("notice.toldOfKybChange.1", { short: { text: x.short }, what: { list: x.what.map((w) => ({ text: w, noun: true as const })), join: "bare" } }),
       body: msg("notice.toldOfKybChange.2", { from: { key: x.via }, on: { date: x.at } }), href: i.files.length === 1 ? "" : "/trade/partners/", ...(i.files.length === 1 ? { file: i.files[0] } : {}), mail: "verification" as const })),
+  /** The seller named another of its verified accounts for the file's payments: the importer and the file's bank hear
+   * it, as a changed beneficiary account is the mark of payment fraud (audit CR8-005). */
+  "account.changedOnFile": (_st: unknown, x: { s: Pick<Shipment, "id" | "importer" | "bank">; seller: Bi; account: string }): EventNotice[] =>
+    [x.s.importer, x.s.bank].filter((o): o is string => !!o).map((to) => ({ to, file: x.s.id, href: "", title: msg("notice.accountChanged.1", { seller: { text: x.seller } }),
+      body: msg("notice.accountChanged.2", { seller: { text: x.seller }, account: { code: x.account } }), mail: "bank" as const })),
   /** Sila's due diligence found something new on a company not applying now: its reviewers hear which checks. */
   "dd.fresh": (_st: unknown, x: { short: Bi; checks: Bi[] }): EventNotice[] =>
     [{ to: OPERATOR, title: msg("notice.diligenced.1", { short: { text: x.short } }), body: msg("notice.diligenced.2", { checks: { list: x.checks.map((c) => ({ text: c, noun: true as const })), join: "bare" } }), href: "/admin/monitoring/" }],

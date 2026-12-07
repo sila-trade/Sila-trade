@@ -418,8 +418,11 @@ export type Doc = {
   rules?: string;
   /** a letter of credit: the days after shipment the documents are presented within, where it sets its own (UCP 600 Art. 14 c) */
   presentationDays?: number;
-  /** a letter of credit: the tolerance on its amount, in % either way ("about" a sum: 10, UCP 600 Art. 30 a) */
+  /** a letter of credit: the tolerance on its amount, in % more ("about" a sum: 10, UCP 600 Art. 30 a; field 39A's first
+   * figure) */
   tolerance?: number;
+  /** a letter of credit: the tolerance on its amount, in % less (field 39A's second figure; audit INT-010) */
+  toleranceLess?: number;
   /** a letter of credit: whether it allows partial shipments, as field 43P of the MT700 states it; where it doesn't say,
    * they are allowed (UCP 600 Art. 31 a) */
   partials?: "allowed" | "not allowed";

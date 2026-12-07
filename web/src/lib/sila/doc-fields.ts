@@ -281,7 +281,9 @@ export function docFields(type: DocType): Row[] {
       options: () => [{ value: "UCP LATEST VERSION", label: b("UCP LATEST VERSION", "UCP LATEST VERSION") }, { value: "EUCP LATEST VERSION", label: b("EUCP LATEST VERSION", "EUCP LATEST VERSION") }, { value: "OTHR", label: ENTRY_UI.other }] },
     day("latestShipment", ui(ENTRY_UI.latestShipmentDate), { start: () => "" }),
     day("validUntil", ui(ENTRY_UI.expiry), { start: () => "", need: () => b("Enter the credit's expiry date.", "أدخلوا تاريخ انتهاء الاعتماد.") }),
+    // (field 39A states the two apart, "10/05": more, then less; audit INT-010)
     num("tolerance", ui(ENTRY_UI.toleranceOnTheAmountEither)),
+    num("toleranceLess", ui(ENTRY_UI.toleranceLess)),
     { key: "partials", widget: "choice", label: ui(ENTRY_UI.partialShipmentsField43p), read: "partials", unpicked: ENTRY_UI.notStatedAllowed, put: (v) => ({ partials: (v || undefined) as Entered["partials"] }),
       options: () => [{ value: "allowed", label: ENTRY_UI.allowed }, { value: "not allowed", label: ENTRY_UI.notAllowed }] },
     { key: "consigneeAsked", widget: "choice", label: ui(ENTRY_UI.consigneeTheCreditAsksFor), read: "consigneeAsked", id: "e-consignee-asked", unpicked: ENTRY_UI.notStated, put: (v) => ({ consigneeAsked: (v || undefined) as Entered["consigneeAsked"] }),

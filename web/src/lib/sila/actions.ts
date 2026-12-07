@@ -31,7 +31,7 @@ import { type BriefFigures, monthName } from "./brief";
 import { isAdmin, isLicensed, silaOwner, permsOf } from "./roles";
 import { sendsFor, addsFor, approveBlockers, fileBlockers, SHEET_TYPES, outcomeBlockers, prepareBlockers, submitBlockers } from "./procedure";
 import { flag, need, needNone, Refused, type Blocker } from "./refuse";
-import { bankActFrom, datesClosedTo, exemptionFrom, bankKeepsGoods, instructsBankOnGoods, bankCredit, fromBank, namesCompany, issuesTheBill, checksDraftBill, asksBillAmendment, isFileBroker, takesBack, isTeamAdmin, onTeam, changesAccess, headsPost, confirmsReading, verifiedAsSupplier, actsAsImporter, actsAsSeller, ownsBill, issuesEbl, canSendOriginals, appointsBroker, invitesBroker, invitesClients, canSetMandateSharing, canEndMandate, canShareAsk, canWithdrawAsk, canSendDoc, messageable, canWithdrawBlAmendment, askRefusal, canUndoReview, shareTargets, canAskDocument, canAddSupplier, canChooseSender, senderChoosable, canAskFinancing, canAnswerFinancing, canRecordSale, saleBeforeRelease, canHandOver, handTargets, canReleaseByTelex, canSetCarriage, bankJoined, creditsToDraw, remindable, canRecordGuarantee, canAskAnotherBank, canReturnGuarantee, canReturnGuaranteeToBank, canCancelGuarantee, canReceiveBills, canRecordDutyExempt, exemptLines, canReturnOriginals, canRecordAfterFiling, canConfirmPayment, canMarkPaid, canConfirmPriceChange, releaseDue, goodsHere, takesDelivery, canOpenAsked, canSendAdvice, canSendSetOriginals, canReceiveOriginals, unpaidEnded, byLink, agencySees, onBanksSide, canPlanAgency, canRecordSamples, canRecordResults, ofAgency, amends, atCustoms, eblReady, isLive, canNameForwarder, canAskForOrder, canAddOrg, claimsAccount, canClearFiles, canRecordExemption, canRemoveOrg, canRemovePersonAt, canRenamePersonAt, canCloseCompany, seatEndBlock, canReplace, canSetDistribution, canDelete, leftFile, applicationComplete, canCheckByHand, canAddPersonAt, canChangeEmail, canAnswerAppointment, canAnswerShipment, canKeepPapers, canSetContact, canSetCustomsCode, canSetOwnEmail, canMakeBankSet, papersMissing, canAddToCorrection, canAnswerBrokerAsk, canAskImporter, canAskSellerFor, canReturn, canReviewRegulation, canSendEblAway, canAnswerSurrender, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canNameSellerBank, canTransferEbl, canPresentSet, canPresentNow, canActOnSet, canAnswerAmendment, canAnswerWaiver, canAnswerPresentation, canDeclineCredit, canAcceptOrder, canDeclineOrder, canAnswerOrderChange, canWithdrawOrderChange, canAnswerCollection, canReleaseGoods, billNotHeld, canReplyQuestion, canPassOn, awaitsVerification, givesPapers, canSetCollectionTerms, canInstructCollection, canDeclineAmendment, declinableAs, bankHolds, creditStands, canSendCreditCancel, canAnswerCreditCancel, canRecordCreditCancel, canRecordBankReleaseFromNotice, canSetBackstop, canRecordStep, canAddInvoice, canDropInvoice, canNameBroker, canOpenJoinLink, canCloseJoinLink, canDecideJoin, joinLinkOpen, sendRecipients, canReclassify, holdsEbl, staffCan, changesSilaSeat, canHandOwnership, othersSeat, firstOwnerAt } from "./policy";
+import { bankingLive, bankActFrom, datesClosedTo, exemptionFrom, bankKeepsGoods, instructsBankOnGoods, bankCredit, fromBank, namesCompany, issuesTheBill, checksDraftBill, asksBillAmendment, isFileBroker, takesBack, isTeamAdmin, onTeam, changesAccess, headsPost, confirmsReading, verifiedAsSupplier, actsAsImporter, actsAsSeller, ownsBill, issuesEbl, canSendOriginals, appointsBroker, invitesBroker, invitesClients, canSetMandateSharing, canEndMandate, canShareAsk, canWithdrawAsk, canSendDoc, messageable, canWithdrawBlAmendment, askRefusal, canUndoReview, shareTargets, canAskDocument, canAddSupplier, canChooseSender, senderChoosable, canAskFinancing, canAnswerFinancing, canRecordSale, saleBeforeRelease, canHandOver, handTargets, canReleaseByTelex, canSetCarriage, bankJoined, creditsToDraw, remindable, canRecordGuarantee, canAskAnotherBank, canReturnGuarantee, canReturnGuaranteeToBank, canCancelGuarantee, canReceiveBills, canRecordDutyExempt, exemptLines, canReturnOriginals, canRecordAfterFiling, canConfirmPayment, canMarkPaid, canConfirmPriceChange, releaseDue, goodsHere, takesDelivery, canOpenAsked, canSendAdvice, canSendSetOriginals, canReceiveOriginals, unpaidEnded, byLink, agencySees, onBanksSide, canPlanAgency, canRecordSamples, canRecordResults, ofAgency, amends, atCustoms, eblReady, isLive, canNameForwarder, canAskForOrder, canAddOrg, claimsAccount, canClearFiles, canRecordExemption, canRemoveOrg, canRemovePersonAt, canRenamePersonAt, canCloseCompany, seatEndBlock, canReplace, canSetDistribution, canDelete, leftFile, applicationComplete, canCheckByHand, canAddPersonAt, canChangeEmail, canAnswerAppointment, canAnswerShipment, canKeepPapers, canSetContact, canSetCustomsCode, canSetOwnEmail, canMakeBankSet, papersMissing, canAddToCorrection, canAnswerBrokerAsk, canAskImporter, canAskSellerFor, canReturn, canReviewRegulation, canSendEblAway, canAnswerSurrender, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canNameSellerBank, canTransferEbl, canPresentSet, canPresentNow, canActOnSet, canAnswerAmendment, canAnswerWaiver, canAnswerPresentation, canDeclineCredit, canAcceptOrder, canDeclineOrder, canAnswerOrderChange, canWithdrawOrderChange, canAnswerCollection, canReleaseGoods, billNotHeld, canReplyQuestion, canPassOn, awaitsVerification, givesPapers, canSetCollectionTerms, canInstructCollection, canDeclineAmendment, declinableAs, bankHolds, creditStands, canSendCreditCancel, canAnswerCreditCancel, canRecordCreditCancel, canRecordBankReleaseFromNotice, canSetBackstop, canRecordStep, canAddInvoice, canDropInvoice, canNameBroker, canOpenJoinLink, canCloseJoinLink, canDecideJoin, joinLinkOpen, sendRecipients, canReclassify, holdsEbl, staffCan, changesSilaSeat, canHandOwnership, othersSeat, firstOwnerAt } from "./policy";
 import { acceptRulebook, byHand, entitledHolder, NAMES_SIGNERS, rulebookAccepted, namedAs, partAr, surrenderee, validBic, validCarrierCode, validLei } from "./parties";
 import { BANK_PAPERS, bankAtWork, bankSpace, commercialSet, CUSTOMS, docsOn, inForce, needsDoc, releasePlan, seesChecklist, seesDoc, toRelease, usersOf, getsLater } from "./view";
 import type { MailKind } from "./mail";
@@ -1237,7 +1237,7 @@ const creditEntered = (k: Doc): Entered => ({
   number: k.number, date: k.date, ...(k.currency ? { currency: k.currency } : {}), ...(k.total !== undefined ? { total: k.total } : {}),
   ...(k.issuingBody ? { issuingBody: k.issuingBody.en } : {}), ...(k.latestShipment ? { latestShipment: k.latestShipment } : {}), ...(k.validUntil ? { validUntil: k.validUntil } : {}),
   ...(k.calls?.length ? { calls: k.calls } : {}), ...(k.availableWith ? { availableWith: k.availableWith } : {}), ...(k.rules ? { rules: k.rules } : {}),
-  ...(k.presentationDays !== undefined ? { presentationDays: k.presentationDays } : {}), ...(k.tolerance !== undefined ? { tolerance: k.tolerance } : {}),
+  ...(k.presentationDays !== undefined ? { presentationDays: k.presentationDays } : {}), ...(k.tolerance !== undefined ? { tolerance: k.tolerance } : {}), ...(k.toleranceLess !== undefined ? { toleranceLess: k.toleranceLess } : {}),
   ...(k.cover !== undefined ? { cover: k.cover } : {}), ...(k.partials ? { partials: k.partials } : {}), ...(k.consigneeAsked ? { consigneeAsked: k.consigneeAsked } : {}) });
 
 /**
@@ -1326,7 +1326,7 @@ export type Confirmed = {
 export type Entered = Partial<Pick<Doc,
   | "number" | "date" | "currency" | "incoterm" | "total" | "packages" | "grossKg" | "netKg" | "vessel" | "voyage" | "flight" | "plate" | "container"
   | "validUntil" | "issuedIn" | "form" | "lines" | "consignee" | "covers" | "legalised" | "dutyPaid" | "entitlement" | "partial" | "holder" | "producer" | "producerName" | "verifyRef" | "produced" | "body"
-  | "inspectedAt" | "ter" | "gcc" | "basis" | "latestShipment" | "creditBy" | "freeUntil" | "calls" | "creditRef" | "buyerName" | "premium" | "effective" | "cover" | "availableWith" | "rules" | "presentationDays" | "tolerance" | "marks"
+  | "inspectedAt" | "ter" | "gcc" | "basis" | "latestShipment" | "creditBy" | "freeUntil" | "calls" | "creditRef" | "buyerName" | "premium" | "effective" | "cover" | "toleranceLess" | "availableWith" | "rules" | "presentationDays" | "tolerance" | "marks"
   | "payBank" | "payBic" | "payAccount" | "partials" | "consigneeAsked" | "charterParty" | "afterImport"
   | "onBoard" | "boarding" | "madeOut" | "freight" | "releases" | "masterNo" | "clauses">> & {
   /** the authority, chamber, carrier or body named on the document as its issuer */
@@ -1543,7 +1543,7 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
   if (type === "LC" && prev && !amends && fromBank(st, prev.id)) {
     const was = creditDoc(st, s) ?? prev;
     // (partial shipments too: field 43P is a term of the credit, B1)
-    const terms = (d: Doc) => JSON.stringify([d.total, d.currency?.trim().toUpperCase(), d.validUntil?.slice(0, 10), d.latestShipment?.slice(0, 10), d.tolerance ?? 0, d.presentationDays, [...(d.calls ?? [])].sort(), d.partials ?? ""]);
+    const terms = (d: Doc) => JSON.stringify([d.total, d.currency?.trim().toUpperCase(), d.validUntil?.slice(0, 10), d.latestShipment?.slice(0, 10), d.tolerance ?? 0, d.toleranceLess ?? 0, d.presentationDays, [...(d.calls ?? [])].sort(), d.partials ?? ""]);
     need(terms(doc) === terms(was), "terms_changed", "This changes the credit's terms: send it as an amendment, with its number, for the beneficiary to accept", "هذا يغيّر شروط الاعتماد: أرسلوه تعديلاً برقمه ليقبله المستفيد");
   }
   // one amendment at a time: each is accepted or rejected on its own before the next (UCP 600, Art. 10(c), (e))
@@ -1772,6 +1772,18 @@ function closeRequest(st: State, s: Shipment, org: string) {
  * CargoX and in DCSA's surrender. Until then the eBL is frozen; once accepted, the agent issues the delivery order.
  * One its carrier issued into Sila over DCSA's issuance API goes back to that carrier's own system instead.
  */
+/** What surrendering an eBL for delivery needs, whatever platform its carrier is on (audit CR5-004): no amendment
+ * open, the holder entitled to the goods, and a bank only against documents it honoured, never for a collection. */
+function surrenderable(st: State, s: Shipment, doc: Doc & { ebl: NonNullable<Doc["ebl"]> }, a: Actor) {
+  need(!(s.bl?.amend && s.bl.doc === doc.id), "amendment_open", "An amendment is asked: the eBL is surrendered once its issuer has reissued it", "طُلب تعديل سند الشحن: يُسلَّم بعد أن يعيد مُصدِره إصداره");
+  // (the chain of an eBL that came from another platform was endorsed there and is that platform's and its carrier's to
+  // check: Sila reads entitlement from the steps it holds)
+  if (!doc.ebl.steps.some((x) => x.kind === "received" && !!x.platform))
+    need(entitledHolder(doc.ebl, doc.consignee), "not_entitled", "Only the holder entitled to the goods surrenders the eBL for delivery: a straight eBL its consignee, one to a named party's order once it reaches that party", "لا يسلّم سند الشحن الإلكتروني للتسليم إلا الحامل المستحق للبضاعة: المرسل إليه في السند الاسمي، والطرف المسمى في السند لأمره بعد وصوله إليه");
+  need(takesDelivery(st, s, a.org) || s.payment !== "lc", "not_honoured", "A bank takes delivery only against documents it honoured: until then it holds them for the presenter, or returns them", "لا يستلم البنك البضاعة إلا مقابل مستندات وفّى بها: وحتى ذلك يحتفظ بها لمقدّمها أو يعيدها");
+  need(takesDelivery(st, s, a.org), "collecting_bank", "A bank holding the eBL for a collection hands it to the buyer against payment or acceptance, or returns it: it doesn't take delivery of the goods", "البنك الذي يحمل سند الشحن الإلكتروني للتحصيل يسلّمه للمشتري مقابل الدفع أو القبول أو يعيده: ولا يستلم البضاعة");
+}
+
 export function surrenderEbl(st: State, a: Actor, shipId: string, docId: string) {
   const s = ship(st, shipId);
   const doc = st.docs[docId];
@@ -1798,6 +1810,8 @@ export function eblToPaper(st: State, a: Actor, shipId: string, docId: string) {
   need(doc?.ebl, "no_ebl", "There is no such eBL", "لا توجد هذه سند الشحن الإلكتروني");
   need(holdsEbl(doc, a), "not_holder", "Only the eBL's holder asks for paper originals", "لا يطلب الأصول الورقية إلا حامل سند الشحن الإلكتروني");
   need(doc.ebl.state === "active", "ebl_not_active", "The eBL isn't active: it was surrendered, switched to paper, or is on another platform", "سند الشحن الإلكتروني غير سارٍ: سُلّم أو حُوّل إلى سند ورقي أو هو على منصة أخرى");
+  // (no move of title while an amendment is asked: the eBL is with its issuer until reissued, audit CR5-005)
+  need(!(s.bl?.amend && s.bl.doc === doc.id), "amendment_open", "An amendment is asked: the eBL moves once its issuer has reissued it", "طُلب تعديل سند الشحن: ينتقل بعد أن يعيد مُصدِره إصداره");
   if (doc.ebl.dcsa?.api) return askSurrender(st, a, shipId, docId, "paper");
   const to = surrenderee(st, s, doc.ebl, "paper");
   need(to, "no_carrier", "The line that issued the eBL isn't on Sila", "الخط الذي أصدر سند الشحن الإلكتروني ليس على صلة");
@@ -1882,6 +1896,8 @@ export function sendEblAway(st: State, a: Actor, shipId: string, docId: string, 
   const s = ship(st, shipId);
   const doc = st.docs[docId];
   need(doc?.ebl, "no_ebl", "There is no such eBL", "لا توجد هذه سند الشحن الإلكتروني");
+  // (no move of title while an amendment is asked: the eBL is with its issuer until reissued, audit CR5-005)
+  need(!(s.bl?.amend && s.bl.doc === doc.id), "amendment_open", "An amendment is asked: the eBL moves once its issuer has reissued it", "طُلب تعديل سند الشحن: ينتقل بعد أن يعيد مُصدِره إصداره");
   need(canSendEblAway(st, a, doc), "not_holder", "Only the holder of an active eBL, verified on Sila, sends it on", "لا يرسل سند الشحن الإلكتروني إلا حامله الموثّق في صلة وهو سارٍ");
   need(doc.shipment === s.id, "not_on_file", "This eBL isn't on this file", "سند الشحن الإلكتروني ليست على هذا الملف");
   need(to.name.trim() && to.platform.trim() && to.code.trim(), "no_party", "Name the party, its platform, and its code there", "أدخلوا اسم الطرف ومنصته ورمزه عليها");
@@ -1903,9 +1919,12 @@ export function surrenderElsewhere(st: State, a: Actor, shipId: string, docId: s
   const doc = st.docs[docId];
   const carrier = doc?.ebl?.dcsa?.carrier;
   need(doc?.ebl, "no_ebl", "There is no such eBL", "لا توجد هذه سند الشحن الإلكتروني");
+  // (no move of title while an amendment is asked: the eBL is with its issuer until reissued, audit CR5-005)
+  need(!(s.bl?.amend && s.bl.doc === doc.id), "amendment_open", "An amendment is asked: the eBL moves once its issuer has reissued it", "طُلب تعديل سند الشحن: ينتقل بعد أن يعيد مُصدِره إصداره");
   need(carrier, "no_carrier", "This eBL's carrier isn't on another platform", "ناقل سند الشحن هذا ليس على منصة أخرى");
   need(canSendEblAway(st, a, doc), "not_holder", "Only the holder of an active eBL, verified on Sila, sends it on", "لا يرسل سند الشحن الإلكتروني إلا حامله الموثّق في صلة وهو سارٍ");
   need(doc.shipment === s.id, "not_on_file", "This eBL isn't on this file", "سند الشحن الإلكتروني ليست على هذا الملف");
+  surrenderable(st, s, doc as Doc & { ebl: NonNullable<Doc["ebl"]> }, a);
   const t = now();
   doc.ebl.state = "transferring";
   doc.ebl.dcsa = { ...doc.ebl.dcsa!, to: carrier, purpose: "surrender" };
@@ -6487,7 +6506,9 @@ export function closeCompany(st: State, a: Actor) {
   const o = st.orgs[a.org];
   need(isTeamAdmin(st, a), "not_admin", "Only an admin of the company closes its account", "لا يغلق حساب الشركة إلا مسؤولها");
   need(canCloseCompany(st, a), "not_closable", "This account is closed by Sila's team", "يغلق فريق صلة هذا الحساب");
-  const open = st.shipments.filter((s) => !s.cancelled && !isDeclared(s) && (partiesOf(s).includes(a.org) || s.line === a.org || s.awaitingBroker === a.org));
+  // (and a bank whose credit or collection still runs on a file, declared or not: audit CR12-010)
+  const open = st.shipments.filter((s) => (!s.cancelled && !isDeclared(s) && (partiesOf(s).includes(a.org) || s.line === a.org || s.awaitingBroker === a.org))
+    || (throughBanks(s) && bankingLive(s) && [s.bank, s.sellerBank, s.bankHold?.bank].includes(a.org)));
   needSaid(!open.length, "files_in_progress", msg("refuse.filesInProgress", { ids: { list: open.map((s) => ({ code: s.id })), join: "bare" } }));
   const at = now(), why = "Closed by the company";
   o.removed = { at, reason: why };
@@ -7824,9 +7845,17 @@ export function pickAccount(st: State, a: Actor, shipId: string, account: string
   const s = ship(st, shipId);
   need(actsAsSeller(st, s, a), "not_seller", "Only the seller names the account its payments go to", "لا يسمّي حساب الدفع إلا البائع");
   const acct = plainAccount(account);
+  // (on a file still open, and before documents went to the bank under it: then the instruction it went with stands;
+  // audit CR8-005)
+  stillOpen(s);
+  need(!(st.bankSets ?? []).some((x) => x.shipment === s.id && !!x.presentedAt), "presented", "Documents went to the bank with this account: it stays as it was presented", "أُرسلت المستندات إلى البنك بهذا الحساب: يبقى كما قُدّم");
   need(verifiedAccounts(st.orgs[a.org]).some((x) => plainAccount(x.iban) === acct), "not_verified_account", "Name one of the accounts Sila verified for you", "سمّوا أحد الحسابات التي وثّقتها صلة لكم");
   if (s.sellerAccount === acct) return;
+  const was = s.sellerAccount;
   s.sellerAccount = acct;
+  // one account per file: the collection instruction's goes with it
+  if (s.collectionTerms) s.collectionTerms.account = acct;
+  if (was) tell(st, "account.changedOnFile", { s, seller: orgName(st, a.org), account: acct });
   addEvent(s, now(), renderBi(msg("history.pickAccount.1", { org: { org: a.org }, acct: { code: `${acct}` } }), { st }), nameOf(st, a));
   audit(st, a, wsOf(st, a.org), renderBi(msg("audit.pickAccount.1", { acct: { code: `${acct}` }, id: { code: `${s.id}` } })));
 }

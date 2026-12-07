@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
 import { FORM } from "./form";
+import { collectionTermsLine } from "@core/bank-words";
 import { itemFor } from "@core/engine";
 import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
@@ -40,5 +41,74 @@ describe("a bank's own document", () => {
     st.orgs[bank].member = false;
     for (const r of st.requests) if (r.to === bank) delete (r as { opened?: unknown }).opened;
     expect(add(imp)).not.toThrow();
+  });
+});
+
+describe("an eBL's title moves only as the rules let it (CR5-004, CR5-005)", () => {
+  const withEbl = () => {
+    const doc = Object.values(st.docs).find((d) => !!d.ebl)!;
+    const s = st.shipments.find((x) => x.id === doc.shipment)!;
+    doc.ebl!.state = "active"; doc.ebl!.holder = s.importer;
+    // (the holder verified for eBLs: the moves are its to make, but for the rule under test)
+    st.orgs[s.importer].verified = "verified"; delete (st.orgs[s.importer] as { kyb?: unknown }).kyb;
+    return { s, doc, me: { org: s.importer, person: Object.values(st.people).find((p) => p.org === s.importer)!.id } };
+  };
+
+  it("no move of title while an amendment is asked: to paper, or to another platform", () => {
+    const { s, doc, me } = withEbl();
+    s.bl!.amend = { at: AT, by: me.person, what: "consignee" } as never;
+    expect(() => COMMANDS.eblToPaper(st, me, s.id, doc.id)).toThrow(expect.objectContaining({ code: "amendment_open" }));
+    expect(() => COMMANDS.sendEblAway(st, me, s.id, doc.id, { name: "Wave Trade Bank", platform: "WAVE", code: "wtb", codeList: "WAVE" })).toThrow(expect.objectContaining({ code: "amendment_open" }));
+  });
+
+  it("an eBL from another platform is surrendered for delivery on the same terms as one in Sila", () => {
+    const { s, doc, me } = withEbl();
+    doc.ebl!.dcsa = { carrier: { name: "Ocean Line", platform: "WAVE", code: "ocl", codeList: "WAVE" } } as never;
+    s.bl!.amend = { at: AT, by: me.person, what: "consignee" } as never;
+    expect(() => COMMANDS.surrenderElsewhere(st, me, s.id, doc.id)).toThrow(expect.objectContaining({ code: "amendment_open" }));
+  });
+});
+
+describe("a bank's side of a file", () => {
+  it("a bank can't close its account while its credit still runs on a file (CR12-010)", () => {
+    const s = st.shipments.find((x) => x.bank === "qibla" && x.payment === "lc" && !x.cancelled)!;
+    expect(s, "a credit Qibla Bank issued").toBeDefined();
+    expect(() => COMMANDS.closeCompany(st, { org: "qibla", person: "p-dalal" })).toThrow(expect.objectContaining({ code: "files_in_progress" }));
+  });
+
+  it("the collection instruction says it is subject to URC 522 (INT-008)", () => {
+    const s = st.shipments.find((x) => x.payment === "cad")!;
+    s.collectionTerms = { account: "KW81 CBKU 0000 0000 0000 1234 5601 01", charges: "drawee", protest: false, onUnpaid: "hold", at: AT, by: "p-emre" } as never;
+    const line = collectionTermsLine(s)!;
+    expect(line.en).toMatch(/Subject to the ICC Uniform Rules for Collections \(URC 522\)\.$/);
+    expect(line.ar).toMatch(/URC 522/);
+  });
+});
+
+describe("the file's payment account (CR8-005)", () => {
+  const setUp = () => {
+    const s = st.shipments.find((x) => x.payment === "cad" && !x.cancelled && !(st.bankSets ?? []).some((b) => b.shipment === x.id && b.presentedAt))!;
+    const o = st.orgs[s.exporter!], seller = { org: o.id, person: Object.values(st.people).find((p) => p.org === o.id)!.id };
+    o.kyb = { ...(o.kyb ?? {}), checks: { ...(o.kyb?.checks ?? {}), bank: { state: "ok" } }, given: { ...(o.kyb?.given ?? {}), iban: "TH11ACCOUNTONE" },
+      accounts: [{ iban: "TH22ACCOUNTTWO", check: { state: "ok" } }] } as never;
+    s.sellerAccount = "TH11ACCOUNTONE";
+    s.collectionTerms = { account: "TH11ACCOUNTONE", charges: "drawee", protest: false, onUnpaid: "hold", at: AT, by: seller.person } as never;
+    return { s, seller };
+  };
+
+  it("another account for the file changes the instruction with it, and the importer hears", () => {
+    const { s, seller } = setUp();
+    const before = st.notices.filter((n) => n.org === s.importer).length;
+    COMMANDS.pickAccount(st, seller, s.id, "TH22ACCOUNTTWO");
+    expect([s.sellerAccount, s.collectionTerms!.account]).toEqual(["TH22ACCOUNTTWO", "TH22ACCOUNTTWO"]);
+    const told = st.notices.filter((n) => n.org === s.importer).slice(0, st.notices.filter((n) => n.org === s.importer).length - before);
+    expect(told.length).toBeGreaterThan(0);
+    expect(st.notices.some((n) => n.org === s.importer && /named another account for this file's payments/.test(n.title.en))).toBe(true);
+  });
+
+  it("refused on a cancelled file", () => {
+    const { s, seller } = setUp();
+    s.cancelled = { at: AT, by: "p-fatima", reason: { en: "x", ar: "x" } };
+    expect(() => COMMANDS.pickAccount(st, seller, s.id, "TH22ACCOUNTTWO")).toThrow(expect.objectContaining({ code: "cancelled" }));
   });
 });

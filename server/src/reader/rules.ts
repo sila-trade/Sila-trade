@@ -1083,14 +1083,15 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
     put("rules", at("40E")?.split("\n")[0].trim().toUpperCase(), "box", 1);
     put("amendment", /^\d{1,3}\b/.exec(at("26E")?.trim() ?? "")?.[0], "box", 1);
     // the days to present in (:48:), partial shipments (:43P:: allowed, or not allowed or prohibited; conditional is the
-    // bank's to read) and the tolerance on the amount (:39A:, the same either way, as the form asks it)
+    // bank's to read) and the tolerance on the amount (:39A:, more and less)
     // ("21 DAYS AFTER …", or as the field is written since 2018, the days alone: "21", "21/FROM THE DATE OF SHIPMENT")
     const days = /^\s*(\d{1,3})(?:\s*DAYS?\b|\s*\/|\s*(?:\n|$))/i.exec(at("48") ?? "");
     if (days) put("presentationDays", Number(days[1]), "box", 1);
     const p43 = at("43P")?.split("\n")[0].trim().toUpperCase();
     if (p43) put("partials", /^(NOT ALLOWED|PROHIBITED)\b/.test(p43) ? "not allowed" : /^ALLOWED\b/.test(p43) ? "allowed" : undefined, "box", 1);
     const tol = /^\s*(\d{1,2})\s*\/\s*(\d{1,2})\s*$/.exec(at("39A") ?? "");
-    if (tol && +tol[1] === +tol[2] && +tol[1] > 0) put("tolerance", +tol[1], "box", 1);
+    // (more, then less, each as the field states it: "10/05")
+    if (tol && (+tol[1] > 0 || +tol[2] > 0)) { put("tolerance", +tol[1], "box", 1); put("toleranceLess", +tol[2], "box", 1); }
     // (each document its own item, as the clause numbers them or marks them "+"; a line it wrapped runs on)
     const docs = at("46A")?.split("\n").map((x) => x.trim()).filter(Boolean)
       // ("+SIGNED COMMERCIAL INVOICE": SWIFT's "+" needs no space after it; a "-" does, a hyphen being part of a word)

@@ -1738,6 +1738,13 @@ describe("the reader's numbers and dates", () => {
     expect(r).toMatchObject({ currency: { value: "KWD" }, total: { value: 1250.375 } });
   });
 
+  it("a credit's tolerance, more and less apart, as field 39A states it (INT-010)", async () => {
+    const bytes = await pdf([{ x: 48, y: 50, s: "NATIONAL BANK OF KUWAIT S.A.K.P.", size: 13 }, { x: 48, y: 80, s: "MT700 ISSUE OF A DOCUMENTARY CREDIT", size: 11 },
+      ...[[":27: 1/1"], [":40A: IRREVOCABLE"], [":20: NBK-ILC-26-1002"], [":31C: 261103"], [":31D: 261218 KUWAIT"], [":32B: USD10000,00"], [":39A: 10/05"]].map(([t], i) => ({ x: 48, y: 110 + i * 14, s: t, size: 9 }))]);
+    const { reading: r } = await readWithRules("LC", bytes);
+    expect([r.tolerance?.value, r.toleranceLess?.value]).toEqual([10, 5]);
+  });
+
   it("a vessel's name without the separator before its voyage; kilograms printed KGS are no currency", async () => {
     const bl = await pdf([...row(100, [[48, "Bill of lading no."], [250, "Vessel / voyage"]]), ...row(114, [[48, "COSU6283377410"], [250, "COSCO TAURUS / 10E"]])]);
     const { reading: b } = await readWithRules("BL", bl);

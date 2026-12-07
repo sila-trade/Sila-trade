@@ -11,7 +11,7 @@ import type { Bi } from "../i18n";
 import { msg, renderBi } from "./msg";
 import { eblReady } from "./kyb";
 import { certsToBank, originalsOwed } from "./originals";
-import { billAmendAsked, billIssuer, billShipper, originalsBackFrom, originalsReceived, originalsSentOut, eblActedBy, eblActive, straightEblHeldBy, eblFile, eblHeldBy, eblHolderOf, eblOnFile, eblParties, deliveredOnGuarantee, guaranteeBank, guaranteeOut, guaranteeStage, holdsActiveEbl, isEbl, issuedBillDoc } from "./bills";
+import { billAmendAsked, billAmendingDoc, billIssuer, billShipper, originalsBackFrom, originalsReceived, originalsSentOut, eblActedBy, eblActive, straightEblHeldBy, eblFile, eblHeldBy, eblHolderOf, eblOnFile, eblParties, deliveredOnGuarantee, guaranteeBank, guaranteeOut, guaranteeStage, holdsActiveEbl, isEbl, issuedBillDoc } from "./bills";
 import { isAdmin, isLicensed, silaOwner, permsOf } from "./roles";
 import type { BankSet, ChecklistItem, Doc, DocType, DutyBasis, JoinAsk, JoinLink, Org, Perm, Person, Shipment, State, Verification } from "./types";
 import { financeable, throughBanks } from "./types";
@@ -1187,8 +1187,10 @@ export const canRemoveOrg = (st: St, a: Actor, org: string) =>
 export const canReviewRegulation = (st: St, a: Actor) => staffCan(st, a, "approve");
 export { eblReady };
 /** The title holder may send an active eBL to a party on another platform (its own people, verified company). */
-export const canSendEblAway = (st: St, a: Actor, doc: { ebl?: { state: string; holder: string } }) =>
-  !!doc.ebl && doc.ebl.state === "active" && doc.ebl.holder === a.org && !!person(st, a) && eblReady(st, a.org);
+export const canSendEblAway = (st: St, a: Actor, doc: { id?: string; shipment?: string; ebl?: { state: string; holder: string } }) =>
+  !!doc.ebl && doc.ebl.state === "active" && doc.ebl.holder === a.org && !!person(st, a) && eblReady(st, a.org)
+  // (not while an amendment is asked of its issuer: audit CR5-005)
+  && !((st as Partial<Pick<State, "shipments">>).shipments ?? []).some((x) => x.id === doc.shipment && billAmendingDoc(x, doc.id));
 /** A company's own people keep its papers: a trading company, a brokerage, a carrier or ship agent, a bank. */
 export const canKeepPapers = (st: St, a: Actor) => !!person(st, a) && ["trading", "broker", "carrier", "bank"].includes(st.orgs[a.org]?.kind ?? "");
 
