@@ -10,6 +10,8 @@ import type { Who } from "./caller";
  */
 export function staffWith(w: Who, perms: Perm[], code = "forbidden"): Extract<Who, { kind: "seat" }> {
   if (w.kind !== "seat" || w.viewer.kind !== "seat" || w.viewer.ws !== "admin") throw new HttpError(403, code);
+  // (signed in, never through an API key: audit SEC-A002)
+  if (w.key) throw new HttpError(403, "key_not_for_workspace");
   const has = permsOf(w.person, w.org.kind);
   if (!perms.some((p) => has.includes(p))) throw new HttpError(403, "no_permission");
   return w;

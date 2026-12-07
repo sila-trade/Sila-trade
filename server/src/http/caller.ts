@@ -131,6 +131,8 @@ export async function who(pool: Pool, config: Config, req: FastifyRequest, opts:
  * A person through one of their API keys (auth/apikeys.ts): the seat the key was made in, while the person is still at
  * that company and their account is open; a read-only key reads only. Keys that aren't good are limited per address.
  */
+/** The workspaces an API key may act in (audit SEC-A002, PST-012). */
+export const KEY_WORKSPACES: string[] = ["trade", "broker"];
 async function byKey(pool: Pool, req: FastifyRequest, token: string, write: boolean): Promise<Who> {
   if (!(await within(pool, LIMITS.apiKey(req.ip)))) throw new HttpError(429, "too_many_attempts");
   const k = await readApiKey(pool, token);
@@ -142,6 +144,9 @@ async function byKey(pool: Pool, req: FastifyRequest, token: string, write: bool
   if (!r || r.person.left || r.user_id !== k.user_id || r.disabled || r.org.id !== k.org || !seatOpens(r.org)) throw new HttpError(403, "seat_gone");
   const { person, org } = r;
   const ws = wsOfKind(org.kind);
+  // (a key acts for a company in the trade or a brokerage: never Sila's staff, customs or an agency, whose
+  // seats act only signed in, with their second factor and idle limit; audit SEC-A002, PST-012)
+  if (!KEY_WORKSPACES.includes(ws)) throw new HttpError(403, "key_not_for_workspace");
   const actor = { org: org.id, person: person.id };
   const session: Session = { id: `key:${k.id}`, userId: k.user_id, person: person.id, expiresAt: k.expires_at, lastSeenAt: new Date().toISOString(), idleSeconds: 0, mfaAt: k.created_at };
   return {

@@ -26,8 +26,9 @@ const Schema = z.object({
   PUBLIC_URL: z.string().url().default("http://localhost:8080"),
   // which proxies in front of the server are trusted to say the client's address: a number of hops (the hosted app
   // sits behind Cloudflare and Render's balancer: 2), a list of their addresses, or "true" for every proxy (a client
-  // can then name its own address, so only where the last proxy overwrites the header)
-  TRUST_PROXY: z.string().default("true"),
+  // can then name its own address, so only where the last proxy overwrites the header). None by default, and never "true"
+  // in production: a client would walk past every per-address limit (audit SEC-A004)
+  TRUST_PROXY: z.string().default("false"),
   WEB_ROOT: z.string().optional(),
   MAIL_TRANSPORT: z.enum(["log", "smtp", "brevo", "gmail"]).default("log"),
   MAIL_FROM: z.string().default("Sila <no-reply@sila.example>"),
@@ -231,6 +232,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   }
   const c = parsed.data;
   if (c.NODE_ENV === "production" && c.TEST_ROUTES) throw new Error("TEST_ROUTES is refused in production");
+  if (c.NODE_ENV === "production" && c.TRUST_PROXY.trim() === "true") throw new Error("TRUST_PROXY \"true\" is refused in production: name the hops (2 behind Cloudflare and Render) or the proxies' addresses");
   if (c.TEST_SIGN_IN === "on" && c.SANDBOX !== "on") throw new Error("TEST_SIGN_IN needs SANDBOX=on: the sandbox's own sign-in is for test data only");
   if (c.TEST_SIGN_IN === "on" && onProduction(c)) throw new Error("TEST_SIGN_IN is refused on Production");
   // where the test routes read each e-mail as it is sent, nothing waits unless asked to

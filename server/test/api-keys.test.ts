@@ -3,7 +3,7 @@ import type { Pool } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { resetEnv } from "@core/env";
 import { buildApp } from "../src/app";
-import { apiKeyAfterReauth } from "../src/auth/apikeys";
+import { apiKeyAfterReauth, createApiKey } from "../src/auth/apikeys";
 import { createSession } from "../src/auth/sessions";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 import { loadScenario } from "../src/core/fixtures";
@@ -173,5 +173,23 @@ describe("API keys", () => {
     // with Keycloak off in this test the step itself isn't there; with it on, an unknown ask goes back to the account page
     expect([302, 404, 503]).toContain(r.statusCode);
     if (r.statusCode === 302) expect(r.headers.location).toBe("/account/?apikey=expired");
+  });
+
+  // (no key for Sila's staff, customs or an agency: their seats act only signed in; audit SEC-A002, PST-012)
+  it("a seat at Sila or at customs is never given a key, and one made for it anyway is refused", async () => {
+    for (const [person, org, email] of [["p-mariam", "sila", "mariam@keys.example"], ["p-noura", "kgac", "noura@keys.example"]]) {
+      const u = (await pool.query<{ id: string }>("insert into users (email, name, email_verified_at) values ($1, 'Staff', now()) returning id", [email])).rows[0].id;
+      await pool.query("update people set user_id = $1 where id = $2", [u, person]);
+      const ss = await createSession(pool, u, { mfaDone: true, person });
+      const c = `sila_session=${ss.token}`;
+      const token = (await app.inject({ method: "GET", url: "/api/auth/me", headers: { cookie: c } })).json().csrf;
+      const asked = await app.inject({ method: "POST", url: "/api/auth/api-keys", payload: { name: "probe", access: "act", days: 90 }, headers: { cookie: c, "x-sila-csrf": token } });
+      expect(asked.statusCode, person).toBe(403);
+      expect(asked.json().error).toBe("key_not_for_workspace");
+      const made = await createApiKey(pool, { userId: u, person, org, name: "made by hand", access: "act", days: 90 });
+      const used = await withKey(made.key, "GET", "/api/state");
+      expect(used.statusCode, person).toBe(403);
+      expect(used.json().error).toBe("key_not_for_workspace");
+    }
   });
 });

@@ -81,6 +81,15 @@ describe("the client's address behind the hosted app's proxies (Cloudflare, then
     expect(r.json().ip).toBe("160.79.106.137");
     await two.close();
   });
+  it("by default no proxy is trusted: an X-Forwarded-For never names the client, and production refuses \"true\" (audit SEC-A004)", async () => {
+    const plain = await buildApp({ ...loadConfig(), LOG_LEVEL: "silent" }, pool);
+    plain.get("/api/test-ip", async (req) => ({ ip: req.ip }));
+    await plain.ready();
+    const r = await plain.inject({ method: "GET", url: "/api/test-ip", remoteAddress: "198.51.100.9", headers: { "x-forwarded-for": "203.0.113.7" } });
+    expect(r.json().ip).toBe("198.51.100.9");
+    await plain.close();
+    expect(() => loadConfig({ ...process.env, NODE_ENV: "production", TEST_ROUTES: "false", TRUST_PROXY: "true" })).toThrow(/TRUST_PROXY/);
+  });
 });
 
 describe("Sila's own pages", () => {

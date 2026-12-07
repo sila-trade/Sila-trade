@@ -46,7 +46,9 @@ describe("the admin's view of Sila's e-mail", () => {
     expect(friend).toHaveLength(1);
     expect(friend[0]).toMatchObject({ status: "sent", to: "friend@brokerage.kw" });
     expect(friend[0].subject).toMatch(/^Confirm your e-mail address/);
-    expect(friend[0].text).toContain("https://sila.example/verify-email/?t=abc");
+    // (the account e-mail's text, its link withheld: no one at Sila takes an account through it; audit SEC-A003)
+    expect(friend[0].text).toContain("[link withheld]");
+    expect(friend[0].text).not.toContain("t=abc");
     expect((await get("ningbo")).json()[0]).toMatchObject({ status: "skipped", example: true });
     expect((await get("")).json()).toHaveLength(3);
     // a wildcard is a character like any other

@@ -24,7 +24,7 @@ import type { Bus } from "../http/bus";
 import { execute, HttpError, parseArgs, type Caller, type Outcome } from "../core/execute";
 import { changeOf } from "../http/refresh";
 import { tx } from "../db/q";
-import { liveLink, seatOpens, sendError, wsOfKind } from "../http/caller";
+import { KEY_WORKSPACES, liveLink, seatOpens, sendError, wsOfKind } from "../http/caller";
 import { queueMail } from "../mail/outbox";
 import { systemCaller } from "../core/execute";
 
@@ -400,7 +400,10 @@ export function authRoutes(app: FastifyInstance, pool: Pool, config: Config, bus
     if (!s.mfaAt) throw new HttpError(401, "second_factor_needed");
     if (!s.person) throw new HttpError(403, "no_seat_chosen");
     const b = body(z.object({ name: z.string().trim().min(1).max(60), access: z.enum(["read", "act"]), days: z.union([z.literal(DAYS[0]), z.literal(DAYS[1])]) }), req);
-    if (!(await ownSeatOf(s.userId, s.person))) throw new HttpError(403, "seat_gone");
+    const seat = await ownSeatOf(s.userId, s.person);
+    if (!seat) throw new HttpError(403, "seat_gone");
+    // (no key for Sila's staff, customs or an agency: audit SEC-A002, PST-012)
+    if (!KEY_WORKSPACES.includes(wsOfKind(seat.org.kind))) throw new HttpError(403, "key_not_for_workspace");
     if ((await liveKeyCount(pool, s.userId)) >= MAX_KEYS) throw new HttpError(409, "too_many_keys", `At most ${MAX_KEYS} keys at once: revoke one first`);
     const pending = await createAuthToken(pool, "apikey-pending", { userId: s.userId, person: s.person, data: { session: s.id, name: b.name, access: b.access, days: b.days } });
     return { reauth: `/api/auth/oidc/reauth?for=key&t=${encodeURIComponent(pending)}` };
