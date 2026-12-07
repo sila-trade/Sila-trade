@@ -4,7 +4,7 @@ import { finalFor, outcomeName } from "./agency";
 import { againstTerms, docsWithBank, heldForAdvance, heldForCredit, heldForProforma } from "./bank";
 import { eblHeldByView, eblHolderOf, eblInHand, eblSurrenderedTo, guaranteeOf, isEbl, issuedBillDoc, originalsLine, originalsSentOut, originalsToReturn, telexRelease } from "./bills";
 import { arrivalCome, askedOfImporter, bankReleasedAt, beingPrepared, datesInOrder, declarationOf, declStage, filedInCustoms, fromFiling, gateOf, goodsLines, hasArrived, heldByBank, holdsApproval, isAsk, isDeclared, isOpen, meant, ON_ARRIVAL, rowSender, waitsFor } from "./engine";
-import { inChain, isLicensedOn, licenceLapsed, type Actor } from "./policy";
+import { bankJoined, inChain, isLicensedOn, licenceLapsed, type Actor } from "./policy";
 import { blocker, flag, refusals, flags, type Blocker } from "./refuse";
 import type { ChecklistItem, DocType, Shipment, State } from "./types";
 import { fabricating } from "./env";
@@ -98,9 +98,12 @@ export const billAtBank = (st: St, s: Shipment): Blocker[] => {
 /** The company a party handed its documents to sends them for it, as received from it. */
 export const sendsFor = (s: Pick<Shipment, "handedTo" | "billKind">, a: Actor, it: Pick<ChecklistItem, "owner" | "key" | "type" | "question">) =>
   it.owner !== a.org && rowSender(s, it) === a.org;
-export const addsFor = (st: Pick<State, "orgs">, s: Shipment, a: Actor, it: ChecklistItem) =>
+export const addsFor = (st: Pick<State, "orgs"> & Partial<Pick<State, "requests" | "bankSets" | "docs">>, s: Shipment, a: Actor, it: ChecklistItem) =>
   (a.org === s.importer || (!!s.broker && a.org === s.broker)) && it.owner !== a.org && it.owner !== s.importer && it.owner !== s.broker
-  && inChain(st, it.owner) && it.type !== "MANDATE" && !eblBill(s, it.type);
+  && inChain(st, it.owner) && it.type !== "MANDATE" && !eblBill(s, it.type)
+  // a bank's own document (the credit it issues): never the broker's to add, who has no part in it; the importer, the
+  // applicant holding its copy, only while the bank works outside Sila (UCP 600 Arts. 2, 7(b); audit ACT-001)
+  && !(st.orgs[it.owner ?? ""]?.kind === "bank" && (a.org !== s.importer || bankJoined({ ...st, requests: st.requests ?? [] }, s, it.owner!)));
 
 /**
  * A document its sender corrects of its own accord: a new version takes its place and the earlier one stays on the
