@@ -65,6 +65,8 @@ describe("a credit's own terms", () => {
     s.shippedAtOpening = true;
     st.reviews = st.reviews.filter((r) => r.shipment !== FILE);
     s.checklist.push({ key: "credit-BENCERT", type: "BENCERT", label: { en: "Beneficiary's certificate", ar: "شهادة المستفيد" }, owner: s.exporter, due: "before_shipping", state: "to_submit", addedBy: "credit" } as never);
+    // (asked of the seller with its other documents, as the credit's rows are: the presentation waits for it, ACT-004)
+    st.requests.push({ id: "REQ-BENCERT", shipment: FILE, from: "kap", to: "siam", keys: ["credit-BENCERT"], at: AT, token: "t-bencert", via: "sila", state: "open" });
     const late = (lang: "en" | "ar") => {
       const v = viewFor(st, "siam"), p = Object.values(v.people).find((x) => x.org === "siam")!;
       const me = { ws: "trade", org: v.orgs.siam, person: p, actor: seller, admin: true, licensed: true, st: v } as unknown as Parameters<typeof planFor>[1];

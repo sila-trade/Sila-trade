@@ -18,6 +18,7 @@ import { billRow } from "../catalog";
 import { originalsOwed } from "../originals";
 import { collectingOf, amendmentOf, bankHoldOf, collectionDeclinedBy, creditCancelOf, financingGranted, financingKind, financingOf, holdingBank, holdReleased, presentedOn, replacementOf, waives } from "../money";
 import { amendmentAsked, fromQuestion, sentBack } from "../rows";
+import { SHEET_TYPES } from "../procedure";
 
 /**
  * The acts on a file, one row each (docs/build/PROCESS-MODEL.md): the case plan, as CMMN keeps one. Who does each act,
@@ -221,7 +222,7 @@ export const ACTS: Act[] = [
   { id: "collection.instruct", fromRow: true, openByCommand: true, name: b("Give the collection instruction", "إعطاء تعليمات التحصيل"), source: "URC 522 Art. 4",
     by: "supplier", stage: "payment", done: "terms:given", due: ["bank:named"], when: { payment: ["cad"] }, inner: true },
   { id: "set.present", fromRow: true, quietOpen: true, name: b("Present the documents to the bank", "تقديم المستندات إلى البنك"), source: "UCP 600 Art. 2 (presentation); URC 522 Art. 2",
-    by: "supplier", receipt: true, tells: ["sellerBank"], stage: "payment", done: "set:sent", when: { payment: BANKS } },
+    by: "supplier", receipt: true, tells: ["sellerBank"], stage: "payment", done: "set:sent", due: ["in:bank-docs"], when: { payment: BANKS } },
   { id: "set.originals", fromRow: true, quietOpen: true, name: b("Send the originals to the bank", "إرسال الأصول إلى البنك"), source: "UCP 600 Art. 14(b); URC 522 Art. 6 (the bank examines or presents the originals it holds)",
     by: "supplier", asks: "bank", stage: "payment", done: "set:originals|bank:received", due: ["set:sent"], when: { payment: BANKS }, if: (st, s) => paperToBank(st, s) },
   { id: "set.receive", fromRow: true, quietOpen: true, tells: ["supplier"], name: b("Record the originals received", "تسجيل استلام الأصول"), source: "UCP 600 Art. 14(b); URC 522 Art. 6",
@@ -395,7 +396,7 @@ export const ACTS: Act[] = [
   { id: "ebl.release", fromRow: true, openByCommand: true, tells: ["broker", "supplier", "issuer", "agent"], source: "DCSA eBL 3.0 (transfer of title); UCP 600 Art. 16; URC 522 Art. 7",
     by: "bank", asks: "importer", stage: "payment", done: "ebl:with-importer", entry: ["bank:released|bank:accepted"], due: ["ebl:to-bank"], when: { payment: BANKS }, exit: ["ebl:paper", "credit:returned", "collection:over"], if: (st, s) => eblOnFile(st, s) || eblInSila(s) },
   { id: "ebl.give", tells: ["broker", "issuer", "agent"], source: "DCSA eBL 3.0 (transfer of title); the sale contract",
-    by: "supplier", asks: "importer", stage: "shipping", done: "ebl:with-importer", due: ["in:transport", "holder:verified"], when: { payment: ["advance", "open", "ncv"] }, exit: ["ebl:paper"], fromRow: true, quietOpen: true, if: (st, s) => eblOnFile(st, s) || eblInSila(s) },
+    by: "supplier", asks: "importer", stage: "shipping", done: "ebl:with-importer", due: ["in:transport", "holder:verified"], when: { payment: ["advance", "open", "ncv"] }, exit: ["ebl:paper", "ebl:away"], fromRow: true, quietOpen: true, if: (st, s) => eblOnFile(st, s) || eblInSila(s) },
   // (never once the documents went back to the seller with the eBL: the buyer holds no title to surrender)
   { id: "ebl.surrender", tells: ["broker", "supplier", "issuer"], source: "DCSA eBL 3.0 (surrender for delivery)",
     by: "importer", asks: "agent", stage: "arrival", done: "ebl:surrendering", due: ["ebl:with-importer", "arrived"], exit: ["ebl:paper", "credit:returned", "collection:over"], fromRow: true, quietOpen: true, if: (st, s) => eblOnFile(st, s) || eblInSila(s) },
@@ -414,7 +415,7 @@ export const ACTS: Act[] = [
   { id: "customs.review", tells: ["importer", "broker"], name: b("Review the file before arrival", "مراجعة الملف قبل الوصول"), source: "Kuwait customs pre-arrival processing; WCO SAFE Framework (advance information)",
     by: "customs", stage: "arrival", done: "customs:reviewed", optional: true, if: (_st, s) => atCustoms(s), fromRow: true },
   { id: "declaration.approve", tells: ["customs"], name: b("Approve the customs declaration", "اعتماد البيان الجمركي"), source: "Kuwait customs (MicroClear); TRADE-FLOWS S14; CCL Art. 48 (the approvals the declaration needs)",
-    by: "broker", stage: "declaration", done: "decl:approved", due: ["in:approvals", "goods:free"], fromRow: true, quietOpen: true },
+    by: "broker", stage: "declaration", done: "decl:approved", due: ["in:approvals", "goods:free", "sheet:clear"], fromRow: true, quietOpen: true },
   { id: "release.record", tells: ["broker", "customs"], name: b("Record the goods released by customs", "تسجيل إفراج الجمارك عن البضاعة"), source: "Kuwait customs (MicroClear release)",
     // (marked once the declaration is filed in the customs system, its number on the file: never before it is in customs'
     // hands; the owner, 5 December, audit PRC-01; filed.test)
@@ -625,7 +626,10 @@ export function producers(s: Shipment, acts: ActNow[], e: string): ActNow[] {
   const transport = (t: string) => CARRIAGE_TYPES.includes(t as never);
   const seller = (i: ChecklistItem) => i.owner === s.exporter && i.type !== "PROFORMA" && !BEFORE_PAYMENT.includes(i.type) && !transport(i.type);
   return rows.filter(({ i }) => e.split("|").some((x) => x === `in:${i.type}` || (x === "in:seller-docs" && seller(i)) || (x === "in:transport" && transport(i.type))
-    || (x === "docs:ready" && i.type !== "DO") || (x === "in:approvals" && approvalBefore(i)))).map(({ a }) => a).sort(byStage(s));
+    || (x === "docs:ready" && i.type !== "DO") || (x === "in:approvals" && approvalBefore(i))
+    // (the documents for the bank, each still to come or to correct; those the declaration is made from, one back with its
+    // sender for correction: what it waits on)
+    || (x === "in:bank-docs" && (seller(i) || transport(i.type))) || (x === "sheet:clear" && sentBack(i) && SHEET_TYPES.includes(i.type)))).map(({ a }) => a).sort(byStage(s));
 }
 
 /** An approval the declaration needs: one due before the goods are released is the release's, after it. */

@@ -1,3 +1,4 @@
+import { CONTACT } from "../home";
 import type { MailKind } from "../mail";
 import { counted, countOf, edged, fragment, msg, renderBi, type Msg, type Ref } from "../msg";
 import { agencyDecides } from "../agency";
@@ -980,6 +981,8 @@ function leadWordsOf(st: St, s: Shipment, now: number, org: string, l: ReturnTyp
   if (l.tone === "done") return honouredWords(st, s, org) ?? { tone: "done", title: l.finished ? msg("lead.planOf.451") : msg("lead.planOf.757") };
   // (its papers given, Sila's reviewer verifies it: it waits)
   if (l.tone === "do" && verifyingNow(st, l.act)) return { tone: "wait", title: msg("lead.planOf.9") };
+  // (a bank's account on Sila is opened by Sila's team: the bank waits on it, never asked to open it itself; audit ACT-004)
+  if (l.tone === "do" && l.act.act.id === "bank.account" && org === l.act.org) return { tone: "wait", title: msg("plan.bank.accountWait"), body: msg("refuse.bankByContact", { contact: { code: CONTACT } }) };
   if (l.tone === "do") {
     // (taken up ahead of the time it waits for: the act, once that time comes)
     const time = l.act.on.length && l.act.on.every((e) => ["loaded", "arrived", "maturing", "matured"].includes(e)) ? l.act.on[0] : undefined;

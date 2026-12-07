@@ -8,9 +8,10 @@ import { isApproval, permitsFirst } from "../process";
 import { BANK_ACTS, throughBanks, type BankSet, type Shipment, type State } from "../types";
 import { readyTitle } from "../titles";
 import { customsReview } from "../declared";
+import { SHEET_TYPES } from "../procedure";
 import { billAmendAsked, deliveredOnGuarantee, isActiveEbl, originalsAt, billIssuedOnce, eblLive, originalsToReturn, eblHolderOf, eblPasser, billIssuerOnFile, billShipper, billStage, eblInSila, eblActiveHolder, eblBackOnPaper, eblDocsOf, eblOnFile, eblReached, guaranteeOf, guaranteeOut, guaranteeStage, eblOffSila, isSurrenderedEbl, isSurrenderingEbl, originalsReceived, originalsSending, surrenderAsk, telexRelease } from "../bills";
-import { amendmentAsked, docIn, refusingBank, rowDoc, rowDocId } from "../rows";
-import { billsOut, DAY, declStage, isOpen, isReleased, preparable } from "../engine";
+import { amendmentAsked, askingBank, docIn, refusingBank, rowDoc, rowDocId } from "../rows";
+import { billsOut, DAY, declStage, holdsApproval, isAsk, isOpen, isReleased, preparable } from "../engine";
 import { brokerAskedOn, brokerAwaited, clearanceNaming, clearanceOf, isCancelled, openedShipped, orderAnswer } from "../stage";
 import { financingAnswer, financingGranted, financingKind, financingOf, financingSold, actsOf, bankSettledAt, instructionOf, instructionKind, holdInstruction, holdingBank, adviceOf, replacementOf, bankHoldOf, holdReleased, paysAtMaturity, advanceReceivedOf, advanceSentOf, amendmentOf, amendmentState, bankReleaseOf, cancelAnswer, cancelOutcome, cancelSent, collectingAnswer, creditCancelOf, paperInOf, presentedOn, receivedOf, setOriginalsSent, waiverOf } from "../money";
 
@@ -94,6 +95,9 @@ export function observe(st: Pick<State, "requests" | "notices" | "bankSets" | "d
   if (permitsFirst(s).every((i) => docIn(i))) e.add("in:permits-first");
   // (every approval the declaration needs: those due before the release are the release's own)
   if (s.checklist.filter((i) => isApproval(i.type) && i.due !== "before_release").every((i) => docIn(i))) e.add("in:approvals");
+  // (no document the declaration's figures come from is back with its sender for correction: approved once the corrected
+  // one is in, procedure.ts approveBlockers; audit ACT-004)
+  if (!s.checklist.some((i) => holdsApproval(i) && SHEET_TYPES.includes(i.type) && !askingBank(i) && !isAsk(i) && !refusingBank(i))) e.add("sheet:clear");
   if (s.bank) e.add("bank:named");
   if (collectingAnswer(s) === "accepted") e.add("bank:taken");
   if (s.checklist.some((i) => i.type === "LC" && i.owner !== s.importer)) e.add("credit:asked");
@@ -147,6 +151,8 @@ export function observe(st: Pick<State, "requests" | "notices" | "bankSets" | "d
   if (e.has("ebl:surrendering")) e.add("ebl:with-importer");
   // (an eBL not held on Sila, attached as a document or on another platform: surrendered outside Sila, if at all)
   if (!ebls.length || ebls.some((d) => eblOffSila(d))) e.add("ebl:outside");
+  // (an eBL gone from Sila to another platform: no longer its holder's to hand over here; audit ACT-004)
+  if (ebls.some((d) => eblOffSila(d))) e.add("ebl:away");
   // (or one handed to the carrier's agent for the delivery order: the importer had them; manual run E1)
   if (originalsReceived(s) || (telexRelease(s) && e.has("in:transport")) || originalsAt(st, s) === "agent") e.add("bill:in");
   if (s.collectionTerms) e.add("terms:given");

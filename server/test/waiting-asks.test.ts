@@ -36,7 +36,8 @@ describe("what a party asked for and still waits on", () => {
     expect(p).toMatchObject({ tone: "wait", title: "Waiting for Siam Tyre Industry to correct the bill of lading" });
     expect(p.body).toMatch(/^What to correct: The consignee on the B\/L/);
     expect(p.primary).toMatchObject({ kind: "message", org: "siam" });
-    expect(p.also).toEqual(["Waiting for Siam Tyre Industry to present the documents to Qibla Bank"]);
+    // (the presentation waits on the corrected bill, audit ACT-004: said by the lead, never a second line)
+    expect(p.also ?? []).toEqual([]);
     expect(planOf("kap", ar).title).toMatch(/^بانتظار تصحيح سند الشحن من /);
   });
 

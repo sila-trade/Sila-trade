@@ -347,12 +347,16 @@ export function planFor(s: Shipment, me: Me, now: number, words: Words): Plan {
   // exactly where the file stands, so the next step is clear)
   // (decided once, on what the step says in English with the companies' names put aside: neither a company's name nor
   // the language the screen is read in changes which show)
-  const en = words.lang === "en" ? p : planWith(s, me, now, ENGLISH), said = unnamed(me.st, s, `${en.title} ${en.body}`);
+  // (the engine's wait on a document back with its sender for correction: the party's own asks say it, dated, with what to
+  // correct, never the engine's bare wait; audit ACT-004, the presentation waits on the corrections)
+  const lw = leadAct(me.st, s, now, me.org.id), lwOn = lw.tone === "wait" && lw.on && !("time" in lw.on) ? lw.on : undefined;
+  const onBack = p.tone === "wait" && !!lwOn?.row && sentBack(s.checklist.find((i) => i.key === lwOn.row));
+  const en = words.lang === "en" ? p : planWith(s, me, now, ENGLISH), said = onBack ? "" : unnamed(me.st, s, `${en.title} ${en.body}`);
   const enAsks = asksOf(s, me, now, ENGLISH), asks = asksOf(s, me, now, words).filter((_, i) => !enAsks[i].seen(said));
   // (the engine's lead already ranks what the party waits on, what it asked of others among it: the rest go under it)
   // (on the engine's lead a document it sent back or asked for still leads a wait, as before: what it waits on, dated)
   // (a document it asked for itself leads the same way: the others it waits on go under it)
-  const ownWait = p.tone === "wait" && (() => { const l = leadAct(me.st, s, now, me.org.id); if (l.tone !== "wait") return false;
+  const ownWait = p.tone === "wait" && (() => { const l = lw; if (l.tone !== "wait") return false;
     const r = l.act.row ? s.checklist.find((i) => i.key === l.act.row) : undefined;
     return l.act.act.askedBy?.(me.st, s) === me.org.id || (!!r && isAsk(r) && r.asker === me.org.id); })();
   if (asks.length && (p.tone === "do" || p.tone === "fix" || p.hold || (p.tone === "wait" && (!asks[0].doc || ownWait)))) p = { ...p, also: [...(p.also ?? []), ...asks.map((x) => read(x.line))] };
@@ -361,7 +365,7 @@ export function planFor(s: Shipment, me: Me, now: number, words: Words): Plan {
     const write = first.with && first.with !== me.org.id && me.st.orgs[first.with] && reachable(me.st, me.st.orgs[first.with], s)
       ? { kind: "message" as const, org: first.with, label: inLang(words.tx, msg("lead.planOf.3", { name: { org: first.with } }), { st: me.st, s }) } : undefined;
     p = { tone: "wait", title: first.title, body: first.body, ...(write ? { primary: write } : p.primary ? { primary: p.primary } : {}), ...(p.auto ? { auto: true as const } : {}),
-      also: [...rest.map((x) => read(x.line)), ...(p.tone === "wait" ? [read(p.title)] : [])] };
+      also: [...new Set([...rest.map((x) => read(x.line)), ...(p.tone === "wait" ? [read(p.title)] : [])])].filter((x) => x !== read(first.title)) };
   }
   // the invoice's prices against the proforma, the importer's to settle (engine.ts proformaCheck, never a hold): where it
   // would only wait, its decision leads, what it waits on under it; with a step of its own, a line under that (C1 by hand
