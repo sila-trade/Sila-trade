@@ -1740,6 +1740,9 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
     s.order = { org: a.org, answer: "accepted", at: now(), by: a.person, sent: true };
     addEvent(s, now(), renderBi(msg("history.submitDocument.3", { actor: { org: a.org, role: true } }), { st, s }), nameOf(st, a));
   }
+  // (the seller's own documents on a file paid through banks: its standing consent to Sila presenting them, recorded once
+  // in the file's history; OD-13)
+  if (a.org === s.exporter && it.owner === s.exporter) consentToPresent(st, s, a);
   audit(st, a, wsOf(st, a.org), renderBi(msg("audit.submitDocument.1", { type: { docType: type }, id: { code: `${s.id}` } }), { st, s }));
 }
 
@@ -2980,6 +2983,7 @@ export function answerOrder(st: State, a: Actor, shipId: string, accept: boolean
   }
   const t = now(), why = reason.trim().slice(0, 500).replace(/[.\s]+$/, "");
   s.order = { org: a.org, answer: accept ? "accepted" : "declined", at: t, by: a.person, ...(accept ? {} : { reason: why }) };
+  if (accept) consentToPresent(st, s, a);
   if (!accept) for (const r of st.requests) if (r.shipment === s.id && r.to === a.org && r.state === "open") r.state = "done";
   const title = accept ? fileTitle(s, renderBi(msg("title.answerOrder.1", { sup: { org: a.org } }), { st })) : fileTitle(s, renderBi(msg("plan.declined", { org: { org: a.org } }), { st }));
   const body = accept ? msg("plan.order.accepted")
@@ -3026,6 +3030,8 @@ export function answerOrderChange(st: State, a: Actor, shipId: string, accept: b
   addEvent(s, t, accept ? renderBi(msg("history.answerOrderChange.1", { sup: { org: a.org } }), { st }) : renderBi(msg("history.answerOrderChange.2", { sup: { org: a.org }, why: { code: `${why}` } }), { st }), nameOf(st, a));
   // (made as the party that made it: its right to change the file is checked again)
   if (accept) correctDetails(st, { org: ch!.org, person: ch!.by }, s.id, { ...ch!.c }, "agreed");
+  // (a payment through banks agreed now: the seller's consent to present with it, OD-13)
+  if (accept) consentToPresent(st, s, a);
   delete s.order!.change;
   const title = accept ? fileTitle(s, renderBi(msg("history.answerOrderChange.1", { sup: { org: a.org } }), { st })) : fileTitle(s, renderBi(msg("title.answerOrderChange.2", { sup: { org: a.org } }), { st }));
   // (the broker hears of an accepted change as of any correction)
@@ -4396,7 +4402,17 @@ function presentSet(st: State, a: Actor, s: Shipment, set: BankSet, through: str
  * (an amount over the credit, a late shipment), nothing is presented: the seller corrects the document, and the
  * corrected set goes the same way, or presents the documents as they are (presentAsTheyAre). The bank decides.
  */
+/** The seller's standing consent to Sila presenting for it, recorded once as it takes the order on a file paid through
+ * banks (OD-13). */
+function consentToPresent(st: State, s: Shipment, a: Actor) {
+  if (!throughBanks(s) || s.presentConsent) return;
+  s.presentConsent = { at: now(), by: a.person };
+  addEvent(s, now(), renderBi(msg("history.presentConsent", { seller: { org: a.org }, bank: { key: s.payment === "lc" ? "lc" : "cad" } }), { st }), nameOf(st, a), "banks");
+}
+
 function presentWhenReady(st: State, s: Shipment, was?: string) {
+  // (only under the seller's standing consent: presentation is its act, UCP 600 Art. 2; without it, it presents itself)
+  if (!s.presentConsent) return;
   const due = presentationDue(st, s, now());
   if (!due || due.held.length) return;
   // all in and clear before the command already (documents in before Sila presented with the last of them): presenting
@@ -4900,6 +4916,8 @@ export function setCollectionTerms(st: State, a: Actor, shipId: string, terms: {
     ...(da ? { tenor: { days: days!, from: terms.tenor!.from } } : {}), ...(terms.other?.trim() ? { other: terms.other.trim().slice(0, 500) } : {}), at: now(), by: a.person };
   addEvent(s, now(), renderBi(msg("history.setCollectionTerms.1", { org: { org: a.org }, had: { key: had ? "changed" : "gave" } }), { st }), nameOf(st, a), "banks");
   audit(st, a, wsOf(st, a.org), renderBi(msg("audit.setCollectionTerms.1", { id: { code: `${s.id}` } })));
+  // (the seller's own instruction to the bank: its consent to Sila sending the documents for collection, OD-13)
+  consentToPresent(st, s, a);
   presentWhenReady(st, s);
 }
 

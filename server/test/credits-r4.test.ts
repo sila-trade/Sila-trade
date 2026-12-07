@@ -155,3 +155,14 @@ describe("the credit application's documents (OD-52)", () => {
     expect(row?.v.en).toMatch(/[Hh]alal/);
   });
 });
+
+describe("the seller's standing consent to presentation (OD-13)", () => {
+  it("is recorded once, with its first own document on a file paid through banks", () => {
+    const s = file();
+    delete s.presentConsent;
+    const item = s.checklist.find((i) => i.owner === s.exporter && !i.doc && ["PL", "COO", "WEIGHT"].includes(i.type)) ?? s.checklist.find((i) => i.owner === s.exporter && i.type === "INV")!;
+    FORM.submitDocument(st, { org: s.exporter!, person: Object.values(st.people).find((p) => p.org === s.exporter)!.id }, s.id, item.key, { name: "pl.pdf", size: 1000 }, "link", undefined, {});
+    expect(s.presentConsent).toBeDefined();
+    expect(s.events.filter((h) => /consented to Sila presenting its documents to the bank under the credit/.test(h.action.en))).toHaveLength(1);
+  });
+});

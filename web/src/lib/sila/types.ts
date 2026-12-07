@@ -1044,6 +1044,10 @@ export type Shipment = {
    * names another supplier or cancels the file). For the supplier named on it (`org`): naming another starts over. Its
    * first document takes the order on, when it hadn't answered (`sent`).
    */
+  /** the seller's standing consent to Sila presenting its documents to the buyer's bank as the last of them comes in,
+   * given once as it takes the order on a file paid through banks; each presentation Sila makes is made under it
+   * (UCP 600 Art. 2: presentation is the beneficiary's delivery; OD-13) */
+  presentConsent?: { at: string; by: string };
   order?: { org: string; answer: "accepted" | "declined"; at: string; by: string; reason?: string; sent?: true;
     /**
      * A change to the order the importer's side made after the supplier accepted it, put to the supplier: the order

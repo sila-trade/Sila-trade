@@ -132,6 +132,7 @@
         "brokerDeclined": "stage",
         "cancelled": "stage",
         "order": "stage",
+        "presentConsent": "stage",
         "turnedDown": "stage",
         "clearance": "stage",
         "sentAway": "stage",

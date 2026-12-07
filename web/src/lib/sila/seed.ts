@@ -552,7 +552,8 @@ function buildShipment(st: State, d: Def, at: (days: number, hour?: number) => s
     s.docs.push(docId);
   }
   // paid through the banks: the paper originals go through them
-  if (throughBanks(d)) s.originals = { how: "bank" };
+  // (and the seller's standing consent to Sila presenting its documents to the bank, given with them: OD-13)
+  if (throughBanks(d)) { s.originals = { how: "bank" }; if (d.exporter) s.presentConsent = { at: s.createdAt, by: signer(d.exporter) }; }
   if (d.shared) {
     s.customs.shared = true; s.customs.sharedAt = s.createdAt; s.customs.sharedBy = signer(d.importer);
     addEvent(s, s.createdAt, renderBi(msg("history.shareOpened.1", { name: { text: POSTS[s.post].name } })), imp.short, "gov");
