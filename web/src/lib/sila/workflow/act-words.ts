@@ -252,6 +252,8 @@ const ACT_BODY: Record<string, (st: St, s: Shipment, now: number) => Msg | Msg[]
     // delivery order is collected against one; CI release run 399, advance-paper)
     if (!g || !s.agent || !deliveredOnGuarantee(s)) { const sent = originalsSending(s), from = originalsOwed(st, s)?.from ?? s.exporter;
       if (!sent || throughBanks(s)) return undefined;
+      // (original certificates alone: what reaches it, and why it records them; OD-83)
+      if (!originalsOwed(st, s)?.bills) return msg("plan.originals.receiveCerts.body", { name: { org: from, role: true }, courier: { code: sent.courier?.trim() || "none" }, day: { date: sent.at }, ref: { code: sent.ref?.trim() || "none" } });
       return msg("plan.originals.receive.body", { name: { org: from, role: true }, courier: { code: sent.courier?.trim() || "none" }, day: { date: sent.at }, ref: { code: sent.ref?.trim() || "none" },
         broker: { org: s.broker ?? s.importer, role: true }, order: { docType: "DO" }, agent: agentIs(st as never, s),
         // (by land, a multimodal bill's goods are delivered against an original: no agent, no delivery order; manual run
@@ -1556,7 +1558,9 @@ const DONE: Record<string, (s: Shipment, st: St, to: string, by: string, now?: n
   "originals.send": (s, st) => originalsSentNews(st, s),
   // (the bills in: the broker given one for the delivery order, or one to go to the agent for the guarantee; the agent
   // that issues the order against one, none while a guarantee stands for it)
-  "originals.receive": (s, st, to) => to === s.broker ? { title: msg("notice.receiveBills.1", { file: { code: s.id } }), body: billsInLine(st, s) }
+  // (original certificates alone: the broker hears they are in; the agent has no bill to issue its order against, OD-83)
+  "originals.receive": (s, st, to) => !originalsOwed(st, s)?.bills ? (to === s.broker ? { title: msg("notice.receiveCerts.1", { file: { code: s.id } }), body: msg("notice.receiveCerts.2", { imp: { org: s.importer } }) } : undefined)
+    : to === s.broker ? { title: msg("notice.receiveBills.1", { file: { code: s.id } }), body: billsInLine(st, s) }
     : to === s.agent ? (guaranteeOf(s) ? null : { title: msg("notice.receiveBills.1", { file: { code: s.id } }), body: msg("notice.receiveBills.2", { order: { docType: "DO" }, who: { org: s.broker ?? s.importer, role: true }, imp: { org: s.importer } }) })
     : undefined,
   // (who marked it: customs' desk by name, the broker with customs' reference where given)

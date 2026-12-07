@@ -4183,7 +4183,8 @@ export function receiveBills(st: State, a: Actor, shipId: string) {
   audit(st, a, "trade", renderBi(msg("audit.receiveBills.1", { id: { code: `${s.id}` } })));
   // whoever collects the delivery order with one hears it, and the agent that issues it
   // (the broker hears it from the act table: originals.receive)
-  if (s.agent && st.orgs[s.agent] && s.agent !== a.org && !s.guarantee) tell(st, "bills.received", { s, agent: s.agent, by: a.org });
+  // (certificates alone give the agent nothing to issue its order against: OD-83)
+  if (s.agent && st.orgs[s.agent] && s.agent !== a.org && !s.guarantee && sentSet(sent, owed).bills) tell(st, "bills.received", { s, agent: s.agent, by: a.org });
 }
 /**
  * A paper bill sent back for correction once its originals were out: whoever holds the full set sends it back to the

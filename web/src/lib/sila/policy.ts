@@ -11,7 +11,7 @@ import type { Bi } from "../i18n";
 import { msg, renderBi } from "./msg";
 import { eblReady } from "./kyb";
 import { certsToBank, originalsOwed } from "./originals";
-import { billAmendAsked, billAmendingDoc, billIssuer, billShipper, originalsBackFrom, originalsReceived, originalsSentOut, eblActedBy, eblActive, straightEblHeldBy, eblFile, eblHeldBy, eblHolderOf, eblOnFile, eblParties, deliveredOnGuarantee, guaranteeBank, guaranteeOut, guaranteeStage, holdsActiveEbl, isEbl, issuedBillDoc } from "./bills";
+import { billAmendAsked, billAmendingDoc, billIssuer, billShipper, originalsBackFrom, originalsReceived, originalsSending, originalsSentOut, eblActedBy, eblActive, straightEblHeldBy, eblFile, eblHeldBy, eblHolderOf, eblOnFile, eblParties, deliveredOnGuarantee, guaranteeBank, guaranteeOut, guaranteeStage, holdsActiveEbl, isEbl, issuedBillDoc } from "./bills";
 import { isAdmin, isLicensed, silaOwner, permsOf } from "./roles";
 import type { BankSet, ChecklistItem, Doc, DocType, DutyBasis, JoinAsk, JoinLink, Org, Perm, Person, Shipment, State, Verification } from "./types";
 import { financeable, throughBanks } from "./types";
@@ -1035,7 +1035,10 @@ export function creditsToDraw(st: Pick<State, "docs" | "shipments">, importer: s
 /** The importer records the original bills received, once: by courier from whoever sent them. */
 // (past the declaration too, until the goods are released: by sea and land under one multimodal bill, the declaration is
 // approved before the originals come, and the goods are delivered at the border against one; manual run 8, M128)
-export const canReceiveBills = (st: St, s: Shipment, a: Actor) => a.org === s.importer && !!person(st, a) && !isCancelled(s) && !isDone(s) && billsOnTheWay(s);
+export const canReceiveBills = (st: St, s: Shipment, a: Actor) => a.org === s.importer && !!person(st, a) && !isCancelled(s) && !isDone(s) && (billsOnTheWay(s) || certsOnTheWay(s));
+/** Outside the banks, original certificates alone sent to the importer, not yet recorded arrived: it records them received
+ * as it would the bills (the owner, OD-83). */
+export const certsOnTheWay = (s: Shipment) => { const sent = originalsSending(s); return !throughBanks(s) && !!sent?.what?.certs?.length && !sent.what.bills && !originalsReceived(s); };
 /**
  * Delivered against the bank's shipping guarantee, and the bank has since released the original bills: the importer
  * records that it handed one to the shipping agent and got the guarantee back (or the agent, that it took it and gave

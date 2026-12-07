@@ -5340,6 +5340,16 @@
    ]
   },
   {
+   "en": "Original certificates received · {file}",
+   "ar": "استُلمت أصول الشهادات · {file}",
+   "to": [
+    "broker"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
    "en": "Original bills of lading received · {file}",
    "ar": "استُلمت أصول سند الشحن · {file}",
    "to": [

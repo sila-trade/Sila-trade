@@ -130,6 +130,9 @@ describe("marking the goods released", () => {
     expect(step("dhow").tone).toBe("wait");
     expect(step("dhow").primary?.kind).not.toBe("released");
     COMMANDS.sendOriginals(st, { org: "mumbai", person: "p-priya" }, OPEN, "DHL", "1234567890");
+    // (the original certificate on its way by courier: the importer records it received first, OD-83)
+    expect(step("dhow")).toMatchObject({ tone: "do", primary: { kind: "billsIn" } });
+    COMMANDS.receiveBills(st, { org: "dhow", person: Object.values(st.people).find((p) => p.org === "dhow" && !p.left)!.id }, OPEN);
     expect(step("dhow")).toMatchObject({ tone: "wait", title: "Waiting for Al-Mirqab Brokerage to file the declaration", body: "Next for you: mark the goods released" });
     expect(step("mirqab")).toMatchObject({ tone: "do", title: "File the declaration in the customs system" });
     expect(step("mirqab").body).toMatch(/then record the number it gives\. .+ marks the goods released once customs releases them\.$/);

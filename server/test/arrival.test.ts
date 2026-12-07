@@ -40,6 +40,9 @@ describe("marking the goods released", () => {
     // supplier the one to write to; once it is on its way, the goods' arrival)
     expect(step(OPEN, "dhow")).toMatchObject({ tone: "wait", title: "Waiting for Mumbai Spice Exports to send the original health certificate", primary: { kind: "message", org: "mumbai" } });
     COMMANDS.sendOriginals(st, { org: "mumbai", person: "p-priya" }, OPEN, "DHL", "1234567890");
+    // (on its way by courier: the importer records it received first, OD-83)
+    expect(step(OPEN, "dhow")).toMatchObject({ tone: "do", primary: { kind: "billsIn" } });
+    COMMANDS.receiveBills(st, owner, OPEN);
     // (the goods not here yet and the declaration not filed: both said, the filing its broker's)
     expect(step(OPEN, "dhow")).toMatchObject({ tone: "wait", title: "Waiting for the goods to arrive" });
     expect(String(step(OPEN, "dhow").body)).toMatch(/^.+ approved the declaration on .+ and files it in the customs system\. The goods arrive on /);
