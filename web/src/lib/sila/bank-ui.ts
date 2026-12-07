@@ -32,7 +32,17 @@ export const BANK_ACTS_UI = {
   documents: b("Documents", "المستندات"),
   donTWaive: b("Don't waive", "لا تتنازل"),
   donTWaiveAnswer: b("Don't waive", "عدم التنازل"),
-  forAnythingTheAnswersAbove: b("For anything the answers above don't cover, such as interest or a contact in case of need. The bank reads it as you write it.", "لما لا تشمله الإجابات أعلاه، كالفائدة أو جهة اتصال عند الحاجة. ويقرؤها البنك كما تكتبونها."),
+  forAnythingTheAnswersAbove: b("For anything the answers above don't cover. The bank reads it as you write it.", "لما لا تشمله الإجابات أعلاه. ويقرؤها البنك كما تكتبونها."),
+  interest: b("Interest to be collected", "فائدة تُحصَّل"),
+  ratePerYear: b("Rate a year, %", "النسبة السنوية %"),
+  year360: b("360-day year", "سنة من 360 يوماً"),
+  year365: b("365-day year", "سنة من 365 يوماً"),
+  mayBeWaived: b("May be waived", "يجوز التنازل عنها"),
+  notToBeWaived: b("Not to be waived", "لا يجوز التنازل عنها"),
+  caseOfNeed: b("Representative in case of need", "ممثل عند الحاجة"),
+  representative: b("Name and contact", "الاسم وبيانات الاتصال"),
+  forInformationOnly: b("For information only", "للعلم فقط"),
+  fullPowersToAct: b("Full powers to act for you", "كامل الصلاحية في التصرف عنكم"),
   from: b("From", "من"),
   giveTheInstruction: b("Give the instruction", "أعطوا التعليمات"),
   handleTheCollection: b("Handle the collection", "اقبلوا التحصيل"),
@@ -43,6 +53,7 @@ export const BANK_ACTS_UI = {
   leaveItEmptyToRelease: b("Leave it empty to release the documents free of payment.", "اتركوه فارغاً للإفراج عن المستندات دون سداد."),
   maturesOn: b("Matures on", "تستحق في"),
   maturityDateOfTheAccepted: b("Maturity date of the accepted draft", "تاريخ استحقاق الكمبيالة المقبولة"),
+  creditMaturity: b("Maturity date of the payment under the credit", "تاريخ استحقاق السداد بموجب الاعتماد"),
   no: b("No", "لا"),
   notAllAsTheCollection: b("Not all as the collection instruction lists them", "ليست كلها كما تذكرها تعليمات التحصيل"),
   note: b("Note", "ملاحظة"),
@@ -250,4 +261,11 @@ export const TRADE_BANK_SET_UI = {
   backToTheFile: b("Back to the file", "العودة إلى الملف"),
   backToYourDesk: b("Back to your desk", "العودة إلى مكتبكم"),
   shipmentNotFound: b("Shipment not found", "الشحنة غير موجودة"),
+} as const;
+
+/** The day collection interest runs from, to the day of payment (URC 522 Art. 20). */
+export const INTEREST_FROM = {
+  presentation: b("From presentation", "من تقديم المستندات"),
+  bl: b("From the transport document's date", "من تاريخ مستند النقل"),
+  maturity: b("From maturity", "من تاريخ الاستحقاق"),
 } as const;

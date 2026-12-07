@@ -423,6 +423,12 @@ export type Doc = {
   tolerance?: number;
   /** a letter of credit: the tolerance on its amount, in % less (field 39A's second figure; audit INT-010) */
   toleranceLess?: number;
+  /** a letter of credit: how it is available (field 41a: by sight payment, deferred payment, acceptance, negotiation or
+   * mixed payment; UCP 600 Art. 6(b)) and, paid later, its tenor in days from sight or from the bill's date (fields 42C,
+   * 42P; audit INT-003) */
+  availableBy?: "sight" | "deferred" | "acceptance" | "negotiation" | "mixed";
+  usanceDays?: number;
+  usanceFrom?: "sight" | "bl";
   /** a letter of credit: whether it allows partial shipments, as field 43P of the MT700 states it; where it doesn't say,
    * they are allowed (UCP 600 Art. 31 a) */
   partials?: "allowed" | "not allowed";
@@ -1075,7 +1081,13 @@ export type Shipment = {
    */
   collectionTerms?: { account: string; remitting?: string; charges: "drawee" | "drawer"; protest: boolean; onUnpaid: CollectionInstruction;
     tenor?: { days: number; from: "sight" | "bl" };
-    /** anything else for the bank in the seller's own words (interest, a case-of-need, a waiver): carried as written, never read (owner, 5 Nov) */
+    /** interest to be collected (URC 522 Art. 20): its rate a year, the day it runs from to the day of payment, the
+     * year it is counted on, and whether the bank may deliver the documents without it (unless stated, it may) */
+    interest?: { rate: number; from: "presentation" | "bl" | "maturity"; basis: 360 | 365; noWaiver: boolean };
+    /** the seller's representative in case of need, and its powers (URC 522 Art. 25): for information only, or to act
+     * for the seller (unless stated, the bank takes no instructions from it) */
+    caseOfNeed?: { name: string; powers: "advise" | "act" };
+    /** anything else for the bank in the seller's own words (a waiver): carried as written, never read (owner, 5 Nov) */
     other?: string; at: string; by: string };
   /** The shipping line, when the supplier named it to issue the bill of lading in Sila. */
   line?: string;

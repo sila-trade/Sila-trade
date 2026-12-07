@@ -25,7 +25,7 @@ import { govNeeds, isGov, OPERATOR } from "./gov";
 import { codesBlocked } from "./filing";
 import { handChecks, highOn, reviewOf, reviewSummary } from "./review";
 import { PERIODS } from "./periods";
-import { actName, actTo, advancePending, chargesOnImporter, shortAdviceOk, maturityFrom, adviceTotal, againstTerms, askedNow, awaitingOriginals, BANK_DOCS, bankCalls, bankSetDocs, BEFORE_PAYMENT, collectionDue, creditAsks, creditConfirmed, creditOf, DISPOSAL, docsWithBank, dueFrom, eblWithPresentation, eucp, goodsInstructionWhat, heldBack, heldForAdvance, heldForCredit, heldForProforma, heldOn, importerAsk, inDue, instructionWhat, maturityDiffers, maturityOf, nextActs, notForBank, presentationDue, presentBy, proformaPending, protestOnReturn, refIn, returnFreeFrom, shortDue, shortList, shortOwed, titleNextNow, UNPAID_WAIT_DAYS, unpaidAdvice, unpaidCalls, unpaidInstruction } from "./bank";
+import { actName, actTo, advancePending, creditMatures, chargesOnImporter, shortAdviceOk, maturityFrom, adviceTotal, againstTerms, askedNow, awaitingOriginals, BANK_DOCS, bankCalls, bankSetDocs, BEFORE_PAYMENT, collectionDue, creditAsks, creditConfirmed, creditOf, DISPOSAL, docsWithBank, dueFrom, eblWithPresentation, eucp, goodsInstructionWhat, heldBack, heldForAdvance, heldForCredit, heldForProforma, heldOn, importerAsk, inDue, instructionWhat, maturityDiffers, maturityOf, nextActs, notForBank, presentationDue, presentBy, proformaPending, protestOnReturn, refIn, returnFreeFrom, shortDue, shortList, shortOwed, titleNextNow, UNPAID_WAIT_DAYS, unpaidAdvice, unpaidCalls, unpaidInstruction } from "./bank";
 import { bankEmailDomain, kwBank } from "./banks";
 import { type BriefFigures, monthName } from "./brief";
 import { isAdmin, isLicensed, silaOwner, permsOf } from "./roles";
@@ -1238,6 +1238,7 @@ const creditEntered = (k: Doc): Entered => ({
   ...(k.issuingBody ? { issuingBody: k.issuingBody.en } : {}), ...(k.latestShipment ? { latestShipment: k.latestShipment } : {}), ...(k.validUntil ? { validUntil: k.validUntil } : {}),
   ...(k.calls?.length ? { calls: k.calls } : {}), ...(k.availableWith ? { availableWith: k.availableWith } : {}), ...(k.rules ? { rules: k.rules } : {}),
   ...(k.presentationDays !== undefined ? { presentationDays: k.presentationDays } : {}), ...(k.tolerance !== undefined ? { tolerance: k.tolerance } : {}), ...(k.toleranceLess !== undefined ? { toleranceLess: k.toleranceLess } : {}),
+  ...(k.availableBy ? { availableBy: k.availableBy } : {}), ...(k.usanceDays ? { usanceDays: k.usanceDays } : {}), ...(k.usanceFrom ? { usanceFrom: k.usanceFrom } : {}),
   ...(k.cover !== undefined ? { cover: k.cover } : {}), ...(k.partials ? { partials: k.partials } : {}), ...(k.consigneeAsked ? { consigneeAsked: k.consigneeAsked } : {}) });
 
 /**
@@ -1326,7 +1327,7 @@ export type Confirmed = {
 export type Entered = Partial<Pick<Doc,
   | "number" | "date" | "currency" | "incoterm" | "total" | "packages" | "grossKg" | "netKg" | "vessel" | "voyage" | "flight" | "plate" | "container"
   | "validUntil" | "issuedIn" | "form" | "lines" | "consignee" | "covers" | "legalised" | "dutyPaid" | "entitlement" | "partial" | "holder" | "producer" | "producerName" | "verifyRef" | "produced" | "body"
-  | "inspectedAt" | "ter" | "gcc" | "basis" | "latestShipment" | "creditBy" | "freeUntil" | "calls" | "creditRef" | "buyerName" | "premium" | "effective" | "cover" | "toleranceLess" | "availableWith" | "rules" | "presentationDays" | "tolerance" | "marks"
+  | "inspectedAt" | "ter" | "gcc" | "basis" | "latestShipment" | "creditBy" | "freeUntil" | "calls" | "creditRef" | "buyerName" | "premium" | "effective" | "cover" | "toleranceLess" | "availableBy" | "usanceDays" | "usanceFrom" | "availableWith" | "rules" | "presentationDays" | "tolerance" | "marks"
   | "payBank" | "payBic" | "payAccount" | "partials" | "consigneeAsked" | "charterParty" | "afterImport"
   | "onBoard" | "boarding" | "madeOut" | "freight" | "releases" | "masterNo" | "clauses">> & {
   /** the authority, chamber, carrier or body named on the document as its issuer */
@@ -4479,8 +4480,9 @@ export function recordBankAct(st: State, a: Actor, shipId: string, setId: string
  * it is accepted, the draft being dishonoured only if unpaid at maturity (URC 522, Art. 26(c)(iii)); one other than the
  * tenor in the seller's instruction gives is flagged. */
 function acceptedMaturity(st: State, s: Shipment, a: Actor, t: string, maturity?: string): { tenorDue?: string } {
-  need(maturity, "no_maturity", "Give the accepted draft's maturity date", "أدخلوا تاريخ استحقاق الكمبيالة المقبولة");
-  need(kwDay(maturity) >= kwDay(t), "maturity_past", "The draft matures on or after the day it is accepted", "تستحق الكمبيالة في يوم قبولها أو بعده");
+  const lc = s.payment === "lc";
+  need(maturity, "no_maturity", lc ? "Give the day the credit falls due for payment" : "Give the accepted draft's maturity date", lc ? "أدخلوا تاريخ استحقاق السداد بموجب الاعتماد" : "أدخلوا تاريخ استحقاق الكمبيالة المقبولة");
+  need(kwDay(maturity) >= kwDay(t), "maturity_past", lc ? "The credit falls due on or after the day it is honoured" : "The draft matures on or after the day it is accepted", lc ? "يستحق السداد في يوم الوفاء أو بعده" : "تستحق الكمبيالة في يوم قبولها أو بعده");
   const differs = maturityDiffers(st, s, maturity, t);
   if (differs) goneAhead(st, s, a, "bank:maturity", [flag("maturity_differs", differs.en, differs.ar)]);
   // (kept on the act it is recorded with: every line that gives the maturity says the tenor's beside it)
@@ -4508,12 +4510,14 @@ function bankAct(st: State, a: Actor, s: Shipment, setId: string, kind: BankActK
   need(kind === "discrepant" || !docs.length, "not_refused", "Documents go back for correction only with a refusal", "لا تُعاد المستندات للتصحيح إلا مع الرفض");
   const t = now();
   // (how long the bank takes to examine is the bank's to answer for under its credit, not Sila's to time: the owner, 6 November)
-  const off = kind === "accepted" ? acceptedMaturity(st, s, a, t, extra.maturity) : {};
+  // (and honouring a credit available by deferred payment or acceptance, the day it pays: UCP 600 Art. 2 "honour")
+  const maturing = kind === "accepted" || (kind === "complying" && creditMatures(st, s));
+  const off = maturing ? acceptedMaturity(st, s, a, t, extra.maturity) : {};
   // presented again on the seller's new terms: the importer answers afresh
   const again = kind === "presented" && (set.acts ?? []).some((x) => x.kind === "unpaid");
   if (again) delete set.drawee;
   set.acts = [...(set.acts ?? []), { kind, ref: ref.trim(), at: t, by: a.person, ...(note.trim() ? { note: note.trim() } : {}), ...(returned.length ? { docs: returned.map((i) => i.doc!) } : {}),
-    ...(kind === "discrepant" && extra.disposal ? { disposal: extra.disposal } : {}), ...(kind === "accepted" && extra.maturity ? { maturity: extra.maturity, ...off } : {}),
+    ...(kind === "discrepant" && extra.disposal ? { disposal: extra.disposal } : {}), ...(maturing && extra.maturity ? { maturity: extra.maturity, ...off } : {}),
     // (returned where the seller called for the draft to be protested: the bank records it protested, URC 522 Art. 24)
     ...(kind === "returned" && protestOnReturn(s, set) ? { protested: true as const } : {}) }];
   const what = actName(s, kind, set.acts), bank = orgName(st, a.org);
@@ -4529,7 +4533,7 @@ function bankAct(st: State, a: Actor, s: Shipment, setId: string, kind: BankActK
     // (passing title back, the bank the goods are consigned to gives them up with it: the eBL's holder controls them)
     bankReleased(st, s, a, ref.trim(), from);
   }
-  const also = kind === "discrepant" && extra.disposal ? fragment(msg("act.bankAct.disposal", { what: { text: DISPOSAL[extra.disposal] } })) : kind === "accepted" && extra.maturity ? fragment(msg("act.bankAct.1", { maturity: { date: extra.maturity } })) : b("", "");
+  const also = kind === "discrepant" && extra.disposal ? fragment(msg("act.bankAct.disposal", { what: { text: DISPOSAL[extra.disposal] } })) : maturing && extra.maturity ? fragment(msg("act.bankAct.1", { maturity: { date: extra.maturity } })) : b("", "");
   addEvent(s, t, renderBi(note.trim() ? msg("history.bankAct.actNote", { bank: { org: a.org }, what: { text: what, noun: true }, ref: { code: refIn(ref.trim()) }, also: { text: also }, note: { code: note.trim() } }) : msg("history.bankAct.act", { bank: { org: a.org }, what: { text: what, noun: true }, ref: { code: refIn(ref.trim()) }, also: { text: also } }), { st }), bank, "banks");
   // the refused documents go back for correction (UCP 600, Art. 16(c)): the refusal is the presenter's to hear, with the
   // bank's words; a document the seller didn't issue (the carrier's) it asks its issuer to amend, who sees only that an
@@ -4609,7 +4613,9 @@ function bankAct(st: State, a: Actor, s: Shipment, setId: string, kind: BankActK
     const next = fin === "trust_receipt" ? b("It sends you its trust receipt, and releases the documents to you once you have signed it.", "ويرسل إليكم إيصال الأمانة، ويفرج عن المستندات إليكم بعد توقيعكم عليه.")
       : fin === "murabaha" ? b("It sends you its Murabaha contract, and releases the documents to you once you have agreed the sale.", "ويرسل إليكم عقد المرابحة، ويفرج عن المستندات إليكم بعد موافقتكم على البيع.")
       : b("It sends you its request for payment, and releases the documents to you once you have settled.", "ويرسل إليكم طلب السداد، ويفرج عن المستندات إليكم بعد التسوية.");
-    tell(st, "credit.examined", { s, set: set.id, bank: a.org, complying: kind === "complying", waived, said, next, note: note.trim().replace(/[.\s]+$/, ""), disposal: extra.disposal ? DISPOSAL[extra.disposal] : undefined,
+    // (a credit available by deferred payment or acceptance: the day the bank pays, which it recorded as it honoured)
+    const pays = maturing && extra.maturity ? edged(fragment(msg("act.bankAct.paysOn", { maturity: { date: extra.maturity } })), "", " ") : b("", "");
+    tell(st, "credit.examined", { s, set: set.id, bank: a.org, complying: kind === "complying", waived, said: fragment(msg("act.bankAct.5", { said: { text: said }, next: { text: pays } })), next, note: note.trim().replace(/[.\s]+$/, ""), disposal: extra.disposal ? DISPOSAL[extra.disposal] : undefined,
       ref: ref.trim(), waive: ["holding", "waiver"].includes(extra.disposal ?? "") });
   }
   // the seller and the buyer each hear it, with the bank's reference (the goods' release reaches the agent on its own),
@@ -4895,7 +4901,8 @@ export function declineAmendment(st: State, a: Actor, shipId: string, key: strin
  * is protested and what the bank does with documents that go unpaid, and under D/A the draft's tenor. Its documents go
  * for collection with it; the collecting bank and the importer see it.
  */
-export function setCollectionTerms(st: State, a: Actor, shipId: string, terms: { account: string; remitting?: string; charges: "drawee" | "drawer"; protest: boolean; onUnpaid: CollectionInstruction; tenor?: { days: number; from: "sight" | "bl" }; other?: string }) {
+export function setCollectionTerms(st: State, a: Actor, shipId: string, terms: { account: string; remitting?: string; charges: "drawee" | "drawer"; protest: boolean; onUnpaid: CollectionInstruction; tenor?: { days: number; from: "sight" | "bl" };
+  interest?: NonNullable<Shipment["collectionTerms"]>["interest"]; caseOfNeed?: NonNullable<Shipment["collectionTerms"]>["caseOfNeed"]; other?: string }) {
   const s = ship(st, shipId);
   need(s.payment === "cad" && actsAsSeller(st, s, a), "not_seller", "Only the seller gives its collection instruction", "لا يعطي تعليمات التحصيل إلا البائع");
   need(!proformaPending(s), "wait_for_proforma", "Send your proforma invoice first: the collection instruction goes with your shipping documents, once the deal stands", "أرسلوا فاتورتكم المبدئية أولاً: تُرسل تعليمات التحصيل مع مستندات الشحن بعد إتمام الصفقة");
@@ -4911,9 +4918,19 @@ export function setCollectionTerms(st: State, a: Actor, shipId: string, terms: {
   need(["drawee", "drawer"].includes(terms.charges) && ["hold", "return", "protest"].includes(terms.onUnpaid), "bad_terms", "Choose who bears the charges and what the bank does if it isn't paid", "اختاروا من يتحمّل الرسوم وما يفعله البنك إن لم تُسدَّد");
   const da = s.collection === "da", days = terms.tenor?.days;
   need(!da || (Number.isInteger(days) && days! >= 1 && days! <= 360 && ["sight", "bl"].includes(terms.tenor!.from)), "no_tenor", "Give the draft's tenor: 1 to 360 days, after sight or after the transport document's date", "أدخلوا أجل الكمبيالة: من 1 إلى 360 يوماً، من الاطلاع أو من تاريخ مستند النقل");
+  // interest (URC 522 Art. 20): a rate a year, from a day the file has, on a year of 360 or 365 days; from maturity only
+  // where a draft matures (D/A)
+  const i = terms.interest;
+  need(!i || (i.rate > 0 && i.rate <= 50 && ["presentation", "bl", "maturity"].includes(i.from) && (i.basis === 360 || i.basis === 365) && (i.from !== "maturity" || da)), "bad_interest",
+    "Give the interest's rate a year (up to 50%), the day it runs from and its basis", "أدخلوا نسبة الفائدة السنوية (حتى 50%) واليوم الذي تبدأ منه وأساس احتسابها");
+  // a case-of-need (Art. 25): named, with its powers stated, or the bank takes no instructions from it
+  const need_ = terms.caseOfNeed, needName = need_?.name.trim().slice(0, 120);
+  need(!need_ || (!!needName && ["advise", "act"].includes(need_.powers)), "bad_case_of_need", "Name the representative in case of need and say what it may do", "سمّوا الممثل عند الحاجة وبيّنوا صلاحياته");
   const had = !!s.collectionTerms;
   s.collectionTerms = { account, ...(terms.remitting?.trim() ? { remitting: terms.remitting.trim().slice(0, 120) } : {}), charges: terms.charges, protest: !!terms.protest, onUnpaid: terms.onUnpaid,
-    ...(da ? { tenor: { days: days!, from: terms.tenor!.from } } : {}), ...(terms.other?.trim() ? { other: terms.other.trim().slice(0, 500) } : {}), at: now(), by: a.person };
+    ...(da ? { tenor: { days: days!, from: terms.tenor!.from } } : {}),
+    ...(i ? { interest: { rate: Math.round(i.rate * 100) / 100, from: i.from, basis: i.basis, noWaiver: !!i.noWaiver } } : {}), ...(need_ && needName ? { caseOfNeed: { name: needName, powers: need_.powers } } : {}),
+    ...(terms.other?.trim() ? { other: terms.other.trim().slice(0, 500) } : {}), at: now(), by: a.person };
   addEvent(s, now(), renderBi(msg("history.setCollectionTerms.1", { org: { org: a.org }, had: { key: had ? "changed" : "gave" } }), { st }), nameOf(st, a), "banks");
   audit(st, a, wsOf(st, a.org), renderBi(msg("audit.setCollectionTerms.1", { id: { code: `${s.id}` } })));
   // (the seller's own instruction to the bank: its consent to Sila sending the documents for collection, OD-13)

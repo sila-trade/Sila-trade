@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
 import { dueFrom, maturityDiffers, presetAct } from "@core/bank";
 import { collectionCard } from "@core/bank-card";
+import { collectionTermsLine } from "@core/bank-words";
 import { fmtDate } from "../../web/src/lib/format";
 import { resetEnv, setEnv } from "@core/env";
 import { planFor } from "@core/plan";
@@ -213,3 +214,28 @@ describe("the importer's bill, released by the collecting bank against its accep
   });
 });
 
+
+describe("interest and the case-of-need in the collection instruction (OD-50, URC 522 Arts. 20, 25)", () => {
+  const open = (collection: "da" | "dp") => {
+    Object.assign(file(), { payment: "cad", collection, collecting: undefined, order: { org: "siam", answer: "accepted", at: AT, by: "p-somchai" } });
+    for (const r of st.reviews) if (r.shipment === FILE) r.state = "done" as never;
+    COMMANDS.answerCollection(st, bank, FILE, true, "QB-COL");
+  };
+  it("are fields the bank reads in the instruction's line", () => {
+    open("da");
+    COMMANDS.setCollectionTerms(st, seller, FILE, { account: "TH12", charges: "drawee", protest: false, onUnpaid: "hold", tenor: { days: 60, from: "sight" },
+      interest: { rate: 7.5, from: "maturity", basis: 360, noWaiver: true }, caseOfNeed: { name: "Siam Trading Kuwait, +965 2222 0000", powers: "act" } });
+    expect(file().collectionTerms).toMatchObject({ interest: { rate: 7.5, from: "maturity", basis: 360, noWaiver: true }, caseOfNeed: { powers: "act" } });
+    const line = collectionTermsLine(file())!;
+    expect(line.en).toMatch(/Interest at 7\.5% a year from maturity to the day of payment, on a 360-day year, not to be waived\. In case of need, refer to Siam Trading Kuwait, \+965 2222 0000, with full powers to act for the seller\. Subject to/);
+    expect(line.ar).toMatch(/لا يجوز التنازل عنها/);
+  });
+  it("interest from maturity only where a draft matures; a case-of-need named", () => {
+    open("dp");
+    const base = { account: "TH12", charges: "drawee" as const, protest: false, onUnpaid: "hold" as const };
+    expect(() => COMMANDS.setCollectionTerms(st, seller, FILE, { ...base, interest: { rate: 5, from: "maturity", basis: 365, noWaiver: false } })).toThrow(expect.objectContaining({ code: "bad_interest" }));
+    expect(() => COMMANDS.setCollectionTerms(st, seller, FILE, { ...base, caseOfNeed: { name: " ", powers: "advise" } })).toThrow(expect.objectContaining({ code: "bad_case_of_need" }));
+    COMMANDS.setCollectionTerms(st, seller, FILE, { ...base, interest: { rate: 5, from: "bl", basis: 365, noWaiver: false } });
+    expect(collectionTermsLine(file())!.en).toMatch(/Interest at 5% a year from the transport document's date to the day of payment, on a 365-day year\. Subject to/);
+  });
+});

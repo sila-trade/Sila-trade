@@ -7,7 +7,7 @@ import { Check, Circle, FileStack, FileText, FileUp, Landmark, PackageCheck, Pri
 import { fmtDate } from "@/lib/format";
 import { clock } from "@/lib/sila/env";
 import { actMatures, adviceWords, answerLine,  answerCollectionWords,   collectionTermsLine, collectionTermsWords, decisionWords,  goodsAtBankWords, goodsInstructionWords, instructBankWords, instructionLine, presentationAnswerWords, presentSetWords, receiveOriginalsWords, recordActWords, sendAdviceWords, sendOriginalsWords,  toBankLabel, unpaidDo, waiverAnswerWords } from "@/lib/sila/bank-words";
-import { actName, chargesOnImporter, instructionChoices, protestOnReturn, callsOnFile, DISPOSAL, dueFrom, importerAsk, maturityDiffers, nextActs, presetAct, SHORT, shortAdviceOk, shortDue, shortOwed, tenorText, unpaidInstruction, eucp } from "@/lib/sila/bank";
+import { actName, chargesOnImporter, creditMatures, instructionChoices, protestOnReturn, callsOnFile, DISPOSAL, dueFrom, importerAsk, maturityDiffers, nextActs, presetAct, SHORT, shortAdviceOk, shortDue, shortOwed, tenorText, unpaidInstruction, eucp } from "@/lib/sila/bank";
 import { DOC, docAs, paymentOf } from "@/lib/sila/catalog";
 import type { Me } from "@/lib/sila/me";
 import {      canAnswerCollection,   canDeclineAmendment, canDeclineCredit,   canReleaseGoods } from "@/lib/sila/policy";
@@ -28,7 +28,7 @@ import { MetaLine, StepList, type Step } from "./steps";
 import { DocModal } from "./paper";
 import { TermHelp } from "./explain";
 import { AddDocument } from "./add-document";
-import { BANK_ACTS_UI } from "@/lib/sila/bank-ui";
+import { BANK_ACTS_UI, INTEREST_FROM } from "@/lib/sila/bank-ui";
 import { UI } from "@/lib/sila/ui-words";
 import { rowDocId } from "@/lib/sila/rows";
 import { actsOf, lastAct, instructionOf, adviceOf, amendmentOf, bankHoldOf, holdingBank, holdInstruction, holdReleased, maturityAnswer } from "@/lib/sila/money";
@@ -386,6 +386,15 @@ export function CollectionTerms({ s, me, card }: { s: Shipment; me: Me; card?: u
   const [days, setDays] = useState(k?.tenor ? String(k.tenor.days) : "");
   const [from, setFrom] = useState<"sight" | "bl">(k?.tenor?.from ?? "sight");
   const [other, setOther] = useState(k?.other ?? "");
+  // interest and the case-of-need (URC 522 Arts. 20, 25), where the seller asks them
+  const [interest, setInterest] = useState(!!k?.interest);
+  const [rate, setRate] = useState(k?.interest ? String(k.interest.rate) : "");
+  const [iFrom, setIFrom] = useState<"presentation" | "bl" | "maturity">(k?.interest?.from ?? "presentation");
+  const [basis, setBasis] = useState<360 | 365>(k?.interest?.basis ?? 360);
+  const [noWaiver, setNoWaiver] = useState(k?.interest?.noWaiver ?? false);
+  const [inNeed, setInNeed] = useState(!!k?.caseOfNeed);
+  const [needName, setNeedName] = useState(k?.caseOfNeed?.name ?? "");
+  const [powers, setPowers] = useState<"advise" | "act">(k?.caseOfNeed?.powers ?? "advise");
   const [signing, setSigning] = useState(false);
   // given, it shows as one line; "Change" opens the form again while it can still change
   const [editing, setEditing] = useState(false);
@@ -420,12 +429,24 @@ export function CollectionTerms({ s, me, card }: { s: Shipment; me: Me; card?: u
             <div className="w-28"><label htmlFor="ct-days" className={label}>{say(BANK_ACTS_UI.tenorDays)}</label><NumberField id="ct-days" integer value={days} onValue={(_, t) => setDays(t)} className={field} /></div>
             <div className="flex flex-wrap gap-2">{opt(from === "sight", () => setFrom("sight"), say(BANK_ACTS_UI.afterSight))}{opt(from === "bl", () => setFrom("bl"), say(BANK_ACTS_UI.afterTheTransportDocumentS))}</div>
           </div>}
-          {/* anything else for the bank, in the seller's words (interest, a case-of-need, a waiver): carried as written */}
+          <div><div className={label}>{say(BANK_ACTS_UI.interest)}</div><div className="flex flex-wrap gap-2">{opt(!interest, () => setInterest(false), say(BANK_ACTS_UI.no))}{opt(interest, () => setInterest(true), say(BANK_ACTS_UI.yes))}</div></div>
+          {interest && <div className="flex flex-wrap items-end gap-3">
+            <div className="w-28"><label htmlFor="ct-rate" className={label}>{say(BANK_ACTS_UI.ratePerYear)}</label><NumberField id="ct-rate" value={rate} onValue={(_, t) => setRate(t)} className={field} /></div>
+            <div className="flex flex-wrap gap-2">{(da ? ["presentation", "bl", "maturity"] as const : ["presentation", "bl"] as const).map((x) => <Fragment key={x}>{opt(iFrom === x, () => setIFrom(x), say(INTEREST_FROM[x]))}</Fragment>)}</div>
+            <div className="flex flex-wrap gap-2">{([360, 365] as const).map((x) => <Fragment key={x}>{opt(basis === x, () => setBasis(x), say(x === 360 ? BANK_ACTS_UI.year360 : BANK_ACTS_UI.year365))}</Fragment>)}</div>
+            <div className="flex flex-wrap gap-2">{opt(!noWaiver, () => setNoWaiver(false), say(BANK_ACTS_UI.mayBeWaived))}{opt(noWaiver, () => setNoWaiver(true), say(BANK_ACTS_UI.notToBeWaived))}</div>
+          </div>}
+          <div><div className={label}>{say(BANK_ACTS_UI.caseOfNeed)}</div><div className="flex flex-wrap gap-2">{opt(!inNeed, () => setInNeed(false), say(BANK_ACTS_UI.no))}{opt(inNeed, () => setInNeed(true), say(BANK_ACTS_UI.yes))}</div></div>
+          {inNeed && <div className="flex flex-wrap items-end gap-3">
+            <div className="w-64"><label htmlFor="ct-need" className={label}>{say(BANK_ACTS_UI.representative)}</label><input id="ct-need" value={needName} onChange={(e) => setNeedName(e.target.value)} maxLength={120} className={field} /></div>
+            <div className="flex flex-wrap gap-2">{opt(powers === "advise", () => setPowers("advise"), say(BANK_ACTS_UI.forInformationOnly))}{opt(powers === "act", () => setPowers("act"), say(BANK_ACTS_UI.fullPowersToAct))}</div>
+          </div>}
+          {/* anything else for the bank, in the seller's words (a waiver): carried as written */}
           <div className="max-w-xl"><label htmlFor="ct-other" className={label}>{say(BANK_ACTS_UI.otherInstructionsToTheBank)}</label>
             <textarea id="ct-other" rows={2} maxLength={500} value={other} onChange={(e) => setOther(e.target.value)} className={field} />
             <p className="mt-1 text-[12px] text-muted">{say(BANK_ACTS_UI.forAnythingTheAnswersAbove)}</p></div>
           <div className="flex flex-wrap gap-2">
-            <button disabled={!account.trim() || (da && !(Number(days) >= 1 && Number(days) <= 360))} onClick={() => setSigning(true)} className={btn.primary}>{k ? say(BANK_ACTS_UI.saveTheInstruction) : say(BANK_ACTS_UI.giveTheInstruction)}</button>
+            <button disabled={!account.trim() || (da && !(Number(days) >= 1 && Number(days) <= 360)) || (interest && !(Number(rate) > 0 && Number(rate) <= 50)) || (inNeed && !needName.trim())} onClick={() => setSigning(true)} className={btn.primary}>{k ? say(BANK_ACTS_UI.saveTheInstruction) : say(BANK_ACTS_UI.giveTheInstruction)}</button>
             {k && <button onClick={() => setEditing(false)} className={btn.ghost}>{say(UI.cancel)}</button>}
           </div>
           <SignDrawer open={signing} onClose={() => setSigning(false)} tone="company" signer={signer(me)} act={{ name: "setCollectionTerms", subject: s.id }}
@@ -436,10 +457,13 @@ export function CollectionTerms({ s, me, card }: { s: Shipment; me: Me; card?: u
               ...(da ? [{ label: say(BANK_ACTS_UI.protestAtMaturity), value: protest ? say(BANK_ACTS_UI.yes) : say(BANK_ACTS_UI.no) }] : []),
               { label: da ? say(BANK_ACTS_UI.ifNotAccepted) : say(BANK_ACTS_UI.ifUnpaid), value: say(unpaidDo(onUnpaid)) },
               ...(da ? [{ label: say(BANK_ACTS_UI.tenor), value: L(tenorText({ days: Math.round(Number(days)), from })) }] : []),
+              ...(interest ? [{ label: say(BANK_ACTS_UI.interest), value: `${rate}% · ${say(INTEREST_FROM[da ? iFrom : iFrom === "maturity" ? "presentation" : iFrom])} · ${say(basis === 360 ? BANK_ACTS_UI.year360 : BANK_ACTS_UI.year365)} · ${say(noWaiver ? BANK_ACTS_UI.notToBeWaived : BANK_ACTS_UI.mayBeWaived)}` }] : []),
+              ...(inNeed ? [{ label: say(BANK_ACTS_UI.caseOfNeed), value: `${needName.trim()} · ${say(powers === "act" ? BANK_ACTS_UI.fullPowersToAct : BANK_ACTS_UI.forInformationOnly)}` }] : []),
               ...(other.trim() ? [{ label: say(BANK_ACTS_UI.otherInstructions), value: other.trim() }] : []),
             ]}
             confirmLabel={say(BANK_ACTS_UI.signAndSend)}
-            onSigned={() => { setCollectionTerms(me.actor, s.id, { account, remitting, charges, protest: da ? protest : onUnpaid === "protest", onUnpaid, ...(da ? { tenor: { days: Math.round(Number(days)), from } } : {}), ...(other.trim() ? { other: other.trim() } : {}) }); setSigning(false); setEditing(false); }} />
+            onSigned={() => { setCollectionTerms(me.actor, s.id, { account, remitting, charges, protest: da ? protest : onUnpaid === "protest", onUnpaid, ...(da ? { tenor: { days: Math.round(Number(days)), from } } : {}),
+              ...(interest ? { interest: { rate: Number(rate), from: da || iFrom !== "maturity" ? iFrom : "presentation", basis, noWaiver } } : {}), ...(inNeed ? { caseOfNeed: { name: needName.trim(), powers } } : {}), ...(other.trim() ? { other: other.trim() } : {}) }); setSigning(false); setEditing(false); }} />
         </div>
       ) : <TermsLine s={s} bare />}
     </Card>
@@ -534,12 +558,14 @@ function RecordAct({ s, me, set, acts, bare }: { s: Shipment; me: Me; set: BankS
   const chosen = kind && acts.includes(kind) ? kind : choose ? undefined : acts[0], pick = chosen ?? acts[0];
   // (a collection's documents returned where the seller called for the draft to be protested: the bank signs to both)
   const nameOf = (k: BankActKind) => actName(s, k, actsOf(set), k === "returned" && protestOnReturn(s, set));
-  const ok = !!chosen && (pick !== "discrepant" || (!!note.trim() && !!disposal)) && (pick !== "accepted" || !!maturity);
+  // (an accepted draft, or a credit honoured by deferred payment or acceptance: the bank gives the day it falls due)
+  const dated = pick === "accepted" || (pick === "complying" && creditMatures(me.st, s));
+  const ok = !!chosen && (pick !== "discrepant" || (!!note.trim() && !!disposal)) && (!dated || !!maturity);
   const said = note.trim();
   // the last day to examine, the seller's instruction it acts on, what it signs (bank-words.ts)
   const w = recordActWords(me.st, s, set, pick);
   // the date typed against the tenor in the seller's instruction, before the bank signs (bank.ts maturityDiffers)
-  const differs = pick === "accepted" && maturity ? maturityDiffers(me.st, s, `${maturity}T12:00:00Z`, new Date(clock()).toISOString()) : undefined;
+  const differs = dated && maturity ? maturityDiffers(me.st, s, `${maturity}T12:00:00Z`, new Date(clock()).toISOString()) : undefined;
   // a refusal can send the documents the discrepancies are on back to whoever sent them: those still the file's latest
   const st = me.st;
   const returnable = set.docs.filter((id) => s.checklist.some((i) => rowDocId(i) === id));
@@ -562,7 +588,7 @@ function RecordAct({ s, me, set, acts, bare }: { s: Shipment; me: Me; set: BankS
       </div>
       <div className="mt-3 grid gap-3 sm:grid-cols-2">
         <div><label className={label} htmlFor={`ref-${set.id}`}>{say(BANK_ACTS_UI.yourReferenceOptional)}</label><input id={`ref-${set.id}`} value={ref} onChange={(e) => setRef(e.target.value)} className={cx(field, "ltr")} /></div>
-        {pick === "accepted" && <div><label className={label} htmlFor={`mat-${set.id}`}>{say(BANK_ACTS_UI.maturityDateOfTheAccepted)}</label><input id={`mat-${set.id}`} type="date" value={maturity} onChange={(e) => setMaturity(e.target.value)} className={cx(field, "ltr")} /></div>}
+        {dated && <div><label className={label} htmlFor={`mat-${set.id}`}>{say(pick === "accepted" ? BANK_ACTS_UI.maturityDateOfTheAccepted : BANK_ACTS_UI.creditMaturity)}</label><input id={`mat-${set.id}`} type="date" value={maturity} onChange={(e) => setMaturity(e.target.value)} className={cx(field, "ltr")} /></div>}
         {differs && <p className="text-[12.5px] text-warn sm:col-span-2">{say(differs)}</p>}
         {w.instruction && <p className="text-[12.5px] text-muted sm:col-span-2">{say(w.instruction)}</p>}
         <div className="sm:col-span-2"><label className={label} htmlFor={`note-${set.id}`}>{pick === "discrepant" ? say(BANK_ACTS_UI.theDiscrepancies) : say(BANK_ACTS_UI.noteOptional)}</label>
@@ -604,11 +630,11 @@ function RecordAct({ s, me, set, acts, bare }: { s: Shipment; me: Me; set: BankS
           ...(ref.trim() ? [{ label: say(BANK_ACTS_UI.yourReference), value: ref.trim(), mono: true }] : []),
           ...(said ? [{ label: pick === "discrepant" ? say(BANK_ACTS_UI.discrepancies) : say(BANK_ACTS_UI.note), value: said }] : []),
           ...(pick === "discrepant" && disposal ? [{ label: say(BANK_ACTS_UI.theDocuments), value: L(DISPOSAL[disposal]) }] : []),
-          ...(pick === "accepted" && maturity ? [{ label: say(BANK_ACTS_UI.maturesOn), value: fmtDate(maturity, lang) }] : []),
+          ...(dated && maturity ? [{ label: say(BANK_ACTS_UI.maturesOn), value: fmtDate(maturity, lang) }] : []),
           ...(sent.length ? [{ label: say(BANK_ACTS_UI.returnedForCorrection), value: L(listBi(sent.map((id) => docAs(s, st.docs[id]) ?? { en: id, ar: id }), { things: true, and: false })) }] : []),
         ]}
         confirmLabel={say(BANK_ACTS_UI.signAndRecord)}
-        onSigned={() => { recordBankAct(me.actor, s.id, set.id, pick, ref, said, sent, { ...(pick === "discrepant" && disposal ? { disposal } : {}), ...(pick === "accepted" && maturity ? { maturity: new Date(`${maturity}T12:00:00Z`).toISOString() } : {}) }); setSigning(false); setRef(""); setNote(""); setBack([]); setMaturity(""); setDisposal(null); }} />
+        onSigned={() => { recordBankAct(me.actor, s.id, set.id, pick, ref, said, sent, { ...(pick === "discrepant" && disposal ? { disposal } : {}), ...(dated && maturity ? { maturity: new Date(`${maturity}T12:00:00Z`).toISOString() } : {}) }); setSigning(false); setRef(""); setNote(""); setBack([]); setMaturity(""); setDisposal(null); }} />
     </div>
   );
 }

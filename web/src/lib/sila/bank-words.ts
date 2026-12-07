@@ -170,18 +170,18 @@ export function setAtBankWords(st: Readable, s: Shipment, set: BankSet, org: str
 }
 
 /** A draft's maturity, after the act that records it (the bank's step rows). */
-export const actMatures = (x: Pick<BankAct, "maturity" | "tenorDue"> | undefined): Bi | undefined =>
+export const actMatures = (x: (Pick<BankAct, "maturity" | "tenorDue"> & Partial<Pick<BankAct, "kind">>) | undefined): Bi | undefined =>
   x?.maturity ? edged(maturesOf(x)!, " · ") : undefined;
 /** The same, standing alone in a line its parts are joined in ("GB-IC-26-5520 · 1 Dec 2026 · matures 1 Mar 2027"): the
  * dotted form read "· ·" there (manual run 24, 1 December). */
-export const maturesOf = (x: Pick<BankAct, "maturity" | "tenorDue"> | undefined): Bi | undefined =>
+export const maturesOf = (x: (Pick<BankAct, "maturity" | "tenorDue"> & Partial<Pick<BankAct, "kind">>) | undefined): Bi | undefined =>
   x?.maturity ? edged(fragment(msg("bank.actMatures.1", { maturity: { date: x.maturity } })), "", tenorOff(x)) : undefined;
 /** Beside an accepted draft's maturity, wherever it shows: the day the tenor in the seller's instruction gives, where the
  * bank recorded another (" (the tenor in the collection instruction gives 10 Jan 2027)"; manual run E6, file D). */
-export const tenorOff = (x: Pick<BankAct, "tenorDue"> | undefined): Bi => x?.tenorDue ? edged(fragment(msg("bank.tenorOff", { due: { date: x.tenorDue } })), " ", "") : b("", "");
+export const tenorOff = (x: (Pick<BankAct, "tenorDue"> & Partial<Pick<BankAct, "kind">>) | undefined): Bi => x?.tenorDue ? edged(fragment(msg("bank.tenorOff", { due: { date: x.tenorDue }, lc: { key: x.kind === "complying" ? "yes" : "no" } })), " ", "") : b("", "");
 /** A bank act's finished line wherever it shows (the bank's steps, a set's page): who, its reference, its day, and an
  * accepted draft's maturity (manual run E6, F14: the set page left the maturity off the acceptance the bank recorded). */
-export const actMeta = (x: Pick<BankAct, "ref" | "at" | "maturity" | "tenorDue">, who?: Bi): { who?: Bi; ref?: string; at: string; extra?: Bi } =>
+export const actMeta = (x: Pick<BankAct, "ref" | "at" | "maturity" | "tenorDue"> & Partial<Pick<BankAct, "kind">>, who?: Bi): { who?: Bi; ref?: string; at: string; extra?: Bi } =>
   ({ ...(who ? { who } : {}), ref: x.ref || undefined, at: x.at, ...(maturesOf(x) ? { extra: maturesOf(x) } : {}) });
 
 /** The set the collecting bank works on: the latest presented to it, neither replaced nor declined. */
@@ -469,7 +469,11 @@ export function collectionTermsLine(s: Shipment, bare?: boolean): Bi | undefined
   const again = da && k.onUnpaid === "protest";
   const said = msg("bank.collectionTerms", { account: { code: k.account }, remitting: { code: k.remitting ?? "" }, charges: { key: k.charges === "drawee" ? "drawee" : "seller" }, tenor: { key: k.tenor ? "yes" : "no" },
     tenorText: { text: k.tenor ? tenorText(k.tenor) : { en: "", ar: "" } }, da: { key: da ? "yes" : "no" }, again: { key: again ? "yes" : "no" },
-    unpaid: { text: { en: lowerFirst(UNPAID_DO[k.onUnpaid].en), ar: UNPAID_DO[k.onUnpaid].ar } }, protest: { key: k.protest ? "yes" : "no" } });
+    unpaid: { text: { en: lowerFirst(UNPAID_DO[k.onUnpaid].en), ar: UNPAID_DO[k.onUnpaid].ar } }, protest: { key: k.protest ? "yes" : "no" },
+    // (interest and the case-of-need, where the seller gave them: URC 522 Arts. 20, 25)
+    i: { key: k.interest ? "yes" : "no" }, n: { key: k.caseOfNeed ? "yes" : "no" },
+    interest: { text: k.interest ? fragment(msg("bank.collectionTerms.interest", { rate: { n: k.interest.rate }, from: { key: k.interest.from }, basis: { n: k.interest.basis }, waive: { key: k.interest.noWaiver ? "no" : "yes" } })) : { en: "", ar: "" } },
+    need: { text: k.caseOfNeed ? fragment(msg("bank.collectionTerms.need", { name: { code: k.caseOfNeed.name }, powers: { key: k.caseOfNeed.powers } })) : { en: "", ar: "" } } });
   return bare ? renderBi(said) : fragment(said);
 }
 

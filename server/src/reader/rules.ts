@@ -1090,6 +1090,13 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
     const p43 = at("43P")?.split("\n")[0].trim().toUpperCase();
     if (p43) put("partials", /^(NOT ALLOWED|PROHIBITED)\b/.test(p43) ? "not allowed" : /^ALLOWED\b/.test(p43) ? "allowed" : undefined, "box", 1);
     const tol = /^\s*(\d{1,2})\s*\/\s*(\d{1,2})\s*$/.exec(at("39A") ?? "");
+    // how it is available (41a) and, paid later, its tenor (42C draft, 42P deferred payment): "BY ACCEPTANCE",
+    // "AT 90 DAYS AFTER B/L DATE", "120 DAYS SIGHT" (audit INT-003)
+    const by = /\bby\s+(sight payment|payment|def(?:erred)?\.?\s*payment|acceptance|negotiation|mixed\s*p(?:ay)?me?nt)\b/i.exec(at("41A") ?? at("41D") ?? "")?.[1]?.toLowerCase();
+    if (by) put("availableBy", /^def/.test(by) ? "deferred" : /^mixed/.test(by) ? "mixed" : by === "payment" || by === "sight payment" ? "sight" : by, "box", 1);
+    const tenorText = `${at("42C") ?? ""} ${at("42P") ?? ""}`.replace(/\s+/g, " ");
+    const usance = /(\d{1,3})\s*DAYS?\s*(?:AFTER\s*)?(SIGHT|(?:THE\s*)?(?:B\/?L|BILL OF LADING|SHIPMENT|ON BOARD)\b)/i.exec(tenorText);
+    if (usance) { put("usanceDays", Number(usance[1]), "box", 1); put("usanceFrom", /^SIGHT/i.test(usance[2]) ? "sight" : "bl", "box", 0.9); }
     // (more, then less, each as the field states it: "10/05")
     if (tol && (+tol[1] > 0 || +tol[2] > 0)) { put("tolerance", +tol[1], "box", 1); put("toleranceLess", +tol[2], "box", 1); }
     // (each document its own item, as the clause numbers them or marks them "+"; a line it wrapped runs on)

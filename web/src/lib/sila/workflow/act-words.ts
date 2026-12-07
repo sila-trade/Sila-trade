@@ -504,7 +504,7 @@ function honouredWords(st: St, s: Shipment, org: string): LeadWords | undefined 
   // Art. 7, 15: the act it reads is the honour, whatever the bank did with the documents since; D300)
   const last = s.payment === "lc" ? [...(actsOf(x) ?? [])].reverse().find((k) => k.kind === "complying" || k.kind === "paid") ?? tail : tail;
   return { tone: "done", title: msg("lead.planOf.191", { part2: { text: actName(s, last.kind, actsOf(x)) } }),
-    body: msg("plan.presenter.paid", { bank: { org: x.to! }, hasRef: { key: last.ref ? "yes" : "no" }, ref: { code: last.ref ?? "" }, day: { date: last.at } }) };
+    body: msg("plan.presenter.paid", { bank: { org: x.to! }, hasRef: { key: last.ref ? "yes" : "no" }, ref: { code: last.ref ?? "" }, day: { date: last.at }, due: { date: last.maturity } }) };
 }
 
 /** A party's lead: what it does now, or what it waits on and who does it, and its own act that follows. */
@@ -1290,7 +1290,7 @@ const bankActNews = (act: string) => (s: Shipment, st: St, to: string, by: strin
   if (!told.includes(to)) return null;
   const what = actName(s, kind, actsOf(set)), ref = k.ref.trim(), note = k.note?.trim() ?? "";
   const also = kind === "discrepant" && k.disposal ? fragment(msg("act.bankAct.disposal", { what: { text: DISPOSAL[k.disposal] } }))
-    : kind === "accepted" && k.maturity ? fragment(msg("act.bankAct.1", { maturity: { date: k.maturity } })) : { en: "", ar: "" };
+    : (kind === "accepted" || kind === "complying") && k.maturity ? fragment(msg("act.bankAct.1", { maturity: { date: k.maturity } })) : { en: "", ar: "" };
   return { title: msg("notice.instructBankOnGoods.1", { seller: { org: by }, what: { text: actTo(what, to === s.importer ? "importer" : to === s.exporter ? "seller" : undefined), noun: true }, file: { code: s.id } }),
     body: msg("notice.bankAct.11", { file: { code: set.id }, r: { key: ref ? "yes" : "no" }, ref: { code: ref }, also: { text: also }, note: { code: note ? ` · ${note}` : "" } }), mail: "update" };
 };

@@ -277,6 +277,13 @@ export function docFields(type: DocType): Row[] {
     currencyRow(amountNeed),
     num("total", ui(ENTRY_UI.amount), { need: amountNeed, empty: positive }),
     text("availableWith", ui(ENTRY_UI.availableWithTheBankIt), { start: () => "" }),
+    // (how it is available and, paid later, its tenor: fields 41a, 42C, 42P; UCP 600 Art. 6(b); audit INT-003)
+    { key: "availableBy", widget: "choice", label: ui(ENTRY_UI.availableByField41a), unpicked: ENTRY_UI.notStated, read: "availableBy", put: (v) => ({ availableBy: (v || undefined) as Entered["availableBy"] }),
+      options: () => [{ value: "sight", label: ENTRY_UI.bySightPayment }, { value: "deferred", label: ENTRY_UI.byDeferredPayment }, { value: "acceptance", label: ENTRY_UI.byAcceptance },
+        { value: "negotiation", label: ENTRY_UI.byNegotiation }, { value: "mixed", label: ENTRY_UI.byMixedPayment }] },
+    num("usanceDays", ui(ENTRY_UI.usanceDaysField42c)),
+    { key: "usanceFrom", widget: "choice", label: ui(ENTRY_UI.usanceFrom), unpicked: ENTRY_UI.notStated, read: "usanceFrom", put: (v) => ({ usanceFrom: (v || undefined) as Entered["usanceFrom"] }),
+      options: () => [{ value: "sight", label: ENTRY_UI.afterSight }, { value: "bl", label: ENTRY_UI.afterTheBillsDate }] },
     { key: "rules", widget: "choice", label: ui(ENTRY_UI.applicableRulesField40e), read: "rules", ltr: true, put: (v) => ({ rules: v || undefined }),
       options: () => [{ value: "UCP LATEST VERSION", label: b("UCP LATEST VERSION", "UCP LATEST VERSION") }, { value: "EUCP LATEST VERSION", label: b("EUCP LATEST VERSION", "EUCP LATEST VERSION") }, { value: "OTHR", label: ENTRY_UI.other }] },
     day("latestShipment", ui(ENTRY_UI.latestShipmentDate), { start: () => "" }),

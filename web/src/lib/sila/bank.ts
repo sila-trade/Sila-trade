@@ -36,7 +36,12 @@ export type Credit = { doc: string; ref: string; amount?: number; currency: stri
   /** the insurance cover it calls for, in % of the CIF or CIP value, where it says (else 110: UCP 600 Art. 28(f)(ii)) */
   cover?: number;
   /** who it asks the transport document to be made out to (field 46A), where it says */
-  consignee?: Doc["consigneeAsked"] };
+  consignee?: Doc["consigneeAsked"];
+  /** how it is available (field 41a): by sight payment, deferred payment, acceptance, negotiation or mixed payment */
+  availableBy?: Doc["availableBy"];
+  /** the tenor of a deferred payment or of the drafts to be accepted (fields 42C, 42P): days after sight or after the
+   * transport document's date */
+  usance?: { days: number; from: "sight" | "bl" } };
 export function creditOf(st: Pick<State, "docs"> & Partial<Pick<State, "orgs">>, s: Shipment): Credit | undefined {
   if (s.payment !== "lc") return undefined;
   const d = creditDoc(st, s);
@@ -47,8 +52,14 @@ export function creditOf(st: Pick<State, "docs"> & Partial<Pick<State, "orgs">>,
   const own = s.bank && d.submittedBy === s.bank ? st.orgs?.[s.bank]?.name : undefined;
   return { doc: d.id, ref: d.number, amount: d.total, currency: d.currency?.trim().toUpperCase() || s.currency, latestShipment: d.latestShipment, expiry: d.validUntil,
     calls: d.calls?.length ? d.calls : undefined, bank: own ?? d.issuingBody, availableWith: d.availableWith, rules: d.rules?.trim() || undefined,
-    presentationDays: d.presentationDays ?? PERIODS.presentationDays, tolerance: d.tolerance ?? 0, partials: d.partials !== "not allowed", ...(d.cover ? { cover: d.cover } : {}), ...(d.consigneeAsked ? { consignee: d.consigneeAsked } : {}) };
+    presentationDays: d.presentationDays ?? PERIODS.presentationDays, tolerance: d.tolerance ?? 0, partials: d.partials !== "not allowed", ...(d.cover ? { cover: d.cover } : {}), ...(d.consigneeAsked ? { consignee: d.consigneeAsked } : {}),
+    ...(d.availableBy ? { availableBy: d.availableBy } : {}), ...(d.usanceDays ? { usance: { days: d.usanceDays, from: d.usanceFrom ?? "sight" } } : {}) };
 }
+/**
+ * The credit's bank pays at a maturity, not on sight: available by deferred payment or by acceptance (UCP 600 Art.
+ * 2, "honour" (b), (c)). Honouring it, the bank records the day it pays, as it does an accepted draft under D/A.
+ */
+export const creditMatures = (st: Pick<State, "docs">, s: Shipment) => { const by = creditOf(st, s)?.availableBy; return by === "deferred" || by === "acceptance"; };
 /**
  * The credit is subject to eUCP (field 40E): the documents presented in Sila are the presentation, examined from when
  * they are presented, or once the eBL reaches the bank; nothing goes to the bank by courier (the owner, 5 November;
@@ -602,7 +613,8 @@ export const askAnswered = (s: Pick<Shipment, "payment" | "collection" | "bank">
 /** The draft's maturity from its tenor in the seller's instruction: days after sight (the day it is accepted) or after the
  * transport document's date. */
 export function maturityFrom(st: Pick<State, "docs">, s: Shipment, acceptedAt: string): string | undefined {
-  const t = s.collectionTerms?.tenor;
+  // (under a credit available by deferred payment or acceptance, its own tenor, from the day the bank honours)
+  const t = s.payment === "lc" ? (creditMatures(st, s) ? creditOf(st, s)?.usance : undefined) : s.collectionTerms?.tenor;
   if (!t) return undefined;
   const from = t.from === "bl" ? TRANSPORT.map((x) => docOf(st, s, x)).find(Boolean)?.date : acceptedAt;
   return from ? addDays(from, t.days) : undefined;
@@ -612,14 +624,15 @@ export function maturityFrom(st: Pick<State, "docs">, s: Shipment, acceptedAt: s
  * 8 Nov: it was only written in the history afterwards). The bank types the date itself; nothing is filled in for it. */
 export function maturityDiffers(st: Pick<State, "docs">, s: Shipment, maturity: string, at: string): Bi | undefined {
   const due = maturityFrom(st, s, at);
-  return due && kwDay(due) !== kwDay(maturity) ? renderBi(msg("bankRules.maturityDiffers.1", { due: { date: due } })) : undefined;
+  return due && kwDay(due) !== kwDay(maturity) ? renderBi(msg("bankRules.maturityDiffers.1", { due: { date: due }, lc: { key: s.payment === "lc" ? "yes" : "no" } })) : undefined;
 }
 /** The tenor in words: "60 days after sight". */
 export const tenorText = (t: { days: number; from: "sight" | "bl" }): Bi => renderBi(msg("bankRules.tenor", { count: counted("day", t.days), from: { key: t.from } }));
 /** A bank's own reference, where it gave one (it is optional): " (QB-12)", or nothing. */
 export const refIn = (ref?: string) => (ref?.trim() ? ` (${ref.trim()})` : "");
-/** The accepted draft's maturity date, once the bank recorded the acceptance. */
-export const maturityOf = (set: Pick<BankSet, "acts">) => set.acts?.find((x) => x.kind === "accepted")?.maturity;
+/** The accepted draft's maturity date, once the bank recorded the acceptance; under a credit available by deferred
+ * payment or acceptance, the day its bank pays, recorded as it honoured. */
+export const maturityOf = (set: Pick<BankSet, "acts">) => set.acts?.find((x) => (x.kind === "accepted" || x.kind === "complying") && !!x.maturity)?.maturity;
 
 /** What a collection asks the importer to pay: the draft's amount, else the invoice's, as the documents in the set state
  * it; or the amount the seller's new terms ask, once it gave them. */
