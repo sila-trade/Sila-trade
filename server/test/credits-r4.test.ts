@@ -1,6 +1,9 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 import { COMMANDS } from "@core/actions";
 import { FORM } from "./form";
+import { creditDetails } from "@core/credit";
+import { searchTariff } from "@core/tariff";
 import { ownFilePage } from "@core/own-page";
 import { partyFilePage } from "@core/file-page";
 import { collectionTermsLine } from "@core/bank-words";
@@ -19,6 +22,7 @@ let st: State;
 const file = () => st.shipments.find((s) => s.id === FILE)!;
 const credit = () => file().checklist.find((i) => i.type === "LC")!;
 const LC = { number: "LC-26-0001", date: "2026-09-30", currency: "USD", total: 10000, latestShipment: "2026-11-10", validUntil: "2026-12-10" };
+beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); });
 beforeEach(() => {
   resetEnv(); st = seed(AT); setEnv({ fabricate: false });
   const s = file();
@@ -138,5 +142,16 @@ describe("the credit's cancellation where each party works (RUN-005)", () => {
     COMMANDS.recordCreditCancel(st, bank, s.id, false, "QB-CAN-1");
     expect(own()?.shown).toBe(false);
     expect(seller()?.card).toBeUndefined();
+  });
+});
+
+describe("the credit application's documents (OD-52)", () => {
+  it("offers the other documents the file asks of the seller, for the bank to call for or not", () => {
+    const code = searchTariff("020442").map((l) => l.code).find((c) => c.length === 12)!;
+    const id = COMMANDS.createShipment(st, imp, { mode: "sea", country: "AU", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "CFR Shuwaikh",
+      codes: [code], share: true, payment: "lc", billKind: "paper" }) as string;
+    const s = file2(id);
+    const row = creditDetails(st, s).find((r) => /for the bank to call for or not/.test(r.k.en));
+    expect(row?.v.en).toMatch(/[Hh]alal/);
   });
 });

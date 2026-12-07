@@ -3,6 +3,7 @@ import { fmtAmount, fmtNum, fmtPrice } from "../format";
 import { type Bi, arFem, listBi, listIn, lowerFirst, unitIn } from "../i18n";
 import { COUNTRY, docOn, POSTS, CARRIAGE_TYPES, travelsBy } from "./catalog";
 import { creditCallsFor, docOf, paperOf } from "./engine";
+import { BANK_TYPES } from "./bank";
 import { incotermOf, termsOf } from "./incoterms";
 import type { DocType, Shipment, State } from "./types";
 import { financingKind } from "./money";
@@ -104,7 +105,11 @@ export function creditDetails(st: Pick<State, "docs" | "orgs" | "papers">, s: Sh
   // an eBL is presented electronically: the credit says so in its rules (eUCP 2.1), or the bank may want paper
   if (s.billKind === "ebl") rows.push({ k: b("Applicable rules (field 40E)", "القواعد المطبّقة (الحقل 40E)"),
     v: b("EUCP LATEST VERSION: the eBL is presented electronically", "EUCP LATEST VERSION: يُقدَّم سند الشحن الإلكتروني إلكترونياً") });
-  const calls = creditCallsFor(st, s).map(call);
+  const own = creditCallsFor(st, s), calls = own.map(call);
   rows.push({ k: b("Documents to call for", "المستندات التي يطلبها الاعتماد"), v: renderBi(msg("credit.presents", { named: { key: exp ? "yes" : "no" }, exp: { text: exp?.short ?? b("", "") }, calls: { list: calls.map((x) => ({ text: x })), join: "semi" } })) });
+  // the other documents the file asks of the seller that a credit may call for (a health or halal certificate): offered,
+  // for the bank to call for or not, its choice (OD-52)
+  const more = [...new Set(s.checklist.filter((i) => i.owner === s.exporter && BANK_TYPES.includes(i.type) && !own.includes(i.type) && !CARRIAGE_TYPES.includes(i.type)).map((i) => i.type))];
+  if (more.length) rows.push({ k: b("Also asked of the seller, for the bank to call for or not", "مطلوبة أيضاً من البائع، ويقرر البنك طلبها أو لا"), v: listBi(more.map((t) => docOn(s, t)), { things: true }) });
   return rows.filter((r): r is CreditRow => !!r);
 }
