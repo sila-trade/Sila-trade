@@ -44,7 +44,7 @@ export function CloseCompanyCard({ me }: { me: Me }) {
           { label: say(T_CLOSE_ACCOUNT_UI.access), value: say(T_CLOSE_ACCOUNT_UI.endsForEveryoneAtThe) },
           { label: say(T_CLOSE_ACCOUNT_UI.files), value: say(T_CLOSE_ACCOUNT_UI.declaredAndCancelledFilesStay) }]}
         confirmLabel={say(T_CLOSE_ACCOUNT_UI.closeTheAccount)}
-        onSigned={async () => { await closeCompany(me.actor); router.replace("/workspaces/"); }} />
+        onSigned={async () => { if (await closeCompany(me.actor)) router.replace("/workspaces/"); }} />
     </Card>
   );
 }

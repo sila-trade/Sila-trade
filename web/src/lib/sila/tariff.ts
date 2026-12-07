@@ -103,16 +103,21 @@ const subs = new Set<() => void>();
 /** Load the tariff once (browser only). Resolves when it is ready. */
 export function loadTariff(): Promise<void> {
   if (full || typeof (globalThis as { window?: unknown }).window === "undefined") return Promise.resolve();
+  failed = false;
   loading ??= fetch("/data/kw-tariff.json")
-    .then((r) => r.json() as Promise<TariffData>)
+    .then((r) => { if (!r.ok) throw new Error(`tariff ${r.status}`); return r.json() as Promise<TariffData>; })
     .then((d) => {
       full = indexed(d);
       version++;
       for (const f of subs) f();
     })
-    .catch(() => { loading = null; });
+    // (a load that failed is said to whoever waits on it, to try again: never "loading" for ever; audit CR10-006)
+    .catch(() => { loading = null; failed = true; version++; for (const f of subs) f(); });
   return loading;
 }
+let failed = false;
+/** The last load of the whole tariff failed, and none is under way. */
+export const tariffFailed = () => failed && !loading && !full;
 /** Install the whole tariff directly (the server reads the file at start). */
 export function setTariff(d: TariffData) {
   full = indexed(d);

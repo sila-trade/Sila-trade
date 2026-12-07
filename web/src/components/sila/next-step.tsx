@@ -139,7 +139,7 @@ export function NextStep({ s, me, here, onSubmit, onRemind, onMessage, onOpen, o
         <p className="mt-3 text-[13px] text-fg sm:mt-0 sm:basis-full">{say(paying === "paid" ? advanceWords(me.st, s).askPaid : advanceWords(me.st, s).askReceived)}</p>
         <div id="payment" className="mt-3.5 flex flex-col gap-2 sm:mt-0 sm:ms-auto sm:shrink-0 sm:flex-row">
           <button onClick={() => setPaying("")} className={cx(btn.ghost, "w-full justify-center sm:w-auto")}>{say(UI.cancel)}</button>
-          <button onClick={() => { if (paying === "paid") markPaid(me.actor, s.id); else confirmPayment(me.actor, s.id); setPaying(""); }}
+          <button onClick={async () => { if (await (paying === "paid" ? markPaid(me.actor, s.id) : confirmPayment(me.actor, s.id))) setPaying(""); }}
             className={cx(btn.primary, "w-full justify-center sm:w-auto")}><Check className="size-4" />{say(T_NEXT_STEP_UI.confirm)}</button>
         </div>
       </>) : (plan.primary || plan.secondary) && (

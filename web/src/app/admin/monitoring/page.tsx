@@ -59,7 +59,8 @@ export default function MonitoringPage() {
   const listing = !!decide && !decide.clear && !!target && usListsOnly(target.a);
   const reviewOrg = review ? st.orgs[review.org] : undefined;
   const close = () => { setDecide(null); setReview(null); setNote(""); };
-  const save = () => { if (review) reviewFinding(me.actor, review.org, review.key, review.relevant, note.trim()); else if (decide) decideAlert(me.actor, decide.org, decide.alert, decide.clear, note.trim()); close(); };
+  // (closed only once Sila took it: a refusal keeps the note typed; audit CR10-004)
+  const save = async () => { const ok = review ? await reviewFinding(me.actor, review.org, review.key, review.relevant, note.trim()) : decide ? await decideAlert(me.actor, decide.org, decide.alert, decide.clear, note.trim()) : true; if (ok) close(); };
   return (
     <>
       <PageHeader title={say(AD_MONITORING_UI.screening)} sub={say(AD_MONITORING_UI.everyPartyIsScreenedAgainst)} />

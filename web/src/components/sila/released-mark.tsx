@@ -22,7 +22,7 @@ export function MarkReleased({ s, me, open, onClose }: { s: Shipment; me: Me; op
   const [ref, setRef] = useState("");
   const okRef = !ref.trim() || /^[A-Za-z0-9][A-Za-z0-9/.-]{2,39}$/.test(ref.trim());
   const okDay = !!on && on <= today && (!from || on >= from);
-  const go = () => { recordRelease(me.actor, s.id, { on, ...(ref.trim() ? { ref: ref.trim() } : {}) }); onClose(); };
+  const go = async () => { if (await recordRelease(me.actor, s.id, { on, ...(ref.trim() ? { ref: ref.trim() } : {}) })) { onClose(); } };
   return (
     <Modal open={open} onClose={onClose} title={say(RELEASED_MARK_UI.markTheGoodsReleased)}
       footer={<>

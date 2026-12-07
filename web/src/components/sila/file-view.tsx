@@ -199,7 +199,7 @@ export function CustomsSwitch({ s, me }: { s: Shipment; me: Me }) {
       <Modal open={asking} onClose={() => setAsking(false)} title={say(FILE_UI.stopCustomsSeeingThisFile)}
         footer={<>
           <button onClick={() => setAsking(false)} className={btn.ghost}>{say(FILE_UI.keepItOn)}</button>
-          <button onClick={() => { setShared(me.actor, s.id, false); setAsking(false); }} className={btn.danger}>{say(FILE_UI.stop)}</button>
+          <button onClick={async () => { if (await setShared(me.actor, s.id, false)) { setAsking(false); } }} className={btn.danger}>{say(FILE_UI.stop)}</button>
         </>}>
         <p className="text-[13px] text-muted">{say(w.stop)}</p>
       </Modal>
@@ -472,7 +472,7 @@ function DatesModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => vo
     <Modal open onClose={onClose} title={s.etd || s.eta ? say(FILE_UI.changeDates) : say(FILE_UI.addDates)}
       footer={<>
         <button onClick={onClose} className={btn.secondary}>{say(UI.cancel)}</button>
-        <button disabled={!ok} onClick={() => { updateDates(me.actor, s.id, shift(s.etd, etd), shift(s.eta, eta)); onClose(); }} className={btn.primary}>{say(FILE_UI.saveTheNewDates)}</button>
+        <button disabled={!ok} onClick={async () => { if (await updateDates(me.actor, s.id, shift(s.etd, etd), shift(s.eta, eta))) { onClose(); } }} className={btn.primary}>{say(FILE_UI.saveTheNewDates)}</button>
       </>}>
       <div className="space-y-4">
         <div className="grid gap-4 sm:grid-cols-2">
@@ -537,11 +537,12 @@ function BrokerModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => v
   const byEmail = pick?.how === "invite" && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(invite.trim()) ? invite.trim().toLowerCase() : "";
   const at = byEmail ? brokerageAt(st, byEmail) : undefined;
   const waitingNow = pick?.how === "wait" && pick.id === brokerAwaited(s);
-  const go = () => {
+  // (closed only once Sila took it: a refusal keeps the dialog and its pick; audit DEF-007)
+  const go = async () => {
     if (!pick) return;
-    if (pick.how === "give") { chooseBroker(me.actor, s.id, pick.id, share); onClose(); }
+    if (pick.how === "give") { if (await chooseBroker(me.actor, s.id, pick.id, share)) onClose(); }
     else if (pick.how === "sign" || byEmail) setSign(true);
-    else if (pick.how === "wait") { correctDetails(me.actor, s.id, { awaiting: pick.id }); onClose(); }
+    else if (pick.how === "wait") { if (await correctDetails(me.actor, s.id, { awaiting: pick.id })) onClose(); }
   };
   const action = !pick ? "" : pick.how === "give" ? say(FILE_UI.askTheBrokerToClear) : pick.how === "sign" ? say(FILE_UI.signTheAppointment)
     : pick.how === "wait" ? say(FILE_UI.thisShipmentWaitsForThe) : say(FILE_UI.addAndSignTheAppointment);
@@ -603,10 +604,11 @@ function BrokerModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => v
           { label: say(FILE_UI.licence), value: signing ? st.orgs[signing].ids.brokerLicence ?? "" : at?.member ? at.ids.brokerLicence ?? "" : say(FILE_UI.checkedBySilaAsIt) },
           { label: say(APPOINTMENT.covers), value: say(APPOINTMENT.everyShipment) }, { label: say(FILE_UI.thisShipment), value: `${s.id} · ${L(s.goods)}` }, ...(sharedWithCustoms(s) ? [] : [{ label: say(FILE_UI.sendToCustomsBeforeArrival), value: share ? say(FILE_UI.yes) : say(FILE_UI.no) }])]}
         confirmLabel={say(FILE_UI.signAppointment)} onSigned={async () => {
-          if (!byEmail) { appointBroker(me.actor, signing, share, s.id); onClose(); return; }
+          if (!byEmail) { if (await appointBroker(me.actor, signing, share, s.id)) onClose(); return; }
           const r = await appointBrokerByEmail(me.actor, byEmail, share, s.id);
+          if (!r) return;
           // not on Sila yet: Sila e-mailed the invitation; the link, to send as well
-          if (r && !at?.member) { setSign(false); setInvited(byEmail); setInvitedOrg(r.broker); } else onClose();
+          if (!at?.member) { setSign(false); setInvited(byEmail); setInvitedOrg(r.broker); } else onClose();
         }} />
     </Modal>
   );
@@ -694,22 +696,22 @@ function DetailsModal({ s, me, onClose, only }: { s: Shipment; me: Me; onClose: 
   const draws = !s.drawnUnder && !s.checklist.some((i) => i.type === "LC" && docIn(i)) && me.org.id === s.importer ? creditsToDraw(st, s.importer, s.exporter).filter((x) => x.file !== s.id) : [];
   const [credit, setCredit] = useState("");
   const save = async () => {
-    if (codesOnly) { if (recoded) correctDetails(me.actor, s.id, { codes: f.codes }); onClose(); return; }
+    if (codesOnly) { if (!recoded || await correctDetails(me.actor, s.id, { codes: f.codes })) onClose(); return; }
     if (only === "forwarder") {
       const fwd = f.forwarder === "__new" ? await inviteOrg(me.actor, fresh.fwd.name.trim(), fresh.fwd.country, fresh.fwd.email.trim(), "forwarder") : f.forwarder;
-      if (fwd && fwd !== (s.forwarder ?? "")) correctDetails(me.actor, s.id, { forwarder: fwd });
+      if (fwd && fwd !== (s.forwarder ?? "") && !(await correctDetails(me.actor, s.id, { forwarder: fwd }))) return;
       onClose(); return;
     }
-    if (wayChanged) setCarriage(me.actor, s.id, { ...(way.mode !== s.mode ? { mode: way.mode } : {}), ...(way.post !== s.post ? { post: way.post } : {}), ...(way.bulk !== !!s.bulk ? { bulk: way.bulk } : {}), ...(way.multimodal !== !!s.multimodal ? { multimodal: way.multimodal } : {}) });
+    if (wayChanged && !(await setCarriage(me.actor, s.id, { ...(way.mode !== s.mode ? { mode: way.mode } : {}), ...(way.post !== s.post ? { post: way.post } : {}), ...(way.bulk !== !!s.bulk ? { bulk: way.bulk } : {}), ...(way.multimodal !== !!s.multimodal ? { multimodal: way.multimodal } : {}) }))) return;
     const invite = (k: "sup" | "fwd") => inviteOrg(me.actor, fresh[k].name.trim(), fresh[k].country, fresh[k].email.trim(), k === "fwd" ? "forwarder" : "exporter");
     const exporter = f.exporter === "__new" ? await invite("sup") : f.exporter;
     const forwarder = f.forwarder === "__new" ? await invite("fwd") : f.forwarder;
-    correctDetails(me.actor, s.id, { codes: recoded ? f.codes : undefined, payment: f.payment || undefined, exporter, forwarder: forwarder === (s.forwarder ?? "") ? undefined : forwarder || null, broker: f.broker || undefined,
+    const ok = await correctDetails(me.actor, s.id, { codes: recoded ? f.codes : undefined, payment: f.payment || undefined, exporter, forwarder: forwarder === (s.forwarder ?? "") ? undefined : forwarder || null, broker: f.broker || undefined,
       ...(termsChanged ? { terms: { rule: terms.rule, ...(terms.place ? { place: terms.place.name, code: terms.place.code } : {}) } } : {}),
       ...(agentChanged ? { agent } : {}), ...(bill && bill !== s.billKind && !billFixed && way.mode === "sea" ? { billKind: bill } : {}),
       ...(origin !== s.origin.country ? { origin } : {}), ...(telexOpen && telex !== (telexRelease(s)) ? { telex } : {}),
       ...(f.payment === "lc" && credit && draws.some((x) => x.file === credit) ? { credit } : {}) });
-    onClose();
+    if (ok) onClose();
   };
   // (a value the choices don't hold reads as unset: ui.tsx Select)
   const sel = (id: string, lab: string, value: string, on: (v: string) => void, choices: { v: string; l: string }[], fixed?: string) => (
@@ -779,7 +781,7 @@ function CloseModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => vo
   const say = useSay(), c = closeOf(me.st, s, me.actor), cw = closeWords(me.st, s, me.actor);
   const { deletes, bank, goods, holder, credit: k, byImporter } = c;
   const go = async () => {
-    if (!deletes) { cancelShipment(me.actor, s.id, why); onClose(); return; }
+    if (!deletes) { if (await cancelShipment(me.actor, s.id, why)) onClose(); return; }
     setBusy(true);
     const r = await deleteShipment(me.actor, s.id);
     setBusy(false);
@@ -983,7 +985,7 @@ export function FileView({ s, me, back, actions }: { s: Shipment; me: Me; back?:
       <Modal open={!!asking} onClose={() => setReturnKey(null)} title={<>{asking ? say(asking.title) : ""} · {returning ? L(docOn(s, returning.type)) : ""}</>}
         footer={<>
           <button onClick={() => setReturnKey(null)} className={btn.ghost}>{say(UI.cancel)}</button>
-          <button disabled={!reason.trim()} onClick={() => { const v = reason.trim(); (asking?.kind === "importer" ? askImporter : returnItem)(me.actor, s.id, returnKey!, { en: v, ar: v }); setReturnKey(null); setReason(""); }} className={btn.danger}>{asking ? say(asking.button) : ""}</button>
+          <button disabled={!reason.trim()} onClick={async () => { const v = reason.trim(); if (await (asking?.kind === "importer" ? askImporter : returnItem)(me.actor, s.id, returnKey!, { en: v, ar: v })) { setReturnKey(null); setReason(""); } }} className={btn.danger}>{asking ? say(asking.button) : ""}</button>
         </>}>
         <p className="mb-3 text-[12.5px] text-muted">{asking ? say(asking.hint) : ""}</p>
         <textarea value={reason} onChange={(e) => setReason(e.target.value)} rows={3} className={field} aria-label={asking ? say(asking.field) : ""} placeholder={asking ? say(asking.field) : ""} />

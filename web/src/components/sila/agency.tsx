@@ -726,7 +726,7 @@ function SampleForm({ s, me, onDone }: { s: Shipment; me: Me; onDone: () => void
   const [day, setDay] = useState(() => kwDayOf(new Date(now).toISOString()));
   const [lab, setLab] = useState(last?.lab ?? "");
   const ready = !!qty.trim() && !!seal.trim() && !!lab.trim() && !!day;
-  const save = () => { recordSample(me.actor, s.id, { line, ...(batch.trim() ? { batch: batch.trim() } : {}), qty: qty.trim(), seal: seal.trim(), drawnBy: by, on: homeAt(day, "09:00"), lab: lab.trim() }); onDone(); };
+  const save = async () => { if (await recordSample(me.actor, s.id, { line, ...(batch.trim() ? { batch: batch.trim() } : {}), qty: qty.trim(), seal: seal.trim(), drawnBy: by, on: homeAt(day, "09:00"), lab: lab.trim() })) { onDone(); } };
   return (
     <div className="space-y-2.5">
       {work.lines.length > 1 && <div><label htmlFor="sm-line" className={label}>{say(AG_FILE_UI.goods)}</label>
@@ -756,7 +756,7 @@ function ResultsForm({ s, me, sample, tests, onDone }: { s: Shipment; me: Me; sa
   const [day, setDay] = useState(() => kwDayOf(new Date(now).toISOString()));
   const marked = tests.filter((t) => t.test.en in marks);
   const ready = !!report.trim() && marked.length > 0 && !!day;
-  const save = () => { recordResults(me.actor, s.id, sample, report.trim(), homeAt(day, "09:00"), marked.map((t) => ({ test: t.test.en, pass: marks[t.test.en] }))); onDone(); };
+  const save = async () => { if (await recordResults(me.actor, s.id, sample, report.trim(), homeAt(day, "09:00"), marked.map((t) => ({ test: t.test.en, pass: marks[t.test.en] })))) { onDone(); } };
   const key = `${sample ?? "i"}`;
   return (
     <div className="space-y-2.5">

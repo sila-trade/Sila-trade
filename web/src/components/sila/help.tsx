@@ -38,8 +38,7 @@ export function HelpButton({ me }: { me: Me }) {
   const send = () => {
     const t = text.trim();
     if (!t) return;
-    sendMessage(me.actor, OPERATOR, { en: t, ar: t });
-    setSent(true);
+    void sendMessage(me.actor, OPERATOR, { en: t, ar: t }).then((ok) => { if (ok) setSent(true); });
   };
   if (!inbox || !helpOn()) return null;
   return (

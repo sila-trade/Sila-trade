@@ -220,7 +220,7 @@ function PresentationAnswer({ s, me, set }: { s: Shipment; me: Me; set: BankSet 
   const refuse = say(w.refuse), mark = say(w.mark);
   const refuseBox = mode === "refuse" && <div className="mt-3"><label className={label} htmlFor={`why-${set.id}`}>{say(w.why)}</label><textarea id={`why-${set.id}`} rows={3} value={why} onChange={(e) => setWhy(e.target.value)} className={field} /></div>;
   const refuseButtons = <>
-    <button disabled={!why.trim()} onClick={() => { refuseCollection(me.actor, s.id, set.id, why.trim()); setMode(""); setWhy(""); }} className={btn.danger}>{say(w.sendTo)}</button>
+    <button disabled={!why.trim()} onClick={async () => { if (await refuseCollection(me.actor, s.id, set.id, why.trim())) { setMode(""); setWhy(""); } }} className={btn.danger}>{say(w.sendTo)}</button>
     <button onClick={() => { setMode(""); setWhy(""); }} className={btn.ghost}>{say(UI.cancel)}</button>
   </>;
   // no advice yet: nothing to pay against (the accepted draft at maturity is paid on the advice given with it)
@@ -243,7 +243,7 @@ function PresentationAnswer({ s, me, set }: { s: Shipment; me: Me; set: BankSet 
           <button onClick={() => setMode("done")} className={btn.primary}>{mark}</button>
           {refusable && <button onClick={() => setMode("refuse")} className={btn.secondary}>{refuse}</button>}
         </> : mode === "refuse" ? refuseButtons : <>
-          <button onClick={() => { honourCollection(me.actor, s.id, set.id); setMode(""); }} className={btn.primary}>{say(BANK_ACTS_UI.confirm)}</button>
+          <button onClick={async () => { if (await honourCollection(me.actor, s.id, set.id)) { setMode(""); } }} className={btn.primary}>{say(BANK_ACTS_UI.confirm)}</button>
           <button onClick={() => setMode("")} className={btn.ghost}>{say(UI.cancel)}</button>
         </>}
       </div>
@@ -308,7 +308,7 @@ function InstructBank({ s, me, set }: { s: Shipment; me: Me; set: BankSet }) {
           ...(note.trim() ? [{ label: say(BANK_ACTS_UI.note), value: note.trim() }] : []),
         ]}
         confirmLabel={say(BANK_ACTS_UI.signAndSend)}
-        onSigned={() => { if (kind) instructCollection(me.actor, s.id, set.id, kind, note, terms); setSigning(false); }} />
+        onSigned={async () => { if (kind && !(await instructCollection(me.actor, s.id, set.id, kind, note, terms))) return; setSigning(false); }} />
       <div className="mt-3 flex flex-wrap gap-2">
         {kinds.map((k) => <button key={k} onClick={() => setKind(k)} aria-pressed={kind === k} className={cx(kind === k ? btn.primary : btn.secondary, "px-3 py-1.5")}>{say(w.kinds[k])}</button>)}
       </div>
@@ -363,7 +363,7 @@ export function InstructGoods({ s, me, open, onClose }: { s: Shipment; me: Me; o
           { label: say(BANK_ACTS_UI.instruction), value: say(w.what(kind, to.trim())) },
         ]}
         confirmLabel={say(BANK_ACTS_UI.signAndSend)}
-        onSigned={() => { instructBankOnGoods(me.actor, s.id, kind, kind === "release" ? to.trim() : undefined); setSigning(false); onClose(); }} />
+        onSigned={async () => { if (await instructBankOnGoods(me.actor, s.id, kind, kind === "release" ? to.trim() : undefined)) { setSigning(false); onClose(); } }} />
     </Modal>
   );
 }
@@ -495,7 +495,7 @@ function WaiverAnswer({ s, me, set }: { s: Shipment; me: Me; set: BankSet }) {
           { label: say(BANK_ACTS_UI.yourAnswer), value: waive ? say(BANK_ACTS_UI.waiveTheDiscrepanciesAnswer) : say(BANK_ACTS_UI.donTWaiveAnswer) },
         ]}
         confirmLabel={say(BANK_ACTS_UI.signAndSend)}
-        onSigned={() => { answerWaiver(me.actor, s.id, set.id, !!waive); setWaive(null); }} />
+        onSigned={async () => { if (await answerWaiver(me.actor, s.id, set.id, !!waive)) { setWaive(null); } }} />
     </div>
   );
 }
@@ -534,7 +534,7 @@ function PresentButton({ s, me, set }: { s: Shipment; me: Me; set: BankSet }) {
           { label: say(BANK_ACTS_UI.under), value: say(paymentOf(s)?.name ?? BANK_ACTS_UI.documentaryCollection) },
         ]}
         confirmLabel={say(BANK_ACTS_UI.signAndPresent)}
-        onSigned={() => { presentBankSet(me.actor, s.id, set.id, through); setSigning(false); setOpen(false); }} />
+        onSigned={async () => { if (await presentBankSet(me.actor, s.id, set.id, through)) { setSigning(false); setOpen(false); } }} />
     </>
   );
 }
@@ -634,7 +634,7 @@ function RecordAct({ s, me, set, acts, bare }: { s: Shipment; me: Me; set: BankS
           ...(sent.length ? [{ label: say(BANK_ACTS_UI.returnedForCorrection), value: L(listBi(sent.map((id) => docAs(s, st.docs[id]) ?? { en: id, ar: id }), { things: true, and: false })) }] : []),
         ]}
         confirmLabel={say(BANK_ACTS_UI.signAndRecord)}
-        onSigned={() => { recordBankAct(me.actor, s.id, set.id, pick, ref, said, sent, { ...(pick === "discrepant" && disposal ? { disposal } : {}), ...(dated && maturity ? { maturity: new Date(`${maturity}T12:00:00Z`).toISOString() } : {}) }); setSigning(false); setRef(""); setNote(""); setBack([]); setMaturity(""); setDisposal(null); }} />
+        onSigned={async () => { if (!(await recordBankAct(me.actor, s.id, set.id, pick, ref, said, sent, { ...(pick === "discrepant" && disposal ? { disposal } : {}), ...(dated && maturity ? { maturity: new Date(`${maturity}T12:00:00Z`).toISOString() } : {}) }))) return; setSigning(false); setRef(""); setNote(""); setBack([]); setMaturity(""); setDisposal(null); }} />
     </div>
   );
 }
@@ -720,7 +720,7 @@ export function GoodsAtBank({ s, me, block }: { s: Shipment; me: Me; block?: Pag
               ...(ref.trim() ? [{ label: say(BANK_ACTS_UI.yourReference), value: ref.trim(), mono: true }] : []),
             ]}
             confirmLabel={say(BANK_ACTS_UI.signAndRelease)}
-            onSigned={() => { releaseGoods(me.actor, s.id, ref.trim(), elsewhere && ended ? other.trim() : undefined); setSigning(false); setRef(""); }} />
+            onSigned={async () => { if (await releaseGoods(me.actor, s.id, ref.trim(), elsewhere && ended ? other.trim() : undefined)) { setSigning(false); setRef(""); } }} />
         </div>
       )}
     </Card>
@@ -761,7 +761,7 @@ export function AmendmentAnswer({ s, me, block }: { s: Shipment; me: Me; block?:
           { label: say(BANK_ACTS_UI.yourAnswer), value: accept ? say(BANK_ACTS_UI.accept) : say(BANK_ACTS_UI.reject) },
         ]}
         confirmLabel={say(BANK_ACTS_UI.signAndSend)}
-        onSigned={() => { answerAmendment(me.actor, s.id, d.id, !!accept); setAccept(null); }} />
+        onSigned={async () => { if (await answerAmendment(me.actor, s.id, d.id, !!accept)) { setAccept(null); } }} />
     </Card>
   );
 }
@@ -795,7 +795,7 @@ export function DeclineAmendment({ s, me, itemKey }: { s: Shipment; me: Me; item
           { label: say(BANK_ACTS_UI.reason), value: why.trim() },
         ]}
         confirmLabel={say(BANK_ACTS_UI.signAndSend)}
-        onSigned={() => { declineAmendment(me.actor, s.id, itemKey, ref, why); setSign(false); }} />
+        onSigned={async () => { if (await declineAmendment(me.actor, s.id, itemKey, ref, why)) { setSign(false); } }} />
     </>
   );
 }
@@ -829,7 +829,7 @@ export function DeclineCredit({ s, me }: { s: Shipment; me: Me }) {
           { label: say(BANK_ACTS_UI.reason), value: why.trim() },
         ]}
         confirmLabel={say(BANK_ACTS_UI.signAndSend)}
-        onSigned={() => { declineCredit(me.actor, s.id, ref, why); setSign(false); }} />
+        onSigned={async () => { if (await declineCredit(me.actor, s.id, ref, why)) { setSign(false); } }} />
     </>
   );
 }
@@ -953,7 +953,7 @@ function AnswerCollection({ s, me }: { s: Shipment; me: Me }) {
           <button onClick={() => setDeclining(true)} className={btn.secondary}>{say(UI.declineIt)}</button>
         </> : <>
           {/* (declined, the file is no longer its to see: back to its files, its answer kept in its activity; M9 F97) */}
-          <button disabled={!why.trim()} onClick={async () => { await answerCollection(me.actor, s.id, false, ref.trim(), why.trim()); router.push("/trade/shipments/"); }} className={btn.danger}>{say(BANK_ACTS_UI.declineTheCollection)}</button>
+          <button disabled={!why.trim()} onClick={async () => { if (await answerCollection(me.actor, s.id, false, ref.trim(), why.trim())) router.push("/trade/shipments/"); }} className={btn.danger}>{say(BANK_ACTS_UI.declineTheCollection)}</button>
           <button onClick={() => { setDeclining(false); setWhy(""); }} className={btn.ghost}>{say(UI.cancel)}</button>
         </>}
       </div>

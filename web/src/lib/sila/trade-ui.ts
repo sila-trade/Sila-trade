@@ -201,6 +201,8 @@ export const T_SEND_ELSEWHERE_UI = {
 export const T_SHARE_LINK_UI = {
   copyLink: b("Copy link", "انسخوا الرابط"),
   linkCopied: b("Link copied", "نُسخ الرابط"),
+  notCopied: b("This browser didn't copy it: select the link and copy it", "لم يُنسخ في هذا المتصفح: حدّدوا الرابط وانسخوه"),
+  linkNotMade: b("Sila couldn't make the link just now. Reload the page to try again.", "تعذّر على صلة إنشاء الرابط الآن. أعيدوا تحميل الصفحة للمحاولة مجدداً."),
   sendTheLinkYourself: b("Send the link yourself", "أرسلوا الرابط بأنفسكم"),
   share: b("Share", "مشاركة"),
 } as const;

@@ -71,10 +71,11 @@ export function Questions({ s, me, card }: { s: Shipment; me: Me; card?: Questio
   const qs = c.rows.map((r) => byId.get(r.data.id)!);
   const person = (id: string) => L(me.st.people[id]?.name ?? { en: "—", ar: "—" });
   const asker = (q: (typeof qs)[number]) => (q.org ? L(me.st.orgs[q.org]?.short ?? { en: "", ar: "" }) : say(QUESTIONS_UI.customs));
-  const send = (qid: string) => { const v = reply[qid]?.trim(); if (!v) return; replyQuestion(me.actor, s.id, qid, { en: v, ar: v }, picked(qid) || undefined); setReply({ ...reply, [qid]: "" }); setAttach({ ...attach, [qid]: "" }); if (upload?.qid === qid) setUpload(null); };
+  // (cleared once Sila took it: a refusal keeps what was typed; audit CR10-004)
+  const send = async (qid: string) => { const v = reply[qid]?.trim(); if (!v) return; if (!(await replyQuestion(me.actor, s.id, qid, { en: v, ar: v }, picked(qid) || undefined))) return; setReply((r) => ({ ...r, [qid]: "" })); setAttach((x) => ({ ...x, [qid]: "" })); setUpload((u) => (u?.qid === qid ? null : u)); };
   // a document asked for is the importer's side to give, or to answer another way (an inspection in Kuwait): the answer
   // settles the request, and the one who asked decides what follows
-  const answer = (qid: string) => { const v = reply[qid]?.trim(); if (!v) return; answerQuestion(me.actor, s.id, qid, { en: v, ar: v }); setReply({ ...reply, [qid]: "" }); };
+  const answer = async (qid: string) => { const v = reply[qid]?.trim(); if (!v) return; if (await answerQuestion(me.actor, s.id, qid, { en: v, ar: v })) setReply((r) => ({ ...r, [qid]: "" })); };
 
   return (
     <Card id="questions">
@@ -137,9 +138,9 @@ export function Questions({ s, me, card }: { s: Shipment; me: Me; card?: Questio
           </div>
           <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-2">
             {asking.length > 0 && <AnswerBy id="ask-by" value={by} onChange={setBy} />}
-            <button disabled={!text.trim()} onClick={() => {
+            <button disabled={!text.trim()} onClick={async () => {
               const v = { en: text.trim(), ar: text.trim() };
-              if (asking.length) askDocuments(me.actor, s.id, asking.map((type) => ({ type, text: v })), byOf(by)); else askQuestion(me.actor, s.id, v);
+              if (!(await (asking.length ? askDocuments(me.actor, s.id, asking.map((type) => ({ type, text: v })), byOf(by)) : askQuestion(me.actor, s.id, v)))) return;
               setText(""); setAsking([]); setBy("");
             }} className={btn.primary}>
               <Send className="size-4 rtl:-scale-x-100" />{say(askSendWords(asking.length))}

@@ -40,11 +40,12 @@ export default function Rules() {
   const [f, setF] = useState(blank);
   if (!me) return null;
   const st = me.st;
-  const save = () => {
+  const save = async () => {
     // a goods rule limited to tariff codes (headings or lines) is weighed on those codes alone, else on the kind of goods
     const codes = tariffCodes(f.hs);
     const when: Rule["when"] = f.layer === "mode" ? { modes: [f.mode] } : f.layer === "origin" ? { origin: f.origin } : f.layer === "goods" ? (codes.length ? { hs: codes } : { goods: [f.goods] }) : {};
-    addRule(me.actor, { layer: f.layer, type: f.type, owner: f.owner, due: f.due, when, note: { en: f.note.trim(), ar: f.note.trim() }, source: { en: f.source.trim(), ar: f.source.trim() } });
+    // (the form stays as typed on a refusal: audit CR10-004)
+    if (!(await addRule(me.actor, { layer: f.layer, type: f.type, owner: f.owner, due: f.due, when, note: { en: f.note.trim(), ar: f.note.trim() }, source: { en: f.source.trim(), ar: f.source.trim() } }))) return;
     setLayer(f.layer); setF(blank); setAdding(false);
   };
   const sel = (id: string, lab: string, value: string, on: (v: string) => void, opts: { v: string; l: string }[]) => (

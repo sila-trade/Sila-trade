@@ -43,7 +43,7 @@ export function RecordIndustry({ s, me, open, onClose, basis: fixed }: { s: Ship
     <Modal open={open} onClose={onClose} title={fixed === "industry" ? say(A_INDUSTRY_UI.recordPaiSExemptionFor) : say(A_INDUSTRY_UI.recordADutyExemptionFor)}
       footer={<>
         <button onClick={onClose} className={btn.secondary}>{say(UI.cancel)}</button>
-        <button disabled={!ok} onClick={() => { recordDutyExempt(me.actor, s.id, k!, ref.trim(), new Date(`${on}T12:00:00Z`).toISOString(), k === "industry" ? undefined : codes, k === "repaired" ? Number(added) : undefined); setRef(""); onClose(); }} className={btn.primary}>{say(A_INDUSTRY_UI.recordIt)}</button>
+        <button disabled={!ok} onClick={async () => { if (await recordDutyExempt(me.actor, s.id, k!, ref.trim(), new Date(`${on}T12:00:00Z`).toISOString(), k === "industry" ? undefined : codes, k === "repaired" ? Number(added) : undefined)) { setRef(""); onClose(); } }} className={btn.primary}>{say(A_INDUSTRY_UI.recordIt)}</button>
       </>}>
       <div className="space-y-3">
         {!fixed && <div><label className={label} htmlFor="de-basis">{say(A_INDUSTRY_UI.exemptAs)}</label>

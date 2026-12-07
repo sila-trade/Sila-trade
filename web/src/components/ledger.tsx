@@ -51,7 +51,8 @@ export function LedgerTimeline({ events, history }: { events: LedgerEvent[]; his
   const sealed = (e: LedgerEvent) => real || e.anchored || now - new Date(e.at).getTime() > 30 * 60 * 1000;
   const [found, setFound] = useState<HistoryCheck | null>(null);
   const tx = (en: string, ar: string) => tidy(lang === "ar" ? ar : en), say = (w: { en: string; ar: string }) => tx(w.en, w.ar);
-  const [phase, setPhase] = useState<"idle" | "checking" | "ok" | "broken">("idle");
+  // (a check that couldn't run is "unavailable", never a history that doesn't verify: audit CR3-020)
+  const [phase, setPhase] = useState<"idle" | "checking" | "ok" | "broken" | "unavailable">("idle");
   const [cursor, setCursor] = useState(-1);
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
   useEffect(() => () => { if (timer.current) clearInterval(timer.current); }, []);
@@ -84,7 +85,7 @@ export function LedgerTimeline({ events, history }: { events: LedgerEvent[]; his
       setPhase("checking"); setFound(null);
       checkHistory(history!, events)
         .then((r) => { setFound(r); setPhase(r.ok ? "ok" : "broken"); })
-        .catch((e: Error) => { setFound({ ok: false, shown: events.length, recorded: 0, anchored: 0, waiting: 0, why: e.message }); setPhase("broken"); });
+        .catch(() => { setFound(null); setPhase("unavailable"); });
       return;
     }
     if (timer.current) clearInterval(timer.current);
@@ -141,8 +142,12 @@ export function LedgerTimeline({ events, history }: { events: LedgerEvent[]; his
       )}
       {phase === "broken" && (
         <div className="rise flex items-center gap-2.5 border-b border-line bg-bad-soft px-5 py-3 text-[12.5px] font-semibold text-bad">
-          <ShieldAlert className="size-4" />{say(L_LEDGER_UI.theHistoryCouldNotBe)}{found?.why && <span className="font-normal">: {found.why}</span>}
+          {/* (what failed, a technical detail in English, kept for support beside the sentence in the reader's language) */}
+          <ShieldAlert className="size-4" /><span title={found?.why}>{say(L_LEDGER_UI.theHistoryCouldNotBe)}</span>
         </div>
+      )}
+      {phase === "unavailable" && (
+        <p role="alert" className="border-b border-line px-5 py-3 text-[12.5px] text-muted">{say(L_LEDGER_UI.notChecked)}</p>
       )}
 
       <ol className="px-5 py-4">

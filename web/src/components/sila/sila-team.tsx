@@ -33,8 +33,9 @@ export function SilaTeamCard({ me }: { me: Me }) {
   const [sent, setSent] = useState("");
   const [confirming, ask] = useConfirm();
   const ok = !!f.name.trim() && /\S+@\S+\.\S+/.test(f.email);
-  const add = () => {
-    addMember(me.actor, { name: f.name, email: f.email, title: f.title, perms: f.perms });
+  // (said sent only once Sila took it: a refusal keeps the form, as an address already on the team; audit CR10-004)
+  const add = async () => {
+    if (!(await addMember(me.actor, { name: f.name, email: f.email, title: f.title, perms: f.perms }))) return;
     setSent(f.email.trim());
     setF(blank);
     setAdding(false);

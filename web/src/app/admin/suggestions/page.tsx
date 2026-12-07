@@ -26,16 +26,19 @@ export default function Page() {
   const [rows, setRows] = useState<Row[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [showDone, setShowDone] = useState(false);
+  // (a mark that didn't reach Sila is said, and stays said through the reload: audit CR10-004)
+  const [unsaved, setUnsaved] = useState(false);
   const load = useCallback(() => { api<Row[]>("GET", "/api/admin/suggestions").then((r) => { setRows(r); setFailed(false); }, () => setFailed(true)); }, []);
   useEffect(() => { if (LIVE) load(); }, [load]);
   if (!me || !LIVE) return null;
-  const mark = async (id: number, handled: boolean) => { await api("POST", `/api/admin/suggestions/${id}`, { handled }).catch(() => setFailed(true)); load(); };
+  const mark = async (id: number, handled: boolean) => { setUnsaved(false); await api("POST", `/api/admin/suggestions/${id}`, { handled }).catch(() => setUnsaved(true)); load(); };
   const who = (r: Row) => [r.personName ? L(r.personName) : "", r.orgName ? L(r.orgName) : r.org, r.viaLink ? say(AD_SUGGESTIONS_UI.onItsLink) : ""].filter(Boolean).join(" · ");
   const open = (rows ?? []).filter((r) => !r.handledAt), done = (rows ?? []).filter((r) => r.handledAt);
   return (
     <>
       <PageHeader title={say(AD_SUGGESTIONS_UI.suggestions)} sub={say(AD_SUGGESTIONS_UI.sentByPeopleAsThey)} />
       {failed && <p className="mb-4 text-[13px] text-bad">{say(AD_SUGGESTIONS_UI.suggestionsCouldnTBeLoaded)}</p>}
+      {unsaved && <p role="alert" className="mb-4 text-[13px] text-bad">{say(AD_SUGGESTIONS_UI.notSaved)}</p>}
       <Card>
         <CardHeader title={say(AD_SUGGESTIONS_UI.toHandle)} count={open.length} />
         {rows && !open.length ? <Empty icon="inbox" title={say(AD_SUGGESTIONS_UI.nothingWaiting)} /> : (

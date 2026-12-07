@@ -33,7 +33,7 @@ import { sentBack } from "@/lib/sila/rows";
  */
 /** `replace`: a document the company added before, to send a new version of (it opens straight on its type). `send`: a
  * document of one type that goes by its own command (a bank's advice), opened straight on that type. */
-export type SendAs = { type: DocType; act: string; title: string; /** the document as this file names it, and what it is, where the type's own words don't fit */ name?: string; about?: string; fields: { label: string; value: string; mono?: boolean }[]; run: (file?: DocFile, entered?: Entered) => void };
+export type SendAs = { type: DocType; act: string; title: string; /** the document as this file names it, and what it is, where the type's own words don't fit */ name?: string; about?: string; fields: { label: string; value: string; mono?: boolean }[]; run: (file?: DocFile, entered?: Entered) => Promise<boolean> };
 export function AddDocument({ s, me, open, onClose, onSubmit, replace, send }: { s: Shipment; me: Me; open: boolean; onClose: () => void; onSubmit?: (key: string) => void; replace?: Doc; send?: SendAs }) {
   const { L, lang } = useT();
   const tx = useTx(), say = useSay();
@@ -171,7 +171,7 @@ export function AddDocument({ s, me, open, onClose, onSubmit, replace, send }: {
             ...(LIVE && entry.type === "BANKADV" && entered?.validUntil ? [{ label: say(ADD_DOC_UI.by), value: fmtDate(entered.validUntil, lang) }] : [])]
             : [{ label: say(ADD_DOC_UI.document), value: L(docOn(s, entry.type)) }, { label: say(ADD_DOC_UI.shipment), value: s.id, mono: true }, ...(me.org.id !== s.importer ? [{ label: say(ADD_DOC_UI.intoTheFileOf), value: L(me.st.orgs[s.importer].short) }] : []), ...sharedWithWords(me.st, me.actor, s, entry.type).map((x) => ({ label: L(x.label), value: L(x.value) }))]}
           confirmLabel={send ? say(ADD_DOC_UI.signAndSend) : say(ADD_DOC_UI.signAndAdd)} signer={{ name: me.person.name, role: me.person.role, org: me.org.name, unnamed: me.person.unnamed }}
-          onSigned={() => { const out = LIVE && entered ? entryOut(entered, entry.type, s.payment) : undefined; if (send) send.run(file ?? undefined, out); else addDocument(me.actor, s.id, entry.type, file ?? undefined, out, replace?.id); close(); }} />
+          onSigned={async () => { const out = LIVE && entered ? entryOut(entered, entry.type, s.payment) : undefined; if (await (send ? send.run(file ?? undefined, out) : addDocument(me.actor, s.id, entry.type, file ?? undefined, out, replace?.id))) close(); }} />
       )}
     </>
   );

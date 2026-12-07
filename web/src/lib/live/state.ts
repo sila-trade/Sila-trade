@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useSyncExternalStore } from "react";
-import { replaceState, setTransport } from "../sila/store";
+import { NOT_DONE, replaceState, setTransport } from "../sila/store";
 import { reportProblem } from "../problems";
 import type { CommandName } from "../sila/actions";
 import type { State } from "../sila/types";
@@ -256,7 +256,7 @@ export function ensureState(force = false): Promise<void> {
           } catch (e) {
             await refetch().catch(() => {});
             reportError(e instanceof ApiError ? e.reason ?? said(e) : { en: "The change didn't reach Sila. Check the connection and try again.", ar: "لم يصل التغيير إلى صلة. تحققوا من الاتصال وحاولوا مجدداً." });
-            return undefined;
+            return NOT_DONE;
           }
         };
         const next = queue.then(run, run);

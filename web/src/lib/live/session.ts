@@ -37,8 +37,17 @@ export function refreshMe(): Promise<void> {
     .finally(() => { loading = null; emit(); });
   return loading;
 }
-/** Load once (the first screen that asks), and wake sign-in while Sila is open (wake.ts). */
-export function ensureMe() { keepSignInAwake(); if (me === undefined && !loading) void refreshMe(); }
+/** Load once (the first screen that asks), and wake sign-in while Sila is open (wake.ts). A first read that fails (a host
+ * waking, a dropped connection) is tried again, waiting longer each time up to half a minute: never a page loading for
+ * ever (audit CR3-005). */
+let tries = 0;
+function loadMe() {
+  void refreshMe().then(() => { tries = 0; }, () => {
+    const wait = Math.min(30_000, 1_000 * 2 ** tries++);
+    setTimeout(() => { if (me === undefined && !loading) loadMe(); }, wait);
+  });
+}
+export function ensureMe() { keepSignInAwake(); if (me === undefined && !loading) loadMe(); }
 
 /**
  * Where the browser goes to sign in: Keycloak's sign-in page, through the server (docs/adr/0015), and back to `to`.

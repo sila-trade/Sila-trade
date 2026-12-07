@@ -115,7 +115,7 @@ export function TitlePass({ s, doc, me }: { s: Shipment; doc: Doc; me: Me }) {
             { label: pick.kind === "return" ? say(TITLE_PASS_UI.returnTo) : straight ? say(TITLE_PASS_UI.transferTo) : hand ? say(TITLE_PASS_UI.handOverTo) : say(TITLE_PASS_UI.endorseTo), value: L(me.st.orgs[pick.to]?.name ?? { en: pick.to, ar: pick.to }) },
             ...(ref.trim() ? [{ label: say(TITLE_PASS_UI.reference), value: ref.trim(), mono: true }] : []), ...(accepting && maturity ? [{ label: say(TITLE_PASS_UI.draftAcceptedMaturing), value: fmtDate(maturity, lang) }] : []), { label: say(TITLE_PASS_UI.shipment), value: s.id, mono: true }, ...rulebookField]}
           confirmLabel={pick.kind === "return" ? say(TITLE_PASS_UI.return) : straight ? say(TITLE_PASS_UI.transfer) : hand ? say(TITLE_PASS_UI.handOver) : say(TITLE_PASS_UI.endorse)}
-          onSigned={() => { transferEbl(me.actor, s.id, doc.id, pick.to, ref.trim(), note.trim(), needsRulebook, accepting && maturity ? new Date(`${maturity}T12:00:00Z`).toISOString() : undefined); close(); setMaturity(""); }} />
+          onSigned={async () => { if (await transferEbl(me.actor, s.id, doc.id, pick.to, ref.trim(), note.trim(), needsRulebook, accepting && maturity ? new Date(`${maturity}T12:00:00Z`).toISOString() : undefined)) { close(); setMaturity(""); } }} />
       )}
     </div>
   );

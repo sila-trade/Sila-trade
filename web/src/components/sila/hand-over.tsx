@@ -42,9 +42,8 @@ export function HandOver({ s, me, back, className, block }: { s: Shipment; me: M
   const own = s.checklist.filter((i) => i.owner === me.org.id && handable(s, i) && isOpen(i) && !docIn(i));
   const pick = to || (targets.length ? "" : "__new");
   const ok = (pick === "__new" ? !!f.name.trim() && /\S+@\S+\.\S+/.test(f.email) : !!pick) && (only === null || only.length > 0);
-  const send = () => {
-    handOver(me.actor, s.id, pick === "__new" ? { name: f.name.trim(), email: f.email.trim(), country: me.org.country } : pick, only ?? undefined);
-    setOpen(false);
+  const send = async () => {
+    if (await handOver(me.actor, s.id, pick === "__new" ? { name: f.name.trim(), email: f.email.trim(), country: me.org.country } : pick, only ?? undefined)) setOpen(false);
   };
   return (
     <div id="hand-over" className={cx("rounded-lg bg-ice-50 px-4 py-3 text-[12.5px]", className)}>

@@ -211,7 +211,7 @@ export function MoreInvoices({ s, me }: { s: Shipment; me: Me }) {
   // (a GCC or Arab supplier's origin is a duty-free claim: stated, as for the first supplier)
   const home = sup === "__new" ? f.country : me.st.orgs[sup]?.country ?? "";
   const ok = codes.length > 0 && (!!origin || originGroup(home) === "other") && (sup === "__new" ? newCompanyOk(f) : !!sup);
-  const add = () => { addInvoice(me.actor, s.id, sup === "__new" ? { name: f.name.trim(), email: f.email.trim(), country: f.country } : sup, codes, origin || undefined); setOther(false); setSup(""); setCodes([]); setOrigin(""); };
+  const add = async () => { if (await addInvoice(me.actor, s.id, sup === "__new" ? { name: f.name.trim(), email: f.email.trim(), country: f.country } : sup, codes, origin || undefined)) { setOther(false); setSup(""); setCodes([]); setOrigin(""); } };
   return (
     <div className="border-t border-line px-5 py-3">
       <div className="flex flex-wrap items-center gap-2">
@@ -272,7 +272,7 @@ export function RequestDocument({ s, me }: { s: Shipment; me: Me }) {
   const no = typed && from ? askRefusal(me.st, s, me.actor, known ? known.type : "OTHER", other ? undefined : from, known ? "" : typed) : undefined;
   const ok = !!typed && !!from && !no && (!other || freshOk);
   const close = () => { setOpen(false); setTitle(""); setFrom(""); setFresh(newCompany()); };
-  const send = () => { askDocument(me.actor, s.id, known ? known.type : "OTHER", other ? { name: fresh.name.trim(), email: fresh.email.trim(), country: fresh.country } : from, known ? undefined : typed); close(); };
+  const send = async () => { if (await askDocument(me.actor, s.id, known ? known.type : "OTHER", other ? { name: fresh.name.trim(), email: fresh.email.trim(), country: fresh.country } : from, known ? undefined : typed)) { close(); } };
   return (
     <>
       <button onClick={() => setOpen(true)} className={cx(btn.secondary, "px-3 py-1.5 text-[13px]")}><FilePlus className="size-4" />{say(CHECKLIST_UI.requestADocument)}</button>
@@ -337,7 +337,7 @@ export function ShareAsked({ s, me, it, pick }: { s: Shipment; me: Me; it: Check
     <>
       <button onClick={() => setOpen(true)} className={cx(btn.ghost, "px-2 py-1.5 text-[12.5px]")}><Share2 className="size-4" /><span className="hidden sm:inline">{say(CHECKLIST_UI.share)}</span></button>
       <Modal open={open} onClose={close} title={say(shareTitle(it.label))}
-        footer={<><button onClick={close} className={btn.secondary}>{say(UI.cancel)}</button><button disabled={!to.length} onClick={() => { shareAsk(me.actor, s.id, it.key, to); close(); }} className={btn.primary}>{say(CHECKLIST_UI.shareIt)}</button></>}>
+        footer={<><button onClick={close} className={btn.secondary}>{say(UI.cancel)}</button><button disabled={!to.length} onClick={async () => { if (await shareAsk(me.actor, s.id, it.key, to)) { close(); } }} className={btn.primary}>{say(CHECKLIST_UI.shareIt)}</button></>}>
         {boxes}
       </Modal>
     </>
@@ -496,7 +496,7 @@ function BrokerAsk({ it, s, me, readOnly }: { it: ChecklistItem; s: Shipment; me
       {answers && answering && (
         <div className="mt-2 flex flex-wrap items-end gap-2">
           <textarea value={text} onChange={(e) => setText(e.target.value)} rows={2} className={cx(field, "min-w-0 flex-1")} aria-label={L(w.answer)} />
-          <button disabled={!text.trim()} onClick={() => { answerBrokerAsk(me.actor, s.id, it.key, { text: text.trim() }); setAnswering(false); setText(""); }} className={cx(btn.primary, "px-3 py-1.5")}>{L(w.answer)}</button>
+          <button disabled={!text.trim()} onClick={async () => { if (await answerBrokerAsk(me.actor, s.id, it.key, { text: text.trim() })) { setAnswering(false); setText(""); } }} className={cx(btn.primary, "px-3 py-1.5")}>{L(w.answer)}</button>
         </div>
       )}
     </>
@@ -522,7 +522,7 @@ function Exempt({ s, me, it }: { s: Shipment; me: Me; it: ChecklistItem }) {
         <input value={ref} onChange={(e) => setRef(e.target.value)} className={cx(field, "ltr mt-1 w-48 py-1.5")} /></label>
       <label className="text-[12.5px] font-medium">{say(CHECKLIST_UI.decidedOn)}
         <input type="date" value={on} onChange={(e) => setOn(e.target.value)} className={cx(field, "mt-1 py-1.5")} /></label>
-      <button disabled={!ref.trim()} onClick={() => { recordExemption(me.actor, s.id, it.key, ref, on || undefined); setOpen(false); }} className={cx(btn.primary, "px-3 py-1.5")}>{say(CHECKLIST_UI.recordTheExemption)}</button>
+      <button disabled={!ref.trim()} onClick={async () => { if (await recordExemption(me.actor, s.id, it.key, ref, on || undefined)) { setOpen(false); } }} className={cx(btn.primary, "px-3 py-1.5")}>{say(CHECKLIST_UI.recordTheExemption)}</button>
       <button onClick={() => setOpen(false)} className={cx(btn.ghost, "px-3 py-1.5")}>{say(UI.cancel)}</button>
     </div>
   );
@@ -592,7 +592,7 @@ export function NameAgent({ s, me }: { s: Shipment; me: Me }) {
     <div className="mt-2 max-w-md space-y-2 rounded-xl border border-line bg-surface-solid/70 p-3">
       <AgentPicker id={`agent-${s.id}`} mode={s.mode} s={s} value={agent} onChange={setAgent} st={me.st} title={say(agentPickerWords(me.st, s))} />
       <div className="flex gap-2">
-        <button disabled={!agent || !partyOk(agent)} onClick={() => { correctDetails(me.actor, s.id, { agent: agent! }); setOpen(false); }} className={cx(btn.primary, "px-3 py-1.5")}><Send className="size-4 rtl:-scale-x-100" />{say(CHECKLIST_UI.sendItsLink)}</button>
+        <button disabled={!agent || !partyOk(agent)} onClick={async () => { if (await correctDetails(me.actor, s.id, { agent: agent! })) { setOpen(false); } }} className={cx(btn.primary, "px-3 py-1.5")}><Send className="size-4 rtl:-scale-x-100" />{say(CHECKLIST_UI.sendItsLink)}</button>
         <button onClick={() => setOpen(false)} className={cx(btn.ghost, "px-3 py-1.5")}>{say(UI.cancel)}</button>
       </div>
     </div>

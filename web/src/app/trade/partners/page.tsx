@@ -126,8 +126,9 @@ export default function Partners() {
           <SignDrawer open={sign} onClose={() => { setSign(false); setByEmail(""); }} act={byEmail ? { name: "appointBrokerByEmail", subject: byEmail } : { name: "appointBroker", subject: pick }} title={say(DOC.MANDATE.name)}
             fields={[{ label: say(T_PARTNERS_UI.broker), value: to ? L(to.name) : byEmail }, { label: say(T_PARTNERS_UI.licence), value: to?.ids.brokerLicence ?? (byEmail ? say(T_PARTNERS_UI.checkedBySilaAsIt) : "") }, { label: say(T_PARTNERS_UI.sendFilesToCustoms), value: share ? say(T_PARTNERS_UI.yes) : say(T_PARTNERS_UI.no) }]}
             confirmLabel={say(T_PARTNERS_UI.signAppointment)} onSigned={async () => {
-              if (byEmail) { const r = await appointBrokerByEmail(me.actor, byEmail, share); setInvite(null); setByEmail(""); if (r && !st.orgs[r.broker]?.member) setSent(r.broker); }
-              else { appointBroker(me.actor, pick, share); setPick(""); }
+              // (cleared only once Sila took it: a refusal keeps the address or the pick; audit DEF-007)
+              if (byEmail) { const r = await appointBrokerByEmail(me.actor, byEmail, share); if (!r) return; setInvite(null); setByEmail(""); if (!st.orgs[r.broker]?.member) setSent(r.broker); }
+              else if (await appointBroker(me.actor, pick, share)) setPick("");
             }} />
         );
       })()}
@@ -135,7 +136,7 @@ export default function Partners() {
         title={ending ? say(ending.title) : ""}
         fields={ending ? [{ label: say(T_PARTNERS_UI.whatHappens), value: say(ending.what) }] : []}
         confirmLabel={say(T_PARTNERS_UI.endTheAppointment)}
-        onSigned={() => { if (ending) endMandate(me.actor, ending.id); setEnding(null); }} />
+        onSigned={async () => { if (ending && !(await endMandate(me.actor, ending.id))) return; setEnding(null); }} />
     </>
   );
 }

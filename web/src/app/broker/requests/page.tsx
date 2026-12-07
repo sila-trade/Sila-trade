@@ -113,12 +113,14 @@ export default function Requests() {
       );
     }
   };
-  const accept = async (importer: string) => { await acceptAppointment(me.actor, importer); setAnswered({ importer, yes: true }); };
-  const take = async (importer: string, file: string) => { await acceptShipment(me.actor, file); setAnswered({ importer, file, yes: true }); };
+  // (said answered only once Sila took the answer: a refusal keeps the request, and the reason typed; audit CR3-003)
+  const accept = async (importer: string) => { if (await acceptAppointment(me.actor, importer)) setAnswered({ importer, yes: true }); };
+  const take = async (importer: string, file: string) => { if (await acceptShipment(me.actor, file)) setAnswered({ importer, file, yes: true }); };
   const decline = async () => {
     if (!declining) return;
-    if (declining.file) await declineShipment(me.actor, declining.file, reason.trim() || undefined);
-    else await declineAppointment(me.actor, declining.importer, reason.trim() || undefined);
+    const ok = declining.file ? await declineShipment(me.actor, declining.file, reason.trim() || undefined)
+      : await declineAppointment(me.actor, declining.importer, reason.trim() || undefined);
+    if (!ok) return;
     setAnswered({ ...declining, yes: false }); setDeclining(null); setReason("");
   };
   return (

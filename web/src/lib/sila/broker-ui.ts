@@ -112,6 +112,8 @@ export const GOODS_UI = {
 } as const;
 
 export const TARIFF_CODES_UI = {
+  notLoaded: b("Kuwait's tariff didn't load.", "لم تُحمَّل تعريفة الكويت."),
+  tryAgain: b("Try again", "حاولوا مجدداً"),
   needsAll12Digits: b("Needs all 12 digits of Kuwait's tariff", "يحتاج 12 رقماً كما في التعرفة الكويتية"),
   added: b("Added", "أُضيف"),
   allCategories: b("All categories", "كل الفئات"),

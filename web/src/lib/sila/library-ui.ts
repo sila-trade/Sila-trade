@@ -66,6 +66,8 @@ export const L_CIRCULARS_UI = {
 } as const;
 
 export const L_KB_UI = {
+  notLoaded: b("Kuwait's tariff didn't load.", "لم تُحمَّل تعريفة الكويت."),
+  tryAgain: b("Try again", "حاولوا مجدداً"),
   aCode8517Or851713000000: b("A code (8517 or 851713000000) or goods (LED lamps, basmati rice)", "رمز (8517 أو 851713000000) أو بضاعة (مصابيح LED، أرز بسمتي)"),
   allSubjects: b("All subjects", "كل المواضيع"),
   circularsAndInstructions: b("Circulars and instructions", "التعاميم والتعليمات"),
@@ -236,11 +238,12 @@ export const L_TABLE_UI = {
 } as const;
 
 export const L_LEDGER_UI = {
+  notChecked: b("The history couldn't be checked just now: Sila couldn't be reached. Try again.", "تعذّر التحقق من السجل الآن: لم يمكن الوصول إلى صلة. حاولوا مجدداً."),
   checkTheHistory: b("Check the history", "تحققوا من السجل"),
   copyTheStepSFingerprint: b("Copy the step's fingerprint", "انسخوا بصمة الخطوة"),
   nothingRecordedYetTheFirst: b("Nothing recorded yet. The first signature opens the chain.", "لم يُسجَّل شيء بعد. أول توقيع يفتح السلسلة."),
   theChainItselfConfirmsThe: b("The chain itself confirms the newest anchor", "تؤكد السلسلة نفسها أحدث تثبيت"),
-  theHistoryCouldNotBe: b("The history could not be checked", "تعذّر التحقق من السجل"),
+  theHistoryCouldNotBe: b("The history does not verify: its fingerprints do not link", "السجل لا يتحقق: بصماته لا تتسلسل"),
   transaction: b("transaction", "المعاملة"),
   verifying: b("Verifying…", "جارٍ التحقق…"),
 } as const;

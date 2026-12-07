@@ -280,7 +280,7 @@ export function EblTitle({ doc, st, me }: { doc: Doc; st: State; me?: Me }) {
             : !asksBillAmendment(st, ship, me.actor) ? null : amend === null
               ? <button onClick={() => setAmend("")} className={cx(btn.ghost, "w-full")}>{say(PAPER_UI.askForAnAmendment)}</button>
               : <div className="space-y-2"><textarea aria-label={say(PAPER_UI.whatShouldChange)} rows={2} value={amend} onChange={(x) => setAmend(x.target.value)} className={field} placeholder={say(PAPER_UI.eGTheNotifyParty)} />
-                  <div className="flex gap-2"><button disabled={!amend.trim()} onClick={() => { askAmendment(me.actor, ship.id, amend); setAmend(null); }} className={btn.primary}>{say(PAPER_UI.sendToTheIssuer)}</button><button onClick={() => setAmend(null)} className={btn.ghost}>{say(UI.cancel)}</button></div></div>)}
+                  <div className="flex gap-2"><button disabled={!amend.trim()} onClick={async () => { if (await askAmendment(me.actor, ship.id, amend)) { setAmend(null); } }} className={btn.primary}>{say(PAPER_UI.sendToTheIssuer)}</button><button onClick={() => setAmend(null)} className={btn.ghost}>{say(UI.cancel)}</button></div></div>)}
         </div>
       )}
       {/* asked of this agent or line: its answer */}

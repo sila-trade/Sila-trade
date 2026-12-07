@@ -148,11 +148,12 @@ export function PaperUpload({ me, type, onClose }: { me: Me; type: DocType; onCl
         fields={[{ label: say(T_PAPER_UPLOAD_UI.document), value: name }, { label: say(T_PAPER_UPLOAD_UI.file), value: file?.name ?? "" }, ...(entered?.number ? [{ label: say(T_PAPER_UPLOAD_UI.number), value: entered.number }] : []), ...(changed.name ? [{ label: say(T_PAPER_UPLOAD_UI.legalName), value: changed.name }] : []), ...(changed.address ? [{ label: say(T_PAPER_UPLOAD_UI.registeredAddress), value: changed.address }] : []), ...(changed.bic ? [{ label: "BIC", value: changed.bic, mono: true }] : []), ...(changed.lei ? [{ label: "LEI", value: changed.lei, mono: true }] : []), ...(changed.code ? [{ label: say(T_PAPER_UPLOAD_UI.carrierCode), value: changed.code, mono: true }] : []), ...(changed.signatories?.length ? [{ label: say(T_PAPER_UPLOAD_UI.authorisedToSign), value: listIn(changed.signatories, "en", { and: false }) }] : []), { label: say(UI.company), value: L(me.org.name) }]}
         onSigned={async () => {
           const out = entered ? entryOut(entered) : undefined;
-          if (LIVE && file?.sha256 && out) await addPaper(me.actor, type, { name: file.name, size: file.size ?? 0, sha256: file.sha256, mime: file.mime }, out, ...(Object.keys(changed).length ? [changed] : []));
-          // the demo's paper: its file's name, kept with it (the demo holds no bytes)
-          else if (!LIVE && !isNew) await renewPaper(me.actor, type, file ? { name: file.name, size: file.size ?? 48_000 } : undefined, out, ...(Object.keys(changed).length ? [changed] : []));
-          else if (!LIVE) await addPaper(me.actor, type, file ? { name: file.name, size: file.size ?? 48_000 } : undefined, out, ...(Object.keys(changed).length ? [changed] : []));
-          onClose();
+          // (closed only once Sila took it: a refusal keeps the paper and what was read of it; audit DEF-007)
+          const ok = LIVE && file?.sha256 && out ? await addPaper(me.actor, type, { name: file.name, size: file.size ?? 0, sha256: file.sha256, mime: file.mime }, out, ...(Object.keys(changed).length ? [changed] : []))
+            // the demo's paper: its file's name, kept with it (the demo holds no bytes)
+            : !LIVE && !isNew ? await renewPaper(me.actor, type, file ? { name: file.name, size: file.size ?? 48_000 } : undefined, out, ...(Object.keys(changed).length ? [changed] : []))
+            : !LIVE ? await addPaper(me.actor, type, file ? { name: file.name, size: file.size ?? 48_000 } : undefined, out, ...(Object.keys(changed).length ? [changed] : [])) : true;
+          if (ok) onClose();
         }} />
     </>
   );

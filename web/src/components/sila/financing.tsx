@@ -14,7 +14,7 @@ import type { Financing, Shipment } from "@/lib/sila/types";
 import { financeable } from "@/lib/sila/types";
 import { FINANCING_UI } from "@/lib/sila/bank-ui";
 import { UI } from "@/lib/sila/ui-words";
-import { financingAnswer, financingGranted, financingKind, financingOf } from "@/lib/sila/money";
+import { financingGranted, financingKind, financingOf } from "@/lib/sila/money";
 
 /**
  * The bank's financing of the goods (types.ts FINANCING): chosen once, as the file opens (the owner, 3 November); the
@@ -43,7 +43,6 @@ export function FinancingCard({ s, me, className, card }: { s: Shipment; me: Me;
   if (!financeable(s) || (!f && !canAskFinancing(me.st, s, me.actor))) return null;
   const kinds: [Financing, string][] = [["trust_receipt", say(FINANCING_UI.importLoanAgainstATrust)], ["murabaha", say(FINANCING_UI.murabaha)]];
   const name = (k: Financing) => kinds.find(([x]) => x === k)![1];
-  const a = financingAnswer(s);
   // the bank's letter granting it, added by the importer (where the bank doesn't work on Sila)
   const hasLetter = s.docs.some((id) => me.st.docs[id]?.type === "FINLETTER" && me.st.docs[id].submittedBy === me.org.id);
   return (
@@ -82,12 +81,12 @@ export function FinancingCard({ s, me, className, card }: { s: Shipment; me: Me;
             {deciding === "grant" && (isBank || hasLetter) && <div className="flex flex-wrap items-end gap-3">
               <div className="w-48"><label htmlFor="fin-ref" className={label}>{say(FINANCING_UI.bankSReference)}</label><input id="fin-ref" value={ref} onChange={(e) => setRef(e.target.value)} maxLength={80} className={field} /></div>
               <div className="w-44"><label htmlFor="fin-due" className={label}>{financingKind(s) === "murabaha" ? say(FINANCING_UI.pricePayableByOptional) : say(FINANCING_UI.repaidByOptional)}</label><input id="fin-due" type="date" value={due} onChange={(e) => setDue(e.target.value)} className={field} /></div>
-              <button disabled={!ref.trim()} onClick={() => { answerFinancing(me.actor, s.id, true, ref, due || undefined); setDeciding(""); }} className={btn.primary}>{say(FINANCING_UI.recordIt)}</button>
+              <button disabled={!ref.trim()} onClick={async () => { if (await answerFinancing(me.actor, s.id, true, ref, due || undefined)) { setDeciding(""); } }} className={btn.primary}>{say(FINANCING_UI.recordIt)}</button>
             </div>}
             {deciding === "decline" && <div className="flex flex-wrap items-end gap-3">
               <div className="min-w-0 flex-1 basis-64"><label htmlFor="fin-why" className={label}>{say(FINANCING_UI.reason)}</label><input id="fin-why" value={why} onChange={(e) => setWhy(e.target.value)} maxLength={300} className={field} /></div>
               <div className="w-48"><label htmlFor="fin-ref2" className={label}>{say(FINANCING_UI.bankSReferenceOptional)}</label><input id="fin-ref2" value={ref} onChange={(e) => setRef(e.target.value)} maxLength={80} className={field} /></div>
-              <button disabled={!why.trim()} onClick={() => { answerFinancing(me.actor, s.id, false, ref, undefined, why); setDeciding(""); }} className={btn.primary}>{say(FINANCING_UI.recordIt)}</button>
+              <button disabled={!why.trim()} onClick={async () => { if (await answerFinancing(me.actor, s.id, false, ref, undefined, why)) { setDeciding(""); } }} className={btn.primary}>{say(FINANCING_UI.recordIt)}</button>
             </div>}
           </div>
         )}

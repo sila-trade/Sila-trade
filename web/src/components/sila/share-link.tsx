@@ -25,16 +25,19 @@ export function ShareLink({ url, chat, title, className }: {
   className?: string;
 }) {
   const say = useSay();
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useState<boolean | "no">(false);
   // the device's share sheet, where it has one (the page is first drawn without it)
   const canShare = useSyncExternalStore(noChange, () => typeof navigator.share === "function", () => false);
   const item = "inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-line bg-surface-solid px-3 text-[12.5px] font-medium text-fg hover:border-sea-300 hover:text-accent-text";
   return (
     <div className={cx("flex flex-wrap items-center gap-2", className)}>
-      <button type="button" onClick={() => { navigator.clipboard?.writeText(url).catch(() => {}); setCopied(true); setTimeout(() => setCopied(false), 1500); }} className={item}>
-        {copied ? <Check className="size-3.5 text-ok" /> : <Link2 className="size-3.5" />}{copied ? say(T_SHARE_LINK_UI.linkCopied) : say(T_SHARE_LINK_UI.copyLink)}
+      {/* (said copied only once the browser copied it; else the link, to copy by hand: audit CR10-004) */}
+      <button type="button" onClick={() => { const done = (ok: boolean) => { setCopied(ok || "no"); if (ok) setTimeout(() => setCopied(false), 1500); };
+        if (!navigator.clipboard) done(false); else navigator.clipboard.writeText(url).then(() => done(true), () => done(false)); }} className={item}>
+        {copied === true ? <Check className="size-3.5 text-ok" /> : <Link2 className="size-3.5" />}{copied === true ? say(T_SHARE_LINK_UI.linkCopied) : say(T_SHARE_LINK_UI.copyLink)}
       </button>
       {canShare && <button type="button" onClick={() => navigator.share({ ...(title ? { title } : {}), text: chat }).catch(() => {})} className={item}><Share2 className="size-3.5" />{say(T_SHARE_LINK_UI.share)}</button>}
+      {copied === "no" && <p role="alert" className="basis-full text-[12px] text-muted">{say(T_SHARE_LINK_UI.notCopied)} <bdi dir="ltr" className="select-all break-all font-mono text-fg">{url}</bdi></p>}
     </div>
   );
 }
@@ -44,15 +47,18 @@ export function ShareLink({ url, chat, title, className }: {
  * send themselves as well as Sila's e-mail. Live, each one is a one-time link Sila makes for it.
  */
 export function InvitationLink({ st, from, org, className }: { st: State; from: string; org: string; className?: string }) {
-  const [url, setUrl] = useState<string>();
+  const [url, setUrl] = useState<string | null>();
+  const say = useSay();
   useEffect(() => {
     let on = true;
     const got = isLive()
-      ? api<{ url: string }>("POST", `/api/invitations/${encodeURIComponent(org)}/link`).then((r) => r.url).catch(() => undefined)
+      ? api<{ url: string }>("POST", `/api/invitations/${encodeURIComponent(org)}/link`).then((r) => r.url).catch(() => null)
       : Promise.resolve(`${location.origin}/register/?invite=${org}`);
     got.then((u) => { if (on) setUrl(u); });
     return () => { on = false; };
   }, [org]);
+  // (a link Sila couldn't make is said, never a button that silently isn't there: audit CR10-004)
+  if (url === null) return <p role="alert" className={cx("text-[12px] text-muted", className)}>{say(T_SHARE_LINK_UI.linkNotMade)}</p>;
   if (!url) return null;
   return <ShareLink url={url} chat={inviteChat(st, from, org, url)} className={className} />;
 }

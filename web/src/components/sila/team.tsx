@@ -40,8 +40,9 @@ export function TeamCard({ me }: { me: Me }) {
   const [sent, setSent] = useState("");
   const [licence, setLicence] = useState<{ id: string; value: string } | null>(null);
   const ok = !!f.name.trim() && /\S+@\S+\.\S+/.test(f.email) && (!f.licensed || !!f.licence.trim());
-  const add = () => {
-    addMember(me.actor, { name: f.name, email: f.email, title: f.title, admin: f.admin, licence: f.licensed ? f.licence : undefined });
+  // (said sent only once Sila took it: a refusal keeps the form, as an address already on the team; audit CR10-004)
+  const add = async () => {
+    if (!(await addMember(me.actor, { name: f.name, email: f.email, title: f.title, admin: f.admin, licence: f.licensed ? f.licence : undefined }))) return;
     setSent(f.email.trim());
     setF(blank);
     setAdding(false);
@@ -117,7 +118,7 @@ export function TeamCard({ me }: { me: Me }) {
               {licence?.id === p.id && !p.licence && (
                 <div className="mt-3 flex flex-wrap items-end gap-2 ps-11">
                   <div><label className={label} htmlFor="tm-promote">{say(A_TEAM_UI.theirCustomsBrokerLicenceNumber)}</label><input id="tm-promote" value={licence.value} onChange={(e) => setLicence({ ...licence, value: e.target.value })} className={cx(field, "ltr w-48")} /></div>
-                  <button disabled={!licence.value.trim()} onClick={() => { setAccess(me.actor, p.id, { licence: licence.value }); setLicence(null); }} className={btn.primary}>{say(A_TEAM_UI.sendForChecking)}</button>
+                  <button disabled={!licence.value.trim()} onClick={async () => { if (await setAccess(me.actor, p.id, { licence: licence.value })) { setLicence(null); } }} className={btn.primary}>{say(A_TEAM_UI.sendForChecking)}</button>
                   <button onClick={() => setLicence(null)} className={btn.ghost}>{say(UI.cancel)}</button>
                 </div>
               )}

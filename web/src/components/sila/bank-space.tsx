@@ -114,7 +114,7 @@ function ShareWithBank({ s, me, bank: given, onClose }: { s: Shipment; me: Me; b
   const [ask, setAsk] = useState<string[]>(() => askable.filter((i) => i.type === "LC").map((i) => i.key));
   const toggle = (xs: string[], set: (v: string[]) => void, x: string) => set(xs.includes(x) ? xs.filter((y) => y !== x) : [...xs, x]);
   const bankOk = !!bank && (bank !== "__new" || (!!name.trim() && isEmail(email) && !bankEmailDomain(st.orgs, name, email)));
-  const send = () => { shareWithBank(me.actor, s.id, target === "__new" ? { name: name.trim(), email: email.trim(), country: HOME.country } : target, picked, ask); onClose(); };
+  const send = async () => { if (await shareWithBank(me.actor, s.id, target === "__new" ? { name: name.trim(), email: email.trim(), country: HOME.country } : target, picked, ask)) { onClose(); } };
   return (
     <Modal open wide onClose={onClose} title={say(BANK_SPACE_UI.sendToYourBank)}
       footer={<>
@@ -264,7 +264,7 @@ export function AnotherBank({ s, me, onClose }: { s: Shipment; me: Me; onClose: 
   const [email, setEmail] = useState("");
   const ok = !!bank && (bank !== "__new" || (!!name && isEmail(email) && !bankEmailDomain(me.st.orgs, name, email)));
   const w = anotherBankWords(me.st, s);
-  const ask = () => { askAnotherBank(me.actor, s.id, bank === "__new" ? { name, email: email.trim(), country: HOME.country } : bank); onClose(); };
+  const ask = async () => { if (await askAnotherBank(me.actor, s.id, bank === "__new" ? { name, email: email.trim(), country: HOME.country } : bank)) { onClose(); } };
   return (
     <Modal open onClose={onClose} title={say(w.title)}
       footer={<>
@@ -315,7 +315,7 @@ export function RecordBankRelease({ s, me, open, onClose }: { s: Shipment; me: M
         { label: say(BANK_SPACE_UI.releasedOn), value: fmtDate(`${on}T12:00:00Z`, lang) },
       ]}
       confirmLabel={say(BANK_SPACE_UI.signAndRecord)}
-      onSigned={() => { recordBankRelease(me.actor, s.id, ref.trim(), new Date(`${on}T12:00:00Z`).toISOString()); setSigning(false); setRef(""); onClose(); }} />
+      onSigned={async () => { if (await recordBankRelease(me.actor, s.id, ref.trim(), new Date(`${on}T12:00:00Z`).toISOString())) { setSigning(false); setRef(""); onClose(); } }} />
   </>);
 }
 
@@ -358,7 +358,7 @@ export function RecordGuarantee({ s, me, open, onClose }: { s: Shipment; me: Me;
         { label: say(BANK_SPACE_UI.issuedOn), value: fmtDate(`${on}T12:00:00Z`, lang) },
       ]}
       confirmLabel={say(BANK_SPACE_UI.signAndRecord)}
-      onSigned={() => { recordGuarantee(me.actor, s.id, ref.trim(), new Date(`${on}T12:00:00Z`).toISOString()); setSigning(false); setRef(""); onClose(); }} />
+      onSigned={async () => { if (await recordGuarantee(me.actor, s.id, ref.trim(), new Date(`${on}T12:00:00Z`).toISOString())) { setSigning(false); setRef(""); onClose(); } }} />
   </>);
 }
 

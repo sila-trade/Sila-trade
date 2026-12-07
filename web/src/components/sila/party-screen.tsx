@@ -406,7 +406,7 @@ function DeclineAsked({ s, me, onDone, card }: { s: Shipment; me: Me; onDone: (w
           <label className={label} htmlFor="asked-why">{say(w.why)}</label>
           <textarea id="asked-why" rows={3} value={why} onChange={(e) => setWhy(e.target.value)} maxLength={500} className={field} />
           <div className="flex flex-wrap gap-2">
-            <button disabled={!why.trim()} onClick={async () => { const done = w.done; await declineRequest(me.actor, s.id, why.trim()); onDone(done); }} className={btn.danger}>{title}</button>
+            <button disabled={!why.trim()} onClick={async () => { const done = w.done; if (await declineRequest(me.actor, s.id, why.trim())) onDone(done); }} className={btn.danger}>{title}</button>
             <button onClick={() => { setOpen(false); setWhy(""); }} className={btn.ghost}>{say(UI.cancel)}</button>
           </div>
         </div>
@@ -782,11 +782,11 @@ function DatesUpdate({ s, me, dates, block }: { s: Shipment; me: Me; dates: NonN
         </div>
         {ship && <div className="w-44"><label className="mb-1 block text-[12px] text-muted" htmlFor="d-ship">{etd && etd <= today ? say(PARTY_UI.dates.shipped) : say(PARTY_UI.dates.ships)}</label><input id="d-ship" type="date" value={etd} onChange={(e) => { setEtd(e.target.value); setSaved(false); }} className={field} aria-label={say(PARTY_UI.dates.newShip)} /></div>}
         {arrive && <div className="w-44"><label className="mb-1 block text-[12px] text-muted" htmlFor="d-arrive">{eta && eta <= today ? say(PARTY_UI.dates.arrived) : say(PARTY_UI.dates.arrives)}</label><input id="d-arrive" type="date" min={etd} value={eta} onChange={(e) => { setEta(e.target.value); setSaved(false); }} className={field} aria-label={say(PARTY_UI.dates.newArrival)} /></div>}
-        <button disabled={!changed || (!!eta && !!etd && eta < etd)} onClick={() => {
+        <button disabled={!changed || (!!eta && !!etd && eta < etd)} onClick={async () => {
           // a later sailing pushes the arrival back by the same days unless the arrival was changed too
           const shift = s.etd && s.eta && etd && eta === kwDay(s.eta) ? Math.round((new Date(etd).getTime() - new Date(kwDay(s.etd)).getTime()) / 86_400_000) : 0;
           const newEtd = etd ? onDay(s.etd, etd) : undefined, newEta = shift ? new Date(new Date(s.eta!).getTime() + shift * 86_400_000).toISOString() : eta ? onDay(s.eta, eta) : undefined;
-          updateDates(me.actor, s.id, newEtd, newEta); setSaved(true);
+          if (await updateDates(me.actor, s.id, newEtd, newEta)) setSaved(true);
         }} className={btn.secondary}>{say(UI.update)}</button>
       </div>
     </div>

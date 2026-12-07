@@ -29,17 +29,20 @@ export function Lookup({ files: visible, Row, examples }: { files: Shipment[]; R
   const [q, setQ] = useState(sp.get("q") ?? "");
   // an agency's desk looks up the files sent to it, customs' the files sent to customs
   const agency = me?.ws === "agency";
-  const [ran, setRan] = useState(sp.get("q") ?? "");
+  // (the number looked up, once Sila answered: live, nothing is said of it before, and a failure says the look-up didn't
+  // run, never that no file carries the number; audit CR3-004)
+  const [ran, setRan] = useState(LIVE ? "" : sp.get("q") ?? "");
+  const [failed, setFailed] = useState(false);
   const [view, setView] = useState<string | null>(null);
   // live, the desk holds its posts' files: the server finds the number at any post, and those files are asked for
   const [busy, setBusy] = useState(false);
   const run = (x: string) => {
     if (!LIVE) { setRan(x); return; }
-    setBusy(true);
-    void lookUp(x).catch(() => {}).finally(() => { setBusy(false); setRan(x); });
+    setBusy(true); setFailed(false);
+    void lookUp(x).then(() => setRan(x), () => { setRan(""); setFailed(true); }).finally(() => setBusy(false));
   };
   const first = sp.get("q") ?? "";
-  useEffect(() => { if (LIVE && first) void lookUp(first).catch(() => {}); }, [first]);
+  useEffect(() => { if (LIVE && first) void lookUp(first).then(() => setRan(first), () => setFailed(true)); }, [first]);
   if (!me) return null;
   const st = me.st;
   // the file's own references, and the numbers of its documents this desk sees (a road note, a certificate): the page
@@ -68,6 +71,7 @@ export function Lookup({ files: visible, Row, examples }: { files: Shipment[]; R
         )}
       </Card>
 
+      {failed && <p role="alert" className="mb-6 text-[13px] text-bad">{say(LOOKUP_UI.notRun)}</p>}
       {page && (
         <div className="space-y-6">
           {(files.length > 0 || !page.data.withdrawn.length) && <Card>

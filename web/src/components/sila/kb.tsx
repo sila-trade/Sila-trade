@@ -8,7 +8,7 @@ import { Card, CardHeader, PageHeader, Tabs } from "@/components/ui";
 import { findCirculars, lineReference, loadCirculars, type Circular, type Circulars } from "@/lib/sila/kb";
 import { circularRow, lineCard } from "@/lib/sila/library-page";
 import { cite, INSTRUMENT } from "@/lib/sila/law";
-import { dotted, type KwLine, lineName, searchTariff } from "@/lib/sila/tariff";
+import { dotted, type KwLine, lineName, loadTariff, searchTariff, tariffFailed } from "@/lib/sila/tariff";
 import type { Bi } from "@/lib/i18n";
 import { Cites } from "./law";
 import { LawCorpus } from "./law-corpus";
@@ -82,7 +82,9 @@ function Goods() {
             placeholder={say(L_KB_UI.aCode8517Or851713000000)}
             className="w-full rounded-xl border border-line bg-surface-solid/80 py-3 pe-3 ps-10 text-[14px] outline-none focus:border-accent" />
         </form>
-        {!ready && <p className="mt-3 text-[12.5px] text-muted">{say(L_KB_UI.loadingKuwaitSTariff)}</p>}
+        {!ready && (tariffFailed()
+          ? <p role="alert" className="mt-3 text-[12.5px] text-bad">{say(L_KB_UI.notLoaded)} <button type="button" onClick={() => void loadTariff()} className="font-medium text-accent-text underline-offset-2 hover:underline">{say(L_KB_UI.tryAgain)}</button></p>
+          : <p className="mt-3 text-[12.5px] text-muted">{say(L_KB_UI.loadingKuwaitSTariff)}</p>)}
         {ready && q.trim() && !found.length && <p className="mt-3 text-[12.5px] text-muted">{say(L_KB_UI.noLineOfTheTariff)}</p>}
         {found.length > 0 && (
           <ul className="mt-3 divide-y divide-line rounded-xl border border-line">

@@ -30,7 +30,7 @@ export function NameBroker({ s, me, open, onClose }: { s: Shipment; me: Me; open
   const byEmail = pick === "__email";
   const ok = byEmail ? isEmail(email) : !!pick;
   if (!canNameBroker(s, me.actor)) return null;
-  const go = () => { nameBroker(me.actor, s.id, byEmail ? { email: email.trim(), ...(name.trim() ? { name: name.trim() } : {}) } : pick); onClose(); };
+  const go = async () => { if (await nameBroker(me.actor, s.id, byEmail ? { email: email.trim(), ...(name.trim() ? { name: name.trim() } : {}) } : pick)) { onClose(); } };
   return (
     <Modal open={open} onClose={onClose} title={say(nameBrokerForWords(s.id))}
       footer={<><button onClick={onClose} className={btn.secondary}>{say(UI.cancel)}</button>

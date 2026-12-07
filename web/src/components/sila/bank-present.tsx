@@ -107,7 +107,7 @@ export function PresentToBank({ s, me, token, className, block }: { s: Shipment;
             ...(eblGoes && eblDoc ? [{ label: ebl!.hand ? say(BANK_PRESENT_UI.eblHandedOver) : say(BANK_PRESENT_UI.eblEndorsed), value: `${eblDoc.number} → ${bank}`, mono: true }] : []),
           ]}
           confirmLabel={say(BANK_PRESENT_UI.signAndPresent)}
-          onSigned={() => { presentAsTheyAre(me.actor, s.id, eblGoes, eblGoes && !rulebookAccepted(me.org)); setSigning(false); }} />
+          onSigned={async () => { if (await presentAsTheyAre(me.actor, s.id, eblGoes, eblGoes && !rulebookAccepted(me.org))) { setSigning(false); } }} />
       )}
     </Card>
   );

@@ -39,7 +39,7 @@ export function ContactLine({ me }: { me: Me }) {
   return (
     <span className="flex flex-wrap items-center gap-2">
       <input type="email" value={v} onChange={(e) => setV(e.target.value)} autoComplete="email" autoFocus aria-label={say(A_CHANGE_EMAIL_UI.contactEMail)} className={cx(field, "ltr min-w-[220px] flex-1 py-1.5 text-[13px]")} />
-      <button type="button" disabled={!ok} onClick={async () => { await setContact(me.actor, v.trim()); setV(null); }} className={cx(btn.primary, "px-3 py-1.5 text-[12.5px]")}>{say(A_CHANGE_EMAIL_UI.save)}</button>
+      <button type="button" disabled={!ok} onClick={async () => { if (await setContact(me.actor, v.trim())) { setV(null); } }} className={cx(btn.primary, "px-3 py-1.5 text-[12.5px]")}>{say(A_CHANGE_EMAIL_UI.save)}</button>
       <button type="button" onClick={() => setV(null)} className={cx(btn.ghost, "px-3 py-1.5 text-[12.5px]")}>{say(UI.cancel)}</button>
     </span>
   );
@@ -78,7 +78,7 @@ export function CustomsCodeLine({ me }: { me: Me }) {
   return (
     <span className="flex flex-wrap items-center gap-2">
       <input value={v} onChange={(e) => setV(e.target.value)} autoFocus aria-label={say(A_CHANGE_EMAIL_UI.customsCode)} className={cx(field, "ltr min-w-[180px] flex-1 py-1.5 text-[13px]")} />
-      <button type="button" disabled={!ok} onClick={async () => { await setCustomsCode(me.actor, v.trim()); setV(null); }} className={cx(btn.primary, "px-3 py-1.5 text-[12.5px]")}>{say(A_CHANGE_EMAIL_UI.save)}</button>
+      <button type="button" disabled={!ok} onClick={async () => { if (await setCustomsCode(me.actor, v.trim())) { setV(null); } }} className={cx(btn.primary, "px-3 py-1.5 text-[12.5px]")}>{say(A_CHANGE_EMAIL_UI.save)}</button>
       <button type="button" onClick={() => setV(null)} className={cx(btn.ghost, "px-3 py-1.5 text-[12.5px]")}>{say(UI.cancel)}</button>
     </span>
   );
@@ -113,7 +113,7 @@ export function IndustryLine({ me }: { me: Me }) {
       </span>
       <textarea id="ind-codes" value={v.codes} onChange={(e) => setV({ ...v, codes: e.target.value })} rows={2} placeholder={say(A_CHANGE_EMAIL_UI.theTariffCodesOrHeadings)} aria-label={say(A_CHANGE_EMAIL_UI.tariffCodes)} className={cx(field, "ltr py-1.5 text-[13px]")} />
       <span className="flex flex-wrap gap-2">
-        <button type="button" disabled={!ok} onClick={async () => { await setIndustry(me.actor, { ref: v.ref.trim(), on: new Date(`${v.on}T12:00:00Z`).toISOString(), codes }); setV(null); }} className={cx(btn.primary, "px-3 py-1.5 text-[12.5px]")}>{say(A_CHANGE_EMAIL_UI.save)}</button>
+        <button type="button" disabled={!ok} onClick={async () => { if (await setIndustry(me.actor, { ref: v.ref.trim(), on: new Date(`${v.on}T12:00:00Z`).toISOString(), codes })) { setV(null); } }} className={cx(btn.primary, "px-3 py-1.5 text-[12.5px]")}>{say(A_CHANGE_EMAIL_UI.save)}</button>
         <button type="button" onClick={() => setV(null)} className={cx(btn.ghost, "px-3 py-1.5 text-[12.5px]")}>{say(UI.cancel)}</button>
       </span>
     </span>
@@ -154,7 +154,7 @@ export function EmailLine({ org, me, s, className }: { org: Org; me: Me; s?: Shi
     <span className={cx("mt-1 flex flex-wrap items-center gap-2", className)}>
       <input type="email" value={v} onChange={(e) => setV(e.target.value)} autoComplete="off" autoFocus aria-label={say(orgEmailWords(L(org.short)))}
         className={cx(field, "ltr min-w-[220px] flex-1 py-1.5 text-[13px]")} />
-      <button type="button" disabled={!ok} onClick={async () => { await changeEmail(me.actor, org.id, v.trim()); setV(null); setSaved("changed"); }} className={cx(btn.primary, "px-3 py-1.5 text-[12.5px]")}>
+      <button type="button" disabled={!ok} onClick={async () => { if (await changeEmail(me.actor, org.id, v.trim())) { setV(null); setSaved("changed"); } }} className={cx(btn.primary, "px-3 py-1.5 text-[12.5px]")}>
         {say(A_CHANGE_EMAIL_UI.save)}
       </button>
       <button type="button" onClick={() => setV(null)} className={cx(btn.ghost, "px-3 py-1.5 text-[12.5px]")}>{say(UI.cancel)}</button>

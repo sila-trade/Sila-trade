@@ -182,7 +182,10 @@ export function Thread({ me, other, person: asked, shipment, files, types, class
   const send = () => {
     const v = text.trim();
     if (!v) return;
-    sendMessage(me.actor, other, { en: v, ar: v }, (general ? undefined : shipment) ?? (file || undefined), type || undefined, to?.id);
+    // (cleared as it goes, and given back if Sila didn't take it: never lost to a refusal; audit CR3-003)
+    const kind = type;
+    void sendMessage(me.actor, other, { en: v, ar: v }, (general ? undefined : shipment) ?? (file || undefined), type || undefined, to?.id)
+      .then((ok) => { if (!ok) { setText((now) => now || v); setType((now) => now || kind); } });
     setText(""); setType("");
   };
   const openFiles = (files ?? []).filter((s) => !["declared", "cancelled"].includes(stage(s)));

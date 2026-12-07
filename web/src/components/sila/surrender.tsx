@@ -30,7 +30,7 @@ export function SurrenderSign({ s, me, doc, onClose }: { s: Shipment; me: Me; do
       title={L(surrenderTitle(d))}
       fields={[{ label: say(SURRENDER_UI.ebl), value: d?.number ?? "", mono: true }, { label: say(SURRENDER_UI.carrier), value: name(e?.carrier) }, ...(to !== e?.carrier ? [{ label: say(SURRENDER_UI.surrenderTo), value: name(to) }] : [])]}
       confirmLabel={say(SURRENDER_UI.surrenderForDelivery)}
-      onSigned={() => { if (d) surrenderEbl(me.actor, s.id, d.id); onClose(); }} />
+      onSigned={async () => { if (d && !(await surrenderEbl(me.actor, s.id, d.id))) return; onClose(); }} />
   );
 }
 
@@ -73,7 +73,7 @@ export function SurrenderAnswer({ s, me, doc, bare }: { s: Shipment; me: Me; doc
         fields={[{ label: say(SURRENDER_UI.ebl), value: doc.number, mono: true }, { label: say(SURRENDER_UI.holder), value: name(ask.by) },
           ...(answer === "refuse" ? [{ label: say(SURRENDER_UI.why), value: why.trim() }] : [])]}
         confirmLabel={say(SURRENDER_UI.signAndSend)}
-        onSigned={() => { answerSurrender(me.actor, s.id, doc.id, answer === "accept", why); setAnswer(null); setRefusing(false); setWhy(""); }} />
+        onSigned={async () => { if (await answerSurrender(me.actor, s.id, doc.id, answer === "accept", why)) { setAnswer(null); setRefusing(false); setWhy(""); } }} />
     </div>
   );
 }

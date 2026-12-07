@@ -108,7 +108,7 @@ function Profile() {
                   {ending ? <div className="space-y-2">
                     <p className="text-muted">{say(BROKER_CLIENTS_UI.yourClientSFilesThat)}</p>
                     <div className="flex flex-wrap gap-2">
-                      <button onClick={() => { endMandate(me.actor, m.id); setEnding(false); }} className={cx(btn.secondary, "px-3 py-1.5 text-[12.5px]")}>{say(BROKER_CLIENTS_UI.endTheAppointment)}</button>
+                      <button onClick={async () => { if (await endMandate(me.actor, m.id)) { setEnding(false); } }} className={cx(btn.secondary, "px-3 py-1.5 text-[12.5px]")}>{say(BROKER_CLIENTS_UI.endTheAppointment)}</button>
                       <button onClick={() => setEnding(false)} className={cx(btn.ghost, "px-3 py-1.5 text-[12.5px]")}>{say(UI.cancel)}</button>
                     </div>
                   </div> : <button onClick={() => setEnding(true)} className="text-[12.5px] font-medium text-accent-text">{say(BROKER_CLIENTS_UI.endTheAppointment)}</button>}

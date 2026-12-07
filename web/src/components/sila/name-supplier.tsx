@@ -37,7 +37,7 @@ export function NameSupplier({ s, me, open, onClose }: { s: Shipment; me: Me; op
   const [n, setN] = useState(newCompany());
   const ok = !!pick && (pick !== "__new" || newCompanyOk(n));
   if (!actsAsImporter(me.st, s, me.actor)) return null;
-  const go = () => { nameSupplier(me.actor, s.id, pick === "__new" ? { name: n.name.trim(), email: n.email.trim(), country: n.country } : pick); onClose(); };
+  const go = async () => { if (await nameSupplier(me.actor, s.id, pick === "__new" ? { name: n.name.trim(), email: n.email.trim(), country: n.country } : pick)) { onClose(); } };
   return (
     <Modal open={open} onClose={onClose} title={say(T_NAME_SUPPLIER_UI.nameYourSupplier)}
       footer={<><button onClick={onClose} className={btn.secondary}>{say(UI.cancel)}</button>

@@ -3,7 +3,7 @@ import { agenciesOn } from "@/lib/sila/env";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { ChevronRight, Plus, Search, X } from "lucide-react";
 import { permitsFor } from "@/lib/sila/engine";
-import { agencyNames, barredBy, conformityOf, dotted, headingsIn, lineName, lineOf, linesUnder, loadTariff, namesOf, searchTariff, subscribeTariff, tariffReady, tariffVersion, type KwLine } from "@/lib/sila/tariff";
+import { agencyNames, barredBy, conformityOf, dotted, headingsIn, lineName, lineOf, linesUnder, loadTariff, namesOf, searchTariff, subscribeTariff, tariffFailed, tariffReady, tariffVersion, type KwLine } from "@/lib/sila/tariff";
 import { HS_CHAPTERS, HS_SECTIONS } from "@/lib/sila/hs-chapters";
 import type { Bi } from "@/lib/i18n";
 import { useT } from "../i18n-provider";
@@ -82,6 +82,7 @@ export function GoodsPicker({ id = "goods-search", codes, onChange, label: lab }
         <input id={id} value={q} onChange={(e) => setQ(e.target.value)} disabled={!ready} autoComplete="off" className={cx(field, "ps-9")}
           placeholder={ready ? say(TARIFF_CODES_UI.byNameOrCodeE) : say(TARIFF_CODES_UI.loadingKuwaitSTariff)} />
       </div>
+      {!ready && tariffFailed() && <p role="alert" className="mt-1 text-[12.5px] text-bad">{say(TARIFF_CODES_UI.notLoaded)} <button type="button" onClick={() => void loadTariff()} className="font-medium text-accent-text underline-offset-2 hover:underline">{say(TARIFF_CODES_UI.tryAgain)}</button></p>}
       {found.length > 0 && (
         <ul className="mt-1 max-h-80 divide-y divide-line overflow-y-auto rounded-xl border border-line bg-white text-[13px]" aria-label={say(TARIFF_CODES_UI.linesInKuwaitSTariff)}>
           {found.map((x, i) => (

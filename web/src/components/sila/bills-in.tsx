@@ -25,7 +25,7 @@ export function ReceiveBills({ s, me, open, onClose }: { s: Shipment; me: Me; op
     <Modal open={open} onClose={onClose} title={say(BILLS_IN_UI.recordTheOriginalBillsOf)}
       footer={<>
         <button onClick={onClose} className={btn.secondary}>{say(UI.cancel)}</button>
-        <button onClick={() => { receiveBills(me.actor, s.id); onClose(); }} className={btn.primary}>{say(BILLS_IN_UI.recordThemReceived)}</button>
+        <button onClick={async () => { if (await receiveBills(me.actor, s.id)) { onClose(); } }} className={btn.primary}>{say(BILLS_IN_UI.recordThemReceived)}</button>
       </>}>
       <p className="text-[13px] text-muted">{say(billsReachedWords(what, L(me.st.orgs[owed.from]?.short ?? { en: "", ar: "" }), sent))}</p>
     </Modal>

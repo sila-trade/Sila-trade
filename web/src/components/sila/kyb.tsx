@@ -200,7 +200,7 @@ export function OwnChecks({ me, onLink, s, card }: { me: Me; onLink?: boolean; s
             {trouble && <p role="alert" className="text-[12px] text-bad">{trouble}</p>}
             <p className="text-[12px] text-muted">{say(KYB_UI.silaChecksTheLetterThe)}</p>
             <div className="flex flex-wrap gap-2">
-              <button disabled={!iban.trim() || !letter} onClick={() => { addAccount(me.actor, iban.trim(), bank.trim(), asDoc(letter!)); setOpen(false); setIban(""); setBank(""); setLetter(null); }} className={btn.primary}>{say(KYB_UI.addTheAccount)}</button>
+              <button disabled={!iban.trim() || !letter} onClick={async () => { if (await addAccount(me.actor, iban.trim(), bank.trim(), asDoc(letter!))) { setOpen(false); setIban(""); setBank(""); setLetter(null); } }} className={btn.primary}>{say(KYB_UI.addTheAccount)}</button>
               <button onClick={() => setOpen(false)} className={btn.ghost}>{say(UI.cancel)}</button>
             </div>
           </div>

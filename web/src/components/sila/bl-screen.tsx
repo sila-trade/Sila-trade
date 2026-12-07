@@ -187,7 +187,7 @@ function Editor({ s, st, org, person }: { s: Shipment; st: State; org: string; p
               <label htmlFor="bl-decline" className="block text-[13px] font-medium">{say(T_BL_SCREEN_UI.whyYouDeclineIt)}</label>
               <textarea id="bl-decline" rows={2} value={decline} onChange={(x) => setDecline(x.target.value)} className={field} />
               <p className="text-[12px] text-muted">{say(T_BL_SCREEN_UI.theBillStandsAsIssued)}</p>
-              <div className="flex gap-2"><button disabled={!decline.trim()} onClick={() => { endBlAmendment(actor, s.id, decline); setDecline(null); }} className={btn.primary}>{say(T_BL_SCREEN_UI.decline)}</button><button onClick={() => setDecline(null)} className={btn.secondary}>{say(UI.cancel)}</button></div>
+              <div className="flex gap-2"><button disabled={!decline.trim()} onClick={async () => { if (await endBlAmendment(actor, s.id, decline)) { setDecline(null); } }} className={btn.primary}>{say(T_BL_SCREEN_UI.decline)}</button><button onClick={() => setDecline(null)} className={btn.secondary}>{say(UI.cancel)}</button></div>
             </Card>)}
       </>);
       case "issue it": return (
@@ -218,10 +218,10 @@ function Editor({ s, st, org, person }: { s: Shipment; st: State; org: string; p
           <BlFields f={shown} set={set} s={s} st={st} readOnly={!editable} titleFixed={amending} />
           {editable && (
             <div className="mt-6 flex flex-wrap items-center gap-2 border-t border-line pt-5">
-              <button onClick={() => { saveBl(actor, s.id, blEdits(f)); setSaved(true); }} className={btn.secondary}>{saved ? say(T_BL_SCREEN_UI.saved) : say(T_BL_SCREEN_UI.save)}</button>
+              <button onClick={async () => { if (await saveBl(actor, s.id, blEdits(f))) { setSaved(true); } }} className={btn.secondary}>{saved ? say(T_BL_SCREEN_UI.saved) : say(T_BL_SCREEN_UI.save)}</button>
               {amending
-                ? <button disabled={!ok} onClick={() => { saveBl(actor, s.id, blEdits(f)); setSign(true); }} className={btn.primary}>{say(bw.reissue)}</button>
-                : <button disabled={!ok} onClick={() => { saveBl(actor, s.id, blEdits(f)); sendBlForCheck(actor, s.id); }} className={btn.primary}><Send className="size-4" />{say(bw.send)}</button>}
+                ? <button disabled={!ok} onClick={async () => { if (await saveBl(actor, s.id, blEdits(f))) { setSign(true); } }} className={btn.primary}>{say(bw.reissue)}</button>
+                : <button disabled={!ok} onClick={async () => { if (await saveBl(actor, s.id, blEdits(f))) { sendBlForCheck(actor, s.id); } }} className={btn.primary}><Send className="size-4" />{say(bw.send)}</button>}
               {!ok && <span className="text-[12.5px] text-muted">{say(SEA_BILL_SCREEN.firstNeeds)}</span>}
             </div>
           )}

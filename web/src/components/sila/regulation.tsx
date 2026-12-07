@@ -79,7 +79,7 @@ export function RegChanges({ st }: { st: State }) {
       </ul>
       <Modal open={!!deciding} onClose={close} wide
         title={deciding?.outcome === "rules_changed" ? say(L_REGULATION_UI.theRulesChangedForIt) : say(L_REGULATION_UI.noChangeToTheRules)}
-        footer={<><button onClick={close} className={btn.ghost}>{say(UI.cancel)}</button><button disabled={!ok} onClick={() => { if (deciding) decideRegChange(me.actor, deciding.c.id, deciding.outcome, note.trim(), deciding.outcome === "rules_changed" ? rules : undefined); close(); }} className={btn.primary}>{say(L_REGULATION_UI.save)}</button></>}>
+        footer={<><button onClick={close} className={btn.ghost}>{say(UI.cancel)}</button><button disabled={!ok} onClick={async () => { if (deciding && !(await decideRegChange(me.actor, deciding.c.id, deciding.outcome, note.trim(), deciding.outcome === "rules_changed" ? rules : undefined))) return; close(); }} className={btn.primary}>{say(L_REGULATION_UI.save)}</button></>}>
         {deciding?.outcome === "rules_changed" && (
           <fieldset className="mb-3">
             <legend className={label}>{say(L_REGULATION_UI.theRulesChangedInThe)}</legend>
