@@ -77,5 +77,11 @@ describe("a body's duty exemption for a shipment", () => {
     if (full.kwd > 0) expect(part.kwd).toBeLessThan(full.kwd);
     if (part.rated && part.kwd > 0) expect(dutySaid(st, file(), words)).toMatch(/on the value the repair added \(goods returned after repair EXP-2\)/);
     expect(sheetRows(st, file(), st.orgs.bahar, words).find((r) => r.k === "Returned after repair abroad")?.v).toMatch(/value added USD 1,000/);
+    // the export declaration on the importer's list, and the repairer's invoice asked of it, for the broker to attach (OD-82)
+    const f = file();
+    expect(f.checklist.find((i) => i.type === "EXPORTDECL")?.owner).toBe(f.importer);
+    const repair = f.checklist.find((i) => i.type === "OTHER" && i.label.en === "Repair invoice");
+    expect(repair?.owner).toBe(f.exporter);
+    expect(st.requests.some((r) => r.shipment === f.id && r.to === f.exporter && r.keys.includes(repair!.key))).toBe(true);
   });
 });

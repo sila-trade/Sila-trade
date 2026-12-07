@@ -2761,6 +2761,16 @@
    ]
   },
   {
+   "en": "{name} sent you the export declaration · {file}",
+   "ar": "أرسل المستورد {name} إليكم بيان التصدير · {file}",
+   "to": [
+    "broker"
+   ],
+   "mail": [
+    "released"
+   ]
+  },
+  {
    "en": "{name} sent you the health certificate · {file}",
    "ar": "أرسل المستورد {name} إليكم الشهادة الصحية · {file}",
    "to": [

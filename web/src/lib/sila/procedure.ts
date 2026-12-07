@@ -2,11 +2,12 @@ import { banHolding, flagsOnFile } from "./open";
 import type { Bi } from "../i18n";
 import { finalFor, outcomeName } from "./agency";
 import { againstTerms, docsWithBank, heldForAdvance, heldForCredit, heldForProforma } from "./bank";
-import { eblHeldByView, eblHolderOf, eblInHand, eblSurrenderedTo, guaranteeOf, isEbl, issuedBillDoc, originalsLine, originalsSentOut, originalsToReturn, telexRelease } from "./bills";
+import { eblHeldByView, eblHolderOf, eblInHand, eblSurrenderedTo, guaranteeOf, isEbl, issuedBillDoc, originalsLine, originalsReceived, originalsSending, originalsSentOut, originalsToReturn, telexRelease } from "./bills";
 import { arrivalCome, askedOfImporter, bankReleasedAt, beingPrepared, datesInOrder, declarationOf, declStage, filedInCustoms, fromFiling, gateOf, goodsLines, hasArrived, heldByBank, holdsApproval, isAsk, isDeclared, isOpen, meant, ON_ARRIVAL, rowSender, waitsFor } from "./engine";
 import { bankJoined, inChain, isLicensedOn, licenceLapsed, type Actor } from "./policy";
 import { blocker, flag, refusals, flags, type Blocker } from "./refuse";
 import type { ChecklistItem, DocType, Shipment, State } from "./types";
+import { throughBanks } from "./types";
 import { fabricating } from "./env";
 import { inForce, seesDoc, usersOf } from "./view";
 import { eblBill, TRANSPORT_ITEMS, isBill } from "./catalog";
@@ -359,8 +360,20 @@ export function approveBlockers(st: St, s: Shipment, a: Actor): Blocker[] {
   if (!s.eta && !(tr && !docIn(tr) && out.some((x) => x.code === "missing" && x.reason.en.includes(lower(tr.label.en))))) {
     out.push(holds("no_arrival", msg("decl.noArrival", { sent: { key: rowDocId(tr) ? "yes" : "no" }, who: { org: tr?.owner ?? "", or: msg("part.sender") }, doc: tr ? { text: tr.label, noun: true } : { text: { en: "transport document", ar: "مستند النقل" }, noun: true } }), { st, s }));
   }
-  out.push(...beforeGoods(s), ...ownedByBank(st, s), ...docsAtBank(st, s));
+  out.push(...beforeGoods(s), ...ownedByBank(st, s), ...docsAtBank(st, s), ...certsComing(s));
   return out;
+}
+
+/**
+ * Outside the banks, original certificates the seller sent the importer by courier and not yet recorded arrived (an
+ * agency takes them as originals): the broker reads where they are, with the courier and its tracking number, as it
+ * signs; signing doesn't wait for them (the owner, OD-83).
+ */
+function certsComing(s: Shipment): Blocker[] {
+  const sent = originalsSending(s), certs = sent?.what?.certs ?? [];
+  if (throughBanks(s) || !sent || !certs.length || originalsReceived(s)) return [];
+  return [notes("originals_coming", msg("decl.certsComing", { certs: { list: certs.map((t) => ({ docType: t })) }, one: { key: certs.length === 1 ? "yes" : "no" }, imp: { org: s.importer, or: msg("part.importer") },
+    courier: { code: sent.courier?.trim() || "none" }, ref: { code: sent.ref?.trim() || "none" } }), { s })];
 }
 
 /**

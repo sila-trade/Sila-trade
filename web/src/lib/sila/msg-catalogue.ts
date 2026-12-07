@@ -306,9 +306,9 @@ export const MESSAGES = {
     p: { files: "n", caught: "n", stake: "text", post: "text", at: "date" },
   },
   "filing.gccNone": {
-    en: "None, as the goods are of GCC origin{n, plural, =0 {} one { under certificate {nums}} other { under certificates {nums}}}",
-    ar: "لا رسوم، فالبضاعة من منشأ خليجي{n, plural, =0 {} zero {} one { بموجب الشهادة {nums}} two { بموجب الشهادتين {nums}} few { بموجب الشهادات {nums}} many { بموجب الشهادات {nums}} other { بموجب الشهادات {nums}}}",
-    p: { n: "n", nums: "list" }, note: "Two suppliers' certificates read together carry both numbers: \"under certificates A and B\" (audit of 15 November).",
+    en: "None, as the goods are of {arab, select, yes {Arab origin under GAFTA} other {GCC origin}}{n, plural, =0 {} one { under certificate {nums}} other { under certificates {nums}}}",
+    ar: "لا رسوم، فالبضاعة من منشأ {arab, select, yes {عربي وفق اتفاقية منطقة التجارة الحرة العربية الكبرى} other {خليجي}}{n, plural, =0 {} zero {} one { بموجب الشهادة {nums}} two { بموجب الشهادتين {nums}} few { بموجب الشهادات {nums}} many { بموجب الشهادات {nums}} other { بموجب الشهادات {nums}}}",
+    p: { arab: "key", n: "n", nums: "list" }, note: "Two suppliers' certificates read together carry both numbers: \"under certificates A and B\" (audit of 15 November).",
   },
 
   "word.batch": {
@@ -2254,6 +2254,7 @@ export const MESSAGES = {
   "decl.bank.ended": { en: "{bank} {ended, select, returned {returned the documents to {seller} unpaid} other {released the documents to another party on {sellerOf} instruction}}, so {imp} doesn't have them to declare the goods", ar: "{ended, select, returned {أعاد {bank} المستندات إلى {seller} دون سداد} other {أفرج {bank} عن المستندات لطرف آخر بتعليمات {sellerOf}}}، فليست لدى {imp} للتصريح بالبضاعة", p: { bank: "org", ended: "key", seller: "org", sellerOf: "org", imp: "org" } },
   "decl.bank.originalsThrough": { en: "the original documents come through {bank}", ar: "تأتي المستندات الأصلية عبر {bank}", p: { bank: "org" } },
   "decl.bank.guarantee": { en: "{where}. Customs takes the copies against {imp} undertaking to produce the originals, the invoice within 90 days", ar: "{where}. وتقبل الجمارك النسخ مقابل تعهد {imp} بتقديم الأصول، والفاتورة خلال 90 يوماً", p: { where: "text", imp: "org" } },
+  "decl.certsComing": { en: "The original {certs} {one, select, yes {is} other {are}} on {one, select, yes {its} other {their}} way to {imp}{courier, select, none {} other { by {courier}}}{ref, select, none {} other {, tracking number {ref}}}, not recorded arrived yet", ar: "{one, select, yes {أصل} other {أصول}} {certs} في الطريق إلى {imp}{courier, select, none {} other { عبر {courier}}}{ref, select, none {} other {، رقم التتبع {ref}}}، ولم يُسجَّل وصولها بعد", p: { certs: "list", one: "key", imp: "org", courier: "code", ref: "code" } },
   "decl.bank.reach": { en: "The documents reach {imp} once {ask, select, settle {{named, select, yes {{bank}} other {its bank}} releases them under the credit. Approve the declaration then} accept {it accepts the draft at {named, select, yes {{bank}} other {its bank}}. Approve the declaration once the bank releases them} other {it pays {named, select, yes {{bank}} other {its bank}}. Approve the declaration once the bank releases them}}", ar: "تصل المستندات إلى المستورد {imp} بعد أن {ask, select, settle {يُفرج عنها {named, select, yes {{bank}} other {بنكه}} بموجب الاعتماد. ويُعتمد البيان بعد ذلك} accept {يقبل الكمبيالة لدى {named, select, yes {{bank}} other {بنكه}}. ويُعتمد البيان بعد أن يُفرج عنها البنك} other {يسدّد قيمتها إلى {named, select, yes {{bank}} other {بنكه}}. ويُعتمد البيان بعد أن يُفرج عنها البنك}}", p: { imp: "org", ask: "key", named: "key", bank: "org" } },
   "decl.bank.consigned": { en: "The goods are consigned to {bank}, so they are declared in {imp} name once {bank} releases them", ar: "البضاعة مرسلة إلى {bank}، فيُصرَّح بها باسم {imp} بعد أن يُفرج عنها {bank}", p: { bank: "org", imp: "org" } },
   "customs.remit.in": { en: "Proof of the price paid is in, {at}.", ar: "وصل إثبات الثمن المدفوع، {at}.", p: { at: "date" } },
@@ -2697,6 +2698,7 @@ export const MESSAGES = {
   "engine.origin.issuedIn": { en: "Issued in {at}", ar: "صادرة في {at}", p: { at: "text" } },
   "engine.origin.producerNeed": { en: "Names its producer in {at}", ar: "تذكر منتِجها في {at}", p: { at: "text" } },
   "engine.origin.producerAbroad": { en: "{producer} is a company in {at}", ar: "{producer} شركة في {at}", p: { producer: "org", at: "text" } },
+  "engine.origin.fileFreeZone": { en: "The file says the goods leave from a free zone in {from}", ar: "يذكر الملف أن البضاعة تخرج من منطقة حرة في {from}", p: { from: "text" } },
   "engine.origin.freeZone": { en: "{who} is in the {zone}", ar: "{who} في {zone}", p: { who: "org", zone: "text" } },
   // (things said one after another: the list joins them, "; " or ". ", in the reader's language)
   "engine.added.label": { en: "Documents added beyond the checklist agree", ar: "المستندات المضافة خارج القائمة متطابقة" },

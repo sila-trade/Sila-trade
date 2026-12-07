@@ -55,4 +55,11 @@ describe("the duty on goods whose duty-free origin claim isn't met", () => {
     expect(est.kwd).toBe(0);
     expect(dutyOnFiling(st, s).en).toMatch(/^Sila's estimate puts no duty on these goods/);
   });
+
+  it("the file's own answer that the goods leave from a free zone is read, whatever the supplier's record says (OD-76)", () => {
+    Object.assign(st.orgs.jebel, { activity: "maker", freeZone: undefined });
+    const s = tiles();
+    s.origin = { ...s.origin, freeZone: true };
+    expect(gccClaimUnmet(st, s)).toBe(true);
+  });
 });

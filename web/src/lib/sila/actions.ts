@@ -6029,6 +6029,8 @@ export function setIndustry(st: State, a: Actor, cert: { ref: string; on: string
  * export declaration's number for goods returned): the duty estimate then leaves out the lines it covers (for goods
  * returned after repair, it charges only the value the repair added), and the broker claims it on the declaration.
  */
+/** The repairer's invoice for goods returned after repair: the value the repair added (OD-82). */
+const REPAIR_INVOICE: Bi = b("Repair invoice", "فاتورة الإصلاح");
 export function recordDutyExempt(st: State, a: Actor, shipId: string, basis: DutyBasis, ref: string, on = "", lines?: string[], added?: number) {
   const s = ship(st, shipId);
   stillOpen(s);
@@ -6060,6 +6062,12 @@ export function recordDutyExempt(st: State, a: Actor, shipId: string, basis: Dut
   declarationChanged(st, s);
   addEvent(s, t, renderBi(msg("history.recordDutyExempt.1", { imp: { org: s.importer }, exemption: { text: x.name, noun: true }, theirs: { code: `${theirs}` }, under: { text: under }, what: { text: what } }), { st }), nameOf(st, a));
   audit(st, a, "trade", renderBi(msg("audit.recordDutyExempt.1", { exemption: { text: x.name, noun: true }, id: { code: `${s.id}` }, theirs: { code: `${refIn(theirs)}` } })));
+  // what customs reads for goods returned goes on the file for the broker to attach: the export declaration, the
+  // importer's own, and for a repair the repairer's invoice showing the value it added (the owner, OD-82)
+  // (the importer's own document, on its list for its broker to attach: never a request to itself)
+  if (returned && s.broker && !s.checklist.some((i) => i.type === "EXPORTDECL"))
+    s.checklist.push({ key: `A-${uid("K")}`, type: "EXPORTDECL", label: { ...docOn(s, "EXPORTDECL") }, owner: s.importer, due: "before_arrival", state: "to_submit", addedBy: "broker" });
+  if (basis === "repaired" && st.orgs[s.exporter] && !s.checklist.some((i) => i.type === "OTHER" && i.label.en === REPAIR_INVOICE.en)) addAsked(st, s, a, "OTHER", s.exporter, REPAIR_INVOICE);
   // the broker claims it on the declaration
   if (s.broker && st.orgs[s.broker]) tell(st, "duty.exempted", { s, broker: s.broker, imp: s.importer, exemption: x.name, repaired: basis === "repaired", theirs: `${theirs}`, under, n });
 }
@@ -7425,13 +7433,18 @@ export function askDocument(st: State, a: Actor, shipId: string, type: DocType, 
   const from = onFile ?? inviteOrg(st, a, (to as NewParty).name.trim().slice(0, 200), (to as NewParty).country, email, null);
   // (the name as typed, its first letter a capital: "Inspection report", whoever typed "inspection report")
   const label = named ? b(upperFirst(named), upperFirst(named)) : { ...docOn(s, type) };
+  addAsked(st, s, a, type, from, label);
+}
+/** A document asked on the file of `from`, by its name: on the checklist, in the history, and asked of it (unless it is
+ * the asker's own, or held for the deal, the credit or the payment). */
+function addAsked(st: State, s: Shipment, a: Actor, type: DocType, from: string, label: Bi) {
   const it: ChecklistItem = { key: `A-${uid("K")}`, type, label, owner: from, due: "before_arrival", state: "to_submit", addedBy: "asked", asker: a.org, askedAt: now() };
   s.checklist.push(it);
   addEvent(s, now(), renderBi(msg("history.askDocument.asked", { by: { org: a.org, role: true }, them: { org: from }, label: { row: it.key } }), { st, s }), nameOf(st, a));
   audit(st, a, wsOf(st, a.org), renderBi(msg("audit.askDocument.1", { them: { org: from }, label: { row: it.key }, id: { code: `${s.id}` } }), { st, s }));
   // (what the seller makes for the shipment waits, like its other documents, for the deal, the credit or the payment in
   // advance: it is asked with them then)
-  if (heldBack(st, s, it)) return;
+  if (heldBack(st, s, it) || from === a.org) return;
   askOwner(st, s, from, [it.key], a.org);
   // (the document by the name its asker gave it, and nothing else: the file and its goods are the e-mail's own box,
   // each party's own goods as it sees them; manual run 1 of round 2, D895)

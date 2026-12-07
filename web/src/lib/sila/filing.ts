@@ -191,7 +191,8 @@ function dutySaidNow(st: State, s: Shipment, { tx, lang }: Words, part: "all" | 
   if (part === "customs" && all.antiDumpingKwd > 0 && est.rated && est.kwd === 0) return fmtFils(0, lang);
   // 0% on every line in the tariff (and no origin claim behind it): nothing to convert into dinars
   if (est.each.every((x) => x.tariff && !x.gcc && !x.arab && !x.specific && x.rate === 0)) return tx("None, as the goods are duty-free", "لا رسوم، فالبضاعة معفاة");
-  if (!est.each.every((x) => x.gcc)) return !est.rated ? undefined : est.kwd === 0 && !est.each.some((x) => !x.tariff) ? tx("None, as the goods are duty-free", "لا رسوم، فالبضاعة معفاة") : fmtFils(est.kwd, lang);
+  // (GCC goods, and Arab goods under GAFTA: the sheet reads either claim as the check does; OD-76)
+  if (!est.each.every((x) => x.gcc || x.arab)) return !est.rated ? undefined : est.kwd === 0 && !est.each.some((x) => !x.tariff) ? tx("None, as the goods are duty-free", "لا رسوم، فالبضاعة معفاة") : fmtFils(est.kwd, lang);
   // GCC goods whose certificate bears the claim out owe none, whatever the invoice's currency: no rate needed to say so
   const coo = docOf(st, s, "COO"), claim = originClaim(st, s), met = !claim || claim.state === "pass" || claim.state === "warn";
   if (!met && !est.rated) return undefined;
@@ -199,7 +200,7 @@ function dutySaidNow(st: State, s: Shipment, { tx, lang }: Words, part: "all" | 
   // (two suppliers' certificates read together carry both numbers: "under certificates A and B", never "certificate A, B";
   // audit of 15 November)
   const nums = (coo?.number ?? "").split(/\s*,\s*/).filter(Boolean);
-  if (!owed) return renderBi(msg("filing.gccNone", { n: { n: nums.length }, nums: { list: nums.map((code) => ({ code })) } }))[lang];
+  if (!owed) return renderBi(msg("filing.gccNone", { arab: { key: claim?.group === "arab" ? "yes" : "no" }, n: { n: nums.length }, nums: { list: nums.map((code) => ({ code })) } }))[lang];
   return inLang(tx, msg("filing.duty.claim", { met: { key: claim!.state === "fail" ? "fail" : "unshown" }, duty: { money: owed, fils: true }, coo: { docType: "COO" } }), { s });
 }
 
