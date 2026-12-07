@@ -10,6 +10,7 @@ import { sheetDuty } from "@/lib/sila/filing";
 import { canAmend, canAskAnotherBank, canRecordDutyExempt, canRecordGuarantee, canRecordIndustry, canReturnGuarantee } from "@/lib/sila/policy";
 import type { Me } from "@/lib/sila/me";
 import { stepDetail, stepTitle, type Step } from "@/lib/sila/process";
+import { stepHelp } from "@/lib/sila/step-help";
 import { bankSetHref, planBi, planFor } from "@/lib/sila/plan";
 import type { Shipment } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
@@ -143,6 +144,8 @@ export function Guide({ s, me, onOpen }: { s: Shipment; me: Me; onOpen: (key: st
                     )}
                   </div>
                   {line && <p className="mt-1.5 text-[13px] font-medium text-fg">{line}</p>}
+                  {/* what happens in it, the reader's own part first (the help inside a file: OD-69, step-help.ts) */}
+                  {explained && (() => { const mine = stepHelp(me.st, s, st.key, me.org.id); return mine ? <p className="mt-1.5 text-[13px] leading-relaxed text-fg">{L(mine)}</p> : null; })()}
                   {explained && <p className="mt-1.5 text-[13px] leading-relaxed text-muted">{L(stepDetail(s, st.key, agentIs))}</p>}
                   {st.items.length > 0 && !folded && (
                     <ul className="mt-2.5 overflow-hidden rounded-xl border border-line bg-white">

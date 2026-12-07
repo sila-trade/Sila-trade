@@ -52,6 +52,7 @@ installServerEnv();
 if (sandboxOn(config)) setEnv({ sandbox: true });
 // no eBLs in Sila until its rulebook is in force, where the deployment says so
 if (config.EBL === "off") setEnv({ ebl: false });
+if (config.HELP === "off") setEnv({ help: false });
 // the agencies' desks in preview, where the deployment says so (Test): nothing they do reaches the trade
 if (config.AGENCY_PREVIEW === "on" || (config.AGENCY_PREVIEW === "sandbox" && sandboxOn(config))) setEnv({ agencyPreview: true });
 // (each agency desk's own setting: audit R8)

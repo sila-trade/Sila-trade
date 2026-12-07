@@ -158,6 +158,9 @@ const Schema = z.object({
   // agency desks in preview: the agencies act on their own desks and nothing they do reaches anyone else (core env.ts);
   // on a sandbox (Test) unless set, never on a deployment with real companies' data
   AGENCY_PREVIEW: z.enum(["off", "on", "sandbox"]).default("sandbox"),
+  /** help inside the product: a company or a brokerage asks Sila's team from the header (core env.ts helpOn; OD-24, on at
+   * launch); `off` takes the header's Help and Sila's Help page away */
+  HELP: z.enum(["off", "on"]).default("on"),
   /** Each agency desk's own setting, by its body as core law.ts names it: "pafn=act,pai=preview" (core env.ts agencyDesks).
    * A desk set to act sees its files reach it and acts on Sila; a real agency only with its written agreement to a pilot
    * (audit R8). A body with no desk on Sila is refused at start. */

@@ -9,6 +9,7 @@ import { addMember, removeMember, setAccess } from "@/lib/sila/store";
 import { changesAccess, isTeamAdmin } from "@/lib/sila/policy";
 import { useT } from "../i18n-provider";
 import { Badge, btn, Card, CardHeader, cx, field, label, useConfirm } from "../ui";
+import { Explain } from "./explain";
 import { useSay, WithRefs } from "./bits";
 import { invitationSentWords, isAdminWords, isLicensedWords, officersAtWords, removeWho } from "@/lib/sila/org-words";
 
@@ -64,7 +65,8 @@ export function TeamCard({ me }: { me: Me }) {
   return (
     <Card>
       {confirming}
-      <CardHeader title={customs ? say(A_TEAM_UI.officers) : say(A_TEAM_UI.team)} count={people.length} sub={sub}
+      <CardHeader title={<>{customs ? say(A_TEAM_UI.officers) : say(A_TEAM_UI.team)}<Explain title={A_TEAM_UI.whatPeopleCanDo} className="ms-1"
+          body={[access.member, access.admin, ...(access.licensed ? [access.licensed] : [])].map((r) => ({ en: `${r.name.en}: ${r.can.en}`, ar: `${r.name.ar}: ${r.can.ar}` }))} /></>} count={people.length} sub={sub}
         action={isTeamAdmin(me.st, me.actor) && !adding ? <button onClick={() => { setAdding(true); setSent(""); }} className={cx(btn.secondary, "shrink-0 whitespace-nowrap px-3 py-1.5")}><UserPlus className="size-4" />{customs ? say(A_TEAM_UI.addAnOfficer) : say(A_TEAM_UI.addAPerson)}</button> : undefined} />
 
       {adding && (
@@ -126,12 +128,6 @@ export function TeamCard({ me }: { me: Me }) {
           );
         })}
       </ul>
-      <div className="border-t border-line px-5 py-4">
-        <div className="mb-2 text-[13px] font-semibold">{say(A_TEAM_UI.whatPeopleCanDo)}</div>
-        <dl className="space-y-2">
-          {[access.member, access.admin, ...(access.licensed ? [access.licensed] : [])].map((r) => <div key={r.name.en} className="text-[12.5px]"><dt className="inline font-medium">{L(r.name)}: </dt><dd className="inline text-muted">{L(r.can)}</dd></div>)}
-        </dl>
-      </div>
     </Card>
   );
 }

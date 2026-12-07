@@ -69,7 +69,7 @@ export type Env = {
   afterFiling?: boolean;
   /**
    * Help inside the product (help.tsx): a company or a brokerage asks Sila's team from the header, and Sila's team answers
-   * under Help. Off until the owner decides to deploy it (27 October); built and tested meanwhile.
+   * under Help. On (OD-24, 6 December: help on at launch); a deployment switches it off with the server's HELP=off.
    */
   help?: boolean;
 };
@@ -121,7 +121,7 @@ export const deskOpen = (body?: string) => deskOn(body) || deskPreview(body);
 export const agencyDesksSet = () => env.agencyDesks;
 export const deskPreview = (body?: string) => (deskOf(body) ? deskOf(body) === "preview" : !!env.agencyPreview && !env.agenciesAct);
 export const afterFilingOn = () => !!env.afterFiling;
-export const helpOn = () => !!env.help;
+export const helpOn = () => env.help !== false;
 export function resetEnv() { env = DEFAULTS; }
 /** Run with some settings changed, then put them back (the demo's scenario is built with the demo's own). */
 export function withEnv<T>(e: Partial<Env>, fn: () => T): T {

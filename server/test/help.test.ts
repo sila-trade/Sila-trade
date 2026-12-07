@@ -20,7 +20,7 @@ beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); });
 beforeEach(() => { resetEnv(); setEnv({ help: true }); st = seed(AT); });
 
 describe("asking Sila's team", () => {
-  it("is off until the owner decides to deploy it", () => {
+  it("is refused where a deployment switched it off (HELP=off; on at launch, OD-24)", () => {
     setEnv({ help: false });
     expect(refusal(() => COMMANDS.sendMessage(st, as("gulf", "p-yousef"), "sila", text("A question")))).toBe("not_related");
   });
