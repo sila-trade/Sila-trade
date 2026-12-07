@@ -288,6 +288,13 @@
       "when": 1796497722893,
       "tag": "0040_blobs_named",
       "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1796666571898,
+      "tag": "0041_registry_watch_dropped",
+      "breakpoints": true
     }
   ]
 }

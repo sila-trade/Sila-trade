@@ -15,6 +15,7 @@ import { fxFrom, installRates, refreshRates } from "./reference/fx";
 import { installCountryRisk, refreshCountryRisk, riskFrom } from "./reference/country-risk";
 import { publishRules } from "./reference/rules";
 import { drainOutbox, sweepMail } from "./mail/outbox";
+import { sweepRetention } from "./ops/retention";
 import { sweepRateLimits } from "./auth/ratelimit";
 import { sweepSessions } from "./auth/sessions";
 import { sweepSignatures } from "./auth/signing";
@@ -337,7 +338,7 @@ if (config.ROLE !== "web") {
   const tick = setInterval(() => { if (awake()) { void work(); void transfers(); void reads(); } }, 5_000);
   const sweep = setInterval(() => {
     if (!awake()) return;
-    for (const f of [sweepSessions, sweepRateLimits, sweepMail, sweepSignatures, sweepBlobs]) void f(pool).catch(() => {});
+    for (const f of [sweepSessions, sweepRateLimits, sweepMail, sweepSignatures, sweepBlobs, sweepRetention]) void f(pool).catch(() => {});
   }, 3_600_000);
   // resting, the day's jobs still run: a short window every six hours, each job once as it opens
   const windows = config.IDLE_AFTER_MINUTES ? setInterval(() => {
