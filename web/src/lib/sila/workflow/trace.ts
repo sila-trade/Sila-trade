@@ -2,7 +2,7 @@ import { kwDay, kwDays } from "../../format";
 import { arrivalCome, departureCome } from "../arrival";
 import { BEFORE_PAYMENT, callsOnFile, shortAsked, shortIn, shortSentOf, docsWithBank, eucp, nextActs, readyForBank, returnFreeFrom, unpaidAdvice, unpaidCalls, unpaidInstruction, unpaidInstructionKind } from "../bank";
 import { CARRIAGE_TYPES } from "../catalog";
-import { certsToBank, paperOnly } from "../originals";
+import { certsToBank, lateCerts, originalsOwed, paperOnly } from "../originals";
 import { eblReady } from "../kyb";
 import { isApproval, permitsFirst } from "../process";
 import { BANK_ACTS, throughBanks, type BankSet, type Shipment, type State } from "../types";
@@ -102,7 +102,8 @@ export function observe(st: Pick<State, "requests" | "notices" | "bankSets" | "d
   // the buyer has paid, by its own word: its bank's transfer confirmation may never come (the owner, 1 November)
   if (advanceSentOf(s)) e.add("advance:said");
   // an original bill in the importer's hands outside the banks (or released by telex)
-  if (originalsSending(s)) e.add("originals:sent");
+  // (not while a certificate signed after the courier left waits for its second sending: OD-55)
+  { const sender = originalsOwed(st, s)?.from; if (originalsSending(s) && !(sender && lateCerts(st, s, sender).length)) e.add("originals:sent"); }
   // the bill drafted in Sila: with its shipper to check, and approved for issue (DCSA eBL: DRAFT, APPROVED, ISSUED)
   const bill = billStage(s);
   // the transport document's issuer on the file: the line or forwarder its row was put to, or its draft's; and, for an eBL,

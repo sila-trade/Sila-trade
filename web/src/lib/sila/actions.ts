@@ -38,7 +38,7 @@ import { financeable, throughBanks, DUTY_BASES, MODES, PERMS, SHORTS } from "./t
 import { DUTY_BASIS, RETURNED } from "./exemptions";
 import { checkLabel } from "./monitoring";
 import { endingOf, type Recorded, recordable } from "./ending";
-import { originalsFor, originalsOwed, originalsSentBy, originalsWhat, originalsWhatList, certsToBank, sentSet } from "./originals";
+import { lateCerts, originalsFor, originalsOwed, originalsSentBy, originalsWhat, originalsWhatList, certsToBank, sentSet } from "./originals";
 import type { Request, CarrierProvider, DutyBasis, AgencyPath, BankActKind, Financing, BankSet, BlForm, ClearanceBy, Disposal, DdCheck, DdKey, KybGiven, BlKind, ChecklistItem, Doc, DocFile, DocType, Ebl, EblElsewhere, EblStep, Goods, Org, KybCheck, KybKey, Line, Measure, Message, Mode, Notice, OtherPlatformParty, Outcome, Perm, Question, PaperFinding, Payment, Person, RegChange, Rule, SanctionMatch, Shipment, State, Verification, Ws, Collection, CollectionInstruction, Short, UnpaidInstruction, OrderTerms } from "./types";
 import { fileLine, fileTitle, readyTitle } from "./titles";
 import { countOf, counted, fragment, isMessage, type Msg, type MsgCtx, msg, type Ref, type RefOf, renderBi, type Words, wordsOf, edged } from "./msg";
@@ -1533,7 +1533,12 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
     else delete s.transit;
     it.label = { ...docOn(s, "ENTRYDECL") };
   }
-  if (prev && prev.source !== "papers") { doc.version = prev.version + 1; doc.supersedes = prev.id; }
+  // a certificate of analysis for other batches than the one already on the row (one per batch): it joins that one,
+  // never replaces it. Both stay on the file, count for their batches and go to the bank (the owner, OD-57; M149)
+  const batchesOf = (d?: Doc) => (d?.covers?.batches ?? []).map((x) => x.trim()).filter(Boolean);
+  const joins = type === "COA" && !!prev && prev.source !== "papers" && batchesOf(prev).length > 0 && batchesOf(doc).length > 0 && !batchesOf(doc).some((x) => batchesOf(prev).includes(x));
+  if (joins) { if (!s.docs.includes(prev!.id)) s.docs.push(prev!.id); }
+  else if (prev && prev.source !== "papers") { doc.version = prev.version + 1; doc.supersedes = prev.id; }
   // a credit's bank sending a new version states whether it amends the credit (its number) or corrects the upload
   const amends = type === "LC" && !!prev && st.orgs[a.org]?.kind === "bank" && !!entered?.amendment?.trim();
   // a credit its bank took up the documents under and released them is used: nothing of it is amended or corrected after
@@ -4131,8 +4136,19 @@ export function sendOriginals(st: State, a: Actor, shipId: string, courier = "",
   need(!s.cancelled, "cancelled", "The file was cancelled", "أُلغي الملف");
   const owed = originalsFor(st, s, a.org), other = !!s.suppliers?.includes(a.org);
   need(owed && canSendOriginals(st, s, a), "not_yours", "Only whoever holds the originals records sending them", "لا يسجّل إرسال الأصول إلا حاملها");
-  need(!originalsSentBy(s, a.org), "already_sent", "Sending the originals is already recorded", "إرسال الأصول مسجّل بالفعل");
+  // a certificate signed after the courier left goes in a second sending, as practice does (OD-55): only those
+  const first = originalsSentBy(s, a.org), late = first ? lateCerts(st, s, a.org) : [];
+  need(!first || late.length > 0, "already_sent", "Sending the originals is already recorded", "إرسال الأصول مسجّل بالفعل");
   need(owed.how !== "courier" || courier.trim(), "no_courier", "Name the courier", "اذكروا شركة الشحن السريع");
+  if (first) {
+    first.later = [...(first.later ?? []),
+      { by: a.person, at: now(), ...(courier.trim() ? { courier: courier.trim() } : {}), ...(ref.trim() ? { ref: ref.trim() } : {}), certs: late }];
+    const lateSet = { ...owed, bills: false, certs: late }, what = originalsWhat(s, lateSet), via = originalsVia(st, lateSet, { courier: courier.trim(), ref: ref.trim() });
+    addEvent(s, now(), renderBi(msg("history.sendOriginals.1", { from: { org: a.org, role: true }, what: { text: what }, via: { text: via } }), { st, s }), nameOf(st, a));
+    for (const p of [...new Set([owed.to, s.importer, s.broker].filter((x): x is string => !!x && !!st.orgs[x] && x !== a.org))]) tell(st, "originals.sent", { s, to: p, by: a.org, what, via });
+    audit(st, a, wsOf(st, a.org), renderBi(msg("audit.sendOriginals.1", { id: { code: `${s.id}` }, via: { text: via } })));
+    return;
+  }
   const rec = { by: a.person, at: now(), ...(courier.trim() ? { courier: courier.trim() } : {}), ...(ref.trim() ? { ref: ref.trim() } : {}), what: { bills: owed.bills, certs: [...owed.certs] } };
   if (other) s.originalsSentBy = { ...(s.originalsSentBy ?? {}), [a.org]: rec };
   else s.originalsSent = rec;

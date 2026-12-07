@@ -78,7 +78,15 @@ export const originalsFor = (st: Pick<State, "docs"> & Partial<Pick<State, "bank
 /** Whether `org` still sends originals it holds: owed by it and not yet recorded sent (its link stays open for it, view.ts
  *  linkLive). */
 export const owesOriginals = (st: Pick<State, "docs"> & Partial<Pick<State, "bankSets">>, s: Shipment, org: string) =>
-  originalsFor(st, s, org)?.from === org && !originalsSentBy(s, org);
+  originalsFor(st, s, org)?.from === org && (!originalsSentBy(s, org) || lateCerts(st, s, org).length > 0);
+/** The original certificates `org` holds that its sending, and any later one, didn't carry: signed after the courier
+ * left, they go in a second sending, as practice does (the owner, OD-55). None before a first sending. */
+export function lateCerts(st: Pick<State, "docs"> & Partial<Pick<State, "bankSets">>, s: Shipment, org: string): DocType[] {
+  const sent = originalsSentBy(s, org), owed = originalsFor(st, s, org);
+  if (!sent?.what || !owed || owed.from !== org || owed.how === "bank") return [];
+  const had = new Set([...sent.what.certs, ...(sent.later ?? []).flatMap((x) => x.certs)]);
+  return owed.certs.filter((t) => !had.has(t));
+}
 /** Whether `org` recorded sending its originals. */
 export const originalsSentBy = (s: Shipment, org: string) => (s.suppliers?.includes(org) ? s.originalsSentBy?.[org] : s.originalsSent);
 /** What a recorded sending carried, as it was then: never a certificate signed since (a sending recorded before the

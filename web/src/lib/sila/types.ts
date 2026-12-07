@@ -139,6 +139,9 @@ export type KybAccount = { id: string; iban: string; bank?: string; letter: stri
 /** What a foreign supplier gives Sila to verify it: its registry extract (a document) and what it states, who signs, and the account if it chooses. */
 /** `auth`: the authority to sign it gave beside its extract (a board resolution or power of attorney), for a signer the
  * extract doesn't name (the owner, OD-78). */
+/** A sending of originals by courier or with the truck: who recorded it, when, the courier and its tracking number, what
+ * it carried; `later`, the original certificates signed after the courier left, in a second sending (OD-55). */
+export type OriginalsSending = { by: string; at: string; courier?: string; ref?: string; what?: OriginalsSet; later?: { by: string; at: string; courier?: string; ref?: string; certs: DocType[] }[] };
 export type KybGiven = { at: string; extract?: string; letter?: string; auth?: string; registryNo?: string; authority?: string; issued?: string; signatory?: string; title?: string; iban?: string; bank?: string };
 
 /**
@@ -990,7 +993,8 @@ export type Shipment = {
   originals?: Originals;
   /** the originals sent on paper by whoever holds them (the bill's full set, the certificates an agency takes as
    * originals): by courier with its tracking number, through the banks, or with the truck */
-  originalsSent?: { by: string; at: string; courier?: string; ref?: string; what?: OriginalsSet };
+  /** `later`: the original certificates signed after the courier left, sent in a second sending (OD-55) */
+  originalsSent?: OriginalsSending;
   /**
    * The importer asked its bank to finance the goods (types.ts FINANCING): the bank's decision, under its reference and
    * with the day the financing is repaid, recorded by the bank or by the importer from the bank's letter (`recordedBy`);
@@ -1003,7 +1007,7 @@ export type Shipment = {
    * advance, paid, so nothing waits for the proforma or the payment (bank.ts proformaPending, advancePending) */
   shippedAtOpening?: true;
   /** another supplier's original certificates, sent by it (types.ts Shipment.suppliers) */
-  originalsSentBy?: Record<string, { by: string; at: string; courier?: string; ref?: string; what?: OriginalsSet }>;
+  originalsSentBy?: Record<string, OriginalsSending>;
   /** a paper bill sent back for correction once its originals were out: the full set goes back from whoever holds it
    * (`from`) to the bill's sender (`to`), which has the carrier issue the corrected bill against it, so no earlier
    * original stays in circulation; `sent` records the courier */

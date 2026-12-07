@@ -1,3 +1,4 @@
+import { bankSetDocs } from "@core/bank";
 import { exemptWords } from "@core/checklist-words";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
@@ -69,6 +70,27 @@ describe("MOH Resolution 340/2025: a cosmetic is released on the documents of Ar
     file(id).docs.push(coa.id);
     put(id, "COA", { covers: { batches: ["L-24", "L-25"] }, supersedes: coa.id, version: 2 });
     expect(check(id, "analysis-batches")).toMatchObject({ state: "pass" });
+  });
+
+  it("a second batch's certificate sent on the row joins the first: both count, and both go to the bank (OD-57, M149)", () => {
+    const id = open({ codes: [LIPSTICK], country: "FR" });
+    const sup = { org: "ningbo", person: "p-chen" };
+    FORM.submitDocument(st, sup, id, file(id).checklist.find((i) => i.type === "INV")!.key, { name: "inv.pdf", size: 1000 }, "link", undefined, { number: "INV-1" });
+    put(id, "PL", { lines: [line(LIPSTICK, "L-24"), line(LIPSTICK, "L-25")] });
+    const row = () => file(id).checklist.find((i) => i.type === "COA")!;
+    FORM.submitDocument(st, sup, id, row().key, { name: "coa-24.pdf", size: 1000 }, "link", undefined, { number: "COA-24", covers: { batches: ["L-24"] } });
+    const first = row().doc!;
+    expect(check(id, "analysis-batches")).toMatchObject({ state: "fail" });
+    FORM.submitDocument(st, sup, id, row().key, { name: "coa-25.pdf", size: 1000 }, "link", undefined, { number: "COA-25", covers: { batches: ["L-25"] } });
+    expect(row().doc).not.toBe(first);
+    expect(st.docs[row().doc!].supersedes).toBeUndefined();
+    expect(file(id).docs).toContain(first);
+    expect(check(id, "analysis-batches")).toMatchObject({ state: "pass" });
+    expect(bankSetDocs(st, file(id)).filter((d) => d.type === "COA").map((d) => d.number).sort()).toEqual(["COA-24", "COA-25"]);
+    // a corrected certificate for the same batch still stands in its place
+    FORM.submitDocument(st, sup, id, row().key, { name: "coa-25b.pdf", size: 1000 }, "link", undefined, { number: "COA-25B", covers: { batches: ["L-25"] } });
+    expect(st.docs[row().doc!].number).toBe("COA-25B");
+    expect(bankSetDocs(st, file(id)).filter((d) => d.type === "COA").map((d) => d.number).sort()).toEqual(["COA-24", "COA-25B"]);
   });
 
   it("with no packing list, the batches the invoice gives are the ones the certificate of analysis is matched to (D176)", () => {
