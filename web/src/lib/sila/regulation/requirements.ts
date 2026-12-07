@@ -80,6 +80,10 @@ export type Requirement = {
   /** a prohibition on goods more than this many years past the year of manufacture the invoice gives (Line.year),
    * counted to the year the goods arrive: Sila decides it once the year is on the invoice */
   maxAge?: number;
+  /** a full ban: met, it holds the file outright (a file isn't opened on it, and the broker's approval waits while it is
+   * met), as the tariff's own prohibitions do (the owner, 5 December: "a full ban is a full ban"; 7 December: the
+   * boycott law, the UN's goods bans) */
+  full?: true;
 };
 
 const R = (id: string, body: BodyId, when: Trigger, kind: Requirement["kind"], what: Bi, stage: Requirement["stage"], citeTo: Cite[], basis: Requirement["basis"], x: Partial<Requirement> = {}): Requirement =>
@@ -135,8 +139,11 @@ export const REQUIREMENTS: Requirement[] = [
   R("unsc-somali-charcoal", "kgac", { all: [{ hs: ["4402"] }, { any: [{ country: ["SO"] }, { shippedFrom: ["SO"] }] }] }, "prohibition",
     b("Charcoal from Somalia may not be imported, whether or not it originated there: every UN Member State prevents its direct or indirect import", "لا يجوز استيراد الفحم من الصومال، سواء كان منشؤه الصومال أم لا: تمنع جميع الدول الأعضاء في الأمم المتحدة استيراده بصورة مباشرة أو غير مباشرة"),
     "before-import", [...cite("unsc-2036-2012", "22"), ...cite("unsc-2776-2025", "14")], "text"),
-  R("boycott", "kgac", { country: ["IL"] }, "prohibition", b("Goods of Israeli origin may not be imported into Kuwait", "لا يجوز استيراد بضائع منشؤها إسرائيل إلى الكويت"), "before-import", cite("kw-law-21-1964"), "secondary",
-    { unmet: { what: b("Not admitted", "لا تُقبل"), cite: cite("kw-law-21-1964") } }),
+  // the boycott law: goods made in Israel, goods shipped from there whatever their origin (Art. 2: "re-shipped from
+  // Israel"), and dealings with anyone resident there (Art. 1), each a full ban (the owner, 7 December; audit LW-01)
+  R("boycott", "kgac", { any: [{ country: ["IL"] }, { shippedFrom: ["IL"] }, { party: ["IL"] }] }, "prohibition",
+    b("Goods made in Israel, goods shipped from Israel, and goods bought from anyone resident there may not be imported into Kuwait", "لا يجوز استيراد البضائع المصنوعة في إسرائيل أو المشحونة منها أو المشتراة من أي مقيم فيها إلى الكويت"),
+    "before-import", cite("kw-law-21-1964", "1", "2"), "secondary", { full: true, unmet: { what: b("Not admitted", "لا تُقبل"), cite: cite("kw-law-21-1964", "1", "2") } }),
   R("free-zone", "kgac", { origin: "gcc" }, "origin", b("Goods taken out of a free zone are treated as foreign goods, even when made there", "تعامل البضائع الخارجة من المناطق الحرة معاملة البضائع الأجنبية، ولو صنعت فيها"), "with-documents", ccl("85", "88"), "text"),
 
   // ---------------------------------------------------------------- imported food (PAFN, KGAC agency 2)

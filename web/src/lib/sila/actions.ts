@@ -6,7 +6,7 @@ import { CONTACT, HOME, isHome } from "./home";
 import { latinDigits, paperNumber } from "./paper-number";
 import { type Bi, listBi, lowerFirst, arFem, arFor, noStop, side, termsIn, upperFirst, listIn } from "../i18n";
 import { issuesOriginals, CONSIGNMENT_NOTES, customsAt, itemsNamed, ruleName, nthOf, openingPlace, termsWords, originGroup, postTakes, isBill, billRow, transportRow, transportRowType, transportDocType, LADING_DOCS, CARRIAGE_TYPES, againName, AGENT_NAME, BILL_KINDS, WAYBILLS, COUNTRY, DOC, DOC_GROUPS, billOn, docAs, docNamed, docOn, FROM_ABROAD, hasAgent, incotermOf, PAPER_TYPES, papersFor, PAYMENTS, POSTS, readField, RULES, sellerCarries, TRANSPORT_ITEMS, paymentOf, givesSailing, billType } from "./catalog";
-import { addDays, addEvent, filedInCustoms, ONCE_KINDS, goodsLines, measureBody, agentAtOpening, agentIs, agentPartOf, agentRoleOf, arrivalCome, barredOrigin, blComplete, blDraft, buildChecklist, canonRule, codesAt, containerList, creditBank, creditDoc, datesInOrder, DAY, docOf, dueAt, exemptible, fileCodeAt, fileParties, forwarderAsks, goodsBySupplier, goodsCallFor, goodsOf, goodToAdd, handable, hasArrived, inParts, invoiceCurrency, isActionable, isAsk, isClosed, isDeclared, isDone, isOpen, isReleased, itemFor, linesAnswering, kybNeed, land, namedParties, nameItems, openedSinceAsked, orderOf, originalsHow, owedBy, owedFrom, ownerOf, packingKept, packingListOwed, paperOf, partDocs, partiesOf, partLabel, postNotice, priceDecision, readDocument, recarry, recheck, RELEASED_BY, reorigin, repack, repay, rerule, retariff, reterms, rowSender, ruleApplies, ruleDueAt, ruleNote, rulesAt, shipped, shippedInvoice, stage, standInLines, strangersOn, suppliersOf, uid, wanted } from "./engine";
+import { addDays, addEvent, filedInCustoms, ONCE_KINDS, goodsLines, measureBody, agentAtOpening, agentIs, agentPartOf, agentRoleOf, arrivalCome, banFacts, blComplete, blDraft, buildChecklist, canonRule, codesAt, containerList, creditBank, creditDoc, datesInOrder, DAY, docOf, dueAt, exemptible, fileCodeAt, fileParties, forwarderAsks, fullBanAt, fullBanWords, goodsBySupplier, goodsCallFor, goodsOf, goodToAdd, handable, hasArrived, inParts, invoiceCurrency, isActionable, isAsk, isClosed, isDeclared, isDone, isOpen, isReleased, itemFor, linesAnswering, kybNeed, land, namedParties, nameItems, openedSinceAsked, orderOf, originalsHow, owedBy, owedFrom, ownerOf, packingKept, packingListOwed, paperOf, partDocs, partiesOf, partyCountries, partLabel, postNotice, priceDecision, readDocument, recarry, recheck, RELEASED_BY, reorigin, repack, repay, rerule, retariff, reterms, rowSender, ruleApplies, ruleDueAt, ruleNote, rulesAt, shipped, shippedInvoice, stage, standInLines, strangersOn, suppliersOf, uid, wanted } from "./engine";
 import { barredBy, dotted, goodsName, type KwLine, linesUnder, nameFileGoods, tariffLines, tariffReady, keepRates } from "./tariff";
 import { filesUnder } from "./regulation/impact";
 import { type CircularReading, proposes, readCircular } from "./regulation/circular";
@@ -17,7 +17,7 @@ import { entryProblem } from "./entry-rules";
 import { clock, deskActs, deskOpen, digest, eblOn, fabricating, fileRef, helpOn, newToken, nowIso, partialState } from "./env";
 import { agencyOf, permitsFirst } from "./process";
 import { agencyDue, agencyScope, itemOnSila, agencyWhen, bodyOf, bookingKind, finalFor, forAgency, isRefusal, lawRequires, measuresFor, measureText, outcomeName, outcomesOf, pathName } from "./agency";
-import { citeText, AGENCY_BODIES, authority, BODY, type BodyId, bodyShort, DESKS } from "./law";
+import { AGENCY_BODIES, authority, BODY, type BodyId, bodyShort, DESKS } from "./law";
 import { closerMatch, kybByHand, KYB_KEYS, kybKeysOf, KYB_NAME, plainAccount, SANCTION_LIST, UNCHECKED, usListsOf, usListsOnly, verifiedAccounts } from "./kyb";
 import { accountOf, accountProblem, checked as ddChecked, DD_NAME, findingKey } from "./diligence";
 import { govNeeds, isGov, OPERATOR } from "./gov";
@@ -373,8 +373,9 @@ export function addInvoice(st: State, a: Actor, shipId: string, from?: string | 
   // importer states; checked before anything changes on the file)
   const home = (typeof from === "string" ? st.orgs[from]?.country : from?.country) || s.origin.country;
   need(!codes?.length || !!origin || originGroup(home) === "other", "origin_needed", "Say where its goods are made: a GCC or Arab origin is a duty-free claim", "اذكروا أين تُصنع بضاعته: فالمنشأ الخليجي أو العربي مطالبة بالإعفاء من الرسوم");
-  const barredOther = origin ? barredOrigin(origin) : undefined;
-  needSaid(!barredOther, "prohibited", msg("engine.originCheck.1", { what: { text: barredOther?.what ?? b("", "") }, cite: { text: barredOther ? citeText(barredOther.cite) : b("", "") } }));
+  // (nor goods the law bars outright, where they are made or who sells them: audit LW-01)
+  const barredOther = other ? fullBanAt((codes ?? []).map((hs) => ({ hs, origin: origin || home })), { ...banFacts(st, s), origin: origin || home, parties: partyCountries(st, [s.exporter, ...(s.suppliers ?? []), sup]) }) : undefined;
+  needSaid(!barredOther, "prohibited", barredOther ? fullBanWords(barredOther) : msg("engine.originCheck.1", { what: { text: b("", "") }, cite: { text: b("", "") } }));
   need(!other || (sup && sup !== s.exporter && !partiesOf({ ...s, suppliers: [] }).includes(sup)), "not_a_supplier", "Pick the supplier from your list, or invite it by its e-mail", "اختاروا المورد من قائمتكم، أو ادعوه ببريده الإلكتروني");
   const first = (type: DocType) => s.checklist.find((i) => i.type === type && !i.part && !i.question);
   // (the first invoice's packing list, or, where that invoice stood for it, Customs Instruction 43/2024, the rule's: the
@@ -1105,14 +1106,14 @@ export function createShipment(st: State, a: Actor, d: NewShipment): string {
   const madeIn = (o: { exporter: string; origin?: string }) => o.origin || st.orgs[o.exporter]?.country || d.country;
   need(others.every((o) => !!o.origin || originGroup(st.orgs[o.exporter]?.country ?? "") === "other"), "origin_needed",
     "Say where each other supplier's goods are made: a GCC or Arab origin is a duty-free claim", "اذكروا أين تُصنع بضاعة كل مورد آخر: فالمنشأ الخليجي أو العربي مطالبة بالإعفاء من الرسوم");
-  const barredOther = others.map((o) => barredOrigin(madeIn(o))).find(Boolean);
-  needSaid(!barredOther, "prohibited", msg("engine.originCheck.1", { what: { text: barredOther?.what ?? b("", "") }, cite: { text: barredOther ? citeText(barredOther.cite) : b("", "") } }));
   const kw = tariffLines(d.lines ?? [...(d.codes ?? []), ...others.flatMap((o) => o.codes)].map((hs) => ({ hs })));
   need(!!kw || !tariffReady(), "goods_from_tariff", "Pick the goods from Kuwait's customs tariff, line by line", "اختاروا البضاعة من التعرفة الجمركية الكويتية، بنداً بنداً");
   notProhibited(kw);
-  // nor goods of an origin the law bars outright (the boycott law): the importer states the origin as it opens the file
-  const barred = barredOrigin(d.country);
-  needSaid(!barred, "prohibited", msg("engine.originCheck.1", { what: { text: barred?.what ?? b("", "") }, cite: { text: barred ? citeText(barred.cite) : b("", "") } }));
+  // nor goods the law bars outright (the boycott law, the UN's goods bans): where they are made, where they are shipped
+  // from, who sells them, as the importer states them opening the file (audit LW-01)
+  const barred = fullBanAt([...(d.lines ?? (d.codes ?? []).map((hs) => ({ hs }))), ...others.flatMap((o) => o.codes.map((hs) => ({ hs, origin: madeIn(o) })))],
+    { origin: d.country, from: d.from ?? d.locode?.slice(0, 2) ?? d.country, parties: partyCountries(st, [d.exporter, ...others.map((o) => o.exporter)]) });
+  needSaid(!barred, "prohibited", barred ? fullBanWords(barred) : msg("engine.originCheck.1", { what: { text: b("", "") }, cite: { text: b("", "") } }));
   const goods = kw ? goodsName(kw) : d.goods ?? { en: "", ar: "" };
   // where the goods leave from is a place of UN/LOCODE's, in the country they leave
   const at = d.locode ? placeOf(d.locode) : undefined;
@@ -1297,6 +1298,9 @@ export function nameSupplier(st: State, a: Actor, shipId: string, pick: string |
   const id = typeof pick === "string" ? (nameable(st, pick, "exporter") ? pick : undefined)
     : pick.name.trim() && pick.email.includes("@") && pick.country ? inviteOrg(st, a, pick.name.trim(), pick.country, pick.email.trim()) : undefined;
   need(id && id !== a.org, "not_a_supplier", "Pick the supplier from your list, or invite it by its e-mail", "اختاروا المورد من قائمتكم، أو ادعوه ببريده الإلكتروني");
+  // (a supplier the law bars dealing with: audit LW-01)
+  const barred = fullBanAt(s.lines, { ...banFacts(st, s), parties: partyCountries(st, [id, ...(s.suppliers ?? [])]) });
+  needSaid(!barred, "prohibited", barred ? fullBanWords(barred) : msg("engine.originCheck.1", { what: { text: b("", "") }, cite: { text: b("", "") } }));
   // what the supplier sends (and, with no forwarder, the transport document) is now its own
   swapParty(st, s, "", id);
   s.exporter = id;
@@ -3472,9 +3476,13 @@ export function correctDetails(st: State, a: Actor, shipId: string, c: Correctio
     "Pick a letter of credit on one of your files to this supplier that allows partial shipments and hasn't expired, while this file's own isn't in",
     "اختاروا اعتماداً مستندياً على أحد ملفاتكم لهذا المورد يجيز الشحن الجزئي ولم تنتهِ صلاحيته، ما دام اعتماد هذا الملف لم يصل");
   // the country of origin: one of the world's, and not one the law bars
-  const barred = c.origin ? barredOrigin(c.origin) : undefined;
   need(!c.origin || !!COUNTRY[c.origin], "not_a_country", "Pick the country of origin from the list", "اختاروا بلد المنشأ من القائمة");
-  needSaid(!barred, "prohibited", msg("engine.originCheck.1", { what: { text: barred?.what ?? b("", "") }, cite: { text: barred ? citeText(barred.cite) : b("", "") } }));
+  // (the file as it would be: its goods, their origin, its supplier; one the law bars outright isn't made: audit LW-01)
+  // (the first supplier's lines take the new origin; another supplier's keep their own)
+  const anew = (l: { hs: string; origin?: string }) => ({ hs: l.hs, origin: c.origin && (!l.origin || l.origin === s.origin.country) ? c.origin : l.origin });
+  const barred = c.origin || c.codes || c.exporter ? fullBanAt(c.codes ? c.codes.map((hs) => anew({ hs })) : s.lines.map(anew),
+    { ...banFacts(st, s), ...(c.origin ? { origin: c.origin, originGroup: originGroup(c.origin) } : {}), ...(c.exporter ? { parties: partyCountries(st, [c.exporter, ...(s.suppliers ?? [])]) } : {}) }) : undefined;
+  needSaid(!barred, "prohibited", barred ? fullBanWords(barred) : msg("engine.originCheck.1", { what: { text: b("", "") }, cite: { text: b("", "") } }));
   need(!c.awaiting || (!s.broker && !c.broker && st.mandates.some((m) => m.importer === s.importer && m.broker === c.awaiting && (m.state === "requested" || (m.state === "pending" && !st.orgs[c.awaiting!]?.member)))), "not_invited",
     "A file waits only for a brokerage you invited or asked, while it has no broker", "لا ينتظر الملف إلا مكتب تخليص دعوته أو طلبته، ما دام بلا مخلّص");
   // the order the supplier accepted changes only as it agrees (the goods ordered, the delivery terms, the payment, the

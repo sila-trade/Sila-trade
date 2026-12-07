@@ -78,3 +78,38 @@ describe("full bans block, the rest flags", () => {
       expect([key, plainError({ key, state: "fail", docs: ["x"] } as unknown as Check)]).toEqual([key, false]);
   });
 });
+
+// The boycott law reaches goods shipped from Israel and suppliers registered there, not only goods made there (Law
+// 21/1964, Arts. 1 and 2; the owner, 7 December: a full ban; audit LW-01, its proof test moved here).
+describe("the boycott law: made in, shipped from, or bought from Israel", () => {
+  beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); });
+  beforeEach(() => { resetEnv(); installServerEnv(); setEnv({ fabricate: false, now: () => Date.parse(NOW) }); st = seed(NOW); });
+  const opening = (x: Record<string, unknown>) => {
+    try { return COMMANDS.createShipment(st, imp, { mode: "sea", country: "CN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "CFR Shuwaikh", codes: ["520821000000"], payment: "open", billKind: "swb", share: false, ...x } as never) as string; }
+    catch (e) { return `refused:${(e as { code?: string }).code}`; }
+  };
+  const refused = (f: () => unknown) => { try { f(); return "done"; } catch (e) { return (e as { code?: string }).code; } };
+
+  it("refuses goods made in Israel", () => expect(opening({ country: "IL" })).toBe("refused:prohibited"));
+  it("refuses goods of another origin loaded at Haifa", () => expect(opening({ country: "CN", from: "IL", locode: "ILHFA" })).toBe("refused:prohibited"));
+  it("refuses goods bought from a supplier registered in Israel", () => {
+    const il = COMMANDS.inviteOrg(st, imp, "Haifa Trading", "IL", "sales@example.com");
+    expect(opening({ country: "CN", exporter: il })).toBe("refused:prohibited");
+  });
+  it("opens the same goods from China, shipped from China, bought from a Chinese supplier", () => expect(opening({})).toMatch(/^SF-/));
+  it("refuses a correction to Israeli origin, or to a supplier there, and leaves the file as it was", () => {
+    const id = opening({});
+    expect(refused(() => COMMANDS.correctDetails(st, imp, id, { origin: "IL" } as never))).toBe("prohibited");
+    const il = COMMANDS.inviteOrg(st, imp, "Haifa Trading", "IL", "sales@example.com");
+    expect(refused(() => COMMANDS.correctDetails(st, imp, id, { exporter: il } as never))).toBe("prohibited");
+    const s = st.shipments.find((x) => x.id === id)!;
+    expect([s.origin.country, s.exporter]).toEqual(["CN", "ningbo"]);
+  });
+  it("holds the file with a ban when a document states an Israeli origin, which holds the broker's approval", () => {
+    const id = opening({});
+    const s = st.shipments.find((x) => x.id === id)!;
+    s.lines = s.lines.map((l) => ({ ...l, origin: "IL" }));
+    const c = runChecks(st, s).find((x) => x.key === "origin")!;
+    expect([c.state, c.ban]).toEqual(["fail", true]);
+  });
+});

@@ -24,6 +24,9 @@ export type Trigger =
   /** the country the goods are shipped from (loaded in) is one of these: the file's "shipped from", else their origin. A
    * measure on goods "whether or not they originated there" (the UN's on Somali charcoal, audit EAA-04) */
   | { shippedFrom: string[] }
+  /** a party the goods are bought from (the supplier, any other supplier on the file) is registered in one of these
+   * countries: the boycott law's dealings with persons resident in Israel (Law 21/1964, Art. 1; audit LW-01) */
+  | { party: string[] }
   /** the instrument is in force, on the day the goods arrive (today while that isn't known), from this Kuwait day (YYYY-MM-DD) */
   | { from: string }
   | { mode: Mode[] }
@@ -38,7 +41,8 @@ export type Trigger =
 export type TariffLine = { code: string; agencies: number[]; prohibited?: number[]; decree?: string; origin?: string; originGroup?: "gcc" | "arab" | "other" };
 /** The file as a trigger reads it: each fact undefined while the file doesn't say it; `on`, the Kuwait day the goods
  * arrive, or today's. */
-export type FileFacts = { originGroup?: "gcc" | "arab" | "other"; origin?: string; from?: string; mode?: Mode; firstImport?: boolean; on?: string };
+/** `parties`: the countries the file's suppliers are registered in. */
+export type FileFacts = { originGroup?: "gcc" | "arab" | "other"; origin?: string; from?: string; parties?: string[]; mode?: Mode; firstImport?: boolean; on?: string };
 
 /**
  * Whether a trigger holds for one line of a file: true, false, or undefined while what it reads isn't known (no tariff
@@ -58,6 +62,7 @@ export function meets(t: Trigger, line: TariffLine | undefined, file: FileFacts)
   }
   if ("country" in t) { const c = line?.origin ?? file.origin; return c ? t.country.includes(c) : undefined; }
   if ("shippedFrom" in t) return file.from ? t.shippedFrom.includes(file.from) : undefined;
+  if ("party" in t) return file.parties ? file.parties.some((c) => t.party.includes(c)) : undefined;
   if ("from" in t) return file.on ? file.on >= t.from : undefined;
   if ("mode" in t) return file.mode ? t.mode.includes(file.mode) : undefined;
   if ("firstImport" in t) return file.firstImport;

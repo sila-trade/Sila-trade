@@ -1,7 +1,7 @@
 import { type Bi, lowerFirst } from "../i18n";
 import { COUNTRY, docOn, GCC, originGroup, PAYMENTS, POSTS, transportRowType } from "./catalog";
 import { creditsToDraw } from "./policy";
-import { agentAtOpening, agentRoleOf, barredOrigin, buildChecklist, forwarderAsks, goodsOf, packingKept, partnersOf, ruleApplies, rulesAt, standInLines, supplierChoices, issuerOf, UNNAMED_AGENT } from "./engine";
+import { agentAtOpening, agentRoleOf, buildChecklist, fullBanAt, forwarderAsks, goodsOf, packingKept, partnersOf, ruleApplies, rulesAt, standInLines, supplierChoices, issuerOf, UNNAMED_AGENT } from "./engine";
 import { buyerCarries } from "./incoterms";
 import { incotermChoices } from "./incoterm-words";
 import { goodsName, tariffLines } from "./tariff";
@@ -150,8 +150,10 @@ export function wizardModel(st: State, importer: string, f: WizardForm, supQuery
   const asksMarket = asksFrom && !!leaves && leaves !== country && GCC.includes(leaves) && !GCC.includes(country) && !zone;
   const market = asksMarket ? f.market : undefined;
   const fromZone = asksFrom && !!leaves && leaves !== country && GCC.includes(leaves) && !GCC.includes(country) && (!!zone || market === "fz");
-  // goods of an origin the law bars outright open no file either (the boycott law)
-  const barred = barredOrigin(country);
+  // goods the law bars outright open no file either: where they are made, where they are shipped from, who sells them
+  // (the boycott law, the UN's goods bans: audit LW-01)
+  const barred = fullBanAt([...f.codes.map((hs) => ({ hs })), ...others.flatMap((o) => o.codes.map((hs) => ({ hs, origin: o.origin || otherHome(o) })))],
+    { ...(country ? { origin: country } : {}), ...(leaves || country ? { from: leaves || country } : {}), parties: [supplierCountry, ...others.map(otherHome)].filter(Boolean) });
   const mode = f.mode || undefined;
   const posts = Object.entries(POSTS).filter(([, p]) => p.mode === mode);
   // a mode with one customs post arrives there; by sea the importer says which port

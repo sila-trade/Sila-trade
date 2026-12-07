@@ -1490,7 +1490,8 @@ function lawBars(st: Pick<State, "docs" | "orgs"> & Partial<Pick<State, "measure
   const facts = factsOf(s);
   const out: Check[] = [], conditions: Requirement[] = [];
   for (const r of REQUIREMENTS) {
-    if (r.kind !== "prohibition" || !readsLines(r.when) || "prohibited" in r.when) continue;
+    // (a full ban is the origin check's: engine.ts originCheck)
+    if (r.kind !== "prohibition" || r.full || !readsLines(r.when) || "prohibited" in r.when) continue;
     const hit = linesMeeting(r.when, kw, facts);
     if (!hit.length) continue;
     const max = r.maxAge;
@@ -2615,10 +2616,26 @@ export const leavesFrom = (s: Shipment): Bi => s.origin.place ?? land(s.origin.f
 /** A country inside a sentence: "the United Arab Emirates", "Spain". */
 export const landInMsg = (cc: string) => msg("word.landIn", { land: { text: land(cc) }, the: { key: ["AE", "GB", "US"].includes(cc) ? "yes" : "no" } });
 export const landIn = (cc: string): Bi => fragment(landInMsg(cc));
-/** The origins the law bars outright: the requirements that prohibit goods of named countries (the boycott law). */
-const BARRED_ORIGINS = REQUIREMENTS.filter((r) => r.kind === "prohibition" && "country" in r.when).map((r) => ({ r, countries: (r.when as { country: string[] }).country }));
+/** The full bans (regulation/requirements.ts, `full`): the boycott law, the UN's goods bans. */
+const FULL_BANS = REQUIREMENTS.filter((r) => r.kind === "prohibition" && r.full);
+/**
+ * The full ban goods meet, if one does: on their lines (each with its own origin where it has one, else the file's),
+ * where they are made, where they are shipped from, and who they are bought from. A ban on codes waits for the lines;
+ * one on where the goods come from or who sells them doesn't (audit LW-01, LW-02).
+ */
+export function fullBanAt(lines: { hs: string; origin?: string }[], facts: FileFacts): Requirement | undefined {
+  const kw = lines.map((l) => kwFrom(lineOf(l.hs), l.origin || facts.origin)).filter((l): l is KwLine => !!l);
+  return FULL_BANS.find((r) => fileMeets(r.when, kw.length ? kw : undefined, facts) === true);
+}
 /** The law barring goods of this origin outright (the boycott law), if it does. */
-export const barredOrigin = (cc?: string) => (cc ? BARRED_ORIGINS.find((x) => x.countries.includes(cc))?.r : undefined);
+export const barredOrigin = (cc?: string) => (cc ? fullBanAt([], { origin: cc }) : undefined);
+/** The countries a file's suppliers are registered in, as the full bans read them. */
+export const partyCountries = (st: Pick<State, "orgs">, orgs: (string | undefined)[]) =>
+  [...new Set(orgs.map((o) => (o ? st.orgs[o]?.country : undefined)).filter((c): c is string => !!c))];
+/** What the full bans read on a file: its facts, and the countries its suppliers are registered in. */
+export const banFacts = (st: Pick<State, "orgs">, s: Shipment): FileFacts => ({ ...factsOf(s), parties: partyCountries(st, [s.exporter, ...(s.suppliers ?? [])]) });
+/** The words a full ban is refused with: what the law bars, and where. */
+export const fullBanWords = (r: Requirement) => msg("engine.originCheck.1", { what: { text: r.what }, cite: { text: citeText(r.cite) } });
 /** A list of names in one sentence: the shared list builder (i18n.ts listBi). */
 export const joinBi = (xs: Bi[]): Bi => listBi(xs);
 
@@ -2848,10 +2865,14 @@ function originCheck(st: Pick<State, "docs" | "orgs">, s: Shipment, inv?: Doc): 
   const label = coo || owed ? b("Origin agrees and is certified", "المنشأ متطابق وموثّق بشهادة") : b("Origin agrees", "المنشأ متطابق");
   const file = originFile(s, inv);
   const origins = new Set([...file, ...(inv?.lines ?? []), ...(coo?.lines ?? [])].map((l) => l.origin));
-  const barred = BARRED_ORIGINS.find((x) => x.countries.some((c) => origins.has(c)));
+  // (a full ban on the goods, where they are made or shipped from, or who sells them: the file's lines and the
+  // documents', each origin they state)
+  const facts = banFacts(st, s);
+  const barred = fullBanAt([...s.lines, ...(inv?.lines ?? []), ...(coo?.lines ?? [])].filter((l) => !!l.hs).map((l) => ({ hs: l.hs, origin: l.origin })), facts)
+    ?? [...origins].filter((c): c is string => !!c).map((c) => fullBanAt([], { ...facts, origin: c })).find(Boolean);
   if (barred) return { key: "origin", label, state: "fail", docs: [], ban: true,
-    detail: fragment(msg("engine.originCheck.1", { what: { text: barred.r.what }, cite: { text: citeText(barred.r.cite) } })),
-    bars: b("Only a document that states the origin wrongly, corrected by the supplier, lifts it.", "لا يرفعه إلا تصحيح المورد لمستند يذكر المنشأ خطأً.") };
+    detail: fragment(fullBanWords(barred)),
+    bars: b("Only a document that states the origin, the place of loading or the supplier wrongly, corrected by its sender, lifts it.", "لا يرفعه إلا تصحيح مرسل المستند لمستند يذكر المنشأ أو مكان الشحن أو المورد خطأً.") };
   if (!inv || owed) return { key: "origin", label, state: "pending", docs: [],
     detail: originWaitWords(s, !inv, owed) };
   const diffs = originDiffs(file, inv, coo);
