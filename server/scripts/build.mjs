@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 // The production bundle: the server and its scripts with the shared rules compiled in, dependencies left to
-// node_modules, the migrations and Kuwait's tariff beside it.
+// node_modules, the migrations, Kuwait's tariff and the PDFs' fonts beside it.
 const here = path.dirname(new URL(import.meta.url).pathname);
 const root = path.resolve(here, "..");
 const core = path.resolve(root, "../web/src/lib/sila");
@@ -18,5 +18,7 @@ await build({
 });
 fs.mkdirSync(path.join(root, "dist/data"), { recursive: true });
 fs.copyFileSync(path.resolve(root, "../web/public/data/kw-tariff.json"), path.join(root, "dist/data/kw-tariff.json"));
+// the type Sila's PDFs are set in (pdf/text.ts)
+fs.cpSync(path.join(root, "assets/fonts"), path.join(root, "dist/fonts"), { recursive: true });
 // UN/LOCODE, for the places goods leave from
 fs.cpSync(path.resolve(root, "../web/public/data/locode"), path.join(root, "dist/data/locode"), { recursive: true });

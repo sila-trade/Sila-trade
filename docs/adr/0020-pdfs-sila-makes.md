@@ -44,7 +44,13 @@ them.
   which change the signing step only.
 - The demo keeps printing the page.
 
-**Costs.** Documents uploaded as TIFF or WebP appear as a details page, not as the image. The schedule is written in
-the standard PDF fonts, so names are in English. A set's PDF is kept for good once made: a later change to a document
+**Costs.** Documents uploaded as TIFF or WebP appear as a details page, not as the image. A set's PDF is kept for good once made: a later change to a document
 in it (a correction) makes a new document, and a new set carries it. For the same reason a PDF kept before the
 certificate was set stays unsealed.
+
+**Amended (6 December 2026, audit SCR-003, OD-65).** The standard PDF fonts are gone: Sila's own pages are set in
+Inter and IBM Plex Sans Arabic, embedded (Inter cut to the glyphs used; the Arabic face whole, as pdf-lib's cut loses
+the forms the shaping picks), with Arabic laid out by the Unicode Bidirectional Algorithm (`server/src/pdf/text.ts`).
+Each page says what it says in both languages: customs' copies (the filing package, the post's integrity brief) lead
+with Arabic, a bank's set with English. Arabic's short vowels are left out, as pdf-lib does not place marks on their
+letter; a script neither font carries (Chinese, say) still prints as "?".

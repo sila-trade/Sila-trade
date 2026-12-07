@@ -4,26 +4,30 @@ import { unpaidDo } from "@core/bank-words";
 import { COUNTRY, docNamed, POSTS } from "@core/catalog";
 import { docOf } from "@core/engine";
 import type { BankSet, Doc, Shipment, State } from "@core/types";
-import { A4, type Bytes, day, documentsPdf, type Fonts, fontsOf, M, MUTED, shortHash, stamp, startsAfter, writer } from "./kit";
+import { A4, both, type Bytes, day, documentsPdf, type Fonts, fontsOf, M, MUTED, shortHash, stamp, startsAfter, two, writer } from "./kit";
 import { finish, type Seal } from "./seal";
 
 // A bank document set as one PDF, made by Sila on the server: a schedule (the case, the parties, Sila's check against
 // the terms, the documents with their fingerprints, how to verify), then each document as the company that sent it
 // uploaded it. The browser's print of the same set redraws the documents from their fields; this carries the files
-// themselves, and is kept once with its fingerprint (`recordSetPdf`).
+// themselves, and is kept once with its fingerprint (`recordSetPdf`). In English and Arabic, English first: a bank's
+// copy, which may go abroad (OD-65).
+
+const t2 = (b: { en: string; ar: string }) => two(b, "en");
+const w2 = (en: string, ar: string) => both(en, ar, "en");
 
 /** The seller's collection instruction, as it gave it on the file (URC 522, Art. 4(b)). */
 function collectionRows(s: Shipment): [string, string][] {
   const t = s.collectionTerms;
   if (s.payment !== "cad" || !t) return [];
   // (as the seller chose it on its link, in the words its screens give it)
-  const unpaid = unpaidDo(t.onUnpaid).en;
+  const tenor = t.tenor ? tenorText(t.tenor) : { en: "the tenor stated", ar: "بالأجل المذكور" };
   return [
-    ["Release of documents", s.collection === "da" ? `Against acceptance (D/A) of a draft at ${t.tenor ? tenorText(t.tenor).en : "the tenor stated"}` : "Against payment (D/P)"],
-    ["Charges", t.charges === "drawee" ? "For the drawee's account" : "For the drawer's account"],
-    ["Protest", t.protest ? `Protest for non-${s.collection === "da" ? "acceptance or non-payment" : "payment"}` : "No protest"],
-    ["If unpaid", unpaid],
-    ["Proceeds to", `${t.remitting ? `${t.remitting}, ` : ""}account ${t.account}`],
+    [w2("Release of documents", "تسليم المستندات"), s.collection === "da" ? w2(`Against acceptance (D/A) of a draft at ${tenor.en}`, `مقابل قبول (D/A) كمبيالة ${tenor.ar}`) : w2("Against payment (D/P)", "مقابل الدفع (D/P)")],
+    [w2("Charges", "الرسوم والمصاريف"), t.charges === "drawee" ? w2("For the drawee's account", "على حساب المسحوب عليه") : w2("For the drawer's account", "على حساب الساحب")],
+    [w2("Protest", "الاحتجاج"), t.protest ? (s.collection === "da" ? w2("Protest for non-acceptance or non-payment", "الاحتجاج لعدم القبول أو عدم الدفع") : w2("Protest for non-payment", "الاحتجاج لعدم الدفع")) : w2("No protest", "دون احتجاج")],
+    [w2("If unpaid", "عند عدم السداد"), t2(unpaidDo(t.onUnpaid))],
+    [w2("Proceeds to", "الحصيلة إلى"), w2(`${t.remitting ? `${t.remitting}, ` : ""}account ${t.account}`, `${t.remitting ? `${t.remitting}، ` : ""}الحساب ${t.account}`)],
   ];
 }
 
@@ -32,44 +36,49 @@ function schedule(pdf: PDFDocument, f: Fonts, st: State, s: Shipment, set: BankS
   const w = writer(pdf, f);
   const k = creditOf(st, s), lc = s.payment === "lc";
   const org = (id?: string) => st.orgs[id ?? ""];
-  const short = (id?: string) => org(id)?.short.en ?? "-";
+  const short = (id?: string) => (org(id) ? t2(org(id)!.short) : "-");
+  const named = (id?: string) => { const o = org(id); return o ? t2({ en: `${o.name.en}${o.city?.en ? `, ${o.city.en}` : ""}`, ar: `${o.name.ar}${o.city?.ar ? `، ${o.city.ar}` : ""}` }) : "-"; };
   const inv = docs.find((d) => d.type === "INV") ?? docOf(st, s, "INV");
   const amount = k?.amount ?? inv?.total;
   const transport = setTransport(docs);
 
   w.text("Sila", { size: 11, font: f.b, color: MUTED });
-  w.text(lc ? "Documents presented under a letter of credit" : "Documents for collection", { size: 17, font: f.b, gap: 2 });
+  w.text(lc ? w2("Documents presented under a letter of credit", "مستندات مقدّمة بموجب اعتماد مستندي") : w2("Documents for collection", "مستندات للتحصيل"), { size: 17, font: f.b, gap: 2 });
   w.text(set.id, { size: 10, font: f.m, color: MUTED, gap: 4 });
   w.rule();
   const facts: [string, string][] = [
-    [lc ? "Letter of credit" : "Collection reference", k?.ref ?? set.ref ?? "-"],
-    ...(k?.bank ? [["Issuing bank", k.bank.en]] as [string, string][] : []),
+    [lc ? w2("Letter of credit", "الاعتماد المستندي") : w2("Collection reference", "مرجع التحصيل"), k?.ref ?? set.ref ?? "-"],
+    ...(k?.bank ? [[w2("Issuing bank", "البنك المصدر"), t2(k.bank)]] as [string, string][] : []),
     // the bank on the file it was presented to (the issuing bank, the collecting bank), and its own bank it went through
-    ["Presented to", (() => { const to = org(set.to)?.name.en ?? set.bank, via = set.through ?? org(set.via)?.name.en; return to ? `${to}${via && via !== to ? `, through ${via}` : ""}` : "-"; })()],
-    [lc ? "Applicant" : "Drawee", `${org(s.importer)?.name.en ?? "-"}${org(s.importer)?.city?.en ? `, ${org(s.importer)!.city.en}` : ""}`],
-    [lc ? "Beneficiary" : "Drawer", `${org(s.exporter)?.name.en ?? "-"}${org(s.exporter)?.city?.en ? `, ${org(s.exporter)!.city.en}` : ""}`],
-    ["Amount", amount ? `${creditCurrency(st, s)} ${amount.toLocaleString("en-GB", { maximumFractionDigits: 2 })}` : "-"],
-    ["Terms of sale", s.incoterm || "-"],
-    ...(k?.latestShipment ? [["Latest shipment", day(k.latestShipment)]] as [string, string][] : []),
-    ...(k?.expiry ? [["Expiry", day(k.expiry)]] as [string, string][] : []),
-    ["Goods", `${s.goods.en} · ${(COUNTRY[s.origin.country] ?? { en: s.origin.country }).en} to ${POSTS[s.post]?.name.en ?? s.post}`],
-    ["Shipment file", s.id],
+    [w2("Presented to", "يُقدَّم إلى"), (() => {
+      const to = org(set.to)?.name ?? (set.bank ? { en: set.bank, ar: set.bank } : undefined), via = set.through ? { en: set.through, ar: set.through } : org(set.via)?.name;
+      return to ? t2({ en: `${to.en}${via && via.en !== to.en ? `, through ${via.en}` : ""}`, ar: `${to.ar}${via && via.en !== to.en ? `، عن طريق ${via.ar}` : ""}` }) : "-";
+    })()],
+    [lc ? w2("Applicant", "طالب الاعتماد") : w2("Drawee", "المسحوب عليه"), named(s.importer)],
+    [lc ? w2("Beneficiary", "المستفيد") : w2("Drawer", "الساحب"), named(s.exporter)],
+    [w2("Amount", "المبلغ"), amount ? `${creditCurrency(st, s)} ${amount.toLocaleString("en-GB", { maximumFractionDigits: 2 })}` : "-"],
+    [w2("Terms of sale", "شروط البيع"), s.incoterm || "-"],
+    ...(k?.latestShipment ? [[w2("Latest shipment", "آخر موعد للشحن"), day(k.latestShipment)]] as [string, string][] : []),
+    ...(k?.expiry ? [[w2("Expiry", "تاريخ الانتهاء"), day(k.expiry)]] as [string, string][] : []),
+    [w2("Goods", "البضاعة"), (() => { const c = COUNTRY[s.origin.country] ?? { en: s.origin.country, ar: s.origin.country }, p = POSTS[s.post]?.name ?? { en: s.post, ar: s.post };
+      return t2({ en: `${s.goods.en} · ${c.en} to ${p.en}`, ar: `${s.goods.ar} · من ${c.ar} إلى ${p.ar}` }); })()],
+    [w2("Shipment file", "ملف الشحنة"), s.id],
     // a collection goes with the seller's instruction (URC 522, Art. 4): how the documents are released, the charges,
     // protest, what to do if unpaid, and where the proceeds go
     ...collectionRows(s),
-    ["Made by", `${st.people[set.by]?.name.en ?? "-"}, ${short(set.org)} · ${day(set.at)}`],
+    [w2("Made by", "أعدّها"), `${st.people[set.by] ? t2(st.people[set.by].name) : "-"}\n${short(set.org)}\n${day(set.at)}`],
   ];
   for (const [label, value] of facts) w.row([{ t: label, x: M, w: 130, color: MUTED }, { t: value, x: M + 140, w: A4.w - 2 * M - 140 }], 9.5);
 
   // Sila's own pre-check stays with the seller who made the set: the bank examines the documents themselves, and the
   // set it is presented carries them alone
   w.space(8);
-  w.text("Documents in this set", { size: 12, font: f.b, gap: 2 });
-  const cols = [{ h: "Page", x: M, w: 26 }, { h: "Document", x: M + 30, w: 104 }, { h: "Number", x: M + 138, w: 96 }, { h: "Dated", x: M + 238, w: 58 }, { h: "Issued by", x: M + 300, w: 84 }, { h: "Fingerprint (SHA-256)", x: M + 388, w: A4.w - 2 * M - 388 }];
+  w.text(w2("Documents in this set", "مستندات هذه المجموعة"), { size: 12, font: f.b, gap: 2 });
+  const cols = [{ h: w2("Page", "الصفحة"), x: M, w: 30 }, { h: w2("Document", "المستند"), x: M + 34, w: 100 }, { h: w2("Number", "الرقم"), x: M + 138, w: 96 }, { h: w2("Dated", "التاريخ"), x: M + 238, w: 58 }, { h: w2("Issued by", "الجهة المصدرة"), x: M + 300, w: 84 }, { h: w2("Fingerprint (SHA-256)", "البصمة (SHA-256)"), x: M + 388, w: A4.w - 2 * M - 388 }];
   w.row(cols.map((c) => ({ t: c.h, x: c.x, w: c.w, color: MUTED })), 8);
   docs.forEach((d, i) => w.row([
     { t: String(starts[i]), x: cols[0].x, w: cols[0].w },
-    { t: `${docNamed(s, d).en}${d.version > 1 ? ` v${d.version}` : ""}`, x: cols[1].x, w: cols[1].w },
+    { t: `${t2(docNamed(s, d))}${d.version > 1 ? ` v${d.version}` : ""}`, x: cols[1].x, w: cols[1].w },
     { t: d.number || "-", x: cols[2].x, w: cols[2].w, font: f.m },
     { t: day(d.date), x: cols[3].x, w: cols[3].w },
     { t: short(d.issuer), x: cols[4].x, w: cols[4].w },
@@ -77,7 +86,7 @@ function schedule(pdf: PDFDocument, f: Fonts, st: State, s: Shipment, set: BankS
   ], 8));
 
   w.rule(8);
-  w.text(setFooter(s, transport, set.id, `${publicUrl}/verify/`, true).en, { size: 7.5, color: MUTED });
+  w.text(t2(setFooter(s, transport, set.id, `${publicUrl}/verify/`, true)), { size: 7.5, color: MUTED });
   return w.pages();
 }
 
