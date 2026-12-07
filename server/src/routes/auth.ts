@@ -15,7 +15,7 @@ import { passwordProblem } from "../auth/passwords";
 import { invitationsFor, takeInvitation } from "../auth/invitations";
 import { linkOfToken, openJoinLinkOf } from "../auth/join";
 import { hit, LIMITS } from "../auth/ratelimit";
-import { COOKIE, csrfFor, endAllSessions, endSession, idleFor, readSession, type Session } from "../auth/sessions";
+import { sessionCookie, csrfFor, endAllSessions, endOtherSessions, endSession, idleFor, readSession, type Session } from "../auth/sessions";
 import { askDeletion, deleteAccount } from "../auth/account-deletion";
 import { claimSent, createAuthToken, peekAuthToken, revokeAuthTokens, useAuthToken } from "../auth/tokens";
 import { createApiKey, DAYS, listApiKeys, liveKeyCount, MAX_KEYS, revokeApiKey, type KeyRow } from "../auth/apikeys";
@@ -75,7 +75,7 @@ export function authRoutes(app: FastifyInstance, pool: Pool, config: Config, bus
     app.route({ method, url, handler: async (req, reply) => { try { return await handler(req, reply); } catch (e) { return sendError(reply, e); } } });
   /** The session for a write, with the CSRF header. */
   const sessionFor = async (req: FastifyRequest): Promise<Session> => {
-    const s = await readSession(pool, req.cookies[COOKIE]);
+    const s = await readSession(pool, req.cookies[sessionCookie()]);
     if (!s) throw new HttpError(401, "signed_out");
     // (compared in constant time, as the commands' CSRF is: audit SEC-A016)
     if (req.method !== "GET" && !safeEqual(String(req.headers["x-sila-csrf"] ?? ""), csrfFor(config.APP_SECRET, s.id))) throw new HttpError(403, "csrf");
@@ -173,7 +173,7 @@ export function authRoutes(app: FastifyInstance, pool: Pool, config: Config, bus
   // ---------------------------------------------------------------- signing in and out
 
   route("POST", "/api/auth/logout", async (req, reply) => {
-    const s = await readSession(pool, req.cookies[COOKIE]);
+    const s = await readSession(pool, req.cookies[sessionCookie()]);
     // (a session is ended only with its own CSRF header: another site can't sign a person out; audit SEC-A016)
     if (s && !safeEqual(String(req.headers["x-sila-csrf"] ?? ""), csrfFor(config.APP_SECRET, s.id))) throw new HttpError(403, "csrf");
     if (s) {
@@ -185,12 +185,19 @@ export function authRoutes(app: FastifyInstance, pool: Pool, config: Config, bus
         catch (e) { req.log.warn({ err: (e as Error).message }, "keycloak sign-out skipped"); }
       }
     }
-    reply.clearCookie(COOKIE, { path: "/" });
+    reply.clearCookie(sessionCookie(), { path: "/", secure: config.secure });
     return { ok: true };
   });
 
+  /** Sign out on every other device: the person's other sessions end, here and at Keycloak; this one stays (audit
+   * SEC-A024). How many ended. */
+  route("POST", "/api/auth/sessions/end-others", async (req) => {
+    const s = await sessionFor(req);
+    return { ended: await endOtherSessions(pool, s.userId, s.id) };
+  });
+
   route("GET", "/api/auth/me", async (req) => {
-    const s = await readSession(pool, req.cookies[COOKIE]);
+    const s = await readSession(pool, req.cookies[sessionCookie()]);
     // (asked quietly, by a page anyone may read: signed out is an answer, not an error in the browser's console; audit
     // OD-90, FIND-73)
     if (!s && (req.query as { quiet?: string } | undefined)?.quiet === "1") return { signedOut: true };
@@ -323,7 +330,7 @@ export function authRoutes(app: FastifyInstance, pool: Pool, config: Config, bus
     if (!t || t.user_id !== s.userId || t.data?.session !== s.id) throw new HttpError(410, "link_expired");
     if (!(await useAuthToken(pool, "delete-ready", b.token))) throw new HttpError(410, "link_expired");
     await deleteAccount(pool, config, s.userId, undefined, heard);
-    reply.clearCookie(COOKIE, { path: "/" });
+    reply.clearCookie(sessionCookie(), { path: "/", secure: config.secure });
     return { ok: true };
   });
 

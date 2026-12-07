@@ -5,7 +5,14 @@ import { hmac, randomToken, sha256hex } from "./crypto";
 // the seat in use, when it expires, and the Keycloak session it came from, checked to be alive there every few minutes
 // (docs/adr/0015).
 
-export const COOKIE = "sila_session";
+let cookie = "sila_session";
+/**
+ * The session cookie's name: `__Host-` where the site is on https, so the browser takes it only from this host, Secure,
+ * on path / and with no domain, and no other host under the same domain can set or replace it (ASVS V3.4.4; audit
+ * SEC-A024). Plain on a local http site, which a `__Host-` cookie can't be set on. The app sets it at start.
+ */
+export const sessionCookie = () => cookie;
+export const secureSessionCookie = (secure: boolean) => { cookie = secure ? "__Host-sila_session" : "sila_session"; };
 const HOURS = 3_600_000;
 
 export type Session = {
@@ -63,5 +70,14 @@ export const csrfFor = (secret: string, sessionId: string) => hmac(secret, "csrf
 export async function endSession(pool: Pool, id: string) { await pool.query("delete from sessions where id = $1", [id]); }
 export async function endAllSessions(pool: Pool, userId: string, except?: string) {
   await pool.query("delete from sessions where user_id = $1 and ($2::text is null or id <> $2)", [userId, except ?? null]);
+}
+/**
+ * Every other session of the person ends, here and at Keycloak (its single sign-on can't sign that browser straight back
+ * in); the one asking stays (audit SEC-A024). How many ended.
+ */
+export async function endOtherSessions(pool: Pool, userId: string, keep: string): Promise<number> {
+  const { rows } = await pool.query<{ kc_refresh: string | null }>("delete from sessions where user_id = $1 and id <> $2 returning kc_refresh", [userId, keep]);
+  if (idpEnd) for (const r of rows) if (r.kc_refresh) await idpEnd(r.kc_refresh).catch(() => undefined);
+  return rows.length;
 }
 export async function sweepSessions(pool: Pool) { await pool.query("delete from sessions where expires_at < now()"); }

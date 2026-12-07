@@ -161,3 +161,33 @@ describe("the request log", () => {
     expect(JSON.stringify(logReq({ method: "GET", url: "/api/auth/oidc/callback?code=abc&state=def" }))).not.toMatch(/abc|def/);
   });
 });
+
+describe("one's other sessions (audit SEC-A024)", () => {
+  it("signs out on every other device and keeps this one; each other browser is signed out", async () => {
+    const here = new Browser(), there = new Browser(), third = new Browser();
+    for (const b of [here, there, third]) expect((await b.login("fatima@gulfhorizon.com.kw")).ok).toBe(true);
+    await here.me();
+    const r = await here.call("POST", "/api/auth/sessions/end-others", {});
+    expect(r.statusCode, r.body).toBe(200);
+    expect(r.json().ended).toBeGreaterThanOrEqual(2);
+    expect((await here.call("GET", "/api/auth/me")).statusCode).toBe(200);
+    for (const b of [there, third]) expect((await b.call("GET", "/api/auth/me")).statusCode).toBe(401);
+    // asked again: nothing else to end
+    expect((await here.call("POST", "/api/auth/sessions/end-others", {})).json().ended).toBe(0);
+  });
+
+  it("is refused without the session's CSRF header", async () => {
+    const b = new Browser();
+    expect((await b.login("fatima@gulfhorizon.com.kw")).ok).toBe(true);
+    const r = await app.inject({ method: "POST", url: "/api/auth/sessions/end-others", payload: {}, headers: { cookie: b.cookie } });
+    expect(r.statusCode).toBe(403);
+  });
+
+  it("the cookie takes the __Host- prefix on an https site, and stays plain on a local http one", async () => {
+    const { secureSessionCookie, sessionCookie } = await import("../src/auth/sessions");
+    secureSessionCookie(true);
+    expect(sessionCookie()).toBe("__Host-sila_session");
+    secureSessionCookie(config.secure);
+    expect(sessionCookie()).toBe(config.secure ? "__Host-sila_session" : "sila_session");
+  });
+});

@@ -7,7 +7,7 @@ import { open, seal, sha256hex } from "../auth/crypto";
 import { kcCredentialList, kcCredentials, removeKcCredential, setKcEmail } from "../auth/kc-admin";
 import { checkIdToken, checkLogoutToken, endAtIdp, exchange, IdpUnavailable, idpOf, randomValue, signInUrl, signingKeyOf, wakeUrlOf } from "../auth/oidc";
 import { hit, LIMITS } from "../auth/ratelimit";
-import { COOKIE, createSession, endSession, idleFor, readSession } from "../auth/sessions";
+import { sessionCookie, createSession, endSession, idleFor, readSession } from "../auth/sessions";
 import { apiKeyAfterReauth, KEY_RETURN } from "../auth/apikeys";
 import { deletionAfterReauth } from "../auth/account-deletion";
 import { emailChangeAfterReauth } from "../auth/email-change";
@@ -92,7 +92,7 @@ export function oidcRoutes(app: FastifyInstance, pool: Pool, config: Config) {
   route("GET", "/api/auth/oidc/action", async (req, reply) => {
     on();
     const q = req.query as { do?: string; lang?: string; credential?: string };
-    const s = await readSession(pool, req.cookies[COOKIE]);
+    const s = await readSession(pool, req.cookies[sessionCookie()]);
     if (!s) return reply.redirect("/login/");
     const u = (await pool.query<{ email: string; username: string | null; kc_id: string | null }>("select email, username, kc_id from users where id = $1", [s.userId])).rows[0];
     let action = ACTIONS[q.do ?? ""];
@@ -117,7 +117,7 @@ export function oidcRoutes(app: FastifyInstance, pool: Pool, config: Config) {
   route("GET", "/api/auth/oidc/reauth", async (req, reply) => {
     on();
     const q = req.query as { t?: string; lang?: string; for?: string };
-    const s = await readSession(pool, req.cookies[COOKIE]);
+    const s = await readSession(pool, req.cookies[sessionCookie()]);
     if (!s) return reply.redirect("/login/");
     // a new address, a new API key or deleting the account (routes/auth.ts): the same step, then each its own way
     const forKey = q.for === "key", forDelete = q.for === "delete";
@@ -187,7 +187,7 @@ export function oidcRoutes(app: FastifyInstance, pool: Pool, config: Config) {
       if (q.kc_action_status === "success" && user && flow.user_id === user.id && isTold(flow.signature)) {
         const lang = (await pool.query<{ lang: string }>("select lang from users where id = $1", [user.id])).rows[0]?.lang === "ar" ? "ar" : "en";
         if (flow.signature === "password") {
-          const here = await readSession(pool, req.cookies[COOKIE]);
+          const here = await readSession(pool, req.cookies[sessionCookie()]);
           await pool.query("delete from sessions where user_id = $1 and id <> $2", [user.id, here?.id ?? ""]);
           await queueMail(pool, user.email, "passwordChanged", {}, lang);
         } else {
@@ -216,12 +216,12 @@ export function oidcRoutes(app: FastifyInstance, pool: Pool, config: Config) {
 
     // the authenticator code is each person's to turn on (the account page): Keycloak asks for it from everyone who has
     // one (realm-sila.json), and nobody is made to set one up
-    const old = await readSession(pool, req.cookies[COOKIE]);
+    const old = await readSession(pool, req.cookies[sessionCookie()]);
     if (old) await endSession(pool, old.id);
     const seat = seats.length === 1 ? seats[0].person.id : null;
     const s = await createSession(pool, user.id, { mfaDone: true, ip: req.ip, userAgent: req.headers["user-agent"], person: seat, strict });
     await pool.query("update sessions set kc_sid = $2, kc_refresh = $3, kc_checked_at = now() where id = $1", [s.id, claims.sid ?? null, tokens.refresh_token ? seal(config.APP_SECRET, "kc-refresh", tokens.refresh_token) : null]);
-    reply.setCookie(COOKIE, s.token, { httpOnly: true, secure: config.secure, sameSite: "lax", path: "/", maxAge: 12 * 3600 });
+    reply.setCookie(sessionCookie(), s.token, { httpOnly: true, secure: config.secure, sameSite: "lax", path: "/", maxAge: 12 * 3600 });
     // one company: straight into its workspace; more, or an invitation waiting to be taken: the chooser
     const waiting = (await invitationsFor(pool, user.email)).some((x) => seatOpens(x.org));
     const home = seats.length === 1 && !waiting ? `/${wsOfKind(seats[0].org.kind) === "admin" ? "admin" : wsOfKind(seats[0].org.kind)}/` : "/workspaces/";
@@ -245,7 +245,7 @@ export function oidcRoutes(app: FastifyInstance, pool: Pool, config: Config) {
   route("GET", "/api/sign/idp/start", async (req, reply) => {
     on();
     const q = req.query as { id?: string; lang?: string };
-    const s = await readSession(pool, req.cookies[COOKIE]);
+    const s = await readSession(pool, req.cookies[sessionCookie()]);
     if (!s) return reply.redirect("/api/sign/idp/done?error=signed_out");
     const sig = (await pool.query<{ id: string; digest: string; nonce: string; state: string; created_at: string }>(
       "select id, digest, nonce, state, created_at from signatures where id = $1 and user_id = $2 and session_id = $3", [q.id ?? "", s.userId, s.id])).rows[0];

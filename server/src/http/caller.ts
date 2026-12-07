@@ -13,7 +13,7 @@ import { readApiKey } from "../auth/apikeys";
 import { sha256hex, safeEqual } from "../auth/crypto";
 import { hit, LIMITS, within } from "../auth/ratelimit";
 import { ownSeat, sandboxOn, silaAdminSeat, silaSeatWith } from "../auth/sandbox";
-import { COOKIE, csrfFor, readSession, type Session } from "../auth/sessions";
+import { sessionCookie, csrfFor, readSession, type Session } from "../auth/sessions";
 import type { Config } from "../config";
 import { HttpError, type Caller } from "../core/execute";
 import type { Viewer } from "../core/projection";
@@ -70,7 +70,7 @@ export async function liveLink(pool: Pool, token: string) {
 }
 
 export async function sessionOf(pool: Pool, req: FastifyRequest): Promise<Session | null> {
-  return readSession(pool, req.cookies[COOKIE]);
+  return readSession(pool, req.cookies[sessionCookie()]);
 }
 
 /** The signed-in user with a seat chosen and the second factor given, or a link; else 401/403. */

@@ -5,7 +5,7 @@ import type { Org, Person } from "@core/types";
 import { invitationsFor } from "../auth/invitations";
 import { keycloakCredential, keycloakPasswordMatches } from "../auth/keycloak-db";
 import { hit, LIMITS } from "../auth/ratelimit";
-import { COOKIE, createSession, endSession, readSession } from "../auth/sessions";
+import { sessionCookie, createSession, endSession, readSession } from "../auth/sessions";
 import type { Config } from "../config";
 import { HttpError } from "../core/execute";
 import { seatOpens, sendError, wsOfKind } from "../http/caller";
@@ -45,13 +45,13 @@ export function testSignInRoutes(app: FastifyInstance, pool: Pool, config: Confi
       const seats = (await pool.query<{ person: Person; org: Org }>("select p.data as person, o.data as org from people p join orgs o on o.id = p.org where p.user_id = $1 and not p.\"left\"", [user.id]))
         .rows.filter((x) => seatOpens(x.org));
       const strict = seats.some((x) => strictKinds(x.org));
-      const old = await readSession(pool, req.cookies[COOKIE]);
+      const old = await readSession(pool, req.cookies[sessionCookie()]);
       if (old) await endSession(pool, old.id);
       const seat = seats.length === 1 ? seats[0].person.id : null;
       const s = await createSession(pool, user.id, { mfaDone: true, ip: req.ip, userAgent: req.headers["user-agent"], person: seat, strict });
       await pool.query("update users set last_login_at = now() where id = $1", [user.id]);
       req.log.warn({ user: user.id, ip: req.ip }, "sandbox sign-in without Keycloak");
-      reply.setCookie(COOKIE, s.token, { httpOnly: true, secure: config.secure, sameSite: "lax", path: "/", maxAge: 12 * 3600 });
+      reply.setCookie(sessionCookie(), s.token, { httpOnly: true, secure: config.secure, sameSite: "lax", path: "/", maxAge: 12 * 3600 });
       reply.header("cache-control", "no-store");
       // one company: straight into its workspace; more, or an invitation waiting: the chooser (as routes/oidc.ts)
       const waiting = (await invitationsFor(pool, user.email)).some((x) => seatOpens(x.org));

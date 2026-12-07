@@ -17,7 +17,7 @@ import { oidcRoutes } from "./routes/oidc";
 import { keycloakOn } from "./auth/accounts";
 import { idpCheck, idpEnd } from "./auth/kc-session";
 import { wakeIdp, wakeUrlOf } from "./auth/oidc";
-import { checkSessionsWith, endSessionsWith } from "./auth/sessions";
+import { checkSessionsWith, endSessionsWith, secureSessionCookie } from "./auth/sessions";
 import { dcsaFrom, type DcsaCtx } from "./dcsa/pint";
 import { dcsaRoutes } from "./routes/dcsa";
 import { ledgerRoutes } from "./routes/ledger";
@@ -134,6 +134,8 @@ export async function buildApp(config: Config, pool: Pool, bus = new Bus(), dcsa
   // the sandbox's own sign-in, where its settings hold the code (refused on Production: config.ts)
   testSignInRoutes(app, pool, config);
   // a Sila session lives as long as the Keycloak session it came from (docs/adr/0015)
+  // (the session cookie with the __Host- prefix on an https site: audit SEC-A024)
+  secureSessionCookie(config.secure);
   checkSessionsWith(keycloakOn(config) ? idpCheck(pool, config) : null);
   endSessionsWith(keycloakOn(config) ? idpEnd(config) : null);
   // Keycloak's back channel posts a form: only these routes read one, so a form posted anywhere else is still refused

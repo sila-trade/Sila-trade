@@ -159,6 +159,7 @@ export default function Account() {
           <a href="/api/auth/my-data" download className={btn.secondary}>{say(A_ACCOUNT_UI.download)}</a>
         </Card>
         <DeleteAccountCard />
+        <SignOutElsewhereCard />
         <Card className="flex flex-wrap items-center justify-between gap-3 p-5">
           <div className="text-[13.5px]">{say(page.signOut.line)}</div>
           <button onClick={() => void logout().then(() => router.replace("/login/"))} className={btn.secondary}>{say(A_ACCOUNT_UI.signOut)}</button>
@@ -172,6 +173,28 @@ export default function Account() {
  * The person's API keys (docs/adr/0027): each acts as them in the seat it was made in, read-only or also to act, never
  * to sign. Making one takes signing in again; back here, the key is made and shown this once.
  */
+/** Sign out on every other device, this one kept (audit SEC-A024): an act that ends sessions, confirmed first. */
+function SignOutElsewhereCard() {
+  const say = useSay(), tx = useTx();
+  const [confirming, confirm] = useConfirm();
+  const [done, setDone] = useState<number | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  const run = () => void api<{ ended: number }>("POST", "/api/auth/sessions/end-others")
+    .then((r) => { setProblem(null); setDone(r.ended); })
+    .catch((e) => setProblem(problemText(e, tx)));
+  return (
+    <Card className="flex flex-wrap items-center justify-between gap-3 p-5">
+      {confirming}
+      <div className="text-[13.5px]">
+        <div>{say(A_ACCOUNT_UI.signOutElsewhereLine)}</div>
+        {done !== null && <p className="mt-1 text-[13px] text-muted" role="status">{say(done ? A_ACCOUNT_UI.signedOutElsewhere : A_ACCOUNT_UI.noOtherSessions)}</p>}
+        <Problem text={problem} />
+      </div>
+      <button onClick={() => confirm({ title: say(A_ACCOUNT_UI.signOutElsewhere), body: say(A_ACCOUNT_UI.signOutElsewhereEffect), confirm: say(A_ACCOUNT_UI.signOutElsewhere), run })} className={btn.secondary}>{say(A_ACCOUNT_UI.signOutElsewhere)}</button>
+    </Card>
+  );
+}
+
 function ApiKeysCard({ orgName }: { orgName: string }) {
   const tx = useTx(), say = useSay();
   const { L, lang } = useT();
