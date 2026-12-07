@@ -1310,23 +1310,20 @@ function oneDocOf(st: Pick<State, "docs"> & Partial<Pick<State, "papers">>, s: S
 }
 
 /**
- * The certificate of origin's line for each of the file's lines, for the same goods: by position where both list as many
- * lines, else by code (6 digits) or description. A GCC or Arab certificate lists only the goods of its own origin, so a
- * mixed consignment's certificate has fewer lines than the file.
+ * The certificate of origin's line for each of the file's lines, for the same goods: by code and description, else by
+ * position where both list as many lines. A GCC or Arab certificate lists only the goods of its own origin, so a mixed
+ * consignment's certificate has fewer lines than the file.
  */
 export function cooLines(coo: Doc | undefined, file: Line[]): (Line | undefined)[] {
   const cl = coo?.lines ?? [];
-  if (cl.length === file.length) return file.map((_, i) => cl[i]);
-  const six = (hs?: string) => (hs ?? "").replace(/\D/g, "").slice(0, 6);
-  const words = (l: Line) => new Set(l.desc.en.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 3));
-  const used = new Set<number>();
-  return file.map((l) => {
-    const mine = words(l);
-    const same = (x: Line) => (six(x.hs) && six(l.hs) ? six(x.hs) === six(l.hs) : [...words(x)].filter((w) => mine.has(w)).length >= Math.min(2, mine.size));
-    const j = cl.findIndex((x, k) => !used.has(k) && same(x));
-    if (j < 0) return undefined;
-    used.add(j);
-    return cl[j];
+  // by code and goods first (linesAnswering), as every other document's lines are read: a certificate listing the
+  // file's goods in another order is matched line for line (audit CR12-004); a line it leaves unmatched takes the
+  // certificate's line in its place, where as many are listed and that one is free
+  const at = linesAnswering(file, cl), used = new Set(at.filter((j): j is number => j !== undefined));
+  return file.map((_, i) => {
+    if (at[i] !== undefined) return cl[at[i]!];
+    if (cl.length === file.length && !used.has(i)) { used.add(i); return cl[i]; }
+    return undefined;
   });
 }
 
@@ -1923,7 +1920,10 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
   //     one without them going back to its sender
   {
     const goods = goodsLines(st, s);
-    const foods = (pl?.lines ?? []).filter((l, i) => { const hs = goods[i]?.hs || l.hs; return !!hs && isFoodBy(lineOf(hs)?.agencies ?? []); });
+    // (each packing list line read as the file's line it answers, by code and goods, never by its place in the list:
+    // audit CR12-003)
+    const answers = pl?.lines?.length ? linesAnswering(pl.lines, goods) : [];
+    const foods = (pl?.lines ?? []).filter((l, i) => { const g = answers[i] !== undefined ? goods[answers[i]!] : undefined; const hs = g?.hs || l.hs; return !!hs && isFoodBy(lineOf(hs)?.agencies ?? []); });
     const food = foods.filter((l) => !!l.expires), undated = foods.filter((l) => !l.expires);
     if (pl && foods.length) {
       const by = kwDay(s.eta ?? clock());
@@ -2166,7 +2166,8 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
 }
 
 /** The documents against the letter of credit's terms, once the credit is in: only what its fields state is compared. */
-const GENERIC_PLACE = /\b(port|seaport|airport|international|intl|terminal|city|border|container|the|of)\b/g;
+// (and the articles and words many places share, "Mina Al Ahmadi" and "Mina Abdullah": no word of a name, audit CR12-005)
+const GENERIC_PLACE = /\b(port|seaport|airport|international|intl|terminal|city|border|container|the|of|al|el|mina)\b/g;
 const placeWords = (x: string) => x.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^\p{L}\p{N}\s]/gu, " ")
   .replace(GENERIC_PLACE, " ").split(/\s+/).filter((w) => w.length > 1);
 const countryNamed = (x: string) => {
@@ -2188,12 +2189,21 @@ function invoiceNamesPlace(s: Pick<Shipment, "incoterm" | "post" | "termsFrom">,
   if (!DESTINATION_PLACE.test(f.rule) || (s.termsFrom !== "opening" && f.place !== POSTS[s.post]?.name.en)) return false;
   return !invoicePlace.split(",").some((x) => { const c = countryNamed(x); return !!c && c !== "KW"; });
 }
+/** The country a place lies in, where its name says it: a country itself, one after a comma ("Hamburg, Germany"), or
+ * one of Kuwait's posts; else not known. */
+const countryOfPlace = (x: string) => countryNamed(x) ?? x.split(",").map((p) => countryNamed(p)).find(Boolean)
+  ?? (Object.values(POSTS).some((p) => { const w = placeWords(p.name.en), v = placeWords(x); return w.length > 0 && v.length > 0 && v.every((y) => w.includes(y)); }) ? "KW" : undefined);
 /**
  * Two ways of naming the same place: "Jebel Ali" and "Jebel Ali Port", "Shuwaikh" and "Shuwaikh Port". A country
- * stands for any place in it ("FCA Germany" for "FCA Hamburg").
+ * stands for any place in it ("FCA Germany" for "FCA Hamburg"), and for none outside it: "CFR China" is no place
+ * for Shuwaikh (audit CR12-005); where the other place's country isn't known, it may be in it.
  */
 export function samePlace(a: string, b: string) {
-  if (isCountry(a) || isCountry(b)) return true;
+  if (isCountry(a) || isCountry(b)) {
+    const [c, other] = isCountry(a) ? [countryNamed(a)!, b] : [countryNamed(b)!, a];
+    const in_ = countryOfPlace(other);
+    return !in_ || in_ === c;
+  }
   const x = placeWords(a), y = placeWords(b);
   return !x.length || !y.length || x.some((w) => y.includes(w));
 }
@@ -2225,7 +2235,16 @@ export function proformaCheck(st: Pick<State, "docs"> & Partial<Pick<State, "pap
     const byCode = (l: Line, i: number) => (pl[i] && free(pl[i]) && same(pl[i], l) ? pl[i] : undefined) ?? pl.find((x) => free(x) && same(x, l)) ?? pl.find((x) => free(x) && same(x, l, 6));
     let matched = 0;
     il.forEach((l, i) => {
-      const p = byCode(l, i) ?? (pl.length === il.length && free(pl[i]) ? pl[i] : undefined);
+      // (no code to match by: the proforma line for the same goods, by their description)
+      const byGoods = () => { const left = pl.filter(free), j = left.length ? linesAnswering([l], left)[0] : undefined; return j !== undefined && goodsWords(l.desc).size ? left[j] : undefined; };
+      const p = byCode(l, i) ?? (pl.length === il.length && free(pl[i]) ? pl[i] : undefined) ?? byGoods();
+      // (goods the proforma doesn't list are a difference as a price is: what was agreed is what is invoiced, audit
+      // CR12-006)
+      if (!p && pl.length) {
+        said.push(fragment(msg("engine.price.notListed", { many: { key: il.length > 1 ? "yes" : "no" }, line: { code: `${i + 1}` }, goods: { text: l.desc }, ic: { code: ic }, price: { code: price(l.unitPrice, ic) }, inv: { docType: "INV", short: true } }), { s }));
+        keys.push(`unlisted ${l.hs ?? ""} ${l.desc.en} ${ic} ${l.unitPrice}`);
+        return;
+      }
       if (!p || (p.unit && l.unit && p.unit.toLowerCase() !== l.unit.toLowerCase())) return;
       used.add(p); matched++;
       if (Math.abs(p.unitPrice - l.unitPrice) > 0.00005) {
@@ -2928,6 +2947,9 @@ function blame(st: Pick<State, "docs">, s: Shipment, c: Check): DocType[] {
   if (c.key === "consignee") return TRANSPORT.filter((t) => s.checklist.some((i) => i.type === t));
   // (a transport document naming another port of entry than the file's: back to its sender)
   if (c.key === "place") return c.docs.map((id) => st.docs[id]?.type).filter((t): t is DocType => !!t);
+  // (a delivery order for another bill or air waybill: back to its issuer for the file's own, check-law.ts, audit
+  // CR12-002)
+  if (c.key === "delivery-order") return c.docs.map((id) => st.docs[id]?.type).filter((t): t is DocType => t === "DO");
   // a certificate that has run out, or runs out before arrival: a valid one in its place
   // (or a health certificate for other batches, or issued after the goods left, or certificates of analysis that miss a
   // batch shipped or name one that isn't: the ones for these goods in their place)

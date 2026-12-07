@@ -2256,7 +2256,8 @@ export function saveBl(st: State, a: Actor, shipId: string, patch: Partial<BlFor
   need(billDraftOpen(s), "bill_locked", "The bill changes only as a draft, or when a change was asked", "لا يُعدّل سند الشحن إلا مسودةً أو عند طلب تعديل");
   const { number, vessel, voyage, onBoard, eta, containers, shared, goods, marks, freight, originals, consignee, toOrder, notify: to, booking, terms, receipt, delivery } = patch;
   need(originals === undefined || (Number.isInteger(originals) && originals >= 1 && originals <= 9), "bad_originals", "The originals issued are a whole number, one to nine", "عدد الأصول الصادرة عدد صحيح من واحد إلى تسعة");
-  need(datesInOrder(onBoard ?? s.bl.onBoard, eta), "arrives_before_loading", "The goods arrive after they are loaded", "تصل البضاعة بعد شحنها");
+  // (against the arrival the bill already has when this change gives none: audit CR12-008)
+  need(datesInOrder(onBoard ?? s.bl.onBoard, eta ?? s.bl.eta), "arrives_before_loading", "The goods arrive after they are loaded", "تصل البضاعة بعد شحنها");
   // consigned to the importer, to the shipper's own order (under any terms: the seller keeps control until it endorses
   // it on), or to the order of the bank a credit or collection goes through, as the parties instructed (a bank only with
   // its agreement, URC 522, Art. 10(a)); notify the importer or its broker
@@ -2391,6 +2392,8 @@ export function issueBl(st: State, a: Actor, shipId: string, kind: BlKind, accep
     need(!Number.isNaN(Date.parse(onBoard)) && onBoardYet({ onBoard }), "not_on_board", "The date on board can't be a day still to come", "لا يكون تاريخ الشحن يوماً لم يأتِ بعد");
     bl.onBoard = onBoard;
   }
+  // (never a bill on board after its own arrival day: the file would arrive before it left, audit CR12-008)
+  need(datesInOrder(bl!.onBoard, bl!.eta), "arrives_before_loading", "The goods arrive after they are loaded", "تصل البضاعة بعد شحنها");
   need(fabricating() || blComplete(bl), "bill_incomplete", "The bill isn't complete: its number, booking, vessel, voyage, port of loading, date on board, expected arrival, the goods, and the containers with their seals or that the goods share one", "سند الشحن غير مكتمل: رقمه والحجز والسفينة والرحلة وميناء الشحن وتاريخ الشحن وموعد الوصول المتوقع والبضاعة والحاويات بأختامها أو أنها ضمن حاوية مشتركة");
   const amending = billAmending(s);
   needSaid(amending || bl.state !== "issued", "already_issued", msg("refuse.bill.alreadyIssued", { bill: { docType: billType(s) } }), { s });
@@ -5680,7 +5683,8 @@ export function addPaper(st: State, a: Actor, type: DocType, file?: DocFile, ent
 function intoOpenFiles(st: State, org: string) {
   // the company's open files read its papers from its account: their checks are read again with the new one
   for (const s of st.shipments) {
-    if (s.importer !== org || s.cancelled || s.declaration.state !== "not_ready") continue;
+    // (every file not yet declared: one being prepared reads the renewed paper too, audit CR12-007)
+    if (s.importer !== org || s.cancelled || isDeclared(s)) continue;
     recheck(st, s);
   }
 }
