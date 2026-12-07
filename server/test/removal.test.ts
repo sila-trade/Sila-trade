@@ -2,7 +2,8 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { FastifyInstance } from "fastify";
 import type { Pool } from "pg";
 import { COMMANDS } from "@core/actions";
-import { partiesOf } from "@core/engine";
+import { isDeclared, partiesOf } from "@core/engine";
+import { goodsHere } from "@core/policy";
 import { resetEnv } from "@core/env";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
@@ -52,13 +53,30 @@ describe("removing a company, by the rules", () => {
     expect(() => COMMANDS.removeOrg(st, sila, "ningbo", "again")).toThrow(/Sila removes companies/);
   });
 
-  it("an importer: its own files are cancelled and their links stop, its appointments end", () => {
+  it("a company closing its own account: its broker hears the appointment ended, and what waits to be filed (OD-18, RUN-002)", () => {
+    // (its files not yet declared closed first; one approved and still to file stays)
+    const approved = st.shipments.find((s) => s.importer === "gulf" && !s.cancelled && !!s.broker)!;
+    approved.declaration.state = "approved";
+    for (const s of st.shipments) if (s.id !== approved.id && !s.cancelled && !isDeclared(s) && (partiesOf(s).includes("gulf") || s.awaitingBroker === "gulf")) s.cancelled = { at: AT, by: "p-fatima", reason: { en: "test", ar: "test" } };
+    COMMANDS.closeCompany(st, imp);
+    const told = st.notices.filter((n) => n.org === approved.broker && /closed its account on Sila/.test(n.title.en));
+    expect(told).toHaveLength(1);
+    expect(told[0].body.en).toContain(`The declaration approved on ${approved.id} is still to be filed.`);
+  });
+
+  it("an importer: its own files are cancelled and their links stop, its appointments end; arrived or declared files stay open for its broker (OD-16)", () => {
+    const here = new Set(st.shipments.filter((s) => s.importer === "gulf" && !s.cancelled && (goodsHere(st, s) || isDeclared(s))).map((s) => s.id));
+    expect(here.size).toBeGreaterThan(0);
     COMMANDS.removeOrg(st, sila, "gulf", "A test company");
-    const own = st.shipments.filter((s) => s.importer === "gulf");
-    expect(own.length).toBeGreaterThan(0);
-    expect(own.every((s) => !!s.cancelled)).toBe(true);
-    expect(st.requests.filter((r) => own.some((s) => s.id === r.shipment)).every((r) => r.state === "done")).toBe(true);
-    expect(st.mandates.filter((m) => m.importer === "gulf").every((m) => m.state === "ended")).toBe(true);
+    const own = st.shipments.filter((s) => s.importer === "gulf"), gone = own.filter((s) => !here.has(s.id));
+    expect(gone.length).toBeGreaterThan(0);
+    expect(gone.every((s) => !!s.cancelled)).toBe(true);
+    expect(own.filter((s) => here.has(s.id)).every((s) => !s.cancelled)).toBe(true);
+    expect(st.requests.filter((r) => gone.some((s) => s.id === r.shipment)).every((r) => r.state === "done")).toBe(true);
+    // the broker finishing a file kept open keeps its appointment; the others end
+    const finishing = new Set(own.filter((s) => here.has(s.id)).map((s) => s.broker));
+    expect(st.mandates.filter((m) => m.importer === "gulf" && !finishing.has(m.broker)).every((m) => m.state === "ended")).toBe(true);
+    expect(st.notices.some((n) => finishing.has(n.org) && /stays open for its broker/.test(n.body.en))).toBe(true);
     // its people were told first, while they still worked there
     expect(st.mails.some((m) => m.to === "gulf" && m.subject.en === "Your company was removed from Sila")).toBe(true);
   });
@@ -118,7 +136,8 @@ describe("removing a company, on the server", () => {
     expect((await yousef.login(YOUSEF)).ok).toBe(false);
     // the broker still sees the files it worked on, cancelled, and finds the company in no list
     const seen = (await broker.call("GET", "/api/state")).json().state;
-    expect(Object.values(seen.shipments as { importer: string; cancelled?: unknown }[]).filter((s) => s.importer === "gulf").every((s) => !!s.cancelled)).toBe(true);
+    // (cancelled, but for those whose goods are here or declared: open for it to finish, OD-16)
+    expect(Object.values(seen.shipments as { importer: string; cancelled?: unknown }[]).some((s) => s.importer === "gulf" && !!s.cancelled)).toBe(true);
     const admins = (await admin.call("GET", "/api/state")).json().state;
     expect(admins.orgs.gulf.removed).toBeTruthy();
     expect((admins.verifications as { org: string }[]).some((v) => v.org === "gulf")).toBe(false);

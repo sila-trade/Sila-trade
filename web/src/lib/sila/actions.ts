@@ -4281,6 +4281,8 @@ export function answerFinancing(st: State, a: Actor, shipId: string, granted: bo
   need(canAnswerFinancing(st, s, a), "not_now", "The bank, or the importer from the bank's letter, records its decision on the financing asked, once", "يسجّل البنك، أو المستورد من خطاب البنك، قراره في التمويل المطلوب مرة واحدة");
   const theirs = ref.trim().slice(0, 80), t = now();
   need(!granted || theirs, "no_ref", "Give the bank's reference for the financing", "أدخلوا مرجع البنك للتمويل");
+  // a decline is the bank's to record: the importer, told outside Sila, names another bank (the owner, batch 1, OD-11)
+  need(granted || a.org === s.bank, "bank_declines", "Your bank records its decline itself: name another bank to ask", "يسجّل بنككم رفضه بنفسه: سمّوا بنكاً آخر لتطلبوا منه");
   need(granted || reason.trim(), "no_reason", "Give the bank's reason", "اذكروا سبب البنك");
   need(!due || (!Number.isNaN(Date.parse(due)) && kwDay(due) > kwDay(t)), "bad_day", "The financing is repaid on a day after today", "يُسدَّد التمويل في يوم بعد اليوم");
   // granted, recorded by the importer: once it has added the bank's letter, seen by the importer and its bank only (the
@@ -6554,7 +6556,14 @@ export function closeCompany(st: State, a: Actor) {
   o.removed = { at, reason: why };
   o.suspended = { at, reason: why };
   for (const p of Object.values(st.people)) if (p.org === a.org && !p.left) seatEnds(st, p, at);
-  for (const m of st.mandates) if ((m.importer === a.org || m.broker === a.org) && m.state !== "ended") m.state = "ended";
+  // the company it worked with under each appointment hears it ended, with the declarations approved and still to file
+  // between them: a company may close with them waiting (the owner, batch 2, OD-18; RUN-002)
+  for (const m of st.mandates) if ((m.importer === a.org || m.broker === a.org) && m.state !== "ended") {
+    m.state = "ended";
+    const to = m.importer === a.org ? m.broker : m.importer;
+    const waiting = st.shipments.filter((s) => !s.cancelled && s.importer === m.importer && s.broker === m.broker && s.declaration.state === "approved").map((s) => s.id);
+    if (st.orgs[to] && !st.orgs[to].removed) tell(st, "company.closed", { org: a.org, to, waiting });
+  }
   audit(st, a, wsOf(st, a.org), b("Closed the company's account", "أغلق حساب الشركة"));
 }
 
@@ -8422,7 +8431,11 @@ export function removeOrg(st: State, a: Actor, id: string, reason: string) {
   o.removed = { at, reason: why };
   o.suspended = { at, reason: why };
   for (const p of Object.values(st.people)) if (p.org === id && !p.left) seatEnds(st, p, at);
-  for (const m of st.mandates) if ((m.importer === id || m.broker === id) && m.state !== "ended") {
+  // an importer's files whose goods have arrived, or whose declaration is approved, stay open for its broker to finish:
+  // they are cleared, sent back or given up under customs' rules, whatever Sila does with the account (the owner, batch
+  // 3, OD-16); its appointment of that broker stands for them
+  const kept = (s: Shipment) => s.importer === id && !s.cancelled && (goodsHere(st, s) || isDeclared(s));
+  for (const m of st.mandates) if ((m.importer === id || m.broker === id) && m.state !== "ended" && !(m.importer === id && st.shipments.some((s) => kept(s) && s.broker === m.broker))) {
     for (const s of st.shipments) if (s.importer === m.importer && s.awaitingBroker === m.broker && s.broker !== m.broker && (m.state === "requested" || s.brokerAskedAt)) { delete s.awaitingBroker; delete s.brokerAskedAt; }
     m.state = "ended";
   }
@@ -8430,6 +8443,7 @@ export function removeOrg(st: State, a: Actor, id: string, reason: string) {
   for (const s of st.shipments) {
     if (s.cancelled || !(partiesOf(s).includes(id) || s.line === id || s.awaitingBroker === id)) continue;
     if (s.awaitingBroker === id) { delete s.awaitingBroker; delete s.brokerAskedAt; }
+    if (kept(s)) { tellParties(st, s, id, msg("notice.removeOrg.2", { short: { org: id }, file: { code: s.id } }), msg("notice.removeOrg.kept"), "update"); continue; }
     // the importer's files close as any cancelled file does: every party, bank, customs and agency on them is told
     if (s.importer === id) closeFile(st, s, a, fragment(msg("plan.removed", { org: { org: id, role: true } }), { st, s }), a.person, undefined, id);
     else {

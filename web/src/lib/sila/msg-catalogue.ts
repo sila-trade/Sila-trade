@@ -678,6 +678,9 @@ export const MESSAGES = {
   "notice.removeOrg.1": { en: "Your company was removed from Sila", ar: "أُزيلت شركتكم من صلة" },
   "notice.removeOrg.2": { en: "{short} was removed from Sila · {file}", ar: "أُزيل حساب {short} من صلة · {file}", p: { short: "org", file: "code" } },
   "notice.removeOrg.3": { en: "Name another company in its place.", ar: "سمّوا شركة أخرى مكانها." },
+  "notice.closeCompany.1": { en: "{org} closed its account on Sila", ar: "أغلق {org} حسابه في صلة", p: { org: "org" } },
+  "notice.closeCompany.2": { en: "Its appointment with you ended.{n, select, none {} one { The declaration approved on {ids} is still to be filed.} other { The declarations approved on {ids} are still to be filed.}}", ar: "انتهى تفويضه معكم.{n, select, none {} one { ولا يزال البيان المعتمد في {ids} بانتظار التقديم.} other { ولا تزال البيانات المعتمدة في {ids} بانتظار التقديم.}}", p: { n: "key", ids: "list" } },
+  "notice.removeOrg.kept": { en: "Its goods are here or declared: the file stays open for its broker to finish the clearance.", ar: "وصلت بضاعته أو صُرّح بها: يبقى الملف مفتوحاً ليُتمّ مخلّصه التخليص." },
   "notice.regulationChanged.1": { en: "{title} changed ({publisher})", ar: "تغيّر {title} ({publisher})", p: { title: "text", publisher: "text" } },
   // ---------------------------------------------------------------- next steps, moved as written (plan.ts)
   // The lead and steps each party reads on a file, as plan.ts wrote them in each language (said there through `said`):
@@ -2417,7 +2420,7 @@ export const MESSAGES = {
   "acts.financingWords.3": { en: "Asked of {bank} on {at}.", ar: "طُلب من {bank} في {at}.", p: { bank: "org", at: "date" } },
   "acts.financingWords.4": { en: "{kind, select, murabaha {Murabaha} other {Import loan against a trust receipt}} · granted by {bank}{ref, select, none {} other { ({ref})}}", ar: "{kind, select, murabaha {مرابحة} other {قرض استيراد مقابل إيصال أمانة}} · منحه {bank}{ref, select, none {} other { ({ref})}}", p: { kind: "key", bank: "org", ref: "code" } },
   "acts.financingWords.5": { en: "{kind, select, murabaha {Murabaha} other {Import loan against a trust receipt}} · declined by {bank}", ar: "{kind, select, murabaha {مرابحة} other {قرض استيراد مقابل إيصال أمانة}} · اعتذر عنه {bank}", p: { kind: "key", bank: "org" } },
-  "acts.financingWords.6": { en: "Has {bank} decided? Record it from its letter, under its reference.", ar: "هل قرّر {bank}؟ سجّلوا قراره من خطابه بمرجعه.", p: { bank: "org" } },
+  "acts.financingWords.6": { en: "Has {bank} granted it? Record it from its letter, under its reference. If it declined, name another bank.", ar: "هل منحه {bank}؟ سجّلوه من خطابه بمرجعه. وإن اعتذر فسمّوا بنكاً آخر.", p: { bank: "org" } },
   "acts.financingWords.7": { en: "Add {bank} letter granting it first: only you and the bank see it.", ar: "أضيفوا أولاً خطاب {bank} بمنحه، ولا يراه غيركم وغير البنك.", p: { bank: "org" } },
   "acts.financingWords.8": { en: "Has {bank} sold you the goods under its Murabaha contract? Record it from the contract.", ar: "هل باعكم {bank} البضاعة بموجب عقد المرابحة؟ سجّلوا ذلك من العقد.", p: { bank: "org" } },
   "acts.advanceWords.1": { en: "Once you have paid, say so. {seller} confirms once the money is in its account.", ar: "بعد السداد، اذكروا ذلك. ويؤكّد المورد {seller} ذلك بعد وصول المبلغ إلى حسابه.", p: { seller: "org" } },

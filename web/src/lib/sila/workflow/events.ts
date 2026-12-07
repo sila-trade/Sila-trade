@@ -633,6 +633,10 @@ export const EVENTS = {
     [{ to: x.org, title: msg("notice.settled.title", { ok: { key: x.approve ? "yes" : "no" } }),
       body: x.approve ? msg("notice.settled.body", { as: { key: x.profile === "exporter" || x.profile === "importer" ? x.profile : "other" } }) : x.note ? { en: x.note, ar: x.note } : msg("notice.settled.note"),
       href: (ws: Ws) => (ws === "broker" ? "/broker/team/" : x.profile === "importer" ? "/trade/" : "/trade/settings/"), mail: "verification" }],
+  /** A company closed its own account: the company it worked with under an appointment hears it ended, with the
+   * declarations approved and still to file between them (OD-18). */
+  "company.closed": (_st: unknown, x: { org: string; to: string; waiting: string[] }): EventNotice[] =>
+    [{ to: x.to, title: msg("notice.closeCompany.1", { org: { org: x.org } }), body: msg("notice.closeCompany.2", { n: { key: !x.waiting.length ? "none" : x.waiting.length === 1 ? "one" : "other" }, ids: { list: x.waiting.map((id) => ({ code: id })), join: "bare" } }), href: "", mail: "account" }],
   /** Sila removed a company: its people hear why, while they still work there. */
   "company.removed": (_st: unknown, x: { org: string; why: string }): EventNotice[] =>
     [{ to: x.org, title: msg("notice.removeOrg.1"), body: { en: x.why, ar: x.why }, href: "/", mail: "account" }],

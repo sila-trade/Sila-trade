@@ -22,6 +22,10 @@ export type CreditRow = { k: Bi; v: Bi };
  * application form and the bank keys into its system. From the supplier's pro-forma invoice, the importer's papers and
  * the file; nothing Sila doesn't hold. The application itself stays the bank's form.
  */
+/** What the credit's draft calls for: the file's documents for a credit, but under EXW no transport document, which the
+ * buyer's own carrier issues to the buyer and the seller never holds (Incoterms 2020 EXW A6/B6; OD-48). The credit the
+ * bank issues decides what is presented. */
+const draftCalls = (st: Pick<State, "docs">, s: Shipment) => creditCallsFor(st, s).filter((t) => incotermOf(s.incoterm).rule !== "EXW" || !CARRIAGE_TYPES.includes(t));
 export function creditDetails(st: Pick<State, "docs" | "orgs" | "papers">, s: Shipment): CreditRow[] {
   const pf = docOf(st, s, "PROFORMA");
   const imp = st.orgs[s.importer], exp = st.orgs[s.exporter];
@@ -96,7 +100,7 @@ export function creditDetails(st: Pick<State, "docs" | "orgs" | "papers">, s: Sh
     // the commercial invoice giving what stands for the certificate of origin and the packing list at customs (Customs
     // Instruction 43/2024), but what the credit calls for itself
     if (d === "INV") {
-      const own = creditCallsFor(st, s), what = [...(own.includes("COO") ? [] : [b("each line's origin", "منشأ كل بند")]),
+      const own = draftCalls(st, s), what = [...(own.includes("COO") ? [] : [b("each line's origin", "منشأ كل بند")]),
         ...(own.includes("PL") || own.includes("WEIGHT") ? [] : [b("each line's packages, net and gross weight, and the shipping marks", "طرود كل بند ووزنه الصافي والقائم، وعلامات الشحن")])];
       return what.length ? fragment(msg("credit.stating", { doc: { text: name }, fem: { key: arFem(name.ar) ? "yes" : "no" }, what: { list: what.map((x) => ({ text: x })) } })) : name;
     }
@@ -105,7 +109,7 @@ export function creditDetails(st: Pick<State, "docs" | "orgs" | "papers">, s: Sh
   // an eBL is presented electronically: the credit says so in its rules (eUCP 2.1), or the bank may want paper
   if (s.billKind === "ebl") rows.push({ k: b("Applicable rules (field 40E)", "القواعد المطبّقة (الحقل 40E)"),
     v: b("EUCP LATEST VERSION: the eBL is presented electronically", "EUCP LATEST VERSION: يُقدَّم سند الشحن الإلكتروني إلكترونياً") });
-  const own = creditCallsFor(st, s), calls = own.map(call);
+  const own = draftCalls(st, s), calls = own.map(call);
   rows.push({ k: b("Documents to call for", "المستندات التي يطلبها الاعتماد"), v: renderBi(msg("credit.presents", { named: { key: exp ? "yes" : "no" }, exp: { text: exp?.short ?? b("", "") }, calls: { list: calls.map((x) => ({ text: x })), join: "semi" } })) });
   // the other documents the file asks of the seller that a credit may call for (a health or halal certificate): offered,
   // for the bank to call for or not, its choice (OD-52)

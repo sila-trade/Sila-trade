@@ -60,7 +60,8 @@ export function FinancingCard({ s, me, className, card }: { s: Shipment; me: Me;
         {/* declined: another bank is asked afresh, or (Murabaha) a new file */}
         {/* (asked afresh while the first bank's credit request is out; named where none is bound; never once a credit is
             issued, which binds its bank) */}
-        {!isBank && f && a && !financingGranted(s) && me.org.id === s.importer && other && (
+        {/* (declined by its bank outside Sila too: the importer names another, no decline recorded; OD-11) */}
+        {!isBank && f && !financingGranted(s) && me.org.id === s.importer && other && (
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             <button onClick={() => other === "ask" ? setAsking(true) : setNaming(true)} className={cx(btn.secondary, "px-3 py-1.5")}>{say(FINANCING_UI.nameAnotherBank)}</button>
             {financingKind(s) === "murabaha" && <span className="text-muted">{say(FINANCING_UI.orCloseThisFileAnd)}</span>}
@@ -71,7 +72,7 @@ export function FinancingCard({ s, me, className, card }: { s: Shipment; me: Me;
             {!isBank && <p className="text-muted">{say(fw.decided)}</p>}
             <div className="flex flex-wrap gap-2">
               <button onClick={() => setDeciding("grant")} className={cx(deciding === "grant" ? btn.primary : btn.secondary, "px-3 py-1.5")}>{isBank ? say(FINANCING_UI.grantIt) : say(FINANCING_UI.granted)}</button>
-              <button onClick={() => setDeciding("decline")} className={cx(deciding === "decline" ? btn.primary : btn.secondary, "px-3 py-1.5")}>{isBank ? say(UI.declineIt) : say(FINANCING_UI.declined)}</button>
+              {isBank && <button onClick={() => setDeciding("decline")} className={cx(deciding === "decline" ? btn.primary : btn.secondary, "px-3 py-1.5")}>{say(UI.declineIt)}</button>}
             </div>
             {/* the importer records the grant from the bank's letter, added first (seen by the importer and the bank only) */}
             {deciding === "grant" && !isBank && !hasLetter && <div className="space-y-2">

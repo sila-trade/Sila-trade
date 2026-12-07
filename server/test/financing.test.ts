@@ -210,6 +210,9 @@ describe("financing by the importer's bank", () => {
     for (const id of file().docs) if (st.docs[id]?.submittedBy === "qibla") st.docs[id].submittedBy = "kap";
     financed("murabaha");
     expect(code(() => COMMANDS.answerFinancing(st, imp, FILE, true, ""))).toBe("no_ref");
+    // declined: the bank's to record; the importer names another bank instead (OD-11)
+    expect(code(() => COMMANDS.answerFinancing(st, imp, FILE, false, "QB-1", undefined, "No"))).toBe("bank_declines");
+    expect(file().financing?.answer).toBeUndefined();
     // granted: from the bank's letter, added first (signed on upload, as every document)
     expect(code(() => COMMANDS.answerFinancing(st, imp, FILE, true, "QB-MRB-9"))).toBe("no_letter");
     FORM.addDocument(st, imp, FILE, "FINLETTER", { name: "QB-MRB-9.pdf", size: 1000 }, { number: "QB-MRB-9" });

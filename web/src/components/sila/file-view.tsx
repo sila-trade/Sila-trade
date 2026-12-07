@@ -70,6 +70,7 @@ import { amendWords, brokerModalWords, closeOf, closeWords, creditDrawWords, cus
 import { FILE_UI } from "@/lib/sila/file-ui";
 import { UI, APPOINTMENT } from "@/lib/sila/ui-words";
 import { listIn } from "@/lib/i18n";
+import type { AgencyTestsCard } from "@/lib/sila/conformity";
 import { versionWords } from "@/lib/sila/doc-words";
 import { billStage, telexRelease } from "@/lib/sila/bills";
 import { docIn, questionOpen, rowDoc, rowDocId } from "@/lib/sila/rows";
@@ -922,7 +923,7 @@ export function FileView({ s, me, back, actions }: { s: Shipment; me: Me; back?:
       case "goods and duty": return <GoodsCard s={s} me={me} card={b.card} />;
       case "the declaration": return <DeclarationCard s={s} me={me} card={b.card as DeclarationCardModel} />;
       case "customs": return <CustomsCard s={s} me={me} card={b.card} />;
-      case "the agencies": return <AgenciesCard s={s} me={me} />;
+      case "the agencies": return <AgenciesCard s={s} me={me} card={b.card as AgencyTestsCard} />;
       case "how the file ends": return <EndingCard s={s} me={me} card={b.card as EndingCardModel} />;
       case "customs' questions": return <Questions s={s} me={me} card={b.card as QuestionsCard} />;
       default: return null;

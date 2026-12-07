@@ -96,9 +96,9 @@ describe("the importer's and its broker's file is drawn from its model", () => {
     for (const id of carried) expect(new RegExp(`case "${id.replace(/'/g, "'")}": return <[A-Za-z]+ [^\\n]*card=\\{b\\.card(?: as [A-Za-z]+)?\\}`).test(fn), id).toBe(true);
   });
   it("every card of the page carries its model", () => {
-    // (a card with no model says words no walk reads; the agencies are not on Sila in the MVP)
+    // (a card with no model says words no walk reads)
     const bare = [...model.matchAll(/card\("([^"]+)", [^,()]+\)/g)].map((m) => m[1]);
-    expect(bare).toEqual(["the agencies"]);
+    expect(bare).toEqual([]);
   });
 });
 

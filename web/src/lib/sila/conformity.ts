@@ -249,6 +249,8 @@ export function standingOf(st: State, s: Shipment, o: Org): Conformity {
   return { consignment, groups };
 }
 
+/** The importer's and its broker's card of the agencies: the tests one still makes in Kuwait (testsOwed; OD-56). */
+export type AgencyTestsCard = { tests: Bi[] };
 /**
  * While the agencies have no desks on Sila, the tests an agency still makes in Kuwait on these goods that no document
  * on the file answers, for customs as one short line each (the owner, 2 November): PAFN's sampling or inspection of food

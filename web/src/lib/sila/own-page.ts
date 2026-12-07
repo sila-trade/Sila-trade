@@ -1,3 +1,4 @@
+import { testsOwed } from "./conformity";
 import type { Bi } from "../i18n";
 import { clock } from "./env";
 import { guideStepList } from "./file-page";
@@ -74,7 +75,9 @@ export function ownFilePage(st: State, s: Shipment, org: string, a: Actor, lead?
     card("goods and duty", true, dutyCard(st, s, org, side)),
     card("the declaration", true, declarationCard(st, s)),
     card("customs", true, customsCardWords(st, s, { canShare: mayShare, share: mayShare && !sharedWithCustoms(s) ? govShare(st, s, org) : undefined, now })),
-    card("the agencies", true),
+    // (while the agencies aren't on Sila, the tests one still makes in Kuwait that no document answers, as customs reads
+    // them: PAFN's samples and the like; the importer and its broker act on them, OD-56)
+    card("the agencies", true, { tests: testsOwed(st, s) }),
     (() => { const m = endingCard(st, s, now); return card("how the file ends", !!m, m); })(),
     // (its card keeps its own id, drawn on customs', the agencies' and the broker's pages too: questions.tsx)
     { ...card("customs' questions", ws === "broker" || customsQuestions(s).length > 0, questionsCard(st, s, org, ws)), places: ["questions"] },

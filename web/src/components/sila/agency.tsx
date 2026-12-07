@@ -22,6 +22,7 @@ import { endingOf } from "@/lib/sila/ending";
 import { agenciesOn } from "@/lib/sila/env";
 import { Cites } from "./law";
 import { type Bi, kgIn, unitIn } from "@/lib/i18n";
+import type { AgencyTestsCard } from "@/lib/sila/conformity";
 import type { AgencyPath, ChecklistItem, DocType, Measure, Outcome, Shipment, State } from "@/lib/sila/types";
 import { useMe } from "@/lib/sila/me";
 import { useT } from "../i18n-provider";
@@ -596,7 +597,8 @@ export function AgencyNote({ s, st, it, className }: { s: Shipment; st: State; i
  * when, and for customs too, whose release of the goods follows the agencies' (the declaration is held for them).
  * An agency that hasn't acted yet is listed all the same.
  */
-export function AgenciesCard({ s, me }: { s: Shipment; me: Me }) {
+export function AgenciesCard({ s, me, card }: { s: Shipment; me: Me; card?: AgencyTestsCard }) {
+  const tests = card?.tests;
   const { lang } = useT();
   const say = useSay(), L = say;
   const measures = measuresFor(me.st, s);
@@ -605,9 +607,14 @@ export function AgenciesCard({ s, me }: { s: Shipment; me: Me }) {
   const sides = ids.map((id) => ({ o: me.st.orgs[id], side: s.agencies?.[id] ?? { views: [] }, ms: measures.filter((m) => m.org === id) })).filter((x) => x.o);
   // the bodies the tariff names that the file doesn't reach on Sila: they decide on the declaration in their own systems
   const off = deciders(me.st, s).filter((d) => !d.org || !sides.some((x) => x.o.id === d.org!.id));
+  // (no agency in the MVP: none on Sila; the importer and its broker read the tests one still makes in Kuwait that no
+  // document answers, as customs does on its card: OD-56)
+  if (!agenciesOn()) return tests?.length ? (
+    <Card>
+      <CardHeader title={say(AG_SCREEN_UI.agencies)} />
+      <ul className="divide-y divide-line text-[12.5px]">{tests.map((t) => <li key={t.en} className="px-5 py-2.5">{L(t)}</li>)}</ul>
+    </Card>) : null;
   if (!atCustoms(s) || (!sides.length && !off.length)) return null;
-  // (no agency in the MVP: none on Sila, and none on the trade's, the broker's or customs' screens)
-  if (!agenciesOn()) return null;
   const customs = me.ws === "customs";
   // each body's decision as the file holds it: from its desk, or as the broker or the importer recorded it from its notice
   const bodies = deciders(me.st, s);

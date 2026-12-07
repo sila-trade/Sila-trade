@@ -166,3 +166,13 @@ describe("the seller's standing consent to presentation (OD-13)", () => {
     expect(s.events.filter((h) => /consented to Sila presenting its documents to the bank under the credit/.test(h.action.en))).toHaveLength(1);
   });
 });
+
+describe("EXW paid through the banks (OD-48, INT-004)", () => {
+  it("the credit's draft doesn't ask the seller for a transport document its buyer's carrier issues", () => {
+    const s = file(), docs = () => creditDetails(st, s).find((r) => r.k.en === "Documents to call for")!.v.en;
+    expect(docs()).toMatch(/bill of lading/i);
+    s.incoterm = "EXW Ningbo";
+    expect(docs()).not.toMatch(/bill of lading/i);
+    expect(docs()).toMatch(/invoice/i);
+  });
+});

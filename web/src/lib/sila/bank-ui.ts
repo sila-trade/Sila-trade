@@ -175,7 +175,6 @@ export const FINANCING_UI = {
   bankSReference: b("Bank's reference", "مرجع البنك"),
   bankSReferenceOptional: b("Bank's reference (optional)", "مرجع البنك (اختياري)"),
   contractReference: b("Contract reference", "مرجع العقد"),
-  declined: b("Declined", "اعتذر عنه"),
   financing: b("Financing", "التمويل"),
   from: b("From", "من"),
   grantIt: b("Grant it", "امنحوه"),
