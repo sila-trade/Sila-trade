@@ -52,6 +52,7 @@ release-run read was, see REVIEW-ITEMS A.15).
 | AGENCY_PREVIEW | (none) | sandbox | not set (off: no sandbox) | not set (on: sandbox) |
 | AGENCY_DESKS (body=act or preview, e.g. pafn=act; R8) | (none) | (none) | not set | not set |
 | HELP (help inside the product; OD-24) | (none) | on | not set (on) | not set (on) |
+| EBL_INTEROP (eBLs with other platforms; OD-25) | (none) | off | not set (off) | not set (off) |
 | TRUST_PROXY | 2 | true | 2 | 2 |
 | IDLE_AFTER_MINUTES | 10 | 0 | 10 | 10 |
 | TEST_ROUTES | (none) | false | not set | not set |

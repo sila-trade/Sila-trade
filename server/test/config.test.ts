@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { databaseUrl, loadConfig } from "../src/config";
-import { dcsaFrom, EBL_INTEROP } from "../src/dcsa/pint";
+import { dcsaFrom, interopOn } from "../src/dcsa/pint";
 
 describe("configuration", () => {
   it("takes a provider's connection string as pasted, and DB_NAME picks the database", () => {
@@ -55,9 +55,11 @@ describe("configuration", () => {
     expect(() => loadConfig({ ...base, DCSA_PLATFORM: "TOO-LONG", DCSA_SIGNING_KEY: "k" })).toThrow(/DCSA_PLATFORM/);
   });
 
-  it("keeps eBL interop set aside whatever is configured (the owner, 5 November)", async () => {
+  it("keeps eBL interop off until the setting turns it on (OD-25: off until a carrier or platform agrees a pilot)", async () => {
     const base = { DATABASE_URL: "postgresql://u:p@h/x", APP_SECRET: "x".repeat(40) };
-    expect(EBL_INTEROP).toBe(false);
-    expect(await dcsaFrom(loadConfig({ ...base, DCSA_PLATFORM: "SILA", DCSA_SIGNING_KEY: "not read while set aside" }))).toBeNull();
+    expect(interopOn(loadConfig(base))).toBe(false);
+    expect(await dcsaFrom(loadConfig({ ...base, DCSA_PLATFORM: "SILA", DCSA_SIGNING_KEY: "not read while off" }))).toBeNull();
+    expect(interopOn(loadConfig({ ...base, EBL_INTEROP: "on" }))).toBe(true);
+    expect(() => loadConfig({ ...base, EBL_INTEROP: "yes" })).toThrow(/EBL_INTEROP/);
   });
 });

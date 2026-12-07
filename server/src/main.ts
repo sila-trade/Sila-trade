@@ -5,7 +5,7 @@ import { migrate } from "./db/migrate";
 import { installServerEnv, loadTariffFile, tariffPath } from "./core/env";
 import { setEnv } from "@core/env";
 import { Bus } from "./http/bus";
-import { dcsaFrom, EBL_INTEROP } from "./dcsa/pint";
+import { dcsaFrom, interopOn } from "./dcsa/pint";
 import { drainTransfers } from "./dcsa/worker";
 import { drainReads, readerFrom } from "./reader/reader";
 import { refreshLists, releaseIndex, screenDue, screeningFrom } from "./screening/screening";
@@ -373,7 +373,7 @@ if (config.ROLE !== "web") {
   if (chain) log.info({ documents: chain.documents, titles: chain.titles ?? null, every: `${config.CHAIN_INTERVAL_SECONDS} s` }, "deliveries on chain on");
   else if (records) log.info({ network: config.CHAIN_NETWORK ?? null, every: `${config.CHAIN_INTERVAL_SECONDS} s` }, "chain records kept, to publish once a chain is connected");
   if (dcsa) log.info({ platform: dcsa.platform, kid: dcsa.signer.kid }, "eBL interop on");
-  else if (config.DCSA_PLATFORM && !EBL_INTEROP) log.info({}, "eBL interop set aside: DCSA_PLATFORM is not used");
+  else if (config.DCSA_PLATFORM && !interopOn(config)) log.info({}, "eBL interop set aside: DCSA_PLATFORM is not used");
   log.info({ reader: reader.id, ...(reader.cfg ? { endpoint: new URL(reader.cfg.baseUrl).host } : {}) }, "reader on");
   if (comtrade) log.info({ from: new URL(comtrade.base).host }, "valuation benchmarks on");
   if (fx) log.info({ from: new URL(fx.base).host }, "exchange rates on");

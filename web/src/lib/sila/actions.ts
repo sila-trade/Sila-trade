@@ -4721,7 +4721,7 @@ export function sendSetOriginals(st: State, a: Actor, shipId: string, setId: str
     return;
   }
   // (under eUCP the paper goes beside the presentation in Sila, which the bank may examine without waiting for it; its
-  // five days run from the paper's receipt: bank.ts examineBy)
+  // five days run from the paper's receipt, eUCP 2.1 Art. e7(a); no examination day is shown, OD-14)
   const electronic = s.payment === "lc" && eucp(st, s);
   set.originalsSent = { at: t, by: a.person, courier: courier.trim().slice(0, 80), ...(tracking ? { ref: tracking } : {}), ...(electronic ? { beside: true as const } : {}) };
   addEvent(s, t, renderBi(msg("history.sendSetOriginals.2", { seller: { org: a.org }, id: { code: `${set.id}` }, bank: { org: set.to! }, via }), { st }), nameOf(st, a), "banks");

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
 import { FORM } from "./form";
-import { againstTerms, creditOf, examineBy, nextActs, presentBy, presentation, dueFrom, shortAdviceOk } from "@core/bank";
+import { addBankingDays, againstTerms, creditOf, nextActs, presentBy, presentation, dueFrom, shortAdviceOk } from "@core/bank";
 import { collectionStepList } from "@core/bank-card";
 import { bankSetPage } from "@core/set-page";
 import { blDraft, runChecks } from "@core/engine";
@@ -208,7 +208,6 @@ describe("a presentation", () => {
     COMMANDS.presentBankSet(st, seller, FILE, e, "");
     const x = st.bankSets!.find((y) => y.id === e)!;
     expect(x.received?.at).toBe(x.presentedAt);
-    expect(examineBy(x)).toBeDefined();
     expect(planOf("siam")?.title ?? "").not.toMatch(/originals/i);
     expect(nextActs(file(), x, st.bankSets).length).toBeGreaterThan(0);
     // the paper bills the port needs go from the seller to the importer direct, not through the bank
@@ -225,14 +224,12 @@ describe("a presentation", () => {
     expect(originalsOwed(st, file())?.to).toBe(file().bank);
     expect(canReceiveOriginals(st, file(), bank, x)).toBe(true);
     // with paper on its way the bank may examine at once, but its five banking days don't run yet (eUCP 2.1 Art. e7(a))
-    expect(examineBy(x)).toBeUndefined();
     const later = Date.parse(AT) + 6 * 86_400_000;
     setEnv({ now: () => later });
     COMMANDS.receiveOriginals(st, bank, FILE, e, "QB-PAPER-1");
     expect(x.paperIn?.ref).toBe("QB-PAPER-1");
     expect(x.received?.at).toBe(received);
     // from the paper's receipt
-    expect(Date.parse(examineBy(x)!)).toBeGreaterThan(later);
     expect(canReceiveOriginals(st, file(), bank, x)).toBe(false);
   });
 
@@ -301,7 +298,8 @@ describe("a presentation", () => {
     COMMANDS.presentBankSet(st, seller, FILE, set, "");
     COMMANDS.receiveOriginals(st, bank, FILE, set, "QB-IN-9");
     const s = st.bankSets!.find((x) => x.id === set)!;
-    expect(examineBy(s)!.slice(0, 10)).toBe("2026-10-22");
+    // (five banking days from the originals' receipt, Kuwait's weekend and holidays skipped; no examination day is shown, OD-14)
+    expect(addBankingDays(s.received!.at, 5).slice(0, 10)).toBe("2026-10-22");
     setEnv({ now: () => thursday + 9 * 86_400_000 });
     COMMANDS.recordBankAct(st, bank, FILE, set, "discrepant", "QB-D-9", "Late shipment", [], { disposal: "returning" });
     expect(file().wentAhead?.some((w) => w.step === "bank:examined") ?? false).toBe(false);

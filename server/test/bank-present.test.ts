@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS, resolveReview } from "@core/actions";
 import { FORM } from "./form";
-import { examineBy, nextActs, presentationDue, dueFrom } from "@core/bank";
+import { nextActs, presentationDue, dueFrom } from "@core/bank";
 import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
@@ -77,7 +77,6 @@ describe("the documents under a credit", () => {
     expect(set).toMatchObject({ org: "siam", to: "qibla" });
     expect(set.docs.map((d) => st.docs[d].type).sort()).toEqual(["BL", "COO", "INV", "PL"]);
     // the scans are in; the five banking days run once the originals reach the bank (UCP 600 Art. 14(b))
-    expect(examineBy(set)).toBeUndefined();
     expect(nextActs(file(), set)).toEqual([]);
     expect(file().events.some((e) => /^The documents the credit calls for are all in: presented to Qibla Bank/.test(e.action.en))).toBe(true);
     // the bank is told, and the seller
@@ -88,7 +87,6 @@ describe("the documents under a credit", () => {
     expect(() => COMMANDS.receiveOriginals(st, seller, FILE, set.id)).toThrow(expect.objectContaining({ code: "not_now" }));
     COMMANDS.sendSetOriginals(st, seller, FILE, set.id, "DHL", "DHL-0415");
     COMMANDS.receiveOriginals(st, bank, FILE, set.id, "QB-IN-9");
-    expect(examineBy(sets()[0])).toBeTruthy();
     COMMANDS.recordBankAct(st, bank, FILE, set.id, "complying", "QB-EX-9");
     advise(bank, FILE, set.id, "ADV-QB-EX-9");
     expect(sets()[0].acts?.[0]).toMatchObject({ kind: "complying", ref: "QB-EX-9" });
