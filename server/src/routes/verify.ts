@@ -28,13 +28,20 @@ type Found = {
   chain?: { deliveries: number; tx: string; at: string; title?: { moves: number; tx: string; at: string } };
 };
 
+/** A company that reads who signed a document: one on its file, or customs, or an agency (their seats' orgs). */
+function readsSigner(s: Shipment | undefined, reader: { org: string; kind: string }): boolean {
+  if (!s) return false;
+  if (reader.kind === "customs" || reader.kind === "agency") return true;
+  return [s.importer, s.exporter, s.broker, s.forwarder, s.agent, s.line, s.bank, s.sellerBank, ...(s.suppliers ?? [])].includes(reader.org);
+}
+
 export function verifyRoutes(app: FastifyInstance, pool: Pool) {
   const route = (url: string, handler: (req: FastifyRequest, reply: FastifyReply) => Promise<unknown>) =>
     app.route({ method: "GET", url, handler: async (req, reply) => { try { return await handler(req, reply); } catch (e) { return sendError(reply, e); } } });
 
   const orgs = async (ids: string[]) => new Map((await pool.query<{ id: string; data: Org }>("select id, data from orgs where id = any($1)", [ids])).rows.map((r) => [r.id, r.data]));
 
-  async function describe(docs: Doc[], full: boolean): Promise<Found[]> {
+  async function describe(docs: Doc[], full: boolean, reader?: { org: string; kind: string } | null): Promise<Found[]> {
     // an eBL's holder only to whoever holds the file itself: a number alone says it came through Sila, and from whom
     const os = await orgs([...new Set(docs.flatMap((d) => [d.submittedBy, full ? eblHolderOf(d) : undefined].filter((x): x is string => !!x)))]);
     const people = full ? new Map((await pool.query<{ id: string; data: Person }>("select id, data from people where id = any($1)", [docs.map((d) => d.person)])).rows.map((r) => [r.id, r.data])) : new Map<string, Person>();
@@ -52,7 +59,9 @@ export function verifyRoutes(app: FastifyInstance, pool: Pool) {
       return {
         type: d.type, name: docNamed(files.get(d.shipment ?? ""), d), number: d.number, version: d.version, at: d.at,
         sender: { name: o?.short ?? { en: "", ar: "" }, verified: o?.verified === "verified" },
-        ...(full ? { signer: people.get(d.person)?.name, fingerprint: d.file?.sha256 ?? d.fingerprint } : {}),
+        // (the signer's name only to a company on the file, or to customs or an agency: never to anyone holding a copy;
+        // audit SEC-A017)
+        ...(full ? { ...(reader && readsSigner(files.get(d.shipment ?? ""), reader) ? { signer: people.get(d.person)?.name } : {}), fingerprint: d.file?.sha256 ?? d.fingerprint } : {}),
         ...(n ? { newer: { version: n.version, at: n.at } } : {}),
         ...(full && isEbl(d) ? { ebl: { state: eblStage(d)!, holder: os.get(eblHolderOf(d)!)?.short ?? null } } : {}),
         ...(() => {
@@ -66,7 +75,10 @@ export function verifyRoutes(app: FastifyInstance, pool: Pool) {
   }
 
   route("/api/verify", async (req, reply) => {
-    if (!(await hit(pool, LIMITS.proof(lookerOf(await sessionOf(pool, req), req.ip))))) throw new HttpError(429, "too_many_attempts");
+    const session = await sessionOf(pool, req);
+    if (!(await hit(pool, LIMITS.proof(lookerOf(session, req.ip))))) throw new HttpError(429, "too_many_attempts");
+    // (the company of whoever asks, signed in: a party to the file reads its signer)
+    const reader = session?.person ? (await pool.query<{ org: string; kind: string }>("select p.org, o.data->>'kind' as kind from people p join orgs o on o.id = p.org where p.id = $1", [session.person])).rows[0] ?? null : null;
     reply.header("cache-control", "no-store");
     const q = String((req.query as { q?: string }).q ?? "").trim();
     if (!q || q.length > 120) throw new HttpError(422, "invalid", "q is a document number, a file's SHA-256 or a bank set's reference");
@@ -79,7 +91,7 @@ export function verifyRoutes(app: FastifyInstance, pool: Pool) {
     if (/^[0-9a-f]{64}$/i.test(q)) {
       const k = q.toLowerCase();
       const docs = (await pool.query<{ data: Doc }>("select data from docs where blob = $1 or fingerprint = $1 order by created_at limit 10", [k])).rows.map((r) => r.data);
-      if (docs.length) return { by: "file", docs: await describe(docs, true) };
+      if (docs.length) return { by: "file", docs: await describe(docs, true, reader) };
       const made = (await pool.query<{ data: BankSet }>("select data from bank_sets where data->'pdf'->>'sha256' = $1", [k])).rows[0]?.data;
       if (made) return await bySet(made);
       // a filing package Sila made: which check report it is, and when (the file itself stays with its parties)

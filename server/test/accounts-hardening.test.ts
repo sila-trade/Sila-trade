@@ -126,12 +126,26 @@ describe("sessions", () => {
     expect(await check({ id: "x", kcRefresh: seal("another-secret-entirely-xxxxxxxxxxxxxxx", "kc-refresh", "t"), kcCheckedAt: null })).toBe(false);
   });
 
+  // (Keycloak unreachable: every seat works on a while; a strict one, customs or Sila's staff, ends 15 minutes past its
+  // last good check, so a person disabled there never works on through an outage; audit SEC-A010)
+  it("a strict seat's session ends past the grace while Keycloak can't be reached", async () => {
+    const down = idpCheck(pool, { ...config, KEYCLOAK_URL: "http://127.0.0.1:1" });
+    const rt = seal(config.APP_SECRET, "kc-refresh", "refresh-token");
+    const ago = (min: number) => new Date(Date.now() - min * 60_000).toISOString();
+    expect(await down({ id: "x", kcRefresh: rt, kcCheckedAt: ago(10), strict: true })).toBe(true);
+    expect(await down({ id: "x", kcRefresh: rt, kcCheckedAt: ago(20), strict: true })).toBe(false);
+    expect(await down({ id: "x", kcRefresh: rt, kcCheckedAt: ago(20), strict: false })).toBe(true);
+  });
+
   it("signing out ends Sila's session even when Keycloak can't be reached", async () => {
     const b = new Browser();
     expect((await b.login("fatima@gulfhorizon.com.kw")).ok).toBe(true);
     await b.me();
     // a refresh token sealed under another key: Keycloak's half fails, Sila's still ends
     await pool.query("update sessions set kc_refresh = $1", [seal("another-secret-entirely-xxxxxxxxxxxxxxx", "kc-refresh", "t")]);
+    // (another site's sign-out, without the session's own CSRF header, ends nothing: audit SEC-A016)
+    expect((await b.call("POST", "/api/auth/logout", undefined, { "x-sila-csrf": "not-the-session-s" })).statusCode).toBe(403);
+    expect((await b.call("GET", "/api/auth/me")).statusCode).toBe(200);
     expect((await b.call("POST", "/api/auth/logout")).statusCode).toBe(200);
     expect((await b.call("GET", "/api/auth/me")).statusCode).toBe(401);
     // (asked quietly, as a page anyone may read asks: signed out is an answer, not a 401; audit OD-90)

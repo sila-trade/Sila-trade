@@ -1,5 +1,7 @@
+import { lookup } from "node:dns/promises";
 import http from "node:http";
 import https from "node:https";
+import net from "node:net";
 
 // Fetching public reference data (sanctions lists, the GLEIF register, UN Comtrade): a GET with a time limit and a size
 // cap, following redirects, through the HTTPS proxy when the environment sets one (CI and sandboxes; production
@@ -19,6 +21,29 @@ async function proxyAgent(host: string) {
   return agent;
 }
 
+/** An address no public source sends Sila to: loopback, private, link-local, unique-local, unspecified. */
+export function privateAddress(ip: string): boolean {
+  const v4 = net.isIPv4(ip) ? ip : /^::ffff:(\d+\.\d+\.\d+\.\d+)$/i.exec(ip)?.[1];
+  if (v4) {
+    const [a, b] = v4.split(".").map(Number);
+    return a === 0 || a === 10 || a === 127 || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127);
+  }
+  const x = ip.toLowerCase();
+  return x === "::" || x === "::1" || x.startsWith("fe8") || x.startsWith("fe9") || x.startsWith("fea") || x.startsWith("feb") || x.startsWith("fc") || x.startsWith("fd");
+}
+/** A redirect Sila follows: never from https down to http, never to a host that is, or resolves to, an internal address
+ * (audit SEC-A014: a redirected upstream led a fetch to a loopback metadata address). */
+async function redirectAllowed(from: URL, to: URL): Promise<boolean> {
+  if (from.protocol === "https:" && to.protocol !== "https:") return false;
+  if (to.protocol !== "https:" && to.protocol !== "http:") return false;
+  // (within the host the caller chose: its own paths)
+  if (to.host === from.host) return true;
+  const host = to.hostname.replace(/^\[|\]$/g, "");
+  if (host === "localhost" || host.endsWith(".localhost")) return false;
+  if (net.isIP(host)) return !privateAddress(host);
+  try { return !(await lookup(host, { all: true })).some((r) => privateAddress(r.address)); } catch { return false; }
+}
+
 export const get: Getter = async (url, opts = {}) => {
   const max = opts.maxBytes ?? 64 * 1024 * 1024, timeout = opts.timeoutMs ?? 120_000;
   // one deadline for the whole fetch (connecting, every redirect, the body), not only for a silent socket
@@ -33,7 +58,9 @@ export const get: Getter = async (url, opts = {}) => {
     });
     if (res.statusCode && res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
       res.resume();
-      at = new URL(res.headers.location, at);
+      const next = new URL(res.headers.location, at);
+      if (!(await redirectAllowed(at, next))) throw new Error(`redirect refused: ${at.host} to ${next.host}`);
+      at = next;
       continue;
     }
     const chunks: Buffer[] = [];

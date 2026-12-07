@@ -804,7 +804,12 @@ describe("public verification", () => {
     expect((await s.cmd("addDocument", ["SF-26-0412", "NOTE", { name: "note.pdf", size: pdf.length, sha256 }, { number: "NB-VERIFY-0001" }])).json().changed).toBe(true);
     const anyone = new Browser();
     const byFile = (await anyone.call("GET", `/api/verify?q=${sha256}`)).json();
-    expect(byFile).toMatchObject({ by: "file", docs: [{ type: "NOTE", number: "NB-VERIFY-0001", fingerprint: sha256, sender: { verified: true }, signer: expect.objectContaining({ en: expect.any(String) }) }] });
+    expect(byFile).toMatchObject({ by: "file", docs: [{ type: "NOTE", number: "NB-VERIFY-0001", fingerprint: sha256, sender: { verified: true } }] });
+    // (the signer's name only to a company on the file, or customs: never to anyone holding a copy; audit SEC-A017)
+    expect(byFile.docs[0].signer).toBeUndefined();
+    const party = new Browser();
+    expect((await party.login("fatima@gulfhorizon.com.kw")).ok).toBe(true);
+    expect((await party.call("GET", `/api/verify?q=${sha256}`)).json().docs[0].signer).toEqual(expect.objectContaining({ en: expect.any(String) }));
     const byNumber = (await anyone.call("GET", "/api/verify?q=nb-verify-0001")).json();
     expect(byNumber.by).toBe("number");
     expect(byNumber.docs[0]).toMatchObject({ type: "NOTE", number: "NB-VERIFY-0001" });

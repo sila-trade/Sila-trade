@@ -9,6 +9,9 @@ import type { IdpCheck } from "./sessions";
 // Keycloak being unreachable for a moment ends nobody's session. A session that runs out in Sila ends at Keycloak too.
 
 const EVERY = 5 * 60_000;
+/** A strict seat (customs, Sila's staff: 30 idle minutes) keeps working this long past its last good check while Keycloak
+ * can't be reached, then ends: a person disabled there never works on through an outage (audit SEC-A010). */
+export const GRACE = 15 * 60_000;
 
 export function idpCheck(pool: Pool, config: Config): IdpCheck {
   return async (s) => {
@@ -23,7 +26,8 @@ export function idpCheck(pool: Pool, config: Config): IdpCheck {
       await pool.query("update sessions set kc_refresh = $2, kc_checked_at = now() where id = $1", [s.id, t.refresh_token ? seal(config.APP_SECRET, "kc-refresh", t.refresh_token) : s.kcRefresh]);
       return true;
     } catch {
-      return true;
+      // (unreachable: every seat keeps working a while; a strict one ends past the grace since its last good check)
+      return !s.strict || !s.kcCheckedAt || Date.now() - Date.parse(s.kcCheckedAt) < GRACE;
     }
   };
 }

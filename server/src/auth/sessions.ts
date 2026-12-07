@@ -28,7 +28,7 @@ export async function createSession(pool: Pool, userId: string, opts: { mfaDone:
 }
 
 /** Is the Keycloak session behind a Sila session still alive? (installed by the app when Keycloak is configured) */
-export type IdpCheck = (s: { id: string; kcRefresh: string | null; kcCheckedAt: string | null }) => Promise<boolean>;
+export type IdpCheck = (s: { id: string; kcRefresh: string | null; kcCheckedAt: string | null; strict?: boolean }) => Promise<boolean>;
 let idpCheck: IdpCheck | null = null;
 export const checkSessionsWith = (f: IdpCheck | null) => { idpCheck = f; };
 /** A session that ran out (idle or expired) ends at Keycloak too: its single sign-on can't sign the browser straight back in. */
@@ -49,7 +49,7 @@ export async function readSession(pool: Pool, token: string | undefined): Promis
   if (!r) return null;
   const now = Date.now();
   const ranOut = Date.parse(r.expires_at) < now || Date.parse(r.last_seen_at) + r.idle_seconds * 1000 < now;
-  if (ranOut || (idpCheck && !(await idpCheck({ id, kcRefresh: r.kc_refresh, kcCheckedAt: r.kc_checked_at })))) {
+  if (ranOut || (idpCheck && !(await idpCheck({ id, kcRefresh: r.kc_refresh, kcCheckedAt: r.kc_checked_at, strict: r.idle_seconds <= idleFor(true) })))) {
     await pool.query("delete from sessions where id = $1", [id]);
     if (ranOut && r.kc_refresh && idpEnd) await idpEnd(r.kc_refresh).catch(() => undefined);
     return null;

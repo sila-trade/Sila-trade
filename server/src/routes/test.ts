@@ -17,7 +17,8 @@ const GUARDED = ["audit", "ledger_events", "ledger_batches", "signatures"];
 // last e-mail sent to an address (there is no mailbox in tests). Refused in production (config.ts).
 
 export function testRoutes(app: FastifyInstance, pool: Pool, config: Config, bus: Bus) {
-  if (!config.TEST_ROUTES || config.NODE_ENV === "production") return;
+  // (they reset the platform and read anyone's mail: only on this machine, never on an address others reach; audit SEC-A018)
+  if (!config.TEST_ROUTES || config.NODE_ENV === "production" || !/^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?(\/|$)/.test(config.PUBLIC_URL)) return;
   // (`state`: a whole state a walk saved at a step, for reviewing each party's screens on that file as it stood)
   app.post("/api/test/reset", { bodyLimit: 32 * 1024 * 1024 }, async (req) => {
     const b = z.object({

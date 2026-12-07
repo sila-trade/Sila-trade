@@ -251,6 +251,9 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
     if (!(await hit(pool, LIMITS.commands(uploader(w))))) throw new HttpError(429, "too_many_attempts");
     const b = z.object({ args: z.array(z.unknown()).max(12), key: z.string().min(8).max(100), signature: z.string().uuid().optional() }).safeParse(req.body);
     if (!b.success) throw new HttpError(422, "invalid", "body is { args: [...], key, signature? }");
+    // (no command takes arguments nested deeper than a few levels: a deep body is refused before anything walks it;
+    // audit SEC-A025)
+    if (tooDeep(b.data.args, 32)) throw new HttpError(422, "invalid", "arguments nested too deep");
     if (!(await hitBy(pool, LIMITS.commandBytes(uploader(w)), Buffer.byteLength(JSON.stringify(b.data.args))))) throw new HttpError(429, "too_many_attempts");
     const { name, args } = parseArgs((req.params as { name: string }).name, b.data.args, w.caller);
     // a file's dates change a few times as a shipment moves, not hundreds of times an hour
@@ -616,4 +619,16 @@ async function registerFirst(pool: Pool, shipment: string, org: string): Promise
   if (!s || !o) return false;
   const docs = Object.fromEntries((await pool.query<{ id: string; data: Doc }>("select id, data from docs where shipment = $1", [shipment])).rows.map((r) => [r.id, r.data]));
   return mustRegister({ orgs: { [o.id]: o }, docs }, s, org);
+}
+
+/** Whether a value nests deeper than `max` levels of arrays and objects (walked without recursion). */
+export function tooDeep(v: unknown, max: number): boolean {
+  const stack: [unknown, number][] = [[v, 0]];
+  while (stack.length) {
+    const [x, d] = stack.pop()!;
+    if (x === null || typeof x !== "object") continue;
+    if (d >= max) return true;
+    for (const y of Array.isArray(x) ? x : Object.values(x)) stack.push([y, d + 1]);
+  }
+  return false;
 }

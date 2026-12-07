@@ -8,7 +8,7 @@ import { claimsAccount } from "@core/policy";
 import { registrationNumberOk } from "@core/review";
 import type { Org, Person } from "@core/types";
 import { confirmEmail, createAccount, giveSignIn, keycloakOn, moveEmail, setPassword } from "../auth/accounts";
-import { open } from "../auth/crypto";
+import { open, safeEqual } from "../auth/crypto";
 import { kcCredentialList, signOutKcUser } from "../auth/kc-admin";
 import { endAtIdp, idpOf } from "../auth/oidc";
 import { passwordProblem } from "../auth/passwords";
@@ -77,7 +77,8 @@ export function authRoutes(app: FastifyInstance, pool: Pool, config: Config, bus
   const sessionFor = async (req: FastifyRequest): Promise<Session> => {
     const s = await readSession(pool, req.cookies[COOKIE]);
     if (!s) throw new HttpError(401, "signed_out");
-    if (req.method !== "GET" && req.headers["x-sila-csrf"] !== csrfFor(config.APP_SECRET, s.id)) throw new HttpError(403, "csrf");
+    // (compared in constant time, as the commands' CSRF is: audit SEC-A016)
+    if (req.method !== "GET" && !safeEqual(String(req.headers["x-sila-csrf"] ?? ""), csrfFor(config.APP_SECRET, s.id))) throw new HttpError(403, "csrf");
     return s;
   };
   const system: Caller = systemCaller("system");
@@ -173,6 +174,8 @@ export function authRoutes(app: FastifyInstance, pool: Pool, config: Config, bus
 
   route("POST", "/api/auth/logout", async (req, reply) => {
     const s = await readSession(pool, req.cookies[COOKIE]);
+    // (a session is ended only with its own CSRF header: another site can't sign a person out; audit SEC-A016)
+    if (s && !safeEqual(String(req.headers["x-sila-csrf"] ?? ""), csrfFor(config.APP_SECRET, s.id))) throw new HttpError(403, "csrf");
     if (s) {
       // Sila's session ends first, whatever Keycloak says; then Keycloak's, as far as it can be reached
       const r = (await pool.query<{ kc_refresh: string | null }>("select kc_refresh from sessions where id = $1", [s.id])).rows[0];

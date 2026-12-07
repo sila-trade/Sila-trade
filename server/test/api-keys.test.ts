@@ -192,4 +192,16 @@ describe("API keys", () => {
       expect(used.json().error).toBe("key_not_for_workspace");
     }
   });
+
+  // (a command name an object inherits, and a body nested deep, are refused: never a 500; audit SEC-A019, SEC-A025)
+  it("a command named after an object's own property is unknown, and a deeply nested body is refused", async () => {
+    const k = await makeKey("probe-names", "act");
+    for (const name of ["constructor", "__proto__", "toString"]) {
+      const r = await withKey(k.key, "POST", `/api/commands/${name}`, { args: [], key: `probe-name-${name}` });
+      expect(r.statusCode, name).toBe(404);
+    }
+    const deep = `{"args":[${"[".repeat(5000)}1${"]".repeat(5000)}],"key":"probe-deep-01"}`;
+    const r = await app.inject({ method: "POST", url: "/api/commands/sendMessage", payload: deep, headers: { authorization: `Bearer ${k.key}`, "content-type": "application/json" } });
+    expect(r.statusCode).toBe(422);
+  });
 });

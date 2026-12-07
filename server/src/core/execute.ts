@@ -57,7 +57,8 @@ async function nextFileRef(q: Q) {
 
 /** Validate a command's arguments and fill in the ones the server decides. */
 export function parseArgs(name: string, raw: unknown, caller: Caller): { name: CommandName; args: unknown[] } {
-  const spec = REGISTRY[name as CommandName];
+  // (its own commands only: never a name an object inherits, "constructor" or "__proto__"; audit SEC-A019)
+  const spec = Object.hasOwn(REGISTRY, name) ? REGISTRY[name as CommandName] : undefined;
   if (!spec) throw new HttpError(404, "unknown_command");
   if (spec.system && caller.kind !== "system") throw new HttpError(404, "unknown_command");
   if (caller.kind === "link" && !spec.link) throw new HttpError(403, "not_from_a_link");
