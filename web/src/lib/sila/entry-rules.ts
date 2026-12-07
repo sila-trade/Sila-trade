@@ -50,7 +50,6 @@ export const bareLine = (type: DocType) => type === "PROFORMA";
 export const asksLineCode = (type: DocType, codes: string[], lines: { hs: string }[], i: number) =>
   !bareLine(type) && (!codes[i] || lines.length > codes.length || (!!lines[i]?.hs && lines[i].hs.slice(0, 6) !== codes[i].slice(0, 6)));
 export const blank = (origin: string): Line => ({ desc: { en: "", ar: "" }, hs: "", qty: 0, unit: "pcs", unitPrice: 0, value: 0, netKg: 0, grossKg: 0, packages: 0, origin });
-export const r2 = (n: number) => Math.round(n * 100) / 100;
 
 /**
  * The form's starting point: empty, but for who the uploader is where the document names them (its own company on its

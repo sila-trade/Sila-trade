@@ -1,3 +1,4 @@
+import { typedDigits } from "@core/paper-number";
 import { createHash, createHmac, randomBytes, randomInt, randomUUID } from "node:crypto";
 import type { Pool } from "pg";
 import { langOfCountry } from "@core/countries";
@@ -172,7 +173,8 @@ export async function finishSigning(pool: Pool, config: Config, w: Who, id: stri
   }
   if (!pending.code || !pending.to) throw new HttpError(422, "type_your_name");
   if ((pending.tries ?? 0) >= TRIES) throw new HttpError(429, "too_many_attempts", "start signing again for a new code");
-  if (!safeEqual(codeHash(config, id, proof.code.trim()), pending.code)) {
+  // (the code as typed on any keyboard: Arabic-Indic digits are the same code, audit DEF-005)
+  if (!safeEqual(codeHash(config, id, typedDigits(proof.code)), pending.code)) {
     await pool.query("update signatures set evidence = jsonb_set(evidence, '{tries}', to_jsonb(coalesce((evidence->>'tries')::int, 0) + 1)) where id = $1 and state = 'pending'", [id]);
     throw new HttpError(422, "wrong_code", "type the latest code Sila e-mailed");
   }

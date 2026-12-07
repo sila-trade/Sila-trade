@@ -15,7 +15,7 @@ import { useSay, useTx } from "./bits";
 import { callsForWords, fileDeclaresWords, formSeller, standsInBlock, lineNoWords, removeLineWords, consigneeOptionWords } from "@/lib/sila/entry-words";
 import { PortPicker } from "./place-picker";
 import { HOME } from "@/lib/sila/home";
-import { fmtMoney } from "@/lib/format";
+import { fmtMoney, roundTo } from "@/lib/format";
 import { TermHelp } from "./explain";
 import { isFoodBy } from "@/lib/sila/law";
 
@@ -24,10 +24,11 @@ import { isFoodBy } from "@/lib/sila/law";
 // the other. Sila's reader fills the form from the document's own file when the sender asks (Autofill), and the sender
 // confirms every field.
 
-import { kindOf, asksLineCode, bareLine, blank, r2, entryMissing, SEA, AIR, COVERS_GOODS, weighsOnly, type Kind } from "@/lib/sila/entry-rules";
+import { kindOf, asksLineCode, bareLine, blank, entryMissing, SEA, AIR, COVERS_GOODS, weighsOnly, type Kind } from "@/lib/sila/entry-rules";
 import { ENTRY_UI } from "@/lib/sila/entry-ui";
 import { fieldId, shownRows, valueAt, type FieldCtx, type Row } from "@/lib/sila/doc-fields";
 import { NumberField } from "@/components/sila/number-field";
+import { typedDigits } from "@/lib/sila/paper-number";
 export { startEntry, fromPrevious, entryProblem, fileCodes, entryMissing, entryOut } from "@/lib/sila/entry-rules";
 
 /**
@@ -250,7 +251,7 @@ function LinesEditor({ kind, type, lines, onChange, origin, currency, codes, fil
     if (j !== i) return l;
     const n = { ...l, ...p };
     // the value follows quantity × price until the sender types the value itself
-    if (kind === "invoice" && ("qty" in p || "unitPrice" in p) && !("value" in p)) n.value = r2(n.qty * n.unitPrice);
+    if (kind === "invoice" && ("qty" in p || "unitPrice" in p) && !("value" in p)) n.value = roundTo(currency, n.qty * n.unitPrice);
     return n;
   }));
   const numIn = (i: number, k: keyof Line, lab: string, step = "any") => (
@@ -290,7 +291,7 @@ function LinesEditor({ kind, type, lines, onChange, origin, currency, codes, fil
                 <div className={span}><label htmlFor={`l${i}-desc`} className={label}>{say(ENTRY_UI.description)}</label>
                   <input id={`l${i}-desc`} value={l.desc.en} onChange={(e) => put(i, { desc: { en: e.target.value, ar: e.target.value } })} className={cx(field, mark(`lines.${i}.desc`))} /><Check k={`lines.${i}.desc`} /></div>
                 {askCode && <div><label htmlFor={`l${i}-hs`} className={cx(label, "inline-flex items-center gap-1")}>{say(ENTRY_UI.hsCode)}<TermHelp term="hs" /></label>
-                  <input id={`l${i}-hs`} inputMode="numeric" value={l.hs} onChange={(e) => put(i, { hs: e.target.value.replace(/\D/g, "").slice(0, 12) })} className={cx(field, "ltr font-mono", mark(`lines.${i}.hs`))} /><Check k={`lines.${i}.hs`} /></div>}
+                  <input id={`l${i}-hs`} inputMode="numeric" value={l.hs} onChange={(e) => put(i, { hs: typedDigits(e.target.value).slice(0, 12) })} className={cx(field, "ltr font-mono", mark(`lines.${i}.hs`))} /><Check k={`lines.${i}.hs`} /></div>}
                 {askOrigin && <div><label htmlFor={`l${i}-origin`} className={label}>{say(ENTRY_UI.origin)}</label>
                   <Select id={`l${i}-origin`} value={l.origin} onChange={(e) => put(i, { origin: e.target.value })} className={cx(field, mark(`lines.${i}.origin`))}>
                     {(!l.origin || type === "INV") && <option value="">—</option>}

@@ -20,6 +20,7 @@ import { couldntReadWords, fromCountriesWords, liftingCircularWords, liftsWords,
 import { measureReachesWords } from "@/lib/sila/watch-words";
 import { L_CIRCULARS_UI } from "@/lib/sila/library-ui";
 import { UI } from "@/lib/sila/ui-words";
+import { typedCodes } from "@/lib/sila/paper-number";
 
 // A body's circulars on Sila's rules page (docs/build/REGULATORY-GAPS.md): what a text touches, read by fixed rules
 // (the codes and goods it names, the countries, the requirements and the open files); the measure it orders, which Sila
@@ -112,7 +113,7 @@ export function BanForm({ st, open, onClose, text, change }: { st: State; open: 
     productEn: r.product?.en ?? "", productAr: r.product?.ar ?? "", hazardEn: r.hazard?.en ?? "", hazardAr: r.hazard?.ar ?? "", hs: listIn(r.hs, "en", { and: false }), countries: r.countries,
     issuer: r.issuer && r.issuer !== (r.body ?? "kgac") ? r.issuer : "", instrument: r.instrument ?? "", regionsEn: (r.regions ?? []).map((x) => x.en).join("\n"), regionsAr: (r.regions ?? []).map((x) => x.ar).join("\n"),
     exceptEn: r.except?.en ?? "", exceptAr: r.except?.ar ?? "", exceptOn: listIn(r.exceptOn ?? [], "en", { and: false }), conditionsEn: r.conditions?.en ?? "", conditionsAr: r.conditions?.ar ?? "" }));
-  const codes = (x: string) => x.split(/[\s,،;]+/).map((c) => c.replace(/\D/g, "")).filter(Boolean);
+  const codes = typedCodes;
   const hs = codes(f.hs);
   // the regions, matched line by line in the two languages (an Arabic line left out reads as the English)
   const regionsEn = f.regionsEn.split("\n").map((x) => x.trim()).filter(Boolean), regionsAr = f.regionsAr.split("\n").map((x) => x.trim()).filter(Boolean);

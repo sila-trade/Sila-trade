@@ -250,7 +250,7 @@ export function prefill(r: Reading, threshold: number): { entered: Entered & { c
     if (rv.confidence < threshold) doubt.push(k);
   }
   if (r.lines?.length) entered.lines = r.lines.map((l, i) => {
-    const line: Record<string, unknown> = { desc: { en: String(l.desc?.value ?? ""), ar: "" }, hs: String(l.hs?.value ?? "").replace(/\D/g, ""), qty: Number(l.qty?.value ?? 0), unit: String(l.unit?.value ?? "pcs"),
+    const line: Record<string, unknown> = { desc: { en: String(l.desc?.value ?? ""), ar: "" }, hs: String(l.hs?.value ?? "").replace(/\D/g, ""), qty: Number(l.qty?.value ?? 0), unit: String(l.unit?.value ?? ""),
       unitPrice: Number(l.unitPrice?.value ?? 0), value: Number(l.value?.value ?? 0), netKg: Number(l.netKg?.value ?? 0), grossKg: Number(l.grossKg?.value ?? 0), packages: Number(l.packages?.value ?? 0), origin: String(l.origin?.value ?? "") };
     if (l.batch?.value) line.batch = String(l.batch.value);
     if (l.model?.value) line.model = String(l.model.value);
@@ -259,6 +259,8 @@ export function prefill(r: Reading, threshold: number): { entered: Entered & { c
     if (kind) line.kind = kind;
     for (const k of ["produced", "expires"] as const) if (l[k]?.value) line[k] = String(l[k]!.value).slice(0, 10);
     for (const [k, v] of Object.entries(l)) if (v && v.confidence < threshold) doubt.push(`lines.${i}.${k}`);
+    // (a unit the reader didn't find is left for the sender, never guessed as pieces: audit CR4-007)
+    if (!l.unit?.value && l.qty?.value !== undefined) doubt.push(`lines.${i}.unit`);
     return line;
   });
   if (r.covers) {

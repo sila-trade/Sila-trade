@@ -11,7 +11,7 @@ import { agencyName, agencyRef, barredBy, dutyLine, hasRate, type KwLine, lineNa
 import type { BlForm, BlKind, Check, ChecklistItem, Collection, Doc, DocType, Goods, ItemState, LedgerEvent, Line, Measure, Milestone, Mode, Org, Originals, Payment, Request, Rule, Shipment, Stage, State } from "./types";
 import { throughBanks } from "./types";
 import { listBi, lowerFirst, noStop, listIn, unitIn } from "../i18n";
-import { dayStart, fmtAmount, fmtPrice, kwDay, kwDays, minorUnits } from "../format";
+import { dayStart, fmtAmount, fmtPrice, kwDay, kwDays, minorUnits, roundTo } from "../format";
 import { authority, authorityOf, BODY, BODY_BY_KGAC, type BodyId, bodyName, bodyShort, ISSUED_ONLY_BY, namesBody, type Cite, cite, citeText, goodsOfNumber, isFoodBy, numbersOf } from "./law";
 import { agenciesNamed, type FileFacts, fileMeets, linesMeeting, meets, readsLines } from "./regulation/trigger";
 import { REQUIREMENTS, type Requirement } from "./regulation/requirements";
@@ -1193,7 +1193,7 @@ function together(ds: Doc[]): Doc {
   const oneCurrency = new Set(ds.map((d) => d.currency?.trim().toUpperCase()).filter(Boolean)).size <= 1;
   const lines = ds.flatMap((d) => (d.lines ?? []).map((l) => (oneCurrency || !d.currency ? l : { ...l, currency: d.currency.trim().toUpperCase() })));
   // (what D-term prices show after import, each invoice's own: value.ts afterImport; one currency, as the total)
-  const after = oneCurrency && ds.some((d) => (d.afterImport ?? 0) > 0) ? Math.round(ds.reduce((n, d) => n + (d.afterImport ?? 0), 0) * 100) / 100 : undefined;
+  const after = oneCurrency && ds.some((d) => (d.afterImport ?? 0) > 0) ? roundTo(ds.find((d) => d.currency)?.currency, ds.reduce((n, d) => n + (d.afterImport ?? 0), 0)) : undefined;
   // (each supplier's marks, and how many documents it is: the sheet names it so, never as one supplier's version; manual
   // run M8, 13 November: two suppliers' invoices cited as "Invoice v2", the first's corrected one, with its marks alone)
   const marks = listBi([...new Set(ds.map((d) => d.marks?.trim()).filter((m): m is string => !!m))].map((m) => ({ en: m, ar: m })), { and: false }).en || undefined;
@@ -1248,7 +1248,7 @@ export function lotOf(inv: Doc, pl?: Doc): { of: number; line: Line }[] | undefi
       : [mine.size ? il.findIndex((y) => shared(y, mine) >= Math.min(2, mine.size)) : -1, il.length === pls.length ? i : -1].find((k) => k >= 0) ?? -1;
     if (j < 0) return [];
     const l = il[j];
-    return [{ of: j, line: { ...l, qty: x.qty, value: Math.round(x.qty * l.unitPrice * 100) / 100, netKg: x.netKg, grossKg: x.grossKg, packages: x.packages, kind: x.kind ?? l.kind,
+    return [{ of: j, line: { ...l, qty: x.qty, value: roundTo(inv.currency, x.qty * l.unitPrice), netKg: x.netKg, grossKg: x.grossKg, packages: x.packages, kind: x.kind ?? l.kind,
       ...(x.batch ? { batch: x.batch, produced: x.produced, expires: x.expires } : {}) } }];
   });
 }
@@ -1275,7 +1275,8 @@ export function shippedInvoice(st: Pick<State, "docs"> & Partial<Pick<State, "pa
   const total = pairs.reduce((n, p, i) => n + (p.inv.partial ? sum(parts[i]!) : whole(p.inv)), 0);
   // (what a D-term price shows after import, the part's share of it: the file carries that part of the invoice)
   const after = pairs.reduce((n, p, i) => n + (!p.inv.afterImport ? 0 : !p.inv.partial ? p.inv.afterImport : whole(p.inv) > 0 ? p.inv.afterImport * sum(parts[i]!) / whole(p.inv) : 0), 0);
-  return { ...inv, lines, total: oneCurrency ? Math.round(total * 100) / 100 : undefined, afterImport: oneCurrency && after > 0 ? Math.round(after * 100) / 100 : undefined };
+  const cur = pairs.find((p) => p.inv.currency)?.inv.currency;
+  return { ...inv, lines, total: oneCurrency ? roundTo(cur, total) : undefined, afterImport: oneCurrency && after > 0 ? roundTo(cur, after) : undefined };
 }
 
 /**

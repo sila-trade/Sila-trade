@@ -3,22 +3,24 @@ import { DOC } from "./catalog";
 import { matchesForWords } from "./count-words";
 import type { Shipment, State } from "./types";
 import { declarationOf } from "./engine";
+import { paperNumber } from "./paper-number";
 
 // Looking a number up on a customs or agency desk (components/sila/lookup.tsx), as the screen matches it and as the
 // server finds files at posts the desk doesn't hold (server: core/projection.ts, lookupFiles).
 
-/** A number as a file's numbers are compared with it: lower case, without spaces. */
-export const lookupKey = (q: string) => q.trim().toLowerCase().replace(/\s/g, "");
+/** A number as a file's numbers are compared with it: as Sila reads a paper's number (paper-number.ts), whatever digits,
+ * case, spaces, hyphens or look-alike dashes it was typed or printed with (audit RUN-009, SCR-016, DEF-005). */
+export const lookupKey = (q: string) => paperNumber(q);
 
 /** Whether a file carries the number: one of its own references, or the number of a document on it the viewer sees. */
 export const carries = (st: Pick<State, "docs">, s: Shipment, k: string) =>
   !!k && [s.id, s.refs.invoice, s.refs.bl, s.refs.awb, s.refs.cmr, s.refs.do, s.refs.container, s.refs.plate, declarationOf(s).tempNo, declarationOf(s).finalNo, ...s.docs.map((id) => st.docs[id]?.number)]
-    .some((x) => x?.toLowerCase().replace(/\s/g, "").includes(k));
+    .some((x) => !!x && paperNumber(x).includes(k));
 
 /** The documents the viewer sees registered under the number, or with that fingerprint. */
 export const registered = (st: Pick<State, "docs">, q: string) => {
-  const k = q.trim().toLowerCase();
-  return k ? Object.values(st.docs).filter((d) => d.number.toLowerCase() === k || d.fingerprint === k) : [];
+  const k = paperNumber(q), sha = q.trim().toLowerCase();
+  return k ? Object.values(st.docs).filter((d) => paperNumber(d.number) === k || d.fingerprint === sha) : [];
 };
 
 /** The look-up page for a desk (lookup.tsx Lookup): the files it can see that carry the number, and the documents

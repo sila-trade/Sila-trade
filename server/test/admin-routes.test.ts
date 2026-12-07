@@ -92,6 +92,10 @@ describe("a customs desk looks a number up", () => {
     expect(found.headers["cache-control"]).toBe("no-store");
     expect(found.json().files).toContain("SF-26-0418");
     expect((await officer("GET", "/api/lookup?q=SF")).json().files).toEqual([]);
+    // the number in Arabic digits, with a pasted dash, and the container written plain (audit RUN-009, SCR-016)
+    expect((await officer("GET", `/api/lookup?q=${encodeURIComponent("SF-26-٠٤١٨")}`)).json().files).toContain("SF-26-0418");
+    expect((await officer("GET", `/api/lookup?q=${encodeURIComponent("SF\u201026\u20100418")}`)).json().files).toContain("SF-26-0418");
+    expect((await officer("GET", "/api/lookup?q=PGLU4503319")).json().files).toContain("SF-26-0418");
   });
 });
 

@@ -2,8 +2,9 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { PDFDocument, StandardFonts, type PDFFont, type PDFPage } from "pdf-lib";
-import { amountIn, awbOk, backToFront, containerOk, countryIn, dateIn, originalsIn, payByIn, readRows, readWithRules, titleOf } from "../src/reader/rules";
-import { callsIn } from "../src/reader/fields";
+import { amountIn, awbOk, backToFront, containerOk, countryIn, dateIn, kgIn, originalsIn, payByIn, readRows, readWithRules, titleOf } from "../src/reader/rules";
+import { REGISTRY } from "../src/core/registry";
+import { callsIn, prefill } from "../src/reader/fields";
 import { arabicText, garbled, linesOf, pdfText, readingOrder, type Word } from "../src/reader/text";
 import { mended, ocrText } from "../src/reader/ocr";
 
@@ -1707,5 +1708,80 @@ describe("the document's own title (owner, 7 Nov: W5, a bill of lading uploaded 
     expect(titleOf(trust)).toBeUndefined();
     // (the invoice's own title, in its large type, still read)
     expect(titleOf([at("Foshan Hongji Steel Shelving Co., Ltd.", 12.3), at("Commercial invoice", 14.8), at("Invoice no.\tDate", 7.3)])).toBe("INV");
+  });
+});
+
+// The reader's numbers and dates (audit PST-002, CR4-005, CR4-006, CR4-007, CR11-001, CR11-003 to CR11-007, CR11-016):
+// a figure read as the document means it, a date only when it is a real day, and what wasn't read left to the sender.
+describe("the reader's numbers and dates", () => {
+  it("reads no date that isn't a real calendar day", () => {
+    for (const x of ["31/02/2026", "30.02.2026", "2026-02-30", "31 Apr 2026", "29/02/2027"]) expect(dateIn(x), x).toBeUndefined();
+    expect(dateIn("29/02/2028")?.s).toBe("2028-02-29");
+    expect(dateIn("31 Mar 2026")?.s).toBe("2026-03-31");
+  });
+
+  it("reads a decimal comma, four decimals and a European thousands dot as the document means them", () => {
+    expect(amountIn("0.0425")).toBe(0.0425);
+    expect(amountIn("12.3456")).toBe(12.3456);
+    expect(amountIn("1250,375")).toBe(1250.375);
+    expect(kgIn("10310,840 kg")).toBe(10310.84);
+    expect(amountIn("KWD 1.250,375")).toBe(1250.375);
+    // the ordinary forms stay as they were
+    expect([amountIn("24,400.00"), amountIn("15.960,50"), amountIn("80 040"), amountIn("1,250"), amountIn("1.600.000"), amountIn("0,250")]).toEqual([24400, 15960.5, 80040, 1250, 1600000, 0.25]);
+  });
+
+  it("reads a credit's SWIFT amount in dinars to the fils", async () => {
+    const bytes = await pdf([{ x: 48, y: 50, s: "NATIONAL BANK OF KUWAIT S.A.K.P.", size: 13 }, { x: 48, y: 80, s: "MT700 ISSUE OF A DOCUMENTARY CREDIT", size: 11 },
+      ...[[":27: 1/1"], [":40A: IRREVOCABLE"], [":20: NBK-ILC-26-1001"], [":31C: 261103"], [":40E: UCP LATEST VERSION"], [":31D: 261218 KUWAIT"],
+        [":50: HAWALLY TEST IMPORTS"], [":32B: KWD1250,375"], [":41D: ANY BANK BY NEGOTIATION"], [":44C: 261117"]].map(([t], i) => ({ x: 48, y: 110 + i * 14, s: t, size: 9 }))]);
+    const { reading: r } = await readWithRules("LC", bytes);
+    expect(r).toMatchObject({ currency: { value: "KWD" }, total: { value: 1250.375 } });
+  });
+
+  it("a vessel's name without the separator before its voyage; kilograms printed KGS are no currency", async () => {
+    const bl = await pdf([...row(100, [[48, "Bill of lading no."], [250, "Vessel / voyage"]]), ...row(114, [[48, "COSU6283377410"], [250, "COSCO TAURUS / 10E"]])]);
+    const { reading: b } = await readWithRules("BL", bl);
+    expect([b.vessel?.value, b.voyage?.value]).toEqual(["COSCO TAURUS", "10E"]);
+    const inv = await pdf([{ x: 48, y: 50, s: "COMMERCIAL INVOICE", size: 13 }, ...row(100, [[48, "Invoice no."], [250, "Date"]]), ...row(114, [[48, "ZH-26-0091"], [250, "2026-10-01"]]),
+      { x: 48, y: 160, s: "Net weight 10,000 KGS, gross weight 10,400 KGS", size: 9 }]);
+    const { reading: i } = await readWithRules("INV", inv);
+    expect(i.currency?.value).not.toBe("KGS");
+  });
+
+  it("an eleven-digit number on a CMR keeps its own form; an air waybill's is put in the IATA form", async () => {
+    const cmr = await pdf([{ x: 48, y: 50, s: "INTERNATIONAL CONSIGNMENT NOTE (CMR)", size: 13 }, ...row(100, [[48, "Consignment note no."], [300, "Place of taking over the goods"]]),
+      ...row(114, [[48, "20261104567"], [300, "Riyadh, Saudi Arabia"]]), ...row(140, [[48, "Sender"], [300, "Carrier"]]), ...row(154, [[48, "Najd Dates Factory"], [300, "Gulf Road Freight LLC"]])]);
+    expect((await readWithRules("CMR", cmr)).reading.number?.value).toBe("20261104567");
+  });
+
+  it("a certificate's net weight with a dot for thousands", async () => {
+    const hc = await pdf([{ x: 48, y: 50, s: "Veterinary health certificate", size: 14 }, ...row(100, [[48, "Certificate no."]]), ...row(114, [[48, "VET-ES-26-1101"]]),
+      { x: 48, y: 160, s: "Net weight: 18.000 kg", size: 9 }]);
+    // ("18.000 kg" is eighteen tonnes the European way, eighteen kilograms to the gram the English way: read as the
+    // figure says, for the sender to confirm)
+    const net = (await readWithRules("HEALTH", hc)).reading.covers?.netKg;
+    expect(net?.value).toBe(18);
+    expect(net?.confidence).toBeLessThan(0.7);
+    const plain = await pdf([{ x: 48, y: 50, s: "Veterinary health certificate", size: 14 }, ...row(100, [[48, "Certificate no."]]), ...row(114, [[48, "VET-ES-26-1101"]]),
+      { x: 48, y: 160, s: "Net weight: 18,000.5 kg", size: 9 }]);
+    expect((await readWithRules("HEALTH", plain)).reading.covers?.netKg?.value).toBe(18000.5);
+  });
+
+  it("a bank's draft amount in prose keeps its fils", () => {
+    const r = readRows("charges", ocr([[30, 40, "Total KWD 1,250.375 payable on presentation"]]), undefined, ["total"]);
+    expect(r.total?.value).toBe(1250.375);
+  });
+
+  it("a goods line read without its unit is left for the sender", () => {
+    const { entered, doubt } = prefill({ lines: [{ desc: { value: "Steel shelving", confidence: 1, way: "table" }, qty: { value: 25000, confidence: 1, way: "table" } }] } as unknown as Parameters<typeof prefill>[0], 0.9);
+    expect((entered.lines as { unit: string }[])[0].unit).toBe("");
+    expect(doubt).toContain("lines.0.unit");
+  });
+
+  it("a command's date is a real day written as ISO 8601", () => {
+    const ok = (date: string) => REGISTRY.submitDocument!.args.safeParse(["SF-26-0412", "k-inv", { name: "INV.pdf", size: 1 }, "link", undefined, { number: "INV-1", date }]).success;
+    expect(ok("2026-10-01")).toBe(true);
+    expect(ok("2026-10-01T09:00:00.000Z")).toBe(true);
+    for (const x of ["1", "March 3", "12/31/2026", "2026-02-31", "2026-13-01"]) expect(ok(x), x).toBe(false);
   });
 });

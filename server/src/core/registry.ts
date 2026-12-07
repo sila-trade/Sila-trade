@@ -25,7 +25,9 @@ const researchRecord = z.object({
   hazard: short, hazard_ar: short, applied_by: short, text_ar: text(4000).optional(), summary_en: text(2000).optional(), source_url: text(500).optional(),
   file: short, grade: short, checked_on: short, notes: text(2000).optional(),
 }).strict();
-const iso = z.string().max(40).refine((v) => !Number.isNaN(Date.parse(v)), "a date");
+// a day or a moment as ISO 8601 writes it, and a real calendar day: never "1", "March 3" or "2026-02-31" (audit CR11-016)
+const iso = z.string().max(40).regex(/^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2}(\.\d{1,9})?)?(Z|[+-]\d{2}:?\d{2})?)?$/, "a date")
+  .refine((v) => { const [y, m, d] = v.slice(0, 10).split("-").map(Number); return !Number.isNaN(Date.parse(v)) && m >= 1 && m <= 12 && new Date(Date.UTC(y, m - 1, d)).getUTCDate() === d; }, "a date");
 const docType = z.enum(DOC_TYPES);
 const email = z.string().email().max(254);
 const money = z.number().finite().min(0).max(1e12);

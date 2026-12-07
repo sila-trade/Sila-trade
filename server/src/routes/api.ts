@@ -18,6 +18,7 @@ import { awaitsVerification, joinLinkOpen, mustRegister } from "@core/policy";
 import { joinToken } from "../auth/join";
 import { briefsSeen, capsOf, deskPosts, lookupFiles, olderFiles, postCounts, projection, projectionSince, seesBlob, type Viewer } from "../core/projection";
 import type { Brief, Doc, Org, Person, Shipment } from "@core/types";
+import { latinDigits, typedDigits } from "@core/paper-number";
 import { blobStream, keepBytes, readBlob, storeBlob } from "../core/blobs";
 import { bankSetPdf } from "../pdf/bank-set";
 import { filingPdf } from "../pdf/filing";
@@ -584,7 +585,7 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
 
   route("GET", "/api/ref/tariff/:code", async (req) => {
     await looked(req);
-    const code = (req.params as { code: string }).code.replace(/\D/g, "");
+    const code = typedDigits((req.params as { code: string }).code);
     const line = lineOf(code);
     if (!line) throw new HttpError(404, "not_in_the_tariff");
     return line;
@@ -592,9 +593,10 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
 
   route("GET", "/api/ref/tariff", async (req) => {
     await looked(req);
-    const q = String((req.query as { q?: string }).q ?? "").trim().slice(0, 80);
+    // (a code typed in Arabic digits read as one, audit DEF-005)
+    const q = latinDigits(String((req.query as { q?: string }).q ?? "").normalize("NFKC")).trim().slice(0, 80);
     if (q.length < 2) return { lines: [] };
-    const digits = q.replace(/\D/g, "");
+    const digits = typedDigits(q);
     const { rows } = await pool.query<{ code: string; en: string; ar: string; rate: number | null; agencies: number[] }>(
       `select l.code, l.en, l.ar, l.rate, l.agencies from ref_tariff_lines l join ref_tariff_versions v on v.id = l.version and v.active
        where ($1 <> '' and l.code like $1 || '%') or l.en ilike '%' || $2 || '%' or l.ar like '%' || $2 || '%' order by l.code limit 50`, [digits, q]);

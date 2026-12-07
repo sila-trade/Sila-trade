@@ -20,6 +20,7 @@ import { orgEmailWords } from "@/lib/sila/org-words";
 import { A_CHANGE_EMAIL_UI } from "@/lib/sila/account-ui";
 import { UI } from "@/lib/sila/ui-words";
 import { listIn } from "@/lib/i18n";
+import { typedCodes } from "@/lib/sila/paper-number";
 
 const isEmail = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim());
 
@@ -102,7 +103,7 @@ export function IndustryLine({ me }: { me: Me }) {
       {may && c && <button type="button" onClick={() => setIndustry(me.actor, null)} className="text-[12.5px] font-medium text-muted hover:underline">{say(A_CHANGE_EMAIL_UI.remove)}</button>}
     </span>
   );
-  const codes = v.codes.split(/[\s,;]+/).map((x) => x.replace(/\D/g, "")).filter(Boolean);
+  const codes = typedCodes(v.codes);
   const ok = !!v.ref.trim() && !!v.on && v.on <= today && codes.length > 0 && codes.every((x) => x.length >= 4 && x.length <= 12);
   return (
     <span className="grid gap-2">

@@ -7,6 +7,7 @@ import { fabricating } from "./env";
 import { authorityOf, BODY, BODY_BY_KGAC, type BodyId, bodyName, bodyShort, INSTRUMENT } from "./law";
 import { antiDumping } from "./regulation/antidumping";
 import type { Line, Shipment } from "./types";
+import { latinDigits } from "./paper-number";
 
 /**
  * Kuwait's integrated customs tariff, 12 digits on HS 2022 (the GCC Integrated Customs Tariff, in force since January
@@ -449,7 +450,8 @@ function hays(src: Source) {
  */
 export function searchTariff(q: string, limit = 8): KwLine[] {
   if (!full) return [];
-  const s = q.trim();
+  // (a code typed in Arabic-Indic or Persian digits read as one, audit CR5-007)
+  const s = latinDigits(q.normalize("NFKC")).trim();
   if (!s) return [];
   if (/^[\d .]+$/.test(s)) return linesUnder(s, limit);
   // ("t-shirt" and "t shirt" as one word: a letter on its own is no word)

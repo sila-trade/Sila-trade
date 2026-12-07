@@ -11,6 +11,7 @@ import { houseAgentName, modeTerms } from "./mode-words";
 import { ANTI_DUMPING, namedOrigins } from "./regulation/antidumping";
 import type { BlKind, CheckState, ChecklistItem, DeclState, DocType, Goods, ItemState, Layer, Milestone, Mode, Org, Payment, Profile, Question, Rule, Shipment, Stage } from "./types";
 import { financeable } from "./types";
+import { latinDigits } from "./paper-number";
 
 // initials of a body spelled out the first time a text uses them (spell.ts)
 const b = (en: string, ar: string): Bi => ({ en: spellOut(en), ar });
@@ -644,7 +645,8 @@ export const WAYBILLS: DocType[] = ["SWB", "AWB", "HAWB", "CMR", "CIM"];
  * when any of them isn't one (the command takes 500 at most).
  */
 export function tariffCodes(text: string): string[] {
-  const parts = text.split(/[\s,;]+/).map((x) => x.replace(/\./g, "")).filter(Boolean);
+  // (Arabic digits, commas and semicolons read as typed, audit CR10-005)
+  const parts = latinDigits(text.normalize("NFKC")).split(/[\s,،;؛]+/).map((x) => x.replace(/\./g, "")).filter(Boolean);
   return parts.length <= 500 && parts.every((x) => /^\d{2,12}$/.test(x)) ? [...new Set(parts)] : [];
 }
 /** A forwarder's own transport documents, issued under the carrier's master bill (engine.ts underHouseBill). */

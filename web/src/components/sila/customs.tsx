@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Check, CircleAlert, CircleCheck, CircleDashed, CircleX, FileSearch, FileText, Scale, ShieldAlert, ShieldCheck } from "lucide-react";
-import { fmtAmount, fmtDate, fmtMoney, fmtNum } from "@/lib/format";
+import { fmtAmount, fmtDate, fmtMoney, fmtNum, parseAmount } from "@/lib/format";
 import { DOC, POSTS } from "@/lib/sila/catalog";
 import { customsReview, docOf, land, shippedInvoice } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
@@ -153,7 +153,8 @@ export function ValueCard({ s, st, me, card }: { s: Shipment; st: State; me?: Me
   const review = m.data.review;
   // (of an invoice shipped in parts, the part this file carries is what is declared)
   const total = (shippedInvoice(st, s) ?? inv).total ?? 0;
-  const d = Number(declared.replace(/[^\d.]/g, ""));
+  // (as typed: Arabic digits and separators read, audit CR3-010)
+  const d = parseAmount(declared) ?? 0;
   const gap = d && total ? Math.round(((total - d) / total) * 1000) / 10 : null;
   const many = (review?.lines.length ?? 0) > 1;
   return (

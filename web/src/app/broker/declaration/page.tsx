@@ -41,6 +41,7 @@ import { TermHelp } from "@/components/sila/explain";
 import { useTariff } from "@/components/sila/tariff-codes";
 import { DECLARATION_UI } from "@/lib/sila/broker-ui";
 import { rowDoc, rowDocId } from "@/lib/sila/rows";
+import { latinDigits } from "@/lib/sila/paper-number";
 
 /** A document's file saved under what it is: "SF-26-01016 Commercial invoice INV-0412.pdf". */
 const savedName = (s: Shipment, d: Doc) => {
@@ -131,7 +132,8 @@ function Inner() {
   // the steps, as the rules core lays them out (declaration-page.ts): approve and sign (Sila fills the sheet in: nothing
   // to prepare; the owner, 2 November), filing in MicroClear from this sheet, recorded here with MicroClear's number, and
   // the release; what each says is the model's, the page adds the buttons and the form
-  const noOk = /^[A-Za-z0-9][A-Za-z0-9/.-]{2,39}$/.test(filedNo.trim());
+  // (MicroClear's number as typed, Arabic digits read as recordFiled reads them, audit CR7-004)
+  const noOk = /^[A-Za-z0-9][A-Za-z0-9/.-]{2,39}$/.test(latinDigits(filedNo.trim()));
   const model = declarationSteps(st, s, me.actor), text = (k: string) => model.find((x) => x.key === k)?.text ?? [];
   const bodies: Record<string, React.ReactNode> = {
     sign: c.licensed

@@ -33,6 +33,11 @@ export const OUT_RANGES: readonly [number, number][] = OUT;
  * and checked, and an amount as it is read. */
 export const latinDigits = (x: string) => x.replace(/[٠-٩۰-۹]/g, (d) => WESTERN[ARABIC.indexOf(d)]);
 
+/** The digits of a code or a one-time code as typed, whatever digits the keyboard gave (audit CR7-004, DEF-005). */
+export const typedDigits = (x: string) => latinDigits(x.normalize("NFKC")).replace(/\D/g, "");
+/** A list of codes as typed: split on spaces, commas and semicolons, Latin or Arabic; each its digits. */
+export const typedCodes = (x: string) => x.split(/[\s,،;؛]+/).map(typedDigits).filter(Boolean);
+
 /** A paper's number as Sila compares it. */
 export function paperNumber(x?: string | null): string {
   const s = (x ?? "").normalize("NFKC")

@@ -4,6 +4,7 @@ import { plainAccount, usListsOnly, verifiedAccounts } from "@core/kyb";
 import { askedOnly, askersOf, inReleaseOrder, nameGoods, nameItems, partiesOf, strangersOn } from "@core/engine";
 import { askedBrief, seesDoc, seesGovSide, viewFor } from "@core/view";
 import { carries, lookupKey, registered } from "@core/lookup";
+import { paperNumberSql } from "@core/paper-number";
 import { VERSION } from "@core/seed";
 import type { Bi } from "../../../web/src/lib/i18n";
 import type { Doc, KybAlert, Org, Person, Shipment, State, Ws } from "@core/types";
@@ -142,10 +143,11 @@ export async function lookupFiles(pool: Pool, v: Viewer, q: string): Promise<str
   const k = lookupKey(q), raw = q.trim().toLowerCase();
   if (k.length < 3) return [];
   const [scope, params] = scopeOf(v), n = params.length;
-  const bare = (x: string) => `regexp_replace(lower(${x}), '\\s', '', 'g') like $${n + 1}`;
+  // (each number read as the screen reads it: core paper-number.ts)
+  const bare = (x: string) => `${paperNumberSql(x)} like $${n + 1}`;
   const own = ["id", ...["invoice", "bl", "awb", "cmr", "do", "container", "plate"].map((r) => `data->'refs'->>'${r}'`), "data->'declaration'->>'tempNo'", "data->'declaration'->>'finalNo'"].map(bare);
   const { rows: found } = await pool.query<{ id: string }>(`select id from shipments where (${scope}) and (${own.join(" or ")}
-    or id in (select shipment from docs where shipment is not null and (${bare("number")} or lower(number) = $${n + 2} or fingerprint = $${n + 2}))) limit 50`,
+    or id in (select shipment from docs where shipment is not null and (${bare("number")} or fingerprint = $${n + 2}))) limit 50`,
   [...params, `%${k.replace(/[%_\\]/g, "\\$&")}%`, raw]);
   if (!found.length) return [];
   const st = await projection(pool, v, { only: found.map((r) => r.id), posts: ["all"] });

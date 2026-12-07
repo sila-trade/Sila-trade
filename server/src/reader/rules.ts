@@ -398,7 +398,8 @@ const MONTH_NAMES: Record<string, number> = Object.fromEntries(([
   ["novembre", "noviembre", "kasım", "kasim", "نوفمبر", "تشرين الثاني"], ["décembre", "decembre", "dezember", "diciembre", "aralık", "aralik", "ديسمبر", "كانون الأول"],
 ] as string[][]).flatMap((names, i) => names.map((n) => [n, i + 1])));
 const monthOf = (w: string) => { const t = w.toLowerCase().replace(/\.$/, ""); return MONTH_NAMES[t] ?? (MONTHS.indexOf(t.slice(0, 3)) + 1 || undefined); };
-const iso = (y: number, m: number, d: number) => (m >= 1 && m <= 12 && d >= 1 && d <= 31 ? `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}` : undefined);
+/** A real calendar day only: "31/02/2026" or "29/02/2027" is no date (audit CR4-005). */
+const iso = (y: number, m: number, d: number) => (m >= 1 && m <= 12 && d >= 1 && new Date(Date.UTC(y, m - 1, d)).getUTCDate() === d ? `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}` : undefined);
 /** A date as printed, in the forms documents use: sure unless its day and month could be read either way. */
 export function dateIn(text: string): Parsed | undefined {
   const s = text.replace(/\s+,/g, ",");
@@ -436,12 +437,16 @@ export function kgIn(s: string): number | undefined {
 export function amountIn(s: string): number | undefined {
   // a scan's figures as an OCR may misread them: a letter O for a zero, an l or I for a one, inside a number ("3,2O0")
   s = s.replace(/(?<=\d[,.]?)[Oo]+(?=[\d,.\s]|$)/g, (m) => "0".repeat(m.length)).replace(/(?<=\d[,.]?)[lI|]+(?=[\d,.\s]|$)/g, (m) => "1".repeat(m.length));
-  const m = /-?\d{1,3}(?:[ ,.  ]\d{3})+(?:[.,]\d{1,3})?|-?\d+(?:[.,]\d{1,3})?/.exec(s.replace(/(?<=\d) (?=\d{3}\b)/g, " "));
+  // (a group of three is a whole group, never the start of four decimals: "0.0425" is 0.0425, audit CR4-006; the decimals
+  // run to the figure's end)
+  const m = /-?\d{1,3}(?:[ ,.  ]\d{3}(?!\d))+(?:[.,]\d+)?|-?\d+(?:[.,]\d+)?/.exec(s.replace(/(?<=\d) (?=\d{3}\b)/g, " "));
   if (!m) return undefined;
   let x = m[0].replace(/[   ]/g, "");
   const dot = x.lastIndexOf("."), comma = x.lastIndexOf(",");
   if (dot >= 0 && comma >= 0) x = dot > comma ? x.replace(/,/g, "") : x.replace(/\./g, "").replace(",", ".");
-  else if (comma >= 0) x = /,\d{3}$/.test(x) && !/^-?0,/.test(x) ? x.replace(/,/g, "") : x.replace(",", ".");
+  // (a comma is a thousands separator only where it groups the figure in threes from one to three digits: "10310,840"
+  // and "1250,375" are decimals, audit PST-002)
+  else if (comma >= 0) x = /^-?\d{1,3}(?:,\d{3})+$/.test(x) && !/^-?0,/.test(x) ? x.replace(/,/g, "") : x.replace(",", ".");
   else if (/\.\d{3}$/.test(x) && (x.match(/\./g) ?? []).length > 1) x = x.replace(/\./g, "");
   const n = Number(x);
   return Number.isFinite(n) ? n : undefined;
@@ -833,7 +838,7 @@ export async function readWithRules(type: DocType, bytes: Buffer, ocr?: OcrConfi
   if (mixed.length) lines = lines.map((l) => (mixed.includes(l.page) ? asShown(l, shown) : l));
   if (!hasText({ pages: 0, lines, text: lines.map((l) => l.text).join("\n") })) throw new Unreadable(ocr ? "no text could be read" : "no text to read (a scan or a photo)");
   // (what the type states beyond its kind's usual fields, read where asked: a transfer's account, a delivery order's free time)
-  const reading = readRows(kind, lines, generic ? (TYPE_NO[type] ? either(TYPE_NO[type]!, GENERIC_NO) : GENERIC_NO) : TYPE_NO[type], scalarsOf(type).filter((k) => !SCALARS[kind].includes(k)), ENDS_AT_DELIVERY.includes(type));
+  const reading = readRows(kind, lines, generic ? (TYPE_NO[type] ? either(TYPE_NO[type]!, GENERIC_NO) : GENERIC_NO) : TYPE_NO[type], scalarsOf(type).filter((k) => !SCALARS[kind].includes(k)), ENDS_AT_DELIVERY.includes(type), type === "AWB" || type === "HAWB");
   // a bank's request for payment says in its text by when it is to be paid (or its draft accepted)
   if (type === "BANKADV" && !reading.validUntil) { const v = payByIn(lines.map((l) => l.text).join(" ")); if (v) reading.validUntil = rv(v.s, Math.min(WAY.prose, 0.8, v.conf)); }
   // an air waybill's flights printed in a box a sea form calls "Vessel / voyage" ("QR 128 / QR 1076 13 Nov") are its
@@ -1033,7 +1038,7 @@ function swiftColumns(rows: Row[]): string[] {
 /** A SWIFT date (YYMMDD, as "261103"), as the date it is. */
 const swiftDate = (s?: string) => { const m = /^\s*(\d{2})(\d{2})(\d{2})(?!\d)/.exec(s ?? ""); return m ? iso(2000 + +m[1], +m[2], +m[3]) : undefined; };
 
-export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBER[kind], extra: Scalar[] = [], delivery = false): Reading {
+export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBER[kind], extra: Scalar[] = [], delivery = false, air = false): Reading {
   const rows: Row[] = lines.map((l) => ({ page: l.page, y: l.y, h: Math.max(...l.words.map((w) => w.h)), cells: cellsOf(l), text: l.text }));
   const text = lines.map((l) => l.text).join("\n");
   const r: Reading = {};
@@ -1069,7 +1074,10 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
     put("latestShipment", swiftDate(at("44C")), "box", 1);
     // its amount, in the credit's own message (an amendment states only an increase or a decrease: 32B, 33B)
     const amt = at("26E") ? undefined : /^([A-Z]{3})\s*([\d.,]+)/.exec(at("32B") ?? "");
-    if (amt && CURRENCIES.has(amt[1])) { put("currency", amt[1], "box", 1); put("total", amountIn(amt[2]), "box", 1); }
+    // (SWIFT writes an amount as digits and one comma for its decimals, never a thousands separator: "KWD1250,375" is
+    // 1,250.375, audit CR11-001)
+    const swiftAmount = (x: string) => { const n = Number(x.replace(",", ".")); return /^\d+,?\d*$/.test(x) && Number.isFinite(n) ? n : undefined; };
+    if (amt && CURRENCIES.has(amt[1])) { put("currency", amt[1], "box", 1); put("total", swiftAmount(amt[2]), "box", 1); }
     const avail = (at("41A") ?? at("41D"))?.split(/\n|\bby (?:negotiation|payment|acceptance|def(?:erred)? payment|mixed p(?:ay)?me?nt)\b/i)[0].trim();
     if (avail) put("availableWith", /^any bank\b/i.test(avail) ? "Any bank" : avail, "box", 0.9);
     put("rules", at("40E")?.split("\n")[0].trim().toUpperCase(), "box", 1);
@@ -1159,7 +1167,10 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
     else if (c && currencyNamed(c.s)) put("currency", currencyNamed(c.s)!, c.way, Math.min(0.95, c.conf));
     else {
       // the code the amounts are in, by how often it is printed
-      const seen = [...text.matchAll(/\b([A-Z]{3})\b/g)].map((m) => m[1]).filter((x) => CURRENCIES.has(x) && !/^(THE|AND|FOR|ALL)$/.test(x));
+      // (never a unit printed after its figure, "10,000 KGS", nor KGS at all: how documents print kilograms, not the
+      // Kyrgyz som, audit CR11-005)
+      const seen = [...text.matchAll(/\b([A-Z]{3})\b/g)].filter((m) => !/\d[\d,.]*\s*$/.test(text.slice(Math.max(0, m.index! - 16), m.index)))
+        .map((m) => m[1]).filter((x) => CURRENCIES.has(x) && !/^(THE|AND|FOR|ALL|KGS)$/.test(x));
       const top = [...new Set(seen)].sort((a, b) => seen.filter((x) => x === b).length - seen.filter((x) => x === a).length)[0];
       if (top) put("currency", top, "prose", 0.85);
       else {
@@ -1296,7 +1307,8 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
     } else if (k === "vessel" && /voyage|الرحلة/i.test(f.label ?? "")) {
       // "Vessel / voyage: BGCL ANATOLIA 0442E": the voyage is the last word when it has a figure in it
       const words = f.s.split(/\s+/), last = words[words.length - 1];
-      if (words.length > 1 && /\d/.test(last) && last.length <= 8) { put("vessel", words.slice(0, -1).join(" "), f.way, f.conf); put("voyage", last, f.way, f.conf); }
+      // (the separator between them is neither's: "COSCO TAURUS / 10E", audit CR11-004)
+      if (words.length > 1 && /\d/.test(last) && last.length <= 8) { put("vessel", words.slice(0, -1).join(" ").replace(/\s*[/|,-]\s*$/, ""), f.way, f.conf); put("voyage", last, f.way, f.conf); }
       else {
         put("vessel", f.s, "box", 0.85);
         // a narrow box prints the voyage under the vessel's name ("HAPAG BERLIN EXPRESS" over "024E")
@@ -1492,11 +1504,12 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
   }
   // a transport document's number: an air waybill's by its check digit, found by its shape (three digits, a dash,
   // eight digits whose last checks the seven before) where no heading names it
-  if (kind === "transport" && !r.number && asked("number")) {
+  // (an air waybill's alone: a CMR or a bill numbered in eleven digits keeps its own form, audit CR11-006)
+  if (air && kind === "transport" && !r.number && asked("number")) {
     const m = [...text.matchAll(/\b(\d{3})-(\d{4})\s?(\d{4})\b/g)].find((x) => awbOk(x[2] + x[3]));
     if (m) put("number", `${m[1]}-${m[2]}${m[3]}`, "checked", 0.9);
   }
-  if (kind === "transport" && r.number) {
+  if (air && kind === "transport" && r.number) {
     const m = /^(\d{3})[-\s]?(\d{4})\s?(\d{4})$/.exec(String(r.number.value).trim());
     if (m) r.number = rv(`${m[1]}-${m[2]}${m[3]}`, awbOk(m[2] + m[3]) ? 1 : 0.8);
   }
@@ -1554,9 +1567,13 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
     if (lines.length) r.lines = lines.map((l) => Object.fromEntries(Object.entries(l).filter(([k]) => LINE[kind].includes(k as keyof ReadLine))) as ReadLine);
     const totalOf = (k: keyof ReadLine) => {
       const cells = tb.total?.cells.filter((c) => colOf(tb.cols, c)?.k === k) ?? [];
-      const n = cells.length ? (k === "packages" ? countIn : k === "netKg" || k === "grossKg" ? kgIn : amountIn)(cells[cells.length - 1].s) : undefined;
+      const cell = cells[cells.length - 1];
+      const n = cell ? (k === "packages" ? countIn : k === "netKg" || k === "grossKg" ? kgIn : amountIn)(cell.s) : undefined;
       const sum = lines.reduce((t, l) => t + Number(l[k]?.value ?? 0), 0);
-      return n === undefined ? undefined : { n, conf: Math.abs(n - sum) < 0.01 * Math.max(1, n) ? 1 : 0.85 };
+      // (its lines confirm it only to half its last printed unit, and it is never surer than the OCR read its cell:
+      // audit CR11-002)
+      const decimals = /[.,](\d{1,2})\s*\D*$/.exec(cell?.s ?? "")?.[1]?.length ?? 0, half = 0.5 * 10 ** -decimals;
+      return n === undefined || !cell ? undefined : { n, conf: Math.min(cell.c ?? 1, Math.abs(n - sum) <= half + 1e-9 ? 1 : 0.85) };
     };
     if (kind === "invoice") {
       // the total row's last amount (a total printed without a column under it, too: net, tax, then the total), not the
@@ -1729,14 +1746,15 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
   // "59,000.00, 60 days after sight"; the bank's charges its text names never are)
   if (extra.includes("total") && asked("total") && !r.total) {
     const d = labeled(rows, /^(draft|bill of exchange|draft amount|amount of the draft)$/, true);
-    const m = d && /\b([A-Z]{3})\s?(\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?|\d+\.\d{2})\b/.exec(d.s.replace(/\s+/g, " "));
+    // (to the currency's own decimals: fils too, "KWD 12,500.375", audit CR11-007)
+    const m = d && /\b([A-Z]{3})\s?(\d{1,3}(?:,\d{3})+(?:\.\d{1,3})?|\d+\.\d{2,3})\b/.exec(d.s.replace(/\s+/g, " "));
     if (m && CURRENCIES.has(m[1])) { put("total", Number(m[2].replace(/,/g, "")), "prose", 0.6); if (!r.currency) put("currency", m[1], "prose", 0.6); }
   }
   if ((kind === "charges" || extra.includes("total")) && asked("total") && !r.total) {
     const flat = text.replace(/\s+/g, " ");
     // (the amount the prose calls the total, where it does: "Total EUR 1,225.00"; else the first, never a rate: "EUR 3.10
     // per kg")
-    const AMOUNT = /\b([A-Z]{3})\s?(\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?|\d+\.\d{2})\b/g;
+    const AMOUNT = /\b([A-Z]{3})\s?(\d{1,3}(?:,\d{3})+(?:\.\d{1,3})?|\d+\.\d{2,3})\b/g;
     const all = [...flat.matchAll(AMOUNT)].filter((m) => CURRENCIES.has(m[1]) && !/^\s*(per|\/)\s/i.test(flat.slice(m.index! + m[0].length, m.index! + m[0].length + 6))
       && !(kind !== "charges" && /\b(charges?|commission|fees?)( of)?\s*$/i.test(flat.slice(Math.max(0, m.index! - 20), m.index))));
     const m = all.find((x) => /\btotal( amount| due| payable)?:?\s*$/i.test(flat.slice(Math.max(0, x.index! - 20), x.index))) ?? all[0];
@@ -1787,10 +1805,13 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
     //  (a line's quantity in kilograms is its weight: "18,000 kg" under Quantity)
     const kg = (l: ReturnType<typeof goodsLines>[number]) => l.netKg ? Number(l.netKg.value) : l.qty && /^(kg|kgs|kgm|kilograms?)$/i.test(String(l.unit?.value ?? "")) ? Number(l.qty.value) : undefined;
     const tl = tb ? goodsLines(tb, origin) : [], tn = tl.length && tl.every((l) => kg(l) !== undefined) ? tl.reduce((t, l) => t + kg(l)!, 0) : undefined;
-    if (net) cov.netKg = rv(Number((net[1] ?? net[2]).replace(/,/g, "")), 0.85);
+    // (read as every other weight, its thousands and decimals as the figure prints them, audit CR11-003)
+    // (a figure with one dot and three digits after it, "18.000", is eighteen or eighteen thousand: for the sender)
+    const fig = net ? net[1] ?? net[2] : "";
+    if (net) cov.netKg = rv(kgIn(`${fig} kg`) ?? 0, /^\d{1,3}\.\d{3}$/.test(fig) ? 0.6 : 0.85);
     else if (tn && tl.length > 1) cov.netKg = rv(tn, 0.85);
     else if (tn) cov.netKg = rv(tn, 0.85);
-    else if (mass) cov.netKg = rv(Number(mass[1].replace(/,/g, "")) * (/^(kg|kgs|kilogram)/i.test(mass[2]) ? 1 : 1000), 0.6);
+    else if (mass) cov.netKg = rv(kgIn(mass[0]) ?? 0, 0.6);
     if (Object.keys(cov).length) r.covers = cov;
   }
   // a certificate of origin's legalisation, where it says so

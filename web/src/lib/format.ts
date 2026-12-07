@@ -123,6 +123,13 @@ export function minorUnits(currency: string) {
   try { return numberFormat("en", { style: "currency", currency: currency.trim().toUpperCase() }).resolvedOptions().maximumFractionDigits ?? 2; } catch { return 2; }
 }
 
+/** An amount to its currency's smallest unit, half up (3 decimals for the dinar, 2 for the dollar: audit CR1-004,
+ * DEF-002); read at twelve significant digits first, so 7 x 1.2345 is 8.642, not the float's 8.641. */
+export function roundTo(currency: string | undefined, n: number) {
+  const f = 10 ** minorUnits(currency ?? "");
+  return Math.round(Number((n * f).toPrecision(12))) / f;
+}
+
 /** An amount in a currency as documents write it: whole, or with the currency's own decimals once it has a fraction
  * ("EUR 11,640", "EUR 3,166.40", never "3,166.4"; manual run 11, M145). */
 export function fmtAmount(n: number, currency: string, lang: Lang) {

@@ -1,4 +1,4 @@
-import { fmtDate, kwDay, kwDays, sentences } from "../format";
+import { fmtDate, kwDay, kwDays, roundTo, sentences } from "../format";
 import { carriageName } from "./mode-words";
 import { billAmending, billDraftOpen, eblActive, eblLive } from "./bills";
 import { versionChanges } from "./doc-words";
@@ -4895,7 +4895,8 @@ export function instructCollection(st: State, a: Actor, shipId: string, setId: s
   // a draft to protest: one in the documents, or the accepted one
   need(kind !== "protest" || dishonoured || set.docs.some((id) => st.docs[id]?.type === "BOE"), "no_draft", "There is no draft in these documents to protest", "لا كمبيالة في هذه المستندات للاحتجاج عليها");
   const full = dueFrom(st, set);
-  const amount = kind === "amend" && terms.amount !== undefined ? Math.round(terms.amount * 100) / 100 : undefined;
+  // (to the currency's smallest unit: fils for a dinar collection, audit CR5-002)
+  const amount = kind === "amend" && terms.amount !== undefined ? roundTo(full?.currency, terms.amount) : undefined;
   if (kind === "amend") {
     need(amount !== undefined || !!terms.waiveCharges, "no_terms", "Give the new amount, or waive the charges", "أدخلوا المبلغ الجديد، أو تنازلوا عن الرسوم");
     need(amount === undefined || (amount > 0 && (full?.total === undefined || amount <= full.total)), "bad_amount", "The new amount is more than nothing, and not more than the documents ask", "المبلغ الجديد أكبر من صفر ولا يزيد على ما تطلبه المستندات");
@@ -4903,7 +4904,7 @@ export function instructCollection(st: State, a: Actor, shipId: string, setId: s
   }
   // released to the importer itself, the drawee: it is named as the file names it
   const drawee = kind === "deliver" && !!terms.drawee;
-  const to = drawee ? orgName(st, s.importer).en : kind === "deliver" ? (terms.to ?? "").trim().slice(0, 200) : "", against = kind === "deliver" && terms.against ? Math.round(terms.against * 100) / 100 : undefined;
+  const to = drawee ? orgName(st, s.importer).en : kind === "deliver" ? (terms.to ?? "").trim().slice(0, 200) : "", against = kind === "deliver" && terms.against ? roundTo(full?.currency, terms.against) : undefined;
   need(kind !== "deliver" || to, "no_party", "Name the party the bank releases them to", "سمّوا الطرف الذي يفرج البنك عنها إليه");
   need(against === undefined || against > 0, "bad_amount", "Give the amount it pays, or leave it free of payment", "أدخلوا المبلغ الذي يسدّده، أو اتركوه دون سداد");
   const t = now();

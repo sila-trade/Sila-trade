@@ -7,6 +7,7 @@ import { acceptedFor, groupFor } from "./conformity";
 import { authorityOf, BODY_BY_KGAC } from "./law";
 import { meets, readsLines, REQUIREMENTS, type Group, type Requirement } from "./regulation";
 import { agencyNames, barredBy, conformityOf, lineOf, POSTPONED, type KwLine } from "./tariff";
+import { latinDigits } from "./paper-number";
 
 // The library (docs/build/LEGAL-LIBRARY-PLAN.md): what Sila already applies, organised to be looked up by brokers,
 // Kuwaiti importers and customs. Nothing here is a rule of its own: a goods line's page is the tariff's line with the
@@ -36,7 +37,8 @@ export const loadCirculars = () =>
 
 /** The circulars a search finds: every word in the title (either language), the number or the year. */
 export function findCirculars(items: Circular[], q: string, subject?: string): Circular[] {
-  const words = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  // (a number typed in Arabic digits read as one: "٣/٢٠٢٢" finds 3/2022, audit CR10-005)
+  const words = latinDigits(q.normalize("NFKC")).trim().toLowerCase().split(/\s+/).filter(Boolean);
   return items
     .filter((c) => !subject || c.subject === subject)
     .filter((c) => words.every((w) => `${c.title.en} ${c.title.ar} ${c.number}/${c.date.slice(0, 4)} ${c.date}`.toLowerCase().includes(w)))

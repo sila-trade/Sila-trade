@@ -15,6 +15,8 @@ import { onDay } from "./sailing";
 import { BILL_UI } from "@/lib/sila/bill-ui";
 import { billIssuedOnce } from "@/lib/sila/bills";
 import { docIn } from "@/lib/sila/rows";
+import { typedDigits } from "@/lib/sila/paper-number";
+import { NumberField } from "./number-field";
 
 // the originals issued, in words as a bill states them
 
@@ -106,6 +108,11 @@ export function BlFields({ f, set, s, st, readOnly, titleFixed }: { f: BlForm; s
   const inp = (id: string, lab: string, value: string, on: (v: string) => void, opts: { ltr?: boolean; type?: string; disabled?: boolean } = {}) => (
     <div><label className={label} htmlFor={id}>{lab}</label><input id={id} type={opts.type} disabled={readOnly || opts.disabled} value={value} onChange={(e) => on(e.target.value)} className={cx(field, opts.ltr && "ltr")} /></div>
   );
+  // a count, a weight or a measurement as typed, the decimal kept while it is typed and Arabic digits read (audit
+  // CR10-001, CR3-010)
+  const num = (id: string, lab: string, value: number, on: (n: number) => void, opts: { integer?: boolean; blankZero?: boolean } = {}) => (
+    <div><label className={label} htmlFor={id}>{lab}</label><NumberField id={id} disabled={readOnly} integer={opts.integer} value={opts.blankZero && !value ? "" : value} onValue={(n) => on(n ?? 0)} className={cx(field, "ltr")} /></div>
+  );
   const place = { CY: say(BILL_UI.containerYard), CFS: say(BILL_UI.freightStation), SD: say(BILL_UI.storeDoor) };
   const goods = (i: number, p: Partial<BlForm["goods"][number]>) => set({ goods: f.goods.map((g, j) => (j === i ? { ...g, ...p } : g)) });
   // the bill may be made out to the importer, to the shipper's own order (not a sea waybill), or under a credit or a
@@ -187,11 +194,11 @@ export function BlFields({ f, set, s, st, readOnly, titleFixed }: { f: BlForm; s
           {f.goods.map((g, i) => (
             <div key={i} className="grid gap-2 rounded-lg border border-line p-3 sm:grid-cols-6">
               <div className="sm:col-span-6">{inp(`bl-g${i}`, say(BILL_UI.description), g.desc, (v) => goods(i, { desc: v }))}</div>
-              <div className="sm:col-span-2">{inp(`bl-p${i}`, say(BILL_UI.packages), String(g.packages), (v) => goods(i, { packages: Number(v.replace(/\D/g, "")) || 0 }), { ltr: true })}</div>
+              <div className="sm:col-span-2">{num(`bl-p${i}`, say(BILL_UI.packages), g.packages, (n) => goods(i, { packages: Math.max(0, Math.trunc(n)) }), { integer: true })}</div>
               <div className="sm:col-span-2">{inp(`bl-k${i}`, say(BILL_UI.kind), g.kind, (v) => goods(i, { kind: v }))}</div>
-              <div className="sm:col-span-2">{inp(`bl-h${i}`, say(BILL_UI.hsCode), g.hs, (v) => goods(i, { hs: v.replace(/\D/g, "").slice(0, 6) }), { ltr: true })}</div>
-              <div className="sm:col-span-3">{inp(`bl-w${i}`, say(BILL_UI.grossWeightKg), String(g.grossKg), (v) => goods(i, { grossKg: Number(v.replace(/[^\d.]/g, "")) || 0 }), { ltr: true })}</div>
-              <div className="sm:col-span-3">{inp(`bl-m${i}`, say(BILL_UI.volumeM), g.cbm > 0 ? String(g.cbm) : "", (v) => goods(i, { cbm: Number(v.replace(/[^\d.]/g, "")) || 0 }), { ltr: true })}</div>
+              <div className="sm:col-span-2">{inp(`bl-h${i}`, say(BILL_UI.hsCode), g.hs, (v) => goods(i, { hs: typedDigits(v).slice(0, 6) }), { ltr: true })}</div>
+              <div className="sm:col-span-3">{num(`bl-w${i}`, say(BILL_UI.grossWeightKg), g.grossKg, (n) => goods(i, { grossKg: Math.max(0, n) }))}</div>
+              <div className="sm:col-span-3">{num(`bl-m${i}`, say(BILL_UI.volumeM), g.cbm, (n) => goods(i, { cbm: Math.max(0, n) }), { blankZero: true })}</div>
               {f.containers.length > 1 && <div className="sm:col-span-6"><label className={label} htmlFor={`bl-cn${i}`}>{say(BILL_UI.inContainer)}</label>
                 <Select id={`bl-cn${i}`} value={g.container ?? ""} onChange={(e) => goods(i, { container: e.target.value || undefined })} className={cx(field, "ltr font-mono")}>
                   <option value="">—</option>{f.containers.filter((c) => c.no.trim()).map((c) => <option key={c.no} value={c.no}>{c.no}</option>)}

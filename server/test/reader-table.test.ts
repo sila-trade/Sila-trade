@@ -85,10 +85,13 @@ describe("a tight goods table", () => {
     const awb = [line(699.8, 7, [["AWB", 46, 60], ["Flight", 174, 190], ["Airport of departure", 303, 360]]),
       line(688.7, 9, [["020-61742284", 46, 110], ["LH 8446 / 2026-10-11", 174, 260], ["Frankfurt (FRA)", 303, 370]])];
     expect(readRows("transport", awb).number?.value).toBe("020-61742284");
+    // (an air waybill's alone, the reader told it is one: audit CR11-006)
+    const air = (ls: Parameters<typeof readRows>[1]) => readRows("transport", ls, undefined, [], false, true);
     const loose = [line(699.8, 9, [["Air waybill 020-6174 2284, issued by the carrier's agent", 46, 330]])];
-    expect(readRows("transport", loose).number?.value).toBe("020-61742284");
+    expect(air(loose).number?.value).toBe("020-61742284");
+    expect(readRows("transport", loose).number).toBeUndefined();
     // a number that fails the check digit isn't taken by its shape alone
-    expect(readRows("transport", [line(699.8, 9, [["Reference 020-61742280", 46, 200]])]).number).toBeUndefined();
+    expect(air([line(699.8, 9, [["Reference 020-61742280", 46, 200]])]).number).toBeUndefined();
   });
 
   it("reads a freight invoice's total from its charges table's Total row", () => {

@@ -810,6 +810,9 @@ describe("public verification", () => {
     expect(byNumber.docs[0]).toMatchObject({ type: "NOTE", number: "NB-VERIFY-0001" });
     expect(byNumber.docs[0].signer).toBeUndefined();
     expect(byNumber.docs[0].fingerprint).toBeUndefined();
+    // the number however it is written: spaces, a pasted dash, lower case (audit DEF-005, SCR-016)
+    expect((await anyone.call("GET", `/api/verify?q=${encodeURIComponent("NB\u2010VERIFY 0001")}`)).json().docs[0]).toMatchObject({ number: "NB-VERIFY-0001" });
+    expect((await anyone.call("GET", `/api/verify?q=${encodeURIComponent("nb-verify-٠٠٠١")}`)).json().docs[0]).toMatchObject({ number: "NB-VERIFY-0001" });
     expect((await anyone.call("GET", "/api/verify?q=NOT-A-REAL-NUMBER")).json().docs).toEqual([]);
     expect((await anyone.call("GET", "/api/verify?q=")).statusCode).toBe(422);
     // named as its file names it: a bank's request under a collection against acceptance asks for acceptance

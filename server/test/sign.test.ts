@@ -192,7 +192,9 @@ describe("signing a consequential act", () => {
     expect(begun).toMatchObject({ methods: ["code"], signatories: ["Li Na", "Zhang Wei"] });
     const code = (await pool.query<{ payload: { data: { code: string } } }>("select payload from outbox where kind = 'account' and payload->>'template' = 'signCode' order by id desc limit 1")).rows[0].payload.data.code;
     expect((await sup.finish(begun.id, { method: "code", name: "Chen Wei", code })).json().error).toBe("not_a_signatory");
-    expect((await sup.finish(begun.id, { method: "code", name: " li  na ", code })).json()).toEqual({ signature: begun.id, method: "code" });
+    // (the code typed on an Arabic keyboard is the same code, audit DEF-005)
+    const arabic = code.replace(/\d/g, (d) => "٠١٢٣٤٥٦٧٨٩"[Number(d)]);
+    expect((await sup.finish(begun.id, { method: "code", name: " li  na ", code: arabic })).json()).toEqual({ signature: begun.id, method: "code" });
     expect((await pool.query("select evidence from signatures where id = $1", [begun.id])).rows[0].evidence).toEqual({ name: "Li Na", mailbox: "docs@brightway-lighting.example", sitting: expect.stringMatching(/^[0-9a-f]{64}$/) });
     // none on file: any name, with the code
     await pool.query("update orgs set data = data - 'signatories' where id = $1", [supplier]);

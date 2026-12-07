@@ -4,7 +4,7 @@ import { craftField } from "@/lib/sila/mode-words";
 import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Check, CircleAlert, Copy, FileDown, PackageCheck, ShieldCheck, X } from "lucide-react";
-import { fmtDate, fmtNum, short } from "@/lib/format";
+import { fmtDate, fmtNum, fmtPrice, short } from "@/lib/format";
 import { type Bi, initialsOf, kgIn } from "@/lib/i18n";
 import { CARRIAGE_TYPES, COUNTRY, DOC, docOn, POSTS } from "@/lib/sila/catalog";
 import type { Me } from "@/lib/sila/me";
@@ -145,7 +145,7 @@ export function Paper({ doc, st }: { doc: Doc; st: State }) {
                 </div>
                 <div className="mt-0.5 flex flex-wrap gap-x-3 text-[11.5px] text-muted">
                   <span className="ltr font-mono">{l.hs}</span>
-                  {doc.type === "INV" && <span className="ltr tabular-nums">{n(l.qty)} {l.unit} × {l.unitPrice.toFixed(2)}</span>}
+                  {doc.type === "INV" && <span className="ltr tabular-nums">{n(l.qty)} {l.unit} × {fmtPrice(l.unitPrice, doc.currency ?? "", lang)}</span>}
                   {doc.type === "PL" && <span className="flex flex-wrap gap-x-1 tabular-nums">{weights(l.packages, l.netKg, l.grossKg)}</span>}
                   {doc.type === "COO" && <span>{say(originWords(l.origin))}</span>}
                 </div>
@@ -172,7 +172,7 @@ export function Paper({ doc, st }: { doc: Doc; st: State }) {
                   <td className="px-3 py-2.5">{L(l.desc)}</td>
                   {/* the code as the document states it: a foreign issuer's six or eight digits, never Kuwait's twelve (the checks compare them) */}
                   <td className="ltr px-3 py-2.5 text-start font-mono text-[11.5px]">{l.hs}</td>
-                  {doc.type === "INV" && <><td className="px-3 py-2.5 text-end tabular-nums"><span className="ltr">{n(l.qty)} {l.unit}</span></td><td className="px-3 py-2.5 text-end tabular-nums">{l.unitPrice.toFixed(2)}</td><td className="px-3 py-2.5 text-end tabular-nums">{n(l.value)}</td></>}
+                  {doc.type === "INV" && <><td className="px-3 py-2.5 text-end tabular-nums"><span className="ltr">{n(l.qty)} {l.unit}</span></td><td className="px-3 py-2.5 text-end tabular-nums">{fmtPrice(l.unitPrice, doc.currency ?? "", lang)}</td><td className="px-3 py-2.5 text-end tabular-nums">{n(l.value)}</td></>}
                   {doc.type === "PL" && <><td className="px-3 py-2.5 text-end tabular-nums">{n(l.packages)}</td><td className="px-3 py-2.5 text-end tabular-nums">{n(l.netKg)}</td><td className="px-3 py-2.5 text-end tabular-nums">{n(l.grossKg)}</td></>}
                   {doc.type === "COO" && <td className="px-3 py-2.5 text-end">{l.origin}</td>}
                 </tr>

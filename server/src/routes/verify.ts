@@ -2,6 +2,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import type { Pool } from "pg";
 import type { BankSet, Brief, Doc, Org, Person, Shipment } from "@core/types";
 import { docNamed } from "@core/catalog";
+import { paperNumber, paperNumberSql } from "@core/paper-number";
 
 type Bi = Org["name"];
 import { hit, LIMITS, lookerOf } from "../auth/ratelimit";
@@ -89,9 +90,12 @@ export function verifyRoutes(app: FastifyInstance, pool: Pool) {
       if (brief) return { by: "brief", brief: { id: brief.id, post: brief.post, month: brief.month, pages: brief.pdf.pages, at: brief.at } };
       return { by: "file", docs: [] };
     }
-    const set = (await pool.query<{ data: BankSet }>("select data from bank_sets where lower(id) = lower($1)", [q])).rows[0]?.data;
+    // (a reference read as Sila reads a paper's number: any digits, case, spaces or dashes, audit DEF-005)
+    const ref = paperNumber(q);
+    if (!ref) return { by: "number", docs: [] };
+    const set = (await pool.query<{ data: BankSet }>(`select data from bank_sets where ${paperNumberSql("id")} = $1`, [ref])).rows[0]?.data;
     if (set) return await bySet(set);
-    const docs = (await pool.query<{ data: Doc }>("select data from docs where lower(number) = lower($1) order by created_at limit 5", [q])).rows.map((r) => r.data);
+    const docs = (await pool.query<{ data: Doc }>(`select data from docs where ${paperNumberSql("number")} = $1 order by created_at limit 5`, [ref])).rows.map((r) => r.data);
     return { by: "number", docs: await describe(docs, false) };
   });
 }
