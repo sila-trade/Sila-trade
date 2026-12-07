@@ -1,5 +1,5 @@
 import path from "node:path";
-import { defineConfig } from "vitest/config";
+import { configDefaults, defineConfig } from "vitest/config";
 
 export default defineConfig({
   resolve: { alias: { "@core": path.resolve(import.meta.dirname, "../web/src/lib/sila"), "@ledger": path.resolve(import.meta.dirname, "../web/src/lib/ledger") } },
@@ -18,6 +18,8 @@ export default defineConfig({
       KEYCLOAK_ADMIN_CLIENT_SECRET: "sila-test-admin-secret-0001",
     },
     fileParallelism: false,
+    // (the second audit's proofs fail on purpose until each fix lands: run them with SILA_AUDIT=1; docs/audit/2)
+    exclude: process.env.SILA_AUDIT ? configDefaults.exclude : [...configDefaults.exclude, "test/zz-audit/**"],
     // (SILA_RECORD: every command's first use recorded, for walk-commands.test.ts to run on the server)
     setupFiles: process.env.SILA_RECORD ? ["test/record-setup.ts"] : [],
     testTimeout: 120_000,
