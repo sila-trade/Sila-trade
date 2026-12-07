@@ -27,9 +27,26 @@ export function fold(s: string): string {
     .replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 }
 
-/** A name's words, without legal forms or particles (and Arabic's definite article). */
+/** "Abd" and the name it belongs to, however they are spaced or joined (Abdulrahman, Abd al-Rahman, Abdul Rahman,
+ * عبدالرحمن, عبد الرحمن): one word, "abd" or "عبد" and the name without its article (audit CR4-001). */
+const ABD = /^abd(?:ul|el|al|ol|ur|ar|er|u)?(?=[a-z]{3,}$)/, ABD_AR = /^عبد(?:ال)?(?=\p{L}{2,}$)/u;
+const ABD_WORD = new Set(["abd", "abdul", "abdel", "abdal", "abdol", "abdu", "abdur", "عبد"]);
+const unArticle = (w: string) => w.replace(/^(?:al|el|ul)(?=[a-z]{3,})/, "").replace(/^ال(?=\p{L}{2,})/u, "");
+function joinAbd(ws: string[]): string[] {
+  const out: string[] = [];
+  for (let i = 0; i < ws.length; i++) {
+    const w = ws[i], ar = /\p{Script=Arabic}/u.test(w);
+    if (ABD_WORD.has(w) && i + 1 < ws.length) { out.push((ar ? "عبد" : "abd") + unArticle(ws[++i])); continue; }
+    if (ABD.test(w)) { out.push("abd" + unArticle(w.replace(ABD, ""))); continue; }
+    if (ABD_AR.test(w)) { out.push("عبد" + w.replace(ABD_AR, "")); continue; }
+    out.push(w);
+  }
+  return out;
+}
+
+/** A name's words, without legal forms or particles (and Arabic's definite article), "Abd" joined to its name. */
 export function words(s: string): string[] {
-  return fold(s).split(" ").map((w) => (/^ال\p{L}{2,}/u.test(w) ? w.slice(2) : w)).filter((w) => w && !STOP.has(w) && (w.length > 1 || /\d/.test(w)));
+  return joinAbd(fold(s).split(" ").map((w) => (/^ال\p{L}{2,}/u.test(w) && !/^الل?ه$/u.test(w) ? w.slice(2) : w)).filter((w) => w && !STOP.has(w) && (w.length > 1 || /\d/.test(w))));
 }
 
 /**
@@ -38,21 +55,41 @@ export function words(s: string): string[] {
  */
 export function skeleton(w: string): string {
   if (!/^[a-z]+$/.test(w)) return w;
-  const x = w.replace(/ph/g, "f").replace(/(.)\1+/g, "$1");
+  const x = w.replace(/ph/g, "f").replace(/q/g, "k").replace(/(.)\1+/g, "$1");
   const lead = /^[aeiouy]/.test(x);
   const rest = (lead ? x.replace(/^[aeiouy]+/, "") : x.slice(1)).replace(/[aeiouy]+/g, (c) => (c.length > 1 && /[iy]/.test(c) ? "y" : "")).replace(/[hw]/g, "");
   return (lead ? "a" : x[0]) + rest;
 }
 
-// two words are one name when they are the same word, or long enough to carry a name (four letters) and the same
-// skeleton: in a short word one letter is another name (Khalid, Khalil), and a near spelling is never enough
-const howSame = (a: string, b: string): WordMatch["how"] | undefined => (a === b ? "same"
-  : a.length >= 4 && b.length >= 4 && skeleton(a).length >= 3 && skeleton(a) === skeleton(b) ? "spelling" : undefined);
+/** An Arabic word in Latin letters, as the lists' transliterations spell it: the long ī both as a vowel (Rashidi) and as
+ * the y of a diphthong (Hussein); an initial ʿayn as a vowel (Abd), elsewhere nothing (audit OD-87). */
+const AR: Record<string, string> = { "ا": "a", "ب": "b", "ت": "t", "ث": "th", "ج": "j", "ح": "h", "خ": "kh", "د": "d", "ذ": "dh", "ر": "r", "ز": "z", "س": "s", "ش": "sh",
+  "ص": "s", "ض": "d", "ط": "t", "ظ": "z", "غ": "gh", "ف": "f", "ق": "k", "ك": "k", "ل": "l", "م": "m", "ن": "n", "ه": "h", "و": "w", "ء": "" };
+function latinOf(w: string): string[] {
+  const at = (medialY: string) => [...w].map((c, i, all) => c === "ع" ? (i === 0 ? "a" : "") : c === "ي" ? (i === 0 ? "y" : i === all.length - 1 ? "i" : medialY) : AR[c] ?? "").join("");
+  return [...new Set([at("i"), at("iy")])].filter((x) => /^[a-z]+$/.test(x));
+}
+/** The skeletons a word is one name under: its own, without a joined article (Alrashidi, Al-Rashidi: CR4-001), and an
+ * Arabic word's in Latin letters (lists without Arabic script: OD-87). */
+function skeletons(w: string): string[] {
+  if (/^[a-z]+$/.test(w)) return [...new Set([skeleton(w), skeleton(unArticle(w))])];
+  if (/^\p{Script=Arabic}+$/u.test(w)) return [...new Set(latinOf(w).map(skeleton))];
+  return [w];
+}
+
+// two words are one name when they are the same word, or long enough to carry a name (four letters) and a skeleton in
+// common: in a short word one letter is another name (Khalid, Khalil), and a near spelling is never enough
+const howSame = (a: string, b: string): WordMatch["how"] | undefined => {
+  if (a === b) return "same";
+  if ([...a].length < 4 || [...b].length < 4) return undefined;
+  const sb = skeletons(b);
+  return skeletons(a).some((x) => x.length >= 3 && sb.includes(x)) ? "spelling" : undefined;
+};
 
 /** A word of the name screened and the listed word it matched: the same word, or the same name in another spelling. */
 export type WordMatch = { ours: string; listed: string; how: "same" | "spelling" };
 /** Why two names match: the words matched one to one, and the words of each name left over. */
-export type NameMatch = { words: WordMatch[]; unmatched: { ours: string[]; listed: string[] } };
+export type NameMatch = { words: WordMatch[]; unmatched: { ours: string[]; listed: string[] }; chain?: true };
 
 export type Subject = { kind: "company" | "person"; name: string };
 export type Hit = { list: ListId; ref: string; kind: Listed["kind"]; listed: string; programs: string[]; countries: string[] } & NameMatch;
@@ -76,8 +113,12 @@ export function nameMatch(kind: Subject["kind"], s: string[], l: string[]): Name
   const short = Math.min(s.length, l.length), long = Math.max(s.length, l.length);
   if (kind === "person") {
     // two words at least on both sides, every word of the shorter name matched, the longer at most half as long again
-    if (short < 2 || pairs.length < short || long > short * 1.5) return null;
-    return { words: pairs, unmatched };
+    if (short >= 2 && pairs.length >= short && long <= short * 1.5) return { words: pairs, unmatched };
+    // a two-word name against a listed chain of names (Faisal Al-Mutairi; Faisal bin Nasser bin Hamad Al-Mutairi): its
+    // first and last words, raised for Sila's reviewer as a chain (OD-87)
+    const first = s.length === 2 && l.length >= 3 ? howSame(s[0], l[0]) : undefined, last = first ? howSame(s[1], l[l.length - 1]) : undefined;
+    if (first && last) return { words: [{ ours: s[0], listed: l[0], how: first }, { ours: s[1], listed: l[l.length - 1], how: last }], unmatched: { ours: [], listed: l.slice(1, -1) }, chain: true };
+    return null;
   }
   // a company: every distinctive word of the shorter name matched, and no other distinctive word on the longer, or one
   // other where two or more matched (Ningbo Seating is Ningbo Seating Furniture; Melli Logistics isn't Melli Bank)
@@ -85,7 +126,8 @@ export function nameMatch(kind: Subject["kind"], s: string[], l: string[]): Name
   const distinct = pairs.filter((p) => !COMMON.has(p.ours)).length;
   if (!distinct || distinct < Math.min(ds.length, dl.length) || Math.max(ds.length, dl.length) - distinct > (distinct >= 2 ? 1 : 0)) return null;
   // one distinctive word on each side: only the same word, and a long enough one to mean something
-  if (ds.length === 1 && dl.length === 1 && (ds[0] !== dl[0] || ds[0].length < 4)) return null;
+  // (the same word with its article joined or apart: Alhamra, Al-Hamra; CR4-001)
+  if (ds.length === 1 && dl.length === 1 && (unArticle(ds[0]) !== unArticle(dl[0]) || unArticle(ds[0]).length < 4)) return null;
   return { words: pairs, unmatched };
 }
 
@@ -151,9 +193,9 @@ export class Index {
   }
 }
 
-/** The keys a word is found under: itself, its skeleton and its first three letters. */
+/** The keys a word is found under: itself, its skeletons and its first three letters. */
 function keys(w: string): string[] {
   const out = [`w:${w}`];
-  if (w.length >= 4) { out.push(`s:${skeleton(w)}`); if (w.length >= 5) out.push(`p:${w.slice(0, 3)}`); }
+  if ([...w].length >= 4) { for (const k of skeletons(w)) out.push(`s:${k}`); if (w.length >= 5) out.push(`p:${w.slice(0, 3)}`); }
   return out;
 }

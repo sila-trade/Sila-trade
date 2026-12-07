@@ -35,6 +35,8 @@ export const BILL_UI = {
   kuwait: b("Kuwait", "الكويت"),
   marks: b("Marks", "العلامات"),
   marksAndNumbers: b("Marks and numbers", "العلامات والأرقام"),
+  // a straight bill, its consignee named and not to order: said where it shows, as the Maritime Commercial Law asks (Art. 178(4); OD-40)
+  straightNonNegotiable: b("Non-negotiable: a straight bill, delivered only to the consignee named", "غير قابل للتداول: سند اسمي، تُسلَّم البضاعة للمرسل إليه المسمّى وحده"),
   nonNegotiableGoodsAreDelivered: b("Non-negotiable. Goods are delivered to the named consignee without surrender of an original.", "غير قابلة للتداول، وتُسلَّم البضاعة للمرسل إليه المسمّى دون تسليم أصل."),
   noneNonNegotiable: b("None: non-negotiable", "لا يوجد: غير قابلة للتداول"),
   notStatedYet: b("Not stated yet", "لم تُذكر بعد"),

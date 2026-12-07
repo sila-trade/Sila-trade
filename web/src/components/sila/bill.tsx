@@ -47,6 +47,8 @@ export function BlPaper({ f, st, kind, className }: { f: BlForm; st: State; kind
           <div className="text-[15px] font-semibold">{title}</div>
           {/* the bill names its carrier and is signed as carrier: the line's own, or a forwarder's house bill issued as carrier (UCP 600 Art. 14(l), 20(a)(i)) */}
           <div className="text-[12px] text-muted">{L(org(f.issuer)?.name ?? { en: "", ar: "" })}{say(BILL_UI.asCarrier)}</div>
+          {/* a straight bill (a named consignee, not to order) says it is non-negotiable where it shows (OD-40) */}
+          {k !== "swb" && !f.toOrder && <div className="mt-1 text-[13px] font-semibold text-fg">{say(BILL_UI.straightNonNegotiable)}</div>}
         </div>
         <div className="text-end"><div className="text-[10.5px] text-muted">{say(BILL_UI.number)}</div><div className="ltr font-mono text-[12.5px] font-semibold">{f.number}</div>{f.version > 1 && <div className="text-[10.5px] text-muted">{say(billVersionWords(f.version))}</div>}</div>
       </div>
