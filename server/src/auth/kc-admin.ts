@@ -51,6 +51,16 @@ async function call<T>(c: Config, method: string, path: string, body?: unknown):
   return { status: r.status, data, location: r.headers.get("location") ?? undefined };
 }
 
+/**
+ * Failed sign-ins at Keycloak since a moment (its LOGIN_ERROR events; the realm keeps them 90 days): read by the monitoring
+ * check (ops/refusals.ts, audit SEC-A023). Needs the admin client's view-events role.
+ */
+export async function loginErrorsSince(c: Config, since: number): Promise<number> {
+  const day = new Date(since).toISOString().slice(0, 10);
+  const { data } = await call<{ time: number }[]>(c, "GET", `/events?type=LOGIN_ERROR&dateFrom=${day}&max=1000`);
+  return (data ?? []).filter((e) => e.time >= since).length;
+}
+
 export type KcUser = { id: string; username: string; email?: string; emailVerified?: boolean; enabled: boolean; firstName?: string; requiredActions?: string[] };
 
 /** A person's sign-in, created with their password (Keycloak checks it against the realm's policy). */

@@ -78,6 +78,11 @@ Both: `JAVA_OPTS`, `JAVA_OPTS_APPEND`, `KC_CACHE=local`, `KC_DB_POOL_INITIAL_SIZ
 `keycloak_production`), `keycloak` on Test (a schema of `sila`), as CLAUDE.md says. `SILA_PUBLIC_URL` and
 `SILA_INTERNAL_URL`: each platform's own app address. As `render.yaml`.
 
+The realm file gives Sila's admin client the `view-events` role (7 December, SEC-A023), so the monitoring check on attacks
+reads Keycloak's failed sign-ins. A realm is imported only on a first start: on both hosted sign-ins the role is granted
+in the admin console (Clients, the admin client, Service account roles, realm-management: view-events), on the owner's
+word. Until then the check counts Sila's own refusals and says the sign-ins weren't read.
+
 ## 4. Reference data read alongside (for PLATFORM-REVIEW §6.3)
 
 `ref_fx_rates` (SELECT of the latest day): Test holds 45 days to 6 December 2026, fetched 6 December 10:00 UTC;

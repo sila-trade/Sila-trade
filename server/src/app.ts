@@ -18,6 +18,7 @@ import { keycloakOn } from "./auth/accounts";
 import { idpCheck, idpEnd } from "./auth/kc-session";
 import { wakeIdp, wakeUrlOf } from "./auth/oidc";
 import { checkSessionsWith, endSessionsWith, secureSessionCookie } from "./auth/sessions";
+import { noteRefusal } from "./ops/refusals";
 import { dcsaFrom, type DcsaCtx } from "./dcsa/pint";
 import { dcsaRoutes } from "./routes/dcsa";
 import { ledgerRoutes } from "./routes/ledger";
@@ -100,6 +101,8 @@ export async function buildApp(config: Config, pool: Pool, bus = new Bus(), dcsa
   // the host search engines may read, if any (http/search.ts): Production's own domain; never Test
   const SEARCH = searchHost(config);
 
+  // refused requests and limits reached, counted for the monitoring check on attacks (ops/refusals.ts; audit SEC-A023)
+  app.addHook("onResponse", async (req, reply) => { if (req.url.startsWith("/api/")) noteRefusal(reply.statusCode); });
   app.addHook("onSend", async (req, reply, payload) => {
     if (hidden(SEARCH, req)) reply.header("x-robots-tag", "noindex, nofollow");
     reply.header("x-content-type-options", "nosniff");

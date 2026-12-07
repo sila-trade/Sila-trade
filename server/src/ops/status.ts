@@ -11,6 +11,9 @@ import { fmtDate } from "../../../web/src/lib/format";
 import { applicationComplete } from "../../../web/src/lib/sila/policy";
 import type { Doc, Org, Paper, Verification } from "../../../web/src/lib/sila/types";
 import { STOP, WARN, storageUsed } from "./storage";
+import { refusalsCheck, refusalsIn, WINDOW_MIN } from "./refusals";
+import { keycloakOn } from "../auth/accounts";
+import { loginErrorsSince } from "../auth/kc-admin";
 
 // Whether the background work is keeping up: e-mail, eBL transfers and readings waiting in the outbox, the ledger's
 // batches and anchors, the sanctions lists, the valuation benchmarks and the government sources. For Sila's admin (`GET /api/ops`) and for an
@@ -178,6 +181,11 @@ export async function opsStatus(pool: Pool, config: Config, jobs: Jobs) {
       + (!limit ? "; the plan's limit isn't set (STORAGE_LIMIT_MB)" : share >= STOP ? ". Full: uploads have stopped; raise the plan's storage" : share >= WARN ? ". Nearly full: uploads stop at 95%; raise the plan's storage" : ""),
     ar: `${mb(st.bytes)} ميغابايت${limit ? ` من ${limit} (${Math.round(share * 100)}%)` : ""}؛ الملفات المرفوعة: ${st.files}، بحجم ${mb(st.uploads)} ميغابايت`
       + (!limit ? "؛ لم يُحدَّد حدّ الخطة (STORAGE_LIMIT_MB)" : share >= STOP ? ". ممتلئة: توقف الرفع؛ ارفعوا سعة التخزين في الخطة" : share >= WARN ? ". توشك على الامتلاء: يتوقف الرفع عند 95%؛ ارفعوا سعة التخزين في الخطة" : "") });
+  // attacks: refused requests, limits reached and failed sign-ins in the last quarter of an hour (audit SEC-A023); Keycloak
+  // read where Sila's admin client may (view-events), otherwise said so
+  const since = Date.now() - WINDOW_MIN * 60_000;
+  const signIns = keycloakOn(config) ? await loginErrorsSince(config, since).catch(() => null) : null;
+  checks.push(refusalsCheck(refusalsIn(), signIns));
   return { ok: checks.every((c) => c.ok), at: new Date().toISOString(), checks, settings: await launchSettings(pool, config) };
 }
 
