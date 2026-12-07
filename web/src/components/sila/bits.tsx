@@ -26,6 +26,7 @@ import { BITS_UI } from "@/lib/sila/shell-ui";
 import { amendmentAsked, rowChecked, rowStage, sentBack, sentBackBy, toSend } from "@/lib/sila/rows";
 import { UI } from "@/lib/sila/ui-words";
 import { routeArrivalWords } from "@/lib/sila/file-words";
+import { DateField } from "@/components/date-field";
 
 // A clock that ticks once a minute, so renders stay pure (React compiler) and "overdue" stays current.
 const minute = () => Math.floor(Date.now() / 60_000) * 60_000;
@@ -103,7 +104,7 @@ export function AnswerBy({ value, onChange, id }: { value: string; onChange: (v:
   return (
     <label htmlFor={id} className="inline-flex items-center gap-2 text-[12.5px] text-muted">
       {say(BITS_UI.answerByIfYouSet)}
-      <input id={id} type="date" min={kwDay(nowCache)} value={value} onChange={(e) => onChange(e.target.value)} className="ltr rounded-md border border-line-strong bg-surface-solid px-2 py-1 text-[12.5px] text-fg outline-none focus:border-sea-400" />
+      <DateField id={id} min={kwDay(nowCache)} value={value} onChange={(v) => onChange(v)} className="ltr rounded-md border border-line-strong bg-surface-solid px-2 py-1 text-[12.5px] text-fg outline-none focus:border-sea-400" />
     </label>
   );
 }

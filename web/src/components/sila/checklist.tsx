@@ -36,6 +36,7 @@ import { CHECKLIST_UI } from "@/lib/sila/doc-ui";
 import { UI } from "@/lib/sila/ui-words";
 import { NewCompanyFields, newCompany, newCompanyOk } from "./new-company";
 import { amendmentAsked, awaitsConfirm, creditCalls, customsAsked, docIn, fromQuestion, isRequested, keptByImporter, rowChecked, rowDoc, rowDocId, rowReason, sentBack, toAskOf, toSend } from "@/lib/sila/rows";
+import { DateField } from "@/components/date-field";
 
 type Props = {
   s: Shipment;
@@ -521,7 +522,7 @@ function Exempt({ s, me, it }: { s: Shipment; me: Me; it: ChecklistItem }) {
       <label className="text-[12.5px] font-medium">{say(ew.ref)}
         <input value={ref} onChange={(e) => setRef(e.target.value)} className={cx(field, "ltr mt-1 w-48 py-1.5")} /></label>
       <label className="text-[12.5px] font-medium">{say(CHECKLIST_UI.decidedOn)}
-        <input type="date" value={on} onChange={(e) => setOn(e.target.value)} className={cx(field, "mt-1 py-1.5")} /></label>
+        <DateField value={on} onChange={(v) => setOn(v)} className={cx(field, "mt-1 py-1.5")} /></label>
       <button disabled={!ref.trim()} onClick={async () => { if (await recordExemption(me.actor, s.id, it.key, ref, on || undefined)) { setOpen(false); } }} className={cx(btn.primary, "px-3 py-1.5")}>{say(CHECKLIST_UI.recordTheExemption)}</button>
       <button onClick={() => setOpen(false)} className={cx(btn.ghost, "px-3 py-1.5")}>{say(UI.cancel)}</button>
     </div>

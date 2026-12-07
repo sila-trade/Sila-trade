@@ -77,6 +77,7 @@ import { docIn, questionOpen, rowDoc, rowDocId } from "@/lib/sila/rows";
 import { brokerAwaited, clearanceOf, openedShipped, orderAnswer, turnedDownBy } from "@/lib/sila/stage";
 import { cancelOutcome, creditCancelOf } from "@/lib/sila/money";
 import { goodsFor } from "@/lib/sila/agency";
+import { DateField } from "@/components/date-field";
 
 /** The file's identity: back link, number, goods, stage and route, then the stage tracker. Kept short so the tabs sit high. */
 export function FileHeader({ s, me, back, actions }: { s: Shipment; me?: Me; back?: { href: string; label: React.ReactNode }; actions?: React.ReactNode }) {
@@ -476,8 +477,8 @@ function DatesModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => vo
       </>}>
       <div className="space-y-4">
         <div className="grid gap-4 sm:grid-cols-2">
-          <div><label className={label}>{left ? say(FILE_UI.leftOn) : say(FILE_UI.leavesAround)}</label><input type="date" aria-label={left ? say(FILE_UI.leftOn) : say(FILE_UI.leavesAround)} value={etd} onChange={(e) => setEtd(e.target.value)} className={field} /></div>
-          <div><label className={label}>{say(FILE_UI.arrivesAround)}</label><input type="date" aria-label={say(FILE_UI.arrivesAround)} min={etd} value={eta} onChange={(e) => setEta(e.target.value)} className={field} /></div>
+          <div><label className={label}>{left ? say(FILE_UI.leftOn) : say(FILE_UI.leavesAround)}</label><DateField aria-label={left ? say(FILE_UI.leftOn) : say(FILE_UI.leavesAround)} value={etd} onChange={(v) => setEtd(v)} className={field} /></div>
+          <div><label className={label}>{say(FILE_UI.arrivesAround)}</label><DateField aria-label={say(FILE_UI.arrivesAround)} min={etd} value={eta} onChange={(v) => setEta(v)} className={field} /></div>
         </div>
         <p className="text-[13px] leading-relaxed text-muted">{say(FILE_UI.theDeadlinesForEachDocument)}</p>
       </div>

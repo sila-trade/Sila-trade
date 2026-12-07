@@ -21,6 +21,7 @@ import { A_CHANGE_EMAIL_UI } from "@/lib/sila/account-ui";
 import { UI } from "@/lib/sila/ui-words";
 import { listIn } from "@/lib/i18n";
 import { typedCodes } from "@/lib/sila/paper-number";
+import { DateField } from "@/components/date-field";
 
 const isEmail = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim());
 
@@ -109,7 +110,7 @@ export function IndustryLine({ me }: { me: Me }) {
     <span className="grid gap-2">
       <span className="grid gap-2 sm:grid-cols-2">
         <input id="ind-ref" value={v.ref} onChange={(e) => setV({ ...v, ref: e.target.value })} maxLength={80} placeholder={say(A_CHANGE_EMAIL_UI.certificateNumber)} aria-label={say(A_CHANGE_EMAIL_UI.certificateNumber)} className={cx(field, "ltr py-1.5 text-[13px]")} />
-        <input id="ind-on" type="date" value={v.on} max={today} onChange={(e) => setV({ ...v, on: e.target.value })} aria-label={say(A_CHANGE_EMAIL_UI.issuedOn)} className={cx(field, "ltr py-1.5 text-[13px]")} />
+        <DateField id="ind-on" value={v.on} max={today} onChange={(day) => setV({ ...v, on: day })} aria-label={say(A_CHANGE_EMAIL_UI.issuedOn)} className={cx(field, "ltr py-1.5 text-[13px]")} />
       </span>
       <textarea id="ind-codes" value={v.codes} onChange={(e) => setV({ ...v, codes: e.target.value })} rows={2} placeholder={say(A_CHANGE_EMAIL_UI.theTariffCodesOrHeadings)} aria-label={say(A_CHANGE_EMAIL_UI.tariffCodes)} className={cx(field, "ltr py-1.5 text-[13px]")} />
       <span className="flex flex-wrap gap-2">

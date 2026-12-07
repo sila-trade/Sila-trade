@@ -20,6 +20,7 @@ import { fmtDate } from "@/lib/format";
 import { TITLE_PASS_UI } from "@/lib/sila/bill-ui";
 import { UI } from "@/lib/sila/ui-words";
 import { eblOf, holdsActiveEbl } from "@/lib/sila/bills";
+import { DateField } from "@/components/date-field";
 
 /**
  * The holder of an active eBL passes title on: to the party the bill's form and the payment name next (or a later one,
@@ -95,7 +96,7 @@ export function TitlePass({ s, doc, me }: { s: Shipment; doc: Doc; me: Me }) {
           <div className="text-[13px] font-medium">{say(titleStepWords(me.st, doc, pick).heading)}</div>
           {pick.ref && <div><label htmlFor="tp-ref" className={label}>{say(TITLE_PASS_UI.yourReferenceForItOptional)}</label><input id="tp-ref" value={ref} onChange={(x) => setRef(x.target.value)} className={cx(field, "ltr")} /></div>}
           {pick.kind === "return" && <div><label htmlFor="tp-note" className={label}>{say(TITLE_PASS_UI.theDiscrepancies)}</label><textarea id="tp-note" rows={2} value={note} onChange={(x) => setNote(x.target.value)} className={field} /></div>}
-          {accepting && <div><label htmlFor="tp-mat" className={label}>{say(TITLE_PASS_UI.maturityDateOfTheDraft)}</label><input id="tp-mat" type="date" value={maturity} onChange={(x) => setMaturity(x.target.value)} className={cx(field, "ltr")} /></div>}
+          {accepting && <div><label htmlFor="tp-mat" className={label}>{say(TITLE_PASS_UI.maturityDateOfTheDraft)}</label><DateField id="tp-mat" value={maturity} onChange={(v) => setMaturity(v)} className={cx(field, "ltr")} /></div>}
           {differs && <p className="text-[12.5px] text-warn">{say(differs)}</p>}
           <RulebookNote st={me.st} org={me.org} />
           {!ready(me.org.id) && <p className="text-[12px] text-warn">{say(TITLE_PASS_UI.yourCompanyIsnTVerified)}</p>}

@@ -20,6 +20,7 @@ import { extractFromWords, registryOfWords } from "@/lib/sila/screening-words";
 import { autofillWords, pagesWords } from "@/lib/sila/upload-words";
 import { VERIFY_UI } from "@/lib/sila/kyb-ui";
 import { UI } from "@/lib/sila/ui-words";
+import { DateField } from "@/components/date-field";
 
 type File = { name: string; size?: number; sha256?: string; mime?: string };
 
@@ -125,7 +126,7 @@ export function VerifyCompany({ me, className, onLink, footer, card }: { me: Me;
             <div className="grid gap-3 sm:grid-cols-3">
               <div><label htmlFor="vc-no" className={label}>{say(VERIFY_UI.registrationNumber)}</label><input id="vc-no" value={f.registryNo} onChange={(e) => set({ registryNo: e.target.value })} className={cx(field, "ltr")} /></div>
               <div><label htmlFor="vc-auth" className={label}>{say(VERIFY_UI.registryThatKeepsIt)}</label><input id="vc-auth" value={f.authority} onChange={(e) => set({ authority: e.target.value })} className={field} /></div>
-              <div><label htmlFor="vc-issued" className={label}>{say(VERIFY_UI.issuedOn)}</label><input id="vc-issued" type="date" value={f.issued} onChange={(e) => set({ issued: e.target.value })} className={field} /></div>
+              <div><label htmlFor="vc-issued" className={label}>{say(VERIFY_UI.issuedOn)}</label><DateField id="vc-issued" value={f.issued} onChange={(v) => set({ issued: v })} className={field} /></div>
             </div>
             {/* older than six months, as Sila's review counts it (183 days): said here, where a recent one can still be given */}
             {f.issued && now - Date.parse(f.issued) > 183 * 86_400_000 && <p role="status" className="mt-2 text-[12.5px] text-warn">{ta("This extract was issued more than six months ago: give a recent one.", "صدر هذا المستخرج قبل أكثر من ستة أشهر: قدّموا مستخرجاً حديثاً.", "صدر هذا المستخرج قبل أكثر من ستة أشهر: قدّم مستخرجاً حديثاً.")}</p>}

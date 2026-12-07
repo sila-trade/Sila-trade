@@ -68,6 +68,7 @@ import { draftBill, eblHolderOf, eblStage, holdsActiveEbl, surrenderAsk } from "
 import { docIn, rowDoc, rowDocId } from "@/lib/sila/rows";
 import { openedShipped, turnedDownOf } from "@/lib/sila/stage";
 import { collectingAnswer } from "@/lib/sila/money";
+import { DateField } from "@/components/date-field";
 
 /**
  * What a party is asked for on one file, and everything it does there: a supplier, a forwarder, a shipping agent or a
@@ -780,8 +781,8 @@ function DatesUpdate({ s, me, dates, block }: { s: Shipment; me: Me; dates: NonN
           {wordsOf(block, { title: dates.title }).title && <h2 className="text-[13.5px] font-semibold">{say(wordsOf(block, { title: dates.title }).title!)}</h2>}
           {saved && <p className="mt-0.5 text-[12.5px] text-muted">{say(datesNowWords(saved))}</p>}
         </div>
-        {ship && <div className="w-44"><label className="mb-1 block text-[12px] text-muted" htmlFor="d-ship">{etd && etd <= today ? say(PARTY_UI.dates.shipped) : say(PARTY_UI.dates.ships)}</label><input id="d-ship" type="date" value={etd} onChange={(e) => { setEtd(e.target.value); setSaved(false); }} className={field} aria-label={say(PARTY_UI.dates.newShip)} /></div>}
-        {arrive && <div className="w-44"><label className="mb-1 block text-[12px] text-muted" htmlFor="d-arrive">{eta && eta <= today ? say(PARTY_UI.dates.arrived) : say(PARTY_UI.dates.arrives)}</label><input id="d-arrive" type="date" min={etd} value={eta} onChange={(e) => { setEta(e.target.value); setSaved(false); }} className={field} aria-label={say(PARTY_UI.dates.newArrival)} /></div>}
+        {ship && <div className="w-44"><label className="mb-1 block text-[12px] text-muted" htmlFor="d-ship">{etd && etd <= today ? say(PARTY_UI.dates.shipped) : say(PARTY_UI.dates.ships)}</label><DateField id="d-ship" value={etd} onChange={(v) => { setEtd(v); setSaved(false); }} className={field} aria-label={say(PARTY_UI.dates.newShip)} /></div>}
+        {arrive && <div className="w-44"><label className="mb-1 block text-[12px] text-muted" htmlFor="d-arrive">{eta && eta <= today ? say(PARTY_UI.dates.arrived) : say(PARTY_UI.dates.arrives)}</label><DateField id="d-arrive" min={etd} value={eta} onChange={(v) => { setEta(v); setSaved(false); }} className={field} aria-label={say(PARTY_UI.dates.newArrival)} /></div>}
         <button disabled={!changed || (!!eta && !!etd && eta < etd)} onClick={async () => {
           // a later sailing pushes the arrival back by the same days unless the arrival was changed too
           const shift = s.etd && s.eta && etd && eta === kwDay(s.eta) ? Math.round((new Date(etd).getTime() - new Date(kwDay(s.etd)).getTime()) / 86_400_000) : 0;

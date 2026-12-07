@@ -15,6 +15,7 @@ import { financeable } from "@/lib/sila/types";
 import { FINANCING_UI } from "@/lib/sila/bank-ui";
 import { UI } from "@/lib/sila/ui-words";
 import { financingGranted, financingKind, financingOf } from "@/lib/sila/money";
+import { DateField } from "@/components/date-field";
 
 /**
  * The bank's financing of the goods (types.ts FINANCING): chosen once, as the file opens (the owner, 3 November); the
@@ -80,7 +81,7 @@ export function FinancingCard({ s, me, className, card }: { s: Shipment; me: Me;
             </div>}
             {deciding === "grant" && (isBank || hasLetter) && <div className="flex flex-wrap items-end gap-3">
               <div className="w-48"><label htmlFor="fin-ref" className={label}>{say(FINANCING_UI.bankSReference)}</label><input id="fin-ref" value={ref} onChange={(e) => setRef(e.target.value)} maxLength={80} className={field} /></div>
-              <div className="w-44"><label htmlFor="fin-due" className={label}>{financingKind(s) === "murabaha" ? say(FINANCING_UI.pricePayableByOptional) : say(FINANCING_UI.repaidByOptional)}</label><input id="fin-due" type="date" value={due} onChange={(e) => setDue(e.target.value)} className={field} /></div>
+              <div className="w-44"><label htmlFor="fin-due" className={label}>{financingKind(s) === "murabaha" ? say(FINANCING_UI.pricePayableByOptional) : say(FINANCING_UI.repaidByOptional)}</label><DateField id="fin-due" value={due} onChange={(v) => setDue(v)} className={field} /></div>
               <button disabled={!ref.trim()} onClick={async () => { if (await answerFinancing(me.actor, s.id, true, ref, due || undefined)) { setDeciding(""); } }} className={btn.primary}>{say(FINANCING_UI.recordIt)}</button>
             </div>}
             {deciding === "decline" && <div className="flex flex-wrap items-end gap-3">

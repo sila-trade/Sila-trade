@@ -17,6 +17,7 @@ import { containersAsOnWords } from "@/lib/sila/file-words";
 import { T_SAILING_UI } from "@/lib/sila/trade-ui";
 import { UI } from "@/lib/sila/ui-words";
 import { NewCompanyFields, newCompany, newCompanyOk } from "./new-company";
+import { DateField } from "@/components/date-field";
 
 /** Move a timestamp to another day in Kuwait, keeping its time of day. */
 /** A day picked for a date, keeping its time of day; a date not known before starts that day in Kuwait. */
@@ -63,8 +64,8 @@ export function SailingFields({ s, me, value, onChange, containers = true, issue
   const tx = useTx(), say = useSay();
   return (
     <div className="grid gap-3 sm:grid-cols-2">
-      <div><label className={label} htmlFor="sail-etd">{say(departedField(s.mode))}</label><input id="sail-etd" type="date" value={value.etd} onChange={(e) => onChange({ ...value, etd: e.target.value })} className={cx(field, !value.etd && required)} />{!value.etd && <RequiredNote />}</div>
-      <div><label className={label} htmlFor="sail-eta">{s.mode === "land" ? say(T_SAILING_UI.expectedAtTheBorderCarrier) : say(T_SAILING_UI.expectedToArriveCarrierS)}</label><input id="sail-eta" type="date" min={value.etd} value={value.eta} onChange={(e) => onChange({ ...value, eta: e.target.value })} className={cx(field, !value.eta && required)} />{!value.eta && <RequiredNote />}</div>
+      <div><label className={label} htmlFor="sail-etd">{say(departedField(s.mode))}</label><DateField id="sail-etd" value={value.etd} onChange={(v) => onChange({ ...value, etd: v })} className={cx(field, !value.etd && required)} />{!value.etd && <RequiredNote />}</div>
+      <div><label className={label} htmlFor="sail-eta">{s.mode === "land" ? say(T_SAILING_UI.expectedAtTheBorderCarrier) : say(T_SAILING_UI.expectedToArriveCarrierS)}</label><DateField id="sail-eta" min={value.etd} value={value.eta} onChange={(v) => onChange({ ...value, eta: v })} className={cx(field, !value.eta && required)} />{!value.eta && <RequiredNote />}</div>
       {s.mode === "sea" && containers && (
         <div className="sm:col-span-2">
           <label className={label} htmlFor="sail-containers">{say(containersAsOnWords(billOn(s)))}</label>

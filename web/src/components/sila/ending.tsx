@@ -13,6 +13,7 @@ import { useNow, useSay } from "./bits";
 import { Cites } from "./law";
 import { StepList } from "./steps";
 import { T_ENDING_UI } from "@/lib/sila/trade-ui";
+import { DateField } from "@/components/date-field";
 
 /**
  * What follows the declaration, to the goods free to sell (ending.ts): the duty, each body's decision, customs' release
@@ -78,7 +79,7 @@ function RecordForm({ s, me, x }: { s: Shipment; me: Me; x: EndStep }) {
       {needsRef && <div><label htmlFor={`ref-${x.id}`} className={label}>{decision ? say(T_ENDING_UI.itsReferenceFromItsNotice) : say(T_ENDING_UI.reference)}</label>
         <input id={`ref-${x.id}`} value={ref} onChange={(e) => setRef(e.target.value)} className={cx(field, "ltr py-2 font-mono")} /></div>}
       <div><label htmlFor={`on-${x.id}`} className={label}>{say(T_ENDING_UI.on)}</label>
-        <input id={`on-${x.id}`} type="date" value={on} max={kwDayOf(new Date().toISOString())} onChange={(e) => setOn(e.target.value)} className={cx(field, "ltr py-2")} /></div>
+        <DateField id={`on-${x.id}`} value={on} max={kwDayOf(new Date().toISOString())} onChange={(v) => setOn(v)} className={cx(field, "ltr py-2")} /></div>
       <button disabled={!ready} onClick={go} className={cx(btn.primary, "w-full sm:w-auto")}>{say(T_ENDING_UI.recordIt)}</button>
     </div>
   );

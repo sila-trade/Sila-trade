@@ -35,6 +35,7 @@ import { AG_SCREEN_UI } from "@/lib/sila/agency-ui";
 import { UI } from "@/lib/sila/ui-words";
 import { AG_DATA_UI, AG_FILE_UI } from "@/lib/sila/agency-ui";
 import { rowDoc, rowDocId } from "@/lib/sila/rows";
+import { DateField } from "@/components/date-field";
 
 export { agencyLive, releaseOf } from "@/lib/sila/agency";
 
@@ -290,7 +291,7 @@ function PlanForm({ s, me, onDone, onCancel }: { s: Shipment; me: Me; onDone: ()
       </fieldset>
       {booking && (
         <div className="flex flex-wrap items-end gap-2">
-          <div><label htmlFor="ag-day" className={label}>{say(AG_SCREEN_UI.expectedOn)}</label><input id="ag-day" type="date" value={day} min={s.eta ? kwDayOf(s.eta) : undefined} onChange={(e) => setDay(e.target.value)} className={cx(field, "w-auto py-2")} /></div>
+          <div><label htmlFor="ag-day" className={label}>{say(AG_SCREEN_UI.expectedOn)}</label><DateField id="ag-day" value={day} min={s.eta ? kwDayOf(s.eta) : undefined} onChange={(v) => setDay(v)} className={cx(field, "w-auto py-2")} /></div>
           <div className="min-w-0 flex-1"><label htmlFor="ag-place" className={label}>{say(AG_SCREEN_UI.where)}</label>
             <Select id="ag-place" value={place} onChange={(e) => setPlace(Number(e.target.value))} className={cx(field, "py-2")}>{places.map((p, i) => <option key={i} value={i}>{L(p)}</option>)}</Select></div>
         </div>
@@ -307,7 +308,7 @@ function PlanForm({ s, me, onDone, onCancel }: { s: Shipment; me: Me; onDone: ()
               <div className="flex flex-wrap gap-x-4 gap-y-1">{units.map((u) => <label key={u} className="flex items-center gap-1.5 text-[13px]"><input type="checkbox" checked={picked.includes(u)} onChange={() => setPicked(picked.includes(u) ? picked.filter((x) => x !== u) : [...picked, u])} className="size-4" /><span className="ltr font-mono">{u}</span></label>)}</div>
             </fieldset>
           )}
-          {path === "quarantine" && <div><label htmlFor="ag-until" className={label}>{say(AG_SCREEN_UI.quarantineUntil)}</label><input id="ag-until" type="date" value={until} min={day || undefined} onChange={(e) => setUntil(e.target.value)} className={cx(field, "w-auto py-2")} /></div>}
+          {path === "quarantine" && <div><label htmlFor="ag-until" className={label}>{say(AG_SCREEN_UI.quarantineUntil)}</label><DateField id="ag-until" value={until} min={day || undefined} onChange={(v) => setUntil(v)} className={cx(field, "w-auto py-2")} /></div>}
           <label className="flex items-center gap-2 text-[13px]"><input type="checkbox" checked={cold} onChange={(e) => setCold(e.target.checked)} className="size-4" />{say(AG_SCREEN_UI.coldStorage)}</label>
         </div>
       )}
@@ -742,7 +743,7 @@ function SampleForm({ s, me, onDone }: { s: Shipment; me: Me; onDone: () => void
       <div className="grid gap-2 sm:grid-cols-3">
         <div><label htmlFor="sm-by" className={label}>{say(AG_SCREEN_UI.drawnBy)}</label>
           <Select id="sm-by" value={by} onChange={(e) => setBy(e.target.value)} className={cx(field, "py-2")}>{people.map((p) => <option key={p.id} value={p.id}>{L(p.name)}</option>)}</Select></div>
-        <div><label htmlFor="sm-day" className={label}>{say(AG_SCREEN_UI.date)}</label><input id="sm-day" type="date" value={day} max={kwDayOf(new Date(now).toISOString())} onChange={(e) => setDay(e.target.value)} className={cx(field, "py-2")} /></div>
+        <div><label htmlFor="sm-day" className={label}>{say(AG_SCREEN_UI.date)}</label><DateField id="sm-day" value={day} max={kwDayOf(new Date(now).toISOString())} onChange={(v) => setDay(v)} className={cx(field, "py-2")} /></div>
         <div><label htmlFor="sm-lab" className={label}>{say(AG_SCREEN_UI.laboratory)}</label><input id="sm-lab" value={lab} onChange={(e) => setLab(e.target.value)} className={cx(field, "py-2")} /></div>
       </div>
       <button disabled={!ready} onClick={save} className={btn.primary}>{say(AG_SCREEN_UI.recordTheSample)}</button>
@@ -776,7 +777,7 @@ function ResultsForm({ s, me, sample, tests, onDone }: { s: Shipment; me: Me; sa
       </ul>
       <div className="flex flex-wrap items-end gap-2">
         <div className="min-w-0 flex-1"><label htmlFor={`rp-${key}`} className={label}>{say(AG_SCREEN_UI.reportNumber)}</label><input id={`rp-${key}`} value={report} onChange={(e) => setReport(e.target.value)} className={cx(field, "ltr py-2")} /></div>
-        <div><label htmlFor={`rd-${key}`} className={label}>{say(AG_SCREEN_UI.date)}</label><input id={`rd-${key}`} type="date" value={day} max={kwDayOf(new Date(now).toISOString())} onChange={(e) => setDay(e.target.value)} className={cx(field, "w-auto py-2")} /></div>
+        <div><label htmlFor={`rd-${key}`} className={label}>{say(AG_SCREEN_UI.date)}</label><DateField id={`rd-${key}`} value={day} max={kwDayOf(new Date(now).toISOString())} onChange={(v) => setDay(v)} className={cx(field, "w-auto py-2")} /></div>
       </div>
       <button disabled={!ready} onClick={save} className={btn.primary}>{say(sample === null ? AG_SCREEN_UI.recordTheInspection : AG_SCREEN_UI.recordTheResults)}</button>
     </div>

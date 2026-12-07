@@ -28,6 +28,7 @@ import { sentByWords, versionWords } from "@/lib/sila/doc-words";
 import { guaranteeGivenBack, guaranteeOf } from "@/lib/sila/bills";
 import { docIn, rowDocId } from "@/lib/sila/rows";
 import { financingAnswer, financingKind, financingOf } from "@/lib/sila/money";
+import { DateField } from "@/components/date-field";
 
 const isEmail = (x: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x.trim());
 
@@ -302,7 +303,7 @@ export function RecordBankRelease({ s, me, open, onClose }: { s: Shipment; me: M
         <p className="text-[13px] text-muted">{say(w.body)}</p>
         <div className="grid gap-3 sm:grid-cols-2">
           <div><label className={label} htmlFor="br-ref">{say(BANK_SPACE_UI.theBankSReference)}</label><input id="br-ref" value={ref} maxLength={80} onChange={(e) => setRef(e.target.value)} className={cx(field, "ltr")} /></div>
-          <div><label className={label} htmlFor="br-on">{say(BANK_SPACE_UI.releasedOn)}</label><input id="br-on" type="date" value={on} min={from} max={today} onChange={(e) => setOn(e.target.value)} className={cx(field, "ltr")} /></div>
+          <div><label className={label} htmlFor="br-on">{say(BANK_SPACE_UI.releasedOn)}</label><DateField id="br-on" value={on} min={from} max={today} onChange={(v) => setOn(v)} className={cx(field, "ltr")} /></div>
         </div>
       </div>
     </Modal>
@@ -345,7 +346,7 @@ export function RecordGuarantee({ s, me, open, onClose }: { s: Shipment; me: Me;
         {s.payment === "lc" && <p className="text-[13px] text-muted">{say(BANK_SPACE_UI.underACreditBanksIssue)}</p>}
         <div className="grid gap-3 sm:grid-cols-2">
           <div><label className={label} htmlFor="sg-ref">{say(BANK_SPACE_UI.theBankSReference)}</label><input id="sg-ref" value={ref} maxLength={80} onChange={(e) => setRef(e.target.value)} className={cx(field, "ltr")} /></div>
-          <div><label className={label} htmlFor="sg-on">{say(BANK_SPACE_UI.issuedOn)}</label><input id="sg-on" type="date" value={on} min={from} max={today} onChange={(e) => setOn(e.target.value)} className={cx(field, "ltr")} /></div>
+          <div><label className={label} htmlFor="sg-on">{say(BANK_SPACE_UI.issuedOn)}</label><DateField id="sg-on" value={on} min={from} max={today} onChange={(v) => setOn(v)} className={cx(field, "ltr")} /></div>
         </div>
       </div>
     </Modal>

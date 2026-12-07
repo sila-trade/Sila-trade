@@ -13,6 +13,7 @@ import { DOC } from "@/lib/sila/catalog";
 import { AFTER_FILING_UI } from "@/lib/sila/broker-ui";
 import { useSay } from "@/components/sila/bits";
 import { declStage, disposalOf, examinationOf, releaseOf } from "@/lib/sila/engine";
+import { DateField } from "@/components/date-field";
 
 /**
  * After the filing: what customs decided as MicroClear shows it (the physical examination, the release), as recorded on
@@ -69,7 +70,7 @@ function RecordForm({ s, me }: { s: Shipment; me: Me }) {
         </fieldset>
         {result === "differs" && <div><label htmlFor="exam-note" className={label}>{say(AFTER_FILING_UI.whatDiffered)}</label><input id="exam-note" value={note} onChange={(e) => setNote(e.target.value)} className={cx(field, "py-2")} /></div>}
       </> : <div><label htmlFor="rel-ref" className={label}>{kind === "release" ? say(AFTER_FILING_UI.releaseReferenceInTheCustoms) : say(AFTER_FILING_UI.referenceInTheCustomsSystem)}</label><input id="rel-ref" value={ref} onChange={(e) => setRef(e.target.value)} autoComplete="off" spellCheck={false} className={cx(field, "ltr py-2 font-mono")} /></div>}
-      <div><label htmlFor="after-on" className={label}>{say(AFTER_FILING_UI.on)}</label><input id="after-on" type="date" value={on} max={kwDayOf(new Date().toISOString())} onChange={(e) => setOn(e.target.value)} className={cx(field, "ltr py-2")} /></div>
+      <div><label htmlFor="after-on" className={label}>{say(AFTER_FILING_UI.on)}</label><DateField id="after-on" value={on} max={kwDayOf(new Date().toISOString())} onChange={(v) => setOn(v)} className={cx(field, "ltr py-2")} /></div>
       <button disabled={!ready} onClick={go} className={cx(btn.primary, "w-full sm:w-auto")}>{say(AFTER_FILING_UI.recordIt)}</button>
     </div>
   );

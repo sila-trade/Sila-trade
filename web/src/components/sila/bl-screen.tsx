@@ -37,6 +37,7 @@ import { T_BL_SCREEN_UI } from "@/lib/sila/trade-ui";
 import { UI } from "@/lib/sila/ui-words";
 import { SEA_BILL_SCREEN, SEA_BILL_FIELDS } from "@/lib/sila/mode-words";
 import { billAmendAsked, billAmending, billDraftOpen, billIssuedOnce, billIssuer, billStage, billVersion, draftBill } from "@/lib/sila/bills";
+import { DateField } from "@/components/date-field";
 
 /**
  * The eBL's page for its issuer (research/13): the shipping line, or the forwarder for its house bill. It starts from
@@ -207,7 +208,7 @@ function Editor({ s, st, org, person }: { s: Shipment; st: State; org: string; p
             {kind === "ebl" && <RulebookNote st={st} org={st.orgs[org]} className="pt-1 text-[12.5px] text-muted" />}
             {/* the day the goods actually went on board: the draft's day was planned (UCP 600 Art. 20(a)(ii)) */}
             {!amending && <div className="pt-2"><label className={label} htmlFor="bl-onboard-at">{say(T_BL_SCREEN_UI.shippedOnBoard)}</label>
-              <input id="bl-onboard-at" type="date" value={boardDay} onChange={(e) => setBoardDay(e.target.value)} className={field} /></div>}
+              <DateField id="bl-onboard-at" value={boardDay} onChange={(v) => setBoardDay(v)} className={field} /></div>}
             <button disabled={(kind === "ebl" && !!eblBlocked) || !partyOk(agent) || (!amending && !boarded) || !onBoardYet({ onBoard: boarded })} onClick={() => setSign(true)} className={cx(btn.primary, "mt-2 w-full")}>{say(T_BL_SCREEN_UI.signAndIssue)}</button>
             {!onBoardYet({ onBoard: boarded }) && <p className="text-[12.5px] text-muted">{say(bw.onBoard(boarded!))}</p>}
           </div>

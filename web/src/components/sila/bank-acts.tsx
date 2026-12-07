@@ -33,6 +33,7 @@ import { UI } from "@/lib/sila/ui-words";
 import { rowDocId } from "@/lib/sila/rows";
 import { actsOf, lastAct, instructionOf, adviceOf, amendmentOf, bankHoldOf, holdingBank, holdInstruction, holdReleased, maturityAnswer } from "@/lib/sila/money";
 import { NumberField } from "@/components/sila/number-field";
+import { DateField } from "@/components/date-field";
 
 const signer = (me: Me) => ({ name: me.person.name, role: me.person.role, org: me.org.name, unnamed: me.person.unnamed });
 
@@ -588,7 +589,7 @@ function RecordAct({ s, me, set, acts, bare }: { s: Shipment; me: Me; set: BankS
       </div>
       <div className="mt-3 grid gap-3 sm:grid-cols-2">
         <div><label className={label} htmlFor={`ref-${set.id}`}>{say(BANK_ACTS_UI.yourReferenceOptional)}</label><input id={`ref-${set.id}`} value={ref} onChange={(e) => setRef(e.target.value)} className={cx(field, "ltr")} /></div>
-        {dated && <div><label className={label} htmlFor={`mat-${set.id}`}>{say(pick === "accepted" ? BANK_ACTS_UI.maturityDateOfTheAccepted : BANK_ACTS_UI.creditMaturity)}</label><input id={`mat-${set.id}`} type="date" value={maturity} onChange={(e) => setMaturity(e.target.value)} className={cx(field, "ltr")} /></div>}
+        {dated && <div><label className={label} htmlFor={`mat-${set.id}`}>{say(pick === "accepted" ? BANK_ACTS_UI.maturityDateOfTheAccepted : BANK_ACTS_UI.creditMaturity)}</label><DateField id={`mat-${set.id}`} value={maturity} onChange={(v) => setMaturity(v)} className={cx(field, "ltr")} /></div>}
         {differs && <p className="text-[12.5px] text-warn sm:col-span-2">{say(differs)}</p>}
         {w.instruction && <p className="text-[12.5px] text-muted sm:col-span-2">{say(w.instruction)}</p>}
         <div className="sm:col-span-2"><label className={label} htmlFor={`note-${set.id}`}>{pick === "discrepant" ? say(BANK_ACTS_UI.theDiscrepancies) : say(BANK_ACTS_UI.noteOptional)}</label>

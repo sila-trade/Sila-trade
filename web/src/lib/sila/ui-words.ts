@@ -8,6 +8,14 @@ const b = (en: string, ar: string): Bi => ({ en, ar });
 
 export const UI = {
   cancel: b("Cancel", "إلغاء"),
+  // a date field (components/date-field.tsx; OD-66)
+  dayExample: b("e.g. 4 Dec 2026", "مثلاً 4 ديسمبر 2026"),
+  pickADay: b("Pick the day", "اختاروا اليوم"),
+  previousMonth: b("Previous month", "الشهر السابق"),
+  nextMonth: b("Next month", "الشهر التالي"),
+  notADay: b("Write the day as 4 Dec 2026", "اكتبوا اليوم هكذا: 4 ديسمبر 2026"),
+  notBefore: b("Not before", "ليس قبل"),
+  notAfter: b("Not after", "ليس بعد"),
   view: b("View", "عرض"),
   open: b("Open", "فتح"),
   openIt: b("Open it", "افتحوه"),
