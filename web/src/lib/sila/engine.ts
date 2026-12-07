@@ -11,7 +11,7 @@ import { agencyName, agencyRef, barredBy, dutyLine, hasRate, type KwLine, lineNa
 import type { BlForm, BlKind, Check, ChecklistItem, Collection, Doc, DocType, Goods, ItemState, LedgerEvent, Line, Measure, Milestone, Mode, Org, Originals, Payment, Request, Rule, Shipment, Stage, State } from "./types";
 import { throughBanks } from "./types";
 import { listBi, lowerFirst, noStop, listIn, unitIn } from "../i18n";
-import { dayStart, fmtAmount, fmtPrice, kwDay, kwDays, minorUnits, roundTo } from "../format";
+import { dayStart, fmtAmount, fmtPrice, kwDay, kwDays, minorUnits, roundTo, validYearsFrom } from "../format";
 import { authority, authorityOf, BODY, BODY_BY_KGAC, type BodyId, bodyName, bodyShort, ISSUED_ONLY_BY, namesBody, type Cite, cite, citeText, goodsOfNumber, isFoodBy, numbersOf } from "./law";
 import { agenciesNamed, type FileFacts, fileMeets, linesMeeting, meets, readsLines } from "./regulation/trigger";
 import { REQUIREMENTS, type Requirement } from "./regulation/requirements";
@@ -1983,7 +1983,7 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
       const qty = kucas.reduce((n, l) => n + l.qty, 0), models = kucas.map((l) => l.model).filter((x): x is string => !!x);
       const notCovered = r.covers?.models?.length ? models.filter((m) => !r.covers!.models!.includes(m)) : [];
       const tested = r.ter?.tested, years = r.ter?.cb ? 3 : 2;
-      const valid = !!tested && kwDays(s.eta ?? new Date(clock()).toISOString(), tested) <= years * 365;
+      const valid = !!tested && validYearsFrom(tested, years, s.eta ?? clock());
       const bad: Bi[] = [
         ...(approvedBody(r.body) ? [] : !r.body?.trim() ? [b("it names no inspection body", "لا يذكر جهة الفحص")]
           : [fragment(msg("engine.inspection.body", { body: { code: r.body }, bodies: { list: APPROVED_BODIES.map((x) => ({ code: x })), join: "bare" } }))]),

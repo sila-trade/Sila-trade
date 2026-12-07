@@ -1,6 +1,6 @@
 import { agencyScope, forAgency, previewDesk } from "./agency";
 import { isHome } from "./home";
-import { advancePending, adviceDue, awaitingOriginals, creditConfirmed, creditOf, docsWithBank, eucp, importerAsk, nextActs, proformaPending, shortDue, shortOwed, unpaidInstruction, unpaidInstructionKind } from "./bank";
+import { lastDayOf, advancePending, adviceDue, awaitingOriginals, creditConfirmed, creditOf, docsWithBank, eucp, importerAsk, nextActs, proformaPending, shortDue, shortOwed, unpaidInstruction, unpaidInstructionKind } from "./bank";
 import { DOC_GROUPS, hasAgent, PAPER_TYPES, papersFor, sellerCarries, TRANSPORT_ITEMS, billRow, transportRow } from "./catalog";
 import { LIBRARY } from "./library";
 import { lineOf } from "./tariff";
@@ -829,7 +829,8 @@ export const creditStands = (st: St, s: Shipment, at = clock()) => {
   const k = creditOf(st, s), d = k ? st.docs[k.doc] : undefined;
   // (drawn and settled, it is used: nothing is left under it to cancel)
   return !!k && !!d && fromBank(st, k.doc) && !creditCancelled(s) && !bankSettledAt(s)
-    && (!k.expiry || kwDay(k.expiry) >= kwDay(new Date(at).toISOString()));
+    // (through the extended last day where the banks are closed on its expiry: UCP 600 Art. 29(a), audit DEF-006)
+    && (!k.expiry || kwDay(lastDayOf(k, k.expiry)) >= kwDay(new Date(at).toISOString()));
 };
 /** The bank that issued the file's credit (its last version in force). */
 const issuer = (st: St, s: Shipment) => { const k = creditOf(st, s); return k ? st.docs[k.doc]?.submittedBy : undefined; };

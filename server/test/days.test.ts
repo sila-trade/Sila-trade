@@ -97,10 +97,13 @@ describe("Kuwait days", () => {
     const row = (label: string, at: number) => againstTerms({ docs }, s, { docs: ["bl"], at: new Date(at).toISOString() }).find((r) => r.label.en === label)!;
     expect(row("Shipped in time", kw("2026-10-31", "15:00")).ok).toBe(true);
     expect(row("Presented before expiry", kw("2026-10-31", "15:00")).ok).toBe(true);
-    expect(row("Presented before expiry", kw("2026-11-01", "00:30")).ok).toBe(false);
-    // 21 days after shipment is the 31st, at any hour of it
+    // (the 31st is a Saturday, the banks closed: the last day is Sunday 1 November, UCP 600 Art. 29(a), audit CR1-001)
+    expect(row("Presented before expiry", kw("2026-11-01", "23:30")).ok).toBe(true);
+    expect(row("Presented before expiry", kw("2026-11-02", "00:30")).ok).toBe(false);
+    // 21 days after shipment is the 31st, at any hour of it, and so the next banking day
     expect(row("Within 21 days of shipment", kw("2026-10-31", "23:30")).ok).toBe(true);
-    expect(row("Within 21 days of shipment", kw("2026-11-01", "00:30")).ok).toBe(false);
+    expect(row("Within 21 days of shipment", kw("2026-11-01", "23:30")).ok).toBe(true);
+    expect(row("Within 21 days of shipment", kw("2026-11-02", "00:30")).ok).toBe(false);
   });
 });
 

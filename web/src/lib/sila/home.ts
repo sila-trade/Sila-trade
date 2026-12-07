@@ -16,6 +16,32 @@ export const HOME: { country: string; city: Bi; timeZone: string; locale: Record
   currency: { code: "KWD", ar: "د.ك", decimals: 3 },
 };
 
+/**
+ * The weekdays Kuwait's banks and government close beyond the weekend: the official holidays as the Central Bank of
+ * Kuwait announced its closures (cbk.gov.kw, Announcements, Holiday), which the Civil Service Commission's circulars
+ * match. A day the banks close extends a credit's expiry or last day to present (UCP 600 Art. 29(a)) and isn't counted
+ * as a banking day (Art. 14(b), 33). The holidays that follow the Hijri calendar are announced each year shortly before
+ * they fall: they are added here as they are, with the announcement (OD-47; audit PST-001, DEF-008).
+ */
+export const HOLIDAYS: { day: string; name: Bi }[] = [
+  { day: "2026-01-01", name: { en: "New Year's Day", ar: "رأس السنة الميلادية" } },
+  { day: "2026-01-18", name: { en: "Isra and Mi'raj (in lieu of Friday 16 January)", ar: "الإسراء والمعراج (بدلاً من الجمعة 16 يناير)" } },
+  { day: "2026-02-25", name: { en: "National Day", ar: "العيد الوطني" } },
+  { day: "2026-02-26", name: { en: "Liberation Day", ar: "عيد التحرير" } },
+  { day: "2026-03-19", name: { en: "Eid al-Fitr holiday", ar: "عطلة عيد الفطر" } },
+  { day: "2026-03-22", name: { en: "Eid al-Fitr holiday", ar: "عطلة عيد الفطر" } },
+  { day: "2026-03-23", name: { en: "Eid al-Fitr holiday", ar: "عطلة عيد الفطر" } },
+  { day: "2026-05-26", name: { en: "Arafat Day", ar: "يوم عرفة" } },
+  { day: "2026-05-27", name: { en: "Eid al-Adha", ar: "عيد الأضحى" } },
+  { day: "2026-05-28", name: { en: "Eid al-Adha", ar: "عيد الأضحى" } },
+  { day: "2026-05-31", name: { en: "Eid al-Adha holiday", ar: "عطلة عيد الأضحى" } },
+  { day: "2026-06-16", name: { en: "Hijri New Year", ar: "رأس السنة الهجرية" } },
+  { day: "2026-08-27", name: { en: "The Prophet's Birthday", ar: "المولد النبوي الشريف" } },
+  { day: "2027-01-01", name: { en: "New Year's Day", ar: "رأس السنة الميلادية" } },
+  { day: "2027-02-25", name: { en: "National Day", ar: "العيد الوطني" } },
+  { day: "2027-02-26", name: { en: "Liberation Day", ar: "عيد التحرير" } },
+];
+
 /** Sila's own address, for what only its team does: a bank's account, a suspended company. */
 export const CONTACT = "sila.team.kw@gmail.com";
 

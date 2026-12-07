@@ -1,6 +1,6 @@
 import { msg, renderBi, fragment, counted } from "./msg";
 import { spellOut, spelled } from "./spell";
-import { kwDay, kwDays } from "../format";
+import { kwDay, kwDays, validYearsFrom } from "../format";
 import { agenciesOn, agencyDeskActs, agencyPreview, clock } from "./env";
 import { type Bi, arFem, lowerFirst, unitIn } from "../i18n";
 import { docOf, hasArrived, healthCover, isDeclared, isOpen, landIn, measuresOn, RELEASED_BY, shipped, CHECK } from "./engine";
@@ -479,7 +479,7 @@ function paiChecks(st: State, s: Shipment, o: Org): AgencyCheck[] {
           : r.covers?.qty !== undefined && r.covers.qty < qty ? { state: "fail" as const, detail: spelled(renderBi(msg("agencyRules.coversQty", { covered: { code: r.covers.qty.toLocaleString("en") }, qty: { code: qty.toLocaleString("en") } }))) }
             : { state: "pass" as const, detail: renderBi(msg("agencyRules.linesQty", { all: { key: models.length ? "no" : "yes" }, models: { list: models.map((x) => ({ code: x })), join: "bare" }, qty: { n: qty }, unit: { text: unitOf(lines[0]?.unit) } })) }) });
   // the technical evaluation behind it, or an exemption
-  const valid = r?.ter?.tested ? kwDays(s.eta ?? new Date(clock()).toISOString(), r.ter.tested) <= (r.ter.cb ? 3 : 2) * 365 : false;
+  const valid = r?.ter?.tested ? validYearsFrom(r.ter.tested, r.ter.cb ? 3 : 2, s.eta ?? clock()) : false;
   out.push({ key: "ter", doc: "KTIR", ...by(ks(r?.gcc ? "D" : "2")), label: b("Technical evaluation valid on arrival", "التقييم الفني ساري عند الوصول"),
     ...(!r ? { state: "pending" as const, detail: waiting(name) }
       : r.gcc ? { state: "pass" as const, detail: spelled(renderBi(msg("agencyRules.paiChecks.2", { gcc: { code: `${r.gcc}` } }))) }

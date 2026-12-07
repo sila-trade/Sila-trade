@@ -4,7 +4,7 @@ import type { Bi } from "../i18n";
 import { shipmentsUseWords } from "./account-words";
 import { DOC, papersFor } from "./catalog";
 import { sinceWords } from "./count-words";
-import { DAY } from "./engine";
+import { kwDays } from "../format";
 import { isHome } from "./home";
 import { verifyingWords } from "./kyb";
 import { PAPER_BASIS } from "./parties";
@@ -42,7 +42,8 @@ export function papersPage(st: State, o: Org, ws: string | undefined, now: numbe
       : b("Kept on your account, given when a file needs them.", "تُحفظ في حسابكم، وتُقدَّم حين يحتاجها ملف.")) : broker ? b("Given when you registered. Sila checks them to verify your office, and tells you before anything expires.", "قُدّمت عند تسجيلكم. تتحقق منها صلة لتوثيق مكتبكم، وتنبّهكم قبل انتهاء أي منها.")
       : b("Given when you registered. Every shipment, your broker and customs use them from here. You're told before anything expires.", "قُدّمت عند تسجيلكم. تستخدمها كل شحنة ومخلّصكم والجمارك من هنا، وتُنبَّهون قبل انتهاء أي منها."),
     papers: papers.map((p) => {
-      const left = p.validUntil ? new Date(p.validUntil).getTime() - now : Infinity, soon = left < PERIODS.paperExpiryWarnDays * DAY;
+      // (by Kuwait's days: a paper is valid through its last day, expired from the next, audit CR6-002)
+      const left = p.validUntil ? kwDays(p.validUntil, now) : Infinity, soon = left < PERIODS.paperExpiryWarnDays;
       // a paper registered by its number only, waiting for the paper itself
       const fileless = !st.docs[p.doc]?.file;
       return {

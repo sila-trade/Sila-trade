@@ -1,5 +1,5 @@
 import type { Lang } from "./i18n";
-import { HOME } from "./sila/home";
+import { HOLIDAYS, HOME } from "./sila/home";
 import { latinDigits } from "./sila/paper-number";
 
 // Arabic UI with Western digits, as is common in Kuwaiti business software.
@@ -109,6 +109,19 @@ export const kwDay = (t: string | number) => {
 export const kwDays = (to: string | number, from: string | number) => Math.round((Date.parse(kwDay(to)) - Date.parse(kwDay(from))) / 86_400_000);
 /** The Kuwait day of a date that may not be known yet: "" when it isn't (an empty date field). */
 export const kwDayOf = (t?: string) => (t ? kwDay(t) : "");
+/** Whether a report tested on a day is still valid on another, `years` calendar years from its test (KUCAS: "2 years
+ * from testing, 3 from a CB report"), counted to the same day of the month, never as 365 days a year (audit CR6-001). */
+export const validYearsFrom = (tested: string, years: number, on: string | number) => {
+  const t = kwDay(tested), [y, m, d] = t.split("-").map(Number);
+  // (a test on 29 February runs to 28 February in a year without one)
+  const until = new Date(Date.UTC(y + years, m - 1, d)).getUTCMonth() === m - 1 ? `${y + years}-${t.slice(5)}` : `${y + years}-02-28`;
+  return kwDay(on) <= until;
+};
+/** Whether Kuwait's banks and offices are closed on the day: the weekend, or an official holiday (home.ts HOLIDAYS). */
+export const closedOn = (t: string | number) => {
+  const day = kwDay(t);
+  return HOME.weekend.includes(new Date(`${day}T12:00:00Z`).getUTCDay()) || HOLIDAYS.some((h) => h.day === day);
+};
 /** A day picked in a date field (YYYY-MM-DD), as the moment it starts in Kuwait: dates on Sila are Kuwait's. */
 export const kwStart = (day: string) => homeAt(day);
 

@@ -1,7 +1,7 @@
 import { msg, renderBi, fragment } from "./msg";
 import { spellOut, spelled } from "./spell";
 import type { Bi } from "../i18n";
-import { kwDay } from "../format";
+import { closedOn } from "../format";
 import { afterFilingOn, agenciesAct, clock } from "./env";
 import { deciders, decisionOf, finalAt, isRefusal, outcomeAt } from "./agency";
 import { DESK } from "./desk";
@@ -48,10 +48,10 @@ export type EndStep = {
   body?: string; org?: string;
 };
 
-/** The day `n` working days after `iso`, Kuwait's weekend being Friday and Saturday (public holidays aren't modelled). */
+/** The day `n` working days after `iso`: neither the weekend nor an official holiday (home.ts; audit DEF-008). */
 export function workingDaysAfter(iso: string, n: number): string {
   let d = iso, left = n;
-  while (left > 0) { d = addDays(d, 1); const wd = new Date(kwDay(d)).getUTCDay(); if (wd !== 5 && wd !== 6) left--; }
+  while (left > 0) { d = addDays(d, 1); if (!closedOn(d)) left--; }
   return d;
 }
 

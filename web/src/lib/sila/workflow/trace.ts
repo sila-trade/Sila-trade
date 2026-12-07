@@ -1,4 +1,5 @@
-import { kwDay } from "../../format";
+import { kwDay, kwDays } from "../../format";
+import { arrivalCome, departureCome } from "../arrival";
 import { BEFORE_PAYMENT, callsOnFile, shortAsked, shortIn, shortSentOf, docsWithBank, eucp, nextActs, readyForBank, returnFreeFrom, unpaidAdvice, unpaidCalls, unpaidInstruction, unpaidInstructionKind } from "../bank";
 import { CARRIAGE_TYPES } from "../catalog";
 import { certsToBank, paperOnly } from "../originals";
@@ -177,8 +178,9 @@ export function observe(st: Pick<State, "requests" | "notices" | "bankSets" | "d
     for (const a of actsOf(x) ?? []) e.add(`bank:${a.kind}`);
     // an accepted draft at its maturity, and the drawee's word that it pays it
     // (a week ahead of its maturity, paying it is the drawee's step: the reminder's week)
-    if ((actsOf(x) ?? []).some((a) => a.kind === "accepted" && !!a.maturity && now >= Date.parse(a.maturity) - PAY_AHEAD)) e.add("maturing");
-    if ((actsOf(x) ?? []).some((a) => a.kind === "accepted" && !!a.maturity && now >= Date.parse(a.maturity))) e.add("matured");
+    // (by Kuwait's days, as every rule on dates counts: audit DEF-003)
+    if ((actsOf(x) ?? []).some((a) => a.kind === "accepted" && !!a.maturity && kwDays(a.maturity, now) <= PAY_AHEAD / DAY)) e.add("maturing");
+    if ((actsOf(x) ?? []).some((a) => a.kind === "accepted" && !!a.maturity && kwDays(a.maturity, now) <= 0)) e.add("matured");
     if (paysAtMaturity(x) === true) e.add("draft:paid");
     // refused under a collection, and what follows (URC 522 Art. 26(c)): the importer's refusal (the documents unpaid,
     // the draft not accepted, or the accepted draft unpaid at maturity, unless held for it to pay still), the bank's
@@ -239,8 +241,8 @@ export function observe(st: Pick<State, "requests" | "notices" | "bankSets" | "d
   if (cancelOutcome(s)) e.add("cancel:recorded");
   if (isCancelled(s)) e.add("cancelled");
   if (isCancelled(s) && cc) e.add("cancelled:credit");
-  if (s.etd && now >= Date.parse(s.etd)) e.add("loaded");
-  if (s.eta && now >= Date.parse(s.eta)) e.add("arrived");
+  if (departureCome(s.etd, now)) e.add("loaded");
+  if (arrivalCome(s.eta, now)) e.add("arrived");
   if (s.broker && st.notices.some((n) => n.org === s.broker && n.title.en.startsWith(readyTitle(s).en))) e.add("told:ready");
   const d = declStage(s);
   // every document but the delivery order in and checked: the declaration can be prepared (engine.ts preparable)

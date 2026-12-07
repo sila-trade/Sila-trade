@@ -3,10 +3,9 @@ import { type Bi, listBi, lowerFirst, listIn } from "../i18n";
 import { CARRIAGE_TYPES, DOC_GROUPS, docOn, incotermOf, type OnFile, ORIGINAL_CERTS, PAPER_TYPES, POSTS, sellerCarries, TRANSPORT_ITEMS } from "./catalog";
 import { addDays, asksOf, bankDocsFor, CHECK, creditBank, creditCallsFor, creditDoc, DAY, docOf, drawnElsewhere, insuranceAgainst, insuranceDoc, isDeclared, land, leavesFrom, madeOutTo, meant, orderBill, owedBy, shippedOn } from "./engine";
 import { financeable, throughBanks, SHORTS, type Advice, type BankActKind, type BankSet, type ChecklistItem, type Disposal, type Doc, type DocType, type Shipment, type Short, type State, type UnpaidInstruction } from "./types";
-import { fmtAmount, fmtMoney, kwDay, kwDays } from "../format";
+import { closedOn, fmtAmount, fmtMoney, kwDay, kwDays } from "../format";
 import { nowIso } from "./env";
 import { PERIODS } from "./periods";
-import { HOME } from "./home";
 import { byHand, titleNext, type TitleStep } from "./parties";
 import { advanceReceivedOf, collectingAnswer, releasedToImporter } from "./money";
 import { orderAwaited } from "./stage";
@@ -59,11 +58,11 @@ export const eucp = (st: Pick<State, "docs">, s: Shipment) => /^EUCP/i.test(cred
 /** The most an invoice under the credit may be for: its amount, plus its tolerance (UCP 600 Art. 30 a). */
 export const creditCeiling = (k: Pick<Credit, "amount" | "tolerance">) => (k.amount === undefined ? undefined : k.amount * (1 + k.tolerance / 100));
 
-/** A day `n` banking days after `iso`, counting the day after it, skipping the deployment's weekend (home.ts). */
+/** A day `n` banking days after `iso`, counting the day after it, skipping the days banks close: the weekend and the
+ * official holidays (home.ts; audit PST-001). */
 export function addBankingDays(iso: string, n: number): string {
   let t = new Date(iso).getTime(), left = n;
-  const dow = (x: number) => new Date(new Date(x).toLocaleString("en-US", { timeZone: HOME.timeZone })).getDay();
-  while (left > 0) { t += DAY; if (!HOME.weekend.includes(dow(t))) left--; }
+  while (left > 0) { t += DAY; if (!closedOn(t)) left--; }
   return new Date(t).toISOString();
 }
 /**
@@ -240,13 +239,17 @@ export function presentBy(st: Pick<State, "docs">, s: Shipment): string | undefi
   const last = by && k.expiry ? (kwDay(by) < kwDay(k.expiry) ? by : k.expiry) : by ?? k.expiry;
   // a last day on which the issuing bank is closed moves to its next banking day (UCP 600 Art. 29 a; Commercial Code
   // Art. 373(2)); a credit available with a bank abroad keeps the day: that bank's week isn't Sila's to know
-  return last && !k.availableWith?.trim() ? bankOpenFrom(last) : last;
+  return last ? lastDayOf(k, last) : last;
 }
-/** The day itself, or the first banking day after it where it falls on the deployment's weekend (home.ts). */
+/** A credit's last day (its expiry, or the last day to present), moved to the next banking day where Kuwait's banks are
+ * closed on it and the credit is available with the issuing bank here (UCP 600 Art. 29(a)): the one rule the
+ * presentation's rows and the credit's standing read (audit CR1-001, INT-002, DEF-006). */
+export const lastDayOf = (k: { availableWith?: string }, iso: string) => (k.availableWith?.trim() ? iso : bankOpenFrom(iso));
+/** The day itself, or the first banking day after it where banks are closed on it: the weekend or an official holiday
+ * (home.ts; UCP 600 Art. 29(a); audit DEF-008). */
 export function bankOpenFrom(iso: string): string {
-  const dow = (x: number) => new Date(new Date(x).toLocaleString("en-US", { timeZone: HOME.timeZone })).getDay();
   let t = new Date(iso).getTime();
-  while (HOME.weekend.includes(dow(t))) t += DAY;
+  while (closedOn(t)) t += DAY;
   return new Date(t).toISOString();
 }
 
@@ -411,7 +414,7 @@ export function againstTerms(st: Pick<State, "docs"> & Partial<Pick<State, "orgs
         : renderBi(msg("bankRules.againstTerms.4", { rule: { code: `${rule}` } })), docs: [tr.id], credit: true });
   }
   if (lc && k?.expiry) rows.push(presented
-    ? { label: b("Presented before expiry", "التقديم قبل انتهاء الصلاحية"), ok: kwDay(presented) <= kwDay(k.expiry), detail: renderBi(msg("bankRules.expiry.presented", { at: { date: presented }, expiry: { date: k.expiry } })), docs: [], credit: true }
+    ? { label: b("Presented before expiry", "التقديم قبل انتهاء الصلاحية"), ok: kwDay(presented) <= kwDay(lastDayOf(k, k.expiry)), detail: renderBi(msg("bankRules.expiry.presented", { at: { date: presented }, expiry: { date: k.expiry } })), docs: [], credit: true }
     : { label: b("Presented before expiry", "التقديم قبل انتهاء الصلاحية"), ok: null, detail: renderBi(msg("bankRules.expiry.only", { expiry: { date: k.expiry } })), docs: [] });
   // an eBL is presented electronically, which the bank takes only under a credit subject to eUCP (field 40E; eUCP 2.1 Art. e1)
   if (lc && k && s.billKind === "ebl") {
@@ -431,7 +434,7 @@ export function againstTerms(st: Pick<State, "docs"> & Partial<Pick<State, "orgs
   // UCP 600 Art. 14 c: original transport documents are presented within 21 days of shipment, unless the credit sets another period
   if (lc && k && tr && presented) {
     const days = kwDays(presented, shippedOn(tr)), n = k.presentationDays;
-    rows.push({ label: renderBi(msg("bankRules.period.label", { count: counted("day", n, "of") })), ok: days <= n,
+    rows.push({ label: renderBi(msg("bankRules.period.label", { count: counted("day", n, "of") })), ok: days <= n || kwDay(presented) <= kwDay(lastDayOf(k, addDays(shippedOn(tr), n))),
       detail: renderBi(msg("bankRules.period.detail", { type: { docType: tr.type }, shipped: { date: shippedOn(tr) }, count: counted("day", days, "of") }), { s }), docs: [tr.id], credit: true });
   }
   // a document that states a credit's number states this credit's (UCP 600 Art. 14(d))
