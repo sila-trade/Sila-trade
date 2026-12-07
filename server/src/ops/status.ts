@@ -178,5 +178,28 @@ export async function opsStatus(pool: Pool, config: Config, jobs: Jobs) {
       + (!limit ? "; the plan's limit isn't set (STORAGE_LIMIT_MB)" : share >= STOP ? ". Full: uploads have stopped; raise the plan's storage" : share >= WARN ? ". Nearly full: uploads stop at 95%; raise the plan's storage" : ""),
     ar: `${mb(st.bytes)} ميغابايت${limit ? ` من ${limit} (${Math.round(share * 100)}%)` : ""}؛ الملفات المرفوعة: ${st.files}، بحجم ${mb(st.uploads)} ميغابايت`
       + (!limit ? "؛ لم يُحدَّد حدّ الخطة (STORAGE_LIMIT_MB)" : share >= STOP ? ". ممتلئة: توقف الرفع؛ ارفعوا سعة التخزين في الخطة" : share >= WARN ? ". توشك على الامتلاء: يتوقف الرفع عند 95%؛ ارفعوا سعة التخزين في الخطة" : "") });
-  return { ok: checks.every((c) => c.ok), at: new Date().toISOString(), checks };
+  return { ok: checks.every((c) => c.ok), at: new Date().toISOString(), checks, settings: await launchSettings(pool, config) };
+}
+
+/**
+ * The settings a host runs Sila with for real companies' data, each said where it isn't so (audit SEC-A005 to SEC-A008).
+ * Read by Sila's staff on the platform's health page; they never make the uptime probe fail, as a host's settings
+ * change only on the owner's word.
+ */
+export async function launchSettings(pool: Pool, config: Config): Promise<Check[]> {
+  const owns = (await pool.query<{ owns: boolean }>("select tableowner = current_user as owns from pg_tables where tablename = 'audit' limit 1").catch(() => ({ rows: [] as { owns: boolean }[] }))).rows[0]?.owns ?? false;
+  return [
+    { name: "setting:db-login", ok: !owns,
+      detail: owns ? "The app's database login owns the tables, so it can lift the audit's and the ledger's append-only guards. Run the app as its own login (APP_DB_ROLE), migrations as the owner." : "The app runs as its own database login: the append-only guards hold against it.",
+      ar: owns ? "حساب قاعدة البيانات الذي يعمل به التطبيق يملك الجداول، فيستطيع رفع حماية الإضافة فقط عن السجل والدفتر. شغّلوا التطبيق بحسابه الخاص (APP_DB_ROLE)، والترحيلات بحساب المالك." : "يعمل التطبيق بحساب قاعدة بيانات خاص به: تصمد حماية الإضافة فقط أمامه." },
+    { name: "setting:files-key", ok: !!config.FILES_KEY,
+      detail: config.FILES_KEY ? "Files are sealed under their own key, apart from the app's secret." : "No FILES_KEY: files, links and sign-in tokens are all sealed under the one app secret. Set FILES_KEY apart and rewrap the files.",
+      ar: config.FILES_KEY ? "تُختم الملفات بمفتاحها الخاص، منفصلاً عن سرّ التطبيق." : "لا يوجد FILES_KEY: تُختم الملفات والروابط ورموز الدخول جميعها بسرّ التطبيق الواحد. اضبطوا FILES_KEY منفصلاً وأعيدوا ختم الملفات." },
+    { name: "setting:antivirus", ok: !!config.CLAMAV && config.CLAMAV !== "off",
+      detail: config.CLAMAV && config.CLAMAV !== "off" ? "Uploads are scanned by the antivirus." : "No antivirus: uploads are checked for their type and active content only. Run ClamAV beside the app and set CLAMAV.",
+      ar: config.CLAMAV && config.CLAMAV !== "off" ? "تُفحص الملفات المرفوعة بمضاد الفيروسات." : "لا يوجد مضاد فيروسات: تُفحص الملفات المرفوعة لنوعها ومحتواها النشط فقط. شغّلوا ClamAV بجانب التطبيق واضبطوا CLAMAV." },
+    { name: "setting:mail", ok: config.MAIL_TRANSPORT !== "log",
+      detail: config.MAIL_TRANSPORT !== "log" ? `E-mail goes out through ${config.MAIL_TRANSPORT}.` : "Mail transport is log: nothing is delivered. Connect a sender on an authenticated domain.",
+      ar: config.MAIL_TRANSPORT !== "log" ? `يُرسل البريد عبر ${config.MAIL_TRANSPORT}.` : "ناقل البريد هو السجل: لا يُسلَّم شيء. اربطوا مُرسلاً على نطاق موثّق." },
+  ];
 }

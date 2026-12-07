@@ -148,3 +148,15 @@ describe("the antivirus daemon", () => {
     expect(await admissible(png, at)).toMatchObject({ ok: false, code: "scan_unavailable", status: 503 });
   });
 });
+
+// (a file that is two things at once is refused, a plain one kept: audit SEC-A022)
+describe("files that are two things at once", () => {
+  it("refuses a PDF with a web page in it or something after its end, and an image with script in it", async () => {
+    const pdf = await plain();
+    expect((await admissible(pdf)).ok).toBe(true);
+    expect(await admissible(Buffer.concat([Buffer.from("%PDF-1.4\n<html><script>alert(1)</script></html>\n"), pdf]))).toMatchObject({ ok: false, code: "active_content" });
+    expect(await admissible(Buffer.concat([pdf, Buffer.from("PK\u0003\u0004"), Buffer.alloc(4096, 7)]))).toMatchObject({ ok: false, code: "active_content" });
+    const tiff = Buffer.concat([Buffer.from([0x49, 0x49, 0x2a, 0x00]), Buffer.alloc(64), Buffer.from("<html><body><script>x()</script>")]);
+    expect(await admissible(tiff)).toMatchObject({ ok: false, code: "active_content" });
+  });
+});

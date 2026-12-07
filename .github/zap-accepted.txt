@@ -1,0 +1,2 @@
+# ZAP alerts the release run accepts, one per line: the plugin id, then why it stands (audit SEC-A015).
+# A high-risk alert not named here fails the run.

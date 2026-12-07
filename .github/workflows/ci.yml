@@ -86,6 +86,12 @@ jobs:
           TEST_DATABASE_URL: postgresql://sila:sila@127.0.0.1:5432/sila_test
       - run: npm run build
       - run: npm audit --omit=dev --audit-level=high
+      # (what the server ships, package by package, kept with the run: audit SEC-A026)
+      - run: npm sbom --sbom-format cyclonedx --omit dev > sbom-server.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: sbom-server
+          path: server/sbom-server.json
 
   # what the core tests reach in the rules core, on a runner of its own beside the database lane: one after the other
   # they made the server job 18 minutes, the release run's longest once the walks were cut (11 November)
@@ -232,6 +238,12 @@ jobs:
         env:
           NEXT_PUBLIC_DEMO_HASH: ${{ secrets.DEMO_HASH }}
       - run: npm audit --omit=dev --audit-level=high
+      # (what the site ships, package by package, kept with the run: audit SEC-A026)
+      - run: npm sbom --sbom-format cyclonedx --omit dev > sbom-web.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: sbom-web
+          path: web/sbom-web.json
       # (the browser demo's suite is retired with the demo: the live suites check the screens, at the release)
 
   # (beside the server's tests, not after them: each has its own database and server, and either failing fails the run)
@@ -338,14 +350,14 @@ jobs:
           export REGULATION_WATCH=on REGULATION_MIRROR=http://127.0.0.1:8096
           WEB_ROOT=../web/out-live npx tsx src/main.ts > server.log 2>&1 &
           for i in $(seq 1 60); do curl -sf localhost:8080/api/health && break; sleep 1; done
+      # (a high-risk alert fails the run unless .github/zap-accepted.txt names it with why: audit SEC-A015)
       - name: OWASP ZAP baseline scan of the running app (passive; the report is kept with the run)
         if: matrix.group == 'features'
         working-directory: ${{ github.workspace }}
-        continue-on-error: true
         run: |
           mkdir -p zap && chmod 777 zap
           docker run --rm --network host -v "$PWD/zap:/zap/wrk:rw" ghcr.io/zaproxy/zaproxy:stable zap-baseline.py -t http://localhost:8080 -I -r zap-baseline.html -J zap-baseline.json -m 3 || true
-          python3 -c "import json;d=json.load(open('zap/zap-baseline.json'));a=[x for s in d['site'] for x in s['alerts']];print(f\"ZAP baseline: {len(a)} alert types\");[print(f\"  {x['riskdesc']}: {x['name']}\") for x in sorted(a,key=lambda x:-int(x['riskcode']))]" || true
+          python3 .github/zap-gate.py zap/zap-baseline.json .github/zap-accepted.txt
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:

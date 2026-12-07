@@ -203,6 +203,12 @@ export const L_SUGGESTIONS_UI = {
 } as const;
 
 export const L_PLATFORM_UI = {
+  launchSettings: b("Settings for real companies' data", "إعدادات بيانات الشركات الفعلية"),
+  launchSettingsSub: b("How this host runs Sila: each one changes on the owner's word", "كيف يشغّل هذا الخادم صلة: يتغيّر كلٌّ منها بقرار المالك"),
+  settingDbLogin: b("The app's database login", "حساب قاعدة البيانات للتطبيق"),
+  settingFilesKey: b("The files' own key", "مفتاح الملفات الخاص"),
+  settingAntivirus: b("Antivirus on uploads", "مضاد الفيروسات للملفات المرفوعة"),
+  settingMail: b("E-mail delivery", "تسليم البريد الإلكتروني"),
   connectAnother: b("Connect another", "اربطوا حساباً آخر"),
   connectGmail: b("Connect Gmail", "اربطوا Gmail"),
   eMail: b("E-mail", "البريد الإلكتروني"),

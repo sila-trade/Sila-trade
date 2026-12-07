@@ -172,6 +172,18 @@ function inflatedSize(data: Buffer, stop: number): Promise<number> {
 /** Why a file isn't kept: a type Sila doesn't take, a PDF that does something, or what the antivirus says. */
 export type Refusal = { code: "unsupported_file" | "active_content" | "too_complex" | "image_too_large" | "infected" | "scan_unavailable"; status: number; message: string; signature?: string };
 
+/** Markup a document or an image never holds as itself, and how far past a PDF's last end marker a file may run. */
+const MARKUP = /<(?:script|html|iframe|svg|object|embed)[\s>/]/i;
+const PAST_EOF = 2048;
+export function polyglot(bytes: Buffer, mime: string): boolean {
+  if (MARKUP.test(bytes.toString("latin1"))) return true;
+  if (mime === "application/pdf") {
+    const end = bytes.lastIndexOf("%%EOF");
+    if (end >= 0 && bytes.length - end - 5 > PAST_EOF) return true;
+  }
+  return false;
+}
+
 /**
  * Whether a file may be kept, wherever it comes from (an upload, a partner platform's eBL, a carrier's issuance): what
  * its bytes are, never what it claims; a PDF with active content refused; the antivirus, when configured, has the
@@ -180,6 +192,9 @@ export type Refusal = { code: "unsupported_file" | "active_content" | "too_compl
 export async function admissible(bytes: Buffer, clamav?: string): Promise<{ ok: true; mime: string } | ({ ok: false } & Refusal)> {
   const mime = sniff(bytes);
   if (!mime) return { ok: false, code: "unsupported_file", status: 415, message: "PDF, PNG, JPEG, TIFF or WebP" };
+  // (a file that is two things at once: a PDF or an image with a web page or script in it, or something appended after a
+  // PDF's end; audit SEC-A022)
+  if (polyglot(bytes, mime)) return { ok: false, code: "active_content", status: 422, message: "The file carries more than its document. Save it again as a plain PDF or image and upload that." };
   if (mime === "application/pdf") {
     const active = await activePdf(bytes);
     if (active.length) return { ok: false, code: "active_content", status: 422, message: `The PDF carries ${active.join(", ")}. Save it as a plain PDF (print to PDF) and upload that.` };

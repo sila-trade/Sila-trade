@@ -109,7 +109,9 @@ export function checkName(n: string, L: (b: Bi) => string) {
   return L(checkLabel(n));
 }
 
-export type Ops = { ok: boolean; at: string; checks: { name: string; ok: boolean; detail: string; ar?: string }[] };
+export type Ops = { ok: boolean; at: string; checks: { name: string; ok: boolean; detail: string; ar?: string }[]; settings?: { name: string; ok: boolean; detail: string; ar?: string }[] };
+/** The launch settings by name (server ops/status.ts launchSettings; audit SEC-A005 to SEC-A008). */
+const SETTING: Record<string, keyof typeof L_PLATFORM_UI> = { "setting:db-login": "settingDbLogin", "setting:files-key": "settingFilesKey", "setting:antivirus": "settingAntivirus", "setting:mail": "settingMail" };
 
 /**
  * Everything Sila does by itself, by area (the rules and regulations it checks against, what it knows of every party,
@@ -173,6 +175,12 @@ export function System() {
           );
         })}
       </Card>
+      {(s?.settings ?? []).length > 0 && (
+        <Card>
+          <CardHeader title={say(L_PLATFORM_UI.launchSettings)} count={s!.settings!.filter((c) => !c.ok).length || undefined} sub={say(L_PLATFORM_UI.launchSettingsSub)} />
+          <ul className="divide-y divide-line">{[...s!.settings!].sort((x, y) => Number(x.ok) - Number(y.ok)).map((c) => row(c, SETTING[c.name] ? say(L_PLATFORM_UI[SETTING[c.name]]) : c.name))}</ul>
+        </Card>
+      )}
       <Card>
         <CardHeader title={say(L_PLATFORM_UI.notConnectedYet)} count={PENDING.length} sub={say(L_PLATFORM_UI.theSourcesSilaShouldBe)} />
         <ul className="divide-y divide-line">
