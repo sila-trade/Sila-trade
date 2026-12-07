@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
 import { FORM } from "./form";
+import { ownFilePage } from "@core/own-page";
+import { partyFilePage } from "@core/file-page";
 import { collectionTermsLine } from "@core/bank-words";
 import { itemFor } from "@core/engine";
 import { resetEnv, setEnv } from "@core/env";
@@ -110,5 +112,31 @@ describe("the file's payment account (CR8-005)", () => {
     const { s, seller } = setUp();
     s.cancelled = { at: AT, by: "p-fatima", reason: { en: "x", ar: "x" } };
     expect(() => COMMANDS.pickAccount(st, seller, s.id, "TH22ACCOUNTTWO")).toThrow(expect.objectContaining({ code: "cancelled" }));
+  });
+});
+
+describe("an issued credit governs the delivery terms (SCN-002)", () => {
+  it("the importer can't change them on the file: the credit is amended, and they change with it", () => {
+    const s = file2("SF-26-0415");
+    const kap = { org: "kap", person: Object.values(st.people).find((p) => p.org === "kap")!.id };
+    expect(() => COMMANDS.correctDetails(st, kap, s.id, { terms: { rule: "CIF" } })).toThrow(expect.objectContaining({ code: "credit_issued" }));
+  });
+});
+const file2 = (id: string) => st.shipments.find((s) => s.id === id)!;
+
+describe("the credit's cancellation where each party works (RUN-005)", () => {
+  it("the importer's and the beneficiary's pages carry it to answer, and drop it once the bank records the outcome", () => {
+    const s = file2("SF-26-0415"), kap = { org: "kap", person: "p-kap" }, siam = { org: "siam", person: "p-somchai" }, bank = { org: "qibla", person: "p-dalal" };
+    // (the importer asked its bank to cancel the credit, closing the file: cancelShipment's own record)
+    s.creditCancel = { reason: { en: "The buyer's order fell through", ar: "أُلغي طلب المشتري" }, at: AT, by: kap.person } as never;
+    expect(s.creditCancel).toBeDefined();
+    const own = () => ownFilePage(st, s, "kap", kap).overview.find((x) => x.id === "the credit's cancellation");
+    expect(own()?.shown).toBe(true);
+    COMMANDS.sendCreditCancel(st, bank, s.id, "QB-CAN-1");
+    const seller = () => partyFilePage(st, s, "siam", siam).find((x) => x.id === "the credit's cancellation");
+    expect(seller()?.card).toBeDefined();
+    COMMANDS.recordCreditCancel(st, bank, s.id, false, "QB-CAN-1");
+    expect(own()?.shown).toBe(false);
+    expect(seller()?.card).toBeUndefined();
   });
 });

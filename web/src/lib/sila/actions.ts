@@ -3459,6 +3459,11 @@ export function correctDetails(st: State, a: Actor, shipId: string, c: Correctio
   // the order the supplier accepted changes only as it agrees (the goods ordered, the delivery terms, the payment, the
   // transport document and its originals): the change is put to it, and the order stands as accepted until it answers
   // (answerOrderChange); another supplier named takes the order with any change waiting, as it reads it before accepting
+  // an issued credit governs what the seller presents: its delivery terms change only by the credit's amendment, which
+  // the issuing bank and the beneficiary agree to (UCP 600 Art. 10(a); audit SCN-002)
+  const sameTerms = !c.terms || (c.terms.rule === incotermOf(s.incoterm).rule && (!c.terms.place || c.terms.place === incotermOf(s.incoterm).place));
+  need(sameTerms || s.payment !== "lc" || !creditOf(st, s), "credit_issued", "The letter of credit is issued on these delivery terms: ask its bank to amend the credit, and they change with it",
+    "صدر الاعتماد المستندي بشروط التسليم هذه: اطلبوا من البنك تعديل الاعتماد، فتتغير معه");
   const order = orderOf(s), waiting = order?.change, swapping = !!c.exporter && c.exporter !== s.exporter;
   if (waiting && swapping) { c = { ...waiting.c, ...c }; delete s.order!.change; }
   const put = via !== "agreed" && !swapping && order?.answer === "accepted" && !s.shippedAtOpening ? orderChanges(st, s, c) : undefined;

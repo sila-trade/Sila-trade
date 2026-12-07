@@ -65,6 +65,7 @@ import { Explain, IncotermHelp, TermHelp } from "./explain";
 import { TERM } from "@/lib/sila/terms";
 import { HOME } from "@/lib/sila/home";
 import { FinancingCard } from "./financing";
+import { CreditCancel } from "./credit-cancel";
 import { brokerChoices } from "@/lib/sila/broker-window";
 import { amendWords, brokerModalWords, closeOf, closeWords, creditDrawWords, customsCardWords, customsSwitchWords, historyTitle, originalsBackWords, correctionAskWords } from "@/lib/sila/file-words";
 import { FILE_UI } from "@/lib/sila/file-ui";
@@ -919,6 +920,7 @@ export function FileView({ s, me, back, actions }: { s: Shipment; me: Me; back?:
       case "other documents": return <DocumentsCard s={s} me={me} onView={setViewDoc} onSubmit={setSubmitKey} card={b.card as OtherDocsCard} />;
       case "its bank": return <BankSpaceCard s={s} me={me} card={b.card} />;
       case "the financing": return <FinancingCard s={s} me={me} card={b.card} />;
+      case "the credit's cancellation": return <div id="credit-cancel"><CreditCancel s={s} me={me} card={b.card} /></div>;
       case "the credit it asks for": return <CreditRequest s={s} me={me} card={b.card as CreditRequestCard} />;
       case "the sets for the bank": return <BankSetCard s={s} me={me} card={b.card} />;
       case "goods and duty": return <GoodsCard s={s} me={me} card={b.card} />;

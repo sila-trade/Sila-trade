@@ -120,7 +120,8 @@ export function partyFilePage(st: State, s: Shipment, org: string, a: Actor, lea
     cameInBlock(st, s, a),
     card("the order to answer", !own && org === s.exporter, () => orderAnswerCard(st, s)),
     card("the order change", !own && org === s.exporter && !!orderChangeToAnswer(s, a), () => orderChangeCard(st, s, a)),
-    card("the credit's cancellation", !own, () => cancelling ? creditCancelWords(st, s, org) : undefined),
+    // (on a party's link and in its seat alike: the beneficiary answers where it works, UCP 600 Art. 10(a); audit RUN-005)
+    card("the credit's cancellation", true, () => cancelling ? creditCancelWords(st, s, org) : undefined),
     comingBlock(st, s, org),
     ...(led ? [] : [steplist]),
     presentedBlock(st, s, org),

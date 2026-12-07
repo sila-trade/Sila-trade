@@ -16,6 +16,8 @@ import { govShare, seesGovSide } from "./view";
 import { customsQuestions, sharedWithCustoms } from "./engine";
 import { isCancelled } from "./stage";
 import { wentAheadBlock } from "./went-ahead";
+import { cancelOutcome, creditCancelOf } from "./money";
+import { creditCancelWords } from "./acts-words";
 
 // The file's own page (file-view.tsx FileView), the importer's and its broker's, as data, tab by tab: every card of each
 // tab in its order, each shown or not by the rule the page follows, the page drawing each tab's list as it stands and the
@@ -29,7 +31,7 @@ export type OwnTab = "overview" | "documents" | "customs";
  * what a step's link names to take it there; each tab is one too ("#documents"). The walks hold every such link to a
  * block the file shows (D593). */
 export const OWN_ANCHORS: Record<string, string> = {
-  "the originals back": "originals-back", "the financing": "financing", "its bank": "bank",
+  "the originals back": "originals-back", "the financing": "financing", "its bank": "bank", "the credit's cancellation": "credit-cancel",
 };
 
 export function ownFilePage(st: State, s: Shipment, org: string, a: Actor, lead?: { title: Bi; body: Bi; links?: string[]; pays?: boolean }, now = clock(), ws?: string): Record<OwnTab, PageBlock[]> {
@@ -45,6 +47,8 @@ export function ownFilePage(st: State, s: Shipment, org: string, a: Actor, lead?
     // (the financing while it carries an act of the importer's, which the step above names "here"; its record otherwise
     // stays on the Documents tab)
     (() => { const m = importer ? ownFinancingCard(st, s, a) : undefined; return card("the financing", !!m?.acts, m); })(),
+    // (the credit's cancellation the importer asked for, while its outcome isn't recorded: audit RUN-005)
+    (() => { const m = importer && creditCancelOf(s) && !cancelOutcome(s) ? creditCancelWords(st, s, org) : undefined; return card("the credit's cancellation", !!m, m); })(),
     // (a cancelled file has no steps to come: its lead says it was cancelled, by whom and why; manual run M8 F111)
     { id: "how this import goes", shown: !isCancelled(s), steps: isCancelled(s) ? undefined : guideStepList(st, s, org, a, now, lead) },
     card("the file's facts", true, factsCard(st, s, org, a)),
