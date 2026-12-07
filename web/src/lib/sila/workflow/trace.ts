@@ -9,7 +9,8 @@ import { BANK_ACTS, throughBanks, type BankSet, type Shipment, type State } from
 import { readyTitle } from "../titles";
 import { customsReview } from "../declared";
 import { SHEET_TYPES } from "../procedure";
-import { billAmendAsked, deliveredOnGuarantee, isActiveEbl, originalsAt, billIssuedOnce, eblLive, originalsToReturn, eblHolderOf, eblPasser, billIssuerOnFile, billShipper, billStage, eblInSila, eblActiveHolder, eblBackOnPaper, eblDocsOf, eblOnFile, eblReached, guaranteeOf, guaranteeOut, guaranteeStage, eblOffSila, isSurrenderedEbl, isSurrenderingEbl, originalsReceived, originalsSending, surrenderAsk, telexRelease } from "../bills";
+import { isLicensed } from "../roles";
+import { billAmendAsked, deliveredOnGuarantee, isActiveEbl, originalsAt, billIssuedOnce, eblLive, originalsToReturn, eblHolderOf, eblPasser, billIssuerOnFile, billShipper, billStage, eblInSila, eblActiveHolder, eblBackOnPaper, eblDocsOf, eblOnFile, eblReached, guaranteeOf, guaranteeOut, guaranteeStage, eblOffSila, isSurrenderedEbl, isSurrenderingEbl, surrenderFor, originalsReceived, originalsSending, surrenderAsk, telexRelease } from "../bills";
 import { amendmentAsked, askingBank, docIn, refusingBank, rowDoc, rowDocId } from "../rows";
 import { billsOut, DAY, declStage, holdsApproval, isAsk, isOpen, isReleased, preparable } from "../engine";
 import { brokerAskedOn, brokerAwaited, clearanceNaming, clearanceOf, isCancelled, openedShipped, orderAnswer } from "../stage";
@@ -41,7 +42,7 @@ import { financingAnswer, financingGranted, financingKind, financingOf, financin
  *   the beneficiary), `cancel:answered` (the beneficiary agreed or kept the credit), `cancel:recorded` (the bank
  *   recorded the outcome); `cancelled`: the file closed; `cancelled:credit`: closed by its credit's cancellation
  */
-export function observe(st: Pick<State, "requests" | "notices" | "bankSets" | "docs"> & Partial<Pick<State, "orgs" | "mandates">>, s: Shipment, now: number): Set<string> {
+export function observe(st: Pick<State, "requests" | "notices" | "bankSets" | "docs"> & Partial<Pick<State, "orgs" | "mandates" | "people">>, s: Shipment, now: number): Set<string> {
   const e = new Set<string>(["open"]);
   // (the importer's forwarder may be the shipping agent at the port too: asked for the transport document, it is the forwarder)
   const role = (org: string) => org === s.exporter ? "supplier" : org === s.importer ? "importer" : org === s.bank ? "bank" : org === s.forwarder ? "forwarder" : org === s.agent ? "agent" : org === s.broker ? "broker" : "other";
@@ -69,6 +70,7 @@ export function observe(st: Pick<State, "requests" | "notices" | "bankSets" | "d
   // deal struck before)
   // (or one of its documents in, unless it declined: a supplier that sends its documents took the deal on, as the old lead
   // read it, and a file seeded or opened before suppliers answered orders has no answer to wait for)
+  if (orderAnswer(s) !== "declined") e.add("order:open");
   if (orderAnswer(s) === "accepted" || openedShipped(s) || (orderAnswer(s) !== "declined" && s.checklist.some((i) => i.owner === s.exporter && docIn(i)))) e.add("order:accepted");
   const transport = (t: string) => CARRIAGE_TYPES.includes(t as never);
   const shipping = s.checklist.filter((i) => i.owner === s.exporter && i.type !== "PROFORMA" && !BEFORE_PAYMENT.includes(i.type) && !transport(i.type));
@@ -97,6 +99,11 @@ export function observe(st: Pick<State, "requests" | "notices" | "bankSets" | "d
   if (s.checklist.filter((i) => isApproval(i.type) && i.due !== "before_release").every((i) => docIn(i))) e.add("in:approvals");
   // (no document the declaration's figures come from is back with its sender for correction: approved once the corrected
   // one is in, procedure.ts approveBlockers; audit ACT-004)
+  // (someone at the broker holds a licence in force: customs takes declarations only from licensed brokers, GCC Common
+  // Customs Law Art. 110(2); one being checked by Sila's reviewer approves nothing yet. Its people unread, as the importer's
+  // view of the file, it is taken to: audit ACT-003)
+  { const team = Object.values(st.people ?? {}).filter((p) => p.org === s.broker && !p.left);
+    if (!s.broker || !team.length || team.some((p) => isLicensed(p))) e.add("broker:licensed"); }
   if (!s.checklist.some((i) => holdsApproval(i) && SHEET_TYPES.includes(i.type) && !askingBank(i) && !isAsk(i) && !refusingBank(i))) e.add("sheet:clear");
   if (s.bank) e.add("bank:named");
   if (collectingAnswer(s) === "accepted") e.add("bank:taken");
@@ -136,14 +143,17 @@ export function observe(st: Pick<State, "requests" | "notices" | "bankSets" | "d
   // presents again; UCP 600 Art. 16(c)(iii)(b))
   if (s.bank && eblReached(st, s, s.bank) && !(s.payment === "lc" && eblActiveHolder(st, s) === s.exporter)) e.add("ebl:to-bank");
   if (s.sellerBank && s.sellerBank !== s.bank && eblReached(st, s, s.sellerBank)) e.add("ebl:to-seller-bank");
-  if (eblActiveHolder(st, s) === s.importer || ebls.some((d) => surrenderAsk(d)?.by === s.importer)) e.add("ebl:with-importer");
-  if (ebls.some((d) => (isSurrenderingEbl(d) && surrenderAsk(d)?.why === "delivery") || isSurrenderedEbl(d))) e.add("ebl:surrendering");
+  // (held by it while it is surrendered too, as one surrendered through the carrier's own API, with no ask in Sila)
+  if (eblActiveHolder(st, s, true) === s.importer || ebls.some((d) => surrenderAsk(d)?.by === s.importer)) e.add("ebl:with-importer");
+  // (what it is surrendered for: asked in Sila, or through the carrier's own API)
+  const askedFor = surrenderFor;
+  if (ebls.some((d) => (isSurrenderingEbl(d) && askedFor(d) === "delivery") || isSurrenderedEbl(d))) e.add("ebl:surrendering");
   if (ebls.some((d) => isSurrenderedEbl(d))) e.add("ebl:surrendered");
   if (ebls.some((d) => eblBackOnPaper(d))) e.add("ebl:paper");
   // (a paper bill's full set of originals sent back to its issuer for the corrected bill)
   if (!originalsToReturn(s)) e.add("originals:back");
   // (its holder asked the line for paper originals in its place)
-  if (ebls.some((d) => surrenderAsk(d)?.why === "paper")) e.add("ebl:paper-asked");
+  if (ebls.some((d) => askedFor(d) === "paper")) e.add("ebl:paper-asked");
   // (switched to paper with the importer holding it, the carrier issues the set to it and sends it by courier: on their way
   // from the switch; originals.ts originalsOwed, the carrier as sender)
   if (ebls.some((d) => eblBackOnPaper(d) && eblHolderOf(d) === s.importer)) e.add("originals:sent");

@@ -295,6 +295,8 @@ export const isSurrenderedEbl = (d: Pick<Doc, "ebl"> | undefined) => d?.ebl?.sta
 export const eblBackOnPaper = (d: Pick<Doc, "ebl"> | undefined) => d?.ebl?.state === "paper";
 /** The request out on an eBL being surrendered (for the goods, or for paper in its place): who asked whom, when, why. */
 export const surrenderAsk = (d: Pick<Doc, "ebl"> | undefined) => (d?.ebl?.state === "surrendering" ? d.ebl.ask : undefined);
+/** What an eBL being surrendered is surrendered for: asked in Sila, or through the carrier's own API (its DCSA answer). */
+export const surrenderFor = (d: Pick<Doc, "ebl"> | undefined) => surrenderAsk(d)?.why ?? (d?.ebl?.state === "surrendering" ? d.ebl.dcsa?.asked : undefined);
 /** Who holds the file's eBL while it is active (or, with `surrendering`, while it is being surrendered too). */
 export const eblActiveHolder = (st: Pick<State, "docs">, s: Pick<Shipment, "docs"> & Partial<Pick<Shipment, "checklist">>, surrendering = false) =>
   eblDocsOf(st, s).find((d) => d.ebl.state === "active" || (surrendering && d.ebl.state === "surrendering"))?.ebl.holder;

@@ -4,7 +4,7 @@ import { PAYMENT_KINDS, throughBanks, type ActsSeen, type ChecklistItem, type Do
 import { CARRIAGE_TYPES } from "../catalog";
 import { sellerCarries } from "../incoterms";
 import { advanceFirst, BEFORE_PAYMENT, eucp, shortAsked, unpaidAdvice, unpaidCalls, unpaidInstruction } from "../bank";
-import { brokerAwaited, clearanceOf, clearanceParty, openedShipped } from "../stage";
+import { brokerAwaited, clearanceOf, clearanceParty, openedShipped, orderAnswer } from "../stage";
 import { byDue, isApproval, permitsFirst, stepOfRow, type StepKey } from "../process";
 import { AGENT_ISSUES, dueOf, rowSender, fromFiling, gateOf, isActionable, isOpen, MADE_FROM, ON_ARRIVAL } from "../engine";
 import { requestOpen } from "../rows";
@@ -174,7 +174,8 @@ const shortAdvised = (st: Partial<Pick<State, "bankSets">>, s: Shipment) => (st.
 export const ACTS: Act[] = [
   { id: "order.accept", tells: ["broker"], name: b("Accept the purchase order", "قبول أمر الشراء"), source: "TRADE-FLOWS S2–S3", by: "supplier", asks: "importer", fromRow: true, mail: "order",
     // (a file drawn under an earlier credit is still an order its supplier accepts: policy.ts canAcceptOrder)
-    stage: "order", done: "order:accepted", when: { late: false } },
+    // (declined: no longer the supplier's to accept, the importer decides what comes of the file, its step open; ACT-003)
+    stage: "order", done: "order:accepted", due: ["order:open"], when: { late: false } },
   // (exceptions the importer's side asks for, each an act only once asked: the credit amended, the credit cancelled with
   // its beneficiary's agreement; UCP 600 Art. 10)
   { id: "credit.amend", fromRow: true, openByCommand: true, source: "UCP 600 Art. 10(a); SWIFT MT707",
@@ -390,7 +391,7 @@ export const ACTS: Act[] = [
     by: "sellerBank", asks: "bank", stage: "payment", done: "ebl:to-bank|originals:held", due: ["ebl:to-seller-bank"], when: { payment: BANKS }, exit: ["ebl:paper", "credit:returned"],
     if: (st, s) => !!s.sellerBank && s.sellerBank !== s.bank && (eblOnFile(st, s) || eblInSila(s)) },
   { id: "ebl.pass", fromRow: true, openByCommand: true, source: "DCSA eBL 3.0 (transfer of title); UCP 600 Art. 14; URC 522 Art. 6",
-    by: "supplier", asks: "bank", stage: "payment", done: "ebl:to-bank|ebl:to-seller-bank|originals:held", due: ["set:sent", "bank:verified", "holder:verified"], when: { payment: BANKS }, exit: ["ebl:paper", "credit:returned"], if: (st, s) => eblOnFile(st, s) || eblInSila(s) },
+    by: "supplier", asks: "bank", stage: "payment", done: "ebl:to-bank|ebl:to-seller-bank|originals:held", due: ["set:sent", "bank:verified", "holder:verified"], when: { payment: BANKS }, exit: ["ebl:paper", "credit:returned", "ebl:away"], if: (st, s) => eblOnFile(st, s) || eblInSila(s) },
   // (the title to the importer: from its bank once the documents are taken up, a bank's release under an eBL; else from
   // the seller itself, as the sale has it)
   { id: "ebl.release", fromRow: true, openByCommand: true, tells: ["broker", "supplier", "issuer", "agent"], source: "DCSA eBL 3.0 (transfer of title); UCP 600 Art. 16; URC 522 Art. 7",
@@ -415,14 +416,14 @@ export const ACTS: Act[] = [
   { id: "customs.review", tells: ["importer", "broker"], name: b("Review the file before arrival", "مراجعة الملف قبل الوصول"), source: "Kuwait customs pre-arrival processing; WCO SAFE Framework (advance information)",
     by: "customs", stage: "arrival", done: "customs:reviewed", optional: true, if: (_st, s) => atCustoms(s), fromRow: true },
   { id: "declaration.approve", tells: ["customs"], name: b("Approve the customs declaration", "اعتماد البيان الجمركي"), source: "Kuwait customs (MicroClear); TRADE-FLOWS S14; CCL Art. 48 (the approvals the declaration needs)",
-    by: "broker", stage: "declaration", done: "decl:approved", due: ["in:approvals", "goods:free", "sheet:clear"], fromRow: true, quietOpen: true },
+    by: "broker", stage: "declaration", done: "decl:approved", due: ["in:approvals", "goods:free", "sheet:clear", "broker:licensed"], fromRow: true, quietOpen: true },
   { id: "release.record", tells: ["broker", "customs"], name: b("Record the goods released by customs", "تسجيل إفراج الجمارك عن البضاعة"), source: "Kuwait customs (MicroClear release)",
     // (marked once the declaration is filed in the customs system, its number on the file: never before it is in customs'
     // hands; the owner, 5 December, audit PRC-01; filed.test)
     by: "importer", stage: "declaration", done: "goods:released", due: ["decl:filed"], fromRow: true, quietOpen: true, saysWhen: true },
   { id: "declaration.file", tells: ["customs"], name: b("File the declaration in MicroClear", "تقديم البيان في MicroClear"), source: "Kuwait customs (MicroClear); TRADE-FLOWS S14",
     // (customs released the goods: the filing is past, whether or not its number was recorded; arrival)
-    by: "broker", stage: "declaration", done: "decl:filed", exit: ["goods:released"], fromRow: true, quietOpen: true },
+    by: "broker", stage: "declaration", done: "decl:filed", due: ["broker:licensed"], exit: ["goods:released"], fromRow: true, quietOpen: true },
 ];
 
 /** A company that acts on the file in Sila: a member, one sent a link for it, or a bank that has worked on it here. */
@@ -754,5 +755,6 @@ export function stepsNow(st: Pick<State, "requests" | "notices" | "bankSets" | "
   return stagesOf(s).map((key) => ({ key, acts: acts.filter((a) => a.act.stage === key), may: all.filter((a) => a.act.optional && a.act.stage === key) })).filter((x) => x.acts.length)
     // (a step is under way from its first act open or done until its last is done, as a stage in Pega's case life cycle)
     .map(({ key, acts: xs, may }) => ({ key, acts: xs, state: xs.every((a) => a.state === "done") ? "done" as const
-      : [...xs, ...may].some((a) => a.state !== "waiting") ? "now" as const : "upcoming" as const }));
+      // (an order the supplier declined: under way, the importer's to settle with another supplier; its act waits, ACT-003)
+      : [...xs, ...may].some((a) => a.state !== "waiting") || (key === "order" && orderAnswer(s) === "declined") ? "now" as const : "upcoming" as const }));
 }

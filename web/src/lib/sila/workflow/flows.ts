@@ -289,6 +289,8 @@ export const EVENTS: Record<string, string> = {
   "ebl:paper": "the eBL was switched to paper originals",
   "ebl:outside": "no eBL is held on Sila: attached as a document, or on another platform",
   "ebl:away": "the eBL has gone from Sila to another platform",
+  "order:open": "the order stands, not declined by the supplier",
+  "broker:licensed": "someone at the broker holds a customs broker's licence in force",
   "sheet:clear": "no document the declaration is made from is back with its sender for correction",
   "goods:free": "no bank holds the goods: none was consigned them, or it released them",
   "originals:held": "the importer's bank holds the originals it examines or presents (or none go to it on paper)",

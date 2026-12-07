@@ -1,9 +1,9 @@
 import type { BankSet, ChecklistItem, Shipment, State } from "../types";
 import { adviceOf, presentedOn, replacementOf } from "../money";
-import { originalsOwed } from "../originals";
 import { amendmentAsked } from "../rows";
 import { amendmentWaiting, isDeclared } from "../engine";
 import { brokerAwaited, isCancelled } from "../stage";
+import { bankToLink, strayHold } from "./acts";
 import { eblReady } from "../kyb";
 import { declStage } from "../engine";
 import { billAmendAsked, billDraftOpen, billStage, draftBill, eblDocsOf, eblHeldDoc, eblOf, surrenderAsk } from "../bills";
@@ -14,7 +14,7 @@ import { refusals } from "../refuse";
 import {
   canAcceptOrder, canActOnSet, canAnswerCollection, canAnswerPresentation, canAnswerShipment, canConfirmPayment, canMarkPaid,
   canNameBank, canPresentNow, canReceiveBills, canReceiveOriginals, canRecordRelease, canSendAdvice, canSendOriginals,
-  canSendSetOriginals, canSetCollectionTerms, customsSees, releaseTargets, canAnswerFinancing, canRecordSale, canAnswerAppointment, actsAsImporter, canInstructCollection, canClose, instructsBankOnGoods, canReturnOriginals, canNameBroker, canAnswerAmendment, canSendCreditCancel, canAnswerCreditCancel, canRecordCreditCancel, canShare, canTransferEbl, canAnswerSurrender, canAnswerWaiver, issuesTheBill, ownsBill, checksDraftBill, canReleaseGoods, type Actor,
+  canSendSetOriginals, canSetCollectionTerms, customsSees, releaseTargets, canAnswerFinancing, canRecordSale, canAnswerAppointment, actsAsImporter, canInstructCollection, canClose, instructsBankOnGoods, canReturnOriginals, canNameBroker, canAnswerAmendment, canSendCreditCancel, canAnswerCreditCancel, canRecordCreditCancel, canTransferEbl, canAnswerSurrender, canAnswerWaiver, issuesTheBill, canSetCarriage, asksBillAmendment, canReturnGuarantee, canReturnGuaranteeToBank, canCancelGuarantee, ownsBill, checksDraftBill, canReleaseGoods, type Actor,
 } from "../policy";
 
 /**
@@ -34,8 +34,9 @@ const bankAct = (...kinds: BankActKind[]): Rule => onSet((st, s, a, set) => canA
 
 export const ACT_RULES: Record<string, Rule> = {
   "order.accept": (_st, s, a) => canAcceptOrder(s, a),
-  // (the importer applies for the credit by sharing the proforma with its bank, asking it for the credit)
-  "credit.apply": (st, s, a) => canShare(st, a, s),
+  // (the importer applies for the credit by sending its file to its bank, or naming it: actions.ts shareWithBank, nameBank;
+  // never the rule for sharing with customs, audit ACT-003)
+  "credit.apply": (st, s, a) => !isCancelled(s) && (actsAsImporter(st, s, a) || canNameBank(st, s, a)),
   "credit.issue": (st, s, a) => { const lc = s.checklist.find((i) => i.type === "LC"); return !!lc && sendRule(st, s, a, lc); },
   // (the shipment put to the broker, or its first appointment asked of it with the shipment: actions.ts acceptAppointment)
   "broker.accept": (st, s, a) => canAnswerShipment(st, a, s) || (brokerAwaited(s) === a.org && !s.broker && canAnswerAppointment(st, a, s.importer)),
@@ -48,8 +49,9 @@ export const ACT_RULES: Record<string, Rule> = {
   "collection.instruct": (st, s, a) => canSetCollectionTerms(st, s, a),
   // (the seller presents once every document the presentation takes is in: actions.ts presentAsTheyAre)
   "set.present": (st, s, a, now) => canPresentNow(st, s, a) && !!presentationDue(st, s, new Date(now).toISOString()),
-  "set.originals": onSet((st, s, a) => { const owed = originalsOwed(st, s, a.org); return !!owed && canSendSetOriginals(st, s, a, owed); }),
-  "set.receive": onSet((st, s, a) => { const owed = originalsOwed(st, s); return !!owed && canReceiveOriginals(st, s, a, owed); }),
+  // (the set's originals, to the bank it was presented to: never the originals owed the importer; audit ACT-003)
+  "set.originals": onSet((st, s, a, set) => canSendSetOriginals(st, s, a, set)),
+  "set.receive": onSet((st, s, a, set) => canReceiveOriginals(st, s, a, set)),
   // (what the collecting bank lacks goes, and is recorded in, as the set's originals do: actions.ts sendSetOriginals, receiveOriginals)
   "short.send": onSet((st, s, a, set) => shortOwed(set) && canSendSetOriginals(st, s, a, set)),
   "short.receive": onSet((st, s, a, set) => shortDue(set) && canReceiveOriginals(st, s, a, set)),
@@ -82,6 +84,26 @@ export const ACT_RULES: Record<string, Rule> = {
   // (a company gives its own papers: never another's)
   // (a bank's account is opened by Sila's team: no one on the file takes it)
   "bank.account": () => false,
+  // (the brokerage the importer asked registers itself: the importer waits on it, D626)
+  "broker.join": (st, s, a) => brokerAwaited(s) === a.org && !st.orgs[a.org]?.member,
+  // (the importer sends a bank not on Sila the file's link, as it reaches the bank: acts.ts bankToLink)
+  "bank.link": (st, s, a) => actsAsImporter(st, s, a) && !isCancelled(s) && !!bankToLink(st, s),
+  // (settled in the bank's own system, by the importer: Sila records what the bank then does)
+  "bank.settle": (st, s, a) => actsAsImporter(st, s, a) && !isCancelled(s),
+  // (the seller has the carrier name another consignee, outside Sila: its own file, while the goods are held astray)
+  "consignee.change": (_st, s, a) => a.org === s.exporter && !isCancelled(s) && !!strayHold(s),
+  // (the shipping guarantee's way back: actions.ts returnGuarantee, returnGuaranteeToBank, cancelGuarantee)
+  "guarantee.handIn": (st, s, a) => canReturnGuarantee(st, s, a),
+  "guarantee.toBank": (st, s, a) => canReturnGuaranteeToBank(st, s, a),
+  "guarantee.cancel": (st, s, a) => canCancelGuarantee(st, s, a),
+  // (the buyer's side books the carriage under E and F terms, outside Sila, and records it: actions.ts setCarriage)
+  "carriage.book": (st, s, a) => canSetCarriage(st, s, a),
+  // (the eBL's holder asks its issuer to amend it: actions.ts askAmendment)
+  "ebl.amendAsk": (st, s, a) => !billAmendAsked(s) && asksBillAmendment(st, s, a),
+  // (the company passing an eBL gives its own papers, as an issuer or shipper does)
+  "holder.verify": (st, _s, a) => !eblReady(st, a.org),
+  // (the consignee's side collects the delivery order from the carrier's agent: its broker, else the importer)
+  "do.collect": (st, s, a) => !isCancelled(s) && a.org === (s.broker ?? s.importer) && !!st.orgs[a.org],
   // (customs reviews a file sent to it, at its own choice, before the goods arrive)
   "customs.review": (st, s, a) => customsSees(st, a, s) && !isCancelled(s),
   "issuer.verify": (st, s, a) => !eblReady(st, a.org),

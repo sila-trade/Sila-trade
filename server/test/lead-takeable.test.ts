@@ -70,3 +70,17 @@ describe("a bank's account on Sila", () => {
     expect(String(p?.title)).toMatch(/Waiting for Sila's team to open your account/);
   });
 });
+
+describe("the act table and its rules (audit ACT-003)", () => {
+  it("every act has the rule its doer is held to", async () => {
+    const { ACT_RULES } = await import("@core/workflow/act-rules");
+    expect(ACTS.map((a) => a.id).filter((id) => !(id in ACT_RULES))).toEqual([]);
+  });
+  it("no one at the brokerage licensed yet: the approval waits on it, said as a wait", () => {
+    const id = "SF-26-0398", s = ship(id);
+    expect(act(id, "declaration.approve")?.state).toBe("open");
+    for (const p of Object.values(st.people)) if (p.org === s.broker && p.licence) p.checking = true as never;
+    expect(act(id, "declaration.approve")).toMatchObject({ state: "waiting", on: ["broker:licensed"] });
+    expect(String(planOf(id, s.broker!)?.title)).toBe("Waiting for Sila to verify your customs broker's licence");
+  });
+});

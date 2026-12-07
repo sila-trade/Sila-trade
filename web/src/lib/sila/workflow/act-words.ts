@@ -981,6 +981,8 @@ function leadWordsOf(st: St, s: Shipment, now: number, org: string, l: ReturnTyp
   if (l.tone === "done") return honouredWords(st, s, org) ?? { tone: "done", title: l.finished ? msg("lead.planOf.451") : msg("lead.planOf.757") };
   // (its papers given, Sila's reviewer verifies it: it waits)
   if (l.tone === "do" && verifyingNow(st, l.act)) return { tone: "wait", title: msg("lead.planOf.9") };
+  // (no one at the brokerage licensed yet, a licence being checked by Sila's reviewer: the approval and the filing wait on it)
+  if (l.tone === "wait" && l.act.org === org && l.act.on.length === 1 && l.act.on[0] === "broker:licensed") return { tone: "wait", title: msg("plan.licenceChecked") };
   // (a bank's account on Sila is opened by Sila's team: the bank waits on it, never asked to open it itself; audit ACT-004)
   if (l.tone === "do" && l.act.act.id === "bank.account" && org === l.act.org) return { tone: "wait", title: msg("plan.bank.accountWait"), body: msg("refuse.bankByContact", { contact: { code: CONTACT } }) };
   if (l.tone === "do") {
