@@ -316,3 +316,19 @@ describe("the buyer says it has paid, with no document", () => {
     }
   });
 });
+
+describe("an invoice dated after the day it is sent (OD-75)", () => {
+  it("off the banks, it goes, flagged for its sender and kept with the file", () => {
+    const id = open({ payment: "open" });
+    send(id, "PROFORMA");
+    const tomorrow = new Date(now + DAY).toISOString().slice(0, 10), today = new Date(now).toISOString().slice(0, 10);
+    send(id, "INV", seller, { date: tomorrow });
+    expect(item(id, "INV").doc).toBeTruthy();
+    expect(file(id).wentAhead?.some((w) => w.step === "submit:INV" && w.open.some((o) => o.code === "dated_after_sent"))).toBe(true);
+    // dated the day it is sent: nothing to flag
+    const other = open({ payment: "open" });
+    send(other, "PROFORMA");
+    send(other, "INV", seller, { date: today });
+    expect(file(other).wentAhead?.some((w) => w.open.some((o) => o.code === "dated_after_sent")) ?? false).toBe(false);
+  });
+});

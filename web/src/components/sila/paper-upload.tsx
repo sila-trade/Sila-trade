@@ -15,7 +15,7 @@ import { NAMES_SIGNERS, PAPER_BASIS, validBic, validCarrierCode, validLei } from
 import { Cites } from "./law";
 import type { Me } from "@/lib/sila/me";
 import { addPaper, renewPaper } from "@/lib/sila/store";
-import type { DocType } from "@/lib/sila/types";
+import type { CarrierProvider, DocType } from "@/lib/sila/types";
 import { newPaperWords, pagesWords } from "@/lib/sila/upload-words";
 import { T_PAPER_UPLOAD_UI } from "@/lib/sila/trade-ui";
 import { UI } from "@/lib/sila/ui-words";
@@ -56,7 +56,7 @@ export function PaperUpload({ me, type, onClose }: { me: Me; type: DocType; onCl
   // a commercial registration states the company's legal name and address: given with it, as it states them
   const [det, setDet] = useState<PaperDetails>({ name: me.org.name.en, address: me.org.city.en });
   // a bank's licence comes with its BIC and LEI, a carrier's terms with its carrier code
-  const [ids, setIds] = useState({ bic: me.org.ids.bic ?? "", lei: me.org.ids.lei ?? "", code: me.org.carrier?.code ?? "", provider: me.org.carrier?.provider ?? "SMDG" as "SMDG" | "NMFTA" });
+  const [ids, setIds] = useState({ bic: me.org.ids.bic ?? "", lei: me.org.ids.lei ?? "", code: me.org.carrier?.code ?? "", provider: me.org.carrier?.provider ?? "SMDG" as CarrierProvider });
   // a company that works from request links names who signs for it: its signer on a link picks one of them
   const asksNames = NAMES_SIGNERS.includes(type) && byLink(st, me.org.id);
   const [signers, setSigners] = useState((me.org.signatories ?? []).join("\n"));
@@ -65,7 +65,7 @@ export function PaperUpload({ me, type, onClose }: { me: Me; type: DocType; onCl
   const changed: PaperDetails = asksNames ? { signatories: names } : type === "CR" ? { ...(det.name?.trim() && det.name.trim() !== me.org.name.en ? { name: det.name.trim() } : {}), ...(det.address?.trim() && det.address.trim() !== me.org.city.en ? { address: det.address.trim() } : {}) }
     : type === "BANKLIC" ? { bic: ids.bic.trim().toUpperCase(), ...(ids.lei.trim() ? { lei: ids.lei.trim().toUpperCase() } : {}) }
     : type === "CARRIAGE" ? { code: ids.code.trim().toUpperCase(), provider: ids.provider } : {};
-  const idsWrong = type === "BANKLIC" ? !validBic(ids.bic) || (!!ids.lei.trim() && !validLei(ids.lei)) : type === "CARRIAGE" ? !validCarrierCode(ids.code) : false;
+  const idsWrong = type === "BANKLIC" ? !validBic(ids.bic) || (!!ids.lei.trim() && !validLei(ids.lei)) : type === "CARRIAGE" ? !validCarrierCode(ids.code, ids.provider) : false;
   const input = useRef<HTMLInputElement>(null);
   const cur = st.papers.find((p) => p.org === me.org.id && p.type === type);
   // a paper registered by its number only is waiting for the paper itself
@@ -134,12 +134,13 @@ export function PaperUpload({ me, type, onClose }: { me: Me; type: DocType; onCl
         {file && type === "CARRIAGE" && (
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
             <div><label htmlFor="p-prov" className={labelCls}>{say(T_PAPER_UPLOAD_UI.youCarryAs)}</label>
-              <Select id="p-prov" value={ids.provider} onChange={(e) => setIds({ ...ids, provider: e.target.value as "SMDG" | "NMFTA" })} className={field}>
+              <Select id="p-prov" value={ids.provider} onChange={(e) => setIds({ ...ids, provider: e.target.value as CarrierProvider })} className={field}>
                 <option value="SMDG">{say(T_PAPER_UPLOAD_UI.aShippingLineSmdgCode)}</option>
                 <option value="NMFTA">{say(T_PAPER_UPLOAD_UI.aCarrierWithoutItsOwn)}</option>
+                <option value="IATA">{say(T_PAPER_UPLOAD_UI.anAirlineIataCode)}</option>
               </Select></div>
             <div><label htmlFor="p-code" className={labelCls}>{say(T_PAPER_UPLOAD_UI.carrierCode)}</label><input id="p-code" value={ids.code} onChange={(e) => setIds({ ...ids, code: e.target.value })} className={`${field} ltr`} maxLength={4} />
-              {!!ids.code.trim() && !validCarrierCode(ids.code) && <span className="mt-1 block text-[12px] text-bad">{say(T_PAPER_UPLOAD_UI.n2To4Letters)}</span>}</div>
+              {!!ids.code.trim() && !validCarrierCode(ids.code, ids.provider) && <span className="mt-1 block text-[12px] text-bad">{say(T_PAPER_UPLOAD_UI.n2To4Letters)}</span>}</div>
           </div>
         )}
       </Modal>

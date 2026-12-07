@@ -26,6 +26,8 @@ export const MILESTONES = ["before_shipping", "before_arrival", "before_declarat
 export type Milestone = (typeof MILESTONES)[number];
 export type Verify = "verified" | "pending" | "unverified";
 
+/** Who issues a carrier's code: SMDG a line's, NMFTA an NVOCC's SCAC, IATA an airline's two-character designator. */
+export type CarrierProvider = "SMDG" | "NMFTA" | "IATA";
 export type Org = {
   id: string;
   kind: OrgKind;
@@ -85,7 +87,7 @@ export type Org = {
    * link its signer is one of them. */
   signatories?: string[];
   /** A shipping line or NVOCC: its carrier code (SMDG for lines, SCAC from NMFTA for NVOCCs) and its standard terms. */
-  carrier?: { code: string; provider: "SMDG" | "NMFTA"; terms?: string };
+  carrier?: { code: string; provider: CarrierProvider; terms?: string };
   /** A supplier licensed in a free zone: goods coming out of one count as foreign goods (GCC Common Customs Law Art. 85, 88). */
   freeZone?: Bi;
   /** A foreign supplier: consignments an agency refused, as recorded from the agency's system (its record of failures). */

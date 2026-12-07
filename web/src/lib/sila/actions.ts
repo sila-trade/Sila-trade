@@ -39,7 +39,7 @@ import { DUTY_BASIS, RETURNED } from "./exemptions";
 import { checkLabel } from "./monitoring";
 import { endingOf, type Recorded, recordable } from "./ending";
 import { originalsFor, originalsOwed, originalsSentBy, originalsWhat, originalsWhatList, certsToBank, sentSet } from "./originals";
-import type { Request, DutyBasis, AgencyPath, BankActKind, Financing, BankSet, BlForm, ClearanceBy, Disposal, DdCheck, DdKey, KybGiven, BlKind, ChecklistItem, Doc, DocFile, DocType, Ebl, EblElsewhere, EblStep, Goods, Org, KybCheck, KybKey, Line, Measure, Message, Mode, Notice, OtherPlatformParty, Outcome, Perm, Question, PaperFinding, Payment, Person, RegChange, Rule, SanctionMatch, Shipment, State, Verification, Ws, Collection, CollectionInstruction, Short, UnpaidInstruction, OrderTerms } from "./types";
+import type { Request, CarrierProvider, DutyBasis, AgencyPath, BankActKind, Financing, BankSet, BlForm, ClearanceBy, Disposal, DdCheck, DdKey, KybGiven, BlKind, ChecklistItem, Doc, DocFile, DocType, Ebl, EblElsewhere, EblStep, Goods, Org, KybCheck, KybKey, Line, Measure, Message, Mode, Notice, OtherPlatformParty, Outcome, Perm, Question, PaperFinding, Payment, Person, RegChange, Rule, SanctionMatch, Shipment, State, Verification, Ws, Collection, CollectionInstruction, Short, UnpaidInstruction, OrderTerms } from "./types";
 import { fileLine, fileTitle, readyTitle } from "./titles";
 import { countOf, counted, fragment, isMessage, type Msg, type MsgCtx, msg, type Ref, type RefOf, renderBi, type Words, wordsOf, edged } from "./msg";
 import { banHolding, flagsFor } from "./open";
@@ -1645,7 +1645,11 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
   // (an amendment to the credit says so in its own event below, not as a resubmission)
   else if (!doc.amendment) addEvent(s, doc.at, renderBi(doc.version > 1 ? msg("history.submitDocument.resubmitted", { type: { docType: type }, version: { code: String(doc.version) } }) : msg("history.submitDocument.submitted", { type: { docType: type } }), { st, s }), nameOf(st, a), banks, type);
   // (sending before the credit is in is the seller's and its buyer's matter: kept with the banks' steps)
-  goneAhead(st, s, a, `submit:${type}`, open.filter((x) => x.code !== "before_credit" && x.code !== "before_payment" && x.code !== "asks_open"), type);
+  // an invoice dated after the day it is sent in Sila: off the banks, flagged for its sender and kept with the file
+  // (under a credit, UCP 600 Art. 14 settles what its examiner does with it; OD-75)
+  const postDated = type === "INV" && !throughBanks(s) && !!entered?.date && kwDay(entered.date) > kwDay(now())
+    ? [flag("dated_after_sent", "Dated after the day it was sent in Sila", "مؤرّخة بعد يوم إرسالها في صلة")] : [];
+  goneAhead(st, s, a, `submit:${type}`, [...open.filter((x) => x.code !== "before_credit" && x.code !== "before_payment" && x.code !== "asks_open"), ...postDated], type);
   goneAhead(st, s, a, "credit:early", open.filter((x) => x.code === "before_credit"), type);
   goneAhead(st, s, a, "payment:early", open.filter((x) => x.code === "before_payment"), type);
   // the bank issued its credit before what it asked the importer for was in: between them
@@ -2008,7 +2012,7 @@ export function surrenderAnswered(st: State, _a: Actor | null, docId: string, ac
 
 export type ReceivedEbl = {
   number: string; holder: string; platform: string; td: string; toOrder: boolean; issuedAt: string;
-  carrier: { name: string; code?: string; provider?: "SMDG" | "NMFTA" };
+  carrier: { name: string; code?: string; provider?: CarrierProvider };
   /** the carrier as its own platform names it (whom a surrender goes to), when the chain gives its code */
   carrierParty?: OtherPlatformParty;
   shipper: string;
@@ -5608,7 +5612,7 @@ export function setMandateSharing(st: State, a: Actor, id: string, on: boolean) 
  * What a paper states beside its number: on a commercial registration, the legal name and address; on a bank's licence,
  * its BIC and LEI; on a carrier's terms, its carrier code (a line's SMDG code, an NVOCC's SCAC).
  */
-export type PaperDetails = { name?: string; address?: string; bic?: string; lei?: string; code?: string; provider?: "SMDG" | "NMFTA";
+export type PaperDetails = { name?: string; address?: string; bic?: string; lei?: string; code?: string; provider?: CarrierProvider;
   /** on an authority to sign: the people it names as signing for the company */
   signatories?: string[] };
 
@@ -5688,8 +5692,8 @@ function paperIds(type: DocType, d?: PaperDetails) {
   need(type !== "BANKLIC" || fabricating() || !!d?.bic?.trim(), "no_bic", "Give the bank's BIC (SWIFT code)", "أدخلوا رمز BIC (سويفت) للبنك");
   need(!d?.bic?.trim() || validBic(d.bic), "bad_bic", "A BIC is 8 or 11 letters and digits: bank, country, location, and an optional branch", "رمز BIC من 8 أو 11 حرفاً ورقماً: البنك والبلد والموقع وفرع اختياري");
   need(!d?.lei?.trim() || validLei(d.lei), "bad_lei", "That isn't a valid LEI: 20 characters whose last two are check digits", "هذا ليس معرّف LEI صحيحاً: 20 رمزاً آخرها رقما تحقق");
-  need(type !== "CARRIAGE" || fabricating() || !!d?.code?.trim(), "no_code", "Give your carrier code: a line's SMDG code, or an NVOCC's SCAC", "أدخلوا رمز الناقل: رمز SMDG للخط الملاحي، أو SCAC للناقل غير المالك للسفن");
-  need(!d?.code?.trim() || validCarrierCode(d.code), "bad_code", "A carrier code is 2 to 4 letters", "رمز الناقل من 2 إلى 4 أحرف");
+  need(type !== "CARRIAGE" || fabricating() || !!d?.code?.trim(), "no_code", "Give your carrier code: a line's SMDG code, an NVOCC's SCAC or an airline's IATA code", "أدخلوا رمز الناقل: رمز SMDG للخط الملاحي، أو SCAC للناقل غير المالك للسفن، أو رمز IATA لشركة الطيران");
+  need(!d?.code?.trim() || validCarrierCode(d.code, d.provider), "bad_code", "A carrier code is 2 to 4 letters, or an airline's 2 characters (IATA)", "رمز الناقل من 2 إلى 4 أحرف، أو حرفان أو رقم وحرف لشركة الطيران (IATA)");
 }
 
 export function renewPaper(st: State, a: Actor, type: DocType, file?: DocFile, entered?: Entered, details?: PaperDetails) {
@@ -8466,7 +8470,7 @@ export function removeOrg(st: State, a: Actor, id: string, reason: string) {
 
 export type OrgDetails = {
   name: string; email: string; cr?: string; importLicence?: string; brokerLicence?: string; customsCode?: string;
-  street?: string; postCode?: string; carrierCode?: string; carrierProvider?: "SMDG" | "NMFTA"; terms?: string; modes?: Mode[];
+  street?: string; postCode?: string; carrierCode?: string; carrierProvider?: CarrierProvider; terms?: string; modes?: Mode[];
 };
 
 /** Sila fixing a company's details (a typo in the name, a renewed licence number), recorded in the audit log. */

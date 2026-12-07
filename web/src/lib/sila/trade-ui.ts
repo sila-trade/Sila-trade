@@ -288,6 +288,7 @@ export const T_AUTOFILL_UI = {
 export const T_PAPER_UPLOAD_UI = {
   aCarrierWithoutItsOwn: b("A carrier without its own ships (SCAC)", "ناقل لا يملك سفناً (رمز SCAC)"),
   aShippingLineSmdgCode: b("A shipping line (SMDG code)", "خط ملاحي (رمز SMDG)"),
+  anAirlineIataCode: b("An airline (IATA code)", "شركة طيران (رمز IATA)"),
   asOnTheLicence4: b("As on the licence: 4 letters for the bank, KW, 2 for its city, and 3 more for a branch (SILAKWKW)", "كما في الترخيص: 4 أحرف للبنك ثم KW ثم حرفان للمدينة، و3 أخرى للفرع (SILAKWKW)"),
   askedUnder: b("Asked under", "مطلوبة بموجب"),
   authorisedToSign: b("Authorised to sign", "المفوضون بالتوقيع"),
@@ -302,7 +303,7 @@ export const T_PAPER_UPLOAD_UI = {
   legalName: b("Legal name", "الاسم القانوني"),
   legalNameAsOnIt: b("Legal name, as on it", "الاسم القانوني كما فيه"),
   leiIfItHasOne: b("LEI, if it has one", "معرّف LEI إن وُجد"),
-  n2To4Letters: b("2 to 4 letters", "من 2 إلى 4 أحرف"),
+  n2To4Letters: b("2 to 4 letters, or an airline's 2 characters (IATA)", "من 2 إلى 4 أحرف، أو حرفان أو رقم وحرف لشركة الطيران (IATA)"),
   nameWhoItAuthorisesTo: b("Name who it authorises to sign", "اذكروا من تفوّضونهم بالتوقيع"),
   notAValidLei: b("Not a valid LEI", "ليس معرّف LEI صحيحاً"),
   number: b("Number", "الرقم"),

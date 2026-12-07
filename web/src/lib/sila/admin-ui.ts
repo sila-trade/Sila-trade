@@ -159,6 +159,7 @@ export const AD_ORGANISATIONS_UI = {
   scacNmftaNvoccs: b("SCAC, NMFTA (NVOCCs)", "SCAC من NMFTA (الناقلون غير المشغّلين للسفن)"),
   searchByNameEMail: b("Search by name, e-mail or identifier", "ابحثوا بالاسم أو البريد الإلكتروني أو المعرّف"),
   smdgShippingLines: b("SMDG (shipping lines)", "SMDG (الخطوط الملاحية)"),
+  iataAirlines: b("IATA (airlines)", "IATA (شركات الطيران)"),
   standardTermsPrintedOnIts: b("Standard terms printed on its bills", "الشروط المعتادة على سندات الشحن الصادرة عنها"),
   status: b("Status", "الحالة"),
   streetAddress: b("Street address", "العنوان"),

@@ -117,7 +117,7 @@ const unsignedOf = (org: string) => ({ mandatesOf: [org], filesWhere: [{ where: 
 const running = () => ({ filesWhere: [{ where: `not cancelled and decl_state not in ${DECLARED}`, params: [] as unknown[] }] });
 
 /** What a paper states beside its number (actions.ts PaperDetails): a registration's name and address, a bank's BIC and LEI, a carrier's code, the people an authority to sign names. */
-const paperDetails = z.object({ name: text(200).optional(), address: text(300).optional(), bic: text(11).optional(), lei: text(20).optional(), code: text(4).optional(), provider: z.enum(["SMDG", "NMFTA"]).optional(),
+const paperDetails = z.object({ name: text(200).optional(), address: text(300).optional(), bic: text(11).optional(), lei: text(20).optional(), code: text(4).optional(), provider: z.enum(["SMDG", "NMFTA", "IATA"]).optional(),
   signatories: z.array(text(120)).max(30).optional() }).strict().optional();
 
 /** A requirement's trigger (regulation/trigger.ts), as a goods rule built from the requirements carries it: bounded, as every rule is weighed on every file. */
@@ -495,7 +495,7 @@ export const TYPED = {
   eblAnswered: spec(t(id, z.boolean(), text(10), z.string().regex(/^[0-9a-f]{64}$/).optional()), (a) => ({ docs: [a[0] as string] }), { system: true }),
   receiveEbl: spec(t(z.object({
     number: text(20), holder: id, platform: text(4), td: z.string().regex(/^[0-9a-f]{64}$/), toOrder: z.boolean(), issuedAt: iso,
-    carrier: z.object({ name: text(70), code: text(4).optional(), provider: z.enum(["SMDG", "NMFTA"]).optional() }).strict(),
+    carrier: z.object({ name: text(70), code: text(4).optional(), provider: z.enum(["SMDG", "NMFTA", "IATA"]).optional() }).strict(),
     carrierParty: otherParty.optional(),
     shipper: text(70), consignee: id.optional(), vessel: text(50).optional(), voyage: text(50).optional(),
     containers: z.array(text(11)).max(500), packages: z.number().int().min(0), grossKg: z.number().min(0), file: file.optional(), pol: text(100).optional(), polCode: locode.optional(),
@@ -518,7 +518,7 @@ export const TYPED = {
   editOrg: spec(t(id, z.object({
     // one address (or none, to keep the one on record): never a list, never anything mail could read as more
     name: text(200), email: z.union([z.literal(""), email]), cr: text(60).optional(), importLicence: text(60).optional(), brokerLicence: text(60).optional(), customsCode: text(40).optional(),
-    street: text(70).optional(), postCode: text(10).optional(), carrierCode: z.string().regex(/^[A-Za-z0-9]{0,4}$/).optional(), carrierProvider: z.enum(["SMDG", "NMFTA"]).optional(), terms: z.string().max(50_000).optional(),
+    street: text(70).optional(), postCode: text(10).optional(), carrierCode: z.string().regex(/^[A-Za-z0-9]{0,4}$/).optional(), carrierProvider: z.enum(["SMDG", "NMFTA", "IATA"]).optional(), terms: z.string().max(50_000).optional(),
     modes: z.array(z.enum(MODES)).max(3).optional(),
   }).strict()), (a) => ({ orgs: [a[0] as string] }), { ws: ["admin"] }),
   addRule: spec(t(z.object({

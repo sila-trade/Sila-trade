@@ -10,7 +10,7 @@ import { api, ApiError } from "@/lib/live/api";
 import { problemText } from "@/components/live/auth";
 import { addOrg, addPersonAt, editOrg, removeOrg, removePersonAt, suspendOrg } from "@/lib/sila/store";
 import { canAddPersonAt, canRemoveOrg, canRemovePersonAt } from "@/lib/sila/policy";
-import { MODES, type Mode, type Org, type OrgKind } from "@/lib/sila/types";
+import { MODES, type CarrierProvider, type Mode, type Org, type OrgKind } from "@/lib/sila/types";
 import { usePages } from "@/components/sila/pages";
 import { useT } from "@/components/i18n-provider";
 import { partiesOf } from "@/lib/sila/engine";
@@ -45,7 +45,7 @@ export default function Organisations() {
     try { await api("POST", "/api/admin/people/delete", { person: erasing.id, reason: erasing.why.trim() }); setErasing(null); }
     catch (e) { setErasing({ ...erasing, problem: e instanceof ApiError && e.reason ? L(e.reason) : problemText(e, tx) }); }
   };
-  const [f, setF] = useState({ name: "", email: "", cr: "", importLicence: "", brokerLicence: "", customsCode: "", street: "", postCode: "", carrierCode: "", carrierProvider: "SMDG" as "SMDG" | "NMFTA", terms: "", modes: [] as Mode[] });
+  const [f, setF] = useState({ name: "", email: "", cr: "", importLicence: "", brokerLicence: "", customsCode: "", street: "", postCode: "", carrierCode: "", carrierProvider: "SMDG" as CarrierProvider, terms: "", modes: [] as Mode[] });
   const [why, setWhy] = useState("");
   // the directory files choose from, and the first person at a body Sila runs on the platform
   const [adding, setAdding] = useState(false);
@@ -164,7 +164,7 @@ export default function Organisations() {
           {edit?.kind === "carrier" && <>
             <div><label className={label} htmlFor="o-code">{say(AD_ORGANISATIONS_UI.carrierCode)}</label><input id="o-code" maxLength={4} value={f.carrierCode} onChange={(e) => setF({ ...f, carrierCode: e.target.value.toUpperCase() })} className={cx(field, "ltr font-mono")} /></div>
             <div><label className={label} htmlFor="o-list">{say(AD_ORGANISATIONS_UI.codeList)}</label>
-              <Select id="o-list" value={f.carrierProvider} onChange={(e) => setF({ ...f, carrierProvider: e.target.value as "SMDG" | "NMFTA" })} className={field}><option value="SMDG">{say(AD_ORGANISATIONS_UI.smdgShippingLines)}</option><option value="NMFTA">{say(AD_ORGANISATIONS_UI.scacNmftaNvoccs)}</option></Select></div>
+              <Select id="o-list" value={f.carrierProvider} onChange={(e) => setF({ ...f, carrierProvider: e.target.value as CarrierProvider })} className={field}><option value="SMDG">{say(AD_ORGANISATIONS_UI.smdgShippingLines)}</option><option value="NMFTA">{say(AD_ORGANISATIONS_UI.scacNmftaNvoccs)}</option><option value="IATA">{say(AD_ORGANISATIONS_UI.iataAirlines)}</option></Select></div>
             <div className="sm:col-span-2"><label className={label} htmlFor="o-terms">{say(AD_ORGANISATIONS_UI.standardTermsPrintedOnIts)}</label><textarea id="o-terms" rows={3} value={f.terms} onChange={(e) => setF({ ...f, terms: e.target.value })} className={field} /></div>
             <ModesField value={f.modes} onChange={(modes) => setF({ ...f, modes })} />
           </>}

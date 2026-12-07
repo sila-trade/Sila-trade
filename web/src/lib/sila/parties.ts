@@ -2,7 +2,7 @@ import { nameWords } from "./legal-forms";
 import type { Bi } from "../i18n";
 import { HOME, isHome } from "./home";
 import { type Cite, cite } from "./law";
-import type { DocType, Ebl, Org, Shipment, State } from "./types";
+import type { CarrierProvider, DocType, Ebl, Org, Shipment, State } from "./types";
 import { brokerAwaited, turnedDownBy } from "./stage";
 import { financingGranted, financingOf, holdingBank } from "./money";
 
@@ -162,8 +162,12 @@ export function validIban(x: string): boolean {
   for (const ch of s.slice(4) + s.slice(0, 4)) for (const d of /\d/.test(ch) ? ch : String(ch.charCodeAt(0) - 55)) r = (r * 10 + Number(d)) % 97;
   return r === 1;
 }
-/** A carrier's code: a line's SMDG code (2–4 letters), or an NVOCC's SCAC from NMFTA (2–4 letters). */
-export const validCarrierCode = (x: string) => /^[A-Z]{2,4}$/.test(x.trim().toUpperCase());
+/** A carrier's code: a line's SMDG code (2–4 letters), an NVOCC's SCAC from NMFTA (2–4 letters), or an airline's IATA
+ * designator (two characters, a digit allowed: J9, 5X; OD-88). */
+export const validCarrierCode = (x: string, provider?: CarrierProvider) => {
+  const c = x.trim().toUpperCase();
+  return provider === "IATA" ? /^[A-Z0-9]{2}$/.test(c) && /[A-Z]/.test(c) : /^[A-Z]{2,4}$/.test(c);
+};
 
 // ------------------------------------------------------------------ title
 
