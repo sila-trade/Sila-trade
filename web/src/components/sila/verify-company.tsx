@@ -42,6 +42,7 @@ export function VerifyCompany({ me, className, onLink, footer, card }: { me: Me;
   const [sign, setSign] = useState(false);
   const [file, setFile] = useState<File | null>(null);
   const [letter, setLetter] = useState<File | null>(null);
+  const [auth, setAuth] = useState<File | null>(null);
   // (why an upload failed, as every upload says it: state.ts uploadTrouble, a session that ended included)
   const [trouble, setTrouble] = useState<string | null>(null);
   // the extract read as it uploads, and laid over the form only when the company presses Autofill (as its papers are)
@@ -50,6 +51,7 @@ export function VerifyCompany({ me, className, onLink, footer, card }: { me: Me;
   const [f, setF] = useState({ registryNo: "", authority: "", issued: "", signatory: "", title: "", iban: "", bank: "" });
   const input = useRef<HTMLInputElement>(null);
   const letterInput = useRef<HTMLInputElement>(null);
+  const authInput = useRef<HTMLInputElement>(null);
   // asked where a file requires it; otherwise offered, for the supplier to give of its own accord (engine.ts verifyAsk;
   // the card as the page model has it: party-cards.ts verifyCard)
   const c = (card as VerifyCard | undefined) ?? verifyCard(me.st, me.actor, !!onLink);
@@ -62,7 +64,7 @@ export function VerifyCompany({ me, className, onLink, footer, card }: { me: Me;
   const country = L(COUNTRY[o.country] ?? { en: o.country, ar: o.country });
   const start = () => {
     setF({ registryNo: given?.registryNo ?? "", authority: given?.authority ?? "", issued: given?.issued?.slice(0, 10) ?? "", signatory: given?.signatory ?? "", title: given?.title ?? "", iban: given?.iban ?? "", bank: given?.bank ?? "" });
-    setFile(null); setLetter(null); setReading(null); setFill("idle"); setOpen(true);
+    setFile(null); setLetter(null); setAuth(null); setReading(null); setFill("idle"); setOpen(true);
   };
   const autofill = async () => {
     setFill("reading");
@@ -134,6 +136,20 @@ export function VerifyCompany({ me, className, onLink, footer, card }: { me: Me;
               <div><label htmlFor="vc-sig" className={label}>{say(VERIFY_UI.nameAsOnTheExtract)}</label><input id="vc-sig" value={f.signatory} onChange={(e) => set({ signatory: e.target.value })} className={field} /></div>
               <div><label htmlFor="vc-title" className={label}>{say(VERIFY_UI.title)}</label><input id="vc-title" value={f.title} onChange={(e) => set({ title: e.target.value })} className={field} /></div>
             </div>
+            {/* (a signer the extract doesn't name: the authority to sign that does, OD-78) */}
+            <div className="mt-3 flex items-center justify-between gap-3 rounded-xl border border-line bg-surface-2 px-4 py-2.5">
+              <span><span className="font-medium">{auth?.name ?? say(VERIFY_UI.authorityToSign)}</span>
+                {!auth && <span className="block text-[12px] text-muted">{say(VERIFY_UI.whereTheExtractDoesnTName)}</span>}</span>
+              <button onClick={() => authInput.current?.click()} className="shrink-0 text-[12.5px] font-medium text-accent-text">{auth ? say(VERIFY_UI.anotherFile) : ta("Choose the file", "اختاروا الملف", "اختاروا الملف")}</button>
+            </div>
+            <input ref={authInput} type="file" multiple className="hidden" accept=".pdf,image/*" onChange={async (e) => {
+              const xs = Array.from(e.target.files ?? []);
+              e.target.value = "";
+              if (!xs.length) return;
+              if (!LIVE) { setAuth({ name: xs.length > 1 ? say(pagesWords(xs.length)) : xs[0].name }); return; }
+              setTrouble(null);
+              try { setAuth((await uploadChosen(xs)).up); } catch (e) { setTrouble(uploadTrouble(xs, tx, e)); }
+            }} />
           </fieldset>
           <fieldset>
             <legend className="mb-2 font-medium">{ta("The account your invoices are paid to (optional)", "الحساب الذي تُدفع إليه فواتيركم (اختياري)", "الحساب الذي تُدفع إليه فواتيركم (اختياري)")}</legend>
@@ -166,7 +182,7 @@ export function VerifyCompany({ me, className, onLink, footer, card }: { me: Me;
         ]}
         onSigned={async () => {
           const asDoc = (x: File | null) => (x ? { name: x.name, size: x.size ?? 48_000, ...(x.sha256 ? { sha256: x.sha256, mime: x.mime } : {}) } : undefined);
-          await giveKyb(me.actor, { registryNo: f.registryNo.trim(), authority: f.authority.trim(), issued: f.issued ? new Date(f.issued).toISOString() : undefined, signatory: f.signatory.trim(), title: f.title.trim() || undefined, iban: f.iban.trim() || undefined, bank: (f.iban.trim() && f.bank.trim()) || undefined }, asDoc(file), f.iban.trim() ? asDoc(letter) : undefined);
+          await giveKyb(me.actor, { registryNo: f.registryNo.trim(), authority: f.authority.trim(), issued: f.issued ? new Date(f.issued).toISOString() : undefined, signatory: f.signatory.trim(), title: f.title.trim() || undefined, iban: f.iban.trim() || undefined, bank: (f.iban.trim() && f.bank.trim()) || undefined }, asDoc(file), f.iban.trim() ? asDoc(letter) : undefined, asDoc(auth));
           setSign(false); setOpen(false);
         }} />
     </>

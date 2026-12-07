@@ -481,7 +481,7 @@ export const TYPED = {
   reviewFinding: spec(t(id, z.enum(["pep", "registry", "ownership", "media", "domain", "papers"]), z.boolean(), text(1000)), (a) => ({ orgs: [a[0] as string] }), { ws: ["admin"] }),
   // a foreign supplier gives what verifies it (its registry extract, its signatory, its account), on its link or in its workspace
   giveKyb: spec(t(z.object({ registryNo: text(80).optional(), authority: text(200).optional(), issued: iso.optional(), signatory: text(200).optional(), title: text(120).optional(),
-    iban: text(60).optional(), bank: text(200).optional() }).strict(), file.optional(), file.optional()),
+    iban: text(60).optional(), bank: text(200).optional() }).strict(), file.optional(), file.optional(), file.optional()),
     // from a link it changes only the link's file; Sila carries the outcome to the company's other files (kybCarried)
     (_a, actor, link) => (link ? { orgs: [actor.org], files: [link] } : { orgs: [actor.org], filesWhere: [{ where: "$1 = any(parties)", params: [actor.org] }] }), { ws: ["trade"], link: true }),
   kybCarried: spec(t(id), (a) => ({ orgs: [a[0] as string], filesWhere: [{ where: "$1 = any(parties)", params: [a[0]] }] }), { system: true }),

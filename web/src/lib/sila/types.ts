@@ -137,7 +137,9 @@ export type Kyb = { checks: Record<KybKey, KybCheck>; since?: string; alerts: Ky
 /** An account a verified supplier added: the number as it entered it, its bank, its bank's letter, and Sila's check of it. */
 export type KybAccount = { id: string; iban: string; bank?: string; letter: string; at: string; by: string; check: KybCheck };
 /** What a foreign supplier gives Sila to verify it: its registry extract (a document) and what it states, who signs, and the account if it chooses. */
-export type KybGiven = { at: string; extract?: string; letter?: string; registryNo?: string; authority?: string; issued?: string; signatory?: string; title?: string; iban?: string; bank?: string };
+/** `auth`: the authority to sign it gave beside its extract (a board resolution or power of attorney), for a signer the
+ * extract doesn't name (the owner, OD-78). */
+export type KybGiven = { at: string; extract?: string; letter?: string; auth?: string; registryNo?: string; authority?: string; issued?: string; signatory?: string; title?: string; iban?: string; bank?: string };
 
 /**
  * The checks Sila's due diligence makes on every party automatically (docs/adr/0021), beside the sanctions screening:

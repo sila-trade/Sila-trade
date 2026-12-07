@@ -362,3 +362,18 @@ describe("a possible sanctions match by name", () => {
   });
 });
 
+
+describe("an authority to sign beside the extract (OD-78)", () => {
+  const { iban: _iban, bank: _bank, ...noAccount } = given;
+  it("a signer the extract doesn't name is checked against the authority to sign the supplier gives", () => {
+    COMMANDS.giveKyb(st, chen, noAccount, pdf("extract.pdf"), undefined, pdf("board-resolution.pdf"));
+    const k = nb().kyb!;
+    expect(k.given?.auth).toBeTruthy();
+    expect(st.docs[k.given!.auth!]).toMatchObject({ type: "AUTH", issuer: "ningbo" });
+    expect(k.checks.signatory.source.en).toMatch(/to be checked against the authority to sign$/);
+    // another signatory without a new authority: the earlier one goes, and the extract is what it is checked against
+    COMMANDS.giveKyb(st, chen, { ...noAccount, signatory: "Someone Else" }, undefined);
+    expect(nb().kyb!.given?.auth).toBeUndefined();
+    expect(nb().kyb!.checks.signatory.source.en).toMatch(/to be checked against the extract$/);
+  });
+});

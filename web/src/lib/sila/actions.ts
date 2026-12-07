@@ -8212,7 +8212,7 @@ export function kybCarried(st: State, _a: Actor | null, org: string) {
  * (the owner, 10 November), the bank account its invoices are paid to, with its bank's letter. That is its application:
  * Sila's checks run on it (the rules, the screening, the due diligence) and Sila's reviewer decides it with what they found.
  */
-export function giveKyb(st: State, a: Actor, g: Omit<KybGiven, "at" | "extract" | "letter">, file?: DocFile, letterFile?: DocFile) {
+export function giveKyb(st: State, a: Actor, g: Omit<KybGiven, "at" | "extract" | "letter" | "auth">, file?: DocFile, letterFile?: DocFile, authFile?: DocFile) {
   const o = st.orgs[a.org];
   need(verifiedAsSupplier(st, a) && o?.kyb, "not_monitored", "Sila verifies foreign suppliers this way; your company has nothing to give", "توثّق صلة الموردين الأجانب بهذه الطريقة، ولا شيء على شركتكم تقديمه");
   need(!!file || !!o.kyb.given?.extract, "no_extract", "Upload your company's registry extract", "ارفعوا مستخرج السجل التجاري لشركتكم");
@@ -8235,14 +8235,21 @@ export function giveKyb(st: State, a: Actor, g: Omit<KybGiven, "at" | "extract" 
     signatory: !!prev && (prev.signatory !== g.signatory!.trim() || (prev.title ?? "") !== (g.title?.trim() ?? "")),
     bank: !!prev && (prev.iban !== iban || (prev.bank ?? "") !== ((iban && g.bank?.trim()) || "")) };
   const letter = !iban ? undefined : letterFile ? bankLetter(st, a, o, g.iban!, g.bank, letterFile) : moved.bank ? undefined : prev?.letter;
-  const given: KybGiven = { at: now(), extract, ...(letter ? { letter } : {}), registryNo: g.registryNo!.trim(), authority: g.authority!.trim(), issued: g.issued || undefined, signatory: g.signatory!.trim(), title: g.title?.trim() || undefined, ...(iban ? { iban, bank: g.bank?.trim() || undefined } : {}) };
+  // an authority to sign naming a signer the extract doesn't (a board resolution, a power of attorney): kept beside it, and
+  // the signatory checked against it; one given for an earlier signatory goes with the change (OD-78)
+  let auth = moved.signatory ? undefined : prev?.auth;
+  if (authFile) {
+    auth = uid("DOC");
+    st.docs[auth] = { id: auth, type: "AUTH", number: g.signatory!.trim(), issuer: o.id, submittedBy: o.id, person: a.person, at: now(), version: 1, fingerprint: authFile.sha256 ?? digest(auth), source: byLink(st, o.id) ? "link" : "member", date: now(), holder: o.id, file: authFile };
+  }
+  const given: KybGiven = { at: now(), extract, ...(letter ? { letter } : {}), ...(auth ? { auth } : {}), registryNo: g.registryNo!.trim(), authority: g.authority!.trim(), issued: g.issued || undefined, signatory: g.signatory!.trim(), title: g.title?.trim() || undefined, ...(iban ? { iban, bank: g.bank?.trim() || undefined } : {}) };
   o.kyb.given = given;
   // given again after Sila's reviewer refused it: a new application, the refusal kept on the one it decided
   const again = !!o.kyb.refused;
   delete o.kyb.refused;
   const waiting = (en: string, ar: string): KybCheck => ({ state: "pending", at: now(), source: b(en, ar) });
   if (o.kyb.checks.registry.state !== "ok" || moved.registry) o.kyb.checks.registry = waiting(`${given.authority}, no. ${given.registryNo}: given by the company, to be checked`, `${given.authority}، رقم ${given.registryNo}: قدّمته الشركة، للتحقق`);
-  if (o.kyb.checks.signatory.state !== "ok" || moved.signatory) o.kyb.checks.signatory = waiting(`${given.signatory}${given.title ? `, ${given.title}` : ""}: to be checked against the extract`, `${given.signatory}${given.title ? `، ${given.title}` : ""}: للتحقق مقابل المستخرج`);
+  if (o.kyb.checks.signatory.state !== "ok" || moved.signatory || !!authFile) o.kyb.checks.signatory = waiting(`${given.signatory}${given.title ? `, ${given.title}` : ""}: to be checked against the ${auth ? "authority to sign" : "extract"}`, `${given.signatory}${given.title ? `، ${given.title}` : ""}: للتحقق مقابل ${auth ? "تفويض التوقيع" : "المستخرج"}`);
   // no account given: none is checked, asked for or waited on (kybKeysOf)
   if (!iban) o.kyb.checks.bank = UNCHECKED().bank;
   else if (o.kyb.checks.bank.state !== "ok" || moved.bank) o.kyb.checks.bank = waiting(`${given.iban}${given.bank ? ` (${given.bank})` : ""}: to be checked against the bank's letter`, `${given.iban}${given.bank ? ` (${given.bank})` : ""}: للتحقق مقابل خطاب البنك`);
