@@ -7,18 +7,18 @@ import { resetEnv } from "@core/env";
 import type { ResearchRecord } from "@core/regulation/research";
 import { seed } from "@core/seed";
 import type { RegChange, State } from "@core/types";
-import { installServerEnv, loadTariffFile, tariffPath } from "../../../src/core/env";
+import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 
-// LW-03. Customs' circulars ban "all poultry meat (fresh, chilled, frozen, processed) of all kinds, its derivatives and
+// A ban on poultry or ruminant meat "processed, its products and derivatives" reaches its sausages and fats (audit LW-03, its proof test moved here). The audit found: Customs' circulars ban "all poultry meat (fresh, chilled, frozen, processed) of all kinds, its derivatives and
 // products" (e.g. Instruction 44/2025, Spain) and "ruminant meat ... processed, its products and derivatives" (e.g.
 // Circular 70/2018, Russia). The curated records Sila's reviewer approves (research/kuwait/T3-pafn-food-bans-2018-2026.json,
 // made by scripts/research/kuwait-curate.mjs POULTRY/RUMINANT) cover 0207, 1602 and 0407.21, or 0201-0206, 0210.20 and
 // 1602: poultry or beef sausages (1601), poultry fat (0209.90, 1501.90) and tallow (1502) stay outside every ban, so
-// a file of Spanish chicken sausages passes once the ban is approved as read. Fails on 7f1b7a95.
+// a file of Spanish chicken sausages passed once the ban was approved as read.
 
 const AT = "2026-10-01T09:00:00.000Z";
 const reviewer = { org: "sila", person: "p-mariam" }, importer = { org: "gulf", person: "p-fatima" };
-const T3: ResearchRecord[] = JSON.parse(fs.readFileSync(path.resolve(__dirname, "../../../../research/kuwait/T3-pafn-food-bans-2018-2026.json"), "utf8"));
+const T3: ResearchRecord[] = JSON.parse(fs.readFileSync(path.resolve(__dirname, "../../research/kuwait/T3-pafn-food-bans-2018-2026.json"), "utf8"));
 let st: State;
 const open = (code: string, country: string) => COMMANDS.createShipment(st, importer, { mode: "sea", country, post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "CFR Shuwaikh", payment: "open", billKind: "swb", share: true, codes: [code] }) as string;
 const banned = (id: string) => runChecks(st, st.shipments.find((s) => s.id === id)!).find((x) => x.key === "measures")?.ban === true;

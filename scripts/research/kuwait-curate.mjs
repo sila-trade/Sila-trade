@@ -148,9 +148,13 @@ function curateT2(records, feb) {
 // Denmark's instruction's US regions, whose tables must be read from the PDFs; the UK's and France's 2026 areas (MOCI
 // 216 and 217/2026, in T2 already); and the lifts of 2025 (MOCI 2161, 2162, 2164: China, Turkey, Bangladesh), which end
 // bans Sila doesn't hold.
-const POULTRY = ["0207", "160231", "160232", "160239"], EGGS = ["040721"];
-const RUMINANT = ["0201", "0202", "0204", "020610", "020621", "020622", "020629", "020680", "020690", "021020", "160250", "160290"];
-const BEEF = ["0201", "0202", "020610", "020621", "020622", "020629", "021020", "160250"];
+// (a ban on the meat "and its derivatives and products", processed included, reaches the sausages made of it (1601) and
+// its fats (0209, 1501, 1502), not only the meat and its preparations: audit LW-03)
+const POULTRY = ["0207", "020990", "150190", "16010030", "160231", "160232", "160239"], EGGS = ["040721"];
+const RUMINANT = ["0201", "0202", "0204", "020610", "020621", "020622", "020629", "020680", "020690", "021020", "1502", "16010020", "160250", "160290"];
+const BEEF = ["0201", "0202", "020610", "020621", "020622", "020629", "021020", "150210", "15029010", "16010020", "160250"];
+// (the heat-treated poultry products the exception may cover: the processed meat, its sausages, its rendered fat)
+const HEATED_HS = ["1501", "1601", "1602"];
 const MEAT = {
   poultry: ["poultry meat (fresh, chilled, frozen and processed) of all kinds, its derivatives and products", "لحوم الطيور (الطازجة والمبردة والمجمدة والمصنعة) بكافة أنواعها ومشتقاتها ومنتجاتها"],
   eggs: ["poultry meat (fresh, chilled, frozen and processed) of all kinds, its derivatives and products, and table eggs", "لحوم الطيور (الطازجة والمبردة والمجمدة والمصنعة) بكافة أنواعها ومشتقاتها ومنتجاتها وبيض المائدة"],
@@ -226,7 +230,7 @@ function curateT3(tsv) {
       scope: {
         countries: [country], regions: (regions ?? []).map((r) => r[0]), regions_ar: (regions ?? []).map((r) => r[1]),
         hs: goods === "eggs" ? [...POULTRY, ...EGGS] : goods === "poultry" ? POULTRY : goods === "beef" ? BEEF : RUMINANT,
-        goods: MEAT[goods][0], goods_ar: MEAT[goods][1], ...(meat ? { except_hs: ["1602"] } : {}),
+        goods: MEAT[goods][0], goods_ar: MEAT[goods][1], ...(meat ? { except_hs: HEATED_HS } : {}),
       },
       text_ar: subject,
       summary_en: `${moci ? `MOCI Administrative Decision ${moci.number}, relayed by ${read}` : `${circular[0].toUpperCase()}${circular.slice(1)} of the General Administration of Customs (${series} ${num} of ${date})`}: a ban on ${MEAT[goods][0]} from ${NAME[country]}${regions ? ` (${regions.map((r) => r[0]).join(", ")})` : ""}${disease ? ` for ${DISEASE[disease][0]}` : ""}.`,

@@ -45,8 +45,8 @@ describe("research records loaded for review", () => {
     expect(out.loaded).toEqual(researchIds(T2));
     const pt = change(out.loaded[0]);
     expect(pt).toMatchObject({ source: "research", state: "open", title: { en: "MOCI Administrative Decision 138/2026", ar: "قرار إداري وزارة التجارة والصناعة رقم 138/2026" } });
-    expect(pt.proposal).toMatchObject({ action: "ban", body: "pafn", issuer: "moci", ref: "138/2026", issued: "2026-02-12", countries: ["PT"], exceptOn: ["1602"], missing: [] });
-    expect(pt.proposal!.hs).toEqual(["0207", "160231", "160232", "160239", "040721"]);
+    expect(pt.proposal).toMatchObject({ action: "ban", body: "pafn", issuer: "moci", ref: "138/2026", issued: "2026-02-12", countries: ["PT"], exceptOn: ["1501", "1601", "1602"], missing: [] });
+    expect(pt.proposal!.hs).toEqual(["0207", "020990", "150190", "16010030", "160231", "160232", "160239", "040721"]);
     expect(pt.added[0]).toContain("فيما عدا المعالجة حراريا");
     const us = change(out.loaded[3]);
     expect(us.proposal!.regions).toHaveLength(17);
@@ -105,7 +105,7 @@ describe("the Kuwait research of 5 December 2026", () => {
     // 139 and 140 lift bans Sila hasn't got (eight US counties' poultry, New Zealand's snails): nothing to lift
     expect(out.skipped.filter((x) => x.why === "nothing_to_lift")).toHaveLength(2);
     const gb = change("RC-R-moci-216-2026-GB"), fr = change("RC-R-moci-217-2026-FR");
-    expect(gb.proposal).toMatchObject({ action: "ban", body: "pafn", issuer: "moci", ref: "216/2026", issued: "2026-03-08", countries: ["GB"], exceptOn: ["1602"], missing: [] });
+    expect(gb.proposal).toMatchObject({ action: "ban", body: "pafn", issuer: "moci", ref: "216/2026", issued: "2026-03-08", countries: ["GB"], exceptOn: ["1501", "1601", "1602"], missing: [] });
     expect(gb.proposal!.hs).toEqual(T2[0].scope!.hs);
     expect(gb.proposal!.regions!.map((x) => x.en)).toContain("Breckland");
     expect(gb.proposal!.regions).toHaveLength(13);
@@ -170,7 +170,7 @@ describe("the Kuwait research of 5 December 2026", () => {
     for (const id of out.loaded) expect(change(id).proposal, id).toMatchObject({ action: "ban", body: "pafn" });
     // Spain's instruction 44/2025: frozen chicken held, chicken heat-treated at 70 °C (1602) let through as its exception says
     const es = change("RC-R-kgac-44-2025-ES");
-    expect(es.proposal).toMatchObject({ issuer: "kgac", ref: "44/2025", issued: "2025-10-05", countries: ["ES"], exceptOn: ["1602"], missing: [] });
+    expect(es.proposal).toMatchObject({ issuer: "kgac", ref: "44/2025", issued: "2025-10-05", countries: ["ES"], exceptOn: ["1501", "1601", "1602"], missing: [] });
     approve(es);
     const chicken = open([linesUnder("020712", 1)[0].code], "ES");
     expect(runChecks(st, file(chicken)).find((x) => x.key === "measures")).toMatchObject({ state: "fail", ban: true });
