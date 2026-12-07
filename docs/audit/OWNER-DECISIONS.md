@@ -191,6 +191,10 @@ agencies acting and after filing also have no server setting (`env.ts`), so they
     - Merges: SWITCHES 1, 2; W1-017; Q-OWN-12; M16-020, M16-023; U-RUN-01; SCN unknown 8; U-AGT-09; M7-C-07; X-E4-01,
       X-E4-11; R11W-H1.
     - Blocks: E4 by the agency; M3's "works, unproven" rows; F1-AGY-003.
+    - Done in code (7 December): the server setting per desk (`AGENCY_DESKS`, by the body: `pafn=act`); CR7-008, CR8
+      own 4, M7-C-07 and RUN-010 fixed; PAFN's desk run end to end with only its desk acting
+      (`server/test/pafn-desk-run.test.ts`). Left: the live suite with PAFN acting, E4 by PAFN, and its written
+      agreement to a pilot.
 23. **OD-23 After filing (switch 4).**
     - Recommendation: on with the first real files, as optional records the importer and broker make (ADR 0028), once
       OD-07 and OD-08 are settled.
