@@ -5,7 +5,7 @@ import { DOC, POSTS, RULES } from "./catalog";
 import { forAgency, pathName } from "./agency";
 import { placesFor } from "./agency-words";
 import { BANK_DOCS, creditAsks } from "./bank";
-import { addDays, addEvent, blDraft, buildChecklist, hash, isOpen, readDocument, recheck } from "./engine";
+import { addDays, addEvent, blDraft, buildChecklist, hash, isOpen, readDocument, recheck, ruleDueAt } from "./engine";
 import { recordOutcome } from "./actions";
 import { withEnv } from "./env";
 import { fileTitle } from "./titles";
@@ -452,6 +452,13 @@ function seedWorld(nowIso: string): State {
     shuwaikh: { notice: 5, noticeBy: set("p-fahad") },
     shuaiba: { notice: 3, noticeBy: set("p-shuaiba") }, airport: { notice: 2, noticeBy: set("p-airport") }, nuwaiseeb: { notice: 2, noticeBy: set("p-nuwaiseeb") },
   };
+  // (its files keep to their post's notice: what is due before arrival falls due by its day, OD-74)
+  for (const x of st.shipments) {
+    const n = st.posts[x.post]?.notice;
+    if (!n || x.cancelled) continue;
+    x.postNotice = n;
+    for (const it of x.checklist) if (it.addedBy === "rules" && !it.doc) it.dueAt = ruleDueAt(it, x);
+  }
   // what the agencies check, on the documents: Al-Dhow has brought in dates, molasses and turmeric before (not dried
   // chillies); the molasses is short-dated; the tiles reuse the inspection report from the earlier shipment; the tyres
   // (KUCAS Group III) go through PAI's local procedure at the port, with no report from abroad

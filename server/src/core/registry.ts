@@ -353,7 +353,8 @@ export const TYPED = {
   askDocuments: spec(t(id, z.array(z.object({ type: docType, text: bi }).strict()).min(1).max(30), iso.optional()), onFile, { ws: ["customs", "agency"] }),
   setDigest: spec(t(z.boolean(), z.enum(["arrivals", "daily"]).optional()), () => ({})),
   // the post's own way of working: its notice (the documents a file needs are the law's, the same at every post)
-  setPostConfig: spec(t(id, z.object({ notice: z.number().int().min(0).max(30) }).strict()), () => ({}), { ws: ["customs"] }),
+  // (the post's open files keep to its notice: OD-74)
+  setPostConfig: spec(t(id, z.object({ notice: z.number().int().min(0).max(30) }).strict()), (a) => ({ filesWhere: [{ where: `post = $1 and not cancelled and decl_state not in ${DECLARED}`, params: [a[0] as string] }] }), { ws: ["customs"] }),
 
   // ---- agencies
   // the desk's own way of working: how many days before arrival it gets a file at the latest (0: the default)

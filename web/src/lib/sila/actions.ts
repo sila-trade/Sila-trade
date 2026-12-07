@@ -1181,6 +1181,9 @@ export function createShipment(st: State, a: Actor, d: NewShipment): string {
   if (kw) nameFileGoods(s, kw);
   const agent = agentAtOpening(d.mode, d.forwarder, d.forwarder ? st.orgs[d.forwarder]?.country : undefined);
   if (agent) s.agent = agent;
+  // (the post's notice, which what is due before arrival keeps to: OD-74)
+  const notice = postNotice(st, s.post);
+  if (notice) s.postNotice = notice;
   s.checklist = buildChecklist(s, rulesAt(st));
   // (the packing list waits for the commercial invoice, which decides it, unless owed whatever it gives: repack)
   applyInvoice(st, s, [...s.checklist]);
@@ -3774,6 +3777,10 @@ export function setCarriage(st: State, a: Actor, shipId: string, c: Carriage) {
     }
   }
   s.post = post;
+  // (the new post's notice: what is due before arrival keeps to it; OD-74)
+  const notice = postNotice(st, post);
+  if (notice) s.postNotice = notice; else delete s.postNotice;
+  for (const it of s.checklist) if (it.addedBy === "rules") it.dueAt = ruleDueAt(it, s);
   // a place Sila filled when the file opened (files before 9 November: the post's name) follows the carriage, by the
   // rule's place (catalog.ts openingPlace); a place the parties named stays theirs
   const terms = incotermOf(s.incoterm), oldAt = POSTS[was.post];
@@ -7254,6 +7261,13 @@ export function setPostConfig(st: State, a: Actor, post: string, c: { notice: nu
   need(headsPost(st, a, post), "not_head", "Only the head of that post sets its notice", "لا يحدّد الإشعار المسبق للمركز إلا رئيسه");
   // the notice is the head's to set, or to clear (0); nothing else is kept on the post
   st.posts[post] = c.notice ? { notice: c.notice, noticeBy: { at: now(), by: a.person } } : {};
+  // the post's open files keep to it: what is due before arrival falls due by its day (OD-74)
+  for (const s of st.shipments) {
+    if (s.post !== post || s.cancelled || isDeclared(s)) continue;
+    if (c.notice) s.postNotice = c.notice; else delete s.postNotice;
+    for (const it of s.checklist) if (it.addedBy === "rules") it.dueAt = ruleDueAt(it, s);
+    applyCredit(st, s);
+  }
 }
 
 /** Agencies only view on Sila unless they act there (env.ts), in the preview too: an act of theirs is refused, with

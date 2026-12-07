@@ -50,7 +50,7 @@ export const validTo = (d: Pick<Doc, "type" | "validUntil" | "date">): string | 
 
 // ------------------------------------------------------------------ checklist
 
-export function dueAt(m: Milestone, s: Pick<Shipment, "etd" | "eta" | "mode" | "freeUntil"> & Partial<Pick<Shipment, "createdAt" | "shippedAtOpening">>): string | undefined {
+export function dueAt(m: Milestone, s: Pick<Shipment, "etd" | "eta" | "mode" | "freeUntil"> & Partial<Pick<Shipment, "createdAt" | "shippedAtOpening" | "postNotice">>): string | undefined {
   const t = dueBy(m, s);
   // a file opened once the goods had shipped, or arrived, has what fell due before then due the day it opened: nothing
   // is overdue from before Sila was asked (a file opened before, whose ship date then passes, has its documents late)
@@ -73,12 +73,13 @@ export function owedFrom(it: ChecklistItem, at: string) {
   it.owedSince = at;
   it.dueAt = notBefore(it.dueAt, at);
 }
-function dueBy(m: Milestone, s: Pick<Shipment, "etd" | "eta" | "mode" | "freeUntil">): string | undefined {
+function dueBy(m: Milestone, s: Pick<Shipment, "etd" | "eta" | "mode" | "freeUntil"> & Partial<Pick<Shipment, "postNotice">>): string | undefined {
   if (m === "before_shipping") return s.etd;
   // counting from the arrival, which isn't known yet
   if (!s.eta) return undefined;
   // never before the goods leave: on a short flight or drive, "two days before arrival" is before departure
-  if (m === "before_arrival") { const t = addDays(s.eta, -PERIODS.beforeArrivalDays[s.mode]); return s.etd && kwDay(t) < kwDay(s.etd) ? s.etd : t; }
+  // (or by the day the customs post asks to see the file, where that is earlier: one deadline, the earlier; OD-74)
+  if (m === "before_arrival") { const t = addDays(s.eta, -Math.max(PERIODS.beforeArrivalDays[s.mode], s.postNotice ?? 0)); return s.etd && kwDay(t) < kwDay(s.etd) ? s.etd : t; }
   // an agency releases when it decides, in its own system: Sila sets no expected day (PAFN Resolution 6/2023 sets none)
   if (m === "before_release") return undefined;
   // no law sets a day to lodge the declaration (GCC Common Customs Law): what costs is the carrier's free time, which this

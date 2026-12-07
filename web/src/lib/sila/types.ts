@@ -905,6 +905,9 @@ export type Shipment = {
    * transport document's port of loading fills it in) */
   /** `freeZone`: the goods leave from a free zone in the `from` country, never entered there (GCC customs union: imports from outside) */
   origin: { country: string; place?: Bi; from?: string; locode?: string; freeZone?: true };
+  /** the days before arrival its customs post asks to see the file, as the post's head set them (OD-74): what is due
+   * before arrival falls due by then, one deadline, the earlier */
+  postNotice?: number;
   /** (in a party's view of the file only, view.ts releasedTo) the file's steps in the order the whole file has them,
    * worked out from everything on it: every party reads its steps in that one order, whatever it is not shown */
   stepOrder?: string[];

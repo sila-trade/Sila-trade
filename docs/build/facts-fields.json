@@ -49,6 +49,7 @@
         "category": "recorded",
         "mode": "recorded",
         "origin": "recorded",
+        "postNotice": "recorded",
         "stepOrder": "recorded",
         "post": "recorded",
         "importer": "recorded",
