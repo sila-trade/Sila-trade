@@ -17,6 +17,8 @@ export const T_PARTNERS_UI = {
   customsBroker: b("Customs broker", "المخلّص الجمركي"),
   done: b("Done", "تم"),
   end: b("End", "إنهاء"),
+  endTheAppointment: b("End the appointment", "أنهوا التفويض"),
+  whatHappens: b("What happens", "ما يحدث"),
   fromYourShipmentFilesThere: b("From your shipment files. There is no public directory. You reach a company through a file.", "من ملفات شحناتكم. لا يوجد دليل عام، تصلون إلى الشركة عبر ملف."),
   licence: b("Licence", "الرخصة"),
   no: b("No", "لا"),

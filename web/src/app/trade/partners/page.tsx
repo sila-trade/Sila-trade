@@ -14,6 +14,7 @@ import { useMe, type Me } from "@/lib/sila/me";
 import { usePages } from "@/components/sila/pages";
 import { found, SearchBox } from "@/components/sila/search";
 import type { Org } from "@/lib/sila/types";
+import type { Bi } from "@/lib/i18n";
 import { appointBroker, appointBrokerByEmail, endMandate, setMandateSharing } from "@/lib/sila/store";
 import { brokerageAt } from "@/lib/sila/actions";
 import { hasDraft } from "@/lib/drafts";
@@ -31,6 +32,8 @@ export default function Partners() {
   // an appointment sends the importer's files to customs before arrival by default; its row turns that off
   const share = true;
   const [sign, setSign] = useState(false);
+  // the appointment being ended: confirmed and signed, with the open files it leaves (audit SCR-013)
+  const [ending, setEnding] = useState<{ id: string; broker: string; title: Bi; what: Bi } | null>(null);
   // a broker added by its e-mail: appointed by it, signed (one not on Sila yet is invited, its appointment waiting)
   const [invite, setInvite] = useState<string | null>(null);
   const [byEmail, setByEmail] = useState("");
@@ -76,7 +79,7 @@ export default function Partners() {
                             <ShieldCheck className="size-3.5" />{say(T_PARTNERS_UI.sendFilesToCustoms)}
                           </label>
                         )}
-                        {m.state === "active" && <button onClick={() => endMandate(me.actor, m.id)} className={cx(btn.ghost, "px-3 py-1.5 text-[12px]")}>{say(T_PARTNERS_UI.end)}</button>}
+                        {m.state === "active" && r.ending && <button onClick={() => setEnding({ id: m.id, broker: m.broker, title: r.ending!.title, what: r.ending!.what })} className={cx(btn.ghost, "px-3 py-1.5 text-[12px] text-bad")}>{say(T_PARTNERS_UI.end)}</button>}
                         {r.data.again && <button onClick={() => { setPick(m.broker); setSign(true); }} className={cx(btn.secondary, "px-3 py-1.5 text-[12.5px]")}><Handshake className="size-4" />{say(T_PARTNERS_UI.appointAgain)}</button>}
                         {m.state === "pending" && (r.data.member
                           ? <button onClick={() => { setPick(m.broker); setSign(true); }} className={cx(btn.primary, "px-3 py-1.5 text-[12.5px]")}><Handshake className="size-4" />{say(T_PARTNERS_UI.signTheAppointment)}</button>
@@ -128,6 +131,11 @@ export default function Partners() {
             }} />
         );
       })()}
+      <SignDrawer open={!!ending} onClose={() => setEnding(null)} act={{ name: "endMandate", subject: ending?.id ?? "" }}
+        title={ending ? say(ending.title) : ""}
+        fields={ending ? [{ label: say(T_PARTNERS_UI.whatHappens), value: say(ending.what) }] : []}
+        confirmLabel={say(T_PARTNERS_UI.endTheAppointment)}
+        onSigned={() => { if (ending) endMandate(me.actor, ending.id); setEnding(null); }} />
     </>
   );
 }

@@ -1089,10 +1089,14 @@ function leadWordsOf(st: St, s: Shipment, now: number, org: string, l: ReturnTyp
   // (the importer marks the release once the goods are here: where the declaration stands, when they arrive, and the mark
   // once customs releases them; customs releases goods that have arrived, the owner, 6 November. The filing still to come
   // is said there too, its broker's, once approved: the release waits on it, the owner, 5 December)
-  if (mine && l.act.act.id === "release.record" && l.act.on.includes("arrived") && l.act.on.every((e) => e === "arrived" || (e === "decl:filed" && declStage(s) === "approved"))) {
+  // (before the declaration is approved too: what it waits on, never a later act titled with a button of another, W1-001)
+  // (another company's act it waits on first, as the broker collecting the delivery order, is said by its own lead below)
+  if (mine && l.act.act.id === "release.record" && l.act.on.includes("arrived") && l.act.on.every((e) => e === "arrived" || e.startsWith("decl:"))
+    && (!on || "time" in on || on.act.id === l.act.act.id || on.act.id.startsWith("declaration."))) {
     const d = declarationOf(s), at = d.filedAt ?? d.approvedAt;
     return { tone: "wait", title: msg("lead.planOf.480"), body: joined([
       ...(s.broker && at ? [msg("plan.release.declared", { filed: { key: d.filedAt ? "yes" : "no" }, broker: { org: s.broker }, at: { date: at }, no: { code: d.tempNo ?? "none" } })] : []),
+      ...(s.broker && !at ? [msg("plan.release.toDeclare", { broker: { org: s.broker } })] : []),
       s.eta ? msg("lead.planOf.466", { day: { date: s.eta } }) : msg("lead.planOf.467"), msg("lead.planOf.468")]) };
   }
   // (its own act waiting only for a time: the act, once that time comes)

@@ -3659,6 +3659,8 @@ export const MESSAGES = {
   // ---------------------------------------------------------------- own-cards.ts, more as it says each
 
   // ---------------------------------------------------------------- partners-page.ts, more as it says each
+  "partners.end.title": { en: "End {broker}'s appointment", ar: "إنهاء تفويض {broker}", p: { broker: "org" } },
+  "partners.end.what": { en: "{n, select, none {No file of yours is open with it.} other {These files lose their broker, and you name another for each: {ids}.}} {broker} is told its appointment ended.", ar: "{n, select, none {لا ملف مفتوحاً لكم معه.} other {تفقد هذه الملفات مخلّصها، وتسمّون آخر لكل منها: {ids}.}} ويُبلَّغ {broker} بانتهاء تفويضه.", p: { n: "key", ids: "list", broker: "org" } },
   "partnersPage.partnersPage.1": { en: "Licence {brokerLicence} · {from}", ar: "رخصة {brokerLicence} · {from}", p: { brokerLicence: "code", from: "text" }, moved: true },
 
   // ---------------------------------------------------------------- party-words.ts, more as it says each
@@ -3959,6 +3961,7 @@ export const MESSAGES = {
     en: "{filed, select, yes {{broker} filed it in the customs system on {at}{no, select, none {} other {, temporary declaration {no}}}.} other {{broker} approved the declaration on {at} and files it in the customs system.}}",
     ar: "{filed, select, yes {قدّمه {broker} في النظام الجمركي في {at}{no, select, none {} other {، البيان المؤقت {no}}}.} other {اعتمد {broker} البيان في {at} ويقدّمه في النظام الجمركي.}}",
     p: { filed: "key", broker: "org", at: "date", no: "code" }, note: "Where the declaration stands while the importer waits for the goods to arrive to mark their release." },
+  "plan.release.toDeclare": { en: "{broker} prepares the declaration and files it in the customs system.", ar: "يُعدّ {broker} البيان ويقدّمه في النظام الجمركي.", p: { broker: "org" } },
   "plan.waitingTime": {
     en: "{time, select, loaded {Waiting for the goods to be loaded} arrived {Waiting for the goods to arrive} other {Waiting for the draft to fall due}}",
     ar: "{time, select, loaded {بانتظار تحميل البضاعة} arrived {بانتظار وصول البضاعة} other {بانتظار استحقاق الكمبيالة}}",
