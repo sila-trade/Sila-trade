@@ -1,11 +1,11 @@
-import { agencyScope, forAgency, previewDesk } from "./agency";
+import { agencyScope, deskActsFor, forAgency, previewDesk } from "./agency";
 import { isHome } from "./home";
 import { lastDayOf, advancePending, adviceDue, awaitingOriginals, creditConfirmed, creditOf, docsWithBank, eucp, importerAsk, nextActs, proformaPending, shortDue, shortOwed, unpaidInstruction, unpaidInstructionKind } from "./bank";
 import { DOC_GROUPS, hasAgent, PAPER_TYPES, papersFor, sellerCarries, TRANSPORT_ITEMS, billRow, transportRow } from "./catalog";
 import { LIBRARY } from "./library";
 import { lineOf } from "./tariff";
 import { amendmentWaiting, importerSide, paperOf, askedOnly, askersOf, beingPrepared, billsOut, collectingOf, customsReview, customsSide, declarationOf, declStage, docOf, exemptible, filedInCustoms, fileParties, suppliersOf, handable, handedBy, hasArrived, isAsk, isClosed, shipped, isDeclared, isDone, isOpen, isReleased, namedParties, orderBill, orderOf, owedBy, paperBills, partiesOf, priceDecision, reachedCustomsAt, releaseOf, sharedWithCustoms, strangersOn } from "./engine";
-import { afterFilingOn, agenciesAct, agencyDeskActs, clock, inSandbox } from "./env";
+import { afterFilingOn, clock, inSandbox } from "./env";
 import { kwDay } from "../format";
 import type { Bi } from "../i18n";
 import { msg, renderBi } from "./msg";
@@ -125,7 +125,7 @@ export const canRecordStep = (st: St, a: Actor, s: Shipment) => afterFilingOn() 
 const isDeclaredState = (s: Shipment) => filedInCustoms(s);
 
 /** The head of an agency's desk: an admin of the agency. */
-export const canSetBackstop = (st: St, a: Actor) => agenciesAct() && kind(st, a) === "agency" && isAdmin(person(st, a));
+export const canSetBackstop = (st: St, a: Actor) => kind(st, a) === "agency" && deskActsFor(st.orgs[a.org]) && isAdmin(person(st, a));
 
 /** Sila's own staff. */
 export const isSila = (st: St, a: Actor) => kind(st, a) === "operator" && !!person(st, a);
@@ -310,8 +310,8 @@ export const canRecordAfterFiling = (st: St, a: Actor, s: Shipment) => afterFili
 /** An agency sees a file that reached it, while its goods are the agency's. */
 export const agencySees = (st: St, a: Actor, s: Shipment) =>
   kind(st, a) === "agency" && !!person(st, a) && ((atAgency(s, a.org) && !isCancelled(s) && forAgency(st as State, s, st.orgs[a.org])) || previewDesk(st as State, s, st.orgs[a.org]));
-/** An agency acting on a file it sees (checking, planning, asking, recording): only where agencies act on Sila (env.ts). */
-export const agencyActs = (st: St, a: Actor, s: Shipment) => agencyDeskActs() && agencySees(st, a, s);
+/** An agency acting on a file it sees (checking, planning, asking, recording): only where its desk acts on Sila (env.ts). */
+export const agencyActs = (st: St, a: Actor, s: Shipment) => deskActsFor(st.orgs[a.org]) && agencySees(st, a, s);
 /** The agency's plan for the goods on arrival: where its scheme has a plan step (a body deciding only in its own system has none). */
 export const canPlanAgency = (st: St, a: Actor, s: Shipment) => agencyActs(st, a, s) && (agencyScope(st.orgs[a.org])?.paths.length ?? 0) > 0;
 /** One of the agency's own people, still at it: who it names as its inspector, or as having drawn a sample. */

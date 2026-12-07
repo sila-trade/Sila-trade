@@ -2,8 +2,8 @@ import { msg, renderBi, fragment } from "./msg";
 import { spellOut, spelled } from "./spell";
 import type { Bi } from "../i18n";
 import { closedOn } from "../format";
-import { afterFilingOn, agenciesAct, clock } from "./env";
-import { deciders, decisionOf, finalAt, isRefusal, outcomeAt } from "./agency";
+import { afterFilingOn, clock } from "./env";
+import { deciders, decisionOf, deskActsFor, finalAt, isRefusal, outcomeAt } from "./agency";
 import { DESK } from "./desk";
 import { type Cite, cite } from "./law";
 import { addDays, isDeclared, hasArrived } from "./engine";
@@ -91,8 +91,8 @@ export function endingOf(st: Pick<State, "docs" | "orgs" | "people">, s: Shipmen
     // decided: it let the goods go (under undertaking, or to the licensed warehouse, a hold follows), or refused them; a
     // hold in quarantine, a treatment or a re-test keeps them held until its next decision
     const done = !!k && (lets(k) || refusal || finalAt(x.id, k));
-    // (a desk may record its own first only where agencies act on Sila)
-    const atDesk = agenciesAct() && !!x.org && s.customs.shared && !!s.customs.agencies?.includes(x.org.id);
+    // (a desk may record its own first only where it acts on Sila)
+    const atDesk = !!x.org && deskActsFor(x.org) && s.customs.shared && !!s.customs.agencies?.includes(x.org.id);
     const step: EndStep = {
       id: `decision:${x.id}`, body: x.id, org: x.org?.id, who: "broker",
       name: spelled(fragment(msg("ending.endingOf.1", { v: { text: name } }))), done: fragment(msg("check.place.same", { doc: { text: name }, here: { text: what ?? { en: "", ar: "" } } })),

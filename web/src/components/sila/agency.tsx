@@ -615,7 +615,8 @@ export function AgenciesCard({ s, me, card }: { s: Shipment; me: Me; card?: Agen
       <CardHeader title={say(AG_SCREEN_UI.agencies)} />
       <ul className="divide-y divide-line text-[12.5px]">{tests.map((t) => <li key={t.en} className="px-5 py-2.5">{L(t)}</li>)}</ul>
     </Card>) : null;
-  if (!atCustoms(s) || (!sides.length && !off.length)) return null;
+  // (with some desks on Sila, the bodies still off it keep their line of the tests they make in Kuwait)
+  if (!atCustoms(s) || (!sides.length && !off.length && !tests?.length)) return null;
   const customs = me.ws === "customs";
   // each body's decision as the file holds it: from its desk, or as the broker or the importer recorded it from its notice
   const bodies = deciders(me.st, s);
@@ -650,6 +651,7 @@ export function AgenciesCard({ s, me, card }: { s: Shipment; me: Me; card?: Agen
             <p className="text-muted">{say(AG_SCREEN_UI.decidesOnTheDeclarationIn)}</p>
           </li>
         ))}
+        {tests?.map((t) => <li key={t.en} className="px-5 py-2.5 text-[12.5px]">{L(t)}</li>)}
       </ul>
     </Card>
   );
@@ -740,7 +742,7 @@ function SampleForm({ s, me, onDone }: { s: Shipment; me: Me; onDone: () => void
       <div className="grid gap-2 sm:grid-cols-3">
         <div><label htmlFor="sm-by" className={label}>{say(AG_SCREEN_UI.drawnBy)}</label>
           <Select id="sm-by" value={by} onChange={(e) => setBy(e.target.value)} className={cx(field, "py-2")}>{people.map((p) => <option key={p.id} value={p.id}>{L(p.name)}</option>)}</Select></div>
-        <div><label htmlFor="sm-day" className={label}>{say(AG_SCREEN_UI.date)}</label><input id="sm-day" type="date" value={day} onChange={(e) => setDay(e.target.value)} className={cx(field, "py-2")} /></div>
+        <div><label htmlFor="sm-day" className={label}>{say(AG_SCREEN_UI.date)}</label><input id="sm-day" type="date" value={day} max={kwDayOf(new Date(now).toISOString())} onChange={(e) => setDay(e.target.value)} className={cx(field, "py-2")} /></div>
         <div><label htmlFor="sm-lab" className={label}>{say(AG_SCREEN_UI.laboratory)}</label><input id="sm-lab" value={lab} onChange={(e) => setLab(e.target.value)} className={cx(field, "py-2")} /></div>
       </div>
       <button disabled={!ready} onClick={save} className={btn.primary}>{say(AG_SCREEN_UI.recordTheSample)}</button>
@@ -774,7 +776,7 @@ function ResultsForm({ s, me, sample, tests, onDone }: { s: Shipment; me: Me; sa
       </ul>
       <div className="flex flex-wrap items-end gap-2">
         <div className="min-w-0 flex-1"><label htmlFor={`rp-${key}`} className={label}>{say(AG_SCREEN_UI.reportNumber)}</label><input id={`rp-${key}`} value={report} onChange={(e) => setReport(e.target.value)} className={cx(field, "ltr py-2")} /></div>
-        <div><label htmlFor={`rd-${key}`} className={label}>{say(AG_SCREEN_UI.date)}</label><input id={`rd-${key}`} type="date" value={day} onChange={(e) => setDay(e.target.value)} className={cx(field, "w-auto py-2")} /></div>
+        <div><label htmlFor={`rd-${key}`} className={label}>{say(AG_SCREEN_UI.date)}</label><input id={`rd-${key}`} type="date" value={day} max={kwDayOf(new Date(now).toISOString())} onChange={(e) => setDay(e.target.value)} className={cx(field, "w-auto py-2")} /></div>
       </div>
       <button disabled={!ready} onClick={save} className={btn.primary}>{say(sample === null ? AG_SCREEN_UI.recordTheInspection : AG_SCREEN_UI.recordTheResults)}</button>
     </div>

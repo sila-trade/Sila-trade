@@ -6,7 +6,7 @@ import { authority } from "./law";
 import { agentRoleOf, askedOnly, askerOfDoc, askersOf, askOfDoc, CHECK, creditOnly, fileParties, fromFiling, gateOf, importersAsk, inAsk, isAsk, isDeclared, isOpen, isReleased, issuerOf, owedBy, partiesOf, RELEASED_BY, strangersOn, UNNAMED_AGENT } from "./engine";
 import { answersFor, CUSTOMS, govNeeds, govSkips, isGov } from "./gov";
 import { valuationUses } from "./value";
-import { agenciesOn, agencyPreview, clock } from "./env";
+import { clock, deskOn, deskPreview } from "./env";
 import { actsSeenBy, MONEY_STAGES, stepsNow } from "./workflow/acts";
 import { sellerCarries } from "./incoterms";
 import { advancePending, bankSetDefault, creditConfirmed, creditOf, creditPending, docsWithBank, notForBank, proformaPending } from "./bank";
@@ -105,7 +105,7 @@ export function seesDoc(st: St, s: Shipment, org: string, id: string): boolean {
   if (!d) return false;
   if (st.orgs[org]?.kind === "operator") return true;
   // an agency's desk in the preview: the files customs has that carry its goods, with the documents customs sees
-  if (agencyPreview() && st.orgs[org]?.kind === "agency") return previewDesk(st as never, s, st.orgs[org]) && seesDoc(st, s, CUSTOMS, id);
+  if (st.orgs[org]?.kind === "agency" && deskPreview(authority(st.orgs[org]))) return previewDesk(st as never, s, st.orgs[org]) && seesDoc(st, s, CUSTOMS, id);
   // a document a company on the file sent it (actions.ts sendDoc): that version, and the later ones of the same document
   if (sentTo(s, org, id)) return true;
   // a supplier of several sees nothing another supplier sent or issued, nor whoever sends that one's documents for it
@@ -522,6 +522,14 @@ export const sentFromFile = (st: Pick<State, "bankSets" | "docs">, s: Shipment) 
   !!s.releases?.some((r) => r.to.length > 0 && r.docs.some((d) => !!st.docs[d] && st.docs[d].type !== "MANDATE" && st.docs[d].source !== "papers"))
   || (st.bankSets ?? []).some((x) => x.shipment === s.id && !!x.to);
 
+/** The agencies' side of a file others read: only the desks on Sila (env.ts deskOn); none while none is. A desk in preview
+ * keeps its side to itself. */
+function onSilaSides(st: Pick<State, "orgs">, s: Shipment): Shipment["agencies"] {
+  if (!s.agencies) return undefined;
+  const kept = Object.entries(s.agencies).filter(([id]) => !!st.orgs[id] && deskOn(authority(st.orgs[id])));
+  return kept.length === Object.keys(s.agencies).length ? s.agencies : kept.length ? Object.fromEntries(kept) : undefined;
+}
+
 /** The file without the steps agencies took on their own desks in the preview (env.ts agencyPreview): each agency's
  * alone; the next step another party sees carries the left-out step's fingerprint, so its history still checks. */
 function withoutDeskSteps(s: Shipment, org: string): Shipment {
@@ -543,7 +551,7 @@ function releasedTo(st: State, org: string): State {
       const theirs = new Set(docsOn(s).filter((id) => !seesDoc(st, s, org, id)));
       for (const id of docsOn(s)) (theirs.has(id) ? hidden : seen).add(id);
       // (the agencies' side of a file: the importer's once agencies are on Sila, as for the others below)
-      const sides = agenciesOn() ? s.agencies : undefined;
+      const sides = onSilaSides(st, s);
       if (!theirs.size && s.checklist.every((i) => inAsk(i, org))) return sides === s.agencies ? s : { ...s, agencies: sides };
       hiddenOn.set(s.id, theirs);
       changed = true;
@@ -649,7 +657,7 @@ function releasedTo(st: State, org: string): State {
     return {
       ...s,
       // (the agencies' side of a file: no one else's while agencies aren't on Sila; an agency gets its own below)
-      agencies: agenciesOn() ? s.agencies : undefined,
+      agencies: onSilaSides(st, s),
       // (the file's steps in the order the whole file has them, so every party reads them in the one order: process.ts
       // inFileOrder; a view made again of a view, as the browser makes its party's of what the server sent, keeps the
       // order the whole file gave, never one worked out from the party's part of it: manual run 7, M113)

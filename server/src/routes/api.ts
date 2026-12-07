@@ -13,7 +13,7 @@ import { execute, HttpError, parseArgs, type Outcome } from "../core/execute";
 import { deleteAccount } from "../auth/account-deletion";
 import { isSigned, REGISTRY } from "../core/registry";
 import { sandboxOn } from "../auth/sandbox";
-import { agencyPreview } from "@core/env";
+import { agencyDesksSet, agencyPreview } from "@core/env";
 import { awaitsVerification, joinLinkOpen, mustRegister } from "@core/policy";
 import { joinToken } from "../auth/join";
 import { briefsSeen, capsOf, deskPosts, lookupFiles, olderFiles, postCounts, projection, projectionSince, seesBlob, type Viewer } from "../core/projection";
@@ -208,6 +208,8 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
       state: st, viewer: w.viewer, cursor, ...(only ? { only, ...(since ? { caps: capsOf(w.viewer) } : {}) } : { older: history ? 0 : await olderFiles(pool, w.viewer, { posts }) }), sandbox: sandboxOn(config) || undefined, ...(config.EBL === "off" ? { ebl: false } : {}),
       // (the agencies' desks in preview, view only: the screens show their seats and desks, env.ts agencyPreview)
       ...(agencyPreview() ? { agencyPreview: true } : {}),
+      // (each agency desk's own setting, as the server holds it: audit R8)
+      ...(agencyDesksSet() ? { agencyDesks: agencyDesksSet() } : {}),
       // a customs or agency desk: the posts read ("all": every one), and the open files at each, for its location picker
       ...(!only && w.viewer.kind === "seat" && (w.viewer.ws === "customs" || w.viewer.ws === "agency")
         ? { posts: deskPosts(w.viewer, { posts }) ?? "all", postCounts: await postCounts(pool, w.viewer) } : {}),

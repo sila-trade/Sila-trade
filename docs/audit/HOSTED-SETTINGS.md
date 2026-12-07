@@ -50,6 +50,7 @@ release-run read was, see REVIEW-ITEMS A.15).
 | TEST_SIGN_IN | (none) | off | not set | on |
 | EBL | on | on | not set (on) | not set (on) |
 | AGENCY_PREVIEW | (none) | sandbox | not set (off: no sandbox) | not set (on: sandbox) |
+| AGENCY_DESKS (body=act or preview, e.g. pafn=act; R8) | (none) | (none) | not set | not set |
 | TRUST_PROXY | 2 | true | 2 | 2 |
 | IDLE_AFTER_MINUTES | 10 | 0 | 10 | 10 |
 | TEST_ROUTES | (none) | false | not set | not set |

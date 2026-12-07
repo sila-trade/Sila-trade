@@ -1,13 +1,12 @@
 import { msg, fragment } from "./msg";
 import { type Bi, listBi } from "../i18n";
 import { kwDayOf } from "../format";
-import { agencyChecks, agencyScope, BOOKING, checkSummary, finalFor, outcomeName, pathName, releaseOf, suggestPath } from "./agency";
+import { agencyChecks, agencyScope, BOOKING, checkSummary, deskActsFor, finalFor, outcomeName, pathName, releaseOf, suggestPath } from "./agency";
 import { agencyStatusWords, arrivesAfterWords, checkedCountWords, docProblemsWords, pathShort, termsOfSaleWords, yoursToCheckWords } from "./agency-words";
 import { AG_SCREEN_UI } from "./agency-ui";
 import { authority } from "./law";
 import { docOn, termsWords } from "./catalog";
 import { hasArrived } from "./engine";
-import { agenciesAct, agencyDeskActs } from "./env";
 import { deskWork } from "./conformity";
 import { onePage, pageNames, pageThings, type PageBlock, type PageStep } from "./page";
 import { agencyDecides, flags, outcomeBlockers, refusals } from "./procedure";
@@ -71,7 +70,7 @@ export function agencyStepList(st: State, s: Shipment, org: Org, now: number, pl
         extra: listBi([...(booked ? [fragment(msg("agency.agencyStatusWords.1", { n: { text: BOOKING[booked.kind] }, at: { date: booked.on }, ref: { text: booked.place } })),
           ...(booked.ref ? [fragment(msg("deskWork.booking", { ref: { code: booked.ref } }))] : []), ...(booked.units?.length ? [listBi(booked.units.map((u) => b(u, u)), { and: false })] : []),
           ...(booked.inspector ? [fragment(msg("deskWork.inspector", { who: { person: booked.inspector } }), { st })] : []), ...(booked.cold ? [b("Cold storage", "تخزين مبرّد")] : []), ...(booked.until ? [fragment(msg("deskWork.until", { on: { date: booked.until } }))] : [])] : []),
-          ...(agenciesAct() ? [b("the importer and broker see it", "يراه المستورد والمخلّص")] : [])], { and: false }) },
+          ...(deskActsFor(org) ? [b("the importer and broker see it", "يراه المستورد والمخلّص")] : [])], { and: false }) },
       // the arrival moved past the day planned: the goods aren't there on it
       warn: before && booked && s.eta && kwDayOf(booked.on) < kwDayOf(s.eta) ? arrivesAfterWords(s.eta) : undefined }
     : before && (side?.checked || planning || !ahead) ? { key: "plan", ...PLAN, state: "current", form: true }
@@ -119,7 +118,7 @@ export function agencyStepList(st: State, s: Shipment, org: Org, now: number, pl
 
 /** The agency's file, tab by tab, for the agency reading it; each tab a page of its own, said once. */
 export function agencyFilePage(st: State, s: Shipment, org: Org, now: number, planning = false): Record<"review" | "documents" | "goods" | "questions" | "history", PageBlock[]> {
-  const acts = agencyDeskActs(), one = (bs: PageBlock[]) => onePage(bs, pageNames(st, s), pageThings(s));
+  const acts = deskActsFor(org), one = (bs: PageBlock[]) => onePage(bs, pageNames(st, s), pageThings(s));
   return {
     review: one([
       // its steps where agencies act on Sila (env.ts); else the decision as the broker recorded it, the documents and the
@@ -149,7 +148,7 @@ export function agencyRowCard(st: State, s: Shipment, o: Org, inTodo = false) {
     releaseOf(s, o) ? { tone: "ok", text: AG_SCREEN_UI.released }
     : side?.plan ? { tone: "plain", text: pathShort(o, side.plan.path), ...(side.booked ? { booked: { kind: BOOKING[side.booked.kind], on: side.booked.on } } : {}) }
     : decided ? { tone: decided.kind === "refused" ? "bad" : "ok", text: decided.kind === "refused" ? AG_SCREEN_UI.refused : AG_SCREEN_UI.released }
-    : suggested && !agencyDeskActs() ? { tone: "muted", text: pathShort(o, suggested) }
+    : suggested && !deskActsFor(o) ? { tone: "muted", text: pathShort(o, suggested) }
     : suggested && !inTodo ? { tone: "warn", text: AG_SCREEN_UI.toPlan } : undefined;
   return { problems: open && c.fail > 0 ? docProblemsWords(c.fail) : undefined, mark,
     toCome: open && !c.fail && c.pending > 0 && !side?.plan ? AG_SCREEN_UI.documentsToCome : undefined };

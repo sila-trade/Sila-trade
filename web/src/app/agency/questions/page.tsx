@@ -6,8 +6,7 @@ import { useT } from "@/components/i18n-provider";
 import { QuestionReplies } from "@/components/sila/questions";
 import { Badge, Card, Empty, PageHeader } from "@/components/ui";
 import { fmtDate } from "@/lib/format";
-import { agencyFiles } from "@/lib/sila/agency";
-import { agenciesAct } from "@/lib/sila/env";
+import { agencyFiles, deskActsFor } from "@/lib/sila/agency";
 import { docOn, questionTexts } from "@/lib/sila/catalog";
 import { useMe, type Me } from "@/lib/sila/me";
 import { usePages } from "@/components/sila/pages";
@@ -22,7 +21,7 @@ export default function AgencyQuestions() {
   const say = useSay();
   if (!me) return null;
   // (agencies only view on Sila: their questions are asked in their own system)
-  if (!agenciesAct()) return <PageHeader title={say(AG_QUESTIONS_UI.questions)} sub={say(AG_QUESTIONS_UI.yourDeskShowsEachFile)} />;
+  if (!deskActsFor(me.org)) return <PageHeader title={say(AG_QUESTIONS_UI.questions)} sub={say(AG_QUESTIONS_UI.yourDeskShowsEachFile)} />;
   return <Questions me={me} />;
 }
 

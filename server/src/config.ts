@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { AGENCY_BODIES } from "@core/law";
 
 // Every setting the server reads, checked once at start. Secrets come from the environment only (docs/adr/0006).
 
@@ -157,6 +158,10 @@ const Schema = z.object({
   // agency desks in preview: the agencies act on their own desks and nothing they do reaches anyone else (core env.ts);
   // on a sandbox (Test) unless set, never on a deployment with real companies' data
   AGENCY_PREVIEW: z.enum(["off", "on", "sandbox"]).default("sandbox"),
+  /** Each agency desk's own setting, by its body as core law.ts names it: "pafn=act,pai=preview" (core env.ts agencyDesks).
+   * A desk set to act sees its files reach it and acts on Sila; a real agency only with its written agreement to a pilot
+   * (audit R8). A body with no desk on Sila is refused at start. */
+  AGENCY_DESKS: z.string().regex(/^(\s*[a-z0-9-]+\s*=\s*(act|preview)\s*)(,\s*[a-z0-9-]+\s*=\s*(act|preview)\s*)*$/, "AGENCY_DESKS is body=act|preview, comma-separated").optional(),
   /** an antivirus daemon (ClamAV's clamd, host:port) every upload is scanned by before it is kept; unset or `off`, PDFs
    * are still refused when they carry active content (lib/scan.ts). Production needs it given, `off` included */
   CLAMAV: z.string().regex(/^([\w.-]+:\d{2,5}|off)$/, "CLAMAV is host:port, or off").optional(),
@@ -268,4 +273,12 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   if (c.NODE_ENV === "production" && !c.CLAMAV) throw new Error("CLAMAV is needed in production: clamd's host:port, or off where the host has no antivirus");
   if (c.CLAMAV === "off") c.CLAMAV = undefined;
   return { ...c, secure: c.PUBLIC_URL.startsWith("https://") };
+}
+
+/** AGENCY_DESKS read: each desk's body and its setting; a body with no desk on Sila (core law.ts AGENCY_BODIES) refused. */
+export function agencyDesksFrom(v: string): Record<string, "preview" | "act"> {
+  const desks = Object.fromEntries(v.split(",").map((x) => x.split("=").map((y) => y.trim())).filter(([o, m]) => !!o && (m === "act" || m === "preview"))) as Record<string, "preview" | "act">;
+  const unknown = Object.keys(desks).filter((k) => !AGENCY_BODIES.some((x) => x.id === k));
+  if (unknown.length) throw new Error(`AGENCY_DESKS names no agency desk: ${unknown.join(", ")} (one of ${AGENCY_BODIES.map((x) => x.id).join(", ")})`);
+  return desks;
 }

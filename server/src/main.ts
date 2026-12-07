@@ -1,4 +1,4 @@
-import { loadConfig } from "./config";
+import { agencyDesksFrom, loadConfig } from "./config";
 import { buildApp } from "./app";
 import { connect } from "./db/client";
 import { migrate } from "./db/migrate";
@@ -54,6 +54,8 @@ if (sandboxOn(config)) setEnv({ sandbox: true });
 if (config.EBL === "off") setEnv({ ebl: false });
 // the agencies' desks in preview, where the deployment says so (Test): nothing they do reaches the trade
 if (config.AGENCY_PREVIEW === "on" || (config.AGENCY_PREVIEW === "sandbox" && sandboxOn(config))) setEnv({ agencyPreview: true });
+// (each agency desk's own setting: audit R8)
+if (config.AGENCY_DESKS) setEnv({ agencyDesks: agencyDesksFrom(config.AGENCY_DESKS) });
 loadTariffFile(tariffPath(config.TARIFF_FILE));
 useFilesKey(config);
 useRowSecret(config.APP_SECRET, config.APP_SECRET_PREVIOUS);

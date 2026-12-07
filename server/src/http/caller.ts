@@ -1,7 +1,8 @@
 import "@fastify/cookie";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import type { Pool } from "pg";
-import { agencyDesksOn } from "@core/env";
+import { deskOpen } from "@core/env";
+import { authority } from "@core/law";
 import type { Doc, Org, Person, Request, Shipment, Ws } from "@core/types";
 import { linkLive } from "@core/view";
 import { isDeclared } from "@core/engine";
@@ -26,7 +27,8 @@ import { requestDeclined, requestTakenBack, requestUntil, requestWithdrawn, rowD
 export const wsOfKind = (k: Org["kind"]): Ws => (k === "broker" ? "broker" : k === "customs" ? "customs" : k === "agency" ? "agency" : k === "operator" ? "admin" : "trade");
 /** A company whose workspace opens: an agency's desk only where agencies are on Sila (set aside in the MVP: docs/build/MVP-PLAN.md §1). */
 // (an agency's seat opens where its desk does: agencies on Sila, or their desks in the preview, env.ts agencyPreview)
-export const seatOpens = (o: Pick<Org, "kind">) => o.kind !== "agency" || agencyDesksOn();
+// (an agency's seat opens where its own desk does: audit R8, each desk by its own setting)
+export const seatOpens = (o: Pick<Org, "kind" | "id" | "agencies">) => o.kind !== "agency" || deskOpen(authority(o));
 
 export type Who =
   /** `key`: through an API key; `session` then stands for the key (its id `key:<id>`), and no session is behind it */

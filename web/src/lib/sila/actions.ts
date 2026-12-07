@@ -14,9 +14,9 @@ import { decisionsOf, type ResearchRecord } from "./regulation/research";
 import { codesLeft, codesMeet, regionsLeft, regionsMeet } from "./regulation/scope";
 import { placeCheck, placeOf, placeOn } from "./places";
 import { entryProblem } from "./entry-rules";
-import { agenciesAct, agenciesOn, agencyDesksOn, clock, digest, eblOn, fabricating, fileRef, helpOn, newToken, nowIso, partialState } from "./env";
+import { clock, deskActs, deskOpen, digest, eblOn, fabricating, fileRef, helpOn, newToken, nowIso, partialState } from "./env";
 import { agencyOf, permitsFirst } from "./process";
-import { agencyDue, agencyScope, agencyWhen, bodyOf, bookingKind, finalFor, forAgency, isRefusal, lawRequires, measuresFor, measureText, outcomeName, outcomesOf, pathName } from "./agency";
+import { agencyDue, agencyScope, itemOnSila, agencyWhen, bodyOf, bookingKind, finalFor, forAgency, isRefusal, lawRequires, measuresFor, measureText, outcomeName, outcomesOf, pathName } from "./agency";
 import { citeText, AGENCY_BODIES, authority, BODY, type BodyId, bodyShort, DESKS } from "./law";
 import { closerMatch, kybByHand, KYB_KEYS, kybKeysOf, KYB_NAME, plainAccount, SANCTION_LIST, UNCHECKED, usListsOf, usListsOnly, verifiedAccounts } from "./kyb";
 import { accountOf, accountProblem, checked as ddChecked, DD_NAME, findingKey } from "./diligence";
@@ -116,8 +116,8 @@ function applyGoods(st: State, s: Shipment, quiet?: string) {
   const own = goodsSender(st, s, added).filter((i) => !added.includes(i));
   const sila = b("Sila", "صلة");
   for (const it of [...added, ...own]) {
-    // (the agency that releases the goods named only where agencies are on Sila: not in the MVP)
-    const by = agenciesOn() ? agencyOf(it) : undefined;
+    // (the agency that releases the goods named only where its desk is on Sila: not in the MVP)
+    const by = itemOnSila(it) ? agencyOf(it) : undefined;
     addEvent(s, now(), renderBi(it.agencies?.length && by ? msg("history.applyGoods.addedBy", { label: { text: it.label }, by: { text: by } }) : msg("history.applyGoods.added", { label: { text: it.label } })), sila);
     const req = st.requests.find((r) => r.shipment === s.id && r.to === it.owner && r.state === "open");
     if (req) askMore(req, [it.key]);
@@ -762,7 +762,7 @@ type Said = Words | ((asks: string[]) => Words);
 function notify(st: State, ws: Ws, org: string, saying: Said, sayingMore: Said, href: string, to?: NoticeTo) {
   // a company Sila removed hears nothing more; nor does an agency's desk while agencies are set aside (none opens: it
   // would only gather notices, and its people e-mails, from the files it was on before)
-  if (st.orgs[org]?.removed || (st.orgs[org]?.kind === "agency" && !agencyDesksOn())) return;
+  if (st.orgs[org]?.removed || (st.orgs[org]?.kind === "agency" && !deskOpen(authority(st.orgs[org])))) return;
   // (a command's notice of an act told from its row: the row tells it (tellActs))
   // (kept aside while the command runs, and sent after it unless the table told that company of that act: tellActs)
   if (to?.act && held && fromRow(to.act)) { const id = to.shipment ?? href.match(/[?&]id=([^&]+)/)?.[1];
@@ -6413,7 +6413,7 @@ export function addOrg(st: State, a: Actor, d: NewOrg): string | undefined {
   need(canAddOrg(st, a), "not_sila", "Only Sila's staff add to the directory", "لا يضيف إلى الدليل إلا موظفو صلة");
   if (d.kind === "agency") {
     // (agencies are set aside in the MVP: no desk opens for one: docs/build/MVP-PLAN.md §1)
-    need(agencyDesksOn(), "agencies_set_aside", "Agencies don't have desks on Sila yet", "لا مكاتب للجهات الحكومية على صلة بعد");
+    need(deskOpen(d.body), "agencies_set_aside", "Agencies don't have desks on Sila yet", "لا مكاتب للجهات الحكومية على صلة بعد");
     const body = AGENCY_BODIES.find((x) => x.id === d.body);
     need(body, "not_a_body", "Pick a body that acts on a file before the goods arrive: only those have a desk on Sila", "اختاروا جهة تعمل على الملف قبل وصول البضاعة: لا مكتب على صلة إلا لها");
     const known = Object.values(st.orgs).find((o) => o.kind === "agency" && !o.removed && authority(o) === body.id);
@@ -7194,7 +7194,7 @@ const noticeFile = (st: Pick<State, "shipments">, n: Pick<Notice, "href">) => {
 export function sendDigests(st: State, _a: Actor) {
   const at = now(), day = clock(), today = kwDay(at);
   for (const p of Object.values(st.people)) {
-    if (p.left || !p.email || p.daily === false || !st.orgs[p.org] || byLink(st, p.org) || (st.orgs[p.org].kind === "agency" && !agencyDesksOn())) continue;
+    if (p.left || !p.email || p.daily === false || !st.orgs[p.org] || byLink(st, p.org) || (st.orgs[p.org].kind === "agency" && !deskOpen(authority(st.orgs[p.org])))) continue;
     const ws = wsOf(st, p.org);
     // (a company's files are its people's own in a trading company and a brokerage; customs and the agencies work as one desk)
     const own = (s: Shipment | undefined) => !s || !(ws === "trade" || ws === "broker") || ownFile(st, s, p);
@@ -7274,7 +7274,7 @@ export function setPostConfig(st: State, a: Actor, post: string, c: { notice: nu
 /** Agencies only view on Sila unless they act there (env.ts), in the preview too: an act of theirs is refused, with
  * where it is made. */
 function viewOnly(st: State, a: Actor) {
-  if (agenciesAct() || st.orgs[a.org]?.kind !== "agency") return;
+  if (st.orgs[a.org]?.kind !== "agency" || deskActs(authority(st.orgs[a.org]))) return;
   need(false, "view_only", "Your desk shows the file; the decision is made and recorded in your own system", "يعرض مكتبكم الملف؛ ويُتخذ القرار ويُسجَّل في نظامكم");
 }
 
@@ -7578,8 +7578,8 @@ export function viewAgencyFile(st: State, a: Actor, shipId: string) {
 }
 
 /** An agency's step on its desk: under its name, for everyone who reads the government side, or in the preview its own. */
-const deskActor = (o: Org): Bi & { org?: string } => (agenciesAct() ? o.short : { ...o.short, org: o.id });
-const deskAudience = (): "gov" | "desk" => (agenciesAct() ? "gov" : "desk");
+const deskActor = (o: Org): Bi & { org?: string } => (deskActs(authority(o)) ? o.short : { ...o.short, org: o.id });
+const deskAudience = (o: Org): "gov" | "desk" => (deskActs(authority(o)) ? "gov" : "desk");
 /** The agency checked the documents before arrival. Not a release: that is given in the agency's own system. */
 export function markAgencyChecked(st: State, a: Actor, shipId: string) {
   viewOnly(st, a);
@@ -7588,8 +7588,8 @@ export function markAgencyChecked(st: State, a: Actor, shipId: string) {
   const decided = s.agencies?.[a.org]?.outcome;
   need(!decided || !finalFor(o, decided.kind), "already_decided", "The outcome on the goods is recorded: there is nothing left to check or plan", "سُجّلت النتيجة على البضاعة: لم يبق ما يُراجع أو يُخطط له");
   sideOf(s, a.org).checked = { by: a.person, at: now() };
-  addEvent(s, now(), renderBi(msg("history.markAgencyChecked.1", { short: { org: o.id } }), { st }), deskActor(o), deskAudience());
-  if (agenciesAct()) tellImporter(st, s, fileTitle(s, renderBi(msg("title.markAgencyChecked.1", { o: { org: o.id } }), { st })), b("Checked before arrival.", "رُوجعت قبل الوصول."));
+  addEvent(s, now(), renderBi(msg("history.markAgencyChecked.1", { short: { org: o.id } }), { st }), deskActor(o), deskAudience(o));
+  if (deskActs(authority(o))) tellImporter(st, s, fileTitle(s, renderBi(msg("title.markAgencyChecked.1", { o: { org: o.id } }), { st })), b("Checked before arrival.", "رُوجعت قبل الوصول."));
   audit(st, a, "agency", renderBi(msg("audit.markAgencyChecked.1", { id: { code: `${s.id}` } })));
 }
 
@@ -7620,8 +7620,8 @@ export function planAgency(st: State, a: Actor, shipId: string, path: AgencyPath
   side.booked = booking ? { on: booking.on, kind: bookingKind(path), place: booking.place, by: a.person, at: now(),
     ...(ref ? { ref } : {}), ...(units?.length ? { units } : {}), ...(inspector ? { inspector } : {}), ...(booking.cold ? { cold: true } : {}), ...(until ? { until } : {}) } : undefined;
   const planned = msg("act.planAgency.1", { o: { org: o.id }, path: { text: pathName(o, path), noun: true }, on: { date: booking?.on }, place: { text: booking ? booking.place : { en: "", ar: "" } }, booking: { key: booking ? "yes" : "no" } }), what = fragment(planned, { st });
-  addEvent(s, now(), again ? renderBi(msg("history.planAgency.1", { what: { msg: planned } }), { st }) : what, deskActor(o), deskAudience());
-  if (agenciesAct()) tellImporter(st, s, fileTitle(s, renderBi(msg("title.planCheck.1", { org: { org: a.org }, again: { key: again ? "yes" : "no" } }), { st })), what, "update");
+  addEvent(s, now(), again ? renderBi(msg("history.planAgency.1", { what: { msg: planned } }), { st }) : what, deskActor(o), deskAudience(o));
+  if (deskActs(authority(o))) tellImporter(st, s, fileTitle(s, renderBi(msg("title.planCheck.1", { org: { org: a.org }, again: { key: again ? "yes" : "no" } }), { st })), what, "update");
   audit(st, a, "agency", what);
 }
 
@@ -7650,10 +7650,12 @@ export function recordSample(st: State, a: Actor, shipId: string, x: { line: num
   need(!!line, "no_line", "Pick the goods the sample is of", "اختاروا البضاعة التي سُحبت منها العينة");
   need(!!x.qty.trim() && !!x.seal.trim() && !!x.lab.trim(), "sample_details", "Give the quantity, the seal number and the laboratory", "أدخلوا الكمية ورقم الختم والمختبر");
   need(ofAgency(st, a, x.drawnBy), "not_member", "The sample is drawn by one of your agency's people", "يسحب العينة أحد موظفي جهتكم");
+  // (a sample is recorded once drawn: never on a day still to come; audit CR8, own suspicion 4)
+  need(!!x.on && kwDay(x.on) <= kwDay(now()), "sample_ahead", "Give the day the sample was drawn: today or before", "أدخلوا يوم سحب العينة: اليوم أو قبله");
   const no = (side.samples ?? []).reduce((m, y) => Math.max(m, y.no), 0) + 1;
   side.samples = [...(side.samples ?? []), { no, line: x.line, batch: x.batch?.trim() ?? "", qty: x.qty.trim(), seal: x.seal.trim(), drawnBy: x.drawnBy, on: x.on, lab: x.lab.trim(), by: a.person, at: now() }];
   const what = fragment(msg("act.recordSample.1", { o: { org: o.id }, no: { code: `${no}` }, goods: { text: line.desc }, seal: { code: x.seal.trim() }, lab: { code: x.lab.trim() } }), { st });
-  addEvent(s, now(), what, deskActor(o), deskAudience());
+  addEvent(s, now(), what, deskActor(o), deskAudience(o));
   audit(st, a, "agency", what);
 }
 
@@ -7670,12 +7672,16 @@ export function recordResults(st: State, a: Actor, shipId: string, sample: numbe
   need(!!tests?.length, "no_tests", sample === null ? "The goods are inspected under a plan with its day and place" : "No such sample on the file", sample === null ? "تُعاين البضاعة وفق خطة بيومها ومكانها" : "لا توجد هذه العينة في الملف");
   need(!!report.trim(), "no_report", "Give the report's number", "أدخلوا رقم التقرير");
   need(marks.length > 0 && marks.every((m) => tests!.some((t) => t.test.en === m.test)), "not_a_test", "Record the tests the goods are checked for", "سجّلوا الفحوص المقررة على البضاعة");
+  // (a report is dated on or after the sample it is on was drawn, and never on a day still to come)
+  const drawn = sample === null ? undefined : side.samples?.find((x) => x.no === sample)?.on;
+  need(!!on && kwDay(on) <= kwDay(now()), "report_ahead", "Give the report's day: today or before", "أدخلوا يوم التقرير: اليوم أو قبله");
+  need(!drawn || kwDay(on) >= kwDay(drawn), "report_before_sample", "The report is dated on or after the day its sample was drawn", "يُؤرَّخ التقرير في يوم سحب عينته أو بعده");
   const t = now();
   side.results = [...(side.results ?? []), ...marks.map((m) => ({ ...(sample !== null ? { sample } : {}), test: m.test, pass: m.pass, report: report.trim(), on, by: a.person, at: t }))];
   const failed = marks.filter((m) => !m.pass).map((m) => ({ text: tests!.find((x) => x.test.en === m.test)!.test, noun: true as const }));
   const what = fragment(msg("act.recordResults.1", { o: { org: o.id }, kind: { key: sample === null ? "inspection" : "sample" }, no: { code: `${sample ?? ""}` }, report: { code: report.trim() },
     result: { key: failed.length ? "fail" : "pass" }, failed: { list: failed } }), { st });
-  addEvent(s, now(), what, deskActor(o), deskAudience());
+  addEvent(s, now(), what, deskActor(o), deskAudience(o));
   audit(st, a, "agency", what);
 }
 
@@ -7695,7 +7701,8 @@ export function recordOutcome(st: State, a: Actor, shipId: string, kind: Outcome
   side.outcome = { kind, ref: ref.trim(), by: a.person, at: now(), note: note || undefined };
   // a release is the agency's approval on the file (its food release, its conformity clearance), with its reference
   // (in the preview the release stays on the agency's desk: the trade records the agency's release as it does today)
-  if (kind === "released" && agenciesAct()) for (const it of s.checklist) {
+  const acts = deskActs(authority(o));
+  if (kind === "released" && acts) for (const it of s.checklist) {
     if (RELEASED_BY[it.type] !== bodyOf(st.orgs[a.org]) || !isOpen(it)) continue;
     const id = uid("DOC"), t = now();
     st.docs[id] = { id, type: it.type, number: ref.trim(), shipment: s.id, issuer: a.org, submittedBy: a.org, person: a.person, at: t, version: 1, fingerprint: digest(`${id}|${it.type}|${ref.trim()}`), source: "member", date: t, issuingBody: o.name };
@@ -7703,19 +7710,19 @@ export function recordOutcome(st: State, a: Actor, shipId: string, kind: Outcome
     if (!s.docs.includes(id)) s.docs.push(id);
   }
   const what = fragment(msg("act.recordOutcome.1", { o: { org: o.id }, kind: { text: outcomeName(o, kind) }, trim: { code: `${ref.trim()}` }, note: { code: note ? `${note}` : "" } }), { st });
-  addEvent(s, now(), what, deskActor(o), deskAudience());
-  if (agenciesAct()) goneAhead(st, s, a, `outcome:${a.org}`, open);
+  addEvent(s, now(), what, deskActor(o), deskAudience(o));
+  if (acts) goneAhead(st, s, a, `outcome:${a.org}`, open);
   const exp = st.orgs[s.exporter];
-  if (isRefusal(kind) && exp && agenciesAct()) {
+  if (isRefusal(kind) && exp && acts) {
     exp.refused = [...(exp.refused ?? []).filter((r) => r.file !== s.id || r.org !== o.id), { org: o.id, at: now(), ref: ref.trim(), outcome: kind, goods: s.goods, file: s.id }];
   }
   // a refusal, a re-test or a release under undertaking changes what the importer and its broker do: told at once
-  if (agenciesAct()) tellImporter(st, s, fileTitle(s, renderBi(msg("check.place.same", { doc: { text: o.short }, here: { text: outcomeName(o, kind) } }))), what, isRefusal(kind) || !finalFor(o, kind) ? "decision" : "update");
+  if (acts) tellImporter(st, s, fileTitle(s, renderBi(msg("check.place.same", { doc: { text: o.short }, here: { text: outcomeName(o, kind) } }))), what, isRefusal(kind) || !finalFor(o, kind) ? "decision" : "update");
   // customs releases the goods after the agencies: it hears of the decision at the post, without an e-mail, until its own
   // release (the permission to circulate that follows it is the importer's business, not the post's)
-  if (agenciesAct() && atCustoms(s) && !s.declaration.release) tell(st, "post.toldOutcome", { s, agency: o.id, outcome: outcomeName(o, kind), what });
+  if (acts && atCustoms(s) && !s.declaration.release) tell(st, "post.toldOutcome", { s, agency: o.id, outcome: outcomeName(o, kind), what });
   audit(st, a, "agency", what);
-  if (agenciesAct()) tellIfFree(st, s, wasFree);
+  if (acts) tellIfFree(st, s, wasFree);
 }
 
 /**

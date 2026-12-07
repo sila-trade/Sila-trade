@@ -57,6 +57,12 @@ export type Env = {
    */
   agencyPreview?: boolean;
   /**
+   * Each agency desk's own setting, by its body (law.ts authority: pafn, pai; the server's AGENCY_DESKS): "act", its files
+   * reach it and it acts on Sila; "preview", it sees its files, view only. A desk not named follows the switches above. A real agency is set
+   * to act only with its written agreement to a pilot (audit ROADMAP R8).
+   */
+  agencyDesks?: Record<string, "preview" | "act">;
+  /**
    * What follows the filing (ending.ts): each body's decision, customs' release, the port, the holds after release. Off
    * in the MVP: Sila can't know them, so the file's part ends with the declaration filed in the customs system.
    */
@@ -94,14 +100,26 @@ let env: Env = DEFAULTS;
 export function setEnv(e: Partial<Env>) { env = { ...env, ...e }; }
 export const inSandbox = () => !!env.sandbox;
 export const eblOn = () => env.ebl !== false;
-export const agenciesAct = () => !!env.agenciesAct;
-export const agenciesOn = () => !!env.agencies;
+const anyDesk = (mode: "preview" | "act") => Object.values(env.agencyDesks ?? {}).includes(mode);
+export const agenciesAct = () => !!env.agenciesAct || anyDesk("act");
+/** Agencies on Sila: every one by the switch, or a desk set to act on its own. */
+export const agenciesOn = () => !!env.agencies || anyDesk("act");
 /** Agency desks in preview (Test): each sees the files its goods are for, view only; the trade's workflow doesn't know them. */
-export const agencyPreview = () => !!env.agencyPreview && !env.agenciesAct;
+export const agencyPreview = () => (!!env.agencyPreview && !env.agenciesAct) || anyDesk("preview");
 /** Agency desks exist (their workspace, their seats, the admin's lists): agencies on Sila, or in preview. */
-export const agencyDesksOn = () => !!env.agencies || !!env.agencyPreview;
+export const agencyDesksOn = () => agenciesOn() || agencyPreview();
 /** Agencies act on their own desks: only once they act on Sila (never in the preview, where they view). */
-export const agencyDeskActs = () => !!env.agenciesAct;
+export const agencyDeskActs = () => agenciesAct();
+/** One agency's desk, by its body (law.ts authority, which callers pass: an agency added on Sila gets a company id of its
+ * own): on Sila (its files reach it), acting there, or in preview; a desk the server doesn't name follows the switches. */
+const deskOf = (body: string | undefined) => (body ? env.agencyDesks?.[body] : undefined);
+export const deskOn = (body?: string) => (deskOf(body) ? deskOf(body) === "act" : !!env.agencies);
+export const deskActs = (body?: string) => (deskOf(body) ? deskOf(body) === "act" : !!env.agenciesAct);
+/** One agency's desk is open: on Sila or in preview, by its own setting or the switches. */
+export const deskOpen = (body?: string) => deskOn(body) || deskPreview(body);
+/** The desks the server named, for the browser to hold as the server does (routes/api.ts state). */
+export const agencyDesksSet = () => env.agencyDesks;
+export const deskPreview = (body?: string) => (deskOf(body) ? deskOf(body) === "preview" : !!env.agencyPreview && !env.agenciesAct);
 export const afterFilingOn = () => !!env.afterFiling;
 export const helpOn = () => !!env.help;
 export function resetEnv() { env = DEFAULTS; }

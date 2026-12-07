@@ -5,7 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { LedgerTimeline } from "@/components/ledger";
 import { OnChain } from "@/components/sila/on-chain";
 import { AgencyGoods, AgencyConformity, AgencyReview, AgencySteps, AgencyViews, SupplierRecord } from "@/components/sila/agency";
-import { agenciesAct } from "@/lib/sila/env";
+import { deskActsFor } from "@/lib/sila/agency";
 import { Parties, useNow, useSay } from "@/components/sila/bits";
 import { Checklist } from "@/components/sila/checklist";
 import { FileHeader } from "@/components/sila/file-view";
@@ -50,7 +50,7 @@ function Inner() {
   if (!me) return null;
   if (!s) return waiting ? null : <Card><Empty icon="verify" title={say(AG_FILE_UI.notSentToYou)} sub={say(AG_FILE_UI.youSeeTheFilesTraders)} /></Card>;
   const openQs = s.customs.questions.filter((q) => q.org === me.org.id && q.state === "open").length;
-  const acts = agenciesAct();
+  const acts = deskActsFor(me.org);
   const tabs: { value: Tab; label: React.ReactNode; count?: number; tone?: "warn" | "bad" | "mark" }[] = [
     { value: "review", label: say(AG_FILE_UI.review) },
     { value: "documents", label: say(AG_FILE_UI.documents), count: s.checklist.filter(isOpen).length || undefined },

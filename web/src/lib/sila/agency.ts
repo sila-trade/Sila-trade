@@ -1,7 +1,7 @@
 import { msg, renderBi, fragment, counted } from "./msg";
 import { spellOut, spelled } from "./spell";
 import { kwDay, kwDays, validYearsFrom } from "../format";
-import { agenciesOn, agencyDeskActs, agencyPreview, clock } from "./env";
+import { agenciesOn, clock, deskActs, deskOn, deskPreview } from "./env";
 import { type Bi, arFem, lowerFirst, unitIn } from "../i18n";
 import { docOf, hasArrived, healthCover, isDeclared, isOpen, landIn, measuresOn, RELEASED_BY, ruleApplies, shipped, CHECK } from "./engine";
 import { PERIODS } from "./periods";
@@ -106,7 +106,10 @@ export function agenciesOf(st: Pick<State, "docs">, s: Shipment): number[] {
 
 /** The file needs this agency: one of its goods lines, or an approval on its checklist, is the agency's. */
 // (a document another body asked for is that body's question, not this agency's goods)
-export const forAgency = (st: Pick<State, "docs">, s: Shipment, o?: Org) => agenciesOn() && agencyGoods(st, s, o);
+export const forAgency = (st: Pick<State, "docs">, s: Shipment, o?: Org) => !!o && deskOn(authority(o)) && agencyGoods(st, s, o);
+/** This agency acts on Sila (checks, plans, asks, records): its desk's own setting, or the switch (env.ts). */
+export const deskActsFor = (o?: Pick<Org, "id" | "agencies">) => !!o && deskActs(authority(o));
+export { itemOnSila } from "./gov";
 /** The file's goods are the agency's, whether or not agencies are on Sila: one of its goods lines, or an approval on its checklist. */
 export const agencyGoods = (st: Pick<State, "docs">, s: Shipment, o?: Org) =>
   !!o?.agencies && (agenciesOf(st, s).some((a) => o.agencies!.includes(a)) || agencyLines(st, s, o).length > 0
@@ -177,7 +180,7 @@ export const agencyFiles = (st: State, o: Org) => st.shipments.filter((s) => (s.
  * with the documents customs sees. Nothing goes to the agency on the trade's record: no release, no notice.
  */
 export const previewDesk = (st: Pick<State, "docs">, s: Shipment, o?: Org) =>
-  agencyPreview() && o?.kind === "agency" && !o.removed && !s.cancelled && !!s.customs?.shared && !!s.customs.reachedAt && agencyGoods(st, s, o);
+  !!o && deskPreview(authority(o)) && o.kind === "agency" && !o.removed && !s.cancelled && !!s.customs?.shared && !!s.customs.reachedAt && agencyGoods(st, s, o);
 
 /** The goods lines that need the agency (all of them for KUCAS goods the tariff lists under a decree). */
 export function agencyLines(st: Pick<State, "docs">, s: Shipment, o: Org) {
@@ -249,7 +252,7 @@ export const agencyPlans = (o: Pick<Org, "id" | "agencies">) => (agencyScope(o)?
 export function deskTab(s: Shipment, o: Org, now = clock()): "todo" | "planned" | "finished" {
   if (!agencyLive(s, o)) return "finished";
   // only viewing on Sila: by where the goods stand (arriving, arrived), until its decision is on the file
-  if (!agencyDeskActs()) return hasArrived(s, now) ? "planned" : "todo";
+  if (!deskActs(authority(o))) return hasArrived(s, now) ? "planned" : "todo";
   const side = s.agencies?.[o.id];
   return side?.checked && (side.plan || !agencyPlans(o)) ? "planned" : "todo";
 }

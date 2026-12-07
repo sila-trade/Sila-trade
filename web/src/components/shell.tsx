@@ -20,7 +20,7 @@ import { type Bi, initialsOf } from "@/lib/i18n";
 import { POSTS } from "@/lib/sila/catalog";
 import { isHome } from "@/lib/sila/home";
 import { customsQuestions, customsReview, DAY } from "@/lib/sila/engine";
-import { agenciesAct, agenciesOn, helpOn, inSandbox } from "@/lib/sila/env";
+import { agenciesOn, helpOn, inSandbox } from "@/lib/sila/env";
 import { type Me } from "@/lib/sila/me";
 import { partnersName, teamOf, titleOf } from "@/lib/sila/roles";
 import { joined, markRead, noticesFor, unreadFor } from "@/lib/sila/store";
@@ -32,7 +32,7 @@ import { nowMinute } from "./sila/bits";
 import { HelpButton } from "./sila/help";
 import { Suggestions } from "./sila/suggestions";
 import { isOpenForCustoms, ownPosts } from "./sila/customs";
-import { agencyFiles, deskTab, takesMeasures } from "@/lib/sila/agency";
+import { agencyFiles, deskActsFor, deskTab, takesMeasures } from "@/lib/sila/agency";
 import type { Words } from "@/lib/sila/plan";
 import { liveFiles, needsYou } from "./sila/overview";
 import { requestsOf, shipmentsAskedOf, toAppointAlone } from "./sila/appoint";
@@ -113,10 +113,10 @@ const NAV: Record<Ws, Group[]> = {
       { href: "/agency/lookup", label: SHELL_NAV_UI.lookUpAndVerify, icon: ScanSearch },
       // (any body's circulars may carry measures: shown once one is recorded, or for a body whose rules provide them)
       { href: "/agency/measures", label: SHELL_NAV_UI.measures, icon: ShieldBan, show: (me) => takesMeasures(me.org) || (me.st.measures ?? []).some((m) => m.org === me.org.id), count: (me) => (me.st.measures ?? []).filter((m) => m.org === me.org.id && !m.lifted).length },
-      { href: "/agency/questions", label: SHELL_NAV_UI.questions, icon: MessageSquareText, show: () => agenciesAct() },
+      { href: "/agency/questions", label: SHELL_NAV_UI.questions, icon: MessageSquareText, show: (me) => deskActsFor(me.org) },
     ] },
     { title: SHELL_NAV_UI.desk, items: [
-      { href: "/agency/settings", label: SHELL_NAV_UI.deskSettings, icon: SlidersHorizontal, show: (me) => me.admin && agenciesAct() },
+      { href: "/agency/settings", label: SHELL_NAV_UI.deskSettings, icon: SlidersHorizontal, show: (me) => me.admin && deskActsFor(me.org) },
     ] },
   ],
   admin: [

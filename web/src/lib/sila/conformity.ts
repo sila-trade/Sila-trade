@@ -9,7 +9,7 @@ import { docOf, factsOf } from "./engine";
 import { GROUPS, type Group, requirementsAt, type TariffLine, type TestItem } from "./regulation";
 import { KUCAS_GROUP_III } from "./regulation/lists";
 import { lineOf } from "./tariff";
-import { agenciesOn, clock } from "./env";
+import { clock, deskOn } from "./env";
 import type { AgencyResult, DocType, Line, Org, Shipment, State } from "./types";
 import { modeTerms } from "./mode-words";
 
@@ -252,15 +252,16 @@ export function standingOf(st: State, s: Shipment, o: Org): Conformity {
 /** The importer's and its broker's card of the agencies: the tests one still makes in Kuwait (testsOwed; OD-56). */
 export type AgencyTestsCard = { tests: Bi[] };
 /**
- * While the agencies have no desks on Sila, the tests an agency still makes in Kuwait on these goods that no document
+ * For each agency without its desk on Sila, the tests it still makes in Kuwait on these goods that no document
  * on the file answers, for customs as one short line each (the owner, 2 November): PAFN's sampling or inspection of food
  * on arrival; PAI's inspection at the port, or its test of a sample, where the KUCAS report isn't on the file; another
  * body's tests before release where the documents its law asks aren't. A test a document on the file covers isn't one.
  */
 export function testsOwed(st: State, s: Shipment): Bi[] {
-  if (agenciesOn()) return [];
   const out: Bi[] = [];
   for (const [id, numbers] of Object.entries(DESKS)) {
+    // (a body with its desk on Sila says its own plan for the goods there: AgenciesCard)
+    if (deskOn(id)) continue;
     const body = id as BodyId, who = bodyShort(body);
     const o = { id, kind: "agency", name: bodyName(body), short: who, agencies: numbers, country: "KW", city: { en: "", ar: "" } } as unknown as Org;
     if (!agencyLines(st, s, o).length) continue;

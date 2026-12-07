@@ -1,5 +1,5 @@
 "use client";
-import { agenciesAct, agencyDesksOn } from "@/lib/sila/env";
+import { agencyDesksOn, deskActs } from "@/lib/sila/env";
 import { useState } from "react";
 import { Search } from "lucide-react";
 import { Badge, btn, Card, cx, Empty, field, label, Modal, PageHeader, Select, Tabs, Td, Th } from "@/components/ui";
@@ -204,7 +204,7 @@ export default function Organisations() {
       </Modal>
       <Modal open={!!body} onClose={() => setBody(null)} title={say(AD_ORGANISATIONS_UI.addAGovernmentAgency)}
         footer={<><button onClick={() => setBody(null)} className={btn.secondary}>{say(UI.cancel)}</button><button disabled={!body || !emailOk(body.email)} onClick={async () => { if (body && !(await addOrg(me.actor, { kind: "agency", body: body.id, email: body.email.trim() }))) return; setBody(null); }} className={btn.primary}>{say(AD_ORGANISATIONS_UI.add)}</button></>}>
-        <p className="mb-3 text-[13px] text-muted">{agenciesAct() ? say(AD_ORGANISATIONS_UI.itSeesTheFilesWhose)
+        <p className="mb-3 text-[13px] text-muted">{deskActs(body?.id) ? say(AD_ORGANISATIONS_UI.itSeesTheFilesWhose)
           : say(AD_ORGANISATIONS_UI.itSeesTheFilesWhose2)}</p>
         {body && <div className="grid gap-3">
           <div><label className={label} htmlFor="b-body">{say(AD_ORGANISATIONS_UI.agency)}</label>

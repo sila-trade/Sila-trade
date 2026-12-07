@@ -1,12 +1,12 @@
 import { DESK } from "./desk";
-import { authority } from "./law";
+import { authoritiesOf, authority, authorityOf } from "./law";
 import { docsAsked } from "./regulation";
 import { lineOf } from "./tariff";
-import type { DocType, Org, Shipment, State } from "./types";
+import type { ChecklistItem, DocType, Org, Shipment, State } from "./types";
 import { valuationUses, valueRestsOn } from "./value";
 import { CARRIAGE_TYPES, originGroup, PERMIT_DOCS } from "./catalog";
-import { askerOfDoc, creditOnly, customsQuestions, importersAsk } from "./engine";
-import { agenciesOn } from "./env";
+import { askerOfDoc, creditOnly, customsQuestions, importersAsk, RELEASED_BY } from "./engine";
+import { deskOn } from "./env";
 import { fromQuestion, offChecklist, questionThread, rowDocId, rowQuestion } from "./rows";
 
 // What customs and each agency use from a file, by Kuwait's import procedure. Customs clears the goods on the
@@ -68,11 +68,15 @@ export function lawAsks(st: Pick<State, "orgs">, s: Shipment, org: string): DocT
   return docsAsked(authority(o), lines, { mode: s.mode, ...(s.origin?.country ? { originGroup: originGroup(s.origin.country) } : {}) });
 }
 /** A kind of document this government party works with, on this file. */
+/** A row on the checklist whose releasing body has its desk on Sila: its own setting, or every agency's by the switch. */
+export const itemOnSila = (it: Pick<ChecklistItem, "type" | "agencies">) =>
+  [...authoritiesOf(it.agencies ?? []), ...(RELEASED_BY[it.type] ? [authorityOf(RELEASED_BY[it.type]!)] : [])].some((x) => deskOn(x));
 /**
- * While the agencies have no desks on Sila, customs is the one government party on the file: it gets the documents the
- * goods' own rules ask for, the tests and certificates an agency checks (the owner, 2 November).
+ * While an agency has no desk on Sila, customs is the one government party for its goods: it gets the documents the
+ * goods' own rules ask for, the tests and certificates the agency checks (the owner, 2 November). Once the agency's desk
+ * is on, they are the agency's.
  */
-const forTheAgencies = (s: Shipment, org: string, type: DocType) => org === CUSTOMS && !agenciesOn() && s.checklist.some((i) => i.type === type && i.layer === "goods");
+const forTheAgencies = (s: Shipment, org: string, type: DocType) => org === CUSTOMS && s.checklist.some((i) => i.type === type && i.layer === "goods" && !itemOnSila(i));
 const usesHere = (st: Pick<State, "orgs">, s: Shipment, org: string, type: DocType) => govUses(st, org).includes(type) || lawAsks(st, s, org).includes(type) || forTheAgencies(s, org, type);
 
 /** The kinds of document a government party uses. */
