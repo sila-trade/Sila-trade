@@ -65,7 +65,7 @@ export async function destroyOldKeys(pool: Pool, now = new Date()): Promise<stri
   for (const y of gone) cache.set(y, null);
   // (rows written in the clear before the keys: the same five years, counted from the row's own day)
   await pool.query("update commands set args = 'null'::jsonb where status <> 'refused' and args <> 'null'::jsonb and not (jsonb_typeof(args) = 'string' and args #>> '{}' like 'y1.%') and created_at < $1::timestamptz - make_interval(years => $2)", [now.toISOString(), KEPT_YEARS]);
-  await pool.query("update signatures set ip = null, user_agent = null where (ip is not null or user_agent is not null) and coalesce(ip, '') not like 'y1.%' and created_at < $1::timestamptz - make_interval(years => $2)", [now.toISOString(), KEPT_YEARS]);
+  await pool.query("update signatures set ip = null, user_agent = null where (ip is not null or user_agent is not null) and coalesce(ip, '') not like 'y1.%' and coalesce(user_agent, '') not like 'y1.%' and created_at < $1::timestamptz - make_interval(years => $2)", [now.toISOString(), KEPT_YEARS]);
   return gone;
 }
 /**

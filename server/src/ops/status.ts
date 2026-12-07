@@ -14,6 +14,7 @@ import { STOP, WARN, storageUsed } from "./storage";
 import { refusalsCheck, refusalsIn, WINDOW_MIN } from "./refusals";
 import { keycloakOn } from "../auth/accounts";
 import { loginErrorsSince } from "../auth/kc-admin";
+import { RETENTION_LAST, type RetentionRun } from "./retention";
 
 // Whether the background work is keeping up: e-mail, eBL transfers and readings waiting in the outbox, the ledger's
 // batches and anchors, the sanctions lists, the valuation benchmarks and the government sources. For Sila's admin (`GET /api/ops`) and for an
@@ -55,6 +56,19 @@ export function benchmarksCheck(b: BenchmarkCounts & { waiting: number }, now = 
   return { name: "benchmarks", ok: !failing && !old && !stuck,
     detail: `${b.priced} ${b.priced === 1 ? "product and origin" : "products and origins"} priced, ${b.none} with none on Comtrade, ${b.failing} failing${b.failing ? ` (since ${mins(m(b.failing_since))})` : ""}, ${b.waiting} not fetched yet; the oldest price answered ${mins(m(b.oldest))}${failing ? ". Comtrade has failed for over a day: see the server's log" : ""}${old ? ". A price is over 45 days old: the monthly refresh missed it" : ""}${stuck ? ". Nothing tried for a day: the job isn't running" : ""}`,
     ar: `منتجات ومناشئ لها سعر: ${b.priced}؛ بلا سعر في كومتريد: ${b.none}؛ تتعذّر: ${b.failing}${b.failing ? ` (${minsAr(m(b.failing_since))})` : ""}؛ لم تُجلب بعد: ${b.waiting}؛ أقدم سعر أُجيب ${minsAr(m(b.oldest))}${failing ? ". يتعذّر كومتريد منذ أكثر من يوم: راجعوا سجل الخادم" : ""}${old ? ". سعر عمره أكثر من 45 يوماً: فاته التحديث الشهري" : ""}${stuck ? ". لم تُجرَ أي محاولة منذ يوم: المهمة لا تعمل" : ""}` };
+}
+
+/**
+ * The retention sweep (ops/retention.ts): red when its last run failed in any part, or it hasn't run for two days while
+ * Sila has been up that long (what is past its period would be kept, audit SC-02).
+ */
+export function retentionCheck(run: RetentionRun | undefined, now = Date.now(), upSeconds = process.uptime()): Check {
+  const m = run ? Math.round((now - Date.parse(run.at)) / 60_000) : null;
+  const late = m === null ? upSeconds > 2 * 86_400 : m > 2 * 1440;
+  const failed = run?.errors ?? [];
+  return { name: "retention", ok: !late && !failed.length,
+    detail: `last swept ${mins(m)}${failed.length ? `; failed: ${failed.map((e) => `${e.part} (${e.error})`).join(", ")}` : ""}${late ? ". Not swept for two days: see the server's log" : ""}`,
+    ar: `آخر تنظيف ${minsAr(m)}${failed.length ? `؛ تعذّر: ${failed.map((e) => `${e.part} (${e.error})`).join("، ")}` : ""}${late ? ". لم يُنظَّف منذ يومين: راجعوا سجل الخادم" : ""}` };
 }
 
 export async function opsStatus(pool: Pool, config: Config, jobs: Jobs) {
@@ -166,6 +180,8 @@ export async function opsStatus(pool: Pool, config: Config, jobs: Jobs) {
     ar: `الإصدار ${t.id}، البنود: ${t.lines}، استُورد ${minsAr(ago(t.imported_at))} (${t.checksum.slice(0, 12)}): التعريفة الجمركية الكويتية المتكاملة (12 رقماً)${t.source?.asOf ? `، قُرئت في ${fmtDate(t.source.asOf, "ar")}` : ""}${age !== null && age > 120 ? `. قُرئ منذ ${arN(age, ["يوم", "يومين", "أيام", "يوماً"])}: حدّثوه (npm run ref:tariff)` : ""}` }
     : { name: "reference:tariff", ok: false, detail: "no active version: the look-ups find nothing", ar: "لا إصدار فعّال: لا تجد عمليات البحث شيئاً" });
   checks.push(countryRiskCheck(fatfLists(), (await latestCountryRisk(pool))?.fetchedAt, config.COUNTRY_RISK === "on"));
+  // what is kept past its period: the retention sweep's last run (audit SC-02)
+  checks.push(retentionCheck((await pool.query<{ value: RetentionRun }>("select value from settings where key = $1", [RETENTION_LAST])).rows[0]?.value));
   // the document rules: every rule this release carries, as it carries it (the server publishes them on start)
   const r = await rulesDrift(pool);
   const stale = [...r.off, ...r.retire, ...r.back];

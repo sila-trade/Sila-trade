@@ -13,15 +13,27 @@ import { OPERATOR } from "@core/gov";
 
 export const KEPT = { mailMonths: 12, personalYears: 5, tradeYears: 10, suggestionYears: 5 } as const;
 
-/** What is past its period, gone: the e-mails Sila wrote, the suggestions, the years' keys, and ended files. */
-export async function sweepRetention(pool: Pool): Promise<{ mails: number; suggestions: number; keys: string[]; files: string[] }> {
-  const mails = (await pool.query("delete from mails where at < now() - make_interval(months => $1)", [KEPT.mailMonths])).rowCount ?? 0;
-  const suggestions = (await pool.query("delete from suggestions where at < now() - make_interval(years => $1)", [KEPT.suggestionYears])).rowCount ?? 0;
+/** Where the last sweep's outcome is kept (settings), for the status page (ops/status.ts retentionCheck). */
+export const RETENTION_LAST = "retention_last";
+export type RetentionRun = { at: string; errors: { part: string; error: string }[] };
+
+/**
+ * What is past its period, gone: the e-mails Sila wrote, the suggestions, the years' keys, and ended files. Each part
+ * runs on its own, so one that fails leaves the others done, and the run is recorded with what failed: a sweep failing
+ * in silence would keep everything for ever (audit SC-02).
+ */
+export async function sweepRetention(pool: Pool, now = new Date()): Promise<{ mails: number; suggestions: number; keys: string[]; files: string[]; errors: RetentionRun["errors"] }> {
+  const errors: RetentionRun["errors"] = [];
+  const part = async <T>(name: string, f: () => Promise<T>, none: T): Promise<T> => { try { return await f(); } catch (e) { errors.push({ part: name, error: (e as Error).message }); return none; } };
+  const mails = await part("mails", async () => (await pool.query("delete from mails where at < now() - make_interval(months => $1)", [KEPT.mailMonths])).rowCount ?? 0, 0);
+  const suggestions = await part("suggestions", async () => (await pool.query("delete from suggestions where at < now() - make_interval(years => $1)", [KEPT.suggestionYears])).rowCount ?? 0, 0);
   // personal data in the command log and signatures: each year's key destroyed once it is past its five years
-  const keys = await destroyOldKeys(pool);
+  const keys = await part("keys", () => destroyOldKeys(pool, now), [] as string[]);
   // trade records: ten years after the file closes
-  const files = await endFiles(pool);
-  return { mails, suggestions, keys, files };
+  const files = await part("files", () => endFiles(pool, now), [] as string[]);
+  const run: RetentionRun = { at: now.toISOString(), errors };
+  await pool.query("insert into settings (key, value, updated_at) values ($1, $2, now()) on conflict (key) do update set value = excluded.value, updated_at = now()", [RETENTION_LAST, run]);
+  return { mails, suggestions, keys, files, errors };
 }
 
 /**

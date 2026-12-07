@@ -112,3 +112,45 @@ describe("trade records ten years after the file closes", () => {
     expect(await endFiles(pool)).toEqual([]);
   });
 });
+
+// A used signature made before the year keys, its address and browser in the clear: the guard refused emptying them, the
+// sweep threw there, and nothing after it ran, so no file ever ended (audit SC-02, its proof test moved here).
+describe("the retention sweep and used signatures made before the year keys", () => {
+  it("erases a six-year-old used signature's address and browser, and still ends an eleven-year-old file", async () => {
+    await pool.query(`insert into signatures (id, state, method, created_at, signed_at, used_at, org, title, fields, digest, nonce, ip, user_agent, command)
+      values ('00000000-0000-4000-8000-0000000000a1', 'used', 'idp', now() - interval '6 years', now() - interval '6 years', now() - interval '6 years', 'gulf', 'An invoice', '{}', $1, 'n', '203.0.113.7', 'Mozilla/5.0 (old)', 'x:y')`, ["e".repeat(64)]);
+    const old = (await pool.query<{ id: string }>("select id from shipments order by id limit 1")).rows[0].id;
+    await pool.query("update shipments set data = jsonb_set(data, '{cancelled}', jsonb_build_object('at', (now() - interval '11 years')::text, 'by', 'p-yousef', 'reason', jsonb_build_object('en', 'x', 'ar', 'x'))), updated_at = now() - interval '11 years' where id = $1", [old]);
+    const out = await sweepRetention(pool);
+    expect(out.errors).toEqual([]);
+    expect((await pool.query("select ip, user_agent from signatures where id = '00000000-0000-4000-8000-0000000000a1'")).rows[0]).toEqual({ ip: null, user_agent: null });
+    expect((await pool.query("select 1 from shipments where id = $1", [old])).rowCount).toBe(0);
+  });
+
+  it("still refuses any other change to a used signature, or putting an address back", async () => {
+    const refused = (sql: string) => pool.query(sql).then(() => "changed", (e: Error) => e.message);
+    await pool.query(`insert into signatures (id, state, method, created_at, signed_at, used_at, org, title, fields, digest, nonce, ip, user_agent, command)
+      values ('00000000-0000-4000-8000-0000000000a2', 'used', 'idp', now(), now(), now(), 'gulf', 'An invoice', '{}', $1, 'n', null, null, 'x:z')`, ["f".repeat(64)]);
+    const id = "'00000000-0000-4000-8000-0000000000a2'";
+    expect(await refused(`update signatures set ip = '198.51.100.1' where id = ${id}`)).toMatch(/does not change/);
+    expect(await refused(`update signatures set command = 'other' where id = ${id}`)).toMatch(/does not change/);
+    expect(await refused(`update signatures set evidence = '{}'::jsonb where id = ${id}`)).toMatch(/does not change/);
+  });
+
+  it("records each run, and a part that fails leaves the others done and shows red on the status page", async () => {
+    const { retentionCheck } = await import("../src/ops/status");
+    await pool.query("alter table suggestions rename to suggestions_away");
+    try {
+      const out = await sweepRetention(pool);
+      expect(out.errors.map((e) => e.part)).toEqual(["suggestions"]);
+    } finally { await pool.query("alter table suggestions_away rename to suggestions"); }
+    const run = (await pool.query("select value from settings where key = 'retention_last'")).rows[0].value;
+    expect(retentionCheck(run).ok).toBe(false);
+    await sweepRetention(pool);
+    const again = (await pool.query("select value from settings where key = 'retention_last'")).rows[0].value;
+    expect(retentionCheck(again).ok).toBe(true);
+    // (not run for two days while Sila has been up that long: red)
+    expect(retentionCheck({ at: new Date(Date.now() - 3 * 86_400_000).toISOString(), errors: [] }).ok).toBe(false);
+    expect(retentionCheck(undefined, Date.now(), 60).ok).toBe(true);
+  });
+});

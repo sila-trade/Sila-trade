@@ -343,7 +343,9 @@ if (config.ROLE !== "web") {
   const tick = setInterval(() => { if (awake()) { void work(); void transfers(); void reads(); } }, 5_000);
   const sweep = setInterval(() => {
     if (!awake()) return;
-    for (const f of [sweepSessions, sweepRateLimits, sweepMail, sweepSignatures, sweepBlobs, sweepRetention]) void f(pool).catch(() => {});
+    // (a sweep that fails says so in the log; the retention sweep's parts are also on the status page: audit SC-02)
+    for (const f of [sweepSessions, sweepRateLimits, sweepMail, sweepSignatures, sweepBlobs]) void f(pool).catch((e) => log.error({ err: (e as Error).message, sweep: f.name }, "a sweep failed"));
+    void sweepRetention(pool).then((r) => { if (r.errors.length) log.error({ errors: r.errors }, "the retention sweep failed in part"); }).catch((e) => log.error({ err: (e as Error).message }, "the retention sweep failed"));
   }, 3_600_000);
   // resting, the day's jobs still run: a short window every six hours, each job once as it opens
   const windows = config.IDLE_AFTER_MINUTES ? setInterval(() => {
