@@ -27,8 +27,9 @@ function Inner() {
   if (!s) return waiting ? null : <Card><Empty icon="queue" title={say(BROKER_FILE_UI.fileNotFound)} sub={say(BROKER_FILE_UI.itMayBelongToAnother)} action={<Link href="/broker/" className={btn.secondary}>{say(BROKER_FILE_UI.backToTheDesk)}</Link>} /></Card>;
   const k = stage(s);
   return <FileView s={s} me={me} back={{ href: "/broker/", label: say(BROKER_FILE_UI.clientFiles) }}
-    // until it is declared the next step leads to the sheet; after, the sheet stays a tap away
-    actions={k === "declared" && <Link href={`/broker/declaration/?id=${s.id}`} className={btn.primary}><FileSignature className="size-4" />{say(BROKER_FILE_UI.declarationSheet)}</Link>} />;
+    // until it is declared the next step leads to the sheet; after, the sheet stays a tap away, outlined: the lead holds
+    // the screen's one filled act (audit SCR-009)
+    actions={k === "declared" && <Link href={`/broker/declaration/?id=${s.id}`} className={btn.secondary}><FileSignature className="size-4" />{say(BROKER_FILE_UI.declarationSheet)}</Link>} />;
 }
 
 export default function Page() {

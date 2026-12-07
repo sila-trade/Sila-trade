@@ -225,6 +225,8 @@ jobs:
       - run: node ../server/scripts/check-facts.mjs
       - run: node ../server/scripts/check-runplan.mjs
       - run: node ../server/scripts/check-values.mjs
+      # (a colour class names a shade the theme defines: audit SCR-001)
+      - run: node ../server/scripts/check-colours.mjs
       - run: npx eslint --quiet src
       - run: npm run build
         env:

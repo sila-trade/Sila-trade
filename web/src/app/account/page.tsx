@@ -13,7 +13,7 @@ import { Done, Problem, problemText, useSay, useTx } from "@/components/live/aut
 import { useT } from "@/components/i18n-provider";
 import { Logo } from "@/components/logo";
 import { LangToggle } from "@/components/lang-toggle";
-import { Badge, btn, Card, cx, field, Select } from "@/components/ui";
+import { Badge, btn, Card, cx, field, Select, useConfirm } from "@/components/ui";
 import { DeleteAccountCard } from "@/components/sila/close-account";
 import { deviceZoneWords, emailLinkSentWords, emailUntilWords, removePasskeyWords, revokeKeyWords, tooManyKeysWords } from "@/lib/sila/account-words";
 import { type AccountCredentials as Credentials, type AccountKey as ApiKey, type AccountPage, accountPage, apiKeysCard, KEY_ACCESS } from "@/lib/sila/account-page";
@@ -181,6 +181,8 @@ function ApiKeysCard({ orgName }: { orgName: string }) {
   const [fresh, setFresh] = useState<(ApiKey & { key: string }) | null>(null);
   const [copied, setCopied] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
+  // (revoking a key stops whatever uses it at once: confirmed first, audit R5.1)
+  const [confirming, confirm] = useConfirm();
   // back from signing in again: a token to take the key with, or why there is none
   const [back] = useState(() => (typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("apikey")));
   const taken = useRef(false);
@@ -244,7 +246,7 @@ function ApiKeysCard({ orgName }: { orgName: string }) {
                   {say(k.access)}{k.org ? ` · ${L(k.org)}` : ""} · {say(k.dates)}
                 </span>
               </span>
-              <button type="button" onClick={() => void revoke(k.data.id)} className="rounded-lg p-1.5 text-muted hover:bg-surface-2 hover:text-bad" aria-label={say(revokeKeyWords(k.data.name))} title={say(A_ACCOUNT_UI.revoke)}><Trash2 className="size-4" /></button>
+              <button type="button" onClick={() => confirm({ title: say(revokeKeyWords(k.data.name)), body: say(A_ACCOUNT_UI.revokeKeyEffect), confirm: say(A_ACCOUNT_UI.revoke), danger: true, run: () => void revoke(k.data.id) })} className="rounded-lg p-1.5 text-muted hover:bg-surface-2 hover:text-bad" aria-label={say(revokeKeyWords(k.data.name))} title={say(A_ACCOUNT_UI.revoke)}><Trash2 className="size-4" /></button>
             </li>
           ))}
         </ul>
@@ -294,6 +296,7 @@ function ApiKeysCard({ orgName }: { orgName: string }) {
           <div>POST {origin}/api/blobs</div>
         </div>
       </details>
+      {confirming}
     </Card>
   );
 }

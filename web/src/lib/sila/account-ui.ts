@@ -26,6 +26,7 @@ export const A_ACCOUNT_UI = {
   oneYear: b("One year", "سنة واحدة"),
   open: b("Open", "افتحوا"),
   revoke: b("Revoke", "إلغاء"),
+  revokeKeyEffect: b("Anything that uses this key stops working at once. A new key can be made at any time.", "يتوقف كل ما يستخدم هذا المفتاح عن العمل فوراً. ويمكن إنشاء مفتاح جديد في أي وقت."),
   saved: b("Saved", "تم الحفظ"),
   sendIt: b("Send it", "أرسلوه"),
   sendTheLink: b("Send the link", "أرسلوا الرابط"),

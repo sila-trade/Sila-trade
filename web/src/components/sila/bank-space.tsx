@@ -15,7 +15,7 @@ import { bankEmailDomain, banksHere, kwBank, TEST_BANK } from "@/lib/sila/banks"
 import type { Shipment } from "@/lib/sila/types";
 import {   currentDocs, released } from "@/lib/sila/view";
 import { useT } from "../i18n-provider";
-import { btn, Card, CardHeader, cx, field, label, Modal, Select } from "../ui";
+import { btn, Card, CardHeader, cx, field, label, Modal, Select, useConfirm } from "../ui";
 import { useSay } from "./bits";
 import { anotherBankWords, bankReleaseWords,   nameBankWords, recordGuaranteeWords, returnGuaranteeWords } from "@/lib/sila/bank-words";
 import { clock } from "@/lib/sila/env";
@@ -44,6 +44,8 @@ export function BankSpaceCard({ s, me, card }: { s: Shipment; me: Me; card?: unk
   const [sharing, setSharing] = useState<string | null>(null);
   const [naming, setNaming] = useState(false);
   const [asking, setAsking] = useState(false);
+  // (closing a bank's space ends what it sees of the file: confirmed first, audit R5.1)
+  const [confirming, ask] = useConfirm();
   const st = me.st;
   // whether it shows, each bank's row and what it offers: the rules core decides (bank-card.ts importerBanksCard)
   const m = (card as ReturnType<typeof importerBanksCard> | undefined) ?? importerBanksCard(st, s, me.org.id, me.actor);
@@ -71,7 +73,7 @@ export function BankSpaceCard({ s, me, card }: { s: Shipment; me: Me; card?: unk
                   {sendMore && <button onClick={() => setSharing(bank)} className="font-medium text-accent-text">{say(BANK_SPACE_UI.sendMore)}</button>}
                   {last && <Link href={`/request/?t=${last.token}`} className="inline-flex items-center gap-1 font-medium text-accent-text">{say(BANK_SPACE_UI.seeWhatTheBankSees)}<ArrowUpRight className="size-3.5 rtl:-scale-x-100" /></Link>}
                   {another && <button onClick={() => setAsking(true)} className="font-medium text-accent-text">{say(anotherBankWords(st, s).title)}</button>}
-                  {close && <button onClick={() => closeBankSpace(me.actor, s.id, bank)} className="font-medium text-muted hover:text-fg">{say(BANK_SPACE_UI.closeTheSpace)}</button>}
+                  {close && <button onClick={() => ask({ title: say(BANK_SPACE_UI.closeTheSpace), body: say(BANK_SPACE_UI.closeTheSpaceEffect), confirm: say(BANK_SPACE_UI.closeTheSpace), danger: true, run: () => closeBankSpace(me.actor, s.id, bank) })} className="font-medium text-bad underline underline-offset-2">{say(BANK_SPACE_UI.closeTheSpace)}</button>}
                 </div>
                 {/* the bank's link, sent however the bank already talks (one that hasn't joined the file hears of it only so) */}
                 {notOnSila && <div className="text-muted">{say(BANK_SPACE_UI.itIsnTOnSila)}</div>}
@@ -88,6 +90,7 @@ export function BankSpaceCard({ s, me, card }: { s: Shipment; me: Me; card?: unk
       {sharing !== null && <ShareWithBank s={s} me={me} bank={sharing} onClose={() => setSharing(null)} />}
       <NameBank s={s} me={me} open={naming} onClose={() => setNaming(false)} />
       {asking && <AnotherBank s={s} me={me} onClose={() => setAsking(false)} />}
+      {confirming}
     </Card>
   );
 }

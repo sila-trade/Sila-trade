@@ -119,7 +119,7 @@ export function AutofillForm({ a, type, value, onChange, s, st, parties, title, 
     <div>
       <div className="mb-1 flex flex-wrap items-center gap-x-3 gap-y-2">
         <span className="text-[13px] font-semibold">{title ?? say(T_AUTOFILL_UI.theDocumentSDetailsAs)}</span>
-        {a.view && <button type="button" onClick={() => a.setShowDoc(!a.showDoc)} className="inline-flex items-center gap-1 text-[12px] font-medium text-sea-700 hover:underline">
+        {a.view && <button type="button" onClick={() => a.setShowDoc(!a.showDoc)} className="inline-flex items-center gap-1 text-[12px] font-medium text-accent-text hover:underline">
           <FileText className="size-3.5" />{a.showDoc ? say(T_AUTOFILL_UI.hideTheDocument) : say(T_AUTOFILL_UI.showTheDocument)}</button>}
         {a.fill !== "done" && <button type="button" onClick={() => a.run(value, named, onChange, voyagePlaces(type, s)?.from, s?.checklist.find((i) => CARRIAGE.includes(i.type))?.type, s?.exporter, voyagePlaces(type, s)?.air ?? (DOC_GROUPS.air as DocType[]).includes(type))} disabled={a.fill === "reading"} className={cx(btn.secondary, "ms-auto")}>
           {a.fill === "reading" ? <LoaderCircle className="size-4 animate-spin" /> : <ScanText className="size-4" />}

@@ -243,7 +243,8 @@ export function PartiesCard({ s, me, card: model }: { s: Shipment; me: Me; card?
   return (
     <Card>
       <CardHeader title={say(FILE_UI.parties)} count={waiting || undefined} sub={say(card.sub) || undefined}
-        action={targets.length > 0 && <button onClick={() => setSending(true)} className={cx(waiting ? btn.primary : btn.secondary, "shrink-0 px-2.5 py-1.5 text-[12.5px]")}><Share2 className="size-4" />{say(FILE_UI.sendDocuments)}</button>} />
+        // (outlined: the lead holds the screen's one filled act, the count says someone waits; audit SCR-009)
+        action={targets.length > 0 && <button onClick={() => setSending(true)} className={cx(btn.secondary, "shrink-0 px-2.5 py-1.5 text-[12.5px]")}><Share2 className="size-4" />{say(FILE_UI.sendDocuments)}</button>} />
       <ul className="divide-y divide-line text-[12.5px]">
         {card.rows.map((row) => {
           const { org: o, request: r, keys } = row.data, org = st.orgs[o];

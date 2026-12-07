@@ -125,6 +125,7 @@ export const BANK_SPACE_UI = {
   askTheBankToUpload: b("Ask the bank to upload", "اطلبوا من البنك رفع"),
   bank: b("Bank", "البنك"),
   closeTheSpace: b("Close the space", "أغلقوا المساحة"),
+  closeTheSpaceEffect: b("What you shared is no longer the bank's to see, and what you asked it for and hasn't come is yours again.", "لا يعود ما شاركتموه متاحاً للبنك، ويعود إليكم ما طلبتموه منه ولم يصل."),
   country: b("Country", "البلد"),
   fromTheFile: b("From the file", "من الملف"),
   issuedOn: b("Issued on", "تاريخ الإصدار"),
