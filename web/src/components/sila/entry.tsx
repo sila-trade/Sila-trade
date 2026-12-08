@@ -82,8 +82,9 @@ function Check({ k, noted }: { k: string; noted?: true }) {
   const missing = useContext(Missing), doubt = useContext(Doubt), law = useContext(Law);
   return <>
     <span hidden data-field={k} />
-    {missing.includes(k) ? !noted && <RequiredNote why={law.find((f) => f.key === k)?.why} />
-      : doubt.includes(k) && <p data-doubt={k} className="mt-1 text-[12px] text-warn">{say(ENTRY_UI.readWithLowConfidenceCheck)}</p>}
+    {/* (a box Sila left empty because it wasn't sure says so, required or not: the sender fills it from the document) */}
+    {doubt.includes(k) ? <p data-doubt={k} className="mt-1 text-[12px] text-warn">{say(ENTRY_UI.readWithLowConfidenceCheck)}</p>
+      : missing.includes(k) && !noted && <RequiredNote why={law.find((f) => f.key === k)?.why} />}
   </>;
 }
 
@@ -97,7 +98,7 @@ export function EntryFields({ type, value, onChange, s, st, doubt = [], filled =
 function Fields({ type, value, onChange, s, st, doubt, filled, by, part }: { type: DocType; value: Entered; onChange: (e: Entered) => void; s?: Shipment; st: Pick<State, "orgs" | "docs">; doubt: string[]; filled: string[]; by?: string; part?: number }) {
   const tx = useTx(), say = useSay();
   const law = useContext(Law), missing = useContext(Missing);
-  const d = (k: string) => (missing.includes(k) ? required : doubt.includes(k) ? doubtful : filled.includes(k) && autofilled);
+  const d = (k: string) => (doubt.includes(k) ? doubtful : missing.includes(k) ? required : filled.includes(k) && autofilled);
   const set = (p: Partial<Entered>) => onChange({ ...value, ...p });
   // how a transport document carries the goods: the file's mode, else the document's own kind
   const carriedBy: Mode = s?.mode ?? (SEA.includes(type) ? "sea" : AIR.includes(type) ? "air" : "land");
@@ -241,7 +242,7 @@ function Fields({ type, value, onChange, s, st, doubt, filled, by, part }: { typ
 function LinesEditor({ kind, type, lines, onChange, origin, currency, codes, fileCodes, foodGoods, boxes = 0 }: { kind: Kind; type: DocType; lines: Line[]; onChange: (l: Line[]) => void; origin: string; currency: string; codes: string[]; fileCodes: string[]; foodGoods: boolean; boxes?: number }) {
   const tx = useTx(), say = useSay();
   const doubt = useContext(Doubt), filled = useContext(Filled), missing = useContext(Missing), law = useContext(Law);
-  const mark = (k: string) => (missing.includes(k) ? required : doubt.includes(k) ? doubtful : filled.includes(k) && autofilled);
+  const mark = (k: string) => (doubt.includes(k) ? doubtful : missing.includes(k) ? required : filled.includes(k) && autofilled);
   const { L, lang } = useT();
   // packages and weights are the packing list's: an invoice line shows them only where the invoice states them (read,
   // or added by its sender); a pro-forma, an offer made before anything is packed, never
