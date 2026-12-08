@@ -1,0 +1,69 @@
+# What is left, in order (8 December 2026)
+
+Test runs batch JJ (00b210df): the first audit's releases R0 to R6 and R8's first part, and the second audit's fixes but
+DT-05. This page is what remains, checked against every finding in `REGISTER.csv`, every owner decision
+(`OWNER-DECISIONS.md`, `OWNER-ANSWERS.md`), the second audit (`2/PLAN.md`) and the build plan (`research/23`).
+
+How it was found: 124 findings of the register (16 medium, 107 low, 1 unrated) were never placed in `ROADMAP.md`, never
+put to the owner and never fixed; the roadmap had taken the findings the lead verified (the criticals and highs) and
+those that became questions. They are placed below, area by area, with the roadmap's own leftovers. Each step lands as
+commits on the work branch with the tests its findings name; steps 1 to 6 go to Test as one release, on the owner's
+word.
+
+## Void (nothing to do)
+
+The verify page is removed (UI-05): CR10-003, CR10-010, WRD-010, WRD-011. RELEASES.md is current: W1-016.
+
+## Steps
+
+1. **The registry extract (S).** CR4-003: the registration number found only as a whole token of the extract, never as
+   digits run together from other figures. From the roadmap's R6, never done.
+2. **Rules and the law corpus (M).** The agencies: AGT-003, AGT-004, AGT-006 to AGT-010, AGT-019 to AGT-021, AGT-023,
+   AGT-024. The corpus: LKW-001, LKW-003, LKW-004, LKW-014, CR9-008 to CR9-011, W1-005, W1-006. Practice cited right:
+   INT-009, INT-011. The tariff and circulars as sources of record: PST-008, PST-009.
+3. **Flow and commands (M).** Dates and days: CR1-005, CR5-003, CR7-001. Who may act: CR8-003, CR8-004, CR8-006,
+   CR10-007, CR12-011, HLD-003, HLD-004, RUN-001. Banks: CR5-006, CR5-008. Parties and files: CR7-002, RUN-004,
+   RUN-006, RUN-011, SCN-003, SCN-006, SCN-007, SCN-009. The commands no screen sends and the checks' own rules: ACT-006,
+   CR1-002, W1-008.
+4. **Documents and reading (M).** DOC-007 to DOC-012, DOC-014, DOC-016, CR4-004, CR2-004, CR11-012.
+5. **Screens and words (M).** Text outside the catalogue: CR3-002 with CR10-012 (from the roadmap's R5, never done).
+   Failures said and pages that wait: CR3-009, CR3-013 to CR3-019, CR1-006, CR7-007, CR7-009 to CR7-011, CR10-009,
+   CR10-011, SCR-008, SCR-011, SCR-014, SCR-018, W1-013, W1-014. In-product wording: WRD-015, WRD-017 to WRD-022,
+   WRD-024, WRD-025, WRD-035.
+6. **The server under strain (S).** CR11-009 to CR11-011, CR11-013 to CR11-015, CR4-008, CR4-010, SEC-A021; the
+   coverage gaps G6 to G9 (PST-013, W1-018); PST-015.
+7. **Payments (M), R7.** The payment adapter on Tap's sandbox: KD 25 per file charged once at set-up, the first 3 free,
+   no refund; a company balance with top-ups and a one-off KNET or card payment; receipts and the importer's statement.
+   Live once the company has Tap's merchant account.
+8. **Hosted security settings (S), R6's settings.** On Test first, then on Production on the owner's word each time:
+   the app's own database login that can only add to the audit (SEC-A005), its own files key (SEC-A006), virus scanning
+   (SEC-A007, OD-28), backups kept apart from the provider with a restore drill (SEC-A009). The mail records SPF, DKIM
+   and DMARC for `sila-trading.com` (SEC-A020) at Wix, on the owner's word.
+9. **The Central Bank's rate (M), DT-05.** The Bank's own table read where the host reaches it; where it doesn't, the
+   mirror kept and the sheet naming the mirror, not the Bank.
+10. **Every function proved as its party (L), FUN-016.** A live-suite step for each of the 91 functions no suite runs
+    yet, by party, in the release run.
+11. **The agencies (L), R8's rest.** The next desks in the owner's order of 29 November; on for a real agency only with
+    its written agreement to a pilot.
+
+## For the owner
+
+1. The site and legal pages say what Sila doesn't do: every record anchored to a public blockchain, every document
+   "verified at its source", staff and officers signing in with a second factor, a price list (WRD-002, WRD-003,
+   WRD-037, WRD-026). The answer on OD-43 and OD-44 was "the site is set at launch"; these are untrue statements, so
+   the proposal is to correct these four now.
+2. Scope: which trade documents Sila has no type for are in the first product (DOC-013); switch and split bills
+   (DOC-015); the functions the audit found missing: records across files, the customs data channel and its pilot, the
+   agent's cargo list, customs' assignment and lanes, an API for banks and other systems, a public look-up before an
+   account, the warehouse release (FUN-006 to FUN-008, FUN-013 to FUN-015).
+3. Words in the terms: what the importer's sending of documents is called (WRD-006); the lists screened, Kuwait's own
+   included (WRD-032).
+4. For a broker: a GCC producer's marked invoice standing for the certificate of origin (LKW-005, the 2001 Agreement
+   held as reference now); which body issues the authorised-signatory record (WRD-023).
+
+## Outside the code (launch gates)
+
+The company incorporated, with a Kuwaiti bank account and Tap's merchant account; the terms, the privacy notice, the
+data processing agreement and the eBL Rulebook with counsel (WRD-001, WRD-027, OD-36 to OD-39); hosting moved to Kuwait
+with a restore drill there (SEC-A011, OD-35); a penetration test by an outside firm; the site, the decks and the film
+set to the product at launch (OD-43 to OD-45). Production runs batch W until the owner ships a later one.
