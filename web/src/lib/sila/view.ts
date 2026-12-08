@@ -7,7 +7,7 @@ import { agentRoleOf, askedOnly, askerOfDoc, askersOf, askOfDoc, CHECK, creditOn
 import { answersFor, CUSTOMS, govNeeds, govSkips, isGov } from "./gov";
 import { valuationUses } from "./value";
 import { clock, deskOn, deskPreview } from "./env";
-import { actsOnce, actsSeenBy, MONEY_STAGES, stepsNow } from "./workflow/acts";
+import { actsKept, actsNow, actsOnce, actsSeenBy, actsWith, MONEY_STAGES, stepsNow } from "./workflow/acts";
 import { sellerCarries } from "./incoterms";
 import { advancePending, bankSetDefault, creditConfirmed, creditOf, creditPending, docsWithBank, notForBank, proformaPending } from "./bank";
 import { goodsName, tariffLines } from "./tariff";
@@ -339,13 +339,16 @@ const onFile = (st: St, s: Shipment, o: string) =>
 
 export function toRelease(st: St, s: Shipment): { doc: string; to: string[] }[] {
   const out: { doc: string; to: string[] }[] = [];
+  // (the file's agencies worked out once for all its documents: audit SC-03)
+  let agencies: string[] | undefined;
   for (const id of currentDocs(st, s)) {
     const d = st.docs[id];
     if (d.type === "LC" || toBankOnly(st, s, id)) continue;
+    agencies ??= fileAgencies(st, s);
     // (a party that had the earlier version gets the new one while it still has a part on the file: not an agency the
     // goods left the scope of, nor a forwarder or agent replaced)
     const had = hadEarlier(st, s, id).filter((o) => onFile(st, s, o));
-    const to = [...new Set([...usersOf(st, s, d.type, id), ...had])].filter((o) => o !== s.importer && !seesDoc(st, s, o, id) && !getsLater(st, s, o));
+    const to = [...new Set([...usersOf(st, s, d.type, id, agencies), ...had])].filter((o) => o !== s.importer && !seesDoc(st, s, o, id) && !getsLater(st, s, o));
     if (to.length) out.push({ doc: id, to });
   }
   return out;
@@ -399,7 +402,25 @@ export function viewFor(st: State, org: string): State {
   // what the regulation watcher found is Sila's to review (ADR 0016)
   // (one moment for the whole view, and each file's acts worked out once in it: audit SC-03)
   const now = clock();
-  return actsOnce(() => ({ ...withActs(st, releasedTo(withoutRefusals(ownWorkers(st.regChanges || st.regulation ? { ...st, regChanges: undefined, regulation: undefined } : st, org), org), org, now), org, now), viewedFor: org }));
+  return actsOnce(() => viewMade(viewBase(st, org), org, now));
+}
+/** What the view is made from: the state without the watcher's findings, other companies' workers and refusals. */
+const viewBase = (st: State, org: string) => withoutRefusals(ownWorkers(st.regChanges || st.regulation ? { ...st, regChanges: undefined, regulation: undefined } : st, org), org);
+const viewMade = (base: State, org: string, now: number): State => ({ ...withActs(base, releasedTo(base, org, now), org, now), viewedFor: org });
+
+/**
+ * viewFor as the server makes it: each file's acts worked out first, `every` files at a time, `pause` letting the
+ * server's one thread go between them (other parties' requests wait for a part, never for the whole desk); then the
+ * view, with the acts kept (audit SC-03). The same view as viewFor's.
+ */
+export async function viewForPaced(st: State, org: string, pause: () => Promise<void>, every = 100): Promise<State> {
+  if (!org || st.orgs[org]?.kind === "operator" || st.viewedFor === org) return viewFor(st, org);
+  const now = clock(), base = viewBase(st, org), kept = actsKept();
+  for (let i = 0; i < base.shipments.length; i++) {
+    actsWith(kept, () => actsNow(base, base.shipments[i], now));
+    if (i % every === every - 1) await pause();
+  }
+  return actsWith(kept, () => viewMade(base, org, now));
 }
 
 /**

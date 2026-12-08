@@ -78,8 +78,19 @@ export function fmtTime(iso: string, lang: Lang) {
   return named(dateFormat(loc(lang), { hour: "2-digit", minute: "2-digit", timeZone: viewTimeZone() }).format(new Date(iso)), lang);
 }
 
+// (each instant's offset worked out once: Intl's formatToParts is slow, and a desk's view asks it for the same days
+// again and again, audit SC-03)
+const offsets = new Map<string, string>();
 /** The home time zone's offset from UTC at a moment, as an ISO offset ("+03:00"), from HOME.timeZone. */
 export function homeOffset(t: string | number = Date.now()) {
+  const k = `${HOME.timeZone}\u0000${typeof t}\u0000${t}`, hit = offsets.get(k);
+  if (hit !== undefined) return hit;
+  const v = offsetAt(t);
+  if (offsets.size >= 5000) offsets.clear();
+  offsets.set(k, v);
+  return v;
+}
+function offsetAt(t: string | number) {
   const zone = dateFormat("en-US", { timeZone: HOME.timeZone, timeZoneName: "longOffset" }).formatToParts(new Date(t)).find((p) => p.type === "timeZoneName")?.value ?? "";
   const m = zone.match(/GMT([+-]\d{2}):?(\d{2})?/);
   return m ? `${m[1]}:${m[2] ?? "00"}` : "Z";

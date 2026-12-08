@@ -2,7 +2,7 @@ import type { Pool } from "pg";
 import { onImporterSide } from "@core/policy";
 import { plainAccount, usListsOnly, verifiedAccounts } from "@core/kyb";
 import { askedOnly, askersOf, inReleaseOrder, nameGoods, nameItems, partiesOf, strangersOn } from "@core/engine";
-import { askedBrief, seesDoc, seesGovSide, viewFor } from "@core/view";
+import { askedBrief, seesDoc, seesGovSide, viewForPaced } from "@core/view";
 import { carries, lookupKey, registered } from "@core/lookup";
 import { paperNumberSql } from "@core/paper-number";
 import { VERSION } from "@core/seed";
@@ -367,7 +367,9 @@ async function project(q: Q, v: Viewer, reach: Reach = {}): Promise<State> {
   // a document set is its maker's and the importer's side's, and the bank's it was presented to; the view is made from
   // them all first, since it tells a party that doesn't see them where the documents stand (view.ts bankDocs: the agent
   // read them "with the bank until the importer pays" after the bank released them, R22b)
-  const seen = viewFor(st, v.org);
+  // (made a part at a time, the server's thread let go between parts: a large desk never holds every other request up,
+  // audit SC-03)
+  const seen = await viewForPaced(st, v.org, () => new Promise((ok) => setImmediate(ok)));
   seen.bankSets = (seen.bankSets ?? []).filter((x) => { const s = byId.get(x.shipment); return admin || x.org === v.org || x.to === v.org || x.via === v.org || (s && onImporterSide(s, v.org)); });
   // (Sila's rules and the posts change for everyone, and a screen then reads everything again: a change's files go
   // without them, refresh.ts)
