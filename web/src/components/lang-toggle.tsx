@@ -44,7 +44,7 @@ export function LangToggle({ className, wrap, site = false, up = false, align = 
         <Languages className="size-4 shrink-0" strokeWidth={1.75} aria-hidden />
         <span lang={cur.id} className="sm:hidden">{cur.short}</span>
         <span lang={cur.id} className="max-sm:hidden">{cur.name}</span>
-        <ChevronDown className={cx("size-3.5 shrink-0 opacity-60 transition", open && "rotate-180")} aria-hidden />
+        <ChevronDown className={cx("size-3.5 shrink-0 opacity-60 transition max-sm:hidden", open && "rotate-180")} aria-hidden />
       </button>
       {open && (
         <ul role="listbox" aria-label={cur.label}

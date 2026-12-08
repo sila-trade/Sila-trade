@@ -3620,9 +3620,12 @@
    "en": "Air waybill sent back to {name} · {file}",
    "ar": "إعادة وثيقة الشحن الجوي إلى {name} للتصحيح · {file}",
    "to": [
-    "importer"
+    "importer",
+    "broker"
    ],
-   "mail": []
+   "mail": [
+    "update"
+   ]
   },
   {
    "en": "Air waybill submitted · {file}",
@@ -3843,9 +3846,12 @@
    "en": "Arab certificate of origin (GAFTA) sent back to {name} · {file}",
    "ar": "إعادة شهادة المنشأ العربية (منطقة التجارة الحرة العربية) إلى {name} للتصحيح · {file}",
    "to": [
-    "importer"
+    "importer",
+    "broker"
    ],
-   "mail": []
+   "mail": [
+    "update"
+   ]
   },
   {
    "en": "Arab certificate of origin (GAFTA) submitted · {file}",
@@ -3873,9 +3879,12 @@
    "en": "B/L sent back to {name} · {file}",
    "ar": "إعادة سند الشحن إلى {name} للتصحيح · {file}",
    "to": [
-    "importer"
+    "importer",
+    "broker"
    ],
-   "mail": []
+   "mail": [
+    "update"
+   ]
   },
   {
    "en": "B/L: an amended copy is asked · {file}",
@@ -4063,9 +4072,12 @@
    "en": "Certificate of analysis sent back to {name} · {file}",
    "ar": "إعادة شهادة التحليل إلى {name} للتصحيح · {file}",
    "to": [
-    "importer"
+    "importer",
+    "broker"
    ],
-   "mail": []
+   "mail": [
+    "update"
+   ]
   },
   {
    "en": "Certificate of analysis submitted · {file}",
@@ -4103,9 +4115,12 @@
    "en": "Certificate of origin sent back to {name} · {file}",
    "ar": "إعادة شهادة المنشأ إلى {name} للتصحيح · {file}",
    "to": [
-    "importer"
+    "importer",
+    "broker"
    ],
-   "mail": []
+   "mail": [
+    "update"
+   ]
   },
   {
    "en": "Certificate of origin submitted · {file}",
@@ -4270,9 +4285,12 @@
    "en": "Delivery order sent back to {name} · {file}",
    "ar": "إعادة إذن التسليم إلى {name} للتصحيح · {file}",
    "to": [
-    "importer"
+    "importer",
+    "broker"
    ],
-   "mail": []
+   "mail": [
+    "update"
+   ]
   },
   {
    "en": "Delivery order submitted · {file}",
@@ -4564,9 +4582,12 @@
    "en": "First entry declaration sent back to {name} · {file}",
    "ar": "إعادة بيان منفذ الدخول الأول إلى {name} للتصحيح · {file}",
    "to": [
-    "importer"
+    "importer",
+    "broker"
    ],
-   "mail": []
+   "mail": [
+    "update"
+   ]
   },
   {
    "en": "Forwarder: {name} sends the transport document · {file}",
@@ -4612,9 +4633,12 @@
    "en": "Freight invoice sent back to {name} · {file}",
    "ar": "إعادة فاتورة الشحن إلى {name} للتصحيح · {file}",
    "to": [
-    "importer"
+    "importer",
+    "broker"
    ],
-   "mail": []
+   "mail": [
+    "update"
+   ]
   },
   {
    "en": "Freight invoice submitted · {file}",
@@ -4662,9 +4686,12 @@
    "en": "GCC certificate of origin sent back to {name} · {file}",
    "ar": "إعادة شهادة المنشأ الخليجية إلى {name} للتصحيح · {file}",
    "to": [
-    "importer"
+    "importer",
+    "broker"
    ],
-   "mail": []
+   "mail": [
+    "update"
+   ]
   },
   {
    "en": "GCC certificate of origin submitted · {file}",
@@ -4720,9 +4747,12 @@
    "en": "Halal certificate sent back to {name} · {file}",
    "ar": "إعادة شهادة الحلال إلى {name} للتصحيح · {file}",
    "to": [
-    "importer"
+    "importer",
+    "broker"
    ],
-   "mail": []
+   "mail": [
+    "update"
+   ]
   },
   {
    "en": "Halal certificate submitted · {file}",
@@ -4760,9 +4790,12 @@
    "en": "Health certificate sent back to {name} · {file}",
    "ar": "إعادة الشهادة الصحية إلى {name} للتصحيح · {file}",
    "to": [
-    "importer"
+    "importer",
+    "broker"
    ],
-   "mail": []
+   "mail": [
+    "update"
+   ]
   },
   {
    "en": "Health certificate submitted · {file}",
@@ -4895,9 +4928,12 @@
    "en": "Invoice sent back to {name} · {file}",
    "ar": "إعادة الفاتورة إلى {name} للتصحيح · {file}",
    "to": [
-    "importer"
+    "importer",
+    "broker"
    ],
-   "mail": []
+   "mail": [
+    "update"
+   ]
   },
   {
    "en": "Kuwait Fire Force (KFF): Released · {file}",
@@ -5397,9 +5433,12 @@
    "en": "Packing list sent back to {name} · {file}",
    "ar": "إعادة قائمة التعبئة إلى {name} للتصحيح · {file}",
    "to": [
-    "importer"
+    "importer",
+    "broker"
    ],
-   "mail": []
+   "mail": [
+    "update"
+   ]
   },
   {
    "en": "Packing list submitted · {file}",
@@ -5487,9 +5526,12 @@
    "en": "Phytosanitary certificate sent back to {name} · {file}",
    "ar": "إعادة شهادة الصحة النباتية إلى {name} للتصحيح · {file}",
    "to": [
-    "importer"
+    "importer",
+    "broker"
    ],
-   "mail": []
+   "mail": [
+    "update"
+   ]
   },
   {
    "en": "Phytosanitary certificate submitted · {file}",
@@ -5619,9 +5661,12 @@
    "en": "Proforma invoice sent back to {name} · {file}",
    "ar": "إعادة الفاتورة المبدئية إلى {name} للتصحيح · {file}",
    "to": [
-    "importer"
+    "importer",
+    "broker"
    ],
-   "mail": []
+   "mail": [
+    "update"
+   ]
   },
   {
    "en": "Proforma invoice submitted · {file}",
@@ -5749,9 +5794,12 @@
    "en": "Road consignment note sent back to {name} · {file}",
    "ar": "إعادة سند النقل البري إلى {name} للتصحيح · {file}",
    "to": [
-    "importer"
+    "importer",
+    "broker"
    ],
-   "mail": []
+   "mail": [
+    "update"
+   ]
   },
   {
    "en": "Road consignment note: an amended copy is asked · {file}",
@@ -5798,9 +5846,12 @@
    "en": "Sea waybill sent back to {name} · {file}",
    "ar": "إعادة مستند الشحن البحري إلى {name} للتصحيح · {file}",
    "to": [
-    "importer"
+    "importer",
+    "broker"
    ],
-   "mail": []
+   "mail": [
+    "update"
+   ]
   },
   {
    "en": "Sea waybill submitted · {file}",
@@ -5886,9 +5937,12 @@
    "en": "Temperature records sent back to {name} · {file}",
    "ar": "إعادة سجلات الحرارة إلى {name} للتصحيح · {file}",
    "to": [
-    "importer"
+    "importer",
+    "broker"
    ],
-   "mail": []
+   "mail": [
+    "update"
+   ]
   },
   {
    "en": "Temperature records submitted · {file}",

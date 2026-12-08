@@ -25,7 +25,7 @@ import { brokerageAt } from "@/lib/sila/actions";
 import { appointBroker, appointBrokerByEmail, arrangeClearance, cancelShipment, chooseBroker, correctDetails, withdrawOrderChange, setCarriage, deleteShipment, inviteOrg, releaseDocuments, askImporter, requestItems, returnItem, returnOriginals, setDistribution, setShared, unreadFor, untouched, updateDates } from "@/lib/sila/store";
 import { SignDrawer } from "../sign-drawer";
 import { problemText } from "@/components/live/auth";
-import { paymentFixed, atCustoms, creditsToDraw, canReturnOriginals, canWithdrawOrderChange, canSetDistribution, canAmend as mayAmend, canReclassify, canClose, canDate as mayDate, canReplace, canShare as mayShare } from "@/lib/sila/policy";
+import { paymentFixed, termsFixed, atCustoms, creditsToDraw, canReturnOriginals, canWithdrawOrderChange, canSetDistribution, canAmend as mayAmend, canReclassify, canClose, canDate as mayDate, canReplace, canShare as mayShare } from "@/lib/sila/policy";
 import { throughBanks, MODES, type BlKind, type Doc, type DocType, type Mode, type Payment, type Shipment } from "@/lib/sila/types";
 import { LedgerTimeline } from "../ledger";
 import { OnChain } from "./on-chain";
@@ -685,7 +685,7 @@ function DetailsModal({ s, me, onClose, only }: { s: Shipment; me: Me; onClose: 
   const wayFixed = shipped(s) || billStage(s) === "issued" ? say(FILE_UI.theTransportDocumentIsIn)
     : s.payment === "lc" && creditOf(st, s) ? say(FILE_UI.theLetterOfCreditStates) : undefined;
   // (the payment, while a bank acts on it; the way, while the terms are for sea only: each fixed with its reason, as Sila holds it)
-  const payFixed = paymentFixed(st, s);
+  const payFixed = paymentFixed(st, s), termsFix = termsFixed(st, s);
   const leaves = s.origin.from ?? s.origin.country;
   const fromHere = (p: (typeof POSTS)[string]) => postTakes(p, leaves);
   const firstPost = (m: Mode) => Object.entries(POSTS).find(([, p]) => p.mode === m && fromHere(p))?.[0] ?? "";
@@ -743,9 +743,10 @@ function DetailsModal({ s, me, onClose, only }: { s: Shipment; me: Me; onClose: 
           : <GoodsPicker codes={f.codes} onChange={(codes) => setF({ ...f, codes })} label={say(FILE_UI.addGoods)} />}
         {!codesOnly && <>
         <div className="grid gap-4 sm:grid-cols-2">
-          {sel("cd-terms", say(FILE_UI.deliveryTerms), terms.rule, (v) => setTerms({ rule: v, place: null }), INCOTERMS.map((t) => ({ v: t, l: t })))}
-          <PlacePicker id="cd-place" country={placeIn} mode={s.mode} value={terms.place} onChange={(p) => setTerms({ ...terms, place: p })}
-            label={say(aw.place)} />
+          {sel("cd-terms", say(FILE_UI.deliveryTerms), terms.rule, (v) => setTerms({ rule: v, place: null }), INCOTERMS.map((t) => ({ v: t, l: t })), termsFix ? L(termsFix) : undefined)}
+          {/* (the place goes with the terms: fixed with them under an issued credit) */}
+          {!termsFix && <PlacePicker id="cd-place" country={placeIn} mode={s.mode} value={terms.place} onChange={(p) => setTerms({ ...terms, place: p })}
+            label={say(aw.place)} />}
           {sel("cd-payment", say(FILE_UI.payment), f.payment, (v) => setF({ ...f, payment: v as Payment }), [{ v: "", l: "—" }, ...PAYMENTS.map((p) => ({ v: p.k, l: L(p.name) }))], payFixed ? L(payFixed) : undefined)}
           {sel("cd-origin", say(FILE_UI.countryOfOrigin), origin, setOrigin, countriesBy(L).map(([k, v]) => ({ v: k, l: L(v) })))}
           {sel("cd-mode", say(FILE_UI.howTheGoodsTravel), way.mode, (v) => setWay({ mode: v as Mode, post: v === s.mode ? s.post : firstPost(v as Mode), bulk: false, multimodal: false }), MODES.map((m) => ({ v: m, l: L(MODE[m]) })), wayFixed)}

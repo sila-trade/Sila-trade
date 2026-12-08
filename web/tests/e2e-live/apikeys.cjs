@@ -68,7 +68,9 @@ const B = process.env.BASE || "http://localhost:8080", PW = "sila-dev-password-2
   await ar.screenshot({ path: path.join(OUT, "apikeys-4-ar-phone.png"), fullPage: true });
 
   // ---- revoked, it stops at once
-  await p.getByRole("button", { name: "Revoke Our ERP" }).click(); await p.waitForTimeout(1200);
+  // (it asks to confirm first: the first audit's R5)
+  await p.getByRole("button", { name: "Revoke Our ERP" }).click(); await p.waitForTimeout(500);
+  await p.getByRole("dialog").getByRole("button", { name: /^Revoke$/ }).click(); await p.waitForTimeout(1200);
   const after = await bearer(key, "GET", "/api/state");
   ok(after.status === 401, "revoked, the key stops at once");
   ok(!/Our ERP/.test(await p.locator("main").innerText()), "and leaves the list");

@@ -226,7 +226,8 @@ let t;
   // ================================================================ the importer ends the broker's mandate
   await imp.goto("about:blank"); await imp.goto(`${B}/trade/partners/`); await imp.waitForTimeout(1800);
   const end = imp.getByRole("button", { name: /^End$/ });
-  if (await end.count()) { await end.first().click(); await imp.waitForTimeout(1000); }
+  // (it asks to confirm, and ends it on that: no signature, the second audit's UI-01)
+  if (await end.count()) { await end.first().click(); await imp.waitForTimeout(600); await imp.getByRole("dialog").getByRole("button", { name: /^End the appointment$/ }).click(); await imp.waitForTimeout(1000); }
   else ok(false, `no mandate to end: ${(await main(imp)).split("\n").slice(0, 20).join(" / ")}`);
   const ended = await until(imp, (st) => st.mandates.some((m) => m.state === "ended"));
   ok(ended.mandates.some((m) => m.state === "ended"), "the importer ends the broker's mandate");

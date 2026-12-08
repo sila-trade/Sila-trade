@@ -255,7 +255,7 @@ let t;
   ok(/Routers/i.test(await main(officer)), "and the officer at Shuwaikh Port opens the airport's file too");
   await col.goto("about:blank"); await col.goto(`${B}/trade/shipment/?id=${fileId}`); await col.waitForTimeout(1800);
   await col.screenshot({ path: `${t.OUT}/air-2-done.png`, fullPage: true });
-  ok(/Mark the goods released once customs releases them/.test(await main(col)), "declared: its one step left is the importer marking the goods released");
+  ok(/Mark the goods released once customs releases them|Next for you: mark the goods released/.test(await main(col)), "declared: its one step left is the importer marking the goods released, once the broker files");
   // filed in the customs system with its number: Sila's part of the file ends there (docs/build/MVP-PLAN.md §1)
   await t.filed(brk, fileId, "TD-26-88214", imp);
 

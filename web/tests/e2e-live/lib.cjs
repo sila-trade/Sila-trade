@@ -165,6 +165,98 @@ async function signInImpl(p, user, pw, home) {
   await p.waitForURL(home, { timeout: 20000 }); await p.waitForTimeout(800);
 }
 
+
+/** the day `n` days from the run's start, as Kuwait reads it (yyyy-mm-dd) */
+const dayOf = (n) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kuwait" }).format(new Date(T0 + n * 864e5));
+/** every page fillOnSign looks after: another party's page reads what this one's link holds back */
+const signPages = [];
+/**
+ * What the form requires that Sila didn't read off the document, filled as its sender would from the paper in hand
+ * (the first audit's DCT-02 to DCT-05, DOC-005): the date printed on it, a bill shipped on board and made out to order,
+ * the transport document a delivery order releases the goods under (the file's own), the place the goods were loaded.
+ * A field already filled, or not on the form, is left as it is.
+ */
+async function fillNeededImpl(p) {
+  const empty = async (sel) => { const f = p.locator(sel).first(); return (await f.count()) && (await f.isVisible().catch(() => false)) && (await f.isEnabled().catch(() => false)) && !(await f.inputValue().catch(() => "x")) ? f : null; };
+  let f;
+  if ((f = await empty("#e-date"))) { await f.fill(dayOf(-1)); await f.blur(); }
+  if ((f = await empty("select#e-boarding"))) await f.selectOption("shipped");
+  if ((f = await empty("select#e-madeOut"))) await f.selectOption("to_order");
+  // (the file as the page reads it: through its link where it works from one, else its session)
+  let file;
+  const fileOf = async () => {
+    if (file !== undefined) return file;
+    const u = new URL(p.url()), tok = u.searchParams.get("t") ?? p.link, id = u.searchParams.get("id");
+    const st = await p.request.get(`${B}/api/state`, { headers: tok ? { "x-sila-link": tok } : {} }).then((r) => r.json()).then((j) => j.state).catch(() => null);
+    const s = st?.shipments?.find((x) => x.id === id) ?? (st?.shipments?.length === 1 ? st.shipments[0] : undefined);
+    const docOf = (...kinds) => { const row = s && kinds.map((k) => s.checklist.find((i) => i.type === k && i.doc)).find(Boolean); return row ? st.docs?.[row.doc] : undefined; };
+    return (file = s ? { docOf, dump: { id: s.id, url: p.url(), rows: s.checklist.map((i) => [i.type, !!i.doc, !!i.held, st.docs?.[i.doc]?.number]), bl: s.bl, keys: Object.keys(s) } } : { dump: { url: p.url(), files: st?.shipments?.map((x) => x.id), err: !st } });
+  };
+  if ((f = await empty("#e-releases"))) {
+    // (the file's transport document, as the order names it: the house bill under a forwarder's)
+    const KINDS = ["HBL", "HAWB", "BL", "EBL", "SWB", "AWB", "CMR", "CIM", "MTD"];
+    let number = (await fileOf())?.docOf?.(...KINDS)?.number;
+    // (a party that holds the bill only as "in", the agent before the originals reach it, has its number from the line's
+    // manifest: read here from another party's page that sees the document)
+    for (const o of number ? [] : signPages.filter((x) => x !== p)) {
+      const tok = o.link ?? new URL(o.url() || "about:blank").searchParams?.get?.("t");
+      const st = await o.request.get(`${B}/api/state`, { headers: tok ? { "x-sila-link": tok } : {} }).then((r) => r.json()).then((j) => j.state).catch(() => null);
+      const id = file?.dump?.id;
+      const s = st?.shipments?.find((x) => x.id === id);
+      const row = s && KINDS.map((k) => s.checklist.find((i) => i.type === k && i.doc)).find(Boolean);
+      if (row && st.docs?.[row.doc]?.number) { number = st.docs[row.doc].number; break; }
+    }
+    if (number) await f.fill(number);
+  }
+  // (a transport document's packages and gross weight, as the file's packing list states them: the manifest's, DCT-04)
+  // (only where the form asks for them, as Sila says it: a script leaving one out on purpose keeps its gap)
+  const asks = await p.locator("body").innerText().catch(() => "");
+  for (const [sel, key, need] of [["#e-packages", "packages", /Enter the number of packages the document states/], ["#e-grossKg", "grossKg", /Enter the gross weight the document states/]]) {
+    if (need.test(asks) && (f = await empty(sel))) { const v = (await fileOf())?.docOf?.("PL", "INV")?.[key]; if (v) await f.fill(String(v)); }
+  }
+  if ((f = await empty("input#e-pol"))) {
+    // (the place picked from the list Sila offers for the country the goods leave: the first, a region opened first)
+    await f.click(); await p.waitForTimeout(500);
+    const box = f.locator("xpath=ancestor::div[contains(@class,'min-w-0')][1]");
+    for (let i = 0; i < 3 && !(await box.locator("svg.lucide-map-pin").count()); i++) {
+      const place = box.locator("button:has(span.font-mono)").first();
+      if (await place.count()) { await place.click(); await p.waitForTimeout(300); break; }
+      const region = box.locator("button").first();
+      if (!(await region.count())) break;
+      await region.click(); await p.waitForTimeout(300);
+    }
+  }
+  await p.waitForTimeout(200);
+}
+
+/**
+ * A person's page that fills what a form requires before any "Sign and …" button a script presses or reads
+ * (fillNeededImpl), whichever way the script reaches the button; a suite that makes its own pages hands each here.
+ */
+function fillOnSign(p) {
+  signPages.push(p);
+  // (before any "Sign and …" button a script presses or reads, what the form requires that Sila didn't read is filled as
+  // its sender would: fillNeededImpl; every suite, whichever way it reaches the button)
+  const signing = (l) => new Proxy(l, { get(target, prop) {
+    const v = Reflect.get(target, prop, target);
+    if (typeof v !== "function") return v;
+    // (twice, a moment apart: Sila's reading of an upload still under way fills the form again as it ends)
+    if (["click", "isDisabled", "isEnabled"].includes(prop)) return async (...a) => { await fillNeededImpl(p); await p.waitForTimeout(600); await fillNeededImpl(p); return v.apply(target, a); };
+    return v.bind(target);
+  } });
+  const hooked = (l) => new Proxy(l, { get(target, prop) {
+    const v = Reflect.get(target, prop, target);
+    if (typeof v !== "function") return v;
+    if (prop === "getByRole") return (role, o) => { const x = v.call(target, role, o); return role === "button" && /Sign and/.test(String(o?.name ?? "")) ? signing(x) : hooked(x); };
+    if (["locator", "filter", "first", "last", "nth"].includes(prop)) return (...a) => hooked(v.apply(target, a));
+    return v.bind(target);
+  } });
+  const byRole = p.getByRole.bind(p), byLocator = p.locator.bind(p);
+  p.getByRole = (role, o) => { const x = byRole(role, o); return role === "button" && /Sign and/.test(String(o?.name ?? "")) ? signing(x) : hooked(x); };
+  p.locator = (...a) => hooked(byLocator(...a));
+  return p;
+}
+
 async function start() {
   fs.mkdirSync(OUT, { recursive: true });
   // (`expectRefusal`: a refusal the script itself sets out to show, by its words)
@@ -186,6 +278,7 @@ async function start() {
     // fails with its text, wherever the script was (the owner, 31 October: errors surfaced, not met by people)
     await c.exposeFunction("__silaRefused", (m) => { refused.push(`${who ?? "page"}: ${m}`); if (process.env.TRACE) console.error(`REFUSED ${who}: ${m}`); });
     await c.addInitScript(() => window.addEventListener("sila-problem", (e) => { const d = e.detail; window.__silaRefused?.(typeof d === "string" ? d : d?.en ?? JSON.stringify(d)); }));
+    fillOnSign(p);
     return p;
   };
   const file = (name, tag = name) => { const f = path.join(OUT, name.replace(/[^\w.-]+/g, "-")); fs.writeFileSync(f, PDF(tag)); return f; };
@@ -316,6 +409,7 @@ async function start() {
   };
   const send = async (p, secret, what, button = /Sign and (send into the file|add)/) => {
     await bankIfAsked(p);
+    await fillNeededImpl(p);
     const b = p.getByRole("button", { name: button });
     if (await b.isDisabled()) return ok(false, `${what}: can't be signed: ${(await p.locator("[role=dialog]").innerText()).split("\n").slice(-4).join(" / ")}`);
     await b.click(); await p.waitForTimeout(400);
@@ -649,4 +743,4 @@ async function layoutProblemsImpl(p) {
   });
 }
 
-module.exports = { start, layoutProblems: layoutProblemsImpl, longNameWidth, strandedStops, B, OUT, onPages: onPagesImpl, addBroker: addBrokerImpl, keycloak: keycloakImpl, signHere: signHereImpl, signIn: signInImpl, enrol: enrolImpl, totpOf, pickGoods: pickGoodsImpl, pickPlace: pickPlaceImpl, pickPort: pickPortImpl, blPort: blPortImpl, setDates: setDatesImpl, acceptOrder: acceptOrderImpl, certifyOrigin: certifyOriginImpl, dotted, useMailedCode };
+module.exports = { start, fillOnSign, layoutProblems: layoutProblemsImpl, longNameWidth, strandedStops, B, OUT, onPages: onPagesImpl, addBroker: addBrokerImpl, keycloak: keycloakImpl, signHere: signHereImpl, signIn: signInImpl, enrol: enrolImpl, totpOf, pickGoods: pickGoodsImpl, pickPlace: pickPlaceImpl, pickPort: pickPortImpl, blPort: blPortImpl, setDates: setDatesImpl, acceptOrder: acceptOrderImpl, certifyOrigin: certifyOriginImpl, dotted, useMailedCode };

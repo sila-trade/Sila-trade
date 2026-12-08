@@ -285,8 +285,22 @@ let t;
   ok(!(await brk.getByRole("button", { name: /Record the (declaration|result|release)/ }).count()), "approved: the broker files it in MicroClear; nothing to copy back");
   await col.goto(`${B}/trade/shipment/?id=${fileId}`); await col.waitForTimeout(1800);
   await col.screenshot({ path: `${t.OUT}/ebl-4-done.png`, fullPage: true });
+  // the food's original certificates, which the authority takes as originals (the first audit): the supplier sends them by
+  // courier, and the importer records them received
+  if (/to send the original health certificate/.test(await main(col))) {
+    await sp.goto("about:blank"); await sp.goto(`${B}/request/?t=${tok(sup)}`); await sp.waitForTimeout(1800);
+    if (await sp.locator("#orig-courier").count()) {
+      await sp.fill("#orig-courier", "DHL Express"); await sp.fill("#orig-ref", "DHL-1726052611");
+      await sp.locator("#originals").getByRole("button", { name: /^Record sending them$/ }).click(); await sp.waitForTimeout(1200);
+    }
+    await col.goto("about:blank"); await col.goto(`${B}/trade/shipment/?id=${fileId}`); await col.waitForTimeout(1800);
+    const b = col.getByLabel("Next step").getByRole("button", { name: /^Record them received$/ });
+    ok(await b.count() > 0, `the importer records the original certificates received (${(await col.getByLabel("Next step").innerText().catch(() => "")).split("\n").slice(0, 2).join(" / ")})`);
+    if (await b.count()) { await b.first().click(); await col.waitForTimeout(400); await col.getByRole("dialog").getByRole("button", { name: /^Record them received$/ }).click(); await col.waitForTimeout(1500); }
+    await col.goto("about:blank"); await col.goto(`${B}/trade/shipment/?id=${fileId}`); await col.waitForTimeout(1800);
+  }
   // nothing more of the importer on Sila
-  ok(/Mark the goods released once customs releases them/.test(await main(col)), "declared: its one step left is the importer marking the goods released");
+  { const x = await main(col); ok(/Mark the goods released once customs releases them|Next for you: mark the goods released/.test(x), `declared: its one step left is the importer marking the goods released, once the broker files ((${x.split("\n").slice(16, 26).join(" / ")}))`); }
   // filed in the customs system with its number: Sila's part of the file ends there (docs/build/MVP-PLAN.md §1)
   await t.filed(brk, fileId, "TD-26-0731", imp);
 

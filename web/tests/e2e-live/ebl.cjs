@@ -92,7 +92,7 @@ const checksum = (v) => sha(canonical(v));
 
   // ---- Gulf Horizon finds it, attaches it to its file, and sends it on to a bank on the stand-in platform
   const browser = await chromium.launch();
-  const c = await browser.newContext({ viewport: { width: 1360, height: 900 } }); const imp = await c.newPage(); imp.on("pageerror", (e) => errs.push(e.message));
+  const c = await browser.newContext({ viewport: { width: 1360, height: 900 } }); const imp = kc.fillOnSign(await c.newPage()); imp.on("pageerror", (e) => errs.push(e.message));
   await c.addInitScript(() => localStorage.setItem("lang", "en"));
   await kc.signIn(imp, "fatima@gulfhorizon.com.kw", PW, /\/trade\/$/);
   // her passkey, added on Keycloak's own page: Chromium's virtual authenticator stands in for her laptop's fingerprint

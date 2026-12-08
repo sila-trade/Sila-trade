@@ -3,7 +3,7 @@
 // confirmation, and the account page. BASE=http://localhost:8080 node tests/e2e-live/live.cjs
 const fs = require("fs"); const path = require("path"); const { execFileSync } = require("child_process"); const { chromium } = require("playwright");
 // signing in and signing are Keycloak's pages (docs/adr/0015)
-const { acceptOrder, keycloak, signHere, signIn, enrol, onPages } = require("./lib.cjs");
+const { fillOnSign, acceptOrder, keycloak, signHere, signIn, enrol, onPages } = require("./lib.cjs");
 // with a chain (ANCHOR_TEST_RPC: the node the server anchors to), the verify steps also prove the anchor
 const RPC = process.env.ANCHOR_TEST_RPC;
 const B = process.env.BASE || "http://localhost:8080", PW = "sila-dev-password-2026", OUT = path.resolve(__dirname, "out");
@@ -22,7 +22,7 @@ const photo = (shade) => {
   ok(reset.ok, "the server is back to the demo scenario");
   fs.writeFileSync(path.join(OUT, "coc.pdf"), PDF); fs.writeFileSync(path.join(OUT, "pl.pdf"), Buffer.concat([PDF, Buffer.from("% pl\n")]));
   const browser = await chromium.launch();
-  const page = async () => { const c = await browser.newContext({ viewport: { width: 1360, height: 900 } }); const p = await c.newPage(); p.on("pageerror", (e) => errs.push(e.message)); await c.addInitScript(() => localStorage.setItem("lang", "en")); return p; };
+  const page = async () => { const c = await browser.newContext({ viewport: { width: 1360, height: 900 } }); const p = fillOnSign(await c.newPage()); p.on("pageerror", (e) => errs.push(e.message)); await c.addInitScript(() => localStorage.setItem("lang", "en")); return p; };
   const main = (p) => p.locator("main").innerText();
   /** poll the server's state as this page's user until a condition holds */
   const until = async (p, f, ms = 12000) => { const end = Date.now() + ms; let last; while (Date.now() < end) { last = (await (await p.request.get(`${B}/api/state`, { headers: p.link ? { "x-sila-link": p.link } : {} })).json()).state; if (f(last)) return last; await p.waitForTimeout(400); } return last; };

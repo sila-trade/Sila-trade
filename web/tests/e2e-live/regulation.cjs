@@ -23,6 +23,10 @@ const pages = {
   "kpa-shipping-agents": shell("<h2>Shipping Agent Process</h2><p>Contact the shipping agent to pay the fees, then receive the delivery order.</p><p>The Official Kuwait Ports Authority App</p>"),
   "pafn-procedures": shell("<h2>دليل الإجراءات</h2><p>المستندات المطلوبة لفتح معاملة عند وصول الارسالية</p><p>Social Media</p>"),
   "pafn-news": shell("<div><a href=\"?q=\">مسح</a></div><h3>تحذير غذائي</h3><p>سحب احترازي لمنتج من الأسواق</p><p>التواصل الاجتماعي</p>"),
+  // (the ban and lift decisions, from the search form's last field to the footer; the GCC's trade remedies, from their
+  // investigations heading to the page's date: server/src/regulation/sources.ts)
+  "pafn-bans": shell("<form><label>تاريخ إلى :</label></form><table><tr><td>قرار رقم 12 لسنة 2026 بشأن رفع الحظر</td><td>2026/10/1</td></tr></table><p>التواصل الاجتماعي</p>"),
+  "gaft-gcc-remedies": shell("<h2>Second: Investigations according to the GCC Common Law</h2><ul><li>Anti-dumping on ceramic tiles from China and India: duties in force</li></ul><p>Last modified date:</p><p>01/10/2026</p>"),
   "ita-kuwait-import": shell("<p>Select Country Guide</p><h1>Import Requirements and Documentation</h1><p>Last published date: 2026-04-29</p><p>Kuwait documentation procedures require a commercial invoice, certificate of origin, packing list, and a bill of lading.</p><p>Global Business Navigator Chatbot Beta</p>"),
 };
 

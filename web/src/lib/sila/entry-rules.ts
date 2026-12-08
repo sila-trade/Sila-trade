@@ -239,6 +239,9 @@ export function entryOut(e: Entered, type?: DocType, payment?: Payment): Entered
       ...l, desc: { en: l.desc.en.trim(), ar: l.desc.ar.trim() || l.desc.en.trim() }, hs: l.hs.replace(/\D/g, ""),
       ...(l.produced ? { produced: iso(l.produced) } : {}), ...(l.expires ? { expires: iso(l.expires) } : {}),
       ...(l.batch ? {} : { batch: undefined }), ...(l.model ? {} : { model: undefined }), ...(l.kind ? {} : { kind: undefined }), ...(l.year ? {} : { year: undefined }),
+      // (what Sila marks on a line itself, never the sender's to state: the file's code given to an uncoded line, DCT-07;
+      // a correction starts from the earlier document's lines, and the server refuses a line that carries one)
+      fileCode: undefined, part: undefined, currency: undefined,
     }));
     else if (k === "ter") { const t = v as { number: string; tested: string }; if (t.number?.trim() && t.tested) out.ter = { number: t.number.trim(), tested: iso(t.tested) }; }
     else if (k === "covers") {

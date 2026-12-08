@@ -424,7 +424,8 @@ export const TYPED = {
   // Sila deleting someone's account at their request: each seat, with that seat's company and its people (routes/admin.ts)
   deleteAccountOf: spec(t(id, text(500)), (a) => ({ colleaguesOf: [a[0] as string] }), { ws: ["admin"] }),
   // a company's admin closing its account: its files still in progress (any stops it) and its appointments
-  closeCompany: spec(t(), (_a, actor) => ({ mandatesOf: [actor.org], filesWhere: [{ where: `($1 = any(parties) or awaiting_broker = $1) and not cancelled and decl_state not in ${DECLARED}`, params: [actor.org] }] }), { ws: ["trade", "broker"] }),
+  // (the files still in hand, and those approved and still to file: each appointment's other company is told them, OD-18)
+  closeCompany: spec(t(), (_a, actor) => ({ mandatesOf: [actor.org], filesWhere: [{ where: `($1 = any(parties) or awaiting_broker = $1) and not cancelled and (decl_state not in ${DECLARED} or decl_state = 'approved')`, params: [actor.org] }] }), { ws: ["trade", "broker"] }),
   removePersonAt: spec(t(id, id), (a) => ({ orgs: [a[0] as string] }), { ws: ["admin"] }),
   renamePersonAt: spec(t(id, id, bi), (a) => ({ orgs: [a[0] as string] }), { ws: ["admin"] }),
   joined: spec(t(), () => ({})),

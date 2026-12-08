@@ -7,7 +7,7 @@
 // BASE=http://localhost:8080 node tests/e2e-live/empty.cjs
 const fs = require("fs"); const path = require("path"); const { chromium } = require("playwright");
 // signing in and signing are Keycloak's pages (docs/adr/0015)
-const { acceptOrder, addBroker, certifyOrigin, keycloak, signHere: kcSign, signIn, pickGoods, pickPort, setDates, onPages } = require("./lib.cjs");
+const { fillOnSign, acceptOrder, addBroker, certifyOrigin, keycloak, signHere: kcSign, signIn, pickGoods, pickPort, setDates, onPages } = require("./lib.cjs");
 const B = process.env.BASE || "http://localhost:8080", OUT = path.resolve(__dirname, "out");
 const STAFF = "harbour-staff-2026-k", IMP = "bayan-imports-2026-r", BRK = "waha-clearing-2026-t", HEAD = "harbour-watch-2026-q";
 const PDF = (tag) => Buffer.from(`%PDF-1.7\n% ${tag}\n1 0 obj << /Type /Catalog >> endobj\ntrailer << /Root 1 0 R >>\n%%EOF\n`);
@@ -21,7 +21,7 @@ const out = [];
   const file = (name, tag) => { const f = path.join(OUT, name); fs.writeFileSync(f, PDF(tag)); return f; };
 
   const browser = await chromium.launch();
-  const page = async () => { const c = await browser.newContext({ viewport: { width: 1360, height: 900 } }); const p = await c.newPage(); p.on("pageerror", (e) => errs.push(e.message)); await c.addInitScript(() => { try { localStorage.setItem("lang", "en"); } catch {} }); return p; };
+  const page = async () => { const c = await browser.newContext({ viewport: { width: 1360, height: 900 } }); const p = fillOnSign(await c.newPage()); p.on("pageerror", (e) => errs.push(e.message)); await c.addInitScript(() => { try { localStorage.setItem("lang", "en"); } catch {} }); return p; };
   const main = (p) => p.locator("main").innerText();
   const signHere = (p, secret, button = /^Sign/) => kcSign(p, secret, button);
   const until = async (p, f, ms = 12000) => { const end = Date.now() + ms; let last; while (Date.now() < end) { last = (await (await p.request.get(`${B}/api/state`, { headers: p.link ? { "x-sila-link": p.link } : {} })).json()).state; if (last && f(last)) return last; await p.waitForTimeout(400); } return last; };

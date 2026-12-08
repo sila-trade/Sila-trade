@@ -3,8 +3,8 @@
 // off: Sila refuses, says why on that screen, and the screen catches up with the file as it now stands, nothing changed.
 //   BASE=http://localhost:8080 node tests/e2e-live/stale.cjs
 const { chromium } = require("playwright");
-const { keycloak } = require("./lib.cjs");
-const B = process.env.BASE || "http://localhost:8080", PW = "sila-dev-password-2026", ID = "SF-26-0418";
+const { keycloak, fillOnSign, acceptOrder } = require("./lib.cjs");
+const B = process.env.BASE || "http://localhost:8080", PW = "sila-dev-password-2026", ID = "SF-26-0412"; // (a file its importer may still close: the goods of SF-26-0418 have shipped, and the importer no longer closes such a file, the first audit OD-09; its supplier accepts the order first, so closing it cancels it rather than deleting it)
 
 (async () => {
   const out = []; const ok = (c, m) => { out.push((c ? "PASS " : "FAIL ") + m); if (process.env.TRACE) console.error(out[out.length - 1]); return c; };
@@ -14,7 +14,7 @@ const B = process.env.BASE || "http://localhost:8080", PW = "sila-dev-password-2
   const errs = [];
   /** a person signed in, on the file; `cut`: the window's live updates never arrive */
   const page = async (email, cut) => {
-    const c = await browser.newContext({ viewport: { width: 1360, height: 900 } }); const p = await c.newPage();
+    const c = await browser.newContext({ viewport: { width: 1360, height: 900 } }); const p = fillOnSign(await c.newPage());
     p.on("pageerror", (e) => errs.push(e.message));
     await c.addInitScript(() => localStorage.setItem("lang", "en"));
     if (cut) await c.route("**/api/events**", (x) => x.abort());
@@ -24,6 +24,10 @@ const B = process.env.BASE || "http://localhost:8080", PW = "sila-dev-password-2
     return p;
   };
   const file = async (p) => (await (await p.request.get(`${B}/api/state`)).json()).state.shipments.find((s) => s.id === ID);
+  // (the supplier accepts the order: work of another company on the file, so closing it cancels it, with a reason)
+  const chen = await page("chen.wei@everbright-light.cn", false);
+  ok(await acceptOrder(chen), "the supplier accepts the order");
+  await chen.context().close();
   const fatima = await page("fatima@gulfhorizon.com.kw", false);
   const yousef = await page("yousef@gulfhorizon.com.kw", true);
 

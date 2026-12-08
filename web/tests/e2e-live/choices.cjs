@@ -32,9 +32,12 @@ let t;
     const size = col.viewportSize();
     await col.setViewportSize({ width: 320, height: 640 }); await col.waitForTimeout(300);
     const wide = await col.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    // (what reaches past the screen's edge: the innermost element, its classes and words)
+    const past = wide > 1 ? await col.evaluate(() => [...document.querySelectorAll("body *")].filter((e) => e.getBoundingClientRect().right > window.innerWidth + 1 && ![...e.children].some((c) => c.getBoundingClientRect().right > window.innerWidth + 1))
+      .slice(0, 3).map((e) => `${e.tagName.toLowerCase()}.${String(e.className).split(" ").slice(0, 5).join(".")} "${(e.innerText || "").replace(/\s+/g, " ").slice(0, 40)}"`).join("; ")) : "";
     // (the suite's broker names are short: each choice may also shrink below its name, so a long one is cut short)
     const rigid = await col.locator("main button.rounded-xl").evaluateAll((xs) => xs.filter((x) => getComputedStyle(x).minWidth !== "0px").map((x) => x.innerText.split("\n")[0]));
-    ok(wide <= 1 && !rigid.length, `the broker's step fits a small phone's width${wide > 1 ? ` (it scrolls sideways by ${wide}px)` : ""}${rigid.length ? ` (choices that can't shrink below their name: ${rigid.join(", ")})` : ""}`);
+    ok(wide <= 1 && !rigid.length, `the broker's step fits a small phone's width${wide > 1 ? ` (it scrolls sideways by ${wide}px: ${past})` : ""}${rigid.length ? ` (choices that can't shrink below their name: ${rigid.join(", ")})` : ""}`);
     await col.setViewportSize(size);
     if (later) {
       await col.getByRole("button", { name: /^Choose later/ }).click();

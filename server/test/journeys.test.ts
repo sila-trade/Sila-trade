@@ -843,7 +843,7 @@ const ITEM_RULES: [string, (x: State, s: ReturnType<typeof file>, a: { org: stri
 const ACTING = ["submit", "surrender", "details", "bank", "broker", "supplier", "release", "send", "passOn", "askSeller", "confirm"];
 // what the walk's parties type in their own words (a reason, an instruction): shown as they wrote it, in any language
 const TYPED = ["No capacity this month", "The notify party differs from the declaration", "Invoice description differs from the credit", "Presented later than 21 days after the date of shipment", "The price is above what we agreed", "Cash flow", "No relationship with the remitting bank",
-  "The order fell through", "We can't make the goods by the date asked", "No space on the sailings in that window", "Agreed with the buyer", "Operations desk",
+  "The order fell through", "The goods were sold to another buyer", "We can't make the goods by the date asked", "No space on the sailings in that window", "Agreed with the buyer", "Operations desk",
   "The goods are made; we ship as agreed", "The sale is off: the collection ended unpaid", "Goods of a barred origin", "We don't call at that port", "We don't act for that line",
   "The applicant's credit line is fully used", "The new date runs past the applicant's facility", "The marks and numbers differ from the packing list",
   "Show the discount line by line", "The contract of sale, for the price agreed", "The invoice in the file already shows the discount", "We need the corrected invoice itself",
@@ -1051,7 +1051,8 @@ function offeredTries(s: Shipment): [string, string, (c: State, a: { org: string
     // it is in, the originals by telex where open, no forwarder, another origin
     if (rules.canAmend(st, s, a)) {
       const was = s.incoterm.split(" ")[0], SEA = ["FAS", "FOB", "CFR", "CIF"];
-      for (const rule of ["EXW", "FCA", "FAS", "FOB", "CFR", "CIF", "CPT", "CIP", "DAP", "DPU", "DDP"].filter((r) => r !== was && (s.mode === "sea" || !SEA.includes(r))))
+      // (the terms fixed under an issued credit, with its reason: rules.termsFixed)
+      if (!rules.termsFixed(st, s)) for (const rule of ["EXW", "FCA", "FAS", "FOB", "CFR", "CIF", "CPT", "CIP", "DAP", "DPU", "DDP"].filter((r) => r !== was && (s.mode === "sea" || !SEA.includes(r))))
         add(`"Correct the details": delivery terms ${rule}`, (c, x) => ACTS.correctDetails(c, x, id, { terms: { rule } }));
       if (!rules.paymentFixed(st, s)) for (const pay of ["open", "advance", "lc", "cad", "ncv"].filter((p) => p !== s.payment))
         add(`"Correct the details": payment ${pay}`, (c, x) => ACTS.correctDetails(c, x, id, { payment: pay as Shipment["payment"] }));
@@ -2795,7 +2796,11 @@ function moveOnce(): boolean {
   // (the old lead's fix, or the engine's own step: what the bank did, with the file's closing offered under it)
   if ((((over?.tone === "fix" || over?.tone === "do") && /returned the documents to .* unpaid|released the documents to another party/.test(over.title)) || (over?.tone === "do" && over.title === "Close the file")) && !rules.bankKeepsGoods(st, s)) { doing(imp, "cancels the file: the sale is off", () => COMMANDS.cancelShipment(st, actor(imp), id, "The sale is off: the collection ended unpaid")); return true; }
   // goods of an origin the law bars, as the supplier's documents state it: the importer cancels the file, as its step says
-  if (over?.title === "Imports of these goods are suspended" && pace === "ban-cancels") { ofItsOwn(imp, "cancels the file: the goods are banned", () => COMMANDS.cancelShipment(st, actor(imp), id, "Imports of these goods are suspended")); return true; }
+  // (or the seller, where only it may close: its collection instructed, the goods its to take elsewhere; rules.canClose)
+  if (over?.title === "Imports of these goods are suspended" && pace === "ban-cancels") {
+    const closer = [imp, s.exporter].find((o) => rules.canClose(st, s, actor(o))) ?? imp;
+    ofItsOwn(closer, "cancels the file: the goods are banned", () => COMMANDS.cancelShipment(st, actor(closer), id, "Imports of these goods are suspended")); return true;
+  }
   if (over?.tone === "fix" && over.title === "These goods can't be imported") { doing(imp, "cancels the file: the goods are of a barred origin", () => COMMANDS.cancelShipment(st, actor(imp), id, "Goods of a barred origin")); return true; }
   // the supplier declines the order when first asked for its documents, and the importer names another, invited by its e-mail
   if (pace === "supplier-declines" && !turned && isDo(s.exporter) && canDeclineOrder(s, actor(s.exporter))) { taking(s.exporter, "declines the order", () => COMMANDS.answerOrder(st, actor(s.exporter), id, false, "We can't make the goods by the date asked")); return true; }
@@ -3511,7 +3516,9 @@ function walk(name: string, opening: Partial<NewShipment>, p: Pace, setup: Setup
   // (the credit's bank that recorded the credit cancelled closed the file itself)
   const closer = s.creditCancel?.outcome?.cancelled ? s.creditCancel.outcome.by : undefined;
   // (a bank that never joined the file heard nothing of it from Sila: its customer tells it)
-  if (s.cancelled) for (const org of parties()) if (org !== s.importer && st.people[closer ?? ""]?.org !== org && !heard(org) && rules.remindable(st, s, org)) problems.push(`the file is cancelled, but ${nm(org)} isn't told`);
+  // (the seller that closed the file itself, its collection instructed: the importer is told, the seller isn't)
+  const closedBy = st.people[s.cancelled?.by ?? ""]?.org, sellerClosed = !!closedBy && closedBy === s.exporter;
+  if (s.cancelled) for (const org of parties()) if ((org !== s.importer || sellerClosed) && org !== closedBy && st.people[closer ?? ""]?.org !== org && !heard(org) && rules.remindable(st, s, org)) problems.push(`the file is cancelled, but ${nm(org)} isn't told`);
   // an eBL ends surrendered to the carrier's side, the delivery order issued on it
   const e = s.docs.map((d) => st.docs[d]).find((d) => !!d?.ebl);
   if (s.billKind === "ebl" && !s.cancelled && (!e?.ebl || e.ebl.state !== "surrendered")) problems.push(`the eBL ended ${e?.ebl ? `${e.ebl.state}, held by ${nm(e.ebl.holder)}` : "never issued"}`);

@@ -119,14 +119,12 @@ describe.skipIf(!RPC)("deliveries and titles on a chain", () => {
       // the eBL's moves, for the file's own parties
       const ebl = (await get("/api/chain/file/SF-26-0377", importer)).json() as ChainRecords;
       expect(ebl.acts.filter((a) => a.kind === "title").map((a) => a.kind === "title" && a.action)).toContain("ISSUE");
-      // whoever holds a delivered file: how many companies it reached on chain, and the transaction
-      const t = (await pool.query<{ doc: string; tx: string; fp: string }>(`
-        select t.doc, a.tx, coalesce(d.data->'file'->>'sha256', d.data->>'fingerprint') as fp from chain_tokens t join chain_acts a on a.id = t.act join docs d on d.id = t.doc
-        where a.state = 'done' and coalesce(d.data->'file'->>'sha256', d.data->>'fingerprint') ~ '^[0-9a-f]{64}$' order by a.seq limit 1`)).rows[0];
-      const found = (await get(`/api/verify?q=${t.fp}`)).json() as { docs: { chain?: { deliveries: number; tx: string } }[] };
-      const hit = found.docs.find((d) => d.chain);
-      expect(hit?.chain?.deliveries).toBeGreaterThan(0);
-      expect(hit?.chain?.tx).toMatch(/^0x[0-9a-f]{64}$/);
+      // a delivered file's token, minted in a transaction on chain (the public verify page that showed it is gone: audit
+      // UI-05, the owner, round 3 Q10)
+      const t = (await pool.query<{ doc: string; tx: string }>(`
+        select t.doc, a.tx from chain_tokens t join chain_acts a on a.id = t.act where a.state = 'done' order by a.seq limit 1`)).rows[0];
+      expect(t?.doc).toBeTruthy();
+      expect(t?.tx).toMatch(/^0x[0-9a-f]{64}$/);
     } finally { await app.close(); }
   });
 

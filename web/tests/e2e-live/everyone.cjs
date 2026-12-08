@@ -265,7 +265,7 @@ let t;
   await col.screenshot({ path: `${t.OUT}/everyone-10-done.png`, fullPage: true });
   const fin = await main(col);
   // (the payment under the credit is the banks' to settle)
-  ok(/Mark the goods released once customs releases them/.test(fin), "declared: its one step left is the importer marking the goods released");
+  ok(/Mark the goods released once customs releases them|Next for you: mark the goods released/.test(fin), "declared: its one step left is the importer marking the goods released, once the broker files");
   // filed in the customs system with its number: Sila's part of the file ends there (docs/build/MVP-PLAN.md §1)
   await t.filed(brk, fileId, "TD-26-0417", imp);
 

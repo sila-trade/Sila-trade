@@ -317,9 +317,10 @@ export const ACTS: Act[] = [
   { id: "file.close", fromRow: true, openByCommand: true, name: b("Close the file", "إغلاق الملف"), source: "URC 522 Art. 26 (the collection ended unpaid); the sale off between its parties",
     by: "importer", stage: "payment", done: "cancelled", entry: [], due: ["collection:ended", "ebl:none"], when: { payment: ["cad"] }, if: (st, s) => overOn(st, s) },
   // (the collection over with an eBL still live: its holder ends it, the seller with its documents back, or the bank that
-  // released them to a party not on Sila, asking the line for paper originals in its place; policy.ts eblLive)
+  // released them to a party not on Sila, asking the line for paper originals in its place; policy.ts eblLive). Asked,
+  // it waits on the line (ebl.issuePaper), no longer the holder's to take.
   { id: "ebl.toPaper", fromRow: true, openByCommand: true, name: b("Ask the line for paper originals in place of the eBL", "طلب أصول ورقية من الخط بدلاً من سند الشحن الإلكتروني"), source: "DCSA eBL 3.0 (switch to paper); Sila's eBL rulebook",
-    by: "supplier", who: (st, s) => eblHolderOf(eblLive(st, s)), stage: "payment", done: "ebl:none", entry: [], due: ["collection:over"], when: { payment: ["cad"] }, if: (st, s) => overOn(st, s) && !!eblLive(st, s) },
+    by: "supplier", who: (st, s) => eblHolderOf(eblLive(st, s)), stage: "payment", done: "ebl:none", entry: [], due: ["collection:over"], when: { payment: ["cad"] }, if: (st, s) => overOn(st, s) && eblLive(st, s)?.ebl?.state === "active" },
   { id: "draft.pay", fromRow: true, openByCommand: true, name: b("Pay the accepted draft at maturity", "سداد الكمبيالة المقبولة عند الاستحقاق"), source: "URC 522 Art. 6, 11",
     // (its name says when: "at maturity once the draft falls due" said it twice, manual run 24, 1 December)
     by: "importer", asks: "bank", stage: "payment", done: "draft:paid|bank:paid", due: ["bank:accepted", "maturing"], exit: ["draft:refused", "bank:returned"], when: { payment: ["cad"], collection: ["da"] }, saysWhen: true },
@@ -640,7 +641,11 @@ function actsNowOf(all: Pick<State, "requests" | "notices" | "bankSets" | "docs"
     // first sent; owner-answers 9. Not a paper bill whose originals were out: its correction waits for the full set to
     // come back, its own due, rowDue)
     const back = !!row && sentBack(row) && !on.includes("originals:back");
-    return { act, org: off && asker && !act.stays ? asker : by, row: row?.key, state: done ? "done" as const : on.length && !early && !back ? "waiting" as const : "open" as const, on, ...((off && asker) || act.outside ? { offline: true as const } : {}) };
+    // (a supplier that declined the order sends nothing on it, as its rule holds (policy.ts declinedOrder): its rows wait on
+    // the order, whatever else asked for them; the importer settles it with another supplier)
+    const declined = !!row && !done && by === s.exporter && orderAnswer(s) === "declined";
+    const waits = declined ? [...on, "order:accepted"] : on;
+    return { act, org: off && asker && !act.stays ? asker : by, row: row?.key, state: done ? "done" as const : (on.length && !early && !back) || declined ? "waiting" as const : "open" as const, on: waits, ...((off && asker) || act.outside ? { offline: true as const } : {}) };
   }).filter((a) => a.state === "done" || !a.act.exit?.some((e) => has(ev, e)));
   return Object.assign(list, { events: ev });
 }

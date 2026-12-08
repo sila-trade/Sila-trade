@@ -16,7 +16,7 @@ import { isAdmin, isLicensed, silaOwner, permsOf } from "./roles";
 import type { BankSet, ChecklistItem, Doc, DocType, DutyBasis, JoinAsk, JoinLink, Org, Perm, Person, Shipment, State, Verification } from "./types";
 import { financeable, throughBanks } from "./types";
 import { bankAtWork, bankSpace, CUSTOMS, docsOn, seesDoc, sentFromFile, getsLater, usersOf } from "./view";
-import { addedPoint, amendmentAsked, askerOpened, brokerAskOpen, docIn, fromQuestion, refusingBank, replacedIn, requestOpened, rowAskedBy, rowDoc, rowDocId, rowSharedWith, sentBack, toAskOf, toSend } from "./rows";
+import { addedPoint, keptByImporter, amendmentAsked, askerOpened, brokerAskOpen, docIn, fromQuestion, refusingBank, replacedIn, requestOpened, rowAskedBy, rowDoc, rowDocId, rowSharedWith, sentBack, toAskOf, toSend } from "./rows";
 import { brokerAskedOn, brokerAwaited, clearanceNaming, clearanceOf, clearanceParty, isCancelled, openedShipped, orderAnswer, orderAnswered, orderChange, sentOutOfView } from "./stage";
 import { actsOf, advanceSentOf, adviceOf, bankDeclined, bankHoldOf, bankReleaseOf, bankSettledAt, cancelAccepted, cancelAnswer, cancelOutcome, cancelSent, collectingAnswer, collectionAnsweredBy, creditCancelled, creditCancelOf, financingAnswer, financingGranted, financingKind, financingOf, financingSold, holdingBank, holdReleased, inBankSet, instructionOf, paperInOf, presentedOn, receivedOf, replacementOf, setOriginalsSent } from "./money";
 
@@ -450,7 +450,8 @@ export const canDate = (s: Shipment, a: Actor) => !isCancelled(s) && !isReleased
 export const datesClosedTo = (s: Shipment, org: string): "filed" | "shipped" | undefined => {
   const tr = transportRow(s), carriage = [tr?.owner, s.line, s.agent].includes(org);
   if (filedInCustoms(s)) return carriage || org === s.broker ? undefined : "filed";
-  return tr && docIn(tr) && !carriage && suppliersOf(s).includes(org) ? "shipped" : undefined;
+  // (in, whether the viewer sees it or holds it only as in: another supplier's carrier's document, view.ts heldItem)
+  return tr && (docIn(tr) || keptByImporter(tr)) && !carriage && suppliersOf(s).includes(org) ? "shipped" : undefined;
 };
 /**
  * The importer or its broker asks the agent at arrival for the delivery order (by sea or air): the line on the file, or
@@ -509,6 +510,15 @@ export const canAskDocument = (st: St, s: Shipment, a: Actor) => !!person(st, a)
 export function paymentFixed(st: Pick<State, "docs" | "bankSets">, s: Shipment): Bi | undefined {
   if (s.bank && bankAtWork(st, s, s.bank)) return { en: "The bank is acting on this file's credit or collection: the payment stays as it is", ar: "يعمل البنك على اعتماد هذا الملف أو تحصيله: يبقى الدفع كما هو" };
   if (s.payment === "ncv" && s.checklist.some((i) => i.owner === s.exporter && docIn(i))) return { en: "The supplier has sent its documents for goods of no commercial value: a sale of them is a file of its own", ar: "أرسل المورد مستنداته لبضاعة بدون قيمة تجارية: بيعها ملف مستقل" };
+  return undefined;
+}
+/**
+ * Why the file's delivery terms can't change now, in its words; undefined where they can. An issued credit governs what
+ * the seller presents: its terms change only by the credit's amendment (UCP 600 Art. 10(a); audit SCN-002). The
+ * correction form shows the terms fixed with this reason, and correctDetails holds the same.
+ */
+export function termsFixed(st: Pick<State, "docs">, s: Shipment): Bi | undefined {
+  if (s.payment === "lc" && creditOf(st as State, s)) return { en: "The letter of credit is issued on these delivery terms: ask its bank to amend the credit, and they change with it", ar: "صدر الاعتماد المستندي بشروط التسليم هذه: اطلبوا من البنك تعديل الاعتماد، فتتغير معه" };
   return undefined;
 }
 /** Whom a company on the file asks for a document: any other company on it; one on it only by what it was asked, those who asked it. */

@@ -18,7 +18,7 @@ const B = process.env.BASE || "http://localhost:8080", PW = "sila-dev-password-2
   ok(reset.ok, "the server is back to the demo scenario");
 
   const browser = await chromium.launch();
-  const page = async () => { const c = await browser.newContext({ viewport: { width: 1360, height: 900 } }); const p = await c.newPage(); p.on("pageerror", (e) => errs.push(e.message)); await c.addInitScript(() => localStorage.setItem("lang", "en")); return p; };
+  const page = async () => { const c = await browser.newContext({ viewport: { width: 1360, height: 900 } }); const p = kc.fillOnSign(await c.newPage()); p.on("pageerror", (e) => errs.push(e.message)); await c.addInitScript(() => localStorage.setItem("lang", "en")); return p; };
   const signHere = kc.signHere;
   /** open the packing list's upload on a supplier's link and choose the file */
   // (a supplier with its account on Sila works there: its link signs it in and opens the file in the account)
