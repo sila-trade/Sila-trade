@@ -132,6 +132,19 @@ describe("e-mails for people working in Sila", () => {
     expect(digests.every((m) => !m.lines?.some((l) => /Appointed by/.test(l.en)))).toBe(true);
   });
 
+  it("one e-mail a day on the same documents: the day's e-mail leaves out what a reminder just said (audit RUN-006)", () => {
+    setEnv({ now: () => Date.parse("2026-12-08T05:00:00.000Z") });
+    const n = st.mails.length;
+    COMMANDS.remindDue(st, { org: "sila", person: "p-mariam" });
+    const reminded = fresh(n).filter((m) => m.kind === "reminder" && m.shipment && st.orgs[m.to]?.member);
+    expect(reminded.length, "a seated party reminded").toBeGreaterThan(0);
+    const m = st.mails.length;
+    COMMANDS.sendDigests(st, { org: "sila", person: "p-mariam" });
+    const digests = fresh(m).filter((x) => x.kind === "digest");
+    for (const r of reminded) for (const d of digests.filter((x) => x.to === r.to))
+      expect(d.lines?.filter((l) => l.en.includes(r.shipment!) && /Overdue|Due today/.test(l.en)) ?? [], `${r.to} ${r.shipment}`).toEqual([]);
+  });
+
   it("a message reaches the other company by e-mail once, until it reads the conversation", () => {
     const n = st.mails.length;
     COMMANDS.sendMessage(st, imp, "mirqab", { en: "Can you check the invoice?", ar: "هل يمكنكم مراجعة الفاتورة؟" }, "SF-26-0412");

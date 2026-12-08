@@ -35,6 +35,20 @@ The verify page is removed (UI-05): CR10-003, CR10-010, WRD-010, WRD-011. RELEAS
    CR10-007, CR12-011, HLD-003, HLD-004, RUN-001. Banks: CR5-006, CR5-008. Parties and files: CR7-002, RUN-004,
    RUN-006, RUN-011, SCN-003, SCN-006, SCN-007, SCN-009. The commands no screen sends and the checks' own rules: ACT-006,
    CR1-002, W1-008.
+   Done (434a7025, 3478c012 and the next commit): CR1-005, CR5-003, CR7-001, CR8-003, CR8-004, CR8-006, CR10-007,
+   CR12-011, HLD-003, HLD-004, RUN-001, CR5-006, CR5-008, CR7-002, RUN-006. CR1-002 and W1-008 were already fixed
+   (the transfer rule says currency and account; `added` has its rule; the guard reads `CHECK`). Settled without a change:
+   1. RUN-011: a rule's change takes an unsent packing list off before the invoice is in, as a file opened now has
+      none: the owner's rule of 31 October. Only the demo's older files carry the earlier row; reseeding them changes 25
+      tests' fixtures, left for a reseed of the demo.
+   2. SCN-009: a second registration of a known commercial registration is flagged to Sila's reviewer as a high issue
+      ("Not on Sila already"), the backstop the review was built as; not refused.
+   Left in step 3:
+   1. SCN-006: the suspended supplier's lead needs a "Cancel the file" action of its own (the lead has none), so it can
+      stop offering "Name another supplier" where the supplier's documents are in.
+   2. SCN-003 (a way out for arrived goods that can't be cleared), SCN-007 (a second supplier under advance payment),
+      RUN-004 (adding a library document under its name), ACT-006 (the walks and signing tests move from endorseEbl to
+      transferEbl, then endorseEbl and recordIndustry leave the API).
 4. **Documents and reading (M).** DOC-007 to DOC-012, DOC-014, DOC-016, CR4-004, CR2-004, CR11-012.
 5. **Screens and words (M).** Text outside the catalogue: CR3-002 with CR10-012 (from the roadmap's R5, never done).
    Failures said and pages that wait: CR3-009, CR3-013 to CR3-019, CR1-006, CR7-007, CR7-009 to CR7-011, CR10-009,

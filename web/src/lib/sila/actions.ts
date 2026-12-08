@@ -7311,7 +7311,9 @@ export function sendDigests(st: State, _a: Actor) {
     const due: Bi[] = [];
     if ((ws === "trade" || ws === "broker") && (!p.digestAt || kwDay(p.digestAt) < today)) {
       const files = st.shipments.filter((s) => !s.cancelled && !isDeclared(s) && partiesOf(s).includes(p.org) && own(s));
-      const owed = files.flatMap((s) => s.checklist.filter((i) => rowSender(s, i) === p.org && isOpen(i) && !!i.dueAt && kwDay(i.dueAt) <= today && isActionable(i, s, day) && !heldBack(st, s, i)).map((i) => ({ s, i })))
+      // (what a reminder e-mailed today is left out: one e-mail a day on the same items; audit RUN-006)
+      const owed = files.flatMap((s) => s.checklist.filter((i) => rowSender(s, i) === p.org && isOpen(i) && !!i.dueAt && kwDay(i.dueAt) <= today && isActionable(i, s, day) && !heldBack(st, s, i)
+        && !(i.remindedAt && kwDay(i.remindedAt) === today)).map((i) => ({ s, i })))
         .sort((x, y) => x.i.dueAt!.localeCompare(y.i.dueAt!));
       for (const { s, i } of owed) due.push(kwDay(i.dueAt!) < today
         ? fileTitle(s, renderBi(msg("title.sendDigests.1", { dueAt: { date: i.dueAt }, label: { text: i.label } })))

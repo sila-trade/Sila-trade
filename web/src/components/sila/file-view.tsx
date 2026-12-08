@@ -709,6 +709,9 @@ function DetailsModal({ s, me, onClose, only }: { s: Shipment; me: Me; onClose: 
     const invite = (k: "sup" | "fwd") => inviteOrg(me.actor, fresh[k].name.trim(), fresh[k].country, fresh[k].email.trim(), k === "fwd" ? "forwarder" : "exporter");
     const exporter = f.exporter === "__new" ? await invite("sup") : f.exporter;
     const forwarder = f.forwarder === "__new" ? await invite("fwd") : f.forwarder;
+    // (a new party's invitation refused, or lost on the way: the save stops and the form keeps its values, never sending
+    // "no forwarder" or no supplier in its place; audit CR7-002)
+    if ((f.exporter === "__new" && !exporter) || (f.forwarder === "__new" && !forwarder)) return;
     const ok = await correctDetails(me.actor, s.id, { codes: recoded ? f.codes : undefined, payment: f.payment || undefined, exporter, forwarder: forwarder === (s.forwarder ?? "") ? undefined : forwarder || null, broker: f.broker || undefined,
       ...(termsChanged ? { terms: { rule: terms.rule, ...(terms.place ? { place: terms.place.name, code: terms.place.code } : {}) } } : {}),
       ...(agentChanged ? { agent } : {}), ...(bill && bill !== s.billKind && !billFixed && way.mode === "sea" ? { billKind: bill } : {}),
