@@ -550,16 +550,40 @@ const has = (ev: Set<string>, e: string) => e.split("|").some((x) => ev.has(x));
 
 /** What must happen before an event, by the trade's order for this file (ORDERS that hold for its choices). */
 export function before(s: Shipment, events: string[]): string[] {
-  const c = choicesOf(s);
-  return [...new Set(ORDERS.filter((o) => holds(o, c) && events.some((e) => e.split("|").includes(o.does) || o.does.split("|").some((d) => e === d))).flatMap((o) => o.after))];
+  return beforeIn(ORDERS.filter((o) => holds(o, choicesOf(s))), events);
 }
+/** The same, from the orders that hold on the file, read once for all its acts (audit SC-03). */
+const beforeIn = (held: typeof ORDERS, events: string[]): string[] =>
+  [...new Set(held.filter((o) => events.some((e) => e.split("|").includes(o.does) || o.does.split("|").some((d) => e === d))).flatMap((o) => o.after))];
 
 /** Every act on the file as it stands now. */
-export function actsNow(st: Pick<State, "requests" | "notices" | "bankSets" | "docs" | "orgs">, s: Shipment, now: number): Acts {
+/**
+ * While one view is made (view.ts viewFor, synchronous, nothing changing meanwhile): each file's acts worked out once,
+ * for the same file, state and moment, not again for its steps; outside it nothing is kept (audit SC-03).
+ */
+let once: WeakMap<Shipment, { k: unknown[]; acts: Acts }> | undefined;
+export function actsOnce<T>(f: () => T): T {
+  const was = once;
+  once = new WeakMap();
+  try { return f(); } finally { once = was; }
+}
+export function actsNow(all: Pick<State, "requests" | "notices" | "bankSets" | "docs" | "orgs">, s: Shipment, now: number): Acts {
   // (a company's view of the file: the acts the server worked out on the whole of it)
   const seen = actsSeenOf(s);
   if (seen) return fromSeen(s, seen);
+  const k = [all.requests, all.notices, all.bankSets, all.docs, all.orgs, now], hit = once?.get(s);
+  if (hit && hit.k.every((x, i) => x === k[i])) return hit.acts;
+  const acts = actsNowOf(all, s, now);
+  once?.set(s, { k, acts });
+  return acts;
+}
+function actsNowOf(all: Pick<State, "requests" | "notices" | "bankSets" | "docs" | "orgs">, s: Shipment, now: number): Acts {
+  // (the file's own requests, narrowed once: each act read them among every file's, for each file a desk's state carries:
+  // audit SC-03; every use below is the file's own)
+  const st = { ...all, requests: all.requests.filter((r) => r.shipment === s.id) };
   const ev = observe(st, s, now), c = choicesOf(s);
+  // (the orders that hold on the file, read once for all its acts: audit SC-03)
+  const held = ORDERS.filter((o) => holds(o, c));
   const rows = new Map(s.checklist.map((i) => [`send.${i.key}`, i]));
   const acting = (r: Role) => { const o = orgIn(s, r); return !!o && (!st.orgs[o] || reachableOn(st, o, s)); };
   const plan = ACTS.filter((a) => (!a.when || holds({ id: a.id, step: "", does: a.done, after: [], when: a.when, why: "", rule: "" }, c)) && (!a.onSila || acting(a.onSila)) && (!a.if || a.if(st, s)));
@@ -567,12 +591,12 @@ export function actsNow(st: Pick<State, "requests" | "notices" | "bankSets" | "d
   const made = new Set(plan.map((a) => a.doc).filter(Boolean));
   const list: ActNow[] = [...plan, ...docActs(s).filter((a) => !made.has(a.doc))].map((act) => {
     const row = rows.get(act.id);
-    const after = [...before(s, row ? rowEvents(s, row) : act.entry ?? act.done.split("|")), ...(act.due ?? [])];
+    const after = [...beforeIn(held, row ? rowEvents(s, row) : act.entry ?? act.done.split("|")), ...(act.due ?? [])];
     const on = after.filter((e) => !has(ev, e));
     // (a row is done once its document is in and nothing is asked of it again: one sent back for correction is open)
     const done = row ? !isOpen(row) : has(ev, act.done);
     // (an act taken up before its time waits for nothing else but the time: it is open, and done once the time has come)
-    const early = !!act.early && on.length > 0 && on.every((e) => !!TIMES[e] && before(s, [e]).every((x) => has(ev, x)));
+    const early = !!act.early && on.length > 0 && on.every((e) => !!TIMES[e] && beforeIn(held, [e]).every((x) => has(ev, x)));
     // (a company not on Sila, and not asked by a link either, does nothing in Sila: its act falls to whoever asked for it)
     // (a row is sent by the company it was asked of by link where that isn't its owner, else by its sender)
     // (asked of it by the row's owner, or the importer's broker for the importer: a request to the party that owed it before

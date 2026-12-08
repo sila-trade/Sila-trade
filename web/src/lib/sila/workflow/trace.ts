@@ -260,7 +260,9 @@ export function observe(st: Pick<State, "requests" | "notices" | "bankSets" | "d
   if (isCancelled(s) && cc) e.add("cancelled:credit");
   if (departureCome(s.etd, now)) e.add("loaded");
   if (arrivalCome(s.eta, now)) e.add("arrived");
-  if (s.broker && st.notices.some((n) => n.org === s.broker && n.title.en.startsWith(readyTitle(s).en))) e.add("told:ready");
+  // (the title made once, not once for each notice: every notice read it again, for every file a desk's state carries,
+  // and a brokerage's state took seconds to build: audit SC-03)
+  if (s.broker) { const ready = readyTitle(s).en; if (st.notices.some((n) => n.org === s.broker && n.title.en.startsWith(ready))) e.add("told:ready"); }
   const d = declStage(s);
   // every document but the delivery order in and checked: the declaration can be prepared (engine.ts preparable)
   if (preparable(s) || d === "draft" || d === "approved" || d === "filed") e.add("docs:ready");

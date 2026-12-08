@@ -3,17 +3,17 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { resetEnv } from "@core/env";
 import { OPERATOR } from "@core/gov";
 import type { State } from "@core/types";
-import { installServerEnv, loadTariffFile, tariffPath } from "../../../src/core/env";
-import { scenarioState } from "../../../src/core/fixtures";
-import { diff, write } from "../../../src/core/persist";
-import { emptyState } from "../../../src/core/rows";
-import { Slice } from "../../../src/core/slice";
-import { projection } from "../../../src/core/projection";
-import { appendEvents } from "../../../src/ledger/events";
-import { tx } from "../../../src/db/q";
-import { freshDb } from "../../db";
+import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
+import { scenarioState } from "../src/core/fixtures";
+import { diff, write } from "../src/core/persist";
+import { emptyState } from "../src/core/rows";
+import { Slice } from "../src/core/slice";
+import { projection } from "../src/core/projection";
+import { appendEvents } from "../src/ledger/events";
+import { tx } from "../src/db/q";
+import { freshDb } from "./db";
 
-// SC-03 (reopens SEC-A021): a desk's whole state is built in the server's one JavaScript thread. With 2,000 current
+// A large desk's state is built without holding the server's thread for a second (audit SC-03, its proof test moved here). The audit found: a desk's whole state is built in the server's one JavaScript thread. With 2,000 current
 // files (a large brokerage's 90 days; Sila's admin and a busy customs post see as many on a small platform), one read
 // is about 30 MB and holds that thread for 12 to 15 seconds (stand: GET /api/state 14.6 s while an unrelated public
 // request waited 14.0 s). Every other party's request waits behind it, and the kept read lasts a minute at most.

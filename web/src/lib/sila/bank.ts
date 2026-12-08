@@ -264,13 +264,16 @@ export const bankCalls = (st: Pick<State, "docs">, s: Shipment) => creditOf(st, 
 
 /** The documents on the file that can go to a bank, each at its current version, those called for first. */
 export function bankSetDocs(st: Pick<State, "docs">, s: Shipment): Doc[] {
-  const all = Object.values(st.docs);
   const calls = bankCalls(st, s);
   const rank = (d: Doc) => { const i = calls.findIndex((t) => fits(t, d)); return i < 0 ? calls.length + BANK_TYPES.indexOf(d.type) : i; };
-  return [...new Set([...s.checklist.map((i) => i.doc), ...s.docs])].map((id) => (id ? st.docs[id] : undefined))
+  const ids = [...new Set([...s.checklist.map((i) => i.doc), ...s.docs])];
+  // (a document replaced by a newer one on the file: the file's own documents read, not every document Sila holds, for
+  // each file a desk's state carries, audit SC-03; a newer version is the same file's, actions.ts submitDocument)
+  const gone = new Set(ids.map((id) => (id ? st.docs[id]?.supersedes : undefined)).filter((id): id is string => !!id));
+  return ids.map((id) => (id ? st.docs[id] : undefined))
     // (any document the credit calls for, as well as the usual ones: a call for one Sila doesn't list would otherwise never
     // be in, and the presentation never made)
-    .filter((d): d is Doc => !!d && (BANK_TYPES.includes(d.type) || calls.some((t) => fits(t, d))) && !notForBank(d) && !all.some((x) => x.supersedes === d.id))
+    .filter((d): d is Doc => !!d && (BANK_TYPES.includes(d.type) || calls.some((t) => fits(t, d))) && !notForBank(d) && !gone.has(d.id))
     .sort((x, y) => rank(x) - rank(y) || x.at.localeCompare(y.at));
 }
 /**
