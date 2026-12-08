@@ -46,6 +46,7 @@ next-env.d.ts
 /out-live/
 /out-live.old/
 /out-demo/
+/out-ui/
 
 # end-to-end screenshots and files written by the live suite
 /tests/e2e-live/out/
