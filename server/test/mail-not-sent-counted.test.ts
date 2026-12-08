@@ -30,4 +30,13 @@ describe("an invitation e-mail that timed out", () => {
     // the decision: the e-mail that never went is counted where Sila's admin looks
     expect(mail.map((c) => c.detail).join(" "), JSON.stringify(mail)).toMatch(/expired|not sent|timed out/i);
   });
+  it("an e-mail waiting for its batch is said as when it is due, never as a time past", async () => {
+    await pool.query("insert into outbox (kind, ref, payload, next_at) values ('mail', 'later@example.com', $1, now() + interval '4 minutes')",
+      [{ to: "later@example.com", template: "invite", data: {}, lang: "en" }]);
+    const s = await opsStatus(pool, config, { anchoring: false, screening: false, benchmarks: false, screeningHours: 24 });
+    const mail = s.checks.find((c) => c.name === "outbox:mail")!;
+    expect(mail.detail).toMatch(/next due in [45] min/);
+    expect(mail.detail).not.toMatch(/-\d+ min/);
+    expect(mail.ar).toMatch(/التالي مستحق بعد/);
+  });
 });

@@ -88,9 +88,10 @@ export async function opsStatus(pool: Pool, config: Config, jobs: Jobs) {
     // e-mail the provider may have taken without answering: not sent again (mail/once.ts)
     const unsure = n("unsure");
     const due = waiting.map((r) => r.due).filter(Boolean).sort()[0] ?? null;
+    // (an e-mail held for its batch is due later: said as when it is due, never as a time past: audit UI-06's screen)
     const late = due ? ago(due)! : 0;
-    checks.push({ name: `outbox:${kind}`, ok: late < 15 && !(kind === "account" && expired), detail: `${waiting.reduce((s, r) => s + r.n, 0)} waiting${due ? `, oldest due ${mins(late)}` : ""}${failed ? `, ${failed} failed for good` : ""}${unsure ? `, ${unsure} not confirmed by the provider (not sent again)` : ""}${expired ? `, ${expired} not sent in time in the last day (expired)` : ""}${held ? `, ${held} held in the last day` : ""}`,
-      ar: `بالانتظار: ${waiting.reduce((s, r) => s + r.n, 0)}${due ? `؛ أقدمها مستحق ${minsAr(late)}` : ""}${failed ? `؛ تعذّر نهائياً: ${failed}` : ""}${unsure ? `؛ لم يؤكدها المزوّد ولا تُرسل مجدداً: ${unsure}` : ""}${expired ? `؛ لم تُرسل في وقتها خلال اليوم الأخير: ${expired}` : ""}${held ? `؛ محجوزة خلال اليوم الأخير: ${held}` : ""}` });
+    checks.push({ name: `outbox:${kind}`, ok: late < 15 && !(kind === "account" && expired), detail: `${waiting.reduce((s, r) => s + r.n, 0)} waiting${due ? (late >= 0 ? `, oldest due ${mins(late)}` : `, the next due in ${Math.max(1, -late)} min`) : ""}${failed ? `, ${failed} failed for good` : ""}${unsure ? `, ${unsure} not confirmed by the provider (not sent again)` : ""}${expired ? `, ${expired} not sent in time in the last day (expired)` : ""}${held ? `, ${held} held in the last day` : ""}`,
+      ar: `بالانتظار: ${waiting.reduce((s, r) => s + r.n, 0)}${due ? (late >= 0 ? `؛ أقدمها مستحق ${minsAr(late)}` : `؛ التالي مستحق بعد ${arN(Math.max(1, -late), ["دقيقة", "دقيقتين", "دقائق", "دقيقة"])}`) : ""}${failed ? `؛ تعذّر نهائياً: ${failed}` : ""}${unsure ? `؛ لم يؤكدها المزوّد ولا تُرسل مجدداً: ${unsure}` : ""}${expired ? `؛ لم تُرسل في وقتها خلال اليوم الأخير: ${expired}` : ""}${held ? `؛ محجوزة خلال اليوم الأخير: ${held}` : ""}` });
   }
 
   // the ledger: events wait for a batch at most a few batch intervals; a batch waits for its anchor a few intervals

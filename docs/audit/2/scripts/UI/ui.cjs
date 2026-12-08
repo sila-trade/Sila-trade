@@ -4,7 +4,7 @@
 const fs = require("fs"), path = require("path");
 const { chromium } = require("playwright");
 const B = process.env.BASE || "http://localhost:8106";
-const SHOTS = path.resolve(__dirname, "../../shots/UI");
+const SHOTS = process.env.SHOTS_DIR ? path.resolve(process.env.SHOTS_DIR) : path.resolve(__dirname, "../../shots/UI");
 const PW = process.env.STAND_PASSWORD;
 let browser; const SESS = {};
 async function open({ email, lang = "en", phone = false } = {}) {
