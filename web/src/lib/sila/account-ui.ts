@@ -240,6 +240,8 @@ export const A_TEAM_UI = {
   fullName: b("Full name", "الاسم الكامل"),
   governmentEMail: b("Government e-mail", "البريد الحكومي"),
   invited: b("Invited", "مدعو"),
+  inviteNotSent: b("The invitation e-mail didn't go.", "لم تُرسل رسالة الدعوة."),
+  sendAgain: b("Send again", "أرسلوا مجدداً"),
   jobTitleIfYouLike: b("Job title, if you like", "المسمى الوظيفي (اختياري)"),
   licenceBeingChecked: b("Licence being checked", "الرخصة قيد التحقق"),
   licensed: b("Licensed", "مرخّص"),

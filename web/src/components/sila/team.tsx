@@ -5,7 +5,8 @@ import { UserPlus } from "lucide-react";
 import { POSTS } from "@/lib/sila/catalog";
 import type { Me } from "@/lib/sila/me";
 import { ACCESS, isAdmin, titleOf } from "@/lib/sila/roles";
-import { addMember, removeMember, setAccess } from "@/lib/sila/store";
+import { addMember, inviteAgain, removeMember, setAccess } from "@/lib/sila/store";
+import { canInviteAgain } from "@/lib/sila/policy";
 import { changesAccess, isTeamAdmin } from "@/lib/sila/policy";
 import { useT } from "../i18n-provider";
 import { Badge, btn, Card, CardHeader, cx, field, label, useConfirm } from "../ui";
@@ -108,6 +109,9 @@ export function TeamCard({ me }: { me: Me }) {
                   </span>
                   <span className="block truncate text-[12px] text-muted">{L(titleOf(me.ws, p))}</span>
                   <span className="ltr block truncate text-start text-[12px] text-faint">{p.email}{p.licence ? ` · ${p.licence}` : ""}</span>
+                  {/* (an invitation e-mail that never went: said, with a new one to send; audit UI-06) */}
+                  {p.inviteMail && <span className="mt-1 flex flex-wrap items-center gap-x-2 text-[12px] text-warn">{say(A_TEAM_UI.inviteNotSent)}
+                    {canInviteAgain(me.st, me.actor, p.id) && <button onClick={() => void inviteAgain(me.actor, p.id)} className={cx(btn.ghost, "px-2 py-0.5 text-[12px]")}>{say(A_TEAM_UI.sendAgain)}</button>}</span>}
                 </span>
                 {(edit || remove) && (
                   <span className="flex flex-wrap items-center gap-x-3 gap-y-1">

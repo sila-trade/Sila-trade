@@ -217,6 +217,9 @@ export const onTeam = (st: St, a: Actor, personId: string) => { const p = st.peo
 /** Changes a colleague's access or removes them: an admin, for someone else on the team (never its own access). */
 export const changesAccess = (st: St, a: Actor, personId: string) =>
   kind(st, a) === "operator" ? changesSilaSeat(st, a, personId) : isTeamAdmin(st, a) && onTeam(st, a, personId) && personId !== a.person;
+/** Sends a colleague's invitation again: an admin, for someone on the team invited and not joined yet (audit UI-06). */
+export const canInviteAgain = (st: St, a: Actor, personId: string) =>
+  kind(st, a) !== "operator" && isTeamAdmin(st, a) && onTeam(st, a, personId) && !!st.people[personId]?.invited && !!st.people[personId]?.email;
 /** Sets a customs post's notice: the head of that post. */
 export const headsPost = (st: St, a: Actor, post: string) => { const p = person(st, a); return isAdmin(p) && p?.post === post; };
 /** Confirms or corrects what Sila read on a document: its sender. */

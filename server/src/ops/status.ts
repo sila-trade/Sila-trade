@@ -76,16 +76,21 @@ export async function opsStatus(pool: Pool, config: Config, jobs: Jobs) {
 
   // the outbox: anything due for more than a quarter of an hour means a worker isn't draining it
   const box = (await pool.query<{ kind: string; status: string; n: number; due: string | null }>(
-    "select kind, status, count(*)::int as n, min(next_at) filter (where status in ('pending', 'working')) as due from outbox where status in ('pending', 'working', 'sending', 'failed', 'unsure') group by kind, status")).rows;
+    // (and, of the last day, the e-mails that never went: past their time, or held; an account e-mail past its time, an
+    // invitation or a confirmation nobody received, turns the check amber: audit UI-06, OD-20)
+    `select kind, status, count(*)::int as n, min(next_at) filter (where status in ('pending', 'working')) as due from outbox
+      where status in ('pending', 'working', 'sending', 'failed', 'unsure') or (status in ('expired', 'held') and created_at > now() - interval '1 day') group by kind, status`)).rows;
+  const QUIET = ["failed", "unsure", "expired", "held"];
   for (const kind of [...new Set(box.map((r) => r.kind))].sort()) {
-    const waiting = box.filter((r) => r.kind === kind && r.status !== "failed" && r.status !== "unsure");
-    const failed = box.find((r) => r.kind === kind && r.status === "failed")?.n ?? 0;
+    const waiting = box.filter((r) => r.kind === kind && !QUIET.includes(r.status));
+    const n = (status: string) => box.find((r) => r.kind === kind && r.status === status)?.n ?? 0;
+    const failed = n("failed"), expired = n("expired"), held = n("held");
     // e-mail the provider may have taken without answering: not sent again (mail/once.ts)
-    const unsure = box.find((r) => r.kind === kind && r.status === "unsure")?.n ?? 0;
+    const unsure = n("unsure");
     const due = waiting.map((r) => r.due).filter(Boolean).sort()[0] ?? null;
     const late = due ? ago(due)! : 0;
-    checks.push({ name: `outbox:${kind}`, ok: late < 15, detail: `${waiting.reduce((n, r) => n + r.n, 0)} waiting${due ? `, oldest due ${mins(late)}` : ""}${failed ? `, ${failed} failed for good` : ""}${unsure ? `, ${unsure} not confirmed by the provider (not sent again)` : ""}`,
-      ar: `بالانتظار: ${waiting.reduce((n, r) => n + r.n, 0)}${due ? `؛ أقدمها مستحق ${minsAr(late)}` : ""}${failed ? `؛ تعذّر نهائياً: ${failed}` : ""}${unsure ? `؛ لم يؤكدها المزوّد ولا تُرسل مجدداً: ${unsure}` : ""}` });
+    checks.push({ name: `outbox:${kind}`, ok: late < 15 && !(kind === "account" && expired), detail: `${waiting.reduce((s, r) => s + r.n, 0)} waiting${due ? `, oldest due ${mins(late)}` : ""}${failed ? `, ${failed} failed for good` : ""}${unsure ? `, ${unsure} not confirmed by the provider (not sent again)` : ""}${expired ? `, ${expired} not sent in time in the last day (expired)` : ""}${held ? `, ${held} held in the last day` : ""}`,
+      ar: `بالانتظار: ${waiting.reduce((s, r) => s + r.n, 0)}${due ? `؛ أقدمها مستحق ${minsAr(late)}` : ""}${failed ? `؛ تعذّر نهائياً: ${failed}` : ""}${unsure ? `؛ لم يؤكدها المزوّد ولا تُرسل مجدداً: ${unsure}` : ""}${expired ? `؛ لم تُرسل في وقتها خلال اليوم الأخير: ${expired}` : ""}${held ? `؛ محجوزة خلال اليوم الأخير: ${held}` : ""}` });
   }
 
   // the ledger: events wait for a batch at most a few batch intervals; a batch waits for its anchor a few intervals

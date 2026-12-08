@@ -4,7 +4,7 @@ import { resetEnv, setEnv } from "@core/env";
 import { OPERATOR } from "@core/gov";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
-import { installServerEnv, loadTariffFile, tariffPath } from "../../../src/core/env";
+import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 
 // UI audit: the header's Help (web/src/components/sila/help.tsx) is shown to everyone in the trade workspace, a bank's,
 // a shipping line's and a shipping agent's people among them, and says Sila's team answers. sendMessage

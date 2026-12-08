@@ -325,8 +325,15 @@ async function project(q: Q, v: Viewer, reach: Reach = {}): Promise<State> {
     .filter((x): x is string => !!x && x !== v.org && !shared(st.orgs[x])));
   // a government body's officers are known to those who work with it on a file: the importer's side and the bodies
   const govSide = admin || shared(st.orgs[v.org]) || (light ? light.some((r) => r.importer === v.org || r.broker === v.org) : files.some((s) => seesGovSide(st, s, v.org)));
+  // (an invitation e-mail of the viewer's own team that never went: past its time, held or failed; audit UI-06)
+  const invited = people.filter((p) => p.org === v.org && p.invited && p.email).map((p) => p.email.trim().toLowerCase());
+  const notSent = new Map(invited.length ? (await q.query<{ to: string; status: string }>(
+    `select distinct on (lower(payload->>'to')) lower(payload->>'to') as to, status from outbox where kind = 'account' and payload->>'template' = 'invite'
+      and lower(payload->>'to') = any($1) order by lower(payload->>'to'), id desc`, [invited])).rows.filter((r) => ["expired", "held", "failed"].includes(r.status)).map((r) => [r.to, r.status as NonNullable<Person["inviteMail"]>]) : []);
   for (const p of people) {
     if (!govSide && shared(st.orgs[p.org]) && st.orgs[p.org]?.kind !== "operator") continue;
+    const gone = p.org === v.org && p.invited ? notSent.get(p.email.trim().toLowerCase()) : undefined;
+    if (gone) p.inviteMail = gone;
     st.people[p.id] = admin || p.org === v.org ? p : { ...p, email: partners.has(p.org) ? p.email : "", digest: undefined, checking: undefined, invited: undefined };
   }
 

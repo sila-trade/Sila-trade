@@ -416,6 +416,7 @@ export const TYPED = {
   // the first admin named owner at a start with none (main.ts)
   fillOwner: spec(t(id), () => ({}), { system: true }),
   removeMember: spec(t(id), () => ({})),
+  inviteAgain: spec(t(id), () => ({})),
   // deleting one's own account: each seat it holds, its company's people loaded to keep an admin (routes/auth.ts)
   closeAccount: spec(t(), () => ({})),
   // Sila deleting someone's account at their request: each seat, with that seat's company and its people (routes/admin.ts)

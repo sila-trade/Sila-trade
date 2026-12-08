@@ -387,6 +387,7 @@ export const setAccess = (a: Actor, ...args: Args<"setAccess">) => done("setAcce
 export const setPerms = (a: Actor, ...args: Args<"setPerms">) => done("setPerms", a, ...args);
 export const handOwnership = (a: Actor, ...args: Args<"handOwnership">) => done("handOwnership", a, ...args);
 export const removeMember = (a: Actor, ...args: Args<"removeMember">) => done("removeMember", a, ...args);
+export const inviteAgain = (a: Actor, ...args: Args<"inviteAgain">) => done("inviteAgain", a, ...args);
 export const closeCompany = (a: Actor) => command("closeCompany", a);
 export const returnItem = (a: Actor, ...args: Args<"returnItem">) => done("returnItem", a, ...args);
 export const askImporter = (a: Actor, ...args: Args<"askImporter">) => done("askImporter", a, ...args);

@@ -32,7 +32,10 @@ export function mailSendsWords(m: MailStatus): Bi {
 /** What went and what waits; and those the provider took without an answer, not sent again so nobody gets them twice. */
 export function mailCountsWords(m: MailStatus): Bi {
   const sent = m.counts.sent ?? 0, waiting = mailWaiting(m), unsure = m.counts.unsure ?? 0;
-  const more = unsure > 0 ? edged(fragment(msg("platform.mailCountsWords.2", { unsure: { n: unsure } })), " ", "") : b("", "");
+  // (and the e-mails that never went, past their time or held: counted, never left out; audit UI-06)
+  const expired = m.counts.expired ?? 0, held = m.counts.held ?? 0;
+  const more = edged(b([unsure > 0 ? fragment(msg("platform.mailCountsWords.2", { unsure: { n: unsure } })).en : "", expired > 0 ? fragment(msg("platform.mailCountsWords.expired", { n: { n: expired } })).en : "", held > 0 ? fragment(msg("platform.mailCountsWords.held", { n: { n: held } })).en : ""].filter(Boolean).join(" "),
+    [unsure > 0 ? fragment(msg("platform.mailCountsWords.2", { unsure: { n: unsure } })).ar : "", expired > 0 ? fragment(msg("platform.mailCountsWords.expired", { n: { n: expired } })).ar : "", held > 0 ? fragment(msg("platform.mailCountsWords.held", { n: { n: held } })).ar : ""].filter(Boolean).join(" ")), " ", "");
   return fragment(msg("platform.mailCountsWords.1", { sent: { code: `${sent}` }, waiting: { code: `${waiting}` }, more: { text: more } }));
 }
 /** When the sending account was connected. */

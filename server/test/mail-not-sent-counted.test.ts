@@ -1,11 +1,11 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Pool } from "pg";
-import { loadConfig } from "../../../src/config";
-import { drainOutbox } from "../../../src/mail/outbox";
-import { opsStatus } from "../../../src/ops/status";
-import { freshDb } from "../../db";
+import { loadConfig } from "../src/config";
+import { drainOutbox } from "../src/mail/outbox";
+import { opsStatus } from "../src/ops/status";
+import { freshDb } from "./db";
 
-// UI audit: an e-mail that waited past FRESH_FOR (2 hours) is set to `expired` and never sent. The audit's decision
+// Audit UI-06, its proof test moved here. What was wrong: an e-mail that waited past FRESH_FOR (2 hours) is set to `expired` and never sent. The audit's decision
 // OD-20 (planned in R4, recorded in OWNER-ANSWERS "Decided by the audit" 4) and CR11-008 ask that it be counted on the
 // health page and told to the person on screen. Fails on 7f1b7a95: the health page's outbox check reads only pending,
 // working, sending, failed and unsure rows, so an expired invitation leaves it green with no count.

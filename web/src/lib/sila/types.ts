@@ -191,6 +191,9 @@ export type Diligence = { at: string; checks: DdCheck[] };
  * `invited`: added by a colleague and not signed in yet. `left`: access removed; kept so the history still names them.
  */
 export type Person = { id: string; org: string; name: Bi; role: Bi; email: string; admin?: boolean; licence?: string; post?: string; invited?: string; checking?: string; left?: string;
+  /** invited, and the invitation e-mail never went (past its time, held or failed): as the server's outbox has it, in
+   * the team's own view, never stored (audit UI-06) */
+  inviteMail?: "expired" | "held" | "failed";
   /** customs: the post's arrivals in the day's e-mail (counts and a link only) */
   digest?: boolean;
   /** the day's e-mail of what is new in their workspace: on unless false */

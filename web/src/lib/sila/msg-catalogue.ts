@@ -1406,6 +1406,7 @@ export const MESSAGES = {
   "audit.addPersonAt.2": { en: "Opened {o} account on Sila", ar: "فتح حساب {o} في صلة", p: { o: "org" } },
   "audit.removePersonAt.1": { en: "Removed {p} access at {o}", ar: "ألغى صلاحية {p} في {o}", p: { p: "text", o: "org" } },
   "audit.setAccess.4": { en: "Added {p} broker licence {licence}", ar: "أضاف رخصة {p} للتخليص الجمركي {licence}", p: { p: "text", licence: "code" } },
+  "audit.inviteAgain": { en: "Sent {p} invitation again", ar: "أعاد إرسال دعوة {p}", p: { p: "text" } },
   "audit.removeMember.1": { en: "Removed {p} access", ar: "ألغى صلاحية {p}", p: { p: "text" } },
   // ---------------------------------------------------------------- the seats at Sila and their permissions (roles.ts permsOf)
   "perm.name": {
@@ -3566,6 +3567,8 @@ export const MESSAGES = {
   "libraryPage.circularRow.1": { en: "{kind, select, instruction {Customs instruction} circular {Customs circular} other {Customs document}} {n} · {date}{subject2, select, yes { · {subject}} other {}}", ar: "{kind, select, instruction {تعليمات جمركية} circular {تعميم جمركي} other {مستند جمركي}} {n} · {date}{subject2, select, yes { · {subject}} other {}}", p: { kind: "key", n: "code", date: "date", subject: "text", subject2: "key" } },
 
   // ---------------------------------------------------------------- platform-words.ts, more as it says each
+  "platform.mailCountsWords.expired": { en: "· {n} not sent in time", ar: "· {n} لم تُرسل في وقتها", p: { n: "n" } },
+  "platform.mailCountsWords.held": { en: "· {n} held", ar: "· {n} محجوزة", p: { n: "n" } },
   "platform.mailCountsWords.2": { en: "· {unsure} not confirmed by the provider, not sent again", ar: "· {unsure} لم يؤكّد المزوّد إرسالها، ولا تُرسل مجدداً", p: { unsure: "n" } },
   "platform.chainCountsWords.2": { en: "· {done} on chain · {waiting} waiting", ar: "· {done} على السلسلة · {waiting} بالانتظار", p: { done: "code", waiting: "code" } },
 

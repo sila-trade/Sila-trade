@@ -183,6 +183,7 @@ export const HOOKS: Partial<Record<CommandName, Hook>> = {
     if (eblStage(doc) === "surrendering") await queueJob(q, "surrender", doc.id);
   },
   addMember: (c) => invitePerson(c),
+  inviteAgain: (c) => invitePerson(c),
   addPersonAt: (c) => invitePerson(c),
   decideJoin: joinDecided,
   changeEmail: emailChanged,
