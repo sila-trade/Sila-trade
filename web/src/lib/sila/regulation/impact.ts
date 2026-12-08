@@ -46,7 +46,12 @@ export function codesIn(text: string): string[] {
   // 020714, 020714100000: six digits or more
   for (const m of t.matchAll(/(?<![\d.])(\d{6}|\d{8}|\d{10}|\d{12})(?![\d.])/g)) out.add(m[1]);
   // chapter 02, heading 0207, البند 0105: a shorter code where a word says what it is
-  for (const m of t.matchAll(CUE)) for (const n of m[1].split(/\s*(?:,|،|;|and|or|و|أو|-|–)\s*/u)) out.add(n.replace(/\./g, ""));
+  // (a clause, "البند 12 من المادة 5", "item 10 of the decision", is no chapter: after a clause word a number is a code
+  // only from four digits, or written as one, "02": audit CR9-010)
+  for (const m of t.matchAll(CUE)) {
+    const clause = /^(?:items?|البنود|البند|بند)/iu.test(m[0]);
+    for (const n of m[1].split(/\s*(?:,|،|;|and|or|و|أو|-|–)\s*/u)) if (!clause || n.replace(/\./g, "").length >= 4 || /^0/.test(n)) out.add(n.replace(/\./g, ""));
+  }
   return [...out].filter(known).sort();
 }
 

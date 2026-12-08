@@ -29,6 +29,10 @@ describe("reading a circular by fixed rules", () => {
   it("finds the codes it prints, in the tariff's dots, as digits, or after a word that says they are codes; not years or counts", () => {
     expect(codesIn("Imports under 0207.14 and 020713 are suspended, and items 0105, 0407 too (Circular 12/2008, 30 days).")).toEqual(["0105", "020713", "020714", "0407"]);
     expect(codesIn("حظر استيراد البنود ٠٢٠٧ و٠٤٠٧ من الفصل 01")).toEqual(["01", "0207", "0407"]);
+    // (a clause number is no chapter: audit CR9-010)
+    expect(codesIn("وفقاً للبند 12 من المادة 5 من القرار")).toEqual([]);
+    expect(codesIn("as item 10 of the decision provides")).toEqual([]);
+    expect(codesIn("البند 0207")).toEqual(["0207"]);
     // a year is no code, nor a heading the tariff hasn't
     expect(codesIn("in 2008 and 2026, and 9999.99")).toEqual([]);
   });

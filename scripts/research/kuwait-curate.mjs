@@ -10,13 +10,14 @@ import path from "node:path";
 const here = path.dirname(new URL(import.meta.url).pathname), dir = path.resolve(here, "../../research/kuwait");
 const src = (f) => JSON.parse(fs.readFileSync(path.join(dir, "source-2026-12-05", f), "utf8"));
 
-// the goods as the records name them, their codes, and their Arabic (customs' own words in its lists). "All kinds of live
+// the goods as the records name them, their codes, and their Arabic (customs' own words in its lists: "بيض التفريخ",
+// audit W1-005). "All kinds of live
 // birds" (جميع أنواع الطيور الحية, every bird decision's subject line) is poultry (0105) and the other birds (0106.31 birds
 // of prey, .32 parrots, .33 ostriches, .39 the rest, pigeons among them): audit W1-004
 const BIRDS = ["0105", "010631", "010632", "010633", "010639"];
 const GOODS = [
   [/^live birds, hatching eggs, day-old chicks|^live birds\/hatching eggs\/chicks|^live birds, chicks, hatching eggs|^live birds, their waste/i,
-    [...BIRDS, "040711", "040719"], "live birds, hatching eggs and day-old chicks", "الطيور الحية وبيض التفقيس والصيصان عمر يوم"],
+    [...BIRDS, "040711", "040719"], "live birds, hatching eggs and day-old chicks", "الطيور الحية وبيض التفريخ والصيصان عمر يوم"],
   [/^live birds$/i, BIRDS, "live birds", "الطيور الحية"],
   [/^live ruminants and camels/i, ["0102", "0104", "010613"], "live ruminants and camels", "الحيوانات المجترة الحية والإبل"],
   [/^live ruminants/i, ["0102", "0104"], "live ruminants (cattle, sheep and goats)", "الحيوانات المجترة الحية (الأبقار والأغنام والماعز)"],
@@ -27,7 +28,9 @@ const GOODS = [
 ];
 // the disease, as customs' subject line names it in Arabic (or the record's English where Fawaz read the decision)
 const HAZARD = [
-  [/[اأإ]نفلونزا الطيور|HPAI|avian influenza/i, "highly pathogenic avian influenza", "إنفلونزا الطيور شديدة الضراوة"],
+  // (highly pathogenic only where the subject line says so; customs' lines say "انفلونزا الطيور": audit W1-005)
+  [/(?:شديد|عالي)[ةه]? (?:الضراوة|الإمراض)/, "highly pathogenic avian influenza", "إنفلونزا الطيور شديدة الضراوة"],
+  [/[اأإ]نفلونزا الطيور|HPAI|avian influenza/i, "avian influenza", "إنفلونزا الطيور"],
   [/النيل الغربي|West Nile|wnf/i, "West Nile fever", "حمى غرب النيل"],
   [/اللسان ال[اأ]زرق|bluetongue/i, "bluetongue", "مرض اللسان الأزرق"],
   [/الوادي المتصدع|Rift Valley|RVF/i, "Rift Valley fever", "حمى الوادي المتصدع"],
@@ -236,7 +239,8 @@ function curateT3(tsv) {
       },
       text_ar: subject,
       summary_en: `${moci ? `MOCI Administrative Decision ${moci.number}, relayed by ${read}` : `${circular[0].toUpperCase()}${circular.slice(1)} of the General Administration of Customs (${series} ${num} of ${date})`}: a ban on ${MEAT[goods][0]} from ${NAME[country]}${regions ? ` (${regions.map((r) => r[0]).join(", ")})` : ""}${disease ? ` for ${DISEASE[disease][0]}` : ""}.`,
-      ...(disease ? { hazard: DISEASE[disease][0], hazard_ar: DISEASE[disease][1] } : {}),
+      // (highly pathogenic only where the subject line says so: audit W1-005)
+      ...(disease ? (([en, ar]) => ({ hazard: en, hazard_ar: ar }))(disease === "hpai" && !/الضراوة|الإمراض/.test(subject) ? ["avian influenza", "إنفلونزا الطيور"] : DISEASE[disease]) : {}),
       file: pdf,
       notes: [`Read from customs' list of circulars (subject line)${pdf ? ` and its PDF (${pdf}, OCR)` : ""}; no later circular in the list lifts it (PAFN answer sheet, Appendix A).`,
         meat && !excepted ? "The subject line states no exception: read the circular before approving." : "",

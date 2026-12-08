@@ -96,6 +96,13 @@ describe("research records loaded for review", () => {
 
 // Fawaz's research of 5 December 2026 (research/kuwait/source-2026-12-05, curated by scripts/research/kuwait-curate.mjs)
 describe("the Kuwait research of 5 December 2026", () => {
+  it("its Arabic says what customs' lines say: highly pathogenic only where the line does; customs' «بيض التفريخ» (audit W1-005)", () => {
+    const dir = path.join(__dirname, "../../research/kuwait");
+    const recs = fs.readdirSync(dir).filter((f) => /^T\d.*\.json$/.test(f)).flatMap((f) => JSON.parse(fs.readFileSync(path.join(dir, f), "utf8")) as ResearchRecord[]);
+    expect(recs.length).toBeGreaterThan(50);
+    const bad = recs.filter((r) => (/الضراوة/.test(r.hazard_ar ?? "") && !/الضراوة/.test(r.text_ar ?? "")) || /التفقيس/.test(r.scope?.goods_ar ?? "")).map((r) => r.id);
+    expect(bad).toEqual([]);
+  });
   beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); });
   beforeEach(() => { resetEnv(); installServerEnv(); st = seed(AT); });
 
@@ -203,6 +210,13 @@ describe("the research's instruments are connected", () => {
       for (const r of read(f).filter((x) => x.status === "in force" && /ban/.test(x.topic ?? ""))) expect(decisionLaw("moci", `${r.number}/2026`), r.id).toBeTruthy();
     for (const i of INSTRUMENTS) for (const id of [...(i.relays ?? []), ...(i.amends ?? [])]) expect(INSTRUMENT[id], `${i.id} -> ${id}`).toBeTruthy();
     expect(INSTRUMENT["kgac-instr-18-2026"].relays).toEqual(["moci-216-2026"]);
+    // a measure recorded from MOCI 216/2026 names it, and the customs instruction relaying it, on its card (audit CR9-009)
+    const { measureLaw } = await import("@core/agency");
+    expect(measureLaw({ org: "paaf", issuer: "moci", ref: "216/2026" })?.en).toMatch(/216\/2026.*Customs Instruction 18\/2026/);
     expect(INSTRUMENT["kgac-instr-101-2022"].amends).toEqual(["kgac-instr-3-2022", "kgac-instr-72-2022"]);
+    // an instrument amends only what was issued before it, and no two amend each other (audit CR9-008)
+    const late = INSTRUMENTS.flatMap((i) => (i.amends ?? []).filter((id) => i.issued && INSTRUMENT[id]?.issued && INSTRUMENT[id].issued! > i.issued!).map((id) => `${i.id} -> ${id}`));
+    const cycles = INSTRUMENTS.flatMap((i) => (i.amends ?? []).filter((id) => INSTRUMENT[id]?.amends?.includes(i.id)).map((id) => `${i.id} <-> ${id}`));
+    expect([...late, ...cycles]).toEqual([]);
   });
 });

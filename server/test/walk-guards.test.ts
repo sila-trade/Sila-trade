@@ -54,6 +54,10 @@ describe("the message guard (workflow/messages.ts)", () => {
     expect(found).toHaveLength(5);
   });
 
+  it("names a notice to an agency whose goods the file doesn't carry: furniture is nothing of PAFN's (audit CR9-011)", () => {
+    expect(messageProblems(st, s, [notice("pafn", `News · ${s.id}`)], [])).toEqual([expect.stringMatching(/is told "News · .*" about a file it has no part in/)]);
+  });
+
   it("names a notice or e-mail that names its own reader, but not a name inside a longer one", () => {
     const imp = st.orgs.gulf.short.en, sup = st.orgs.ningbo.short.en;
     expect(messageProblems(st, s, [notice("gulf", `${sup} sent its documents · ${s.id}`)], [mail("ningbo", `${imp} needs your invoice · ${s.id}`)])).toEqual([]);

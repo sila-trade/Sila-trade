@@ -311,8 +311,8 @@ export const ACTS: Act[] = [
     stage: "shipping", done: "ebl:paper|ebl:none", entry: [], due: ["ebl:paper-asked"],
     if: (st, s) => eblDocsOf(st, s).some((d) => surrenderAsk(d)?.why === "paper") },
   // (a paper bill sent back for correction once its originals were out: whoever holds the full set sends it back to the
-  // issuer, which issues the corrected bill against it; the carrier's practice, Hague-Visby Art. III(3))
-  { id: "originals.return", fromRow: true, openByCommand: true, name: b("Send the original bills of lading back for the corrected bill", "إعادة أصول سند الشحن لإصدار السند المصحح"), source: "Hague-Visby Art. III(3); the carrier's practice: a corrected bill against the full set returned",
+  // issuer, which issues the corrected bill against it; the carrier's practice, Maritime Commercial Law Art. 176(3); Hague Rules Art. III(3))
+  { id: "originals.return", fromRow: true, openByCommand: true, name: b("Send the original bills of lading back for the corrected bill", "إعادة أصول سند الشحن لإصدار السند المصحح"), source: "Maritime Commercial Law Art. 176(3); Hague Rules Art. III(3); the carrier's practice: a corrected bill against the full set returned",
     by: "importer", who: (_st, s) => originalsBackFrom(s), stage: "shipping", done: "originals:back", entry: [], if: (_st, s) => !!originalsToReturn(s) },
   { id: "file.close", fromRow: true, openByCommand: true, name: b("Close the file", "إغلاق الملف"), source: "URC 522 Art. 26 (the collection ended unpaid); the sale off between its parties",
     by: "importer", stage: "payment", done: "cancelled", entry: [], due: ["collection:ended", "ebl:none"], when: { payment: ["cad"] }, if: (st, s) => overOn(st, s) },
@@ -339,7 +339,7 @@ export const ACTS: Act[] = [
   { id: "guarantee.cancel", fromRow: true, quietOpen: true, name: b("Record the shipping guarantee cancelled", "تسجيل إلغاء الضمان الملاحي"), source: "The banks' practice: its liability under the guarantee ends once it is back",
     by: "bank", who: (_st, s) => guaranteeBank(s), stage: "arrival", done: "guarantee:cancelled", entry: [], due: ["guarantee:returned"],
     if: (st, s) => !!guaranteeOf(s) && !!guaranteeBank(s) && !!st.orgs && bankJoined({ orgs: st.orgs, requests: st.requests ?? [], bankSets: st.bankSets, docs: st.docs }, s, guaranteeBank(s)!) },
-  { id: "originals.send", source: "Hague-Visby Art. III(3); TRADE-FLOWS P1.4; originals.ts originalsOwed",
+  { id: "originals.send", source: "Maritime Commercial Law Art. 176(3); Hague Rules Art. III(3); TRADE-FLOWS P1.4; originals.ts originalsOwed",
     // (no longer awaited once customs released the goods: what they were for is past)
     by: "supplier", who: (st, s) => originalsOwed(st, s)?.from, asks: "importer", tells: ["broker"], stage: "shipping", done: "originals:sent|bill:in", exit: ["goods:released"], fromRow: true, quietOpen: true,
     // (under an eUCP credit the presentation is electronic: no courier step for the seller, the paper going to the importer
@@ -368,7 +368,7 @@ export const ACTS: Act[] = [
   // (the eBL issued once the goods are on board, from its approved draft: DCSA's ISSUED)
   // (its holder asked the issuer to amend the bill issued, the bank having refused it: the issuer amends and reissues it,
   // the holder keeping it; DCSA eBL 3.0 (amendment). An exception item: there while the amendment is asked)
-  { id: "bl.amend", fromRow: true, openByCommand: true, source: "DCSA eBL 3.0 (amendment to an issued eBL); Hague-Visby Rules Art. III(3)",
+  { id: "bl.amend", fromRow: true, openByCommand: true, source: "DCSA eBL 3.0 (amendment to an issued eBL); Maritime Commercial Law Art. 176(3); Hague Rules Art. III(3)",
     by: "issuer", asks: "supplier", stage: "shipping", done: "ebl:amended", entry: [], if: (_st, s) => billAmendAsked(s) },
   // (a credit's eBL refused and returned: its holder, the seller, asks its issuer to amend it before presenting again; the
   // eBL rulebook 11.3, the bank no longer holding it)
@@ -376,7 +376,7 @@ export const ACTS: Act[] = [
     by: "supplier", stage: "payment", done: "bill:amend-asked", entry: [], fix: true, when: { payment: ["lc"] }, if: (st, s) => !!eblToAmend(st, s) },
   // (issued once the goods are on board: the carrier knows when, so it may take it up ahead of the planned sailing, told
   // when; with no sailing planned, Sila doesn't hold it at all, as an uploaded transport document)
-  { id: "bl.issue", tells: ["broker", "supplier", "issuer", "agent"], source: "DCSA eBL 3.0 (issue); Hague-Visby Rules Art. III(3), (7) (the shipped bill on demand)",
+  { id: "bl.issue", tells: ["broker", "supplier", "issuer", "agent"], source: "DCSA eBL 3.0 (issue); Maritime Commercial Law Arts. 176(3), 182 (the shipped bill on demand); Hague Rules Art. III(3), (7)",
     by: "issuer", asks: "shipper", stage: "shipping", doc: "BL", done: "in:transport", due: ["bill:approved", "loaded", "shipper:verified"], early: true, fromRow: true, quietOpen: true, if: (st, s) => issuingInSila(st, s) },
   // (the company holding the eBL, to pass it on, is registered on Sila and verified: its verification put on hold after the
   // issue, or the eBL reaching it on its link, that comes first; R22b, R22e)

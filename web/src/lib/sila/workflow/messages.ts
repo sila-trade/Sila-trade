@@ -6,6 +6,8 @@ import { billIssuer, eblConcerns, handedToParties } from "../bills";
 import { isRequested, rowDocId } from "../rows";
 import { brokerAwaited, clearanceParty } from "../stage";
 import { holdingBank } from "../money";
+import { agenciesOf } from "../agency";
+import { authority, numbersOf } from "../law";
 
 // What Sila tells the parties as a file runs, checked as each step's notices and e-mails go (docs/build/TRADE-FLOWS.md
 // says who takes part in each step): each goes once, only to a company with a part in the file, never as a per-file
@@ -15,7 +17,13 @@ import { holdingBank } from "../money";
 export function partOf(st: Pick<State, "orgs" | "docs">, s: Shipment, org: string): boolean {
   const o = st.orgs[org];
   if (!o) return false;
-  if (o.kind === "operator" || org === CUSTOMS || o.kind === "agency") return true;
+  if (o.kind === "operator" || org === CUSTOMS) return true;
+  // (an agency, where the file's goods reach it: its numbers on a line or an approval asked, as customs sends it the
+  // file; never any agency on any file: audit CR9-011)
+  if (o.kind === "agency") {
+    const ns = o.agencies?.length ? o.agencies : numbersOf(authority(o));
+    return agenciesOf(st, s).some((n) => ns.includes(n));
+  }
   return [s.importer, s.broker, brokerAwaited(s), s.exporter, ...(s.suppliers ?? []), s.forwarder, ...handedToParties(s), s.bank, s.sellerBank, holdingBank(s), s.line, s.agent, billIssuer(s), clearanceParty(s)].includes(org)
     || docsOn(s).some((d) => eblConcerns(st.docs[d], org))
     // (a company asked for a document on the file, named by its e-mail: on it by that)

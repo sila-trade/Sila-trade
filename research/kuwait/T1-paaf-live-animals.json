@@ -24,7 +24,7 @@
         "040719"
       ],
       "goods": "live birds, hatching eggs and day-old chicks",
-      "goods_ar": "الطيور الحية وبيض التفقيس والصيصان عمر يوم"
+      "goods_ar": "الطيور الحية وبيض التفريخ والصيصان عمر يوم"
     },
     "exceptions": "",
     "conditions": "",
@@ -63,7 +63,7 @@
         "040719"
       ],
       "goods": "live birds, hatching eggs and day-old chicks",
-      "goods_ar": "الطيور الحية وبيض التفقيس والصيصان عمر يوم"
+      "goods_ar": "الطيور الحية وبيض التفريخ والصيصان عمر يوم"
     },
     "exceptions": "",
     "conditions": "",
@@ -102,7 +102,7 @@
         "040719"
       ],
       "goods": "live birds, hatching eggs and day-old chicks",
-      "goods_ar": "الطيور الحية وبيض التفقيس والصيصان عمر يوم"
+      "goods_ar": "الطيور الحية وبيض التفريخ والصيصان عمر يوم"
     },
     "exceptions": "",
     "conditions": "",
@@ -141,7 +141,7 @@
         "040719"
       ],
       "goods": "live birds, hatching eggs and day-old chicks",
-      "goods_ar": "الطيور الحية وبيض التفقيس والصيصان عمر يوم"
+      "goods_ar": "الطيور الحية وبيض التفريخ والصيصان عمر يوم"
     },
     "exceptions": "",
     "conditions": "",
@@ -180,7 +180,7 @@
         "040719"
       ],
       "goods": "live birds, hatching eggs and day-old chicks",
-      "goods_ar": "الطيور الحية وبيض التفقيس والصيصان عمر يوم"
+      "goods_ar": "الطيور الحية وبيض التفريخ والصيصان عمر يوم"
     },
     "exceptions": "",
     "conditions": "",
@@ -219,7 +219,7 @@
         "040719"
       ],
       "goods": "live birds, hatching eggs and day-old chicks",
-      "goods_ar": "الطيور الحية وبيض التفقيس والصيصان عمر يوم"
+      "goods_ar": "الطيور الحية وبيض التفريخ والصيصان عمر يوم"
     },
     "exceptions": "",
     "conditions": "",
@@ -258,7 +258,7 @@
         "040719"
       ],
       "goods": "live birds, hatching eggs and day-old chicks",
-      "goods_ar": "الطيور الحية وبيض التفقيس والصيصان عمر يوم"
+      "goods_ar": "الطيور الحية وبيض التفريخ والصيصان عمر يوم"
     },
     "exceptions": "",
     "conditions": "",
@@ -365,7 +365,7 @@
         "040719"
       ],
       "goods": "live birds, hatching eggs and day-old chicks",
-      "goods_ar": "الطيور الحية وبيض التفقيس والصيصان عمر يوم"
+      "goods_ar": "الطيور الحية وبيض التفريخ والصيصان عمر يوم"
     },
     "exceptions": "",
     "conditions": "veterinary measures set by PAAF's Animal Health Department",
@@ -376,8 +376,8 @@
     "grade": "Text",
     "checked_on": "2026-12-05",
     "notes": "Arabic copied from the OCR of the PDF (checked: country, decision number, dates). Relayed by Instruction 64/2022 (1/8/2022) and Instruction 85/2022 (13/9/2022). Applies from 20/7/2022. Sila: recorded under PAAF decision 1095/2022, read from \"PAAF decision 1095/2022; Customs Instruction 64/2022 and 85/2022\".",
-    "hazard": "highly pathogenic avian influenza",
-    "hazard_ar": "إنفلونزا الطيور شديدة الضراوة"
+    "hazard": "avian influenza",
+    "hazard_ar": "إنفلونزا الطيور"
   },
   {
     "id": "T1-011",
@@ -404,7 +404,7 @@
         "040719"
       ],
       "goods": "live birds, hatching eggs and day-old chicks",
-      "goods_ar": "الطيور الحية وبيض التفقيس والصيصان عمر يوم"
+      "goods_ar": "الطيور الحية وبيض التفريخ والصيصان عمر يوم"
     },
     "exceptions": "",
     "conditions": "veterinary measures set by PAAF's Animal Health Department",
@@ -507,7 +507,7 @@
         "040719"
       ],
       "goods": "live birds, hatching eggs and day-old chicks",
-      "goods_ar": "الطيور الحية وبيض التفقيس والصيصان عمر يوم"
+      "goods_ar": "الطيور الحية وبيض التفريخ والصيصان عمر يوم"
     },
     "exceptions": "",
     "conditions": "veterinary measures set by PAAF's Animal Health Department",
@@ -546,7 +546,7 @@
         "040719"
       ],
       "goods": "live birds, hatching eggs and day-old chicks",
-      "goods_ar": "الطيور الحية وبيض التفقيس والصيصان عمر يوم"
+      "goods_ar": "الطيور الحية وبيض التفريخ والصيصان عمر يوم"
     },
     "exceptions": "",
     "conditions": "veterinary measures and conditions set by PAAF's Animal Health Department",
@@ -585,7 +585,7 @@
         "040719"
       ],
       "goods": "live birds, hatching eggs and day-old chicks",
-      "goods_ar": "الطيور الحية وبيض التفقيس والصيصان عمر يوم"
+      "goods_ar": "الطيور الحية وبيض التفريخ والصيصان عمر يوم"
     },
     "exceptions": "",
     "conditions": "",
@@ -596,8 +596,8 @@
     "grade": "Body",
     "checked_on": "2026-12-05",
     "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it. Sila: recorded under KGAC circular 81, read from \"Customs تعاميم 81\".",
-    "hazard": "highly pathogenic avian influenza",
-    "hazard_ar": "إنفلونزا الطيور شديدة الضراوة"
+    "hazard": "avian influenza",
+    "hazard_ar": "إنفلونزا الطيور"
   },
   {
     "id": "T1-019",
@@ -624,7 +624,7 @@
         "040719"
       ],
       "goods": "live birds, hatching eggs and day-old chicks",
-      "goods_ar": "الطيور الحية وبيض التفقيس والصيصان عمر يوم"
+      "goods_ar": "الطيور الحية وبيض التفريخ والصيصان عمر يوم"
     },
     "exceptions": "",
     "conditions": "",
@@ -635,8 +635,8 @@
     "grade": "Body",
     "checked_on": "2026-12-05",
     "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it. Sila: recorded under KGAC circular 190, read from \"Customs تعاميم 190\".",
-    "hazard": "highly pathogenic avian influenza",
-    "hazard_ar": "إنفلونزا الطيور شديدة الضراوة"
+    "hazard": "avian influenza",
+    "hazard_ar": "إنفلونزا الطيور"
   },
   {
     "id": "T1-020",
@@ -663,7 +663,7 @@
         "040719"
       ],
       "goods": "live birds, hatching eggs and day-old chicks",
-      "goods_ar": "الطيور الحية وبيض التفقيس والصيصان عمر يوم"
+      "goods_ar": "الطيور الحية وبيض التفريخ والصيصان عمر يوم"
     },
     "exceptions": "",
     "conditions": "",
@@ -674,8 +674,8 @@
     "grade": "Body",
     "checked_on": "2026-12-05",
     "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it. Sila: recorded under KGAC circular 191, read from \"Customs تعاميم 191\".",
-    "hazard": "highly pathogenic avian influenza",
-    "hazard_ar": "إنفلونزا الطيور شديدة الضراوة"
+    "hazard": "avian influenza",
+    "hazard_ar": "إنفلونزا الطيور"
   },
   {
     "id": "T1-021",
@@ -702,7 +702,7 @@
         "040719"
       ],
       "goods": "live birds, hatching eggs and day-old chicks",
-      "goods_ar": "الطيور الحية وبيض التفقيس والصيصان عمر يوم"
+      "goods_ar": "الطيور الحية وبيض التفريخ والصيصان عمر يوم"
     },
     "exceptions": "",
     "conditions": "",
@@ -713,8 +713,8 @@
     "grade": "Body",
     "checked_on": "2026-12-05",
     "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it. Sila: recorded under KGAC circular 85, read from \"Customs تعاميم 85\".",
-    "hazard": "highly pathogenic avian influenza",
-    "hazard_ar": "إنفلونزا الطيور شديدة الضراوة"
+    "hazard": "avian influenza",
+    "hazard_ar": "إنفلونزا الطيور"
   },
   {
     "id": "T1-022",
@@ -844,7 +844,7 @@
         "040719"
       ],
       "goods": "live birds, hatching eggs and day-old chicks",
-      "goods_ar": "الطيور الحية وبيض التفقيس والصيصان عمر يوم"
+      "goods_ar": "الطيور الحية وبيض التفريخ والصيصان عمر يوم"
     },
     "exceptions": "",
     "conditions": "",
@@ -855,8 +855,8 @@
     "grade": "Body",
     "checked_on": "2026-12-05",
     "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it. Sila: recorded under KGAC circular 80, read from \"Customs تعاميم 80\".",
-    "hazard": "highly pathogenic avian influenza",
-    "hazard_ar": "إنفلونزا الطيور شديدة الضراوة"
+    "hazard": "avian influenza",
+    "hazard_ar": "إنفلونزا الطيور"
   },
   {
     "id": "T1-027",
@@ -883,7 +883,7 @@
         "040719"
       ],
       "goods": "live birds, hatching eggs and day-old chicks",
-      "goods_ar": "الطيور الحية وبيض التفقيس والصيصان عمر يوم"
+      "goods_ar": "الطيور الحية وبيض التفريخ والصيصان عمر يوم"
     },
     "exceptions": "",
     "conditions": "",
@@ -894,8 +894,8 @@
     "grade": "Body",
     "checked_on": "2026-12-05",
     "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it. Sila: recorded under KGAC circular 44, read from \"Customs تعاميم 44\".",
-    "hazard": "highly pathogenic avian influenza",
-    "hazard_ar": "إنفلونزا الطيور شديدة الضراوة"
+    "hazard": "avian influenza",
+    "hazard_ar": "إنفلونزا الطيور"
   },
   {
     "id": "T1-028",
@@ -922,7 +922,7 @@
         "040719"
       ],
       "goods": "live birds, hatching eggs and day-old chicks",
-      "goods_ar": "الطيور الحية وبيض التفقيس والصيصان عمر يوم"
+      "goods_ar": "الطيور الحية وبيض التفريخ والصيصان عمر يوم"
     },
     "exceptions": "",
     "conditions": "",
@@ -933,8 +933,8 @@
     "grade": "Body",
     "checked_on": "2026-12-05",
     "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it. Sila: recorded under KGAC circular 87, read from \"Customs تعاميم 87\".",
-    "hazard": "highly pathogenic avian influenza",
-    "hazard_ar": "إنفلونزا الطيور شديدة الضراوة"
+    "hazard": "avian influenza",
+    "hazard_ar": "إنفلونزا الطيور"
   },
   {
     "id": "T1-029",
@@ -961,7 +961,7 @@
         "040719"
       ],
       "goods": "live birds, hatching eggs and day-old chicks",
-      "goods_ar": "الطيور الحية وبيض التفقيس والصيصان عمر يوم"
+      "goods_ar": "الطيور الحية وبيض التفريخ والصيصان عمر يوم"
     },
     "exceptions": "",
     "conditions": "",
@@ -972,8 +972,8 @@
     "grade": "Body",
     "checked_on": "2026-12-05",
     "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it. Sila: recorded under KGAC circular 60, read from \"Customs تعاميم 60\".",
-    "hazard": "highly pathogenic avian influenza",
-    "hazard_ar": "إنفلونزا الطيور شديدة الضراوة"
+    "hazard": "avian influenza",
+    "hazard_ar": "إنفلونزا الطيور"
   },
   {
     "id": "T1-030",
@@ -1031,7 +1031,7 @@
         "040719"
       ],
       "goods": "live birds, hatching eggs and day-old chicks",
-      "goods_ar": "الطيور الحية وبيض التفقيس والصيصان عمر يوم"
+      "goods_ar": "الطيور الحية وبيض التفريخ والصيصان عمر يوم"
     },
     "exceptions": "",
     "conditions": "",
@@ -1102,7 +1102,7 @@
         "040719"
       ],
       "goods": "live birds, hatching eggs and day-old chicks",
-      "goods_ar": "الطيور الحية وبيض التفقيس والصيصان عمر يوم"
+      "goods_ar": "الطيور الحية وبيض التفريخ والصيصان عمر يوم"
     },
     "exceptions": "",
     "conditions": "",
@@ -1113,8 +1113,8 @@
     "grade": "Body",
     "checked_on": "2026-12-05",
     "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it. Sila: recorded under KGAC circular 59, read from \"Customs تعاميم 59\".",
-    "hazard": "highly pathogenic avian influenza",
-    "hazard_ar": "إنفلونزا الطيور شديدة الضراوة"
+    "hazard": "avian influenza",
+    "hazard_ar": "إنفلونزا الطيور"
   },
   {
     "id": "T1-035",
@@ -1141,7 +1141,7 @@
         "040719"
       ],
       "goods": "live birds, hatching eggs and day-old chicks",
-      "goods_ar": "الطيور الحية وبيض التفقيس والصيصان عمر يوم"
+      "goods_ar": "الطيور الحية وبيض التفريخ والصيصان عمر يوم"
     },
     "exceptions": "",
     "conditions": "",
@@ -1152,8 +1152,8 @@
     "grade": "Body",
     "checked_on": "2026-12-05",
     "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it. Sila: recorded under KGAC circular 90, read from \"Customs تعاميم 90\".",
-    "hazard": "highly pathogenic avian influenza",
-    "hazard_ar": "إنفلونزا الطيور شديدة الضراوة"
+    "hazard": "avian influenza",
+    "hazard_ar": "إنفلونزا الطيور"
   },
   {
     "id": "T1-036",
@@ -1180,7 +1180,7 @@
         "040719"
       ],
       "goods": "live birds, hatching eggs and day-old chicks",
-      "goods_ar": "الطيور الحية وبيض التفقيس والصيصان عمر يوم"
+      "goods_ar": "الطيور الحية وبيض التفريخ والصيصان عمر يوم"
     },
     "exceptions": "",
     "conditions": "",
@@ -1191,8 +1191,8 @@
     "grade": "Body",
     "checked_on": "2026-12-05",
     "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it. Sila: recorded under KGAC circular 84, read from \"Customs تعاميم 84\".",
-    "hazard": "highly pathogenic avian influenza",
-    "hazard_ar": "إنفلونزا الطيور شديدة الضراوة"
+    "hazard": "avian influenza",
+    "hazard_ar": "إنفلونزا الطيور"
   },
   {
     "id": "T1-037",
@@ -1251,7 +1251,7 @@
         "040719"
       ],
       "goods": "live birds, hatching eggs and day-old chicks",
-      "goods_ar": "الطيور الحية وبيض التفقيس والصيصان عمر يوم"
+      "goods_ar": "الطيور الحية وبيض التفريخ والصيصان عمر يوم"
     },
     "exceptions": "",
     "conditions": "",
@@ -1262,8 +1262,8 @@
     "grade": "Body",
     "checked_on": "2026-12-05",
     "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it. Sila: recorded under KGAC circular 75, read from \"Customs تعاميم 75\".",
-    "hazard": "highly pathogenic avian influenza",
-    "hazard_ar": "إنفلونزا الطيور شديدة الضراوة"
+    "hazard": "avian influenza",
+    "hazard_ar": "إنفلونزا الطيور"
   },
   {
     "id": "T1-041",
@@ -1290,7 +1290,7 @@
         "040719"
       ],
       "goods": "live birds, hatching eggs and day-old chicks",
-      "goods_ar": "الطيور الحية وبيض التفقيس والصيصان عمر يوم"
+      "goods_ar": "الطيور الحية وبيض التفريخ والصيصان عمر يوم"
     },
     "exceptions": "Venky's, in Pune",
     "conditions": "",
@@ -1302,8 +1302,8 @@
     "checked_on": "2026-12-05",
     "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it. Sila: recorded under KGAC circular 22, read from \"Customs تعاميم 22\".",
     "exceptions_ar": "باستثناء فينكيز في مدينة بونا",
-    "hazard": "highly pathogenic avian influenza",
-    "hazard_ar": "إنفلونزا الطيور شديدة الضراوة"
+    "hazard": "avian influenza",
+    "hazard_ar": "إنفلونزا الطيور"
   },
   {
     "id": "T1-043",
@@ -1330,7 +1330,7 @@
         "040719"
       ],
       "goods": "live birds, hatching eggs and day-old chicks",
-      "goods_ar": "الطيور الحية وبيض التفقيس والصيصان عمر يوم"
+      "goods_ar": "الطيور الحية وبيض التفريخ والصيصان عمر يوم"
     },
     "exceptions": "",
     "conditions": "",
@@ -1341,8 +1341,8 @@
     "grade": "Body",
     "checked_on": "2026-12-05",
     "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it. Sila: recorded under KGAC circular 217, read from \"Customs تعاميم 217\".",
-    "hazard": "highly pathogenic avian influenza",
-    "hazard_ar": "إنفلونزا الطيور شديدة الضراوة"
+    "hazard": "avian influenza",
+    "hazard_ar": "إنفلونزا الطيور"
   },
   {
     "id": "T1-044",
@@ -1369,7 +1369,7 @@
         "040719"
       ],
       "goods": "live birds, hatching eggs and day-old chicks",
-      "goods_ar": "الطيور الحية وبيض التفقيس والصيصان عمر يوم"
+      "goods_ar": "الطيور الحية وبيض التفريخ والصيصان عمر يوم"
     },
     "exceptions": "",
     "conditions": "",
@@ -1508,7 +1508,7 @@
         "040719"
       ],
       "goods": "live birds, hatching eggs and day-old chicks",
-      "goods_ar": "الطيور الحية وبيض التفقيس والصيصان عمر يوم"
+      "goods_ar": "الطيور الحية وبيض التفريخ والصيصان عمر يوم"
     },
     "exceptions": "",
     "conditions": "",
@@ -1519,8 +1519,8 @@
     "grade": "Body",
     "checked_on": "2026-12-05",
     "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it. Sila: recorded under KGAC circular 106, read from \"Customs تعاميم 106\".",
-    "hazard": "highly pathogenic avian influenza",
-    "hazard_ar": "إنفلونزا الطيور شديدة الضراوة"
+    "hazard": "avian influenza",
+    "hazard_ar": "إنفلونزا الطيور"
   },
   {
     "id": "T1-050",
@@ -1579,7 +1579,7 @@
         "040719"
       ],
       "goods": "live birds, hatching eggs and day-old chicks",
-      "goods_ar": "الطيور الحية وبيض التفقيس والصيصان عمر يوم"
+      "goods_ar": "الطيور الحية وبيض التفريخ والصيصان عمر يوم"
     },
     "exceptions": "",
     "conditions": "",
@@ -1590,8 +1590,8 @@
     "grade": "Body",
     "checked_on": "2026-12-05",
     "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it. Sila: recorded under KGAC circular 83, read from \"Customs تعاميم 83\".",
-    "hazard": "highly pathogenic avian influenza",
-    "hazard_ar": "إنفلونزا الطيور شديدة الضراوة"
+    "hazard": "avian influenza",
+    "hazard_ar": "إنفلونزا الطيور"
   },
   {
     "id": "T1-052",
@@ -1618,7 +1618,7 @@
         "040719"
       ],
       "goods": "live birds, hatching eggs and day-old chicks",
-      "goods_ar": "الطيور الحية وبيض التفقيس والصيصان عمر يوم"
+      "goods_ar": "الطيور الحية وبيض التفريخ والصيصان عمر يوم"
     },
     "exceptions": "",
     "conditions": "",
@@ -1629,8 +1629,8 @@
     "grade": "Body",
     "checked_on": "2026-12-05",
     "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it. Sila: recorded under KGAC circular 170, read from \"Customs تعاميم 170\".",
-    "hazard": "highly pathogenic avian influenza",
-    "hazard_ar": "إنفلونزا الطيور شديدة الضراوة"
+    "hazard": "avian influenza",
+    "hazard_ar": "إنفلونزا الطيور"
   },
   {
     "id": "T1-053",
@@ -1657,7 +1657,7 @@
         "040719"
       ],
       "goods": "live birds, hatching eggs and day-old chicks",
-      "goods_ar": "الطيور الحية وبيض التفقيس والصيصان عمر يوم"
+      "goods_ar": "الطيور الحية وبيض التفريخ والصيصان عمر يوم"
     },
     "exceptions": "",
     "conditions": "",
@@ -1668,8 +1668,8 @@
     "grade": "Body",
     "checked_on": "2026-12-05",
     "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it. Sila: recorded under KGAC circular 53, read from \"Customs تعاميم 53\".",
-    "hazard": "highly pathogenic avian influenza",
-    "hazard_ar": "إنفلونزا الطيور شديدة الضراوة"
+    "hazard": "avian influenza",
+    "hazard_ar": "إنفلونزا الطيور"
   },
   {
     "id": "T1-054",
@@ -1696,7 +1696,7 @@
         "040719"
       ],
       "goods": "live birds, hatching eggs and day-old chicks",
-      "goods_ar": "الطيور الحية وبيض التفقيس والصيصان عمر يوم"
+      "goods_ar": "الطيور الحية وبيض التفريخ والصيصان عمر يوم"
     },
     "exceptions": "",
     "conditions": "",
@@ -1707,8 +1707,8 @@
     "grade": "Body",
     "checked_on": "2026-12-05",
     "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it. Sila: recorded under KGAC circular 68, read from \"Customs تعاميم 68\".",
-    "hazard": "highly pathogenic avian influenza",
-    "hazard_ar": "إنفلونزا الطيور شديدة الضراوة"
+    "hazard": "avian influenza",
+    "hazard_ar": "إنفلونزا الطيور"
   },
   {
     "id": "T1-056",
@@ -1772,7 +1772,7 @@
         "040719"
       ],
       "goods": "live birds, hatching eggs and day-old chicks",
-      "goods_ar": "الطيور الحية وبيض التفقيس والصيصان عمر يوم"
+      "goods_ar": "الطيور الحية وبيض التفريخ والصيصان عمر يوم"
     },
     "exceptions": "",
     "conditions": "",
@@ -1783,8 +1783,8 @@
     "grade": "Body",
     "checked_on": "2026-12-05",
     "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it. Sila: recorded under KGAC circular 10, read from \"Customs تعاميم 10\".",
-    "hazard": "highly pathogenic avian influenza",
-    "hazard_ar": "إنفلونزا الطيور شديدة الضراوة"
+    "hazard": "avian influenza",
+    "hazard_ar": "إنفلونزا الطيور"
   },
   {
     "id": "T1-059",
@@ -1846,7 +1846,7 @@
         "040719"
       ],
       "goods": "live birds, hatching eggs and day-old chicks",
-      "goods_ar": "الطيور الحية وبيض التفقيس والصيصان عمر يوم"
+      "goods_ar": "الطيور الحية وبيض التفريخ والصيصان عمر يوم"
     },
     "exceptions": "",
     "conditions": "",
@@ -1857,8 +1857,8 @@
     "grade": "Body",
     "checked_on": "2026-12-05",
     "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it. Sila: recorded under KGAC circular 76, read from \"Customs تعاميم 76\".",
-    "hazard": "highly pathogenic avian influenza",
-    "hazard_ar": "إنفلونزا الطيور شديدة الضراوة"
+    "hazard": "avian influenza",
+    "hazard_ar": "إنفلونزا الطيور"
   },
   {
     "id": "T1-061",
@@ -1885,7 +1885,7 @@
         "040719"
       ],
       "goods": "live birds, hatching eggs and day-old chicks",
-      "goods_ar": "الطيور الحية وبيض التفقيس والصيصان عمر يوم"
+      "goods_ar": "الطيور الحية وبيض التفريخ والصيصان عمر يوم"
     },
     "exceptions": "",
     "conditions": "",
@@ -1896,8 +1896,8 @@
     "grade": "Body",
     "checked_on": "2026-12-05",
     "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it. Sila: recorded under KGAC circular 78, read from \"Customs تعاميم 78\".",
-    "hazard": "highly pathogenic avian influenza",
-    "hazard_ar": "إنفلونزا الطيور شديدة الضراوة"
+    "hazard": "avian influenza",
+    "hazard_ar": "إنفلونزا الطيور"
   },
   {
     "id": "T1-062",
@@ -1988,7 +1988,7 @@
         "040719"
       ],
       "goods": "live birds, hatching eggs and day-old chicks",
-      "goods_ar": "الطيور الحية وبيض التفقيس والصيصان عمر يوم"
+      "goods_ar": "الطيور الحية وبيض التفريخ والصيصان عمر يوم"
     },
     "exceptions": "",
     "conditions": "",
@@ -1999,8 +1999,8 @@
     "grade": "Body",
     "checked_on": "2026-12-05",
     "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it. Sila: recorded under KGAC circular 92, read from \"Customs تعاميم 92\".",
-    "hazard": "highly pathogenic avian influenza",
-    "hazard_ar": "إنفلونزا الطيور شديدة الضراوة"
+    "hazard": "avian influenza",
+    "hazard_ar": "إنفلونزا الطيور"
   },
   {
     "id": "T1-065",
@@ -2027,7 +2027,7 @@
         "040719"
       ],
       "goods": "live birds, hatching eggs and day-old chicks",
-      "goods_ar": "الطيور الحية وبيض التفقيس والصيصان عمر يوم"
+      "goods_ar": "الطيور الحية وبيض التفريخ والصيصان عمر يوم"
     },
     "exceptions": "",
     "conditions": "",
@@ -2038,8 +2038,8 @@
     "grade": "Body",
     "checked_on": "2026-12-05",
     "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it. Sila: recorded under KGAC circular 80, read from \"Customs تعاميم 80\".",
-    "hazard": "highly pathogenic avian influenza",
-    "hazard_ar": "إنفلونزا الطيور شديدة الضراوة"
+    "hazard": "avian influenza",
+    "hazard_ar": "إنفلونزا الطيور"
   },
   {
     "id": "T1-066",
@@ -2134,7 +2134,7 @@
         "040719"
       ],
       "goods": "live birds, hatching eggs and day-old chicks",
-      "goods_ar": "الطيور الحية وبيض التفقيس والصيصان عمر يوم"
+      "goods_ar": "الطيور الحية وبيض التفريخ والصيصان عمر يوم"
     },
     "exceptions": "",
     "conditions": "",
@@ -2207,7 +2207,7 @@
         "040719"
       ],
       "goods": "live birds, hatching eggs and day-old chicks",
-      "goods_ar": "الطيور الحية وبيض التفقيس والصيصان عمر يوم",
+      "goods_ar": "الطيور الحية وبيض التفريخ والصيصان عمر يوم",
       "regions_ar": [
         "كاليفورنيا"
       ]
@@ -2221,8 +2221,8 @@
     "grade": "Body",
     "checked_on": "2026-12-05",
     "notes": "Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it. Sila: recorded under KGAC circular 31, read from \"Customs تعاميم 31\".",
-    "hazard": "highly pathogenic avian influenza",
-    "hazard_ar": "إنفلونزا الطيور شديدة الضراوة"
+    "hazard": "avian influenza",
+    "hazard_ar": "إنفلونزا الطيور"
   },
   {
     "id": "T1-073",
@@ -2281,7 +2281,7 @@
         "040719"
       ],
       "goods": "live birds, hatching eggs and day-old chicks",
-      "goods_ar": "الطيور الحية وبيض التفقيس والصيصان عمر يوم"
+      "goods_ar": "الطيور الحية وبيض التفريخ والصيصان عمر يوم"
     },
     "exceptions": "",
     "conditions": "Known from customs' 2012 list of prohibited imports, and no later circular lifts it. Customs' list of circulars is incomplete before 2018: check with PAAF before shipping",
@@ -2319,7 +2319,7 @@
         "040719"
       ],
       "goods": "live birds, hatching eggs and day-old chicks",
-      "goods_ar": "الطيور الحية وبيض التفقيس والصيصان عمر يوم"
+      "goods_ar": "الطيور الحية وبيض التفريخ والصيصان عمر يوم"
     },
     "exceptions": "",
     "conditions": "Known from customs' 2012 list of prohibited imports, and no later circular lifts it. Customs' list of circulars is incomplete before 2018: check with PAAF before shipping",
@@ -2456,7 +2456,7 @@
         "040719"
       ],
       "goods": "live birds, hatching eggs and day-old chicks",
-      "goods_ar": "الطيور الحية وبيض التفقيس والصيصان عمر يوم"
+      "goods_ar": "الطيور الحية وبيض التفريخ والصيصان عمر يوم"
     },
     "exceptions": "",
     "conditions": "Known from customs' 2012 list of prohibited imports, and no later circular lifts it. Customs' list of circulars is incomplete before 2018: check with PAAF before shipping",
@@ -2495,7 +2495,7 @@
         "040719"
       ],
       "goods": "live birds, hatching eggs and day-old chicks",
-      "goods_ar": "الطيور الحية وبيض التفقيس والصيصان عمر يوم"
+      "goods_ar": "الطيور الحية وبيض التفريخ والصيصان عمر يوم"
     },
     "exceptions": "",
     "conditions": "Known from customs' 2012 list of prohibited imports, and no later circular lifts it. Customs' list of circulars is incomplete before 2018: check with PAAF before shipping",
@@ -2569,7 +2569,7 @@
         "040719"
       ],
       "goods": "live birds, hatching eggs and day-old chicks",
-      "goods_ar": "الطيور الحية وبيض التفقيس والصيصان عمر يوم"
+      "goods_ar": "الطيور الحية وبيض التفريخ والصيصان عمر يوم"
     },
     "exceptions": "",
     "conditions": "Known from customs' 2012 list of prohibited imports, and no later circular lifts it. Customs' list of circulars is incomplete before 2018: check with PAAF before shipping",

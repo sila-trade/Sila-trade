@@ -178,3 +178,17 @@ describe("PAFN's decisions on its desk (audit AGT-007)", () => {
     expect(o.relabel!.final).toBe(false);
   });
 });
+
+describe("practice cited right (audit INT-009, INT-011)", () => {
+  it("the act table cites the Hague Rules Kuwait applies and its Maritime Commercial Law, never the Visby Protocol", async () => {
+    const { ACTS } = await import("@core/workflow/acts");
+    expect(ACTS.filter((a) => /Visby/.test(a.source)).map((a) => a.id)).toEqual([]);
+  });
+  it("FOB and CFR put no duty to insure on the buyer: insuring from loading is its choice", async () => {
+    const { INCOTERM_HELP } = await import("@core/terms");
+    for (const t of ["FOB", "CFR"]) {
+      expect(INCOTERM_HELP[t].en, t).not.toMatch(/buyer insures|pays the sea freight and insurance/);
+      expect(INCOTERM_HELP[t].en, t).toMatch(/buyer's choice/);
+    }
+  });
+});

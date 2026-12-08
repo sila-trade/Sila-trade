@@ -11,7 +11,7 @@ import { approvedBody, DOC, GMARK_LIST2, HALAL_HS, MEAT_HS, onList, POSTS, RULES
 import { LIVE_ANIMALS } from "./regulation/lists";
 import { agencyOwn } from "./gov";
 import { docsOf } from "./regulation";
-import { authoritiesOf, authority, authorityOf, type BodyId, bodyName, bodyOf, type Cite, cite, citeText, isFoodBy } from "./law";
+import { authoritiesOf, authority, authorityOf, type BodyId, bodyName, bodyOf, type Cite, cite, citeText, decisionLaw, INSTRUMENTS, isFoodBy } from "./law";
 import { dotted, goodsName, lineOf, type KwLine } from "./tariff";
 import { finalOutcome, type AgencyPath, type AgencySide, type ChecklistItem, type DocType, type Line, type Measure, type Org, type Outcome, type Shipment, type State } from "./types";
 
@@ -362,6 +362,15 @@ export function measureText(st: Pick<State, "orgs">, m: Measure): Bi {
   return m.action === "ban"
     ? spelled(renderBi(msg("agencyRules.measureText.1", { p: { text: p }, ...where, hazard: { text: m.hazard }, ex: { key: m.except ? "yes" : "no" }, exText: { text: m.except ?? { en: "", ar: "" } } }), { st }))
     : spelled(renderBi(msg("agencyRules.measureText.2", { p: { text: p }, ...where, hazard: { text: m.hazard } }), { st }));
+}
+
+/** The instrument a measure rests on, where the corpus registers it (MOCI 216/2026), and the customs instruction that
+ * relays it at the border (Customs Instruction 18/2026): named on its card (audit CR9-009). */
+export function measureLaw(m: Pick<Measure, "org" | "issuer" | "ref">): Bi | undefined {
+  const law = decisionLaw(m.issuer ?? m.org, m.ref);
+  if (!law) return undefined;
+  const relays = INSTRUMENTS.filter((i) => i.relays?.includes(law)).map((i) => i.id);
+  return citeText([law, ...relays].flatMap((id) => cite(id)));
 }
 
 /** The measures in force on a file's goods (engine.ts measuresOn), of one agency where named. */

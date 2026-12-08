@@ -6,7 +6,7 @@ import { useState } from "react";
 import { CalendarCheck, CheckCheck, ChevronDown, CircleCheck, CircleDashed, CircleX, FileText, ShieldBan, TriangleAlert } from "lucide-react";
 import { fmtDate, fmtNum, homeAt, kwDayOf } from "@/lib/format";
 import { containerList } from "@/lib/sila/engine";
-import { decisionOf, goodsFor, agencyScope, agencyChecks, agencyItems, agencyLines, deciders, forAgency, BOOKING, checkSummary, CLASS, isRefusal, kucasClass, lineRisk, measuresFor, measureText, needsBooking, outcomesOf, regimeOf, outcomeDetail, outcomeName, outcomeLaw, pathName, PLAN_RULES, planMeaning, refusals, RISK, sidesFor, suggestPath, type AgencyCheck } from "@/lib/sila/agency";
+import { decisionOf, goodsFor, agencyScope, agencyChecks, agencyItems, agencyLines, deciders, forAgency, BOOKING, checkSummary, CLASS, isRefusal, kucasClass, lineRisk, measuresFor, measureText, needsBooking, outcomesOf, regimeOf, outcomeDetail, outcomeName, outcomeLaw, measureLaw, pathName, PLAN_RULES, planMeaning, refusals, RISK, sidesFor, suggestPath, type AgencyCheck } from "@/lib/sila/agency";
 import { docOn, POSTS } from "@/lib/sila/catalog";
 import { seesDoc } from "@/lib/sila/view";
 import { hasArrived } from "@/lib/sila/engine";
@@ -843,6 +843,7 @@ export function MeasureRow({ m, st, action }: { m: Measure; st: State; action?: 
       <span className="min-w-0">
         <span className="flex flex-wrap items-center gap-2"><span className="font-medium">{L(m.product)}</span>{m.lifted ? <Badge tone="ok">{say(AG_SCREEN_UI.lifted)}</Badge> : m.action === "ban" ? <Badge tone="bad">{say(AG_SCREEN_UI.suspended)}</Badge> : <Badge tone="warn">{say(AG_SCREEN_UI.everyConsignmentSampled)}</Badge>}</span>
         <span className="mt-0.5 block text-muted">{L(measureText(st, m))}</span>
+        {measureLaw(m) && <span className="block text-[12px] text-faint">{L(measureLaw(m)!)}</span>}
         <span className="block text-[12px] text-faint"><span className="ltr font-mono">{m.ref}</span> · HS <span className="ltr font-mono">{m.hs}</span> · {say(AG_SCREEN_UI.since)} {fmtDate(m.since, lang)}
           {m.lifted && <> · {say(liftedWords(m.lifted))}</>}</span>
       </span>

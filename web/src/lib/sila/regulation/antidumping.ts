@@ -3,7 +3,7 @@ import type { Bi } from "../../i18n";
 // The GCC's final anti-dumping duties in force in Kuwait, each as customs' instruction applying it states it: on the
 // tariff lines it names, for goods originating in or exported from the countries it names, a margin of the CIF value on
 // top of the tariff's duty, by the producer or exporter it names, and a rate for all the others, for five years
-// (the GCC Common Law on Anti-Dumping, Countervailing and Safeguard Measures, approved in Kuwait by Law 110 of 2015,
+// (the GCC Common Law on Anti-Dumping, Countervailing and Safeguard Measures, law.ts gcc-antidumping, approved in Kuwait by Law 110 of 2015,
 // Kuwait Al-Youm 24 January 2016, as each instruction recites). Read from the page images of the instructions customs
 // publishes (docs/build/KUWAIT-SOURCES-REVIEW.md, K15); 41/2023, 22/2025 and 64/2025 from the full set fetched in Kuwait
 // on 28–29 October 2026 (the research repository), 64/2025 with the GCC secretariat's English translation it carries.

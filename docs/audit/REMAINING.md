@@ -16,11 +16,21 @@ The verify page is removed (UI-05): CR10-003, CR10-010, WRD-010, WRD-011. RELEAS
 
 ## Steps
 
-1. **The registry extract (S).** CR4-003: the registration number found only as a whole token of the extract, never as
-   digits run together from other figures. From the roadmap's R6, never done.
+1. **The registry extract (S). Done (c6bea3b7).** CR4-003: the registration number found only as a whole token of the
+   extract, never as digits run together from other figures. From the roadmap's R6, never done.
 2. **Rules and the law corpus (M).** The agencies: AGT-003, AGT-004, AGT-006 to AGT-010, AGT-019 to AGT-021, AGT-023,
    AGT-024. The corpus: LKW-001, LKW-003, LKW-004, LKW-014, CR9-008 to CR9-011, W1-005, W1-006. Practice cited right:
    INT-009, INT-011. The tariff and circulars as sources of record: PST-008, PST-009.
+   Done (b83bb8a0 and the next commit): AGT-003, 004, 006 to 009, 020, 023, 024; LKW-001, LKW-003 (the GCC Rules of
+   Implementation held; Kuwait's Decree 200/2003 and MOF 30/2003 registered as unverified); CR9-008 to 011; W1-005;
+   INT-009, INT-011; LKW-004's law registered. Waiting:
+   1. AGT-010 (Circular 66/2020's table), AGT-021 (PAI's energy-efficiency list and dates), W1-006 (MOCI 216 and
+      217/2026's Arabic area names), LKW-014 (Circular 25/2026 and Instruction 2/2025 read): Fawaz's texts.
+   2. LKW-004's measure forms and the four instructions' status (U-LKW-03).
+   3. PST-008 and PST-009: customs' site refused Sila's build machine "for security reasons" (8 December). Customs'
+      own tariff file and the circulars feed need a reader in Kuwait, or one read-only try from Test on the owner's word.
+   4. AGT-019 is a note for the desks' switch-on: PAAF's permit number on the health certificate, EPA's re-export and
+      release under undertaking.
 3. **Flow and commands (M).** Dates and days: CR1-005, CR5-003, CR7-001. Who may act: CR8-003, CR8-004, CR8-006,
    CR10-007, CR12-011, HLD-003, HLD-004, RUN-001. Banks: CR5-006, CR5-008. Parties and files: CR7-002, RUN-004,
    RUN-006, RUN-011, SCN-003, SCN-006, SCN-007, SCN-009. The commands no screen sends and the checks' own rules: ACT-006,
