@@ -4,10 +4,10 @@ import { agencyStepList } from "@core/agency-page";
 import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
-import { FORM } from "../../form";
-import { installServerEnv, loadTariffFile, tariffPath } from "../../../src/core/env";
+import { FORM } from "./form";
+import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 
-// AG-02: the Ministry of Health's desk, set to act (AGENCY_DESKS=moh=act), plans samples for the permission to
+// Audit AG-02, its proof test moved here. What was wrong: the Ministry of Health's desk, set to act (AGENCY_DESKS=moh=act), plans samples for the permission to
 // circulate and records the release to the licensed warehouse (an interim outcome: desk.ts DESK.moh outcomes.released
 // final: false). Its samples are drawn after that release, for the permission to circulate; the desk's page must still
 // offer them. On 7f1b7a95 agency-page.ts reads the warehouse release as final (procedure.ts agencyDecides called without

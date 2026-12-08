@@ -150,11 +150,11 @@ describe("a food import by land, step by step", () => {
     expect(open(outcomeBlockers(await dbState(pool), await file(), "pafn", "PAFN-LAB-26-1"))).toEqual([]);
     await run(PAFN, "recordOutcome", [FILE, "retest", "PAFN-LAB-26-1", "Aflatoxin M1 near the limit"]);
     // a re-test isn't an outcome: PAFN still decides
-    expect(agencyDecides(await file(), "pafn")).toBe(true);
+    expect(agencyDecides(await file(), "pafn", await dbState(pool))).toBe(true);
     await refused(PAFN, "recordOutcome", [FILE, "released", " "], "no_reference");
     await run(PAFN, "recordOutcome", [FILE, "released", "PAFN-LAB-26-2"]);
     expect((await file()).agencies?.pafn?.outcome).toMatchObject({ kind: "released", ref: "PAFN-LAB-26-2" });
-    expect(agencyDecides(await file(), "pafn")).toBe(false);
+    expect(agencyDecides(await file(), "pafn", await dbState(pool))).toBe(false);
     await refused(PAFN, "recordOutcome", [FILE, "destroy", "PAFN-LAB-26-3"], "already_decided");
     // taken in turn, nothing was gone past
     expect((await file()).wentAhead).toBeUndefined();
@@ -251,11 +251,11 @@ describe("the rest of the procedure, from the rules", () => {
   it("an agency decides until its own outcome; a re-test isn't one", () => {
     const s = structuredClone(st.shipments.find((x) => x.id === FILE)!);
     s.agencies = { pafn: { views: [] } };
-    expect(agencyDecides(s, "pafn")).toBe(true);
+    expect(agencyDecides(s, "pafn", st)).toBe(true);
     s.agencies.pafn.outcome = { kind: "retest", ref: "PAFN-LAB-1", by: "p-dana", at: new Date().toISOString() };
-    expect(agencyDecides(s, "pafn")).toBe(true);
+    expect(agencyDecides(s, "pafn", st)).toBe(true);
     s.agencies.pafn.outcome = { kind: "reexport", ref: "PAFN-RX-1", by: "p-dana", at: new Date().toISOString() };
-    expect(agencyDecides(s, "pafn")).toBe(false);
+    expect(agencyDecides(s, "pafn", st)).toBe(false);
   });
 
   it("every refusal has its reason in English and Arabic", () => {

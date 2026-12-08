@@ -260,8 +260,9 @@ export type AgencyTestsCard = { tests: Bi[] };
 export function testsOwed(st: State, s: Shipment): Bi[] {
   const out: Bi[] = [];
   for (const [id, numbers] of Object.entries(DESKS)) {
-    // (a body with its desk on Sila says its own plan for the goods there: AgenciesCard)
-    if (deskOn(id)) continue;
+    // (a body with its desk on Sila says its own plan for the goods there, once it planned: AgenciesCard; until then the
+    // importer and its broker read the line the rules give, audit AG-05)
+    if (deskOn(id) && Object.entries(s.agencies ?? {}).some(([o, x]) => authority(st.orgs[o] ?? { id: o }) === id && !!x.plan)) continue;
     const body = id as BodyId, who = bodyShort(body);
     const o = { id, kind: "agency", name: bodyName(body), short: who, agencies: numbers, country: "KW", city: { en: "", ar: "" } } as unknown as Org;
     if (!agencyLines(st, s, o).length) continue;

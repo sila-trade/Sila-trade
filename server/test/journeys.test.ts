@@ -1566,7 +1566,7 @@ function screens(where: string, notices: State["notices"], mails: State["mails"]
     if (gov) { if (!sending) differ("the signals", signals(v, vs), signals(st, seen)); continue; }
     differ("agencySees", rules.agencySees(v, a, vs), rules.agencySees(st, a, s));
     differ("canPlanAgency", rules.canPlanAgency(v, a, vs), rules.canPlanAgency(st, a, s));
-    differ("agencyDecides", agencyDecides(vs, org), agencyDecides(s, org));
+    differ("agencyDecides", agencyDecides(vs, org, v), agencyDecides(s, org, st));
     differ("the outcome held for", codes(outcomeBlockers(v, vs, org, "-")), codes(outcomeBlockers(st, s, org, "-")));
     const sum = (x: State, y: typeof s) => { const c = checkSummary(agencyChecks(x, y, x.orgs[org])); return { fail: c.fail, pending: c.pending }; };
     if (!sending) differ("its document check", sum(v, vs), sum(st, s));

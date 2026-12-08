@@ -617,7 +617,13 @@ export function AgenciesCard({ s, me, card }: { s: Shipment; me: Me; card?: Agen
       <ul className="divide-y divide-line text-[12.5px]">{tests.map((t) => <li key={t.en} className="px-5 py-2.5">{L(t)}</li>)}</ul>
     </Card>) : null;
   // (with some desks on Sila, the bodies still off it keep their line of the tests they make in Kuwait)
-  if (!atCustoms(s) || (!sides.length && !off.length && !tests?.length)) return null;
+  // (not at customs yet: the tests the rules give, as with no desk on Sila; audit AG-05)
+  if (!atCustoms(s)) return tests?.length ? (
+    <Card>
+      <CardHeader title={say(AG_SCREEN_UI.agencies)} />
+      <ul className="divide-y divide-line text-[12.5px]">{tests.map((t) => <li key={t.en} className="px-5 py-2.5">{L(t)}</li>)}</ul>
+    </Card>) : null;
+  if (!sides.length && !off.length && !tests?.length) return null;
   const customs = me.ws === "customs";
   // each body's decision as the file holds it: from its desk, or as the broker or the importer recorded it from its notice
   const bodies = deciders(me.st, s);

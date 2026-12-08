@@ -5,9 +5,9 @@ import { resetEnv, setEnv } from "@core/env";
 import { atCustoms } from "@core/policy";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
-import { installServerEnv, loadTariffFile, tariffPath } from "../../../src/core/env";
+import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 
-// AG-05: OD-56 (OWNER-ANSWERS, decided by the audit): the importer and its broker read PAFN's sampling line ("PAFN takes
+// Audit AG-05, its proof test moved here. What was wrong: OD-56 (OWNER-ANSWERS, decided by the audit): the importer and its broker read PAFN's sampling line ("PAFN takes
 // samples from this shipment and holds the food until the results"), as they act on it. It comes from conformity.ts
 // testsOwed, which leaves out every body whose desk is on Sila (deskOn); the importer's agencies card (agency.tsx
 // AgenciesCard) then shows that body's own side only on a file that reached customs (atCustoms). On 7f1b7a95, with PAFN's

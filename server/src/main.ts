@@ -36,7 +36,7 @@ import { endedSignIns } from "./core/hooks";
 import { makeBriefs } from "./ops/briefs";
 import { remindInPages } from "./ops/round";
 import { movePapersToAccounts, recheckOpenFiles, retariffOpenFiles } from "./ops/papers";
-import { fillAgenciesLive, fillPreviewDesks } from "./ops/columns";
+import { fillAgenciesLive, fillAgencyDesks } from "./ops/columns";
 import { sandboxOn } from "./auth/sandbox";
 import { sealFrom } from "./pdf/seal";
 import { awake, restAfter, wakeFor, windowOpens } from "./ops/idle";
@@ -107,9 +107,9 @@ if (tariff.imported) {
   const n = await fillAgenciesLive(pool);
   if (n) console.log(`the agencies still acting on ${n} file${n === 1 ? "" : "s"} written`);
 }
-// in the preview, the agency desks the files already shared reach (ops/columns.ts)
+// the agency desks the files already shared reach, preview or acting (ops/columns.ts)
 {
-  const n = await fillPreviewDesks(pool);
+  const n = await fillAgencyDesks(pool);
   if (n) console.log(`the agency desks reached by ${n} file${n === 1 ? "" : "s"} written`);
 }
 // every live file's checks as this release's rules read them

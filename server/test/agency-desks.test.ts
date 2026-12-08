@@ -68,9 +68,11 @@ describe("each agency desk by its own setting", () => {
     expect(Object.keys(theirs.agencies ?? {})).toEqual(["pafn"]);
   });
 
-  it("the tests owed name only the bodies still off Sila", () => {
+  it("the tests owed name the bodies still off Sila, and an acting desk's until it planned (audit AG-05)", () => {
     const owed = (desks: Record<string, "act" | "preview">) => { setEnv({ agencyDesks: desks }); return testsOwed(st, file()).map((x) => x.en).join(" | "); };
     expect(owed({ pai: "preview" })).toMatch(/PAFN/);
+    expect(owed({ pafn: "act" })).toMatch(/PAFN/);
+    file().agencies = { ...file().agencies, pafn: { ...(file().agencies?.pafn ?? { views: [] }), plan: { path: "sample", by: "p-dana", at: new Date().toISOString() } } } as never;
     expect(owed({ pafn: "act" })).not.toMatch(/PAFN/);
   });
 

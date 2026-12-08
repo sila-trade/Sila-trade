@@ -4,10 +4,10 @@ import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
 import { viewFor } from "@core/view";
-import { FORM } from "../../form";
-import { installServerEnv, loadTariffFile, tariffPath } from "../../../src/core/env";
+import { FORM } from "./form";
+import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 
-// AG-03: PAFN's desk acting (AGENCY_DESKS=pafn=act) marks the documents of SF-26-0389 (dates by road from Saudi Arabia)
+// Audit AG-03, its proof test moved here. What was wrong: PAFN's desk acting (AGENCY_DESKS=pafn=act) marks the documents of SF-26-0389 (dates by road from Saudi Arabia)
 // checked; the supplier then sends a corrected health certificate (version 2). The certificate PAFN checked is replaced,
 // so its "checked" mark must come off, as customs' review does (audit M7-C-07, said fixed for OD-22). On 7f1b7a95 the
 // mark survives: submitDocument clears it only for a document the declaration is made from (actions.ts changesIt),

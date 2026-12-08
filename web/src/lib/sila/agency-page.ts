@@ -41,7 +41,7 @@ export function agencyStepList(st: State, s: Shipment, org: Org, now: number, pl
   const side = s.agencies?.[org.id];
   const checks = agencyChecks(st, s, org), sum = checkSummary(checks);
   const released = releaseOf(s, org);
-  const before = agencyDecides(s, org.id) && !released;
+  const before = agencyDecides(s, org.id, st) && !released;
   // what the agency's outcome usually waits for (procedure.ts): the goods here. The decision is the agency's: it may
   // record it before, and the file records what was open
   const toDecide = outcomeBlockers(st, s, org.id, "-");
@@ -142,7 +142,7 @@ export function agencyFilePage(st: State, s: Shipment, org: Org, now: number, pl
  * still to come. The screen lays it out; the walks read it.
  */
 export function agencyRowCard(st: State, s: Shipment, o: Org, inTodo = false) {
-  const side = s.agencies?.[o.id], open = agencyDecides(s, o.id), c = checkSummary(agencyChecks(st, s, o));
+  const side = s.agencies?.[o.id], open = agencyDecides(s, o.id, st), c = checkSummary(agencyChecks(st, s, o));
   const decided = s.after?.[`decision:${authority(o)}`], suggested = open ? suggestPath(st, s, o)?.path : undefined;
   const mark: { tone: "ok" | "bad" | "warn" | "plain" | "muted"; text: Bi; booked?: { kind: Bi; on: string } } | undefined =
     releaseOf(s, o) ? { tone: "ok", text: AG_SCREEN_UI.released }

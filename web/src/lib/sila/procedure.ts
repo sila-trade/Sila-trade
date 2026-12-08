@@ -469,7 +469,9 @@ export { flags, refusals };
  * Does the agency still decide on this file's goods? Until its own outcome (a re-test isn't one): before arrival it
  * checks and plans, after the declaration it decides in its own system.
  */
-export function agencyDecides(s: Shipment, org?: string, st?: Pick<State, "orgs">) {
+// (the state is required: without it an interim outcome, the Ministry of Health's release to the licensed warehouse,
+// read as final and closed the desk's samples and results; audit AG-02)
+export function agencyDecides(s: Shipment, org: string | undefined, st: Pick<State, "orgs">) {
   const o = org ? s.agencies?.[org]?.outcome : undefined;
   return !isCancelled(s) && !(o && finalFor(org ? st?.orgs[org] : undefined, o.kind));
 }

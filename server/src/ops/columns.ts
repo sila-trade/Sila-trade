@@ -1,6 +1,5 @@
 import type { Pool } from "pg";
 import { agencyLive } from "@core/agency";
-import { agencyPreview } from "@core/env";
 import type { Doc, Org, Shipment, State } from "@core/types";
 import { agencyOrgsOf, agenciesLiveOf } from "../core/rows";
 
@@ -23,11 +22,11 @@ export async function fillAgenciesLive(pool: Pool): Promise<number> {
 }
 
 /**
- * In the preview (env.ts agencyPreview), the agency desks each file shared with customs reaches by its goods
- * (core/rows.ts agencyOrgsOf), on the files saved before the preview was on: their desks list them.
+ * The agency desks each file shared with customs reaches (core/rows.ts agencyOrgsOf), written again on every start
+ * wherever they differ: a desk reads exactly the files the rules give it, in the preview (env.ts agencyPreview) or
+ * acting, and a desk moved from one to the other keeps none of the other's (audit AG-04).
  */
-export async function fillPreviewDesks(pool: Pool): Promise<number> {
-  if (!agencyPreview()) return 0;
+export async function fillAgencyDesks(pool: Pool): Promise<number> {
   const orgs = Object.fromEntries((await pool.query<{ id: string; data: Org }>("select id, data from orgs where kind = 'agency'")).rows.map((r) => [r.id, { ...r.data, id: r.id }]));
   const { rows } = await pool.query<{ id: string; data: Shipment; agency_orgs: string[]; agencies_live: string[] | null }>("select id, data, agency_orgs, agencies_live from shipments where shared and not cancelled");
   let n = 0;

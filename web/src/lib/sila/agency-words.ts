@@ -94,7 +94,7 @@ export function agencyStatusWords(st: State, s: Shipment, org: Org, now: number 
   const side = s.agencies?.[org.id];
   const checks = agencyChecks(st, s, org);
   const sum = checkSummary(checks);
-  const before = agencyDecides(s, org.id) && !releaseOf(s, org);
+  const before = agencyDecides(s, org.id, st) && !releaseOf(s, org);
   const o = side?.outcome;
   // a re-test isn't the outcome yet: the agency records another once the result is in
   const final = o && finalFor(org, o.kind) ? o : undefined;
