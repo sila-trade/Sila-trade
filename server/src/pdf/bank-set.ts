@@ -4,7 +4,7 @@ import { unpaidDo } from "@core/bank-words";
 import { COUNTRY, docNamed, POSTS } from "@core/catalog";
 import { docOf } from "@core/engine";
 import type { BankSet, Doc, Shipment, State } from "@core/types";
-import { A4, both, type Bytes, day, documentsPdf, type Fonts, fontsOf, M, MUTED, shortHash, stamp, startsAfter, two, writer } from "./kit";
+import { type Keep, A4, both, type Bytes, day, type Fonts, inParts, M, MUTED, shortHash, two, writer } from "./kit";
 import { finish, type Seal } from "./seal";
 
 // A bank document set as one PDF, made by Sila on the server: a schedule (the case, the parties, Sila's check against
@@ -91,23 +91,18 @@ function schedule(pdf: PDFDocument, f: Fonts, st: State, s: Shipment, set: BankS
 }
 
 /** The whole set as one PDF. The bytes are the same each time for the same set (its dates, not the clock's). */
-export async function bankSetPdf(st: State, set: BankSet, bytes: Bytes, publicUrl: string, seal: Seal | null = null): Promise<{ bytes: Uint8Array; pages: number }> {
+export async function bankSetPdf(st: State, set: BankSet, bytes: Bytes, publicUrl: string, seal: Seal | null = null, max?: number, keep?: Keep): Promise<{ bytes: Uint8Array; pages: number; parts?: { bytes: Uint8Array; pages: number }[] }> {
   const s = st.shipments.find((x) => x.id === set.shipment);
   if (!s) throw new Error(`file ${set.shipment} not in the state`);
   const docs = set.docs.map((id) => st.docs[id]).filter((d): d is Doc => !!d);
-  // the documents first, to know where each starts; then the schedule, laid out once to count its pages and again
-  // with the page numbers
-  const { body, counts } = await documentsPdf(st, docs, bytes);
-  const trial = await PDFDocument.create();
-  const starts = startsAfter(schedule(trial, await fontsOf(trial), st, s, set, docs, docs.map(() => 0), publicUrl), counts);
-  const out = await PDFDocument.create({ updateMetadata: false });
-  const f = await fontsOf(out);
-  schedule(out, f, st, s, set, docs, starts, publicUrl);
-  (await out.copyPages(body, body.getPageIndices())).forEach((p) => out.addPage(p));
-  const total = stamp(out, f, set.id);
   const when = new Date(set.at);
-  out.setTitle(`${set.id} · ${s.id}`); out.setAuthor("Sila"); out.setCreator("Sila"); out.setProducer("Sila");
-  out.setSubject(s.payment === "lc" ? "Documents presented under a letter of credit" : "Documents for collection");
-  out.setCreationDate(when); out.setModificationDate(when);
-  return { bytes: await finish(out, seal, when, "Sila made this document set from the documents in it"), pages: total };
+  // the documents first, to know where each starts; then the schedule, laid out once to count its pages and again
+  // with the page numbers; in numbered parts where the documents' files are large (audit SC-08)
+  const made = await inParts(st, docs, bytes, set.id, "en", (out, f, starts) => schedule(out, f, st, s, set, docs, starts, publicUrl), async (out, part, parts) => {
+    out.setTitle(`${set.id} · ${s.id}${parts > 1 ? ` · part ${part} of ${parts}` : ""}`); out.setAuthor("Sila"); out.setCreator("Sila"); out.setProducer("Sila");
+    out.setSubject(s.payment === "lc" ? "Documents presented under a letter of credit" : "Documents for collection");
+    out.setCreationDate(when); out.setModificationDate(when);
+    return finish(out, seal, when, "Sila made this document set from the documents in it");
+  }, max, keep);
+  return { bytes: made.parts[0]?.bytes ?? new Uint8Array(), pages: made.pages, ...(made.parts.length > 1 ? { parts: made.parts } : {}) };
 }

@@ -190,6 +190,8 @@ export type Diligence = { at: string; checks: DdCheck[] };
  * cleared), they approve declarations. `post`: the customs post an officer works at (none for the pre-arrival desk).
  * `invited`: added by a colleague and not signed in yet. `left`: access removed; kept so the history still names them.
  */
+/** One numbered part of a PDF Sila made: its fingerprint, size and pages. */
+export type PdfPart = { sha256: string; size: number; pages: number };
 export type Person = { id: string; org: string; name: Bi; role: Bi; email: string; admin?: boolean; licence?: string; post?: string; invited?: string; checking?: string; left?: string;
   /** invited, and the invitation e-mail never went (past its time, held or failed): as the server's outbox has it, in
    * the team's own view, never stored (audit UI-06) */
@@ -743,7 +745,9 @@ export type Declaration = {
   /** goods an agency refused: their re-export declared, or their destruction under customs' supervision, as MicroClear shows it */
   disposal?: { how: "reexport" | "destroy"; ref: string; on: string; by: string; org: string; at: string };
   /** the filing package Sila made on the server for this check report (a later report makes a new one) */
-  package?: { report: string; sha256: string; size: number; pages: number; at: string };
+  /** the filing package Sila made for its check report; `parts`, where it is made in numbered parts (its documents'
+   * files too large for one PDF: audit SC-08), every part in order, the first the one above */
+  package?: { report: string; sha256: string; size: number; pages: number; at: string; parts?: PdfPart[] };
 };
 
 /**
@@ -1526,7 +1530,7 @@ export type BankSet = {
   bank?: string;
   ref?: string;
   /** the set as one PDF, made by Sila on the server from the documents' own files: kept once, verifiable by its fingerprint */
-  pdf?: { sha256: string; size: number; pages: number; at: string };
+  pdf?: { sha256: string; size: number; pages: number; at: string; parts?: PdfPart[] };
   /** presented by the seller to the buyer's bank on the file (`to`), through its own bank (`through`, named as it gave it) */
   to?: string;
   through?: string;

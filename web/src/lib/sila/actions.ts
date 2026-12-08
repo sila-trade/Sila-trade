@@ -39,7 +39,7 @@ import { DUTY_BASIS, RETURNED } from "./exemptions";
 import { checkLabel } from "./monitoring";
 import { endingOf, type Recorded, recordable } from "./ending";
 import { lateCerts, originalsFor, originalsOwed, originalsSentBy, originalsWhat, originalsWhatList, certsToBank, sentSet } from "./originals";
-import type { Request, CarrierProvider, DutyBasis, AgencyPath, BankActKind, Financing, BankSet, BlForm, ClearanceBy, Disposal, DdCheck, DdKey, KybGiven, BlKind, ChecklistItem, Doc, DocFile, DocType, Ebl, EblElsewhere, EblStep, Goods, Org, KybCheck, KybKey, Line, Measure, Message, Mode, Notice, OtherPlatformParty, Outcome, Perm, Question, PaperFinding, Payment, Person, RegChange, Rule, SanctionMatch, Shipment, State, Verification, Ws, Collection, CollectionInstruction, Short, UnpaidInstruction, OrderTerms } from "./types";
+import type { Request, CarrierProvider, DutyBasis, AgencyPath, BankActKind, Financing, BankSet, BlForm, ClearanceBy, Disposal, DdCheck, DdKey, KybGiven, BlKind, ChecklistItem, Doc, DocFile, DocType, Ebl, EblElsewhere, EblStep, Goods, Org, KybCheck, KybKey, Line, Measure, Message, Mode, Notice, OtherPlatformParty, Outcome, Perm, Question, PaperFinding, Payment, Person, RegChange, Rule, SanctionMatch, Shipment, State, Verification, Ws, Collection, CollectionInstruction, Short, UnpaidInstruction, OrderTerms, PdfPart } from "./types";
 import { fileLine, fileTitle, readyTitle } from "./titles";
 import { countOf, counted, fragment, isMessage, type Msg, type MsgCtx, msg, type Ref, type RefOf, renderBi, type Words, wordsOf, edged } from "./msg";
 import { banHolding, flagsFor } from "./open";
@@ -6949,7 +6949,7 @@ function tellIfFree(st: State, s: Shipment, wasFree: boolean) {
  * Sila made the set's PDF on the server, from the documents' own files: its fingerprint is kept with the set, once, so
  * the same PDF is served after and anyone can check a copy against it. Sila's own act, never a person's.
  */
-export function recordSetPdf(st: State, _a: Actor | null, shipId: string, setId: string, pdf: { sha256: string; size: number; pages: number }): string {
+export function recordSetPdf(st: State, _a: Actor | null, shipId: string, setId: string, pdf: { sha256: string; size: number; pages: number; parts?: PdfPart[] }): string {
   const set = (st.bankSets ?? []).find((x) => x.id === setId && x.shipment === shipId);
   need(set, "not_found", "No such document set", "لا توجد مجموعة المستندات هذه");
   set.pdf ??= { ...pdf, at: now() };
@@ -6961,7 +6961,7 @@ export function recordSetPdf(st: State, _a: Actor | null, shipId: string, setId:
  * holds them: its fingerprint is kept on the declaration (a later report, after a change on the file, makes a new
  * one; the ledger keeps each). Sila's own act, never a person's.
  */
-export function recordPackagePdf(st: State, _a: Actor | null, shipId: string, report: string, pdf: { sha256: string; size: number; pages: number }): string {
+export function recordPackagePdf(st: State, _a: Actor | null, shipId: string, report: string, pdf: { sha256: string; size: number; pages: number; parts?: PdfPart[] }): string {
   const s = ship(st, shipId);
   if (s.declaration.package?.report === report) return s.declaration.package.sha256;
   s.declaration.package = { report, ...pdf, at: now() };

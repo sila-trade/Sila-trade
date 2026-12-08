@@ -35,6 +35,14 @@ export async function imagePages(bytes: Buffer, mime: string): Promise<Pic[]> {
   } catch { return []; }
 }
 
+/** How many pages imagePages makes of an image, from its header alone (nothing drawn): 0 where it makes none. */
+export async function imagePageCount(bytes: Buffer, mime: string): Promise<number> {
+  if (mime === "image/jpeg") return 1;
+  if (mime === "image/png") { const s = pngSize(bytes); return s && s.w * s.h <= PNG_MAX_PIXELS && !(s.w * s.h > PNG_EMBED_PIXELS && pngInterlaced(bytes)) ? 1 : 0; }
+  if (mime !== "image/tiff" && mime !== "image/webp") return 0;
+  try { return Math.min((await sharp(bytes, { limitInputPixels: PNG_MAX_PIXELS }).metadata()).pages ?? 1, MAX_IMAGE_PAGES); } catch { return 0; }
+}
+
 /** The image as a PDF page can carry it (a TIFF's first page), or null when it can't be (past the limits, unreadable). */
 export async function forPdf(bytes: Buffer, mime: string): Promise<Pic | null> {
   if (mime === "image/tiff" || mime === "image/webp") return (await imagePages(bytes, mime))[0] ?? null;

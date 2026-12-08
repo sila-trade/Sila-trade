@@ -6,6 +6,7 @@ import { ArrowLeft, CircleCheck, CircleX, FileDown, FileStack, Minus, Plus } fro
 import { fmtDate, fmtMoney, short as shortHash } from "@/lib/format";
 import { type Lang, termsIn } from "@/lib/i18n";
 import { bankSetDefault, creditCurrency, creditOf, setFooter, setGoods, setTransport } from "@/lib/sila/bank";
+import { partOfWords } from "@/lib/sila/broker-words";
 import { CARRIAGE_TYPES, DOC, docAs } from "@/lib/sila/catalog";
 import { collectingOf, docOf } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
@@ -236,6 +237,11 @@ export function BankSetPrint({ s, me, set, token, back }: { s: Shipment; me: Me;
             setSaving(true); setFailed(false);
             void download(`/api/bank-sets/${encodeURIComponent(set.id)}/pdf`, `${set.id}.pdf`).catch(() => setFailed(true)).finally(() => setSaving(false));
           }} className={btn.primary}><FileDown className="size-4" />{saving ? say(BANK_SET_UI.preparing) : say(BANK_SET_UI.saveAsPdf)}</button>
+          {/* made in numbered parts, its documents' files too large for one PDF: each part to save (audit SC-08) */}
+          {LIVE && (set.pdf?.parts ?? []).slice(1).map((_p, i) => (
+            <button key={i} disabled={saving} onClick={() => { setSaving(true); setFailed(false);
+              void download(`/api/bank-sets/${encodeURIComponent(set.id)}/pdf?part=${i + 2}`, `${set.id}-part-${i + 2}.pdf`).catch(() => setFailed(true)).finally(() => setSaving(false)); }}
+              className={btn.secondary}><FileDown className="size-4" />{say(partOfWords(i + 2, set.pdf!.parts!.length))}</button>))}
         </div>
       </div>
       );

@@ -86,6 +86,8 @@ export const usedBeforeWords = (n: number): Bi => fragment(msg("broker.usedBefor
 
 /** The filing package: one PDF with the check report, the values and the signed documents. */
 export const packageIntroWords = (n: number): Bi => renderBi(msg("broker.packageIntro", { n: { n } }));
+/** A part of a PDF Sila made in numbered parts (audit SC-08): "Part 2 of 3". */
+export const partOfWords = (k: number, n: number): Bi => renderBi(msg("pdf.partOf", { k: { n: k }, n: { n } }));
 export const packageVerifyWords = (): Bi => renderBi(msg("broker.packageVerifyWords.1"));
 export const attachmentOfWords = (i: number, n: number): Bi => renderBi(msg("broker.attachmentOfWords.1", { i: { n: i }, n: { n: n } }));
 /** Who owes what was asked; what a client owes the brokerage; what its declarations stand at. */

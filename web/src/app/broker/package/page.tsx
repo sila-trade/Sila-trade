@@ -23,7 +23,8 @@ import { useMe } from "@/lib/sila/me";
 import { useFileById } from "@/lib/live/state";
 import { download } from "@/lib/live/api";
 import { LIVE } from "@/lib/mode";
-import { antiDumpingEstWords, attachmentOfWords, cifEstWords, dutyEstWords, packageIntroWords, packageVerifyWords } from "@/lib/sila/broker-words";
+import { antiDumpingEstWords, attachmentOfWords, cifEstWords, dutyEstWords, packageIntroWords, packageVerifyWords, partOfWords } from "@/lib/sila/broker-words";
+import { declarationOf } from "@/lib/sila/declared";
 import { boxesSaid } from "@/lib/sila/declaration-form";
 import { BROKER_PACKAGE_UI } from "@/lib/sila/broker-ui";
 import { withVersion } from "@/lib/sila/doc-words";
@@ -90,6 +91,11 @@ function Inner() {
             setSaving(true); setFailed(false);
             void download(`/api/files/${encodeURIComponent(s.id)}/package`, `${reportId}.pdf`).catch(() => setFailed(true)).finally(() => setSaving(false));
           }} className={btn.primary}><FileDown className="size-4" />{saving ? say(BROKER_PACKAGE_UI.preparing) : say(BROKER_PACKAGE_UI.saveAsPdf)}</button>
+          {/* made in numbered parts, its documents' files too large for one PDF: each part to save (audit SC-08) */}
+          {LIVE && declarationOf(s).package?.report === reportId && (declarationOf(s).package?.parts ?? []).slice(1).map((_p, i) => (
+            <button key={i} disabled={saving} onClick={() => { setSaving(true); setFailed(false);
+              void download(`/api/files/${encodeURIComponent(s.id)}/package?part=${i + 2}`, `${reportId}-part-${i + 2}.pdf`).catch(() => setFailed(true)).finally(() => setSaving(false)); }}
+              className={btn.secondary}><FileDown className="size-4" />{say(partOfWords(i + 2, declarationOf(s).package!.parts!.length))}</button>))}
         </div>
       </div>
 

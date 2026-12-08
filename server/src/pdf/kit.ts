@@ -1,8 +1,10 @@
+import v8 from "node:v8";
+import vm from "node:vm";
 import { PDFDocument, rgb, type PDFPage } from "pdf-lib";
 import { docNamed } from "@core/catalog";
 import type { Doc, State } from "@core/types";
 import { pdfTooComplex } from "../lib/scan";
-import { imagePages } from "../lib/image";
+import { imagePageCount, imagePages } from "../lib/image";
 import { HOME } from "@core/home";
 import type { Bi } from "../../../web/src/lib/i18n";
 import { embedType, type Face, rtl } from "./text";
@@ -151,6 +153,19 @@ export function stamp(out: PDFDocument, f: Fonts, ref: string, lead: Lead = "en"
   return total;
 }
 
+/** How many pages documentPages gives a document, read without copying them: a PDF's own, an image's from its header,
+ * else its page of details (audit SC-08). */
+export async function pagesIn(st: State, d: Doc, bytes: Bytes): Promise<number> {
+  const sha = d.file?.sha256;
+  const file = sha ? await bytes(sha) : null;
+  if (file?.mime === "application/pdf" && !(await pdfTooComplex(file.bytes))) {
+    try { const n = (await PDFDocument.load(file.bytes, { ignoreEncryption: true, updateMetadata: false })).getPageCount(); if (n) return n; } catch { /* its details */ }
+  }
+  if (file?.mime.startsWith("image/")) { const n = await imagePageCount(file.bytes, file.mime); if (n) return n; }
+  const tmp = await PDFDocument.create();
+  return documentPages(tmp, await fontsOf(tmp), st, { ...d, file: undefined }, bytes);
+}
+
 /** The documents' pages into a PDF of their own, and how many pages each took. */
 export async function documentsPdf(st: State, docs: Doc[], bytes: Bytes) {
   const body = await PDFDocument.create();
@@ -158,6 +173,86 @@ export async function documentsPdf(st: State, docs: Doc[], bytes: Bytes) {
   const counts: number[] = [];
   for (const d of docs) { const before = body.getPageCount(); await documentPages(body, f, st, d, bytes); counts.push(body.getPageCount() - before); }
   return { body, counts };
+}
+
+/** The most a part of a PDF Sila joins carries in documents' files: a larger package is made in numbered parts, each
+ * held in memory alone, so one package never takes a 512 MB server's memory (audit SC-08). */
+export const PART_BYTES = 50 * 1024 * 1024;
+/** The documents in order, in parts of at most PART_BYTES of files each (a document larger alone is a part of its own). */
+export function partsOf(docs: Doc[], max = PART_BYTES): Doc[][] {
+  const out: Doc[][] = [];
+  let size = 0;
+  for (const d of docs) {
+    const n = d.file?.size ?? 0;
+    if (!out.length || (out[out.length - 1].length && size + n > max)) { out.push([]); size = 0; }
+    out[out.length - 1].push(d); size += n;
+  }
+  return out.length ? out : [[]];
+}
+/** The pages of a part of `parts`, numbered as the whole package's: "SCR-… · part 2 of 3 · page 41 of 96". */
+export function stampPart(out: PDFDocument, f: Fonts, ref: string, lead: Lead, from: number, total: number, part: number, parts: number) {
+  out.getPages().forEach((p, i) => {
+    const { width } = p.getSize();
+    const label = lead === "ar" ? `الصفحة ${from + i + 1} من ${total} · الجزء ${part} من ${parts} · ${ref}` : `${ref} · part ${part} of ${parts} · page ${from + i + 1} of ${total}`;
+    f.r.draw(p, label, { x: width - M - f.r.width(label, 7), y: 18, size: 7, color: MUTED });
+  });
+}
+/**
+ * A full collection of what a part or a document left behind, before the next: a file's bytes and a part's pages are
+ * tens of megabytes each, and left to the collector's own timing they pile up two or three files deep (measured: a
+ * 140 MB package took 73 to 214 MB on the same input; audit SC-08). Exposed once, at the first large package.
+ */
+let gc: (() => void) | undefined;
+const collect = () => {
+  if (!gc) { try { v8.setFlagsFromString("--expose-gc"); gc = vm.runInNewContext("gc") as () => void; } catch { gc = () => {}; } }
+  gc();
+};
+
+/** A finished part handed on as it is made (kept, stored), so no two parts' bytes are held at once (audit SC-08). */
+export type Keep = (bytes: Uint8Array, pages: number, part: number, parts: number) => Promise<void>;
+/**
+ * A PDF of Sila's own pages (`lead`, laid out with where each document starts) and then the documents, in numbered
+ * parts where the documents' files come to more than PART_BYTES (audit SC-08): their pages counted a document at a
+ * time first, then each part made, finished and handed to `keep` on its own, the lead pages in the first. One part is
+ * the PDF as before. Without `keep`, the parts are returned.
+ */
+export async function inParts(st: State, docs: Doc[], bytes: Bytes, ref: string, lead: Lead,
+  front: (out: PDFDocument, f: Fonts, starts: number[]) => number, done: (out: PDFDocument, part: number, parts: number) => Promise<Uint8Array>,
+  max = PART_BYTES, keep?: Keep): Promise<{ parts: { bytes: Uint8Array; pages: number }[]; pages: number; count: number }> {
+  const groups = partsOf(docs, max);
+  const parts: { bytes: Uint8Array; pages: number }[] = [];
+  const hand = async (b: Uint8Array, pages: number, k: number, n: number) => { if (keep) await keep(b, pages, k, n); else parts.push({ bytes: b, pages }); };
+  if (groups.length === 1) {
+    const { body, counts } = await documentsPdf(st, docs, bytes);
+    const trial = await PDFDocument.create();
+    const starts = startsAfter(front(trial, await fontsOf(trial), docs.map(() => 0)), counts);
+    const out = await PDFDocument.create({ updateMetadata: false });
+    const f = await fontsOf(out);
+    front(out, f, starts);
+    (await out.copyPages(body, body.getPageIndices())).forEach((p) => out.addPage(p));
+    const pages = stamp(out, f, ref, lead);
+    await hand(await done(out, 1, 1), pages, 1, 1);
+    return { parts, pages, count: 1 };
+  }
+  // each document's pages counted on its own, nothing copied (pagesIn), then let go
+  const counts: number[] = [];
+  for (const d of docs) { counts.push(await pagesIn(st, d, bytes)); collect(); }
+  const trial = await PDFDocument.create();
+  const leadPages = front(trial, await fontsOf(trial), docs.map(() => 0));
+  const starts = startsAfter(leadPages, counts), total = leadPages + counts.reduce((a, b) => a + b, 0);
+  let from = 0;
+  for (const [k, g] of groups.entries()) {
+    const out = await PDFDocument.create({ updateMetadata: false });
+    const f = await fontsOf(out);
+    if (k === 0) front(out, f, starts);
+    for (const d of g) { await documentPages(out, f, st, d, bytes); collect(); }
+    const pages = out.getPageCount();
+    stampPart(out, f, ref, lead, from, total, k + 1, groups.length);
+    from += pages;
+    await hand(await done(out, k + 1, groups.length), pages, k + 1, groups.length);
+    collect();
+  }
+  return { parts, pages: total, count: groups.length };
 }
 
 /** Where each document starts, after `lead` pages of Sila's own. */

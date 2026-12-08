@@ -89,10 +89,10 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
    * A PDF Sila makes from many files (a bank set, a filing package): one built at a time, a second request for the
    * same one waiting for it, and none from more than the server can hold at once.
    */
-  const builds = new Map<string, Promise<string>>();
+  const builds = new Map<string, Promise<unknown>>();
   let queue: Promise<unknown> = Promise.resolve();
-  const building = (key: string, make: () => Promise<string>) => {
-    let b = builds.get(key);
+  const building = <T>(key: string, make: () => Promise<T>): Promise<T> => {
+    let b = builds.get(key) as Promise<T> | undefined;
     if (!b) {
       b = queue.then(make, make).finally(() => builds.delete(key));
       queue = b.catch(() => undefined);
@@ -104,6 +104,26 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
   const joinable = async (docs: string[]) => {
     const n = Number((await pool.query<{ n: string }>("select coalesce(sum(b.size), 0) as n from docs d join blobs b on b.sha256 = d.blob where d.id = any($1)", [docs])).rows[0].n);
     if (n > JOIN_BYTES) throw new HttpError(413, "too_large", "These documents are too large to join into one PDF. Download them one by one.");
+  };
+  /** A PDF Sila makes, kept as it is made: one part, or each numbered part stored as it is finished, never two held at
+   * once (audit SC-08); `made` gives what records it. */
+  const keeper = () => {
+    const kept: { sha256: string; size: number; pages: number }[] = [];
+    const keep = async (bytes: Uint8Array, pages: number) => {
+      const buf = Buffer.from(bytes);
+      const h = createHash("sha256").update(buf).digest("hex");
+      await storeBlob(pool, h, buf, "application/pdf", OPERATOR);
+      kept.push({ sha256: h, size: buf.length, pages });
+    };
+    const made = (pages: number) => ({ ...kept[0], pages, ...(kept.length > 1 ? { parts: kept } : {}) });
+    return { keep, made };
+  };
+  /** Which part a download asks for: the first, or `?part=k` of a PDF made in parts. */
+  const partOf = (req: FastifyRequest, pdf: { sha256: string; parts?: { sha256: string }[] } | undefined) => {
+    const k = Number((req.query as { part?: string }).part ?? 1);
+    if (!pdf) return undefined;
+    if (!Number.isInteger(k) || k < 1 || k > (pdf.parts?.length ?? 1)) throw new HttpError(404, "not_found");
+    return k === 1 ? pdf.parts?.[0]?.sha256 ?? pdf.sha256 : pdf.parts![k - 1].sha256;
   };
   /** A PDF Sila keeps, streamed to whoever may have it. */
   const servePdf = async (reply: FastifyReply, sha: string, name: string) => {
@@ -543,21 +563,20 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
     if (!at) throw new HttpError(404, "not_found");
     const mine = (await projection(pool, w.viewer as Viewer, { files: [at.shipment] })).bankSets?.find((x) => x.id === id);
     if (!mine) throw new HttpError(404, "not_found");
-    let sha = mine.pdf?.sha256;
-    if (!sha) sha = await building(`set:${id}`, async () => {
+    let pdf = mine.pdf;
+    if (!pdf) pdf = await building(`set:${id}`, async () => {
       const all = await projection(pool, { kind: "seat", ws: "admin", org: OPERATOR, person: "system" }, { files: [at.shipment] });
       const set = all.bankSets!.find((x) => x.id === id)!;
       await joinable(set.docs);
-      const made = await bankSetPdf(all, set, (h) => readBlob(pool, h), config.PUBLIC_URL, seal);
-      const buf = Buffer.from(made.bytes);
-      const h = createHash("sha256").update(buf).digest("hex");
-      await storeBlob(pool, h, buf, "application/pdf", OPERATOR);
+      const k = keeper();
+      const kept = k.made((await bankSetPdf(all, set, (h) => readBlob(pool, h), config.PUBLIC_URL, seal, undefined, k.keep)).pages);
       // a first request at the same moment may have kept its own: the set keeps one, and that one is served
-      const out = await execute(pool, systemCaller("system"), "recordSetPdf", [at.shipment, id, { sha256: h, size: buf.length, pages: made.pages }], `set-pdf:${id}`, { publicUrl: config.PUBLIC_URL });
+      const out = await execute(pool, systemCaller("system"), "recordSetPdf", [at.shipment, id, kept], `set-pdf:${id}`, { publicUrl: config.PUBLIC_URL });
       if (out.changed && !out.quiet) bus.publish(changeOf(out));
-      return out.result as string;
+      return (await projection(pool, { kind: "seat", ws: "admin", org: OPERATOR, person: "system" }, { files: [at.shipment] })).bankSets!.find((x) => x.id === id)!.pdf!;
     });
-    return servePdf(reply, sha, `${id}.pdf`);
+    const n = Number((req.query as { part?: string }).part ?? 1);
+    return servePdf(reply, partOf(req, pdf)!, pdf!.parts ? `${id}-part-${n}.pdf` : `${id}.pdf`);
   });
 
   // the filing package the broker attaches in MicroClear, as one PDF made by Sila (server/src/pdf/filing.ts): for the
@@ -573,19 +592,18 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
     const held = await projection(pool, { kind: "seat", ws: "broker", org: seen.broker, person: v.kind === "seat" && !admin ? v.person : "system" }, { files: [id] });
     const s = held.shipments.find((x) => x.id === id)!;
     const report = reportIdOf(s);
-    const pkg = declarationOf(s).package;
-    let sha = pkg?.report === report ? pkg.sha256 : undefined;
-    if (!sha) sha = await building(`pkg:${id}:${report}`, async () => {
+    const was = declarationOf(s).package;
+    let pkg = was?.report === report ? was : undefined;
+    if (!pkg) pkg = await building(`pkg:${id}:${report}`, async () => {
       await joinable(s.docs);
-      const made = await filingPdf(held, s, held.orgs[s.broker!], (h) => readBlob(pool, h), config.PUBLIC_URL, seal);
-      const buf = Buffer.from(made.bytes);
-      const h = createHash("sha256").update(buf).digest("hex");
-      await storeBlob(pool, h, buf, "application/pdf", OPERATOR);
-      const out = await execute(pool, systemCaller("system"), "recordPackagePdf", [id, report, { sha256: h, size: buf.length, pages: made.pages }], `package-pdf:${id}:${report}`, { publicUrl: config.PUBLIC_URL });
+      const k = keeper();
+      const kept = k.made((await filingPdf(held, s, held.orgs[s.broker!], (h) => readBlob(pool, h), config.PUBLIC_URL, seal, undefined, k.keep)).pages);
+      const out = await execute(pool, systemCaller("system"), "recordPackagePdf", [id, report, kept], `package-pdf:${id}:${report}`, { publicUrl: config.PUBLIC_URL });
       if (out.changed && !out.quiet) bus.publish(changeOf(out));
-      return out.result as string;
+      return { report, ...kept, at: "" };
     });
-    return servePdf(reply, sha, `${report}.pdf`);
+    const n = Number((req.query as { part?: string }).part ?? 1);
+    return servePdf(reply, partOf(req, pkg)!, pkg!.parts ? `${report}-part-${n}.pdf` : `${report}.pdf`);
   });
 
   // a post's integrity brief for a month, kept by Sila (server/src/ops/briefs.ts): for those whose state carries it

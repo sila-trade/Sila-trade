@@ -112,9 +112,24 @@ export async function readBlob(pool: Pool, sha256: string): Promise<{ bytes: Buf
   const m = await metaOf(pool, sha256);
   if (!m) return null;
   const open = opener(sha256, m);
-  const chunks = await pool.query<{ seq: number; bytes: Buffer }>("select seq, bytes from blob_chunks where sha256 = $1 order by seq", [sha256]);
-  return { bytes: Buffer.concat(chunks.rows.map((r) => open(r.seq, r.bytes))), mime: m.mime };
+  // (a few chunks at a time, each opened into the one buffer the file takes: never the whole file twice over, nor its
+  // chunks all at once as the database sends them; audit SC-08)
+  const out = Buffer.allocUnsafe(Number(m.size));
+  let at = 0;
+  for (let seq = 0; ; seq += READ_CHUNKS) {
+    const rows = (await pool.query<{ seq: number; bytes: Buffer }>("select seq, bytes from blob_chunks where sha256 = $1 and seq >= $2 and seq < $3 order by seq", [sha256, seq, seq + READ_CHUNKS])).rows;
+    for (const r of rows) {
+      const b = open(r.seq, r.bytes);
+      if (at + b.length > out.length) throw new Error(`file ${sha256} is longer than kept`);
+      b.copy(out, at); at += b.length;
+    }
+    if (rows.length < READ_CHUNKS) break;
+  }
+  if (at !== out.length) throw new Error(`file ${sha256} is shorter than kept`);
+  return { bytes: out, mime: m.mime };
 }
+/** The chunks read at once (4 MB). */
+const READ_CHUNKS = 8;
 
 /** A file's bytes as a stream, one stored chunk at a time: a download never holds a whole file in memory. */
 export function blobStream(pool: Pool, sha256: string): Readable {

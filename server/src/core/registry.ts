@@ -46,7 +46,9 @@ const docLine = line.extend({ hs: z.string().regex(/^(\d{4,12})?$/), origin: z.s
 
 /** a UN/LOCODE: two letters for the country, three for the place */
 const locode = z.string().regex(/^[A-Z]{2}[A-Z2-9]{3}$/);
-const pdfMade = z.object({ sha256: z.string().regex(/^[0-9a-f]{64}$/), size: z.number().int().min(1), pages: z.number().int().min(1) }).strict();
+const pdfPart = z.object({ sha256: z.string().regex(/^[0-9a-f]{64}$/), size: z.number().int().min(1), pages: z.number().int().min(1) }).strict();
+// (and its numbered parts, where it was made in parts: audit SC-08)
+const pdfMade = pdfPart.extend({ parts: z.array(pdfPart).min(2).max(40).optional() }).strict();
 const count = z.number().int().min(0);
 const counts = z.record(z.string().max(20), count);
 const briefFigures = z.object({

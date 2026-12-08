@@ -3053,6 +3053,7 @@ export const MESSAGES = {
   "broker.issuedByWords.1": { en: "issued by {v}", ar: "تصدره {v}", p: { v: "text" }, moved: true },
   "broker.dueWords.1": { en: "due {when}", ar: "الموعد {when}", p: { when: "text" }, moved: true },
   "broker.printoutWords.1": { en: "Printout: {same}", ar: "المطبوع: {same}", p: { same: "code" }, moved: true },
+  "pdf.partOf": { en: "Part {k} of {n}", ar: "الجزء {k} من {n}", p: { k: "n", n: "n" } },
   "broker.packageVerifyWords.1": { en: "Each document is signed by the company that sent it. The cross-checks compare the documents with each other. They do not certify compliance.", ar: "كل مستند موقّع من الشركة التي أرسلته. وتقارن المطابقات المستندات ببعضها، ولا تشهد بالمطابقة للقواعد." },
   "broker.attachmentOfWords.1": { en: "Attachment {i} of {n}", ar: "المرفق {i} من {n}", p: { i: "n", n: "n" } },
   "broker.waitingOnWords.1": { en: "Waiting on {same}", ar: "بانتظار {same}", p: { same: "org" } },

@@ -6,7 +6,7 @@ import { filingChecks, filingDocs, filingLeftOut, gccClaimUnmet, packedLines, pr
 import { HOME } from "@core/home";
 import { boxesSaid, boxNumbers, type FormBox, ITEM_BOXES } from "@core/declaration-form";
 import type { Line, Org, Shipment, State } from "@core/types";
-import { A4, BAD, both, type Bytes, day, documentsPdf, type Fonts, fontsOf, type Lead, M, MUTED, OK, shortHash, stamp, startsAfter, two, WARN, writer } from "./kit";
+import { type Keep, A4, BAD, both, type Bytes, day, type Fonts, inParts, type Lead, M, MUTED, OK, shortHash, two, WARN, writer } from "./kit";
 import { finish, type Seal } from "./seal";
 
 // The filing package as one PDF, made by Sila on the server (ADR 0020): what the broker attaches to the declaration
@@ -142,20 +142,16 @@ function leadPages(pdf: PDFDocument, f: Fonts, st: State, s: Shipment, broker: O
 }
 
 /** The whole package as one PDF, for the file's current check report. */
-export async function filingPdf(st: State, s: Shipment, broker: Org, bytes: Bytes, publicUrl: string, seal: Seal | null = null): Promise<{ bytes: Uint8Array; pages: number; report: string }> {
+export async function filingPdf(st: State, s: Shipment, broker: Org, bytes: Bytes, publicUrl: string, seal: Seal | null = null, max?: number, keep?: Keep): Promise<{ bytes: Uint8Array; pages: number; report: string; parts?: { bytes: Uint8Array; pages: number }[] }> {
   const docs = filingDocs(st, s);
   const report = reportIdOf(s);
-  const { body, counts } = await documentsPdf(st, docs, bytes);
-  const trial = await PDFDocument.create();
-  const starts = startsAfter(leadPages(trial, await fontsOf(trial), st, s, broker, docs.map(() => 0), publicUrl), counts);
-  const out = await PDFDocument.create({ updateMetadata: false });
-  const f = await fontsOf(out);
-  leadPages(out, f, st, s, broker, starts, publicUrl);
-  (await out.copyPages(body, body.getPageIndices())).forEach((p) => out.addPage(p));
-  const total = stamp(out, f, report, LEAD);
   const when = new Date(declarationOf(s).approvedAt ?? declarationOf(s).preparedAt ?? s.createdAt);
-  out.setTitle(`${report} · ${s.id}`); out.setAuthor("Sila"); out.setCreator("Sila"); out.setProducer("Sila");
-  out.setSubject("Filing package: check report, declaration values and attached documents");
-  out.setCreationDate(when); out.setModificationDate(when);
-  return { bytes: await finish(out, seal, when, "Sila made this filing package from the documents on the file"), pages: total, report };
+  // (in numbered parts where its documents' files are large: audit SC-08)
+  const made = await inParts(st, docs, bytes, report, LEAD, (out, f, starts) => leadPages(out, f, st, s, broker, starts, publicUrl), async (out, part, parts) => {
+    out.setTitle(`${report} · ${s.id}${parts > 1 ? ` · part ${part} of ${parts}` : ""}`); out.setAuthor("Sila"); out.setCreator("Sila"); out.setProducer("Sila");
+    out.setSubject("Filing package: check report, declaration values and attached documents");
+    out.setCreationDate(when); out.setModificationDate(when);
+    return finish(out, seal, when, "Sila made this filing package from the documents on the file");
+  }, max, keep);
+  return { bytes: made.parts[0]?.bytes ?? new Uint8Array(), pages: made.pages, report, ...(made.parts.length > 1 ? { parts: made.parts } : {}) };
 }
