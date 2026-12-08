@@ -2,11 +2,11 @@ import http from "node:http";
 import type { AddressInfo } from "node:net";
 import type { Pool } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { idpCheck } from "../../../src/auth/kc-session";
-import { seal } from "../../../src/auth/crypto";
-import { loadConfig } from "../../../src/config";
+import { idpCheck } from "../src/auth/kc-session";
+import { seal } from "../src/auth/crypto";
+import { loadConfig } from "../src/config";
 
-// SC-07: every few minutes each session's refresh token is used at Keycloak (auth/kc-session.ts) before the request it
+// (audit SC-07, its proof test moved here) every few minutes each session's refresh token is used at Keycloak (auth/kc-session.ts) before the request it
 // came with is answered. The discovery call has a 15-second limit (auth/oidc.ts idpOf), but the token call (tokenCall,
 // used by refresh) has none: a Keycloak that accepts the connection and doesn't answer (a host waking, a stuck JVM, a
 // database it waits on) holds every signed-in person's request for as long as the platform's HTTP client waits (five

@@ -104,4 +104,6 @@ export async function setPassword(q: Q, c: Config, userId: string, password: str
   await setKcPassword(c, u.kc_id, password).catch(asHttp);
   await signOutKcUser(c, u.kc_id).catch(() => undefined);
   await q.query("delete from sessions where user_id = $1", [userId]);
+  // (and the API keys made on the account: taking it back ends what was made with it, audit SC-06)
+  await q.query("update api_keys set revoked_at = now() where user_id = $1 and revoked_at is null", [userId]);
 }

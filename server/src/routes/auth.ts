@@ -194,7 +194,10 @@ export function authRoutes(app: FastifyInstance, pool: Pool, config: Config, bus
    * SEC-A024). How many ended. */
   route("POST", "/api/auth/sessions/end-others", async (req) => {
     const s = await sessionFor(req);
-    return { ended: await endOtherSessions(pool, s.userId, s.id) };
+    // (and, asked, the API keys made on the account: audit SC-06)
+    const keys = (req.body as { keys?: unknown } | undefined)?.keys === true;
+    const revoked = keys ? (await pool.query("update api_keys set revoked_at = now() where user_id = $1 and revoked_at is null", [s.userId])).rowCount ?? 0 : 0;
+    return { ended: await endOtherSessions(pool, s.userId, s.id), ...(keys ? { keys: revoked } : {}) };
   });
 
   route("GET", "/api/auth/me", async (req) => {
@@ -372,6 +375,8 @@ export function authRoutes(app: FastifyInstance, pool: Pool, config: Config, bus
     await moveEmail(pool as never, config, u.id, t.email);
     await revokeAuthTokens(pool, u.id, ["reset", "email", "email-pending", "verify", "email-revert"]);
     await endAllSessions(pool, u.id);
+    // (the API keys made on the account while it was someone else's end too: audit SC-06)
+    await pool.query("update api_keys set revoked_at = now() where user_id = $1 and revoked_at is null", [u.id]);
     if (u.kc_id && keycloakOn(config)) await signOutKcUser(config, u.kc_id).catch((e) => req.log.warn({ err: (e as Error).message }, "keycloak sign-out skipped"));
     await ownEmailEverywhere(u.id, t.email, `own-email-back:${t.id}`);
     const reset = await createAuthToken(pool, "reset", { userId: u.id, email: t.email });

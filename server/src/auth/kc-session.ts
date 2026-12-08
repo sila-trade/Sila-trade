@@ -14,7 +14,16 @@ const EVERY = 5 * 60_000;
 export const GRACE = 15 * 60_000;
 
 export function idpCheck(pool: Pool, config: Config): IdpCheck {
-  return async (s) => {
+  // (the requests a page sends together, on a session due its check, wait for one check, not one each: audit SC-07)
+  const checking = new Map<string, Promise<boolean>>();
+  const one: IdpCheck = async (s) => {
+    const now = checking.get(s.id);
+    if (now) return now;
+    const p = check(s).finally(() => checking.delete(s.id));
+    checking.set(s.id, p);
+    return p;
+  };
+  const check: IdpCheck = async (s) => {
     if (!s.kcRefresh) return true;
     if (s.kcCheckedAt && Date.now() - Date.parse(s.kcCheckedAt) < EVERY) return true;
     // a refresh token Sila can't open any more (sealed under an earlier key) proves nothing: the session ends
@@ -30,6 +39,7 @@ export function idpCheck(pool: Pool, config: Config): IdpCheck {
       return !s.strict || !s.kcCheckedAt || Date.now() - Date.parse(s.kcCheckedAt) < GRACE;
     }
   };
+  return one;
 }
 
 /** End the Keycloak session behind a Sila session that ran out (best effort: Keycloak may be asleep). */

@@ -22,15 +22,36 @@ async function proxyAgent(host: string) {
 }
 
 /** An address no public source sends Sila to: loopback, private, link-local, unique-local, unspecified. */
-export function privateAddress(ip: string): boolean {
-  const v4 = net.isIPv4(ip) ? ip : /^::ffff:(\d+\.\d+\.\d+\.\d+)$/i.exec(ip)?.[1];
-  if (v4) {
-    const [a, b] = v4.split(".").map(Number);
-    return a === 0 || a === 10 || a === 127 || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127);
-  }
-  const x = ip.toLowerCase();
-  return x === "::" || x === "::1" || x.startsWith("fe8") || x.startsWith("fe9") || x.startsWith("fea") || x.startsWith("feb") || x.startsWith("fc") || x.startsWith("fd");
+const INTERNAL = new net.BlockList();
+for (const [a, n] of [["0.0.0.0", 8], ["10.0.0.0", 8], ["100.64.0.0", 10], ["127.0.0.0", 8], ["169.254.0.0", 16], ["172.16.0.0", 12], ["192.0.0.0", 24],
+  ["192.168.0.0", 16], ["198.18.0.0", 15], ["224.0.0.0", 4], ["240.0.0.0", 4]] as const) INTERNAL.addSubnet(a, n, "ipv4");
+for (const [a, n] of [["::", 96], ["64:ff9b::", 96], ["fc00::", 7], ["fe80::", 10], ["2002::", 16]] as const) INTERNAL.addSubnet(a, n, "ipv6");
+/** An IPv6 address's IPv4 inside it, where it carries one (::ffff:7f00:1 and ::ffff:127.0.0.1 are 127.0.0.1). */
+function mappedV4(ip: string): string | undefined {
+  const dotted = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/i.exec(ip)?.[1];
+  if (dotted) return dotted;
+  const hex = /^(?:0{0,4}:){0,5}:?ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/i.exec(ip);
+  if (!hex) return undefined;
+  const hi = parseInt(hex[1], 16), lo = parseInt(hex[2], 16);
+  return `${hi >> 8}.${hi & 255}.${lo >> 8}.${lo & 255}`;
 }
+/** Loopback, private, shared, link-local, benchmark, multicast or reserved, unique-local, unspecified, and the same
+ * written as IPv4-mapped IPv6 either way (audit SC-10). */
+export function privateAddress(ip: string): boolean {
+  const v4 = net.isIPv4(ip) ? ip : mappedV4(ip);
+  if (v4) return INTERNAL.check(v4, "ipv4");
+  return net.isIPv6(ip) ? INTERNAL.check(ip, "ipv6") : true;
+}
+/** A lookup for a redirected request that never connects to an internal address: the address checked is the one
+ * connected to, so a name that resolves differently a moment later can't lead there (audit SC-10). */
+const publicLookup: net.LookupFunction = (host, opts, cb) => {
+  void lookup(host, { all: true }).then((rs) => {
+    const ok = rs.filter((r) => !privateAddress(r.address));
+    if (!ok.length || ok.length < rs.length) return cb(Object.assign(new Error(`internal address refused: ${host}`), { code: "EINTERNAL" }), "", 4);
+    if ((opts as { all?: boolean }).all) (cb as unknown as (e: null, a: { address: string; family: number }[]) => void)(null, ok);
+    else cb(null, ok[0].address, ok[0].family);
+  }, (e: NodeJS.ErrnoException) => cb(e, "", 4));
+};
 /** A redirect Sila follows: never from https down to http, never to a host that is, or resolves to, an internal address
  * (audit SEC-A014: a redirected upstream led a fetch to a loopback metadata address). */
 async function redirectAllowed(from: URL, to: URL): Promise<boolean> {
@@ -52,7 +73,9 @@ export const get: Getter = async (url, opts = {}) => {
   for (let hop = 0; hop < 6; hop++) {
     const lib = at.protocol === "http:" ? http : https;
     const res = await new Promise<http.IncomingMessage>(async (resolve, reject) => {
-      const req = lib.get(at, { agent: at.protocol === "https:" ? await proxyAgent(at.hostname) : undefined, headers: { "user-agent": "Sila/1 (reference data and due diligence; sila.team.kw@gmail.com)", accept: opts.accept ?? "*/*" }, timeout, signal }, resolve);
+      const via = at.protocol === "https:" ? await proxyAgent(at.hostname) : undefined;
+      // (a redirect's host, reached directly, connected to only at a public address: audit SC-10)
+      const req = lib.get(at, { agent: via, ...(hop > 0 && !via ? { lookup: publicLookup } : {}), headers: { "user-agent": "Sila/1 (reference data and due diligence; sila.team.kw@gmail.com)", accept: opts.accept ?? "*/*" }, timeout, signal }, resolve);
       req.on("timeout", () => req.destroy(new Error(`timed out after ${timeout} ms: ${at.host}`)));
       req.on("error", reject);
     });

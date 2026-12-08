@@ -2,18 +2,18 @@ import type { FastifyInstance } from "fastify";
 import type { Pool } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { resetEnv } from "@core/env";
-import { buildApp } from "../../../src/app";
-import { createAccount } from "../../../src/auth/accounts";
-import { createApiKey } from "../../../src/auth/apikeys";
-import { deleteKcUser } from "../../../src/auth/kc-admin";
-import { createAuthToken } from "../../../src/auth/tokens";
-import { createSession } from "../../../src/auth/sessions";
-import { installServerEnv, loadTariffFile, tariffPath } from "../../../src/core/env";
-import { loadScenario } from "../../../src/core/fixtures";
-import { loadConfig } from "../../../src/config";
-import { freshDb } from "../../db";
+import { buildApp } from "../src/app";
+import { createAccount } from "../src/auth/accounts";
+import { createApiKey } from "../src/auth/apikeys";
+import { deleteKcUser } from "../src/auth/kc-admin";
+import { createAuthToken } from "../src/auth/tokens";
+import { createSession } from "../src/auth/sessions";
+import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
+import { loadScenario } from "../src/core/fixtures";
+import { loadConfig } from "../src/config";
+import { freshDb } from "./db";
 
-// SC-06: taking an account back (a password reset from the e-mailed link, or the old address reverting a change of
+// (audit SC-06, its proof test moved here) taking an account back (a password reset from the e-mailed link, or the old address reverting a change of
 // address) ends every session, here and at Keycloak, but leaves the account's API keys working: a key someone made
 // while they held the password goes on reading and acting for the company for up to a year (auth/apikeys.ts DAYS).
 // Uses the shared Keycloak with one user of its own (@example.com), deleted at the end.

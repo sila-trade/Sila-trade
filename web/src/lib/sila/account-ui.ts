@@ -35,6 +35,7 @@ export const A_ACCOUNT_UI = {
   signOutElsewhere: b("Sign out everywhere else", "تسجيل الخروج من الأجهزة الأخرى"),
   signOutElsewhereLine: b("Sign out of Sila on every other device and browser. This one stays signed in.", "تسجيل الخروج من صلة على كل الأجهزة والمتصفحات الأخرى، ويبقى هذا الجهاز مسجّلاً."),
   signOutElsewhereEffect: b("Every other device and browser signed in to your account is signed out at once.", "يُسجَّل الخروج فوراً من كل جهاز أو متصفح آخر دخل إلى حسابكم."),
+  alsoRevokeKeys: b("Also revoke the API keys made on this account", "وألغوا أيضاً مفاتيح الواجهة البرمجية المنشأة على هذا الحساب"),
   signedOutElsewhere: b("Signed out everywhere else.", "سُجّل الخروج من الأجهزة الأخرى."),
   noOtherSessions: b("No other device was signed in.", "لم يكن أي جهاز آخر مسجّلاً."),
   theEMailWasnT: b("The e-mail wasn't changed: sign in again as yourself to change it.", "لم يتغيّر البريد: سجّلوا الدخول مجدداً بحسابكم لتغييره."),

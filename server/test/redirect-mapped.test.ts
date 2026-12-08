@@ -1,9 +1,9 @@
 import http from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { get, privateAddress } from "../../../src/lib/get";
+import { get, privateAddress } from "../src/lib/get";
 
-// SC-10: the fix of SEC-A014 refuses a redirect to an internal address by its text, but a URL's parser writes an
+// (audit SC-10, its proof test moved here) the fix of SEC-A014 refuses a redirect to an internal address by its text, but a URL's parser writes an
 // IPv4-mapped IPv6 address in hex: http://[::ffff:127.0.0.1]/ has the hostname "[::ffff:7f00:1]", which privateAddress
 // reads as public (its v4 test wants the dotted form). A redirect from a public source to the loopback or to the cloud
 // metadata address (169.254.169.254 = [::ffff:a9fe:a9fe]) is followed.

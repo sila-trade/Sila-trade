@@ -94,8 +94,12 @@ export function signInUrl(idp: Idp, o: { redirect: string; state: string; nonce:
   return u.toString();
 }
 
+/** How long Sila waits for Keycloak on a request someone is waiting for. */
+export const KC_TIMEOUT = 10_000;
 async function tokenCall(idp: Idp, form: Record<string, string>): Promise<{ ok: true; tokens: Tokens } | { ok: false; status: number; error: string }> {
+  // (every call to Keycloak has a time limit: one that doesn't answer no longer holds a signed-in request, audit SC-07)
   const r = await fetch(idp.token, {
+    signal: AbortSignal.timeout(KC_TIMEOUT),
     method: "POST",
     headers: { "content-type": "application/x-www-form-urlencoded", authorization: `Basic ${Buffer.from(`${encodeURIComponent(idp.clientId)}:${encodeURIComponent(idp.secret)}`).toString("base64")}` },
     body: new URLSearchParams(form),
@@ -123,6 +127,7 @@ export async function refresh(idp: Idp, refreshToken: string) {
 /** End the person's session at Keycloak too (back channel, with the refresh token). */
 export async function endAtIdp(idp: Idp, refreshToken: string) {
   await fetch(idp.logout, {
+    signal: AbortSignal.timeout(KC_TIMEOUT),
     method: "POST",
     headers: { "content-type": "application/x-www-form-urlencoded", authorization: `Basic ${Buffer.from(`${encodeURIComponent(idp.clientId)}:${encodeURIComponent(idp.secret)}`).toString("base64")}` },
     body: new URLSearchParams({ refresh_token: refreshToken }),
@@ -150,7 +155,7 @@ export async function checkLogoutToken(idp: Idp, token: string): Promise<{ sid?:
 /** The public key an ID token was signed with, kept with a signature so it can be checked after Keycloak rotates. */
 export async function signingKeyOf(idp: Idp, token: string) {
   const kid = JSON.parse(Buffer.from(token.split(".")[0], "base64url").toString()).kid as string | undefined;
-  const r = await fetch(idp.jwksUri);
+  const r = await fetch(idp.jwksUri, { signal: AbortSignal.timeout(KC_TIMEOUT) });
   const set = (await r.json()) as { keys: { kid: string }[] };
   return set.keys.find((k) => k.kid === kid) ?? null;
 }

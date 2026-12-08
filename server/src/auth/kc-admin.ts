@@ -1,4 +1,5 @@
 import type { Config } from "../config";
+import { KC_TIMEOUT } from "./oidc";
 
 // Keycloak's admin API, as Sila's accounts use it (docs/adr/0015): the `sila-server` client's own token, then people's
 // sign-in created, confirmed, given a new password, required to set up a second factor, and signed out everywhere.
@@ -15,6 +16,7 @@ async function adminToken(c: Config) {
   const key = `${c.KEYCLOAK_URL}|${c.KEYCLOAK_ADMIN_CLIENT_ID}`;
   if (token && token.key === key && token.until > Date.now() + 10_000) return token.value;
   const r = await fetch(`${c.KEYCLOAK_URL!.replace(/\/$/, "")}/realms/${c.KEYCLOAK_REALM}/protocol/openid-connect/token`, {
+    signal: AbortSignal.timeout(KC_TIMEOUT),
     method: "POST",
     headers: { "content-type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({ grant_type: "client_credentials", client_id: c.KEYCLOAK_ADMIN_CLIENT_ID, client_secret: c.KEYCLOAK_ADMIN_CLIENT_SECRET ?? "" }),
@@ -34,6 +36,7 @@ const POLICY: Record<string, string> = {
 
 async function call<T>(c: Config, method: string, path: string, body?: unknown): Promise<{ status: number; data: T; location?: string }> {
   const r = await fetch(`${realmUrl(c)}${path}`, {
+    signal: AbortSignal.timeout(KC_TIMEOUT),
     method, headers: { authorization: `Bearer ${await adminToken(c)}`, ...(body !== undefined ? { "content-type": "application/json" } : {}) },
     body: body !== undefined ? JSON.stringify(body) : undefined,
   });

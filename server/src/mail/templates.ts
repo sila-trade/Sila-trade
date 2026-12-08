@@ -82,7 +82,7 @@ export const TEMPLATES = {
     [b("Someone tried to register a company on Sila with this e-mail address, which already has an account. Nothing was changed. If it was you, sign in, or reset your password from the sign-in page.", "حاول أحدهم تسجيل شركة في صلة بهذا البريد الإلكتروني، وله حساب بالفعل. لم يتغيّر شيء. إن كنتم أنتم فسجّلوا الدخول، أو أعيدوا تعيين كلمة المرور من صفحة الدخول.")],
     { url: d.signIn, label: b("Sign in", "تسجيل الدخول") }, NOT_YOU),
   passwordChanged: (_d: Record<string, never>, lang: "en" | "ar") => render(lang, b("Your password was changed", "تغيّرت كلمة المرور"),
-    [b("The password for your Sila account was just changed, and every other session was signed out.", "تغيّرت كلمة مرور حسابكم في صلة للتو، وأُنهيت كل الجلسات الأخرى.")], null,
+    [b("The password for your Sila account was just changed, every other session was signed out, and the API keys made on the account were revoked.", "تغيّرت كلمة مرور حسابكم في صلة للتو، وأُنهيت كل الجلسات الأخرى، وأُلغيت مفاتيح الواجهة البرمجية المنشأة على الحساب.")], null,
     b("If this wasn't you, reset your password now and contact Sila.", "إن لم تكونوا أنتم فأعيدوا تعيين كلمة المرور الآن وتواصلوا مع صلة.")),
   mfaChanged: (d: { on: boolean }, lang: "en" | "ar") => render(lang, d.on ? b("Two-step sign-in is on", "تم تفعيل الدخول بخطوتين") : b("Two-step sign-in is off", "تم إيقاف الدخول بخطوتين"),
     [d.on ? b("Signing in now also asks for a code from your authenticator app.", "يطلب الدخول الآن أيضاً رمزاً من تطبيق المصادقة.") : b("Signing in no longer asks for a code.", "لم يعد الدخول يطلب رمزاً.")], null,

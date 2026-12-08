@@ -179,7 +179,9 @@ function SignOutElsewhereCard() {
   const [confirming, confirm] = useConfirm();
   const [done, setDone] = useState<number | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
-  const run = () => void api<{ ended: number }>("POST", "/api/auth/sessions/end-others")
+  // (and, asked, the API keys made on the account: a session someone else had may have made one, audit SC-06)
+  const [keys, setKeys] = useState(false);
+  const run = () => void api<{ ended: number }>("POST", "/api/auth/sessions/end-others", { keys })
     .then((r) => { setProblem(null); setDone(r.ended); })
     .catch((e) => setProblem(problemText(e, tx)));
   return (
@@ -188,6 +190,7 @@ function SignOutElsewhereCard() {
       <div className="text-[13.5px]">
         <div>{say(A_ACCOUNT_UI.signOutElsewhereLine)}</div>
         {done !== null && <p className="mt-1 text-[13px] text-muted" role="status">{say(done ? A_ACCOUNT_UI.signedOutElsewhere : A_ACCOUNT_UI.noOtherSessions)}</p>}
+        <label className="mt-2 flex items-center gap-2 text-[13px] text-muted"><input type="checkbox" checked={keys} onChange={(e) => setKeys(e.target.checked)} className="size-4 accent-[#0e2a4f]" />{say(A_ACCOUNT_UI.alsoRevokeKeys)}</label>
         <Problem text={problem} />
       </div>
       <button onClick={() => confirm({ title: say(A_ACCOUNT_UI.signOutElsewhere), body: say(A_ACCOUNT_UI.signOutElsewhereEffect), confirm: say(A_ACCOUNT_UI.signOutElsewhere), run })} className={btn.secondary}>{say(A_ACCOUNT_UI.signOutElsewhere)}</button>
