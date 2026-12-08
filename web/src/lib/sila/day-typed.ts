@@ -29,6 +29,9 @@ const iso = (y: number, mo: number, d: number) => {
 };
 const year = (y: string) => (y.length === 2 ? 2000 + Number(y) : Number(y));
 
+/** A typed day with its whole year (four digits): what a field takes while it is typed; "4/12/20" on the way to
+ * "4/12/2026" is no day yet (audit UI-02). */
+export const wholeYear = (typed: string) => /(^|\D)\d{4}(\D|$)/.test(latinDigits(typed.normalize("NFKC")));
 /** The ISO day a typed day stands for, or null. */
 export function dayFromTyped(typed: string): string | null {
   const x = latinDigits(typed.normalize("NFKC")).trim().toLowerCase().replace(/[،,]/g, " ").replace(/\s+/g, " ");

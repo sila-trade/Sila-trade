@@ -222,7 +222,7 @@ export function authRoutes(app: FastifyInstance, pool: Pool, config: Config, bus
 
   /**
    * Everything Sila holds about the signed-in person, as one file (the right of access and to portability: GDPR Art. 15
-   * and 20, CITRA's data privacy regulation): the account, the seats at each company, the sessions, the signatures they
+   * and 20, as Sila's privacy notice gives it; CITRA's data privacy regulation binds only CITRA's licensees, not Sila): the account, the seats at each company, the sessions, the signatures they
    * made, the documents they sent and the messages they wrote. What other parties put on files is theirs, and isn't here.
    */
   route("GET", "/api/auth/my-data", async (req, reply) => {
@@ -273,6 +273,15 @@ export function authRoutes(app: FastifyInstance, pool: Pool, config: Config, bus
       recovery: list.some((c) => c.type === "recovery-authn-codes"),
       passkeys: list.filter((c) => c.type === "webauthn-passwordless").map((c) => ({ id: c.id, name: c.userLabel ?? "", createdAt: when(c.createdDate) })),
     };
+  });
+
+  /** The language the signed-in person reads Sila's e-mails in first (both are in every e-mail): what they chose on
+   * the language switch (audit UI-07). */
+  route("POST", "/api/auth/lang", async (req) => {
+    const s = await sessionFor(req);
+    const b = body(z.object({ lang: z.enum(["en", "ar"]) }), req);
+    await pool.query("update users set lang = $2 where id = $1", [s.userId, b.lang]);
+    return { ok: true };
   });
 
   route("POST", "/api/auth/seat", async (req) => {
@@ -520,6 +529,8 @@ export function authRoutes(app: FastifyInstance, pool: Pool, config: Config, bus
     const at = person && (await pool.query<{ data: Org }>("select data from orgs where id = $1", [person.org])).rows[0]?.data;
     if (!person || person.left || !at || !seatOpens(at)) throw new HttpError(410, "invitation_expired");
     let u = await userByEmail(t.email);
+    // (the account takes the invitation's language, else its company's country's: never English for everyone, audit UI-07)
+    const lang: "en" | "ar" = t.data?.lang === "ar" || t.data?.lang === "en" ? t.data.lang : langOfCountry(at.country);
     const fresh = () => {
       if (!b.password) throw new HttpError(422, "password_needed");
       const problem = passwordProblem(b.password, t.email!);
@@ -528,7 +539,7 @@ export function authRoutes(app: FastifyInstance, pool: Pool, config: Config, bus
     };
     if (!u) {
       // the invitation came to this address: it is confirmed
-      const made = await createAccount(pool as never, config, { email: t.email, name: person.name.en, password: fresh(), emailVerified: true });
+      const made = await createAccount(pool as never, config, { email: t.email, name: person.name.en, password: fresh(), emailVerified: true, lang });
       u = await userById(made.id);
     } else if (!u.email_verified_at) {
       // an account made with this address but never confirmed: whoever made it chose its password, and this invitation

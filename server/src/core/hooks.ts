@@ -65,10 +65,11 @@ async function invitePerson({ q, st, caller, result, publicUrl }: HookCtx, asked
     const max = org?.verified === "verified" || org?.kind === "customs" || org?.kind === "agency" ? INVITES_DAILY.verified : INVITES_DAILY.unverified;
     if ((await bump(q, `invite:${p.org}`, 86_400)) > max) throw new HttpError(429, "too_many_invitations", "the company's invitations for today are used up; try again tomorrow");
   }
-  const token = await createAuthToken(q, "invite", { email: p.email, person: p.id });
-  const by = st.people[caller.actor.person]?.name ?? st.orgs[caller.actor.org]?.short ?? { en: "Sila", ar: "صلة" };
-  // (in the language they asked in, else their company's, as every other e-mail to someone without an account)
+  // (in the language they asked in, else their company's, as every other e-mail to someone without an account; the
+  // invitation carries it, and the account it makes takes it: audit UI-07)
   const lang = asked ?? langOfCountry(st.orgs[p.org]?.country);
+  const token = await createAuthToken(q, "invite", { email: p.email, person: p.id, data: { lang } });
+  const by = st.people[caller.actor.person]?.name ?? st.orgs[caller.actor.org]?.short ?? { en: "Sila", ar: "صلة" };
   await queueMail(q as never, p.email, "invite", { url: `${publicUrl}/accept/?token=${encodeURIComponent(token)}`, org: st.orgs[p.org]?.short ?? { en: "", ar: "" }, by }, lang);
 }
 

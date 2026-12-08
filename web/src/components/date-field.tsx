@@ -4,7 +4,7 @@ import { createPortal } from "react-dom";
 import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
 import { useT } from "@/components/i18n-provider";
 import { cx, field as fieldClass } from "@/components/ui";
-import { dayFromTyped, dayWritten } from "@/lib/sila/day-typed";
+import { dayFromTyped, dayWritten, wholeYear } from "@/lib/sila/day-typed";
 import { HOME } from "@/lib/sila/home";
 import { UI } from "@/lib/sila/ui-words";
 
@@ -14,6 +14,8 @@ import { UI } from "@/lib/sila/ui-words";
 
 type Props = {
   id?: string; value: string; onChange: (day: string) => void; min?: string; max?: string;
+  /** told whether the field holds text that isn't the day it keeps: the form's save waits while it does */
+  onProblem?: (wrong: boolean) => void;
   className?: string; disabled?: boolean; required?: boolean; "aria-label"?: string;
 };
 
@@ -21,7 +23,7 @@ const today = () => new Intl.DateTimeFormat("en-CA", { timeZone: HOME.timeZone }
 const addMonths = (ym: string, n: number) => { const [y, m] = ym.split("-").map(Number); const d = new Date(Date.UTC(y, m - 1 + n, 1)); return d.toISOString().slice(0, 7); };
 const addDays = (day: string, n: number) => new Date(Date.parse(`${day}T12:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
 
-export function DateField({ id, value, onChange, min, max, className, disabled, required, "aria-label": aria }: Props) {
+export function DateField({ id, value, onChange, min, max, className, disabled, required, onProblem, "aria-label": aria }: Props) {
   const { lang } = useT();
   const L = lang === "ar" ? "ar" : "en";
   const day = /^\d{4}-\d{2}-\d{2}/.test(value) ? value.slice(0, 10) : "";
@@ -47,11 +49,15 @@ export function DateField({ id, value, onChange, min, max, className, disabled, 
   };
   // a day the text already reads as, within the dates allowed, is the value at once: a form saved straight after typing
   // has it, and the text is written Sila's way on leaving the field
+  // (only with its whole year: a two-digit year is taken on leaving the field, never on the way to four; audit UI-02)
   const typed = (t: string) => {
     setText(t);
-    const d = dayFromTyped(t);
+    const d = wholeYear(t) ? dayFromTyped(t) : null;
     if (d && !outside(d)) { setProblem(null); if (d !== day) { setSeen(`${d}|${L}`); onChange(d); } }
   };
+  // the form hears whether the text is a day it may save: none typed, or the day it holds (`onProblem`)
+  const wrong = !!text.trim() && (!!problem || dayFromTyped(text) !== day);
+  useEffect(() => { onProblem?.(wrong); }, [wrong, onProblem]);
   const pick = (d: string) => { setProblem(null); setText(dayWritten(d, L)); if (d !== day) onChange(d); setOpen(false); toggle.current?.focus(); };
   // closed on a click outside it
   useEffect(() => {

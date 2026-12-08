@@ -68,7 +68,7 @@ export const EVENTS = {
     const title = msg("notice.registerCompany.1", { part2: { code: x.name.trim() } });
     return [
       // the broker who invited the importer: the appointment waits for the importer's signature
-      ...st.mandates.filter((m) => m.importer === x.org && m.state === "pending").map((m): EventNotice => ({ to: m.broker, title, body: msg("notice.registerCompany.2"), href: "/broker/clients/", mail: "registered" })),
+      ...st.mandates.filter((m) => m.importer === x.org && m.state === "pending").map((m): EventNotice => ({ to: m.broker, title, body: msg("notice.registerCompany.2"), href: `/broker/clients/?id=${x.org}`, mail: "registered" })),
       // the importer who invited its broker: the appointment waits for the importer's signature
       ...st.mandates.filter((m) => m.broker === x.org && m.state === "pending").map((m): EventNotice => ({ to: m.importer, title, body: msg("notice.registerCompany.4"), href: "/trade/partners/", mail: "registered" })),
       // one the importer signed as it invited them: asked of the brokerage once Sila has verified it

@@ -1698,6 +1698,9 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
   // one customs reviewed the file with: to review again (DOC-002)
   if (s.declaration.state === "approved" && changesIt) declarationChanged(st, s);
   else if (changesIt && doc.version > 1) reviewLapsed(st, s);
+  // a new version of a document an agency reads (its certificates, the invoice and the packing list): that agency's
+  // "checked" mark comes off, and the file is to check again on its desk (audit AG-03)
+  if (doc.version > 1) for (const [o, side] of Object.entries(s.agencies ?? {})) if (side.checked && st.orgs[o] && [...(agencyScope(st.orgs[o])?.reads ?? []), "INV", "PL"].includes(type)) delete side.checked;
   // a document the prepared declaration is made from, sent again: the broker checks the sheet against it before approving
   else if (s.declaration.state === "draft" && s.broker && a.org !== s.broker && doc.version > 1 && !doc.asker && usersOf(st, s, type).includes(s.broker) && st.orgs[s.broker])
     tell(st, "declaration.sourceResent", { s, broker: s.broker, type });
@@ -2936,6 +2939,9 @@ export function updateDates(st: State, a: Actor, shipId: string, setEtd?: string
   need(closed !== "shipped", "dates_shipped", "The goods have shipped: the dates follow the transport document, and the carrier, the importer or the broker moves them", "شُحنت البضاعة: تتبع المواعيد مستند النقل، ويغيّرها الناقل أو المستورد أو المخلّص");
   const etd = setEtd ?? s.etd, eta = setEta ?? s.eta;
   need(!!etd || !!eta, "no_dates", "Give the date the goods ship or arrive", "حدّدوا موعد الشحن أو الوصول");
+  // (a day more than a year before the file was opened is a year typed short, "4/12/202": audit UI-02)
+  const far = (d?: string) => !!d && d !== s.etd && d !== s.eta && Date.parse(d) < Date.parse(s.createdAt) - 365 * DAY;
+  needSaid(!far(setEtd) && !far(setEta), "dates_far_back", msg("refuse.datesFarBack", { opened: { date: s.createdAt } }), { st, s });
   need(datesInOrder(etd, eta), "dates_order", "The goods arrive after they leave: the arrival date is after the departure", "تصل البضاعة بعد مغادرتها: تاريخ الوصول بعد تاريخ المغادرة");
   if (s.etd === etd && s.eta === eta) return;
   const was = { etd: s.etd, eta: s.eta };
@@ -2953,8 +2959,9 @@ export function updateDates(st: State, a: Actor, shipId: string, setEtd?: string
   const contradicted = isDeclared(s) ? s.checks.filter((c) => c.state === "fail" && !failedBefore.has(c.key)) : [];
   // each date moved: a day that has come reads in the past ("arrived 10 Nov", never "arrives 10 Nov" on the day the goods
   // came in; run K, 10 November), and a moved date says what it was ("arrived 15 Nov, not 5 Dec"; manual run 4, M56)
+  // (the year named on both days where they fall in different years: "shipped 4 Dec 2020, not 8 Dec 2026"; audit UI-02)
   const moved = (which: "ship" | "arrive", to: string | undefined, from: string | undefined): Ref[] => (to && from !== to
-    ? [{ msg: msg("dates.moved", { which: { key: which }, tense: { key: arrivalCome(to, now()) ? "past" : "future" }, to: { date: to, year: false }, from: { date: from, year: false } }) }] : []);
+    ? [{ msg: msg("dates.moved", { which: { key: which }, tense: { key: arrivalCome(to, now()) ? "past" : "future" }, to: { date: to, ...(kwDay(to).slice(0, 4) === kwDay(from ?? to).slice(0, 4) ? { year: false as const } : {}) }, from: { date: from, ...(kwDay(to).slice(0, 4) === kwDay(from ?? to).slice(0, 4) ? { year: false as const } : {}) } }) }] : []);
   const changes = { list: [...moved("ship", etd, was.etd), ...moved("arrive", eta, was.eta)], join: "bare" as const };
   addEvent(s, now(), renderBi(msg("dates.history", { first: { key: was.etd || was.eta ? "no" : "yes" }, changes }), { st, s }), nameOf(st, a));
   // (the parties hear who moved them, as the file's history says: "By Formosa Pacific Container Line: arrived 15 Nov, not 5 Dec")
@@ -6496,8 +6503,10 @@ export function removeMember(st: State, a: Actor, personId: string) {
   need(isTeamAdmin(st, a), "not_admin", "Only an admin of the company changes its team", "لا يغيّر فريق الشركة إلا مسؤولها");
   need(onTeam(st, a, personId), "not_colleague", "That person isn't on your team", "هذا الشخص ليس في فريقكم");
   need(changesAccess(st, a, personId), "own_access", "Admins change others' access, not their own", "يغيّر المسؤول صلاحيات غيره لا صلاحياته");
-  // (a head removes the officers of its post, and those at no post: who joined from a link, not placed at one)
-  need(ws !== "customs" || ((p.post === by.post || !p.post) && !p.admin), "other_post", "A head of post removes officers of that post, or at no post, only", "لا يزيل رئيس المركز إلا موظفي مركزه أو من ليسوا في مركز");
+  // (a head removes the officers of its post, and those who joined from a link, not placed at a post yet; the officers
+  // of the pre-arrival desk, at no post, only a head there or Sila: audit AG-06)
+  const joined = !p.post && !!st.orgs[a.org]?.joins?.asks.some((x) => x.decided?.ok && x.decided.person === p.id);
+  need(ws !== "customs" || ((p.post ? p.post === by.post : joined || !by.post) && !p.admin), "other_post", "A head of post removes officers of that post, or who joined from a link, only", "لا يزيل رئيس المركز إلا موظفي مركزه أو من انضموا عبر رابط");
   leavesBehind(st, p, "theirs");
   seatEnds(st, p);
   audit(st, a, ws, renderBi(msg("audit.removeMember.1", { p: { text: p.name, owns: true } })), p.post);

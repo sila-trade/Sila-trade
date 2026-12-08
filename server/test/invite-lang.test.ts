@@ -4,20 +4,20 @@ import type { Pool } from "pg";
 import { randomUUID } from "node:crypto";
 
 // Keycloak's admin API stood in for: this test makes no sign-in at the shared Keycloak (the audit's rule)
-vi.mock("../../../src/auth/kc-admin", async (orig) => ({
-  ...(await orig<typeof import("../../../src/auth/kc-admin")>()),
+vi.mock("../src/auth/kc-admin", async (orig) => ({
+  ...(await orig<typeof import("../src/auth/kc-admin")>()),
   createKcUser: vi.fn(async () => randomUUID()),
   deleteKcUser: vi.fn(async () => undefined),
   findKcUser: vi.fn(async () => undefined),
   confirmKcEmail: vi.fn(async () => undefined),
 }));
 
-import { buildApp } from "../../../src/app";
-import { loadConfig } from "../../../src/config";
-import { createAuthToken } from "../../../src/auth/tokens";
-import { installServerEnv, loadTariffFile, tariffPath } from "../../../src/core/env";
-import { loadScenario } from "../../../src/core/fixtures";
-import { freshDb } from "../../db";
+import { buildApp } from "../src/app";
+import { loadConfig } from "../src/config";
+import { createAuthToken } from "../src/auth/tokens";
+import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
+import { loadScenario } from "../src/core/fixtures";
+import { freshDb } from "./db";
 
 // UI audit: Sila writes every e-mail in both languages, the reader's first (mail/outbox.ts renderMails: the person's
 // users.lang, else their company's country). An account made from an invitation (routes/auth.ts POST

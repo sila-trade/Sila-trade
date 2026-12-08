@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Pool } from "pg";
-import { batchMail, queueWorkflowMails } from "../../../src/mail/burst";
-import { freshDb } from "../../db";
+import { batchMail, queueWorkflowMails } from "../src/mail/burst";
+import { freshDb } from "./db";
 
 // UI audit: mail/burst.ts holds an e-mail whose subject went to the same address in the last 30 minutes ("same"),
 // before it looks whether that address has an e-mail about the file still waiting to go (`joins`). A file's dates

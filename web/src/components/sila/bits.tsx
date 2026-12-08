@@ -63,7 +63,8 @@ export const rel = (iso: string | undefined, lang: Lang, now = nowCache) => relD
 
 /**
  * What a company accepts in registering or opening its account, and where its people's data is said to go, before any
- * of it is collected (Data Privacy Protection Regulation No. 26 of 2024). `act`: the button's own verb.
+ * of it is collected, as Sila's privacy notice gives it (CITRA's Data Privacy Protection Regulation No. 26 of 2024 binds
+ * only CITRA's licensees, not Sila; it is the practice followed). `act`: the button's own verb.
  */
 export function TermsLine({ act, className }: { act: "register" | "account"; className?: string }) {
   const say = useSay();

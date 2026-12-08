@@ -467,7 +467,9 @@ function DatesModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => vo
   const [eta, setEta] = useState(kwDayOf(s.eta));
   // a date moved keeps its time of day; one set for the first time starts that day in Kuwait
   const shift = (iso: string | undefined, day: string) => (iso ? addDays(iso, Math.round((new Date(day).getTime() - new Date(kwDay(iso)).getTime()) / DAY)) : kwStart(day));
-  const ok = !!etd && !!eta && eta >= etd;
+  // (and neither field holding text that isn't its day: audit UI-02)
+  const [bad, setBad] = useState<Record<string, boolean>>({});
+  const ok = !!etd && !!eta && eta >= etd && !bad.etd && !bad.eta;
   const left = shipped(s);
   return (
     <Modal open onClose={onClose} title={s.etd || s.eta ? say(FILE_UI.changeDates) : say(FILE_UI.addDates)}
@@ -477,8 +479,8 @@ function DatesModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => vo
       </>}>
       <div className="space-y-4">
         <div className="grid gap-4 sm:grid-cols-2">
-          <div><label className={label}>{left ? say(FILE_UI.leftOn) : say(FILE_UI.leavesAround)}</label><DateField aria-label={left ? say(FILE_UI.leftOn) : say(FILE_UI.leavesAround)} value={etd} onChange={(v) => setEtd(v)} className={field} /></div>
-          <div><label className={label}>{say(FILE_UI.arrivesAround)}</label><DateField aria-label={say(FILE_UI.arrivesAround)} min={etd} value={eta} onChange={(v) => setEta(v)} className={field} /></div>
+          <div><label className={label}>{left ? say(FILE_UI.leftOn) : say(FILE_UI.leavesAround)}</label><DateField aria-label={left ? say(FILE_UI.leftOn) : say(FILE_UI.leavesAround)} value={etd} onChange={(v) => setEtd(v)} onProblem={(w) => setBad((x) => (x.etd === w ? x : { ...x, etd: w }))} className={field} /></div>
+          <div><label className={label}>{say(FILE_UI.arrivesAround)}</label><DateField aria-label={say(FILE_UI.arrivesAround)} min={etd} value={eta} onChange={(v) => setEta(v)} onProblem={(w) => setBad((x) => (x.eta === w ? x : { ...x, eta: w }))} className={field} /></div>
         </div>
         <p className="text-[13px] leading-relaxed text-muted">{say(FILE_UI.theDeadlinesForEachDocument)}</p>
       </div>

@@ -4,7 +4,7 @@ import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
 import { dayFromTyped } from "@core/day-typed";
 import type { State } from "@core/types";
-import { installServerEnv, loadTariffFile, tariffPath } from "../../../src/core/env";
+import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 
 // UI audit: the date field (web/src/components/date-field.tsx `typed`) makes every prefix that reads as a day the
 // field's value while it is typed. Typing "4/12/2026", the field passes through "4/12/20", read as 4 Dec 2020

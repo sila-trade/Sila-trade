@@ -40,10 +40,18 @@ describe("e-mail without bursts", () => {
     const again = await run(chen, "updateDates", ["SF-26-0412", day(4), day(25)]);
     expect(first.mails.length).toBeGreaterThan(0);
     expect((await fate(first.mails)).every((r) => r.status === "pending")).toBe(true);
-    // the same news to the same people, minutes later: in Sila, not in their inbox again
+    // news of its own minutes later (the dates moved again): it goes, never held as "the same" (audit UI-03)
     const second = await fate(again.mails);
     expect(second.length).toBe(again.mails.length);
-    expect(second.every((r) => r.status === "held" && r.held === "same")).toBe(true);
+    expect(second.some((r) => r.held === "same")).toBe(false);
+    // the same e-mail again, its subject and body: in Sila, not in their inbox again
+    const copies = await tx(pool, async (q) => {
+      const ids = (await q.query<{ id: string }>("insert into mails (id, data, to_org, shipment, at) select id || '-again', data, to_org, shipment, at from mails where id = any($1) returning id", [first.mails])).rows.map((r) => r.id);
+      await pool.query("update outbox set status = 'sent' where kind = 'mail' and ref = any($1)", [[...first.mails, ...again.mails]]);
+      await queueWorkflowMails(q, ids, null);
+      return ids;
+    });
+    expect((await fate(copies)).every((r) => r.status === "held" && r.held === "same")).toBe(true);
   });
 
   it("e-mails a conversation once until it is read, however many messages", async () => {

@@ -42,8 +42,8 @@ export const batchOf = (to: string, shipment: string, org = "", person = "") => 
  */
 export async function queueWorkflowMails(q: Q, ids: string[], sender: string | null): Promise<number> {
   if (!ids.length) return 0;
-  const { rows } = await q.query<{ id: string; email: string | null; subject: string | null; shipment: string | null; kind: MailKind | null; org: string | null; person: string | null; link: boolean }>(
-    "select id, data->>'email' as email, data->'subject'->>'en' as subject, data->>'shipment' as shipment, data->>'kind' as kind, data->>'to' as org, data->>'person' as person, (data ? 'token' or data ? 'tokenSealed') as link from mails where id = any($1)", [ids]);
+  const { rows } = await q.query<{ id: string; email: string | null; subject: string | null; body: string | null; shipment: string | null; kind: MailKind | null; org: string | null; person: string | null; link: boolean }>(
+    "select id, data->>'email' as email, data->'subject'->>'en' as subject, data->'body'->>'en' as body, data->>'shipment' as shipment, data->>'kind' as kind, data->>'to' as org, data->>'person' as person, (data ? 'token' or data ? 'tokenSealed') as link from mails where id = any($1)", [ids]);
   const byId = new Map(rows.map((r) => [r.id, r]));
   let out = 0;
   for (const id of ids) {
@@ -54,9 +54,11 @@ export async function queueWorkflowMails(q: Q, ids: string[], sender: string | n
     const joins = batch ? ((await q.query<{ n: number }>("select count(*)::int as n from outbox where kind = 'mail' and status = 'pending' and payload->>'batch' = $1", [batch])).rows[0].n > 0) : false;
     let held: "sender" | "same" | "recipient" | undefined;
     if (to) {
-      const same = createHash("sha256").update(`${to}\n${m?.subject ?? ""}`).digest("hex").slice(0, 32);
+      // ("the same" is the same subject and body: an e-mail joining a batch still waiting is never held for it, it goes
+      // with the batch, a correction among them; audit UI-03)
+      const same = createHash("sha256").update(`${to}\n${m?.subject ?? ""}\n${m?.body ?? ""}`).digest("hex").slice(0, 32);
       if (sender && (await bump(q, `mailout:${sender}`, 3600)) > SENDER_HOURLY) held = "sender";
-      else if ((await bump(q, `mailsame:${same}`, SAME_MINUTES * 60)) > 1) held = "same";
+      else if (!joins && (await bump(q, `mailsame:${same}`, SAME_MINUTES * 60)) > 1) held = "same";
       // an e-mail joining one already waiting adds no e-mail to the address's hour
       else if (!joins && !m?.link && (await bump(q, `mailto:${to}`, 3600)) > RECIPIENT_HOURLY) held = "recipient";
     }
