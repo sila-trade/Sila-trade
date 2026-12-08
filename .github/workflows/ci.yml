@@ -342,8 +342,8 @@ jobs:
           # aside for now (server/src/dcsa/pint.ts EBL_INTEROP), and its live suite (ebl) with it: the key waits for its return
           npx tsx scripts/dcsa.ts new-key ../dcsa.pem > /dev/null
           export DCSA_PLATFORM=SILA DCSA_SIGNING_KEY="$(cat ../dcsa.pem)"
-          # the reader against the live run's stand-in model (tests/e2e-live/reader.cjs), measured over one document
-          export READER_PROVIDER=claude ANTHROPIC_API_KEY=ci-stand-in ANTHROPIC_BASE_URL=http://127.0.0.1:8098 READER_MIN=1 READER_BAR=0.9
+          # Sila's own reader measured over one document (tests/e2e-live/reader.cjs)
+          export READER_MIN=1 READER_BAR=0.9
           # sanctions screening against the live run's stand-in mirror of the lists (tests/e2e-live/screening.cjs)
           export SCREENING=on SANCTIONS_MIRROR=http://127.0.0.1:8097
           # the regulation watcher against the live run's stand-in mirror of the sources (tests/e2e-live/regulation.cjs)

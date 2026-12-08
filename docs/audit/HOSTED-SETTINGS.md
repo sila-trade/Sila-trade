@@ -43,7 +43,6 @@ release-run read was, see REVIEW-ITEMS A.15).
 | FX_RATES | on | off | on | on |
 | REGULATION_WATCH | **off** | off | **on** | **on** |
 | REGISTRY_WATCH | (none) | **not read by the code** | on | on |
-| READER_PROVIDER | (none) | off | off | off |
 | CHAIN_KEY_SEED | generated | (none) | set | set |
 | CHAIN_NETWORK, ANCHOR_*, CHAIN_DOCUMENTS, CHAIN_TITLES | given | (none) | not set | not set |
 | SANDBOX | on | off | **not set (off)** | on |

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { readWithRules } from "../../../src/reader/rules";
+import { readWithRules } from "../src/reader/rules";
 import { PDFDocument, StandardFonts } from "pdf-lib";
 // A PDF with these texts where they stand (pdf-lib's Helvetica, y from the top of an A4 page), page by page, as
 // server/test/reader-rules.test.ts draws the documents it reads.
@@ -13,7 +13,7 @@ async function pdf(puts: Put[], pages = 1) {
 const row = (y: number, cells: [number, string][], page = 1): Put[] => cells.map(([x, s]) => ({ x, y, s, page }));
 
 
-// DR-04: a goods table that runs over pages is read on its first page only: the lines on the pages after it are
+// Audit DR-04, its proof test moved here. What was wrong: a goods table that runs over pages is read on its first page only: the lines on the pages after it are
 // dropped without a word, whether or not each page repeats the headings.
 const top: Put[] = [{ x: 48, y: 50, s: "Big Supplier Co Ltd", size: 14 }, { x: 48, y: 70, s: "Commercial invoice", size: 16 },
   ...row(100, [[48, "Invoice no."], [200, "Date"], [460, "Currency"]]), ...row(114, [[48, "BS-1"], [200, "12 October 2026"], [460, "USD"]])];
@@ -25,7 +25,7 @@ describe("DR-04 a goods table over several pages", () => {
     for (let p = 1; p <= 3; p++) puts.push(...head(p), ...line(200, p));
     puts.push(...row(260, [[300, "Total amount:"], [400, "USD 300.00"]], 3));
     const { reading } = await readWithRules("INV", await pdf(puts, 3));
-    // today: 1 line ("Spare part 1"), the total 300 read and marked against it
+
     expect(reading.lines?.map((l) => l.desc?.value)).toEqual(["Spare part 1", "Spare part 2", "Spare part 3"]);
   });
   it("reads every page's lines, the table running on without its headings", async () => {

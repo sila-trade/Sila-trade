@@ -1,5 +1,5 @@
 import type { Entered } from "@core/actions";
-import { DOC, entryKind, packageKindOf, type EntryKind } from "@core/catalog";
+import { entryKind, packageKindOf, type EntryKind } from "@core/catalog";
 import { readsOf } from "@core/doc-fields";
 import type { DocType, Line } from "@core/types";
 
@@ -108,54 +108,8 @@ export const LINE_FIELDS: Record<"invoice" | "packing" | "origin", (keyof ReadLi
   packing: ["desc", "hs", "packages", "kind", "netKg", "grossKg", "batch", "produced", "expires", "model"],
   origin: ["desc", "hs", "origin"],
 };
-const LINE_SPEC: Record<keyof ReadLine, Spec> = {
-  desc: { type: "string", about: "the goods' description" }, hs: { type: "string", about: "the HS code, digits only" }, qty: { type: "number", about: "the quantity" },
-  unit: { type: "string", about: "the unit of quantity" }, unitPrice: { type: "number", about: "the price per unit" }, value: { type: "number", about: "the line's amount" },
-  netKg: { type: "number", about: "net weight, kg" }, grossKg: { type: "number", about: "gross weight, kg" }, packages: { type: "number", about: "packages" },
-  kind: { type: "string", about: "the kind of the line's packages as a UN/ECE Recommendation 21 code (CT cartons, BX boxes, CS cases, PX pallets, BG bags, SA sacks, DR drums, BA barrels, CR crates, BE bundles, RO rolls, TN tins, BO bottles, PK packages), only where the document says what they are" },
-  origin: { type: "string", about: "the ISO 3166 alpha-2 country of origin" }, batch: { type: "string", about: "the batch or lot number" },
-  model: { type: "string", about: "the model or type number the line names, without the description" },
-  year: { type: "number", about: "a vehicle's year of manufacture as the line gives it (four digits), only for vehicles" },
-  produced: { type: "string", format: "date", about: "the date the line's goods were produced (YYYY-MM-DD)" }, expires: { type: "string", format: "date", about: "the line's expiry or best-before date (YYYY-MM-DD)" },
-};
-
-const read = (s: Spec) => ({
-  type: "object", additionalProperties: false, required: ["value", "confidence"],
-  properties: {
-    value: { type: s.type, description: s.about },
-    confidence: { type: "number", minimum: 0, maximum: 1, description: "how sure you are that this is exactly what the document states: 1 certain; below 0.9 the sender should check it" },
-    page: { type: "integer", minimum: 1 }, quote: { type: "string", maxLength: 160, description: "the words on the document you read it from" },
-  },
-});
 
 export const readerKind = (t: DocType) => entryKind(t);
-
-/** The tool the model fills for a document type: only that type's fields, each with its confidence. */
-export function toolFor(type: DocType) {
-  const kind = entryKind(type);
-  if (!kind) return null;
-  const props: Record<string, unknown> = Object.fromEntries(scalarsOf(type, kind).map((k) => [k, read(F[k])]));
-  if (kind === "invoice" || kind === "packing" || kind === "origin") {
-    props.lines = { type: "array", maxItems: 200, description: "each goods line the document lists, in order", items: { type: "object", additionalProperties: false, properties: Object.fromEntries((ONLY[type]?.lines ?? LINE_FIELDS[kind]).map((k) => [k, read(LINE_SPEC[k])])) } };
-  }
-  if (kind === "certificate") props.covers = { type: "object", additionalProperties: false, properties: { packages: read(F.packages), netKg: read(F.netKg), batches: read({ type: "string", about: "the batch or lot numbers it covers, comma separated" }),
-    models: read({ type: "string", about: "the model or type numbers it covers, comma separated" }) } };
-  return {
-    name: "record_fields",
-    description: `Record what this ${readAs(type)} states. Leave out any field the document doesn't show.`,
-    input_schema: { type: "object", additionalProperties: false, properties: props },
-  };
-}
-
-/** What the reader is told it reads: the sea transport row holds a bill of lading or a sea waybill, as the file agreed. */
-const readAs = (type: DocType) => (type === "BL" ? "transport document by sea (a bill of lading or a sea waybill)" : DOC[type].name.en);
-
-export const instructions = (type: DocType) => [
-  `This is a ${readAs(type)}. Read it and record what it states with the record_fields tool.`,
-  "Record only what is printed or written on the document; never infer, compute or complete a value. Leave a field out when the document doesn't show it.",
-  "Dates as YYYY-MM-DD. Numbers as plain numbers: no thousands separators, no units, a dot for decimals. HS codes as digits only. Countries as ISO 3166 alpha-2 codes.",
-  "For each field give your confidence that it is exactly what the document states, the page, and the words you read it from.",
-].join("\n");
 
 // ---------------------------------------------------------------- comparing a reading with what the sender stated
 
@@ -227,12 +181,23 @@ export function callsIn(text: string): DocType[] {
   // (each document as the clause numbers it, or marks it "+", with or without a space after it as SWIFT prints it, or as
   // its own sentence: "Signed commercial invoice in 3 originals. Full set of clean on board ocean bills of lading …",
   // D437, run L1 on Test)
-  for (const part of text.toLowerCase().split(/[;\n]+|\s(?=\d+\.\s)|\s\+\s?(?=\S)|\.\s+(?=[a-z])/)) {
-    const hit = CALLED.find(([re]) => re.test(part));
-    if (hit && !out.includes(hit[1])) out.push(hit[1]);
+  for (const part of callParts(text)) {
+    const hit = calledIn(part)[0];
+    if (hit && !out.includes(hit)) out.push(hit);
   }
   return out;
 }
+const callParts = (text: string) => text.toLowerCase().split(/[;\n]+|\s(?=\d+\.\s)|\s\+\s?(?=\S)|\.\s+(?=[a-z])/);
+/** The documents a part of the clause names, the one it opens with first: "insurance certificate for 110 pct of invoice
+ * value" is the insurance document, never the invoice (audit DR-03). At the same place, the table's order decides. */
+function calledIn(part: string): DocType[] {
+  const at = CALLED.flatMap(([re, t], i) => { const m = re.exec(part); return m ? [{ t, i, at: m.index, end: m.index + m[0].length }] : []; })
+    // (a name inside a longer one is that one's: "air waybill" in "house air waybill", "insurance" in "insurance policy")
+    .filter((x, _, all) => !all.some((y) => y !== x && y.at <= x.at && y.end >= x.end && y.end - y.at > x.end - x.at));
+  return [...new Set(at.sort((a, b) => a.at - b.at || a.i - b.i).map((x) => x.t))];
+}
+/** A part of the clause naming more than one document: the reading is the sender's to confirm. */
+export const callsInDoubt = (text: string) => callParts(text).some((p) => calledIn(p).length > 1);
 
 /**
  * The flight numbers a flight or routing box gives: "SZX–DOH QR 8711 / 2026-10-17, DOH–KWI QR 1076" is "QR 8711, QR
@@ -251,7 +216,7 @@ export function prefill(r: Reading, threshold: number): { entered: Entered & { c
     if (k === "lines" || k === "covers" || !v) continue;
     const rv = v as ReadValue;
     // the documents a credit calls for, as the form ticks them
-    if (k === "calls") { const c = callsIn(String(rv.value)); if (c.length) { entered.calls = c; if (rv.confidence < threshold) doubt.push(k); } continue; }
+    if (k === "calls") { const c = callsIn(String(rv.value)); if (c.length) { entered.calls = c; if (rv.confidence < threshold || callsInDoubt(String(rv.value))) doubt.push(k); } continue; }
     entered[k] = typeof rv.value === "string" && F[k as Scalar]?.format === "date" ? rv.value.slice(0, 10)
       : k === "flight" && typeof rv.value === "string" ? flightsIn(rv.value) : rv.value;
     if (rv.confidence < threshold) doubt.push(k);

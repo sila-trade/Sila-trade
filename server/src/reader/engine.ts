@@ -247,20 +247,25 @@ export async function engineText(bytes: Buffer, pages?: number[], own?: { raw: W
         }
         return { pages: own?.sizes.length ?? want.length, lines, text: lines.map((l) => l.text).join("\n") };
       }
-      // an image: upright as the camera held it, in grey, at a size to read (fitImage)
+      // an image: upright as the camera held it, in grey, at a size to read (fitImage); a TIFF page by page (audit DR-08)
       const { default: sharp } = await import("sharp");
-      const img = sharp(bytes, { limitInputPixels: 40_000_000 }).rotate();
-      const meta = await img.metadata();
-      const w = meta.autoOrient?.width ?? meta.width ?? 0, h = meta.autoOrient?.height ?? meta.height ?? 0;
-      const file = path.join(dir, "img.png");
-      // (its contrast left as it is: stretched, a page with little ink turns the paper's specks into ink)
-      await img.resize(fitImage(w, h)).grayscale().png().toFile(file);
-      await level(file);
-      const size = pngSize(await fs.readFile(file));
-      if (!size) return null;
-      const { ar, en } = await readImage(file);
-      lines.push(...asLines(1, merged(ar, en), DPI / 72, size.h, size.w));
-      return { pages: 1, lines, text: lines.map((l) => l.text).join("\n") };
+      const count = Math.min((await sharp(bytes, { limitInputPixels: 40_000_000 }).metadata()).pages ?? 1, MAX_PAGES);
+      for (let page = 0; page < count; page++) {
+        const img = sharp(bytes, { page, limitInputPixels: 40_000_000 }).rotate();
+        const meta = await img.metadata();
+        const w = meta.autoOrient?.width ?? meta.width ?? 0, h = meta.autoOrient?.height ?? meta.height ?? 0;
+        const file = path.join(dir, `img${page}.png`);
+        // (its contrast left as it is: stretched, a page with little ink turns the paper's specks into ink)
+        await img.resize(fitImage(w, h)).grayscale().png().toFile(file);
+        await level(file);
+        const size = pngSize(await fs.readFile(file));
+        if (!size) continue;
+        const { ar, en } = await readImage(file);
+        lines.push(...asLines(page + 1, merged(ar, en), DPI / 72, size.h, size.w));
+        await fs.rm(file, { force: true });
+      }
+      if (!lines.length) return null;
+      return { pages: count, lines, text: lines.map((l) => l.text).join("\n") };
     } catch {
       return null;
     } finally {

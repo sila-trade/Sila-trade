@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { kgIn, readWithRules } from "../../../src/reader/rules";
-import { prefill } from "../../../src/reader/fields";
+import { kgIn, readWithRules } from "../src/reader/rules";
+import { prefill } from "../src/reader/fields";
 import { PDFDocument, StandardFonts } from "pdf-lib";
 // A PDF with these texts where they stand (pdf-lib's Helvetica, y from the top of an A4 page), page by page, as
 // server/test/reader-rules.test.ts draws the documents it reads.
@@ -14,11 +14,11 @@ async function pdf(puts: Put[], pages = 1) {
 const row = (y: number, cells: [number, string][], page = 1): Put[] => cells.map(([x, s]) => ({ x, y, s, page }));
 
 
-// DR-06: a weight printed in pounds ("24,251 LBS", as US carriers print it) is read as that many kilograms, at the
+// Audit DR-06, its proof test moved here. What was wrong: a weight printed in pounds ("24,251 LBS", as US carriers print it) is read as that many kilograms, at the
 // confidence the form takes as sure.
 describe("DR-06 weights in pounds", () => {
   it("is not a figure in kilograms", () => {
-    // 24,251 lb is 11,000 kg (1 lb = 0.45359237 kg); today 24251
+    // 24,251 lb is 11,000 kg (1 lb = 0.45359237 kg)
     const kg = kgIn("24,251 LBS");
     expect(kg === undefined || Math.abs(kg - 11000) < 1).toBe(true);
   });
@@ -31,7 +31,7 @@ describe("DR-06 weights in pounds", () => {
     ]);
     const { reading } = await readWithRules("BL", bytes);
     const { entered, doubt } = prefill(reading, 0.9);
-    // today: grossKg 24251 at 0.9, not in doubt
+
     const ok = entered.grossKg === undefined || Math.abs(Number(entered.grossKg) - 11000) < 1 || doubt.includes("grossKg");
     expect(ok).toBe(true);
   });

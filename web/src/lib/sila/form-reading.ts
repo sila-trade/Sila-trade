@@ -38,8 +38,11 @@ export function withReading(start: Entered, r: ReadForForm, parties: { id: strin
   // what the document doesn't state (a packing list's HS codes, say) stays as the file holds it for that line
   const stated = (l: Line) => Object.fromEntries(Object.entries(l).filter(([, v]) => v !== undefined && v !== "" && v !== 0)) as Partial<Line>;
   // a line the file doesn't have yet (the document lists more goods) starts empty, as a line the sender adds does
-  const blank = { hs: "", qty: 0, unit: "pcs", unitPrice: 0, value: 0, netKg: 0, grossKg: 0, packages: 0, origin: "" };
-  if (lines?.length) entered.lines = lines.map((l: Line, i) => ({ ...blank, ...(start.lines?.[i] ?? {}), ...stated(l), desc: { en: l.desc.en, ar: l.desc.ar || l.desc.en }, origin: l.origin || start.lines?.[i]?.origin || "" }) as Line);
+  // (its unit empty: Sila never puts a unit the document doesn't give, and one read without its unit is left for the
+  // sender to pick, never the form's "pcs"; audit DR-11)
+  const blank = { hs: "", qty: 0, unit: "", unitPrice: 0, value: 0, netKg: 0, grossKg: 0, packages: 0, origin: "" };
+  if (lines?.length) entered.lines = lines.map((l: Line, i) => ({ ...blank, ...(start.lines?.[i] ?? {}), ...stated(l), desc: { en: l.desc.en, ar: l.desc.ar || l.desc.en }, origin: l.origin || start.lines?.[i]?.origin || "",
+    ...(!l.unit && doubt.includes(`lines.${i}.unit`) ? { unit: "" } : {}) }) as Line);
   const party = (name: string) => {
     // (a bill "to the order of" a bank names that bank)
     const n = name.toLowerCase().replace(/^\s*to (the )?order of\s+/, "").replace(/[^a-z0-9]+/g, " ").trim();

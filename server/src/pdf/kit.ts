@@ -2,7 +2,7 @@ import { PDFDocument, rgb, type PDFPage } from "pdf-lib";
 import { docNamed } from "@core/catalog";
 import type { Doc, State } from "@core/types";
 import { pdfTooComplex } from "../lib/scan";
-import { forPdf } from "../lib/image";
+import { imagePages } from "../lib/image";
 import { HOME } from "@core/home";
 import type { Bi } from "../../../web/src/lib/i18n";
 import { embedType, type Face, rtl } from "./text";
@@ -111,22 +111,25 @@ export async function documentPages(out: PDFDocument, f: Fonts, st: State, d: Do
       if (pages.length) return pages.length;
     } catch { /* not a PDF we can open: its details instead */ }
   }
-  // an image too large to include safely, or one that doesn't read, gets its details page instead
-  const pic = file ? await forPdf(file.bytes, file.mime).catch(() => null) : null;
-  if (pic) {
+  // an image, page by page (a TIFF's every page); one too large to include safely, or one that doesn't read, gets its
+  // details page instead
+  const pics = file ? await imagePages(file.bytes, file.mime).catch(() => []) : [];
+  if (pics.length) {
     try {
+      const imgs = [];
       // (a copy of its own: pdf-lib reads a JPEG from the start of its memory, and Node keeps a small file inside a shared one)
-      const own = new Uint8Array(pic.bytes);
-      const img = pic.mime === "image/png" ? await out.embedPng(own) : await out.embedJpg(own);
-      const page = out.addPage([A4.w, A4.h]);
-      const scale = Math.min((A4.w - 2 * M) / img.width, (A4.h - 2 * M) / img.height, 1);
-      page.drawImage(img, { x: (A4.w - img.width * scale) / 2, y: (A4.h - img.height * scale) / 2, width: img.width * scale, height: img.height * scale });
-      return 1;
+      for (const pic of pics) { const own = new Uint8Array(pic.bytes); imgs.push(pic.mime === "image/png" ? await out.embedPng(own) : await out.embedJpg(own)); }
+      for (const img of imgs) {
+        const page = out.addPage([A4.w, A4.h]);
+        const scale = Math.min((A4.w - 2 * M) / img.width, (A4.h - 2 * M) / img.height, 1);
+        page.drawImage(img, { x: (A4.w - img.width * scale) / 2, y: (A4.h - img.height * scale) / 2, width: img.width * scale, height: img.height * scale });
+      }
+      return imgs.length;
     } catch { /* its details instead */ }
   }
   const w = writer(out, f);
   w.text(two(docNamed(st.shipments.find((x) => x.id === d.shipment), d), "en"), { size: 15, font: f.b, gap: 4 });
-  w.text(file ? both("The file of this document is an image a PDF can't carry (TIFF or WebP): open it in Sila by its number or fingerprint.", "ملف هذا المستند صورة لا يحملها ملف PDF (TIFF أو WebP): افتحوه في صلة برقمه أو ببصمته.", "en")
+  w.text(file ? both("The file of this document is an image too large to put in a PDF: open it in Sila by its number or fingerprint.", "ملف هذا المستند صورة أكبر من أن يحملها ملف PDF: افتحوه في صلة برقمه أو ببصمته.", "en")
     : both("This document has no uploaded file in Sila (an electronic record): its details as Sila holds them.", "ليس لهذا المستند ملف مرفوع في صلة (سجل إلكتروني): بياناته كما تحفظها صلة.", "en"), { size: 9, color: MUTED, gap: 6 });
   const by = (id: string) => (st.orgs[id] ? two(st.orgs[id].name, "en") : undefined);
   const rows: [string, string][] = [[both("Number", "الرقم", "en"), d.number || "-"], [both("Dated", "التاريخ", "en"), day(d.date)], [both("Issued by", "الجهة المصدرة", "en"), by(d.issuer) ?? (d.issuingBody ? two(d.issuingBody, "en") : "-")],

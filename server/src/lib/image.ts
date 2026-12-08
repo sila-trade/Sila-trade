@@ -10,8 +10,34 @@ sharp.cache(false);
 sharp.concurrency(1);
 const SHRUNK = 12_000_000;
 
-/** The image as a PDF page can carry it, or null when it can't be (not a JPEG or PNG, or past the limits). */
-export async function forPdf(bytes: Buffer, mime: string): Promise<{ bytes: Buffer; mime: "image/png" | "image/jpeg" } | null> {
+type Pic = { bytes: Buffer; mime: "image/png" | "image/jpeg" };
+/** The pages Sila reads of a TIFF (as of a PDF: reader/text.ts). */
+export const MAX_IMAGE_PAGES = 12;
+
+/**
+ * An image's pages as a PDF carries them: a TIFF's every page and a WebP's one, each drawn by libvips as a JPEG of up to
+ * 12 megapixels (no browser but Safari draws a TIFF, and a PDF carries neither: audit DR-08); a JPEG or a PNG as forPdf
+ * takes it. None when it can't be read.
+ */
+export async function imagePages(bytes: Buffer, mime: string): Promise<Pic[]> {
+  if (mime !== "image/tiff" && mime !== "image/webp") { const one = await forPdf(bytes, mime); return one ? [one] : []; }
+  try {
+    const n = Math.min((await sharp(bytes, { limitInputPixels: PNG_MAX_PIXELS }).metadata()).pages ?? 1, MAX_IMAGE_PAGES);
+    const out: Pic[] = [];
+    for (let page = 0; page < n; page++) {
+      const img = sharp(bytes, { page, limitInputPixels: PNG_MAX_PIXELS, sequentialRead: true });
+      const { width: w = 0, height: h = 0 } = await img.metadata();
+      if (!w || !h) continue;
+      const k = Math.min(1, Math.sqrt(SHRUNK / (w * h)));
+      out.push({ bytes: await img.resize(Math.max(1, Math.round(w * k)), Math.max(1, Math.round(h * k)), { fit: "fill" }).flatten({ background: "#ffffff" }).jpeg({ quality: 90, chromaSubsampling: "4:4:4" }).toBuffer(), mime: "image/jpeg" });
+    }
+    return out;
+  } catch { return []; }
+}
+
+/** The image as a PDF page can carry it (a TIFF's first page), or null when it can't be (past the limits, unreadable). */
+export async function forPdf(bytes: Buffer, mime: string): Promise<Pic | null> {
+  if (mime === "image/tiff" || mime === "image/webp") return (await imagePages(bytes, mime))[0] ?? null;
   if (mime === "image/jpeg") return { bytes, mime };
   if (mime !== "image/png") return null;
   const s = pngSize(bytes);

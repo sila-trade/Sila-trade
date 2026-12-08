@@ -44,7 +44,12 @@ function PagesOf({ src, own, file, fallback }: { src: string; own: boolean; file
       const blob = file ?? await (async () => {
         const res = await fetch(src, own ? { credentials: "same-origin", headers: readHeaders() } : undefined);
         if (!res.ok) throw new Error(String(res.status));
-        return res.blob();
+        const got = await res.blob();
+        // (a TIFF, which no browser but Safari draws, comes again as a PDF of its pages: audit DR-08)
+        if (got.type !== "image/tiff" || !own) return got;
+        const pdf = await fetch(`${src}?as=pdf`, { credentials: "same-origin", headers: readHeaders() });
+        if (!pdf.ok) throw new Error(String(pdf.status));
+        return pdf.blob();
       })();
       await pagesOf(blob, box.current?.clientWidth ?? 794, () => gone, urls);
       if (!gone) setShown({ kind: "pages", urls: [...urls] });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { readWithRules } from "../../../src/reader/rules";
+import { readWithRules } from "../src/reader/rules";
 import { PDFDocument, StandardFonts } from "pdf-lib";
 // A PDF with these texts where they stand (pdf-lib's Helvetica, y from the top of an A4 page), page by page, as
 // server/test/reader-rules.test.ts draws the documents it reads.
@@ -13,7 +13,7 @@ async function pdf(puts: Put[], pages = 1) {
 const row = (y: number, cells: [number, string][], page = 1): Put[] => cells.map(([x, s]) => ({ x, y, s, page }));
 
 
-// DR-05: a goods line whose origin wraps ("Saudi" over "Arabia") beside its unit and kind of package wrapped under their
+// Audit DR-05, its proof test moved here. What was wrong: a goods line whose origin wraps ("Saudi" over "Arabia") beside its unit and kind of package wrapped under their
 // figures ("sets", "cartons") ends the goods table: every line after the first is dropped. Sila's own pack 51
 // (scripts/packs/vas-48-52.cjs, "03 Commercial invoice") is read with one line of two.
 describe("DR-05 a wrapped origin beside wrapped units", () => {
@@ -32,7 +32,7 @@ describe("DR-05 a wrapped origin beside wrapped units", () => {
       ...row(469, [[424, "cartons"]]),
     ]);
     const { reading } = await readWithRules("INV", bytes);
-    // today: one line (the tea sets), the total 78,720.00 marked against 46,080.00
+
     expect(reading.lines?.length).toBe(2);
   });
 });

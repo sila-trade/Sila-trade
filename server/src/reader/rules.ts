@@ -4,11 +4,13 @@ import type { DocType } from "@core/types";
 import { coversOn } from "@core/entry-rules";
 import { endsInForm } from "@core/legal-forms";
 import { GENERAL, LIBRARY } from "@core/library";
-import { Unreadable } from "./claude";
 import { flightsIn, LINE_FIELDS, ONLY, SCALARS, scalarsOf, type ReadLine, type ReadValue, type Reading } from "./fields";
 import { engineText } from "./engine";
 import { ocrText, type OcrConfig } from "./ocr";
 import { garbled, hasText, pdfText, type TextLine } from "./text";
+
+/** A file with no text to read (a scan or a photo, without the OCR). */
+export class Unreadable extends Error {}
 
 // Sila's own reader: nothing leaves Sila's machines (research/21). It reads the text a PDF carries (reader/text.ts), or
 // that Sila's OCR reads off a scan or a photo (reader/ocr.ts), by fixed rules: a field is the value printed beside or under its label ("Invoice no.", "Port of loading"…), a goods
@@ -317,7 +319,10 @@ function* everyLabeled(rows: Row[], re: RegExp, more = false, ok: (s: string) =>
     // is the other block's: the value is the one under the label
     const far = !!next && next.x0 - cell.x1 > 8 * row.h && /[:：]\s*$/.test(cell.s);
     // a form of boxes (a bill of lading's): the label at the top of its box, the value starting under it
-    const boxed = !!below && !/[:：]\s*$/.test(cell.s) && Math.abs(below.x0 - cell.x0) < 12 && !!next && next.x0 - cell.x1 > 3 * row.h;
+    // (not a credit's table of fields, each row its SWIFT tag, its label and its value: the value is beside it, and the
+    // cell under it the next field's label, "Partial shipments" under "Available with"; audit DR-07)
+    const tagged = i > 0 && /^:?\d{2}[A-Z]?:?$/.test(row.cells[i - 1].s.trim());
+    const boxed = !tagged && !!below && !/[:：]\s*$/.test(cell.s) && Math.abs(below.x0 - cell.x0) < 12 && !!next && next.x0 - cell.x1 > 3 * row.h;
     const v = (heading(row) || far || boxed ? [below, beside] : [beside, below]).find((x) => x && ok(x.s));
     if (v) yield { s: v.s, conf: Math.min(heading(row) || v !== beside ? 0.95 : 0.92, v.c), way: v !== beside && below?.ran ? "runOn" : v !== beside && below?.list ? "place" : "box", ...(v !== beside && below?.ran ? { first: below.first } : {}), label: cell.s, rest: v === beside ? row.cells.slice(i + 2).map((c) => c.s) : [] };
   }
@@ -403,34 +408,47 @@ const iso = (y: number, m: number, d: number) => (m >= 1 && m <= 12 && d >= 1 &&
 /** A date as printed, in the forms documents use: sure unless its day and month could be read either way. */
 export function dateIn(text: string): Parsed | undefined {
   const s = text.replace(/\s+,/g, ",");
-  let m = /\b(\d{4})[-./](\d{1,2})[-./](\d{1,2})\b/.exec(s);
-  if (m) { const v = iso(+m[1], +m[2], +m[3]); if (v) return { s: v, conf: 1 }; }
-  // "08 Oct 2026", "7. Mai 2014", "02 Juillet 2015", "12 مارس 2026"
-  m = /(?<![\d.])(\d{1,2})\.?[\s-]+([\p{L}]{3,10})\.?[\s,-]+(\d{4})\b/u.exec(s);
-  if (m && monthOf(m[2])) { const v = iso(+m[3], monthOf(m[2])!, +m[1]); if (v) return { s: v, conf: 1 }; }
-  // "October 8, 2026", "August 3 , 2014"
-  m = /(?<![\p{L}])([\p{L}]{3,10})\.?\s+(\d{1,2}),?\s+(\d{4})\b/u.exec(s);
-  if (m && monthOf(m[1])) { const v = iso(+m[3], monthOf(m[1])!, +m[2]); if (v) return { s: v, conf: 1 }; }
-  m = /\b(\d{1,2})([./-])(\d{1,2})\2(\d{4})\b/.exec(s);
-  if (m) {
-    const a = +m[1], b = +m[3], y = +m[4];
-    // day first, as most of the world writes it; sure only when one of the two can't be a month
-    if (a > 12) { const v = iso(y, b, a); if (v) return { s: v, conf: 1 }; }
-    if (b > 12) { const v = iso(y, a, b); if (v) return { s: v, conf: 1 }; }
-    const v = iso(y, b, a); if (v) return { s: v, conf: a === b ? 1 : 0.6 };
-  }
-  // a two-digit year ("19/07/00"): read day first, and always for the sender to check
-  m = /\b(\d{1,2})([./-])(\d{1,2})\2(\d{2})\b/.exec(s);
-  if (m) {
-    const a = +m[1], b = +m[3], y = +m[4] + (+m[4] < 70 ? 2000 : 1900);
-    const v = b > 12 ? iso(y, a, b) : iso(y, b, a);
-    if (v) return { s: v, conf: 0.6 };
-  }
-  return undefined;
+  // (a Hijri date is no Gregorian day: a year before 1900, or one marked هـ, H or AH, is passed over for the next date
+  // in the text, the Gregorian one Gulf papers print beside it; audit DR-09)
+  const hijri = (y: number, m: RegExpExecArray) => y < 1900 || /^\s*(هـ|ه(?!\p{L})|H\b|AH\b|A\.H\.)/u.test(s.slice(m.index + m[0].length));
+  const each = (re: RegExp, read: (m: RegExpExecArray) => Parsed | undefined) => {
+    for (const m of s.matchAll(new RegExp(re.source, `${re.flags}g`))) { const v = read(m as RegExpExecArray); if (v) return v; }
+    return undefined;
+  };
+  return each(/\b(\d{4})[-./](\d{1,2})[-./](\d{1,2})\b/, (m) => { const v = hijri(+m[1], m) ? undefined : iso(+m[1], +m[2], +m[3]); return v ? { s: v, conf: 1 } : undefined; })
+    // "08 Oct 2026", "7. Mai 2014", "02 Juillet 2015", "12 مارس 2026"
+    ?? each(/(?<![\d.])(\d{1,2})\.?[\s-]+([\p{L}]{3,10})\.?[\s,-]+(\d{4})\b/u, (m) => { const v = monthOf(m[2]) && !hijri(+m[3], m) ? iso(+m[3], monthOf(m[2])!, +m[1]) : undefined; return v ? { s: v, conf: 1 } : undefined; })
+    // "October 8, 2026", "August 3 , 2014"
+    ?? each(/(?<![\p{L}])([\p{L}]{3,10})\.?\s+(\d{1,2}),?\s+(\d{4})\b/u, (m) => { const v = monthOf(m[1]) && !hijri(+m[3], m) ? iso(+m[3], monthOf(m[1])!, +m[2]) : undefined; return v ? { s: v, conf: 1 } : undefined; })
+    ?? each(/\b(\d{1,2})([./-])(\d{1,2})\2(\d{4})\b/, (m) => {
+      const a = +m[1], b = +m[3], y = +m[4];
+      if (hijri(y, m)) return undefined;
+      // day first, as most of the world writes it; sure only when one of the two can't be a month
+      if (a > 12) { const v = iso(y, b, a); return v ? { s: v, conf: 1 } : undefined; }
+      if (b > 12) { const v = iso(y, a, b); return v ? { s: v, conf: 1 } : undefined; }
+      const v = iso(y, b, a); return v ? { s: v, conf: a === b ? 1 : 0.6 } : undefined;
+    })
+    // a two-digit year ("19/07/00"): read day first, and always for the sender to check
+    ?? each(/\b(\d{1,2})([./-])(\d{1,2})\2(\d{2})\b/, (m) => {
+      const a = +m[1], b = +m[3], y = +m[4] + (+m[4] < 70 ? 2000 : 1900);
+      const v = b > 12 ? iso(y, a, b) : iso(y, b, a);
+      return v ? { s: v, conf: 0.6 } : undefined;
+    });
 }
 /** An amount as printed: "24,400.00", "15.960,50", "80 040". */
+const POUNDS_ANY = /\d\s*(?:lbs?|pounds?)\.?(?![\p{L}\d])(?!\s*sterling)/iu;
+const POUNDS = /\d[\d,. ]*?\s*(?:lbs?|pounds?)\.?(?![\p{L}\d])/iu, KILOS = /\d[\d,. ]*?\s*(?:kgs?|kilos?|kilograms?|kilogrammes?)\.?(?![\p{L}\d])/iu;
 /** A weight in kilograms: a figure printed in tonnes ("5,000.000 t", "5,000 MT", "metric tonnes") is a thousand each. */
 export function kgIn(s: string): number | undefined {
+  // a figure in pounds is converted (1 lb = 0.45359237 kg); one printed in both units is read in kilograms ("11,000 KGS /
+  // 24,251 LBS"); a weight from a document in pounds is never read as sure (readWithRules: audit DR-06)
+  const lb = POUNDS.exec(s);
+  if (lb) {
+    const kg = KILOS.exec(s);
+    if (kg) return amountIn(kg[0]);
+    const n = amountIn(lb[0]);
+    return n === undefined ? undefined : Math.round(n * 0.45359237 * 1000) / 1000;
+  }
   const n = amountIn(s);
   return n !== undefined && /^[^\d]*\d[\d,. ]*?\s*(?:t|mt|tonnes?|tons?|metric (?:tonnes?|tons?))\.?(?![\p{L}\d])/iu.test(s) ? Math.round(n * 1e6) / 1e3 : n;
 }
@@ -590,12 +608,36 @@ function table(rows: Row[]): { cols: Col[]; body: Row[]; total?: Row } | undefin
     }) });
     return split.get(row)!;
   };
-  for (let r = best + 1; r < rows.length && rows[r].page === rows[best].page; r++) {
+  // a goods row: a figure under one of the table's figure headings, beside a cell under the description or the code
+  const FIGURES: (keyof ReadLine)[] = ["qty", "unitPrice", "value", "packages", "netKg", "grossKg"];
+  const goodsRow = (row: Row) => row.cells.some((c) => FIGURE.test(c.s.trim()) && FIGURES.includes(colOf(cols, c)?.k as keyof ReadLine))
+    && row.cells.some((c) => ["desc", "hs"].includes(colOf(cols, c)?.k ?? ""));
+  // a page's number, at its foot or its head ("Page 1 of 3", "2/3")
+  const pageNo = (row: Row) => row.cells.length === 1 && /^(page|p\.|صفحة)\s*\d+(\s*(of|\/|من)\s*\d+)?$|^\d+\s*\/\s*\d+$/i.test(row.cells[0].s.trim());
+  for (let r = best + 1, broke = false; r < rows.length; r++, broke = false) {
+    // the table runs on over the page: on the next page, after its headings repeated, or from its first goods row,
+    // whatever its head says first (the seller's name, the page's number); a page with neither ends it (audit DR-04)
+    if (rows[r].page !== rows[r - 1].page) {
+      if (!body.length) break;
+      const page = rows[r].page;
+      let on = -1;
+      for (let k = r; k < rows.length && rows[k].page === page; k++) {
+        if (rows[k].cells.filter((c) => column(c.s)).length >= 2) {
+          let j = k + 1;
+          while (j < rows.length && rows[j].page === page && !rows[j].cells.some((c) => FIGURE.test(c.s)) && rows[j].cells.every((c) => !/\d/.test(c.s) && c.s.split(" ").length <= 3)) j++;
+          on = j; break;
+        }
+        if (goodsRow(apart(rows[k]))) { on = k; break; }
+      }
+      if (on < 0 || on >= rows.length || rows[on].page !== page) break;
+      r = on; broke = true;
+    }
     const row = apart(rows[r]);
+    if (pageNo(row)) continue;
     // the rest of a heading set over lines ("HS" over "code"): its second line carries no figures
     if (!body.length && row.cells.every((c) => !/\d/.test(c.s) && c.s.split(" ").length <= 2)) continue;
     // a wide gap after the rows ends the table
-    if (body.length && rows[r - 1].y - row.y > 5 * Math.max(row.h, rows[r - 1].h)) break;
+    if (!broke && body.length && rows[r - 1].y - row.y > 5 * Math.max(row.h, rows[r - 1].h)) break;
     // a row that wraps the line above it, right under it: each of its cells continues a cell of that line, the
     // description's words under the description ("…12 per" over "case", even a word that names a kind of package), a
     // unit or kind under its figure ("1,100" over "boxes"), shipping marks under no heading left of the table; and no
@@ -603,7 +645,7 @@ function table(rows: Row[]): { cols: Col[]; body: Row[]; total?: Row } | undefin
     // figures; manual run 2, 15 November: "1400" under the marks, "carton" under the description and "cartons" under the
     // packages on one row ended the table, and every line after the first was lost)
     const last = body[body.length - 1];
-    if (last && last === apart(rows[r - 1]) && wraps(cols, last, row, left)) { body.push(row); continue; }
+    if (!broke && last && last === apart(rows[r - 1]) && wraps(cols, last, row, left)) { body.push(row); continue; }
     // prose under the table: one run of words from the description's side across the next heading
     if (row.cells.length === 1 && row.cells[0].x0 < edge - 6 && row.cells[0].x1 > edge + 6 && !TOTAL_ROW.test(row.cells[0].s)) break;
     // or a sentence of its own after a gap, figure-less and ending on its full stop ("Goods exported from the Kingdom of
@@ -659,6 +701,8 @@ function wraps(cols: Col[], last: Row, row: Row, left: number): boolean {
     // the description's words, under the description's cell above
     // (its figures are its words: "600 x 600 mm, polished, 4" over "tiles per box")
     if (col.k === "desc" && last.cells.some((p) => Math.abs(p.x0 - c.x0) < 4 && colOf(cols, p)?.k === "desc")) { goes = true; continue; }
+    // a country's name broken over two lines, under the origin above it ("Saudi" over "Arabia": audit DR-05)
+    if (col.k === "origin" && !/\d/.test(c.s) && last.cells.some((p) => Math.abs(p.x0 - c.x0) < 4 && colOf(cols, p)?.k === "origin" && !/\d/.test(p.s))) { goes = true; continue; }
     // a unit or kind of package under a figure
     if (["qty", "unit", "packages", "kind", "netKg", "grossKg"].includes(col.k) && /^[A-Za-z]{2,10}\.?$/.test(c.s.trim())) { goes = true; continue; }
     return false;
@@ -868,6 +912,15 @@ export async function readWithRules(type: DocType, bytes: Buffer, ocr?: OcrConfi
     const doubt = (f: ReadValue | undefined) => { if (f && typeof f.value === "number" && odd.has(f.value)) f.confidence = Math.min(f.confidence, 0.6); };
     doubt(reading.grossKg); doubt(reading.netKg);
     for (const l of reading.lines ?? []) for (const k of ["grossKg", "netKg"] as const) doubt(l[k]);
+  }
+  // a document longer than Sila reads (its first 12 pages): its goods lines may go on past them, each for the sender to
+  // check against the document (audit DR-04)
+  if (t && t.pages > 12) for (const l of reading.lines ?? []) for (const v of Object.values(l)) if (v && typeof v === "object" && "confidence" in v) v.confidence = Math.min(v.confidence, 0.6);
+  // a document giving its weights in pounds: each weight read from it converted, for the sender to confirm (audit DR-06)
+  if (POUNDS_ANY.test(all)) {
+    const sure = (f: ReadValue | undefined) => { if (f) f.confidence = Math.min(f.confidence, 0.85); };
+    sure(reading.grossKg); sure(reading.netKg);
+    for (const l of reading.lines ?? []) { sure(l.grossKg); sure(l.netKg); }
   }
   // a bank's request for payment says in its text by when it is to be paid (or its draft accepted)
   if (type === "BANKADV" && !reading.validUntil) { const v = payByIn(lines.map((l) => l.text).join(" ")); if (v) reading.validUntil = rv(v.s, Math.min(WAY.prose, 0.8, v.conf)); }

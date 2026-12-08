@@ -26,7 +26,7 @@ import { sealFrom } from "../pdf/seal";
 import { reportIdOf } from "@core/filing";
 import { liveLink, seatOpens, sendError, sessionOf, who, type Who } from "../http/caller";
 import { admissible } from "../lib/scan";
-import { forPdf } from "../lib/image";
+import { forPdf, imagePages } from "../lib/image";
 import type { Bus } from "../http/bus";
 import { CHANGED_MAX, changeOf, refreshFor } from "../http/refresh";
 import { KeptReads } from "../http/kept";
@@ -505,6 +505,22 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
     if (!(await hit(pool, LIMITS.download(uploader(w))))) throw new HttpError(429, "too_many_attempts");
     const meta = await pool.query<{ mime: string; size: number }>("select mime, size from blobs where sha256 = $1", [sha]);
     if (!meta.rows[0]) throw new HttpError(404, "not_found");
+    // a TIFF to look at, as a PDF of its pages: no browser but Safari draws a TIFF (the file stays as it was uploaded;
+    // audit DR-08)
+    if ((req.query as { as?: string }).as === "pdf" && meta.rows[0].mime === "image/tiff") {
+      const f = await readBlob(pool, sha);
+      const pages = f ? await imagePages(f.bytes, f.mime) : [];
+      if (!pages.length) throw new HttpError(422, "unreadable_image");
+      const pdf = await PDFDocument.create();
+      for (const pic of pages) {
+        const img = await pdf.embedJpg(new Uint8Array(pic.bytes));
+        const h = (img.height * 595) / img.width;
+        pdf.addPage([595, h]).drawImage(img, { x: 0, y: 0, width: 595, height: h });
+      }
+      const out = Buffer.from(await pdf.save());
+      reply.header("content-type", "application/pdf").header("content-length", String(out.length)).header("cache-control", "private, no-store").header("x-content-type-options", "nosniff").header("content-disposition", "inline");
+      return reply.send(out);
+    }
     // a few downloads at once, each streamed chunk by chunk; the browser keeps no copy of a document after the page
     if (downloads >= 16) throw new HttpError(503, "busy", "Sila is busy for a moment. Try again.");
     downloads++;

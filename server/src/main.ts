@@ -381,7 +381,7 @@ if (config.ROLE !== "web") {
   else if (records) log.info({ network: config.CHAIN_NETWORK ?? null, every: `${config.CHAIN_INTERVAL_SECONDS} s` }, "chain records kept, to publish once a chain is connected");
   if (dcsa) log.info({ platform: dcsa.platform, kid: dcsa.signer.kid }, "eBL interop on");
   else if (config.DCSA_PLATFORM && !interopOn(config)) log.info({}, "eBL interop set aside: DCSA_PLATFORM is not used");
-  log.info({ reader: reader.id, ...(reader.cfg ? { endpoint: new URL(reader.cfg.baseUrl).host } : {}) }, "reader on");
+  log.info({ reader: reader.id }, "reader on");
   if (comtrade) log.info({ from: new URL(comtrade.base).host }, "valuation benchmarks on");
   if (fx) log.info({ from: new URL(fx.base).host }, "exchange rates on");
   if (screening) log.info({ every: `${screening.everyHours} h`, from: [...new Set(Object.values(screening.urls).map((u) => new URL(u).host))] }, "sanctions screening on");

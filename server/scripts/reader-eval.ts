@@ -2,17 +2,15 @@ import fs from "node:fs";
 import path from "node:path";
 import type { DocType } from "@core/types";
 import { loadConfig } from "../src/config";
-import { readWithClaude } from "../src/reader/claude";
 import { compare, type Outcome, type Reading, type ReadValue } from "../src/reader/fields";
 import { readerFrom } from "../src/reader/reader";
 import { readWithRules } from "../src/reader/rules";
 
 // The reader's evaluation harness: every labelled document in a directory (`name.pdf` or an image, beside `name.json`
-// with { type, stated }), read by the configured reader and compared field by field with what it should state.
+// with { type, stated }), read by Sila's own reader and compared field by field with what it should state.
 // Prints accuracy per type and the fields it gets wrong most; writes the full report beside the samples.
 //
-//   npm run reader-eval -- <dir>                                     (Sila's own reader, by its rules)
-//   READER_PROVIDER=claude ANTHROPIC_API_KEY=… npm run reader-eval -- <dir>
+//   npm run reader-eval -- <dir>
 
 const [dir] = process.argv.slice(2);
 if (!dir) { console.log("usage: reader-eval <dir of labelled documents>"); process.exit(2); }
@@ -28,7 +26,7 @@ for (const f of files) {
   const label = JSON.parse(fs.readFileSync(path.join(dir, f.replace(/\.[^.]+$/, ".json")), "utf8")) as { type: DocType; stated: Record<string, unknown> };
   try {
     const bytes = fs.readFileSync(path.join(dir, f));
-    const read = r.engine === "claude" ? await readWithClaude(r.cfg!, label.type, bytes, MIME[path.extname(f).toLowerCase()]) : await readWithRules(label.type, bytes, r.ocr);
+    const read = await readWithRules(label.type, bytes, r.ocr);
     const outcome = compare(label.type, read.reading, label.stated as never);
     // a field read wrong is marked for the sender to check (below the bar the form marks at) or filled as sure
     const sure = Object.entries(outcome.fields).filter(([, v]) => v === "corrected").map(([k]) => k).filter((k) => (valueAt(read.reading, k)?.confidence ?? 0) >= r.checkBelow);

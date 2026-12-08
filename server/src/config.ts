@@ -95,15 +95,8 @@ const Schema = z.object({
   DCSA_PLATFORM: z.string().regex(/^[A-Z0-9]{1,4}$/, "DCSA_PLATFORM is the code DCSA registered (up to 4 letters or digits)").optional(),
   DCSA_SIGNING_KEY: z.string().min(1).optional(),
   DCSA_SIGNING_ALG: z.enum(["RS256", "PS256", "ES256"]).default("RS256"),
-  /** reading uploads into fields (research/21, ADR 0012): Sila's own rules on the PDF's text always; a model (Claude,
-   * through Anthropic's API or an in-country gateway) only when set to "claude" with a key */
-  READER_PROVIDER: z.enum(["off", "claude"]).default("off"),
-  ANTHROPIC_API_KEY: z.string().min(1).optional(),
-  /** the model's endpoint; production points it at the in-country gateway so documents stay in Kuwait */
-  ANTHROPIC_BASE_URL: z.string().url().default("https://api.anthropic.com"),
-  READER_MODEL: z.string().min(1).default("claude-sonnet-5-5"),
-  /** staging only: let documents reach the model outside Kuwait */
-  READER_ALLOW_ABROAD: bool.default(false),
+  /** reading uploads into fields (research/21, ADR 0012): Sila's own rules on the PDF's text, and its OCR for scans;
+   * never a model (the owner, 6 December: audit DR-12) */
   /** a type is read onto the sender's form only once readings agree this often with what senders state, over this many */
   READER_BAR: z.coerce.number().min(0.5).max(1).default(0.98),
   READER_MIN: z.coerce.number().int().min(1).default(50),
@@ -264,10 +257,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   if (anchoring !== 0 && anchoring !== 4) throw new Error("Anchoring needs ANCHOR_RPC_URL, ANCHOR_CHAIN_ID, ANCHOR_CONTRACT and ANCHOR_KEY together");
   if ((c.CHAIN_DOCUMENTS || c.CHAIN_TITLES) && !(anchoring === 4 && c.CHAIN_DOCUMENTS && c.CHAIN_KEY_SEED))
     throw new Error("Deliveries on chain need anchoring set up, CHAIN_DOCUMENTS and CHAIN_KEY_SEED (CHAIN_TITLES for eBLs)");
-  if (c.READER_PROVIDER === "claude" && !c.ANTHROPIC_API_KEY) throw new Error("READER_PROVIDER=claude needs ANTHROPIC_API_KEY");
-  // government-grade hosting: in production, documents reach the model only through the in-country endpoint
-  if (c.READER_PROVIDER === "claude" && c.NODE_ENV === "production" && c.ANTHROPIC_BASE_URL === "https://api.anthropic.com" && !c.READER_ALLOW_ABROAD)
-    throw new Error("The reader would send documents outside Kuwait: set ANTHROPIC_BASE_URL to the in-country gateway (or READER_ALLOW_ABROAD=true on staging)");
   if (!c.DCSA_PLATFORM !== !c.DCSA_SIGNING_KEY) throw new Error("eBL interop needs DCSA_PLATFORM and DCSA_SIGNING_KEY together");
   const kc = [c.KEYCLOAK_URL, c.KEYCLOAK_CLIENT_SECRET, c.KEYCLOAK_ADMIN_CLIENT_SECRET].filter((x) => x !== undefined).length;
   if (kc !== 0 && kc !== 3) throw new Error("Sign-in needs KEYCLOAK_URL, KEYCLOAK_CLIENT_SECRET and KEYCLOAK_ADMIN_CLIENT_SECRET together");

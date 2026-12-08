@@ -15,8 +15,9 @@ production, and what a document says is for its sender to state.
   readings agree with senders often enough over enough documents (`READER_BAR`, `READER_MIN`). On the form, every field
   stays editable and the sender signs what they confirm; fields read with low confidence are marked to check. Sila's
   staff see how the reader performs, never a field to change.
-- The provider is Claude through Anthropic's Messages API at a configurable endpoint. In production the server refuses
-  to start the reader unless that endpoint is the in-country gateway (or staging explicitly allows otherwise).
+- ~~The provider is Claude through Anthropic's Messages API at a configurable endpoint.~~ Superseded by the owner, 6
+  December 2026: no model reads documents. Sila's own reader, fixed rules on the PDF's text and its OCR for scans, is the
+  only reader; the model reader and its settings were removed (audit DR-12).
 - The evaluation harness (`npm run reader-eval`) runs a reader over labelled documents and reports accuracy per type
   and the fields it gets wrong; `npm run reader-samples` makes synthetic labelled documents for regression runs.
 

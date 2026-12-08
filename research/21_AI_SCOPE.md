@@ -14,7 +14,7 @@ AI has one job in Sila: reading an uploaded document into fields. Everything els
   - Without the OCR, a scan is typed by the sender.
 - **Autofill:** the sender presses it to fill the form. Every filled field stays tinted until they check it against
   the document shown beside the form.
-- **The model reader** below stays off unless configured; the same measurement applies to both.
+- **No model reader** (the owner, 6 December 2026): documents are read by OCR and fixed rules only; the model reader the sections below describe was removed (audit DR-12).
 - **Supplier checks** read registry extracts and bank letters the same way (`server/src/diligence/extract.ts`).
 
 ## 1. What AI does

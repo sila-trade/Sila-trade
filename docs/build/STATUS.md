@@ -115,7 +115,6 @@ mail Sila sent; every act is still checked as that seat, the audit names the adm
 | Hosting real data in Kuwait | ADR 0006: Neon and Render (Frankfurt) are staging; production data belongs on a Kuwaiti host | Owner |
 | Anchoring, deliveries and eBL titles on a public chain | Which chain (Base recommended; a test network for the sandbox, free), the three contracts deployed, a funded relayer or Coinbase's gas credits, `ANCHOR_*` and `CHAIN_*`; off until set (research/24 §7) | Owner |
 | DCSA platform code | DCSA registers Sila's platform code; until then PINT runs against partners Sila registers itself | Owner, DCSA |
-| The reader in production | An in-country model gateway (`ANTHROPIC_BASE_URL`), or `READER_ALLOW_ABROAD` on staging | Owner |
 | Sila's OCR for scans | Runs inside the app since 4 November (`server/src/reader/engine.ts`, Tesseract in the app's image); the separate service (`infra/ocr`) only where `READER_OCR_URL` points at it | Done |
 | TradeTrust title mirror (#86) | Who holds custody of title on the mirror | Owner |
 | Sila's seal on the PDFs it makes (#87) | The server seals each PDF it makes once a key and certificate are set (`SEAL_KEY`, `SEAL_CERT`); which certificate (a key in an HSM, or a qualified provider's, with its timestamp service) is still to choose | Owner |

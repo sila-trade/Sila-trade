@@ -2,9 +2,9 @@ import { describe, expect, it } from "vitest";
 import { autofillMarks } from "@core/entry-rules";
 import { withReading } from "@core/form-reading";
 import type { Entered } from "@core/actions";
-import { prefill, type Reading } from "../../../src/reader/fields";
+import { prefill, type Reading } from "../src/reader/fields";
 
-// DR-11 (reopens CR4-007): a goods line read without its unit. The server now marks `lines.0.unit` for the sender, but
+// Audit DR-11 (reopens CR4-007), its proof test moved here. What was wrong: a goods line read without its unit. The server now marks `lines.0.unit` for the sender, but
 // the form starts every line as "pcs" and Autofill keeps only the marks of fields whose value it changed: the line
 // shows "pcs", neither tinted as filled nor marked to check.
 describe("DR-11 a line read without its unit", () => {
@@ -17,7 +17,7 @@ describe("DR-11 a line read without its unit", () => {
     const read = withReading(start, { mode: "prefill", type: "INV", entered: p.entered, doubt: p.doubt }, [])!;
     const marks = autofillMarks(start, read.entered, read.doubt);
     const unit = read.entered.lines?.[0]?.unit;
-    // today: unit "pcs", marks.doubt [] (the server's mark dropped)
+
     expect(!unit || marks.doubt.includes("lines.0.unit")).toBe(true);
   });
 });
