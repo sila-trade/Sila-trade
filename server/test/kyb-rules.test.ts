@@ -46,6 +46,14 @@ describe("the rules on a document's own text", () => {
     expect(as("Zhejiang Dahua Technology Co., Ltd.", "91330000727215176K", "Fu Liquan")).toEqual({ read: true, number: false, name: false, signatory: false });
     expect(as("Hangzhou Hikvision Digital Technology Co., Ltd.", "91330000733796106P", "Authorised officer").signatory).toBe(false);
   });
+  it("the number as printed on one line, never digits run together from other figures (audit CR4-003)", () => {
+    const ex = ["Unified social credit code: 91330200MA2H7Q8X1K", "Name: Ningbo Brightway Lighting Co., Ltd.", "Tel: 0574 8912 3456", "Registered capital: RMB 5,000,000", "Established 2009-03-18"];
+    const given = (registryNo: string) => readText(ex, { name: { en: "Ningbo Brightway Lighting Co., Ltd.", ar: "" }, kyb: { checks: UNCHECKED(), alerts: [], given: { at: AT, registryNo, signatory: "" } } }).number;
+    expect(given("89123456")).toBe(false);
+    expect(given("05748912")).toBe(false);
+    expect(given("91330200MA2H7Q8X1K")).toBe(true);
+    expect(given("9133 0200 MA2H 7Q8X 1K")).toBe(true);
+  });
   it("an Arabic name with its article, and Arabic-Indic digits, as printed", () => {
     const ar = readText(["شركة السنابل للمواد الغذائية", "رقم السجل ١٠١٠٤٤٥٥٦٦"], { name: { en: "Sanabel Foodstuff", ar: "شركة السنابل" }, kyb: { checks: UNCHECKED(), alerts: [], given: { at: AT, registryNo: "1010445566" } } });
     expect(ar).toMatchObject({ number: true, name: true });
