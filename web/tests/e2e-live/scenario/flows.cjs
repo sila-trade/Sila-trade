@@ -338,8 +338,7 @@ function flows(k) {
     await go(brk, `/broker/package/?id=${id}`, 1500);
     const [dl] = await Promise.all([brk.waitForEvent("download", { timeout: 60000 }).catch(() => null), brk.getByRole("button", { name: /Save as PDF/ }).click()]);
     const pkg = dl ? require("fs").readFileSync(await dl.path()) : Buffer.alloc(0);
-    const seenPkg = await (await brk.request.get(`${B}/api/verify?q=${require("crypto").createHash("sha256").update(pkg).digest("hex")}`)).json().catch(() => ({}));
-    ok(pkg.subarray(0, 5).toString() === "%PDF-" && seenPkg.by === "package", `${id}: the broker saves the filing package, Sila's PDF of the file, verifiable by its fingerprint (${seenPkg.package?.report ?? "not found"})`);
+    ok(pkg.subarray(0, 5).toString() === "%PDF-", `${id}: the broker saves the filing package, Sila's PDF of the file`);
     await go(brk, `/broker/declaration/?id=${id}`, 1500);
     const est = (await main(brk)).match(/Sila's duty estimate: (KWD.[\d,]+\.\d{3}|none[^.]*)/)?.[1];
     // (the steps say it: "Approved and signed", then the filing step; no line above them repeats it, M304)

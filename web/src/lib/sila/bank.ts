@@ -939,13 +939,13 @@ export const setTransport = (docs: Doc[]) => docs.find((d) => (DOC_GROUPS.sea as
  * verified, who examines it (the bank, never Sila), and what the transport document in it is. `pdf` adds what only the
  * PDF can say of itself.
  */
-export function setFooter(s: NonNullable<Parameters<typeof docOn>[0]> & Pick<Shipment, "payment" | "billKind" | "originals">, transport: Doc | undefined, setId: string, verifyAt: string, pdf = false): Bi {
+export function setFooter(s: NonNullable<Parameters<typeof docOn>[0]> & Pick<Shipment, "payment" | "billKind" | "originals">, transport: Doc | undefined, setId: string, pdf = false): Bi {
   const lc = s.payment === "lc";
   // (the bill by its own name: a charter party bill of lading on a bulk file, never a bill of lading as well; release run
   // 361, the walks' one-name check on the set's footer, D484)
   const bill = transport ? docOn(s, transport.type) : undefined;
   const parts: Bi[] = [
-    renderBi(msg("bank.setFooter.signed", { pdf: { key: pdf ? "yes" : "no" }, at: { code: verifyAt }, id: { code: setId } })),
+    renderBi(msg("bank.setFooter.signed", { pdf: { key: pdf ? "yes" : "no" }, id: { code: setId } })),
     lc ? { en: "The bank examines the presentation against the credit.", ar: "يفحص البنك المستندات المقدّمة مقابل الاعتماد." } : { en: "The bank presents the documents as listed.", ar: "يقدّم البنك المستندات كما هي مذكورة." },
   ];
   // (an eBL its holder had switched to paper since: title now passes with the paper originals the carrier issued, R22b)

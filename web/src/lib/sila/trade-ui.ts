@@ -257,7 +257,6 @@ export const T_GO_AHEAD_UI = {
 export const T_DOC_INLINE_UI = {
   close: b("Close", "إغلاق"),
   download: b("Download", "تنزيل"),
-  verify: b("Verify", "تحققوا"),
 } as const;
 
 export const T_SAILING_UI = {

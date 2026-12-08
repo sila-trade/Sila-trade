@@ -8,7 +8,7 @@ const { keycloak, layoutProblems } = require("./lib.cjs");
 const B = process.env.BASE || "http://localhost:8080", PW = "sila-dev-password-2026";
 const PUBLIC = ["/", "/about/", "/contact/", "/faq/", "/platform/checks/", "/platform/ebl/", "/platform/security/", "/platform/shipment-files/",
   "/solutions/banks/", "/solutions/brokers/", "/solutions/exporters/", "/solutions/government/", "/solutions/importers/", "/solutions/logistics/",
-  "/privacy/", "/terms/", "/ebl-rulebook/", "/verify/", "/login/", "/register/", "/forgot-password/"];
+  "/privacy/", "/terms/", "/ebl-rulebook/", "/login/", "/register/", "/forgot-password/"];
 
 (async () => {
   const out = []; const ok = (c, m) => { out.push((c ? "PASS " : "FAIL ") + m); if (process.env.TRACE) console.error(out[out.length - 1]); return c; };

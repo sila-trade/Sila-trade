@@ -484,21 +484,6 @@ describe("request links", () => {
     expect((await imp.cmd("closeBankSpace", ["SF-26-0415", "qibla"])).json().refused).toBe("bank_at_work");
     expect((await bank.call("GET", "/api/state")).statusCode).toBe(200);
   });
-  it("people signed in behind one address (a customs post, a large office) look things up each within their own allowance", async () => {
-    const post = "198.51.100.40";
-    const officer = new Browser(), colleague = new Browser(), visitor = new Browser();
-    officer.ip = post; colleague.ip = post; visitor.ip = post;
-    expect((await officer.login("f.alrashidi@customs.gov.kw")).ok).toBe(true);
-    expect((await colleague.login("n.almutairi@customs.gov.kw")).ok).toBe(true);
-    const look = (b: typeof officer) => b.call("GET", "/api/verify?q=NO-SUCH-DOCUMENT");
-    const codes: number[] = [];
-    for (let i = 0; i < 121; i++) codes.push((await look(officer)).statusCode);
-    expect(codes.slice(0, 120).every((c) => c !== 429)).toBe(true);
-    expect(codes[120]).toBe(429);
-    // the officer's look-ups are its own: the colleague at the same post, and the public page from it, still look up
-    expect((await look(colleague)).statusCode).not.toBe(429);
-    expect((await look(visitor)).statusCode).not.toBe(429);
-  });
   it("an address guessing at links is held off; one working on real links is not", async () => {
     const s = new Browser();
     s.ip = "203.0.113.7"; s.link = "t-0412";
@@ -796,38 +781,10 @@ describe("ledger", () => {
   });
 });
 
-describe("public verification", () => {
-  it("by the file: who sent and signed it; by the number: only that it came through Sila, from whom", async () => {
-    const pdf = Buffer.from("%PDF-1.7\n% verify api\n%%EOF\n");
-    const s = new Browser();
-    s.link = "t-0412";
-    const { sha256 } = (await s.call("POST", "/api/blobs", pdf, { "content-type": "application/pdf" })).json();
-    expect((await s.cmd("addDocument", ["SF-26-0412", "NOTE", { name: "note.pdf", size: pdf.length, sha256 }, { number: "NB-VERIFY-0001" }])).json().changed).toBe(true);
+// (the public verify page and its API are gone: the owner, 7 December, audit UI-05; the chain's settings stay public)
+describe("the public chain's settings", () => {
+  it("are public, empty where no chain is connected", async () => {
     const anyone = new Browser();
-    const byFile = (await anyone.call("GET", `/api/verify?q=${sha256}`)).json();
-    expect(byFile).toMatchObject({ by: "file", docs: [{ type: "NOTE", number: "NB-VERIFY-0001", fingerprint: sha256, sender: { verified: true } }] });
-    // (the signer's name only to a company on the file, or customs: never to anyone holding a copy; audit SEC-A017)
-    expect(byFile.docs[0].signer).toBeUndefined();
-    const party = new Browser();
-    expect((await party.login("fatima@gulfhorizon.com.kw")).ok).toBe(true);
-    expect((await party.call("GET", `/api/verify?q=${sha256}`)).json().docs[0].signer).toEqual(expect.objectContaining({ en: expect.any(String) }));
-    const byNumber = (await anyone.call("GET", "/api/verify?q=nb-verify-0001")).json();
-    expect(byNumber.by).toBe("number");
-    expect(byNumber.docs[0]).toMatchObject({ type: "NOTE", number: "NB-VERIFY-0001" });
-    expect(byNumber.docs[0].signer).toBeUndefined();
-    expect(byNumber.docs[0].fingerprint).toBeUndefined();
-    // the number however it is written: spaces, a pasted dash, lower case (audit DEF-005, SCR-016)
-    expect((await anyone.call("GET", `/api/verify?q=${encodeURIComponent("NB\u2010VERIFY 0001")}`)).json().docs[0]).toMatchObject({ number: "NB-VERIFY-0001" });
-    expect((await anyone.call("GET", `/api/verify?q=${encodeURIComponent("nb-verify-٠٠٠١")}`)).json().docs[0]).toMatchObject({ number: "NB-VERIFY-0001" });
-    expect((await anyone.call("GET", "/api/verify?q=NOT-A-REAL-NUMBER")).json().docs).toEqual([]);
-    expect((await anyone.call("GET", "/api/verify?q=")).statusCode).toBe(422);
-    // named as its file names it: a bank's request under a collection against acceptance asks for acceptance
-    const was = (await pool.query("select data from shipments where id = 'SF-26-0412'")).rows[0].data;
-    await pool.query("update shipments set data = data || '{\"payment\":\"cad\",\"collection\":\"da\"}' where id = 'SF-26-0412'");
-    await pool.query("update docs set type = 'BANKADV', data = jsonb_set(data, '{type}', '\"BANKADV\"') where number = 'NB-VERIFY-0001'");
-    expect((await anyone.call("GET", "/api/verify?q=NB-VERIFY-0001")).json().docs[0].name).toEqual({ en: "Bank's request for acceptance", ar: "طلب البنك قبول الكمبيالة" });
-    await pool.query("update shipments set data = $1 where id = 'SF-26-0412'", [was]);
-    await pool.query("update docs set type = 'NOTE', data = jsonb_set(data, '{type}', '\"NOTE\"') where number = 'NB-VERIFY-0001'");
     const chain = (await anyone.call("GET", "/api/ledger/chain")).json();
     expect(chain).toEqual({ chainId: null, contract: null, rpc: null, explorer: null });
   });

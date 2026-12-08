@@ -143,7 +143,5 @@ describe("Sila's PDFs, sealed", () => {
     const r = await app.inject({ method: "GET", url: "/api/files/SF-26-0412/package", cookies: { sila_session: token } });
     expect(r.statusCode).toBe(200);
     expect(checkSeal(r.rawPayload, cert.pem)).toBe("Sila test seal");
-    const sha = createHash("sha256").update(r.rawPayload).digest("hex");
-    expect((await app.inject({ method: "GET", url: `/api/verify?q=${sha}` })).json()).toMatchObject({ by: "package" });
   });
 });

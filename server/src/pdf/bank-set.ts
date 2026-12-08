@@ -86,7 +86,7 @@ function schedule(pdf: PDFDocument, f: Fonts, st: State, s: Shipment, set: BankS
   ], 8));
 
   w.rule(8);
-  w.text(t2(setFooter(s, transport, set.id, `${publicUrl}/verify/`, true)), { size: 7.5, color: MUTED });
+  w.text(t2(setFooter(s, transport, set.id, true)), { size: 7.5, color: MUTED });
   return w.pages();
 }
 

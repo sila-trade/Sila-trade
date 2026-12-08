@@ -23,7 +23,6 @@ import { useMe } from "@/lib/sila/me";
 import { useFileById } from "@/lib/live/state";
 import { download } from "@/lib/live/api";
 import { LIVE } from "@/lib/mode";
-import { verifyHost } from "@/components/verify-host";
 import { antiDumpingEstWords, attachmentOfWords, cifEstWords, dutyEstWords, packageIntroWords, packageVerifyWords } from "@/lib/sila/broker-words";
 import { boxesSaid } from "@/lib/sila/declaration-form";
 import { BROKER_PACKAGE_UI } from "@/lib/sila/broker-ui";
@@ -158,7 +157,7 @@ function Inner() {
             </table>
           </div>
           <p className="mt-4 border-t border-line pt-2.5 text-[10.5px] leading-relaxed text-muted">
-            {say(packageVerifyWords(verifyHost()))}
+            {say(packageVerifyWords())}
           </p>
         </Page>
 

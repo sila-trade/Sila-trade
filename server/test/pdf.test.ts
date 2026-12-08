@@ -96,9 +96,10 @@ describe("a bank set's PDF, made by Sila", () => {
     expect((await get(`/api/bank-sets/${setId}/pdf`)).statusCode).toBe(401);
   });
 
-  it("is verifiable by its fingerprint: the set it is", async () => {
-    const v = (await get(`/api/verify?q=${sha}`)).json();
-    expect(v).toMatchObject({ by: "set", set: { id: setId, pdf: { sha256: sha } } });
+  // (looked up publicly by it no longer: the public verify page is gone, audit UI-05)
+  it("keeps its fingerprint on the set", async () => {
+    const kept = (await pool.query<{ data: { pdf?: { sha256: string } } }>("select data from bank_sets where id = $1", [setId])).rows[0]?.data;
+    expect(kept?.pdf?.sha256).toBe(sha);
   });
 });
 
@@ -118,7 +119,6 @@ describe("the filing package's PDF, made by Sila", () => {
     expect(s.declaration.package).toMatchObject({ report: reportIdOf(s), sha256: sha, pages: pdf.getPageCount() });
     const again = await get("/api/files/SF-26-0412/package", broker);
     expect(createHash("sha256").update(again.rawPayload).digest("hex")).toBe(sha);
-    expect((await get(`/api/verify?q=${sha}`)).json()).toMatchObject({ by: "package", package: { report: reportIdOf(s) } });
   });
 
   it("is the broker's alone", async () => {

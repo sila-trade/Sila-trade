@@ -131,7 +131,6 @@ export const PAPER_UI = {
   unchangedSinceItWasSubmitted: b("Unchanged since it was submitted", "لم يتغير منذ تقديمه"),
   unitPrice: b("Unit price", "سعر الوحدة"),
   validUntil: b("Valid until", "صالح حتى"),
-  verifyPublicly: b("Verify publicly", "تحققوا عبر الصفحة العامة"),
   version: b("Version", "الإصدار"),
   voyage: b("Voyage", "الرحلة"),
   whatShouldChange: b("What should change", "ما الذي يجب تعديله"),

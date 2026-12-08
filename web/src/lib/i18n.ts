@@ -27,7 +27,6 @@ export const DICT = {
   passkey: { en: "Use a passkey", ar: "استخدام مفتاح المرور" },
   comingSoon: { en: "Sign-in with Kuwait Mobile ID is coming soon", ar: "تسجيل الدخول عبر هويتي قريباً" },
   passkeySoon: { en: "Passkeys are enabled per account", ar: "تُفعَّل مفاتيح المرور لكل حساب" },
-  verifyDoc: { en: "Verify a document", ar: "التحقق من مستند" },
   signOut: { en: "Sign out", ar: "تسجيل الخروج" },
   language: { en: "العربية", ar: "English" },
 

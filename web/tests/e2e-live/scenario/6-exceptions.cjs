@@ -317,10 +317,6 @@ stage("exceptions", async (k) => {
   const look = officer.locator("main input").first();
   if (await look.count()) { await look.fill("WCFF2609881"); await officer.keyboard.press("Enter"); await officer.waitForTimeout(2000); await shot(officer, "customs-look-up"); ok(/WCFF2609881|Basmati|SF-/.test(await main(officer)), `customs looks up the rice file's bill of lading by its number (${rice})`); }
   else ok(false, `no look-up at customs: ${await seen(officer)}`);
-  const pub = await k.page("public");
-  await go(pub, "/verify/", 1500);
-  const pv = pub.locator("main input").first();
-  if (await pv.count()) { await pv.fill("SAA/EXP/26-27/0418"); await pub.keyboard.press("Enter"); await pub.waitForTimeout(2000); await shot(pub, "public-verify"); ok(/0418|verified|Sila|ledger|found/i.test(await main(pub)), "anyone can verify a document by its number on the public page"); }
   // ---------------------------------------------------------------- an importer invites a brokerage that isn't on Sila
   await go(san, "/trade/partners/", 1800);
   const inviteBk = san.getByRole("button", { name: /broker by (their|its) e-mail|Your broker isn't on Sila\? Invite them/ });

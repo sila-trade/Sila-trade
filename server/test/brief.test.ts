@@ -100,8 +100,8 @@ describe("the monthly integrity brief", () => {
     expect((await projection(pool, { kind: "seat", ws: "customs", org: "kgac", person: "p-shuaiba", post: "shuaiba" })).briefs?.map((x) => x.post).every((p) => p === "shuaiba")).toBe(true);
   });
 
-  it("is verifiable by its fingerprint: which post and month it is, not its figures", async () => {
-    const v = (await get(`/api/verify?q=${brief.pdf.sha256}`)).json();
-    expect(v).toEqual({ by: "brief", brief: { id: brief.id, post: "shuwaikh", month, pages: brief.pdf.pages, at: brief.at } });
+  // (looked up publicly by it no longer: the public verify page is gone, audit UI-05)
+  it("keeps its fingerprint with it: which post and month it is", async () => {
+    expect(brief).toMatchObject({ post: "shuwaikh", month, pdf: { sha256: expect.stringMatching(/^[0-9a-f]{64}$/) } });
   });
 });

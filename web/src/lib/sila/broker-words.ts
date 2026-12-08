@@ -86,7 +86,7 @@ export const usedBeforeWords = (n: number): Bi => fragment(msg("broker.usedBefor
 
 /** The filing package: one PDF with the check report, the values and the signed documents. */
 export const packageIntroWords = (n: number): Bi => renderBi(msg("broker.packageIntro", { n: { n } }));
-export const packageVerifyWords = (host: string): Bi => renderBi(msg("broker.packageVerifyWords.1", { host: { code: `${host}` } }));
+export const packageVerifyWords = (): Bi => renderBi(msg("broker.packageVerifyWords.1"));
 export const attachmentOfWords = (i: number, n: number): Bi => renderBi(msg("broker.attachmentOfWords.1", { i: { n: i }, n: { n: n } }));
 /** Who owes what was asked; what a client owes the brokerage; what its declarations stand at. */
 export const waitingOnWords = (st: Pick<State, "orgs">, org: string): Bi => renderBi(msg("broker.waitingOnWords.1", { same: { org } }), { st });

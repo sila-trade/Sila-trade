@@ -252,23 +252,11 @@ const photo = (shade) => {
   const anchored = await adminCall("/api/ledger/anchor");
   // (the batch built is on the chain, whichever round anchored it: the server's own round may have taken it first)
   ok(RPC ? anchored.body.last >= built.body.batch?.n : anchored.status === 409, RPC ? "its root is anchored on the chain" : "anchoring is off without a chain");
-  const pub = await page();
-  await pub.goto(`${B}/verify/`); await pub.waitForTimeout(800);
-  await pub.locator("input[type=file]").setInputFiles(path.join(OUT, "coc.pdf"));
-  await pub.getByText("Unchanged since it was uploaded to Sila").waitFor({ timeout: 15000 }).catch(() => {});
-  const proofLine = pub.locator("details summary");
-  await proofLine.waitFor({ timeout: 15000 }).catch(() => {});
-  const vt = await main(pub);
-  ok(/Unchanged since it was uploaded to Sila/.test(vt) && /GIG-MC-2026-0091/.test(vt), "the public verify page recognises the certificate from the file alone");
-  ok(RPC ? /anchored on a public blockchain/.test(await proofLine.innerText()) : /Recorded in Sila's ledger, batch/.test(await proofLine.innerText()), `the proof, checked in the browser: ${await proofLine.innerText().catch(() => "")}`);
-  await proofLine.click();
-  const [dl] = await Promise.all([pub.waitForEvent("download"), pub.getByRole("button", { name: "Download the proof" }).click()]);
-  const proofFile = path.join(OUT, "proof.json"); await dl.saveAs(proofFile);
+  // (the public verify page is gone, the owner, 7 December: the open verifier fetches the proof by the file's hash)
   let cli = "";
-  try { cli = execFileSync("npm", ["run", "--silent", "verify-proof", "--", "--bundle", proofFile, "--file", path.join(OUT, "coc.pdf"), ...(RPC ? ["--rpc", RPC] : [])], { cwd: path.resolve(__dirname, "../../../server"), encoding: "utf8" }); }
+  try { cli = execFileSync("npm", ["run", "--silent", "verify-proof", "--", "--from", B, "--file", path.join(OUT, "coc.pdf"), ...(RPC ? ["--rpc", RPC] : [])], { cwd: path.resolve(__dirname, "../../../server"), encoding: "utf8" }); }
   catch (e) { cli = `${e.stdout ?? ""}${e.message}`; }
-  ok(/PASS file/.test(cli) && /PASS event/.test(cli) && /PASS batch/.test(cli) && (!RPC || /PASS anchor/.test(cli)), `the open verifier agrees, offline${RPC ? " and on the chain" : ""}`);
-  await pub.screenshot({ path: `${OUT}/6-verify.png`, fullPage: true });
+  ok(/PASS file/.test(cli) && /PASS event/.test(cli) && /PASS batch/.test(cli) && (!RPC || /PASS anchor/.test(cli)), `the open verifier agrees${RPC ? ", on the chain too" : ""}`);
 
   // ---- the account page
   await reg.goto(`${B}/account/`); await reg.waitForTimeout(800);

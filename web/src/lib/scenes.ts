@@ -25,7 +25,7 @@ export type Scene = {
 
 export type ShowPage =
   | "trade/shipment" | "trade/shipments" | "trade/home" | "trade/bank-set" | "broker/home" | "broker/declaration" | "broker/package" | "customs/home"
-  | "customs/arrivals" | "customs/pack" | "customs/brief" | "agency/home" | "agency/file" | "request" | "request/bank-set" | "verify";
+  | "customs/arrivals" | "customs/pack" | "customs/brief" | "agency/home" | "agency/file" | "request" | "request/bank-set";
 
 const IMPORTER = { ws: "trade", org: "gulf", person: "p-fatima" } as const;
 const BROKER = { ws: "broker", org: "mirqab", person: "p-khalid" } as const;
@@ -64,7 +64,6 @@ export const SCENES = {
   "home-forwarder": { title: { en: "Forwarder home", ar: "الرئيسية لوكيل الشحن" }, page: "trade/home", as: FORWARDER, height: 700 },
   "home-exporter": { title: { en: "Exporter home", ar: "الرئيسية للمصدّر" }, page: "trade/home", as: { ws: "trade", org: "ningbo", person: "p-chen" }, height: 700 },
   "home-pafn": { title: { en: "Food authority home", ar: "الرئيسية لهيئة الغذاء" }, page: "agency/home", as: { ws: "agency", org: "pafn", person: "p-dana" }, height: 700 },
-  verify: { title: { en: "Verifying a document", ar: "التحقق من مستند" }, page: "verify", params: { q: "PGLU2690550" }, height: 560, focus: "verify-result" },
 } satisfies Record<string, Scene>;
 
 export type SceneId = keyof typeof SCENES;

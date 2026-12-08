@@ -22,8 +22,8 @@ export const PRIVACY: LegalDoc = {
     {
       title: b("General", "أحكام عامة"),
       blocks: [
-        { p: b("Sila (\"Sila\", \"we\", \"us\" or \"our\") operates the Services defined in the [General terms and conditions](/terms/): the Sila website, the Sila platform, request links, the public verification page and Sila's interfaces for other systems. This Privacy policy explains how we collect, use, disclose and protect personal data when you use the Services, and the choices you have.",
-          "تدير صلة (\"صلة\" أو \"نحن\") الخدمات المعرّفة في [الشروط والأحكام العامة](/terms/): موقع صلة، ومنصة صلة، وروابط الطلب، وصفحة التحقق العامة، وواجهات صلة للأنظمة الأخرى. وتوضح سياسة الخصوصية هذه كيف نجمع البيانات الشخصية ونستخدمها ونفصح عنها ونحميها عند استخدامكم للخدمات، والخيارات المتاحة لكم.") },
+        { p: b("Sila (\"Sila\", \"we\", \"us\" or \"our\") operates the Services defined in the [General terms and conditions](/terms/): the Sila website, the Sila platform, request links and Sila's interfaces for other systems. This Privacy policy explains how we collect, use, disclose and protect personal data when you use the Services, and the choices you have.",
+          "تدير صلة (\"صلة\" أو \"نحن\") الخدمات المعرّفة في [الشروط والأحكام العامة](/terms/): موقع صلة، ومنصة صلة، وروابط الطلب، وواجهات صلة للأنظمة الأخرى. وتوضح سياسة الخصوصية هذه كيف نجمع البيانات الشخصية ونستخدمها ونفصح عنها ونحميها عند استخدامكم للخدمات، والخيارات المتاحة لكم.") },
         { p: b("By using the Services you agree to the collection and use of information in accordance with this Policy. Terms not defined in this Policy have the meaning given to them in the General terms and conditions.",
           "باستخدامكم للخدمات فإنكم توافقون على جمع المعلومات واستخدامها وفقاً لهذه السياسة. وللمصطلحات غير المعرّفة في هذه السياسة المعنى الوارد لها في الشروط والأحكام العامة.") },
       ],
@@ -148,8 +148,8 @@ export const PRIVACY: LegalDoc = {
       title: b("Disclosure of data", "الإفصاح عن البيانات"),
       blocks: [
         { h: b("Within the Services", "داخل الخدمات") },
-        { p: b("Each organisation sees only the shipment files it is part of, and on each file only the documents the importer releases to it. The customs authority and approving agencies see a file only when it is shared with them. A bank sees only what the importer shares with it through its exchange space, until that space closes. The public verification page confirms whether a document presented to it matches Sila's record; it does not reveal any document that is not presented to it.",
-          "لا ترى كل جهة إلا ملفات الشحن التي هي طرف فيها، ولا ترى في كل ملف إلا المستندات التي يفرج عنها المستورد لها. ولا ترى الجمارك والجهات المعتمِدة الملف إلا إذا شورك معها. ولا يرى البنك إلا ما يشاركه المستورد معه عبر مساحة التبادل حتى تُغلق. وتؤكد صفحة التحقق العامة ما إذا كان المستند المقدَّم إليها مطابقاً لسجل صلة، ولا تكشف أي مستند لم يُقدَّم إليها.") },
+        { p: b("Each organisation sees only the shipment files it is part of, and on each file only the documents the importer releases to it. The customs authority and approving agencies see a file only when it is shared with them. A bank sees only what the importer shares with it through its exchange space, until that space closes.",
+          "لا ترى كل جهة إلا ملفات الشحن التي هي طرف فيها، ولا ترى في كل ملف إلا المستندات التي يفرج عنها المستورد لها. ولا ترى الجمارك والجهات المعتمِدة الملف إلا إذا شورك معها. ولا يرى البنك إلا ما يشاركه المستورد معه عبر مساحة التبادل حتى تُغلق.") },
         { h: b("Business transaction", "الصفقات التجارية") },
         { p: b("If Sila is involved in a merger, acquisition or sale of assets, data may be transferred. We will give notice before data is transferred and becomes subject to a different privacy policy.",
           "إذا كانت صلة طرفاً في اندماج أو استحواذ أو بيع أصول، فقد تُنقل البيانات. وسنُشعركم قبل نقلها وقبل أن تخضع لسياسة خصوصية مختلفة.") },
@@ -248,7 +248,6 @@ export const TERMS: LegalDoc = {
           b("the Sila website;", "موقع صلة؛"),
           b("the Sila platform and its workspaces;", "منصة صلة ومساحات العمل فيها؛"),
           b("request links and exchange spaces;", "روابط الطلب ومساحات التبادل؛"),
-          b("the public verification page;", "صفحة التحقق العامة؛"),
           b("Sila's application programming interfaces, including those for electronic bills of lading;", "الواجهات البرمجية لصلة، بما فيها واجهات سندات الشحن الإلكترونية؛"),
           b("the ledger, and the anchoring of its fingerprints to a public blockchain;", "السجل الموثّق، وتثبيت بصماته على سلسلة كتل عامة؛"),
           b("sandbox, demonstration and workflow simulation environments.", "بيئات التجربة والعرض ومحاكاة سير العمل."),

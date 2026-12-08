@@ -37,9 +37,8 @@ describe("Sila says only what it checks", () => {
   });
 
   it("never calls an uploaded file genuine: unchanged since it was uploaded to Sila", () => {
-    for (const p of ["app/verify/live-verify.tsx", "app/verify/verify-box.tsx", "app/verify/page.tsx", "app/verify/layout.tsx", "lib/sila/library-ui.ts", "lib/sila/lookup.ts"])
+    for (const p of ["lib/sila/library-ui.ts", "lib/sila/lookup.ts"])
       expect([p, /Genuine|confirm who issued it/.test(web(p))]).toEqual([p, false]);
-    expect(web("app/verify/live-verify.tsx")).toMatch(/Unchanged since it was uploaded to Sila/);
     // (the home page keeps its own words: the owner, 5 December)
   });
 });

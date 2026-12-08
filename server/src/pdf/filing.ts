@@ -74,8 +74,8 @@ function leadPages(pdf: PDFDocument, f: Fonts, st: State, s: Shipment, broker: O
     { t: shortHash(doc.file?.sha256 ?? doc.fingerprint), x: cols[4].x, w: cols[4].w, font: f.m, color: MUTED },
   ], 8));
   w.rule(8);
-  w.text(w2(`Each document is signed by the company that sent it and follows here as it was uploaded; any of them can be verified at ${publicUrl}/verify/ by its number or its file. The cross-checks compare the documents with each other; they do not certify compliance.`,
-    `كل مستند موقّع من الشركة التي أرسلته ويلي هنا كما رُفع، ويمكن التحقق من أي منها على ${publicUrl}/verify/ برقمه أو بملفه. المطابقات تقارن المستندات ببعضها، ولا تشهد بالامتثال.`), { size: 7.5, color: MUTED });
+  w.text(w2(`Each document is signed by the company that sent it and follows here as it was uploaded. The cross-checks compare the documents with each other; they do not certify compliance.`,
+    `كل مستند موقّع من الشركة التي أرسلته ويلي هنا كما رُفع. المطابقات تقارن المستندات ببعضها، ولا تشهد بالامتثال.`), { size: 7.5, color: MUTED });
 
   // 2. the declaration's values, in the order they are keyed into MicroClear
   const v = writer(pdf, f);

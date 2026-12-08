@@ -76,8 +76,8 @@ export async function briefPdf(st: State, o: { id: string; post: string; month: 
   table(Object.entries(g.stages).filter(([, n]) => n > 0).map(([k, n]) => [STAGE[k] ? t2(STAGE[k]) : k, files(n)]));
 
   w.rule(8);
-  w.text(w2(`Counted from the files shared with ${where} during ${monthName(month)}, as they stood on ${day(at.toISOString())}. Check this PDF at ${publicUrl}/verify/ by its SHA-256.`,
-    `أُحصيت من الملفات المشاركة مع ${place.ar} خلال ${monthName(month, "ar")}، كما كانت في ${day(at.toISOString())}. تحققوا من هذا الملف على ${publicUrl}/verify/ ببصمته SHA-256.`), { size: 7.5, color: MUTED });
+  w.text(w2(`Counted from the files shared with ${where} during ${monthName(month)}, as they stood on ${day(at.toISOString())}.`,
+    `أُحصيت من الملفات المشاركة مع ${place.ar} خلال ${monthName(month, "ar")}، كما كانت في ${day(at.toISOString())}.`), { size: 7.5, color: MUTED });
   const pages = stamp(out, f, id, "ar");
   out.setTitle(`${id} · Integrity brief, ${where}, ${monthName(month)}`); out.setAuthor("Sila"); out.setCreator("Sila"); out.setProducer("Sila");
   out.setSubject("Integrity brief"); out.setCreationDate(at); out.setModificationDate(at);

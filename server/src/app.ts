@@ -32,14 +32,13 @@ import { screeningFrom, type ScreeningCtx } from "./screening/screening";
 import { regulationRoutes } from "./routes/regulation";
 import { regulationFrom, type RegulationCtx } from "./regulation/watch";
 import { suggestionRoutes } from "./routes/suggestions";
-import { verifyRoutes } from "./routes/verify";
 import { testRoutes } from "./routes/test";
 import { testSignInRoutes } from "./routes/test-sign-in";
 import { touch } from "./ops/idle";
 
 // The app server (docs/adr/0005): the API and the live web build from one origin.
 
-// the browser may connect to two other places: the public chain node (the verify page asks it directly) and Keycloak,
+// the browser may connect to two other places: the public chain node, where a page asks it directly, and Keycloak,
 // which the browser wakes on a host that sleeps when idle (auth/oidc wakeUrlOf)
 const csp = (rpc?: string, secure = false, idp?: string, own?: { scripts: string; styles?: string }) => [
   "default-src 'self'", own?.scripts ?? "script-src 'self' 'unsafe-inline'", own?.styles ?? "style-src 'self' 'unsafe-inline'", "img-src 'self' data: blob:", "font-src 'self' data:",
@@ -164,7 +163,6 @@ export async function buildApp(config: Config, pool: Pool, bus = new Bus(), dcsa
     regulationHours: (regulation === undefined ? config.REGULATION_WATCH === "on" : !!regulation) ? config.REGULATION_WATCH_EVERY_HOURS : undefined,
     diligenceDays: (diligence === undefined ? config.DILIGENCE === "on" : !!diligence) ? config.DILIGENCE_EVERY_DAYS : undefined,
   });
-  verifyRoutes(app, pool);
   suggestionRoutes(app, pool, config);
   testRoutes(app, pool, config, bus);
   app.decorate("bus", bus);

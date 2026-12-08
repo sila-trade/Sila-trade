@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { ArrowRight, CircleHelp, FileStack, ScanSearch } from "lucide-react";
+import { ArrowRight, CircleHelp, FileStack } from "lucide-react";
 import { Card, PageHero, Section, SitePage, useTx } from "@/components/site/shell";
 import { btnLg } from "@/components/ui";
 
@@ -17,8 +17,7 @@ export default function NotFound() {
           <Link href="/contact/" className={btnLg.secondary}>{tx("Talk to us", "تواصلوا معنا", "Связаться с нами")}</Link>
         </>} />
       <Section tone="white">
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-          <Card icon={ScanSearch} href="/verify/" title={tx("Verify a document", "التحقق من مستند", "Проверить документ")}>{tx("Anyone can verify a Sila document", "يمكن لأي شخص التحقق من مستند صلة", "Любой может проверить документ, выданный в Sila")}</Card>
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <Card icon={FileStack} href="/platform/shipment-files/" title={tx("Shipment files", "ملفات الشحنات", "Файлы поставок")}>{tx("Every document a shipment needs, in one file", "كل مستند تحتاجه الشحنة، في ملف واحد", "Все документы поставки в одном файле")}</Card>
           <Card icon={CircleHelp} href="/faq/" title={tx("Questions and answers", "أسئلة وأجوبة", "Вопросы и ответы")}>{tx("Answers for every party on a shipment", "أجوبة لكل أطراف الشحنة", "Ответы для каждого участника поставки")}</Card>
         </div>

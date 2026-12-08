@@ -254,37 +254,6 @@ export const L_LEDGER_UI = {
   verifying: b("Verifying…", "جارٍ التحقق…"),
 } as const;
 
-export const L_VERIFY_BOX_UI = {
-  aBillOfLadingNumber: b(", a bill of lading number, or the reference on a document set for a bank.", "، أو رقم سند الشحن، أو مرجع مجموعة المستندات المقدّمة إلى البنك."),
-  aDocumentWithThisNumber: b("A document with this number was sent through Sila by this company. To check your copy hasn't been changed, choose the PDF.", "أُرسل مستند بهذا الرقم عبر صلة من هذه الشركة. وللتأكد من أن نسختكم لم تتغير اختاروا ملف PDF."),
-  billOfLadingHeldBy: b("Bill of lading held by", "حامل سند الشحن"),
-  checking: b("Checking…", "جارٍ التحقق…"),
-  companyCheckedBySila: b("Company checked by Sila", "تحققت صلة من الشركة"),
-  digitalFingerprint: b("Digital fingerprint", "البصمة الرقمية"),
-  documentNumber: b("Document number", "رقم المستند"),
-  documentSetForABank: b("Document set for a bank", "مجموعة مستندات لبنك"),
-  eachDocumentWasSignedIn: b("Each document was signed in Sila by the company that sent it. Compare the fingerprints with the pages you hold, or choose a document's PDF to check it is unchanged.", "كل مستند وقّعته في صلة الشركة التي أرسلته. قارنوا البصمات بالصفحات التي لديكم، أو اختاروا ملف PDF لمستند للتأكد من أنه لم يتغير."),
-  foundButANewerVersion: b("Found, but a newer version exists", "موجود، لكن توجد نسخة أحدث"),
-  foundOnSila: b("Found on Sila", "موجود في صلة"),
-  foundOnSila2: b("Found on Sila", "موجودة في صلة"),
-  genuineAndUnchanged: b("Unchanged since it was uploaded to Sila", "لم يتغير منذ رفعه إلى صلة"),
-  newestVersion: b("Newest version", "أحدث نسخة"),
-  notFoundOnSila: b("Not found on Sila", "غير موجود في صلة"),
-  notYet: b("Not yet", "ليس بعد"),
-  nothingOnSilaMatchesEither: b("Nothing on Sila matches. Either the document never went through Sila, or this file has been changed since it was signed.", "لا يطابق شيء في صلة. فإما أن المستند لم يمر عبر صلة، أو أن هذا الملف تغيّر بعد توقيعه."),
-  orChooseThePdfYou: b("Or choose the PDF you received", "أو اختاروا ملف PDF الذي استلمتموه"),
-  sentBy: b("Sent by", "أرسله"),
-  signedBy: b("Signed by", "الموقّع"),
-  switchedToPaper: b("Switched to paper", "حُوّلت إلى ورقية"),
-  useTheNumberPrintedOn: b("Use the number printed on the document, such as ", "استخدموا الرقم المطبوع على المستند، مثل "),
-  verify: b("Verify", "تحققوا"),
-  weCheckItIsExactly: b("We check it is exactly the file that was signed. It stays on your device.", "نتحقق من أنه الملف نفسه الذي وُقّع، ويبقى على جهازكم."),
-  when: b("When", "التاريخ"),
-  yes: b("Yes", "نعم"),
-  youWillSeeWhoSent: b("You will see who sent the document, who signed it, when, and whether your copy has changed.", "سترون من أرسل المستند ومن وقّعه ومتى، وما إذا كانت نسختكم قد تغيّرت."),
-  yourFileIsExactlyThe: b("Your file is exactly the one this company signed. This confirms who sent it, not that everything it says is correct.", "ملفكم هو نفسه الذي وقّعته هذه الشركة. ويؤكد هذا من أرسله، لا صحة كل ما فيه."),
-} as const;
-
 export const L_LAW_KINDS_UI = {
   beforeImporting: b("Before importing", "قبل الاستيراد"),
   beforeRelease: b("Before release", "قبل الإفراج"),
