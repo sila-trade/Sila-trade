@@ -23,6 +23,9 @@ export const DPRK_BANNED = [
 
 /** Meat of all kinds, poultry and birds and their products: a halal slaughter certificate (PAFN Resolution 6/2023 Art. 18.7, 23). */
 export const MEAT_HS = ["0201", "0202", "0204", "0205", "0206", "0207", "0208", "0209", "0210", "1601", "1602"];
+/** Sausages and prepared or preserved meat (16.01, 16.02): meat products, which may be made elsewhere than the raw meat's
+ * origin (PAFN Resolution 6/2023, Art. 25). */
+export const MEAT_PRODUCTS = ["1601", "1602"];
 /**
  * The goods PAFN asks a halal certificate for: meat (MEAT_HS), and food made with meat, animal fats or other ingredients
  * of animal origin (Art. 26): offal, animal fats, gelatin, soups and broths, stuffed pasta.
@@ -156,6 +159,9 @@ export const FIREWORKS = ["3604"];
  * whole drones are named here.
  */
 export const DRONES = ["8806"];
+/** Cinematographic projectors and their parts (9007.20, 9007.92, 90.08): the Media Law needs the Ministry's approval to import a cinema's
+ * equipment (Decree-Law 102/2026, Art. 50); a code can't tell a cinema's from another, so it is shown, not asked. */
+export const CINEMA_EQUIPMENT = ["900720", "900792", "9008"];
 /**
  * The vehicles MOCI Resolution 59/2010 bars more than ten years past their year of manufacture: motor vehicles for
  * people and for goods, special-purpose motor vehicles, and motorcycles with a combustion engine.

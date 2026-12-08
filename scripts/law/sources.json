@@ -378,7 +378,7 @@
  },
  {
   "id": "gcc-ccl",
-  "expect": 170,
+  "expect": 200,
   "sources": [
    {
     "kind": "pdf",
@@ -386,7 +386,20 @@
     "scheme": "main+R",
     "lang": "en",
     "official": true,
-    "note": "GCC Secretariat General's English reference text (Jan 2003); the Arabic text is authentic and binding. Issued in Kuwait by Law 10/2003"
+    "note": "GCC Secretariat General's English reference text (Jan 2003); the Arabic text is authentic and binding. Issued in Kuwait by Law 10/2003",
+    "misprints": [
+     {
+      "in": "120",
+      "marker": "Article 120",
+      "id": "121",
+      "chapter": "Customs Zone",
+      "note": {
+       "en": "The GCC Secretariat General's English text prints it as a second “Article 120”; it is Article 121 of the Law (Section XII, customs zone).",
+       "ar": "يطبعها النص الإنجليزي للأمانة العامة لمجلس التعاون مادةً ثانية برقم 120؛ وهي المادة 121 من القانون (الباب الثاني عشر، النطاق الجمركي)."
+      }
+     }
+    ],
+    "stop": "Explanatory Notes"
    }
   ]
  },

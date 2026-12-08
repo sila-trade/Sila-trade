@@ -60,7 +60,7 @@ export type Desk = {
   /** a plan on documents still needs a day and place (the food inspection is at the port either way) */
   bookOnDocuments: boolean;
   /** its decisions in its own terms; `final`: the decision ends its part (a hold or a release to the warehouse doesn't) */
-  outcomes: Partial<Record<Outcome, { name: Bi; final: boolean }>>;
+  outcomes: Partial<Record<Outcome, { name: Bi; final: boolean; cite?: Cite[] }>>;
   /** its rules provide precautionary measures on products */
   measures: boolean;
   /** goods the tariff lists under a decree it administers are its, whatever their line says */
@@ -97,11 +97,13 @@ export const DESK: Record<string, Desk> = {
     paths: { documents: b("Visual inspection, no samples", "معاينة ظاهرية دون عينات"), sample: SAMPLED },
     onDocuments: b("A visual inspection on arrival, with no samples.", "معاينة ظاهرية عند الوصول دون عينات."),
     outcomes: {
-      released: { name: RELEASED, final: true },
-      temporary: { name: b("Released under undertaking, pending the results", "إفراج مؤقت بتعهد حتى ظهور النتائج"), final: false },
-      retest: { name: b("Re-test within 15 days", "إعادة الفحص خلال 15 يوماً"), final: false },
-      reexport: { name: b("Refused: re-export within 30 days", "مرفوضة: إعادة التصدير خلال 30 يوماً"), final: true },
-      destroy: { name: b("Refused: destruction", "مرفوضة: الإتلاف"), final: true },
+      // (each with the article of Resolution 6/2023 it rests on; the re-test is the owner's request, Art. 47: audit AGT-007)
+      released: { name: RELEASED, final: true, cite: art6("40") },
+      temporary: { name: b("Released under undertaking, pending the results", "إفراج مؤقت بتعهد حتى ظهور النتائج"), final: false, cite: art6("56") },
+      retest: { name: b("Re-test at the owner's request, within 15 days of the result", "إعادة الفحص بطلب صاحب الشأن خلال 15 يوماً من النتيجة"), final: false, cite: art6("47") },
+      relabel: { name: b("Label corrected under the Authority's supervision", "تصحيح بطاقة البيانات تحت إشراف الهيئة"), final: false, cite: art6("14") },
+      reexport: { name: b("Refused: re-export within 30 days", "مرفوضة: إعادة التصدير خلال 30 يوماً"), final: true, cite: art6("41", "42") },
+      destroy: { name: b("Refused: destruction", "مرفوضة: الإتلاف"), final: true, cite: art6("41", "48") },
     },
     plan: [
       { if: "pafn-ban", rule: rule(b("A PAFN ban or precautionary prohibition covers the goods or their origin", "قرار حظر أو حظر احترازي من الهيئة يشمل البضاعة أو منشأها"), b("Not admitted: the consignment is re-exported", "لا تُقبل: يعاد تصدير الإرسالية"), art6("5", "57", "58")) },

@@ -121,7 +121,9 @@ const PAFN: DeskCard = {
   decisions: [
     { id: "released", name: w("Released", "أُفرج عنها"), final: true, refusal: false, cite: [res6("40")] },
     { id: "temporary", name: w("Released under undertaking, pending the results", "إفراج مؤقت بتعهد حتى ظهور النتائج"), final: false, refusal: false, cite: [res6("46", "49")] },
-    { id: "retest", name: w("Re-test within 15 days", "إعادة الفحص خلال 15 يوماً"), final: false, refusal: false, cite: [res6("41")] },
+    // (the owner's request, Art. 47; a label corrected at the port under PAFN's supervision, Art. 14: audit AGT-007)
+    { id: "retest", name: w("Re-test at the owner's request, within 15 days of the result", "إعادة الفحص بطلب صاحب الشأن خلال 15 يوماً من النتيجة"), final: false, refusal: false, cite: [res6("47")] },
+    { id: "relabel", name: w("Label corrected under the Authority's supervision", "تصحيح بطاقة البيانات تحت إشراف الهيئة"), final: false, refusal: false, cite: [res6("14")] },
     { id: "reexport", name: w("Refused: re-export within 30 days", "مرفوضة: إعادة التصدير خلال 30 يوماً"), final: true, refusal: true, cite: [res6("42")] },
     { id: "destroy", name: w("Refused: destruction", "مرفوضة: الإتلاف"), final: true, refusal: true, cite: [res6("42")] },
   ],

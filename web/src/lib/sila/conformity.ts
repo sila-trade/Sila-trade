@@ -116,8 +116,10 @@ export type Standing = { group: Group; lines: Line[]; missing: Proof[]; onFile: 
 export type Conformity = { consignment?: { missing?: Proof; onFile?: Proof }; groups: Standing[] };
 
 /** KUCAS Group III goods only (new tyres, motor vehicles): PAI clears them under its local procedure at the port, with
- * no technical inspection report from abroad (audit AGT-001). */
-const localProcedure = (lines: Line[]) => lines.length > 0 && lines.every((l) => KUCAS_GROUP_III.some((p) => digits(l.hs).startsWith(p)));
+ * no technical inspection report from abroad (audit AGT-001); and weighing and measuring instruments, which only PAI's
+ * Measurement and Calibration Laboratory releases (the tariff's 53 alone; Customs Instruction 95/2021, audit AGT-020). */
+const calibrationOnly = (l: Line) => { const a = lineOf(l.hs)?.agencies ?? []; return a.includes(53) && !a.some((x) => x === 5 || x === 51 || x === 52); };
+const localProcedure = (lines: Line[]) => lines.length > 0 && lines.every((l) => KUCAS_GROUP_III.some((p) => digits(l.hs).startsWith(p)) || calibrationOnly(l));
 
 const yearsAfter = (iso: string, n: number) => { const d = new Date(iso); d.setUTCFullYear(d.getUTCFullYear() + n); return d.toISOString(); };
 

@@ -67,7 +67,17 @@ def skip_toc(lines):
     except StopIteration:
         return lines
     j = t + 1
+    top = 0
     while j < len(lines) and (marker(lines[j]) or len(lines[j]) < 70 or re.search(r"المادة\s*\(", lines[j])):
+        # a heading that falls back below the contents' last entry and is followed by its text is the next article
+        # after the contents, not an entry of them (the amiri decree on antiquities, 11/1960, runs its contents into
+        # Art. 2: audit LKW-001's check)
+        mk = marker(lines[j])
+        if mk and mk[0] < top and j + 1 < len(lines) and len(lines[j + 1]) >= 70 and not marker(lines[j + 1]) \
+                and not re.match(r"^[\-–—]?\s*(وعلى|و|من |،|\.)", lines[j + 1].strip()):
+            break
+        if mk:
+            top = max(top, mk[0])
         j += 1
         if j - t > 400:
             break
@@ -88,6 +98,10 @@ def segment(lines, scheme="main+R"):
         if not mk:
             continue
         num, suf, ordinal = mk
+        # "…mentioned in" / "Article (7)." : the heading ends the sentence the line before left open, so it is a
+        # reference (CBK's e-payment regulation took it for Art. 7 and lost Art. 6: audit LKW-001's check)
+        if i > 0 and norm(l).endswith(".") and re.search(r"\b(in|of|under|to|and|or|by|with)$", norm(lines[i - 1])):
+            continue
         before = " ".join(norm(x) for x in lines[max(0, i - 4):i])
         if ordinal and not seen:
             # the issuing decree's own "article one, two…", before any numbered article
@@ -108,7 +122,10 @@ def segment(lines, scheme="main+R"):
         if 0 < num - last <= 4 or (0 < num - last <= 60 and substantive):
             last = num
             starts.append((i, num, suf, False, names[part]))
-        elif num == 1 and ISSUING.search(before) and part + 1 < len(names):
+        # (a restart at 1 after a long run looks further back for its heading: the GCC Customs Law's Rules of
+        # Implementation open 20 lines after theirs, under the repeated title and a chapter: audit LKW-003)
+        elif num == 1 and (ISSUING.search(before) or (last > 20 and ISSUING.search(" ".join(norm(x) for x in lines[max(0, i - 24):i])))) \
+                and part + 1 < len(names):
             part += 1
             last = 1
             starts.append((i, num, suf, False, names[part]))
@@ -120,6 +137,9 @@ def segment(lines, scheme="main+R"):
     chapter = None
     for k, (i, num, suf, ordinal, prefix) in enumerate(starts):
         end = starts[k + 1][0] if k + 1 < len(starts) else len(lines)
+        # a new part (the regulation after its law) doesn't sit under the law's last heading
+        if k and prefix != starts[k - 1][4]:
+            chapter = None
         for j in range(i - 1, max(i - 4, -1), -1):
             if CHAPTER.match(norm(lines[j])):
                 chapter = lines[j].strip()

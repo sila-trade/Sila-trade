@@ -82,6 +82,7 @@ export function LawView({ law, cs, onClose }: { law: string; cs: Cite[]; onClose
                     <li key={p.id} className="rounded-xl border border-line bg-surface-solid px-4 py-3">
                       <div className="font-semibold">{L(articleName(p.id, law))}{its.length ? <span className="font-normal text-muted"> · {say(itemsWords(its))}</span> : null}</div>
                       {p.chapter && <div className="text-[12px] text-faint">{p.chapter}</div>}
+                      {p.note && <p className="mt-1 text-[12px] text-faint">{L(p.note)}</p>}
                       {p.blank ? <p className="mt-2 text-muted">{say(L_LAW_UI.thePublisherPrintsThisArticle)}</p>
                         : <div dir={own ? (lang === "ar" ? "rtl" : "ltr") : ar ? "rtl" : "ltr"} className="mt-2 whitespace-pre-line leading-relaxed text-fg">{own ?? ar ?? en}</div>}
                       {!p.blank && !own && ar && lang === "en" && <p className="mt-2 text-[12px] text-faint">Arabic text, as published. It is the authentic text.</p>}

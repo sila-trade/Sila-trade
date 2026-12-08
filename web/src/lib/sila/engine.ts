@@ -1986,7 +1986,7 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
   {
     const r = docOf(st, s, "KTIR");
     if (r) {
-      const kucas = goodsLines(st, s).filter((l) => (lineOf(l.hs)?.agencies ?? []).some((a) => [5, 51, 52, 53].includes(a)) || lineOf(l.hs)?.decree !== undefined);
+      const kucas = goodsLines(st, s).filter((l) => (lineOf(l.hs)?.agencies ?? []).some((a) => [5, 51, 52].includes(a)) || lineOf(l.hs)?.decree !== undefined);
       const qty = kucas.reduce((n, l) => n + l.qty, 0), models = kucas.map((l) => l.model).filter((x): x is string => !!x);
       const notCovered = r.covers?.models?.length ? models.filter((m) => !r.covers!.models!.includes(m)) : [];
       const tested = r.ter?.tested, years = r.ter?.cb ? 3 : 2;

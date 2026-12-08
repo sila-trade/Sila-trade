@@ -36,9 +36,10 @@ describe("the lines taken from the GCC tariff (HS 2022 goods Kuwait's copy lacke
     expect(added.length).toBeGreaterThan(0);
     for (const [code, like] of added) {
       expect(at(code), code).toBeTruthy();
-      // (less the requirements an instruction lists by the line's own 12-digit code: MOH's release on Instruction
-      // 26/2026's 53 lines names the new nicotine lines, not the ones they came from)
-      const own = (ids: string[]) => ids.filter((id) => !REQUIREMENTS.find((r) => r.id === id && "hs" in r.when && r.when.hs.some((h) => h.length === 12)));
+      // (less the requirements an instruction lists, or leaves out, by the line's own 12-digit code: MOH's release on
+      // Instruction 26/2026's 53 lines names the new nicotine lines, not the ones they came from, and MOH's approval
+      // before shipping is asked on its other lines)
+      const own = (ids: string[]) => ids.filter((id) => !REQUIREMENTS.find((r) => r.id === id && /"hs":\[[^\]]*"\d{12}"/.test(JSON.stringify(r.when))));
       expect(own(fired(at(code))), `${code} as ${like}`).toEqual(own(fired(at(like))));
       expect(tested(code), `${code} as ${like}`).toEqual(tested(like));
     }

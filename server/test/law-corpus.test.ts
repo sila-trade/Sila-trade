@@ -9,6 +9,7 @@ import { GROUPS } from "@core/conformity";
 import { originClaim } from "@core/engine";
 import { SHEET } from "@core/guide";
 import { EBL_TERMS_BASIS, PAPER_BASIS, PARTY, titleNext } from "@core/parties";
+import { DUTY_BASIS } from "@core/exemptions";
 import { authorityOf, BODY, BODY_BY_KGAC, citeText, INSTRUMENT, INSTRUMENTS, type Cite } from "@core/law";
 import { meets, readsLines, REQUIREMENTS, type FileFacts, type TariffLine, type Trigger } from "@core/regulation";
 import * as LISTS from "@core/regulation/lists";
@@ -47,6 +48,8 @@ describe("the corpus", () => {
     ...st.shipments.flatMap((s) => cites(originClaim(st, s))),
     // the eBL's parties, the papers they give and every way its title moves (research/26)
     ...cites([PARTY, PAPER_BASIS, EBL_TERMS_BASIS]),
+    // the duty exemptions' laws (audit LKW-003)
+    ...cites(DUTY_BASIS),
     ...(["lc", "cad", "open"] as const).flatMap((payment) => {
       const s = { ...st.shipments[0], payment, sellerBank: "qibla", bank: "qibla" };
       return cites(titleNext(st, s, { form: "to_order", holder: "qibla", steps: [{ kind: "endorsed", by: s.exporter, to: "qibla" }] }));
@@ -80,6 +83,24 @@ describe("the corpus", () => {
       for (const p of t.provisions) expect(p.blank || Object.values(p.text).join("").trim().length > 0, `${i.id} ${p.id}`).toBe(true);
     }
     for (const id of built) expect(INSTRUMENT[id], `${id} listed in law.ts`).toBeDefined();
+  });
+
+  it("a text Sila holds in full numbers its articles without a gap, unless its publisher leaves one (audit LKW-001)", () => {
+    // (the publisher's own text skips them: not an article Sila lost)
+    const PRINTED: Record<string, string> = {
+      "kw-dl-68-1980": "54 then 86: the publisher's page goes from Art. 54 to Art. 86",
+      "citra-law-37-2014": "82 then 84: CITRA's English text prints no Art. 83",
+    };
+    const gaps: string[] = [];
+    for (const i of INSTRUMENTS.filter((x) => x.text === "full" && fs.existsSync(path.join(LAW, `${x.id}.json`)))) {
+      // the instrument's own articles (an issuing decree's D1… and a regulation's R… are numbered apart)
+      const ns = text(i.id).provisions.map((p) => p.id).filter((id) => /^\d+$/.test(id)).map(Number);
+      for (let k = 1; k < ns.length; k++) {
+        const gap = `${ns[k - 1]} then ${ns[k]}`;
+        if (ns[k] - ns[k - 1] > 1 && !PRINTED[i.id]?.startsWith(gap)) gaps.push(`${i.id}: ${gap}`);
+      }
+    }
+    expect(gaps).toEqual([]);
   });
 
   it("every agency the tariff names is a body Sila knows, with a requirement that brings it in", () => {
@@ -208,5 +229,65 @@ describe("the registry's connections", () => {
     }
     expect(seen).toBeGreaterThan(10);
     expect([...new Set(bad)]).toEqual([]);
+  });
+});
+
+describe("the agencies' rules the audit found missing (AGT-003, 004, 006 to 009, 020, 023, 024)", () => {
+  const kgacOf = (t: Trigger): number[] => ("kgac" in t ? t.kgac : "all" in t ? t.all.flatMap(kgacOf) : "any" in t ? t.any.flatMap(kgacOf) : []);
+  const fired = (code: string) => REQUIREMENTS.filter((r) => readsLines(r.when) && meets(r.when, LINES.find((l) => l.code === code)!, {}) === true).map((r) => r.id);
+
+  it("every agency the tariff names brings something of its own beyond customs' generic release: its approval asked before shipping, or its own rule", () => {
+    // (named for what they are: an inspection on arrival, not an approval the importer obtains first; or a body the tariff
+    // leaves unnamed, whose approval Sila can't name)
+    const ARRIVAL: Record<number, string> = { 86: "the General Traffic Department's technical inspection of silencers at the port", 99: "another body the tariff doesn't name" };
+    const codes = new Set(LINES.flatMap((l) => l.agencies));
+    const bare = [...codes].filter((n) => !ARRIVAL[n] && !REQUIREMENTS.some((r) => kgacOf(r.when).includes(n) && (!!r.ask || !r.id.endsWith("-release"))));
+    expect(bare).toEqual([]);
+  });
+
+  it("a law Sila names in a requirement's words is one it registers", () => {
+    const named = REQUIREMENTS.flatMap((r) => [r.what, r.onList, r.unmet?.what].filter(Boolean).flatMap((t) => [...t!.en.matchAll(/\b(?:Law|Decree-Law|Resolution|Instruction) (\d+)\/(\d{4})/g)].map((m) => ({ r: r.id, n: m[1], y: m[2] }))));
+    const bad = named.filter((x) => !INSTRUMENTS.some((i) => i.id.endsWith(`-${x.n}-${x.y}`))).map((x) => `${x.r}: ${x.n}/${x.y}`);
+    expect(bad).toEqual([]);
+  });
+
+  it("a requirement says its basis is the text only where Sila holds the text of one instrument it cites", () => {
+    const bad = REQUIREMENTS.filter((r) => r.basis === "text" && !r.cite.some((c) => INSTRUMENT[c.law] && INSTRUMENT[c.law].text !== "reference")).map((r) => r.id);
+    expect(bad).toEqual([]);
+  });
+
+  it("broadcasting equipment cites the Media Law's Art. 27; a cinema's projectors its Art. 50, shown and not asked", () => {
+    const eng = REQUIREMENTS.find((r) => r.id === "moinfo-eng-release")!;
+    expect(eng.cite.some((c) => c.law === "kw-dl-102-2026" && c.art === "27")).toBe(true);
+    expect(fired("900720000000")).toContain("cinema-equipment");
+    expect(fired("900710000000")).not.toContain("cinema-equipment");
+    expect(REQUIREMENTS.find((r) => r.id === "cinema-equipment")!.ask).toBeUndefined();
+  });
+
+  it("food lines show what PAFN's counter takes (items 7, 9 and 10 of its arrival list)", () => {
+    const food = LINES.find((l) => l.agencies.includes(2))!;
+    expect(fired(food.code)).toContain("pafn-counter");
+    const c = REQUIREMENTS.find((r) => r.id === "pafn-counter")!;
+    expect(c.cite.filter((x) => x.law === "pafn-arrival-docs").map((x) => x.art)).toEqual(["7", "9", "10"]);
+  });
+
+  it("meat products show that a halal certificate from the country that made them is needed where it isn't the meat's (Art. 25)", () => {
+    const sausage = LINES.find((l) => l.code.startsWith("1601") && l.agencies.includes(2))!;
+    const beef = LINES.find((l) => l.code.startsWith("0201") && l.agencies.includes(2))!;
+    expect(fired(sausage.code)).toContain("pafn-halal-processed");
+    expect(fired(beef.code)).not.toContain("pafn-halal-processed");
+  });
+
+  it("scales go to PAI's calibration laboratory: no KUCAS inspection report asked of them", () => {
+    expect(fired("842310000003")).toContain("pai-calibration");
+    expect(fired("842310000003")).not.toContain("pai-report");
+    // (a line PAI's conformity scheme also names keeps the report)
+    expect(fired("842320000000")).toContain("pai-report");
+  });
+
+  it("MOH's spectacles and polishes are asked MOH's approval before shipping; the lines its Occupational Health Department releases are not", () => {
+    expect(fired("900490100001")).toContain("moh-approval");
+    const oh = LINES.find((l) => l.agencies.includes(4) && LISTS.MOH_OH_RELEASE.includes(l.code))!;
+    expect(fired(oh.code)).not.toContain("moh-approval");
   });
 });

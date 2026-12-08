@@ -3757,6 +3757,9 @@ on("regulated")("goods bringing in every requirement of the registry, walked", (
     for (const r of REQUIREMENTS) if (fileMeets(r.when, tariffLines([{ hs: "440290000001" }]), { mode: "sea", origin: "SO", from: "SO", originGroup: "other" }) === true) hit.add(r.id);
     // (nor in the Netherlands: the BSE statement on its beef, MOCI 143/2025, is met on its own line)
     for (const r of REQUIREMENTS) if (fileMeets(r.when, tariffLines([{ hs: "020210000001" }]), { mode: "sea", origin: "NL", from: "NL", originGroup: "other" }) === true) hit.add(r.id);
+    // (nor do they carry scales, a cinema's projectors or spectacles: PAI's calibration release, the Media Law's Art. 50
+    // and MOH's approval are met on their own lines, law-corpus.test.ts, audit AGT-020, AGT-024 and AGT-003)
+    for (const [code, origin] of [["842310000003", "CN"], ["900720000000", "JP"], ["900490100001", "CN"]]) for (const r of REQUIREMENTS) if (fileMeets(r.when, tariffLines([{ hs: code }]), { mode: "sea", origin, from: origin, originGroup: "other" }) === true) hit.add(r.id);
     expect(REQUIREMENTS.filter((r) => !hit.has(r.id)).map((r) => r.id)).toEqual([]);
   });
   (SHARE === 1 ? it : it.skip)("goods Kuwait prohibits open no file, with the reason", () => {

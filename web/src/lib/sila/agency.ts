@@ -139,6 +139,7 @@ const HELD: Partial<Record<Outcome, Bi>> = {
   quarantine: b("The animals stay in the veterinary quarantine for the incubation period, for the tests.", "وتبقى الحيوانات في المحجر البيطري طوال فترة الحضانة لإجراء الفحوص."),
   treat: b("The goods stay held until they are treated, within a week of the written notice.", "وتبقى البضاعة محتجزة حتى معالجتها خلال أسبوع من الإخطار الكتابي."),
   retest: b("The goods stay held until the results.", "وتبقى البضاعة محتجزة حتى صدور النتائج."),
+  relabel: b("The goods stay held until the label is corrected, with the owner's undertaking not to repeat the error.", "وتبقى البضاعة محتجزة حتى تصحيح بطاقة البيانات، مع تعهد صاحب الشأن بعدم تكرار الخطأ."),
 };
 
 /** A body's decision on the goods as the file holds it, and who put it there. */
@@ -329,8 +330,13 @@ export const takesMeasures = (o?: Pick<Org, "id" | "agencies">) => !!regimeOf(o)
 /** The outcomes an agency decides in its own system (PAFN Art. 40–42, 47, 50; KUCAS), recorded on the file. */
 export const outcomesOf = (o?: Pick<Org, "id" | "agencies">) => Object.keys(regimeOf(o)?.outcomes ?? {}) as Outcome[];
 const OUTCOME_WORDS: Record<Outcome, Bi> = { released: b("Released", "أُفرج عنها"), temporary: b("Released under undertaking", "إفراج مؤقت بتعهد"), retest: b("Further testing", "اختبارات إضافية"), reexport: b("Refused: re-export", "مرفوضة: إعادة التصدير"), destroy: b("Refused: destruction", "مرفوضة: الإتلاف"), refused: b("Refused", "مرفوضة"),
-  quarantine: b("Held in quarantine", "محجوزة في المحجر"), treat: b("Treatment", "المعالجة"), circulation: b("Permitted to circulate", "صُرّح بتداولها") };
+  quarantine: b("Held in quarantine", "محجوزة في المحجر"), treat: b("Treatment", "المعالجة"), circulation: b("Permitted to circulate", "صُرّح بتداولها"), relabel: b("Label corrected", "تصحيح بطاقة البيانات") };
 export const outcomeName = (o: Pick<Org, "id" | "agencies"> | undefined, k: Outcome): Bi => regimeOf(o)?.outcomes[k]?.name ?? OUTCOME_WORDS[k];
+/** The article an outcome rests on in the body's own rules ("PAFN Resolution 6/2023, Art. 47"), where its desk names one. */
+export const outcomeLaw = (o: Pick<Org, "id" | "agencies"> | undefined, k: Outcome): Bi | undefined => {
+  const c = regimeOf(o)?.outcomes[k]?.cite;
+  return c?.length ? citeText(c) : undefined;
+};
 /** What follows an outcome's colon in its name ("…: re-export within 30 days"), said beside the badge that names the
  * outcome; none where its name has no colon. Taken from the name as written, before any screen sets its parts apart. */
 export const outcomeDetail = (o: Pick<Org, "id" | "agencies"> | undefined, k: Outcome): Bi | undefined => {

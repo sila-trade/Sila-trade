@@ -3,6 +3,7 @@ import { useState } from "react";
 import { kwDay } from "@/lib/format";
 import { clock } from "@/lib/sila/env";
 import { DUTY_BASIS, RETURNED } from "@/lib/sila/exemptions";
+import { citeText } from "@/lib/sila/law";
 import type { Me } from "@/lib/sila/me";
 import { exemptionFrom, exemptLines } from "@/lib/sila/policy";
 import { recordDutyExempt } from "@/lib/sila/store";
@@ -56,7 +57,7 @@ export function RecordIndustry({ s, me, open, onClose, basis: fixed }: { s: Ship
           ? <p className="text-[13px] text-muted">{say(certCoversWords(cert, lines.length, s.lines.length))}</p>
           : x && <p className="text-[13px] text-muted">{L(x.hint)} {returned
             ? say(A_INDUSTRY_UI.customsDecidesItOnThe)
-            : say(bodyDecidesWords(x.body))} <span className="text-faint">{L(x.law)}</span></p>}
+            : say(bodyDecidesWords(x.body))} <span className="text-faint">{L(citeText(x.law))}</span></p>}
         {k && <div className="grid gap-3 sm:grid-cols-2">
           <div><label className={label} htmlFor="ie-ref">{L(x!.ref)}</label><input id="ie-ref" value={ref} maxLength={80} onChange={(e) => setRef(e.target.value)} className={cx(field, "ltr")} /></div>
           <div><label className={label} htmlFor="ie-on">{returned ? say(A_INDUSTRY_UI.exportedOn) : say(A_INDUSTRY_UI.issuedOn)}</label><DateField id="ie-on" value={on} min={from} max={today} onChange={(v) => setOn(v)} className={cx(field, "ltr")} /></div>

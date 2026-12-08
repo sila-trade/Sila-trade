@@ -92,6 +92,27 @@ def sections(lines, heading):
     return out
 
 
+def split_misprints(provs, rules):
+    """An article the publisher prints under the wrong number, folded into the one before it: split out under its own
+    number, its marker as printed and a note (the GCC Customs Law's Art. 121, printed as a second "Article 120": audit
+    LKW-001). Each rule: {"in": the id it sits in, "marker": the line that opens it, "id": its number, "chapter": the
+    heading before it, "note": what the publisher printed}."""
+    out = []
+    for p in provs:
+        rule = next((r for r in rules if r["in"] == p["id"]), None)
+        lines = p["text"].split("\n")
+        at = next((i for i, l in enumerate(lines) if rule and l.strip() == rule["marker"]), None)
+        if at is None:
+            out.append(p)
+            continue
+        head = lines[:at]
+        if head and rule.get("chapter") and head[-1].strip() == rule["chapter"]:
+            head = head[:-1]
+        out.append({**p, "text": "\n".join(head)})
+        out.append({"id": rule["id"], "marker": rule["marker"], "chapter": rule.get("chapter") or p.get("chapter"), "text": "\n".join(lines[at + 1:]), "note": rule["note"]})
+    return out
+
+
 def build(src, cache):
     raw = fetch(src["url"], cache)
     kind = src["kind"]
@@ -105,6 +126,12 @@ def build(src, cache):
         lines = pdf_lines(raw, src.get("pages"))
     else:
         raise ValueError(kind)
+    # the text ends where the instrument does: the GCC Customs Law's PDF prints the Explanatory Notes after its Rules
+    # of Implementation, which aren't articles of either (audit LKW-003)
+    if src.get("stop"):
+        stop = [i for i, l in enumerate(lines) if l.strip() == src["stop"]]
+        if stop:
+            lines = lines[:stop[-1]]
     if kind == "pdf-list":
         provs = numbered_items(lines)
     elif kind == "pdf-sections":
@@ -114,8 +141,9 @@ def build(src, cache):
     lang = src.get("lang", "ar")
     clean = lambda x: re.sub(r"[ \t\u00a0]+", " ", x).strip()  # noqa: E731
     # an article the publisher prints as its number alone (repealed, or not published) is kept, marked blank
+    provs = split_misprints(provs, src.get("misprints", []))
     body = [{"id": p["id"], "marker": clean(p["marker"]), **({"chapter": clean(p["chapter"])} if p.get("chapter") else {}), "text": {lang: "\n".join(clean(x) for x in p["text"].split("\n"))},
-             **({} if p["text"].strip() else {"blank": True})} for p in provs]
+             **({} if p["text"].strip() else {"blank": True}), **({"note": p["note"]} if p.get("note") else {})} for p in provs]
     return {
         "id": src["id"],
         "source": {"url": src["url"], "lang": lang, "official": src.get("official", False), "sha256": hashlib.sha256(raw).hexdigest(),

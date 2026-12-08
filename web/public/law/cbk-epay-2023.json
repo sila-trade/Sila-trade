@@ -5,7 +5,7 @@
 "lang": "en",
 "official": true,
 "sha256": "6efcad3d8a59526b2030b94daca878c75d61e858cd19f25431f037093aedd7a8",
-"read": "2026-10-12",
+"read": "2026-12-08",
 "note": "Central Bank of Kuwait, official English translation"
 },
 "provisions": [
@@ -74,15 +74,23 @@
 "marker": "Article (5)",
 "chapter": "CHAPTER TWO",
 "text": {
-"en": "E-money Service Providers (EMSP)\nE-money Service Providers are classified as follows:\nA. Small E-money Service Provider:\n- Legal form: a shareholding or a limited liability company.\n- Minimum capital: KWD 100,000 in paid-up equity as an on-going capital\nrequirement.\n- Services: Performs one or more E-Payment Activities that are mentioned in\nArticle (7), except for Buy Now Pay Later Service (BNPL).\n- Limits & Activity Ceilings:\n The total E-money stored for a single customer in all E-money accounts\nheld by that customer must not exceed KWD 1,500 at any time.\n The total E-Payment transactions processed through the E-money account\nof a single customer must not exceed KWD 1,500 per month.\n The average daily balances - during the past 12 months - of the value of E-\nmoney stored within the small E-money service provider must not exceed\nKWD 800,000.\n The total value of E-money stored with the small E-money service provider\nmust not exceed KWD 1,000,000 at any time.\n The average value of monthly E-Payment transactions must not exceed\nKWD 8,000,000.\nB. Large E-money Service Provider:\n- Legal form: a shareholding company.\n- Minimum capital: KWD 1,000,000 in paid-up equity as an on-going capital\nrequirement.\n- Services: Performs one or more E-Payment Activities that are mentioned in"
+"en": "E-money Service Providers (EMSP)\nE-money Service Providers are classified as follows:\nA. Small E-money Service Provider:\n- Legal form: a shareholding or a limited liability company.\n- Minimum capital: KWD 100,000 in paid-up equity as an on-going capital\nrequirement.\n- Services: Performs one or more E-Payment Activities that are mentioned in\nArticle (7), except for Buy Now Pay Later Service (BNPL).\n- Limits & Activity Ceilings:\n The total E-money stored for a single customer in all E-money accounts\nheld by that customer must not exceed KWD 1,500 at any time.\n The total E-Payment transactions processed through the E-money account\nof a single customer must not exceed KWD 1,500 per month.\n The average daily balances - during the past 12 months - of the value of E-\nmoney stored within the small E-money service provider must not exceed\nKWD 800,000.\n The total value of E-money stored with the small E-money service provider\nmust not exceed KWD 1,000,000 at any time.\n The average value of monthly E-Payment transactions must not exceed\nKWD 8,000,000.\nB. Large E-money Service Provider:\n- Legal form: a shareholding company.\n- Minimum capital: KWD 1,000,000 in paid-up equity as an on-going capital\nrequirement.\n- Services: Performs one or more E-Payment Activities that are mentioned in\nArticle (7).\n- Limits & Activity Ceilings:\n The total E-money stored for a single customer in all E-money accounts\nheld by that customer must not exceed KWD 5,000 at any time.\n The total E-Payment transactions processed through E-money account of a\nsingle customer must not exceed KWD 5,000 per month.\nInstructions for Regulating the Electronic Payment of Funds May 2023\nCentral Bank of Kuwait - Highly Confidential\nﺑﻧك اﻟﻛوﯾت اﻟﻣرﻛزي- ﺳري ﻟﻠﻐﺎﯾﺔ"
+}
+},
+{
+"id": "6",
+"marker": "Article (6)",
+"chapter": "CHAPTER TWO",
+"text": {
+"en": "E-Payment Service Operators (EPSO)\nThe E-Payment Service Operators must meet the following conditions:\n- Legal form: a shareholding company.\n- Minimum capital: KWD 2,000,000 in paid-up equity as an on-going capital\nrequirement.\n- Services: Performs the operation and management of Retail Payment System in\nthe state of Kuwait, and may perform one or more E-Payment Activities that are\nmentioned in Article (7), except for:\n Issuing or storing or transferring E-money.\n Buy Now Pay Later Service (BNPL)"
 }
 },
 {
 "id": "7",
-"marker": "Article (7).",
+"marker": "Article (7)",
 "chapter": "CHAPTER TWO",
 "text": {
-"en": "- Limits & Activity Ceilings:\n The total E-money stored for a single customer in all E-money accounts\nheld by that customer must not exceed KWD 5,000 at any time.\n The total E-Payment transactions processed through E-money account of a\nsingle customer must not exceed KWD 5,000 per month.\nInstructions for Regulating the Electronic Payment of Funds May 2023\nCentral Bank of Kuwait - Highly Confidential\nﺑﻧك اﻟﻛوﯾت اﻟﻣرﻛزي- ﺳري ﻟﻠﻐﺎﯾﺔ\nArticle (6)\nE-Payment Service Operators (EPSO)\nThe E-Payment Service Operators must meet the following conditions:\n- Legal form: a shareholding company.\n- Minimum capital: KWD 2,000,000 in paid-up equity as an on-going capital\nrequirement.\n- Services: Performs the operation and management of Retail Payment System in\nthe state of Kuwait, and may perform one or more E-Payment Activities that are\nmentioned in Article (7), except for:\n Issuing or storing or transferring E-money.\n Buy Now Pay Later Service (BNPL)\nArticle (7)\nActivity Services\nThe following are considered in-scope Activity Services:\n- Payment acquisition, i.e. receiving, accepting and processing transactions of\npayment by the Activity service provider to the payee based on a contract\nbetween both parties.\n- Direct debit, i.e. debiting the payer’s account based on its approval in favor of\nthe payee to process a payment transaction through the payer’s service provider\nor that of the payee.\n- Issuing or providing E-Payment instruments.\n- Issuing, storing or transferring E-money.\n- Providing Buy Now Pay Later service (BNPL).\n- Limited purpose E-money as per the instructions set forth hereunder.\n- Any other activity CBK considers it within the scope, and for which a decision\nis issued by the CBK Governor."
+"en": "Activity Services\nThe following are considered in-scope Activity Services:\n- Payment acquisition, i.e. receiving, accepting and processing transactions of\npayment by the Activity service provider to the payee based on a contract\nbetween both parties.\n- Direct debit, i.e. debiting the payer’s account based on its approval in favor of\nthe payee to process a payment transaction through the payer’s service provider\nor that of the payee.\n- Issuing or providing E-Payment instruments.\n- Issuing, storing or transferring E-money.\n- Providing Buy Now Pay Later service (BNPL).\n- Limited purpose E-money as per the instructions set forth hereunder.\n- Any other activity CBK considers it within the scope, and for which a decision\nis issued by the CBK Governor."
 }
 },
 {

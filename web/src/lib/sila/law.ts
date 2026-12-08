@@ -253,6 +253,29 @@ export const INSTRUMENTS: Instrument[] = [
     "https://www.customs.gov.kw/Content/Files/CustomsAnnouncement/9141654700_pdfFile.pdf", { issued: "2025-01-06", ...KGAC_PDF }),
   inst("kgac-instr-69-2022", "kgac", "instruction", b("Customs Instruction 69 of 2022: no company or establishment not licensed to buy and sell chemicals may import them, save those the Public Authority for Industry licenses to", "التعليمات الجمركية رقم 69 لسنة 2022: حظر استيراد المواد الكيماوية على جميع الشركات والمؤسسات غير المرخص لها بمزاولة نشاط بيع وشراء المواد الكيماوية، ويستثنى من ذلك المرخص لها من الهيئة العامة للصناعة"), b("Customs Instruction 69/2022", "التعليمات الجمركية 69/2022"),
     "https://www.customs.gov.kw/Content/Files/CustomsAnnouncement/7444564300_pdfFile.pdf", { issued: "2022-08-11", ...KGAC_PDF, note: b("Carries the Ministry of Commerce and Industry's decision 47/36/2022 amending Article 1 of Ministerial Decision 34/2005", "تتضمن قرار وزارة التجارة والصناعة رقم 47/36/2022 بتعديل المادة الأولى من القرار الوزاري رقم 34/2005") }),
+  // (the agencies' governing instruments in customs' own list: audit AGT-010)
+  // (Kuwait's instruments under the GCC Customs Law that every customs instruction recites, and the guide to the
+  // director general's powers: audit LKW-003. The first two read from the instructions' preambles, to confirm)
+  inst("kw-decree-200-2003", "kgac", "amiri-decree", b("Decree 200 of 2003 issuing the Executive Regulation of Law 10 of 2003 (the GCC Common Customs Law)", "المرسوم رقم 200 لسنة 2003 بإصدار اللائحة التنفيذية للقانون رقم 10 لسنة 2003"), b("Decree 200/2003", "المرسوم 200/2003"),
+    "https://www.customs.gov.kw/Content/Files/CustomsAnnouncement/325294000_pdfFile.pdf", { status: "unverified", ...KGAC_PDF, via: b("Recited in the preamble of customs' instructions (Instructions 50/2024 and 6/2025 among them); text not yet in the corpus", "مذكور في ديباجة التعليمات الجمركية (منها 50/2024 و6/2025)؛ النص لم يُضَف إلى السجل بعد") }),
+  inst("kw-mof-30-2003", "kgac", "ministerial-resolution", b("Minister of Finance Decision 30 of 2003 on customs data and systems", "قرار وزير المالية رقم 30 لسنة 2003 في شأن البيانات والأنظمة الجمركية"), b("MOF Decision 30/2003", "قرار وزير المالية 30/2003"),
+    "https://www.customs.gov.kw/Content/Files/CustomsAnnouncement/325294000_pdfFile.pdf", { status: "unverified", ...KGAC_PDF, via: b("Recited in the preamble of customs' instructions (Instructions 50/2024 and 6/2025 among them); text not yet in the corpus", "مذكور في ديباجة التعليمات الجمركية (منها 50/2024 و6/2025)؛ النص لم يُضَف إلى السجل بعد") }),
+  inst("kgac-circ-29-2024", "kgac", "instruction", b("Customs Circular 29 of 2024 applying the guide of unified conditions and controls for the Director General's powers under the Common Customs Law and its Rules of Implementation", "التعميم الجمركي رقم 29 لسنة 2024 بشأن العمل بدليل الشروط والضوابط الموحدة لصلاحيات المدير العام في نظام (قانون) الجمارك الموحد ولائحته التنفيذية"), b("Customs Circular 29/2024", "التعميم الجمركي 29/2024"),
+    "https://www.customs.gov.kw/Content/Files/CustomsAnnouncement/324_pdfFile.pdf", { issued: "2024-09-02", ...KGAC_PDF }),
+  inst("kw-law-116-2013", "kdipa", "law", b("Law 116 of 2013 on the Promotion of Direct Investment in the State of Kuwait", "القانون رقم 116 لسنة 2013 في شأن تشجيع الاستثمار المباشر في دولة الكويت"), b("Direct Investment Law 116/2013", "قانون تشجيع الاستثمار المباشر 116/2013"),
+    "https://kdipa.gov.kw", { text: "reference", via: b("KDIPA's site; text not yet in the corpus", "موقع هيئة تشجيع الاستثمار المباشر؛ النص لم يُضَف إلى السجل بعد") }),
+  inst("kdipa-388-2024", "kdipa", "decision", b("KDIPA Decision 388 of 2024", "قرار هيئة تشجيع الاستثمار المباشر رقم 388 لسنة 2024"), b("KDIPA Decision 388/2024", "قرار الهيئة 388/2024"),
+    "https://kdipa.gov.kw", { status: "unverified", text: "reference", via: b("Cited for the investment exemption before its text was read; to confirm", "مستشهد به لإعفاء الاستثمار قبل قراءة نصه؛ للتأكيد") }),
+  inst("kgac-instr-41-2022", "kgac", "instruction", b("Customs Instruction 41 of 2022 setting the list of goods and substances the Environment Public Authority releases", "التعليمات الجمركية رقم 41 لسنة 2022 بشأن تحديد قائمة السلع والمواد الخاضعة لإفراج الهيئة العامة للبيئة"), b("Customs Instruction 41/2022", "التعليمات الجمركية 41/2022"),
+    "https://www.customs.gov.kw/Content/Files/CustomsAnnouncement/5525593800_pdfFile.pdf", { issued: "2022-06-16", ...KGAC_PDF }),
+  inst("kgac-instr-23-2024", "kgac", "instruction", b("Customs Instruction 23 of 2024 updating the procedures for the lists of chemicals under the Environment Public Authority's control at import and export", "التعليمات الجمركية رقم 23 لسنة 2024 بشأن تحديث إجراءات قوائم المواد الكيميائية التي تخضع لرقابة الهيئة العامة للبيئة عند الاستيراد والتصدير"), b("Customs Instruction 23/2024", "التعليمات الجمركية 23/2024"),
+    "https://www.customs.gov.kw/Content/Files/CustomsAnnouncement/8595776700_pdfFile.pdf", { issued: "2024-04-24", ...KGAC_PDF }),
+  inst("kgac-circ-66-2020", "kgac", "instruction", b("Customs Circular 66 of 2020 updating the lists of goods and products restricted to release by PAI's Standards and Metrology Department", "التعميم الجمركي رقم 66 لسنة 2020 بشأن تحديث قوائم السلع والمنتجات المقيدة بإفراج إدارة المواصفات والمقاييس بالهيئة العامة للصناعة"), b("Customs Circular 66/2020", "التعميم الجمركي 66/2020"),
+    "https://www.customs.gov.kw/Content/Files/CustomsAnnouncement/5985311000_pdfFile.pdf", { issued: "2020-05-20", ...KGAC_PDF }),
+  inst("kgac-circ-8-2020", "kgac", "instruction", b("Customs Circular 8 of 2020 applying the Standardization Law (Law 128 of 1977) of the Ministry of Commerce and Industry", "التعميم الجمركي رقم 8 لسنة 2020 بشأن تفعيل قانون التوحيد القياسي رقم 128 لسنة 1977 الصادر عن وزارة التجارة والصناعة"), b("Customs Circular 8/2020", "التعميم الجمركي 8/2020"),
+    "https://www.customs.gov.kw/Content/Files/CustomsAnnouncement/3505469700_pdfFile.pdf", { issued: "2020-02-02", ...KGAC_PDF }),
+  inst("kw-law-128-1977", "pai-ksm", "law", b("Law 128 of 1977 on standardization", "القانون رقم 128 لسنة 1977 في شأن التوحيد القياسي"), b("Standardization Law 128/1977", "قانون التوحيد القياسي 128/1977"),
+    "https://www.customs.gov.kw/Content/Files/CustomsAnnouncement/3505469700_pdfFile.pdf", { text: "reference", via: b("Named in Customs Circular 8/2020, which applies it at the border; text not yet in the corpus", "مذكور في التعميم الجمركي 8/2020 الذي يطبقه في المنافذ؛ النص لم يُضَف إلى السجل بعد") }),
   inst("kgac-instr-101-2022", "kgac", "instruction", b("Customs Instruction 101 of 2022 postponing the 100% customs duty on nicotine cartridges and liquids until further notice", "التعليمات الجمركية رقم 101 لسنة 2022 بشأن تأجيل تطبيق خضوع الخراطيش وعبوات السوائل أو الجل المحتوية على نيكوتين للضريبة الجمركية بنسبة 100% حتى إشعار آخر"), b("Customs Instruction 101/2022", "التعليمات الجمركية 101/2022"),
     "https://www.customs.gov.kw/Content/Files/CustomsAnnouncement/7899595900_pdfFile.pdf", { issued: "2022-12-15", ...KGAC_PDF, amends: ["kgac-instr-3-2022", "kgac-instr-72-2022"] }),
   inst("kgac-instr-41-2024", "kgac", "instruction", b("Customs Instruction 41 of 2024 extending the duty on rebar and steel coils at 10% for one year", "التعليمات الجمركية رقم 41 لسنة 2024 بشأن تمديد رفع الرسوم الجمركية على واردات حديد التسليح ولفائف الحديد من 5% إلى 10%"), b("Customs Instruction 41/2024", "التعليمات الجمركية 41/2024"),
@@ -406,6 +429,13 @@ export const INSTRUMENTS: Instrument[] = [
     { status: "superseded", note: b("Replaced by Resolution 340/2025 wherever they conflict (its Art. 19).", "حل محله القرار 340/2025 فيما يتعارض معه (المادة 19 منه).") }),
   inst("moh-340-2025", "moh-drugs", "ministerial-resolution", b("MOH Resolution 340 of 2025 regulating the release and circulation of imported products under the control of the Drug and Medical Products Registration and Control Administration", "قرار وزارة الصحة رقم 340 لسنة 2025 بشأن تنظيم إجراءات الإفراج والتداول للمنتجات المستوردة الخاضعة لرقابة إدارة تسجيل ورقابة الأدوية والمنتجات الطبية"), b("MOH Resolution 340/2025", "قرار وزارة الصحة 340/2025"),
     "https://mesferlaw.com", { note: b("Issued in December 2025 with the Ministry's resolutions on registering medicines (341–343) and cosmetics (344); in force from its issue.", "صدر في ديسمبر 2025 مع قرارات الوزارة في تسجيل الأدوية (341–343) ومستحضرات التجميل (344)، ويعمل به من تاريخ صدوره.") }),
+  // (audit AGT-008: the law whose schedules the controlled-substances requirement names; AGT-010: the law MOH 340/2025
+  // rests on, named in the decree-law's preamble)
+  inst("kw-dl-159-2025", "moh-drugs", "decree-law", b("Decree-Law 159 of 2025 on combating narcotic drugs and psychotropic substances and regulating their use and trade", "المرسوم بالقانون رقم 159 لسنة 2025 في شأن مكافحة المخدرات والمؤثرات العقلية وتنظيم استعمالها والاتجار فيها"), b("Narcotics Law 159/2025", "قانون مكافحة المخدرات 159/2025"),
+    "https://www.lexismiddleeast.com/gazette/Kuwait/2025_1767/en", { issued: "2025-11-24", text: "reference", via: b("Kuwait Al-Youm, issue 1767 of 30 November 2025; text not yet in the corpus", "الكويت اليوم، العدد 1767 بتاريخ 30 نوفمبر 2025؛ النص لم يُضَف إلى السجل بعد"),
+      note: b("In force from 15 December 2025, two weeks after its publication (Art. 84), repealing Law 74/1983 and Decree-Law 48/1987 (Art. 83). Its schedules list the narcotics, psychotropics and precursors; only a licence from the Minister of Health lets them be imported.", "يُعمل به من 15 ديسمبر 2025 بعد أسبوعين من نشره (المادة 84)، ويلغي القانون 74/1983 والمرسوم بالقانون 48/1987 (المادة 83). تحدد جداوله المخدرات والمؤثرات العقلية والسلائف، ولا يجوز استيرادها إلا بترخيص من وزير الصحة.") }),
+  inst("kw-law-28-1996", "moh-drugs", "law", b("Law 28 of 1996 regulating the pharmacy profession and the trade in medicines, as amended by Law 30/2016", "القانون رقم 28 لسنة 1996 في شأن تنظيم مهنة الصيدلة وتداول الأدوية، والمعدل بالقانون رقم 30 لسنة 2016"), b("Pharmacy Law 28/1996", "قانون الصيدلة 28/1996"),
+    "https://www.lexismiddleeast.com/gazette/Kuwait/2025_1767/en", { text: "reference", via: b("Named in the preamble of Decree-Law 159/2025; text not yet in the corpus", "مذكور في ديباجة المرسوم بالقانون 159/2025؛ النص لم يُضَف إلى السجل بعد") }),
   inst("moh-344-2025", "moh-drugs", "ministerial-resolution", b("MOH Resolution 344 of 2025 regulating the registration of cosmetic materials and products", "قرار وزارة الصحة رقم 344 لسنة 2025 بشأن تنظيم تسجيل مواد ومستحضرات التجميل"), b("MOH Resolution 344/2025", "قرار وزارة الصحة 344/2025"),
     "https://mesferlaw.com", { text: "reference" }),
   inst("kw-law-15-1995", "moh", "law", b("Law 15 of 1995 on Combating Smoking", "القانون رقم 15 لسنة 1995 في شأن مكافحة التدخين"), b("Anti-Smoking Law 15/1995", "قانون مكافحة التدخين 15/1995"), "https://naserlawyer.com"),
@@ -431,6 +461,11 @@ export const INSTRUMENTS: Instrument[] = [
   inst("rotterdam-1998", "un", "convention", b("Rotterdam Convention on the Prior Informed Consent Procedure for Certain Hazardous Chemicals and Pesticides in International Trade (1998)", "اتفاقية روتردام بشأن إجراء الموافقة المسبقة عن علم على مواد كيميائية ومبيدات آفات معينة خطرة متداولة في التجارة الدولية (1998)"), b("Rotterdam Convention", "اتفاقية روتردام"),
     "https://www.pic.int", { issued: "1998-09-10", text: "reference", via: b("The Environment Public Authority's list of the agreements Kuwait is party to; text not yet in the corpus", "قائمة الهيئة العامة للبيئة بالاتفاقيات التي انضمت إليها الكويت؛ النص لم يُضَف إلى السجل بعد"),
       note: b("In force for Kuwait by Law 12 of 2006.", "نافذة في الكويت بالقانون رقم 12 لسنة 2006.") }),
+  // (Kuwait's own laws approving the conventions: audit AGT-008)
+  inst("kw-law-11-2006", "epa", "law", b("Law 11 of 2006 approving the Stockholm Convention on Persistent Organic Pollutants", "القانون رقم 11 لسنة 2006 بالموافقة على اتفاقية استكهولم بشأن الملوثات العضوية الثابتة"), b("Law 11/2006", "القانون 11/2006"),
+    "https://epa.gov.kw/en-US/Agreements", { issued: "2006-03-27", text: "reference", via: b("The Environment Public Authority's list of the agreements Kuwait is party to; text not yet in the corpus", "قائمة الهيئة العامة للبيئة بالاتفاقيات التي انضمت إليها الكويت؛ النص لم يُضَف إلى السجل بعد") }),
+  inst("kw-law-12-2006", "epa", "law", b("Law 12 of 2006 approving the Rotterdam Convention on the Prior Informed Consent Procedure for Certain Hazardous Chemicals and Pesticides in International Trade", "القانون رقم 12 لسنة 2006 بالموافقة على اتفاقية روتردام بشأن تطبيق إجراء الموافقة المسبقة عن علم على مواد كيميائية ومبيدات آفات معينة خطرة متداولة في التجارة الدولية"), b("Law 12/2006", "القانون 12/2006"),
+    "https://epa.gov.kw/en-US/Agreements", { issued: "2006-03-27", text: "reference", via: b("The Environment Public Authority's list of the agreements Kuwait is party to; text not yet in the corpus", "قائمة الهيئة العامة للبيئة بالاتفاقيات التي انضمت إليها الكويت؛ النص لم يُضَف إلى السجل بعد") }),
   inst("unsc-1718-2006", "un", "decision", b("UN Security Council Resolution 1718 (2006) on the Democratic People's Republic of Korea", "قرار مجلس الأمن التابع للأمم المتحدة 1718 (2006) بشأن جمهورية كوريا الشعبية الديمقراطية"), b("UN Security Council Resolution 1718 (2006)", "قرار مجلس الأمن 1718 (2006)"),
     "https://digitallibrary.un.org/record/582148",
     { issued: "2006-10-14", text: "reference", note: b("Para 8(b): every Member State prohibits the procurement of arms and related materiel from the DPRK.", "الفقرة 8(ب): تحظر جميع الدول الأعضاء شراء الأسلحة والأعتدة ذات الصلة من جمهورية كوريا الشعبية الديمقراطية.") }),
@@ -526,7 +561,8 @@ export function articleName(art: string, law?: string): Bi {
   if (!m) return b(art, art);
   const n = `${m[2]}${m[3] ? " bis" : ""}`, na = `${m[2]}${m[3] ? " مكرراً" : ""}`;
   if (m[1] === "D") return b(`Art. ${n} of the issuing text`, `المادة ${na} من أداة الإصدار`);
-  if (m[1] === "R") return b(`Art. ${n} of the Executive Regulation`, `المادة ${na} من اللائحة التنفيذية`);
+  // (the GCC's own laws call theirs the Rules of Implementation)
+  if (m[1] === "R") return b(`Art. ${n} of the ${law && INSTRUMENT[law]?.kind === "gcc-law" ? "Rules of Implementation" : "Executive Regulation"}`, `المادة ${na} من اللائحة التنفيذية`);
   return b(`Art. ${n}`, `المادة ${na}`);
 }
 
@@ -556,8 +592,9 @@ export type LawText = {
   id: string;
   source: { url: string; lang: "ar" | "en"; official: boolean; sha256: string; read: string; note?: string };
   heading?: Bi;
-  /** `blank`: the publisher prints the article's number with no text (repealed, or not published) */
-  provisions: { id: string; marker: string; chapter?: string; text: Partial<Bi>; blank?: true }[];
+  /** `blank`: the publisher prints the article's number with no text (repealed, or not published); `note`: what the
+   * publisher printed wrongly of it (an article under another's number: audit LKW-001) */
+  provisions: { id: string; marker: string; chapter?: string; text: Partial<Bi>; blank?: true; note?: Bi }[];
 };
 
 /** A government party on Sila named as its body is ("Public Authority for Food and Nutrition (PAFN)"), any other by its own name. */
