@@ -43,12 +43,14 @@ The verify page is removed (UI-05): CR10-003, CR10-010, WRD-010, WRD-011. RELEAS
       tests' fixtures, left for a reseed of the demo.
    2. SCN-009: a second registration of a known commercial registration is flagged to Sila's reviewer as a high issue
       ("Not on Sila already"), the backstop the review was built as; not refused.
-   Left in step 3:
-   1. SCN-006: the suspended supplier's lead needs a "Cancel the file" action of its own (the lead has none), so it can
-      stop offering "Name another supplier" where the supplier's documents are in.
-   2. SCN-003 (a way out for arrived goods that can't be cleared), SCN-007 (a second supplier under advance payment),
-      RUN-004 (adding a library document under its name), ACT-006 (the walks and signing tests move from endorseEbl to
-      transferEbl, then endorseEbl and recordIndustry leave the API).
+   SCN-006 done (its lead offers closing the file, not another supplier); SCN-003's first part done (a held file's lead
+   offers closing only where it can be closed). Left in step 3, each a function of its own:
+   1. SCN-003's way out: re-export, destruction under supervision or abandonment to customs of arrived goods that can't
+      be cleared, recorded with the deciding body's reference before any filing.
+   2. SCN-007: a second supplier under advance payment gets its own order, proforma and payment.
+   3. RUN-004: any document of the library added to the file under its name.
+   4. ACT-006: the walks and signing tests move from endorseEbl to transferEbl, then endorseEbl and recordIndustry
+      leave the API.
 4. **Documents and reading (M).** DOC-007 to DOC-012, DOC-014, DOC-016, CR4-004, CR2-004, CR11-012.
 5. **Screens and words (M).** Text outside the catalogue: CR3-002 with CR10-012 (from the roadmap's R5, never done).
    Failures said and pages that wait: CR3-009, CR3-013 to CR3-019, CR1-006, CR7-007, CR7-009 to CR7-011, CR10-009,

@@ -73,6 +73,7 @@ export function actPlan(s: Shipment, me: Me, now: number, words: Words): Plan {
   // (a document its company declined: another agent asked, the bill uploaded itself, another forwarder named)
   if (w.fix === "agent" && w.row) return { ...base, primary: { kind: "sheet", key: w.row, label: label(msg("lead.planOf.627")) } };
   if (w.fix === "carrier" && w.row) { const other = message(s.importer); return { ...base, primary: { kind: "submit", key: w.row, label: label(msg("lead.planOf.632")) }, ...(other ? { secondary: other } : {}) }; }
+  if (w.fix === "close") { const other = message(s.exporter); return { ...base, primary: { kind: "close", label: label(msg("plan.file.close", { form: { key: "do" }, org: { org: s.importer } })) }, ...(other ? { secondary: other } : {}) }; }
   if (w.fix === "forwarder") return { ...base, primary: { kind: "details", label: label(msg("lead.planOf.634")), only: "forwarder" } };
   if (w.fix) {
     const fixLabel = w.fix === "supplier" ? msg("lead.planOf.55") : w.fix === "broker" ? msg("lead.planOf.63") : w.fix === "details" ? msg("lead.planOf.47") : msg("lead.planOf.49");

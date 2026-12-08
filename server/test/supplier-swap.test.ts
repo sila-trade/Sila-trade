@@ -67,3 +67,16 @@ describe("a supplier declines, and the importer names another (R16)", () => {
     expect(told("gulf", /active on Sila again/)).toBe(true);
   });
 });
+
+describe("a suspended supplier whose documents are in (audit SCN-006)", () => {
+  it("the importer's page offers no other supplier, which Sila would refuse", async () => {
+    const { planFor } = await import("@core/plan");
+    const { viewFor } = await import("@core/view");
+    COMMANDS.suspendOrg(st, { org: "sila", person: "p-mariam" }, "jebel", "Licence under review");
+    const v = viewFor(st, "gulf"), s = v.shipments.find((x) => x.id === "SF-26-0418")!, o = v.orgs.gulf, p = Object.values(v.people).find((x) => x.org === "gulf")!;
+    const me = { ws: "trade", org: o, person: p, actor: { org: "gulf", person: p.id }, admin: true, licensed: true, st: v } as never;
+    const said = JSON.stringify(planFor(s, me, Date.parse(AT), { L: (b: { en: string }) => b.en, lang: "en", tx: (en: string) => en } as never));
+    expect(said).toMatch(/suspended on Sila/);
+    expect(said).not.toMatch(/Name another supplier/);
+  });
+});

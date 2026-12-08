@@ -753,6 +753,7 @@ export const MESSAGES = {
   "lead.planOf.55": { en: "Name another supplier", ar: "سمّوا مورّداً آخر" },
   "lead.planOf.58": { en: "Name another supplier for this file, or close it. The new supplier is asked for its documents.", ar: "سمّوا مورّداً آخر لهذا الملف أو أغلقوه، فتُطلب مستندات الملف من المورد الجديد." },
   "lead.planOf.61": { en: "Name another supplier for this file or cancel it, or wait until Sila reinstates the supplier.", ar: "سمّوا مورّداً آخر لهذا الملف أو ألغوه، أو انتظروا حتى تعيد صلة تفعيل المورد." },
+  "lead.planOf.64": { en: "Its documents are in, so it stays on the file: the file runs on with them, or you close it, or wait until Sila reinstates the supplier.", ar: "مستنداته في الملف، فيبقى فيه: يمضي الملف بها، أو تغلقونه، أو تنتظرون حتى تعيد صلة تفعيل المورد." },
   "lead.planOf.62": { en: "Give the file to another broker, or wait until Sila reinstates this one.", ar: "أسندوا الملف إلى مخلّص آخر، أو انتظروا حتى تعيد صلة تفعيل المخلّص." },
   "lead.planOf.63": { en: "Give it to another broker", ar: "أسندوه إلى مخلّص آخر" },
   "lead.planOf.71": { en: "Name the customs broker for shipment {file}", ar: "سمّوا المخلّص الجمركي للشحنة {file}", p: { file: "code" } },

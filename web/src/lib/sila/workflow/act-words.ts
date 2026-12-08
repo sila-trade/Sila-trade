@@ -30,7 +30,7 @@ import { kwDay, sentences } from "../../format";
 import { amendmentWaiting, shippedOn, shipped as transportIn } from "../engine";
 import { datesInOrder, departureCome } from "../arrival";
 import { isAsk, agentOf, agentIs, agentPartOf, agentRoleOf, issuerOf, UNNAMED_AGENT, AGENT_ISSUES, reusedHere, suppliersOf, deliveredAgainst, askedRecently, CHECK, dueOf, isActionable, rowSender, isDeclared, isDueSoon, isOpen, isOverdue, momentPassed, namedParties, openedSinceAsked, releaseOf, remindedToday, transportDoc, underHouseBill, partiesOf } from "../engine";
-import { atCustoms } from "../policy";
+import { atCustoms, canClose } from "../policy";
 import { CUSTOMS } from "../gov";
 
 /**
@@ -514,7 +514,7 @@ function honouredWords(st: St, s: Shipment, org: string): LeadWords | undefined 
 export type LeadWords = { tone: "do" | "fix" | "wait" | "done"; title: Msg; body?: Msg; also?: Msg[]; offline?: true; papers?: true; hold?: "ban" | "barred" | "bar"; held?: true;
   /** a condition the importer (or the broker) settles in the file's details: another supplier or broker, a goods line's code;
    * or a document its company declined, asked again: another agent, the line or forwarder named, or it uploaded itself */
-  fix?: "supplier" | "broker" | "details" | "codes" | "agent" | "carrier" | "forwarder"; row?: string;
+  fix?: "supplier" | "broker" | "details" | "codes" | "agent" | "carrier" | "forwarder" | "close"; row?: string;
   /** a condition on the file, not one of the party's acts: no act's button goes with it */
   cond?: true };
 
@@ -524,7 +524,9 @@ export type LeadWords = { tone: "do" | "fix" | "wait" | "done"; title: Msg; body
  * whatever else is open. The importer settles it (a document that misstates corrected by its supplier, else the file
  * closed); a ban only its body lifts. A condition on the file, not an act: no act of the declaration is approved past it.
  */
-function holdWords(s: Shipment, org: string): LeadWords | undefined {
+/** The company may close the file now (policy.ts canClose, which reads the company acting). */
+const mayClose = (st: St, s: Shipment, org: string) => canClose(st, s, { org, person: "" });
+function holdWords(st: St, s: Shipment, org: string): LeadWords | undefined {
   if ((org !== s.importer && org !== s.broker) || isDeclared(s)) return undefined;
   const importer = org === s.importer;
   const ban = s.checks.find((c) => c.key === CHECK.measures && c.state === "fail");
@@ -534,7 +536,8 @@ function holdWords(s: Shipment, org: string): LeadWords | undefined {
   const line = (x: Bi) => msg("notice.applyRules.2", { note: { text: x, clause: true } });
   const kind = ban ? "ban" as const : barred ? "barred" as const : "bar" as const;
   return { tone: ban || !importer ? "wait" : "fix", hold: kind, title: msg(ban ? "lead.planOf.38" : barred ? "lead.planOf.40" : "lead.planOf.44"),
-    body: line(bar.detail), also: [...(bar.bars ? [line(bar.bars)] : []), ...(ban && importer ? [msg("plan.mayClose")] : [])] };
+    // (closing offered only where the file can be closed: never once the goods are here; audit SCN-003)
+    body: line(bar.detail), also: [...(bar.bars ? [line(bar.bars)] : []), ...(ban && importer && mayClose(st, s, org) ? [msg("plan.mayClose")] : [])] };
 }
 
 /**
@@ -614,6 +617,10 @@ function fileCondition(st: St, s: Shipment, org: string): LeadWords | undefined 
   const barred = [s.exporter, s.broker].find((o) => !!o && !!st.orgs[o]?.suspended && o !== org);
   if (barred && !isDeclared(s) && org !== s.exporter) {
     const supplier = barred === s.exporter, why = line({ en: st.orgs[barred]!.suspended!.reason, ar: st.orgs[barred]!.suspended!.reason });
+    // (a supplier that sent its documents stays on the file, correctDetails "supplier_sent": the lead offers closing the
+    // file, not another supplier; audit SCN-006)
+    if (importer && supplier && s.checklist.some((i) => i.owner === barred && docIn(i)))
+      return { tone: "fix", fix: "close", title: msg("plan.suspended", { org: { org: barred } }), body: why, also: [msg("lead.planOf.64")] };
     if (importer) return { tone: "fix", fix: supplier ? "supplier" : "broker", title: msg("plan.suspended", { org: { org: barred } }), body: why, also: [msg(supplier ? "lead.planOf.61" : "lead.planOf.62")] };
     if (supplier && org === s.broker) return { tone: "wait", title: msg("plan.suspended", { org: { org: barred } }), body: why, also: [msg("plan.decides", { org: { org: s.importer } })] };
   }
@@ -958,7 +965,7 @@ function leadWordsOf(st: St, s: Shipment, now: number, org: string, l: ReturnTyp
   if (account) return account;
   // (the file being closed through its credit's cancellation: that is where it stands, whatever held it before)
   const closing = !!creditCancelOf(s) && !cancelOutcome(s);
-  const hold = (closing ? undefined : holdWords(s, org)) ?? fileWords(st, s, org);
+  const hold = (closing ? undefined : holdWords(st, s, org)) ?? fileWords(st, s, org);
   if (hold) return hold;
   { const g = guaranteeWords(st, s, org, l, now); if (g) return g; }
   // (released by customs: the file's story ends there for the importer and its broker, who marked it when, with customs'
