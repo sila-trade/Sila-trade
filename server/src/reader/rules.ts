@@ -434,9 +434,26 @@ export function kgIn(s: string): number | undefined {
   const n = amountIn(s);
   return n !== undefined && /^[^\d]*\d[\d,. ]*?\s*(?:t|mt|tonnes?|tons?|metric (?:tonnes?|tons?))\.?(?![\p{L}\d])/iu.test(s) ? Math.round(n * 1e6) / 1e3 : n;
 }
+/**
+ * How a document writes its thousands, read once from all its text (audit DR-02): "dot" where it writes "1.234,50" and
+ * never "1,234.50", "comma" the other way, undefined where it shows neither. readWithRules sets it while it reads the
+ * document's rows (synchronously), so a weight "21.610" on a page that writes its thousands with a dot is 21,610.
+ */
+export function thousandsWay(text: string): "dot" | "comma" | undefined {
+  const dot = /\d{1,3}(?:\.\d{3})+,\d{1,2}(?!\d)/.test(text), comma = /\d{1,3}(?:,\d{3})+\.\d{1,2}(?!\d)/.test(text);
+  return dot && !comma ? "dot" : comma && !dot ? "comma" : undefined;
+}
+let thousandsDot = false;
+/** A figure "21.610": a dot and three digits, read as a decimal unless the document writes its thousands with a dot. */
+export const AMBIGUOUS = /(?<![\d.,'’])\d{1,3}\.\d{3}(?![\d.,'’])/g;
 export function amountIn(s: string): number | undefined {
   // a scan's figures as an OCR may misread them: a letter O for a zero, an l or I for a one, inside a number ("3,2O0")
   s = s.replace(/(?<=\d[,.]?)[Oo]+(?=[\d,.\s]|$)/g, (m) => "0".repeat(m.length)).replace(/(?<=\d[,.]?)[lI|]+(?=[\d,.\s]|$)/g, (m) => "1".repeat(m.length));
+  // amounts grouped the Indian way (lakh and crore: "1,50,000.00", "12,34,567.89") and the Swiss way ("1'234.50"): their
+  // separators dropped, so the figure isn't read as a fraction of itself (audit DR-01)
+  s = s.replace(/(?<![\d,])-?\d{1,3}(?:,\d{2})+,\d{3}(?![\d,])/g, (m) => m.replace(/,/g, "")).replace(/(?<![\d'’])\d{1,3}(?:['’]\d{3})+(?![\d'’])/g, (m) => m.replace(/['’]/g, ""));
+  // (a dot between thousands, on a document that writes them so: "21.610" is 21,610)
+  if (thousandsDot) s = s.replace(/(?<![\d.,])\d{1,3}(?:\.\d{3})+(?![\d.])/g, (m) => m.replace(/\./g, ""));
   // (a group of three is a whole group, never the start of four decimals: "0.0425" is 0.0425, audit CR4-006; the decimals
   // run to the figure's end)
   const m = /-?\d{1,3}(?:[ ,.  ]\d{3}(?!\d))+(?:[.,]\d+)?|-?\d+(?:[.,]\d+)?/.exec(s.replace(/(?<=\d) (?=\d{3}\b)/g, " "));
@@ -838,7 +855,20 @@ export async function readWithRules(type: DocType, bytes: Buffer, ocr?: OcrConfi
   if (mixed.length) lines = lines.map((l) => (mixed.includes(l.page) ? asShown(l, shown) : l));
   if (!hasText({ pages: 0, lines, text: lines.map((l) => l.text).join("\n") })) throw new Unreadable(ocr ? "no text could be read" : "no text to read (a scan or a photo)");
   // (what the type states beyond its kind's usual fields, read where asked: a transfer's account, a delivery order's free time)
-  const reading = readRows(kind, lines, generic ? (TYPE_NO[type] ? either(TYPE_NO[type]!, GENERIC_NO) : GENERIC_NO) : TYPE_NO[type], scalarsOf(type).filter((k) => !SCALARS[kind].includes(k)), ENDS_AT_DELIVERY.includes(type), type === "AWB" || type === "HAWB");
+  // (how the document writes its thousands, read once: audit DR-02)
+  const all = lines.map((l) => l.text).join("\n"), way = thousandsWay(all);
+  thousandsDot = way === "dot";
+  let reading: Reading;
+  try { reading = readRows(kind, lines, generic ? (TYPE_NO[type] ? either(TYPE_NO[type]!, GENERIC_NO) : GENERIC_NO) : TYPE_NO[type], scalarsOf(type).filter((k) => !SCALARS[kind].includes(k)), ENDS_AT_DELIVERY.includes(type), type === "AWB" || type === "HAWB"); }
+  finally { thousandsDot = false; }
+  // a weight printed "21.610" on a document that doesn't show how it writes its thousands: 21.61 kg or 21,610 kg, the
+  // sender says which (never filled as sure: audit DR-02)
+  if (!way) {
+    const odd = new Set((all.match(AMBIGUOUS) ?? []).map(Number));
+    const doubt = (f: ReadValue | undefined) => { if (f && typeof f.value === "number" && odd.has(f.value)) f.confidence = Math.min(f.confidence, 0.6); };
+    doubt(reading.grossKg); doubt(reading.netKg);
+    for (const l of reading.lines ?? []) for (const k of ["grossKg", "netKg"] as const) doubt(l[k]);
+  }
   // a bank's request for payment says in its text by when it is to be paid (or its draft accepted)
   if (type === "BANKADV" && !reading.validUntil) { const v = payByIn(lines.map((l) => l.text).join(" ")); if (v) reading.validUntil = rv(v.s, Math.min(WAY.prose, 0.8, v.conf)); }
   // an air waybill's flights printed in a box a sea form calls "Vessel / voyage" ("QR 128 / QR 1076 13 Nov") are its

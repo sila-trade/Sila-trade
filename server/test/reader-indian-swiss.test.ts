@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { amountIn, readWithRules } from "../../../src/reader/rules";
-import { prefill } from "../../../src/reader/fields";
+import { amountIn, readWithRules } from "../src/reader/rules";
+import { prefill } from "../src/reader/fields";
 import { PDFDocument, StandardFonts } from "pdf-lib";
 // A PDF with these texts where they stand (pdf-lib's Helvetica, y from the top of an A4 page), page by page, as
 // server/test/reader-rules.test.ts draws the documents it reads.
@@ -14,7 +14,7 @@ async function pdf(puts: Put[], pages = 1) {
 const row = (y: number, cells: [number, string][], page = 1): Put[] => cells.map(([x, s]) => ({ x, y, s, page }));
 
 
-// DR-01: amounts grouped the Indian way (lakh and crore: "1,25,000.00") or the Swiss way ("1'234.50") are read as a
+// Amounts grouped the Indian or the Swiss way are read as printed (audit DR-01, its proof test moved here). The audit found: amounts grouped the Indian way (lakh and crore: "1,25,000.00") or the Swiss way ("1'234.50") are read as a
 // fraction of their value, and an invoice whose lines and total are all printed so is read as sure throughout.
 describe("DR-01 amounts in the Indian and Swiss groupings", () => {
   it("reads the figure the document prints", () => {
