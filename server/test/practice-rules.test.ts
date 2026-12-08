@@ -113,8 +113,11 @@ describe("MOH Resolution 340/2025: a cosmetic is released on the documents of Ar
     expect(check(id, "invoice-maker")).toMatchObject({ state: "warn" });
     inv.producerName = "Laboratoires Rive Gauche SAS";
     // and each product's batch and manufacturing and expiry dates (Resolution 340/2025 Art. 3(1))
-    expect(check(id, "invoice-maker")!.detail.en).toMatch(/gives the batch and the manufacturing and expiry dates of line 1$/);
+    expect(check(id, "invoice-maker")!.detail.en).toMatch(/the batch and the manufacturing and expiry dates of line 1$/);
     Object.assign(inv.lines![0], { batch: "LR-2610", produced: "2026-08-01", expires: "2029-07-31" });
+    // and the local agent, distributor or licensed branch the release is made to (Art. 3(1); audit DOC-009)
+    expect(check(id, "invoice-maker")!.detail.en).toMatch(/local agent or distributor/);
+    inv.agentName = "Al-Shifa Medical Supplies Co.";
     expect(check(id, "invoice-maker")).toMatchObject({ state: "pass" });
     // goods the Ministry doesn't release are asked no maker
     const other = open({ codes: ["940330100000"] });

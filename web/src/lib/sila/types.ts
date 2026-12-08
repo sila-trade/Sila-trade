@@ -245,7 +245,7 @@ export type PostConfig = { notice?: number; noticeBy?: { at: string; by: string 
  */
 export const ENTERED_MAX = {
   number: 80, incoterm: 80, vessel: 120, voyage: 60, flight: 120, plate: 40, container: 500, issuingBody: 200, entitlement: 80,
-  producerName: 200, verifyRef: 80, body: 120, gcc: 80, pol: 120, pod: 120, creditRef: 80, buyerName: 200, availableWith: 120,
+  producerName: 200, agentName: 200, verifyRef: 80, body: 120, gcc: 80, pol: 120, pod: 120, creditRef: 80, buyerName: 200, availableWith: 120,
   rules: 40, amendment: 40, marks: 500, payBank: 140, payAccount: 60,
 } as const;
 export const LINE_MAX = { desc: 500, unit: 30, batch: 60, model: 120 } as const;
@@ -519,6 +519,9 @@ export type Doc = {
   issuedIn?: string;
   producer?: string;
   producerName?: string;
+  /** a medical invoice's local agent, distributor or licensed branch, as it names it (MOH Resolution 340/2025 Art. 3(1);
+   * audit DOC-009) */
+  agentName?: string;
   /**
    * the customs declaration at the first GCC point of entry (issued in `issuedIn`, by the office in `issuingBody`):
    * whether it shows the duty paid there, for Kuwait's account, or the goods moved on in transit, duty suspended

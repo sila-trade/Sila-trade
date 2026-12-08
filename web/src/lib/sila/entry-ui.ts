@@ -83,6 +83,7 @@ export const ENTRY_UI = {
   loanRepaidByIfIt: b("Loan repaid by, if it says", "سداد القرض بحلول، إن ذكره"),
   madeOutToAsThe: b("Made out to, as the invoice names the buyer", "صادرة باسم، كما تذكر الفاتورة المشتري"),
   makerAsTheInvoiceNames: b("Maker, as the invoice names it", "الشركة المصنعة كما تذكرها الفاتورة"),
+  agentAsTheInvoiceNames: b("Local agent or distributor, as the invoice names it", "الوكيل أو الموزع المحلي كما تذكره الفاتورة"),
   model: b("Model", "الطراز"),
   modelsItApproves: b("Models it approves", "الطرازات المعتمدة"),
   modelsItCovers: b("Models it covers", "الطرازات التي يشملها"),

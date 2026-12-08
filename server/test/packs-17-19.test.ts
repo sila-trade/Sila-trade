@@ -101,7 +101,7 @@ describe("packs 17 to 19 through Sila's rules", () => {
     try { invoice(id, f, [], true); } catch (e) { refused = (e as Error).message; }
     log(`19 v1 refused: ${refused}`);
     if (!refused) { const v1 = check(id, "invoice-maker"); log(`19 v1 ${v1}`); expect(v1[0]).toMatch(/^warn/); }
-    send(id, sup, "INV", { number: f.invoiceNo, date: f.dates.inv, currency: f.currency, incoterm: "CPT", total: f.total, marks: f.marks, producerName: f.producer.ar, lines: lines(f, ["batch"]), ...bank }, "inv-v2");
+    send(id, sup, "INV", { number: f.invoiceNo, date: f.dates.inv, currency: f.currency, incoterm: "CPT", total: f.total, marks: f.marks, producerName: f.producer.ar, agentName: "Al-Shifa Medical Supplies Co.", lines: lines(f, ["batch"]), ...bank }, "inv-v2");
     log(`19 v2 ${check(id, "invoice-maker")}`);
     log(`19 asked: ${file(id).checklist.map((i) => `${i.type}(${i.owner})`).join(", ")}`);
     send(id, sup, "COO", { number: "RC-GCC-26-31702", date: f.dates.coo, form: "gcc", issuedIn: "SA", issuingBody: "وزارة الصناعة والثروة المعدنية", producerName: f.producer.ar, lines: lines(f) });

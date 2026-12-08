@@ -1940,16 +1940,18 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
   //     the marketing authorisation holder or the batch release site), and each product's batch and manufacturing and
   //     expiry dates (MOH Resolution 340/2025 Art. 3(1))
   if (inv && s.checklist.some((i) => i.rule === "G-RELREQ")) {
-    const maker = inv.producerName?.trim();
+    const maker = inv.producerName?.trim(), agent = inv.agentName?.trim();
     const goods = goodsLines(st, s);
     const medical = (inv.lines ?? []).map((l, i) => ({ l, n: i + 1, hs: goods[i]?.hs || l.hs })).filter((x) => !!x.hs && (lineOf(x.hs)?.agencies ?? []).includes(29));
     const undated = medical.filter((x) => !x.l.batch?.trim() || !x.l.produced || !x.l.expires);
     const lines = listIn(undated.map((x) => x.n), "en", { and: false });
     const gaps = [
       ...(maker ? [] : [b("the maker", "الشركة المصنعة")]),
+      // (the local agent, distributor or licensed branch the release is made to: Art. 3(1); audit DOC-009)
+      ...(agent ? [] : [b("the local agent or distributor", "الوكيل أو الموزع المحلي")]),
       ...(undated.length ? [fragment(msg("engine.runChecks.10", { lines: { code: `${lines}` } }))] : []),
     ];
-    checks.push({ key: "invoice-maker", label: b("Invoice names the maker, each batch and its dates", "الفاتورة تذكر الشركة المصنعة وكل تشغيلة وتواريخها"), state: gaps.length ? "warn" : "pass",
+    checks.push({ key: "invoice-maker", label: b("Invoice names the maker, the local agent, each batch and its dates", "الفاتورة تذكر الشركة المصنعة والوكيل المحلي وكل تشغيلة وتواريخها"), state: gaps.length ? "warn" : "pass",
       detail: gaps.length
         ? renderBi(msg("engine.maker.gaps", { gaps: { list: gaps.map((g) => ({ text: g })) } }))
         : medical.length ? fragment(msg("engine.maker.batches", { maker: { code: maker ?? "" }, batches: { list: medical.map((x) => ({ code: x.l.batch ?? "" })), join: "bare" } })) : b(maker!, maker!),

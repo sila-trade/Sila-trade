@@ -146,7 +146,9 @@ export function docFields(type: DocType): Row[] {
     // (a D-term price: what it includes after import, where the invoice shows it apart; value.ts afterImport)
     { key: "afterImport", widget: "number", label: () => afterImportField, wide: true, show: (c) => /^D/.test(incotermOf(c.value.incoterm || c.s?.incoterm).rule) },
     // (medical, health and cosmetic products: the Ministry of Health releases them on an invoice naming their maker)
-    text("producerName", ui(ENTRY_UI.makerAsTheInvoiceNames), { show: (c) => !!c.s?.checklist.some((i) => i.rule === "G-RELREQ") }));
+    text("producerName", ui(ENTRY_UI.makerAsTheInvoiceNames), { show: (c) => !!c.s?.checklist.some((i) => i.rule === "G-RELREQ") }),
+    // (and its local agent, distributor or licensed branch: MOH Resolution 340/2025 Art. 3(1); audit DOC-009)
+    text("agentName", ui(ENTRY_UI.agentAsTheInvoiceNames), { show: (c) => !!c.s?.checklist.some((i) => i.rule === "G-RELREQ") }));
   if (type === "INV" || type === "PROFORMA") add(
     text("payBank", (c) => payBankLabels(c.s, c.by).bank, { wide: true, show: (c) => asksBank(c.type, c.payment ?? c.s?.payment), need: bankNeed }),
     text("payBic", ui(ENTRY_UI.swiftCodeBic), { ltr: true, placeholder: "HDFCINBBDEL", show: (c) => asksBank(c.type, c.payment ?? c.s?.payment), need: bankNeed }),

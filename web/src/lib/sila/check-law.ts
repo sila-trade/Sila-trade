@@ -75,7 +75,7 @@ export const CHECK_LAW: Record<string, { rule: Bi; cite: Cite[]; practice?: Bi }
     cite: cite("pafn-res-6-2023", "19", "54") },
   "shelf-life": { rule: b("Each food item's expiry date on the packing list falls after it arrives.", "يقع تاريخ انتهاء صلاحية كل صنف غذائي في قائمة التعبئة بعد وصوله."),
     cite: cite("pafn-res-6-2023", "15", "17") },
-  "invoice-maker": { rule: b("The invoice names the maker, each batch and its dates.", "تذكر الفاتورة الشركة المصنّعة وكل تشغيلة وتواريخها."),
+  "invoice-maker": { rule: b("The invoice names the maker, the local agent, distributor or licensed branch, each batch and its dates.", "تذكر الفاتورة الشركة المصنّعة والوكيل أو الموزع المحلي أو الفرع المرخص، وكل تشغيلة وتواريخها."),
     cite: cite("moh-340-2025", "3") },
   "analysis-batches": { rule: b("A certificate of analysis for each batch on the packing list, and none for a batch not shipped.", "شهادة تحليل لكل تشغيلة في قائمة التعبئة، ولا شهادة لتشغيلة لم تُشحن."),
     cite: [...cite("moh-211-2022", "3"), ...cite("moh-340-2025", "3")] },
