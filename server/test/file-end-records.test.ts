@@ -1,12 +1,12 @@
 import type { Pool } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { resetEnv } from "@core/env";
-import { installServerEnv, loadTariffFile, tariffPath } from "../../../src/core/env";
-import { loadScenario } from "../../../src/core/fixtures";
-import { endFiles } from "../../../src/ops/retention";
-import { freshDb } from "../../db";
+import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
+import { loadScenario } from "../src/core/fixtures";
+import { endFiles } from "../src/ops/retention";
+import { freshDb } from "./db";
 
-// SC-05: the privacy policy (web/src/lib/legal.ts) says a shipment file "with its documents, messages and signatures"
+// (audit SC-05, its proof test moved here) the privacy policy (web/src/lib/legal.ts) says a shipment file "with its documents, messages and signatures"
 // is deleted ten years after it closes, and that "security and audit data follows the record it belongs to". endFiles
 // (ops/retention.ts) never touches the signatures or the audit log: both are guarded append-only, and OF_FILE does not
 // name them. A file's signatures (the statement signed, the signer's typed name, the mailbox the code went to, the

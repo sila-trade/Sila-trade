@@ -25,7 +25,15 @@ export type RetentionRun = { at: string; errors: { part: string; error: string }
 export async function sweepRetention(pool: Pool, now = new Date()): Promise<{ mails: number; suggestions: number; keys: string[]; files: string[]; errors: RetentionRun["errors"] }> {
   const errors: RetentionRun["errors"] = [];
   const part = async <T>(name: string, f: () => Promise<T>, none: T): Promise<T> => { try { return await f(); } catch (e) { errors.push({ part: name, error: (e as Error).message }); return none; } };
-  const mails = await part("mails", async () => (await pool.query("delete from mails where at < now() - make_interval(months => $1)", [KEPT.mailMonths])).rowCount ?? 0, 0);
+  // (each e-mail's row deleted with a ledger event saying so, as a file's rows are: a row gone without one reads as
+  // tampering to the ledger check, audit SC-04)
+  const mails = await part("mails", () => tx(pool, async (q) => {
+    const rows = (await q.query<{ id: string; data: unknown }>("select id, data from mails where at < now() - make_interval(months => $1)", [KEPT.mailMonths])).rows;
+    if (!rows.length) return 0;
+    await appendEvents(q, { at: now.toISOString(), cmd: "sweepMails", by: { org: OPERATOR, person: "", via: "system" }, changes: rows.map((r) => ({ table: "mails", id: r.id, op: "delete" as const, was: r.data })) });
+    await q.query("delete from mails where id = any($1)", [rows.map((r) => r.id)]);
+    return rows.length;
+  }), 0);
   const suggestions = await part("suggestions", async () => (await pool.query("delete from suggestions where at < now() - make_interval(years => $1)", [KEPT.suggestionYears])).rowCount ?? 0, 0);
   // personal data in the command log and signatures: each year's key destroyed once it is past its five years
   const keys = await part("keys", () => destroyOldKeys(pool, now), [] as string[]);
@@ -54,10 +62,15 @@ const OF_FILE: [string, string][] = [
   ["messages", "shipment in (select id from ended_files)"],
   ["mails", "shipment in (select id from ended_files)"],
   ["notices", "substring(data->>'href' from '[?&]id=([^&#]+)') in (select id from ended_files)"],
+  // (who did what on it: the audit lines that name the file, exactly; audit SC-05)
+  ["audit", `exists (select 1 from ended_files e where audit.data::text ~ (e.id || '(?![0-9])'))`],
 ];
 
 export async function endFiles(pool: Pool, now = new Date()): Promise<string[]> {
   return tx(pool, async (q) => {
+    // (the audit log and the signatures are kept against any change, but not past their file's ten years: this
+    // transaction alone may delete their rows, migration 0044; audit SC-05)
+    await q.query("select set_config('sila.retention', 'on', true)");
     await q.query(`create temp table ended_files on commit drop as ${ENDED}`, [now.toISOString(), KEPT.tradeYears]);
     const files = (await q.query<{ id: string }>("select id from ended_files order by id")).rows.map((r) => r.id);
     if (!files.length) return [];
@@ -82,6 +95,9 @@ export async function endFiles(pool: Pool, now = new Date()): Promise<string[]> 
     await q.query("delete from outbox where kind = 'mail' and ref = any($1)", [ids.mails ?? []]);
     await q.query("delete from chain_acts where shipment = any($1)", [files]);
     await q.query("delete from chain_files where shipment = any($1)", [files]);
+    // what was signed on the file: the statements that name it, with their evidence (the ledger keeps their hashes
+    // only; the owner, 7 December, round 1, Q5)
+    await q.query(`delete from signatures where exists (select 1 from ended_files e where signatures.title ~ (e.id || '(?![0-9])') or signatures.fields::text ~ (e.id || '(?![0-9])'))`);
     return files;
   });
 }

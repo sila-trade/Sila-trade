@@ -1,13 +1,13 @@
 import type { Pool } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { resetEnv } from "@core/env";
-import { installServerEnv, loadTariffFile, tariffPath } from "../../../src/core/env";
-import { loadScenario } from "../../../src/core/fixtures";
-import { sweepRetention } from "../../../src/ops/retention";
-import { checkLedger } from "../../../src/ledger/check";
-import { freshDb } from "../../db";
+import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
+import { loadScenario } from "../src/core/fixtures";
+import { sweepRetention } from "../src/ops/retention";
+import { checkLedger } from "../src/ledger/check";
+import { freshDb } from "./db";
 
-// SC-04: the e-mails Sila wrote are ledger-recorded rows (core/rows.ts, "mails"), each insert an event with the row's
+// (audit SC-04, its proof test moved here) the e-mails Sila wrote are ledger-recorded rows (core/rows.ts, "mails"), each insert an event with the row's
 // digest. sweepRetention deletes those older than twelve months with a plain `delete from mails`, with no ledger event
 // (endFiles, beside it, writes one; so does the outbox's clean-up since CR2-001). From the first anniversary on, the
 // ledger check (/api/ledger/check, the platform's tamper evidence) reports every swept e-mail as "in the ledger,
