@@ -61,11 +61,15 @@ describe("the declaration's exchange rate", () => {
     expect(rateLine()).toContain("1 USD = 0.31 KWD");
   });
 
-  it("no bank table: nothing kept, and the sheet converts at whatever table later comes in", () => {
+  it("no bank table: no exchange rate kept, and the sheet converts at whatever table later comes in", () => {
     resetEnv(); st = seed(AT); setEnv({ fabricate: false, now: () => Date.parse(AT) });
     setRates({}, undefined);
     COMMANDS.approveDeclaration(st, broker, OPEN);
-    expect(file().declaration.rates).toBeUndefined();
+    // (the tariff lines are kept all the same, audit DT-03: only the exchange rate waits for a table)
+    const kept = file().declaration.rates;
+    expect(kept?.kwd ?? {}).toEqual({});
+    setRates({ USD: 0.31 }, { date: "2026-10-08", source: CBK });
+    expect(rateLine()).toContain("1 USD = 0.31 KWD");
   });
 });
 

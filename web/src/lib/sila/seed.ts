@@ -6,7 +6,7 @@ import { forAgency, pathName } from "./agency";
 import { placesFor } from "./agency-words";
 import { BANK_DOCS, creditAsks } from "./bank";
 import { addDays, addEvent, blDraft, buildChecklist, hash, isOpen, readDocument, recheck, ruleDueAt } from "./engine";
-import { recordOutcome } from "./actions";
+import { keptRatesNow, recordOutcome } from "./actions";
 import { withEnv } from "./env";
 import { fileTitle } from "./titles";
 import type { DocType, Doc, KybAlert, KybCheck, KybKey, Line, Mandate, Org, Payment, Person, Shipment, State } from "./types";
@@ -648,6 +648,8 @@ function buildShipment(st: State, d: Def, at: (days: number, hour?: number) => s
     const t = at(dayAt ?? 0, 9);
     if (rest.preparedBy) { s.declaration.preparedAt = t; addEvent(s, t, renderBi(msg("history.prepareDeclaration")), st.people[rest.preparedBy].name); }
     if (rest.approvedBy) { s.declaration.approvedAt = at(dayAt ?? 0, 10); addEvent(s, s.declaration.approvedAt, renderBi(msg("history.approveDeclaration")), st.people[rest.approvedBy].name); }
+    // (kept at its approval as approveDeclaration keeps it: its tariff lines and its parties' numbers, audit DT-03)
+    if (rest.approvedBy) Object.assign(s.declaration, keptRatesNow(st, s));
     // filed in MicroClear the same day, with the number it gave (as recordFiled records it)
     if (rest.state === "filed" && rest.tempNo && rest.approvedBy) {
       s.declaration.filedAt = at(dayAt ?? 0, 11);

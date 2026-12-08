@@ -1,16 +1,16 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS, type Entered, type NewShipment } from "@core/actions";
-import { FORM } from "../../form";
+import { FORM } from "./form";
 import { resetEnv, setEnv } from "@core/env";
 import { sheetDuty } from "@core/filing";
 import { seed } from "@core/seed";
 import { setRates } from "@core/tariff";
 import type { State } from "@core/types";
-import { installServerEnv, loadTariffFile, tariffPath } from "../../../src/core/env";
-import { filingPdf } from "../../../src/pdf/filing";
-import { pdfText } from "../../../src/reader/text";
+import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
+import { filingPdf } from "../src/pdf/filing";
+import { pdfText } from "../src/reader/text";
 
-// DT-10: the filing package prints the items' dinar figures (box 28 CIF, box 31 duty, their totals, the anti-dumping
+// (audit DT-10, its proof test moved here) the filing package prints the items' dinar figures (box 28 CIF, box 31 duty, their totals, the anti-dumping
 // lines) with up to three decimals and drops trailing zeros (server/src/pdf/filing.ts num: maximumFractionDigits 3):
 // KWD 153.500 prints "153.5", 3,070.000 prints "3,070". The sheet on screen prints them to the fils (fmtFilsNum).
 // Fails on 7f1b7a95.

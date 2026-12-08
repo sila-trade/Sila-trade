@@ -1,15 +1,15 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS, type Entered, type NewShipment } from "@core/actions";
-import { FORM } from "../../form";
+import { FORM } from "./form";
 import { resetEnv, setEnv } from "@core/env";
 import { sheetDuty } from "@core/filing";
 import { seed } from "@core/seed";
 import { dutyEstimate, setRates } from "@core/tariff";
 import type { Line, State } from "@core/types";
-import { roundTo } from "../../../../web/src/lib/format";
-import { installServerEnv, loadTariffFile, tariffPath } from "../../../src/core/env";
+import { roundTo } from "../../web/src/lib/format";
+import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 
-// DT-06: the duty boxes are not each rounded half up to the fils from the item's customs value. (1) tariff.ts dutyLine,
+// (audit DT-06, its proof test moved here) the duty boxes are not each rounded half up to the fils from the item's customs value. (1) tariff.ts dutyLine,
 // dutyEstimate, filing.ts sheetDutyNow and value.ts round with a bare Math.round(x * 1000) / 1000, which a binary
 // fraction pushes below the half: KWD 1.130 at 5% is 0.0565, half up 0.057, Sila 0.056 (about 1 value in 260 at 5%);
 // format.ts roundTo, which the code keeps for money (audit CR7-005, DEF-002), reads it right. (2) Box 31, the customs

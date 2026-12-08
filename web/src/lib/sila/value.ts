@@ -1,8 +1,9 @@
 import { incotermOf, insuranceInPrice, sellerCarries, termsOf } from "./catalog";
+import { HOME } from "./home";
 import { docOf, shippedInvoice } from "./engine";
 import { atRates, hasRate, toKwd } from "./tariff";
 import { declRates } from "./stage";
-import { minorUnits } from "../format";
+import { minorUnits, roundTo } from "../format";
 import type { Doc, Shipment, State } from "./types";
 
 // The value customs charges duty on: the price on the supplier's invoice, plus what the price leaves out of the cost of
@@ -50,7 +51,7 @@ export function valuationUses(st: Pick<State, "docs"> & Partial<Pick<State, "pap
   if (!rule) return true;
   return type === "FREIGHT" ? !sellerCarries(rule) : !insuranceInPrice(rule);
 }
-const round3 = (n: number) => Math.round(n * 1000) / 1000;
+const round3 = (n: number) => roundTo(HOME.currency.code, n);
 /** The file's document of a kind: its checklist's, else the newest one added to the file (an insurance certificate). */
 const latest = (st: Pick<State, "docs"> & Partial<Pick<State, "papers">>, s: Shipment, type: Doc["type"]) =>
   docOf(st, s, type) ?? s.docs.map((id) => st.docs[id]).filter((d): d is Doc => d?.type === type).sort((a, b) => b.at.localeCompare(a.at))[0];

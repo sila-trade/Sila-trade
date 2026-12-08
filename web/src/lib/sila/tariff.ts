@@ -1,4 +1,5 @@
 import { type Bi, lowerFirst, noStop, listIn } from "../i18n";
+import { roundTo } from "../format";
 import { HOME } from "./home";
 import { fragment, msg, renderBi } from "./msg";
 import { GAFTA, GCC } from "./catalog";
@@ -147,6 +148,7 @@ export const dotted = (hs: string) => hs.replace(/\D/g, "").replace(/^(\d{4})(\d
 /** The exact 12-digit line, if the code is in Kuwait's tariff (or, before it loads, in the core). */
 export function lineOf(hs: string): KwLine | undefined {
   const c = digits(hs);
+  if (keptLines?.[c]) return keptLines[c];
   for (const src of full ? [full] : [core]) {
     const i = src.index.get(c);
     if (i !== undefined) return lineAt(src, i);
@@ -973,8 +975,11 @@ export const barredBy = (l: Pick<KwLine, "prohibited" | "law">): Bi[] =>
  * it (`setRates`). The demo, which has no feed, converts at these round figures; the product never does: without the
  * bank's table it has no rate, and nothing is converted.
  */
-/** The source the server's rate feed names (server/src/reference/fx.ts). */
+/** The Central Bank of Kuwait's own table, by name. */
 export const FX_CBK = "Central Bank of Kuwait";
+/** The source the server's rate feed reads (server/src/reference/fx.ts): the Bank's table as Frankfurter republishes it,
+ * inverted from five figures, so named for what it is, never as the Bank's own figure (audit DT-05). */
+export const FX_CBK_MIRROR = "Central Bank of Kuwait, via Frankfurter";
 const DEMO_RATES: Record<string, number> = { USD: 0.307, EUR: 0.335, GBP: 0.39, SAR: 0.0818, AED: 0.0836, CNY: 0.0425 };
 // units of the home currency per unit of each other (HOME.currency): itself at 1
 let KWD: Record<string, number> = { [HOME.currency.code]: 1 };
@@ -989,17 +994,22 @@ const table = () => (fxAsOf || !fabricating() ? KWD : { ...DEMO_RATES, ...KWD })
 export const ratesAsOf = () => fxAsOf;
 /** The rate table a declaration was approved or filed at, kept on it: its sheet converts as on that day, whatever table
  * is newest when it is read (audit DAT-06; customs converts at the rate of the day the declaration is registered). */
-export type KeptRates = { kwd: Record<string, number>; date: string; source: string };
+/** `lines`: the tariff lines the declaration's goods were rated on, as they stood (audit DT-03). */
+export type KeptRates = { kwd: Record<string, number>; date: string; source: string; lines?: Record<string, KwLine> };
 /** The table in use, to keep; none without the bank's table (nothing is kept from the demo's round figures). */
 export const keepRates = (): KeptRates | undefined =>
   fxAsOf ? { kwd: Object.fromEntries(Object.entries(KWD).filter(([c]) => c !== HOME.currency.code)), date: fxAsOf.date, source: fxAsOf.source } : undefined;
 /** Work out something at a kept table (the one in use where none was kept), then put the one in use back. */
 export function atRates<T>(r: KeptRates | undefined, fn: () => T): T {
   if (!r) return fn();
-  const was = { KWD, fxAsOf };
-  KWD = { ...r.kwd, [HOME.currency.code]: 1 }; fxAsOf = { date: r.date, source: r.source };
-  try { return fn(); } finally { KWD = was.KWD; fxAsOf = was.fxAsOf; }
+  const was = { KWD, fxAsOf, keptLines };
+  // (a declaration kept without a rate table, none being loaded then, keeps its tariff lines alone)
+  if (Object.keys(r.kwd).length) { KWD = { ...r.kwd, [HOME.currency.code]: 1 }; fxAsOf = { date: r.date, source: r.source }; }
+  // (and the tariff lines the goods were rated on, read before the tariff as it is now: audit DT-03)
+  if (r.lines) keptLines = r.lines;
+  try { return fn(); } finally { KWD = was.KWD; fxAsOf = was.fxAsOf; keptLines = was.keptLines; }
 }
+let keptLines: Record<string, KwLine> | undefined;
 /** Whether there is a rate for a currency: nothing is estimated or compared at a guessed one. */
 export const hasRate = (currency?: string) => !!currency && table()[currency.trim().toUpperCase()] !== undefined;
 /** An amount in dinars; NaN in a currency without a rate. */
@@ -1023,7 +1033,7 @@ export const POSTPONED: Record<string, string> = {
 };
 // `uplift`: the freight and insurance the price leaves out (dutyEstimate), applied before the duty is rounded to the fils,
 // once (audit DAT-14)
-export function dutyLine(l: Line, s: Pick<Shipment, "currency">, exempt = false, who?: Who, unmet = false, uplift = 1) {
+export function dutyLine(l: Line, s: Pick<Shipment, "currency">, exempt = false, who?: Who, unmet = false, uplift = 1, cifKwd?: number) {
   const t = lineOf(l.hs);
   const gcc = GCC.includes(l.origin), arab = GAFTA.includes(l.origin), free = (gcc || arab) && !unmet;
   // goods of GCC origin are duty-free under the customs union, and of Arab origin under GAFTA with its certificate;
@@ -1037,10 +1047,12 @@ export function dutyLine(l: Line, s: Pick<Shipment, "currency">, exempt = false,
   // Goods of GCC origin are inside the customs union the measures protect; goods of Arab origin are not exempt from them
   // by GAFTA's preference, certificate or not (the GCC's common anti-dumping law has no such exemption: audit EAA-07)
   const ad = who && !gcc ? antiDumping(l.hs, l.origin, who.names, who.day, who.from) : undefined;
+  // (each duty from the item's value in dinars as box 28 states it, to the fils, each rounded half up: audit DT-06)
+  const cif = cifKwd ?? roundTo(HOME.currency.code, toKwd(l.value, l.currency ?? s.currency) * uplift);
   return {
     tariff: t, gcc, arab, free, rate, exempt: exempt && !free, specific: !free && !exempt && !!t && t.rate === null, postponed,
-    agencies: agencyNames(t?.agencies ?? []), prohibited: t ? barredBy(t) : [], antiDumping: ad,
-    kwd: Math.round(toKwd(l.value, l.currency ?? s.currency) * uplift * (rate + (ad?.rate ?? 0)) * 10) / 1000,
+    agencies: agencyNames(t?.agencies ?? []), prohibited: t ? barredBy(t) : [], antiDumping: ad, cifKwd: cif,
+    kwd: roundTo(HOME.currency.code, roundTo(HOME.currency.code, cif * rate / 100) + roundTo(HOME.currency.code, cif * (ad?.rate ?? 0) / 100)),
   };
 }
 /** A postponed rate, in words: what the tariff says, that customs put it off, and what Sila estimates meanwhile. */
@@ -1061,9 +1073,25 @@ export type Who = { names: string[]; day: string; from?: string };
  * line's own where the file's suppliers differ (filing.ts makers).
  * `unmet`: the file's duty-free origin claim fails (filing.ts gccClaimUnmet): its lines are estimated at the tariff's rate.
  */
-export function dutyEstimate(lines: Line[], s: Pick<Shipment, "currency">, uplift = 1, exempt: string[] = [], who?: Who | ((l: Line, at: number) => Who), unmet = false) {
-  const each = lines.map((l, i) => dutyLine(l, s, exempt.some((c) => !!l.hs && l.hs.startsWith(c)), typeof who === "function" ? who(l, i) : who, unmet, uplift));
-  return { kwd: Math.round(each.reduce((a, x) => a + x.kwd, 0) * 1000) / 1000, unknown: each.filter((x) => !x.tariff).length, each, rated: lines.every((l) => hasRate(l.currency ?? s.currency)) && hasRate(s.currency) };
+export function dutyEstimate(lines: Line[], s: Pick<Shipment, "currency">, uplift = 1, exempt: string[] = [], who?: Who | ((l: Line, at: number) => Who), unmet = false, total?: number) {
+  const cifs = total === undefined ? undefined : cifsTo(lines.map((l) => toKwd(l.value, l.currency ?? s.currency) * uplift), total);
+  const each = lines.map((l, i) => dutyLine(l, s, exempt.some((c) => !!l.hs && l.hs.startsWith(c)), typeof who === "function" ? who(l, i) : who, unmet, uplift, cifs?.[i]));
+  return { kwd: roundTo(HOME.currency.code, each.reduce((a, x) => a + x.kwd, 0)), unknown: each.filter((x) => !x.tariff).length, each, rated: lines.every((l) => hasRate(l.currency ?? s.currency)) && hasRate(s.currency) };
+}
+
+/**
+ * Each item's value in dinars to the fils, adding up to the total box 28 states (`total`, already to the fils): the
+ * difference the rounding leaves goes to the largest item, so the declaration states one box 28 (audit DT-07).
+ */
+export function cifsTo(raw: number[], total: number): number[] {
+  const each = raw.map((x) => roundTo(HOME.currency.code, x));
+  if (!each.length || !raw.every(Number.isFinite)) return each;
+  const off = roundTo(HOME.currency.code, total - each.reduce((a, x) => a + x, 0));
+  // (only the rounding's own difference, a few fils: anything more is another sum, left as it is)
+  if (!off || Math.abs(off) > 0.001 * each.length) return each;
+  const big = raw.indexOf(Math.max(...raw));
+  each[big] = roundTo(HOME.currency.code, each[big] + off);
+  return each;
 }
 
 /**

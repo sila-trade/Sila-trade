@@ -1,17 +1,17 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS, type Entered, type NewShipment } from "@core/actions";
-import { FORM } from "../../form";
+import { FORM } from "./form";
 import { resetEnv, setEnv } from "@core/env";
 import { producerOf } from "@core/filing";
 import { goodsLines } from "@core/engine";
 import { seed } from "@core/seed";
 import { setRates } from "@core/tariff";
 import type { State } from "@core/types";
-import { installServerEnv, loadTariffFile, tariffPath } from "../../../src/core/env";
-import { filingPdf } from "../../../src/pdf/filing";
-import { pdfText } from "../../../src/reader/text";
+import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
+import { filingPdf } from "../src/pdf/filing";
+import { pdfText } from "../src/reader/text";
 
-// DT-09: each item's producer, which the customs system asks (Customs Instruction 143/2017; first audit LKW-017), is on
+// (audit DT-09, its proof test moved here) each item's producer, which the customs system asks (Customs Instruction 143/2017; first audit LKW-017), is on
 // the declaration sheet and in the WCO data, but not among the filing package's items, which the owner set to be the
 // sheet's (CR7-003). A maker's own fans: the sheet names Ningbo Everbright as producer; the package's items don't.
 // Fails on 7f1b7a95.

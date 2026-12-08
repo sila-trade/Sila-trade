@@ -718,6 +718,8 @@ export type Declaration = {
   filedAt?: string;
   /** the exchange rates the declaration was approved, then filed, at (tariff.ts keepRates): its sheet converts at them */
   rates?: import("./tariff").KeptRates;
+  /** the importer's and the broker's numbers as the declaration states them, kept once approved (audit DT-03) */
+  parties?: { cr?: string; customsCode?: string; importLicence?: string; brokerLicence?: string };
   finalNo?: string;
   outcome?: Bi;
   auditedAt?: string;

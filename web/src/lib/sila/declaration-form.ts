@@ -62,6 +62,18 @@ export const NOT_ON_SHEET: Partial<Record<FormBox, NotFilled>> = {
 };
 
 /** The boxes the declaration sheet shows: every box but those it has no value for, and the two taxes it shows empty. */
+/**
+ * The boxes a mode's sheet leaves empty, and why (audit DT-11): box 8 (the carrier's master, captain or driver) by sea and
+ * by air, which no document Sila holds names; box 11 (the carrier's name) by air or road where the transport document
+ * doesn't name it; by road, boxes 5 and 14. The broker keys them from the carrier's own papers.
+ */
+export const NOT_ON_SHEET_BY_MODE: Record<"sea" | "air" | "land", Partial<Record<FormBox, NotFilled>>> = {
+  // (by road there is no delivery order and no voyage number, boxes 5 and 14; the carrier, box 11, where the consignment
+  // note doesn't name it)
+  sea: { "8": "notHeld" }, air: { "8": "notHeld", "11": "notHeld" }, land: { "5": "notHeld", "11": "notHeld", "14": "notHeld" },
+};
+/** Why a box is empty on this mode's sheet, if it is one the sheet leaves empty. */
+export const notOnSheet = (box: FormBox, mode: "sea" | "air" | "land"): NotFilled | undefined => NOT_ON_SHEET[box] ?? NOT_ON_SHEET_BY_MODE[mode][box];
 export const SHEET_BOXES = FORM_BOXES.filter((x) => !NOT_ON_SHEET[x] || NOT_ON_SHEET[x] === "notLevied");
 
 /** The form's own label for a box, in both languages (the place boxes' with the other place words: mode-words.ts). */

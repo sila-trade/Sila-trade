@@ -3,9 +3,9 @@ import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
 import { sheetDuty, sheetRows } from "@core/filing";
 import { lineOf, setRates, setTariff, type TariffData } from "@core/tariff";
-import { installServerEnv, loadTariffFile, tariffPath } from "../../../src/core/env";
+import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 
-// DT-03: a filed declaration's sheet is worked out again each time it is read, from the tariff and the parties' records
+// (audit DT-03, its proof test moved here) a filed declaration's sheet is worked out again each time it is read, from the tariff and the parties' records
 // as they stand now; only the exchange rates are kept on it (DAT-06). A tariff version imported after the filing (a new
 // rate on the goods' line) changes the duty the filed sheet, its filing package and its WCO data state; so does the
 // importer's customs code changed on its account. The owner (DOC-001, 6 December 2026): "after filing, nothing on the

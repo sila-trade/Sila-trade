@@ -1,15 +1,15 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS, type Entered, type NewShipment } from "@core/actions";
-import { FORM } from "../../form";
+import { FORM } from "./form";
 import { resetEnv, setEnv } from "@core/env";
 import { sheetDuty, sheetRows } from "@core/filing";
 import { seed } from "@core/seed";
 import { setRates } from "@core/tariff";
 import { customsValue } from "@core/value";
 import type { State } from "@core/types";
-import { installServerEnv, loadTariffFile, tariffPath } from "../../../src/core/env";
+import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 
-// DT-07: the declaration sheet states box 28 twice, from two sums: the value row (value.ts customsValue: the invoice's
+// (audit DT-07, its proof test moved here) the declaration sheet states box 28 twice, from two sums: the value row (value.ts customsValue: the invoice's
 // total converted, then rounded) and the items' total (filing.ts sheetDutyNow: each item converted and rounded, then
 // added). Three lines, USD 1,235.567 + 89.99 + 0.333 = USD 1,325.890 CIF at 0.30675: KWD 406.717 on the value row,
 // 406.716 under the items. Fails on 7f1b7a95.

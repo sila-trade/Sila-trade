@@ -7,7 +7,7 @@ import { latinDigits, paperNumber } from "./paper-number";
 import { type Bi, listBi, lowerFirst, arFem, arFor, noStop, side, termsIn, upperFirst, listIn } from "../i18n";
 import { issuesOriginals, CONSIGNMENT_NOTES, customsAt, itemsNamed, ruleName, nthOf, openingPlace, termsWords, originGroup, postTakes, isBill, billRow, transportRow, transportRowType, transportDocType, LADING_DOCS, CARRIAGE_TYPES, againName, AGENT_NAME, BILL_KINDS, WAYBILLS, COUNTRY, DOC, DOC_GROUPS, billOn, docAs, docNamed, docOn, FROM_ABROAD, hasAgent, incotermOf, PAPER_TYPES, papersFor, PAYMENTS, POSTS, readField, RULES, sellerCarries, TRANSPORT_ITEMS, paymentOf, givesSailing, billType } from "./catalog";
 import { addDays, addEvent, filedInCustoms, ONCE_KINDS, goodsLines, measureBody, agentAtOpening, agentIs, agentPartOf, agentRoleOf, arrivalCome, banFacts, blComplete, blDraft, buildChecklist, canonRule, codesAt, containerList, creditBank, creditDoc, datesInOrder, DAY, docOf, dueAt, exemptible, fileCodeAt, fileParties, forwarderAsks, fullBanAt, fullBanWords, goodsBySupplier, goodsCallFor, goodsOf, goodToAdd, handable, hasArrived, inParts, invoiceCurrency, isActionable, isAsk, isClosed, isDeclared, isDone, isOpen, isReleased, itemFor, linesAnswering, kybNeed, land, namedParties, nameItems, openedSinceAsked, orderOf, originalsHow, owedBy, owedFrom, ownerOf, packingKept, packingListOwed, paperOf, partDocs, partiesOf, partyCountries, partLabel, postNotice, priceDecision, readDocument, recarry, recheck, RELEASED_BY, reorigin, repack, repay, rerule, retariff, reterms, rowSender, ruleApplies, ruleDueAt, ruleNote, rulesAt, shipped, shippedInvoice, stage, standInLines, strangersOn, suppliersOf, uid, wanted } from "./engine";
-import { barredBy, dotted, goodsName, type KwLine, linesUnder, nameFileGoods, tariffLines, tariffReady, keepRates } from "./tariff";
+import { barredBy, dotted, goodsName, type KwLine, lineOf, linesUnder, nameFileGoods, tariffLines, tariffReady, keepRates } from "./tariff";
 import { filesUnder } from "./regulation/impact";
 import { type CircularReading, proposes, readCircular } from "./regulation/circular";
 import { decisionsOf, type ResearchRecord } from "./regulation/research";
@@ -6748,7 +6748,7 @@ export function prepareDeclaration(st: State, a: Actor, shipId: string) {
 export function approveDeclaration(st: State, a: Actor, shipId: string) {
   const s = ship(st, shipId);
   const open = needNone(approveBlockers(st, s, a));
-  s.declaration = { ...s.declaration, state: "approved", approvedBy: a.person, approvedAt: now(), ...keptRatesNow(s) };
+  s.declaration = { ...s.declaration, state: "approved", approvedBy: a.person, approvedAt: now(), ...keptRatesNow(st, s) };
   addEvent(s, now(), renderBi(msg("history.approveDeclaration")), nameOf(st, a), "gov");
   // approved past what only flags (a difference a check found, a reading its sender hasn't confirmed, a document the
   // importer chose to add): the file records it, for customs to read beside the declaration
@@ -6761,7 +6761,20 @@ export function approveDeclaration(st: State, a: Actor, shipId: string) {
 
 /** The rate table in use, kept on the declaration as it is approved and as it is filed (audit DAT-06); the one kept
  * before stays where there is no table to keep. */
-const keptRatesNow = (s: Shipment) => { const r = keepRates() ?? s.declaration.rates; return r ? { rates: r } : {}; };
+/**
+ * What the declaration is kept at once approved, then filed: the exchange rates, the tariff lines its goods were rated on,
+ * and the importer's and the broker's numbers it states. After the filing nothing on it changes (the owner, DOC-001):
+ * a later tariff or a changed account no longer moves its duty or its boxes (audit DT-03).
+ */
+export const keptRatesNow = (st: State, s: Shipment) => {
+  const r = keepRates() ?? s.declaration.rates;
+  const codes = [...new Set([...s.lines, ...goodsLines(st, s)].map((l) => (l.hs ?? "").replace(/\D/g, "")).filter(Boolean))];
+  const lines = Object.fromEntries(codes.flatMap((c) => { const k = lineOf(c); return k ? [[c, k]] : []; }));
+  const imp = st.orgs[s.importer], broker = s.broker ? st.orgs[s.broker] : undefined;
+  const parties = { cr: imp?.ids.cr, customsCode: imp?.ids.customsCode, importLicence: imp?.ids.importLicence, brokerLicence: broker?.ids.brokerLicence };
+  const kept = Object.keys(lines).length ? { lines } : {};
+  return { ...(r ? { rates: { ...r, ...kept } } : Object.keys(kept).length ? { rates: { kwd: {}, date: "", source: "", ...kept } } : {}), parties };
+};
 
 /**
  * The broker filed the approved declaration in MicroClear and records the number MicroClear gave it: the file is done
@@ -6774,7 +6787,7 @@ export function recordFiled(st: State, a: Actor, shipId: string, typed: string, 
   // (a ban published after the approval flags only, kept on the file with the filing: the owner, HLD-001)
   const flagged = needNone(fileBlockers(st, s, a, number));
   const no = number.trim().toUpperCase();
-  s.declaration = { ...s.declaration, state: "filed", tempNo: no, filedAt: now(), ...keptRatesNow(s) };
+  s.declaration = { ...s.declaration, state: "filed", tempNo: no, filedAt: now(), ...keptRatesNow(st, s) };
   // MicroClear's printout, when the broker took the number from it: kept on the file as the declaration
   if (printout) {
     const doc = readDocument(s, "DECL", a.org, a.person, now(), { source: "member" });

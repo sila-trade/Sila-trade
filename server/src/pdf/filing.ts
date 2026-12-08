@@ -2,7 +2,7 @@ import { PDFDocument } from "pdf-lib";
 import { valuesSaid } from "@core/value";
 import { COUNTRY, docNamed, MODE, POSTS } from "@core/catalog";
 import { declarationOf, docOf, goodsLines, shippedInvoice } from "@core/engine";
-import { filingChecks, filingDocs, filingLeftOut, gccClaimUnmet, packedLines, reportIdOf, SHEET_GROUPS, sheetDuty, sheetRows, tariffQty, tariffUnitWord } from "@core/filing";
+import { filingChecks, filingDocs, filingLeftOut, gccClaimUnmet, packedLines, producerOf, reportIdOf, SHEET_GROUPS, sheetDuty, sheetRows, tariffQty, tariffUnitWord } from "@core/filing";
 import { HOME } from "@core/home";
 import { boxesSaid, boxNumbers, type FormBox, ITEM_BOXES } from "@core/declaration-form";
 import type { Line, Org, Shipment, State } from "@core/types";
@@ -21,6 +21,8 @@ const LEAD: Lead = "ar";
 const t2 = (b: { en: string; ar: string }) => two(b, LEAD);
 const w2 = (en: string, ar: string) => both(en, ar, LEAD);
 const num = (x: number) => x.toLocaleString("en-GB", { maximumFractionDigits: 3 });
+/** Dinars to the fils, always three places: 153.500 (audit DT-10). */
+const fils = (x: number) => x.toLocaleString("en-GB", { minimumFractionDigits: 3, maximumFractionDigits: 3 });
 
 function leadPages(pdf: PDFDocument, f: Fonts, st: State, s: Shipment, broker: Org, starts: number[], publicUrl: string) {
   const docs = filingDocs(st, s), d = declarationOf(s), imp = st.orgs[s.importer];
@@ -105,29 +107,36 @@ function leadPages(pdf: PDFDocument, f: Fonts, st: State, s: Shipment, broker: O
     { h: bx(w2(`CIF ${kwd}, est.`, `CIF ${kwd} تقديري`), ITEM_BOXES.cif), x: M + 372, w: 46 }, { h: bx(w2("Rate", "النسبة"), ITEM_BOXES.rate), x: M + 420, w: 28 }, { h: bx(w2(`Duty ${kwd}, est.`, `الرسم ${kwd} تقديري`), ITEM_BOXES.duty), x: M + 450, w: A4.w - 2 * M - 450 }];
   // under the invoiced quantity, the quantity in the tariff code's unit when it is counted another way and not by weight (filing.ts)
   const packed = packedLines(st, s, lines);
+  // (each item's producer, which the broker keys in the customs system, as the sheet and the WCO data carry it: audit DT-09)
+  const producer = producerOf(st, s);
   const qty = (l: Line, i: number) => { const q = tariffQty(l, packed.lines[i]); return `${num(l.qty)} ${l.unit}${q && q.unit.en !== "kg" && q.qty !== l.qty ? `\n= ${num(q.qty)} ${t2(tariffUnitWord(q.qty, q.unit))}` : ""}`; };
   v.row(ic.map((c) => ({ t: c.h, x: c.x, w: c.w, color: MUTED })), 8);
-  lines.forEach((l, i) => v.row([
+  lines.forEach((l, i) => item(l, i));
+  function item(l: Line, i: number) { v.row([
     { t: String(i + 1), x: ic[0].x, w: ic[0].w }, { t: t2(l.desc), x: ic[1].x, w: ic[1].w }, { t: l.hs, x: ic[2].x, w: ic[2].w, font: f.m }, { t: l.origin, x: ic[3].x, w: ic[3].w },
     { t: `${num(packed.lines[i].packages)}${packed.lines[i].kind ? ` ${packed.lines[i].kind}` : ""}`, x: ic[4].x, w: ic[4].w }, { t: qty(l, i), x: ic[5].x, w: ic[5].w },
     { t: num(packed.lines[i].netKg), x: ic[6].x, w: ic[6].w },
     { t: num(packed.lines[i].grossKg), x: ic[7].x, w: ic[7].w }, { t: cur ? num(l.value) : `${vs.currencyOf(l)} ${num(l.value)}`, x: ic[8].x, w: ic[8].w },
-    { t: Number.isFinite(est.each[i]?.cifKwd) ? num(est.each[i].cifKwd) : "-", x: ic[9].x, w: ic[9].w },
-    { t: est.each[i]?.gcc ? (gccClaimUnmet(st, s) ? w2("0% GCC: claim not met", "0% خليجي: المطالبة غير مستوفاة") : w2("0% GCC", "0% خليجي")) : `${est.each[i]?.rate ?? 0}%`, x: ic[10].x, w: ic[10].w, ...(est.each[i]?.gcc && gccClaimUnmet(st, s) ? { color: WARN } : {}) }, { t: num(est.each[i]?.dutyKwd ?? 0), x: ic[11].x, w: ic[11].w },
-  ], 8));
+    { t: Number.isFinite(est.each[i]?.cifKwd) ? fils(est.each[i].cifKwd) : "-", x: ic[9].x, w: ic[9].w },
+    { t: est.each[i]?.gcc ? (gccClaimUnmet(st, s) ? w2("0% GCC: claim not met", "0% خليجي: المطالبة غير مستوفاة") : w2("0% GCC", "0% خليجي")) : `${est.each[i]?.rate ?? 0}%`, x: ic[10].x, w: ic[10].w, ...(est.each[i]?.gcc && gccClaimUnmet(st, s) ? { color: WARN } : {}) }, { t: fils(est.each[i]?.dutyKwd ?? 0), x: ic[11].x, w: ic[11].w },
+  ], 8);
+    // (its producer on a line of its own beneath it, as the sheet gives it: audit DT-09)
+    const p = producer(l, i);
+    v.row([{ t: p ? w2(`Producer: ${p}`, `الشركة المصنعة: ${p}`) : w2("Producer not stated: ask the supplier", "الشركة المصنعة غير مذكورة: اسألوا المورد"), x: ic[1].x, w: A4.w - 2 * M - 14, color: p ? MUTED : WARN }], 7.5);
+  }
   v.row([{ t: w2("Total", "الإجمالي"), x: ic[0].x, w: 70, font: f.b }, { t: num(packed.total.packages), x: ic[4].x, w: ic[4].w, font: f.b },
     { t: num(packed.total.netKg), x: ic[6].x, w: ic[6].w, font: f.b },
     { t: num(packed.total.grossKg), x: ic[7].x, w: ic[7].w, font: f.b }, { t: cur ? num(shipped?.total ?? 0) : vs.totals.map((x) => `${x.currency} ${num(x.amount)}`).join(" + "), x: ic[8].x, w: ic[8].w, font: f.b },
-    { t: Number.isFinite(est.cifKwd) ? num(est.cifKwd) : "-", x: ic[9].x, w: ic[9].w, font: f.b },
-    { t: num(est.dutyKwd), x: ic[11].x, w: ic[11].w, font: f.b }], 8);
+    { t: Number.isFinite(est.cifKwd) ? fils(est.cifKwd) : "-", x: ic[9].x, w: ic[9].w, font: f.b },
+    { t: fils(est.dutyKwd), x: ic[11].x, w: ic[11].w, font: f.b }], 8);
   // the anti-dumping duty on each item it falls on, apart from the customs duty: box 37A its bulletin, 37B the duty;
   // its total in box 48C
   const dumped = est.each.map((e, i) => ({ e, i })).filter(({ e }) => e.antiDumping);
   if (dumped.length) {
     v.space(6);
-    v.text(w2(`Anti-dumping duty, Sila's estimate (boxes 37A, 37B; total in box 48C: ${kwd} ${num(est.antiDumpingKwd)})`, `رسم مكافحة الإغراق، تقدير صلة (الخانتان 37A و37B، والإجمالي في الخانة 48C: ${kwd} ${num(est.antiDumpingKwd)})`), { size: 9, font: f.b, gap: 2 });
-    for (const { e, i } of dumped) v.text(w2(`Item ${i + 1}: ${kwd} ${num(e.antiDumpingKwd)} at ${e.antiDumping!.rate}%; bulletin ${e.bulletin ?? "not held by Sila"}${e.measure ? ` (${e.measure.en})` : ""}`,
-      `البند ${i + 1}: ${kwd} ${num(e.antiDumpingKwd)} بنسبة ${e.antiDumping!.rate}%، النشرة ${e.bulletin ?? "ليست لدى صلة"}${e.measure ? ` (${e.measure.ar})` : ""}`), { size: 8.5, gap: 1 });
+    v.text(w2(`Anti-dumping duty, Sila's estimate (boxes 37A, 37B; total in box 48C: ${kwd} ${fils(est.antiDumpingKwd)})`, `رسم مكافحة الإغراق، تقدير صلة (الخانتان 37A و37B، والإجمالي في الخانة 48C: ${kwd} ${fils(est.antiDumpingKwd)})`), { size: 9, font: f.b, gap: 2 });
+    for (const { e, i } of dumped) v.text(w2(`Item ${i + 1}: ${kwd} ${fils(e.antiDumpingKwd)} at ${e.antiDumping!.rate}%; bulletin ${e.bulletin ?? "not held by Sila"}${e.measure ? ` (${e.measure.en})` : ""}`,
+      `البند ${i + 1}: ${kwd} ${fils(e.antiDumpingKwd)} بنسبة ${e.antiDumping!.rate}%، النشرة ${e.bulletin ?? "ليست لدى صلة"}${e.measure ? ` (${e.measure.ar})` : ""}`), { size: 8.5, gap: 1 });
   }
   return v.pages();
 }

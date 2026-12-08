@@ -1,6 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS, type Entered, type NewShipment } from "@core/actions";
-import { FORM } from "../../form";
+import { FORM } from "./form";
 import { resetEnv, setEnv } from "@core/env";
 import { sheetRows } from "@core/filing";
 import { seed } from "@core/seed";
@@ -8,9 +8,9 @@ import { setRates } from "@core/tariff";
 import { customsValue } from "@core/value";
 import { wcoDataset } from "@core/wco";
 import type { State } from "@core/types";
-import { installServerEnv, loadTariffFile, tariffPath } from "../../../src/core/env";
+import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 
-// DT-08: the declaration sheet's "Terms of delivery" and the customs value read the invoice's Incoterms rule (the file's
+// (audit DT-08, its proof test moved here) the declaration sheet's "Terms of delivery" and the customs value read the invoice's Incoterms rule (the file's
 // only where the invoice states none); the WCO declaration data's TradeTerms reads the file's (wco.ts:101). A file opened
 // CIF Shuwaikh whose supplier invoices CFR Shuwaikh: the sheet says CFR and values the goods on it, the WCO data says
 // CIF. Fails on 7f1b7a95.

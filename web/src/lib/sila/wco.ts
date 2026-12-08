@@ -1,4 +1,4 @@
-import { docOn, originGroup, POSTS, TRANSPORT_ITEMS } from "./catalog";
+import { docOn, incotermOf, originGroup, POSTS, TRANSPORT_ITEMS } from "./catalog";
 import { HOME } from "./home";
 import { nowIso } from "./env";
 import { docOf, exportDeclOf, goodsLines, leavesFrom, shippedInvoice } from "./engine";
@@ -64,6 +64,8 @@ export function wcoDataset(st: State, s: Shipment) {
   const cur = inv?.currency?.trim().toUpperCase() || s.currency;
   // (each line in its own invoice's currency, where the file's invoices are in more than one: audit CR6-003)
   const lineCur = (l: Line) => (l.currency ?? cur).trim().toUpperCase();
+  // (the terms the sheet declares and values on: the invoice's where it states them, audit DT-08)
+  const terms = incotermOf(inv?.incoterm).rule ? inv!.incoterm! : s.incoterm;
   const currencies = [...new Set(lines.map(lineCur))];
   const rateOf = (c: string) => (c !== home ? atRates(declRates(s), () => (hasRate(c) ? +toKwd(1, c).toPrecision(6) : undefined)) : undefined);
   // the certificates, permits and approvals of the filing package, each with the goods items whose agencies it is for
@@ -98,7 +100,7 @@ export function wcoDataset(st: State, s: Shipment) {
       GoodsShipment: {
         ExportCountry: { ID: s.origin.from ?? s.origin.country },
         Destination: { CountryCode: HOME.country },
-        TradeTerms: { ConditionCode: s.incoterm.split(" ")[0], LocationName: s.incoterm.split(" ").slice(1).join(" ") },
+        TradeTerms: { ConditionCode: incotermOf(terms).rule || terms.split(" ")[0], LocationName: incotermOf(terms).place || terms.split(" ").slice(1).join(" ") },
         Invoice: inv ? { ID: inv.number, IssueDateTime: inv.date } : undefined,
         Consignment: {
           ArrivalTransportMeans: { ModeCode: MODE[s.mode] },

@@ -331,13 +331,13 @@ describe("exchange rates from the Central Bank of Kuwait", () => {
     const { toKwd, ratesAsOf } = await import("@core/tariff");
     expect(await refreshRates(pool, fxFrom("https://fx.example/", feed))).toEqual({ day: "2026-10-04", currencies: TABLE.length });
     const fx = await latestRates(pool);
-    expect(fx).toMatchObject({ date: "2026-10-04", source: "Central Bank of Kuwait" });
+    expect(fx).toMatchObject({ date: "2026-10-04", source: "Central Bank of Kuwait, via Frankfurter" });
     expect(fx!.kwd.USD).toBeCloseTo(1 / 3.2462, 8);
     // an invoice in rupees or yen is converted at its own rate, not the dollar's
     expect(toKwd(1000, "USD")).toBeCloseTo(308.05, 2);
     expect(toKwd(100000, "INR")).toBeCloseTo(346.48, 2);
     expect(toKwd(1000000, "JPY")).toBeCloseTo(2060.54, 2);
-    expect(ratesAsOf()).toEqual({ date: "2026-10-04", source: "Central Bank of Kuwait" });
+    expect(ratesAsOf()).toEqual({ date: "2026-10-04", source: "Central Bank of Kuwait, via Frankfurter" });
     const st = await projection(pool, { kind: "seat", ws: "trade", org: "kap", person: "p-kap" });
     expect(st.fx?.kwd.CNY).toBeCloseTo(1 / 23.0841, 8);
     // the same day again changes nothing

@@ -3,7 +3,7 @@ import { COMMANDS, type Entered, type NewShipment } from "@core/actions";
 import { FORM } from "./form";
 import { resetEnv, setEnv } from "@core/env";
 import { sheetDuty, sheetRows } from "@core/filing";
-import { boxesSaid, boxLabel, FORM_BOXES, ITEM_BOXES, NOT_ON_SHEET, SHEET_BOXES } from "@core/declaration-form";
+import { boxesSaid, boxLabel, FORM_BOXES, ITEM_BOXES, NOT_ON_SHEET, notOnSheet, SHEET_BOXES } from "@core/declaration-form";
 import { antiDumpingEstWords, cifEstWords, dutyEstWords } from "@core/broker-words";
 import { seed } from "@core/seed";
 import { lineOf, setRates } from "@core/tariff";
@@ -84,6 +84,15 @@ describe("the declaration sheet, box by box on the customs declaration", () => {
     for (const b of FORM_BOXES) expect(shown.has(b) || !!NOT_ON_SHEET[b], `box ${b}`).toBe(true);
     for (const b of SHEET_BOXES) expect(shown.has(b), `box ${b} is the sheet's and has no field`).toBe(true);
     expect(NOT_ON_SHEET).toMatchObject({ "1": "customs", "2": "customs", "30": "unknown", "42": "unknown", "44": "notHeld", "48A": "notLevied", "48B": "notLevied", "53": "customs" });
+  });
+
+  it("accounts for every box on each mode's own sheet: sea, air and land each on its own (audit DT-11)", () => {
+    for (const mode of ["sea", "air", "land"] as const) {
+      const s = st.shipments.find((x) => x.mode === mode && x.broker)!;
+      const shown = new Set(sheetRows(st, s, st.orgs[s.broker!], en).flatMap((r) => r.box ?? []).concat(Object.values(ITEM_BOXES).flat()));
+      // (box 48C, the anti-dumping duty's total, is on the sheet only where a measure falls on an item: the test above)
+      expect(FORM_BOXES.filter((b) => b !== "48C" && !shown.has(b) && !notOnSheet(b, mode)), mode).toEqual([]);
+    }
   });
 });
 

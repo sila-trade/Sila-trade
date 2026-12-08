@@ -4,6 +4,8 @@ import type { Shipment } from "./types";
 // the declaration's record from here for what it states (its numbers, who prepared and approved it, when)
 /** The declaration's record. */
 export const declarationOf = (s: Pick<Shipment, "declaration">) => s.declaration;
+/** The importer's and broker's numbers the declaration was approved with, kept on it (audit DT-03). */
+export const keptParties = (s: Pick<Shipment, "declaration">) => s.declaration.parties;
 /** Where the declaration stands: not prepared, prepared (a draft), approved, filed, audited, released. */
 export const declStage = (s: Pick<Shipment, "declaration">) => s.declaration.state;
 /** Still being prepared: not approved yet (not prepared, or a draft). */
