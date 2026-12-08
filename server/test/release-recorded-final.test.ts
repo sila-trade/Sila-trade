@@ -5,7 +5,7 @@ import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
 
-// FL-04: once the importer recorded its bank's release of a collection's documents (paid, D/P), the same bank still
+// Audit FL-04, its proof test moved here. What was wrong: once the importer recorded its bank's release of a collection's documents (paid, D/P), the same bank still
 // records them unpaid and returns them to the seller: the file keeps both (actions.ts bankAct never reads bankRelease).
 
 const AT = "2026-10-01T09:00:00.000Z", FILE = "SF-26-0415";

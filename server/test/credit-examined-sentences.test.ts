@@ -5,7 +5,7 @@ import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
 
-// FL-08: the importer's notice of a credit honoured with a maturity runs two sentences together ("on 7 Mar 2027.It sends
+// Audit FL-08, its proof test moved here. What was wrong: the importer's notice of a credit honoured with a maturity runs two sentences together ("on 7 Mar 2027.It sends
 // you ..."), in English and in Arabic (actions.ts bankAct, workflow/events.ts "credit.examined").
 
 const AT = "2026-10-01T09:00:00.000Z", FILE = "SF-26-0415";

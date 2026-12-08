@@ -241,9 +241,20 @@ export function presentBy(st: Pick<State, "docs">, s: Shipment): string | undefi
   return last ? lastDayOf(k, last) : last;
 }
 /** A credit's last day (its expiry, or the last day to present), moved to the next banking day where Kuwait's banks are
- * closed on it and the credit is available with the issuing bank here (UCP 600 Art. 29(a)): the one rule the
- * presentation's rows and the credit's standing read (audit CR1-001, INT-002, DEF-006). */
-export const lastDayOf = (k: { availableWith?: string }, iso: string) => (k.availableWith?.trim() ? iso : bankOpenFrom(iso));
+ * closed on it and the presentation goes to the issuing bank here (UCP 600 Art. 29(a)): available with any bank, with
+ * none named, or with the issuing bank itself. Only a credit naming another bank (a nominated bank abroad, whose week
+ * isn't Sila's to know) keeps the day. The one rule the presentation's rows and the credit's standing read (audit
+ * CR1-001, INT-002, DEF-006, FL-06). */
+export const lastDayOf = (k: Pick<Credit, "availableWith" | "bank">, iso: string) => {
+  const named = creditNames(k as Credit);
+  return named && !sameBank(named, k.bank) ? iso : bankOpenFrom(iso);
+};
+/** A name a credit prints for a bank is the issuing bank's: in either of its names, whole or in part. */
+const sameBank = (name: string, bank?: Bi) => {
+  const n = (x: string) => x.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").replace(/\b(the|bank|k s c p|ksc|kscp|plc|ltd)\b/g, " ").replace(/\s+/g, " ").trim();
+  const a = n(name);
+  return !!a && [bank?.en, bank?.ar].some((x) => { const b = x ? n(x) : ""; return !!b && (a === b || a.includes(b) || b.includes(a)); });
+};
 /** The day itself, or the first banking day after it where banks are closed on it: the weekend or an official holiday
  * (home.ts; UCP 600 Art. 29(a); audit DEF-008). */
 export function bankOpenFrom(iso: string): string {
@@ -588,7 +599,9 @@ export type ImporterAsk = "pay" | "accept" | "settle" | "maturity";
 export function importerAsk(s: Pick<Shipment, "payment" | "collection" | "bank">, set: Pick<BankSet, "to" | "replacedBy" | "acts" | "drawee" | "atMaturity"> & { instruction?: BankSet["instruction"] }): ImporterAsk | undefined {
   if (!set.to || set.to !== s.bank || set.replacedBy) return undefined;
   const last = set.acts?.at(-1);
-  if (s.payment === "lc") return last?.kind === "complying" && !set.drawee?.pay ? "settle" : undefined;
+  // (a credit paying at maturity, by deferred payment or acceptance: the applicant settles nothing now; its bank pays
+  // the seller on the day and claims it as their agreement provides, the importer reminded before it; audit FL-05)
+  if (s.payment === "lc") return last?.kind === "complying" && !last.maturity && !set.drawee?.pay ? "settle" : undefined;
   if (s.payment !== "cad") return undefined;
   if (last?.kind === "presented" || last?.kind === "unpaid") return set.drawee?.pay ? undefined : s.collection === "da" ? "accept" : "pay";
   if (last?.kind === "accepted" && s.collection === "da") return set.atMaturity?.pay ? undefined : "maturity";
@@ -603,18 +616,22 @@ export const askAnswered = (s: Pick<Shipment, "payment" | "collection" | "bank">
   importerAsk(s, maturity ? { ...set, atMaturity: undefined } : { ...set, drawee: undefined });
 /** The draft's maturity from its tenor in the seller's instruction: days after sight (the day it is accepted) or after the
  * transport document's date. */
-export function maturityFrom(st: Pick<State, "docs">, s: Shipment, acceptedAt: string): string | undefined {
-  // (under a credit available by deferred payment or acceptance, its own tenor, from the day the bank honours)
+export function maturityFrom(st: Pick<State, "docs">, s: Shipment, acceptedAt: string, presentedAt?: string): string | undefined {
+  // (under a credit available by deferred payment or acceptance, its own tenor)
   const t = s.payment === "lc" ? (creditMatures(st, s) ? creditOf(st, s)?.usance : undefined) : s.collectionTerms?.tenor;
   if (!t) return undefined;
-  const from = t.from === "bl" ? TRANSPORT.map((x) => docOf(st, s, x)).find(Boolean)?.date : acceptedAt;
+  // "after B/L date": from the date of shipment, the on-board date where there is one (UCP 600 Art. 20(a)(ii); ISBP 821
+  // B2(c)); "after sight" under a credit: from its presentation to the bank (ISBP 821 B5(a)), a collection's draft from
+  // its acceptance (audit FL-07)
+  const tr = TRANSPORT.map((x) => docOf(st, s, x)).find(Boolean);
+  const from = t.from === "bl" ? (tr ? shippedOn(tr) : undefined) : s.payment === "lc" ? presentedAt ?? acceptedAt : acceptedAt;
   return from ? addDays(from, t.days) : undefined;
 }
 /** What the tenor in the seller's instruction gives for a draft accepted at `at`, where the maturity the bank gives
  * differs from it: flagged as it signs (actions.ts acceptedMaturity), and shown to it under the date before it does (B3,
  * 8 Nov: it was only written in the history afterwards). The bank types the date itself; nothing is filled in for it. */
-export function maturityDiffers(st: Pick<State, "docs">, s: Shipment, maturity: string, at: string): Bi | undefined {
-  const due = maturityFrom(st, s, at);
+export function maturityDiffers(st: Pick<State, "docs">, s: Shipment, maturity: string, at: string, presentedAt?: string): Bi | undefined {
+  const due = maturityFrom(st, s, at, presentedAt);
   return due && kwDay(due) !== kwDay(maturity) ? renderBi(msg("bankRules.maturityDiffers.1", { due: { date: due }, lc: { key: s.payment === "lc" ? "yes" : "no" } })) : undefined;
 }
 /** The tenor in words: "60 days after sight". */

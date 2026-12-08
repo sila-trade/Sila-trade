@@ -959,7 +959,9 @@ const bankReleaseDue = (st: Pick<State, "docs"> & Partial<Pick<State, "bankSets"
   // a set the bank has acted on is released only where its next act may be the release: refused under the credit and
   // not honoured, it is returned, never released (UCP 600 Art. 16; bank.ts nextActs; manual run E5 offered "Record its
   // release" once the importer had declined to waive)
-  const acted = (st.bankSets ?? []).filter((x) => x.shipment === s.id && x.to === s.bank && !replacementOf(x) && !!actsOf(x)?.length);
+  // (and one it holds the originals of in Sila waits for its decision: the importer's record of their release can't
+  // come before the bank examined them, honoured under a credit, presented under a collection; audit FL-03)
+  const acted = (st.bankSets ?? []).filter((x) => x.shipment === s.id && x.to === s.bank && !replacementOf(x) && (!!actsOf(x)?.length || !!receivedOf(x)));
   return !acted.length || acted.some((x) => nextActs(s, x, st.bankSets ?? []).some((k) => k === "released" || k === "accepted" || k === "delivered"));
 };
 /** The importer's bank works on the file in Sila: it has an account, took the collection on there, or acted on its link. */

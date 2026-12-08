@@ -1,14 +1,14 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
-import { FORM } from "../../form";
+import { FORM } from "./form";
 import { creditOf, presentBy } from "@core/bank";
 import { resetEnv, setEnv } from "@core/env";
 import { creditStands } from "@core/policy";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
-import { installServerEnv, loadTariffFile, tariffPath } from "../../../src/core/env";
+import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 
-// FL-06: a credit expiring on Kuwait's weekend is extended to the next banking day (UCP 600 Art. 29(a)) only when it
+// Audit FL-06, its proof test moved here. What was wrong: a credit expiring on Kuwait's weekend is extended to the next banking day (UCP 600 Art. 29(a)) only when it
 // names no bank it is available with: "Any bank", or the issuing bank itself, keeps the Friday (bank.ts lastDayOf), though
 // Sila presents to the issuing bank in Kuwait. Reopens DEF-006 and INT-002 for these credits.
 

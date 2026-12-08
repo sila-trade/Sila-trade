@@ -5,7 +5,7 @@ import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
 
-// FL-05: a credit available by deferred payment (UCP 600 Art. 2 "honour" (b), 7(a)(iii)): honoured with a maturity 90
+// Audit FL-05, its proof test moved here. What was wrong: a credit available by deferred payment (UCP 600 Art. 2 "honour" (b), 7(a)(iii)): honoured with a maturity 90
 // days on, the importer is still asked to settle at once and told the documents are released only once it has.
 
 const AT = "2026-10-01T09:00:00.000Z", FILE = "SF-26-0415";

@@ -87,6 +87,9 @@ describe("the release by a bank not on Sila", () => {
     // presented there but the paper originals not in yet: nothing it can release (R1 by hand on Test, 5 November)
     expect(canRecordBankReleaseFromNotice(st, file(), imp)).toBe(false);
     st.bankSets!.find((x) => x.id === "BDS-TEST")!.received = { at: AT, by: "p-x" } as never;
+    // the originals with it, not examined yet: its release waits for its decision (audit FL-03)
+    expect(canRecordBankReleaseFromNotice(st, file(), imp)).toBe(false);
+    st.bankSets!.find((x) => x.id === "BDS-TEST")!.acts = [{ kind: "complying", ref: "QB-EX-1", at: AT, by: "p-x" }] as never;
     // not the importer's step: the bank's
     expect(canRecordBankRelease(st, file(), imp)).toBe(false);
     expect(canRecordBankReleaseFromNotice(st, file(), imp)).toBe(true);
@@ -97,11 +100,11 @@ describe("the release by a bank not on Sila", () => {
     expect(approveBlockers(st, file(), broker).map((b) => b.code)).not.toContain("bank_documents");
   });
 
-  it("while a bank on Sila holds the documents, the importer waits on it with the release from its notice to hand", () => {
+  it("while a bank on Sila holds the documents it honoured, the importer waits on it with the release from its notice to hand", () => {
     st.orgs[file().bank!].member = true;
     const s = file();
     COMMANDS.resolveReview(st, { org: "siam", person: "p-somchai" }, "RV-0415-COO");
-    st.bankSets = [...(st.bankSets ?? []), { id: "BDS-TEST", shipment: FILE, to: s.bank!, docs: s.checklist.filter((i) => i.owner === "siam" && i.doc).map((i) => i.doc!), presentedAt: AT, by: "p-somchai", received: { at: AT, by: "p-x" } } as never];
+    st.bankSets = [...(st.bankSets ?? []), { id: "BDS-TEST", shipment: FILE, to: s.bank!, docs: s.checklist.filter((i) => i.owner === "siam" && i.doc).map((i) => i.doc!), presentedAt: AT, by: "p-somchai", received: { at: AT, by: "p-x" }, acts: [{ kind: "complying", ref: "QB-EX-1", at: AT, by: "p-x" }] } as never];
     const v = viewFor(st, "kap"), p = planFor(v.shipments.find((x) => x.id === FILE)!, meFor("kap", v), Date.parse(AT), EN as never);
     expect(p.tone).toBe("wait");
     expect(p.secondary?.kind).toBe("bankRelease");

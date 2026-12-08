@@ -6,7 +6,7 @@ import { canRecordBankReleaseFromNotice } from "@core/policy";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
 
-// FL-03: under a credit, the importer records that its bank released the documents while the bank, working on Sila and
+// Audit FL-03, its proof test moved here. What was wrong: under a credit, the importer records that its bank released the documents while the bank, working on Sila and
 // holding the originals, has not yet examined them (policy.ts bankReleaseDue: a set with no act passes).
 
 const AT = "2026-10-01T09:00:00.000Z", FILE = "SF-26-0415";

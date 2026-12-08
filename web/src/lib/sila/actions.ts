@@ -49,6 +49,7 @@ import { wentAheadAudience, wentAheadSaid } from "./went-ahead";
 import { type Acts, actsNow, fromRow } from "./workflow/acts";
 import { deskWork } from "./conformity";
 import { orderAwaited } from "./stage";
+import { bankReleaseOf, presentedOn } from "./money";
 import { adviceNoticeWords, answerNoticeWords, collectingBankLine, releaseHow } from "./bank-words";
 import { actNotices, eblMoved, originalsVia } from "./workflow/act-words";
 import { type EventKey, type EventNotice, EVENTS, sellerBankRole, theEach } from "./workflow/events";
@@ -2576,7 +2577,7 @@ export function transferEbl(st: State, a: Actor, shipId: string, docId: string, 
     // a bank endorsing the eBL to the importer releases the documents presented to it: one act, its one reference;
     // against acceptance, the importer accepted the draft (its maturity given), and the bank's part runs to maturity;
     // under a collection it ends once the proceeds are remitted (URC 522, Art. 16), as on a paper bill
-    if (a.org === s.bank && s.payment === "lc") s.bankSettled = t;
+    if (a.org === s.bank && s.payment === "lc" && !paysLater(st, s, t)) s.bankSettled = t;
     if (st.orgs[a.org]?.kind === "bank") for (const set of (st.bankSets ?? []).filter((x) => x.shipment === s.id && x.to === a.org && nextActs(s, x, st.bankSets).some((k) => k === "released" || k === "accepted"))) {
       const kind = nextActs(s, set, st.bankSets).includes("accepted") ? "accepted" as const : "released" as const;
       set.acts = [...(set.acts ?? []), { kind, ref: ref.trim() || doc.number, at: t, by: a.person, ...(kind === "accepted" ? { maturity, ...off } : {}) }];
@@ -4517,17 +4518,21 @@ export function recordBankAct(st: State, a: Actor, shipId: string, setId: string
   needSaid(kind !== "presented" || s.payment !== "cad", "advice_first", msg("refuse.adviceFirst", { request: { docType: "BANKADV", short: true } }), { s });
   bankAct(st, a, s, setId, kind, ref, note, docs, extra);
 }
+/** Under a credit paying at maturity, honoured with a day still ahead: the issuing bank's part runs until it pays
+ * (remindDue ends it on the day; audit FL-05). */
+const paysLater = (st: State, s: Shipment, t: string) => s.payment === "lc" && (st.bankSets ?? []).some((x) => x.shipment === s.id && x.to === s.bank && !x.replacedBy
+  && (x.acts ?? []).some((k) => k.kind === "complying" && !!k.maturity && kwDay(k.maturity) > kwDay(t)));
 /** The accepted draft's maturity, the bank's to record on paper or as it endorses the eBL: given, and on or after the day
  * it is accepted, the draft being dishonoured only if unpaid at maturity (URC 522, Art. 26(c)(iii)); one other than the
  * tenor in the seller's instruction gives is flagged. */
-function acceptedMaturity(st: State, s: Shipment, a: Actor, t: string, maturity?: string): { tenorDue?: string } {
+function acceptedMaturity(st: State, s: Shipment, a: Actor, t: string, maturity?: string, presentedAt?: string): { tenorDue?: string } {
   const lc = s.payment === "lc";
   need(maturity, "no_maturity", lc ? "Give the day the credit falls due for payment" : "Give the accepted draft's maturity date", lc ? "أدخلوا تاريخ استحقاق السداد بموجب الاعتماد" : "أدخلوا تاريخ استحقاق الكمبيالة المقبولة");
   need(kwDay(maturity) >= kwDay(t), "maturity_past", lc ? "The credit falls due on or after the day it is honoured" : "The draft matures on or after the day it is accepted", lc ? "يستحق السداد في يوم الوفاء أو بعده" : "تستحق الكمبيالة في يوم قبولها أو بعده");
-  const differs = maturityDiffers(st, s, maturity, t);
+  const differs = maturityDiffers(st, s, maturity, t, presentedAt);
   if (differs) goneAhead(st, s, a, "bank:maturity", [flag("maturity_differs", differs.en, differs.ar)]);
   // (kept on the act it is recorded with: every line that gives the maturity says the tenor's beside it)
-  return differs ? { tenorDue: maturityFrom(st, s, t) } : {};
+  return differs ? { tenorDue: maturityFrom(st, s, t, presentedAt) } : {};
 }
 /** The act of the table each of a bank's acts on the documents does (workflow/acts.ts): its notice told from the row. */
 const BANK_ACT_OF: Partial<Record<BankActKind, string>> = { complying: "credit.examine", discrepant: "credit.examine", returned: "credit.return", presented: "collection.present",
@@ -4537,6 +4542,10 @@ function bankAct(st: State, a: Actor, s: Shipment, setId: string, kind: BankActK
   need(set, "no_set", "There is no such document set on the file", "لا توجد هذه المجموعة في الملف");
   need(canActOnSet(st, a, set), "not_the_bank", "Only the bank the set was presented to records what it did with it", "لا يسجّل ما تم بالمجموعة إلا البنك الذي قُدّمت إليه");
   need(nextActs(s, set, st.bankSets).includes(kind), "not_now", "That isn't the next step on these documents", "ليست هذه الخطوة التالية على هذه المستندات");
+  // (the importer recorded the bank's release from its notice: the documents are no longer the bank's to refuse, leave
+  // unpaid or return; audit FL-04)
+  const released = bankReleaseOf(s);
+  needSaid(!released || !["unpaid", "returned", "discrepant", "dishonoured"].includes(kind), "released_recorded", msg("refuse.releaseRecorded", { imp: { org: s.importer }, ref: { code: refIn(released?.ref ?? "") }, day: { date: released?.on ?? "" } }), { st });
   need(kind !== "discrepant" || note.trim(), "no_discrepancies", "List the discrepancies", "اذكروا أوجه عدم المطابقة");
   // a refusal states what the bank does with the documents (UCP 600, Art. 16 (c)(iii))
   need(kind !== "discrepant" || !!extra.disposal, "no_disposal", "Say what you do with the documents", "اذكروا ما تفعلونه بالمستندات");
@@ -4553,7 +4562,7 @@ function bankAct(st: State, a: Actor, s: Shipment, setId: string, kind: BankActK
   // (how long the bank takes to examine is the bank's to answer for under its credit, not Sila's to time: the owner, 6 November)
   // (and honouring a credit available by deferred payment or acceptance, the day it pays: UCP 600 Art. 2 "honour")
   const maturing = kind === "accepted" || (kind === "complying" && creditMatures(st, s));
-  const off = maturing ? acceptedMaturity(st, s, a, t, extra.maturity) : {};
+  const off = maturing ? acceptedMaturity(st, s, a, t, extra.maturity, presentedOn(set)) : {};
   // presented again on the seller's new terms: the importer answers afresh
   const again = kind === "presented" && (set.acts ?? []).some((x) => x.kind === "unpaid");
   if (again) delete set.drawee;
@@ -4601,7 +4610,7 @@ function bankAct(st: State, a: Actor, s: Shipment, setId: string, kind: BankActK
   // are released with them
   if (kind === "released" || kind === "accepted") {
     // against acceptance, the collecting bank's part runs on until the draft is paid or dishonoured at maturity
-    if (set.to === s.bank && kind === "released" && s.payment === "lc") s.bankSettled = t;
+    if (set.to === s.bank && kind === "released" && s.payment === "lc" && !paysLater(st, s, t)) s.bankSettled = t;
     for (const it of s.checklist) if (it.bankReturn && it.state === "needs_correction" && it.doc) { it.state = "checked"; it.reason = undefined; endCorrection(it); }
     // (the importer hears the documents' release, the endorsed bill with them; the agent hears the bill's endorsement)
     bankReleased(st, s, a, ref.trim(), undefined, [s.importer]);
@@ -4653,6 +4662,8 @@ function bankAct(st: State, a: Actor, s: Shipment, setId: string, kind: BankActK
     // (financed by the bank: the importer signs its trust receipt, or agrees its Murabaha sale, and pays nothing now)
     const next = fin === "trust_receipt" ? b("It sends you its trust receipt, and releases the documents to you once you have signed it.", "ويرسل إليكم إيصال الأمانة، ويفرج عن المستندات إليكم بعد توقيعكم عليه.")
       : fin === "murabaha" ? b("It sends you its Murabaha contract, and releases the documents to you once you have agreed the sale.", "ويرسل إليكم عقد المرابحة، ويفرج عن المستندات إليكم بعد موافقتكم على البيع.")
+      // (a credit paying at maturity: nothing to settle now, the reimbursement falls due on the day; audit FL-05)
+      : maturing && extra.maturity ? b("It releases the documents to you as its agreement with you provides, and you reimburse it at maturity.", "ويفرج عن المستندات إليكم وفق اتفاقه معكم، وتسدّدون له عند الاستحقاق.")
       : b("It sends you its request for payment, and releases the documents to you once you have settled.", "ويرسل إليكم طلب السداد، ويفرج عن المستندات إليكم بعد التسوية.");
     // (a credit available by deferred payment or acceptance: the day the bank pays, which it recorded as it honoured)
     const pays = maturing && extra.maturity ? edged(fragment(msg("act.bankAct.paysOn", { maturity: { date: extra.maturity } })), "", " ") : b("", "");
@@ -7117,6 +7128,17 @@ export function remindDue(st: State, _a: Actor, page?: string[], first = true) {
       tell(st, "reminder.draftMatured", { s, set: to, matures });
       set.remindedAt = now();
     }
+  }
+  // a credit paying at maturity: the importer a week and a day ahead, to have the reimbursement ready; on the day, the
+  // issuing bank's part ends once it released the documents (UCP 600 Art. 7(a); audit FL-05)
+  for (const set of st.bankSets ?? []) {
+    const s = files.find((x) => x.id === set.shipment);
+    const matures = (set.acts ?? []).find((k) => k.kind === "complying" && !!k.maturity)?.maturity;
+    if (!s || s.cancelled || s.bankSettled || s.payment !== "lc" || !matures || !set.to || set.to !== s.bank || set.replacedBy) continue;
+    const left = Math.round((Date.parse(kwDay(matures)) - Date.parse(kwDay(new Date(at).toISOString()))) / DAY);
+    if (left <= 0) { if ((set.acts ?? []).some((k) => k.kind === "released") || s.bankRelease) s.bankSettled = now(); continue; }
+    if (set.remindedAt && at - Date.parse(set.remindedAt) < again) continue;
+    if ((left === 7 || left === 1) && st.orgs[s.importer]) { tell(st, "reminder.creditMatures", { s, set: { ...set, to: set.to }, matures }); set.remindedAt = now(); }
   }
   // a collection gone unpaid with no instruction from the seller: the seller a month and a week before the 60 days are
   // up, the bank on the day it may return the documents (URC 522 Art. 26(c)(iii))

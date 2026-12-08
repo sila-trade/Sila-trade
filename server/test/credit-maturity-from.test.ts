@@ -6,7 +6,7 @@ import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
 
-// FL-07: a credit's maturity is counted from the wrong day (bank.ts maturityFrom): "days after B/L date" from the bill's
+// Audit FL-07, its proof test moved here. What was wrong: a credit's maturity is counted from the wrong day (bank.ts maturityFrom): "days after B/L date" from the bill's
 // issue date, not its on-board date (ISBP 821 B2(c)); "days after sight" from the day the bank honours, not the day of
 // presentation (ISBP 821 B5(a)). The bank's correct date is then flagged as differing from the tenor.
 

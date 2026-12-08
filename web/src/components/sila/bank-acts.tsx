@@ -31,7 +31,7 @@ import { AddDocument } from "./add-document";
 import { BANK_ACTS_UI, INTEREST_FROM } from "@/lib/sila/bank-ui";
 import { UI } from "@/lib/sila/ui-words";
 import { rowDocId } from "@/lib/sila/rows";
-import { actsOf, lastAct, instructionOf, adviceOf, amendmentOf, bankHoldOf, holdingBank, holdInstruction, holdReleased, maturityAnswer } from "@/lib/sila/money";
+import { actsOf, lastAct, instructionOf, adviceOf, amendmentOf, bankHoldOf, holdingBank, holdInstruction, holdReleased, maturityAnswer, presentedOn } from "@/lib/sila/money";
 import { NumberField } from "@/components/sila/number-field";
 import { DateField } from "@/components/date-field";
 
@@ -566,7 +566,7 @@ function RecordAct({ s, me, set, acts, bare }: { s: Shipment; me: Me; set: BankS
   // the last day to examine, the seller's instruction it acts on, what it signs (bank-words.ts)
   const w = recordActWords(me.st, s, set, pick);
   // the date typed against the tenor in the seller's instruction, before the bank signs (bank.ts maturityDiffers)
-  const differs = dated && maturity ? maturityDiffers(me.st, s, `${maturity}T12:00:00Z`, new Date(clock()).toISOString()) : undefined;
+  const differs = dated && maturity ? maturityDiffers(me.st, s, `${maturity}T12:00:00Z`, new Date(clock()).toISOString(), presentedOn(set)) : undefined;
   // a refusal can send the documents the discrepancies are on back to whoever sent them: those still the file's latest
   const st = me.st;
   const returnable = set.docs.filter((id) => s.checklist.some((i) => rowDocId(i) === id));

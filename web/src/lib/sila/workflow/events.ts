@@ -1,5 +1,5 @@
 import { type Bi, listIn } from "../../i18n";
-import { counted, fragment, type Msg, msg, renderBi, type Words } from "../msg";
+import { counted, edged, fragment, type Msg, msg, renderBi, type Words } from "../msg";
 import type { MailKind } from "../mail";
 import { CUSTOMS, OPERATOR } from "../gov";
 import type { BankSet, ChecklistItem, DocType, Mandate, Org, Person, Question, Shipment, State, Ws } from "../types";
@@ -99,6 +99,10 @@ export const EVENTS = {
   "reminder.draftDue": (_st: unknown, x: { s: Shipment; set: BankSet & { to: string }; matures: string; due?: string }): EventNotice[] =>
     [{ to: x.s.importer, title: msg("notice.remindDue.1", { d: { key: x.due ? "yes" : "no" }, due: { code: x.due ?? "" }, on: { date: x.matures }, file: { code: x.s.id } }),
       body: msg("notice.remindDue.2", { to: { org: x.set.to } }), href: "", file: x.s.id, set: x.set.id, mail: "reminder" }],
+  /** A credit paying at maturity falls due in a week, or tomorrow: the importer, to reimburse its bank (audit FL-05). */
+  "reminder.creditMatures": (_st: unknown, x: { s: Shipment; set: BankSet & { to: string }; matures: string }): EventNotice[] =>
+    [{ to: x.s.importer, title: msg("notice.creditMatures.1", { on: { date: x.matures }, file: { code: x.s.id } }),
+      body: msg("notice.creditMatures.2", { to: { org: x.set.to }, credit: { docType: "LC" } }), href: "", file: x.s.id, set: x.set.id, mail: "reminder" }],
   /** The draft matured: the collecting bank, to record whether it was paid (URC 522 Art. 26(c)(iii)). */
   "reminder.draftMatured": (_st: unknown, x: { s: Shipment; set: BankSet & { to: string }; matures: string }): EventNotice[] =>
     [{ to: x.set.to, title: msg("notice.remindDue.3", { on: { date: x.matures }, file: { code: x.s.id } }), body: msg("notice.remindDue.4"), href: "", file: x.s.id, set: x.set.id, mail: "bank_act" }],
@@ -305,7 +309,8 @@ export const EVENTS = {
   "credit.examined": (st: Pick<State, "orgs">, x: { s: Shipment; set: string; bank: string; complying: boolean; waived: boolean; said: Bi; next: Bi; note: string; disposal?: Bi; ref: string; waive: boolean }): EventNotice[] =>
     [x.complying
       ? { to: x.s.importer, title: fileTitle(x.s, renderBi(x.waived ? msg("title.bankAct.1", { bank: { org: x.bank } }) : msg("title.bankAct.2", { bank: { org: x.bank } }), { st })),
-        body: fragment(msg("act.bankAct.5", { said: { text: x.said }, next: { text: x.next } })), href: "", file: x.s.id, set: x.set, mail: "decision" }
+        // (the bank's reference and the day it pays, then what comes next: a sentence apart, audit FL-08)
+        body: fragment(msg("act.bankAct.5", { said: { text: edged(x.said, "", " ") }, next: { text: x.next } })), href: "", file: x.s.id, set: x.set, mail: "decision" }
       : { to: x.s.importer, title: msg("notice.bankAct.5", { bank: { org: x.bank }, file: { code: x.s.id } }),
         body: fragment(msg("act.presentedLine", { note: { code: x.note }, disposal: { key: x.disposal ? "yes" : "no" }, how: { text: x.disposal ?? { en: "", ar: "" } }, ref: { code: x.ref }, waive: { key: x.waive ? "yes" : "no" } })),
         href: "", file: x.s.id, set: x.set, mail: "presented" }],

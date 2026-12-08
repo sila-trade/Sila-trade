@@ -25,7 +25,10 @@ describe("Kuwait's calendar", () => {
 
   it("a credit available here runs to the extended day; one available abroad keeps its own", () => {
     expect(kwDay(lastDayOf({}, "2026-12-04T09:00:00Z"))).toBe("2026-12-06");
-    expect(kwDay(lastDayOf({ availableWith: "Any bank" }, "2026-12-04T09:00:00Z"))).toBe("2026-12-04");
+    // (with any bank, or with the issuing bank itself: presented here; audit FL-06)
+    expect(kwDay(lastDayOf({ availableWith: "Any bank" }, "2026-12-04T09:00:00Z"))).toBe("2026-12-06");
+    expect(kwDay(lastDayOf({ availableWith: "Gulf Bank K.S.C.P.", bank: { en: "Gulf Bank", ar: "بنك الخليج" } }, "2026-12-04T09:00:00Z"))).toBe("2026-12-06");
+    expect(kwDay(lastDayOf({ availableWith: "Bank of China, Shenzhen Branch", bank: { en: "Gulf Bank", ar: "بنك الخليج" } }, "2026-12-04T09:00:00Z"))).toBe("2026-12-04");
   });
 
   it("a test report valid two years from testing runs to the same day two years on, a leap day or not", () => {
