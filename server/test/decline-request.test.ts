@@ -94,6 +94,12 @@ describe("a forwarder, line or agent declines what it was asked for", () => {
     expect(told.every((m) => m.kind === "declined")).toBe(true);
   });
 
+  it("a line given by e-mail with no name isn't added: the supplier is asked to name it (audit HLD-003)", () => {
+    const id = open(), companies = Object.keys(st.orgs).length;
+    expect(() => COMMANDS.askLine(st, supplier, id, { name: " ", email: "line@example.com", country: "CN" })).toThrow(expect.objectContaining({ code: "no_line" }));
+    expect(Object.keys(st.orgs).length).toBe(companies);
+  });
+
   it("the line the supplier named declines the waybill: it comes back to the supplier, who names the line or uploads it", () => {
     const id = open();
     expect(linesFor(st, file(id)).map((o) => o.id)).toContain("pearl");

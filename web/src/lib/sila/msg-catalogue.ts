@@ -521,6 +521,8 @@ export const MESSAGES = {
   "notice.nameBank.2": { en: "{org} names you as its bank for {what}", ar: "يسمّيكم {org} بنكاً {what}", p: { org: "org", what: "text" }, moved: true },
   "notice.nameBank.3": { en: "{who} bank: {file} · {fileId}", ar: "بنك {who}: {file} · {fileId}", p: { who: "org", file: "org", fileId: "code" } },
   "notice.askAnotherBank.1": { en: "Credit request withdrawn · {file}", ar: "سُحب طلب الاعتماد · {file}", p: { file: "code" } },
+  "notice.collectionWithdrawn.1": { en: "Collection withdrawn · {file}", ar: "سُحب التحصيل المستندي · {file}", p: { file: "code" } },
+  "notice.collectionWithdrawn.2": { en: "{imp} named another bank to collect: the collection you took on is withdrawn.", ar: "سمّى المستورد {imp} بنكاً آخر للتحصيل: سُحب التحصيل الذي قبلتموه.", p: { imp: "org" } },
   "notice.askAnotherBank.2": { en: "{imp} withdrew its request for the {credit}.", ar: "سحب المستورد {imp} طلبه لفتح {credit}.", p: { imp: "org", credit: "docType" } },
   "notice.financingAsked.1": { en: "{importer} asks you to finance the goods · {file}", ar: "يطلب منكم المستورد {importer} تمويل البضاعة · {file}", p: { importer: "org", file: "code" } },
   "notice.financingAsked.2": { en: "{what}. Grant it under your reference, or decline it.", ar: "{what}. امنحوه بمرجعكم، أو اعتذروا عنه.", p: { what: "text" }, moved: true },
@@ -2667,6 +2669,8 @@ export const MESSAGES = {
   "engine.originClaim.5": { en: "{number}{issuingBody2, select, yes {, {issuingBody}} other {}}", ar: "{number}{issuingBody2, select, yes {، {issuingBody}} other {}}", p: { number: "code", issuingBody: "text", issuingBody2: "key" } },
   "engine.originLine.1": { en: "{need}{detail2, select, yes { ({detail})} other {}}, {cite}", ar: "{need}{detail2, select, yes { ({detail})} other {}}، {cite}", p: { need: "text", detail: "text", cite: "text", detail2: "key" }, moved: true },
   "engine.exportCheck.5": { en: "{desc}: declared for export from {from} at {currency} {export}, while the invoice says {currency2} {invoice}, {pct}% {lower, select, yes {less} other {more}}", ar: "{desc}: صُرّح بها للتصدير من {from} بقيمة {currency} {export}، والفاتورة تذكر {currency2} {invoice}، أي {lower, select, yes {أقل} other {أكثر}} بنسبة {pct}%", p: { lower: "key", desc: "text", from: "text", currency: "money", export: "code", currency2: "money", invoice: "code", pct: "code" }, moved: true },
+  // (goods on one document only, under a heading the other doesn't have: said as such, with no percentage; audit CR5-006)
+  "engine.exportCheck.only": { en: "{desc}: {on, select, export {declared for export from {from} at {currency} {export} under {code}, not on the invoice under it} other {on the invoice at {currency} {invoice} under {code}, not declared for export under it}}", ar: "{desc}: {on, select, export {صُرّح بها للتصدير من {from} بقيمة {currency} {export} تحت {code}، ولا تذكرها الفاتورة تحته} other {تذكرها الفاتورة بقيمة {currency} {invoice} تحت {code}، ولم يُصرَّح بها للتصدير تحته}}", p: { desc: "text", on: "key", from: "text", currency: "money", export: "code", invoice: "code", code: "code" } },
   // (engine.ts: the checks' own sentences, D758)
   "engine.permit.licence": { en: "{body} licence before shipping", ar: "ترخيص {body} قبل الشحن", p: { body: "text" } },
   "engine.permit.approval": { en: "{body} approval before shipping", ar: "موافقة {body} قبل الشحن", p: { body: "text" } },

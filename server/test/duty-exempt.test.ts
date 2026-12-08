@@ -67,6 +67,17 @@ describe("a body's duty exemption for a shipment", () => {
     expect(sheetRows(st, file(), st.orgs.bahar, words).find((r) => r.k === "Goods returned (exported before)")?.v).toMatch(/^EXP-1 · /);
   });
 
+  it("goods returned within a year: counted in Kuwait days to the day they come back, whatever the hour (audit CR1-005)", () => {
+    if (!file().lines.some((l) => l.origin !== "KW")) return;
+    for (const hour of ["2026-09-30T23:00:00.000Z", "2026-10-01T06:00:00.000Z"]) {
+      // (02:00 and 09:00 in Kuwait on 1 October 2026, the goods arriving that day)
+      resetEnv(); setEnv({ now: () => Date.parse(hour) }); st = seed(AT); file().eta = "2026-10-01T06:00:00.000Z";
+      expect(() => COMMANDS.recordDutyExempt(st, imp, FILE, "returned", "EXP-1", "2025-09-30"), hour).toThrow(expect.objectContaining({ code: "over_a_year" }));
+      COMMANDS.recordDutyExempt(st, imp, FILE, "returned", "EXP-1", "2025-10-01");
+      expect(file().dutyExempt?.basis, hour).toBe("returned");
+    }
+  });
+
   it("goods returned after repair abroad: duty only on the value the repair added", () => {
     const full = sheetDuty(st, file());
     expect(() => COMMANDS.recordDutyExempt(st, imp, FILE, "repaired", "EXP-2", new Date(Date.parse(AT) - 60 * DAY).toISOString())).toThrow(expect.objectContaining({ code: "no_added" }));

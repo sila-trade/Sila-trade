@@ -1,4 +1,5 @@
 "use client";
+import { canReplyQuestion } from "@/lib/sila/policy";
 import Link from "next/link";
 import { useState } from "react";
 import { MessageSquareReply, ShieldQuestion } from "lucide-react";
@@ -56,7 +57,7 @@ function Questions({ me }: { me: Me }) {
                   <p className="mt-1.5 text-[13.5px]">{L(q.text)}</p>
                   {row.waiting && <p className="mt-1 text-[12px] text-muted">{say(row.waiting)}{row.due && <> · {say(row.due)}</>}</p>}
                   <QuestionReplies q={q} st={st} s={s} />
-                  {questionOpen(q) && (
+                  {questionOpen(q) && canReplyQuestion(st, me.actor, s, q) && (
                     <div className="mt-2 flex gap-2">
                       <input value={reply[q.id] ?? ""} onChange={(e) => setReply({ ...reply, [q.id]: e.target.value })} placeholder={owed ? say(BROKER_QUESTIONS_UI.reply) : say(BROKER_QUESTIONS_UI.answerInWords)} className={cx(field, "py-2")} />
                       <AttachDoc s={s} st={st} org={me.org.id} value={attach[q.id] ?? ""} onChange={(id) => setAttach({ ...attach, [q.id]: id })} />

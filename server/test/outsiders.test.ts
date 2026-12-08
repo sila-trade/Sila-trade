@@ -11,6 +11,7 @@ import { REGISTRY } from "../src/core/registry";
 import { parseArgs } from "../src/core/execute";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 import { outsiders } from "./outsiders";
+import { canReview } from "@core/policy";
 
 // The commands on a file the walks don't give (journeys-outsiders.test.ts tries those they do): each given first by the
 // party it is for, which must go through, then by every company with no part in the file, which must be refused and
@@ -122,8 +123,10 @@ describe("a command on a file, from a company with no part in it", () => {
 
   it("customs opening and reviewing a file: only once it is sent, by any officer", () => {
     const officer = { org: "kgac", person: "p-enezi" };
+    // (a file sent to customs whose goods haven't arrived: a review is before arrival, audit CR8-003)
+    const sent = st.shipments.find((s) => s.customs.reachedAt && canReview(s))!;
     for (const name of ["viewPack", "markReviewed"]) {
-      expect(() => run(name)(structuredClone(st), officer, "SF-26-0398")).not.toThrow();
+      expect(() => run(name)(structuredClone(st), officer, sent.id)).not.toThrow();
       // (every officer sees a file sent to customs, at whichever post it arrives: one not sent yet is no officer's)
       expect(file("SF-26-0409").customs.shared).toBe(false);
       for (const o of outsidersFor(name, "SF-26-0409")) refused(name, o, ["SF-26-0409"]);

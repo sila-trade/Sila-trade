@@ -44,6 +44,14 @@ describe("the file's ending", () => {
     expect(steps(f)).toEqual(["decision:pai:now", "decision:epa:now", "release:later", "gate:later", "delivered:later", "free:later"]);
   });
 
+  it("a day before the filing is refused for what customs shows after it and for the steps that follow, as for the release (audit CR5-003)", () => {
+    const id = filed(["841810000000"]);
+    file(id).customs = { ...file(id).customs, shared: true, reachedAt: AT, agencies: ["pai"] };
+    expect(() => COMMANDS.recordAfterFiling(st, broker, id, "release", { ref: "REL-1", on: day(-11) })).toThrow(expect.objectContaining({ code: "before_filing" }));
+    expect(() => COMMANDS.recordStep(st, broker, id, "decision:pai", { ref: "PAI-CA-1", kind: "released", on: day(-11) })).toThrow(expect.objectContaining({ code: "before_filing" }));
+    COMMANDS.recordStep(st, broker, id, "decision:pai", { ref: "PAI-CA-1", kind: "released", on: AT });
+  });
+
   it("each step is recorded by the importer or its broker with its reference, in order, until the goods are free to sell", () => {
     const id = filed(["841810000000"]);
     // the duty is paid in the customs system, part of its release: Sila only estimates it, before the filing

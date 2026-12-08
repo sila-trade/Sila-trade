@@ -1,4 +1,5 @@
 import type { Shipment } from "./types";
+import { kwDay } from "../format";
 
 // ---- the declaration's facts (docs/build/FACTS-PLAN.md): where it stands, and customs' side of the file. A reader takes
 // the declaration's record from here for what it states (its numbers, who prepared and approved it, when)
@@ -12,6 +13,10 @@ export const declStage = (s: Pick<Shipment, "declaration">) => s.declaration.sta
 export const beingPrepared = (s: Pick<Shipment, "declaration">) => s.declaration.state === "not_ready" || s.declaration.state === "draft";
 /** Prepared by the broker and not filed yet (a draft, or approved): its filing package is what the broker attaches next. */
 export const packageDue = (s: Pick<Shipment, "declaration">) => !!s.declaration.preparedAt && (s.declaration.state === "draft" || s.declaration.state === "approved");
+/** A day customs or a body acted after the filing: on or after the day the declaration was filed (none given, or not
+ * filed yet: nothing to hold it to). One rule for the release, what customs shows after the filing, and the steps that
+ * follow (audit CR5-003). */
+export const onOrAfterFiling = (s: Pick<Shipment, "declaration">, on?: string) => !on || !s.declaration.filedAt || kwDay(on) >= kwDay(s.declaration.filedAt);
 /** Filed in the customs system (and on: audited, released). */
 export const filedInCustoms = (s: Pick<Shipment, "declaration">) => ["filed", "audited", "released"].includes(s.declaration.state);
 /** Customs released the goods, as the importer's side recorded it from the customs system: its record. */

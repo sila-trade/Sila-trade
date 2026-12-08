@@ -109,7 +109,7 @@ export const fromFiling = (it: Pick<ChecklistItem, "type">) => it.type === "PRE"
  * systems that own it. Files recorded further along before Sila stopped there count as declared too.
  */
 export const isDeclared = (s: Pick<Shipment, "declaration">) => ["approved", "filed", "audited", "released"].includes(s.declaration.state);
-export { declarationOf, declStage, beingPrepared, packageDue, filedInCustoms, releaseOf, disposalOf, examinationOf, dutyOf, dutyPaid, customsSide, sharedWithCustoms, customsDeclined, sharesOnAccept, reachedCustomsAt, customsReview, customsQuestions, releasesOf } from "./declared";
+export { declarationOf, declStage, beingPrepared, packageDue, filedInCustoms, onOrAfterFiling, releaseOf, disposalOf, examinationOf, dutyOf, dutyPaid, customsSide, sharedWithCustoms, customsDeclined, sharesOnAccept, reachedCustomsAt, customsReview, customsQuestions, releasesOf } from "./declared";
 export { orderOf } from "./stage";
 
 /** A rule about the goods: it reads the tariff once the codes are known, the type of goods until then. */
@@ -2983,6 +2983,8 @@ function exportCheck(st: Pick<State, "docs">, s: Shipment, inv?: Doc): Check | u
   const diffs: Bi[] = [
     ...g.qty.map((x) => fragment(msg("engine.exportCheck.1", { doc: { docType: "EXPORTDECL" }, desc: { text: x.desc }, exportQty: { code: `${fmt(x.exportQty)}` }, unit: { code: `${x.unit}` }, invoiceQty: { code: `${fmt(x.invoiceQty)}` } }))),
     ...g.values.map((x) => {
+      if (!x.exportValue || !x.invoiceValue) return fragment(msg("engine.exportCheck.only", { desc: { text: x.desc }, on: { key: x.exportValue ? "export" : "invoice" }, from: { text: from },
+        currency: { money: Math.round(x.exportValue || x.invoiceValue), currency: (x.exportValue ? g.doc.currency : g.inv.currency) ?? s.currency }, export: { code: `${g.rules.export}` }, invoice: { code: `${g.rules.invoice}` }, code: { code: `${x.hs.slice(0, 4)}.${x.hs.slice(4)}` } }));
       const pct = Math.round(Math.abs(x.invoiceValue / x.exportValue - 1) * 100), lower = x.invoiceValue < x.exportValue;
       return fragment(msg("engine.exportCheck.5", { lower: { key: lower ? "yes" : "no" }, desc: { text: x.desc }, from: { text: from }, currency: { money: Math.round(x.exportValue), currency: g.doc.currency ?? s.currency }, export: { code: `${g.rules.export}` }, currency2: { money: Math.round(x.invoiceValue), currency: g.inv.currency ?? s.currency }, invoice: { code: `${g.rules.invoice}` }, pct: { code: `${pct}` } }));
     }),

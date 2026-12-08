@@ -34,7 +34,7 @@ import { FinancingCard } from "@/components/sila/financing";
 import { type Sheet } from "@/lib/sila/guide";
 import type { Me } from "@/lib/sila/me";
 import type { Doc, Org, Shipment } from "@/lib/sila/types";
-import { onDay } from "@/components/sila/sailing";
+import { datesToSend } from "@/lib/sila/arrival";
 import { answerBl, answerOrder, answerOrderChange, askLine, claimAccount, declineRequest, nameForwarder, openAsked, openedLink, releaseByTelex, sendOriginals, setCarriage, updateDates, useSila, withdrawAsk } from "@/lib/sila/store";
 import { BlPaper } from "@/components/sila/bill";
 import { TitlePass } from "@/components/sila/title-pass";
@@ -772,6 +772,7 @@ function DatesUpdate({ s, me, dates, block }: { s: Shipment; me: Me; dates: NonN
   const [eta, setEta] = useState(kwDayOf(s.eta));
   const [saved, setSaved] = useState(false);
   const changed = etd !== kwDayOf(s.etd) || eta !== kwDayOf(s.eta);
+  const sent = datesToSend(s, etd, eta);
   // the dates the file has, as they stand (none said while none is known): a day passed reads as done, as the header says it
   const today = kwDay(useNow()), say = useSay();
   return (
@@ -783,11 +784,9 @@ function DatesUpdate({ s, me, dates, block }: { s: Shipment; me: Me; dates: NonN
         </div>
         {ship && <div className="w-44"><label className="mb-1 block text-[12px] text-muted" htmlFor="d-ship">{etd && etd <= today ? say(PARTY_UI.dates.shipped) : say(PARTY_UI.dates.ships)}</label><DateField id="d-ship" value={etd} onChange={(v) => { setEtd(v); setSaved(false); }} className={field} aria-label={say(PARTY_UI.dates.newShip)} /></div>}
         {arrive && <div className="w-44"><label className="mb-1 block text-[12px] text-muted" htmlFor="d-arrive">{eta && eta <= today ? say(PARTY_UI.dates.arrived) : say(PARTY_UI.dates.arrives)}</label><DateField id="d-arrive" min={etd} value={eta} onChange={(v) => { setEta(v); setSaved(false); }} className={field} aria-label={say(PARTY_UI.dates.newArrival)} /></div>}
-        <button disabled={!changed || (!!eta && !!etd && eta < etd)} onClick={async () => {
-          // a later sailing pushes the arrival back by the same days unless the arrival was changed too
-          const shift = s.etd && s.eta && etd && eta === kwDay(s.eta) ? Math.round((new Date(etd).getTime() - new Date(kwDay(s.etd)).getTime()) / 86_400_000) : 0;
-          const newEtd = etd ? onDay(s.etd, etd) : undefined, newEta = shift ? new Date(new Date(s.eta!).getTime() + shift * 86_400_000).toISOString() : eta ? onDay(s.eta, eta) : undefined;
-          if (await updateDates(me.actor, s.id, newEtd, newEta)) setSaved(true);
+        {/* (the arrival tested is the one the click sends: a later sailing moves it by the same days; audit CR7-001) */}
+        <button disabled={!changed || !sent.ok} onClick={async () => {
+          if (await updateDates(me.actor, s.id, sent.etd, sent.eta)) setSaved(true);
         }} className={btn.secondary}>{say(UI.update)}</button>
       </div>
     </div>

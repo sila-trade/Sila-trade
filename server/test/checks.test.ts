@@ -214,6 +214,13 @@ describe("the checks on a file's documents", () => {
     expect([cny.valued, cny.values]).toEqual([false, []]);
     const qty = declare({ lines: INV.lines!.map((l, i) => ({ ...l, qty: i === 1 ? l.qty + 1 : l.qty })) });
     expect(qty.qty.map((g) => g.hs)).toEqual(["853952"]);
+ 
+    // goods under a heading the other document doesn't have: said as such, never "Infinity% more" (audit CR5-006)
+    declare({ incoterm: "CFR Shuwaikh", lines: INV.lines!.map((l, i) => ({ ...l, hs: i === 0 ? "999999" + l.hs.slice(6) : l.hs })) });
+    const said = check("export").detail?.en ?? "";
+    expect(said).not.toMatch(/Infinity|NaN|100% less/);
+    expect(said).toMatch(/not on the invoice under it/);
+    expect(said).toMatch(/not declared for export under it/);
   });
 
   it("invoice arithmetic: a line or a total that doesn't add up fails", () => {

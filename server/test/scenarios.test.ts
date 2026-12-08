@@ -13,6 +13,7 @@ import type { Shipment, State } from "@core/types";
 import { needsDoc, seesDoc, viewFor } from "@core/view";
 import { billAtBank } from "@core/procedure";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
+import { canReview } from "@core/policy";
 
 // Every kind of import, walked from opening to the declaration through Sila's core, the way its parties work it: each
 // document comes from its owner when practice asks for it. At every step, for every party on the file: nobody is asked
@@ -247,7 +248,7 @@ describe("every kind of import, walked through", () => {
         break;
       }
       // customs reviews the file once it has reached the post
-      if (s.customs.reachedAt && !s.customs.reviewed) { COMMANDS.markReviewed(st, actor("kgac"), id); problems.push(...invariants(id, "reviewed")); }
+      if (s.customs.reachedAt && canReview(s)) { COMMANDS.markReviewed(st, actor("kgac"), id); problems.push(...invariants(id, "reviewed")); }
       // goods consigned to a bank: the importer settles, and the bank gives its release under its own reference
       if (s.bankHold && !s.bankHold.released && !s.docs.some((d) => st.docs[d]?.ebl) && now >= Date.parse(s.eta ?? iso(now))) { COMMANDS.releaseGoods(st, actor(s.bankHold.bank), id, `REL-${n++}`); problems.push(...invariants(id, "bank released")); continue; }
       const it = next[0];

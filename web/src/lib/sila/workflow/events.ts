@@ -522,6 +522,9 @@ export const EVENTS = {
   /** The applicant asked another bank for its credit: the first bank's request is withdrawn. */
   "credit.bankWithdrawn": (_st: unknown, x: { s: Pick<Shipment, "id">; bank: string; imp: string }): EventNotice[] =>
     [{ to: x.bank, title: msg("notice.askAnotherBank.1", { file: { code: x.s.id } }), body: msg("notice.askAnotherBank.2", { credit: { docType: "LC" }, imp: { org: x.imp } }), href: "", file: x.s.id, mail: "bank" }],
+  /** The importer named another bank to collect: the collection is withdrawn from the one that took it on. */
+  "collection.bankWithdrawn": (_st: unknown, x: { s: Pick<Shipment, "id">; bank: string; imp: string }): EventNotice[] =>
+    [{ to: x.bank, title: msg("notice.collectionWithdrawn.1", { file: { code: x.s.id } }), body: msg("notice.collectionWithdrawn.2", { imp: { org: x.imp } }), href: "", file: x.s.id, mail: "bank" }],
   /** The importer asked its bank for financing, or withdrew the ask. */
   "financing.asked": (_st: unknown, x: { s: Pick<Shipment, "id" | "importer">; bank: string; what?: Bi }): EventNotice[] =>
     [x.what ? { to: x.bank, title: msg("notice.financingAsked.1", { importer: { org: x.s.importer }, file: { code: x.s.id } }), body: msg("notice.financingAsked.2", { what: { text: x.what } }), href: "", file: x.s.id, mail: "update" }

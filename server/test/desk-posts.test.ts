@@ -107,8 +107,9 @@ describe("a desk read by its posts", () => {
   });
 
   it("brings a change to a file at another post to the desk as nothing, and to the post's own desk as the file", async () => {
-    const away = every.shipments.find((s) => s.post === "airport" && !s.customs.reviewed && isOpenForCustoms(s))!;
+    // (the change: a question asked at the airport post; a review mark is only before arrival, audit CR8-003)
+    const away = every.shipments.find((s) => s.post === "airport" && isOpenForCustoms(s))!;
     const by: Caller = { kind: "seat", userId: "00000000-0000-0000-0000-000000000000", sessionId: "t", ws: "customs", actor: { org: "kgac", person: "p-airport" } };
-    await deltaHolds(pool, [officer("p-fahad", "shuwaikh"), officer("p-airport", "airport"), officer("p-noura")], () => execute(pool, by, "markReviewed", [away.id], "desk-posts-1"));
+    await deltaHolds(pool, [officer("p-fahad", "shuwaikh"), officer("p-airport", "airport"), officer("p-noura")], () => execute(pool, by, "askQuestion", [away.id, { en: "Which flight?", ar: "ما الرحلة؟" }], "desk-posts-1"));
   });
 });

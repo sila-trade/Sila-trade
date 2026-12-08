@@ -237,6 +237,9 @@ export const canSendDoc = (st: St, s: Shipment, a: Actor, doc: string) => seesDo
 export const canNameBroker = (s: Shipment, a: Actor) => clearanceOpen(s) && clearanceParty(s) === a.org;
 /** The buyer's side of the file: the importer and its broker (one fact, engine.ts importerSide, which the rules read too). */
 export const onImporterSide = (s: Shipment, org: string) => importerSide(s, org);
+/** Customs marks a file reviewed before arrival: not marked yet, not cancelled, the goods not arrived and the declaration
+ * not approved, so the integrity brief counts only reviews made before arrival (audit CR8-003). */
+export const canReview = (s: Shipment) => !customsReview(s) && !isCancelled(s) && !hasArrived(s) && !isDeclared(s);
 /** The officer who marked a file reviewed before arrival takes the mark back, the same day in Kuwait (a slip; the owner, 1 November). */
 export const canUndoReview = (s: Shipment, a: Actor) =>
   !!customsReview(s) && customsReview(s)!.by === a.person && !isCancelled(s) && kwDay(customsReview(s)!.at) === kwDay(new Date(clock()).toISOString())
@@ -763,6 +766,8 @@ export const canMakeBankSet = (st: St, s: Shipment, a: Actor) =>
  */
 export const canPassOn = (s: Shipment, a: Actor, it: ChecklistItem) =>
   onImporterSide(s, a.org) && fromQuestion(it) && !!toAskOf(it) && onImporterSide(s, it.owner) && isOpen(it) && !isCancelled(s);
+/** A question customs asked is answered while the file stands: not once the importer cancelled it (audit CR12-011). */
+export const canAnswerQuestion = (s: Shipment) => !isCancelled(s);
 export const canReplyQuestion = (st: St, a: Actor, s: Shipment, q: { org?: string }) =>
   !!person(st, a) && !isCancelled(s) && (onImporterSide(s, a.org) || (q.org ? a.org === q.org && agencyActs(st, a, s) : customsSees(st, a, s)));
 /** Naming the bank a credit or a collection goes through: the importer, on a file paid through the banks. */

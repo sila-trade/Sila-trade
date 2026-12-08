@@ -9,7 +9,7 @@ import { agenciesOn, afterFilingOn } from "./env";
 import { govChecks } from "./filing";
 import { CHECK, customsQuestions, customsReview, customsSide, declarationOf, declStage, docOf, exportGaps, fromFiling, gateOf, hasArrived, isDeclared, isOpen, land, noticeDays, originClaim, originWaitWords, progress, reachedCustomsAt, releaseOf, statesOrigin } from "./engine";
 import { govName } from "./law";
-import { type Actor, atCustoms, canUndoReview } from "./policy";
+import { type Actor, atCustoms, canReview, canUndoReview } from "./policy";
 import { attentionOf, dutyAtStake, signalsOf, valueReview } from "./signals";
 import type { DocType, Shipment, State, Me } from "./types";
 import { fromQuestion, questionOpen, rowQuestion } from "./rows";
@@ -135,7 +135,7 @@ export function standsCard(st: State, s: Shipment, a: Actor) {
   return {
     title: pw.title, before: !declared && !arrived,
     sub: r && !arrived && !declared && !d.preparedAt ? byOn(person(r.by), r.at) : undefined,
-    canReview: !r && !arrived && !declared, canUndo: !!r && canUndoReview(s, a),
+    canReview: canReview(s), canUndo: !!r && canUndoReview(s, a),
     preparing: declStage(s) === "not_ready" ? pw.preparing : undefined,
     rows,
     // what the licensed broker signed it past: what to weigh against the declaration in the customs system

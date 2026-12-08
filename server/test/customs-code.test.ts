@@ -26,6 +26,8 @@ describe("the importer's customs code", () => {
   });
   it("is the importer's own to give later; a broker can't set one", () => {
     delete st.orgs.gulf.ids.customsCode;
+    // (held to the rule registration holds it to: a number as customs prints it, never "ABC"; audit RUN-001)
+    expect(() => COMMANDS.setCustomsCode(st, { org: "gulf", person: "p-fatima" }, "ABC")).toThrow(expect.objectContaining({ code: "bad_customs_code" }));
     COMMANDS.setCustomsCode(st, { org: "gulf", person: "p-fatima" }, "104582");
     expect(st.orgs.gulf.ids.customsCode).toBe("104582");
     expect(st.audit[0].what.en).toBe("Set the company's customs code to 104582");

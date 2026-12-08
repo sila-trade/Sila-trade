@@ -49,7 +49,8 @@ describe("the declaration holds to what it was made from", () => {
   });
 
   it("customs' review mark comes off when a document the declaration is made from is corrected, or the terms change", () => {
-    COMMANDS.markReviewed(st, noura, ID);
+    // (marked before the goods arrived, as a review is: audit CR8-003; the file has arrived since)
+    file().customs.reviewed = { by: noura.person, at: AT };
     expect(file().customs.reviewed).toBeTruthy();
     resend("INV", ownerOf("INV"));
     expect(file().customs.reviewed).toBeUndefined();

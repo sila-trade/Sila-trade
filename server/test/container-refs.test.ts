@@ -12,7 +12,7 @@ import { FORM } from "./form";
 
 const supplier = { org: "ningbo", person: "p-chen" }, importer = { org: "gulf", person: "p-fatima" };
 let st: State;
-const open = (mode: "sea" | "air") => COMMANDS.createShipment(st, importer, { mode, country: "CN", post: mode === "sea" ? "shuwaikh" : "kwi", exporter: "ningbo", currency: "USD", incoterm: mode === "sea" ? "CFR Shuwaikh" : "CPT Kuwait Airport", payment: "open", ...(mode === "sea" ? { billKind: "paper" as const } : {}), share: true, etd: "2026-10-10T06:00:00.000Z", eta: "2026-11-02T06:00:00.000Z", codes: ["940542000000"] }) as string;
+const open = (mode: "sea" | "air") => COMMANDS.createShipment(st, importer, { mode, country: "CN", post: mode === "sea" ? "shuwaikh" : "airport", exporter: "ningbo", currency: "USD", incoterm: mode === "sea" ? "CFR Shuwaikh" : "CPT Kuwait Airport", payment: "open", ...(mode === "sea" ? { billKind: "paper" as const } : {}), share: true, etd: "2026-10-10T06:00:00.000Z", eta: "2026-11-02T06:00:00.000Z", codes: ["940542000000"] }) as string;
 const f = (id: string) => st.shipments.find((x) => x.id === id)!;
 const refs = (id: string) => runChecks(st, f(id)).find((c) => c.key === "references");
 
