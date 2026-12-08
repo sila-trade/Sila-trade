@@ -17,12 +17,10 @@ import { agencyDesksSet, agencyPreview } from "@core/env";
 import { awaitsVerification, joinLinkOpen, mustRegister } from "@core/policy";
 import { joinToken } from "../auth/join";
 import { briefsSeen, capsOf, deskPosts, lookupFiles, olderFiles, postCounts, projection, projectionSince, seesBlob, type Viewer } from "../core/projection";
-import type { Brief, Doc, Org, Person, Shipment } from "@core/types";
+import type { Brief, Doc, Org, Person, Shipment, State } from "@core/types";
 import { latinDigits, typedDigits } from "@core/paper-number";
 import { blobStream, keepBytes, readBlob, storeBlob } from "../core/blobs";
-import { bankSetPdf } from "../pdf/bank-set";
-import { filingPdf } from "../pdf/filing";
-import { sealFrom } from "../pdf/seal";
+import { pdfBuilder } from "../pdf/build";
 import { reportIdOf } from "@core/filing";
 import { liveLink, seatOpens, sendError, sessionOf, who, type Who } from "../http/caller";
 import { admissible } from "../lib/scan";
@@ -41,7 +39,7 @@ import { systemCaller } from "../core/execute";
 import { OPERATOR } from "@core/gov";
 import { POSTS } from "@core/catalog";
 import { storageFull } from "../ops/storage";
-import { declarationOf } from "@core/engine";
+import { declarationOf, packageDue } from "@core/engine";
 
 // The product's API: the viewer's state, every change as a command, live notice of changes, uploads, and Kuwait's
 // tariff for look-ups.
@@ -83,8 +81,9 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
   const route = (method: "GET" | "POST", url: string, handler: (req: FastifyRequest, reply: FastifyReply) => Promise<unknown>, opts: { bodyLimit?: number } = {}) =>
     app.route({ method, url, ...opts, handler: async (req, reply) => { try { return await handler(req, reply); } catch (e) { return sendError(reply, e); } } });
   const uploader = (w: Who) => (w.kind === "seat" ? `user:${w.session.userId}` : `link:${w.requestId}`);
-  // Sila's seal on the PDFs it makes, when a key and certificate are set (SEAL_KEY, SEAL_CERT); without, unsealed
-  const seal = sealFrom(config);
+  // the PDFs Sila joins (sealed when SEAL_KEY and SEAL_CERT are set), made on a thread of their own, the requests' thread free meanwhile: audit SC-08)
+  const pdfs = pdfBuilder(pool, config);
+  app.addHook("onClose", async () => { await pdfs.close(); });
   /**
    * A PDF Sila makes from many files (a bank set, a filing package): one built at a time, a second request for the
    * same one waiting for it, and none from more than the server can hold at once.
@@ -118,6 +117,44 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
     const made = (pages: number) => ({ ...kept[0], pages, ...(kept.length > 1 ? { parts: kept } : {}) });
     return { keep, made };
   };
+  /** The file's filing package for its check report, made from the documents as the broker holds them (`held`). */
+  const packageOf = (held: State, id: string, report: string) => building(`pkg:${id}:${report}`, async () => {
+    const s = held.shipments.find((x) => x.id === id)!;
+    await joinable(s.docs);
+    const k = keeper();
+    const kept = k.made(await pdfs.filing(held, s.id, config.PUBLIC_URL, k.keep));
+    const out = await execute(pool, systemCaller("system"), "recordPackagePdf", [id, report, kept], `package-pdf:${id}:${report}`, { publicUrl: config.PUBLIC_URL });
+    if (out.changed && !out.quiet) bus.publish(changeOf(out));
+    return { report, ...kept, at: "" };
+  });
+  /**
+   * A PDF being made, as a download answers it: served when it is ready within the wait, else 202, being made (the
+   * screen asks again), and it goes on being made in the background (audit SC-08).
+   */
+  const ready = async <T>(reply: FastifyReply, b: Promise<T>): Promise<T | undefined> => {
+    let timer: NodeJS.Timeout | undefined;
+    const late = new Promise<undefined>((ok) => { timer = setTimeout(() => ok(undefined), config.PDF_WAIT_MS); });
+    const got = await Promise.race([b, late]).finally(() => clearTimeout(timer));
+    if (got !== undefined) return got;
+    b.catch(() => undefined);
+    reply.code(202).header("retry-after", "10").header("cache-control", "no-store").send({ making: true });
+    return undefined;
+  };
+  // (when the broker has prepared the declaration, its filing package is made in the background for the check report,
+  // so the download that follows is served at once: audit SC-08)
+  if (config.PDF_AHEAD) bus.onChange((e) => {
+    if (e.quiet || !e.shipments.length || (e.tables && !e.tables.some((t) => t === "shipments" || t === "docs" || t === "reviews"))) return;
+    void (async () => {
+      const all = await projection(pool, { kind: "seat", ws: "admin", org: OPERATOR, person: "system" }, { files: e.shipments });
+      for (const s of all.shipments) {
+        if (!s.broker || !packageDue(s)) continue;
+        const report = reportIdOf(s);
+        if (declarationOf(s).package?.report === report || builds.has(`pkg:${s.id}:${report}`)) continue;
+        const held = await projection(pool, { kind: "seat", ws: "broker", org: s.broker, person: "system" }, { files: [s.id] });
+        await packageOf(held, s.id, report).catch((err: Error) => app.log.warn({ file: s.id, err: err.message }, "the filing package could not be made ahead"));
+      }
+    })().catch((err: Error) => app.log.warn({ err: err.message }, "the filing package could not be made ahead"));
+  });
   /** Which part a download asks for: the first, or `?part=k` of a PDF made in parts. */
   const partOf = (req: FastifyRequest, pdf: { sha256: string; parts?: { sha256: string }[] } | undefined) => {
     const k = Number((req.query as { part?: string }).part ?? 1);
@@ -563,18 +600,18 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
     if (!at) throw new HttpError(404, "not_found");
     const mine = (await projection(pool, w.viewer as Viewer, { files: [at.shipment] })).bankSets?.find((x) => x.id === id);
     if (!mine) throw new HttpError(404, "not_found");
-    let pdf = mine.pdf;
-    if (!pdf) pdf = await building(`set:${id}`, async () => {
+    const pdf = mine.pdf ?? await ready(reply, building(`set:${id}`, async () => {
       const all = await projection(pool, { kind: "seat", ws: "admin", org: OPERATOR, person: "system" }, { files: [at.shipment] });
       const set = all.bankSets!.find((x) => x.id === id)!;
       await joinable(set.docs);
       const k = keeper();
-      const kept = k.made((await bankSetPdf(all, set, (h) => readBlob(pool, h), config.PUBLIC_URL, seal, undefined, k.keep)).pages);
+      const kept = k.made(await pdfs.set(all, set, config.PUBLIC_URL, k.keep));
       // a first request at the same moment may have kept its own: the set keeps one, and that one is served
       const out = await execute(pool, systemCaller("system"), "recordSetPdf", [at.shipment, id, kept], `set-pdf:${id}`, { publicUrl: config.PUBLIC_URL });
       if (out.changed && !out.quiet) bus.publish(changeOf(out));
       return (await projection(pool, { kind: "seat", ws: "admin", org: OPERATOR, person: "system" }, { files: [at.shipment] })).bankSets!.find((x) => x.id === id)!.pdf!;
-    });
+    }));
+    if (!pdf) return reply;
     const n = Number((req.query as { part?: string }).part ?? 1);
     return servePdf(reply, partOf(req, pdf)!, pdf!.parts ? `${id}-part-${n}.pdf` : `${id}.pdf`);
   });
@@ -593,15 +630,8 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
     const s = held.shipments.find((x) => x.id === id)!;
     const report = reportIdOf(s);
     const was = declarationOf(s).package;
-    let pkg = was?.report === report ? was : undefined;
-    if (!pkg) pkg = await building(`pkg:${id}:${report}`, async () => {
-      await joinable(s.docs);
-      const k = keeper();
-      const kept = k.made((await filingPdf(held, s, held.orgs[s.broker!], (h) => readBlob(pool, h), config.PUBLIC_URL, seal, undefined, k.keep)).pages);
-      const out = await execute(pool, systemCaller("system"), "recordPackagePdf", [id, report, kept], `package-pdf:${id}:${report}`, { publicUrl: config.PUBLIC_URL });
-      if (out.changed && !out.quiet) bus.publish(changeOf(out));
-      return { report, ...kept, at: "" };
-    });
+    const pkg = (was?.report === report ? was : undefined) ?? await ready(reply, packageOf(held, id, report));
+    if (!pkg) return reply;
     const n = Number((req.query as { part?: string }).part ?? 1);
     return servePdf(reply, partOf(req, pkg)!, pkg!.parts ? `${report}-part-${n}.pdf` : `${report}.pdf`);
   });

@@ -990,6 +990,8 @@ export function setRates(kwd: Record<string, number>, asOf?: { date: string; sou
   fxAsOf = asOf;
 }
 const table = () => (fxAsOf || !fabricating() ? KWD : { ...DEMO_RATES, ...KWD });
+/** The rates in use, as data: what a worker thread of the server sets again (server/src/pdf/worker.ts). */
+export const ratesNow = () => ({ kwd: { ...KWD }, asOf: fxAsOf });
 /** The day and source of the rates in use; none while there is no table (the demo's round figures aside). */
 export const ratesAsOf = () => fxAsOf;
 /** The rate table a declaration was approved or filed at, kept on it: its sheet converts as on that day, whatever table

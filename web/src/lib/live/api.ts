@@ -30,10 +30,21 @@ export async function api<T = unknown>(method: "GET" | "POST", path: string, bod
   return data as T;
 }
 
-/** A file Sila serves, saved by the browser under `name` (with a request link's token where the page works from one). */
+/** How long a download waits for a PDF Sila is still making (the server answers 202 meanwhile: audit SC-08). */
+const MAKING_MS = 10 * 60_000;
+
+/**
+ * A file Sila serves, saved by the browser under `name` (with a request link's token where the page works from one).
+ * A PDF Sila is still making is answered 202: it asks again when the server says, its button still preparing.
+ */
 export async function download(path: string, name: string) {
-  const res = await fetch(path, { headers: readHeaders(path), credentials: "same-origin", cache: "no-store" });
-  if (!res.ok) throw new ApiError(res.status, "download_failed", res.statusText);
+  const until = Date.now() + MAKING_MS;
+  let res = await fetch(path, { headers: readHeaders(path), credentials: "same-origin", cache: "no-store" });
+  while (res.status === 202 && Date.now() < until) {
+    await new Promise((ok) => setTimeout(ok, Math.min(30, Math.max(2, Number(res.headers.get("retry-after")) || 10)) * 1000));
+    res = await fetch(path, { headers: readHeaders(path), credentials: "same-origin", cache: "no-store" });
+  }
+  if (!res.ok || res.status === 202) throw new ApiError(res.status, "download_failed", res.statusText);
   const url = URL.createObjectURL(await res.blob());
   const a = Object.assign(document.createElement("a"), { href: url, download: name });
   document.body.append(a); a.click(); a.remove();

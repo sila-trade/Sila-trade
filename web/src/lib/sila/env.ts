@@ -98,6 +98,9 @@ let env: Env = DEFAULTS;
 
 /** Install the server's clock, identifiers and hash (or a test's). */
 export function setEnv(e: Partial<Env>) { env = { ...env, ...e }; }
+/** The settings as data (the switches, no clock or identifiers): what a worker thread of the server sets again to read
+ * the rules as the server does (server/src/pdf/worker.ts). */
+export const envFlags = (): Partial<Env> => Object.fromEntries(Object.entries(env).filter(([, v]) => typeof v !== "function")) as Partial<Env>;
 export const inSandbox = () => !!env.sandbox;
 export const eblOn = () => env.ebl !== false;
 const anyDesk = (mode: "preview" | "act") => Object.values(env.agencyDesks ?? {}).includes(mode);

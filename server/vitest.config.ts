@@ -12,6 +12,8 @@ export default defineConfig({
       PUBLIC_URL: "http://localhost:8080",
       TEST_ROUTES: "true",
       LOG_LEVEL: "silent",
+      // (a prepared declaration's package made ahead: only where a test proves it, pdf-worker.test.ts)
+      PDF_AHEAD: "false",
       // a Keycloak for the tests, as CI starts one (infra/keycloak, the test secrets): people sign in on its forms
       KEYCLOAK_URL: process.env.TEST_KEYCLOAK_URL ?? "http://localhost:8180",
       KEYCLOAK_CLIENT_SECRET: "sila-test-client-secret-0001",

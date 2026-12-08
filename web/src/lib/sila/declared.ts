@@ -10,6 +10,8 @@ export const keptParties = (s: Pick<Shipment, "declaration">) => s.declaration.p
 export const declStage = (s: Pick<Shipment, "declaration">) => s.declaration.state;
 /** Still being prepared: not approved yet (not prepared, or a draft). */
 export const beingPrepared = (s: Pick<Shipment, "declaration">) => s.declaration.state === "not_ready" || s.declaration.state === "draft";
+/** Prepared by the broker and not filed yet (a draft, or approved): its filing package is what the broker attaches next. */
+export const packageDue = (s: Pick<Shipment, "declaration">) => !!s.declaration.preparedAt && (s.declaration.state === "draft" || s.declaration.state === "approved");
 /** Filed in the customs system (and on: audited, released). */
 export const filedInCustoms = (s: Pick<Shipment, "declaration">) => ["filed", "audited", "released"].includes(s.declaration.state);
 /** Customs released the goods, as the importer's side recorded it from the customs system: its record. */

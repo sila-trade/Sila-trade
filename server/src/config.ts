@@ -25,6 +25,11 @@ const Schema = z.object({
    * how many (the names stay with Sila's team: Monitoring, and the alerts) */
   MONITOR_TOKEN: z.string().min(24, "MONITOR_TOKEN must be at least 24 characters").optional(),
   PUBLIC_URL: z.string().url().default("http://localhost:8080"),
+  /** how long a download waits for a PDF Sila is making before it answers that it is being made (audit SC-08) */
+  PDF_WAIT_MS: z.coerce.number().int().min(0).default(20_000),
+  /** a prepared declaration's filing package made ahead, before anyone asks for it (off in the tests' lane, but where
+   * a test proves it: it would write to the ledger at moments of its own) */
+  PDF_AHEAD: bool.default(true),
   // which proxies in front of the server are trusted to say the client's address: a number of hops (the hosted app
   // sits behind Cloudflare and Render's balancer: 2), a list of their addresses, or "true" for every proxy (a client
   // can then name its own address, so only where the last proxy overwrites the header). None by default, and never "true"
