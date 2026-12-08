@@ -4,9 +4,9 @@ import { runChecks } from "@core/engine";
 import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
-import { installServerEnv, loadTariffFile, tariffPath } from "../../../src/core/env";
+import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 
-// LW-07. UN Security Council Res. 1483 (2003) para. 7 binds every Member State to prohibit trade in Iraqi cultural
+// (audit LW-07, its proof test moved here) UN Security Council Res. 1483 (2003) para. 7 binds every Member State to prohibit trade in Iraqi cultural
 // property illegally removed since 6 August 1990 (and items reasonably suspected of it); Res. 2199 (2015) para. 17 does
 // the same for Syrian cultural property removed since 15 March 2011. A file of antiquities or collectors' pieces of
 // archaeological interest (97.05, 97.06) of Iraqi or Syrian origin shows nothing of either: no condition, no ban.

@@ -1,9 +1,9 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { requirementsAt } from "@core/regulation";
 import { lineOf } from "@core/tariff";
-import { installServerEnv, loadTariffFile, tariffPath } from "../../../src/core/env";
+import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 
-// LW-08. PAFN Resolution 6/2023 Art. 26: food made with meat, fats or any ingredient of animal origin comes with an
+// (audit LW-08, its proof test moved here) PAFN Resolution 6/2023 Art. 26: food made with meat, fats or any ingredient of animal origin comes with an
 // original halal certificate from an Islamic body Kuwait accredits. regulation/lists.ts HALAL_HS lists offal, animal
 // fats of 15.01-15.03 and 15.06, gelatin, soups and stuffed pasta, but not meat extracts and juices (1603.00.10),
 // hydrogenated or re-esterified animal fats (1516.10) or liquid margarine of animal origin (1517.90.11): PAFN's halal

@@ -1,9 +1,9 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { requirementsAt } from "@core/regulation";
 import { lineOf } from "@core/tariff";
-import { installServerEnv, loadTariffFile, tariffPath } from "../../../src/core/env";
+import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 
-// LW-06. PAFN Resolution 6/2023 Art. 12: food must carry a label that meets the technical regulations and standards
+// (audit LW-06, its proof test moved here) PAFN Resolution 6/2023 Art. 12: food must carry a label that meets the technical regulations and standards
 // (GSO 9: in Arabic), written by the maker abroad before the food enters Kuwait; Art. 17: no release before the label is
 // checked; Arts. 41-42: food that fails is re-exported or destroyed. Sila's registry names the label only among the
 // tests PAFN's inspector makes at the border (regulation/tests.ts LABEL); no requirement asks the supplier, before

@@ -7,9 +7,9 @@ import { resetEnv } from "@core/env";
 import type { ResearchRecord } from "@core/regulation/research";
 import { seed } from "@core/seed";
 import type { RegChange, State } from "@core/types";
-import { installServerEnv, loadTariffFile, tariffPath } from "../../../src/core/env";
+import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 
-// LW-04. Twelve of the curated poultry bans (Czechia, England, Scotland, Canada, the Netherlands, Sweden, Senegal,
+// (audit LW-04, its proof test moved here) Twelve of the curated poultry bans (Czechia, England, Scotland, Canada, the Netherlands, Sweden, Senegal,
 // Belgium, Niger, Romania, Slovakia, Lesotho) carry "except products heat-treated at 70 °C" and exceptOn 1602, though
 // the circular's text Sila read (its subject line, `text_ar`) states no exception: scripts/research/kuwait-curate.mjs
 // adds it to every avian-influenza ban "as every text read carries". Approved as read, a Dutch prepared-chicken file
@@ -18,7 +18,7 @@ import { installServerEnv, loadTariffFile, tariffPath } from "../../../src/core/
 
 const AT = "2026-10-01T09:00:00.000Z";
 const reviewer = { org: "sila", person: "p-mariam" }, importer = { org: "gulf", person: "p-fatima" };
-const T3: ResearchRecord[] = JSON.parse(fs.readFileSync(path.resolve(__dirname, "../../../../research/kuwait/T3-pafn-food-bans-2018-2026.json"), "utf8"));
+const T3: ResearchRecord[] = JSON.parse(fs.readFileSync(path.resolve(__dirname, "../../research/kuwait/T3-pafn-food-bans-2018-2026.json"), "utf8"));
 let st: State;
 const open = (code: string, country: string) => COMMANDS.createShipment(st, importer, { mode: "sea", country, post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "CFR Shuwaikh", payment: "open", billKind: "swb", share: true, codes: [code] }) as string;
 const change = (id: string) => st.regChanges!.find((c) => c.id === id)!;

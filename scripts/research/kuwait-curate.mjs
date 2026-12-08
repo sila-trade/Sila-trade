@@ -216,7 +216,7 @@ function curateT3(tsv) {
     const row = rows.find((x) => x[2] === series && x[3] === date && x[4] === num);
     if (!row) throw new Error(`T3: no circular ${series} ${num} of ${date} in customs' list`);
     const subject = row[6].trim(), pdf = (row[7] ?? "").trim();
-    const meat = goods === "eggs" || goods === "poultry";
+    const meat = goods === "eggs" || goods === "poultry", excepted = /فيما عدا|المعالج/.test(subject);
     const circular = `${series === "تعاميم" ? "Circular" : "Instruction"} ${num}/${date.split("/")[2]}`;
     const read = `customs' ${circular.toLowerCase()} (${series} ${num} of ${date})`;
     return {
@@ -224,20 +224,22 @@ function curateT3(tsv) {
         ? { issuer: "MOCI", instrument: "Administrative Decision", number: moci.number, date_issued: moci.date }
         : { issuer: "KGAC", instrument: series === "تعاميم" ? "Circular" : "Instruction", number: num, date_issued: iso(date) }),
       applied_by: "pafn", status: "in force", lifted_or_amended_by: "",
-      ...(meat && !condition ? (/للقضاء على الفيروس/.test(subject) ? { exceptions: KILLED.en, exceptions_ar: KILLED.ar } : { exceptions: HEATED.en, exceptions_ar: HEATED.ar }) : {}),
+      // (the heat-treated exception only where the circular's subject states one: a text that states none bans the
+      // goods in all their forms, audit LW-04)
+      ...(meat && !condition && excepted ? (/للقضاء على الفيروس/.test(subject) ? { exceptions: KILLED.en, exceptions_ar: KILLED.ar } : { exceptions: HEATED.en, exceptions_ar: HEATED.ar }) : {}),
       ...(condition ? { conditions: condition.en, conditions_ar: condition.ar } : {}),
       source_url: "https://www.customs.gov.kw", grade: pdf ? "Text" : "Body", checked_on: "2026-11-13",
       scope: {
         countries: [country], regions: (regions ?? []).map((r) => r[0]), regions_ar: (regions ?? []).map((r) => r[1]),
         hs: goods === "eggs" ? [...POULTRY, ...EGGS] : goods === "poultry" ? POULTRY : goods === "beef" ? BEEF : RUMINANT,
-        goods: MEAT[goods][0], goods_ar: MEAT[goods][1], ...(meat ? { except_hs: HEATED_HS } : {}),
+        goods: MEAT[goods][0], goods_ar: MEAT[goods][1], ...(meat && excepted ? { except_hs: HEATED_HS } : {}),
       },
       text_ar: subject,
       summary_en: `${moci ? `MOCI Administrative Decision ${moci.number}, relayed by ${read}` : `${circular[0].toUpperCase()}${circular.slice(1)} of the General Administration of Customs (${series} ${num} of ${date})`}: a ban on ${MEAT[goods][0]} from ${NAME[country]}${regions ? ` (${regions.map((r) => r[0]).join(", ")})` : ""}${disease ? ` for ${DISEASE[disease][0]}` : ""}.`,
       ...(disease ? { hazard: DISEASE[disease][0], hazard_ar: DISEASE[disease][1] } : {}),
       file: pdf,
       notes: [`Read from customs' list of circulars (subject line)${pdf ? ` and its PDF (${pdf}, OCR)` : ""}; no later circular in the list lifts it (PAFN answer sheet, Appendix A).`,
-        meat && !/فيما عدا|المعالج/.test(subject) ? "The heat-treated exception is the one every avian influenza text read carries; this subject line doesn't state it." : "",
+        meat && !excepted ? "The subject line states no exception: read the circular before approving." : "",
         goods === "ruminant" && !disease ? "The subject line names no disease: the reviewer gives it." : "",
         id === "T3-DK" ? "The same instruction bans US regions, whose table must be read from the PDF: Denmark only here." : ""].filter(Boolean).join(" "),
     };

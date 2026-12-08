@@ -134,11 +134,20 @@ export const REQUIREMENTS: Requirement[] = [
     { unmet: { what: b("Not admitted", "لا تُقبل"), cite: ccl("24") } }),
   R("gcc-origin", "kgac", { origin: "gcc" }, "origin", b("Goods of national origin of a GCC State are exempt from duty. A manufactured product counts as national when the value added in the GCC is at least 40% of its final value and GCC citizens own at least 51% of the producing plant, and it comes with a certificate of origin authenticated by the producing State's competent government agency", "تُعفى منتجات دول المجلس الوطنية من الرسوم، ويُعد المنتج المصنع وطنياً إذا لم تقل القيمة المضافة في دول المجلس عن 40% من قيمته النهائية ولم تقل حصة مواطني دول المجلس في ملكية المصنع المنتج عن 51%، وكان مصحوباً بشهادة منشأ مصدقة من الجهة الحكومية المختصة في الدولة المنتجة"),
     "with-documents", [...cite("gcc-uea-1981", "1", "2", "3"), ...ccl("25")], "text", { doc: "COO", by: "exporter", unmet: { what: b("The goods pay the common external tariff's duty", "تخضع البضاعة للرسوم الجمركية للتعرفة الموحدة"), cite: tariff } }),
-  // the UN's ban on Somali charcoal, whether or not it originated there (audit EAA-04): named on the file for the broker
-  // and customs, which apply it; Sila decides nothing
+  // the UN's ban on Somali charcoal, whether or not it originated there (audit EAA-04): a full ban (the owner, 7 December;
+  // audit LW-05), reaffirmed most recently by Res. 2806 (2025)
   R("unsc-somali-charcoal", "kgac", { all: [{ hs: ["4402"] }, { any: [{ country: ["SO"] }, { shippedFrom: ["SO"] }] }] }, "prohibition",
     b("Charcoal from Somalia may not be imported, whether or not it originated there: every UN Member State prevents its direct or indirect import", "لا يجوز استيراد الفحم من الصومال، سواء كان منشؤه الصومال أم لا: تمنع جميع الدول الأعضاء في الأمم المتحدة استيراده بصورة مباشرة أو غير مباشرة"),
-    "before-import", [...cite("unsc-2036-2012", "22"), ...cite("unsc-2776-2025", "14")], "text"),
+    "before-import", [...cite("unsc-2036-2012", "22"), ...cite("unsc-2776-2025", "14"), ...cite("unsc-2806-2025", "14")], "text",
+    { full: true, unmet: { what: b("Not admitted", "لا تُقبل"), cite: cite("unsc-2036-2012", "22") } }),
+  // the UN's bans on trade in cultural property removed illegally from Iraq (since 6 August 1990) and from Syria (since
+  // 15 March 2011): named, not a full ban, as customs decides on the goods' provenance (audit LW-07)
+  R("unsc-iraq-heritage", "kgac", { all: [{ hs: ["9705", "9706"] }, { any: [{ country: ["IQ"] }, { shippedFrom: ["IQ"] }] }] }, "prohibition",
+    b("Iraqi cultural property removed illegally since 6 August 1990 may not be traded; customs decides on its provenance", "لا يجوز الاتجار بالممتلكات الثقافية العراقية المنقولة بصورة غير مشروعة منذ 6 أغسطس 1990، وتبتّ الجمارك في مصدرها"),
+    "before-import", cite("unsc-1483-2003", "7"), "text"),
+  R("unsc-syria-heritage", "kgac", { all: [{ hs: ["9705", "9706"] }, { any: [{ country: ["SY"] }, { shippedFrom: ["SY"] }] }] }, "prohibition",
+    b("Syrian cultural property removed illegally since 15 March 2011 may not be traded; customs decides on its provenance", "لا يجوز الاتجار بالممتلكات الثقافية السورية المنقولة بصورة غير مشروعة منذ 15 مارس 2011، وتبتّ الجمارك في مصدرها"),
+    "before-import", cite("unsc-2199-2015", "17"), "text"),
   // the boycott law: goods made in Israel, goods shipped from there whatever their origin (Art. 2: "re-shipped from
   // Israel"), and dealings with anyone resident there (Art. 1), each a full ban (the owner, 7 December; audit LW-01)
   // the UN's ban on procuring these goods from North Korea, whether or not they originated there (the owner, 7 December:
@@ -154,6 +163,10 @@ export const REQUIREMENTS: Requirement[] = [
 
   // ---------------------------------------------------------------- imported food (PAFN, KGAC agency 2)
   release("pafn", [2], b("PAFN's final release of the food, after its inspection", "الإفراج النهائي من الهيئة العامة للغذاء والتغذية بعد فحصها"), [...pafn("D1"), ...cite("kw-law-112-2013", "12")], "text"),
+  // every pack labelled by its maker as Kuwait's technical regulations require, in Arabic: a label that doesn't comply is
+  // a ground to hold the food, so the supplier is told before it ships (audit LW-06)
+  R("pafn-label", "pafn", { kgac: [2] }, "document", b("Every pack labelled by its maker before shipping as Kuwait's technical regulations require: in Arabic (GSO 9), with the same particulars on small packs as on the outer ones", "كل عبوة موسومة من صانعها قبل الشحن كما تقضي اللوائح الفنية في الكويت: باللغة العربية (المواصفة الخليجية 9)، وبالبيانات نفسها على العبوات الصغيرة كما على الخارجية"),
+    "before-shipment", [...pafn("12", "13"), ...cite("gso-9")], "text", { by: "exporter", unmet: { what: b("Held; re-exported or destroyed unless PAFN lets an unintended error be corrected", "تُحجز، ويعاد تصديرها أو تُتلف ما لم تسمح الهيئة بتصحيح خطأ غير مقصود"), cite: pafn("14", "41", "42") } }),
   R("pafn-prior-approval", "pafn", { kgac: [2] }, "approval", b("PAFN's prior approval to import the food, as its Board sets it", "موافقة مسبقة من الهيئة على الاستيراد على النحو الذي يقرره مجلس إدارتها"), "before-import", pafn("7"), "text", { by: "importer" }),
   R("pafn-registration", "pafn", { kgac: [2] }, "registration", b("The products registered with PAFN, shown by the product registration certificate where PAFN asks for it", "تسجيل المنتجات لدى الهيئة، وإبراز شهادة تسجيلها متى طُلبت"), "before-import", pafn("29"), "text", { by: "importer" }),
   R("pafn-file-number", "pafn", { kgac: [2] }, "registration", b("The importer's file number (computer number) with PAFN's Imported Food Department", "رقم ملف المستورد (رقم الكمبيوتر) لدى إدارة الأغذية المستوردة"), "before-import", [...pafn("1"), ...cite("pafn-arrival-docs", "5")], "text", { by: "importer" }),

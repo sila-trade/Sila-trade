@@ -8,8 +8,8 @@ import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 
 // Charcoal from Somalia (audit EAA-04): the UN Security Council's ban binds every Member State, Kuwait included, to
 // prevent the direct or indirect import of charcoal from Somalia, whether or not it originated there (resolution 2036
-// (2012), para. 22, renewed by resolution 2776 (2025), para. 14). Sila names it among the conditions the law sets on
-// the goods, with the resolutions, for the broker and customs; customs decides.
+// (2012), para. 22, reaffirmed by resolutions 2776 (2025) and 2806 (2025), para. 14). A full ban (the owner, 7 December;
+// audit LW-05): no file opens for it, and one whose goods turn out to be shipped from Somalia is held.
 
 const AT = "2026-10-01T09:00:00.000Z";
 let st: State;
@@ -23,25 +23,26 @@ function file(code: string, country: string, from?: string): Shipment {
   if (from) s.origin.from = from;
   return s;
 }
-const said = (s: Shipment) => runChecks(st, s).find((c) => c.key === "conditions");
 const CHARCOAL = "440290000001", BAMBOO = "440210000001", TEA = "090230100000";
 
+const opening = (code: string, country: string) => { try { return file(code, country); } catch (e) { return (e as { code?: string }).code; } };
+const origin = (s: Shipment) => runChecks(st, s).find((c) => c.key === "origin");
+
 describe("charcoal from Somalia", () => {
-  it("of Somali origin: named among the conditions, with the resolutions", () => {
-    const c = said(file(CHARCOAL, "SO"))!;
-    expect(c.state).toBe("warn");
-    expect(c.ban).toBeFalsy();
+  it("of Somali origin: no file opens for it", () => {
+    expect(opening(CHARCOAL, "SO")).toBe("prohibited");
+  });
+
+  it("of another origin, shipped from Somalia: held by a ban that names the resolutions", () => {
+    const c = origin(file(BAMBOO, "IN", "SO"))!;
+    expect([c.state, c.ban]).toEqual(["fail", true]);
     expect(c.detail.en).toContain("Charcoal from Somalia may not be imported, whether or not it originated there");
     expect(c.detail.en).toMatch(/2036 \(2012\)/);
-    expect(c.detail.en).toMatch(/2776 \(2025\)/);
+    expect(c.detail.en).toMatch(/2806 \(2025\)/);
   });
 
-  it("of another origin, shipped from Somalia: named too", () => {
-    expect(said(file(BAMBOO, "IN", "SO"))?.detail.en).toContain("Charcoal from Somalia");
-  });
-
-  it("neither of Somali origin nor shipped from there, or not charcoal: not named", () => {
-    expect(said(file(CHARCOAL, "IN"))?.detail.en ?? "").not.toContain("Somalia");
-    expect(said(file(TEA, "SO"))?.detail.en ?? "").not.toContain("Charcoal");
+  it("neither of Somali origin nor shipped from there, or not charcoal: no ban", () => {
+    expect(origin(file(CHARCOAL, "IN"))?.ban).toBeFalsy();
+    expect(origin(file(TEA, "SO"))?.ban).toBeFalsy();
   });
 });

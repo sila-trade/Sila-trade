@@ -9,7 +9,7 @@ Tariff lines: 13467. Lines are counted for goods from outside the GCC by sea, an
 | Rule | Document | From | Due | Lines (outside GCC, sea) | Lines (GCC, land) | Requirements |
 |---|---|---|---|---|---|---|
 | G-HEALTH | Health certificate | exporter | before_shipping | 1921 | 1921 | pafn-health-cert |
-| G-HALAL | Halal certificate | exporter | before_shipping | 238 | 238 | pafn-halal-slaughter, pafn-halal |
+| G-HALAL | Halal certificate | exporter | before_shipping | 242 | 242 | pafn-halal-slaughter, pafn-halal |
 | G-PHYTO | Phytosanitary certificate | exporter | before_shipping | 606 | 606 | plant-phyto |
 | G-VET | Veterinary certificate | exporter | before_shipping | 382 | 16 | vet-certificate, vet-feed, plant-bees |
 | G-COO-VET | Certificate of origin | exporter | before_shipping | 381 | 0 | vet-origin |
@@ -32,7 +32,7 @@ Tariff lines: 13467. Lines are counted for goods from outside the GCC by sea, an
 ## The agencies on the lines each rule asks on
 
 - **G-HEALTH**: 2 (1376), 2+26 (235), 2+24 (76), 2+30 (70), 2+99 (60), 2+4+29 (41), 2+26+29 (15), 2+29+30+52+88 (15), 2+29 (10), 2+29+30 (7), 2+26+99 (5), 2+26+30 (4), 2+32 (2), 2+29+30+99 (1), 2+30+52 (1), 2+4+29+30 (1), 2+4+29+30+52+88 (1), 2+4+5+52+99 (1)
-- **G-HALAL**: 2 (213), 2+99 (25)
+- **G-HALAL**: 2 (217), 2+99 (25)
 - **G-PHYTO**: 26 (315), 2+26 (235), 26+32 (16), 2+26+29 (15), 26+30 (8), 24+26 (7), 2+26+99 (5), 2+26+30 (4), 26+99 (1)
 - **G-VET**: 24 (275), 2+24 (76), 1 (14), 24+26 (7), 24+99 (7), 24+71 (1), 26 (1), 4+24+29 (1)
 - **G-COO-VET**: 24 (275), 2+24 (76), 1 (14), 24+26 (7), 24+99 (7), 24+71 (1), 4+24+29 (1)
@@ -57,7 +57,7 @@ Tariff lines: 13467. Lines are counted for goods from outside the GCC by sea, an
 | Agency | Lines | Documents asked (lines) |
 |---|---|---|
 | 1 PAAF | 20 | G-VET (14), G-COO-VET (14), G-PAAF (17), G-CHEM (5), G-SDS (5), G-COA (5), G-RELREQ (5), G-MASTER (14), G-AGENCY (3), G-NODISPOSE (5) |
-| 2 PAFN | 1921 | G-HEALTH (1921), G-HALAL (238), G-PHYTO (259), G-VET (76), G-COO-VET (76), G-COO-FOOD (1845), G-PAAF (533), G-KTIR (18), G-CHEM (102), G-SDS (102), G-COA (92), G-RELREQ (91), G-CITES (1), G-TEMP (419), G-AGENCY (16), G-NODISPOSE (100) |
+| 2 PAFN | 1921 | G-HEALTH (1921), G-HALAL (242), G-PHYTO (259), G-VET (76), G-COO-VET (76), G-COO-FOOD (1845), G-PAAF (533), G-KTIR (18), G-CHEM (102), G-SDS (102), G-COA (92), G-RELREQ (91), G-CITES (1), G-TEMP (419), G-AGENCY (16), G-NODISPOSE (100) |
 | 4 MOH | 653 | G-HEALTH (44), G-VET (1), G-COO-VET (1), G-COO-FOOD (44), G-PAAF (8), G-KTIR (73), G-GTEC (1), G-TYPE (1), G-CHEM (42), G-SDS (42), G-COA (547), G-RELREQ (547), G-AGENCY (61), G-NODISPOSE (42) |
 | 5 PAI | 2 | G-HEALTH (1), G-COO-FOOD (1), G-KTIR (2) |
 | 7 Ministry of Information | 104 | none: the agency's release only |

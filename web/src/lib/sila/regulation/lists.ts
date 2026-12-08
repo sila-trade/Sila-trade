@@ -27,7 +27,7 @@ export const MEAT_HS = ["0201", "0202", "0204", "0205", "0206", "0207", "0208", 
  * The goods PAFN asks a halal certificate for: meat (MEAT_HS), and food made with meat, animal fats or other ingredients
  * of animal origin (Art. 26): offal, animal fats, gelatin, soups and broths, stuffed pasta.
  */
-export const HALAL_HS = [...MEAT_HS, "0504", "1501", "1502", "1503", "1506", "3503", "2104", "190220"];
+export const HALAL_HS = [...MEAT_HS, "0504", "1501", "1502", "1503", "1506", "151610", "15179011", "160300100", "3503", "2104", "190220"];
 
 /** Chilled carcasses and cuts, poultry and birds: the veterinary inspection at the border (Resolution 6/2023, Art. 31). */
 export const CHILLED_MEAT = [

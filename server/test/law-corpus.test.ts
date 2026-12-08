@@ -130,7 +130,9 @@ describe("the registry's connections", () => {
       // (and from Somalia, for the UN's ban on its charcoal; from the Netherlands, for its beef's BSE certificate; from
       // North Korea, for the UN's goods bans)
       { originGroup: "other", origin: "SO", from: "SO", mode: "sea", on: "2027-06-01" }, { originGroup: "other", origin: "NL", from: "NL", mode: "sea", on: "2027-06-01" },
-      { originGroup: "other", origin: "KP", from: "KP", mode: "sea", on: "2027-06-01" }];
+      { originGroup: "other", origin: "KP", from: "KP", mode: "sea", on: "2027-06-01" },
+      // (and from Iraq and Syria, for the UN's bans on trade in their cultural property)
+      { originGroup: "arab", origin: "IQ", from: "IQ", mode: "land", on: "2027-06-01" }, { originGroup: "arab", origin: "SY", from: "SY", mode: "land", on: "2027-06-01" }];
     const dead = REQUIREMENTS.filter((r) => readsLines(r.when) && !LINES.some((l) => files.some((f) => meets(r.when, l, f) === true))).map((r) => r.id);
     expect(dead).toEqual([]);
   });
