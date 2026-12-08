@@ -82,7 +82,8 @@ const enteredFields = {
 const entered = z.object({ number: text(M.number).optional(), ...enteredFields }).strict();
 const stated = z.object({ number: z.string().trim().min(1).max(M.number), ...enteredFields }).strict();
 /** a party named by e-mail, not on Sila yet */
-const newParty = z.object({ name: text(200), email, country: z.string().length(2) }).strict();
+// (a company is added named: audit HLD-003)
+const newParty = z.object({ name: text(200).refine((x) => x.trim().length > 0, "name"), email, country: z.string().length(2) }).strict();
 /** A party named by e-mail: the slice loads any company of that kind with the address, so it is found, not made twice. */
 /** a party on another eBL platform, by a DCSA identifying code */
 const otherParty = z.object({ name: text(70), platform: z.string().regex(/^[A-Za-z0-9]{1,4}$/), code: text(150), codeList: text(100), codeListName: text(100).optional() }).strict();
