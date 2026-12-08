@@ -304,6 +304,7 @@ export function docFields(type: DocType): Row[] {
   if (COVERS_GOODS.includes(type)) add(
     { key: "covers.packages", widget: "number", label: ui(ENTRY_UI.packages), place: "covers" },
     { key: "covers.netKg", widget: "number", label: ui(ENTRY_UI.netWeightKg), place: "covers", id: "c-net" },
+    { key: "covers.grossKg", widget: "number", label: ui(ENTRY_UI.grossWeightKg), place: "covers", id: "c-gross" },
     { key: "covers.batches", widget: "list", label: ui(ENTRY_UI.batches), place: "covers", placeholder: "B-2401, B-2402", ltr: true, ...(type === "HEALTH" ? { hint: ENTRY_UI.goodToAddTheBatches } : {}) });
   if (type === "COA") add({ key: "covers.batches", widget: "list", label: ui(ENTRY_UI.batchesItCovers), place: "covers", placeholder: "B-2401, B-2402", ltr: true, start: () => [] });
   if (type === "DOCONF" || type === "KTIR") add({ key: "covers.models", widget: "list", label: ui(ENTRY_UI.modelsItCovers), place: "covers", placeholder: "FW-AX3000, FW-AX3600", ltr: true, start: () => [] });

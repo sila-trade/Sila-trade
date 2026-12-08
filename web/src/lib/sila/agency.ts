@@ -3,7 +3,7 @@ import { spellOut, spelled } from "./spell";
 import { kwDay, kwDays, validYearsFrom } from "../format";
 import { agenciesOn, clock, deskActs, deskOn, deskPreview } from "./env";
 import { type Bi, arFem, lowerFirst, unitIn } from "../i18n";
-import { docOf, hasArrived, healthCover, isDeclared, isOpen, landIn, measuresOn, RELEASED_BY, ruleApplies, shipped, CHECK, wholeBan } from "./engine";
+import { docOf, fileContainers, hasArrived, healthCover, isDeclared, isOpen, landIn, measuresOn, RELEASED_BY, ruleApplies, shipped, CHECK, wholeBan } from "./engine";
 import { PERIODS } from "./periods";
 import { called, DESK, type Desk, type DeskCheck, GERMPLASM, MEDICAL_DEVICES, PLAN_RULES, type Step, VET_POSTS } from "./desk";
 export { PLAN_RULES } from "./desk";
@@ -413,6 +413,15 @@ function pafnChecks(st: State, s: Shipment, o: Org): AgencyCheck[] {
     ...(!pl ? { state: "pending" as const, detail: waiting(b("Packing list", "قائمة التعبئة")) }
       : missing.length ? { state: "fail" as const, detail: spelled(renderBi(msg("agencyRules.noBatchExpiry", { items: { list: missing.map((l) => ({ text: l.desc })) } }))) }
         : { state: "pass" as const, detail: spelled(renderBi(msg("agencyRules.itemsBatches", { count: counted("item", food.length), batches: { list: food.map((l) => l.batch ?? "").map((x) => ({ code: x })), join: "bare" } }))) }) });
+  // where the goods fill more than one container, the packing list names the one each food item is in (Art. 18(6);
+  // audit DOC-008): an item without one, or with one not on the file, is the packing list's to correct
+  const boxes = fileContainers(s);
+  if (boxes.length > 1 && pl && food.length) {
+    const off = food.filter((l) => !l.container || !boxes.includes(l.container.toUpperCase().replace(/[\s-]+/g, "")));
+    out.push({ key: "pl-containers", doc: "PL", ...by(art6("18", "54.1")), label: b("Packing list gives the container of each item", "قائمة التعبئة تذكر حاوية كل صنف"),
+      ...(off.length ? { state: "fail" as const, detail: spelled(renderBi(msg("agencyRules.noContainer", { items: { list: off.map((l) => ({ text: l.desc })) }, boxes: { list: boxes.map((x) => ({ code: x })) } }))) }
+        : { state: "pass" as const, detail: spelled(renderBi(msg("agencyRules.itemsContainers", { count: counted("item", food.length), boxes: { list: [...new Set(food.map((l) => l.container!.toUpperCase().replace(/[\s-]+/g, "")))].map((x) => ({ code: x })), join: "bare" } }))) }) });
+  }
   // the health certificate covers the batches on the packing list
   const batches = food.map((l) => l.batch).filter(Boolean) as string[];
   const uncovered = hc?.covers?.batches ? batches.filter((x) => !hc.covers!.batches!.includes(x)) : [];
@@ -683,6 +692,7 @@ export type PlanCall = {
 /** The document problems Resolution 6/2023 makes grounds to seize a consignment (Art. 54), by the check that finds them. */
 const SEIZURE: Record<string, { cite: Cite[]; text: Bi }> = {
   "pl": { cite: art6("15", "54.1"), text: b("the packing list is incomplete", "قائمة التعبئة ناقصة") },
+  "pl-containers": { cite: art6("18", "54.1"), text: b("the packing list is incomplete", "قائمة التعبئة ناقصة") },
   "hc-match": { cite: art6("54.2"), text: b("the health certificate doesn't match the goods", "الشهادة الصحية لا تطابق البضاعة") },
   "hc-verify": { cite: art6("54.3"), text: b("the health certificate can't be verified", "لا يمكن التحقق من الشهادة الصحية") },
   "hc-dates": { cite: art6("54.4", "54.5"), text: b("the health certificate is dated wrongly", "تاريخ الشهادة الصحية مخالف") },

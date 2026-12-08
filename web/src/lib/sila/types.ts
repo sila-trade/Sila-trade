@@ -248,7 +248,7 @@ export const ENTERED_MAX = {
   producerName: 200, agentName: 200, verifyRef: 80, body: 120, gcc: 80, pol: 120, pod: 120, creditRef: 80, buyerName: 200, availableWith: 120,
   rules: 40, amendment: 40, marks: 500, payBank: 140, payAccount: 60,
 } as const;
-export const LINE_MAX = { desc: 500, unit: 30, batch: 60, model: 120 } as const;
+export const LINE_MAX = { desc: 500, unit: 30, batch: 60, model: 120, packSize: 60, container: 20 } as const;
 /** How many of a document's lists Sila takes, and the ranges of its figures: the server holds them (core/registry.ts),
  *  and the form says each before signing, with its field. */
 export const ENTERED_LIMITS = {
@@ -337,6 +337,10 @@ export type Line = {
   currency?: string;
   /** food, as the packing list gives each item (PAFN Resolution 6/2023 Art. 15): its batch, production and expiry dates */
   batch?: string;
+  /** food, as the packing list gives each item: the size of its packages, "12 x 1 kg" (Art. 15), and the container it is
+   *  in, where the consignment fills more than one (Art. 18(6); audit DOC-008) */
+  packSize?: string;
+  container?: string;
   produced?: string;
   expires?: string;
   /** a regulated product's model or size, as the inspection report names it */
@@ -492,8 +496,9 @@ export type Doc = {
   /** a health certificate: the latest production date it covers, and the reference to verify it with the issuing authority */
   produced?: string;
   verifyRef?: string;
-  /** what a certificate or inspection report covers: packages, net weight, batches; models and quantity for KUCAS goods */
-  covers?: { packages?: number; netKg?: number; batches?: string[]; models?: string[]; qty?: number };
+  /** what a certificate or inspection report covers: packages, net weight (or the gross, where it states only that: PAFN
+   * Resolution 6/2023 Art. 19 asks the total weight), batches; models and quantity for KUCAS goods */
+  covers?: { packages?: number; netKg?: number; grossKg?: number; batches?: string[]; models?: string[]; qty?: number };
   /** a KUCAS technical inspection report: the approved body that inspected, when, and the technical evaluation behind it */
   body?: string;
   inspectedAt?: string;

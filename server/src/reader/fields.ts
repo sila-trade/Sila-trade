@@ -9,11 +9,11 @@ import type { DocType, Line } from "@core/types";
 
 /** A field as read: its value, how sure the reader is (0 to 1), the page, and the words it read it from. */
 export type ReadValue<T = unknown> = { value: T; confidence: number; page?: number; quote?: string };
-export type ReadLine = Partial<Record<"desc" | "hs" | "qty" | "unit" | "unitPrice" | "value" | "netKg" | "grossKg" | "packages" | "kind" | "origin" | "batch" | "produced" | "expires" | "model" | "year", ReadValue>>;
-export type Reading = Partial<Record<Scalar, ReadValue>> & { lines?: ReadLine[]; covers?: Partial<Record<"packages" | "netKg" | "batches" | "models", ReadValue>> };
+export type ReadLine = Partial<Record<"desc" | "hs" | "qty" | "unit" | "unitPrice" | "value" | "netKg" | "grossKg" | "packages" | "kind" | "origin" | "batch" | "packSize" | "container" | "produced" | "expires" | "model" | "year", ReadValue>>;
+export type Reading = Partial<Record<Scalar, ReadValue>> & { lines?: ReadLine[]; covers?: Partial<Record<"packages" | "netKg" | "grossKg" | "batches" | "models", ReadValue>> };
 
 type Scalar = "number" | "date" | "currency" | "incoterm" | "total" | "packages" | "grossKg" | "netKg" | "vessel" | "voyage" | "flight" | "plate" | "container" | "masterNo"
-  | "pol" | "pod" | "consigneeName" | "producerName" | "issuingBody" | "validUntil" | "issuedIn" | "legalised" | "verifyRef" | "produced" | "latestShipment" | "creditBy" | "freeUntil" | "premium" | "clauses" | "onBoard" | "boarding" | "marks"
+  | "pol" | "pod" | "consigneeName" | "producerName" | "agentName" | "issuingBody" | "validUntil" | "issuedIn" | "legalised" | "verifyRef" | "produced" | "latestShipment" | "creditBy" | "freeUntil" | "premium" | "clauses" | "onBoard" | "boarding" | "marks"
   | "creditRef" | "calls" | "cover" | "availableWith" | "rules" | "amendment" | "eta" | "bic" | "payBank" | "payBic" | "payAccount" | "effective" | "buyerName"
   | "presentationDays" | "tolerance" | "toleranceLess" | "availableBy" | "usanceDays" | "usanceFrom" | "partials" | "consigneeAsked" | "entitlement" | "customsOffice" | "originals" | "charterParty" | "inspectedAt";
 type Spec = { type: "string" | "number" | "boolean"; about: string; format?: string };
@@ -42,6 +42,7 @@ const F: Record<Scalar, Spec> = {
   pod: { type: "string", about: "the port or place of discharge (on an insurance document: the place the voyage it covers is to)" },
   consigneeName: { type: "string", about: "the consignee's name as printed, or 'TO ORDER' when the document is to order" },
   producerName: { type: "string", about: "the producer's or manufacturer's name as a certificate of origin prints it" },
+  agentName: { type: "string", about: "on an invoice for medical, health or cosmetic products, the local agent or distributor it names" },
   issuingBody: { type: "string", about: "who issued the document (the seller, the chamber, the carrier, the authority, the body or the bank), as printed" },
   validUntil: { type: "string", format: "date", about: "the date the document is valid until, or a credit's expiry (YYYY-MM-DD)" },
   issuedIn: { type: "string", about: "the ISO 3166 alpha-2 code of the country where the document was issued" },
@@ -82,7 +83,7 @@ const F: Record<Scalar, Spec> = {
  *  any reader keeps of a type is its table's rows (web/src/lib/sila/doc-fields.ts readsOf, scalarsOf below), a type
  *  asking beyond its kind's being read where asked (reader-fields.test.ts holds the two together). */
 export const SCALARS: Record<EntryKind, Scalar[]> = {
-  invoice: ["number", "date", "currency", "incoterm", "total", "creditRef", "buyerName", "payBank", "payBic", "payAccount", "marks"],
+  invoice: ["number", "date", "currency", "incoterm", "total", "creditRef", "buyerName", "agentName", "payBank", "payBic", "payAccount", "marks"],
   packing: ["number", "date", "packages", "grossKg", "netKg", "marks"],
   origin: ["number", "date", "issuingBody", "issuedIn", "legalised", "producerName"],
   transport: ["number", "date", "vessel", "voyage", "flight", "plate", "container", "masterNo", "pol", "pod", "packages", "grossKg", "consigneeName", "issuingBody", "eta", "onBoard", "boarding"],
@@ -105,7 +106,7 @@ export const LINE_FIELDS: Record<"invoice" | "packing" | "origin", (keyof ReadLi
   // (a batch and its dates where the invoice gives them: the Ministry of Health releases medical, health and cosmetic
   // products on an invoice that does, Resolution 340/2025 Art. 3, and its form asks them; manual run 5, M61)
   invoice: ["desc", "hs", "qty", "unit", "unitPrice", "value", "origin", "packages", "netKg", "grossKg", "batch", "produced", "expires", "model", "year"],
-  packing: ["desc", "hs", "packages", "kind", "netKg", "grossKg", "batch", "produced", "expires", "model"],
+  packing: ["desc", "hs", "packages", "kind", "netKg", "grossKg", "batch", "packSize", "container", "produced", "expires", "model"],
   origin: ["desc", "hs", "origin"],
 };
 
@@ -148,7 +149,7 @@ export function compare(type: DocType, r: Reading, stated: Entered & { consignee
   };
   // (only what its table reads: a packing list's totals are its lines' added up, never a field of its own)
   for (const k of scalarsOf(type)) {
-    if (k === "consigneeName" || k === "producerName" || k === "calls") continue;
+    if (k === "consigneeName" || k === "producerName" || k === "agentName" || k === "calls") continue;
     put(k, r[k], (stated as Record<string, unknown>)[k]);
   }
   const lines = lineAsked.size ? stated.lines ?? [] : [];
@@ -160,6 +161,7 @@ export function compare(type: DocType, r: Reading, stated: Entered & { consignee
   if (kind === "certificate" && stated.covers) {
     put("covers.packages", r.covers?.packages, stated.covers.packages);
     put("covers.netKg", r.covers?.netKg, stated.covers.netKg);
+    put("covers.grossKg", r.covers?.grossKg, stated.covers.grossKg);
   }
   const counted = Object.values(fields).filter((x) => x !== "extra");
   return { agreed: counted.filter((x) => x === "agreed").length, total: counted.length, fields };
@@ -225,6 +227,7 @@ export function prefill(r: Reading, threshold: number): { entered: Entered & { c
     const line: Record<string, unknown> = { desc: { en: String(l.desc?.value ?? ""), ar: "" }, hs: String(l.hs?.value ?? "").replace(/\D/g, ""), qty: Number(l.qty?.value ?? 0), unit: String(l.unit?.value ?? ""),
       unitPrice: Number(l.unitPrice?.value ?? 0), value: Number(l.value?.value ?? 0), netKg: Number(l.netKg?.value ?? 0), grossKg: Number(l.grossKg?.value ?? 0), packages: Number(l.packages?.value ?? 0), origin: String(l.origin?.value ?? "") };
     if (l.batch?.value) line.batch = String(l.batch.value);
+    for (const k of ["packSize", "container"] as const) if (l[k]?.value) line[k] = String(l[k]!.value);
     if (l.model?.value) line.model = String(l.model.value);
     if (l.year?.value && /^(19|20)\d\d$/.test(String(l.year.value))) line.year = Number(l.year.value);
     const kind = l.kind?.value ? packageKindOf(String(l.kind.value)) : undefined;
@@ -237,7 +240,7 @@ export function prefill(r: Reading, threshold: number): { entered: Entered & { c
   });
   if (r.covers) {
     const c = r.covers;
-    entered.covers = { ...(c.packages ? { packages: Number(c.packages.value) } : {}), ...(c.netKg ? { netKg: Number(c.netKg.value) } : {}), ...(c.batches ? { batches: String(c.batches.value).split(/[,;]+/).map((x) => x.trim()).filter(Boolean) } : {}),
+    entered.covers = { ...(c.packages ? { packages: Number(c.packages.value) } : {}), ...(c.netKg ? { netKg: Number(c.netKg.value) } : {}), ...(c.grossKg ? { grossKg: Number(c.grossKg.value) } : {}), ...(c.batches ? { batches: String(c.batches.value).split(/[,;]+/).map((x) => x.trim()).filter(Boolean) } : {}),
       ...(c.models ? { models: String(c.models.value).split(/[,;]+/).map((x) => x.trim()).filter(Boolean) } : {}) };
     for (const [k, v] of Object.entries(c)) if (v && v.confidence < threshold) doubt.push(`covers.${k}`);
   }

@@ -80,6 +80,17 @@ describe("the health certificate against the goods that need it", () => {
     expect(cover(id)!.state).toBe("pass");
   });
 
+  it("compares a certificate stating only the gross weight with the goods' gross, never their net (audit DOC-007)", () => {
+    const id = opened(false);
+    // (the chicken: 1,000 kg net, 1,100 kg gross on the packing list)
+    send(id, "HEALTH", { ...HC, covers: { batches: ["B-1"], packages: 100, grossKg: 1100 } });
+    expect(cover(id)!.state).toBe("pass");
+    expect(cover(id)!.detail.en).toMatch(/1,100 kg gross: enough/);
+    send(id, "HEALTH", { ...HC, number: "HC-2", covers: { batches: ["B-1"], packages: 100, grossKg: 1050 } }, "HC2");
+    expect(cover(id)!.state).toBe("fail");
+    expect(cover(id)!.detail.en).toMatch(/covers 1,050 kg gross; the goods weigh 1,100 kg gross on the packing list/);
+  });
+
   it("never says a certificate stating no packages covers all of them", () => {
     const id = opened(false);
     send(id, "HEALTH", { ...HC, covers: { batches: ["B-1"] } });

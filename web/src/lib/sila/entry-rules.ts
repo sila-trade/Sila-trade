@@ -17,8 +17,8 @@ export const { commercial: COMMERCIAL, packing: PACKING, sea: SEA, air: AIR, roa
 /** What a certificate's form asks of what it covers (entry.tsx): the goods' packages, net weight and batches; a
  * certificate of analysis' batches; a conformity document's models. Autofill fills only these: the reader may find
  * more in a document ("model CA-18W" in an approval's text), which no box of that form shows. */
-export const coversOn = (t: DocType): ("packages" | "netKg" | "batches" | "models")[] => [
-  ...(COVERS_GOODS.includes(t) ? ["packages", "netKg", "batches"] as const : t === "COA" ? ["batches"] as const : []),
+export const coversOn = (t: DocType): ("packages" | "netKg" | "grossKg" | "batches" | "models")[] => [
+  ...(COVERS_GOODS.includes(t) ? ["packages", "netKg", "grossKg", "batches"] as const : t === "COA" ? ["batches"] as const : []),
   ...(["DOCONF", "TYPE", "GTEC", "KTIR"].includes(t) ? ["models"] as const : []),
 ];
 export const TRANSPORT = [...SEA, ...AIR, ...ROAD];
@@ -136,7 +136,7 @@ export const FIELD_NAMES: Record<keyof typeof ENTERED_MAX | keyof typeof LINE_MA
   gcc: ["The GCC certificate", "الشهادة الخليجية"], pol: ["The place of loading", "مكان الشحن"], pod: ["The place of discharge", "مكان التفريغ"], creditRef: ["The credit's reference", "مرجع الاعتماد"],
   buyerName: ["The buyer", "المشتري"], availableWith: ["Available with", "متاح لدى"], rules: ["The rules", "القواعد"], amendment: ["The amendment", "التعديل"],
   marks: ["The shipping marks", "علامات الشحن"], payBank: ["The bank", "البنك"], payAccount: ["The account", "الحساب"],
-  desc: ["The description", "الوصف"], unit: ["The unit", "الوحدة"], batch: ["The batch", "التشغيلة"], model: ["The model", "الطراز"],
+  desc: ["The description", "الوصف"], unit: ["The unit", "الوحدة"], batch: ["The batch", "التشغيلة"], packSize: ["The package size", "حجم العبوة"], model: ["The model", "الطراز"],
 };
 /** The first field longer than Sila takes, with its line where it is a line's. */
 export function tooLong(e: Entered): { key: keyof typeof FIELD_NAMES; max: number; line?: number } | undefined {

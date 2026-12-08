@@ -392,6 +392,7 @@
         "issuedIn": "recorded",
         "producer": "recorded",
         "producerName": "recorded",
+        "agentName": "recorded",
         "dutyPaid": "recorded",
         "entitlement": "recorded",
         "version": "recorded",

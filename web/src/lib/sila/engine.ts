@@ -1120,15 +1120,19 @@ export function healthCover(st: Pick<State, "docs"> & Partial<Pick<State, "paper
   const need = goods.map((l, i) => ({ l, p: at[i] === undefined ? undefined : pl!.lines![at[i]!] })).filter(({ l }) => !!l.hs && isFoodBy(lineOf(l.hs)?.agencies ?? []));
   if (!need.length) return undefined;
   const pk = need.reduce((t, { l, p }) => t + (p?.packages || l.packages || 0), 0), kg = need.reduce((t, { l, p }) => t + (p?.netKg || l.netKg || 0), 0);
+  const gross = need.reduce((t, { l, p }) => t + (p?.grossKg || l.grossKg || 0), 0);
   const cert = { text: docRef(docOn(s, "HEALTH", "short"), hc.number) }, from = { msg: msg("plan.owed.docs", { docs: { list: [{ docType: pl ? "PL" : "INV" }] } }) };
   // (which goods need it, where not all of them do)
   const which = need.length < goods.length ? { list: need.map(({ l }) => ({ text: b(noStop(l.desc.en), noStop(l.desc.ar)) })) } : undefined;
   const goodsSaid = { all: { key: which ? "no" : "yes" }, lines: which ?? { list: [] } };
   const short: Bi[] = [];
-  const cp = hc.covers?.packages, ck = hc.covers?.netKg;
+  // (each weight against its own kind: a certificate stating only the total, gross, weight, as PAFN Resolution 6/2023
+  // Art. 19 asks it, against the goods' gross weight, never their net; audit DOC-007)
+  const cp = hc.covers?.packages, ck = hc.covers?.netKg, cg = ck ? undefined : hc.covers?.grossKg;
   if (cp && pk > cp) short.push(fragment(msg("engine.health.shortPk", { cert, cover: { code: fmt(cp) }, need: { code: fmt(pk) }, from, ...goodsSaid })));
   if (ck && kg >= ck + 1) short.push(fragment(msg("engine.health.shortKg", { cert, cover: { code: fmt(ck) }, need: { code: fmt(kg) }, from, ...goodsSaid })));
-  const said = fragment(msg("engine.health.covers", { cert, pk: { code: cp ? fmt(cp) : "none" }, kg: { code: ck ? fmt(ck) : "none" } }));
+  if (cg && gross >= cg + 1) short.push(fragment(msg("engine.health.shortGrossKg", { cert, cover: { code: fmt(cg) }, need: { code: fmt(gross) }, from, ...goodsSaid })));
+  const said = fragment(msg("engine.health.covers", { cert, pk: { code: cp ? fmt(cp) : "none" }, kg: { code: ck ? fmt(ck) : cg ? fmt(cg) : "none" }, kind: { key: cg ? "gross" : "net" } }));
   const shortSaid = short.length ? fragment(msg("check.validity.pass", { certs: { list: short.map((x) => ({ text: x })), join: "semi" } })) : undefined;
   return { hc, short, shortSaid, said, packages: pk, netKg: kg };
 }
@@ -1889,7 +1893,7 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
   {
     // (said only where the certificate states what it covers: one that states neither is said so on PAFN's desk)
     const c = healthCover(st, s);
-    if (c && (c.hc.covers?.packages || c.hc.covers?.netKg)) checks.push({ key: CHECK.certificateCover, label: b("Health certificate covers the quantity shipped", "الشهادة الصحية تشمل الكمية المشحونة"), state: c.short.length ? "fail" : "pass",
+    if (c && (c.hc.covers?.packages || c.hc.covers?.netKg || c.hc.covers?.grossKg)) checks.push({ key: CHECK.certificateCover, label: b("Health certificate covers the quantity shipped", "الشهادة الصحية تشمل الكمية المشحونة"), state: c.short.length ? "fail" : "pass",
       detail: c.shortSaid ?? c.said, docs: [c.hc.id] });
   }
   // 5d. a certificate of analysis reports on one batch: every batch the packing list ships has one naming it, and none
@@ -3162,6 +3166,10 @@ export function containerList(text?: string): string[] {
   }
   return [...new Set(out)];
 }
+
+/** The containers the file's goods fill, as its transport document gives them: a food packing list names the one each
+ * item is in where there is more than one (PAFN Resolution 6/2023 Art. 18(6); audit DOC-008). */
+export const fileContainers = (s: Pick<Shipment, "refs">) => containerList(s.refs.container);
 
 export function readContainers(s: Shipment) {
   if (s.refs.container) return s.refs.container;

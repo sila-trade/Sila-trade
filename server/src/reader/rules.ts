@@ -150,6 +150,8 @@ const LABEL: Partial<Record<Scalar, RegExp>> = {
   pod: /^(port of discharge|airport of destination|place of discharge|place of delivery|place designated for delivery|place of delivery of the goods|discharge port|destination|pod|port of destination|port de déchargement|löschhafen|puerto de descarga|boşaltma limanı|ميناء التفريغ|ميناء الوصول)$/,
   // (a block for both: "Exporter / producer", "Producer & exporter", "Exporter and manufacturer"; run D on Test, 10 November)
   producerName: /^(producer|(?:exporter|shipper)\s*(?:\/|&|and)\s*(?:producer|manufacturer)|(?:producer|manufacturer)\s*(?:\/|&|and)\s*(?:exporter|shipper)|name of producer|producer's name|producer's name and address|name and address of producer|manufacturer|manufacturer's name|name of manufacturer|name and address of manufacturer|fabricant|hersteller|productor|fabricante|üretici|المنتج|المنتِج|اسم المنتج|اسم المنتج وعنوانه|المنتج والمصدر|المصنع|الشركة المصنعة)$/,
+  // (the local agent or distributor a medical or cosmetic invoice names, MOH 340/2025 Art. 3(1); audit DOC-009)
+  agentName: /^(local agent|agent in kuwait|local distributor|distributor|authori[sz]ed (?:agent|distributor)|sole agent|الوكيل|الوكيل المحلي|الموزع|الموزع المحلي|الوكيل المعتمد)$/,
   consigneeName: /^(consignee|buyer \/ consignee|consigned to|consigned to (the )?order of|(to )?(the )?order of|consignee \(name and address\)|consignee name|destinataire|empfänger|consignatario|alıcı|المرسل إليه)$/,
   issuingBody: /^(issued by|issuing authority|issuing body|issuer|certifying authority|carrier|name of carrier|issuing bank|issuing bank name)$/,
   customsOffice: /^(customs office|customs post|port of entry|point of entry|المركز الجمركي|المنفذ الجمركي|منفذ الدخول)$/,
@@ -541,6 +543,9 @@ const COLUMNS: [keyof ReadLine, RegExp][] = [
   ["origin", /^(origin|country of origin|coo|c\/o|origin country|made in|pays d'origine|origine|ursprung|ursprungsland|origen|país de origen|menşe|المنشأ|بلد المنشأ)$/],
   ["kind", /^(kind|kind of packages?|type of packages?|package type|packing|packaging|type of packing|pkg\.? type|nature of packages|emballage|verpackung|embalaje|ambalaj|نوع الطرود|نوع التعبئة|التعبئة)$/],
   ["batch", /^(batch|lot|batch no\.?|lot no\.?|lot number|batch number|التشغيلة|رقم التشغيلة|الدفعة|رقم الدفعة|اللوط)$/],
+  // (a food packing list's size of packages and the container each item is in: PAFN Resolution 6/2023 Art. 15, 18(6))
+  ["packSize", /^(pack size|package size|packing size|unit size|size of packages?|net contents?|حجم العبوة|حجم العبوات)$/],
+  ["container", /^(container|container no\.?|container number|cntr\.?|cntr\.? no\.?|رقم الحاوية|الحاوية)$/],
   ["model", /^(model|model no\.?|model number|type|type no\.?|article no\.?|art\.? no\.?|الطراز|الموديل)$/],
   ["year", /^(year|model year|year of manufacture|year of make|manufacturing year|make year|yom|سنة الصنع|سنة الصنع\/الموديل)$/],
   ["produced", /^(produced|production|production date|date of production|prod\.? date|manufactured|manufacturing date|mfg\.? date|mfd\.?|date of manufacture|slaughtered|slaughter date|date of slaughter|packed on|packing date|تاريخ الإنتاج|تاريخ التصنيع|تاريخ الذبح)$/],
@@ -791,6 +796,8 @@ function goodsLines(t: NonNullable<ReturnType<typeof table>>, origin?: string): 
     // the row's own number printed before the description ("1.", "2)") isn't part of it
     if (descText) descText = descText.replace(/^\d{1,3}[.)]\s+(?=\S)/, "").replace(/\s+[-–]$/, "");
     if (by.has("model")) l.model = rvc("model", by.get("model")!.trim(), 0.95);
+    if (by.get("packSize")?.trim()) l.packSize = rvc("packSize", by.get("packSize")!.trim(), 0.9);
+    if (by.get("container")?.trim()) l.container = rvc("container", by.get("container")!.replace(/[\s-]+/g, "").toUpperCase(), 0.9);
     const yr = /\b(19|20)\d\d\b/.exec(by.get("year") ?? "");
     if (yr) l.year = rvc("year", Number(yr[0]), 0.95);
     if (descText) l.desc = rvc("desc", descText, 0.95);
@@ -1478,6 +1485,11 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
     const name = f && formRunOn(rows, f.s);
     if (f && name) put("producerName", name, name !== f.s ? "runOn" : f.way, Math.min(0.9, f.conf));
   }
+  if (asked("agentName")) {
+    const f = labeled(rows, LABEL.agentName!);
+    const name = f && formRunOn(rows, f.s);
+    if (f && name) put("agentName", name, name !== f.s ? "runOn" : f.way, Math.min(0.9, f.conf));
+  }
   if (asked("issuedIn")) {
     const f = labeled(rows, LABEL.issuedIn!), c = f && countryIn(f.s);
     const inline = !c ? /\b(?:issued in|country of issue)[:\s]+([^.;\n\t]{2,40})/i.exec(text) : null, ci = inline && countryIn(inline[1]);
@@ -1915,15 +1927,21 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
     const made = lines.map((l) => l.produced?.value).filter((x): x is string => typeof x === "string" && /^\d{4}-\d{2}-\d{2}/.test(x)).sort();
     // (in place of the date read under the heading)
     if (asked("produced") && made.length > 1) (r as Record<string, ReadValue>).produced = rv(made[made.length - 1], 0.85);
-    const net = /([\d][\d,.]*)\s*kg\s*net\b|net(?: weight)?[:\s]+([\d][\d,.]*)\s*kg/i.exec(text.replace(/\s+/g, " "));
+    // each weight by its own label: "Net weight 18,000 kg", else "18,000 kg net" where "net" doesn't head the next label
+    // ("Gross weight 18,450 kg Net weight 18,000 kg" is 18,000 net, never 18,450; audit DOC-007), and the gross the same
+    const flat = text.replace(/\s+/g, " ");
+    const weightOf = (kind: string) => new RegExp(`\\b${kind}(?: weight| wt\\.?| mass)?[:\\s]+([\\d][\\d,.]*)\\s*kgs?\\b`, "i").exec(flat)
+      ?? new RegExp(`([\\d][\\d,.]*)\\s*kgs?\\s*${kind}\\b(?!\\s*(?:weight|wt|mass|:))`, "i").exec(flat);
+    const net = weightOf("net"), grossW = weightOf("gross");
     // (else a table of the goods it covers: the sum of its lines' net weights)
     //  (a line's quantity in kilograms is its weight: "18,000 kg" under Quantity)
     const kg = (l: ReturnType<typeof goodsLines>[number]) => l.netKg ? Number(l.netKg.value) : l.qty && /^(kg|kgs|kgm|kilograms?)$/i.test(String(l.unit?.value ?? "")) ? Number(l.qty.value) : undefined;
     const tl = tb ? goodsLines(tb, origin) : [], tn = tl.length && tl.every((l) => kg(l) !== undefined) ? tl.reduce((t, l) => t + kg(l)!, 0) : undefined;
     // (read as every other weight, its thousands and decimals as the figure prints them, audit CR11-003)
     // (a figure with one dot and three digits after it, "18.000", is eighteen or eighteen thousand: for the sender)
-    const fig = net ? net[1] ?? net[2] : "";
+    const fig = net ? net[1] : "", gfig = grossW ? grossW[1] : "";
     if (net) cov.netKg = rv(kgIn(`${fig} kg`) ?? 0, /^\d{1,3}\.\d{3}$/.test(fig) ? 0.6 : 0.85);
+    if (grossW) cov.grossKg = rv(kgIn(`${gfig} kg`) ?? 0, /^\d{1,3}\.\d{3}$/.test(gfig) ? 0.6 : 0.85);
     else if (tn && tl.length > 1) cov.netKg = rv(tn, 0.85);
     else if (tn) cov.netKg = rv(tn, 0.85);
     else if (mass) cov.netKg = rv(kgIn(mass[0]) ?? 0, 0.6);

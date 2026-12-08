@@ -52,7 +52,9 @@ const rule = (f: F) => f.incoterm.split(" ")[0];
 const proforma = (id: string, f: F, withBank = true) => send(id, sup, "PROFORMA", { number: f.proformaNo, date: f.dates.pi, currency: f.currency, incoterm: rule(f), total: f.total, lines: lines(f), ...(withBank ? pay : {}) });
 const invoice = (id: string, f: F, o: Parameters<typeof lines>[1] & { tag?: string; incoterm?: string; total?: number; credit?: boolean; producer?: boolean } = {}) =>
   send(id, sup, "INV", { number: f.invoiceNo, date: f.dates.inv, currency: f.currency, incoterm: o.incoterm ?? rule(f), total: o.total ?? f.total, marks: f.marks, lines: lines(f, o), ...pay,
-    ...(o.producer ? { producerName: f.producer.ar } : {}) }, o.tag ?? "INV");
+    // (a medical or cosmetic invoice names the maker and the local agent or distributor, MOH 340/2025 Art. 3(1): the
+    // importer, the distributor these goods are sold to; audit DOC-009)
+    ...(o.producer ? { producerName: f.producer.ar, agentName: "Nour Trading Co" } : {}) }, o.tag ?? "INV");
 const coo = (id: string, f: F) => send(id, sup, "COO", { number: f.coo.number, date: f.dates.coo ?? f.dates.inv, form: "gcc", issuedIn: "SA", issuingBody: f.coo.chamber, producerName: f.producer.ar, lines: lines(f) });
 const LINE = "pearl";
 const bankId = () => Object.values(st.orgs).find((o) => o.kind === "bank")!.id;

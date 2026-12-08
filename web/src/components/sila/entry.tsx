@@ -5,7 +5,7 @@ import type { Entered } from "@/lib/sila/actions";
 import { APPROVED_BODIES } from "@/lib/sila/agency";
 import { BANK_TYPES, creditCallsUsual } from "@/lib/sila/bank";
 import { countriesBy, DOC, INCOTERMS, incotermOf, onList, PACKAGE_KINDS, POSTS, TRANSPORT_ITEMS, VEHICLES } from "@/lib/sila/catalog";
-import { awbSlip, codesAt, containerList, containerSlip, fileCodeAt, importerSide } from "@/lib/sila/engine";
+import { awbSlip, codesAt, containerList, containerSlip, fileCodeAt, fileContainers, importerSide } from "@/lib/sila/engine";
 import { currencies, lineName, lineOf, tariffReady } from "@/lib/sila/tariff";
 import { type Bi, listIn } from "@/lib/i18n";
 import { type DocType, type Line, type Mode, type Shipment, type State } from "@/lib/sila/types";
@@ -225,10 +225,10 @@ function Fields({ type, value, onChange, s, st, doubt, filled, by, part }: { typ
       {/* what it covers: a certificate on the consignment its packages, weight and batches; one on equipment its models */}
       {COVERS_GOODS.includes(type) ? <div>
         <div className="mb-2 text-[13px] font-semibold">{say(ENTRY_UI.whatItCovers)}</div>
-        <div className="grid gap-3 sm:grid-cols-3">{covers.map(draw)}</div>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{covers.map(draw)}</div>
       </div> : covers.length > 1 ? <div className="grid gap-3 sm:grid-cols-2">{covers.map(draw)}</div> : covers.map(draw)}
       {k && <LinesEditor kind={k} type={type} lines={value.lines ?? []} onChange={(lines) => set({ lines })} origin={s?.origin.country ?? "CN"} currency={value.currency ?? s?.currency ?? "USD"}
-        codes={codesAt(st, s, type, part)} fileCodes={s?.lines.map((l) => l.hs) ?? []} foodGoods={!!s?.lines.some((l) => isFoodBy(lineOf(l.hs)?.agencies ?? []))} />}
+        codes={codesAt(st, s, type, part)} fileCodes={s?.lines.map((l) => l.hs) ?? []} foodGoods={!!s?.lines.some((l) => isFoodBy(lineOf(l.hs)?.agencies ?? []))} boxes={s ? fileContainers(s).length : 0} />}
       {/* (the marks printed on the packages: with each line's packages and weights the invoice stands for the packing list) */}
       {at("after").map((r) => <div key={r.key} className="mt-3">{draw(r)}</div>)}
       {/* (an invoice the importer or its broker adds for its supplier certifies no origin: engine.ts certifiesOrigin) */}
@@ -238,7 +238,7 @@ function Fields({ type, value, onChange, s, st, doubt, filled, by, part }: { typ
 }
 
 /** The goods lines a document lists: one card per line, each code looked up in Kuwait's tariff as it is typed. */
-function LinesEditor({ kind, type, lines, onChange, origin, currency, codes, fileCodes, foodGoods }: { kind: Kind; type: DocType; lines: Line[]; onChange: (l: Line[]) => void; origin: string; currency: string; codes: string[]; fileCodes: string[]; foodGoods: boolean }) {
+function LinesEditor({ kind, type, lines, onChange, origin, currency, codes, fileCodes, foodGoods, boxes = 0 }: { kind: Kind; type: DocType; lines: Line[]; onChange: (l: Line[]) => void; origin: string; currency: string; codes: string[]; fileCodes: string[]; foodGoods: boolean; boxes?: number }) {
   const tx = useTx(), say = useSay();
   const doubt = useContext(Doubt), filled = useContext(Filled), missing = useContext(Missing), law = useContext(Law);
   const mark = (k: string) => (missing.includes(k) ? required : doubt.includes(k) ? doubtful : filled.includes(k) && autofilled);
@@ -330,6 +330,12 @@ function LinesEditor({ kind, type, lines, onChange, origin, currency, codes, fil
                     <div><label htmlFor={`l${i}-produced`} className={label}>{say(ENTRY_UI.produced)}{star("produced")}</label><DateField id={`l${i}-produced`} value={(l.produced ?? "").slice(0, 10)} onChange={(v) => put(i, { produced: v })} className={cx(field, "ltr", mark(`lines.${i}.produced`))} /><Check k={`lines.${i}.produced`} noted /></div>
                     <div><label htmlFor={`l${i}-expires`} className={label}>{say(ENTRY_UI.expires)}{star("expires")}</label><DateField id={`l${i}-expires`} value={(l.expires ?? "").slice(0, 10)} onChange={(v) => put(i, { expires: v })} className={cx(field, "ltr", mark(`lines.${i}.expires`))} /><Check k={`lines.${i}.expires`} noted /></div>
                   </div>
+                  {/* the size of its packages, and the container it is in where the goods fill more than one (PAFN
+                      Resolution 6/2023 Art. 15, 18(6)) */}
+                  {kind === "packing" && <div className="mt-3 grid gap-3 sm:grid-cols-3">
+                    <div><label htmlFor={`l${i}-packSize`} className={label}>{say(ENTRY_UI.packSize)}</label><input id={`l${i}-packSize`} value={l.packSize ?? ""} onChange={(e) => put(i, { packSize: e.target.value || undefined })} className={cx(field, "ltr", mark(`lines.${i}.packSize`))} /><Check k={`lines.${i}.packSize`} /></div>
+                    {boxes > 1 && <div><label htmlFor={`l${i}-container`} className={label}>{say(ENTRY_UI.containerOfItem)}</label><input id={`l${i}-container`} value={l.container ?? ""} placeholder="MSKU1234565" onChange={(e) => put(i, { container: e.target.value.toUpperCase().replace(/\s+/g, "") || undefined })} className={cx(field, "ltr font-mono", mark(`lines.${i}.container`))} /><Check k={`lines.${i}.container`} /></div>}
+                  </div>}
                   {why && <RequiredNote why={why} />}
                 </div>;
               })()}
