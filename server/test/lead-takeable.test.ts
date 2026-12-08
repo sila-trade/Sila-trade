@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
+import { cooOff } from "./coo-last";
 import { COMMANDS } from "@core/actions";
 import { resetEnv, setEnv } from "@core/env";
 import { planFor } from "@core/plan";
@@ -40,7 +41,8 @@ describe("the broker's approval while a document it is made from is back for cor
 
 describe("the seller's presentation", () => {
   it("waits for the documents its bank takes, all in and confirmed", () => {
-    expect(act("SF-26-0415", "set.present")).toMatchObject({ state: "waiting", on: ["in:bank-docs"] });
+    cooOff(st);
+    expect(act("SF-26-0415", "set.present")).toMatchObject({ state: "waiting", on: expect.arrayContaining(["in:bank-docs"]) });
   });
 });
 

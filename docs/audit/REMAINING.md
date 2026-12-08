@@ -52,6 +52,13 @@ The verify page is removed (UI-05): CR10-003, CR10-010, WRD-010, WRD-011. RELEAS
    4. ACT-006: the walks and signing tests move from endorseEbl to transferEbl, then endorseEbl and recordIndustry
       leave the API.
 4. **Documents and reading (M).** DOC-007 to DOC-012, DOC-014, DOC-016, CR4-004, CR2-004, CR11-012.
+   Done: DOC-007, DOC-008, DOC-009 (b2cb165f, b48969c5); DOC-011 by the owner's answer of 8 December (a field Sila
+   isn't sure of is left empty and flagged; the review after signing removed). A food packing list's package size is
+   carried and read, not yet required: the packs and tests that send food packing lists are made again first.
+   Also done: CR4-004 (a country in a phrase: the name the phrase gives first, the longer where two start together,
+   Arabic names read), CR2-004 (a page without its size asked it first, a large one drawn down to the cap), CR11-012
+   (a shared-container bill goes to DCSA as LCL; a number over 20 characters is said, never cut). Left in step 4:
+   DOC-010, DOC-012, DOC-014, DOC-016.
 5. **Screens and words (M).** Text outside the catalogue: CR3-002 with CR10-012 (from the roadmap's R5, never done).
    Failures said and pages that wait: CR3-009, CR3-013 to CR3-019, CR1-006, CR7-007, CR7-009 to CR7-011, CR10-009,
    CR10-011, SCR-008, SCR-011, SCR-014, SCR-018, W1-013, W1-014. In-product wording: WRD-015, WRD-017 to WRD-022,
@@ -76,8 +83,7 @@ The verify page is removed (UI-05): CR10-003, CR10-010, WRD-010, WRD-011. RELEAS
 
 1. The site and legal pages say what Sila doesn't do: every record anchored to a public blockchain, every document
    "verified at its source", staff and officers signing in with a second factor, a price list (WRD-002, WRD-003,
-   WRD-037, WRD-026). The answer on OD-43 and OD-44 was "the site is set at launch"; these are untrue statements, so
-   the proposal is to correct these four now.
+   WRD-037, WRD-026). Left as they are (the owner, 8 December).
 2. Scope: which trade documents Sila has no type for are in the first product (DOC-013); switch and split bills
    (DOC-015); the functions the audit found missing: records across files, the customs data channel and its pilot, the
    agent's cargo list, customs' assignment and lanes, an API for banks and other systems, a public look-up before an

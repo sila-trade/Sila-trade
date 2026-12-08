@@ -86,7 +86,6 @@ describe("a document sent into a file", () => {
       // Instruction 43/2024)
       for (const i of due().filter((x) => x.type !== "DO")) if (file().checklist.includes(i)) FORM.submitDocument(st, by(i.owner), FILE, i.key, { name: `${i.type}.pdf`, size: 1000 }, i.owner === supplier.org ? "link" : "member",
         i.type === "BL" ? { originals: { issued: 3 } } : undefined);
-      for (const r of st.reviews.filter((x) => x.shipment === FILE && x.state === "open")) COMMANDS.resolveReview(st, by(st.docs[r.doc].submittedBy), r.id);
     }
     for (const i of due()) FORM.submitDocument(st, by(i.owner), FILE, i.key, { name: `${i.type}.pdf`, size: 1000 }, "member");
     expect(due()).toEqual([]);

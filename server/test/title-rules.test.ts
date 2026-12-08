@@ -1,4 +1,5 @@
 import { beforeAll, describe, expect, it } from "vitest";
+import { cooOff } from "./coo-last";
 import { COMMANDS, type Entered } from "@core/actions";
 import { resetEnv, setEnv } from "@core/env";
 import { acceptRulebook } from "@core/parties";
@@ -28,6 +29,7 @@ const file = (st: State) => st.shipments.find((s) => s.id === FILE)!;
 function issued({ pay, bill }: Ctx): State {
   resetEnv(); now = AT;
   const st = seed(iso(AT));
+  cooOff(st);
   setEnv({ now: () => now, fabricate: false });
   st.orgs.qibla = { ...st.orgs.qibla, verified: "verified", member: true };
   for (const o of ["qibla", "kap", "siam", "pearl"]) acceptRulebook(st.orgs[o], "test", iso(AT));

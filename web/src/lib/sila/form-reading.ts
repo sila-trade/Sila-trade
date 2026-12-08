@@ -16,7 +16,7 @@ export type ReadForForm = { mode: "off" | "shadow" | "prefill"; entered?: Entere
  * lines in place of the file's, and the consignee and producer it named matched to a party on the file by name (or marked
  * to check).
  */
-export function withReading(start: Entered, r: ReadForForm, parties: { id: string; name: string }[], shipper?: string): { entered: Entered; doubt: string[] } | null {
+export function withReading(start: Entered, r: ReadForForm, parties: { id: string; name: string }[], shipper?: string): { entered: Entered; doubt: string[]; unsure: string[] } | null {
   if (r.mode !== "prefill" || !r.entered) return null;
   const { consigneeName, producerName, lines, ...read } = r.entered;
   const doubt = [...(r.doubt ?? [])];
@@ -66,5 +66,23 @@ export function withReading(start: Entered, r: ReadForForm, parties: { id: strin
     // a producer that isn't a party on the file: its name as the certificate prints it, for the sender to confirm
     else { entered.producerName = producerName; if (asParty) doubt.push("producerName"); }
   }
-  return { entered, doubt };
+  // what Sila isn't sure it read is never put in a box: its box left empty, flagged for
+  // the sender to fill from the document (the owner, 8 December: "we autofill and let the person see")
+  const unsure = [...new Set(r.doubt ?? [])].filter((k) => k !== "consignee");
+  for (const k of unsure) clearRead(entered, r.type ? formKey(r.type, k) : k, k);
+  return { entered, doubt, unsure };
+}
+
+/** A value Sila read without being sure of it, taken off the form: its box left empty. */
+function clearRead(e: Entered, key: string, raw: string) {
+  const line = /^lines\.(\d+)\.(\w+)$/.exec(raw), cover = /^covers\.(\w+)$/.exec(raw);
+  if (line) {
+    const l = e.lines?.[Number(line[1])] as Record<string, unknown> | undefined, k = line[2];
+    if (!l) return;
+    if (k === "desc") l.desc = { en: "", ar: "" };
+    else if (typeof l[k] === "number") l[k] = 0;
+    else if (k === "hs" || k === "unit" || k === "origin") l[k] = "";
+    else delete l[k];
+  } else if (cover) delete (e.covers as Record<string, unknown> | undefined)?.[cover[1]];
+  else for (const k of new Set([key, raw])) delete (e as Record<string, unknown>)[k];
 }

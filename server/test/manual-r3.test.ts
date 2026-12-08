@@ -39,7 +39,6 @@ beforeEach(() => {
 /** A collection against acceptance, the documents presented to the importer with the bank's request for acceptance. */
 function presented() {
   Object.assign(file(), { payment: "cad", collection: "da", collecting: undefined, order: { org: "siam", answer: "accepted", at: AT, by: "p-somchai" } });
-  for (const r of st.reviews) if (r.shipment === FILE) r.state = "done" as never;
   COMMANDS.answerCollection(st, bank, FILE, true, "QB-COL");
   COMMANDS.setCollectionTerms(st, seller, FILE, { account: "TH12", charges: "drawee", protest: false, onUnpaid: "hold", tenor: { days: 90, from: "sight" } } as never);
   const set = COMMANDS.makeBankSet(st, seller, FILE, [itemOf("INV").doc!, itemOf("BL").doc!], { bank: "Siam Commercial Bank", ref: "" })!;
@@ -179,7 +178,6 @@ describe("the owner's \"common sense\" round (1 December): what practice decides
 
 describe("M296: a wait on an act that waits only for the goods to arrive says so", () => {
   it("the importer, the documents released under the credit 19 days before arrival, waits for its broker to collect the delivery order once the goods arrive", () => {
-    for (const r of st.reviews) if (r.shipment === FILE) r.state = "done" as never;
     const set = COMMANDS.makeBankSet(st, seller, FILE, [itemOf("INV").doc!, itemOf("BL").doc!], { bank: "Siam Commercial Bank", ref: "" })!;
     COMMANDS.presentBankSet(st, seller, FILE, set, "");
     COMMANDS.receiveOriginals(st, bank, FILE, set, "QB-IN-1");

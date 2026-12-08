@@ -420,7 +420,6 @@ export const addAccount = (a: Actor, ...args: Args<"addAccount">) => done("addAc
 export const pickAccount = (a: Actor, ...args: Args<"pickAccount">) => done("pickAccount", a, ...args);
 export const decideVerification = (a: Actor, ...args: Args<"decideVerification">) => done("decideVerification", a, ...args);
 export const checkByHand = (a: Actor, ...args: Args<"checkByHand">) => done("checkByHand", a, ...args);
-export const resolveReview = (a: Actor, ...args: Args<"resolveReview">) => done("resolveReview", a, ...args);
 export const suspendOrg = (a: Actor, ...args: Args<"suspendOrg">) => done("suspendOrg", a, ...args);
 export const removeOrg = (a: Actor, ...args: Args<"removeOrg">) => done("removeOrg", a, ...args);
 export const removePersonAt = (a: Actor, ...args: Args<"removePersonAt">) => done("removePersonAt", a, ...args);

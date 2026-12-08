@@ -20,4 +20,19 @@ describe("DR-11 a line read without its unit", () => {
 
     expect(!unit || marks.doubt.includes("lines.0.unit")).toBe(true);
   });
+
+  it("leaves what Sila isn't sure of empty, flagged for the sender to fill (the owner, 8 December)", () => {
+    const reading: Reading = { number: { value: "INV-77", confidence: 0.95 }, total: { value: 21.61, confidence: 0.6 },
+      lines: [{ desc: { value: "Basmati rice", confidence: 0.95 }, qty: { value: 25000, confidence: 0.5 }, unit: { value: "kg", confidence: 1 }, value: { value: 30000, confidence: 1 } }] };
+    const p = prefill(reading, 0.9);
+    const start: Entered = { number: "", currency: "", incoterm: "", lines: [{ desc: { en: "", ar: "" }, hs: "", qty: 0, unit: "pcs", unitPrice: 0, value: 0, netKg: 0, grossKg: 0, packages: 0, origin: "" }] };
+    const read = withReading(start, { mode: "prefill", type: "INV", entered: p.entered, doubt: p.doubt }, [])!;
+    const marks = autofillMarks(start, read.entered, read.doubt, read.unsure);
+    expect(read.entered.number).toBe("INV-77");
+    expect(read.entered.total).toBeUndefined();
+    expect(read.entered.lines?.[0].qty).toBe(0);
+    expect(read.entered.lines?.[0].desc.en).toBe("Basmati rice");
+    expect(marks.doubt).toEqual(expect.arrayContaining(["total", "lines.0.qty"]));
+    expect(marks.filled).not.toContain("total");
+  });
 });

@@ -1,11 +1,11 @@
 "use client";
 import { useState } from "react";
-import { ArrowRightLeft, BellRing, Check, ChevronDown, Eye, FilePlus, FileUp, Handshake, MessageSquareText, Plus, RotateCcw, ScanText, Send, Share2, ShieldQuestion, Wrench } from "lucide-react";
+import { ArrowRightLeft, BellRing, ChevronDown, Eye, FilePlus, FileUp, Handshake, MessageSquareText, Plus, RotateCcw, Send, Share2, ShieldQuestion, Wrench } from "lucide-react";
 import { fmtDate } from "@/lib/format";
 import { askedAgain, DOC } from "@/lib/sila/catalog";
 import { dueOf, exemptible, isDueSoon, isOpen, isOverdue, askedRecently, remindedToday, ruleNote } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
-import { addInvoice, answerBrokerAsk, askDocument, askOptional, chooseSender, correctDetails, dropInvoice, passOn, recordExemption, resolveReview, shareAsk, withdrawAsk } from "@/lib/sila/store";
+import { addInvoice, answerBrokerAsk, askDocument, askOptional, chooseSender, correctDetails, dropInvoice, passOn, recordExemption, shareAsk, withdrawAsk } from "@/lib/sila/store";
 import { LIBRARY } from "@/lib/sila/library";
 import { creditNote } from "@/lib/sila/doc-words";
 import { countriesBy, originGroup, PAPER_TYPES } from "@/lib/sila/catalog";
@@ -31,11 +31,11 @@ import { appointStage } from "./appoint";
 import { GoodsPicker } from "./tariff-codes";
 import { versionWords } from "@/lib/sila/doc-words";
 import { brokerTurn, checklistCard } from "@/lib/sila/checklist-card";
-import { askForWords, brokerAskWords, checklistRowWords, dropInvoiceWords, exemptionLine, exemptWords, agentPickerWords, nameAgentWords, readToConfirmWords, shareTitle } from "@/lib/sila/checklist-words";
+import { askForWords, brokerAskWords, checklistRowWords, dropInvoiceWords, exemptionLine, exemptWords, agentPickerWords, nameAgentWords, shareTitle } from "@/lib/sila/checklist-words";
 import { CHECKLIST_UI } from "@/lib/sila/doc-ui";
 import { UI } from "@/lib/sila/ui-words";
 import { NewCompanyFields, newCompany, newCompanyOk } from "./new-company";
-import { amendmentAsked, awaitsConfirm, creditCalls, customsAsked, docIn, fromQuestion, isRequested, keptByImporter, rowChecked, rowDoc, rowDocId, rowReason, sentBack, toAskOf, toSend } from "@/lib/sila/rows";
+import { amendmentAsked, creditCalls, customsAsked, docIn, fromQuestion, isRequested, keptByImporter, rowChecked, rowDoc, rowDocId, rowReason, sentBack, toAskOf, toSend } from "@/lib/sila/rows";
 import { DateField } from "@/components/date-field";
 
 type Props = {
@@ -410,7 +410,6 @@ function Row({ it, s, me, rule, onSubmit, onReturn, onView, onOpen, onBroker, re
           {/* the eBL in Sila, where it stands: drafted, with the shipper, approved, or being amended by its issuer */}
           {rw.draft && <div className="mt-1 text-[12px] font-medium text-sea-600">{say(rw.draft)}</div>}
           {rowDocId(it) && creditNote(me.st, s, it) && <div className="mt-0.5 text-[12px] text-muted">{L(creditNote(me.st, s, it)!)}</div>}
-          {awaitsConfirm(it) && <ReadToConfirm it={it} s={s} me={me} readOnly={readOnly} />}
           {isOpen(it) && <AgencyNote s={s} st={me.st} it={it} />}
           {rw.surrender && <div className="mt-0.5 text-[12px] text-muted">{say(rw.surrender)}</div>}
           {amendmentAsked(it) && <div className="mt-2 flex items-start gap-2 rounded-lg bg-mark-soft px-3 py-2 text-[12.5px] text-mark"><Wrench className="mt-px size-3.5 shrink-0" /><span>{L(amendmentAsked(it)!.reason)}</span></div>}
@@ -541,38 +540,6 @@ export function Exemptions({ s }: { s: Shipment }) {
         </li>;
       })}
     </ul>
-  );
-}
-
-/**
- * A field Sila read with low confidence on a document: the company that uploaded it confirms it or corrects it; everyone
- * else sees who it waits on.
- */
-function ReadToConfirm({ it, s, me, readOnly }: { it: ChecklistItem; s: Shipment; me: Me; readOnly?: boolean }) {
-  const say = useSay();
-  const [fixing, setFixing] = useState(false);
-  const [value, setValue] = useState("");
-  const r = me.st.reviews.find((x) => x.shipment === s.id && x.doc === rowDocId(it) && x.state === "open");
-  if (!r) return null;
-  const uploader = me.st.docs[r.doc]?.submittedBy, rw = readToConfirmWords(me.st, r);
-  if (readOnly || uploader !== me.org.id)
-    return <div className="mt-1 text-[12px] font-medium text-sea-600">{say(rw.waiting)}</div>;
-  return (
-    <div className="mt-2 rounded-lg bg-info-soft px-3 py-2.5 text-[12.5px]">
-      <div className="flex items-start gap-2 text-info"><ScanText className="mt-px size-3.5 shrink-0" /><span>{say(rw.read)}</span></div>
-      {fixing ? (
-        <div className="mt-2 flex flex-wrap items-center gap-2">
-          <input value={value} onChange={(e) => setValue(e.target.value)} aria-label={say(rw.field)} className={cx(field, "ltr w-56 py-1.5 font-mono text-[12.5px]")} />
-          <button disabled={!value.trim()} onClick={() => resolveReview(me.actor, r.id, value)} className={cx(btn.primary, "px-3 py-1.5")}>{say(CHECKLIST_UI.saveTheCorrection)}</button>
-          <button onClick={() => setFixing(false)} className={cx(btn.ghost, "px-3 py-1.5")}>{say(UI.cancel)}</button>
-        </div>
-      ) : (
-        <div className="mt-2 flex flex-wrap gap-2">
-          <button onClick={() => resolveReview(me.actor, r.id)} className={cx(btn.primary, "px-3 py-1.5")}><Check className="size-4" />{say(rw.itSays)}</button>
-          <button onClick={() => { setValue(r.read); setFixing(true); }} className={cx(btn.secondary, "px-3 py-1.5")}>{say(CHECKLIST_UI.correctIt)}</button>
-        </div>
-      )}
-    </div>
   );
 }
 

@@ -216,3 +216,11 @@ Each can be overturned by the owner; until then it is the plan.
 
 All questions from the audit are answered (6 December). Next: the roadmap rewritten to these answers, for the owner's
 review before any fix starts.
+
+## 8 December: answers
+
+1. DOC-011 (what Sila read with low confidence): "You read the document, you fill the boxes. If you're unsure, you
+   leave the box empty and flag it, so the person inputs the details. We don't autofill and send. We autofill and let
+   the person see." Done: a field read below the threshold is left empty and flagged on the sender's form; the review
+   after signing (its command, its seeded rows, its screens) is removed.
+2. The four statements on the site and legal pages (WRD-002, WRD-003, WRD-037, WRD-026): **left as they are** for now.

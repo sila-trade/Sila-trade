@@ -222,8 +222,6 @@ export const canInviteAgain = (st: St, a: Actor, personId: string) =>
   kind(st, a) !== "operator" && isTeamAdmin(st, a) && onTeam(st, a, personId) && !!st.people[personId]?.invited && !!st.people[personId]?.email;
 /** Sets a customs post's notice: the head of that post. */
 export const headsPost = (st: St, a: Actor, post: string) => { const p = person(st, a); return isAdmin(p) && p?.post === post; };
-/** Confirms or corrects what Sila read on a document: its sender. */
-export const confirmsReading = (d: Pick<Doc, "submittedBy">, a: Actor) => d.submittedBy === a.org;
 /** Keeps its accounts and gives what verifies it on Sila: a foreign supplier, which Sila verifies this way. */
 export const verifiedAsSupplier = (st: St, a: Actor) => !!st.orgs[a.org]?.kyb;
 

@@ -13,7 +13,8 @@ AI has one job in Sila: reading an uploaded document into fields. Everything els
   - A value is no surer than the OCR was of its words.
   - Without the OCR, a scan is typed by the sender.
 - **Autofill:** the sender presses it to fill the form. Every filled field stays tinted until they check it against
-  the document shown beside the form.
+  the document shown beside the form. A field Sila isn't sure of is left empty and flagged, for the sender to fill
+  from the document (the owner, 8 December 2026). Nothing is sent until the sender signs.
 - **No model reader** (the owner, 6 December 2026): documents are read by OCR and fixed rules only; the model reader the sections below describe was removed (audit DR-12).
 - **Supplier checks** read registry extracts and bank letters the same way (`server/src/diligence/extract.ts`).
 
@@ -26,7 +27,7 @@ AI has one job in Sila: reading an uploaded document into fields. Everything els
 | **Documents** | Invoice, packing list, transport document (bill of lading, air waybill, road consignment note), certificate of origin, and the regulated-goods certificates (health certificate, inspection report, conformity certificate) |
 | **Output** | Each field with where on the page it was read, and how sure the reader is |
 | **On the form** | Filled only when the sender presses Autofill; every filled field tinted for the sender to check against the document beside it |
-| **Below the confidence threshold** | The field is marked on the form; after signing, it goes to the sender to confirm or correct, in its own file. It shows in their "Needs you" and at the top of their documents |
+| **Below the confidence threshold** | The field is left empty and flagged on the form, for the sender to fill from the document before signing. Nothing is asked after signing (the owner, 8 December 2026: "we autofill and let the person see") |
 | **Nobody else edits it** | What a document says is for its sender to state. Sila's staff see only how the reader performs (Admin › Uncertain reads), never a field to change |
 
 ## 2. What AI does not do

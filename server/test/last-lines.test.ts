@@ -48,7 +48,7 @@ describe("the last screen lines", () => {
   it("sign, fill and link in the reader's language", () => {
     expect(notAskedUntilWords(AT, true).ar).toMatch(/^لا تُطلب مجدداً قبل /);
     expect(notAskedUntilWords(AT).ar).toMatch(/^لا يُطلب مجدداً قبل /);
-    expect(autofillWords(1, 1).en).toBe("Sila filled 1 field from the document. Check each one against it and edit any that differ. 1 is marked where Sila isn't sure.");
+    expect(autofillWords(1, 1).en).toBe("Sila filled 1 field from the document. Check each one against it and edit any that differ. One field is left empty where Sila isn't sure what it read: fill it in from the document.");
     expect(autofillWords(0, 0).en).toBe("What Sila read matches the form. Check each field against the document and edit any that differ.");
     expect(learnMoreWords("Brokers").ru).toBe("Подробнее: Brokers");
   });

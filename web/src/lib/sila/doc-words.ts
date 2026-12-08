@@ -1,7 +1,7 @@
 import { CHECK } from "./engine";
 import { type Bi, unitIn, upperFirst } from "../i18n";
 import { fmtAmount, fmtDate, fmtNum, fmtPrice } from "../format";
-import { docOn, readField } from "./catalog";
+import { docOn } from "./catalog";
 import { fragment, msg, renderBi } from "./msg";
 import type { Check, ChecklistItem, Doc, DocType, Mode, Shipment, State } from "./types";
 import { eblOf, isEbl } from "./bills";
@@ -30,7 +30,7 @@ export const sentByWords = (st: Pick<State, "orgs">, d: Pick<Doc, "submittedBy">
  * came from another platform, its issuer signed there. */
 export function docDetailsWords(st: Pick<State, "orgs" | "docs" | "people">, doc: Doc, elsewhere = false) {
   const from = { org: doc.submittedBy }, issuer = { org: doc.addedFor ?? "", or: msg("part.itsIssuer") };
-  const prev = previousVersion(st, doc), low = doc.lowConfidence, person = st.people[doc.person];
+  const prev = previousVersion(st, doc), person = st.people[doc.person];
   // (a contact known only by its e-mail is named by the name it signs with: until then, its company)
   const signer = person && !person.unnamed ? person.name : st.orgs[doc.submittedBy]?.name ?? person?.name ?? b("—", "—");
   return {
@@ -41,8 +41,6 @@ export function docDetailsWords(st: Pick<State, "orgs" | "docs" | "people">, doc
       : isEbl(doc) ? (eblOf(doc)!.steps[0]?.kind === "issued" ? b("Issued in Sila by the carrier, as an eBL", "أصدره الناقل في صلة سندَ شحن إلكترونياً") : renderBi(msg("docWords.docDetailsWords.3", { platform: { text: eblOf(doc)!.platform } })))
       : doc.source === "papers" ? b("From company papers", "من أوراق الشركة") : doc.source === "link" ? b("Request link (sender not yet a member)", "رابط طلب (المرسل ليس عضواً بعد)") : b("Inside Sila, from a verified account", "داخل صلة من حساب موثّق"),
     version: prev ? renderBi(msg("doc.versionReplaces", { n: { code: String(doc.version) }, was: { code: String(prev.version) } })) : versionWords(doc.version),
-    // only the sender confirms or corrects what Sila read with low confidence (research/21_AI_SCOPE.md)
-    waiting: low ? renderBi(msg("docWords.docDetailsWords.4", { from, field: { text: readField(low.field) }, read: { code: `${low.read}` }, confidence: { code: `${low.confidence}` } }), { st }) : undefined,
     signature: elsewhere && isEbl(doc) ? renderBi(msg("docWords.docDetailsWords.5", { platform: { text: eblOf(doc)!.platform } })) : renderBi(msg("docWords.docDetailsWords.6", { signer: { text: signer } })),
   };
 }

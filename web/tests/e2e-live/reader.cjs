@@ -34,8 +34,8 @@ const B = process.env.BASE || "http://localhost:8080", PW = "sila-dev-password-2
     await p.locator("#e-number").waitFor({ timeout: 30000 });
   };
 
-  // ---- every type starts on senders' forms: Ningbo presses Autofill, the form fills with the uncertain field marked;
-  // it confirms, corrects that field and signs
+  // ---- every type starts on senders' forms: Ningbo presses Autofill, the form fills with what Sila is sure of and
+  // leaves the uncertain field empty and flagged (the owner, 8 December); it fills that field, corrects one and signs
   const nb = await page();
   // (its date "01/10/2026", day and month either way round: the one field read with low confidence)
   fs.writeFileSync(path.join(OUT, "pl-nb.pdf"), await packingList({ seller: "Ningbo Everbright Lighting Co., Ltd", number: "NB-PL-0091", date: "01/10/2026", desc: "LED panel lights 600x600 mm, 40 W", hs: "940542000000", packages: 40, netKg: 900, grossKg: 1000 }));
@@ -53,10 +53,12 @@ const B = process.env.BASE || "http://localhost:8080", PW = "sila-dev-password-2
   for (let i = 0; i < 20 && said !== tinted; i++) {
     await nb.waitForTimeout(150);
     said = +((await nb.locator("[role=dialog]").innerText()).match(/Sila filled (\d+) field/)?.[1] ?? -1);
-    tinted = await nb.locator('[role=dialog] :is(input,select,textarea):is([class*="bg-info-soft"],[class*="ring-warn"])').count();
+    tinted = await nb.locator('[role=dialog] :is(input,select,textarea)[class*="bg-info-soft"]').count();
   }
-  ok(said === tinted, `"Sila filled ${said} fields" counts the fields it filled on the form (${tinted} tinted or marked)`);
-  ok(/1 is marked where Sila isn't sure/.test(await nb.locator("[role=dialog]").innerText()) && await nb.getByText("Read with low confidence: check it against the document.").count() === 1, "the field read with low confidence is marked to check");
+  ok(said === tinted, `"Sila filled ${said} fields" counts the fields it filled on the form (${tinted} tinted)`);
+  ok(/One field is left empty where Sila isn't sure what it read/.test(await nb.locator("[role=dialog]").innerText()) && await nb.getByText("Sila isn't sure what it read here: fill it in from the document.").count() === 1
+    && await nb.locator("#e-date").inputValue() === "", "the field read with low confidence is left empty and flagged for the sender");
+  await nb.fill("#e-date", "2026-10-01");
   await nb.screenshot({ path: `${OUT}/reader-1-prefilled.png`, fullPage: true });
   await nb.fill("#l0-packages", "42");
   for (let i = 1; i < await nb.locator("[id^=l][id$=-desc]").count(); i++) await nb.getByRole("button", { name: `Remove line ${i + 1}` }).click().catch(() => {});

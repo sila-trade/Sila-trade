@@ -1,6 +1,6 @@
 import { msg, renderBi, fragment } from "./msg";
 import { type Bi, listBi } from "../i18n";
-import { readField, isBill } from "./catalog";
+import { isBill } from "./catalog";
 import { agentPartOf, isOpen, underHouseBill } from "./engine";
 import { laterWords } from "./item-words";
 import { bodyShort, type BodyId } from "./law";
@@ -118,18 +118,6 @@ export const shareTitle = (label: Bi): Bi => renderBi(msg("checklist.shareTitle.
 // document still asked read as if it already had, 9 November)
 export const exemptWords = (body: BodyId) => { const n = bodyShort(body); return { button: renderBi(msg("checklist.exemptWords.1", { n: { text: n } })), ref: fragment(msg("checklist.exemptWords.2", { n: { text: n, owns: true } })) }; };
 export const exemptionLine = (x: { label: Bi; body: string; on: string; ref: string }): Bi => { const n = bodyShort(x.body as BodyId); return fragment(msg("checklist.exemptionLine.1", { label: { text: x.label }, n: { text: n }, on: { date: x.on }, ref: { code: `${x.ref}` } })); };
-
-/** A field Sila read with low confidence: whom it waits on, and to the company that uploaded it, what it read. Only the
- * sender confirms or corrects it (research/21_AI_SCOPE.md). */
-export function readToConfirmWords(st: Pick<State, "orgs" | "docs">, r: { field: string; read: string; confidence: number; doc: string }) {
-  const f = readField(r.field);
-  return {
-    waiting: renderBi(msg("checklist.readToConfirmWords.1", { uploader: { org: st.docs[r.doc]?.submittedBy ?? "" }, f: { text: f } }), { st }),
-    read: renderBi(msg("checklist.readToConfirmWords.2", { f: { text: f }, read: { code: `${r.read}` }, confidence: { code: `${r.confidence}` } })),
-    field: renderBi(msg("checklist.readToConfirmWords.3", { f: { text: f } })),
-    itSays: renderBi(msg("lead.planOf.93", { read: { code: `${r.read}` } })),
-  };
-}
 
 /** Naming the agent at arrival that issues the delivery order. */
 export const nameAgentWords = (st: Pick<State, "docs" | "orgs">, s: Pick<Shipment, "mode" | "bl" | "checklist">): Bi => renderBi(msg("checklist.nameAgentWords.1", { as: { msg: agentPartOf(st, s) } }));

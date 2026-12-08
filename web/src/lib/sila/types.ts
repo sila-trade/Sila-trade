@@ -488,7 +488,6 @@ export type Doc = {
   asker?: string;
   issuingBody?: Bi; // chamber, ministry, carrier, agent, the bank that issued a letter of credit
   note?: Bi;
-  lowConfidence?: { field: string; read: string; confidence: number }; // sent to the review queue
   ebl?: Ebl; // electronic bill of lading: title and its history
   charges?: number; // arrival notice: the agent's charges, KWD
   freeUntil?: string; // the delivery order (or the carrier's arrival notice): the last day of the carrier's free time, if it says

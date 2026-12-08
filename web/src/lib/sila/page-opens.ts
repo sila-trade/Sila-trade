@@ -9,7 +9,7 @@ import { fileParties, hasArrived, isOpen, owedBy } from "./engine";
 import { askedByWords, askedItemLine, askedWords, cameInWords, forwarderSendsLine, originalsCardWords, requestedLine, declineAskedWords, linkClosedWords, linkHeadWords } from "./link-words";
 import { laterWords, notYet, usuallyWords } from "./item-words";
 import { brokerLineWords, closeWords, customsSwitchWords, overviewWords } from "./file-words";
-import { checklistRowWords, readToConfirmWords } from "./checklist-words";
+import { checklistRowWords } from "./checklist-words";
 import { docDetailsWords } from "./doc-words";
 import { eblHolderWords, eblStepWords, eblTitleWords } from "./ebl-words";
 import { surrenderee } from "./parties";
@@ -141,7 +141,6 @@ export function pageOpens(st: State, s: Shipment, org: string, a: Actor): PageBl
     // read "inspecting them at the port", 10 November)
     add("the checklist's good to add", list.data.extra.map((r) => r.optional));
     add("the checklist", s.checklist.map((i) => checklistRowWords(st, s, i, a, { later: notYet(st, s, i, now), surrender: i.type === "DO" && i.owner === s.agent ? surrender : undefined })));
-    add("the checklist", st.reviews.filter((r) => r.shipment === s.id && r.state === "open" && st.docs[r.doc]).map((r) => readToConfirmWords(st, r)));
   }
   // each document's requirement sheet, and the guide's steps (sheet.tsx, guide.tsx), to the importer's side
   if (onImporterSide(s, org)) {

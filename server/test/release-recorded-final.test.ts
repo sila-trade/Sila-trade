@@ -18,7 +18,6 @@ beforeEach(() => { resetEnv(); st = seed(AT); setEnv({ fabricate: false }); });
 describe("FL-04: one record of the documents' release", () => {
   it("released as the importer recorded it from the bank's notice: the bank can't then record them unpaid and returned", () => {
     Object.assign(file(), { payment: "cad", collection: "dp", collecting: undefined, order: { org: "siam", answer: "accepted", at: AT, by: "p-somchai" } });
-    for (const r of st.reviews) if (r.shipment === FILE) r.state = "done" as never;
     COMMANDS.answerCollection(st, bank, FILE, true, "QB-COL");
     COMMANDS.setCollectionTerms(st, seller, FILE, { account: "TH12", charges: "drawee", protest: false, onUnpaid: "return" });
     const set = COMMANDS.makeBankSet(st, seller, FILE, [itemOf("INV").doc!, itemOf("BL").doc!], { bank: "Siam Commercial Bank", ref: "" })!;

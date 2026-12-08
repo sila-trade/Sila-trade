@@ -105,7 +105,6 @@ export type Action =
   | { kind: "released"; label: string }
   /** send what is waiting, each document to the parties that use it */
   | { kind: "send"; label: string }
-  | { kind: "confirm"; review: string; label: string }
   | { kind: "broker"; label: string }
   /** the party the importer left the customs clearance to names the brokerage */
   | { kind: "nameBroker"; label: string }

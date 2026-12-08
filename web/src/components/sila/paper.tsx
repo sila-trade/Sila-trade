@@ -396,9 +396,6 @@ export function DocModal({ docId, st, onClose, me }: { docId: string | null; st:
           </div>
           {/* any company on the file sends what it sees on to another (the owner, 8 November) */}
           {me && s && <SendDoc key={doc.id} s={s} me={me} docId={doc.id} />}
-          {doc.lowConfidence && (
-            <p className="mt-4 rounded-lg bg-info-soft px-3 py-2 text-[12px] text-info">{say(dd.waiting)}</p>
-          )}
         </aside>
       </div>
       {printing > 0 && <PrintDocs key={printing} ids={[doc.id]} st={st} onDone={() => setPrinting(0)} />}

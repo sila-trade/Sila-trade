@@ -103,7 +103,6 @@ describe("the release by a bank not on Sila", () => {
   it("while a bank on Sila holds the documents it honoured, the importer waits on it with the release from its notice to hand", () => {
     st.orgs[file().bank!].member = true;
     const s = file();
-    COMMANDS.resolveReview(st, { org: "siam", person: "p-somchai" }, "RV-0415-COO");
     st.bankSets = [...(st.bankSets ?? []), { id: "BDS-TEST", shipment: FILE, to: s.bank!, docs: s.checklist.filter((i) => i.owner === "siam" && i.doc).map((i) => i.doc!), presentedAt: AT, by: "p-somchai", received: { at: AT, by: "p-x" }, acts: [{ kind: "complying", ref: "QB-EX-1", at: AT, by: "p-x" }] } as never];
     const v = viewFor(st, "kap"), p = planFor(v.shipments.find((x) => x.id === FILE)!, meFor("kap", v), Date.parse(AT), EN as never);
     expect(p.tone).toBe("wait");
@@ -113,7 +112,6 @@ describe("the release by a bank not on Sila", () => {
   it("is the importer's next step once the seller's documents are in, presented outside Sila", () => {
     const planOf = () => { const v = viewFor(st, "kap"); return planFor(v.shipments.find((s) => s.id === FILE)!, meFor("kap", v), Date.parse(AT), EN as never); };
     const coo = file().checklist.find((i) => i.type === "COO")!;
-    COMMANDS.resolveReview(st, { org: "siam", person: "p-somchai" }, "RV-0415-COO");
     expect(coo.state).toBe("checked");
     expect((st.bankSets ?? []).some((x) => x.shipment === FILE)).toBe(false);
     const p = planOf();
@@ -130,7 +128,6 @@ describe("the release by a bank not on Sila", () => {
   it("once recorded, the importer's step no longer waits on a set presented in Sila", () => {
     // the seller presented its documents to the bank's link, and the bank recorded nothing there
     const s = file();
-    COMMANDS.resolveReview(st, { org: "siam", person: "p-somchai" }, "RV-0415-COO");
     st.bankSets = [...(st.bankSets ?? []), { id: "BDS-TEST", shipment: FILE, to: s.bank!, docs: s.checklist.filter((i) => i.owner === "siam" && i.doc).map((i) => i.doc!), presentedAt: AT, by: "p-somchai" } as never];
     const planOf = () => { const v = viewFor(st, "kap"); return planFor(v.shipments.find((x) => x.id === FILE)!, meFor("kap", v), Date.parse(AT), EN as never); };
     expect(planOf()).toMatchObject({ title: "Settle with Qibla Bank to receive the documents", primary: { kind: "bankRelease" } });

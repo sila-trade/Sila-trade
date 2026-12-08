@@ -93,7 +93,7 @@ const PEOPLE: Person[] = [
 type L = Omit<Line, "value"> & { value?: number };
 const line = (l: L): Line => ({ ...l, value: l.value ?? Math.round(l.qty * l.unitPrice * 100) / 100 });
 
-type Sub = { type: DocType; at: number; by?: string; number?: string; flaws?: string[]; ebl?: { surrendered?: number }; review?: { field: string; read: string; confidence: number } };
+type Sub = { type: DocType; at: number; by?: string; number?: string; flaws?: string[]; ebl?: { surrendered?: number } };
 type Def = {
   id: string; goods: Bi; category: Shipment["category"]; mode: Shipment["mode"]; country: string; from?: string; place: Bi; post: string;
   etd: number; eta: number; created: number; importer: string; exporter: string; forwarder?: string; agent?: string; broker: string;
@@ -162,13 +162,13 @@ const DEFS: Def[] = [
     etd: 1, eta: 2, created: -4, importer: "sahara", exporter: "hansa", forwarder: "wafra", broker: "mirqab", currency: "EUR", incoterm: "FCA Hamburg", payment: "open",
     lines: [line({ desc: b("Helical gear sets, hardened", "مجموعات تروس حلزونية مقساة"), hs: "848340000001", qty: 48, unit: "sets", unitPrice: 1240, netKg: 1150, grossKg: 1310, packages: 12, origin: "DE" })],
     refs: { invoice: "HA-26-55102", awb: "176-90814452" },
-    submit: [{ type: "INV", at: -2, review: { field: "country of origin", read: "DE", confidence: 71 } }, { type: "PL", at: -2 }] },
+    submit: [{ type: "INV", at: -2 }, { type: "PL", at: -2 }] },
   // other brokers' files that customs sees at Shuwaikh
   { id: "SF-26-0415", goods: b("Passenger car tyres", "إطارات سيارات ركاب"), category: "regulated", mode: "sea", country: "TH", place: b("Laem Chabang, Thailand", "لايم تشابانغ، تايلاند"), post: "shuwaikh",
     etd: -11, eta: 5, created: -16, importer: "kap", exporter: "siam", broker: "bahar", currency: "USD", incoterm: "CFR Shuwaikh", payment: "lc",
     lines: [line({ desc: b("Radial tyres 205/55 R16", "إطارات شعاعية 205/55 R16"), hs: "401110100000", qty: 3600, unit: "pcs", unitPrice: 31.5, netKg: 30240, grossKg: 30960, packages: 3600, origin: "TH" })],
     refs: { invoice: "STI-EX-26-3318", bl: "ONEYLCB77120", container: "ONEU 552014-6, ONEU 552030-0" },
-    submit: [{ type: "LC", at: -15, by: "qibla", number: "LC-26-QB-01188" }, { type: "INV", at: -12 }, { type: "PL", at: -12 }, { type: "COO", at: -11, review: { field: "legalisation stamp", read: "Thai Chamber of Commerce", confidence: 58 } }, { type: "BL", at: -10 }], shared: true,
+    submit: [{ type: "LC", at: -15, by: "qibla", number: "LC-26-QB-01188" }, { type: "INV", at: -12 }, { type: "PL", at: -12 }, { type: "COO", at: -11 }, { type: "BL", at: -10 }], shared: true,
     exported: { at: -11 } },
   { id: "SF-26-0353", goods: b("Porcelain floor tiles", "بلاط أرضيات بورسلين"), category: "regulated", mode: "sea", country: "ES", place: b("Valencia, Spain", "فالنسيا، إسبانيا"), post: "shuwaikh",
     etd: -48, eta: -26, created: -55, importer: "sahara", exporter: "levante", broker: "bahar", currency: "EUR", incoterm: "CFR Shuwaikh", payment: "open",
@@ -595,13 +595,11 @@ function buildShipment(st: State, d: Def, at: (days: number, hour?: number) => s
       }
     }
     if (flaws.includes("cmr-weight")) doc = { ...doc, grossKg: (doc.grossKg ?? 0) + 1240 };
-    if (sub.review) doc = { ...doc, lowConfidence: sub.review };
     st.docs[doc.id] = doc;
-    it.doc = doc.id; it.state = sub.review ? "in_review" : "checked"; s.docs.push(doc.id);
+    it.doc = doc.id; it.state = "checked"; s.docs.push(doc.id);
     // (in the commands' own words: the shipper endorsing the eBL to the importer, transferEbl; a document sent, submitDocument)
     addEvent(s, doc.at, sub.ebl ? fragment(msg("act.transferEbl.4", { from: { org: org }, toName: { org: d.importer }, trim: { code: "" } }), { st })
       : renderBi(msg("history.submitDocument.submitted", { type: { docType: sub.type } }), { st, s }), st.orgs[org].short, BANK_DOCS.includes(sub.type) || sub.type === "BOE" || it.addedBy === "credit" ? "banks" : undefined, sub.type);
-    if (sub.review) st.reviews.push({ id: `RV-${s.id.slice(-4)}-${sub.type}`, shipment: s.id, doc: doc.id, field: sub.review.field, read: sub.review.read, confidence: sub.review.confidence, at: doc.at, state: "open" });
   }
   // the exporting country's export declaration: sent by the exporter, or in answer to customs
   if (d.exported) {

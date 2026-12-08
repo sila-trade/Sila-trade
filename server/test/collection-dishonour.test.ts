@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
+import { cooOff } from "./coo-last";
 import { COMMANDS } from "@core/actions";
 import { dueFrom, maturityDiffers, presetAct } from "@core/bank";
 import { collectionCard } from "@core/bank-card";
@@ -30,7 +31,6 @@ beforeEach(() => { resetEnv(); now = Date.parse(AT); setEnv({ now: () => now } a
 describe("an accepted draft unpaid at maturity, protested and returned", () => {
   it("the seller reads that its draft came back protested; the importer, that the seller pursues it with it", () => {
     Object.assign(file(), { payment: "cad", collection: "da", collecting: undefined, order: { org: "siam", answer: "accepted", at: AT, by: "p-somchai" } });
-    for (const r of st.reviews) if (r.shipment === FILE) r.state = "done" as never;
     COMMANDS.answerCollection(st, bank, FILE, true, "QB-COL");
     COMMANDS.setCollectionTerms(st, seller, FILE, { account: "TH12", charges: "drawee", protest: true, onUnpaid: "hold", tenor: { days: 30, from: "bl" } });
     const set = COMMANDS.makeBankSet(st, seller, FILE, [itemOf("INV").doc!, itemOf("BL").doc!], { bank: "Siam Commercial Bank", ref: "" })!;
@@ -54,7 +54,6 @@ describe("an accepted draft unpaid at maturity, protested and returned", () => {
 
   it("documents unpaid under D/P, the draft protested on the seller's collection instruction: each reads that it was (R7 by hand on Test, 5 November)", () => {
     Object.assign(file(), { payment: "cad", collection: "dp", collecting: undefined, order: { org: "siam", answer: "accepted", at: AT, by: "p-somchai" } });
-    for (const r of st.reviews) if (r.shipment === FILE) r.state = "done" as never;
     COMMANDS.answerCollection(st, bank, FILE, true, "QB-COL");
     COMMANDS.setCollectionTerms(st, seller, FILE, { account: "TH12", charges: "drawer", protest: true, onUnpaid: "protest" });
     const set = COMMANDS.makeBankSet(st, seller, FILE, [itemOf("INV").doc!, itemOf("BL").doc!], { bank: "Siam Commercial Bank", ref: "" })!;
@@ -79,7 +78,6 @@ describe("an accepted draft unpaid at maturity, protested and returned", () => {
 describe("the accepted draft's maturity against the tenor in the seller's instruction", () => {
   it("a date other than the tenor gives is shown to the bank under the date it types, before it signs, and flagged as it does (B3 by hand on Test, 8 November)", () => {
     Object.assign(file(), { payment: "cad", collection: "da", collecting: undefined, order: { org: "siam", answer: "accepted", at: AT, by: "p-somchai" } });
-    for (const r of st.reviews) if (r.shipment === FILE) r.state = "done" as never;
     COMMANDS.answerCollection(st, bank, FILE, true, "QB-COL");
     COMMANDS.setCollectionTerms(st, seller, FILE, { account: "TH12", charges: "drawee", protest: true, onUnpaid: "hold", tenor: { days: 60, from: "sight" } });
     const set = COMMANDS.makeBankSet(st, seller, FILE, [itemOf("INV").doc!, itemOf("BL").doc!], { bank: "Siam Commercial Bank", ref: "" })!;
@@ -105,7 +103,6 @@ describe("the accepted draft's maturity against the tenor in the seller's instru
 
   it("the importer, waiting for the draft to fall due, reads the tenor's date beside the one recorded (manual run E6, file D)", () => {
     Object.assign(file(), { payment: "cad", collection: "da", collecting: undefined, order: { org: "siam", answer: "accepted", at: AT, by: "p-somchai" } });
-    for (const r of st.reviews) if (r.shipment === FILE) r.state = "done" as never;
     COMMANDS.answerCollection(st, bank, FILE, true, "QB-COL");
     COMMANDS.setCollectionTerms(st, seller, FILE, { account: "TH12", charges: "drawee", protest: false, onUnpaid: "hold", tenor: { days: 60, from: "sight" } });
     const set = COMMANDS.makeBankSet(st, seller, FILE, [itemOf("INV").doc!, itemOf("BL").doc!], { bank: "Siam Commercial Bank", ref: "" })!;
@@ -122,7 +119,6 @@ describe("the accepted draft's maturity against the tenor in the seller's instru
 
   it("unpaid at maturity, the seller reads the instruction for the accepted draft (its protest), not the one for non-acceptance: the documents went to the importer on its acceptance (B3 by hand on Test, 8 November)", () => {
     Object.assign(file(), { payment: "cad", collection: "da", collecting: undefined, order: { org: "siam", answer: "accepted", at: AT, by: "p-somchai" } });
-    for (const r of st.reviews) if (r.shipment === FILE) r.state = "done" as never;
     COMMANDS.answerCollection(st, bank, FILE, true, "QB-COL");
     // if the draft isn't accepted, return the documents; at maturity, protest it
     COMMANDS.setCollectionTerms(st, seller, FILE, { account: "TH12", charges: "drawee", protest: true, onUnpaid: "return", tenor: { days: 30, from: "sight" } });
@@ -149,7 +145,6 @@ describe("the accepted draft's maturity against the tenor in the seller's instru
 describe("the importer marked a collection paid, the eBL on the file (manual run 21)", () => {
   it("the bank's form to record a refusal stays behind its link: paid, it releases by endorsing the eBL; refused, the form opens on it", () => {
     Object.assign(file(), { payment: "cad", collection: "dp", collecting: undefined, order: { org: "siam", answer: "accepted", at: AT, by: "p-somchai" } });
-    for (const r of st.reviews) if (r.shipment === FILE) r.state = "done" as never;
     COMMANDS.answerCollection(st, bank, FILE, true, "QB-COL");
     COMMANDS.setCollectionTerms(st, seller, FILE, { account: "TH12", charges: "drawer", protest: false, onUnpaid: "hold" });
     const bl = itemOf("BL").doc!;
@@ -178,7 +173,7 @@ describe("the importer marked a collection paid, the eBL on the file (manual run
 describe("the collecting bank's remittance, by whose the collection charges are (manual run 23)", () => {
   it("in full where the seller's instruction puts the charges on the importer, less the bank's own where they are the seller's", () => {
     Object.assign(file(), { payment: "cad", collection: "dp", collecting: undefined, order: { org: "siam", answer: "accepted", at: AT, by: "p-somchai" } });
-    for (const r of st.reviews) if (r.shipment === FILE) r.state = "done" as never;
+    cooOff(st);
     COMMANDS.answerCollection(st, bank, FILE, true, "QB-COL");
     COMMANDS.setCollectionTerms(st, seller, FILE, { account: "TH12", charges: "drawee", protest: false, onUnpaid: "hold" });
     expect(collectionCard(st, file(), "qibla", bank)!.words.remit.hint.en).toBe("Once paid, without delay, in full: the collection charges are the importer's.");
@@ -190,7 +185,6 @@ describe("the collecting bank's remittance, by whose the collection charges are 
 describe("the importer's bill, released by the collecting bank against its acceptance (manual run 24)", () => {
   it("the delivery order's lead says the bank released the bill to it, never that it releases it", () => {
     Object.assign(file(), { payment: "cad", collection: "da", collecting: undefined, order: { org: "siam", answer: "accepted", at: AT, by: "p-somchai" } });
-    for (const r of st.reviews) if (r.shipment === FILE) r.state = "done" as never;
     COMMANDS.answerCollection(st, bank, FILE, true, "QB-COL");
     COMMANDS.setCollectionTerms(st, seller, FILE, { account: "TH12", charges: "drawer", protest: false, onUnpaid: "return", tenor: { days: 30, from: "bl" } });
     const set = COMMANDS.makeBankSet(st, seller, FILE, [itemOf("INV").doc!, itemOf("BL").doc!], { bank: "Siam Commercial Bank", ref: "" })!;
@@ -218,7 +212,6 @@ describe("the importer's bill, released by the collecting bank against its accep
 describe("interest and the case-of-need in the collection instruction (OD-50, URC 522 Arts. 20, 25)", () => {
   const open = (collection: "da" | "dp") => {
     Object.assign(file(), { payment: "cad", collection, collecting: undefined, order: { org: "siam", answer: "accepted", at: AT, by: "p-somchai" } });
-    for (const r of st.reviews) if (r.shipment === FILE) r.state = "done" as never;
     COMMANDS.answerCollection(st, bank, FILE, true, "QB-COL");
   };
   it("are fields the bank reads in the instruction's line", () => {

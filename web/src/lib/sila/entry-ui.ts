@@ -138,7 +138,7 @@ export const ENTRY_UI = {
   producerAsTheCertificateNames: b("Producer, as the certificate names it", "المنتِج كما تذكره الشهادة"),
   quantity: b("Quantity", "الكمية"),
   quantityItCovers: b("Quantity it covers", "الكمية التي يشملها"),
-  readWithLowConfidenceCheck: b("Read with low confidence: check it against the document.", "قُرئ بثقة منخفضة: راجعوه مقابل المستند."),
+  readWithLowConfidenceCheck: b("Sila isn't sure what it read here: fill it in from the document.", "لم تتأكد صلة مما قرأته هنا: املؤوه من المستند."),
   referenceToVerifyItWith: b("Reference to verify it with the issuer", "المرجع للتحقق لدى الجهة المصدرة"),
   reportDate: b("Report date", "تاريخ التقرير"),
   required: b("Required", "مطلوب"),

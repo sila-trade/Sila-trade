@@ -108,7 +108,6 @@ const CASES: [string, Caller, string, unknown[]][] = [
   // (drawn by another of the agency's people than the one recording it: the slice has the agency's people)
   ["agency records a sample", seat("agency", "pafn", "p-dana"), "recordSample", ["SF-26-0389", { line: 0, batch: "L-22", qty: "3 x 1 kg", seal: "S-100", drawnBy: "p-ahmad", on: "2026-09-30T06:00:00.000Z", lab: "PAFN laboratory" }]],
   ["Sila records an agency's circular", seat("admin", "sila", "p-mariam"), "publishBan", [{ body: "pafn", ref: "PAFN-M-2026-031", issued: "2026-10-01T09:00:00+03:00", hs: ["0910"], product: { en: "Turmeric", ar: "كركم" }, countries: ["IN"], action: "test", hazard: { en: "Lead chromate", ar: "كرومات الرصاص" } }]],
-  ["supplier confirms what Sila read", seat("trade", "hansa", "p-jonas"), "resolveReview", ["RV-0409-INV", "DE"]],
   ["Sila verifies a supplier", seat("admin", "sila", "p-mariam"), "decideVerification", ["KYB-0091", true, "Registry extract matches"]],
   ["supplier adds a bank account with its bank's letter", seat("trade", "siam", "p-somchai"), "addAccount", ["123-4-56789-0", "Kasikornbank, KASITHBK", { name: "letter.pdf", size: 48_000 }]],
   ["importer messages its broker", seat("trade", "gulf", "p-fatima"), "sendMessage", ["mirqab", { en: "The invoice is in", ar: "وصلت الفاتورة" }, "SF-26-0412"]],

@@ -333,7 +333,6 @@ describe("financing by the importer's bank", () => {
     Object.assign(file(), { payment: "cad", collection: "da", collecting: undefined, order: { org: "siam", answer: "accepted", at: AT, by: "p-somchai" } });
     for (const i of file().checklist) if (i.owner === "siam" && i.state !== "checked") Object.assign(i, { state: "checked" });
     // (what Sila read with low confidence, confirmed)
-    for (const r of st.reviews) if (r.shipment === FILE) r.state = "done" as never;
     COMMANDS.setCollectionTerms(st, seller, FILE, { account: "TH12 3456", charges: "drawee", protest: true, onUnpaid: "hold", tenor: { days: 30, from: "bl" } });
     expect(planOf("siam")?.body).toMatch(/^Your documents are in\. They go to it for collection once it agrees to handle it, and it presents them to Kuwait Auto Parts for acceptance of your draft\.$/);
   });
@@ -341,7 +340,6 @@ describe("financing by the importer's bank", () => {
   it("under a collection with no bank named yet, the seller's documents wait on the bank the importer names, never 'the importer takes it from here' (B2)", () => {
     Object.assign(file(), { payment: "cad", collection: "da", bank: undefined, collecting: undefined, order: { org: "siam", answer: "accepted", at: AT, by: "p-somchai" } });
     for (const i of file().checklist) if (i.owner === "siam" && i.state !== "checked") Object.assign(i, { state: "checked" });
-    for (const r of st.reviews) if (r.shipment === FILE) r.state = "done" as never;
     // the bill is in: its originals go through the bank, never by courier to the buyer before one is named
     expect(itemOf("BL").doc).toBeTruthy();
     expect(originalsOwed(st, file(), "siam")).toBeUndefined();

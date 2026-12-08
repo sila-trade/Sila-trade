@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
 import { FORM } from "./form";
+import { cooIn, cooOff } from "./coo-last";
 import { addBankingDays, againstTerms, creditOf, nextActs, presentBy, presentation, dueFrom, shortAdviceOk } from "@core/bank";
 import { collectionStepList } from "@core/bank-card";
 import { bankSetPage } from "@core/set-page";
@@ -33,7 +34,7 @@ const file = () => st.shipments.find((s) => s.id === FILE)!;
 const itemOf = (type: string) => file().checklist.find((i) => i.type === type)!;
 const credit = () => st.docs[itemOf("LC").doc!];
 
-beforeEach(() => { resetEnv(); st = seed(AT); setEnv({ fabricate: false }); });
+beforeEach(() => { resetEnv(); st = seed(AT); setEnv({ fabricate: false }); cooOff(st); });
 // what Sila tells a party to do on the file now, as its screens show it
 const words = { L: (x: { en: string }) => x.en, lang: "en" as const, tx: (en: string) => en };
 function planOf(org: string) {
@@ -63,7 +64,6 @@ describe("a credit's own terms", () => {
     // the seller still owes a document the credit calls for, its last day to present gone
     const s = file();
     s.shippedAtOpening = true;
-    st.reviews = st.reviews.filter((r) => r.shipment !== FILE);
     s.checklist.push({ key: "credit-BENCERT", type: "BENCERT", label: { en: "Beneficiary's certificate", ar: "شهادة المستفيد" }, owner: s.exporter, due: "before_shipping", state: "to_submit", addedBy: "credit" } as never);
     // (asked of the seller with its other documents, as the credit's rows are: the presentation waits for it, ACT-004)
     st.requests.push({ id: "REQ-BENCERT", shipment: FILE, from: "kap", to: "siam", keys: ["credit-BENCERT"], at: AT, token: "t-bencert", via: "sila", state: "open" });
@@ -345,7 +345,7 @@ describe("a collection's documents not as its instruction lists them", () => {
   it("one other than listed is advised with how it differs, in the bank's words, to the seller, the importer and its own step (manual run E6, file D)", () => {
     const f = file();
     f.payment = "cad"; f.collection = "dp";
-    COMMANDS.resolveReview(st, seller, "RV-0415-COO");
+    cooIn(st);
     COMMANDS.answerCollection(st, bank, FILE, true, "QB-COL-3");
     const inv = itemOf("INV").doc!, bl = itemOf("BL").doc!;
     const id = COMMANDS.makeBankSet(st, seller, FILE, [inv, bl], { bank: "Siam Commercial Bank", ref: "" })!;
@@ -376,8 +376,8 @@ describe("a collection's documents not as its instruction lists them", () => {
   it("are advised to the seller at once, presented as received, and those owed recorded as they come (URC 522 Art. 12(a))", () => {
     const f = file();
     f.payment = "cad"; f.collection = "dp";
-    // (the seed's certificate of origin waits on the seller's confirmation of a stamp read with low confidence)
-    COMMANDS.resolveReview(st, seller, "RV-0415-COO");
+    // (the seed's certificate of origin comes in last, from the seller)
+    cooIn(st);
     COMMANDS.answerCollection(st, bank, FILE, true, "QB-COL-2");
     const inv = itemOf("INV").doc!, bl = itemOf("BL").doc!;
     const id = COMMANDS.makeBankSet(st, seller, FILE, [inv, bl], { bank: "Siam Commercial Bank", ref: "" })!;
@@ -427,7 +427,6 @@ describe("the seller's collection instruction step, against acceptance (Y7, 8 No
     COMMANDS.answerCollection(st, bank, FILE, true, "QB-COL-Y7");
     // (the seller's other documents in and checked: the instruction is what is left)
     for (const i of f.checklist) if (i.owner === f.exporter) i.state = "checked";
-    st.reviews = st.reviews.filter((r) => r.shipment !== FILE);
     const p = planOf("siam");
     expect(String(p.title)).toMatch(/your collection instruction$/);
     expect(String(p.body)).toMatch(/who bears the charges, the draft's tenor, whether it is protested, and what the bank does if .* doesn't accept\.$/);

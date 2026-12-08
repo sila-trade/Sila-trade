@@ -154,15 +154,6 @@ describe("a command on a file, from a company with no part in it", () => {
     for (const org of ["sahara", "mirqab", "hansa", "wafra"]) refused("releaseGoods", actor(org), ["SF-26-0409", "REL-26-001"]);
   });
 
-  it("confirming what Sila read on a document: its sender only", () => {
-    const r = st.reviews.find((x) => x.state === "open")!;
-    const sender = actor(st.docs[r.doc].submittedBy!);
-    onlyItsParty("resolveReview", sender, [r.id], r.shipment);
-    // nor anyone else on the file
-    const s = file(r.shipment);
-    for (const org of [s.importer, s.broker, s.exporter, s.forwarder, s.agent, s.line].filter((x): x is string => !!x && x !== sender.org)) refused("resolveReview", actor(org), [r.id]);
-  });
-
   it("writing to a party about the file", () => {
     check("sendMessage", (s) => [s.importer, s.broker, s.exporter].filter(Boolean).map((to) => [to, { en: "Please confirm", ar: "يرجى التأكيد" }, s.id]), 2);
   });

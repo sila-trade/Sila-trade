@@ -7,7 +7,7 @@ import { MarkReleased } from "./released-mark";
 import type { Me } from "@/lib/sila/me";
 import { type Action, partyLabel, planFor } from "@/lib/sila/plan";
 import { docOn } from "@/lib/sila/catalog";
-import { answerBrokerAsk, confirmPayment, markPaid, passOn, releaseDocuments, resolveReview, setDistribution, takeBack } from "@/lib/sila/store";
+import { answerBrokerAsk, confirmPayment, markPaid, passOn, releaseDocuments, setDistribution, takeBack } from "@/lib/sila/store";
 import { SurrenderSign } from "./surrender";
 import { ShareLink } from "./share-link";
 import { requestChat, requestMessage } from "@/lib/sila/request-message";
@@ -81,7 +81,6 @@ export function NextStep({ s, me, here, onSubmit, onRemind, onMessage, onOpen, o
     else if (a.kind === "release") setReleasing(true);
     else if (a.kind === "released") setMarking(true);
     else if (a.kind === "send") sendWaiting(me, s);
-    else if (a.kind === "confirm") resolveReview(me.actor, a.review);
     else if (a.kind === "broker") onBroker?.();
     else if (a.kind === "details") onDetails?.(a.only);
     else if (a.kind === "dates") onDates?.();
@@ -103,7 +102,7 @@ export function NextStep({ s, me, here, onSubmit, onRemind, onMessage, onOpen, o
   const button = (a: Action, primary: boolean) => {
     const cls = cx(primary ? btn.primary : btn.secondary, "w-full justify-center sm:w-auto");
     if (a.kind === "link") a = { ...a, href: local(a.href) };
-    const icon = a.kind === "submit" ? <FileUp className="size-4" /> : a.kind === "surrender" ? <ArrowRightLeft className="size-4" /> : a.kind === "confirm" ? <Check className="size-4" /> : a.kind === "remind" ? <BellRing className="size-4" /> : a.kind === "passOn" ? <Send className="size-4 rtl:-scale-x-100" /> : a.kind === "message" ? <MessagesSquare className="size-4" /> : a.kind === "share" ? <Share2 className="size-4" /> : a.kind === "link" && a.external ? <ArrowUpRight className="size-4 rtl:-scale-x-100" /> : null;
+    const icon = a.kind === "submit" ? <FileUp className="size-4" /> : a.kind === "surrender" ? <ArrowRightLeft className="size-4" /> : a.kind === "remind" ? <BellRing className="size-4" /> : a.kind === "passOn" ? <Send className="size-4 rtl:-scale-x-100" /> : a.kind === "message" ? <MessagesSquare className="size-4" /> : a.kind === "share" ? <Share2 className="size-4" /> : a.kind === "link" && a.external ? <ArrowUpRight className="size-4 rtl:-scale-x-100" /> : null;
     // a tab of this file (#customs, #documents) is a plain anchor: the router's link changes the address without the
     // hashchange the file's tabs follow
     if (a.kind === "link") return a.external

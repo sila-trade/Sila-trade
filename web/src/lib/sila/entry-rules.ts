@@ -305,7 +305,8 @@ export function changedFields(a: Entered, b: Entered): string[] {
  * earlier version or the file's own, is no reading of Sila's to confirm: a corrected invoice no longer marks the bank
  * its sender confirmed before (manual run 5, M66).
  */
-export function autofillMarks(before: Entered, after: Entered, doubt: string[]): { filled: string[]; doubt: string[] } {
-  const filled = changedFields(before, after);
-  return { filled, doubt: doubt.filter((k) => filled.includes(k)) };
+export function autofillMarks(before: Entered, after: Entered, doubt: string[], unsure: string[] = []): { filled: string[]; doubt: string[] } {
+  const filled = changedFields(before, after).filter((k) => !unsure.includes(k));
+  // (a value Sila wasn't sure of stays off the form, its box flagged for the sender to fill: withReading)
+  return { filled, doubt: doubt.filter((k) => filled.includes(k) || unsure.includes(k)) };
 }

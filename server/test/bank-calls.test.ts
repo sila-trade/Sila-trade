@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
+import { cooOff } from "./coo-last";
 import { COMMANDS } from "@core/actions";
 import { actName, callsOnFile, dueFrom } from "@core/bank";
 import { collectionStepsWords, recordGuaranteeWords } from "@core/bank-words";
@@ -17,10 +18,9 @@ const file = () => st.shipments.find((s) => s.id === FILE)!;
 const itemOf = (t: string) => file().checklist.find((i) => i.type === t)!;
 const collect = (collection: "dp" | "da") => {
   Object.assign(file(), { payment: "cad", collection, collecting: undefined, order: { org: "siam", answer: "accepted", at: AT, by: "p-somchai" } });
-  for (const r of st.reviews) if (r.shipment === FILE) r.state = "done" as never;
 };
 
-beforeEach(() => { resetEnv(); now = Date.parse(AT); setEnv({ now: () => now } as never); st = seed(AT); setEnv({ fabricate: false }); });
+beforeEach(() => { resetEnv(); now = Date.parse(AT); setEnv({ now: () => now } as never); st = seed(AT); setEnv({ fabricate: false }); cooOff(st); });
 
 describe("what a collection calls for, as it stands on the file", () => {
   it("each asked document with its checklist item, in once checked; a bill of exchange added unasked, in once on the file", () => {

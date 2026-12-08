@@ -770,7 +770,6 @@ export const MESSAGES = {
   "lead.planOf.87": { en: "\"{ended}\" Answer it, and the officer sees your answer in the file.", ar: "«{ended}» أجيبوا عنه، ويرى الموظف إجابتكم في الملف.", p: { ended: "text" } },
   "lead.planOf.89": { en: "{owns} bank", ar: "بنك {owns}", p: { owns: "org" } },
   "lead.planOf.90": { en: "Record a shipping guarantee", ar: "سجّلوا ضماناً ملاحياً" },
-  "lead.planOf.93": { en: "It says {read}", ar: "يذكر {read}", p: { read: "code" } },
   "lead.planOf.96": { en: "{by} refused the eBL's surrender", ar: "رفض {by} تسلّم سند الشحن الإلكتروني", p: { by: "org" } },
   "lead.planOf.97": { en: "{why, select, none {} other {\"{why}.\" }}Put it right, then surrender the eBL again for the {order}.", ar: "{why, select, none {} other {«{why}». }}عالجوا ذلك ثم سلّموا سند الشحن مجدداً ل{order}.", p: { order: "docType", why: "code" } },
   "lead.planOf.98": { en: "Surrender again to {by}", ar: "سلّموه مجدداً إلى {by}", p: { by: "org" } },
@@ -1599,7 +1598,6 @@ export const MESSAGES = {
   "title.sendCorrected.doc": { en: "{from} sent you the {what}", ar: "أرسل {from} إليكم {what}", p: { from: "org", what: "text" }, moved: true },
   "title.sendCorrected.docs": { en: "{from} sent you {count}", ar: "أرسل {from} إليكم {count}", p: { from: "org", count: "msg" } },
   "title.planCheck.1": { en: "{org} {again, select, yes {changed its plan} other {planned the goods'' check}}", ar: "{again, select, yes {عدّلت} other {خطّطت}} {org} {again, select, yes {خطتها} other {لفحص البضاعة}}", p: { org: "org", again: "key" } },
-  "title.confirmField.1": { en: "{field} confirmed", ar: "أُكّد {field}", p: { field: "text" }, moved: true },
   "notice.applyRules.lines": { en: "{lines}.", ar: "{lines}.", p: { lines: "list" } },
 
   // ---------------------------------------------------------------- a notice's words, as each act writes it
@@ -2928,9 +2926,6 @@ export const MESSAGES = {
   "checklist.exemptWords.1": { en: "Exempted by {n}? Record it", ar: "أعفت {n} هذه البضاعة منه؟ سجّلوا ذلك", p: { n: "text" } },
   "checklist.exemptWords.2": { en: "{n} reference", ar: "مرجع {n}", p: { n: "text" } },
   "checklist.exemptionLine.1": { en: "{label}: {n} exempted these goods on {on}, reference {ref}", ar: "{label}: أعفت {n} هذه البضاعة في {on}، المرجع {ref}", p: { label: "text", n: "text", on: "date", ref: "code" } },
-  "checklist.readToConfirmWords.1": { en: "Waiting for {uploader} to confirm the {f}", ar: "بانتظار تأكيد {uploader} {f}", p: { uploader: "org", f: "text" } },
-  "checklist.readToConfirmWords.2": { en: "Sila read the {f} as \"{read}\" ({confidence}% sure). Is that what your document says?", ar: "قرأت صلة {f} على أنه «{read}» (بثقة {confidence}%). هل هذا ما يقوله مستندكم؟", p: { f: "text", read: "code", confidence: "code" }, moved: true },
-  "checklist.readToConfirmWords.3": { en: "The {f} on the document", ar: "{f} في المستند", p: { f: "text" }, moved: true },
   "checklist.nameAgentWords.1": { en: "Name {as}", ar: "سمّوا {as}", p: { as: "msg" } },
 
   // ---------------------------------------------------------------- diligence.ts, as it says each
@@ -3020,7 +3015,6 @@ export const MESSAGES = {
   "docWords.docDetailsWords.1": { en: "Its parties, on {platform}", ar: "أطرافها، على {platform}", p: { platform: "text" } },
   "docWords.docDetailsWords.2": { en: "From {issuer}, received outside Sila. Added by {from}, not signed by {issuer}", ar: "من {issuer}، استُلم خارج صلة، أضافه {from} دون توقيع {issuer}", p: { issuer: "org", from: "org" } },
   "docWords.docDetailsWords.3": { en: "Transferred to Sila as an eBL from {platform}", ar: "نُقل إلى صلة سندَ شحن إلكترونياً من {platform}", p: { platform: "text" } },
-  "docWords.docDetailsWords.4": { en: "Waiting for {from} to confirm the {field} (read as \"{read}\", {confidence}% sure).", ar: "بانتظار تأكيد {from} {field} (قُرئ «{read}» بثقة {confidence}%).", p: { from: "org", field: "text", read: "code", confidence: "code" }, moved: true },
   "docWords.docDetailsWords.5": { en: "Issued on {platform}", ar: "صدرت على {platform}", p: { platform: "text" } },
   "docWords.docDetailsWords.6": { en: "Signed and sent by {signer}", ar: "وقّعه وأرسله {signer}", p: { signer: "text" } },
   "docWords.mandateForWords.1": { en: "Shipment {shipment}", ar: "الشحنة {shipment}", p: { shipment: "code" } },
@@ -3145,7 +3139,6 @@ export const MESSAGES = {
   "act.viesValid": { en: "EU VAT register (VIES): {number}, valid, {name}", ar: "سجل ضريبة القيمة المضافة الأوروبي (VIES): {number}، صالح، {name}", p: { number: "code", name: "code" } },
   "act.extractPrinted": { en: "{authority}, no. {no}: printed on the extract issued {on}, under the company's name", ar: "{authority}، رقم {no}: مطبوع في المستخرج الصادر {on} باسم الشركة", p: { authority: "code", no: "code", on: "date" } },
   "act.checkedByRules": { en: "Checked {org} by the fixed rules: {what}", ar: "تحققت القواعد الثابتة من {org}: {what}", p: { org: "org", what: "list" } },
-  "act.fieldConfirmed": { en: "{org} {corrected, select, yes {corrected} other {confirmed}} the {field} on the {doc}: {v}{corrected, select, yes { (read as {read})} other {}}", ar: "{corrected, select, yes {صحّح} other {أكّد}} {org} {field} في {doc}: {v}{corrected, select, yes { (قُرئ {read})} other {}}", p: { corrected: "key", org: "org", field: "text", doc: "docType", v: "code", read: "code" } },
   "act.docNumber": { en: "{doc} number", ar: "رقم {doc}", p: { doc: "docType" } },
   "act.givenWith": { en: "{now}: given with the {doc}, to be checked", ar: "{now}: مقدَّم مع {doc}، للتحقق", p: { now: "code", doc: "docType" } },
   "act.asOnTheNew": { en: "{was} → {now}, as on the new {doc}: to be checked", ar: "{was} ← {now}، كما في {doc} الجديدة: للتحقق", p: { was: "text", now: "text", doc: "docType" } },
@@ -3622,7 +3615,7 @@ export const MESSAGES = {
   "placeWords.countryOfWords.1": { en: "Country: {same}", ar: "البلد: {same}", p: { same: "code" }, moved: true },
 
   // ---------------------------------------------------------------- upload-words.ts, more as it says each
-  "upload.autofillWords.2": { en: "{unsure2} {unsure, select, yes {is} other {are}} marked where Sila isn't sure.", ar: "{unsure2} منها مؤشَّرة حيث لا تتأكد صلة.", p: { unsure: "key", unsure2: "n" } },
+  "upload.autofillWords.2": { en: "{unsure, select, yes {One field is} other {{unsure2} fields are}} left empty where Sila isn't sure what it read: fill {unsure, select, yes {it} other {them}} in from the document.", ar: "{unsure, select, yes {تُرك حقل فارغاً} other {تُركت {unsure2} من الحقول فارغة}} حيث لم تتأكد صلة مما قرأته: {unsure, select, yes {املؤوه} other {املؤوها}} من المستند.", p: { unsure: "key", unsure2: "n" } },
 
   // ---------------------------------------------------------------- bl-words.ts, more as it says each
 

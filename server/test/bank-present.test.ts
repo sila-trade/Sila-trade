@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { COMMANDS, resolveReview } from "@core/actions";
+import { COMMANDS } from "@core/actions";
+import { cooIn, cooOff } from "./coo-last";
 import { FORM } from "./form";
 import { nextActs, presentationDue, dueFrom } from "@core/bank";
 import { resetEnv, setEnv } from "@core/env";
@@ -32,11 +33,11 @@ const file = () => st.shipments.find((s) => s.id === FILE)!;
 const itemOf = (type: string) => file().checklist.find((i) => i.type === type)!;
 const sets = () => (st.bankSets ?? []).filter((x) => x.shipment === FILE);
 const pdf = (n: string) => ({ name: `${n}.pdf`, size: 1000 });
-// the certificate of origin is in, its legalisation stamp read with low confidence: the seller confirms it, the last step
-const confirmCoo = () => COMMANDS.resolveReview(st, seller, `RV-0415-COO`);
+// the certificate of origin comes in last, from the seller
+const confirmCoo = () => cooIn(st);
 
 // a day after the seed: within the 21 days the documents are presented in (UCP 600 Art. 14 c)
-beforeEach(() => { resetEnv(); st = seed(AT); setEnv({ fabricate: false }); setEnv({ now: () => Date.parse(AT) + 86_400_000 }); });
+beforeEach(() => { resetEnv(); st = seed(AT); setEnv({ fabricate: false }); setEnv({ now: () => Date.parse(AT) + 86_400_000 }); cooOff(st); });
 
 describe("the documents under a credit", () => {
   it("a document gone to the bank isn't offered for correction to a sender that doesn't see the set (the line's bill)", () => {
@@ -65,9 +66,9 @@ describe("the documents under a credit", () => {
   });
 
   it("reach the bank as they come in, and are presented with the last of them", () => {
-    // in already: the bank sees it; not yet confirmed by its sender, nothing is presented
+    // in already: the bank sees it; the certificate of origin not in yet, nothing is presented
     expect(seesDoc(st, file(), "qibla", itemOf("INV").doc!)).toBe(true);
-    expect(seesDoc(st, file(), "qibla", itemOf("COO").doc!)).toBe(true);
+    expect(itemOf("COO").doc).toBeUndefined();
     expect(sets()).toHaveLength(0);
     // the importer's own papers stay its own
     const lic = file().checklist.find((i) => i.type === "IL")?.doc;
@@ -93,8 +94,8 @@ describe("the documents under a credit", () => {
   });
 
   it("all in before Sila presented with the last of them, are not presented by another change to the file", () => {
-    // the last step taken as before automatic presentation existed: the file is left all in, not presented
-    resolveReview(st, seller, "RV-0415-COO");
+    // the file as the seed leaves it: all in, from before automatic presentation existed, not presented
+    resetEnv(); st = seed(AT); setEnv({ fabricate: false }); setEnv({ now: () => Date.parse(AT) + 86_400_000 });
     expect(presentationDue(st, file(), new Date(Date.parse(AT) + 86_400_000).toISOString())?.held).toEqual([]);
     const mails = st.mails.length, notices = st.notices.length;
     // the importer moves the arrival: nothing goes to the bank, nobody is told of a presentation
