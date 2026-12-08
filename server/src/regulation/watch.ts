@@ -142,7 +142,9 @@ export async function checkSources(pool: Pool, ctx: RegulationCtx, log: Log, for
         added: d.added.slice(0, KEEP).map((l) => l.slice(0, 1000)), removed: d.removed.slice(0, KEEP).map((l) => l.slice(0, 1000)),
         ...(more ? { more } : {}), ...(s.kind === "file" ? { file: true as const } : {}),
       };
-      const out = await execute(pool, SYSTEM, "regulationChanged", [found], `reg:${s.id}:${digest}`);
+      // (keyed by the change itself, from what was read before to what is read now: a text that comes back to a version
+      // reported before is reported again, audit DT-04; a retry of the same change is still the same command)
+      const out = await execute(pool, SYSTEM, "regulationChanged", [found], `reg:${s.id}:${was.sha256}:${digest}:${was.changed_at ?? was.checked_at}`);
       if (out.changed) publish?.({ ...changeOf(out), orgs: [...out.orgs, OPERATOR] });
       await pool.query("update reg_sources set url = $2, sha256 = $3, text = $4, checked_at = now(), changed_at = now(), error = null, error_at = null where id = $1", [s.id, s.url, digest, text]);
       changed.push(s.id);

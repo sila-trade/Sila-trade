@@ -1,9 +1,9 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Pool } from "pg";
-import { installServerEnv, loadTariffFile, tariffPath } from "../../../src/core/env";
-import { loadScenario } from "../../../src/core/fixtures";
-import { checkSources, type RegulationCtx } from "../../../src/regulation/watch";
-import { freshDb } from "../../db";
+import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
+import { loadScenario } from "../src/core/fixtures";
+import { checkSources, type RegulationCtx } from "../src/regulation/watch";
+import { freshDb } from "./db";
 
 // DT-04 (first audit CR2-002, still open on 7f1b7a95, and the watcher is now on at launch: OD-29, the owner's batch 3):
 // the watcher sends each change to the rules under the key reg:<source>:<digest of the new text>; a page that goes A, B,
