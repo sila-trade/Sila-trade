@@ -1665,15 +1665,20 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
     const awb = tr.type === "AWB" ? (tr.number ?? "").replace(/\D/g, "") : "";
     const serial = awb.length === 11 ? awb.slice(3) : "";
     const badAwb = !!serial && Number(serial.slice(0, 7)) % 7 !== Number(serial[7]);
+    // (and the master air waybill a house waybill is carried under, by the same rule: the number the sheet declares,
+    // audit DR-10)
+    const master = (tr.masterNo ?? "").replace(/\D/g, ""), masterSerial = master.length === 11 ? master.slice(3) : "";
+    const badMaster = !!masterSerial && Number(masterSerial.slice(0, 7)) % 7 !== Number(masterSerial[7]);
     // (audit DAT-08) every container typed, each one an owner's code (three letters and U, J or Z: ISO 6346's category),
     // six digits and a check digit; an air waybill number, the airline's three-digit prefix and an eight-digit serial
     const typed = LADING_DOCS.includes(tr.type) ? containerList(s.refs.container) : [];
     const boxes = typed.filter((c) => /^[A-Z]{3}[UJZ]\d{7}$/.test(c)), odd = typed.filter((c) => !boxes.includes(c));
     const badBoxes = boxes.filter((c) => !containerOk(c));
     const awbOdd = tr.type === "AWB" && /\d/.test(tr.number ?? "") && awb.length !== 11;
-    if (serial || typed.length || awbOdd) {
+    if (serial || masterSerial || typed.length || awbOdd) {
       const name = docOn(s, tr.type, "short");
       const bad = [...(badAwb ? [fragment(msg("engine.runChecks.3", { number: { text: docRef(name, tr.number) }, slice: { code: `${Number(serial.slice(0, 7)) % 7}` } }))] : []),
+        ...(badMaster ? [fragment(msg("engine.masterDigit", { v: { docType: "AWB", short: true }, number: { code: (tr.masterNo ?? "").trim() }, slice: { code: `${Number(masterSerial.slice(0, 7)) % 7}` } }), { s })] : []),
         ...(awbOdd ? [fragment(msg("engine.awbShape", { number: { code: (tr.number ?? "").trim() }, v: { docType: "AWB" } }), { s })] : []),
         ...odd.map((c) => fragment(msg("engine.containerShape", { c: { code: c }, v: { docType: tr.type, short: true }, u: { code: "U" }, j: { code: "J" }, z: { code: "Z" } }), { s })),
         ...badBoxes.map((c) => fragment(msg("engine.runChecks.4", { c: { code: `${c}` }, v: { docType: tr.type, short: true }, c2: { code: `${containerDigit(c)}` } }), { s }))];

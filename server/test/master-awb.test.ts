@@ -4,10 +4,10 @@ import { awbSlip, runChecks } from "@core/engine";
 import { resetEnv } from "@core/env";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
-import { installServerEnv, loadTariffFile, tariffPath } from "../../../src/core/env";
-import { FORM } from "../../form";
+import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
+import { FORM } from "./form";
 
-// DR-10: the master air waybill number a waybill names, which the declaration sheet carries beside the house one
+// (audit DR-10, its proof test moved here) the master air waybill number a waybill names, which the declaration sheet carries beside the house one
 // (OD-79), is never checked against its IATA check digit: neither on the form (awbSlip is shown only for the number of an
 // air waybill) nor by the transport references check.
 const supplier = { org: "ningbo", person: "p-chen" }, importer = { org: "gulf", person: "p-fatima" };

@@ -127,7 +127,7 @@ function Fields({ type, value, onChange, s, st, doubt, filled, by, part }: { typ
             the file's check flags it once signed (manual run of 1 December, the sea waybill) */}
         {r.key === "container" && containerList(String(v ?? "")).map((c) => containerSlip(c) && <p key={c} className="mt-1 text-[12px] text-warn"><span className="ltr font-mono">{c}</span> · {say(containerSlip(c)!)}</p>)}
         {/* an air waybill's number that fails its check digit, said beside it the same way */}
-        {r.key === "number" && ctx.type === "AWB" && awbSlip(String(v ?? "")) && <p className="mt-1 text-[12px] text-warn">{say(awbSlip(String(v ?? ""))!)}</p>}</>);
+        {((r.key === "number" && ctx.type === "AWB") || r.key === "masterNo") && awbSlip(String(v ?? "")) && <p className="mt-1 text-[12px] text-warn">{say(awbSlip(String(v ?? ""))!)}</p>}</>);
       case "body": return wrap(r, <>{head(r, id)}
         <input id={id} list="e-bodies" value={String(v ?? "")} onChange={(e) => put(r, e.target.value)} className={cx(field, d(r.key))} />
         <datalist id="e-bodies">{APPROVED_BODIES.map((x) => <option key={x} value={x} />)}</datalist></>);
