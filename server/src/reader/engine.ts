@@ -41,6 +41,13 @@ const run = (cmd: string, args: string[], timeout = TIMEOUT_MS) => new Promise<s
   execFile(cmd, args, { timeout, maxBuffer: 32 * 1024 * 1024, env: { ...process.env, OMP_THREAD_LIMIT: "1" }, killSignal: "SIGKILL" }, (err, out) => (err ? reject(err) : resolve(out)));
 });
 
+/** A PDF page's size in points, as poppler reads it ("Page    1 size: 595 x 842 pts"); undefined where it can't. */
+export async function pageSize(file: string, page: number): Promise<{ w: number; h: number } | undefined> {
+  const out = await run("pdfinfo", ["-f", String(page), "-l", String(page), file], 10_000).catch(() => "");
+  const m = /Page\s+\d+\s+size:\s*([\d.]+)\s*x\s*([\d.]+)/.exec(out) ?? /Page size:\s*([\d.]+)\s*x\s*([\d.]+)/.exec(out);
+  return m ? { w: Number(m[1]), h: Number(m[2]) } : undefined;
+}
+
 let probed: Promise<boolean> | undefined;
 /** Whether this machine has the engine: Tesseract with its Arabic and English models, and poppler to draw a PDF's pages. */
 export const engineHere = () => (probed ??= Promise.all([run("tesseract", ["--list-langs"], 10_000), run("pdftoppm", ["-v"], 10_000).catch((e: { stderr?: string }) => e.stderr ?? "")])
@@ -233,11 +240,14 @@ export async function engineText(bytes: Buffer, pages?: number[], own?: { raw: W
         const want = (pages?.length ? pages : Array.from({ length: own?.sizes.length ?? MAX_PAGES }, (_, i) => i + 1)).slice(0, MAX_PAGES);
         for (const p of want) {
           const out = path.join(dir, `p${p}`);
-          const pt = own?.sizes[p - 1];
-          try { await run("pdftoppm", [...drawSize(pt), "-gray", "-png", "-f", String(p), "-l", String(p), "-singlefile", path.join(dir, "in.pdf"), out]); } catch { if (!own) break; continue; }
+          // (a PDF whose own reading gave no page sizes is asked its page's size first: never drawn at full size
+          // whatever the page, as a 2,000-point page at 300 dpi took the server's memory; audit CR2-004)
+          const pt = own?.sizes[p - 1] ?? await pageSize(path.join(dir, "in.pdf"), p);
+          try { await run("pdftoppm", [...(pt ? drawSize(pt) : ["-scale-to", String(MAX_SIDE)]), "-gray", "-png", "-f", String(p), "-l", String(p), "-singlefile", path.join(dir, "in.pdf"), out]); } catch { if (!own) break; continue; }
           const png = await fs.readFile(`${out}.png`).catch(() => null), size = png && pngSize(png);
           if (!size) continue;
-          const k = pt ? size.w / pt.w : DPI / 72;
+          // (a page drawn without its size known is taken as an A4 page: its long side 842 points)
+          const k = pt ? size.w / pt.w : Math.max(size.w, size.h) / 842;
           const stored = pt && own?.raw[p - 1] ? ownWords(own.raw[p - 1], pt.h, k) : [];
           // (a page with no text of its own is a scan, perhaps turned a little)
           if (!stored.length) await level(`${out}.png`);

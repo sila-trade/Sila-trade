@@ -62,6 +62,13 @@ describe("a bill issued in Sila as a DCSA transport document", () => {
     const coded = transportDocument(w, ws, w.docs[ws.bl.doc!]);
     expect(coded.problems).toEqual([]);
     expect((coded.td as any).transports.portOfLoading).toEqual({ UNLocationCode: "OMSOH" });
+    // (audit CR11-012) a full load as FCL, goods in a shared container as LCL; a number DCSA can't hold is said, never cut
+    expect((coded.td as any).cargoMovementTypeAtOrigin).toBe("FCL");
+    ws.bl.shared = true;
+    const part = transportDocument(w, ws, w.docs[ws.bl.doc!]);
+    expect([(part.td as any).cargoMovementTypeAtOrigin, (part.td as any).cargoMovementTypeAtDestination]).toEqual(["LCL", "LCL"]);
+    ws.bl.shared = false; ws.bl.number = "PGLU-JEA-KWI-2026-000118";
+    expect(transportDocument(w, ws, w.docs[ws.bl.doc!]).problems.map((p) => p.message)).toContain("a bill number of at most 20 characters, as DCSA takes it");
   });
 });
 

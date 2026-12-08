@@ -143,11 +143,13 @@ async function surrender(pool: Pool, ctx: DcsaCtx, docId: string, fetcher: typeo
   };
   const partner = (await pool.query("select * from dcsa_partners where kind = 'carrier' and org = $1 and base_url is not null and outbound_sealed is not null order by created_at limit 1", [e.carrier])).rows[0];
   if (!partner) return refuse("Sila can't reach this carrier");
+  // (DCSA's reference holds 20 characters: a longer number is said, never cut to another bill's; audit CR11-012)
+  if (doc.number.trim().length > 20) return refuse("The bill's number is longer than the 20 characters DCSA takes");
   let row = (await pool.query<{ id: string; body: Record<string, unknown> }>("select id, body from dcsa_requests where kind = 'surrender' and direction = 'out' and doc = $1 and state = 'sending' order by created_at desc limit 1", [doc.id])).rows[0];
   if (!row) {
     const paper = e.dcsa?.asked === "paper";
     const body = {
-      surrenderRequestReference: randomUUID(), transportDocumentReference: doc.number.slice(0, 20), surrenderRequestCode: paper ? "AREQ" : "SREQ",
+      surrenderRequestReference: randomUUID(), transportDocumentReference: doc.number, surrenderRequestCode: paper ? "AREQ" : "SREQ",
       ...(paper ? { reasonCode: "SWTP" } : {}), endorsementChain: chainOf(ctx, got.st, doc),
     };
     const problems = check("surrender", "SurrenderRequestDetails", body);

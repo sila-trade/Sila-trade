@@ -526,8 +526,20 @@ const COUNTRY_BY_NAME = new Map<string, string>([...Object.entries(COUNTRY).flat
 export function countryIn(s: string): string | undefined {
   const t = s.trim().toLowerCase().replace(/[.,]$/, "");
   if (/^[a-z]{2}$/.test(t) && COUNTRY[t.toUpperCase()]) return t.toUpperCase();
-  return COUNTRY_BY_NAME.get(t) ?? [...COUNTRY_BY_NAME.entries()].find(([n]) => n.length > 3 && new RegExp(`\\b${n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i").test(s))?.[1];
+  const own = COUNTRY_BY_NAME.get(t);
+  if (own) return own;
+  // (the name the phrase gives first; where two start together, the longer: "Papua New Guinea", never "Guinea")
+  let best: { at: number; len: number; code: string } | undefined;
+  for (const [re, code, len] of NAMES_IN_PHRASE) {
+    const m = re.exec(s);
+    if (m && (!best || m.index < best.at || (m.index === best.at && len > best.len))) best = { at: m.index, len, code };
+  }
+  return best?.code;
 }
+/** Each country name as a phrase may print it ("Made in Papua New Guinea", "صنع في الصين"), bounded by letters in any
+ * script, Arabic too (audit CR4-004: \b knows only Latin letters, and "South Sudan" was read as Sudan). */
+const NAMES_IN_PHRASE: [RegExp, string, number][] = [...COUNTRY_BY_NAME.entries()].filter(([n]) => n.length > 3)
+  .map(([n, code]) => [new RegExp(`(?<![\\p{L}\\p{N}])${n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}\\p{N}])`, "iu"), code, n.length]);
 
 // ---------------------------------------------------------------- the goods table
 

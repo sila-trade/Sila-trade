@@ -49,6 +49,8 @@ export function transportDocument(st: State, s: Shipment, doc: Doc, platform?: s
   need(bl.vessel.trim(), "the vessel");
   need(bl.voyage.trim(), "the voyage number");
   need(person?.email, "the issuing person's e-mail");
+  // (DCSA's reference holds 20 characters: a longer number is said, never cut; audit CR11-012)
+  need(bl.number.trim().length <= 20, "a bill number of at most 20 characters, as DCSA takes it");
   const address = (o?: Org) => (o?.address?.street ? { street: clip(o.address.street, 70), city: clip(o.city.en || o.country, 35), countryCode: o.country, ...(o.address.postCode ? { postCode: clip(o.address.postCode, 10) } : {}) } : undefined);
   const party = (o: Org | undefined, codes: boolean) => o ? {
     partyName: clip(o.name.en, 70),
@@ -63,7 +65,7 @@ export function transportDocument(st: State, s: Shipment, doc: Doc, platform?: s
   const holder = eblHolderOf(doc), holderEndorsed = holder && bl.toOrder && holder !== bl.shipper ? st.orgs[holder] : undefined;
 
   const td: TD = {
-    transportDocumentReference: clip(bl.number, 20),
+    transportDocumentReference: bl.number.trim(),
     transportDocumentStatus: "ISSUED",
     transportDocumentTypeCode: kind,
     isShippedOnBoardType: !!bl.onBoard,
@@ -77,8 +79,9 @@ export function transportDocument(st: State, s: Shipment, doc: Doc, platform?: s
     termsAndConditions: bl.terms ?? "",
     receiptTypeAtOrigin: bl.receipt ?? "CY",
     deliveryTypeAtDestination: bl.delivery ?? "CY",
-    cargoMovementTypeAtOrigin: bl.containers.length ? "FCL" : "LCL",
-    cargoMovementTypeAtDestination: bl.containers.length ? "FCL" : "LCL",
+    // (goods in a shared container are a part load, whatever container they are in)
+    cargoMovementTypeAtOrigin: bl.shared ? "LCL" : "FCL",
+    cargoMovementTypeAtDestination: bl.shared ? "LCL" : "FCL",
     carrierCode: issuer?.carrier?.code ?? "",
     carrierCodeListProvider: issuer?.carrier?.provider ?? "SMDG",
     partyContactDetails: [{ name: clip(person?.name.en ?? "", 35), ...(person?.email ? { email: person.email } : {}) }],
