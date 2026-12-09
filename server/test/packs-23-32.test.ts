@@ -36,7 +36,6 @@ const pdf = (n: string) => ({ name: `${n}.pdf`, size: 1000, sha256: [...n].map((
 const actorOf = (org: string): A => ({ org, person: Object.values(st.people).find((p) => p.org === org && !p.left)!.id });
 const send = (id: string, a: A, t: string, e: Record<string, unknown>, tag = t, dates?: { etd?: string; eta: string }) =>
   FORM.submitDocument(st, a, id, item(id, t).key, pdf(`${id}-${tag}`), "member", dates ? { dates } as never : undefined, e as never);
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 type F = Record<string, any>;
 const lines = (f: F, { batch = false, model = false, year = false, hs = {} as Record<number, string>, prices = {} as Record<number, number>, origin = undefined as string | undefined } = {}) => f.lines.map((l: F, i: number) => {
   const price = prices[i] ?? l.price;

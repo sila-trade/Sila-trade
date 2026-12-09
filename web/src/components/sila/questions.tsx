@@ -12,7 +12,7 @@ import type { DocType, Shipment, State } from "@/lib/sila/types";
 import { askableDocs } from "@/lib/sila/customs-card";
 import { askSendWords } from "@/lib/sila/customs-words";
 import { useT } from "../i18n-provider";
-import { Badge, btn, Card, cx, field, Select } from "../ui";
+import { Badge, btn, Card, cx, field, Select, tap } from "../ui";
 import { AnswerBy, byOf, useSay } from "./bits";
 import { DocModal } from "./paper";
 import { uploadForAnswerWords } from "@/lib/sila/doc-words";
@@ -102,7 +102,7 @@ export function Questions({ s, me, card }: { s: Shipment; me: Me; card?: Questio
                   <li key={i} className={cx("max-w-[92%] rounded-lg px-3 py-2 text-[13px]", m.gov ? "bg-mark-soft/60" : "ms-auto bg-ice-100")}>
                     <div className="text-[11.5px] text-muted"><span className="font-medium text-fg">{person(m.by)}</span>{m.gov ? ` · ${asker(q)}` : ""} · {fmtDate(m.at, lang, true)}</div>
                     <p className="mt-0.5 whitespace-pre-line text-fg">{L(m.text)}</p>
-                    {m.doc && me.st.docs[m.doc] && <p className="mt-1 text-[12.5px]">{L(docOn(s, me.st.docs[m.doc].type))} <span className="ltr font-mono text-muted">{me.st.docs[m.doc].number}</span> <button type="button" onClick={() => setViewing(m.doc!)} className="font-medium text-sea-600 hover:underline">{say(UI.view)}</button></p>}
+                    {m.doc && me.st.docs[m.doc] && <p className="mt-1 text-[12.5px]">{L(docOn(s, me.st.docs[m.doc].type))} <span className="ltr font-mono text-muted">{me.st.docs[m.doc].number}</span> <button type="button" onClick={() => setViewing(m.doc!)} className={cx(tap, "font-medium text-sea-600 hover:underline")}>{say(UI.view)}</button></p>}
                   </li>
                 ))}
               </ol>

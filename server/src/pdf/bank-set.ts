@@ -32,7 +32,7 @@ function collectionRows(s: Shipment): [string, string][] {
 }
 
 /** The schedule's pages, given where each document starts in the whole PDF. */
-function schedule(pdf: PDFDocument, f: Fonts, st: State, s: Shipment, set: BankSet, docs: Doc[], starts: number[], publicUrl: string) {
+function schedule(pdf: PDFDocument, f: Fonts, st: State, s: Shipment, set: BankSet, docs: Doc[], starts: number[]) {
   const w = writer(pdf, f);
   const k = creditOf(st, s), lc = s.payment === "lc";
   const org = (id?: string) => st.orgs[id ?? ""];
@@ -98,7 +98,7 @@ export async function bankSetPdf(st: State, set: BankSet, bytes: Bytes, publicUr
   const when = new Date(set.at);
   // the documents first, to know where each starts; then the schedule, laid out once to count its pages and again
   // with the page numbers; in numbered parts where the documents' files are large (audit SC-08)
-  const made = await inParts(st, docs, bytes, set.id, "en", (out, f, starts) => schedule(out, f, st, s, set, docs, starts, publicUrl), async (out, part, parts) => {
+  const made = await inParts(st, docs, bytes, set.id, "en", (out, f, starts) => schedule(out, f, st, s, set, docs, starts), async (out, part, parts) => {
     out.setTitle(`${set.id} · ${s.id}${parts > 1 ? ` · part ${part} of ${parts}` : ""}`); out.setAuthor("Sila"); out.setCreator("Sila"); out.setProducer("Sila");
     out.setSubject(s.payment === "lc" ? "Documents presented under a letter of credit" : "Documents for collection");
     out.setCreationDate(when); out.setModificationDate(when);

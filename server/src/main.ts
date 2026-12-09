@@ -248,7 +248,7 @@ if (config.ROLE !== "web") {
   };
   const values = comtrade ? setInterval(() => { if (awake()) void value(); }, 600_000) : undefined;
   // the Central Bank of Kuwait's exchange rates: its table once a day (checked hourly, so a missed day is soon made up)
-  const fx = config.FX_RATES === "on" ? fxFrom(config.FX_BASE) : null;
+  const fx = config.FX_RATES === "on" ? fxFrom(config.FX_BASE, undefined, config.FX_CBK_URL === "off" ? undefined : config.FX_CBK_URL) : null;
   let rating = false;
   const rate = async () => {
     if (!fx || rating) return;
@@ -257,7 +257,8 @@ if (config.ROLE !== "web") {
       const last = await pool.query<{ at: string | null }>("select max(fetched_at) as at from ref_fx_rates");
       if (last.rows[0].at && Date.now() - Date.parse(last.rows[0].at) < 20 * 3_600_000) return;
       const r = await refreshRates(pool, fx);
-      log.info({ day: r.day, currencies: r.currencies }, "exchange rates");
+      log.info({ day: r.day, currencies: r.currencies, source: r.source }, "exchange rates");
+      if (r.bankFailed) log.warn({ err: r.bankFailed }, "exchange rates: the Central Bank's own table not read; the mirror's kept, named as the mirror");
     } catch (e) { log.error({ err: (e as Error).message }, "exchange rates"); }
     finally { rating = false; }
   };

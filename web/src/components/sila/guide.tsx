@@ -14,7 +14,7 @@ import { stepHelp } from "@/lib/sila/step-help";
 import { bankSetHref, planBi, planFor } from "@/lib/sila/plan";
 import type { Shipment } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
-import { Card, CardHeader, cx } from "../ui";
+import { Card, CardHeader, cx, tap } from "../ui";
 import { ItemBadge, notYet, useNow, useSay, useTx } from "./bits";
 import { NameAgent } from "./checklist";
 import { AnotherBank, RecordGuarantee, ReturnGuarantee } from "./bank-space";
@@ -57,10 +57,10 @@ export function Guide({ s, me, onOpen }: { s: Shipment; me: Me; onOpen: (key: st
   const status = (st: Step): React.ReactNode => {
     if (st.key === "payment") return paying(st);
     // the credit asked of a bank and not issued yet: the importer may ask another instead, from the step itself
-    if (st.key === "credit") return canAskAnotherBank(me.st, s, me.actor) ? <button onClick={() => setAsking(true)} className="font-medium text-accent-text underline-offset-2 hover:underline">{say(anotherBankWords(me.st, s).title)}</button> : null;
+    if (st.key === "credit") return canAskAnotherBank(me.st, s, me.actor) ? <button onClick={() => setAsking(true)} className={cx(tap, "font-medium text-accent-text underline-offset-2 hover:underline")}>{say(anotherBankWords(me.st, s).title)}</button> : null;
     if (st.key === "arrival" && guaranteeOf(s)) return guaranteed(st);
     // the goods in, the original bills still with the bank: the importer may take them against its bank's guarantee
-    if (st.key === "arrival" && canRecordGuarantee(me.st, s, me.actor)) return <>{said(st)} <button onClick={() => setGuaranteeing(true)} className="font-medium text-accent-text underline-offset-2 hover:underline">{say(L_GUIDE_UI.recordAShippingGuarantee)}</button></>;
+    if (st.key === "arrival" && canRecordGuarantee(me.st, s, me.actor)) return <>{said(st)} <button onClick={() => setGuaranteeing(true)} className={cx(tap, "font-medium text-accent-text underline-offset-2 hover:underline")}>{say(L_GUIDE_UI.recordAShippingGuarantee)}</button></>;
     if (st.key !== "declaration") return null;
     // (the declaration's state, and a duty exemption where there is one: the model's line; the exemption's button here)
     const t = said(st), act = exempting_();
@@ -72,14 +72,14 @@ export function Guide({ s, me, onOpen }: { s: Shipment; me: Me; onOpen: (key: st
     const ex = s.dutyExempt;
     if (ex && (me.org.id === s.importer || isBroker)) return null;
     if (canRecordIndustry(me.st, s, me.actor)) {
-      return <button onClick={() => setExempting("industry")} className="font-medium text-accent-text underline-offset-2 hover:underline">{say(L_GUIDE_UI.recordPaiSExemption)}</button>;
+      return <button onClick={() => setExempting("industry")} className={cx(tap, "font-medium text-accent-text underline-offset-2 hover:underline")}>{say(L_GUIDE_UI.recordPaiSExemption)}</button>;
     }
     // another body's exemption (KDIPA, the military, a mission, a charity) or goods returned: the importer records it
     if (!canRecordDutyExempt(me.st, s, me.actor)) return null;
     // (goods with no duty to pay, a GCC origin's say, have nothing to exempt)
     const est = docOf(me.st, s, "INV")?.lines?.length ? sheetDuty(me.st, s) : undefined;
     if (est?.rated && est.kwd === 0) return null;
-    return <button onClick={() => setExempting("any")} className="font-medium text-accent-text underline-offset-2 hover:underline">{say(L_GUIDE_UI.exemptFromDutyRecordThe)}</button>;
+    return <button onClick={() => setExempting("any")} className={cx(tap, "font-medium text-accent-text underline-offset-2 hover:underline")}>{say(L_GUIDE_UI.exemptFromDutyRecordThe)}</button>;
   }
 
   // the goods in before the original bills: the bank's shipping guarantee where it stands, as this party reads it
@@ -87,7 +87,7 @@ export function Guide({ s, me, onOpen }: { s: Shipment; me: Me; onOpen: (key: st
   function guaranteed(st: Step): React.ReactNode {
     // (the agent records the original it took here; the importer's next step leads it there)
     return me.org.id === s.agent && canReturnGuarantee(me.st, s, me.actor)
-      ? <>{said(st)} <button onClick={() => setReturning(true)} className="font-medium text-accent-text underline-offset-2 hover:underline">{say(L_GUIDE_UI.recordTheOriginalTaken)}</button></>
+      ? <>{said(st)} <button onClick={() => setReturning(true)} className={cx(tap, "font-medium text-accent-text underline-offset-2 hover:underline")}>{say(L_GUIDE_UI.recordTheOriginalTaken)}</button></>
       : said(st);
   }
   // where the money stands: the supplier's to present, the bank's to decide, or what the bank decided
@@ -97,11 +97,11 @@ export function Guide({ s, me, onOpen }: { s: Shipment; me: Me; onOpen: (key: st
     // here unless the step at the top of the file links to them
     const w = paymentStepWords(me.st, s, me.org.id, new Date(clock()).toISOString());
     if (!w) return null;
-    if (w.open) return <Link href={bankSetHref(me, s, w.open)} className="text-accent-text hover:underline">{say(L_GUIDE_UI.openTheDocuments)}</Link>;
+    if (w.open) return <Link href={bankSetHref(me, s, w.open)} className={cx(tap, "text-accent-text hover:underline")}>{say(L_GUIDE_UI.openTheDocuments)}</Link>;
     if (w.ask) {
       const href = bankSetHref(me, s, w.ask), lead = planFor(s, me, now, { L, lang, tx });
-      if ([lead.primary, lead.secondary].some((x) => x?.kind === "link" && x.href === href)) return <Link href={href} className="text-accent-text hover:underline">{say(L_GUIDE_UI.openTheDocuments)}</Link>;
-      return <>{said(st)}{" "}<Link href={href} className="whitespace-nowrap text-accent-text hover:underline">{say(L_GUIDE_UI.open)}</Link></>;
+      if ([lead.primary, lead.secondary].some((x) => x?.kind === "link" && x.href === href)) return <Link href={href} className={cx(tap, "text-accent-text hover:underline")}>{say(L_GUIDE_UI.openTheDocuments)}</Link>;
+      return <>{said(st)}{" "}<Link href={href} className={cx(tap, "whitespace-nowrap text-accent-text hover:underline")}>{say(L_GUIDE_UI.open)}</Link></>;
     }
     return said(st);
   }

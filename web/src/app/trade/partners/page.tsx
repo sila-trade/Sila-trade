@@ -8,7 +8,7 @@ import { EmailLine } from "@/components/sila/change-email";
 import { SupplierLine } from "@/components/sila/kyb";
 import { InvitationLink, InvitationShare } from "@/components/sila/share-link";
 import { SignDrawer } from "@/components/sign-drawer";
-import { Badge, btn, Card, CardHeader, cx, Empty, field, Modal, PageHeader } from "@/components/ui";
+import { Badge, btn, Card, CardHeader, cx, Empty, field, Modal, PageHeader, tap } from "@/components/ui";
 import { DOC } from "@/lib/sila/catalog";
 import { useMe, type Me } from "@/lib/sila/me";
 import { usePages } from "@/components/sila/pages";
@@ -111,7 +111,7 @@ export default function Partners() {
                     <p className="basis-full text-[12px] text-muted">{say(T_PARTNERS_UI.youSignTheBrokerS)}</p>
                   </div>
                 ) : (
-                  <button onClick={() => setInvite("")} className="text-[13px] font-medium text-accent-text hover:underline">{mandates.length ? say(T_PARTNERS_UI.addAnotherBrokerByIts) : say(T_PARTNERS_UI.addYourBrokerByIts)}</button>
+                  <button onClick={() => setInvite("")} className={cx(tap, "text-[13px] font-medium text-accent-text hover:underline")}>{mandates.length ? say(T_PARTNERS_UI.addAnotherBrokerByIts) : say(T_PARTNERS_UI.addYourBrokerByIts)}</button>
                 )}
               </div>
             </Card>

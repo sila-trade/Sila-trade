@@ -329,7 +329,7 @@ describe("exchange rates from the Central Bank of Kuwait", () => {
   it("keeps the day's table, and the rules convert with it here and in each viewer's state", async () => {
     const { fxFrom, refreshRates, latestRates } = await import("../src/reference/fx");
     const { toKwd, ratesAsOf } = await import("@core/tariff");
-    expect(await refreshRates(pool, fxFrom("https://fx.example/", feed))).toEqual({ day: "2026-10-04", currencies: TABLE.length });
+    expect(await refreshRates(pool, fxFrom("https://fx.example/", feed))).toEqual({ day: "2026-10-04", currencies: TABLE.length, source: "Central Bank of Kuwait, via Frankfurter" });
     const fx = await latestRates(pool);
     expect(fx).toMatchObject({ date: "2026-10-04", source: "Central Bank of Kuwait, via Frankfurter" });
     expect(fx!.kwd.USD).toBeCloseTo(1 / 3.2462, 8);

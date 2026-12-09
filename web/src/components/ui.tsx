@@ -52,7 +52,7 @@ export function More({ show, hide, children, className }: { show: React.ReactNod
   return (
     <>
       {open && children}
-      <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className={cx("inline-flex items-center gap-1 text-[12.5px] font-medium text-accent-text hover:underline", className)}>
+      <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className={cx(tap, "gap-1 text-[12.5px] font-medium text-accent-text hover:underline", className)}>
         {open ? hide : show}<ChevronDown className={cx("size-3.5 transition", open && "rotate-180")} />
       </button>
     </>
@@ -121,6 +121,11 @@ export const btn = {
   danger: cx(base, "border border-bad/30 bg-bad-soft text-bad hover:border-bad/60"),
   ok: cx(base, "bg-ok text-white hover:opacity-90"),
 };
+
+/** A word that acts on its own, not inside a sentence (a company's name, a law, "Change", "See the goods"): a target 24 px
+ * tall, 44 px on a touch screen, with the room taken in the layout so that words stacked close don't overlap (WCAG 2.2
+ * SC 2.5.8; audit SCR-014). Words inside a sentence are exempt and keep the sentence's line. */
+export const tap = "inline-flex min-h-6 items-center pointer-coarse:min-h-11";
 
 /** Larger buttons for the public site's heroes and calls to action (44px+ tap targets on phones). */
 const baseLg = "inline-flex items-center justify-center gap-2 rounded-lg px-5 py-3 text-[15px] font-medium transition max-sm:min-h-12";

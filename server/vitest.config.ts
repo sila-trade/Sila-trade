@@ -20,7 +20,7 @@ export default defineConfig({
       KEYCLOAK_ADMIN_CLIENT_SECRET: "sila-test-admin-secret-0001",
     },
     fileParallelism: false,
-    // (the audits' proofs left out of the suites fail on purpose: RL-01, not to be fixed, and DT-05 till step 9; run them with SILA_AUDIT=1)
+    // (the audit's proof left out of the suites fails on purpose: RL-01, which the owner chose not to fix; run it with SILA_AUDIT=1)
     exclude: process.env.SILA_AUDIT ? configDefaults.exclude : [...configDefaults.exclude, "test/zz-audit/**"],
     // (SILA_RECORD: every command's first use recorded, for walk-commands.test.ts to run on the server)
     setupFiles: process.env.SILA_RECORD ? ["test/record-setup.ts"] : [],

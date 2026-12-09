@@ -114,11 +114,13 @@ The verify page is removed (UI-05): CR10-003, CR10-010, WRD-010, WRD-011. RELEAS
    Failures said and pages that wait: CR3-009, CR3-013 to CR3-019, CR1-006, CR7-007, CR7-009 to CR7-011, CR10-009,
    CR10-011, SCR-008, SCR-011, SCR-014, SCR-018, W1-013, W1-014. In-product wording: WRD-015, WRD-017 to WRD-022,
    WRD-024, WRD-025, WRD-035.
-   **Done on the work branch, 9 December** (audit 3's BACKLOG.md item 10), but SCR-014's other word controls.
+   **Done on the work branch, 9 December** (audit 3's BACKLOG.md item 10), SCR-014's word controls included (24 px,
+   44 px on a touch screen).
 6. **The server under strain (S).** CR11-009 to CR11-011, CR11-013 to CR11-015, CR4-008, CR4-010, SEC-A021; the
    coverage gaps G6 to G9 (PST-013, W1-018); PST-015.
-   **Done on the work branch, 9 December** (audit 3's BACKLOG.md items 11 and 12), but SEC-A021 (paging a busy
-   brokerage's state, kept for later), PST-015's server lint, and the mailbox's second approver (M10, the owner's).
+   **Done on the work branch, 9 December** (audit 3's BACKLOG.md items 11 and 12), SEC-A021 (a desk's read
+   made into JSON once, each person's part joined to it) and PST-015's server lint included, but the mailbox's second
+   approver (M10, the owner's).
 7. **Payments (M), R7.** The payment adapter on Tap's sandbox: KD 25 per file charged once at set-up, the first 3 free,
    no refund; a company balance with top-ups and a one-off KNET or card payment; receipts and the importer's statement.
    Live once the company has Tap's merchant account.
@@ -128,6 +130,10 @@ The verify page is removed (UI-05): CR10-003, CR10-010, WRD-010, WRD-011. RELEAS
    and DMARC for `sila-trading.com` (SEC-A020) at Wix, on the owner's word.
 9. **The Central Bank's rate (M), DT-05.** The Bank's own table read where the host reaches it; where it doesn't, the
    mirror kept and the sheet naming the mirror, not the Bank.
+   **Done on the work branch, 9 December.** The Bank's "Foreign Currencies Exchange Rates" page (every currency) and its
+   XML export, read with the page's cookie, up to three tries; a table short of the whole one is refused. The mirror is
+   the fallback, named as the mirror, and never writes over a day the Bank's table is held for. Test:
+   `server/test/audit3-dt-05.test.ts`.
 10. **Every function proved as its party (L), FUN-016.** A live-suite step for each of the 91 functions no suite runs
     yet, by party, in the release run. The audit's server tests of the functions run in the suites (9 December).
 11. **The agencies (L), R8's rest.** The next desks in the owner's order of 29 November; on for a real agency only with

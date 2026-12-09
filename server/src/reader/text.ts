@@ -196,6 +196,7 @@ export async function pdfText(bytes: Buffer): Promise<PdfText | null> {
  * A page's own text that can't be read as written: a font that draws a letter's dots apart from the letter (as some
  * Arabic fonts do) leaves its letters undotted in the PDF's text (ٮ, ں, ە) and its dots as nothing (U+0000)
  */
+// eslint-disable-next-line no-control-regex -- (a NUL is what a garbled text layer carries)
 export const garbled = (text: string) => (text.match(/[\u0000\u066E\u066F\u06A1\u06BA\u06D5]/g) ?? []).length >= 3
   // (or one that gives a shape's letters over and over, "يعتربربربو")
   || (text.match(/([\u0621-\u064A]{2})\1\1/g) ?? []).length >= 3;

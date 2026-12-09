@@ -5,7 +5,7 @@ import { api } from "@/lib/live/api";
 import { inviteChat } from "@/lib/sila/request-message";
 import { isLive } from "@/lib/sila/store";
 import type { State } from "@/lib/sila/types";
-import { cx } from "../ui";
+import { cx, tap } from "../ui";
 import { T_SHARE_LINK_UI } from "@/lib/sila/trade-ui";
 import { useSay } from "@/components/sila/bits";
 
@@ -69,7 +69,7 @@ export function InvitationShare({ st, from, org, className }: { st: State; from:
   const [open, setOpen] = useState(false);
   if (open) return <InvitationLink st={st} from={from} org={org} className={className} />;
   return (
-    <button type="button" onClick={() => setOpen(true)} className={cx("inline-flex items-center gap-1.5 text-[12.5px] font-medium text-accent-text hover:underline", className)}>
+    <button type="button" onClick={() => setOpen(true)} className={cx(tap, "inline-flex items-center gap-1.5 text-[12.5px] font-medium text-accent-text hover:underline", className)}>
       <Link2 className="size-3.5" />{say(T_SHARE_LINK_UI.sendTheLinkYourself)}
     </button>
   );

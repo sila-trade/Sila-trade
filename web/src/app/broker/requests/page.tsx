@@ -8,7 +8,7 @@ import type { State } from "@/lib/sila/types";
 import { askedOf, briefCard, requestsPage } from "@/lib/sila/requests-card";
 import type { PageBlock } from "@/lib/sila/page";
 import { BlockHeader } from "@/components/sila/page-block";
-import { btn, Card, CardHeader, cx, Empty, field, label, Modal, PageHeader } from "@/components/ui";
+import { btn, Card, CardHeader, cx, Empty, field, label, Modal, PageHeader, tap } from "@/components/ui";
 import { dotted, useTariff } from "@/components/sila/tariff-codes";
 import type { Asked } from "@/lib/sila/types";
 import { useMe } from "@/lib/sila/me";
@@ -58,7 +58,7 @@ export default function Requests() {
                 <li key={x.id} data-row className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3">
                   <Icon className="size-4 shrink-0 text-faint rtl:-scale-x-100" />
                   <span className="min-w-0 flex-1 basis-60 text-[13px]">
-                    <button onClick={() => setBrief({ x })} className="block text-start font-medium text-accent-text hover:underline">{say(r.heading)}</button>
+                    <button onClick={() => setBrief({ x })} className={cx(tap, "text-start font-medium text-accent-text hover:underline w-full")}>{say(r.heading)}</button>
                     {r.line && <span className="block text-[12.5px] text-muted">{say(r.line)}</span>}
                   </span>
                   <span className="flex gap-2">
@@ -82,7 +82,7 @@ export default function Requests() {
                   <li key={x.id} className="flex items-start gap-3 px-5 py-3">
                     <Icon className="mt-0.5 size-4 shrink-0 text-faint rtl:-scale-x-100" />
                     <span className="min-w-0 text-[13px]">
-                      <button onClick={() => setBrief({ x, appointment: true })} className="block text-start font-medium text-accent-text hover:underline">{say(r.heading)}</button>
+                      <button onClick={() => setBrief({ x, appointment: true })} className={cx(tap, "text-start font-medium text-accent-text hover:underline w-full")}>{say(r.heading)}</button>
                       {r.line && <span className="block text-[12.5px] text-muted">{say(r.line)}</span>}
                     </span>
                   </li>
@@ -130,10 +130,10 @@ export default function Requests() {
         <p role="status" className="mb-4 text-[13px] text-muted">
           {answered.file
             ? answered.yes
-              ? <>{say(brokerAnsweredWords(st, answered))}<Link href={`/broker/file/?id=${answered.file}`} className="font-medium text-accent-text hover:underline">{say(BROKER_REQUESTS_UI.openTheFile)}</Link></>
+              ? <>{say(brokerAnsweredWords(st, answered))}<Link href={`/broker/file/?id=${answered.file}`} className={cx(tap, "font-medium text-accent-text hover:underline")}>{say(BROKER_REQUESTS_UI.openTheFile)}</Link></>
               : say(brokerAnsweredWords(st, answered))
             : answered.yes
-            ? <>{say(brokerAnsweredWords(st, answered))}<Link href={`/broker/clients/?id=${answered.importer}`} className="font-medium text-accent-text hover:underline">{say(BROKER_REQUESTS_UI.openTheClient)}</Link></>
+            ? <>{say(brokerAnsweredWords(st, answered))}<Link href={`/broker/clients/?id=${answered.importer}`} className={cx(tap, "font-medium text-accent-text hover:underline")}>{say(BROKER_REQUESTS_UI.openTheClient)}</Link></>
             : say(brokerAnsweredWords(st, answered))}
         </p>
       )}

@@ -3,7 +3,7 @@ import { canReplyQuestion } from "@/lib/sila/policy";
 import Link from "next/link";
 import { useState } from "react";
 import { MessageSquareReply, ShieldQuestion } from "lucide-react";
-import { Badge, btn, Card, cx, Empty, field, PageHeader } from "@/components/ui";
+import { Badge, btn, Card, cx, Empty, field, PageHeader, tap } from "@/components/ui";
 import { useSay } from "@/components/sila/bits";
 import { fmtDate } from "@/lib/format";
 import { questionTexts } from "@/lib/sila/catalog";
@@ -49,7 +49,7 @@ function Questions({ me }: { me: Me }) {
                 <li key={q.id} data-row className="px-5 py-4">
                   <div className="flex flex-wrap items-center gap-2 text-[12px] text-muted">
                     <ShieldQuestion className="size-4 text-mark" />
-                    <Link href={`/broker/file/?id=${s.id}`} className="ltr font-mono text-[12px] text-accent-text hover:underline">{s.id}</Link>
+                    <Link href={`/broker/file/?id=${s.id}`} className={cx(tap, "ltr font-mono text-[12px] text-accent-text hover:underline")}>{s.id}</Link>
                     <span>· {L(s.goods)} · {L(st.people[q.by]?.name ?? { en: "", ar: "" })}{say(BROKER_QUESTIONS_UI.text)}{row.asker && L(row.asker)} · {fmtDate(q.at, lang, true)}</span>
                     {row.about && <span className="text-faint">· {L(row.about)}</span>}
                     {row.state && <Badge tone={row.data.open ? "warn" : "ok"} className="ms-auto">{say(row.state)}</Badge>}

@@ -150,7 +150,7 @@ export function authRoutes(app: FastifyInstance, pool: Pool, config: Config, bus
     }
   });
 
-  route("POST", "/api/auth/verify", async (req, reply) => {
+  route("POST", "/api/auth/verify", async (req, _reply) => {
     const b = body(z.object({ token: z.string().max(100) }), req);
     const t = await useAuthToken(pool, "verify", b.token);
     if (!t?.user_id) throw new HttpError(410, "link_expired");
@@ -520,7 +520,7 @@ export function authRoutes(app: FastifyInstance, pool: Pool, config: Config, bus
     return { kind: "colleague", email: t.email, name: p.rows[0]?.data.name ?? null, org: o?.rows[0]?.data.short ?? null, existing: !!(t.email && (await userByEmail(t.email))?.email_verified_at) };
   });
 
-  route("POST", "/api/auth/invite/accept", async (req, reply) => {
+  route("POST", "/api/auth/invite/accept", async (req, _reply) => {
     const b = body(z.object({ token: z.string().max(100), password: password.optional() }), req);
     const t = await peekAuthToken(pool, "invite", b.token);
     if (!t?.person || !t.email) throw new HttpError(410, "invitation_expired");

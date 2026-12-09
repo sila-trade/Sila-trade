@@ -8,7 +8,7 @@ import { OPERATOR } from "@/lib/sila/gov";
 import type { Me } from "@/lib/sila/me";
 import { sendMessage } from "@/lib/sila/store";
 import { useT } from "../i18n-provider";
-import { btn, cx, field, label, Modal } from "../ui";
+import { btn, cx, field, label, Modal, tap } from "../ui";
 import { useSay } from "./bits";
 import { aboutFileWords } from "@/lib/sila/talk-words";
 import { L_HELP_UI } from "@/lib/sila/library-ui";
@@ -53,7 +53,7 @@ export function HelpButton({ me }: { me: Me }) {
           : <>
               <label className={label} htmlFor="help-text">{say(L_HELP_UI.yourQuestion)}</label>
               <textarea id="help-text" rows={5} value={text} onChange={(e) => setText(e.target.value)} className={cx(field, "resize-y")} dir={lang === "ar" ? "rtl" : "ltr"} />
-              <p className="mt-2 text-[12.5px]"><Link href="/faq/" target="_blank" className="font-medium text-accent-text">{say(L_HELP_UI.commonQuestions)}</Link></p>
+              <p className="mt-2 text-[12.5px]"><Link href="/faq/" target="_blank" className={cx(tap, "font-medium text-accent-text")}>{say(L_HELP_UI.commonQuestions)}</Link></p>
             </>}
       </Modal>
     </>

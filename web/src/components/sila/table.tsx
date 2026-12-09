@@ -10,7 +10,7 @@ import { fmtDate } from "@/lib/format";
 import { fileList, type ListTab } from "@/lib/sila/list-page";
 import type { Me, Shipment, State } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
-import { Badge, Card, cx, Empty, Tabs, Td, Th } from "../ui";
+import { Badge, Card, cx, Empty, Tabs, tap, Td, Th } from "../ui";
 import { FromTo, Progress, ShipSide, rel, useSay } from "./bits";
 import { finishedLongAgoWords } from "@/lib/sila/count-words";
 import { L_TABLE_UI } from "@/lib/sila/library-ui";
@@ -27,7 +27,7 @@ export function OlderFiles({ className }: { className?: string }) {
   return (
     <p className={cx("text-[12.5px] text-muted", className)}>
       {say(finishedLongAgoWords(n))}{" "}
-      <button disabled={busy} onClick={() => { setBusy(true); void wantHistory().catch(() => {}).finally(() => { setBusy(false); setN(0); }); }} className="font-medium text-accent-text hover:underline">
+      <button disabled={busy} onClick={() => { setBusy(true); void wantHistory().catch(() => {}).finally(() => { setBusy(false); setN(0); }); }} className={cx(tap, "font-medium text-accent-text hover:underline")}>
         {busy ? say(L_TABLE_UI.loading) : say(L_TABLE_UI.showThem)}
       </button>
     </p>

@@ -32,7 +32,6 @@ const failing = (id: string) => runChecks(st, file(id)).filter((c) => c.state ==
 const pdf = (n: string) => ({ name: `${n}.pdf`, size: 1000, sha256: [...n].map((c) => c.charCodeAt(0).toString(16)).join("").padEnd(64, "0").slice(0, 64) });
 const send = (id: string, a: A, t: string, e: Record<string, unknown>, tag = t, dates?: { etd?: string; eta: string }) =>
   FORM.submitDocument(st, a, id, item(id, t).key, pdf(`${id}-${tag}`), "member", dates ? { dates } as never : undefined, e as never);
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 type F = Record<string, any>;
 const lines = (f: F, amounts: Record<number, number> = {}) => f.lines.map((l: F, i: number) => ({ desc: { en: l.desc, ar: l.desc }, hs: l.hs, qty: l.qty, unit: l.unit, unitPrice: l.price,
   value: amounts[i] ?? Math.round(l.qty * l.price * 100) / 100, netKg: l.net, grossKg: l.gross, packages: l.packages, origin: l.origin }));

@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -257,7 +258,7 @@ describe("a company that can't be what it says", () => {
   const weighs = (st: State, v: Verification) => reviewOf(st, v).filter((c) => c.state === "issue").map((c) => [c.key, c.severity, c.note.en]);
   const pdf = async (seed: string, by: string) => {
     const bytes = Buffer.from(`%PDF-1.4 ${seed}`);
-    const sha256 = require("node:crypto").createHash("sha256").update(bytes).digest("hex") as string;
+    const sha256 = createHash("sha256").update(bytes).digest("hex");
     await storeBlob(pool, sha256, bytes, "application/pdf", by);
     return { name: `${seed}.pdf`, size: bytes.length, sha256, mime: "application/pdf" };
   };
@@ -451,7 +452,7 @@ describe("a company that can't be what it says", () => {
     lines.forEach((l, i) => p.drawText(l, { x: 48, y: 780 - i * 18, size: 11, font: f }));
     d.setTitle(seed);
     const bytes = Buffer.from(await d.save());
-    const sha256 = require("node:crypto").createHash("sha256").update(bytes).digest("hex") as string;
+    const sha256 = createHash("sha256").update(bytes).digest("hex");
     await storeBlob(pool, sha256, bytes, "application/pdf", "upload:test");
     return { name: `${seed}.pdf`, size: bytes.length, sha256, mime: "application/pdf" };
   };

@@ -4,7 +4,7 @@ import { useState } from "react";
 import { ShieldQuestion } from "lucide-react";
 import { useT } from "@/components/i18n-provider";
 import { QuestionReplies } from "@/components/sila/questions";
-import { Badge, Card, Empty, PageHeader } from "@/components/ui";
+import { Badge, Card, cx, Empty, PageHeader, tap } from "@/components/ui";
 import { fmtDate } from "@/lib/format";
 import { agencyFiles, deskActsFor } from "@/lib/sila/agency";
 import { docOn, questionTexts } from "@/lib/sila/catalog";
@@ -46,7 +46,7 @@ function Questions({ me }: { me: Me }) {
               <li key={q.id} data-row className="px-5 py-4">
                 <div className="flex flex-wrap items-center gap-2 text-[12px] text-muted">
                   <ShieldQuestion className="size-4 text-mark" />
-                  <Link href={`/agency/file/?id=${s.id}#questions`} className="ltr font-mono text-[12px] text-accent-text hover:underline">{s.id}</Link>
+                  <Link href={`/agency/file/?id=${s.id}#questions`} className={cx(tap, "ltr font-mono text-[12px] text-accent-text hover:underline")}>{s.id}</Link>
                   <span>· {L(goodsFor(st, s, me.org))} · {L(st.people[q.by]?.name ?? { en: "", ar: "" })} · {fmtDate(q.at, lang, true)}</span>
                   {q.type && <span className="text-faint">· {L(docOn(s, q.type, "short"))}</span>}
                   <Badge tone={q.state === "open" ? "warn" : "ok"} className="ms-auto">{q.state === "open" ? say(AG_QUESTIONS_UI.open) : say(AG_QUESTIONS_UI.answered)}</Badge>

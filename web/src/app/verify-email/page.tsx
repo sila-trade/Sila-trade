@@ -8,7 +8,7 @@ import { AuthPage, Done, Problem, problemText, useSay, useTx } from "@/component
 import { LIVE_UI } from "@/lib/sila/live-ui";
 import { useT } from "@/components/i18n-provider";
 import { withLang } from "@/lib/live/session";
-import { btn, cx } from "@/components/ui";
+import { btn, cx, tap } from "@/components/ui";
 import { accountBackWords, emailNowWords } from "@/lib/sila/org-words";
 import { A_VERIFY_EMAIL_UI } from "@/lib/sila/account-ui";
 import { UI } from "@/lib/sila/ui-words";
@@ -63,8 +63,8 @@ function Inner() {
   return (
     <AuthPage title={say(A_VERIFY_EMAIL_UI.confirmingYourEMail)}>
       {confirmed ? <><Done title={say(A_VERIFY_EMAIL_UI.yourEMailIsConfirmed)}><p className="mt-0.5 text-muted">{say(A_VERIFY_EMAIL_UI.signInToContinue)}</p></Done><a href={confirmed} className={cx(btn.primary, "mt-4")}>{say(UI.signIn)}</a></>
-        : moved ? <><Done title={say(emailNowWords(moved))}><p className="mt-0.5 text-muted">{say(A_VERIFY_EMAIL_UI.signInWithItFrom)}</p></Done><p className="mt-4 text-[13px]"><Link href="/account/" className="font-medium text-accent-text">{say(A_VERIFY_EMAIL_UI.openYourAccount)}</Link></p></>
-        : problem ? <><Problem text={problem} /><p className="mt-4 text-[13px]"><Link href="/login/" className="font-medium text-accent-text">{say(UI.signIn)}</Link></p></>
+        : moved ? <><Done title={say(emailNowWords(moved))}><p className="mt-0.5 text-muted">{say(A_VERIFY_EMAIL_UI.signInWithItFrom)}</p></Done><p className="mt-4 text-[13px]"><Link href="/account/" className={cx(tap, "font-medium text-accent-text")}>{say(A_VERIFY_EMAIL_UI.openYourAccount)}</Link></p></>
+        : problem ? <><Problem text={problem} /><p className="mt-4 text-[13px]"><Link href="/login/" className={cx(tap, "font-medium text-accent-text")}>{say(UI.signIn)}</Link></p></>
         : <p className="inline-flex items-center gap-2 text-[13px] text-muted"><Loader2 className="size-4 animate-spin" />{say(A_VERIFY_EMAIL_UI.oneMoment)}</p>}
     </AuthPage>
   );

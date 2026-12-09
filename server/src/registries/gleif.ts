@@ -36,7 +36,10 @@ async function authority(get: Getter, code: string, base = GLEIF): Promise<strin
   } catch { return undefined; }
 }
 
-export function leiRecord(x: any): LeiRecord {
+/** a GLEIF record as its API sends it: read field by field, each defaulted */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- (the API's payload, never trusted: every field defaulted below)
+type GleifRecord = any;
+export function leiRecord(x: GleifRecord): LeiRecord {
   const e = x.attributes.entity, g = x.attributes.registration, a = e.legalAddress ?? {};
   return {
     lei: x.id, legalName: e.legalName?.name ?? "", otherNames: (e.otherNames ?? []).map((n: { name: string }) => n.name),

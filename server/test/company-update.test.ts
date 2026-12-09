@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
 import { resetEnv, setEnv } from "@core/env";
@@ -56,7 +58,7 @@ describe("updating the company's details", () => {
     expect(verifyingWords(st, st.orgs.gulf).title.en).toBe("Verification pending");
   });
   it("the screens take the status from that one place (audit A6)", () => {
-    const read = (f: string) => require("node:fs").readFileSync(require("node:path").join(__dirname, "../../web/src", f), "utf8");
+    const read = (f: string) => readFileSync(path.join(import.meta.dirname, "../../web/src", f), "utf8");
     expect(read("components/shell.tsx")).toMatch(/verifyingWords\(me\.st, me\.org\)\.banner/);
     // (the papers page draws its model, papers-page.ts, which takes the status from there)
     expect(read("lib/sila/papers-page.ts")).toMatch(/verifyingWords\(st, o\)\.title/);

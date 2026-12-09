@@ -9,7 +9,7 @@ import { useT } from "@/components/i18n-provider";
 import type { Bi } from "@/lib/i18n";
 import { Logo } from "@/components/logo";
 import { LangToggle } from "@/components/lang-toggle";
-import { btn, cx, field, label } from "@/components/ui";
+import { btn, cx, field, label, tap } from "@/components/ui";
 import { domainOnlyWords, weakPasswordWords } from "@/lib/sila/org-words";
 import { A_AUTH_UI, A_REGISTER_UI, PASSWORD_RULE_AR } from "@/lib/sila/account-ui";
 import { UI } from "@/lib/sila/ui-words";
@@ -147,7 +147,7 @@ export function LiveLoginForm() {
       <a href={signInUrl({ lang })} className={cx(btn.primary, "group w-full py-2.5")}>
         {say(UI.signIn)}<ArrowRight className="size-4 transition group-hover:translate-x-0.5 rtl:-scale-x-100" />
       </a>
-      <Link href="/forgot-password/" className="block text-[12.5px] font-medium text-accent-text">{say(A_AUTH_UI.forgotYourPassword)}</Link>
+      <Link href="/forgot-password/" className={cx(tap, "text-[12.5px] font-medium text-accent-text w-full")}>{say(A_AUTH_UI.forgotYourPassword)}</Link>
     </div>
   );
 }
@@ -184,7 +184,7 @@ function SandboxSignIn() {
       <button type="submit" disabled={busy} className={cx(btn.primary, "group w-full py-2.5")}>
         {busy && <Loader2 className="size-4 animate-spin" />}{say(UI.signIn)}<ArrowRight className="size-4 transition group-hover:translate-x-0.5 rtl:-scale-x-100" />
       </button>
-      <a href={signInUrl({ lang })} className="block text-[12.5px] font-medium text-accent-text">{say(A_AUTH_UI.signInOnTheUsualPage)}</a>
+      <a href={signInUrl({ lang })} className={cx(tap, "text-[12.5px] font-medium text-accent-text w-full")}>{say(A_AUTH_UI.signInOnTheUsualPage)}</a>
     </form>
   );
 }

@@ -7,8 +7,10 @@ import net from "node:net";
 // cap, following redirects, through the HTTPS proxy when the environment sets one (CI and sandboxes; production
 // reaches out directly).
 
-export type Got = { status: number; body: Buffer; type: string; url: string };
-export type Getter = (url: string, opts?: { maxBytes?: number; timeoutMs?: number; accept?: string }) => Promise<Got>;
+/** cookies: what the site set, as a Cookie header gives it back (a site that pins a download to the server that drew
+ * its page: the Central Bank of Kuwait's exchange-rate export) */
+export type Got = { status: number; body: Buffer; type: string; url: string; cookies?: string };
+export type Getter = (url: string, opts?: { maxBytes?: number; timeoutMs?: number; accept?: string; cookie?: string }) => Promise<Got>;
 
 const noProxy = (host: string) => (process.env.NO_PROXY ?? process.env.no_proxy ?? "").split(",").map((x) => x.trim()).filter(Boolean)
   .some((x) => host === x || (x.startsWith(".") ? host.endsWith(x) : host.endsWith(`.${x}`)));
@@ -72,10 +74,10 @@ export const get: Getter = async (url, opts = {}) => {
   let at = new URL(url);
   for (let hop = 0; hop < 6; hop++) {
     const lib = at.protocol === "http:" ? http : https;
-    const res = await new Promise<http.IncomingMessage>(async (resolve, reject) => {
-      const via = at.protocol === "https:" ? await proxyAgent(at.hostname) : undefined;
+    const via = at.protocol === "https:" ? await proxyAgent(at.hostname) : undefined;
+    const res = await new Promise<http.IncomingMessage>((resolve, reject) => {
       // (a redirect's host, reached directly, connected to only at a public address: audit SC-10)
-      const req = lib.get(at, { agent: via, ...(hop > 0 && !via ? { lookup: publicLookup } : {}), headers: { "user-agent": "Sila/1 (reference data and due diligence; sila.team.kw@gmail.com)", accept: opts.accept ?? "*/*" }, timeout, signal }, resolve);
+      const req = lib.get(at, { agent: via, ...(hop > 0 && !via ? { lookup: publicLookup } : {}), headers: { "user-agent": "Sila/1 (reference data and due diligence; sila.team.kw@gmail.com)", accept: opts.accept ?? "*/*", ...(opts.cookie ? { cookie: opts.cookie } : {}) }, timeout, signal }, resolve);
       req.on("timeout", () => req.destroy(new Error(`timed out after ${timeout} ms: ${at.host}`)));
       req.on("error", reject);
     });
@@ -94,7 +96,8 @@ export const get: Getter = async (url, opts = {}) => {
       if (size > max) { res.destroy(); throw new Error(`more than ${max} bytes from ${at.host}`); }
       chunks.push(c as Buffer);
     }
-    return { status: res.statusCode ?? 0, body: Buffer.concat(chunks), type: String(res.headers["content-type"] ?? ""), url: at.toString() };
+    const cookies = (res.headers["set-cookie"] ?? []).map((c) => c.split(";")[0].trim()).filter((c) => /^[^=\s]+=/.test(c)).join("; ");
+    return { status: res.statusCode ?? 0, body: Buffer.concat(chunks), type: String(res.headers["content-type"] ?? ""), url: at.toString(), ...(cookies ? { cookies } : {}) };
   }
   throw new Error(`too many redirects from ${new URL(url).host}`);
 };

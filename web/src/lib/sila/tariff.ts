@@ -977,8 +977,9 @@ export const barredBy = (l: Pick<KwLine, "prohibited" | "law">): Bi[] =>
  */
 /** The Central Bank of Kuwait's own table, by name. */
 export const FX_CBK = "Central Bank of Kuwait";
-/** The source the server's rate feed reads (server/src/reference/fx.ts): the Bank's table as Frankfurter republishes it,
- * inverted from five figures, so named for what it is, never as the Bank's own figure (audit DT-05). */
+/** The fallback the server's rate feed reads when the Bank's own table can't be (server/src/reference/fx.ts): the Bank's
+ * table as Frankfurter republishes it, inverted from five figures, so named for what it is, never as the Bank's own
+ * figure (audit DT-05). */
 export const FX_CBK_MIRROR = "Central Bank of Kuwait, via Frankfurter";
 const DEMO_RATES: Record<string, number> = { USD: 0.307, EUR: 0.335, GBP: 0.39, SAR: 0.0818, AED: 0.0836, CNY: 0.0425 };
 // units of the home currency per unit of each other (HOME.currency): itself at 1

@@ -9,7 +9,7 @@ import { useT } from "../i18n-provider";
 import { OrgLine, useSay, useTx } from "./bits";
 import { autoSendWords, dealMeansWords, openingWords, wizardWords, orderGoesWords, otherSuppliersWords, SUPPLIERS_SHOWN } from "@/lib/sila/goods-words";
 import { GoodsPicker, useTariff } from "./tariff-codes";
-import { btn, Card, CardHeader, cx, field, label, PageHeader, Select } from "../ui";
+import { btn, Card, CardHeader, cx, field, label, PageHeader, Select, tap } from "../ui";
 import { type Bi, lowerFirst, listBi } from "@/lib/i18n";
 import { billChoices, billHint, countriesBy, COUNTRY, DOC, docOn, dueWords, MODE, MODE_WAY, originGroup, PAYMENTS, RULES } from "@/lib/sila/catalog";
 import { customsSide, packingKept } from "@/lib/sila/engine";
@@ -230,7 +230,7 @@ function Wizard() {
           // what is already chosen, so the draft picked up is the one meant
           return say(wizardWords.carryingOn({ supplier: supplierBi, goods: f.codes.length ? goods : undefined, way: mode ? MODE_WAY[mode] : undefined, terms: incoterm || undefined, payment: payBi }));
         })()}{" "}
-          <button onClick={() => { clearDraft(me.org.id); setF(emptyForm()); setStep(0); setResumed(false); }} className="font-medium text-accent-text hover:underline">{say(WIZARD_UI.startOver)}</button></p>
+          <button onClick={() => { clearDraft(me.org.id); setF(emptyForm()); setStep(0); setResumed(false); }} className={cx(tap, "font-medium text-accent-text hover:underline")}>{say(WIZARD_UI.startOver)}</button></p>
       )}
 
       <ol className={cx("mb-5 grid gap-1.5 sm:gap-2", keys.length === 4 ? "grid-cols-4" : "grid-cols-5")} aria-label={say(WIZARD_UI.steps)}>

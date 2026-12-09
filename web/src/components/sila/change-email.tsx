@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { useT } from "../i18n-provider";
-import { btn, cx, field } from "../ui";
+import { btn, cx, field, tap } from "../ui";
 import { useSay } from "./bits";
 import type { Me } from "@/lib/sila/me";
 import { canChangeEmail, canKeepPapers, canSetContact, canSetCustomsCode, invitesBroker, onImporterSide, remindable } from "@/lib/sila/policy";
@@ -33,7 +33,7 @@ export function ContactLine({ me }: { me: Me }) {
   if (v === null) return (
     <span className="flex min-w-0 flex-wrap items-baseline gap-x-2">
       <span className="ltr break-all">{o.email || "—"}</span>
-      {canSetContact(me.st, me.actor) && <button type="button" onClick={() => setV(o.email)} className="text-[12.5px] font-medium text-accent-text hover:underline">{say(A_CHANGE_EMAIL_UI.change)}</button>}
+      {canSetContact(me.st, me.actor) && <button type="button" onClick={() => setV(o.email)} className={cx(tap, "text-[12.5px] font-medium text-accent-text hover:underline")}>{say(A_CHANGE_EMAIL_UI.change)}</button>}
     </span>
   );
   const ok = isEmail(v) && v.trim().toLowerCase() !== o.email.trim().toLowerCase();
@@ -57,7 +57,7 @@ export function PaperDetail({ me, type, value }: { me: Me; type: DocType; value:
   return (
     <span className="flex min-w-0 flex-wrap items-baseline gap-x-2">
       <span className="min-w-0 break-words">{value || "—"}</span>
-      {may && <button type="button" onClick={() => setOpen(true)} className="text-[12.5px] font-medium text-accent-text hover:underline">{say(UI.update)}</button>}
+      {may && <button type="button" onClick={() => setOpen(true)} className={cx(tap, "text-[12.5px] font-medium text-accent-text hover:underline")}>{say(UI.update)}</button>}
       {open && <PaperUpload me={me} type={type} onClose={() => setOpen(false)} />}
     </span>
   );
@@ -72,7 +72,7 @@ export function CustomsCodeLine({ me }: { me: Me }) {
   if (v === null) return (
     <span className="flex min-w-0 flex-wrap items-baseline gap-x-2">
       <span className="ltr break-all">{code || (may ? say(A_CHANGE_EMAIL_UI.notGivenYet) : "—")}</span>
-      {may && <button type="button" onClick={() => setV(code)} className="text-[12.5px] font-medium text-accent-text hover:underline">{code ? say(A_CHANGE_EMAIL_UI.change) : say(A_CHANGE_EMAIL_UI.add)}</button>}
+      {may && <button type="button" onClick={() => setV(code)} className={cx(tap, "text-[12.5px] font-medium text-accent-text hover:underline")}>{code ? say(A_CHANGE_EMAIL_UI.change) : say(A_CHANGE_EMAIL_UI.add)}</button>}
     </span>
   );
   const ok = v.trim().length >= 2 && v.trim() !== code;
@@ -100,8 +100,8 @@ export function IndustryLine({ me }: { me: Me }) {
   if (v === null) return (
     <span className="flex min-w-0 flex-wrap items-baseline gap-x-2">
       <span>{c ? <><span className="ltr">{c.ref}</span> · {fmtDate(c.on, lang)} · {say(tariffCodesWords(c.codes.length))}</> : may ? say(A_CHANGE_EMAIL_UI.noneGiven) : "—"}</span>
-      {may && <button type="button" onClick={() => setV(c ? { ref: c.ref, on: kwDay(c.on), codes: listIn(c.codes, "en", { and: false }) } : { ref: "", on: today, codes: "" })} className="text-[12.5px] font-medium text-accent-text hover:underline">{c ? say(A_CHANGE_EMAIL_UI.change) : say(A_CHANGE_EMAIL_UI.add)}</button>}
-      {may && c && <button type="button" onClick={() => setIndustry(me.actor, null)} className="text-[12.5px] font-medium text-muted hover:underline">{say(A_CHANGE_EMAIL_UI.remove)}</button>}
+      {may && <button type="button" onClick={() => setV(c ? { ref: c.ref, on: kwDay(c.on), codes: listIn(c.codes, "en", { and: false }) } : { ref: "", on: today, codes: "" })} className={cx(tap, "text-[12.5px] font-medium text-accent-text hover:underline")}>{c ? say(A_CHANGE_EMAIL_UI.change) : say(A_CHANGE_EMAIL_UI.add)}</button>}
+      {may && c && <button type="button" onClick={() => setIndustry(me.actor, null)} className={cx(tap, "text-[12.5px] font-medium text-muted hover:underline")}>{say(A_CHANGE_EMAIL_UI.remove)}</button>}
     </span>
   );
   const codes = typedCodes(v.codes);
@@ -144,9 +144,9 @@ export function EmailLine({ org, me, s, className }: { org: Org; me: Me; s?: Shi
   if (v === null) return (
     <span className={cx("flex min-w-0 flex-wrap items-baseline gap-x-2 text-[12px] text-muted", className)}>
       <span className="ltr break-all">{org.email}</span>
-      {may && saved !== "changed" && <button type="button" onClick={() => setV(org.email)} className="font-medium text-accent-text hover:underline">{say(A_CHANGE_EMAIL_UI.changeEMail)}</button>}
+      {may && saved !== "changed" && <button type="button" onClick={() => setV(org.email)} className={cx(tap, "font-medium text-accent-text hover:underline")}>{say(A_CHANGE_EMAIL_UI.changeEMail)}</button>}
       {saved === "changed" && resent && <span>{L(resent)}</span>}
-      {saved === "changed" && again && <button type="button" onClick={async () => { await again.go(); setSaved("sent"); }} className="font-medium text-accent-text hover:underline">{again.label}</button>}
+      {saved === "changed" && again && <button type="button" onClick={async () => { await again.go(); setSaved("sent"); }} className={cx(tap, "font-medium text-accent-text hover:underline")}>{again.label}</button>}
       {saved === "sent" && <span>{say(A_CHANGE_EMAIL_UI.sent)}</span>}
     </span>
   );

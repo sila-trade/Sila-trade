@@ -9,7 +9,8 @@ import surrender from "./spec/ebl-surrender-3.0.2.json" with { type: "json" };
 // whatever it accepts from them, is checked against the published definition first.
 
 const ajv = new Ajv({ strict: false, allErrors: true, validateFormats: true });
-addFormats.default ? addFormats.default(ajv) : (addFormats as unknown as (a: Ajv) => void)(ajv);
+if (addFormats.default) addFormats.default(ajv);
+else (addFormats as unknown as (a: Ajv) => void)(ajv);
 const SPECS = { issuance, surrender, pint } as const;
 
 /** OpenAPI 3.0 writes `exclusiveMinimum: true` beside `minimum` (draft-04); JSON Schema since draft-06 takes the bound

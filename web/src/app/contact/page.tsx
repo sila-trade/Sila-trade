@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { Mail, Send } from "lucide-react";
 import { PageHero, Section, SitePage, useTx } from "@/components/site/shell";
-import { btnLg, cx, field, label, Select } from "@/components/ui";
+import { btnLg, cx, field, label, Select, tap } from "@/components/ui";
 import { CONTACT_EMAIL } from "@/lib/site";
 import { mailAppWords } from "@/lib/sila/site-words";
 
@@ -93,7 +93,7 @@ export default function Contact() {
           <div className="space-y-8 lg:pt-2">
             <div>
               <h2 className="text-title font-semibold text-fg">{tx("E-mail", "البريد الإلكتروني", "E-mail")}</h2>
-              <a href={`mailto:${CONTACT_EMAIL}`} className="mt-2 inline-flex items-center gap-2 text-[17px] font-semibold text-accent-text hover:text-navy-800"><Mail className="size-5" /><span className="ltr">{CONTACT_EMAIL}</span></a>
+              <a href={`mailto:${CONTACT_EMAIL}`} className={cx(tap, "mt-2 inline-flex items-center gap-2 text-[17px] font-semibold text-accent-text hover:text-navy-800")}><Mail className="size-5" /><span className="ltr">{CONTACT_EMAIL}</span></a>
             </div>
           </div>
         </div>

@@ -1360,7 +1360,7 @@ function actRuleFaults(where: string): string[] {
   if (process.env.RULES_OUT) for (const x of out) fs.appendFileSync(process.env.RULES_OUT, `${config} | ${where} | ${x}\n`);
   return process.env.RULES_OUT ? [] : out;
 }
-function screens(where: string, notices: State["notices"], mails: State["mails"]) {
+function screens(where: string, notices: State["notices"]) {
   if (OFFERED) offered(where);
   // (ACTS_OUT=<file>: every party's lead as the screens give it, beside the act table's (workflow/acts.ts), one JSON line
   // each: the comparison the switch-over is proved by, docs/build/PROCESS-MODEL.md step 4)
@@ -1653,7 +1653,7 @@ function snapshotOf(where: string) {
   const opened = new Date(Date.parse(s.createdAt) + 3 * 3_600_000).toISOString().slice(0, 10);
   for (const i of s.checklist.filter((x) => s.shippedAtOpening && isOpen(x) && x.dueAt && new Date(Date.parse(x.dueAt) + 3 * 3_600_000).toISOString().slice(0, 10) < opened))
     problems.push(`${where}: the ${i.type} is due ${i.dueAt!.slice(0, 10)}, before the file was opened (${opened})`);
-  if (!QUICK && !SCREENS_ELSEWHERE) screens(where, notices.filter((x) => x.href.includes(id) || x.title.en.includes(id) || x.body.en.includes(id)), mails.filter((m) => m.shipment === id));
+  if (!QUICK && !SCREENS_ELSEWHERE) screens(where, notices.filter((x) => x.href.includes(id) || x.title.en.includes(id) || x.body.en.includes(id)));
   // every act open in the engine, by a company acting in Sila, is one its rule lets it take, and every act has its rule
   // (workflow/act-rules.ts; docs/build/PROCESS-MODEL.md, "The rules stay the guard"; audit ACT-003)
   for (const x of actRuleFaults(where)) problems.push(`${where}: ${x}`);

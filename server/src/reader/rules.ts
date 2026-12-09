@@ -1059,7 +1059,7 @@ const figuresIn = (text: string) => new Set(text.replace(/(?<=\d)[,\u066C](?=\d{
  */
 function asShown(l: TextLine, shown?: Set<string>): TextLine {
   if (!ARABIC.test(l.text) || l.words.some((w) => w.c !== undefined)) return l;
-  const keep = (s: string) => s.replace(/\d(?:[\d,.\/-\u066C]*\d)?/g, (n) => ([...figuresIn(n)].every((f) => shown?.has(f)) ? n : "\u2026"));
+  const keep = (s: string) => s.replace(/\d(?:[\d,./-\u066C]*\d)?/g, (n) => ([...figuresIn(n)].every((f) => shown?.has(f)) ? n : "\u2026"));
   const words = l.words.map((w) => ({ ...w, s: keep(w.s) }));
   return { ...l, words, text: keep(l.text) };
 }
@@ -1999,7 +1999,7 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
     // else as running text names them ("approves the following model: SM-A155F, SM-A155F/DS"), for the sender to check
     // (a model number has letters and digits: "SM-A155F", not a year or a count)
     const code = (x: string) => /[A-Za-z]/.test(x) && /\d/.test(x);
-    const said = /\bmodels?(?:\s+(?:no\.?|numbers?))?\s*[:\-]?\s*((?:[A-Za-z0-9][\w\-/.]*)(?:\s*(?:,|;|\band\b|&)\s*[A-Za-z0-9][\w\-/.]*)*)/i.exec(text.replace(/\s+/g, " "));
+    const said = /\bmodels?(?:\s+(?:no\.?|numbers?))?\s*[:-]?\s*((?:[A-Za-z0-9][\w\-/.]*)(?:\s*(?:,|;|\band\b|&)\s*[A-Za-z0-9][\w\-/.]*)*)/i.exec(text.replace(/\s+/g, " "));
     const named = said ? said[1].split(/\s*(?:,|;|\band\b|&)\s*/i).map((x) => x.replace(/[.]+$/, "")).filter(code) : [];
     // (the table's model column over the one value under its heading read as a label: every row's model, M51)
     if (tm.length) cov.models = rv([...new Set(tm)].join(", "), 0.85);

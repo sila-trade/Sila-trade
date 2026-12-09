@@ -5,7 +5,7 @@ import { ExternalLink } from "lucide-react";
 import { useT } from "@/components/i18n-provider";
 import { UI } from "@/lib/sila/ui-words";
 import { useSay } from "@/components/sila/bits";
-import { cx, Modal } from "@/components/ui";
+import { cx, Modal, tap } from "@/components/ui";
 import { fmtDate } from "@/lib/format";
 import { articleName, BODY, bodyName, type Cite, citeText, INSTRUMENT, lawFile, type LawText } from "@/lib/sila/law";
 import { citedWholeWords, itemsWords } from "@/lib/sila/watch-words";
@@ -96,7 +96,7 @@ export function LawView({ law, cs, onClose }: { law: string; cs: Cite[]; onClose
             )}
           {inst.note && <p className="text-[12px] text-muted">{L(inst.note)}</p>}
           <p className="text-[12px] text-faint">
-            <a href={inst.source} target="_blank" rel="noreferrer noopener" className="inline-flex items-center gap-1 text-accent-text hover:underline">{say(L_LAW_UI.source)} <ExternalLink className="size-3" /></a>
+            <a href={inst.source} target="_blank" rel="noreferrer noopener" className={cx(tap, "inline-flex items-center gap-1 text-accent-text hover:underline")}>{say(L_LAW_UI.source)} <ExternalLink className="size-3" /></a>
             {text?.source ? ` · ${say(L_LAW_UI.read)} ${fmtDate(text.source.read, lang)}${text.source.official ? "" : say(L_LAW_UI.unofficialCopy)}` : ""}
             {inst.kuwaitOnly ? say(L_LAW_UI.answersOnlyFromKuwait) : ""}
           </p>

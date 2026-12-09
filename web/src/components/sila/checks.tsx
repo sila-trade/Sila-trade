@@ -12,7 +12,7 @@ import { askDocuments, confirmPriceChange, returnItem } from "@/lib/sila/store";
 import { CHECK_LAW } from "@/lib/sila/check-law";
 import type { Check, CheckState, Shipment, State } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
-import { Card, cx, Flag } from "../ui";
+import { Card, cx, Flag, tap } from "../ui";
 import { AnswerBy, byOf, OrgLine, useSay } from "./bits";
 import { askCorrectedWords } from "@/lib/sila/goods-words";
 import { DocInline } from "./doc-inline";
@@ -119,9 +119,9 @@ function Explain({ c, s, st, me }: { c: Check; s: Shipment; st: State; me?: Me }
       {c.key === CHECK.proforma && me && canConfirmPriceChange(st, s, me.actor) && (
         <div className="flex flex-wrap gap-x-4 gap-y-1.5 border-t border-line px-3.5 py-2.5">
           {s.checklist.filter((i) => docIn(i) && c.docs.includes(rowDocId(i)!) && canReturn(st, me.actor, s, i)).map((i) => (
-            <button key={i.key} onClick={() => returnItem(me.actor, s.id, i.key, c.detail)} className="inline-flex items-center gap-1.5 font-medium text-accent-text hover:underline"><FileText className="size-3.5" />{say(askCorrectedWords(i.part ? i.label : docOn(s, i.type)))}</button>
+            <button key={i.key} onClick={() => returnItem(me.actor, s.id, i.key, c.detail)} className={cx(tap, "inline-flex items-center gap-1.5 font-medium text-accent-text hover:underline")}><FileText className="size-3.5" />{say(askCorrectedWords(i.part ? i.label : docOn(s, i.type)))}</button>
           ))}
-          <button onClick={() => confirmPriceChange(me.actor, s.id)} className="inline-flex items-center gap-1.5 font-medium text-accent-text hover:underline"><CircleCheck className="size-3.5" />{say(CHECKS_UI.theChangeWasAgreed)}</button>
+          <button onClick={() => confirmPriceChange(me.actor, s.id)} className={cx(tap, "inline-flex items-center gap-1.5 font-medium text-accent-text hover:underline")}><CircleCheck className="size-3.5" />{say(CHECKS_UI.theChangeWasAgreed)}</button>
         </div>
       )}
       {/* a code, or an invoice's origin, that differs from the file's: flagged, nothing sent back on its own; the importer
@@ -130,14 +130,14 @@ function Explain({ c, s, st, me }: { c: Check; s: Shipment; st: State; me?: Me }
       {asksCorrected(st, c) && me && me.ws !== "customs" && s.checklist.some((i) => docIn(i) && c.docs.includes(rowDocId(i)!) && canReturn(st, me.actor, s, i)) && (
         <div className="flex flex-wrap gap-x-4 gap-y-1.5 border-t border-line px-3.5 py-2.5">
           {s.checklist.filter((i) => docIn(i) && c.docs.includes(rowDocId(i)!) && canReturn(st, me.actor, s, i)).map((i) => (
-            <button key={i.key} onClick={() => returnItem(me.actor, s.id, i.key, c.detail)} className="inline-flex items-center gap-1.5 font-medium text-accent-text hover:underline"><FileText className="size-3.5" />{say(askCorrectedWords(i.part ? i.label : docOn(s, i.type)))}</button>
+            <button key={i.key} onClick={() => returnItem(me.actor, s.id, i.key, c.detail)} className={cx(tap, "inline-flex items-center gap-1.5 font-medium text-accent-text hover:underline")}><FileText className="size-3.5" />{say(askCorrectedWords(i.part ? i.label : docOn(s, i.type)))}</button>
           ))}
         </div>
       )}
       {me?.ws === "customs" && (
         <div className="flex flex-wrap gap-x-4 gap-y-1.5 border-t border-line px-3.5 py-2.5">
-          {askable.map((t) => <button key={t} onClick={() => askDocuments(me.actor, s.id, [{ type: t, text: c.detail }], byOf(by))} className="inline-flex items-center gap-1.5 font-medium text-accent-text hover:underline"><FileText className="size-3.5" />{say(askCorrectedWords(docOn(s, t)))}</button>)}
-          <a href="#questions" className="inline-flex items-center gap-1.5 font-medium text-accent-text hover:underline"><MessageSquareText className="size-3.5" />{say(CHECKS_UI.askTheBroker)}</a>
+          {askable.map((t) => <button key={t} onClick={() => askDocuments(me.actor, s.id, [{ type: t, text: c.detail }], byOf(by))} className={cx(tap, "inline-flex items-center gap-1.5 font-medium text-accent-text hover:underline")}><FileText className="size-3.5" />{say(askCorrectedWords(docOn(s, t)))}</button>)}
+          <a href="#questions" className={cx(tap, "inline-flex items-center gap-1.5 font-medium text-accent-text hover:underline")}><MessageSquareText className="size-3.5" />{say(CHECKS_UI.askTheBroker)}</a>
           {askable.length > 0 && <AnswerBy id={`by-${c.key}`} value={by} onChange={setBy} />}
         </div>
       )}
@@ -183,7 +183,7 @@ function OtherFile({ s, other, st, me }: { s: Shipment; other: Shipment; st: Sta
   ];
   return (
     <div className="border-b border-line bg-bad-soft/30 px-3.5 py-3">
-      <div className="font-semibold text-fg">{say(CHECKS_UI.alsoOnFile)} <Link href={href} className="ltr inline-flex items-center gap-1 font-mono text-accent-text hover:underline">{other.id}<ArrowUpRight className="size-3.5 rtl:-scale-x-100" /></Link></div>
+      <div className="font-semibold text-fg">{say(CHECKS_UI.alsoOnFile)} <Link href={href} className={cx(tap, "ltr inline-flex items-center gap-1 font-mono text-accent-text hover:underline")}>{other.id}<ArrowUpRight className="size-3.5 rtl:-scale-x-100" /></Link></div>
       <table className="mt-2 w-full table-fixed text-start">
         <thead><tr className="text-faint"><th className="w-[30%] py-1 pe-2 text-start font-medium" /><th className="ltr py-1 pe-2 text-start font-mono font-medium">{s.id}</th><th className="ltr py-1 text-start font-mono font-medium">{other.id}</th></tr></thead>
         <tbody>

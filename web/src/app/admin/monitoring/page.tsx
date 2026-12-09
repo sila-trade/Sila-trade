@@ -7,7 +7,7 @@ import { useT } from "@/components/i18n-provider";
 import { OrgLine, useNow, useSay } from "@/components/sila/bits";
 import { Diligence } from "@/components/sila/diligence";
 import { CheckMark, Matches, Monitoring as Screened, OpenAlerts } from "@/components/sila/kyb";
-import { Badge, btn, Card, CardHeader, cx, Empty, field, Modal, PageHeader, Tabs } from "@/components/ui";
+import { Badge, btn, Card, CardHeader, cx, Empty, field, Modal, PageHeader, Tabs, tap } from "@/components/ui";
 import { fmtDate } from "@/lib/format";
 import { api } from "@/lib/live/api";
 import { LIVE } from "@/lib/mode";
@@ -87,7 +87,7 @@ export default function MonitoringPage() {
                         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-muted"><span className="text-[13px] font-semibold text-fg"><OrgLine org={o} /></span><span>· {fmtDate(c.at, lang, true)}</span></div>
                         <p className="mt-1 text-[13px] font-medium">{L(f.title)}</p>
                         <ul className="mt-0.5 space-y-0.5 text-[12.5px]">{f.lines.map((x, i) => <li key={i}>{L(x)}</li>)}</ul>
-                        {c.key !== "papers" && c.items?.length ? <ul className="mt-1 space-y-0.5 text-[12px]">{c.items.slice(0, 5).map((i) => <li key={i.label}>{i.url ? <a href={i.url} target="_blank" rel="noopener noreferrer" className="text-accent-text hover:underline">{i.label}</a> : i.label}{i.detail && <span className="text-muted"> · {i.detail}</span>}</li>)}</ul> : null}
+                        {c.key !== "papers" && c.items?.length ? <ul className="mt-1 space-y-0.5 text-[12px]">{c.items.slice(0, 5).map((i) => <li key={i.label}>{i.url ? <a href={i.url} target="_blank" rel="noopener noreferrer" className={cx(tap, "text-accent-text hover:underline")}>{i.label}</a> : i.label}{i.detail && <span className="text-muted"> · {i.detail}</span>}</li>)}</ul> : null}
                         {f.means && <p className="mt-1 text-[12px] text-muted">{L(f.means)}</p>}
                       </div>
                     );

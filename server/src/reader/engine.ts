@@ -112,7 +112,7 @@ export function merged(ar: Seen[], en: Seen[]): Seen[] {
     for (const w of take) out.push({ ...w, c: other.some((o) => overlap(o, w) >= 0.5 && bare(o.s) === bare(w.s)) ? 1 : AR.test(w.s) ? Math.min(w.c, 0.85) : w.c });
   }
   // (a table's rules and a stamp's specks read as marks, or as a letter or two neither model is sure of: not words)
-  return out.filter((w) => !/^[|¦[\]{}=_~—–\<>«»©®°*•]+$/.test(w.s) && !(bare(w.s).length <= 2 && w.c < 0.4)).sort((a, b) => a.y0 - b.y0 || byX(a, b));
+  return out.filter((w) => !/^[|¦[\]{}=_~—–<>«»©®°*•]+$/.test(w.s) && !(bare(w.s).length <= 2 && w.c < 0.4)).sort((a, b) => a.y0 - b.y0 || byX(a, b));
 }
 
 /**

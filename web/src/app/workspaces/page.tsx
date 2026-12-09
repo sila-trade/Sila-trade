@@ -9,7 +9,7 @@ import type { Ws } from "@/lib/sila/types";
 import { useT } from "@/components/i18n-provider";
 import { Logo } from "@/components/logo";
 import { LangToggle } from "@/components/lang-toggle";
-import { btn, cx, field, label, Select } from "@/components/ui";
+import { btn, cx, field, label, Select, tap } from "@/components/ui";
 import { POSTS } from "@/lib/sila/catalog";
 import { PARTY } from "@/lib/sila/parties";
 import { LIVE } from "@/lib/mode";
@@ -128,7 +128,7 @@ function Workspaces() {
         </div>
         {!customsOnly && <p className="mt-6 text-[13.5px] text-muted">
           {A_WORKSPACES_UI.aNewTradingCompany[lang]}
-          <Link href="/register/" className="font-medium text-accent-text">{UI.registerYourCompany[lang]}</Link>
+          <Link href="/register/" className={cx(tap, "font-medium text-accent-text")}>{UI.registerYourCompany[lang]}</Link>
         </p>}
       </div>
     </main>

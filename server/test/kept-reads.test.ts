@@ -10,6 +10,7 @@ import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 import { execute } from "../src/core/execute";
 import { loadScenario } from "../src/core/fixtures";
 import { projection, type Viewer } from "../src/core/projection";
+import { joined } from "../src/http/kept";
 import { freshDb } from "./db";
 import { norm } from "./delta";
 
@@ -125,5 +126,22 @@ describe("a whole read kept for a company's desk", () => {
       expect(norm(got.state), s.person).toEqual(norm(JSON.parse(JSON.stringify(await projection(pool, got.viewer)))));
     }
     expect((await read(b)).state.notices.find((n) => n.id === "NT-kept-1")?.read).toBe(true);
+  });
+});
+
+// (the desk's state is made into bytes once per kept read; each person's own lists are joined to them: audit SEC-A021)
+describe("a kept read's bytes and a person's own lists", () => {
+  const b = (o: object) => Buffer.from(JSON.stringify(o));
+  it("join into one JSON object, the person's lists beside the desk's", () => {
+    expect(JSON.parse(joined(b({ shipments: [1], docs: {} }), { notices: [2], messages: [] }).toString())).toEqual({ shipments: [1], docs: {}, notices: [2], messages: [] });
+    expect(JSON.parse(joined(b({}), { notices: [] }).toString())).toEqual({ notices: [] });
+    expect(JSON.parse(joined(b({ a: "é ü 中" }), {}).toString())).toEqual({ a: "é ü 中" });
+  });
+  it("go out as JSON, and the same desk's two people are handed the same files", async () => {
+    const [one, two] = seats.filter((s) => s.org === "gulf");
+    const r = await app.inject({ method: "GET", url: "/api/state", headers: { cookie: one.cookie } });
+    expect(r.headers["content-type"]).toMatch(/^application\/json/);
+    expect(r.json().me).toMatchObject({ org: "gulf", person: one.person });
+    expect((await read(two)).state.shipments.map((s) => s.id)).toEqual((r.json() as { state: State }).state.shipments.map((s) => s.id));
   });
 });

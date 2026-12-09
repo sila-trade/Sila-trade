@@ -26,7 +26,7 @@ import type { AgencyTestsCard } from "@/lib/sila/conformity";
 import type { AgencyPath, ChecklistItem, DocType, Measure, Outcome, Shipment, State } from "@/lib/sila/types";
 import { useMe } from "@/lib/sila/me";
 import { useT } from "../i18n-provider";
-import { Badge, btn, Card, CardHeader, cx, field, Flag, label, More, Select } from "../ui";
+import { Badge, btn, Card, CardHeader, cx, field, Flag, label, More, Select, tap } from "../ui";
 import { AnswerBy, byOf, useNow, useSay, WithRefs } from "./bits";
 import { MetaLine, StepList, type Step } from "./steps";
 import type { Meta, PageBlock } from "@/lib/sila/page";
@@ -164,7 +164,7 @@ export function AgencySteps({ s, me, block, onPlan }: { s: Shipment; me: Me; blo
   // a finished step of the desk's own work opened again: another sample, or a test the laboratory repeated
   const [again, setAgain] = useState<string>();
   const work = deskWork(st, s, me.org);
-  const reopen = (key: string, w: Bi) => <button onClick={() => setAgain(key)} className="mt-1 text-[12.5px] font-medium text-accent-text hover:underline">{say(w)}</button>;
+  const reopen = (key: string, w: Bi) => <button onClick={() => setAgain(key)} className={cx(tap, "mt-1 text-[12.5px] font-medium text-accent-text hover:underline")}>{say(w)}</button>;
   const steps: Step[] = (block.steps ?? []).map((x0) => {
     const x = again === x0.key && x0.state === "done" ? { ...x0, state: "current" as const } : x0;
     const head: Step = { name: say(x.name), done: say(x.done), state: x.state, ...(x.hint ? { hint: say(x.hint) } : {}) };
@@ -182,9 +182,9 @@ export function AgencySteps({ s, me, block, onPlan }: { s: Shipment; me: Me; blo
           {x.meta.status && <span className="block font-medium text-fg">{say(x.meta.status)}</span>}
           {metaOf({ ...x.meta, status: undefined })}
           {x.warn && <span className="block font-medium text-warn">{say(x.warn)}</span>}
-          {x.state === "done" && x.form && <button onClick={() => onPlan(true)} className="mt-1 text-[12.5px] font-medium text-accent-text hover:underline">{say(AG_SCREEN_UI.changeThePlan)}</button>}
+          {x.state === "done" && x.form && <button onClick={() => onPlan(true)} className={cx(tap, "mt-1 text-[12.5px] font-medium text-accent-text hover:underline")}>{say(AG_SCREEN_UI.changeThePlan)}</button>}
         </>,
-        ...(x.state === "later" && x.form ? { hint: <>{x.hint && say(x.hint)} <button onClick={() => onPlan(true)} className="font-medium text-accent-text hover:underline">{say(AG_SCREEN_UI.planNow)}</button></> } : {}),
+        ...(x.state === "later" && x.form ? { hint: <>{x.hint && say(x.hint)} <button onClick={() => onPlan(true)} className={cx(tap, "font-medium text-accent-text hover:underline")}>{say(AG_SCREEN_UI.planNow)}</button></> } : {}),
         body: x.state === "current" && <PlanForm s={s} me={me} onDone={() => onPlan(false)} onCancel={side?.plan ? () => onPlan(false) : undefined} /> };
       case "inspection": return { ...head,
         meta: x.meta && <>{metaOf(x.meta)}<TestList tests={work.inspection} />{x.form && reopen(x.key, AG_SCREEN_UI.recordAgain)}</>,
@@ -476,7 +476,7 @@ function Opens({ label, children }: { label: React.ReactNode; children: React.Re
   const [open, setOpen] = useState(false);
   return (
     <div>
-      <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="inline-flex items-center gap-1 text-[12.5px] font-medium text-accent-text hover:underline">
+      <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className={cx(tap, "inline-flex items-center gap-1 text-[12.5px] font-medium text-accent-text hover:underline")}>
         {label}<ChevronDown className={cx("size-3.5 transition", open && "rotate-180")} />
       </button>
       {open && <div className="mb-2 mt-1.5">{children}</div>}
@@ -531,7 +531,7 @@ export function AgencyConformity({ s, me }: { s: Shipment; me: Me }) {
                   <div className={head}>{say(AG_SCREEN_UI.tariffLines)}</div>
                   <p className="ltr text-start font-mono text-muted">{lines.map((l) => l.hs).join(" · ")}</p>
                   <div className={head}>{say(AG_SCREEN_UI.sources)}</div>
-                  <ul className="space-y-0.5">{group.sources.map((x) => <li key={x.url}><a href={x.url} target="_blank" rel="noreferrer noopener" className="ltr text-accent-text hover:underline">{x.name}</a></li>)}</ul>
+                  <ul className="space-y-0.5">{group.sources.map((x) => <li key={x.url}><a href={x.url} target="_blank" rel="noreferrer noopener" className={cx(tap, "ltr text-accent-text hover:underline")}>{x.name}</a></li>)}</ul>
                 </div>
               </Opens>
             </div>

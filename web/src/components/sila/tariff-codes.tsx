@@ -7,7 +7,7 @@ import { agencyNames, barredBy, conformityOf, dotted, headingsIn, lineName, line
 import { HS_CHAPTERS, HS_SECTIONS } from "@/lib/sila/hs-chapters";
 import type { Bi } from "@/lib/i18n";
 import { useT } from "../i18n-provider";
-import { cx, field, label } from "../ui";
+import { cx, field, label, tap } from "../ui";
 import { useSay } from "./bits";
 import { rateDutyWords, removeCodeWords } from "@/lib/sila/watch-words";
 import { TARIFF_CODES_UI } from "@/lib/sila/broker-ui";
@@ -82,7 +82,7 @@ export function GoodsPicker({ id = "goods-search", codes, onChange, label: lab }
         <input id={id} value={q} onChange={(e) => setQ(e.target.value)} disabled={!ready} autoComplete="off" className={cx(field, "ps-9")}
           placeholder={ready ? say(TARIFF_CODES_UI.byNameOrCodeE) : say(TARIFF_CODES_UI.loadingKuwaitSTariff)} />
       </div>
-      {!ready && tariffFailed() && <p role="alert" className="mt-1 text-[12.5px] text-bad">{say(TARIFF_CODES_UI.notLoaded)} <button type="button" onClick={() => void loadTariff()} className="font-medium text-accent-text underline-offset-2 hover:underline">{say(TARIFF_CODES_UI.tryAgain)}</button></p>}
+      {!ready && tariffFailed() && <p role="alert" className="mt-1 text-[12.5px] text-bad">{say(TARIFF_CODES_UI.notLoaded)} <button type="button" onClick={() => void loadTariff()} className={cx(tap, "font-medium text-accent-text underline-offset-2 hover:underline")}>{say(TARIFF_CODES_UI.tryAgain)}</button></p>}
       {found.length > 0 && (
         <ul className="mt-1 max-h-80 divide-y divide-line overflow-y-auto rounded-xl border border-line bg-white text-[13px]" aria-label={say(TARIFF_CODES_UI.linesInKuwaitSTariff)}>
           {found.map((x, i) => (
@@ -100,7 +100,7 @@ export function GoodsPicker({ id = "goods-search", codes, onChange, label: lab }
       {found.length === 10 && <p className="mt-1 text-[12px] text-faint">{say(TARIFF_CODES_UI.theFirst10LinesMore)}</p>}
       {ready && q.trim().length > 1 && !found.length && <p className="mt-1 text-[12px] text-faint">{say(TARIFF_CODES_UI.noLineOfKuwaitS)}</p>}
       {ready && !q.trim() && !browsing && (
-        <button type="button" onClick={() => setOpened(true)} className="mt-2 text-[12.5px] font-medium text-accent-text hover:underline">{say(TARIFF_CODES_UI.orBrowseTheTariffBy)}</button>
+        <button type="button" onClick={() => setOpened(true)} className={cx(tap, "mt-2 text-[12.5px] font-medium text-accent-text hover:underline")}>{say(TARIFF_CODES_UI.orBrowseTheTariffBy)}</button>
       )}
       {ready && !q.trim() && browsing && (
         <TariffBrowser at={browse} onAt={setBrowse} className="mt-2" row={(x, name) => (
@@ -125,7 +125,7 @@ export function TariffCrumbs({ at, onAt, line }: { at: TariffAt; onAt: (at: Tari
   const { L } = useT();
   const say = useSay();
   const step = (here: boolean, label: React.ReactNode, to: TariffAt) => here ? <span className="font-medium text-fg">{label}</span>
-    : <button type="button" onClick={() => onAt(to)} className="text-accent-text hover:underline">{label}</button>;
+    : <button type="button" onClick={() => onAt(to)} className={cx(tap, "text-accent-text hover:underline")}>{label}</button>;
   const sep = <ChevronRight className="size-3.5 text-faint rtl:-scale-x-100" />;
   return (
     <nav aria-label={say(TARIFF_CODES_UI.whereYouAreInThe)} className="flex flex-wrap items-center gap-1 px-3 py-2 text-[12.5px]">

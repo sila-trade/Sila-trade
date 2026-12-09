@@ -36,11 +36,15 @@ const str = (x: unknown) => (x === undefined || x === null ? "" : String(typeof 
 const uniq = (xs: string[]) => [...new Set(xs.map((x) => x.trim()).filter(Boolean))];
 const parser = (arrays: string[]) => new XMLParser({ ignoreAttributes: false, attributeNamePrefix: "", parseTagValue: false, parseAttributeValue: false, trimValues: true, isArray: (name) => arrays.includes(name) });
 
+/** An element of a parsed list: the publisher's shape, never trusted, every field read through str() or arr(). */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- (the one untyped value: see above)
+type El = any;
+
 /**
  * Each `<tag>` element of a large list, parsed one at a time: the whole document is never held as objects at once, so a
  * 30 MB list parses in a few MB beyond its text.
  */
-function* each(xml: string, tag: string, arrays: string[]): Generator<Record<string, any>> {
+function* each(xml: string, tag: string, arrays: string[]): Generator<Record<string, El>> {
   const p = parser(arrays), open = new RegExp(`<${tag}[\\s>]`, "g"), close = `</${tag}>`;
   for (let m = open.exec(xml); m; m = open.exec(xml)) {
     const end = xml.indexOf(close, m.index);
@@ -61,15 +65,15 @@ export function parseUN(xml: string): Parsed {
     const full = [x.FIRST_NAME, x.SECOND_NAME, x.THIRD_NAME, x.FOURTH_NAME].map(str).filter(Boolean).join(" ");
     entries.push({
       ref: str(x.REFERENCE_NUMBER), kind: "person", listedOn: str(x.LISTED_ON) || undefined, programs: uniq([str(x.UN_LIST_TYPE)]),
-      names: uniq([full, ...arr(x.INDIVIDUAL_ALIAS).filter((a: any) => strong(a.QUALITY)).map((a: any) => str(a.ALIAS_NAME)), str(x.NAME_ORIGINAL_SCRIPT)]),
-      countries: uniq([...arr(x.NATIONALITY).flatMap((n: any) => arr(n.VALUE).map(str)), ...arr(x.INDIVIDUAL_ADDRESS).map((a: any) => str(a.COUNTRY))]),
+      names: uniq([full, ...arr(x.INDIVIDUAL_ALIAS).filter((a: El) => strong(a.QUALITY)).map((a: El) => str(a.ALIAS_NAME)), str(x.NAME_ORIGINAL_SCRIPT)]),
+      countries: uniq([...arr(x.NATIONALITY).flatMap((n: El) => arr(n.VALUE).map(str)), ...arr(x.INDIVIDUAL_ADDRESS).map((a: El) => str(a.COUNTRY))]),
     });
   }
   for (const x of each(xml, "ENTITY", ARR)) {
     entries.push({
       ref: str(x.REFERENCE_NUMBER), kind: "entity", listedOn: str(x.LISTED_ON) || undefined, programs: uniq([str(x.UN_LIST_TYPE)]),
-      names: uniq([str(x.FIRST_NAME), ...arr(x.ENTITY_ALIAS).filter((a: any) => strong(a.QUALITY)).map((a: any) => str(a.ALIAS_NAME)), str(x.NAME_ORIGINAL_SCRIPT)]),
-      countries: uniq(arr(x.ENTITY_ADDRESS).map((a: any) => str(a.COUNTRY))),
+      names: uniq([str(x.FIRST_NAME), ...arr(x.ENTITY_ALIAS).filter((a: El) => strong(a.QUALITY)).map((a: El) => str(a.ALIAS_NAME)), str(x.NAME_ORIGINAL_SCRIPT)]),
+      countries: uniq(arr(x.ENTITY_ADDRESS).map((a: El) => str(a.COUNTRY))),
     });
   }
   return { published: attr(xml, /dateGenerated="([^"]+)"/), entries: entries.filter((e) => e.ref && e.names.length) };
@@ -82,12 +86,12 @@ export function parseEU(xml: string): Parsed {
   for (const x of each(xml, "sanctionEntity", ["nameAlias", "citizenship", "address", "regulation"])) {
     const code = str(x.subjectType?.code);
     const kind = code === "person" ? "person" : "entity";
-    const names = uniq(arr(x.nameAlias).filter((a: any) => str(a.strong) !== "false").map((a: any) => str(a.wholeName)));
-    const regs = arr(x.regulation) as any[];
+    const names = uniq(arr(x.nameAlias).filter((a: El) => str(a.strong) !== "false").map((a: El) => str(a.wholeName)));
+    const regs = arr(x.regulation) as El[];
     const first = regs.map((r) => str(r.publicationDate)).filter(Boolean).sort()[0];
     entries.push({
       ref: str(x.euReferenceNumber) || `EU-${str(x.logicalId)}`, kind, names, listedOn: first || undefined, programs: uniq(regs.map((r) => str(r.programme))),
-      countries: uniq([...arr(x.citizenship).map((c: any) => str(c.countryIso2Code)), ...arr(x.address).map((a: any) => str(a.countryIso2Code))].filter((c) => c && c !== "00")),
+      countries: uniq([...arr(x.citizenship).map((c: El) => str(c.countryIso2Code)), ...arr(x.address).map((a: El) => str(a.countryIso2Code))].filter((c) => c && c !== "00")),
     });
   }
   return { published: attr(xml, /generationDate="([^"]+)"/), entries: entries.filter((e) => e.names.length) };
@@ -96,14 +100,14 @@ export function parseEU(xml: string): Parsed {
 /** The US Treasury's Specially Designated Nationals list (individuals, entities, vessels and aircraft; strong a.k.a.s). */
 export function parseOFAC(xml: string): Parsed {
   if (!/<sdnList[\s>]/.test(xml.slice(0, 4000))) throw new Error("not the SDN list");
-  const name = (x: any) => [str(x.firstName), str(x.lastName)].filter(Boolean).join(" ");
+  const name = (x: El) => [str(x.firstName), str(x.lastName)].filter(Boolean).join(" ");
   const KIND: Record<string, Listed["kind"]> = { Individual: "person", Entity: "entity", Vessel: "vessel", Aircraft: "aircraft" };
   const entries: Listed[] = [];
   for (const x of each(xml, "sdnEntry", ["aka", "program", "address", "nationality", "citizenship"])) {
     entries.push({
       ref: `SDN-${str(x.uid)}`, kind: KIND[str(x.sdnType)] ?? "entity", programs: uniq(arr(x.programList?.program).map(str)),
-      names: uniq([name(x), ...arr(x.akaList?.aka).filter((a: any) => str(a.category) !== "weak").map(name)]),
-      countries: uniq([...arr(x.addressList?.address).map((a: any) => str(a.country)), ...arr(x.nationalityList?.nationality).map((n: any) => str(n.country)), ...arr(x.citizenshipList?.citizenship).map((n: any) => str(n.country))]),
+      names: uniq([name(x), ...arr(x.akaList?.aka).filter((a: El) => str(a.category) !== "weak").map(name)]),
+      countries: uniq([...arr(x.addressList?.address).map((a: El) => str(a.country)), ...arr(x.nationalityList?.nationality).map((n: El) => str(n.country)), ...arr(x.citizenshipList?.citizenship).map((n: El) => str(n.country))]),
     });
   }
   // published as MM/DD/YYYY
@@ -123,15 +127,15 @@ export function parseUK(xml: string): Parsed {
     const kind = KIND[str(x.IndividualEntityShip)];
     if (!kind) continue;
     const names = arr(x.Names?.Name)
-      .filter((n: any) => str(n.NameType).toLowerCase() !== "alias" || !/low/i.test(str(n.AliasStrength)))
-      .map((n: any) => [n.Name1, n.Name2, n.Name3, n.Name4, n.Name5, n.Name6].map(str).filter(Boolean).join(" "));
+      .filter((n: El) => str(n.NameType).toLowerCase() !== "alias" || !/low/i.test(str(n.AliasStrength)))
+      .map((n: El) => [n.Name1, n.Name2, n.Name3, n.Name4, n.Name5, n.Name6].map(str).filter(Boolean).join(" "));
     const nationalities = arr(x.IndividualDetails?.Individual?.Nationalities?.Nationality).map(str);
     // "dd/mm/yyyy" as yyyy-mm-dd
     const d = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(str(x.DateDesignated));
     entries.push({
       ref: `UK-${str(x.UniqueID)}`, kind, listedOn: d ? `${d[3]}-${d[2]}-${d[1]}` : undefined, programs: uniq([str(x.RegimeName)]),
-      names: uniq([...names, ...arr(x.NonLatinNames?.NonLatinName).map((n: any) => str(n.NameNonLatinScript))]),
-      countries: uniq([...arr(x.Addresses?.Address).map((a: any) => str(a.AddressCountry)), ...nationalities]),
+      names: uniq([...names, ...arr(x.NonLatinNames?.NonLatinName).map((n: El) => str(n.NameNonLatinScript))]),
+      countries: uniq([...arr(x.Addresses?.Address).map((a: El) => str(a.AddressCountry)), ...nationalities]),
     });
   }
   const p = /<DateGenerated>(\d{2})\/(\d{2})\/(\d{4})<\/DateGenerated>/.exec(xml.slice(0, 4000));

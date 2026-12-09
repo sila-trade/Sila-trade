@@ -21,7 +21,19 @@ const PERSONAL = new Set(["notices", "briefs", "messages"]);
  */
 const SHARED = ["orgs", "people", "papers", "measures", "rules", "posts"];
 const everyone = (e: Change) => !e.tables || e.tables.some((t) => SHARED.includes(t)) || (e.tables.includes("docs") && !e.shipments.length);
-type Read = { st: State; cursor: string; snap: string };
+type Read = { st: State; cursor: string; snap: string; bytes?: Buffer };
+/** A read as the route sends it: the state, and its JSON as bytes, made from the desk's kept bytes and the person's own
+ * part (the desk's are made once per kept read, not once per person: turning a busy brokerage's megabytes into text and
+ * bytes for every request was most of a server's time under load, audit SEC-A021). */
+export type Sent = { st: State; cursor: string; snap: string; json: () => Buffer };
+/** the JSON of an object (its bytes) and the person's own lists, joined without making the object's again */
+export const joined = (shared: Buffer, own: object) => {
+  const o = JSON.stringify(own);
+  if (o === "{}") return shared;
+  if (shared.length === 2) return Buffer.from(o);
+  return Buffer.concat([shared.subarray(0, shared.length - 1), Buffer.from(`,${o.slice(1)}`)]);
+};
+const withoutOwn = (st: State) => { const { notices: _n, messages: _m, briefs: _b, ...rest } = st; return rest; };
 type Seat = Extract<Viewer, { kind: "seat" }>;
 
 export class KeptReads {
@@ -76,14 +88,14 @@ export class KeptReads {
   }
 
   /** The viewer's state (a change's files alone, and a link's, are read each time). */
-  async read(pool: Pool, v: Viewer, reach: Reach): Promise<Read> {
-    if (v.kind !== "seat" || reach.only) return projectionSince(pool, v, reach);
+  async read(pool: Pool, v: Viewer, reach: Reach): Promise<Sent> {
+    if (v.kind !== "seat" || reach.only) { const r = await projectionSince(pool, v, reach); return { ...r, json: () => Buffer.from(JSON.stringify(r.st)) }; }
     const key = `${v.ws}|${v.org}|${v.post ?? ""}|${(reach.files ?? []).join(",")}|${reach.history ? 1 : 0}|${deskPosts(v, reach)?.join(",") ?? ""}`;
     const n = this.heardBy(v), k = this.kept.get(key);
     const fresh = k && k.heard === n && Date.now() - k.at <= KEEP_MS ? await k.read.then((r) => this.since(pool, v, r).then((x) => (x ? null : r)), () => null) : null;
     const read = fresh ? Promise.resolve(fresh) : this.take(key, n, projectionSince(pool, v, reach));
-    const [{ st, cursor, snap }, own] = await Promise.all([read, personal(pool, v)]);
-    return { st: { ...st, ...own }, cursor, snap };
+    const [r, own] = await Promise.all([read, personal(pool, v)]);
+    return { st: { ...r.st, ...own }, cursor: r.cursor, snap: r.snap, json: () => joined(r.bytes ??= Buffer.from(JSON.stringify(withoutOwn(r.st))), own) };
   }
 
   private take(key: string, heard: number, read: Promise<Read>) {

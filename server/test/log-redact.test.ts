@@ -33,6 +33,6 @@ describe("the server's log", () => {
     const src = fs.readFileSync(path.resolve(import.meta.dirname, "../src/mail/outbox.ts"), "utf8");
     const transport = src.split("\n").filter((l) => /log\.(info|warn|debug)\(/.test(l) && /log transport/.test(l));
     expect(transport.length).toBe(2);
-    for (const l of transport) expect(l).toMatch(/\{ outbox: (r|lead)\.id\b/), expect(l).not.toMatch(/\bto:|subject:|\.to\b/);
+    for (const l of transport) { expect(l).toMatch(/\{ outbox: (r|lead)\.id\b/); expect(l).not.toMatch(/\bto:|subject:|\.to\b/); }
   });
 });

@@ -9,7 +9,7 @@ import { withLang } from "@/lib/live/session";
 import { AuthPage, PasswordField, Problem, problemText, useTx, useSay } from "@/components/live/auth";
 import { LIVE_UI } from "@/lib/sila/live-ui";
 import { useT } from "@/components/i18n-provider";
-import { btn, cx, label } from "@/components/ui";
+import { btn, cx, label, tap } from "@/components/ui";
 import { existingAccountWords, joinOrgWords, setPasswordForWords } from "@/lib/sila/org-words";
 import { A_ACCEPT_UI } from "@/lib/sila/account-ui";
 import { UI } from "@/lib/sila/ui-words";
@@ -62,7 +62,7 @@ function Inner() {
         </form>
       )}
       {!invite && !problem && <p className="inline-flex items-center gap-2 text-[13px] text-muted"><Loader2 className="size-4 animate-spin" />{say(A_ACCEPT_UI.oneMoment)}</p>}
-      {problem && <p className="mt-4 text-[13px]"><Link href="/login/" className="font-medium text-accent-text">{say(UI.signIn)}</Link></p>}
+      {problem && <p className="mt-4 text-[13px]"><Link href="/login/" className={cx(tap, "font-medium text-accent-text")}>{say(UI.signIn)}</Link></p>}
     </AuthPage>
   );
 }

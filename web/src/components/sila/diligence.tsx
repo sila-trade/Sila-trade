@@ -8,7 +8,7 @@ import { DD_NAME, findingOf, LEVEL_ASKS, LEVEL_NAME, RISK_NAME, riskOf, riskTone
 import type { DdCheck, DdKey, Org } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { UI } from "@/lib/sila/ui-words";
-import { Badge, btn, cx } from "../ui";
+import { Badge, btn, cx, tap } from "../ui";
 import { useSay } from "./bits";
 import { TermHelp } from "./explain";
 import { quietChecksWords } from "@/lib/sila/count-words";
@@ -30,7 +30,7 @@ function Items({ c }: { c: DdCheck }) {
     <ul className="mt-1.5 space-y-1">
       {c.items.map((i) => (
         <li key={i.label + (i.url ?? "")} className="text-[12px]">
-          {i.url ? <a href={i.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-medium text-accent-text hover:underline">{i.label}<ExternalLink className="size-3" /></a> : <span className="font-medium">{i.label}</span>}
+          {i.url ? <a href={i.url} target="_blank" rel="noopener noreferrer" className={cx(tap, "inline-flex items-center gap-1 font-medium text-accent-text hover:underline")}>{i.label}<ExternalLink className="size-3" /></a> : <span className="font-medium">{i.label}</span>}
           {i.detail && <span className="block text-muted">{i.detail}</span>}
         </li>
       ))}

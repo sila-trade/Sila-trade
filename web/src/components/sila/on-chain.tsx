@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { ExternalLink } from "lucide-react";
 import { useT } from "../i18n-provider";
-import { Card, CardHeader, More } from "../ui";
+import { Card, CardHeader, cx, More, tap } from "../ui";
 import { useSay } from "./bits";
 import { TermHelp } from "./explain";
 import { fmtDate, short } from "@/lib/format";
@@ -74,7 +74,7 @@ export function OnChain({ s, st }: { s: Shipment; st: State }) {
       <li key={i} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 px-5 py-2.5 text-[12.5px]">
         <span className="min-w-0 flex-1 basis-64"><span className="text-fg">{title}</span><span className="text-muted"> · {by} · {fmtDate(a.at, lang)}</span></span>
         {a.state === "done" && a.tx
-          ? href ? <a href={href} target="_blank" rel="noreferrer noopener" className="ltr inline-flex shrink-0 items-center gap-1 font-mono text-[11.5px] text-accent-text hover:underline">{short(a.tx)}<ExternalLink className="size-3" /></a>
+          ? href ? <a href={href} target="_blank" rel="noreferrer noopener" className={cx(tap, "ltr inline-flex shrink-0 items-center gap-1 font-mono text-[11.5px] text-accent-text hover:underline")}>{short(a.tx)}<ExternalLink className="size-3" /></a>
             : <span className="ltr shrink-0 font-mono text-[11.5px] text-muted">{short(a.tx)}</span>
           : <span className="shrink-0 text-muted">{say(T_ON_CHAIN_UI.waiting)}</span>}
       </li>

@@ -16,7 +16,7 @@ import { sandboxOn } from "../auth/sandbox";
 import { agencyDesksSet, agencyPreview } from "@core/env";
 import { awaitsVerification, joinLinkOpen, mustRegister } from "@core/policy";
 import { joinToken } from "../auth/join";
-import { briefsSeen, capsOf, deskPosts, lookupFiles, olderFiles, postCounts, projection, projectionSince, seesBlob, type Viewer } from "../core/projection";
+import { briefsSeen, capsOf, deskPosts, lookupFiles, olderFiles, postCounts, projection, seesBlob, type Viewer } from "../core/projection";
 import type { Brief, Doc, Org, Person, Shipment, State } from "@core/types";
 import { latinDigits, typedDigits } from "@core/paper-number";
 import { blobStream, keepBytes, readBlob, storeBlob } from "../core/blobs";
@@ -27,7 +27,7 @@ import { admissible } from "../lib/scan";
 import { forPdf, imagePages } from "../lib/image";
 import type { Bus } from "../http/bus";
 import { CHANGED_MAX, changeOf, refreshFor } from "../http/refresh";
-import { KeptReads } from "../http/kept";
+import { KeptReads, type Sent } from "../http/kept";
 import { awake } from "../ops/idle";
 import { removeCompanies } from "../ops/remove-companies";
 import { restorePartners } from "../ops/restore-partners";
@@ -55,7 +55,7 @@ const streams = new Map<string, (() => void)[]>();
 /** downloads under way */
 let downloads = 0;
 /** state reads under way, by viewer and what they ask */
-const reading = new Map<string, ReturnType<typeof projectionSince>>();
+const reading = new Map<string, Promise<Sent>>();
 export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus: Bus, interop = false) {
   // whole reads kept for a company's desk until it hears of a change (http/kept.ts)
   const kept = new KeptReads(bus);
@@ -259,10 +259,10 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
     const key = `${uploader(w)}|${files.join(",")}|${history ? 1 : 0}|${only?.join(",") ?? "*"}|${since ?? ""}|${posts?.join(",") ?? ""}`;
     let run = reading.get(key);
     if (!run) { run = kept.read(pool, w.viewer, { files, history, only, since, posts }).finally(() => reading.delete(key)); reading.set(key, run); }
-    const { st, cursor } = await run;
+    const { cursor, json } = await run;
     reply.header("cache-control", "no-store");
-    return {
-      state: st, viewer: w.viewer, cursor, ...(only ? { only, ...(since ? { caps: capsOf(w.viewer) } : {}) } : { older: history ? 0 : await olderFiles(pool, w.viewer, { posts }) }), sandbox: sandboxOn(config) || undefined, ...(config.EBL === "off" ? { ebl: false } : {}), ...(config.HELP === "off" ? { help: false } : {}),
+    const rest = {
+      viewer: w.viewer, cursor, ...(only ? { only, ...(since ? { caps: capsOf(w.viewer) } : {}) } : { older: history ? 0 : await olderFiles(pool, w.viewer, { posts }) }), sandbox: sandboxOn(config) || undefined, ...(config.EBL === "off" ? { ebl: false } : {}), ...(config.HELP === "off" ? { help: false } : {}),
       // (the agencies' desks in preview, view only: the screens show their seats and desks, env.ts agencyPreview)
       ...(agencyPreview() ? { agencyPreview: true } : {}),
       // (each agency desk's own setting, as the server holds it: audit R8)
@@ -277,6 +277,9 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
       claimSent: w.kind === "link" ? (await claimSent(pool, w.requestId)) ?? undefined : undefined,
       me: w.kind === "seat" ? { org: w.org.id, person: w.person.id } : { org: w.caller.actor.org, person: w.caller.actor.person },
     };
+    // (the state's text as kept for the desk, the rest beside it: http/kept.ts, Sent)
+    reply.type("application/json; charset=utf-8");
+    return Buffer.concat([Buffer.from('{"state":'), json(), Buffer.from(`,${JSON.stringify(rest).slice(1)}`)]);
   });
 
   // a number looked up on a customs or agency desk: the files carrying it that the desk may read, at any post (core

@@ -15,7 +15,7 @@ import { bankEmailDomain, banksHere, kwBank, TEST_BANK } from "@/lib/sila/banks"
 import type { Shipment } from "@/lib/sila/types";
 import {   currentDocs, released } from "@/lib/sila/view";
 import { useT } from "../i18n-provider";
-import { btn, Card, CardHeader, cx, field, label, Modal, Select, useConfirm } from "../ui";
+import { btn, Card, CardHeader, cx, field, label, Modal, Select, tap, useConfirm } from "../ui";
 import { useSay } from "./bits";
 import { anotherBankWords, bankReleaseWords,   nameBankWords, recordGuaranteeWords, returnGuaranteeWords } from "@/lib/sila/bank-words";
 import { clock } from "@/lib/sila/env";
@@ -71,8 +71,8 @@ export function BankSpaceCard({ s, me, card }: { s: Shipment; me: Me; card?: unk
                   {say(row.what)}
                 </div>
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-                  {sendMore && <button onClick={() => setSharing(bank)} className="font-medium text-accent-text">{say(BANK_SPACE_UI.sendMore)}</button>}
-                  {last && <Link href={`/request/?t=${last.token}`} className="inline-flex items-center gap-1 font-medium text-accent-text">{say(BANK_SPACE_UI.seeWhatTheBankSees)}<ArrowUpRight className="size-3.5 rtl:-scale-x-100" /></Link>}
+                  {sendMore && <button onClick={() => setSharing(bank)} className={cx(tap, "font-medium text-accent-text")}>{say(BANK_SPACE_UI.sendMore)}</button>}
+                  {last && <Link href={`/request/?t=${last.token}`} className={cx(tap, "inline-flex items-center gap-1 font-medium text-accent-text")}>{say(BANK_SPACE_UI.seeWhatTheBankSees)}<ArrowUpRight className="size-3.5 rtl:-scale-x-100" /></Link>}
                   {another && <button onClick={() => setAsking(true)} className="font-medium text-accent-text">{say(anotherBankWords(st, s).title)}</button>}
                   {close && <button onClick={() => ask({ title: say(BANK_SPACE_UI.closeTheSpace), body: say(BANK_SPACE_UI.closeTheSpaceEffect), confirm: say(BANK_SPACE_UI.closeTheSpace), danger: true, run: () => closeBankSpace(me.actor, s.id, bank) })} className="font-medium text-bad underline underline-offset-2">{say(BANK_SPACE_UI.closeTheSpace)}</button>}
                 </div>

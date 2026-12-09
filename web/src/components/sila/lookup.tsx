@@ -6,7 +6,7 @@ import { useT } from "../i18n-provider";
 import { useSay } from "./bits";
 import { DocModal } from "./paper";
 import { OlderFiles } from "./table";
-import { btn, Card, CardHeader, cx, PageHeader } from "../ui";
+import { btn, Card, CardHeader, cx, PageHeader, tap } from "../ui";
 import { useMe } from "@/lib/sila/me";
 import { LIVE } from "@/lib/mode";
 import { lookUp } from "@/lib/live/state";
@@ -66,7 +66,7 @@ export function Lookup({ files: visible, Row, examples }: { files: Shipment[]; R
         {!LIVE && (
           <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px] text-muted">
             <span>{say(LOOKUP_UI.try)}:</span>
-            {examples.map((x) => <button key={x} onClick={() => { setQ(x); setRan(x); }} className="ltr font-mono text-[12px] text-accent-text hover:underline">{x}</button>)}
+            {examples.map((x) => <button key={x} onClick={() => { setQ(x); setRan(x); }} className={cx(tap, "ltr font-mono text-[12px] text-accent-text hover:underline")}>{x}</button>)}
           </div>
         )}
       </Card>

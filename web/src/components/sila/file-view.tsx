@@ -30,7 +30,7 @@ import { throughBanks, MODES, type BlKind, type Doc, type DocType, type Mode, ty
 import { LedgerTimeline } from "../ledger";
 import { OnChain } from "./on-chain";
 import { useT } from "../i18n-provider";
-import { Badge, btn, Card, CardHeader, cx, field, label, Modal, Select, Switch, TabBar } from "../ui";
+import { Badge, btn, Card, CardHeader, cx, field, label, Modal, Select, Switch, TabBar, tap } from "../ui";
 import { EmailLine } from "./change-email";
 import { PartyModal } from "./party";
 import { DocIcon, Journey, OrgLine, Parties, RouteLine, StageBadge,  useNow, useSay, useTx } from "./bits";
@@ -391,7 +391,7 @@ function Facts({ s, me, card }: { s: Shipment; me: Me; card?: FactsCard }) {
     [say(DOC.DECL.name), f.declaration && <>{declarationOf(s).tempNo && <>{mono(declarationOf(s).tempNo)} · </>}{f.declaration.line && say(f.declaration.line)}</>],
     [say(FILE_UI.truckPlate), sent("CMR") && mono(s.refs.plate)],
     [<>{say(DOC.DO.name)}<TermHelp term="deliveryOrder" className="ms-1" /></>, sent("DO") && mono(s.refs.do)],
-    [<>{say(FILE_UI.duty)}{f.data.estimate && <TermHelp term="dutyEstimate" className="ms-1" />}</>, f.duty && <a href="#customs" className="text-accent-text hover:underline">{say(f.duty)}</a>],
+    [<>{say(FILE_UI.duty)}{f.data.estimate && <TermHelp term="dutyEstimate" className="ms-1" />}</>, f.duty && <a href="#customs" className={cx(tap, "text-accent-text hover:underline")}>{say(f.duty)}</a>],
   ] as [React.ReactNode, React.ReactNode][]).filter(([, v]) => v);
   return (
     <div className="space-y-6">
@@ -441,15 +441,15 @@ function Facts({ s, me, card }: { s: Shipment; me: Me; card?: FactsCard }) {
         {/* (the file's broker gives the goods their codes, nothing else of the file) */}
         {!canAmend && canReclassify(me.st, s, me.actor) && (
           <div className="flex flex-wrap gap-x-4 gap-y-1 border-t border-line px-5 py-3 text-[12.5px]">
-            <button onClick={() => setFix("details")} className="inline-flex items-center gap-1.5 font-medium text-fg hover:text-accent-text"><PencilLine className="size-3.5" />{say(FILE_UI.changeTheCodes)}</button>
+            <button onClick={() => setFix("details")} className={cx(tap, "inline-flex items-center gap-1.5 font-medium text-fg hover:text-accent-text")}><PencilLine className="size-3.5" />{say(FILE_UI.changeTheCodes)}</button>
           </div>
         )}
         {/* (after the declaration, closing alone: the goods weren't cleared; policy.ts closesUncleared) */}
         {(canAmend || canClose(me.st, s, me.actor)) && (
           <div className="flex flex-wrap gap-x-4 gap-y-1 border-t border-line px-5 py-3 text-[12.5px]">
-            {canAmend && <button onClick={() => setFix("details")} className="inline-flex items-center gap-1.5 font-medium text-fg hover:text-accent-text"><PencilLine className="size-3.5" />{say(FILE_UI.correctTheDetails)}</button>}
+            {canAmend && <button onClick={() => setFix("details")} className={cx(tap, "inline-flex items-center gap-1.5 font-medium text-fg hover:text-accent-text")}><PencilLine className="size-3.5" />{say(FILE_UI.correctTheDetails)}</button>}
             {/* (asked of the credit's bank, the cancellation is its to record: the file closes then) */}
-            {!(creditCancelOf(s) && !cancelOutcome(s)) && canClose(me.st, s, me.actor) && <button onClick={() => setFix("close")} className="inline-flex items-center gap-1.5 font-medium text-muted hover:text-bad"><XCircle className="size-3.5" />{say(FILE_UI.closeThisFile)}</button>}
+            {!(creditCancelOf(s) && !cancelOutcome(s)) && canClose(me.st, s, me.actor) && <button onClick={() => setFix("close")} className={cx(tap, "inline-flex items-center gap-1.5 font-medium text-muted hover:text-bad")}><XCircle className="size-3.5" />{say(FILE_UI.closeThisFile)}</button>}
           </div>
         )}
       </Card>
@@ -627,7 +627,7 @@ function LineCode({ desc, code, onChange }: { desc: string; code: string; onChan
     <div className="rounded-xl border border-line bg-white px-4 py-2.5 text-[13px]">
       <div className="flex items-start gap-3">
         <span className="min-w-0 flex-1"><span className="font-medium">{desc}</span> <span className="ltr font-mono text-[12.5px] text-muted">{dotted(code)}</span></span>
-        <button type="button" onClick={() => setOpen(!open)} className="text-[12.5px] font-medium text-accent-text hover:underline">{open ? say(FILE_UI.done) : say(FILE_UI.change)}</button>
+        <button type="button" onClick={() => setOpen(!open)} className={cx(tap, "text-[12.5px] font-medium text-accent-text hover:underline")}>{open ? say(FILE_UI.done) : say(FILE_UI.change)}</button>
       </div>
       {open && <div className="mt-2"><GoodsPicker codes={[code]} onChange={(codes) => { const next = codes.find((x) => x !== code); if (next) { onChange(next); setOpen(false); } }} label={say(FILE_UI.itsLineInKuwaitS)} /></div>}
     </div>

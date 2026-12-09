@@ -136,9 +136,13 @@ async function disputed(pool: Pool, tdSum: string, chainSums: string[]): Promise
   return null;
 }
 
+/** a DCSA transport document the schema has checked (schema.ts), read here by optional chains */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- (checked against DCSA's own schema before any read)
+type DcsaDoc = Record<string, any>;
+
 /** What Sila keeps of a DCSA transport document on the eBL: its reference, form, parties as named, ship and cargo. */
 export function tdFields(ctx: DcsaCtx, doc: TD) {
-  const td = doc as Record<string, any>;
+  const td = doc as DcsaDoc;
   const items = (td.consignmentItems ?? []) as { cargoItems?: { cargoGrossWeight?: { value: number; unit: string }; outerPackaging?: { numberOfPackages?: number } }[] }[];
   const cargo = items.flatMap((c) => c.cargoItems ?? []);
   const vv = td.transports?.vesselVoyages?.[0];
@@ -289,7 +293,7 @@ export async function finishTransfer(pool: Pool, ctx: DcsaCtx, partner: Partner,
   }))).slice(-200);
   const visual = env.manifest.eBLVisualisationByCarrier;
   const blob = visual ? (await pool.query<{ mime: string; size: number }>("select mime, size from blobs where sha256 = $1", [visual.documentChecksum])).rows[0] : undefined;
-  const td = env.transportDocument as Record<string, any>;
+  const td = env.transportDocument as DcsaDoc;
   const out = await execute(pool, SYSTEM, "receiveEbl", [{
     ...tdFields(ctx, env.transportDocument), holder, platform: entries[0].eblPlatform, td: row.td_checksum,
     // a carrier on Sila only when its own key signed the issuance; otherwise one known by the name the document gives

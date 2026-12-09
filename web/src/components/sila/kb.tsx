@@ -4,7 +4,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { ChevronRight, ExternalLink, Search } from "lucide-react";
 import { useT } from "@/components/i18n-provider";
 import { useSay } from "@/components/sila/bits";
-import { Card, CardHeader, PageHeader, Tabs } from "@/components/ui";
+import { Card, CardHeader, cx, PageHeader, Tabs, tap } from "@/components/ui";
 import { findCirculars, lineReference, loadCirculars, type Circular, type Circulars } from "@/lib/sila/kb";
 import { circularRow, lineCard } from "@/lib/sila/library-page";
 import { cite, INSTRUMENT } from "@/lib/sila/law";
@@ -83,7 +83,7 @@ function Goods() {
             className="w-full rounded-xl border border-line bg-surface-solid/80 py-3 pe-3 ps-10 text-[14px] outline-none focus:border-accent" />
         </form>
         {!ready && (tariffFailed()
-          ? <p role="alert" className="mt-3 text-[12.5px] text-bad">{say(L_KB_UI.notLoaded)} <button type="button" onClick={() => void loadTariff()} className="font-medium text-accent-text underline-offset-2 hover:underline">{say(L_KB_UI.tryAgain)}</button></p>
+          ? <p role="alert" className="mt-3 text-[12.5px] text-bad">{say(L_KB_UI.notLoaded)} <button type="button" onClick={() => void loadTariff()} className={cx(tap, "font-medium text-accent-text underline-offset-2 hover:underline")}>{say(L_KB_UI.tryAgain)}</button></p>
           : <p className="mt-3 text-[12.5px] text-muted">{say(L_KB_UI.loadingKuwaitSTariff)}</p>)}
         {ready && q.trim() && !found.length && <p className="mt-3 text-[12.5px] text-muted">{say(L_KB_UI.noLineOfTheTariff)}</p>}
         {found.length > 0 && (
@@ -261,7 +261,7 @@ function CircularRows({ rows, subjects, resetOn, title, back }: { rows: Circular
                 <div className="mt-0.5 text-fg" dir={lang === "ar" ? "rtl" : "ltr"}>{L(c.title)}</div>
                 {lang === "en" && <div className="mt-0.5 text-faint" dir="rtl">{c.title.ar}</div>}
                 <div className="mt-1 flex flex-wrap gap-x-4">
-                  <a href={c.data.url} target="_blank" rel="noreferrer noopener" className="inline-flex items-center gap-1 text-[12px] text-accent-text hover:underline">{say(L_KB_UI.customsPdf)} <ExternalLink className="size-3" /></a>
+                  <a href={c.data.url} target="_blank" rel="noreferrer noopener" className={cx(tap, "inline-flex items-center gap-1 text-[12px] text-accent-text hover:underline")}>{say(L_KB_UI.customsPdf)} <ExternalLink className="size-3" /></a>
                   {c.data.law && INSTRUMENT[c.data.law] && <span className="text-[12px] text-muted">{say(L_KB_UI.silaAppliesIt)}: <Cites cs={cite(c.data.law)} /></span>}
                 </div>
               </li>

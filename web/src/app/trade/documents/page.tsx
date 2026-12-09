@@ -5,7 +5,7 @@ import { Eye } from "lucide-react";
 import { useT } from "@/components/i18n-provider";
 import { OrgLine, useSay } from "@/components/sila/bits";
 import { DocModal } from "@/components/sila/paper";
-import { btn, Card, cx, Empty, field, PageHeader, Select, Tabs, Td, Th } from "@/components/ui";
+import { btn, Card, cx, Empty, field, PageHeader, Select, Tabs, tap, Td, Th } from "@/components/ui";
 import { fmtDate } from "@/lib/format";
 import { useMe, type Me } from "@/lib/sila/me";
 import { usePages } from "@/components/sila/pages";
@@ -61,7 +61,7 @@ function Sent({ me }: { me: Me }) {
                 <div className="min-w-0 flex-1 text-[12.5px]">
                   <div className="text-[13px] font-medium">{L(name)}{d.version > 1 && <span className="text-faint"> · {L(versionWords(d.version))}</span>}</div>
                   {d.number && <div className="ltr text-start font-mono text-[12px] text-faint">{d.number}</div>}
-                  <div className="mt-1 text-muted"><Link href={`/trade/shipment/?id=${s.id}`} className="ltr font-mono text-[12px] text-accent-text hover:underline">{s.id}</Link> · {L(s.goods)}</div>
+                  <div className="mt-1 text-muted"><Link href={`/trade/shipment/?id=${s.id}`} className={cx(tap, "ltr font-mono text-[12px] text-accent-text hover:underline")}>{s.id}</Link> · {L(s.goods)}</div>
                   <OrgLine org={o} className="mt-1 text-[12.5px]" />
                   <div className="mt-0.5 text-muted">{fmtDate(d.at, lang, true)}</div>
                 </div>
@@ -76,7 +76,7 @@ function Sent({ me }: { me: Me }) {
                 {shown.map(({ s, d, name, o }) => (
                   <tr key={d.id} data-row className="hover:bg-surface-2">
                     <Td><div className="font-medium">{L(name)}{d.version > 1 && <span className="text-faint"> · {L(versionWords(d.version))}</span>}</div><div className="ltr text-start font-mono text-[12px] text-faint">{d.number}</div></Td>
-                    <Td><Link href={`/trade/shipment/?id=${s.id}`} className="ltr font-mono text-[12px] text-accent-text hover:underline">{s.id}</Link><div className="max-w-[200px] truncate text-[12px] text-muted">{L(s.goods)}</div></Td>
+                    <Td><Link href={`/trade/shipment/?id=${s.id}`} className={cx(tap, "ltr font-mono text-[12px] text-accent-text hover:underline")}>{s.id}</Link><div className="max-w-[200px] truncate text-[12px] text-muted">{L(s.goods)}</div></Td>
                     <Td><OrgLine org={o} className="text-[13px]" /></Td>
                     <Td className="whitespace-nowrap text-[12.5px] text-muted">{fmtDate(d.at, lang, true)}</Td>
                     <Td><button onClick={() => setView(d.id)} className="rounded-lg p-1.5 text-muted hover:bg-surface-2 hover:text-fg" aria-label={say(UI.view)}><Eye className="size-4" /></button></Td>

@@ -8,7 +8,7 @@ import { GoAhead } from "@/components/sila/go-ahead";
 import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { ArrowLeft, Check, CircleCheck, CircleX, Copy, FileCheck2, FileDown, FileUp, PenLine, ShieldAlert, TriangleAlert } from "lucide-react";
-import { btn, Card, CardHeader, cx, Empty, field, More } from "@/components/ui";
+import { btn, Card, CardHeader, cx, Empty, field, More, tap } from "@/components/ui";
 import { HasOwnBack } from "@/components/shell";
 import { OrgLine, RouteLine, useSay, useTx } from "@/components/sila/bits";
 import { UI } from "@/lib/sila/ui-words";
@@ -263,7 +263,7 @@ function Inner() {
                 {attachOnItsOwn(st, s).map(({ doc: x, save }) => (
                   <li key={x.id} className="flex items-center justify-between gap-3 px-5 py-2.5">
                     <div className="min-w-0"><div className="font-medium">{L(docNamed(s, x))}</div><div className="text-muted"><span className="ltr font-mono">{x.number}</span>{x.date && <> · {fmtDate(x.date, lang)}</>}</div></div>
-                    {!save ? <Link href={pkg} className="shrink-0 text-[12px] text-accent-text">{say(pw.inPackage)}</Link>
+                    {!save ? <Link href={pkg} className={cx(tap, "shrink-0 text-[12px] text-accent-text")}>{say(pw.inPackage)}</Link>
                       : LIVE && save.sha256 && <SaveFile sha256={save.sha256} name={savedName(s, x)} label={say(pw.save(x))} />}
                   </li>
                 ))}

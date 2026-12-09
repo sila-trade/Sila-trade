@@ -15,7 +15,7 @@ import { sendAdvice, sendSetOriginals, receiveOriginals, answerAmendment, answer
 import { SHORTS, type BankAct, type BankActKind, type BankSet, type CollectionInstruction, type Disposal, type Shipment, type Short, type UnpaidInstruction } from "@/lib/sila/types";
 import { SignDrawer } from "../sign-drawer";
 import { useT } from "../i18n-provider";
-import { Badge, btn, Card, CardHeader, cx, field, label, Modal, Select } from "../ui";
+import { Badge, btn, Card, CardHeader, cx, field, label, Modal, Select, tap } from "../ui";
 import { bankSetHref, planBi } from "@/lib/sila/plan";
 import { goodsAtBankCard, leftUnderLead, linksInStep } from "@/lib/sila/file-page";
 import { BlockHeader, wordsOf } from "./page-block";
@@ -871,7 +871,7 @@ export function CollectionSteps({ s, me, token, lead, onDeclined }: { s: Shipmen
   const instructedLine = under("settle", w.instructed);
   const instructed = instructedLine && <p className="text-fg">{say(instructedLine)}</p>;
   const setInfo = set && <div className="space-y-1.5">
-    <ul className="flex flex-wrap gap-x-3 gap-y-1">{set.docs.map((id) => <li key={id}><button onClick={() => setView(id)} className="font-medium text-accent-text hover:underline">{named(id)}</button></li>)}</ul>
+    <ul className="flex flex-wrap gap-x-3 gap-y-1">{set.docs.map((id) => <li key={id}><button onClick={() => setView(id)} className={cx(tap, "font-medium text-accent-text hover:underline")}>{named(id)}</button></li>)}</ul>
     <div>{say(w.sentBy)}{" "}
       <Link href={bankSetHref(me, s, set.id, token)} className="inline-flex items-center gap-1 font-medium text-accent-text"><Printer className="size-3.5" />{say(w.printSet)}</Link></div>
     {w.couriered && <div>{say(w.couriered)}</div>}
@@ -930,7 +930,7 @@ export function CollectionSteps({ s, me, token, lead, onDeclined }: { s: Shipmen
 function RecordAnswer({ s, me, set, acts, answered, label }: { s: Shipment; me: Me; set: BankSet; acts: BankActKind[]; answered: boolean; label: string }) {
   const [open, setOpen] = useState(answered);
   if (!acts.length) return null;
-  if (!open) return <button onClick={() => setOpen(true)} className="mt-2 text-[13px] font-medium text-accent-text hover:underline">{label}</button>;
+  if (!open) return <button onClick={() => setOpen(true)} className={cx(tap, "mt-2 text-[13px] font-medium text-accent-text hover:underline")}>{label}</button>;
   return <RecordAct s={s} me={me} set={set} acts={acts} bare />;
 }
 

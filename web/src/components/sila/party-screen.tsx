@@ -23,7 +23,7 @@ import { MoreInvoices, RequestDocument, ShareAsked } from "./checklist";
 import { Suggestions } from "./suggestions";
 import { Thread } from "@/components/sila/messages";
 import { SubmitModal } from "@/components/sila/submit";
-import { btn, Card, CardHeader, cx, Empty, field, label, Select } from "@/components/ui";
+import { btn, Card, CardHeader, cx, Empty, field, label, Select, tap } from "@/components/ui";
 import { fmtDate, kwDay, kwDayOf } from "@/lib/format";
 import { docOn, isBill, travelsBy } from "@/lib/sila/catalog";
 import { useTariff } from "@/components/sila/tariff-codes";
@@ -498,7 +498,7 @@ function OrderChange({ s, me, card }: { s: Shipment; me: Me; card?: unknown }) {
 }
 
 /** Sila's own address, to write to. */
-const ContactLink = () => <a href={`mailto:${CONTACT}`} className="ltr inline-block font-medium text-accent-text hover:text-navy-800">{CONTACT}</a>;
+const ContactLink = () => <a href={`mailto:${CONTACT}`} className={cx(tap, "ltr  font-medium text-accent-text hover:text-navy-800")}>{CONTACT}</a>;
 
 /** Asking for the account: Sila e-mails the company's contact the link that sets the password (routes/auth.ts, claim). */
 function useClaim(org: Org, token: string) {

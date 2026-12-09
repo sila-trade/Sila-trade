@@ -1,5 +1,6 @@
 "use client";
 import { EBL_RULEBOOK_VERSION, rulebookAccepted } from "@/lib/sila/parties";
+import { cx, tap } from "../ui";
 import type { Org, State } from "@/lib/sila/types";
 import type { SignField } from "../sign-drawer";
 import { useSay } from "./bits";
@@ -16,7 +17,7 @@ export function RulebookNote({ st, org, className }: { st: Pick<State, "orgs">; 
   return (
     <p className={className ?? "text-[12.5px] text-muted"}>
       {say(rulebookAcceptWords(EBL_RULEBOOK_VERSION, st, org.id))}
-      <a href="/ebl-rulebook/" target="_blank" rel="noreferrer" className="font-medium text-accent-text">{say(L_RULEBOOK_UI.readIt)}</a>
+      <a href="/ebl-rulebook/" target="_blank" rel="noreferrer" className={cx(tap, "font-medium text-accent-text")}>{say(L_RULEBOOK_UI.readIt)}</a>
     </p>
   );
 }

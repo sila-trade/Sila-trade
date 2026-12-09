@@ -25,7 +25,7 @@ import { AfterFiling } from "@/components/sila/after-filing";
 import { DocModal } from "@/components/sila/paper";
 import { AgenciesCard } from "@/components/sila/agency";
 import { Questions } from "@/components/sila/questions";
-import { Badge, btn, Card, CardHeader, cx, Empty, TabBar, useHashTab } from "@/components/ui";
+import { Badge, btn, Card, CardHeader, cx, Empty, TabBar, tap, useHashTab } from "@/components/ui";
 import { fmtDate } from "@/lib/format";
 import { customsQuestions, customsSide, isOpen } from "@/lib/sila/engine";
 import { useMe } from "@/lib/sila/me";
@@ -239,7 +239,7 @@ function SignalsCard({ s, me, onGo, block }: { s: Shipment; me: Me; onGo: (t: Ta
             <li key={x.data.key} className="flex items-start gap-3 px-5 py-3 text-[13px]">
               <Badge tone={x.tone}>{say(x.level)}</Badge>
               {/* the line, then what is behind it; the duty at stake is the card's, and a signal's own only beside others' */}
-              <span className="min-w-0 flex-1"><WithRefs text={say(x.text)} />{x.stake ? say(x.stake) : ""}{x.more && <span className="mt-0.5 block text-[12.5px] text-muted">{say(x.more)}</span>}{x.go && <button onClick={() => onGo(x.go!.tab)} className="ms-1.5 inline-flex items-center gap-0.5 whitespace-nowrap text-[12.5px] font-medium text-accent-text hover:underline">{say(x.go.words)}<ChevronRight className="size-3.5 rtl:-scale-x-100" /></button>}<span className="mt-0.5 block text-[12.5px] text-faint">{say(x.why)}</span></span>
+              <span className="min-w-0 flex-1"><WithRefs text={say(x.text)} />{x.stake ? say(x.stake) : ""}{x.more && <span className="mt-0.5 block text-[12.5px] text-muted">{say(x.more)}</span>}{x.go && <button onClick={() => onGo(x.go!.tab)} className={cx(tap, "ms-1.5 inline-flex items-center gap-0.5 whitespace-nowrap text-[12.5px] font-medium text-accent-text hover:underline")}>{say(x.go.words)}<ChevronRight className="size-3.5 rtl:-scale-x-100" /></button>}<span className="mt-0.5 block text-[12.5px] text-faint">{say(x.why)}</span></span>
             </li>
           ))}
         </ul>

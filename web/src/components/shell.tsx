@@ -39,7 +39,7 @@ import { requestsOf, shipmentsAskedOf, toAppointAlone } from "./sila/appoint";
 import { FinishRegistering } from "./sila/finish-registering";
 import { atCustoms, awaitsVerification, papersMissing, registersPapers, reviewQueue, staffCan } from "@/lib/sila/policy";
 import { seatWords } from "@/lib/sila/org-words";
-import { cx, useFocusTrap } from "./ui";
+import { cx, tap, useFocusTrap } from "./ui";
 import { PERIODS } from "@/lib/sila/periods";
 import { papersTurnedWords } from "@/lib/sila/org-words";
 import { SHELL_UI, unreadWords, viewingAsWords } from "@/lib/sila/shell-ui";
@@ -433,7 +433,7 @@ export function Shell({ me, children }: { me: Me; children: React.ReactNode }) {
             <div className="mb-5 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-sea-300/60 bg-sea-300/10 px-4 py-3 text-[13px]">
               <Eye className="size-4 shrink-0 text-sea-600" />
               <span className="min-w-0 flex-1">{viewingAsWords(viewing.name, viewing.orgName)[lang]}</span>
-              <button onClick={endPreview} className="font-medium text-accent-text">{SHELL_UI.backToSilaAdmin[lang]}</button>
+              <button onClick={endPreview} className={cx(tap, "font-medium text-accent-text")}>{SHELL_UI.backToSilaAdmin[lang]}</button>
             </div>
           )}
           {verifying && ownPages && (

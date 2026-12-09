@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { cx, tap } from "@/components/ui";
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useT } from "@/components/i18n-provider";
@@ -59,8 +60,8 @@ export default function LoginPage() {
           <div className="mt-6 border-t border-line pt-4 text-[13px]">
             <div className="flex flex-wrap items-center justify-between gap-3">
               {LIVE
-                ? <Link href="/register/" className="font-medium text-muted hover:text-fg">{A_AUTH_UI.newToSilaRegister[lang]}</Link>
-                : <Link href="/contact/" className="font-medium text-muted hover:text-fg">{A_AUTH_UI.newToSilaTalk[lang]}</Link>}
+                ? <Link href="/register/" className={cx(tap, "font-medium text-muted hover:text-fg")}>{A_AUTH_UI.newToSilaRegister[lang]}</Link>
+                : <Link href="/contact/" className={cx(tap, "font-medium text-muted hover:text-fg")}>{A_AUTH_UI.newToSilaTalk[lang]}</Link>}
             </div>
           </div>
         </div>

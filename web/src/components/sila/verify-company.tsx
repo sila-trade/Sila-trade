@@ -13,7 +13,7 @@ import { giveKyb } from "@/lib/sila/store";
 import { verifyCard, type VerifyCard } from "@/lib/sila/party-cards";
 import { useT } from "../i18n-provider";
 import { SignDrawer } from "../sign-drawer";
-import { btn, Card, CardHeader, cx, field, label, Modal } from "../ui";
+import { btn, Card, CardHeader, cx, field, label, Modal, tap } from "../ui";
 import { useNow, useSay, useTx } from "./bits";
 import { KybChecks } from "./kyb";
 import { extractFromWords, registryOfWords } from "@/lib/sila/screening-words";
@@ -84,7 +84,7 @@ export function VerifyCompany({ me, className, onLink, footer, card }: { me: Me;
       {offer ? (
         <p className={cx(className, "rounded-lg bg-ice-50 px-4 py-3 text-[12.5px]")}>
           <span className="text-muted">{L(c.line!)}</span>{" "}
-          <button onClick={start} className="font-medium text-accent-text">{say(c.act!)}</button>
+          <button onClick={start} className={cx(tap, "font-medium text-accent-text")}>{say(c.act!)}</button>
         </p>
       ) : <Card className={cx(className, refused && "border-bad/40")}>
         <CardHeader title={say(c.title!)} sub={say(c.sub!)}

@@ -180,6 +180,8 @@ const Schema = z.object({
   FX_RATES: z.enum(["off", "on"]).default("off"),
   /** where the bank's daily table is read (Frankfurter's mirror of it), or a stand-in in tests */
   FX_BASE: z.string().url().default("https://api.frankfurter.dev"),
+  // the Bank's own exchange-rates page, read first; "off" reads the mirror alone (audit DT-05)
+  FX_CBK_URL: z.union([z.literal("off"), z.string().url()]).default("https://www.cbk.gov.kw/en/monetary-policy/market-operations/exchange-rates?showAll=yes"),
   // FATF's lists of high-risk and monitored jurisdictions, as HM Treasury republishes them, read daily for the due
   // diligence (server/src/reference/country-risk.ts)
   COUNTRY_RISK: z.enum(["off", "on"]).default("on"),

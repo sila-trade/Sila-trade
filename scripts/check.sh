@@ -39,8 +39,10 @@ types() {
   node server/scripts/check-values.mjs > "$log/values" 2>&1 & j=$!
   # (a colour class names a shade the theme defines: audit SCR-001)
   node server/scripts/check-colours.mjs > "$log/colours" 2>&1 & k=$!
-  local r=0; wait $a || r=1; wait $b || r=1; wait $c || r=1; wait $d || r=1; wait $e || r=1; wait $g || r=1; wait $h || r=1; wait $i || r=1; wait $j || r=1; wait $k || r=1
-  cat "$log/web-tsc" "$log/server-tsc"; grep -v "core boundary ok" "$log/boundary"; grep -E "error|✖" "$log/eslint"; sed 's/^/   /' "$log/wording" "$log/facts" "$log/runplan" "$log/reads" "$log/values" "$log/colours"; return $r
+  # the server's lint, the whole of it (clean, and about 15 seconds: audit PST-015)
+  (cd server && npx eslint --max-warnings=0 src scripts test > "$log/server-eslint" 2>&1) & m=$!
+  local r=0; wait $a || r=1; wait $b || r=1; wait $c || r=1; wait $d || r=1; wait $e || r=1; wait $g || r=1; wait $h || r=1; wait $i || r=1; wait $j || r=1; wait $k || r=1; wait $m || r=1
+  cat "$log/web-tsc" "$log/server-tsc"; grep -v "core boundary ok" "$log/boundary"; grep -E "error|✖" "$log/eslint" "$log/server-eslint"; sed 's/^/   /' "$log/wording" "$log/facts" "$log/runplan" "$log/reads" "$log/values" "$log/colours"; return $r
 }
 tests() { node server/scripts/test.mjs "$([ $db -eq 1 ] && echo both || echo core)"; }
 # CI's gates after the tests: the mechanics of what each party is told, and what the core tests reach in the rules core

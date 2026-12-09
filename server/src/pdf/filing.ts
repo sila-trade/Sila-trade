@@ -24,7 +24,7 @@ const num = (x: number) => x.toLocaleString("en-GB", { maximumFractionDigits: 3 
 /** Dinars to the fils, always three places: 153.500 (audit DT-10). */
 const fils = (x: number) => x.toLocaleString("en-GB", { minimumFractionDigits: 3, maximumFractionDigits: 3 });
 
-function leadPages(pdf: PDFDocument, f: Fonts, st: State, s: Shipment, broker: Org, starts: number[], publicUrl: string) {
+function leadPages(pdf: PDFDocument, f: Fonts, st: State, s: Shipment, broker: Org, starts: number[]) {
   const docs = filingDocs(st, s), d = declarationOf(s), imp = st.orgs[s.importer];
   const who = (p?: string) => (p && st.people[p] ? t2(st.people[p].name) : "-");
   const named = (o?: Org, id?: string) => (o ? `${t2(o.name)}${id ? `\n${id}` : ""}` : "-");
@@ -147,7 +147,7 @@ export async function filingPdf(st: State, s: Shipment, broker: Org, bytes: Byte
   const report = reportIdOf(s);
   const when = new Date(declarationOf(s).approvedAt ?? declarationOf(s).preparedAt ?? s.createdAt);
   // (in numbered parts where its documents' files are large: audit SC-08)
-  const made = await inParts(st, docs, bytes, report, LEAD, (out, f, starts) => leadPages(out, f, st, s, broker, starts, publicUrl), async (out, part, parts) => {
+  const made = await inParts(st, docs, bytes, report, LEAD, (out, f, starts) => leadPages(out, f, st, s, broker, starts), async (out, part, parts) => {
     out.setTitle(`${report} · ${s.id}${parts > 1 ? ` · part ${part} of ${parts}` : ""}`); out.setAuthor("Sila"); out.setCreator("Sila"); out.setProducer("Sila");
     out.setSubject("Filing package: check report, declaration values and attached documents");
     out.setCreationDate(when); out.setModificationDate(when);

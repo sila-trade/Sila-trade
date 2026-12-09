@@ -217,7 +217,7 @@ export const TYPED = {
     dates: z.object({ etd: iso, eta: iso.optional() }).strict().optional(), agent: z.union([id, newParty]).optional(),
     containers: text(500).optional(),
     originals: z.object({ issued: z.number().int().min(1).max(9).optional() }).strict().optional(),
-  }).strict().optional(), stated), (a, actor) => {
+  }).strict().optional(), stated), (a, _actor) => {
     const ag = (a[4] as { agent?: unknown } | undefined)?.agent;
     return { files: [a[0] as string], orgs: typeof ag === "string" ? [ag] : [], partyEmails: partyEmail(ag, "carrier") };
   }, { link: true }),

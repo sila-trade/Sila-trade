@@ -6,7 +6,7 @@ import { ArrowUpRight, Building2, CircleCheck, Files, Radar, ShieldCheck, type L
 import { useSay } from "@/components/sila/bits";
 import { DailyBars, ShareRows } from "@/components/sila/bars";
 import { checkName, type Ops } from "@/components/sila/platform";
-import { btn, Card, CardHeader, cx, PageHeader, Stat } from "@/components/ui";
+import { btn, Card, CardHeader, cx, PageHeader, Stat, tap } from "@/components/ui";
 import { fmtDate, kwDays } from "@/lib/format";
 import { api } from "@/lib/live/api";
 import { LIVE } from "@/lib/mode";
@@ -102,7 +102,7 @@ export default function AdminHome() {
           </Card>
         </div>
         <Card className="h-fit">
-          <CardHeader title={say(AD_ADMIN_UI.latestActivity)} action={<Link href="/admin/audit/" className="text-[12.5px] font-medium text-accent-text">{say(AD_ADMIN_UI.auditLog)}</Link>} />
+          <CardHeader title={say(AD_ADMIN_UI.latestActivity)} action={<Link href="/admin/audit/" className={cx(tap, "text-[12.5px] font-medium text-accent-text")}>{say(AD_ADMIN_UI.auditLog)}</Link>} />
           <ul className="divide-y divide-line text-[12.5px]">
             {st.audit.slice(0, 10).map((a, i) => <li key={i} className="px-5 py-2.5"><div className="text-fg">{L(a.what)}</div><div className="text-[12px] text-faint">{L(a.who)} · {fmtDate(a.at, lang, true)}</div></li>)}
           </ul>

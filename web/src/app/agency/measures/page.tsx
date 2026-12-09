@@ -2,7 +2,7 @@
 import { ExternalLink } from "lucide-react";
 import { MeasureRow } from "@/components/sila/agency";
 import { useSay } from "@/components/sila/bits";
-import { Card, CardHeader, Empty, PageHeader } from "@/components/ui";
+import { Card, CardHeader, cx, Empty, PageHeader, tap } from "@/components/ui";
 import { agencyFiles, measuresFor } from "@/lib/sila/agency";
 import { useMe } from "@/lib/sila/me";
 import { filesWords } from "@/lib/sila/count-words";
@@ -23,7 +23,7 @@ export default function Measures() {
   const lifted = all.filter((m) => m.lifted);
   const files = agencyFiles(me.st, me.org);
   const covered = (id: string) => files.filter((s) => measuresFor(me.st, s, me.org.id).some((m) => m.id === id)).length;
-  const source = (url?: string) => url ? <a href={url} target="_blank" rel="noreferrer" className="inline-flex shrink-0 items-center gap-1 text-[12px] font-medium text-accent-text hover:underline">{say(AG_MEASURES_UI.circular)}<ExternalLink className="size-3" /></a> : null;
+  const source = (url?: string) => url ? <a href={url} target="_blank" rel="noreferrer" className={cx(tap, "inline-flex shrink-0 items-center gap-1 text-[12px] font-medium text-accent-text hover:underline")}>{say(AG_MEASURES_UI.circular)}<ExternalLink className="size-3" /></a> : null;
   return (
     <>
       <PageHeader title={say(AG_MEASURES_UI.precautionaryMeasures)}

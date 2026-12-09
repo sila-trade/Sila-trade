@@ -10,7 +10,7 @@ import { askDocuments, askQuestion } from "@/lib/sila/store";
 import {    type ValueFinding } from "@/lib/sila/signals";
 import type { Doc, Shipment, State } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
-import { Badge, btn, Card, CardHeader, cx, field, Flag, More, Select } from "../ui";
+import { Badge, btn, Card, CardHeader, cx, field, Flag, More, Select, tap } from "../ui";
 import { AnswerBy, byOf, rel, useNow, useSay, useTx } from "./bits";
 import {    declaredGapWords } from "@/lib/sila/customs-words";
 import { TariffNote } from "./tariff-codes";
@@ -166,7 +166,7 @@ export function ValueCard({ s, st, me, card }: { s: Shipment; st: State; me?: Me
         // customs' own request, as its questions hold it (the item it opens is the importer's, on a list customs doesn't get)
         const asked = m.remit.asked;
         return <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-line px-5 py-3 text-[12.5px]">{asked ? <span className="text-muted">{say(asked)}</span>
-          : <><button onClick={() => askDocuments(me.actor, s.id, [{ type: "REMIT", text: CUSTOMS_UI.proofOfThePricePaid }], byOf(by))} className="font-medium text-accent-text hover:underline">{say(CUSTOMS_UI.askForProofOfThe)}</button>
+          : <><button onClick={() => askDocuments(me.actor, s.id, [{ type: "REMIT", text: CUSTOMS_UI.proofOfThePricePaid }], byOf(by))} className={cx(tap, "font-medium text-accent-text hover:underline")}>{say(CUSTOMS_UI.askForProofOfThe)}</button>
             <AnswerBy id="remit-by" value={by} onChange={setBy} /></>}</div>;
       })()}
       {/* what the duty comes to on the documents' figures, for the officer to set against the declaration */}
@@ -233,7 +233,7 @@ function OneInvoice({ inv, row, st }: { inv: Doc; row: InvoicesCard["rows"][numb
         ))}
       </div>
       <div className="border-t border-line px-5 py-3">
-        <button onClick={() => setShowInv(!showInv)} aria-expanded={showInv} className="inline-flex items-center gap-1 text-[12.5px] font-medium text-accent-text">
+        <button onClick={() => setShowInv(!showInv)} aria-expanded={showInv} className={cx(tap, "inline-flex items-center gap-1 text-[12.5px] font-medium text-accent-text")}>
           <FileText className="size-3.5" />{showInv ? say(CUSTOMS_UI.hideTheInvoice) : say(CUSTOMS_UI.openTheInvoiceAsSigned)}
         </button>
         {showInv && <DocInline id={inv.id} st={st} onClose={() => setShowInv(false)} />}

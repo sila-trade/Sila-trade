@@ -3,7 +3,7 @@ import { useState } from "react";
 import { ExternalLink } from "lucide-react";
 import { useT } from "@/components/i18n-provider";
 import { useSay } from "@/components/sila/bits";
-import { Card, CardHeader, Tabs } from "@/components/ui";
+import { Card, CardHeader, cx, Tabs, tap } from "@/components/ui";
 import { BODIES, BODY, bodyName, type BodyId, cite, type Instrument, INSTRUMENTS } from "@/lib/sila/law";
 import { DOC } from "@/lib/sila/catalog";
 import { REQUIREMENTS, type Requirement, triggerText } from "@/lib/sila/regulation";
@@ -113,7 +113,7 @@ export function LawCorpus() {
                 {i.via && <div className="text-faint">{L(i.via)}</div>}
                 <div className="mt-0.5 flex flex-wrap gap-x-3">
                   {i.text !== "reference" && <Cites cs={cite(i.id)} />}
-                  <a href={i.source} target="_blank" rel="noreferrer noopener" className="inline-flex items-center gap-1 text-[12px] text-accent-text hover:underline">{say(L_LAW_CORPUS_UI.source)} <ExternalLink className="size-3" /></a>
+                  <a href={i.source} target="_blank" rel="noreferrer noopener" className={cx(tap, "inline-flex items-center gap-1 text-[12px] text-accent-text hover:underline")}>{say(L_LAW_CORPUS_UI.source)} <ExternalLink className="size-3" /></a>
                 </div>
               </li>
             ))}
