@@ -2363,15 +2363,11 @@ function moveOnce(): boolean {
     log.push(`[${++step}] ${nm(imp)}: can't close the file while its eBL is live`); return true;
   }
   const stage: Partial<Record<Pace, boolean>> = { "cancel-at-opening": true, "cancel-shared": atCustoms(s), "cancel-drafted": s.declaration.state === "draft", "cancel-arrived": hasArrived(s, now) };
-  // the goods here for the importer to clear: calling the deal off is refused, and the file runs to its end (the owner,
-  // 6 November: they are cleared, sent back or given up to customs, which closing the file doesn't change)
-  if (stage[pace] && !turned && !isDeclared(s) && !rules.bankHolds(st, s) && !eblLive(st, s) && !s.creditCancel && rules.goodsHere(st, s)) {
-    turned = true;
-    let code = "";
-    try { COMMANDS.cancelShipment(st, actor(imp), id, "The order fell through"); } catch (e) { code = (e as { code?: string }).code ?? ""; }
-    if (code !== "arrived") problems.push(`step ${step}: ${nm(imp)} closed the file once its goods were here (${code || "closed"})`);
-    if (rules.canClose(st, s, actor(imp))) problems.push(`step ${step}: ${nm(imp)} is offered "Close this file" once its goods are here`);
-    log.push(`[${++step}] ${nm(imp)}: can't close the file once its goods are here`); return true;
+  // the goods here, the declaration not yet approved: the importer closes the file, what becomes of the goods at the port
+  // being customs' and the broker's, in customs' system (audit SCN-003; the owner, 9 December)
+  if (stage[pace] && !turned && !isDeclared(s) && !rules.bankHolds(st, s) && !eblLive(st, s) && !s.creditCancel && !rules.bankKeepsGoods(st, s) && !rules.collectionInstructed(st, s) && rules.goodsHere(st, s)) {
+    if (!rules.canClose(st, s, actor(imp))) problems.push(`step ${step}: ${nm(imp)} isn't offered "Close this file" once its goods are here`);
+    taking(imp, "closes the file once its goods are here", () => COMMANDS.cancelShipment(st, actor(imp), id, "The order fell through")); return true;
   }
   // the goods on their way, or the seller's collection instructed: the importer can't call it off, and the seller ends
   // the file as it takes the goods elsewhere (OD-17: Hague Rules Art. 3, URC 522 Art. 4)
@@ -3294,11 +3290,10 @@ function moveOnce(): boolean {
       const by = rules.customsSees(st, actor(CUSTOMS), s) ? CUSTOMS : s.broker;
       ofItsOwn(by, "records the release MicroClear shows", () => COMMANDS.recordAfterFiling(st, actor(by), id, "release", { ref: "RL-26-0001", on: iso(now) })); return true;
     }
-    // goods an agency refused: the broker files their re-export (or destruction) in MicroClear, and records its reference
+    // goods an agency refused: customs deals with them in its own system, and the broker closes the file (audit SCN-003)
     const refused = Object.values(s.agencies ?? {}).find((x) => !!x.outcome && isRefusal(x.outcome.kind))?.outcome;
-    if (go && d.state === "filed" && refused && !d.disposal && /refused the goods/.test(p!.title)) {
-      const how = refused.kind === "destroy" ? "destroy" : "reexport";
-      doing(s.broker, `records the ${how === "destroy" ? "destruction" : "re-export"} filed in MicroClear`, () => COMMANDS.recordAfterFiling(st, actor(s.broker!), id, how, { ref: "RX-26-0001" })); return true;
+    if (go && d.state === "filed" && refused && !s.cancelled && /refused the goods/.test(p!.title)) {
+      doing(s.broker, "closes the file: the goods weren't cleared", () => COMMANDS.cancelShipment(st, actor(s.broker!), id, "Goods refused, not cleared")); return true;
     }
   }
   // what follows the filing, to the goods free to sell (ending.ts): the importer and its broker record each step the
@@ -3312,8 +3307,8 @@ function moveOnce(): boolean {
     if (cur && by && !(cur.id.startsWith("decision:") && deskFirst(cur)) && p?.tone === "do" && p.title === cur.name.en) {
       const ref = `${cur.id.replace(/[^a-z]/gi, "").toUpperCase().slice(0, 8)}-${step}`;
       if (cur.id === "release") { doing(by, "records the release the customs system shows", () => COMMANDS.recordAfterFiling(st, actor(by), id, "release", { ref, on: iso(now) })); return true; }
-      // refused goods: the re-export the broker filed in the customs system
-      if (cur.id === "disposal") { doing(by, "records the re-export filed in the customs system", () => COMMANDS.recordAfterFiling(st, actor(by), id, "reexport", { ref, on: iso(now) })); return true; }
+      // refused goods: the broker closes the file, not cleared by customs (audit SCN-003)
+      if (cur.id === "close") { doing(by, "closes the file: the goods weren't cleared", () => COMMANDS.cancelShipment(st, actor(by), id, "Goods refused, not cleared")); return true; }
       // a body's decision as its notice reads: where the turn has it, a refusal, or a release under undertaking where the
       // body's law has one; otherwise its release
       const said = !cur.says ? undefined : pace === "agency-refuses" && !turned ? "refused" as const

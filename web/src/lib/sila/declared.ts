@@ -21,8 +21,6 @@ export const onOrAfterFiling = (s: Pick<Shipment, "declaration">, on?: string) =
 export const filedInCustoms = (s: Pick<Shipment, "declaration">) => ["filed", "audited", "released"].includes(s.declaration.state);
 /** Customs released the goods, as the importer's side recorded it from the customs system: its record. */
 export const releaseOf = (s: Pick<Shipment, "declaration">) => s.declaration.release;
-/** Goods an agency refused: their re-export or destruction as recorded: its record. */
-export const disposalOf = (s: Pick<Shipment, "declaration">) => s.declaration.disposal;
 /** The goods' physical examination and its result, as recorded. */
 export const examinationOf = (s: Pick<Shipment, "declaration">) => s.declaration.examination;
 /** The duty customs asked, and whether it is paid. */

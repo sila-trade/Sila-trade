@@ -7,8 +7,8 @@ import type { Shipment, State } from "@core/types";
 import { viewFor } from "@core/view";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 
-// A file a ban holds: its lead offers closing it only where the file can be closed, never once the goods are here
-// (audit SCN-003; what the goods' way out then is, re-export, destruction or abandonment, is still to come).
+// A file a ban holds: its lead offers closing it where the file can be closed, the goods arrived or not (audit SCN-003;
+// the owner, 9 December: what becomes of goods at the port is customs' and the broker's, in customs' system).
 
 const AT = "2026-10-01T09:00:00.000Z";
 let st: State;
@@ -23,13 +23,13 @@ const leadFor = (s: Shipment) => {
 const ban = (s: Shipment) => s.checks.push({ key: "measures", label: { en: "Measures", ar: "التدابير" }, state: "fail", detail: { en: "Imports of these goods are suspended", ar: "استيراد هذه البضاعة موقوف" }, docs: [] } as never);
 
 describe("a file a ban holds", () => {
-  it("offers closing while the goods are still to ship, not once they have arrived", () => {
+  it("offers closing while the goods are still to ship, and once they have arrived", () => {
     const id = COMMANDS.createShipment(st, { org: "gulf", person: "p-fatima" }, { mode: "sea", country: "IN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "FOB", payment: "open", codes: ["940330100000"], share: false } as never) as string;
     const coming = st.shipments.find((s) => s.id === id)!;
     ban(coming);
     expect(leadFor(coming)).toMatch(/You can also close the file/);
     const here = st.shipments.find((s) => s.id === "SF-26-0398")!;
     ban(here);
-    expect(leadFor(here)).not.toMatch(/You can also close the file/);
+    expect(leadFor(here)).toMatch(/You can also close the file/);
   });
 });

@@ -444,9 +444,10 @@ function Facts({ s, me, card }: { s: Shipment; me: Me; card?: FactsCard }) {
             <button onClick={() => setFix("details")} className="inline-flex items-center gap-1.5 font-medium text-fg hover:text-accent-text"><PencilLine className="size-3.5" />{say(FILE_UI.changeTheCodes)}</button>
           </div>
         )}
-        {canAmend && (
+        {/* (after the declaration, closing alone: the goods weren't cleared; policy.ts closesUncleared) */}
+        {(canAmend || canClose(me.st, s, me.actor)) && (
           <div className="flex flex-wrap gap-x-4 gap-y-1 border-t border-line px-5 py-3 text-[12.5px]">
-            <button onClick={() => setFix("details")} className="inline-flex items-center gap-1.5 font-medium text-fg hover:text-accent-text"><PencilLine className="size-3.5" />{say(FILE_UI.correctTheDetails)}</button>
+            {canAmend && <button onClick={() => setFix("details")} className="inline-flex items-center gap-1.5 font-medium text-fg hover:text-accent-text"><PencilLine className="size-3.5" />{say(FILE_UI.correctTheDetails)}</button>}
             {/* (asked of the credit's bank, the cancellation is its to record: the file closes then) */}
             {!(creditCancelOf(s) && !cancelOutcome(s)) && canClose(me.st, s, me.actor) && <button onClick={() => setFix("close")} className="inline-flex items-center gap-1.5 font-medium text-muted hover:text-bad"><XCircle className="size-3.5" />{say(FILE_UI.closeThisFile)}</button>}
           </div>

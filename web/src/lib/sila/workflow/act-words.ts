@@ -536,7 +536,7 @@ function holdWords(st: St, s: Shipment, org: string): LeadWords | undefined {
   const line = (x: Bi) => msg("notice.applyRules.2", { note: { text: x, clause: true } });
   const kind = ban ? "ban" as const : barred ? "barred" as const : "bar" as const;
   return { tone: ban || !importer ? "wait" : "fix", hold: kind, title: msg(ban ? "lead.planOf.38" : barred ? "lead.planOf.40" : "lead.planOf.44"),
-    // (closing offered only where the file can be closed: never once the goods are here; audit SCN-003)
+    // (closing offered where the file can be closed, the goods arrived or not; audit SCN-003)
     body: line(bar.detail), also: [...(bar.bars ? [line(bar.bars)] : []), ...(ban && importer && mayClose(st, s, org) ? [msg("plan.mayClose")] : [])] };
 }
 

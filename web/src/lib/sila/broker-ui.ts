@@ -136,17 +136,13 @@ export const TARIFF_CODES_UI = {
 } as const;
 
 export const AFTER_FILING_UI = {
-  destruction: b("Destruction", "الإتلاف"),
-  destructionUnderCustomsSupervision: b("Destruction under customs' supervision", "الإتلاف تحت إشراف الجمارك"),
   differsFromTheDeclaration: b("Differs from the declaration", "تختلف عن البيان"),
   hide: b("Hide", "إخفاء"),
   matchesTheDeclaration: b("Matches the declaration", "مطابقة للبيان"),
   on: b("On", "بتاريخ"),
   physicalExamination: b("Physical examination", "المعاينة"),
-  reExportDeclared: b("Re-export declared", "بيان إعادة التصدير"),
   recordIt: b("Record it", "سجّلوه"),
   recordWhatTheCustomsSystem: b("Record what the customs system shows (optional)", "سجّلوا ما يظهر في النظام الجمركي (اختياري)"),
-  referenceInTheCustomsSystem: b("Reference in the customs system", "المرجع في النظام الجمركي"),
   releaseReferenceInTheCustoms: b("Release reference in the customs system", "مرجع الإفراج في النظام الجمركي"),
   released: b("Released", "الإفراج"),
   result: b("Result", "النتيجة"),

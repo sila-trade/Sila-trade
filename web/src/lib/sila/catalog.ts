@@ -211,7 +211,9 @@ export const STAGES: Stage[] = ["collecting", "problems", "ready"];
 /** A stage by its name, the declaration's by what has happened: approved by the licensed broker until it is filed in
  * MicroClear, declared once it is. */
 export const stageName = (s: Pick<Shipment, "declaration">, k: Stage): Bi =>
-  k === "declared" && releaseOf(s) ? b("Released", "أُفرج عنها")
+  // (closed after the filing, never released: the goods weren't cleared; audit SCN-003)
+  k === "cancelled" && filedInCustoms(s) && !releaseOf(s) ? b("Closed, not cleared by customs", "أُغلق، ولم تُفرج عنه الجمارك")
+    : k === "declared" && releaseOf(s) ? b("Released", "أُفرج عنها")
     : k === "declared" && declStage(s) !== "approved" ? b("Declared", "قُدّم البيان") : STAGE[k].label;
 
 export const CHECK_STATE: Record<CheckState, { label: Bi; tone: Tone }> = {
@@ -305,7 +307,7 @@ export const PROFILE: Record<Profile, Bi> = {
 export { BUYER_CARRIES, INCOTERM_RULES, INCOTERMS, incotermOf, insuranceInPrice, sellerCarries, termsOf } from "./incoterms";
 import { BUYER_CARRIES, INCOTERM_RULES, INCOTERMS, incotermOf } from "./incoterms";
 import { fromQuestion, questionAnswer, questionThread } from "./rows";
-import { declStage, releaseOf } from "./declared";
+import { declStage, filedInCustoms, releaseOf } from "./declared";
 import { financingGranted, financingKind } from "./money";
 
 /** Kuwait's customs posts: how goods arrive at each, and (a land border) the neighbour it faces. */

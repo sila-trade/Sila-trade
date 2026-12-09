@@ -639,12 +639,23 @@ export const canDelete = (st: Pick<State, "mandates" | "docs" | "bankSets">, s: 
  * outlive the file), or the supplier answered the order.
  */
 /**
- * Closing is offered until the goods are here for the importer to clear (goodsHere): from then they are cleared, sent
- * back or given up to customs under its rules, which calling the deal off doesn't change, and the file stays open for
- * that (the owner, 6 November). A file nobody else touched is deleted still: nothing on it reached anyone.
+ * Closing, before the declaration is approved: the importer (or the broker that opened the file) closes it, the goods
+ * arrived or not (the owner, 9 December: "he can just close the file directly"; customs deals with what becomes of goods
+ * left at the port, in its own system). Not while the goods are on their way or the seller's collection is instructed
+ * (OD-17). A file nobody else touched is deleted still: nothing on it reached anyone.
+ * After it (closesUncleared): the file's broker or its importer, while customs hasn't released the goods.
  */
 export const canClose = (st: Pick<State, "mandates" | "docs" | "bankSets">, s: Shipment, a: Actor) =>
-  (canAmend(st, s, a) && (closeDeletes(st, s, a) || (!goodsHere(st, s) && !goodsUnderway(st, s) && !collectionInstructed(st, s)))) || sellerEnds(st, s, a);
+  (canAmend(st, s, a) && (closeDeletes(st, s, a) || (!goodsUnderway(st, s) && !collectionInstructed(st, s)))) || sellerEnds(st, s, a)
+  || closesUncleared(s, a);
+/**
+ * The goods weren't cleared (audit SCN-003; the owner, 9 December): once the declaration is approved and until customs
+ * releases the goods, the file's broker or its importer closes the file with its reason. Customs decides in its own
+ * system and deals with the broker; Sila records nothing of what becomes of the goods, only that the file ended, which
+ * reads as not cleared by customs once the declaration was filed (catalog.ts stageName).
+ */
+export const closesUncleared = (s: Shipment, a: Actor) =>
+  isDeclared(s) && !isReleased(s) && !isCancelled(s) && !!a.person && (a.org === s.importer || (!!s.broker && a.org === s.broker));
 /** The goods' documents went back to the seller, or to another party it named (a collection ended unpaid, a credit's
  * refused documents returned): the goods are the seller's to deal with. */
 const docsGoneBack = (st: Pick<State, "bankSets">, s: Shipment) => (st.bankSets ?? []).some((x) => x.shipment === s.id && x.to === s.bank && !replacementOf(x)

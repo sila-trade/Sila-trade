@@ -134,8 +134,9 @@ describe("a food import by land, step by step", () => {
     const s = await file();
     expect(s.declaration).toMatchObject({ state: "approved", approvedBy: "p-khalid" });
     await refused(LICENSED, "approveDeclaration", [FILE], "already_approved");
-    // declared: its details stay as declared, and nothing more is asked of anyone on it
-    await refused(IMP, "cancelShipment", [FILE, "Changed our mind"], "closed");
+    // declared: its details stay as declared, and nothing more is asked of anyone on it (closing it stays open to its
+    // importer and broker while customs hasn't released the goods: SCN-003, close-uncleared.test.ts)
+    await refused(IMP, "correctDetails", [FILE, { exporter: "dhow" }], "closed");
     // (its dates still move until the goods are released: the truck may yet come early or late, D241)
     await run(IMP, "updateDates", [FILE, day(-1), day(-0.005)]);
     // the importer and the broker are told, with the declaration sheet to file from

@@ -750,7 +750,6 @@ export type Declaration = {
    */
   release?: { ref?: string; on: string; by: string; org: string; at: string };
   /** goods an agency refused: their re-export declared, or their destruction under customs' supervision, as MicroClear shows it */
-  disposal?: { how: "reexport" | "destroy"; ref: string; on: string; by: string; org: string; at: string };
   /** the filing package Sila made on the server for this check report (a later report makes a new one); `parts`, where it is made in numbered parts (its documents'
    * files too large for one PDF: audit SC-08), every part in order, the first the one above */
   package?: { report: string; sha256: string; size: number; pages: number; at: string; parts?: PdfPart[] };

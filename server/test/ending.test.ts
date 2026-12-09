@@ -97,12 +97,13 @@ describe("the file's ending", () => {
     expect(() => COMMANDS.recordStep(st, imp, id, "decision:pai", { ref: "PAI-1", kind: "released" })).toThrow(expect.objectContaining({ code: "not_yours" }));
   });
 
-  it("a refusal recorded from the body's notice turns the ending to the re-export or the destruction", () => {
+  it("a refusal recorded from the body's notice turns the ending to closing the file, not cleared (audit SCN-003)", () => {
     const id = filed(["841810000000"]);
     COMMANDS.recordStep(st, broker, id, "decision:epa", { ref: "EPA-OZ-26-115", kind: "refused" });
-    expect(steps(id).at(-1)).toBe("disposal:now");
-    COMMANDS.recordAfterFiling(st, broker, id, "reexport", { ref: "RX-26-0042" });
-    expect(steps(id).at(-1)).toBe("disposal:done");
+    expect(steps(id).at(-1)).toBe("close:now");
+    COMMANDS.cancelShipment(st, broker, id, "Refused by EPA");
+    expect(file(id).cancelled).toBeTruthy();
+    expect(steps(id)).toEqual([]);
   });
 
   it("a body's decision means what its law says, whoever recorded it: the Ministry of Health's release keeps the goods in the licensed warehouse until its permission to circulate", () => {
@@ -124,14 +125,14 @@ describe("the file's ending", () => {
     }
   });
 
-  it("a release under undertaking, recorded from the body's notice, holds the goods until its results; results that refuse them turn the ending to re-export or destruction", () => {
+  it("a release under undertaking, recorded from the body's notice, holds the goods until its results; results that refuse them turn the ending to closing the file", () => {
     // biscuits: PAFN's release under undertaking pending the results
     const id = filed(["190531000000"]);
     COMMANDS.recordStep(st, broker, id, "decision:pafn", { ref: "PAFN-T-1", kind: "temporary" });
     expect(steps(id)).toContain("decision:pafn:done");
     expect(steps(id)).toContain("hold:pafn:held");
     COMMANDS.recordStep(st, broker, id, "hold:pafn", { ref: "PAFN-LAB-1", kind: "refused" });
-    expect(steps(id).at(-1)).toBe("disposal:now");
+    expect(steps(id).at(-1)).toBe("close:now");
   });
 
   it("the bodies that act once the goods are here: the printed-matter deposit within ten working days of receipt, the antiquity report within three days of arrival", () => {

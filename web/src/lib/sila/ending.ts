@@ -75,10 +75,12 @@ export function endingOf(st: Pick<State, "docs" | "orgs" | "people">, s: Shipmen
   const filed = d.state !== "approved";
   const out: EndStep[] = [];
   const rec = (r?: StepRecord) => (r ? { ref: r.ref, on: r.on, by: r.by, org: r.org } : undefined);
-  /** refused goods: re-exported or destroyed, filed in the customs system, never released or free to sell */
-  const disposal = (): EndStep => ({ id: "disposal", name: b("Re-export or destruction", "إعادة التصدير أو الإتلاف"), done: d.disposal?.how === "destroy" ? b("Destroyed under customs' supervision", "أُتلفت تحت إشراف الجمارك") : b("Re-export declared", "قُدّم بيان إعادة التصدير"),
-    who: "broker", state: d.disposal ? "done" : "now", rec: d.disposal ? { ref: d.disposal.ref, on: d.disposal.on, by: d.disposal.by, org: d.disposal.org } : undefined,
-    hint: b("Filed in the customs system, within the time the body gives", "تُقدَّم في النظام الجمركي خلال المهلة التي تحددها الجهة") });
+  /** refused goods: never released or free to sell. What becomes of them (re-export, destruction, abandonment) is
+   * customs' and the broker's, in customs' system; the file's broker or importer closes the file (policy.ts
+   * closesUncleared; audit SCN-003, the owner, 9 December), nothing of it recorded */
+  const disposal = (): EndStep => ({ id: "close", name: b("Close the file", "إغلاق الملف"), done: b("Closed, not cleared by customs", "أُغلق، ولم تُفرج عنه الجمارك"),
+    who: "broker", state: "now",
+    hint: b("Once customs has dealt with the goods in its own system", "بعد أن تتصرّف الجمارك في البضاعة في نظامها") });
 
   // each body's decision, in its own system (decisionOf)
   const bodies = deciders(st, s);
