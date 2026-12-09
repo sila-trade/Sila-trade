@@ -139,8 +139,8 @@ const LABEL: Partial<Record<Scalar, RegExp>> = {
   incoterm: /^(terms|incoterms?( 20(10|20))?|delivery terms|terms of delivery|trade terms|price terms|terms of sale|terms of sale \(incoterms?\)|shipping terms|price basis|delivery basis|conditions de livraison|lieferbedingungen|condiciones de entrega|teslim şekli|شروط التسليم|شرط التسليم|شروط البيع|شرط البيع)$/,
   // (a charges document's row naming what it totals: "Total freight 21,500.00"; manual run 7, M111)
   total: /^(total amount|invoice total|total freight|total freight charges|freight total|total charges|total ocean freight|total sea freight|total air freight|total for this invoice|total facture|somme à payer|total à payer|invoice total amount|total invoice amount|total invoice value|grand total|total value|total due|amount due|total amount due|balance due|total payable|amount payable|net amount payable|total \(incl\.? vat\)|total incl\.? vat|total ttc|montant total|montant ttc|net à payer|gesamtbetrag|rechnungsbetrag|endbetrag|gesamtsumme|importe total|total a pagar|genel toplam|toplam tutar|الإجمالي|المجموع|المبلغ الإجمالي|الإجمالي المستحق)$/,
-  packages: either(/^(packages|total packages|no\.? of packages|number of packages|total number of packages|pieces|no\.? of pieces|number of pieces|cartons|total cartons|pkgs|no\.? of pkgs|colis|nombre de colis|packstücke|anzahl packstücke|bultos|koli|kap adedi|عدد الطرود)$/, KIND_LABEL),
-  grossKg: /^(gross ?kgs?|gross weight|gross weight \(kgs?\)|gross wt\.?|g\.? ?w\.?|total gross weight|gross weight kgs|poids brut|bruttogewicht|peso bruto|brüt ağırlık|الوزن القائم)$/,
+  packages: either(/^(packages|total packages|no\.? of packages|number of packages|total number of packages|pieces|no\.? of pieces|number of pieces|cartons|total cartons|pkgs|no\.? of pkgs|colis|nombre de colis|packstücke|anzahl packstücke|bultos|koli|kap adedi|عدد الطرود|الطرود)$/, KIND_LABEL),
+  grossKg: /^(gross ?kgs?|gross weight|gross weight \(kgs?\)|gross wt\.?|g\.? ?w\.?|total gross weight|gross weight kgs|poids brut|bruttogewicht|peso bruto|brüt ağırlık|الوزن القائم|الوزن القائم \(كغ\)|الوزن القائم \(كجم\)|الوزن القائم بالكيلوغرام)$/,
   netKg: /^(net ?kgs?|net weight|net weight \(kgs?\)|net wt\.?|n\.? ?w\.?|total net weight|poids net|nettogewicht|peso neto|net ağırlık|الوزن الصافي)$/,
   vessel: /^(vessel|vessel name|ocean vessel|vessel \/ voyage|vessel and voyage|vessel voy\.? no\.?|vessel \/ voy\.?|navire|schiff|buque|gemi|السفينة|اسم السفينة|السفينة \/ الرحلة|السفينة والرحلة)$/,
   voyage: /^(voyage|voyage no\.?|voy\.? no\.?|voy\.?|voyage number|رقم الرحلة)$/,
@@ -965,7 +965,47 @@ export async function readWithRules(type: DocType, bytes: Buffer, ocr?: OcrConfi
     const on = coversOn(type) as string[], cov = Object.fromEntries(Object.entries(kept.covers).filter(([k]) => on.includes(k)));
     if (Object.keys(cov).length) kept.covers = cov; else delete kept.covers;
   }
+  confusables(kept);
+  if (kind === "invoice") proven(kept);
   return { reading: unreadOutOf(kept, lines.map((l) => l.text).join("\n")), ms: Date.now() - started };
+}
+
+/**
+ * A goods document's figures proven by its own arithmetic (Mihak's reader method, research of 8 December; audit DOC-012):
+ * a line whose quantity times its unit price is its amount, to the cent, holds all three, whatever the recogniser's
+ * score; one that doesn't is for its sender to check, whatever the score. The same for the total against its lines
+ * added up, where every line states its amount. A figure outside a sum keeps the score it was read with.
+ */
+export function proven(r: Reading) {
+  const n = (v?: ReadValue) => (v && typeof v.value === "number" && Number.isFinite(v.value) ? v.value : undefined);
+  const lines = r.lines ?? [];
+  for (const l of lines) {
+    const q = n(l.qty), p = n(l.unitPrice), v = n(l.value);
+    if (q === undefined || p === undefined || v === undefined || !(q > 0) || !(v > 0)) continue;
+    const ok = Math.abs(q * p - v) <= 0.01 + v * 1e-6;
+    for (const f of [l.qty, l.unitPrice, l.value]) f!.confidence = ok ? Math.max(f!.confidence, 0.95) : Math.min(f!.confidence, 0.6);
+  }
+  const values = lines.map((l) => n(l.value)), total = n(r.total);
+  if (total !== undefined && lines.length && values.every((v) => v !== undefined)) {
+    const sum = values.reduce((a, b) => a! + b!, 0)!;
+    r.total!.confidence = Math.abs(sum - total) <= 0.01 * lines.length ? Math.max(r.total!.confidence, 0.95) : Math.min(r.total!.confidence, 0.6);
+  }
+}
+
+/** The fields that hold a code: letters in capitals and figures, as printed. */
+const CODE_FIELDS = ["number", "verifyRef", "creditRef", "entitlement", "masterNo"] as const;
+/**
+ * Letters a recogniser confuses, put right by a fixed rule where the page leaves one reading (audit DOC-012, on the
+ * measured set): a capital I read as a small l inside a code otherwise in capitals and figures ("ElA-40915-RX" is
+ * "EIA-40915-RX": a code mixes no small letter in), and a lumen after its figure read as "Im" ("806 Im" is "806 lm": no
+ * unit is written so). Each keeps the confidence it was read with: a field the sender confirms stays one.
+ */
+export function confusables(r: Reading) {
+  for (const k of CODE_FIELDS) {
+    const v = r[k];
+    if (v && typeof v.value === "string") v.value = v.value.split(/(\s+)/).map((w) => (/^[A-Z0-9\-/.l]+$/.test(w) && (w.match(/[A-Z]/g)?.length ?? 0) >= 2 && /l/.test(w) ? w.replace(/l/g, "I") : w)).join("");
+  }
+  for (const l of r.lines ?? []) if (l.desc && typeof l.desc.value === "string") l.desc.value = l.desc.value.replace(/(\d\s?)Im\b/g, "$1lm");
 }
 
 /**
@@ -1302,7 +1342,12 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
   if (asked("incoterm")) {
     // (a rule read without its place, which Incoterms 2020 names with it, is for the sender to complete)
     const lab = labeled(rows, LABEL.incoterm!, true), m = lab && INCOTERMS.exec(lab.s);
-    if (m) put("incoterm", `${m[1]}${placeOf(m[2]) ? ` ${placeOf(m[2])}` : ""}`, lab!.way, Math.min(placeOf(m[2]) ? 0.95 : 0.8, lab!.conf));
+    // (its place printed in a box of its own after the rule, as an Arabic form sets them right to left, "FOB" then
+    // "جبل علي": the next box of the rule's row, a name with no figure; audit DOC-012, 11 of 34 invoices read without it)
+    const own = m && !placeOf(m[2]) ? rows.flatMap((row) => { const i = row.cells.findIndex((c) => c.s.trim() === lab!.s.trim()), c = i >= 0 ? row.cells[i + 1] : undefined;
+      return c && !labelish(c.s) && /^[\u0621-\u064AA-Za-z][\u0621-\u064AA-Za-z\s'.-]{1,40}$/.test(c.s.trim()) ? [c] : []; })[0] : undefined;
+    if (m && own) put("incoterm", `${m[1]} ${own.s.trim()}`, lab!.way, Math.min(0.85, lab!.conf, own.c));
+    else if (m) put("incoterm", `${m[1]}${placeOf(m[2]) ? ` ${placeOf(m[2])}` : ""}`, lab!.way, Math.min(placeOf(m[2]) ? 0.95 : 0.8, lab!.conf));
     else { const any = INCOTERMS.exec(text); if (any) put("incoterm", `${any[1]}${placeOf(any[2]) ? ` ${placeOf(any[2])}` : ""}`, "prose", 0.75); }
   }
   for (const k of ["validUntil", "latestShipment", "creditBy", "freeUntil", "produced", "eta", "effective", "inspectedAt"] as const) if (asked(k)) {

@@ -132,14 +132,16 @@ function same(k: string, a: unknown, b: unknown): boolean {
   return norm(a) === norm(b);
 }
 
-export type Outcome = { agreed: number; total: number; fields: Record<string, "agreed" | "corrected" | "missed" | "extra"> };
+export type Outcome = { agreed: number; total: number; fields: Record<string, "agreed" | "corrected" | "slipped" | "missed" | "extra"> };
 
 /**
  * A reading against what the sender stated and signed: each field the sender stated is agreed (the reader read the same),
  * corrected (it read something else) or missed (it read nothing); a field the reader read that the sender left out is
- * extra (not counted). Lines are compared by position.
+ * extra (not counted). Lines are compared by position. A field corrected that the reader was sure of (read at `sure` or
+ * above, so not marked for the sender) slipped: a missed error, counted apart to see where the reader slips unseen
+ * (Mihak's reader method, research of 8 December; audit DOC-012).
  */
-export function compare(type: DocType, r: Reading, stated: Entered & { consigneeName?: string; producerName?: string }): Outcome {
+export function compare(type: DocType, r: Reading, stated: Entered & { consigneeName?: string; producerName?: string }, sure = Infinity): Outcome {
   const kind = entryKind(type);
   const fields: Outcome["fields"] = {};
   if (!kind) return { agreed: 0, total: 0, fields };
@@ -148,7 +150,7 @@ export function compare(type: DocType, r: Reading, stated: Entered & { consignee
   const put = (k: string, read: ReadValue | undefined, s: unknown) => {
     const has = s !== undefined && s !== null && s !== "" && !(Array.isArray(s) && !s.length);
     if (!has) { if (read) fields[k] = "extra"; return; }
-    fields[k] = !read ? "missed" : same(k.split(".").pop()!, read.value, s) ? "agreed" : "corrected";
+    fields[k] = !read ? "missed" : same(k.split(".").pop()!, read.value, s) ? "agreed" : read.confidence >= sure ? "slipped" : "corrected";
   };
   // (only what its table reads: a packing list's totals are its lines' added up, never a field of its own)
   for (const k of scalarsOf(type)) {

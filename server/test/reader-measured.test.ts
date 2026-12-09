@@ -3,7 +3,7 @@ import path from "node:path";
 import zlib from "node:zlib";
 import { beforeAll, describe, expect, it } from "vitest";
 import { PDFDocument } from "pdf-lib";
-import { ONLY, scalarsOf } from "../src/reader/fields";
+import { callsIn, ONLY, scalarsOf } from "../src/reader/fields";
 import { readWithRules } from "../src/reader/rules";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 import type { DocType } from "@core/types";
@@ -26,6 +26,9 @@ const flat = (r: Record<string, unknown>) => {
   return o;
 };
 const same = (a: unknown, b: unknown) => JSON.stringify(a)?.replace(/\s+/g, "").toLowerCase() === JSON.stringify(b)?.replace(/\s+/g, "").toLowerCase();
+// (a credit's documents-required clause is the documents its form ticks, as the reader's clause gives them: the text
+// itself is never kept; audit DOC-012, where the clause read on into the signature block and none counted)
+const sameAs = (k: string, a: unknown, b: unknown) => (k === "calls" ? same(callsIn(String(a)), callsIn(String(b))) : same(a, b));
 
 const docs = JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(__dirname, "fixtures/ocr/measured.json.gz"))).toString("utf8")) as Doc[];
 type Tally = { fields: number; right: number; blank: number; marked: number; sure: number; wrong: string[] };
@@ -51,7 +54,7 @@ beforeAll(async () => {
       const g = got[k];
       t.fields++;
       if (!g) t.blank++;
-      else if (same(g.value, want)) t.right++;
+      else if (sameAs(k, g.value, want)) t.right++;
       else if (g.confidence < 0.9) t.marked++;
       else { t.sure++; t.wrong.push(`${d.name} ${k}: ${JSON.stringify(want)} read as ${JSON.stringify(g.value)}`); }
     }
@@ -68,10 +71,14 @@ beforeAll(async () => {
 // "Trading L.L.C."): the digital originals' readings these truths came from had dropped the second line. Since 18
 // November only what each type's table reads is measured (doc-fields.ts): an invoice's issuer, a packing list's totals
 // and the other fields no form of their type has are no longer read (33 English fields and 12 Arabic, 32 and 10 of
-// them read right before, 33 and 12 by photo); every other field reads as before (494, 504, 57, 67)
+// them read right before, 33 and 12 by photo); every other field reads as before (494, 504, 57, 67). Since 9 December
+// (audit DOC-012): a credit's documents-required clause is measured as the documents its form ticks (3 of 4 credits);
+// a capital I read as a small l in a code and a lumen read as "Im" are put right (the health certificate's verification
+// reference, the one line read wrongly as sure); an Arabic form's Incoterm place in its own box, and "الطرود" and
+// "الوزن القائم (كغ)" as labels: 501, 512 (none wrongly sure), 60, 69
 const FLOOR: Record<string, { right: number; of: number; sure: number }> = {
-  "en scan": { right: 494, of: 515, sure: 0 }, "en photo": { right: 504, of: 515, sure: 1 },
-  "ar scan": { right: 57, of: 84, sure: 0 }, "ar photo": { right: 67, of: 84, sure: 0 },
+  "en scan": { right: 501, of: 515, sure: 0 }, "en photo": { right: 512, of: 515, sure: 0 },
+  "ar scan": { right: 60, of: 84, sure: 0 }, "ar photo": { right: 69, of: 84, sure: 0 },
 };
 
 describe("the reader on the measured documents", () => {

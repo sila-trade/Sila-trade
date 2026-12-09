@@ -63,23 +63,23 @@ export async function measure(pool: Pool, r: ReaderCtx | null, docId: string): P
   if (!d?.file?.sha256 || !entryKind(d.type)) return "SKIP";
   const row = await readFile(pool, r, d.file.sha256, d.type);
   if (!row.reading) return "UNREADABLE";
-  const o = compare(d.type, row.reading, stated(d));
+  const o = compare(d.type, row.reading, stated(d), r.checkBelow);
   await pool.query("update readings set doc = $2, outcome = $3, agreed = $4, total = $5, compared_at = now() where id = $1", [row.id, docId, o.fields, o.agreed, o.total]);
   return `${o.agreed}/${o.total}`;
 }
 
-export type TypeStats = { type: string; mode: "shadow" | "prefill"; documents: number; agreed: number; total: number; rate: number | null; cleared: boolean };
+export type TypeStats = { type: string; mode: "shadow" | "prefill"; documents: number; agreed: number; total: number; slipped: number; rate: number | null; cleared: boolean };
 
 /** How the reader performs, per document type: documents compared, fields agreed of all, and whether it cleared the bar. */
 export async function stats(pool: Pool, r: ReaderCtx | null): Promise<{ on: boolean; reader: string | null; bar: number; min: number; types: TypeStats[] }> {
-  const rows = r ? (await pool.query<{ type: string; documents: number; agreed: number; total: number }>(
-    "select type, count(*)::int as documents, coalesce(sum(agreed), 0)::int as agreed, coalesce(sum(total), 0)::int as total from readings where reader = $1 and compared_at is not null group by type order by type", [r.id])).rows : [];
+  const rows = r ? (await pool.query<{ type: string; documents: number; agreed: number; total: number; slipped: number }>(
+    "select type, count(*)::int as documents, coalesce(sum(agreed), 0)::int as agreed, coalesce(sum(total), 0)::int as total, coalesce(sum((select count(*) from jsonb_each_text(outcome) e where e.value = 'slipped')), 0)::int as slipped from readings where reader = $1 and compared_at is not null group by type order by type", [r.id])).rows : [];
   const modes = new Map((await pool.query<{ type: string; mode: "shadow" | "prefill" }>("select type, mode from reader_types")).rows.map((x) => [x.type, x.mode]));
   const bar = r?.bar ?? 1, min = r?.min ?? 1;
   const types = [...new Set([...rows.map((x) => x.type), ...modes.keys()])].sort().map((type) => {
-    const s = rows.find((x) => x.type === type) ?? { documents: 0, agreed: 0, total: 0 };
+    const s = rows.find((x) => x.type === type) ?? { documents: 0, agreed: 0, total: 0, slipped: 0 };
     const rate = s.total ? s.agreed / s.total : null;
-    return { type, mode: modes.get(type) ?? (r ? byDefault(r) : "shadow"), documents: s.documents, agreed: s.agreed, total: s.total, rate, cleared: rate !== null && rate >= bar && s.documents >= min };
+    return { type, mode: modes.get(type) ?? (r ? byDefault(r) : "shadow"), documents: s.documents, agreed: s.agreed, total: s.total, slipped: s.slipped, rate, cleared: rate !== null && rate >= bar && s.documents >= min };
   });
   return { on: !!r, reader: r?.id ?? null, bar, min, types };
 }

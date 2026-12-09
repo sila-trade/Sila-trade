@@ -84,7 +84,8 @@ describe("the reader in Sila", () => {
     const row = (await pool.query("select reader, agreed, total, outcome, doc from readings where sha256 = $1", [f.sha256])).rows[0];
     // (a packing list's totals are its lines' added up on signing: its form has none, and the measure reads none of them;
     // doc-fields.ts, D856)
-    expect(row).toMatchObject({ reader: "rules:test", agreed: 6, total: 7, outcome: { number: "agreed", date: "agreed", "lines.0.hs": "agreed", "lines.0.packages": "agreed", "lines.0.grossKg": "agreed", "lines.0.netKg": "corrected" } });
+    // (the net weight read as sure, 2,200, and corrected by its sender to 2,210: a missed error, counted apart; DOC-012)
+    expect(row).toMatchObject({ reader: "rules:test", agreed: 6, total: 7, outcome: { number: "agreed", date: "agreed", "lines.0.hs": "agreed", "lines.0.packages": "agreed", "lines.0.grossKg": "agreed", "lines.0.netKg": "slipped" } });
     expect([row.outcome.packages, row.outcome.grossKg, row.outcome.netKg]).toEqual([undefined, undefined, undefined]);
   });
 

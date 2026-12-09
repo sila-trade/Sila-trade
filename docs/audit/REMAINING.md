@@ -86,7 +86,7 @@ The verify page is removed (UI-05): CR10-003, CR10-010, WRD-010, WRD-011. RELEAS
    bill state to order or straight on their forms; their originals stay the file's bill's to state in its sending step,
    as neither is ever the file's checklist bill; title-bill-forms.test.ts), DOC-014 (the demo's documents all carry
    their numbers: the audit's probe read the tests' seed, made as the real product makes documents; a guard,
-   demo-numbers.test.ts). Left in step 4: DOC-012. For DOC-012, Mihak's reader research (`Mihak-UAE`, branch build-industrial,
+   demo-numbers.test.ts) and DOC-012 (below). Step 4 is done. For DOC-012, Mihak's reader research (`Mihak-UAE`, branch build-industrial,
    `docs/research/reader-practice.md`, 8 December; same no-AI rule) gives the method, each tried on Sila's measured
    set (`measured.json.gz`, 81 documents) and kept only if no field gets worse unseen:
    1. a figure proven by the document's own arithmetic (quantity times price is the amount, the lines add to the
@@ -94,6 +94,15 @@ The verify page is removed (UI-05): CR10-003, CR10-010, WRD-010, WRD-011. RELEAS
    2. the two readings Sila already makes of each page agree before a figure outside a sum counts as sure;
    3. a bar per type and field, measured on the set, in place of one bar for every field;
    4. each correction a sender makes to a field Sila was sure of counted as a missed error, to see where it slips.
+   Done on 9 December, each measured on the 81 documents: 1 (an invoice line's quantity times price against its amount,
+   the lines against the total: a figure that proves holds, one that doesn't is marked; no field got worse, four fewer
+   marked needlessly); 4 (a field read as sure and corrected is "slipped", counted per type on the reader's page); and
+   the finding's fields: a credit's clause measured by the documents its form ticks (0 to 3 of 4), a capital I read as a
+   small l in a code and a lumen read as "Im" (the health certificate's reference 4 to 8 of 8; the one field read
+   wrongly as sure gone), an Arabic form's Incoterm place in its own box (22 to 26 of 34), "الطرود" and "الوزن القائم
+   (كغ)" as labels. Floors raised: 501, 512, 60, 69 (were 494, 504, 57, 67). Not done: 2, as the OCR service already
+   cross-checks PaddleOCR with Tesseract; 3, as 81 documents are too few to set a bar per field without guessing. What
+   is still missed is damaged print (a label read as "CFR : th byt", "الشغيبة" for "الشعيبة"): no fixed rule reads it.
 5. **Screens and words (M).** Text outside the catalogue: CR3-002 with CR10-012 (from the roadmap's R5, never done).
    Failures said and pages that wait: CR3-009, CR3-013 to CR3-019, CR1-006, CR7-007, CR7-009 to CR7-011, CR10-009,
    CR10-011, SCR-008, SCR-011, SCR-014, SCR-018, W1-013, W1-014. In-product wording: WRD-015, WRD-017 to WRD-022,

@@ -6,7 +6,7 @@ import { Badge, btn, Card, CardHeader, Empty, PageHeader } from "@/components/ui
 import { useSay } from "@/components/sila/bits";
 import { DOC } from "@/lib/sila/catalog";
 import { useT } from "@/components/i18n-provider";
-import { readAgreedWords } from "@/lib/sila/admin-words";
+import { readAgreedWords, readSlippedWords } from "@/lib/sila/admin-words";
 import { AD_REVIEWS_UI } from "@/lib/sila/admin-ui";
 
 /**
@@ -17,7 +17,7 @@ export default function Reviews() {
   return <Performance />;
 }
 
-type TypeStats = { type: keyof typeof DOC; mode: "shadow" | "prefill"; documents: number; agreed: number; total: number; rate: number | null; cleared: boolean };
+type TypeStats = { type: keyof typeof DOC; mode: "shadow" | "prefill"; documents: number; agreed: number; total: number; slipped?: number; rate: number | null; cleared: boolean };
 type Stats = { on: boolean; reader: string | null; bar: number; min: number; types: TypeStats[] };
 
 /**
@@ -47,6 +47,7 @@ function Performance() {
                 <div className="min-w-0 flex-1 basis-56">
                   <div className="text-[13.5px] font-semibold">{L(DOC[t.type]?.name ?? { en: t.type, ar: t.type })}</div>
                   <div className="mt-0.5 text-[12px] text-muted">{say(readAgreedWords(t.documents, t.agreed, t.total))}</div>
+                  {!!t.slipped && <div className="mt-0.5 text-[12px] text-muted">{say(readSlippedWords(t.slipped))}</div>}
                 </div>
                 {t.rate !== null && <span className="ltr text-[13px] font-semibold tabular-nums">{pct(t.rate)}</span>}
                 {t.mode === "prefill" ? <Badge tone="ok">{say(AD_REVIEWS_UI.fillsForms)}</Badge> : null}

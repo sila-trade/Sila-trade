@@ -18,6 +18,8 @@ export const sentToCustomsWords = (n: number): Bi => fragment(msg("admin.sentToC
 export const clearAllFilesWords = (n: number): Bi => renderBi(msg("admin.clearAllFiles", { n: { n } }));
 /** How the documents of a type were read: how many fields their senders kept as Sila read them. */
 export const readAgreedWords = (docs: number, agreed: number, total: number): Bi => fragment(msg("admin.readAgreed", { docs: { text: countOf("document", docs) }, agreed: { n: agreed }, fields: { text: { en: countOf("field", total).en, ar: countOf("field", total, "of").ar } } }));
+/** The fields the reader was sure of that their senders corrected: where it slips unseen (audit DOC-012). */
+export const readSlippedWords = (n: number): Bi => fragment(msg("admin.readSlipped", { n: { n } }));
 export const handledByWords = (by?: string): Bi => fragment(msg("admin.handledBy", { by: { code: by ?? "" } }));
 
 /** The organisations Sila's staff see listed and counted: none removed, and the agencies only while they work in Sila
