@@ -256,7 +256,6 @@ export const returnGuaranteeToBank = (a: Actor, ...args: Args<"returnGuaranteeTo
 export const cancelGuarantee = (a: Actor, ...args: Args<"cancelGuarantee">) => done("cancelGuarantee", a, ...args);
 export const askAnotherBank = (a: Actor, ...args: Args<"askAnotherBank">) => done("askAnotherBank", a, ...args);
 export const setIndustry = (a: Actor, ...args: Args<"setIndustry">) => done("setIndustry", a, ...args);
-export const recordIndustry = (a: Actor, ...args: Args<"recordIndustry">) => done("recordIndustry", a, ...args);
 export const recordDutyExempt = (a: Actor, ...args: Args<"recordDutyExempt">) => done("recordDutyExempt", a, ...args);
 export const confirmPayment = (a: Actor, ...args: Args<"confirmPayment">) => done("confirmPayment", a, ...args);
 export const markPaid = (a: Actor, ...args: Args<"markPaid">) => done("markPaid", a, ...args);
@@ -328,7 +327,6 @@ export const saveBl = (a: Actor, ...args: Args<"saveBl">) => done("saveBl", a, .
 export const sendBlForCheck = (a: Actor, ...args: Args<"sendBlForCheck">) => done("sendBlForCheck", a, ...args);
 export const answerBl = (a: Actor, ...args: Args<"answerBl">) => done("answerBl", a, ...args);
 export const issueBl = (a: Actor, ...args: Args<"issueBl">) => done("issueBl", a, ...args);
-export const endorseEbl = (a: Actor, ...args: Args<"endorseEbl">) => done("endorseEbl", a, ...args);
 export const transferEbl = (a: Actor, ...args: Args<"transferEbl">) => done("transferEbl", a, ...args);
 export const nameSellerBank = (a: Actor, ...args: Args<"nameSellerBank">) => done("nameSellerBank", a, ...args);
 export const askAmendment = (a: Actor, ...args: Args<"askAmendment">) => done("askAmendment", a, ...args);

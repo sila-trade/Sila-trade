@@ -95,7 +95,7 @@ const WHO = /^(not_yours|not_party|not_sila|not_visible|not_member|not_owner|not
 // the commands the system runs, or anyone signed in runs on their own account, with no party to weigh
 const SYSTEM = new Set(["publishRules", "regulationChanged", "markRead", "joined", "openedLink", "setDigest", "noteWork"]);
 const actionBodies = (src) => [...src.matchAll(/^export function ([a-zA-Z0-9_]+)\(st: State, a: Actor[^\n]*\n([\s\S]*?)^\}$/gm)].map((m) => ({ name: m[1], body: m[2] }));
-// an action handing over to another function of the actions that reads a rule (endorseEbl to transferEbl) reads it too
+// an action handing over to another function of the actions that reads a rule (one that ends in transferEbl, say) reads it too
 const covered = (src) => {
   const fns = new Map([...src.matchAll(/^(?:export )?function ([a-zA-Z0-9_]+)\([^\n]*\n([\s\S]*?)^\}$/gm)].map((m) => [m[1], m[2]]));
   const direct = new Set([...fns].filter(([, b]) => callsPolicy(b)).map(([n]) => n));

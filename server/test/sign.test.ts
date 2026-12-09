@@ -133,7 +133,7 @@ describe("signing a consequential act", () => {
     const elsewhere = await freshSession();
     expect((await elsewhere.begin("Add a note", [{ label: "Number", value: "N-W3" }])).confirmed).toBeUndefined();
     // and an act on an eBL's title always does
-    expect((await fatima.begin("Endorse the eBL", [{ label: "File", value: "SF-26-0412" }], { name: "endorseEbl", subject: "SF-26-0412" })).confirmed).toBeUndefined();
+    expect((await fatima.begin("Endorse the eBL", [{ label: "File", value: "SF-26-0412" }], { name: "transferEbl", subject: "SF-26-0412" })).confirmed).toBeUndefined();
   });
 
   it("is for one act: the command it was begun for, on that file, for that company, and no other", async () => {
@@ -243,7 +243,7 @@ describe("signing a consequential act", () => {
     expect((await pool.query("select evidence from signatures where id = $1", [next.id])).rows[0].evidence).toEqual({ name: "Yousef Al-Mutawa", mailbox: "tradefinance@burgan.com", codeOf: begun.id });
     expect((await pool.query("select count(*)::int as n from outbox where payload->>'template' = 'signCode'")).rows[0].n).toBe(mailed);
     // an act on an eBL's title takes its own code
-    const title = await holder.begin("Endorse the bill", [{ label: "Bill", value: "B-1" }], { name: "endorseEbl", subject: "SF-26-0412" });
+    const title = await holder.begin("Endorse the bill", [{ label: "Bill", value: "B-1" }], { name: "transferEbl", subject: "SF-26-0412" });
     expect(title.confirmed).toBeUndefined();
     expect(title.to).toBe("tr•••@burgan.com");
     // and once the window has passed (the cookie lasts it), so does the next statement

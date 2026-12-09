@@ -2640,15 +2640,6 @@ export function transferEbl(st: State, a: Actor, shipId: string, docId: string, 
   audit(st, a, wsOf(st, a.org), renderBi(msg("audit.transferEbl.moved", { how: { key: step.kind === "return" ? "return" : straight ? "transfer" : hand ? "hand" : "endorse" }, id: { code: s.id }, to: { org: to } }), { st }));
 }
 
-/** The supplier, holding the eBL, passes title to the next party on the file's path (the buyer, or its bank on a file paid through the banks). */
-export function endorseEbl(st: State, a: Actor, shipId: string, docId: string, acceptTerms = false) {
-  const s = ship(st, shipId);
-  const doc = st.docs[docId];
-  need(doc?.ebl, "no_ebl", "There is no such eBL", "لا توجد هذه سند الشحن الإلكتروني");
-  const next = titleNextNow(st, s, doc.ebl, doc.consignee).find((x) => x.kind === "endorse");
-  transferEbl(st, a, shipId, docId, next?.to ?? s.importer, "", "", acceptTerms);
-}
-
 /**
  * The seller names its own bank on a file paid through the banks: the bank its credit nominates to present the
  * documents (UCP 600, Art. 6, 12), or its remitting bank for a collection (URC 522, Art. 3). Only a bank verified on
@@ -6159,10 +6150,6 @@ export function recordDutyExempt(st: State, a: Actor, shipId: string, basis: Dut
   // the broker claims it on the declaration
   if (s.broker && st.orgs[s.broker]) tell(st, "duty.exempted", { s, broker: s.broker, imp: s.importer, exemption: x.name, repaired: basis === "repaired", theirs: `${theirs}`, under, n });
 }
-/** PAI's industrial exemption for this shipment, under the importer's certificate: the lines it lists. */
-export function recordIndustry(st: State, a: Actor, shipId: string, ref: string, on = "") {
-  recordDutyExempt(st, a, shipId, "industry", ref, on);
-}
 
 /**
  * A person's own address, once they opened the link Sila sent to it (routes/auth.ts): what Sila writes to them at, at
@@ -8851,7 +8838,7 @@ export function noticeWords(st: State, n: Notice): Notice {
  * with who did it and when.
  */
 export const SIGNED = [
-  "submitDocument", "addDocument", "addPaper", "renewPaper", "appointBroker", "appointBrokerByEmail", "approveDeclaration", "issueBl", "endorseEbl", "transferEbl", "surrenderEbl", "eblToPaper", "answerSurrender",
+  "submitDocument", "addDocument", "addPaper", "renewPaper", "appointBroker", "appointBrokerByEmail", "approveDeclaration", "issueBl", "transferEbl", "surrenderEbl", "eblToPaper", "answerSurrender",
   "sendEblAway", "surrenderElsewhere", "askSurrender", "presentBankSet", "presentAsTheyAre", "recordBankAct", "releaseGoods", "instructBankOnGoods", "giveKyb",
   "answerAmendment", "answerWaiver", "declineCredit", "setCollectionTerms", "instructCollection", "declineAmendment", "sendAdvice",
   "sendCreditCancel", "answerCreditCancel", "recordCreditCancel", "recordBankRelease", "recordGuarantee", "closeCompany",
@@ -8860,11 +8847,11 @@ export const isSigned = (name: string) => (SIGNED as readonly string[]).includes
 
 const RAW = {
   openedLink, createShipment, submitDocument, surrenderEbl, eblToPaper, answerSurrender, sendEblAway, surrenderElsewhere, eblAnswered, askSurrender, surrenderAnswered, receiveEbl, eblIssuedByCarrier, attachEbl, askLine, askForOrder, nameForwarder, nameSupplier, startBl, saveBl, sendBlForCheck,
-  answerBl, issueBl, endorseEbl, transferEbl, nameSellerBank, askAmendment, endBlAmendment, addDocument, confirmCodes, requestItems, updateDates, addInvoice, dropInvoice,
+  answerBl, issueBl, transferEbl, nameSellerBank, askAmendment, endBlAmendment, addDocument, confirmCodes, requestItems, updateDates, addInvoice, dropInvoice,
   cancelShipment, sendCreditCancel, answerCreditCancel, recordCreditCancel, deleteShipment, clearFiles, recordExemption, correctDetails, answerOrder, answerOrderChange, withdrawOrderChange, declineRequest, answerCollection, confirmPayment, markPaid, confirmPriceChange, recordRelease, openAsked, sendAdvice, sendSetOriginals, receiveOriginals, setShared, releaseDocuments, shareWithBank, closeBankSpace, releaseGoods, instructBankOnGoods, appointBroker, appointBrokerByEmail, chooseBroker, setMandateSharing, renewPaper, addPaper, endMandate, inviteOrg,
   papersToAccounts, recheckFiles, retariffFiles, inviteClient, inviteBroker, askImporter, answerBrokerAsk, changeEmail, setContact, setCustomsCode, setOwnEmail, acceptAppointment, declineAppointment, acceptShipment, declineShipment, nameBroker, claimAccount, registerCompany, addMember, addPersonAt, renamePersonAt, addOrg, setAccess, setPerms, handOwnership, fillOwner, removeMember, inviteAgain, closeAccount, deleteAccountOf, closeCompany, joined, openJoinLink, closeJoinLink, askToJoin, decideJoin, returnItem,
   prepareDeclaration, approveDeclaration, recordFiled, recordAfterFiling,
-  makeBankSet, nameBank, askFinancing, answerFinancing, recordMurabahaSale, sendOriginals, receiveBills, handOver, takeBack, chooseSender, returnOriginals, setCarriage, releaseByTelex, arrangeClearance, askDocument, withdrawAsk, shareAsk, sendDoc, setCollectionTerms, instructCollection, declineAmendment, presentBankSet, presentAsTheyAre, recordBankAct, answerAmendment, answerWaiver, honourCollection, refuseCollection, recordBankRelease, recordGuarantee, returnGuarantee, returnGuaranteeToBank, cancelGuarantee, askAnotherBank, setIndustry, recordIndustry, recordDutyExempt, declineCredit, recordSetPdf, recordPackagePdf, recordBrief, opsAlert, answerQuestion, replyQuestion, viewPack, setDigest, setPostConfig, setBackstop, recordStep,
+  makeBankSet, nameBank, askFinancing, answerFinancing, recordMurabahaSale, sendOriginals, receiveBills, handOver, takeBack, chooseSender, returnOriginals, setCarriage, releaseByTelex, arrangeClearance, askDocument, withdrawAsk, shareAsk, sendDoc, setCollectionTerms, instructCollection, declineAmendment, presentBankSet, presentAsTheyAre, recordBankAct, answerAmendment, answerWaiver, honourCollection, refuseCollection, recordBankRelease, recordGuarantee, returnGuarantee, returnGuaranteeToBank, cancelGuarantee, askAnotherBank, setIndustry, recordDutyExempt, declineCredit, recordSetPdf, recordPackagePdf, recordBrief, opsAlert, answerQuestion, replyQuestion, viewPack, setDigest, setPostConfig, setBackstop, recordStep,
   markReviewed, undoReview, askQuestion, askDocuments, passOn, askOptional, viewAgencyFile, markAgencyChecked, planAgency, recordSample, recordResults,
   recordOutcome, decideAlert, checkByHand, screened, diligenced, reviewFinding, addAccount, pickAccount,
   decideVerification, suspendOrg, removeOrg, removePersonAt, editOrg, addRule, toggleRule, publishRules, remindDue, sendDigests, sendMessage, readMessages, markRead,

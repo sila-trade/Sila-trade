@@ -73,7 +73,7 @@ describe("the duty at stake, as the file pays duty", () => {
   it("none under a recorded exemption: no signal, the comparison still shown, one estimate everywhere (58, 49)", () => {
     const id = open(); invoice(id); packing(id, 1000);
     COMMANDS.setIndustry(st, imp, { ref: "PAI-IE-1", on: AT, codes: ["841451"] });
-    COMMANDS.recordIndustry(st, imp, id, "B9-1");
+    COMMANDS.recordDutyExempt(st, imp, id, "industry", "B9-1");
     expect(valuation(id)).toBeUndefined();
     expect(dutyAtStake(signalsOf(st, file(id)))).toBe(0);
     const line = valueReview(st, file(id))!.lines[0].bench;
@@ -106,7 +106,7 @@ describe("the duty at stake, as the file pays duty", () => {
     const id = open({ country: "SA" }); invoice(id, { origin: "SA" }); packing(id, 1000, "SA");
     expect(originClaim(st, file(id))!.stake).toBe(154);
     COMMANDS.setIndustry(st, imp, { ref: "PAI-IE-1", on: AT, codes: ["841451"] });
-    COMMANDS.recordIndustry(st, imp, id, "B9-1");
+    COMMANDS.recordDutyExempt(st, imp, id, "industry", "B9-1");
     expect(originClaim(st, file(id))!.stake).toBe(0);
   });
 
@@ -162,7 +162,7 @@ describe("the export declaration's signal (G4)", () => {
   it("under the file's exemption the difference carries no duty: a failed check, nothing at stake", () => {
     const id = open(); invoice(id); packing(id, 1000);
     COMMANDS.setIndustry(st, imp, { ref: "PAI-IE-1", on: AT, codes: ["841451"] });
-    COMMANDS.recordIndustry(st, imp, id, "B9-1");
+    COMMANDS.recordDutyExempt(st, imp, id, "industry", "B9-1");
     declared(id);
     expect(signalsOf(st, file(id)).find((x) => x.key === "check-export")).toMatchObject({ level: "medium" });
     expect(signalsOf(st, file(id)).find((x) => x.key === "check-export")?.stake).toBeUndefined();

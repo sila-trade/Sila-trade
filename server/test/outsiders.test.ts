@@ -12,6 +12,7 @@ import { parseArgs } from "../src/core/execute";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 import { outsiders } from "./outsiders";
 import { canReview } from "@core/policy";
+import { titleNextNow } from "@core/bank";
 
 // The commands on a file the walks don't give (journeys-outsiders.test.ts tries those they do): each given first by the
 // party it is for, which must go through, then by every company with no part in the file, which must be refused and
@@ -117,7 +118,9 @@ describe("a command on a file, from a company with no part in it", () => {
     const doc = issueBill(ebl, "ebl");
     const holder = actor(st.docs[doc].ebl!.holder);
     onlyItsParty("askAmendment", holder, [ebl, "Show the credit number"]);
-    onlyItsParty("endorseEbl", holder, [ebl, doc, true]);
+    // (endorsed to the next party on the file's path, as the screens send it: audit ACT-006)
+    const next = titleNextNow(st, st.shipments.find((x) => x.id === ebl)!, st.docs[doc].ebl!, st.docs[doc].consignee).find((x) => x.kind === "endorse")!.to;
+    onlyItsParty("transferEbl", holder, [ebl, doc, next, "", "", true]);
     onlyItsParty("eblToPaper", holder, [ebl, doc]);
   });
 

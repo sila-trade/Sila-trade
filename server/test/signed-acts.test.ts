@@ -7,7 +7,7 @@ import { isSigned } from "@core/actions";
 
 describe("signed acts are the binding ones", () => {
   it("signs a document sent in, the broker's appointment, the declaration, title and the bank's presentation", () => {
-    for (const n of ["submitDocument", "addDocument", "appointBroker", "approveDeclaration", "issueBl", "endorseEbl", "surrenderEbl", "presentBankSet", "recordBankAct"]) expect(isSigned(n), n).toBe(true);
+    for (const n of ["submitDocument", "addDocument", "appointBroker", "approveDeclaration", "issueBl", "transferEbl", "surrenderEbl", "presentBankSet", "recordBankAct"]) expect(isSigned(n), n).toBe(true);
   });
   it("doesn't sign routine acts: they stay in the history with who and when", () => {
     for (const n of ["releaseDocuments", "setShared", "shareWithBank", "markAgencyChecked", "markReviewed", "decideVerification", "decideAlert", "makeCheck", "decideRegChange", "sendMessage", "createShipment"]) expect(isSigned(n), n).toBe(false);

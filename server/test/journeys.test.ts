@@ -3,6 +3,7 @@ import fs from "node:fs";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS as ACTS, isSigned, type Entered, type NewParty, type NewShipment } from "@core/actions";
 import { formOf } from "./form";
+import { endorse } from "./endorse";
 import { type EndStep, endingOf, stepNow } from "@core/ending";
 import { creditPending, actName, docsWithBank, againstTerms, bankSetDocs, creditOf, dueFrom, heldBack, importerAsk, maturityFrom, maturityOf, nextActs, notIn, presentationDue, presentBy, eblWithPresentation, returnFreeFrom, setFooter, setTransport, titleNextNow, unpaidInstruction } from "@core/bank";
 import { collectionStepList } from "@core/bank-card";
@@ -2670,7 +2671,7 @@ function moveOnce(): boolean {
   if (pace === "industry-exemption" && !turned && st.orgs[imp]?.member && !!s.broker && !isDeclared(s) && s.lines.length) {
     taking(imp, "gives PAI's industrial exemption certificate and records PAI's exemption for this shipment", () => {
       COMMANDS.setIndustry(st, actor(imp), { ref: `PAI-IE-${step}`, on: iso(now), codes: [s.lines[0].hs.slice(0, 6)] });
-      COMMANDS.recordIndustry(st, actor(imp), id, `B9-${step}`);
+      COMMANDS.recordDutyExempt(st, actor(imp), id, "industry", `B9-${step}`);
     });
     return true;
   }
@@ -4332,7 +4333,7 @@ on("paths")("the eBL's paths that go wrong", () => {
     COMMANDS.askAmendment(st, actor("ningbo"), id, "Port of discharge Shuaiba");
     expect(planOf("pearl")?.tone).toBe("do");
     expect(titleOf("pearl")).toMatch(/^Amend the (eBL|electronic bill of lading \(eBL\) as asked, and reissue it)$/);
-    expect(() => COMMANDS.endorseEbl(st, actor("ningbo"), id, ebl()!.id, true)).toThrow(expect.objectContaining({ code: "amendment_open" }));
+    expect(() => endorse(st, actor("ningbo"), id, ebl()!.id, true, COMMANDS)).toThrow(expect.objectContaining({ code: "amendment_open" }));
     // (the reissued bill's containers are what the file's checks read from then on: D163)
     const refs = () => file().checks.find((c) => c.key === "references");
     expect(refs()?.state).toBe("pass");
@@ -4343,7 +4344,7 @@ on("paths")("the eBL's paths that go wrong", () => {
     expect(ebl()?.container).toBe("TCLU1234560");
     expect(refs()?.detail.en).toMatch(/TCLU1234560/);
     expect(ebl()?.ebl?.holder).toBe("ningbo");
-    COMMANDS.endorseEbl(st, actor("ningbo"), id, ebl()!.id, true);
+    endorse(st, actor("ningbo"), id, ebl()!.id, true, COMMANDS);
     expect(ebl()?.ebl?.holder).toBe("gulf");
   });
 
@@ -4364,7 +4365,7 @@ on("paths")("the eBL's paths that go wrong", () => {
     COMMANDS.askAmendment(st, actor("ningbo"), id, "Notify our broker");
     COMMANDS.endBlAmendment(st, actor("ningbo"), id);
     expect(file().bl).toMatchObject({ state: "issued" });
-    COMMANDS.endorseEbl(st, actor("ningbo"), id, ebl()!.id, true);
+    endorse(st, actor("ningbo"), id, ebl()!.id, true, COMMANDS);
     expect(ebl()?.ebl?.holder).toBe("gulf");
   });
 
@@ -4441,7 +4442,7 @@ on("paths")("the eBL's paths that go wrong", () => {
   it("paper originals asked by the holder: the line answers; once it agrees the file runs on a paper bill, and the delivery order follows an original handed in", () => {
     openFile("open", "ebl");
     issue();
-    COMMANDS.endorseEbl(st, actor("ningbo"), id, ebl()!.id, true);
+    endorse(st, actor("ningbo"), id, ebl()!.id, true, COMMANDS);
     COMMANDS.eblToPaper(st, actor("gulf"), id, ebl()!.id);
     // a request the line answers: until then the eBL stays as it was, with its holder
     expect(ebl()?.ebl).toMatchObject({ state: "surrendering", holder: "gulf", ask: { why: "paper", to: "pearl", by: "gulf" } });
@@ -4470,7 +4471,7 @@ on("paths")("the eBL's paths that go wrong", () => {
   it("after arrival the importer holding the eBL is asked to surrender it first, ahead of documents still to send (owner, 2 Nov)", () => {
     openFile("open", "ebl");
     issue();
-    COMMANDS.endorseEbl(st, actor("ningbo"), id, ebl()!.id, true);
+    endorse(st, actor("ningbo"), id, ebl()!.id, true, COMMANDS);
     // at sea: the eBL is with the importer, the surrender waits for the goods
     expect(planOf("gulf")?.title).not.toBe("Surrender the eBL for the delivery order");
     now = ETA + DAY;
@@ -4485,7 +4486,7 @@ on("paths")("the eBL's paths that go wrong", () => {
     st.orgs.gma = { ...st.orgs.gma, member: false };
     openFile("open", "ebl");
     issue();
-    COMMANDS.endorseEbl(st, actor("ningbo"), id, ebl()!.id, true);
+    endorse(st, actor("ningbo"), id, ebl()!.id, true, COMMANDS);
     now = ETA + DAY;
     expect(planOf("gma")?.tone).toBe("wait");
     expect(titleOf("gma")).toMatch(/^Waiting for the eBL's surrender$|^Waiting for Gulf Horizon Trading to surrender the eBL$/);
@@ -4502,7 +4503,7 @@ on("paths")("the eBL's paths that go wrong", () => {
     openFile("open", "ebl");
     COMMANDS.askLine(st, actor("ningbo"), id, "pearl"); draft(); COMMANDS.answerBl(st, actor("ningbo"), id, true); now = ETD + DAY;
     COMMANDS.issueBl(st, actor("pearl"), id, "ebl", true, undefined, loadedOn(id));
-    COMMANDS.endorseEbl(st, actor("ningbo"), id, ebl()!.id, true);
+    endorse(st, actor("ningbo"), id, ebl()!.id, true, COMMANDS);
     now = ETA + DAY;
     expect(planOf("pearl")).toMatchObject({ tone: "wait", primary: { kind: "message", org: "gulf" } });
     expect(titleOf("pearl")).toMatch(/^Waiting for the eBL's surrender to you$|^Waiting for Gulf Horizon Trading to surrender the eBL$/);
@@ -4511,7 +4512,7 @@ on("paths")("the eBL's paths that go wrong", () => {
   it("the port agent on Sila takes the surrender, accepts it, and issues the delivery order after it, not before", () => {
     openFile("open", "ebl");
     issue();
-    COMMANDS.endorseEbl(st, actor("ningbo"), id, ebl()!.id, true);
+    endorse(st, actor("ningbo"), id, ebl()!.id, true, COMMANDS);
     now = ETA + DAY;
     // (the agent doesn't see the eBL until it is surrendered to it: its own view names the holder)
     expect(planOf("gma")?.tone).toBe("wait");
@@ -4534,7 +4535,7 @@ on("paths")("the eBL's paths that go wrong", () => {
   it("a surrender the agent refuses (its charges unpaid) comes back to the holder with the reason, and nothing passes on meanwhile", () => {
     openFile("open", "ebl");
     issue();
-    COMMANDS.endorseEbl(st, actor("ningbo"), id, ebl()!.id, true);
+    endorse(st, actor("ningbo"), id, ebl()!.id, true, COMMANDS);
     now = ETA + DAY;
     COMMANDS.surrenderEbl(st, actor("gulf"), id, ebl()!.id);
     // frozen while it is asked: not passed on, surrendered again or switched
@@ -4564,7 +4565,7 @@ on("paths")("the eBL's paths that go wrong", () => {
     expect(`${titleOf("ningbo")} ${bodyOf("ningbo")}`).not.toMatch(/ndorse/);
     // (the shipper holding it can't take the goods with it: only the consignee it names surrenders it: D159)
     expect(() => COMMANDS.surrenderEbl(st, actor("ningbo"), id, ebl()!.id)).toThrow(expect.objectContaining({ code: "not_entitled" }));
-    COMMANDS.endorseEbl(st, actor("ningbo"), id, ebl()!.id, true);
+    endorse(st, actor("ningbo"), id, ebl()!.id, true, COMMANDS);
     expect(ebl()?.ebl?.holder).toBe("gulf");
     const said = st.notices.filter((x) => x.href.includes(id) || x.title.en.includes(id)).map((x) => x.title.en);
     // (told as passed to it, never as endorsed: "eBL transferred", or as the act table says it, "handed over the eBL")

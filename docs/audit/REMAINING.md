@@ -71,8 +71,8 @@ The verify page is removed (UI-05): CR10-003, CR10-010, WRD-010, WRD-011. RELEAS
       system: not recorded. recordAfterFiling's "reexport" and "destroy" (off behind afterFiling) are removed.
    2. SCN-007: a second supplier under advance payment gets its own order, proforma and payment.
    3. RUN-004 (done): any document of the library added to the file under its name.
-   4. ACT-006: the walks and signing tests move from endorseEbl to transferEbl, then endorseEbl and recordIndustry
-      leave the API.
+   4. ACT-006 (done, 9 December): the walks and signing tests move from endorseEbl to transferEbl (test/endorse.ts),
+      recordIndustry's to recordDutyExempt with "industry"; both commands leave the API. renamePersonAt stays as it is.
 4. **Documents and reading (M).** DOC-007 to DOC-012, DOC-014, DOC-016, CR4-004, CR2-004, CR11-012.
    Done: DOC-007, DOC-008, DOC-009 (b2cb165f, b48969c5); DOC-011 by the owner's answer of 8 December (a field Sila
    isn't sure of is left empty and flagged; the review after signing removed). A food packing list's package size is

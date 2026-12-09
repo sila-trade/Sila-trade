@@ -1,6 +1,7 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS, type Confirmed, type Entered, type NewShipment } from "@core/actions";
 import { FORM } from "./form";
+import { endorse } from "./endorse";
 import { nextActs, presentationDue } from "@core/bank";
 import { isActionable, isOpen } from "@core/engine";
 import { originGroup } from "@core/catalog";
@@ -249,7 +250,7 @@ describe("payment and title, every combination", () => {
       plan("ningbo", "eBL issued", /^Pass the eBL on( to the bank)?$|^Hand over the eBL to Gulf Horizon Trading$/, "do");
       const r = refused(() => COMMANDS.surrenderEbl(st, actor("gulf"), id, e.id), "not_holder");
       if (r) fail("eBL issued", `the importer surrendering: ${r}`);
-      COMMANDS.endorseEbl(st, actor("ningbo"), id, e.id, true);
+      endorse(st, actor("ningbo"), id, e.id, true);
       if (ebl()!.ebl!.holder !== (byBank ? "qibla" : "gulf")) fail("eBL endorsed", `held by ${ebl()!.ebl!.holder}`);
       if (byBank) plan("qibla", "eBL endorsed", pay === "lc" ? /^Examine the documents( presented)?$/ : /^Present the documents to Gulf Horizon Trading$/, "do");
       check("eBL endorsed");

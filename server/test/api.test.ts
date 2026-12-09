@@ -543,7 +543,7 @@ describe("request links", () => {
     s.link = await linkOf(file, seller);
     expect((await s.call("GET", "/api/state")).statusCode).toBe(200);
     expect((await s.cmd("submitDocument", [file, "PROFORMA", null, null, null, pl])).json().changed).toBe(true);
-    const refused = await s.cmd("endorseEbl", [file, "kap"]);
+    const refused = await s.cmd("transferEbl", [file, "no-ebl-yet", "kap"]);
     expect([refused.statusCode, refused.json().error]).toEqual([403, "register_first"]);
     // it writes to the buyer meanwhile, and registers: its contact sets the password from the e-mail
     expect((await s.cmd("sendMessage", [(await imp.call("GET", "/api/state")).json().me.org, { en: "Registering now", ar: "نسجّل الآن" }, file])).statusCode).toBe(200);
@@ -553,7 +553,7 @@ describe("request links", () => {
     const accepted = await new Browser().call("POST", "/api/auth/invite/accept", { token: tokenIn(await lastLink("export@hatyai-rubber.example")), password: "hat-yai-rubber-2026-x" });
     expect(accepted.statusCode, accepted.body).toBe(200);
     // registered, the act goes to the rules (no eBL is issued yet: refused there, not for registration)
-    expect((await s.cmd("endorseEbl", [file, "kap"])).json().error).not.toBe("register_first");
+    expect((await s.cmd("transferEbl", [file, "no-ebl-yet", "kap"])).json().error).not.toBe("register_first");
     // on the same terms with a paper bill agreed, the supplier works from its link as it is (an account stays its choice)
     const cash = (await imp.cmd("inviteOrg", ["Songkhla Latex Co", "TH", "export@songkhla-latex.example", "exporter"])).json().result as string;
     const paid = (await open(cash, "paper")).json().result as string;

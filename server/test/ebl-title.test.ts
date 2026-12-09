@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
+import { endorse } from "./endorse";
 import { resetEnv, setEnv } from "@core/env";
 import { byHand, PAPER_BASIS, partyPapers, roleOf, signatoriesOf, titleNext, validBic, validCarrierCode, validLei, acceptRulebook } from "@core/parties";
 import { blDraft, runChecks } from "@core/engine";
@@ -198,7 +199,7 @@ describe("paid on open account", () => {
     file().payment = "open";
     expect(next().map((x) => x.to)).toEqual(["kap"]);
     expect(() => COMMANDS.nameSellerBank(st, seller, FILE, "krung")).toThrow(/Only the seller/);
-    COMMANDS.endorseEbl(st, seller, FILE, doc.id);
+    endorse(st, seller, FILE, doc.id);
     expect(st.docs[doc.id].ebl!.holder).toBe("kap");
   });
 });
