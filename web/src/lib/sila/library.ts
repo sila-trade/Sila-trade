@@ -353,6 +353,22 @@ const ADDED_BY: Partial<Record<DocType, FileRole[]>> = {
   DECL: ["broker"], RELEASE: ["broker"], DUTY: ["broker", "importer"], GATE: ["broker"],
 };
 
+/**
+ * The importer adds any trade paper of its own goods it holds, under the library's name for it (Sila's specification,
+ * research/22 section 4, F1-IMP-066; audit RUN-004: a weight certificate could only go in as "Other document"): the
+ * commercial papers, the origin, the certificates from the origin and the general ones, and its insurance, claim and
+ * remittance. Not the supplier's own papers (its invoice and packing list, which it sends itself, even one the file
+ * doesn't ask: manual run E1), nor what starts another party's step (its proforma and order response, a credit's
+ * beneficiary's certificate), nor what a Kuwaiti agency decides in its own system (its approval reaches the file through
+ * the agency), nor what a carrier, a bank, customs or a company registry issues.
+ */
+const IMPORTER_FAMILIES: Family[] = ["commercial", "origin", "certificates", "general"];
+const NOT_THE_IMPORTERS: DocType[] = ["INV", "PL", "PROFORMA", "ORSP", "BENCERT",
+  "FOOD", "PAAF", "MOH", "RELREQ", "KTIR", "COC", "TYPE", "CHEM", "AGENCY", "VEHEX"];
+const IMPORTER_FINANCE: DocType[] = ["INSCERT", "INSPOL", "CLAIM", "REMIT"];
+const addedBy = (e: LibraryEntry, role: FileRole) => (ADDED_BY[e.type] ?? []).includes(role)
+  || (role === "importer" && !NOT_THE_IMPORTERS.includes(e.type) && (IMPORTER_FAMILIES.includes(e.family) || IMPORTER_FINANCE.includes(e.type)));
+
 /** Documents that belong to one kind of transport. */
 const FOR_MODES: Partial<Record<DocType, Mode[]>> = {
   BL: ["sea"], EBL: ["sea"], HBL: ["sea"], BIMCO: ["sea"], SWB: ["sea"], TELEX: ["sea"], MATE: ["sea"], VGM: ["sea"], LOI: ["sea"],
@@ -405,7 +421,7 @@ export function extrasFor(s: Shipment, role: FileRole, now: number): LibraryEntr
   const onChecklist = new Set<DocType>(s.checklist.map((i) => i.type));
   const order: Family[] = ["commercial", "finance", "customs", "certificates", "transport", "origin", "company", "general"];
   return LIBRARY.filter((e) => e.handling !== "title" && !e.later && !onChecklist.has(e.type) && !GENERAL.includes(e.type)
-    && (ADDED_BY[e.type] ?? []).includes(role)
+    && addedBy(e, role)
     && (!FOR_MODES[e.type] || FOR_MODES[e.type]!.includes(s.mode))
     && (!FOR_GOODS[e.type] || FOR_GOODS[e.type]!.includes(s.category))
     && inTime(e.type, s, role, now))

@@ -58,15 +58,19 @@ The verify page is removed (UI-05): CR10-003, CR10-010, WRD-010, WRD-011. RELEAS
    2. SCN-009: a second registration of a known commercial registration is flagged to Sila's reviewer as a high issue
       ("Not on Sila already"), the backstop the review was built as; not refused.
    SCN-006 done (its lead offers closing the file, not another supplier); SCN-003's first part done (a held file's lead
-   offers closing only where it can be closed). Left in step 3, each a function of its own:
-   1. SCN-003, closing a file whose goods weren't cleared (the owner, 9 December). No new act and no new field: the
+   offers closing only where it can be closed). Done on 9 December: SCN-003 (below; close-uncleared.test.ts) and
+   RUN-004 (the importer's "Add a document" offers every paper of the library it holds, under its name: the commercial,
+   origin, certificate and general families and its insurance, claim and remittance; not the supplier's invoice, packing
+   list, proforma and order response, a credit's beneficiary's certificate, a Kuwaiti agency's approval, or what a carrier, a bank, customs
+   or a registry issues; add-from-library.test.ts). Left in step 3, each a function of its own:
+   1. SCN-003 (done), closing a file whose goods weren't cleared (the owner, 9 December). No new act and no new field: the
       ordinary close, with its reason. Before the declaration is filed, the importer closes the file even once the goods
       have arrived (canClose and cancelShipment's "arrived" refusal go). After it is filed, the broker or the importer
       closes it; a file closed after filing without a release reads "Closed, not cleared by customs", derived, not
       chosen. What happens to the goods (re-export, destruction, abandonment) is customs' and the broker's, in customs'
       system: not recorded. recordAfterFiling's "reexport" and "destroy" (off behind afterFiling) are removed.
    2. SCN-007: a second supplier under advance payment gets its own order, proforma and payment.
-   3. RUN-004: any document of the library added to the file under its name.
+   3. RUN-004 (done): any document of the library added to the file under its name.
    4. ACT-006: the walks and signing tests move from endorseEbl to transferEbl, then endorseEbl and recordIndustry
       leave the API.
 4. **Documents and reading (M).** DOC-007 to DOC-012, DOC-014, DOC-016, CR4-004, CR2-004, CR11-012.
