@@ -1,1 +1,1063 @@
-[]
+[
+ {
+  "id": "F1-IMP-004",
+  "party": "importer",
+  "function": "Be warned before a company paper expires, and see which open files it blocks",
+  "acts": [],
+  "routes": [
+   "/trade",
+   "/trade/papers"
+  ],
+  "suite": "crawl"
+ },
+ {
+  "id": "F1-IMP-010",
+  "party": "importer",
+  "function": "See suppliers, forwarders, brokers and banks it has worked with",
+  "acts": [],
+  "routes": [
+   "/trade/partners"
+  ],
+  "suite": "crawl"
+ },
+ {
+  "id": "F1-IMP-013",
+  "party": "importer",
+  "function": "See every document sent and received across files",
+  "acts": [],
+  "routes": [
+   "/trade/documents"
+  ],
+  "suite": "crawl"
+ },
+ {
+  "id": "F1-IMP-017",
+  "party": "importer",
+  "function": "Give its importer code in Kuwait Customs' system",
+  "acts": [
+   "setCustomsCode"
+  ],
+  "routes": [
+   "/trade/settings"
+  ],
+  "suite": "functions"
+ },
+ {
+  "id": "F1-IMP-018",
+  "party": "importer",
+  "function": "Close the company's account",
+  "acts": [
+   "closeCompany"
+  ],
+  "routes": [
+   "/trade/settings"
+  ],
+  "suite": "functions"
+ },
+ {
+  "id": "F1-IMP-022",
+  "party": "importer",
+  "function": "Change an accepted order (goods, payment, Incoterm) and have the supplier accept it",
+  "acts": [
+   "correctDetails",
+   "answerOrderChange",
+   "withdrawOrderChange"
+  ],
+  "routes": [
+   "/trade/shipment"
+  ],
+  "suite": "choices"
+ },
+ {
+  "id": "F1-IMP-023",
+  "party": "importer",
+  "function": "Accept that the invoice's prices differ from the proforma by agreement",
+  "acts": [
+   "confirmPriceChange"
+  ],
+  "routes": [
+   "/trade/shipment"
+  ],
+  "suite": "defects-money"
+ },
+ {
+  "id": "F1-IMP-044",
+  "party": "importer",
+  "function": "Ask its bank to amend or cancel the credit",
+  "acts": [
+   "cancelShipment"
+  ],
+  "routes": [
+   "/trade/shipment"
+  ],
+  "note": "the importer's part: cancelling its credit file asks its bank to cancel the credit; the bank sends it (BNK-008)",
+  "suite": "functions-credit"
+ },
+ {
+  "id": "F1-IMP-047",
+  "party": "importer",
+  "function": "Record its bank's release when the bank is not on Sila",
+  "acts": [
+   "recordBankRelease"
+  ],
+  "routes": [
+   "/trade/shipment"
+  ],
+  "suite": "functions-demo"
+ },
+ {
+  "id": "F1-IMP-054",
+  "party": "importer",
+  "function": "Arrange and record the cargo insurance (cover, clauses) the Incoterm leaves to it",
+  "acts": [
+   "submitDocument"
+  ],
+  "routes": [
+   "/trade/shipment"
+  ],
+  "suite": "advance-paper"
+ },
+ {
+  "id": "F1-IMP-063",
+  "party": "importer",
+  "function": "Ask for a document good to add (e.g. a KUCAS report) with what it gets the importer",
+  "acts": [
+   "askOptional"
+  ],
+  "routes": [
+   "/trade/shipment"
+  ],
+  "suite": "everyone-air"
+ },
+ {
+  "id": "F1-IMP-065",
+  "party": "importer",
+  "function": "Send any document on to another company on the file",
+  "acts": [
+   "sendDoc"
+  ],
+  "routes": [
+   "/trade/shipment"
+  ],
+  "suite": "functions-demo"
+ },
+ {
+  "id": "F1-IMP-066",
+  "party": "importer",
+  "function": "Add any document from the library to the file",
+  "acts": [
+   "addDocument"
+  ],
+  "routes": [
+   "/trade/shipment",
+   "/trade/library"
+  ],
+  "suite": "sharing"
+ },
+ {
+  "id": "F1-IMP-067",
+  "party": "bank",
+  "function": "Open what came in for an ask, so the step moves on",
+  "acts": [
+   "openAsked"
+  ],
+  "routes": [
+   "/trade/shipment"
+  ],
+  "note": "The asker opens what came in on the party screen (a supplier, carrier or bank asking another company); the importer's own file lists what it asked for among its documents, with no step to move on. Proved by the bank asking the seller.",
+  "suite": "functions-demo"
+ },
+ {
+  "id": "F1-IMP-074",
+  "party": "importer",
+  "function": "Answer its broker's ask for a corrected document under a credit",
+  "acts": [
+   "answerBrokerAsk"
+  ],
+  "routes": [
+   "/trade/shipment"
+  ],
+  "suite": "everyone-exceptions"
+ },
+ {
+  "id": "F1-IMP-084",
+  "party": "importer",
+  "function": "See the carrier's free time and what costs after it (demurrage, detention, storage)",
+  "acts": [],
+  "routes": [
+   "/trade/shipment"
+  ],
+  "suite": "crawl"
+ },
+ {
+  "id": "F1-IMP-091",
+  "party": "importer",
+  "function": "Record customs' release, the gate pass, goods collected and container returned",
+  "acts": [
+   "recordRelease",
+   "recordStep",
+   "recordAfterFiling"
+  ],
+  "routes": [
+   "/trade/shipment"
+  ],
+  "suite": "everyone-air"
+ },
+ {
+  "id": "F1-IMP-095",
+  "party": "importer",
+  "function": "Keep every file's documents and history for the legal period and retrieve them",
+  "acts": [],
+  "routes": [
+   "/trade/shipments",
+   "/trade/shipment"
+  ],
+  "suite": "crawl"
+ },
+ {
+  "id": "F1-SUP-016",
+  "party": "supplier",
+  "function": "Accept or reject an amendment; agree to the credit's cancellation",
+  "acts": [
+   "answerAmendment",
+   "answerCreditCancel"
+  ],
+  "routes": [
+   "/request"
+  ],
+  "suite": "functions-credit"
+ },
+ {
+  "id": "F1-SUP-017",
+  "party": "supplier",
+  "function": "Give the collection instruction and instruct the bank when the buyer doesn't pay",
+  "acts": [
+   "setCollectionTerms",
+   "instructCollection",
+   "instructBankOnGoods"
+  ],
+  "routes": [
+   "/request"
+  ],
+  "suite": "everyone-air"
+ },
+ {
+  "id": "F1-SUP-019",
+  "party": "supplier",
+  "function": "Message the buyer and its broker about the file",
+  "acts": [
+   "sendMessage"
+  ],
+  "routes": [
+   "/request"
+  ],
+  "suite": "empty"
+ },
+ {
+  "id": "F1-FWD-005",
+  "party": "forwarder",
+  "function": "See every client's files in one list, by stage and next action",
+  "acts": [],
+  "routes": [
+   "/trade",
+   "/trade/shipments"
+  ],
+  "suite": "crawl"
+ },
+ {
+  "id": "F1-FWD-006",
+  "party": "forwarder",
+  "function": "Decline a booking it can't take, with its reason",
+  "acts": [
+   "declineRequest"
+  ],
+  "routes": [
+   "/request"
+  ],
+  "suite": "functions-demo"
+ },
+ {
+  "id": "F1-FWD-008",
+  "party": "forwarder",
+  "function": "Booking confirmation, shipping instructions, VGM and dangerous goods declaration exchanged on the file",
+  "acts": [
+   "addDocument",
+   "sendDoc"
+  ],
+  "routes": [
+   "/trade/shipment"
+  ],
+  "suite": "functions-demo"
+ },
+ {
+  "id": "F1-LIN-009",
+  "party": "agent",
+  "function": "Decline a request with its reason",
+  "acts": [
+   "declineRequest"
+  ],
+  "routes": [
+   "/request"
+  ],
+  "suite": "functions-demo"
+ },
+ {
+  "id": "F1-BRK-009",
+  "party": "broker",
+  "function": "See each client's appointment, papers, usual suppliers and HS codes used",
+  "acts": [],
+  "routes": [
+   "/broker/clients"
+  ],
+  "suite": "crawl"
+ },
+ {
+  "id": "F1-BRK-012",
+  "party": "broker",
+  "function": "Confirm the HS codes against the tariff",
+  "acts": [
+   "confirmCodes"
+  ],
+  "routes": [
+   "/broker/file"
+  ],
+  "suite": "functions-demo"
+ },
+ {
+  "id": "F1-BRK-016",
+  "party": "broker",
+  "function": "Download the declaration data on the WCO Data Model",
+  "acts": [],
+  "routes": [
+   "/broker/declaration"
+  ],
+  "suite": "crawl"
+ },
+ {
+  "id": "F1-BRK-019",
+  "party": "broker",
+  "function": "Ask the importer for a corrected copy of a document presented to the bank",
+  "acts": [
+   "askImporter"
+  ],
+  "routes": [
+   "/broker/file"
+  ],
+  "suite": "everyone-exceptions"
+ },
+ {
+  "id": "F1-BRK-020",
+  "party": "supplier",
+  "function": "Make a document set for a bank",
+  "acts": [
+   "makeBankSet"
+  ],
+  "routes": [
+   "/trade/bank-set"
+  ],
+  "note": "the seller makes the set it presents (UCP 600 Art. 2; URC 522 Art. 3): OWNER-DECISIONS item 6, the F1 row was wrong",
+  "suite": "functions-demo"
+ },
+ {
+  "id": "F1-BRK-025",
+  "party": "broker",
+  "function": "Search across all its files by number, client, supplier, document text",
+  "acts": [],
+  "routes": [
+   "/broker/files"
+  ],
+  "suite": "crawl"
+ },
+ {
+  "id": "F1-BNK-004",
+  "party": "bank",
+  "function": "Decline to issue the credit, with its reason",
+  "acts": [
+   "declineCredit"
+  ],
+  "routes": [
+   "/request"
+  ],
+  "suite": "functions-credit"
+ },
+ {
+  "id": "F1-BNK-005",
+  "party": "bank",
+  "function": "Advise the credit / send the advice of documents arrived",
+  "acts": [
+   "sendAdvice"
+  ],
+  "routes": [
+   "/request"
+  ],
+  "suite": "everyone-air"
+ },
+ {
+  "id": "F1-BNK-008",
+  "party": "bank",
+  "function": "Decline an amendment; send and record a cancellation",
+  "acts": [
+   "declineAmendment",
+   "sendCreditCancel",
+   "recordCreditCancel"
+  ],
+  "routes": [
+   "/request"
+  ],
+  "suite": "functions-credit"
+ },
+ {
+  "id": "F1-BNK-009",
+  "party": "bank",
+  "function": "Record originals received under its reference",
+  "acts": [
+   "receiveOriginals"
+  ],
+  "routes": [
+   "/request"
+  ],
+  "suite": "defects-money"
+ },
+ {
+  "id": "F1-BNK-010",
+  "party": "bank",
+  "function": "Release goods consigned to it",
+  "acts": [
+   "releaseGoods"
+  ],
+  "routes": [
+   "/request"
+  ],
+  "suite": "everyone"
+ },
+ {
+  "id": "F1-BNK-015",
+  "party": "bank",
+  "function": "Ask the importer questions through the link",
+  "acts": [
+   "sendMessage"
+  ],
+  "routes": [
+   "/request"
+  ],
+  "suite": "functions-demo"
+ },
+ {
+  "id": "F1-BNK-016",
+  "party": "bank",
+  "function": "See all its cases across files and customers in one list",
+  "acts": [],
+  "routes": [
+   "/trade/shipments"
+  ],
+  "suite": "crawl"
+ },
+ {
+  "id": "F1-BNK-017",
+  "party": "bank",
+  "function": "Check an invoice or bill isn't financed twice (duplicate financing)",
+  "acts": [],
+  "routes": [
+   "/trade/shipment"
+  ],
+  "suite": "crawl"
+ },
+ {
+  "id": "F1-CUS-006",
+  "party": "customs",
+  "function": "Look up a shipment by declaration, bill, AWB, CMR, container or plate number",
+  "acts": [],
+  "routes": [
+   "/customs/lookup"
+  ],
+  "suite": "crawl"
+ },
+ {
+  "id": "F1-CUS-009",
+  "party": "sila",
+  "function": "Heads-up of tomorrow's arrivals by e-mail",
+  "acts": [
+   "sendDigests"
+  ],
+  "routes": [
+   "/account"
+  ],
+  "suite": "advance-paper"
+ },
+ {
+  "id": "F1-CUS-010",
+  "party": "sila",
+  "function": "Monthly integrity brief for the head of a post",
+  "acts": [
+   "recordBrief"
+  ],
+  "routes": [
+   "/customs/brief"
+  ],
+  "note": "Made by the daily round on the first of the month for the month just ended; the live suite has the round make it now (/api/test/briefs) and the head of the post opens it.",
+  "suite": "functions-demo"
+ },
+ {
+  "id": "F1-CUS-011",
+  "party": "customs",
+  "function": "Post settings: notice period",
+  "acts": [
+   "setPostConfig"
+  ],
+  "routes": [
+   "/customs/post"
+  ],
+  "suite": "advance-paper"
+ },
+ {
+  "id": "F1-CUS-012",
+  "party": "customs",
+  "function": "Every view logged and visible to the trader",
+  "acts": [
+   "viewPack"
+  ],
+  "routes": [
+   "/trade/shipment"
+  ],
+  "suite": "empty"
+ },
+ {
+  "id": "F1-CUS-018",
+  "party": "broker",
+  "function": "Every decision (duty, release) stays in MicroClear; Sila records its reference",
+  "acts": [
+   "recordRelease",
+   "recordFiled"
+  ],
+  "routes": [
+   "/trade/shipment"
+  ],
+  "suite": "everyone-air"
+ },
+ {
+  "id": "F1-CUS-019",
+  "party": "customs",
+  "function": "Compare the invoice with the export declaration",
+  "acts": [],
+  "routes": [
+   "/customs/pack"
+  ],
+  "suite": "crawl"
+ },
+ {
+  "id": "F1-CUS-021",
+  "party": "customs",
+  "function": "The post's numbers: files with a Sila pack, caught before filing",
+  "acts": [],
+  "routes": [
+   "/customs",
+   "/customs/brief"
+  ],
+  "suite": "crawl"
+ },
+ {
+  "id": "F1-CUS-022",
+  "party": "customs",
+  "function": "See the law and the rules behind each requirement",
+  "acts": [],
+  "routes": [
+   "/customs/library"
+  ],
+  "suite": "crawl"
+ },
+ {
+  "id": "F1-AGY-001",
+  "party": "agency",
+  "function": "See regulated files before arrival; open one (logged)",
+  "acts": [
+   "viewAgencyFile"
+  ],
+  "routes": [
+   "/agency",
+   "/agency/file"
+  ],
+  "suite": "agency-desk"
+ },
+ {
+  "id": "F1-AGY-002",
+  "party": "agency",
+  "function": "Check the documents, plan the inspection with its day",
+  "acts": [
+   "markAgencyChecked",
+   "planAgency"
+  ],
+  "routes": [
+   "/agency/file"
+  ],
+  "suite": "agency-desk"
+ },
+ {
+  "id": "F1-AGY-003",
+  "party": "agency",
+  "function": "Record samples drawn and laboratory results",
+  "acts": [
+   "recordSample",
+   "recordResults"
+  ],
+  "routes": [
+   "/agency/file"
+  ],
+  "suite": "agency-desk"
+ },
+ {
+  "id": "F1-AGY-004",
+  "party": "agency",
+  "function": "Record the outcome with the agency's reference (release, re-test, re-export, destruction)",
+  "acts": [
+   "recordOutcome"
+  ],
+  "routes": [
+   "/agency/file"
+  ],
+  "suite": "agency-desk"
+ },
+ {
+  "id": "F1-AGY-006",
+  "party": "agency",
+  "function": "Ask the importer questions and documents",
+  "acts": [
+   "askQuestion",
+   "askDocuments"
+  ],
+  "routes": [
+   "/agency/questions"
+  ],
+  "suite": "agency-desk"
+ },
+ {
+  "id": "F1-AGY-007",
+  "party": "agency",
+  "function": "Set the backstop days before arrival",
+  "acts": [
+   "setBackstop"
+  ],
+  "routes": [
+   "/agency/settings"
+  ],
+  "suite": "agency-desk"
+ },
+ {
+  "id": "F1-AGY-010",
+  "party": "agency",
+  "function": "Look up and verify a document",
+  "acts": [],
+  "routes": [
+   "/agency/lookup"
+  ],
+  "suite": "agency-desk"
+ },
+ {
+  "id": "F1-SIL-003",
+  "party": "sila",
+  "function": "Due diligence on parties; review each finding",
+  "acts": [
+   "diligenced",
+   "reviewFinding"
+  ],
+  "routes": [
+   "/admin/monitoring"
+  ],
+  "suite": "functions"
+ },
+ {
+  "id": "F1-SIL-004",
+  "party": "sila",
+  "function": "Suspend, reinstate, fix, remove a company",
+  "acts": [
+   "suspendOrg",
+   "editOrg",
+   "removeOrg"
+  ],
+  "routes": [
+   "/admin/organisations"
+  ],
+  "suite": "functions"
+ },
+ {
+  "id": "F1-SIL-006",
+  "party": "sila",
+  "function": "Add, change and publish document rules; running files take them",
+  "acts": [
+   "addRule",
+   "toggleRule",
+   "publishRules",
+   "recheckFiles",
+   "retariffFiles"
+  ],
+  "routes": [
+   "/admin/rules"
+  ],
+  "suite": "functions"
+ },
+ {
+  "id": "F1-SIL-008",
+  "party": "sila",
+  "function": "Load research records and approve the bans read from them",
+  "acts": [
+   "loadResearch",
+   "publishBan",
+   "liftBan"
+  ],
+  "routes": [
+   "/admin/rules"
+  ],
+  "suite": "functions"
+ },
+ {
+  "id": "F1-SIL-009",
+  "party": "sila",
+  "function": "Read uncertain reads and the audit log (read-only)",
+  "acts": [],
+  "routes": [
+   "/admin/reviews",
+   "/admin/audit"
+  ],
+  "suite": "crawl"
+ },
+ {
+  "id": "F1-SIL-010",
+  "party": "sila",
+  "function": "Sila's own team, permissions and ownership",
+  "acts": [
+   "setPerms",
+   "handOwnership",
+   "addMember",
+   "removeMember"
+  ],
+  "routes": [
+   "/admin/team"
+  ],
+  "suite": "functions"
+ },
+ {
+  "id": "F1-SIL-011",
+  "party": "sila",
+  "function": "Platform health and alerts",
+  "acts": [
+   "opsAlert"
+  ],
+  "routes": [
+   "/admin/health"
+  ],
+  "suite": "advance-paper"
+ },
+ {
+  "id": "F1-SIL-012",
+  "party": "sila",
+  "function": "Overview: queues and adoption (files per day, documents sent by the parties abroad)",
+  "acts": [],
+  "routes": [
+   "/admin"
+  ],
+  "suite": "crawl"
+ },
+ {
+  "id": "F1-SIL-013",
+  "party": "sila",
+  "function": "Read what users suggested from the screens",
+  "acts": [],
+  "routes": [
+   "/admin/suggestions"
+  ],
+  "suite": "crawl"
+ },
+ {
+  "id": "F1-SIL-014",
+  "party": "sila",
+  "function": "Help inside the product",
+  "acts": [],
+  "routes": [
+   "/admin/help"
+  ],
+  "suite": "crawl"
+ },
+ {
+  "id": "F1-SIL-015",
+  "party": "sila",
+  "function": "A sandbox for trying Sila (training tenant): clear every file",
+  "acts": [
+   "clearFiles"
+  ],
+  "routes": [
+   "/admin/reset"
+  ],
+  "suite": "functions-demo"
+ },
+ {
+  "id": "F1-SIL-016",
+  "party": "sila",
+  "function": "Delete a person's account at their request",
+  "acts": [
+   "deleteAccountOf"
+  ],
+  "routes": [
+   "/admin/organisations"
+  ],
+  "suite": "functions"
+ },
+ {
+  "id": "F1-PUB-006",
+  "party": "public",
+  "function": "Choose a workspace when one person works for several companies",
+  "acts": [],
+  "routes": [
+   "/workspaces"
+  ],
+  "suite": "functions"
+ },
+ {
+  "id": "F1-CMP-001",
+  "party": "importer",
+  "function": "Send any typed document to any company on a file",
+  "acts": [
+   "sendDoc",
+   "askDocument",
+   "addDocument"
+  ],
+  "routes": [
+   "/trade/shipment"
+  ],
+  "suite": "defects"
+ },
+ {
+  "id": "F1-CMP-004",
+  "party": "importer",
+  "function": "Comment on a document for every party on the file",
+  "acts": [
+   "sendMessage"
+  ],
+  "routes": [
+   "/trade/shipment"
+  ],
+  "suite": "empty"
+ },
+ {
+  "id": "F1-CMP-011",
+  "party": "importer",
+  "function": "Shipment tracking through port events",
+  "acts": [],
+  "routes": [
+   "/trade/shipment"
+  ],
+  "suite": "crawl"
+ },
+ {
+  "id": "F1-CMP-016",
+  "party": "importer",
+  "function": "Directories of customs brokers and forwarders",
+  "acts": [],
+  "routes": [
+   "/trade/new"
+  ],
+  "suite": "crawl"
+ },
+ {
+  "id": "F1-CMP-017",
+  "party": "importer",
+  "function": "Reports and statistics for traders and for customs",
+  "acts": [],
+  "routes": [
+   "/customs/brief"
+  ],
+  "suite": "crawl"
+ },
+ {
+  "id": "F1-WEB-001",
+  "party": "public",
+  "function": "Records anchored to a public blockchain",
+  "acts": [],
+  "routes": [
+   "/",
+   "/platform/security"
+  ],
+  "suite": "public"
+ },
+ {
+  "id": "F1-WEB-002",
+  "party": "public",
+  "function": "Uploads screened",
+  "acts": [],
+  "routes": [
+   "/platform/security"
+  ],
+  "suite": "public"
+ },
+ {
+  "id": "F1-WEB-005",
+  "party": "public",
+  "function": "Recognised in law",
+  "acts": [],
+  "routes": [
+   "/platform/security"
+  ],
+  "suite": "public"
+ },
+ {
+  "id": "F1-WEB-006",
+  "party": "line",
+  "function": "eBLs across platforms over DCSA",
+  "acts": [],
+  "routes": [
+   "/platform/ebl",
+   "/solutions/logistics"
+  ],
+  "suite": "public"
+ },
+ {
+  "id": "F1-WEB-007",
+  "party": "customs",
+  "function": "Data in the WCO structure, downloadable",
+  "acts": [],
+  "routes": [
+   "/broker/declaration",
+   "/customs/pack"
+  ],
+  "suite": "crawl"
+ },
+ {
+  "id": "F1-WEB-010",
+  "party": "sila",
+  "function": "Requests and reminders when due",
+  "acts": [
+   "remindDue"
+  ],
+  "routes": [
+   "/request"
+  ],
+  "suite": "advance-paper"
+ },
+ {
+  "id": "F1-AUT-003",
+  "party": "importer",
+  "function": "(Automatic) goods no longer an agency's: the agency told once, the file leaves its desk",
+  "acts": [
+   "correctDetails"
+  ],
+  "routes": [
+   "/agency"
+  ],
+  "suite": "choices"
+ },
+ {
+  "id": "F1-AUT-004",
+  "party": "sila",
+  "function": "(Automatic) the day's reminders to whoever owes a document due or overdue",
+  "acts": [
+   "remindDue"
+  ],
+  "routes": [],
+  "suite": "advance-paper"
+ },
+ {
+  "id": "F1-AUT-005",
+  "party": "supplier",
+  "function": "(Automatic) a supplier's standing carried to every file it is on",
+  "acts": [
+   "kybCarried"
+  ],
+  "routes": [],
+  "suite": "functions-credit"
+ },
+ {
+  "id": "F1-IMP-019",
+  "party": "importer",
+  "function": "Give the company's own contact address",
+  "acts": [
+   "setContact"
+  ],
+  "routes": [
+   "/trade/settings",
+   "/broker/team"
+  ],
+  "suite": "functions"
+ },
+ {
+  "id": "F1-SIL-024",
+  "party": "sila",
+  "function": "Preview customs' and the agencies' desks as Sila",
+  "acts": [],
+  "routes": [
+   "/admin/desks"
+  ],
+  "suite": "crawl"
+ },
+ {
+  "id": "F1-BRK-027",
+  "party": "broker",
+  "function": "The document library: every type, what it is, who issues it",
+  "acts": [],
+  "routes": [
+   "/broker/library",
+   "/trade/library",
+   "/customs/library"
+  ],
+  "note": "a reference to read (components/sila/kb.tsx): no act",
+  "suite": "crawl"
+ },
+ {
+  "id": "F1-IMP-097",
+  "party": "importer",
+  "function": "Re-export goods refused or not released (agency outcome)",
+  "acts": [
+   "recordOutcome"
+  ],
+  "routes": [
+   "/trade/shipment"
+  ],
+  "gap": "switched off in the MVP: the steps after filing (switch 4, owner decision OD-23)"
+ },
+ {
+  "id": "F1-BRK-010",
+  "party": "broker",
+  "function": "Open a file for a client that appointed it",
+  "acts": [],
+  "routes": [],
+  "gap": "none by decision: no file opened by a broker for its client (the owner, 3 November; RUNS-WAVE3 W3-BRK-02)"
+ },
+ {
+  "id": "F1-BRK-023",
+  "party": "broker",
+  "function": "Amend a filed declaration, follow inspection and release, record each body's decision",
+  "acts": [
+   "recordAfterFiling",
+   "recordStep"
+  ],
+  "routes": [
+   "/broker/file"
+  ],
+  "gap": "switched off in the MVP: the steps after filing (switch 4, owner decision OD-23)"
+ },
+ {
+  "id": "F1-BRK-026",
+  "party": "broker",
+  "function": "Track agency approvals on its files (applied, inspection day, reference)",
+  "acts": [
+   "recordStep"
+  ],
+  "routes": [
+   "/broker/file"
+  ],
+  "gap": "switched off in the MVP: the steps after filing (switch 4, owner decision OD-23)"
+ },
+ {
+  "id": "F1-CMP-003",
+  "party": "importer",
+  "function": "A preparer and a signatory at trading companies",
+  "acts": [],
+  "routes": [],
+  "gap": "not built (audit RUNS-WAVE3 \"Nothing to run yet\")"
+ },
+ {
+  "id": "F1-CMP-005",
+  "party": "importer",
+  "function": "Archive and retention stated and kept",
+  "acts": [],
+  "routes": [],
+  "gap": "not built (audit RUNS-WAVE3 \"Nothing to run yet\")"
+ }
+]

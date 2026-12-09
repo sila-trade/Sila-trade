@@ -8727,11 +8727,16 @@ export function publishRules(st: State, a: Actor) {
   return { added, changed, retired, back };
 }
 
-export function toggleRule(st: State, a: Actor, id: string) {
+/**
+ * A rule switched on or off. The screen says which (`on`): the same act sent twice within seconds is taken as one
+ * (live/keys.ts), so "switch it" alone, sent again to switch it back, was taken as the first and did nothing (FUN-016).
+ */
+export function toggleRule(st: State, a: Actor, id: string, on?: boolean) {
   needPerm(st, a, "rules");
   const r = st.rules.find((x) => x.id === id);
   need(r, "no_rule", "There is no such rule", "لا توجد هذه القاعدة");
-  changingRules(st, () => { r.active = !r.active; if (r.active) delete r.offByAdmin; else r.offByAdmin = true; });
+  if (on !== undefined && r.active === on) return;
+  changingRules(st, () => { r.active = on ?? !r.active; if (r.active) delete r.offByAdmin; else r.offByAdmin = true; });
   audit(st, a, "admin", renderBi(msg("audit.toggleRule.1", { on: { key: r.active ? "on" : "off" }, id: { code: id } })));
 }
 

@@ -66,6 +66,17 @@ describe("a change to the document rules on running files", () => {
     expect(item(id, "INSCERT")).toMatchObject({ state: "to_submit" });
   });
 
+  it("a rule switched off and on says which: the same switch twice is one, off then on are two (FUN-016)", () => {
+    const rule = () => st.rules.find((r) => r.id === "T-INSCERT")!;
+    const was = rule().active;
+    COMMANDS.toggleRule(st, editor, "T-INSCERT", false);
+    COMMANDS.toggleRule(st, editor, "T-INSCERT", false);
+    expect(rule().active).toBe(false);
+    COMMANDS.toggleRule(st, editor, "T-INSCERT", true);
+    expect(rule().active).toBe(true);
+    COMMANDS.toggleRule(st, editor, "T-INSCERT", was);
+  });
+
   it("a party asked for a document a rule then withdraws hears it no longer owes it; a staff rule may name tariff codes", () => {
     const id = open();
     // the supplier accepted the order: its documents are asked on its request link

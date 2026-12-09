@@ -152,6 +152,17 @@ The verify page is removed (UI-05): CR10-003, CR10-010, WRD-010, WRD-011. RELEAS
    `server/test/audit3-dt-05.test.ts`.
 10. **Every function proved as its party (L), FUN-016.** A live-suite step for each of the 91 functions no suite runs
     yet, by party, in the release run. The audit's server tests of the functions run in the suites (9 December).
+    **Done on the work branch, 9 December: 85 of the 91.** `web/tests/e2e-live/functions.json` names each function's
+    suite; every suite proves its own from the acts the server logged by party (`/api/test/acts`). New suites:
+    `functions.cjs` (Sila's team, the rules, a circular, two companies for one person, due diligence reviewed, a
+    company closing), `functions-demo.cjs` (on the demo: the forwarder, broker, agent, seller, bank and importer's own
+    acts, the monthly brief), `functions-credit.cjs` (a credit declined, a credit cancelled, a seller verified from a
+    link and carried to its other file), `agency-desk.cjs` (PAFN's desk, switched on for the suite); steps added to
+    `everyone.cjs` (the bank releasing goods consigned to it) and `defects-money.cjs` (a price change agreed). A rule
+    switched off and on now says which (`toggleRule`, the same switch twice within seconds was taken as one). The six
+    left are the owner's: the steps after filing are off in the MVP (IMP-097, BRK-023, BRK-026; OD-23), no file opened
+    by a broker for its client (BRK-010), and a preparer and signatory at trading companies and the archive's retention
+    not built (CMP-003, CMP-005). The four new suites join CI's live matrix on the owner's word.
 11. **The agencies (L), R8's rest.** The next desks in the owner's order of 29 November; on for a real agency only with
     its written agreement to a pilot.
 

@@ -11,7 +11,13 @@ import { connect } from "../db/client";
 import { tx } from "../db/q";
 import type { Bus } from "../http/bus";
 import { paymentsForTests } from "../pay/setup";
+import { agencyDesksSet, inSandbox, setEnv } from "@core/env";
 import type { Org, Shipment, State } from "@core/types";
+import { turnedDownOf } from "@core/stage";
+import { OPERATOR } from "@core/gov";
+import { execute, systemCaller } from "../core/execute";
+import { changeOf } from "../http/refresh";
+import { makeBriefs } from "../ops/briefs";
 /** The append-only evidence: its guards refuse a truncate, a delete or a change; a test reset lifts them for its own database. */
 const GUARDED = ["audit", "ledger_events", "ledger_batches", "signatures", "charges"];
 
@@ -21,6 +27,8 @@ const GUARDED = ["audit", "ledger_events", "ledger_batches", "signatures", "char
 export function testRoutes(app: FastifyInstance, pool: Pool, config: Config, bus: Bus) {
   // (they reset the platform and read anyone's mail: only on this machine, never on an address others reach; audit SEC-A018)
   if (!config.TEST_ROUTES || config.NODE_ENV === "production" || !/^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?(\/|$)/.test(config.PUBLIC_URL)) return;
+  // (the agency desks as the server started: a suite's own setting, below, lasts until the next reset)
+  const desksAtStart = agencyDesksSet(), sandboxAtStart = inSandbox();
   // (`state`: a whole state a walk saved at a step, for reviewing each party's screens on that file as it stood)
   app.post("/api/test/reset", { bodyLimit: 32 * 1024 * 1024 }, async (req) => {
     const b = z.object({
@@ -57,8 +65,9 @@ export function testRoutes(app: FastifyInstance, pool: Pool, config: Config, bus
     if (b.state) await loadState(pool, b.state as unknown as State, { password: b.password, config, accounts: true });
     else await loadScenario(pool, b.scenario, { password: b.password, config });
     if (b.staff) await createStaff(pool, config, b.staff);
-    // (charging off again: a suite switches it on for itself, below)
+    // (charging off again, and the agency desks as the server started: a suite switches them for itself, below)
     paymentsForTests(null);
+    setEnv({ agencyDesks: desksAtStart, sandbox: sandboxAtStart });
     // what was read before is read again (http/kept.ts)
     bus.publish({ orgs: ["*"], shipments: [], quiet: true });
     return { ok: true };
@@ -67,6 +76,33 @@ export function testRoutes(app: FastifyInstance, pool: Pool, config: Config, bus
   app.post("/api/test/payments", async (req) => {
     const b = z.object({ on: z.boolean(), api: z.string().regex(/^http:\/\/127\.0\.0\.1:\d{2,5}(\/.*)?$/).optional(), fee: z.number().int().min(1000).default(25000), free: z.number().int().min(0).default(3) }).strict().parse(req.body ?? {});
     paymentsForTests(b.on && b.api ? { api: b.api, fee: b.fee, free: b.free } : null);
+    bus.publish({ orgs: ["*"], shipments: [], quiet: true });
+    return { ok: true };
+  });
+  // agency desks switched for one suite (web/tests/e2e-live/agency-desk.cjs): "pafn=act" as AGENCY_DESKS reads it
+  // a sandbox's own acts (clearing every file, actions.ts clearFiles) for a suite: the core's sandbox alone, as the
+  // screens read it; who may act through another's link stays with the server's SANDBOX (auth/sandbox.ts)
+  app.post("/api/test/sandbox", async (req) => {
+    const b = z.object({ on: z.boolean().nullable() }).strict().parse(req.body ?? {});
+    setEnv({ sandbox: b.on ?? sandboxAtStart });
+    bus.publish({ orgs: ["*"], shipments: [], quiet: true });
+    return { ok: true };
+  });
+  // what Sila's due diligence found on a company, recorded as its run records it (diligence.ts checkParty), with the
+  // registers' answers given here: the live suites don't depend on Wikidata, GLEIF or RDAP, whose reading the server's
+  // diligence tests prove; Sila's reviewer then reviews the finding on its screen (web/tests/e2e-live/functions.cjs)
+  app.post("/api/test/diligence", async (req) => {
+    const b = z.object({ org: z.string().min(1).max(80), checks: z.array(z.record(z.string(), z.unknown())).max(6) }).strict().parse(req.body ?? {});
+    const out = await execute(pool, systemCaller(), "diligenced", [b.org, { checks: b.checks }], `dd-test:${b.org}:${Date.now()}`);
+    if (out.changed) bus.publish({ ...changeOf(out), orgs: [...out.orgs, OPERATOR] });
+    return { ok: true };
+  });
+  // each post's integrity brief for the month just ended, made now as the daily round makes it on the first of the month
+  // (main.ts round): a reset clears the briefs, and the round makes them again only at its next turn
+  app.post("/api/test/briefs", async () => ({ made: await makeBriefs(pool, { publicUrl: config.PUBLIC_URL, seal: null }, (c) => bus.publish(c)) }));
+  app.post("/api/test/desks", async (req) => {
+    const b = z.object({ desks: z.record(z.string().regex(/^[a-z0-9-]{1,20}$/), z.enum(["act", "preview"])).nullable() }).strict().parse(req.body ?? {});
+    setEnv({ agencyDesks: b.desks ?? desksAtStart });
     bus.publish({ orgs: ["*"], shipments: [], quiet: true });
     return { ok: true };
   });
@@ -84,7 +120,12 @@ export function testRoutes(app: FastifyInstance, pool: Pool, config: Config, bus
   // that party (web/tests/e2e-live/functions.json, audit FUN-016)
   app.get("/api/test/acts", async () => {
     const { rows } = await pool.query<{ name: string; org: string; request: string | null; files: string[] | null }>(
-      "select name, org, request, changed->'shipments' as files from commands where status <> 'refused' order by created_at");
+      // (an act that changed no file, a message about one, is that file's: its party there; its arguments are sealed, so
+      // the file is read from the message it wrote, by its sender and moment)
+      `select c.name, c.org, c.request, coalesce(nullif(c.changed->'shipments', '[]'::jsonb), case when m.shipment is not null then jsonb_build_array(m.shipment) end) as files
+       from commands c left join lateral (select shipment from messages where c.name = 'sendMessage' and from_org = c.org
+         and by_person is not distinct from c.person order by abs(extract(epoch from created_at - c.created_at)) limit 1) m on true
+       where c.status <> 'refused' order by c.created_at`);
     const ids = [...new Set(rows.flatMap((r) => r.files ?? []))], orgIds = [...new Set(rows.map((r) => r.org))];
     const files = new Map((await pool.query<{ id: string; data: Shipment }>("select id, data from shipments where id = any($1)", [ids])).rows.map((r) => [r.id, openRow("shipments", r.data)]));
     const orgs = new Map((await pool.query<{ id: string; data: Org }>("select id, data from orgs where id = any($1)", [orgIds])).rows.map((r) => [r.id, openRow("orgs", r.data)]));
@@ -99,6 +140,8 @@ export function testRoutes(app: FastifyInstance, pool: Pool, config: Config, bus
         if (org === s.line) out.push("line");
         if (org === s.broker) out.push("broker");
         if (org === s.bank || org === s.sellerBank) out.push("bank");
+        // (a company that declined its part is off the file: its part read from what it turned down)
+        for (const d of turnedDownOf(s)) if (d.org === org && !out.includes(d.as)) out.push(d.as);
       }
       return out.length ? out : [KIND[orgs.get(org)?.kind ?? ""] ?? "other"];
     };

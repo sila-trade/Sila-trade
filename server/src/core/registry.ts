@@ -542,7 +542,7 @@ export const TYPED = {
     // a goods rule built from the requirements: the requirements it asks for, and the body that issues its permit
     law: z.array(z.string().regex(/^[a-z0-9-]{2,60}$/)).min(1).max(20).optional(), issuer: z.string().regex(/^[a-z-]{2,30}$/).optional(),
   }).strict()), () => running(), { ws: ["admin"] }),
-  toggleRule: spec(t(id), () => running(), { ws: ["admin"] }),
+  toggleRule: spec(t(id, z.boolean().optional()), () => running(), { ws: ["admin"] }),
   // ---- Sila's document rules as this release carries them, published by the server on start
   publishRules: spec(t(), () => running(), { system: true }),
   // Sila's daily round (main.ts): the day's reminders on open files, and the day's e-mail to the people working in Sila

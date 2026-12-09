@@ -339,6 +339,7 @@ const out = [];
   ok(pkg.subarray(0, 5).toString() === "%PDF-" && /^[0-9a-f]{64}$/.test(pkgSha), `the broker saves the filing package as Sila's PDF (${pkg.length} bytes)`);
 
   ok(errs.length === 0, `no page errors ${errs.slice(0, 3).join(" | ")}`);
+  await require("./lib.cjs").provedFunctions(ok);
   console.log(out.join("\n"));
   await browser.close();
 })().catch((e) => { console.log(out.join("\n")); console.log("ERROR " + e.message); process.exit(1); });

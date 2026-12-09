@@ -163,9 +163,19 @@ let t;
     };
     const honoured = await actOn("BB-C-4417", "complying");
     ok(honoured?.bankSets?.some((x) => x.shipment === fileId && x.acts?.some((a) => a.kind === "complying")), "the issuing bank takes in the originals and finds the presentation complying, under its reference");
-    await bk.reload(); await bk.waitForTimeout(1800);
-    const freed = await actOn("BB-R-4417", "released");
-    ok(freed?.bankSets?.some((x) => x.shipment === fileId && x.acts?.some((a) => a.kind === "released")), "settled, the bank releases the documents to the importer, under its reference");
+    // settled, and the bill names the bank as consignee: holding the originals, it releases the goods to the importer,
+    // signed, and with them the documents (one release, under one reference)
+    await bk.goto("about:blank"); await bk.goto(t.local(bankUrl)); await bk.waitForTimeout(2000);
+    const goodsRef = bk.locator("#gr-ref"), offered = await goodsRef.count();
+    if (offered) {
+      await goodsRef.fill("BB-R-4417");
+      await goodsRef.locator("xpath=../following-sibling::button").first().click();
+      await signHere(bk, "Hamad Al-Ghanim", /^Sign and release$/);
+    }
+    const freed = await until(bk, (st) => st.shipments.find((x) => x.id === fileId)?.bankHold?.released?.ref === "BB-R-4417"
+      && st.bankSets?.some((x) => x.shipment === fileId && x.acts?.some((a) => a.kind === "released" && a.ref === "BB-R-4417")));
+    ok(freed?.shipments.find((x) => x.id === fileId)?.bankHold?.released?.ref === "BB-R-4417", `the bank, holding the originals of a bill made out to it, releases the goods to the importer, signed${offered ? "" : " (no release offered)"}`);
+    ok(freed?.bankSets?.some((x) => x.shipment === fileId && x.acts?.some((a) => a.kind === "released" && a.ref === "BB-R-4417")), "and with them the documents, under the same reference");
   }
 
   // ================================================================ Part 5: the importer's papers are its account's, and PAI's desk

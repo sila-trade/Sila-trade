@@ -261,10 +261,17 @@ function fillOnSign(p) {
  * The functions this suite proves (functions.json, audit FUN-016): each done in this run through the screens by the
  * party it belongs to, read from the acts the server logged since the suite's reset. The acts are kept in out/ too.
  */
-async function provedFunctions(ok) {
+async function provedFunctions(ok, seen = new Set(), held = []) {
   const suite = path.basename(require.main?.filename ?? "", ".cjs");
-  const mine = require("./functions.json").filter((f) => f.suite === suite && f.acts);
-  const acts = await (await fetch(`${B}/api/test/acts`)).json().catch(() => null);
+  // (a function that is only seen, a list or a page to read: proved by its pages opened in this run without an error)
+  for (const f of require("./functions.json").filter((x) => x.suite === suite && !x.acts?.length && x.routes?.length)) {
+    const missed = f.routes.filter((r) => !seen.has(r.replace(/\/$/, "") || "/"));
+    ok(missed.length === 0, `${f.id}: ${f.function}, seen on ${f.routes.join(", ")}${missed.length ? ` (not opened: ${missed.join(", ")})` : ""}`);
+  }
+  const mine = require("./functions.json").filter((f) => f.suite === suite && f.acts?.length);
+  // (with the acts a suite kept before a step that takes their files away: the files cleared, `holdActs`)
+  const now = await (await fetch(`${B}/api/test/acts`)).json().catch(() => null);
+  const acts = Array.isArray(now) ? [...held, ...now] : now;
   if (!Array.isArray(acts)) return mine.length ? ok(false, `the acts this run did can't be read (${suite})`) : undefined;
   fs.writeFileSync(path.join(OUT, `acts-${suite}.json`), JSON.stringify(acts, null, 1));
   for (const f of mine) {
@@ -283,9 +290,12 @@ async function start() {
   /** a browser for one person: English on a laptop, or (opts) another language and screen */
   // every person's browser, for a picture of each when a run stops
   const pages = [];
+  // the paths of Sila's pages opened in this run (a function that is only seen is proved by them: provedFunctions)
+  const seen = new Set();
   const page = async (who, opts = {}) => {
     const c = await browser.newContext({ viewport: opts.viewport ?? (who === "Sila" ? LAPTOP : SCREEN) }); const p = await c.newPage();
     pages.push({ who: who ?? "page", p });
+    p.on("framenavigated", (fr) => { if (fr === p.mainFrame() && fr.url().startsWith(B)) seen.add(new URL(fr.url()).pathname.replace(/\/$/, "") || "/"); });
     // AUDIT=<module>: a module handed each person's page as it opens, to keep what the person sees (the by-hand audit)
     if (process.env.AUDIT) require(process.env.AUDIT)(p, who ?? "page");
     p.on("pageerror", (e) => errs.push(`${who ?? "page"}: ${e.message}`));
@@ -468,7 +478,8 @@ async function start() {
    */
   const giveChecklist = async (p, where, secret, d) => {
     await p.goto("about:blank"); await p.goto(`${B}${where}`); await p.waitForTimeout(1800);
-    const give = p.getByRole("button", { name: "Give the details" });
+    // (asked of it, a card; only offered, one line under its own work: party-cards.ts verifyCard)
+    const give = p.getByRole("button", { name: /^(Give the details|Verify your company)$/ });
     // (the card comes below what the file asks of the company: it is there once the whole page is)
     await give.first().waitFor({ timeout: 15000 }).catch(() => {});
     if (!(await give.count())) return ok(false, `${d.signatory}'s company isn't asked for its details: ${(await main(p)).split("\n").slice(0, 30).join(" / ")}`);
@@ -601,9 +612,12 @@ async function start() {
   /** a calendar day in Kuwait, n days from today (dates on Sila are Kuwait's) */
   // (from the run's start: a run across midnight keeps its dates together)
   const day = (n) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kuwait" }).format(new Date(T0 + n * 864e5));
+  let held = [];
+  /** the acts done so far, kept for the proof before a step that takes their files away (clearing every file, a reset) */
+  const holdActs = async () => { held = [...held, ...await (await fetch(`${B}/api/test/acts`)).json()]; };
   const finish = async () => {
     ok(errs.length === 0, `no page errors ${errs.slice(0, 3).join(" | ")}`);
-    await provedFunctions(ok);
+    await provedFunctions(ok, seen, held);
     const unexpected = refused.filter((m) => !expected.some((re) => re.test(m)));
     ok(unexpected.length === 0, `nobody read "Not done" ${unexpected.slice(0, 5).join(" | ")}`);
     console.log(out.join("\n"));
@@ -639,7 +653,7 @@ async function start() {
     const done = await until(imp, (s) => !!s.shipments.find((x) => x.id === fileId)?.declaration.release);
     ok(!!done?.shipments.find((x) => x.id === fileId)?.declaration.release, "the importer marks its goods released by customs: the file closes on it");
   };
-  return { bankIfAsked, B, OUT, out, ok, errs, expectRefusal, browser, pages, page, file, main, onPages: onPagesImpl, keycloak, signHere, state, until, takeShipment, filed, mailTo, bankLink, local, signIn, accept, register, registerOnLink, acceptSurrender, papers, openOnLink, send, proformaOnLink, freightOnLink, giveChecklist, verifyApp, release, setDates: setDatesImpl, shareWithBank, creditOnLink, day, finish, pickGoods: pickGoodsImpl, pickPlace: pickPlaceImpl, pickPort: pickPortImpl, blPort: blPortImpl, acceptOrder: acceptOrderImpl, certifyOrigin: certifyOriginImpl };
+  return { holdActs, bankIfAsked, B, OUT, out, ok, errs, expectRefusal, browser, pages, page, file, main, onPages: onPagesImpl, keycloak, signHere, state, until, takeShipment, filed, mailTo, bankLink, local, signIn, accept, register, registerOnLink, acceptSurrender, papers, openOnLink, send, proformaOnLink, freightOnLink, giveChecklist, verifyApp, release, setDates: setDatesImpl, shareWithBank, creditOnLink, day, finish, pickGoods: pickGoodsImpl, pickPlace: pickPlaceImpl, pickPort: pickPortImpl, blPort: blPortImpl, acceptOrder: acceptOrderImpl, certifyOrigin: certifyOriginImpl };
 }
 
 /**
@@ -760,4 +774,4 @@ async function layoutProblemsImpl(p) {
   });
 }
 
-module.exports = { start, fillOnSign, layoutProblems: layoutProblemsImpl, longNameWidth, strandedStops, B, OUT, onPages: onPagesImpl, addBroker: addBrokerImpl, keycloak: keycloakImpl, signHere: signHereImpl, signIn: signInImpl, enrol: enrolImpl, totpOf, pickGoods: pickGoodsImpl, pickPlace: pickPlaceImpl, pickPort: pickPortImpl, blPort: blPortImpl, setDates: setDatesImpl, acceptOrder: acceptOrderImpl, certifyOrigin: certifyOriginImpl, dotted, useMailedCode };
+module.exports = { start, provedFunctions, fillOnSign, layoutProblems: layoutProblemsImpl, longNameWidth, strandedStops, B, OUT, onPages: onPagesImpl, addBroker: addBrokerImpl, keycloak: keycloakImpl, signHere: signHereImpl, signIn: signInImpl, enrol: enrolImpl, totpOf, pickGoods: pickGoodsImpl, pickPlace: pickPlaceImpl, pickPort: pickPortImpl, blPort: blPortImpl, setDates: setDatesImpl, acceptOrder: acceptOrderImpl, certifyOrigin: certifyOriginImpl, dotted, useMailedCode };

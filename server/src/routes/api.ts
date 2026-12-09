@@ -12,8 +12,7 @@ import type { Config } from "../config";
 import { execute, HttpError, parseArgs, type Outcome } from "../core/execute";
 import { deleteAccount } from "../auth/account-deletion";
 import { isSigned, REGISTRY } from "../core/registry";
-import { sandboxOn } from "../auth/sandbox";
-import { agencyDesksSet, agencyPreview, billingSet } from "@core/env";
+import { agencyDesksSet, agencyPreview, billingSet, inSandbox } from "@core/env";
 import { awaitsVerification, joinLinkOpen, mustRegister } from "@core/policy";
 import { joinToken } from "../auth/join";
 import { briefsSeen, capsOf, deskPosts, lookupFiles, olderFiles, postCounts, projection, seesBlob, type Viewer } from "../core/projection";
@@ -262,7 +261,7 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
     const { cursor, json } = await run;
     reply.header("cache-control", "no-store");
     const rest = {
-      viewer: w.viewer, cursor, ...(only ? { only, ...(since ? { caps: capsOf(w.viewer) } : {}) } : { older: history ? 0 : await olderFiles(pool, w.viewer, { posts }) }), sandbox: sandboxOn(config) || undefined, ...(config.EBL === "off" ? { ebl: false } : {}), ...(config.HELP === "off" ? { help: false } : {}),
+      viewer: w.viewer, cursor, ...(only ? { only, ...(since ? { caps: capsOf(w.viewer) } : {}) } : { older: history ? 0 : await olderFiles(pool, w.viewer, { posts }) }), sandbox: inSandbox() || undefined, ...(config.EBL === "off" ? { ebl: false } : {}), ...(config.HELP === "off" ? { help: false } : {}),
       // (the agencies' desks in preview, view only: the screens show their seats and desks, env.ts agencyPreview)
       ...(agencyPreview() ? { agencyPreview: true } : {}),
       // (each agency desk's own setting, as the server holds it: audit R8)

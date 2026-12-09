@@ -226,5 +226,25 @@ let t;
   { const x = await main(col);
     ok(/which (was|were) due on \d/.test(x) && /bill of lading by \d/.test(x), `the importer's file shows what is late, and from whom, apart from what is due later (${x.split("\n").slice(9, 12).join(" / ")})`); }
 
+  // ---- the invoice comes in at another price than the proforma's: Sila shows it without holding anything, and the
+  // importer says the change was agreed (or asks for a corrected invoice)
+  if (await openOnLink(sp2, sp2.link, "Commercial invoice")) {
+    await sp2.fill("#e-number", "GM-INV-26-0731"); await sp2.fill("#e-date", day(-2)); await sp2.selectOption("#e-currency", "USD");
+    await sp2.fill("#l0-desc", "LED panel lights, 600 x 600 mm"); if (await sp2.locator("#l0-hs").count()) await sp2.fill("#l0-hs", "940542000000");
+    await sp2.fill("#l0-qty", "1200"); await sp2.fill("#l0-unitPrice", "16");
+    if (await sp2.locator("#l0-origin").count()) await sp2.locator("#l0-origin").selectOption("CN");
+    await t.certifyOrigin(sp2);
+    ok(await send(sp2, "Huang Li", "Commercial invoice"), "the supplier sends its commercial invoice, at USD 16 a unit where the proforma said 15");
+  } else ok(false, `the supplier's link has no commercial invoice to upload: ${(await main(sp2)).split("\n").slice(0, 20).join(" / ")}`);
+  st = await until(col, (x) => fileOf(x, adv)?.checks.some((c) => c.key === "proforma" && c.state === "warn"), 20000);
+  ok(!!fileOf(st, adv)?.checks.some((c) => c.key === "proforma" && c.state === "warn"), "Sila shows the invoice's prices differ from the proforma's, without holding anything");
+  await col.goto("about:blank"); await col.goto(`${advUrl}#checks`); await col.waitForTimeout(1800);
+  const agreed = col.getByRole("button", { name: /^The change was agreed$/ });
+  if (!(await agreed.count())) { const row = col.locator("li, button").filter({ hasText: /proforma/i }).first(); if (await row.count()) { await row.click(); await col.waitForTimeout(600); } }
+  if (await agreed.count()) await agreed.first().click();
+  else ok(false, `the importer has no way to say the change was agreed: ${(await main(col)).split("\n").slice(0, 30).join(" / ")}`);
+  st = await until(col, (x) => !fileOf(x, adv)?.checks.some((c) => c.key === "proforma" && c.state === "warn"), 15000);
+  ok(!fileOf(st, adv)?.checks.some((c) => c.key === "proforma" && c.state === "warn"), "the importer says the change was agreed: the check against the proforma passes on it");
+
   await t.finish();
 })().catch(async (e) => { if (t) { console.log(t.out.join("\n")); } console.log("ERROR " + e.message); process.exit(1); });

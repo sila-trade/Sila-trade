@@ -97,7 +97,7 @@ export default function Rules() {
                     <div className="w-56 text-[12px] text-muted"><div>{when(r)}</div><div className="text-faint">{ownerName(r.owner)} · {L(MILESTONE[r.due].label)}</div></div>
                     <span className="w-16 text-[12.5px] tabular-nums text-muted">{say(filesWords(used(r.id)))}</span>
                     <label className="flex cursor-pointer items-center gap-2 text-[12px] text-muted">
-                      <input type="checkbox" checked={r.active} disabled={!canEditRules(st, me.actor)} onChange={() => toggleRule(me.actor, r.id)} className="size-4 accent-[#0e2a4f]" />{r.active ? say(AD_RULES_UI.on) : say(AD_RULES_UI.off)}
+                      <input type="checkbox" checked={r.active} disabled={!canEditRules(st, me.actor)} onChange={(e) => toggleRule(me.actor, r.id, e.target.checked)} className="size-4 accent-[#0e2a4f]" />{r.active ? say(AD_RULES_UI.on) : say(AD_RULES_UI.off)}
                     </label>
                   </li>
                 ))}

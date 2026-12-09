@@ -24,10 +24,13 @@ const PUBLIC = ["/", "/about/", "/contact/", "/faq/", "/platform/checks/", "/pla
     }
     return undefined;
   };
+  // the site's pages opened (the functions it proves by them: lib.cjs provedFunctions, audit FUN-016)
+  const seen = new Set();
   const page = async (lang, viewport = { width: 1360, height: 900 }) => {
     const c = await browser.newContext({ viewport });
     await c.addInitScript((l) => localStorage.setItem("lang", l), lang);
     const p = await c.newPage();
+    p.on("framenavigated", (fr) => { if (fr === p.mainFrame() && fr.url().startsWith(B)) seen.add(new URL(fr.url()).pathname.replace(/\/$/, "") || "/"); });
     p.errs = [];
     p.on("pageerror", (e) => p.errs.push(`page: ${e.message.slice(0, 160)}`));
     // (nobody is signed in on the public site: the page's check of who is answers 401, and the browser logs it)
@@ -118,6 +121,7 @@ const PUBLIC = ["/", "/about/", "/contact/", "/faq/", "/platform/checks/", "/pla
     ok(!head.errs.length && !officer.errs.filter((e) => !/^4\d\d /.test(e)).length, `no page errors ${[...head.errs, ...officer.errs].slice(0, 3).join(" | ")}`);
   }
 
+  await require("./lib.cjs").provedFunctions(ok, seen);
   console.log(out.join("\n"));
   await browser.close();
 })().catch((e) => { console.log("ERROR " + e.message); process.exit(1); });
