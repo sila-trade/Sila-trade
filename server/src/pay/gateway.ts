@@ -15,8 +15,8 @@ export type Payment = {
   org?: string;
   person?: string;
   back?: string;
-  /** how it was paid, as the gateway names it (KNET, VISA, MASTERCARD, APPLE_PAY...) */
-  method?: string;
+  /** KNET or a card, as the gateway reports the payment made */
+  method?: Method;
   /** the gateway's receipt number */
   receipt?: string;
 };

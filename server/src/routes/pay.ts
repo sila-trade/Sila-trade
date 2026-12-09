@@ -31,7 +31,7 @@ export function payRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
     const done = (await pool.query("select 1 from charges where id = $1", [`PAY-${p.id}`])).rowCount;
     if (done) return true;
     const out = await execute(pool, systemCaller(p.person ?? ""), "toppedUp",
-      [p.org, { ref: p.id, amount: p.amount, method: p.method === "knet" ? "knet" : "card", ...(p.receipt ? { receipt: p.receipt.slice(0, 80) } : {}), ...(p.person ? { by: p.person } : {}) }],
+      [p.org, { ref: p.id, amount: p.amount, method: p.method ?? "card", ...(p.receipt ? { receipt: p.receipt.slice(0, 80) } : {}), ...(p.person ? { by: p.person } : {}) }],
       `pay:${p.id}`, { publicUrl: config.PUBLIC_URL, config });
     if (out.changed) bus.publish(changeOf(out));
     return true;

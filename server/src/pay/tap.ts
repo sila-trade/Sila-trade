@@ -56,7 +56,7 @@ export function tapGateway(opts: { key: string; api: string; merchant?: string; 
       return {
         id: c.id, state, amount: Math.round(Number(c.amount) * 1000), currency: c.currency,
         org: c.metadata?.org, person: c.metadata?.person, back: c.metadata?.back,
-        method: c.source?.payment_method, receipt: c.receipt?.id,
+        method: /knet/i.test(`${c.source?.payment_method ?? ""} ${c.source?.id ?? ""}`) ? "knet" : "card", receipt: c.receipt?.id,
       };
     },
   };
