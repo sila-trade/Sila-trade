@@ -1,16 +1,15 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS, type NewShipment } from "@core/actions";
-import { FORM } from "../../form";
+import { FORM } from "./form";
 import { exportDeclOf, exportGaps, recheck, runChecks } from "@core/engine";
 import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
-import { installServerEnv, loadTariffFile, tariffPath } from "../../../src/core/env";
+import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 
-// FD-01: a corrected export declaration (a new version the seller adds over its first) is ignored: the export check,
-// customs' export card, the value review's signals and the WCO data keep reading the first version
-// (engine.ts:2937 exportDeclOf takes the first EXPORTDECL in s.docs, never the one that supersedes it).
-// Fails on fbaa3707 at the first expect: the check still reads "140 pcs on the export declaration".
+// A corrected export declaration (a new version the seller adds over its first) is the one read: the export check,
+// customs' export card, the value review's signals and the WCO data all read engine.ts exportDeclOf, its latest
+// version (audit FD-01: they read the first, and the check kept saying "140 pcs on the export declaration").
 
 const AT = "2026-10-01T09:00:00.000Z";
 const imp = { org: "gulf", person: "p-fatima" }, seller = { org: "ningbo", person: "p-chen" };
@@ -21,7 +20,7 @@ const L = (over: object = {}) => ({ desc: { en: "LED panel lights", ar: "أضو�
 beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); });
 beforeEach(() => { resetEnv(); setEnv({ fabricate: false, sandbox: true, now: () => Date.parse(AT) }); st = seed(AT); });
 
-describe("FD-01: the export declaration's latest version is the one checked", () => {
+describe("the export declaration's latest version is the one checked", () => {
   it("a corrected export declaration clears the difference its first version showed", () => {
     const id = COMMANDS.createShipment(st, imp, { mode: "sea", country: "CN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "CFR Shuwaikh",
       payment: "open", billKind: "swb", share: true, broker: "mirqab", codes: ["940542000000"] } as NewShipment) as string;

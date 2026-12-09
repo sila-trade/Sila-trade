@@ -137,4 +137,32 @@ describe("the UN's goods bans on North Korea", () => {
     // (pharmaceuticals, HS 30: not among the goods banned)
     expect(opening("300490910001")).toMatch(/^SF-/);
   });
+  // (the arms ban's items, Res. 1718 (2006), para. 8(a)(i): "battle tanks, armoured combat vehicles ... or related
+  // materiel including spare parts"; audit RL-03, its proof test moved here)
+  for (const [what, code] of [["tanks", "871000000001"], ["armoured fighting vehicles", "871000000002"], ["their parts", "871000000003"], ["pistols", "930200000001"]] as const)
+    it(`refuses ${what} made in North Korea (Res. 1718, para. 8)`, () => expect(opening(code)).toBe("refused:prohibited"));
+});
+
+// The UN's ban on procuring arms and related materiel from Iran, whether or not they originated there (Res. 1747 (2007),
+// para. 5, back in force since 27 September 2025 under Res. 2231 (2015), paras. 11-12; binding on Kuwait by the UN
+// Charter, Art. 25; audit RL-02, its proof test moved here). The UN bars arms from Iran, not trade with it: Iran's other
+// goods open.
+describe("the UN's arms ban on Iran", () => {
+  beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); });
+  beforeEach(() => { resetEnv(); installServerEnv(); setEnv({ fabricate: false, now: () => Date.parse(NOW) }); st = seed(NOW); });
+  const opening = (code: string, x: Record<string, unknown> = {}) => {
+    try { return COMMANDS.createShipment(st, imp, { mode: "sea", country: "IR", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "CFR Shuwaikh", codes: [code], payment: "open", billKind: "swb", share: false, ...x } as never) as string; }
+    catch (e) { return `refused:${(e as { code?: string }).code}`; }
+  };
+  for (const [what, code] of [["pistols", "930200000001"], ["sporting rifles", "930330000000"], ["tanks", "871000000001"], ["armoured vehicles' parts", "871000000003"]] as const)
+    it(`refuses ${what} made in Iran`, () => expect(opening(code)).toBe("refused:prohibited"));
+  it("refuses them shipped from Iran whatever their origin, and bought from a supplier there", () => {
+    expect(opening("930330000000", { country: "TR", from: "IR" })).toBe("refused:prohibited");
+    const ir = COMMANDS.inviteOrg(st, imp, "Tehran Trading", "IR", "sales@example.com");
+    expect(opening("930330000000", { country: "TR", exporter: ir })).toBe("refused:prohibited");
+  });
+  it("opens Iran's other goods, and the same rifles from Turkey", () => {
+    expect(opening("080410290000")).toMatch(/^SF-/);
+    expect(opening("930330000000", { country: "TR" })).toMatch(/^SF-/);
+  });
 });

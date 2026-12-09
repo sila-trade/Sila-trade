@@ -2948,9 +2948,12 @@ function originCheck(st: Pick<State, "docs" | "orgs">, s: Shipment, inv?: Doc): 
     detail: fragment(msg("engine.originCheck.4", { where: { text: where }, ...said }), { st }) };
 }
 
-/** The exporting country's export declaration on a file: answered on its checklist, or added by its sender. */
+/** The exporting country's export declaration on a file: answered on its checklist, or added by its sender, its latest
+ * version (a new version replaces the one before: the check, customs' export card, the value signals and the WCO data
+ * all read this one; audit FD-01). */
 export function exportDeclOf(st: Pick<State, "docs">, s: Shipment): Doc | undefined {
-  return docOf(st, s, "EXPORTDECL") ?? s.docs.map((id) => st.docs[id]).find((d) => d?.type === "EXPORTDECL");
+  return docOf(st, s, "EXPORTDECL") ?? s.docs.filter((id) => !s.docs.some((o) => st.docs[o]?.supersedes === id)).map((id) => st.docs[id])
+    .filter((d): d is Doc => d?.type === "EXPORTDECL").sort((a, c) => c.at.localeCompare(a.at))[0];
 }
 
 /** How much of the cost of getting the goods to the buyer a price on each Incoterms rule includes, from the seller's

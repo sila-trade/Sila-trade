@@ -12,10 +12,12 @@ Order: by severity, then the trade flow before the agency desks, then what unblo
 2. **Apply the UN's arms bans in full: arms from Iran (Res. 1747 para. 5, back in force) and North Korea's tanks and armoured vehicles (heading 8710)** (High, S)  
    IDs: RL-02, RL-03.  
    Waits on: nothing.
+   **Done on the work branch.** North Korea's list takes heading 8710 (`lists.ts DPRK_BANNED`); arms and related materiel from Iran (chapter 93 and 8710), made, shipped or bought there, are a full ban (`lists.ts IRAN_ARMS`, `requirements.ts unsc-iran-arms`, Res. 1747 (2007) registered in `law.ts`). The UN bars arms from Iran, not trade with it: Iran's other goods open. Tests: `server/test/full-bans.test.ts`.
 
 3. **Keep a GCC anti-dumping duty Kuwait's customs hasn't instructed out of the line's duty and the declaration's totals, shown beside as not yet applied** (High, M)  
    IDs: ASG-10.  
    Waits on: nothing.  
+   **Done on the work branch (9d3acd4b, before this backlog was written).** `tariff.ts dutyLine`: an uninstructed measure stays out of the line's duty, the file's total, the declaration's boxes and the WCO data, and is said beside with what it would come to. Tests: `server/test/uninstructed-duty.test.ts`.
    Note: From REMAINING.md step 2.5 (the owner, 9 December: "investigate, this is practice"); rated by the lead from that description (money on the declaration); not re-checked in this audit.
 
 4. **Hosted security settings, on Test first and then on Production: the app's own database login, its own files key, virus scanning, backups apart with a restore drill, the mail records** (High, S)  
@@ -30,6 +32,7 @@ Order: by severity, then the trade flow before the agency desks, then what unblo
 6. **Read an export declaration's latest version, not its first, in the check, customs' export card, the value signals and the WCO data set** (Medium, S)  
    IDs: FD-01.  
    Waits on: nothing.
+   **Done on the work branch.** `engine.ts exportDeclOf` reads the latest version, never one a newer version replaced; the check, customs' export card, the value signals and the WCO data all read it. Test: `server/test/export-decl-version.test.ts`.
 
 7. **Say "approved", not "declared", on the broker's client page for declarations not yet filed** (Medium, S)  
    IDs: PS-03.  
