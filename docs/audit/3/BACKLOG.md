@@ -39,6 +39,7 @@ Order: by severity, then the trade flow before the agency desks, then what unblo
 8. **Read a credit's fields by their tags without colons and across wrapped names: expiry, latest day to ship, days to present, documents called for, and the amendment's numbers** (Medium, M)  
    IDs: FD-02.  
    Waits on: nothing.
+   **Done on the work branch.** A credit printed as a table of its SWIFT fields (tag, name, value; a name or a value wrapping onto the next row) is read field by field by its tag, as the message itself is (`rules.ts swiftTable`), and its dates whether written as SWIFT's YYMMDD or as a date. An amendment is a new version of the credit (type LC, not a type of its own): it now gives its credit's number, its own number and the new latest day to ship. Test: `server/test/reader-credit-table.test.ts`.
 
 9. **Name only the documents not yet sent as "still to come" on customs' pre-arrival review card** (Medium, S)  
    IDs: PS-01.  

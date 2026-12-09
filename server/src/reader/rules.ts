@@ -1183,6 +1183,38 @@ function swiftColumns(rows: Row[]): string[] {
 }
 /** A SWIFT date (YYMMDD, as "261103"), as the date it is. */
 const swiftDate = (s?: string) => { const m = /^\s*(\d{2})(\d{2})(\d{2})(?!\d)/.exec(s ?? ""); return m ? iso(2000 + +m[1], +m[2], +m[3]) : undefined; };
+/** A credit field's day: as SWIFT writes it (YYMMDD), or as a bank's own print of the message writes a date ("2026-12-15,
+ * Kuwait", "15 Dec 2026"), the first one in the field ("2026-11-20 (was 2026-11-06)"). */
+const fieldDay = (s?: string): Parsed | undefined => { const d = swiftDate(s); return d ? { s: d, conf: 1 } : s ? dateIn(s) : undefined; };
+/** The tags of an MT700 (a credit) and an MT707 (its amendment) a bank's print may give without their colons. */
+const TABLE_TAG = /^(20|23|26E|27|30|31C|31D|31E|32B|33B|34B|39A|40A|40E|41A|41D|42C|42P|43P|43T|44A|44B|44C|44D|44E|44F|45A|46A|47A|48|49|50|59|71B|78|79Z)(?:\s+(.*))?$/;
+/**
+ * A credit printed as a table of its SWIFT fields, a row each: the tag without its colons, the field's name (in the tag's
+ * cell or the next), then its value ("31D | Date and place of | 2026-12-15, Kuwait"). A name that wraps puts its last word
+ * on the next row, left of the value ("expiry"); a value that wraps runs on at or right of where it starts. Given back as
+ * SWIFT's own lines (":31D: 2026-12-15, Kuwait"), for swiftFields (audit FD-02: Sila's own pack credits were read without
+ * their expiry, latest day to ship, days to present and documents, and an amendment without its numbers).
+ */
+function swiftTable(rows: Row[]): string[] {
+  const out: string[] = [];
+  let at: { x: number; page: number; y?: number; h: number } | undefined;
+  for (const row of rows) {
+    const [first, ...rest] = row.cells;
+    const m = first ? TABLE_TAG.exec(first.s.trim()) : null;
+    if (m) {
+      const value = m[2] ? rest : rest.slice(1);
+      at = value.length ? { x: value[0].x0, page: row.page, y: row.y, h: row.h } : undefined;
+      if (value.length) out.push(`:${m[1]}: ${value.map((c) => c.s.trim()).join(" ")}`);
+      continue;
+    }
+    // (a row past a gap, or on another page, is no part of the field above it)
+    if (!at || row.page !== at.page || (row.y !== undefined && at.y !== undefined && Math.abs(at.y - row.y) > 2.2 * at.h)) { at = undefined; continue; }
+    const value = row.cells.filter((c) => c.x0 >= at!.x - 4);
+    if (value.length) out.push(value.map((c) => c.s.trim()).join(" "));
+    at = { ...at, y: row.y, h: row.h };
+  }
+  return out;
+}
 
 export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBER[kind], extra: Scalar[] = [], delivery = false, air = false): Reading {
   const rows: Row[] = lines.map((l) => ({ page: l.page, y: l.y, h: Math.max(...l.words.map((w) => w.h)), cells: cellsOf(l), text: l.text }));
@@ -1210,14 +1242,16 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
   }
   // a credit printed as its SWIFT message: its fields by their tags, before any label is looked for (each tag says
   // which field it is; the documents and the bank it is available with are its own words, for the bank to check)
-  const sw = kind === "credit" ? swiftFields(lines.map((l) => l.text)) : undefined;
+  // (as the message prints, tags in colons, or as a table of its fields: swiftTable)
+  const sw = kind === "credit" ? swiftFields(lines.map((l) => l.text)) ?? swiftFields(swiftTable(rows)) : undefined;
   if (sw) {
     const at = (t: string) => sw.get(t);
+    const day = (k: Scalar, ...tags: string[]) => { const d = tags.map((x) => fieldDay(at(x))).find(Boolean); if (d) put(k, d.s, "box", d.conf); };
     put("number", at("20")?.split(/\s+/)[0], "box", 1);
     // the date it was issued, or an amendment's own date (:30:); its expiry, or an amendment's new one (:31E:)
-    put("date", swiftDate(at("30")) ?? swiftDate(at("31C")), "box", 1);
-    put("validUntil", swiftDate(at("31E")) ?? swiftDate(at("31D")), "box", 1);
-    put("latestShipment", swiftDate(at("44C")), "box", 1);
+    day("date", "30", "31C");
+    day("validUntil", "31E", "31D");
+    day("latestShipment", "44C");
     // its amount, in the credit's own message (an amendment states only an increase or a decrease: 32B, 33B)
     const amt = at("26E") ? undefined : /^([A-Z]{3})\s*([\d.,]+)/.exec(at("32B") ?? "");
     // (SWIFT writes an amount as digits and one comma for its decimals, never a thousands separator: "KWD1250,375" is
