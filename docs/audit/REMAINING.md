@@ -79,7 +79,8 @@ The verify page is removed (UI-05): CR10-003, CR10-010, WRD-010, WRD-011. RELEAS
       answers it. The act table's payment steps stay the first supplier's (second-supplier-advance.test.ts).
    3. RUN-004 (done): any document of the library added to the file under its name.
    4. ACT-006 (done, 9 December): the walks and signing tests move from endorseEbl to transferEbl (test/endorse.ts),
-      recordIndustry's to recordDutyExempt with "industry"; both commands leave the API. renamePersonAt stays as it is.
+      recordIndustry's to recordDutyExempt with "industry"; both commands leave the API. renamePersonAt stays as it is,
+      tested as its party (FUN-012: audit3-g9-commands.test.ts).
 4. **Documents and reading (M).** DOC-007 to DOC-012, DOC-014, DOC-016, CR4-004, CR2-004, CR11-012.
    Done: DOC-007, DOC-008, DOC-009 (b2cb165f, b48969c5); DOC-011 by the owner's answer of 8 December (a field Sila
    isn't sure of is left empty and flagged; the review after signing removed). A food packing list's package size is
@@ -128,6 +129,9 @@ The verify page is removed (UI-05): CR10-003, CR10-010, WRD-010, WRD-011. RELEAS
    the app's own database login that can only add to the audit (SEC-A005), its own files key (SEC-A006), virus scanning
    (SEC-A007, OD-28), backups kept apart from the provider with a restore drill (SEC-A009). The mail records SPF, DKIM
    and DMARC for `sila-trading.com` (SEC-A020) at Wix, on the owner's word.
+   The owner, 9 December: virus scanning later, plugged in at the normal deployment (SEC-A007); no outside backup now
+   (SEC-A009); the mail records yes (SEC-A020: waits on the Wix key and the sending address); SEC-A005 and A006 wait on
+   the Render and Neon keys and the owner's word.
 9. **The Central Bank's rate (M), DT-05.** The Bank's own table read where the host reaches it; where it doesn't, the
    mirror kept and the sheet naming the mirror, not the Bank.
    **Done on the work branch, 9 December.** The Bank's "Foreign Currencies Exchange Rates" page (every currency) and its

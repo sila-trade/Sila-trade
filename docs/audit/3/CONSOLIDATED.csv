@@ -4,7 +4,7 @@ ACT-002,1,high,"The importer records its bank's decline of the financing with no
 ACT-004,1,medium,Leads that name an act the party can't take now (beyond W1-001),fixed: 44633026 (2026-12-07),server/test/bank-terms.test.ts ; server/test/lead-takeable.test.ts ; server/test/waiting-asks.test.ts,holds,FD,confirmed
 ACT-005,1,medium,The owner can't declare its own goods,"settled by the owner: cut (ROADMAP.md section 4, OWNER-ANSWERS.md)",none,not re-checked (not fixed),,
 ACT-003,1,low,The act table and its rules are not held to each other,fixed: fda034bc (2026-12-07),server/test/journeys.test.ts ; server/test/lead-takeable.test.ts,holds,FD,confirmed
-ACT-006,1,low,Three commands no screen sends (G9),"open: fixed on the work branch at 202d61ed (2026-12-09), after the audited commit",none,not re-checked (not fixed),,
+ACT-006,1,low,Three commands no screen sends (G9),"fixed on the work branch at 202d61ed (9 December), after the audited commit",none,not re-checked (not fixed),,
 ACT-007,1,low,Acts the trade needs that Sila has no place for,"settled by the owner: later (ROADMAP.md section 4, OWNER-ANSWERS.md)",none,not re-checked (not fixed),,
 AGT-001,1,medium,"New tyres, vehicles and motorcycles: Sila shows a KUCAS inspection report missing where PAI's procedure has none",fixed: 084feef2 (2026-12-06),server/test/conformity.test.ts; server/test/customs-agency-docs.test.ts,holds,RL,confirmed
 AGT-002,1,low,Demo file SF-26-0415 asks the supplier a KUCAS report for new tyres,fixed: 084feef2 (2026-12-06),server/test/audit3-rl-recheck-no-proof.test.ts,holds,RL,confirmed
@@ -159,13 +159,13 @@ DOC-006,1,medium,Halal certificate dates are checked only on the agency desk,fix
 DOC-007,1,low,"Health certificate: net weight asked where PAFN asks the total weight, and read from the first weight printed",fixed: b48969c5 (2026-12-08),server/test/food-reads.test.ts ; server/test/health-cover.test.ts,holds,FD,confirmed
 DOC-008,1,low,Food packing list: per-container contents and package size are not carried,fixed: b48969c5 (2026-12-08),server/test/food-reads.test.ts ; server/test/pl-containers.test.ts,holds,FD,confirmed
 DOC-009,1,low,MOH 340/2025: the invoice's local agent is not asked,fixed: b48969c5 (2026-12-08),server/test/food-reads.test.ts ; server/test/packs-23-32.test.ts ; server/test/practice-rules.test.ts,holds,FD,confirmed
-DOC-010,1,low,A TIR carnet is treated as a road transport document,"open: fixed on the work branch at 50d27030 (2026-12-09), after the audited commit",none,not re-checked (not fixed),,
+DOC-010,1,low,A TIR carnet is treated as a road transport document,"fixed on the work branch at 50d27030 (9 December), after the audited commit",none,not re-checked (not fixed),,
 DOC-011,1,low,"Low-confidence reads after signing: no live path, and the demo's corrects a signed document unsigned",fixed: 246adeaf (2026-12-08),server/test/audit3-fd-recheck-no-proof.test.ts (DOC-011),holds,FD,confirmed
-DOC-012,1,low,"Reader fields below four in five on the recorded measurements, and two sure-wrong reads","open: fixed on the work branch at 90ed37a8 (2026-12-09), after the audited commit",none,not re-checked (not fixed),,
+DOC-012,1,low,"Reader fields below four in five on the recorded measurements, and two sure-wrong reads","fixed on the work branch at 90ed37a8 (9 December), after the audited commit",none,not re-checked (not fixed),,
 DOC-013,1,low,Documents of the trade Sila has no type for,"settled by the owner: not added; a courier receipt, a collection instruction, a forwarder's certificate of receipt or a shipping guarantee is asked for as ""Other document"" under its name (Request a document) (the owner, 9 December)",none,not re-checked (not fixed),,
-DOC-014,1,low,Seeded documents carry no number,"open: fixed on the work branch at 50d27030 (2026-12-09), after the audited commit",none,not re-checked (not fixed),,
+DOC-014,1,low,Seeded documents carry no number,"fixed on the work branch at 50d27030 (9 December), after the audited commit",none,not re-checked (not fixed),,
 DOC-015,1,low,No path for a switch or split bill,"waiting: on the owner, after the explanation of 9 December (later, recommended)",none,not re-checked (not fixed),,
-DOC-016,1,low,"House and charter-party bills are bills of title in the library, not on their forms","open: fixed on the work branch at 50d27030 (2026-12-09), after the audited commit",none,not re-checked (not fixed),,
+DOC-016,1,low,"House and charter-party bills are bills of title in the library, not on their forms","fixed on the work branch at 50d27030 (9 December), after the audited commit",none,not re-checked (not fixed),,
 FUN-001,1,medium,"Exports, re-exports and transit out of Kuwait have no file","settled by the owner: cut (ROADMAP.md section 4, OWNER-ANSWERS.md)",none,not re-checked (not fixed),,
 FUN-002,1,medium,"Documents can't be created in Sila: invoice, packing list, certificate of origin","settled by the owner: cut (ROADMAP.md section 4, OWNER-ANSWERS.md)",none,not re-checked (not fixed),,
 FUN-003,1,medium,No records or reports across files for the importer or the broker,settled by the owner: OD-33,none,not re-checked (not fixed),,
@@ -176,8 +176,8 @@ FUN-007,1,low,No cargo list from the shipping agent before arrival,"waiting: on 
 FUN-008,1,low,"Customs' desk has no assignment, no risk analyst and no lane","settled by the owner: out of scope for now (the owner, 9 December)",none,not re-checked (not fixed),,
 FUN-009,1,low,The flow and core stages' trade services are not started,"settled by the owner: later (ROADMAP.md section 4, OWNER-ANSWERS.md)",none,not re-checked (not fixed),,
 FUN-010,1,low,Claims after delivery have no path,settled by the owner: OD-34,none,not re-checked (not fixed),,
-FUN-011,1,low,Three commands no screen sends,"open: fixed on the work branch at 202d61ed (2026-12-09), after the audited commit",none,not re-checked (not fixed),,
-FUN-012,1,low,Two commands serve no function and one has no test,open: in part ACT-006; renamePersonAt stays (REMAINING.md step 3.4),none,not re-checked (not fixed),,
+FUN-011,1,low,Three commands no screen sends,"fixed on the work branch at 202d61ed (9 December), after the audited commit",none,not re-checked (not fixed),,
+FUN-012,1,low,Two commands serve no function and one has no test,"fixed on the work branch (9 December): endorseEbl and recordIndustry removed (ACT-006); renamePersonAt, the one no screen sends, is tested as its party (audit3-g9-commands.test.ts, remove-companies.test.ts)",none,not re-checked (not fixed),,
 FUN-013,1,low,No integration surface for banks and other systems,"settled by the owner: no API for anyone yet (the owner, 9 December)",none,not re-checked (not fixed),,
 FUN-014,1,low,No public look-up of what a good needs before an account,"settled by the owner: removed from scope (the owner, 9 December)",none,not re-checked (not fixed),,
 FUN-015,1,low,The warehouse release in `research/22` §4 has no command,"waiting: on the owner, after the explanation of 9 December (stage 3, Flow)",none,not re-checked (not fixed),,
@@ -235,7 +235,7 @@ PST-011,1,medium,"The release is recorded on the importer's word, customs' refer
 RUN-001,1,low,The customs code is changed to anything of two characters; registration refuses the same value,fixed: 434a7025 (2026-12-08),server/test/customs-code.test.ts,holds,FD,confirmed
 RUN-002,1,medium,"A company closes its account while its declarations wait to be filed, and its broker is not told",fixed: 14f5f694 (2026-12-07),server/test/removal.test.ts,holds,FD,confirmed
 RUN-003,1,low,"Asks made before the proforma reach no one, yet the supplier is told when one is withdrawn",settled by the owner: OD-09,none,not re-checked (not fixed),,
-RUN-004,1,low,The importer can't add a document of the library's types; a weight certificate can only go in unnamed,"open: fixed on the work branch at 468d84e9 (2026-12-09), after the audited commit",none,not re-checked (not fixed),,
+RUN-004,1,low,The importer can't add a document of the library's types; a weight certificate can only go in unnamed,"fixed on the work branch at 468d84e9 (9 December), after the audited commit",none,not re-checked (not fixed),,
 RUN-005,1,medium,"A beneficiary working in a seat can't answer the credit's cancellation; once the bank records it standing, both still wait for that answer",fixed: 903d05f8 (2026-12-07),server/test/credits-r4.test.ts,holds,FD,confirmed
 RUN-006,1,low,A party in a seat gets two e-mails on the same due documents each morning,fixed: ae2ca316 (2026-12-08),server/test/mail-kinds.test.ts,holds,FD,confirmed
 RUN-007,1,low,"With what follows the filing switched off, a filed file's later steps are refused for a reason that is already met",settled by the owner: OD-23,none,not re-checked (not fixed),,
@@ -245,11 +245,11 @@ RUN-010,1,medium,A file whose goods are no longer the agency's stays on its desk
 RUN-011,1,medium,A new rule asking a weight certificate takes the packing list off open files,settled without a change: REMAINING.md step 3.1 (the owner's rule of 31 October),none,not re-checked (not fixed),,
 SCN-001,1,medium,"A file is closed with its goods at sea, and under a collection once the seller has instructed its bank",fixed: da0879a9 (2026-12-07),server/test/close-shipped.test.ts,holds,FD,confirmed
 SCN-002,1,medium,"The Incoterms rule is changed under an issued credit with no amendment, and the seller is told to match it",fixed: 903d05f8 (2026-12-07),server/test/credits-r4.test.ts,holds,FD,confirmed
-SCN-003,1,medium,Goods that have arrived and can't be cleared have no way out: only clearing has a path,"open: fixed on the work branch at a24368ed (2026-12-09), after the audited commit",server/test/held-lead-close.test.ts,not re-checked (not fixed),,
+SCN-003,1,medium,Goods that have arrived and can't be cleared have no way out: only clearing has a path,"fixed on the work branch at a24368ed (9 December), after the audited commit",server/test/held-lead-close.test.ts,not re-checked (not fixed),,
 SCN-004,1,medium,"Split payment terms (a deposit, then the balance) have no path","settled by the owner: later (ROADMAP.md section 4, OWNER-ANSWERS.md)",none,not re-checked (not fixed),,
 SCN-005,1,medium,"The carriage's exceptions have no path: a diversion, short or excess landing, damage, general average, a broken seal, demurrage","settled by the owner: later (ROADMAP.md section 4, OWNER-ANSWERS.md)",none,not re-checked (not fixed),,
 SCN-006,1,low,"The suspended supplier's lead offers ""Name another supplier"", which Sila then refuses",fixed: 24d2d3cf (2026-12-08),server/test/supplier-swap.test.ts,holds,FD,confirmed
-SCN-007,1,low,"A second supplier on a file paid in advance gets no order, proforma or payment of its own","open: fixed on the work branch at 337caac3 (2026-12-09), after the audited commit",none,not re-checked (not fixed),,
+SCN-007,1,low,"A second supplier on a file paid in advance gets no order, proforma or payment of its own","fixed on the work branch at 337caac3 (9 December), after the audited commit",none,not re-checked (not fixed),,
 SCN-008,1,low,"A file paid in advance is cancelled with the payment confirmed, and no refund is asked or recorded",settled by the owner: OD-17,none,not re-checked (not fixed),,
 SCN-009,1,low,The same company registers twice with the same commercial registration,"settled without a change: REMAINING.md step 3.2 (flagged to the reviewer, not refused)",none,not re-checked (not fixed),,
 SCR-001,1,medium,"Six clickable words are drawn in a colour that doesn't exist, so they read as plain text",fixed: ec32558d (2026-12-07),"server/scripts/check-colours.mjs (run: ""colours ok""), in scripts/check.sh and CI",holds,PS,confirmed
@@ -276,9 +276,9 @@ SEC-A003,1,high,"In a sandbox, Sila's staff read every person's password reset l
 SEC-A004,1,medium,"`TRUST_PROXY` defaults to ""true"": any client names its own address and walks past every per-address limit (Medium)",fixed: b0652a37 (2026-12-07),"server/test/http-pages.test.ts (ran, passed on fbaa3707)",holds,PS,confirmed
 SEC-A005,1,high,"The app runs as the schema's owner: its own login lifts the append-only guards on the audit, the ledger and signatures (High)",open: REMAINING.md step 8,server/test/launch-settings.test.ts,not re-checked (not fixed),,
 SEC-A006,1,medium,"No `FILES_KEY`: one secret, `APP_SECRET`, opens every file, every link and every Keycloak refresh token (Medium)",open: REMAINING.md step 8,none,not re-checked (not fixed),,
-SEC-A007,1,medium,No antivirus where Sila runs: a file carrying the EICAR test signature is kept (Medium),open: REMAINING.md step 8,none,not re-checked (not fixed),,
+SEC-A007,1,medium,No antivirus where Sila runs: a file carrying the EICAR test signature is kept (Medium),"settled by the owner: later, plugged in at the normal deployment (the owner, 9 December)",none,not re-checked (not fixed),,
 SEC-A008,1,medium,"Mail transport `log`: nothing is delivered, and each recipient and subject goes to the host's log (Medium)","fixed: bba083d4 (2026-12-07); regressed in part, see PS-07","server/test/launch-settings.test.ts (ran, passed on fbaa3707); server/test/zz-audit/PS/PS-07.test.ts (new, fails)",regressed in part: PS-07,PS,regressed in part: card PS-07 (corrected)
-SEC-A009,1,medium,"No backup apart from the provider, and no restore drill on record (Medium)",open: REMAINING.md step 8,none,not re-checked (not fixed),,
+SEC-A009,1,medium,"No backup apart from the provider, and no restore drill on record (Medium)","settled by the owner: not now (the owner, 9 December)",none,not re-checked (not fixed),,
 SEC-A010,1,medium,A Sila session outlives Keycloak: a disabled officer keeps working while Keycloak can't be reached (Medium),fixed: 8eb13a6a (2026-12-07),server/test/keycloak-timeout.test.ts (ran); server/test/accounts-hardening.test.ts not run,holds,PS,confirmed
 SEC-A011,1,high,"Every document, declaration and person is held in Frankfurt; nothing is hosted in Kuwait (High against the north star)",waiting: on launch gates outside the code (REMAINING.md),none,not re-checked (not fixed),,
 SEC-A012,1,low,"Request links never expire on their own, and their tokens are kept sealed, not hashed (Low)",fixed: 15a547b9 (2026-12-07),"server/test/links-close.test.ts (ran, passed on fbaa3707)",holds,PS,confirmed
