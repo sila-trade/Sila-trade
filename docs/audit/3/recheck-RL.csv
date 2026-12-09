@@ -1,0 +1,84 @@
+id,audit,severity,title,status,proof
+AGT-001,1,medium,"New tyres, vehicles and motorcycles: Sila shows a KUCAS inspection report missing where PAI's procedure has none",fixed: 084feef2 (2026-12-06),server/test/conformity.test.ts; server/test/customs-agency-docs.test.ts
+AGT-002,1,low,Demo file SF-26-0415 asks the supplier a KUCAS report for new tyres,fixed: 084feef2 (2026-12-06),none
+AGT-003,1,medium,Agencies named on a line with only the generic release: nothing of their own asked or shown,fixed: b83bb8a0 (2026-12-08),server/test/journeys.test.ts; server/test/law-corpus.test.ts
+AGT-004,1,low,"Agencies whose only rule is a generic ""approval from another agency"" document",fixed: b83bb8a0 (2026-12-08),none
+AGT-005,1,medium,LPG cylinders and their regulators: only KOTC and KNPC may import them; Sila says nothing,fixed: cf9a81c2 (2026-12-06),server/test/law-bars.test.ts
+AGT-006,1,low,PAFN's arrival list: three items Sila never shows,fixed: b83bb8a0 (2026-12-08),none
+AGT-007,1,low,"PAFN's decisions on the desk carry no article, and one is missing",fixed: b83bb8a0 (2026-12-08),server/test/desk-words.test.ts; server/test/spec/bodies.ts
+AGT-008,1,low,Laws named in Sila's words but not registered,fixed: b83bb8a0 (2026-12-08),none
+AGT-009,1,low,"Three agency requirements claim basis ""text"" on instruments Sila holds by reference only",fixed: b83bb8a0 (2026-12-08),none
+AGT-020,1,low,Weighing and measuring instruments: the optional KUCAS report offered where PAI's calibration lab releases,fixed: b83bb8a0 (2026-12-08),server/test/journeys.test.ts
+AGT-023,1,low,Meat processed outside the raw meat's country: the processing country's halal certificate isn't asked,fixed: b83bb8a0 (2026-12-08),none
+AGT-024,1,low,Cinema equipment: the Ministry of Information's approval missing,fixed: b83bb8a0 (2026-12-08),server/test/journeys.test.ts
+CR9-001,1,high,A lift of one code ends every code and every country of the ban it names,fixed: 84ab844c (2026-12-06),server/test/research-lifts.test.ts
+CR9-002,1,medium,"A ban whose country Sila doesn't know is read as a ban on every origin, and nothing is marked missing",fixed: 84ab844c (2026-12-06),server/test/research-lifts.test.ts
+CR9-003,1,medium,"The goods' origin rules read the file's first origin, not each supplier's: an Indian supplier is asked a GCC certificate of origin, and PAFN's certificate of origin with food isn't asked",fixed: ed7ba1f9 (2026-12-06),server/test/origin-per-line.test.ts
+CR9-004,1,low,The ban on tobacco seeds fires on every seed for sowing,fixed: cf9a81c2 (2026-12-06),server/test/regulation.test.ts
+CR9-005,1,medium,"The permit-issuer check fails a genuine permit written with ""&"", ""of"", or a common Arabic spelling",fixed: cf9a81c2 (2026-12-06),server/test/permit-issuer.test.ts
+CR9-006,1,low,"The veterinary inspection of chilled meat is shown for frozen lamb, mutton and goat meat",fixed: cf9a81c2 (2026-12-06),server/test/regulation.test.ts
+CR9-007,1,low,"Research records of one decision are merged across countries, and regions' Arabic is paired by position",fixed: 84ab844c (2026-12-06),server/test/research-lifts.test.ts
+CR9-008,1,low,"Customs Instruction 92/2020 is recorded as amending Instruction 22/2025, five years later",fixed: ebdeed24 (2026-12-08),server/test/research-load.test.ts
+CR9-009,1,low,The research's links in the law registry are read by nothing but a test,fixed: ebdeed24 (2026-12-08),server/test/research-load.test.ts
+CR9-010,1,low,"The circular reader takes a clause number after ""البند"" or ""item"" as a tariff chapter",fixed: ebdeed24 (2026-12-08),server/test/circulars.test.ts
+CR9-011,1,low,The walks' message check counts every agency as part of every file,fixed: ebdeed24 (2026-12-08),server/test/walk-guards.test.ts
+DEF-001,1,medium,An invoice shipped in parts beside an invoice in another currency: the two are added in the first's currency,fixed: 4f94c6a1 (2026-12-06),server/test/parts-currencies.test.ts
+DEF-002,1,low,Money rounded to cents at four more places (dinar amounts lose their fils),fixed: 994582c3 (2026-12-07),server/test/duty-rounding.test.ts; server/test/fils-rounding.test.ts
+DEF-003,1,low,"The act table counts arrival, loading and a draft's maturing by the moment, the rest of Sila by Kuwait's day",fixed: 39ce9146 (2026-12-07),none
+DEF-004,1,medium,Another supplier's invoice or a duty exemption added after the declaration is prepared leaves it prepared,fixed: 4a113ebe (2026-12-06),server/test/declaration-changes.test.ts
+DEF-005,1,medium,"Arabic-Indic digits are dropped or unmatched at seven more places, the signing code and customs' look-up among them",fixed: 994582c3 (2026-12-07),server/test/arabic-digits.test.ts; server/test/sign.test.ts
+DEF-006,1,medium,A credit expiring on Kuwait's weekend counts as expired on the extended last day: the importer's cancel then closes the file outright,fixed: 39ce9146 (2026-12-07),server/test/calendar.test.ts; server/test/credit-expiry-weekend.test.ts
+DEF-007,1,low,Five more screens go on as if a refused act went through,fixed: ddac2a0c (2026-12-07),server/test/command-outcome.test.ts
+DEF-008,1,low,Public holidays: the extended last day for presenting and the Ministry of Information's ten working days skip the weekend only,fixed: 39ce9146 (2026-12-07),server/test/calendar.test.ts
+INT-001,1,medium,"Opening a file takes FAS, FOB, CFR and CIF by air and by road",fixed: da0879a9 (2026-12-07),server/test/choices.test.ts
+INT-002,1,medium,The pre-check marks a presentation on the extended last day as late (UCP 600 Art. 29(a)),fixed: 39ce9146 (2026-12-07),server/test/calendar.test.ts; server/test/credit-expiry-weekend.test.ts
+INT-003,1,medium,"Credits available by deferred payment, acceptance or negotiation have no tenor and no maturity",fixed: f7942817 (2026-12-07),server/test/credit-usance.test.ts
+INT-004,1,low,"EXW with payment through the banks: the transport document is the buyer's, yet the credit summary says the seller presents it",fixed: 14f5f694 (2026-12-07),server/test/credits-r4.test.ts
+INT-008,1,low,The collection instruction Sila carries doesn't say it is subject to URC 522,fixed: 87f90c5d (2026-12-07),server/test/credits-r4.test.ts
+INT-009,1,low,"The act table cites ""Hague-Visby"" where Kuwait applies the Hague Rules 1924 and its Maritime Commercial Law",fixed: ebdeed24 (2026-12-08),server/test/desk-words.test.ts
+INT-010,1,low,"A credit's tolerance is one figure ""either way""; field 39A states plus and minus apart",fixed: 87f90c5d (2026-12-07),server/test/reader-rules.test.ts
+INT-011,1,low,The help on FOB and CFR says the buyer insures; Incoterms 2020 B5 puts no obligation on it,fixed: ebdeed24 (2026-12-08),server/test/desk-words.test.ts
+LKW-001,1,low,The corpus drops Article 121 of the GCC Common Customs Law,fixed: b83bb8a0 (2026-12-08),server/test/law-corpus.test.ts
+LKW-003,1,medium,"Kuwait's implementing instruments of the CCL are not in the corpus, yet Sila cites them",fixed: b83bb8a0 (2026-12-08),server/test/law-corpus.test.ts
+LKW-006,1,high,Food and meat bans by origin that customs' circulars show in force are not in Sila,fixed: f4799678 (2026-12-06),server/test/research-load.test.ts
+LKW-007,1,medium,"The import licence is asked on every file, though the Import Law excludes fresh produce, livestock, diplomatic and State imports",fixed: cf9a81c2 (2026-12-06),server/test/law-bars.test.ts
+LKW-016,1,medium,Bars by substance or product in customs' circulars have no place in the registry; the boycott law is not held,fixed: 0b41c43d (2026-12-06),server/test/law-bars.test.ts
+LKW-017,1,medium,"The declaration sheet has no producer per line, which customs makes mandatory",fixed: 4f94c6a1 (2026-12-06),server/test/package-producer.test.ts; server/test/parts-currencies.test.ts
+PST-001,1,medium,"A bank's five banking days skip the weekend only, never Kuwait's public holidays",fixed: 39ce9146 (2026-12-07),server/test/calendar.test.ts
+PST-002,1,medium,The reader reads a decimal comma with three decimals as a thousands separator,fixed: 994582c3 (2026-12-07),server/test/reader-rules.test.ts
+PST-003,1,medium,Faint text fails WCAG contrast; the 2 October proposal still waits,fixed: 96e09565 (2026-12-07),server/test/theme-contrast.test.ts
+PST-012,1,medium,API keys can be made for customs and Sila staff seats,fixed: b0652a37 (2026-12-07),server/test/api-keys.test.ts
+PST-005,1,low,"The e-mails Sila wrote are kept for ever, though the notice says 12 months",fixed: 15a547b9 (2026-12-07),server/test/retention.test.ts
+PST-006,1,medium,"The command log and the suggestions are personal data the notice doesn't declare, kept for ever",fixed: a4034367 (2026-12-07),server/test/retention.test.ts
+PST-007,1,low,A dead table keeps companies' LEI records,fixed: 15a547b9 (2026-12-07),server/test/retention.test.ts
+W1-001,1,medium,"The importer's lead on a file at sea names a later act, and its button is another act",fixed: 04867180 (2026-12-07),server/test/lead-release-wait.test.ts
+W1-002,1,medium,The research loader does not resolve a lift against a ban in the same file,fixed: 84ab844c (2026-12-06),server/test/research-lifts.test.ts
+W1-003,1,medium,PAAF's bans carry customs' circular numbers and the 2012 list's item numbers as PAAF's references,fixed: 18b0c409 (2026-12-06),server/test/research-load.test.ts
+W1-004,1,medium,"A ban on ""all kinds of live birds"" covers poultry only (0105)",fixed: 18b0c409 (2026-12-06),server/test/research-load.test.ts
+W1-005,1,low,"The curated Arabic says more than, or other than, the source",fixed: ebdeed24 (2026-12-08),server/test/research-load.test.ts
+W1-007,1,medium,Research the integration plan placed but that never landed,fixed: f4799678 (2026-12-06),server/test/research-load.test.ts
+W1-010,1,low,Seed files that don't hold together,fixed: 90e835aa (2026-12-06),server/test/seed-true.test.ts
+LW-01,2,critical,"Goods shipped from Israel, or bought from a supplier in Israel, open and pass as any other file",fixed: f6bcec4c (2026-12-07),server/test/full-bans.test.ts
+LW-02,2,high,Goods the UN bars from North Korea open and pass,fixed: ff43ba47 (2026-12-07),server/test/full-bans.test.ts
+LW-03,2,high,"A ban on ""processed"" poultry or ruminant meat ""and its derivatives"" misses sausages and animal fats",fixed: eb2b56ca (2026-12-07),server/test/meat-bans-reach.test.ts
+AG-01,2,high,"PAFN's desk reads a ban the goods may be excepted from as a ban outright: ""Not admitted: re-exported"", no plan to make",fixed: 984809ba (2026-12-07),server/test/pafn-partial-ban.test.ts
+DT-02,2,high,"Under EXW, FCA, FAS and FOB the licensed broker can approve with the freight missing from the customs value (box 28)",fixed: 593b45b2 (2026-12-07),server/test/freight-holds-approval.test.ts
+DT-01,2,high,"With invoices in two currencies, the filing package and the sheet's items put every item's value under the first invoice's currency, and total it as 0",fixed: e6f5f937 (2026-12-07),server/test/two-currencies.test.ts
+LW-04,2,medium,Twelve curated poultry bans carry an exception their source doesn't state,fixed: 076feb39 (2026-12-08),server/test/curated-exceptions.test.ts
+LW-05,2,medium,Charcoal of Somali origin is only named as a condition; nothing stops it,fixed: 076feb39 (2026-12-08),server/test/somali-charcoal.test.ts
+LW-07,2,low,Iraqi and Syrian antiquities: the UN's trade bans are not named,fixed: 076feb39 (2026-12-08),server/test/heritage-bans.test.ts
+LW-06,2,medium,"Nothing tells the supplier, before shipping, that food must carry its Arabic label",fixed: 076feb39 (2026-12-08),server/test/food-label.test.ts
+LW-08,2,low,Meat extracts and food made with animal fats are not asked a halal certificate,fixed: 076feb39 (2026-12-08),server/test/halal-goods.test.ts
+DT-03,2,medium,A filed declaration's duty and numbers change when the tariff or an account changes after the filing,fixed: 0cad0b76 (2026-12-08),server/test/declaration-kept.test.ts; server/test/kept-rates.test.ts
+DT-06,2,low,The duty boxes are not each rounded half up from the item's CIF value,fixed: 0cad0b76 (2026-12-08),server/test/duty-rounding.test.ts
+DT-07,2,low,"The sheet states two different box 28 totals, a fils apart",fixed: 0cad0b76 (2026-12-08),server/test/box28-once.test.ts
+DT-08,2,low,"The WCO data's trade terms are the file's, while the sheet declares and values on the invoice's",fixed: 0cad0b76 (2026-12-08),server/test/wco-terms.test.ts
+DT-09,2,low,"The filing package's items leave out each item's producer, which the sheet and the WCO data carry",fixed: 809228ee (2026-12-08),server/test/package-producer.test.ts
+DT-10,2,low,The filing package prints dinars without their fils,fixed: 809228ee (2026-12-08),server/test/package-fils.test.ts
+DT-11,2,low,An air file's sheet gives box 11 nothing and no reason; sea and air sheets the same for box 8,fixed: 0cad0b76 (2026-12-08),server/test/declaration-boxes.test.ts
+AG-02,2,medium,The Ministry of Health's desk closes its samples and results once it records the release to the licensed warehouse,fixed: f30e5aba (2026-12-08),server/test/agency-interim-outcome.test.ts
+AG-03,2,medium,"An agency's ""documents checked"" mark survives a corrected certificate it read",fixed: 86777477 (2026-12-08),server/test/agency-checked-lapses.test.ts
+AG-04,2,medium,"A desk moved from preview to acting reads, and counts, files nobody sent it",fixed: f30e5aba (2026-12-08),server/test/agency-desks-on-start.test.ts; server/test/preview-desks.test.ts
+AG-05,2,medium,"Once PAFN's desk acts, the importer and broker lose PAFN's sampling line until PAFN plans, and on files not sent to customs for good",fixed: f30e5aba (2026-12-08),server/test/agency-desks.test.ts; server/test/agency-tests-until-plan.test.ts
+AG-06,2,low,A head of one post removes the pre-arrival desk's officers,fixed: 86777477 (2026-12-08),server/test/head-removes-own-post.test.ts
+DT-04,2,medium,"The regulation watcher loses a change to a text it reported once before (first audit CR2-002, still open; the watcher is now on)",fixed: 4d66e271 (2026-12-08),server/test/watch-repeat-change.test.ts

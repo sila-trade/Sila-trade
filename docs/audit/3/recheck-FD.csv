@@ -1,0 +1,102 @@
+id,audit,severity,title,status,proof
+ACT-001,1,high,"The broker, and the importer, can put the letter of credit on the file in the issuing bank's place; it then counts, and the seller is asked to ship under it",fixed: 2dce6e26 (2026-12-07),server/test/credits-r4.test.ts
+ACT-002,1,high,"The importer records its bank's decline of the financing with no reference and no letter; the record says ""from its letter""",fixed: 14f5f694 (2026-12-07),none
+ACT-004,1,medium,Leads that name an act the party can't take now (beyond W1-001),fixed: 44633026 (2026-12-07),server/test/bank-terms.test.ts; server/test/lead-takeable.test.ts; server/test/waiting-asks.test.ts
+ACT-003,1,low,The act table and its rules are not held to each other,fixed: fda034bc (2026-12-07),server/test/journeys.test.ts; server/test/lead-takeable.test.ts
+CR1-001,1,medium,A presentation on the extended last day reads as late (UCP 600 Art. 29(a)),fixed: 39ce9146 (2026-12-07),server/test/calendar.test.ts; server/test/days.test.ts
+CR1-004,1,low,"Two invoices' after-import amounts are added to two decimals, not to the currency's unit",fixed: 593962c6 (2026-12-07),server/test/fils-rounding.test.ts
+CR1-005,1,low,"""Within a year"" for re-imported foreign goods is counted in hours from the moment of recording",fixed: 434a7025 (2026-12-08),server/test/duty-exempt.test.ts
+CR10-001,1,high,The B/L form turns a typed decimal into a figure ten times larger,fixed: 994582c3 (2026-12-07),none
+CR10-002,1,medium,"The file's codes can be confirmed where the screen refuses to (a short code, a line not in the tariff, a prohibited line)",fixed: 4f94c6a1 (2026-12-06),server/test/declaration-changes.test.ts
+CR10-004,1,medium,"More screens show a refused act as done, or drop what was typed (CR3-003 and CR7-006's class)",fixed: ddac2a0c (2026-12-07),server/test/command-outcome.test.ts
+CR10-005,1,low,More fields drop Arabic-Indic digits (CR3-010 and CR7-004's class),fixed: 994582c3 (2026-12-07),server/test/arabic-digits.test.ts
+CR10-006,1,low,"A failed load of Kuwait's tariff leaves the goods picker and the library ""loading"" for ever",fixed: ddac2a0c (2026-12-07),server/test/tariff-load-failed.test.ts
+CR10-007,1,low,"The broker's questions page offers a reply on a cancelled file, then refuses it with the wrong reason",fixed: 434a7025 (2026-12-08),server/test/who-may-act.test.ts
+CR10-008,1,low,"More admin controls and pages shown without their permission (CR3-007's class), and their refusals raw",fixed: 96e09565 (2026-12-07),none
+CR12-001,1,medium,"Cancelling the file a paper came first on leaves another importer's file failing, its document sent back",fixed: 7593809b (2026-12-06),server/test/cancel-shared-paper.test.ts; server/test/duplicate-race.test.ts
+CR12-002,1,low,A delivery order for another bill fails its check and is not sent back to its issuer,fixed: 1bcb3226 (2026-12-07),server/test/checks-r4.test.ts; server/test/duplicate-race.test.ts
+CR12-003,1,medium,"Food expiry read by the invoice's line order, not the packing list's: lapsed food passes",fixed: 1bcb3226 (2026-12-07),server/test/checks-r4.test.ts
+CR12-004,1,medium,"The certificate of origin's lines are matched to the file's by place: a contradicting one passes, a right one goes back",fixed: 1bcb3226 (2026-12-07),server/test/checks-r4.test.ts
+CR12-005,1,low,"Any country named as the place passes the terms check, and one shared word makes two places the same",fixed: 1bcb3226 (2026-12-07),server/test/checks-r4.test.ts
+CR12-006,1,medium,An invoice line the proforma doesn't have passes the proforma check,fixed: 1bcb3226 (2026-12-07),server/test/checks-r4.test.ts
+CR12-007,1,low,"An import licence renewed leaves a prepared declaration's file failing ""licence ran out""",fixed: 1bcb3226 (2026-12-07),server/test/checks-r4.test.ts
+CR12-008,1,low,An eBL can be issued with its on-board day after its arrival day; the file then arrives before it leaves,fixed: 1bcb3226 (2026-12-07),server/test/checks-r4.test.ts
+CR12-009,1,low,"""Codes confirmed by"" the broker survives a corrected invoice with goods it never saw",fixed: 4a113ebe (2026-12-06),server/test/declaration-changes.test.ts
+CR12-010,1,medium,The importer's bank closes its account while its credit or collection runs on a file,fixed: 87f90c5d (2026-12-07),server/test/credits-r4.test.ts
+CR12-011,1,low,A question from customs is answered on a cancelled file (settles CR8 unknown 1),fixed: 434a7025 (2026-12-08),server/test/who-may-act.test.ts
+CR4-001,1,medium,"Sanctions screening misses an Arabic name written with its article or ""Abd"" joined",fixed: 7f1b7a95 (2026-12-07),server/test/screening-arab-names.test.ts
+CR4-002,1,medium,"A protected PDF is accepted, then comes out unreadable in the bank set and the filing package",fixed: cc88af18 (2026-12-07),server/test/scan.test.ts
+CR4-003,1,medium,The registry extract check finds a registration number that is only digits run together from other figures,fixed: c6bea3b7 (2026-12-08),server/test/kyb-rules.test.ts
+CR4-004,1,low,A country of origin printed in a phrase is read as another country for five countries,fixed: dcb8bc25 (2026-12-08),server/test/reader-country-page.test.ts
+CR4-005,1,low,An impossible date is read as sure,fixed: 994582c3 (2026-12-07),server/test/reader-rules.test.ts
+CR4-006,1,low,"An amount with four decimals loses its last digit, and can be read as sure",fixed: 994582c3 (2026-12-07),server/test/reader-rules.test.ts
+CR4-007,1,low,"A goods line read without its unit is prefilled as ""pcs"" and not marked for the sender",fixed: 994582c3 (2026-12-07),server/test/reader-rules.test.ts; server/test/reader-unit-blank.test.ts
+CR4-009,1,medium,`db:reset` wipes a database named for Production: its only guard is the shell's NODE_ENV,fixed: cc88af18 (2026-12-07),none
+CR4-011,1,medium,"A removal that fails after its hook leaves the person on the team with their sign-in deleted (CR2's U-02, proved)",fixed: cc88af18 (2026-12-07),server/test/after-commit.test.ts
+CR5-001,1,medium,Changing the post or the mode after the declaration is prepared leaves it prepared,fixed: 4a113ebe (2026-12-06),server/test/declaration-changes.test.ts
+CR5-002,1,low,The seller's new amount on an unpaid collection is rounded to the cent (settles CR1 to-verify 5),fixed: 994582c3 (2026-12-07),server/test/fils-rounding.test.ts
+CR5-003,1,low,What customs shows after the filing can be recorded with a day before the filing,fixed: 434a7025 (2026-12-08),server/test/ending.test.ts
+CR5-004,1,medium,A collecting bank can surrender an eBL from another platform for delivery,fixed: 87f90c5d (2026-12-07),server/test/credits-r4.test.ts
+CR5-005,1,low,An eBL whose amendment is asked can still be sent to another platform,fixed: 87f90c5d (2026-12-07),server/test/credits-r4.test.ts
+CR5-006,1,low,"Goods under a heading the export declaration doesn't have read ""Infinity% more""",fixed: 434a7025 (2026-12-08),server/test/checks.test.ts
+CR5-007,1,low,A tariff code typed in Arabic-Indic digits finds nothing,fixed: 994582c3 (2026-12-07),server/test/arabic-digits.test.ts
+CR5-008,1,low,A collecting bank replaced after it took the collection on keeps its space on the file and is not told,fixed: 434a7025 (2026-12-08),server/test/collecting-bank-replaced.test.ts
+CR6-001,1,low,"A test report ""valid 2 years from testing"" fails on its anniversary when a 29 February falls between",fixed: 39ce9146 (2026-12-07),server/test/calendar.test.ts
+CR6-002,1,low,"A company paper reads ""Expired"" on its last valid day from 09:00 Kuwait time",fixed: 39ce9146 (2026-12-07),none
+CR6-003,1,medium,"The WCO declaration data puts a second invoice's lines in the first invoice's currency, and adds the two currencies into one amount",fixed: 4f94c6a1 (2026-12-06),server/test/journeys.test.ts; server/test/parts-currencies.test.ts
+CR7-001,1,medium,A supplier can't move its ship date past the old arrival date,fixed: 434a7025 (2026-12-08),server/test/dates-update.test.ts
+CR7-002,1,low,Naming a new forwarder when its invitation is refused removes the file's forwarder,fixed: ae2ca316 (2026-12-08),none
+CR7-003,1,high,The filing package's items differ from the declaration sheet's,fixed: 4f94c6a1 (2026-12-06),server/test/package-producer.test.ts
+CR7-004,1,medium,"Six more fields drop Arabic-Indic digits (CR3-010's class, elsewhere)",fixed: 994582c3 (2026-12-07),server/test/arabic-digits.test.ts
+CR7-005,1,medium,Money rounded to two decimals whatever the currency,fixed: 994582c3 (2026-12-07),server/test/duty-rounding.test.ts; server/test/fils-rounding.test.ts
+CR7-006,1,medium,"More screens show a refused act as done, or lose what was typed (CR3-003's class, elsewhere)",fixed: ddac2a0c (2026-12-07),server/test/command-outcome.test.ts
+CR7-008,1,low,An agency's plan switched to quarantine keeps the other place's index,fixed: adb31520 (2026-12-07),server/test/agency-preview.test.ts
+CR8-001,1,medium,"A file moved to another brokerage keeps the declaration the first one prepared, and the new one approves it",fixed: 4a113ebe (2026-12-06),server/test/declaration-changes.test.ts
+CR8-002,1,medium,Customs' review mark survives a change to the file; the desk then lists it as reviewed,fixed: 4a113ebe (2026-12-06),server/test/declaration-changes.test.ts
+CR8-003,1,low,"Customs can mark a file ""reviewed before arrival"" after the goods arrived, and the brief counts it",fixed: 434a7025 (2026-12-08),server/test/declaration-changes.test.ts; server/test/desk-posts.test.ts; server/test/outsiders.test.ts
+CR8-004,1,low,"A suspended brokerage is refused by `chooseBroker` but given the file by `appointBroker`, `correctDetails` and `createShipment`",fixed: 434a7025 (2026-12-08),server/test/who-may-act.test.ts
+CR8-005,1,medium,"The seller changes the file's payment account after its collection instruction, from a link, on a cancelled file, and nobody is told",fixed: 87f90c5d (2026-12-07),server/test/credits-r4.test.ts
+CR8-006,1,low,"A file opened at a customs post Sila doesn't have is accepted, and its broker's acceptance then crashes",fixed: 434a7025 (2026-12-08),server/test/who-may-act.test.ts
+DOC-001,1,high,A corrected document after approval or filing silently changes the declaration sheet,fixed: 4a113ebe (2026-12-06),server/test/declaration-changes.test.ts; server/test/declaration-kept.test.ts
+DOC-002,1,medium,"Customs' ""reviewed"" mark survives a corrected document",fixed: 4a113ebe (2026-12-06),server/test/declaration-changes.test.ts
+DOC-003,1,medium,Six check citations don't match what the check compares,fixed: ff9940fa (2026-12-07),server/test/core-spec.test.ts
+DOC-004,1,medium,Insurance documents: the risks covered are neither read nor asked,fixed: ff9940fa (2026-12-07),server/test/checks-r4.test.ts
+DOC-005,1,medium,The date of shipment as UCP 600 defines it is read for no transport document,fixed: ff9940fa (2026-12-07),server/test/checks-r4.test.ts; server/test/reader-rules.test.ts; web/tests/e2e-live/lib.cjs
+DOC-006,1,medium,Halal certificate dates are checked only on the agency desk,fixed: ff9940fa (2026-12-07),server/test/checks-r4.test.ts
+DOC-007,1,low,"Health certificate: net weight asked where PAFN asks the total weight, and read from the first weight printed",fixed: b48969c5 (2026-12-08),server/test/food-reads.test.ts; server/test/health-cover.test.ts
+DOC-008,1,low,Food packing list: per-container contents and package size are not carried,fixed: b48969c5 (2026-12-08),server/test/food-reads.test.ts; server/test/pl-containers.test.ts
+DOC-009,1,low,MOH 340/2025: the invoice's local agent is not asked,fixed: b48969c5 (2026-12-08),server/test/food-reads.test.ts; server/test/packs-23-32.test.ts; server/test/practice-rules.test.ts
+DOC-011,1,low,"Low-confidence reads after signing: no live path, and the demo's corrects a signed document unsigned",fixed: 246adeaf (2026-12-08),none
+HLD-001,1,medium,Sila refuses to record customs' filing and release while a ban stands,fixed: 4c35709b (2026-12-06),server/test/ban-after-approval.test.ts
+HLD-003,1,low,"A party named by e-mail with no name is added; `no_line`, `not_a_carrier` and `not_a_bank` never refuse one",fixed: 3478c012 (2026-12-08),server/test/decline-request.test.ts
+HLD-004,1,low,Refusal sites left dead by the brokers-invite-only rule (O15),fixed: 434a7025 (2026-12-08),none
+RUN-001,1,low,The customs code is changed to anything of two characters; registration refuses the same value,fixed: 434a7025 (2026-12-08),server/test/customs-code.test.ts
+RUN-002,1,medium,"A company closes its account while its declarations wait to be filed, and its broker is not told",fixed: 14f5f694 (2026-12-07),server/test/removal.test.ts
+RUN-005,1,medium,"A beneficiary working in a seat can't answer the credit's cancellation; once the bank records it standing, both still wait for that answer",fixed: 903d05f8 (2026-12-07),server/test/credits-r4.test.ts
+RUN-006,1,low,A party in a seat gets two e-mails on the same due documents each morning,fixed: ae2ca316 (2026-12-08),server/test/mail-kinds.test.ts
+RUN-008,1,low,The WCO declaration data leaves out the certificates and permits the sheet lists,fixed: 4f94c6a1 (2026-12-06),server/test/parts-currencies.test.ts
+RUN-009,1,medium,Customs' look-up misses a container or air waybill number written in its usual plain form,fixed: 994582c3 (2026-12-07),server/test/admin-routes.test.ts; server/test/arabic-digits.test.ts
+RUN-010,1,medium,A file whose goods are no longer the agency's stays on its desk,fixed: adb31520 (2026-12-07),server/test/agency-goods-change.test.ts
+SCN-001,1,medium,"A file is closed with its goods at sea, and under a collection once the seller has instructed its bank",fixed: da0879a9 (2026-12-07),server/test/close-shipped.test.ts
+SCN-002,1,medium,"The Incoterms rule is changed under an issued credit with no amendment, and the seller is told to match it",fixed: 903d05f8 (2026-12-07),server/test/credits-r4.test.ts
+SCN-006,1,low,"The suspended supplier's lead offers ""Name another supplier"", which Sila then refuses",fixed: 24d2d3cf (2026-12-08),server/test/supplier-swap.test.ts
+FL-02,2,high,"The broker files a declaration after the importer has ended its appointment, and the file can't go to another broker",fixed: fe9b0578 (2026-12-07),server/test/appointment-ended-filing.test.ts; server/test/close-company-filing.test.ts
+FL-01,2,high,"The seller closes the importer's file after the importer has paid for the goods, or while it holds the original bills",fixed: fe9b0578 (2026-12-07),server/test/seller-close-title.test.ts
+DR-01,2,high,"An Indian or Swiss invoice is read a hundred thousand times too small, and marked sure",fixed: b0eea5a1 (2026-12-08),server/test/reader-indian-swiss.test.ts
+DR-02,2,high,"A weight with a dot for thousands is read a thousand times too small, and marked sure",fixed: b0eea5a1 (2026-12-08),server/test/reader-dot-thousands.test.ts
+DR-08,2,medium,"A TIFF or WebP document is taken at upload, but doesn't reach the filing package or the bank's set",fixed: 64eef2c4 (2026-12-08),server/test/image-pages.test.ts
+DR-10,2,low,The master air waybill number on the declaration sheet is never checked against its check digit,fixed: 9f603027 (2026-12-08),server/test/master-awb.test.ts
+FL-03,2,medium,"Under a credit, the importer records that its bank released documents the bank hasn't examined yet",fixed: 282871d9 (2026-12-08),server/test/bank-release-outside.test.ts; server/test/bank-release-waits.test.ts; server/test/bills.test.ts
+FL-04,2,medium,"After the importer records that its bank released the documents, the bank can still record them unpaid and return them",fixed: 282871d9 (2026-12-08),server/test/release-recorded-final.test.ts
+FL-05,2,medium,"A credit that pays at maturity tells the importer to settle now, and says the documents are released only after it pays",fixed: 282871d9 (2026-12-08),server/test/credit-pays-at-maturity.test.ts
+FL-06,2,medium,"A credit ""available with any bank"" (or with the issuing bank) isn't extended when it expires on Kuwait's weekend",fixed: 282871d9 (2026-12-08),server/test/calendar.test.ts; server/test/credit-expiry-weekend.test.ts
+FL-07,2,medium,"A credit's maturity is counted from the wrong date (""after B/L date"", ""after sight""), and the bank's correct date is flagged",fixed: 282871d9 (2026-12-08),server/test/credit-maturity-from.test.ts
+DR-03,2,medium,"A credit's insurance, certificate of origin or packing list is read as the invoice when its clause mentions the invoice",fixed: 64eef2c4 (2026-12-08),server/test/reader-credit-calls.test.ts
+DR-04,2,medium,A goods table over several pages is read on its first page only,fixed: 64eef2c4 (2026-12-08),server/test/reader-pages.test.ts
+DR-06,2,medium,A weight in pounds is read as that many kilograms,fixed: 64eef2c4 (2026-12-08),server/test/reader-pounds.test.ts
+DR-07,2,medium,"In a column of labels, a value beside its label loses to the next label under it",fixed: 64eef2c4 (2026-12-08),server/test/reader-field-table.test.ts
+DR-09,2,low,A Hijri date is read as a Gregorian day of the year 1448,fixed: 64eef2c4 (2026-12-08),server/test/reader-hijri.test.ts
+DR-11,2,low,"A line read without its unit still shows ""pcs"", unmarked (reopens CR4-007)",fixed: 64eef2c4 (2026-12-08),server/test/reader-unit-blank.test.ts
+DR-12,2,low,The AI reader the owner barred can still be switched on by a setting,fixed: 64eef2c4 (2026-12-08),server/test/config.test.ts
+FL-08,2,low,The importer's notice of a credit honoured at maturity runs two sentences together,fixed: 282871d9 (2026-12-08),server/test/credit-examined-sentences.test.ts
+DR-05,2,medium,A wrapped country of origin beside wrapped units ends the goods table: Sila's own pack 51 loses a line,fixed: 64eef2c4 (2026-12-08),server/test/reader-origin-beside-units.test.ts

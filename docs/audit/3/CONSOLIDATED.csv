@@ -1,0 +1,411 @@
+id,audit,severity,title,status,proof,recheck,recheck_by,verified
+ACT-001,1,high,"The broker, and the importer, can put the letter of credit on the file in the issuing bank's place; it then counts, and the seller is asked to ship under it",fixed: 2dce6e26 (2026-12-07),server/test/credits-r4.test.ts,holds,FD,confirmed
+ACT-002,1,high,"The importer records its bank's decline of the financing with no reference and no letter; the record says ""from its letter""",fixed: 14f5f694 (2026-12-07),server/test/financing.test.ts (line 214: the importer's decline refused `bank_declines`),holds,FD,confirmed
+ACT-004,1,medium,Leads that name an act the party can't take now (beyond W1-001),fixed: 44633026 (2026-12-07),server/test/bank-terms.test.ts ; server/test/lead-takeable.test.ts ; server/test/waiting-asks.test.ts,holds,FD,confirmed
+ACT-005,1,medium,The owner can't declare its own goods,"settled by the owner: cut (ROADMAP.md section 4, OWNER-ANSWERS.md)",none,not re-checked (not fixed),,
+ACT-003,1,low,The act table and its rules are not held to each other,fixed: fda034bc (2026-12-07),server/test/journeys.test.ts ; server/test/lead-takeable.test.ts,holds,FD,confirmed
+ACT-006,1,low,Three commands no screen sends (G9),"open: fixed on the work branch at 202d61ed (2026-12-09), after the audited commit",none,not re-checked (not fixed),,
+ACT-007,1,low,Acts the trade needs that Sila has no place for,"settled by the owner: later (ROADMAP.md section 4, OWNER-ANSWERS.md)",none,not re-checked (not fixed),,
+AGT-001,1,medium,"New tyres, vehicles and motorcycles: Sila shows a KUCAS inspection report missing where PAI's procedure has none",fixed: 084feef2 (2026-12-06),server/test/conformity.test.ts; server/test/customs-agency-docs.test.ts,holds,RL,confirmed
+AGT-002,1,low,Demo file SF-26-0415 asks the supplier a KUCAS report for new tyres,fixed: 084feef2 (2026-12-06),server/test/zz-audit/RL/recheck-no-proof.test.ts,holds,RL,confirmed
+AGT-003,1,medium,Agencies named on a line with only the generic release: nothing of their own asked or shown,fixed: b83bb8a0 (2026-12-08),server/test/law-corpus.test.ts,holds,RL,confirmed
+AGT-004,1,low,"Agencies whose only rule is a generic ""approval from another agency"" document",fixed: b83bb8a0 (2026-12-08),server/test/law-corpus.test.ts,holds,RL,confirmed
+AGT-005,1,medium,LPG cylinders and their regulators: only KOTC and KNPC may import them; Sila says nothing,fixed: cf9a81c2 (2026-12-06),server/test/law-bars.test.ts,holds,RL,confirmed
+AGT-006,1,low,PAFN's arrival list: three items Sila never shows,fixed: b83bb8a0 (2026-12-08),server/test/law-corpus.test.ts,holds,RL,confirmed
+AGT-007,1,low,"PAFN's decisions on the desk carry no article, and one is missing",fixed: b83bb8a0 (2026-12-08),server/test/desk-words.test.ts,holds,RL,confirmed
+AGT-008,1,low,Laws named in Sila's words but not registered,fixed: b83bb8a0 (2026-12-08),server/test/law-corpus.test.ts,holds,RL,confirmed
+AGT-009,1,low,"Three agency requirements claim basis ""text"" on instruments Sila holds by reference only",fixed: b83bb8a0 (2026-12-08),server/test/law-corpus.test.ts,holds,RL,confirmed
+AGT-010,1,medium,The agencies' governing instruments Sila doesn't hold or register,waiting: on Fawaz's texts,none,not re-checked (not fixed),,
+AGT-019,1,low,"Desk gaps written down as ""to build"" (PAAF, EPA)","waiting: on the desks' switch-on (REMAINING.md step 2.4, R8)",none,not re-checked (not fixed),,
+AGT-020,1,low,Weighing and measuring instruments: the optional KUCAS report offered where PAI's calibration lab releases,fixed: b83bb8a0 (2026-12-08),server/test/journeys.test.ts,holds,RL,"confirmed (the CSV's proof, journeys.test.ts, runs the coverage test only in CI share regulated:1/3; run here alone)"
+AGT-021,1,medium,PAI's energy-efficiency registration not on Sila,waiting: on Fawaz's texts,none,not re-checked (not fixed),,
+AGT-023,1,low,Meat processed outside the raw meat's country: the processing country's halal certificate isn't asked,fixed: b83bb8a0 (2026-12-08),server/test/law-corpus.test.ts,holds,RL,confirmed
+AGT-024,1,low,Cinema equipment: the Ministry of Information's approval missing,fixed: b83bb8a0 (2026-12-08),server/test/journeys.test.ts,holds,RL,confirmed (as AGT-020)
+CR1-001,1,medium,A presentation on the extended last day reads as late (UCP 600 Art. 29(a)),fixed: 39ce9146 (2026-12-07),server/test/calendar.test.ts ; server/test/days.test.ts,holds,FD,confirmed
+CR1-002,1,low,"The rule shown beside the transfer check says the amount is checked; it isn't. ""account"" has a rule and no check, ""added"" a check and no rule",settled without a change: REMAINING.md step 3: already fixed (the transfer rule says currency and account),none,not re-checked (not fixed),,
+CR1-003,1,medium,"The importer is told to mark the goods released while they are at sea, and its button does another act",void: duplicate of W1-001,none,not re-checked (not fixed),,
+CR1-004,1,low,"Two invoices' after-import amounts are added to two decimals, not to the currency's unit",fixed: 593962c6 (2026-12-07),server/test/fils-rounding.test.ts,holds,FD,confirmed
+CR1-005,1,low,"""Within a year"" for re-imported foreign goods is counted in hours from the moment of recording",fixed: 434a7025 (2026-12-08),server/test/duty-exempt.test.ts,holds,FD,confirmed
+CR1-006,1,low,A failed load of a country's places is kept as an empty list until the page is reloaded,open: REMAINING.md step 5,none,not re-checked (not fixed),,
+CR1-007,1,low,"The delivery order holds the approval and the filing, under a comment that calls it a flag",settled by the owner: OD-06,none,not re-checked (not fixed),,
+CR10-001,1,high,The B/L form turns a typed decimal into a figure ten times larger,fixed: 994582c3 (2026-12-07),server/test/zz-audit/FD/recheck-no-proof.test.ts (CR10-001),holds,FD,confirmed (static proof; a live step would be the full one)
+CR10-002,1,medium,"The file's codes can be confirmed where the screen refuses to (a short code, a line not in the tariff, a prohibited line)",fixed: 4f94c6a1 (2026-12-06),server/test/declaration-changes.test.ts,holds,FD,confirmed
+CR10-003,1,medium,Public verification shows one document when several match the number or the file,"void: REMAINING.md (the verify page removed, UI-05; or RELEASES.md current)",none,not re-checked (not fixed),,
+CR10-004,1,medium,"More screens show a refused act as done, or drop what was typed (CR3-003 and CR7-006's class)",fixed: ddac2a0c (2026-12-07),server/test/command-outcome.test.ts,holds,FD,confirmed
+CR10-005,1,low,More fields drop Arabic-Indic digits (CR3-010 and CR7-004's class),fixed: 994582c3 (2026-12-07),server/test/arabic-digits.test.ts,holds,FD,confirmed
+CR10-006,1,low,"A failed load of Kuwait's tariff leaves the goods picker and the library ""loading"" for ever",fixed: ddac2a0c (2026-12-07),server/test/tariff-load-failed.test.ts,holds,FD,confirmed
+CR10-007,1,low,"The broker's questions page offers a reply on a cancelled file, then refuses it with the wrong reason",fixed: 434a7025 (2026-12-08),server/test/who-may-act.test.ts,holds,FD,confirmed
+CR10-008,1,low,"More admin controls and pages shown without their permission (CR3-007's class), and their refusals raw",fixed: 96e09565 (2026-12-07),server/test/zz-audit/FD/recheck-no-proof.test.ts (CR10-008),holds,FD,"confirmed (for the gating; raw codes are open as CR3-009, SCR-008)"
+CR10-009,1,low,"The file's on-chain card stays ""waiting for the next round"" after the round",open: REMAINING.md step 5,none,not re-checked (not fixed),,
+CR10-010,1,low,The public site has no way to the Verify page at 1024 to 1279 px,"void: REMAINING.md (the verify page removed, UI-05; or RELEASES.md current)",none,not re-checked (not fixed),,
+CR10-011,1,low,The legal pages mark Arabic text as English,open: REMAINING.md step 5,none,not re-checked (not fixed),,
+CR10-012,1,low,"More text outside the catalogue, and a count as a badge (CR3-002 and CR3-019's classes)",open: REMAINING.md step 5,none,not re-checked (not fixed),,
+CR10-013,1,low,An API key is revoked on one press,settled by the owner: OD-63,none,not re-checked (not fixed),,
+CR11-001,1,medium,"A credit's amount in Kuwaiti dinars, read from its SWIFT message, is a thousand times too large and marked sure",fixed: 994582c3 (2026-12-07),"server/test/reader-rules.test.ts (ran, passed on fbaa3707)",holds,PS,confirmed
+CR11-002,1,medium,A packing list's totals ignore the OCR's doubt and agree with their lines within 1%: a misread total is marked sure,fixed: 994582c3 (2026-12-07),"server/test/zz-audit/PS/CR11-002.test.ts (new, core)",holds,PS,confirmed
+CR11-003,1,low,A certificate's net weight or quantity printed with a dot for thousands is read a thousand times too small,fixed: 994582c3 (2026-12-07),"server/test/reader-rules.test.ts (ran, passed on fbaa3707)",holds,PS,confirmed
+CR11-004,1,low,"""Vessel / voyage: COSCO TAURUS / 10E"" keeps the separator on the vessel's name, marked sure",fixed: 994582c3 (2026-12-07),"server/test/reader-rules.test.ts (ran, passed on fbaa3707)",holds,PS,confirmed
+CR11-005,1,low,"An invoice that names no currency is read as in Kyrgyz som from its weights in ""KGS""",fixed: 994582c3 (2026-12-07),"server/test/reader-rules.test.ts (ran, passed on fbaa3707)",holds,PS,confirmed
+CR11-006,1,low,"A transport document numbered with eleven digits is rewritten as an air waybill number, sure when the check digit holds by chance",fixed: 994582c3 (2026-12-07),"server/test/reader-rules.test.ts; server/test/reader-table.test.ts (ran, passed on fbaa3707)",holds,PS,confirmed
+CR11-007,1,low,A bank's draft or a charges document's amount in prose drops the fils,fixed: 994582c3 (2026-12-07),"server/test/reader-rules.test.ts (ran, passed on fbaa3707)",holds,PS,confirmed
+CR11-008,1,low,"E-mails dropped after two hours leave the health check green with no count of them (CR2's U-04, proved)","fixed: 809228ee (2026-12-08), as the second audit's UI-06","server/test/mail-not-sent-counted.test.ts (ran, passed on fbaa3707)",holds,PS,confirmed
+CR11-009,1,low,"A DCSA job is leased again however many times it was tried (CR2's U-09, proved)",open: REMAINING.md step 6,none,not re-checked (not fixed),,
+CR11-010,1,low,"A download whose file is deleted mid-way ends short without an error (CR2's U-14, proved)",open: REMAINING.md step 6,none,not re-checked (not fixed),,
+CR11-011,1,low,"""A day"" limits count the UTC day: a Kuwaiti day's invitations reset at 03:00 (CR2's U-07, proved)",open: REMAINING.md step 6,none,not re-checked (not fixed),,
+CR11-012,1,low,"A bill issued in Sila goes to DCSA as a full container load whatever it says, and its number is cut to 20 characters",fixed: dcb8bc25 (2026-12-08),"server/test/dcsa.test.ts (ran, passed on fbaa3707)",holds,PS,confirmed
+CR11-013,1,low,Onboarding: a platform and a carrier with the same code share every key and credential given to one,open: REMAINING.md step 6,none,not re-checked (not fixed),,
+CR11-014,1,low,"The core boundary guard passes a rules file that imports the browser shell, or React by import() or require",open: REMAINING.md step 6,none,not re-checked (not fixed),,
+CR11-015,1,low,The stress run says the ledger is whole and only counts its events,open: REMAINING.md step 6,none,not re-checked (not fixed),,
+CR11-016,1,low,"A command's date argument is anything `Date.parse` takes, and is stored as typed",fixed: 994582c3 (2026-12-07),"server/test/reader-rules.test.ts (ran, passed on fbaa3707)",holds,PS,confirmed
+CR12-001,1,medium,"Cancelling the file a paper came first on leaves another importer's file failing, its document sent back",fixed: 7593809b (2026-12-06),server/test/cancel-shared-paper.test.ts ; server/test/duplicate-race.test.ts,holds,FD,confirmed
+CR12-002,1,low,A delivery order for another bill fails its check and is not sent back to its issuer,fixed: 1bcb3226 (2026-12-07),server/test/checks-r4.test.ts ; server/test/duplicate-race.test.ts,holds,FD,confirmed
+CR12-003,1,medium,"Food expiry read by the invoice's line order, not the packing list's: lapsed food passes",fixed: 1bcb3226 (2026-12-07),server/test/checks-r4.test.ts,holds,FD,confirmed
+CR12-004,1,medium,"The certificate of origin's lines are matched to the file's by place: a contradicting one passes, a right one goes back",fixed: 1bcb3226 (2026-12-07),server/test/checks-r4.test.ts,holds,FD,confirmed
+CR12-005,1,low,"Any country named as the place passes the terms check, and one shared word makes two places the same",fixed: 1bcb3226 (2026-12-07),server/test/checks-r4.test.ts,holds,FD,confirmed
+CR12-006,1,medium,An invoice line the proforma doesn't have passes the proforma check,fixed: 1bcb3226 (2026-12-07),server/test/checks-r4.test.ts,holds,FD,confirmed
+CR12-007,1,low,"An import licence renewed leaves a prepared declaration's file failing ""licence ran out""",fixed: 1bcb3226 (2026-12-07),server/test/checks-r4.test.ts,holds,FD,confirmed
+CR12-008,1,low,An eBL can be issued with its on-board day after its arrival day; the file then arrives before it leaves,fixed: 1bcb3226 (2026-12-07),server/test/checks-r4.test.ts,holds,FD,confirmed
+CR12-009,1,low,"""Codes confirmed by"" the broker survives a corrected invoice with goods it never saw",fixed: 4a113ebe (2026-12-06),server/test/declaration-changes.test.ts,holds,FD,confirmed
+CR12-010,1,medium,The importer's bank closes its account while its credit or collection runs on a file,fixed: 87f90c5d (2026-12-07),server/test/credits-r4.test.ts,holds,FD,confirmed
+CR12-011,1,low,A question from customs is answered on a cancelled file (settles CR8 unknown 1),fixed: 434a7025 (2026-12-08),server/test/who-may-act.test.ts,holds,FD,confirmed
+CR2-001,1,medium,The outbox rewrites a sent invitation's e-mail outside the ledger: the ledger check then reports it as tampered,fixed: cc88af18 (2026-12-07),"server/test/zz-audit/PS/CR2-001.test.ts (new, database); server/test/api.test.ts not run",holds,PS,confirmed
+CR2-002,1,medium,The regulation watcher never reports a change to a text it reported once before,"fixed: 4d66e271 (2026-12-08), as the second audit's DT-04","server/test/watch-repeat-change.test.ts (ran, passed on fbaa3707)",holds,PS,confirmed
+CR2-003,1,medium,Cancelling a file whose invoice another of the importer's open files repeats fails with a server error,fixed: 7593809b (2026-12-06),"server/test/duplicate-race.test.ts (ran, passed on fbaa3707)",holds,PS,confirmed
+CR2-004,1,low,"Sila's OCR draws a PDF it has no page sizes for at full size, whatever the page's size",fixed: dcb8bc25 (2026-12-08),"server/test/reader-country-page.test.ts (ran, passed on fbaa3707)",holds,PS,confirmed
+CR3-001,1,medium,The importer's lead on a file at sea names one act and its button takes another,void: duplicate of W1-001,none,not re-checked (not fixed),,
+CR3-002,1,medium,"Screens and the live layer hold text of their own, and the wording check cannot see it",open: REMAINING.md step 5,none,not re-checked (not fixed),,
+CR3-003,1,medium,A refused or failed act is shown as done,fixed: ddac2a0c (2026-12-07),"server/test/command-outcome.test.ts (ran, passed on fbaa3707)",holds,PS,confirmed
+CR3-004,1,medium,"Customs' look-up says ""no file carries this number"" when the look-up failed",fixed: ddac2a0c (2026-12-07),"web/tests/e2e-live/audit/PS-recheck.cjs (live, CR3-004)",holds,PS,confirmed by code (live proof not re-run)
+CR3-005,1,medium,A failed first read of the session leaves every signed-in page loading for ever,fixed: ddac2a0c (2026-12-07),"web/tests/e2e-live/audit/PS-recheck.cjs (live, CR3-005)",holds,PS,confirmed by code (live proof not re-run)
+CR3-006,1,low,"`/admin/reset` by address offers ""Clear every file"" to any Sila seat, outside a sandbox too",fixed: 96e09565 (2026-12-07),"web/tests/e2e-live/audit/PS-recheck.cjs (live, CR3-006)",holds,PS,confirmed by code (live proof not re-run)
+CR3-007,1,low,Sila's admin pages show acts to seats that lack the permission for them,fixed: 96e09565 (2026-12-07),"web/tests/e2e-live/audit/PS-recheck.cjs (live, CR3-007)",holds,PS,confirmed by code (live proof not re-run)
+CR3-008,1,low,"The admin's read-only view of a customs or agency desk draws every act, and a signed act opens the drawer onto a raw code",fixed: 96e09565 (2026-12-07),server/test/zz-audit/PS/PS-02.test.ts (fails); live PS-recheck.cjs CR3-008,holds,PS,holds for what was fixed; PS-02 refuted (it is W1-013)
+CR3-009,1,low,"Unlisted server codes are shown raw, in English, on Arabic screens",open: REMAINING.md step 5,none,not re-checked (not fixed),,
+CR3-010,1,medium,Three number fields drop Arabic digits and thousands separators (DAT-12 again),fixed: 994582c3 (2026-12-07),"server/test/arabic-digits.test.ts (ran, passed on fbaa3707)",holds,PS,confirmed
+CR3-011,1,medium,File lists open a file only by mouse,fixed: 96e09565 (2026-12-07),"web/tests/e2e-live/audit/PS-recheck.cjs (live, CR3-011)",holds,PS,confirmed by code (live proof not re-run)
+CR3-012,1,low,The Suggestions pill sits over the content of every working screen,settled by the owner: OD-70,none,not re-checked (not fixed),,
+CR3-013,1,low,"Documents saved as PDF from the browser carry the viewer's time zone, not Kuwait's",open: REMAINING.md step 5,none,not re-checked (not fixed),,
+CR3-014,1,low,Download and open failures are silent,open: REMAINING.md step 5,none,not re-checked (not fixed),,
+CR3-015,1,low,Account pages opened without their token wait for ever,open: REMAINING.md step 5,none,not re-checked (not fixed),,
+CR3-016,1,low,A Sila admin on a request link outside a sandbox gets an active page whose every act is refused,open: REMAINING.md step 5,none,not re-checked (not fixed),,
+CR3-017,1,low,The bank-set link page loses why a link closed,open: REMAINING.md step 5,none,not re-checked (not fixed),,
+CR3-018,1,low,"Files opened by address pile up in every state read, then the read drops all its filters",open: REMAINING.md step 5,none,not re-checked (not fixed),,
+CR3-019,1,low,A badge for what is not a status,open: REMAINING.md step 5,none,not re-checked (not fixed),,
+CR3-020,1,medium,"A history check that could not run reads as a failed integrity check, its reason in English",fixed: ddac2a0c (2026-12-07),"web/tests/e2e-live/audit/PS-recheck.cjs (live, CR3-020)",holds,PS,confirmed by code (live proof not re-run)
+CR4-001,1,medium,"Sanctions screening misses an Arabic name written with its article or ""Abd"" joined",fixed: 7f1b7a95 (2026-12-07),server/test/screening-arab-names.test.ts,holds,FD,confirmed
+CR4-002,1,medium,"A protected PDF is accepted, then comes out unreadable in the bank set and the filing package",fixed: cc88af18 (2026-12-07),server/test/scan.test.ts,holds,FD,confirmed
+CR4-003,1,medium,The registry extract check finds a registration number that is only digits run together from other figures,fixed: c6bea3b7 (2026-12-08),server/test/kyb-rules.test.ts,holds,FD,confirmed
+CR4-004,1,low,A country of origin printed in a phrase is read as another country for five countries,fixed: dcb8bc25 (2026-12-08),server/test/reader-country-page.test.ts,holds,FD,confirmed
+CR4-005,1,low,An impossible date is read as sure,fixed: 994582c3 (2026-12-07),server/test/reader-rules.test.ts,holds,FD,confirmed
+CR4-006,1,low,"An amount with four decimals loses its last digit, and can be read as sure",fixed: 994582c3 (2026-12-07),server/test/reader-rules.test.ts,holds,FD,confirmed
+CR4-007,1,low,"A goods line read without its unit is prefilled as ""pcs"" and not marked for the sender",fixed: 994582c3 (2026-12-07),server/test/reader-rules.test.ts ; server/test/reader-unit-blank.test.ts,holds,FD,confirmed
+CR4-008,1,low,Keycloak answering with its host's error page makes registration and invitations fail with a bare 500,open: REMAINING.md step 6,none,not re-checked (not fixed),,
+CR4-009,1,medium,`db:reset` wipes a database named for Production: its only guard is the shell's NODE_ENV,fixed: cc88af18 (2026-12-07),"server/test/zz-audit/FD/CR4-009.test.ts (database test, own probe database)",holds,FD,confirmed
+CR4-010,1,low,"A sanctions list that keeps failing is downloaded again every two minutes (CR2's U-06, proved)",open: REMAINING.md step 6,none,not re-checked (not fixed),,
+CR4-011,1,medium,"A removal that fails after its hook leaves the person on the team with their sign-in deleted (CR2's U-02, proved)",fixed: cc88af18 (2026-12-07),server/test/after-commit.test.ts,holds,FD,confirmed
+CR5-001,1,medium,Changing the post or the mode after the declaration is prepared leaves it prepared,fixed: 4a113ebe (2026-12-06),server/test/declaration-changes.test.ts,holds,FD,confirmed
+CR5-002,1,low,The seller's new amount on an unpaid collection is rounded to the cent (settles CR1 to-verify 5),fixed: 994582c3 (2026-12-07),server/test/fils-rounding.test.ts,holds,FD,confirmed
+CR5-003,1,low,What customs shows after the filing can be recorded with a day before the filing,fixed: 434a7025 (2026-12-08),server/test/ending.test.ts,holds,FD,confirmed
+CR5-004,1,medium,A collecting bank can surrender an eBL from another platform for delivery,fixed: 87f90c5d (2026-12-07),server/test/credits-r4.test.ts,holds,FD,confirmed
+CR5-005,1,low,An eBL whose amendment is asked can still be sent to another platform,fixed: 87f90c5d (2026-12-07),server/test/credits-r4.test.ts,holds,FD,confirmed
+CR5-006,1,low,"Goods under a heading the export declaration doesn't have read ""Infinity% more""",fixed: 434a7025 (2026-12-08),server/test/checks.test.ts,holds,FD,confirmed
+CR5-007,1,low,A tariff code typed in Arabic-Indic digits finds nothing,fixed: 994582c3 (2026-12-07),server/test/arabic-digits.test.ts,holds,FD,confirmed
+CR5-008,1,low,A collecting bank replaced after it took the collection on keeps its space on the file and is not told,fixed: 434a7025 (2026-12-08),server/test/collecting-bank-replaced.test.ts,holds,FD,confirmed
+CR6-001,1,low,"A test report ""valid 2 years from testing"" fails on its anniversary when a 29 February falls between",fixed: 39ce9146 (2026-12-07),server/test/calendar.test.ts,holds,FD,confirmed
+CR6-002,1,low,"A company paper reads ""Expired"" on its last valid day from 09:00 Kuwait time",fixed: 39ce9146 (2026-12-07),server/test/zz-audit/FD/recheck-no-proof.test.ts (CR6-002),holds,FD,confirmed
+CR6-003,1,medium,"The WCO declaration data puts a second invoice's lines in the first invoice's currency, and adds the two currencies into one amount",fixed: 4f94c6a1 (2026-12-06),server/test/journeys.test.ts ; server/test/parts-currencies.test.ts,holds,FD,confirmed
+CR7-001,1,medium,A supplier can't move its ship date past the old arrival date,fixed: 434a7025 (2026-12-08),server/test/dates-update.test.ts,holds,FD,confirmed
+CR7-002,1,low,Naming a new forwarder when its invitation is refused removes the file's forwarder,fixed: ae2ca316 (2026-12-08),server/test/zz-audit/FD/recheck-no-proof.test.ts (CR7-002),holds,FD,confirmed (static)
+CR7-003,1,high,The filing package's items differ from the declaration sheet's,fixed: 4f94c6a1 (2026-12-06),server/test/package-producer.test.ts,holds,FD,confirmed
+CR7-004,1,medium,"Six more fields drop Arabic-Indic digits (CR3-010's class, elsewhere)",fixed: 994582c3 (2026-12-07),server/test/arabic-digits.test.ts,holds,FD,confirmed
+CR7-005,1,medium,Money rounded to two decimals whatever the currency,fixed: 994582c3 (2026-12-07),server/test/duty-rounding.test.ts ; server/test/fils-rounding.test.ts,holds,FD,confirmed
+CR7-006,1,medium,"More screens show a refused act as done, or lose what was typed (CR3-003's class, elsewhere)",fixed: ddac2a0c (2026-12-07),server/test/command-outcome.test.ts,holds,FD,confirmed
+CR7-007,1,low,A bank declining a collection from its request link is sent to a signed-in page,open: REMAINING.md step 5,none,not re-checked (not fixed),,
+CR7-008,1,low,An agency's plan switched to quarantine keeps the other place's index,fixed: adb31520 (2026-12-07),server/test/agency-preview.test.ts,holds,FD,confirmed
+CR7-009,1,low,Sending an eBL to another platform shows the server's English reasons on Arabic screens,open: REMAINING.md step 5,none,not re-checked (not fixed),,
+CR7-010,1,low,"Choices that don't say which one is chosen, and an English label on the copy buttons",open: REMAINING.md step 5,none,not re-checked (not fixed),,
+CR7-011,1,low,The originals' tracking number and the telex release reference share one field,open: REMAINING.md step 5,none,not re-checked (not fixed),,
+CR8-001,1,medium,"A file moved to another brokerage keeps the declaration the first one prepared, and the new one approves it",fixed: 4a113ebe (2026-12-06),server/test/declaration-changes.test.ts,holds,FD,confirmed
+CR8-002,1,medium,Customs' review mark survives a change to the file; the desk then lists it as reviewed,fixed: 4a113ebe (2026-12-06),server/test/declaration-changes.test.ts,holds,FD,confirmed
+CR8-003,1,low,"Customs can mark a file ""reviewed before arrival"" after the goods arrived, and the brief counts it",fixed: 434a7025 (2026-12-08),server/test/declaration-changes.test.ts ; server/test/desk-posts.test.ts ; server/test/outsiders.test.ts,holds,FD,confirmed
+CR8-004,1,low,"A suspended brokerage is refused by `chooseBroker` but given the file by `appointBroker`, `correctDetails` and `createShipment`",fixed: 434a7025 (2026-12-08),server/test/who-may-act.test.ts,holds,FD,confirmed
+CR8-005,1,medium,"The seller changes the file's payment account after its collection instruction, from a link, on a cancelled file, and nobody is told",fixed: 87f90c5d (2026-12-07),server/test/credits-r4.test.ts,holds,FD,confirmed
+CR8-006,1,low,"A file opened at a customs post Sila doesn't have is accepted, and its broker's acceptance then crashes",fixed: 434a7025 (2026-12-08),server/test/who-may-act.test.ts,holds,FD,confirmed
+CR9-001,1,high,A lift of one code ends every code and every country of the ban it names,fixed: 84ab844c (2026-12-06),server/test/research-lifts.test.ts,holds,RL,confirmed
+CR9-002,1,medium,"A ban whose country Sila doesn't know is read as a ban on every origin, and nothing is marked missing",fixed: 84ab844c (2026-12-06),server/test/research-lifts.test.ts,holds,RL,confirmed
+CR9-003,1,medium,"The goods' origin rules read the file's first origin, not each supplier's: an Indian supplier is asked a GCC certificate of origin, and PAFN's certificate of origin with food isn't asked",fixed: ed7ba1f9 (2026-12-06),server/test/origin-per-line.test.ts,holds,RL,confirmed
+CR9-004,1,low,The ban on tobacco seeds fires on every seed for sowing,fixed: cf9a81c2 (2026-12-06),server/test/regulation.test.ts,holds,RL,confirmed
+CR9-005,1,medium,"The permit-issuer check fails a genuine permit written with ""&"", ""of"", or a common Arabic spelling",fixed: cf9a81c2 (2026-12-06),server/test/permit-issuer.test.ts,holds,RL,confirmed
+CR9-006,1,low,"The veterinary inspection of chilled meat is shown for frozen lamb, mutton and goat meat",fixed: cf9a81c2 (2026-12-06),server/test/regulation.test.ts,holds,RL,confirmed
+CR9-007,1,low,"Research records of one decision are merged across countries, and regions' Arabic is paired by position",fixed: 84ab844c (2026-12-06),server/test/research-lifts.test.ts,holds,RL,confirmed
+CR9-008,1,low,"Customs Instruction 92/2020 is recorded as amending Instruction 22/2025, five years later",fixed: ebdeed24 (2026-12-08),server/test/research-load.test.ts,holds,RL,confirmed
+CR9-009,1,low,The research's links in the law registry are read by nothing but a test,fixed: ebdeed24 (2026-12-08),server/test/research-load.test.ts,holds,RL,confirmed
+CR9-010,1,low,"The circular reader takes a clause number after ""البند"" or ""item"" as a tariff chapter",fixed: ebdeed24 (2026-12-08),server/test/circulars.test.ts,holds,RL,confirmed
+CR9-011,1,low,The walks' message check counts every agency as part of every file,fixed: ebdeed24 (2026-12-08),server/test/walk-guards.test.ts,holds,RL,confirmed
+DEF-001,1,medium,An invoice shipped in parts beside an invoice in another currency: the two are added in the first's currency,fixed: 4f94c6a1 (2026-12-06),server/test/parts-currencies.test.ts,holds,RL,confirmed
+DEF-002,1,low,Money rounded to cents at four more places (dinar amounts lose their fils),fixed: 994582c3 (2026-12-07),server/test/duty-rounding.test.ts; server/test/fils-rounding.test.ts,holds,RL,confirmed
+DEF-003,1,low,"The act table counts arrival, loading and a draft's maturing by the moment, the rest of Sila by Kuwait's day",fixed: 39ce9146 (2026-12-07),server/test/zz-audit/RL/recheck-no-proof.test.ts,holds,RL,confirmed (in part: maturity not asserted)
+DEF-004,1,medium,Another supplier's invoice or a duty exemption added after the declaration is prepared leaves it prepared,fixed: 4a113ebe (2026-12-06),server/test/declaration-changes.test.ts,holds,RL,confirmed
+DEF-005,1,medium,"Arabic-Indic digits are dropped or unmatched at seven more places, the signing code and customs' look-up among them",fixed: 994582c3 (2026-12-07),server/test/arabic-digits.test.ts; server/test/sign.test.ts,holds,RL,confirmed (sign.test.ts not run: Keycloak rule)
+DEF-006,1,medium,A credit expiring on Kuwait's weekend counts as expired on the extended last day: the importer's cancel then closes the file outright,fixed: 39ce9146 (2026-12-07),server/test/calendar.test.ts; server/test/credit-expiry-weekend.test.ts,holds,RL,confirmed
+DEF-007,1,low,Five more screens go on as if a refused act went through,fixed: ddac2a0c (2026-12-07),server/test/command-outcome.test.ts,holds,RL,confirmed
+DEF-008,1,low,Public holidays: the extended last day for presenting and the Ministry of Information's ten working days skip the weekend only,fixed: 39ce9146 (2026-12-07),server/test/calendar.test.ts,holds,RL,confirmed
+DOC-001,1,high,A corrected document after approval or filing silently changes the declaration sheet,fixed: 4a113ebe (2026-12-06),server/test/declaration-changes.test.ts ; server/test/declaration-kept.test.ts,holds,FD,confirmed
+DOC-002,1,medium,"Customs' ""reviewed"" mark survives a corrected document",fixed: 4a113ebe (2026-12-06),server/test/declaration-changes.test.ts,holds,FD,confirmed
+DOC-003,1,medium,Six check citations don't match what the check compares,fixed: ff9940fa (2026-12-07),server/test/core-spec.test.ts,holds,FD,confirmed
+DOC-004,1,medium,Insurance documents: the risks covered are neither read nor asked,fixed: ff9940fa (2026-12-07),server/test/checks-r4.test.ts,holds,FD,confirmed
+DOC-005,1,medium,The date of shipment as UCP 600 defines it is read for no transport document,fixed: ff9940fa (2026-12-07),server/test/checks-r4.test.ts ; server/test/reader-rules.test.ts ; web/tests/e2e-live/lib.cjs,holds,FD,confirmed
+DOC-006,1,medium,Halal certificate dates are checked only on the agency desk,fixed: ff9940fa (2026-12-07),server/test/checks-r4.test.ts,holds,FD,confirmed
+DOC-007,1,low,"Health certificate: net weight asked where PAFN asks the total weight, and read from the first weight printed",fixed: b48969c5 (2026-12-08),server/test/food-reads.test.ts ; server/test/health-cover.test.ts,holds,FD,confirmed
+DOC-008,1,low,Food packing list: per-container contents and package size are not carried,fixed: b48969c5 (2026-12-08),server/test/food-reads.test.ts ; server/test/pl-containers.test.ts,holds,FD,confirmed
+DOC-009,1,low,MOH 340/2025: the invoice's local agent is not asked,fixed: b48969c5 (2026-12-08),server/test/food-reads.test.ts ; server/test/packs-23-32.test.ts ; server/test/practice-rules.test.ts,holds,FD,confirmed
+DOC-010,1,low,A TIR carnet is treated as a road transport document,"open: fixed on the work branch at 50d27030 (2026-12-09), after the audited commit",none,not re-checked (not fixed),,
+DOC-011,1,low,"Low-confidence reads after signing: no live path, and the demo's corrects a signed document unsigned",fixed: 246adeaf (2026-12-08),server/test/zz-audit/FD/recheck-no-proof.test.ts (DOC-011),holds,FD,confirmed
+DOC-012,1,low,"Reader fields below four in five on the recorded measurements, and two sure-wrong reads","open: fixed on the work branch at 90ed37a8 (2026-12-09), after the audited commit",none,not re-checked (not fixed),,
+DOC-013,1,low,Documents of the trade Sila has no type for,"waiting: on the owner (REMAINING.md, ""For the owner"")",none,not re-checked (not fixed),,
+DOC-014,1,low,Seeded documents carry no number,"open: fixed on the work branch at 50d27030 (2026-12-09), after the audited commit",none,not re-checked (not fixed),,
+DOC-015,1,low,No path for a switch or split bill,"waiting: on the owner (REMAINING.md, ""For the owner"")",none,not re-checked (not fixed),,
+DOC-016,1,low,"House and charter-party bills are bills of title in the library, not on their forms","open: fixed on the work branch at 50d27030 (2026-12-09), after the audited commit",none,not re-checked (not fixed),,
+FUN-001,1,medium,"Exports, re-exports and transit out of Kuwait have no file","settled by the owner: cut (ROADMAP.md section 4, OWNER-ANSWERS.md)",none,not re-checked (not fixed),,
+FUN-002,1,medium,"Documents can't be created in Sila: invoice, packing list, certificate of origin","settled by the owner: cut (ROADMAP.md section 4, OWNER-ANSWERS.md)",none,not re-checked (not fixed),,
+FUN-003,1,medium,No records or reports across files for the importer or the broker,settled by the owner: OD-33,none,not re-checked (not fixed),,
+FUN-004,1,medium,The broker's desk can't assign work or bill clients,settled by the owner: OD-33,none,not re-checked (not fixed),,
+FUN-005,1,low,A forwarder can't consolidate,settled by the owner: OD-34,none,not re-checked (not fixed),,
+FUN-006,1,medium,The customs data channel demo and the pilot records were never built,"waiting: on the owner (REMAINING.md, ""For the owner"")",none,not re-checked (not fixed),,
+FUN-007,1,low,No cargo list from the shipping agent before arrival,"waiting: on the owner (REMAINING.md, ""For the owner"")",none,not re-checked (not fixed),,
+FUN-008,1,low,"Customs' desk has no assignment, no risk analyst and no lane","waiting: on the owner (REMAINING.md, ""For the owner"")",none,not re-checked (not fixed),,
+FUN-009,1,low,The flow and core stages' trade services are not started,"settled by the owner: later (ROADMAP.md section 4, OWNER-ANSWERS.md)",none,not re-checked (not fixed),,
+FUN-010,1,low,Claims after delivery have no path,settled by the owner: OD-34,none,not re-checked (not fixed),,
+FUN-011,1,low,Three commands no screen sends,"open: fixed on the work branch at 202d61ed (2026-12-09), after the audited commit",none,not re-checked (not fixed),,
+FUN-012,1,low,Two commands serve no function and one has no test,open: in part ACT-006; renamePersonAt stays (REMAINING.md step 3.4),none,not re-checked (not fixed),,
+FUN-013,1,low,No integration surface for banks and other systems,"waiting: on the owner (REMAINING.md, ""For the owner"")",none,not re-checked (not fixed),,
+FUN-014,1,low,No public look-up of what a good needs before an account,"waiting: on the owner (REMAINING.md, ""For the owner"")",none,not re-checked (not fixed),,
+FUN-015,1,low,The warehouse release in `research/22` §4 has no command,"waiting: on the owner (REMAINING.md, ""For the owner"")",none,not re-checked (not fixed),,
+FUN-016,1,medium,91 functions Sila has are proved by no live suite as their party,open: REMAINING.md step 10,none,not re-checked (not fixed),,
+HLD-001,1,medium,Sila refuses to record customs' filing and release while a ban stands,fixed: 4c35709b (2026-12-06),server/test/ban-after-approval.test.ts,holds,FD,confirmed
+HLD-002,1,low,"Asking the supplier for documents before the credit, payment or proforma is refused; sending them only flags",settled by the owner: OD-09,none,not re-checked (not fixed),,
+HLD-003,1,low,"A party named by e-mail with no name is added; `no_line`, `not_a_carrier` and `not_a_bank` never refuse one",fixed: 3478c012 (2026-12-08),server/test/decline-request.test.ts,holds,FD,confirmed
+HLD-004,1,low,Refusal sites left dead by the brokers-invite-only rule (O15),fixed: 434a7025 (2026-12-08),server/test/appointment-standing.test.ts:180; server/test/zz-audit/FD/recheck-no-proof.test.ts (HLD-004),holds,FD,confirmed
+HLD-005,1,low,ADR 0018 says what refuses and what flags; the approval's holds have moved past it,settled by the owner: OD-04,none,not re-checked (not fixed),,
+HLD-006,1,low,"One code, many conditions",settled by the owner: OD-05,none,not re-checked (not fixed),,
+INT-001,1,medium,"Opening a file takes FAS, FOB, CFR and CIF by air and by road",fixed: da0879a9 (2026-12-07),server/test/choices.test.ts,holds,RL,confirmed
+INT-002,1,medium,The pre-check marks a presentation on the extended last day as late (UCP 600 Art. 29(a)),fixed: 39ce9146 (2026-12-07),server/test/calendar.test.ts; server/test/credit-expiry-weekend.test.ts,holds,RL,confirmed
+INT-003,1,medium,"Credits available by deferred payment, acceptance or negotiation have no tenor and no maturity",fixed: f7942817 (2026-12-07),server/test/credit-usance.test.ts,holds,RL,confirmed
+INT-004,1,low,"EXW with payment through the banks: the transport document is the buyer's, yet the credit summary says the seller presents it",fixed: 14f5f694 (2026-12-07),server/test/credits-r4.test.ts,holds,RL,confirmed
+INT-005,1,low,"CIF and CIP: the seller's insurance is asked but never compared with Incoterms A5, and no one records its clauses",settled by the owner: OD-49,none,not re-checked (not fixed),,
+INT-006,1,low,"Credit and collection instruments the rules provide, not modelled (decided later)",settled by the owner: OD-34,none,not re-checked (not fixed),,
+INT-007,1,low,Standby credits (ISP98) and demand guarantees (URDG 758) are not on a file,settled by the owner: OD-34,none,not re-checked (not fixed),,
+INT-008,1,low,The collection instruction Sila carries doesn't say it is subject to URC 522,fixed: 87f90c5d (2026-12-07),server/test/credits-r4.test.ts,holds,RL,confirmed
+INT-009,1,low,"The act table cites ""Hague-Visby"" where Kuwait applies the Hague Rules 1924 and its Maritime Commercial Law",fixed: ebdeed24 (2026-12-08),server/test/desk-words.test.ts,holds,RL,confirmed
+INT-010,1,low,"A credit's tolerance is one figure ""either way""; field 39A states plus and minus apart",fixed: 87f90c5d (2026-12-07),server/test/reader-rules.test.ts,holds,RL,confirmed
+INT-011,1,low,The help on FOB and CFR says the buyer insures; Incoterms 2020 B5 puts no obligation on it,fixed: ebdeed24 (2026-12-08),server/test/desk-words.test.ts,holds,RL,confirmed
+LKW-001,1,low,The corpus drops Article 121 of the GCC Common Customs Law,fixed: b83bb8a0 (2026-12-08),server/test/law-corpus.test.ts,holds,RL,confirmed
+LKW-002,1,medium,The GCC Common Customs Law's 2021 and 2024 amendments are not recorded; advance rulings are not carried,"settled by the owner: later (ROADMAP.md section 4, OWNER-ANSWERS.md)",none,not re-checked (not fixed),,
+LKW-003,1,medium,"Kuwait's implementing instruments of the CCL are not in the corpus, yet Sila cites them",fixed: b83bb8a0 (2026-12-08),server/test/law-corpus.test.ts,holds,RL,confirmed
+LKW-004,1,medium,"The GCC common anti-dumping law is not registered, and its other measure forms have no shape",waiting: on U-LKW-03 (the measure forms),none,not re-checked (not fixed),,
+LKW-005,1,medium,"GCC national goods: the 2001 Agreement is not held, and a certificate of origin is asked where customs may take the invoice","waiting: on the owner (REMAINING.md, ""For the owner"")",none,not re-checked (not fixed),,
+LKW-006,1,high,Food and meat bans by origin that customs' circulars show in force are not in Sila,fixed: f4799678 (2026-12-06),server/test/research-load.test.ts,holds,RL,confirmed
+LKW-007,1,medium,"The import licence is asked on every file, though the Import Law excludes fresh produce, livestock, diplomatic and State imports",fixed: cf9a81c2 (2026-12-06),server/test/law-bars.test.ts,holds,RL,confirmed
+LKW-008,1,medium,Customs' release is recorded without customs' reference,settled by the owner: OD-08,none,not re-checked (not fixed),,
+LKW-009,1,low,Data protection: CITRA's regulation is not in the corpus and the privacy policy names no Kuwaiti instrument,settled by the owner: OD-35,none,not re-checked (not fixed),,
+LKW-010,1,low,"Customs regimes other than home use, and the statistical declaration, are not carried","settled by the owner: later (ROADMAP.md section 4, OWNER-ANSWERS.md)",none,not re-checked (not fixed),,
+LKW-011,1,medium,The steps after the filing are missing or switched off,settled by the owner: OD-23,none,not re-checked (not fixed),,
+LKW-012,1,medium,"Exemption bases missing: personal effects, samples, SMEs, disability and relief","settled by the owner: later (ROADMAP.md section 4, OWNER-ANSWERS.md)",none,not re-checked (not fixed),,
+LKW-013,1,low,The broker's register of transactions is not offered,settled by the owner: OD-33,none,not re-checked (not fixed),,
+LKW-014,1,low,GCC authorised economic operator status is not held,waiting: on Fawaz's texts,none,not re-checked (not fixed),,
+LKW-015,1,low,No certified time-stamp; signatures are not protected signatures under Law 20/2014,settled by the owner: OD-37,none,not re-checked (not fixed),,
+LKW-016,1,medium,Bars by substance or product in customs' circulars have no place in the registry; the boycott law is not held,fixed: 0b41c43d (2026-12-06),server/test/law-bars.test.ts,holds,RL,confirmed
+LKW-017,1,medium,"The declaration sheet has no producer per line, which customs makes mandatory",fixed: 4f94c6a1 (2026-12-06),server/test/package-producer.test.ts; server/test/parts-currencies.test.ts,holds,RL,confirmed
+LKW-018,1,medium,Preferential origin under the GCC-EFTA free trade agreement is not carried,"settled by the owner: later (ROADMAP.md section 4, OWNER-ANSWERS.md)",none,not re-checked (not fixed),,
+PST-001,1,medium,"A bank's five banking days skip the weekend only, never Kuwait's public holidays",fixed: 39ce9146 (2026-12-07),server/test/calendar.test.ts,holds,RL,confirmed
+PST-002,1,medium,The reader reads a decimal comma with three decimals as a thousands separator,fixed: 994582c3 (2026-12-07),server/test/reader-rules.test.ts,holds,RL,confirmed
+PST-003,1,medium,Faint text fails WCAG contrast; the 2 October proposal still waits,fixed: 96e09565 (2026-12-07),server/test/theme-contrast.test.ts,holds,RL,confirmed
+PST-008,1,medium,"The tariff is a secondary copy of 2 October, refreshed by hand, never watched","waiting: on customs' site, which refuses the build machine",none,not re-checked (not fixed),,
+PST-009,1,medium,"Customs' circulars are marked ""Kuwait only"" yet answer from outside; one newer circular is not held","waiting: on customs' site, which refuses the build machine",none,not re-checked (not fixed),,
+PST-010,1,high,The November research's PAFN ban chains in force were never loaded,void: duplicate of LKW-006,server/test/research-load.test.ts,not re-checked (not fixed),,
+PST-012,1,medium,API keys can be made for customs and Sila staff seats,fixed: b0652a37 (2026-12-07),server/test/api-keys.test.ts,holds,RL,confirmed
+PST-013,1,medium,Four coverage gaps from FINDINGS.md stand (G6 to G9),open: REMAINING.md step 6,none,not re-checked (not fixed),,
+PST-014,1,high,Sila's own configuration still carries the Russian fork's OPS findings,void: duplicate of SEC-A005,none,not re-checked (not fixed),,
+PST-015,1,?,"Small open items from the fork, confirmed in Sila's core",open: REMAINING.md step 6,none,not re-checked (not fixed),,
+PST-004,1,medium,"No retention end is implemented for trade records, though the privacy notice promises one",settled by the owner: OD-73,none,not re-checked (not fixed),,
+PST-005,1,low,"The e-mails Sila wrote are kept for ever, though the notice says 12 months",fixed: 15a547b9 (2026-12-07),server/test/retention.test.ts,holds,RL,confirmed
+PST-006,1,medium,"The command log and the suggestions are personal data the notice doesn't declare, kept for ever",fixed: a4034367 (2026-12-07),server/test/retention.test.ts,holds,RL,confirmed
+PST-007,1,low,A dead table keeps companies' LEI records,fixed: 15a547b9 (2026-12-07),server/test/retention.test.ts,holds,RL,confirmed
+PST-011,1,medium,"The release is recorded on the importer's word, customs' reference optional",settled by the owner: OD-08,none,not re-checked (not fixed),,
+RUN-001,1,low,The customs code is changed to anything of two characters; registration refuses the same value,fixed: 434a7025 (2026-12-08),server/test/customs-code.test.ts,holds,FD,confirmed
+RUN-002,1,medium,"A company closes its account while its declarations wait to be filed, and its broker is not told",fixed: 14f5f694 (2026-12-07),server/test/removal.test.ts,holds,FD,confirmed
+RUN-003,1,low,"Asks made before the proforma reach no one, yet the supplier is told when one is withdrawn",settled by the owner: OD-09,none,not re-checked (not fixed),,
+RUN-004,1,low,The importer can't add a document of the library's types; a weight certificate can only go in unnamed,"open: fixed on the work branch at 468d84e9 (2026-12-09), after the audited commit",none,not re-checked (not fixed),,
+RUN-005,1,medium,"A beneficiary working in a seat can't answer the credit's cancellation; once the bank records it standing, both still wait for that answer",fixed: 903d05f8 (2026-12-07),server/test/credits-r4.test.ts,holds,FD,confirmed
+RUN-006,1,low,A party in a seat gets two e-mails on the same due documents each morning,fixed: ae2ca316 (2026-12-08),server/test/mail-kinds.test.ts,holds,FD,confirmed
+RUN-007,1,low,"With what follows the filing switched off, a filed file's later steps are refused for a reason that is already met",settled by the owner: OD-23,none,not re-checked (not fixed),,
+RUN-008,1,low,The WCO declaration data leaves out the certificates and permits the sheet lists,fixed: 4f94c6a1 (2026-12-06),server/test/parts-currencies.test.ts,holds,FD,confirmed
+RUN-009,1,medium,Customs' look-up misses a container or air waybill number written in its usual plain form,fixed: 994582c3 (2026-12-07),server/test/admin-routes.test.ts ; server/test/arabic-digits.test.ts,holds,FD,confirmed
+RUN-010,1,medium,A file whose goods are no longer the agency's stays on its desk,fixed: adb31520 (2026-12-07),server/test/agency-goods-change.test.ts,holds,FD,confirmed
+RUN-011,1,medium,A new rule asking a weight certificate takes the packing list off open files,settled without a change: REMAINING.md step 3.1 (the owner's rule of 31 October),none,not re-checked (not fixed),,
+SCN-001,1,medium,"A file is closed with its goods at sea, and under a collection once the seller has instructed its bank",fixed: da0879a9 (2026-12-07),server/test/close-shipped.test.ts,holds,FD,confirmed
+SCN-002,1,medium,"The Incoterms rule is changed under an issued credit with no amendment, and the seller is told to match it",fixed: 903d05f8 (2026-12-07),server/test/credits-r4.test.ts,holds,FD,confirmed
+SCN-003,1,medium,Goods that have arrived and can't be cleared have no way out: only clearing has a path,"open: fixed on the work branch at a24368ed (2026-12-09), after the audited commit",server/test/held-lead-close.test.ts,not re-checked (not fixed),,
+SCN-004,1,medium,"Split payment terms (a deposit, then the balance) have no path","settled by the owner: later (ROADMAP.md section 4, OWNER-ANSWERS.md)",none,not re-checked (not fixed),,
+SCN-005,1,medium,"The carriage's exceptions have no path: a diversion, short or excess landing, damage, general average, a broken seal, demurrage","settled by the owner: later (ROADMAP.md section 4, OWNER-ANSWERS.md)",none,not re-checked (not fixed),,
+SCN-006,1,low,"The suspended supplier's lead offers ""Name another supplier"", which Sila then refuses",fixed: 24d2d3cf (2026-12-08),server/test/supplier-swap.test.ts,holds,FD,confirmed
+SCN-007,1,low,"A second supplier on a file paid in advance gets no order, proforma or payment of its own","open: fixed on the work branch at 337caac3 (2026-12-09), after the audited commit",none,not re-checked (not fixed),,
+SCN-008,1,low,"A file paid in advance is cancelled with the payment confirmed, and no refund is asked or recorded",settled by the owner: OD-17,none,not re-checked (not fixed),,
+SCN-009,1,low,The same company registers twice with the same commercial registration,"settled without a change: REMAINING.md step 3.2 (flagged to the reviewer, not refused)",none,not re-checked (not fixed),,
+SCR-001,1,medium,"Six clickable words are drawn in a colour that doesn't exist, so they read as plain text",fixed: ec32558d (2026-12-07),"server/scripts/check-colours.mjs (run: ""colours ok""), in scripts/check.sh and CI",holds,PS,confirmed
+SCR-002,1,medium,"The filing package prints ""?"" wherever a label breaks onto a second line",fixed: 7593809b (2026-12-06),"server/test/pdf-text.test.ts (ran, passed on fbaa3707)",holds,PS,confirmed
+SCR-003,1,medium,"Sila's PDFs carry no embedded font and cannot print Arabic: Arabic text becomes ""?""",fixed: c9b90924 (2026-12-07),"server/test/pdf-text.test.ts (ran, passed on fbaa3707)",holds,PS,confirmed
+SCR-004,1,medium,"On a phone in Arabic, the file's Customs tab scrolls sideways by 160 px",not counted as fixed: its proof is a live step the verifier could not run; was fixed: 205dbda7 (2026-12-07),"web/tests/e2e-live/audit/PS-recheck.cjs (live, SCR-004)",not confirmed by the verifier,PS,not confirmed: no proof VF could run (a browser on a stand); left to the lead's or CI's live suites
+SCR-005,1,medium,"""Declared"" counts declarations that were approved and not yet filed; the Arabic says ""under clearance""",fixed: 205dbda7 (2026-12-07),"server/test/zz-audit/PS/SCR-005-007-012.test.ts (new, core)",holds,PS,confirmed for the places the finding named
+SCR-006,1,low,"The order's route names the country twice, with a Latin comma in Arabic",fixed: 205dbda7 (2026-12-07),"server/test/manual12-words.test.ts (ran, passed on fbaa3707)",holds,PS,confirmed
+SCR-007,1,medium,"Customs sees a flagged invoice and packing list under ""Later, not due yet"", and ""still to come""","fixed: 205dbda7 (2026-12-07); regressed in part, see PS-01","server/test/zz-audit/PS/SCR-005-007-012.test.ts (Documents tab, holds); server/test/zz-audit/PS/PS-01.test.ts (Review card, fails)",regressed in part: PS-01,PS,regressed in part: card PS-01 (confirmed)
+SCR-008,1,low,A Sila staff seat without a permission gets raw codes and failed calls on admin pages,open: REMAINING.md step 5,none,not re-checked (not fixed),,
+SCR-009,1,low,Two primary acts on one screen,fixed: ec32558d (2026-12-07),"web/tests/e2e-live/audit/PS-recheck.cjs (live, SCR-009)",holds,PS,confirmed by code (live proof not re-run)
+SCR-010,1,medium,The keyboard focus ring is too faint to see against the page,fixed: 96e09565 (2026-12-07),"server/test/theme-contrast.test.ts (ran, passed on fbaa3707)",holds,PS,confirmed
+SCR-011,1,low,Search fields and customs' question box are labelled by their placeholder only,open: REMAINING.md step 5,none,not re-checked (not fixed),,
+SCR-012,1,low,The account page in Arabic lists the time zones in English,fixed: 205dbda7 (2026-12-07),server/test/zz-audit/PS/SCR-005-007-012.test.ts (core); live PS-recheck.cjs SCR-012,holds,PS,confirmed
+SCR-013,1,high,"One press on a grey ""End"" ends the broker's appointment, with two files open, without asking",fixed: 04867180 (2026-12-07),server/test/end-appointment.test.ts; live PS-recheck.cjs SCR-013,holds,PS,confirmed
+SCR-014,1,low,Most clickable words are below the 24 px minimum target and far below 44 px,open: REMAINING.md step 5,none,not re-checked (not fixed),,
+SCR-015,1,medium,The importer's lead button on SF-26-0418 does nothing when pressed,fixed: 04867180 (2026-12-07),"server/test/lead-release-wait.test.ts (ran, passed on fbaa3707)",holds,PS,confirmed
+SCR-016,1,medium,Arabic-Indic digits and look-alike hyphens find nothing in the goods search and customs' look-up,fixed: 994582c3 (2026-12-07),"server/test/admin-routes.test.ts; server/test/arabic-digits.test.ts (ran, passed on fbaa3707)",holds,PS,confirmed
+SCR-017,1,medium,"A password-protected PDF is taken as a document, with a blank preview and no warning",fixed: cc88af18 (2026-12-07),"server/test/scan.test.ts (ran, passed on fbaa3707)",holds,PS,confirmed
+SCR-018,1,low,"Entry forms show ""Required"" in red before anything is typed",open: REMAINING.md step 5,none,not re-checked (not fixed),,
+SEC-A001,1,high,"MFA is never required, for customs officers and Sila's staff included (High)",settled by the owner: OD-43,none,not re-checked (not fixed),,
+SEC-A002,1,high,"A Sila staff API key reaches every admin route: account deletion, company removal, mail, previews (High)",fixed: b0652a37 (2026-12-07),"server/test/api-keys.test.ts (ran, passed on fbaa3707)",holds,PS,confirmed
+SEC-A003,1,high,"In a sandbox, Sila's staff read every person's password reset link and can take the account (High on Test)",fixed: b0652a37 (2026-12-07),"server/test/admin-mail.test.ts (ran, passed on fbaa3707)",holds,PS,confirmed
+SEC-A004,1,medium,"`TRUST_PROXY` defaults to ""true"": any client names its own address and walks past every per-address limit (Medium)",fixed: b0652a37 (2026-12-07),"server/test/http-pages.test.ts (ran, passed on fbaa3707)",holds,PS,confirmed
+SEC-A005,1,high,"The app runs as the schema's owner: its own login lifts the append-only guards on the audit, the ledger and signatures (High)",open: REMAINING.md step 8,server/test/launch-settings.test.ts,not re-checked (not fixed),,
+SEC-A006,1,medium,"No `FILES_KEY`: one secret, `APP_SECRET`, opens every file, every link and every Keycloak refresh token (Medium)",open: REMAINING.md step 8,none,not re-checked (not fixed),,
+SEC-A007,1,medium,No antivirus where Sila runs: a file carrying the EICAR test signature is kept (Medium),open: REMAINING.md step 8,none,not re-checked (not fixed),,
+SEC-A008,1,medium,"Mail transport `log`: nothing is delivered, and each recipient and subject goes to the host's log (Medium)","fixed: bba083d4 (2026-12-07); regressed in part, see PS-07","server/test/launch-settings.test.ts (ran, passed on fbaa3707); server/test/zz-audit/PS/PS-07.test.ts (new, fails)",regressed in part: PS-07,PS,regressed in part: card PS-07 (corrected)
+SEC-A009,1,medium,"No backup apart from the provider, and no restore drill on record (Medium)",open: REMAINING.md step 8,none,not re-checked (not fixed),,
+SEC-A010,1,medium,A Sila session outlives Keycloak: a disabled officer keeps working while Keycloak can't be reached (Medium),fixed: 8eb13a6a (2026-12-07),server/test/keycloak-timeout.test.ts (ran); server/test/accounts-hardening.test.ts not run,holds,PS,confirmed
+SEC-A011,1,high,"Every document, declaration and person is held in Frankfurt; nothing is hosted in Kuwait (High against the north star)",waiting: on launch gates outside the code (REMAINING.md),none,not re-checked (not fixed),,
+SEC-A012,1,low,"Request links never expire on their own, and their tokens are kept sealed, not hashed (Low)",fixed: 15a547b9 (2026-12-07),"server/test/links-close.test.ts (ran, passed on fbaa3707)",holds,PS,confirmed
+SEC-A013,1,medium,"Personal data is kept forever: commands' arguments, signatures' IP address and browser (Medium)",fixed: a4034367 (2026-12-07),"server/test/retention.test.ts (ran, passed on fbaa3707)",holds,PS,confirmed
+SEC-A014,1,low,"Outbound fetches follow a redirect to any host, an internal address included (Low)",fixed: 8eb13a6a (2026-12-07),"server/test/lib-get.test.ts; server/test/redirect-mapped.test.ts (ran, passed on fbaa3707)",holds,PS,confirmed
+SEC-A015,1,low,The release run's OWASP ZAP scan can never fail it (Low),fixed: bba083d4 (2026-12-07),"server/test/zz-audit/PS/SEC-A015-A026.test.ts (new, core)",holds,PS,confirmed
+SEC-A016,1,low,"Account routes compare the CSRF header with `!==`, and sign-out takes none (Low)",fixed: 8eb13a6a (2026-12-07),"server/test/zz-audit/PS/SEC-A016-A024.test.ts (new, database)",holds,PS,confirmed
+SEC-A017,1,low,"`/api/verify` tells anyone who sent a document and when, and with the file's fingerprint the signer's name (Low)",fixed: 8eb13a6a (2026-12-07),"server/test/zz-audit/PS/SEC-A017.test.ts (new, database)",holds,PS,confirmed
+SEC-A018,1,low,"The test routes answer anyone where they are on: reset the whole platform, read anyone's e-mail (Low)",fixed: 8eb13a6a (2026-12-07),"server/test/http-pages.test.ts (ran, passed on fbaa3707)",holds,PS,confirmed
+SEC-A019,1,low,"A command named after an Object property answers 500 (Low, bug)",fixed: 8eb13a6a (2026-12-07),"server/test/api-keys.test.ts (ran, passed on fbaa3707)",holds,PS,confirmed
+SEC-A020,1,medium,"sila-trading.com has no SPF, DKIM or DMARC, and the configured sender would fail DMARC (Medium)",open: REMAINING.md step 8,none,not re-checked (not fixed),,
+SEC-A021,1,low,"A busy brokerage's whole state is slow and large (Low, M15)",open: REMAINING.md step 6,none,not re-checked (not fixed),,
+SEC-A022,1,low,Uploads accept polyglot files and PDFs with link actions (Low),"fixed: bba083d4 (2026-12-07); regressed in part, see PS-05","server/test/scan.test.ts (ran, passed on fbaa3707); server/test/zz-audit/PS/PS-05.test.ts (new, fails)",regressed in part: PS-05,PS,regressed in part: card PS-05 (corrected)
+SEC-A023,1,low,"No alert on attacks: failed sign-ins, refused keys or request spikes reach nobody (Low)",fixed: 11d416bb (2026-12-07),"server/test/refusals.test.ts (ran, passed on fbaa3707)",holds,PS,confirmed
+SEC-A024,1,low,"The session cookie has no `__Host-` prefix, and people can't see or end their other sessions (Low)",fixed: a114b40a (2026-12-07),"server/test/zz-audit/PS/SEC-A016-A024.test.ts (new, database)",holds,PS,confirmed
+SEC-A025,1,low,"A deeply nested command body answers 500 (Low, bug)",fixed: 8eb13a6a (2026-12-07),"server/test/api-keys.test.ts (ran, passed on fbaa3707)",holds,PS,confirmed
+SEC-A026,1,low,No software bill of materials is kept (Low),fixed: bba083d4 (2026-12-07),"server/test/zz-audit/PS/SEC-A015-A026.test.ts (new, core)",holds,PS,confirmed
+W1-001,1,medium,"The importer's lead on a file at sea names a later act, and its button is another act",fixed: 04867180 (2026-12-07),server/test/lead-release-wait.test.ts,holds,RL,confirmed
+W1-002,1,medium,The research loader does not resolve a lift against a ban in the same file,fixed: 84ab844c (2026-12-06),server/test/research-lifts.test.ts,holds,RL,confirmed
+W1-003,1,medium,PAAF's bans carry customs' circular numbers and the 2012 list's item numbers as PAAF's references,fixed: 18b0c409 (2026-12-06),server/test/research-load.test.ts,holds,RL,confirmed
+W1-004,1,medium,"A ban on ""all kinds of live birds"" covers poultry only (0105)",fixed: 18b0c409 (2026-12-06),server/test/research-load.test.ts,holds,RL,confirmed
+W1-005,1,low,"The curated Arabic says more than, or other than, the source",fixed: ebdeed24 (2026-12-08),server/test/research-load.test.ts,holds,RL,confirmed
+W1-006,1,low,MOCI 216 and 217/2026's 25 areas have no Arabic,waiting: on Fawaz's texts,none,not re-checked (not fixed),,
+W1-007,1,medium,Research the integration plan placed but that never landed,fixed: f4799678 (2026-12-06),server/test/research-load.test.ts,holds,RL,confirmed
+W1-008,1,low,"A check's cited rule and what it compares disagree, and the test that guards it can't see them",settled without a change: REMAINING.md step 3: already fixed (`added` has its rule; the guard reads CHECK),none,not re-checked (not fixed),,
+W1-009,1,low,`no_delivery_order` is a refusal under a comment that calls these holds flags,settled by the owner: OD-06,none,not re-checked (not fixed),,
+W1-010,1,low,Seed files that don't hold together,fixed: 90e835aa (2026-12-06),server/test/seed-true.test.ts,holds,RL,confirmed
+W1-011,1,low,The goods title differs by language,settled by the owner: OD-71,none,not re-checked (not fixed),,
+W1-012,1,low,The Suggestions pill sits over the content,settled by the owner: OD-70,none,not re-checked (not fixed),,
+W1-013,1,low,Customs' and the agencies' screens in Sila's admin preview offer acts the admin can't take,open: REMAINING.md step 5,none,not re-checked (not fixed),,
+W1-014,1,low,"`/admin/reset` offers ""Clear every file"" outside a sandbox",open: REMAINING.md step 5,none,not re-checked (not fixed),,
+W1-015,1,low,"Hosted settings drift from `render.yaml`, and one setting does nothing",settled by the owner: OD-29,none,not re-checked (not fixed),,
+W1-016,1,low,RELEASES.md is behind,"void: REMAINING.md (the verify page removed, UI-05; or RELEASES.md current)",none,not re-checked (not fixed),,
+W1-017,1,medium,Switched-off features with no decision on when they go on,settled by the owner: OWNER-DECISIONS.md,none,not re-checked (not fixed),,
+W1-018,1,low,Coverage gaps G6 to G9 are still open,open: REMAINING.md step 6,none,not re-checked (not fixed),,
+WRD-001,1,high,"No legal entity: the terms, privacy policy and eBL Rulebook name no one",waiting: on launch gates outside the code (REMAINING.md),none,not re-checked (not fixed),,
+WRD-002,1,high,"The site, the terms and the privacy policy say every record is anchored to a public blockchain; nothing is anchored on the deployments",settled by the owner: left as it is (8 December),none,not re-checked (not fixed),,
+WRD-003,1,high,The privacy policy says Sila's staff and customs officers sign in with a second factor; nobody is required to,settled by the owner: left as it is (8 December),none,not re-checked (not fixed),,
+WRD-004,1,medium,The privacy policy doesn't say that people are screened against sanctions lists and checked for public positions,settled by the owner: OD-30,none,not re-checked (not fixed),,
+WRD-005,1,medium,eBL exchange with other platforms is presented as working; the owner set it aside on 5 November,settled by the owner: OD-25,none,not re-checked (not fixed),,
+WRD-006,1,medium,"""Release"" (الإفراج) names the importer's sending of documents in the terms and the film","waiting: on the owner (REMAINING.md, ""For the owner"")",none,not re-checked (not fixed),,
+WRD-007,1,medium,Seed SF-26-0361: cotton woven fabrics sold by a lighting maker,fixed: 90e835aa (2026-12-06),"server/test/seed-true.test.ts (ran, passed on fbaa3707)",holds,PS,confirmed
+WRD-008,1,medium,"Seed SF-26-0377: the broker says ""Filed yesterday"" on a file that waits for filing",fixed: 90e835aa (2026-12-06),"server/test/seed-true.test.ts (ran, passed on fbaa3707)",holds,PS,confirmed
+WRD-009,1,medium,Seed: PAI's release recorded on a declaration that was never filed,fixed: 90e835aa (2026-12-06),"server/test/seed-true.test.ts (ran, passed on fbaa3707)",holds,PS,confirmed
+WRD-010,1,medium,The verify page says a document's number shows who signed it; by number Sila returns only the sender,"void: REMAINING.md (the verify page removed, UI-05; or RELEASES.md current)",none,not re-checked (not fixed),,
+WRD-011,1,medium,The privacy policy says the verify page reveals no document not presented to it; a set reference lists every document with its signer,"void: REMAINING.md (the verify page removed, UI-05; or RELEASES.md current)",none,not re-checked (not fixed),,
+WRD-012,1,medium,"Hosting: the site's ""data residency"" line can't be evidenced, and a deck says ""Hosted in Kuwait""",settled by the owner: OD-35,none,not re-checked (not fixed),,
+WRD-013,1,medium,"The business plan has Sila filing declarations and taking brokers' fees; the site, the FAQ and the north star say Sila never files",settled by the owner: OD-12,none,not re-checked (not fixed),,
+WRD-026,1,medium,Pricing and billing: the terms promise a price list that doesn't exist,settled by the owner: left as it is (8 December),none,not re-checked (not fixed),,
+WRD-027,1,medium,No data processing agreement and no named sub-processors,waiting: on launch gates outside the code (REMAINING.md),none,not re-checked (not fixed),,
+WRD-030,1,medium,"Retention promises with nothing behind them, and the FAQ contradicts the privacy policy",settled by the owner: OD-73,none,not re-checked (not fixed),,
+WRD-037,1,medium,"""Every document verified at its source"": Sila verifies the sender, not the issuer",settled by the owner: left as it is (8 December),none,not re-checked (not fixed),,
+WRD-014,1,low,Trusted Trade Lane deck breaks the design rules,settled by the owner: OD-45,none,not re-checked (not fixed),,
+WRD-015,1,low,"The demo signs with ""Kuwait Mobile ID · Qualified certificate · PACI""; no PACI integration exists",open: REMAINING.md step 5,none,not re-checked (not fixed),,
+WRD-016,1,low,"Film narration: singular address, and a scene whose click no longer works",settled by the owner: OD-45,none,not re-checked (not fixed),,
+WRD-017,1,low,Arabic in the singular where the rule is the plural,open: REMAINING.md step 5,none,not re-checked (not fixed),,
+WRD-018,1,low,Two names for the broker appointment,open: REMAINING.md step 5,none,not re-checked (not fixed),,
+WRD-019,1,low,"A company called ""they""",open: REMAINING.md step 5,none,not re-checked (not fixed),,
+WRD-020,1,low,Internal research files cited to the reader as sources,open: REMAINING.md step 5,none,not re-checked (not fixed),,
+WRD-021,1,low,"Sila speaks as ""we"" on a platform screen",open: REMAINING.md step 5,none,not re-checked (not fixed),,
+WRD-022,1,low,Seeded people have addresses at real government domains,open: REMAINING.md step 5,none,not re-checked (not fixed),,
+WRD-023,1,low,"Who issues the authorised-signatory record: the guide says KCCI, the seed says the Public Authority for Manpower","waiting: on the owner (REMAINING.md, ""For the owner"")",none,not re-checked (not fixed),,
+WRD-024,1,low,"""Marked released by {org}"" loses the release in Arabic",open: REMAINING.md step 5,none,not re-checked (not fixed),,
+WRD-025,1,low,"""Clear"" names the admin's wiping of every file",open: REMAINING.md step 5,none,not re-checked (not fixed),,
+WRD-031,1,low,The privacy policy names Gmail as the sender; the deployment logs mail and sends from Proton,open: no fix found on the audited commit,none,not re-checked (not fixed),,
+WRD-032,1,low,The terms say Sila screens against the lists of any authority with jurisdiction; Kuwait's list isn't screened,"waiting: on the owner (REMAINING.md, ""For the owner"")",none,not re-checked (not fixed),,
+WRD-035,1,low,Casual or loose wording,open: REMAINING.md step 5,none,not re-checked (not fixed),,
+LW-01,2,critical,"Goods shipped from Israel, or bought from a supplier in Israel, open and pass as any other file","fixed: f6bcec4c (2026-12-07); regressed in part, see RL-01",server/test/full-bans.test.ts; server/test/zz-audit/RL/RL-01.test.ts,regressed in part: RL-01,RL,"regressed in part: card RL-01 (confirmed, corrected)"
+SC-01,2,critical,"A change of APP_SECRET, done as Sila's runbook says, stops every command for every party",fixed: 5e3d48a4 (2026-12-07),"server/test/year-keys.test.ts (ran, passed on fbaa3707)",holds,PS,confirmed
+LW-02,2,high,Goods the UN bars from North Korea open and pass,fixed: ff43ba47 (2026-12-07),server/test/full-bans.test.ts,holds,RL,confirmed
+LW-03,2,high,"A ban on ""processed"" poultry or ruminant meat ""and its derivatives"" misses sausages and animal fats",fixed: eb2b56ca (2026-12-07),server/test/meat-bans-reach.test.ts,holds,RL,confirmed
+AG-01,2,high,"PAFN's desk reads a ban the goods may be excepted from as a ban outright: ""Not admitted: re-exported"", no plan to make",fixed: 984809ba (2026-12-07),server/test/pafn-partial-ban.test.ts,holds,RL,confirmed
+DT-02,2,high,"Under EXW, FCA, FAS and FOB the licensed broker can approve with the freight missing from the customs value (box 28)",fixed: 593b45b2 (2026-12-07),server/test/freight-holds-approval.test.ts,holds,RL,confirmed
+DT-01,2,high,"With invoices in two currencies, the filing package and the sheet's items put every item's value under the first invoice's currency, and total it as 0",fixed: e6f5f937 (2026-12-07),server/test/two-currencies.test.ts,holds,RL,confirmed
+FL-02,2,high,"The broker files a declaration after the importer has ended its appointment, and the file can't go to another broker",fixed: fe9b0578 (2026-12-07),server/test/appointment-ended-filing.test.ts ; server/test/close-company-filing.test.ts,holds,FD,confirmed
+UI-01,2,high,"The importer can't end its broker's appointment: ""End"" opens a signing panel the server refuses",fixed: 163b2b03 (2026-12-07),server/test/signed-acts.test.ts (ran); live PS-recheck.cjs SCR-013,holds,PS,confirmed
+FL-01,2,high,"The seller closes the importer's file after the importer has paid for the goods, or while it holds the original bills",fixed: fe9b0578 (2026-12-07),server/test/seller-close-title.test.ts,holds,FD,confirmed
+DR-01,2,high,"An Indian or Swiss invoice is read a hundred thousand times too small, and marked sure",fixed: b0eea5a1 (2026-12-08),server/test/reader-indian-swiss.test.ts,holds,FD,confirmed
+DR-02,2,high,"A weight with a dot for thousands is read a thousand times too small, and marked sure",fixed: b0eea5a1 (2026-12-08),server/test/reader-dot-thousands.test.ts,holds,FD,confirmed
+SC-03,2,high,"A busy brokerage's whole state holds the server's one thread for 12 to 15 seconds, and every party waits (reopens SEC-A021)",fixed: 6da87640 (2026-12-08),"server/test/desk-state-speed.test.ts; server/test/view-paced.test.ts (ran, passed on fbaa3707)",holds,PS,confirmed
+SC-02,2,high,"The retention sweep fails on the first signature made before the year keys, and then no file ever ends",fixed: 6cda86c6 (2026-12-07),"server/test/retention.test.ts (ran, passed on fbaa3707)",holds,PS,confirmed
+LW-04,2,medium,Twelve curated poultry bans carry an exception their source doesn't state,fixed: 076feb39 (2026-12-08),server/test/curated-exceptions.test.ts,holds,RL,confirmed
+LW-05,2,medium,Charcoal of Somali origin is only named as a condition; nothing stops it,fixed: 076feb39 (2026-12-08),server/test/somali-charcoal.test.ts,holds,RL,confirmed
+LW-07,2,low,Iraqi and Syrian antiquities: the UN's trade bans are not named,fixed: 076feb39 (2026-12-08),server/test/heritage-bans.test.ts,holds,RL,confirmed
+LW-06,2,medium,"Nothing tells the supplier, before shipping, that food must carry its Arabic label",fixed: 076feb39 (2026-12-08),server/test/food-label.test.ts,holds,RL,confirmed
+LW-08,2,low,Meat extracts and food made with animal fats are not asked a halal certificate,fixed: 076feb39 (2026-12-08),server/test/halal-goods.test.ts,holds,RL,confirmed
+DR-08,2,medium,"A TIFF or WebP document is taken at upload, but doesn't reach the filing package or the bank's set",fixed: 64eef2c4 (2026-12-08),server/test/image-pages.test.ts,holds,FD,confirmed
+DR-10,2,low,The master air waybill number on the declaration sheet is never checked against its check digit,fixed: 9f603027 (2026-12-08),server/test/master-awb.test.ts,holds,FD,confirmed
+DT-03,2,medium,A filed declaration's duty and numbers change when the tariff or an account changes after the filing,fixed: 0cad0b76 (2026-12-08),server/test/declaration-kept.test.ts; server/test/kept-rates.test.ts,holds,RL,confirmed
+DT-06,2,low,The duty boxes are not each rounded half up from the item's CIF value,fixed: 0cad0b76 (2026-12-08),server/test/duty-rounding.test.ts,holds,RL,confirmed
+DT-07,2,low,"The sheet states two different box 28 totals, a fils apart",fixed: 0cad0b76 (2026-12-08),server/test/box28-once.test.ts,holds,RL,confirmed
+DT-08,2,low,"The WCO data's trade terms are the file's, while the sheet declares and values on the invoice's",fixed: 0cad0b76 (2026-12-08),server/test/wco-terms.test.ts,holds,RL,confirmed
+DT-09,2,low,"The filing package's items leave out each item's producer, which the sheet and the WCO data carry",fixed: 809228ee (2026-12-08),server/test/package-producer.test.ts,holds,RL,confirmed
+DT-10,2,low,The filing package prints dinars without their fils,fixed: 809228ee (2026-12-08),server/test/package-fils.test.ts,holds,RL,confirmed
+DT-11,2,low,An air file's sheet gives box 11 nothing and no reason; sea and air sheets the same for box 8,fixed: 0cad0b76 (2026-12-08),server/test/declaration-boxes.test.ts,holds,RL,confirmed
+UI-02,2,medium,"A date typed with its year cut short is saved as a day years back, and the notices hide the year",fixed: 809228ee (2026-12-08),server/test/dates-year-short.test.ts (ran),holds,PS,confirmed
+AG-02,2,medium,The Ministry of Health's desk closes its samples and results once it records the release to the licensed warehouse,fixed: f30e5aba (2026-12-08),server/test/agency-interim-outcome.test.ts,holds,RL,confirmed
+AG-03,2,medium,"An agency's ""documents checked"" mark survives a corrected certificate it read",fixed: 86777477 (2026-12-08),server/test/agency-checked-lapses.test.ts,holds,RL,confirmed
+AG-04,2,medium,"A desk moved from preview to acting reads, and counts, files nobody sent it",fixed: f30e5aba (2026-12-08),server/test/agency-desks-on-start.test.ts; server/test/preview-desks.test.ts,holds,RL,confirmed
+AG-05,2,medium,"Once PAFN's desk acts, the importer and broker lose PAFN's sampling line until PAFN plans, and on files not sent to customs for good",fixed: f30e5aba (2026-12-08),server/test/agency-desks.test.ts; server/test/agency-tests-until-plan.test.ts,holds,RL,confirmed
+AG-06,2,low,A head of one post removes the pre-arrival desk's officers,fixed: 86777477 (2026-12-08),server/test/head-removes-own-post.test.ts,holds,RL,confirmed
+FL-03,2,medium,"Under a credit, the importer records that its bank released documents the bank hasn't examined yet",fixed: 282871d9 (2026-12-08),server/test/bank-release-outside.test.ts ; server/test/bank-release-waits.test.ts ; server/test/bills.test.ts,holds,FD,confirmed
+FL-04,2,medium,"After the importer records that its bank released the documents, the bank can still record them unpaid and return them",fixed: 282871d9 (2026-12-08),server/test/release-recorded-final.test.ts,holds,FD,confirmed
+FL-05,2,medium,"A credit that pays at maturity tells the importer to settle now, and says the documents are released only after it pays",fixed: 282871d9 (2026-12-08),server/test/credit-pays-at-maturity.test.ts,holds,FD,confirmed
+FL-06,2,medium,"A credit ""available with any bank"" (or with the issuing bank) isn't extended when it expires on Kuwait's weekend",fixed: 282871d9 (2026-12-08),server/test/calendar.test.ts ; server/test/credit-expiry-weekend.test.ts,holds,FD,confirmed
+FL-07,2,medium,"A credit's maturity is counted from the wrong date (""after B/L date"", ""after sight""), and the bank's correct date is flagged",fixed: 282871d9 (2026-12-08),server/test/credit-maturity-from.test.ts,holds,FD,confirmed
+DR-03,2,medium,"A credit's insurance, certificate of origin or packing list is read as the invoice when its clause mentions the invoice",fixed: 64eef2c4 (2026-12-08),server/test/reader-credit-calls.test.ts,holds,FD,confirmed
+DR-04,2,medium,A goods table over several pages is read on its first page only,fixed: 64eef2c4 (2026-12-08),server/test/reader-pages.test.ts,holds,FD,confirmed
+DR-06,2,medium,A weight in pounds is read as that many kilograms,fixed: 64eef2c4 (2026-12-08),server/test/reader-pounds.test.ts,holds,FD,confirmed
+DR-07,2,medium,"In a column of labels, a value beside its label loses to the next label under it",fixed: 64eef2c4 (2026-12-08),server/test/reader-field-table.test.ts,holds,FD,confirmed
+DR-09,2,low,A Hijri date is read as a Gregorian day of the year 1448,fixed: 64eef2c4 (2026-12-08),server/test/reader-hijri.test.ts,holds,FD,confirmed
+DR-11,2,low,"A line read without its unit still shows ""pcs"", unmarked (reopens CR4-007)",fixed: 64eef2c4 (2026-12-08),server/test/reader-unit-blank.test.ts,holds,FD,confirmed
+DR-12,2,low,The AI reader the owner barred can still be switched on by a setting,fixed: 64eef2c4 (2026-12-08),server/test/config.test.ts,holds,FD,confirmed
+UI-03,2,medium,The e-mail that corrects an earlier one about the same file is held for good,fixed: 86777477 (2026-12-08),server/test/mail-burst.test.ts; server/test/mail-correction-joins.test.ts (both ran),holds,PS,confirmed
+UI-04,2,medium,"Banks, shipping agents and lines are offered ""Ask Sila's team"", and every question is refused",fixed: 809228ee (2026-12-08),server/test/help-every-company.test.ts (ran); live PS-recheck.cjs UI-04,holds,PS,confirmed
+UI-06,2,medium,"E-mails that never went (timed out, held) are counted nowhere and told to no one (OD-20, CR11-008)",fixed: 809228ee (2026-12-08),"server/test/invite-again.test.ts; server/test/mail-not-sent-counted.test.ts (ran, passed on fbaa3707)",holds,PS,confirmed
+FL-08,2,low,The importer's notice of a credit honoured at maturity runs two sentences together,fixed: 282871d9 (2026-12-08),server/test/credit-examined-sentences.test.ts,holds,FD,confirmed
+UI-07,2,low,"Everyone who joins from an invitation gets every later e-mail English-first, for good",fixed: 86777477 (2026-12-08),"server/test/invite-lang.test.ts (ran, database)",holds,PS,confirmed
+UI-08,2,low,"""Your client registered"" takes the broker to its desk, not to the client",fixed: 86777477 (2026-12-08),server/test/client-registered-link.test.ts (ran),holds,PS,confirmed
+DR-05,2,medium,A wrapped country of origin beside wrapped units ends the goods table: Sila's own pack 51 loses a line,fixed: 64eef2c4 (2026-12-08),server/test/reader-origin-beside-units.test.ts,holds,FD,confirmed
+DT-04,2,medium,"The regulation watcher loses a change to a text it reported once before (first audit CR2-002, still open; the watcher is now on)",fixed: 4d66e271 (2026-12-08),server/test/watch-repeat-change.test.ts,holds,RL,confirmed
+DT-05,2,low,"The rate Sila shows as the Central Bank of Kuwait's is a five-figure mirror's inverse, not the Bank's figure",open: REMAINING.md step 9,server/test/zz-audit/DT/DT-05.test.ts,not re-checked (not fixed),,
+SC-04,2,medium,The e-mails swept after twelve months leave the ledger check reporting tampering,fixed: 955e49b8 (2026-12-08),"server/test/mail-sweep-ledger.test.ts (ran, passed on fbaa3707)",holds,PS,confirmed
+SC-05,2,medium,"A file's signatures and audit lines are kept for ever, though the privacy policy says they end with the file",fixed: 955e49b8 (2026-12-08),"server/test/file-end-records.test.ts (ran, passed on fbaa3707)",holds,PS,confirmed
+SC-06,2,medium,Taking an account back leaves the API keys made on it working for up to a year,fixed: dfbf8439 (2026-12-08),"server/test/keys-revoked.test.ts (ran, passed on fbaa3707)",holds,PS,confirmed
+SC-07,2,medium,A Keycloak that doesn't answer holds every signed-in request,fixed: dfbf8439 (2026-12-08),"server/test/keycloak-timeout.test.ts (ran, passed on fbaa3707)",holds,PS,confirmed
+SC-08,2,medium,"One filing package of large scans takes some 300 MB of the server's memory, on 512 MB hosts",fixed: 8ee9657f (2026-12-08),"server/test/package-parts.test.ts; server/test/pdf-parts.test.ts; server/test/pdf-worker.test.ts (ran, passed on fbaa3707)",holds,PS,confirmed
+SC-09,2,medium,"A year's key made in a command that rolls back is kept and used, but never stored",fixed: 5e3d48a4 (2026-12-07),"server/test/year-keys.test.ts (ran, passed on fbaa3707)",holds,PS,confirmed
+SC-10,2,low,A redirect to an internal address written as IPv4-mapped IPv6 is still followed (reopens SEC-A014 in part),fixed: dfbf8439 (2026-12-08),"server/test/redirect-mapped.test.ts (ran, passed on fbaa3707)",holds,PS,confirmed
+UI-05,2,medium,"The verify page promises who signed a document; the public is never shown the signer (WRD-010, widened)","void: REMAINING.md (the verify page removed, UI-05; or RELEASES.md current)",server/test/api.test.ts; server/test/brief.test.ts; server/test/chain.test.ts,not re-checked (not fixed),,

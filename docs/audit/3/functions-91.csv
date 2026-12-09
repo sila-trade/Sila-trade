@@ -1,0 +1,92 @@
+agent,id,source,function,party,stage,verdict,where in Sila,exercised by,finding id
+PS,F1-IMP-004,P: KCCI/MOCI licences lapse yearly,"Be warned before a company paper expires, and see which open files it blocks",importer,MVP,has,/trade /trade/papers | note: desk-page.ts:113 warns papers about to expire (importer only; a broker's own licence is not on its desk),unexercised; wave 3,
+FD,F1-IMP-010,P; S07 §6.1,"See suppliers, forwarders, brokers and banks it has worked with",importer,MVP,has,/trade/partners,page opened only: crawl; wave 3,
+FD,F1-IMP-013,P; S07 §6.1 Documents,See every document sent and received across files,importer,MVP,has,/trade/documents,page opened only: crawl; wave 3,
+RL,F1-IMP-017,P: customs code,Give its importer code in Kuwait Customs' system,importer,MVP,has,setCustomsCode | /trade/settings,walks: journeys; wave 3,
+PS,F1-IMP-018,P,Close the company's account,importer,MVP,has,closeCompany | /trade/settings,core only: account-rules.test.ts; wave 3,
+FD,F1-IMP-022,P,"Change an accepted order (goods, payment, Incoterm) and have the supplier accept it",importer,MVP,has,correctDetails answerOrderChange withdrawOrderChange | /trade/shipment,walks: journeys; wave 3,
+FD,F1-IMP-023,P: invoice vs proforma,Accept that the invoice's prices differ from the proforma by agreement,importer,MVP,has,confirmPriceChange | /trade/shipment,core only: run-fixes.test.ts; wave 3,
+FD,F1-IMP-044,UCP 600 Art.10,Ask its bank to amend or cancel the credit,importer,MVP,has,sendCreditCancel answerCreditCancel recordCreditCancel declineAmendment | /trade/shipment,walks: journeys; wave 3,INT-010
+FD,F1-IMP-047,URC 522 Art.7; P,Record its bank's release when the bank is not on Sila,importer,MVP,has,recordBankRelease | /trade/shipment,core only: bank-release-outside.test.ts bills.test.ts guarantee.test.ts; wave 3,
+FD,F1-IMP-054,P: cargo insurance,"Arrange and record the cargo insurance (cover, clauses) the Incoterm leaves to it",importer,MVP,partly,submitDocument | /trade/shipment | note: insurance certificate asked under CIF/CIP only; clauses not read,walks: journeys walkthrough; wave 3,INT-005; DOC-004
+FD,F1-IMP-063,S22 §4,Ask for a document good to add (e.g. a KUCAS report) with what it gets the importer,importer,MVP,has,askOptional | /trade/shipment,walks: journeys; wave 3,AGT-020
+FD,F1-IMP-065,owner 8 Nov,Send any document on to another company on the file,importer,MVP,has,sendDoc | /trade/shipment,core only: msg-catalogue.test.ts send-doc.test.ts several-suppliers.test.ts; wave 3,
+FD,F1-IMP-066,S22 §4,Add any document from the library to the file,importer,MVP,has,addDocument | /trade/shipment /trade/library,walks: journeys; wave 3,
+FD,F1-IMP-067,S22 §4; owner 1 Nov,"Open what came in for an ask, so the step moves on",importer,MVP,has,openAsked | /trade/shipment,walks: journeys; wave 3,
+FD,F1-IMP-074,S22 §4,Answer its broker's ask for a corrected document under a credit,importer,MVP,has,answerBrokerAsk | /trade/shipment,walks: journeys; wave 3,
+FD,F1-IMP-084,P: free time,"See the carrier's free time and what costs after it (demurrage, detention, storage)",importer,flow,partly,/trade/shipment | note: free time shown from the DO; no charges carried,core only: practice-dates.test.ts; wave 3,
+FD,F1-IMP-091,LKW-011; MVP-PLAN §1,"Record customs' release, the gate pass, goods collected and container returned",importer,flow,partly,recordRelease recordStep recordAfterFiling | /trade/shipment | note: after filing set aside by the owner (27 Oct); recordRelease on,walks: journeys; wave 3,LKW-011; LKW-008; PST-011
+PS,F1-IMP-095,P; PST-004,Keep every file's documents and history for the legal period and retrieve them,importer,MVP,partly,/trade/shipments /trade/shipment | note: kept with no end; no retention or retrieval by period,page opened only: crawl; wave 3,PST-004; FUN-003
+FD,F1-IMP-097,P: re-export,Re-export goods refused or not released (agency outcome),importer,data,partly,recordOutcome | /trade/shipment | note: the outcome is recorded; no re-export file,walks: journeys; wave 3,FUN-001
+FD,F1-SUP-016,UCP 600 Art.10,Accept or reject an amendment; agree to the credit's cancellation,supplier,MVP,has,answerAmendment answerCreditCancel | /request,walks: journeys; wave 3,
+FD,F1-SUP-017,URC 522 Art.4,Give the collection instruction and instruct the bank when the buyer doesn't pay,supplier,MVP,has,setCollectionTerms instructCollection instructBankOnGoods | /request,walks: journeys; wave 3,INT-008
+FD,F1-SUP-019,S22 §4,Message the buyer and its broker about the file,supplier,MVP,has,sendMessage | /request,walks: journeys; wave 3,
+FD,F1-FWD-005,W logistics,"See every client's files in one list, by stage and next action",forwarder,MVP,has,/trade /trade/shipments,page opened only: crawl; wave 3,
+FD,F1-FWD-006,P,"Decline a booking it can't take, with its reason",forwarder,MVP,has,declineRequest | /request,walks: journeys; wave 3,
+FD,F1-FWD-008,"P: booking, VGM, DGD","Booking confirmation, shipping instructions, VGM and dangerous goods declaration exchanged on the file",forwarder,flow,partly,addDocument sendDoc | /trade/shipment | note: library types; no rule or check uses them,walks: journeys; wave 3,
+FD,F1-LIN-009,P,Decline a request with its reason,agent,MVP,has,declineRequest | /request,walks: journeys; wave 3,
+FD,F1-BRK-009,S07 §6.3,"See each client's appointment, papers, usual suppliers and HS codes used",broker,MVP,has,/broker/clients,page opened only: crawl; wave 3,
+FD,F1-BRK-010,S22 §4,Open a file for a client that appointed it,broker,MVP,partly,createShipment | /broker/files | note: owner 3 Nov: a broker opens no shipment for its client (scenario 5-breakers); the spec still lists it,walks: journeys walk-commands walk-guards walkthrough; wave 3,
+RL,F1-BRK-012,S22 §4,Confirm the HS codes against the tariff,broker,MVP,has,confirmCodes | /broker/file,walks: journeys; wave 3,
+RL,F1-BRK-016,S18 §10,Download the declaration data on the WCO Data Model,broker,data,has,/broker/declaration,core only: wco-data.test.ts; wave 3,
+FD,F1-BRK-019,P: credit,Ask the importer for a corrected copy of a document presented to the bank,broker,MVP,has,askImporter | /broker/file,walks: journeys; wave 3,
+FD,F1-BRK-020,S16 §5.1,Make a document set for a bank,broker,MVP,has,makeBankSet | /broker/bank-set,walks: journeys; wave 3,
+RL,F1-BRK-023,P: after filing,"Amend a filed declaration, follow inspection and release, record each body's decision",broker,flow,partly,recordAfterFiling recordStep | /broker/file | note: switched off (afterFilingOn),walks: journeys; wave 3,LKW-011
+FD,F1-BRK-025,S08 search,"Search across all its files by number, client, supplier, document text",broker,data,partly,"/broker/files | note: list search by file, number, company; full text stage 2 (08)",core only: search.test.ts; wave 3,
+RL,F1-BRK-026,P,"Track agency approvals on its files (applied, inspection day, reference)",broker,MVP,partly,recordStep | /broker/file | note: approvals are checklist documents; tracking is after filing (off),walks: journeys; wave 3,LKW-011
+FD,F1-BNK-004,P; UCP 600,"Decline to issue the credit, with its reason",bank,MVP,has,declineCredit | /request,walks: journeys; wave 3,
+FD,F1-BNK-005,UCP 600 Art.9,Advise the credit / send the advice of documents arrived,bank,MVP,has,sendAdvice | /request,walks: journeys; wave 3,
+FD,F1-BNK-008,UCP 600 Art.10,Decline an amendment; send and record a cancellation,bank,MVP,has,declineAmendment sendCreditCancel recordCreditCancel | /request,walks: journeys; wave 3,
+FD,F1-BNK-009,P,Record originals received under its reference,bank,MVP,has,receiveOriginals | /request,walks: journeys; wave 3,
+FD,F1-BNK-010,P,Release goods consigned to it,bank,MVP,has,releaseGoods | /request,walks: journeys; wave 3,
+FD,F1-BNK-015,W banks,Ask the importer questions through the link,bank,MVP,has,sendMessage | /request,walks: journeys; wave 3,
+FD,F1-BNK-016,P: trade-ops desk,See all its cases across files and customers in one list,bank,flow,partly,/trade/shipments | note: an account lists its files; no case view by credit or due date,unexercised; wave 3,
+FD,F1-BNK-017,S05 §4; P,Check an invoice or bill isn't financed twice (duplicate financing),bank,data,partly,/trade/shipment | note: invoice reuse across files checked for customs; no bank-facing verification service,unexercised; wave 3,FUN-013
+RL,F1-CUS-006,S05 §2; W gov,"Look up a shipment by declaration, bill, AWB, CMR, container or plate number",customs,MVP,has,/customs/lookup,core only: lookup-refs.test.ts; page opened only: crawl; wave 3,
+RL,F1-CUS-009,S05 §2,Heads-up of tomorrow's arrivals by e-mail,customs,MVP,has,setDigest sendDigests | /account,walks: journeys; wave 3,
+RL,F1-CUS-010,S05 §2; W gov,Monthly integrity brief for the head of a post,customs,MVP,has,recordBrief | /customs/brief,core only: brief.test.ts; wave 3,
+RL,F1-CUS-011,S22 §4,Post settings: notice period,customs,MVP,has,setPostConfig | /customs/post,core only: practice-dates.test.ts reach.test.ts rule-changes.test.ts; wave 3,
+RL,F1-CUS-012,S07 §4,Every view logged and visible to the trader,customs,MVP,has,viewPack | /trade/shipment,core only: commands.test.ts outsiders.test.ts preview.test.ts; wave 3,
+RL,F1-CUS-018,S06; MVP-PLAN,"Every decision (duty, release) stays in MicroClear; Sila records its reference",customs,MVP,partly,recordRelease recordFiled | /trade/shipment | note: release recorded on the importer's word,walks: journeys; wave 3,LKW-008; PST-011
+RL,F1-CUS-019,S18 §9,Compare the invoice with the export declaration,customs,MVP,has,/customs/pack,unexercised; wave 3,
+RL,F1-CUS-021,S07 §6.4 Head,"The post's numbers: files with a Sila pack, caught before filing",customs,MVP,has,/customs /customs/brief,unexercised; wave 3,
+RL,F1-CUS-022,S06,See the law and the rules behind each requirement,customs,MVP,has,/customs/library,page opened only: crawl; wave 3,
+RL,F1-AGY-001,S20; S22 §4,See regulated files before arrival; open one (logged),agency,data,partly,viewAgencyFile | /agency /agency/file | note: agencies off (agenciesOn); preview on Test,core only: commands.test.ts outsiders.test.ts; wave 3,W1-017
+RL,F1-AGY-002,S22 §4,"Check the documents, plan the inspection with its day",agency,data,partly,markAgencyChecked planAgency | /agency/file | note: agenciesAct off,walks: journeys; wave 3,W1-017
+RL,F1-AGY-003,Res. 6/2023 Art.34-37,Record samples drawn and laboratory results,agency,data,partly,recordSample recordResults | /agency/file,core only: agency-preview.test.ts commands.test.ts; wave 3,W1-017
+RL,F1-AGY-004,S22 §4,"Record the outcome with the agency's reference (release, re-test, re-export, destruction)",agency,data,partly,recordOutcome | /agency/file,walks: journeys; wave 3,W1-017
+RL,F1-AGY-006,S22 §4,Ask the importer questions and documents,agency,data,partly,askQuestion askDocuments | /agency/questions,walks: journeys walkthrough; wave 3,W1-017
+RL,F1-AGY-007,S22 §4,Set the backstop days before arrival,agency,data,partly,setBackstop | /agency/settings,core only: agencies-view.test.ts agency-preview.test.ts api.test.ts; wave 3,W1-017
+RL,F1-AGY-010,S22 §4,Look up and verify a document,agency,data,has,/agency/lookup,page opened only: crawl; wave 3,
+PS,F1-SIL-003,ADR 0021,Due diligence on parties; review each finding,sila,MVP,has,diligenced reviewFinding | /admin/monitoring,walks: journeys; wave 3,
+PS,F1-SIL-004,S22 §4,"Suspend, reinstate, fix, remove a company",sila,MVP,has,suspendOrg editOrg removeOrg | /admin/organisations,walks: journeys; wave 3,
+PS,F1-SIL-006,S22 §4,"Add, change and publish document rules; running files take them",sila,MVP,has,addRule toggleRule publishRules recheckFiles retariffFiles | /admin/rules,walks: journeys; wave 3,
+PS,F1-SIL-008,PROMPT §2,Load research records and approve the bans read from them,sila,MVP,has,loadResearch publishBan liftBan | /admin/rules,walks: journeys; wave 3,W1-002; W1-003; W1-004
+PS,F1-SIL-009,S22 §4,Read uncertain reads and the audit log (read-only),sila,MVP,has,/admin/reviews /admin/audit,page opened only: crawl; wave 3,
+PS,F1-SIL-010,owner 5 Dec,"Sila's own team, permissions and ownership",sila,MVP,has,setPerms handOwnership addMember removeMember | /admin/team,walks: journeys; wave 3,
+PS,F1-SIL-011,owner 29 Oct,Platform health and alerts,sila,MVP,has,opsAlert | /admin/health,core only: health-cover.test.ts refusals-who.test.ts; wave 3,SEC-A023
+PS,F1-SIL-012,S07 §6.5,"Overview: queues and adoption (files per day, documents sent by the parties abroad)",sila,MVP,has,/admin,page opened only: crawl; wave 3,
+PS,F1-SIL-013,P,Read what users suggested from the screens,sila,MVP,has,/admin/suggestions,core only: suggestions.test.ts; wave 3,
+PS,F1-SIL-014,PROMPT §2b,Help inside the product,sila,MVP,partly,/admin/help | note: helpOn set by nothing,unexercised; wave 3,W1-017
+PS,F1-SIL-015,S10 A2; ADR 0017,A sandbox for trying Sila (training tenant): clear every file,sila,MVP,has,clearFiles | /admin/reset,walks: journeys; wave 3,W1-014
+PS,F1-SIL-016,S22 §4,Delete a person's account at their request,sila,MVP,has,deleteAccountOf | /admin/organisations,core only: account-rules.test.ts sila-seats.test.ts; wave 3,
+PS,F1-PUB-006,P,Choose a workspace when one person works for several companies,public,MVP,has,/workspaces,page opened only: crawl; wave 3,
+FD,F1-CMP-001,C: CargoX envelopes,Send any typed document to any company on a file,importer,MVP,has,sendDoc askDocument addDocument | /trade/shipment,walks: journeys; wave 3,
+PS,F1-CMP-003,C: CargoX maker/checker,A preparer and a signatory at trading companies,importer,data,partly,note: brokers only; S08 stage 2,unexercised; wave 3,
+FD,F1-CMP-004,C: CargoX comments,Comment on a document for every party on the file,importer,MVP,has,sendMessage | /trade/shipment | note: a message about a file and one of its documents,walks: journeys; wave 3,
+PS,F1-CMP-005,C: CargoX archive 10 years,Archive and retention stated and kept,importer,MVP,partly,,unexercised; wave 3,PST-004; WRD-030
+FD,F1-CMP-011,C: Fasah tracking,Shipment tracking through port events,importer,flow,partly,/trade/shipment | note: status from Sila's own acts only,unexercised; wave 3,FUN-009
+PS,F1-CMP-016,C: Fasah,Directories of customs brokers and forwarders,importer,data,partly,/trade/new | note: brokers on Sila chosen by name; no public directory,unexercised; wave 3,
+PS,F1-CMP-017,"C: Fasah, Al Nadeeb",Reports and statistics for traders and for customs,importer,data,partly,/customs/brief | note: customs has the brief; traders have no reports,unexercised; wave 3,FUN-003
+PS,F1-WEB-001,W home,Records anchored to a public blockchain,public,data,partly,/ /platform/security | note: not anchored on the deployments,unexercised; wave 3,WRD-002
+PS,F1-WEB-002,W security,Uploads screened,public,MVP,partly,/platform/security | note: ClamAV off hosted,not in CI: uploads (not in CI); wave 3,SEC-A007
+PS,F1-WEB-005,W security,Recognised in law,public,MVP,partly,/platform/security,unexercised; wave 3,LKW-015
+FD,F1-WEB-006,"W logistics, ebl",eBLs across platforms over DCSA,line,flow,partly,/platform/ebl /solutions/logistics,not in CI: ebl (not in CI); wave 3,WRD-005
+RL,F1-WEB-007,W gov,"Data in the WCO structure, downloadable",customs,data,has,/broker/declaration /customs/pack,core only: wco-data.test.ts; wave 3,
+PS,F1-WEB-010,W importers,Requests and reminders when due,importer,MVP,has,remindDue | /request,walks: journeys; wave 3,
+RL,F1-AUT-003,S22 §4,"(Automatic) goods no longer an agency's: the agency told once, the file leaves its desk",agency,data,partly,correctDetails | /agency | note: agencies off,walks: journeys; wave 3,W1-017
+PS,F1-AUT-004,S22 §4,(Automatic) the day's reminders to whoever owes a document due or overdue,importer,MVP,has,remindDue,walks: journeys; wave 3,
+FD,F1-AUT-005,S22 §4,(Automatic) a supplier's standing carried to every file it is on,supplier,MVP,has,kybCarried,walks: journeys; wave 3,
+PS,F1-IMP-019,S22 §4,Give the company's own contact address,importer,MVP,has,setContact | /trade/settings /broker/team,walks: journeys; wave 3,
+PS,F1-SIL-024,PROMPT §2b; agencyPreview,Preview customs' and the agencies' desks as Sila,sila,MVP,has,/admin/desks,page opened only: crawl; wave 3,W1-013
+RL,F1-BRK-027,S08 §3,"The document library: every type, what it is, who issues it",broker,MVP,has,addDocument | /broker/library /trade/library /customs/library,walks: journeys; page opened only: crawl; wave 3,

@@ -1,0 +1,76 @@
+id,audit,severity,title,status,proof
+CR11-001,1,medium,"A credit's amount in Kuwaiti dinars, read from its SWIFT message, is a thousand times too large and marked sure",fixed: 994582c3 (2026-12-07),server/test/reader-rules.test.ts
+CR11-002,1,medium,A packing list's totals ignore the OCR's doubt and agree with their lines within 1%: a misread total is marked sure,fixed: 994582c3 (2026-12-07),none
+CR11-003,1,low,A certificate's net weight or quantity printed with a dot for thousands is read a thousand times too small,fixed: 994582c3 (2026-12-07),server/test/reader-rules.test.ts
+CR11-004,1,low,"""Vessel / voyage: COSCO TAURUS / 10E"" keeps the separator on the vessel's name, marked sure",fixed: 994582c3 (2026-12-07),server/test/reader-rules.test.ts
+CR11-005,1,low,"An invoice that names no currency is read as in Kyrgyz som from its weights in ""KGS""",fixed: 994582c3 (2026-12-07),server/test/reader-rules.test.ts
+CR11-006,1,low,"A transport document numbered with eleven digits is rewritten as an air waybill number, sure when the check digit holds by chance",fixed: 994582c3 (2026-12-07),server/test/reader-rules.test.ts; server/test/reader-table.test.ts
+CR11-007,1,low,A bank's draft or a charges document's amount in prose drops the fils,fixed: 994582c3 (2026-12-07),server/test/reader-rules.test.ts
+CR11-008,1,low,"E-mails dropped after two hours leave the health check green with no count of them (CR2's U-04, proved)","fixed: 809228ee (2026-12-08), as the second audit's UI-06",server/test/mail-not-sent-counted.test.ts
+CR11-012,1,low,"A bill issued in Sila goes to DCSA as a full container load whatever it says, and its number is cut to 20 characters",fixed: dcb8bc25 (2026-12-08),server/test/dcsa.test.ts
+CR11-016,1,low,"A command's date argument is anything `Date.parse` takes, and is stored as typed",fixed: 994582c3 (2026-12-07),server/test/reader-rules.test.ts
+CR2-001,1,medium,The outbox rewrites a sent invitation's e-mail outside the ledger: the ledger check then reports it as tampered,fixed: cc88af18 (2026-12-07),server/test/api.test.ts; server/test/mail-sweep-ledger.test.ts
+CR2-002,1,medium,The regulation watcher never reports a change to a text it reported once before,"fixed: 4d66e271 (2026-12-08), as the second audit's DT-04",server/test/watch-repeat-change.test.ts
+CR2-003,1,medium,Cancelling a file whose invoice another of the importer's open files repeats fails with a server error,fixed: 7593809b (2026-12-06),server/test/duplicate-race.test.ts
+CR2-004,1,low,"Sila's OCR draws a PDF it has no page sizes for at full size, whatever the page's size",fixed: dcb8bc25 (2026-12-08),server/test/reader-country-page.test.ts
+CR3-003,1,medium,A refused or failed act is shown as done,fixed: ddac2a0c (2026-12-07),server/test/command-outcome.test.ts
+CR3-004,1,medium,"Customs' look-up says ""no file carries this number"" when the look-up failed",fixed: ddac2a0c (2026-12-07),none
+CR3-005,1,medium,A failed first read of the session leaves every signed-in page loading for ever,fixed: ddac2a0c (2026-12-07),none
+CR3-006,1,low,"`/admin/reset` by address offers ""Clear every file"" to any Sila seat, outside a sandbox too",fixed: 96e09565 (2026-12-07),none
+CR3-007,1,low,Sila's admin pages show acts to seats that lack the permission for them,fixed: 96e09565 (2026-12-07),none
+CR3-008,1,low,"The admin's read-only view of a customs or agency desk draws every act, and a signed act opens the drawer onto a raw code",fixed: 96e09565 (2026-12-07),none
+CR3-010,1,medium,Three number fields drop Arabic digits and thousands separators (DAT-12 again),fixed: 994582c3 (2026-12-07),server/test/arabic-digits.test.ts
+CR3-011,1,medium,File lists open a file only by mouse,fixed: 96e09565 (2026-12-07),none
+CR3-020,1,medium,"A history check that could not run reads as a failed integrity check, its reason in English",fixed: ddac2a0c (2026-12-07),none
+SCR-001,1,medium,"Six clickable words are drawn in a colour that doesn't exist, so they read as plain text",fixed: ec32558d (2026-12-07),none
+SCR-002,1,medium,"The filing package prints ""?"" wherever a label breaks onto a second line",fixed: 7593809b (2026-12-06),server/test/pdf-text.test.ts
+SCR-003,1,medium,"Sila's PDFs carry no embedded font and cannot print Arabic: Arabic text becomes ""?""",fixed: c9b90924 (2026-12-07),server/test/pdf-text.test.ts
+SCR-004,1,medium,"On a phone in Arabic, the file's Customs tab scrolls sideways by 160 px",fixed: 205dbda7 (2026-12-07),none
+SCR-005,1,medium,"""Declared"" counts declarations that were approved and not yet filed; the Arabic says ""under clearance""",fixed: 205dbda7 (2026-12-07),none
+SCR-006,1,low,"The order's route names the country twice, with a Latin comma in Arabic",fixed: 205dbda7 (2026-12-07),server/test/manual12-words.test.ts
+SCR-007,1,medium,"Customs sees a flagged invoice and packing list under ""Later, not due yet"", and ""still to come""",fixed: 205dbda7 (2026-12-07),none
+SCR-009,1,low,Two primary acts on one screen,fixed: ec32558d (2026-12-07),none
+SCR-010,1,medium,The keyboard focus ring is too faint to see against the page,fixed: 96e09565 (2026-12-07),server/test/theme-contrast.test.ts
+SCR-012,1,low,The account page in Arabic lists the time zones in English,fixed: 205dbda7 (2026-12-07),none
+SCR-013,1,high,"One press on a grey ""End"" ends the broker's appointment, with two files open, without asking",fixed: 04867180 (2026-12-07),server/test/end-appointment.test.ts
+SCR-015,1,medium,The importer's lead button on SF-26-0418 does nothing when pressed,fixed: 04867180 (2026-12-07),server/test/lead-release-wait.test.ts
+SCR-016,1,medium,Arabic-Indic digits and look-alike hyphens find nothing in the goods search and customs' look-up,fixed: 994582c3 (2026-12-07),server/test/admin-routes.test.ts; server/test/arabic-digits.test.ts
+SCR-017,1,medium,"A password-protected PDF is taken as a document, with a blank preview and no warning",fixed: cc88af18 (2026-12-07),server/test/scan.test.ts
+SEC-A002,1,high,"A Sila staff API key reaches every admin route: account deletion, company removal, mail, previews (High)",fixed: b0652a37 (2026-12-07),server/test/api-keys.test.ts
+SEC-A003,1,high,"In a sandbox, Sila's staff read every person's password reset link and can take the account (High on Test)",fixed: b0652a37 (2026-12-07),server/test/admin-mail.test.ts
+SEC-A004,1,medium,"`TRUST_PROXY` defaults to ""true"": any client names its own address and walks past every per-address limit (Medium)",fixed: b0652a37 (2026-12-07),server/test/http-pages.test.ts
+SEC-A008,1,medium,"Mail transport `log`: nothing is delivered, and each recipient and subject goes to the host's log (Medium)",fixed: bba083d4 (2026-12-07),server/test/launch-settings.test.ts
+SEC-A010,1,medium,A Sila session outlives Keycloak: a disabled officer keeps working while Keycloak can't be reached (Medium),fixed: 8eb13a6a (2026-12-07),server/test/accounts-hardening.test.ts; server/test/keycloak-timeout.test.ts
+SEC-A012,1,low,"Request links never expire on their own, and their tokens are kept sealed, not hashed (Low)",fixed: 15a547b9 (2026-12-07),server/test/links-close.test.ts
+SEC-A013,1,medium,"Personal data is kept forever: commands' arguments, signatures' IP address and browser (Medium)",fixed: a4034367 (2026-12-07),server/test/retention.test.ts
+SEC-A014,1,low,"Outbound fetches follow a redirect to any host, an internal address included (Low)",fixed: 8eb13a6a (2026-12-07),server/test/lib-get.test.ts; server/test/redirect-mapped.test.ts
+SEC-A015,1,low,The release run's OWASP ZAP scan can never fail it (Low),fixed: bba083d4 (2026-12-07),none
+SEC-A016,1,low,"Account routes compare the CSRF header with `!==`, and sign-out takes none (Low)",fixed: 8eb13a6a (2026-12-07),server/test/accounts-hardening.test.ts
+SEC-A017,1,low,"`/api/verify` tells anyone who sent a document and when, and with the file's fingerprint the signer's name (Low)",fixed: 8eb13a6a (2026-12-07),none
+SEC-A018,1,low,"The test routes answer anyone where they are on: reset the whole platform, read anyone's e-mail (Low)",fixed: 8eb13a6a (2026-12-07),server/test/http-pages.test.ts
+SEC-A019,1,low,"A command named after an Object property answers 500 (Low, bug)",fixed: 8eb13a6a (2026-12-07),server/test/api-keys.test.ts
+SEC-A022,1,low,Uploads accept polyglot files and PDFs with link actions (Low),fixed: bba083d4 (2026-12-07),server/test/scan.test.ts
+SEC-A023,1,low,"No alert on attacks: failed sign-ins, refused keys or request spikes reach nobody (Low)",fixed: 11d416bb (2026-12-07),server/test/refusals.test.ts
+SEC-A024,1,low,"The session cookie has no `__Host-` prefix, and people can't see or end their other sessions (Low)",fixed: a114b40a (2026-12-07),server/test/accounts-hardening.test.ts
+SEC-A025,1,low,"A deeply nested command body answers 500 (Low, bug)",fixed: 8eb13a6a (2026-12-07),server/test/api-keys.test.ts
+SEC-A026,1,low,No software bill of materials is kept (Low),fixed: bba083d4 (2026-12-07),none
+WRD-007,1,medium,Seed SF-26-0361: cotton woven fabrics sold by a lighting maker,fixed: 90e835aa (2026-12-06),server/test/seed-true.test.ts
+WRD-008,1,medium,"Seed SF-26-0377: the broker says ""Filed yesterday"" on a file that waits for filing",fixed: 90e835aa (2026-12-06),server/test/seed-true.test.ts
+WRD-009,1,medium,Seed: PAI's release recorded on a declaration that was never filed,fixed: 90e835aa (2026-12-06),server/test/seed-true.test.ts
+SC-01,2,critical,"A change of APP_SECRET, done as Sila's runbook says, stops every command for every party",fixed: 5e3d48a4 (2026-12-07),server/test/year-keys.test.ts
+UI-01,2,high,"The importer can't end its broker's appointment: ""End"" opens a signing panel the server refuses",fixed: 163b2b03 (2026-12-07),server/test/signed-acts.test.ts; web/tests/e2e-live/everyone-exceptions.cjs
+SC-03,2,high,"A busy brokerage's whole state holds the server's one thread for 12 to 15 seconds, and every party waits (reopens SEC-A021)",fixed: 6da87640 (2026-12-08),server/test/desk-state-speed.test.ts; server/test/view-paced.test.ts
+SC-02,2,high,"The retention sweep fails on the first signature made before the year keys, and then no file ever ends",fixed: 6cda86c6 (2026-12-07),server/test/retention.test.ts
+UI-02,2,medium,"A date typed with its year cut short is saved as a day years back, and the notices hide the year",fixed: 809228ee (2026-12-08),none
+UI-03,2,medium,The e-mail that corrects an earlier one about the same file is held for good,fixed: 86777477 (2026-12-08),server/test/mail-burst.test.ts
+UI-04,2,medium,"Banks, shipping agents and lines are offered ""Ask Sila's team"", and every question is refused",fixed: 809228ee (2026-12-08),none
+UI-06,2,medium,"E-mails that never went (timed out, held) are counted nowhere and told to no one (OD-20, CR11-008)",fixed: 809228ee (2026-12-08),server/test/invite-again.test.ts; server/test/mail-not-sent-counted.test.ts
+UI-07,2,low,"Everyone who joins from an invitation gets every later e-mail English-first, for good",fixed: 86777477 (2026-12-08),none
+UI-08,2,low,"""Your client registered"" takes the broker to its desk, not to the client",fixed: 86777477 (2026-12-08),none
+SC-04,2,medium,The e-mails swept after twelve months leave the ledger check reporting tampering,fixed: 955e49b8 (2026-12-08),server/test/mail-sweep-ledger.test.ts
+SC-05,2,medium,"A file's signatures and audit lines are kept for ever, though the privacy policy says they end with the file",fixed: 955e49b8 (2026-12-08),server/test/file-end-records.test.ts
+SC-06,2,medium,Taking an account back leaves the API keys made on it working for up to a year,fixed: dfbf8439 (2026-12-08),server/test/keys-revoked.test.ts
+SC-07,2,medium,A Keycloak that doesn't answer holds every signed-in request,fixed: dfbf8439 (2026-12-08),server/test/keycloak-timeout.test.ts
+SC-08,2,medium,"One filing package of large scans takes some 300 MB of the server's memory, on 512 MB hosts",fixed: 8ee9657f (2026-12-08),server/test/package-parts.test.ts; server/test/pdf-parts.test.ts; server/test/pdf-worker.test.ts
+SC-09,2,medium,"A year's key made in a command that rolls back is kept and used, but never stored",fixed: 5e3d48a4 (2026-12-07),server/test/year-keys.test.ts
+SC-10,2,low,A redirect to an internal address written as IPv4-mapped IPv6 is still followed (reopens SEC-A014 in part),fixed: dfbf8439 (2026-12-08),server/test/redirect-mapped.test.ts

@@ -1,5 +1,8 @@
 # What is left, in order (8 December 2026)
 
+**Work from `docs/audit/3/BACKLOG.md` now** (the third audit, 9 December 2026): it merges every step below, the open and
+waiting findings of both earlier audits and the third audit's own, in one ordered list. This page is kept as the record.
+
 Test runs batch JJ (00b210df): the first audit's releases R0 to R6 and R8's first part, and the second audit's fixes but
 DT-05. This page is what remains, checked against every finding in `REGISTER.csv`, every owner decision
 (`OWNER-DECISIONS.md`, `OWNER-ANSWERS.md`), the second audit (`2/PLAN.md`) and the build plan (`research/23`).
