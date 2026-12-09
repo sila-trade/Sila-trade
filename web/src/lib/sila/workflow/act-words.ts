@@ -16,7 +16,7 @@ import type { Bi } from "../../i18n";
 import { eblToAmend } from "./trace";
 import { bankToLink, actsNow, creditHeld, leadAct, orgIn, producers, stepsNow, strayHold, TIMES, type ActNow, type Acts } from "./acts";
 import { hadEarlier, releasePlan, seesDoc, usersOf } from "../view";
-import { previousVersion, amendmentAsked, rowAskedAt, docIn, fromQuestion, questionOpen, questionThread, keptByImporter, requestSent, rowDoc, rowDocId, rowQuestion, rowReason, refusingBank, sentBack, sentBackBy } from "../rows";
+import { previousVersion, amendmentAsked, rowAskedAt, docIn, fromQuestion, questionOpen, questionThread, keptByImporter, requestSent, rowDoc, rowDocId, rowQuestion, rowReason, refusingBank, sentBack, sentBackBy, stillToCome } from "../rows";
 import { customsQuestions, declarationOf, declStage } from "../declared";
 import { dutyOnFiling } from "../filing";
 import { arFem, arFor, listIn, lowerFirst, upperFirst } from "../../i18n";
@@ -592,7 +592,7 @@ function fileCondition(st: St, s: Shipment, org: string): LeadWords | undefined 
   if (down && !isCancelled(s) && !(down.as === "line" && s.billKind === "ebl")) {
     const namer = down.as === "line" || (down.as === "forwarder" && sellerCarries(s.incoterm)) ? s.exporter : s.importer;
     const empty = down.as === "forwarder" ? !s.forwarder : down.as === "line" ? !s.line : !s.agent;
-    const left = s.checklist.find((i) => isOpen(i) && !docIn(i) && (down.as === "agent" ? i.type === "DO" : TRANSPORT_ITEMS.includes(i.type)));
+    const left = s.checklist.find((i) => stillToCome(i) && (down.as === "agent" ? i.type === "DO" : TRANSPORT_ITEMS.includes(i.type)));
     if (empty && left && (org === namer || (down.as === "agent" && org === s.broker))) {
       const why = down.reason ? msg("lead.planOf.76", { part2: { text: { en: down.reason, ar: down.reason } } }) : undefined, also = (m: Msg) => ({ ...(why ? { body: why } : {}), also: [m] });
       if (down.as === "agent") { const of = agentOf(st, s);

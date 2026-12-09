@@ -32,7 +32,7 @@ import { creditDetails } from "./credit";
 import { bankSpace } from "./view";
 import { usersOf } from "./view";
 import { leftToSay } from "./workflow/text-props";
-import { amendmentAsked, creditCalls, customsAsked, docIn, fromQuestion, keptByImporter, replacedIn, rowAskedBy, rowDoc, rowDocId, sentBack } from "./rows";
+import { amendmentAsked, creditCalls, customsAsked, docIn, fromQuestion, keptByImporter, replacedIn, rowAskedBy, rowDoc, rowDocId, sentBack, stillToCome } from "./rows";
 import { openedShipped, orderChange } from "./stage";
 import { bankHoldOf, bankSettledAt, cancelOutcome, creditCancelOf, financingOf } from "./money";
 import { wentAheadBlock } from "./went-ahead";
@@ -204,7 +204,7 @@ function goodsBlock(st: State, s: Shipment, org: string, a: Actor): PageBlock {
 
 /** Whether the page says who sends the party's documents for it: not once nothing of its own is left to send but what
  * the company it handed them to sends (the step leading the page says so then). */
-export const handedBackShown = (s: Shipment, org: string) => s.checklist.some((i) => i.owner === org && isOpen(i) && !docIn(i) && !(handable(s, i) && handOf(s, i)));
+export const handedBackShown = (s: Shipment, org: string) => s.checklist.some((i) => i.owner === org && stillToCome(i) && !(handable(s, i) && handOf(s, i)));
 /** The party's documents handed to another company to send for it (hand-over.tsx HandOver): who sends them, or the
  * offer to hand them over. */
 export function handOverCard(st: State, s: Shipment, org: string, a: Actor, back = handedBackShown(s, org)): { handed: boolean; line: Bi } | undefined {

@@ -58,6 +58,13 @@ function ownPolicy(file: string) {
   return pagePolicies.get(file);
 }
 
+/**
+ * What the log never writes: a person's e-mail address, under any of the names a line may carry it by, at the top or one
+ * level down. Audit SEC-A008, PS-07: the log transport wrote each recipient and subject to the host's log, and the fix
+ * changed a health line, not the log; the rule now holds for every line, whatever its author passes.
+ */
+export const LOG_REDACT = { paths: ["to", "cc", "bcc", "email", "emails", "recipient", "*.to", "*.cc", "*.bcc", "*.email", "*.emails", "*.recipient"], censor: "-" };
+
 /** A request as the log keeps it: the query's values never written (links, invitations and resets carry tokens there). */
 export const logReq = (r: { method: string; url: string; ip?: string }) =>
   ({ method: r.method, url: String(r.url).replace(/([?&][^=&#]*=)[^&#]*/g, "$1-"), remoteAddress: r.ip });
@@ -82,7 +89,7 @@ export async function buildApp(config: Config, pool: Pool, bus = new Bus(), dcsa
   const app = Fastify({
     // a request is logged by its method, its path and the names of its query values, never the values: links,
     // invitations and resets carry their one-time tokens there
-    logger: config.LOG_LEVEL === "silent" ? false : { level: config.LOG_LEVEL, serializers: { req: logReq } },
+    logger: config.LOG_LEVEL === "silent" ? false : { level: config.LOG_LEVEL, serializers: { req: logReq }, redact: LOG_REDACT },
     bodyLimit: 1024 * 1024,
     trustProxy: proxies(config.TRUST_PROXY),
     // a request has five minutes to arrive (a 25 MB upload over a slow line), so a trickled body can't hold a socket

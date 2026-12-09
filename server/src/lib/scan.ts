@@ -22,8 +22,56 @@ const ACTIVE = new Map<string, string>([
  */
 const hex = (c: string) => c.charCodeAt(0).toString(16).replace(/[a-f]/g, (h) => `[${h}${h.toUpperCase()}]`);
 const ALNUM_ESCAPED = "#(?:3[0-9]|4[1-9A-Fa-f]|5[0-9Aa]|6[1-9A-Fa-f]|7[0-9Aa])";
-const ACTIVE_NAMES = [...ACTIVE].map(([name, kind]) =>
-  ({ kind, re: new RegExp(`/${[...name].map((c) => `(?:${c}|#${hex(c)})`).join("")}(?![A-Za-z0-9]|${ALNUM_ESCAPED})`) }));
+const nameSrc = (name: string) => `/${[...name].map((c) => `(?:${c}|#${hex(c)})`).join("")}(?![A-Za-z0-9]|${ALNUM_ESCAPED})`;
+const ACTIVE_NAMES = [...ACTIVE].map(([name, kind]) => ({ kind, re: new RegExp(nameSrc(name)) }));
+
+// An action a PDF runs by itself, unasked: on opening the document (/OpenAction), or on a trigger of the document, a
+// page or a field (/AA, additional actions: a page opened or closed, the file printed, a cursor passing over). The rule is
+// turned round for these: on opening, only showing a page of the document itself may run (a destination, or a /GoTo
+// action with nothing after it); additional actions are refused whatever they do (no trade document needs a trigger);
+// every other kind is refused, named above or not. Audit SEC-A022, PS-05: the list of kinds
+// above is what a PDF may not do at all, and an action of a kind it didn't name (/URI, opening an outside address by
+// itself) was kept. A link the reader clicks (a link annotation's /A) is the reader's own act, and stays.
+const SELF_RUNNING = "an action that runs by itself";
+const AA = new RegExp(nameSrc("AA"));
+const OPEN_ACTION = new RegExp(`${nameSrc("OpenAction")}\\s*(\\[|<<|(\\d+)\\s+(\\d+)\\s+R)`, "g");
+const GOTO_ONLY = new RegExp(`${nameSrc("S")}\\s*${nameSrc("GoTo")}`);
+const NEXT = new RegExp(nameSrc("Next"));
+/** A dictionary written inline from `at` (its opening "<<"), to its matching ">>". */
+const dictAt = (text: string, at: number) => {
+  let depth = 0;
+  for (let i = at; i < text.length - 1; i++) {
+    if (text[i] === "<" && text[i + 1] === "<") { depth++; i++; } else if (text[i] === ">" && text[i + 1] === ">") { depth--; i++; if (!depth) return text.slice(at, i + 1); }
+  }
+  return text.slice(at);
+};
+/** An action run on opening that only shows a page of the document: a destination, or /GoTo with no action after it. */
+const onlyShowsAPage = (body: string) => /^\s*\[/.test(body) || (/^\s*<</.test(body) && GOTO_ONLY.test(body) && !NEXT.test(body));
+/** The text of the object a reference names: written out in the file, or (kept in an object stream) as the parser reads it. */
+async function objectText(bytes: Buffer, parts: string[], n: string, g: string): Promise<string | undefined> {
+  // (the last one written: a file updated in place writes the object again after the first, and readers take the last)
+  for (const p of parts) {
+    const all = [...p.matchAll(new RegExp(`(?:^|[^0-9])${n}\\s+${g}\\s+obj\\b([\\s\\S]*?)\\bendobj`, "g"))];
+    if (all.length) return all[all.length - 1][1];
+  }
+  try {
+    const { PDFDocument, PDFRef } = await import("pdf-lib");
+    const d = await PDFDocument.load(bytes, { ignoreEncryption: true, updateMetadata: false, throwOnInvalidObject: false });
+    return d.context.lookup(PDFRef.of(Number(n), Number(g)))?.toString();
+  } catch { return undefined; }
+}
+/** Whether the PDF runs an action by itself that does more than show one of its pages. */
+async function runsByItself(bytes: Buffer, parts: string[]): Promise<boolean> {
+  if (parts.some((p) => AA.test(p))) return true;
+  for (const p of parts) {
+    for (const m of p.matchAll(OPEN_ACTION)) {
+      // (an action that can't be read is refused: what it does can't be checked)
+      const body = m[1] === "[" ? "[" : m[1] === "<<" ? dictAt(p, m.index! + m[0].length - 2) : await objectText(bytes, parts, m[2], m[3]);
+      if (body === undefined || !onlyShowsAPage(body)) return true;
+    }
+  }
+  return false;
+}
 
 /** what a PDF's object streams may come to, decompressed, before the file is refused rather than read */
 const MAX_INFLATED = 16 * 1024 * 1024;
@@ -71,7 +119,9 @@ export async function activePdf(bytes: Buffer): Promise<string[]> {
   // the parser might miss or not reach
   const r = readable(bytes);
   if (r.unreadable) return [r.unreadable];
-  return [...new Set(ACTIVE_NAMES.filter((n) => r.parts.some((p) => n.re.test(p))).map((n) => n.kind))];
+  const kinds = ACTIVE_NAMES.filter((n) => r.parts.some((p) => n.re.test(p))).map((n) => n.kind);
+  if (await runsByItself(bytes, r.parts)) kinds.push(SELF_RUNNING);
+  return [...new Set(kinds)];
 }
 
 export type Clamd = { host: string; port: number; timeoutMs: number };

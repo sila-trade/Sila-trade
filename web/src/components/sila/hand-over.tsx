@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useT } from "../i18n-provider";
 import { btn, cx, field, Select } from "../ui";
 import { useSay } from "./bits";
-import { handable, handedBy, isOpen } from "@/lib/sila/engine";
+import { handable, handedBy } from "@/lib/sila/engine";
 import { handTargets, takesBack } from "@/lib/sila/policy";
 import { handOverCard } from "@/lib/sila/file-page";
 import type { PageBlock } from "@/lib/sila/page";
@@ -12,7 +12,7 @@ import type { Me } from "@/lib/sila/me";
 import type { Shipment } from "@/lib/sila/types";
 import { HAND_OVER_UI } from "@/lib/sila/party-words";
 import { UI } from "@/lib/sila/ui-words";
-import { docIn } from "@/lib/sila/rows";
+import { stillToCome } from "@/lib/sila/rows";
 
 /**
  * A party hands its documents on this file to another company, which sends them for it: one on the file, or a forwarder
@@ -39,7 +39,7 @@ export function HandOver({ s, me, back, className, block }: { s: Shipment; me: M
   if (handedBy(s, me.org.id)) return null;
   if (!card) return null;
   const targets = handTargets(me.st, s, me.actor).filter((o) => !!me.st.orgs[o]);
-  const own = s.checklist.filter((i) => i.owner === me.org.id && handable(s, i) && isOpen(i) && !docIn(i));
+  const own = s.checklist.filter((i) => i.owner === me.org.id && handable(s, i) && stillToCome(i));
   const pick = to || (targets.length ? "" : "__new");
   const ok = (pick === "__new" ? !!f.name.trim() && /\S+@\S+\.\S+/.test(f.email) : !!pick) && (only === null || only.length > 0);
   const send = async () => {

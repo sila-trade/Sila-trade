@@ -19,6 +19,11 @@ export const rowChecked = (it: Row) => it?.state === "checked";
 
 /** A document is filed in the row (its latest version), sent back or not. */
 export const docIn = (it: Pick<ChecklistItem, "doc"> | undefined) => !!it?.doc;
+/** Still to come: the row is open and no document is filed in it. One rule for every list, count and sentence of what is
+ * still to come, and every act on what is not in yet: a document in and sent back for correction is in, to be corrected,
+ * never "still to come" (audit SCR-007, PS-01: customs' review card named documents it had as still to come). */
+export const stillToCome = (it: Pick<ChecklistItem, "state" | "doc"> | undefined) =>
+  !!it && (it.state === "to_submit" || it.state === "needs_correction") && !it.doc;
 /** The id of the document filed in the row. */
 export const rowDocId = (it: Pick<ChecklistItem, "doc"> | undefined) => it?.doc;
 /**

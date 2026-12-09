@@ -145,7 +145,6 @@ export const isLocode = (x?: string) => !!x && /^[A-Z]{2}[A-Z2-9]{3}$/.test(x);
 // the server, which always can, decides).
 let lookup: (code: string) => Place | null | undefined = (code) => { const list = placesOf(code.slice(0, 2)); return list ? list.find((p) => p.code === code) ?? null : undefined; };
 export const setPlaceLookup = (f: (code: string) => Place | null | undefined) => { lookup = f; };
-export const placeOf = (code?: string) => (isLocode(code) ? lookup(code!) ?? undefined : undefined);
 /** A code checked against UN/LOCODE: its place, null when the list lacks it, undefined when this side can't tell. */
 export const placeCheck = (code: string): Place | null | undefined => (isLocode(code) ? lookup(code) : null);
 /**

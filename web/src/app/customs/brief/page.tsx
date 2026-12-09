@@ -75,6 +75,7 @@ export default function Brief() {
               { key: "c", label: say(BRIEF_UI.collecting), value: g.stages.collecting, tone: "info" },
               { key: "p", label: say(BRIEF_UI.problems), value: g.stages.problems, tone: "bad" },
               { key: "r", label: say(BRIEF_UI.ready), value: g.stages.ready, tone: "ok" },
+              { key: "a", label: say(BRIEF_UI.approved), value: g.stages.approved, tone: "mark" },
               { key: "d", label: say(BRIEF_UI.declared), value: g.stages.declared, tone: "mark" },
             ]} /></div>
           </Card>

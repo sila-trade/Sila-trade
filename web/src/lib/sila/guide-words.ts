@@ -10,7 +10,7 @@ import { laterWords, notYet } from "./item-words";
 import { govName } from "./law";
 import { UNNAMED_AGENT, type Step } from "./process";
 import type { ChecklistItem, Shipment, State } from "./types";
-import { docIn, fromQuestion, rowQuestion, toAskOf } from "./rows";
+import { fromQuestion, rowQuestion, toAskOf, stillToCome } from "./rows";
 import { brokerAwaited } from "./stage";
 import { actsOf, adviceOf, bankReleaseOf, collectingAnswer, maturityAnswer, presentedOn, replacementOf } from "./money";
 
@@ -56,7 +56,7 @@ export function guideItemLine(st: State, s: Shipment, it: ChecklistItem, org: st
   // (the broker appointment the importer's standing one covers: the file takes its copy once the broker accepts the
   // shipment, actions.ts attachAppointment; manual runs M5 and M6 F48, 12 November: the row read "From you" as if owed)
   const broker = brokerAwaited(s) ?? s.broker;
-  const standing = it.type === "MANDATE" && isOpen(it) && !docIn(it) && org === s.importer && broker
+  const standing = it.type === "MANDATE" && stillToCome(it) && org === s.importer && broker
     ? (st.mandates ?? []).find((m) => m.importer === s.importer && m.broker === broker && m.state === "active") : undefined;
   // (that the broker hasn't accepted yet is the page's lead, said once: run 1 of the manual runs, 15 November, read it
   // three times on one overview)

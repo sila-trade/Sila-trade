@@ -13,7 +13,7 @@ import { filesUnder } from "./regulation/impact";
 import { type CircularReading, proposes, readCircular } from "./regulation/circular";
 import { decisionsOf, type ResearchRecord } from "./regulation/research";
 import { codesLeft, codesMeet, regionsLeft, regionsMeet } from "./regulation/scope";
-import { placeCheck, placeOf, placeOn } from "./places";
+import { placeCheck, placeOn } from "./places";
 import { entryProblem } from "./entry-rules";
 import { clock, deskActs, deskOpen, digest, eblOn, fabricating, fileRef, helpOn, newToken, nowIso, partialState } from "./env";
 import { agencyOf, permitsFirst } from "./process";
@@ -45,7 +45,7 @@ import { fileLine, fileTitle, readyTitle } from "./titles";
 import { countOf, counted, fragment, isMessage, type Msg, type MsgCtx, msg, type Ref, type RefOf, renderBi, type Words, wordsOf, edged } from "./msg";
 import { banHolding, flagsFor } from "./open";
 import { flagTitle } from "./flag-words";
-import { amendmentAsked, brokerAskOpen, brokerRequest, sentBack } from "./rows";
+import { amendmentAsked, brokerAskOpen, brokerRequest, sentBack, stillToCome } from "./rows";
 import { wentAheadAudience, wentAheadSaid } from "./went-ahead";
 import { type Acts, actsNow, fromRow } from "./workflow/acts";
 import { deskWork } from "./conformity";
@@ -255,7 +255,7 @@ function creditDocs(st: State, s: Shipment) {
     const x: ChecklistItem = { key: `credit-${t}`, type: t, label: { ...docOn(s, t) }, owner: s.exporter, due: "before_shipping", dueAt: by, state: "to_submit", addedBy: "credit" };
     s.checklist.push(x); added.push(x);
   }
-  const dropped = s.checklist.filter((i) => i.addedBy === "credit" && isOpen(i) && !i.doc && !asks.includes(i.type));
+  const dropped = s.checklist.filter((i) => i.addedBy === "credit" && stillToCome(i) && !asks.includes(i.type));
   s.checklist = s.checklist.filter((i) => !dropped.includes(i));
   for (const r of st.requests) if (r.shipment === s.id) r.keys = r.keys.filter((k) => !dropped.some((i) => i.key === k));
   const sila = b("Sila", "صلة");
@@ -266,7 +266,7 @@ function creditDocs(st: State, s: Shipment) {
   if (added.length) addEvent(s, now(), renderBi(by ? msg("history.creditDocs.calledBy", { credit: { docType: "LC", short: true }, ref: { code: ref }, names: called, exporter: { org: s.exporter }, day: { date: by } }) : msg("history.creditDocs.called", { credit: { docType: "LC", short: true }, ref: { code: ref }, names: called, exporter: { org: s.exporter } }), { st, s }), sila, "banks");
   const first = !creditAskedOf(st, s);
   // the proforma was what the credit was applied for with: once the credit counts it is no longer asked for
-  const pf = s.checklist.filter((i) => i.type === "PROFORMA" && i.rule === "P-PROFORMA" && isOpen(i) && !i.doc);
+  const pf = s.checklist.filter((i) => i.type === "PROFORMA" && i.rule === "P-PROFORMA" && stillToCome(i));
   if (pf.length) {
     s.checklist = s.checklist.filter((i) => !pf.includes(i));
     for (const r of st.requests) if (r.shipment === s.id) r.keys = r.keys.filter((k) => !pf.some((i) => i.key === k));
@@ -432,7 +432,7 @@ export function addInvoice(st: State, a: Actor, shipId: string, from?: string | 
     const certs = goodsSender(st, s, s.checklist);
     // (paid in advance, only what it sends before its money: the rest once the money reached it, confirmPayment; the
     // importer's transfer to it is the importer's own row)
-    const mine = [...added, ...s.checklist.filter((i) => i.owner === sup && !added.includes(i) && isOpen(i) && !i.doc)].filter((i) => i.owner === sup && !heldForAdvance(s, i));
+    const mine = [...added, ...s.checklist.filter((i) => i.owner === sup && !added.includes(i) && stillToCome(i))].filter((i) => i.owner === sup && !heldForAdvance(s, i));
     // (asked of it now: nothing of it was due before, though the first supplier's may be late)
     for (const i of mine) if (before.get(i.key) !== sup) owedFrom(i, now());
     // the other supplier is asked at once: its own deal with the importer is outside the file's terms
@@ -1133,7 +1133,9 @@ export function createShipment(st: State, a: Actor, d: NewShipment): string {
   needSaid(!barred, "prohibited", barred ? fullBanWords(barred) : msg("engine.originCheck.1", { what: { text: b("", "") }, cite: { text: b("", "") } }));
   const goods = kw ? goodsName(kw) : d.goods ?? { en: "", ar: "" };
   // where the goods leave from is a place of UN/LOCODE's, in the country they leave
-  const at = d.locode ? placeOf(d.locode) : undefined;
+  // (by the file's carriage: a code carriers print for a seaport is the port by sea and road, UN/LOCODE's airport by
+  // air, as its documents read it: audit RL-04)
+  const at = d.locode ? placeOn(d.locode, d.mode === "air") ?? undefined : undefined;
   need(!d.locode || !!at, "place_from_list", "Pick where the goods leave from in UN/LOCODE's list of places", "اختاروا مكان مغادرة البضاعة من قائمة الأماكن الدولية (UN/LOCODE)");
   need(!d.locode || d.locode.slice(0, 2) === (d.from ?? d.country), "place_country", "That place isn't in the country the goods leave from", "هذا المكان ليس في البلد الذي تغادر منه البضاعة");
   // the delivery terms are one of Incoterms 2020's rules; their named place, when given from the list, is one of its places
@@ -1449,7 +1451,7 @@ const agentItem = (st: Pick<State, "rules">, i: ChecklistItem) => st.rules.find(
 function moveAgent(st: State, s: Shipment, next: string, from: string, by = from) {
   if (next === s.agent) return;
   const old = s.agent;
-  for (const i of s.checklist) if (isOpen(i) && !i.doc && agentItem(st, i)) i.owner = next;
+  for (const i of s.checklist) if (stillToCome(i) && agentItem(st, i)) i.owner = next;
   if (old) for (const r of st.requests) if (r.shipment === s.id && r.to === old && r.state === "open") {
     r.keys = r.keys.filter((k) => s.checklist.find((i) => i.key === k)?.owner === old);
     if (!r.keys.length) r.state = "done";
@@ -2189,7 +2191,7 @@ export function askLine(st: State, a: Actor, shipId: string, line: string | NewP
   // the line delivers the goods through its agent at the port: it is asked for the delivery order too, on the same
   // request, until the bill names that agent (and the importer or its broker can ask another: askForOrder)
   const order = s.mode === "sea" && !s.agent;
-  if (order) { s.agent = id; for (const i of s.checklist) if (isOpen(i) && !i.doc && agentItem(st, i)) i.owner = id; }
+  if (order) { s.agent = id; for (const i of s.checklist) if (stillToCome(i) && agentItem(st, i)) i.owner = id; }
   closeRequest(st, s, a.org);
   requestOf(st, s, id, a.org, s.checklist.filter((i) => i.owner === id && isOpen(i)).map((i) => i.key));
   // an eBL the line issues in Sila; a paper bill or a sea waybill it sends as it issued it (its e-mail asks it to send
@@ -2216,14 +2218,14 @@ export function handOver(st: State, a: Actor, shipId: string, to: string | NewPa
   const id = typeof to === "string" ? (handTargets(st, s, a).includes(to) ? to : undefined)
     : to.name.trim() && to.email.trim() ? inviteOrg(st, a, to.name.trim(), to.country, to.email.trim(), "forwarder") : undefined;
   need(id && id !== a.org && !onImporterSide(s, id), "no_company", "Name the company: one on the file, or a forwarder or agent by its company and e-mail", "سمّوا الشركة: واحدة في الملف، أو وكيل شحن أو وكيلاً باسم شركته وبريده");
-  const own = s.checklist.filter((i) => i.owner === a.org && handable(s, i) && isOpen(i) && !i.doc);
+  const own = s.checklist.filter((i) => i.owner === a.org && handable(s, i) && stillToCome(i));
   const chosen = keys ? [...new Set(keys)] : undefined;
   need(!chosen || (chosen.length > 0 && chosen.every((k) => own.some((i) => i.key === k))), "not_handable", "Choose documents of yours still to send", "اختاروا من مستنداتكم ما لم يُرسل بعد");
   (s.handedTo ??= []).push({ from: a.org, to: id!, ...(chosen ? { keys: chosen } : {}), at: now(), by: a.person });
   // what the party was asked for so far goes on the company's request (one asked by none yet, all it owes now)
   const mine = st.requests.filter((r) => r.shipment === s.id && r.to === a.org);
   const asked = new Set(mine.flatMap((r) => r.keys));
-  const sent = s.checklist.filter((i) => isOpen(i) && !i.doc && sendsFor(s, { org: id!, person: "" }, i) && !heldBack(st, s, i) && (!mine.length || asked.has(i.key))).map((i) => i.key);
+  const sent = s.checklist.filter((i) => stillToCome(i) && sendsFor(s, { org: id!, person: "" }, i) && !heldBack(st, s, i) && (!mine.length || asked.has(i.key))).map((i) => i.key);
   requestOf(st, s, id!, a.org, sent);
   // (none asked yet: told what they wait for, never "0 documents to send", manual run E2)
   const wait = heldOn(st, s, id!);
@@ -2271,7 +2273,7 @@ export function nameForwarder(st: State, a: Actor, shipId: string, fwd: string |
   // what a forwarder sends follows it: the transport document
   for (const i of s.checklist) {
     const kind = st.rules.find((r) => r.id === i.rule)?.owner;
-    if (isOpen(i) && !i.doc && i.owner === a.org && kind === "forwarder") i.owner = ownerOf(kind, s);
+    if (stillToCome(i) && i.owner === a.org && kind === "forwarder") i.owner = ownerOf(kind, s);
   }
   // the supplier's link stops asking for it; the forwarder gets its own
   for (const r of st.requests) if (r.shipment === s.id && r.to === a.org && r.state === "open") r.keys = r.keys.filter((k) => s.checklist.find((i) => i.key === k)?.owner === a.org);
@@ -3107,7 +3109,7 @@ export function declineRequest(st: State, a: Actor, shipId: string, reason: stri
   if (s.line === a.org) s.line = undefined;
   if (s.agent === a.org) s.agent = undefined;
   const moved: ChecklistItem[] = [];
-  for (const i of s.checklist) if (i.owner === a.org && isOpen(i) && !i.doc) {
+  for (const i of s.checklist) if (i.owner === a.org && stillToCome(i)) {
     const kind = st.rules.find((r) => r.id === i.rule)?.owner;
     // (the buyer's own forwarder: the transport document waits with the importer, who names the next one)
     i.owner = kind === "forwarder" && namer === s.importer ? s.importer : kind ? ownerOf(kind, s) : TRANSPORT_ITEMS.includes(i.type) ? s.exporter : s.importer;
@@ -3400,7 +3402,7 @@ function termsNamed(s: Shipment, t: NonNullable<Correction["terms"]>) {
   need(!t.code || placeCheck(t.code) !== null, "place_from_list", "Pick the delivery terms' place in UN/LOCODE's list of places", "اختاروا مكان شرط التسليم من قائمة الأماكن الدولية (UN/LOCODE)");
   const arrival = !t.code && /^C/.test(rule) ? POSTS[s.post] : undefined;
   const code = t.code ?? arrival?.locode;
-  const place = (t.code ? placeOf(t.code)?.name : undefined) ?? t.place?.trim() ?? arrival?.name.en ?? "";
+  const place = (t.code ? placeOn(t.code, s.mode === "air")?.name : undefined) ?? t.place?.trim() ?? arrival?.name.en ?? "";
   return { rule, code, next: `${rule} ${place}`.trim() };
 }
 
@@ -3658,7 +3660,7 @@ export function correctDetails(st: State, a: Actor, shipId: string, c: Correctio
       if (code) s.termsCode = code; else delete s.termsCode;
       const moved = reterms(st, s);
       // (who sends the transport document follows: under EXW the buyer's own carrier issues it to the buyer)
-      for (const i of s.checklist) if (isOpen(i) && !i.doc && i.owner !== s.line && st.rules.find((r) => r.id === i.rule)?.owner === "forwarder") i.owner = ownerOf("forwarder", s);
+      for (const i of s.checklist) if (stillToCome(i) && i.owner !== s.line && st.rules.find((r) => r.id === i.rule)?.owner === "forwarder") i.owner = ownerOf("forwarder", s);
       requestsFollow(st, s, s.importer, moved);
       for (const it of moved.added) addEvent(s, now(), renderBi(msg("history.correctDetails.7", { rule: { code: `${rule}` }, label: { text: it.label } })), b("Sila", "صلة"));
       for (const it of moved.dropped) addEvent(s, now(), renderBi(msg("history.correctDetails.8", { rule: { code: `${rule}` }, label: { text: it.label } })), b("Sila", "صلة"));
@@ -3691,7 +3693,7 @@ export function correctDetails(st: State, a: Actor, shipId: string, c: Correctio
     // agent at arrival the delivery order (with no agent, the broker collects it)
     for (const i of s.checklist) {
       const kind = st.rules.find((r) => r.id === i.rule)?.owner;
-      if (isOpen(i) && !i.doc && (kind === "forwarder" || kind === "freight" || (kind === "agent" && asAgent))) i.owner = ownerOf(kind, s);
+      if (stillToCome(i) && (kind === "forwarder" || kind === "freight" || (kind === "agent" && asAgent))) i.owner = ownerOf(kind, s);
     }
     if (next) ask(next);
     changed.push(b("forwarder", "وكيل الشحن"));
@@ -3812,7 +3814,7 @@ export function setCarriage(st: State, a: Actor, shipId: string, c: Carriage) {
     if (s.agent && (s.agent !== s.forwarder || !hasAgent(mode))) {
       const old = s.agent;
       delete s.agent;
-      for (const i of s.checklist) if (isOpen(i) && !i.doc && agentItem(st, i)) i.owner = ownerOf("agent", s);
+      for (const i of s.checklist) if (stillToCome(i) && agentItem(st, i)) i.owner = ownerOf("agent", s);
       for (const r of st.requests) if (r.shipment === s.id && r.to === old && r.state === "open") { r.keys = r.keys.filter((k) => s.checklist.find((i) => i.key === k)?.owner === old); if (!r.keys.length) r.state = "done"; }
     }
   }
@@ -4960,7 +4962,7 @@ export function confirmPayment(st: State, a: Actor, shipId: string) {
   const settle = dealRow(s, seller, "P-SETTLE");
   const ref = settle?.doc ? st.docs[settle.doc]?.number : undefined;
   addEvent(s, t, renderBi(ref ? msg("history.confirmPayment.reachedRef", { seller: { org: seller }, imp: { org: s.importer, owns: true }, ref: { code: ref }, day: { date: day } }) : msg("history.confirmPayment.reached", { seller: { org: seller }, imp: { org: s.importer, owns: true }, day: { date: day } }), { st }), nameOf(st, a), "banks");
-  const gone = [dealRow(s, seller, "P-PROFORMA"), settle].filter((i): i is ChecklistItem => !!i && isOpen(i) && !i.doc);
+  const gone = [dealRow(s, seller, "P-PROFORMA"), settle].filter((i): i is ChecklistItem => !!i && stillToCome(i));
   if (gone.length) {
     s.checklist = s.checklist.filter((i) => !gone.includes(i));
     for (const r of st.requests) if (r.shipment === s.id) r.keys = r.keys.filter((k) => !gone.some((i) => i.key === k));
@@ -5268,7 +5270,7 @@ export function answerCollection(st: State, a: Actor, shipId: string, accept: bo
   for (const x of s.releases ?? []) if (x.to.includes(a.org)) { if (!x.until || x.until > t) x.until = t; x.closed = true; }
   for (const x of st.bankSets ?? []) if (x.shipment === s.id && x.to === a.org && !x.declined) x.declined = t;
   // what it asked the importer for and hasn't come is no longer asked
-  s.checklist = s.checklist.filter((i) => !(i.askedBy === a.org && isOpen(i) && !i.doc));
+  s.checklist = s.checklist.filter((i) => !(i.askedBy === a.org && stillToCome(i)));
   s.bank = undefined;
   addEvent(s, t, renderBi(msg("history.answerCollection.3", { bank: { org: a.org }, at: { code: `${at}` }, why: { code: `${why}` } }), { st }), bank, "banks");
   const stray = goods ? edged(fragment(msg("act.answerCollection.1", { bank: { org: a.org } }), { st }), " ", "") : b("", "");
@@ -8606,7 +8608,7 @@ export function removeOrg(st: State, a: Actor, id: string, reason: string) {
       // appointment ends (the supplier's stay its own until the importer names another)
       const books = sellerCarries(s.incoterm) ? s.exporter : s.importer;
       const back = id === s.forwarder || id === s.line ? books : id === s.agent ? s.importer : undefined;
-      if (back) for (const i of s.checklist) if (i.owner === id && isOpen(i) && !i.doc) i.owner = back;
+      if (back) for (const i of s.checklist) if (i.owner === id && stillToCome(i)) i.owner = back;
       if (s.forwarder === id) delete s.forwarder;
       if (s.line === id) delete s.line;
       if (s.agent === id) delete s.agent;

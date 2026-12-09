@@ -126,7 +126,8 @@ export default function Account() {
               ))}
             </ul>
           )}
-          <a href={step("passkey")} className={cx(btn.primary, "mt-4")}><Fingerprint className="size-4" />{say(page.passkeys.act)}</a>
+          {/* (the screen's one filled act is two-step sign-in while it is off; a passkey and a key are there when wanted: audit SCR-009, PS-06) */}
+          <a href={step("passkey")} className={cx(btn.secondary, "mt-4")}><Fingerprint className="size-4" />{say(page.passkeys.act)}</a>
         </Card>
 
         {seat && <ApiKeysCard orgName={L(seat.orgName)} />}
@@ -279,7 +280,7 @@ function ApiKeysCard({ orgName }: { orgName: string }) {
       )}
 
       {form === null ? (
-        <button type="button" disabled={card.rows.length >= max} onClick={() => { setForm({ name: "", access: "read", days: 90 }); setProblem(null); }} className={cx(btn.primary, "mt-4")}><KeySquare className="size-4" />{say(A_ACCOUNT_UI.createAKey)}</button>
+        <button type="button" disabled={card.rows.length >= max} onClick={() => { setForm({ name: "", access: "read", days: 90 }); setProblem(null); }} className={cx(btn.secondary, "mt-4")}><KeySquare className="size-4" />{say(A_ACCOUNT_UI.createAKey)}</button>
       ) : (
         <div className="mt-4 space-y-3 rounded-xl border border-line p-4">
           <label className="block text-[13px]">

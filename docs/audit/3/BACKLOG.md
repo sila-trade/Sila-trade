@@ -7,6 +7,7 @@ Order: by severity, then the trade flow before the agency desks, then what unblo
 1. **Hold a file whose transport document says it was loaded in a barred country (Israel, North Korea, Somalia for charcoal), whatever the importer typed at opening** (Critical, S)  
    IDs: RL-01.  
    Waits on: nothing.
+   **Settled by the owner, 9 December: not to be fixed.** "Customs will block it anyway on arrival, and since they aren't selectable at the shipment set up the user knowingly hides it." The opening refuses the barred countries (LW-01's fix); a transport document naming one later is the importer's own concealment, and customs' system holds it at the declaration. `server/test/zz-audit/RL/RL-01.test.ts` stays as the record of the behaviour, outside CI.
 
 2. **Apply the UN's arms bans in full: arms from Iran (Res. 1747 para. 5, back in force) and North Korea's tanks and armoured vehicles (heading 8710)** (High, S)  
    IDs: RL-02, RL-03.  
@@ -33,6 +34,7 @@ Order: by severity, then the trade flow before the agency desks, then what unblo
 7. **Say "approved", not "declared", on the broker's client page for declarations not yet filed** (Medium, S)  
    IDs: PS-03.  
    Waits on: nothing.
+   **Done on the work branch.** One rule for every count by stage (`engine.ts countStage`): "approved" until the broker records the declaration filed in the customs system, "declared" once filed (the owner, 9 December). The broker's desk, its client page and customs' brief all read it. Test: `server/test/count-stage.test.ts`.
 
 8. **Read a credit's fields by their tags without colons and across wrapped names: expiry, latest day to ship, days to present, documents called for, and the amendment's numbers** (Medium, M)  
    IDs: FD-02.  
@@ -41,11 +43,13 @@ Order: by severity, then the trade flow before the agency desks, then what unblo
 9. **Name only the documents not yet sent as "still to come" on customs' pre-arrival review card** (Medium, S)  
    IDs: PS-01.  
    Waits on: nothing.
+   **Done on the work branch, at the root.** "Still to come" is one fact (`rows.ts stillToCome`: open, and no document filed); its 29 hand-written copies across the screens, the rules and the actions call it, customs' review card among them. Test: `server/test/still-to-come.test.ts`, which also fails if the copy is written out by hand again.
 
 10. **Screens and words (REMAINING.md step 5): text outside the catalogue, failures said, pages that wait, Arabic wording, and the account page's three filled buttons** (Medium, M)  
    IDs: CR1-006, CR10-009, CR10-011, CR10-012, CR3-002, CR3-009, CR3-013, CR3-014, CR3-015, CR3-016, CR3-017, CR3-018, CR3-019, CR7-007, CR7-009, CR7-010, CR7-011, SCR-008, SCR-011, SCR-014, SCR-018, W1-013, W1-014, WRD-015, WRD-017, WRD-018, WRD-019, WRD-020, WRD-021, WRD-022, WRD-024, WRD-025, WRD-035, PS-06.  
    Waits on: nothing.  
    Note: PS-02's proof test (`zz-audit/PS/PS-02.test.ts`) serves W1-013 and PS-04's (`zz-audit/PS/PS-04.test.ts`) serves SCR-008 (the verifier refuted both as repeats of these).
+   **PS-06 done on the work branch:** the account page's passkey and key acts are outlined; two-step sign-in's is the one filled act while it is off. Test: `server/test/account-acts.test.ts`. A check across every screen (one filled act each, in the live suites of CI's release run) is still to write.
 
 11. **The server under strain (REMAINING.md step 6) and moving the coverage gaps' new tests into their suites; 42 of G8's refusal codes still need states the seed lacks** (Medium, M)  
    IDs: CR11-009, CR11-010, CR11-011, CR11-013, CR11-014, CR11-015, CR4-008, CR4-010, SEC-A021, PST-015, PST-013, W1-018.  
@@ -86,14 +90,17 @@ Order: by severity, then the trade flow before the agency desks, then what unblo
 19. **Name a sea or road file opened at a carrier's code (CNNGB, CNSHA) after the port, not the airport** (Low, S)  
    IDs: RL-04.  
    Waits on: nothing.
+   **Done on the work branch.** The lookup that ignored the carriage (`places.ts placeOf`) is removed; the opening and a correction of the delivery terms read a code by the file's carriage (`placeOn`). Test: `server/test/carrier-ports.test.ts`.
 
 20. **Refuse an uploaded PDF whose open action, or a page's, goes to an outside address** (Low, S)  
    IDs: PS-05.  
    Waits on: nothing.
+   **Done on the work branch.** For an action a PDF runs by itself the rule is turned round: on opening only showing one of its own pages is kept; every trigger (`/AA`) is refused; any other kind, named in the list or not, is refused. A link the reader clicks stays. Test: `server/test/scan.test.ts` ("actions a PDF runs by itself"); the repository's and the audit packs' 586 PDFs pass as before.
 
 21. **Log the outbox id, never the address and subject, with the log transport** (Low, S)  
    IDs: PS-07.  
    Waits on: nothing.
+   **Done on the work branch.** The log transport names the outbox row only; and the server's logger itself never writes an e-mail address, under any key a line passes it by (`app.ts LOG_REDACT`). Test: `server/test/log-redact.test.ts`.
 
 22. **Name the privacy policy's real mail sender** (Low, S)  
    IDs: WRD-031.  
@@ -110,3 +117,14 @@ Order: by severity, then the trade flow before the agency desks, then what unblo
 25. **The next agency desks, in the owner's order of 29 November, and the desk gaps written down (R8's rest)** (Low, L)  
    IDs: R8, AGT-019.  
    Waits on: a real agency's written agreement to a pilot.
+
+## Why four fixes came back, and what now holds each
+
+Each earlier fix mended the one place its finding named, and its test proved only that place. The rule itself stayed written out by hand elsewhere, so the same fault survived next door.
+
+- **LW-01 → RL-01:** the ban was checked at opening only. Settled by the owner (above): not reopened.
+- **SCR-005 → PS-03:** "approved" and "declared" were labelled by hand on three screens; the fix renamed two. Now one rule, `countStage`, for every count.
+- **SCR-007 → PS-01:** "still to come" was written out by hand 29 times; the fix mended the Documents tab. Now one fact, `stillToCome`, with a test that fails on a new hand-written copy.
+- **SEC-A022 → PS-05:** the scanner refused a list of named kinds, so a kind it didn't name passed. Now, for actions a PDF runs by itself, only the harmless one is kept.
+- **SEC-A008 → PS-07:** the fix changed a health line, not the log line. Now the logger hides e-mail addresses on every line.
+

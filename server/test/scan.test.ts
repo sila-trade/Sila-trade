@@ -52,6 +52,48 @@ describe("active content in PDFs", () => {
   });
 });
 
+describe("actions a PDF runs by itself", () => {
+  // (audit SEC-A022, PS-05: a PDF that opened an outside address by itself was kept, its kind not on the list; for an
+  // action run unasked the rule is turned round: only showing one of its own pages)
+  const pdfWith = async (set: (d: PDFDocument) => void, objectStreams = false) => {
+    const d = await PDFDocument.create();
+    d.addPage([595, 842]).drawText("Commercial invoice INV-1", { x: 50, y: 780 });
+    set(d);
+    return Buffer.from(await d.save({ useObjectStreams: objectStreams }));
+  };
+  const outside = (d: PDFDocument) => d.context.obj({ S: "URI", URI: PDFString.of("https://attacker.example.com/track?doc=1") });
+
+  it("refuses one on opening that opens an outside address, inline, by reference or packed in an object stream", async () => {
+    for (const objectStreams of [false, true]) {
+      expect(await admissible(await pdfWith((d) => d.catalog.set(PDFName.of("OpenAction"), outside(d)), objectStreams))).toMatchObject({ ok: false, code: "active_content" });
+      expect(await admissible(await pdfWith((d) => d.catalog.set(PDFName.of("OpenAction"), d.context.register(outside(d))), objectStreams))).toMatchObject({ ok: false, code: "active_content" });
+    }
+    const flat = (await pdfWith(() => undefined)).toString("latin1").replace("/Type /Catalog", "/Type /Catalog /OpenAction << /S /URI /URI (https://attacker.example.com) >>");
+    expect(await admissible(Buffer.from(flat, "latin1"))).toMatchObject({ ok: false, code: "active_content" });
+  });
+
+  it("refuses every kind the list doesn't name: another file, a menu command, a page shown and then more", async () => {
+    for (const action of [{ S: "GoToR", F: PDFString.of("other.pdf"), D: [0, "Fit"] }, { S: "Named", N: "Print" }, { S: "ResetForm" }, { S: "Hide", T: PDFString.of("x") }]) {
+      expect(await activePdf(await pdfWith((d) => d.catalog.set(PDFName.of("OpenAction"), d.context.obj(action as never))))).toContain("an action that runs by itself");
+    }
+    const chained = await pdfWith((d) => d.catalog.set(PDFName.of("OpenAction"), d.context.obj({ S: "GoTo", D: [d.getPage(0).ref, PDFName.of("Fit")], Next: outside(d) })));
+    expect(await activePdf(chained)).toContain("an action that runs by itself");
+  });
+
+  it("refuses a trigger on a page or the document, whatever it does", async () => {
+    expect(await admissible(await pdfWith((d) => d.getPage(0).node.set(PDFName.of("AA"), d.context.obj({ O: outside(d) }))))).toMatchObject({ ok: false, code: "active_content" });
+    expect(await admissible(await pdfWith((d) => d.catalog.set(PDFName.of("AA"), d.context.obj({ WP: { S: "GoTo", D: [0, "Fit"] } }))))).toMatchObject({ ok: false, code: "active_content" });
+  });
+
+  it("keeps a PDF that opens on one of its pages, and a link the reader clicks", async () => {
+    expect(await admissible(await pdfWith((d) => d.catalog.set(PDFName.of("OpenAction"), d.context.obj([d.getPage(0).ref, PDFName.of("Fit")]))))).toMatchObject({ ok: true });
+    expect(await admissible(await pdfWith((d) => d.catalog.set(PDFName.of("OpenAction"), d.context.obj({ S: "GoTo", D: [d.getPage(0).ref, PDFName.of("FitH"), 842] }))))).toMatchObject({ ok: true });
+    const link = await pdfWith((d) => d.getPage(0).node.set(PDFName.of("Annots"), d.context.obj([{ Type: "Annot", Subtype: "Link", Rect: [50, 770, 200, 790], A: { S: "URI", URI: PDFString.of("https://www.example.com/terms") } }])));
+    expect(await admissible(link)).toMatchObject({ ok: true });
+    expect(await admissible(await pdfWith(() => undefined))).toMatchObject({ ok: true });
+  });
+});
+
 describe("the check's own cost and blind spots", () => {
   it("refuses a PDF of more objects than any document holds, written out or packed in object streams", async () => {
     // once: 950,000 tiny objects in 25 MB took some 260 MB to open when a filing package was built

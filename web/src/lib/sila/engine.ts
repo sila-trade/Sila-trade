@@ -20,8 +20,9 @@ import { PERIODS } from "./periods";
 import { VET_POSTS } from "./desk";
 import { IMPORT_LAW_EXCLUDED, LIVE_ANIMALS } from "./regulation/lists";
 import { sameCompany } from "./parties";
+import { filedInCustoms } from "./declared";
 import { LIBRARY } from "./library";
-import { offChecklist } from "./rows";
+import { offChecklist, stillToCome } from "./rows";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
@@ -895,7 +896,7 @@ export const forwarderAsks = (s: Pick<Shipment, "checklist" | "exporter"> & Part
  * caller only).
  */
 export const asksOf = (s: Pick<Shipment, "checklist">, org: string): ChecklistItem[] =>
-  s.checklist.filter((i) => i.owner === org && isOpen(i) && !i.doc && (i.type !== "FREIGHT" || shipped(s as Shipment)));
+  s.checklist.filter((i) => i.owner === org && stillToCome(i) && (i.type !== "FREIGHT" || shipped(s as Shipment)));
 /**
  * Why an item is back with its sender, while it is: a correction asked, or what customs asked it for while it is still
  * to come. A corrected one keeps its old reason on record, never shown as if it still stood (R21: a CMR whose weights
@@ -958,7 +959,7 @@ export const isActionable = (it: ChecklistItem, s: When, now: number) => {
   // what the carrier gives with the goods comes once they've arrived: not before their arrival is known
   if (ON_ARRIVAL.includes(it.type) && (!s.eta || kwDay(now) < kwDay(s.eta))) return false;
   // and the delivery order against the transport document, and on the bank's release where they are consigned to a bank
-  if (it.type === "DO" && s.checklist?.some((i) => TRANSPORT.includes(i.type) && isOpen(i) && !i.doc)) return false;
+  if (it.type === "DO" && s.checklist?.some((i) => TRANSPORT.includes(i.type) && stillToCome(i))) return false;
   if (it.type === "DO" && heldByBank(s)) return false;
   // and, outside the banks, on an original bill in the importer's hands (or the bank's shipping guarantee in its place)
   if (it.type === "DO" && billsAwaited(s)) return false;
@@ -1009,6 +1010,15 @@ export function stage(s: Shipment): Stage {
   if (s.checklist.every((i) => i.state === "checked" || gateOf(i) === "release" || fromFiling(i) || betweenTheSale(i))) return "ready";
   return "collecting";
 }
+
+/** A file's stage as a count of open files shows it: a declared file is "approved" while the licensed broker has approved
+ * its declaration and not yet recorded it filed in the customs system, and "declared" only once filed (the owner, 9
+ * December; audit PS-03). One rule for every count by stage (the broker's desk, its client page, customs' brief). */
+export type CountStage = Exclude<Stage, "declared"> | "approved" | "declared";
+export const countStage = (s: Shipment): CountStage => {
+  const k = stage(s);
+  return k === "declared" && !filedInCustoms(s) ? "approved" : k;
+};
 
 /**
  * Everything the declaration is made from is in: the broker prepares it. By sea and air MicroClear takes it only after

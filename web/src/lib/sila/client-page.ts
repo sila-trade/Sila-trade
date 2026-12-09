@@ -3,7 +3,8 @@ import { fmtDate } from "../format";
 import { clientsOf, stillNeededDocsWords, youOweWords } from "./broker-words";
 import { DOC, HS_NAME } from "./catalog";
 import { filesWords, openFilesWords } from "./count-words";
-import { DAY, isOpen, owedNow, stage } from "./engine";
+import { type CountStage, countStage, DAY, isOpen, owedNow } from "./engine";
+import { BROKER_DESK_UI } from "./broker-ui";
 import type { Me } from "./me";
 import { PERIODS } from "./periods";
 import { lineName, lineOf } from "./tariff";
@@ -22,7 +23,7 @@ export function clientPage(me: Me, id: string, now: number, minute: number) {
   const hs = new Map<string, number>();
   for (const s of c.files) for (const i of s.checklist) if (i.type === "INV" && rowDocId(i)) for (const l of rowDoc(st, i)?.lines ?? []) if (l.hs.length === 12) hs.set(l.hs, (hs.get(l.hs) ?? 0) + 1);
   const outstanding = c.open.reduce((n, s) => n + s.checklist.filter(isOpen).length, 0);
-  const count = (k: ReturnType<typeof stage>) => c.open.filter((s) => stage(s) === k).length;
+  const count = (k: CountStage) => c.open.filter((s) => countStage(s) === k).length;
   const owe = owedNow(c.open, me.org.id, now).length;
   return {
     data: { c, org, mandate: m },
@@ -32,9 +33,10 @@ export function clientPage(me: Me, id: string, now: number, minute: number) {
     invite: m?.state === "pending" && !org.member ? b("Not registered yet. Send it its invitation link:", "لم يسجّل بعد. أرسلوا إليه رابط دعوته:") : undefined,
     open: c.open.length === 0 ? b("No open files", "لا ملفات مفتوحة") : openFilesWords(c.open.length),
     needed: outstanding > 0 ? stillNeededDocsWords(outstanding) : undefined,
-    // where its open files stand: those to fix, what the broker owes now, those ready, collecting and declared
+    // where its open files stand: those to fix, what the broker owes now, those ready, collecting, approved and declared
+    // (by the desk's own names and its one rule: countStage)
     summary: ([[count("problems"), b("to fix", "للتصحيح"), "text-bad"], [owe, youOweWords(owe), "text-warn"], [count("ready"), b("ready to declare", "جاهز للبيان"), "text-ok"],
-      [count("collecting"), b("collecting", "قيد جمع المستندات"), "text-fg"], [count("declared"), b("declared", "قُدّم البيان"), "text-fg"]] as [number, Bi, string][])
+      [count("collecting"), BROKER_DESK_UI.collecting, "text-fg"], [count("approved"), BROKER_DESK_UI.approved, "text-fg"], [count("declared"), BROKER_DESK_UI.declared, "text-fg"]] as [number, Bi, string][])
       .filter(([n]) => n > 0).map(([n, label, tone]) => ({ data: { n, tone }, label })),
     papers: st.papers.filter((p) => p.org === id).map((p) => {
       const left = p.validUntil ? new Date(p.validUntil).getTime() - now : Infinity;

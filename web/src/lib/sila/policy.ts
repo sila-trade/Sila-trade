@@ -16,7 +16,7 @@ import { isAdmin, isLicensed, silaOwner, permsOf } from "./roles";
 import type { BankSet, ChecklistItem, Doc, DocType, DutyBasis, JoinAsk, JoinLink, Org, Perm, Person, Shipment, State, Verification } from "./types";
 import { financeable, throughBanks } from "./types";
 import { bankAtWork, bankSpace, CUSTOMS, docsOn, seesDoc, sentFromFile, getsLater, usersOf } from "./view";
-import { addedPoint, keptByImporter, amendmentAsked, askerOpened, brokerAskOpen, docIn, fromQuestion, refusingBank, replacedIn, requestOpened, rowAskedBy, rowDoc, rowDocId, rowSharedWith, sentBack, toAskOf, toSend } from "./rows";
+import { addedPoint, keptByImporter, amendmentAsked, askerOpened, brokerAskOpen, docIn, fromQuestion, refusingBank, replacedIn, requestOpened, rowAskedBy, rowDoc, rowDocId, rowSharedWith, sentBack, toAskOf, toSend, stillToCome } from "./rows";
 import { brokerAskedOn, brokerAwaited, clearanceNaming, clearanceOf, clearanceParty, isCancelled, openedShipped, orderAnswer, orderAnswered, orderChange, sentOutOfView } from "./stage";
 import { actsOf, advanceSentOf, adviceOf, bankDeclined, bankHoldOf, bankReleaseOf, bankSettledAt, cancelAccepted, cancelAnswer, cancelOutcome, cancelSent, collectingAnswer, collectionAnsweredBy, creditCancelled, creditCancelOf, financingAnswer, financingGranted, financingKind, financingOf, financingSold, holdingBank, holdReleased, inBankSet, instructionOf, paperInOf, presentedOn, receivedOf, replacementOf, setOriginalsSent } from "./money";
 
@@ -109,7 +109,7 @@ export const canAddSupplier = (st: St, a: Actor, s: Shipment) => !isCancelled(s)
  * certificate, an inspection), or the weight certificate. Not an invoice's own papers, which each supplier sends with its
  * invoice, nor what covers the whole shipment (the transport document, the insurance), the file's supplier's.
  */
-export const senderChoosable = (s: Shipment, it: ChecklistItem) => !it.part && !fromQuestion(it) && isOpen(it) && !docIn(it)
+export const senderChoosable = (s: Shipment, it: ChecklistItem) => !it.part && !fromQuestion(it) && stillToCome(it)
   // (a certificate of origin among them: each supplier's goods have their own origin, audit CR9-003)
   && [s.exporter, ...(s.suppliers ?? [])].includes(it.owner) && (CERTIFICATES.has(it.type) || it.type === "WEIGHT" || it.type === "COO");
 const CERTIFICATES = new Set(LIBRARY.filter((e) => e.family === "certificates").map((e) => e.type));
@@ -459,7 +459,7 @@ export const datesClosedTo = (s: Shipment, org: string): "filed" | "shipped" | u
  * another agent by its company and e-mail, while the delivery order is still to come.
  */
 export const canAskForOrder = (s: Shipment, a: Actor) => isLive(s) && onImporterSide(s, a.org) && hasAgent(s.mode)
-  && s.checklist.some((i) => i.type === "DO" && isOpen(i) && !docIn(i));
+  && s.checklist.some((i) => i.type === "DO" && stillToCome(i));
 /** Under C and D terms the supplier books the transport: while the transport document is still its to send, it may
  *  name its own forwarder, who then sends it. (Under E and F terms the importer books it and names its forwarder.) */
 /**
@@ -471,7 +471,7 @@ export const canAskForOrder = (s: Shipment, a: Actor) => isLive(s) && onImporter
  */
 export const canHandOver = (st: St, s: Shipment, a: Actor) => isLive(s) && isParty(s, a.org) && !onImporterSide(s, a.org) && ["trading", "carrier"].includes(st.orgs[a.org]?.kind ?? "")
   && !handedBy(s, a.org) && !declinedOrder(s, a)
-  && s.checklist.some((i) => i.owner === a.org && handable(s, i) && isOpen(i) && !docIn(i));
+  && s.checklist.some((i) => i.owner === a.org && handable(s, i) && stillToCome(i));
 /** The companies on the file a party may hand its documents to: the supplier's and carrier's side (the importer and its
  * broker add what they receive outside Sila themselves), never a bank, customs or an agency. */
 export const handTargets = (st: St, s: Shipment, a: Actor) =>
@@ -901,7 +901,7 @@ export const canRecordCreditCancel = (st: St, s: Shipment, a: Actor, cancelled =
   && cancelAccepted(s) !== (cancelled ? false : true);
 /** The bank asked for the credit decides whether to issue it: it may decline, with its reference and its reason (not a credit it issued). */
 export const canDeclineCredit = (st: St, s: Shipment, a: Actor) =>
-  isLive(s) && s.payment === "lc" && kind(st, a) === "bank" && !!person(st, a) && s.checklist.some((i) => i.type === "LC" && i.owner === a.org && isOpen(i) && !docIn(i));
+  isLive(s) && s.payment === "lc" && kind(st, a) === "bank" && !!person(st, a) && s.checklist.some((i) => i.type === "LC" && i.owner === a.org && stillToCome(i));
 /**
  * The bank the importer named for its collection answers it: takes it on, under its reference, or declines it with its
  * reason (URC 522, Art. 1(c)), until it has recorded anything on documents presented to it.
@@ -1135,7 +1135,7 @@ export const canMarkPaid = (st: St, s: Shipment, a: Actor, seller = s.exporter) 
   return advancePending(s, seller) && !advanceSentOf(s, seller)
     // (it pays against the proforma: until that is in there is nothing to have paid against)
     && !(pf && !docIn(pf))
-    && !!tr && isOpen(tr) && !docIn(tr);
+    && !!tr && stillToCome(tr);
 };
 /** A collection that ended unpaid with the documents back (or the accepted draft dishonoured and returned): goods consigned
  * to its bank stay at the bank's disposal, released where the seller instructs (URC 522 Art. 10). */
@@ -1209,7 +1209,7 @@ export const claimsAccount = (o?: Pick<State["orgs"][string], "kind">) => o?.kin
 /** Sila removes a company from the platform: a trader, brokerage, line or bank, never a public body or Sila itself. */
 /** recording a body's exemption from a document its law lets it lift: the importer's side, while the document is still to come */
 export const canRecordExemption = (st: St & Pick<State, "rules" | "posts">, s: Shipment, a: Actor, it: ChecklistItem) =>
-  amends(st, s, a) && isOpen(it) && !docIn(it) && !isClosed(s) && !!exemptible(st, s, it);
+  amends(st, s, a) && stillToCome(it) && !isClosed(s) && !!exemptible(st, s, it);
 /** clearing every shipment file at once: Sila's staff, in a sandbox only (files elsewhere are records others keep) */
 export const canClearFiles = (st: St, a: Actor) => staffCan(st, a, "ops") && inSandbox();
 /** The companies that close their own account, as Sila removes them (canRemoveOrg): not customs, an agency or Sila. */

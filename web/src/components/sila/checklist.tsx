@@ -35,7 +35,7 @@ import { askForWords, brokerAskWords, checklistRowWords, dropInvoiceWords, exemp
 import { CHECKLIST_UI } from "@/lib/sila/doc-ui";
 import { UI } from "@/lib/sila/ui-words";
 import { NewCompanyFields, newCompany, newCompanyOk } from "./new-company";
-import { amendmentAsked, creditCalls, customsAsked, docIn, fromQuestion, isRequested, keptByImporter, rowChecked, rowDoc, rowDocId, rowReason, sentBack, toAskOf, toSend } from "@/lib/sila/rows";
+import { amendmentAsked, creditCalls, customsAsked, docIn, fromQuestion, isRequested, keptByImporter, rowChecked, rowDoc, rowDocId, rowReason, sentBack, toAskOf, toSend, stillToCome } from "@/lib/sila/rows";
 import { DateField } from "@/components/date-field";
 
 type Props = {
@@ -372,7 +372,7 @@ function Row({ it, s, me, rule, onSubmit, onReturn, onView, onOpen, onBroker, re
   const [signing, setSigning] = useState<string | null>(null);
   // the delivery order with no agent named yet: the importer's side names the line's agent at arrival, who gets its own
   // link and issues it there; uploading it themselves stays the fallback
-  const askAgent = !readOnly && it.type === "DO" && isOpen(it) && !docIn(it) && !s.agent && hasAgent(s.mode) && canAmend(me.st, s, me.actor);
+  const askAgent = !readOnly && it.type === "DO" && stillToCome(it) && !s.agent && hasAgent(s.mode) && canAmend(me.st, s, me.actor);
   return (
     <li className={cx("px-5 py-3", mine && isOpen(it) && "bg-sea-300/[0.07]")}>
       <div className="flex items-start gap-3">

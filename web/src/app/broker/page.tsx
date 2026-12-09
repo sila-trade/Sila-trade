@@ -11,7 +11,7 @@ import { nowMinute } from "@/components/sila/bits";
 import { Arriving, DueSoon, NeedsYou } from "@/components/sila/overview";
 import { deskPage } from "@/lib/sila/desk-page";
 import { btn, Card, cx, Empty, field, label, Modal, PageHeader, TabBar } from "@/components/ui";
-import { dueOf, isActionable, isOpen, owedNow, stage } from "@/lib/sila/engine";
+import { type CountStage, countStage, dueOf, isActionable, isOpen, owedNow, stage } from "@/lib/sila/engine";
 import { useMe, type Me } from "@/lib/sila/me";
 import { usePages } from "@/components/sila/pages";
 import { found, SearchBox } from "@/components/sila/search";
@@ -44,7 +44,7 @@ export default function Desk() {
   // documents due; the clients' cards between them
   const page = deskPage(me, now), block = (id: string) => page.find((b) => b.id === id && b.shown);
   const needs = block("needs you"), arriving = block("arriving"), due = block("documents due");
-  const count = (k: ReturnType<typeof stage>) => live.filter((s) => stage(s) === k).length;
+  const count = (k: CountStage) => live.filter((s) => countStage(s) === k).length;
   const myItems = owedNow(live, me.org.id, now).length;
   const dueCount = live.flatMap((s) => s.checklist.filter((i) => isActionable(i, s, now) && !heldBack(me.st, s, i) && !!dueOf(i))).length;
   const summary: [number, string, string][] = [
@@ -52,6 +52,7 @@ export default function Desk() {
     [myItems, say(oweLabel(myItems)), "text-warn"],
     [count("ready"), say(BROKER_DESK_UI.readyToDeclare), "text-ok"],
     [count("collecting"), say(BROKER_DESK_UI.collecting), "text-fg"],
+    [count("approved"), say(BROKER_DESK_UI.approved), "text-fg"],
     [count("declared"), say(BROKER_DESK_UI.declared), "text-fg"],
   ];
 

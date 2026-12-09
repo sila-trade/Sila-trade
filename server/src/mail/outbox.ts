@@ -279,8 +279,10 @@ async function deliver(pool: Pool, c: Config, send: Send | null, rows: Row[], ke
   if (send && reserved(o.to)) { await done(r, "skipped", rendered); return false; }
   // one recipient, exactly the address on record: never a list a mail library could read as several
   if (!/^[^\s@,;<>"()]+@[^\s@,;<>"()]+\.[^\s@,;<>"()]+$/.test(o.to.trim())) { await done(r, "skipped", rendered); return false; }
+  // (the log transport names the outbox row, never the address or the subject, which name people and companies: the
+  // row holds both for the sandbox's mail view; audit SEC-A008, PS-07)
   if (send) await send({ to: o.to, subject: o.mail.subject, text: o.mail.text, html: o.mail.html, thread: o.thread });
-  else log.info({ to: o.to, subject: o.mail.subject }, "e-mail (log transport: not sent)");
+  else log.info({ outbox: r.id }, "e-mail (log transport: not sent)");
   out.gone = true;
   await done(r, "sent", rendered);
   return true;
@@ -311,7 +313,7 @@ async function sendGroup(q: Pool, c: Config, send: Send | null, group: Row[], ke
     return false;
   }
   if (send) await send({ to: o.to, subject: o.mail.subject, text: o.mail.text, html: o.mail.html, thread: o.thread });
-  else log.info({ to: o.to, subject: o.mail.subject }, "e-mail (log transport: not sent)");
+  else log.info({ outbox: lead.id, together: live.length }, "e-mail (log transport: not sent)");
   out.gone = true;
   await done(lead, "sent", rendered);
   for (const g of others) await leave(g, { into: lead.id });

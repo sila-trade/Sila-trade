@@ -7,12 +7,12 @@ import { atStakeWords, claimStakeWords, customsNotesWords, docsInWords, dutyAtSt
 import { testsOwed } from "./conformity";
 import { agenciesOn, afterFilingOn } from "./env";
 import { govChecks } from "./filing";
-import { CHECK, customsQuestions, customsReview, customsSide, declarationOf, declStage, docOf, exportGaps, fromFiling, gateOf, hasArrived, isDeclared, isOpen, land, noticeDays, originClaim, originWaitWords, progress, reachedCustomsAt, releaseOf, statesOrigin } from "./engine";
+import { CHECK, customsQuestions, customsReview, customsSide, declarationOf, declStage, docOf, exportGaps, fromFiling, gateOf, hasArrived, isDeclared, land, noticeDays, originClaim, originWaitWords, progress, reachedCustomsAt, releaseOf, statesOrigin } from "./engine";
 import { govName } from "./law";
 import { type Actor, atCustoms, canReview, canUndoReview } from "./policy";
 import { attentionOf, dutyAtStake, signalsOf, valueReview } from "./signals";
 import type { DocType, Shipment, State, Me } from "./types";
-import { fromQuestion, questionOpen, rowQuestion } from "./rows";
+import { fromQuestion, questionOpen, rowQuestion, stillToCome } from "./rows";
 import { wentAheadOf } from "./stage";
 
 // Customs' cards on a shared file (customs.tsx, customs/pack/page.tsx), each as customs reads it: whether it shows, what
@@ -120,7 +120,8 @@ export function standsCard(st: State, s: Shipment, a: Actor) {
   const r = customsReview(s), arrived = hasArrived(s), declared = isDeclared(s), d = declarationOf(s);
   const person = (id?: string): Bi => (id ? st.people[id]?.name ?? b("", "") : b("", ""));
   const broker = st.orgs[s.broker ?? ""]?.short ?? b("the broker", "المخلّص");
-  const open = s.checklist.filter((i) => isOpen(i) && gateOf(i) !== "release" && !fromFiling(i)).map((i) => i.key);
+  // (still to come: a document in and sent back for correction is in, never named here: audit SCR-007, PS-01)
+  const open = s.checklist.filter((i) => stillToCome(i) && gateOf(i) !== "release" && !fromFiling(i)).map((i) => i.key);
   const pw = packWords(st, s, { arrived, reviewed: !!r, open });
   // who and when, in one line: a name, then the day and time
   const byOn = (who: Bi, at?: string): Bi => (at ? fragment(msg("requests.askedDeskLine.1", { goods: { text: who }, at: { text: b(fmtDate(at, "en", true), fmtDate(at, "ar", true)) } })) : who);

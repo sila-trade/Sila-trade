@@ -1,9 +1,9 @@
 import { type Bi } from "../i18n";
 import { atCustoms } from "./policy";
-import { arrivalAhead, customsReview, customsSide, docOf, isDone, noticeDays, reachedCustomsAt, stage } from "./engine";
+import { arrivalAhead, type CountStage, countStage, customsReview, customsSide, docOf, isDone, noticeDays, reachedCustomsAt } from "./engine";
 import { kybStatus } from "./kyb";
 import { dutyAtStake, signalsOf } from "./signals";
-import type { Shipment, Stage, State } from "./types";
+import type { Shipment, State } from "./types";
 import { HOME } from "./home";
 import { kwDay } from "../format";
 import { isCancelled } from "./stage";
@@ -63,7 +63,7 @@ export type BriefFigures = {
   onHold: string[];
   /** files by stage */
   // (a file held by a body's ban counts with the problems: a check it failed)
-  stages: Record<Exclude<Stage, "cancelled" | "held">, number>;
+  stages: Record<Exclude<CountStage, "cancelled" | "held">, number>;
 };
 
 /** The brief's figures over the files given (shared with the post), as they stand now. */
@@ -78,7 +78,7 @@ export function briefOf(st: State, files: Shipment[], now: number): BriefFigures
   const signals = Object.fromEntries(Object.keys(SIGNALS).map((k) => [k, kinds.filter((x) => x.includes(k)).length])) as Record<SignalKind, number>;
   const origins = Object.entries(files.reduce<Record<string, number>>((a, s) => ({ ...a, [s.origin.country]: (a[s.origin.country] ?? 0) + 1 }), {})).sort((a, c) => c[1] - a[1]);
   const invoices = files.map((s) => docOf(st, s, "INV")).filter((d) => !!d);
-  const count = (x: Stage) => files.filter((s) => stage(s) === x).length;
+  const count = (x: CountStage) => files.filter((s) => countStage(s) === x).length;
   return {
     files: files.length,
     reviewed: files.filter((s) => customsReview(s)).length,
@@ -91,7 +91,7 @@ export function briefOf(st: State, files: Shipment[], now: number): BriefFigures
     // verified now: every check made and nothing found since (an exporter on hold doesn't count)
     signedByVerified: invoices.filter((d) => kybStatus(st.orgs[d.issuer]) === "verified").length,
     onHold: [...new Set(invoices.map((d) => d.issuer))].filter((id) => kybStatus(st.orgs[id]) === "hold"),
-    stages: { collecting: count("collecting"), problems: count("problems") + count("held"), ready: count("ready"), declared: count("declared") },
+    stages: { collecting: count("collecting"), problems: count("problems") + count("held"), ready: count("ready"), approved: count("approved"), declared: count("declared") },
   };
 }
 
