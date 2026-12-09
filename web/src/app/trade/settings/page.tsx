@@ -6,6 +6,7 @@ import { VerifyCompany } from "@/components/sila/verify-company";
 import { useSilaPlatform } from "@/components/sila/send-elsewhere";
 import { TeamCard } from "@/components/sila/team";
 import { CloseCompanyCard } from "@/components/sila/close-account";
+import { BillingCard } from "@/components/sila/billing";
 import { AeoLine, ContactLine, CustomsCodeLine, IndustryLine, PaperDetail } from "@/components/sila/change-email";
 import { Card, CardHeader, PageHeader } from "@/components/ui";
 import { useMe } from "@/lib/sila/me";
@@ -45,6 +46,7 @@ export default function Settings() {
             {rows.map(([k, v]) => <div key={k} className="grid grid-cols-[minmax(0,8rem)_minmax(0,1fr)] gap-3 px-5 py-3 sm:grid-cols-[11rem_minmax(0,1fr)]"><dt className="text-muted">{k}</dt><dd className="break-words font-medium">{v}</dd></div>)}
           </dl>
         </Card>
+        <BillingCard me={me} />
         <TeamCard me={me} />
         <CloseCompanyCard me={me} />
       </div>

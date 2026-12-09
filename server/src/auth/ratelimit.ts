@@ -56,6 +56,8 @@ export const LIMITS = {
   link: (ip: string): Limit => ({ key: `link:${ip}`, max: 100, windowSeconds: 900 }),
   /** API keys that aren't good, per address */
   apiKey: (ip: string): Limit => ({ key: `apikey:${ip}`, max: 30, windowSeconds: 900 }),
+  /** payments started, per person, an hour (routes/pay.ts) */
+  pay: (person: string): Limit => ({ key: `pay:${person}`, max: 20, windowSeconds: 3600 }),
   /** API keys made, per person */
   apiKeyMade: (user: string): Limit => ({ key: `apikeymade:${user}`, max: 10, windowSeconds: 86400 }),
   upload: (who: string): Limit => ({ key: `upload:${who}`, max: 120, windowSeconds: 3600 }),

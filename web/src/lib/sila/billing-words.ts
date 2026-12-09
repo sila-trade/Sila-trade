@@ -1,0 +1,29 @@
+import type { Bi } from "../i18n";
+import { msg, renderBi } from "./msg";
+import type { FileFee } from "./billing";
+
+// What the billing card and the new file's last step say about the company's account: each a catalogue message, its
+// amounts in dinars to the fils (amounts are kept in fils: billing.ts).
+
+const kwd = (fils: number) => ({ money: fils / 1000, fils: true as const });
+
+/** The company's balance with Sila. */
+export const balanceWords = (fils: number): Bi => renderBi(msg("billing.balance", { amount: kwd(fils) }));
+/** The fee per file, and the free files the company has left. */
+export const feeWords = (fee: number, left: number): Bi => renderBi(left ? msg("billing.feeFree", { fee: kwd(fee), n: { n: left } }) : msg("billing.fee", { fee: kwd(fee) }));
+/** What setting up this file takes, said on the new file's last step. */
+export function fileFeeWords(f: FileFee): Bi | undefined {
+  switch (f.kind) {
+    case "off": return undefined;
+    case "free": return renderBi(msg("billing.fileFree", { nth: { n: f.nth }, of: { n: f.of } }));
+    case "fee": return renderBi(msg("billing.fileFee", { fee: kwd(f.fee), balance: kwd(f.balance) }));
+    case "short": return renderBi(msg("billing.short", { fee: kwd(f.fee), balance: kwd(f.balance) }));
+  }
+}
+/** A line of the statement: a free file, a file's fee, or a payment received. */
+export function chargeWords(c: { kind: "free" | "file" | "topup"; shipment?: string; pay?: { method: "knet" | "card"; ref: string } }): Bi {
+  if (c.kind === "topup") return renderBi(msg(c.pay?.method === "knet" ? "billing.paidKnet" : "billing.paidCard", { ref: { code: c.pay?.ref ?? "" } }));
+  return renderBi(msg(c.kind === "free" ? "billing.lineFree" : "billing.lineFee", { file: { code: c.shipment ?? "" } }));
+}
+/** The amount a top-up is for. */
+export const payWords = (fils: number): Bi => renderBi(msg("billing.pay", { amount: kwd(fils) }));

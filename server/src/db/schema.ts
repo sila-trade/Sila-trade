@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
 import { bigint, bigserial, boolean, customType, doublePrecision, index, integer, jsonb, pgSequence, pgTable, primaryKey, serial, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
-import type { AuditEntry, BankSet, Brief, Doc, Mail, Mandate, Measure, Message, Notice, Org, Paper, Person, PostConfig, RegChange, Request, Review, Rule, Shipment, Verification } from "@core/types";
+import type { AuditEntry, BankSet, Brief, Charge, Doc, Mail, Mandate, Measure, Message, Notice, Org, Paper, Person, PostConfig, RegChange, Request, Review, Rule, Shipment, Verification } from "@core/types";
 
 // The database (docs/architecture/ARCHITECTURE.md §4). Objects the rules use are rows with their key, the object as
 // JSONB, a version for optimistic writes, and real columns for everything a query filters on, written from the object
@@ -123,6 +123,9 @@ export const briefs = pgTable("briefs", { ...aggregate<Brief>(), post: text("pos
 /** What the regulation watcher found at a source, for Sila's reviewer (ADR 0016). */
 export const regChanges = pgTable("reg_changes", { ...aggregate<RegChange>(), source: text("source").notNull(), state: text("state").notNull(), at: ts("at").notNull() },
   (t) => [index("reg_changes_state").on(t.state)]);
+/** A company's statement with Sila (core billing.ts): append-only, as the audit log is (0045_charges.sql). */
+export const charges = pgTable("charges", { ...aggregate<Charge>(), org: text("org").notNull(), at: ts("at").notNull() },
+  (t) => [index("charges_org").on(t.org, t.at)]);
 
 export const notices = pgTable("notices", {
   ...aggregate<Notice>(),

@@ -18,6 +18,9 @@ import { buyerCarries } from "@/lib/sila/incoterms";
 import { currencies } from "@/lib/sila/tariff";
 import { useMe } from "@/lib/sila/me";
 import { clearDraft, loadDraft, saveDraft } from "@/lib/drafts";
+import { fileFee, payerOf } from "@/lib/sila/billing";
+import { fileFeeWords } from "@/lib/sila/billing-words";
+import { PaymentBack, PayButton, usePaymentReturn } from "./billing";
 import { appointBroker, appointBrokerByEmail, createShipment, inviteOrg } from "@/lib/sila/store";
 import { SignDrawer } from "../sign-drawer";
 import { emptyForm, type Other, SEVERAL, STEP_NAME, transportDoc, type WizardForm as Form, wizardModel } from "@/lib/sila/wizard-page";
@@ -67,6 +70,7 @@ function Wizard() {
   const [needs, setNeeds] = useState(false);
   const [sign, setSign] = useState(false);
   const [supQuery, setSupQuery] = useState("");
+  const paidBack = usePaymentReturn();
   const [f, setF] = useState<Form>(() => ({ ...emptyForm(), ...(saved?.f ?? {}) }));
   const set = (p: Partial<Form>) => setF((x) => ({ ...x, ...p }));
   useTariff();
@@ -81,6 +85,8 @@ function Wizard() {
   const importer = me.org.id;
   // the form's answers as data (wizard-page.ts): what each step asks, whether it is answered, the documents the file needs
   const { keys, last, exporters, usual, allSuppliers, suppliers, pw, forwarders, brokers, ownBrokers, invited, pick, mandate, broker, awaited, mail, onSila, mailedYours, signing, byEmail, signs, covering, others, otherHome, goods, supplierCountry, claims, country, group, asksFrom, leaves, zone, asksMarket, market, fromZone, barred, mode, posts, post, terms, incoterm, arranging, carriers, newFwd, clrPick, telex, bulk, credits, drawing, fwdPick, supplierEmail, draft, payBi, checklist, optional, asking, unnamedAgent, sections, fromSupplier, fwdAsk, valid, found } = wizardModel(st, importer, f, supQuery);
+  // (where Sila charges per file: billing.ts)
+  const fee = fileFee(st, payerOf(st, importer, me.org.id));
   const at = keys[step];
   // (the parties by name, in the reader's language)
   const setOther = (k: number, x: Partial<Other>) => set({ others: others.map((o, j) => (j === k ? { ...o, ...x } : o)) });
@@ -587,10 +593,16 @@ function Wizard() {
               )}
           </div>}
 
+          {/* what setting up the file takes, where Sila charges (billing.ts): short of the fee, a payment first */}
+          {step === last && fee.kind !== "off" && <div className="mt-6 space-y-2 text-[13px]">
+            <PaymentBack state={paidBack} />
+            <p className={fee.kind === "short" ? "text-warn" : "text-muted"}>{say(fileFeeWords(fee)!)}</p>
+          </div>}
           <div className="mt-8 flex items-center justify-between gap-3 border-t border-line pt-5">
             {step > 0 ? <button onClick={() => setStep(step - 1)} className={btn.ghost}><ArrowLeft className="size-4 rtl:-scale-x-100" />{say(WIZARD_UI.back)}</button> : <span />}
             {step < last
               ? <button disabled={!valid[step]} onClick={() => setStep(step + 1)} className={btn.primary}>{say(WIZARD_UI.continue)}<ArrowRight className="size-4 rtl:-scale-x-100" /></button>
+              : fee.kind === "short" ? <PayButton amount={fee.fee} back="/trade/new/" />
               : <button disabled={!valid.every(Boolean) || busy} onClick={submit} className={btn.primary}><FilePlus2 className="size-4" />{busy ? say(WIZARD_UI.openingTheFile) : say(WIZARD_UI.openTheFileAndAsk)}</button>}
           </div>
         </Card>

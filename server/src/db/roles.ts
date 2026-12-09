@@ -11,6 +11,7 @@ import { tx } from "./q";
 /** What the app's login may do on each append-only table (every other table: read, add, change, remove rows). */
 export const GUARDED: Record<string, string> = {
   audit: "select, insert",
+  charges: "select, insert",
   ledger_events: "select, insert, update",
   ledger_batches: "select, insert, update",
   signatures: "select, insert, update, delete",

@@ -15,6 +15,7 @@ import { decisionsOf, type ResearchRecord } from "./regulation/research";
 import { codesLeft, codesMeet, regionsLeft, regionsMeet } from "./regulation/scope";
 import { placeCheck, placeOn } from "./places";
 import { entryProblem } from "./entry-rules";
+import { chargeFile, fileFee, payerOf, topUp } from "./billing";
 import { clock, deskActs, deskOpen, digest, eblOn, fabricating, fileRef, helpOn, newToken, nowIso, partialState } from "./env";
 import { agencyOf, permitsFirst } from "./process";
 import { agencyDue, agencyScope, itemOnSila, agencyWhen, bodyOf, bookingKind, finalFor, forAgency, isRefusal, lawRequires, measuresFor, measureText, outcomeName, outcomesOf, pathName } from "./agency";
@@ -1171,6 +1172,10 @@ export function createShipment(st: State, a: Actor, d: NewShipment): string {
   need(!d.credit || (d.payment === "lc" && importer === a.org && !!drawn), "no_credit_to_draw",
     "Pick a letter of credit on one of your files to this supplier that allows partial shipments and hasn't expired",
     "اختاروا اعتماداً مستندياً على أحد ملفاتكم لهذا المورد يجيز الشحن الجزئي ولم تنتهِ صلاحيته");
+  // where Sila charges per file (billing.ts; OD-42): the payer's free files, or the fee from its balance; short of it, the
+  // file waits for a payment (the draft kept: the new file's last step offers it)
+  const payer = payerOf(st, importer, a.org), fee = fileFee(st, payer);
+  needSaid(fee.kind !== "short", "payment_needed", fee.kind === "short" ? msg("billing.short", { fee: { money: fee.fee / 1000, fils: true }, balance: { money: fee.balance / 1000, fils: true } }) : msg("billing.short", { fee: { money: 0, fils: true }, balance: { money: 0, fils: true } }));
   // the server numbers files from a sequence; the demo counts its own
   id = fileRef() ?? "";
   if (!id) {
@@ -1253,6 +1258,7 @@ export function createShipment(st: State, a: Actor, d: NewShipment): string {
   // (the file given to a broker at once: one only asked hears of it in the ask, and gets it once it accepts)
   tell(st, "file.opened", { s, by: a.org });
   audit(st, a, wsOf(st, a.org), renderBi(importer !== a.org ? msg("audit.createShipment.openedFor", { id: { code: id }, importer: { org: importer } }) : msg("audit.createShipment.opened", { id: { code: id } }), { st }));
+  chargeFile(st, payer, id, now(), a.person || undefined);
   return id;
 }
 
@@ -7043,6 +7049,19 @@ export const briefId = (post: string, month: string) => `BRF-${post.toUpperCase(
  * A check on Sila's monitoring page went red, or came back: Sila's admin is told, and reads it on opening Sila (the
  * owner, 29 October). The server's alert job sends it when a check's state changes (server/src/ops/alerts.ts).
  */
+/**
+ * A payment received through the payment gateway (the server's routes/pay.ts, once it has read the payment from the
+ * gateway as paid): added to the company's balance, once per payment however often the gateway or the payer's return
+ * reports it.
+ */
+export function toppedUp(st: State, _a: Actor | null, org: string, p: { ref: string; amount: number; method: "knet" | "card"; receipt?: string; by?: string }) {
+  const o = st.orgs[org];
+  need(o, "not_found", "No such company", "لا توجد هذه الشركة");
+  need(Number.isInteger(p.amount) && p.amount > 0, "bad_amount", "A payment is a positive amount in fils", "الدفعة مبلغ موجب بالفلس");
+  if (!topUp(st, org, p, now())) return;
+  audit(st, { org, person: p.by ?? "" }, "trade", renderBi(msg("audit.toppedUp", { amount: { money: p.amount / 1000, fils: true }, ref: { code: p.ref } })));
+}
+
 export function opsAlert(st: State, _a: Actor | null, name: string, ok: boolean, detail: Bi) {
   const what = checkLabel(name);
   tell(st, "ops.alert", { ok, what, detail });
@@ -8898,7 +8917,7 @@ const RAW = {
   openedLink, createShipment, submitDocument, surrenderEbl, eblToPaper, answerSurrender, sendEblAway, surrenderElsewhere, eblAnswered, askSurrender, surrenderAnswered, receiveEbl, eblIssuedByCarrier, attachEbl, askLine, askForOrder, nameForwarder, nameSupplier, startBl, saveBl, sendBlForCheck,
   answerBl, issueBl, transferEbl, nameSellerBank, askAmendment, endBlAmendment, addDocument, confirmCodes, requestItems, updateDates, addInvoice, dropInvoice,
   cancelShipment, sendCreditCancel, answerCreditCancel, recordCreditCancel, deleteShipment, clearFiles, recordExemption, correctDetails, answerOrder, answerOrderChange, withdrawOrderChange, declineRequest, answerCollection, confirmPayment, markPaid, confirmPriceChange, recordRelease, openAsked, sendAdvice, sendSetOriginals, receiveOriginals, setShared, releaseDocuments, shareWithBank, closeBankSpace, releaseGoods, instructBankOnGoods, appointBroker, appointBrokerByEmail, chooseBroker, setMandateSharing, renewPaper, addPaper, endMandate, inviteOrg,
-  papersToAccounts, recheckFiles, retariffFiles, inviteClient, inviteBroker, askImporter, answerBrokerAsk, changeEmail, setContact, setCustomsCode, setOwnEmail, setAeo, acceptAppointment, declineAppointment, acceptShipment, declineShipment, nameBroker, claimAccount, registerCompany, addMember, addPersonAt, renamePersonAt, addOrg, setAccess, setPerms, handOwnership, fillOwner, removeMember, inviteAgain, closeAccount, deleteAccountOf, closeCompany, joined, openJoinLink, closeJoinLink, askToJoin, decideJoin, returnItem,
+  papersToAccounts, recheckFiles, retariffFiles, inviteClient, inviteBroker, askImporter, answerBrokerAsk, changeEmail, setContact, setCustomsCode, setOwnEmail, setAeo, toppedUp, acceptAppointment, declineAppointment, acceptShipment, declineShipment, nameBroker, claimAccount, registerCompany, addMember, addPersonAt, renamePersonAt, addOrg, setAccess, setPerms, handOwnership, fillOwner, removeMember, inviteAgain, closeAccount, deleteAccountOf, closeCompany, joined, openJoinLink, closeJoinLink, askToJoin, decideJoin, returnItem,
   prepareDeclaration, approveDeclaration, recordFiled, recordAfterFiling,
   makeBankSet, nameBank, askFinancing, answerFinancing, recordMurabahaSale, sendOriginals, receiveBills, handOver, takeBack, chooseSender, returnOriginals, setCarriage, releaseByTelex, arrangeClearance, askDocument, withdrawAsk, shareAsk, sendDoc, setCollectionTerms, instructCollection, declineAmendment, presentBankSet, presentAsTheyAre, recordBankAct, answerAmendment, answerWaiver, honourCollection, refuseCollection, recordBankRelease, recordGuarantee, returnGuarantee, returnGuaranteeToBank, cancelGuarantee, askAnotherBank, setIndustry, recordDutyExempt, declineCredit, recordSetPdf, recordPackagePdf, recordBrief, opsAlert, answerQuestion, replyQuestion, viewPack, setDigest, setPostConfig, setBackstop, recordStep,
   markReviewed, undoReview, askQuestion, askDocuments, passOn, askOptional, viewAgencyFile, markAgencyChecked, planAgency, recordSample, recordResults,

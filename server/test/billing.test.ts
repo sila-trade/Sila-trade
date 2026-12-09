@@ -1,0 +1,58 @@
+import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { COMMANDS, type NewShipment } from "@core/actions";
+import { resetEnv, setEnv } from "@core/env";
+import { accountOf, fileFee, freeLeft } from "@core/billing";
+import { seed } from "@core/seed";
+import type { State } from "@core/types";
+import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
+
+// What an importer pays Sila (audit R7; OD-42, the owner: KD 25 per shipment file, the first 3 free, no refund): each
+// file charged once as it is set up, from the company's balance; a payment through the gateway added to it once, however
+// often it is reported; nothing at all while the deployment doesn't charge.
+
+const AT = "2026-12-09T09:00:00.000Z";
+const imp = { org: "gulf", person: "p-fatima" };
+let st: State;
+const open = () => COMMANDS.createShipment(st, imp, {
+  mode: "sea", country: "CN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "CIF Shuwaikh",
+  codes: ["940542000000"], share: true, broker: "mirqab", payment: "open", billKind: "swb", etd: "2026-12-20", eta: "2027-01-10",
+} as NewShipment) as string;
+const pay = (ref: string, amount: number) => COMMANDS.toppedUp(st, null, "gulf", { ref, amount, method: "knet", receipt: `R-${ref}`, by: "p-fatima" });
+
+beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); });
+beforeEach(() => { resetEnv(); setEnv({ fabricate: false, now: () => Date.parse(AT) }); st = seed(AT); });
+
+describe("billing per shipment file (audit R7)", () => {
+  it("off: every file free, nothing recorded", () => {
+    open(); open(); open(); open();
+    expect(st.orgs.gulf.billing).toBeUndefined();
+    expect(st.charges ?? []).toEqual([]);
+    expect(fileFee(st, "gulf")).toEqual({ kind: "off" });
+  });
+
+  it("the first three free, the fourth refused until the balance covers the fee, then taken from it once", () => {
+    setEnv({ billing: { fee: 25000, free: 3 } });
+    expect(freeLeft(st, "gulf")).toBe(3);
+    const ids = [open(), open(), open()];
+    expect(accountOf(st.orgs.gulf)).toEqual({ files: 3, balance: 0 });
+    expect(st.charges!.map((c) => [c.id, c.kind, c.amount])).toEqual(ids.reverse().map((id) => [`FEE-${id}`, "free", 0]));
+    expect(() => open()).toThrow(expect.objectContaining({ code: "payment_needed" }));
+    pay("chg_TS01aaaa", 10000);
+    expect(() => open()).toThrow(expect.objectContaining({ code: "payment_needed" }));
+    pay("chg_TS02bbbb", 20000);
+    expect(accountOf(st.orgs.gulf).balance).toBe(30000);
+    const fourth = open();
+    expect(accountOf(st.orgs.gulf)).toEqual({ files: 4, balance: 5000 });
+    expect(st.charges![0]).toMatchObject({ id: `FEE-${fourth}`, org: "gulf", kind: "file", amount: -25000, balance: 5000, shipment: fourth });
+    expect(st.charges!.filter((c) => c.kind === "topup").map((c) => c.pay)).toEqual([
+      { gateway: "tap", ref: "chg_TS02bbbb", method: "knet", receipt: "R-chg_TS02bbbb" }, { gateway: "tap", ref: "chg_TS01aaaa", method: "knet", receipt: "R-chg_TS01aaaa" }]);
+  });
+
+  it("a payment added once, however often the gateway reports it", () => {
+    setEnv({ billing: { fee: 25000, free: 3 } });
+    pay("chg_TS03cccc", 25000); pay("chg_TS03cccc", 25000);
+    expect(accountOf(st.orgs.gulf).balance).toBe(25000);
+    expect(st.charges!.filter((c) => c.id === "PAY-chg_TS03cccc")).toHaveLength(1);
+    expect(() => pay("chg_TS04dddd", 0)).toThrow(expect.objectContaining({ code: "bad_amount" }));
+  });
+});

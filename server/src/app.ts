@@ -32,6 +32,7 @@ import { screeningFrom, type ScreeningCtx } from "./screening/screening";
 import { regulationRoutes } from "./routes/regulation";
 import { regulationFrom, type RegulationCtx } from "./regulation/watch";
 import { suggestionRoutes } from "./routes/suggestions";
+import { payRoutes } from "./routes/pay";
 import { testRoutes } from "./routes/test";
 import { testSignInRoutes } from "./routes/test-sign-in";
 import { touch } from "./ops/idle";
@@ -171,6 +172,7 @@ export async function buildApp(config: Config, pool: Pool, bus = new Bus(), dcsa
     diligenceDays: (diligence === undefined ? config.DILIGENCE === "on" : !!diligence) ? config.DILIGENCE_EVERY_DAYS : undefined,
   });
   suggestionRoutes(app, pool, config);
+  payRoutes(app, pool, config, bus);
   testRoutes(app, pool, config, bus);
   app.decorate("bus", bus);
   app.get("/robots.txt", async (req, reply) => reply.type("text/plain; charset=utf-8").header("cache-control", "public, max-age=3600").send(robotsTxt(SEARCH, req)));

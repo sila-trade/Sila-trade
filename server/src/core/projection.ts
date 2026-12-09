@@ -231,6 +231,8 @@ async function project(q: Q, v: Viewer, reach: Reach = {}): Promise<State> {
   // file (audit PRC-02, the owner, 5 December: "Access withdrawn" and nothing more); read whole on every read, a change's
   // too, so the screen's merge keeps the list as a whole read has it
   if (v.kind === "seat" && v.ws === "customs") st.noAccess = await noAccessFiles(q);
+  // a company's statement with Sila: its own people's (billing.ts)
+  if (v.kind === "seat" && v.ws === "trade") st.charges = await rows(q, "charges", "org = $1", [v.org], "order by at desc limit 500");
   if (admin) {
     st.regChanges = await rows(q, "reg_changes", "true", [], "order by at desc limit 500");
     st.regulation = await regulationState(q);
@@ -398,6 +400,8 @@ function withoutMatches(o: Org, viewer: string): Org {
   if (o.joins && o.id !== viewer) { o = { ...o }; delete o.joins; }
   // a plant's industrial exemption certificate is its own (each file carries what its shipment's exemption covers)
   if (o.industry && o.id !== viewer) { o = { ...o }; delete o.industry; }
+  // its account with Sila is its own (billing.ts)
+  if (o.billing && o.id !== viewer) { o = { ...o }; delete o.billing; }
   // due diligence's findings and the risk they make are for Sila's reviewers only (docs/adr/0021)
   if (o.dd) { o = { ...o }; delete o.dd; }
   // a supplier's refused consignments: each agency reads its own refusals (its risk rule needs no one else's); the

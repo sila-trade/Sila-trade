@@ -159,6 +159,17 @@ const Schema = z.object({
   /** help inside the product: a company or a brokerage asks Sila's team from the header (core env.ts helpOn; OD-24, on at
    * launch); `off` takes the header's Help and Sila's Help page away */
   HELP: z.enum(["off", "on"]).default("on"),
+  /** what importers pay Sila per shipment file (core billing.ts; OD-42, the owner: KD 25, the first 3 free, no refund),
+   * through the payment gateway: `tap`, with TAP_SECRET_KEY (a test key off Production, a live key on it). Off until the
+   * gateway's account is open: every file free, nothing recorded */
+  PAYMENTS: z.enum(["off", "tap"]).default("off"),
+  /** the fee per file, in fils (KD 25: 25000) */
+  PAYMENT_FEE_FILS: z.coerce.number().int().min(1000).max(1_000_000).default(25000),
+  /** the files each company sets up free before the fee applies */
+  PAYMENT_FREE: z.coerce.number().int().min(0).max(100).default(3),
+  TAP_SECRET_KEY: z.string().regex(/^sk_(test|live)_[A-Za-z0-9]{8,}$/, "TAP_SECRET_KEY is Tap's secret key, sk_test_… or sk_live_…").optional(),
+  TAP_API: z.string().url().default("https://api.tap.company/v2"),
+  TAP_MERCHANT_ID: z.string().regex(/^[A-Za-z0-9_-]{1,40}$/).optional(),
   /** eBLs with other platforms and carriers' systems (DCSA PINT; dcsa/pint.ts): off until a carrier or platform agrees a
    * pilot (OD-25); on, with DCSA_PLATFORM and DCSA_SIGNING_KEY given */
   EBL_INTEROP: z.enum(["off", "on"]).default("off"),
@@ -246,6 +257,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   if (c.NODE_ENV === "production" && c.TRUST_PROXY.trim() === "true") throw new Error("TRUST_PROXY \"true\" is refused in production: name the hops (2 behind Cloudflare and Render) or the proxies' addresses");
   if (c.TEST_SIGN_IN === "on" && c.SANDBOX !== "on") throw new Error("TEST_SIGN_IN needs SANDBOX=on: the sandbox's own sign-in is for test data only");
   if (c.TEST_SIGN_IN === "on" && onProduction(c)) throw new Error("TEST_SIGN_IN is refused on Production");
+  if (c.PAYMENTS === "tap" && !c.TAP_SECRET_KEY) throw new Error("PAYMENTS=tap needs TAP_SECRET_KEY");
+  if (c.PAYMENTS === "tap" && c.TAP_SECRET_KEY && (onProduction(c) ? c.TAP_SECRET_KEY.startsWith("sk_test_") : c.TAP_SECRET_KEY.startsWith("sk_live_")))
+    throw new Error(onProduction(c) ? "TAP_SECRET_KEY: a test key is refused on Production" : "TAP_SECRET_KEY: a live key is refused off Production");
   // where the test routes read each e-mail as it is sent, nothing waits unless asked to
   c.MAIL_BATCH_MINUTES ??= c.TEST_ROUTES ? 0 : 5;
   if (c.MAIL_TRANSPORT === "smtp" && !c.SMTP_URL) throw new Error("MAIL_TRANSPORT=smtp needs SMTP_URL");

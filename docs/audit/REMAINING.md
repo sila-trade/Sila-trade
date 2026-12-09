@@ -128,6 +128,15 @@ The verify page is removed (UI-05): CR10-003, CR10-010, WRD-010, WRD-011. RELEAS
 7. **Payments (M), R7.** The payment adapter on Tap's sandbox: KD 25 per file charged once at set-up, the first 3 free,
    no refund; a company balance with top-ups and a one-off KNET or card payment; receipts and the importer's statement.
    Live once the company has Tap's merchant account.
+   **Built on the work branch, 9 December; off until switched on.** `PAYMENTS=tap` with Tap's secret key (a test key
+   refused on Production, a live one anywhere else), `PAYMENT_FEE_FILS` (25000) and `PAYMENT_FREE` (3). Each file charged
+   once as it is set up, to its importer (core `billing.ts`): a free file or the fee from the balance; short of it, the
+   file isn't opened and the new file's last step offers to pay the fee by KNET or card (the draft kept). A payment is
+   believed only once Sila reads it back from Tap as paid, from the payer's return or Tap's notice, and is added once
+   (`toppedUp`). Settings has Billing: the balance, the free files left, a top-up and the statement with each payment's
+   reference. The statement is its own append-only table (`charges`, 0045). Tested: `server/test/billing.test.ts`, and
+   the live suite `payments.cjs` against a stand-in for Tap's API. Left: a test key for Tap's sandbox to try the real
+   pages (asked for when the owner wants it), and the merchant account for live payments.
 8. **Hosted security settings (S), R6's settings.** On Test first, then on Production on the owner's word each time:
    the app's own database login that can only add to the audit (SEC-A005), its own files key (SEC-A006), virus scanning
    (SEC-A007, OD-28), backups kept apart from the provider with a restore drill (SEC-A009). The mail records SPF, DKIM

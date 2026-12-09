@@ -72,6 +72,12 @@ export type Env = {
    * under Help. On (OD-24, 6 December: help on at launch); a deployment switches it off with the server's HELP=off.
    */
   help?: boolean;
+  /**
+   * What an importer pays Sila per shipment file (billing.ts; OD-42): the fee in fils and the free files each company
+   * starts with. None, the default: nothing is charged and nothing recorded (the server's PAYMENTS, off until the payment
+   * gateway's account is open).
+   */
+  billing?: { fee: number; free: number };
 };
 
 /**
@@ -125,6 +131,7 @@ export const agencyDesksSet = () => env.agencyDesks;
 export const deskPreview = (body?: string) => (deskOf(body) ? deskOf(body) === "preview" : !!env.agencyPreview && !env.agenciesAct);
 export const afterFilingOn = () => !!env.afterFiling;
 export const helpOn = () => env.help !== false;
+export const billingSet = () => env.billing;
 export function resetEnv() { env = DEFAULTS; }
 /** Run with some settings changed, then put them back (the demo's scenario is built with the demo's own). */
 export function withEnv<T>(e: Partial<Env>, fn: () => T): T {

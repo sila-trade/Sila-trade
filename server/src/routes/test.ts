@@ -10,9 +10,10 @@ import { openRow } from "../core/sealed";
 import { connect } from "../db/client";
 import { tx } from "../db/q";
 import type { Bus } from "../http/bus";
+import { paymentsForTests } from "../pay/setup";
 import type { Org, Shipment, State } from "@core/types";
 /** The append-only evidence: its guards refuse a truncate, a delete or a change; a test reset lifts them for its own database. */
-const GUARDED = ["audit", "ledger_events", "ledger_batches", "signatures"];
+const GUARDED = ["audit", "ledger_events", "ledger_batches", "signatures", "charges"];
 
 // Test-only routes, for the end-to-end suite against a live server: put the database back to a scenario, and read the
 // last e-mail sent to an address (there is no mailbox in tests). Refused in production (config.ts).
@@ -56,7 +57,16 @@ export function testRoutes(app: FastifyInstance, pool: Pool, config: Config, bus
     if (b.state) await loadState(pool, b.state as unknown as State, { password: b.password, config, accounts: true });
     else await loadScenario(pool, b.scenario, { password: b.password, config });
     if (b.staff) await createStaff(pool, config, b.staff);
+    // (charging off again: a suite switches it on for itself, below)
+    paymentsForTests(null);
     // what was read before is read again (http/kept.ts)
+    bus.publish({ orgs: ["*"], shipments: [], quiet: true });
+    return { ok: true };
+  });
+  // charging per file switched on, against a stand-in for Tap's API on this machine (web/tests/e2e-live/payments.cjs), or off
+  app.post("/api/test/payments", async (req) => {
+    const b = z.object({ on: z.boolean(), api: z.string().regex(/^http:\/\/127\.0\.0\.1:\d{2,5}(\/.*)?$/).optional(), fee: z.number().int().min(1000).default(25000), free: z.number().int().min(0).default(3) }).strict().parse(req.body ?? {});
+    paymentsForTests(b.on && b.api ? { api: b.api, fee: b.fee, free: b.free } : null);
     bus.publish({ orgs: ["*"], shipments: [], quiet: true });
     return { ok: true };
   });

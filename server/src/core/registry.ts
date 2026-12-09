@@ -396,6 +396,9 @@ export const TYPED = {
   declineShipment: spec(t(id, text(500).optional()), onFile, { ws: ["broker"] }),
   setContact: spec(t(email), () => ({}), { ws: ["trade", "broker"] }),
   setCustomsCode: spec(t(text(40)), () => ({}), { ws: ["trade"] }),
+  // (a payment the server read from the gateway as paid: routes/pay.ts; loaded with its line, if it was added already)
+  toppedUp: spec(t(id, z.object({ ref: z.string().regex(/^[A-Za-z0-9_]{6,80}$/), amount: z.number().int().positive().max(5_000_000), method: z.enum(["knet", "card"]), receipt: text(80).optional(), by: id.optional() }).strict()),
+    (a) => ({ orgs: [a[0] as string], charges: [`PAY-${(a[1] as { ref: string }).ref}`] }), { system: true }),
   setAeo: spec(t(text(40).nullable(), z.string().regex(/^[A-Z]{2}$/).optional()), () => ({}), { ws: ["trade"] }),
   // the importer's industrial exemption certificate from PAI, with the tariff codes or headings it lists; or none
   setIndustry: spec(t(z.object({ ref: text(80), on: iso, codes: z.array(z.string().regex(/^\d{4,12}$/)).min(1).max(300) }).strict().nullable()), () => ({}), { ws: ["trade"] }),

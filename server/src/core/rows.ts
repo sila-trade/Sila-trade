@@ -67,6 +67,7 @@ export const COLLS: Coll[] = [
   c<State["notices"][number]>("notices", "notices", "array", (n) => n.id, (n) => ({ org: n.org, ws: n.ws, post: n.post ?? null, person: n.person ?? null, at: n.at, read: !!n.read })),
   c<State["messages"][number]>("messages", "messages", "array", (m) => m.id, (m) => ({ from_org: m.from, to_org: m.to, by_person: m.by || null, to_person: m.toPerson ?? null, shipment: m.shipment ?? null, at: m.at })),
   c<State["mails"][number]>("mails", "mails", "array", (m) => m.id, (m) => ({ to_org: m.to, shipment: m.shipment ?? null, at: m.at })),
+  c<NonNullable<State["charges"]>[number]>("charges", "charges", "array", (x) => x.id, (x) => ({ org: x.org, at: x.at }), true),
   c<AuditEntry>("audit", "audit", "array", (a) => a.id ?? "", (a) => ({ at: a.at, org: a.org ?? null, ws: a.ws, post: a.post ?? null }), true),
 ];
 export const COLL = Object.fromEntries(COLLS.map((x) => [x.key, x])) as Record<keyof State, Coll>;
@@ -82,5 +83,5 @@ export function rowsOf(st: State, coll: Coll): Map<string, unknown> {
 /** A State with nothing in it: the shape a slice is loaded into. */
 export const emptyState = (seededAt = new Date().toISOString()): State => ({
   v: 0, seededAt, orgs: {}, people: {}, docs: {}, shipments: [], papers: [], mandates: [], requests: [], verifications: [], reviews: [], rules: [],
-  notices: [], messages: [], mails: [], posts: {}, audit: [], measures: [], bankSets: [], briefs: [], regChanges: [],
+  notices: [], messages: [], mails: [], posts: {}, audit: [], measures: [], bankSets: [], briefs: [], regChanges: [], charges: [],
 });

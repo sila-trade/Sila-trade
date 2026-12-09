@@ -1,0 +1,29 @@
+import { setEnv } from "@core/env";
+import { type Config, onProduction } from "../config";
+import type { Gateway } from "./gateway";
+import { tapGateway } from "./tap";
+
+// The payment gateway Sila takes importers' payments through (audit R7; OD-42), as the deployment sets it: PAYMENTS=tap
+// with Tap's secret key, the fee per file and the free files. Off by default: every file is free and nothing is recorded.
+// A test key is refused on Production, and a live key anywhere else (config.ts).
+
+let current: Gateway | null = null;
+/** The gateway in use, if any (routes/pay.ts reads it per request: the test routes may switch it). */
+export const gateway = () => current;
+
+export function usePayments(config: Config) {
+  if (config.PAYMENTS !== "tap" || !config.TAP_SECRET_KEY) return;
+  current = tapGateway({ key: config.TAP_SECRET_KEY, api: config.TAP_API, merchant: config.TAP_MERCHANT_ID });
+  setEnv({ billing: { fee: config.PAYMENT_FEE_FILS, free: config.PAYMENT_FREE } });
+}
+
+/** The test routes' switch: charging on against a stand-in for Tap's API on this machine, or off again (routes/test.ts). */
+export function paymentsForTests(on: { api: string; fee: number; free: number } | null) {
+  current = on ? tapGateway({ key: "sk_test_stand_in", api: on.api }) : null;
+  setEnv({ billing: on ? { fee: on.fee, free: on.free } : undefined });
+}
+
+/** The key fits where it is used: a test key never on Production, a live key nowhere else. */
+export function tapKeyFits(c: Pick<Config, "PUBLIC_URL" | "DATABASE_URL">, key: string) {
+  return onProduction(c) ? !key.startsWith("sk_test_") : !key.startsWith("sk_live_");
+}

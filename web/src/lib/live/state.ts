@@ -17,7 +17,7 @@ import { keyFor } from "./keys";
 // The viewer's slice of Sila, from the server. Each action runs on this copy first (instant), then on the server, whose
 // answer replaces it; changes others make arrive as server-sent events and refresh it (docs/architecture §3, §5).
 
-type StateResponse = { state: State; viewer: unknown; me: { org: string; person: string }; older?: number; sandbox?: boolean; ebl?: false; help?: false; agencyPreview?: boolean; agencyDesks?: Record<string, "preview" | "act">; register?: boolean; claimSent?: string; only?: string[]; cursor?: string; caps?: Caps;
+type StateResponse = { state: State; viewer: unknown; me: { org: string; person: string }; older?: number; sandbox?: boolean; ebl?: false; help?: false; agencyPreview?: boolean; agencyDesks?: Record<string, "preview" | "act">; billing?: { fee: number; free: number }; register?: boolean; claimSent?: string; only?: string[]; cursor?: string; caps?: Caps;
   posts?: string[] | "all"; postCounts?: Record<string, number> };
 /** what a change asks the screen to fetch again: its files and what its lists gained, everything, or nothing */
 type Refresh = { files: string[] } | { all: true } | { none: true };
@@ -39,7 +39,7 @@ const stateUrl = (only?: string[], since?: string) => {
   return `/api/state${q.length ? `?${q.join("&")}` : ""}`;
 };
 // a sandbox deployment lists Sila's test bank, as the server does (core/banks.ts)
-const took = (r: StateResponse) => { current = r.state; older = r.older ?? 0; register = !!r.register; claimSentAt = r.claimSent ?? null; lastWhole = Date.now(); cursor = r.cursor ?? null; counts = r.postCounts; read = r.posts; setEnv({ sandbox: !!r.sandbox, ebl: r.ebl !== false, help: r.help !== false, agencyPreview: !!r.agencyPreview, agencyDesks: r.agencyDesks }); };
+const took = (r: StateResponse) => { current = r.state; older = r.older ?? 0; register = !!r.register; claimSentAt = r.claimSent ?? null; lastWhole = Date.now(); cursor = r.cursor ?? null; counts = r.postCounts; read = r.posts; setEnv({ sandbox: !!r.sandbox, ebl: r.ebl !== false, help: r.help !== false, agencyPreview: !!r.agencyPreview, agencyDesks: r.agencyDesks, billing: r.billing }); };
 /** On a request link: its party registers before it acts on the file, as the server decided on the whole file (policy: mustRegister). */
 let register = false;
 export const linkMustRegister = () => register;

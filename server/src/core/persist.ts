@@ -133,6 +133,7 @@ function touched(ch: Change, orgs: Set<string>, shipments: Set<string>) {
     case "reg_changes": orgs.add(OPERATOR); break;
     case "briefs": orgs.add(CUSTOMS); orgs.add(OPERATOR); break;
     case "measures": add(r.org); break;
+    case "charges": add(r.org); break;
     case "rules": case "posts": orgs.add("*"); break;
   }
 }

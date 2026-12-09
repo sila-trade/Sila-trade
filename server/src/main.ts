@@ -44,6 +44,7 @@ import { alertOps } from "./ops/alerts";
 import type { Jobs } from "./ops/status";
 import { homeClock, kwDay } from "../../web/src/lib/format";
 import { PERIODS } from "@core/periods";
+import { usePayments } from "./pay/setup";
 
 // Start: check the configuration, install the rules' server environment and Kuwait's tariff, connect and migrate,
 // then serve (ROLE=web), work the outbox (ROLE=worker), or both (ROLE=all, the default).
@@ -55,6 +56,8 @@ if (sandboxOn(config)) setEnv({ sandbox: true });
 // no eBLs in Sila until its rulebook is in force, where the deployment says so
 if (config.EBL === "off") setEnv({ ebl: false });
 if (config.HELP === "off") setEnv({ help: false });
+// what importers pay per file, through the payment gateway, where the deployment charges (pay/setup.ts)
+usePayments(config);
 // the agencies' desks in preview, where the deployment says so (Test): nothing they do reaches the trade
 if (config.AGENCY_PREVIEW === "on" || (config.AGENCY_PREVIEW === "sandbox" && sandboxOn(config))) setEnv({ agencyPreview: true });
 // (each agency desk's own setting: audit R8)

@@ -1,0 +1,96 @@
+"use client";
+import { useState } from "react";
+import { CreditCard } from "lucide-react";
+import { useT } from "../i18n-provider";
+import { btn, Card, CardHeader, cx, field, Select } from "../ui";
+import { useSay } from "./bits";
+import type { Me } from "@/lib/sila/me";
+import { accountOf, billing, freeLeft } from "@/lib/sila/billing";
+import { balanceWords, chargeWords, feeWords, payWords } from "@/lib/sila/billing-words";
+import { A_BILLING_UI } from "@/lib/sila/billing-ui";
+import { canSetCustomsCode } from "@/lib/sila/policy";
+import { api, ApiError } from "@/lib/live/api";
+import { fmtDate, fmtFils } from "@/lib/format";
+
+// What an importer pays Sila (billing.ts; OD-42): its balance, the free files it has left and the fee after them, a
+// payment through the payment gateway (KNET or a card), and its statement. Shown only where Sila charges.
+
+/** How a payment came back from the gateway's page (`?payment=` on the page it started from). */
+export function usePaymentReturn(): "paid" | "pending" | "failed" | null {
+  const [back] = useState<"paid" | "pending" | "failed" | null>(() => {
+    const v = typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("payment");
+    return v === "paid" || v === "pending" || v === "failed" ? v : null;
+  });
+  return back;
+}
+
+/** A payment's outcome, as the payer comes back. */
+export function PaymentBack({ state }: { state: "paid" | "pending" | "failed" | null }) {
+  const say = useSay();
+  if (!state) return null;
+  return <p role="status" className={cx("rounded-xl border px-4 py-3 text-[13px]", state === "paid" ? "border-sea-200 bg-white text-sea-600" : state === "pending" ? "border-line bg-surface-solid" : "border-warn/30 bg-warn/5 text-warn")}>
+    {say(state === "paid" ? A_BILLING_UI.paid : state === "pending" ? A_BILLING_UI.pending : A_BILLING_UI.failed)}</p>;
+}
+
+/** Start a payment: the payer goes to the gateway's page, and comes back to `back`. */
+async function pay(amount: number, method: "knet" | "card", back: string): Promise<string | null> {
+  try { const r = await api<{ url: string }>("POST", "/api/pay/start", { amount, method, back }); window.location.assign(r.url); return null; }
+  catch (e) { return e instanceof ApiError ? e.code : "error"; }
+}
+
+/** The payment's method and a button to pay `amount` (fils), coming back to `back`. */
+export function PayButton({ amount, back, className }: { amount: number; back: string; className?: string }) {
+  const say = useSay();
+  const [method, setMethod] = useState<"knet" | "card">("knet");
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  return (
+    <span className={cx("flex flex-wrap items-center gap-2", className)}>
+      <Select id="pay-method" value={method} onChange={(e) => setMethod(e.target.value as "knet" | "card")} aria-label={say(A_BILLING_UI.payBy)} className={cx(field, "w-auto py-1.5 text-[13px]")}>
+        <option value="knet">{say(A_BILLING_UI.knet)}</option>
+        <option value="card">{say(A_BILLING_UI.card)}</option>
+      </Select>
+      <button type="button" disabled={busy} onClick={async () => { setBusy(true); setFailed(false); const err = await pay(amount, method, back); if (err) { setFailed(true); setBusy(false); } }} className={btn.primary}>
+        <CreditCard className="size-4" />{say(payWords(amount))}</button>
+      {failed && <span role="alert" className="text-[12.5px] text-warn">{say(A_BILLING_UI.couldNotStart)}</span>}
+    </span>
+  );
+}
+
+export function BillingCard({ me }: { me: Me }) {
+  const { lang } = useT();
+  const say = useSay();
+  const back = usePaymentReturn();
+  const b = billing();
+  const [kd, setKd] = useState(() => String((b?.fee ?? 0) / 1000));
+  if (!b || me.org.profile !== "importer") return null;
+  const acc = accountOf(me.org), left = freeLeft(me.st, me.org.id), may = canSetCustomsCode(me.st, me.actor);
+  const fils = Math.round(Number(kd) * 1000), ok = Number.isFinite(fils) && fils >= b.fee && fils <= 5_000_000;
+  const lines = (me.st.charges ?? []).filter((c) => c.org === me.org.id);
+  return (
+    <Card id="billing">
+      <CardHeader title={say(A_BILLING_UI.title)} sub={say(feeWords(b.fee, left))} />
+      <div className="space-y-4 px-5 pb-5 text-[13px]">
+        <PaymentBack state={back} />
+        <p className="text-[15px] font-semibold">{say(balanceWords(acc.balance))}</p>
+        {may && <div className="grid gap-2">
+          <label htmlFor="pay-amount" className="text-muted">{say(A_BILLING_UI.amount)}</label>
+          <span className="flex flex-wrap items-center gap-2">
+            <input id="pay-amount" inputMode="decimal" value={kd} onChange={(e) => setKd(e.target.value)} className={cx(field, "ltr w-32 py-1.5 text-[13px]")} />
+            {ok && <PayButton amount={fils} back="/trade/settings/" />}
+          </span>
+        </div>}
+        {lines.length > 0 && <div>
+          <h3 className="mb-1 font-semibold">{say(A_BILLING_UI.statement)}</h3>
+          <ul className="divide-y divide-line">
+            {lines.map((c) => <li key={c.id} className="grid grid-cols-[6rem_minmax(0,1fr)_auto] gap-3 py-2">
+              <span className="text-muted">{fmtDate(c.at, lang)}</span>
+              <span className="min-w-0 break-words">{say(chargeWords(c))}</span>
+              <span className={cx("ltr tabular-nums", c.amount > 0 ? "text-sea-600" : "")}>{c.amount ? fmtFils(c.amount / 1000, lang) : "—"}</span>
+            </li>)}
+          </ul>
+        </div>}
+      </div>
+    </Card>
+  );
+}

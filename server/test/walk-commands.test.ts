@@ -58,7 +58,7 @@ function deterministic(e: Record<string, boolean>) {
   });
 }
 
-const APPEND_ONLY = ["audit", "ledger_events", "ledger_batches", "signatures"];
+const APPEND_ONLY = ["audit", "ledger_events", "ledger_batches", "signatures", "charges"];
 /** Empty every table but the reference data, as a fresh database (routes/test.ts reset). */
 async function wipe() {
   const tables = (await pool.query<{ tablename: string }>("select tablename from pg_tables where schemaname = 'public' and tablename not like 'ref\\_%' and tablename not like '\\_\\_%'")).rows.map((r) => r.tablename);

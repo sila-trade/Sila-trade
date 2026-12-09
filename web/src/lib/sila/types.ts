@@ -73,6 +73,9 @@ export type Org = {
   joins?: { links: JoinLink[]; asks: JoinAsk[] };
   /** A foreign company's verification, kept up to date all the time (research/18 §6). */
   kyb?: Kyb;
+  /** Its account with Sila, where Sila charges per file (billing.ts): the files set up since charging began, and its
+   * balance in fils. The company's own: no one else reads it. */
+  billing?: { files: number; balance: number };
   /** What sanctions screening found on a company that isn't verified as a foreign company (its own checks hold its alerts). */
   alerts?: KybAlert[];
   /** Sila's due diligence on the party (docs/adr/0021): what the automatic checks found, for Sila's reviewers only. */
@@ -1495,6 +1498,26 @@ export type State = {
   /** the company this state was made for by the view (view.ts viewFor): what the view works out from what it then leaves
    * out (which documents went to a bank, whether the bank still holds them) is said once, where it was worked out */
   viewedFor?: string;
+  /** the company's statement with Sila, newest first: its payments in and what each file took (billing.ts) */
+  charges?: Charge[];
+};
+
+/**
+ * A line of a company's statement with Sila (billing.ts): a file set up free or for its fee, or a payment received through
+ * the payment gateway. Amounts in fils, signed (a fee is taken off); `balance`: the balance after it. Never changed or
+ * removed once written.
+ */
+export type Charge = {
+  id: string;
+  org: string;
+  at: string;
+  kind: "free" | "file" | "topup";
+  amount: number;
+  balance: number;
+  shipment?: string;
+  /** the payment, as the gateway gave it: its reference, KNET or a card, and the receipt the payer was shown */
+  pay?: { gateway: "tap"; ref: string; method: "knet" | "card"; receipt?: string };
+  by?: string;
 };
 
 /**
