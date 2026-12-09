@@ -74,7 +74,7 @@ export function testRoutes(app: FastifyInstance, pool: Pool, config: Config, bus
   // that party (web/tests/e2e-live/functions.json, audit FUN-016)
   app.get("/api/test/acts", async () => {
     const { rows } = await pool.query<{ name: string; org: string; request: string | null; files: string[] | null }>(
-      "select name, org, request, changed->'shipments' as files from commands where status <> 'refused' order by at");
+      "select name, org, request, changed->'shipments' as files from commands where status <> 'refused' order by created_at");
     const ids = [...new Set(rows.flatMap((r) => r.files ?? []))], orgIds = [...new Set(rows.map((r) => r.org))];
     const files = new Map((await pool.query<{ id: string; data: Shipment }>("select id, data from shipments where id = any($1)", [ids])).rows.map((r) => [r.id, openRow("shipments", r.data)]));
     const orgs = new Map((await pool.query<{ id: string; data: Org }>("select id, data from orgs where id = any($1)", [orgIds])).rows.map((r) => [r.id, openRow("orgs", r.data)]));
