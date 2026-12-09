@@ -5,9 +5,12 @@ name: CI
 #   lint, the build, the server's core tests on a fixed fifth of the walks and its database tests, the secret scan, the
 #   audits), about 12 minutes; docs and notes start none;
 # - the release run, started by hand (Run workflow) on the commit to deploy, once per release: every walk with each
-#   party's screens at every step (in four jobs side by side), what each party is told, the coverage floor, the
-#   contracts on a local chain and the live suites. A commit is deployed only once its release run passed
-#   (scripts/deploy.mjs); nothing of it runs on the machine beforehand.
+#   party's screens at every step (in six jobs side by side), the database tests (in two), what each party is told, the
+#   coverage floor, the contracts on a local chain and the live suites (once the site's own checks passed), about 25
+#   minutes. A commit is deployed only once its release run passed (scripts/deploy.mjs). Before it is started,
+#   scripts/preflight.sh on the machine: a failed release run costs about 250 job-minutes, and half of them so far were
+#   failed runs the preflight would have caught (docs/build/RELEASES.md).
+# Every job stops at its timeout-minutes, about twice its usual time: a hung suite costs that much, not six hours.
 # (Render builds the image at the deploy; a build that fails there leaves the version before it live.)
 on:
   push:
@@ -31,8 +34,16 @@ permissions:
   contents: read
 
 jobs:
+  # on a push one job; at the release two, each with half the database tests (SILA_DB_PART), the first also doing the
+  # checks around them
   server:
     runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ${{ fromJSON((github.event_name == 'workflow_dispatch' && inputs.release) && '[1, 2]' || '[1]') }}
+    name: server${{ (github.event_name == 'workflow_dispatch' && inputs.release) && format(' ({0} of 2)', matrix.part) || '' }}
     services:
       postgres:
         image: postgres:16
@@ -55,11 +66,14 @@ jobs:
           cache: npm
           cache-dependency-path: server/package-lock.json
       - name: No secrets in the repository (every tracked file)
+        if: matrix.part == 1
         working-directory: ${{ github.workspace }}
         run: node scripts/secret-scan.mjs
       - run: npm ci
-      - run: npm run check:core
-      - run: npm run typecheck
+      - if: matrix.part == 1
+        run: npm run check:core
+      - if: matrix.part == 1
+        run: npm run typecheck
       - name: Keycloak (the realm, its sign-in theme and password rules from infra/keycloak; test secrets only)
         working-directory: ${{ github.workspace }}
         run: |
@@ -78,17 +92,22 @@ jobs:
       - name: The reader's OCR
         run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends tesseract-ocr tesseract-ocr-ara tesseract-ocr-eng poppler-utils > /dev/null
       # on a push every test: the core tests on every core with the walks without each party's screens (a fixed fifth of
-      # them), the database tests one file at a time beside them (scripts/test.mjs); at the release the database tests
-      # here, and the core tests with every walk in the four `walks` jobs beside this one
+      # them), the database tests one file at a time beside them (scripts/test.mjs); at the release this job's half of
+      # the database tests here, and the core tests with every walk in the six `walks` jobs beside this one
       - run: node scripts/test.mjs ${{ (github.event_name == 'workflow_dispatch' && inputs.release) && 'db' || 'both' }}
         env:
           SILA_WALKS: quick
+          SILA_DB_PART: ${{ (github.event_name == 'workflow_dispatch' && inputs.release) && format('{0}/2', matrix.part) || '' }}
           TEST_DATABASE_URL: postgresql://sila:sila@127.0.0.1:5432/sila_test
-      - run: npm run build
-      - run: npm audit --omit=dev --audit-level=high
+      - if: matrix.part == 1
+        run: npm run build
+      - if: matrix.part == 1
+        run: npm audit --omit=dev --audit-level=high
       # (what the server ships, package by package, kept with the run: audit SEC-A026)
-      - run: npm sbom --sbom-format cyclonedx --omit dev > sbom-server.json
+      - if: matrix.part == 1
+        run: npm sbom --sbom-format cyclonedx --omit dev > sbom-server.json
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: matrix.part == 1
         with:
           name: sbom-server
           path: server/sbom-server.json
@@ -98,6 +117,7 @@ jobs:
   coverage:
     if: github.event_name == 'workflow_dispatch' && inputs.release
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     defaults:
       run:
         working-directory: server
@@ -118,17 +138,20 @@ jobs:
           node scripts/test.mjs core --coverage.enabled --coverage.provider=v8 --coverage.allowExternal "--coverage.include=**/web/src/lib/sila/**" --coverage.reporter=json --coverage.reportsDirectory=/tmp/cov
           node scripts/coverage-floor.mjs /tmp/cov
 
-  # The release run's core tests, every walk with each party's screens at every step, in four jobs side by side: each takes
-  # its share of the test files, the walks dealt in turn (scripts/test.mjs, SILA_PART), and checks what each party is
-  # told in its walks (the audit's rules read each text on its own, so four quarters are the whole).
+  # The release run's core tests, every walk with each party's screens at every step, in six jobs side by side: each takes
+  # its share of the test files, dealt by what each takes (scripts/test.mjs, SILA_PART, test/weights.json), and checks
+  # what each party is told in its walks (the audit's rules read each text on its own, so six sixths are the whole).
+  # A job lasts as long as its longest file or its files' total over the runner's two cores, so the turns' walks are in
+  # eight files and the pairs' in six (test/journeys-turns-*, journeys-pairs-*): about 20 minutes a job.
   walks:
     if: github.event_name == 'workflow_dispatch' && inputs.release
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
-        part: [1, 2, 3, 4]
-    name: walks (${{ matrix.part }} of 4)
+        part: [1, 2, 3, 4, 5, 6]
+    name: walks (${{ matrix.part }} of 6)
     defaults:
       run:
         working-directory: server
@@ -148,7 +171,7 @@ jobs:
       - run: node scripts/test.mjs core
         env:
           SILA_WALKS: full
-          SILA_PART: ${{ matrix.part }}/4
+          SILA_PART: ${{ matrix.part }}/6
           TEXT_OUT: /tmp/text
           PROBLEMS_OUT: /tmp/problems.txt
       # every problem the walks found, by kind, with one walk each: a failed run says all it found at once
@@ -159,10 +182,19 @@ jobs:
       - name: What each party is told, its mechanics (no unfilled value, doubled stop, missing Arabic, the reader in the singular, Sila deciding)
         if: ${{ !cancelled() }}
         run: node scripts/text-audit.mjs /tmp/text --gate
+      # how long each file took, kept with the run: test/weights.json is brought up to date from the six
+      # (node scripts/weights.mjs walks-*/sila-part-*.json)
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: ${{ !cancelled() }}
+        with:
+          name: walks-${{ matrix.part }}
+          path: /tmp/sila-part-*.json
+          if-no-files-found: ignore
 
   contracts:
     if: github.event_name == 'workflow_dispatch' && inputs.release
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     services:
       postgres:
         image: postgres:16
@@ -206,6 +238,7 @@ jobs:
 
   web:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     defaults:
       run:
         working-directory: web
@@ -246,13 +279,17 @@ jobs:
           path: web/sbom-web.json
       # (the browser demo's suite is retired with the demo: the live suites check the screens, at the release)
 
-  # (beside the server's tests, not after them: each has its own database and server, and either failing fails the run)
-  # The live suites in four jobs side by side, each with its own database, server and browser: every suite resets the
+  # (beside the server's tests, not after them: each has its own database and server, and either failing fails the run;
+  # after the site's own checks, the web job's three minutes: a site that does not build fails all eight in their first
+  # minutes, at eight jobs' setup each)
+  # The live suites in eight jobs side by side, each with its own database, server and browser: every suite resets the
   # database it starts from; the crawl walks every page as each party the run before it left behind. The defect runs
   # take a file wrong in each way the plan names, through every party's windows, to its resolution.
   live:
     if: github.event_name == 'workflow_dispatch' && inputs.release
+    needs: web
     runs-on: ubuntu-latest
+    timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:

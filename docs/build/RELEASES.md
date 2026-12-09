@@ -82,6 +82,24 @@ Each batch includes the ones above it. Production takes one commit, never a mix.
 DNS (2 November, the owner's word, through Wix's API): Google's site verification TXT on `sila-trading.com`; `www` now a
 CNAME to `sila-production.onrender.com` (it named Test's address, which worked only because Render routes by name).
 
+## Before the release run (the owner, 9 December: "make deploy time quick and efficient")
+
+The first 40 release runs (19 releases) cost 10,164 job-minutes, 4,937 of them (49%) in runs that failed: about two
+runs a release. Every failure looked at was a real defect, not a flake, and every walks failure failed in a first share.
+So, once per release, on the merged commit:
+
+1. `scripts/preflight.sh` on the machine (`--no-db` when no server code or database changed): `check.sh --db`, then
+   the first share of every kind of walk with every step's screens checked, the text audit's gate and every problem
+   the walks found. About 30 minutes, free. A failure is fixed here, not found by the release run.
+2. CI's release run (Run workflow, on the owner's word), about 25 minutes: the walks in six jobs (the turns' walks in
+   eight files and the pairs' in six, so no single file holds a job up), the database tests in two, the coverage floor,
+   the contracts, the live suites in eight jobs once the web job passed. Every job has a timeout (about twice its
+   usual time), so a hung suite costs that, not six hours.
+3. After a release run that passed, `test/weights.json` can be brought up to date from its `walks-1` … `walks-6`
+   artifacts (`node server/scripts/weights.mjs walks-*/sila-part-*.json`), so the six walks jobs stay even.
+
+The live suites still run only in CI: they need the site's build, a local chain, Keycloak and the mirrors.
+
 ## The gate to `main` (all four, every time)
 
 1. CI's release run passed on that exact commit.

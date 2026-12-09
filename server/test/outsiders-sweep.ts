@@ -52,7 +52,7 @@ for (const [name, fn] of Object.entries(COMMANDS)) {
 }
 
 // the share of the picked walks (every payment, form of bill and timing) the file loading this one set ("picked:1/4",
-// journeys-outsiders-<k>.test.ts), or the walks SILA_OUTSIDERS names ("turns:1/4"): the parties as they act
+// journeys-outsiders-<k>.test.ts), or the walks SILA_OUTSIDERS names ("turns:1/8"): the parties as they act
 if (process.env.SILA_OUTSIDERS) (globalThis as { journeys?: string }).journeys = process.env.SILA_OUTSIDERS;
 const share = (globalThis as { journeys?: string }).journeys?.startsWith("picked:");
 // (every party's screen at every step of these walks is checked here too, and every act a screen offers, which the sweep

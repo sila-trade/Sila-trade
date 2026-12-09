@@ -79,7 +79,13 @@ if (lane !== "db") lanes.push(run(`core${process.env.SILA_WALKS === "full" ? ", 
 if (lane !== "core") {
   const [pg, kc] = await Promise.all([up(5432), up(8180)]);
   if (!pg || !kc) { console.log(`\n── db: not run: ${[!pg && "Postgres (:5432)", !kc && "Keycloak (:8180)"].filter(Boolean).join(" and ")} not running`); lanes.push(Promise.resolve(1)); }
-  else lanes.push(run("db", ["--no-file-parallelism", ...db]));
+  // (SILA_DB_PART=k/n, CI's release run: its database tests in n jobs side by side, each with its own database, the
+  // files dealt in turn by name)
+  else {
+    const dp = /^(\d+)\/(\d+)$/.exec(process.env.SILA_DB_PART ?? "");
+    const mine = dp ? [...db].sort().filter((_, i) => i % Number(dp[2]) === Number(dp[1]) - 1) : db;
+    lanes.push(run(`db${dp ? `, part ${dp[1]} of ${dp[2]}` : ""}`, ["--no-file-parallelism", ...mine]));
+  }
 }
 const codes = await Promise.all(lanes);
 process.exit(codes.some((c) => c !== 0) ? 1 : 0);
