@@ -1338,7 +1338,7 @@ export type Confirmed = {
  * bar for the type: docs/adr/0007). It replaces what Sila would otherwise take from the file.
  */
 export type Entered = Partial<Pick<Doc,
-  | "number" | "date" | "currency" | "incoterm" | "total" | "packages" | "grossKg" | "netKg" | "vessel" | "voyage" | "flight" | "plate" | "container"
+  | "number" | "date" | "currency" | "incoterm" | "total" | "packages" | "grossKg" | "netKg" | "vessel" | "voyage" | "flight" | "plate" | "haulier" | "seals" | "container"
   | "validUntil" | "issuedIn" | "form" | "lines" | "consignee" | "covers" | "legalised" | "dutyPaid" | "entitlement" | "partial" | "holder" | "producer" | "producerName" | "agentName" | "verifyRef" | "produced" | "body"
   | "inspectedAt" | "ter" | "gcc" | "basis" | "latestShipment" | "creditBy" | "freeUntil" | "calls" | "creditRef" | "buyerName" | "premium" | "effective" | "cover" | "toleranceLess" | "availableBy" | "usanceDays" | "usanceFrom" | "availableWith" | "rules" | "presentationDays" | "tolerance" | "marks"
   | "payBank" | "payBic" | "payAccount" | "partials" | "consigneeAsked" | "charterParty" | "afterImport"

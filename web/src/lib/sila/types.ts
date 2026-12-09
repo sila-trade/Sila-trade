@@ -246,7 +246,7 @@ export type PostConfig = { notice?: number; noticeBy?: { at: string; by: string 
 export const ENTERED_MAX = {
   number: 80, incoterm: 80, vessel: 120, voyage: 60, flight: 120, plate: 40, container: 500, issuingBody: 200, entitlement: 80,
   producerName: 200, agentName: 200, verifyRef: 80, body: 120, gcc: 80, pol: 120, pod: 120, creditRef: 80, buyerName: 200, availableWith: 120,
-  rules: 40, amendment: 40, marks: 500, payBank: 140, payAccount: 60,
+  rules: 40, amendment: 40, marks: 500, payBank: 140, payAccount: 60, haulier: 200, seals: 200,
 } as const;
 export const LINE_MAX = { desc: 500, unit: 30, batch: 60, model: 120, packSize: 60, container: 20 } as const;
 /** How many of a document's lists Sila takes, and the ranges of its figures: the server holds them (core/registry.ts),
@@ -468,6 +468,9 @@ export type Doc = {
   freight?: "prepaid" | "collect";
   flight?: string;
   plate?: string;
+  /** a TIR carnet: its holder, the haulier, as the carnet names it, and the customs seals on the load compartment */
+  haulier?: string;
+  seals?: string;
   container?: string;
   /** a house air waybill's master air waybill, the one the airline carries the consolidation under (the owner, OD-79) */
   masterNo?: string;

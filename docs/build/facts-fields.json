@@ -364,6 +364,8 @@
         "releases": "recorded",
         "flight": "recorded",
         "plate": "recorded",
+        "haulier": "recorded",
+        "seals": "recorded",
         "container": "recorded",
         "masterNo": "recorded",
         "clauses": "recorded",

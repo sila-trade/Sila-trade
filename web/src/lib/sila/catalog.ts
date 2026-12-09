@@ -630,7 +630,10 @@ export const DOC_GROUPS = {
   packing: ["PL", "WEIGHT"],
   sea: ["BL", "EBL", "HBL", "FBL", "SWB", "BIMCO"],
   air: ["AWB", "HAWB"],
-  road: ["CMR", "TIR"],
+  road: ["CMR"],
+  /** a customs transit document under guarantee, the haulier its holder (TIR Convention 1975): no document of carriage
+   * (audit DOC-010) */
+  transit: ["TIR"],
   certificate: ["HEALTH", "PHYTO", "VET", "HALAL", "FOOD", "PAAF", "MOH", "KTIR", "GTEC", "COC", "TYPE", "DOCONF", "CHEM", "AGENCY", "SDS", "COA", "FUMIGATION", "INSPECTION", "FREESALE", "DUALUSE", "CITES"],
   /** what the goods cost to carry and insure to Kuwait, which customs adds to the price where the price leaves it out */
   charges: ["FREIGHT", "INSCERT", "INSPOL"],
@@ -701,6 +704,10 @@ export const billRow = <I extends { type: DocType }>(s: { checklist: I[] } | nul
 /** The documents of title a bill made out to order can be: the bill of lading (paper or eBL) and the multimodal bill
  * (UCP 600 Art. 19-20; originals.ts sends both as the full set). */
 export const TITLE_BILLS: DocType[] = ["BL", "EBL", "FBL"];
+/** Every bill that can be made out to order and pass title by endorsement, and so states which it is on its form (ISBP
+ * 821 E5, E6): the file's bills of title, and the house and charter-party bills of lading a forwarder or the holder adds
+ * (UCP 600 Arts. 20, 22; audit DOC-016). The file's own flows (its originals, its title's path) stay with TITLE_BILLS. */
+export const NEGOTIABLE_BILLS: DocType[] = [...TITLE_BILLS, "HBL", "BIMCO"];
 /** The bills of lading by sea, as documents, an eBL first (the sea waybill included: it is filed in the bill's row). */
 export const SEA_BILLS: DocType[] = ["EBL", "BL", "SWB"];
 /** The bills that carry the file's bill reference and its containers: by sea, and the multimodal bill from origin. */
@@ -725,7 +732,7 @@ export const againName = (t: DocType): Bi => (reissuedByIssuer(t)
   : fragment(msg("doc.again", { replaced: { key: "no" }, doc: { docType: t } })));
 /** The one sent before, while its replacement or amendment is asked for. */
 export const askedAgain = (t: DocType): Bi => (reissuedByIssuer(t) ? b("Replacement requested", "طُلب بديل عنه") : b("Amendment requested", "طُلب تعديله"));
-export type EntryKind = "invoice" | "packing" | "origin" | "transport" | "certificate" | "paper" | "credit" | "charges";
+export type EntryKind = "invoice" | "packing" | "origin" | "transport" | "transit" | "certificate" | "paper" | "credit" | "charges";
 /** How a document type is entered or read; none for a type that states nothing beyond its number and date. */
 export function entryKind(t: DocType): EntryKind | undefined {
   const g = DOC_GROUPS as Record<string, DocType[]>;
@@ -733,6 +740,7 @@ export function entryKind(t: DocType): EntryKind | undefined {
   if (g.packing.includes(t)) return "packing";
   if (t === "COO") return "origin";
   if (g.sea.includes(t) || g.air.includes(t) || g.road.includes(t)) return "transport";
+  if (g.transit.includes(t)) return "transit";
   if (g.certificate.includes(t)) return "certificate";
   if (g.charges.includes(t)) return "charges";
   if (g.paper.includes(t)) return "paper";

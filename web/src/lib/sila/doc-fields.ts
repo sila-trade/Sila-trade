@@ -1,7 +1,7 @@
 import type { Bi } from "../i18n";
 import type { Entered } from "./actions";
 import { financedBy } from "./bank";
-import { COUNTRY, DOC_GROUPS, GCC, incotermOf, issuesOriginals, POSTS, TITLE_BILLS } from "./catalog";
+import { COUNTRY, DOC_GROUPS, GCC, incotermOf, issuesOriginals, NEGOTIABLE_BILLS, POSTS } from "./catalog";
 import { amendmentWaiting, asksBank } from "./engine";
 import { ENTRY_UI, originIssuerLabel } from "./entry-ui";
 import { formSeller, namesProducerWords, payBankLabels, presentationDaysWords } from "./entry-words";
@@ -20,7 +20,7 @@ import { throughBanks } from "./types";
 // nowhere (D873), an inspection report's day of inspection the same (D874).
 
 const G = DOC_GROUPS as Record<string, DocType[]>;
-export const COMMERCIAL = G.commercial, PACKING = G.packing, SEA = G.sea, AIR = G.air, ROAD = G.road, CERTIFICATE = G.certificate,
+export const COMMERCIAL = G.commercial, PACKING = G.packing, SEA = G.sea, AIR = G.air, ROAD = G.road, TRANSIT = G.transit, CERTIFICATE = G.certificate,
   PAPER = G.paper, COVERS_GOODS = G.coversGoods, CHARGES = G.charges;
 export const TRANSPORT = [...SEA, ...AIR, ...ROAD];
 /** The documents whose form requires the date printed on them (audit DCT-02). */
@@ -169,7 +169,7 @@ export function docFields(type: DocType): Row[] {
         need: (c) => (throughBanks({ payment: c.payment ?? c.s?.payment }) ? b("Say whether the bill is shipped on board or received for shipment.", "حدّدوا هل سند الشحن مشحون على متن السفينة أم مستلم برسم الشحن.") : undefined) },
       day("onBoard", ui(ENTRY_UI.onBoardNotationDated), { start: () => "",
         need: (c) => (c.value.boarding === "received" ? b("A bill received for shipment is shipped on the day of its on-board notation: enter that date.", "سند الشحن المستلم برسم الشحن يُشحن في يوم تأشيرة الشحن على متن السفينة: أدخلوا ذلك التاريخ.") : undefined) }));
-    if (TITLE_BILLS.includes(type) && type !== "EBL") add(
+    if (NEGOTIABLE_BILLS.includes(type) && type !== "EBL") add(
       { key: "madeOut", widget: "choice", label: ui(ENTRY_UI.toOrderOrStraight), unpicked: ENTRY_UI.notStated, put: (v) => ({ madeOut: (v || undefined) as Entered["madeOut"] }),
         options: () => [{ value: "to_order", label: ENTRY_UI.toOrder }, { value: "straight", label: ENTRY_UI.straightToTheConsignee }],
         need: (c) => (throughBanks({ payment: c.payment ?? c.s?.payment }) ? b("Say whether the bill is made out to order or straight to the consignee.", "حدّدوا هل سند الشحن صادر لأمر أم باسم المرسل إليه.") : undefined) });
@@ -205,6 +205,19 @@ export function docFields(type: DocType): Row[] {
     // (a paper bill states how many originals were issued, UCP 600 Art. 20(a)(iv): confirmed in the sending step)
     if (issuesOriginals(type)) add({ key: "originals", widget: "number", label: ui(BILL_UI.originalsIssued), read: "originals", confirmed: "sending" });
   }
+  // a TIR carnet: a customs transit document under guarantee, the haulier its holder, never a document of carriage
+  // (TIR Convention 1975, Annex 1; audit DOC-010): its association, holder, vehicle and seals, and the customs offices it
+  // runs between, with the goods' packages and weight its manifest lists
+  if (TRANSIT.includes(type)) add(
+    text("issuingBody", ui(ENTRY_UI.issuingAssociation), { wide: true, start: () => "" }),
+    text("haulier", ui(ENTRY_UI.carnetHolder), { wide: true, start: () => "", need: () => b("Enter the carnet's holder, as it names it.", "أدخلوا صاحب الدفتر كما يذكره.") }),
+    day("validUntil", ui(ENTRY_UI.carnetValidUntil), { start: () => "" }),
+    text("plate", ui(ENTRY_UI.truckPlate), { ltr: true, start: () => "" }),
+    text("seals", ui(ENTRY_UI.customsSeals), { ltr: true, wide: true, start: () => "" }),
+    { key: "pol", widget: "port", label: ui(ENTRY_UI.customsOfficeOfDeparture), read: "pol", start: () => "" },
+    { key: "pod", widget: "post", label: ui(ENTRY_UI.customsOfficeOfDestination), read: "pod", start: () => "" },
+    num("packages", ui(ENTRY_UI.packages), { empty: positive }),
+    num("grossKg", ui(ENTRY_UI.grossWeightKg), { empty: positive }));
   if (type === "ENTRYDECL") add(
     { key: "issuedIn", widget: "choice", label: ui(ENTRY_UI.countryOfTheFirstPoint), read: "issuedIn", start: () => "",
       options: () => GCC.filter((c) => c !== "KW").map((c) => ({ value: c, label: COUNTRY[c] })) },

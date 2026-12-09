@@ -79,8 +79,14 @@ The verify page is removed (UI-05): CR10-003, CR10-010, WRD-010, WRD-011. RELEAS
    carried and read, not yet required: the packs and tests that send food packing lists are made again first.
    Also done: CR4-004 (a country in a phrase: the name the phrase gives first, the longer where two start together,
    Arabic names read), CR2-004 (a page without its size asked it first, a large one drawn down to the cap), CR11-012
-   (a shared-container bill goes to DCSA as LCL; a number over 20 characters is said, never cut). Left in step 4:
-   DOC-010, DOC-012, DOC-014, DOC-016. For DOC-012, Mihak's reader research (`Mihak-UAE`, branch build-industrial,
+   (a shared-container bill goes to DCSA as LCL; a number over 20 characters is said, never cut). Done on 9 December:
+   DOC-010 (a TIR carnet is a transit document of its own: its form asks the issuing association, the holder, the
+   vehicle, the seals, the customs offices of departure and destination and the manifest's packages and weight, its
+   reader reads them, and it is no transport document; tir-carnet.test.ts), DOC-016 (a house bill and a charter-party
+   bill state to order or straight on their forms; their originals stay the file's bill's to state in its sending step,
+   as neither is ever the file's checklist bill; title-bill-forms.test.ts), DOC-014 (the demo's documents all carry
+   their numbers: the audit's probe read the tests' seed, made as the real product makes documents; a guard,
+   demo-numbers.test.ts). Left in step 4: DOC-012. For DOC-012, Mihak's reader research (`Mihak-UAE`, branch build-industrial,
    `docs/research/reader-practice.md`, 8 December; same no-AI rule) gives the method, each tried on Sila's measured
    set (`measured.json.gz`, 81 documents) and kept only if no field gets worse unseen:
    1. a figure proven by the document's own arithmetic (quantity times price is the amount, the lines add to the
