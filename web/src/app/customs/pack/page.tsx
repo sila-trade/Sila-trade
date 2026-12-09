@@ -1,4 +1,5 @@
 "use client";
+import { usePreview } from "@/lib/live/preview";
 import type { InvoicesCard, OtherDocsCard, QuestionsCard } from "@/lib/sila/own-cards";
 import { customsFilePage } from "@/lib/sila/customs-page";
 import { wordsOf } from "@/components/sila/page-block";
@@ -50,6 +51,7 @@ const SIDE = new Set(["the key facts", "other documents", "the access log"]);
  * Read-only: the decision stays in MicroClear.
  */
 function Inner() {
+  const viewing = usePreview();
   const id = useSearchParams().get("id") ?? "";
   // a file finished long ago isn't in the state until asked for by its address
   const waiting = useFileById(id);
@@ -114,7 +116,9 @@ function Inner() {
     <>
       <FileHeader s={s} me={me} back={{ href: "/customs/", label: say(PACK_UI.preArrival) }} actions={<WcoDownload s={s} st={me.st} />} />
       <TabBar label={say(PACK_UI.file)} value={tab} onChange={go} barRef={bar} items={tabs} back={{ href: "/customs/", label: say(PACK_UI.preArrival) }} />
-      <div role="tabpanel" className="min-w-0">
+      {/* Sila's admin previewing this desk only looks: the acts are drawn disabled (the server refuses them too); the
+          documents stay open to read (audit W1-013, PS-02) */}
+      <fieldset disabled={!!viewing && tab !== "documents"} role="tabpanel" className="m-0 min-w-0 border-0 p-0">
         {/* each tab as its model lays it out, card by card in its order, said once (customs-page.ts customsFilePage); where a
             card sits (the column beside, the narrow column) is the screen's */}
         {tab === "review" && (
@@ -138,7 +142,7 @@ function Inner() {
             {shown("history").filter((b) => SIDE.has(b.id)).map(drawn)}
           </div>
         )}
-      </div>
+      </fieldset>
       <DocModal docId={view} st={me.st} onClose={() => setView(null)} />
     </>
   );

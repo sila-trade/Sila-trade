@@ -9,17 +9,19 @@ import { sendEblAway } from "@/lib/sila/store";
 import type { Doc, Shipment } from "@/lib/sila/types";
 import { SignDrawer } from "../sign-drawer";
 import { btn, cx, field, Select } from "../ui";
-import { useTx, useSay } from "./bits";
+import { useSay } from "./bits";
 import { namesCodeWords, sendEblTitleWords, sendToWords, unknownCodeWords } from "@/lib/sila/ebl-words";
 import { T_SEND_ELSEWHERE_UI } from "@/lib/sila/trade-ui";
 import { UI } from "@/lib/sila/ui-words";
+import { refusalWords } from "@/lib/sila/live-ui";
+import type { Bi } from "@/lib/i18n";
 
 type Platform = { platform: string; name: string };
 /** How the receiving party is named: the other platform's own code, or a code every platform knows. */
 const LISTS = [
-  { value: "own", en: "Party code on that platform", ar: "رمز الطرف على تلك المنصة" },
-  { value: "lei", en: "LEI", ar: "معرّف LEI" },
-  { value: "duns", en: "D-U-N-S number", ar: "رقم D-U-N-S" },
+  { value: "own", words: T_SEND_ELSEWHERE_UI.partyCodeOnThatPlatform },
+  { value: "lei", words: T_SEND_ELSEWHERE_UI.lei },
+  { value: "duns", words: T_SEND_ELSEWHERE_UI.dunsNumber },
 ] as const;
 const listOf = (v: string, platform: string) => (v === "lei" ? { codeList: "GLEIF", codeListName: "LEI" } : v === "duns" ? { codeList: "DNB", codeListName: "DUNS" } : { codeList: platform });
 
@@ -53,10 +55,10 @@ export function useSilaPlatform(): string | null {
 }
 
 export function SendElsewhere({ doc, ship, me }: { doc: Doc; ship: Shipment; me: Me }) {
-  const tx = useTx(), say = useSay();
+  const say = useSay();
   const platforms = usePlatforms();
   const [open, setOpen] = useState(false);
-  const [problems, setProblems] = useState<string[] | null>(null);
+  const [problems, setProblems] = useState<Bi[] | null>(null);
   const [platform, setPlatform] = useState("");
   const [list, setList] = useState<string>("own");
   const [code, setCode] = useState("");
@@ -71,7 +73,7 @@ export function SendElsewhere({ doc, ship, me }: { doc: Doc; ship: Shipment; me:
   const start = () => {
     setOpen(true); setProblems(null); setFound(null); setErr("");
     setPlatform((p) => p || platforms[0].platform);
-    api<{ problems: string[] }>("GET", `/api/dcsa/ready?doc=${encodeURIComponent(doc.id)}`).then((r) => setProblems(r.problems)).catch((e: Error) => setProblems([e.message]));
+    api<{ problems: Bi[] }>("GET", `/api/dcsa/ready?doc=${encodeURIComponent(doc.id)}`).then((r) => setProblems(r.problems)).catch((e: unknown) => setProblems([refusalWords(e)]));
   };
   const check = async () => {
     setBusy(true); setErr(""); setFound(null);
@@ -79,7 +81,7 @@ export function SendElsewhere({ doc, ship, me }: { doc: Doc; ship: Shipment; me:
       const r = await api<{ partyName: string }>("POST", "/api/dcsa/receiver", { platform, code: code.trim(), ...listOf(list, platform) });
       setFound(r.partyName);
     } catch (e) {
-      setErr(e instanceof ApiError && e.status === 404 ? say(unknownCodeWords(platform)) : (e as Error).message);
+      setErr(e instanceof ApiError && e.status === 404 ? say(unknownCodeWords(platform)) : say(refusalWords(e)));
     } finally { setBusy(false); }
   };
   const platformName = platforms.find((p) => p.platform === platform)?.name ?? platform;
@@ -95,7 +97,7 @@ export function SendElsewhere({ doc, ship, me }: { doc: Doc; ship: Shipment; me:
             : problems.length ? (
               <div className="text-[12.5px]">
                 <p className="text-muted">{say(T_SEND_ELSEWHERE_UI.beforeThisEblCanLeave)}</p>
-                <ul className="mt-1 list-disc space-y-0.5 ps-5">{problems.map((p) => <li key={p}>{p}</li>)}</ul>
+                <ul className="mt-1 list-disc space-y-0.5 ps-5">{problems.map((p) => <li key={p.en}>{say(p)}</li>)}</ul>
               </div>
             ) : (
               <>
@@ -107,7 +109,7 @@ export function SendElsewhere({ doc, ship, me }: { doc: Doc; ship: Shipment; me:
                 <div className="space-y-2">
                   <label className="block text-[12px] text-muted">{say(T_SEND_ELSEWHERE_UI.codeType)}
                     <Select value={list} onChange={(e) => { setList(e.target.value); setFound(null); }} className={cx(field, "mt-1")}>
-                      {LISTS.map((l) => <option key={l.value} value={l.value}>{tx(l.en, l.ar)}</option>)}
+                      {LISTS.map((l) => <option key={l.value} value={l.value}>{say(l.words)}</option>)}
                     </Select>
                   </label>
                   <label className="block text-[12px] text-muted">{say(T_SEND_ELSEWHERE_UI.receivingPartySCode)}

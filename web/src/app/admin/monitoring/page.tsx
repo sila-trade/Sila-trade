@@ -1,8 +1,10 @@
 "use client";
+import type { Bi } from "@/lib/i18n";
+import { refusalWords } from "@/lib/sila/live-ui";
 import { useEffect, useState } from "react";
 import { CircleAlert, CircleCheck } from "lucide-react";
 import { useT } from "@/components/i18n-provider";
-import { OrgLine, useNow, useSay, useTx } from "@/components/sila/bits";
+import { OrgLine, useNow, useSay } from "@/components/sila/bits";
 import { Diligence } from "@/components/sila/diligence";
 import { CheckMark, Matches, Monitoring as Screened, OpenAlerts } from "@/components/sila/kyb";
 import { Badge, btn, Card, CardHeader, cx, Empty, field, Modal, PageHeader, Tabs } from "@/components/ui";
@@ -32,7 +34,7 @@ import { UI } from "@/lib/sila/ui-words";
 export default function MonitoringPage() {
   const me = useMe();
   const { L, lang } = useT();
-  const tx = useTx(), say = useSay();
+  const say = useSay();
   const now = useNow();
   const [tab, setTab] = useState<"alerts" | "decided" | "companies" | "lists">("alerts");
   const [q, setQ] = useState("");
@@ -165,9 +167,9 @@ export default function MonitoringPage() {
           })}</Paged>
         <Card className="mt-6">
         <CardHeader title={say(AD_MONITORING_UI.theRulesTheChecksApply)} sub={say(AD_MONITORING_UI.fixedRulesOnWhatEach)} />
-        {([["High: can't be right as given", "عالية: لا يصح كما قُدّم", RULES.refuse], ["Passes a check", "تجتاز فحصاً", RULES.confirm], ["Medium: needs a look", "متوسطة: تحتاج نظرة", RULES.review]] as const).map(([en, ar, list]) => (
-          <div key={en} className="border-b border-line last:border-b-0">
-            <h3 className="bg-surface-2 px-5 py-2 text-[12.5px] font-semibold text-muted">{tx(en, ar)}</h3>
+        {([[AD_MONITORING_UI.ruleHigh, RULES.refuse], [AD_MONITORING_UI.rulePasses, RULES.confirm], [AD_MONITORING_UI.ruleMedium, RULES.review]] as const).map(([title, list]) => (
+          <div key={title.en} className="border-b border-line last:border-b-0">
+            <h3 className="bg-surface-2 px-5 py-2 text-[12.5px] font-semibold text-muted">{say(title)}</h3>
             <ul className="divide-y divide-line">{list.map((r) => <li key={r.en} className="px-5 py-2.5 text-[13px]">{L(r)}</li>)}</ul>
           </div>
         ))}
@@ -197,14 +199,14 @@ function Lists() {
   const say = useSay();
   const [s, setS] = useState<ListsStatus | null>(null);
   const [busy, setBusy] = useState(false);
-  const [problem, setProblem] = useState("");
-  useEffect(() => { api<ListsStatus>("GET", "/api/screening").then(setS).catch((e: Error) => setProblem(e.message)); }, []);
-  const run = () => { setBusy(true); setProblem(""); api<ListsStatus>("POST", "/api/screening/run", {}).then(setS).catch((e: Error) => setProblem(e.message)).finally(() => setBusy(false)); };
+  const [problem, setProblem] = useState<Bi | null>(null);
+  useEffect(() => { api<ListsStatus>("GET", "/api/screening").then(setS).catch((e: unknown) => setProblem(refusalWords(e))); }, []);
+  const run = () => { setBusy(true); setProblem(null); api<ListsStatus>("POST", "/api/screening/run", {}).then(setS).catch((e: unknown) => setProblem(refusalWords(e))).finally(() => setBusy(false)); };
   return (
     <Card>
       <CardHeader title={say(AD_MONITORING_UI.sanctionsLists)} sub={s?.on ? say(screenedWords(s.screened, s.hits)) : s ? say(AD_MONITORING_UI.screeningIsOff) : undefined}
         action={s?.on ? <button onClick={run} disabled={busy} className={cx(btn.secondary, "px-3 py-1.5 text-[12.5px]")}>{busy ? say(AD_MONITORING_UI.screening2) : say(AD_MONITORING_UI.screenNow)}</button> : undefined} />
-      {problem && <p role="alert" className="px-5 pt-3 text-[12.5px] text-bad">{problem}</p>}
+      {problem && <p role="alert" className="px-5 pt-3 text-[12.5px] text-bad">{say(problem)}</p>}
       {s && !s.lists.length ? <Empty icon="verify" title={say(AD_MONITORING_UI.notFetchedYet)} /> : (
         <ul className="divide-y divide-line">
           {(s?.lists ?? []).map((l) => (

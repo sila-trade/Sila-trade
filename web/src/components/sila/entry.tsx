@@ -54,6 +54,8 @@ const Filled = createContext<string[]>([]);
 const autofilled = "bg-info-soft! border-info/40";
 /** The fields still to fill before the sender can sign: red, with a word under each, until they're filled. */
 const Missing = createContext<string[]>([]);
+/** Whether the sender has left a field yet: the missing ones turn red only then (audit SCR-018). */
+const Left = createContext(true);
 export const required = "border-bad! ring-2 ring-bad/15";
 /** The fields the law asks of this document on this file (agency.ts `lawRequires`), each with why: starred, and the
  * reason said under it while it's empty. */
@@ -65,8 +67,9 @@ export const lawMissing = (e: Entered, law: LawField[]) => law.filter(({ key }) 
   return v === undefined || v === null || String(v).trim() === "";
 }).map((f) => f.key);
 export function RequiredNote({ why }: { why?: Bi }) {
-  const tx = useTx(), say = useSay();
-  return <p className="mt-1 text-[12px] text-bad">{why ? tx(why.en, why.ar) : say(ENTRY_UI.required)}</p>;
+  const tx = useTx(), say = useSay(), left = useContext(Left);
+  if (!left && !why) return null;
+  return <p className={cx("mt-1 text-[12px]", left ? "text-bad" : "text-muted")}>{why ? tx(why.en, why.ar) : say(ENTRY_UI.required)}</p>;
 }
 /**
  * A field's marks: required, or read with low confidence. Every field the reader can fill carries one, naming its key
@@ -90,15 +93,21 @@ function Check({ k, noted }: { k: string; noted?: true }) {
 
 export function EntryFields({ type, value, onChange, s, st, doubt = [], filled = [], law = [], by, part }: { type: DocType; value: Entered; onChange: (e: Entered) => void; s?: Shipment; st: Pick<State, "orgs" | "docs">; doubt?: string[]; filled?: string[]; law?: LawField[]; by?: string;
   /** a further invoice's document: its lines take the file's codes after the earlier invoices' (engine.ts codesAt) */ part?: number }) {
-  return <Doubt.Provider value={doubt}><Filled.Provider value={filled}><Law.Provider value={law}><Missing.Provider value={[...entryMissing(type, value, codesAt(st, s, type, part), s?.payment), ...lawMissing(value, law)]}>
-    <Fields type={type} value={value} onChange={onChange} s={s} st={st} doubt={doubt} filled={filled} by={by} part={part} />
-  </Missing.Provider></Law.Provider></Filled.Provider></Doubt.Provider>;
+  // nothing red before the sender has moved through the form: a file just chosen opens calm, its footer saying what is
+  // still to enter (WCAG 2.2 SC 3.3.1; audit SCR-018)
+  // (the law's reason under a field says why it is asked from the start, calmly; red once the sender has left a field)
+  const [left, setLeft] = useState(false);
+  return <Doubt.Provider value={doubt}><Filled.Provider value={filled}><Law.Provider value={law}><Missing.Provider value={[...entryMissing(type, value, codesAt(st, s, type, part), s?.payment), ...lawMissing(value, law)]}><Left.Provider value={left}>
+    <div onBlurCapture={() => { if (!left) setLeft(true); }}>
+      <Fields type={type} value={value} onChange={onChange} s={s} st={st} doubt={doubt} filled={filled} by={by} part={part} />
+    </div>
+  </Left.Provider></Missing.Provider></Law.Provider></Filled.Provider></Doubt.Provider>;
 }
 
 function Fields({ type, value, onChange, s, st, doubt, filled, by, part }: { type: DocType; value: Entered; onChange: (e: Entered) => void; s?: Shipment; st: Pick<State, "orgs" | "docs">; doubt: string[]; filled: string[]; by?: string; part?: number }) {
   const tx = useTx(), say = useSay();
-  const law = useContext(Law), missing = useContext(Missing);
-  const d = (k: string) => (doubt.includes(k) ? doubtful : missing.includes(k) ? required : filled.includes(k) && autofilled);
+  const law = useContext(Law), missing = useContext(Missing), left = useContext(Left);
+  const d = (k: string) => (doubt.includes(k) ? doubtful : left && missing.includes(k) ? required : filled.includes(k) && autofilled);
   const set = (p: Partial<Entered>) => onChange({ ...value, ...p });
   // how a transport document carries the goods: the file's mode, else the document's own kind
   const carriedBy: Mode = s?.mode ?? (SEA.includes(type) ? "sea" : AIR.includes(type) ? "air" : "land");
@@ -241,8 +250,8 @@ function Fields({ type, value, onChange, s, st, doubt, filled, by, part }: { typ
 /** The goods lines a document lists: one card per line, each code looked up in Kuwait's tariff as it is typed. */
 function LinesEditor({ kind, type, lines, onChange, origin, currency, codes, fileCodes, foodGoods, boxes = 0 }: { kind: Kind; type: DocType; lines: Line[]; onChange: (l: Line[]) => void; origin: string; currency: string; codes: string[]; fileCodes: string[]; foodGoods: boolean; boxes?: number }) {
   const tx = useTx(), say = useSay();
-  const doubt = useContext(Doubt), filled = useContext(Filled), missing = useContext(Missing), law = useContext(Law);
-  const mark = (k: string) => (doubt.includes(k) ? doubtful : missing.includes(k) ? required : filled.includes(k) && autofilled);
+  const doubt = useContext(Doubt), filled = useContext(Filled), missing = useContext(Missing), law = useContext(Law), left = useContext(Left);
+  const mark = (k: string) => (doubt.includes(k) ? doubtful : left && missing.includes(k) ? required : filled.includes(k) && autofilled);
   const { L, lang } = useT();
   // packages and weights are the packing list's: an invoice line shows them only where the invoice states them (read,
   // or added by its sender); a pro-forma, an offer made before anything is packed, never

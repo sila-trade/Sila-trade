@@ -68,9 +68,9 @@ describe("what a command reads", () => {
   });
 
   it("finds the supplier a colleague's own e-mail belongs to, to name that company (R16)", async () => {
-    const st = await slice("inviteOrg", ["Ningbo Everbright", "CN", "Li.Na@everbright-light.cn", "exporter"], { org: "gulf", person: "p-fatima" });
+    const st = await slice("inviteOrg", ["Ningbo Everbright", "CN", "Li.Na@everbright-light.example.com", "exporter"], { org: "gulf", person: "p-fatima" });
     expect(st.orgs.ningbo).toBeTruthy();
-    expect(Object.values(st.people).some((p) => p.org === "ningbo" && p.email === "li.na@everbright-light.cn")).toBe(true);
+    expect(Object.values(st.people).some((p) => p.org === "ningbo" && p.email === "li.na@everbright-light.example.com")).toBe(true);
   });
 });
 

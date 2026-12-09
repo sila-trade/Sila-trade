@@ -111,8 +111,8 @@ export const PRIVACY: LegalDoc = {
     {
       title: b("Google API Services", "خدمات Google API"),
       blocks: [
-        { p: b("Sila sends its e-mail, such as notifications and request links, from its own Google account through the Gmail API, with permission to send e-mail only. Sila does not request access to its users' Google accounts, and does not read, store or use the contents of any Gmail mailbox.",
-          "ترسل صلة بريدها، كالإشعارات وروابط الطلب، من حساب Google الخاص بها عبر واجهة Gmail البرمجية، بإذن إرسال البريد فقط. ولا تطلب صلة الوصول إلى حسابات Google الخاصة بمستخدميها، ولا تقرأ محتوى أي صندوق بريد في Gmail ولا تخزنه ولا تستخدمه.") },
+        { p: b("Sila sends its e-mail, such as notifications and request links, through an e-mail delivery provider. Where that provider is Google, Sila sends from its own Google account through the Gmail API, with permission to send e-mail only. Sila does not request access to its users' Google accounts, and does not read, store or use the contents of any Gmail mailbox.",
+          "ترسل صلة بريدها، كالإشعارات وروابط الطلب، عبر مزوّد لخدمة إرسال البريد. وحين يكون هذا المزوّد Google، ترسل صلة من حساب Google الخاص بها عبر واجهة Gmail البرمجية، بإذن إرسال البريد فقط. ولا تطلب صلة الوصول إلى حسابات Google الخاصة بمستخدميها، ولا تقرأ محتوى أي صندوق بريد في Gmail ولا تخزنه ولا تستخدمه.") },
         { p: b("Sila's use and transfer of information received from Google APIs adheres to the [Google API Services User Data Policy](https://developers.google.com/terms/api-services-user-data-policy), including the Limited Use requirements.",
           "يلتزم استخدام صلة للمعلومات الواردة من واجهات Google البرمجية ونقلها [بسياسة بيانات المستخدمين لخدمات Google API](https://developers.google.com/terms/api-services-user-data-policy)، بما في ذلك متطلبات الاستخدام المحدود.") },
       ],

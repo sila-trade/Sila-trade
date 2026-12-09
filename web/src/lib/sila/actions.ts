@@ -5919,7 +5919,7 @@ export function endMandate(st: State, a: Actor, id: string) {
   // (an approved declaration not filed yet comes off too: the appointment it was approved under no longer authorises its
   // filing, audit FL-02; a company closing keeps its approved declarations to file, OD-18, closeCompany)
   brokerOff(st, m.importer, m.broker, true);
-  audit(st, a, wsOf(st, a.org), renderBi(msg("audit.endMandate.2", { id: { code: `${id}` } })));
+  audit(st, a, wsOf(st, a.org), renderBi(msg("audit.endMandate.2", { doc: { docType: "MANDATE" }, id: { code: `${id}` } })));
   // the other side is told, by e-mail too: an importer, to name another broker for its files not yet declared (manual
   // run E2: the brokerage ended it, the importer's files lost their broker, and the importer heard of it only in Sila)
   tell(st, "appointment.ended", { m, by: a.org });

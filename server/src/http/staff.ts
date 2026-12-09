@@ -1,6 +1,7 @@
 import { permsOf } from "@core/roles";
 import type { Perm } from "@core/types";
 import { HttpError } from "../core/execute";
+import { REFUSAL_UI } from "@core/live-ui";
 import type { Who } from "./caller";
 
 /**
@@ -13,6 +14,7 @@ export function staffWith(w: Who, perms: Perm[], code = "forbidden"): Extract<Wh
   // (signed in, never through an API key: audit SEC-A002)
   if (w.key) throw new HttpError(403, "key_not_for_workspace");
   const has = permsOf(w.person, w.org.kind);
-  if (!perms.some((p) => has.includes(p))) throw new HttpError(403, "no_permission");
+  // (with its reason in both languages, as the screens say it: never the bare code; audit SCR-008, PS-04)
+  if (!perms.some((p) => has.includes(p))) throw new HttpError(403, "no_permission", REFUSAL_UI.no_permission.en, REFUSAL_UI.no_permission);
   return w;
 }

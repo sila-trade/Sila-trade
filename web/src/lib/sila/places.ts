@@ -49,6 +49,9 @@ function unecePlaces(country: string, file: CountryFile): Place[] {
 
 const lists = new Map<string, Place[]>();
 const loading = new Map<string, Promise<Place[]>>();
+// the countries whose list didn't arrive (the network, not a country without one): never kept as empty, tried again on
+// the next call (audit CR1-006)
+const failed = new Set<string>();
 const subs = new Set<() => void>();
 let version = 0;
 
@@ -56,14 +59,22 @@ let version = 0;
 export function loadPlaces(country: string): Promise<Place[]> {
   const c = country.toUpperCase();
   if (lists.has(c)) return Promise.resolve(lists.get(c)!);
-  if (!loading.has(c)) loading.set(c, fetch(`/data/locode/${c}.json`).then((r) => (r.ok ? (r.json() as Promise<CountryFile>) : ([] as Row[]))).catch(() => [] as Row[]).then((file: CountryFile) => {
-    const list = placesIn(c, file);
-    lists.set(c, list); version++; subs.forEach((f) => f());
-    return list;
-  }));
+  if (!loading.has(c)) {
+    failed.delete(c);
+    loading.set(c, fetch(`/data/locode/${c}.json`).then((r) => (r.ok ? (r.json() as Promise<CountryFile>) : ([] as Row[]))).then((file: CountryFile) => {
+      const list = placesIn(c, file);
+      lists.set(c, list); version++; subs.forEach((f) => f());
+      return list;
+    }, () => {
+      loading.delete(c); failed.add(c); version++; subs.forEach((f) => f());
+      return [] as Place[];
+    }));
+  }
   return loading.get(c)!;
 }
 export const placesOf = (country: string) => lists.get(country.toUpperCase());
+/** The last load of a country's places failed, and none is under way: the picker says so and offers to try again. */
+export const placesFailed = (country: string) => failed.has(country.toUpperCase()) && !loading.has(country.toUpperCase());
 export const subscribePlaces = (f: () => void) => { subs.add(f); return () => { subs.delete(f); }; };
 export const placesVersion = () => version;
 

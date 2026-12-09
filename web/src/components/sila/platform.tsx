@@ -1,8 +1,9 @@
 "use client";
+import { refusalWords } from "@/lib/sila/live-ui";
 import { useEffect, useState } from "react";
 import { CircleAlert, CircleCheck } from "lucide-react";
 import { useT } from "@/components/i18n-provider";
-import { useSay, useTx } from "@/components/sila/bits";
+import { useSay } from "@/components/sila/bits";
 import { btn, Card, CardHeader, cx, field, More } from "@/components/ui";
 import { fmtDate, fmtWhen } from "@/lib/format";
 import type { Bi } from "@/lib/i18n";
@@ -120,16 +121,16 @@ const SETTING: Record<string, keyof typeof L_PLATFORM_UI> = { "setting:db-login"
  */
 export function System() {
   const { L, lang } = useT();
-  const tx = useTx(), say = useSay();
+  const say = useSay();
   const [s, setS] = useState<Ops | null>(null);
-  const [problem, setProblem] = useState("");
-  useEffect(() => { api<Ops>("GET", "/api/ops").then(setS).catch((e: Error) => setProblem(e.message)); }, []);
+  const [problem, setProblem] = useState<Bi | null>(null);
+  useEffect(() => { api<Ops>("GET", "/api/ops").then(setS).catch((e: unknown) => setProblem(refusalWords(e))); }, []);
   const name = (n: string) => checkName(n, L);
-  const AREAS: { title: [string, string]; of: (n: string) => boolean }[] = [
-    { title: ["Rules and regulations", "القواعد والأنظمة"], of: (n) => n.startsWith("regulation") || n === "reference:tariff" || n === "reference:rules" },
-    { title: ["Know your customer and anti-money laundering", "اعرف عميلكم ومكافحة غسل الأموال"], of: (n) => n.startsWith("sanctions") || n === "diligence" || n === "verification" || n.startsWith("registry") || n === "reference:country-risk" },
-    { title: ["Reference data", "البيانات المرجعية"], of: (n) => n === "reference:fx" || n === "benchmarks" },
-    { title: ["Sila's own running", "تشغيل صلة"], of: (n) => n.startsWith("outbox") || n.startsWith("ledger") || n === "storage" },
+  const AREAS: { title: { en: string; ar: string }; of: (n: string) => boolean }[] = [
+    { title: L_PLATFORM_UI.areaRules, of: (n) => n.startsWith("regulation") || n === "reference:tariff" || n === "reference:rules" },
+    { title: L_PLATFORM_UI.areaKyc, of: (n) => n.startsWith("sanctions") || n === "diligence" || n === "verification" || n.startsWith("registry") || n === "reference:country-risk" },
+    { title: L_PLATFORM_UI.areaReference, of: (n) => n === "reference:fx" || n === "benchmarks" },
+    { title: L_PLATFORM_UI.areaRunning, of: (n) => n.startsWith("outbox") || n.startsWith("ledger") || n === "storage" },
   ];
   const all = s?.checks ?? [];
   // the government sources the regulation watcher reads on time fold to one line (a source behind stays listed)
@@ -145,13 +146,13 @@ export function System() {
     <div className="space-y-6">
       <Card>
         <CardHeader title={say(L_PLATFORM_UI.whatSilaDoesByItself)} sub={s ? (s.ok ? say(L_PLATFORM_UI.everythingIsKeepingUp) : say(L_PLATFORM_UI.somethingIsBehind)) + ` · ${fmtDate(s.at, lang, true)}` : undefined} />
-        {problem && <p role="alert" className="px-5 pt-3 text-[12.5px] text-bad">{problem}</p>}
+        {problem && <p role="alert" className="px-5 pt-3 text-[12.5px] text-bad">{say(problem)}</p>}
         {AREAS.map((a) => {
           const checks = all.filter((c) => a.of(c.name)).sort((x, y) => Number(x.ok) - Number(y.ok));
           if (!checks.length) return null;
           return (
-            <div key={a.title[0]} className="border-b border-line last:border-b-0">
-              <h3 className="bg-surface-2 px-5 py-2 text-[12.5px] font-semibold text-muted">{tx(a.title[0], a.title[1])}</h3>
+            <div key={a.title.en} className="border-b border-line last:border-b-0">
+              <h3 className="bg-surface-2 px-5 py-2 text-[12.5px] font-semibold text-muted">{say(a.title)}</h3>
               <ul className="divide-y divide-line">
                 {checks.filter((c) => !c.ok || !source(c.name)).map((c) => row(c))}
                 {checks.some((c) => c.ok && source(c.name)) && (() => {

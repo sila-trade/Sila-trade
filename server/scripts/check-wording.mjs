@@ -212,7 +212,20 @@ for (const [f, n] of overCounts) console.error(`${f}: ${n} counts built by hand,
 if (totalMoved > wasMoved) console.error(`${CORE}/msg-catalogue.ts: ${totalMoved} messages moved as written, ${wasMoved} allowed: write a new message with typed values (doc, org, n, date), never words made in code`);
 for (const [f, n] of overHistory) console.error(`${f}: ${n} history lines with words of their own, ${wasHistory.files[f] ?? 0} allowed: give addEvent a message from ${CORE}/msg-catalogue.ts (the command's own, where one says it)`);
 for (const [f, n] of overNotices) console.error(`${f}: ${n} notices sent by a command's own call, ${wasNotices.files[f] ?? 0} allowed: name the act (workflow/acts.ts) or the event (workflow/events.ts tell) and let its table say who is told and how`);
-if (own.length || overPlaced.length || overComposed.length || overCounts.length || overHistory.length || overNotices.length || totalMoved > wasMoved) process.exit(1);
+// nor any Arabic of its own, in whatever form it is written (a helper of the screen's own, `ta("Verify", "وثّقوا", "وثّق")`,
+// a list's separator "؛ ", an option's label in a table at the top of the file: audit 3, CR3-002, 9 December). The
+// Arabic comes from the same word tables and catalogue as the English. The live client's state and the date words are
+// held to it too; the language switch names Arabic in Arabic, which is no translation.
+const ARABIC = /[\u0621-\u064A]/;
+const LITERAL = /"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|`(?:[^`\\]|\\.)*`/g;
+const uncommented = (s) => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:"'`\\])\/\/.*$/gm, "$1");
+const ARABIC_OK = /^web\/src\/components\/(lang-toggle|logo)\.tsx$/;
+const arabicOwn = [...SCREENS, "web/src/lib/live"].flatMap((d) => files(path.join(root, d))).concat([path.join(root, "web/src/lib/format.ts")])
+  .map((f) => path.relative(root, f)).filter((f) => !SITE.test(f) && !ARABIC_OK.test(f))
+  .map((f) => [f, [...uncommented(fs.readFileSync(path.join(root, f), "utf8")).matchAll(LITERAL)].map((m) => m[0]).filter((x) => ARABIC.test(x))])
+  .filter(([, t]) => t.length);
+for (const [f, t] of arabicOwn) console.error(`${f}: ${t.length} Arabic texts of its own (${t[0].slice(0, 60)}…): draw the Arabic from the word table or catalogue the English comes from`);
+if (arabicOwn.length || own.length || overPlaced.length || overComposed.length || overCounts.length || overHistory.length || overNotices.length || totalMoved > wasMoved) process.exit(1);
 if (process.argv.includes("--update")) {
   const sort = (o) => Object.fromEntries(Object.entries(o).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])));
   fs.writeFileSync(BASELINE, `${JSON.stringify({

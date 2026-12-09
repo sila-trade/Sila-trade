@@ -45,6 +45,8 @@ export const A_ACCOUNT_UI = {
 } as const;
 
 export const A_REGISTER_UI = {
+  theLicensedBrokerSName: b("the licensed broker's name", "اسم المخلّص المرخّص"),
+  theSignatorySName: b("the signatory's name", "اسم المفوض بالتوقيع"),
   aClientInvitedYouTo: b("A client invited you to Sila as its customs broker. Register your brokerage. Your client then signs your appointment.", "دعاكم أحد العملاء إلى صلة مخلّصاً جمركياً له. سجّلوا مكتبكم، ثم يوقّع عميلكم تفويضكم."),
   again: b("Again", "مرة أخرى"),
   block2Street21Building: b("Block 2, Street 21, Building 14, Shuwaikh Industrial", "قطعة 2، شارع 21، مبنى 14، الشويخ الصناعية"),
@@ -156,6 +158,15 @@ export const A_RESET_PASSWORD_UI = {
   setANewPassword: b("Set a new password", "عيّنوا كلمة مرور جديدة"),
   theTwoPasswordsAreDifferent: b("The two passwords are different.", "كلمتا المرور مختلفتان."),
 } as const;
+
+/** The server's password rules (server/src/auth/passwords.ts), in Arabic: the server says each in English. */
+export const PASSWORD_RULE_AR: Record<string, string> = {
+  "at least 12 characters": "12 حرفاً على الأقل",
+  "at most 200 characters": "200 حرف على الأكثر",
+  "not one character repeated": "لا حرفاً واحداً مكرّراً",
+  "not your e-mail name": "لا تتضمن اسم بريدكم الإلكتروني",
+  "not a common password": "لا كلمة مرور شائعة",
+};
 
 export const A_AUTH_UI = {
   anAccountWithThisE: b("An account with this e-mail address already exists. Sign in instead.", "يوجد حساب بهذا البريد الإلكتروني. سجّلوا الدخول بدلاً من ذلك."),

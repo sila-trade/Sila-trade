@@ -2560,7 +2560,7 @@ function moveOnce(): boolean {
     if (first && second) {
       // (a colleague added in their place first, who signs in and joins)
       taking(imp, `${first.name.en} adds a colleague, who joins; then leaves: ${second.name.en} is made admin, and removes ${owns(first.name.en)} access`, () => {
-        const joins = COMMANDS.addMember(st, { org: imp, person: first.id }, { name: "Noura Al-Saleh", email: "noura@gulfhorizon.com.kw" })!;
+        const joins = COMMANDS.addMember(st, { org: imp, person: first.id }, { name: "Noura Al-Saleh", email: "noura@gulfhorizon.example.com" })!;
         COMMANDS.joined(st, { org: imp, person: joins });
         COMMANDS.setAccess(st, { org: imp, person: first.id }, second.id, { admin: true }); COMMANDS.removeMember(st, { org: imp, person: second.id }, first.id);
       });
@@ -2579,7 +2579,7 @@ function moveOnce(): boolean {
   if (pace === "details-changed" && !turned && started) {
     taking("sila", `corrects ${owns(nm(s.exporter))} name; ${nm(imp)} updates its contact, its customs code and a person's own e-mail`, () => {
       COMMANDS.editOrg(st, actor("sila"), s.exporter, { name: `${st.orgs[s.exporter].name.en} Ltd`, email: st.orgs[s.exporter].email });
-      COMMANDS.setContact(st, actor(imp), "trade@gulfhorizon.com.kw"); COMMANDS.setCustomsCode(st, actor(imp), "KW-IMP-77120"); COMMANDS.setOwnEmail(st, actor(imp), "fatima.m@gulfhorizon.com.kw");
+      COMMANDS.setContact(st, actor(imp), "trade@gulfhorizon.example.com"); COMMANDS.setCustomsCode(st, actor(imp), "KW-IMP-77120"); COMMANDS.setOwnEmail(st, actor(imp), "fatima.m@gulfhorizon.example.com");
     });
     return true;
   }
@@ -2854,7 +2854,7 @@ function moveOnce(): boolean {
     // from the file itself: a brokerage new to Sila invited by its e-mail (the file waits for it to register), one on
     // Sila found by its e-mail (its appointment to sign), or the brokerage it invited before, the file set to wait for it
     if (how.broker === "in-file" && !s.awaitingBroker && !declined.size) { doing(imp, "invites a brokerage new to Sila from the file", () => COMMANDS.inviteBroker(st, actor(imp), "Najm Customs Brokerage", "ops@najm-brokerage.example", id)); return true; }
-    if (how.broker === "known-in-file" && !s.awaitingBroker && !declined.size) { doing(imp, "adds a brokerage on Sila by its e-mail from the file", () => COMMANDS.inviteBroker(st, actor(imp), "Al-Bahar Clearing Services", "ops@albaharclearing.com.kw", id)); return true; }
+    if (how.broker === "known-in-file" && !s.awaitingBroker && !declined.size) { doing(imp, "adds a brokerage on Sila by its e-mail from the file", () => COMMANDS.inviteBroker(st, actor(imp), "Al-Bahar Clearing Services", "ops@albaharclearing.example.com", id)); return true; }
     const invited = st.mandates.find((m) => m.importer === imp && m.state === "pending" && !st.orgs[m.broker]?.member)?.broker;
     if (how.broker === "waits" && !s.awaitingBroker && invited && !declined.size) { doing(imp, "has the file wait for the brokerage it invited", () => COMMANDS.correctDetails(st, actor(imp), id, { awaiting: invited })); return true; }
     // the brokerage it invited, once registered; else one it appointed before (another, where that one declined)

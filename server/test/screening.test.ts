@@ -145,7 +145,7 @@ describe("matching a name", () => {
 describe("screening on Sila", () => {
   const admin = new Browser();
   const imp = new Browser();
-  beforeAll(async () => { await admin.login("mariam@sila.kw"); await imp.login("fatima@gulfhorizon.com.kw"); });
+  beforeAll(async () => { await admin.login("mariam@sila.example.com"); await imp.login("fatima@gulfhorizon.example.com"); });
 
   it("fetches the lists, and screens every company and signatory against them", async () => {
     expect(await refreshLists(pool, ctx, quiet, false, heard)).toEqual({ changed: ["un", "eu", "ofac", "uk", "us"], failed: [] });
@@ -226,7 +226,7 @@ describe("screening on Sila", () => {
   });
 
   it("the person who signs for a company is screened too; a company Sila doesn't verify as foreign carries the alert itself", async () => {
-    expect((await imp.cmd("addMember", [{ name: "Usama Bin Ladin", email: "u.bl@gulfhorizon.com.kw", title: "Director", admin: true }])).json().changed).toBe(true);
+    expect((await imp.cmd("addMember", [{ name: "Usama Bin Ladin", email: "u.bl@gulfhorizon.example.com", title: "Director", admin: true }])).json().changed).toBe(true);
     expect((await screenDue(pool, quiet, heard)).raised).toBe(1);
     const st = await admin.state();
     const gulf = st.orgs.gulf as Org;
@@ -238,7 +238,7 @@ describe("screening on Sila", () => {
     // itself (and anyone it deals with) sees none of it (owner, 3 Nov)
     const own = (await imp.state()).orgs.gulf;
     expect(own.alerts ?? []).toEqual([]);
-    const reg = new Browser(); await reg.login("fatima@gulfhorizon.com.kw");
+    const reg = new Browser(); await reg.login("fatima@gulfhorizon.example.com");
     expect(JSON.stringify(await reg.state())).not.toMatch(/SDN-6365|BIN LADIN/);
   });
 

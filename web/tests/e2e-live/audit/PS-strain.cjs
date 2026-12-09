@@ -13,7 +13,7 @@ const sign = async (email) => {
 const cmd = (s, name, args, key) => fetch(`${B}/api/commands/${name}`, { method: "POST", headers: { "content-type": "application/json", cookie: s.cookie, "x-sila-csrf": s.csrf }, body: JSON.stringify({ args, key }) })
   .then(async (r) => [r.status, (await r.text()).slice(0, 160)]).catch((e) => ["ERR", String(e).slice(0, 120)]);
 (async () => {
-  const f = await sign("fatima@gulfhorizon.com.kw"), y = await sign("yousef@gulfhorizon.com.kw");
+  const f = await sign("fatima@gulfhorizon.example.com"), y = await sign("yousef@gulfhorizon.example.com");
   const file = "SF-26-0412";
   const before = (await sql("select data->>'eta' eta, jsonb_array_length(coalesce(data->'events','[]'::jsonb)) ev from shipments where id=$1", [file]))[0];
   const days = Array.from({ length: 20 }, (_, i) => `2026-12-${String(10 + i).padStart(2, "0")}`);

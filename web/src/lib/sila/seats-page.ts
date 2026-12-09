@@ -27,7 +27,7 @@ const seatCard = (x: SeatIn, current: string | null, invited: boolean) => {
     // already: Sila's own seat is "Sila", D492)
     line: b([kind.en === x.orgName.en ? undefined : kind.en, post?.en, x.name.en].filter(Boolean).join(" · "), [kind.ar === x.orgName.ar ? undefined : kind.ar, post?.ar, x.name.ar].filter(Boolean).join(" · ")),
     act: invited ? b("Accept the invitation and open", "قبول الدعوة والفتح") : b("Open", "فتح"),
-    failed: invited ? b("This invitation is no longer valid. Ask for a new one.", "لم تعد هذه الدعوة صالحة. اطلب دعوة جديدة.") : b("It didn't open. Try again.", "تعذّر الفتح. حاول مرة أخرى."),
+    failed: invited ? b("This invitation is no longer valid. Ask for a new one.", "لم تعد هذه الدعوة صالحة. اطلبوا دعوة جديدة.") : b("It didn't open. Try again.", "تعذّر الفتح. حاولوا مرة أخرى."),
   };
 };
 export type SeatCard = ReturnType<typeof seatCard>;

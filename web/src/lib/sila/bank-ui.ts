@@ -121,6 +121,7 @@ export const BANK_ACTS_UI = {
 export const bankEmailHint = (domain: string): Bi => renderBi(msg("bank.emailHint", { domain: { code: domain } }));
 
 export const BANK_SPACE_UI = {
+  yourBankInASentence: b("your bank", "بنككم"),
   anotherBank: b("Another bank", "بنك آخر"),
   askTheBankToUpload: b("Ask the bank to upload", "اطلبوا من البنك رفع"),
   bank: b("Bank", "البنك"),
@@ -172,6 +173,7 @@ export const BANK_PRESENT_UI = {
 } as const;
 
 export const FINANCING_UI = {
+  yourBank: b("your bank", "بنككم"),
   addTheBankSLetter: b("Add the bank's letter", "أضيفوا خطاب البنك"),
   bankSReference: b("Bank's reference", "مرجع البنك"),
   bankSReferenceOptional: b("Bank's reference (optional)", "مرجع البنك (اختياري)"),
@@ -195,8 +197,17 @@ export const FINANCING_UI = {
 } as const;
 
 export const ADVANCE_UI = {
+  // (a company speaks in the plural: "دفعنا", never the singular "دفعتُ"; audit CR3-002)
+  iHavePaid: b("I have paid", "دفعنا"),
+  confirmThePaymentArrived: b("Confirm the payment arrived", "أكّدوا وصول الدفعة"),
   confirm: b("Confirm", "تأكيد"),
 } as const;
+
+/** What a collecting bank sees on its request link once it declined the collection (URC 522 art. 1(c)). */
+export const COLLECTION_DECLINED = {
+  title: b("You declined the collection", "اعتذرتم عن التحصيل"),
+  sub: b("Nothing more is needed from you for it.", "لا شيء مطلوب منكم بشأنه بعد الآن."),
+};
 
 export const BANK_SET_UI = {
   agrees: b("Agrees", "مطابق"),

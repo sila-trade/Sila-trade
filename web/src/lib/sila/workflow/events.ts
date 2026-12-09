@@ -157,7 +157,7 @@ export const EVENTS = {
       href: "/trade/partners/", ...(x.files.length === 1 ? { file: x.files[0] } : {}), mail: "appointment_answered" }],
   /** An importer appointed a brokerage that has no file of its yet: the brokerage hears it, to answer. */
   "appointment.made": (_st: unknown, x: { importer: string; broker: string }): EventNotice[] =>
-    [{ to: x.broker, title: msg("notice.appointBroker.1", { org: { org: x.importer } }), body: msg("notice.appointBroker.2"), href: `/broker/clients/?id=${x.importer}`, mail: "appointed" }],
+    [{ to: x.broker, title: msg("notice.appointBroker.1", { org: { org: x.importer } }), body: msg("notice.appointBroker.2", { doc: { docType: "MANDATE" } }), href: `/broker/clients/?id=${x.importer}`, mail: "appointed" }],
   /** A company asked for its account from a request link: Sila's reviewers hear it, to verify it. */
   "account.claimed": (_st: unknown, x: { org: Pick<Org, "short"> }): EventNotice[] =>
     [{ to: OPERATOR, title: msg("notice.claimAccount.1"), body: msg("notice.claimAccount.2", { short: { text: x.org.short } }), href: "/admin/verifications/" }],

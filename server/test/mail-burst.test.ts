@@ -98,6 +98,6 @@ describe("e-mail without bursts", () => {
   });
 
   it("refuses the same person on a team twice", async () => {
-    await expect(run(seat("trade", "gulf", "p-fatima"), "addMember", [{ name: "Fatima again", email: "FATIMA@gulfhorizon.com.kw" }])).rejects.toMatchObject({ code: "refused" });
+    await expect(run(seat("trade", "gulf", "p-fatima"), "addMember", [{ name: "Fatima again", email: "FATIMA@gulfhorizon.example.com" }])).rejects.toMatchObject({ code: "refused" });
   });
 });

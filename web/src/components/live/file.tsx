@@ -3,6 +3,11 @@ import { useState } from "react";
 import { Download, FileText, LoaderCircle } from "lucide-react";
 import { download, readHeaders } from "@/lib/live/api";
 import { btn } from "../ui";
+import { reportProblem } from "@/lib/problems";
+import { LIVE_UI } from "@/lib/sila/live-ui";
+
+/** A file that couldn't be fetched says so in the problem banner, never nothing (audit CR3-014). */
+export const fileFailed = () => reportProblem(LIVE_UI.fileNotFetched);
 
 /** Open the file a document came in as (live mode): fetched with the session or the link, shown in a new tab. */
 export function OpenFile({ sha256, label }: { sha256: string; label: string }) {
@@ -16,7 +21,7 @@ export function OpenFile({ sha256, label }: { sha256: string; label: string }) {
       const url = URL.createObjectURL(await res.blob());
       if (tab) tab.location.href = url; else window.location.href = url;
       setTimeout(() => URL.revokeObjectURL(url), 60_000);
-    } catch { tab?.close(); }
+    } catch { tab?.close(); fileFailed(); }
     setBusy(false);
   };
   return <button onClick={() => void open()} disabled={busy} className={btn.secondary}>{busy ? <LoaderCircle className="size-4 animate-spin" /> : <FileText className="size-4" />}{label}</button>;
@@ -26,7 +31,7 @@ export function OpenFile({ sha256, label }: { sha256: string; label: string }) {
 export function SaveFile({ sha256, name, label }: { sha256: string; name: string; label: string }) {
   const [busy, setBusy] = useState(false);
   return (
-    <button onClick={async () => { setBusy(true); await download(`/api/blobs/${sha256}`, name).catch(() => {}); setBusy(false); }} disabled={busy} aria-label={label}
+    <button onClick={async () => { setBusy(true); await download(`/api/blobs/${sha256}`, name).catch(fileFailed); setBusy(false); }} disabled={busy} aria-label={label}
       className="shrink-0 rounded-md p-1.5 text-muted hover:bg-surface-2 hover:text-fg">
       {busy ? <LoaderCircle className="size-4 animate-spin" /> : <Download className="size-4" />}
     </button>

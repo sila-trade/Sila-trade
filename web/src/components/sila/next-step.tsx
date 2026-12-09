@@ -193,7 +193,7 @@ function AutoSend({ s, me }: { s: Shipment; me: Me }) {
         <div className="min-w-0">
           <div className="font-medium text-fg">{label}</div>
           {/* one sentence, so a name ending in a full stop ("W.L.L.") doesn't get a second one */}
-          {who.length > 0 && <div className="text-muted">{say(sentOnToWords(who, gov, agenciesOn() ? { en: "Customs and the agencies", ar: "الجمارك والجهات" } : { en: "Customs", ar: "الجمارك" }))}</div>}
+          {who.length > 0 && <div className="text-muted">{say(sentOnToWords(who, gov, agenciesOn() ? T_NEXT_STEP_UI.customsAndTheAgencies : T_NEXT_STEP_UI.customs))}</div>}
           {route.length > 0 && (
             <details className="mt-1">
               <summary className="cursor-pointer text-accent-text">{say(T_NEXT_STEP_UI.whatEachGets)}</summary>

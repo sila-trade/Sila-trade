@@ -48,8 +48,9 @@ export function LegalPage({ doc }: { doc: LegalDoc }) {
   // (the legal texts are published in English and Arabic: in Russian the page says so, and gives the English text)
   return (
     <SitePage>
-      <PageHero title={<span lang="en">{L(doc.title)}</span>} crumb={L(doc.title)}
-        sub={<><span lang="en">{L(doc.effective)}</span>{site === "ru" && <span className="mt-2 block">Документ опубликован на английском и арабском языках; ниже приведён английский текст.</span>}</>} />
+      {/* (marked English only where the page gives the English text, the Russian site: audit CR10-011) */}
+      <PageHero title={<span lang={site === "ru" ? "en" : undefined}>{L(doc.title)}</span>} crumb={L(doc.title)}
+        sub={<><span lang={site === "ru" ? "en" : undefined}>{L(doc.effective)}</span>{site === "ru" && <span className="mt-2 block">Документ опубликован на английском и арабском языках; ниже приведён английский текст.</span>}</>} />
       <div lang={site === "ru" ? "en" : undefined}><Section tone="white">
         <div className="grid gap-10 lg:grid-cols-[16rem_minmax(0,1fr)] lg:gap-16">
           <nav aria-label={tx("Contents", "المحتويات")} className="lg:sticky lg:top-24 lg:self-start">

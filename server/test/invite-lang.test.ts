@@ -38,7 +38,7 @@ afterAll(async () => { await app.close(); await close(); });
 describe("a customs officer who sets a sign-in from an invitation", () => {
   it("gets Sila's e-mails Arabic-first, as the invitation was", async () => {
     // Noura, an officer at the pre-arrival desk of Kuwait's customs (the demo's p-noura), invited to set her sign-in
-    const email = "n.almutairi@customs.gov.kw";
+    const email = "n.almutairi@customs.example.com";
     const token = await createAuthToken(pool as never, "invite", { email, person: "p-noura" });
     const r = await app.inject({ method: "POST", url: "/api/auth/invite/accept", payload: { token, password: "a-long-officer-password-2026" } });
     expect(r.statusCode, r.body).toBe(200);

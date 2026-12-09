@@ -17,18 +17,12 @@ import type { Me } from "@/lib/sila/me";
 import { addPaper, renewPaper } from "@/lib/sila/store";
 import type { CarrierProvider, DocType } from "@/lib/sila/types";
 import { newPaperWords, pagesWords } from "@/lib/sila/upload-words";
-import { T_PAPER_UPLOAD_UI } from "@/lib/sila/trade-ui";
+import { T_PAPER_ISSUER, T_PAPER_UPLOAD_UI } from "@/lib/sila/trade-ui";
 import { UI } from "@/lib/sila/ui-words";
 import { listIn } from "@/lib/i18n";
 
 /** Who issues each of a company's papers in Kuwait, and how long it runs. */
-export const ISSUER: Partial<Record<DocType, { en: string; ar: string; years?: number }>> = {
-  CR: { en: "Ministry of Commerce and Industry", ar: "وزارة التجارة والصناعة" },
-  IL: { en: "Ministry of Commerce and Industry", ar: "وزارة التجارة والصناعة", years: 1 },
-  SIG: { en: "Public Authority for Manpower", ar: "الهيئة العامة للقوى العاملة", years: 1 },
-  KCCI: { en: "Kuwait Chamber of Commerce and Industry", ar: "غرفة تجارة وصناعة الكويت", years: 1 },
-  CBL: { en: "General Administration of Customs", ar: "الإدارة العامة للجمارك", years: 1 },
-};
+export const ISSUER: Partial<Record<DocType, { en: string; ar: string; years?: number }>> = T_PAPER_ISSUER;
 
 /** The paper as the demo's example states it: the number the company registered with, its issuer and a year's validity. */
 function example(me: Me, type: DocType): Entered {

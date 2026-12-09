@@ -13,6 +13,8 @@ import { blobBytes, keepBytes } from "../core/blobs";
 import { eblReady } from "@core/policy";
 import { checksum, publicKeyFrom, sha256, signerFrom, verify, type Alg, type Signer } from "./jws";
 import { check } from "./schema";
+import type { Bi } from "../../../web/src/lib/i18n";
+import { EBL_NEEDS, dcsaRefusesWords } from "@core/ebl-words";
 import { silaCodes, transportDocument, type IdentifyingCode, type TD } from "./td";
 import { billShipper, eblHolderOf, eblOf, eblStage, isSilaBill } from "@core/bills";
 
@@ -329,12 +331,12 @@ async function loadDoc(pool: Pool, docId: string) {
 }
 
 /** Whether an eBL can leave Sila as it stands, and if not, what's missing (the holder sees this before sending). */
-export async function readiness(pool: Pool, ctx: DcsaCtx, docId: string): Promise<string[]> {
+export async function readiness(pool: Pool, ctx: DcsaCtx, docId: string): Promise<Bi[]> {
   const got = await loadDoc(pool, docId);
-  if (!got) return ["no such eBL"];
+  if (!got) return [EBL_NEEDS.noSuchEbl];
   if (eblOf(got.doc)!.dcsa?.td) return [];
-  if (!got.s) return ["attach the eBL to its shipment file first"];
-  return transportDocument(got.st, got.s, got.doc, ctx.platform).problems.map((p) => p.message);
+  if (!got.s) return [EBL_NEEDS.attachFirst];
+  return transportDocument(got.st, got.s, got.doc, ctx.platform).problems.map((p) => p.words ?? dcsaRefusesWords(p.path, p.message));
 }
 
 /**

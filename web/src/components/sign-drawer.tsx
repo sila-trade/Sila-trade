@@ -38,9 +38,9 @@ type Props = {
 
 /** How a person signs in the live product (server: auth/signing.ts). */
 const LIVE_METHODS: Record<Method, [typeof Fingerprint, Bi, Bi]> = {
-  idp: [KeyRound, { en: "Sign in again", ar: "سجّلوا الدخول مرة أخرى" }, { en: "Your password or passkey, then not again for 15 minutes", ar: "كلمة المرور أو مفتاح المرور، ثم لا تُطلب مجدداً لمدة 15 دقيقة" }],
-  name: [PenLine, { en: "Your full name", ar: "اسمكم الكامل" }, { en: "Typed on this request link", ar: "يُكتب على رابط الطلب هذا" }],
-  code: [Mail, { en: "Your full name and the code Sila e-mailed", ar: "اسمكم الكامل والرمز الذي أرسلته صلة" }, { en: "Sent to your company's address on record", ar: "أُرسل إلى عنوان شركتكم المسجّل" }],
+  idp: [KeyRound, SIGN_UI.methodIdp, SIGN_UI.methodIdpSub],
+  name: [PenLine, SIGN_UI.methodName, SIGN_UI.methodNameSub],
+  code: [Mail, SIGN_UI.methodCode, SIGN_UI.methodCodeSub],
 };
 
 /**
@@ -85,13 +85,14 @@ function Panel({ onClose, onSigned, title, fields, tone = "company", confirmLabe
   // (the name once typed, or the signatory once chosen, is the one shown, and stays on the receipt: it read "Signed by
   // The name you type below" on a signature already recorded; audit of 15 November)
   const typed = unnamed && (method === "name" || method === "code") ? secret.trim() : "";
-  const who = { name: again ? { en: again, ar: again } : typed ? { en: typed, ar: typed } : unnamed ? (begun?.signatories?.length ? { en: "the signatory you choose below", ar: "المفوض الذي تختارونه أدناه" } : { en: "the name you type below", ar: "الاسم الذي تكتبونه أدناه" }) : signer?.name ?? me?.person.name ?? { en: "—", ar: "—" },
+  const who = { name: again ? { en: again, ar: again } : typed ? { en: typed, ar: typed } : unnamed ? (begun?.signatories?.length ? SIGN_UI.theSignatoryYouChoose : SIGN_UI.theNameYouType) : signer?.name ?? me?.person.name ?? { en: "—", ar: "—" },
     role: unnamed || again ? { en: "", ar: "" } : signer?.role ?? me?.person.role ?? { en: "", ar: "" }, org: signer?.org ?? me?.org.name ?? { en: "", ar: "" } };
   const demoDigest = useMemo(() => fakeHash(title + "|" + fields.map((f) => `${f.label}=${f.value}`).join("|")), [title, fields]);
   const digest = LIVE ? begun?.digest ?? "" : demoDigest;
   const code = (parseInt(demoDigest.slice(0, 2), 16) % 90) + 10;
   const sigId = LIVE ? begun?.id.slice(0, 8).toUpperCase() ?? "" : `SIG-${demoDigest.slice(8, 12).toUpperCase()}-${demoDigest.slice(20, 26).toUpperCase()}`;
-  const methods: ("passkey" | "mobileid" | Method)[] = LIVE ? begun?.methods ?? [] : ["passkey", "mobileid"];
+  // (the demo offers only what the live build has: Kuwait Mobile ID waits on PACI's integration, connections.ts; audit WRD-015)
+  const methods: ("passkey" | "mobileid" | Method)[] = LIVE ? begun?.methods ?? [] : ["passkey"];
 
   const message = (e: unknown) => {
     if (e instanceof ApiError) {

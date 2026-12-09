@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { api, ApiError } from "@/lib/live/api";
 import { AuthPage, Done, Problem, problemText, useSay, useTx } from "@/components/live/auth";
+import { LIVE_UI } from "@/lib/sila/live-ui";
 import { useT } from "@/components/i18n-provider";
 import { withLang } from "@/lib/live/session";
 import { btn, cx } from "@/components/ui";
@@ -17,7 +18,9 @@ function Inner() {
   const { lang } = useT();
   const params = useSearchParams();
   const token = params.get("token") ?? "", change = params.get("change") ?? "", revert = params.get("revert") ?? "";
-  const [problem, setProblem] = useState<string | null>(null);
+  const [problemSet, setProblem] = useState<string | null>(null);
+  // (a link with nothing in it, cut by a mail client: said at once, audit CR3-015)
+  const problem = problemSet ?? (!token && !change && !revert ? say(LIVE_UI.linkIncomplete) : null);
   const [moved, setMoved] = useState<string | null>(null);
   const [back, setBack] = useState<string | null>(null);
   const [confirmed, setConfirmed] = useState<string | null>(null);
@@ -46,7 +49,7 @@ function Inner() {
     api<{ signIn: string }>("POST", "/api/auth/verify", { token })
       .then((r) => { const to = withLang(r.signIn, lang); setConfirmed(to); setTimeout(() => window.location.assign(to), 2500); })
       .catch((e) => setProblem(problemText(e, tx)));
-  }, [token, change, tx, say, lang]);
+  }, [token, change, revert, tx, say, lang]);
   if (revert) return (
     <AuthPage title={say(A_VERIFY_EMAIL_UI.takeYourAccountBack)}>
       {back ? <Done title={say(accountBackWords(back))}><p className="mt-0.5 text-muted">{say(A_VERIFY_EMAIL_UI.everySessionWasSignedOut)}</p></Done>

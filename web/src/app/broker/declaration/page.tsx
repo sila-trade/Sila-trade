@@ -11,6 +11,7 @@ import { ArrowLeft, Check, CircleCheck, CircleX, Copy, FileCheck2, FileDown, Fil
 import { btn, Card, CardHeader, cx, Empty, field, More } from "@/components/ui";
 import { HasOwnBack } from "@/components/shell";
 import { OrgLine, RouteLine, useSay, useTx } from "@/components/sila/bits";
+import { UI } from "@/lib/sila/ui-words";
 import { antiDumpingEstWords, bulletinWords, cifEstWords, dutyEstWords, printoutWords, usedBeforeWords } from "@/lib/sila/broker-words";
 import { boxesSaid, boxNumbers, ITEM_BOXES, type FormBox } from "@/lib/sila/declaration-form";
 import { approveTitle } from "@/lib/sila/broker-words";
@@ -55,9 +56,10 @@ const mixed = (v: string) => /[\u0600-\u06FF]/.test(v) && v.includes(" · ");
 
 function CopyBtn({ value }: { value: string }) {
   const [done, setDone] = useState(false);
+  const say = useSay();
   return (
     <button onClick={() => { navigator.clipboard?.writeText(plainText(value)).catch(() => {}); setDone(true); setTimeout(() => setDone(false), 1200); }}
-      className="shrink-0 rounded-md p-1 text-faint hover:bg-surface-2 hover:text-fg" aria-label="copy">
+      className="shrink-0 rounded-md p-1 text-faint hover:bg-surface-2 hover:text-fg" aria-label={say(UI.copy)}>
       {done ? <Check className="size-3.5 text-ok" /> : <Copy className="size-3.5" />}
     </button>
   );

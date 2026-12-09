@@ -332,7 +332,7 @@ export function RecordGuarantee({ s, me, open, onClose }: { s: Shipment; me: Me;
   const [ref, setRef] = useState("");
   const [on, setOn] = useState(today);
   const [signing, setSigning] = useState(false);
-  const bank = L(me.st.orgs[s.bank ?? ""]?.short ?? { en: "your bank", ar: "بنككم" }), w = recordGuaranteeWords(me.st, s);
+  const bank = L(me.st.orgs[s.bank ?? ""]?.short ?? BANK_SPACE_UI.yourBankInASentence), w = recordGuaranteeWords(me.st, s);
   const ok = !!ref.trim() && !!on && on <= today && on >= from;
   return (<>
     <Modal open={open && !signing} onClose={onClose} title={say(BANK_SPACE_UI.recordAShippingGuarantee)}

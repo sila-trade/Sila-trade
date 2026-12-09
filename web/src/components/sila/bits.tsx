@@ -135,12 +135,11 @@ export function Journey({ s }: { s: Shipment }) {
   const now = useNow();
   const st = useSila();
   const day = (iso?: string) => (iso ? dateFormat(HOME.locale[lang], { day: "numeric", month: "short", timeZone: HOME.timeZone }).format(new Date(iso)) : "");
-  const t = (en: string, ar: string) => (lang === "ar" ? ar : en);
   // (the stages and their names from the rules core, the walks' reading too: journey.ts)
   const steps = journeySteps(st, s, now).map((x) => ({ label: x.label[lang], when: day(x.at), done: x.done, late: x.late }));
   const cur = steps.findIndex((x) => !x.done);
   return (
-    <ol className="grid grid-cols-4 gap-1.5 sm:gap-2" aria-label={t("Journey", "مسار الشحنة")}>
+    <ol className="grid grid-cols-4 gap-1.5 sm:gap-2" aria-label={UI.journey[lang]}>
       {steps.map((x, i) => (
         <li key={i} className="min-w-0">
           <div className={cx("h-1 rounded-full", x.done ? "bg-sea-500" : i === cur ? (x.late ? "bg-warn" : "bg-sea-300") : "bg-line-strong")} />
@@ -175,7 +174,7 @@ export function RouteLine({ s, compact }: { s: Shipment; compact?: boolean }) {
       <span className="min-w-0 max-w-full truncate">{L(leavesFrom(s))}</span>
       <span className="inline-block text-faint rtl:-scale-x-100">→</span>
       {/* the arrival runs on after a comma, so a line that wraps never starts with a separator (the icon says the mode) */}
-      <span className="min-w-0 max-w-full truncate">{L(POSTS[s.post].name)}{!compact && s.eta ? (lang === "ar" ? "،" : ",") : ""}</span>
+      <span className="min-w-0 max-w-full truncate">{L(POSTS[s.post].name)}{!compact && s.eta ? UI.comma[lang] : ""}</span>
       {!compact && s.eta && <span className="text-faint">{routeArrivalWords(s, s.eta, { en: rel(s.eta, "en"), ar: rel(s.eta, "ar") })[lang]}</span>}
     </div>
   );

@@ -59,7 +59,7 @@ function Questions({ me }: { me: Me }) {
                   <QuestionReplies q={q} st={st} s={s} />
                   {questionOpen(q) && canReplyQuestion(st, me.actor, s, q) && (
                     <div className="mt-2 flex gap-2">
-                      <input value={reply[q.id] ?? ""} onChange={(e) => setReply({ ...reply, [q.id]: e.target.value })} placeholder={owed ? say(BROKER_QUESTIONS_UI.reply) : say(BROKER_QUESTIONS_UI.answerInWords)} className={cx(field, "py-2")} />
+                      <input value={reply[q.id] ?? ""} onChange={(e) => setReply({ ...reply, [q.id]: e.target.value })} aria-label={say(BROKER_QUESTIONS_UI.reply)} placeholder={owed ? say(BROKER_QUESTIONS_UI.reply) : say(BROKER_QUESTIONS_UI.answerInWords)} className={cx(field, "py-2")} />
                       <AttachDoc s={s} st={st} org={me.org.id} value={attach[q.id] ?? ""} onChange={(id) => setAttach({ ...attach, [q.id]: id })} />
                       <button disabled={!reply[q.id]?.trim()} onClick={async () => { const v = reply[q.id].trim(); if (await replyQuestion(me.actor, s.id, q.id, { en: v, ar: v }, attach[q.id] || undefined)) { setReply((r) => ({ ...r, [q.id]: "" })); setAttach((x) => ({ ...x, [q.id]: "" })); } }} className={cx(owed ? btn.secondary : btn.primary, "py-2")}><MessageSquareReply className="size-4" />{owed ? say(BROKER_QUESTIONS_UI.reply) : say(BROKER_QUESTIONS_UI.answer)}</button>
                     </div>

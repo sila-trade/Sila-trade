@@ -154,9 +154,9 @@ function Wizard() {
   const willShare = f.share && (mandate ? !!mandate.shareWithCustoms : mailedYours ? !!brokers.find((m) => m.broker === onSila)?.shareWithCustoms : signing || byEmail ? f.shareNew : false);
   const stand = (id: string, en: string, ar: string, kind: Org["kind"]) => ({ [id]: { ...(st.orgs[id] ?? {}), id, kind, short: { en, ar }, name: { en, ar } } as Org });
   const pst = { ...st, orgs: { ...st.orgs,
-    ...stand("__broker", broker ? L(st.orgs[broker].short) : say(WIZARD_UI.yourBroker), broker ? L(st.orgs[broker].short) : "مخلّصكم", "broker"),
+    ...stand("__broker", broker ? st.orgs[broker].short.en : WIZARD_UI.yourBroker.en, broker ? st.orgs[broker].short.ar : WIZARD_UI.yourBroker.ar, "broker"),
     ...(f.exporter === "__new" ? stand("__new_supplier", f.newName.trim() || WIZARD_UI.yourSupplier.en, f.newName.trim() || WIZARD_UI.yourSupplier.ar, "trading") : {}),
-    ...(fwdPick === "__new" ? stand("__new_forwarder", f.fwdName.trim() || say(WIZARD_UI.yourForwarder), f.fwdName.trim() || "وكيل الشحن", "trading") : {}),
+    ...(fwdPick === "__new" ? stand("__new_forwarder", f.fwdName.trim() || WIZARD_UI.yourForwarder.en, f.fwdName.trim() || WIZARD_UI.yourForwarder.ar, "trading") : {}),
   } } as State;
   const pv: Shipment = { ...draft, broker: pick && pick !== "later" ? "__broker" : undefined, checklist, customs: { ...customsSide(draft), shared: willShare } };
   // customs and the agencies are decided once, by letting customs see the file: they get what they use either way
@@ -325,7 +325,7 @@ function Wizard() {
                 <h2 className="text-[17px] font-semibold">{say(WIZARD_UI.howDoTheGoodsTravel)}</h2>
                 <div className="mt-3 flex flex-wrap gap-2">
                   {MODES.map(({ k, icon: Icon, name }) => (
-                    <button key={k} onClick={() => set({ mode: k })} className={cx(choice(f.mode === k), "inline-flex items-center gap-2 py-2.5")}><Icon className="size-4" />{L(name)}</button>
+                    <button key={k} onClick={() => set({ mode: k })} aria-pressed={f.mode === k} className={cx(choice(f.mode === k), "inline-flex items-center gap-2 py-2.5")}><Icon className="size-4" />{L(name)}</button>
                   ))}
                 </div>
               </div>
@@ -350,11 +350,11 @@ function Wizard() {
                   </div>
                   {/* under a credit: a new one, or a further shipment under one already issued that allows partial shipments (UCP 600 Art. 31 a) */}
                   {f.payment === "lc" && credits.length > 0 && <div className="mt-3 flex flex-wrap gap-2">
-                    <button onClick={() => set({ credit: "" })} className={cx(choice(!drawing), "flex-1 basis-56")}>
+                    <button onClick={() => set({ credit: "" })} aria-pressed={!drawing} className={cx(choice(!drawing), "flex-1 basis-56")}>
                       <span className="block font-medium text-fg">{say(WIZARD_UI.aNewLetterOfCredit)}</span><span className="mt-0.5 block text-[12px] text-muted">{say(WIZARD_UI.yourBankIssuesItAgainst)}</span>
                     </button>
                     {credits.map((k) => (
-                      <button key={k.file} onClick={() => set({ credit: k.file })} className={cx(choice(drawing?.file === k.file), "flex-1 basis-56")}>
+                      <button key={k.file} onClick={() => set({ credit: k.file })} aria-pressed={drawing?.file === k.file} className={cx(choice(drawing?.file === k.file), "flex-1 basis-56")}>
                         <span className="block font-medium text-fg">{say(wizardWords.underCredit(k.ref))}</span><span className="mt-0.5 block text-[12px] text-muted">{say(wizardWords.creditDrawn(k.file))}</span>
                       </button>
                     ))}
@@ -363,7 +363,7 @@ function Wizard() {
                   {f.payment === "cad" && <div className="mt-3 flex flex-wrap gap-2">
                     {([["dp", say(WIZARD_UI.againstPaymentDP), say(WIZARD_UI.youPayThenYourBank)],
                       ["da", say(WIZARD_UI.againstAcceptanceDA), say(WIZARD_UI.youAcceptADraftPayable)]] as const).map(([k, n, h]) => (
-                      <button key={k} onClick={() => set({ collection: k })} className={cx(choice((f.collection ?? "dp") === k), "flex-1 basis-56")}>
+                      <button key={k} onClick={() => set({ collection: k })} aria-pressed={(f.collection ?? "dp") === k} className={cx(choice((f.collection ?? "dp") === k), "flex-1 basis-56")}>
                         <span className="block font-medium text-fg">{n}</span><span className="mt-0.5 block text-[12px] text-muted">{h}</span>
                       </button>
                     ))}
@@ -413,7 +413,7 @@ function Wizard() {
                   {f.bill === "paper" && <div className="mt-3 flex flex-wrap gap-2">
                     {([[false, say(WIZARD_UI.inContainers), say(WIZARD_UI.theShippingLineSBill)],
                       [true, say(BULK_CARGO), say(WIZARD_UI.grainCementSteelACharter)]] as const).map(([k, n, h]) => (
-                      <button key={String(k)} onClick={() => set({ bulk: k })} className={cx(choice(!!f.bulk === k), "flex-1 basis-56")}>
+                      <button key={String(k)} onClick={() => set({ bulk: k })} aria-pressed={!!f.bulk === k} className={cx(choice(!!f.bulk === k), "flex-1 basis-56")}>
                         <span className="block font-medium text-fg">{n}</span><span className="mt-0.5 block text-[12px] text-muted">{h}</span>
                       </button>
                     ))}
@@ -422,7 +422,7 @@ function Wizard() {
                   {f.bill === "paper" && !banks && <div className="mt-3 flex flex-wrap gap-2">
                     {([[false, say(WIZARD_UI.originalsByCourier), say(WIZARD_UI.theSupplierSendsYouThe)],
                       [true, say(DOC.TELEX.name), say(WIZARD_UI.theSupplierSurrendersTheOriginals)]] as const).map(([k, n, h]) => (
-                      <button key={String(k)} onClick={() => set({ telex: k })} className={cx(choice(!!f.telex === k), "flex-1 basis-56")}>
+                      <button key={String(k)} onClick={() => set({ telex: k })} aria-pressed={!!f.telex === k} className={cx(choice(!!f.telex === k), "flex-1 basis-56")}>
                         <span className="block font-medium text-fg">{n}</span><span className="mt-0.5 block text-[12px] text-muted">{h}</span>
                       </button>
                     ))}

@@ -11,7 +11,7 @@ import { Logo } from "@/components/logo";
 import { LangToggle } from "@/components/lang-toggle";
 import { btn, cx, field, label } from "@/components/ui";
 import { domainOnlyWords, weakPasswordWords } from "@/lib/sila/org-words";
-import { A_AUTH_UI, A_REGISTER_UI } from "@/lib/sila/account-ui";
+import { A_AUTH_UI, A_REGISTER_UI, PASSWORD_RULE_AR } from "@/lib/sila/account-ui";
 import { UI } from "@/lib/sila/ui-words";
 
 // Live mode's account screens: confirming an e-mail, a forgotten password, an invitation, and where Keycloak's
@@ -28,14 +28,6 @@ export function useSay() {
   return useCallback((w: Bi) => tx(w.en, w.ar), [tx]);
 }
 
-/** The server's password rules (server/src/auth/passwords.ts), in Arabic. */
-const WEAK_AR: Record<string, string> = {
-  "at least 12 characters": "12 حرفاً على الأقل",
-  "at most 200 characters": "200 حرف على الأكثر",
-  "not one character repeated": "لا حرفاً واحداً مكرّراً",
-  "not your e-mail name": "لا تتضمن اسم بريدكم الإلكتروني",
-  "not a common password": "لا كلمة مرور شائعة",
-};
 /** What the server's refusal means, in words. */
 export function problemText(e: unknown, tx: (en: string, ar: string) => string): string {
   const say = (w: { en: string; ar: string }) => tx(w.en, w.ar);
@@ -45,7 +37,7 @@ export function problemText(e: unknown, tx: (en: string, ar: string) => string):
     case "email_not_verified": return say(A_AUTH_UI.confirmYourEMailAddress);
     case "too_many_attempts": return say(A_AUTH_UI.tooManyAttemptsWaitA);
     case "disabled": return say(A_AUTH_UI.thisAccountIsSwitchedOff);
-    case "weak_password": return tx(weakPasswordWords(detail, WEAK_AR[detail]).en, weakPasswordWords(detail, WEAK_AR[detail]).ar);
+    case "weak_password": return tx(weakPasswordWords(detail, PASSWORD_RULE_AR[detail]).en, weakPasswordWords(detail, PASSWORD_RULE_AR[detail]).ar);
     case "email_taken": return say(A_AUTH_UI.anAccountWithThisE);
     case "link_expired": case "invitation_expired": return say(A_AUTH_UI.thisLinkHasExpiredOr);
     case "licence_needed": return say(A_AUTH_UI.giveTheLicenceNumberThe);
@@ -65,7 +57,8 @@ export function problemText(e: unknown, tx: (en: string, ar: string) => string):
     case "join_waiting": return say(A_AUTH_UI.youHaveAlreadyAskedThe);
     case "join_full": return say(A_AUTH_UI.tooManyAreWaitingOn);
     case "network": return say(A_AUTH_UI.silaCanTBeReached);
-    default: return detail || say(A_AUTH_UI.somethingWentWrongTryAgain);
+    // (a code without words of its own: the server's sentence in English, never on an Arabic page; audit CR3-009)
+    default: return detail ? tx(detail, A_AUTH_UI.somethingWentWrongTryAgain.ar) : say(A_AUTH_UI.somethingWentWrongTryAgain);
   }
 }
 

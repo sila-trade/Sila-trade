@@ -17,7 +17,7 @@ const text = async (p) => (await p.locator("main").innerText().catch(() => "")).
 
 (async () => {
   await fn("F1-SIL-009", async () => {
-    const p = await page("mariam@sila.kw", "/admin/reviews/");
+    const p = await page("mariam@sila.example.com", "/admin/reviews/");
     const a = await text(p); const h1 = await p.locator("h1").first().innerText();
     await go(p, "/admin/audit/"); const b = await text(p);
     const acts = (b.match(/\b(\d{1,2} \w{3}|today|yesterday)\b/gi) ?? []).length;
@@ -27,27 +27,27 @@ const text = async (p) => (await p.locator("main").innerText().catch(() => "")).
     return `reviews "${h1}"; audit log ${b.length} chars, ${acts} dated lines; read-only (no act button checked below)`;
   });
   await fn("F1-SIL-012", async () => {
-    const p = await page("mariam@sila.kw", "/admin/");
+    const p = await page("mariam@sila.example.com", "/admin/");
     const t = await text(p); await p.context().close();
     must(/\d/.test(t) && t.length > 100, t.slice(0, 200));
     return t.slice(0, 220);
   });
   await fn("F1-SIL-013", async () => {
-    const p = await page("mariam@sila.kw", "/admin/suggestions/");
+    const p = await page("mariam@sila.example.com", "/admin/suggestions/");
     const t = await text(p); const h1 = await p.locator("h1").first().innerText(); await p.context().close();
-    const o = await page("omar@sila.kw", "/admin/suggestions/"); const ot = await text(o); await o.context().close();
+    const o = await page("omar@sila.example.com", "/admin/suggestions/"); const ot = await text(o); await o.context().close();
     must(h1, "no heading");
     return `owner: "${h1}" ${t.slice(0, 120)} | rules editor (no ops): ${ot.slice(0, 120)}`;
   });
   await fn("F1-SIL-014", async () => {
-    const p = await page("mariam@sila.kw", "/admin/help/");
+    const p = await page("mariam@sila.example.com", "/admin/help/");
     const t = await text(p); await p.context().close();
-    const f = await page("fatima@gulfhorizon.com.kw", "/trade/");
+    const f = await page("fatima@gulfhorizon.example.com", "/trade/");
     const help = await f.getByRole("button", { name: /Help/ }).count(); await f.context().close();
     return `admin help page: ${t.slice(0, 160)} | Help button on the importer's desk: ${help}`;
   });
   await fn("F1-SIL-024", async () => {
-    const p = await page("mariam@sila.kw", "/admin/desks/");
+    const p = await page("mariam@sila.example.com", "/admin/desks/");
     const n = await p.getByRole("button", { name: "Open as them" }).count();
     await p.getByRole("button", { name: "Open as them" }).first().click(); await p.waitForTimeout(2500);
     const url = p.url().replace(B, ""); const t = await text(p); await p.context().close();
@@ -56,23 +56,23 @@ const text = async (p) => (await p.locator("main").innerText().catch(() => "")).
   });
   await fn("F1-PUB-006", async () => {
     // a second seat for one person: Gulf Horizon's admin adds Khalid's address to its team; Khalid then chooses
-    const f = await open({ email: "fatima@gulfhorizon.com.kw" });
+    const f = await open({ email: "fatima@gulfhorizon.example.com" });
     const me = await (await f.request.get(`${B}/api/auth/me`)).json();
-    const r = await f.request.post(`${B}/api/commands/addMember`, { headers: { "x-sila-csrf": me.csrf }, data: { args: [{ name: "Khalid Al-Mirqab", email: "khalid@almirqab.com.kw" }], key: `ps-pub006-${Date.now()}` } });
+    const r = await f.request.post(`${B}/api/commands/addMember`, { headers: { "x-sila-csrf": me.csrf }, data: { args: [{ name: "Khalid Al-Mirqab", email: "khalid@almirqab.example.com" }], key: `ps-pub006-${Date.now()}` } });
     await f.context().close();
-    const k = await page("khalid@almirqab.com.kw", "/workspaces/");
+    const k = await page("khalid@almirqab.example.com", "/workspaces/");
     const t = await text(k); const shot = await ring(k, k.locator("main").first(), "F-PUB-006-workspaces");
     await k.context().close();
     must(/Gulf Horizon/.test(t) && /Mirqab/.test(t), `addMember ${r.status()}; workspaces: ${t.slice(0, 200)}`);
     return `addMember ${r.status()}; /workspaces lists both companies (${shot})`;
   });
   await fn("F1-CMP-016", async () => {
-    const p = await page("fatima@gulfhorizon.com.kw", "/trade/new/");
+    const p = await page("fatima@gulfhorizon.example.com", "/trade/new/");
     const t = await text(p); await p.context().close();
     return `new shipment: brokers offered by name: ${/Mirqab|Bahar/.test(t) ? "yes" : "not on the first step"}; no public directory (the function's 'partly', FUN-016)`;
   });
   await fn("F1-CMP-017", async () => {
-    const p = await page("f.alrashidi@customs.gov.kw", "/customs/brief/");
+    const p = await page("f.alrashidi@customs.example.com", "/customs/brief/");
     const t = await text(p); await p.context().close();
     must(/files|Files/.test(t), t.slice(0, 160));
     return `customs' brief: ${t.slice(0, 160)}; traders: no reports page (the function's 'partly', FUN-003)`;
@@ -93,7 +93,7 @@ const text = async (p) => (await p.locator("main").innerText().catch(() => "")).
   await fn("F1-IMP-095", async () => {
     // a file closed or released: its documents and its history still open for the importer
     const done = (await sql("select id from shipments where data->>'importer' = 'gulf' and (data ? 'closed' or data->'release' is not null or data->>'stage' = 'closed') limit 1"))[0]?.id ?? "SF-26-0361";
-    const p = await page("fatima@gulfhorizon.com.kw", `/trade/shipment/?id=${done}#history`);
+    const p = await page("fatima@gulfhorizon.example.com", `/trade/shipment/?id=${done}#history`);
     const t = await text(p); await p.context().close();
     must(t.length > 300 && !/not found|isn't there/i.test(t), t.slice(0, 200));
     return `${done}: page and history open (${t.length} chars); no retention period or retrieval by period on screen (FUN-003, PST-004)`;
@@ -107,7 +107,7 @@ const text = async (p) => (await p.locator("main").innerText().catch(() => "")).
   });
   await fn("F1-CMP-003", async () => {
     // a trading company's colleague without the signatory's role: does a signed act ask the company's signatory?
-    const p = await page("yousef@gulfhorizon.com.kw", "/trade/shipments/");
+    const p = await page("yousef@gulfhorizon.example.com", "/trade/shipments/");
     const t = await text(p); await p.context().close();
     return `Yousef (logistics, not a signatory) works the files: ${t.length > 100 ? "yes" : "no"}; maker/checker for trading companies: not built (the function's 'partly', S08 stage 2)`;
   });

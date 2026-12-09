@@ -31,7 +31,7 @@ const photo = (shade) => {
   const imp = await page();
   await imp.goto(`${B}/login/`);
   ok(await imp.locator("#kc-form-login").waitFor({ timeout: 20000 }).then(() => /\/realms\/sila\//.test(imp.url()), () => false), "Sila's sign-in is Keycloak's page");
-  await keycloak(imp, "fatima@gulfhorizon.com.kw", PW);
+  await keycloak(imp, "fatima@gulfhorizon.example.com", PW);
   await imp.waitForURL(/\/trade\/$/, { timeout: 20000 }); await imp.waitForTimeout(1200);
   let t = await main(imp);
   const mine = (await (await imp.request.get(`${B}/api/state`)).json()).state.shipments.map((x) => x.id).sort();
@@ -69,7 +69,7 @@ const photo = (shade) => {
   await sup.goto(`${B}/request/?t=t-0412`); await sup.waitForTimeout(1800); await acceptOrder(sup);
   ok(/Open it in your Sila account/.test(await main(sup)) && /SF-26-0412/.test(await main(sup)), "the supplier's link: open it in its account, where the link opens the file");
   await sup.getByRole("link", { name: "Sign in" }).click();
-  await keycloak(sup, "chen.wei@everbright-light.cn", PW);
+  await keycloak(sup, "chen.wei@everbright-light.example.com", PW);
   await sup.waitForURL(/\/trade\/shipment\//, { timeout: 20000 }).catch(() => {}); await sup.waitForTimeout(1800); await acceptOrder(sup);
   t = await main(sup);
   // (its packing list: the lamps from China need no certificate of origin, the invoice stating their origin, Customs
@@ -206,7 +206,7 @@ const photo = (shade) => {
 
   // ---- Sila's reviewer opens it beside the company's case
   const adm = await page();
-  await signIn(adm, "mariam@sila.kw", PW, /\/(admin|workspaces)\//);
+  await signIn(adm, "mariam@sila.example.com", PW, /\/(admin|workspaces)\//);
   await adm.goto(`${B}/admin/verifications/`); await adm.waitForTimeout(1500);
   await onPages(adm, "Bayan Foods");
   // a paper that passes Sila's checks is among the passed ones, opened on demand
@@ -280,7 +280,7 @@ const photo = (shade) => {
   // ---- any account can be deleted. The only person at a shipping line is asked to close the company's account
   // instead; closing it, signed, takes everyone's access and, as they work nowhere else, their sign-in
   const line = await page();
-  await signIn(line, "ebl@pearlgulfline.ae", PW, /\/(trade|workspaces)\//);
+  await signIn(line, "ebl@pearlgulfline.example.com", PW, /\/(trade|workspaces)\//);
   await line.goto(`${B}/account/`); await line.waitForTimeout(800);
   await line.getByRole("button", { name: "Delete the account" }).click();
   await line.getByRole("button", { name: "Sign in again to delete it" }).click(); await line.waitForTimeout(1200);
@@ -295,7 +295,7 @@ const photo = (shade) => {
   ok((await line.request.get(`${B}/api/state`)).status() === 401, "its only person is signed out: their sign-in went with their last seat");
   // a colleague deletes their own account: they sign in again, and back on the account page it goes
   const leaver = await page();
-  await signIn(leaver, "yousef@gulfhorizon.com.kw", PW, /\/(trade|workspaces)\//);
+  await signIn(leaver, "yousef@gulfhorizon.example.com", PW, /\/(trade|workspaces)\//);
   await leaver.goto(`${B}/account/`); await leaver.waitForTimeout(800);
   ok(/Delete your account/.test(await main(leaver)), "the account page offers deleting the account");
   await leaver.getByRole("button", { name: "Delete the account" }).click();

@@ -4,7 +4,7 @@
 const { open, go, ring, close } = require("./lead-lib.cjs");
 (async () => {
   for (const lang of ["en", "ar"]) {
-    const p = await open({ email: "fatima@gulfhorizon.com.kw", lang });
+    const p = await open({ email: "fatima@gulfhorizon.example.com", lang });
     await go(p, "/trade/shipment/?id=SF-26-01001#documents");
     const fail = p.locator("main").getByText(/1,400 m|1,400 م|1٬400/).first();
     console.log(await ring(p, [fail], `FD-01-export-check-reads-v1-${lang}`, { note: "EXP-26-1 v2 (1,000 m) replaced v1 (1,400 m)" }));

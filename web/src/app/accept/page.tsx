@@ -7,6 +7,7 @@ import type { Bi } from "@/lib/i18n";
 import { api } from "@/lib/live/api";
 import { withLang } from "@/lib/live/session";
 import { AuthPage, PasswordField, Problem, problemText, useTx, useSay } from "@/components/live/auth";
+import { LIVE_UI } from "@/lib/sila/live-ui";
 import { useT } from "@/components/i18n-provider";
 import { btn, cx, label } from "@/components/ui";
 import { existingAccountWords, joinOrgWords, setPasswordForWords } from "@/lib/sila/org-words";
@@ -22,7 +23,8 @@ function Inner() {
   const router = useRouter();
   const token = useSearchParams().get("token") ?? "";
   const [invite, setInvite] = useState<Invite | null>(null);
-  const [problem, setProblem] = useState<string | null>(null);
+  const [problemSet, setProblem] = useState<string | null>(null);
+  const problem = problemSet ?? (!token ? say(LIVE_UI.linkIncomplete) : null);
   const [pending, setPending] = useState(false);
   // the invitation is read once: asked again after it was accepted, it is gone
   const asked = useRef("");

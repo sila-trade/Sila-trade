@@ -25,11 +25,11 @@ const B = process.env.BASE || "http://localhost:8080", PW = "sila-dev-password-2
   };
   const file = async (p) => (await (await p.request.get(`${B}/api/state`)).json()).state.shipments.find((s) => s.id === ID);
   // (the supplier accepts the order: work of another company on the file, so closing it cancels it, with a reason)
-  const chen = await page("chen.wei@everbright-light.cn", false);
+  const chen = await page("chen.wei@everbright-light.example.com", false);
   ok(await acceptOrder(chen), "the supplier accepts the order");
   await chen.context().close();
-  const fatima = await page("fatima@gulfhorizon.com.kw", false);
-  const yousef = await page("yousef@gulfhorizon.com.kw", true);
+  const fatima = await page("fatima@gulfhorizon.example.com", false);
+  const yousef = await page("yousef@gulfhorizon.example.com", true);
 
   // ---- Fatima closes the file: others have worked on it, so it is cancelled, with her reason
   await fatima.getByRole("button", { name: "Close this file" }).click(); await fatima.waitForTimeout(500);

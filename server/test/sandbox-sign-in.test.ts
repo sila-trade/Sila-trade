@@ -35,8 +35,8 @@ beforeAll(async () => {
   await pool.query(`create schema ${SCHEMA}`);
   await pool.query(`create table ${SCHEMA}.user_entity (id varchar(36) primary key, email varchar(255), enabled boolean not null default true)`);
   await pool.query(`create table ${SCHEMA}.credential (id varchar(36) primary key, type varchar(255), user_id varchar(36), created_date bigint, secret_data text, credential_data text, priority int)`);
-  const u = (await pool.query<{ kc_id: string }>("select kc_id from users where email = 'fatima@gulfhorizon.com.kw'")).rows[0];
-  await pool.query(`insert into ${SCHEMA}.user_entity (id, email) values ($1, 'fatima@gulfhorizon.com.kw')`, [u.kc_id]);
+  const u = (await pool.query<{ kc_id: string }>("select kc_id from users where email = 'fatima@gulfhorizon.example.com'")).rows[0];
+  await pool.query(`insert into ${SCHEMA}.user_entity (id, email) values ($1, 'fatima@gulfhorizon.example.com')`, [u.kc_id]);
   const c = await kcCredential(PW);
   await pool.query(`insert into ${SCHEMA}.credential (id, type, user_id, created_date, secret_data, credential_data, priority) values ('c1', 'password', $1, 1, $2, $3, 10)`, [u.kc_id, c.secret_data, c.credential_data]);
   off = await buildApp(config, pool);
@@ -48,13 +48,13 @@ describe("the sandbox's own sign-in", () => {
   it("isn't there without its setting", async () => {
     const b = new Off();
     expect((await b.call("GET", "/api/auth/test-sign-in")).json()).toEqual({ on: false });
-    expect((await b.call("POST", "/api/auth/test-sign-in", { email: "fatima@gulfhorizon.com.kw", password: PW })).statusCode).toBe(404);
+    expect((await b.call("POST", "/api/auth/test-sign-in", { email: "fatima@gulfhorizon.example.com", password: PW })).statusCode).toBe(404);
   });
 
   it("opens nothing on a wrong password, or an address with no account", async () => {
     const b = new On();
     expect((await b.call("GET", "/api/auth/test-sign-in")).json()).toEqual({ on: true });
-    const wrong = await b.call("POST", "/api/auth/test-sign-in", { email: "fatima@gulfhorizon.com.kw", password: `${PW}x` });
+    const wrong = await b.call("POST", "/api/auth/test-sign-in", { email: "fatima@gulfhorizon.example.com", password: `${PW}x` });
     expect([wrong.statusCode, wrong.json().error]).toEqual([401, "wrong_password"]);
     const nobody = await b.call("POST", "/api/auth/test-sign-in", { email: "nobody@example.com", password: PW });
     expect([nobody.statusCode, nobody.json().error]).toEqual([401, "wrong_password"]);
@@ -63,7 +63,7 @@ describe("the sandbox's own sign-in", () => {
 
   it("signs in with the person's own e-mail and password, and signs a statement as it signed in", async () => {
     const b = new On();
-    const r = await b.call("POST", "/api/auth/test-sign-in", { email: "Fatima@GulfHorizon.com.kw", password: PW });
+    const r = await b.call("POST", "/api/auth/test-sign-in", { email: "Fatima@gulfhorizon.example.com", password: PW });
     expect(r.statusCode).toBe(200);
     expect(r.json().home).toMatch(/^\/(trade|workspaces)\/$/);
     expect((await b.me()).statusCode).toBe(200);
@@ -77,7 +77,7 @@ describe("the sandbox's own sign-in", () => {
 
   it("opens nothing for a person Keycloak has switched off", async () => {
     await pool.query(`update ${SCHEMA}.user_entity set enabled = false`);
-    const r = await new On().call("POST", "/api/auth/test-sign-in", { email: "fatima@gulfhorizon.com.kw", password: PW });
+    const r = await new On().call("POST", "/api/auth/test-sign-in", { email: "fatima@gulfhorizon.example.com", password: PW });
     expect([r.statusCode, r.json().error]).toEqual([401, "wrong_password"]);
     await pool.query(`update ${SCHEMA}.user_entity set enabled = true`);
   });

@@ -7,6 +7,7 @@ import { DOC } from "./catalog";
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
 export const CHECKLIST_UI = {
+  theCreditCallsForIt: b("The letter of credit calls for it: the supplier presents it to the bank to be paid.", "يطلبه الاعتماد المستندي: يقدّمه المورد إلى البنك ليُدفع له."),
   aNewSupplier: b("A new supplier", "مورد جديد"),
   addAnInvoice: b("Add an invoice", "أضيفوا فاتورة"),
   addItToTheList: b("Add it to the list", "أضيفوه إلى القائمة"),
@@ -73,6 +74,7 @@ export const CHECKLIST_UI = {
 } as const;
 
 export const PAPER_UI = {
+  sila: b("Sila", "صلة"),
   amount: b("Amount", "المبلغ"),
   asCarrier: b(", as carrier", "، بصفته الناقل"),
   askForAnAmendment: b("Ask for an amendment", "اطلبوا تعديلاً"),
@@ -206,6 +208,15 @@ export const SUBMIT_UI = {
 } as const;
 
 export const SIGN_UI = {
+  // (the live product's ways to sign, server: auth/signing.ts; and who signs before a name is given)
+  methodIdp: b("Sign in again", "سجّلوا الدخول مرة أخرى"),
+  methodIdpSub: b("Your password or passkey, then not again for 15 minutes", "كلمة المرور أو مفتاح المرور، ثم لا تُطلب مجدداً لمدة 15 دقيقة"),
+  methodName: b("Your full name", "اسمكم الكامل"),
+  methodNameSub: b("Typed on this request link", "يُكتب على رابط الطلب هذا"),
+  methodCode: b("Your full name and the code Sila e-mailed", "اسمكم الكامل والرمز الذي أرسلته صلة"),
+  methodCodeSub: b("Sent to your company's address on record", "أُرسل إلى عنوان شركتكم المسجّل"),
+  theSignatoryYouChoose: b("the signatory you choose below", "المفوض الذي تختارونه أدناه"),
+  theNameYouType: b("the name you type below", "الاسم الذي تكتبونه أدناه"),
   certified: b("Certified", "إقرار"),
   checking: b("Checking…", "جارٍ التحقق…"),
   chooseOneOfYourCompany: b("Choose one of your company's authorised signatories.", "اختاروا أحد المفوضين بالتوقيع لدى شركتكم."),

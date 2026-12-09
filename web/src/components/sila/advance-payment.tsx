@@ -53,7 +53,7 @@ export function AdvancePayment({ s, me, card }: { s: Shipment; me: Me; card?: un
       <Card id="payment" className="mb-5 px-5 py-4">
         <h2 className="text-[15px] font-semibold">{say(m.title)}</h2>
         <p className="mt-1 text-[13px] text-muted">{say(m.line)}</p>
-        {ask(() => markPaid(me.actor, s.id, m.data?.seller), { en: "I have paid", ar: "دفعتُ" }, m.ask)}
+        {ask(() => markPaid(me.actor, s.id, m.data?.seller), ADVANCE_UI.iHavePaid, m.ask)}
       </Card>
     );
   }
@@ -66,7 +66,7 @@ export function AdvancePayment({ s, me, card }: { s: Shipment; me: Me; card?: un
     <Card id="payment" className="mt-6 px-5 py-4">
       <h2 className="text-[15px] font-semibold">{say(m.title)}</h2>
       <p className="mt-1 text-[13px] text-muted">{say(m.line)}</p>
-      {ask(() => confirmPayment(me.actor, s.id), { en: "Confirm the payment arrived", ar: "أكّدوا وصول الدفعة" }, m.ask)}
+      {ask(() => confirmPayment(me.actor, s.id), ADVANCE_UI.confirmThePaymentArrived, m.ask)}
     </Card>
   );
 }

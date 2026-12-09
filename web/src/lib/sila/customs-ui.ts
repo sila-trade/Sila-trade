@@ -6,6 +6,7 @@ import type { Bi } from "../i18n";
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
 export const CUSTOMS_UI = {
+  proofOfThePricePaid: b("Proof of the price paid for this invoice: the remittance or the bank's payment advice", "إثبات الثمن المدفوع عن هذه الفاتورة: الحوالة أو إشعار الدفع من البنك"),
   allPosts: b("All posts", "كل المراكز"),
   arrivalNotKnown: b("Arrival not known", "الوصول غير معروف"),
   askForProofOfThe: b("Ask for proof of the price paid", "اطلبوا إثبات الثمن المدفوع"),

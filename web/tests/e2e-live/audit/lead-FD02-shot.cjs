@@ -6,7 +6,7 @@ const { open, go, ring, close } = require("./lead-lib.cjs");
 const PDF = process.env.PACK51_LC || "/tmp/audit3/FD/packs/vas48/51-tableware-sea-credit-broker/02 Letter of credit.pdf";
 (async () => {
   for (const lang of (process.env.LANGS || "en,ar").split(",")) {
-    const p = await open({ email: "fatima@gulfhorizon.com.kw", lang });
+    const p = await open({ email: "fatima@gulfhorizon.example.com", lang });
     await go(p, "/trade/shipment/?id=SF-26-01008#documents");
     await p.locator("main").getByRole("button", { name: /^(Submit|تقديم)$/ }).first().click();
     await p.waitForTimeout(1500);

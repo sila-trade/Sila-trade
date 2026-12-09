@@ -113,7 +113,8 @@ export default function Account() {
           <div className="flex flex-wrap items-center gap-2">
             <Fingerprint className="size-4 text-sea-600" />
             <h2 className="text-[15px] font-semibold">{say(page.passkeys.title)}</h2>
-            {!!page.passkeys.count && <Badge tone="ok">{page.passkeys.count}</Badge>}
+            {/* (a count, not a status: plain text, audit CR10-012) */}
+            {!!page.passkeys.count && <span className="text-[13px] text-muted">{page.passkeys.count}</span>}
           </div>
           <p className="mt-1 text-[13px] text-muted">{say(page.passkeys.sub)}</p>
           {!!page.passkeys.rows.length && (
@@ -139,7 +140,7 @@ export default function Account() {
               <p className="mt-1 text-[13px] text-muted">{say(page.daily.sub)}</p>
             </div>
             <label className="flex cursor-pointer items-center gap-2 text-[13.5px]">
-              <input type="checkbox" checked={page.daily.on} onChange={(e) => void api("POST", "/api/commands/setDigest", { args: [e.target.checked, "daily"], key: `daily-${Date.now()}` }).then(() => refreshMe())} className="size-4 accent-sea-500" />
+              <input type="checkbox" checked={page.daily.on} onChange={(e) => void api("POST", "/api/commands/setDigest", { args: [e.target.checked, "daily"], key: `daily-${Date.now()}` }).then(() => { setProblem(null); return refreshMe(); }).catch((e) => setProblem(problemText(e, tx)))} className="size-4 accent-sea-500" />
               {say(A_ACCOUNT_UI.sendIt)}
             </label>
           </Card>

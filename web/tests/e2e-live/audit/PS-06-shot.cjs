@@ -2,7 +2,7 @@
 const { open, go, ring, close } = require("./ps-lib.cjs");
 (async () => {
   for (const lang of ["en", "ar"]) {
-    const p = await open({ email: "fatima@gulfhorizon.com.kw", lang });
+    const p = await open({ email: "fatima@gulfhorizon.example.com", lang });
     await go(p, "/account/");
     await p.evaluate(() => window.scrollTo(0, 520));
     await p.waitForTimeout(300);
@@ -13,7 +13,7 @@ const { open, go, ring, close } = require("./ps-lib.cjs");
       if (!/255, 255, 255|rgba\(0, 0, 0, 0\)/.test(bg)) filled.push(acts.nth(i));
     }
     console.log(lang, "filled acts:", filled.length);
-    console.log(await ring(p, filled, `PS-06-account-three-filled-acts-${lang}`, { note: "fatima@gulfhorizon.com.kw" }));
+    console.log(await ring(p, filled, `PS-06-account-three-filled-acts-${lang}`, { note: "fatima@gulfhorizon.example.com" }));
   }
   await close();
 })().catch((e) => { console.error(e); process.exit(1); });

@@ -3,7 +3,7 @@ import { craftField } from "@/lib/sila/mode-words";
 import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Check, CircleAlert, Copy, FileDown, PackageCheck, ShieldCheck, X } from "lucide-react";
-import { fmtDate, fmtNum, fmtPrice, short } from "@/lib/format";
+import { fmtDate, fmtNum, fmtPrice, printInHomeZone, short } from "@/lib/format";
 import { type Bi, initialsOf, kgIn } from "@/lib/i18n";
 import { CARRIAGE_TYPES, COUNTRY, DOC, docOn, POSTS } from "@/lib/sila/catalog";
 import type { Me } from "@/lib/sila/me";
@@ -20,7 +20,7 @@ import { useSay } from "./bits";
 import { SendDoc } from "./send-doc";
 import { docDetailsWords, mandateForWords, originWords, versionWords, weightsWords } from "@/lib/sila/doc-words";
 import { consigneeBox, eblElsewhereWords, eblHolderWords, eblStepWords, eblTitleWords } from "@/lib/sila/ebl-words";
-import { OpenFile } from "../live/file";
+import { OpenFile, fileFailed } from "../live/file";
 import { Original } from "../live/original";
 import { download } from "@/lib/live/api";
 import { SendElsewhere, usePlatforms } from "./send-elsewhere";
@@ -28,6 +28,7 @@ import { TermHelp } from "./explain";
 import { TitlePass } from "./title-pass";
 import { SurrenderAnswer } from "./surrender";
 import { PAPER_UI } from "@/lib/sila/doc-ui";
+import { listIn } from "@/lib/i18n";
 import { UI } from "@/lib/sila/ui-words";
 import { billAmendAsked, billAmendingDoc, eblOf, isActiveEbl, isEbl, isSilaBill, surrenderAsk } from "@/lib/sila/bills";
 
@@ -63,7 +64,7 @@ export function Paper({ doc, st }: { doc: Doc; st: State }) {
   const ship = doc.shipment ? st.shipments.find((s) => s.id === doc.shipment) : undefined;
   const imp = ship ? st.orgs[ship.importer] : undefined;
   const signer = st.people[doc.person];
-  const initials = initialsOf(L(issuer?.short ?? { en: "S", ar: "ص" }));
+  const initials = initialsOf(L(issuer?.short ?? PAPER_UI.sila));
   const lines = doc.lines ?? [];
   const isGoods = doc.type === "INV" || doc.type === "PL" || doc.type === "COO";
   // the countries the invoice's lines state as the goods' origin
@@ -100,7 +101,7 @@ export function Paper({ doc, st }: { doc: Doc; st: State }) {
           <Box label={say(PAPER_UI.consigneeBuyer)}>{L(imp?.name ?? { en: "—", ar: "—" })}{imp?.ids.importLicence && <div className="text-[11.5px] text-muted">{say(DOC.IL.name)} {imp.ids.importLicence}</div>}</Box>
           {/* the origin as the invoice states it: on each line, it stands for the certificate of origin (Customs Instruction
               43/2024) */}
-          {doc.type === "INV" && lines.length > 0 && <Box label={say(PAPER_UI.origin)}>{said.length ? said.map((cc) => L(COUNTRY[cc] ?? { en: cc, ar: cc })).join(lang === "ar" ? "، " : ", ") : say(PAPER_UI.notStated)}{said.length > 0 && !statesOrigin(doc) && <div className="text-[11.5px] text-muted">{say(PAPER_UI.notOnEveryLine)}</div>}</Box>}
+          {doc.type === "INV" && lines.length > 0 && <Box label={say(PAPER_UI.origin)}>{said.length ? listIn(said.map((cc) => L(COUNTRY[cc] ?? { en: cc, ar: cc })), lang, { and: false }) : say(PAPER_UI.notStated)}{said.length > 0 && !statesOrigin(doc) && <div className="text-[11.5px] text-muted">{say(PAPER_UI.notOnEveryLine)}</div>}</Box>}
           {doc.type === "INV" && <>{/* (an invoice that states no delivery terms says so: it read "Terms: USD", the currency alone; audit of 15 November) */}<Box label={say(PAPER_UI.terms)}>{[doc.incoterm || say(PAPER_UI.notStated), doc.currency].filter(Boolean).join(" · ")}</Box><Box label={say(PAPER_UI.transport)}>{ship ? <>{L(leavesFrom(ship))} <span className="inline-block rtl:-scale-x-100">→</span> {L(POSTS[ship.post].name)}</> : "—"}</Box></>}
           {doc.type === "COO" && <><Box label={say(PAPER_UI.countryOfOrigin)}>{ship ? L(COUNTRY[ship.origin.country] ?? { en: ship.origin.country, ar: ship.origin.country }) : "—"}</Box>
             {doc.legalised !== undefined && <Box label={say(PAPER_UI.legalisation)}>{doc.legalised ? say(PAPER_UI.stampsPresent) : <span className="text-bad">{say(PAPER_UI.legalisationStampMissing)}</span>}</Box>}</>}
@@ -192,7 +193,7 @@ export function Paper({ doc, st }: { doc: Doc; st: State }) {
           </div>
         ) : (
           <div className="flex items-end gap-5">
-            <Seal text={L(issuer?.short ?? { en: "Sila", ar: "صلة" })} initials={initials} />
+            <Seal text={L(issuer?.short ?? PAPER_UI.sila)} initials={initials} />
             <div>
               <svg viewBox="0 0 200 50" className="h-10 w-40 text-navy-800" aria-hidden><path d="M6 36 C 26 6, 44 50, 58 26 C 66 12, 74 12, 76 28 C 78 42, 90 40, 100 26 C 108 14, 122 10, 130 26 S 150 46, 168 30 S 186 22, 196 26" fill="none" stroke="currentColor" strokeWidth="1.6" /></svg>
               <div className="border-t border-line-strong pt-1 text-[11.5px]">{L(signer?.name ?? dw.signedFor ?? { en: "—", ar: "—" })}</div>
@@ -306,21 +307,25 @@ export function EblTitle({ doc, st, me }: { doc: Doc; st: State; me?: Me }) {
  */
 export function PrintDocs({ ids, st, cover, onDone }: { ids: string[]; st: State; cover?: React.ReactNode; onDone: () => void }) {
   const [ready, setReady] = useState(false);
+  // the pages draw only once Kuwait's clock is set for them (CR3-013)
+  const [zoned, setZoned] = useState(false);
   const finish = useRef(onDone);
   useEffect(() => { finish.current = onDone; });
   useEffect(() => {
     document.body.dataset.print = "docs";
-    const done = () => { delete document.body.dataset.print; finish.current(); };
+    printInHomeZone(true);
+    const z = setTimeout(() => setZoned(true), 0);
+    const done = () => { delete document.body.dataset.print; printInHomeZone(false); finish.current(); };
     window.addEventListener("afterprint", done, { once: true });
     // the pages mount, then print
     const t = setTimeout(() => { setReady(true); window.print(); }, 150);
-    return () => { clearTimeout(t); window.removeEventListener("afterprint", done); delete document.body.dataset.print; };
+    return () => { clearTimeout(z); clearTimeout(t); window.removeEventListener("afterprint", done); delete document.body.dataset.print; printInHomeZone(false); };
   }, []);
   if (typeof document === "undefined") return null;
   return createPortal(
     <div className="print-root" aria-hidden={!ready}>
-      {cover && <section className="pkg-page bg-white">{cover}</section>}
-      {ids.map((id) => st.docs[id] && <section key={id} className="pkg-page bg-white"><Paper doc={st.docs[id]} st={st} /></section>)}
+      {zoned && cover && <section className="pkg-page bg-white">{cover}</section>}
+      {zoned && ids.map((id) => st.docs[id] && <section key={id} className="pkg-page bg-white"><Paper doc={st.docs[id]} st={st} /></section>)}
     </div>,
     document.body,
   );
@@ -390,7 +395,7 @@ export function DocModal({ docId, st, onClose, me }: { docId: string | null; st:
           <div className="mt-4 flex flex-wrap gap-2">
             {doc.file?.sha256 && <OpenFile sha256={doc.file.sha256} label={say(PAPER_UI.openTheFile)} />}
             {/* the upload as it came, or Sila's layout of a document made in Sila */}
-            {original ? <button onClick={() => void download(`/api/blobs/${doc.file!.sha256}`, doc.file!.name || `${doc.number}.pdf`).catch(() => {})} className={btn.ghost}><FileDown className="size-4" />{say(PAPER_UI.download)}</button>
+            {original ? <button onClick={() => void download(`/api/blobs/${doc.file!.sha256}`, doc.file!.name || `${doc.number}.pdf`).catch(fileFailed)} className={btn.ghost}><FileDown className="size-4" />{say(PAPER_UI.download)}</button>
               : <button onClick={() => setPrinting((n) => n + 1)} className={btn.ghost}><FileDown className="size-4" />{say(PAPER_UI.download)}</button>}
             {original && <button onClick={() => setReadOf(read ? null : docId)} className={btn.ghost}>{read ? say(PAPER_UI.showTheOriginal) : say(PAPER_UI.whatSilaReadFromIt)}</button>}
           </div>

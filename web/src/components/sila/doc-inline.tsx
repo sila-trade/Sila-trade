@@ -8,6 +8,7 @@ import { useT } from "../i18n-provider";
 import { Paper, PrintDocs } from "./paper";
 import { LIVE } from "@/lib/mode";
 import { Original } from "../live/original";
+import { fileFailed } from "../live/file";
 import { download } from "@/lib/live/api";
 import { T_DOC_INLINE_UI } from "@/lib/sila/trade-ui";
 import { useSay } from "@/components/sila/bits";
@@ -31,7 +32,7 @@ export function DocInline({ id, st, onClose }: { id: string; st: State; onClose?
     <div className="mt-2.5 overflow-hidden rounded-xl border border-line bg-[linear-gradient(180deg,#f3f7fc,#e8eff8)]">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-line bg-white/80 px-3.5 py-2 text-[12px]">
         <span className="min-w-0 flex-1 text-muted"><span className="font-medium text-fg">{L(docOn(s, doc.type))}</span> · {L(st.orgs[doc.submittedBy]?.short ?? { en: "", ar: "" })} · {fmtDate(doc.at, lang)}{doc.version > 1 ? ` · ${L(versionWords(doc.version))}` : ""}</span>
-        <button onClick={() => (original ? void download(`/api/blobs/${doc.file!.sha256}`, doc.file!.name || `${doc.number}.pdf`).catch(() => {}) : setPrinting((n) => n + 1))} className="inline-flex items-center gap-1 font-medium text-fg hover:text-accent-text"><FileDown className="size-3.5" />{say(T_DOC_INLINE_UI.download)}</button>
+        <button onClick={() => (original ? void download(`/api/blobs/${doc.file!.sha256}`, doc.file!.name || `${doc.number}.pdf`).catch(fileFailed) : setPrinting((n) => n + 1))} className="inline-flex items-center gap-1 font-medium text-fg hover:text-accent-text"><FileDown className="size-3.5" />{say(T_DOC_INLINE_UI.download)}</button>
         {onClose && <button onClick={onClose} className="rounded p-0.5 text-faint hover:text-fg" aria-label={say(T_DOC_INLINE_UI.close)}><X className="size-4" /></button>}
       </div>
       {/* in full on a phone (no box scrolling inside the page); a scrolling window on wider screens */}

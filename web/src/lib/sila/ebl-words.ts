@@ -3,6 +3,7 @@ import { type Bi } from "../i18n";
 import { refusalOf } from "./actions";
 import { heldBy } from "./bank";
 import { byHand } from "./parties";
+import { modeTerms } from "./mode-words";
 import type { Doc, EblElsewhere, EblStep, OtherPlatformParty, Shipment, State } from "./types";
 import { billAmendAsked, billAmendText, billIssuedOnce, billShipper, billStage, eblHolderOf, eblOf, eblStage, eblSurrender } from "./bills";
 
@@ -109,6 +110,26 @@ export function eblHolderWords(st: Pick<State, "orgs">, doc: Doc, ship: Shipment
 
 // Sending an eBL to a party on another platform (send-elsewhere.tsx), and the carrier's bills (titles.tsx).
 /** The other platform doesn't know the code given. */
+/** What an eBL still needs before it can leave Sila as a DCSA transport document (server/src/dcsa/td.ts). */
+export const EBL_NEEDS = {
+  carrierCode: b("the issuer's carrier code", "رمز الناقل لجهة الإصدار"),
+  street: b("the issuer's street address", "عنوان جهة الإصدار"),
+  booking: b("the booking reference", "رقم الحجز"),
+  terms: b("the terms and conditions", "الشروط والأحكام"),
+  // (a DCSA transport document is the sea bill: its vessel is the sea mode's booked word, mode-words.ts)
+  vessel: modeTerms("sea").booked,
+  voyage: b("the voyage number", "رقم الرحلة"),
+  email: b("the issuing person's e-mail", "البريد الإلكتروني للشخص المُصدِر"),
+  number20: b("a bill number of at most 20 characters, as DCSA takes it", "رقم بوليصة لا يتجاوز 20 حرفاً كما تقبله DCSA"),
+  containers: b("the container numbers (cargo in a shared container needs the consolidator's container)", "أرقام الحاويات (البضاعة في حاوية مشتركة تحتاج حاوية المجمّع)"),
+  notSilaBill: b("this document isn't a bill of lading issued in Sila", "هذا المستند ليس بوليصة شحن صادرة في صلة"),
+  attachFirst: b("attach the eBL to its shipment file first", "أرفقوا البوليصة الإلكترونية بملف شحنتها أولاً"),
+  noSuchEbl: b("no such eBL", "لا توجد بوليصة إلكترونية بهذا الرقم"),
+} as const;
+/** A goods line whose container the bill doesn't say. */
+export const goodsLineContainerWords = (n: number): Bi => renderBi(msg("ebl.needsLineContainer", { n: { n } }));
+/** What DCSA's own schema refuses, where. */
+export const dcsaRefusesWords = (path: string, why: string): Bi => renderBi(msg("ebl.dcsaRefuses", { path: { code: path }, why: { code: why } }));
 export const unknownCodeWords = (platform: string): Bi => fragment(msg("ebl.eblHolderWords.12", { platform: { code: `${platform}` } }));
 /** The name the other platform gives the code. */
 export const namesCodeWords = (platform: string, party: string): Bi => fragment(msg("ebl.eblHolderWords.13", { platform: { code: `${platform}` }, party: { code: `${party}` } }));

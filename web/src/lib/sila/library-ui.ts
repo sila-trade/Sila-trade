@@ -6,6 +6,13 @@ import type { Bi } from "../i18n";
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
 export const L_CIRCULARS_UI = {
+  // what Sila couldn't read in a circular, as the reviewer is asked for it
+  missing: {
+    action: b("what it orders", "ما يقرّره"), body: b("the body that issued it", "الجهة التي أصدرته"), ref: b("its number", "رقمه"),
+    issued: b("its date", "تاريخه"), product: b("the goods", "البضاعة"), hazard: b("why", "السبب"), hs: b("the tariff codes", "رموز التعرفة"),
+    lifts: b("the measure it lifts", "الإجراء الذي يرفعه"), countries: b("the countries", "الدول"),
+  },
+  whatItIsTestedFor: b("what it is tested for", "الفحص المطلوب"),
   addACountry: b("Add a country", "أضيفوا دولة"),
   approve: b("Approve", "اعتمدوه"),
   checkACircular: b("Check a circular", "افحص تعميماً"),
@@ -113,6 +120,8 @@ export const L_LAW_CORPUS_UI = {
 } as const;
 
 export const L_LAW_UI = {
+  arabicAsPublished: b("Arabic text, as published. It is the authentic text.", "النص العربي كما نُشر، وهو النص المعتمد."),
+  englishAsPublished: b("The text in English, as its publisher published it.", "النص بالإنجليزية كما نشره ناشره."),
   answersOnlyFromKuwait: b(" · answers only from Kuwait", " · لا يُفتح إلا من داخل الكويت"),
   loading: b("Loading…", "جارٍ التحميل…"),
   read: b("read", "قُرئ"),
@@ -203,6 +212,10 @@ export const L_SUGGESTIONS_UI = {
 } as const;
 
 export const L_PLATFORM_UI = {
+  areaRules: b("Rules and regulations", "القواعد والأنظمة"),
+  areaKyc: b("Know your customer and anti-money laundering", "اعرف عميلكم ومكافحة غسل الأموال"),
+  areaReference: b("Reference data", "البيانات المرجعية"),
+  areaRunning: b("Sila's own running", "تشغيل صلة"),
   launchSettings: b("Settings for real companies' data", "إعدادات بيانات الشركات الفعلية"),
   launchSettingsSub: b("How this host runs Sila: each one changes on the owner's word", "كيف يشغّل هذا الخادم صلة: يتغيّر كلٌّ منها بقرار المالك"),
   settingDbLogin: b("The app's database login", "حساب قاعدة البيانات للتطبيق"),

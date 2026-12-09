@@ -5,7 +5,7 @@ import { useT } from "../i18n-provider";
 import { cx, field, label as labelCls, Select } from "../ui";
 import { useSay, useTx } from "./bits";
 import { COUNTRY, countriesBy } from "@/lib/sila/catalog";
-import { loadPlaces, placeGroups, placesOf, placesVersion, searchPlaces, subscribePlaces, type Place } from "@/lib/sila/places";
+import { loadPlaces, placeGroups, placesFailed, placesOf, placesVersion, searchPlaces, subscribePlaces, type Place } from "@/lib/sila/places";
 import type { Mode } from "@/lib/sila/types";
 import { countryOfWords, noPlaceWords, placeInWords, placesInWords } from "@/lib/sila/place-words";
 import { T_PLACE_PICKER_UI } from "@/lib/sila/trade-ui";
@@ -73,6 +73,10 @@ export function PlacePicker({ id, country, mode, value, onChange, label, seed, o
           onFocus={() => setFocused(true)} onBlur={() => setTimeout(() => setFocused(false), 200)}
           placeholder={list ? say(placeInWords(where)) : say(T_PLACE_PICKER_UI.loadingPlaces)} />
       </div>
+      {!list && placesFailed(country) && (
+        <p role="alert" className="mt-1 text-[12.5px] text-bad">{say(T_PLACE_PICKER_UI.placesNotLoaded)}{" "}
+          <button type="button" onClick={() => { void loadPlaces(country); }} className="font-medium text-accent-text underline">{say(T_PLACE_PICKER_UI.tryAgain)}</button></p>
+      )}
       {found.length > 0 && (
         <ul className="mt-1 max-h-64 divide-y divide-line overflow-y-auto rounded-xl border border-line bg-white text-[13px]" aria-label={inWhere}>
           {found.map((p) => <li key={p.code || p.name}>{row(p, true)}</li>)}

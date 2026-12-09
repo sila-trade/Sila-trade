@@ -20,14 +20,7 @@ import { UI } from "@/lib/sila/ui-words";
 
 const LAYERS: Layer[] = ["baseline", "origin", "mode", "goods", "terms", "payment"];
 /** What each layer adds to a file's checklist. */
-const LAYER_HINT: Record<Layer, { en: string; ar: string }> = {
-  baseline: { en: "Every import, whatever the goods or the route.", ar: "جميع عمليات الاستيراد، أياً كانت البضاعة أو الطريق." },
-  origin: { en: "By where the goods come from: inside the GCC or outside it.", ar: "بحسب منشأ البضاعة: داخل دول الخليج أو خارجها." },
-  mode: { en: "By how the goods travel: sea, air or road.", ar: "بحسب وسيلة النقل: بحري أو جوي أو بري." },
-  goods: { en: "By the agencies Kuwait's tariff names for each line; by the type of goods until the codes are known.", ar: "بحسب الجهات التي تذكرها التعرفة الكويتية لكل بند، وبنوع البضاعة حتى تُعرف الرموز." },
-  terms: { en: "By the terms of sale on the invoice.", ar: "بحسب شروط البيع في الفاتورة." },
-  payment: { en: "By how the importer pays: the parties' own documents, which no customs post turns off.", ar: "بحسب طريقة دفع المستورد: مستندات الطرفين، ولا يوقفها أي مركز جمركي." },
-};
+const LAYER_HINT: Record<Layer, { en: string; ar: string }> = AD_RULES_UI.layerHint;
 
 /** Kuwait's document rules: the source of every checklist (07 §5.2). In the pilot, KGAC approves them for its lane. */
 export default function Rules() {

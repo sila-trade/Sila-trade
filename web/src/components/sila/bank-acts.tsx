@@ -28,7 +28,7 @@ import { MetaLine, StepList, type Step } from "./steps";
 import { DocModal } from "./paper";
 import { TermHelp } from "./explain";
 import { AddDocument } from "./add-document";
-import { BANK_ACTS_UI, INTEREST_FROM } from "@/lib/sila/bank-ui";
+import { BANK_ACTS_UI, COLLECTION_DECLINED, INTEREST_FROM } from "@/lib/sila/bank-ui";
 import { UI } from "@/lib/sila/ui-words";
 import { rowDocId } from "@/lib/sila/rows";
 import { actsOf, lastAct, instructionOf, adviceOf, amendmentOf, bankHoldOf, holdingBank, holdInstruction, holdReleased, maturityAnswer, presentedOn } from "@/lib/sila/money";
@@ -841,7 +841,9 @@ export function DeclineCredit({ s, me }: { s: Shipment; me: Me }) {
  * documents released, the proceeds remitted to the seller. Each act is the bank's, under its own reference. What it
  * says is the rules core's (bank-words.ts collectionStepsWords): the page lays it out.
  */
-export function CollectionSteps({ s, me, token, lead }: { s: Shipment; me: Me; token?: string;
+export function CollectionSteps({ s, me, token, lead, onDeclined }: { s: Shipment; me: Me; token?: string;
+  /** on a request link: the page says the bank declined, where the workspace it has no account for can't (CR7-007) */
+  onDeclined?: (w: { title: Bi; sub: Bi }) => void;
   /** the page's lead step, when it is the step in hand here (file-page.ts stepsLead): the list leads the page with it */
   lead?: { title: string; body: string; also?: string[]; primary?: { kind: string; href?: string; label?: string }; secondary?: { kind: string; href?: string; label?: string } } }) {
   const { L, lang } = useT();
@@ -879,7 +881,7 @@ export function CollectionSteps({ s, me, token, lead }: { s: Shipment; me: Me; t
   // (in the order of the page model's list, step for step: `list[i]` is the model of `steps[i]`)
   const steps: Step[] = [
     { ...head("agree"), meta: <MetaLine m={at("agree").meta} />,
-      body: <AnswerCollection s={s} me={me} /> },
+      body: <AnswerCollection s={s} me={me} onDeclined={onDeclined} /> },
     { ...head("docs"),
       // (the bank's own record of the originals received, its reference and day, over what Sila sent: D450)
       meta: <>{set && (receiptOf(set).ref || receiptOf(set).at) && <div><MetaLine m={receiptOf(set)} /></div>}{setInfo}</>,
@@ -933,7 +935,7 @@ function RecordAnswer({ s, me, set, acts, answered, label }: { s: Shipment; me: 
 }
 
 /** The bank named for a collection takes it on, under its reference, or declines it with its reason. */
-function AnswerCollection({ s, me }: { s: Shipment; me: Me }) {
+function AnswerCollection({ s, me, onDeclined }: { s: Shipment; me: Me; onDeclined?: (w: { title: Bi; sub: Bi }) => void }) {
   const say = useSay(), router = useRouter();
   const [why, setWhy] = useState("");
   const [ref, setRef] = useState("");
@@ -954,7 +956,7 @@ function AnswerCollection({ s, me }: { s: Shipment; me: Me }) {
           <button onClick={() => setDeclining(true)} className={btn.secondary}>{say(UI.declineIt)}</button>
         </> : <>
           {/* (declined, the file is no longer its to see: back to its files, its answer kept in its activity; M9 F97) */}
-          <button disabled={!why.trim()} onClick={async () => { if (await answerCollection(me.actor, s.id, false, ref.trim(), why.trim())) router.push("/trade/shipments/"); }} className={btn.danger}>{say(BANK_ACTS_UI.declineTheCollection)}</button>
+          <button disabled={!why.trim()} onClick={async () => { if (await answerCollection(me.actor, s.id, false, ref.trim(), why.trim())) { if (onDeclined) onDeclined(COLLECTION_DECLINED); else router.push("/trade/shipments/"); } }} className={btn.danger}>{say(BANK_ACTS_UI.declineTheCollection)}</button>
           <button onClick={() => { setDeclining(false); setWhy(""); }} className={btn.ghost}>{say(UI.cancel)}</button>
         </>}
       </div>

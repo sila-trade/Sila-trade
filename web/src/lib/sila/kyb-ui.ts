@@ -6,6 +6,8 @@ import type { Bi } from "../i18n";
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
 export const KYB_UI = {
+  toAddABankAccount: b("To add a bank account for your invoices, ", "لإضافة حساب مصرفي لفواتيركم، "),
+  signInToYourAccount: b("sign in to your account", "سجّلوا الدخول إلى حسابكم"),
   addABankAccount: b("Add a bank account", "أضيفوا حساباً مصرفياً"),
   addTheAccount: b("Add the account", "أضيفوا الحساب"),
   againstThe: b("against the", "مقابل"),
@@ -29,6 +31,21 @@ export const KYB_UI = {
   theSameWord: b(", the same word", "، الكلمة نفسها"),
   thisFileSPaymentsGo: b("This file's payments go to", "تُدفع مدفوعات هذا الملف إلى"),
   verifiedBySila: b("Verified by Sila", "وثّقتها صلة"),
+} as const;
+
+/** Words a company is told on a link (Arabic plural) and a person in its workspace (Arabic singular). */
+export type Addressed = Bi & { arOne: string };
+const a = (en: string, ar: string, arOne: string): Addressed => ({ en, ar, arOne });
+
+export const VERIFY_ADDRESSED = {
+  chooseTheFile: a("Choose the file", "اختاروا الملف", "اختر الملف"),
+  extractOlderThanSixMonths: a("This extract was issued more than six months ago: give a recent one.", "صدر هذا المستخرج قبل أكثر من ستة أشهر: قدّموا مستخرجاً حديثاً.", "صدر هذا المستخرج قبل أكثر من ستة أشهر: قدّم مستخرجاً حديثاً."),
+  reviewAndSign: a("Review and sign", "راجعوا ووقّعوا", "راجع ووقّع"),
+  theAccountYourInvoicesArePaidTo: a("The account your invoices are paid to (optional)", "الحساب الذي تُدفع إليه فواتيركم (اختياري)", "الحساب الذي تُدفع إليه فواتيركم (اختياري)"),
+  theBankSLetterYouGave: a("The bank's letter you gave", "خطاب البنك الذي قدّمتموه", "خطاب البنك الذي قدّمته"),
+  theExtractYouGave: a("The extract you gave", "المستخرج الذي قدّمتموه", "المستخرج الذي قدّمته"),
+  useAnExampleDocument: a("Use an example document", "استخدموا مستنداً مثالاً", "استخدم مستنداً مثالاً"),
+  verifyYourCompany: a("Verify your company", "وثّقوا شركتكم", "وثّق شركتكم"),
 } as const;
 
 export const VERIFY_UI = {

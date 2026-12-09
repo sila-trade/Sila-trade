@@ -225,7 +225,7 @@ describe("the words around a standing appointment (the runs of 8 November)", () 
     const after = planOf("wafra", "p-bader", id);
     expect(after.body).toMatch(/^"No capacity that week\." Name another brokerage\./);
     const notice = st.notices.find((n) => n.org === "gulf" && /declined shipment/.test(n.title.en))!;
-    expect(notice.body.en).toMatch(/Their reason: No capacity that week\.$/);
+    expect(notice.body.en).toMatch(/Its reason: No capacity that week\.$/);
     // the importer, waiting on the arranger: nothing said of signing for a broker it appointed
     expect(planOf("gulf", "p-fatima", id).body).not.toMatch(/you sign its appointment for this shipment/);
   });

@@ -39,7 +39,7 @@ const B = process.env.BASE || "http://localhost:8080", PW = "sila-dev-password-2
   const nb = await page();
   // (its date "01/10/2026", day and month either way round: the one field read with low confidence)
   fs.writeFileSync(path.join(OUT, "pl-nb.pdf"), await packingList({ seller: "Ningbo Everbright Lighting Co., Ltd", number: "NB-PL-0091", date: "01/10/2026", desc: "LED panel lights 600x600 mm, 40 W", hs: "940542000000", packages: 40, netKg: 900, grossKg: 1000 }));
-  await uploadPl(nb, "t-0412", path.join(OUT, "pl-nb.pdf"), "chen.wei@everbright-light.cn");
+  await uploadPl(nb, "t-0412", path.join(OUT, "pl-nb.pdf"), "chen.wei@everbright-light.example.com");
   ok(await nb.locator("#e-number").inputValue() === "", "nothing is filled until the sender asks");
   // the file beside the form is drawn page by page: a phone, and any browser without a PDF viewer, shows nothing in a frame
   await nb.locator("[role=dialog] img").first().waitFor({ timeout: 15000 }).catch(() => {});
@@ -69,7 +69,7 @@ const B = process.env.BASE || "http://localhost:8080", PW = "sila-dev-password-2
 
   // ---- Sila's admin sees the reading measured against what was signed, and sets the type back to measuring only
   const adm = await page();
-  await kc.signIn(adm, "mariam@sila.kw", PW, /\/admin\/$/);
+  await kc.signIn(adm, "mariam@sila.example.com", PW, /\/admin\/$/);
   const measured = async (n) => { let x; const end = Date.now() + 30000; while (Date.now() < end) { x = (await (await adm.request.get(`${B}/api/reader/stats`)).json()).types?.find((t) => t.type === "PL"); if (x && x.documents >= n) break; await adm.waitForTimeout(800); } return x; };
   let pl = await measured(1);
   ok(pl?.documents === 1 && pl.total > 0 && pl.agreed === pl.total - 1,
@@ -85,7 +85,7 @@ const B = process.env.BASE || "http://localhost:8080", PW = "sila-dev-password-2
   // and measured against what it signed
   const iz = await page();
   fs.writeFileSync(path.join(OUT, "pl-iz.pdf"), await packingList({ seller: "Izmir Steel Appliances A.S.", number: "IZ-PL-0042", date: "02.10.2026", desc: "Refrigerators, double door, 450L", hs: "841821000000", packages: 64, netKg: 3100, grossKg: 3400 }));
-  await uploadPl(iz, "izm-7f3k2", path.join(OUT, "pl-iz.pdf"), "export@izmirsteel.com.tr");
+  await uploadPl(iz, "izm-7f3k2", path.join(OUT, "pl-iz.pdf"), "export@izmirsteel.example.com");
   await iz.getByRole("button", { name: "Autofill from the document" }).click();
   await iz.getByText("Sila doesn't read this kind of document. Type its details.").waitFor({ timeout: 15000 });
   ok(await iz.locator("#e-number").inputValue() === "", "a type measured only: Autofill reads nothing onto the form and the sender types the fields");

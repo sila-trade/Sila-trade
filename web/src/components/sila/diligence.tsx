@@ -7,6 +7,7 @@ import { LIVE } from "@/lib/mode";
 import { DD_NAME, findingOf, LEVEL_ASKS, LEVEL_NAME, RISK_NAME, riskOf, riskTone } from "@/lib/sila/diligence";
 import type { DdCheck, DdKey, Org } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
+import { UI } from "@/lib/sila/ui-words";
 import { Badge, btn, cx } from "../ui";
 import { useSay } from "./bits";
 import { TermHelp } from "./explain";
@@ -74,7 +75,7 @@ export function Diligence({ o, onReview }: { o: Org; onReview: (key: DdKey, rele
         </ul>
       )}
       {r.level === "enhanced" && (
-        <p className="mt-2 text-[12px] text-muted">{say(A_DILIGENCE_UI.enhancedDiligence)}{LEVEL_ASKS.enhanced.map((x) => L(x)).join(lang === "ar" ? "؛ " : "; ")}</p>
+        <p className="mt-2 text-[12px] text-muted">{say(A_DILIGENCE_UI.enhancedDiligence)}{LEVEL_ASKS.enhanced.map((x) => L(x)).join(UI.semicolon[lang])}</p>
       )}
       {attention.length > 0 && (
         <ul className="mt-2 divide-y divide-line">

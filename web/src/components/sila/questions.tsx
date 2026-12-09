@@ -125,7 +125,7 @@ export function Questions({ s, me, card }: { s: Shipment; me: Me; card?: Questio
       {gov && (
         <div className="space-y-2 border-t border-line px-5 py-4">
           <div className="text-[13px] font-semibold">{say(QUESTIONS_UI.askTheImporterAndIts)}</div>
-          <textarea value={text} onChange={(e) => setText(e.target.value)} rows={2} placeholder={say(QUESTIONS_UI.eGTheInvoiceDoesn)} className={field} />
+          <textarea value={text} onChange={(e) => setText(e.target.value)} rows={2} aria-label={say(QUESTIONS_UI.askTheImporterAndIts)} placeholder={say(QUESTIONS_UI.eGTheInvoiceDoesn)} className={field} />
           <div>
             <div className="mb-1.5 text-[12.5px] text-muted">{say(QUESTIONS_UI.documentsToSendWithThe)}</div>
             <div className="flex flex-wrap gap-1.5">

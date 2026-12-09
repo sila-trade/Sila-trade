@@ -54,6 +54,7 @@ Order: by severity, then the trade flow before the agency desks, then what unblo
    Waits on: nothing.  
    Note: PS-02's proof test (`zz-audit/PS/PS-02.test.ts`) serves W1-013 and PS-04's (`zz-audit/PS/PS-04.test.ts`) serves SCR-008 (the verifier refuted both as repeats of these).
    **PS-06 done on the work branch:** the account page's passkey and key acts are outlined; two-step sign-in's is the one filled act while it is off. Test: `server/test/account-acts.test.ts`. A check across every screen (one filled act each, in the live suites of CI's release run) is still to write.
+   **Done on the work branch (9 December), but SCR-014 in part.** Every screen's words, the Arabic included, come from the core's word tables and catalogue: `check-wording` now fails any Arabic text written in a working screen, the live client or `format.ts` (the language switch alone names Arabic in Arabic). Failures are said (downloads, the daily e-mail switch, places, a bare account link, a closed bank-set link, an eBL's missing fields in both languages, the permission refusal with its reason); an admin's preview draws a desk's acts disabled; printed documents carry Kuwait's clock; the files asked for by address stay at the latest 40. Tests: `server/test/screen-fixes.test.ts`, `seed-addresses.test.ts`, `places-retry.test.ts`; the proofs `zz-audit/PS/PS-02` and `PS-04` pass. **Still open: SCR-014's other word controls** (the step list's toggles are 24 px, 44 px on touch; the rest of the 401 need a design pass, seen on a phone). **Seeded people sign in with `*.example.com` addresses** once Test's demo is reset.
 
 11. **The server under strain (REMAINING.md step 6) and moving the coverage gaps' new tests into their suites; 42 of G8's refusal codes still need states the seed lacks** (Medium, M)  
    IDs: CR11-009, CR11-010, CR11-011, CR11-013, CR11-014, CR11-015, CR4-008, CR4-010, SEC-A021, PST-015, PST-013, W1-018.  
@@ -109,6 +110,7 @@ Order: by severity, then the trade flow before the agency desks, then what unblo
 22. **Name the privacy policy's real mail sender** (Low, S)  
    IDs: WRD-031.  
    Waits on: nothing.
+   **Done on the work branch (9 December):** the policy names an e-mail delivery provider, and says Sila sends through the Gmail API from its own Google account only where Google is that provider (`web/src/lib/legal.ts`), true whichever transport the hosted setting picks.
 
 23. **The Central Bank of Kuwait's own rate where the host reaches it; otherwise the sheet names the mirror** (Low, M)  
    IDs: DT-05.  

@@ -1,4 +1,5 @@
 "use client";
+import { MAX_WANTED, wantedList } from "./wanted";
 import { useEffect, useSyncExternalStore } from "react";
 import { NOT_DONE, replaceState, setTransport } from "../sila/store";
 import { reportProblem } from "../problems";
@@ -6,13 +7,12 @@ import type { CommandName } from "../sila/actions";
 import type { State } from "../sila/types";
 import { setEnv } from "../sila/env";
 import { mergeFiles, type Caps } from "../sila/merge";
-import { linkDoneWords } from "../sila/link-words";
+import { LIVE_UI, REFUSAL_UI, UPLOAD_REFUSAL_UI } from "../sila/live-ui";
 import type { Bi } from "../i18n";
 import { api, ApiError, linkToken, readHeaders } from "./api";
 import { preview } from "./preview";
 import { takeSignature } from "./sign";
 import { keyFor } from "./keys";
-import { CONTACT } from "../sila/home";
 
 // The viewer's slice of Sila, from the server. Each action runs on this copy first (instant), then on the server, whose
 // answer replaces it; changes others make arrive as server-sent events and refresh it (docs/architecture §3, §5).
@@ -25,14 +25,16 @@ type Refresh = { files: string[] } | { all: true } | { none: true };
 // The state carries the files still moving and the ones finished in the last 90 days. A file opened by its address
 // that it doesn't carry is asked for by name; the whole history when a list asks for it. Both stay asked for until the
 // person signs in as someone else.
-const wanted = new Set<string>();
+// (the latest few only: wanted.ts, audit CR3-018)
+const wanted = wantedList((id) => answered.delete(id));
+const want = (id: string) => wanted.add(id);
 let history = false;
 let older = 0;
 // A customs or agency desk reads the files at the posts its location shows, besides its person's own (server:
 // deskPosts), and is told how many open files each post has; a number looked up is found at any post (lookUp).
 let posts: string | null = null, counts: Record<string, number> | undefined, read: string[] | "all" | undefined;
 const stateUrl = (only?: string[], since?: string) => {
-  const q = [...(wanted.size ? [`files=${encodeURIComponent([...wanted].join(","))}`] : []), ...(history ? ["history=1"] : []), ...(only ? [`only=${encodeURIComponent(only.join(","))}`] : []),
+  const q = [...(wanted.size ? [`files=${encodeURIComponent(wanted.ids().join(","))}`] : []), ...(history ? ["history=1"] : []), ...(only ? [`only=${encodeURIComponent(only.join(","))}`] : []),
     ...(only && since ? [`since=${encodeURIComponent(since)}`] : []), ...(posts ? [`posts=${encodeURIComponent(posts)}`] : [])];
   return `/api/state${q.length ? `?${q.join("&")}` : ""}`;
 };
@@ -102,7 +104,7 @@ export async function lookUp(q: string): Promise<void> {
   const r = await api<{ files: string[] }>("GET", `/api/lookup?q=${encodeURIComponent(q)}`);
   const fresh = r.files.filter((id) => !wanted.has(id) && !current?.shipments.some((s) => s.id === id));
   if (!fresh.length) return;
-  for (const id of fresh) wanted.add(id);
+  for (const id of fresh.slice(-MAX_WANTED)) want(id);
   await refetch();
 }
 
@@ -123,7 +125,7 @@ export function useFileById(id: string | null | undefined): boolean {
   useSyncExternalStore(subscribeAnswered, () => answeredVersion, () => 0);
   useEffect(() => {
     if (!id || !current || current.shipments.some((x) => x.id === id) || wanted.has(id)) return;
-    wanted.add(id);
+    want(id);
     void refetch().catch(() => {}).finally(() => { answered.add(id); answeredVersion++; answeredSubs.forEach((f) => f()); });
     // (asked again once the state is in: before it, there is nothing to look in, and the page would wait for ever)
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -189,43 +191,8 @@ let retryTimer: ReturnType<typeof setTimeout> | null = null;
 export const reportError = reportProblem;
 
 /** Why the server didn't take a change, said plainly (its codes are for the logs). */
-const SAID: Record<string, Bi> = {
-  signed_out: { en: "You were signed out. Sign in again and repeat the change.", ar: "انتهت جلستكم. سجّلوا الدخول مجدداً وأعيدوا التغيير." },
-  second_factor_needed: { en: "Sign in again and repeat the change.", ar: "سجّلوا الدخول مجدداً وأعيدوا التغيير." },
-  csrf: { en: "This page was open too long. Reload it and repeat the change.", ar: "بقيت الصفحة مفتوحة طويلاً. أعيدوا تحميلها وأعيدوا التغيير." },
-  seat_gone: { en: "You no longer work in this company on Sila.", ar: "لم تعودوا تعملون في هذه الشركة على صلة." },
-  no_seat: { en: "You no longer work in this company on Sila.", ar: "لم تعودوا تعملون في هذه الشركة على صلة." },
-  no_seat_chosen: { en: "Choose the company you work in, then repeat the change.", ar: "اختاروا الشركة التي تعملون فيها ثم أعيدوا التغيير." },
-  no_company: { en: "This company isn't on Sila.", ar: "هذه الشركة غير موجودة على صلة." },
-  company_suspended: { en: `Sila has suspended this company. Write to ${CONTACT}.`, ar: `علّقت صلة هذه الشركة. راسلونا على ${CONTACT}.` },
-  not_for_this_workspace: { en: "Your company can't take this step.", ar: "لا يمكن لشركتكم اتخاذ هذه الخطوة." },
-  not_from_a_link: { en: "This step is taken signed in to Sila, not from a request link.", ar: "تُتخذ هذه الخطوة بعد تسجيل الدخول إلى صلة، لا من رابط طلب." },
-  outside_the_link: { en: "This link covers only its own shipment.", ar: "يقتصر هذا الرابط على شحنته." },
-  register_first: { en: "This shipment's transport document is an electronic bill of lading (eBL): register your company on Sila from this link first.", ar: "سند شحن هذه الشحنة إلكتروني: سجّلوا شركتكم في صلة من هذا الرابط أولاً." },
-  bank_by_contact: { en: `Sila's team opens a bank's account on Sila. Write to ${CONTACT}.`, ar: `يفتح فريق صلة حسابات البنوك في صلة. راسلونا على ${CONTACT}.` },
-  link_not_found: { en: "This link has ended. Ask the sender for a new one.", ar: "انتهى هذا الرابط. اطلبوا رابطاً جديداً من المرسل." },
-  preview_only: { en: "You're signed in to Sila at another company: this page only shows what the party sees.", ar: "سجّلتم الدخول في صلة لدى شركة أخرى: تعرض هذه الصفحة ما يراه الطرف فقط." },
-  image_too_large: { en: "Images up to 25 megapixels. Save it smaller, or as a JPEG.", ar: "الصور حتى 25 ميغابكسل. احفظوها بحجم أصغر أو بصيغة JPEG." },
-  too_complex: { en: "This PDF can't be read safely. Save it as a plain PDF (print to PDF) and upload that.", ar: "لا يمكن قراءة ملف PDF هذا بأمان. احفظوه كملف PDF عادي (طباعة إلى PDF) وارفعوه." },
-  upload_budget: { en: `You have uploaded as much as Sila takes in a day. Try again tomorrow, or write to ${CONTACT}.`, ar: `رفعتم أقصى ما تقبله صلة في يوم. حاولوا غداً أو راسلونا على ${CONTACT}.` },
-  busy: { en: "Sila is busy for a moment. Try again.", ar: "صلة مشغولة للحظة. حاولوا مجدداً." },
-  too_large: { en: "These files are too large together. Send them one by one.", ar: "هذه الملفات كبيرة معاً. أرسلوها واحداً واحداً." },
-  link_done: { en: `${linkDoneWords().title.en}: ${linkDoneWords().sub.en.charAt(0).toLowerCase()}${linkDoneWords().sub.en.slice(1)}`, ar: `${linkDoneWords().title.ar}: ${linkDoneWords().sub.ar}` },
-  link_closed: { en: "This link no longer works: you are no longer on this shipment, or its exchange space has closed.", ar: "لم يعد هذا الرابط يعمل: لم تعودوا طرفاً في هذه الشحنة، أو أُغلقت مساحة التبادل." },
-  file_cancelled: { en: "This shipment was cancelled.", ar: "أُلغيت هذه الشحنة." },
-  link_withdrawn: { en: "This request was withdrawn: nothing more is needed from you on it.", ar: "سُحب هذا الطلب: لا شيء مطلوب منكم بشأنه." },
-  link_declined: { en: "You declined this request: nothing more is needed from you on it.", ar: "رفضتم هذا الطلب: لا شيء مطلوب منكم بشأنه." },
-  link_taken_back: { en: "The company you sent documents for took them back and sends them itself: nothing more is needed from you on this shipment.", ar: "استعادت الشركة التي كنتم ترسلون مستنداتها عنها مستنداتها وترسلها بنفسها: لا شيء مطلوب منكم بعد الآن لهذه الشحنة." },
-  signature_required: { en: "Sign this step, then send it.", ar: "وقّعوا هذه الخطوة ثم أرسلوها." },
-  too_many_attempts: { en: "Too many tries. Wait a minute and try again.", ar: "محاولات كثيرة. انتظروا دقيقة ثم حاولوا مجدداً." },
-  conflict: { en: "Someone changed this at the same time. Look again and repeat the change.", ar: "غيّر شخص آخر هذا في الوقت نفسه. راجعوا الصفحة وأعيدوا التغيير." },
-  not_found: { en: "What this change is about is no longer there. Reload the page.", ar: "لم يعد ما يتعلق به هذا التغيير موجوداً. أعيدوا تحميل الصفحة." },
-  unknown_file: { en: "Upload the file again, then send.", ar: "ارفعوا الملف مجدداً ثم أرسلوا." },
-  invalid_arguments: { en: "Something entered isn't in the form Sila expects. Check the fields and try again.", ar: "بعض المدخلات ليست بالصيغة المطلوبة. راجعوا الحقول وحاولوا مجدداً." },
-  unknown_platform: { en: "Sila isn't connected to that platform.", ar: "صلة غير متصلة بتلك المنصة." },
-  unknown_carrier: { en: "Sila can't reach this eBL's carrier.", ar: "لا تصل صلة إلى ناقل سند الشحن الإلكتروني هذا." },
-};
-const said = (e: ApiError): Bi => SAID[e.code] ?? { en: `Sila couldn't save this. Try again, or write to ${CONTACT}.`, ar: `تعذّر على صلة حفظ هذا. حاولوا مجدداً أو راسلونا على ${CONTACT}.` };
+const SAID = REFUSAL_UI;
+const said = (e: ApiError): Bi => SAID[e.code] ?? LIVE_UI.notSaved;
 
 /** the commands on their way to the server, in order */
 let queue: Promise<unknown> = Promise.resolve();
@@ -255,7 +222,7 @@ export function ensureState(force = false): Promise<void> {
             return out.result;
           } catch (e) {
             await refetch().catch(() => {});
-            reportError(e instanceof ApiError ? e.reason ?? said(e) : { en: "The change didn't reach Sila. Check the connection and try again.", ar: "لم يصل التغيير إلى صلة. تحققوا من الاتصال وحاولوا مجدداً." });
+            reportError(e instanceof ApiError ? e.reason ?? said(e) : LIVE_UI.notReached);
             return NOT_DONE;
           }
         };
@@ -336,27 +303,14 @@ export async function uploadChosen(files: File[]): Promise<{ file: File; up: { n
 const MAX_UPLOAD = 25 * 1024 * 1024;
 
 /** Why Sila refused an upload, from the server's reason (server/src/lib/scan.ts, routes/api.ts): what to do about it. */
-const UPLOAD_REFUSED: Record<string, Bi> = {
-  file_too_large: { en: "This file is over 25 MB. Scan it at a lower resolution, or save it smaller, and upload that.", ar: "حجم هذا الملف أكثر من 25 ميغابايت. امسحوه بدقة أقل أو احفظوه بحجم أصغر، ثم ارفعوه." },
-  FST_ERR_CTP_BODY_TOO_LARGE: { en: "This file is over 25 MB. Scan it at a lower resolution, or save it smaller, and upload that.", ar: "حجم هذا الملف أكثر من 25 ميغابايت. امسحوه بدقة أقل أو احفظوه بحجم أصغر، ثم ارفعوه." },
-  empty_file: { en: "This file is empty. Choose the document again.", ar: "هذا الملف فارغ. اختاروا المستند مجدداً." },
-  unsupported_file: { en: "Sila takes a PDF, or photos of the pages (PNG, JPEG, TIFF or WebP).", ar: "تقبل صلة ملف PDF أو صوراً للصفحات (PNG أو JPEG أو TIFF أو WebP)." },
-  active_content: { en: "This PDF carries what Sila doesn't take: a script, a file inside it, an action on opening, or protected contents it can't check. Save it as a plain PDF (print to PDF) and upload that.", ar: "يحمل ملف PDF هذا ما لا تقبله صلة: برنامجاً نصياً أو ملفاً داخله أو إجراءً عند فتحه أو محتوى محمياً لا يمكن فحصه. احفظوه كملف PDF عادي (طباعة إلى PDF) ثم ارفعوه." },
-  too_complex: { en: "This PDF can't be checked safely (it may be protected). Save it as a plain PDF (print to PDF) and upload that.", ar: "لا يمكن فحص ملف PDF هذا بأمان (قد يكون محمياً). احفظوه كملف PDF عادي (طباعة إلى PDF) ثم ارفعوه." },
-  image_too_large: { en: "This image is too large to take. Save it as a JPEG, or smaller.", ar: "هذه الصورة أكبر مما تقبله صلة. احفظوها بصيغة JPEG أو بحجم أصغر." },
-  unreadable_image: { en: "A photo can't be read as an image. Take it again, or upload it as it is.", ar: "تعذّرت قراءة إحدى الصور. التقطوها مجدداً أو ارفعوها كما هي." },
-  infected: { en: "The antivirus found something in this file, and it wasn't kept.", ar: "وجد برنامج مكافحة الفيروسات شيئاً في هذا الملف، فلم يُحفظ." },
-  scan_unavailable: { en: "The file can't be checked right now. Try again in a moment.", ar: "تعذّر فحص الملف الآن. حاولوا بعد قليل." },
-  storage_full: { en: `Sila can't keep more files for now. Try again later, or write to ${CONTACT}.`, ar: `لا تستطيع صلة حفظ ملفات أخرى الآن. حاولوا لاحقاً أو راسلونا على ${CONTACT}.` },
-  too_large: { en: "The pages come to more than 25 MB together. Take fewer, or smaller, photos.", ar: "مجموع الصفحات أكثر من 25 ميغابايت. التقطوا صوراً أقل أو أصغر." },
-};
+const UPLOAD_REFUSED = UPLOAD_REFUSAL_UI;
 
 /** Why what was chosen couldn't be uploaded, said to the sender: the server's reason where it gave one. */
 export function uploadTrouble(files: File[], tx: (en: string, ar: string) => string, e?: unknown) {
   if (e instanceof ApiError) {
     const why = UPLOAD_REFUSED[e.code] ?? SAID[e.code];
     if (why) return tx(why.en, why.ar);
-  } else if (e instanceof TypeError) return tx("The upload didn't reach Sila. Check the connection and try again.", "لم يصل الملف إلى صلة. تحققوا من الاتصال وحاولوا مجدداً.");
-  if (files.length > 1 && !files.every((f) => f.type.startsWith("image/"))) return tx("Choose one PDF, or several photos of the pages (one photo a page).", "اختاروا ملف PDF واحداً، أو عدة صور للصفحات (صورة لكل صفحة).");
-  return tx("That couldn't be uploaded. Use a PDF or photos (PNG, JPEG, TIFF, WebP) under 25 MB.", "تعذّر الرفع. استخدموا ملف PDF أو صوراً (PNG أو JPEG أو TIFF أو WebP) بحجم أقل من 25 ميغابايت.");
+  } else if (e instanceof TypeError) return tx(LIVE_UI.uploadNotReached.en, LIVE_UI.uploadNotReached.ar);
+  if (files.length > 1 && !files.every((f) => f.type.startsWith("image/"))) return tx(LIVE_UI.onePdfOrPhotos.en, LIVE_UI.onePdfOrPhotos.ar);
+  return tx(LIVE_UI.notUploaded.en, LIVE_UI.notUploaded.ar);
 }

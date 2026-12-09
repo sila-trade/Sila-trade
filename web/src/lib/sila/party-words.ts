@@ -5,6 +5,7 @@ import { VESSEL_VOYAGE } from "./mode-words";
 import { DOC } from "./catalog";
 import { CONTACT } from "./home";
 import { billIssuedOnce, billStage, draftBill } from "./bills";
+import { declinedLinkWords, linkDoneWords, takenBackWords, withdrawnWords } from "./link-words";
 
 // The fixed words of a party's page on a file (party-screen.tsx and its forms), said here once: the screen holds none of
 // its own (the owner's consolidation plan, step 2). What depends on the file is a function of it.
@@ -81,3 +82,19 @@ export const HAND_OVER_UI = {
   to: b("To", "إلى"),
   toWhichCompany: b("To which company", "إلى أي شركة"),
 } as const;
+
+/** Why a link opened nothing, as every link page says it (the request page, the bank-set page: audit CR3-017): a
+ * suspended company, a cancelled shipment with who cancelled it and why, a link done, withdrawn, declined, taken back
+ * or closed; nothing for a failure that is none of these. */
+export function linkFailedWords(failed: string | false | undefined, why?: Bi): { title: Bi; sub: Bi } | null {
+  switch (failed) {
+    case "company_suspended": return { title: PARTY_UI.fail.suspended, sub: PARTY_UI.fail.suspendedSub };
+    case "file_cancelled": return { title: PARTY_UI.fail.cancelled, sub: why ?? PARTY_UI.fail.cancelledSub };
+    case "link_done": return linkDoneWords();
+    case "link_withdrawn": return withdrawnWords();
+    case "link_declined": return declinedLinkWords();
+    case "link_taken_back": return takenBackWords();
+    case "link_closed": return { title: PARTY_UI.fail.closed, sub: PARTY_UI.fail.closedSub };
+    default: return null;
+  }
+}

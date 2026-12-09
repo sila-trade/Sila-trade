@@ -166,7 +166,7 @@ export function ValueCard({ s, st, me, card }: { s: Shipment; st: State; me?: Me
         // customs' own request, as its questions hold it (the item it opens is the importer's, on a list customs doesn't get)
         const asked = m.remit.asked;
         return <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-line px-5 py-3 text-[12.5px]">{asked ? <span className="text-muted">{say(asked)}</span>
-          : <><button onClick={() => askDocuments(me.actor, s.id, [{ type: "REMIT", text: { en: "Proof of the price paid for this invoice: the remittance or the bank's payment advice", ar: "إثبات الثمن المدفوع عن هذه الفاتورة: الحوالة أو إشعار الدفع من البنك" } }], byOf(by))} className="font-medium text-accent-text hover:underline">{say(CUSTOMS_UI.askForProofOfThe)}</button>
+          : <><button onClick={() => askDocuments(me.actor, s.id, [{ type: "REMIT", text: CUSTOMS_UI.proofOfThePricePaid }], byOf(by))} className="font-medium text-accent-text hover:underline">{say(CUSTOMS_UI.askForProofOfThe)}</button>
             <AnswerBy id="remit-by" value={by} onChange={setBy} /></>}</div>;
       })()}
       {/* what the duty comes to on the documents' figures, for the officer to set against the declaration */}

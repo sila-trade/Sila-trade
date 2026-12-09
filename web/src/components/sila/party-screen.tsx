@@ -17,7 +17,7 @@ import { LangToggle } from "@/components/lang-toggle";
 import { Logo } from "@/components/logo";
 import { FromTo, ItemBadge, rel, TermsLine, useNow, useSay, useTx, WithRefs } from "@/components/sila/bits";
 import { releasedCard } from "@/lib/sila/link-card";
-import { cameInWords, claimedWords, datesNowWords, draftCheckWords, forwarderSendsLine, packagesWeight, requestedLine, declineAskedWords, declinedWords, issuerWords, linkClosedWords, linkHeadWords, withdrawnWords, declinedLinkWords, takenBackWords, linkDoneWords } from "@/lib/sila/link-words";
+import { cameInWords, claimedWords, datesNowWords, draftCheckWords, forwarderSendsLine, packagesWeight, requestedLine, declineAskedWords, declinedWords, issuerWords, linkClosedWords, linkHeadWords } from "@/lib/sila/link-words";
 import { sentForSeller, canOpenAsked, canWithdrawAsk, canAcceptOrder, canAddInvoice, canDeclineOrder, canReleaseByTelex, canReplace, declinableAs, mustRegister } from "@/lib/sila/policy";
 import { MoreInvoices, RequestDocument, ShareAsked } from "./checklist";
 import { Suggestions } from "./suggestions";
@@ -50,7 +50,7 @@ import { bankKeeps, bankRole, bankSpace,  seesDoc, viewFor } from "@/lib/sila/vi
 import { HOME, useSession } from "@/lib/auth";
 import { useT } from "@/components/i18n-provider";
 import { type Bi } from "@/lib/i18n";
-import { blActionWords, PARTY_UI } from "@/lib/sila/party-words";
+import { blActionWords, linkFailedWords, PARTY_UI } from "@/lib/sila/party-words";
 import { UI } from "@/lib/sila/ui-words";
 import { DocHelp } from "@/components/sila/explain";
 import { NextStep } from "@/components/sila/next-step";
@@ -100,8 +100,9 @@ export function PartyScreen({ token, seat, onDeclined }: { token: string; seat?:
   const person = org ? Object.values(st.people).find((p) => p.org === org.id) : undefined;
   // someone signed in at another company (the importer or broker looking at what the party sees) only looks: the server
   // takes nothing they send from here, and the link isn't marked opened. In a sandbox they act through it as the party,
-  // recorded as at the keys (one tester playing every party on one device; a Sila admin likewise)
-  const elsewhere = !seat && !!session?.org && !!req && session.org !== req.to && session.ws !== "admin";
+  // recorded as at the keys (one tester playing every party on one device; a Sila admin likewise). Outside a sandbox a
+  // Sila admin only looks too: the server refuses its writes there (audit CR3-016)
+  const elsewhere = !seat && !!session?.org && !!req && session.org !== req.to && (session.ws !== "admin" || !inSandbox());
   const preview = elsewhere && !inSandbox();
   // (opened, or opened again since another document was asked on it: the asker's step read "it hasn't been opened yet"
   // of a supplier at work on the link, since only the first opening was sent; audit of 15 November)
@@ -136,13 +137,8 @@ export function PartyScreen({ token, seat, onDeclined }: { token: string; seat?:
   if (LIVE && !link.ready && !link.failed) return <Loading />;
   if (mine) return <Loading />;
   // a suspended company acts on no file: said before any one file's state
-  if (link.failed === "company_suspended") return frame(<Card><Empty icon="inbox" title={say(PARTY_UI.fail.suspended)} sub={say(PARTY_UI.fail.suspendedSub)} /></Card>);
-  if (link.failed === "file_cancelled") return frame(<Card><Empty icon="inbox" title={say(PARTY_UI.fail.cancelled)} sub={say(link.why ?? PARTY_UI.fail.cancelledSub)} /></Card>);
-  if (link.failed === "link_done") return frame(<Card><Empty icon="inbox" title={say(linkDoneWords().title)} sub={say(linkDoneWords().sub)} /></Card>);
-  if (link.failed === "link_withdrawn") { const w = withdrawnWords(); return frame(<Card><Empty icon="inbox" title={say(w.title)} sub={say(w.sub)} /></Card>); }
-  if (link.failed === "link_declined") { const w = declinedLinkWords(); return frame(<Card><Empty icon="inbox" title={say(w.title)} sub={say(w.sub)} /></Card>); }
-  if (link.failed === "link_taken_back") { const w = takenBackWords(); return frame(<Card><Empty icon="inbox" title={say(w.title)} sub={say(w.sub)} /></Card>); }
-  if (link.failed === "link_closed") return frame(<Card><Empty icon="inbox" title={say(PARTY_UI.fail.closed)} sub={say(PARTY_UI.fail.closedSub)} /></Card>);
+  const failedWords = linkFailedWords(link.failed, link.why);
+  if (failedWords) return frame(<Card><Empty icon="inbox" title={say(failedWords.title)} sub={say(failedWords.sub)} /></Card>);
   // declined from here just now: the file left this party's view at once, and the page says what it declined (from the
   // file's record, which outlives the screen's own state)
   const gone = !s && req0 ? all.shipments.find((x) => x.id === req0.shipment) : undefined;
@@ -208,7 +204,7 @@ export function PartyScreen({ token, seat, onDeclined }: { token: string; seat?:
       // (the credit's cancellation the importer asked: the bank sends it and records it, the beneficiary answers)
       case "the credit's cancellation": return <CreditCancel s={s} me={me} card={b.card} />;
       case "the documents coming to the bank": return <ComingToBank s={s} me={me} block={b} />;
-      case "the collection's steps": return <CollectionSteps s={s} me={me} token={seat ? undefined : token} />;
+      case "the collection's steps": return <CollectionSteps s={s} me={me} token={seat ? undefined : token} onDeclined={seat ? undefined : (w) => { setDeclined(w); onDeclined?.(w); }} />;
       case "the sets at the bank": return <PresentedToYou s={s} me={me} token={seat ? undefined : token} block={b} />;
       // (the goods consigned to the bank: released after the documents, never before them on the page)
       case "the goods consigned to it": return <GoodsAtBank s={s} me={me} block={b} />;
@@ -346,7 +342,7 @@ export function PartyScreen({ token, seat, onDeclined }: { token: string; seat?:
         </div>
         {/* where it stands for this party and the one thing to do now: the step Sila holds for it, as on every screen;
             for the supplier with the order unanswered, the order itself, read before anything is sent */}
-        {ordering ? <div id={anchorOf("the order to answer")} className="scroll-mt-20"><OrderAnswer s={s} me={me} /></div> : stepsLed ? <div id={anchorOf("the collection's steps")} className="scroll-mt-20"><CollectionSteps s={s} me={me} token={seat ? undefined : token} lead={plan} /></div> : (
+        {ordering ? <div id={anchorOf("the order to answer")} className="scroll-mt-20"><OrderAnswer s={s} me={me} /></div> : stepsLed ? <div id={anchorOf("the collection's steps")} className="scroll-mt-20"><CollectionSteps s={s} me={me} token={seat ? undefined : token} lead={plan} onDeclined={seat ? undefined : (w) => { setDeclined(w); onDeclined?.(w); }} /></div> : (
           <div className="mt-4">
             <NextStep s={s} me={me} here={token} onSubmit={setKey} onRemind={() => undefined}
               onMessage={(o) => { setTalk({ org: o }); goTo("messages"); }} onOpen={(k) => { setHow(k); goTo(`item-${k}`); }} />
@@ -796,11 +792,12 @@ function DatesUpdate({ s, me, dates, block }: { s: Shipment; me: Me; dates: NonN
 /** The originals on paper (a paper bill's full set, the certificates an agency takes as originals): sent by courier
  * with its tracking number, or with the truck; through the banks, presenting them sends them. */
 function OriginalsCard({ s, me, block }: { s: Shipment; me: Me; block?: PageBlock }) {
-  const tx = useTx(), say = useSay();
+  const say = useSay();
   const st = useSila();
   const [courier, setCourier] = useState("");
   const [ref, setRef] = useState("");
-  const [err, setErr] = useState("");
+  // the carrier's telex release reference: a field of its own, never the tracking number typed above (audit CR7-011)
+  const [releaseRef, setReleaseRef] = useState("");
   const [telex, setTelex] = useState(false);
   // (the card as the page model has it, said once under the step leading the page: file-page.ts originalsCard, page.ts
   // onePage)
@@ -818,16 +815,15 @@ function OriginalsCard({ s, me, block }: { s: Shipment; me: Me; block?: PageBloc
         <div className="mt-3 flex flex-wrap items-end gap-3">
           {owed.how === "courier" && <div className="w-48"><label htmlFor="orig-courier" className={label}>{say(PARTY_UI.originals.courier)}</label><input id="orig-courier" value={courier} onChange={(e) => setCourier(e.target.value)} maxLength={80} className={field} /></div>}
           <div className="w-48"><label htmlFor="orig-ref" className={label}>{owed.how === "courier" ? say(PARTY_UI.originals.tracking) : say(PARTY_UI.originals.truck)}</label><input id="orig-ref" value={ref} onChange={(e) => setRef(e.target.value)} maxLength={80} className={field} /></div>
-          <button disabled={owed.how === "courier" && !courier.trim()} onClick={() => { try { setErr(""); sendOriginals(me.actor, s.id, courier, ref); } catch (e) { setErr(problemText(e, tx)); } }} className={btn.primary}>{say(PARTY_UI.originals.record)}</button>
+          <button disabled={owed.how === "courier" && !courier.trim()} onClick={() => void sendOriginals(me.actor, s.id, courier, ref)} className={btn.primary}>{say(PARTY_UI.originals.record)}</button>
         </div>
         {/* a paper bill no bank holds title through: surrendered at origin instead, the carrier releasing it by telex */}
         {owed.bills && canReleaseByTelex(st, s, me.actor) && (telex
           ? <div className="mt-3 flex flex-wrap items-end gap-3 border-t border-line pt-3">
-              <div className="w-48"><label htmlFor="telex-ref" className={label}>{say(w.releaseRef)}</label><input id="telex-ref" value={ref} onChange={(e) => setRef(e.target.value)} maxLength={80} className={field} /></div>
-              <button onClick={() => { try { setErr(""); releaseByTelex(me.actor, s.id, ref); } catch (e) { setErr(problemText(e, tx)); } }} className={btn.secondary}>{say(PARTY_UI.originals.recordTelex)}</button>
+              <div className="w-48"><label htmlFor="telex-ref" className={label}>{say(w.releaseRef)}</label><input id="telex-ref" value={releaseRef} onChange={(e) => setReleaseRef(e.target.value)} maxLength={80} className={field} /></div>
+              <button onClick={() => void releaseByTelex(me.actor, s.id, releaseRef)} className={btn.secondary}>{say(PARTY_UI.originals.recordTelex)}</button>
             </div>
           : <p className="mt-3 text-[12.5px] text-muted">{say(w.surrender)} <button onClick={() => setTelex(true)} className="font-medium text-accent-text">{say(PARTY_UI.originals.telex)}</button></p>)}
-        {err && <p className="mt-2 text-[12.5px] text-bad">{err}</p>}
       </>}
     </Card>
   );
@@ -911,12 +907,12 @@ function DraftCheck({ s, me, block }: { s: Shipment; me: Me; block?: PageBlock }
  * under the truck's consignment note or one multimodal bill from origin.
  */
 function CarriageLine({ s, me, card }: { s: Shipment; me: Me; card?: unknown }) {
-  const tx = useTx(), say = useSay();
-  const [err, setErr] = useState("");
+  const say = useSay();
   // (the card as the page model has it: party-cards.ts carriageCard)
   const c = (card as CarriageCard | undefined) ?? carriageCard(me.st, s);
   if (!c) return null;
-  const set = (x: { bulk?: boolean; multimodal?: boolean }) => { try { setErr(""); setCarriage(me.actor, s.id, x); } catch (e) { setErr(problemText(e, tx)); } };
+  // (a refusal shows in the problem banner: the store's act is a promise, never thrown here)
+  const set = (x: { bulk?: boolean; multimodal?: boolean }) => void setCarriage(me.actor, s.id, x);
   return (
     <div id="carriage" className="mt-6 rounded-lg bg-ice-50 px-4 py-3 text-[12.5px]">
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -924,7 +920,6 @@ function CarriageLine({ s, me, card }: { s: Shipment; me: Me; card?: unknown }) 
         <button onClick={() => set(c.data.next)} className="font-medium text-accent-text">{say(c.ask)}</button>
       </div>
       {c.then && <p className="mt-1 text-faint">{say(c.then)}</p>}
-      {err && <p className="mt-1 text-bad">{err}</p>}
     </div>
   );
 }

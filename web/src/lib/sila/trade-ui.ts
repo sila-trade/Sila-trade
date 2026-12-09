@@ -155,6 +155,8 @@ export const T_PARTY_UI = {
 } as const;
 
 export const T_NEXT_STEP_UI = {
+  customsAndTheAgencies: b("Customs and the agencies", "الجمارك والجهات"),
+  customs: b("Customs", "الجمارك"),
   alsoWaiting: b("Also waiting", "بانتظار أيضاً"),
   confirm: b("Confirm", "تأكيد"),
   nextStep: b("Next step", "الخطوة التالية"),
@@ -184,6 +186,9 @@ export const T_SEND_DOC_UI = {
 } as const;
 
 export const T_SEND_ELSEWHERE_UI = {
+  partyCodeOnThatPlatform: b("Party code on that platform", "رمز الطرف على تلك المنصة"),
+  lei: b("LEI", "معرّف LEI"),
+  dunsNumber: b("D-U-N-S number", "رقم D-U-N-S"),
   asking: b("Asking…", "جارٍ السؤال…"),
   beforeThisEblCanLeave: b("Before this eBL can leave Sila, it needs:", "قبل أن يغادر سند الشحن صلة، يلزم:"),
   checkTheParty: b("Check the party", "تحققوا من الطرف"),
@@ -269,10 +274,21 @@ export const T_SAILING_UI = {
   theImporterReturnsEachOne: b("The importer returns each one empty after collecting the goods. Leave it blank for cargo in a shared container.", "يعيد المستورد كل حاوية فارغة بعد استلام البضاعة. اتركه فارغاً للبضاعة في حاوية مشتركة."),
 } as const;
 
+/** Who issues each of a company's papers in Kuwait, and for how many years it runs (paper-upload.tsx). */
+export const T_PAPER_ISSUER = {
+  CR: { ...b("Ministry of Commerce and Industry", "وزارة التجارة والصناعة") },
+  IL: { ...b("Ministry of Commerce and Industry", "وزارة التجارة والصناعة"), years: 1 },
+  SIG: { ...b("Public Authority for Manpower", "الهيئة العامة للقوى العاملة"), years: 1 },
+  KCCI: { ...b("Kuwait Chamber of Commerce and Industry", "غرفة تجارة وصناعة الكويت"), years: 1 },
+  CBL: { ...b("General Administration of Customs", "الإدارة العامة للجمارك"), years: 1 },
+} as const;
+
 export const T_PLACE_PICKER_UI = {
   borderCrossings: b("Border crossings", "المنافذ الحدودية"),
   change: b("Change", "تغيير"),
   loadingPlaces: b("Loading places…", "جارٍ تحميل الأماكن…"),
+  placesNotLoaded: b("The list of places didn't load.", "لم تُحمَّل قائمة الأماكن."),
+  tryAgain: b("Try again", "حاولوا مرة أخرى"),
   otherPlaces: b("Other places", "أماكن أخرى"),
   text: b(", ", "، "),
 } as const;

@@ -1,6 +1,11 @@
 import type { Lang } from "./i18n";
 import { HOLIDAYS, HOME } from "./sila/home";
 import { latinDigits } from "./sila/paper-number";
+import { MESSAGES, type MsgId } from "./sila/msg-catalogue";
+import { formatMessage } from "./sila/msg-format";
+
+/** A date word from the catalogue (straight through the formatter: msg.ts reads this file, so it can't be used here). */
+const said = (id: MsgId, lang: Lang, n?: number) => formatMessage(MESSAGES[id][lang], lang, n === undefined ? {} : { n }, false);
 
 // Arabic UI with Western digits, as is common in Kuwaiti business software.
 const loc = (lang: Lang) => (HOME.locale[lang as "en" | "ar"]);
@@ -33,7 +38,11 @@ export function numberFormat(locale: string, options: Intl.NumberFormatOptions =
 let viewZone: string | null = null;
 const knownZone = (z: string) => { try { dateFormat("en-US", { timeZone: z }); return true; } catch { return false; } };
 export function setViewZone(z?: string | null) { viewZone = z && knownZone(z) ? z : null; }
-export const viewTimeZone = () => viewZone ?? HOME.timeZone;
+/** A document printed or saved as PDF carries Kuwait's clock, as the server's PDFs do, wherever it was saved (O9; audit
+ * CR3-013): set while the print pages are on screen. */
+let printing = false;
+export function printInHomeZone(on: boolean) { printing = on; }
+export const viewTimeZone = () => (printing ? HOME.timeZone : viewZone ?? HOME.timeZone);
 /** The viewer's zone named where it isn't Kuwait's: in English its city ("New York"), as the zone's name gives it; in
  * Arabic as the browser names it ("توقيت نيويورك", or "توقيت الخليج" where its short name is Latin). */
 export function zoneName(lang: Lang = "en", z = viewTimeZone()) {
@@ -48,7 +57,7 @@ const named = (x: string, lang: Lang) => { const n = zoneName(lang); return n ? 
 /** A date as people read it; a date not known yet (a shipment's, before it is booked) says so. With its time, the time
  * (and the day it falls on) is the viewer's, its zone named where it isn't Kuwait's. */
 export function fmtDate(iso: string | undefined, lang: Lang, withTime = false) {
-  if (!iso) return lang === "ar" ? "لم يُعرف بعد" : "not known yet";
+  if (!iso) return said("date.notKnown", lang);
   const d = new Date(iso);
   const out = dateFormat(loc(lang), {
     day: "numeric",
@@ -200,13 +209,10 @@ export function short(hash: string) {
 
 /** "in 3 days", "2 days ago", "today": calendar days in Kuwait, at `now` (a date due this morning is "today" all day) */
 export function relDays(iso: string | undefined, lang: "en" | "ar", now: number) {
-  if (!iso) return lang === "ar" ? "لم يُعرف بعد" : "not known yet";
+  if (!iso) return said("date.notKnown", lang);
   const d = kwDays(iso, now);
-  if (lang === "ar") {
-    const n = Math.abs(d), unit = n === 2 ? "يومين" : n <= 10 ? `${n} أيام` : `${n} يوماً`;
-    return d === 0 ? "اليوم" : d === 1 ? "غداً" : d === -1 ? "أمس" : d > 0 ? `خلال ${unit}` : `قبل ${unit}`;
-  }
-  return d === 0 ? "today" : d === 1 ? "tomorrow" : d === -1 ? "yesterday" : d > 0 ? `in ${d} days` : `${-d} days ago`;
+  return d === 0 ? said("lead.asksOf.3", lang) : d === 1 ? said("date.tomorrow", lang) : d === -1 ? said("date.yesterday", lang)
+    : said(d > 0 ? "date.inDays" : "date.daysAgo", lang, Math.abs(d));
 }
 
 /** lines run on as sentences, each ended once: a line that ends a sentence of its own (a reason someone typed, "…week.")

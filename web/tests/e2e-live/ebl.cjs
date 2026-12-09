@@ -94,7 +94,7 @@ const checksum = (v) => sha(canonical(v));
   const browser = await chromium.launch();
   const c = await browser.newContext({ viewport: { width: 1360, height: 900 } }); const imp = kc.fillOnSign(await c.newPage()); imp.on("pageerror", (e) => errs.push(e.message));
   await c.addInitScript(() => localStorage.setItem("lang", "en"));
-  await kc.signIn(imp, "fatima@gulfhorizon.com.kw", PW, /\/trade\/$/);
+  await kc.signIn(imp, "fatima@gulfhorizon.example.com", PW, /\/trade\/$/);
   // her passkey, added on Keycloak's own page: Chromium's virtual authenticator stands in for her laptop's fingerprint
   // reader, and the name it asks for is the one she types
   const cdp = await c.newCDPSession(imp);

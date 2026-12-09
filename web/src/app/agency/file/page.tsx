@@ -1,4 +1,5 @@
 "use client";
+import { usePreview } from "@/lib/live/preview";
 import { agencySees } from "@/lib/sila/policy";
 import { Fragment, Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
@@ -33,6 +34,7 @@ const TABS: Tab[] = ["review", "documents", "goods", "questions", "history"];
  * release itself is given in the agency's own system.
  */
 function Inner() {
+  const viewing = usePreview();
   const id = useSearchParams().get("id") ?? "";
   // a file finished long ago isn't in the state until asked for by its address
   const waiting = useFileById(id);
@@ -87,7 +89,9 @@ function Inner() {
       <FileHeader s={s} me={me} back={{ href: "/agency/", label: say(AG_FILE_UI.files) }} />
       <TabBar label={say(AG_FILE_UI.file)} value={tab} onChange={go} barRef={bar} items={tabs} back={{ href: "/agency/", label: say(AG_FILE_UI.files) }} />
       {/* each tab as its model lays it out */}
-      <div role="tabpanel" className="min-w-0">
+      {/* Sila's admin previewing this desk only looks: the acts are drawn disabled (the server refuses them too); the
+          documents stay open to read (audit W1-013, PS-02) */}
+      <fieldset disabled={!!viewing && tab !== "documents"} role="tabpanel" className="m-0 min-w-0 border-0 p-0">
         {(tab === "review" || tab === "history") && (
           <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
             <div className="min-w-0 space-y-6">{drawn(page[tab], false)}</div>
@@ -97,7 +101,7 @@ function Inner() {
         {tab === "documents" && <div className="max-w-4xl">{drawn(page.documents, false)}</div>}
         {tab === "goods" && <div className="max-w-[760px] space-y-6">{drawn(page.goods, false)}</div>}
         {tab === "questions" && <div className="max-w-[760px]">{drawn(page.questions, false)}</div>}
-      </div>
+      </fieldset>
       <DocModal docId={view} st={me.st} onClose={() => setView(null)} />
     </>
   );

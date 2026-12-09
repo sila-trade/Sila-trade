@@ -383,7 +383,7 @@ function Row({ it, s, me, rule, onSubmit, onReturn, onView, onOpen, onBroker, re
               : <span className="text-[13.5px] font-semibold text-fg">{L(it.label)}</span>}
             {customsAsked(it) && <Badge tone="mark">{L(questionTag(s, me.st, it))}</Badge>}
             {/* what the document is, and the rule that asks for it on this file */}
-            <Explain title={it.label} body={[...(docHelp(it.type, s)?.body ?? []), ...(rule ? [ruleNote(rule, s, me.st)] : []), ...(creditCalls(it) ? [{ en: "The letter of credit calls for it: the supplier presents it to the bank to be paid.", ar: "يطلبه الاعتماد المستندي: يقدّمه المورد إلى البنك ليُدفع له." }] : [])]} className="-ms-1" />
+            <Explain title={it.label} body={[...(docHelp(it.type, s)?.body ?? []), ...(rule ? [ruleNote(rule, s, me.st)] : []), ...(creditCalls(it) ? [CHECKLIST_UI.theCreditCallsForIt] : [])]} className="-ms-1" />
           </div>
           <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-muted">
             {(owner || choosing) && (choosing

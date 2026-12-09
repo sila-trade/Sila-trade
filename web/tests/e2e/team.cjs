@@ -19,15 +19,15 @@ const srv = http.createServer((req, res) => { let f = path.join(ROOT, decodeURIC
   ok(await p.getByRole("button", { name: "Add a person" }).isVisible(), "admin sees Add a person");
   // add a member: no switches
   await p.getByRole("button", { name: "Add a person" }).click();
-  await p.fill("#tm-name", "Sara Al-Qattan"); await p.fill("#tm-email", "sara@almirqab.com.kw");
+  await p.fill("#tm-name", "Sara Al-Qattan"); await p.fill("#tm-email", "sara@almirqab.example.com");
   ok(!(await p.locator("#tm-admin").isChecked()) && !(await p.locator("#tm-licensed").isChecked()), "no switches on by default");
   await p.getByRole("button", { name: "Send the invitation" }).click(); await p.waitForTimeout(400);
-  ok(await p.getByText("Invitation sent to sara@almirqab.com.kw.").isVisible(), "invitation confirmed");
+  ok(await p.getByText("Invitation sent to sara@almirqab.example.com.").isVisible(), "invitation confirmed");
   const sara = p.locator("li", { hasText: "Sara Al-Qattan" });
   ok(await sara.getByText("Invited").isVisible() && await sara.getByText("Member", { exact: true }).isVisible(), "Sara shows as an invited member");
   // add a licensed broker: licence needed, then being checked
   await p.getByRole("button", { name: "Add a person" }).click();
-  await p.fill("#tm-name", "Faisal Al-Saleh"); await p.fill("#tm-email", "faisal@almirqab.com.kw");
+  await p.fill("#tm-name", "Faisal Al-Saleh"); await p.fill("#tm-email", "faisal@almirqab.example.com");
   await p.locator("#tm-licensed").check();
   ok(await p.getByRole("button", { name: "Send the invitation" }).isDisabled(), "licence number required for a licensed broker");
   await p.fill("#tm-licence", "CB-2231-07"); await p.getByRole("button", { name: "Send the invitation" }).click(); await p.waitForTimeout(400);
@@ -53,12 +53,12 @@ const srv = http.createServer((req, res) => { let f = path.join(ROOT, decodeURIC
   ok(await p.getByRole("button", { name: /Sara Al-Qattan/ }).isVisible() && !(await p.getByRole("button", { name: /Ravi Menon/ }).count()), "account menu lists the team from Sila (Sara in, Ravi out)");
   await p.getByRole("button", { name: /Sara Al-Qattan/ }).click(); await p.waitForTimeout(900);
   s = await st();
-  const sid = Object.keys(s.people).find((k) => s.people[k].email === "sara@almirqab.com.kw");
+  const sid = Object.keys(s.people).find((k) => s.people[k].email === "sara@almirqab.example.com");
   ok(!s.people[sid].invited, "Sara signed in: no longer invited");
   await p.goto(base + "/broker/team/"); await p.waitForTimeout(800);
   ok(!(await p.getByRole("button", { name: "Add a person" }).count()) && await p.getByText("An admin adds and removes people.").first().isVisible(), "a member can't manage the team");
   // a licensed broker still being checked can't approve
-  const fid = Object.keys(s.people).find((k) => s.people[k].email === "faisal@almirqab.com.kw");
+  const fid = Object.keys(s.people).find((k) => s.people[k].email === "faisal@almirqab.example.com");
   await as("broker", "mirqab", fid, "/broker/declaration/?id=SF-26-0398");
   ok(!(await p.getByRole("button", { name: /Approve/ }).count()), "a licence still being checked can't approve");
   // Sila admin confirms Faisal's licence
@@ -83,10 +83,10 @@ const srv = http.createServer((req, res) => { let f = path.join(ROOT, decodeURIC
   const names = await p.locator("main ul").first().locator("li").allInnerTexts();
   ok(names.some((t) => t.includes("Abdullah Al-Enezi")) && !names.some((t) => /Noura|Mishari|Hessa|Bandar/.test(t)), `Shuwaikh head sees only the post's officers (${names.length})`);
   await p.getByRole("button", { name: "Add an officer" }).click();
-  await p.fill("#tm-name", "Dana Al-Rifai"); await p.fill("#tm-email", "d.alrifai@customs.gov.kw");
+  await p.fill("#tm-name", "Dana Al-Rifai"); await p.fill("#tm-email", "d.alrifai@customs.example.com");
   await p.getByRole("button", { name: "Send the invitation" }).click(); await p.waitForTimeout(400);
   s = await st();
-  const dana = Object.values(s.people).find((x) => x.email === "d.alrifai@customs.gov.kw");
+  const dana = Object.values(s.people).find((x) => x.email === "d.alrifai@customs.example.com");
   ok(dana && dana.post === "shuwaikh" && !dana.admin, "new officer works at Shuwaikh");
   await p.locator("li", { hasText: "Abdullah Al-Enezi" }).getByRole("button", { name: "Remove" }).click(); await p.getByRole("dialog").getByRole("button", { name: "Remove" }).click(); await p.waitForTimeout(300);
   ok(!(await p.locator("main ul").first().locator("li", { hasText: "Abdullah Al-Enezi" }).count()), "head removes an officer's access");

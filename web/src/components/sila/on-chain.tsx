@@ -42,12 +42,21 @@ export function OnChain({ s, st }: { s: Shipment; st: State }) {
   const say = useSay();
   const [r, setR] = useState<ChainRecords | null>(null);
   const steps = s.events.length;
+  // read again each minute while a row waits for the chain's round, so it turns to its transaction when the round has
+  // run, on a closed file too (audit CR10-009)
+  const [tick, setTick] = useState(0);
+  const pending = !!r?.acts.some((a) => a.state === "waiting");
+  useEffect(() => {
+    if (!LIVE || !pending) return;
+    const t = setTimeout(() => setTick((n) => n + 1), 60_000);
+    return () => clearTimeout(t);
+  }, [pending, tick]);
   useEffect(() => {
     if (!LIVE) return;
     let live = true;
     api<ChainRecords>("GET", `/api/chain/file/${encodeURIComponent(s.id)}`).then((x) => live && setR(x)).catch(() => {});
     return () => { live = false; };
-  }, [s.id, steps]);
+  }, [s.id, steps, tick]);
   if (!r?.on || !r.acts.length) return null;
   const name = (org: string | null) => (org ? L(st.orgs[org]?.short ?? r.names[org] ?? b(org, org)) : "");
   const docName = (type: string) => L(docOn(s, type as DocType, "short"));

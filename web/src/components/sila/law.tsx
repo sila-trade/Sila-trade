@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { ExternalLink } from "lucide-react";
 import { useT } from "@/components/i18n-provider";
+import { UI } from "@/lib/sila/ui-words";
 import { useSay } from "@/components/sila/bits";
 import { cx, Modal } from "@/components/ui";
 import { fmtDate } from "@/lib/format";
@@ -43,7 +44,7 @@ export function Cites({ cs, className }: { cs?: Cite[]; className?: string }) {
     <span className={cx("text-[12px] text-faint", className)}>
       {laws.map((law, i) => (
         <span key={law}>
-          {i > 0 && (lang === "ar" ? "؛ " : "; ")}
+          {i > 0 && UI.semicolon[lang]}
           <button type="button" onClick={() => setOpen(law)} className="text-start underline decoration-dotted underline-offset-2 hover:text-accent-text">
             {L(citeText(cs.filter((c) => c.law === law)))}
           </button>
@@ -85,8 +86,8 @@ export function LawView({ law, cs, onClose }: { law: string; cs: Cite[]; onClose
                       {p.note && <p className="mt-1 text-[12px] text-faint">{L(p.note)}</p>}
                       {p.blank ? <p className="mt-2 text-muted">{say(L_LAW_UI.thePublisherPrintsThisArticle)}</p>
                         : <div dir={own ? (lang === "ar" ? "rtl" : "ltr") : ar ? "rtl" : "ltr"} className="mt-2 whitespace-pre-line leading-relaxed text-fg">{own ?? ar ?? en}</div>}
-                      {!p.blank && !own && ar && lang === "en" && <p className="mt-2 text-[12px] text-faint">Arabic text, as published. It is the authentic text.</p>}
-                      {!p.blank && !own && !ar && lang === "ar" && <p className="mt-2 text-[12px] text-faint">النص بالإنجليزية كما نشره ناشره.</p>}
+                      {!p.blank && !own && ar && lang === "en" && <p className="mt-2 text-[12px] text-faint">{say(L_LAW_UI.arabicAsPublished)}</p>}
+                      {!p.blank && !own && !ar && lang === "ar" && <p className="mt-2 text-[12px] text-faint">{say(L_LAW_UI.englishAsPublished)}</p>}
                     </li>
                   );
                 })}

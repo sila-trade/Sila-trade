@@ -179,10 +179,10 @@ describe("clearing every file, in a sandbox", () => {
     for (const d of papers) expect(st.docs[d]).toBeDefined();
     expect(Object.keys(st.orgs).length).toBe(orgs);
     expect(Object.keys(st.people).length).toBe(people);
-    const told = st.notices.filter((x) => x.title.en === "Every shipment file was cleared" && x.org === "gulf");
+    const told = st.notices.filter((x) => x.title.en === "Every shipment file was deleted" && x.org === "gulf");
     expect(told.length).toBe(1);
-    expect(told[0].body.en).toBe("Sila cleared every shipment file: Starting over under the fixed workflow");
-    expect(st.audit.some((x) => x.what.en === `Cleared every shipment file (${n}): Starting over under the fixed workflow`)).toBe(true);
+    expect(told[0].body.en).toBe("Sila deleted every shipment file: Starting over under the fixed workflow");
+    expect(st.audit.some((x) => x.what.en === `Deleted every shipment file (${n}): Starting over under the fixed workflow`)).toBe(true);
   });
 });
 

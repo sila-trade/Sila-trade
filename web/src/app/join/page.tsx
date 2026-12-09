@@ -5,11 +5,13 @@ import { Loader2 } from "lucide-react";
 import type { Bi } from "@/lib/i18n";
 import { api } from "@/lib/live/api";
 import { AuthPage, Done, Problem, problemText, useTx, useSay } from "@/components/live/auth";
+import { LIVE_UI } from "@/lib/sila/live-ui";
 import { useT } from "@/components/i18n-provider";
 import { btn, cx, field, label } from "@/components/ui";
 import { addressesAtWords, askToJoinWords, linkWorksUntilWords, openWithinWords } from "@/lib/sila/org-words";
 import { A_JOIN_UI } from "@/lib/sila/account-ui";
 import { UI } from "@/lib/sila/ui-words";
+import NextLink from "next/link";
 
 type Link = { org: Bi; domain: string | null; until: string; email?: string };
 
@@ -23,7 +25,8 @@ function Inner() {
   const q = useSearchParams();
   const t = q.get("t") ?? "", confirm = q.get("confirm") ?? "", invite = q.get("invite") ?? "";
   const [link, setLink] = useState<Link | null>(null);
-  const [problem, setProblem] = useState<string | null>(null);
+  const [problemSet, setProblem] = useState<string | null>(null);
+  const problem = problemSet ?? (!confirm && !invite && !t ? say(LIVE_UI.linkIncomplete) : null);
   const [pending, setPending] = useState(false);
   const [sent, setSent] = useState("");
   const [asked, setAsked] = useState(false);
@@ -63,6 +66,7 @@ function Inner() {
       sub={link ? link.email ? say(A_JOIN_UI.giveYourNameAndA)
         : say(A_JOIN_UI.silaSendsALinkTo) : undefined}>
       <Problem text={problem} />
+      {!link && problem && <p className="mt-4 text-[13px]"><NextLink href="/login/" className="font-medium text-accent-text">{say(UI.signIn)}</NextLink></p>}
       {sent ? (
         <Done title={say(A_JOIN_UI.checkYourEMail)}>
           <p className="mt-1">{say(openWithinWords(sent))}</p>

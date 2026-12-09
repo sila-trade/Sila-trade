@@ -35,7 +35,7 @@ const FX = path.resolve(__dirname, "../../../server/test/fixtures/sanctions");
 
   // ---- Sila's admin fetches the lists and screens everyone
   const adm = await page();
-  await login(adm, "mariam@sila.kw", /\/admin\/$/);
+  await login(adm, "mariam@sila.example.com", /\/admin\/$/);
   await adm.goto(`${B}/admin/monitoring/`); await adm.waitForTimeout(1200);
   await tab(adm, "Sanctions lists");
   await adm.getByRole("button", { name: "Screen now" }).click();
@@ -76,7 +76,7 @@ const FX = path.resolve(__dirname, "../../../server/test/fixtures/sanctions");
   }
   ok(given === 4, `the new company gives its four papers (${given})`);
   const imp = await page();
-  await login(imp, "fatima@gulfhorizon.com.kw", /\/trade\//);
+  await login(imp, "fatima@gulfhorizon.example.com", /\/trade\//);
   const csrf = (await (await imp.request.get(`${B}/api/auth/me`)).json()).csrf;
   const invited = await imp.request.post(`${B}/api/commands/inviteOrg`, { headers: { "x-sila-csrf": csrf }, data: { args: ["Mahan Air", "IR", "cargo@mahan.example", "exporter"], key: `k-${Date.now()}` } });
   const org = (await invited.json()).result;

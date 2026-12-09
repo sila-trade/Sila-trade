@@ -26,7 +26,7 @@ CR1-002,1,low,"The rule shown beside the transfer check says the amount is check
 CR1-003,1,medium,"The importer is told to mark the goods released while they are at sea, and its button does another act",void: duplicate of W1-001,none,not re-checked (not fixed),,
 CR1-004,1,low,"Two invoices' after-import amounts are added to two decimals, not to the currency's unit",fixed: 593962c6 (2026-12-07),server/test/fils-rounding.test.ts,holds,FD,confirmed
 CR1-005,1,low,"""Within a year"" for re-imported foreign goods is counted in hours from the moment of recording",fixed: 434a7025 (2026-12-08),server/test/duty-exempt.test.ts,holds,FD,confirmed
-CR1-006,1,low,A failed load of a country's places is kept as an empty list until the page is reloaded,open: REMAINING.md step 5,none,not re-checked (not fixed),,
+CR1-006,1,low,A failed load of a country's places is kept as an empty list until the page is reloaded,"fixed on the work branch (9 December): places that failed to load say so, with Try again; test server/test/places-retry.test.ts",none,not re-checked (not fixed),,
 CR1-007,1,low,"The delivery order holds the approval and the filing, under a comment that calls it a flag",settled by the owner: OD-06,none,not re-checked (not fixed),,
 CR10-001,1,high,The B/L form turns a typed decimal into a figure ten times larger,fixed: 994582c3 (2026-12-07),server/test/zz-audit/FD/recheck-no-proof.test.ts (CR10-001),holds,FD,confirmed (static proof; a live step would be the full one)
 CR10-002,1,medium,"The file's codes can be confirmed where the screen refuses to (a short code, a line not in the tariff, a prohibited line)",fixed: 4f94c6a1 (2026-12-06),server/test/declaration-changes.test.ts,holds,FD,confirmed
@@ -36,10 +36,10 @@ CR10-005,1,low,More fields drop Arabic-Indic digits (CR3-010 and CR7-004's class
 CR10-006,1,low,"A failed load of Kuwait's tariff leaves the goods picker and the library ""loading"" for ever",fixed: ddac2a0c (2026-12-07),server/test/tariff-load-failed.test.ts,holds,FD,confirmed
 CR10-007,1,low,"The broker's questions page offers a reply on a cancelled file, then refuses it with the wrong reason",fixed: 434a7025 (2026-12-08),server/test/who-may-act.test.ts,holds,FD,confirmed
 CR10-008,1,low,"More admin controls and pages shown without their permission (CR3-007's class), and their refusals raw",fixed: 96e09565 (2026-12-07),server/test/zz-audit/FD/recheck-no-proof.test.ts (CR10-008),holds,FD,"confirmed (for the gating; raw codes are open as CR3-009, SCR-008)"
-CR10-009,1,low,"The file's on-chain card stays ""waiting for the next round"" after the round",open: REMAINING.md step 5,none,not re-checked (not fixed),,
+CR10-009,1,low,"The file's on-chain card stays ""waiting for the next round"" after the round",fixed on the work branch (9 December): the on-chain rows waiting are read again every minute,none,not re-checked (not fixed),,
 CR10-010,1,low,The public site has no way to the Verify page at 1024 to 1279 px,"void: REMAINING.md (the verify page removed, UI-05; or RELEASES.md current)",none,not re-checked (not fixed),,
-CR10-011,1,low,The legal pages mark Arabic text as English,open: REMAINING.md step 5,none,not re-checked (not fixed),,
-CR10-012,1,low,"More text outside the catalogue, and a count as a badge (CR3-002 and CR3-019's classes)",open: REMAINING.md step 5,none,not re-checked (not fixed),,
+CR10-011,1,low,The legal pages mark Arabic text as English,fixed on the work branch (9 December): the legal pages in Russian mark their English title and date as English,none,not re-checked (not fixed),,
+CR10-012,1,low,"More text outside the catalogue, and a count as a badge (CR3-002 and CR3-019's classes)","fixed on the work branch (9 December): join-link days counted with countOf, lists with listIn; passkey count plain text",none,not re-checked (not fixed),,
 CR10-013,1,low,An API key is revoked on one press,settled by the owner: OD-63,none,not re-checked (not fixed),,
 CR11-001,1,medium,"A credit's amount in Kuwaiti dinars, read from its SWIFT message, is a thousand times too large and marked sure",fixed: 994582c3 (2026-12-07),"server/test/reader-rules.test.ts (ran, passed on fbaa3707)",holds,PS,confirmed
 CR11-002,1,medium,A packing list's totals ignore the OCR's doubt and agree with their lines within 1%: a misread total is marked sure,fixed: 994582c3 (2026-12-07),"server/test/zz-audit/PS/CR11-002.test.ts (new, core)",holds,PS,confirmed
@@ -73,24 +73,24 @@ CR2-002,1,medium,The regulation watcher never reports a change to a text it repo
 CR2-003,1,medium,Cancelling a file whose invoice another of the importer's open files repeats fails with a server error,fixed: 7593809b (2026-12-06),"server/test/duplicate-race.test.ts (ran, passed on fbaa3707)",holds,PS,confirmed
 CR2-004,1,low,"Sila's OCR draws a PDF it has no page sizes for at full size, whatever the page's size",fixed: dcb8bc25 (2026-12-08),"server/test/reader-country-page.test.ts (ran, passed on fbaa3707)",holds,PS,confirmed
 CR3-001,1,medium,The importer's lead on a file at sea names one act and its button takes another,void: duplicate of W1-001,none,not re-checked (not fixed),,
-CR3-002,1,medium,"Screens and the live layer hold text of their own, and the wording check cannot see it",open: REMAINING.md step 5,none,not re-checked (not fixed),,
+CR3-002,1,medium,"Screens and the live layer hold text of their own, and the wording check cannot see it","fixed on the work branch (9 December): screens hold no Arabic of their own; check-wording fails any Arabic literal in a working screen, the live client or format.ts",none,not re-checked (not fixed),,
 CR3-003,1,medium,A refused or failed act is shown as done,fixed: ddac2a0c (2026-12-07),"server/test/command-outcome.test.ts (ran, passed on fbaa3707)",holds,PS,confirmed
 CR3-004,1,medium,"Customs' look-up says ""no file carries this number"" when the look-up failed",fixed: ddac2a0c (2026-12-07),"web/tests/e2e-live/audit/PS-recheck.cjs (live, CR3-004)",holds,PS,confirmed by code (live proof not re-run)
 CR3-005,1,medium,A failed first read of the session leaves every signed-in page loading for ever,fixed: ddac2a0c (2026-12-07),"web/tests/e2e-live/audit/PS-recheck.cjs (live, CR3-005)",holds,PS,confirmed by code (live proof not re-run)
 CR3-006,1,low,"`/admin/reset` by address offers ""Clear every file"" to any Sila seat, outside a sandbox too",fixed: 96e09565 (2026-12-07),"web/tests/e2e-live/audit/PS-recheck.cjs (live, CR3-006)",holds,PS,confirmed by code (live proof not re-run)
 CR3-007,1,low,Sila's admin pages show acts to seats that lack the permission for them,fixed: 96e09565 (2026-12-07),"web/tests/e2e-live/audit/PS-recheck.cjs (live, CR3-007)",holds,PS,confirmed by code (live proof not re-run)
 CR3-008,1,low,"The admin's read-only view of a customs or agency desk draws every act, and a signed act opens the drawer onto a raw code",fixed: 96e09565 (2026-12-07),server/test/zz-audit/PS/PS-02.test.ts (fails); live PS-recheck.cjs CR3-008,holds,PS,holds for what was fixed; PS-02 refuted (it is W1-013)
-CR3-009,1,low,"Unlisted server codes are shown raw, in English, on Arabic screens",open: REMAINING.md step 5,none,not re-checked (not fixed),,
+CR3-009,1,low,"Unlisted server codes are shown raw, in English, on Arabic screens",fixed on the work branch (9 December): the live client's refusals are word tables in the core (live-ui.ts),none,not re-checked (not fixed),,
 CR3-010,1,medium,Three number fields drop Arabic digits and thousands separators (DAT-12 again),fixed: 994582c3 (2026-12-07),"server/test/arabic-digits.test.ts (ran, passed on fbaa3707)",holds,PS,confirmed
 CR3-011,1,medium,File lists open a file only by mouse,fixed: 96e09565 (2026-12-07),"web/tests/e2e-live/audit/PS-recheck.cjs (live, CR3-011)",holds,PS,confirmed by code (live proof not re-run)
 CR3-012,1,low,The Suggestions pill sits over the content of every working screen,settled by the owner: OD-70,none,not re-checked (not fixed),,
-CR3-013,1,low,"Documents saved as PDF from the browser carry the viewer's time zone, not Kuwait's",open: REMAINING.md step 5,none,not re-checked (not fixed),,
-CR3-014,1,low,Download and open failures are silent,open: REMAINING.md step 5,none,not re-checked (not fixed),,
-CR3-015,1,low,Account pages opened without their token wait for ever,open: REMAINING.md step 5,none,not re-checked (not fixed),,
-CR3-016,1,low,A Sila admin on a request link outside a sandbox gets an active page whose every act is refused,open: REMAINING.md step 5,none,not re-checked (not fixed),,
-CR3-017,1,low,The bank-set link page loses why a link closed,open: REMAINING.md step 5,none,not re-checked (not fixed),,
-CR3-018,1,low,"Files opened by address pile up in every state read, then the read drops all its filters",open: REMAINING.md step 5,none,not re-checked (not fixed),,
-CR3-019,1,low,A badge for what is not a status,open: REMAINING.md step 5,none,not re-checked (not fixed),,
+CR3-013,1,low,"Documents saved as PDF from the browser carry the viewer's time zone, not Kuwait's",fixed on the work branch (9 December): printed and PDF-saved documents carry Kuwait's clock (format.ts printInHomeZone); test server/test/screen-fixes.test.ts,none,not re-checked (not fixed),,
+CR3-014,1,low,Download and open failures are silent,fixed on the work branch (9 December): a failed download or open says so in the problem banner; the daily e-mail switch says its refusal,none,not re-checked (not fixed),,
+CR3-015,1,low,Account pages opened without their token wait for ever,"fixed on the work branch (9 December): verify-email, accept and join say at once that a bare link isn't complete, with sign-in",none,not re-checked (not fixed),,
+CR3-016,1,low,A Sila admin on a request link outside a sandbox gets an active page whose every act is refused,fixed on the work branch (9 December): a Sila admin on a request link outside a sandbox gets the read-only preview,none,not re-checked (not fixed),,
+CR3-017,1,low,The bank-set link page loses why a link closed,fixed on the work branch (9 December): the bank-set page says why a link closed as the request page does (party-words.ts linkFailedWords); test server/test/screen-fixes.test.ts,none,not re-checked (not fixed),,
+CR3-018,1,low,"Files opened by address pile up in every state read, then the read drops all its filters",fixed on the work branch (9 December): the files asked for by address are the latest 40 (lib/live/wanted.ts); test server/test/screen-fixes.test.ts,none,not re-checked (not fixed),,
+CR3-019,1,low,A badge for what is not a status,"fixed on the work branch (9 December): Owner is plain text, not a badge",none,not re-checked (not fixed),,
 CR3-020,1,medium,"A history check that could not run reads as a failed integrity check, its reason in English",fixed: ddac2a0c (2026-12-07),"web/tests/e2e-live/audit/PS-recheck.cjs (live, CR3-020)",holds,PS,confirmed by code (live proof not re-run)
 CR4-001,1,medium,"Sanctions screening misses an Arabic name written with its article or ""Abd"" joined",fixed: 7f1b7a95 (2026-12-07),server/test/screening-arab-names.test.ts,holds,FD,confirmed
 CR4-002,1,medium,"A protected PDF is accepted, then comes out unreadable in the bank set and the filing package",fixed: cc88af18 (2026-12-07),server/test/scan.test.ts,holds,FD,confirmed
@@ -120,11 +120,11 @@ CR7-003,1,high,The filing package's items differ from the declaration sheet's,fi
 CR7-004,1,medium,"Six more fields drop Arabic-Indic digits (CR3-010's class, elsewhere)",fixed: 994582c3 (2026-12-07),server/test/arabic-digits.test.ts,holds,FD,confirmed
 CR7-005,1,medium,Money rounded to two decimals whatever the currency,fixed: 994582c3 (2026-12-07),server/test/duty-rounding.test.ts ; server/test/fils-rounding.test.ts,holds,FD,confirmed
 CR7-006,1,medium,"More screens show a refused act as done, or lose what was typed (CR3-003's class, elsewhere)",fixed: ddac2a0c (2026-12-07),server/test/command-outcome.test.ts,holds,FD,confirmed
-CR7-007,1,low,A bank declining a collection from its request link is sent to a signed-in page,open: REMAINING.md step 5,none,not re-checked (not fixed),,
+CR7-007,1,low,A bank declining a collection from its request link is sent to a signed-in page,fixed on the work branch (9 December): a collecting bank declining on its link gets the declined page,none,not re-checked (not fixed),,
 CR7-008,1,low,An agency's plan switched to quarantine keeps the other place's index,fixed: adb31520 (2026-12-07),server/test/agency-preview.test.ts,holds,FD,confirmed
-CR7-009,1,low,Sending an eBL to another platform shows the server's English reasons on Arabic screens,open: REMAINING.md step 5,none,not re-checked (not fixed),,
-CR7-010,1,low,"Choices that don't say which one is chosen, and an English label on the copy buttons",open: REMAINING.md step 5,none,not re-checked (not fixed),,
-CR7-011,1,low,The originals' tracking number and the telex release reference share one field,open: REMAINING.md step 5,none,not re-checked (not fixed),,
+CR7-009,1,low,Sending an eBL to another platform shows the server's English reasons on Arabic screens,fixed on the work branch (9 December): what an eBL still needs is said in both languages (ebl-words.ts EBL_NEEDS); test server/test/screen-fixes.test.ts,none,not re-checked (not fixed),,
+CR7-010,1,low,"Choices that don't say which one is chosen, and an English label on the copy buttons",fixed on the work branch (9 December): every wizard choice carries aria-pressed; the copy buttons' label from the word table,none,not re-checked (not fixed),,
+CR7-011,1,low,The originals' tracking number and the telex release reference share one field,fixed on the work branch (9 December): the telex release reference has its own field; the dead error lines removed,none,not re-checked (not fixed),,
 CR8-001,1,medium,"A file moved to another brokerage keeps the declaration the first one prepared, and the new one approves it",fixed: 4a113ebe (2026-12-06),server/test/declaration-changes.test.ts,holds,FD,confirmed
 CR8-002,1,medium,Customs' review mark survives a change to the file; the desk then lists it as reviewed,fixed: 4a113ebe (2026-12-06),server/test/declaration-changes.test.ts,holds,FD,confirmed
 CR8-003,1,low,"Customs can mark a file ""reviewed before arrival"" after the goods arrived, and the brief counts it",fixed: 434a7025 (2026-12-08),server/test/declaration-changes.test.ts ; server/test/desk-posts.test.ts ; server/test/outsiders.test.ts,holds,FD,confirmed
@@ -259,17 +259,17 @@ SCR-004,1,medium,"On a phone in Arabic, the file's Customs tab scrolls sideways 
 SCR-005,1,medium,"""Declared"" counts declarations that were approved and not yet filed; the Arabic says ""under clearance""",fixed: 205dbda7 (2026-12-07),"server/test/zz-audit/PS/SCR-005-007-012.test.ts (new, core)",holds,PS,confirmed for the places the finding named
 SCR-006,1,low,"The order's route names the country twice, with a Latin comma in Arabic",fixed: 205dbda7 (2026-12-07),"server/test/manual12-words.test.ts (ran, passed on fbaa3707)",holds,PS,confirmed
 SCR-007,1,medium,"Customs sees a flagged invoice and packing list under ""Later, not due yet"", and ""still to come""","fixed: 205dbda7 (2026-12-07); regressed in part, see PS-01","server/test/zz-audit/PS/SCR-005-007-012.test.ts (Documents tab, holds); server/test/zz-audit/PS/PS-01.test.ts (Review card, fails)",regressed in part: PS-01,PS,regressed in part: card PS-01 (confirmed)
-SCR-008,1,low,A Sila staff seat without a permission gets raw codes and failed calls on admin pages,open: REMAINING.md step 5,none,not re-checked (not fixed),,
+SCR-008,1,low,A Sila staff seat without a permission gets raw codes and failed calls on admin pages,fixed on the work branch (9 December): the permission refusal carries its reason in both languages (http/staff.ts); the pages print it; proof zz-audit/PS/PS-04 passes,none,not re-checked (not fixed),,
 SCR-009,1,low,Two primary acts on one screen,fixed: ec32558d (2026-12-07),"web/tests/e2e-live/audit/PS-recheck.cjs (live, SCR-009)",holds,PS,confirmed by code (live proof not re-run)
 SCR-010,1,medium,The keyboard focus ring is too faint to see against the page,fixed: 96e09565 (2026-12-07),"server/test/theme-contrast.test.ts (ran, passed on fbaa3707)",holds,PS,confirmed
-SCR-011,1,low,Search fields and customs' question box are labelled by their placeholder only,open: REMAINING.md step 5,none,not re-checked (not fixed),,
+SCR-011,1,low,Search fields and customs' question box are labelled by their placeholder only,"fixed on the work branch (9 December): the file-table search, the admin search, customs' question box and the broker's reply box are labelled",none,not re-checked (not fixed),,
 SCR-012,1,low,The account page in Arabic lists the time zones in English,fixed: 205dbda7 (2026-12-07),server/test/zz-audit/PS/SCR-005-007-012.test.ts (core); live PS-recheck.cjs SCR-012,holds,PS,confirmed
 SCR-013,1,high,"One press on a grey ""End"" ends the broker's appointment, with two files open, without asking",fixed: 04867180 (2026-12-07),server/test/end-appointment.test.ts; live PS-recheck.cjs SCR-013,holds,PS,confirmed
-SCR-014,1,low,Most clickable words are below the 24 px minimum target and far below 44 px,open: REMAINING.md step 5,none,not re-checked (not fixed),,
+SCR-014,1,low,Most clickable words are below the 24 px minimum target and far below 44 px,"partly fixed on the work branch (9 December): the step list's toggles are 24 px, 44 px on touch; the other word controls remain open",none,not re-checked (not fixed),,
 SCR-015,1,medium,The importer's lead button on SF-26-0418 does nothing when pressed,fixed: 04867180 (2026-12-07),"server/test/lead-release-wait.test.ts (ran, passed on fbaa3707)",holds,PS,confirmed
 SCR-016,1,medium,Arabic-Indic digits and look-alike hyphens find nothing in the goods search and customs' look-up,fixed: 994582c3 (2026-12-07),"server/test/admin-routes.test.ts; server/test/arabic-digits.test.ts (ran, passed on fbaa3707)",holds,PS,confirmed
 SCR-017,1,medium,"A password-protected PDF is taken as a document, with a blank preview and no warning",fixed: cc88af18 (2026-12-07),"server/test/scan.test.ts (ran, passed on fbaa3707)",holds,PS,confirmed
-SCR-018,1,low,"Entry forms show ""Required"" in red before anything is typed",open: REMAINING.md step 5,none,not re-checked (not fixed),,
+SCR-018,1,low,"Entry forms show ""Required"" in red before anything is typed",fixed on the work branch (9 December): missing fields turn red only once the sender has left a field; the law's reasons show from the start in muted text,none,not re-checked (not fixed),,
 SEC-A001,1,high,"MFA is never required, for customs officers and Sila's staff included (High)",settled by the owner: OD-43,none,not re-checked (not fixed),,
 SEC-A002,1,high,"A Sila staff API key reaches every admin route: account deletion, company removal, mail, previews (High)",fixed: b0652a37 (2026-12-07),"server/test/api-keys.test.ts (ran, passed on fbaa3707)",holds,PS,confirmed
 SEC-A003,1,high,"In a sandbox, Sila's staff read every person's password reset link and can take the account (High on Test)",fixed: b0652a37 (2026-12-07),"server/test/admin-mail.test.ts (ran, passed on fbaa3707)",holds,PS,confirmed
@@ -308,8 +308,8 @@ W1-009,1,low,`no_delivery_order` is a refusal under a comment that calls these h
 W1-010,1,low,Seed files that don't hold together,fixed: 90e835aa (2026-12-06),server/test/seed-true.test.ts,holds,RL,confirmed
 W1-011,1,low,The goods title differs by language,settled by the owner: OD-71,none,not re-checked (not fixed),,
 W1-012,1,low,The Suggestions pill sits over the content,settled by the owner: OD-70,none,not re-checked (not fixed),,
-W1-013,1,low,Customs' and the agencies' screens in Sila's admin preview offer acts the admin can't take,open: REMAINING.md step 5,none,not re-checked (not fixed),,
-W1-014,1,low,"`/admin/reset` offers ""Clear every file"" outside a sandbox",open: REMAINING.md step 5,none,not re-checked (not fixed),,
+W1-013,1,low,Customs' and the agencies' screens in Sila's admin preview offer acts the admin can't take,fixed on the work branch (9 December): a previewed customs or agency file draws its acts disabled (documents stay readable); proof zz-audit/PS/PS-02 passes,none,not re-checked (not fixed),,
+W1-014,1,low,"`/admin/reset` offers ""Clear every file"" outside a sandbox",fixed: 96e09565 (CR3-006): the reset page says files are deleted only in a sandbox,none,not re-checked (not fixed),,
 W1-015,1,low,"Hosted settings drift from `render.yaml`, and one setting does nothing",settled by the owner: OD-29,none,not re-checked (not fixed),,
 W1-016,1,low,RELEASES.md is behind,"void: REMAINING.md (the verify page removed, UI-05; or RELEASES.md current)",none,not re-checked (not fixed),,
 W1-017,1,medium,Switched-off features with no decision on when they go on,settled by the owner: OWNER-DECISIONS.md,none,not re-checked (not fixed),,
@@ -332,20 +332,20 @@ WRD-027,1,medium,No data processing agreement and no named sub-processors,waitin
 WRD-030,1,medium,"Retention promises with nothing behind them, and the FAQ contradicts the privacy policy",settled by the owner: OD-73,none,not re-checked (not fixed),,
 WRD-037,1,medium,"""Every document verified at its source"": Sila verifies the sender, not the issuer",settled by the owner: left as it is (8 December),none,not re-checked (not fixed),,
 WRD-014,1,low,Trusted Trade Lane deck breaks the design rules,settled by the owner: OD-45,none,not re-checked (not fixed),,
-WRD-015,1,low,"The demo signs with ""Kuwait Mobile ID · Qualified certificate · PACI""; no PACI integration exists",open: REMAINING.md step 5,none,not re-checked (not fixed),,
+WRD-015,1,low,"The demo signs with ""Kuwait Mobile ID · Qualified certificate · PACI""; no PACI integration exists",fixed on the work branch (9 December): the demo signing offers the passkey only,none,not re-checked (not fixed),,
 WRD-016,1,low,"Film narration: singular address, and a scene whose click no longer works",settled by the owner: OD-45,none,not re-checked (not fixed),,
-WRD-017,1,low,Arabic in the singular where the rule is the plural,open: REMAINING.md step 5,none,not re-checked (not fixed),,
-WRD-018,1,low,Two names for the broker appointment,open: REMAINING.md step 5,none,not re-checked (not fixed),,
-WRD-019,1,low,"A company called ""they""",open: REMAINING.md step 5,none,not re-checked (not fixed),,
-WRD-020,1,low,Internal research files cited to the reader as sources,open: REMAINING.md step 5,none,not re-checked (not fixed),,
-WRD-021,1,low,"Sila speaks as ""we"" on a platform screen",open: REMAINING.md step 5,none,not re-checked (not fixed),,
-WRD-022,1,low,Seeded people have addresses at real government domains,open: REMAINING.md step 5,none,not re-checked (not fixed),,
+WRD-017,1,low,Arabic in the singular where the rule is the plural,fixed on the work branch (9 December): the Arabic addresses companies in the plural,none,not re-checked (not fixed),,
+WRD-018,1,low,Two names for the broker appointment,"fixed on the work branch (9 December): the appointment named by the library's name, taken as a value",none,not re-checked (not fixed),,
+WRD-019,1,low,"A company called ""they""","fixed on the work branch (9 December): ""Its reason"" for a body's refusal; ""Issue the paper bill to it""",none,not re-checked (not fixed),,
+WRD-020,1,low,Internal research files cited to the reader as sources,fixed on the work branch (9 December): the planning-note citation removed from the proforma rule's source; test server/test/seed-addresses.test.ts,none,not re-checked (not fixed),,
+WRD-021,1,low,"Sila speaks as ""we"" on a platform screen",no change needed: gone before the work branch,none,not re-checked (not fixed),,
+WRD-022,1,low,Seeded people have addresses at real government domains,fixed on the work branch (9 December): every seeded address is a reserved example.com one; test server/test/seed-addresses.test.ts,none,not re-checked (not fixed),,
 WRD-023,1,low,"Who issues the authorised-signatory record: the guide says KCCI, the seed says the Public Authority for Manpower","waiting: on the owner (REMAINING.md, ""For the owner"")",none,not re-checked (not fixed),,
-WRD-024,1,low,"""Marked released by {org}"" loses the release in Arabic",open: REMAINING.md step 5,none,not re-checked (not fixed),,
-WRD-025,1,low,"""Clear"" names the admin's wiping of every file",open: REMAINING.md step 5,none,not re-checked (not fixed),,
-WRD-031,1,low,The privacy policy names Gmail as the sender; the deployment logs mail and sends from Proton,open: no fix found on the audited commit,none,not re-checked (not fixed),,
+WRD-024,1,low,"""Marked released by {org}"" loses the release in Arabic",fixed on the work branch (9 December): the Arabic names the company that recorded the release,none,not re-checked (not fixed),,
+WRD-025,1,low,"""Clear"" names the admin's wiping of every file","fixed on the work branch (9 December): ""delete"", not ""clear"", for removing files",none,not re-checked (not fixed),,
+WRD-031,1,low,The privacy policy names Gmail as the sender; the deployment logs mail and sends from Proton,"fixed on the work branch (9 December): the privacy policy names the e-mail delivery provider, and Google only where it is the sender",none,not re-checked (not fixed),,
 WRD-032,1,low,The terms say Sila screens against the lists of any authority with jurisdiction; Kuwait's list isn't screened,"waiting: on the owner (REMAINING.md, ""For the owner"")",none,not re-checked (not fixed),,
-WRD-035,1,low,Casual or loose wording,open: REMAINING.md step 5,none,not re-checked (not fixed),,
+WRD-035,1,low,Casual or loose wording,fixed on the work branch (9 December): the duty-gap and appointment notices worded as the rules name them,none,not re-checked (not fixed),,
 LW-01,2,critical,"Goods shipped from Israel, or bought from a supplier in Israel, open and pass as any other file","fixed: f6bcec4c (2026-12-07); regressed in part, see RL-01",server/test/full-bans.test.ts; server/test/zz-audit/RL/RL-01.test.ts,regressed in part: RL-01,RL,"regressed in part: card RL-01 (confirmed, corrected)"
 SC-01,2,critical,"A change of APP_SECRET, done as Sila's runbook says, stops every command for every party",fixed: 5e3d48a4 (2026-12-07),"server/test/year-keys.test.ts (ran, passed on fbaa3707)",holds,PS,confirmed
 LW-02,2,high,Goods the UN bars from North Korea open and pass,fixed: ff43ba47 (2026-12-07),server/test/full-bans.test.ts,holds,RL,confirmed

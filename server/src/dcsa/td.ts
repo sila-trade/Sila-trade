@@ -3,6 +3,8 @@ import { POSTS } from "@core/catalog";
 import { check, type Problem } from "./schema";
 import { HOME } from "@core/home";
 import { draftBill, eblHolderOf, isSilaBill } from "@core/bills";
+import { EBL_NEEDS, goodsLineContainerWords } from "@core/ebl-words";
+import type { Bi } from "../../../web/src/lib/i18n";
 
 // A bill of lading issued in Sila as a DCSA 3.0 transport document. Only what the bill and the companies' records
 // hold goes in; anything DCSA requires that isn't there comes back as a problem in plain words (a missing booking
@@ -38,19 +40,19 @@ export function lines(text: string, width = 35, most = 150): string[] {
 export function transportDocument(st: State, s: Shipment, doc: Doc, platform?: string): { td: TD; problems: Problem[] } {
   const bl = draftBill(s);
   const missing: Problem[] = [];
-  const need = (ok: unknown, what: string) => { if (!ok) missing.push({ path: "sila", message: what }); };
-  if (!bl || !isSilaBill(s, doc.id)) return { td: {}, problems: [{ path: "sila", message: "this document isn't a bill of lading issued in Sila" }] };
+  const need = (ok: unknown, words: Bi) => { if (!ok) missing.push({ path: "sila", message: words.en, words }); };
+  if (!bl || !isSilaBill(s, doc.id)) return { td: {}, problems: [{ path: "sila", message: EBL_NEEDS.notSilaBill.en, words: EBL_NEEDS.notSilaBill }] };
   const issuer = st.orgs[bl.issuer], shipper = st.orgs[bl.shipper], consignee = st.orgs[bl.consignee], notify = st.orgs[bl.notify];
   const person = st.people[doc.person];
-  need(issuer?.carrier?.code, "the issuer's carrier code");
-  need(issuer?.address?.street, "the issuer's street address");
-  need(bl.booking?.trim(), "the booking reference");
-  need(bl.terms?.trim(), "the terms and conditions");
-  need(bl.vessel.trim(), "the vessel");
-  need(bl.voyage.trim(), "the voyage number");
-  need(person?.email, "the issuing person's e-mail");
+  need(issuer?.carrier?.code, EBL_NEEDS.carrierCode);
+  need(issuer?.address?.street, EBL_NEEDS.street);
+  need(bl.booking?.trim(), EBL_NEEDS.booking);
+  need(bl.terms?.trim(), EBL_NEEDS.terms);
+  need(bl.vessel.trim(), EBL_NEEDS.vessel);
+  need(bl.voyage.trim(), EBL_NEEDS.voyage);
+  need(person?.email, EBL_NEEDS.email);
   // (DCSA's reference holds 20 characters: a longer number is said, never cut; audit CR11-012)
-  need(bl.number.trim().length <= 20, "a bill number of at most 20 characters, as DCSA takes it");
+  need(bl.number.trim().length <= 20, EBL_NEEDS.number20);
   const address = (o?: Org) => (o?.address?.street ? { street: clip(o.address.street, 70), city: clip(o.city.en || o.country, 35), countryCode: o.country, ...(o.address.postCode ? { postCode: clip(o.address.postCode, 10) } : {}) } : undefined);
   const party = (o: Org | undefined, codes: boolean) => o ? {
     partyName: clip(o.name.en, 70),
@@ -58,8 +60,8 @@ export function transportDocument(st: State, s: Shipment, doc: Doc, platform?: s
     ...(codes ? { identifyingCodes: silaCodes(o, platform) } : {}),
   } : undefined;
   const one = bl.containers.length === 1 ? bl.containers[0].no : undefined;
-  bl.goods.forEach((g, i) => need(g.container ?? one, `which container goods line ${i + 1} is in`));
-  need(bl.containers.length, "the container numbers (cargo in a shared container needs the consolidator's container)");
+  bl.goods.forEach((g, i) => need(g.container ?? one, goodsLineContainerWords(i + 1)));
+  need(bl.containers.length, EBL_NEEDS.containers);
   const post = POSTS[bl.pod];
   const kind = doc.type === "SWB" ? "SWB" : "BOL";
   const holder = eblHolderOf(doc), holderEndorsed = holder && bl.toOrder && holder !== bl.shipper ? st.orgs[holder] : undefined;

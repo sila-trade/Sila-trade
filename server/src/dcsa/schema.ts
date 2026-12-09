@@ -1,6 +1,7 @@
 import { Ajv, type ErrorObject, type ValidateFunction } from "ajv";
 import addFormats from "ajv-formats";
 import issuance from "./spec/ebl-issuance-3.0.2.json" with { type: "json" };
+import type { Bi } from "../../../web/src/lib/i18n";
 import pint from "./spec/ebl-pint-3.0.0.json" with { type: "json" };
 import surrender from "./spec/ebl-surrender-3.0.2.json" with { type: "json" };
 
@@ -40,7 +41,8 @@ function validator(spec: SpecName, name: string): ValidateFunction {
   return v;
 }
 
-export type Problem = { path: string; message: string };
+export type Problem = { path: string; message: string; words?: Bi };
+
 const problems = (errs: ErrorObject[] | null | undefined): Problem[] => (errs ?? []).map((e) => ({ path: e.instancePath || "/", message: `${e.message ?? "invalid"}${e.params && "allowedValues" in e.params ? ` (${(e.params.allowedValues as unknown[]).join(", ")})` : ""}` }));
 
 /** The value against a named schema of a DCSA spec: no problems, or what's wrong and where. */

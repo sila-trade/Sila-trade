@@ -90,7 +90,8 @@ export function SilaTeamCard({ me }: { me: Me }) {
                 <span className="min-w-0 flex-1 basis-48">
                   <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
                     <span className="truncate text-[13.5px] font-semibold">{L(p.name)}{you && <span className="font-normal text-faint"> · {say(A_TEAM_UI.you)}</span>}</span>
-                    {p.owner && <Badge tone="neutral">{say(ownerWords())}</Badge>}
+                    {/* (a role, not a status: plain text after the name, audit CR3-019) */}
+                    {p.owner && <span className="text-[12.5px] text-muted">{say(ownerWords())}</span>}
                     {p.invited && <Badge tone="neutral">{say(A_TEAM_UI.invited)}</Badge>}
                   </span>
                   <span className="ltr block truncate text-start text-[12px] text-faint">{p.email}</span>

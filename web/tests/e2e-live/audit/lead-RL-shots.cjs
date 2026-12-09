@@ -4,7 +4,7 @@
 const { open, go, ring, close } = require("./lead-lib.cjs");
 (async () => {
   for (const lang of ["en", "ar"]) {
-    const p = await open({ email: "fatima@gulfhorizon.com.kw", lang });
+    const p = await open({ email: "fatima@gulfhorizon.example.com", lang });
     // RL-01: loaded at Haifa, the file reads Shanghai and the invoice checked, nothing held
     await go(p, "/trade/shipment/?id=SF-26-01001");
     const route = p.locator("main").getByText(lang === "en" ? "Shanghai" : /شنغهاي|Shanghai/).first();

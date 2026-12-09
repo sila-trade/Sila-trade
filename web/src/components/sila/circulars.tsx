@@ -60,14 +60,10 @@ const byBody = (ids: string[]): [BodyId, number][] => {
 };
 
 /** What Sila couldn't read in a circular, as the reviewer is asked for it. */
-const MISSING: Record<CircularReading["missing"][number], { en: string; ar: string }> = {
-  action: { en: "what it orders", ar: "ما يقرّره" }, body: { en: "the body that issued it", ar: "الجهة التي أصدرته" }, ref: { en: "its number", ar: "رقمه" },
-  issued: { en: "its date", ar: "تاريخه" }, product: { en: "the goods", ar: "البضاعة" }, hazard: { en: "why", ar: "السبب" }, hs: { en: "the tariff codes", ar: "رموز التعرفة" },
-  lifts: { en: "the measure it lifts", ar: "الإجراء الذي يرفعه" }, countries: { en: "the countries", ar: "الدول" },
-};
+const MISSING: Record<CircularReading["missing"][number], { en: string; ar: string }> = L_CIRCULARS_UI.missing;
 
 /** For a sampling measure the reason it gives is what each consignment is tested for. */
-const missingOf = (r: CircularReading, m: CircularReading["missing"][number]) => (m === "hazard" && r.action === "test" ? { en: "what it is tested for", ar: "الفحص المطلوب" } : MISSING[m]);
+const missingOf = (r: CircularReading, m: CircularReading["missing"][number]) => (m === "hazard" && r.action === "test" ? L_CIRCULARS_UI.whatItIsTestedFor : MISSING[m]);
 
 /** What Sila read in a circular, in one line, and what it couldn't read. */
 export function ReadingOf({ st, r }: { st: State; r: CircularReading }) {

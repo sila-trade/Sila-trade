@@ -75,7 +75,7 @@ describe("what a reader reads", () => {
 describe("the reader in Sila", () => {
   const sup = new Browser(); sup.link = "t-0412";
   const admin = new Browser();
-  beforeAll(async () => { await admin.login("mariam@sila.kw"); });
+  beforeAll(async () => { await admin.login("mariam@sila.example.com"); });
 
   it("reads each document stated from a file in the background, and is measured against it", async () => {
     const f = await sup.upload(await pl({ number: "NB-PL-0001", date: "2026-10-01", packages: 120, netKg: 2200, grossKg: 2460 }));
@@ -130,7 +130,7 @@ describe("the reader in Sila", () => {
   });
 
   it("reads only files the caller uploaded, and keeps nobody but Sila in its statistics", async () => {
-    const other = new Browser(); await other.login("fatima@gulfhorizon.com.kw");
+    const other = new Browser(); await other.login("fatima@gulfhorizon.example.com");
     const f = await sup.upload(blank());
     expect((await other.call("POST", "/api/reader/read", { sha256: f.sha256, type: "PL" })).statusCode).toBe(404);
     expect((await other.call("GET", "/api/reader/stats")).statusCode).toBe(403);

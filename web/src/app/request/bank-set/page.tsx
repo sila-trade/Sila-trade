@@ -13,6 +13,7 @@ import { Card, Empty } from "@/components/ui";
 import type { Me } from "@/lib/sila/me";
 import { useSila } from "@/lib/sila/store";
 import { REQUEST_BANK_SET_UI } from "@/lib/sila/bank-ui";
+import { linkFailedWords } from "@/lib/sila/party-words";
 
 /** A document set from a request link: the supplier makes and presents it under the credit or the collection; the bank it was presented to records what it did. */
 function Inner() {
@@ -41,6 +42,9 @@ function Inner() {
     </main>
   );
   if (LIVE && !link.ready && !link.failed) return <Loading />;
+  // why a link opened nothing, as the request page says it (a cancelled credit file is cancelled, not "expired")
+  const failedWords = linkFailedWords(link.failed, link.why);
+  if (failedWords) return frame(<Card><Empty icon="inbox" title={say(failedWords.title)} sub={say(failedWords.sub)} /></Card>);
 
   // the seller makes and presents its sets here; the bank a set was presented to examines it here, while its space is open
   const setId = q.get("set") ?? undefined;

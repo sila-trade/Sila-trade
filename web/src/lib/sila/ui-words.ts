@@ -7,6 +7,11 @@ import { msg, renderBi } from "./msg";
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
 export const UI = {
+  journey: b("Journey", "مسار الشحنة"),
+  copy: b("Copy", "نسخ"),
+  /** A list's separators, as each language writes them. */
+  comma: b(",", "،"),
+  semicolon: b("; ", "؛ "),
   cancel: b("Cancel", "إلغاء"),
   // a date field (components/date-field.tsx; OD-66)
   dayExample: b("e.g. 4 Dec 2026", "مثلاً 4 ديسمبر 2026"),

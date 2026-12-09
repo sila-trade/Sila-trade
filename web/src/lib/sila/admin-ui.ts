@@ -46,6 +46,9 @@ export const AD_HELP_UI = {
 } as const;
 
 export const AD_MONITORING_UI = {
+  ruleHigh: b("High: can't be right as given", "عالية: لا يصح كما قُدّم"),
+  rulePasses: b("Passes a check", "تجتاز فحصاً"),
+  ruleMedium: b("Medium: needs a look", "متوسطة: تحتاج نظرة"),
   aMatchSuspendTheCompany: b("A match: suspend the company", "تطابق: علّقوا الشركة"),
   checked: b("checked", "فُحصت"),
   clearTheAlert: b("Clear the alert", "إغلاق التنبيه"),
@@ -176,13 +179,13 @@ export const AD_ORGANISATIONS_UI = {
 } as const;
 
 export const AD_RESET_UI = {
-  notHere: b("Files are cleared only in a sandbox, by a seat holding operations.", "لا تُمسح الملفات إلا في بيئة تجريبية، ومن مقعد يملك صلاحية التشغيل."),
+  notHere: b("Files are deleted only in a sandbox, by a seat holding operations.", "لا تُحذف الملفات إلا في بيئة تجريبية، ومن مقعد يملك صلاحية التشغيل."),
   arrives: b("Arrives", "الوصول"),
-  clearEveryFile: b("Clear every file", "امسحوا كل الملفات"),
-  clearsEveryShipmentFileIn: b("Clears every shipment file in this sandbox.", "يمسح كل ملفات الشحنات في بيئة التجربة هذه."),
+  clearEveryFile: b("Delete every file", "احذفوا كل الملفات"),
+  clearsEveryShipmentFileIn: b("Deletes every shipment file in this sandbox.", "يحذف كل ملفات الشحنات في بيئة التجربة هذه."),
   everyFile: b("Every file", "كل الملفات"),
   everyFileDocumentRequestMessage: b("Every file, document, request, message and notice goes back to its starting point, and files opened since are removed.", "تعود كل الملفات والمستندات والطلبات والرسائل والإشعارات إلى نقطة البداية، وتُحذف الملفات المفتوحة بعدها."),
-  everyFileWasCleared: b("Every file was cleared.", "مُسحت كل الملفات."),
+  everyFileWasCleared: b("Every file was deleted.", "حُذفت كل الملفات."),
   everyShipmentFileGoesWith: b("Every shipment file goes, with its documents, requests, messages and notices. Companies, their people and their papers stay. The ledger keeps each file's history.", "تُحذف كل ملفات الشحنات مع مستنداتها وطلباتها ورسائلها وإشعاراتها. وتبقى الشركات وموظفوها وأوراقها، ويحتفظ السجل بتاريخ كل ملف."),
   oneFile: b("One file", "ملف واحد"),
   putsFilesBackToWhere: b("Puts files back to where they started.", "يعيد الملفات إلى حيث بدأت."),
@@ -220,6 +223,15 @@ export const AD_REVIEWS_UI = {
 } as const;
 
 export const AD_RULES_UI = {
+  // what each layer adds to a file's checklist
+  layerHint: {
+    baseline: b("Every import, whatever the goods or the route.", "جميع عمليات الاستيراد، أياً كانت البضاعة أو الطريق."),
+    origin: b("By where the goods come from: inside the GCC or outside it.", "بحسب منشأ البضاعة: داخل دول الخليج أو خارجها."),
+    mode: b("By how the goods travel: sea, air or road.", "بحسب وسيلة النقل: بحري أو جوي أو بري."),
+    goods: b("By the agencies Kuwait's tariff names for each line; by the type of goods until the codes are known.", "بحسب الجهات التي تذكرها التعرفة الكويتية لكل بند، وبنوع البضاعة حتى تُعرف الرموز."),
+    terms: b("By the terms of sale on the invoice.", "بحسب شروط البيع في الفاتورة."),
+    payment: b("By how the importer pays: the parties' own documents, which no customs post turns off.", "بحسب طريقة دفع المستورد: مستندات الطرفين، ولا يوقفها أي مركز جمركي."),
+  },
   aBaselineForEveryImport: b("A baseline for every import, then layers for origin, transport and goods type, each written from the law it cites and the same at every post. Changes apply to new files and to open ones, where the document isn't in yet.", "أساس لكل استيراد، ثم طبقات للمنشأ والنقل ونوع البضاعة، كلٌّ منها مستمد من القانون الذي يذكره، وهي واحدة في كل المراكز. وتنطبق التغييرات على الملفات الجديدة وعلى المفتوحة ما لم يرد المستند بعد."),
   addARule: b("Add a rule", "أضيفوا قاعدة"),
   addTheRule: b("Add the rule", "أضيفوا القاعدة"),

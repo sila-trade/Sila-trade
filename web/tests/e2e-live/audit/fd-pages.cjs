@@ -12,12 +12,12 @@ const SHOTS = path.resolve(__dirname, "../../../../docs/audit/3/shots/FD");
 fs.mkdirSync(SHOTS, { recursive: true });
 
 const PAGES = [
-  { fn: "F1-IMP-010", who: "fatima@gulfhorizon.com.kw", url: "/trade/partners/", want: [/Ningbo Everbright|نينغبو/i, /Mirqab|المرقاب/i] },
-  { fn: "F1-IMP-013", who: "fatima@gulfhorizon.com.kw", url: "/trade/documents/", want: [/SF-26-0\d{3}/] },
-  { fn: "F1-FWD-005", who: "bader@alwafra.com.kw", url: "/trade/shipments/", want: [/SF-26-0\d{3}/] },
-  { fn: "F1-BRK-009", who: "khalid@almirqab.com.kw", url: "/broker/clients/", want: [/Gulf Horizon|الأفق/i] },
-  { fn: "F1-BRK-025", who: "khalid@almirqab.com.kw", url: "/broker/files/", search: "0398", want: [/SF-26-0398/] , not: [/SF-26-0377/] },
-  { fn: "F1-BNK-016", who: "d.alajmi@qiblabank.com.kw", url: "/trade/", want: [/SF-26-0\d{3}/] },
+  { fn: "F1-IMP-010", who: "fatima@gulfhorizon.example.com", url: "/trade/partners/", want: [/Ningbo Everbright|نينغبو/i, /Mirqab|المرقاب/i] },
+  { fn: "F1-IMP-013", who: "fatima@gulfhorizon.example.com", url: "/trade/documents/", want: [/SF-26-0\d{3}/] },
+  { fn: "F1-FWD-005", who: "bader@alwafra.example.com", url: "/trade/shipments/", want: [/SF-26-0\d{3}/] },
+  { fn: "F1-BRK-009", who: "khalid@almirqab.example.com", url: "/broker/clients/", want: [/Gulf Horizon|الأفق/i] },
+  { fn: "F1-BRK-025", who: "khalid@almirqab.example.com", url: "/broker/files/", search: "0398", want: [/SF-26-0398/] , not: [/SF-26-0377/] },
+  { fn: "F1-BNK-016", who: "d.alajmi@qiblabank.example.com", url: "/trade/", want: [/SF-26-0\d{3}/] },
   { fn: "F1-WEB-006", who: null, url: "/platform/ebl/", want: [/DCSA/] },
 ];
 const SESS = {};

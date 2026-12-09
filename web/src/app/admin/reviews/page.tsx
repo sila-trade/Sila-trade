@@ -1,4 +1,6 @@
 "use client";
+import type { Bi } from "@/lib/i18n";
+import { refusalWords } from "@/lib/sila/live-ui";
 import { useEffect, useState } from "react";
 import { ScanText } from "lucide-react";
 import { api } from "@/lib/live/api";
@@ -28,14 +30,14 @@ function Performance() {
   const { L } = useT();
   const say = useSay();
   const [st, setSt] = useState<Stats | null>(null);
-  const [problem, setProblem] = useState("");
-  useEffect(() => { api<Stats>("GET", "/api/reader/stats").then(setSt).catch((e: Error) => setProblem(e.message)); }, []);
-  const set = (type: string, mode: "shadow" | "prefill") => api<Stats>("POST", "/api/reader/mode", { type, mode }).then(setSt).catch((e: Error) => setProblem(e.message));
+  const [problem, setProblem] = useState<Bi | null>(null);
+  useEffect(() => { api<Stats>("GET", "/api/reader/stats").then(setSt).catch((e: unknown) => setProblem(refusalWords(e))); }, []);
+  const set = (type: string, mode: "shadow" | "prefill") => api<Stats>("POST", "/api/reader/mode", { type, mode }).then(setSt).catch((e: unknown) => setProblem(refusalWords(e)));
   const pct = (x: number) => `${Math.round(x * 1000) / 10}%`;
   return (
     <>
       <PageHeader title={say(AD_REVIEWS_UI.autofill)} sub={st?.on ? say(AD_REVIEWS_UI.silaReadsEachUploadedDocument) : undefined} />
-      {problem && <p role="alert" className="mb-3 text-[12.5px] text-bad">{problem}</p>}
+      {problem && <p role="alert" className="mb-3 text-[12.5px] text-bad">{say(problem)}</p>}
       <Card>
         <CardHeader title={say(AD_REVIEWS_UI.byDocumentType)} count={st?.types.length} />
         {!st ? null : !st.on ? <Empty icon="queue" title={say(AD_REVIEWS_UI.noReaderIsOnSenders)} />
