@@ -16,7 +16,7 @@ import { seed } from "@core/seed";
 import type { State } from "@core/types";
 import { viewFor } from "@core/view";
 import { wcoDataset } from "@core/wco";
-import { installServerEnv, loadTariffFile, tariffPath } from "../../../src/core/env";
+import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 
 // Audit 3, RL: the functions of docs/audit/3/functions-91.csv whose agent is RL (FUN-016: no suite ran them as their
 // party), each run here as the party that uses it, on the demo's state in memory, with the party next to it refused

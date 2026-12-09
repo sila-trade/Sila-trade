@@ -282,6 +282,14 @@ describe("eBLs between platforms (DCSA PINT 3.0)", () => {
     expect((await pool.query("select state from dcsa_envelopes where direction = 'out' and doc = $1", [ebl])).rows).toEqual([{ state: "accepted" }]);
   });
 
+  it("sets aside a job past its last attempt, never leasing it again (audit CR11-009)", async () => {
+    // a job that stopped the process at every attempt never reached the catch: left working with 50 attempts
+    const id = (await pool.query<{ id: number }>("insert into outbox (kind, ref, payload, status, attempts, next_at) values ('dcsa', 'cr11-009', '{\"job\":\"none\"}', 'working', 50, now() - interval '1 minute') returning id")).rows[0].id;
+    const never = (async () => { throw new Error("not to be called"); }) as unknown as typeof fetch;
+    expect(await drainTransfers(pool, ctx, quiet, never)).toBe(0);
+    expect((await pool.query("select status, attempts from outbox where id = $1", [id])).rows[0]).toEqual({ status: "failed", attempts: 50 });
+  });
+
   it("takes the eBL back when it returns through WAVE, and refuses a chain that skips Sila's transfer (DISE)", async () => {
     const e3 = await wave.sign({ eblPlatform: WAVE, transportDocumentChecksum: tdSum, previousEnvelopeTransferChainEntrySignedContentChecksum: sha256(e2), transactions: [
       { actionCode: "ENDORSE_TO_ORDER", actor: waveBank, recipient: gulf, actionDateTime: "2026-10-01T08:00:00.000Z" },

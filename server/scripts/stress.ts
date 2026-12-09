@@ -21,6 +21,7 @@ import { handChecks } from "@core/review";
 import { papersFor } from "@core/catalog";
 import type { State } from "@core/types";
 import { isSigned } from "../src/core/registry";
+import { checkLedger } from "../src/ledger/check";
 import { browsers } from "../test/browser";
 
 const BASE = process.env.BASE ?? "http://localhost:8080";
@@ -343,8 +344,12 @@ async function phase<T>(name: string, items: T[], f: (x: T) => Promise<unknown>)
   if (strangersMailed.length) fail(`e-mail to addresses nobody in the run has: ${[...new Set(strangersMailed.map((m) => m.to))].slice(0, 5).join(", ")}`);
   const failedMail = mail.reduce((x, m) => x + m.failed, 0);
   if (failedMail) fail(`${failedMail} e-mails failed or unconfirmed`);
-  // the ledger: every change kept, none left half-written
-  const ledger = (await pool.query<{ n: number }>("select count(*)::int as n from ledger_events")).rows[0].n;
+  // the ledger: every change kept, none left half-written, its chains and batches whole against the data (counting its
+  // events proved nothing: audit CR11-015)
+  const ledgerReport = await checkLedger(pool);
+  const ledger = ledgerReport.events;
+  for (const p of ledgerReport.problems.slice(0, 10)) fail(`the ledger: ${p.kind} ${p.where}: ${p.why}`);
+  if (ledgerReport.problems.length > 10) fail(`the ledger: ${ledgerReport.problems.length - 10} more problems`);
   // how long each e-mail waited to go out: an account's (a confirmation, a signing code) and a file's
   const waits = (await pool.query<{ kind: string; n: number; p50: number; p95: number; max: number }>(
     `select kind, count(*)::int as n, percentile_cont(0.5) within group (order by s)::float as p50, percentile_cont(0.95) within group (order by s)::float as p95, max(s)::float as max

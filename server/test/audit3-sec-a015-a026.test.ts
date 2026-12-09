@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 // Re-check of SEC-A015 (the release run's ZAP scan can now fail it) and SEC-A026 (an SBOM kept with each run), both
 // fixed in bba083d4. Belongs in: a core test of the CI's own scripts (server/test/ci-gates.test.ts, new).
 
-const root = path.resolve(import.meta.dirname, "../../../..");
+const root = path.resolve(import.meta.dirname, "../..");
 const ci = fs.readFileSync(path.join(root, ".github/workflows/ci.yml"), "utf8");
 const gate = (report: object, accepted = "") => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "zap-"));

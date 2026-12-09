@@ -456,7 +456,8 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
   // uploads have a corner of their own: whoever uploads is known, and within their limits, before the body is read
   // (anywhere else a file's bytes are no body at all)
   void app.register(async (up) => {
-    up.addContentTypeParser(["application/pdf", "image/png", "image/jpeg", "image/tiff", "image/webp", "application/octet-stream"], { parseAs: "buffer", bodyLimit: MAX_UPLOAD }, (_req, body, done) => done(null, body));
+    // (a phone's HEIC photo is taken in too, to be refused by what its bytes are, with the reason: audit PST-015)
+    up.addContentTypeParser(["application/pdf", "image/png", "image/jpeg", "image/tiff", "image/webp", "image/heic", "image/heif", "application/octet-stream"], { parseAs: "buffer", bodyLimit: MAX_UPLOAD }, (_req, body, done) => done(null, body));
     const known = new WeakMap<FastifyRequest, Who>(), holding = new WeakMap<FastifyRequest, number>();
     up.addHook("onRequest", async (req, reply) => {
       try {

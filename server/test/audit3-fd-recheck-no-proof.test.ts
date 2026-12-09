@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
 import { canDeleteAccount, staffCan } from "@core/policy";
 import { papersPage } from "@core/papers-page";
-import { homeAt, parseAmount } from "../../../../web/src/lib/format";
+import { homeAt, parseAmount } from "../../web/src/lib/format";
 import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
@@ -12,7 +12,7 @@ import type { State } from "@core/types";
 // (fbaa3707) when the fix holds. Belongs in: the core lane (server/test), beside the file each block names.
 
 const AT = "2026-10-01T09:00:00.000Z";
-const web = (p: string) => readFileSync(new URL(`../../../../web/src/${p}`, import.meta.url), "utf8");
+const web = (p: string) => readFileSync(new URL(`../../web/src/${p}`, import.meta.url), "utf8");
 let st: State;
 beforeEach(() => { resetEnv(); st = seed(AT); setEnv({ fabricate: false }); });
 

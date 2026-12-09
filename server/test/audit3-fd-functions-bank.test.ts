@@ -5,8 +5,8 @@ import { canMakeBankSet } from "@core/policy";
 import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
-import { cooIn, cooOff } from "../../coo-last";
-import { installServerEnv, loadTariffFile, tariffPath } from "../../../src/core/env";
+import { cooIn, cooOff } from "./coo-last";
+import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 
 // FD, third audit: functions no suite ran as their party (FUN-016; docs/audit/3/functions-91.csv), on the seed's file
 // SF-26-0415 (Kuwait Auto Parts buying tyres from Siam Tyre, its bank Qibla Bank). Belongs in: the core lane,

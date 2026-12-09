@@ -27,7 +27,7 @@ Order: by severity, then the trade flow before the agency desks, then what unblo
 5. **Release the work branch's fixes to Test: closing an uncleared file, the second supplier's advance, any library document, the removed commands, the step 4 reading fixes** (Medium, S)  
    IDs: SCN-003, SCN-007, RUN-004, ACT-006, FUN-011, FUN-012, DOC-010, DOC-012, DOC-014, DOC-016.  
    Waits on: the owner's word for the release (CI's release run, then Test).  
-   Note: Fixed on `claude/pensive-noether-7pxfae`, not on the audited commit. FUN-012's renamePersonAt stays (REMAINING.md 3.4). `server/test/zz-audit/FD/G9-commands.test.ts` pins ACT-006 as open: update it when this lands.
+   Note: Fixed on `claude/pensive-noether-7pxfae`, not on the audited commit. FUN-012's renamePersonAt stays (REMAINING.md 3.4). `server/test/audit3-g9-commands.test.ts` pins ACT-006 as open: update it when this lands.
 
 6. **Read an export declaration's latest version, not its first, in the check, customs' export card, the value signals and the WCO data set** (Medium, S)  
    IDs: FD-01.  
@@ -52,7 +52,7 @@ Order: by severity, then the trade flow before the agency desks, then what unblo
 10. **Screens and words (REMAINING.md step 5): text outside the catalogue, failures said, pages that wait, Arabic wording, and the account page's three filled buttons** (Medium, M)  
    IDs: CR1-006, CR10-009, CR10-011, CR10-012, CR3-002, CR3-009, CR3-013, CR3-014, CR3-015, CR3-016, CR3-017, CR3-018, CR3-019, CR7-007, CR7-009, CR7-010, CR7-011, SCR-008, SCR-011, SCR-014, SCR-018, W1-013, W1-014, WRD-015, WRD-017, WRD-018, WRD-019, WRD-020, WRD-021, WRD-022, WRD-024, WRD-025, WRD-035, PS-06.  
    Waits on: nothing.  
-   Note: PS-02's proof test (`zz-audit/PS/PS-02.test.ts`) serves W1-013 and PS-04's (`zz-audit/PS/PS-04.test.ts`) serves SCR-008 (the verifier refuted both as repeats of these).
+   Note: PS-02's proof test (`audit3-ps-02.test.ts`) serves W1-013 and PS-04's (`audit3-ps-04.test.ts`) serves SCR-008 (the verifier refuted both as repeats of these).
    **PS-06 done on the work branch:** the account page's passkey and key acts are outlined; two-step sign-in's is the one filled act while it is off. Test: `server/test/account-acts.test.ts`. A check across every screen (one filled act each, in the live suites of CI's release run) is still to write.
    **Done on the work branch (9 December), but SCR-014 in part.** Every screen's words, the Arabic included, come from the core's word tables and catalogue: `check-wording` now fails any Arabic text written in a working screen, the live client or `format.ts` (the language switch alone names Arabic in Arabic). Failures are said (downloads, the daily e-mail switch, places, a bare account link, a closed bank-set link, an eBL's missing fields in both languages, the permission refusal with its reason); an admin's preview draws a desk's acts disabled; printed documents carry Kuwait's clock; the files asked for by address stay at the latest 40. Tests: `server/test/screen-fixes.test.ts`, `seed-addresses.test.ts`, `places-retry.test.ts`; the proofs `zz-audit/PS/PS-02` and `PS-04` pass. **Still open: SCR-014's other word controls** (the step list's toggles are 24 px, 44 px on touch; the rest of the 401 need a design pass, seen on a phone). **Seeded people sign in with `*.example.com` addresses** once Test's demo is reset.
 
@@ -60,16 +60,19 @@ Order: by severity, then the trade flow before the agency desks, then what unblo
    IDs: CR11-009, CR11-010, CR11-011, CR11-013, CR11-014, CR11-015, CR4-008, CR4-010, SEC-A021, PST-015, PST-013, W1-018.  
    Waits on: nothing.  
    Note: G6 to G9 now have tests in `server/test/zz-audit/{RL,FD,PS}/` (G6-value-card, G7-checks-planted, G8-refusals, G9-commands); each names the suite it belongs in.
+   **Done on the work branch (9 December), but SEC-A021 and two of PST-015's items.** A DCSA job is set aside after its tenth attempt (`dcsa.test.ts`); a download whose file loses a piece fails rather than ending short (`files-encrypted.test.ts`); "a day" limits count Kuwait's day (`limit-windows.test.ts`); onboarding names a carrier or a platform and refuses a code that is both (`dcsa-onboarding.test.ts`); the core boundary guard reads `import()`, `require()` and the browser shell; the stress run checks the ledger; Keycloak's error page is a 502 with its reason (`kc-unavailable.test.ts`); a sanctions list that fails waits 30 minutes before the next try (`screening.test.ts`); a currency is on ISO 4217's list (`form-limits.test.ts`); a phone's HEIC photo is refused with the reason, save it as JPEG (`api.test.ts`). The audit's proofs run in the suites: `server/test/audit3-*.test.ts` (G6 to G9, the re-checks and the functions; G9 and SCR-005 brought to ACT-006 and the owner's ruling of 9 December). Left in `zz-audit`: RL-01 (the owner: not to be fixed) and DT-05 (step 9). **Still open:** SEC-A021 (paging a busy brokerage's state is a larger change, kept for later); PST-015's server lint and the mailbox's second approver (M10, the owner's decision).
 
 12. **Prove SCR-004's fix (the Customs tab scrolling sideways on a phone in Arabic) with a test CI runs** (Medium, S)  
    IDs: SCR-004.  
    Waits on: nothing.  
    Note: Not counted as fixed: its only proof is a live step (`web/tests/e2e-live/audit/PS-recheck.cjs`, passed on stand PS) the verifier could not run. Move that step into the live suites.
+   **Done on the work branch (9 December).** The crawl (`web/tests/e2e-live/crawl.cjs`, in CI's release run, Arabic on a phone) opens each file's Customs tab for the importer and the broker, and fails on any sideways scroll.
 
 13. **Move the 91 functions' new tests into the suites their lines name, so CI runs them** (Medium, M)  
    IDs: FUN-016.  
    Waits on: nothing.  
    Note: All 91 tested by this audit (89 pass; F1-WEB-002 in part, PS-05; F1-WEB-001 left out, WRD-002).
+   **In part (9 December):** the audit's server tests of the functions run in the suites (`server/test/audit3-*functions*.test.ts`). A live-suite step per function, by party, is REMAINING.md step 10.
 
 14. **The owner's scope questions: document types Sila lacks, switch and split bills, the missing functions, the terms' words, the GCC producer's invoice, the signatory record** (Medium, M)  
    IDs: DOC-013, DOC-015, FUN-006, FUN-007, FUN-008, FUN-013, FUN-014, FUN-015, LKW-005, WRD-006, WRD-023, WRD-032.  

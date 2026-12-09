@@ -1,12 +1,12 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
-import { FORM } from "../../form";
+import { FORM } from "./form";
 import { creditOf } from "@core/bank";
 import { creditNote } from "@core/doc-words";
 import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
-import { installServerEnv, loadTariffFile, tariffPath } from "../../../src/core/env";
+import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 
 // FD, third audit: functions no suite ran as their party (FUN-016; docs/audit/3/functions-91.csv), each run here as that
 // party on a letter of credit. Belongs in: the core lane, server/test/credit-order.test.ts.

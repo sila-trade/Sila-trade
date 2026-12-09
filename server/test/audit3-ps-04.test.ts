@@ -4,12 +4,12 @@ import type { FastifyInstance } from "fastify";
 import type { Pool } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { resetEnv } from "@core/env";
-import { buildApp } from "../../../src/app";
-import { createSession, sessionCookie } from "../../../src/auth/sessions";
-import { installServerEnv, loadTariffFile, tariffPath } from "../../../src/core/env";
-import { loadScenario } from "../../../src/core/fixtures";
-import { loadConfig } from "../../../src/config";
-import { freshDb } from "../../db";
+import { buildApp } from "../src/app";
+import { createSession, sessionCookie } from "../src/auth/sessions";
+import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
+import { loadScenario } from "../src/core/fixtures";
+import { loadConfig } from "../src/config";
+import { freshDb } from "./db";
 
 // PS-04: a seat at Sila without the permission a page needs, opening it by its address, is shown the raw code
 // "no_permission" (Platform health, Autofill; in English on the Arabic page too) or told the page "couldn't be loaded,
@@ -18,7 +18,7 @@ import { freshDb } from "../../db";
 // Fails on fbaa3707: /api/ops answers {"error":"no_permission","message":"no_permission"} with no reason in words, and
 // platform.tsx and admin/reviews put e.message on the screen.
 
-const web = path.resolve(import.meta.dirname, "../../../../web/src");
+const web = path.resolve(import.meta.dirname, "../../web/src");
 let pool: Pool, close: () => Promise<void>, app: FastifyInstance;
 beforeAll(async () => {
   resetEnv();

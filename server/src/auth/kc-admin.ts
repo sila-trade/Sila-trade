@@ -22,7 +22,7 @@ async function adminToken(c: Config) {
     body: new URLSearchParams({ grant_type: "client_credentials", client_id: c.KEYCLOAK_ADMIN_CLIENT_ID, client_secret: c.KEYCLOAK_ADMIN_CLIENT_SECRET ?? "" }),
   });
   if (!r.ok) throw new KcError(r.status, "admin_token", `Keycloak refused Sila's admin client: ${r.status}`);
-  const b = (await r.json()) as { access_token: string; expires_in: number };
+  const b = (await r.json().catch(() => { throw new KcError(502, "admin_token", "Keycloak answered Sila's admin client with no JSON"); })) as { access_token: string; expires_in: number };
   token = { value: b.access_token, until: Date.now() + b.expires_in * 1000, key };
   return token.value;
 }
@@ -41,7 +41,12 @@ async function call<T>(c: Config, method: string, path: string, body?: unknown):
     body: body !== undefined ? JSON.stringify(body) : undefined,
   });
   const text = await r.text();
-  const data = (text ? JSON.parse(text) : undefined) as T;
+  // (its host's own error page, a proxy's HTML 502 while Keycloak restarts or wakes, is Keycloak not answering: a
+  // KcError, said as "sign-in unavailable, try again", never a bare 500; audit CR4-008)
+  let data: T;
+  try { data = (text ? JSON.parse(text) : undefined) as T; } catch {
+    throw new KcError(r.ok ? 502 : r.status, "keycloak", `Keycloak answered ${r.status} with no JSON`);
+  }
   if (!r.ok) {
     const e = data as { errorMessage?: string; error?: string; error_description?: string } | undefined;
     const msg = e?.errorMessage ?? e?.error_description ?? e?.error ?? `status ${r.status}`;

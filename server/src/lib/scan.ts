@@ -244,7 +244,7 @@ export function polyglot(bytes: Buffer, mime: string): boolean {
  */
 export async function admissible(bytes: Buffer, clamav?: string): Promise<{ ok: true; mime: string } | ({ ok: false } & Refusal)> {
   const mime = sniff(bytes);
-  if (!mime) return { ok: false, code: "unsupported_file", status: 415, message: "PDF, PNG, JPEG, TIFF or WebP" };
+  if (!mime) return { ok: false, code: "unsupported_file", status: 415, message: "PDF, PNG, JPEG, TIFF or WebP (a phone's HEIC photo: save it as JPEG first)" };
   // (a file that is two things at once: a PDF or an image with a web page or script in it, or something appended after a
   // PDF's end; audit SEC-A022)
   if (polyglot(bytes, mime)) return { ok: false, code: "active_content", status: 422, message: "The file carries more than its document. Save it again as a plain PDF or image and upload that." };

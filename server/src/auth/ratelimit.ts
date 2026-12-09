@@ -1,12 +1,29 @@
 import type { Pool } from "pg";
+import { HOME } from "@core/home";
 
 // Fixed-window counters in Postgres, so a limit holds across every instance of the server.
+
+/** How far Kuwait's clock is ahead of UTC at `at`, in milliseconds (Kuwait keeps no summer time: +3 hours). */
+const homeOffset = (at: number) => {
+  const p = Object.fromEntries(new Intl.DateTimeFormat("en-US", { timeZone: HOME.timeZone, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" })
+    .formatToParts(new Date(at)).map((x) => [x.type, x.value]));
+  return Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute, +p.second) - Math.floor(at / 1000) * 1000;
+};
+/**
+ * The start of the fixed window `at` falls in. A window of whole days starts at midnight in Kuwait, the day the person
+ * is told to "try again tomorrow" in; a shorter one at the epoch's hour (audit CR11-011: a day's limits reset at 03:00).
+ */
+export function windowStart(windowSeconds: number, at = Date.now()): string {
+  const w = windowSeconds * 1000;
+  const shift = windowSeconds % 86_400 === 0 ? homeOffset(at) : 0;
+  return new Date(Math.floor((at + shift) / w) * w - shift).toISOString();
+}
 
 export type Limit = { key: string; max: number; windowSeconds: number };
 
 /** Count one more attempt; true while still within the limit. */
 export async function hit(pool: Pool, { key, max, windowSeconds }: Limit): Promise<boolean> {
-  const window = new Date(Math.floor(Date.now() / (windowSeconds * 1000)) * windowSeconds * 1000).toISOString();
+  const window = windowStart(windowSeconds);
   const { rows } = await pool.query<{ count: number }>(
     "insert into rate_limits (key, \"window\", count) values ($1, $2, 1) on conflict (key, \"window\") do update set count = rate_limits.count + 1 returning count",
     [key, window],
@@ -77,7 +94,7 @@ export const lookerOf = (session: { userId: string } | null, ip: string) => (ses
 
 /** Count `n` more (bytes, say) at once; true while still within the limit. */
 export async function hitBy(pool: Pool, { key, max, windowSeconds }: Limit, n: number): Promise<boolean> {
-  const window = new Date(Math.floor(Date.now() / (windowSeconds * 1000)) * windowSeconds * 1000).toISOString();
+  const window = windowStart(windowSeconds);
   const { rows } = await pool.query<{ count: number }>(
     "insert into rate_limits (key, \"window\", count) values ($1, $2, $3) on conflict (key, \"window\") do update set count = rate_limits.count + $3 returning count",
     [key, window, n],
@@ -87,7 +104,7 @@ export async function hitBy(pool: Pool, { key, max, windowSeconds }: Limit, n: n
 
 /** Where a limit stands, without counting an attempt: true while more are allowed. */
 export async function within(pool: Pool, { key, max, windowSeconds }: Limit): Promise<boolean> {
-  const window = new Date(Math.floor(Date.now() / (windowSeconds * 1000)) * windowSeconds * 1000).toISOString();
+  const window = windowStart(windowSeconds);
   const { rows } = await pool.query<{ count: number }>("select count from rate_limits where key = $1 and \"window\" = $2", [key, window]);
   return (rows[0]?.count ?? 0) < max;
 }

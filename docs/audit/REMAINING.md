@@ -117,6 +117,8 @@ The verify page is removed (UI-05): CR10-003, CR10-010, WRD-010, WRD-011. RELEAS
    **Done on the work branch, 9 December** (audit 3's BACKLOG.md item 10), but SCR-014's other word controls.
 6. **The server under strain (S).** CR11-009 to CR11-011, CR11-013 to CR11-015, CR4-008, CR4-010, SEC-A021; the
    coverage gaps G6 to G9 (PST-013, W1-018); PST-015.
+   **Done on the work branch, 9 December** (audit 3's BACKLOG.md items 11 and 12), but SEC-A021 (paging a busy
+   brokerage's state, kept for later), PST-015's server lint, and the mailbox's second approver (M10, the owner's).
 7. **Payments (M), R7.** The payment adapter on Tap's sandbox: KD 25 per file charged once at set-up, the first 3 free,
    no refund; a company balance with top-ups and a one-off KNET or card payment; receipts and the importer's statement.
    Live once the company has Tap's merchant account.
@@ -127,7 +129,7 @@ The verify page is removed (UI-05): CR10-003, CR10-010, WRD-010, WRD-011. RELEAS
 9. **The Central Bank's rate (M), DT-05.** The Bank's own table read where the host reaches it; where it doesn't, the
    mirror kept and the sheet naming the mirror, not the Bank.
 10. **Every function proved as its party (L), FUN-016.** A live-suite step for each of the 91 functions no suite runs
-    yet, by party, in the release run.
+    yet, by party, in the release run. The audit's server tests of the functions run in the suites (9 December).
 11. **The agencies (L), R8's rest.** The next desks in the owner's order of 29 November; on for a real agency only with
     its written agreement to a pilot.
 

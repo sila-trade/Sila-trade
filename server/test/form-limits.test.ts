@@ -33,6 +33,16 @@ describe("the form says each limit the server holds", () => {
   });
 });
 
+// a currency is a code on ISO 4217's list, not any three letters (audit PST-015)
+describe("a currency", () => {
+  it("is taken from ISO 4217's list, in either case, and refused otherwise", () => {
+    expect(server({ currency: "KWD" })).toBe(true);
+    expect(server({ currency: "usd" })).toBe(true);
+    expect(server({ currency: "XYZ" })).toBe(false);
+    expect(server({ currency: "US$" })).toBe(false);
+  });
+});
+
 // what the screens send reaches the command: the line's day on board as it issues the eBL, the collecting bank's
 // reference as it takes a collection on (R5, 4 November)
 describe("the arguments the screens send", () => {

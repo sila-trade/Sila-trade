@@ -1,10 +1,10 @@
 import type { FastifyInstance } from "fastify";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { resetEnv } from "@core/env";
-import { buildApp } from "../../../src/app";
-import { installServerEnv } from "../../../src/core/env";
-import { loadConfig } from "../../../src/config";
-import { freshDb } from "../../db";
+import { buildApp } from "../src/app";
+import { installServerEnv } from "../src/core/env";
+import { loadConfig } from "../src/config";
+import { freshDb } from "./db";
 
 // Re-check of SEC-A017 (first audit; 8eb13a6a narrowed it, 70abc434 removed the public verify page, the owner's round
 // 3 Q10): nobody signed out learns from Sila who sent a document, when, or who signed it. The routes a signed-out

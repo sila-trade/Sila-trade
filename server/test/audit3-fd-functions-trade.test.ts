@@ -1,6 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS, type NewShipment } from "@core/actions";
-import { FORM } from "../../form";
+import { FORM } from "./form";
 import { orderOf } from "@core/engine";
 import { endingOf } from "@core/ending";
 import { resetEnv, setEnv } from "@core/env";
@@ -8,7 +8,7 @@ import { canDeclineRequest } from "@core/policy";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
 import { seesDoc, viewFor } from "@core/view";
-import { installServerEnv, loadTariffFile, tariffPath } from "../../../src/core/env";
+import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 
 // FD, third audit: functions no suite ran as their party (FUN-016; docs/audit/3/functions-91.csv), each run here as its
 // party: the importer, the supplier, the forwarder, the line, the broker and Sila itself. Belongs in: the core lane,

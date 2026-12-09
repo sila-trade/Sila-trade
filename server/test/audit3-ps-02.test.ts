@@ -9,7 +9,7 @@ import { describe, expect, it } from "vitest";
 // Fails on fbaa3707: the customs pack page, the customs desk components and the agency file page never read it.
 // Belongs in: a live step in web/tests/e2e-live/crawl.cjs (the admin's preview: no enabled act in main), once fixed.
 
-const web = path.resolve(import.meta.dirname, "../../../../web/src");
+const web = path.resolve(import.meta.dirname, "../../web/src");
 const read = (f: string) => fs.readFileSync(path.join(web, f), "utf8");
 
 describe("PS-02 a previewed desk", () => {

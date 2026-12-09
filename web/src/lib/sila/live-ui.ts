@@ -55,7 +55,7 @@ export const UPLOAD_REFUSAL_UI: Record<string, Bi> = {
   file_too_large: b("This file is over 25 MB. Scan it at a lower resolution, or save it smaller, and upload that.", "حجم هذا الملف أكثر من 25 ميغابايت. امسحوه بدقة أقل أو احفظوه بحجم أصغر، ثم ارفعوه."),
   FST_ERR_CTP_BODY_TOO_LARGE: b("This file is over 25 MB. Scan it at a lower resolution, or save it smaller, and upload that.", "حجم هذا الملف أكثر من 25 ميغابايت. امسحوه بدقة أقل أو احفظوه بحجم أصغر، ثم ارفعوه."),
   empty_file: b("This file is empty. Choose the document again.", "هذا الملف فارغ. اختاروا المستند مجدداً."),
-  unsupported_file: b("Sila takes a PDF, or photos of the pages (PNG, JPEG, TIFF or WebP).", "تقبل صلة ملف PDF أو صوراً للصفحات (PNG أو JPEG أو TIFF أو WebP)."),
+  unsupported_file: b("Sila takes a PDF, or photos of the pages (PNG, JPEG, TIFF or WebP). A phone's HEIC photo: save it as JPEG first.", "تقبل صلة ملف PDF أو صوراً للصفحات (PNG أو JPEG أو TIFF أو WebP). صورة الهاتف بصيغة HEIC: احفظوها بصيغة JPEG أولاً."),
   active_content: b("This PDF carries what Sila doesn't take: a script, a file inside it, an action on opening, or protected contents it can't check. Save it as a plain PDF (print to PDF) and upload that.", "يحمل ملف PDF هذا ما لا تقبله صلة: برنامجاً نصياً أو ملفاً داخله أو إجراءً عند فتحه أو محتوى محمياً لا يمكن فحصه. احفظوه كملف PDF عادي (طباعة إلى PDF) ثم ارفعوه."),
   too_complex: b("This PDF can't be checked safely (it may be protected). Save it as a plain PDF (print to PDF) and upload that.", "لا يمكن فحص ملف PDF هذا بأمان (قد يكون محمياً). احفظوه كملف PDF عادي (طباعة إلى PDF) ثم ارفعوه."),
   image_too_large: b("This image is too large to take. Save it as a JPEG, or smaller.", "هذه الصورة أكبر مما تقبله صلة. احفظوها بصيغة JPEG أو بحجم أصغر."),

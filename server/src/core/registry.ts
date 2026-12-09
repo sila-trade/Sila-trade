@@ -31,6 +31,9 @@ const iso = z.string().max(40).regex(/^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2}(\.\
 const docType = z.enum(DOC_TYPES);
 const email = z.string().email().max(254);
 const money = z.number().finite().min(0).max(1e12);
+/** a currency on ISO 4217's list (the same list the reader checks against), not any three letters: audit PST-015 */
+const CURRENCY_CODES = new Set(Intl.supportedValuesOf("currency"));
+const currency = z.string().length(3).refine((c) => CURRENCY_CODES.has(c.toUpperCase()), "a currency code on ISO 4217's list");
 /** an uploaded file, by the SHA-256 the upload returned */
 const file = z.object({ name: text(255), size: z.number().int().min(0).max(50 * 1024 * 1024), sha256: z.string().regex(/^[0-9a-f]{64}$/).optional(), mime: text(100).optional() }).strict();
 const line = z.object({
@@ -57,7 +60,7 @@ const briefFigures = z.object({
 }).strict();
 /** what the sender states about a document, typed from it (docs/adr/0007); the real product takes none without its number */
 const enteredFields = {
-  date: iso.optional(), currency: z.string().length(3).optional(), incoterm: text(M.incoterm).optional(), total: money.optional(),
+  date: iso.optional(), currency: currency.optional(), incoterm: text(M.incoterm).optional(), total: money.optional(),
   packages: z.number().int().min(0).max(1e9).optional(), grossKg: money.optional(), netKg: money.optional(), vessel: text(M.vessel).optional(), voyage: text(M.voyage).optional(),
   flight: text(M.flight).optional(), plate: text(M.plate).optional(), haulier: text(M.haulier).optional(), seals: text(M.seals).optional(), container: text(M.container).optional(), validUntil: iso.optional(), issuedIn: z.string().length(2).optional(),
   issuingBody: text(M.issuingBody).optional(), form: z.enum(["gcc", "arab", "general"]).optional(), lines: z.array(docLine).max(L.lines).optional(), consignee: id.optional(),
@@ -156,7 +159,7 @@ export const TYPED = {
     // the goods are their lines in Kuwait's tariff (codes): the rules name them and decide their kind
     goods: bi.optional(), category: z.enum(GOODS_KINDS).optional(), mode: z.enum(MODES),
     country: z.string().length(2), from: z.string().length(2).optional(), place: bi.optional(), locode: locode.optional(), post: id, etd: iso.optional(), eta: iso.optional(), exporter: id.optional(), forwarder: id.optional(), broker: id.optional(),
-    currency: z.string().length(3), incoterm: text(80), termsCode: locode.optional(), invoice: text(80).optional(), lines: z.array(line).max(L.lines).optional(), codes: z.array(z.string().regex(/^\d{12}$/)).min(1).max(200).optional(),
+    currency, incoterm: text(80), termsCode: locode.optional(), invoice: text(80).optional(), lines: z.array(line).max(L.lines).optional(), codes: z.array(z.string().regex(/^\d{12}$/)).min(1).max(200).optional(),
     value: money.optional(), share: z.boolean(), transportRef: text(80).optional(), payment: z.enum(PAYMENT_KINDS).optional(), collection: z.enum(COLLECTIONS).optional(), billKind: z.enum(["ebl", "paper", "swb"]).optional(), telex: z.boolean().optional(), bulk: z.boolean().optional(), multimodal: z.boolean().optional(), freeZone: z.boolean().optional(), credit: id.optional(), financing: z.enum(FINANCING).optional(), importer: id.optional(),
     awaitingBroker: id.optional(), autoRelease: z.boolean().optional(), asked: z.array(id).max(20).optional(),
     // further suppliers in the same shipment, each with its goods' lines in Kuwait's tariff

@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import type { Q } from "../db/q";
 import { AT_ONCE, type MailKind } from "@core/mail";
 import { wakeFor } from "../ops/idle";
+import { windowStart } from "../auth/ratelimit";
 
 // E-mail without bursts. Sila e-mails what someone needs to know, and not in floods: the same e-mail to the same
 // address goes once in half an hour, an address gets at most RECIPIENT_HOURLY of Sila's workflow e-mails an hour, and
@@ -16,7 +17,7 @@ export const INVITES_DAILY = { unverified: 20, verified: 100 };
 
 /** Count `n` more against a fixed-window key, in the command's transaction; the count so far. */
 export async function bump(q: Q, key: string, windowSeconds: number, n = 1): Promise<number> {
-  const window = new Date(Math.floor(Date.now() / (windowSeconds * 1000)) * windowSeconds * 1000).toISOString();
+  const window = windowStart(windowSeconds);
   const { rows } = await q.query<{ count: number }>(
     "insert into rate_limits (key, \"window\", count) values ($1, $2, $3) on conflict (key, \"window\") do update set count = rate_limits.count + $3 returning count",
     [key, window, n]);

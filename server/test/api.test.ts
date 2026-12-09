@@ -706,6 +706,10 @@ describe("uploads", () => {
     const s = new Browser();
     s.link = "t-0412";
     expect((await s.call("POST", "/api/blobs", Buffer.from("MZ executable"), { "content-type": "application/octet-stream" })).statusCode).toBe(415);
+    // a phone's HEIC photo reaches the type check and is refused with the reason, not a bare 415 (audit PST-015)
+    const heic = await s.call("POST", "/api/blobs", Buffer.concat([Buffer.from([0, 0, 0, 24]), Buffer.from("ftypheic"), Buffer.alloc(16)]), { "content-type": "image/heic" });
+    expect(heic.statusCode).toBe(415);
+    expect(heic.json().error).toBe("unsupported_file");
     const other = new Browser();
     await other.login("fatima@gulfhorizon.example.com");
     const up = (await other.call("POST", "/api/blobs", Buffer.concat([pdf, Buffer.from("x")]), { "content-type": "application/pdf" })).json();

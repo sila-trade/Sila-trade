@@ -1,12 +1,12 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS, type Entered, type NewShipment } from "@core/actions";
-import { FORM } from "../../form";
+import { FORM } from "./form";
 import { recheck, runChecks } from "@core/engine";
 import { resetEnv, setEnv } from "@core/env";
 import { sentBack } from "@core/rows";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
-import { installServerEnv, loadTariffFile, tariffPath } from "../../../src/core/env";
+import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 
 // FD, third audit: coverage gap G7 (PST-013; docs/build/FINDINGS.md:145). Each of the check ids that no walk planted
 // is planted here in a walk: the file opened by the importer, taken by its broker, the order accepted by the seller, each

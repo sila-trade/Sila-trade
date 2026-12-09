@@ -94,7 +94,7 @@ proof test in `server/test/zz-audit/PS/` that fails on fbaa3707 for its reason (
 | **What it threatens** | Confusion for Sila's staff; nothing is changed (the store and the server refuse). |
 | **How it should be** | While previewing, every act on a desk screen is disabled, with one line at the top saying the desk is read-only. |
 | **The fix** | In `web/src/components/shell.tsx`, wrap `{children}` in `<fieldset disabled={!!viewing} className="contents">` when `viewing` (it already holds `usePreview()`), so every control in main is disabled at once; or in `app/customs/pack/page.tsx` and `app/agency/file/page.tsx` read `usePreview()` and pass `disabled`. |
-| **The test** | `server/test/zz-audit/PS/PS-02.test.ts` (static): the customs pack and agency file pages (or their layout) read the preview. Fails now for `app/customs/pack/page.tsx`. Once fixed, a live step in `web/tests/e2e-live/crawl.cjs`: as Mariam, "Open as them", `/customs/pack/?id=SF-26-0416`: no enabled act button in main (`PS-recheck.cjs` CR3-008 lists them). |
+| **The test** | `server/test/audit3-ps-02.test.ts` (static): the customs pack and agency file pages (or their layout) read the preview. Fails now for `app/customs/pack/page.tsx`. Once fixed, a live step in `web/tests/e2e-live/crawl.cjs`: as Mariam, "Open as them", `/customs/pack/?id=SF-26-0416`: no enabled act button in main (`PS-recheck.cjs` CR3-008 lists them). |
 | **Basis** | CR3-008's finding (first audit); the owner's principle "decisions stay with whoever owns them". |
 | **How checked** | Stand PS, `mariam@sila.kw`, `/admin/desks/` → Open as them → `/customs/pack/?id=SF-26-0416`; pressed "Mark reviewed before arrival". |
 | **Confidence** | Checked |
@@ -138,7 +138,7 @@ proof test in `server/test/zz-audit/PS/` that fails on fbaa3707 for its reason (
 | **What it threatens** | Sila's staff retry a page they will never see; a raw code on an Arabic screen. Staff only. |
 | **How it should be** | The refusal carries its reason in both languages ("This page needs the operations permission. Ask someone who manages admins."), as `preview_read_only` now does, and each page shows it; or each page asks `staffCan` first and shows the reason, as `/admin/reset` does (CR3-006). |
 | **The fix** | `server/src/http/staff.ts:16`: `throw new HttpError(403, "no_permission", reason.en, reason)` with `reason` naming the permission (the catalogue's word for each `Perm`). `platform.tsx:126` and `app/admin/reviews/page.tsx:32`: show `e.reason[lang]` (or a catalogue line), never `e.message`; `app/admin/suggestions/page.tsx:31` and `app/admin/desks/page.tsx`: on a 403 show the reason, not "couldn't be loaded". `app/admin/page.tsx`: ask `/api/ops` only when `staffCan(…, "ops")`. |
-| **The test** | `server/test/zz-audit/PS/PS-04.test.ts` (database): as p-omar, `/api/ops`, `/api/admin/suggestions`, `/api/reader/stats`, `/api/preview/desks` answer 403 with `reason.en` and `reason.ar`; and the two pages don't print `e.message`. Fails now: `/api/ops: expected undefined to be truthy`. |
+| **The test** | `server/test/audit3-ps-04.test.ts` (database): as p-omar, `/api/ops`, `/api/admin/suggestions`, `/api/reader/stats`, `/api/preview/desks` answer 403 with `reason.en` and `reason.ar`; and the two pages don't print `e.message`. Fails now: `/api/ops: expected undefined to be truthy`. |
 | **Basis** | The prompt's PS area 2 ("failures said, not silent: raw server codes, English on Arabic screens"); CLAUDE.md wording architecture ("a screen holds no words of its own"). |
 | **How checked** | Stand PS, omar@sila.kw (companies, rules), the four pages in en and ar; proof test. |
 | **Confidence** | Checked |
@@ -221,7 +221,7 @@ that make sessions in the database instead.
 | id | verdict | proof test (path) | note |
 |---|---|---|---|
 | CR11-001 | holds | server/test/reader-rules.test.ts (ran, passed on fbaa3707) |  |
-| CR11-002 | holds | server/test/zz-audit/PS/CR11-002.test.ts (new, core) | No proof before. A packing list total read by the OCR at 0.4 stays under 0.9; one printed clearly but 150 kg off its lines is not confirmed (rules.ts:1712-1715, half the last printed unit). |
+| CR11-002 | holds | server/test/audit3-cr11-002.test.ts (new, core) | No proof before. A packing list total read by the OCR at 0.4 stays under 0.9; one printed clearly but 150 kg off its lines is not confirmed (rules.ts:1712-1715, half the last printed unit). |
 | CR11-003 | holds | server/test/reader-rules.test.ts (ran, passed on fbaa3707) |  |
 | CR11-004 | holds | server/test/reader-rules.test.ts (ran, passed on fbaa3707) |  |
 | CR11-005 | holds | server/test/reader-rules.test.ts (ran, passed on fbaa3707) |  |
@@ -230,7 +230,7 @@ that make sessions in the database instead.
 | CR11-008 | holds | server/test/mail-not-sent-counted.test.ts (ran, passed on fbaa3707) |  |
 | CR11-012 | holds | server/test/dcsa.test.ts (ran, passed on fbaa3707) |  |
 | CR11-016 | holds | server/test/reader-rules.test.ts (ran, passed on fbaa3707) |  |
-| CR2-001 | holds | server/test/zz-audit/PS/CR2-001.test.ts (new, database); server/test/api.test.ts not run | api.test.ts wipes every Keycloak user (test/api.test.ts:37-like beforeAll), forbidden on the shared Keycloak; the new test signs in by a database session and asserts the same: no ledger problem on the invitation e-mail once its link is cut. |
+| CR2-001 | holds | server/test/audit3-cr2-001.test.ts (new, database); server/test/api.test.ts not run | api.test.ts wipes every Keycloak user (test/api.test.ts:37-like beforeAll), forbidden on the shared Keycloak; the new test signs in by a database session and asserts the same: no ledger problem on the invitation e-mail once its link is cut. |
 | CR2-002 | holds | server/test/watch-repeat-change.test.ts (ran, passed on fbaa3707) |  |
 | CR2-003 | holds | server/test/duplicate-race.test.ts (ran, passed on fbaa3707) |  |
 | CR2-004 | holds | server/test/reader-country-page.test.ts (ran, passed on fbaa3707) |  |
@@ -239,7 +239,7 @@ that make sessions in the database instead.
 | CR3-005 | holds | web/tests/e2e-live/audit/PS-recheck.cjs (live, CR3-005) | /api/auth/me answers 503 once: the desk loads on the retry (session.ts:44-50, back-off up to 30 s). No message shows while it retries; the page loads within 1 s here. |
 | CR3-006 | holds | web/tests/e2e-live/audit/PS-recheck.cjs (live, CR3-006) | omar@sila.kw (companies, rules; no ops) on /admin/reset: no "Clear every file", the reason shown (policy.ts:1199 canClearFiles). Shot: recheck-CR3-006-reset-omar.png. |
 | CR3-007 | holds | web/tests/e2e-live/audit/PS-recheck.cjs (live, CR3-007) | Omar sees no Suspend and no Remove on /admin/organisations; Mariam (owner) sees 10 Suspend. |
-| CR3-008 | regressed in part: card PS-02 | server/test/zz-audit/PS/PS-02.test.ts (fails); live PS-recheck.cjs CR3-008 | The refusal is now said in words (caller.ts preview_read_only with en/ar, seen on the stand); the acts are still drawn live in the preview (no desk screen reads usePreview()). |
+| CR3-008 | regressed in part: card PS-02 | server/test/audit3-ps-02.test.ts (fails); live PS-recheck.cjs CR3-008 | The refusal is now said in words (caller.ts preview_read_only with en/ar, seen on the stand); the acts are still drawn live in the preview (no desk screen reads usePreview()). |
 | CR3-010 | holds | server/test/arabic-digits.test.ts (ran, passed on fbaa3707) |  |
 | CR3-011 | holds | web/tests/e2e-live/audit/PS-recheck.cjs (live, CR3-011) | 8 rows on /trade/shipments/, each with an a[href] to its file (table.tsx Link). |
 | CR3-020 | holds | web/tests/e2e-live/audit/PS-recheck.cjs (live, CR3-020) | A 503 on /api/ledger/** shows "The history couldn't be checked just now", not "does not verify" (ledger.tsx:88, 149). Shot: recheck-CR3-020-history-unavailable.png. |
@@ -247,12 +247,12 @@ that make sessions in the database instead.
 | SCR-002 | holds | server/test/pdf-text.test.ts (ran, passed on fbaa3707) |  |
 | SCR-003 | holds | server/test/pdf-text.test.ts (ran, passed on fbaa3707) |  |
 | SCR-004 | holds | web/tests/e2e-live/audit/PS-recheck.cjs (live, SCR-004) | 390 px, Arabic: /trade/shipment, /broker/file and /customs/pack of SF-26-0416 each overflow 0 px. |
-| SCR-005 | holds | server/test/zz-audit/PS/SCR-005-007-012.test.ts (new, core) | BROKER_DESK_UI.declared "approved"/"معتمدة"; BRIEF_UI.declared "Declaration approved". (The broker's client page still counts approved declarations as "declared": card PS-03, a screen the finding did not name.) |
+| SCR-005 | holds | server/test/audit3-scr-005-007-012.test.ts (new, core) | BROKER_DESK_UI.declared "approved"/"معتمدة"; BRIEF_UI.declared "Declaration approved". (The broker's client page still counts approved declarations as "declared": card PS-03, a screen the finding did not name.) |
 | SCR-006 | holds | server/test/manual12-words.test.ts (ran, passed on fbaa3707) |  |
-| SCR-007 | regressed in part: card PS-01 | server/test/zz-audit/PS/SCR-005-007-012.test.ts (Documents tab, holds); server/test/zz-audit/PS/PS-01.test.ts (Review card, fails) | The Documents tab holds (notYet never true for a document in). The Review card still says documents in and flagged are "still to come", which the finding named too. |
+| SCR-007 | regressed in part: card PS-01 | server/test/audit3-scr-005-007-012.test.ts (Documents tab, holds); server/test/zz-audit/PS/PS-01.test.ts (Review card, fails) | The Documents tab holds (notYet never true for a document in). The Review card still says documents in and flagged are "still to come", which the finding named too. |
 | SCR-009 | holds | web/tests/e2e-live/audit/PS-recheck.cjs (live, SCR-009) | /broker/file SF-26-0361 and /trade/shipment SF-26-0409#documents: no two filled acts. (The account page has three: card PS-06, a screen the finding did not name.) |
 | SCR-010 | holds | server/test/theme-contrast.test.ts (ran, passed on fbaa3707) |  |
-| SCR-012 | holds | server/test/zz-audit/PS/SCR-005-007-012.test.ts (core); live PS-recheck.cjs SCR-012 | On the stand 11 of 168 Arabic zone names keep a Latin city (e.g. "توقيت Godthab") where Chromium has no Arabic name; the finding counted 891 Latin words. Left as a note. |
+| SCR-012 | holds | server/test/audit3-scr-005-007-012.test.ts (core); live PS-recheck.cjs SCR-012 | On the stand 11 of 168 Arabic zone names keep a Latin city (e.g. "توقيت Godthab") where Chromium has no Arabic name; the finding counted 891 Latin words. Left as a note. |
 | SCR-013 | holds | server/test/end-appointment.test.ts; live PS-recheck.cjs SCR-013 | "End" on /trade/partners opens a confirmation naming the effect before anything is done. Shot: recheck-SCR-013-end-asks.png. |
 | SCR-015 | holds | server/test/lead-release-wait.test.ts (ran, passed on fbaa3707) |  |
 | SCR-016 | holds | server/test/admin-routes.test.ts; server/test/arabic-digits.test.ts (ran, passed on fbaa3707) |  |
@@ -265,16 +265,16 @@ that make sessions in the database instead.
 | SEC-A012 | holds | server/test/links-close.test.ts (ran, passed on fbaa3707) |  |
 | SEC-A013 | holds | server/test/retention.test.ts (ran, passed on fbaa3707) |  |
 | SEC-A014 | holds | server/test/lib-get.test.ts; server/test/redirect-mapped.test.ts (ran, passed on fbaa3707) |  |
-| SEC-A015 | holds | server/test/zz-audit/PS/SEC-A015-A026.test.ts (new, core) | zap-gate.py exits 1 on an unaccepted high-risk alert and on a missing report; 0 once accepted. What the passive scan can reach: section 1, CI. |
-| SEC-A016 | holds | server/test/zz-audit/PS/SEC-A016-A024.test.ts (new, database) | Sign-out without or with a wrong x-sila-csrf: 403; with the session's: 200. accounts-hardening.test.ts not run (Keycloak wipe). |
-| SEC-A017 | holds | server/test/zz-audit/PS/SEC-A017.test.ts (new, database) | /api/verify is gone (404, also on the stand); the ledger's event and history routes and /api/lookup answer 401 signed out. |
+| SEC-A015 | holds | server/test/audit3-sec-a015-a026.test.ts (new, core) | zap-gate.py exits 1 on an unaccepted high-risk alert and on a missing report; 0 once accepted. What the passive scan can reach: section 1, CI. |
+| SEC-A016 | holds | server/test/audit3-sec-a016-a024.test.ts (new, database) | Sign-out without or with a wrong x-sila-csrf: 403; with the session's: 200. accounts-hardening.test.ts not run (Keycloak wipe). |
+| SEC-A017 | holds | server/test/audit3-sec-a017.test.ts (new, database) | /api/verify is gone (404, also on the stand); the ledger's event and history routes and /api/lookup answer 401 signed out. |
 | SEC-A018 | holds | server/test/http-pages.test.ts (ran, passed on fbaa3707) |  |
 | SEC-A019 | holds | server/test/api-keys.test.ts (ran, passed on fbaa3707) |  |
 | SEC-A022 | regressed in part: PS-05 | server/test/scan.test.ts (ran, passed on fbaa3707); server/test/zz-audit/PS/PS-05.test.ts (new, fails) | Polyglots and trailing data are refused; a `/URI` open action is still kept. |
 | SEC-A023 | holds | server/test/refusals.test.ts (ran, passed on fbaa3707) |  |
-| SEC-A024 | holds | server/test/zz-audit/PS/SEC-A016-A024.test.ts (new, database) | end-others ends the other session, keeps this one, 403 without CSRF; cookie __Host-sila_session when secure. |
+| SEC-A024 | holds | server/test/audit3-sec-a016-a024.test.ts (new, database) | end-others ends the other session, keeps this one, 403 without CSRF; cookie __Host-sila_session when secure. |
 | SEC-A025 | holds | server/test/api-keys.test.ts (ran, passed on fbaa3707) |  |
-| SEC-A026 | holds | server/test/zz-audit/PS/SEC-A015-A026.test.ts (new, core) | ci.yml:89-94 and 241-246: CycloneDX SBOM for server and web, uploaded with the run. |
+| SEC-A026 | holds | server/test/audit3-sec-a015-a026.test.ts (new, core) | ci.yml:89-94 and 241-246: CycloneDX SBOM for server and web, uploaded with the run. |
 | WRD-007 | holds | server/test/seed-true.test.ts (ran, passed on fbaa3707) |  |
 | WRD-008 | holds | server/test/seed-true.test.ts (ran, passed on fbaa3707) |  |
 | WRD-009 | holds | server/test/seed-true.test.ts (ran, passed on fbaa3707) |  |
@@ -298,7 +298,7 @@ that make sessions in the database instead.
 
 ## 4. Functions now tested
 
-Core: `server/test/zz-audit/PS/functions.test.ts` (12 tests, all pass; belongs in `server/test/sila-seats.test.ts` and
+Core: `server/test/audit3-ps-functions.test.ts` (12 tests, all pass; belongs in `server/test/sila-seats.test.ts` and
 `account-rules.test.ts`, core lane). Live: `web/tests/e2e-live/audit/PS-functions.cjs` on stand PS (14 steps, all pass;
 belongs in `web/tests/e2e-live/crawl.cjs`, CI's release run).
 
@@ -336,7 +336,7 @@ belongs in `web/tests/e2e-live/crawl.cjs`, CI's release run).
 
 **What was done.** A scan of every `need(…)`, `needSaid(…)` and `blocker(…)` code in `web/src/lib/sila` against every
 test file on fbaa3707 found 113 codes no test provokes (`/tmp/audit3/PS/codes-status.txt`, scratch). 71 of them are
-now provoked in `server/test/zz-audit/PS/G8-refusals.test.ts` (core lane, 71 cases, all pass): each as the party that
+now provoked in `server/test/audit3-g8-refusals.test.ts` (core lane, 71 cases, all pass): each as the party that
 must be refused (or, for a bad input, the party that may act giving it), on a file in the state that refuses, asserting
 the code and that the reason is there in English and Arabic. Belongs in `server/test/refusals-who.test.ts`.
 

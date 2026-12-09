@@ -21,10 +21,12 @@ import { publicKeyFrom, sha256, signerFrom, type Alg } from "../src/dcsa/jws";
 //   dcsa outbound <CODE> --token-file <file> the credential Sila calls the platform with (sealed with APP_SECRET)
 //   dcsa new-inbound <CODE> --inbound-out <file>  a new key for the platform to call Sila with (the old one stops working)
 //   dcsa retry <doc>                         send a stuck transfer again
+//   (add-key, remove-key, outbound and new-inbound act on one partner: where a platform and a carrier share the code,
+//   --carrier names the carrier and --platform the platform; never both at once, audit CR11-013)
 
 const { positionals, values } = parseArgs({
   allowPositionals: true,
-  options: { name: { type: "string" }, url: { type: "string" }, key: { type: "string" }, "inbound-out": { type: "string" }, "token-file": { type: "string" }, alg: { type: "string" }, org: { type: "string" } },
+  options: { name: { type: "string" }, url: { type: "string" }, key: { type: "string" }, "inbound-out": { type: "string" }, "token-file": { type: "string" }, alg: { type: "string" }, org: { type: "string" }, carrier: { type: "boolean" }, platform: { type: "boolean" } },
 });
 const [cmd, a1, a2] = positionals;
 const writeSecret = (file: string, text: string) => { fs.writeFileSync(file, text, { mode: 0o600 }); fs.chmodSync(file, 0o600); };
@@ -58,6 +60,13 @@ if (cmd === "new-key" && a1) {
   const config = loadConfig();
   const { pool, close } = await connect(config.DATABASE_URL, config.DB_DRIVER, 2);
   const code = (a1 ?? "").toUpperCase();
+  /** The one partner a code names (a platform's, or a carrier's `c-<code>`), or why not. */
+  const partner = async (): Promise<string | null> => {
+    const rows = (await pool.query<{ id: string; kind: string }>("select id, kind from dcsa_partners where platform = $1 or id = 'c-' || lower($1)", [code])).rows
+      .filter((r) => (values.carrier ? r.kind === "carrier" : values.platform ? r.kind !== "carrier" : true));
+    if (rows.length > 1) throw new Error(`${code} names both a platform and a carrier: say which with --platform or --carrier`);
+    return rows[0]?.id ?? null;
+  };
   try {
     if (cmd === "partners") {
       const rows = (await pool.query("select id, kind, name, platform, org, base_url, keys, inbound_key_hash is not null as inbound, outbound_sealed is not null as outbound from dcsa_partners order by name")).rows;
@@ -85,19 +94,19 @@ if (cmd === "new-key" && a1) {
       console.log(`carrier ${code} registered for ${values.org} with key ${k.kid}. Its key to call Sila is in ${values["inbound-out"]} (owner-only): give it to ${values.name} over a secure channel, then delete the file.`);
     } else if (cmd === "add-key" && code && values.key) {
       const k = await material(values.key);
-      const r = await pool.query("update dcsa_partners set keys = keys || $2::jsonb where (platform = $1 or id = 'c-' || lower($1)) and not exists (select 1 from jsonb_array_elements(keys) x where x->>'kid' = $3)", [code, JSON.stringify([k]), k.kid]);
+      const r = await pool.query("update dcsa_partners set keys = keys || $2::jsonb where id = $1 and not exists (select 1 from jsonb_array_elements(keys) x where x->>'kid' = $3)", [await partner(), JSON.stringify([k]), k.kid]);
       console.log(r.rowCount ? `key ${k.kid} added to ${code}` : `no change: ${code} isn't registered, or already has ${k.kid}`);
     } else if (cmd === "remove-key" && code && a2) {
-      const r = await pool.query("update dcsa_partners set keys = coalesce((select jsonb_agg(x) from jsonb_array_elements(keys) x where x->>'kid' <> $2), '[]'::jsonb) where platform = $1 or id = 'c-' || lower($1)", [code, a2]);
+      const r = await pool.query("update dcsa_partners set keys = coalesce((select jsonb_agg(x) from jsonb_array_elements(keys) x where x->>'kid' <> $2), '[]'::jsonb) where id = $1", [await partner(), a2]);
       console.log(r.rowCount ? `key ${a2} removed from ${code}` : `${code} isn't registered`);
     } else if (cmd === "outbound" && code && values["token-file"]) {
       const token = fs.readFileSync(values["token-file"], "utf8").trim();
       if (!token) throw new Error("the credential file is empty");
-      const r = await pool.query("update dcsa_partners set outbound_sealed = $2 where platform = $1 or id = 'c-' || lower($1)", [code, seal(config.APP_SECRET, "dcsa-outbound", token)]);
+      const r = await pool.query("update dcsa_partners set outbound_sealed = $2 where id = $1", [await partner(), seal(config.APP_SECRET, "dcsa-outbound", token)]);
       console.log(r.rowCount ? `Sila now calls ${code} with the credential from ${values["token-file"]}` : `${code} isn't registered`);
     } else if (cmd === "new-inbound" && code && values["inbound-out"]) {
       const token = randomToken(32);
-      const r = await pool.query("update dcsa_partners set inbound_key_hash = $2 where platform = $1 or id = 'c-' || lower($1)", [code, sha256(token)]);
+      const r = await pool.query("update dcsa_partners set inbound_key_hash = $2 where id = $1", [await partner(), sha256(token)]);
       if (r.rowCount) { writeSecret(values["inbound-out"], token); console.log(`${code}'s new key to call Sila is in ${values["inbound-out"]} (owner-only); the old one no longer works`); }
       else console.log(`${code} isn't registered`);
     } else if (cmd === "retry" && a1) {

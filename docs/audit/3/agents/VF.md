@@ -50,7 +50,7 @@ with `TEST_KEYCLOAK_URL` pointed at a closed port, so no core file could reach t
   (`/tmp/audit3/FD/proofs.txt:65`) include `test/removal.test.ts` (its server suite, `removal.test.ts:112`, does the
   same) and passed 30 tests. If the Keycloak was up, its users were deleted. VF did not check Keycloak (that needs its
   admin secret).
-- `server/test/zz-audit/FD/G9-commands.test.ts` asserts the three commands no screen sends are exactly `endorseEbl`,
+- `server/test/audit3-g9-commands.test.ts` asserts the three commands no screen sends are exactly `endorseEbl`,
   `recordIndustry`, `renamePersonAt`: it encodes ACT-006's open state and will fail once the work branch's fix
   (202d61ed) is merged. Whoever moves it should change that line then.
 - DT-05 still fails as the prompt says (`zz-audit/DT/DT-05.test.ts`: `USD: the Bank's 309.5 fils: expected 0.309502 to
@@ -215,7 +215,7 @@ SC-02, SC-03, UI-01): each asserts the behaviour its finding asked for.
 | id | agent | proof test | ran | asserts what's needed? | verdict |
 |---|---|---|---|---|---|
 | AGT-001 | RL | conformity.test.ts; customs-agency-docs.test.ts | yes: conformity.test.ts core 10 passed; customs-agency-docs.test.ts core 4 passed | yes: passes and names the id | confirmed |
-| AGT-002 | RL | zz-audit/RL/recheck-no-proof.test.ts | yes: recheck-no-proof.test.ts core 2 passed | yes: SF-26-0415 has no KTIR row or document (RL's own proof, read) | confirmed |
+| AGT-002 | RL | audit3-rl-recheck-no-proof.test.ts | yes: recheck-no-proof.test.ts core 2 passed | yes: SF-26-0415 has no KTIR row or document (RL's own proof, read) | confirmed |
 | AGT-003 | RL | law-corpus.test.ts | yes: law-corpus.test.ts and journeys-regulated-1.test.ts (the registry-coverage test, run alone) | yes: every agency the tariff names brings a rule of its own | confirmed |
 | AGT-004 | RL | law-corpus.test.ts | yes: law-corpus.test.ts core 23 passed | yes: law-corpus "every agency the tariff names brings something of its own" (does not name the id) | confirmed |
 | AGT-005 | RL | law-bars.test.ts | yes: law-bars.test.ts core 15 passed | yes: passes and names the id | confirmed |
@@ -239,7 +239,7 @@ SC-02, SC-03, UI-01): each asserts the behaviour its finding asked for.
 | CR9-011 | RL | walk-guards.test.ts | yes: walk-guards.test.ts core 5 passed | yes: passes and names the id | confirmed |
 | DEF-001 | RL | parts-currencies.test.ts | yes: parts-currencies.test.ts core 3 passed | yes: passes and names the id | confirmed |
 | DEF-002 | RL | duty-rounding.test.ts; fils-rounding.test.ts | yes: duty-rounding.test.ts core 2 passed; fils-rounding.test.ts core 4 passed | yes: passes and names the id | confirmed |
-| DEF-003 | RL | zz-audit/RL/recheck-no-proof.test.ts | yes: recheck-no-proof.test.ts core 2 passed | yes: arrival and loading switch at 00:00 Kuwait, not 03:00 (RL's own proof, read); the draft's maturing is not asserted | confirmed (in part: maturity not asserted) |
+| DEF-003 | RL | audit3-rl-recheck-no-proof.test.ts | yes: recheck-no-proof.test.ts core 2 passed | yes: arrival and loading switch at 00:00 Kuwait, not 03:00 (RL's own proof, read); the draft's maturing is not asserted | confirmed (in part: maturity not asserted) |
 | DEF-004 | RL | declaration-changes.test.ts | yes: declaration-changes.test.ts core 5 passed | yes: passes and names the id | confirmed |
 | DEF-005 | RL | arabic-digits.test.ts; sign.test.ts | arabic-digits.test.ts yes; sign.test.ts NOT run (its beforeAll deletes every Keycloak user) | yes for the look-up and one-time-code digits (typedDigits); the server's signing path read: server/src/auth/signing.ts:180 compares typedDigits(code) | confirmed (sign.test.ts not run: Keycloak rule) |
 | DEF-006 | RL | calendar.test.ts; credit-expiry-weekend.test.ts | yes: calendar.test.ts core 4 passed; credit-expiry-weekend.test.ts core 2 passed | yes: passes and names the id | confirmed |
@@ -304,13 +304,13 @@ SC-02, SC-03, UI-01): each asserts the behaviour its finding asked for.
 | CR1-001 | FD | calendar.test.ts; days.test.ts | yes: calendar.test.ts core 4 passed; days.test.ts core 7 passed | yes: passes and names the id | confirmed |
 | CR1-004 | FD | fils-rounding.test.ts | yes: fils-rounding.test.ts core 4 passed | yes: passes and names the id | confirmed |
 | CR1-005 | FD | duty-exempt.test.ts | yes: duty-exempt.test.ts core 5 passed | yes: passes and names the id | confirmed |
-| CR10-001 | FD | zz-audit/FD/recheck-no-proof.test.ts | yes: recheck-no-proof.test.ts core 6 passed | in part: static (NumberField used, parseAmount keeps 14300.5); no keystroke is typed | confirmed (static proof; a live step would be the full one) |
+| CR10-001 | FD | audit3-fd-recheck-no-proof.test.ts | yes: recheck-no-proof.test.ts core 6 passed | in part: static (NumberField used, parseAmount keeps 14300.5); no keystroke is typed | confirmed (static proof; a live step would be the full one) |
 | CR10-002 | FD | declaration-changes.test.ts | yes: declaration-changes.test.ts core 5 passed | yes: passes and names the id | confirmed |
 | CR10-004 | FD | command-outcome.test.ts | yes: command-outcome.test.ts core 3 passed | yes: passes and names the id | confirmed |
 | CR10-005 | FD | arabic-digits.test.ts | yes: arabic-digits.test.ts core 5 passed | yes: passes and names the id | confirmed |
 | CR10-006 | FD | tariff-load-failed.test.ts | yes: tariff-load-failed.test.ts core 1 passed | yes: passes and names the id | confirmed |
 | CR10-007 | FD | who-may-act.test.ts | yes: who-may-act.test.ts core 5 passed | yes: passes and names the id | confirmed |
-| CR10-008 | FD | zz-audit/FD/recheck-no-proof.test.ts | yes: recheck-no-proof.test.ts core 6 passed | yes for what 96e09565 fixed (menu entries and controls gated by staffCan, canDeleteAccount, canAddOrg). The finding's "refusals raw" half was left to CR3-009 (its own fix line) and still shows (PS-04's proof; SCR-008 and CR3-009 are open) | confirmed (for the gating; raw codes are open as CR3-009, SCR-008) |
+| CR10-008 | FD | audit3-fd-recheck-no-proof.test.ts | yes: recheck-no-proof.test.ts core 6 passed | yes for what 96e09565 fixed (menu entries and controls gated by staffCan, canDeleteAccount, canAddOrg). The finding's "refusals raw" half was left to CR3-009 (its own fix line) and still shows (PS-04's proof; SCR-008 and CR3-009 are open) | confirmed (for the gating; raw codes are open as CR3-009, SCR-008) |
 | CR12-001 | FD | cancel-shared-paper.test.ts; duplicate-race.test.ts | yes: cancel-shared-paper.test.ts core 2 passed; duplicate-race.test.ts db 7 passed | yes: passes and names the id | confirmed |
 | CR12-002 | FD | checks-r4.test.ts; duplicate-race.test.ts | yes: checks-r4.test.ts core 10 passed; duplicate-race.test.ts db 7 passed | yes: passes and names the id | confirmed |
 | CR12-003 | FD | checks-r4.test.ts | yes: checks-r4.test.ts core 10 passed | yes: passes and names the id | confirmed |
@@ -329,7 +329,7 @@ SC-02, SC-03, UI-01): each asserts the behaviour its finding asked for.
 | CR4-005 | FD | reader-rules.test.ts | yes: reader-rules.test.ts core 133 passed | yes: passes and names the id | confirmed |
 | CR4-006 | FD | reader-rules.test.ts | yes: reader-rules.test.ts core 133 passed | yes: passes and names the id | confirmed |
 | CR4-007 | FD | reader-rules.test.ts; reader-unit-blank.test.ts | yes: reader-rules.test.ts core 133 passed; reader-unit-blank.test.ts core 2 passed | yes: passes and names the id | confirmed |
-| CR4-009 | FD | zz-audit/FD/CR4-009.test.ts | yes (database probe sila_production_fdprobe made on the local Postgres and dropped) | yes: db-reset refuses a sila_production* name with NODE_ENV unset; the canary table survives | confirmed |
+| CR4-009 | FD | audit3-cr4-009.test.ts | yes (database probe sila_production_fdprobe made on the local Postgres and dropped) | yes: db-reset refuses a sila_production* name with NODE_ENV unset; the canary table survives | confirmed |
 | CR4-011 | FD | after-commit.test.ts | yes: after-commit.test.ts db 1 passed | yes: passes and names the id | confirmed |
 | CR5-001 | FD | declaration-changes.test.ts | yes: declaration-changes.test.ts core 5 passed | yes: passes and names the id | confirmed |
 | CR5-002 | FD | fils-rounding.test.ts | yes: fils-rounding.test.ts core 4 passed | yes: passes and names the id | confirmed |
@@ -340,10 +340,10 @@ SC-02, SC-03, UI-01): each asserts the behaviour its finding asked for.
 | CR5-007 | FD | arabic-digits.test.ts | yes: arabic-digits.test.ts core 5 passed | yes: passes and names the id | confirmed |
 | CR5-008 | FD | collecting-bank-replaced.test.ts | yes: collecting-bank-replaced.test.ts core 1 passed | yes: passes and names the id | confirmed |
 | CR6-001 | FD | calendar.test.ts | yes: calendar.test.ts core 4 passed | yes: passes and names the id | confirmed |
-| CR6-002 | FD | zz-audit/FD/recheck-no-proof.test.ts | yes: recheck-no-proof.test.ts core 6 passed | yes: Valid at 00:30 and 23:30 Kuwait on its last day, Expired at 00:30 next day (FD's own proof, read) | confirmed |
+| CR6-002 | FD | audit3-fd-recheck-no-proof.test.ts | yes: recheck-no-proof.test.ts core 6 passed | yes: Valid at 00:30 and 23:30 Kuwait on its last day, Expired at 00:30 next day (FD's own proof, read) | confirmed |
 | CR6-003 | FD | journeys.test.ts; parts-currencies.test.ts | yes: journeys.test.ts (picked share), parts-currencies.test.ts | yes (parts-currencies) | confirmed |
 | CR7-001 | FD | dates-update.test.ts | yes: dates-update.test.ts core 2 passed | yes: passes and names the id | confirmed |
-| CR7-002 | FD | zz-audit/FD/recheck-no-proof.test.ts | yes: recheck-no-proof.test.ts core 6 passed | in part: static order check (the guard returns before correctDetails); no component test | confirmed (static) |
+| CR7-002 | FD | audit3-fd-recheck-no-proof.test.ts | yes: recheck-no-proof.test.ts core 6 passed | in part: static order check (the guard returns before correctDetails); no component test | confirmed (static) |
 | CR7-003 | FD | package-producer.test.ts | yes: package-producer.test.ts core 1 passed | yes: passes and names the id | confirmed |
 | CR7-004 | FD | arabic-digits.test.ts | yes: arabic-digits.test.ts core 5 passed | yes: passes and names the id | confirmed |
 | CR7-005 | FD | duty-rounding.test.ts; fils-rounding.test.ts | yes: duty-rounding.test.ts core 2 passed; fils-rounding.test.ts core 4 passed | yes: passes and names the id | confirmed |
@@ -364,10 +364,10 @@ SC-02, SC-03, UI-01): each asserts the behaviour its finding asked for.
 | DOC-007 | FD | food-reads.test.ts; health-cover.test.ts | yes: food-reads.test.ts core 5 passed; health-cover.test.ts core 5 passed | yes: passes and names the id | confirmed |
 | DOC-008 | FD | food-reads.test.ts; pl-containers.test.ts | yes: food-reads.test.ts core 5 passed; pl-containers.test.ts core 2 passed | yes: passes and names the id | confirmed |
 | DOC-009 | FD | food-reads.test.ts; packs-23-32.test.ts; practice-rules.test.ts | yes: food-reads.test.ts core 5 passed; packs-23-32.test.ts core 10 passed; practice-rules.test.ts core 9 passed | yes: passes and names the id | confirmed |
-| DOC-011 | FD | zz-audit/FD/recheck-no-proof.test.ts | yes: recheck-no-proof.test.ts core 6 passed | in part: asserts only that no resolveReview command exists; the owner's decision of 8 December removed the review after signing, so that is the fix | confirmed |
+| DOC-011 | FD | audit3-fd-recheck-no-proof.test.ts | yes: recheck-no-proof.test.ts core 6 passed | in part: asserts only that no resolveReview command exists; the owner's decision of 8 December removed the review after signing, so that is the fix | confirmed |
 | HLD-001 | FD | ban-after-approval.test.ts | yes: ban-after-approval.test.ts core 3 passed | yes: passes and names the id | confirmed |
 | HLD-003 | FD | decline-request.test.ts | yes: decline-request.test.ts core 13 passed | yes: passes and names the id | confirmed |
-| HLD-004 | FD | appointment-standing.test.ts; zz-audit/FD/recheck-no-proof.test.ts | yes: appointment-standing.test.ts core 16 passed; recheck-no-proof.test.ts core 6 passed | yes: the dead branches carry the O15 note; client_opens refuses (FD's own proof, read) | confirmed |
+| HLD-004 | FD | appointment-standing.test.ts; audit3-fd-recheck-no-proof.test.ts | yes: appointment-standing.test.ts core 16 passed; recheck-no-proof.test.ts core 6 passed | yes: the dead branches carry the O15 note; client_opens refuses (FD's own proof, read) | confirmed |
 | RUN-001 | FD | customs-code.test.ts | yes: customs-code.test.ts core 2 passed | yes: passes and names the id | confirmed |
 | RUN-002 | FD | removal.test.ts | yes, in part: removal.test.ts run with Keycloak unreachable and -t on the rules suites (5 passed; the server suite, which deletes every Keycloak user, not run) | yes: "a company closing its own account ... (OD-18, RUN-002)" | confirmed |
 | RUN-005 | FD | credits-r4.test.ts | yes: credits-r4.test.ts core 13 passed | yes: passes and names the id | confirmed |
@@ -399,7 +399,7 @@ SC-02, SC-03, UI-01): each asserts the behaviour its finding asked for.
 | FL-08 | FD | credit-examined-sentences.test.ts | yes: credit-examined-sentences.test.ts core 1 passed | yes: passes and names the id | confirmed |
 | DR-05 | FD | reader-origin-beside-units.test.ts | yes: reader-origin-beside-units.test.ts core 1 passed | yes: passes and names the id | confirmed |
 | CR11-001 | PS | reader-rules.test.ts | yes: reader-rules.test.ts core 133 passed | yes: passes and names the id | confirmed |
-| CR11-002 | PS | zz-audit/PS/CR11-002.test.ts | yes: CR11-002.test.ts core 3 passed | yes: a total read at 0.4 stays under 0.9; one 150 kg off its lines is not confirmed; one equal is sure (PS's own proof, read) | confirmed |
+| CR11-002 | PS | audit3-cr11-002.test.ts | yes: CR11-002.test.ts core 3 passed | yes: a total read at 0.4 stays under 0.9; one 150 kg off its lines is not confirmed; one equal is sure (PS's own proof, read) | confirmed |
 | CR11-003 | PS | reader-rules.test.ts | yes: reader-rules.test.ts core 133 passed | yes: passes and names the id | confirmed |
 | CR11-004 | PS | reader-rules.test.ts | yes: reader-rules.test.ts core 133 passed | yes: reader-rules.test.ts:1748 "COSCO TAURUS / 10E" reads vessel COSCO TAURUS (does not name the id) | confirmed |
 | CR11-005 | PS | reader-rules.test.ts | yes: reader-rules.test.ts core 133 passed | yes: reader-rules.test.ts:1755, KGS weights are no currency (does not name the id) | confirmed |
@@ -408,7 +408,7 @@ SC-02, SC-03, UI-01): each asserts the behaviour its finding asked for.
 | CR11-008 | PS | mail-not-sent-counted.test.ts | yes: mail-not-sent-counted.test.ts db 2 passed | yes: passes and names the id | confirmed |
 | CR11-012 | PS | dcsa.test.ts | yes: dcsa.test.ts db 19 passed | yes: passes and names the id | confirmed |
 | CR11-016 | PS | reader-rules.test.ts | yes: reader-rules.test.ts core 133 passed | yes: passes and names the id | confirmed |
-| CR2-001 | PS | zz-audit/PS/CR2-001.test.ts; api.test.ts | yes: CR2-001.test.ts db 1 passed; api.test.ts not run | yes: the invitation's link cut from the sent e-mail leaves the ledger check with nothing to report (PS's own proof, read; replaces api.test.ts, which wipes Keycloak) | confirmed |
+| CR2-001 | PS | audit3-cr2-001.test.ts; api.test.ts | yes: CR2-001.test.ts db 1 passed; api.test.ts not run | yes: the invitation's link cut from the sent e-mail leaves the ledger check with nothing to report (PS's own proof, read; replaces api.test.ts, which wipes Keycloak) | confirmed |
 | CR2-002 | PS | watch-repeat-change.test.ts | yes: watch-repeat-change.test.ts db 1 passed | yes: passes and names the id | confirmed |
 | CR2-003 | PS | duplicate-race.test.ts | yes: duplicate-race.test.ts db 7 passed | yes: passes and names the id | confirmed |
 | CR2-004 | PS | reader-country-page.test.ts | yes: reader-country-page.test.ts core 4 passed | yes: passes and names the id | confirmed |
@@ -417,7 +417,7 @@ SC-02, SC-03, UI-01): each asserts the behaviour its finding asked for.
 | CR3-005 | PS | live:PS-recheck.cjs | no: live proof only | yes by code: lib/live/session.ts:43-50 retries /api/auth/me with back-off up to 30 s | confirmed by code (live proof not re-run) |
 | CR3-006 | PS | live:PS-recheck.cjs | no: live proof only | yes by code: app/admin/reset/page.tsx:24 shows Clear only with canClearFiles, else the reason | confirmed by code (live proof not re-run) |
 | CR3-007 | PS | live:PS-recheck.cjs | no: live proof only | yes by code: organisations/page.tsx:121-124 Suspend and Remove gated by canSuspendOrg, canRemoveOrg | confirmed by code (live proof not re-run) |
-| CR3-008 | PS | zz-audit/PS/PS-02.test.ts | PS-02.test.ts (fails); live CR3-008 step not re-run | the fix 96e09565 claimed only "the preview's refusal in words" (store.ts and caller.ts preview_read_only, in en and ar); the acts drawn live are W1-013, open in REMAINING.md step 5 | holds for what was fixed; PS-02 refuted (it is W1-013) |
+| CR3-008 | PS | audit3-ps-02.test.ts | PS-02.test.ts (fails); live CR3-008 step not re-run | the fix 96e09565 claimed only "the preview's refusal in words" (store.ts and caller.ts preview_read_only, in en and ar); the acts drawn live are W1-013, open in REMAINING.md step 5 | holds for what was fixed; PS-02 refuted (it is W1-013) |
 | CR3-010 | PS | arabic-digits.test.ts | yes: arabic-digits.test.ts core 5 passed | yes: passes and names the id | confirmed |
 | CR3-011 | PS | live:PS-recheck.cjs | no: live proof only | yes by code: components/sila/table.tsx rows link with next/link Link and href | confirmed by code (live proof not re-run) |
 | CR3-020 | PS | live:PS-recheck.cjs | no: live proof only | yes by code: ledger.tsx:55 phase "unavailable", :88 a failed check sets it, :149-150 says L_LEDGER_UI.notChecked | confirmed by code (live proof not re-run) |
@@ -425,12 +425,12 @@ SC-02, SC-03, UI-01): each asserts the behaviour its finding asked for.
 | SCR-002 | PS | pdf-text.test.ts | yes: pdf-text.test.ts core 6 passed | yes: passes and names the id | confirmed |
 | SCR-003 | PS | pdf-text.test.ts | yes: pdf-text.test.ts core 6 passed | yes: passes and names the id | confirmed |
 | SCR-004 | PS | live:PS-recheck.cjs | no: live proof only (390 px Arabic overflow) | cannot be read from code | not confirmed: no proof VF could run (a browser on a stand); left to the lead's or CI's live suites |
-| SCR-005 | PS | zz-audit/PS/SCR-005-007-012.test.ts | yes: SCR-005-007-012.test.ts core 3 passed | in part: asserts the two labels' words (desk, brief), not the counts; the client page is card PS-03 | confirmed for the places the finding named |
+| SCR-005 | PS | audit3-scr-005-007-012.test.ts | yes: SCR-005-007-012.test.ts core 3 passed | in part: asserts the two labels' words (desk, brief), not the counts; the client page is card PS-03 | confirmed for the places the finding named |
 | SCR-006 | PS | manual12-words.test.ts | yes: manual12-words.test.ts core 58 passed | yes: passes and names the id | confirmed |
-| SCR-007 | PS | zz-audit/PS/SCR-005-007-012.test.ts; zz-audit/PS/PS-01.test.ts | yes: SCR-005-007-012.test.ts core 3 passed; PS-01.test.ts core 0 passed, 2 failed | Documents tab holds (notYet never true for a document in); the Review card fails PS-01 | regressed in part: card PS-01 (confirmed) |
+| SCR-007 | PS | audit3-scr-005-007-012.test.ts; zz-audit/PS/PS-01.test.ts | yes: SCR-005-007-012.test.ts core 3 passed; PS-01.test.ts core 0 passed, 2 failed | Documents tab holds (notYet never true for a document in); the Review card fails PS-01 | regressed in part: card PS-01 (confirmed) |
 | SCR-009 | PS | live:PS-recheck.cjs | no: live proof only | yes by code: broker/file/page.tsx:32 the sheet link is btn.secondary; file-view.tsx:248 Send documents btn.secondary (ec32558d) | confirmed by code (live proof not re-run) |
 | SCR-010 | PS | theme-contrast.test.ts | yes: theme-contrast.test.ts core 10 passed | yes: passes and names the id | confirmed |
-| SCR-012 | PS | zz-audit/PS/SCR-005-007-012.test.ts | yes: SCR-005-007-012.test.ts core 3 passed | yes: under 5% of zones keep a Latin word in Arabic (PS's own proof) | confirmed |
+| SCR-012 | PS | audit3-scr-005-007-012.test.ts | yes: SCR-005-007-012.test.ts core 3 passed | yes: under 5% of zones keep a Latin word in Arabic (PS's own proof) | confirmed |
 | SCR-013 | PS | end-appointment.test.ts | yes: end-appointment.test.ts core 1 passed | yes: passes and names the id | confirmed |
 | SCR-015 | PS | lead-release-wait.test.ts | yes: lead-release-wait.test.ts core 1 passed | yes: passes and names the id | confirmed |
 | SCR-016 | PS | admin-routes.test.ts; arabic-digits.test.ts | yes: admin-routes.test.ts db 9 passed; arabic-digits.test.ts core 5 passed | yes: passes and names the id | confirmed |
@@ -443,16 +443,16 @@ SC-02, SC-03, UI-01): each asserts the behaviour its finding asked for.
 | SEC-A012 | PS | links-close.test.ts | yes: links-close.test.ts core 2 passed | yes: passes and names the id | confirmed |
 | SEC-A013 | PS | retention.test.ts | yes: retention.test.ts db 11 passed | yes: passes and names the id | confirmed |
 | SEC-A014 | PS | lib-get.test.ts; redirect-mapped.test.ts | yes: lib-get.test.ts core 6 passed; redirect-mapped.test.ts core 2 passed | yes: passes and names the id | confirmed |
-| SEC-A015 | PS | zz-audit/PS/SEC-A015-A026.test.ts | yes: SEC-A015-A026.test.ts core 3 passed | yes: zap-gate.py exits 1 on an unaccepted high alert and on a missing report, 0 once accepted; ci.yml runs it after the scan (PS's own proof, read) | confirmed |
-| SEC-A016 | PS | zz-audit/PS/SEC-A016-A024.test.ts | yes: SEC-A016-A024.test.ts db 3 passed | yes: sign-out refused 403 without or with a wrong x-sila-csrf, 200 with it; the constant-time compare read in code (caller.ts:110, routes/auth.ts:82, :179 safeEqual) | confirmed |
-| SEC-A017 | PS | zz-audit/PS/SEC-A017.test.ts | yes: SEC-A017.test.ts db 2 passed | yes: /api/verify 404; ledger event and history, /api/lookup 401 signed out (PS's own proof, read) | confirmed |
+| SEC-A015 | PS | audit3-sec-a015-a026.test.ts | yes: SEC-A015-A026.test.ts core 3 passed | yes: zap-gate.py exits 1 on an unaccepted high alert and on a missing report, 0 once accepted; ci.yml runs it after the scan (PS's own proof, read) | confirmed |
+| SEC-A016 | PS | audit3-sec-a016-a024.test.ts | yes: SEC-A016-A024.test.ts db 3 passed | yes: sign-out refused 403 without or with a wrong x-sila-csrf, 200 with it; the constant-time compare read in code (caller.ts:110, routes/auth.ts:82, :179 safeEqual) | confirmed |
+| SEC-A017 | PS | audit3-sec-a017.test.ts | yes: SEC-A017.test.ts db 2 passed | yes: /api/verify 404; ledger event and history, /api/lookup 401 signed out (PS's own proof, read) | confirmed |
 | SEC-A018 | PS | http-pages.test.ts | yes: http-pages.test.ts db 8 passed | yes: passes and names the id | confirmed |
 | SEC-A019 | PS | api-keys.test.ts | yes: api-keys.test.ts db 13 passed | yes: passes and names the id | confirmed |
 | SEC-A022 | PS | scan.test.ts; zz-audit/PS/PS-05.test.ts | yes: scan.test.ts core 15 passed; PS-05.test.ts core 1 passed, 2 failed | scan.test.ts passes; PS-05.test.ts fails as the card says | regressed in part: card PS-05 (corrected) |
 | SEC-A023 | PS | refusals.test.ts | yes: refusals.test.ts db 4 passed | yes: passes and names the id | confirmed |
-| SEC-A024 | PS | zz-audit/PS/SEC-A016-A024.test.ts | yes: SEC-A016-A024.test.ts db 3 passed | yes: end-others ends the other session and keeps this one, 403 without CSRF; cookie __Host- when secure (PS's own proof, read) | confirmed |
+| SEC-A024 | PS | audit3-sec-a016-a024.test.ts | yes: SEC-A016-A024.test.ts db 3 passed | yes: end-others ends the other session and keeps this one, 403 without CSRF; cookie __Host- when secure (PS's own proof, read) | confirmed |
 | SEC-A025 | PS | api-keys.test.ts | yes: api-keys.test.ts db 13 passed | yes: passes and names the id | confirmed |
-| SEC-A026 | PS | zz-audit/PS/SEC-A015-A026.test.ts | yes: SEC-A015-A026.test.ts core 3 passed | yes: ci.yml makes CycloneDX SBOMs for server and web and uploads them (PS's own proof, read) | confirmed |
+| SEC-A026 | PS | audit3-sec-a015-a026.test.ts | yes: SEC-A015-A026.test.ts core 3 passed | yes: ci.yml makes CycloneDX SBOMs for server and web and uploads them (PS's own proof, read) | confirmed |
 | WRD-007 | PS | seed-true.test.ts | yes: seed-true.test.ts core 3 passed | yes: passes and names the id | confirmed |
 | WRD-008 | PS | seed-true.test.ts | yes: seed-true.test.ts core 3 passed | yes: seed-true.test.ts, a message naming a temporary declaration names one its file has filed | confirmed |
 | WRD-009 | PS | seed-true.test.ts | yes: seed-true.test.ts core 3 passed | yes: passes and names the id | confirmed |
@@ -482,24 +482,24 @@ database: `recheck-db.log` and the G6/DT-05 run.
 
 | file | tests | passed | failed | note |
 |---|---|---|---|---|
-| server/test/zz-audit/RL/functions-RL.test.ts | 22 | 22 | 0 | Each function as its party, with a refusal of another party where one applies: asserts behaviour, not only that the code runs. |
-| server/test/zz-audit/RL/G6-value-card.test.ts (database) | 3 | 3 | 0 | Through `parseArgs` and `execute` for a customs seat and a trader's seat, read back on the officer's projection: a real command-path test. |
-| server/test/zz-audit/RL/recheck-no-proof.test.ts | 2 | 2 | 0 | AGT-002, DEF-003 (section 4). DEF-003's draft maturing is not asserted. |
-| server/test/zz-audit/FD/functions-bank.test.ts | 8 | 8 | 0 | |
-| server/test/zz-audit/FD/functions-credit.test.ts | 6 | 6 | 0 | |
-| server/test/zz-audit/FD/functions-trade.test.ts | 18 | 18 | 0 | Rows FD marks "partly" assert what is built (as FD's table says). |
-| server/test/zz-audit/FD/G7-checks-planted.test.ts | 12 | 12 | 0 | Each check id planted through the sender's act and seen to fire; the export check's clearing is not asserted (it can't clear: FD-01). `transfer-balance` asserted absent. |
-| server/test/zz-audit/FD/G9-commands.test.ts | 5 | 5 | 0 | A static scan. Its second test asserts that the screenless commands are exactly `endorseEbl`, `recordIndustry`, `renamePersonAt`: it pins ACT-006's open state and will fail when the work branch's fix lands (change it then). |
-| server/test/zz-audit/FD/recheck-no-proof.test.ts | 6 | 6 | 0 | CR10-001 and CR7-002 are static source checks; DOC-011 asserts only that a command is absent (section 4). |
-| server/test/zz-audit/FD/CR4-009.test.ts | 1 | 1 | 0 | Makes and drops a local probe database `sila_production_fdprobe`; a real refusal test. |
-| server/test/zz-audit/PS/functions.test.ts | 12 | 12 | 0 | |
-| server/test/zz-audit/PS/G8-refusals.test.ts | 71 | 71 | 0 | Each code provoked as the party refused, the code and its reason in both languages asserted. |
-| server/test/zz-audit/PS/CR11-002.test.ts | 3 | 3 | 0 | |
-| server/test/zz-audit/PS/SCR-005-007-012.test.ts | 3 | 3 | 0 | SCR-005's block asserts the two labels' words only. |
-| server/test/zz-audit/PS/SEC-A015-A026.test.ts | 3 | 3 | 0 | Runs `.github/zap-gate.py` on made reports; reads `ci.yml`. |
-| server/test/zz-audit/PS/CR2-001.test.ts (database) | 1 | 1 | 0 | |
-| server/test/zz-audit/PS/SEC-A016-A024.test.ts (database) | 3 | 3 | 0 | |
-| server/test/zz-audit/PS/SEC-A017.test.ts (database) | 2 | 2 | 0 | |
+| server/test/audit3-rl-functions-rl.test.ts | 22 | 22 | 0 | Each function as its party, with a refusal of another party where one applies: asserts behaviour, not only that the code runs. |
+| server/test/audit3-g6-value-card.test.ts (database) | 3 | 3 | 0 | Through `parseArgs` and `execute` for a customs seat and a trader's seat, read back on the officer's projection: a real command-path test. |
+| server/test/audit3-rl-recheck-no-proof.test.ts | 2 | 2 | 0 | AGT-002, DEF-003 (section 4). DEF-003's draft maturing is not asserted. |
+| server/test/audit3-fd-functions-bank.test.ts | 8 | 8 | 0 | |
+| server/test/audit3-fd-functions-credit.test.ts | 6 | 6 | 0 | |
+| server/test/audit3-fd-functions-trade.test.ts | 18 | 18 | 0 | Rows FD marks "partly" assert what is built (as FD's table says). |
+| server/test/audit3-g7-checks-planted.test.ts | 12 | 12 | 0 | Each check id planted through the sender's act and seen to fire; the export check's clearing is not asserted (it can't clear: FD-01). `transfer-balance` asserted absent. |
+| server/test/audit3-g9-commands.test.ts | 5 | 5 | 0 | A static scan. Its second test asserts that the screenless commands are exactly `endorseEbl`, `recordIndustry`, `renamePersonAt`: it pins ACT-006's open state and will fail when the work branch's fix lands (change it then). |
+| server/test/audit3-fd-recheck-no-proof.test.ts | 6 | 6 | 0 | CR10-001 and CR7-002 are static source checks; DOC-011 asserts only that a command is absent (section 4). |
+| server/test/audit3-cr4-009.test.ts | 1 | 1 | 0 | Makes and drops a local probe database `sila_production_fdprobe`; a real refusal test. |
+| server/test/audit3-ps-functions.test.ts | 12 | 12 | 0 | |
+| server/test/audit3-g8-refusals.test.ts | 71 | 71 | 0 | Each code provoked as the party refused, the code and its reason in both languages asserted. |
+| server/test/audit3-cr11-002.test.ts | 3 | 3 | 0 | |
+| server/test/audit3-scr-005-007-012.test.ts | 3 | 3 | 0 | SCR-005's block asserts the two labels' words only. |
+| server/test/audit3-sec-a015-a026.test.ts | 3 | 3 | 0 | Runs `.github/zap-gate.py` on made reports; reads `ci.yml`. |
+| server/test/audit3-cr2-001.test.ts (database) | 1 | 1 | 0 | |
+| server/test/audit3-sec-a016-a024.test.ts (database) | 3 | 3 | 0 | |
+| server/test/audit3-sec-a017.test.ts (database) | 2 | 2 | 0 | |
 | server/test/zz-audit/DT/DT-05.test.ts (database) | 1 | 0 | 1 | DT-05, open (the prompt): fails as RL says, `USD: the Bank's 309.5 fils: expected 0.309502 to be 0.3095`. |
 
 Totals: 19 files, 182 tests, 181 passed, 1 failed (DT-05, an open finding's proof, as expected). None of these tests

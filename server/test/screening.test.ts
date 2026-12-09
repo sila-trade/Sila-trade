@@ -245,6 +245,12 @@ describe("screening on Sila", () => {
   it("keeps the last good list when a download is cut off, and shows Sila's admin why", async () => {
     served.ofac = xml("ofac").replace(/<sdnEntry>[\s\S]*<\/sdnEntry>/, (all) => all.split("</sdnEntry>")[0] + "</sdnEntry>");
     expect(await refreshLists(pool, ctx, quiet, true, heard)).toEqual({ changed: [], failed: ["ofac"] });
+    // the next rounds (every two minutes) leave the failed list alone for a while, not fetching it again each time
+    // (audit CR4-010)
+    const asked: string[] = [];
+    const round = { ...ctx, get: (async (url, o) => { asked.push(url); return ctx.get(url, o); }) as ScreeningCtx["get"] };
+    expect(await refreshLists(pool, round, quiet, false, heard)).toEqual({ changed: [], failed: [] });
+    expect(asked).not.toContain(ctx.urls.ofac);
     const s = (await admin.call("GET", "/api/screening")).json();
     expect(s.lists.find((l: { id: string }) => l.id === "ofac")).toMatchObject({ entries: 7, error: "only 1 listed (was 7)" });
     // Al Rasheed Trust (UN), Mahan Air (EU and US), China Telecom (US CMIC), Usama Bin Ladin (US)

@@ -4,12 +4,12 @@ import type { CommandName } from "@core/actions";
 import { setEnv } from "@core/env";
 import { standsCard, valueCard } from "@core/customs-card";
 import type { Ws } from "@core/types";
-import { execute, parseArgs, type Caller } from "../../../src/core/execute";
-import { installServerEnv, loadTariffFile, tariffPath } from "../../../src/core/env";
-import { loadScenario } from "../../../src/core/fixtures";
-import { fxFrom, refreshRates } from "../../../src/reference/fx";
-import { freshDb } from "../../db";
-import { projection } from "../../../src/core/projection";
+import { execute, parseArgs, type Caller } from "../src/core/execute";
+import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
+import { loadScenario } from "../src/core/fixtures";
+import { fxFrom, refreshRates } from "../src/reference/fx";
+import { freshDb } from "./db";
+import { projection } from "../src/core/projection";
 
 // Audit 3, RL, coverage gap G6 (PST-013): the customs value card's own acts, as their party, through the server's own
 // path (the command parsed and run for a signed-in seat, as POST /api/commands does) on the database, and each card read

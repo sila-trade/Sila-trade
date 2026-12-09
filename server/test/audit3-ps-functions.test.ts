@@ -5,7 +5,7 @@ import { seed } from "@core/seed";
 import { deskPage } from "@core/desk-page";
 import { permsOf } from "@core/roles";
 import type { State } from "@core/types";
-import { installServerEnv, loadTariffFile, tariffPath } from "../../../src/core/env";
+import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 
 // The functions FUN-016 found no suite runs as their party (docs/audit/3/functions-91.csv, agent PS), each run here as
 // that party: Sila's owner (p-mariam), Sila's rules editor (p-omar: companies and rules only), the importer's admin

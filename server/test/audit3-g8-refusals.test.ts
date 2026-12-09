@@ -3,7 +3,7 @@ import { COMMANDS, type NewShipment } from "@core/actions";
 import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
-import { installServerEnv, loadTariffFile, tariffPath } from "../../../src/core/env";
+import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 
 // Coverage gap G8 (PST-013; docs/build/FINDINGS.md): the rules' refusal codes no test provoked (113 on fbaa3707, by a
 // scan of every need(...) and blocker(...) in web/src/lib/sila against every test file: /tmp/audit3/PS/codes-status.txt).

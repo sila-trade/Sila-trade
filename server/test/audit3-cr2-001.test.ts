@@ -2,14 +2,14 @@ import type { FastifyInstance } from "fastify";
 import type { Pool } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { resetEnv } from "@core/env";
-import { buildApp } from "../../../src/app";
-import { createSession, sessionCookie } from "../../../src/auth/sessions";
-import { installServerEnv, loadTariffFile, tariffPath } from "../../../src/core/env";
-import { loadScenario } from "../../../src/core/fixtures";
-import { loadConfig } from "../../../src/config";
-import { checkLedger } from "../../../src/ledger/check";
-import { drainOutbox } from "../../../src/mail/outbox";
-import { freshDb } from "../../db";
+import { buildApp } from "../src/app";
+import { createSession, sessionCookie } from "../src/auth/sessions";
+import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
+import { loadScenario } from "../src/core/fixtures";
+import { loadConfig } from "../src/config";
+import { checkLedger } from "../src/ledger/check";
+import { drainOutbox } from "../src/mail/outbox";
+import { freshDb } from "./db";
 
 // Re-check of CR2-001 (first audit; fixed in cc88af18): an invitation's one-time link, cut from the sent e-mail, is a
 // change the ledger check reads as Sila's own, never as tampering. Its proof in api.test.ts wipes every Keycloak user;

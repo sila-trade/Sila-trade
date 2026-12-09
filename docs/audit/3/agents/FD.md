@@ -7,7 +7,7 @@ Audited commit `fbaa3707` (worktree `/home/user/sila-audit3`). Tests' database `
 
 **Covered**
 
-- Re-check of all 101 rows of `recheck-FD.csv`: each proof test run on the audited commit (67 core files, 5 database files in `sila_test_fd`); the eight rows registered without a proof got one (`server/test/zz-audit/FD/recheck-no-proof.test.ts`, `CR4-009.test.ts`). 101 hold, none regressed.
+- Re-check of all 101 rows of `recheck-FD.csv`: each proof test run on the audited commit (67 core files, 5 database files in `sila_test_fd`); the eight rows registered without a proof got one (`server/test/audit3-fd-recheck-no-proof.test.ts`, `CR4-009.test.ts`). 101 hold, none regressed.
 - The 40 FD functions of `functions-91.csv`, each run as its party (core tests `functions-credit`, `functions-bank`, `functions-trade`; seven screens on the stand with Playwright, English and Arabic, laptop and phone width: `web/tests/e2e-live/audit/fd-pages.cjs`, 28 steps, screenshots `docs/audit/3/shots/FD/F1-*.png`).
 - Coverage gaps G7 (every check id planted and seen to fire) and G9 (the command matrix by a static scan, the three screenless commands run).
 - New findings from `git log 7f1b7a95..fbaa3707` in the FD area: export declarations and versions (FD-01); the reader's changes (246adeaf, 29ec2508: unsure values emptied and flagged, numeric line fields at 0 read as unstated by the engine, `stated` in form-reading; DR-01/DR-02 amounts probed on 18 forms: Indian, Swiss, dot thousands, KWD three decimals, tonnes); credits and collections (282871d9: maturity credits, Art. 29(a) extension of expiry and last day, which a minimum of the two then extended gives the same day; latest shipment not extended; maturity from presentation or on-board date); ending and closing (fe9b0578); check digits (ISO 6346 letter values, IATA mod 7, IBAN and LEI mod 97).
@@ -82,13 +82,13 @@ Audited commit `fbaa3707` (worktree `/home/user/sila-audit3`). Tests' database `
 | CR1-001 | holds | server/test/calendar.test.ts ; server/test/days.test.ts |  |
 | CR1-004 | holds | server/test/fils-rounding.test.ts |  |
 | CR1-005 | holds | server/test/duty-exempt.test.ts |  |
-| CR10-001 | holds | server/test/zz-audit/FD/recheck-no-proof.test.ts (CR10-001) | Static: gross and volume through NumberField; parseAmount keeps 14300.5, 0.5, 12.75. No DOM test library in the repo, so no keystroke test (a live step would be the full proof). |
+| CR10-001 | holds | server/test/audit3-fd-recheck-no-proof.test.ts (CR10-001) | Static: gross and volume through NumberField; parseAmount keeps 14300.5, 0.5, 12.75. No DOM test library in the repo, so no keystroke test (a live step would be the full proof). |
 | CR10-002 | holds | server/test/declaration-changes.test.ts |  |
 | CR10-004 | holds | server/test/command-outcome.test.ts | As CR7-006: helper-level proof; team.tsx:47, questions.tsx, share-link.tsx:36, suggestions page `unsaved` traced. |
 | CR10-005 | holds | server/test/arabic-digits.test.ts |  |
 | CR10-006 | holds | server/test/tariff-load-failed.test.ts |  |
 | CR10-007 | holds | server/test/who-may-act.test.ts |  |
-| CR10-008 | holds | server/test/zz-audit/FD/recheck-no-proof.test.ts (CR10-008) | An everyday seat (p-omar) has no `accounts`/`ops`; the controls and menu entries are gated by canDeleteAccount, canAddOrg, staffCan(ops). |
+| CR10-008 | holds | server/test/audit3-fd-recheck-no-proof.test.ts (CR10-008) | An everyday seat (p-omar) has no `accounts`/`ops`; the controls and menu entries are gated by canDeleteAccount, canAddOrg, staffCan(ops). |
 | CR12-001 | holds | server/test/cancel-shared-paper.test.ts ; server/test/duplicate-race.test.ts |  |
 | CR12-002 | holds | server/test/checks-r4.test.ts ; server/test/duplicate-race.test.ts |  |
 | CR12-003 | holds | server/test/checks-r4.test.ts |  |
@@ -107,7 +107,7 @@ Audited commit `fbaa3707` (worktree `/home/user/sila-audit3`). Tests' database `
 | CR4-005 | holds | server/test/reader-rules.test.ts |  |
 | CR4-006 | holds | server/test/reader-rules.test.ts |  |
 | CR4-007 | holds | server/test/reader-rules.test.ts ; server/test/reader-unit-blank.test.ts |  |
-| CR4-009 | holds | server/test/zz-audit/FD/CR4-009.test.ts (database test, own probe database) | Refuses sila_production* with NODE_ENV unset; canary survives. Test's hosted database `sila` is still accepted, as the script states ("development, test and staging only"): not a defect. |
+| CR4-009 | holds | server/test/audit3-cr4-009.test.ts (database test, own probe database) | Refuses sila_production* with NODE_ENV unset; canary survives. Test's hosted database `sila` is still accepted, as the script states ("development, test and staging only"): not a defect. |
 | CR4-011 | holds | server/test/after-commit.test.ts |  |
 | CR5-001 | holds | server/test/declaration-changes.test.ts |  |
 | CR5-002 | holds | server/test/fils-rounding.test.ts |  |
@@ -118,10 +118,10 @@ Audited commit `fbaa3707` (worktree `/home/user/sila-audit3`). Tests' database `
 | CR5-007 | holds | server/test/arabic-digits.test.ts |  |
 | CR5-008 | holds | server/test/collecting-bank-replaced.test.ts |  |
 | CR6-001 | holds | server/test/calendar.test.ts |  |
-| CR6-002 | holds | server/test/zz-audit/FD/recheck-no-proof.test.ts (CR6-002) | Valid at 00:30 and 23:30 Kuwait on its last day, Expired at 00:30 next day. |
+| CR6-002 | holds | server/test/audit3-fd-recheck-no-proof.test.ts (CR6-002) | Valid at 00:30 and 23:30 Kuwait on its last day, Expired at 00:30 next day. |
 | CR6-003 | holds | server/test/journeys.test.ts ; server/test/parts-currencies.test.ts |  |
 | CR7-001 | holds | server/test/dates-update.test.ts |  |
-| CR7-002 | holds | server/test/zz-audit/FD/recheck-no-proof.test.ts (CR7-002) | Static order check: the guard returns before correctDetails (file-view.tsx:712). No DOM test library for a component test. |
+| CR7-002 | holds | server/test/audit3-fd-recheck-no-proof.test.ts (CR7-002) | Static order check: the guard returns before correctDetails (file-view.tsx:712). No DOM test library for a component test. |
 | CR7-003 | holds | server/test/package-producer.test.ts |  |
 | CR7-004 | holds | server/test/arabic-digits.test.ts |  |
 | CR7-005 | holds | server/test/duty-rounding.test.ts ; server/test/fils-rounding.test.ts |  |
@@ -142,10 +142,10 @@ Audited commit `fbaa3707` (worktree `/home/user/sila-audit3`). Tests' database `
 | DOC-007 | holds | server/test/food-reads.test.ts ; server/test/health-cover.test.ts |  |
 | DOC-008 | holds | server/test/food-reads.test.ts ; server/test/pl-containers.test.ts |  |
 | DOC-009 | holds | server/test/food-reads.test.ts ; server/test/packs-23-32.test.ts ; server/test/practice-rules.test.ts |  |
-| DOC-011 | holds | server/test/zz-audit/FD/recheck-no-proof.test.ts (DOC-011) | No resolveReview command; the owner's 8 December decision (empty and flagged before signing) holds: see the reader section. |
+| DOC-011 | holds | server/test/audit3-fd-recheck-no-proof.test.ts (DOC-011) | No resolveReview command; the owner's 8 December decision (empty and flagged before signing) holds: see the reader section. |
 | HLD-001 | holds | server/test/ban-after-approval.test.ts |  |
 | HLD-003 | holds | server/test/decline-request.test.ts |  |
-| HLD-004 | holds | server/test/appointment-standing.test.ts:180; server/test/zz-audit/FD/recheck-no-proof.test.ts (HLD-004) | Fix chosen: branches kept with a note (actions.ts:1096, 1150). |
+| HLD-004 | holds | server/test/appointment-standing.test.ts:180; server/test/audit3-fd-recheck-no-proof.test.ts (HLD-004) | Fix chosen: branches kept with a note (actions.ts:1096, 1150). |
 | RUN-001 | holds | server/test/customs-code.test.ts |  |
 | RUN-002 | holds | server/test/removal.test.ts |  |
 | RUN-005 | holds | server/test/credits-r4.test.ts |  |
@@ -185,44 +185,44 @@ All 67 core proof files ran in one vitest call (66 passed, scan.test.ts timing f
 |---|---|---|---|---|
 | F1-IMP-010 | importer | web/tests/e2e-live/audit/fd-pages.cjs (F1-IMP-010, en/ar, laptop/phone) | e2e-live crawl.cjs | passes |
 | F1-IMP-013 | importer | web/tests/e2e-live/audit/fd-pages.cjs (F1-IMP-013) | e2e-live crawl.cjs | passes |
-| F1-IMP-022 | importer, supplier | server/test/zz-audit/FD/functions-trade.test.ts | core: order-change.test.ts | passes |
-| F1-IMP-023 | importer | server/test/zz-audit/FD/functions-trade.test.ts | core: run-fixes.test.ts | passes |
-| F1-IMP-044 | importer | server/test/zz-audit/FD/functions-credit.test.ts | core: credit-order.test.ts | passes |
-| F1-IMP-047 | importer | server/test/zz-audit/FD/functions-bank.test.ts | core: bank-release-outside.test.ts | passes |
-| F1-IMP-054 | importer | server/test/zz-audit/FD/functions-trade.test.ts (askOptional T-INSBUYER, cover carried) | core: insurance-buyer.test.ts | passes (partly: as the row says) |
-| F1-IMP-063 | importer | server/test/zz-audit/FD/functions-trade.test.ts | core: insurance-buyer.test.ts | passes |
-| F1-IMP-065 | importer | server/test/zz-audit/FD/functions-trade.test.ts | core: send-doc.test.ts | passes |
-| F1-IMP-066 | importer | server/test/zz-audit/FD/functions-trade.test.ts | core: send-doc.test.ts | passes |
-| F1-IMP-067 | importer | server/test/zz-audit/FD/functions-trade.test.ts | core: choices.test.ts | passes |
-| F1-IMP-074 | importer | server/test/zz-audit/FD/functions-bank.test.ts | core: bank-present.test.ts | passes |
-| F1-IMP-084 | importer | server/test/zz-audit/FD/functions-trade.test.ts (free time from the DO on the importer's view) | core: practice-dates.test.ts | passes (partly: no charges carried) |
-| F1-IMP-091 | importer | server/test/zz-audit/FD/functions-trade.test.ts (afterFiling on: release, gate, delivered) | core: ending.test.ts | passes |
-| F1-IMP-097 | importer | server/test/zz-audit/FD/functions-trade.test.ts (agency refusal recorded by the importer) | core: ending.test.ts | passes (partly: no re-export file) |
-| F1-SUP-016 | supplier | server/test/zz-audit/FD/functions-credit.test.ts | core: credit-order.test.ts | passes |
-| F1-SUP-017 | supplier | server/test/zz-audit/FD/functions-bank.test.ts (terms, instructCollection return, goods to the bank) | core: collection-dishonour.test.ts | passes |
-| F1-SUP-019 | supplier | server/test/zz-audit/FD/functions-trade.test.ts; functions-bank.test.ts | core: messages | passes |
+| F1-IMP-022 | importer, supplier | server/test/audit3-fd-functions-trade.test.ts | core: order-change.test.ts | passes |
+| F1-IMP-023 | importer | server/test/audit3-fd-functions-trade.test.ts | core: run-fixes.test.ts | passes |
+| F1-IMP-044 | importer | server/test/audit3-fd-functions-credit.test.ts | core: credit-order.test.ts | passes |
+| F1-IMP-047 | importer | server/test/audit3-fd-functions-bank.test.ts | core: bank-release-outside.test.ts | passes |
+| F1-IMP-054 | importer | server/test/audit3-fd-functions-trade.test.ts (askOptional T-INSBUYER, cover carried) | core: insurance-buyer.test.ts | passes (partly: as the row says) |
+| F1-IMP-063 | importer | server/test/audit3-fd-functions-trade.test.ts | core: insurance-buyer.test.ts | passes |
+| F1-IMP-065 | importer | server/test/audit3-fd-functions-trade.test.ts | core: send-doc.test.ts | passes |
+| F1-IMP-066 | importer | server/test/audit3-fd-functions-trade.test.ts | core: send-doc.test.ts | passes |
+| F1-IMP-067 | importer | server/test/audit3-fd-functions-trade.test.ts | core: choices.test.ts | passes |
+| F1-IMP-074 | importer | server/test/audit3-fd-functions-bank.test.ts | core: bank-present.test.ts | passes |
+| F1-IMP-084 | importer | server/test/audit3-fd-functions-trade.test.ts (free time from the DO on the importer's view) | core: practice-dates.test.ts | passes (partly: no charges carried) |
+| F1-IMP-091 | importer | server/test/audit3-fd-functions-trade.test.ts (afterFiling on: release, gate, delivered) | core: ending.test.ts | passes |
+| F1-IMP-097 | importer | server/test/audit3-fd-functions-trade.test.ts (agency refusal recorded by the importer) | core: ending.test.ts | passes (partly: no re-export file) |
+| F1-SUP-016 | supplier | server/test/audit3-fd-functions-credit.test.ts | core: credit-order.test.ts | passes |
+| F1-SUP-017 | supplier | server/test/audit3-fd-functions-bank.test.ts (terms, instructCollection return, goods to the bank) | core: collection-dishonour.test.ts | passes |
+| F1-SUP-019 | supplier | server/test/audit3-fd-functions-trade.test.ts; functions-bank.test.ts | core: messages | passes |
 | F1-FWD-005 | forwarder | web/tests/e2e-live/audit/fd-pages.cjs (F1-FWD-005) | e2e-live crawl.cjs | passes |
-| F1-FWD-006 | forwarder | server/test/zz-audit/FD/functions-trade.test.ts | core: decline-request.test.ts | passes |
-| F1-FWD-008 | forwarder | server/test/zz-audit/FD/functions-trade.test.ts (booking added and sent to the supplier) | core: send-doc.test.ts | passes (partly: no rule uses them) |
-| F1-LIN-009 | line | server/test/zz-audit/FD/functions-trade.test.ts | core: decline-request.test.ts | passes |
+| F1-FWD-006 | forwarder | server/test/audit3-fd-functions-trade.test.ts | core: decline-request.test.ts | passes |
+| F1-FWD-008 | forwarder | server/test/audit3-fd-functions-trade.test.ts (booking added and sent to the supplier) | core: send-doc.test.ts | passes (partly: no rule uses them) |
+| F1-LIN-009 | line | server/test/audit3-fd-functions-trade.test.ts | core: decline-request.test.ts | passes |
 | F1-BRK-009 | broker | web/tests/e2e-live/audit/fd-pages.cjs (F1-BRK-009) | e2e-live crawl.cjs | passes |
-| F1-BRK-010 | broker | server/test/zz-audit/FD/functions-trade.test.ts (refused client_opens: the owner, 3 November) | core: appointment-standing.test.ts | passes (refusal is the owner's rule) |
-| F1-BRK-019 | broker | server/test/zz-audit/FD/functions-bank.test.ts | core: bank-present.test.ts | passes |
-| F1-BRK-020 | broker | server/test/zz-audit/FD/functions-bank.test.ts (refused: OWNER-DECISIONS.md:526) | core: bank-present.test.ts | passes (refusal is the owner's rule) |
+| F1-BRK-010 | broker | server/test/audit3-fd-functions-trade.test.ts (refused client_opens: the owner, 3 November) | core: appointment-standing.test.ts | passes (refusal is the owner's rule) |
+| F1-BRK-019 | broker | server/test/audit3-fd-functions-bank.test.ts | core: bank-present.test.ts | passes |
+| F1-BRK-020 | broker | server/test/audit3-fd-functions-bank.test.ts (refused: OWNER-DECISIONS.md:526) | core: bank-present.test.ts | passes (refusal is the owner's rule) |
 | F1-BRK-025 | broker | web/tests/e2e-live/audit/fd-pages.cjs (F1-BRK-025: search "0398" keeps SF-26-0398, drops SF-26-0377) | e2e-live crawl.cjs | passes |
-| F1-BNK-004 | bank | server/test/zz-audit/FD/functions-credit.test.ts | core: credit-order.test.ts | passes |
-| F1-BNK-005 | bank | server/test/zz-audit/FD/functions-bank.test.ts | core: bank-flow.test.ts | passes |
-| F1-BNK-008 | bank | server/test/zz-audit/FD/functions-credit.test.ts | core: credit-order.test.ts | passes |
-| F1-BNK-009 | bank | server/test/zz-audit/FD/functions-bank.test.ts | core: bank-flow.test.ts | passes |
-| F1-BNK-010 | bank | server/test/zz-audit/FD/functions-bank.test.ts | core: owner-13nov.test.ts | passes |
-| F1-BNK-015 | bank | server/test/zz-audit/FD/functions-bank.test.ts (message to the importer, addressed to it alone) | core: messages | passes |
+| F1-BNK-004 | bank | server/test/audit3-fd-functions-credit.test.ts | core: credit-order.test.ts | passes |
+| F1-BNK-005 | bank | server/test/audit3-fd-functions-bank.test.ts | core: bank-flow.test.ts | passes |
+| F1-BNK-008 | bank | server/test/audit3-fd-functions-credit.test.ts | core: credit-order.test.ts | passes |
+| F1-BNK-009 | bank | server/test/audit3-fd-functions-bank.test.ts | core: bank-flow.test.ts | passes |
+| F1-BNK-010 | bank | server/test/audit3-fd-functions-bank.test.ts | core: owner-13nov.test.ts | passes |
+| F1-BNK-015 | bank | server/test/audit3-fd-functions-bank.test.ts (message to the importer, addressed to it alone) | core: messages | passes |
 | F1-BNK-016 | bank | web/tests/e2e-live/audit/fd-pages.cjs (F1-BNK-016: the bank's /trade list) | e2e-live crawl.cjs | passes (partly: no case view by credit or due date) |
-| F1-BNK-017 | bank | server/test/zz-audit/FD/G7-checks-planted.test.ts (duplicate: the same invoice on a second file fails) | core: checks.test.ts | passes for customs' check (partly: no bank-facing service, FUN-013) |
-| F1-CMP-001 | importer | server/test/zz-audit/FD/functions-trade.test.ts | core: send-doc.test.ts | passes |
-| F1-CMP-004 | importer | server/test/zz-audit/FD/functions-trade.test.ts (a message about the invoice) | core: messages | passes |
-| F1-CMP-011 | importer | server/test/zz-audit/FD/functions-trade.test.ts (status from Sila's own acts) | core | passes (partly: no port events, FUN-009) |
+| F1-BNK-017 | bank | server/test/audit3-g7-checks-planted.test.ts (duplicate: the same invoice on a second file fails) | core: checks.test.ts | passes for customs' check (partly: no bank-facing service, FUN-013) |
+| F1-CMP-001 | importer | server/test/audit3-fd-functions-trade.test.ts | core: send-doc.test.ts | passes |
+| F1-CMP-004 | importer | server/test/audit3-fd-functions-trade.test.ts (a message about the invoice) | core: messages | passes |
+| F1-CMP-011 | importer | server/test/audit3-fd-functions-trade.test.ts (status from Sila's own acts) | core | passes (partly: no port events, FUN-009) |
 | F1-WEB-006 | line (public) | web/tests/e2e-live/audit/fd-pages.cjs (/platform/ebl names DCSA) | e2e-live public.cjs | passes (partly: interop off, WRD-005) |
-| F1-AUT-005 | Sila (automatic) | server/test/zz-audit/FD/functions-trade.test.ts (kybCarried tells the buyer) | core: links-keys.test.ts | passes |
+| F1-AUT-005 | Sila (automatic) | server/test/audit3-fd-functions-trade.test.ts (kybCarried tells the buyer) | core: links-keys.test.ts | passes |
 
 40 of 40 tested as their party; none failed. Core runs: `cd server && SILA_AUDIT=1 npx vitest run test/zz-audit/FD/functions-*.test.ts` (32 tests). Live: `cd web && BASE=http://localhost:8106 node tests/e2e-live/audit/fd-pages.cjs` (28 steps: 7 pages x en/ar x laptop/phone, all pass; screenshots `docs/audit/3/shots/FD/F1-*.png`). The live script signs in once per person through the sandbox's sign-in (its limit is 10 per account an hour).
 
@@ -230,7 +230,7 @@ All 67 core proof files ran in one vitest call (66 passed, scan.test.ts timing f
 
 ### G7: the check ids planted in a walk
 
-`server/test/zz-audit/FD/G7-checks-planted.test.ts` (12 tests, all pass; belongs as walk turns in `server/test/journeys.test.ts`).
+`server/test/audit3-g7-checks-planted.test.ts` (12 tests, all pass; belongs as walk turns in `server/test/journeys.test.ts`).
 Each check is planted through the sender's own act (its form, or the importer's act) on a file the importer opened, the
 broker took and the seller accepted, and seen to fire; where the check sends the document back, the row is
 `needs_correction`; each but `export` is then cleared by the sender's correction:
@@ -255,7 +255,7 @@ broker took and the seller accepted, and seen to fire; where the check sends the
 
 ### G9: the commands no screen sends
 
-`server/test/zz-audit/FD/G9-commands.test.ts` (5 tests, all pass; belongs in `server/test/walk-commands.test.ts`). A
+`server/test/audit3-g9-commands.test.ts` (5 tests, all pass; belongs in `server/test/walk-commands.test.ts`). A
 static scan of the audited commit: every command a person sends (REGISTRY, not system-only) has a store wrapper or a
 server route that sends it (`closeAccount`, `deleteAccountOf`); every one but three is imported from the store and used
 by a screen (the scan counts the ternary sends: `askImporter` in file-view.tsx:995, the guarantees in

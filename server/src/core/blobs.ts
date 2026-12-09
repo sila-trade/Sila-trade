@@ -137,10 +137,15 @@ export function blobStream(pool: Pool, sha256: string): Readable {
     const m = await metaOf(pool, sha256);
     if (!m) return;
     const open = opener(sha256, m);
-    for (let seq = 0; ; seq++) {
+    // (a chunk gone before the kept size is reached, the file deleted while it downloads, is an error: the reader sees a
+    // failed download, never a short file under its whole declared length; audit CR11-010)
+    let sent = 0;
+    for (let seq = 0; sent < Number(m.size); seq++) {
       const r = await pool.query<{ bytes: Buffer }>("select bytes from blob_chunks where sha256 = $1 and seq = $2", [sha256, seq]);
-      if (!r.rows[0]) return;
-      yield open(seq, r.rows[0].bytes);
+      if (!r.rows[0]) throw new Error(`file ${sha256} is shorter than kept: chunk ${seq} is gone`);
+      const b = open(seq, r.rows[0].bytes);
+      sent += b.length;
+      yield b;
     }
   })());
 }

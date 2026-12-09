@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { readRows } from "../../../src/reader/rules";
-import type { TextLine } from "../../../src/reader/text";
+import { readRows } from "../src/reader/rules";
+import type { TextLine } from "../src/reader/text";
 
 // Re-check of CR11-002 (first audit; fixed in 994582c3): a packing list's totals are no surer than the OCR was of
 // their cells, and the lines confirm a total only when they add up to it (to half its last printed unit), not within 1%.

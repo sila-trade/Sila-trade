@@ -3,7 +3,7 @@ import { seed } from "@core/seed";
 import { notYet } from "@core/item-words";
 import { BROKER_DESK_UI } from "@core/broker-ui";
 import { BRIEF_UI } from "@core/customs-ui";
-import { installServerEnv, loadTariffFile, tariffPath } from "../../../src/core/env";
+import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 
 // Re-check of SCR-005, SCR-007 and SCR-012 (first audit; fixed in 205dbda7). Belongs in: server/test/manual12-words.test.ts
 // (core lane), beside SCR-006's.
@@ -11,11 +11,13 @@ import { installServerEnv, loadTariffFile, tariffPath } from "../../../src/core/
 const AT = "2026-12-07T09:00:00.000Z";
 beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); });
 
-describe("SCR-005 the approved stage by its name", () => {
-  it("is 'approved', never 'declared' or 'under clearance', for the broker and for customs", () => {
-    expect(BROKER_DESK_UI.declared).toEqual({ en: "approved", ar: "معتمدة" });
-    expect(BRIEF_UI.declared.en).toBe("Declaration approved");
-    expect(BRIEF_UI.declared.ar).not.toMatch(/تخليص|مقدّم/);
+// (the owner, 9 December: "approved" until the broker records the declaration filed, "declared" once filed; one rule,
+// countStage, server/test/count-stage.test.ts. The labels for each stage:)
+describe("SCR-005 each stage by its name", () => {
+  it("an approved declaration is 'approved', a filed one 'declared'; never 'under clearance'", () => {
+    expect(BROKER_DESK_UI.approved).toBeDefined();
+    expect(BROKER_DESK_UI.declared.en).toBe("declared");
+    expect(BRIEF_UI.declared.ar).not.toMatch(/تخليص/);
   });
 });
 
@@ -34,7 +36,7 @@ describe("SCR-007 a document already in", () => {
 describe("SCR-012 the account page's time zones in Arabic", () => {
   it("name nearly every zone without a Latin word", async () => {
     // (loaded at run time: the server's typecheck has no browser names for the web module's other imports)
-    const tz: string = new URL("../../../../web/src/lib/time-zone.ts", import.meta.url).pathname;
+    const tz: string = new URL("../../web/src/lib/time-zone.ts", import.meta.url).pathname;
     const { allZones, zoneLabel } = (await import(tz)) as { allZones: () => string[]; zoneLabel: (z: string, lang: "en" | "ar") => string };
     const zones = allZones();
     const latin = zones.filter((z) => /[A-Za-z]{3,}/.test(zoneLabel(z, "ar")));

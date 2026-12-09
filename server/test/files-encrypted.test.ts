@@ -47,6 +47,14 @@ describe("files kept encrypted", () => {
     expect((await readBlob(pool, h))!.bytes.equals(plain)).toBe(true);
   });
 
+  it("a download whose file is deleted midway fails, never ends short (audit CR11-010)", async () => {
+    const plain = Buffer.concat([Buffer.from("%PDF-1.7\nshort\n"), randomBytes(700 * 1024)]);
+    const h = sha(plain);
+    await storeBlob(pool, h, plain, "application/pdf", "user:c");
+    await pool.query("delete from blob_chunks where sha256 = $1 and seq = 1", [h]);
+    await expect(streamed(h)).rejects.toThrow(/shorter than kept/);
+  });
+
   it("refuses a chunk changed, or swapped between files", async () => {
     const a = Buffer.from("%PDF-1.7\nfile a\n"), b = Buffer.from("%PDF-1.7\nfile b\n");
     await storeBlob(pool, sha(a), a, "application/pdf", "user:a");

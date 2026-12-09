@@ -144,13 +144,13 @@ All 83 rows of `docs/audit/3/recheck-RL.csv`. Run in one call on the audited com
 the rows that cite it are proved by `law-corpus.test.ts` too). Each proof file was checked to name its id (all but the
 seven with no proof listed, settled below), and the critical and high rows' proofs were read (LW-01, LW-02, LW-03,
 CR9-001, LKW-006, AG-01, DT-01, DT-02): each asserts the behaviour the finding asked for. The two rows with no proof
-anywhere got one: `server/test/zz-audit/RL/recheck-no-proof.test.ts` (AGT-002, DEF-003), passing.
+anywhere got one: `server/test/audit3-rl-recheck-no-proof.test.ts` (AGT-002, DEF-003), passing.
 Tally: 82 hold, 1 regressed in part (LW-01: card RL-01), 0 without a possible proof.
 
 | id | holds / regressed | proof test (path) | note |
 |---|---|---|---|
 | AGT-001 | holds | server/test/conformity.test.ts; server/test/customs-agency-docs.test.ts | Proof passes and names the id. |
-| AGT-002 | holds | server/test/zz-audit/RL/recheck-no-proof.test.ts | No proof listed: new test (SF-26-0415 carries no KTIR on its checklist or among its documents); passes. |
+| AGT-002 | holds | server/test/audit3-rl-recheck-no-proof.test.ts | No proof listed: new test (SF-26-0415 carries no KTIR on its checklist or among its documents); passes. |
 | AGT-003 | holds | server/test/law-corpus.test.ts | law-corpus "every agency the tariff names brings something of its own" passes; journeys.test.ts's walk-level coverage test runs only in a CI share (skipped when run alone) and passed in the lead's baseline. |
 | AGT-004 | holds | server/test/law-corpus.test.ts | Proof found: law-corpus "broadcasting equipment cites the Media Law's Art. 27" and "every agency the tariff names brings something of its own". |
 | AGT-005 | holds | server/test/law-bars.test.ts | Proof passes and names the id. |
@@ -174,7 +174,7 @@ Tally: 82 hold, 1 regressed in part (LW-01: card RL-01), 0 without a possible pr
 | CR9-011 | holds | server/test/walk-guards.test.ts | Proof passes and names the id. |
 | DEF-001 | holds | server/test/parts-currencies.test.ts | Proof passes and names the id. |
 | DEF-002 | holds | server/test/duty-rounding.test.ts; server/test/fils-rounding.test.ts | Proof passes and names the id. |
-| DEF-003 | holds | server/test/zz-audit/RL/recheck-no-proof.test.ts | No proof listed: new test (arrival and loading by Kuwait's day: 23:30 on 9 Dec not arrived, 00:30 on 10 Dec arrived, for an ETA of 10 Dec); passes. |
+| DEF-003 | holds | server/test/audit3-rl-recheck-no-proof.test.ts | No proof listed: new test (arrival and loading by Kuwait's day: 23:30 on 9 Dec not arrived, 00:30 on 10 Dec arrived, for an ETA of 10 Dec); passes. |
 | DEF-004 | holds | server/test/declaration-changes.test.ts | Proof passes and names the id. |
 | DEF-005 | holds | server/test/arabic-digits.test.ts; server/test/sign.test.ts | Proof passes and names the id. |
 | DEF-006 | holds | server/test/calendar.test.ts; server/test/credit-expiry-weekend.test.ts | Proof passes and names the id. |
@@ -235,38 +235,38 @@ Tally: 82 hold, 1 regressed in part (LW-01: card RL-01), 0 without a possible pr
 
 ## 4. Functions now tested
 
-All 24 of `functions-91.csv`'s RL rows, as their party, in one core file `server/test/zz-audit/RL/functions-RL.test.ts` (22 tests, all pass on the audited commit; run: `cd server && SILA_AUDIT=1 npx vitest run test/zz-audit/RL/functions-RL.test.ts`). None failed, so none is a card. These are core tests (the rules in memory with the party's actor); none is a live-suite step, as RL has no server.
+All 24 of `functions-91.csv`'s RL rows, as their party, in one core file `server/test/audit3-rl-functions-rl.test.ts` (22 tests, all pass on the audited commit; run: `cd server && SILA_AUDIT=1 npx vitest run test/audit3-rl-functions-rl.test.ts`). None failed, so none is a card. These are core tests (the rules in memory with the party's actor); none is a live-suite step, as RL has no server.
 
 | function | party | test (path) | result | suite it belongs in |
 |---|---|---|---|---|
-| F1-IMP-017 | importer | server/test/zz-audit/RL/functions-RL.test.ts (setCustomsCode: the importer's person sets it; a broker and customs are refused (not_yours); a supplier sets only its own company's) | passes | core lane, beside `server/test/account-rules.test.ts` |
-| F1-BRK-012 | broker | server/test/zz-audit/RL/functions-RL.test.ts (confirmCodes: the file's broker confirms; the importer is refused (not_the_broker)) | passes | core lane, declaration tests (codes-blocked.test.ts or journeys) |
-| F1-BRK-016 | broker | server/test/zz-audit/RL/functions-RL.test.ts (wcoDataset on the broker's own view of a filed file carries its id and each line's code) | passes | core lane, beside `server/test/wco-data.test.ts` |
-| F1-BRK-023 | broker, customs | server/test/zz-audit/RL/functions-RL.test.ts (recordAfterFiling with afterFiling on: broker records the examination, an officer the release with its reference; the importer is refused (not_yours)) | passes | core lane, after-filing tests (declaration-kept.test.ts) |
-| F1-BRK-026 | broker | server/test/zz-audit/RL/functions-RL.test.ts (recordStep: a step of what follows the filing recorded with its reference; the supplier is refused (not_yours)) | passes | core lane, ending tests |
-| F1-CUS-006 | customs | server/test/zz-audit/RL/functions-RL.test.ts (lookupPage over the files customs sees: found by bill, container, invoice and declaration number; an unshared file is not) | passes | core lane, beside `server/test/lookup-refs.test.ts` |
-| F1-CUS-009 | customs officer | server/test/zz-audit/RL/functions-RL.test.ts (setDigest on, the head's notice of 10 days: sendDigests gives the officer one e-mail naming Shuwaikh's arrivals) | passes | core lane, beside `server/test/reach.test.ts` |
-| F1-CUS-010 | head of post | server/test/zz-audit/RL/functions-RL.test.ts (briefPage over the post's files, its figures add up; recordBrief keeps the month's brief) | passes | core lane, beside `server/test/brief.test.ts` |
-| F1-CUS-011 | head of post | server/test/zz-audit/RL/functions-RL.test.ts (setPostConfig: Shuwaikh's head sets 5 days; an officer and Shuaiba's head are refused (not_head); the post's open file keeps it) | passes | core lane, beside `server/test/practice-dates.test.ts` |
-| F1-CUS-012 | customs officer, importer | server/test/zz-audit/RL/functions-RL.test.ts (viewPack logs the view; the importer's customs card counts it; an unshared file refused (not_sent)) | passes | core lane, beside `server/test/outsiders.test.ts` |
-| F1-CUS-018 | importer | server/test/zz-audit/RL/functions-RL.test.ts (recordRelease with customs' reference on filed, arrived goods; the supplier is refused) | passes | core lane, release tests (lead-release-wait.test.ts) |
-| F1-CUS-019 | customs | server/test/zz-audit/RL/functions-RL.test.ts (exportCard on SF-26-0416: "Differs from the invoice", a line under) | passes | core lane, export-decl tests |
-| F1-CUS-021 | head of post | server/test/zz-audit/RL/functions-RL.test.ts (briefPage: caught equals the sum of the problems (with F1-CUS-010)) | passes | core lane, beside `server/test/brief.test.ts` |
-| F1-CUS-022 | customs | server/test/zz-audit/RL/functions-RL.test.ts (lineCard(lineReference) of a food line: requirements with citations, every cited instrument registered, released by PAFN) | passes | core lane, beside `server/test/law-corpus.test.ts` |
-| F1-AGY-001 | agency | server/test/zz-audit/RL/functions-RL.test.ts (viewAgencyFile: PAFN's view logged; PAI refused (not_visible)) | passes | core lane, beside `server/test/agency-desks.test.ts` |
-| F1-AGY-002 | agency | server/test/zz-audit/RL/functions-RL.test.ts (markAgencyChecked and planAgency (sample, day, place) by PAFN acting; customs refused) | passes | core lane, beside `server/test/agency-desks.test.ts` |
-| F1-AGY-003 | agency | server/test/zz-audit/RL/functions-RL.test.ts (recordSample and recordResults under the plan) | passes | core lane, beside `server/test/agency-preview.test.ts` |
-| F1-AGY-004 | agency | server/test/zz-audit/RL/functions-RL.test.ts (recordOutcome released with PAFN's reference) | passes | core lane, beside `server/test/agency-desks.test.ts` |
-| F1-AGY-006 | agency | server/test/zz-audit/RL/functions-RL.test.ts (askQuestion and askDocuments by PAFN acting; PAI in preview refused (view_only)) | passes | core lane, beside `server/test/agency-requests.test.ts` |
-| F1-AGY-007 | agency head | server/test/zz-audit/RL/functions-RL.test.ts (setBackstop by PAFN's head; an inspector refused (not_head)) | passes | core lane, beside `server/test/agency-desks.test.ts` |
-| F1-AGY-010 | agency | server/test/zz-audit/RL/functions-RL.test.ts (lookupPage(agency) finds the file sent to PAFN, not one not sent) | passes | core lane, beside `server/test/lookup-refs.test.ts` |
-| F1-WEB-007 | customs, broker | server/test/zz-audit/RL/functions-RL.test.ts (with F1-BRK-016 (the same dataset)) | passes | core lane, beside `server/test/wco-data.test.ts` |
-| F1-AUT-003 | agency (automatic) | server/test/zz-audit/RL/functions-RL.test.ts (correctDetails to non-food codes: the file leaves PAFN's desk, PAFN told once) | passes | core lane, beside `server/test/agency-goods-change.test.ts` |
-| F1-BRK-027 | broker | server/test/zz-audit/RL/functions-RL.test.ts (LIBRARY: every type named and described in both languages, one entry each; the file's broker adds a document, another broker refused) | passes | core lane, library tests (msg-catalogue or a new library.test.ts) |
+| F1-IMP-017 | importer | server/test/audit3-rl-functions-rl.test.ts (setCustomsCode: the importer's person sets it; a broker and customs are refused (not_yours); a supplier sets only its own company's) | passes | core lane, beside `server/test/account-rules.test.ts` |
+| F1-BRK-012 | broker | server/test/audit3-rl-functions-rl.test.ts (confirmCodes: the file's broker confirms; the importer is refused (not_the_broker)) | passes | core lane, declaration tests (codes-blocked.test.ts or journeys) |
+| F1-BRK-016 | broker | server/test/audit3-rl-functions-rl.test.ts (wcoDataset on the broker's own view of a filed file carries its id and each line's code) | passes | core lane, beside `server/test/wco-data.test.ts` |
+| F1-BRK-023 | broker, customs | server/test/audit3-rl-functions-rl.test.ts (recordAfterFiling with afterFiling on: broker records the examination, an officer the release with its reference; the importer is refused (not_yours)) | passes | core lane, after-filing tests (declaration-kept.test.ts) |
+| F1-BRK-026 | broker | server/test/audit3-rl-functions-rl.test.ts (recordStep: a step of what follows the filing recorded with its reference; the supplier is refused (not_yours)) | passes | core lane, ending tests |
+| F1-CUS-006 | customs | server/test/audit3-rl-functions-rl.test.ts (lookupPage over the files customs sees: found by bill, container, invoice and declaration number; an unshared file is not) | passes | core lane, beside `server/test/lookup-refs.test.ts` |
+| F1-CUS-009 | customs officer | server/test/audit3-rl-functions-rl.test.ts (setDigest on, the head's notice of 10 days: sendDigests gives the officer one e-mail naming Shuwaikh's arrivals) | passes | core lane, beside `server/test/reach.test.ts` |
+| F1-CUS-010 | head of post | server/test/audit3-rl-functions-rl.test.ts (briefPage over the post's files, its figures add up; recordBrief keeps the month's brief) | passes | core lane, beside `server/test/brief.test.ts` |
+| F1-CUS-011 | head of post | server/test/audit3-rl-functions-rl.test.ts (setPostConfig: Shuwaikh's head sets 5 days; an officer and Shuaiba's head are refused (not_head); the post's open file keeps it) | passes | core lane, beside `server/test/practice-dates.test.ts` |
+| F1-CUS-012 | customs officer, importer | server/test/audit3-rl-functions-rl.test.ts (viewPack logs the view; the importer's customs card counts it; an unshared file refused (not_sent)) | passes | core lane, beside `server/test/outsiders.test.ts` |
+| F1-CUS-018 | importer | server/test/audit3-rl-functions-rl.test.ts (recordRelease with customs' reference on filed, arrived goods; the supplier is refused) | passes | core lane, release tests (lead-release-wait.test.ts) |
+| F1-CUS-019 | customs | server/test/audit3-rl-functions-rl.test.ts (exportCard on SF-26-0416: "Differs from the invoice", a line under) | passes | core lane, export-decl tests |
+| F1-CUS-021 | head of post | server/test/audit3-rl-functions-rl.test.ts (briefPage: caught equals the sum of the problems (with F1-CUS-010)) | passes | core lane, beside `server/test/brief.test.ts` |
+| F1-CUS-022 | customs | server/test/audit3-rl-functions-rl.test.ts (lineCard(lineReference) of a food line: requirements with citations, every cited instrument registered, released by PAFN) | passes | core lane, beside `server/test/law-corpus.test.ts` |
+| F1-AGY-001 | agency | server/test/audit3-rl-functions-rl.test.ts (viewAgencyFile: PAFN's view logged; PAI refused (not_visible)) | passes | core lane, beside `server/test/agency-desks.test.ts` |
+| F1-AGY-002 | agency | server/test/audit3-rl-functions-rl.test.ts (markAgencyChecked and planAgency (sample, day, place) by PAFN acting; customs refused) | passes | core lane, beside `server/test/agency-desks.test.ts` |
+| F1-AGY-003 | agency | server/test/audit3-rl-functions-rl.test.ts (recordSample and recordResults under the plan) | passes | core lane, beside `server/test/agency-preview.test.ts` |
+| F1-AGY-004 | agency | server/test/audit3-rl-functions-rl.test.ts (recordOutcome released with PAFN's reference) | passes | core lane, beside `server/test/agency-desks.test.ts` |
+| F1-AGY-006 | agency | server/test/audit3-rl-functions-rl.test.ts (askQuestion and askDocuments by PAFN acting; PAI in preview refused (view_only)) | passes | core lane, beside `server/test/agency-requests.test.ts` |
+| F1-AGY-007 | agency head | server/test/audit3-rl-functions-rl.test.ts (setBackstop by PAFN's head; an inspector refused (not_head)) | passes | core lane, beside `server/test/agency-desks.test.ts` |
+| F1-AGY-010 | agency | server/test/audit3-rl-functions-rl.test.ts (lookupPage(agency) finds the file sent to PAFN, not one not sent) | passes | core lane, beside `server/test/lookup-refs.test.ts` |
+| F1-WEB-007 | customs, broker | server/test/audit3-rl-functions-rl.test.ts (with F1-BRK-016 (the same dataset)) | passes | core lane, beside `server/test/wco-data.test.ts` |
+| F1-AUT-003 | agency (automatic) | server/test/audit3-rl-functions-rl.test.ts (correctDetails to non-food codes: the file leaves PAFN's desk, PAFN told once) | passes | core lane, beside `server/test/agency-goods-change.test.ts` |
+| F1-BRK-027 | broker | server/test/audit3-rl-functions-rl.test.ts (LIBRARY: every type named and described in both languages, one entry each; the file's broker adds a document, another broker refused) | passes | core lane, library tests (msg-catalogue or a new library.test.ts) |
 
 ## 5. Coverage gap G6
 
-`server/test/zz-audit/RL/G6-value-card.test.ts`, a database test on `sila_test_rl` (3 tests, all pass). It runs the
+`server/test/audit3-g6-value-card.test.ts`, a database test on `sila_test_rl` (3 tests, all pass). It runs the
 value card's two acts through the server's own command path (`parseArgs` and `execute` for a signed-in seat, as `POST
 /api/commands` does) and reads each card on the officer's own projection (what the server sends the screen):
 1. On SF-26-0416 (the export declaration's price above the invoice's) the card shows duty at stake and the ask for

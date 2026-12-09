@@ -2,12 +2,12 @@ import type { FastifyInstance } from "fastify";
 import type { Pool } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { resetEnv } from "@core/env";
-import { buildApp } from "../../../src/app";
-import { createSession, secureSessionCookie, sessionCookie } from "../../../src/auth/sessions";
-import { installServerEnv, loadTariffFile, tariffPath } from "../../../src/core/env";
-import { loadScenario } from "../../../src/core/fixtures";
-import { loadConfig } from "../../../src/config";
-import { freshDb } from "../../db";
+import { buildApp } from "../src/app";
+import { createSession, secureSessionCookie, sessionCookie } from "../src/auth/sessions";
+import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
+import { loadScenario } from "../src/core/fixtures";
+import { loadConfig } from "../src/config";
+import { freshDb } from "./db";
 
 // Re-check of SEC-A016 (CSRF compared in constant time; sign-out takes the CSRF header) and SEC-A024 (the __Host- cookie;
 // one's other sessions ended), fixed in 8eb13a6a and a114b40a. Their own proof (accounts-hardening.test.ts) wipes every
