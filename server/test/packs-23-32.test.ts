@@ -166,7 +166,10 @@ describe("packs 23 to 32 through Sila's rules", () => {
     COMMANDS.confirmPayment(st, sup, id);
     invoice(id, f, { batch: true, producer: true });
     log(`27 asked: ${asked(id)}`);
-    coo(id, f);
+    // a national invoice (the Saudi maker's, naming the producer): the GCC certificate isn't asked (Customs Instruction
+    // 58/2015; the owner, 9 December)
+    expect(file(id).gccInvoice).toBe(true);
+    expect(file(id).checklist.some((i) => i.type === "COO")).toBe(false);
     const coa = (batches: string[], tag: string) => send(id, sup, "COA", { number: f.coa.number, date: f.coa.date, issuingBody: f.coa.lab, covers: { batches } }, tag);
     coa([f.lines[0].batch], "coa-v1");
     const v1 = check(id, "analysis-batches"); log(`27 v1 ${v1}`);

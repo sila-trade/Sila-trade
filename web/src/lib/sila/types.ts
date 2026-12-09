@@ -1000,6 +1000,11 @@ export type Shipment = {
    */
   invoiceUncertified?: true;
   /**
+   * Goods of a GCC State's national origin whose invoice is a national invoice (engine.ts nationalInvoice): it stands for
+   * the GCC certificate of origin (Customs Instruction 58/2015). Sila keeps it as the invoices come in (engine.ts reorigin).
+   */
+  gccInvoice?: true;
+  /**
    * A party asked for documents hands them, on this file, to another company that sends them for it (the supplier to
    * its forwarder at origin, a forwarder or the line to its agent): all it owes, those asked of it later too, or the
    * ones it chose (`keys`). What is sent stays the party's document, issued by it and
@@ -1381,7 +1386,9 @@ export type Rule = {
     /** "gcc": the goods leave from a GCC country other than the one they were made in (already inside the customs union) */
     from?: "gcc";
     /** only while an invoice on the file doesn't state the goods' origin with its exporter's certification */
-    invoiceUncertified?: true };
+    invoiceUncertified?: true;
+    /** only while no national invoice stands for it (Customs Instruction 58/2015; engine.ts nationalInvoice) */
+    noGccInvoice?: true };
   /** the requirements (regulation/requirements.ts) a goods rule asks the document for */
   law?: string[];
   /** the Kuwaiti body (law.ts) that issues a permit or approval the rule asks for */

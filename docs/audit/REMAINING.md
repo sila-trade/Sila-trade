@@ -144,14 +144,19 @@ The verify page is removed (UI-05): CR10-003, CR10-010, WRD-010, WRD-011. RELEAS
 1. The site and legal pages say what Sila doesn't do: every record anchored to a public blockchain, every document
    "verified at its source", staff and officers signing in with a second factor, a price list (WRD-002, WRD-003,
    WRD-037, WRD-026). Left as they are (the owner, 8 December).
-2. Scope: which trade documents Sila has no type for are in the first product (DOC-013); switch and split bills
-   (DOC-015); the functions the audit found missing: records across files, the customs data channel and its pilot, the
-   agent's cargo list, customs' assignment and lanes, an API for banks and other systems, a public look-up before an
-   account, the warehouse release (FUN-006 to FUN-008, FUN-013 to FUN-015).
-3. Words in the terms: what the importer's sending of documents is called (WRD-006); the lists screened, Kuwait's own
-   included (WRD-032).
-4. For a broker: a GCC producer's marked invoice standing for the certificate of origin (LKW-005, the 2001 Agreement
-   held as reference now); which body issues the authorised-signatory record (WRD-023).
+2. Scope, answered by the owner on 9 December: the four document types are asked for as "Other document" under their
+   names, not added (DOC-013); customs' assignment and lanes are out of scope for now (FUN-008); no API for anyone yet
+   (FUN-013); the public look-up before an account is removed from scope (FUN-014). Explained on 9 December, the
+   owner's word awaited: switch and split bills (DOC-015), the customs data channel and its pilot (FUN-006), the
+   agent's cargo list (FUN-007), the warehouse release (FUN-015).
+3. Words in the terms: the importer's sending of documents is "send" (إرسال), done (WRD-006). Kuwait's national list
+   is to be screened (WRD-032): its source refuses requests from outside Kuwait, so it waits for a fetch from there.
+4. For a broker: a GCC producer's national invoice stands for the certificate of origin (LKW-005, Customs Instruction
+   58/2015), done; the signatory record is the Public Authority for Manpower's or the Ministry of Social Affairs'
+   (Customs Instruction 11/2024), and in Sila whoever the company's admin gives a seat signs (WRD-023), done.
+5. Hosted, 9 December: no second approver for the mailbox; virus scanning waits for the normal deployment; the outside
+   backup not now; the mail records (SPF, DKIM, DMARC) at Wix approved, to be added once this session has the Wix key
+   and knows the sending address's domain.
 
 ## Outside the code (launch gates)
 

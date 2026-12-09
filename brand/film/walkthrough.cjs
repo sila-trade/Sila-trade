@@ -38,7 +38,7 @@ const FILMS = { importer: [
     go: async (p) => { await tab(p, /الفحوص/); await sleep(900); await glide(p, 300); } },
   { say: "ويقدّم المورد مستنداته عبر رابط آمن، دون حساب، ويرى ما عليه وحده.", cap: "المورد يقدّم عبر رابط آمن، دون حساب",
     as: null, go: async (p, B) => { await p.goto(B + "/request/?t=t-0412", { waitUntil: "networkidle" }); await sleep(1500); await glide(p, 380); } },
-  { say: "تصل المستندات إلى المستوردة أولاً، فتُفرج عن كل منها لمخلّصها أو بنكها أو الجمارك.", cap: "تصلك المستندات أولاً، وتُفرج عنها لمن تختار",
+  { say: "تصل المستندات إلى المستوردة أولاً، فترسل كلاً منها إلى مخلّصها أو بنكها أو الجمارك.", cap: "تصلك المستندات أولاً، وترسلها لمن تختار",
     as: IMPORTER, go: async (p, B) => { await p.goto(B + "/trade/shipment/?id=SF-26-0412", { waitUntil: "networkidle" }); await sleep(1200); await tab(p, /الجمارك|المشاركة|نظرة عامة/); await sleep(600); await glide(p, 300); } },
   { say: "صلة. ابدأ بشحنتك القادمة.", cap: "ابدأ بشحنتك القادمة",
     as: null, go: async (p, B) => { await p.goto(B + "/", { waitUntil: "networkidle" }); await p.evaluate(() => scrollTo(0, document.documentElement.scrollHeight)); await sleep(400); } },

@@ -103,7 +103,10 @@ describe("packs 17 to 19 through Sila's rules", () => {
     send(id, sup, "INV", { number: f.invoiceNo, date: f.dates.inv, currency: f.currency, incoterm: "CPT", total: f.total, marks: f.marks, producerName: f.producer.ar, agentName: "Al-Shifa Medical Supplies Co.", lines: lines(f, ["batch"]), ...bank }, "inv-v2");
     log(`19 v2 ${check(id, "invoice-maker")}`);
     log(`19 asked: ${file(id).checklist.map((i) => `${i.type}(${i.owner})`).join(", ")}`);
-    send(id, sup, "COO", { number: "RC-GCC-26-31702", date: f.dates.coo, form: "gcc", issuedIn: "SA", issuingBody: "وزارة الصناعة والثروة المعدنية", producerName: f.producer.ar, lines: lines(f) });
+    // the Saudi maker's invoice gives the national origin and names the producer: a national invoice, so the GCC
+    // certificate the pack also holds isn't asked (Customs Instruction 58/2015; the owner, 9 December)
+    expect(file(id).gccInvoice).toBe(true);
+    expect(file(id).checklist.some((i) => i.type === "COO")).toBe(false);
     send(id, sup, "COA", { number: f.coa.number, date: f.coa.date, issuingBody: f.coa.lab });
     send(id, sup, "AWB", { number: f.awb, date: f.dates.awb, flight: f.flight, packages: f.packages, grossKg: f.gross, pol: "Riyadh", polCode: "SARUH", pod: "Kuwait International Airport", podCode: "KWKWI", consignee: "gulf" }, "AWB", { etd: f.dates.awb, eta: f.dates.eta });
     send(id, imp, "RELREQ", { number: f.relreq.number, date: f.relreq.date });

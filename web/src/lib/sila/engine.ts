@@ -138,9 +138,10 @@ function tariffMatch(r: Rule, kw: KwLine[], s: Pick<Shipment, "mode" | "origin">
  * Whether a rule applies to a file. `kw` is the file's goods lines in Kuwait's tariff, when every one of them is a
  * line of it: then the agencies the tariff names decide the approvals, not the type of goods the importer chose.
  */
-export function ruleApplies(r: Rule, s: Pick<Shipment, "mode" | "origin" | "category"> & { post?: string; incoterm?: string; payment?: Payment; collection?: Collection; bulk?: true; multimodal?: true; invoiceUncertified?: true }, kw?: KwLine[]) {
+export function ruleApplies(r: Rule, s: Pick<Shipment, "mode" | "origin" | "category"> & { post?: string; incoterm?: string; payment?: Payment; collection?: Collection; bulk?: true; multimodal?: true; invoiceUncertified?: true; gccInvoice?: true }, kw?: KwLine[]) {
   if (!r.active) return false;
   if (r.when.invoiceUncertified && !s.invoiceUncertified) return false;
+  if (r.when.noGccInvoice && s.gccInvoice) return false;
   if (r.when.bulk !== undefined && r.when.bulk !== !!s.bulk) return false;
   if (r.when.multimodal !== undefined && r.when.multimodal !== !!s.multimodal) return false;
   if (r.when.posts && !(s.post && r.when.posts.includes(s.post))) return false;
@@ -741,6 +742,27 @@ export const importersAsk = (st: Pick<State, "docs">, s: Pick<Shipment, "checkli
 export const askedOfImporter = (s: Pick<Shipment, "checklist" | "importer">, org: string) =>
   s.checklist.filter((i) => i.owner === s.importer && (i.askedBy === org || (isAsk(i) && i.asker === org)));
 
+/**
+ * A national invoice (Customs Instruction 58/2015: "the invoice issued by any national establishment or company of the
+ * GCC States for national goods, bearing the mark and the producer's name, counts as a local invoice"; the GCC
+ * Secretariat's process of the customs union, item 4: national goods move on such invoices without a certificate of
+ * origin): goods of a GCC State's origin, not out of a free zone, every invoice on the file in, certified by its seller
+ * (certifiesOrigin), stating that State as every line's origin and naming the producer, its seller a company of a GCC
+ * State and not in a free zone. It stands for the GCC certificate of origin; customs decides on it as on the certificate.
+ */
+export function nationalInvoice(st: Pick<State, "docs" | "orgs">, s: Shipment): boolean {
+  const country = s.origin.country;
+  if (originGroup(country) !== "gcc" || s.origin.freeZone) return false;
+  const seller = st.orgs[s.exporter];
+  if (!seller || !GCC.includes(seller.country ?? "") || seller.freeZone) return false;
+  const invs = s.checklist.filter((i) => i.type === "INV" && !i.question && !isAsk(i));
+  if (!invs.length) return false;
+  return invs.every((i) => {
+    const d = i.doc ? st.docs[i.doc] : undefined;
+    return !!d?.lines?.length && certifiesOrigin(d, s) && d.lines.every((l) => l.origin === country) && !!(d.producer || d.producerName?.trim());
+  });
+}
+
 /** The file's invoices in that don't certify each line's origin: one that doesn't give it, or one the importer or its
  * broker added for its supplier (certifiesOrigin; Customs Instruction 43/2024). */
 export const uncertifiedInvoices = (st: Pick<State, "docs">, s: Shipment) =>
@@ -753,11 +775,23 @@ export const uncertifiedInvoices = (st: Pick<State, "docs">, s: Shipment) =>
  * invoice does. Another certificate for that invoice (a GCC or Arab one, PAAF's, the credit's, one a party asked for)
  * answers it already. Before the declaration only. Returns what changed.
  */
-export function reorigin(st: Pick<State, "docs" | "rules" | "posts">, s: Shipment, rules: Rule[] = rulesAt(st)) {
+export function reorigin(st: Pick<State, "docs" | "orgs" | "rules" | "posts">, s: Shipment, rules: Rule[] = rulesAt(st)) {
   const out = { added: [] as ChecklistItem[], dropped: [] as ChecklistItem[] };
   if (isClosed(s)) return out;
   const unsaid = uncertifiedInvoices(st, s);
   if (unsaid.length) s.invoiceUncertified = true; else delete s.invoiceUncertified;
+  // the GCC certificate comes off while unsent once a national invoice stands for it, and back where none does
+  // (Customs Instruction 58/2015)
+  if (nationalInvoice(st, s)) s.gccInvoice = true; else delete s.gccInvoice;
+  const g = rules.find((x) => x.id === "O-COO-GCC"), gi = s.checklist.find((i) => i.rule === "O-COO-GCC" && !i.question && !isAsk(i));
+  if (s.gccInvoice && gi && gi.addedBy === "rules" && gi.state === "to_submit" && !gi.doc && !gi.held) {
+    s.checklist = s.checklist.filter((i) => i !== gi);
+    out.dropped.push(gi);
+  } else if (!s.gccInvoice && !gi && g && ruleApplies(g, s) && wanted(g, s) && !s.checklist.some((i) => i.type === "COO" && !i.question && !isAsk(i))) {
+    const add = itemFor(g, s);
+    s.checklist.push(add);
+    out.added.push(add);
+  }
   const r = rules.find((x) => x.id === "O-COO-INV");
   for (const inv of s.checklist.filter((i) => i.type === "INV" && !i.question && !isAsk(i))) {
     const owed = unsaid.includes(inv), it = s.checklist.find((i) => i.type === "COO" && i.part === inv.part && !i.question && !isAsk(i));
@@ -2725,10 +2759,13 @@ export function originClaim(st: Pick<State, "docs" | "orgs">, s: Shipment) {
   const at = landIn(country);
   const proofs: OriginProof[] = [];
   // the certificate, in the agreement's form
-  proofs.push({ key: "form", cite: group === "gcc" ? [...uea("3.2"), ...ccl("25")] : [...roo, ...ccl("25")],
+  // (a national invoice stands for the GCC certificate: Customs Instruction 58/2015, nationalInvoice)
+  const national = !coo && group === "gcc" && !!s.gccInvoice;
+  proofs.push({ key: "form", cite: group === "gcc" ? [...uea("3.2"), ...ccl("25"), ...(national ? cite("kgac-instr-58-2015") : [])] : [...roo, ...ccl("25")],
     need: group === "gcc" ? b("A GCC certificate of origin, authenticated by the producing State's competent government agency", "شهادة منشأ خليجية مصدقة من الجهة الحكومية المختصة في الدولة المنتجة")
       : b("An Arab certificate of origin under GAFTA's rules of origin", "شهادة منشأ عربية وفق قواعد المنشأ لمنطقة التجارة الحرة العربية الكبرى"),
-    ...(!coo ? { state: "missing" as const }
+    ...(national ? { state: "ok" as const, detail: renderBi(msg("origin.nationalInvoice", { inv: { docType: "INV" }, at: { text: at } })) }
+      : !coo ? { state: "missing" as const }
       : coo.form !== group ? { state: "fails" as const, detail: renderBi(msg("engine.cooForm", { number: { code: coo.number ?? "" }, form: { key: coo.form ?? "general" }, coo: { docType: "COO" } })) }
         // a GCC certificate a chamber of commerce issued: the agreement asks the State's government agency (UEA Art. 3.2;
         // the sheet says so, guide.ts cooIssuer, D458), so it stays to be shown; customs decides whether it takes it

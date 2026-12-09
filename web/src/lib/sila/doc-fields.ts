@@ -1,7 +1,7 @@
 import type { Bi } from "../i18n";
 import type { Entered } from "./actions";
 import { financedBy } from "./bank";
-import { COUNTRY, DOC_GROUPS, GCC, incotermOf, issuesOriginals, NEGOTIABLE_BILLS, POSTS } from "./catalog";
+import { COUNTRY, DOC_GROUPS, GCC, incotermOf, issuesOriginals, NEGOTIABLE_BILLS, originGroup, POSTS } from "./catalog";
 import { amendmentWaiting, asksBank } from "./engine";
 import { ENTRY_UI, originIssuerLabel } from "./entry-ui";
 import { formSeller, namesProducerWords, payBankLabels, presentationDaysWords } from "./entry-words";
@@ -146,7 +146,8 @@ export function docFields(type: DocType): Row[] {
     // (a D-term price: what it includes after import, where the invoice shows it apart; value.ts afterImport)
     { key: "afterImport", widget: "number", label: () => afterImportField, wide: true, show: (c) => /^D/.test(incotermOf(c.value.incoterm || c.s?.incoterm).rule) },
     // (medical, health and cosmetic products: the Ministry of Health releases them on an invoice naming their maker)
-    text("producerName", ui(ENTRY_UI.makerAsTheInvoiceNames), { show: (c) => !!c.s?.checklist.some((i) => i.rule === "G-RELREQ") }),
+    // (and goods of a GCC State's national origin: a national invoice names their producer, Customs Instruction 58/2015)
+    text("producerName", ui(ENTRY_UI.makerAsTheInvoiceNames), { show: (c) => !!c.s?.checklist.some((i) => i.rule === "G-RELREQ") || originGroup(c.s?.origin.country ?? "") === "gcc" }),
     // (and its local agent, distributor or licensed branch: MOH Resolution 340/2025 Art. 3(1); audit DOC-009)
     text("agentName", ui(ENTRY_UI.agentAsTheInvoiceNames), { show: (c) => !!c.s?.checklist.some((i) => i.rule === "G-RELREQ") }));
   if (type === "INV" || type === "PROFORMA") add(

@@ -76,7 +76,8 @@ Order: by severity, then the trade flow before the agency desks, then what unblo
 
 14. **The owner's scope questions: document types Sila lacks, switch and split bills, the missing functions, the terms' words, the GCC producer's invoice, the signatory record** (Medium, M)  
    IDs: DOC-013, DOC-015, FUN-006, FUN-007, FUN-008, FUN-013, FUN-014, FUN-015, LKW-005, WRD-006, WRD-023, WRD-032.  
-   Waits on: the owner's answers.
+   Waits on: the owner's word on DOC-015, FUN-006, FUN-007 and FUN-015 (explained 9 December); Kuwait's list (WRD-032) on a fetch from Kuwait.  
+   **Answered 9 December:** DOC-013 asked as "Other document" under its name; FUN-008 out of scope for now; FUN-013 no API yet; FUN-014 removed from scope. **Done on the work branch:** LKW-005 (a national invoice stands for the GCC certificate, Customs Instruction 58/2015, `origin-packing.test.ts`); WRD-006 ("send", إرسال, in the terms, the privacy notice and the film); WRD-023 (the guide names the Public Authority for Manpower or Social Affairs, Customs Instruction 11/2024; seats sign).
 
 15. **The agencies' instruments, PAI's energy list, the GCC AEO texts and the areas' Arabic names** (Medium, S)  
    IDs: AGT-010, AGT-021, LKW-014, W1-006.  

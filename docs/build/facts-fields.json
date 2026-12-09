@@ -94,6 +94,7 @@
         "drawnUnder": "recorded",
         "agencies": "out",
         "invoiceUncertified": "rows",
+        "gccInvoice": "rows",
         "codes": "rows",
         "priceAgreed": "rows",
         "asked": "rows",

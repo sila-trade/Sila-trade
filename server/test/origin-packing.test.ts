@@ -13,7 +13,7 @@ import { canReturn } from "@core/policy";
 import { checklistCard } from "@core/checklist-card";
 import { needsDoc, releasePlan, seesDoc, viewFor } from "@core/view";
 import { CUSTOMS } from "@core/gov";
-import { asksCorrected, goodToAdd, itemFor, recarry, runChecks } from "@core/engine";
+import { asksCorrected, goodToAdd, itemFor, originClaim, recarry, runChecks } from "@core/engine";
 import { resetEnv, setEnv } from "@core/env";
 import { sheetRows } from "@core/filing";
 import { seed } from "@core/seed";
@@ -122,6 +122,51 @@ describe("the certificate of origin under Customs Instruction 43/2024", () => {
     const mixed = open();
     invoice(mixed, [fans({ ...weighed }), fans({ ...weighed, desc: { en: "Desk fans", ar: "مراوح مكتب" }, origin: "VN" })]);
     expect(runChecks(st, file(mixed)).find((x) => x.key === "origin")?.state).toBe("pass");
+  });
+});
+
+// Customs Instruction 58/2015: the invoice a company of a GCC State issues for its national goods, giving their origin
+// and their producer's name, counts as a local invoice: it stands for the GCC certificate of origin (audit LKW-005; the
+// owner, 9 December)
+describe("a national invoice in place of the GCC certificate of origin", () => {
+  const saudi = { org: "najd", person: "p-qahtani" };
+  const openSaudi = () => {
+    const id = COMMANDS.createShipment(st, imp, { mode: "land", country: "SA", post: "nuwaiseeb", exporter: "najd", currency: "USD", incoterm: "CPT Kuwait",
+      codes: ["841451100001"], share: true, broker: "mirqab", payment: "open" }) as string;
+    COMMANDS.appointBroker(st, imp, "mirqab", true, id);
+    COMMANDS.acceptShipment(st, broker, id);
+    return id;
+  };
+  const saudiInvoice = (id: string, more: Record<string, unknown> = {}) =>
+    FORM.submitDocument(st, saudi, id, item(id, "INV")!.key, pdf(`INV-${id}-${n++}`), "link", undefined, { number: `INV-${id}-${n}`, currency: "USD", incoterm: "CPT Kuwait", total: 10000, marks: "GULF / KUWAIT / 1-100",
+      lines: [fans({ ...weighed, origin: "SA" })], ...more } as unknown as Entered);
+
+  it("takes the certificate off once the invoice gives the national origin and names the producer, and the origin claim rests on it", () => {
+    const id = openSaudi();
+    expect(item(id, "COO")?.rule).toBe("O-COO-GCC");
+    // an invoice that names no producer: the certificate stays asked
+    saudiInvoice(id);
+    expect(item(id, "COO")?.rule).toBe("O-COO-GCC");
+    expect(file(id).gccInvoice).toBeUndefined();
+    // a corrected one naming the producer: a national invoice, the certificate comes off while unsent
+    COMMANDS.returnItem(st, imp, id, item(id, "INV")!.key, { en: "Name the producer", ar: "اذكروا المنتج" });
+    saudiInvoice(id, { producerName: "Najd Food Industries, Riyadh" });
+    expect(file(id).gccInvoice).toBe(true);
+    expect(item(id, "COO")).toBeUndefined();
+    const form = originClaim(st, file(id))?.proofs.find((p) => p.key === "form");
+    expect(form?.state).toBe("ok");
+    expect(form?.detail?.en).toMatch(/^The commercial invoice, issued by a company of a GCC state, gives the goods' origin in .*Saudi Arabia and names their producer: it stands for the certificate$/);
+    expect(form?.cite.some((c) => c.law === "kgac-instr-58-2015")).toBe(true);
+  });
+
+  it("isn't one for goods of another origin, nor from a seller outside the GCC", () => {
+    const id = openSaudi();
+    saudiInvoice(id, { producerName: "Najd Food Industries", lines: [fans({ ...weighed, origin: "CN" })] });
+    expect(file(id).gccInvoice).toBeUndefined();
+    const cn = open({ country: "AE" });
+    invoice(cn, [fans({ ...weighed, origin: "AE" })], { producerName: "Emirates Fans LLC" });
+    expect(file(cn).gccInvoice).toBeUndefined();
+    expect(item(cn, "COO")?.rule).toBe("O-COO-GCC");
   });
 });
 

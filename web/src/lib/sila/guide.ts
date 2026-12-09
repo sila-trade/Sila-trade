@@ -195,8 +195,8 @@ export const SHEET: Partial<Record<DocType, Sheet>> = {
     when: b("Kept in your company papers and added to every file.", "محفوظ في أوراق شركتكم ويُضاف إلى كل ملف."),
   },
   SIG: {
-    what: b("The Chamber of Commerce's record of who may sign for the company. Customs asks for it on every declaration.", "سجل غرفة التجارة لمن يحق له التوقيع عن الشركة، وتطلبه الجمارك في كل بيان."),
-    who: b("The Kuwait Chamber of Commerce and Industry.", "غرفة تجارة وصناعة الكويت."),
+    what: b("The authentication of who may sign for the company. Customs asks for it on every declaration.", "اعتماد توقيع من يحق له التوقيع عن الشركة، وتطلبه الجمارك في كل بيان."),
+    who: b("The Public Authority for Manpower or the Ministry of Social Affairs (Customs Instruction 11/2024, in place of the Chamber of Commerce).", "الهيئة العامة للقوى العاملة أو وزارة الشؤون الاجتماعية (تعليمات الجمارك رقم 11/2024، بدلاً من غرفة التجارة)."),
     when: b("Kept in your company papers. Sila warns you before it expires.", "محفوظ في أوراق شركتكم، وتنبّهكم صلة قبل انتهائه."),
   },
   MANDATE: {

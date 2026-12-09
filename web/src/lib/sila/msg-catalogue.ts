@@ -96,6 +96,11 @@ export const MESSAGES = {
     en: "Packages and weights per line, stamped. {needed}", ar: "الطرود والأوزان لكل بند، مختومة. {needed}", p: { needed: "msg" },
     note: "The packing list's note on a file that keeps it: the reason in place of the rule's \"not needed where…\" (manual run 6, M83).",
   },
+  "origin.nationalInvoice": {
+    en: "The {inv}, issued by a company of a GCC state, gives the goods' origin in {at} and names their producer: it stands for the certificate", ar: "{inv} صادرة من شركة في دولة خليجية، وتذكر منشأ البضاعة في {at} واسم منتِجها: فتغني عن الشهادة",
+    p: { inv: "docType", at: "text" },
+    note: "Goods of a GCC state's national origin on a national invoice (Customs Instruction 58/2015; engine.ts nationalInvoice).",
+  },
   "origin.chamberIssued": {
     en: "{number}, issued by {issuer}: a chamber of commerce, not a government agency", ar: "{number}، صادرة من {issuer}: غرفة تجارة، لا جهة حكومية",
     p: { number: "code", issuer: "text" },
