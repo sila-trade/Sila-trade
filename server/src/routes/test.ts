@@ -6,10 +6,11 @@ import { keycloakOn } from "../auth/accounts";
 import { allKcUsers, deleteKcUser } from "../auth/kc-admin";
 import { createStaff } from "../auth/staff";
 import { loadScenario, loadState } from "../core/fixtures";
+import { openRow } from "../core/sealed";
 import { connect } from "../db/client";
 import { tx } from "../db/q";
 import type { Bus } from "../http/bus";
-import type { State } from "@core/types";
+import type { Org, Shipment, State } from "@core/types";
 /** The append-only evidence: its guards refuse a truncate, a delete or a change; a test reset lifts them for its own database. */
 const GUARDED = ["audit", "ledger_events", "ledger_batches", "signatures"];
 
@@ -66,5 +67,33 @@ export function testRoutes(app: FastifyInstance, pool: Pool, config: Config, bus
     const { rows } = await pool.query<{ payload: { rendered?: { text: string; subject: string } }; status: string }>(
       `select payload, status from outbox where lower(coalesce(payload->>'to', payload->'rendered'->>'to', '')) = $1 order by id desc limit ${q.all ? 50 : 1}`, [to]);
     return q.all ? rows : rows[0] ?? null;
+  });
+  // every act done since the last reset, by the part its company plays: on the file it changed (the importer, a
+  // supplier, the forwarder, the carrier's agent, the line, the broker, a bank), else by what the company is (customs,
+  // an agency, Sila); `link`: through a request link. A live suite proves each function it is named for by these, as
+  // that party (web/tests/e2e-live/functions.json, audit FUN-016)
+  app.get("/api/test/acts", async () => {
+    const { rows } = await pool.query<{ name: string; org: string; request: string | null; files: string[] | null }>(
+      "select name, org, request, changed->'shipments' as files from commands where status <> 'refused' order by at");
+    const ids = [...new Set(rows.flatMap((r) => r.files ?? []))], orgIds = [...new Set(rows.map((r) => r.org))];
+    const files = new Map((await pool.query<{ id: string; data: Shipment }>("select id, data from shipments where id = any($1)", [ids])).rows.map((r) => [r.id, openRow("shipments", r.data)]));
+    const orgs = new Map((await pool.query<{ id: string; data: Org }>("select id, data from orgs where id = any($1)", [orgIds])).rows.map((r) => [r.id, openRow("orgs", r.data)]));
+    const KIND: Record<string, string> = { operator: "sila", customs: "customs", agency: "agency", broker: "broker", bank: "bank", carrier: "line", trading: "importer" };
+    const parts = (org: string, s?: Shipment): string[] => {
+      const out: string[] = [];
+      if (s) {
+        if (org === s.importer) out.push("importer");
+        if (org === s.exporter || s.suppliers?.includes(org)) out.push("supplier");
+        if (org === s.forwarder) out.push("forwarder");
+        if (org === s.agent) out.push("agent");
+        if (org === s.line) out.push("line");
+        if (org === s.broker) out.push("broker");
+        if (org === s.bank || org === s.sellerBank) out.push("bank");
+      }
+      return out.length ? out : [KIND[orgs.get(org)?.kind ?? ""] ?? "other"];
+    };
+    const seen = new Set<string>();
+    for (const r of rows) for (const party of (r.files?.length ? r.files : [undefined]).flatMap((f) => parts(r.org, f ? files.get(f) : undefined))) seen.add(`${r.name}\t${party}\t${r.request ? "link" : "seat"}`);
+    return [...seen].map((x) => { const [name, party, via] = x.split("\t"); return { name, party, via }; });
   });
 }

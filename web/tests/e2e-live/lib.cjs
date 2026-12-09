@@ -257,6 +257,22 @@ function fillOnSign(p) {
   return p;
 }
 
+/**
+ * The functions this suite proves (functions.json, audit FUN-016): each done in this run through the screens by the
+ * party it belongs to, read from the acts the server logged since the suite's reset. The acts are kept in out/ too.
+ */
+async function provedFunctions(ok) {
+  const suite = path.basename(require.main?.filename ?? "", ".cjs");
+  const mine = require("./functions.json").filter((f) => f.suite === suite && f.acts);
+  const acts = await (await fetch(`${B}/api/test/acts`)).json().catch(() => null);
+  if (!Array.isArray(acts)) return mine.length ? ok(false, `the acts this run did can't be read (${suite})`) : undefined;
+  fs.writeFileSync(path.join(OUT, `acts-${suite}.json`), JSON.stringify(acts, null, 1));
+  for (const f of mine) {
+    const done = f.acts.filter((a) => acts.some((x) => x.name === a && x.party === f.party));
+    ok(done.length > 0, `${f.id}: ${f.function}, done by the ${f.party} through the screens (${done.join(", ") || `none of ${f.acts.join(", ")}`})`);
+  }
+}
+
 async function start() {
   fs.mkdirSync(OUT, { recursive: true });
   // (`expectRefusal`: a refusal the script itself sets out to show, by its words)
@@ -587,6 +603,7 @@ async function start() {
   const day = (n) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kuwait" }).format(new Date(T0 + n * 864e5));
   const finish = async () => {
     ok(errs.length === 0, `no page errors ${errs.slice(0, 3).join(" | ")}`);
+    await provedFunctions(ok);
     const unexpected = refused.filter((m) => !expected.some((re) => re.test(m)));
     ok(unexpected.length === 0, `nobody read "Not done" ${unexpected.slice(0, 5).join(" | ")}`);
     console.log(out.join("\n"));
