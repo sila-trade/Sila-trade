@@ -76,7 +76,7 @@ describe("the declaration sheet, box by box on the customs declaration", () => {
 
   it("accounts for every box of the form: on the sheet, or left out with the reason", () => {
     expect(FORM_BOXES).toHaveLength(65);
-    const id = open("853650900001");
+    const id = open("760612100002");
     // (and a land file's: the truck's plate, box 8, and the road carrier, box 11)
     const land = st.shipments.find((s) => s.mode === "land" && s.broker)!;
     const shown = new Set([...rows(id), ...sheetRows(st, land, st.orgs[land.broker!], en)].flatMap((r) => r.box ?? []).concat(Object.values(ITEM_BOXES).flat()));
@@ -98,21 +98,23 @@ describe("the declaration sheet, box by box on the customs declaration", () => {
 
 describe("the duties box by box", () => {
   it("an anti-dumping line: the bulletin (37A) and the duty (37B) apart from the customs duty (31), the total in 48C", () => {
-    const id = open("853650900001");
-    const rate = lineOf("853650900001")!.rate!;
+    // (coated aluminium sheet from China, Instruction 16/2025 on bulletin 51: a measure customs instructed; one it
+    // hasn't stays off the boxes, uninstructed-duty.test.ts)
+    const id = open("760612100002");
+    const rate = lineOf("760612100002")!.rate!;
     const est = sheetDuty(st, file(id)), e = est.each[0];
-    expect(e.antiDumping).toMatchObject({ law: "gcc-tsaip-gazette-47", rate: 42 });
-    expect(e.bulletin).toBe("47");
+    expect(e.antiDumping).toMatchObject({ law: "kgac-instr-16-2025", rate: 20 });
+    expect(e.bulletin).toBe("51");
     expect(e.cifKwd).toBeCloseTo(3070, 3);
-    expect(e.antiDumpingKwd).toBeCloseTo(1289.4, 3);
+    expect(e.antiDumpingKwd).toBeCloseTo(614, 3);
     expect(e.dutyKwd).toBeCloseTo(3070 * rate / 100, 3);
     expect(e.dutyKwd + e.antiDumpingKwd).toBeCloseTo(e.kwd, 3);
-    expect(est.antiDumpingKwd).toBeCloseTo(1289.4, 3);
-    expect(est.dutyKwd).toBeCloseTo(est.kwd - 1289.4, 3);
+    expect(est.antiDumpingKwd).toBeCloseTo(614, 3);
+    expect(est.dutyKwd).toBeCloseTo(est.kwd - 614, 3);
     // the sheet: box 48 the customs duty alone, 48C the anti-dumping duty
     expect(row(id, "Anti-dumping duty, Sila's estimate")).toMatchObject({ box: ["48C"] });
-    expect(row(id, "Anti-dumping duty, Sila's estimate")!.v).toMatch(/KWD\s1,289\.400/);
-    expect(row(id, "Duty, Sila's estimate")!.v).not.toMatch(/1,289/);
+    expect(row(id, "Anti-dumping duty, Sila's estimate")!.v).toMatch(/KWD\s614\.000/);
+    expect(row(id, "Duty, Sila's estimate")!.v).not.toMatch(/614\.000/);
   });
 
   it("a measure whose bulletin Sila doesn't hold: none in 37A, the instruction applying it named", () => {
@@ -153,7 +155,7 @@ describe("the duties box by box", () => {
   });
 
   it("keeps every figure Sila's estimate: the binding amounts are customs'", () => {
-    const id = open("853650900001");
+    const id = open("760612100002");
     for (const w of [en, ar]) {
       const ks = rows(id, w).filter((r) => ["28", "48", "48C"].includes(r.box?.[0] ?? "")).map((r) => r.k);
       expect(ks).toHaveLength(3);
@@ -163,13 +165,13 @@ describe("the duties box by box", () => {
   });
 
   it("the WCO data carries the same figures as the boxes", () => {
-    const id = open("853650900001");
+    const id = open("760612100002");
     const est = sheetDuty(st, file(id)), d = wcoDataset(st, file(id));
     const g = d.Declaration.GoodsShipment.GovernmentAgencyGoodsItem[0];
     expect(g.CustomsValueAmount).toEqual({ value: est.each[0].cifKwd, currencyID: "KWD" });
     expect(g.DutyTaxFee.find((x) => x.TypeCode === "CUD")!.Payment.TaxAssessedAmount).toEqual({ value: est.each[0].dutyKwd, currencyID: "KWD" });
-    expect(g.DutyTaxFee.find((x) => x.TypeCode === "ADD")).toMatchObject({ TaxRateNumeric: 42, Payment: { TaxAssessedAmount: { value: est.each[0].antiDumpingKwd, currencyID: "KWD" } } });
+    expect(g.DutyTaxFee.find((x) => x.TypeCode === "ADD")).toMatchObject({ TaxRateNumeric: 20, Payment: { TaxAssessedAmount: { value: est.each[0].antiDumpingKwd, currencyID: "KWD" } } });
     expect(d.Declaration.CurrencyExchange).toEqual([{ CurrencyTypeCode: "USD", RateNumeric: 0.307 }]);
-    expect(d.sila.declarationBoxes).toMatchObject({ estimate: true, items: [{ item: 1, "37A": "47" }], "48": { value: est.dutyKwd }, "48C": { value: est.antiDumpingKwd } });
+    expect(d.sila.declarationBoxes).toMatchObject({ estimate: true, items: [{ item: 1, "37A": "51" }], "48": { value: est.dutyKwd }, "48C": { value: est.antiDumpingKwd } });
   });
 });

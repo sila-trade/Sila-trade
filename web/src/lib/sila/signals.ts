@@ -195,12 +195,15 @@ export function signalsOf(st: State, s: Shipment, now = clock()): Signal[] {
   const groups = new Map<string, { hs: string; ad: NonNullable<ReturnType<typeof dutyLine>["antiDumping"]>; descs: Bi[]; due: number; priced: boolean }>();
   for (const [i, l] of lines.entries()) {
     const x = est.each.length === lines.length ? est.each[i] : dutyLine(l, { currency: invoiceCurrency(st, s) }, false, who(l, i));
-    const ad = x.antiDumping, m = ad?.measure;
+    // (a measure Kuwait's customs hasn't instructed: said too, with what it would come to, outside the estimate: ASG-10)
+    const ad = x.antiDumping ?? x.uninstructed, m = ad?.measure;
     if (!ad || !m) continue;
     const key = `${l.hs}|${ad.rate}`, g = groups.get(key) ?? { hs: l.hs, ad, descs: [], due: 0, priced: true };
     if (!g.descs.some((d) => d.en === noStop(l.desc.en))) g.descs.push({ en: noStop(l.desc.en), ar: noStop(l.desc.ar) });
-    // (its share of the line's estimate, the tariff's duty and it being charged on the same value)
-    if (est.each.length === lines.length && est.rated && x.kwd > 0) g.due += (x.kwd * ad.rate) / (x.rate + ad.rate); else g.priced = false;
+    // (its share of the line's estimate, the tariff's duty and it being charged on the same value; an uninstructed one
+    // on the line's value apart)
+    if (est.each.length === lines.length && est.rated && x.uninstructed) g.due += x.uninstructedKwd;
+    else if (est.each.length === lines.length && est.rated && x.kwd > 0) g.due += (x.kwd * ad.rate) / (x.rate + ad.rate); else g.priced = false;
     groups.set(key, g);
   }
   for (const g of groups.values()) {
@@ -208,7 +211,7 @@ export function signalsOf(st: State, s: Shipment, now = clock()): Signal[] {
     const said = antiDumpingSaid(g.ad);
     const named = listBi(g.descs, { things: true });
     out.push({ key: `antidumping-${g.hs}`, level: "medium", why: b("Because a GCC anti-dumping duty in force covers these goods from this origin", "لأن رسماً خليجياً لمكافحة الإغراق سارياً يشمل هذه البضاعة من هذا المنشأ"),
-      text: fragment(msg("signals.signalsOf.4", { named: { text: named }, said: { text: said, noun: true }, priced: { key: due > 0 ? "yes" : "no" }, due: { money: due, digits: 0 } })),
+      text: fragment(msg(g.ad.noInstruction ? "signals.signalsOf.4b" : "signals.signalsOf.4", { named: { text: named }, said: { text: said, noun: true }, priced: { key: due > 0 ? "yes" : "no" }, due: { money: due, digits: 0 } })),
       more: measureSaid(g.ad.measure!) });
   }
   // the invoice's values against Kuwait's imports of the same product from the same country, under the one level: the

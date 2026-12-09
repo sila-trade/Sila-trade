@@ -39,12 +39,12 @@ describe("the GCC's anti-dumping duties from its gazette", () => {
     expect(ANTI_DUMPING.find((x) => x.law === "gcc-tsaip-gazette-56")!.noInstruction).toBe(true);
   });
 
-  it("a GCC measure Kuwait's customs hasn't instructed is estimated and said so: Chinese switches and sockets", () => {
+  it("a GCC measure Kuwait's customs hasn't instructed is said so, outside the estimate: Chinese switches and sockets (ASG-10)", () => {
     const ad = antiDumping("853650900001", "CN", [], day)!;
     expect(ad.noInstruction).toBe(true);
-    expect(antiDumpingSaid(ad).en).toContain("customs may not collect it");
-    expect(antiDumpingSaid(ad).ar).toContain("قد لا تحصّله الجمارك");
-    expect(antiDumpingSaid(antiDumping("252329100001", "IR", [], day)!).en).not.toContain("may not collect");
+    expect(antiDumpingSaid(ad).en).toContain("not in the estimate, and charged from the day customs instructs it");
+    expect(antiDumpingSaid(ad).ar).toContain("لا يدخل في التقدير");
+    expect(antiDumpingSaid(antiDumping("252329100001", "IR", [], day)!).en).not.toContain("not in the estimate");
   });
 
   it("goods originating in or exported from the country a measure names: tiles of Vietnamese origin shipped from China", () => {

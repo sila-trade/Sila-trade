@@ -1048,12 +1048,17 @@ export function dutyLine(l: Line, s: Pick<Shipment, "currency">, exempt = false,
   // (regulation/antidumping.ts): whether an exemption covers it too is customs' to decide, so it stays in the estimate.
   // Goods of GCC origin are inside the customs union the measures protect; goods of Arab origin are not exempt from them
   // by GAFTA's preference, certificate or not (the GCC's common anti-dumping law has no such exemption: audit EAA-07)
-  const ad = who && !gcc ? antiDumping(l.hs, l.origin, who.names, who.day, who.from) : undefined;
+  const found = who && !gcc ? antiDumping(l.hs, l.origin, who.names, who.day, who.from) : undefined;
+  // a GCC measure Kuwait's customs hasn't instructed: Kuwait applies each GCC measure by an instruction of its own, from
+  // the day it sets, and customs' system charges only what it instructed (audit ASG-10; the owner, 9 December). It stays
+  // out of the line's duty, the total and the declaration's boxes; the line says it beside, with what it would come to
+  const ad = found && !found.noInstruction ? found : undefined, uninstructed = found?.noInstruction ? found : undefined;
   // (each duty from the item's value in dinars as box 28 states it, to the fils, each rounded half up: audit DT-06)
   const cif = cifKwd ?? roundTo(HOME.currency.code, toKwd(l.value, l.currency ?? s.currency) * uplift);
   return {
     tariff: t, gcc, arab, free, rate, exempt: exempt && !free, specific: !free && !exempt && !!t && t.rate === null, postponed,
     agencies: agencyNames(t?.agencies ?? []), prohibited: t ? barredBy(t) : [], antiDumping: ad, cifKwd: cif,
+    uninstructed, uninstructedKwd: uninstructed ? roundTo(HOME.currency.code, cif * uninstructed.rate / 100) : 0,
     kwd: roundTo(HOME.currency.code, roundTo(HOME.currency.code, cif * rate / 100) + roundTo(HOME.currency.code, cif * (ad?.rate ?? 0) / 100)),
   };
 }

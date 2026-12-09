@@ -30,7 +30,7 @@ export function dutyCard(st: State, s: Shipment, org: string, ws?: string, ready
       unlisted: x.tariff?.unlisted ? unlistedCodeWords() : undefined,
       specific: x.specific ? specificDutyWords(x.tariff?.note ?? "") : undefined,
       postponed: x.postponed ? postponedSaid(x.postponed, x.tariff?.rate) : undefined,
-      antiDumping: x.antiDumping ? antiDumpingSaid(x.antiDumping) : undefined,
+      antiDumping: x.antiDumping ?? x.uninstructed ? antiDumpingSaid((x.antiDumping ?? x.uninstructed)!) : undefined,
     })),
     claim: unbacked > 0 ? { fails: claim!.state === "fail", words: claim!.state === "fail" ? claimWords(unbacked, claim!.problems) : claimWords(unbacked) } : undefined,
     gap: dutyOf(s) && gap !== undefined ? dutyGapWords(gap) : undefined,
