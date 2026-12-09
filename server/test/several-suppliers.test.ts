@@ -123,10 +123,12 @@ describe("several suppliers in one shipment", () => {
     expect(code(() => COMMANDS.addInvoice(st, sup, id, "gulf"))).toBe("not_now");
   });
 
-  it("paid in advance, the other supplier is asked at once: its payment is between it and the importer", () => {
+  it("paid in advance, the other supplier has its own deal: asked for its proforma first, its invoice once paid (SCN-007)", () => {
     const id = open({ payment: "advance" });
     second(id);
-    expect(req(id, other(id))?.keys).toContain(item(id, "INV", 2).key);
+    const pf = file(id).checklist.find((i) => i.type === "PROFORMA" && i.owner === other(id))!;
+    expect(req(id, other(id))?.keys).toContain(pf.key);
+    expect(req(id, other(id))?.keys).not.toContain(item(id, "INV", 2).key);
   });
 
   it("the importer says which supplier sends a certificate", () => {

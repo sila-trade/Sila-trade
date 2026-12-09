@@ -69,7 +69,11 @@ The verify page is removed (UI-05): CR10-003, CR10-010, WRD-010, WRD-011. RELEAS
       closes it; a file closed after filing without a release reads "Closed, not cleared by customs", derived, not
       chosen. What happens to the goods (re-export, destruction, abandonment) is customs' and the broker's, in customs'
       system: not recorded. recordAfterFiling's "reexport" and "destroy" (off behind afterFiling) are removed.
-   2. SCN-007: a second supplier under advance payment gets its own order, proforma and payment.
+   2. SCN-007 (done, 9 December): paid in advance, a further supplier has its own deal (Shipment.advances): its proforma
+      row and the importer's transfer row under its invoice's part, its documents held until it confirms its own money
+      arrived, the importer's "I have paid" and its "payment arrived" on their cards, its transfer checked against its
+      own proforma's account, and its wait on the importer's list. Its order is the importer's adding it; its proforma
+      answers it. The act table's payment steps stay the first supplier's (second-supplier-advance.test.ts).
    3. RUN-004 (done): any document of the library added to the file under its name.
    4. ACT-006 (done, 9 December): the walks and signing tests move from endorseEbl to transferEbl (test/endorse.ts),
       recordIndustry's to recordDutyExempt with "industry"; both commands leave the API. renamePersonAt stays as it is.

@@ -907,6 +907,9 @@ export type Mail = { id: string; at: string; to: string; email: string; shipment
  *  payment, and by sea the transport document and how its originals go. */
 export type OrderTerms = { codes?: string[]; payment?: Payment; collection?: Collection; terms?: { rule: string; place?: string; code?: string }; billKind?: BlKind; telex?: boolean };
 
+/** Under advance payment, a payment said sent or confirmed arrived: the day it was said for, when and by whom. */
+export type Paid = { on: string; at: string; by: string };
+
 export type Shipment = {
   id: string;
   goods: Bi;
@@ -1206,16 +1209,23 @@ export type Shipment = {
    * Under advance payment: the seller confirmed the importer's payment reached its account (`on`, the day it says it
    * arrived). It ships, and is asked for its shipping documents, from then.
    */
-  advanceReceived?: { on: string; at: string; by: string };
+  advanceReceived?: Paid;
   /**
    * Under advance payment: the importer's own word that it has paid, on the day it says, without a document. It pays
    * at its bank, outside Sila; its bank's transfer confirmation (MT103) is worth having and Sila asks for it, but it
    * is never what lets the sale move: the importer may simply say it paid, and the seller confirms what reached its
    * account either way (the owner, 1 November).
    */
-  advanceSent?: { on: string; at: string; by: string };
+  advanceSent?: Paid;
   /** in the view of a party outside the sale: whether the file still waits for the seller to confirm the payment */
   advancePending?: boolean;
+  /**
+   * Under advance payment, each further supplier's own deal with the importer, by its company (audit SCN-007): `part` is
+   * its invoice's on the checklist, where its proforma and the importer's transfer to it carry the same part; `sent` and
+   * `received` are as `advanceSent` and `advanceReceived` are for the first supplier. It ships, and is asked for its
+   * documents, once it confirms its money arrived.
+   */
+  advances?: Record<string, { part: number; sent?: Paid; received?: Paid }>;
   /**
    * A further shipment under a letter of credit already on another file, which allows partial shipments (UCP 600 Art.
    * 31 a): the file opens with the importer's copy of that credit and no proforma of its own (the sale's is on the

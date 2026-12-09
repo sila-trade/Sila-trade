@@ -708,10 +708,14 @@ export const EVENTS = {
       href: "", file: x.s.id, mail: "bank_act", act: "goods.instruct" }],
   /** Paid in advance: the importer's transfer confirmation goes to the seller it paid, which traces the payment with it
    * and confirms here once the money is in its account (sent again while its act is open, by its own words). */
-  "advance.transferSent": (_st: unknown, x: { s: Pick<Shipment, "id" | "exporter">; by: string; number: string; off: boolean }): EventNotice[] =>
-    [{ to: x.s.exporter, title: msg("notice.submitDocument.4", { proforma: { docType: "PROFORMA" }, org: { org: x.by, role: true } }),
+  "advance.transferSent": (_st: unknown, x: { s: Pick<Shipment, "id" | "exporter">; to?: string; by: string; number: string; off: boolean }): EventNotice[] =>
+    [{ to: x.to ?? x.s.exporter, title: msg("notice.submitDocument.4", { proforma: { docType: "PROFORMA" }, org: { org: x.by, role: true } }),
       body: x.off ? msg("notice.submitDocument.5off", { part2: { code: x.number }, proforma: { docType: "PROFORMA" } }) : msg("notice.submitDocument.5", { part2: { code: x.number } }),
       href: "", file: x.s.id, mail: "paid", act: "advance.confirm" }],
+  /** Paid in advance, a further supplier under its own deal confirmed the importer's payment reached it (audit SCN-007):
+   * the importer hears it (the first supplier's, from the act table: advance.confirm). */
+  "advance.received": (_st: unknown, x: { s: Pick<Shipment, "id" | "importer">; seller: string }): EventNotice[] =>
+    [{ to: x.s.importer, title: msg("notice.confirmPayment.1", { seller: { org: x.seller }, file: { code: x.s.id } }), body: msg("notice.confirmPayment.2"), href: "", file: x.s.id, mail: "paid" }],
   /** Paper originals asked of the eBL's carrier in its place. */
   "ebl.paperAsked": (_st: unknown, x: { s: Shipment; to: string; holder: Bi }): EventNotice[] =>
     [{ to: x.to, title: fileTitle(x.s, renderBi(msg("title.askBack.paper"))), body: msg("notice.askBack.2", { holder: { text: x.holder } }), href: "", file: x.s.id, mail: "ebl" }],
