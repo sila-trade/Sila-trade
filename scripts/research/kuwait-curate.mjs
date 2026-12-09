@@ -127,6 +127,21 @@ function curateT1(records) {
 
 // MOCI's March 2026 poultry decisions, as its February ones are kept (T2-moci-poultry-2026.json): the same codes,
 // goods, hazard and exception; one record per area, as the decision's table names them
+// The areas' names in Arabic: MOCI 216 and 217/2026 print their tables in Latin letters only ("المنطقة المصابة (The
+// County)"), and MOCI 139/2026 its US areas likewise, so each takes the name Arabic writes it by (audit W1-006; Practice)
+const AREA_AR = {
+  "Breckland": "بريكلاند", "West Lindsey": "ويست ليندسي", "East Cambridgeshire": "شرق كامبريدجشير", "Folkestone and Hythe": "فولكستون وهايث",
+  "Westmorland and Furness Council": "مجلس ويستمورلاند وفرنيس", "East Suffolk": "شرق سافولك", "Malvern Hills": "مالفرن هيلز", "Mid Suffolk": "وسط سافولك",
+  "York": "يورك", "Newark and Sherwood": "نيوارك وشيروود", "Swale": "سويل", "West Suffolk": "غرب سافولك", "Scottish Borders": "الحدود الإسكتلندية",
+  "Pas-de-Calais": "با دو كاليه", "Vendée": "فانديه", "Lot-et-Garonne": "لوت وغارون", "Allier": "آلييه", "Loire-Atlantique": "لوار الأطلسي",
+  "Deux-Sèvres": "دو سيفر", "Dunkerque": "دونكيرك", "La Roche-sur-Yon": "لا روش سور يون", "Fontenay-le-Comte": "فونتوني لو كونت",
+  "Saint-Nazaire": "سان نازير", "Les Sables-d'Olonne": "لي سابل دولون", "Nantes": "نانت",
+  "Mcpherson-Jerauld, South Dakota": "ماكفرسون-جيرولد، داكوتا الجنوبية", "Los Angeles, California": "لوس أنجلوس، كاليفورنيا",
+  "Kidder, North Dakota": "كيدر، داكوتا الشمالية", "Maricopa, Arizona": "ماريكوبا، أريزونا", "Sheboygan, Wisconsin": "شيبويغان، ويسكونسن",
+  "Douglas, Illinois": "دوغلاس، إلينوي", "Lancaster, Pennsylvania": "لانكستر، بنسلفانيا", "Curry, New Mexico": "كاري، نيو مكسيكو",
+};
+const areasAr = (scope) => (scope.regions?.length && !scope.regions_ar?.length ? { regions_ar: scope.regions.map((r) => { if (!AREA_AR[r]) throw new Error(`no Arabic for ${r}`); return AREA_AR[r]; }) } : {});
+
 function curateT2(records, feb) {
   const like = feb[0], out = [];
   for (const r of records) {
@@ -136,7 +151,7 @@ function curateT2(records, feb) {
     out.push({
       ...r, issuer: "MOCI", instrument: "Administrative Decision", number: n,
       ...(lift ? {} : { exceptions: like.exceptions, exceptions_ar: like.exceptions_ar, hazard: like.hazard, hazard_ar: like.hazard_ar }),
-      scope: lift ? r.scope : { ...r.scope, hs: like.scope.hs, goods: like.scope.goods, goods_ar: like.scope.goods_ar, except_hs: like.scope.except_hs },
+      scope: lift ? { ...r.scope, ...areasAr(r.scope) } : { ...r.scope, ...areasAr(r.scope), hs: like.scope.hs, goods: like.scope.goods, goods_ar: like.scope.goods_ar, except_hs: like.scope.except_hs },
     });
   }
   return out;

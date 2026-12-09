@@ -1318,6 +1318,8 @@ export const MESSAGES = {
   "audit.changeEmail.1": { en: "Corrected the e-mail of {short} from {was} to {e}", ar: "صحّح بريد {short} من {was} إلى {e}", p: { short: "org", was: "code", e: "code" } },
   "audit.setContact.1": { en: "Set the company's contact e-mail to {e}", ar: "حدّد بريد التواصل للشركة: {e}", p: { e: "code" } },
   "audit.setCustomsCode.1": { en: "Set the company's customs code to {c}", ar: "حدّد الكود الجمركي للشركة: {c}", p: { c: "code" } },
+  "audit.setAeo.gave": { en: "Gave the authorised economic operator certificate {n}, issued by the customs of {by}", ar: "قدّم شهادة المشغل الاقتصادي المعتمد {n} الصادرة من جمارك {by}", p: { n: "code", by: "text" } },
+  "audit.setAeo.removed": { en: "Removed the authorised economic operator certificate {was}", ar: "حذف شهادة المشغل الاقتصادي المعتمد {was}", p: { was: "code" } },
   "audit.setIndustry.1": { en: "Removed the industrial exemption certificate {was}", ar: "حذف شهادة الإعفاء الصناعي {was}", p: { was: "code" } },
   "audit.setOwnEmail.1": { en: "Changed their e-mail from {was} to {e}", ar: "غيّر بريده من {was} إلى {e}", p: { was: "code", e: "code" } },
   "audit.addMember.1": { en: "Added {name} ({email})", ar: "أضاف {name} ({email})", p: { name: "text", email: "code" } },

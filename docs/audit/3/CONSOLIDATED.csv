@@ -15,10 +15,10 @@ AGT-006,1,low,PAFN's arrival list: three items Sila never shows,fixed: b83bb8a0 
 AGT-007,1,low,"PAFN's decisions on the desk carry no article, and one is missing",fixed: b83bb8a0 (2026-12-08),server/test/desk-words.test.ts,holds,RL,confirmed
 AGT-008,1,low,Laws named in Sila's words but not registered,fixed: b83bb8a0 (2026-12-08),server/test/law-corpus.test.ts,holds,RL,confirmed
 AGT-009,1,low,"Three agency requirements claim basis ""text"" on instruments Sila holds by reference only",fixed: b83bb8a0 (2026-12-08),server/test/law-corpus.test.ts,holds,RL,confirmed
-AGT-010,1,medium,The agencies' governing instruments Sila doesn't hold or register,waiting: on Fawaz's texts,none,not re-checked (not fixed),,
+AGT-010,1,medium,The agencies' governing instruments Sila doesn't hold or register,"in part: the instruments are registered (law.ts: Circular 66/2020, 8/2020, Law 128/1977, Instructions 41/2022 and 23/2024, Law 28/1996); reading 66/2020's table waits on customs' site (the owner, 9 December: in Kuwait)",none,not re-checked (not fixed),,
 AGT-019,1,low,"Desk gaps written down as ""to build"" (PAAF, EPA)","waiting: on the desks' switch-on (REMAINING.md step 2.4, R8)",none,not re-checked (not fixed),,
 AGT-020,1,low,Weighing and measuring instruments: the optional KUCAS report offered where PAI's calibration lab releases,fixed: b83bb8a0 (2026-12-08),server/test/journeys.test.ts,holds,RL,"confirmed (the CSV's proof, journeys.test.ts, runs the coverage test only in CI share regulated:1/3; run here alone)"
-AGT-021,1,medium,PAI's energy-efficiency registration not on Sila,waiting: on Fawaz's texts,none,not re-checked (not fixed),,
+AGT-021,1,medium,PAI's energy-efficiency registration not on Sila,"fixed on the work branch (9 December): PAI's energy-efficiency registration flagged for air conditioners, refrigerators and freezers, washing machines and dishwashers, water heaters and lighting, each from its start date (SGS 26/06/2026, Practice), citing PAI's service; regulation.test.ts",none,not re-checked (not fixed),,
 AGT-023,1,low,Meat processed outside the raw meat's country: the processing country's halal certificate isn't asked,fixed: b83bb8a0 (2026-12-08),server/test/law-corpus.test.ts,holds,RL,confirmed
 AGT-024,1,low,Cinema equipment: the Ministry of Information's approval missing,fixed: b83bb8a0 (2026-12-08),server/test/journeys.test.ts,holds,RL,confirmed (as AGT-020)
 CR1-001,1,medium,A presentation on the extended last day reads as late (UCP 600 Art. 29(a)),fixed: 39ce9146 (2026-12-07),server/test/calendar.test.ts ; server/test/days.test.ts,holds,FD,confirmed
@@ -164,15 +164,15 @@ DOC-011,1,low,"Low-confidence reads after signing: no live path, and the demo's 
 DOC-012,1,low,"Reader fields below four in five on the recorded measurements, and two sure-wrong reads","fixed on the work branch at 90ed37a8 (9 December), after the audited commit",none,not re-checked (not fixed),,
 DOC-013,1,low,Documents of the trade Sila has no type for,"settled by the owner: not added; a courier receipt, a collection instruction, a forwarder's certificate of receipt or a shipping guarantee is asked for as ""Other document"" under its name (Request a document) (the owner, 9 December)",none,not re-checked (not fixed),,
 DOC-014,1,low,Seeded documents carry no number,"fixed on the work branch at 50d27030 (9 December), after the audited commit",none,not re-checked (not fixed),,
-DOC-015,1,low,No path for a switch or split bill,"waiting: on the owner, after the explanation of 9 December (later, recommended)",none,not re-checked (not fixed),,
+DOC-015,1,low,No path for a switch or split bill,"settled by the owner: not now (the owner, 9 December)",none,not re-checked (not fixed),,
 DOC-016,1,low,"House and charter-party bills are bills of title in the library, not on their forms","fixed on the work branch at 50d27030 (9 December), after the audited commit",none,not re-checked (not fixed),,
 FUN-001,1,medium,"Exports, re-exports and transit out of Kuwait have no file","settled by the owner: cut (ROADMAP.md section 4, OWNER-ANSWERS.md)",none,not re-checked (not fixed),,
 FUN-002,1,medium,"Documents can't be created in Sila: invoice, packing list, certificate of origin","settled by the owner: cut (ROADMAP.md section 4, OWNER-ANSWERS.md)",none,not re-checked (not fixed),,
 FUN-003,1,medium,No records or reports across files for the importer or the broker,settled by the owner: OD-33,none,not re-checked (not fixed),,
 FUN-004,1,medium,The broker's desk can't assign work or bill clients,settled by the owner: OD-33,none,not re-checked (not fixed),,
 FUN-005,1,low,A forwarder can't consolidate,settled by the owner: OD-34,none,not re-checked (not fixed),,
-FUN-006,1,medium,The customs data channel demo and the pilot records were never built,"waiting: on the owner, after the explanation of 9 December (stage 2, Data)",none,not re-checked (not fixed),,
-FUN-007,1,low,No cargo list from the shipping agent before arrival,"waiting: on the owner, after the explanation of 9 December (stage 3, Flow)",none,not re-checked (not fixed),,
+FUN-006,1,medium,The customs data channel demo and the pilot records were never built,"settled by the owner: not now (the owner, 9 December)",none,not re-checked (not fixed),,
+FUN-007,1,low,No cargo list from the shipping agent before arrival,"settled by the owner: not now (the owner, 9 December)",none,not re-checked (not fixed),,
 FUN-008,1,low,"Customs' desk has no assignment, no risk analyst and no lane","settled by the owner: out of scope for now (the owner, 9 December)",none,not re-checked (not fixed),,
 FUN-009,1,low,The flow and core stages' trade services are not started,"settled by the owner: later (ROADMAP.md section 4, OWNER-ANSWERS.md)",none,not re-checked (not fixed),,
 FUN-010,1,low,Claims after delivery have no path,settled by the owner: OD-34,none,not re-checked (not fixed),,
@@ -180,7 +180,7 @@ FUN-011,1,low,Three commands no screen sends,"fixed on the work branch at 202d61
 FUN-012,1,low,Two commands serve no function and one has no test,"fixed on the work branch (9 December): endorseEbl and recordIndustry removed (ACT-006); renamePersonAt, the one no screen sends, is tested as its party (audit3-g9-commands.test.ts, remove-companies.test.ts)",none,not re-checked (not fixed),,
 FUN-013,1,low,No integration surface for banks and other systems,"settled by the owner: no API for anyone yet (the owner, 9 December)",none,not re-checked (not fixed),,
 FUN-014,1,low,No public look-up of what a good needs before an account,"settled by the owner: removed from scope (the owner, 9 December)",none,not re-checked (not fixed),,
-FUN-015,1,low,The warehouse release in `research/22` §4 has no command,"waiting: on the owner, after the explanation of 9 December (stage 3, Flow)",none,not re-checked (not fixed),,
+FUN-015,1,low,The warehouse release in `research/22` §4 has no command,"settled by the owner: not now (the owner, 9 December)",none,not re-checked (not fixed),,
 FUN-016,1,medium,91 functions Sila has are proved by no live suite as their party,"in part on the work branch (2026-12-09): the audit's server tests of the functions run in the suites; open: a live-suite step per function, by party (REMAINING.md step 10)",server/test/audit3-fd-functions-*.test.ts; audit3-ps-functions.test.ts; audit3-rl-functions-rl.test.ts,not re-checked (not fixed),,
 HLD-001,1,medium,Sila refuses to record customs' filing and release while a ban stands,fixed: 4c35709b (2026-12-06),server/test/ban-after-approval.test.ts,holds,FD,confirmed
 HLD-002,1,low,"Asking the supplier for documents before the credit, payment or proforma is refused; sending them only flags",settled by the owner: OD-09,none,not re-checked (not fixed),,
@@ -212,7 +212,7 @@ LKW-010,1,low,"Customs regimes other than home use, and the statistical declarat
 LKW-011,1,medium,The steps after the filing are missing or switched off,settled by the owner: OD-23,none,not re-checked (not fixed),,
 LKW-012,1,medium,"Exemption bases missing: personal effects, samples, SMEs, disability and relief","settled by the owner: later (ROADMAP.md section 4, OWNER-ANSWERS.md)",none,not re-checked (not fixed),,
 LKW-013,1,low,The broker's register of transactions is not offered,settled by the owner: OD-33,none,not re-checked (not fixed),,
-LKW-014,1,low,GCC authorised economic operator status is not held,waiting: on Fawaz's texts,none,not re-checked (not fixed),,
+LKW-014,1,low,GCC authorised economic operator status is not held,"fixed on the work branch (9 December): the importer gives its GCC authorised economic operator certificate (number, issuing GCC customs) on its account; the sheet states it in box 44 and keeps it once approved; declaration-boxes.test.ts",none,not re-checked (not fixed),,
 LKW-015,1,low,No certified time-stamp; signatures are not protected signatures under Law 20/2014,settled by the owner: OD-37,none,not re-checked (not fixed),,
 LKW-016,1,medium,Bars by substance or product in customs' circulars have no place in the registry; the boycott law is not held,fixed: 0b41c43d (2026-12-06),server/test/law-bars.test.ts,holds,RL,confirmed
 LKW-017,1,medium,"The declaration sheet has no producer per line, which customs makes mandatory",fixed: 4f94c6a1 (2026-12-06),server/test/package-producer.test.ts; server/test/parts-currencies.test.ts,holds,RL,confirmed
@@ -301,7 +301,7 @@ W1-002,1,medium,The research loader does not resolve a lift against a ban in the
 W1-003,1,medium,PAAF's bans carry customs' circular numbers and the 2012 list's item numbers as PAAF's references,fixed: 18b0c409 (2026-12-06),server/test/research-load.test.ts,holds,RL,confirmed
 W1-004,1,medium,"A ban on ""all kinds of live birds"" covers poultry only (0105)",fixed: 18b0c409 (2026-12-06),server/test/research-load.test.ts,holds,RL,confirmed
 W1-005,1,low,"The curated Arabic says more than, or other than, the source",fixed: ebdeed24 (2026-12-08),server/test/research-load.test.ts,holds,RL,confirmed
-W1-006,1,low,MOCI 216 and 217/2026's 25 areas have no Arabic,waiting: on Fawaz's texts,none,not re-checked (not fixed),,
+W1-006,1,low,MOCI 216 and 217/2026's 25 areas have no Arabic,"fixed on the work branch (9 December): the 25 areas of MOCI 216 and 217/2026 and the 8 of 139/2026 in Arabic, as Arabic writes the names (the decisions print them in Latin letters); research-load.test.ts",none,not re-checked (not fixed),,
 W1-007,1,medium,Research the integration plan placed but that never landed,fixed: f4799678 (2026-12-06),server/test/research-load.test.ts,holds,RL,confirmed
 W1-008,1,low,"A check's cited rule and what it compares disagree, and the test that guards it can't see them",settled without a change: REMAINING.md step 3: already fixed (`added` has its rule; the guard reads CHECK),none,not re-checked (not fixed),,
 W1-009,1,low,`no_delivery_order` is a refusal under a comment that calls these holds flags,settled by the owner: OD-06,none,not re-checked (not fixed),,

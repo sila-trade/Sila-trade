@@ -250,3 +250,25 @@ function table(): string {
   for (const r of REQUIREMENTS.filter((x) => x.onList)) out.push(`- ${r.id}: ${r.what.en} (${citeText(r.cite).en}). Where: ${r.onList!.en}.`);
   return `${out.join("\n")}\n`;
 }
+
+describe("PAI's energy-efficiency registration, by product group from the day it started (audit AGT-021)", () => {
+  const line = (code: string): TariffLine => LINES.find((l) => l.code.startsWith(code))!;
+  const fired = (code: string, on: string) => REQUIREMENTS.filter((r) => r.id.startsWith("pai-eers-") && meets(r.when, line(code), { ...OUTSIDE, on }) === true).map((r) => r.id);
+  it("air conditioners, refrigerators, washing machines and dishwashers; lighting from August 2026, water heaters from November 2026", () => {
+    expect(fired("8415", "2026-12-09")).toEqual(["pai-eers-ac"]);
+    expect(fired("841821", "2026-12-09")).toEqual(["pai-eers-cold-wash"]);
+    expect(fired("845011", "2026-12-09")).toEqual(["pai-eers-cold-wash"]);
+    expect(fired("841821", "2025-02-28")).toEqual([]);
+    expect(fired("851610", "2026-10-31")).toEqual([]);
+    expect(fired("851610", "2026-11-01")).toEqual(["pai-eers-water-heaters"]);
+    expect(fired("9405", "2026-08-01")).toEqual(["pai-eers-lighting"]);
+    expect(fired("8516", "2026-12-09").length).toBeLessThanOrEqual(1);
+  });
+  it("a flag on practice, the importer's to obtain: nothing asked on the checklist, PAI's service cited", () => {
+    for (const r of REQUIREMENTS.filter((x) => x.id.startsWith("pai-eers-"))) {
+      expect(r.basis).toBe("practice");
+      expect(r.ask).toBeUndefined();
+      expect(r.cite.map((c) => c.law)).toEqual(["pai-eers"]);
+    }
+  });
+});

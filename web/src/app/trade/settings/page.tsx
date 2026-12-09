@@ -6,7 +6,7 @@ import { VerifyCompany } from "@/components/sila/verify-company";
 import { useSilaPlatform } from "@/components/sila/send-elsewhere";
 import { TeamCard } from "@/components/sila/team";
 import { CloseCompanyCard } from "@/components/sila/close-account";
-import { ContactLine, CustomsCodeLine, IndustryLine, PaperDetail } from "@/components/sila/change-email";
+import { AeoLine, ContactLine, CustomsCodeLine, IndustryLine, PaperDetail } from "@/components/sila/change-email";
 import { Card, CardHeader, PageHeader } from "@/components/ui";
 import { useMe } from "@/lib/sila/me";
 import { type CompanyRow, settingsPage } from "@/lib/sila/settings-page";
@@ -27,6 +27,7 @@ export default function Settings() {
       case "cr": return <PaperDetail key="cr" me={me} type="CR" value={<span className="ltr">{o.ids.cr}</span>} />;
       case "il": return <PaperDetail key="il" me={me} type="IL" value={o.ids.importLicence && <span className="ltr">{o.ids.importLicence}</span>} />;
       case "customs": return <CustomsCodeLine key="customs" me={me} />;
+      case "aeo": return <AeoLine key="aeo" me={me} />;
       case "industry": return <IndustryLine key="industry" me={me} />;
       case "kcci": return <PaperDetail key="kcci" me={me} type="KCCI" value={<span className="ltr">{o.ids.chamber}</span>} />;
       case "contact": return <ContactLine key="contact" me={me} />;

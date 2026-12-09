@@ -1,14 +1,14 @@
 "use client";
 import { useState } from "react";
 import { useT } from "../i18n-provider";
-import { btn, cx, field, tap } from "../ui";
+import { btn, cx, field, Select, tap } from "../ui";
 import { useSay } from "./bits";
 import type { Me } from "@/lib/sila/me";
 import { canChangeEmail, canKeepPapers, canSetContact, canSetCustomsCode, invitesBroker, onImporterSide, remindable } from "@/lib/sila/policy";
-import { papersFor } from "@/lib/sila/catalog";
 import type { DocType } from "@/lib/sila/types";
 import { PaperUpload } from "./paper-upload";
-import { changeEmail, inviteBroker, requestItems, setContact, setCustomsCode, setIndustry } from "@/lib/sila/store";
+import { changeEmail, inviteBroker, requestItems, setAeo, setContact, setCustomsCode, setIndustry } from "@/lib/sila/store";
+import { COUNTRY, GCC, papersFor } from "@/lib/sila/catalog";
 import { fmtDate, kwDay } from "@/lib/format";
 import { clock } from "@/lib/sila/env";
 import { isOpen } from "@/lib/sila/engine";
@@ -81,6 +81,40 @@ export function CustomsCodeLine({ me }: { me: Me }) {
       <input value={v} onChange={(e) => setV(e.target.value)} autoFocus aria-label={say(A_CHANGE_EMAIL_UI.customsCode)} className={cx(field, "ltr min-w-[180px] flex-1 py-1.5 text-[13px]")} />
       <button type="button" disabled={!ok} onClick={async () => { if (await setCustomsCode(me.actor, v.trim())) { setV(null); } }} className={cx(btn.primary, "px-3 py-1.5 text-[12.5px]")}>{say(A_CHANGE_EMAIL_UI.save)}</button>
       <button type="button" onClick={() => setV(null)} className={cx(btn.ghost, "px-3 py-1.5 text-[12.5px]")}>{say(UI.cancel)}</button>
+    </span>
+  );
+}
+
+/**
+ * An importer's GCC authorised economic operator certificate: its number and the GCC state whose customs issued it. Its
+ * own to give; the declaration states it in box 44 (audit LKW-014).
+ */
+export function AeoLine({ me }: { me: Me }) {
+  const { L } = useT();
+  const say = useSay();
+  const { aeo, aeoBy } = me.org.ids;
+  const may = canSetCustomsCode(me.st, me.actor);
+  const [v, setV] = useState<{ n: string; by: string } | null>(null);
+  if (v === null) return (
+    <span className="flex min-w-0 flex-wrap items-baseline gap-x-2">
+      <span>{aeo ? <><span className="ltr">{aeo}</span> · {L(COUNTRY[aeoBy ?? ""] ?? { en: aeoBy ?? "", ar: aeoBy ?? "" })}</> : may ? say(A_CHANGE_EMAIL_UI.noneGiven) : "—"}</span>
+      {may && <button type="button" onClick={() => setV({ n: aeo ?? "", by: aeoBy ?? "KW" })} className={cx(tap, "text-[12.5px] font-medium text-accent-text hover:underline")}>{aeo ? say(A_CHANGE_EMAIL_UI.change) : say(A_CHANGE_EMAIL_UI.add)}</button>}
+      {may && aeo && <button type="button" onClick={() => setAeo(me.actor, null)} className={cx(tap, "text-[12.5px] font-medium text-muted hover:underline")}>{say(A_CHANGE_EMAIL_UI.remove)}</button>}
+    </span>
+  );
+  const ok = v.n.trim().length >= 2 && (v.n.trim() !== aeo || v.by !== aeoBy);
+  return (
+    <span className="grid gap-2">
+      <span className="grid gap-2 sm:grid-cols-2">
+        <input id="aeo-n" value={v.n} onChange={(e) => setV({ ...v, n: e.target.value })} maxLength={40} placeholder={say(A_CHANGE_EMAIL_UI.certificateNumber)} aria-label={say(A_CHANGE_EMAIL_UI.certificateNumber)} className={cx(field, "ltr py-1.5 text-[13px]")} />
+        <Select id="aeo-by" value={v.by} onChange={(e) => setV({ ...v, by: e.target.value })} aria-label={say(A_CHANGE_EMAIL_UI.issuedBy)} className={cx(field, "py-1.5 text-[13px]")}>
+          {GCC.map((c) => <option key={c} value={c}>{L(COUNTRY[c])}</option>)}
+        </Select>
+      </span>
+      <span className="flex flex-wrap gap-2">
+        <button type="button" disabled={!ok} onClick={async () => { if (await setAeo(me.actor, v.n.trim(), v.by)) { setV(null); } }} className={cx(btn.primary, "px-3 py-1.5 text-[12.5px]")}>{say(A_CHANGE_EMAIL_UI.save)}</button>
+        <button type="button" onClick={() => setV(null)} className={cx(btn.ghost, "px-3 py-1.5 text-[12.5px]")}>{say(UI.cancel)}</button>
+      </span>
     </span>
   );
 }

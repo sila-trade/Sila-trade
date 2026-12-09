@@ -27,8 +27,11 @@ The verify page is removed (UI-05): CR10-003, CR10-010, WRD-010, WRD-011. RELEAS
    Done (b83bb8a0 and the next commit): AGT-003, 004, 006 to 009, 020, 023, 024; LKW-001, LKW-003 (the GCC Rules of
    Implementation held; Kuwait's Decree 200/2003 and MOF 30/2003 registered as unverified); CR9-008 to 011; W1-005;
    INT-009, INT-011; LKW-004's law registered. Waiting:
-   1. AGT-010 (Circular 66/2020's table), AGT-021 (PAI's energy-efficiency list and dates), W1-006 (MOCI 216 and
-      217/2026's Arabic area names), LKW-014 (Circular 25/2026 and Instruction 2/2025 read): Fawaz's texts.
+   1. Done from the corpus (9 December): W1-006 (the areas of MOCI 216, 217 and 139/2026 in Arabic: the decisions print
+      them in Latin letters), AGT-021 (PAI's energy-efficiency registration flagged by product group from its start
+      date, SGS 26/06/2026, Practice), LKW-014 (the importer's GCC authorised economic operator certificate on its
+      account and in box 44). AGT-010's instruments are registered; reading Circular 66/2020's table waits on customs'
+      site, with item 3.
    2. LKW-004's measure forms and the four instructions' status (U-LKW-03).
    3. PST-008 and PST-009: customs' site refused Sila's build machine "for security reasons" (8 December). Customs'
       own tariff file and the circulars feed need a reader in Kuwait, or one read-only try from Test on the owner's word.
@@ -150,9 +153,9 @@ The verify page is removed (UI-05): CR10-003, CR10-010, WRD-010, WRD-011. RELEAS
    WRD-037, WRD-026). Left as they are (the owner, 8 December).
 2. Scope, answered by the owner on 9 December: the four document types are asked for as "Other document" under their
    names, not added (DOC-013); customs' assignment and lanes are out of scope for now (FUN-008); no API for anyone yet
-   (FUN-013); the public look-up before an account is removed from scope (FUN-014). Explained on 9 December, the
-   owner's word awaited: switch and split bills (DOC-015), the customs data channel and its pilot (FUN-006), the
-   agent's cargo list (FUN-007), the warehouse release (FUN-015).
+   (FUN-013); the public look-up before an account is removed from scope (FUN-014); switch and split bills (DOC-015),
+   the customs data channel and its pilot (FUN-006), the agent's cargo list (FUN-007) and the warehouse release
+   (FUN-015) not now.
 3. Words in the terms: the importer's sending of documents is "send" (إرسال), done (WRD-006). Kuwait's national list
    is to be screened (WRD-032): its source refuses requests from outside Kuwait, so it waits for a fetch from there.
 4. For a broker: a GCC producer's national invoice stands for the certificate of origin (LKW-005, Customs Instruction

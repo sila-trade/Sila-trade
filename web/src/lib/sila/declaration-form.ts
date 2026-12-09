@@ -50,7 +50,8 @@ export const NOT_ON_SHEET: Partial<Record<FormBox, NotFilled>> = {
   "40": "customs", "41": "customs",
   // (the exemption's code: the list is not published; the exemption itself, with its body's reference, is on the sheet)
   "42": "unknown",
-  // (the GCC authorised economic operator's code)
+  // (the GCC authorised economic operator's certificate: empty unless the importer gives one on its account, when the
+  // sheet states it, filing.ts; audit LKW-014)
   "44": "notHeld",
   "46": "notImport",
   "47": "customs",

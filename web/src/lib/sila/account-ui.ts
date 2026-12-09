@@ -222,6 +222,7 @@ export const A_CHANGE_EMAIL_UI = {
   contactEMail: b("Contact e-mail", "بريد التواصل"),
   customsCode: b("Customs code", "الكود الجمركي"),
   issuedOn: b("Issued on", "تاريخ الإصدار"),
+  issuedBy: b("Issued by the customs of", "صادرة من جمارك"),
   noneGiven: b("None given", "لم تُقدَّم"),
   notGivenYet: b("Not given yet", "لم يُقدَّم بعد"),
   remove: b("Remove", "احذفوا"),

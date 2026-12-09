@@ -175,3 +175,21 @@ describe("the duties box by box", () => {
     expect(d.sila.declarationBoxes).toMatchObject({ estimate: true, items: [{ item: 1, "37A": "51" }], "48": { value: est.dutyKwd }, "48C": { value: est.antiDumpingKwd } });
   });
 });
+
+describe("the importer's GCC authorised economic operator certificate in box 44 (audit LKW-014)", () => {
+  it("given on its account with the GCC state whose customs issued it, the sheet states it in box 44; none, the box stays empty", () => {
+    const before = open("760612100002");
+    expect(rows(before).some((r) => r.box?.includes("44"))).toBe(false);
+    // (a trading company's own people give it, not its broker's, and only a GCC state's customs issues it)
+    const broker = Object.values(st.people).find((p) => p.org === "mirqab" && !p.left)!;
+    expect(() => COMMANDS.setAeo(st, { org: "mirqab", person: broker.id }, "AEO-123", "KW")).toThrow();
+    expect(() => COMMANDS.setAeo(st, imp, "AEO-123", "CN")).toThrow();
+    COMMANDS.setAeo(st, imp, "AEO-123", "SA");
+    expect(st.orgs.gulf.ids).toMatchObject({ aeo: "AEO-123", aeoBy: "SA" });
+    expect(row(before, "Authorised economic operator")).toMatchObject({ v: "AEO-123 · Saudi Arabia", box: ["44"] });
+    expect(rows(before, ar).find((r) => r.box?.includes("44"))?.k).toBe("المشغل الاقتصادي المعتمد");
+    COMMANDS.setAeo(st, imp, null);
+    expect(st.orgs.gulf.ids.aeo).toBeUndefined();
+    expect(rows(before).some((r) => r.box?.includes("44"))).toBe(false);
+  });
+});

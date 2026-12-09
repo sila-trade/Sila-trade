@@ -9,7 +9,7 @@ import type { Org } from "./types";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
-export type CompanyRow = { key: "name" | "country" | "address" | "profile" | "cr" | "il" | "customs" | "industry" | "kcci" | "contact" | "platform"; label: Bi; value?: Bi };
+export type CompanyRow = { key: "name" | "country" | "address" | "profile" | "cr" | "il" | "customs" | "aeo" | "industry" | "kcci" | "contact" | "platform"; label: Bi; value?: Bi };
 
 /** The company's details as its page shows them; `platform`: the eBL platform it is reached on, where it has one. */
 export function settingsPage(o: Org, platform?: string) {
@@ -23,6 +23,7 @@ export function settingsPage(o: Org, platform?: string) {
     ...(o.ids.importLicence || home ? [{ key: "il" as const, label: DOC.IL.name }] : []),
     // the code its broker files its declarations under in Kuwait Customs' system
     ...(home ? [{ key: "customs" as const, label: b("Customs code", "الكود الجمركي") }] : []),
+    ...(home && o.profile !== "forwarder" ? [{ key: "aeo" as const, label: b("Authorised economic operator", "المشغل الاقتصادي المعتمد") }] : []),
     // a licensed plant's inputs exempt from duty: PAI's certificate, each shipment's exemption drawn on it
     ...(home && o.profile !== "forwarder" ? [{ key: "industry" as const, label: b("Industrial exemption (PAI)", "الإعفاء الصناعي (الهيئة العامة للصناعة)") }] : []),
     ...(o.ids.chamber ? [{ key: "kcci" as const, label: DOC.KCCI.short }] : []),

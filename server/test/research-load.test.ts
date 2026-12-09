@@ -220,3 +220,11 @@ describe("the research's instruments are connected", () => {
     expect([...late, ...cycles]).toEqual([]);
   });
 });
+
+describe("each area a ban names reads in Arabic (audit W1-006)", () => {
+  it("every research record with areas gives each its Arabic name, one for one", () => {
+    const dir = path.resolve(__dirname, "../../research/kuwait");
+    const bare = fs.readdirSync(dir).filter((f) => f.endsWith(".json")).flatMap((f) => read(f).filter((r) => (r.scope?.regions?.length ?? 0) > 0 && (r.scope?.regions_ar?.length !== r.scope?.regions?.length || r.scope?.regions_ar?.some((x) => !/[؀-ۿ]/.test(x)))).map((r) => `${f} ${r.id}`));
+    expect(bare).toEqual([]);
+  });
+});

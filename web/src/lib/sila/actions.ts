@@ -6103,6 +6103,28 @@ export function setCustomsCode(st: State, a: Actor, code: string) {
 }
 
 /**
+ * The importer's GCC authorised economic operator certificate, as its customs issued it: the number and the GCC state;
+ * or none (null). Its own to give, as its customs code; the declaration states it in box 44 (audit LKW-014).
+ */
+export function setAeo(st: State, a: Actor, number: string | null, by?: string) {
+  need(canSetCustomsCode(st, a), "not_yours", "Only the importer's own people give its authorised economic operator certificate", "لا يقدّم شهادة المشغل الاقتصادي المعتمد إلا موظفو المستورد");
+  const o = st.orgs[a.org];
+  if (number === null) {
+    if (!o.ids.aeo) return;
+    const was = o.ids.aeo;
+    o.ids = { ...o.ids, aeo: undefined, aeoBy: undefined };
+    audit(st, a, wsOf(st, a.org), renderBi(msg("audit.setAeo.removed", { was: { code: was } })));
+    return;
+  }
+  const n = number.trim();
+  need(n.length >= 2 && registrationNumberOk(n), "bad_aeo", "Give the certificate's number as the customs that issued it prints it", "أدخلوا رقم الشهادة كما طبعته الجمارك التي أصدرتها");
+  need(!!by && originGroup(by) === "gcc", "aeo_gcc", "Name the GCC state whose customs issued the certificate", "اذكروا الدولة الخليجية التي أصدرت جماركها الشهادة");
+  if (o.ids.aeo === n && o.ids.aeoBy === by) return;
+  o.ids = { ...o.ids, aeo: n, aeoBy: by };
+  audit(st, a, wsOf(st, a.org), renderBi(msg("audit.setAeo.gave", { n: { code: n }, by: { text: COUNTRY[by!] ?? b(by!, by!) } })));
+}
+
+/**
  * The importer's industrial exemption certificate from the Public Authority for Industry (a licensed plant's inputs,
  * exempt from duty: GCC Unified Industrial Regulation Art. 17(1)): its number, the day issued, and the tariff codes or
  * headings it lists, as the importer gives them; or none. PAI's to grant; Sila keeps it as the importer states it.
@@ -6847,7 +6869,7 @@ export const keptRatesNow = (st: State, s: Shipment) => {
   const codes = [...new Set([...s.lines, ...goodsLines(st, s)].map((l) => (l.hs ?? "").replace(/\D/g, "")).filter(Boolean))];
   const lines = Object.fromEntries(codes.flatMap((c) => { const k = lineOf(c); return k ? [[c, k]] : []; }));
   const imp = st.orgs[s.importer], broker = s.broker ? st.orgs[s.broker] : undefined;
-  const parties = { cr: imp?.ids.cr, customsCode: imp?.ids.customsCode, importLicence: imp?.ids.importLicence, brokerLicence: broker?.ids.brokerLicence };
+  const parties = { cr: imp?.ids.cr, customsCode: imp?.ids.customsCode, importLicence: imp?.ids.importLicence, brokerLicence: broker?.ids.brokerLicence, ...(imp?.ids.aeo ? { aeo: imp.ids.aeo, aeoBy: imp.ids.aeoBy } : {}) };
   const kept = Object.keys(lines).length ? { lines } : {};
   return { ...(r ? { rates: { ...r, ...kept } } : Object.keys(kept).length ? { rates: { kwd: {}, date: "", source: "", ...kept } } : {}), parties };
 };
@@ -8876,7 +8898,7 @@ const RAW = {
   openedLink, createShipment, submitDocument, surrenderEbl, eblToPaper, answerSurrender, sendEblAway, surrenderElsewhere, eblAnswered, askSurrender, surrenderAnswered, receiveEbl, eblIssuedByCarrier, attachEbl, askLine, askForOrder, nameForwarder, nameSupplier, startBl, saveBl, sendBlForCheck,
   answerBl, issueBl, transferEbl, nameSellerBank, askAmendment, endBlAmendment, addDocument, confirmCodes, requestItems, updateDates, addInvoice, dropInvoice,
   cancelShipment, sendCreditCancel, answerCreditCancel, recordCreditCancel, deleteShipment, clearFiles, recordExemption, correctDetails, answerOrder, answerOrderChange, withdrawOrderChange, declineRequest, answerCollection, confirmPayment, markPaid, confirmPriceChange, recordRelease, openAsked, sendAdvice, sendSetOriginals, receiveOriginals, setShared, releaseDocuments, shareWithBank, closeBankSpace, releaseGoods, instructBankOnGoods, appointBroker, appointBrokerByEmail, chooseBroker, setMandateSharing, renewPaper, addPaper, endMandate, inviteOrg,
-  papersToAccounts, recheckFiles, retariffFiles, inviteClient, inviteBroker, askImporter, answerBrokerAsk, changeEmail, setContact, setCustomsCode, setOwnEmail, acceptAppointment, declineAppointment, acceptShipment, declineShipment, nameBroker, claimAccount, registerCompany, addMember, addPersonAt, renamePersonAt, addOrg, setAccess, setPerms, handOwnership, fillOwner, removeMember, inviteAgain, closeAccount, deleteAccountOf, closeCompany, joined, openJoinLink, closeJoinLink, askToJoin, decideJoin, returnItem,
+  papersToAccounts, recheckFiles, retariffFiles, inviteClient, inviteBroker, askImporter, answerBrokerAsk, changeEmail, setContact, setCustomsCode, setOwnEmail, setAeo, acceptAppointment, declineAppointment, acceptShipment, declineShipment, nameBroker, claimAccount, registerCompany, addMember, addPersonAt, renamePersonAt, addOrg, setAccess, setPerms, handOwnership, fillOwner, removeMember, inviteAgain, closeAccount, deleteAccountOf, closeCompany, joined, openJoinLink, closeJoinLink, askToJoin, decideJoin, returnItem,
   prepareDeclaration, approveDeclaration, recordFiled, recordAfterFiling,
   makeBankSet, nameBank, askFinancing, answerFinancing, recordMurabahaSale, sendOriginals, receiveBills, handOver, takeBack, chooseSender, returnOriginals, setCarriage, releaseByTelex, arrangeClearance, askDocument, withdrawAsk, shareAsk, sendDoc, setCollectionTerms, instructCollection, declineAmendment, presentBankSet, presentAsTheyAre, recordBankAct, answerAmendment, answerWaiver, honourCollection, refuseCollection, recordBankRelease, recordGuarantee, returnGuarantee, returnGuaranteeToBank, cancelGuarantee, askAnotherBank, setIndustry, recordDutyExempt, declineCredit, recordSetPdf, recordPackagePdf, recordBrief, opsAlert, answerQuestion, replyQuestion, viewPack, setDigest, setPostConfig, setBackstop, recordStep,
   markReviewed, undoReview, askQuestion, askDocuments, passOn, askOptional, viewAgencyFile, markAgencyChecked, planAgency, recordSample, recordResults,
@@ -8886,7 +8908,7 @@ const RAW = {
 
 /** What a company Sila hasn't verified yet may do: finish registering (its papers, its team, its own details), and read. */
 const BEFORE_VERIFIED = new Set<string>(["openedLink", "claimAccount", "registerCompany", "joined", "addPaper", "renewPaper", "papersToAccounts", "recheckFiles", "retariffFiles",
-  "setOwnEmail", "setContact", "setCustomsCode", "addMember", "removeMember", "inviteAgain", "setAccess", "readMessages", "markRead", "setDigest"]);
+  "setOwnEmail", "setContact", "setCustomsCode", "setAeo", "addMember", "removeMember", "inviteAgain", "setAccess", "readMessages", "markRead", "setDigest"]);
 
 /**
  * Every command (refused to a company Sila hasn't verified yet, but for finishing its registration), and after it the

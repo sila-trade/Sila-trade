@@ -42,6 +42,9 @@ export type Org = {
   ids: { cr?: string; importLicence?: string; brokerLicence?: string; vat?: string; chamber?: string;
     /** an importer's code in Kuwait Customs' system (MicroClear), from registering with customs before its first import */
     customsCode?: string;
+    /** an importer's GCC authorised economic operator certificate, its number and the GCC state whose customs issued it
+     * (ISO 3166): the declaration states it in box 44 (Customs Circular 25/2026, Instruction 2/2025; audit LKW-014) */
+    aeo?: string; aeoBy?: string;
     /** a bank's business identifier code (ISO 9362) and any company's legal entity identifier (ISO 17442), given with its papers */
     bic?: string; lei?: string };
   /** When the company first accepted Sila's eBL terms (eblRulebook says which version, and by whom). */
@@ -734,7 +737,7 @@ export type Declaration = {
   /** the exchange rates the declaration was approved, then filed, at (tariff.ts keepRates): its sheet converts at them */
   rates?: import("./tariff").KeptRates;
   /** the importer's and the broker's numbers as the declaration states them, kept once approved (audit DT-03) */
-  parties?: { cr?: string; customsCode?: string; importLicence?: string; brokerLicence?: string };
+  parties?: { cr?: string; customsCode?: string; importLicence?: string; brokerLicence?: string; aeo?: string; aeoBy?: string };
   finalNo?: string;
   outcome?: Bi;
   auditedAt?: string;

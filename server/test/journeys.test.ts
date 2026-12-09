@@ -3758,6 +3758,9 @@ on("regulated")("goods bringing in every requirement of the registry, walked", (
     // (nor do they carry scales, a cinema's projectors or spectacles: PAI's calibration release, the Media Law's Art. 50
     // and MOH's approval are met on their own lines, law-corpus.test.ts, audit AGT-020, AGT-024 and AGT-003)
     for (const [code, origin] of [["842310000003", "CN"], ["900720000000", "JP"], ["900490100001", "CN"]]) for (const r of REQUIREMENTS) if (fileMeets(r.when, tariffLines([{ hs: code }]), { mode: "sea", origin, from: origin, originGroup: "other" }) === true) hit.add(r.id);
+    // (nor refrigerators or water heaters: PAI's energy-efficiency registration by product group and start day is met on
+    // its own lines, regulation.test.ts, audit AGT-021)
+    for (const code of ["841821000000", "851610100001"]) for (const r of REQUIREMENTS) if (fileMeets(r.when, tariffLines([{ hs: code }]), { mode: "sea", origin: "CN", from: "CN", originGroup: "other", on: "2026-12-09" }) === true) hit.add(r.id);
     expect(REQUIREMENTS.filter((r) => !hit.has(r.id)).map((r) => r.id)).toEqual([]);
   });
   (SHARE === 1 ? it : it.skip)("goods Kuwait prohibits open no file, with the reason", () => {

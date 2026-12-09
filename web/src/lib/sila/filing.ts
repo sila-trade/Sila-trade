@@ -293,6 +293,8 @@ function sheetRowsNow(st: State, s: Shipment, broker: Org, { L, tx, lang }: Word
       { k: tx("Import licence", "رخصة الاستيراد"), v: il?.number ?? (kept ? kept.importLicence : imp.ids.importLicence) ?? "—", from: il, id: true },
       // the code the declaration names the importer by in Kuwait Customs' system, from its account
       { k: tx("Importer's customs code", "الكود الجمركي للمستورد"), v: (kept ? kept.customsCode : imp.ids.customsCode) ?? "—", id: true, box: ["43"] },
+      // its GCC authorised economic operator certificate, where it holds one (audit LKW-014)
+      ...((kept ? kept.aeo : imp.ids.aeo) ? [{ k: tx("Authorised economic operator", "المشغل الاقتصادي المعتمد"), v: `${(kept ? kept.aeo : imp.ids.aeo)!} · ${country((kept ? kept.aeoBy : imp.ids.aeoBy) ?? "")}`, id: true, box: ["44"] as FormBox[] }] : []),
       // (each invoice's seller: a file with two suppliers has two exporters)
       { k: tx("Exporter", "المصدّر"), v: sellers.length ? sellers.map((o) => `${L(o.name)} · ${country(o.country)}`).join("; ") : "—", from: inv },
       { k: tx("Customs broker", "المخلّص الجمركي"), v: L(broker.name), box: ["38"] },
