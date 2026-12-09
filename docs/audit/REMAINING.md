@@ -29,6 +29,20 @@ The verify page is removed (UI-05): CR10-003, CR10-010, WRD-010, WRD-011. RELEAS
    2. LKW-004's measure forms and the four instructions' status (U-LKW-03).
    3. PST-008 and PST-009: customs' site refused Sila's build machine "for security reasons" (8 December). Customs'
       own tariff file and the circulars feed need a reader in Kuwait, or one read-only try from Test on the owner's word.
+      The owner said yes (9 December); no Render key on that machine, so the one try was made from it instead: refused
+      the same way ("not allowed to view due to security reasons", KGAC Command Center). Not tried again. Fawaz's
+      texts for item 1: the repo holds his summaries and customs' list of 841 circulars (number, date, subject), not
+      the PDFs (`sources/`, `A1-*.pdf`): the decisions' area tables, Circular 66/2020 and the two AEO texts wait on them.
+   5. ASG-10, a GCC anti-dumping measure Kuwait's customs hasn't instructed (gazettes 47 and 56; the owner, 9
+      December: "investigate, this is practice"). Practice, from customs' own list: Kuwait applies each GCC measure by
+      an instruction of its own (batteries 102/2017, 32/2021, 41/2023, 64/2025; aluminium 69/2021, 16/2025; cement and
+      tiles 22/2025; sanitary ware 25/2025), from a day the instruction sets, and suspended the tiles and cement duties
+      for years by Cabinet decision 851/2020 while the GCC measure stood; the connectors of Gazette 47 (from 26
+      September 2024) have no instruction in the list to 23 September 2026. MicroClear charges what customs instructed.
+      Today `tariff.ts dutyLine` adds such a duty into the line's duty while its words say customs may not collect it.
+      Fix: an uninstructed duty stays out of the line's duty, the file's total and the declaration's boxes; the line
+      shows it beside, with its amount, as a GCC duty Kuwait hasn't applied yet; once customs instructs it, it is
+      charged from the instruction's day.
    4. AGT-019 is a note for the desks' switch-on: PAAF's permit number on the health certificate, EPA's re-export and
       release under undertaking.
 3. **Flow and commands (M).** Dates and days: CR1-005, CR5-003, CR7-001. Who may act: CR8-003, CR8-004, CR8-006,
@@ -62,7 +76,14 @@ The verify page is removed (UI-05): CR10-003, CR10-010, WRD-010, WRD-011. RELEAS
    Also done: CR4-004 (a country in a phrase: the name the phrase gives first, the longer where two start together,
    Arabic names read), CR2-004 (a page without its size asked it first, a large one drawn down to the cap), CR11-012
    (a shared-container bill goes to DCSA as LCL; a number over 20 characters is said, never cut). Left in step 4:
-   DOC-010, DOC-012, DOC-014, DOC-016.
+   DOC-010, DOC-012, DOC-014, DOC-016. For DOC-012, Mihak's reader research (`Mihak-UAE`, branch build-industrial,
+   `docs/research/reader-practice.md`, 8 December; same no-AI rule) gives the method, each tried on Sila's measured
+   set (`measured.json.gz`, 81 documents) and kept only if no field gets worse unseen:
+   1. a figure proven by the document's own arithmetic (quantity times price is the amount, the lines add to the
+      total) is sure; one that doesn't prove is flagged, whatever Tesseract's confidence;
+   2. the two readings Sila already makes of each page agree before a figure outside a sum counts as sure;
+   3. a bar per type and field, measured on the set, in place of one bar for every field;
+   4. each correction a sender makes to a field Sila was sure of counted as a missed error, to see where it slips.
 5. **Screens and words (M).** Text outside the catalogue: CR3-002 with CR10-012 (from the roadmap's R5, never done).
    Failures said and pages that wait: CR3-009, CR3-013 to CR3-019, CR1-006, CR7-007, CR7-009 to CR7-011, CR10-009,
    CR10-011, SCR-008, SCR-011, SCR-014, SCR-018, W1-013, W1-014. In-product wording: WRD-015, WRD-017 to WRD-022,

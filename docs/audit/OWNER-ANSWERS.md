@@ -231,3 +231,9 @@ review before any fix starts.
    broker"), but the file must end. **The ordinary close, nothing added:** before filing, the importer closes the file
    even after the goods arrived; after filing, the broker or the importer closes it, and it reads "Closed, not cleared
    by customs". What becomes of the goods isn't recorded. The half-built re-export and destruction record is removed.
+2. Another session working on the code: **no.** Helpers (agents): **no.** One read-only try at customs' site: **yes**
+   (made; refused, REMAINING.md step 2.3). The chat export as a link: **no.**
+3. Fawaz's texts: "you have his research in our repo": the summaries are there, not the source PDFs (REMAINING.md 2.3).
+4. GCC measures Kuwait hasn't instructed: "investigate, this is practice": found and decided, REMAINING.md 2.5.
+5. Step 4: "check out in Mihak repo the reader research": placed under DOC-012 (REMAINING.md step 4).
+
