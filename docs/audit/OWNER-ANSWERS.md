@@ -227,6 +227,7 @@ review before any fix starts.
 
 ## 9 December: answers
 
-1. SCN-003 (arrived goods that can't be cleared: re-export, destruction or abandonment recorded in Sila): **not
-   built.** The owner: "We aren't customs systems we don't record their decisions. They still communicate with
-   broker." A held file's lead offers closing where it can be closed (done in KK); nothing more.
+1. SCN-003 (arrived goods that can't be cleared): Sila doesn't record customs' decisions ("They still communicate with
+   broker"), but the file must end. **The ordinary close, nothing added:** before filing, the importer closes the file
+   even after the goods arrived; after filing, the broker or the importer closes it, and it reads "Closed, not cleared
+   by customs". What becomes of the goods isn't recorded. The half-built re-export and destruction record is removed.

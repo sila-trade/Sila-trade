@@ -44,12 +44,16 @@ The verify page is removed (UI-05): CR10-003, CR10-010, WRD-010, WRD-011. RELEAS
    2. SCN-009: a second registration of a known commercial registration is flagged to Sila's reviewer as a high issue
       ("Not on Sila already"), the backstop the review was built as; not refused.
    SCN-006 done (its lead offers closing the file, not another supplier); SCN-003's first part done (a held file's lead
-   offers closing only where it can be closed). SCN-003's way out is not built (the owner, 9 December): Sila is not
-   customs' system and does not record customs' decisions; customs deals with the broker. Left in step 3, each a
-   function of its own:
-   1. SCN-007: a second supplier under advance payment gets its own order, proforma and payment.
-   2. RUN-004: any document of the library added to the file under its name.
-   3. ACT-006: the walks and signing tests move from endorseEbl to transferEbl, then endorseEbl and recordIndustry
+   offers closing only where it can be closed). Left in step 3, each a function of its own:
+   1. SCN-003, closing a file whose goods weren't cleared (the owner, 9 December). No new act and no new field: the
+      ordinary close, with its reason. Before the declaration is filed, the importer closes the file even once the goods
+      have arrived (canClose and cancelShipment's "arrived" refusal go). After it is filed, the broker or the importer
+      closes it; a file closed after filing without a release reads "Closed, not cleared by customs", derived, not
+      chosen. What happens to the goods (re-export, destruction, abandonment) is customs' and the broker's, in customs'
+      system: not recorded. recordAfterFiling's "reexport" and "destroy" (off behind afterFiling) are removed.
+   2. SCN-007: a second supplier under advance payment gets its own order, proforma and payment.
+   3. RUN-004: any document of the library added to the file under its name.
+   4. ACT-006: the walks and signing tests move from endorseEbl to transferEbl, then endorseEbl and recordIndustry
       leave the API.
 4. **Documents and reading (M).** DOC-007 to DOC-012, DOC-014, DOC-016, CR4-004, CR2-004, CR11-012.
    Done: DOC-007, DOC-008, DOC-009 (b2cb165f, b48969c5); DOC-011 by the owner's answer of 8 December (a field Sila
