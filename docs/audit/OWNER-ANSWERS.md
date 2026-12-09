@@ -224,3 +224,9 @@ review before any fix starts.
    the person see." Done: a field read below the threshold is left empty and flagged on the sender's form; the review
    after signing (its command, its seeded rows, its screens) is removed.
 2. The four statements on the site and legal pages (WRD-002, WRD-003, WRD-037, WRD-026): **left as they are** for now.
+
+## 9 December: answers
+
+1. SCN-003 (arrived goods that can't be cleared: re-export, destruction or abandonment recorded in Sila): **not
+   built.** The owner: "We aren't customs systems we don't record their decisions. They still communicate with
+   broker." A held file's lead offers closing where it can be closed (done in KK); nothing more.
